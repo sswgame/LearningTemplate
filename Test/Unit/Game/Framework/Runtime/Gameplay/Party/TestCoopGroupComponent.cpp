@@ -1,8 +1,11 @@
-// CoopGroupComponentTest — 협동 파티 자리 · 요청 권한 · 전리품 · 진행 나눔 · 대신 조종 · 연계 판정 · 편성 메시지(nogpu, 에셋 없음).
+// CoopGroupComponentTest — 협동 파티 자리 · 요청 권한 · 전리품 · 진행 나눔 · 대신 조종 · 세이브 · 연계 판정 · 편성 메시지(nogpu).
 #include "pch.h"
+
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -10,8 +13,11 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
+#include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -30,6 +36,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -159,6 +166,85 @@ namespace
             command._memberID = hashed_string( pMemberName );
             SW_EXPECT_TRUE( _clientSeats._pGroup->findParty( 0 )->submit( command ) );
             _client.update( *_clientSeats._pGroup );
+        }
+    };
+
+    /** @brief 씬의 플레이어가 자리 0, 접속이 프리팹으로 세우는 플레이어가 자리 1 · 2 인 협동 파티를 활성 씬에 세웁니다. 자리 0 의 일지 · 가방은 디렉터처럼 테스트가 엽니다. */
+    struct CoopSaveRig
+    {
+        static constexpr const utf8* kPrefab =
+            R"(<Prefab formatVersion="0" name="CoopPlayer"><GameObject _schemaVersion="0" _name="CoopPlayer" _bActive="true"><_listComponent>)"
+            R"(<QuestLogComponent _localID="1" _componentName="QuestLogComponent" _bActive="true" />)"
+            R"(<InventoryComponent _localID="2" _componentName="InventoryComponent" _bActive="true" />)"
+            R"(</_listComponent></GameObject></Prefab>)";
+
+        test::ScopedScratchDomain _domain{};
+        QuestCatalog              _quests{};
+        ItemCatalog               _items{};
+        EventDispatcherSubsystem  _dispatcher{};
+        SubsystemCollection       _scope{};
+        game::ScopedGameScope     _scopedScope{ _scope };
+        GameObjectManager*        _pManager{ nullptr };
+        CoopGroupComponent*       _pGroup{ nullptr };
+
+        [[nodiscard]] bool build()
+        {
+            const bool bQuests = _quests.loadFromDetachedText(
+                R"(<QuestCatalog><Quest id="solo"><Stage id="wait" next="done" time="10"><Objective kind="Interact" target="pray"/></Stage><Stage id="done" complete="true"/></Quest></QuestCatalog>)",
+                "CoopGroupComponentTest" );
+            const bool bItems  = _items.loadFromDetachedText( R"(<ItemCatalog><Item id="gem" name="Gem" category="Loot" maxStack="1" value="1"/></ItemCatalog>)", "CoopGroupComponentTest" );
+            const bool bPrefab = FileUtil::writeFile( _domain.makeDiskPath( "coop_player.prefab.xml" ), kPrefab ).has_value();
+            const bool bEvents = _scope.registerBorrowed<EventDispatcherSubsystem>( &_dispatcher );
+            const bool bReady  = bQuests && bItems && bPrefab && bEvents;
+            if ( bReady == false )
+                return false;
+            SceneSubsystem& scenes = _scope.emplaceSubsystem<SceneSubsystem>();
+            if ( scenes.initializeSubsystem() != SubsystemInitResult::Succeeded )
+                return false;
+            Scene* const pScene = scenes.createEmptyActiveScene( "scenes/coop_save.scene" );
+            if ( pScene == nullptr )
+                return false;
+            pScene->setSourcePath( "scenes/coop_save.scene" );
+            _pManager = pScene->getObjectManager();
+
+            GameObject* const pHost = _pManager->createGameObject( hashed_string( "Player0" ) );
+            pHost->addComponent<QuestLogComponent>();
+            pHost->addComponent<InventoryComponent>();
+            _pGroup = _pManager->createGameObject( hashed_string( "Group" ) )->addComponent<CoopGroupComponent>();
+            vector<CoopSeatDef> listSeat( 3 );
+            listSeat[0]._player                                                                      = pHost->getHandle();
+            test::ReflectedFieldRead::edit<vector<CoopSeatDef>>( *_pGroup, "_listSeatDef" )          = std::move( listSeat );
+            test::ReflectedFieldRead::edit<AssetRef<PrefabAsset>>( *_pGroup, "_playerPrefab" )       = AssetRef<PrefabAsset>( test::ScopedScratchDomain::makeID( "coop_player.prefab.xml" ).str() );
+            return openHostState();
+        }
+
+        /** @brief 자리 0 의 일지 · 가방을 엽니다. 되살린 세이브면 보관하던 바이트가 적용됩니다. */
+        [[nodiscard]] bool openHostState()
+        {
+            const GameObject* const pHost = _pManager->findGameObjectByName( hashed_string( "Player0" ) );
+            if ( pHost == nullptr )
+                return false;
+            InventoryDesc bagDesc;
+            bagDesc._slotCount          = 4;
+            const bool bLogRefused      = pHost->getComponent<QuestLogComponent>()->initialize( _quests ) == GameStateInitResult::Refused;
+            const bool bBagRefused      = pHost->getComponent<InventoryComponent>()->initialize( _items, bagDesc ) == GameStateInitResult::Refused;
+            return bLogRefused == false && bBagRefused == false;
+        }
+
+        GameObject* findPlayer( uint32 seat ) const { return _pManager->resolveGameObject( _pGroup->findPlayerHandle( seat ) ); }
+
+        /** @brief 세이브하고 다른 실행의 것처럼 되살립니다. 오브젝트는 새로 서므로 다시 찾습니다. */
+        [[nodiscard]] bool saveAndLoadAsAnotherRun()
+        {
+            GameStateSnapshot snapshot;
+            vector<uint8>     bytes;
+            if ( snapshot.beginCapture() == false || snapshot.writeEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, 0.0, vector<uint8>{}, bytes ) == false )
+                return false;
+            bytes[8] = static_cast<uint8>( bytes[8] ^ 0xFFu ); // 머리의 프로세스 토큰 첫 바이트(형식 머리 4 + 4 바이트 뒤)
+            if ( snapshot.readEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) == false )
+                return false;
+            _pGroup = CoopGroupComponent::find( *_pManager );
+            return _pGroup != nullptr;
         }
     };
 } // namespace
@@ -526,6 +612,50 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
 
     const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
     SW_EXPECT_FALSE( spawnPickup( "GemD" )->giveTo( collector ) ); // 서버가 아닌 월드는 받는 사람을 정하지 않는다
+}
+
+/** @brief [CoopGroupComponentTest] 접속이 세운 둘째 플레이어는 세이브에 실린다. 다른 실행에서 되살려 아무도 앉지 않은 채 다시 저장해도 일지 · 가방이 남고, 돌아온 사람들은 자리 차례로 앉아 새로 세우지 않는다 */
+SW_TEST_CASE( CoopGroupComponentTest, SpawnedPlayerSurvivesSaveAndRejoin )
+{
+    CoopSaveRig rig;
+    SW_REQUIRE_TRUE( rig.build() );
+    SW_REQUIRE_TRUE( rig._pGroup->join( 1, 0 ) == optional<uint32>( 0u ) );
+    SW_REQUIRE_TRUE( rig._pGroup->join( 2, 0 ) == optional<uint32>( 1u ) );
+    const GameObject* const pSecond = rig.findPlayer( 1 );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    SW_REQUIRE_TRUE( pSecond->getComponent<QuestLogComponent>()->requireQuestLog().start( hashed_string( "solo" ), 1 ) == QuestStartResult::Ok );
+    (void)pSecond->getComponent<InventoryComponent>()->requireInventory().addItem( hashed_string( "gem" ), 1 );
+    SW_REQUIRE_TRUE( pSecond->getComponent<InventoryComponent>()->countItem( hashed_string( "gem" ) ) == 1 );
+    rig._pGroup->leave( 2 );
+    rig._pGroup->leave( 1 );
+
+    SW_REQUIRE_TRUE( rig.saveAndLoadAsAnotherRun() );
+    SW_REQUIRE_TRUE( rig.saveAndLoadAsAnotherRun() ); // 둘째 플레이어의 일지 · 가방을 열지 않은 채 다시 저장한다
+    SW_REQUIRE_TRUE( rig.openHostState() );
+    SW_EXPECT_TRUE( rig._pGroup->join( 5, 0 ) == optional<uint32>( 0u ) );
+    SW_EXPECT_TRUE( rig._pGroup->join( 6, 0 ) == optional<uint32>( 1u ) );
+    const GameObject* const pReturned = rig.findPlayer( 1 );
+    SW_REQUIRE_NOT_NULL( pReturned );
+    SW_EXPECT_TRUE( pReturned == rig._pManager->findGameObjectByName( hashed_string( "CoopPlayer1" ) ) );
+    SW_EXPECT_TRUE( pReturned->getComponent<QuestLogComponent>()->requireQuestLog().getStatus( hashed_string( "solo" ) ) == QuestStatus::Active );
+    SW_EXPECT_TRUE( pReturned->getComponent<InventoryComponent>()->countItem( hashed_string( "gem" ) ) == 1 );
+}
+
+/** @brief [CoopGroupComponentTest] 주체가 남은 자리는 되살린 뒤에도 그 주체를 기다린다. 다른 계정은 빈 자리가 남아 있으면 그리로 간다 */
+SW_TEST_CASE( CoopGroupComponentTest, RestoredSeatWaitsForItsAccount )
+{
+    CoopSaveRig rig;
+    SW_REQUIRE_TRUE( rig.build() );
+    SW_REQUIRE_TRUE( rig._pGroup->join( 1, 100 ) == optional<uint32>( 0u ) );
+    SW_REQUIRE_TRUE( rig._pGroup->join( 2, 200 ) == optional<uint32>( 1u ) );
+    rig._pGroup->leave( 2 );
+    rig._pGroup->leave( 1 );
+
+    SW_REQUIRE_TRUE( rig.saveAndLoadAsAnotherRun() );
+    SW_REQUIRE_TRUE( rig.openHostState() );
+    SW_EXPECT_TRUE( rig._pGroup->join( 3, 300 ) == optional<uint32>( 2u ) );
+    SW_EXPECT_TRUE( rig._pGroup->join( 4, 200 ) == optional<uint32>( 1u ) );
+    SW_EXPECT_TRUE( rig._pGroup->join( 5, 100 ) == optional<uint32>( 0u ) );
 }
 
 /** @brief [CoopGroupComponentTest] 다른 일원이 시간 안에 치면 연계가 한 번 서고, 같은 일원 · 늦은 타격은 서지 않는다 */

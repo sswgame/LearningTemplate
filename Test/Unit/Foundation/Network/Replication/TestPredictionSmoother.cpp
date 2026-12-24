@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPrediction.h"
+#include "Foundation/Network/Replication/ClientPrediction.h"
 
 #include "Framework/TestCaseRegistration.h"
 

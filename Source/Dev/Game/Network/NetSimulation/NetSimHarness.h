@@ -200,6 +200,14 @@ namespace sw
         {
             return false;
         }
+        /**
+         * @brief 자동화가 이 월드에 시키는 동작입니다(`netsim.act`). 클라이언트 입력으로 아직 만들 수 없는 것만 두고, 이름은 게임이 정합니다.
+         * @return 모르는 이름이거나 하지 못했으면 false 입니다.
+         */
+        virtual bool runAction( string_view /*action*/, string_view /*argument*/ )
+        {
+            return false;
+        }
     };
 } // namespace sw
 

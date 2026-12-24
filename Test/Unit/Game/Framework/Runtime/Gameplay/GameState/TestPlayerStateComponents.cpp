@@ -221,6 +221,25 @@ SW_TEST_CASE( PlayerStateComponentsTest, SecondOpenComponentStopsTheSingleReader
     SW_EXPECT_NULL( PlayerComponentUtil::findOpen<QuestLogComponent>( &manager ) );
 }
 
+/** @brief [PlayerStateComponentsTest] 결함: 넷 서버가 씬의 플레이어에 원격 조종자를 덧붙이면 `findOpen` 이 그 일지를 원격 것으로 보고 건너뛰었다. 원격 조종자만 있는 플레이어만 뺀다 */
+SW_TEST_CASE( PlayerStateComponentsTest, ScenePlayerDrivenByAConnectionIsStillRead )
+{
+    GameObjectManager manager;
+    GameObject*       pScenePlayer  = manager.createGameObject( hashed_string( "PlayerController" ) );
+    GameObject*       pRemotePlayer = manager.createGameObject( hashed_string( "CoopPlayer1" ) );
+    SW_REQUIRE_NOT_NULL( pScenePlayer->addComponent<PlayerControllerComponent>() );
+    SW_REQUIRE_NOT_NULL( RemoteControllerComponent::attachForConnection( *pScenePlayer, 1 ) );
+    SW_REQUIRE_NOT_NULL( RemoteControllerComponent::attachForConnection( *pRemotePlayer, 2 ) );
+    QuestLogComponent* pSceneLog  = pScenePlayer->addComponent<QuestLogComponent>();
+    QuestLogComponent* pRemoteLog = pRemotePlayer->addComponent<QuestLogComponent>();
+    SW_REQUIRE_NOT_NULL( pSceneLog );
+    SW_REQUIRE_NOT_NULL( pRemoteLog );
+    const QuestCatalog questCatalog{};
+    SW_REQUIRE_TRUE( pSceneLog->initialize( questCatalog ) == GameStateInitResult::Fresh );
+    SW_REQUIRE_TRUE( pRemoteLog->initialize( questCatalog ) == GameStateInitResult::Fresh );
+    SW_EXPECT_TRUE( PlayerComponentUtil::findOpen<QuestLogComponent>( &manager ) == pSceneLog );
+}
+
 /** @brief [PlayerStateComponentsTest] 키트가 선택으로 빌리는 월드 상태는 설정에서 열지 않으면 없다 — 날씨 카탈로그가 없으면 날씨가 nullptr 이다 */
 SW_TEST_CASE( PlayerStateComponentsTest, OptionalWorldStateIsNullWhenNotOpened )
 {

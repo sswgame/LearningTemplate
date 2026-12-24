@@ -114,6 +114,7 @@ namespace sw
         input._yaw        = body.readFiniteFloat();
         input._pitch      = body.readFiniteFloat();
         input._buttonMask = body.readVarUint<uint32>();
+        input._sequence   = body.readVarUint<uint32>();
         if ( body.readEnd() == false )
             return NetHandleResult::Malformed;
         const bool bSaneAim = MathUtil::abs( input._yaw ) <= SeatSessionMessage::kMaxAimAngle && MathUtil::abs( input._pitch ) <= SeatSessionMessage::kMaxAimAngle;
@@ -124,7 +125,8 @@ namespace sw
         input._move._y = MathUtil::clamp( input._move._y, -1.0f, 1.0f );
         input._move    = input._move.clampedToLength( 1.0f );
         Peer* pPeer    = findPeerByConnection( context._connectionID );
-        if ( pPeer != nullptr )
+        // 비신뢰 채널은 순서를 바꾼다 — 낡은 입력이 새 것을 덮지 않고, 적용 확인(`_sequence`)이 되돌아가지 않는다
+        if ( pPeer != nullptr && input._sequence > pPeer->_input._sequence )
             pPeer->_input = input;
         return NetHandleResult::Handled;
     }
@@ -276,6 +278,7 @@ namespace sw
         , _pPeers{ nullptr }
         , _seat{ SeatSessionMessage::kNoSeat }
         , _stateSequence{ 0 }
+        , _inputSequence{ 0 }
         , _bHasState{ SW_FALSE }
     {
     }
@@ -293,6 +296,7 @@ namespace sw
         _listHeard.clear();
         _seat          = SeatSessionMessage::kNoSeat;
         _stateSequence = 0;
+        _inputSequence = 0;
         _bHasState     = SW_FALSE;
     }
 
@@ -355,17 +359,19 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    void SeatSessionClient::sendInput( const SeatInput& input )
+    uint32 SeatSessionClient::sendInput( const SeatInput& input )
     {
         if ( _pPeers == nullptr || _seat == SeatSessionMessage::kNoSeat )
-            return;
+            return 0;
         BitWriter& writer = _writer.beginMessage<SeatSessionMessage::Table, SeatSessionMessage::Input>();
         writer.writeFloat( input._move._x );
         writer.writeFloat( input._move._y );
         writer.writeFloat( input._yaw );
         writer.writeFloat( input._pitch );
         writer.writeVarUint( input._buttonMask );
+        writer.writeVarUint( ++_inputSequence );
         (void)_writer.send( *_pPeers, NetSendTarget::connection( 0 ) ); // 비신뢰 최신 값 — 못 나가면 다음 틱 것이 덮는다
+        return _inputSequence;
     }
 
     void SeatSessionClient::sendAction( uint32 action, int32 argument )

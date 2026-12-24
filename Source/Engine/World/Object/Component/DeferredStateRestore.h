@@ -132,7 +132,8 @@ namespace sw
         {
             if ( io.isReading() || _bOpen == SW_TRUE )
                 return false;
-            // shortcut: 열기 전에 다시 뜨면 옮기기 전의 id 가 그대로 실리고 id 기록에도 들지 않는다. 복원 루프의 BeginPlay 가 열므로 창은 한 프레임 안이다. 열기를 더 늦추는 컴포넌트가 생기면 뜰 때 옮긴다.
+            // shortcut: 열기 전에 다시 뜨면 옮기기 전의 id 가 그대로 실리고 id 기록에도 들지 않는다. 협동 자리가 세운 플레이어의 일지 · 가방은 다시 앉을 때까지 닫혀 있어 창에 끝이 없지만
+            // 두 상태에는 오브젝트 id 가 없다. id 를 싣는 컴포넌트의 열기가 복원 루프의 BeginPlay 뒤로 밀리면 뜰 때 옮긴다.
             if ( _heldBytes.empty() == false )
                 io.getArchive().writeBytes( _heldBytes.data(), _heldBytes.size() );
             return true;

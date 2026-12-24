@@ -4,10 +4,10 @@
 
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPrediction.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Network/Replication/ClientPrediction.h"
 
 namespace sw
 {

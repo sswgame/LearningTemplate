@@ -31,6 +31,7 @@ namespace sw
         float32 _yaw{ 0.0f };     ///< 조준 요
         float32 _pitch{ 0.0f };   ///< 조준 피치
         uint32  _buttonMask{ 0 }; ///< 누르고 있는 버튼
+        uint32  _sequence{ 0 };   ///< 보낸 차례(1 부터, `SeatSessionClient::sendInput` 이 매긴다) — 서버는 이보다 새 것만 받는다
     };
 
     /** @brief 한 번뿐인 행동입니다. 뜻은 게임이 정합니다. */
@@ -60,9 +61,9 @@ namespace sw
     struct SeatSessionMessage
     {
         using Welcome = NetMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
-        using Input   = NetLimitedMessageDesc<NetMessageDesc<1, NetMessageDirection::ToServer, NetChannelKind::Unreliable>, NetRequestLimit::kPerTick>;
+        using Input   = NetLimitedMessageDesc<NetMessageDesc<1, NetMessageDirection::ToServer, NetChannelKind::Unreliable, 1>, NetRequestLimit::kPerTick>; ///< 판 1 은 입력 번호
         using Action  = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
-        using State   = NetMessageSenderChannelDesc<3, NetMessageDirection::ToClient, NetChannelKind::Unreliable>;
+        using State   = NetMessageSenderChannelDesc<3, NetMessageDirection::ToClient, NetChannelKind::Unreliable, 1>; ///< 판 1 은 숨바꼭질 상태의 서버 틱 · 입력 확인 번호
         using Record  = NetMessageDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
         using Voice   = NetLimitedMessageDesc<NetMessageDesc<5, NetMessageDirection::ToServer, NetChannelKind::Unreliable>, NetRequestLimit::kPerTick>;
         using Heard   = NetMessageDesc<6, NetMessageDirection::ToClient, NetChannelKind::Unreliable>;
@@ -160,9 +161,10 @@ namespace sw
         /** @brief 받은 내 자리입니다. 아직 모르거나 구경 중이면 `kNoSeat` 입니다. */
         int32 getSeat() const { return _seat; }
 
-        void sendInput( const SeatInput& input );
-        void sendAction( uint32 action, int32 argument );
-        void sendVoice( const vector<uint8>& bytes );
+        /** @brief 입력을 보냅니다. 이 입력의 차례를 돌려주고, 자리를 몰라 보내지 않았으면 0 입니다(@p input 의 `_sequence` 는 읽지 않습니다). */
+        uint32 sendInput( const SeatInput& input );
+        void   sendAction( uint32 action, int32 argument );
+        void   sendVoice( const vector<uint8>& bytes );
 
         /** @brief 지난 호출 뒤에 새 상태가 왔으면 @p outBytes 에 옮기고 true 입니다. */
         [[nodiscard]] bool     takeState( vector<uint8>& outBytes );
@@ -180,6 +182,7 @@ namespace sw
         INetPeers*             _pPeers;
         int32                  _seat;
         uint32                 _stateSequence;
+        uint32                 _inputSequence;
         uint8                  _bHasState;
     };
 } // namespace sw

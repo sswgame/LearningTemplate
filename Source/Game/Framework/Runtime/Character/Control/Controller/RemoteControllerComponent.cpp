@@ -8,6 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 namespace sw
@@ -53,6 +54,11 @@ namespace sw
         }
         pRemote->setInputConnection( connectionID );
         return pRemote;
+    }
+
+    bool RemoteControllerComponent::isRemoteOnlyPlayer( const GameObject& object )
+    {
+        return object.getComponent<RemoteControllerComponent>() != nullptr && object.getComponent<PlayerControllerComponent>() == nullptr;
     }
 
     void RemoteControllerComponent::onBeginPlay()

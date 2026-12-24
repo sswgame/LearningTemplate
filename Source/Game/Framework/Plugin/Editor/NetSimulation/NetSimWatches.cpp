@@ -145,6 +145,21 @@ namespace sw::editor
                 return DevCommandReply::okFormat( "netsim.start: %# with %# client(s)", settings._gameName, clientCount );
             }
 
+            /** @brief `netsim.act <world> <action> <argument>` — 그 월드의 게임 세션에 동작을 시킵니다(`INetSimSession::runAction`). */
+            static DevCommandResult runAct( const vector<string>& listArgument )
+            {
+                int32 worldIndex = 0;
+                if ( StringUtil::parseInt( listArgument[0], worldIndex ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const NetSimEditorSubsystem* pSession = findRunningSession();
+                NetSimHarness*               pHarness = pSession != nullptr ? pSession->getHarness() : nullptr;
+                NetSimWorld*                 pWorld   = pHarness != nullptr ? pHarness->findWorld( worldIndex ) : nullptr;
+                INetSimSession*              pGame    = pWorld != nullptr ? pWorld->getSession() : nullptr;
+                if ( pGame == nullptr || pGame->runAction( listArgument[1], listArgument[2] ) == false )
+                    return DevCommandFailure::makeFormat( "netsim.act: world %# did not run '%# %#'", worldIndex, listArgument[1], listArgument[2] );
+                return DevCommandReply::okFormat( "netsim.act: world %# ran '%# %#'", worldIndex, listArgument[1], listArgument[2] );
+            }
+
             /** @brief `netsim.addclient` — 돌고 있는 세션에 클라이언트 하나를 늦게 붙입니다(늦은 참가 시나리오). 입력 초점은 그대로 둔다. */
             static DevCommandResult runAddClient( const vector<string>& /*listArgument*/ )
             {
@@ -172,6 +187,7 @@ namespace sw::editor
                                &NetSimAutomationInternal::tryGetObjectZ, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorNetSimValue, "Editor.NetSimValue", "Value a game exposes for one world of the one-process play session (target = world number, key = value name)",
                                &NetSimAutomationInternal::tryGetSessionValue, true, true, Simulation );
+    SW_DEV_COMMAND( NetSimAct, "netsim.act", "netsim.act <world> <action> <argument>", "Ask the game session of one world of the one-process play session to do an action (names are the game's)", &NetSimAutomationInternal::runAct );
     SW_DEV_COMMAND( NetSimAddClient, "netsim.addclient", "netsim.addclient", "Join one more client world to the running one-process play session (late join)", &NetSimAutomationInternal::runAddClient );
     SW_DEV_COMMAND( NetSimStart, "netsim.start", "netsim.start <clients> <game name...>", "Start the one-process play session of a registered game (the In process tab must stay visible for it to run)", &NetSimAutomationInternal::runStart );
     SW_AUTOMATION_WATCH( editorNetSimViewportCount, "Editor.NetSimViewportCount", "Worlds of the one-process play session whose preview viewport the tab has drawn at least once",

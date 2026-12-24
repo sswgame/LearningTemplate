@@ -67,11 +67,26 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
-		<!-- 협동 자리의 폰이 서는 자리 -->
+		<!-- 협동 자리의 폰이 서는 자리 — 게임 카메라 화면 안이다 -->
 		<entity id="16" name="CoopSpawn">
 			<GameObject _schemaVersion="0" _name="CoopSpawn" _bActive="true">
 				<_listComponent>
-					<SceneComponent _localID="12574257654564749354" _localPosition="-12,0,-6" />
+					<SceneComponent _localID="12574257654564749354" _localPosition="-5,0,-6" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 걷는 폰이 딛는 바닥(윗면 y=0). 화면의 땅은 밭 · 집 타일이 그린다 -->
+		<entity id="17" name="VillageGround">
+			<GameObject _schemaVersion="0" _name="VillageGround" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302790" _localPosition="6,-0.5,1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="30,0.5,30" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -79,7 +94,7 @@
 		<entity id="14" name="HerbBundleA">
 			<GameObject _schemaVersion="0" _name="HerbBundleA" _bActive="true">
 				<_listComponent>
-					<SceneComponent _localID="12574257654564749352" _localPosition="-12,0,-7" />
+					<SceneComponent _localID="12574257654564749352" _localPosition="-5,0,-7" />
 					<MeshComponent _localID="163493842152903305" _localPosition="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="None" _meshID="guid:66a9e1db6dfcd54925f475adcb572cb2" _materialPath="guid:e837681008a7f34e9fbfa496776fa4fb" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113518" _interactionID="PickUpItem" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<PickupComponent _localID="6323976741138821868" _itemID="herb_wild" _count="1" _bPickUpOnTouch="false" />
@@ -89,7 +104,7 @@
 		<entity id="15" name="HerbBundleB">
 			<GameObject _schemaVersion="0" _name="HerbBundleB" _bActive="true">
 				<_listComponent>
-					<SceneComponent _localID="12574257654564749353" _localPosition="-12,0,-5" />
+					<SceneComponent _localID="12574257654564749353" _localPosition="-5,0,-5" />
 					<MeshComponent _localID="163493842152903306" _localPosition="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="None" _meshID="guid:66a9e1db6dfcd54925f475adcb572cb2" _materialPath="guid:e837681008a7f34e9fbfa496776fa4fb" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113519" _interactionID="PickUpItem" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<PickupComponent _localID="6323976741138821869" _itemID="herb_wild" _count="1" _bPickUpOnTouch="false" />
@@ -325,6 +340,8 @@
 						</_listSharedQuest>
 					</CoopGroupComponent>
 					<PartyNetSessionComponent _localID="7402215839506623502" _componentName="PartyNetSessionComponent" _bActive="true" />
+					<!-- 앉은 연결의 입력을 그 자리의 서버 폰에 싣고, 자리마다의 폰을 클라이언트에 보인다 -->
+					<CoopPawnNetSessionComponent _localID="7402215839506623506" _componentName="CoopPawnNetSessionComponent" _bActive="true" />
 					<!-- 핑 — 걷는 캐릭터가 없어 입력 맵을 직접 읽는다. 협동이면 팀 표식을 여기서 그린다 -->
 					<MarkComponent _localID="7402215839506623505" _componentName="MarkComponent" _bActive="true" _wheelDocument="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" _wheelButton="CreatureTown.MarkWheel" _pingButton="CreatureTown.Ping" />
 					<!-- 마을 어른 새싹 — 육성 계승의 상대(raise.inherit) -->

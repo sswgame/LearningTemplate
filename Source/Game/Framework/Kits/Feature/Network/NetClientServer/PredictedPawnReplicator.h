@@ -15,9 +15,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPrediction.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
+
+#include "Foundation/Network/Replication/ClientPrediction.h"
 
 #include <cstddef>
 

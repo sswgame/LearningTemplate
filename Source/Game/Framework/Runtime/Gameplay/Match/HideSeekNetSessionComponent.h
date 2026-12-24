@@ -3,6 +3,9 @@
  * @brief 숨바꼭질의 서버 권위 여러 사람 플레이입니다. 같은 오브젝트의 `HideSeekComponent` 한 판을 복제합니다.
  * @details 처음 모은 참가자 차례(오브젝트 번호 차례)가 자리 번호이고, 판 도중에 반지름을 나가도 바뀌지 않습니다. 서버는 원격 입력을 `RemoteControllerComponent` 로 폰에 넣고, 클라이언트는 자기 자리의 폰을 조종하며
  *          판 규칙을 돌리지 않고 받은 상태를 적용합니다. 한 번뿐인 버튼은 신뢰 행동 메시지로, 누르고 있는 버튼은 입력으로 보냅니다. 사용자 맵 저장 · 불러오기는 서버의 로컬 저장소를 쓰므로 원격 입력에서 뺍니다.
+ *
+ *          클라이언트의 내 몸은 바로 움직이고(예측), 서버가 확인한 입력 차례(`HideSeekNetState::_inputAck`)의 내 자리가 서버 자리와 어긋날 때만 그 차이만큼 옮깁니다. 남의 몸은 받은 상태의 서버 틱 위에서
+ *          화면 시계만큼 과거를 보간합니다. 입력 넣기 · 예측 · 보간은 `SeatPawnReplica.h` 가 합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -10,6 +13,7 @@
 #include "Core/Container/vector.h"
 
 #include "Game/Framework/Runtime/Base/Network/SeatNetSessionComponent.h"
+#include "Game/Framework/Runtime/Character/Control/SeatPawnReplica.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekNetState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -54,17 +58,14 @@ namespace sw
 
         PROPERTY( Transient )
         vector<uint64> _listRoster{}; ///< 자리 번호 → 참가자 오브젝트 번호
-        // 서버: 자리마다 받은 버튼 행동(비트), 보낸 의도 번호, 조종자를 세운 연결 + 1(0 은 없음)입니다.
         PROPERTY( Transient )
-        vector<uint32> _listPendingButton{};
-        PROPERTY( Transient )
-        vector<uint32> _listIntentTick{};
-        PROPERTY( Transient )
-        vector<int32> _listConnectionKey{};
+        vector<int32> _listConnectionKey{}; ///< 서버: 자리마다 조종자를 세운 연결 + 1(0 은 없음)
         // 클라이언트: 받은 붓칠 레코드입니다. 몸(복제)이 레코드보다 늦게 생길 수 있어 들고 있다가 겁니다.
         PROPERTY( Transient )
         vector<SeatRecord> _listPaintRecord{};
         PROPERTY( Transient )
-        uint32 _inputTick{ 0 }; ///< 클라이언트: 행동을 보낸 마지막 조종 틱
+        SeatPawnFeed _feed{};
+        PROPERTY( Transient )
+        SeatPawnReplica _replica{};
     };
 } // namespace sw

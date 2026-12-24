@@ -44,5 +44,17 @@
 	<DevCommand line="exec VillageState markAhead Help"/>
 	<WaitUntil watch="Party.Order" target="PlayerController" key="creature.sprout" is="Follow" timeoutFrames="10"/>
 	<WaitUntil watch="Coop.MarkCount" target="VillageState" equals="1" timeoutFrames="10"/>
+	<!-- 세이브 · 불러오기: 접속이 세운 둘째 플레이어의 일지 · 가방이 남고, 다시 앉으면 그것을 이어받는다 -->
+	<Store watch="Save.Written" as="writtenBefore"/>
+	<DevCommand line="game.save testbed/coop_party"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
+	<Store watch="Save.Loaded" as="loadedBefore"/>
+	<DevCommand line="game.load testbed/coop_party"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
+	<WaitUntil watch="QuestLog.Status" target="PlayerController" key="meadow_forage" is="Completed" timeoutFrames="60"/> <!-- 디렉터가 첫 자리의 일지를 다시 열었다 -->
+	<DevCommand line="coop.join VillageState 1"/>
+	<DevCommand line="coop.join VillageState 2"/>
+	<Expect watch="Inventory.ItemCount" target="CoopPlayer1" key="herb_wild" equals="1"/>
+	<Expect watch="QuestLog.Status" target="CoopPlayer1" key="meadow_forage" is="Completed"/>
 	<Pass/>
 </Scenario>
