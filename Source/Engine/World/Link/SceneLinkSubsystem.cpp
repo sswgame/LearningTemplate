@@ -287,24 +287,40 @@ namespace sw
                 pAnchor->setTimeClock( findClock( entry._world ) );
         }
 
-        for ( const WorldRequest& request : _listRequest )
+        // 시계는 요청이 아니라 링크에서 정한다 — 세이브 복원처럼 든 것만 남긴 세계의 요청에는 링크가 없다
+        for ( const string& world : _listHeld )
         {
-            if ( request._pLink == nullptr || isHeld( request._name ) == false )
+            SceneLinkComponent* pLink{ nullptr };
+            for ( const LinkFrame& frame : _listLink )
+            {
+                if ( frame._pLink->isWorldLink() && frame._pLink->_worldName == world )
+                {
+                    pLink = frame._pLink;
+                    break;
+                }
+            }
+            if ( pLink == nullptr )
                 continue;
-            const float32     scale  = request._pLink->_worldTimeScale;
-            const WorldClock* pEntry = VectorUtil::findBy<&WorldClock::_world>( _listClock, request._name );
+
+            // 배속은 링크가 선 세계에 대한 값이다. 앵커는 그 세계의 자식이 아니라 시계를 물려받지 못하므로, 부모가 기본 묶음이 아니면 1 배속도 시계를 둔다
+            const float32     scale  = pLink->_worldTimeScale;
+            const uint16      parent = pLink->getOwner().getTimeClock();
+            const WorldClock* pEntry = VectorUtil::findBy<&WorldClock::_world>( _listClock, world );
             if ( pEntry == nullptr )
             {
-                // 배속은 링크가 선 세계에 대한 값이다. 앵커는 그 세계의 자식이 아니라 시계를 물려받지 못하므로, 부모가 기본 묶음이 아니면 1 배속도 시계를 둔다
-                const uint16 parent    = request._pLink->getOwner().getTimeClock();
-                const bool   bSameRate = MathUtil::abs( scale - 1.0f ) <= MathUtil::kEpsilon;
+                const bool bSameRate = MathUtil::abs( scale - 1.0f ) <= MathUtil::kEpsilon;
                 if ( bSameRate && parent == SceneTimeClocks::kDefaultGroupClock )
                     continue;
-                _listClock.push_back( WorldClock{ request._name, clocks.addClock( parent ) } );
+                _listClock.push_back( WorldClock{ world, clocks.addClock( parent ) } );
                 pEntry = &_listClock.back();
             }
+            else
+            {
+                // 링크의 앵커가 늦게 시계를 받으면 부모를 옮긴다. 서로를 여는 두 세계면 순환이라 거절되고 앞 부모를 둔다
+                (void)clocks.setParent( pEntry->_clock, parent );
+            }
             if ( clocks.setScale( pEntry->_clock, scale ) == false )
-                SW_LOG_ERROR_ONCE_ID( "SceneLinks.WorldTimeScaleRefused", "세계 '%#' 의 배속 %# 은 시계가 받지 않는 값입니다", request._name, scale );
+                SW_LOG_ERROR_ONCE_ID( "SceneLinks.WorldTimeScaleRefused", "세계 '%#' 의 배속 %# 은 시계가 받지 않는 값입니다", world, scale );
         }
 
         for ( SceneWorldMemberComponent* pMember : _manager.getComponentRegistry().getAll<SceneWorldMemberComponent>() )

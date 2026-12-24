@@ -367,4 +367,29 @@ SW_TEST_CASE( SceneLinkSubsystemTest, NestedWorldKeepsReturnPathClockAndEnvironm
     SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
 }
 
+/** @brief [SceneLinkSubsystemTest] 링크 밖에서 선 세계(세이브 복원)에 든 자도 그 세계의 배속을 따른다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, RestoredWorldKeepsItsTimeScale )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeNestedScenes( domain );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&                      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem&                 subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    const SceneSubLevelSubsystem::Placement placement{ float3{ 200.0f, 0.0f, 0.0f }, float3{} };
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Annex", test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str(), placement ) );
+    GameObject* pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
+    SW_REQUIRE_TRUE( pViewer != nullptr );
+    pViewer->addComponent<SceneWorldMemberComponent>()->setWorldName( "Annex" );
+    objects.mergePendingAdds();
+
+    Util::step( scene );
+    Util::step( scene );
+    objects.getTimeClocks().beginFrame( GameSeconds{ 0.1f } );
+    SW_EXPECT_NEAR( 0.5f, pViewer->computeTimeScale(), 0.001f );
+}
+
 SW_TEST_FILE_END()
