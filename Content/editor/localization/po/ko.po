@@ -10704,6 +10704,12 @@ msgctxt "Global Variables"
 msgid "Global Variables"
 msgstr "전역 변수"
 
+#. Context: EditorCommandInfo._tooltip
+#: editor/commands/editor.commands.xml
+msgctxt "Hides everything but the selection; run again to restore"
+msgid "Hides everything but the selection; run again to restore"
+msgstr "선택한 것만 남기고 모두 숨깁니다. 다시 실행하면 되돌립니다"
+
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml
 msgctxt "Hierarchy"
@@ -11476,11 +11482,23 @@ msgctxt "Show Dependencies"
 msgid "Show Dependencies"
 msgstr "의존 보기"
 
+#. Context: EditorCommandInfo._label
+#: editor/commands/editor.commands.xml
+msgctxt "Show Only Selected"
+msgid "Show Only Selected"
+msgstr "선택 항목만 보기"
+
 #. Context: Editor command name
 #: editor/commands/editor.commands.xml
 msgctxt "Show in Explorer"
 msgid "Show in Explorer"
 msgstr "탐색기에서 보기"
+
+#. Context: EditorCommandInfo._detail
+#: editor/commands/editor.commands.xml
+msgctxt "Show only the selection (editor visibility, not saved)"
+msgid "Show only the selection (editor visibility, not saved)"
+msgstr "선택한 것만 표시(에디터 표시 상태, 저장하지 않음)"
 
 #. Context: EditorCommandInfo._tooltip
 #: editor/commands/editor.commands.xml

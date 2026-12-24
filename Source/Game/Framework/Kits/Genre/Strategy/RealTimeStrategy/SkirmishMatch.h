@@ -119,7 +119,7 @@ namespace sw
         float2 _position{ 0.0f, 0.0f };
         PROPERTY( Min = 0, Tooltip = "Radius of the area the units are counted in; 0 = anywhere" )
         float32 _radius{ 0.0f };
-        PROPERTY( Tooltip = "Mission text written when the trigger fires" )
+        PROPERTY( Tooltip = "Mission text written when the trigger fires", Meta = "Localizable" )
         string _message{};
         PROPERTY( Tooltip = "Units that appear when the trigger fires" )
         vector<SkirmishUnitPlacement> _listSpawn;

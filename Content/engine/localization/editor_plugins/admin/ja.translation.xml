@@ -81,7 +81,9 @@
 		<entry key="EdPluginWidget.ReasonCode" text="理由コード" sourceHash="e4e83587c443b062" />
 		<entry key="EdPluginWidget.Reports" text="通報" sourceHash="884bcdca26998a48" />
 		<entry key="EdPluginWidget.Rollback" text="運営ロールバック" sourceHash="de2ee09c416016f5" />
-		<entry key="EdPluginWidget.RollbackAsset" text="アセット絞り込み(空欄はすべて)" sourceHash="87852ac774982368" />
+		<entry key="EdPluginWidget.RollbackAsset"
+		       text="アセット絞り込み(空欄はすべて)"
+		       sourceHash="87852ac774982368" />
 		<entry key="EdPluginWidget.RollbackHours" text="さかのぼる時間" sourceHash="30ee3c235bfd37b7" />
 		<entry key="EdPluginWidget.Sanction" text="制裁" sourceHash="454ca7e5daa9851c" />
 		<entry key="EdPluginWidget.SanctionScope" text="制裁の範囲(空なら全体)" sourceHash="67ab4c9d7ecfb5b8" />

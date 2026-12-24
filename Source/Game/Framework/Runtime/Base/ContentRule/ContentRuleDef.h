@@ -36,7 +36,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY()
+        PROPERTY( Meta = "Localizable" )
         string _name{}; ///< 화면 글(비면 id)
         PROPERTY()
         hashed_string _category{}; ///< 화면의 묶음 이름
@@ -46,7 +46,7 @@ namespace sw
         int32 _maxValue{ 1 };
         PROPERTY()
         int32 _defaultValue{ 0 };
-        PROPERTY()
+        PROPERTY( Meta = "Localizable" )
         vector<string> _listChoice{}; ///< 값 `_minValue + i` 의 화면 글(비면 수를 그대로)
         PROPERTY()
         FlagName _flag{}; ///< 적으면 적용 값을 이 월드 플래그에도 적어 조건식 `flag(...)` 이 읽는다

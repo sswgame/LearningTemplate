@@ -4151,6 +4151,9 @@
 		<entry key="Game" text="게임" sourceHash="b568a67e05a19907" />
 		<entry key="Gimmick Graph" text="기믹 그래프" sourceHash="8ade24f69ad468e4" />
 		<entry key="Global Variables" text="전역 변수" sourceHash="b27a2fd4b0389bc7" />
+		<entry key="Hides everything but the selection; run again to restore"
+		       text="선택한 것만 남기고 모두 숨깁니다. 다시 실행하면 되돌립니다"
+		       sourceHash="5d23b4a1e0540c0e" />
 		<entry key="Hierarchy" text="계층" sourceHash="36b7d22c88c2b948" />
 		<entry key="Hierarchy / Skeleton View" text="계층 / 스켈레톤 보기" sourceHash="c48a10a0462f47f9" />
 		<entry key="History" text="기록" sourceHash="58c754018ec47b5f" />
@@ -4375,7 +4378,11 @@
 		       sourceHash="7080e1da8d9c257b" />
 		<entry key="Shaders" text="셰이더" sourceHash="03621f774d435e61" />
 		<entry key="Show Dependencies" text="의존 보기" sourceHash="177ed66a13428561" />
+		<entry key="Show Only Selected" text="선택 항목만 보기" sourceHash="3b7005c2ff380b23" />
 		<entry key="Show in Explorer" text="탐색기에서 보기" sourceHash="7582a6273577e9c6" />
+		<entry key="Show only the selection (editor visibility, not saved)"
+		       text="선택한 것만 표시(에디터 표시 상태, 저장하지 않음)"
+		       sourceHash="10a0ffe9e6729f17" />
 		<entry key="Show the asset in the Content Browser"
 		       text="콘텐츠 브라우저에서 에셋을 보입니다"
 		       sourceHash="9b4535ef179707c8" />

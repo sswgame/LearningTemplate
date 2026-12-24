@@ -11097,6 +11097,13 @@
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
+		<entry key="Hides everything but the selection; run again to restore"
+		       source="Hides everything but the selection; run again to restore"
+		       context="EditorCommandInfo._tooltip">
+			<origins>
+				<item>editor/commands/editor.commands.xml</item>
+			</origins>
+		</entry>
 		<entry key="Hierarchy" source="Hierarchy" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
@@ -11829,7 +11836,19 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
+		<entry key="Show Only Selected" source="Show Only Selected" context="EditorCommandInfo._label">
+			<origins>
+				<item>editor/commands/editor.commands.xml</item>
+			</origins>
+		</entry>
 		<entry key="Show in Explorer" source="Show in Explorer" context="Editor command name">
+			<origins>
+				<item>editor/commands/editor.commands.xml</item>
+			</origins>
+		</entry>
+		<entry key="Show only the selection (editor visibility, not saved)"
+		       source="Show only the selection (editor visibility, not saved)"
+		       context="EditorCommandInfo._detail">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>

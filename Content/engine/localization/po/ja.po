@@ -422,6 +422,12 @@ msgid "Free camera"
 msgstr "フリーカメラ"
 
 #. Context: TextWidget._text
+#: engine/ui/pause.ui.xml
+msgctxt "Game Rules"
+msgid "Game Rules"
+msgstr "ゲームルール"
+
+#. Context: TextWidget._text
 #: engine/ui/confirm_countdown.ui.xml
 msgctxt "Keep"
 msgid "Keep"

@@ -34,7 +34,7 @@ namespace sw
     private:
         PROPERTY( Required, Category = "Tome", DisplayName = "Region Stat", Tooltip = "Max stat of the region this board lists" )
         hashed_string _regionStatID{};
-        PROPERTY( Category = "Tome", DisplayName = "Region Name", Tooltip = "Region name shown at the head of the page" )
+        PROPERTY( Category = "Tome", DisplayName = "Region Name", Tooltip = "Region name shown at the head of the page", Meta = "Localizable" )
         string _regionName{};
         PROPERTY( Transient, ReadOnly, Watch = "Tome.Found", Tooltip = "Collectibles found, as of the last shown page" )
         uint32 _foundCount{ 0 };

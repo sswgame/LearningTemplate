@@ -4,7 +4,9 @@
 		<entry source="Account id (hex)" text="계정 id(16진수)" />
 		<entry source="Acting role" text="맡은 역할" />
 		<entry source="Amount" text="양" />
+		<entry source="Apply rollback" text="롤백 적용" />
 		<entry source="Apply sanction" text="제재 적용" />
+		<entry source="Asset filter (empty: all)" text="자산 필터(비우면 모두)" />
 		<entry source="Asset id" text="에셋 id" />
 		<entry source="Audit log" text="감사 기록" />
 		<entry source="Back to the in-memory provider" text="메모리 제공자로 돌아왔습니다" />
@@ -22,6 +24,7 @@
 		<entry source="GM password" text="GM 비밀번호" />
 		<entry source="Grant" text="지급" />
 		<entry source="Grant / Revoke" text="지급 / 회수" />
+		<entry source="Hours back" text="지난 시간" />
 		<entry source="Lift sanction" text="제재 풀기" />
 		<entry source="List audit" text="감사 기록 보기" />
 		<entry source="List live events" text="라이브 이벤트 보기" />
@@ -34,13 +37,16 @@
 		<entry source="Make channel operator" text="채널 운영자 지정" />
 		<entry source="Memo (ticket)" text="메모(티켓)" />
 		<entry source="Message key" text="메시지 키" />
+		<entry source="Next page" text="다음 쪽" />
 		<entry source="No login handler is bound: GM commands are refused as not logged in"
 		       text="로그인 처리기가 없습니다: GM 명령은 로그인하지 않은 것으로 거절됩니다" />
 		<entry source="Notice id" text="공지 id" />
 		<entry source="Notice seconds (0 = until removed)" text="공지 초(0 = 지울 때까지)" />
 		<entry source="Notice text" text="공지 글" />
 		<entry source="Open reports" text="열린 신고" />
+		<entry source="Operations rollback" text="운영 롤백" />
 		<entry source="Post notice" text="공지 올리기" />
+		<entry source="Preview rollback" text="롤백 미리 보기" />
 		<entry source="Priority" text="우선순위" />
 		<entry source="Provider: {providerName}" text="제공자: {providerName}" />
 		<entry source="Put live event" text="라이브 이벤트 넣기" />

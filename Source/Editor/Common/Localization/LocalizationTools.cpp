@@ -858,7 +858,9 @@ namespace sw
                 continue;
             }
             logGatherResult( result );
-            bSucceeded = bSucceeded && result._report.hasErrors() == false && ( mode == WriteMode::Apply || isCheckClean( result ) );
+            // 검사를 앞 결과와 잇기 전에 돌린다 — 앞 프로젝트가 져도 뒤 프로젝트의 오류가 모두 남아야 한 번에 고친다.
+            const bool bProjectClean = result._report.hasErrors() == false && ( mode == WriteMode::Apply || isCheckClean( result ) );
+            bSucceeded               = bSucceeded && bProjectClean;
         }
         return bSucceeded;
     }

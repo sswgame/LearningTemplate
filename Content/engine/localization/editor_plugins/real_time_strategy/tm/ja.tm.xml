@@ -1,0 +1,13 @@
+<TranslationMemory culture="ja">
+	<entries>
+		<entry source="Erase" text="消去" />
+		<entry source="Open a skirmish scene with a tile map to edit its placements"
+		       text="タイルマップのある対戦シーンを開くと配置を編集できます" />
+		<entry source="Place" text="配置" />
+		<entry source="Player" text="プレイヤー" />
+		<entry source="Reload" text="再読み込み" />
+		<entry source="Start point" text="開始地点" />
+		<entry source="Tool" text="ツール" />
+		<entry source="Unit" text="ユニット" />
+	</entries>
+</TranslationMemory>
