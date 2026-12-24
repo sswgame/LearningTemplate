@@ -29,7 +29,7 @@
 	<Variable name="gv_timeScale" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="seavoyage_shore_on.ppm"/>
-	<DevCommand line="water.clearShore"/>
+	<DevCommand line="water.clearShore Sea"/>
 	<WaitUntil watch="Water.ShoreCircleCount" target="Sea" equals="0" timeoutFrames="60"/>
 	<Screenshot file="seavoyage_shore_off.ppm"/>
 	<Variable name="gv_timeScale" value="1"/>
