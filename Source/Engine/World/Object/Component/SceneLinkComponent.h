@@ -153,9 +153,9 @@ namespace sw
         PROPERTY( Category = "Preload", DisplayName = "Exit Position", Tooltip = "Where to stream before the exit object is loaded (absolute, meters)", Units = m )
         float3 _exitPosition{};
 
-        PROPERTY( Transient, ReadOnly )
-        SceneLinkState _state{ SceneLinkState::Closed };
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState, ReadOnly )
+        SceneLinkState _state{ SceneLinkState::Closed }; ///< 지난 갱신의 값을 다음 요청(이력 구간)과 넘기 판정이 읽는다
+        PROPERTY( RuntimeState )
         GameObjectHandle _resolvedExit{};
         PROPERTY( RuntimeState )
         vector<SceneLinkPendingTraveler> _listPending{}; ///< 프레임을 넘는 대기열. 세이브 · 롤백에도 남아야 건너던 몸을 잊지 않는다
