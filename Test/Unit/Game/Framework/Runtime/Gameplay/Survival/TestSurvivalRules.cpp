@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -8,6 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
@@ -99,6 +101,36 @@ SW_TEST_CASE( SurvivalRulesTest, RetryPointSurvivesRestoreAcrossOrigin )
     pRestored->retry();
     SW_EXPECT_NEAR( 10.0f, pRestoredScene->getWorldPosition()._x, 1.0e-3f );
     SW_EXPECT_NEAR( 5.0f, pRestoredScene->getWorldPosition()._z, 1.0e-3f );
+}
+
+/** @brief [SurvivalRulesTest] 저장 · 즉사 동작은 지점을 옮기고, 죽는 연출이 있으면 그 시간 뒤에 되돌린다 */
+SW_TEST_CASE( SurvivalRulesTest, CheckpointAndStagedDeathActions )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Survivor" ) );
+    SceneComponent*   pScene  = pObject->addComponent<SceneComponent>();
+    RetryPointComponent* pRetry = pObject->addComponent<RetryPointComponent>();
+    test::ReflectedFieldRead::write( *pRetry, "_deathDuration", Duration::fromSeconds( 0.5 ) );
+    manager.beginPlay();
+
+    ActionContext context;
+    context._world.set<ActionTargetSlot>( pObject );
+    GameActionCall checkpoint;
+    GameActionCall die;
+    SW_REQUIRE_TRUE( GameActionCall::compileText( "survival.checkpoint", "test", checkpoint ) );
+    SW_REQUIRE_TRUE( GameActionCall::compileText( "survival.die", "test", die ) );
+    pScene->setWorldPosition( float3{ 4.0f, 0.0f, 0.0f } );
+    SW_EXPECT_TRUE( checkpoint.invoke( context ) == ActionResult::Succeeded );
+    pScene->setWorldPosition( float3{ 9.0f, 0.0f, 0.0f } );
+    SW_EXPECT_TRUE( die.invoke( context ) == ActionResult::Succeeded );
+
+    manager.update( GameSeconds{ 0.25f } );
+    SW_EXPECT_TRUE( pRetry->isDying() );
+    SW_EXPECT_NEAR( 9.0f, pScene->getWorldPosition()._x, kSurvivalTolerance );
+    manager.update( GameSeconds{ 0.25f } );
+    manager.update( GameSeconds{ 0.25f } );
+    SW_EXPECT_FALSE( pRetry->isDying() );
+    SW_EXPECT_NEAR( 4.0f, pScene->getWorldPosition()._x, kSurvivalTolerance );
 }
 
 /** @brief [SurvivalRulesTest] 관찰자의 단계 · 두 자리와 위협의 쫓던 자리는 원점이 옮겨진 뒤에 되살려도 남는다 */

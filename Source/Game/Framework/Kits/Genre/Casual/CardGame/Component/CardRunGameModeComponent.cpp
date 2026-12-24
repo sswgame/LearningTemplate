@@ -3,11 +3,15 @@
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+
+#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -85,6 +89,10 @@ namespace sw
             {
                 return _run->getDeckSize();
             }
+            case CardRunStep::Room:
+            {
+                return _run->getRoomSpotCount();
+            }
             case CardRunStep::Finished:
             {
                 return 0;
@@ -150,6 +158,43 @@ namespace sw
             case CardRunStep::Altar:
             {
                 return findCardName( _run->getDeck()[index] );
+            }
+            case CardRunStep::Room:
+            {
+                StringBuilder label;
+                switch ( static_cast<CardRoomSpot>( slot ) )
+                {
+                    case CardRoomSpot::Clock:
+                    {
+                        label.append( "Clock " ).append( _run->getClockHour() );
+                        break;
+                    }
+                    case CardRoomSpot::Painting:
+                    {
+                        label.append( "Painting: the hands rest at " ).append( _run->getPaintingHour() );
+                        break;
+                    }
+                    case CardRoomSpot::Drawer:
+                    {
+                        label.append( _run->hasSafeKey() ? "Empty drawer" : "Drawer" );
+                        break;
+                    }
+                    case CardRoomSpot::Safe:
+                    {
+                        label.append( _run->isSafeOpened() ? "Open safe" : "Safe" );
+                        break;
+                    }
+                    case CardRoomSpot::Cartridge:
+                    {
+                        label.append( "Cartridge" );
+                        break;
+                    }
+                    case CardRoomSpot::Count:
+                    {
+                        break;
+                    }
+                }
+                return label.toString();
             }
             case CardRunStep::Finished:
             {
@@ -281,12 +326,36 @@ namespace sw
                 _altarDonor = CardRun::kNoSlot;
                 return true;
             }
+            case CardRunStep::Room:
+            {
+                return applyConfirmRoom( static_cast<CardRoomSpot>( slot ) );
+            }
             case CardRunStep::Finished:
             {
                 return false;
             }
         }
         return false;
+    }
+
+    bool CardRunGameModeComponent::applyConfirmRoom( CardRoomSpot spot )
+    {
+        if ( spot != CardRoomSpot::Cartridge )
+            return _run->searchRoom( *_pCatalog, spot );
+        MinigameSubsystem* const pFlow    = game::findSubsystem<MinigameSubsystem>();
+        const bool               bNoGenre = pFlow == nullptr || _listGenreMinigame.empty();
+        if ( bNoGenre || _run->searchRoom( *_pCatalog, spot ) == false )
+            return false;
+        const size_t genre = static_cast<size_t>( _run->getCartridgeCount() - 1 ) % _listGenreMinigame.size();
+        pFlow->requestEnter( _listGenreMinigame[genre].view(), nullopt );
+        return true;
+    }
+
+    bool CardRunGameModeComponent::standUp()
+    {
+        if ( isAwaitingCommand() == false )
+            return false;
+        return _run->standUp( *_pCatalog );
     }
 
     bool CardRunGameModeComponent::applySkip()
@@ -306,6 +375,7 @@ namespace sw
             }
             case CardRunStep::Rest:
             case CardRunStep::Altar:
+            case CardRunStep::Room:
             {
                 _altarDonor = CardRun::kNoSlot;
                 return _run->leaveNode();
@@ -382,6 +452,11 @@ namespace sw
                     return;
                 }
                 (void)applyConfirm( _altarDonor == 0 ? 1 : 0 );
+                return;
+            }
+            case CardRunStep::Room:
+            {
+                (void)applySkip(); // 자동 진행은 방을 뒤지지 않는다
                 return;
             }
             case CardRunStep::Finished:

@@ -12,12 +12,14 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementRuleCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -122,6 +124,10 @@ namespace sw
         int32 _evasionBonus{ 0 }; ///< 받는 쪽의 회피 보정(명중률에서 빼는 %p)
         PROPERTY()
         SRPGMoveKind _domain{ SRPGMoveKind::Ground }; ///< 이 셀에 선 유닛이 쓰는 적성이다(공중 유닛은 지상과 수중 위에서 공중 적성을 쓴다)
+        PROPERTY( Min = 0 )
+        int32 _height{ 0 }; ///< 높이 단이다. 높은 쪽이 명중 이득을 보고, 낮은 칸으로 밀려 떨어지면 낙하 피해를 받는다
+        PROPERTY()
+        hashed_string _surface{}; ///< 처음 깔린 원소 재질(원소 표의 `<Material id>`)이다. 비면 맨땅
     };
 } // namespace sw
 
@@ -163,6 +169,8 @@ namespace sw
         bool _bCounter{ true }; ///< 반격에 쓸 수 있다
         PROPERTY()
         bool _bPostMove{ true }; ///< 이동한 뒤에도 쓸 수 있다(G 제네레이션의 P 무기)
+        PROPERTY()
+        hashed_string _element{}; ///< 겨눈 셀의 표면에 가하는 자극(원소 표의 `<Stimulus id>`, 예: Fire)이다. 비면 없다
 
         bool isMap() const { return _mapAnchor != SRPGMapAnchor::None; }
         bool usesAmmo() const { return _ammo > 0; }
@@ -309,6 +317,16 @@ namespace sw
         bool _bMoveDodge{}; ///< 메탈슬러그 택틱스 방식이다. 움직인 셀 수만큼 회피가 쌓이고, 자기 차례가 오면 0 이 된다
         PROPERTY( Required )
         bool _bMapFriendlyFire{}; ///< MAP 병기가 아군도 친다
+        PROPERTY( Required, Min = 0, Max = 100 )
+        int32 _heightHitBonus{}; ///< 높은 곳에서 치면 더하고 낮은 곳에서 치면 빼는 명중 보정(%p)
+        PROPERTY( Required, Min = 0 )
+        int32 _climbLimit{}; ///< 한 칸 이동으로 오르내릴 수 있는 높이 단(비행은 무시)
+        PROPERTY( Required, Min = 0 )
+        int32 _fallDamage{}; ///< 밀려 떨어진 높이 한 단마다 받는 피해
+        PROPERTY( Required, Min = 0 )
+        int32 _surfaceDamage{}; ///< 불타는 칸에 선 유닛이 턴마다 받는 피해
+        PROPERTY()
+        AssetRef<ElementRuleCatalog> _elementTable; ///< 표면 원소 표. 지형 `surface` · 무기 `element` 를 적으면 있어야 한다
     };
 } // namespace sw
 
@@ -328,6 +346,8 @@ namespace sw
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.srpg.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
         static constexpr const utf8* kDataKind = "SRPGCatalog";
+        /** @brief 원소 표에서 불타는 상태의 이름입니다. */
+        static constexpr const utf8* kBurningStatus = "Burning";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<SRPGCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".srpg.xml", AssetSuffixRole::Plain },
@@ -346,6 +366,8 @@ namespace sw
         const ExperienceCurve& getUnitCurve() const { return _unitCurve; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const SRPGRules& getRules() const { return _rules; }
+        /** @brief 표면 원소 표입니다. `<Rules elementTable>` 을 적지 않은 카탈로그는 nullptr 입니다(표면 없음). */
+        const ElementRuleCatalog* findElementRules() const { return _pElementRules.get(); }
 
         /** @brief "S" "A" "B" "C" "D" "-" 또는 0 이상의 숫자를 적성 %로 바꿉니다. 모르는 글자 · 음수이면 false 이고 @p outAptitude 를 바꾸지 않습니다. */
         [[nodiscard]] static bool parseAptitude( string_view token, int32& outAptitude );
@@ -353,19 +375,24 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "SRPGCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool           loadTerrain( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadWeapon( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadUnit( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadPilot( const XMLNode& node, ValidationContext& context );
+        /** @brief 지형 · 무기가 적은 표면 이름을 원소 표와 맞춥니다. 표가 없거나 모르는 이름이면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool bindElementRules( ValidationContext& context );
+        [[nodiscard]] bool loadTerrain( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadWeapon( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadUnit( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadPilot( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<SRPGTerrainDef> _terrainCatalog;
-        GameCatalog<SRPGWeaponDef>  _weaponCatalog;
-        GameCatalog<SRPGUnitDef>    _unitCatalog;
-        GameCatalog<SRPGPilotDef>   _pilotCatalog;
-        ExperienceCurve             _pilotCurve;
-        ExperienceCurve             _unitCurve;
-        SRPGRules                   _rules;
+        GameCatalog<SRPGTerrainDef>        _terrainCatalog;
+        GameCatalog<SRPGWeaponDef>         _weaponCatalog;
+        GameCatalog<SRPGUnitDef>           _unitCatalog;
+        GameCatalog<SRPGPilotDef>          _pilotCatalog;
+        ExperienceCurve                    _pilotCurve;
+        ExperienceCurve                    _unitCurve;
+        SRPGRules                          _rules;
+        SharedAssetRef<ElementRuleCatalog> _pElementRules;
+        vector<hashed_string>              _listSurfaceName; ///< 읽은 지형이 적은 `surface`
+        vector<hashed_string>              _listElementName; ///< 읽은 무기가 적은 `element`
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<SRPGCatalog>::acquire` 로 한 벌을 받습니다. */

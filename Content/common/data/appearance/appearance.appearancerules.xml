@@ -47,4 +47,15 @@
     <SwapMaterial target="Outfit" part="Arms" material="guid:cf8795ccf59ef64de469afdb89939c64"/>
     <SwapMaterial target="Outfit" part="Legs" material="guid:ad2b8dd5126840f936cf6eb1ecdf3e9e"/>
   </Rule>
+  <!-- 종족 부위 — 투구 · 레인저 두건은 뿔 · 귀를 덮는다(꼬리는 남는다). -->
+  <Rule id="HelmetHidesRaceHead" priority="4">
+    <When target="Head" tag="Helmet.Full"/>
+    <Hide target="Horns"/>
+    <Hide target="Ears"/>
+  </Rule>
+  <Rule id="RangerHoodHidesRaceHead" priority="4">
+    <When target="Hood" tag="Hood.Ranger"/>
+    <Hide target="Horns"/>
+    <Hide target="Ears"/>
+  </Rule>
 </AppearanceRuleCatalog>

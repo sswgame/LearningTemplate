@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Event/ConsumerLock.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -24,6 +25,7 @@
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -39,7 +41,7 @@ namespace
 
     bool isInMission( const sw::SRPGCampaign& campaign ) { return sw::test::ReflectedFieldRead::read<uint8>( campaign, kInMissionField ) == SW_TRUE; }
 
-    constexpr const utf8* kSRPGRulesXML =R"(<Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/>)";
+    constexpr const utf8* kSRPGRulesXML =R"(<Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200"/>)";
 
     /** @brief 규칙 줄을 뺀 카탈로그의 나머지입니다(`makeCatalogXML` 이 규칙 줄을 앞에 붙인다). */
     constexpr const utf8* kSRPGBodyXML = R"(
@@ -1701,7 +1703,7 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     constexpr const utf8* kBrokenXML = R"(<SRPGCatalog>
-  <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/>
+  <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200"/>
   <Terrain id="short" name="Short" cost="1 1 1"/>
   <Terrain id="long" name="Long" cost="1 1 1 1 1"/>
   <Terrain id="fine" name="Fine" cost="1 - 2 0"/>
@@ -1714,7 +1716,7 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
   <Mystery/>
 </SRPGCatalog>)";
     constexpr const utf8* kCleanXML  = R"(<SRPGCatalog>
-  <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/>
+  <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200"/>
   <Terrain id="fine" name="Fine" cost="1 - 2 0"/>
   <Weapon id="good" name="D" map="Self" pattern="1,0" counter="true"/>
 </SRPGCatalog>)";
@@ -1736,7 +1738,7 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
 
     // 깨진 참조(ghost · phantom)는 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
     constexpr const utf8* kBrokenReferenceXML = R"(<SRPGCatalog>
-  <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/>
+  <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200"/>
   <Unit id="dangling" name="G" weapons="ghost" developsTo="phantom:2"/>
 </SRPGCatalog>)";
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenReferenceXML, "SRPGTest" ) );
@@ -1755,7 +1757,73 @@ SW_TEST_CASE( SRPGCatalogTest, CatalogWithoutRulesIsRefused )
     sw::SRPGCatalog partial;
     SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<SRPGCatalog><Rules baseHit="70"/><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
     sw::SRPGCatalog invalidOrder;
-    SW_EXPECT_FALSE( invalidOrder.loadFromDetachedText( R"(<SRPGCatalog><Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="120" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
+    SW_EXPECT_FALSE( invalidOrder.loadFromDetachedText( R"(<SRPGCatalog><Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="120" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200"/><Terrain id="plain" name="Plain"/></SRPGCatalog>)", "SRPGTest" ) );
+}
+
+/** @brief [SRPGSurfaceTest] 밀치기는 차례당 한 번이고 갈 칸이 막히면 아무것도 쓰지 않는다. 높은 칸에서 밀면 낙하 피해를 받고, 불은 턴이 넘어갈 때 피해를 주며 상태 바이트에 실린다 */
+SW_TEST_CASE( SRPGSurfaceTest, ShoveFallAndBurning )
+{
+    const sw::test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( domain.makeDiskPath( "rules.elements.xml" ), R"(<ElementRules stepTime="0.25">
+  <Flag id="Flammable"/>
+  <Status id="Burning" kind="Age"/>
+  <Material id="Empty"/>
+  <Material id="Grass" flags="Flammable" burnSteps="4"/>
+  <Stimulus id="Fire"><On flag="Flammable" without="Burning" addStatus="Burning"/></Stimulus>
+</ElementRules>)" )
+                         .has_value() );
+    sw::string xml = R"(<SRPGCatalog><Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="false" supportDefense="false" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200" elementTable=")";
+    xml.append( sw::string_view{ sw::test::ScopedScratchDomain::makeID( "rules.elements.xml" ).str() } );
+    xml.append( R"("/>
+  <PilotCurve base="100" exponent="0" maxLevel="30"/><UnitCurve base="10" exponent="0" maxLevel="10"/>
+  <Terrain id="plain" name="Plain"/><Terrain id="ledge" name="Ledge" height="1"/><Terrain id="tower" name="Tower" height="3"/><Terrain id="grass" name="Grass" surface="Grass"/>
+  <Weapon id="torch" name="Torch" maxRange="1" power="100" hit="999" crit="-999" element="Fire"/>
+  <Unit id="man" name="Man" hp="500" en="0" move="3" armor="0" weapons="torch"/>
+  <Pilot id="rookie" name="Rookie" shooting="0" melee="0" reaction="0" awaken="0" defense="0"/>
+</SRPGCatalog>)" );
+    sw::SRPGCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( xml.c_str(), "SRPGSurface" ) );
+    sw::SRPGBattlefield field{ catalog, 4, 1, "plain", 7 };
+    SW_REQUIRE_TRUE( field.setTerrain( sw::int2{ 1, 0 }, "ledge" ) );
+    SW_REQUIRE_TRUE( field.setTerrain( sw::int2{ 2, 0 }, "grass" ) );
+    const sw::expected<int32> hero = field.addUnit( "man", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } );
+    const sw::expected<int32> foe  = field.addUnit( "man", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } );
+    SW_REQUIRE_TRUE( hero.has_value() && foe.has_value() );
+    field.startBattle();
+
+    SW_EXPECT_EQUAL( 1, field.computeHeight( sw::int2{ 1, 0 } ) );
+    SW_EXPECT_TRUE( field.shoveUnit( *hero, *foe ) ); // 언덕(1) → 풀밭(0): 낙하 300
+    SW_EXPECT_EQUAL( 2, field.findUnit( *foe )->_cell._x );
+    SW_EXPECT_EQUAL( 200, field.findUnit( *foe )->_hp );
+
+    // 겨눈 칸의 풀에 불이 붙고, 턴이 넘어가면 그 피해로 쓰러져 승부가 난다
+    SW_REQUIRE_TRUE( field.moveUnit( *hero, sw::int2{ 1, 0 } ) );
+    SW_EXPECT_FALSE( field.shoveUnit( *hero, *foe ) ); // 다시 이웃이고 뒤 칸이 비었어도 차례당 한 번
+    sw::SRPGCombatResult result;
+    SW_EXPECT_TRUE( field.executeAttack( *hero, 0, *foe, result ) == sw::SRPGWeaponStatus::Ok );
+    SW_EXPECT_EQUAL( 1, field.countBurningCells() );
+    SW_EXPECT_EQUAL( 100, field.findUnit( *foe )->_hp );
+
+    sw::Archive written;
+    field.writeState( written );
+    sw::SRPGBattlefield restored{ catalog, 4, 1, "plain", 1 };
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( written, restored ) );
+    SW_EXPECT_EQUAL( 1, restored.countBurningCells() );
+
+    field.endPhase(); // 아군 페이즈 끝 → 적 페이즈
+    field.endPhase(); // 적 페이즈 끝 → 턴이 오르며 불 피해
+    SW_EXPECT_TRUE( field.findUnit( *foe )->_bAlive == SW_FALSE );
+    SW_EXPECT_TRUE( field.isBattleDecided() );
+
+    // 막힌 곳(격자 끝 · 더 높은 칸)으로는 밀리지 않고 보조 행동도 남는다
+    sw::SRPGBattlefield wall{ catalog, 3, 1, "plain", 7 };
+    SW_REQUIRE_TRUE( wall.setTerrain( sw::int2{ 2, 0 }, "tower" ) );
+    const sw::expected<int32> pusher = wall.addUnit( "man", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } );
+    const sw::expected<int32> target = wall.addUnit( "man", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } );
+    SW_REQUIRE_TRUE( pusher.has_value() && target.has_value() );
+    wall.startBattle();
+    SW_EXPECT_FALSE( wall.shoveUnit( *pusher, *target ) );
+    SW_EXPECT_TRUE( wall.findUnit( *pusher )->_bShoveUsed == SW_FALSE );
 }
 
 SW_TEST_FILE_END()

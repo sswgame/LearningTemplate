@@ -6,7 +6,7 @@
   디렉터는 키트 SRPGGameModeComponent, 커서 · 입력은 클라이언트 모듈 Game_Client_TacticsSRPG 의 SRPGCursorComponent.
   감시 값: SRPG.PhaseTeam(0 아군, 1 적, 2 제3) · .Turn · Match.Result(MatchResult 이름: Ongoing · Win · Lose) · SRPG.CursorX · .CursorY · .Selected · .EnemiesAlive · .PlayersAlive · .ThreatCells.
   캠페인 경로: 씬의 작전 지도(두 층 Battle → Boss)와 시작 명단(기사)이 디렉터의 SRPGCampaign 으로 열린다. 1 작전을 이기면 명단(레벨 · 개발)이 2 작전의 전장에 서고(감시 값 SRPG.Mission), 2 작전을 이기면 판이 끝난다.
-  규칙 경로: 씬의 작전 규칙(적 지휘관 격파 승리, 둘째 경비병이 지휘관) · 지형 칠하기(숲) · 위협 범위(커서 밑 유닛) · 개발(KitDemo.Develop, 기사 → 기사 EX) · MAP 병기(기사 EX 의 demo_blast 가 사거리 3 의 지휘관을 쓸어 격파).
+  규칙 경로: 씬의 작전 규칙(적 지휘관 격파 승리, 둘째 경비병이 지휘관) · 지형 칠하기(숲) · 위협 범위(커서 밑 유닛) · 개발(KitDemo.Develop, 기사 → 기사 EX) · MAP 병기(기사 EX 의 demo_blast, Fire). 2 작전의 지휘관은 높은 칸에 서서 밀치기 · 낙하 피해 · MAP 병기 · 풀밭 불을 더해야 격파된다.
   실행: ctest -R Scenario.game.testbed.kitdemo_tactics
 -->
 <Scenario name="game.testbed.kit_demo_tactics" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -69,7 +69,7 @@
 	<Expect watch="SRPG.EnemiesAlive" equals="1"/>
 	<Expect watch="SRPG.PlayersAlive" equals="1"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
-	<!-- 2 작전: 커서(1 작전이 끝난 (5,1))를 기사(0,1)로 돌려 고르고, 한 칸 가서 경비병(2,1, 지휘관)을 친다 -->
+	<!-- 2 작전: 커서(1 작전이 끝난 (5,1))를 기사(0,1)로 돌려 고르고, 한 칸 가서 지휘관(2,1, 높은 칸의 Brute)을 상대한다 -->
 	<ActionAxis name="Move" x="-1" holdTime="0.05"/>
 	<AdvanceSimulation frames="4"/>
 	<ActionAxis name="Move" x="-1" holdTime="0.05"/>
@@ -90,8 +90,19 @@
 	<ActionAxis name="Move" x="1" holdTime="0.05"/>
 	<AdvanceSimulation frames="4"/>
 	<Expect watch="SRPG.CursorX" equals="2"/>
+	<!-- 높은 칸의 지휘관(HP 3700)을 밀어 풀밭으로 떨어뜨리고(낙하 300), MAP 병기(불)로 친 뒤 턴이 넘어가며 불 피해로 쓰러뜨린다 -->
+	<Expect watch="SRPG.EnemyHP" equals="3700"/>
+	<Action name="KitDemo.Shove"/>
+	<WaitUntil watch="SRPG.EnemyHP" equals="3400" timeoutFrames="10"/>
+	<ExpectLog id="SRPG.Shoved" count="1"/>
+	<ExpectLog id="SRPG.Fell" contains="took 300 damage" count="1"/>
+	<ActionAxis name="Move" x="1" holdTime="0.05"/>
+	<AdvanceSimulation frames="4"/>
+	<Expect watch="SRPG.CursorX" equals="3"/>
 	<Action name="KitDemo.Confirm"/>
-	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<WaitUntil watch="SRPG.BurningCells" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="60"/>
+	<ExpectLog id="SRPG.Burned" contains="burned for 200 damage" count="1"/>
 	<ExpectLog id="SRPG.Destroyed" count="3"/>
 	<ExpectLog id="SRPG.Victory" count="1"/>
 	<!-- 성장 디버거(HUD 섹션 tacticsgrowth): 기체 곡선이 10 xp 마다라 명중 · 격파로 레벨이 올랐고, 그 줄의 출처가 명중 · 격파다 -->

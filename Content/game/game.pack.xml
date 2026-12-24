@@ -21,6 +21,7 @@
   <Data kind="minigame" owner="cardrun" asset="9a2e6d14c7b34f58a1e0d9c4b8f35a62"/>
   <Data kind="RunUpgradeCatalog" owner="nightswarm" asset="3b8e5f21a94c4d07b6c2e8f10d5a7349"/>
   <Data kind="minigame" owner="nightswarm" asset="a7d31c5e90f84b6c8e2a4f17d9c05b82"/>
+  <Data kind="minigame" owner="hiddenrole" asset="e2c58f4a913b47d0b6a7045c1d8e2f39"/>
   <Data kind="SeaVoyageCatalog" owner="seavoyage" asset="4f7a2c9d1b8e4a35a6d0e92c8b5f1470"/>
   <Data kind="minigame" owner="seavoyage" asset="6a0e9c27f5b14d83a27c4b90d1e83f65"/>
   <Data kind="BossRaidCatalog" owner="emberkeep" asset="4f1c8a2b9d3e4c70a5b6e1f2087c9d34"/>
@@ -80,6 +81,7 @@
   <Data kind="minigame" owner="metroidvania" asset="43004fd106f34c54aad0badee421d7c0"/>
   <Data kind="flags" owner="metroidvania" asset="4cc05201c9ea13326efd9dd188240534"/>
   <Data kind="MonsterCollectorCatalog" owner="monstercollector" asset="0d1484824d7f473c91cb747fad2e976c"/>
+  <Data kind="minigame" owner="hollowward" asset="f6519d4312233da103bf0343cc7e0842"/>
   <Data kind="minigame" owner="monstercollector" asset="6054e9c4b6b6448da5cae6f059681a04"/>
   <Data kind="MonsterHuntCatalog" owner="monsterhuntrpg" asset="4ee10b45c6d441dcb59fe4c704b68435"/>
   <Data kind="quests" owner="monsterhuntrpg" asset="5cbbe12597864155afcacc12570792ba"/>

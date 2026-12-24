@@ -46,6 +46,8 @@ namespace sw
         [[nodiscard]] bool skip();
         /** @brief 전투에서 @p slot 번째 손패를 제물로 표시하거나 지웁니다. */
         [[nodiscard]] bool toggleTribute( int32 slot );
+        /** @brief 지도 단계에서 일어나 방을 뒤집니다(돌아오기는 `skip`). */
+        [[nodiscard]] bool standUp();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         bool isAwaitingCommand() const;
@@ -78,6 +80,10 @@ namespace sw
         optional<int32> findEnemyHP() const;
         FUNCTION( Watch = "CardRun.SlotCount", Tooltip = "Choices in the current step" )
         optional<int32> findSlotCount() const;
+        FUNCTION( Watch = "CardRun.ClockHour", Tooltip = "Hour the room clock shows" )
+        optional<int32> findClockHour() const { return _run.transform( &CardRun::getClockHour ); }
+        FUNCTION( Watch = "CardRun.Cartridges", Tooltip = "Times the cartridge from the safe was played" )
+        optional<int32> findCartridgeCount() const { return _run.transform( &CardRun::getCartridgeCount ); }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -89,6 +95,8 @@ namespace sw
         [[nodiscard]] bool applyConfirm( int32 slot );
         [[nodiscard]] bool applySkip();
         [[nodiscard]] bool applyConfirmBattle( int32 slot );
+        /** @brief 방의 자리를 뒤집니다. 카트리지면 다음 장르의 미니게임을 위에 쌓아 엽니다(끝나면 카드판으로 돌아온다). */
+        [[nodiscard]] bool applyConfirmRoom( CardRoomSpot spot );
         /** @brief 노드를 고른 뒤 전투 단계면 전투를 엽니다. */
         void initializeBattle();
         /** @brief 끝난 전투를 판에 넘기고, 판이 끝났으면 결과를 보이기 시작합니다. */
@@ -104,6 +112,8 @@ namespace sw
         CardBattleRules _battleSettings{};
         PROPERTY( Category = "Run", DisplayName = "Seed" )
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
+        PROPERTY( Category = "Run", DisplayName = "Genre Minigames", Tooltip = "Minigames the safe cartridge switches to, one per play in this order" )
+        vector<hashed_string> _listGenreMinigame{};
         PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01, Units = s )
         Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Play Sound" )

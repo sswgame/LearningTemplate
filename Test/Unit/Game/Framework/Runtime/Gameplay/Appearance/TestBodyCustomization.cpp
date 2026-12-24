@@ -178,6 +178,60 @@ SW_TEST_CASE_F( BodyCustomizationTest, DyeTargetsSectionAliasesWithExclusion )
 }
 
 /**
+ * @brief [BodyCustomizationTest] 마스크 염색 채널 0 · 1 · 2 는 머티리얼 매개변수 `_dye0` · `_dye1` · `_dye2` 가 되고 살 구간(`dyeable="false"`)을 건너뛴다. 조건이 꺼지면 값이 없다
+ */
+SW_TEST_CASE( BodyCustomizationLoadTest, DyeChannelsNameMaskParameters )
+{
+    AppearanceDatabase database;
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( kSlotsXML, "test" ) );
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<ItemVisualCatalog>
+        <ItemVisual id="body"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+        <ItemVisual id="tunic"><Part name="Top" kind="Skinned" mesh="tunic.mesh"><Section name="mi_cloth" material="cloth.material"/>
+          <Section name="mi_skin" material="skin.material" dyeable="false"/></Part></ItemVisual>
+    </ItemVisualCatalog>)",
+                                                           "test" ) );
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog><Schema id="Folk">
+        <Choice name="Outfit" default="Tunic"><Option name="Tunic" visual="tunic"/></Choice>
+        <Choice name="Dyed" default="Off"><Option name="Off"/><Option name="On"/></Choice>
+        <Color name="DyeCloth" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive kind="DyeChannel" target="_dye" channel="0" owner="Outfit"/></Color>
+        <Color name="DyeLeather" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive kind="DyeChannel" target="_dye" channel="1" owner="Outfit"/></Color>
+        <Color name="DyeMetal" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive kind="DyeChannel" target="_dye" channel="2" owner="Outfit"/></Color>
+    </Schema></CustomizationSchemaCatalog>)",
+                                                           "test" ) );
+    const ItemCatalog noItems;
+    SW_REQUIRE_TRUE( database.finishLoad( noItems ) );
+
+    ExpandedAppearance spec;
+    spec._bodyVisual = hashed_string( "body" );
+    spec._schema     = hashed_string( "Folk" );
+    spec._customization.setOption( hashed_string( "Dyed" ), hashed_string( "On" ) );
+    spec._customization.setColor( hashed_string( "DyeLeather" ), float4{ 1.0f, 0.0f, 0.0f, 1.0f } );
+
+    ResolvedAppearance resolved;
+    ResolvedAppearance::resolve( database, spec, resolved );
+    vector<hashed_string> listName;
+    for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
+    {
+        if ( value._target != ResolvedMaterialTarget::DyeChannel )
+            continue;
+        SW_EXPECT_TRUE( value._section == hashed_string( "mi_cloth" ) );
+        SW_EXPECT_NEAR( value._name == hashed_string( "_dye1" ) ? 1.0f : 0.0f, value._value._w, 1e-5f );
+        listName.push_back( value._name );
+    }
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listName.size() );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, hashed_string( "_dye0" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, hashed_string( "_dye1" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, hashed_string( "_dye2" ) ) );
+
+    spec._customization.setOption( hashed_string( "Dyed" ), hashed_string( "Off" ) );
+    ResolvedAppearance::resolve( database, spec, resolved );
+    for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
+    {
+        SW_EXPECT_TRUE( value._target != ResolvedMaterialTarget::DyeChannel );
+    }
+}
+
+/**
  * @brief [BodyCustomizationTest] 외형에 없는 별칭을 드라이브가 가리키면 로드 오류다
  */
 SW_TEST_CASE( BodyCustomizationLoadTest, UnknownSectionAliasIsError )
