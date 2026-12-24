@@ -41,6 +41,7 @@ namespace sw
                 : _pCatalog{}
                 , _listMode{}
                 , _partyLobby{}
+                , _matchSanction{}
                 , _queue{}
                 , _server{}
                 , _agent{}
@@ -84,6 +85,8 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "matchmaking setting _maxPartySize is out of range (the party lobby service logged the range)" } );
                 _partyLobby.setBlockList( interfaces.find<const IAccountBlockList>() ); // 친구 키트(초대의 차단 확인)
                 MatchQueueDependencies dependencies;
+                _matchSanction.linkStore( context._pStore );
+                dependencies._pMatchSanction     = &_matchSanction;
                 dependencies._pRouter            = context._pRouter;
                 dependencies._pBus               = context._pBus;
                 dependencies._pPartyLobby        = &_partyLobby;

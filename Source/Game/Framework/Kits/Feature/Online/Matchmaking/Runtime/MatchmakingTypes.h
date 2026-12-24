@@ -38,6 +38,7 @@ namespace sw
         InviteMissing,
         RatingUnavailable, ///< 실력 모드인데 이 서버가 아직 멤버의 통계를 읽지 않았다. 잠시 뒤 다시 줄을 선다
         BannedFromLobby,   ///< 그 로비에서 내보내져 다시 들어갈 수 없다
+        MatchBanned,       ///< 나나 파티원에게 매칭 제한(`ServiceSanctionKind::MatchBan`)이 걸려 있다
         Count
     };
 

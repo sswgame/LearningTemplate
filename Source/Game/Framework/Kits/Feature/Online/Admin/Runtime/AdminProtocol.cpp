@@ -37,7 +37,7 @@ namespace sw
             {
                 if ( sanctionKind == ServiceSanctionKind::ChatMute )
                     return AdminRole::Support;
-                return sanctionKind == ServiceSanctionKind::Suspend ? AdminRole::Operator : AdminRole::Super;
+                return sanctionKind == ServiceSanctionKind::Ban ? AdminRole::Super : AdminRole::Operator;
             }
             case AdminMethod::AdjustAsset::kID:
             case AdminMethod::SendMail::kID:

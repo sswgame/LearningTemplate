@@ -227,7 +227,13 @@ namespace sw::editor
             {
                 if ( EditorWidgets::drawSelectable( { getEnumName( kind ), kind == _sanctionKind } ) )
                     _sanctionKind = kind;
+                if ( kind == ServiceSanctionKind::MatchBan )
+                    EditorAutomationMarks::record( "admin.sanction.kind.matchBan" );
             }
+        }
+        else
+        {
+            EditorAutomationMarks::record( "admin.sanction.kind" ); // 닫혀 있을 때의 마지막 항목이 콤보 칸이다
         }
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "Seconds" ) );
         EditorChrome::setNextItemWidthColumns( 21.0f );

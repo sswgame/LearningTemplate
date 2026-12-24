@@ -61,7 +61,7 @@ namespace sw
         None = 0,
         Viewer,   ///< 조회, 감사 기록과 신고 열람이 가능하다
         Support,  ///< Viewer 권한에 채팅 금지와 신고 처리가 더해진다
-        Operator, ///< Support 권한에 지급, 회수, 정지, 우편이 더해진다
+        Operator, ///< Support 권한에 지급, 회수, 정지, 매칭 제한, 우편이 더해진다
         Super,    ///< Operator 권한에 영구 정지, 일괄 지급, 전체 우편, 권한 부여가 더해진다
         Count
     };

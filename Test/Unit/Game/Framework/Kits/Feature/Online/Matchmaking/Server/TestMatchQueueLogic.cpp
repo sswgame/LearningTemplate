@@ -7,6 +7,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSink.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
@@ -111,6 +112,27 @@ namespace
         ICacheStore* _pInner;
     };
 
+    /** @brief 제한된 계정을 손으로 넣는 확인 창입니다. `_bHold` 면 답하지 않는다(확인을 기다리는 동안). */
+    class FakeSanctionSource final : public IMatchSanctionSource
+    {
+    public:
+        vector<AccountID> _listBanned{};
+        uint8             _bHold{ SW_FALSE };
+
+        void requestMatchBan( uint64 checkTag, const vector<AccountID>& listAccount, UnixMilliseconds /*now*/, const ReadDelegate& onRead ) override
+        {
+            if ( _bHold != SW_FALSE )
+                return;
+            MatchmakingServiceResult result{ MatchmakingResult::Ok };
+            for ( const AccountID accountID : listAccount )
+            {
+                if ( VectorUtil::contains( _listBanned, accountID ) )
+                    result = MatchmakingResult::MatchBanned;
+            }
+            onRead( checkTag, result );
+        }
+    };
+
     /** @brief 서버 하나입니다. 캐시 데이터와 버스 허브는 빌립니다. @p pHub 가 없으면 서버 한 대(항상 권한)입니다. */
     struct QueueServer
     {
@@ -121,6 +143,7 @@ namespace
         CacheStoreRouter           _router;
         unique_ptr<LocalServerBus> _transport;
         unique_ptr<ServerBus>      _bus;
+        FakeSanctionSource      _matchSanction;
         MatchQueueLogic            _queue;
 
         QueueServer( MemoryCacheDatabase& cacheData, LocalServerBusHub* pHub, uint64 serverID )
@@ -129,6 +152,7 @@ namespace
             , _router{}
             , _transport{}
             , _bus{}
+            , _matchSanction{}
             , _queue{}
             , _serverID{ serverID }
         {
@@ -149,6 +173,7 @@ namespace
         MatchQueueDependencies makeDependencies()
         {
             MatchQueueDependencies dependencies;
+            dependencies._pMatchSanction       = &_matchSanction;
             dependencies._pRouter            = &_router;
             dependencies._seatReservationTTL = Duration::fromMilliseconds( 30000 );
             dependencies._cancelConfirmWait  = Duration::fromMilliseconds( 3000 );
@@ -375,6 +400,26 @@ SW_TEST_CASE( MatchQueueLogicTest, UnknownModeIsRefusedWithoutRegistering )
     SW_EXPECT_FALSE( queue.hasMode( "nope" ) );
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok ); // 등록한 모드는 그대로 받는다
+}
+
+/** @brief [MatchQueueLogicTest] 매칭 제한: 제한된 계정의 줄 서기는 MatchBanned 이고 티켓이 없다. 확인을 기다리는 동안은 AlreadyQueued, 떠나면 NotQueued 다 */
+SW_TEST_CASE( MatchQueueLogicTest, BannedAccountCannotQueue )
+{
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    MatchQueueLogic& queue = world._server._queue;
+    world._server._matchSanction._listBanned.push_back( kAlice );
+
+    SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::MatchBanned );
+    SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
+    SW_EXPECT_TRUE( world._server.join( kBob )._result == MatchmakingResult::Ok );
+
+    world._server._matchSanction._bHold = SW_TRUE;
+    queue.joinQueue( kCarol, "duel", "kr", kNow, 7 );
+    queue.joinQueue( kCarol, "duel", "kr", kNow, 8 );
+    SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::AlreadyQueued );
+    queue.removeAccount( kCarol );
+    SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::NotQueued );
 }
 
 /** @brief [MatchQueueLogicTest] 로비 만들기는 등록된 모드만, 정원은 모드의 팀 수 × 팀 인원까지 받는다. 아무 모드 id 나 받으면 그 id 마다 로비 목록 캐시 키가 생기고 시작은 늘 실패한다 */

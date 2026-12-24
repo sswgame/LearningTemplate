@@ -94,7 +94,7 @@ namespace sw
             static string formatSanction( const ServiceSanctionState& state )
             {
                 StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "mute=%# suspend=%# ban=%# reason=%#", state._arrUntil[ServiceSanctionKind::ChatMute].count(), state._arrUntil[ServiceSanctionKind::Suspend].count(), state._arrUntil[ServiceSanctionKind::Ban].count(),
+                text.appendFormat( "mute=%# suspend=%# ban=%# match=%# reason=%#", state._arrUntil[ServiceSanctionKind::ChatMute].count(), state._arrUntil[ServiceSanctionKind::Suspend].count(), state._arrUntil[ServiceSanctionKind::Ban].count(), state._arrUntil[ServiceSanctionKind::MatchBan].count(),
                                    state._reasonCode );
                 return text.toString();
             }
@@ -189,7 +189,10 @@ namespace sw
                 ServiceSanctionState state;
                 if ( ServiceSanction::readState( connection, request._accountID, state ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
-                inoutAudit._before                     = formatSanction( state );
+                inoutAudit._before = formatSanction( state );
+                // 자기 상한보다 긴 제재는 풀거나 줄이지도 못한다(Operator 가 Super 의 장기 제재를 덮어쓰지 않는다)
+                if ( instigatorRole < AdminRole::Super && state._arrUntil[request._sanctionKind] > command._now + command._roleLimit.getMaxSanction( instigatorRole, request._sanctionKind ) )
+                    return rejectForRole( connection, command, "role-limit", outReply );
                 const bool bBan                        = request._sanctionKind == ServiceSanctionKind::Ban && request._until != UnixMilliseconds{};
                 state._arrUntil[request._sanctionKind] = bBan ? ServiceSanctionState::kPermanent : request._until;
                 if ( request._reasonCode.empty() == false )
@@ -199,7 +202,8 @@ namespace sw
                 inoutAudit._after  = formatSanction( state );
                 outReply._sanction = state;
                 // 저장한 값으로 본다 - 영구 정지는 요청의 시각이 지났어도 영구로 남는다
-                const bool bLocksAccount  = request._sanctionKind != ServiceSanctionKind::ChatMute && ServiceSanction::isActive( state, request._sanctionKind, command._now );
+                const bool bLoginKind     = request._sanctionKind == ServiceSanctionKind::Suspend || request._sanctionKind == ServiceSanctionKind::Ban;
+                const bool bLocksAccount  = bLoginKind && ServiceSanction::isActive( state, request._sanctionKind, command._now );
                 outReply._bRevokeSessions = bLocksAccount ? SW_TRUE : SW_FALSE;
                 return AdminResult::Ok;
             }
@@ -279,7 +283,7 @@ namespace sw
             {
                 if ( role >= AdminRole::Super || command._request._until <= command._now )
                     return true;
-                const Duration maxLength = role == AdminRole::Support ? command._roleLimit._supportMaxSanction : command._roleLimit._operatorMaxSanction;
+                const Duration maxLength = command._roleLimit.getMaxSanction( role, command._request._sanctionKind );
                 return command._request._until <= command._now + maxLength; // 상한이 없으면(0) 어떤 기한도 넘는다 — 설정이 빠진 조립은 기한 있는 제재를 걸지 못한다
             }
 
