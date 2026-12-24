@@ -67,6 +67,16 @@
 	<WaitUntil watch="Hub.EconomyItemCount" equals="0" timeoutWall="30"/>
 	<DevCommand line="exec OnlineMarket pickAction Refresh 0"/>
 	<WaitUntil watch="Hub.EconomyListingCount" equals="1" timeoutWall="30"/>
+	<!-- 거두면 모자가 돌아오고 등록이 빠진다. 다시 올려 다음 단계를 잇는다 -->
+	<DevCommand line="exec OnlineMarket pickAction CancelListing 0"/>
+	<WaitUntil watch="Hub.EconomyItemCount" equals="1" timeoutWall="30"/>
+	<DevCommand line="exec OnlineMarket pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.EconomyListingCount" equals="0" timeoutWall="30"/>
+	<DevCommand line="exec OnlineMarket typeText 20"/>
+	<DevCommand line="exec OnlineMarket pickAction Sell 0"/>
+	<WaitUntil watch="Hub.EconomyItemCount" equals="0" timeoutWall="30"/>
+	<DevCommand line="exec OnlineMarket pickAction Refresh 0"/>
+	<WaitUntil watch="Hub.EconomyListingCount" equals="1" timeoutWall="30"/>
 	<!-- ⑸ 받는 쪽: 선물 우편을 받고 거래소에서 모자를 산다 -->
 	<DevCommand line="hub.online.logout"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>

@@ -106,16 +106,25 @@ namespace sw
         PROPERTY( Transient )
         vector<string> _listShownID; ///< 줄의 `_argument` 가 가리키는 상품 · 등록 · 내역 키 · 자산 id
         PROPERTY( Transient )
-        UIOwnedScreen                     _screen;
-        shared_ptr<const OfferCatalog>    _offers;
-        shared_ptr<HubCashShopReplyState> _replyState;   ///< 요청 답이 약한 참조로 잡는다
-        AppearanceSelection               _baseline;     ///< 입어 보기 전의 외형
-        string                            _armedOffer;   ///< 한 번 눌러 확인을 기다리는 상품. 비면 없다
-        string                            _notification; ///< 요청을 내지 못한 까닭(가격 · 이름이 없다)
-        Subscription                      _usedSubscription;
-        uint32                            _pressCount; ///< 누를 때마다 올라 줄을 다시 만든다
-        Verb                              _armedVerb;  ///< `_armedOffer` 를 어느 줄에서 눌렀나
-        uint8                             _bPreviewActive : 1;
-        uint8                             _bMineOnly      : 1;
+        UIOwnedScreen _screen;
+        PROPERTY( Transient )
+        shared_ptr<const OfferCatalog> _offers;
+        PROPERTY( Transient )
+        shared_ptr<HubCashShopReplyState> _replyState; ///< 요청 답이 약한 참조로 잡는다
+        PROPERTY( Transient )
+        AppearanceSelection _baseline; ///< 입어 보기 전의 외형
+        PROPERTY( Transient )
+        string _armedOffer; ///< 한 번 눌러 확인을 기다리는 상품. 비면 없다
+        PROPERTY( Transient )
+        string       _notification; ///< 요청을 내지 못한 까닭(가격 · 이름이 없다)
+        Subscription _usedSubscription;
+        PROPERTY( Transient )
+        uint32 _pressCount; ///< 누를 때마다 올라 줄을 다시 만든다
+        PROPERTY( Transient )
+        Verb _armedVerb; ///< `_armedOffer` 를 어느 줄에서 눌렀나
+        PROPERTY( Transient )
+        uint8 _bPreviewActive : 1;
+        PROPERTY( Transient )
+        uint8 _bMineOnly : 1;
     };
 } // namespace sw
