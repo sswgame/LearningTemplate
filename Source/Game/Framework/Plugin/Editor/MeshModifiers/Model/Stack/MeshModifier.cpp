@@ -11,6 +11,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Rendering/Graphics/Mesh/MeshDeformProgram.h"
+
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierTextureSampler.h"
 
 #include "mesh/mesh_modifier_math.hlsli" // 모디파이어 점 변형 식(GPU 실행기 mesh_modifier.hlsli 와 한 벌)
@@ -348,7 +350,7 @@ namespace sw::editor
         job._pColor            = inoutMesh.hasColor() ? inoutMesh._listColor.data() : nullptr;
         job._pWeight           = inoutMesh.hasWeight() ? inoutMesh._listWeight.data() : nullptr;
         job._pOriginalPosition = context._pListOriginalPosition != nullptr ? context._pListOriginalPosition->data() : nullptr;
-        job._step              = MeshModifier::computeJacobianStep( context._bounds );
+        job._step              = MeshDeformProgram::computeJacobianStep( context._bounds );
         // 덩어리(`kChunkVertexCount`) 하나보다 작은 메시는 나누지 않는다. 위치 · 법선은 출력 조각으로, 나머지 채널은 읽기 전용 포인터로 건넨다.
         TaskSubsystem::parallelFor( context.getTaskManager(), static_cast<uint32>( inoutMesh.getVertexCount() ), ParallelSchedule::serialBelow( MeshModifier::kChunkVertexCount ), job,
                                     span<float3>( inoutMesh._listPosition ), inoutMesh.hasNormal() ? span<float3>( inoutMesh._listNormal ) : span<float3>{} );
@@ -660,11 +662,6 @@ namespace sw::editor
     void MeshModifier::runBlocks( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
     {
         TaskSubsystem::parallelFor( pTaskManager, count, ParallelSchedule::serialBelow( serialThreshold ), body );
-    }
-
-    float32 MeshModifier::computeJacobianStep( const AABB& bounds )
-    {
-        return MathUtil::max( bounds.getSize().getLength() * kJacobianStepRatio, kMinJacobianStep );
     }
 
     float32 MeshModifier::pickTextureChannel( const float4& color, int32 channel )

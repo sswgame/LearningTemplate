@@ -7,6 +7,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Rendering/Graphics/Mesh/LatticeDeform.h"
+
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
 namespace sw::editor
@@ -22,24 +24,19 @@ namespace sw::editor
     class LatticeModifier final : public MeshModifier
     {
     public:
-        static constexpr int32 kMinResolution = 2;
-        static constexpr int32 kMaxResolution = 8;
+        static constexpr int32 kMinResolution = LatticeDeform::kMinResolution;
+        static constexpr int32 kMaxResolution = LatticeDeform::kMaxResolution;
         /** @brief 해상도 사용자 지정 · `FFD2DModifier` 가 처음 쓰는 축 하나의 제어점 수입니다. */
         static constexpr int32 kDefaultResolution = 3;
         /** @brief 해상도 매개변수(Int)의 선언 범위입니다(`FFD2DModifier` 도 쓴다). */
         static constexpr MeshModifierParamRange kResolutionRange{ static_cast<float32>( kMinResolution ), static_cast<float32>( kMaxResolution ) };
 
         /** @brief 축 하나의 해상도를 [`kMinResolution`, `kMaxResolution`] 로 자릅니다(`FFD2DModifier` 도 쓴다). */
-        static constexpr int32 clampResolution( int32 count ) { return count < kMinResolution ? kMinResolution : ( count > kMaxResolution ? kMaxResolution : count ); }
+        static constexpr int32 clampResolution( int32 count ) { return LatticeDeform::clampResolution( count ); }
 
         explicit LatticeModifier( int32 resolution );
         LatticeModifier();
 
-        /**
-         * @brief 차수 @p degree 의 베른슈타인 기저 값 @p degree + 1 개를 @p pOutWeight 에 채웁니다(매개변수 @p t, 드 카스텔조 방식).
-         * @details 버퍼는 `kMaxResolution` 칸이면 모든 해상도에 넉넉하다. XY 만 보는 2 차원 판(`FFD2DModifier`)도 같은 기저를 쓴다.
-         */
-        static void      computeBernstein( int32 degree, float32 t, float32* pOutWeight );
         LatticeModifier* asLattice() override { return this; }
         /** @brief 쓰는 상자(`getEffectiveBox`)에 놓은 제어점입니다. */
         void collectControlGrid( const AABB& inputBox, MeshModifierControlGrid& outGrid ) const override;

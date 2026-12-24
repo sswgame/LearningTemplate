@@ -39,24 +39,6 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    void LatticeModifier::computeBernstein( int32 degree, float32 t, float32* pOutWeight )
-    {
-        // 드 카스텔조 방식으로 쌓는다(이항 계수를 따로 구하지 않는다)
-        pOutWeight[0]           = 1.0f;
-        const float32 oneMinusT = 1.0f - t;
-        for ( int32 order = 1; order <= degree; ++order )
-        {
-            float32 carry = 0.0f;
-            for ( int32 index = 0; index < order; ++index )
-            {
-                const float32 value = pOutWeight[index];
-                pOutWeight[index]   = carry + oneMinusT * value;
-                carry               = t * value;
-            }
-            pOutWeight[order] = carry;
-        }
-    }
-
     LatticeModifier::LatticeModifier( int32 resolution )
         : MeshModifier()
         , _box{ AABB::empty() }
@@ -95,54 +77,19 @@ namespace sw::editor
 
     float3 LatticeModifier::deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const
     {
-        const AABB   box  = getEffectiveBox( context._bounds );
-        const float3 size = box.getSize();
-        using shadermath::MeshModifierMath;
-        const float3 normalized{ MeshModifierMath::computeLatticeFraction( point._position._x, box._min._x, size._x, size._x > MathUtil::kEpsilon ),
-                                 MeshModifierMath::computeLatticeFraction( point._position._y, box._min._y, size._y, size._y > MathUtil::kEpsilon ),
-                                 MeshModifierMath::computeLatticeFraction( point._position._z, box._min._z, size._z, size._z > MathUtil::kEpsilon ) };
-        const float3 moved = deformNormalized( normalized );
-        return float3{ MeshModifierMath::computeLatticeCoordinate( moved._x, box._min._x, size._x, point._position._x ),
-                       MeshModifierMath::computeLatticeCoordinate( moved._y, box._min._y, size._y, point._position._y ),
-                       MeshModifierMath::computeLatticeCoordinate( moved._z, box._min._z, size._z, point._position._z ) };
+        return LatticeDeform::deformPoint( point._position, getEffectiveBox( context._bounds ), _countX, _countY, _countZ, _listControlPoint );
     }
 
     bool LatticeModifier::packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const
     {
         // CPU 와 같은 쓰는 상자(저장된 상자, 무효면 입력 정점 상자)를 싣는다 - 셰이더는 고르지 않는다
-        const AABB box = getEffectiveBox( context._bounds );
-        outListValue.push_back( float4{ static_cast<float32>( _countX ), static_cast<float32>( _countY ), static_cast<float32>( _countZ ), 1.0f } );
-        outListValue.push_back( float4{ box._min._x, box._min._y, box._min._z, 0.0f } );
-        outListValue.push_back( float4{ box._max._x, box._max._y, box._max._z, 0.0f } );
-        for ( const float3& point : _listControlPoint )
-        {
-            outListValue.push_back( float4{ point._x, point._y, point._z, 0.0f } );
-        }
+        LatticeDeform::packInputs( getEffectiveBox( context._bounds ), _countX, _countY, _countZ, _listControlPoint, outListValue );
         return true;
     }
 
     float3 LatticeModifier::deformNormalized( const float3& normalizedPoint ) const
     {
-        float32 arrWeightX[kMaxResolution]{};
-        float32 arrWeightY[kMaxResolution]{};
-        float32 arrWeightZ[kMaxResolution]{};
-        computeBernstein( _countX - 1, normalizedPoint._x, arrWeightX );
-        computeBernstein( _countY - 1, normalizedPoint._y, arrWeightY );
-        computeBernstein( _countZ - 1, normalizedPoint._z, arrWeightZ );
-
-        float3 result{ 0.0f, 0.0f, 0.0f };
-        for ( int32 indexZ = 0; indexZ < _countZ; ++indexZ )
-        {
-            for ( int32 indexY = 0; indexY < _countY; ++indexY )
-            {
-                const float32 weightYZ = arrWeightY[indexY] * arrWeightZ[indexZ];
-                for ( int32 indexX = 0; indexX < _countX; ++indexX )
-                {
-                    result += getControlPoint( getControlPointIndex( indexX, indexY, indexZ ) ) * ( arrWeightX[indexX] * weightYZ );
-                }
-            }
-        }
-        return result;
+        return LatticeDeform::evaluate( normalizedPoint, _countX, _countY, _countZ, _listControlPoint );
     }
 
     expected<void> LatticeModifier::writeExtraJSON( const JSONValue& object ) const
@@ -447,7 +394,7 @@ namespace sw::editor
      *          D_ij 는 제어점 (i, j) 의 이동량(상자 크기 비율)이다. 베른슈타인 기저는 선형 정밀도가 있어 이동량이 모두 0 이면 정확히 항등이다.
      *          이동량은 `Offsets` 목록에 제어점 순서(i + 해상도X · j)로 dx dy 두 개씩 둔다. 모자란 항목은 0, 넘치는 항목은 버린다 —
      *          해상도를 바꾸면 같은 목록을 새 격자 순서로 다시 읽는다. 상자 폭이나 높이가 0 이면 그 축은 그대로 둔다.
-     *          해상도 범위와 베른슈타인 기저는 3 차원 격자의 것을 그대로 쓴다(`LatticeModifier::kMinResolution` · `kMaxResolution` · `computeBernstein`).
+     *          해상도 범위와 베른슈타인 기저는 3 차원 격자의 것을 그대로 쓴다(`LatticeDeform::kMinResolution` · `kMaxResolution` · `computeBernstein`).
      */
     class FFD2DModifier final : public MeshModifier
     {
@@ -490,8 +437,8 @@ namespace sw::editor
 
             float32 arrWeightX[LatticeModifier::kMaxResolution];
             float32 arrWeightY[LatticeModifier::kMaxResolution];
-            LatticeModifier::computeBernstein( countX - 1, coordS, arrWeightX );
-            LatticeModifier::computeBernstein( countY - 1, coordT, arrWeightY );
+            LatticeDeform::computeBernstein( countX - 1, coordS, arrWeightX );
+            LatticeDeform::computeBernstein( countY - 1, coordT, arrWeightY );
 
             const size_t pointCount = listOffset.size() / kOffsetStride;
             float32      deltaS     = 0.0f;

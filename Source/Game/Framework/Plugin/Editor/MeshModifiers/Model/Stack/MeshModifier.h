@@ -577,12 +577,6 @@ namespace sw::editor
         /** @brief 병렬 덩어리 하나의 정점 수입니다. 디스패치 비용(수십 us)보다 덩어리 일이 충분히 크게 잡는다. */
         static constexpr uint32 kChunkVertexCount = 4096;
 
-        /** @brief 야코비안 법선 차분의 걸음을 상자 대각선에 곱하는 비율과 그 하한입니다(GPU 프로그램도 같은 걸음을 싣는다). */
-        static constexpr float32 kJacobianStepRatio = 1e-3f;
-        static constexpr float32 kMinJacobianStep   = 1e-5f;
-
-        /** @brief 입력 상자(모디파이어 공간)의 야코비안 차분 걸음입니다. */
-        static float32 computeJacobianStep( const AABB& bounds );
         /** @brief 정점 수를 `kChunkVertexCount` 로 나눈 덩어리 수입니다. */
         static uint32 computeChunkCount( size_t vertexCount );
         /**

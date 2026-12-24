@@ -1,0 +1,38 @@
+#include "pch.h"
+
+#include "Core/Container/vector.h"
+
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
+#include "Engine/World/Character/Trail/WeaponTrailComponent.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestWeaponTrail )
+
+using namespace sw;
+
+SW_TEST_CASE( WeaponTrailTest, BuildKeepsVertexCountAndTapers )
+{
+    vector<WeaponTrailSample> listSample;
+    listSample.push_back( WeaponTrailSample{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, 0.5f } );
+    listSample.push_back( WeaponTrailSample{ float3{ 1.0f, 0.0f, 0.0f }, float3{ 1.0f, 1.0f, 0.0f }, 0.0f } );
+    vector<MeshVertex> listVertex;
+    SW_REQUIRE_TRUE( WeaponTrailComponent::buildVertices( listSample, 4, 1.0f, listVertex ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 3 * WeaponTrailComponent::kVerticesPerSegment ), listVertex.size() );
+    // 나이 절반인 첫 표본의 밑동은 끝 쪽으로 반을 당겨 온다.
+    SW_EXPECT_NEAR( 0.5f, listVertex[0].getPosition()._y, 0.0001f );
+    // 남는 칸은 마지막 끝점에 접는다(넓이 0).
+    SW_EXPECT_NEAR( 1.0f, listVertex.back().getPosition()._x, 0.0001f );
+    SW_EXPECT_NEAR( 1.0f, listVertex.back().getPosition()._y, 0.0001f );
+}
+
+SW_TEST_CASE( WeaponTrailTest, BuildNeedsTwoSamples )
+{
+    vector<WeaponTrailSample> listSample;
+    listSample.push_back( WeaponTrailSample{} );
+    vector<MeshVertex> listVertex;
+    SW_EXPECT_FALSE( WeaponTrailComponent::buildVertices( listSample, 4, 1.0f, listVertex ) );
+    SW_EXPECT_TRUE( listVertex.empty() );
+}
+
+SW_TEST_FILE_END()

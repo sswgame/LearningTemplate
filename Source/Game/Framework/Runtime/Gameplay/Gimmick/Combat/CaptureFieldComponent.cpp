@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
@@ -39,6 +40,9 @@ namespace sw
         struct CaptureFieldComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "CPTF", 0 };
+            /** @brief 지역 볼륨이 같은 오브젝트 id 로 게시하므로 게시자 번호를 갈라 둔다(서로의 필드를 덮지 않는다). */
+            static constexpr uint64  kFieldOwnerBit = 1ull << 63;
+            static constexpr float32 kFieldDrag     = 4.0f; ///< 궤도 속도를 따라잡는 비율(1/s)
 
             static const hashed_string& getDamageKind()
             {
@@ -223,6 +227,9 @@ namespace sw
         float3 aim{ 0.0f, 0.0f, 1.0f };
         (void)tryComputeFrame( center, aim ); // 씬 자리가 없으면 원점 · 앞 방향으로 놓는다(놓지 않으면 얼어붙는다)
         const float3 velocity = seat.computeReleaseVelocity( mode, center, aim, _releaseSpeed );
+        // 조준 · 되돌리기만 유도한다 — 접선 · 발산은 흩어지는 것이 뜻이다
+        const bool bHoming = mode == CaptureReleaseMode::Aim || mode == CaptureReleaseMode::Return;
+        _projectileSource.setTurnRate( bHoming ? MathUtil::toRadian( _releaseHomingRate ) : 0.0f );
         getSource( seat._sourceIndex ).release( manager, seat._key, seat._position, velocity );
         ++_releaseCount;
     }
@@ -236,6 +243,43 @@ namespace sw
         }
         _listSeat.clear();
         _heldCount = 0;
+        // 발산의 그림: 먼지 · 천이 함께 터진다. 놓은 강체는 속도를 직접 받았으므로 바디는 밀지 않는다.
+        float3 center{};
+        float3 aim{};
+        if ( mode == CaptureReleaseMode::Burst && tryComputeFrame( center, aim ) )
+            manager.getSubsystem<ForceFieldSubsystem>().addRadialImpulse( center, _radius, _releaseSpeed, false );
+        publishForceField( manager );
+    }
+
+    void CaptureFieldComponent::publishForceField( GameObjectManager& manager )
+    {
+        using Internal = CaptureFieldComponentInternal;
+        vector<shadermath::VFXForceField> listField;
+        float3                            center{};
+        float3                            aim{};
+        const bool                        bHasField = _listSeat.empty() == false && _radius > 0.0f;
+        if ( bHasField && tryComputeFrame( center, aim ) )
+        {
+            shadermath::VFXForceField field{};
+            field._center       = center;
+            field._halfExtents  = float3{ _radius, _radius, _radius };
+            field._shape        = SW_VFX_FIELD_SHAPE_SPHERE;
+            field._gravityScale = 0.0f;
+            field._direction    = SW_VFX_FIELD_DIRECTION_SWIRL;
+            field._drag         = Internal::kFieldDrag;
+            field._flow         = float3{ _orbitSpeed, _orbitSpeed, _orbitSpeed };
+            listField.push_back( field );
+            // 도는 원을 유지하는 구심 가속(v² / r)
+            const float32 pull  = _orbitSpeed * _orbitSpeed / _radius;
+            field._direction    = SW_VFX_FIELD_DIRECTION_TO_CENTER;
+            field._drag         = 0.0f;
+            field._flow         = float3{};
+            field._gravityScale = 1.0f;
+            field._strength     = float3{ pull, pull, pull };
+            listField.push_back( field );
+        }
+        _publishedFieldCount = static_cast<int32>( listField.size() );
+        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID() | Internal::kFieldOwnerBit, listField );
     }
 
     void CaptureFieldComponent::releaseHeld()
@@ -309,6 +353,7 @@ namespace sw
             return bExpired;
         } );
         _heldCount = static_cast<int32>( _listSeat.size() );
+        publishForceField( manager );
         stepReleased( manager );
     }
 

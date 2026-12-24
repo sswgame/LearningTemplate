@@ -32,8 +32,6 @@ namespace sw::editor
     {
         /** @brief 머리 float4 수입니다(x = 모디파이어 수, y = 시간, z = UV 표 시작 float4 번호 · 없으면 0, w = UV 표의 정점 수). */
         static constexpr uint32 kHeaderFloat4Count = 1;
-        /** @brief 모디파이어 기록 하나의 고정 float4 수입니다. 그 뒤에 매개변수가 붙습니다. */
-        static constexpr uint32 kRecordFloat4Count = SW_MODIFIER_RECORD_FLOAT4;
 
         /** @brief 셰이더 종류 번호의 수입니다. 번호는 `MeshModifier::getGPUKind`(등록이 정한다)가 0 부터 이어 하나씩 쓴다. */
         static uint32 getKindCount();

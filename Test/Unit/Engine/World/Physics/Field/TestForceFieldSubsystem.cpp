@@ -70,6 +70,16 @@ SW_TEST_CASE( ForceFieldTest, ImpulseVelocityDoesNotDependOnFrameLength )
     }
 }
 
+/** @brief [ForceFieldTest] 그림 전용 충격은 천 · 이펙트만 읽고 바디는 밀지 않는다 */
+SW_TEST_CASE( ForceFieldTest, EffectOnlyImpulseSkipsBodies )
+{
+    GameObjectManager    manager;
+    ForceFieldSubsystem& forceField = manager.getSubsystem<ForceFieldSubsystem>();
+    forceField.addRadialImpulse( float3{}, 4.0f, 8.0f, false );
+    SW_EXPECT_EQUAL( 0.0f, forceField.computeBodySample( float3{ 1.0f, 0.0f, 0.0f } )._acceleration.getLength() );
+    SW_EXPECT_NEAR( 6.0f, forceField.computeAirVelocity( float3{ 1.0f, 0.0f, 0.0f }, float3{} )._x, 1.0e-4f );
+}
+
 /** @brief [ForceFieldTest] 게시자마다 필드를 바꿔 싣고, 상한을 넘으면 가까운 것부터 담는다 */
 SW_TEST_CASE( ForceFieldTest, PublishReplacesAndKeepsTheNearest )
 {

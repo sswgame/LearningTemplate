@@ -10,6 +10,8 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/CaptureFieldComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponent.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
@@ -206,6 +208,23 @@ SW_TEST_CASE( CaptureFieldTest, HeldBodyIDIsRecordedOnCapture )
     SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( pField->getOwner(), bytes, &listRecorded ) );
     // 몸 기록의 id 와 쥔 자리의 열쇠, 두 번이다
     SW_EXPECT_EQUAL( 2, static_cast<int32>( std::count( listRecorded.begin(), listRecorded.end(), pCrate->getOwner().getObjectID() ) ) );
+}
+
+SW_TEST_CASE( CaptureFieldTest, HomingShotPicksTheTargetAheadOfIt )
+{
+    GameObjectManager              manager;
+    const ScenePhysicsRaycastQuery sceneQuery{ manager };
+    const vector<TurretShotTarget> listTarget{
+        TurretShotTarget{ float3{ 0.0f, 0.0f, -10.0f }, 1 },
+        TurretShotTarget{ float3{ 1.0f, 0.0f, 10.0f }, 2 }
+    };
+    const TurretShotWorld world{ listTarget, 0.5f, sceneQuery, 0 };
+    ProjectileState       shot;
+    shot._velocity   = float3{ 0.0f, 0.0f, 5.0f };
+    shot._bReflected = SW_TRUE;
+    float3 point{};
+    SW_REQUIRE_TRUE( world.findTargetPoint( shot, point ) );
+    SW_EXPECT_NEAR( point._z, 10.0f, 1e-4f );
 }
 
 SW_TEST_FILE_END()

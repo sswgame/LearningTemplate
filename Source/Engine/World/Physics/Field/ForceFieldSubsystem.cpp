@@ -95,7 +95,7 @@ namespace sw
         }
     }
 
-    void ForceFieldSubsystem::addRadialImpulse( const float3& center, float32 radius, float32 speed )
+    void ForceFieldSubsystem::addRadialImpulse( const float3& center, float32 radius, float32 speed, bool bPushBodies )
     {
         if ( radius <= 0.0f || speed == 0.0f )
             return;
@@ -110,6 +110,7 @@ namespace sw
         impulse._field._strength   = float3{ 0.0f, acceleration * 0.5f, acceleration };
         impulse._remaining         = kImpulseDuration.toSecondsFloat32();
         impulse._share             = 1.0f;
+        impulse._bPushBodies       = bPushBodies;
         ScopedLock<SpinLock> lock{ _lock };
         _listImpulse.push_back( impulse );
     }
@@ -176,6 +177,8 @@ namespace sw
             sample._acceleration = computeWindVelocityLocked( position ) * _wind._bodyPush;
         for ( const Impulse& impulse : _listImpulse )
         {
+            if ( impulse._bPushBodies == false )
+                continue;
             const float3 change  = shadermath::VFXModuleMath::applyField( impulse._field, position, float3{}, float3{}, 1.0f, 1.0f );
             sample._acceleration = sample._acceleration + change * impulse._share;
         }
