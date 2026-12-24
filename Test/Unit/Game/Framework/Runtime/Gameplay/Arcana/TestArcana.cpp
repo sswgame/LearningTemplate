@@ -1,0 +1,105 @@
+#include "pch.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Runtime/Gameplay/Arcana/ArcanaComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
+
+SW_TEST_FILE_BEGIN( TestArcana )
+
+using namespace sw;
+
+namespace
+{
+    constexpr const utf8* kCatalogXML = R"(<ItemCatalog>
+  <Item id="moonbell" category="Material" maxStack="20"/>
+  <Item id="snowroot" category="Material" maxStack="20"/>
+  <Item id="potion" category="Food" maxStack="20"/>
+  <Item id="gem" category="Material" maxStack="20"/>
+  <Item id="amulet" category="Armor" slot="Neck"/>
+  <Item id="sword" category="Weapon" slot="Weapon"/>
+</ItemCatalog>)";
+
+    ArcanaIngredient makeIngredient( const utf8* pItem, const utf8* pOwnEffect )
+    {
+        ArcanaIngredient ingredient;
+        ingredient._item = hashed_string( pItem );
+        ingredient._listEffect.push_back( hashed_string( pOwnEffect ) );
+        ingredient._listEffect.push_back( hashed_string( "vigor" ) );
+        return ingredient;
+    }
+
+    void fillArcana( ArcanaComponent& arcana )
+    {
+        arcana.addIngredient( makeIngredient( "moonbell", "frost" ) );
+        arcana.addIngredient( makeIngredient( "snowroot", "calm" ) );
+        ArcanaPotion potion;
+        potion._effect = hashed_string( "vigor" );
+        potion._item   = hashed_string( "potion" );
+        arcana.addPotion( potion );
+        ArcanaEnchantment enchantment;
+        enchantment._id         = hashed_string( "might" );
+        enchantment._sourceItem = hashed_string( "amulet" );
+        enchantment._stat       = hashed_string( "attack" );
+        enchantment._value      = 4;
+        arcana.addEnchantment( enchantment );
+        ArcanaSoulGem gem;
+        gem._item  = hashed_string( "gem" );
+        gem._scale = 2.0f;
+        arcana.addSoulGem( gem );
+    }
+} // namespace
+
+SW_TEST_CASE( ArcanaTest, BrewSpendsIngredientsAndRevealsSharedEffect )
+{
+    ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCatalogXML, "ArcanaTest" ) );
+    GameObjectManager manager;
+    ArcanaComponent*  pArcana = manager.createGameObject( hashed_string( "Mage" ) )->addComponent<ArcanaComponent>();
+    fillArcana( *pArcana );
+    Inventory bag{ catalog, 8 };
+    SW_EXPECT_FALSE( pArcana->brew( bag, hashed_string( "moonbell" ), hashed_string( "snowroot" ) ) );
+    (void)bag.addItem( hashed_string( "moonbell" ), 2 );
+    (void)bag.addItem( hashed_string( "snowroot" ), 1 );
+    SW_EXPECT_TRUE( pArcana->brew( bag, hashed_string( "moonbell" ), hashed_string( "snowroot" ) ) );
+    SW_EXPECT_EQ( bag.getItemCount( hashed_string( "potion" ) ), 1 );
+    SW_EXPECT_EQ( bag.getItemCount( hashed_string( "moonbell" ) ), 1 );
+    SW_EXPECT_EQ( pArcana->getRevealedCount(), 2.0f );
+    SW_EXPECT_TRUE( pArcana->taste( bag, hashed_string( "moonbell" ) ) );
+    SW_EXPECT_EQ( pArcana->getRevealedCount(), 3.0f );
+}
+
+SW_TEST_CASE( ArcanaTest, EnchantNeedsDisenchantedKnowledgeAndSoulGem )
+{
+    ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCatalogXML, "ArcanaTest" ) );
+    GameObjectManager manager;
+    ArcanaComponent*  pArcana = manager.createGameObject( hashed_string( "Mage" ) )->addComponent<ArcanaComponent>();
+    fillArcana( *pArcana );
+    Inventory bag{ catalog, 8 };
+    (void)bag.addItem( hashed_string( "amulet" ), 1 );
+    (void)bag.addItem( hashed_string( "sword" ), 1 );
+    (void)bag.addItem( hashed_string( "gem" ), 2 );
+    SW_EXPECT_FALSE( pArcana->enchant( bag, hashed_string( "sword" ), hashed_string( "might" ), hashed_string( "gem" ) ) );
+    SW_EXPECT_TRUE( pArcana->disenchant( bag, hashed_string( "amulet" ) ) );
+    SW_EXPECT_EQ( bag.getItemCount( hashed_string( "amulet" ) ), 0 );
+    SW_EXPECT_TRUE( pArcana->enchant( bag, hashed_string( "sword" ), hashed_string( "might" ), hashed_string( "gem" ) ) );
+    SW_EXPECT_EQ( bag.getItemCount( hashed_string( "gem" ) ), 1 );
+    // 이미 마법이 걸린 검에는 다시 못 건다.
+    SW_EXPECT_FALSE( pArcana->enchant( bag, hashed_string( "sword" ), hashed_string( "might" ), hashed_string( "gem" ) ) );
+    int32 attack = 0;
+    for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+    {
+        const InventorySlot* const pSlot = bag.findFilledSlot( slot );
+        if ( pSlot != nullptr && pSlot->_listOption.empty() == false )
+            attack = pSlot->_listOption.front()._value;
+    }
+    SW_EXPECT_EQ( attack, 8 );
+}
+
+SW_TEST_FILE_END()

@@ -46,6 +46,39 @@
 							<SpellIngredient _id="restore" _effect="GE_SpellRestore" _setByCaller="Data.Magnitude" _baseCost="20" />
 						</_listIngredient>
 					</SpellbookComponent>
+					<InventoryComponent _localID="7441209963178254012" _openSlotCount="8" />
+					<ArcanaComponent _localID="7441209963178254013">
+						<_listIngredient>
+							<ArcanaIngredient _item="alchemy_moonbell">
+								<effects>
+									<item>frost</item>
+									<item>vigor</item>
+								</effects>
+							</ArcanaIngredient>
+							<ArcanaIngredient _item="alchemy_snowroot">
+								<effects>
+									<item>calm</item>
+									<item>vigor</item>
+								</effects>
+							</ArcanaIngredient>
+						</_listIngredient>
+						<_listPotion>
+							<ArcanaPotion _effect="vigor" _item="potion_vigor" />
+						</_listPotion>
+						<_listEnchantment>
+							<ArcanaEnchantment _id="might" _sourceItem="amulet_ember" _stat="attack" _value="4" />
+						</_listEnchantment>
+						<_listSoulGem>
+							<ArcanaSoulGem _item="soul_gem_common" _scale="2" />
+						</_listSoulGem>
+						<_listSupply>
+							<ArcanaSupply _item="alchemy_moonbell" _count="1" />
+							<ArcanaSupply _item="alchemy_snowroot" _count="1" />
+							<ArcanaSupply _item="amulet_ember" />
+							<ArcanaSupply _item="sword_knight_merged" />
+							<ArcanaSupply _item="soul_gem_common" />
+						</_listSupply>
+					</ArcanaComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -38,4 +38,16 @@
 	<Tap slot="Key.B" hold="1"/>
 	<WaitUntil watch="Ability.Attribute" target="Dummy" key="Health" near="5" tolerance="0.001" timeoutFrames="30"/>
 	<Expect watch="Spell.ShoutResting" target="Player" equals="1"/>
+
+	<!-- ⑹ 재료 상자 → 달종꽃 + 눈뿌리로 활력 물약 → 부적을 분해해 마법을 배우고 검에 건다. -->
+	<DevCommand line="dialogue.choose Altar 6"/>
+	<WaitUntil watch="Inventory.ItemCount" target="Player" key="alchemy_moonbell" equals="1" timeoutFrames="30"/>
+	<DevCommand line="dialogue.choose Altar 7"/>
+	<WaitUntil watch="Inventory.ItemCount" target="Player" key="potion_vigor" equals="1" timeoutFrames="30"/>
+	<Expect watch="Arcana.RevealedEffects" target="Player" equals="2"/>
+	<DevCommand line="dialogue.choose Altar 8"/>
+	<WaitUntil watch="Arcana.KnownEnchantments" target="Player" equals="1" timeoutFrames="30"/>
+	<DevCommand line="dialogue.choose Altar 9"/>
+	<WaitUntil watch="Arcana.Enchanted" target="Player" equals="1" timeoutFrames="30"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="soul_gem_common" equals="0"/>
 </Scenario>
