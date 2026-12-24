@@ -36,5 +36,12 @@
 	<Screenshot file="step_high.ppm"/>
 	<ExpectImage file="step_low.ppm" golden="step_low"/>
 	<ExpectImage file="step_high.ppm" golden="step_high"/>
+	<!-- 눈밭(z -7.5): 몸이 눈을 헤쳐 골반이 눌린 깊이(0.15)만큼 내려가고 눈가루가 인다. -->
+	<Press slot="Key.W"/>
+	<AdvanceSimulation frames="45"/> <!-- 누른 채인 걸음 거리가 시험 내용이다(눈밭 가운데) -->
+	<Release slot="Key.W"/>
+	<WaitUntil watch="DeepGround.FootSink" near="0.15" tolerance="0.001" timeoutFrames="80"/>
+	<WaitUntil watch="Rig.Output" target="PlayerBody" key="Feet.pelvis_offset" near="-0.15" tolerance="0.03" timeoutFrames="80"/>
+	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep/snow.vfx.xml" atLeast="1"/>
 	<Pass/>
 </Scenario>

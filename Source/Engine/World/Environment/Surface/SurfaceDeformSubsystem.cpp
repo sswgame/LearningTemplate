@@ -187,6 +187,7 @@ namespace sw
         if ( computeWindowCenter( pTable->_deformExtent, focus ) == false )
             focus = float2{ point._x, point._z };
         _grid.reset( pTable->_deformResolution, pTable->_deformExtent, focus._x, focus._y );
+        _grid.setStoreByteBudget( pTable->_deformStoreByteCount );
         _depthRange = pTable->_deformDepthRange;
         return true;
     }

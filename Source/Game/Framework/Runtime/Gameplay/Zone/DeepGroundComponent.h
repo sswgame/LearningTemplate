@@ -10,14 +10,18 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Environment/Surface/SurfaceStampDef.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/ITimeCatchUp.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    struct VFXEffectDef;
+
     /** @brief 파인 깊이(cm) 격자의 계산입니다. 칸 배열은 주인이 들고 상태에 싣습니다. 점은 범위 가운데가 원점인 로컬 m 입니다. */
     struct SW_GAME_API DeepGroundGrid
     {
@@ -29,11 +33,15 @@ namespace sw
         uint32  _rowCount{ 0 };
         float32 _cellSize{ 0.25f };
 
+        /** @brief 반 크기(@p halfX, @p halfZ) 상자를 덮는 격자입니다. 한 변이 @p maxSide 칸을 넘으면 칸을 키워 상자 전체를 덮습니다. */
+        [[nodiscard]] static DeepGroundGrid make( float32 halfX, float32 halfZ, float32 cellSize, uint32 maxSide );
+        /** @brief 되메움 잔량에 @p added (m) 를 더하고, 이번에 메울 칸 단계 수를 뺍니다. 잔량은 칸 상한에서 멈춰 오래 비운 뒤의 남는 몫이 새 자국을 지우지 않습니다. */
+        [[nodiscard]] static uint8 takeRefillSteps( float32& inoutCarry, float32 added );
         /** @brief 점 (@p x, @p z) 의 칸 번호입니다. 범위 밖이면 `_columnCount * _rowCount` 입니다. */
         [[nodiscard]] uint32 findCell( float32 x, float32 z ) const;
         uint32               getCellCount() const { return _columnCount * _rowCount; }
-        /** @brief 반지름 @p radius 안의 칸을 @p carveDepth (cm) 까지 팝니다(더 깊은 칸은 그대로). */
-        void carve( vector<uint8>& inoutListCellDepth, float32 x, float32 z, float32 radius, uint8 carveDepth ) const;
+        /** @brief 반지름 @p radius 안의 칸을 @p carveDepth (cm) 까지 팝니다(더 깊은 칸은 그대로). 덜 파였던(절반 미만) 칸을 판 수를 돌려줍니다 — 새 눈을 헤칠 때만 가루가 인다. */
+        uint32 carve( vector<uint8>& inoutListCellDepth, float32 x, float32 z, float32 radius, uint8 carveDepth ) const;
         /** @brief 모든 칸을 @p amount (cm) 만큼 되메웁니다. */
         static void refill( vector<uint8>& inoutListCellDepth, uint8 amount );
         /** @brief 남은 깊이 @p remaining (m) 의 걷는 속도 계수입니다. 0 이면 1, @p fullDepth 이상이면 @p minScale. */
@@ -55,6 +63,8 @@ namespace sw
         ~DeepGroundComponent() override = default;
 
         void onTick( TickContext& context ) override;
+        /** @brief 내려가 있던 시간만큼 다음 틱이 되메웁니다. */
+        void catchUpTime( GameSeconds away ) { _pendingStep += away.count(); }
 
         /** @brief 지금 파인 칸 수입니다(감시 값). */
         FUNCTION( Watch = "DeepGround.CarvedCellCount", Tooltip = "Cells of the first deep ground component that are dug now" )
@@ -91,8 +101,14 @@ namespace sw
         float32 _snowfallRefillSpeed{ 0.0f };
         PROPERTY( Category = "Deep Ground", DisplayName = "Footprint", Tooltip = "Visual trench drawn on the surface under each body (empty: none)" )
         SurfaceStampDef _footprint{};
-        PROPERTY( Category = "Deep Ground", DisplayName = "Target Tags", Required, Tooltip = "Objects with all of these tags and a character controller tread the ground" )
+        PROPERTY( Category = "Deep Ground", DisplayName = "Target Tags", Required, Tooltip = "Objects with all of these tags and a character controller or a rigged body tread the ground" )
         TagContainer _targetTags{};
+        PROPERTY( Category = "Deep Ground", DisplayName = "Burst Effect", Tooltip = "One-shot powder effect where a body breaks fresh snow or sand; empty for none" )
+        AssetRef<VFXEffectDef> _burstEffect;
+        PROPERTY( Category = "Deep Ground", DisplayName = "Burst Pool Size", Min = 1, Max = 64, Tooltip = "Copies of the burst that play at once; the oldest restarts when all play" )
+        uint32 _burstPoolSize{ 8 };
+        PROPERTY( Interface = ITimeCatchUp )
+        TimeCatchUpPort<DeepGroundComponent> _catchUpPort{ *this };
 
         PROPERTY( RuntimeState, Category = "Deep Ground", DisplayName = "Cell Depth", Tooltip = "Runtime: dug depth per cell in centimetres" )
         vector<uint8> _listCellDepth;
@@ -102,5 +118,7 @@ namespace sw
         float32 _pendingStep{ 0.0f };
         PROPERTY( Transient )
         float32 _currentRefillSpeed{ 0.0f };
+        PROPERTY( Transient, ReadOnly, Watch = "DeepGround.FootSink" )
+        float32 _currentFootSink{ 0.0f }; ///< 마지막 틱에 대상 발밑에 건 눌린 깊이(m, 가장 깊은 대상)
     };
 } // namespace sw

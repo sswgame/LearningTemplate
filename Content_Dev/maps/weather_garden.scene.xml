@@ -139,8 +139,8 @@
 			<GameObject _schemaVersion="0" _name="Snowfield" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8,0,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<DeepGroundComponent _localID="2938471150467120533" _halfExtents="3,2,3" _depth="0.6" _snowfallRefillSpeed="0.05">
-						<_footprint _shape="Print" _size="0.7,0.7" _depth="0.2" _rimHeight="0.05" _rimWidth="0.15" _fillSpeed="0.005" />
+					<DeepGroundComponent _localID="2938471150467120533" _halfExtents="3,2,3" _depth="0.6" _snowfallRefillSpeed="0.05" _burstEffect="guid:ec621ac7a096485c8dc855a2d40cfe1e">
+						<_footprint _shape="Print" _size="0.7,0.7" _depth="0.15" _rimHeight="0.05" _rimWidth="0.15" _fillSpeed="0.005" />
 						<_targetTags><_listTag><item>Tread.Walker</item></_listTag></_targetTags>
 					</DeepGroundComponent>
 				</_listComponent>
@@ -150,6 +150,33 @@
 			<GameObject _schemaVersion="0" _name="Wader" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="8,0.05,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
+					<TagComponent _localID="6620915487213350917">
+						<_tags><_listTag><item>Tread.Walker</item></_listTag></_tags>
+					</TagComponent>
+					<!-- 몸과 발 디딤 리그 — 파인 눈만큼 발 기준면이 내려가는 것을 Rig.Output 으로 본다 -->
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<PoseModifierComponent _localID="8397761042515027675" _rigPath="guid:b7e4a1c95d0248f3a6c1e9027d4f8b3a" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SeaSailor" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 모래 언덕(Dune): 눈과 같은 계산, 강설 되메움 없이 모래 가루. DuneWader 는 몸 없이 파기만 한다. -->
+		<entity id="21" name="Dune">
+			<GameObject _schemaVersion="0" _name="Dune" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-8,0,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<DeepGroundComponent _localID="2938471150467120533" _halfExtents="2,2,2" _depth="0.3" _minMoveScale="0.6" _refillSpeed="0.02" _burstEffect="guid:cc92c69be3fc4c6b9b7c528be3d1f9a8">
+						<_footprint _shape="Print" _size="0.6,0.6" _depth="0.08" _rimHeight="0.03" _rimWidth="0.12" _fillSpeed="0.02" />
+						<_targetTags><_listTag><item>Tread.Walker</item></_listTag></_targetTags>
+					</DeepGroundComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="22" name="DuneWader">
+			<GameObject _schemaVersion="0" _name="DuneWader" _bActive="true">
+				<_listComponent>
+					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="-8,0.05,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<TagComponent _localID="6620915487213350917">
 						<_tags><_listTag><item>Tread.Walker</item></_listTag></_tags>
 					</TagComponent>

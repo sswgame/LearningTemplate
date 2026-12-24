@@ -4,6 +4,10 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Animation/Rig/RigBodyInput.h"
+#include "Engine/Rendering/VFX/VFXEffectDef.h"
+#include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
+#include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -27,11 +31,31 @@ namespace sw
         return static_cast<uint32>( row ) * _columnCount + static_cast<uint32>( column );
     }
 
-    void DeepGroundGrid::carve( vector<uint8>& inoutListCellDepth, float32 x, float32 z, float32 radius, uint8 carveDepth ) const
+    DeepGroundGrid DeepGroundGrid::make( float32 halfX, float32 halfZ, float32 cellSize, uint32 maxSide )
+    {
+        const float32 width  = MathUtil::max( halfX, 0.0f ) * 2.0f;
+        const float32 length = MathUtil::max( halfZ, 0.0f ) * 2.0f;
+        const float32 size   = MathUtil::max( MathUtil::max( cellSize, kMinCellSize ), MathUtil::max( width, length ) / static_cast<float32>( maxSide ) );
+        const uint32  column = static_cast<uint32>( MathUtil::ceil( width / size ) );
+        const uint32  row    = static_cast<uint32>( MathUtil::ceil( length / size ) );
+        return DeepGroundGrid{ MathUtil::min( column, maxSide ), MathUtil::min( row, maxSide ), size };
+    }
+
+    uint8 DeepGroundGrid::takeRefillSteps( float32& inoutCarry, float32 added )
+    {
+        inoutCarry = MathUtil::min( inoutCarry + MathUtil::max( added, 0.0f ), kMaxStepCount / kStepsPerMeter );
+        // 곱의 반올림이 상한을 넘기지 않게 한 번 더 자른다.
+        const uint8 amount = static_cast<uint8>( MathUtil::min( inoutCarry * kStepsPerMeter, kMaxStepCount ) );
+        inoutCarry -= static_cast<float32>( amount ) / kStepsPerMeter;
+        return amount;
+    }
+
+    uint32 DeepGroundGrid::carve( vector<uint8>& inoutListCellDepth, float32 x, float32 z, float32 radius, uint8 carveDepth ) const
     {
         if ( inoutListCellDepth.size() != getCellCount() )
-            return;
-        const int32 reach = static_cast<int32>( MathUtil::ceil( radius / _cellSize ) );
+            return 0;
+        uint32      brokenCount = 0;
+        const int32 reach       = static_cast<int32>( MathUtil::ceil( radius / _cellSize ) );
         for ( int32 offsetZ = -reach; offsetZ <= reach; ++offsetZ )
         {
             for ( int32 offsetX = -reach; offsetX <= reach; ++offsetX )
@@ -41,10 +65,13 @@ namespace sw
                 if ( dx * dx + dz * dz > radius * radius )
                     continue;
                 const uint32 cell = findCell( x + dx, z + dz );
-                if ( cell < getCellCount() )
-                    inoutListCellDepth[cell] = MathUtil::max( inoutListCellDepth[cell], carveDepth );
+                if ( cell >= getCellCount() )
+                    continue;
+                brokenCount += inoutListCellDepth[cell] < carveDepth / 2 ? 1u : 0u;
+                inoutListCellDepth[cell] = MathUtil::max( inoutListCellDepth[cell], carveDepth );
             }
         }
+        return brokenCount;
     }
 
     void DeepGroundGrid::refill( vector<uint8>& inoutListCellDepth, uint8 amount )
@@ -88,10 +115,7 @@ namespace sw
 
     DeepGroundGrid DeepGroundComponent::makeGrid() const
     {
-        const float32 cellSize = MathUtil::max( _cellSize, DeepGroundGrid::kMinCellSize );
-        const uint32  columns  = static_cast<uint32>( MathUtil::ceil( ( MathUtil::max( _halfExtents._x, 0.0f ) + MathUtil::max( _halfExtents._x, 0.0f ) ) / cellSize ) );
-        const uint32  rows     = static_cast<uint32>( MathUtil::ceil( ( MathUtil::max( _halfExtents._z, 0.0f ) + MathUtil::max( _halfExtents._z, 0.0f ) ) / cellSize ) );
-        return DeepGroundGrid{ MathUtil::min( columns, kMaxSideCellCount ), MathUtil::min( rows, kMaxSideCellCount ), cellSize };
+        return DeepGroundGrid::make( _halfExtents._x, _halfExtents._z, _cellSize, kMaxSideCellCount );
     }
 
     void DeepGroundComponent::carveTargets( GameObjectManager& manager )
@@ -104,16 +128,12 @@ namespace sw
             _listCellDepth.assign( grid.getCellCount(), 0 );
 
         static const hashed_string kSnowfallValueName{ "snowfall" };
-        _currentRefillSpeed = _refillSpeed + _snowfallRefillSpeed * GameStateComponent::readWeather( manager, kSnowfallValueName );
-        _refillCarry += _currentRefillSpeed * _pendingStep;
-        _pendingStep              = 0.0f;
-        const float32 refillSteps = MathUtil::min( _refillCarry * DeepGroundGrid::kStepsPerMeter, DeepGroundGrid::kMaxStepCount );
-        if ( refillSteps >= 1.0f )
-        {
-            const uint8 amount = static_cast<uint8>( refillSteps );
-            DeepGroundGrid::refill( _listCellDepth, amount );
-            _refillCarry -= static_cast<float32>( amount ) / DeepGroundGrid::kStepsPerMeter;
-        }
+        _currentRefillSpeed     = _refillSpeed + _snowfallRefillSpeed * GameStateComponent::readWeather( manager, kSnowfallValueName );
+        const uint8 refillSteps = DeepGroundGrid::takeRefillSteps( _refillCarry, _currentRefillSpeed * _pendingStep );
+        _pendingStep            = 0.0f;
+        _currentFootSink        = 0.0f;
+        if ( refillSteps > 0 )
+            DeepGroundGrid::refill( _listCellDepth, refillSteps );
 
         const float4x4      worldToLocal = pRoot->getWorldMatrix().inverse();
         const uint8         carveDepth   = static_cast<uint8>( MathUtil::clamp( _depth * _carveRatio * DeepGroundGrid::kStepsPerMeter, 0.0f, DeepGroundGrid::kMaxStepCount ) );
@@ -121,16 +141,21 @@ namespace sw
         manager.getTagIndex().findObjectsWithTags( _targetTags, listTarget );
         for ( const GameObject* pTarget : listTarget )
         {
+            // 헤치는 몸은 캐릭터 컨트롤러나 선 리그를 가진 오브젝트다(사격장 몸은 컨트롤러 없이 플레이어를 따라다닌다). 감속은 컨트롤러가 있을 때만.
             CharacterControllerComponent* pController = pTarget->getComponent<CharacterControllerComponent>();
-            if ( pController == nullptr )
+            PoseModifierComponent*        pModifier   = pTarget->getComponent<PoseModifierComponent>();
+            if ( pModifier != nullptr && pModifier->isRigReady() == false )
+                pModifier = nullptr;
+            const SceneComponent* pBody = pController != nullptr ? pController : ( pModifier != nullptr ? pTarget->getPrimarySceneComponent() : nullptr );
+            if ( pBody == nullptr )
                 continue;
-            const float3 foot   = pController->getWorldPosition();
+            const float3 foot   = pBody->getWorldPosition();
             const float3 local  = float3::transform( foot, worldToLocal );
             const bool   bAbove = MathUtil::abs( local._y ) > _halfExtents._y;
             if ( bAbove || grid.findCell( local._x, local._z ) >= grid.getCellCount() )
                 continue;
             // 가는 쪽 몸 앞의 칸을 읽는다(선 채로는 발밑).
-            float3 velocity     = pController->getVelocity();
+            float3 velocity     = pController != nullptr ? pController->getVelocity() : float3{};
             velocity._y         = 0.0f;
             const float32 speed = velocity.getLength();
             float3        probe = foot;
@@ -140,10 +165,21 @@ namespace sw
             const uint32  cell       = grid.findCell( localProbe._x, localProbe._z );
             const float32 carved     = cell < grid.getCellCount() ? static_cast<float32>( _listCellDepth[cell] ) / DeepGroundGrid::kStepsPerMeter : 0.0f;
             const float32 remaining  = cell < grid.getCellCount() ? MathUtil::max( _depth - carved, 0.0f ) : 0.0f;
-            pController->applyMoveScale( DeepGroundGrid::computeMoveScale( remaining, _fullSlowDepth, _minMoveScale ) );
-            grid.carve( _listCellDepth, local._x, local._z, _bodyRadius, carveDepth );
+            if ( pController != nullptr )
+                pController->applyMoveScale( DeepGroundGrid::computeMoveScale( remaining, _fullSlowDepth, _minMoveScale ) );
+            const uint32 brokenCount = grid.carve( _listCellDepth, local._x, local._z, _bodyRadius, carveDepth );
+            if ( brokenCount > 0 && _burstEffect.empty() == false )
+                (void)manager.getSubsystem<VFXEffectPoolSubsystem>().play( _burstEffect.key(), foot, _burstPoolSize ); // 전용 서버는 틀지 않는다
             if ( _footprint.isSet() )
                 manager.getSubsystem<SurfaceDeformSubsystem>().stamp( _footprint, foot, 0.0f );
+            if ( pModifier == nullptr )
+                continue;
+            // 발은 그려지는 골 바닥에 선다 — 격자에 판 깊이를 넘지 않고, 보이는 도장보다 깊지 않게(도장이 없으면 땅이 눌려 보이지 않는다).
+            const float32 footCarved = static_cast<float32>( _listCellDepth[grid.findCell( local._x, local._z )] ) / DeepGroundGrid::kStepsPerMeter;
+            const float32 sink       = _footprint.isSet() ? MathUtil::min( footCarved, _footprint._depth ) : 0.0f;
+            const float32 highStep   = MathUtil::saturate( remaining / _fullSlowDepth ); // 앞이 새 눈일수록 다리를 높이 든다
+            pModifier->getRigInstance().getBodyInput().addGroundSink( sink, highStep );
+            _currentFootSink = MathUtil::max( _currentFootSink, sink );
         }
     }
 } // namespace sw

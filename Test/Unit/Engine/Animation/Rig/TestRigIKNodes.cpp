@@ -582,6 +582,29 @@ SW_TEST_CASE_F( RigIKTest, ContactTargetBlendsInAndOut )
     SW_EXPECT_NEAR( _instance.getTargetWeight( 0 ), 1.0f, 1.0e-6f ); // 본 대상은 늘 1
 }
 
+// 발 디딤: 몸 입력의 눌린 깊이(눈 · 모래)만큼 발 기준면이 내려가고, 다시 걸지 않으면 다음 프레임에 돌아온다. 든 발은 헤치는 정도만큼 더 든다.
+SW_TEST_CASE_F( RigIKTest, FootPlacementSinksIntoSnowAndLiftsTheSwingFoot )
+{
+    SW_REQUIRE_TRUE( load( makeFootPlacement( R"(interp_speed="0")" ) ) );
+    const float32 restY = position( kFootL )._y;
+    _instance.getBodyInput().addGroundSink( 0.15f, 0.0f );
+    run();
+    SW_EXPECT_NEAR( restY - 0.15f, position( kFootL )._y, 1.0e-3f );
+    _pose.setToReference( _skeleton );
+    run(); // 다시 걸지 않았다
+    SW_EXPECT_NEAR( restY, position( kFootL )._y, 1.0e-3f );
+
+    // 왼 다리를 굽혀 발을 든다 — 헤치는 정도 1 이면 든 높이의 두 배가 된다.
+    _pose.setToReference( _skeleton );
+    setBone( kHipL, float3{ -0.2f, 0.1f, 0.0f } );
+    const float32 swing = position( kFootL )._y - restY;
+    SW_REQUIRE_TRUE( swing > 0.05f );
+    _instance.getBodyInput().addGroundSink( 0.0f, 1.0f );
+    run();
+    SW_EXPECT_NEAR( restY + swing * 2.0f, position( kFootL )._y, 1.0e-2f );
+    SW_EXPECT_NEAR( restY, position( kFootR )._y, 1.0e-2f ); // 디딘 발은 그대로다
+}
+
 // 발 디딤: 낮은 쪽만큼 골반이 내려가고 양발이 땅 높이를 따른다. 광선은 발 위에서 아래로 쏜다.
 SW_TEST_CASE_F( RigIKTest, FootPlacementFollowsTheGround )
 {

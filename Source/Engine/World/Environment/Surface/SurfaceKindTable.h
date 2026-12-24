@@ -216,6 +216,8 @@ namespace sw
         float32 _deformExtent{ 0.0f };
         PROPERTY( Required, Min = 0.01, Units = m, Tooltip = "Deepest sink and highest rim the deform texture can hold; deeper stamps clamp to it" )
         float32 _deformDepthRange{ 0.0f };
+        PROPERTY( Min = 0, Max = 67108864, Tooltip = "Memory budget in bytes for trenches that left the deform window; they come back when the window returns (0: drop them)" )
+        uint32 _deformStoreByteCount{ 1u << 21 };
         PROPERTY( Required, Tooltip = "Material parameter collection whose value says how wet the open ground is (the one ground materials bind for rain)" )
         DataPath _wetnessCollection;
         PROPERTY( Required, Tooltip = "Parameter of _wetnessCollection whose x is the ground wetness (0..1)" )

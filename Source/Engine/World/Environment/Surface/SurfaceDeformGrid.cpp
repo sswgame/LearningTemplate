@@ -3,6 +3,7 @@
 #include "Engine/World/Environment/Surface/SurfaceDeformGrid.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/span.h"
@@ -24,8 +25,56 @@ namespace sw
             static constexpr float32 kWetPrintEdgeFade = 0.3f;
             /** @brief 메우기를 작업으로 나눌 타일 행 수의 문턱입니다 — 발자국 몇 개(작은 사각형)는 나누지 않는다. */
             static constexpr uint32 kParallelTileRowCount = 2;
+            /** @brief 보관 칸의 눈금입니다(`StoredTexel`). */
+            static constexpr float32 kStoredHeightPerMeter    = 1000.0f;
+            static constexpr float32 kStoredFillSpeedPerMeter = 10000.0f;
+            static constexpr float32 kStoredWetScale          = 1000.0f;
+            /** @brief `int16` · `uint16` 칸의 가장 큰 값입니다. */
+            static constexpr float32 kStoredHeightLimit = 32767.0f;
+            static constexpr float32 kStoredRateLimit   = 65535.0f;
+
+            /** @brief 음수도 내림하는 타일 번호입니다. */
+            static int32 toStoredTile( int32 cell )
+            {
+                const int32 size = static_cast<int32>( SurfaceDeformGrid::kDirtyTileSize );
+                return ( cell >= 0 ? cell : cell - size + 1 ) / size;
+            }
+
+            static uint16 toStoredRate( float32 value, float32 scale )
+            {
+                return static_cast<uint16>( MathUtil::clamp( value * scale + 0.5f, 0.0f, kStoredRateLimit ) );
+            }
         };
     } // namespace
+
+    void SurfaceDeformGrid::Texel::advance( float32 seconds )
+    {
+        const float32 step = _fillSpeed * seconds;
+        _height            = _height < 0.0f ? MathUtil::min( _height + step, 0.0f ) : MathUtil::max( _height - step, 0.0f );
+        _wet               = MathUtil::max( _wet - _drySpeed * seconds, 0.0f );
+    }
+
+    SurfaceDeformGrid::StoredTexel SurfaceDeformGrid::encodeTexel( uint16 cell, const Texel& texel )
+    {
+        StoredTexel stored{};
+        stored._cell      = cell;
+        stored._height    = static_cast<int16>( MathUtil::clamp( MathUtil::round( texel._height * SurfaceDeformGridInternal::kStoredHeightPerMeter ),
+                                                                 -SurfaceDeformGridInternal::kStoredHeightLimit, SurfaceDeformGridInternal::kStoredHeightLimit ) );
+        stored._fillSpeed = SurfaceDeformGridInternal::toStoredRate( texel._fillSpeed, SurfaceDeformGridInternal::kStoredFillSpeedPerMeter );
+        stored._wet       = SurfaceDeformGridInternal::toStoredRate( texel._wet, SurfaceDeformGridInternal::kStoredWetScale );
+        stored._drySpeed  = SurfaceDeformGridInternal::toStoredRate( texel._drySpeed, SurfaceDeformGridInternal::kStoredWetScale );
+        return stored;
+    }
+
+    SurfaceDeformGrid::Texel SurfaceDeformGrid::decodeTexel( const StoredTexel& stored )
+    {
+        Texel texel{};
+        texel._height    = static_cast<float32>( stored._height ) / SurfaceDeformGridInternal::kStoredHeightPerMeter;
+        texel._fillSpeed = static_cast<float32>( stored._fillSpeed ) / SurfaceDeformGridInternal::kStoredFillSpeedPerMeter;
+        texel._wet       = static_cast<float32>( stored._wet ) / SurfaceDeformGridInternal::kStoredWetScale;
+        texel._drySpeed  = static_cast<float32>( stored._drySpeed ) / SurfaceDeformGridInternal::kStoredWetScale;
+        return texel;
+    }
 
     struct SurfaceDeformGrid::FillJob
     {
@@ -67,6 +116,12 @@ namespace sw
         , _originCellZ{ 0 }
         , _activeRect{}
         , _listDirtyTile{}
+        , _listStoredTile{}
+        , _clock{ 0.0 }
+        , _storeShiftX{ 0 }
+        , _storeShiftZ{ 0 }
+        , _storedTexelCount{ 0 }
+        , _storeByteBudget{ 0 }
     {
     }
 
@@ -81,6 +136,11 @@ namespace sw
         _originCellZ     = toWorldCell( centerZ ) - half;
         _activeRect      = TexelRect{};
         _listDirtyTile.assign( static_cast<size_t>( getTileCount() ) * getTileCount(), SW_TRUE );
+        _listStoredTile.clear();
+        _clock            = 0.0;
+        _storeShiftX      = 0;
+        _storeShiftZ      = 0;
+        _storedTexelCount = 0;
     }
 
     bool SurfaceDeformGrid::recenter( float32 centerX, float32 centerZ )
@@ -93,38 +153,134 @@ namespace sw
             return false;
         _originCellX += shiftX;
         _originCellZ += shiftZ;
-        const bool bOverlaps = MathUtil::abs( shiftX ) < extentN && MathUtil::abs( shiftZ ) < extentN;
-        if ( bOverlaps == false )
-        {
-            _listTexel.assign( _listTexel.size(), Texel{} );
-            _activeRect = TexelRect{};
-            markDirty( TexelRect{ 0, 0, _resolution, _resolution } );
-            return true;
-        }
-        // 새 칸 (x, z) 는 옛 칸 (x + shiftX, z + shiftZ) 다. 사본에서 읽어 겹치는 칸만 옮긴다(움직임은 드물다. 창 너비의 일부만큼 벗어날 때).
+        // 옛 칸 (x, z) 는 새 칸 (x - shiftX, z - shiftZ) 다. 사본에서 읽어 겹치는 칸은 옮기고 벗어나는 칸은 보관한다(움직임은 드물다. 창 너비의 일부만큼 벗어날 때).
         const vector<Texel> listOldTexel = _listTexel;
         _listTexel.assign( listOldTexel.size(), Texel{} );
         TexelRect moved;
-        for ( int32 z = 0; z < extentN; ++z )
+        uint32    lastTile = 0;
+        for ( int32 oldZ = 0; oldZ < extentN; ++oldZ )
         {
-            const int32 oldZ = z + shiftZ;
-            if ( oldZ < 0 || oldZ >= extentN )
-                continue;
-            for ( int32 x = 0; x < extentN; ++x )
+            const int32 z = oldZ - shiftZ;
+            for ( int32 oldX = 0; oldX < extentN; ++oldX )
             {
-                const int32 oldX = x + shiftX;
-                if ( oldX < 0 || oldX >= extentN )
-                    continue;
                 const Texel& old = listOldTexel[toIndex( static_cast<uint32>( oldX ), static_cast<uint32>( oldZ ) )];
-                if ( old._height == 0.0f && old._wet <= 0.0f )
+                if ( old.isMarked() == false )
                     continue;
+                const int32 x       = oldX - shiftX;
+                const bool  bInside = 0 <= x && x < extentN && 0 <= z && z < extentN;
+                if ( bInside == false )
+                {
+                    storeTexel( _originCellX + x, _originCellZ + z, old, lastTile );
+                    continue;
+                }
                 _listTexel[toIndex( static_cast<uint32>( x ), static_cast<uint32>( z ) )] = old;
                 moved.merge( TexelRect{ static_cast<uint32>( x ), static_cast<uint32>( z ), static_cast<uint32>( x ) + 1, static_cast<uint32>( z ) + 1 } );
             }
         }
+        restoreStoredTexels( moved );
+        trimStore();
         _activeRect = moved;
         markDirty( TexelRect{ 0, 0, _resolution, _resolution } );
         return true;
+    }
+
+    void SurfaceDeformGrid::storeTexel( int32 cellX, int32 cellZ, const Texel& texel, uint32& inoutLastTile )
+    {
+        if ( _storeByteBudget == 0 )
+            return;
+        const int32 storedX = cellX - _storeShiftX;
+        const int32 storedZ = cellZ - _storeShiftZ;
+        const int32 tileX   = SurfaceDeformGridInternal::toStoredTile( storedX );
+        const int32 tileZ   = SurfaceDeformGridInternal::toStoredTile( storedZ );
+        const auto  isSame  = [tileX, tileZ]( const StoredTile& tile )
+        { return tile._tileX == tileX && tile._tileZ == tileZ; };
+        if ( inoutLastTile >= _listStoredTile.size() || isSame( _listStoredTile[inoutLastTile] ) == false )
+        {
+            inoutLastTile = 0;
+            while ( inoutLastTile < _listStoredTile.size() && isSame( _listStoredTile[inoutLastTile] ) == false )
+            {
+                ++inoutLastTile;
+            }
+            if ( inoutLastTile == _listStoredTile.size() )
+            {
+                StoredTile added{};
+                added._tileX = tileX;
+                added._tileZ = tileZ;
+                added._time  = _clock;
+                _listStoredTile.push_back( std::move( added ) );
+            }
+        }
+        StoredTile& tile = _listStoredTile[inoutLastTile];
+        if ( tile._time != _clock )
+        {
+            // 새 칸을 더하기 전에 있던 칸의 기준 시각을 지금으로 당긴다.
+            const float32 elapsed = static_cast<float32>( _clock - tile._time );
+            for ( StoredTexel& stored : tile._listTexel )
+            {
+                Texel advanced = decodeTexel( stored );
+                advanced.advance( elapsed );
+                stored = encodeTexel( stored._cell, advanced );
+            }
+            tile._time = _clock;
+        }
+        const int32 size = static_cast<int32>( kDirtyTileSize );
+        const int32 cell = ( storedZ - tileZ * size ) * size + ( storedX - tileX * size );
+        tile._listTexel.push_back( encodeTexel( static_cast<uint16>( cell ), texel ) );
+        ++_storedTexelCount;
+    }
+
+    void SurfaceDeformGrid::restoreStoredTexels( TexelRect& inoutRect )
+    {
+        const int32 extentN = static_cast<int32>( _resolution );
+        const int32 size    = static_cast<int32>( kDirtyTileSize );
+        for ( size_t index = _listStoredTile.size(); index > 0; --index )
+        {
+            StoredTile& tile       = _listStoredTile[index - 1];
+            const int32 baseX      = tile._tileX * size + _storeShiftX - _originCellX; // 타일 첫 칸의 창 안 번호
+            const int32 baseZ      = tile._tileZ * size + _storeShiftZ - _originCellZ;
+            const bool  bOverlapsX = baseX < extentN && baseX + size > 0;
+            const bool  bOverlapsZ = baseZ < extentN && baseZ + size > 0;
+            if ( bOverlapsX == false || bOverlapsZ == false )
+                continue;
+            const float32 elapsed = static_cast<float32>( _clock - tile._time );
+            size_t        kept    = 0;
+            for ( const StoredTexel& stored : tile._listTexel )
+            {
+                const int32 x       = baseX + static_cast<int32>( stored._cell ) % size;
+                const int32 z       = baseZ + static_cast<int32>( stored._cell ) / size;
+                const bool  bInside = 0 <= x && x < extentN && 0 <= z && z < extentN;
+                if ( bInside == false )
+                {
+                    tile._listTexel[kept++] = stored;
+                    continue;
+                }
+                --_storedTexelCount;
+                Texel texel = decodeTexel( stored );
+                texel.advance( elapsed );
+                if ( texel.isMarked() == false )
+                    continue;
+                _listTexel[toIndex( static_cast<uint32>( x ), static_cast<uint32>( z ) )] = texel;
+                inoutRect.merge( TexelRect{ static_cast<uint32>( x ), static_cast<uint32>( z ), static_cast<uint32>( x ) + 1, static_cast<uint32>( z ) + 1 } );
+            }
+            tile._listTexel.resize( kept );
+            if ( kept == 0 )
+                VectorUtil::removeAtSwap( _listStoredTile, index - 1 );
+        }
+    }
+
+    void SurfaceDeformGrid::trimStore()
+    {
+        while ( _storedTexelCount * sizeof( StoredTexel ) > _storeByteBudget && _listStoredTile.empty() == false )
+        {
+            size_t oldest = 0;
+            for ( size_t index = 1; index < _listStoredTile.size(); ++index )
+            {
+                if ( _listStoredTile[index]._time < _listStoredTile[oldest]._time )
+                    oldest = index;
+            }
+            _storedTexelCount -= static_cast<uint32>( _listStoredTile[oldest]._listTexel.size() );
+            VectorUtil::removeAtSwap( _listStoredTile, oldest );
+        }
     }
 
     void SurfaceDeformGrid::applyStamp( const SurfaceStampDef& def, float32 centerX, float32 centerZ, float32 yaw, float32 length, float32 phase )
@@ -223,13 +379,20 @@ namespace sw
     {
         if ( isReady() == false )
             return;
-        _originCellX += MathUtil::roundToInt<int32>( deltaX / _texelSize );
-        _originCellZ += MathUtil::roundToInt<int32>( deltaZ / _texelSize );
+        const int32 cellX = MathUtil::roundToInt<int32>( deltaX / _texelSize );
+        const int32 cellZ = MathUtil::roundToInt<int32>( deltaZ / _texelSize );
+        _originCellX += cellX;
+        _originCellZ += cellZ;
+        _storeShiftX += cellX;
+        _storeShiftZ += cellZ;
     }
 
     void SurfaceDeformGrid::fill( float32 deltaTime )
     {
-        if ( deltaTime <= 0.0f || _activeRect.isEmpty() )
+        if ( deltaTime <= 0.0f )
+            return;
+        _clock += deltaTime;
+        if ( _activeRect.isEmpty() )
             return;
         // 메운 칸은 지난번 모습과 다르다 — 자국이 있는 타일을 보낼 타일로 적고, 아직 남은 칸으로 사각형을 줄인다.
         // 칸은 서로 읽지 않는다 — 행 묶음을 작업 풀이 나눠 돌고, 남은 사각형은 구간마다 모아 합친다(합은 차례와 무관해 결과가 같다).
@@ -256,15 +419,12 @@ namespace sw
         {
             for ( uint32 x = _rect._minX; x < _rect._maxX; ++x )
             {
-                Texel&     texel   = _texel[_grid.toOffset( static_cast<int32>( x ), static_cast<int32>( z ) )];
-                const bool bMarked = texel._height != 0.0f || texel._wet > 0.0f;
-                if ( bMarked == false )
+                Texel& texel = _texel[_grid.toOffset( static_cast<int32>( x ), static_cast<int32>( z ) )];
+                if ( texel.isMarked() == false )
                     continue;
                 _dirtyTile[( z / kDirtyTileSize ) * _tileCount + x / kDirtyTileSize] = SW_TRUE;
-                const float32 step                                                   = texel._fillSpeed * _deltaTime;
-                texel._height                                                        = texel._height < 0.0f ? MathUtil::min( texel._height + step, 0.0f ) : MathUtil::max( texel._height - step, 0.0f );
-                texel._wet                                                           = MathUtil::max( texel._wet - texel._drySpeed * _deltaTime, 0.0f );
-                if ( texel._height != 0.0f || texel._wet > 0.0f )
+                texel.advance( _deltaTime );
+                if ( texel.isMarked() )
                     remaining.merge( TexelRect{ x, z, x + 1, z + 1 } );
             }
         }

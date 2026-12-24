@@ -221,6 +221,55 @@ SW_TEST_CASE( SurfaceDeformGridTest, RecenterKeepsMarksInWorldPlace )
 }
 
 /**
+ * @brief [SurfaceDeformGridTest] 창을 벗어난 자국은 보관했다가 돌아오면 그동안 메워진 만큼을 빼고 되살리고, 예산이 0 이면 버린다
+ */
+SW_TEST_CASE( SurfaceDeformGridTest, MarksOutsideTheWindowComeBackWithinTheBudget )
+{
+    SurfaceStampDef def = SurfaceDeformTestUtil::makePrint(); // 깊이 0.05 m, 메움 0.01 m/s
+    def._size           = float2{ 0.5f, 0.5f };
+    def._rimHeight      = 0.0f;
+    def._rimWidth       = 0.0f;
+    for ( const uint32 budget : { 1u << 20, 0u } )
+    {
+        SurfaceDeformGrid grid;
+        grid.reset( 64, 8.0f, 0.0f, 0.0f );
+        grid.setStoreByteBudget( budget );
+        grid.applyStamp( def, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f );
+        const float32 stamped = grid.getHeightAt( 1.0f, 1.0f );
+        SW_REQUIRE_TRUE( stamped < -0.03f );
+        SW_EXPECT_TRUE( grid.recenter( 100.0f, 0.0f ) );
+        grid.shiftOrigin( 16.0f, 0.0f ); // 원점이 옮겨도 보관분은 따라간다
+        grid.fill( 2.0f );
+        SW_EXPECT_TRUE( grid.recenter( 16.0f, 0.0f ) );
+        const float32 expected = budget > 0 ? stamped + 0.02f : 0.0f;
+        SW_EXPECT_NEAR( expected, grid.getHeightAt( 17.0f, 1.0f ), 2.0e-3f );
+    }
+}
+
+/**
+ * @brief [SurfaceDeformGridTest] 보관 예산을 넘으면 가장 오래전에 벗어난 타일부터 버린다
+ */
+SW_TEST_CASE( SurfaceDeformGridTest, StoreBudgetDropsTheOldestTiles )
+{
+    SurfaceStampDef def = SurfaceDeformTestUtil::makePrint();
+    def._size           = float2{ 0.5f, 0.5f };
+    def._rimHeight      = 0.0f;
+    def._rimWidth       = 0.0f;
+    SurfaceDeformGrid grid;
+    grid.reset( 64, 8.0f, 0.0f, 0.0f );
+    grid.setStoreByteBudget( 200 ); // 자국 하나(칸 12 개 남짓 × 10 바이트)는 들고 둘은 못 든다
+    grid.applyStamp( def, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f );
+    SW_EXPECT_TRUE( grid.recenter( 40.0f, 0.0f ) );
+    grid.fill( 0.5f );
+    grid.applyStamp( def, 40.0f, 1.0f, 0.0f, 0.0f, 0.0f );
+    SW_EXPECT_TRUE( grid.recenter( 80.0f, 0.0f ) );
+    SW_EXPECT_TRUE( grid.recenter( 40.0f, 0.0f ) );
+    SW_EXPECT_TRUE( grid.getHeightAt( 40.0f, 1.0f ) < 0.0f );
+    SW_EXPECT_TRUE( grid.recenter( 0.0f, 0.0f ) );
+    SW_EXPECT_NEAR( 0.0f, grid.getHeightAt( 1.0f, 1.0f ), 1.0e-6f );
+}
+
+/**
  * @brief [SurfaceDeformGridTest] 텍스처 인코딩 — 평평은 흰색(R = G = 255), 범위만큼 꺼지면 R = 0, 범위를 넘으면 범위에 붙는다
  */
 SW_TEST_CASE( SurfaceDeformGridTest, TexelsEncodeSinkInRedAndFlatAsWhite )

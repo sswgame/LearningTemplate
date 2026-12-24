@@ -165,6 +165,10 @@
 		<Tag name="Enemy" />
 		<Tag name="Player" />
 	</Tag>
+	<!-- 깊은 눈 · 모래(DeepGroundComponent)를 헤치는 몸 -->
+	<Tag name="Tread">
+		<Tag name="Walker" />
+	</Tag>
 	<Tag name="Weapon">
 		<Tag name="Bow" />
 		<Tag name="Gun" />
