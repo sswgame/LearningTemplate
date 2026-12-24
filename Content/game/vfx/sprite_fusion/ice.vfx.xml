@@ -4,6 +4,7 @@
 		<VFXEmitterDef _name="Ice" _texturePath="guid:245dd8ba6f554dedbe69568cb8bedbe2" _blendMode="Alpha" _loopMode="Loop" _maxParticles="2" _duration="1.8" _spawnRate="0.5667" _lifetimeMin="1.8" _lifetimeMax="1.8" _velocityMin="0, 0, 0" _velocityMax="0, 0, 0" _gravity="0, 0, 0">
 			<_sprite _subImageColumns="4" _subImageRows="4"/>
 			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="4.5" _interpolation="Linear"/></_listKey></_sizeOverLife>
+			<_colorOverLife><_red><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/></_listKey></_red><_green><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/></_listKey></_green><_blue><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/></_listKey></_blue><_alpha><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/></_listKey></_alpha></_colorOverLife>
 		</VFXEmitterDef>
 	</_listEmitter>
 </VFXEffectDef>

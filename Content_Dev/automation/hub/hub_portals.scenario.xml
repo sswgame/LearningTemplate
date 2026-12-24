@@ -678,5 +678,18 @@
 	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_shooter3d_ward" increaseBy="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
+	<!-- pixelgallery — 자리 61 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.X" target="MinigamePortal_pixelgallery" near="11" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_pixelgallery" near="81" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_pixelgallery"/>
+	<DevCommand line="teleport Player 11 0.05 81"/>
+	<WaitUntil watch="Minigame.Active" is="pixelgallery" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:c48ddae2d46e4a3291f4e037c0f00d40"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_pixelgallery" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
 	<Pass/>
 </Scenario>

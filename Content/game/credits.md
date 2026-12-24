@@ -40,7 +40,7 @@
 
 ## 픽셀 아트 전시장(2026-12-24 받음)
 
-`maps/pixel_gallery/` 가 쓴다. 타일셋 압축 주소는 `https://www.spritefusion.com/downloads/tilesets/<이름>.zip`, 라이선스는 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 이다. Sprite Fusion 상세 페이지의 `License: CC0` 를 원작자 페이지와 대조했다.
+`maps/pixel_gallery/` 가 쓴다. 타일셋 압축 주소는 `https://www.spritefusion.com/downloads/tilesets/<이름>.zip`, 라이선스는 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 이다. 성 · 던전은 Sprite Fusion 상세 페이지의 `License: CC0` 와 원작자 페이지의 CC0 를 함께 확인하고 원작자 미리 보기와 그림 모양을 눈으로 대조했으며(0x72 는 두 판 모두 CC0), 1Bit(Kenney)는 kenney.nl 이 자동 요청을 거절해 Sprite Fusion 페이지의 CC0 표기만 확인했다.
 
 | 파일(`raw/game/textures/sprite_fusion_tiles/`) | 원본 | 원작자 페이지 | PNG SHA-256 |
 | --- | --- | --- | --- |
@@ -67,16 +67,16 @@ VFX 25 종은 Sprite Fusion "Open Source Pixel Art VFX"(<https://www.spritefusio
 | `heal` | `b5821d8ad528b24bb24eac145be19896d3389813b4b9167a7ce4d8b0635cace1` | `14cd28d0e554f9d77a2234bb551afa2bf4ada757453ce7d7125e52b1756612e9` |
 | `holy-light` | `5663c29324810d2eabf69648c071f3579b5bd32a99e4a003cc99d7b2d737fe4d` | `4f8e56e821a4df6ab4950ba87e8d4643fb0d16a96a1899285d5ae62008db7f15` |
 | `ice` | `85825b0f1a75e26ac2ad08594774dcd179351b8a7f690273ef6169ba023aba6b` | `5cbc4edfa652f2c64c552bcf1be4569dd808d5f6dbd29b8a2ec00890158bbd47` |
-| `impact` | `575761c59ee9a75012247eedfcda2544f6a711864647c1ba4439cc74a8f01336` | `48d5cd8978164c61c0f5ab0f4e1ef5774023edc20b1b9f4aa452903dbcedd4f4` |
+| `impact` | `575761c59ee9a75012247eedfcda2544f6a711864647c1ba4439cc74a8f01336` | `02700c7a695c1a4f886c8a1c47370e4f8f9987676e4c04deda915df60d6ec8e0` |
 | `lightning` | `b276e77457cf8f087d7475ea6fa445537ede8ccf1893fb94490e6bb2adfc4fcf` | `89e8e6cc527730104d5a6090a255e8103b74469b5bf68a897040f605fe44117e` |
 | `movement` | `80c9a3768672bde5506bd7247d3d1b14ffb0e6d277b474047f649b132876bbb6` | `32721074ca47f9fa28eaa4906514b2db42cff28b8f72aad50dc7231c14bade06` |
 | `muzzle-flash` | `a12fd41a867a91bcea4246a14ffa32a8f92d4108a72351e04c6dd4bf28f6b9b3` | `b58bdb9bb67808a26759bf74a11dceb9599259d851d8046c4d347b85c34503e4` |
-| `pickup` | `7d400431a752ab9d4b407d34e6134b0982f3aa6c3d86592830c74ec46b9644f7` | `72f62db975e63afadb1d4ed2372bbfddec49964050569f7166e9cff92bbfc0f4` |
+| `pickup` | `7d400431a752ab9d4b407d34e6134b0982f3aa6c3d86592830c74ec46b9644f7` | `26932525c7a66dc033689007bb08971de5aa20bfd64a0c5225f52d03c274f40d` |
 | `poison` | `b5490e6d989d3a396c1059914e3e56e1f77af10c4be600dc6e23a480d5667d94` | `fd90c7ab8c2ef94b8f4690aeb27172592beeb76eee7a3d3473a026c220c367d9` |
 | `power-up` | `77e7339e3b7ea1873198794ea5bea43710656bd4aec378c6863853bd879b80fc` | `4def9bbdf8b6f61ee860f5d3d9a69103c822e704190b3e062b95bbe9e2a43929` |
 | `rain` | `b6a9c030532424a86a9d854c52dea5356eeeb3cf0338cfa2114832c7d95ce3fa` | `9507b02797ea81e22f794a54c9c3451bddc00e90cd8e7503e7c9c95df755c1e3` |
 | `shield` | `cd5c47e2e9ed61b5daf0a57c6d087d40129245cdb1346d62547e48b532495554` | `302f01a32dbc271ca92fcb3b2020810cc8fd825159777c8b10903c4b9a007354` |
-| `slash` | `fdb66187c1e4aa4f3cb1ae6c96e3af0db5246f2242d76fab4f11f8d65dd31142` | `502d02d00ae0d1a4eb3cf8f762c0edbd53f8121b204079fd0be84cb607d08b0e` |
+| `slash` | `fdb66187c1e4aa4f3cb1ae6c96e3af0db5246f2242d76fab4f11f8d65dd31142` | `afa05cf5e30c75238b0af7fb4af55f85ac17d101f9a6f1229c6e60093444d1ed` |
 | `snow` | `edebe08f48d63e2fab2e8294520645dcb650cb6b902a13602c7e538968a97375` | `7fb64ccb4cbe2ff67b77953dc4221c2b0ce64cd41f42bfd455843fa098742b83` |
 | `sparkle` | `efaef91bf3ff87611257b3340fe8d58a0e06c845b87726f7c753c1441bd8a438` | `83808ae3fefe1f21b3860e855106f9995969e313ad7220b42fc3ccf0508e2c12` |
 
