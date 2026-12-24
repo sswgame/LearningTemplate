@@ -45,6 +45,13 @@ namespace sw
         ForbiddenTag        ///< 하는 쪽이 금지 태그(기절 등)를 가졌다
     };
 
+    /** @brief 강조를 요청한 원천입니다. 원천마다 비트 하나라 한쪽이 끄는 것이 다른 쪽의 요청을 지우지 않습니다. */
+    enum class InteractionHighlightSource : uint8
+    {
+        Focus = 1, ///< 고른 대상(`InteractorComponent`)
+        Sense = 2  ///< 단서 감각(`ClueSenseComponent`)
+    };
+
     /**
      * @class InteractableComponent
      * @brief 종류(`_interactionID`)는 상호작용 테이블(`_catalogPath`)에서 찾습니다. 코드로 정의를 넣으면(`setDefinition`) 그 정의가 우선합니다.
@@ -104,8 +111,15 @@ namespace sw
         int32   getPriority() const { return _priority; }
         float32 getCooldownRemaining() const { return _cooldownLeft.getRemaining(); }
 
-        /** @brief 강조를 요청하거나 취소합니다. 아무 스레드에서 불러도 됩니다. */
-        void setHighlightRequested( bool bRequested ) { _bHighlightRequested.store( bRequested ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
+        /** @brief @p source 의 강조를 요청하거나 취소합니다. 원천 하나라도 요청하면 강조합니다. 아무 스레드에서 불러도 됩니다. */
+        void setHighlightRequested( InteractionHighlightSource source, bool bRequested )
+        {
+            const uint8 bit = static_cast<uint8>( source );
+            if ( bRequested )
+                _highlightSources.fetch_or( bit, std::memory_order_relaxed );
+            else
+                _highlightSources.fetch_and( static_cast<uint8>( ~bit ), std::memory_order_relaxed );
+        }
         /** @brief 요청이 있으면 정의의 강조 방식이고, 없으면 None 입니다. 렌더러와 UI 가 읽습니다. */
         InstanceHighlightStyle getHighlightRequest() const;
 
@@ -190,7 +204,7 @@ namespace sw
         PROPERTY( Transient )
         atomic<uint32> _completedCount; ///< 끝난 횟수. 같은 오브젝트의 기믹 트리거가 읽어 간다
         PROPERTY( Transient )
-        atomic<uint8> _bHighlightRequested;
+        atomic<uint8> _highlightSources; ///< `InteractionHighlightSource` 비트
         PROPERTY( Transient )
         uint8 _bHasOverride;
         PROPERTY( Transient )

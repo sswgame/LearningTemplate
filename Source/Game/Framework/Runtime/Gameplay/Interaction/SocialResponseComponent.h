@@ -2,6 +2,7 @@
  * @file SocialResponseComponent.h
  * @brief 말 걸기 · 놀리기 · 달래기 · 도발을 받는 NPC 컴포넌트입니다(GTA 6 의 인사 · 조롱 · 진정 · 도발, 레드 데드 2 의 인사 · 맞서기).
  * @details 기분(-100..100) 하나가 반응의 정본입니다. 게임은 `getMoodState` 로 행동(상대를 안 하기 등)을 정합니다.
+ *          놀림 · 도발은 `_rememberDays` 일 동안 기억해 그사이의 인사와 설득을 받지 않습니다(레드 데드 2 의 NPC 기억). 날짜는 씬의 판 상태(`GameStateComponent`)입니다.
  *          같은 오브젝트에 `GoodsDisplayComponent` 가 있으면 기분 단계를 `friendly_<n>` · `annoyed_<n>` · `angry_<n>` 메시로 보입니다.
  */
 #pragma once
@@ -70,11 +71,15 @@ namespace sw
         float32    getReach() const { return _reach; }
         int32      getMood() const { return _mood; }
         SocialMood getMoodState() const { return computeState( _mood ); }
+        FUNCTION( Watch = "Social.Remembers", Tooltip = "1 while the person still holds a mockery or provocation against you" )
+        bool hasMemory() const;
 
         /** @brief @p verb 를 받은 뒤의 기분입니다. @p change 는 그 행동의 변화량입니다(조롱 · 도발은 음수). */
         static int32 computeMood( int32 mood, SocialVerb verb, int32 change );
         /** @brief 기분 값의 반응 단계입니다. */
         static SocialMood computeState( int32 mood );
+        /** @brief @p rememberEnd(끝나는 날 + 1, 0 은 없음)의 기억이 @p day 에 남았는지입니다. */
+        static bool isRememberedOn( int32 rememberEnd, int32 day ) { return rememberEnd > 0 && day < rememberEnd - 1; }
 
     private:
         /** @brief 같은 오브젝트의 진열(`GoodsDisplayComponent`)에 지금 반응을 넣습니다. */
@@ -103,5 +108,9 @@ namespace sw
         float32 _persuadeDifficulty{ 10.0f };
         PROPERTY( RuntimeState, Watch = "Social.Mood", Tooltip = "Mood (-100..100) of the SocialResponseComponent on target" )
         int32 _mood{ 0 };
+        PROPERTY( Category = "Social", DisplayName = "Remember Days", Min = 0, Tooltip = "Game days a mockery or provocation is remembered" )
+        int32 _rememberDays{ 3 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _rememberEnd{ 0 };
     };
 } // namespace sw

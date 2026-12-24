@@ -581,6 +581,11 @@ msgctxt "UIMenu.QuitTitle"
 msgid "Quit Game"
 msgstr "ゲームを終了"
 
+#: Source/Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.cpp
+msgctxt "Voxel.IslandSlot"
+msgid "Island save slot {slot} of {count}"
+msgstr "島のセーブ枠 {slot} / {count}"
+
 #. Context: TextWidget._text
 #: engine/ui/confirm_unsaved.ui.xml
 msgctxt "You have changes that are not applied."

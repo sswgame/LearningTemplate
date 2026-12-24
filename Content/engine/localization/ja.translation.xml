@@ -155,6 +155,7 @@
 		<entry key="UIMenu.QuitAccept" text="終了" sourceHash="45156213b0fb2396" />
 		<entry key="UIMenu.QuitMessage" text="ゲームを終了しますか?" sourceHash="d9be4613bcb7a27a" />
 		<entry key="UIMenu.QuitTitle" text="ゲームを終了" sourceHash="92aee0b2e93f7fd0" />
+		<entry key="Voxel.IslandSlot" text="島のセーブ枠 {slot} / {count}" sourceHash="2a91565ac35d7c75" />
 		<entry key="You have changes that are not applied."
 		       text="適用していない変更があります。"
 		       sourceHash="9ea9ff2b01f83378" />

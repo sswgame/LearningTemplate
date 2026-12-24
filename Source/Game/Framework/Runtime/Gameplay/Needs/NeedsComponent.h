@@ -15,6 +15,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ITimeCatchUp.h"
 
+#include "Game/Framework/Runtime/Character/Movement/IMovementConstraintSource.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 
@@ -51,12 +52,18 @@ namespace sw
         /** @brief 행동 하나를 합니다(먹기 · 잠 · 목욕). 표가 없거나 없는 행동이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool applyAction( const hashed_string& actionID, float32 age = 0.0f );
 
+        /** @brief 수치 하나를 값으로 바로 둡니다(개발 · 시나리오). 표에 없는 수치면 아무것도 바꾸지 않습니다. */
+        FUNCTION( DevCommand = "needs.set", Tooltip = "Set one need value of the first NeedsComponent" )
+        void setNeedValue( const hashed_string& needID, float32 value );
+
         const NeedSet& getNeeds() const { return _needs; }
         /** @brief 수치 하나의 비율(0..1)입니다. 표가 없거나 표에 없는 수치면 1(멀쩡함)입니다. */
         FUNCTION( Watch = "Needs.Ratio", Tooltip = "Value of the need (key) as a ratio of its maximum on target (0..1); 1 when the table lacks it" )
         float32 getRatio( const hashed_string& needID ) const;
         /** @brief 켜진 단계들의 @p name 배율입니다(이동 속도 · 조준 흔들림). 없으면 1 입니다. */
         float32 computeModifier( const hashed_string& name ) const;
+        /** @brief 켜진 단계의 `moveSpeed` 배율을 이동 제약으로 냅니다(이동기가 `IMovementConstraintSource` 포트로 읽는다). */
+        [[nodiscard]] MovementConstraint readMovementConstraint() const;
 
         FUNCTION( Watch = "Needs.LowestRatio", Tooltip = "Lowest need value as a ratio of its maximum (0..1)" )
         float32 getLowestRatio() const;
@@ -81,6 +88,8 @@ namespace sw
         uint8 _bCatchUp{ SW_FALSE };
         PROPERTY( Interface = ITimeCatchUp )
         TimeCatchUpPort<NeedsComponent> _catchUpPort{ *this };
+        PROPERTY( Interface = IMovementConstraintSource )
+        MovementConstraintPort<NeedsComponent> _movementConstraintPort{ *this };
         PROPERTY( Category = "Needs", Tooltip = "Environment values the stresses read (cold, heat, darkness, campfire...)" )
         vector<NeedInput> _listEnvironment{};
         PROPERTY( RuntimeState )

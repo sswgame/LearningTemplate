@@ -146,6 +146,12 @@ namespace sw
         }
     }
 
+    int32 GameStateComponent::readDay( const GameObjectManager* pManager )
+    {
+        const GameStateComponent* const pWorld = findOpen( pManager );
+        return pWorld != nullptr ? pWorld->getClock().getDay() : 0;
+    }
+
     void GameStateComponent::relinkWeatherCatalog()
     {
         _weatherCatalog.relink( [this]( const WeatherCatalog& catalog )

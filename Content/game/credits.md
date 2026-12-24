@@ -20,6 +20,7 @@
 | `raw/game/models/wild_west/*_*.glb` | Kenney "Nature Kit" 2.1 (<https://kenney.nl/assets/nature-kit>) — 선인장 둘(`cactus_short` · `cactus_tall`) · 울타리 둘(`fence_corner` · `fence_gate`) — 바위 · 곧은 울타리는 공용 Quaternius 모델로 바꿨다. 묶음 <https://kenney.nl/media/pages/assets/nature-kit/37ac38a37b-1677698939/kenney_nature-kit.zip> (SHA-256 `fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d`) 의 `Models/GLTF format/<원본 이름>.glb` | CC0 1.0 |
 | `raw/game/models/wild_west/horse.glb` | Quaternius "Farm Animals" (<https://opengameart.org/content/lowpoly-animated-farm-animal-pack>)의 `FBX/Horse.fbx` 를 FBX2glTF 0.13.1 로 glTF 변환 — 클립 `Idle` · `Walk` · `WalkSlow` · `Run` · `Jump` · `Death` | CC0 1.0 |
 
+- 서부 평원의 사슴 · 영양(`raw/game/models/wild_west/deer.glb`)은 Quaternius "Ultimate Animated Animals", 늑대(`wolf.glb`)는 Quaternius "Animal Pack Vol.2" 다(CC0, 출처 · 해시 · 변환은 `common/credits.md`).
 - 허브 농장의 Nature Kit 모델(`raw/game/models/harvest_valley/`)은 내려받은 그대로다 — UniGLTF 출력이라 씬 루트로 자식 노드를 적어 glTF 2.0 을 어기지만 임포터가 맨 위 조상(`tmpParent`)으로 바꿔 읽고 경고한다. 텍스처가 없고 색은 임포터가 정점 색으로 굽는다.
 - 나일 도시 미니게임(`nilecity/`)의 모델은 모두 한 장의 팔레트 텍스처(`suburban_colormap`)에서 색을 읽는다. 게임은 `PrimitiveLook::_texturePath` 로 그것을 걸고,
   서비스 건물은 색을 곱해 종류를 보인다. Nature Kit 모델(조각상 · 밭)은 텍스처 없이 키트 머티리얼 색을 정점 색으로 굽는다.

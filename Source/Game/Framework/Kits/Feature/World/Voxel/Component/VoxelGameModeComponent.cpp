@@ -9,6 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -16,7 +17,10 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/LocalPlayerNotificationUtil.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
@@ -26,8 +30,13 @@ namespace sw
     {
         struct VoxelGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "VOXL" };
-            static constexpr float32    kWakeHour = 6.0f; ///< 침대에서 일어나는 시각
+            static constexpr FormatDesc     kStateFormat{ "VOXL" };
+            static constexpr float32        kWakeHour = 6.0f; ///< 침대에서 일어나는 시각
+            static constexpr const utf8*    kIslandSlot[VoxelGameModeComponent::kIslandSlotCount]{ "voxel/island0", "voxel/island1", "voxel/island2" };
+            static constexpr LocalStoreSeal kIslandSeal = LocalStoreSeal::None; ///< 남에게 건네는 파일이다. 읽기가 팔레트 · 범위를 검사한다
+
+            /** @brief 고른 칸의 저장소 이름입니다. 복원한 값이 범위 밖이면 가장자리 칸을 씁니다. */
+            static const utf8* findIslandSlot( int32 index ) { return kIslandSlot[MathUtil::clamp( index, 0, VoxelGameModeComponent::kIslandSlotCount - 1 )]; }
         };
     } // namespace
 } // namespace sw
@@ -66,6 +75,7 @@ namespace sw
 
     void VoxelGameModeComponent::updateGame( GameSeconds frameTime )
     {
+        updateIsland();
         // 상주 갱신은 몸 자리만 본다
         updateResidency();
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
@@ -144,6 +154,110 @@ namespace sw
         pState->getClock().advanceToHour( VoxelGameModeComponentInternal::kWakeHour );
         _hourOfDay = pState->getClock().getHour();
         return true;
+    }
+
+    void VoxelGameModeComponent::writeIsland( const VoxelWorld& world, uint32 seed, vector<uint8>& outBytes )
+    {
+        Archive archive;
+        {
+            StateIO io( archive );
+            io.value( seed );
+        }
+        world.writeState( archive );
+        outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
+    }
+
+    bool VoxelGameModeComponent::readIsland( const vector<uint8>& bytes, uint32 seed, VoxelWorld& inoutWorld )
+    {
+        if ( bytes.empty() )
+            return false;
+        Archive archive( bytes.data(), bytes.size() );
+        uint32  savedSeed = 0;
+        {
+            StateIO io( archive );
+            io.value( savedSeed );
+            if ( io.isOk() == false || savedSeed != seed )
+                return false; // 바뀌지 않은 청크는 시드로 다시 만든다 — 다른 시드의 섬은 섞인다
+        }
+        return inoutWorld.readState( archive );
+    }
+
+    void VoxelGameModeComponent::saveIsland()
+    {
+        LocalStoreSubsystem* const pStore = game::findSubsystem<LocalStoreSubsystem>();
+        if ( pStore == nullptr )
+        {
+            SW_LOG_WARNING_ID( "VoxelGameMode.IslandNoStore", "[Voxel] 로컬 저장이 없어 섬을 저장하지 않는다" );
+            return;
+        }
+        vector<uint8> bytes;
+        writeIsland( _world, _terrain._seed, bytes );
+        LocalStoreWriteParams params{};
+        params._seal        = VoxelGameModeComponentInternal::kIslandSeal;
+        _islandWriteRequest = pStore->submitWrite( VoxelGameModeComponentInternal::findIslandSlot( _islandSlot ), std::move( bytes ), params,
+                                                   SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &VoxelGameModeComponent::onIslandWritten, this ) );
+    }
+
+    void VoxelGameModeComponent::loadIsland()
+    {
+        LocalStoreSubsystem* const pStore = game::findSubsystem<LocalStoreSubsystem>();
+        if ( pStore == nullptr )
+        {
+            SW_LOG_WARNING_ID( "VoxelGameMode.IslandNoStoreToRead", "[Voxel] 로컬 저장이 없어 섬을 읽지 않는다" );
+            return;
+        }
+        _islandReadRequest = pStore->submitRead( VoxelGameModeComponentInternal::findIslandSlot( _islandSlot ), VoxelGameModeComponentInternal::kIslandSeal,
+                                                 SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &VoxelGameModeComponent::onIslandRead, this ) );
+    }
+
+    void VoxelGameModeComponent::onIslandWritten( const LocalStoreCompletion& completion )
+    {
+        if ( completion._result == LocalStoreResult::Ok )
+            ++_islandSaveCount;
+        else
+            SW_LOG_WARNING_ID( "VoxelGameMode.IslandSaveFailed", "[Voxel] 섬 슬롯 '%#' 을 쓰지 못했다", completion._slot.c_str() );
+    }
+
+    void VoxelGameModeComponent::onIslandRead( const LocalStoreCompletion& completion )
+    {
+        if ( completion._result == LocalStoreResult::Ok )
+            _listLoadedByte = completion._bytes; // 월드는 다음 걸음(`updateIsland`)에서 바꾼다
+        else
+            SW_LOG_WARNING_ID( "VoxelGameMode.IslandMissing", "[Voxel] 섬 슬롯 '%#' 이 없거나 깨졌다", completion._slot.c_str() );
+    }
+
+    void VoxelGameModeComponent::updateIsland()
+    {
+        const PawnComponent* const pPawn = findOn<PawnComponent>( _player );
+        if ( pPawn != nullptr && pPawn->wasButtonTriggered( pPawn->findButton( _saveIslandButton ) ) )
+            saveIsland();
+        if ( pPawn != nullptr && pPawn->wasButtonTriggered( pPawn->findButton( _loadIslandButton ) ) )
+            loadIsland();
+        if ( pPawn != nullptr && pPawn->wasButtonTriggered( pPawn->findButton( _nextIslandSlotButton ) ) )
+        {
+            _islandSlot = computeNextIslandSlot( _islandSlot );
+            SW_LOG_INFO_ID( "VoxelGameMode.IslandSlotSelected", "[Voxel] 섬 저장 칸 %# 을 골랐다", _islandSlot );
+            const string text = SW_LOCALIZED_MESSAGE( "Voxel", "IslandSlot" ).addInteger( "slot", _islandSlot + 1 ).addInteger( "count", kIslandSlotCount ).str();
+            (void)LocalPlayerNotificationUtil::post( pPawn->getOwner(), text, Duration::fromSeconds( 3 ), PlayerNotificationKind::Info );
+        }
+        if ( _listLoadedByte.empty() )
+            return;
+        const bool bRead = readIsland( _listLoadedByte, _terrain._seed, _world );
+        _listLoadedByte.clear();
+        if ( bRead == false )
+        {
+            SW_LOG_WARNING_ID( "VoxelGameMode.IslandRejected", "[Voxel] 저장한 섬이 이 지도(시드 · 크기 · 블록)와 맞지 않아 그대로 둔다" );
+            return;
+        }
+        // 흐르던 물 · 신호 · 수레는 바뀌기 전 블록을 가리킨다
+        _fluid.clear();
+        _signal.clear();
+        _signal.setBlocks( *_pCatalog );
+        (void)_cart.remove(); // 수레가 없으면 할 일이 없다
+        VoxelPlayerComponent* const pPlayer = findOn<VoxelPlayerComponent>( _player );
+        if ( pPlayer != nullptr && pPlayer->isBodyPlaced() )
+            pPlayer->liftOutOfBlocks( _world );
+        ++_islandLoadCount;
     }
 
     AbsolutePosition VoxelGameModeComponent::findSpawnPosition() const

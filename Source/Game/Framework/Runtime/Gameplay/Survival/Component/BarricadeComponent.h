@@ -36,6 +36,8 @@ namespace sw
         /** @brief 몸의 켜짐은 상태에 싣지 않는다 — 되돌린 내구도 · 지은 여부에서 다시 세운다. */
         void onStateApplied( bool bRestored ) override;
 
+        /** @brief 지을 자리가 비었거나 상했으면 true 입니다. */
+        bool needsWork() const { return isBuilt() == false || _damageTaken > 0.0f; }
         /** @brief @p worker 가 짓거나(빈 자리) 고칩니다(상한 벽). 할 일이 없거나 가방의 재료가 모자라면 false 를 반환합니다. */
         bool buildOrRepair( const GameObject& worker );
 

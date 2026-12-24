@@ -1082,6 +1082,11 @@
           "name": "1_stage_1.ogg",
           "member": "Juhani Junkala [Chiptune Adventures] 1. Stage 1.ogg",
           "sha256": "cd35b9cf8929352d60b79fdedbe43f7fab3e6e0c228b22970851c542a89f0531"
+        },
+        {
+          "name": "3_boss_fight.ogg",
+          "member": "Juhani Junkala [Chiptune Adventures] 3. Boss Fight.ogg",
+          "sha256": "1c5521a07cf503b79cc0ff8f6c031d5a9c213e9c31f27bcc614883b092ee0b7a"
         }
       ]
     },

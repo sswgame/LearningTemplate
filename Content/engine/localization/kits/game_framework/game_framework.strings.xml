@@ -96,6 +96,36 @@
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.HeistHireResult.AlreadyHired" source="Already hired.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.HeistHireResult.Hired" source="Hired.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.HeistHireResult.NotEnoughMoney" source="Not enough money to hire.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.HeistHireResult.RoleTaken" source="That role is already filled.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.HeistHireResult.ShareOverLimit" source="The crew's shares would exceed the limit.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.HeistHireResult.UnknownMember" source="That member is not part of this job.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.InventoryCommandResult.EmptySlot" source="The slot is empty.">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h</item>
@@ -225,6 +255,11 @@
 		<entry key="Enum.ShopPurchaseStatus.Unverified" source="The purchase reply did not match; your wallet was refreshed.">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Heist.HireJobDone" source="The job is already over.">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Interaction/HeistHireComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Inventory.DisassembleAccept" source="Disassemble">

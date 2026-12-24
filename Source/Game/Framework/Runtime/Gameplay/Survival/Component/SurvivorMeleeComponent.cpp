@@ -12,6 +12,8 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/BodyPartAimComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
@@ -92,10 +94,23 @@ namespace sw
         ThreatComponent* pTarget = SurvivorMeleeInternal::findTarget( manager, getOwner(), _reach, manager.getComponentRegistry().getAll<ThreatComponent>() );
         if ( pTarget == nullptr )
             return false;
-        _cooldownLeft = _cooldown.toSecondsFloat32();
-        pTarget->damage( manager, bKick ? 0.0f : _damage, bKick ? _legDamage : 0.0f );
+        _cooldownLeft                           = _cooldown.toSecondsFloat32();
+        CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
+        StatBlock                       perks;
+        if ( pGrowth != nullptr )
+            pGrowth->computeSkillStats( perks );
+        float32               bodyDamage = bKick ? 0.0f : _damage + perks.getValue( "meleeDamage" );
+        float32               legDamage  = bKick ? _legDamage + perks.getValue( "kickDamage" ) : 0.0f;
+        BodyPartAimComponent* pAim       = getOwner().getComponent<BodyPartAimComponent>();
+        if ( pAim != nullptr )
+            (void)pAim->consumeAim( bodyDamage + legDamage, bodyDamage, legDamage ); // 겨누지 않으면 버튼의 값 그대로다
+        pTarget->damage( manager, bodyDamage, legDamage );
         if ( pTarget->isDead() )
+        {
             ++_killCount;
+            if ( pGrowth != nullptr && _killExperience > 0 )
+                (void)pGrowth->addExperience( _killExperience ); // 오른 레벨 수는 쓰지 않는다
+        }
         return true;
     }
 

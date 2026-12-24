@@ -53,4 +53,21 @@ SW_TEST_CASE( SocialResponseTest, FilthSoursTheImpressionAndPersuasion )
     SW_EXPECT_FALSE( pDirty->tryPersuade( 5.0f, dirty ) );
 }
 
+/** @brief [SocialResponseTest] 놀림은 며칠 기억해 달랜 뒤의 인사도 받지 않고, 지나면 받는다 */
+SW_TEST_CASE( SocialResponseTest, MockeryIsRememberedForDays )
+{
+    using Component = sw::SocialResponseComponent;
+    SW_EXPECT_FALSE( Component::isRememberedOn( 0, 0 ) );
+    SW_EXPECT_TRUE( Component::isRememberedOn( 4, 2 ) );
+    SW_EXPECT_FALSE( Component::isRememberedOn( 4, 3 ) );
+
+    sw::GameObjectManager manager;
+    Component*            pPerson = manager.createGameObject( sw::hashed_string( "Person" ) )->addComponent<Component>();
+    pPerson->respond( sw::SocialVerb::Taunt );
+    pPerson->respond( sw::SocialVerb::Calm );
+    pPerson->respond( sw::SocialVerb::Greet );
+    SW_EXPECT_EQUAL( pPerson->getMood(), 0 );
+    SW_EXPECT_TRUE( pPerson->hasMemory() );
+}
+
 SW_TEST_FILE_END()

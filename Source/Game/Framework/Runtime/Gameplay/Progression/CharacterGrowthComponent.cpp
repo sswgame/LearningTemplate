@@ -530,6 +530,20 @@ namespace sw
         return skills;
     }
 
+    void CharacterGrowthComponent::computeSkillStats( StatBlock& outStats )
+    {
+        outStats.clear();
+        StatBlock treeStats;
+        for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )
+        {
+            const optional<SkillTreeState> skills = makeSkillState( _state, treeIndex );
+            if ( skills.has_value() == false )
+                continue;
+            skills->computeStats( treeStats );
+            outStats.merge( treeStats );
+        }
+    }
+
     optional<int32> CharacterGrowthComponent::acquireSkillTreeIndex( const hashed_string& skillID )
     {
         for ( int32 treeIndex = 0; treeIndex < getSkillTreeCount(); ++treeIndex )

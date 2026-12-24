@@ -70,6 +70,8 @@ namespace sw
 
         // ---- 다른 컴포넌트가 읽는 값입니다(이 컴포넌트가 쓰지 않는 그룹에서 읽습니다) ----
         const VoxelBody& getBody() const { return _body; }
+        /** @brief 월드가 통째로 바뀐 뒤 블록에 묻힌 몸을 위로 올립니다. 디렉터가 틱이 끝난 뒤에 부릅니다. */
+        void liftOutOfBlocks( const VoxelWorld& world ) { _body.liftOutOfBlocks( world ); }
         /** @brief 월드가 생성된 뒤 첫 땅에 몸을 놓았으면 true 입니다. 그 전의 몸 위치는 뜻이 없습니다(상주 범위의 가운데로 쓰지 않는다). */
         bool                 isBodyPlaced() const { return _bBodyPlaced != SW_FALSE; }
         const VoxelSurvival& getSurvival() const { return _survival; }

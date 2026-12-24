@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  좀비 생존의 특전(폴아웃의 Perk)이다. 감염체를 쓰러뜨려 레벨이 오르면 점수가 하나 생긴다. 수치는 `SurvivorMeleeComponent` 가 더한다.
+-->
+<SkillTreeCatalog>
+	<Tree id="survivor">
+		<Skill id="brawler" name="Brawler"><Stats meleeDamage="50"/></Skill>
+		<Skill id="sweeper" name="Sweeper"><Stats kickDamage="40"/></Skill>
+	</Tree>
+</SkillTreeCatalog>

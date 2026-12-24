@@ -1,0 +1,23 @@
+<!-- 라디오 잡음 방송(이벤트 Radio.Static) — 흰 잡음의 가운데 대역. 받은 소리 파일이 아니라 그래프가 만든다. -->
+<AudioGraphDef _output="Level" _duration="20">
+	<_listNode>
+		<AudioGraphNodeDef _name="Source" _type="Noise">
+		</AudioGraphNodeDef>
+		<AudioGraphNodeDef _name="Band" _type="BandPass">
+			<_listInput>
+				<item>Source</item>
+			</_listInput>
+			<_listParameter>
+				<AudioGraphParameterDef _name="frequencyHz" _value="1800" />
+			</_listParameter>
+		</AudioGraphNodeDef>
+		<AudioGraphNodeDef _name="Level" _type="Gain">
+			<_listInput>
+				<item>Band</item>
+			</_listInput>
+			<_listParameter>
+				<AudioGraphParameterDef _name="volumeDb" _value="-18" />
+			</_listParameter>
+		</AudioGraphNodeDef>
+	</_listNode>
+</AudioGraphDef>

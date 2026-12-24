@@ -304,10 +304,10 @@ namespace sw
         if ( _highlightComponent == _focusComponent )
             return;
         if ( InteractableComponent* pOld = manager.resolveComponent( _highlightComponent ) )
-            pOld->setHighlightRequested( false );
+            pOld->setHighlightRequested( InteractionHighlightSource::Focus, false );
         _highlightComponent = _focusComponent;
         if ( InteractableComponent* pNew = manager.resolveComponent( _highlightComponent ) )
-            pNew->setHighlightRequested( true );
+            pNew->setHighlightRequested( InteractionHighlightSource::Focus, true );
     }
 
     void InteractorComponent::finishSession( TickContext& context, const GameObject& owner )

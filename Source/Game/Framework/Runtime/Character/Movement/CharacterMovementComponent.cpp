@@ -356,6 +356,11 @@ namespace sw
         }
     }
 
+    float32 CharacterMovementComponent::getSpeedScale() const
+    {
+        return MovementConstraint::read( getOwner() )._speedScale;
+    }
+
     float32 CharacterMovementComponent::getTraversalHandContact() const
     {
         const PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();

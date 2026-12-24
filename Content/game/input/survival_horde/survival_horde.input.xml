@@ -14,4 +14,36 @@
 		<bind source="Key" code="K"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
+	<action name="Survival.Build" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="B"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<action name="Survival.Sense" layer="SurvivalHorde" trigger="Down">
+		<bind source="Key" code="Q"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<action name="Survival.Perks" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="P"/>
+		<bind source="Gamepad" code="Back"/>
+	</action>
+	<action name="Survival.Suit" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="V"/>
+		<bind source="Gamepad" code="RightShoulder"/>
+	</action>
+	<action name="Survival.Focus" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="RightThumb"/>
+	</action>
+	<action name="Survival.Phone" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="O"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
+	<action name="Survival.Radio" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="T"/>
+		<bind source="Gamepad" code="DPadLeft"/>
+	</action>
+	<action name="Survival.Part" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
 </InputMap>

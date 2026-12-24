@@ -90,6 +90,8 @@ namespace sw
         bool overlapsBlock( const VoxelCoord& coord ) const;
         /** @brief 몸 위치 @p position 이 단단한 블록과 겹치면 true 입니다. */
         bool isBlockedAt( const VoxelWorld& world, const float3& position ) const;
+        /** @brief 지금 자리가 블록에 묻혀 있으면 겹치지 않는 높이까지 위로 올립니다. 월드를 통째로 바꾼 뒤(섬 불러오기)에 부릅니다. */
+        void liftOutOfBlocks( const VoxelWorld& world );
 
         const float3& getPosition() const { return _position; }
         float3        getEyePosition() const { return float3{ _position._x, _position._y + _settings._eyeHeight, _position._z }; }

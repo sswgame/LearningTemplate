@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  NPC 기억 — 점원을 놀리고(K) 달랜(L) 뒤에도 인사(J)를 받지 않고, 며칠 뒤에는 받는다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/automation/wild_west/wild_west_memory.scenario.xml -unattended
+-->
+<Scenario name="game.wild_west.wild_west_memory" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/maps/wild_west/prairie.scene.xml"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<DevCommand line="teleport Player -58 0.05 41"/>
+	<WaitUntil watch="Object.DistanceTo" target="Shopkeeper" key="Player" atMost="1.5" timeoutFrames="10"/>
+	<Tap slot="Key.K" hold="1"/>
+	<WaitUntil watch="Social.Mood" target="Shopkeeper" equals="-25" timeoutFrames="10"/>
+	<Tap slot="Key.L" hold="1"/>
+	<WaitUntil watch="Social.Mood" target="Shopkeeper" equals="0" timeoutFrames="10"/>
+	<Tap slot="Key.J" hold="1"/>
+	<AdvanceSimulation frames="4"/> <!-- 기억하는 동안의 인사는 통하지 않는다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Social.Mood" target="Shopkeeper" equals="0"/>
+	<Expect watch="Social.Remembers" target="Shopkeeper" equals="1"/>
+	<AdvanceGameTime hours="96"/>
+	<AdvanceSimulation frames="4"/>
+	<Tap slot="Key.J" hold="1"/>
+	<WaitUntil watch="Social.Mood" target="Shopkeeper" equals="25" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

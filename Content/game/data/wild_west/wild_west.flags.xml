@@ -6,4 +6,15 @@
 	<Flag name="honor_high" />
 	<Flag name="honor_low" />
 	<Flag name="wildwest.arrivalSeen" />
+	<!-- 늦게 돌아오는 결과(DelayedResultComponent): 고른 일 · 잡은 날 · 돌려받음 -->
+	<Flag name="wildwest.fedTraveler" />
+	<Flag name="wildwest.travelerDue" />
+	<Flag name="wildwest.travelerRepaid" />
+	<!-- 강도 계획(HeistTargetComponent): 사전 작업 · 접근 방식 · 성공 · 고용한 동료 -->
+	<Flag name="wildwest.crewSafecracker" />
+	<Flag name="wildwest.crewApprentice" />
+	<Flag name="wildwest.crewLookout" />
+	<Flag name="wildwest.heistScouted" />
+	<Flag name="wildwest.heistQuiet" />
+	<Flag name="wildwest.heistDone" />
 </Flags>

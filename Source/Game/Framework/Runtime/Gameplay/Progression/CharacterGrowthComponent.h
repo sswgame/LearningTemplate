@@ -213,6 +213,8 @@ namespace sw
         const SkillTreeDef* acquireSkillTree( int32 treeIndex );
         /** @brief 지금 상태의 랭크로 세운 트리 @p treeIndex 의 상태입니다. 트리가 없거나 랭크가 트리에 맞지 않으면 비어 있습니다. 화면은 까닭(`evaluateRankUp`)을 여기서 읽는다. */
         optional<SkillTreeState> makeSkillState( const CharacterGrowthState& state, int32 treeIndex );
+        /** @brief 모든 트리의 랭크 × `<Stats>` 합으로 @p outStats 를 채웁니다. 어빌리티가 아닌 수치 특전(근접 피해 …)은 쓰는 쪽이 이것으로 읽습니다. */
+        void computeSkillStats( StatBlock& outStats );
 
         /** @brief 스킬 트리 카탈로그를 직접 정합니다(테스트). nullptr 이면 `_skillTreeCatalog` 경로의 공유 캐시를 씁니다. */
         void setSkillTreeCatalog( const SkillTreeCatalog* pCatalog ) { _pCatalogOverride = pCatalog; }

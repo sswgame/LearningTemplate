@@ -9,6 +9,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlueprint.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelMob.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRailCart.h"
@@ -402,6 +403,38 @@ SW_TEST_CASE( VoxelWorldTest, StateRoundTripsAndBumpsRevisions )
     SW_EXPECT_EQUAL( uint32( 32 * 32 ), countWorldBlocks( restored._world, restored._stone ) );
     SW_EXPECT_TRUE( before.hasChanged( restored._world, 1, 1 ) ); // 이미 만든 메시가 낡은 것이 된다
     SW_EXPECT_TRUE( VoxelFixture::save( restored._world ) == listSaved );
+}
+
+SW_TEST_CASE( VoxelWorldTest, IslandBytesLoadOnlyOnTheSameSeed )
+{
+    VoxelFixture rig;
+    SW_REQUIRE_TRUE( rig._world.setBlock( 20, 9, 20, rig._glass ) );
+    vector<uint8> bytes;
+    VoxelGameModeComponent::writeIsland( rig._world, 7, bytes );
+
+    VoxelFixture restored;
+    SW_EXPECT_FALSE( VoxelGameModeComponent::readIsland( bytes, 8, restored._world ) );
+    SW_EXPECT_TRUE( restored._world.getBlock( 20, 9, 20 ) == kVoxelAirBlock );
+    SW_REQUIRE_TRUE( VoxelGameModeComponent::readIsland( bytes, 7, restored._world ) );
+    SW_EXPECT_TRUE( restored._world.getBlock( 20, 9, 20 ) == restored._glass );
+}
+
+SW_TEST_CASE( VoxelWorldTest, IslandSlotsCycleBackToTheFirst )
+{
+    SW_EXPECT_EQUAL( VoxelGameModeComponent::computeNextIslandSlot( 0 ), 1 );
+    SW_EXPECT_EQUAL( VoxelGameModeComponent::computeNextIslandSlot( VoxelGameModeComponent::kIslandSlotCount - 1 ), 0 );
+}
+
+SW_TEST_CASE( VoxelBodyTest, BuriedBodyIsLiftedOnTopOfTheBlocks )
+{
+    VoxelFixture rig;
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 3, 5, rig._stone ) );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 5, 4, 5, rig._stone ) );
+    VoxelBody body = VoxelBodyTestUtil::makeBody();
+    body.setPosition( float3{ 5.5f, 3.2f, 5.5f } );
+    body.liftOutOfBlocks( rig._world );
+    SW_EXPECT_NEAR( 5.0f, body.getPosition()._y, 0.01f );
+    SW_EXPECT_FALSE( body.isBlockedAt( rig._world, body.getPosition() ) );
 }
 
 SW_TEST_CASE( VoxelWorldTest, CraftedStateLeavesTheWorldAlone )
