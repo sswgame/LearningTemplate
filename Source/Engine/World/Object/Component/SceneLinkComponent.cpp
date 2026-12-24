@@ -2,8 +2,10 @@
 
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -87,7 +89,13 @@ namespace sw
         const bool bWaitForOtherSide = _transition == SceneLinkTransition::Loading && needsLoad() && _state != SceneLinkState::Open;
         if ( bWaitForOtherSide )
         {
-            _pendingTraveler = traveler.getHandle();
+            const SceneComponent* const    pRoot    = traveler.getPrimarySceneComponent();
+            const GameObjectManager* const pOrigins = findManager();
+            if ( pRoot == nullptr || pOrigins == nullptr )
+                return false;
+            // 기다리는 동안 다시 넘어도 처음 넘은 자리를 둔다
+            const float3 position = pOrigins->getWorldOrigin().toAbsolute( pRoot->getWorldPosition() );
+            VectorUtil::addUniqueBy<&PendingTraveler::_traveler>( _listPending, PendingTraveler{ traveler.getHandle(), position } );
             return true;
         }
         const optional<SceneLinkTransform> link     = computeTransform();

@@ -46,7 +46,8 @@ namespace
                                pTransition, test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str() );
             const string otherScene = test::makeSceneObjectsXML(
                 "Annex", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,0\" />" ),
-                           makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _exitName=\"Home\" />" ) } );
+                           makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _exitName=\"Home\" />" ),
+                           makeObject( "3", "Crate", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,2\" />" ) } );
             const string host = test::makeSceneObjectsXML(
                 "Host", { makeObject( "1", "Door", door.view() ),
                           makeObject( "2", "Viewer", "<SceneComponent _localID=\"1\" _localPosition=\"100,0,0\" /><SignificanceSourceComponent _localID=\"2\" />" ),
@@ -150,7 +151,66 @@ SW_TEST_CASE( SceneLinkSubsystemTest, WorldFollowsSourceDistanceAndOccupancy )
     SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Closed );
 }
 
-/** @brief [SceneLinkSubsystemTest] 로딩 전환은 미리 읽지 않고, 넘은 몸을 건너편이 선 뒤에 옮긴다 */
+/** @brief [SceneLinkSubsystemTest] 링크 밖에서 선 세계(세이브 복원)를 이어받아 멀어지면 놓는다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, RestoredWorldIsAdopted )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Seamless" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&                      objects   = *scene.getObjectManager();
+    SceneLinkSubsystem&                     links     = objects.getSubsystem<SceneLinkSubsystem>();
+    SceneSubLevelSubsystem&                 subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    const SceneSubLevelSubsystem::Placement placement{ float3{ 200.0f, 0.0f, 0.0f }, float3{} };
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Annex", test::ScopedScratchDomain::makeID( "annex.scene.xml" ).str(), placement ) );
+
+    // 이력 구간(10 ~ 15)은 올라 있는 세계를 둔다
+    Util::moveTo( objects, "Viewer", float3{ 12.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
+
+    Util::moveTo( objects, "Viewer", float3{ 100.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+    SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
+}
+
+/** @brief [SceneLinkSubsystemTest] 별관이 지은 것이 바탕 씬으로 넘어오면 별관을 내려도 남는다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, TravelerLeavingItsWorldSurvivesUnload )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Seamless" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+
+    Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    Util::step( scene );
+    GameObject*         pCrate = objects.findGameObjectByName( hashed_string( "Annex/Crate" ) );
+    SceneLinkComponent* pBack  = Util::findLink( objects, "Annex/Back" );
+    SW_REQUIRE_TRUE( pCrate != nullptr && pBack != nullptr );
+    SW_REQUIRE_TRUE( pBack->traverse( *pCrate ) );
+    objects.mergePendingAdds();
+    Util::step( scene );
+
+    Util::moveTo( objects, "Viewer", float3{ 100.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
+    pCrate = objects.findGameObjectByName( hashed_string( "Annex/Crate" ) );
+    SW_REQUIRE_TRUE( pCrate != nullptr );
+    SW_EXPECT_NEAR( 0.0f, pCrate->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
+}
+
+/** @brief [SceneLinkSubsystemTest] 로딩 전환은 미리 읽지 않고, 넘은 몸들을 건너편이 선 뒤에 넘은 자리에서 옮긴다 */
 SW_TEST_CASE( SceneLinkSubsystemTest, LoadingPassageBuildsAfterCrossing )
 {
     const test::ScopedScratchDomain          domain;
@@ -171,14 +231,20 @@ SW_TEST_CASE( SceneLinkSubsystemTest, LoadingPassageBuildsAfterCrossing )
     SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
     SW_EXPECT_TRUE( pDoor->canCross() );
 
+    GameObject* pHome = objects.findGameObjectByName( hashed_string( "Home" ) );
+    SW_REQUIRE_TRUE( pHome != nullptr );
     SW_REQUIRE_TRUE( pDoor->traverse( *pViewer ) );
+    SW_REQUIRE_TRUE( pDoor->traverse( *pHome ) );
     SW_EXPECT_NEAR( 0.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f ); // 아직 옮기지 않았다
+    Util::moveTo( objects, "Viewer", float3{ 0.0f, 0.0f, 5.0f } );                             // 기다리는 동안 더 걷는다
     for ( uint32 frame = 0; frame < 8 && pViewer->getComponent<SceneWorldMemberComponent>() == nullptr; ++frame )
     {
         Util::step( scene );
     }
     SW_REQUIRE_NOT_NULL( pViewer->getComponent<SceneWorldMemberComponent>() );
     SW_EXPECT_NEAR( 200.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._x, 0.01f );
+    SW_EXPECT_NEAR( -1.0f, pViewer->getPrimarySceneComponent()->getWorldPosition()._z, 0.01f ); // 넘은 자리(z 1)에서 옮긴다
+    SW_EXPECT_NEAR( -3.0f, pHome->getPrimarySceneComponent()->getWorldPosition()._z, 0.01f );
     Util::step( scene );
     SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
 }

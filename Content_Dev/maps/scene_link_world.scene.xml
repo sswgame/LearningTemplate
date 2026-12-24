@@ -1,7 +1,8 @@
 <Scene formatVersion="0" name="SceneLinkWorld">
 	<!-- 링크 너머 세계의 읽기 · 놓기 테스트 장소. 시나리오 automation/testbed/scene_link_world 가 쓴다.
 	     Door(z 5, 앞 -Z)는 maps/scene_link_annex 를 (200,0,0)에 올리는 세계 링크다: 4 m 안에서 읽고, 3 m 안에서 지어 열고, 8 m 밖에서 놓는다.
-	     별관의 Back 문으로 돌아오면 Home(z 3)에 선다. -->
+	     별관의 Back 문으로 돌아오면 Home(z 3)에 선다.
+	     LoadDoor(z -12, 앞 +Z)는 로딩 전환이다: 미리 읽지 않고, 넘은 뒤에 같은 씬을 Cellar 로 (400,0,0)에 지어 옮긴다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -51,6 +52,23 @@
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.3,0" _localRotation="0,0,0" _localScale="2.2,0.1,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
 					<SceneLinkComponent _localID="6301528874120931001" _localPosition="0,0,0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _boundary="Rectangle" _halfExtents="1,1.2,1" _worldName="Annex" _worldScene="guid:4ab0610ea9094531902d27357fbb4758" _worldPosition="200,0,0" _exitName="Exit" _preloadDistance="4" _openDistance="3" _releaseDistance="8" />
+					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="Player" _bOnce="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="8" name="LoadDoor">
+			<GameObject _schemaVersion="0" _name="LoadDoor" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,1,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1.2,1.2,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,1.3,0" _localRotation="0,0,0" _localScale="2.2,0.1,0.1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="2" />
+					<SceneLinkComponent _localID="6301528874120931001" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _boundary="Rectangle" _halfExtents="1,1.2,1" _transition="Loading" _worldName="Cellar" _worldScene="guid:4ab0610ea9094531902d27357fbb4758" _worldPosition="400,0,0" _exitName="Exit" />
 					<TeleportTriggerComponent _localID="4021243564544822838" _activatorTag="Player" _bOnce="false" />
 				</_listComponent>
 			</GameObject>

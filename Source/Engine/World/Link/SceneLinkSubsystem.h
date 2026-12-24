@@ -70,6 +70,8 @@ namespace sw
         };
 
         string findWorld( const GameObject& object ) const;
+        void   releaseCrossedObjects( Scene& scene );
+        void   holdExistingWorlds();
         void   collectSources();
         void   collectRequests();
         void   addRequest( const WorldRequest& request );

@@ -87,6 +87,8 @@ namespace sw
         const bool bNoLink = _listLink.empty() && _listHeld.empty();
         if ( bNoLink && _bFedSources == SW_FALSE )
             return;
+        releaseCrossedObjects( scene ); // 하위 레벨을 내리기 전에
+        holdExistingWorlds();
         collectSources();
         collectRequests();
         applyRequests( scene );
@@ -104,6 +106,35 @@ namespace sw
     bool SceneLinkSubsystem::isHeld( string_view name ) const
     {
         return VectorUtil::contains( _listHeld, name );
+    }
+
+    void SceneLinkSubsystem::releaseCrossedObjects( Scene& scene )
+    {
+        const SceneSubLevelSubsystem& subLevels = _manager.getSubsystem<SceneSubLevelSubsystem>();
+        for ( SceneWorldMemberComponent* pMember : _manager.getComponentRegistry().getAll<SceneWorldMemberComponent>() )
+        {
+            // 하위 레벨이 지은 것이 다른 세계로 넘어갔으면 그 하위 레벨에서 뗀다 — 아니면 함께 내려간다
+            GameObject&       object  = pMember->getOwner();
+            const string_view builtBy = subLevels.findSubLevelName( object.getObjectID() );
+            if ( builtBy.empty() || builtBy == pMember->getWorldName() )
+                continue;
+            object.detachFromParent( AttachRule::KeepWorld );
+            scene.releaseFromParts( object );
+        }
+    }
+
+    void SceneLinkSubsystem::holdExistingWorlds()
+    {
+        // 세이브 복원은 하위 레벨을 다시 세우지만 `_listHeld` 는 비어 있다 — 링크의 세계 이름으로 선 것은 이어받아야 멀어지면 놓는다
+        const SceneSubLevelSubsystem& subLevels = _manager.getSubsystem<SceneSubLevelSubsystem>();
+        for ( const LinkFrame& frame : _listLink )
+        {
+            const SceneLinkComponent& link = *frame._pLink;
+            SubLevelState             state{ SubLevelState::Queued };
+            const bool                bStanding = link.isWorldLink() && subLevels.findSubLevelState( link._worldName, state );
+            if ( bStanding && state != SubLevelState::Removing )
+                VectorUtil::addUnique( _listHeld, link._worldName );
+        }
     }
 
     void SceneLinkSubsystem::collectSources()
@@ -153,7 +184,9 @@ namespace sw
                     score = MathUtil::min( score, ( source._position - position ).getLength() );
                 }
             }
-            const bool bPending = _manager.resolveGameObject( link._pendingTraveler ) != nullptr;
+            VectorUtil::removeIf( link._listPending, [this]( const SceneLinkComponent::PendingTraveler& pending )
+            { return _manager.resolveGameObject( pending._traveler ) == nullptr; } );
+            const bool bPending = link._listPending.empty() == false;
             const bool bHeld    = link.isWorldLink() ? isHeld( link._worldName ) : link._state != SceneLinkState::Closed;
             const bool bNear    = bCurrent && score <= ( bHeld ? link._releaseDistance : link._preloadDistance );
             // 로딩 전환은 미리 읽지 않는다 — 넘은 몸이 있을 때만 원한다
@@ -231,11 +264,10 @@ namespace sw
                 if ( subLevels.addSubLevel( scene, request._name, path, placement, SubLevelBuildStart::OnRelease ) == false )
                     continue; // 까닭은 더하기가 남겼다
             }
-            // 이미 있던 같은 이름은 이어받는다(세이브 복원이 다시 세운 것)
             VectorUtil::addUnique( _listHeld, request._name );
-            bool       bRead      = true;
-            const bool bNotLoaded = bPresent == false || state != SubLevelState::Loaded;
-            if ( pSceneManager != nullptr && bNotLoaded )
+            bool       bRead     = true;
+            const bool bFinished = bPresent && ( state == SubLevelState::Loaded || state == SubLevelState::Failed );
+            if ( pSceneManager != nullptr && bFinished == false )
             {
                 (void)pSceneManager->preloadScene( path ); // 목록 없는 Dev 실행은 false — 기다릴 것이 없다
                 bRead = pSceneManager->isScenePreloadDone( path );
@@ -330,9 +362,7 @@ namespace sw
             }
             link._state = next;
 
-            // 기다리던 몸은 건너편이 열렸거나 그 몸이 사라졌으면 이번에 정리한다
-            const bool bArrived = next == SceneLinkState::Open || _manager.resolveGameObject( link._pendingTraveler ) == nullptr;
-            if ( link._pendingTraveler.isValid() && bArrived )
+            if ( next == SceneLinkState::Open && link._listPending.empty() == false )
                 listArrived.push_back( &link );
         }
 
@@ -345,10 +375,17 @@ namespace sw
         // 옮기기는 컴포넌트를 더할 수 있어 링크 순회 뒤에 한다
         for ( SceneLinkComponent* pLink : listArrived )
         {
-            GameObject* const pTraveler = _manager.resolveGameObject( pLink->_pendingTraveler );
-            pLink->_pendingTraveler     = GameObjectHandle{};
-            if ( pTraveler != nullptr )
+            vector<SceneLinkComponent::PendingTraveler> listPending;
+            listPending.swap( pLink->_listPending );
+            for ( const SceneLinkComponent::PendingTraveler& pending : listPending )
+            {
+                GameObject* const     pTraveler = _manager.resolveGameObject( pending._traveler );
+                SceneComponent* const pRoot     = pTraveler != nullptr ? pTraveler->getPrimarySceneComponent() : nullptr;
+                if ( pRoot == nullptr )
+                    continue;
+                pRoot->teleportTo( origin.toLocal( pending._position ), TeleportType::TeleportPhysics );
                 (void)pLink->traverse( *pTraveler ); // 열려 있으니 바로 넘긴다
+            }
         }
     }
 } // namespace sw

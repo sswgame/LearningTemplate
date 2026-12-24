@@ -9,6 +9,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Data/Serialization/Reference/DataPath.h"
@@ -97,6 +98,13 @@ namespace sw
     private:
         friend class SceneLinkSubsystem; ///< 상태 · 풀린 출구 · 기다리는 몸을 쓴다
 
+        /** @brief 로딩 전환에서 건너편을 기다리는 몸 하나입니다. */
+        struct PendingTraveler
+        {
+            GameObjectHandle _traveler{};
+            float3           _position{}; ///< 넘은 자리(절대). 기다리는 동안 더 걸어도 이 자리에서 넘긴다
+        };
+
         /** @brief 지금 출구 오브젝트의 핸들입니다. */
         GameObjectHandle getExit() const { return _exitName.empty() ? _destination : _resolvedExit; }
 
@@ -139,8 +147,7 @@ namespace sw
         PROPERTY( Transient, ReadOnly )
         SceneLinkState _state{ SceneLinkState::Closed };
         PROPERTY( Transient )
-        GameObjectHandle _resolvedExit{};
-        PROPERTY( Transient )
-        GameObjectHandle _pendingTraveler{}; ///< 로딩 전환에서 건너편을 기다리는 몸
+        GameObjectHandle        _resolvedExit{};
+        vector<PendingTraveler> _listPending{}; ///< 프레임을 넘는 대기열(저장하지 않는다)
     };
 } // namespace sw
