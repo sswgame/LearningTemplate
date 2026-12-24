@@ -211,7 +211,7 @@ namespace sw
         if ( pObject == nullptr )
             return nullptr;
         if ( SkeletalAnimatorComponent* const pAnimator = pObject->getComponent<SkeletalAnimatorComponent>() )
-            (void)pAnimator->getParameters().setNumberByName( hashed_string( "Speed" ), MathUtil::sqrt( fighter._velocity._x * fighter._velocity._x + fighter._velocity._y * fighter._velocity._y ) );
+            (void)pAnimator->getParameters().setNumberByName( hashed_string( "Speed" ), fighter._velocity.getLength() );
         return pObject;
     }
 

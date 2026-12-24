@@ -28,13 +28,6 @@ namespace sw
             static constexpr float32     kHordeWeight      = 4.0f;
             static constexpr float32     kChoiceWeight     = 2.0f;
 
-            static float32 distanceSquared( const float2& from, const float2& to )
-            {
-                const float32 x = to._x - from._x;
-                const float32 y = to._y - from._y;
-                return x * x + y * y;
-            }
-
             /** @brief @p from 에서 @p to 쪽으로 @p distance 만큼 옮긴 자리입니다. 지나치지 않습니다. */
             static float2 moveToward( const float2& from, const float2& to, float32 distance )
             {
@@ -359,7 +352,7 @@ namespace sw
         for ( SurvivorsEnemy& enemy : _listEnemy )
         {
             enemy._position = SurvivorsRunInternal::moveToward( enemy._position, _playerPosition, speed * kStepSeconds );
-            if ( SurvivorsRunInternal::distanceSquared( enemy._position, _playerPosition ) <= contactSquare )
+            if ( float2::getDistanceSquared( enemy._position, _playerPosition ) <= contactSquare )
                 ++contactCount;
         }
         if ( contactCount == 0 )
@@ -401,7 +394,7 @@ namespace sw
             {
                 for ( SurvivorsEnemy& enemy : _listEnemy )
                 {
-                    if ( SurvivorsRunInternal::distanceSquared( enemy._position, _playerPosition ) <= rangeSquare )
+                    if ( float2::getDistanceSquared( enemy._position, _playerPosition ) <= rangeSquare )
                         (void)DepletingValue::take( enemy._hp, damage );
                 }
                 continue;
@@ -415,7 +408,7 @@ namespace sw
                 float32         nearestSquare = rangeSquare;
                 for ( SurvivorsEnemy& enemy : _listEnemy )
                 {
-                    const float32 distance = SurvivorsRunInternal::distanceSquared( enemy._position, _playerPosition );
+                    const float32 distance = float2::getDistanceSquared( enemy._position, _playerPosition );
                     const bool    bCloser  = enemy._hp > 0.0f && distance <= nearestSquare;
                     if ( bCloser && VectorUtil::contains( listHit, &enemy ) == false )
                     {
@@ -465,7 +458,7 @@ namespace sw
         for ( size_t index = 0; index < _listGem.size(); )
         {
             SurvivorsGem& gem      = _listGem[index];
-            const float32 distance = SurvivorsRunInternal::distanceSquared( gem._position, _playerPosition );
+            const float32 distance = float2::getDistanceSquared( gem._position, _playerPosition );
             if ( distance <= pickupSquare )
             {
                 _pendingLevelCount += _level.addXP( curve, gem._xp );

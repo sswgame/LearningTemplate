@@ -284,7 +284,7 @@ namespace sw
                         bOwnSocket           = true;
                         const float2  center = socketPosition - Internal::rotate( float2{ ownSocket._position._x, ownSocket._position._z }, yaw );
                         const float2  offset = center - candidate._transform._position;
-                        const float32 distSq = offset._x * offset._x + offset._y * offset._y;
+                        const float32 distSq = offset.getLengthSquared();
                         if ( distSq > bestDistanceSq )
                             continue;
                         bestDistanceSq           = distSq;
@@ -292,7 +292,7 @@ namespace sw
                         check._socketPlacementID = target._placementID;
                     }
                     const float2  offset = socketPosition - candidate._transform._position;
-                    const float32 distSq = offset._x * offset._x + offset._y * offset._y;
+                    const float32 distSq = offset.getLengthSquared();
                     if ( bOwnSocket || distSq > bestDistanceSq )
                         continue;
                     bestDistanceSq           = distSq;

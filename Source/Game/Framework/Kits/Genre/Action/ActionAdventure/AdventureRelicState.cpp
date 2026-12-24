@@ -257,7 +257,7 @@ namespace sw
             }
             // 나머지는 폭심에서 밀려난다(폭심에 겹친 것은 방향이 없어 그대로다).
             const float2  away     = prop._position - _bomb;
-            const float32 distance = MathUtil::sqrt( away._x * away._x + away._y * away._y );
+            const float32 distance = away.getLength();
             if ( distance > MathUtil::kLooseEpsilon && prop._kind != AdventurePropKind::Ceiling )
                 prop._velocity = away * ( rules._strikeSpeed / distance );
         }

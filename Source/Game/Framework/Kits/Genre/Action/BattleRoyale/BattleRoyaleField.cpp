@@ -85,15 +85,11 @@ namespace sw
 
     bool BattleRoyaleField::isSightBlocked( const vector<BattleRoyaleHazard>& listHazard, const float2& from, const float2& to )
     {
-        const float2  segment       = to - from;
-        const float32 lengthSquared = float2::getDistanceSquared( from, to );
         for ( const BattleRoyaleHazard& hazard : listHazard )
         {
             if ( hazard._kind != BattleRoyaleHazardKind::Smoke || hazard.isWaiting() )
                 continue;
-            const float2  offset = hazard._position - from;
-            const float32 along  = lengthSquared > 0.0f ? MathUtil::saturate( ( offset._x * segment._x + offset._y * segment._y ) / lengthSquared ) : 0.0f;
-            if ( float2::getDistance( from + segment * along, hazard._position ) <= hazard._radius )
+            if ( float2::getDistance( float2::getClosestPointOnSegment( hazard._position, from, to ), hazard._position ) <= hazard._radius )
                 return true;
         }
         return false;
