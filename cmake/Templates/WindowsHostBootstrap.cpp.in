@@ -8,8 +8,10 @@
 //   4) LoadLibraryExW(`Bin/@SW_MODULE_FOLDER_NAME@/@SW_HOST_CODE_IMAGE_GROUP@/@SW_HOST_CODE_IMAGE_NAME@`, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS):
 //      이미지가 import 하는 Engine · ModuleManager 는 같은 폴더(DLL 로드 폴더)에서, DevTools 와 서드파티는 사용자 폴더에서 풀린다.
 //   5) 이미지 핸들을 내보내는 변수 `swHostCodeImage` 에 적고, 진입 함수(`sw::HostEntry::kSymbolName`)를 부르고 그 반환값으로 끝낸다. 이미지는 내리지 않는다(프로세스 끝까지 쓴다).
+// 배포(`SW_HOST_STATIC_IMAGE`)는 부트스트랩이 아니다: 코드 · 서드파티가 이 실행 파일에 정적으로 들어 있고, `main` 은 2) 만 걸고 `swHostMain` 을 부른다.
 // 출처: https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-setdefaultdlldirectories
 //       https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-search-order#search-order-using-load_library_search-flags
+#cmakedefine01 SW_HOST_STATIC_IMAGE
 #ifndef WIN32_LEAN_AND_MEAN
     #define WIN32_LEAN_AND_MEAN
 #endif
@@ -22,10 +24,6 @@
 #include "Core/Module/HostEntry.h"
 #include "sw/config/ProcessExitCodes.gen.h"
 
-// 올린 코드 이미지다. 빌드 id(`ModuleBuildID::find( nullptr )` — 크래시 보고의 심볼 열쇠 · 이 실행의 빌드 id)가 `sw::HostEntry::kCodeImageSymbolName` 으로 찾아
-// 이 부트스트랩 대신 코드 이미지를 읽는다. 이름이 어긋나면 그 찾기가 이 실행 파일을 읽어 테스트 `ModuleBuildIDTest.ExecutableIsTheHostCodeImage` 가 진다.
-extern "C" __declspec( dllexport ) HMODULE swHostCodeImage = nullptr;
-
 #cmakedefine01 SW_HOST_PREFERS_DISCRETE_GPU
 #if SW_HOST_PREFERS_DISCRETE_GPU
 // 하이브리드 노트북의 드라이버가 이 실행 파일을 고성능(외장) GPU 로 돌린다 — NVIDIA Optimus · AMD 전환 그래픽 둘 다. 드라이버는 실행 파일(.exe)의 내보내기만 보므로 코드 이미지가 아니라 여기 둔다.
@@ -37,9 +35,27 @@ extern "C"
 }
 #endif
 
+#if SW_HOST_STATIC_IMAGE
+
+extern "C" sw::HostEntry::Function swHostMain; // Host/App · Host/Server 의 Main.cpp
+
+int main( int argc, char* pArgv[] )
+{
+    // 실행 중에 이름으로 올리는 DLL(XAudio2 · Media Foundation 등)이 현재 폴더 · PATH 에서 잡히지 않게 한다. 로거가 아직 없어 실패는 종료 코드로만 알린다.
+    if ( SetDefaultDllDirectories( LOAD_LIBRARY_SEARCH_DEFAULT_DIRS ) == FALSE )
+        return static_cast<int>( sw::ProcessExitCode::InitializationFailed );
+    return swHostMain( argc, pArgv );
+}
+
+#else
+
+// 올린 코드 이미지다. 빌드 id(`ModuleBuildID::find( nullptr )` — 크래시 보고의 심볼 열쇠 · 이 실행의 빌드 id)가 `sw::HostEntry::kCodeImageSymbolName` 으로 찾아
+// 이 부트스트랩 대신 코드 이미지를 읽는다. 이름이 어긋나면 그 찾기가 이 실행 파일을 읽어 테스트 `ModuleBuildIDTest.ExecutableIsTheHostCodeImage` 가 진다.
+extern "C" __declspec( dllexport ) HMODULE swHostCodeImage = nullptr;
+
 namespace
 {
-    constexpr wchar_t kModuleFolderName[]     = L"@SW_MODULE_FOLDER_NAME@";
+    constexpr wchar_t kModuleFolderName[]     =L"@SW_MODULE_FOLDER_NAME@";
     constexpr wchar_t kThirdPartyFolderName[] = L"@SW_THIRD_PARTY_FOLDER_NAME@";
     constexpr wchar_t kCodeImageName[]        = L"@SW_HOST_CODE_IMAGE_NAME@";
     constexpr wchar_t kCodeImageGroupName[]   = L"@SW_HOST_CODE_IMAGE_GROUP@";
@@ -137,3 +153,5 @@ int main( int argc, char* pArgv[] )
     sw::HostEntry::Function* const pEntry = reinterpret_cast<sw::HostEntry::Function*>( reinterpret_cast<void*>( address ) );
     return pEntry( argc, pArgv );
 }
+
+#endif

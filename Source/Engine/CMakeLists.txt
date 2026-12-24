@@ -131,8 +131,8 @@ sw_glob_source_tree(cook_code_inputs RECURSE
 	"${CMAKE_SOURCE_DIR}/Source/Dev/Tools/Cook/*.cpp"
 )
 set(cook_code_header "${CMAKE_BINARY_DIR}/generated/engineabi/CookCodeDigest.gen.h")
-# 쿠커 도구 판은 쿠킹하는 쪽의 vcpkg 기록이다 — 교차 빌드는 호스트 빌드의 것(HostTools.cmake), 아니면 이 빌드의 것.
-if(CMAKE_CROSSCOMPILING)
+# 쿠커 도구 판은 쿠킹하는 쪽의 vcpkg 기록이다 — 교차 · 배포 빌드는 호스트 빌드의 것(HostTools.cmake), 아니면 이 빌드의 것.
+if(CMAKE_CROSSCOMPILING OR SW_SHIPPING_BUILD)
 	set(cook_vcpkg_status "${SW_HOST_VCPKG_STATUS}")
 	set(cook_vcpkg_triplet "${SW_HOST_VCPKG_TRIPLET}")
 else()
@@ -250,7 +250,7 @@ endif()
 
 sw_configure_dll_exports(Engine ${core_lib_type} ENGINE)
 sw_keep_import_library_if_unchanged(Engine)
-sw_set_module_bin_output(Engine Engine) # `Bin/Modules` — 실행 파일(부트스트랩)이 import 하지 않고 코드 이미지가 import 한다(ModuleOutputs.cmake)
+sw_set_module_bin_output(Engine Engine) # `Bin/Modules` — 개발의 실행 파일(부트스트랩)이 import 하지 않고 코드 이미지가 import 한다(ModuleOutputs.cmake)
 set_target_properties(Engine PROPERTIES FOLDER "Source/Engine")
 
 # ------------------------------------------------------------------------------
@@ -273,7 +273,7 @@ endif()
 # Jolt 임포트 타깃은 사용 요건으로 AVX2 같은 대상 기능(-mavx2 ...)과 JPH_* 정의를 싣는다. 그대로 링크하면 **Engine 의 모든 TU**
 # 가 AVX2 로 컴파일된다. 링크만 받고($<LINK_ONLY:>), 정의 · 옵션은 Jolt 백엔드 소스에만 붙인다 — 그 소스는 Engine 이 아니라
 # 자기 PCH 를 가진 OBJECT 라이브러리 `EngineJolt_objects` 가 짓는다(아래 9)).
-# Box2D 는 BOX2D_DLL 정의 하나뿐이라 그대로 PRIVATE 로 링크한다. 둘 다 DLL 이고(x64-windows) `Bin/ThirdParty` 로 모인다(`sw_add_bin_library`).
+# Box2D 는 BOX2D_DLL 정의 하나뿐이라 그대로 PRIVATE 로 링크한다. 개발(x64-windows)은 둘 다 DLL 로 `Bin/ThirdParty` 에 모이고 배포(static-md)는 정적 링크다.
 target_link_libraries(Engine PRIVATE $<LINK_ONLY:joltphysics> box2d)
 
 # Tracy 는 개발 도구(DevTools.dll)가 링크한다 — 엔진은 출력 인터페이스(`IProfilerBackend`)만 안다(Source/Dev/Tools/CMakeLists.txt).

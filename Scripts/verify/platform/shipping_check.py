@@ -19,6 +19,8 @@ Scripts/verify/platform/shipping_check.py
 `Ninja-Shipping-Client` 는 띄우지 않는다 — `Ninja-Shipping` 이 대상 종류를 비워 두면 정적 모듈 구성(배포는 늘 정적)은 Client 로 풀려
 (`cmake/Modules/Config/DerivedOptions.cmake` 의 SW_TARGET_TYPE), `SW_TARGET_TYPE=Client` 하나만 더한 그 프리셋은 같은 구성을 두 번 짓는다(병합 뒤 build 단계 29 분).
 
+배포 `Bin` 에 허용 목록(`ALLOWED_SHIPPING_DLL_NAMES`) 밖의 `.dll` 이 있으면 실패다 — 배포는 실행 파일 하나에 정적으로 링크한다.
+
 배포 실행 파일에 테스트용 전역 변수 이름(`SW_TEST_GLOBAL_VARIABLE` 의 `gv_…`)이 하나라도 남아 있으면 실패다 — 배포 구성에서 그 변수는 상수라
 등록(이름 글)도 읽는 분기도 접혀 사라져야 한다. 남았다면 상수 접기가 안 되는 자리(주소를 넘기는 곳 · 쓰는 곳)이니 그 자리를 배포 구성에서 뺀다.
 개발 등록(`SW_DEV_COMMAND` · `SW_AUTOMATION_*WATCH` · `SW_DEBUG_HUD_*`)의 이름 글도 같은 방식으로 본다. 런타임 소스가 같은 글을 쓰는 이름은 뺀다.
@@ -96,6 +98,10 @@ STRING_LITERAL_PATTERN = re.compile(r'"((?:[^"\\\n]|\\.)*)"')   # 빈 글 `""` �
 LOCALIZATION_KEY_PATTERN = re.compile(r'\bSW_LOC\w*\(\s*"([^"\\]+)"\s*,\s*"([^"\\]+)"')
 #: 이름을 훑는 소스(X 매크로 표 `.xxx` 도 런타임 글을 담는다).
 NAME_SOURCE_SUFFIXES = (".cpp", ".h", ".inl", ".xxx")
+
+
+#: 배포 `Bin` 에 남아도 되는 DLL 파일 이름(소문자). 비어 있다 — 더하려면 정적으로 링크할 수 없는 사유를 그 줄에 적는다.
+ALLOWED_SHIPPING_DLL_NAMES: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -437,6 +443,19 @@ def validate_absent_names(project_root: Path) -> list[SmokeResult]:
             validate_names_absent(project_root, "NoDevRegistrations", "dev registration names", names.dev_registrations, True)]
 
 
+def find_unlisted_libraries(bin_dir: Path) -> list[str]:
+    """@p bin_dir 아래의 `.dll` 가운데 허용 목록 밖의 것을 상대 경로로 돌려줍니다."""
+    return sorted(path.relative_to(bin_dir).as_posix() for path in bin_dir.rglob("*")
+                  if path.suffix.lower() == ".dll" and path.name.lower() not in ALLOWED_SHIPPING_DLL_NAMES)
+
+
+def validate_no_libraries(project_root: Path) -> SmokeResult:
+    """배포 프리셋 둘의 `Bin` 에 허용 목록 밖의 DLL 이 없는지 본다."""
+    list_left = [f"{preset}: {name}" for preset in SHIPPING_PRESETS for name in find_unlisted_libraries(get_bin_dir(preset, project_root))]
+    reason = "no unlisted DLL in the shipping Bin folders" if not list_left else f"unlisted DLLs: {', '.join(list_left)}"
+    return SmokeResult("NoLibraries", get_bin_dir(SHIPPING_CLIENT_PRESET, project_root), not list_left, reason)
+
+
 def find_missing_redirect_tables(content_root: Path, pack_dir: Path, list_pack_name: list[str]) -> tuple[int, list[str]]:
     """배포 도메인의 리다이렉트 표 수와, 그 도메인 팩(나눈 팩 포함)에 없는 표의 목록입니다. 팩 파일 이름의 줄기가 도메인이다."""
     table_count = 0
@@ -534,7 +553,7 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
             return ExitCode.FAILURE
 
     all_passed = True
-    for result in [*validate_absent_names(project_root), validate_redirect_tables(project_root)]:
+    for result in [*validate_absent_names(project_root), validate_redirect_tables(project_root), validate_no_libraries(project_root)]:
         print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason}", flush=True)
         all_passed = all_passed and result.passed
     list_failed_preset: list[str] = []

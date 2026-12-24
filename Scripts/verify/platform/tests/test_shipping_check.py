@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from common.project_constants import DEV_FOLDERS_FILE  # noqa: E402
-from verify.platform.shipping_check import AbsentNames, SmokeResult, collect_absent_names, find_names_left, evaluate_result  # noqa: E402
+from verify.platform.shipping_check import AbsentNames, SmokeResult, collect_absent_names, find_names_left, evaluate_result, find_unlisted_libraries  # noqa: E402
 
 SOURCE = """
 SW_DEV_COMMAND( spawnCrate, "dev.spawnCrate", "<count>", "Spawns crates", &spawn );
@@ -76,6 +76,16 @@ class FindNamesLeftTest(unittest.TestCase):
 
     def test_no_names_is_nothing_left(self) -> None:
         self.assertEqual(find_names_left(self.DATA, [], True), [])
+
+
+class FindUnlistedLibrariesTest(unittest.TestCase):
+    def test_dll_under_bin_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            bin_dir = Path(folder)
+            for relative in ("App.exe", "ThirdParty/z.dll", "Modules/Engine/AppMain.DLL", "Packs/engine/engine.pack"):
+                (bin_dir / relative).parent.mkdir(parents=True, exist_ok=True)
+                (bin_dir / relative).write_bytes(b"")
+            self.assertEqual(find_unlisted_libraries(bin_dir), ["Modules/Engine/AppMain.DLL", "ThirdParty/z.dll"])
 
 
 class EvaluateResultTest(unittest.TestCase):

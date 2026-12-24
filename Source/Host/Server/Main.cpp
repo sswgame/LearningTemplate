@@ -7,7 +7,7 @@
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Host/Server/Windows/WindowsServiceHost.h"
 
-// Windows 는 이 코드가 `Bin/Modules/ServerMain.dll` 에 들고, 실행 파일(부트스트랩, cmake/Templates/WindowsHostBootstrap.cpp.in)이 이 함수를 찾아 부른다(`sw_add_host_executable`).
+// Windows 의 진입 함수다(`sw_add_host_executable`). 개발은 `Bin/Modules/ServerMain.dll` 에 들어 부트스트랩이 찾아 부르고, 배포는 Server.exe 에 함께 링크돼 생성된 `main` 이 부른다(cmake/Templates/WindowsHostBootstrap.cpp.in).
 extern "C" SW_DLL_EXPORT int32 swHostMain( int32 argc, utf8* pArgv[] )
 {
     // `Server --service` 는 SCM 이 띄운 것이다 — 서비스 제어 디스패처가 아래와 같은 본문을 서비스 스레드에서 돌린다.

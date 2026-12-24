@@ -39,7 +39,6 @@ def get_bin_dir(preset: str, project_root: Path | None = None) -> Path:
 
 # `Bin` 아래 폴더 이름 — CMake `SW_MODULE_FOLDER_NAME` · `SW_THIRD_PARTY_FOLDER_NAME`(cmake/Modules/Build/ModuleOutputs.cmake)과 같다. `Bin` 최상위에는 실행 파일만 둔다.
 BIN_MODULE_FOLDER = "Modules"   # 우리 공유 라이브러리(엔진 계열 · 호스트 코드 이미지 · 모듈). 그 아래 성격 폴더(cmake `SW_MODULE_GROUPS`)에 둔다
-BIN_CODE_IMAGE_FOLDER = f"{BIN_MODULE_FOLDER}/Engine"   # 호스트 코드 이미지의 성격 폴더(cmake `sw_get_module_group`)
 BIN_THIRD_PARTY_FOLDER = "ThirdParty"   # 서드파티 DLL · 쿠킹 도구(tint)
 
 

@@ -23,11 +23,11 @@
 Web · Android 는 클라이언트뿐이고 백엔드가 프리셋에 묶여 있다. `--target Server` · `--rhi` 는 실패다. 쿠킹은 데스크톱과 같은 길(호스트 개발 빌드)이다.
 `--serve` 는 웹 패키지를 교차 출처 격리 헤더를 주는 로컬 서버(http://localhost:8080)로 띄운다. 다른 플랫폼에 주면 실패다.
 
-스테이징은 그 타깃의 실행 파일, Windows 면 실행 파일이 올리는 코드 이미지(`Modules/Engine/AppMain.dll` · `Modules/Engine/ServerMain.dll`), `ThirdParty/` 의 공유 라이브러리(쿠킹 전용 셰이더 컴파일러는 뺀다),
+스테이징은 그 타깃의 실행 파일, Windows 밖이면 `ThirdParty/` 의 공유 라이브러리(쿠킹 전용 셰이더 컴파일러는 뺀다. Windows 배포는 실행 파일 하나에 정적으로 링크해 DLL 이 없다),
 `THIRD_PARTY_NOTICES.txt`, 그리고 `Packs/` 가운데 공용 팩과 그 게임의 팩만 빌드 폴더 `Bin` 과 같은 배치로 베낀다
 (`Bin/Packs` 에는 모든 게임의 팩이 구워져 있다 — 이름은 `list_pack_name_of_game` 이 게임 프리셋의 `_packRoot` 로 정한다). 쿠킹은 빌드의 `CookAssets`
 타깃이 호스트 개발 빌드의 `--cook-all` 로 한다(DevTools 의 `PackCooker`, 팩 파일 이름 규칙 `PackCooker::makePackFileName`). 이름이 어긋나면 스테이징이 빠진 팩을 알리고 멈춘다.
-Dev 산출물(코드 이미지 밖의 `Modules/` · `Saved/` · `Symbols/`)과 다른 실행 파일(테스트 · 부하 봇)은 들이지 않는다. 서버는 `Config/Server/<게임>.json` 을 함께 둔다
+Dev 산출물(`Modules/` · `Saved/` · `Symbols/`)과 다른 실행 파일(테스트 · 부하 봇)은 들이지 않는다. 서버는 `Config/Server/<게임>.json` 을 함께 둔다
 (서버는 Shipping 에서도 운영 설정을 디스크에서 읽는다). 검사 단계는 패키지의 파일이 모두 허용 목록(`is_allowed_package_file`) 안인지 본다 — 게임 데이터 · 설정은
 팩 안에만 있고 날 파일로 드러나지 않는다. `Packs/` 가 없는 Bin 은 실패다(팩 없는 배포본은 뜨지 못한다).
 모드 설치 폴더 `Mods/`(실행 파일 옆, `ModSession::getInstallFolder`)는 늘 만든다. `--mods a,b` 로 고른 모드는 묶은 배포 형태(`mod.xml` + `content.pack`)만 담는다 —
@@ -51,7 +51,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext  # noqa: E402
-from common.project_paths import BIN_CODE_IMAGE_FOLDER, BIN_THIRD_PARTY_FOLDER, get_bin_dir  # noqa: E402
+from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir  # noqa: E402
 from common.cmake_build import run_cmake  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.host_platform import executable_name, is_windows_host, HOST  # noqa: E402
@@ -72,11 +72,8 @@ MAP_PLATFORM_PRESET: dict[str, dict[str, str]] = {
     ANDROID_PLATFORM: {"Client": ANDROID_SHIPPING_PRESET},
 }
 MAP_TARGET_EXECUTABLE: dict[str, str] = {"Client": executable_name("App"), "Server": executable_name("Server")}
-#: Windows 실행 파일(부트스트랩)이 올리는 코드 이미지(`Modules/Engine/<이름>`, cmake `sw_add_host_executable`). 다른 플랫폼은 실행 파일 자신이 코드라 없다.
-MAP_TARGET_CODE_IMAGE: dict[str, str] = ({"Client": f"AppMain{HOST.shared_library_suffix}", "Server": f"ServerMain{HOST.shared_library_suffix}"}
-                                         if is_windows_host() else {})
-#: `ThirdParty/` 에서 담는 공유 라이브러리 확장자.
-LIST_LIBRARY_SUFFIX: tuple[str, ...] = (HOST.shared_library_suffix,)
+#: `ThirdParty/` 에서 담는 공유 라이브러리 확장자. Windows 배포는 정적 링크라 담는 DLL 이 없다(cmake/Toolchain/Vcpkg/Vcpkg.cmake).
+LIST_LIBRARY_SUFFIX: tuple[str, ...] = () if is_windows_host() else (HOST.shared_library_suffix,)
 #: 쿠킹에만 쓰는 공유 라이브러리(파일 이름의 `lib` 를 뗀 줄기) — 셰이더 컴파일러(DXC). 개발 빌드만 `Bin/ThirdParty` 에 두고(`sw_deploy_runtime_dependencies`),
 #: 배포 App 은 미리 쿠킹한 셰이더만 읽어 패키지에는 넣지 않는다(옛 빌드 폴더 · 개발 Bin 을 스테이징할 때를 거른다).
 LIST_COOK_ONLY_LIBRARY_STEM: tuple[str, ...] = ("dxcompiler", "dxil", "dxildll")
@@ -139,14 +136,11 @@ def is_third_party_library(path: Path) -> bool:
 
 
 def select_staged_entries(bin_dir: Path, target: str) -> list[Path]:
-    """스테이징이 베끼는 Bin 의 항목입니다(그 타깃의 실행 파일 · 코드 이미지, 쿠킹 전용을 뺀 `ThirdParty/` 공유 라이브러리, 서드파티 고지). 팩은 `select_staged_packs` 가 고른다."""
+    """스테이징이 베끼는 Bin 의 항목입니다(그 타깃의 실행 파일, 쿠킹 전용을 뺀 `ThirdParty/` 공유 라이브러리, 서드파티 고지). 팩은 `select_staged_packs` 가 고른다."""
     list_entry: list[Path] = []
     executable = bin_dir / MAP_TARGET_EXECUTABLE[target]
     if executable.is_file():
         list_entry.append(executable)
-    code_image = MAP_TARGET_CODE_IMAGE.get(target)
-    if code_image is not None and (bin_dir / BIN_CODE_IMAGE_FOLDER / code_image).is_file():
-        list_entry.append(bin_dir / BIN_CODE_IMAGE_FOLDER / code_image)
     third_party_dir = bin_dir / BIN_THIRD_PARTY_FOLDER
     if third_party_dir.is_dir():
         list_entry.extend(path for path in sorted(third_party_dir.iterdir()) if path.is_file() and is_third_party_library(path))
@@ -245,7 +239,7 @@ def stage_package(request: PackageRequest, project_root: Path, bin_dir: Path, st
         shutil.rmtree(staging_dir)
     staging_dir.mkdir(parents=True)
     for entry in select_staged_entries(bin_dir, request.target):
-        destination = staging_dir / entry.relative_to(bin_dir)   # Bin 과 같은 배치 — 부트스트랩이 `Modules/` · `ThirdParty/` 를 실행 파일 폴더 기준으로 찾는다
+        destination = staging_dir / entry.relative_to(bin_dir)   # Bin 과 같은 배치 — `ThirdParty/` 는 실행 파일 폴더 기준으로 찾는다
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(entry, destination)
         request.list_copied.append(destination)
@@ -277,15 +271,13 @@ def make_server_config_path() -> Path:
 def is_allowed_package_file(relative: Path, target: str) -> bool:
     """데스크톱 패키지의 파일 @p relative(패키지 상대)가 허용 목록에 들면 True 입니다.
 
-    허용: 그 타깃의 실행 파일 · 서드파티 고지, `Modules/Engine/` 의 그 타깃 코드 이미지(Windows), `ThirdParty/` 의 쿠킹 전용이 아닌 공유 라이브러리, `Packs/<도메인>/` · `Packs/chunks/` 의 팩과 `Packs/` 의 빌드 기록,
+    허용: 그 타깃의 실행 파일 · 서드파티 고지, `ThirdParty/` 의 쿠킹 전용이 아닌 공유 라이브러리(Windows 는 없다), `Packs/<도메인>/` · `Packs/chunks/` 의 팩과 `Packs/` 의 빌드 기록,
     `Mods/<id>/` 의 배포 형태 두 파일, 서버면 운영 설정 하나(클라이언트 전용 형식 표는 Engine 이미지에 구워져 파일이 없다). 맨 위 공유 라이브러리는 없다(`Bin` 최상위에는 실행 파일만 둔다).
     그 밖의 JSON · 설정 · 데이터 파일은 팩 밖에 드러난 것이라 실패다(언리얼 Staging 의 허용 목록 자리).
     """
     parts = relative.parts
     if len(parts) == 1:
         return parts[0] in (MAP_TARGET_EXECUTABLE[target], NOTICE_FILE_NAME)
-    if relative.parent.as_posix() == BIN_CODE_IMAGE_FOLDER:
-        return relative.name == MAP_TARGET_CODE_IMAGE.get(target)
     if len(parts) == 2 and parts[0] == BIN_THIRD_PARTY_FOLDER:
         return is_third_party_library(relative)
     if len(parts) == 2 and parts[0] == PACK_FOLDER_NAME:
@@ -314,9 +306,6 @@ def verify_package(request: PackageRequest, staging_dir: Path) -> None:
         return
     if (staging_dir / MAP_TARGET_EXECUTABLE[request.target]).is_file() is False:
         raise PackageError(f"{MAP_TARGET_EXECUTABLE[request.target]} is missing from the package")
-    code_image = MAP_TARGET_CODE_IMAGE.get(request.target)
-    if code_image is not None and (staging_dir / BIN_CODE_IMAGE_FOLDER / code_image).is_file() is False:
-        raise PackageError(f"{BIN_CODE_IMAGE_FOLDER}/{code_image} is missing from the package - the executable is a bootstrap that loads it")
     list_unlisted = find_unlisted_package_files(staging_dir, request.target)
     if list_unlisted:
         raise PackageError(f"files outside the {request.target} package allowlist (data belongs in packs): {', '.join(list_unlisted)}")
