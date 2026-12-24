@@ -214,6 +214,40 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         return _target;
     }
+
+    void DebugHUDRegistrySubsystem::setBudget( string_view section, string_view label, float32 maxValue )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        for ( Budget& budget : _listBudget )
+        {
+            if ( string_view( budget._section ) == section && string_view( budget._label ) == label )
+            {
+                budget._maxValue = maxValue;
+                return;
+            }
+        }
+        _listBudget.push_back( Budget{ string( section ), string( label ), maxValue } );
+    }
+
+    void DebugHUDRegistrySubsystem::clearBudgets()
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        _listBudget.clear();
+    }
+
+    bool DebugHUDRegistrySubsystem::isOverBudget( string_view section, string_view label, string_view value ) const
+    {
+        float32 number{ 0.0f };
+        if ( StringUtil::parseFloat( value.substr( 0, value.find( ' ' ) ), number ) == false )
+            return false;
+        ScopedLock<mutex> lock{ _mutex };
+        for ( const Budget& budget : _listBudget )
+        {
+            if ( string_view( budget._section ) == section && string_view( budget._label ) == label )
+                return number > budget._maxValue;
+        }
+        return false;
+    }
 } // namespace sw
 
 namespace sw

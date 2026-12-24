@@ -74,6 +74,8 @@ namespace sw
          */
         template <typename... Args>
         void addLineFormat( string_view label, string_view format, Args&&... args );
+        /** @brief 이번 갱신의 @p index 번 줄을 경고색으로 바꿉니다(예산 초과 — `DebugHUDRegistrySubsystem::isOverBudget`). */
+        void markWarning( uint32 index ) { _listLine[index]._style = DebugHUDLineStyle::Warning; }
         /** @brief 막대 그래프를 겁니다(섹션마다 하나 — 다시 부르면 바꾼다). 값은 복사합니다. @p maxValue 가 막대 높이의 끝입니다. */
         void addGraph( const float32* pValue, uint32 count, float32 maxValue );
 
@@ -209,14 +211,33 @@ namespace sw
         /** @brief 지금 대상입니다(무효면 정하지 않았다 — 섹션마다 자기 컴포넌트를 가진 첫 오브젝트를 본다). 활성 씬의 매니저로 푼다. */
         GameObjectHandle getTarget() const;
 
+        /**
+         * @brief 섹션 @p section 의 줄 @p label 에 상한 @p maxValue 를 겁니다(같은 줄이면 바꾼다). 값이 넘으면 HUD 가 경고색으로 그립니다.
+         * @details shortcut: 이번 실행에만 남는다. 팀이 함께 쓰는 예산이 필요해지면 `Config/Dev` 데이터로 올린다.
+         */
+        void setBudget( string_view section, string_view label, float32 maxValue );
+        /** @brief 건 예산을 모두 지웁니다. */
+        void clearBudgets();
+        /** @brief 줄 값 @p value 의 첫 낱말이 수이고 건 상한보다 크면 true 입니다. */
+        bool isOverBudget( string_view section, string_view label, string_view value ) const;
+
     private:
+        /** @brief 줄 하나의 예산입니다(`setBudget`). */
+        struct Budget
+        {
+            string  _section;
+            string  _label;
+            float32 _maxValue{ 0.0f };
+        };
+
         /** @brief `subscribeEntry` 의 구독 해제입니다. 잠금을 잡고 그 섹션을 빼고, 뺐으면 판 번호를 올린다. */
         void releaseEntry( const DebugHUDSectionRegistration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
-        mutable mutex            _mutex; ///< 등록 목록 · 판 번호를 지킨다(본문 호출은 잠금 밖)
-        uint64 _revision         SW_GUARDED_BY( _mutex );
-        GameObjectHandle _target SW_GUARDED_BY( _mutex ); ///< `setTarget` 이 정한 대상(무효면 없음)
+        mutable mutex              _mutex; ///< 등록 목록 · 판 번호를 지킨다(본문 호출은 잠금 밖)
+        uint64 _revision           SW_GUARDED_BY( _mutex );
+        GameObjectHandle _target   SW_GUARDED_BY( _mutex ); ///< `setTarget` 이 정한 대상(무효면 없음)
+        vector<Budget> _listBudget SW_GUARDED_BY( _mutex );
         /** @brief (순서, 이름) 순 · 이름은 대소문자 무시. 해제가 `_mutex` · `_revision` 을 쓰므로 그 뒤에 두어 먼저 닫는다. */
         RegistrationList<const DebugHUDSectionRegistration> _registration SW_GUARDED_BY( _mutex );
 

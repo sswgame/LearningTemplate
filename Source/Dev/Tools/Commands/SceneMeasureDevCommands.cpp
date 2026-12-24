@@ -1,0 +1,122 @@
+/**
+ * @file SceneMeasureDevCommands.cpp
+ * @brief 씬 안의 거리 · 각 재기(`debug.measure`)와 화면 가운데 오브젝트 고르기(`debug.pick`)입니다.
+ */
+#include "pch.h"
+
+#include "Core/Base/Duration.h"
+#include "Core/Log/Logger.h"
+#include "Core/String/fixed_string.h"
+#include "Core/String/formatString.h"
+
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/GameplayDebugTarget.h"
+#include "Dev/Tools/Commands/SceneMeasure.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct SceneMeasureDevCommandsInternal
+        {
+            static constexpr int32   kDrawSeconds    = 10;
+            static constexpr float32 kMaxPickDegrees = 15.0f; ///< 화면 가운데에서 이 각 안의 오브젝트만 고른다
+            static constexpr float32 kLineRed        = 0.2f;  ///< 청록 선의 빨강 성분
+
+            static expected<const SceneComponent*> findRoot( const GameObjectManager& manager, const string& argument )
+            {
+                const expected<GameObjectHandle> handle = GameplayDebugTarget::resolveTargetArgument( manager, argument );
+                if ( handle.has_value() == false )
+                    return unexpected( handle.error() );
+                const GameObject* const     pObject = manager.resolveGameObject( *handle );
+                const SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+                if ( pRoot == nullptr )
+                    return unexpected( Error{ ErrorKind::NotFound, "object has no scene component", argument } );
+                return pRoot;
+            }
+
+            static DevCommandResult runMeasure( const vector<string>& listArgument )
+            {
+                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                if ( pManager == nullptr )
+                    return DevCommandFailure::noActiveScene();
+                const expected<const SceneComponent*> from = findRoot( *pManager, listArgument[0] );
+                if ( from.has_value() == false )
+                    return DevCommandFailure::make( from.error() );
+                const expected<const SceneComponent*> to = findRoot( *pManager, listArgument[1] );
+                if ( to.has_value() == false )
+                    return DevCommandFailure::make( to.error() );
+
+                const float3           fromPosition = ( *from )->getWorldPosition();
+                const float3           toPosition   = ( *to )->getWorldPosition();
+                const SceneMeasure     measure      = SceneMeasure::between( fromPosition, toPosition );
+                const DevCommandReply  reply        = DevCommandReply::okFormat( "distance %.2f horizontal %.2f heading %.1f pitch %.1f", measure._distance,
+                                                                                 measure._horizontalDistance, measure._headingDegrees, measure._pitchDegrees );
+                IDebugDrawQueue* const pQueue       = engine::findSubsystem<IDebugDrawQueue>();
+                if ( pQueue != nullptr )
+                {
+                    const float4   color{ kLineRed, 1.0f, 1.0f, 1.0f };
+                    const Duration duration = Duration::fromSeconds( kDrawSeconds );
+                    pQueue->drawLine( fromPosition, toPosition, color, duration );
+                    fixed_string<constant::buffer::kMax32> label;
+                    formatstring( label, "%.2f m", measure._distance );
+                    pQueue->drawText( ( fromPosition + toPosition ) * 0.5f, label.view(), color, duration );
+                }
+                SW_LOG_INFO_ID( "DebugMeasure.Result", "distance %.2f horizontal %.2f heading %.1f pitch %.1f", measure._distance, measure._horizontalDistance,
+                                measure._headingDegrees, measure._pitchDegrees );
+                return reply;
+            }
+
+            /** @brief 지금 게임 카메라가 보는 방향에 가장 가까운 오브젝트를 디버그 대상으로 잡습니다(게임 화면에서 누르는 고르기 자리). */
+            static DevCommandResult runPick( const SceneIterationKey& key, const vector<string>& /*listArgument*/ )
+            {
+                const GameObjectManager* const pManager = engine::findActiveObjectManager();
+                if ( pManager == nullptr )
+                    return DevCommandFailure::noActiveScene();
+                const CameraComponent* pCamera = pManager->getCameraRegistry().getCutCamera();
+                if ( pCamera == nullptr )
+                    pCamera = pManager->getCameraRegistry().selectCamera( CameraRole::Game );
+                if ( pCamera == nullptr )
+                    return DevCommandFailure::make( "debug.pick: no game camera" );
+
+                const float3      eye       = pCamera->getCameraPosition();
+                const float3      forward   = pCamera->getCameraForward();
+                const GameObject* pBest     = nullptr;
+                float32           bestAngle = kMaxPickDegrees;
+                pManager->forEachGameObject( key, [&]( const GameObject* pObject )
+                {
+                    if ( pObject == nullptr || pObject == &pCamera->getOwner() )
+                        return;
+                    const SceneComponent* const pRoot = pObject->getPrimarySceneComponent();
+                    if ( pRoot == nullptr )
+                        return;
+                    const float32 angle = SceneMeasure::computeViewAngleDegrees( eye, forward, pRoot->getWorldPosition() );
+                    // 순회 차례는 실행마다 다르다 — 각이 같으면 오브젝트 번호가 작은 것
+                    const bool bCloser = angle < bestAngle || ( angle == bestAngle && pBest != nullptr && pObject->getObjectID() < pBest->getObjectID() );
+                    if ( bCloser == false )
+                        return;
+                    bestAngle = angle;
+                    pBest     = pObject;
+                } );
+                if ( pBest == nullptr )
+                    return DevCommandFailure::make( "debug.pick: nothing near the view center" );
+                GameplayDebugTarget::setTarget( pBest->getHandle() );
+                SW_LOG_INFO_ID( "DebugPick.Result", "debug.pick: %# #%#", pBest->getName().c_str(), pBest->getObjectID() );
+                return DevCommandReply::okFormat( "debug.pick: %# #%#", pBest->getName().c_str(), pBest->getObjectID() );
+            }
+        };
+    } // namespace
+
+    SW_DEV_COMMAND( DebugMeasure, "debug.measure", "debug.measure <object|#id> <object|#id>", "Distance, heading and pitch between two objects (draws a line)",
+                    &SceneMeasureDevCommandsInternal::runMeasure );
+    SW_DEV_SCENE_COMMAND( DebugPick, "debug.pick", "debug.pick", "Make the object nearest to the view center the debug target", &SceneMeasureDevCommandsInternal::runPick );
+} // namespace sw
