@@ -199,7 +199,7 @@ namespace sw
         uint32 _lootSeed{ 1 };
         // 자리는 지금 붙어 있는 접속이다. 상태를 되살려도 접속은 되돌아오지 않아 싣지 않는다.
         PROPERTY( Transient )
-        vector<Seat> _listSeat{}; ///< `_listSeatDef` 와 같은 차례, 실행 중에만 있다
+        vector<Seat> _listSeat{}; ///< `_listSeatDef` 와 같은 차례, 접속마다 다시 채운다
         // 보낼 요청과 서버에서 받은 표식은 연결에 딸려 있어 싣지 않는다.
         PROPERTY( Transient )
         vector<CoopMark> _listOutgoingMark{};

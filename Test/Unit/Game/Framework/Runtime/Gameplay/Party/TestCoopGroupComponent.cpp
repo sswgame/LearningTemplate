@@ -194,9 +194,9 @@ SW_TEST_CASE( CoopGroupComponentTest, LateJoinerGetsStateAndStrangersAreRejected
 SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
 {
     BitWriter state;
-    state.writeVarUint( uint64{ 0 } );
-    state.writeVarUint( uint64{ 1 } );
-    state.writeVarUint( PartyNetMessage::kMaxMember + 1 );
+    state.writeVarUint( 0u );
+    state.writeVarUint( 1u );
+    state.writeVarUint( PartyNetMessage::kMaxMember + 1u );
     const vector<uint8>  stateBytes = state.releaseBytes();
     BitReader            stateReader( stateBytes.data(), static_cast<int32>( stateBytes.size() ) );
     uint32               ownSeat = 0;
@@ -416,7 +416,7 @@ SW_TEST_CASE( CoopGroupComponentTest, CommandBodyRejectsMalformed )
     BitWriter badKind;
     badKind.writeBits( static_cast<uint32>( PartyCommandKind::Count ), PartyNetMessage::kKindBits );
     badKind.writeBool( false );
-    badKind.writeVarUint( uint64{ 0 } );
+    badKind.writeVarUint( 0u );
     badKind.writeFloat3( float3{} );
     const vector<uint8> badBytes = badKind.releaseBytes();
     BitReader           bad( badBytes.data(), static_cast<int32>( badBytes.size() ) );

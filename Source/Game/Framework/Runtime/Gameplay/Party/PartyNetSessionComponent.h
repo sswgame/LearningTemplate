@@ -173,7 +173,7 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        PartyReplicationServer _server;
+        PartyReplicationServer _server; ///< 접속을 다시 열면 새로 선다
         PROPERTY( Transient )
         PartyReplicationClient _client;
     };
