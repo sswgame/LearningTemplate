@@ -141,9 +141,10 @@ namespace sw
 
     /** @brief 이동 · 조치의 응답이자 채널이 바뀌었다는 알림의 본문입니다. */
     REFLECT()
-    struct ChannelReply
+    struct SW_KIT_API ChannelReply
     {
         REFLECT_BODY();
+        static constexpr uint32 kBusVersion = 0; ///< push 중계(`OnlinePushRelay`)의 의미 버전
         PROPERTY()
         uint32 _number{ 0 }; ///< 지금 앉은 채널(0 이면 없음). 대기면 기다리는 채널
         PROPERTY()

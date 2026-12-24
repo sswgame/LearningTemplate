@@ -165,6 +165,7 @@ namespace sw
             LiveOpsService                                                                                                                                       _server;
             PushNotificationDispatcher                                                                                                                           _dispatcher;
             LiveOpsOfflinePush                                                                                                                                   _offlinePush; ///< 발송기를 빌려 쓰므로 뒤에 선언한다
+            LiveOpsEventQuery                                                                                                                                    _eventQuery;
             OnlineProviderGroup<PushProviderConfig>                                                                                                              _providerSet;
             AccountDeletionHookMember<PushNotificationDispatcher, &PushNotificationDispatcher::deleteAccountWithDeliveries, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
         };
