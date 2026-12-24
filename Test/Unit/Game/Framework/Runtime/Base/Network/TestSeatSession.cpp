@@ -97,6 +97,27 @@ SW_TEST_CASE( SeatSessionTest, InputIsClampedAndActionsCarryTheSendersSeat )
     SW_EXPECT_EQUAL( -1, listAction[0]._argument );
 }
 
+/** @brief [SeatSessionTest] 늦게 온 낡은 입력은 더 새 입력을 덮지 않는다 */
+SW_TEST_CASE( SeatSessionTest, OlderInputNeverReplacesANewerOne )
+{
+    SeatSessionTestRig rig;
+    rig.join( 0 );
+    rig._server.flush( 0.0f );
+    rig.deliverToClient( 0 );
+    SeatInput input;
+    input._buttonMask                                    = 1u;
+    const uint32                           firstSequence = rig._client.sendInput( input );
+    const vector<test::FakeNetPeers::Sent> listFirst     = rig._clientPeers.takeSent();
+    input._buttonMask                                    = 2u;
+    SW_EXPECT_TRUE( rig._client.sendInput( input ) > firstSequence );
+    rig.deliverToServer( 0 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
+    SW_EXPECT_TRUE( rig._server.handleMessage( 0, listFirst[0]._bytes ) == NetHandleResult::Handled );
+    const SeatInput* pReceived = rig._server.findInput( 1 );
+    SW_REQUIRE_TRUE( pReceived != nullptr );
+    SW_EXPECT_EQUAL( uint32{ 2 }, pReceived->_buttonMask );
+}
+
 /** @brief [SeatSessionTest] 늦게 온 낡은 상태는 버리고, 레코드는 바뀐 것만 보내며 늦게 들어온 연결도 받는다 */
 SW_TEST_CASE( SeatSessionTest, StaleStateIsDroppedAndRecordsReachLateJoiners )
 {

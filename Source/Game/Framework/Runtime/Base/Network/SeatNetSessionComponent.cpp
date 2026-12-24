@@ -8,6 +8,7 @@
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
@@ -20,9 +21,8 @@ namespace sw
     {
         struct SeatNetSessionComponentInternal
         {
-            static constexpr Duration kStateInterval = Duration::fromMilliseconds( 66 ); ///< 상태를 보내는 간격
-            static constexpr float32  kMaxStepTime   = 1.0f;                             ///< 멈췄다 돌아온 뒤의 한 번이 세는 상한(초)
-            static constexpr float32  kToneHertz     = 440.0f;
+            static constexpr float32 kMaxStepTime = 1.0f; ///< 멈췄다 돌아온 뒤의 한 번이 세는 상한(초)
+            static constexpr float32 kToneHertz   = 440.0f;
         };
     } // namespace
 } // namespace sw
@@ -45,7 +45,7 @@ namespace sw
     void SeatNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& /*manager*/, const SceneIterationKey& /*key*/ )
     {
         _listHeard.clear();
-        _sendElapsed    = 0.0f;
+        _sentStateIndex = 0;
         _lastUpdateTime = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
         if ( isServer() )
         {
@@ -80,10 +80,11 @@ namespace sw
         {
             routeVoice( manager, block._seat, block._bytes );
         }
-        _sendElapsed += dt;
-        if ( _sendElapsed < Internal::kStateInterval.toSecondsFloat32() )
+        // 상태 간격은 벽시계가 아니라 서버 틱이다 — 받는 쪽이 그 틱으로 보간하므로 표본 간격이 같은 시간축이어야 한다
+        const uint32 sendIndex = manager.getSubsystem<SceneNetLinkSubsystem>().getServerTick() / kStateStride;
+        if ( sendIndex == _sentStateIndex )
             return;
-        _sendElapsed      = 0.0f;
+        _sentStateIndex   = sendIndex;
         const uint32 mask = _server.getRemoteMask();
         for ( int32 seat = kHostSeat + 1; seat < getSeatCount(); ++seat )
         {

@@ -23,7 +23,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr int32 kHostSeat = 0;
+        static constexpr int32  kHostSeat    = 0;
+        static constexpr uint32 kStateStride = 4; ///< 상태를 보내는 간격(서버 틱, 약 66 ms)
 
         explicit SeatNetSessionComponent( GameObject& owner );
         ~SeatNetSessionComponent() override;
@@ -74,7 +75,7 @@ namespace sw
         PROPERTY( Transient )
         MonotonicNanoseconds _lastUpdateTime{};
         PROPERTY( Transient )
-        float32 _sendElapsed{ 0.0f };
+        uint32 _sentStateIndex{ 0 }; ///< 서버: 상태를 마지막으로 보낸 `서버 틱 / kStateStride`
         PROPERTY( Transient, ReadOnly, Watch = "Seat.VoiceHeard", Tooltip = "Voice blocks the local player has heard" )
         int32 _heardCount{ 0 };
     };

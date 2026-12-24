@@ -13,12 +13,14 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekAvatarComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekComponent.h"
 
@@ -32,8 +34,11 @@ namespace sw
             static constexpr uint32 kCloneKeyBase        = HideSeekNetState::kMaxPlayers;                        ///< 키 0.. 은 참가자, 그 뒤는 복제
             static constexpr uint32 kPropKey             = kCloneKeyBase + kCloneKeyBase * kClonePerPlayerCount; ///< 놓은 소품 목록(`HideSeekUserMap`)
             static_assert( kPropKey < SeatSessionMessage::kMaxRecordKeys );
-            static constexpr float32     kLocalTolerance      = 0.5f;  ///< 내 폰은 이보다 어긋날 때만 서버 자리로 옮긴다(m)
-            static constexpr float32     kOtherTolerance      = 0.05f; ///< 남의 폰(m)
+            static constexpr float32     kPredictionTolerance = 0.25f; ///< 확인된 입력 때의 예측이 이보다 어긋나면 내 몸을 고친다(m, 60 Hz 걷기 4 걸음)
+            static constexpr float32     kLocalTolerance      = 0.5f;  ///< 예측 기록이 없는 내 몸은 이보다 어긋날 때만 서버 자리로 옮긴다(m)
+            static constexpr float32     kCloneTolerance      = 0.05f; ///< 놓인 복제(m)
+            static constexpr float32     kJumpDistance        = 2.0f;  ///< 표본 사이가 이보다 멀면 순간 이동이다(m, 잇지 않는다)
+            static constexpr int32       kSampleCapacity      = 16;    ///< 남의 몸 표본(약 1 초)
             static constexpr const utf8* kArrHostOnlyButton[] = { "HS.SaveMap", "HS.LoadMap" };
 
             static bool isHostOnlyButton( const hashed_string& name )
@@ -54,6 +59,30 @@ namespace sw
                 const float3 gap = body._position - pScene->getWorldPosition();
                 if ( gap.getLength() > tolerance )
                     pScene->teleportTo( body._position );
+            }
+
+            /** @brief 보간한 자리 · 요로 남의 몸을 놓습니다. 이동기가 있는 몸은 물리 걸음을 끄고(손으로 돌리기) 캡슐만 따라가게 합니다. */
+            static void driveRemoteBody( GameObject& object, const float3& position, float32 yaw )
+            {
+                CharacterMovementComponent* pMovement = object.getComponent<CharacterMovementComponent>();
+                if ( pMovement != nullptr )
+                    pMovement->setNetDriven( true );
+                SceneComponent* pScene = object.getPrimarySceneComponent();
+                if ( pScene == nullptr )
+                    return;
+                const float32 gap = ( position - pScene->getWorldPosition() ).getLength();
+                if ( gap > kJumpDistance )
+                    pScene->teleportTo( position );
+                else if ( gap > 0.0f )
+                    pScene->setWorldPosition( position );
+                if ( pMovement != nullptr )
+                {
+                    pMovement->setFacingYaw( yaw );
+                    return;
+                }
+                float3 rotation = pScene->getLocalRotation();
+                rotation._y     = yaw;
+                pScene->setLocalRotation( rotation );
             }
 
             static void readBody( const GameObject& object, HideSeekNetBody& outBody )
@@ -90,7 +119,7 @@ namespace sw
                         else
                             inoutListID.push_back( pObject->getObjectID() );
                     }
-                    placeAt( *pObject, body, kOtherTolerance );
+                    placeAt( *pObject, body, kCloneTolerance );
                     if ( MeshComponent* pMesh = pObject->getComponent<MeshComponent>() )
                         pMesh->setLocalScale( body._scale );
                     PaintColorComponent* pPaint = pObject->getComponent<PaintColorComponent>();
@@ -116,6 +145,8 @@ namespace sw
         _listPendingButton.resize( SeatSessionMessage::kMaxSeatCount, 0u );
         _listIntentTick.resize( SeatSessionMessage::kMaxSeatCount, 0u );
         _listConnectionKey.resize( SeatSessionMessage::kMaxSeatCount, 0 );
+        _listQueuedInput.resize( SeatSessionMessage::kMaxSeatCount, 0u );
+        _listAppliedInput.resize( SeatSessionMessage::kMaxSeatCount, 0u );
         const int32 seatCount = MathUtil::min( _seatCount, SeatSessionMessage::kMaxSeatCount );
         for ( const SeatAction& action : server.takeActions() )
         {
@@ -174,6 +205,9 @@ namespace sw
             _listConnectionKey[slot] = 0;
             return; // 새 조종자는 다음 프레임에 세운다(같은 이름의 오브젝트가 지워진 뒤)
         }
+        // 지난 갱신에 넣은 입력이 이번 프레임의 틱에서 폰에 들었다 — 지금 몸 자리는 그 입력까지다
+        _listAppliedInput[slot]  = _listQueuedInput[slot];
+        _listQueuedInput[slot]   = 0;
         const uint32 pending     = _listPendingButton[slot];
         _listPendingButton[slot] = 0; // 조종할 수 없는 자리의 행동은 버린다
         if ( bReady == false )
@@ -203,6 +237,7 @@ namespace sw
                 (void)intent.addTrigger( button, pInput->_yaw, pInput->_pitch, ControlViewTick::makePresent() ); // 한 프레임에 6 개를 넘는 행동은 버린다
         }
         pRemote->receiveIntent( ++_listIntentTick[slot], intent );
+        _listQueuedInput[slot] = pInput->_sequence;
     }
 
     void HideSeekNetSessionComponent::publishRecords( GameObjectManager& manager, const HideSeekComponent& game, SeatSessionServer& server )
@@ -260,7 +295,7 @@ namespace sw
         return pClone != nullptr ? pClone->getComponent<PaintColorComponent>() : nullptr;
     }
 
-    void HideSeekNetSessionComponent::writeSeatState( GameObjectManager& manager, int32 /*seat*/, vector<uint8>& outBytes )
+    void HideSeekNetSessionComponent::writeSeatState( GameObjectManager& manager, int32 seat, vector<uint8>& outBytes )
     {
         using Internal                 = HideSeekNetSessionComponentInternal;
         const HideSeekComponent* pGame = getOwner().getComponent<HideSeekComponent>();
@@ -271,6 +306,9 @@ namespace sw
         state._round          = pGame->_round;
         state._winner         = pGame->_winner;
         state._wrongPickCount = pGame->_wrongPickCount;
+        state._serverTick     = manager.getSubsystem<SceneNetLinkSubsystem>().getServerTick();
+        const size_t slot     = static_cast<size_t>( seat );
+        state._inputAck       = slot < _listAppliedInput.size() ? _listAppliedInput[slot] : 0u;
         for ( size_t index = 0; index < _listRoster.size(); ++index )
         {
             HideSeekNetBody   body;
@@ -320,6 +358,8 @@ namespace sw
         if ( pPawn != nullptr )
         {
             (void)ControlSystem::returnPawnToPlayer( manager, *pPawn, GameObjectHandle{} ); // 남이 쥔 폰이면 그대로 둔다
+            if ( CharacterMovementComponent* pMovement = pLocal->getComponent<CharacterMovementComponent>() )
+                pMovement->setNetDriven( false ); // 자리를 알기 전에는 남의 몸으로 보간했다
             const ControlIntent& intent = pPawn->getIntent();
             SeatInput            input;
             input._move       = intent._move;
@@ -331,7 +371,7 @@ namespace sw
                 if ( intent.isDown( button ) )
                     input._buttonMask |= 1u << button;
             }
-            client.sendInput( input );
+            recordPrediction( *pLocal, client.sendInput( input ) );
             // 눌린 순간은 조종 틱마다 한 번만 신뢰 채널로 보낸다(입력은 잃거나 순서가 바뀔 수 있다).
             const ControlSystem* pControl = manager.findFrameSystem<ControlSystem>();
             if ( pControl != nullptr && pControl->getTick() != _inputTick )
@@ -379,6 +419,74 @@ namespace sw
             if ( bSame == false )
                 pPaint->setPaint( paint._base, std::move( paint._listStroke ) );
         }
+        placeRemoteBodies( manager, seat );
+    }
+
+    void HideSeekNetSessionComponent::recordPrediction( const GameObject& player, uint32 sequence )
+    {
+        const SceneComponent* pScene = player.getPrimarySceneComponent();
+        if ( sequence == 0 || pScene == nullptr )
+            return;
+        const float3 position = pScene->getWorldPosition();
+        const float3 step     = _predictedSequence + 1u == sequence ? position - _predictedPosition : float3{};
+        if ( _prediction.record( sequence, step, position ) == false )
+        {
+            _prediction = ClientPrediction<float3, float3>{}; // 차례가 끊겼다(새 월드 · 새 자리) — 처음부터 다시 쌓는다
+            (void)_prediction.record( sequence, float3{}, position );
+        }
+        _predictedPosition = position;
+        _predictedSequence = sequence;
+    }
+
+    void HideSeekNetSessionComponent::reconcileLocal( GameObject& player, const float3& served, uint32 inputAck )
+    {
+        using Internal         = HideSeekNetSessionComponentInternal;
+        SceneComponent* pScene = player.getPrimarySceneComponent();
+        if ( pScene == nullptr )
+            return;
+        // 걸음을 다시 시뮬레이션하지 않고 그 프레임에 실제로 간 거리를 다시 더한다.
+        // shortcut: 벽에 막힌 걸음도 그대로 더해지고 보정은 녹이지 않고 바로 옮긴다. 눈에 띄면 이동기의 `simulate` 로 다시 돌리고 `PredictionSmoother` 를 컨트롤러 표시에 건다
+        float3                          current = pScene->getWorldPosition();
+        const PredictionReconcileResult result  = _prediction.reconcile(
+            inputAck, served, current, []( const float3& position, const float3& step )
+        { return position + step; },
+            []( const float3& predicted, const float3& confirmed )
+        { return ( predicted - confirmed ).getLength() <= Internal::kPredictionTolerance; } );
+        if ( result == PredictionReconcileResult::Matched )
+            return;
+        const bool bCorrected = result == PredictionReconcileResult::Corrected;
+        if ( bCorrected || ( served - current ).getLength() > Internal::kLocalTolerance )
+        {
+            const float3 target = bCorrected ? current : served;
+            pScene->teleportTo( target );
+            _predictedPosition = target;
+        }
+    }
+
+    void HideSeekNetSessionComponent::placeRemoteBodies( GameObjectManager& manager, int32 localSeat )
+    {
+        using Internal                    = HideSeekNetSessionComponentInternal;
+        const SceneNetLinkSubsystem& link = manager.getSubsystem<SceneNetLinkSubsystem>();
+        if ( link.isBound() )
+            _renderClock.follow( link.getServerClock() );
+        const float64 renderTick = _renderClock.getRenderTick();
+        for ( size_t index = 0; index < _listRemoteBody.size(); ++index )
+        {
+            RemoteBody& remote  = _listRemoteBody[index];
+            GameObject* pPlayer = findSeatPlayer( manager, index );
+            const bool  bRemote = static_cast<int32>( index ) != localSeat && remote._bSampled;
+            if ( bRemote == false || pPlayer == nullptr )
+                continue;
+            const InterpolationBuffer<BodySample>::Sample* pFrom = nullptr;
+            const InterpolationBuffer<BodySample>::Sample* pTo   = nullptr;
+            NetSampleRatio                                 ratio = NetSampleRatio::makeHeld();
+            if ( remote._buffer.findBracket( renderTick, pFrom, pTo, ratio ) == InterpolationBracketKind::Empty )
+                continue;
+            ratio.breakAt( pFrom->_value._jumpCount, pTo->_value._jumpCount );
+            Internal::driveRemoteBody( *pPlayer, ratio.interpolate( pFrom->_value._position, pTo->_value._position ),
+                                       ratio.interpolateAngle( pFrom->_value._yaw, pTo->_value._yaw ) );
+            remote._buffer.removeConsumed( renderTick );
+        }
     }
 
     void HideSeekNetSessionComponent::applyState( GameObjectManager& manager, HideSeekComponent& game, const HideSeekNetState& state, int32 localSeat )
@@ -389,7 +497,20 @@ namespace sw
         game._winner         = state._winner;
         game._wrongPickCount = state._wrongPickCount;
         game._listSeeker.clear();
+        // 낡은 상태는 순번으로 이미 버렸다 — 서버 틱이 줄었으면 새 월드라 표본과 화면 시계를 비운다
+        if ( _renderClock.hasSample() && state._serverTick < _renderClock.getNewestTick() )
+        {
+            _listRemoteBody.clear();
+            _renderClock.reset();
+        }
+        _renderClock.setSampleInterval( Duration::fromSeconds( static_cast<float64>( kStateStride ) * NetClock::kTickStep ) );
+        _renderClock.observeSample( state._serverTick );
+        SceneNetLinkSubsystem& link = manager.getSubsystem<SceneNetLinkSubsystem>();
+        if ( link.isBound() )
+            link.getServerClock().observe( state._serverTick );
         const size_t playerCount = MathUtil::min( state._listPlayer.size(), _listRoster.size() );
+        if ( _listRemoteBody.size() < playerCount )
+            _listRemoteBody.resize( playerCount );
         for ( size_t index = 0; index < playerCount; ++index )
         {
             const HideSeekNetBody& body    = state._listPlayer[index];
@@ -397,14 +518,21 @@ namespace sw
             if ( pPlayer == nullptr || body._bAbsent == SW_TRUE )
                 continue;
             GameObject& player = *pPlayer;
-            const bool  bLocal = static_cast<int32>( index ) == localSeat;
-            Internal::placeAt( player, body, bLocal ? Internal::kLocalTolerance : Internal::kOtherTolerance );
-            SceneComponent* pScene = player.getPrimarySceneComponent();
-            if ( bLocal == false && pScene != nullptr )
+            if ( static_cast<int32>( index ) == localSeat )
             {
-                float3 rotation = pScene->getLocalRotation();
-                rotation._y     = body._yaw;
-                pScene->setLocalRotation( rotation );
+                reconcileLocal( player, body._position, state._inputAck );
+            }
+            else
+            {
+                RemoteBody& remote = _listRemoteBody[index];
+                if ( remote._bSampled == false )
+                    remote._buffer.initialize( Internal::kSampleCapacity );
+                else if ( ( body._position - remote._newest._position ).getLength() > Internal::kJumpDistance )
+                    ++remote._newest._jumpCount;
+                remote._newest._position = body._position;
+                remote._newest._yaw      = body._yaw;
+                remote._bSampled         = true;
+                remote._buffer.insert( state._serverTick, remote._newest, true );
             }
             if ( body._bSeeker == SW_TRUE )
                 game._listSeeker.push_back( player.getObjectID() );

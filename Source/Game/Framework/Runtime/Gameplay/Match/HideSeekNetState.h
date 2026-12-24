@@ -73,6 +73,8 @@ namespace sw
         int32                   _round{ 0 };
         int32                   _winner{ kNoTeam };
         int32                   _wrongPickCount{ 0 };
+        uint32                  _serverTick{ 0 }; ///< 상태를 쓴 서버 틱 — 남의 몸을 그 시간축에서 보간한다
+        uint32                  _inputAck{ 0 };   ///< 받는 자리의 몸에 이미 든 마지막 입력 차례(`SeatInput::_sequence`), 아직 없으면 0
 
         void serializeState( StateIO& io )
         {
@@ -85,6 +87,8 @@ namespace sw
             io.value( _round );
             io.value( _winner );
             io.value( _wrongPickCount );
+            io.value( _serverTick );
+            io.value( _inputAck );
             io.check( _listPlayer.size() <= kMaxPlayers && _listClone.size() <= kMaxCloneTotal );
             io.end();
         }
