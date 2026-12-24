@@ -9603,11 +9603,6 @@
 				<item>Source/Editor/Panels/Modules/ModulesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSettings.RefreshModules" source="Read the module catalog from the module folder again">
-			<origins>
-				<item>Source/Editor/Panels/Modules/ModulesPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorSettings.ReplaceShortcut"
 		       source="Give this combo to the selected command and remove it from the other command">
 			<origins>

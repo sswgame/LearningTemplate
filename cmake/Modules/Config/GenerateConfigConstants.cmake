@@ -65,14 +65,6 @@ if(NOT EXISTS "${CMAKE_SOURCE_DIR}/${SW_FILE_RUNTIME_GAME_CONFIG}")
 		"SW_GAME_NAME='${SW_GAME_NAME}' has no game preset ${SW_FILE_RUNTIME_GAME_CONFIG}\n"
 		"  Add it next to the other presets in ${SW_DIR_RUNTIME_GAME_PRESET}/ (_packRoot)")
 endif()
-# 게임 이름은 정적 모듈 구성(Shipping · 웹 · Android 개발 — 게임 하나를 링크한다)만 굽는다. 동적 Dev 는 모듈 표의 `game` 줄을 읽어(`GameSelection`)
-# ConfigConstants.h 가 활성 게임과 무관하다.
-if(SW_STATIC_MODULES)
-	set(SW_SHIPPING_GAME_NAME "${SW_GAME_NAME}")
-else()
-	set(SW_SHIPPING_GAME_NAME "")
-endif()
-
 # 입력이 바뀌면 configure 를 다시 돌려 생성 파일을 새로 만든다 — 프리셋 · 엔진 설정이 빠지면 Shipping 이 옛 값을 굽는다.
 # 플랫폼 덮어쓰기(Config/Platform/<플랫폼>/EngineConfig.json)는 폴더를 지켜본다 — 새 플랫폼 파일이 생겨도 다시 굽는다.
 file(GLOB SW_PLATFORM_CONFIG_OVERRIDES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_PLATFORM_CONFIG}/*/*.json")

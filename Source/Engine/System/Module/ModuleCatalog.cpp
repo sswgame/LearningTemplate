@@ -4,12 +4,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
-#include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "sw/config/ConfigConstants.h"
+#include "sw/config/ModuleTable.gen.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -139,9 +137,15 @@ namespace sw
 
 namespace sw
 {
-    AbsolutePath ModuleCatalog::findTablePath()
+    string ModuleCatalog::getBuildTableText()
     {
-        return ProcessRoots::get()._binary.join( config::kFileModuleTable );
+        string text;
+        for ( const utf8* const* ppLine = config::kArrBuildModuleTableLine; *ppLine != nullptr; ++ppLine )
+        {
+            text += *ppLine;
+            text += '\n';
+        }
+        return text;
     }
 
     expected<void> ModuleCatalog::parseTable( string_view text, string_view sourcePath )
@@ -156,8 +160,6 @@ namespace sw
                 continue;
             const vector<string_view> listField = StringUtil::split( line, "\t" );
             const string_view         tag       = listField[0];
-            if ( tag == "source" || tag == "game" )
-                continue;
             if ( tag == "resolve" )
             {
                 for ( size_t index = 1; index < listField.size(); ++index )
@@ -174,14 +176,6 @@ namespace sw
                 return added;
         }
         return {};
-    }
-
-    expected<void> ModuleCatalog::loadTable( const AbsolutePath& tablePath )
-    {
-        string text;
-        if ( FileUtil::readTextFile( tablePath, text ).has_value() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the module table cannot be read - configure the build again", tablePath.str() } );
-        return parseTable( text, tablePath.str() );
     }
 
     void ModuleCatalog::select( uint8 targetMask, ModuleResolution& outResolution ) const

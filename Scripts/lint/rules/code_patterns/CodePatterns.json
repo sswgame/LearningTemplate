@@ -128,6 +128,7 @@
         "Source/Core/GlobalVariable/GlobalVariableManager.cpp|out-text-on-failure": "readCommandLineArgument 가 아직 적용 못 한 열거자 글을 false 갈래로 넘긴다(규칙 전 코드) — sw::expected<bool, string> 류로 옮길 때 지운다"
     },
     "_statics": {
+        "Source/Core/File/ProcessRoots.cpp|s_pToolSourceRoot": "빌드 도구(ReflectionParser)가 `ProcessRoots::get()` 첫 호출 전에 한 번 적는 소스 트리다. 루트 표 자체가 프로세스 바닥이라 주인 객체가 없다.",
         "Source/Game/Samples/Hub/Online/Dev/OnlinePeopleWatches.cpp|s_billing": "개발 명령(hub.online.storepurchase)이 센 결제 화면 수를 감시 Hub.StorePurchaseOpened 가 읽는다. 개발 전용 파일이고 명령 · 감시 등록은 문맥이 없는 함수라 주인 객체가 없다.",
         "Source/Game/Samples/Hub/Online/Dev/OnlinePeopleWatches.cpp|s_chatErrorCode": "개발 명령(hub.online.chat)의 마지막 결과를 감시 Hub.ChatRefusal 이 읽는다. 위와 같은 까닭이다.",
         "Source/Editor/Common/Config/EditorListedName.h|s_arrKey": "목록 이름 상수 표(`TList::kArrName`)를 처음 부를 때 한 번 intern 한 키 표다. 설정 파일 · 디스크를 읽지 않고 값은 컴파일 때 정해진 글이다.",

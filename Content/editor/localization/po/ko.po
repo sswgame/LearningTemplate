@@ -9279,11 +9279,6 @@ msgctxt "EditorSettings.ReadingModules"
 msgid "Reading modules..."
 msgstr "모듈을 읽는 중..."
 
-#: Source/Editor/Panels/Modules/ModulesPanel.cpp
-msgctxt "EditorSettings.RefreshModules"
-msgid "Read the module catalog from the module folder again"
-msgstr "모듈 폴더에서 모듈 카탈로그를 다시 읽습니다"
-
 #: Source/Editor/Panels/Preferences/ShortcutsPanel.cpp
 msgctxt "EditorSettings.ReplaceShortcut"
 msgid "Give this combo to the selected command and remove it from the other command"

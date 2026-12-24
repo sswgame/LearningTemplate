@@ -1,6 +1,6 @@
 /**
  * @file ModuleCatalog.h
- * @brief 빌드가 쓴 모듈 표(`Bin/ModuleTable.txt`)입니다. 켜짐 · 꺼진 까닭 · 적재 순서는 빌드가 정했고 런타임은 읽기만 합니다.
+ * @brief 빌드가 실행 파일에 넣은 모듈 표(`ModuleTable.gen.h`)입니다. 켜짐 · 꺼진 까닭 · 적재 순서는 빌드가 정했고 런타임은 읽기만 합니다.
  * @details 매니페스트(`Source/` 아래 `<모듈>.module.json`)를 읽고 해석하는 코드는 `Scripts/generators/resolve_modules.py` 하나다(표의 줄 꼴도 그 머리말). 언리얼 UBT 가 실행 파일 옆
  *          `.modules` 를 쓰고 엔진이 읽는 자리다. 매니페스트 칸의 뜻은 다음과 같다.
  *          - 모듈마다 소스 폴더에 매니페스트가 하나 있다. 이름(= CMake 타깃), 버전, 종류, 의존(이름과 최소 버전), 플랫폼, 구성(Dev, Shipping),
@@ -147,18 +147,16 @@ namespace sw
 {
     /**
      * @class ModuleCatalog
-     * @brief 모듈 표 하나입니다. 읽고(`loadTable`, `parseTable`) 호스트의 몫을 고릅니다(`select`).
+     * @brief 모듈 표 하나입니다. 읽고(`parseTable`) 호스트의 몫을 고릅니다(`select`).
      */
     class SW_API ModuleCatalog
     {
     public:
-        /** @brief 실행 파일 옆 모듈 표 경로(`Bin/ModuleTable.txt`)입니다. */
-        static AbsolutePath findTablePath();
+        /** @brief 빌드가 실행 파일에 넣은 모듈 표 글입니다(`resolve-modules`). 정적 모듈 구성은 비어 있습니다. */
+        static string getBuildTableText();
 
-        /** @brief 표 글의 `module` · `resolve` 줄을 읽어 더합니다(`source` · `game` 줄은 `ProcessRoots` 가 읽는다). 모르는 줄 · 칸 수 · 값이 틀리면 오류입니다. */
+        /** @brief 표 글의 `module` · `resolve` 줄을 읽어 더합니다. 모르는 줄 · 칸 수 · 값이 틀리면 오류입니다. */
         [[nodiscard]] expected<void> parseTable( string_view text, string_view sourcePath );
-        /** @brief 표 파일을 읽습니다. 없거나 틀리면 그 까닭입니다. */
-        [[nodiscard]] expected<void> loadTable( const AbsolutePath& tablePath );
         /** @brief 모듈을 더합니다. 같은 이름이 이미 있으면 오류입니다. */
         [[nodiscard]] expected<void> addManifest( ModuleManifest manifest );
 

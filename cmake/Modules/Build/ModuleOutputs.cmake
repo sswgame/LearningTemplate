@@ -29,8 +29,9 @@ set(SW_DEV_ENGINE_LIBRARY_NAMES DevTools EngineDev) # 위 목록 가운데 `Dev`
 #   NodeEditor.json      : imgui-node-editor `Config` 의 기본 설정 파일 이름(작업 폴더에 쓴다). 지금은 `EditorNodeGraph::ensureContext` 가 늘 끈다.
 #   VkLayer_khronos_validation.(json|dll) : `Bin/ThirdParty/VulkanLayers/` 로 옮겼다(`sw_copy_vulkan_validation_runtime_internal`).
 #   libdxcompiler.so · libdxil.so · tint · tint.exe : `Bin/ThirdParty/` 로 옮겼다. Windows 의 `Bin` 최상위 DLL 은 이름을 적지 않고 모두 옛 자리로 본다(`sw_find_stale_module_outputs`).
+#   ModuleTable.txt · SourceTree.txt : 모듈 표 · 소스 트리 루트는 실행 파일에 굽는다(`resolve-modules --header` · `BuildTree.gen.h`).
 set(SW_RETIRED_BIN_FILES ClientOnlyTypes.json NodeEditor.json VkLayer_khronos_validation.json VkLayer_khronos_validation.dll
-	libdxcompiler.so libdxil.so tint tint.exe)
+	libdxcompiler.so libdxil.so tint tint.exe ModuleTable.txt SourceTree.txt)
 # `Bin` 최상위에 남는 DLL — 실행 파일의 import 라 OS 가 실행 파일 폴더에서만 찾는다. ASan 구성의 런타임(계측한 실행 파일이 import 한다, Sanitizer.cmake)뿐이다.
 set(SW_BIN_TOP_LEVEL_DLL_REGEX "^clang_rt\\.asan_dynamic-[a-z0-9_]+\\.dll$")
 

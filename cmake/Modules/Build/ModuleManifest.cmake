@@ -7,7 +7,7 @@
 # `<빌드>/intermediate/config/ModuleResolution.cmake`(전역 속성 `SW_MODULE_<이름>_*`)를 include 한다. 언리얼 UBT 가 `.Build.cs` · `.uplugin` 을
 # 한 번 해석해 빌드에 넘기는 자리다. 켜짐을 묻는 쪽은 `ModuleActivation.cmake`, `Bin` 의 낡은 산출물 지우기는 `ModuleOutputs.cmake` 다.
 #
-# 실행은 다시 해석하지 않고 같은 생성기가 쓴 모듈 표(`Bin/${SW_FILE_MODULE_TABLE}`)를 읽는다. 표에는 소스 트리 · 게임 이름도 있다.
+# 실행은 다시 해석하지 않고 같은 생성기가 실행 파일에 넣은 모듈 표(`generated/sw/config/ModuleTable.gen.h`)를 읽는다.
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
@@ -19,7 +19,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Environment/PythonScript.cmake")
 # `SW_MODULE_LOAD_ORDER`, `SW_MODULE_ORDER_<종류>`. 틀리면 생성기가 멈추고 구성이 선다.
 function(sw_resolve_module_manifests)
 	set(table "${CMAKE_BINARY_DIR}/intermediate/config/ModuleResolution.cmake")
-	set(list_argument --output "${table}" --table "${CMAKE_BINARY_DIR}/Bin/${SW_FILE_MODULE_TABLE}" --platform ${SW_PLATFORM_NAME} --configuration ${SW_CONFIGURATION_NAME} --target-type ${SW_TARGET_TYPE} --game-name ${SW_GAME_NAME})
+	set(list_argument --output "${table}" --header "${CMAKE_BINARY_DIR}/generated/sw/config/ModuleTable.gen.h" --platform ${SW_PLATFORM_NAME} --configuration ${SW_CONFIGURATION_NAME} --target-type ${SW_TARGET_TYPE} --game-name ${SW_GAME_NAME})
 
 	# 정적 모듈 구성(배포 · 웹 · Android 개발)은 RHI 백엔드 하나(SW_SHIPPING_RHI_BACKEND)를 Engine 에 링크한다. 그 백엔드만 켜진다.
 	if(SW_STATIC_MODULES)

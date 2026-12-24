@@ -1,38 +1,30 @@
 #include "pch.h"
 
-#include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/File/UserDataPath.h"
 #include "Core/Process/Process.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "sw/config/ConfigConstants.h"
 
 SW_TEST_FILE_BEGIN( TestProcessRoots )
 
 using namespace sw;
 
 /**
- * @brief [ProcessRootsTest] 소스 트리는 configure 가 바이너리 폴더에 쓴 모듈 표(`config::kFileModuleTable`)의 `source` 줄이 정한다. 위쪽 폴더에 `Content` 와 빌드 파일이 있어도 그 파일이 없으면 배포본이다
- * @details 변이: 예전처럼 위쪽 폴더를 훑어 `Content` · `CMakeLists.txt` 로 짐작하면 첫 단언이 진다(남의 소스 트리 아래 둔 배포본이 그 트리를 읽는다).
- *          파일의 앞뒤 공백 · 줄바꿈을 떼지 않으면 둘째 단언이 진다.
+ * @brief [ProcessRootsTest] 소스 트리는 빌드의 `Bin` 에서 뜬 실행만 읽는다. 다른 폴더(빌드 폴더 아래 스테이징한 패키지 포함)와 값이 빈 배포 빌드는 패키지다
+ * @details 변이: 폴더를 접두로 비교하면 둘째 단언, 빈 값을 무시하지 않으면 셋째가 진다.
  */
-SW_TEST_CASE( ProcessRootsTest, SourceTreeComesFromTheBuildFile )
+SW_TEST_CASE( ProcessRootsTest, SourceTreeIsReadOnlyFromTheBuildBinaryFolder )
 {
-    const AbsolutePath outer  = test::makeScratchPath( "fakeRoot" );
-    const AbsolutePath binary = outer.join( "Game/Bin" );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( binary ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( outer.join( constant::path::kContentFolder ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( outer.join( "CMakeLists.txt" ), string_view( "project(Fake)\n" ) ).has_value() );
-    SW_EXPECT_TRUE( ProcessRoots::findSourceTreeRoot( binary ).empty() );
+    const AbsolutePath source = test::makeScratchPath( "fakeRoot" );
+    const AbsolutePath binary = source.join( "build/Ninja/Bin" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( source.join( constant::path::kContentFolder ) ).has_value() );
 
-    StringBuilder<constant::buffer::kMax256> line;
-    line.appendFormat( "source\t%#\r\ngame\tHub\n", outer.str() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( binary.join( config::kFileModuleTable ), line.view() ).has_value() );
-    SW_EXPECT_EQUAL( outer.str(), ProcessRoots::findSourceTreeRoot( binary ).str() );
+    SW_EXPECT_EQUAL( source.str(), ProcessRoots::findSourceTreeRoot( binary, binary.str(), source.str() ).str() );
+    SW_EXPECT_TRUE( ProcessRoots::findSourceTreeRoot( binary.join( "Package" ), binary.str(), source.str() ).empty() );
+    SW_EXPECT_TRUE( ProcessRoots::findSourceTreeRoot( binary, "", "" ).empty() );
 }
 
 /**
@@ -97,29 +89,6 @@ SW_TEST_CASE( ProcessRootsTest, SourceTreeSharedRootsAreUnderTheBuildFolder )
     }
     SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._derivedData.str(), roots._localState.str(), RootInclusion::IncludeRoot ) );
     SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._localState.str(), roots._derivedData.str(), RootInclusion::IncludeRoot ) );
-}
-
-/**
- * @brief [ProcessRootsTest] 빌드의 게임 이름은 모듈 표 `game` 줄의 공백을 뗀 값이고(동적 구성), 없으면 빈 글이다. 이름 꼴은 영문 · 숫자 · `_` · `-` 만이다
- * @details 배포본 `Saved` 자리와 기동의 게임 고르기(`GameSelection`)가 이 둘을 함께 쓴다. 변이: 경로 글자(`/` · `.`)를 받으면 이름 꼴 단언이 진다.
- */
-SW_TEST_CASE( ProcessRootsTest, BuildGameNameComesFromTheModuleTable )
-{
-    SW_EXPECT_TRUE( ProcessRoots::isGameNameText( "Hub_2-a" ) );
-    SW_EXPECT_FALSE( ProcessRoots::isGameNameText( "" ) );
-    SW_EXPECT_FALSE( ProcessRoots::isGameNameText( "../hub" ) );
-    SW_EXPECT_FALSE( ProcessRoots::isGameNameText( "a/b" ) );
-
-    const AbsolutePath binary = test::makeScratchPath( "gamename/Bin" );
-    if constexpr ( build::kStaticModules )
-    {
-        SW_EXPECT_TRUE( ProcessRoots::readBuildGameName( binary ) == config::kShippingGameName );
-        return;
-    }
-    SW_EXPECT_TRUE( ProcessRoots::readBuildGameName( binary ).empty() );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( binary ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( binary.join( config::kFileModuleTable ), string_view( "gameX\tNo\ngame\t  Hub\r\n" ) ).has_value() );
-    SW_EXPECT_TRUE( ProcessRoots::readBuildGameName( binary ) == "Hub" );
 }
 
 SW_TEST_FILE_END()

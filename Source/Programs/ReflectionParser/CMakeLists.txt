@@ -78,8 +78,8 @@ set_target_properties(ReflectionParser PROPERTIES
 	FOLDER "Source/Programs"
 	RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/BuildTools$<0:>"
 )
-# 파서는 Core 를 링크하고 그 로거가 `ProcessRoots::get` 을 부른다. 소스 트리 파일이 없으면 패키지도 아니라 기동에서 멈춘다.
-sw_write_source_tree_file("${CMAKE_BINARY_DIR}/BuildTools")
+# 파서는 Core 를 링크하고 그 로거가 `ProcessRoots::get` 을 부른다. 파서는 `Bin` 밖에서 뜨고 배포 구성의 빌드도 돌리므로 소스 트리를 제 `main` 에서 알린다(`declareToolSourceRoot`).
+target_compile_definitions(ReflectionParser PRIVATE "SW_TOOL_SOURCE_ROOT=\"${CMAKE_SOURCE_DIR}\"")
 
 # ------------------------------------------------------------------------------
 # 3) libclang.dll — ReflectionParser 옆(BuildTools)으로 복사

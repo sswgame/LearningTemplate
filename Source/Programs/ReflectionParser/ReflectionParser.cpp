@@ -3,6 +3,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Diagnostics/DataRaceReporter.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
@@ -64,6 +65,7 @@ int32 main( int32 argc, utf8* argv[] )
 {
     // 단계 시간 로그(`ReflectionParser.PhaseTime`)의 setup 과 끝 로그의 전체 시간은 프로세스 시작부터 잰다(실행마다 치르는 비용이다).
     const sw::Stopwatch timer;
+    sw::ProcessRoots::declareToolSourceRoot( SW_TOOL_SOURCE_ROOT ); // 로거가 루트 표를 세우기 전이어야 한다
     // Core STATIC 을 링크하므로 보고기의 정적 등록 목적 파일이 빠질 수 있다 — 직접 건다.
     sw::DataRaceReporter::install();
     const sw::LoggerScope loggerScope;

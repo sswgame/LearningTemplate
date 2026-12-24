@@ -42,12 +42,26 @@ endif()
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Bin$<0:>")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib$<0:>")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib$<0:>")
-# 이 빌드의 소스 트리 — 실행 파일은 위쪽 폴더의 빌드 파일 이름으로 짐작하지 않고 제 폴더의 모듈 표 `source` 줄을 읽는다(`ProcessRoots::findSourceTreeRoot`). 패키지는 베끼지 않는다.
-# 언리얼 에디터도 프로젝트 루트를 명령줄의 .uproject 경로로 받고 위쪽 폴더를 훑지 않는다. `Bin` 의 표는 `resolve-modules` 가 쓰고, Bin 밖으로 내보내는 실행 파일은 제 폴더로 이 함수를 부른다.
-function(sw_write_source_tree_file directory)
-	file(MAKE_DIRECTORY "${directory}")
-	file(CONFIGURE OUTPUT "${directory}/${SW_FILE_MODULE_TABLE}" CONTENT "source\t${CMAKE_SOURCE_DIR}\n")
-endfunction()
+# 이 빌드의 소스 트리 — 개발 구성의 실행 파일은 소스 트리와 제 `Bin` 을 굽고, 그 폴더에서 뜬 실행만 소스 트리를 읽는다(`ProcessRoots::findSourceTreeRoot`).
+# 배포본과 교차 빌드(Android · 웹)는 패키지라 둘 다 빈 글이다. 위쪽 폴더의 빌드 파일 이름으로 짐작하지 않는다(언리얼 에디터도 프로젝트 루트를 `.uproject` 경로로 받는다).
+set(SW_BUILD_SOURCE_ROOT "")
+set(SW_BUILD_BINARY_FOLDER "")
+if(NOT SW_SHIPPING_BUILD AND NOT CMAKE_CROSSCOMPILING)
+	set(SW_BUILD_SOURCE_ROOT "${CMAKE_SOURCE_DIR}")
+	file(REAL_PATH "${CMAKE_BINARY_DIR}" sw_real_binary_dir) # 실행 파일 경로는 링크를 푼 글이다(`/proc/self/exe`)
+	set(SW_BUILD_BINARY_FOLDER "${sw_real_binary_dir}/Bin")
+	unset(sw_real_binary_dir)
+endif()
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/sw/config/BuildTree.gen.h" CONTENT [[#pragma once
+#include "Core/Base/TypeAliases.h"
+
+namespace sw::config
+{
+    inline constexpr const utf8* kBuildSourceRoot   = "@SW_BUILD_SOURCE_ROOT@";
+    inline constexpr const utf8* kBuildBinaryFolder = "@SW_BUILD_BINARY_FOLDER@";
+} // namespace sw::config
+]] @ONLY)
+
 # 링크 PDB 는 실행 파일 · DLL 옆에 두지 않는다. Shipping 은 배포 폴더(Bin) 밖 `Symbols/`,
 # Dev(Release 포함)는 `Bin/Symbols/` 다. 모듈의 PDB 는 그 아래 성격 폴더다(`sw_set_module_bin_output`) — 디버거는 이미지에 박힌 PDB 절대 경로로 찾고, 핫 리로드는 `ModuleShadowCopy::findBuiltDebugSymbolPath` 로
 # 찾아 섀도 복사본 옆에 복사한다.

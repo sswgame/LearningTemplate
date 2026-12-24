@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.module_manifest import ModuleManifest, find_folder_problem, read_module_manifests  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
-from generators.resolve_modules import BuildModuleContext, apply_toggle, make_cmake_text, make_table_text, resolve_build_modules  # noqa: E402
+from generators.resolve_modules import BuildModuleContext, apply_toggle, make_cmake_text, make_header_text, make_table_lines, resolve_build_modules  # noqa: E402
 
 DEV_CLIENT = BuildModuleContext("Windows", "Dev", "Client", "Hub")
 
@@ -150,17 +150,21 @@ class ModuleTableTest(unittest.TestCase):
 
     def module_columns(self, list_manifest: list[ModuleManifest]) -> dict[str, list[str]]:
         context = BuildModuleContext("Windows", "Dev", "Game", "Hub")
-        text = make_table_text(Path("D:/root"), list_manifest, context, resolve_build_modules(list_manifest, context))
-        lines = text.splitlines()
-        self.assertEqual(lines[:2], ["source\tD:/root", "game\tHub"])
-        self.assertTrue(lines[2].startswith("resolve\t"), lines[2])
-        return {fields[1]: fields for fields in (line.split("\t") for line in lines[3:])}
+        text = make_table_lines(list_manifest, context, resolve_build_modules(list_manifest, context))
+        self.assertTrue(text[0].startswith("resolve\t"), text[0])
+        return {fields[1]: fields for fields in (line.split("\t") for line in text[1:])}
 
     def test_table_orders_by_load_and_records_server_reasons(self) -> None:
         fields = self.module_columns(self.MANIFESTS)
         self.assertEqual(list(fields), ["Base", "SWGame", "Ui", "Off"])
         self.assertEqual({len(value) for value in fields.values()}, {10})
         self.assertEqual(fields["Ui"][6:9], ["Base", "", "not built for the Server target"])
+
+    def test_header_quotes_each_line_and_static_builds_have_no_table(self) -> None:
+        text = make_header_text(['module\ta "b" C:\\d'])
+        self.assertIn('"module\\ta \\"b\\" C:\\\\d",', text)
+        context = BuildModuleContext("Windows", "Shipping", "Client", "Hub", "DX12", "RHI_DX12")
+        self.assertEqual(make_table_lines(self.MANIFESTS, context, resolve_build_modules(self.MANIFESTS, context)), [])
 
     def test_toggle_overrides_the_project(self) -> None:
         fields = self.module_columns(apply_toggle(self.MANIFESTS, "Off=on"))

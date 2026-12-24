@@ -38,7 +38,7 @@ DIR_LOCAL_STATE = DIR_BUILD + "/" + DIR_LOCAL_STATE_NAME
 # 에디터가 쓰는 상태 폴더(프로젝트 루트 기준). 에디터는 소스 트리에서만 돈다.
 DIR_EDITOR_STATE = "Editor"
 DIR_LOCAL_STATE_EDITOR = DIR_LOCAL_STATE + "/" + DIR_EDITOR_STATE
-# 게임 프리셋 폴더: 게임마다 `<게임>.json` 하나(팩 루트, 시작 씬은 팩의 gamesettings). Dev 는 빌드의 활성 게임(모듈 표의 `game` 줄), Shipping 은 구운 게임의 것을 쓴다.
+# 게임 프리셋 폴더: 게임마다 `<게임>.json` 하나(팩 루트, 시작 씬은 팩의 gamesettings). 실행은 구운 게임 이름(`config::kGameName`)의 것을 쓴다.
 DIR_RUNTIME_GAME_PRESET = "Config/Game"
 # 하나뿐인 게임의 이름(Source/Game/Samples · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).
 # 게임을 인자 · 캐시 옵션으로 받는 명령은 없다. 모두 이 값을 쓴다.
@@ -63,13 +63,9 @@ ALL_PRESETS: tuple[str, ...] = (DEBUG_PRESET, RELEASE_PRESET, SANITIZER_PRESET, 
 DIR_RUNTIME_PLATFORM_CONFIG = "Config/Platform"
 # 전용 서버 운영 설정 폴더 — `<게임>.json`(ServerConfig). Shipping 도 굽지 않고 디스크에서 읽는다.
 DIR_RUNTIME_SERVER_PRESET = "Config/Server"
-# 빌드의 활성 게임 이름을 담는 파일(Dev, `Bin/Modules/<이 이름>`) — `GameSelection` 이 읽는다. 엔진 TU 에 게임 이름을 굽지 않으려고 파일로 둔다.
-FILE_MODULE_TABLE = "ModuleTable.txt"
 # 모듈 빌드 성공 스탬프(Dev, `Bin/Modules/<이 이름>`) — 빌드가 동적 모듈을 모두 링크한 뒤에만 다시 쓴다(`sw_add_module_build_stamp`).
 # 바깥 빌드(터미널 · IDE)의 모듈 변경은 `ModuleHotReloadManager` 가 이 파일이 바뀔 때만 올린다(반쯤 링크된 집합을 올리지 않는다).
 FILE_MODULE_BUILD_MARKER = "ModuleBuild.stamp"
-# 이 빌드의 소스 트리 루트(절대 경로 한 줄)를 담는 파일(`Bin/<이 이름>`). configure 가 쓰고 `ProcessRoots::findSourceTreeRoot` 가 읽는다.
-# 패키지는 베끼지 않으므로(`build_package.py`) 없으면 배포본이다. 위쪽 폴더의 빌드 파일 이름으로 소스 트리를 짐작하지 않는다.
 # 사람이 쓰는 에디터 도구 값 — 기본값과 다른 값이 있을 때만 만든다(없으면 기본값).
 FILE_RUNTIME_EDITOR_TOOL_DEFAULTS = "Config/Editor/EditorToolDefaults.json"
 # 개발 전용 소스 자리(Dev · Editor 종류) 표. CMake(SourceFolderTable.cmake) · 생성기 · 린트 · 층 표가 이 한 파일을 읽는다.

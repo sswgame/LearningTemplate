@@ -40,26 +40,16 @@ namespace sw::editor
 
     void ModulesPanel::onPanelOpened()
     {
-        // 카탈로그는 처음 열 때 한 번 읽는다. 다시 연 패널은 앞 결과를 그대로 쓴다(새로 고침은 단추).
+        // 카탈로그는 처음 열 때 한 번 읽는다. 표는 빌드가 실행 파일에 넣은 것이라 다시 읽을 것이 없다.
         if ( _model.isReady() == false )
-            _model.requestReload();
+            _model.applyModuleTable( ModuleCatalog::getBuildTableText() );
     }
 
     void ModulesPanel::drawContent()
     {
-        _model.pollReload();
-        if ( _model.isReady() == false )
-        {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSettings", "ReadingModules" ) );
-            return;
-        }
         if ( _model.getLoadError().empty() == false )
         {
             EditorThemeUtil::textError( _model.getLoadError().c_str() );
-            // 매니페스트를 고친 뒤 다시 읽을 길이 있어야 한다 — 없으면 오류가 다시 시작할 때까지 남는다.
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
-                _model.requestReload();
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "RefreshModules" ) );
             return;
         }
         if ( _model.hasChangedSinceStart() )
@@ -68,10 +58,6 @@ namespace sw::editor
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Build" ), SW_LOCKEY( "EditorSettings", "BuildModules" ) ) ) )
                 (void)ModulesViewModel::requestBuildAll(); // 막혀 있으면 빌드 상태 표시가 알린다
         }
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
-            _model.requestReload();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "RefreshModules" ) );
-        ImGui::SameLine();
         EditorWidgets::drawSearchField( "##ModuleFilter", _filter, SW_LOCKEY( "EditorSettings", "SearchModulesHint" ), EditorWidth::fill(), false, "modules.search" );
         drawFilters();
         const EditorListFilter filter{ _filter.c_str() };

@@ -69,7 +69,7 @@ namespace sw
         /**
          * @brief 호스트 모듈이 매니페스트를 읽고, 적재기가 타입 공급자 모듈(GameFramework, 키트, SWGame)의 라이브러리를 올려 그 타입을 등록합니다. 인스턴스는 만들지 않습니다.
          * @details 기동 단계 `ModuleLoadStage` 의 호스트 로더(`HostLaunch::loadModuleLibraries`)가 부릅니다. 이것이 끝나야 엔진이 씬을 읽습니다. 게임 인스턴스는 그 뒤 `initialize` 가 만듭니다.
-         * @param catalog 모듈 표(`Bin/ModuleTable.txt`)
+         * @param catalog 빌드의 모듈 표
          * @param resolution `catalog.select` 결과
          */
         [[nodiscard]] bool loadModuleLibraries( const ModuleCatalog& catalog, const ModuleResolution& resolution );

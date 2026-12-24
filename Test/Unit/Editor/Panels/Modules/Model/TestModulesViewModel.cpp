@@ -20,7 +20,7 @@ using namespace sw::editor;
 namespace
 {
     /**
-     * @brief 모듈 표를 써서 읽습니다. 프로젝트 + 켜진 키트 둘(`Game_Child` 가 `Game_Base` 에 의존) + 기본 꺼짐입니다.
+     * @brief 모듈 표 글을 읽습니다. 프로젝트 + 켜진 키트 둘(`Game_Child` 가 `Game_Base` 에 의존) + 기본 꺼짐입니다.
      * @details 프로젝트 매니페스트 쓰기는 `applyPendingTo` 로 케이스 폴더에만 한다. `applyPending` 은 소스 트리를 고치므로 부르지 않는다.
      *          미리보기는 생성기를 돌리지 않고 바꾼 뒤의 표를 `showPreview` 에 넘긴다(해석 규칙은 `test_resolve_modules.py` 가 본다).
      */
@@ -31,9 +31,7 @@ namespace
         ModulesViewModelTest()
             : _model{}
         {
-            const AbsolutePath path = test::makeScratchPath( "ModuleTable.txt" );
-            SW_EXPECT_TRUE( FileUtil::writeFile( path, makeTableText( true, false ) ).has_value() );
-            _model.reloadFrom( path );
+            _model.applyModuleTable( makeTableText( true, false ) );
             SW_EXPECT_TRUE_MSG( _model.getLoadError().empty(), _model.getLoadError().c_str() );
         }
 
@@ -107,9 +105,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, ShownRowsRebuildOnlyWhenFiltersOrRowsChang
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.syncShownRows( kitIndex, "Child" ).size() );
     _model.setStateFilter( ModuleStateFilter::Off );
     SW_EXPECT_TRUE( _model.syncShownRows( kitIndex, "Child" ).empty() );
-    const AbsolutePath path = test::makeScratchPath( "ModuleTableReloaded.txt" );
-    SW_EXPECT_TRUE( FileUtil::writeFile( path, makeTableText( false, false ) ).has_value() );
-    _model.reloadFrom( path );
+    _model.applyModuleTable( makeTableText( false, false ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.syncShownRows( kitIndex, "Child" ).size() );
     SW_EXPECT_EQUAL( 4u, _model.getShownRebuildCount() );
 }
@@ -193,11 +189,10 @@ SW_TEST_CASE_F( ModulesViewModelTest, ApplyToUnreadableManifestLeavesNoChangeMar
 // 결함: 읽기에 실패해도 옛 카탈로그의 해석이 남아, 없는 모듈이 켜진 것으로 보였다.
 SW_TEST_CASE_F( ModulesViewModelTest, FailedReloadDropsTheOldResolution )
 {
-    SW_EXPECT_LOG( "File.NotFound" );
     SW_EXPECT_LOG( "ModulesPanel.ModulesCatalogCouldNot" );
     SW_EXPECT_TRUE( _model.getResolution().isActive( "Game_Base" ) );
 
-    _model.reloadFrom( test::makeScratchPath( "NoSuchTable.txt" ) );
+    _model.applyModuleTable( "not a table line\n" );
 
     SW_EXPECT_FALSE( _model.getLoadError().empty() );
     SW_EXPECT_FALSE( _model.getResolution().isActive( "Game_Base" ) );
@@ -208,11 +203,9 @@ SW_TEST_CASE_F( ModulesViewModelTest, FailedReloadDropsTheOldResolution )
 // 결함: "읽었는가" 를 모듈 수로 가려, 빈 목록은 그리기마다 다시 읽었다 — 패널은 `isReady` 가 아닐 때만 요청한다.
 SW_TEST_CASE( ModulesViewModelLoadTest, EmptyTableCountsAsRead )
 {
-    const AbsolutePath path = test::makeScratchPath( "EmptyModuleTable.txt" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, string_view( "game\tHub\n" ) ).has_value() );
     ModulesViewModel model;
     SW_EXPECT_FALSE( model.isReady() );
-    model.reloadFrom( path );
+    model.applyModuleTable( "" );
     SW_EXPECT_TRUE( model.isReady() );
     SW_EXPECT_TRUE( model.getLoadError().empty() );
     SW_EXPECT_EQUAL( size_t{ 0 }, model.getCatalog().getManifestCount() );

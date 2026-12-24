@@ -60,9 +60,6 @@ namespace sw
         // 실패 원인(검색 순서가 없음)은 `initialize` · `readBaseSearchPriority` 가 남겼다. 여기서 다른 원인을 덧붙여 적지 않는다.
         if ( _assetPaths.initialize( readBaseSearchPriority() ) == false )
             return SubsystemInitResult::Failed;
-        // 빌드의 게임을 적는다 — 모듈 카탈로그 · 게임 프리셋을 읽기 전이어야 한다.
-        if ( GameSelection::select() == false )
-            return SubsystemInitResult::Failed;
         _crashHandler.getHandler().setContextValue( CrashContextKey::Game, GameSelection::getName().c_str() );
         return SubsystemInitResult::Succeeded;
     }

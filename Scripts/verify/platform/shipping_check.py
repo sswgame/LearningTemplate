@@ -54,7 +54,7 @@ from common.app_exit_codes import AppExitCode
 from common.condition_wait import wait_until
 from common.http_server import free_port
 from common.exit_code import ExitCode
-from common.project_constants import GAME_NAME, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, SHIPPING_SERVER_PRESET
+from common.project_constants import ENV_SW_USER_DATA_ROOT, GAME_NAME, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, SHIPPING_SERVER_PRESET
 from common.time_limits import read_script_time_limit
 from common.host_platform import executable_name, is_windows_host
 from common.project_paths import get_bin_dir, get_build_dir, is_test_path
@@ -133,6 +133,13 @@ def make_log_path(project_root: Path, preset: str, name: str) -> Path:
     return log_path
 
 
+def make_run_environment(project_root: Path, preset: str) -> dict[str, str] | None:
+    """배포본은 소스 트리를 읽지 않아 사용자 데이터 폴더에 쓴다 — 확인 실행은 빌드 폴더 아래로 돌려 사람의 것을 건드리지 않는다. 개발 프리셋은 그대로(None)다."""
+    if preset not in SHIPPING_PRESETS:
+        return None
+    return {**os.environ, ENV_SW_USER_DATA_ROOT: str(get_build_dir(preset, project_root) / "Testing" / "UserData")}
+
+
 def build_preset(project_root: Path, preset: str) -> bool:
     """프리셋 하나를 구성하고 빌드한다(빌드에 쿠킹이 든다)."""
     for command in (["--preset", preset], ["--build", "--preset", preset]):
@@ -189,7 +196,8 @@ def launch_and_close_app(project_root: Path, name: str, list_extra: list[str], p
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
         return SmokeResult(f"{name} ({preset})", log_path, False, f"{executable} is missing")
-    process = spawn_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), *list_extra], cwd=project_root)
+    process = spawn_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), *list_extra], cwd=project_root,
+                            environment=make_run_environment(project_root, preset))
     if wait_until_app_ready(process, start_seconds) is False:
         if process.poll() is not None:
             return SmokeResult(name, log_path, False, f"exited early with {process.returncode}")
@@ -229,7 +237,8 @@ def run_replay_record(project_root: Path) -> SmokeResult:
     replay_path = find_replay_path(project_root)
     replay_path.unlink(missing_ok=True)  # 지난 실행의 파일을 이번 기록으로 읽지 않게
     result = run_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), app_arguments.option("replayRecord", replay_path),
-                          app_arguments.option("replayRecordTicks", REPLAY_RECORD_TICKS)], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS)
+                          app_arguments.option("replayRecordTicks", REPLAY_RECORD_TICKS)], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS,
+                         environment=make_run_environment(project_root, preset))
     written = replay_path.is_file() and replay_path.stat().st_size > 0
     passed = result.launched and not result.timed_out and result.return_code == AppExitCode.Passed and written
     reason = "timed out" if result.timed_out else f"exit code {result.return_code}"
@@ -248,7 +257,8 @@ def run_replay_app(project_root: Path, name: str, replay_path: Path, expected_co
     if replay_path.is_file() is False:
         return SmokeResult(name, log_path, False, f"{replay_path} is missing (the ReplayRecord line writes it)")
     result = run_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), app_arguments.option("replay", replay_path),
-                          app_arguments.flag("replayExit")], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS)
+                          app_arguments.flag("replayExit")], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS,
+                         environment=make_run_environment(project_root, preset))
     log_text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
     list_missing = [text for text in list_expected_error if text not in log_text]
     passed = result.launched and not result.timed_out and result.return_code == expected_code and not list_missing
@@ -335,7 +345,7 @@ def run_server(project_root: Path) -> SmokeResult:
     config_path, ops_port = write_server_config_with_ops_port(project_root, log_path)
     creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP if is_windows_host() else 0
     process = spawn_process([executable, app_arguments.option("log-file", log_path), app_arguments.option("server-config", config_path)], cwd=project_root,
-                            creationflags=creation_flags)
+                            environment=make_run_environment(project_root, preset), creationflags=creation_flags)
     if wait_until(lambda: is_server_ready(ops_port), START_TIMEOUT_SECONDS, stop=lambda: process.poll() is not None) is False:
         if process.poll() is not None:
             return SmokeResult("Server", log_path, False, f"exited early with {process.returncode}")
@@ -360,7 +370,7 @@ def run_dev_arguments_rejected(project_root: Path) -> SmokeResult:
         return SmokeResult("DevArguments", log_path, False, f"{executable} is missing")
     list_rejected = app_arguments.read_shipping_rejected_arguments()
     result = run_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), *list_rejected], cwd=project_root,
-                         timeout_seconds=EXIT_TIMEOUT_SECONDS)
+                         timeout_seconds=EXIT_TIMEOUT_SECONDS, environment=make_run_environment(project_root, preset))
     # 명령줄 오류는 로거보다 먼저라 표준 오류로 간다 — 그 글을 이 실행의 로그로 남겨 아래 줄 모음이 읽게 한다.
     log_path.write_text(result.stderr + result.stdout, encoding="utf-8")
     list_accepted = [argument for argument in list_rejected if f"{UNKNOWN_ARGUMENT_ERROR} {argument.split('=', 1)[0]} (" not in result.stderr]
