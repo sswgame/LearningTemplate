@@ -40,6 +40,12 @@ KEPT = "kept"   # inspect 줄 종류 — 예외 칸이 판정을 막았다(기�
 NO_HEADER = "noHeader:"   # inspect 줄 종류 앞머리 — 짝 헤더가 없을 때만 남는 .cpp 줄(`FolderLayoutRule.resolve_rows`)
 #: 진입점 — 테스트 자식 프로세스 역할(`SW_TEST_CHILD_ROLE`)도 테스트 실행기가 부르는 진입점이다
 ENTRY_POINT = re.compile(r"\b(?:w?main|WinMain|wWinMain|android_main)\s*\(|\bSW_TEST_(?:CASE(?:_\w+)?|CHILD_ROLE)\s*\(")
+# 이름을 박은 정규식은 파일마다 새로 컴파일된다(파일 줄기가 저마다 다르다) — 선언 이름을 모두 모아 집합으로 묻는다
+DECLARED_CHAIN = re.compile(r"\b(?:class|struct|union|enum(?:\s+class|\s+struct)?|namespace)\s+(?:(?:SW_\w+(?:\s*\([^)]*\))?|alignas\s*\([^)]*\)|\[\[[^\]]*\]\])\s+)*((?:\w+::)*\w+)")
+USING_ALIAS = re.compile(r"\busing\s+(\w+)\s*=")
+TRAILING_ALIAS = re.compile(r"\btypedef\b[^;]*?\b(\w+)\s*;")
+CONSTANT_NAMESPACE = re.compile(r"\bnamespace\s+(?:\w+::)*constant\b")
+MEMBER_OWNER = re.compile(r"\b(\w+)::")
 TARGET_FOLDER_TABLE = "Config/Rules/Build/TargetFolders.json"
 #: (표, 칸, 그 칸이 여는 폴더 이름) — ExcludedSources.cmake 의 `sw_read_source_folder_table`(SourceFolderTable.cmake) 호출과 같은 넷
 SOURCE_FOLDER_SECTIONS = ((DEV_FOLDERS_FILE, "_devFolderAllowed", "Dev"), (TARGET_FOLDER_TABLE, "_clientOnlyFolders", "Client"),
@@ -77,13 +83,19 @@ def is_main_type_target(path: str) -> bool:
             and not stem.endswith(MAIN_TYPE_SKIP_SUFFIXES) and not is_online_kit_types(path))
 
 
+def collect_declared_names(code: str) -> set[str]:
+    """글이 선언하는 형식 · 이름공간 · 별칭 이름(`A::B` 는 둘 다)."""
+    set_name = {part for chain in DECLARED_CHAIN.findall(code) for part in chain.split("::")}
+    set_name.update(USING_ALIAS.findall(code))
+    set_name.update(TRAILING_ALIAS.findall(code))
+    return set_name
+
+
 def declares_main_type(stem: str, code: str) -> bool:
     """헤더 글이 형식 · 이름공간 · 별칭 @p stem 을 선언하는가. `<X>Constants.h` 는 층의 상수 이름공간 `constant` 가 주인이다(`_bannedFileStems` 의 Defines 안내가 가리키는 자리)."""
-    if stem.endswith("Constants") and re.search(r"\bnamespace\s+(?:\w+::)*constant\b", code):
+    if stem.endswith("Constants") and CONSTANT_NAMESPACE.search(code):
         return True
-    name = re.escape(stem)
-    return re.search(rf"\b(?:class|struct|union|enum(?:\s+class|\s+struct)?|namespace)\s+(?:(?:SW_\w+(?:\s*\([^)]*\))?|alignas\s*\([^)]*\)|\[\[[^\]]*\]\])\s+)*(?:\w+::)*{name}\b"
-                     rf"|\busing\s+{name}\s*=|\btypedef\b[^;]*\b{name}\s*;", code) is not None
+    return stem in collect_declared_names(code)
 
 
 def defines_owner_members(stem: str, code: str) -> bool:
@@ -92,7 +104,7 @@ def defines_owner_members(stem: str, code: str) -> bool:
         return True
     words = split_words(stem)
     set_owner = {"".join(words[:count]) for count in range(1, len(words) + 1)} | {"".join(words[count:]) for count in range(len(words))}
-    return any(re.search(rf"\b{re.escape(owner)}::", code) for owner in set_owner)
+    return not set_owner.isdisjoint(MEMBER_OWNER.findall(code))
 
 
 def find_main_type_problem(path: str, code: str, has_header: bool, registration_suffixes: Sequence[str] = ()) -> str | None:
