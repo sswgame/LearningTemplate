@@ -733,7 +733,7 @@ namespace sw
             _objectDataLayerTable.erase( objectID );
             GameObject* pGo = _objectManager->findGameObjectByID( objectID );
             if ( pGo != nullptr )
-                _objectManager->destroyGameObject( pGo );
+                _objectManager->removeGameObject( pGo, ObjectRemovalKey{} );
         }
     }
 
@@ -1569,7 +1569,7 @@ namespace sw
         for ( GameObject* pSceneObject : listSceneObject )
         {
             if ( pSceneObject != nullptr )
-                _objectManager->destroyGameObject( pSceneObject );
+                _objectManager->removeGameObject( pSceneObject, ObjectRemovalKey{} );
         }
     }
 

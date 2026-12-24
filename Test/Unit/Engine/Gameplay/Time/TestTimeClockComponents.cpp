@@ -185,7 +185,7 @@ SW_TEST_CASE( RewindComponentTest, RewindingPastSpawnRemovesTheObject )
     GameObject* pObject = manager.createGameObject( hashed_string( "Bolt" ) );
     pObject->addComponent<SceneComponent>();
     TimeClockComponent* pClock = pObject->addComponent<TimeClockComponent>();
-    pObject->addComponent<RewindComponent>()->setUndoLifetime( false, true );
+    pObject->addComponent<RewindComponent>()->setUndoLifetime( true, true ); // 파괴를 맡는 오브젝트도 태어나기 전이면 정말 지운다
     const uint64 objectID = pObject->getObjectID();
     for ( int32 index = 0; index < 3; ++index )
     {
@@ -197,6 +197,46 @@ SW_TEST_CASE( RewindComponentTest, RewindingPastSpawnRemovesTheObject )
         manager.update( GameSeconds{ 0.1f } );
     }
     SW_EXPECT_TRUE( manager.findGameObjectByID( objectID ) == nullptr );
+}
+
+/** @brief [RewindComponentTest] 매니저의 파괴 입구(포인터 · 핸들 · 목록)는 모두 파괴를 맡기고, 열쇠를 든 제거와 플레이를 끝낸 뒤의 파괴는 곧바로 지웁니다. */
+SW_TEST_CASE( RewindComponentTest, EveryDestroyEntryIsUndoable )
+{
+    struct RemovalAccess : private KeyIssuer<ObjectRemovalKey>
+    {
+        static void remove( GameObjectManager& manager, GameObject* pObject ) { manager.removeGameObject( pObject, issueKey() ); }
+    };
+
+    GameObjectManager manager;
+    GameObject*       arrObject[5]{};
+    RewindComponent*  arrRewind[5]{};
+    uint64            arrObjectID[5]{};
+    for ( int32 index = 0; index < 5; ++index )
+    {
+        arrObject[index] = manager.createGameObject( hashed_string( "Crate" ) );
+        arrRewind[index] = arrObject[index]->addComponent<RewindComponent>();
+        arrRewind[index]->setUndoLifetime( true, false );
+        arrObjectID[index] = arrObject[index]->getObjectID();
+    }
+    manager.beginPlay();
+    manager.update( GameSeconds{ 0.1f } );
+
+    manager.destroyGameObject( arrObject[0] );
+    manager.destroyGameObject( arrObject[1]->getHandle() );
+    vector<GameObjectHandle> listHandle{ arrObject[2]->getHandle() };
+    manager.destroyGameObjects( listHandle );
+    RemovalAccess::remove( manager, arrObject[3] );
+    manager.update( GameSeconds{ 0.1f } );
+    for ( int32 index = 0; index < 3; ++index )
+    {
+        SW_EXPECT_TRUE( arrRewind[index]->isRetired() );
+    }
+    SW_EXPECT_TRUE( manager.findGameObjectByID( arrObjectID[3] ) == nullptr );
+
+    manager.endPlay();
+    manager.destroyGameObject( arrObject[4] );
+    manager.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_TRUE( manager.findGameObjectByID( arrObjectID[4] ) == nullptr );
 }
 
 SW_TEST_FILE_END()

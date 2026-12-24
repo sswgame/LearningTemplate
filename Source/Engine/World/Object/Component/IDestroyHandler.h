@@ -1,6 +1,6 @@
 /**
  * @file IDestroyHandler.h
- * @brief 게임플레이가 부른 파괴(`GameObject::destroy`)를 컴포넌트가 대신 맡는 리플렉션 인터페이스입니다.
+ * @brief 게임플레이의 파괴(`GameObjectManager::destroyGameObject`)를 컴포넌트가 대신 맡는 리플렉션 인터페이스입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -12,7 +12,8 @@ namespace sw
     /**
      * @class IDestroyHandler
      * @brief 파괴를 되돌릴 수 있게 오브젝트를 남겨 두는 계약입니다(되감기의 파괴 취소).
-     * @details `GameObject::destroy` 만 묻습니다. 씬 비우기 · 스트리밍 · 에디터가 쓰는 `GameObjectManager::destroyGameObject` 는 묻지 않고 곧바로 없앱니다.
+     * @details `GameObjectManager::destroyGameObject`(과 `GameObject::destroy`)가 대상 하나에 묻습니다. 함께 지워지는 자식에는 묻지 않습니다. 씬 비우기 · 스트리밍 · 에디터는
+     *          `removeGameObject`(열쇠 `ObjectRemovalKey`)로 묻지 않고 없앱니다.
      */
     REFLECT( Interface, Category = "Gameplay", DisplayName = "Destroy Handler", Tooltip = "Keeps a destroyed object around so the destruction can be undone" )
     struct SW_API IDestroyHandler

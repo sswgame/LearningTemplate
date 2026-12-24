@@ -30,6 +30,7 @@
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/IDestroyHandler.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/Component/SceneMoveDispatch.h"
@@ -612,12 +613,22 @@ namespace sw
 
     void GameObjectManager::destroyGameObject( GameObject* pTarget )
     {
+        if ( pTarget == nullptr )
+            return;
+        const IDestroyHandler* pHandler = pTarget->findTickSafeInterface<IDestroyHandler>();
+        if ( pHandler != nullptr && pHandler->handleDestroy() )
+            return;
         _pState->_registry.destroyGameObject( pTarget );
     }
 
     void GameObjectManager::destroyGameObject( GameObjectHandle handle )
     {
-        _pState->_registry.destroyGameObject( _pState->_registry.resolveGameObject( handle ) );
+        destroyGameObject( _pState->_registry.resolveGameObject( handle ) );
+    }
+
+    void GameObjectManager::removeGameObject( GameObject* pTarget, const ObjectRemovalKey& /*key*/ )
+    {
+        _pState->_registry.destroyGameObject( pTarget );
     }
 
     void GameObjectManager::destroyGameObjects( vector<GameObjectHandle>& inoutListHandle )

@@ -3,6 +3,7 @@
 #include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Scene/EditorObjectRemoval.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -136,7 +137,7 @@ namespace sw
                 if ( pTarget == nullptr )
                     return;
                 notify( context, pTarget->getObjectID(), ObjectEditKind::Destroyed );
-                pScene->getObjectManager()->destroyGameObject( pTarget );
+                editor::EditorObjectRemoval::remove( *pScene->getObjectManager(), pTarget );
             }
 
             /** @brief 스냅샷으로 오브젝트를 원래 id 로 복원합니다. 그래야 그 오브젝트 · 컴포넌트를 가리키던 핸들이 이어진다(데이터 단계). */

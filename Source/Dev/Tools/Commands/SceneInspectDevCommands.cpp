@@ -198,7 +198,7 @@ namespace sw
                 GameObject* const pObject = *found;
                 if ( pObject->getMutableManager() == nullptr )
                     return DevCommandFailure::makeFormat( "'%#' has no manager", listArgument[0] );
-                pObject->destroy(); // 게임플레이의 파괴와 같은 길(되감기가 받을 수 있다)
+                pObject->destroy();
                 return DevCommandReply::okFormat( "destroyed %#", listArgument[0] );
             }
         };

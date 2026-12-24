@@ -57,8 +57,8 @@ namespace sw
     {
         if ( _bUndoDestroy == SW_FALSE || _pManager == nullptr )
             return false;
-        // 틱이 돌지 않으면 요청을 받을 곳이 없어 파괴가 사라진다
-        const bool bWillTick = hasBegunPlay() && isActiveInHierarchy();
+        // 틱이 돌지 않으면 요청을 받을 곳이 없어 파괴가 사라진다. 플레이를 끝내는 중의 파괴도 같다(매니저 깃발이 컴포넌트 `onEndPlay` 보다 먼저 내려간다)
+        const bool bWillTick = _pManager->hasBegunPlay() && hasBegunPlay() && isActiveInHierarchy();
         if ( bWillTick == false )
             return false;
         // 권한이 없는 월드는 되감지 않으므로 평소대로 지운다
@@ -183,14 +183,14 @@ namespace sw
             // 기록이 없으면(꺼 둔 채 저장해 다시 읽었다) 되돌릴 것이 없다
             if ( _history.getFrameCount() == 0 )
             {
-                _pManager->destroyGameObject( &getOwner() );
+                _pManager->removeGameObject( &getOwner(), ObjectRemovalKey{} );
                 return;
             }
             if ( rewound <= Duration::zero() )
             {
                 _retiredTime += delta;
                 if ( _retiredTime >= _historyLength )
-                    _pManager->destroyGameObject( &getOwner() ); // 되감을 수 있는 시간이 지났다
+                    _pManager->removeGameObject( &getOwner(), ObjectRemovalKey{} ); // 되감을 수 있는 시간이 지났다
                 return;
             }
             if ( _pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
@@ -268,7 +268,7 @@ namespace sw
         const bool bMayDestroy  = _bUndoSpawn == SW_TRUE && rewound > Duration::zero(); // 예산이 바닥나면 지우지 않는다
         if ( bBeforeSpawn && bMayDestroy )
         {
-            _pManager->destroyGameObject( &getOwner() );
+            _pManager->removeGameObject( &getOwner(), ObjectRemovalKey{} );
             return;
         }
         if ( bBlocked )
