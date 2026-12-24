@@ -123,8 +123,9 @@ namespace sw::editor
         PROPERTY( Transient )
         vector<ServiceAuditEntry> _listAudit;
         PROPERTY( Transient )
-        vector<RecordedReply> _listRecorded;
-        UnixMilliseconds      _now;
-        AdminRole             _actingRole;
+        vector<RecordedReply>  _listRecorded;
+        UnixMilliseconds       _now;
+        AdminRole              _actingRole;
+        AdminSanctionRoleTable _sanctionRole; ///< 서버 설정이 없어 개발용 기본 표다
     };
 } // namespace sw::editor

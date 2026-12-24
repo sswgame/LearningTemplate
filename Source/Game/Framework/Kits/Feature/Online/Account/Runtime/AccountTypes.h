@@ -15,6 +15,7 @@
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
+#include "Game/Framework/Runtime/Online/Sanction/ServiceSanctionState.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -114,6 +115,8 @@ namespace sw
         ProviderRejected,    ///< 제공자가 티켓을 거절했다. 서명, 만료, 대상이 틀린 경우이다
         LastLoginMethod,     ///< 연동 해제에서 마지막 로그인 수단은 해제할 수 없다
         NotLinked,           ///< 연동 해제에서 이 계정에 그 제공자가 연동돼 있지 않다
+        NotSanctioned,       ///< 이의 신청에서 그 종류의 제재가 걸려 있지 않다
+        AppealLimitReached,  ///< 이 제재의 이의 신청 횟수를 다 썼다
         Count
     };
 
@@ -135,6 +138,24 @@ namespace sw
         Administrative, ///< 운영자나 게임이 끊었다(`revokeAccountSessions`)
         Sanctioned,     ///< 정지 또는 영구 정지가 걸렸다
         AccountDeleted  ///< 계정 삭제를 요청했다
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 계정이 스스로 조회하는 걸린 제재 하나입니다. */
+    REFLECT()
+    struct AccountSanctionView
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = ServiceSanctionState::kMaxReasonCodeSize )
+        string _reasonCode{};
+        PROPERTY( Name = "_untilMs" )
+        UnixMilliseconds _until{}; ///< 영구 정지는 `ServiceSanctionState::kPermanent`
+        PROPERTY()
+        int32 _appealCount{ 0 };
+        PROPERTY()
+        ServiceSanctionKind _kind{ ServiceSanctionKind::ChatMute };
     };
 } // namespace sw
 

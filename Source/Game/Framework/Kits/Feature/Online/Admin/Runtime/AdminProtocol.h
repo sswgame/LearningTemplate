@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
@@ -61,7 +62,7 @@ namespace sw
         None = 0,
         Viewer,   ///< 조회, 감사 기록과 신고 열람이 가능하다
         Support,  ///< Viewer 권한에 채팅 금지와 신고 처리가 더해진다
-        Operator, ///< Support 권한에 지급, 회수, 정지, 우편이 더해진다
+        Operator, ///< Support 권한에 지급, 회수, 정지, 매칭 제한, 우편이 더해진다
         Super,    ///< Operator 권한에 영구 정지, 일괄 지급, 전체 우편, 권한 부여가 더해진다
         Count
     };
@@ -270,6 +271,9 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 제재 종류마다 그 제재를 걸거나 풀 수 있는 가장 낮은 등급입니다. 서버는 키트 설정에서 채웁니다. */
+    using AdminSanctionRoleTable = EnumArray<ServiceSanctionKind, AdminRole>;
+
     /**
      * @struct AdminProtocol
      * @brief GM 명령의 메시지 타입 목록, 등록 항목, 상한, 등급 테이블입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.
@@ -292,8 +296,10 @@ namespace sw
         static constexpr int32           kMaxMessageKeySize  = 64;
         static constexpr int32           kMaxEventIDSize     = 48;
 
-        /** @brief 명령에 필요한 등급을 반환합니다. 제재는 종류에 따라 다릅니다. 모르는 메서드는 `Count` 이며 누구도 가질 수 없는 등급입니다. */
-        static AdminRole getRequiredRole( uint16 method, ServiceSanctionKind sanctionKind );
+        /** @brief 명령에 필요한 등급을 반환합니다. 모르는 메서드와 제재(`SetSanction` — 등급 표가 필요하다)는 `Count` 이며 누구도 가질 수 없는 등급입니다. */
+        static AdminRole getRequiredRole( uint16 method );
+        /** @brief `getRequiredRole` 에 제재를 더한 판입니다. 제재는 @p table 의 종류별 등급이고, 표에 없는 종류는 Super 입니다(형식 검사가 뒤에서 거절한다). */
+        static AdminRole getRequiredRole( uint16 method, ServiceSanctionKind sanctionKind, const AdminSanctionRoleTable& table );
         /** @brief 등급 @p role 이 등급 @p required 인 명령을 쓸 수 있으면 true 입니다. 모르는 명령(`Count`)은 누구도 쓸 수 없습니다. 서버와 메모리 제공자가 같이 씁니다. */
         static bool isRoleAllowed( AdminRole role, AdminRole required ) { return required < AdminRole::Count && role >= required; }
         /** @brief 상태를 바꾸는 명령의 메모(처리 근거)로 받을 수 있으면 true 입니다(비지 않고 `kMaxMemoSize` 이하). */

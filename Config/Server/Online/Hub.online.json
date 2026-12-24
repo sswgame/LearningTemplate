@@ -33,7 +33,7 @@
     "_publicAddress": "127.0.0.1",
     "_mapKit": {
         "account": {
-            "_login": { "_sessionLifetime": 43200000, "_reconnectGrace": 120000, "_tombstoneLifetime": 600000, "_ticketLifetime": 60000, "_lockout": 300000, "_attemptRefill": 2000, "_deletionGrace": 2592000000, "_revocationScan": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5, "_accountLockout": 900000, "_maxAccountFailedCount": 20, "_familiarLocationLifetime": 2592000000, "_addressLockout": 3600000, "_maxAddressAttemptCount": 300, "_attemptBurst": 10, "_maxConcurrentPasswordHashes": 2, "_maxQueuedPasswordHashes": 64, "_sharedAttemptLimit": 60, "_sharedAttemptSpan": 60, "_loginNonceLifetime": 300 },
+            "_login": { "_sessionLifetime": 43200000, "_reconnectGrace": 120000, "_tombstoneLifetime": 600000, "_ticketLifetime": 60000, "_lockout": 300000, "_attemptRefill": 2000, "_deletionGrace": 2592000000, "_revocationScan": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5, "_accountLockout": 900000, "_maxAccountFailedCount": 20, "_familiarLocationLifetime": 2592000000, "_addressLockout": 3600000, "_maxAddressAttemptCount": 300, "_attemptBurst": 10, "_maxConcurrentPasswordHashes": 2, "_maxQueuedPasswordHashes": 64, "_sharedAttemptLimit": 60, "_sharedAttemptSpan": 60, "_loginNonceLifetime": 300, "_maxAppealCount": 3, "_appealSessionLifetime": 600000 },
             "_server": { "_deleteInterval": 60000, "_refreshInterval": 10000, "_refreshCount": 64, "_deleteCount": 32, "_presence": { "_ttl": 60000, "_refreshInterval": 30000 } },
             "_expiredSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
             "_bLightPasswordHash": true,
@@ -47,6 +47,18 @@
                     "_password": "hub_dev2_pw"
                 }
             ]
+        },
+        "admin": {
+            "_listSeedAdmin": [],
+            "_supportMaxSanctionDays": 7,
+            "_operatorMaxSanctionDays": 30,
+            "_operatorMaxMatchBanHours": 24,
+            "_chatMuteRole": "Support",
+            "_suspendRole": "Operator",
+            "_banRole": "Super",
+            "_matchBanRole": "Operator",
+            "_operatorMaxGrantAmount": 10000,
+            "_superMaxGrantAmount": 1000000
         },
         "chat": {
             "_maxQueuedHistory": 4096,
@@ -101,7 +113,7 @@
         },
         "matchmaking": {
             "_maxPartySize": 4,
-            "_partyLobby": { "_partyTTL": 1800000, "_lobbyTTL": 7200000, "_inviteTTL": 300000 },
+            "_partyLobby": { "_partyTTL": 1800000, "_lobbyTTL": 7200000, "_inviteTTL": 300000, "_minKickVote": 2, "_maxLobbyBan": 64 },
             "_queue": { "_leaseTTL": 10000, "_leaseRenew": 3000, "_noServerGiveUp": 30000, "_resultGrace": 10000, "_ratingWait": 3000 },
             "_agent": { "_expectTTL": 120000, "_recordRefresh": 1000, "_maxRecordCount": 256 },
             "_catalog": "guid:8fc2e4302aaac1d942a6b0ee213e4237",

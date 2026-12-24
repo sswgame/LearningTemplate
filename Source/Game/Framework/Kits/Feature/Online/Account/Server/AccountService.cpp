@@ -15,6 +15,7 @@ namespace sw
         , _mapAccountToSession{}
         , _mapAccountToReasonCode{}
         , _mapLoginConnectionToCall{}
+        , _mapConnectionToAppeal{}
         , _listCompletionScratch{}
         , _listEventScratch{}
         , _metricRegistry{ metricRegistry }
@@ -50,6 +51,7 @@ namespace sw
         _mapAccountToSession.clear();
         _mapAccountToReasonCode.clear();
         _mapLoginConnectionToCall.clear();
+        _mapConnectionToAppeal.clear();
         detachHost();
         _presence.shutdown();
         _pLoginLogic = nullptr;
@@ -76,6 +78,7 @@ namespace sw
             (void)fail( call, OnlineError::kInvalidRequest );
             return false;
         }
+        _mapConnectionToAppeal.erase( context._connection.packed() ); // 새 로그인 시도는 앞 계정의 이의 신청 자격을 거둔다
         trackLogin( call._callID, PendingCall{ context._connection, SW_TRUE } );
         _mapLoginConnectionToCall.emplace( context._connection.packed(), call._callID );
         return true;
@@ -191,6 +194,39 @@ namespace sw
             _pLoginLogic->cancelDeletion( *pToken, context._now, call._callID );
     }
 
+    AccountID AccountService::findAppealAccount( const OnlineCallContext& context ) const
+    {
+        if ( context._accountID != kInvalidAccountID )
+            return context._accountID; // 로그인한 계정(채팅 금지 · 매칭 제한)은 제 계정이다
+        const auto appealIt = _mapConnectionToAppeal.find( context._connection.packed() );
+        const bool bGranted = appealIt != _mapConnectionToAppeal.end() && context._now < appealIt->second._expiry;
+        return bGranted ? appealIt->second._accountID : kInvalidAccountID;
+    }
+
+    void AccountService::handleCall( OnlineServerCall<AccountMethod::SubmitAppeal> call, const OnlineCallContext& context, const AccountAppealRequest& request )
+    {
+        const AccountID accountID = findAppealAccount( context );
+        if ( accountID == kInvalidAccountID )
+        {
+            (void)fail( call, OnlineError::kUnauthenticated );
+            return;
+        }
+        trackLogin( call._callID, PendingCall{ context._connection, SW_FALSE } );
+        _pLoginLogic->submitAppeal( accountID, request._kind, request._text, context._remoteKey, context._now, call._callID );
+    }
+
+    void AccountService::handleCall( OnlineServerCall<AccountMethod::ReadSanctions> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    {
+        const AccountID accountID = findAppealAccount( context );
+        if ( accountID == kInvalidAccountID )
+        {
+            (void)fail( call, OnlineError::kUnauthenticated );
+            return;
+        }
+        trackLogin( call._callID, PendingCall{ context._connection, SW_FALSE } );
+        _pLoginLogic->readSanctions( accountID, context._remoteKey, context._now, call._callID );
+    }
+
     void AccountService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         _now = now;
@@ -238,9 +274,13 @@ namespace sw
 
     void AccountService::onConnectionClosed( OnlineServiceHost& /*host*/, StreamConnectionHandle connection )
     {
+        _mapConnectionToAppeal.erase( connection.packed() );
         const auto loginIt = _mapLoginConnectionToCall.find( connection.packed() );
-        if ( loginIt != _mapLoginConnectionToCall.end() && _pLoginLogic != nullptr )
-            _pLoginLogic->abandonRequest( loginIt->second ); // 완료는 그대로 와서 이 표를 비운다(`handleCompletion`)
+        if ( loginIt == _mapLoginConnectionToCall.end() )
+            return;
+        if ( _pLoginLogic != nullptr )
+            _pLoginLogic->abandonRequest( loginIt->second );
+        _mapLoginConnectionToCall.erase( loginIt ); // 닫힌 연결의 늦은 완료는 이의 신청 자격을 남기지 않는다(`handleCompletion`)
     }
 
     void AccountService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )
@@ -282,9 +322,10 @@ namespace sw
 
     void AccountService::handleCompletion( OnlineServiceHost& host, const PendingCall& call, const LoginCompletion& completion )
     {
-        const uint64 callID = completion._requestTag;
-        if ( call._bLogin == SW_TRUE )
-            _mapLoginConnectionToCall.erase( call._connection.packed() );
+        const uint64 callID          = completion._requestTag;
+        const bool   bConnectionOpen = call._bLogin == SW_TRUE && _mapLoginConnectionToCall.erase( call._connection.packed() ) > 0;
+        if ( bConnectionOpen && completion._suspendedAccountID != kInvalidAccountID )
+            _mapConnectionToAppeal[call._connection.packed()] = AppealGrant{ completion._suspendedAccountID, completion._appealExpiry };
         if ( respondCommonError( callID, completion._result, completion._grant ) )
             return;
 
@@ -305,6 +346,12 @@ namespace sw
             case LoginOperation::IssueLoginNonce:
             {
                 bWritten = AccountProtocol::MessageTypes::write( body, AccountNonceReply{ completion._loginNonce, completion._result._result } );
+                break;
+            }
+            case LoginOperation::SubmitAppeal:
+            case LoginOperation::ReadSanctions:
+            {
+                bWritten = AccountProtocol::MessageTypes::write( body, AccountSanctionReply{ completion._listSanction, completion._maxAppealCount, completion._result._result } );
                 break;
             }
             case LoginOperation::Register:

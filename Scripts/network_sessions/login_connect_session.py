@@ -1,10 +1,12 @@
 """
-여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(OnlineKits F5, ctest `Net.loginConnect.mmo` · `.match` · `.floor` · `.respawn`).
+여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(OnlineKits F5, ctest `Net.loginConnect.mmo` · `.match` · `.floor` · `.respawn` · `.kick` · `.room`).
 
   py -3 -m Scripts login-connect-session mmo --preset Ninja-Release      # 허브 서버(Hub): 첫 접속 → 나감(서버 저장) → 재접속(같은 진행) → 두 클라이언트 함께(폰 복제 · 예측, 회선 흉내)
   py -3 -m Scripts login-connect-session match --preset Ninja-Release    # 접속한 허브 → 매칭 배정 → 매치 서버 → 서버가 점수 제출 → 허브 재접속(서버 둘 · 클라이언트 하나)
   py -3 -m Scripts login-connect-session floor --preset Ninja-Release    # 두 사람이 움직이는 바닥 맵의 매치에서 서로 보고 쏜다(서버 둘 · 클라이언트 둘)
   py -3 -m Scripts login-connect-session respawn --preset Ninja-Release  # 두 사람이 한 매치 서버에서 동시에 둔다: 서로 쏘아(서버 판정) 쓰러짐 → 같은 매치에서 다시 태어남(서버 둘 · 클라이언트 둘)
+  py -3 -m Scripts login-connect-session kick --preset Ninja-Release     # 허브 세션 투표 추방: 두 표 → 사유와 함께 내보냄 → 재입장 거절 → 다른 계정은 들어온다(서버 둘 · 클라이언트 넷)
+  py -3 -m Scripts login-connect-session room --preset Ninja-Release     # 게임 서버의 방장 추방: 로비 → 매치 서버 → 방장이 상대를 내보냄 → 상대는 허브로(서버 둘 · 클라이언트 둘)
 
 준비(`<Bin>/Saved/NetPairRun/` 아래에 쓴다): 서버 설정(빈 게임 포트 · 서비스 포트 · `_bGameConnectTicket`)과 옆 온라인 설정(계정 키트의 개발용 시드 계정 설정 `_listSeedTestAccount`, 게임 접속 조립 `gameConnect`).
 서버는 `-server-config=<경로>` 로 그 설정을 읽고, 클라이언트 시나리오는 주소를 `{gv_onlineServerAddress}`(로그인) · `{gv_gameServerAddress}`(게임)로 받는다.
@@ -90,7 +92,7 @@ def make_account_kit(accounts: tuple[tuple[str, str], ...]) -> dict:
     """계정 키트 설정(@p accounts 는 시드 계정의 이름 · 비밀번호)."""
     return {"_name": "account", "_settings": {
         "_login": {"_sessionLifetime": 43200000, "_reconnectGrace": 120000, "_tombstoneLifetime": 600000, "_ticketLifetime": 60000, "_lockout": 300000, "_attemptRefill": 2000, "_deletionGrace": 2592000000, "_revocationScan": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5, "_accountLockout": 900000, "_maxAccountFailedCount": 20, "_familiarLocationLifetime": 2592000000,
-                   "_addressLockout": 3600000, "_maxAddressAttemptCount": 300, "_attemptBurst": 10, "_maxConcurrentPasswordHashes": 2, "_maxQueuedPasswordHashes": 64, "_sharedAttemptLimit": 1000, "_sharedAttemptSpan": 60, "_loginNonceLifetime": 300},
+                   "_addressLockout": 3600000, "_maxAddressAttemptCount": 300, "_attemptBurst": 10, "_maxConcurrentPasswordHashes": 2, "_maxQueuedPasswordHashes": 64, "_sharedAttemptLimit": 1000, "_sharedAttemptSpan": 60, "_loginNonceLifetime": 300, "_maxAppealCount": 3, "_appealSessionLifetime": 600000},
         "_server": {"_deleteInterval": 60000, "_refreshInterval": 10000, "_refreshCount": 64, "_deleteCount": 32, "_presence": {"_ttl": 60000, "_refreshInterval": 30000}},
         "_expiredSessionTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500},
         "_ticketKeySecretEnvironment": _TICKET_KEY_ENVIRONMENT,
@@ -218,11 +220,20 @@ _FLOOR_SERVER_KIND = "floor"
 _RESPAWN_SCENARIOS = (_scenario("match_respawn_first"), _scenario("match_respawn_second"))
 _FLOOR_SCENARIOS = (_scenario("match_floor_first"), _scenario("match_floor_second"))
 
+# 허브 세션 투표 추방 — 시나리오는 띄우는 차례다. 계정 이름 · 비밀번호는 시나리오의 `hub.online.login` 줄과 같아야 한다.
+_KICK_SCENARIOS = tuple(_scenario(name) for name in ("session_voter1", "session_voter2", "session_target", "session_late"))
+_KICK_ACCOUNTS = tuple((f"hub_kick{number}", f"hub_kick{number}_pw_1") for number in range(1, 5))
+_KICK_REMOVED_ID = "HubKick.Removed"
+_KICK_REFUSED_ID = "HubKick.RejoinRefused"
+_ROOM_SCENARIOS = (_scenario("room_owner"), _scenario("room_guest"))  # 게임 서버의 방장 추방 — 계정은 `_KICK_ACCOUNTS` 의 앞 둘
+
 CTEST_ITEMS = (
     CtestItem(("login-connect-session", "mmo"), 1500, (*_MMO_SCENARIOS, *(scenario for scenario, _ in _MMO_PAWN_CLIENTS))),
     CtestItem(("login-connect-session", "match"), 900, (_MATCH_SCENARIO,)),
     CtestItem(("login-connect-session", "floor"), 1200, _FLOOR_SCENARIOS),
     CtestItem(("login-connect-session", "respawn"), 1200, _RESPAWN_SCENARIOS),
+    CtestItem(("login-connect-session", "kick"), 1200, _KICK_SCENARIOS),
+    CtestItem(("login-connect-session", "room"), 1200, _ROOM_SCENARIOS),
 )
 _MAP_ITEM = {item.arguments[1]: item for item in CTEST_ITEMS}   # 하위 명령 → 항목(세션 마감은 그 항목의 시한에서 온다)
 
@@ -430,7 +441,8 @@ def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_ser
 
     def matchmaking(game_server: bool) -> dict:
         return {"_name": "matchmaking", "_settings": {"_catalog": f"{content}.matchmodes.xml", "_maxPartySize": 4, "_reconnectGrace": 60000, "_cancelConfirmWait": 3000, "_bGameServer": game_server,
-                                                       "_partyLobby": {"_partyTTL": 1800000, "_lobbyTTL": 7200000, "_inviteTTL": 300000},
+                                                       "_partyLobby": {"_partyTTL": 1800000, "_lobbyTTL": 7200000, "_inviteTTL": 300000,
+                                                                       "_minKickVote": 2, "_maxLobbyBan": 64},
                                                        "_queue": {"_leaseTTL": 10000, "_leaseRenew": 3000, "_noServerGiveUp": 30000, "_resultGrace": 10000, "_ratingWait": 3000},
                                                        "_agent": {"_expectTTL": 120000, "_recordRefresh": 1000, "_maxRecordCount": 256}}}
 
@@ -521,12 +533,64 @@ def _run_floor(argument: argparse.Namespace) -> int:
                             "two players ride a moving floor, see each other at the same spot on it, and one shoots the other down while riding, no errors or warnings")
 
 
-_MODES = {"mmo": _run_mmo, "match": _run_match, "floor": _run_floor, "respawn": _run_respawn}
+def _run_kick(argument: argparse.Namespace) -> int:
+    """투표자 둘 → 대상 순으로 하나씩 들인다(명단 차례가 시나리오의 대상 번호다). 대상의 재입장이 거절된 뒤 다른 계정이 들어온다."""
+    with _CacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/kick", clean=True,
+                                                             budget_seconds=_MAP_ITEM["kick"].session_seconds) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        started = _start_match_servers(group, list_exe[0], cache_server, _KICK_ACCOUNTS)
+        if started is None:
+            return int(ExitCode.FAILURE)
+        list_server, addresses = started
+        hub = list_server[0]
+        list_client = []
+        # 클라이언트를 띄우기 전에 허브 로그에 있어야 하는 줄과 수(띄우는 차례대로)
+        gates = ((_HUB_ENTERED_ID, 0), (_HUB_ENTERED_ID, 1), (_HUB_ENTERED_ID, 2), (_KICK_REFUSED_ID, 1))
+        for scenario, (account, _), (log_id, count) in zip(_KICK_SCENARIOS, _KICK_ACCOUNTS, gates):
+            if count and not hub.wait_for_log(log_id, SESSION_SCENARIO_SECONDS, count):
+                break
+            list_client.append(group.start_scenario(account, list_exe[1], scenario, addresses))
+        for client in list_client:
+            client.wait(SESSION_SCENARIO_SECONDS)
+        _stop_servers(list_server)
+    if len(list_client) != len(_KICK_SCENARIOS):
+        return _finish(list_server, list_client, [f"only {len(list_client)} of {len(_KICK_SCENARIOS)} clients were started - the hub log misses an admission or a refused rejoin"], "")
+    problems = _find_count_problems(hub, (_HUB_ENTERED_ID, len(_KICK_SCENARIOS)), (_KICK_REMOVED_ID, 1), (_KICK_REFUSED_ID, 1))
+    return _finish(list_server, list_client, problems, "two votes remove a player with a reason -> the rejoin is refused -> another account still joins, no errors or warnings")
+
+
+def _run_room(argument: argparse.Namespace) -> int:
+    """방장이 허브에 선 뒤 손님을 들인다 — 로비 만들기 → 준비 → 시작 → 매치 서버에서 방장 추방 → 손님은 허브로 돌아온다."""
+    with _CacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/room", clean=True,
+                                                             budget_seconds=_MAP_ITEM["room"].session_seconds) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        started = _start_match_servers(group, list_exe[0], cache_server, _KICK_ACCOUNTS[:2], (app_arguments.variable("gv_shooterNoEnemies", 1),))
+        if started is None:
+            return int(ExitCode.FAILURE)
+        list_server, addresses = started
+        list_client = [group.start_scenario("owner", list_exe[1], _ROOM_SCENARIOS[0], addresses)]
+        if list_client[0].wait_for_log("Hub.LobbyEntered", SESSION_SCENARIO_SECONDS):
+            list_client.append(group.start_scenario("guest", list_exe[1], _ROOM_SCENARIOS[1], addresses))
+        for client in list_client:
+            client.wait(SESSION_SCENARIO_SECONDS)
+        _stop_servers(list_server)
+    if len(list_client) == 1:
+        return _finish(list_server, list_client, ["the room owner never entered its lobby"], "")
+    hub, match = list_server
+    problems = _find_count_problems(hub, (_HUB_ENTERED_ID, 4)) + _find_count_problems(match, (_CONNECTED_ID, 2), (_KICK_REMOVED_ID, 1))
+    return _finish(list_server, list_client, problems, "lobby -> match server -> the owner removes the other player with a reason -> back in the hub, no errors or warnings")
+
+
+_MODES = {"mmo": _run_mmo, "match": _run_match, "floor": _run_floor, "respawn": _run_respawn, "kick": _run_kick, "room": _run_room}
 
 
 class LoginConnectSessionCommand(Command):
     name = "login-connect-session"
-    help = "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · floor · respawn)"
+    help = "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · floor · respawn · kick · room)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=tuple(_MODES))

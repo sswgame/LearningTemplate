@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
@@ -38,6 +39,7 @@ namespace sw
         , _pPartyLobby{ nullptr }
         , _pQueue{ nullptr }
         , _pAgent{ nullptr }
+        , _mapCallToLobbyEntry{}
         , _mapAccountToGraceEnd{}
         , _presenceFinds{}
         , _pGroupChannels{ nullptr }
@@ -66,6 +68,7 @@ namespace sw
             }
         }
         _mapAccountToGraceEnd.clear();
+        _mapCallToLobbyEntry.clear();  // 늦게 온 확인 답은 태그를 찾지 못한다
         _mapTopicSubscription.clear(); // 구독이 사라지며 버스 구독을 끊는다
         _calls.clear();
         setReady( false );
@@ -148,7 +151,9 @@ namespace sw
             (void)completeByMethod( call._callID, refused );
             return;
         }
-        _pPartyLobby->createLobby( context._accountID, request, context._now, call._callID );
+        LobbySnapshot lobby = request;
+        _pQueue->applyModeRules( lobby );
+        requestLobbyEntry( call._callID, LobbyEntry{ std::move( lobby ), 0, context._accountID, context._now } );
     }
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyList> call, const OnlineCallContext& /*context*/, const MatchmakingModeRequest& request )
@@ -159,7 +164,52 @@ namespace sw
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyJoin> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )
     {
-        _pPartyLobby->joinLobby( context._accountID, request._id, call._callID );
+        if ( request._id == 0 )
+        {
+            (void)failCall( call._callID, OnlineError::kInvalidRequest ); // 0 은 `LobbyEntry` 에서 만들기를 뜻한다
+            return;
+        }
+        requestLobbyEntry( call._callID, LobbyEntry{ LobbySnapshot{}, request._id, context._accountID, context._now } );
+    }
+
+    void MatchmakingService::requestLobbyEntry( uint64 callID, LobbyEntry entry )
+    {
+        const vector<AccountID> listAccount{ entry._accountID };
+        const UnixMilliseconds  now  = entry._now;
+        _mapCallToLobbyEntry[callID] = std::move( entry ); // 답이 부른 자리에서 올 수 있어 먼저 넣는다
+        _pQueue->getSanctionSource().requestMatchBan( callID, listAccount, now,
+                                                      SW_DELEGATE_METHOD( IMatchSanctionSource::ReadDelegate, &MatchmakingService::onLobbyEntryBanRead, this ) );
+    }
+
+    void MatchmakingService::onLobbyEntryBanRead( uint64 callID, MatchmakingServiceResult result )
+    {
+        const auto entryIt = _mapCallToLobbyEntry.find( callID );
+        if ( entryIt == _mapCallToLobbyEntry.end() )
+            return; // 서비스가 내려갔다
+        const LobbyEntry entry = std::move( entryIt->second );
+        _mapCallToLobbyEntry.erase( entryIt );
+        StreamConnectionHandle         connection;
+        const OnlineServiceHost* const pHost = getAttachedHost();
+        if ( pHost != nullptr && pHost->findConnection( entry._accountID, connection ) == false )
+        {
+            (void)failCall( callID, OnlineError::kUnavailable ); // 확인을 기다리는 동안 떠난 계정을 로비에 넣지 않는다
+            return;
+        }
+        if ( result != MatchmakingResult::Ok )
+        {
+            PartyLobbyCompletion refused;
+            refused._operation = entry._lobbyID == 0 ? PartyLobbyOperation::LobbyCreate : PartyLobbyOperation::LobbyJoin;
+            refused._result    = result;
+            (void)completeByMethod( callID, refused );
+        }
+        else if ( entry._lobbyID == 0 )
+        {
+            _pPartyLobby->createLobby( entry._accountID, entry._lobby, entry._now, callID );
+        }
+        else
+        {
+            _pPartyLobby->joinLobby( entry._accountID, entry._lobbyID, callID );
+        }
     }
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyLeave> call, const OnlineCallContext& context, const MatchmakingIDRequest& request )

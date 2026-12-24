@@ -1,10 +1,11 @@
 /**
  * @file OnlinePeopleWatches.cpp
- * @brief 허브 사람들(친구 · 거래)의 개발 명령과 감시 값입니다. 규칙은 서버 키트(소셜 · 거래)가 정하고, 흐름(`HubOnlineFlow`)이 요청과 답을 잇습니다.
+ * @brief 허브 사람들(친구 · 거래 · 로비)의 개발 명령과 감시 값입니다. 규칙은 서버 키트(소셜 · 거래 · 매칭)가 정하고, 흐름(`HubOnlineFlow`)이 요청과 답을 잇습니다. 로비 시나리오는 `net_pair/lobby_owner` · `lobby_voter` · `lobby_target`(`online-service-session lobby`).
  * @details 시나리오: `dev/automation/testbed/online_people.scenario.xml`(거절 길), 두 계정의 친구 · 거래는 `dev/automation/testbed/net_pair/people_first.scenario.xml` · `people_second`(`py -3 -m Scripts online-service-session people`).
  */
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -15,9 +16,12 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatLog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -153,6 +157,93 @@ namespace sw
                 return DevCommandReply::ok( "hub.online.trade: sent" );
             }
 
+            static DevCommandResult runLobby( const vector<string>& listArgument )
+            {
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                const string& verb          = listArgument[0];
+                const bool    bRemoveMember = verb == "kick" || verb == "vote";
+                const bool    bCreateShape  = listArgument.size() == 3 || listArgument.size() == 4; // 만들기는 정원, 넷째는 로비 경기의 미니게임
+                const bool    bJoinShape    = listArgument.size() == 2 || listArgument.size() == 3; // 들어가기의 셋째는 로비 경기의 미니게임
+                if ( verb == "create" && bCreateShape )
+                {
+                    int32 maxMemberCount = 0;
+                    if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[2], PartyLobbyLimit::kMinLobbySize, PartyLobbyLimit::kMaxLobbySize, maxMemberCount ) == false )
+                        return DevCommandFailure::invalidArguments();
+                    pFlow->requestCreateLobby( *pSession, listArgument[1], maxMemberCount, listArgument.size() == 4 ? listArgument[3] : string{} );
+                }
+                else if ( verb == "join" && bJoinShape )
+                {
+                    pFlow->requestJoinFirstLobby( *pSession, listArgument[1], listArgument.size() == 3 ? listArgument[2] : string{} );
+                }
+                else if ( verb == "ready" && listArgument.size() == 1 )
+                {
+                    pFlow->requestReadyLobby( *pSession );
+                }
+                else if ( verb == "start" && listArgument.size() == 1 )
+                {
+                    pFlow->requestStartLobby( *pSession );
+                }
+                else if ( verb == "leave" && listArgument.size() == 1 )
+                {
+                    pFlow->requestLeaveLobby( *pSession );
+                }
+                else if ( bRemoveMember && listArgument.size() == 3 )
+                {
+                    int32                      memberIndex = 0;
+                    const optional<KickReason> reason      = tryParseEnum<KickReason>( listArgument[2] );
+                    if ( reason.has_value() == false || DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, PartyLobbyLimit::kMaxLobbySize - 1, memberIndex ) == false )
+                        return DevCommandFailure::invalidArguments();
+                    if ( pFlow->requestKickMember( *pSession, memberIndex, *reason, verb == "vote" ) == false )
+                        return DevCommandFailure::make( "hub.online.lobby: there is no member with that number" );
+                }
+                else
+                {
+                    return DevCommandFailure::invalidArguments();
+                }
+                return DevCommandReply::ok( "hub.online.lobby: sent" );
+            }
+
+            [[nodiscard]] static bool tryGetLobbyMemberCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, HubOnlineFlow& flow )
+                { return flow.getLobby()._listMember.size(); } );
+            }
+
+            [[nodiscard]] static bool tryGetLobbyReadyCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return HubOnlineDevParts::tryGetCount( outValue, []( const HubOnlineFlow& flow )
+                {
+                    const vector<LobbyMember>& listMember = flow.getLobby()._listMember;
+                    return ContainerUtil::countIf( listMember, []( const LobbyMember& member )
+                    { return member._bReady == SW_TRUE; } );
+                } );
+            }
+
+            [[nodiscard]] static bool tryGetLobbyRemovedReason( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                outValue.setEnum( pFlow->getLobbyRemovedReason() );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetLobbyResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                const MatchmakingServiceResult& result = pFlow->getLastLobbyResult();
+                if ( result.isFailed() )
+                    outValue.setText( OnlineError::getName( result._errorCode ) );
+                else
+                    outValue.setEnum( result._result );
+                return true;
+            }
+
             /** @brief 흐름에서 감시 값 하나를 읽습니다. */
             template <typename TRead>
             [[nodiscard]] static bool tryGetFlow( float64& outValue, TRead read )
@@ -243,6 +334,13 @@ namespace sw
                     &OnlinePeopleInternal::runFriend );
     SW_DEV_COMMAND( HubOnlineTrade, "hub.online.trade", "hub.online.trade invite <display name> | accept | offer <gold> | lock | confirm | cancel", "Run one step of a gold trade with a player who is online",
                     &OnlinePeopleInternal::runTrade );
+    SW_DEV_COMMAND( HubOnlineLobby, "hub.online.lobby", "hub.online.lobby create <mode> <max members> [minigame] | join <mode> [minigame] | ready | start | leave | kick <member> <reason> | vote <member> <reason>",
+                    "Create or join a lobby, get ready, start its match, leave it, or remove a member as its owner or by vote", &OnlinePeopleInternal::runLobby );
+
+    SW_AUTOMATION_WATCH( hubLobbyMemberCount, "Hub.LobbyMemberCount", "Members of the lobby this player is in (0 when in none)", &OnlinePeopleInternal::tryGetLobbyMemberCount, Simulation );
+    SW_AUTOMATION_WATCH( hubLobbyReadyCount, "Hub.LobbyReadyCount", "Members of the lobby who said they are ready", &OnlinePeopleInternal::tryGetLobbyReadyCount, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubLobbyRemovedReason, "Hub.LobbyRemovedReason", "Why this player was last removed from a lobby (None unless kicked)", &OnlinePeopleInternal::tryGetLobbyRemovedReason, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubLobbyResult, "Hub.LobbyResult", "Result of the last lobby request: a MatchmakingResult name or an OnlineError name", &OnlinePeopleInternal::tryGetLobbyResult, false, false, Simulation );
 
     SW_DEV_COMMAND( HubOnlineStorePurchase, "hub.online.storepurchase", "hub.online.storepurchase <product>", "Start a store purchase through StorePurchaseFlow with a counting bridge (no real payment)",
                     &OnlinePeopleInternal::runStorePurchase );

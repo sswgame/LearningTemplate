@@ -16,6 +16,7 @@
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
+#include "Game/Framework/Runtime/Online/Report/ServiceReport.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
@@ -41,6 +42,8 @@ namespace sw
         RequestDeletion,
         CancelDeletion,
         IssueLoginNonce,
+        SubmitAppeal,
+        ReadSanctions,
         Count,
     };
 
@@ -251,6 +254,33 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 이의 신청(`SubmitAppeal`)의 요청입니다. 글은 GM 의 신고 목록에 문맥 줄로 실립니다. */
+    REFLECT()
+    struct AccountAppealRequest
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = ServiceReportConstant::kMaxLineTextSize )
+        string _text{};
+        PROPERTY()
+        ServiceSanctionKind _kind{ ServiceSanctionKind::Suspend };
+    };
+
+    /** @brief 이의 신청 · 제재 조회의 응답입니다. */
+    REFLECT()
+    struct AccountSanctionReply
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        vector<AccountSanctionView> _listSanction{};
+        PROPERTY()
+        int32 _maxAppealCount{ 0 };
+        PROPERTY()
+        LoginResult _result{ LoginResult::Ok };
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 세션 종료 알림(`Revoked`)의 본문입니다. 사유 코드 상한은 `LoginConstant::kMaxReasonCodeSize` 와 같습니다. */
     REFLECT()
     struct SW_KIT_API AccountRevokedPush
@@ -314,7 +344,10 @@ namespace sw
         using RequestDeletion = Method<MethodName::RequestDeletion, AccountDeletionRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 비밀번호가 있는 계정은 현재 비밀번호를 받는다
         using CancelDeletion  = Method<MethodName::CancelDeletion, OnlineNoBody, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using IssueLoginNonce = Method<MethodName::IssueLoginNonce, OnlineNoBody, AccountNonceReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>; ///< 외부 로그인 전에 받는 한 번 쓰는 nonce
-        using Revoked         = Push<PushName::Revoked, AccountRevokedPush>;                                                                                           ///< 이유와 사유 코드를 보내며, 보낸 뒤 서버가 연결을 닫는다
+        /** @brief 정지된 계정도 보내야 해서 익명 메서드다. 계정은 서버가 연결에서 정한다(`AccountService::findAppealAccount`). */
+        using SubmitAppeal  = Method<MethodName::SubmitAppeal, AccountAppealRequest, AccountSanctionReply, OnlineMethodFlag::RequiresIdempotencyKey | OnlineMethodFlag::Anonymous>;
+        using ReadSanctions = Method<MethodName::ReadSanctions, OnlineNoBody, AccountSanctionReply, OnlineMethodFlag::ReadOnly | OnlineMethodFlag::Anonymous>;
+        using Revoked       = Push<PushName::Revoked, AccountRevokedPush>; ///< 이유와 사유 코드를 보내며, 보낸 뒤 서버가 연결을 닫는다
     };
 } // namespace sw
 
@@ -326,7 +359,7 @@ namespace sw
      */
     struct SW_KIT_API AccountProtocol
     {
-        using Table        = OnlineProtocolTable<AccountMethod, OnlineMethodList<AccountMethod::Register, AccountMethod::Login, AccountMethod::GuestLogin, AccountMethod::PlatformLogin, AccountMethod::Resume, AccountMethod::Logout, AccountMethod::LinkCredential, AccountMethod::LinkPlatform, AccountMethod::IssueGameTicket, AccountMethod::UnlinkPlatform, AccountMethod::ListLinks, AccountMethod::RequestDeletion, AccountMethod::CancelDeletion, AccountMethod::IssueLoginNonce>, OnlinePushList<AccountMethod::Revoked>, OnlineErrorBodyList<AccountUpdateDetail>>;
+        using Table        = OnlineProtocolTable<AccountMethod, OnlineMethodList<AccountMethod::Register, AccountMethod::Login, AccountMethod::GuestLogin, AccountMethod::PlatformLogin, AccountMethod::Resume, AccountMethod::Logout, AccountMethod::LinkCredential, AccountMethod::LinkPlatform, AccountMethod::IssueGameTicket, AccountMethod::UnlinkPlatform, AccountMethod::ListLinks, AccountMethod::RequestDeletion, AccountMethod::CancelDeletion, AccountMethod::IssueLoginNonce, AccountMethod::SubmitAppeal, AccountMethod::ReadSanctions>, OnlinePushList<AccountMethod::Revoked>, OnlineErrorBodyList<AccountUpdateDetail>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = LoginResult;
 

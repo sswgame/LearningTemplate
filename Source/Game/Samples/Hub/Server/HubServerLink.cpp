@@ -13,6 +13,7 @@
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
@@ -57,6 +58,9 @@ namespace sw
         , _listSubscription{}
         , _stats{}
         , _beforeWithdraw{}
+        , _sessionKick{}
+        , _minSessionKickVote{ 0 }
+        , _maxSessionKickBan{ 0 }
         , _pPeers{ nullptr }
         , _pRouter{ nullptr }
         , _autosaveTimer{}
@@ -93,6 +97,8 @@ namespace sw
             _listSubscription.clear();
             return false;
         }
+        if ( _sessionKick.open( peers, router, _minSessionKickVote, _maxSessionKickBan ) == false )
+            return false;
         _profiles.linkStoreSource( std::move( storeSource ) );
         _pPeers  = &peers;
         _pRouter = &router;
@@ -122,6 +128,7 @@ namespace sw
         _mapAgent.clear();
         _mapPendingAccount.clear();
         _listSubscription.clear();
+        _sessionKick.close();
         // 맡긴 쓰기는 저장소가 끝내고 그 일이 결과를 로그로 남긴다 — 저장소는 온라인 조립의 것이라 여기서 닫지 않는다.
         _profiles.linkStoreSource( HubServiceStoreSource{} );
         _pPeers  = nullptr;
@@ -200,6 +207,12 @@ namespace sw
             _pPeers->disconnect( connectionID, NetLinger::none() );
             return;
         }
+        // 이 세션에서 내보낸 계정은 다시 들이지 않는다. 앞 연결을 빼기 전에 들여야 방이 잠깐 비어 차단이 지워지지 않는다.
+        if ( _sessionKick.accept( connectionID, accountID ) == false )
+        {
+            ++_stats._refusedCount;
+            return;
+        }
         // 같은 계정이 이미 들어와 있거나 읽는 중이면 앞 연결을 저장하고 끊는다 — 저장이 읽기보다 먼저 맡겨지므로 새 연결은 그 진행을 읽는다.
         int32 previousConnectionID = findPendingConnection( accountID );
         for ( const auto& entry : _mapAgent )
@@ -214,6 +227,7 @@ namespace sw
             ++_stats._replacedCount;
             SW_LOG_INFO_ID( "Hub.SessionReplaced", "[Hub] account %# connected again on %# - the session on %# is saved and closed", accountID, connectionID, previousConnectionID );
             releaseAgent( previousConnectionID );
+            _sessionKick.leave( previousConnectionID );
             _mapPendingAccount.erase( previousConnectionID );
             _pPeers->disconnect( previousConnectionID, NetLinger::waitUpTo( kReplacedFlush ) );
         }
@@ -258,6 +272,7 @@ namespace sw
             _mapPendingAccount.erase( pendingIt );
         }
         releaseAgent( connectionID );
+        _sessionKick.leave( connectionID );
     }
 
     void HubServerLink::completeAdmission( const HubProfileLoad& load )
@@ -420,9 +435,11 @@ namespace sw
                 SW_LOG_ERROR_ID( "Hub.ServerKitMissing", "[Hub] the server was not started: %#", verified.error() );
                 return {};
             }
-            unique_ptr<HubServerLink>   pServer = make_unique<HubServerLink>();
-            const HubServiceStoreSource source  = SW_DELEGATE_LAMBDA( HubServiceStoreSource, []() -> ServiceStore*
-             {
+            unique_ptr<HubServerLink> pServer = make_unique<HubServerLink>();
+            if ( const GameSettings* const pSettings = game::findSubsystem<GameSettings>() )
+                pServer->setSessionKickPolicy( pSettings->_minSessionKickVote, pSettings->_maxSessionKickBan );
+            const HubServiceStoreSource source = SW_DELEGATE_LAMBDA( HubServiceStoreSource, []() -> ServiceStore*
+            {
                 const optional<HubServerKits> kits = HubServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
                 return kits.has_value() ? &kits->get<ServiceStore>() : nullptr;
             } );

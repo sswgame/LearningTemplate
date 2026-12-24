@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
@@ -74,6 +75,35 @@ namespace sw
 
         struct LoginStoreLogicInternal
         {
+            /** @brief 이의 신청의 신고 사유 코드입니다(신고 코드 규칙 `[0-9a-z_.]`). */
+            static const utf8* getAppealReason( ServiceSanctionKind kind )
+            {
+                switch ( kind )
+                {
+                    case ServiceSanctionKind::ChatMute:
+                    {
+                        return "chat_mute";
+                    }
+                    case ServiceSanctionKind::Suspend:
+                    {
+                        return "suspend";
+                    }
+                    case ServiceSanctionKind::Ban:
+                    {
+                        return "ban";
+                    }
+                    case ServiceSanctionKind::MatchBan:
+                    {
+                        return "match_ban";
+                    }
+                    case ServiceSanctionKind::Count:
+                    {
+                        break;
+                    }
+                }
+                return "";
+            }
+
             static constexpr int32 kMaxLinkCount       = 16;
             static constexpr utf8  kDigestLabel[]      = "sw-login-token-digest-v1";
             static constexpr utf8  kGuestLabel[]       = "sw-guest-v1";
@@ -1451,9 +1481,58 @@ namespace sw
         const UnixMilliseconds blockedUntil = ServiceSanction::getLoginBlockedUntil( state, now );
         if ( blockedUntil == UnixMilliseconds{} )
             return LoginResult::Ok;
+        _result._suspendedAccountID  = accountID;
+        _result._appealExpiry        = now + _settings._appealSessionLifetime;
         outGrant._sanctionUntil      = blockedUntil;
         outGrant._sanctionReasonCode = state._reasonCode;
         return LoginResult::AccountSuspended;
+    }
+
+    LoginServiceResult LoginStoreLogic::readSanctions( uint64 accountID, UnixMilliseconds now, vector<AccountSanctionView>& outListSanction )
+    {
+        outListSanction.clear();
+        ServiceSanctionState state;
+        if ( ServiceSanction::readState( _connection, accountID, state ) != ServiceStoreResult::Ok )
+            return LoginServiceResult::fail( OnlineError::kUnavailable );
+        for ( int32 index = 0; index < static_cast<int32>( ServiceSanctionKind::Count ); ++index )
+        {
+            const ServiceSanctionKind kind = static_cast<ServiceSanctionKind>( index );
+            if ( ServiceSanction::isActive( state, kind, now ) )
+                outListSanction.push_back( AccountSanctionView{ state._reasonCode, state._arrUntil[kind], state._arrAppealCount[kind], kind } );
+        }
+        return LoginResult::Ok;
+    }
+
+    LoginServiceResult LoginStoreLogic::submitAppeal( uint64 accountID, ServiceSanctionKind kind, string_view text, UnixMilliseconds now )
+    {
+        if ( kind >= ServiceSanctionKind::Count )
+            return LoginServiceResult::fail( OnlineError::kInvalidRequest );
+        return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.SubmitAppeal", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
+        {
+            ServiceSanctionState state;
+            if ( ServiceSanction::readState( attempt, accountID, state ) != ServiceStoreResult::Ok )
+                return LoginServiceResult::fail( OnlineError::kUnavailable );
+            if ( ServiceSanction::isActive( state, kind, now ) == false )
+                return LoginServiceResult{ LoginResult::NotSanctioned };
+            if ( state._arrAppealCount[kind] >= _settings._maxAppealCount )
+                return LoginServiceResult{ LoginResult::AppealLimitReached };
+            ++state._arrAppealCount[kind];
+
+            ServiceReport report;
+            report._category   = "appeal";
+            report._reason     = LoginStoreLogicInternal::getAppealReason( kind );
+            report._reporterID = accountID;
+            report._targetID   = accountID;
+            report._created    = now;
+            report._listLine.push_back( ServiceReportLine{ string{}, string( text ), accountID, now } );
+            ServiceTransaction transaction;
+            ServiceSanction::stageWrite( transaction, accountID, state ); // 읽은 판이 조건이라 겹쳐 낸 신청이 횟수를 넘지 못한다
+            // 키는 {낸 시각, 계정, 고유 값} 이다. 센 횟수를 실어야 같은 밀리초의 다음 신청이 앞 신청의 키와 겹치지 않는다
+            const uint64 uniqueID = ( static_cast<uint64>( kind ) << 32 ) | static_cast<uint64>( state._arrAppealCount[kind] );
+            if ( ServiceReportStore::stageOpen( transaction, report, uniqueID ) == false )
+                return LoginServiceResult::fail( OnlineError::kInvalidRequest );
+            return attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
+        } );
     }
 
     LoginServiceResult LoginStoreLogic::stageSessionOpen( uint64 accountID, UnixMilliseconds now, ServiceTransaction& inoutTransaction, LoginSessionToken& outToken, UnixMilliseconds& outExpiresAt,

@@ -15,6 +15,8 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
+#include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
@@ -72,6 +74,8 @@ namespace
         settings._maxConcurrentPasswordHashes = 2;
         settings._maxQueuedPasswordHashes     = 64;
         settings._loginNonceLifetime          = Duration::fromMilliseconds( 60000 ); // 키트 설정의 필수 칸 — 없으면 initialize 가 범위 오류로 거절한다
+        settings._maxAppealCount              = 2;
+        settings._appealSessionLifetime       = Duration::fromMilliseconds( 600000 );
         settings._attemptBurst                = 20;                                  // 클라이언트가 모두 127.0.0.1 이라 한 주소 창을 나눈다. 창은 10 번 · 20 초다
         settings._sharedAttemptLimit          = 1000;
         settings._sharedAttemptSpan           = Duration::fromSeconds( 60 );
@@ -191,6 +195,17 @@ namespace
     /** @brief 몸을 만듭니다. */
     struct AccountServiceTestUtil
     {
+        /** @brief 저장소의 정지 시각을 씁니다(0 이면 풀기). */
+        static void suspend( MemoryServiceDatabase& database, AccountID accountID, UnixMilliseconds until )
+        {
+            ServiceSanctionState state;
+            SW_EXPECT_TRUE( ServiceSanction::readState( database, accountID, state ) == ServiceStoreResult::Ok );
+            state._arrUntil[ServiceSanctionKind::Suspend] = until;
+            ServiceTransaction transaction;
+            ServiceSanction::stageWrite( transaction, accountID, state );
+            SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
+        }
+
         /** @brief 정상 로그인 몸입니다. */
         static BitWriter makeLogin( string_view name )
         {
@@ -678,6 +693,94 @@ SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode );
     SW_EXPECT_EQUAL( OnlineError::kOk, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode ); // 기억했다면 같은 오류다
     SW_EXPECT_NOT_EQUAL( uint64( 0 ), rig._accountService.findSessionID( accountID ) );
+}
+
+/** @brief [AccountServiceTest] 정지 계정의 좁은 자격: 로그인은 거절되고 세션 요청은 모두 막히며, 제재 조회와 이의 신청만 된다. 신청은 GM 신고 목록(종류 `appeal`)에 열린다 */
+SW_TEST_CASE( AccountServiceTest, SuspendedAccountCanOnlyAppeal )
+{
+    AccountServiceFixture rig;
+    const int32           client    = rig.addClient();
+    const AccountID       accountID = rig.registerAccount( client, "alice_01" );
+    AccountServiceTestUtil::suspend( rig._pRig->_database, accountID, ServiceSanctionState::kPermanent );
+
+    (void)rig.getAccount( client ).login( "alice_01", kPassword );
+    SW_REQUIRE_TRUE( rig.take( client )._result == LoginResult::AccountSuspended );
+    SW_EXPECT_FALSE( rig.getAccount( client ).isLoggedIn() );
+    (void)rig.getAccount( client ).listLinks();
+    SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, rig.take( client )._errorCode );
+    (void)rig.getAccount( client ).issueGameTicket( "game-1" );
+    SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, rig.take( client )._errorCode );
+
+    (void)rig.getAccount( client ).readSanctions();
+    const AccountClientReply read = rig.take( client );
+    SW_REQUIRE_TRUE( read._result == LoginResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), read._listSanction.size() );
+    SW_EXPECT_TRUE( read._listSanction[0]._kind == ServiceSanctionKind::Suspend );
+    SW_EXPECT_EQUAL( 0, read._listSanction[0]._appealCount );
+    SW_EXPECT_EQUAL( 2, read._maxAppealCount );
+
+    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionKind::Suspend, "please review" );
+    const AccountClientReply submitted = rig.take( client );
+    SW_REQUIRE_TRUE( submitted._result == LoginResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), submitted._listSanction.size() );
+    SW_EXPECT_EQUAL( 1, submitted._listSanction[0]._appealCount );
+
+    vector<ServiceReport> listReport;
+    string                nextCursor;
+    SW_REQUIRE_TRUE( ServiceReportStore::listReports( rig._pRig->_database, true, string_view{}, 8, listReport, nextCursor ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listReport.size() );
+    SW_EXPECT_EQUAL( string( "appeal" ), listReport[0]._category );
+    SW_EXPECT_EQUAL( string( "suspend" ), listReport[0]._reason );
+    SW_EXPECT_EQUAL( accountID, listReport[0]._targetID );
+}
+
+/** @brief [AccountServiceTest] 이의 신청은 제재마다 상한까지다 — 다시 접속해도 센 값이 남는다. 걸려 있지 않은 종류는 `NotSanctioned` 다 */
+SW_TEST_CASE( AccountServiceTest, AppealCountIsCapped )
+{
+    AccountServiceFixture rig;
+    const int32           client    = rig.addClient();
+    const AccountID       accountID = rig.registerAccount( client, "alice_01" );
+    AccountServiceTestUtil::suspend( rig._pRig->_database, accountID, ServiceSanctionState::kPermanent );
+    (void)rig.getAccount( client ).login( "alice_01", kPassword );
+    SW_REQUIRE_TRUE( rig.take( client )._result == LoginResult::AccountSuspended );
+
+    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionKind::ChatMute, "not muted" );
+    SW_EXPECT_TRUE( rig.take( client )._result == LoginResult::NotSanctioned );
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        (void)rig.getAccount( client ).submitAppeal( ServiceSanctionKind::Suspend, "please review" );
+        SW_EXPECT_TRUE( rig.take( client )._result == LoginResult::Ok );
+    }
+    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionKind::Suspend, "again" );
+    SW_EXPECT_TRUE( rig.take( client )._result == LoginResult::AppealLimitReached );
+
+    const int32 second = rig.addClient();
+    (void)rig.getAccount( second ).login( "alice_01", kPassword );
+    SW_REQUIRE_TRUE( rig.take( second )._result == LoginResult::AccountSuspended );
+    (void)rig.getAccount( second ).submitAppeal( ServiceSanctionKind::Suspend, "again" );
+    SW_EXPECT_TRUE( rig.take( second )._result == LoginResult::AppealLimitReached );
+}
+
+/** @brief [AccountServiceTest] 자격을 확인하지 못한 연결(로그인한 적 없음, 틀린 비밀번호)은 이의 신청도 조회도 못 한다. 그사이 풀린 제재의 신청은 `NotSanctioned` 다 */
+SW_TEST_CASE( AccountServiceTest, AppealNeedsAVerifiedCredential )
+{
+    AccountServiceFixture rig;
+    const int32           client    = rig.addClient();
+    const AccountID       accountID = rig.registerAccount( client, "alice_01" );
+    AccountServiceTestUtil::suspend( rig._pRig->_database, accountID, ServiceSanctionState::kPermanent );
+
+    (void)rig.getAccount( client ).readSanctions();
+    SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, rig.take( client )._errorCode );
+    (void)rig.getAccount( client ).login( "alice_01", "wrong-password" );
+    SW_EXPECT_TRUE( rig.take( client )._result == LoginResult::WrongCredentials );
+    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionKind::Suspend, "not mine" );
+    SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, rig.take( client )._errorCode );
+
+    (void)rig.getAccount( client ).login( "alice_01", kPassword );
+    SW_REQUIRE_TRUE( rig.take( client )._result == LoginResult::AccountSuspended );
+    AccountServiceTestUtil::suspend( rig._pRig->_database, accountID, UnixMilliseconds{} );
+    (void)rig.getAccount( client ).submitAppeal( ServiceSanctionKind::Suspend, "late" );
+    SW_EXPECT_TRUE( rig.take( client )._result == LoginResult::NotSanctioned );
 }
 
 SW_TEST_FILE_END()

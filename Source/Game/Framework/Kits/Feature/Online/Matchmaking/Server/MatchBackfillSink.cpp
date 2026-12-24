@@ -63,6 +63,12 @@ namespace sw
         _pAgent->setSeatCapacity( seatCount );
     }
 
+    bool MatchBackfillSink::isMatchOwner( AccountID callerID, AccountID targetID ) const
+    {
+        SW_ASSERT( _pAgent != nullptr ); // `initialize` 전에 부르지 않는다
+        return _pAgent->isMatchOwner( callerID, targetID );
+    }
+
     optional<vector<LobbySetting>> MatchBackfillSink::findSeatSettings( AccountID accountID ) const
     {
         SW_ASSERT( _pAgent != nullptr ); // `initialize` 전에 부르지 않는다

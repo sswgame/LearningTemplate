@@ -41,6 +41,12 @@ namespace
 
     constexpr Duration kSupportMaxSanction  = kDay; ///< 등급별 제재 최대 길이(키트 설정 값)
     constexpr Duration kOperatorMaxSanction = 30 * kDay;
+    constexpr AdminSanctionRoleTable kSanctionRole = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
+        {ServiceSanctionKind::ChatMute,  AdminRole::Support},
+        { ServiceSanctionKind::Suspend, AdminRole::Operator},
+        {     ServiceSanctionKind::Ban,    AdminRole::Super},
+        {ServiceSanctionKind::MatchBan, AdminRole::Operator},
+    } );
     constexpr int64    kOperatorMaxGrant    = 1000; ///< 등급별 지급 최대 양(키트 설정 값)
     constexpr int64    kSuperMaxGrant       = 100000;
 
@@ -232,6 +238,8 @@ namespace
             AdminServiceDesc settings;
             settings._roleLimit._supportMaxSanction  = kSupportMaxSanction;
             settings._roleLimit._operatorMaxSanction = kOperatorMaxSanction;
+            settings._roleLimit._operatorMaxMatchBan = kDay;
+            settings._roleLimit._sanctionRole        = kSanctionRole;
             settings._roleLimit._operatorMaxGrant    = kOperatorMaxGrant;
             settings._roleLimit._superMaxGrant       = kSuperMaxGrant;
             if ( bPorts )
@@ -313,6 +321,18 @@ namespace
         return attachment;
     }
 } // namespace
+
+/** @brief [AdminServiceTest] 등급 기록이 없는 계정(첫 관리자 목록이 빈 서버의 모든 계정)은 어떤 GM 명령도 쓰지 못한다 */
+SW_TEST_CASE( AdminServiceTest, AccountWithoutRoleGetsNoCommand )
+{
+    AdminFixture rig;
+    for ( int32 index = 0; index < static_cast<int32>( AdminMethodName::Count ); ++index )
+    {
+        const uint16 method = static_cast<uint16>( AdminMethod::LookupAccount::kID + index );
+        SW_EXPECT_TRUE( rig.call( kPlayer, method, makeRequest() )._serviceResult.hasError( OnlineError::kForbidden ) );
+    }
+    SW_EXPECT_TRUE( rig._directoryControl._listTag.empty() );
+}
 
 /** @brief [AdminServiceTest] 입구: 로그인 전은 NotSignedIn, 모르는 명령은 Forbidden, 저장소 없이 시작하면 서지 않고 Unavailable 이다 */
 SW_TEST_CASE( AdminServiceTest, EntryRules )
@@ -410,6 +430,21 @@ SW_TEST_CASE( AdminServiceTest, BanRevokesEvenWithPastTime )
     SW_EXPECT_TRUE( reply._serviceResult == AdminResult::Ok );
     SW_EXPECT_TRUE( reply._sanction._arrUntil[ServiceSanctionKind::Ban] == ServiceSanctionState::kPermanent );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
+}
+
+/** @brief [AdminServiceTest] 매칭 제한: Operator 는 상한 안에서 주고 넘으면 거절, Support 는 못 준다. Super 의 긴 제한은 Operator 가 풀거나 줄이지 못하고, 세션은 끊지 않는다 */
+SW_TEST_CASE( AdminServiceTest, MatchBanFollowsRoleCap )
+{
+    AdminFixture           rig;
+    const UnixMilliseconds withinCap = kNow + kDay;
+    const UnixMilliseconds overCap   = kNow + kDay + Duration::fromMilliseconds( 1 );
+
+    SW_EXPECT_TRUE( rig.call( kSupport, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, withinCap ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, overCap ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, withinCap ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, overCap ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::MatchBan, UnixMilliseconds{ 0 } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig._sessions._listRevoked.empty() );
 }
 
 /** @brief [AdminServiceTest] 점검 · 공지 명령: 등급을 확인한 뒤 넘기고, 응답은 넘긴 키트의 완료가 온 뒤에 간다. 값과 결과가 그대로 전해진다 */
@@ -614,6 +649,8 @@ SW_TEST_CASE( AdminServiceTest, InitializeNeedsSanctionLimits )
     AdminServiceDesc sanctionOnly; // 제재 길이만 있고 지급 상한이 없으면 서지 않는다
     sanctionOnly._roleLimit._supportMaxSanction  = kSupportMaxSanction;
     sanctionOnly._roleLimit._operatorMaxSanction = kOperatorMaxSanction;
+    sanctionOnly._roleLimit._operatorMaxMatchBan = kDay;
+    sanctionOnly._roleLimit._sanctionRole        = kSanctionRole;
     SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), sanctionOnly, metricRegistry ) );
 }
 
@@ -798,6 +835,26 @@ SW_TEST_CASE( AdminServiceTest, MailWithAttachmentsCannotTargetTheSender )
     bulk._listAccountID.pop_back();
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( 2, test::AdminTestAudit::countDenied( rig._database, kSuper ) );
+}
+
+/** @brief [AdminServiceTest] 이의 신청 횟수는 제재마다 센다 — 걸린 제재를 늘리면 남고, 풀었다가 새로 걸면 0 부터다 */
+SW_TEST_CASE( AdminServiceTest, AppealCountResetsOnlyForANewSanction )
+{
+    AdminFixture rig;
+    SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kDay ) )._serviceResult == AdminResult::Ok );
+
+    ServiceSanctionState state;
+    SW_REQUIRE_TRUE( ServiceSanction::readState( rig._database, kPlayer, state ) == ServiceStoreResult::Ok );
+    state._arrAppealCount[ServiceSanctionKind::Suspend] = 2;
+    ServiceTransaction transaction;
+    ServiceSanction::stageWrite( transaction, kPlayer, state );
+    SW_REQUIRE_TRUE( rig._database.commit( transaction ) == ServiceStoreResult::Ok );
+
+    const AdminTestReply extended = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + 2 * kDay ) );
+    SW_EXPECT_EQUAL( 2, extended._sanction._arrAppealCount[ServiceSanctionKind::Suspend] );
+    SW_REQUIRE_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
+    const AdminTestReply again = rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kDay ) );
+    SW_EXPECT_EQUAL( 0, again._sanction._arrAppealCount[ServiceSanctionKind::Suspend] );
 }
 
 SW_TEST_FILE_END()

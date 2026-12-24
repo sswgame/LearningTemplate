@@ -2,7 +2,7 @@
 <!--
   에디터 시나리오 — GM 도구 확장(Game_EditorPlugin_Admin): 서버 없이 메모리 제공자로 조회 · 지급 · 회수 · 제재 · 감사 열람이 돈다.
   팔레트로 커맨드(admin.openToolPanel)를 실행해 GM Tool 패널을 열고, 계정을 조회한다. 메모 없는 지급은 거절되고(InvalidRequest), 메모를 적으면 들어가며 잔액을 다시 조회한다.
-  잔액보다 큰 회수는 거절되고(InsufficientFunds), 제재와 감사 열람은 성공한다. 명령 결과는 패널이 남기는 로그 줄 "Admin command <명령>: <결과>" 로 센다.
+  잔액보다 큰 회수는 거절되고(InsufficientFunds), 채팅 금지 · 매칭 제한(MatchBan)과 감사 열람은 성공한다. 명령 결과는 패널이 남기는 로그 줄 "Admin command <명령>: <결과>" 로 센다.
   실행: App -EnableEditor -scenario=dev/automation/engine/editor/admin_tool.scenario.xml -unattended
 -->
 <Scenario name="editor.admin_tool" needsModule="Game_EditorPlugin_Admin" fixedDelta="0.0166667" timeoutFrames="500" startAfter="Immediately" input="exclusive">
@@ -56,6 +56,14 @@
 	<EditorClick mark="admin.sanction.apply"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Admin.CommandResult" contains="SetSanction: Ok" count="1"/>
+	<!-- 매칭 제한: 종류를 MatchBan 으로 바꿔 건다(Operator, 기본 1 시간) -->
+	<EditorClick mark="admin.sanction.kind"/>
+	<EditorWaitStable/>
+	<EditorClick mark="admin.sanction.kind.matchBan"/>
+	<EditorWaitStable/>
+	<EditorClick mark="admin.sanction.apply"/>
+	<EditorWaitStable/>
+	<ExpectLog id="Admin.CommandResult" contains="SetSanction: Ok" count="2"/>
 	<EditorClick mark="admin.audit.list"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Admin.CommandResult" contains="ListAudit: Ok" count="1"/>

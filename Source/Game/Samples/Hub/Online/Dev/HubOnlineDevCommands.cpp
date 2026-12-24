@@ -26,6 +26,7 @@
 #include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
 
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -52,6 +53,8 @@ namespace sw
 
             static DevCommandResult runLogin( const vector<string>& listArgument )
             {
+                // 인자 둘이면 이름 · 비밀번호를 그대로 쓴다(실행기가 그 실행의 서버 설정 사본에만 넣은 계정 — 저장소 설정에 계정을 더하지 않는다).
+                const bool bGiven     = listArgument.size() == 2;
                 int32      number     = 1;
                 const bool bBadNumber = listArgument.size() == 1 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, 2, number ) == false;
                 if ( bBadNumber )
@@ -60,11 +63,19 @@ namespace sw
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
-                string               loginName;
-                string               password;
-                const expected<void> read = readSeedAccount( number, loginName, password );
-                if ( read.has_value() == false )
-                    return DevCommandFailure::makeFormat( "hub.online: %#", read.error() );
+                string loginName;
+                string password;
+                if ( bGiven )
+                {
+                    loginName = listArgument[0];
+                    password  = listArgument[1];
+                }
+                else
+                {
+                    const expected<void> read = readSeedAccount( number, loginName, password );
+                    if ( read.has_value() == false )
+                        return DevCommandFailure::makeFormat( "hub.online: %#", read.error() );
+                }
                 (void)pSession->get<AccountClient>().login( loginName, password );
                 return DevCommandReply::ok( "hub.online: login sent" );
             }
@@ -125,6 +136,77 @@ namespace sw
                     return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
                 (void)pSession->get<AccountClient>().logout();
                 return DevCommandReply::ok( "hub.online: logout sent" );
+            }
+
+            /** @brief `hub.online.appeal read | submit <kind> <text>` — 걸린 제재를 조회하거나 이의를 냅니다. */
+            static DevCommandResult runAppeal( const vector<string>& listArgument )
+            {
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( listArgument.size() == 1 && listArgument[0] == "read" )
+                {
+                    pFlow->requestSanctions( *pSession );
+                    return DevCommandReply::ok( "hub.online.appeal: read sent" );
+                }
+                const bool bSubmit = listArgument.size() == 3 && listArgument[0] == "submit";
+                if ( bSubmit == false )
+                    return DevCommandFailure::invalidArguments();
+                const optional<ServiceSanctionKind> kind = tryParseEnum<ServiceSanctionKind>( listArgument[1] );
+                if ( kind.has_value() == false )
+                    return DevCommandFailure::invalidArguments();
+                pFlow->requestSubmitAppeal( *pSession, *kind, listArgument[2] );
+                return DevCommandReply::ok( "hub.online.appeal: submit sent" );
+            }
+
+            /** @brief `hub.session.kick <member> <reason>` — 세션 명단의 member 번째를 내보내 달라고 청합니다(투표, 방장이면 바로). */
+            static DevCommandResult runSessionKick( const vector<string>& listArgument )
+            {
+                int32                      memberIndex = 0;
+                const bool                 bIndexRead  = listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, KickBallot::kMaxVoteCount - 1, memberIndex );
+                const optional<KickReason> reason      = bIndexRead ? tryParseEnum<KickReason>( listArgument[1] ) : nullopt;
+                if ( reason.has_value() == false )
+                    return DevCommandFailure::invalidArguments();
+                HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                if ( pFlow->requestSessionKick( memberIndex, *reason ) == false )
+                    return DevCommandFailure::makeFormat( "hub.session.kick: no member %# in this session", memberIndex );
+                return DevCommandReply::ok( "hub.session.kick: sent" );
+            }
+
+            template <auto Getter>
+            [[nodiscard]] static bool readSessionKick( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                outValue = static_cast<float64>( ( pFlow->getSessionKick().*Getter )() );
+                return true;
+            }
+
+            [[nodiscard]] static bool readAccountResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                const LoginServiceResult& result = pFlow->getLastAccountResult();
+                if ( result.isFailed() )
+                    outValue.setText( OnlineError::getName( result._errorCode ) );
+                else
+                    outValue.setEnum( result._result );
+                return true;
+            }
+
+            /** @brief 마지막으로 받은 첫 제재의 이의 신청 수입니다. 제재를 받은 적이 없으면 값이 없습니다. */
+            [[nodiscard]] static bool readAppealCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                if ( pFlow == nullptr || pFlow->getSanctions().empty() )
+                    return false;
+                outValue = static_cast<float64>( pFlow->getSanctions().front()._appealCount );
+                return true;
             }
 
             static constexpr utf8 kStashReply[]         = "hub.online: stash request sent";
@@ -267,7 +349,11 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( HubOnlineLogin, "hub.online.login", "hub.online.login [1|2]", "Log the online session in with a development account (first by default) of Config/Server/Online/Hub.online.json", &HubOnlineDevCommandsInternal::runLogin );
+    SW_DEV_COMMAND( HubOnlineLogin, "hub.online.login", "hub.online.login [1|2 | <name> <password>]", "Log the online session in with a development account (first by default) of Config/Server/Online/Hub.online.json, or with the given account", &HubOnlineDevCommandsInternal::runLogin );
+    SW_DEV_COMMAND( HubOnlineAppeal, "hub.online.appeal", "hub.online.appeal read | submit <kind> <text>", "Read this account's sanctions or appeal one (also while suspended)",
+                    &HubOnlineDevCommandsInternal::runAppeal );
+    SW_DEV_COMMAND( HubSessionKick, "hub.session.kick", "hub.session.kick <member> <KickReason>", "Vote to remove a member of this game server session (the match owner removes at once)",
+                    &HubOnlineDevCommandsInternal::runSessionKick );
     SW_DEV_COMMAND( HubOnlineListMail, "hub.online.listmail", "hub.online.listmail", "Ask the mailbox kit for the first mail page",
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestMailList, HubOnlineDevCommandsInternal::kListMailReply>));
     SW_DEV_COMMAND( HubOnlineClaimAll, "hub.online.claimall", "hub.online.claimall", "Claim all mail (the economy client follows the server's balance push)",
@@ -317,6 +403,11 @@ namespace sw
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestServiceStatus, HubOnlineDevCommandsInternal::kServiceStatusReply>));
 
     SW_AUTOMATION_WATCH( hubOnlineLoggedIn, "Hub.OnlineLoggedIn", "1 while the account kit client is logged in", &HubOnlineDevCommandsInternal::readLoggedIn, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubAccountResult, "Hub.AccountResult", "Result of the last account request: a LoginResult name or an OnlineError name", &HubOnlineDevCommandsInternal::readAccountResult, false, false, Simulation );
+    SW_AUTOMATION_WATCH( hubAppealCount, "Hub.AppealCount", "Appeals counted on the first sanction this player last read", &HubOnlineDevCommandsInternal::readAppealCount, Simulation );
+    SW_AUTOMATION_WATCH( hubSessionMembers, "Hub.SessionMembers", "Other members of this game server session as the server last listed them", &HubOnlineDevCommandsInternal::readSessionKick<&HubSessionKickClient::getMemberCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubRemovedReason, "Hub.RemovedReason", "KickReason number of the last removal from a game server session (0 never)", &HubOnlineDevCommandsInternal::readSessionKick<&HubSessionKickClient::getRemovedReason>, Simulation );
+    SW_AUTOMATION_WATCH( hubRemovedCount, "Hub.RemovedCount", "Times a game server removed this player (a refused rejoin counts again)", &HubOnlineDevCommandsInternal::readSessionKick<&HubSessionKickClient::getRemovedCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineMailCount, "Hub.OnlineMailCount", "Mails in the mailbox kit client's first page cache", &HubOnlineDevCommandsInternal::readMailCount, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineUnclaimedMailCount, "Hub.OnlineUnclaimedMailCount", "Mails of the cached first page that are not claimed", &HubOnlineDevCommandsInternal::readUnclaimedMailCount, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGold, "Hub.OnlineGold", "Gold balance in the economy kit client's cache", &HubOnlineDevCommandsInternal::readBalance<&GameSettings::_onlineSoftCurrency>, Simulation );
