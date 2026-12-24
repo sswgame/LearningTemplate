@@ -234,6 +234,8 @@ namespace sw
         void showNode( const DialogueAssetNode& node );
         /** @brief 기다리는 노드에 들어갈 때 한 번 하는 일(지난 대화 · 본 노드 · 증거 · 곡 · 외침 · 흔들림)입니다. 복원은 부르지 않는다. */
         void enterLine( const DialogueAssetNode& node );
+        /** @brief 지난 줄의 표정을 되돌리고, @p pNode 가 있으면 그 줄의 표정 · 음성을 화자 얼굴에 겁니다. */
+        void performLine( const DialogueAssetNode* pNode );
         /** @brief 지금 글의 타자 출력을 처음부터 시작합니다. */
         void restartReveal();
         void revealAll() { _revealProgress = static_cast<float32>( _revealTotal ); }
@@ -295,6 +297,10 @@ namespace sw
         /** @brief 노드에 들어가거나 대화를 멈출 때마다 늘어납니다. Action 핸들러가 그 안에서 대화를 옮겼는지 봅니다. */
         PROPERTY( RuntimeState )
         uint32 _transitionSerial{ 0 };
+        PROPERTY( Transient )
+        GameObjectHandle _expressionObject; ///< 지난 줄의 표정을 받은 화자 — 다음 줄 · 대화 끝에 되돌린다
+        PROPERTY( Transient )
+        hashed_string _expressionName;
         PROPERTY( Transient )
         uint32 _postedSubtitleID; ///< 이 러너가 올려 아직 내리지 않은 자막 줄 번호(`ISubtitleSink::postSubtitle`). 0 이면 없다
         PROPERTY( RuntimeState )

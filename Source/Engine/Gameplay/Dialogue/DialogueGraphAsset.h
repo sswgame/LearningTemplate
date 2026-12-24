@@ -207,6 +207,10 @@ namespace sw
         AssetRef<AudioPlayableAsset> _music;
         PROPERTY( Tooltip = "Sound asset played once with this line (objection shout)" )
         AssetRef<AudioPlayableAsset> _shoutSound;
+        PROPERTY( Tooltip = "Voice recording of this line; the speaker's face lip-syncs it (played as a plain sound when the speaker has no face)" )
+        AssetRef<AudioPlayableAsset> _voice;
+        PROPERTY( Tooltip = "Facial expression the speaker holds while this line shows (empty: none)" )
+        hashed_string _expression{};
         PROPERTY( Min = 0, Tooltip = "Camera shake amplitude when the line shows (0: none)" )
         float32 _shake{ 0.0f };
         /** @brief 그래프 에디터에서의 노드 위치입니다. */

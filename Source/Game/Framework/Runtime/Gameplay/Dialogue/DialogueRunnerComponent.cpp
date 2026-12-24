@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Animation/Component/FacialAnimationComponent.h"
 #include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -61,6 +62,8 @@ namespace sw
         , _onFinished{}
         , _restore{}
         , _currentSpeakerID{ kDialogueNoSpeaker }
+        , _expressionObject{}
+        , _expressionName{}
         , _postedSubtitleID{ 0 }
     {
         setCanEverTick( true ); // 타자 출력 · 제한 시간. 기다리는 줄이 없으면 `onTick` 이 바로 돌아온다
@@ -259,6 +262,7 @@ namespace sw
         _revealProgress = 0.0f;
         _choiceTimer.clear();
         removePostedSubtitle(); // 건너뛰거나 멈춘 대화의 줄이 남지 않는다
+        performLine( nullptr );
 
         if ( bWasActive )
             notifyFinished();
@@ -441,12 +445,47 @@ namespace sw
             (void)GameSound::playMusic( node._music.id() );
         if ( node._shoutSound.empty() == false )
             (void)GameSound::play( node._shoutSound.id() );
+        performLine( &node );
         GameObjectManager* pManager = findMutableManager();
         if ( node._shake > 0.0f && pManager != nullptr )
         {
             CameraShakeRequest request{};
             request._amplitude = node._shake;
             pManager->getCameraRegistry().getShakeChannel().broadcast( request );
+        }
+    }
+
+    void DialogueRunnerComponent::performLine( const DialogueAssetNode* pNode )
+    {
+        GameObjectManager* const  pManager = findMutableManager();
+        GameObject* const         pPrior   = pManager != nullptr && _expressionObject.isValid() ? pManager->resolveGameObject( _expressionObject ) : nullptr;
+        FacialAnimationComponent* pFace    = pPrior != nullptr ? pPrior->getComponent<FacialAnimationComponent>() : nullptr;
+        if ( pFace != nullptr )
+            (void)pFace->setExpressionWeight( _expressionName, 0.0f ); // 걸 때 리그에 있던 이름이다
+        _expressionObject = GameObjectHandle{};
+        _expressionName   = hashed_string{};
+        if ( pNode == nullptr )
+            return;
+
+        GameObject* const pSpeaker = findSpeakerObject( pNode->_speaker );
+        pFace                      = pSpeaker != nullptr ? pSpeaker->getComponent<FacialAnimationComponent>() : nullptr;
+        if ( pNode->_voice.empty() == false )
+        {
+            if ( pFace != nullptr )
+                (void)pFace->speak( pNode->_voice.id() ); // 소리도 얼굴이 낸다. 실패는 얼굴이 로그에 남긴다
+            else
+                (void)GameSound::play( pNode->_voice.id() ); // 얼굴 없는 화자(내레이션)는 소리만
+        }
+        if ( pFace == nullptr || pNode->_expression.empty() )
+            return;
+        if ( pFace->setExpressionWeight( pNode->_expression, 1.0f ) )
+        {
+            _expressionObject = pSpeaker->getHandle();
+            _expressionName   = pNode->_expression;
+        }
+        else
+        {
+            SW_LOG_WARNING_ID( "DialogueRunnerComponent.ExpressionNotInRig", "Node %#: speaker '%#' has no expression '%#' in its facial rig.", pNode->_id, pSpeaker->getName().c_str(), pNode->_expression.c_str() );
         }
     }
 
@@ -632,6 +671,7 @@ namespace sw
     {
         _state = DialogueRunnerState::Finished;
         removePostedSubtitle();
+        performLine( nullptr );
         notifyFinished();
     }
 
