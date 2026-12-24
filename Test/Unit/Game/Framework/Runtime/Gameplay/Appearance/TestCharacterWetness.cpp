@@ -164,4 +164,15 @@ SW_TEST_CASE( CharacterWetnessTest, SkinIsClassifiedByMaterial )
     }
 }
 
+/** @brief [CharacterWetnessTest] 옷 탄착은 찢김 칸이 있는 머티리얼만 받는다 — 머리카락 머티리얼은 칸이 없다 */
+SW_TEST_CASE( CharacterWetnessTest, HairHasNoTearSurface )
+{
+    const shared_ptr<Material> cloth = Material::create();
+    const shared_ptr<Material> hair  = Material::create();
+    SW_REQUIRE_TRUE( cloth->loadFromAsset( AssetID{ "common/materials/appearance/ubc_peasant.material" } ) );
+    SW_REQUIRE_TRUE( hair->loadFromAsset( AssetID{ "engine/materials/hair.material" } ) );
+    SW_EXPECT_TRUE( cloth->findProperty( hashed_string( "_surfaceTear" ) ) != nullptr );
+    SW_EXPECT_TRUE( hair->findProperty( hashed_string( "_surfaceTear" ) ) == nullptr );
+}
+
 SW_TEST_FILE_END()

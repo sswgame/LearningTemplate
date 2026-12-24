@@ -964,14 +964,16 @@ namespace sw
         forEachSurfaceMesh( *pManager, [&]( MeshComponent& mesh, uint32 partIndex )
         {
             // 옷 부품에 딸린 드러난 살 구간(팔 · 손)은 부품 번호가 아니라 머티리얼이 가른다
-            const Material*       pMaterial     = mesh.getMaterial();
-            const bool            bSkinSurface  = static_cast<int32>( partIndex ) == _bodyPart || ( pMaterial != nullptr && isSkinMaterial( *pMaterial ) );
-            const bool            bClothingPart = bSkinSurface == false;
+            const Material* pMaterial    = mesh.getMaterial();
+            const bool      bSkinSurface = static_cast<int32>( partIndex ) == _bodyPart || ( pMaterial != nullptr && isSkinMaterial( *pMaterial ) );
+            // 옷은 찢김을 그릴 수 있는 머티리얼이다. 머리카락 · 눈썹(hair.hlsl)에 찍으면 아무것도 안 보이고 살에 갈 판정만 가로챈다.
+            const bool            bClothingPart = bSkinSurface == false && pMaterial != nullptr && pMaterial->findProperty( hashed_string( "_surfaceTear" ) ) != nullptr;
+            const bool            bWanted       = bClothing ? bClothingPart : bSkinSurface;
             const Mesh*           pMesh         = mesh.getRawMesh();
             const GameObject&     object        = mesh.getOwner();
             const SceneComponent* pScene        = object.getPrimarySceneComponent();
             // 스킨 메시는 CPU 정점을 쥔다. 놓은 단단한 메시는 맞았다고 디스크를 다시 읽지 않는다
-            const bool bSkip = bClothingPart != bClothing || pMesh == nullptr || pScene == nullptr || pMesh->getCPUAccess() != MeshCPUAccess::Keep;
+            const bool bSkip = bWanted == false || pMesh == nullptr || pScene == nullptr || pMesh->getCPUAccess() != MeshCPUAccess::Keep;
             if ( bSkip )
                 return;
             const SkeletalMeshComponent* pUnit = object.getComponent<SkeletalMeshComponent>();

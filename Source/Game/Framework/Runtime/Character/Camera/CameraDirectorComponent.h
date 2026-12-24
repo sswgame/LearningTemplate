@@ -278,6 +278,8 @@ namespace sw
         void updateOcclusion( float32 deltaTime, const CameraTarget& target, const ICameraCollisionProbe* pProbe, GameObjectManager* pManager, CameraPose& inoutPose );
         /** @brief 흐린 물체를 모두 되돌리고 페이드 상태를 비웁니다(플레이가 끝날 때). */
         void releaseOcclusion();
+        /** @brief 카메라가 대상 초점에 @p distance 만큼 가까울 때 대상(과 자식 계층)의 메시를 디더로 흐립니다(`CameraOcclusionDef::computeNearOpacity`). 멀어지면 되돌립니다. */
+        void applyNearFade( float32 opacity, GameObjectManager* pManager );
         /** @brief 시작 프리셋을 고릅니다. 순환 액션이 있으면 플레이어가 고른 프리셋(카탈로그에 있을 때), 아니면 `_initialPreset`, 그것도 아니면 첫 프리셋을 씁니다. */
         hashed_string resolveStartPreset() const;
         /** @brief 대상에게 1인칭(머리를 주 화면에서 감춤)을 알립니다. 앞 대상에게는 되돌립니다. 빈 핸들이면 되돌리기만 합니다. 틱 밖에서만 부릅니다. */
@@ -356,6 +358,10 @@ namespace sw
         vector<CameraOccluderObject> _listOccluderObject; ///< 흐린 물체와 그 자식 계층의 오브젝트(`_occluderObjectVersion` 이 페이드의 집합 번호와 다를 때만 다시 모은다)
         PROPERTY( Transient )
         uint32 _occluderObjectVersion; ///< `_listOccluderObject` 를 모은 때의 `CameraOcclusionFader::getSetVersion`
+        PROPERTY( Transient )
+        vector<CameraOccluderObject> _listNearFadeObject; ///< 근접 디더가 흐린 대상 계층
+        PROPERTY( Transient, ReadOnly, Watch = "CameraDirector.NearOpacity", Tooltip = "Pixels kept of the followed target by the near-camera dither (1 when off)" )
+        float32 _nearOpacity{ 1.0f };
         PROPERTY( Transient )
         hashed_string _inputCheckedPresetID; ///< 액션을 입력 맵에 대어 본 마지막 프리셋(`warnMissingPresetActions`)
         PROPERTY( RuntimeState )

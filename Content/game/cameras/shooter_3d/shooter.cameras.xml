@@ -89,14 +89,14 @@
 		<View mode="ThirdPerson" offset="0.75,0.2,0" distance="3.8" pitch="8.00021" />
 		<Lens fieldOfViewY="69.99825" nearPlane="0.05" farPlane="150" />
 		<Collision radius="0.25" minDistance="0.4" recoverTime="0.35" layers="Default" />
-		<Occlusion mode="Fade" layers="Static" radius="0.1" opacity="0.25" fade="0.25" />
+		<Occlusion mode="Fade" layers="Static" radius="0.1" opacity="0.25" fade="0.25" nearFadeDistance="1.2" />
 		<Confiner pitchMin="-60.00014" pitchMax="69.99825" />
 	</Preset>
 	<Preset id="thirdperson_hole">
 		<View mode="ThirdPerson" offset="0.75,0.2,0" distance="3.8" pitch="8.00021" />
 		<Lens fieldOfViewY="69.99825" nearPlane="0.05" farPlane="150" />
 		<Collision radius="0.25" minDistance="0.4" recoverTime="0.35" layers="Default" />
-		<Occlusion mode="Hole" layers="Static" radius="0.1" opacity="0" fade="0.25" holeRadius="0.2" holeSoftness="0.08" />
+		<Occlusion mode="Hole" layers="Static" radius="0.1" opacity="0" fade="0.25" holeRadius="0.2" holeSoftness="0.08" nearFadeDistance="1.2" />
 		<Confiner pitchMin="-60.00014" pitchMax="69.99825" />
 	</Preset>
 	<!-- 조준을 풀 때도 짧게 돌아간다(들어갈 때는 조준 프리셋의 BlendIn). -->

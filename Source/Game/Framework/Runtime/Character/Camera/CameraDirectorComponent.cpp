@@ -126,6 +126,7 @@ namespace sw
         , _listOccluderID{}
         , _listOccluderObject{}
         , _occluderObjectVersion{ 0 }
+        , _listNearFadeObject{}
         , _inputCheckedPresetID{}
         , _contextPreset{}
         , _listHeldContext{}
@@ -739,10 +740,44 @@ namespace sw
         if ( bHole && CameraPose::computeScreenPoint( inoutPose, target._aspectRatio, pivot, screen ) )
             hole = float4{ screen._x, screen._y, def._holeRadius, def._holeSoftness };
         inoutPose._occlusionHole = hole;
+        const bool bNearFade     = _photoMode.isActive() == false;
+        applyNearFade( bNearFade ? def.computeNearOpacity( float3::getDistance( inoutPose._position, pivot ) ) : 1.0f, pManager );
+    }
+
+    void CameraDirectorComponent::applyNearFade( float32 opacity, GameObjectManager* pManager )
+    {
+        _nearOpacity            = opacity;
+        const bool bNothingToDo = opacity >= 1.0f && _listNearFadeObject.empty();
+        if ( pManager == nullptr || bNothingToDo )
+            return;
+        const GameObject* const pTarget     = opacity < 1.0f ? findTarget() : nullptr;
+        const bool              bSameTarget = pTarget != nullptr && ( _listNearFadeObject.empty() || _listNearFadeObject.front()._occluderID == pTarget->getObjectID() );
+        if ( bSameTarget == false )
+        {
+            for ( const CameraOccluderObject& entry : _listNearFadeObject )
+            {
+                const GameObject* pObject = pManager->findGameObjectByID( entry._objectID );
+                if ( pObject != nullptr )
+                    MeshComponent::setCameraFadeOnObject( *pObject, InstanceCameraFade{} );
+            }
+        }
+        _listNearFadeObject.clear();
+        if ( pTarget == nullptr )
+            return;
+        // 외형 부품은 자식 오브젝트라 계층을 함께 흐린다. 그림자 패스는 가림 값을 읽지 않아 그림자는 남는다.
+        CameraDirectorComponentInternal::appendOccluderHierarchy( *pTarget, _listNearFadeObject );
+        const InstanceCameraFade fade{ CameraOcclusionMode::Fade, opacity };
+        for ( const CameraOccluderObject& entry : _listNearFadeObject )
+        {
+            const GameObject* pObject = pManager->findGameObjectByID( entry._objectID );
+            if ( pObject != nullptr )
+                MeshComponent::setCameraFadeOnObject( *pObject, fade );
+        }
     }
 
     void CameraDirectorComponent::releaseOcclusion()
     {
+        applyNearFade( 1.0f, findMutableManager() );
         const GameObjectManager* pManager = findManager();
         for ( const CameraOccluderObject& entry : _listOccluderObject )
         {

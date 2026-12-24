@@ -346,6 +346,20 @@ namespace sw
         float32 _holeRadius{ 0.2f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Width of the hole's soft edge as a fraction of the screen height" )
         float32 _holeSoftness{ 0.08f };
+        PROPERTY( Min = 0.0, Tooltip = "The followed target dithers away as the camera comes closer than this (0: off, for first person and fixed views)", Units = m )
+        float32 _nearFadeDistance{ 0.0f };
+
+        /**
+         * @brief 카메라가 대상 초점에서 @p distance 일 때 대상에 남기는 픽셀 비율(0..1)입니다. `_nearFadeDistance` 에서 1, 그 절반에서 0 이다.
+         * @details 카메라가 대상 속으로 들어가면 안쪽 면이 화면을 덮는다(암이 벽에 밀릴 때). 상용 게임처럼 다가올수록 디더로 지운다.
+         */
+        float32 computeNearOpacity( float32 distance ) const
+        {
+            if ( _nearFadeDistance <= 0.0f )
+                return 1.0f;
+            const float32 opacity = distance / ( _nearFadeDistance * 0.5f ) - 1.0f;
+            return opacity < 0.0f ? 0.0f : ( opacity > 1.0f ? 1.0f : opacity );
+        }
     };
 } // namespace sw
 

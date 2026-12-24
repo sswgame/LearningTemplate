@@ -97,6 +97,17 @@ SW_TEST_CASE( CameraOcclusionTest, PresetReadsModeAndNeedsLayers )
     SW_EXPECT_TRUE( pPlain->_occlusion._mode == CameraOcclusionMode::None );
 }
 
+/** @brief [CameraOcclusionTest] 근접 디더는 적은 거리에서 시작해 절반 거리에서 다 지우고, 0 이면 끈다 */
+SW_TEST_CASE( CameraOcclusionTest, NearFadeRampsFromFullToHalfDistance )
+{
+    CameraOcclusionDef def;
+    SW_EXPECT_NEAR( 1.0f, def.computeNearOpacity( 0.01f ), 1.0e-6f ); // 기본은 끔
+    def._nearFadeDistance = 2.0f;
+    SW_EXPECT_NEAR( 1.0f, def.computeNearOpacity( 2.5f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5f, def.computeNearOpacity( 1.5f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, def.computeNearOpacity( 0.5f ), 1.0e-6f );
+}
+
 /** @brief [CameraOcclusionTest] 가리면 fade 동안 opacity 까지 곧게 내려가고, 비키면 같은 시간에 1 로 돌아온 뒤 한 걸음 더 남았다가 빠진다 */
 SW_TEST_CASE( CameraOcclusionTest, FaderFadesInAndOutOverItsDuration )
 {
@@ -236,6 +247,48 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     SW_EXPECT_NEAR( 0.0f, pCamera->getOcclusionHole()._z, 1.0e-6f ); // 흐린 물체가 없으면 원을 뗀다
     SW_EXPECT_NEAR( 0.0f, pScreenCamera->getOcclusionHole()._z, 1.0e-6f );
     manager.endPlay();
+}
+
+/** @brief [CameraOcclusionTest] 디렉터는 카메라가 가까우면 대상과 자식의 메시를 디더로 흐리고, 끝나면 되돌린다 */
+SW_TEST_CASE( CameraOcclusionTest, DirectorDithersTheTargetWhenTheCameraIsNear )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "near.cameras.xml" ), R"(<CameraPresetCatalog>
+    <Preset id="close">
+        <View mode="ThirdPerson" distance="1"/>
+        <Occlusion mode="None" layers="Static" nearFadeDistance="100"/>
+    </Preset>
+</CameraPresetCatalog>)" )
+                         .has_value() );
+    StringBuilder<constant::buffer::kMax512> text;
+    text.appendFormat( "<CameraDirectorComponent _catalogPath=\"%#\" _initialPreset=\"close\"/>", test::ScopedScratchDomain::makeID( "near.cameras.xml" ).str() );
+
+    GameObjectManager manager;
+    GameObject*       pHero = manager.createGameObject( hashed_string( "Hero" ) );
+    GameObject*       pPart = manager.createGameObject( hashed_string( "Part" ) );
+    GameObject*       pRig  = manager.createGameObject( hashed_string( "Rig" ) );
+    SW_REQUIRE_NOT_NULL( pHero );
+    SW_REQUIRE_NOT_NULL( pPart );
+    SW_REQUIRE_NOT_NULL( pRig );
+    MeshComponent* pHeroMesh = pHero->addComponent<MeshComponent>();
+    MeshComponent* pPartMesh = pPart->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pHeroMesh );
+    SW_REQUIRE_NOT_NULL( pPartMesh );
+    SW_REQUIRE_TRUE( pPart->attachToParent( pHero ) );
+    SW_REQUIRE_NOT_NULL( pRig->addComponent<CameraComponent>() );
+    CameraDirectorComponent* pDirector = pRig->addComponent<CameraDirectorComponent>();
+    SW_REQUIRE_NOT_NULL( pDirector );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pDirector, *CameraDirectorComponent::StaticType(), text.view() ).isRead() );
+    pDirector->setTarget( pHero->getHandle() );
+    pDirector->setInputEnabled( false );
+    manager.beginPlay();
+
+    pDirector->updateCamera( 0.1f );
+    SW_EXPECT_NEAR( 0.0f, pHeroMesh->getCameraFade()._opacity, 1.0e-4f );
+    SW_EXPECT_TRUE( pPartMesh->getCameraFade() == pHeroMesh->getCameraFade() );
+    manager.endPlay();
+    SW_EXPECT_FALSE( pHeroMesh->getCameraFade().isActive() );
+    SW_EXPECT_FALSE( pPartMesh->getCameraFade().isActive() );
 }
 
 /**
