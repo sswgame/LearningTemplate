@@ -13,6 +13,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
@@ -49,6 +50,9 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `-gv_shooterNetSimProjectile=1`: 서버 월드의 몸에 날아가는 탄(`marksman_round`)을 장전합니다(네트 탄도 되감기 시나리오). */
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_shooterNetSimProjectile, 0, "Hub shooter3d: 네트 재생의 서버 몸에 날아가는 탄 장전 (1=켜기)" );
+
     namespace
     {
         /**
@@ -61,6 +65,8 @@ namespace sw
             ShooterNetSimSession( GameObjectManager& manager, GameObjectHandle pawnObject )
                 : _pManager{ &manager }
                 , _pawnObject{ pawnObject }
+                , _bodySuspension{}
+                , _bProjectileLoaded{ SW_FALSE }
             {
             }
 
@@ -80,6 +86,8 @@ namespace sw
                     outValue.setNumber( pNetPawn->getRewoundShotCount() );
                 else if ( key == "RewoundHits" )
                     outValue.setNumber( pNetPawn->getRewoundHitCount() );
+                else if ( key == "BulletHits" )
+                    outValue.setNumber( pNetPawn->getRewoundBulletHitCount() );
                 else if ( key == "RewindTicks" )
                     outValue.setNumber( pNetPawn->getLastRewindTicks() );
                 else if ( key == "Corrections" )
@@ -103,7 +111,10 @@ namespace sw
             {
                 // 서버 월드의 몸은 클라이언트 입력으로 움직인다. 클라이언트 월드는 입력 초점이 있는 하나만 입력(의도)을 읽는다.
                 if ( world.isServer() )
+                {
+                    loadFlyingProjectile();
                     return;
+                }
                 GameObject*                   pPawn     = world.getObjectManager().resolveGameObject( _pawnObject );
                 ShooterBodyMovementComponent* pMovement = pPawn != nullptr ? pPawn->getComponent<ShooterBodyMovementComponent>() : nullptr;
                 if ( pMovement == nullptr || world.hasInputFocus() )
@@ -113,6 +124,17 @@ namespace sw
             }
 
         private:
+            /** @brief 스위치가 켜지면 한 번 장전합니다. 무기가 받지 않으면 장전이 오류를 남긴다. */
+            void loadFlyingProjectile()
+            {
+                if ( gv_shooterNetSimProjectile == 0 || _bProjectileLoaded == SW_TRUE )
+                    return;
+                GameObject*             pPawn   = _pManager->resolveGameObject( _pawnObject );
+                ShooterPlayerComponent* pPlayer = pPawn != nullptr ? pPawn->getComponent<ShooterPlayerComponent>() : nullptr;
+                if ( pPlayer != nullptr )
+                    _bProjectileLoaded = pPlayer->loadProjectile( hashed_string( "marksman_round" ) ) ? SW_TRUE : SW_FALSE;
+            }
+
             size_t countMeleeSweeps() const
             {
                 const MeleeSweepHistory* pLedger = MeleeSweepHistory::find( *_pManager );
@@ -129,6 +151,7 @@ namespace sw
             GameObjectManager* _pManager;       ///< 이 월드의 매니저(월드가 세션보다 오래 산다)
             GameObjectHandle   _pawnObject;     ///< 이 월드의 플레이어 몸(넷 폰 컴포넌트가 달린 오브젝트)
             Subscription       _bodySuspension; ///< 입력 초점이 없는 동안의 몸 멈춤
+            uint8              _bProjectileLoaded;
         };
 
         /** @brief 이 매니저에서 넷 폰 컴포넌트가 달린 오브젝트(아레나 씬에 하나 — 이 월드의 플레이어 몸)를 찾습니다. 없거나 둘 이상이면(오류) 빈 핸들입니다. */

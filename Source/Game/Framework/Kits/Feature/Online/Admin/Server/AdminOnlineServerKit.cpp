@@ -78,6 +78,12 @@ namespace sw
         /** @brief Super 의 같은 상한입니다. Super 도 상한을 둬 오타 · 털린 계정 하나의 피해를 묶는다. */
         PROPERTY( Required, Min = 1, Max = 1000000000 )
         int64 _superMaxGrantAmount{ 0 };
+        /** @brief 운영 롤백(원장 분개 거꾸로 적기)의 가장 낮은 등급입니다. Operator 아래면 기동이 실패합니다. */
+        PROPERTY( Required )
+        AdminRole _rollbackRole{ AdminRole::None };
+        /** @brief 롤백 한 번이 고를 수 있는 가장 긴 기간(일)입니다. */
+        PROPERTY( Required, Min = 1, Max = 3650 )
+        int32 _rollbackMaxDays{ 0 };
     };
 
     namespace
@@ -141,6 +147,8 @@ namespace sw
                 } );
                 _roleLimit._operatorMaxGrant               = kitConfig._operatorMaxGrantAmount;
                 _roleLimit._superMaxGrant                  = kitConfig._superMaxGrantAmount;
+                _roleLimit._rollbackRole                   = kitConfig._rollbackRole;
+                _roleLimit._rollbackMaxSpan                = Duration::fromDays( kitConfig._rollbackMaxDays );
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;

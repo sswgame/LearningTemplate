@@ -48,6 +48,7 @@ namespace sw::editor
         void drawReportSection( AdminToolSubsystem& session );
         void drawDirectorySection( AdminToolSubsystem& session );
         void drawLiveEventSection( AdminToolSubsystem& session );
+        void drawRollbackSection( AdminToolSubsystem& session );
 
     private:
         string                    _gmAddressText;
@@ -64,12 +65,14 @@ namespace sw::editor
         string                    _announcementText;
         string                    _eventJSONText;
         string                    _eventIDText;
+        string                    _rollbackAssetText; ///< 비면 모든 자산
         int64                     _amount;
         int64                     _sanctionSeconds;
         int64                     _maintenanceSeconds;
         int64                     _announcementSeconds;
         int64                     _announcementID;
         int32                     _announcementPriority;
+        int32                     _rollbackHours;
         ServiceSanctionKind       _sanctionKind;
         uint32                    _channelNumber;
         ServiceScopedSanctionKind _scopedKind;

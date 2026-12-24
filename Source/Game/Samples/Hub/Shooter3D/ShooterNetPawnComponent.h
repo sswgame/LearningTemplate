@@ -47,6 +47,7 @@
 #include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterMatchState.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -203,6 +204,13 @@ namespace sw
          * @return 맞았으면 true 이고 @p outHit 에 맞은 바디입니다(거리는 옮긴 광선 기준이며 옮긴 길이와 같은 방향의 값이다).
          */
         [[nodiscard]] bool raycastRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, ControlViewTick viewTick, CharacterRayHit& outHit );
+        /** @brief 지금 서버 틱에서 @p viewTick 까지의 틱 수입니다(서버). 날아가는 탄은 쏠 때의 이 값을 비행 내내 쓴다. */
+        float64 computeRewindTicks( ControlViewTick viewTick ) const;
+        /**
+         * @brief `raycastRewound` 의 판정만 합니다 — 지금에서 @p rewindTicks 앞의 몸에 묻고 감시 값은 세지 않습니다. 날아가는 탄이 걸음의 선분마다 부릅니다.
+         * @details 쏜 사람의 화면은 남을 늘 같은 지연으로 보므로, 비행 중에도 지연을 고정해야 예측 탄도와 서버 판정이 같은 그림이 된다.
+         */
+        [[nodiscard]] bool traceRewound( const GameObjectManager& manager, const GameObject& shooter, const Ray& ray, float32 maxDistance, uint32 layerMask, uint64 ignoreObjectID, float64 rewindTicks, CharacterRayHit& outHit );
         /**
          * @brief 서버의 근접 판정 가운데 다른 플레이어 몫입니다 — 이번 프레임의 칼날(@p listPrevious → @p listCurrent 의 점마다, 그리고 지금 칼날)이 닿은 몸을 모읍니다(씬 자리, 틱 뒤 · 게임 스레드).
          * @details 사격과 같은 되감은 캡슐이다(휘두른 클라이언트가 보던 틱). 적은 물리 히트박스(`MeleeHit::sweep`)가 맡으므로 들지 않는다. 같은 몸이 겹쳐 들 수 있다.
@@ -252,6 +260,10 @@ namespace sw
         uint32 getRewoundShotCount() const { return _rewoundShotCount; }
         /** @brief 되감아 맞힌 광선 수입니다(서버). */
         uint32 getRewoundHitCount() const { return _rewoundHitCount; }
+        /** @brief 날아가는 탄이 되감은 몸에 맞았음을 셉니다(서버). */
+        void recordRewoundBulletHit() { ++_rewoundBulletHitCount; }
+        /** @brief 날아가는 탄이 되감은 몸에 맞은 수입니다(서버). */
+        uint32 getRewoundBulletHitCount() const { return _rewoundBulletHitCount; }
         /** @brief 마지막 판정이 되감은 서버 틱 수입니다(서버). 클라이언트의 보간 지연 + 왕복 지연만큼입니다. */
         float64 getLastRewindTicks() const { return _lastRewindTicks; }
 
@@ -265,15 +277,16 @@ namespace sw
         /** @brief 서버 — 자리 하나입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). 자리 0 의 몸은 씬의 플레이어, 나머지는 접속이 앉을 때 세운 오브젝트다. */
         struct ServerPawn : ServerPawnSlot
         {
-            vector<MeleeHitClaim>    _listPendingClaim{};         ///< 확인을 기다리는 맞음 주장 — 그 걸음 안팎의 입력을 모두 처리한 뒤 본다
-            KeyedRingBuffer<float64> _viewTickByInput{};          ///< 입력 틱마다 클라이언트가 보던 서버 틱(서버가 자른 값)
-            optional<uint32>         _lastInputTick{};            ///< 이번 서버 틱에 꺼낸 마지막 입력 틱
-            uint64                   _accountID{ 0 };             ///< 조종 연결의 주체(접속 티켓의 계정, 0 이면 없다)
-            uint64                   _leftAccountID{ 0 };         ///< 나간 계정 — `finishLeftPlayer` 가 점수 · 빈 자리를 처리한다
-            uint32                   _nextInputTick{ 0 };         ///< 마지막으로 꺼낸 입력 틱의 다음(`kInputTickUnknown` 이면 아직)
-            uint8                    _bLeft{ SW_FALSE };          ///< 연결이 떠났고 나감 처리를 기다린다(그 사이 새 연결을 앉히지 않는다)
-            uint8                    _bBodyRequested{ SW_FALSE }; ///< 이 연결의 몸 · 원격 조종자를 세워 봤다(실패해도 되풀이하지 않는다)
-            uint8                    _bScoreReported{ SW_FALSE }; ///< 이 계정의 매치 점수를 냈다(한 사람에 한 번)
+            vector<MeleeHitClaim>      _listPendingClaim{};         ///< 확인을 기다리는 맞음 주장 — 그 걸음 안팎의 입력을 모두 처리한 뒤 본다
+            KeyedRingBuffer<float64>   _viewTickByInput{};          ///< 입력 틱마다 클라이언트가 보던 서버 틱(서버가 자른 값)
+            optional<uint32>           _lastInputTick{};            ///< 이번 서버 틱에 꺼낸 마지막 입력 틱
+            uint64                     _accountID{ 0 };             ///< 조종 연결의 주체(접속 티켓의 계정, 0 이면 없다)
+            uint64                     _leftAccountID{ 0 };         ///< 나간 계정 — `finishLeftPlayer` 가 점수 · 빈 자리를 처리한다
+            uint32                     _nextInputTick{ 0 };         ///< 마지막으로 꺼낸 입력 틱의 다음(`kInputTickUnknown` 이면 아직)
+            uint8                      _bLeft{ SW_FALSE };          ///< 연결이 떠났고 나감 처리를 기다린다(그 사이 새 연결을 앉히지 않는다)
+            uint8                      _bBodyRequested{ SW_FALSE }; ///< 이 연결의 몸 · 원격 조종자를 세워 봤다(실패해도 되풀이하지 않는다)
+            uint8                      _bScoreReported{ SW_FALSE }; ///< 이 계정의 매치 점수를 냈다(한 사람에 한 번)
+            optional<ShooterMatchSeat> _restore{};                  ///< 다시 들어온 사람의 저장 기록 — 몸이 서면 되돌린다
 
             /** @brief 새 연결을 앉힐 수 있는 자리인가입니다(조종자가 없고 나감 처리를 기다리지 않는다). */
             bool isFreeSeat() const { return _connectionID < 0 && _bLeft == SW_FALSE; }
@@ -303,6 +316,19 @@ namespace sw
         void stepServer( GameObjectManager& manager, INetPeers& peers, const ShooterGameModeComponent& gameMode );
         /** @brief 끊긴 연결의 자리를 비우고 새 연결을 빈 자리에 앉힙니다. */
         void assignSeats( GameObjectManager& manager, INetPeers& peers );
+        /** @brief 지난 실행의 경기 상태를 한 번 읽습니다. 아직 읽는 중이면 false 입니다(사람을 앉히지 않는다). 저장 창구가 없는 서버는 늘 true 입니다. */
+        bool loadMatchState();
+        /** @brief 방금 앉은 자리에 @p accountID 의 저장 기록을 겁니다. 경기가 다르면 버립니다. */
+        void takeMatchRestore( ServerPawn& pawn, uint64 accountID );
+        /** @brief 저장할 때가 됐으면 저장합니다(주기 · 점수 제출 · 사람이 나감). */
+        void updateMatchSave( const GameObjectManager& manager );
+        /**
+         * @brief 앉은 사람과, 같은 경기에서 아직 돌아오지 않은 사람의 기록을 저장합니다. 남길 사람이 없으면 저장을 지웁니다.
+         * @param leftMatchID 사람이 나가서 부르는 저장이면 그 사람의 경기입니다. 없으면(주기 · 종료 저장) 앉은 사람이 없을 때 지난 저장을 그대로 둡니다(수명이 새로 늘지 않는다).
+         */
+        void saveMatchState( const GameObjectManager& manager, optional<uint64> leftMatchID = nullopt );
+        /** @brief 서버 키트가 내려가기 직전의 마지막 저장입니다(그 뒤에는 저장 창구가 없다). */
+        void saveMatchBeforeWithdraw();
         void stepServerPawn( GameObjectManager& manager, ServerPawn& pawn, const ShooterGameModeComponent& gameMode );
         /** @brief 몸의 복제 객체 · 관심 자리를 싣습니다(`endTick` 앞). 판을 두지 않는 몸은 싣지 않습니다. */
         void publishPawnStates( const GameObjectManager& manager );
@@ -407,6 +433,8 @@ namespace sw
         PROPERTY( Transient )
         uint32 _rewoundHitCount; ///< 서버 — 되감아 맞힌 광선 수
         PROPERTY( Transient )
+        uint32 _rewoundBulletHitCount; ///< 서버 — 날아가는 탄이 되감은 몸에 맞은 수
+        PROPERTY( Transient )
         float64 _lastRewindTicks; ///< 서버 — 마지막 판정이 되감은 틱 수
         PROPERTY( Transient )
         uint32 _sentClaimCount; ///< 클라이언트 — 보낸 주장 수
@@ -427,5 +455,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved    : 6;
         PROPERTY( Transient )
         HubSessionKickServer _sessionKick; ///< 서버 — 이 판의 내보내기. 역할을 놓을 때 닫는다
+        PROPERTY( Transient )
+        ShooterMatchSaveState _matchSave; ///< 서버 — 경기 상태의 저장 · 복구
     };
 } // namespace sw

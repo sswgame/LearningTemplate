@@ -54,6 +54,11 @@ namespace sw
         AdminSanctionRoleTable _sanctionRole{};
         /** @brief 범위 제재 종류별 최소 등급입니다. */
         AdminScopedRoleTable _scopedRole{};
+        AdminRole            _rollbackRole{ AdminRole::None }; ///< 운영 롤백(미리 보기 · 적용)의 가장 낮은 등급(Operator 이상)
+        Duration             _rollbackMaxSpan{};               ///< 롤백 한 번이 고를 수 있는 가장 긴 기간
+
+        /** @brief 롤백에 필요한 등급입니다. 설정이 Operator 아래면 누구도 가질 수 없는 등급(`Count`)입니다. */
+        [[nodiscard]] AdminRole getRollbackRole() const { return _rollbackRole >= AdminRole::Operator ? _rollbackRole : AdminRole::Count; }
 
         /** @brief 상한이 모두 있으면 true 입니다. */
         [[nodiscard]] bool isSet() const
@@ -70,7 +75,8 @@ namespace sw
                 if ( role < AdminRole::Support || AdminRole::Super < role )
                     return false;
             }
-            return bLengthSet && _operatorMaxGrant > 0 && _superMaxGrant > 0;
+            const bool bRollbackSet = getRollbackRole() < AdminRole::Count && _rollbackMaxSpan > Duration::zero();
+            return bLengthSet && bRollbackSet && _operatorMaxGrant > 0 && _superMaxGrant > 0;
         }
         /** @brief Super 아래의 @p role 이 걸 수 있는 @p kind 제재의 최대 길이입니다. 걸 수 없는 조합은 0 이다. */
         [[nodiscard]] Duration getMaxSanction( AdminRole role, ServiceSanctionKind kind ) const

@@ -240,17 +240,34 @@ namespace sw
             }
         };
 
-        /** @brief 슈터의 날아가는 탄 · 투척물이 묻는 세계입니다. 탄은 적의 히트박스와 막는 상자 · 바닥을, 투척물은 상자 · 바닥만 맞습니다. */
+        /**
+         * @brief 슈터의 날아가는 탄 · 투척물이 묻는 세계입니다. 탄은 적의 히트박스(서버는 다른 플레이어의 몸도)와 막는 상자 · 바닥을, 투척물은 상자 · 바닥만 맞습니다.
+         * @details 서버(@p pRewindPawn 이 있다)의 탄은 쏜 사람이 보던 지연만큼 되감은 몸에 맞는다(`ShooterNetPawnComponent::traceRewound`). 지연 목록에 없는 탄은 지금의 몸을 본다.
+         */
         class ShooterShotWorld final : public IProjectileWorld
         {
         public:
-            ShooterShotWorld( GameObjectManager& manager, const ShooterGameModeComponent& gameMode, uint32 hitboxMask, uint64 ownerID, const float3& wind )
+            ShooterShotWorld( GameObjectManager& manager, const ShooterGameModeComponent& gameMode, uint32 hitboxMask, const GameObject& owner, const float3& wind, ShooterNetPawnComponent* pRewindPawn,
+                              const vector<ShooterBulletRewind>& listRewind )
                 : _manager{ manager }
                 , _gameMode{ gameMode }
+                , _owner{ owner }
+                , _listRewind{ listRewind }
+                , _pRewindPawn{ pRewindPawn }
                 , _hitboxMask{ hitboxMask }
-                , _ownerID{ ownerID }
                 , _wind{ wind }
             {
+            }
+
+            /** @brief 탄 @p bulletID 의 광선이 맞힌 몸입니다. */
+            [[nodiscard]] bool traceBody( const Ray& ray, float32 maxDistance, uint32 bulletID, CharacterRayHit& outHit ) const
+            {
+                const uint64 ownerID = _owner.getObjectID();
+                if ( _pRewindPawn == nullptr )
+                    return CharacterRayHit::raycast3D( _manager, ray._origin, ray._direction, maxDistance, _hitboxMask, ownerID, outHit ) && outHit._pObject != nullptr;
+                const ShooterBulletRewind* pRewind = VectorUtil::findBy<&ShooterBulletRewind::_bulletID>( _listRewind, bulletID );
+                const float64              ticks   = pRewind != nullptr ? pRewind->_ticks : 0.0;
+                return _pRewindPawn->traceRewound( _manager, _owner, ray, maxDistance, _hitboxMask, ownerID, ticks, outHit );
             }
 
             bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override
@@ -268,8 +285,10 @@ namespace sw
                 if ( projectile._payload < ShooterPlayerComponentInternal::kThrowPayload && _hitboxMask != 0 )
                 {
                     CharacterRayHit rayHit;
-                    const bool      bFound = CharacterRayHit::raycast3D( _manager, from, ray._direction, solid, _hitboxMask, _ownerID, rayHit ) && rayHit._pObject != nullptr;
-                    if ( bFound && rayHit._pObject->getComponent<ShooterEnemyComponent>() != nullptr )
+                    const bool      bFound  = traceBody( ray, solid, projectile._id, rayHit );
+                    const bool      bEnemy  = bFound && rayHit._pObject->getComponent<ShooterEnemyComponent>() != nullptr;
+                    const bool      bPlayer = bFound && _pRewindPawn != nullptr && rayHit._pObject->getComponent<ShooterPlayerComponent>() != nullptr;
+                    if ( bEnemy || bPlayer )
                     {
                         outHit._position = rayHit._point;
                         outHit._normal   = rayHit._normal;
@@ -294,11 +313,13 @@ namespace sw
             }
 
         private:
-            GameObjectManager&              _manager;
-            const ShooterGameModeComponent& _gameMode;
-            uint32                          _hitboxMask;
-            uint64                          _ownerID;
-            float3                          _wind;
+            GameObjectManager&                 _manager;
+            const ShooterGameModeComponent&    _gameMode;
+            const GameObject&                  _owner;
+            const vector<ShooterBulletRewind>& _listRewind;
+            ShooterNetPawnComponent*           _pRewindPawn;
+            uint32                             _hitboxMask;
+            float3                             _wind;
         };
     } // namespace
 } // namespace sw
@@ -308,6 +329,7 @@ namespace sw
     ShooterPlayerComponent::ShooterPlayerComponent( GameObject& owner )
         : GameComponent{ owner }
         , _bullets{}
+        , _listBulletRewind{}
         , _weaponSockets{}
         , _listPendingShot{}
         , _listPendingSwing{}
@@ -495,8 +517,9 @@ namespace sw
             _markerKind = kMarkerNone;
         (void)_fireZone.update( stepTime );
         (void)_fireTick.update( stepTime );
-        if ( bNetDriven == false )
-            _bulletElapsed += Duration::fromSeconds( step ); // 죽은 뒤에도 던진 것은 날아간다
+        // 네트의 산 몸은 명령 걸음(`stepNetCommand`)이 탄을 진행한다. 쓰러진 몸의 명령은 걷지 않으므로 틱이 진행한다 — 죽은 뒤에도 쏜 탄 · 던진 것은 날아간다.
+        if ( bNetDriven == false || _healthMachine.isAlive() == false )
+            _bulletElapsed += Duration::fromSeconds( step );
         // 쓰러진 틱에도 부른다. 쥔 대상은 조준 보조가 놓는다.
         if ( owner.getComponent<AimAssistComponent>() != nullptr )
         {
@@ -1141,11 +1164,12 @@ namespace sw
         const ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( manager );
         if ( pGameMode == nullptr || direction.getLengthSquared() <= MathUtil::kEpsilon )
             return;
-        const ResolvedShot&    loaded     = _arrWeapon[_weaponIndex].getShot();
-        const float3           origin     = computeAimOrigin();
-        ProjectileState        projectile = ProjectileState::launch( loaded, origin, direction, PhysicsSubsystem::getConfiguredGravityMagnitude() );
-        const optional<uint32> mask       = Internal::findLayerMask( manager, _hitboxLayer );
-        const ShooterShotWorld world( manager, *pGameMode, mask.value_or( 0u ), getOwnerObjectID(), computeBulletWind( manager, Duration{} ) );
+        const ResolvedShot&               loaded     = _arrWeapon[_weaponIndex].getShot();
+        const float3                      origin     = computeAimOrigin();
+        ProjectileState                   projectile = ProjectileState::launch( loaded, origin, direction, PhysicsSubsystem::getConfiguredGravityMagnitude() );
+        const optional<uint32>            mask       = Internal::findLayerMask( manager, _hitboxLayer );
+        const vector<ShooterBulletRewind> noRewind; // 예상 탄착은 지금의 몸을 본다
+        const ShooterShotWorld            world( manager, *pGameMode, mask.value_or( 0u ), getOwner(), computeBulletWind( manager, Duration{} ), nullptr, noRewind );
         projectile._payload = static_cast<uint32>( _weaponIndex );
         // shortcut: 숨 참는 동안 프레임마다 탄 걸음 전체를 광선으로 묻는다. 비용이 보이면 조준선이 움직였을 때만 다시 잰다.
         const optional<float3> impact = ProjectileSimulation::predictImpact( projectile, Duration::fromSeconds( Internal::kBulletStep ), Internal::kPredictHorizon, world );
@@ -1168,11 +1192,13 @@ namespace sw
         const bool                bIdle     = pGameMode == nullptr || seconds <= 0.0f || _bullets.getProjectiles().empty();
         if ( bIdle )
             return;
-        const optional<uint32>   mask = Internal::findLayerMask( manager, _hitboxLayer );
-        const ShooterShotWorld   world( manager, *pGameMode, mask.value_or( 0u ), getOwnerObjectID(), computeBulletWind( manager, Duration::fromSeconds( _timeSinceShot ) ) );
+        const optional<uint32>   mask       = Internal::findLayerMask( manager, _hitboxLayer );
+        const float3             wind       = computeBulletWind( manager, Duration::fromSeconds( _timeSinceShot ) );
         ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
+        const bool               bRewound   = pNetPawn != nullptr && pNetPawn->isServer();
         const bool               bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
         GameObject&              owner      = getOwner();
+        const ShooterShotWorld   world( manager, *pGameMode, mask.value_or( 0u ), owner, wind, bRewound ? pNetPawn : nullptr, _listBulletRewind );
         for ( float32 left = seconds; left > 0.0f; left -= Internal::kBulletStep )
         {
             for ( const ProjectileEvent& event : _bullets.step( MathUtil::min( left, Internal::kBulletStep ), world ) )
@@ -1204,17 +1230,35 @@ namespace sw
                         strikeProp( manager, event._hit._objectID, shot.computeDamage( projectile._travelled, false ) );
                     continue;
                 }
-                CharacterRayHit        rayHit;
-                const float3           probe  = event._hit._position - direction * Internal::kProbeBack; // 맞은 면 바로 앞에서 다시 물어 히트 존을 얻는다
-                const bool             bFound = CharacterRayHit::raycast3D( manager, probe, direction, Internal::kProbeLength, mask.value_or( 0u ), getOwnerObjectID(), rayHit ) && rayHit._pObject != nullptr;
-                ShooterEnemyComponent* pEnemy = bFound ? rayHit._pObject->getComponent<ShooterEnemyComponent>() : nullptr;
-                if ( pEnemy == nullptr || bPredicted )
+                CharacterRayHit rayHit;
+                Ray             probe;
+                probe._origin        = event._hit._position - direction * Internal::kProbeBack; // 맞은 면 바로 앞에서 다시 물어 히트 존을 얻는다
+                probe._direction     = direction;
+                const bool    bFound = world.traceBody( probe, Internal::kProbeLength, projectile._id, rayHit );
+                const float32 damage = shot.computeDamage( projectile._travelled, false );
+                if ( bFound == false || bPredicted )
                     continue;
+                ShooterEnemyComponent* pEnemy = rayHit._pObject->getComponent<ShooterEnemyComponent>();
+                if ( pEnemy == nullptr )
+                {
+                    // 다른 플레이어는 서버의 되감은 캡슐로만 맞는다(사격의 `resolveShots` 와 같다).
+                    ShooterPlayerComponent* pVictim = bRewound ? rayHit.findMutableObject( manager )->getComponent<ShooterPlayerComponent>() : nullptr;
+                    if ( pVictim != nullptr && strikePlayer( *pVictim, damage ) )
+                    {
+                        pNetPawn->recordRewoundBulletHit();
+                        ++_hitCount;
+                        showEnemyHit();
+                        raiseMarker( pVictim->isAlive() ? kMarkerHit : kMarkerKill );
+                    }
+                    continue;
+                }
                 const bool    bAlive = pEnemy->isAlive();
-                const HitInfo hit    = CharacterRayHit::makeHitInfo( rayHit, &owner, direction, shot.computeDamage( projectile._travelled, false ), _shotImpulse );
+                const HitInfo hit    = CharacterRayHit::makeHitInfo( rayHit, &owner, direction, damage, _shotImpulse );
                 CharacterRayHit::deliverHit( *rayHit.findMutableObject( manager ), hit );
                 if ( bAlive == false )
                     continue;
+                if ( bRewound )
+                    pNetPawn->recordRewoundBulletHit();
                 ++_hitCount;
                 showEnemyHit();
                 raiseMarker( pEnemy->isDead() ? kMarkerKill : ( hit._damageMultiplier > 1.0f ? kMarkerHead : kMarkerHit ) );
@@ -1245,6 +1289,8 @@ namespace sw
                     suppressEnemies( manager, projectile._previousPosition, projectile._position, _arrWeapon[projectile._payload].getDef() );
             }
         }
+        VectorUtil::removeIf( _listBulletRewind, [this]( const ShooterBulletRewind& rewind )
+        { return VectorUtil::findBy<&ProjectileState::_id>( _bullets.getProjectiles(), rewind._bulletID ) == nullptr; } );
         for ( const ProjectileState& projectile : _bullets.getProjectiles() )
         {
             if ( projectile._payload >= static_cast<uint32>( kWeaponCount ) )
@@ -1456,9 +1502,13 @@ namespace sw
         // 판정은 눈에서 한다. 상자 · 바닥까지는 여기서 재고, 적(물리 히트박스)은 틱이 끝난 뒤 그 거리 안에서 묻는다(resolveShots).
         const ResolvedShot&                 loaded    = weapon.getShot();
         const ShooterBodyMovementComponent* pMovement = findMovement();
-        // shortcut: 네트 걸음에서는 날아가는 탄도 광선으로 판정한다(서버가 탄을 들고 복제하지 않는다). 네트 탄도가 필요해지면 `_bullets` 를 복제한다.
-        const bool    bBallistic = loaded._speed > 0.0f && ( pMovement == nullptr || pMovement->isNetDriven() == false );
-        const float32 gravity    = bBallistic ? PhysicsSubsystem::getConfiguredGravityMagnitude() : 0.0f;
+        // 네트에서도 날아가는 탄은 날아간다 — 클라이언트는 탄도를 예측하고 서버는 쏜 사람이 보던 지연만큼 되감아 맞힌다.
+        // shortcut: 남이 쏜 탄은 복제하지 않아 화면에 보이지 않는다. 보여야 하면 `_bullets` 를 복제한다.
+        const bool               bBallistic = loaded._speed > 0.0f;
+        const float32            gravity    = bBallistic ? PhysicsSubsystem::getConfiguredGravityMagnitude() : 0.0f;
+        const bool               bNetDriven = pMovement != nullptr && pMovement->isNetDriven();
+        GameObjectManager*       pManager   = bBallistic && bNetDriven ? findMutableManager() : nullptr;
+        ShooterNetPawnComponent* pNetPawn   = pManager != nullptr ? findNetPawn( *pManager ) : nullptr;
         for ( const Ray& ray : shot._listRay )
         {
             if ( bBallistic )
@@ -1467,7 +1517,9 @@ namespace sw
                 projectile._payload        = static_cast<uint32>( _weaponIndex );
                 projectile._pierceLeft     = 0; // shortcut: 날아가는 탄은 꿰뚫지 · 튕기지 않는다. 그런 탄이 필요해지면 `sweep` 이 `hasHit` 을 건너뛰게 한다
                 projectile._bounceLeft     = 0;
-                (void)_bullets.spawn( projectile );
+                const uint32 bulletID      = _bullets.spawn( projectile );
+                if ( pNetPawn != nullptr && pNetPawn->isServer() )
+                    _listBulletRewind.push_back( ShooterBulletRewind{ bulletID, pNetPawn->computeRewindTicks( viewTick ) } );
                 continue;
             }
             PendingShot pending;
@@ -1908,6 +1960,21 @@ namespace sw
         resetRound();
     }
 
+    void ShooterPlayerComponent::restoreMatch( uint32 killCount, int32 downCount, float32 health, bool bOut, const AbsolutePosition& feet )
+    {
+        _killCount = killCount;
+        _downCount = downCount;
+        _bOut      = bOut ? SW_TRUE : SW_FALSE;
+        _healthMachine.respawn();
+        const float32 lost = _healthMachine.getHealth() - health;
+        if ( lost > 0.0f )
+            (void)_healthMachine.applyDamage( lost + _healthMachine.getShield() ); // 실드가 먼저 깎인다
+        _downTimer                                    = 0.0f;
+        ShooterBodyMovementComponent* const pMovement = findMovement();
+        if ( pMovement != nullptr )
+            pMovement->teleport( feet );
+    }
+
     void ShooterPlayerComponent::finishDown( GameObjectManager& manager, ShooterGameModeComponent* pGameMode )
     {
         ShooterNetPawnComponent* const pNetPawn = findNetPawn( manager );
@@ -1955,6 +2022,7 @@ namespace sw
         _bMeleeActive        = SW_FALSE; // 열린 창이 남으면 쓰러진 자리에서 처음 자리까지 칼날이 쓴다(다음 창이 지난 칼날 · 맞힌 목록을 비운다)
         _listPendingSwing.clear();
         _bullets.clear();
+        _listBulletRewind.clear();
         _fireZone.clear();
         _bInCover                   = SW_FALSE;
         GameObjectManager* pManager = findMutableManager();

@@ -30,6 +30,8 @@ namespace sw::editor
         , _lookupAudit{}
         , _reports{}
         , _liveEvents{}
+        , _rollback{}
+        , _rollbackRequest{}
         , _statusLine{}
         , _completedCount{ 0 }
         , _pendingCount{ 0 }
@@ -279,6 +281,41 @@ namespace sw::editor
         send( { AdminMethod::RemoveLiveEvent::kID, std::move( request ) } );
     }
 
+    void AdminToolSubsystem::requestRollbackPreview( AccountID accountID, string_view assetID, int64 spanSeconds )
+    {
+        const UnixMilliseconds now            = WallClock::nowUnixMilliseconds();
+        const int64            maxSpanSeconds = now.count() / constant::time::kMillisecondsPerSecond;
+        if ( spanSeconds <= 0 || spanSeconds > maxSpanSeconds )
+        {
+            rejectLocally( AdminMethod::PreviewRollback::kID );
+            return;
+        }
+        _rollbackRequest            = AdminRequest{};
+        _rollbackRequest._accountID = accountID;
+        _rollbackRequest._assetID   = LedgerAssetID::parseOrEmpty( assetID );
+        _rollbackRequest._start     = now - Duration::fromSeconds( spanSeconds );
+        _rollbackRequest._end       = now;
+        send( { AdminMethod::PreviewRollback::kID, _rollbackRequest } );
+    }
+
+    void AdminToolSubsystem::requestRollbackNextPage()
+    {
+        if ( _rollback._nextCursor.empty() )
+            return;
+        _rollbackRequest._cursor = _rollback._nextCursor;
+        send( { AdminMethod::PreviewRollback::kID, _rollbackRequest } );
+    }
+
+    void AdminToolSubsystem::requestRollbackApply( string_view memo )
+    {
+        if ( _rollback._listRollback.empty() )
+            return;
+        AdminRequest request   = _rollbackRequest;
+        request._memo          = string( memo );
+        request._previewDigest = _rollback._previewDigest;
+        send( { AdminMethod::ApplyRollback::kID, std::move( request ) } );
+    }
+
     void AdminToolSubsystem::send( const AdminSendDesc& desc )
     {
         ++_pendingCount;
@@ -315,6 +352,9 @@ namespace sw::editor
         ++_completedCount;
         _lastResult = reply._errorCode != OnlineError::kOk ? AdminServiceResult::fail( reply._errorCode ) : AdminServiceResult{ reply._reply._result };
         _lastMethod = reply._method;
+        // 대상 계정의 잔액 · 제재를 바꾸는 명령
+        const bool bGrantOrSanction = reply._method == AdminMethod::AdjustAsset::kID || reply._method == AdminMethod::SetSanction::kID;
+        const bool bAccountChanged  = bGrantOrSanction || reply._method == AdminMethod::ApplyRollback::kID;
 
         _statusLine = makeReplyLine( reply );
         SW_LOG_INFO_ID( "Admin.CommandResult", "Admin command %#", _statusLine.c_str() );
@@ -331,7 +371,7 @@ namespace sw::editor
         {
             send( { AdminMethod::ListLiveEvents::kID, AdminRequest{}, ReplyRoute::Refresh } ); // 서버가 다시 읽은 뒤의 목록이다. 다른 서버는 주기와 버스로 따라온다
         }
-        else if ( reply._method == AdminMethod::AdjustAsset::kID || reply._method == AdminMethod::SetSanction::kID )
+        else if ( bAccountChanged )
         {
             // 명령의 대상을 다시 읽는다. 예전에는 보이던 계정을 읽어, 다른 계정에 지급하면 화면이 그 결과를 보이지 않았고 조회 전이면 아무것도 읽지 않았다. 공지 · 점검 뒤에도 쓸데없이 읽었다.
             send( { AdminMethod::LookupAccount::kID, makeLookupRequest( reply._reply._targetAccountID ), ReplyRoute::Refresh } );
@@ -375,6 +415,10 @@ namespace sw::editor
         else if ( reply._method == AdminMethod::ListLiveEvents::kID )
         {
             _liveEvents = reply._reply;
+        }
+        else if ( reply._method == AdminMethod::PreviewRollback::kID || reply._method == AdminMethod::ApplyRollback::kID )
+        {
+            _rollback = reply._reply;
         }
     }
 

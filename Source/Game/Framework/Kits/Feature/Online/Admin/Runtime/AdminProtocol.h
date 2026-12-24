@@ -50,6 +50,8 @@ namespace sw
         SetLiveEvent,
         RemoveLiveEvent,
         SetChannelOperator,
+        PreviewRollback,
+        ApplyRollback,
         Count,
     };
 } // namespace sw
@@ -83,7 +85,25 @@ namespace sw
     {
         Ok = 0, ///< 0 이어야 한다 — 멱등 기록이 결과 한 바이트(`Ok`)를 저장소에 남긴다(`AdminStoreLogic::execute`)
         UnknownAccount,
+        PreviewChanged, ///< 롤백 미리 보기 뒤 대상 분개가 바뀌었다 — 다시 미리 본다
         Count
+    };
+
+    /** @brief 롤백 대상 분개 하나의 상태입니다. */
+    ENUM()
+    enum class AdminRollbackStatus : uint8
+    {
+        Ready = 0,         ///< 미리 보기 — 되돌릴 수 있다
+        Reverted,          ///< 이번에 되돌렸다
+        AlreadyReverted,   ///< 앞서 되돌렸다
+        AccountDeletion,   ///< 탈퇴 소각
+        Escrow,            ///< 맡김 다리(우편 · 거래 · 창고)
+        ItemInstance,      ///< 인스턴스 아이템
+        SelfTarget,        ///< 운영자 자신에게 자산이 생긴다
+        ProtectedTarget,   ///< 자산이 줄어드는 계정의 GM 등급이 같거나 높다
+        InsufficientFunds, ///< 이미 써서 잔액이 모자란다(빚을 만들지 않는다)
+        CapExceeded,       ///< 돌려주면 계정 상한을 넘는다
+        Failed             ///< 원장이 거절했다(탈퇴한 상대 계정 등)
     };
 
     /**
@@ -167,6 +187,28 @@ namespace sw
         uint8 _bLiteralText{ SW_FALSE }; ///< PostAnnouncement 의 `_body` 가 GM 이 쓴 문구면 1, 로컬라이제이션 키면 0 이다
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bAssign{ SW_FALSE }; ///< SetChannelOperator 에서 1 이면 지정, 0 이면 해제
+        PROPERTY()
+        uint64 _previewDigest{ 0 }; ///< ApplyRollback 이 되돌려 보내는 PreviewRollback 의 대상 요약이다
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 롤백 대상 분개 한 건과 거꾸로 적을 다리입니다. */
+    REFLECT()
+    struct AdminRollbackLine
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = LedgerConstant::kMaxPostingCount )
+        vector<LedgerPosting> _listPosting{}; ///< 되돌릴 때 적는(적은) 다리
+        PROPERTY( MaxCount = LedgerConstant::kMaxJournalKeySize )
+        string _journalKey{}; ///< 원 분개 키
+        PROPERTY( MaxCount = LedgerConstant::kMaxReasonSize )
+        string _reason{}; ///< 원 분개의 사유
+        PROPERTY( Name = "_timeMs" )
+        UnixMilliseconds _time{};
+        PROPERTY()
+        AdminRollbackStatus _status{ AdminRollbackStatus::Ready };
     };
 } // namespace sw
 
@@ -221,6 +263,10 @@ namespace sw
         vector<AdminLiveEventView> _listLiveEvent{}; ///< ListLiveEvents 의 결과이다. 상한은 `AdminProtocol::kMaxLiveEventCount` 와 같다
         PROPERTY( MaxCount = AdminProtocol::kMaxReportListCount )
         vector<ServiceReport> _listReport{}; ///< ListReports 의 결과이며 ResolveReport 는 닫힌 신고 하나이다. 상한은 `AdminProtocol::kMaxReportListCount` 와 같다
+        PROPERTY( MaxCount = AdminProtocol::kMaxRollbackCount )
+        vector<AdminRollbackLine> _listRollback{}; ///< PreviewRollback · ApplyRollback 의 대상이다. 다음 쪽은 `_nextCursor`
+        PROPERTY()
+        uint64 _previewDigest{ 0 }; ///< 이 쪽의 대상 요약
         PROPERTY()
         ServiceSanctionState _sanction{};
         PROPERTY()
@@ -267,6 +313,11 @@ namespace sw
         using RemoveLiveEvent    = Method<MethodName::RemoveLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;    ///< 이벤트 `_eventID` 를 지운다
         using SetChannelOperator = Method<MethodName::SetChannelOperator, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 계정 `_accountID` 를 채널 `_channelNumber` 운영자로 지정 · 해제한다(Super)
 
+        using PreviewRollback = Method<MethodName::PreviewRollback, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;             ///< `_accountID` 의 [`_start`, `_end`) 분개 가운데 `_assetID`(비면 모두)에 닿는 것을 최근 것부터 보여 준다
+        using ApplyRollback   = Method<MethodName::ApplyRollback, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 미리 본 쪽(`_cursor`, `_previewDigest`)을 거꾸로 적는다
+
+        /** @brief 운영 롤백 명령이면 true 입니다. 필요한 등급은 서버 설정이 정합니다(`AdminRoleLimit::getRollbackRole`). */
+        static constexpr bool isRollbackMethod( uint16 method ) { return method == PreviewRollback::kID || method == ApplyRollback::kID; }
         /** @brief 서버 디렉터리 키트(`IServerDirectoryControl`)가 효과를 쓰는 명령이면 true 입니다. GM 키트는 등급만 확인하고 넘깁니다. */
         static constexpr bool isDirectoryMethod( uint16 method )
         {
@@ -292,7 +343,7 @@ namespace sw
      */
     struct SW_KIT_API AdminProtocol
     {
-        using Table        = OnlineProtocolTable<AdminMethod, OnlineMethodList<AdminMethod::LookupAccount, AdminMethod::AdjustAsset, AdminMethod::SetSanction, AdminMethod::SendMail, AdminMethod::BulkMail, AdminMethod::CreateCampaign, AdminMethod::ListAudit, AdminMethod::SetRole, AdminMethod::ListReports, AdminMethod::ResolveReport, AdminMethod::SetMaintenance, AdminMethod::ClearMaintenance, AdminMethod::PostAnnouncement, AdminMethod::RemoveAnnouncement, AdminMethod::ListLiveEvents, AdminMethod::SetLiveEvent, AdminMethod::RemoveLiveEvent, AdminMethod::SetChannelOperator>, OnlinePushList<>>;
+        using Table        = OnlineProtocolTable<AdminMethod, OnlineMethodList<AdminMethod::LookupAccount, AdminMethod::AdjustAsset, AdminMethod::SetSanction, AdminMethod::SendMail, AdminMethod::BulkMail, AdminMethod::CreateCampaign, AdminMethod::ListAudit, AdminMethod::SetRole, AdminMethod::ListReports, AdminMethod::ResolveReport, AdminMethod::SetMaintenance, AdminMethod::ClearMaintenance, AdminMethod::PostAnnouncement, AdminMethod::RemoveAnnouncement, AdminMethod::ListLiveEvents, AdminMethod::SetLiveEvent, AdminMethod::RemoveLiveEvent, AdminMethod::SetChannelOperator, AdminMethod::PreviewRollback, AdminMethod::ApplyRollback>, OnlinePushList<>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = AdminResult;
 
@@ -307,6 +358,7 @@ namespace sw
         static constexpr int32           kMaxTextSize        = 256; ///< 표시 이름 조회 문구의 상한이다. 감사 대상 · 제재 사유는 제 형식의 상수(`ServiceAuditEntry` · `ServiceSanctionState`)를 따른다
         static constexpr int32           kMaxMessageKeySize  = 64;
         static constexpr int32           kMaxEventIDSize     = 48;
+        static constexpr int32           kMaxRollbackCount   = 10; ///< 롤백 한 쪽의 분개 수. 분개마다 다리 16 개까지 싣는다
 
         /** @brief 명령에 필요한 등급을 반환합니다. 모르는 메서드와 제재(`SetSanction` — 등급 표가 필요하다)는 `Count` 이며 누구도 가질 수 없는 등급입니다. */
         static AdminRole getRequiredRole( uint16 method );

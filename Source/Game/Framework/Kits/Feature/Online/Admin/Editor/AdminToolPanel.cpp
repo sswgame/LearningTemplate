@@ -45,6 +45,7 @@ namespace sw::editor
             static constexpr float32 kMediumFieldColumns       = 28.0f;
             static constexpr float32 kMemoFieldColumns         = 34.0f;
             static constexpr float32 kAnnouncementFieldColumns = 52.0f;
+            static constexpr float32 kHourFieldColumns         = 11.0f;
         };
     } // namespace
 } // namespace sw::editor
@@ -67,12 +68,14 @@ namespace sw::editor
         , _announcementText{}
         , _eventJSONText{}
         , _eventIDText{}
+        , _rollbackAssetText{}
         , _amount{ AdminToolPanelInternal::kDefaultAmount }
         , _sanctionSeconds{ AdminToolPanelInternal::kDefaultSanctionSeconds }
         , _maintenanceSeconds{ AdminToolPanelInternal::kDefaultWindowSeconds }
         , _announcementSeconds{ AdminToolPanelInternal::kDefaultWindowSeconds }
         , _announcementID{ 1 }
         , _announcementPriority{ 0 }
+        , _rollbackHours{ 1 }
         , _sanctionKind{ ServiceSanctionKind::ChatMute }
         , _channelNumber{ 1 }
         , _scopedKind{ ServiceScopedSanctionKind::ChatMute }
@@ -92,6 +95,7 @@ namespace sw::editor
         ImGui::Separator();
         drawAccountSection( session );
         drawAdjustSection( session );
+        drawRollbackSection( session );
         drawSanctionSection( session );
         drawAuditSection( session );
         drawReportSection( session );
@@ -217,6 +221,44 @@ namespace sw::editor
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Revoke" ) } ) )
                 session.requestAdjust( accountID, _assetText, -_amount, _bRefund == SW_TRUE, _memoText );
             EditorAutomationMarks::record( "admin.revoke" );
+        }
+    }
+
+    void AdminToolPanel::drawRollbackSection( AdminToolSubsystem& session )
+    {
+        EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Rollback" ) );
+
+        // 대상 계정은 위 계정 칸, 메모는 지급 · 회수의 메모 칸이다
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "RollbackAsset" ), "Asset filter (empty: all)" ), _rollbackAssetText, EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
+        EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginWidget", "RollbackHours" ) );
+        EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kHourFieldColumns );
+        EditorWidgets::inputScalar( SW_WIDGET_ID( "##RollbackHours" ), ImGuiDataType_S32, &_rollbackHours, nullptr, nullptr, nullptr, 0, "admin.rollback.hours" );
+
+        AccountID  accountID     = kInvalidAccountID;
+        const bool bAccountValid = AdminToolSubsystem::parseAccountID( _accountText, accountID );
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAccountValid == false || _rollbackHours <= 0 );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "PreviewRollback" ) } ) )
+                session.requestRollbackPreview( accountID, _rollbackAssetText, static_cast<int64>( _rollbackHours ) * constant::time::kSecondsPerHour );
+            EditorAutomationMarks::record( "admin.rollback.preview" );
+        }
+
+        const AdminReply& rollback = session.getRollback();
+        for ( const AdminRollbackLine& line : rollback._listRollback )
+        {
+            ImGui::Text( "%s %s: %s", AdminToolSubsystem::formatClock( line._time ).c_str(), line._reason.c_str(), getEnumName( line._status ) );
+            for ( const LedgerPosting& posting : line._listPosting )
+            {
+                ImGui::BulletText( "%s -> %s: %s %lld", getEnumName( posting._from._kind ), getEnumName( posting._to._kind ), posting._assetID.getText().c_str(), static_cast<long long>( posting._amount ) );
+            }
+        }
+        if ( rollback._nextCursor.empty() == false && EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "NextRollbackPage" ) } ) )
+            session.requestRollbackNextPage();
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _memoText.empty() || rollback._listRollback.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ApplyRollback" ) } ) )
+                session.requestRollbackApply( _memoText );
+            EditorAutomationMarks::record( "admin.rollback.apply" );
         }
     }
 

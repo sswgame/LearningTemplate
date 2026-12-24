@@ -34,7 +34,7 @@ namespace sw
     {
         if ( settings._roleLimit.isSet() == false )
         {
-            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (_supportMaxSanctionDays, _operatorMaxSanctionDays, _operatorMaxMatchBanHours, _chatMuteRole, _suspendRole, _banRole, _matchBanRole, _scopedEntryBanRole, _scopedChatMuteRole (Support or higher), _operatorMaxGrantAmount, _superMaxGrantAmount)" );
+            SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role limits (_supportMaxSanctionDays, _operatorMaxSanctionDays, _operatorMaxMatchBanHours, _chatMuteRole, _suspendRole, _banRole, _matchBanRole, _scopedEntryBanRole, _scopedChatMuteRole (Support or higher), _operatorMaxGrantAmount, _superMaxGrantAmount, _rollbackRole (Operator or higher), _rollbackMaxDays)" );
             return false;
         }
         _store.linkStore( &store );
@@ -158,7 +158,8 @@ namespace sw
         const bool bForwardToLiveOps = AdminMethod::isLiveEventMethod( pending._method ) && serviceResult == AdminResult::Ok;
         if ( bForwardToLiveOps && forwardLiveEventCall( callID, pending, serviceResult, inoutReply ) )
             return; // 라이브 운영 키트의 완료가 응답한다
-        const bool bBalanceChanged = pending._method == AdminMethod::AdjustAsset::kID && serviceResult == AdminResult::Ok && inoutReply._bReplayed == SW_FALSE;
+        const bool bBalanceMethod  = pending._method == AdminMethod::AdjustAsset::kID || pending._method == AdminMethod::ApplyRollback::kID;
+        const bool bBalanceChanged = bBalanceMethod && serviceResult == AdminResult::Ok && inoutReply._bReplayed == SW_FALSE;
         if ( bBalanceChanged && _settings._pBalanceNotification != nullptr )
             _settings._pBalanceNotification->notifyBalancesChanged( pending._targetID, inoutReply._listBalance ); // 대상 계정이 접속해 있으면 지갑이 바로 맞는다
         const bool bSanctionChanged = pending._method == AdminMethod::SetSanction::kID && serviceResult == AdminResult::Ok && inoutReply._bReplayed == SW_FALSE;

@@ -11,6 +11,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchStateStore.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingService.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
@@ -98,6 +99,7 @@ namespace sw
                 , _server{}
                 , _agent{}
                 , _backfill{}
+                , _matchState{}
                 , _settings{}
             {
             }
@@ -128,8 +130,11 @@ namespace sw
                 // 배정받은 계정만 게임 포트에 들이는 정책이다. 계정 키트의 `gameConnect` 가 `start` 에서 찾는다.
                 _agent.initialize( context._serverDescriptor._serverID, context._serverDescriptor._capacity, kitConfig._agent );
                 _backfill.initialize( &_queue, &_agent, context._serverDescriptor ); // 채운 사람이 접속할 곳은 디렉터리에 올린 이 서버의 설명이다
-                return exposeInterface<IConnectAdmission>( context, entry, _agent ).and_then( [&]
-                { return exposeInterface<IMatchBackfillSink>( context, entry, _backfill ); } );
+                return exposeInterface<IConnectAdmission>( context, entry, _agent )
+                    .and_then( [&]
+                { return exposeInterface<IMatchBackfillSink>( context, entry, _backfill ); } )
+                    .and_then( [&]
+                { return exposeInterface<IMatchStateStore>( context, entry, _matchState ); } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
@@ -157,7 +162,11 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the match queue refused its settings (it logged which one - lease times, cancel wait, seat reservation or a rated mode without the leaderboard kit)" } );
                 }
                 if ( _settings._bGameServer )
-                    _agent.startReading( context._pRouter );                                                                                                          // 대기열이 남긴 명단 기록을 읽는다(버스 배정은 잃을 수 있다)
+                {
+                    _agent.startReading( context._pRouter ); // 대기열이 남긴 명단 기록을 읽는다(버스 배정은 잃을 수 있다)
+                    _matchState.initialize( context._pStore, context._serverID, _settings._matchState, &_agent );
+                    _matchState.startLoading( context._now ); // 지난 실행의 경기 상태 — 게임은 다 읽힌 뒤에 사람을 앉힌다
+                }
                 _server.initialize( &_partyLobby, &_queue, _settings._bGameServer ? &_agent : nullptr, interfaces.find<AccountPresence>(), context._metricRegistry ); // 배정 구독 · 시한은 서버가 돈다
                 _server.setReconnectGrace( _settings._reconnectGrace );
                 _server.setGroupChannels( interfaces.find<IGroupChannelMembership>() );
@@ -165,7 +174,7 @@ namespace sw
             }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 큐에 선 이 서버의 티켓과 파티 · 로비 갱신. */
-            int32 getOpenJobCount() const override { return _queue.getLocalTicketCount() + _partyLobby.getPendingCount(); }
+            int32 getOpenJobCount() const override { return _queue.getLocalTicketCount() + _partyLobby.getPendingCount() + _matchState.getPendingCount(); }
 
             void beginShutdown( const ServerShutdownNotification& notification ) override
             {
@@ -173,7 +182,7 @@ namespace sw
                 SW_LOG_INFO_ID( "MatchmakingOnlineServerKit.MatchmakingKitShutdownDrain", "Matchmaking kit: shutdown drain starts with %# open job(s), grace %# s", getOpenJobCount(), notification._graceSeconds );
             }
 
-            /** @brief 매칭 대기열은 캐시 층에만 있고 영속 표가 없다 — 지운 계정은 세션이 끊겨 대기열에서 빠진다. */
+            /** @brief 매칭 대기열은 캐시 층에만 있다. 영속 표는 서버마다 한 줄인 경기 상태뿐이고(계정 번호만 싣는다) 경기 끝 · 수명에 버려진다 — 지울 계정 데이터가 없다. */
             const IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; }
 
             void stop() override
@@ -195,9 +204,10 @@ namespace sw
             MatchSanctionSource              _matchSanction; ///< `_queue` 가 가리킨다
             MatchQueueLogic                  _queue;
             MatchmakingService               _server;
-            MatchServerAgent                 _agent;    ///< `gameServer` 일 때만 쓴다 — 배정받은 계정 목록(접속 인증기가 네트워크 스레드에서 묻는다)
-            MatchBackfillSink                _backfill; ///< `gameServer` 일 때만 건다 — 경기 중 빈 슬롯을 맡기는 입구
-            MatchmakingKitConfig             _settings; ///< `initialize` 가 읽어 `start` 가 서비스에 넘긴다
+            MatchServerAgent                 _agent;      ///< `gameServer` 일 때만 쓴다 — 배정받은 계정 목록(접속 인증기가 네트워크 스레드에서 묻는다)
+            MatchBackfillSink                _backfill;   ///< `gameServer` 일 때만 건다 — 경기 중 빈 슬롯을 맡기는 입구
+            MatchStateStore                  _matchState; ///< `gameServer` 일 때만 건다 — 진행 중인 경기 상태의 저장 · 복구
+            MatchmakingKitConfig             _settings;   ///< `initialize` 가 읽어 `start` 가 서비스에 넘긴다
         };
     } // namespace
 } // namespace sw

@@ -60,7 +60,9 @@
             "_scopedEntryBanRole": "Support",
             "_scopedChatMuteRole": "Support",
             "_operatorMaxGrantAmount": 10000,
-            "_superMaxGrantAmount": 1000000
+            "_superMaxGrantAmount": 1000000,
+            "_rollbackRole": "Super",
+            "_rollbackMaxDays": 30
         },
         "chat": {
             "_maxQueuedHistory": 4096,
@@ -134,6 +136,7 @@
             "_partyLobby": { "_partyTTL": 1800000, "_lobbyTTL": 7200000, "_inviteTTL": 300000, "_minKickVote": 2, "_maxLobbyBan": 64 },
             "_queue": { "_leaseTTL": 10000, "_leaseRenew": 3000, "_noServerGiveUp": 30000, "_resultGrace": 10000, "_ratingWait": 3000 },
             "_agent": { "_expectTTL": 120000, "_recordRefresh": 1000, "_maxRecordCount": 256 },
+            "_matchState": { "_saveInterval": 5000, "_lifetime": 600000, "_maxBytes": 8192 },
             "_catalog": "guid:8fc2e4302aaac1d942a6b0ee213e4237",
             "_reconnectGrace": 60000,
             "_cancelConfirmWait": 3000,

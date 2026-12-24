@@ -103,6 +103,12 @@ namespace sw::editor
         /** @brief 라이브 이벤트 정의(JSON) 하나를 올리거나 덮어씁니다. 성공하면 목록을 다시 읽습니다. */
         void requestSetLiveEvent( string_view definitionJSON, string_view memo );
         void requestRemoveLiveEvent( string_view eventID, string_view memo );
+        /** @brief 계정의 최근 @p spanSeconds 초 분개를 되돌리기 전에 미리 봅니다. @p assetID 가 비면 모든 자산입니다. 성공하면 `getRollback` 이 채워집니다. */
+        void requestRollbackPreview( AccountID accountID, string_view assetID, int64 spanSeconds );
+        /** @brief 미리 본 조건의 다음 쪽(더 앞선 분개)을 읽습니다. 다음 쪽이 없으면 보내지 않습니다. */
+        void requestRollbackNextPage();
+        /** @brief 미리 본 쪽을 거꾸로 적습니다. 대상이 그사이 바뀌었으면 서버가 `PreviewChanged` 로 거절합니다. */
+        void requestRollbackApply( string_view memo );
 
         // ------------------------------------------------------------------------------
         // 3) 결과
@@ -112,6 +118,7 @@ namespace sw::editor
         const vector<ServiceAuditEntry>&  getAuditRows() const { return _lookupAudit._listAudit; }
         const vector<ServiceReport>&      getReports() const { return _reports._listReport; }
         const vector<AdminLiveEventView>& getLiveEvents() const { return _liveEvents._listLiveEvent; }
+        const AdminReply&                 getRollback() const { return _rollback; }
         const AdminServiceResult&         getLastResult() const { return _lastResult; }
         const string&                     getStatusLine() const { return _statusLine; }
 
@@ -178,6 +185,8 @@ namespace sw::editor
         AdminReply             _lookupAudit;
         AdminReply             _reports;
         AdminReply             _liveEvents;
+        AdminReply             _rollback;
+        AdminRequest           _rollbackRequest; ///< 마지막으로 미리 본 조건. 적용은 같은 조건과 요약을 보낸다
         string                 _statusLine;
         PROPERTY( Transient )
         int32 _completedCount;

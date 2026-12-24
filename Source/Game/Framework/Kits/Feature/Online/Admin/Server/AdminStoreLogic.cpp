@@ -47,6 +47,7 @@ namespace sw
             /// 일괄 우편 한 통이 붙이는 쓰기 상한(우편 · 보낸 기록 · 보낸 색인 · 만료 색인 · 알림, `ServiceMail::stageSend`). GM 우편은 발행이라 맡김 분개가 없다
             static constexpr int32 kMaxBulkMailWriteCount = 5;
             static constexpr int32 kAuditWriteCount       = 2; ///< 감사 기록 · 그 TTL 색인(`ServiceAuditLog::stageEntry`)
+            static constexpr int32 kMaxRollbackScanPages  = 8; ///< 대상이 없는 내역 쪽을 한 요청에서 건너뛰는 상한. 넘으면 빈 쪽과 다음 커서를 돌려준다
             static_assert( AdminProtocol::kMaxBulkCount * kMaxBulkMailWriteCount + kAuditWriteCount + ServiceIdempotency::kCommitWriteCount <= ServiceTransaction::kMaxWriteCount,
                            "일괄 우편의 최대 수신자 트랜잭션이 쓰기 상한을 넘는다 - kMaxBulkCount 를 줄이거나 쓰기를 나눈다" );
 
@@ -697,6 +698,304 @@ namespace sw
                 const ServiceStoreResult listed = ServiceAuditLog::listEntries( connection, subject.view(), "", AdminProtocol::kMaxLookupCount, outReply._listAudit, ignoredCursor );
                 return listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable );
             }
+
+            /**
+             * @brief 롤백 조회 조건(계정 · 기간)이 맞으면 true 입니다. 기간은 지금보다 앞에서 시작하는 반열린 구간이고 `_rollbackMaxSpan` 을 넘지 않는다.
+             * @details 끝은 지금보다 뒤여도 된다(도구의 시계가 앞설 수 있다). 미리 본 뒤 생긴 분개는 요약이 달라져 적용이 거절한다.
+             */
+            static bool isRollbackQueryValid( const AdminCommand& command )
+            {
+                const AdminRequest& request = command._request;
+                const bool          bRange  = request._start >= UnixMilliseconds{} && request._start < request._end && request._start < command._now;
+                return request._accountID != kInvalidAccountID && bRange && request._end - request._start <= command._roleLimit._rollbackMaxSpan;
+            }
+
+            /**
+             * @brief 한 쪽의 대상 분개(최대 `kMaxRollbackCount`)를 최근 것부터 모읍니다. 롤백이 적은 분개는 대상이 아닙니다.
+             * @details 자산 조건은 분개를 고르기만 한다. 고른 분개는 다리를 모두 되돌린다(산 물건만 두고 값만 돌려주면 공짜가 된다).
+             */
+            static ServiceStoreResult collectRollback( IServiceStoreConnection& connection, const AdminCommand& command, vector<LedgerJournalEntry>& outListEntry, string& outNextCursor )
+            {
+                const AdminRequest& request = command._request;
+                const LedgerHolder  account = LedgerHolder::makeAccount( request._accountID );
+                string              cursor  = request._cursor;
+                if ( cursor.empty() )
+                {
+                    const optional<string> first = Ledger::tryMakeHistoryCursor( account, request._end );
+                    if ( first.has_value() == false )
+                        return ServiceStoreResult::Invalid;
+                    cursor = *first;
+                }
+                for ( int32 pageIndex = 0; pageIndex < kMaxRollbackScanPages; ++pageIndex )
+                {
+                    vector<LedgerJournalEntry> listEntry;
+                    string                     nextCursor;
+                    const ServiceStoreResult   listed = Ledger::listHistory( connection, account, cursor, AdminProtocol::kMaxRollbackCount, listEntry, nextCursor );
+                    if ( listed != ServiceStoreResult::Ok )
+                        return listed;
+                    for ( LedgerJournalEntry& entry : listEntry )
+                    {
+                        if ( entry._time < request._start )
+                            return ServiceStoreResult::Ok; // 최근 것부터라 뒤는 모두 기간 앞이다
+                        if ( entry._time >= request._end || Ledger::findRevertBlock( entry ) == LedgerRevertBlock::Rollback )
+                            continue;
+                        const bool bHasAsset = request._assetID.getText().empty() ||
+                                               ContainerUtil::containsIf( entry._listPosting, [&request]( const LedgerPosting& posting )
+                        { return posting._assetID == request._assetID; } );
+                        if ( bHasAsset )
+                            outListEntry.push_back( std::move( entry ) );
+                    }
+                    cursor = std::move( nextCursor );
+                    if ( cursor.empty() || outListEntry.empty() == false )
+                        break;
+                }
+                outNextCursor = std::move( cursor );
+                return ServiceStoreResult::Ok;
+            }
+
+            /** @brief 미리 본 대상의 요약입니다. 상태는 넣지 않아, 끊긴 적용을 같은 요약으로 마저 돌린다. */
+            static uint64 computeRollbackDigest( const AdminCommand& command, const vector<LedgerJournalEntry>& listEntry )
+            {
+                const AdminRequest& request = command._request;
+                Hasher              hasher;
+                hasher.add( request._accountID ).add( request._start.count() ).add( request._end.count() ).add( request._assetID.getText(), TextCase::Exact );
+                for ( const LedgerJournalEntry& entry : listEntry )
+                {
+                    hasher.add( entry._journalKey, TextCase::Exact );
+                }
+                return hasher.finish();
+            }
+
+            /** @brief 분개를 거꾸로 적는 이동입니다. 빚은 만들지 않는다. */
+            static LedgerTransferRequest makeRevertTransfer( const AdminCommand& command, const LedgerJournalEntry& entry )
+            {
+                LedgerTransferRequest transfer{ command._policy };
+                transfer._journalKey     = Ledger::makeRevertKey( entry._journalKey );
+                transfer._reason         = Ledger::kRevertReason;
+                transfer._memo           = command._request._memo.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
+                transfer._time           = command._now;
+                transfer._instigatorID   = command._adminID;
+                transfer._instigatorKind = LedgerInstigatorKind::Admin;
+                Ledger::addReversePosting( entry, transfer );
+                return transfer;
+            }
+
+            /**
+             * @brief 분개를 되돌려도 되는지 가립니다. 저장소를 읽지 못하면 false 입니다.
+             * @details 자산이 줄어드는 계정마다 관리자 위계를 본다(`validateTargetRole` 과 같은 규칙). 시도 연결로 읽으면 등급과 "아직 안 되돌렸다" 가 커밋 조건이 된다.
+             */
+            static bool classifyRollback( IServiceStoreConnection& connection, const AdminCommand& command, AdminRole instigatorRole, const LedgerJournalEntry& entry,
+                                          const LedgerTransferRequest& transfer, AdminRollbackStatus& outStatus )
+            {
+                outStatus = AdminRollbackStatus::Ready;
+                switch ( Ledger::findRevertBlock( entry ) )
+                {
+                    case LedgerRevertBlock::AccountDeletion:
+                    {
+                        outStatus = AdminRollbackStatus::AccountDeletion;
+                        return true;
+                    }
+                    case LedgerRevertBlock::Escrow:
+                    {
+                        outStatus = AdminRollbackStatus::Escrow;
+                        return true;
+                    }
+                    case LedgerRevertBlock::ItemInstance:
+                    {
+                        outStatus = AdminRollbackStatus::ItemInstance;
+                        return true;
+                    }
+                    case LedgerRevertBlock::Rollback:
+                    case LedgerRevertBlock::None:
+                    {
+                        break;
+                    }
+                }
+                LedgerJournalEntry       reversed;
+                const ServiceStoreResult found = Ledger::findJournal( connection, transfer._journalKey, reversed );
+                if ( found == ServiceStoreResult::Ok )
+                {
+                    outStatus = AdminRollbackStatus::AlreadyReverted;
+                    return true;
+                }
+                if ( found != ServiceStoreResult::NotFound )
+                    return false;
+                const LedgerHolder adminAccount = LedgerHolder::makeAccount( command._adminID );
+                for ( const LedgerPosting& posting : transfer._listPosting )
+                {
+                    if ( posting._to == adminAccount )
+                    {
+                        outStatus = AdminRollbackStatus::SelfTarget;
+                        return true;
+                    }
+                    if ( posting._from._kind != LedgerHolderKind::Account )
+                        continue;
+                    AdminRole losingRole = AdminRole::None;
+                    uint64    version    = 0;
+                    if ( AdminStoreLogic::readRole( connection, posting._from._accountID, losingRole, version ) != ServiceStoreResult::Ok )
+                        return false;
+                    if ( losingRole != AdminRole::None && losingRole >= instigatorRole )
+                    {
+                        outStatus = AdminRollbackStatus::ProtectedTarget;
+                        return true;
+                    }
+                }
+                return true;
+            }
+
+            /** @brief 미리 보기의 잔액 셈 한 칸입니다. */
+            struct RollbackBalance
+            {
+                LedgerAssetID _assetID{};
+                AccountID     _accountID{ kInvalidAccountID };
+                int64         _amount{ 0 };
+            };
+
+            /** @brief 최근 것부터 차례로 되돌릴 때 @p transfer 를 낼 잔액이 있으면 @p inoutListBalance 에 반영합니다. 저장소를 읽지 못하면 false 입니다. */
+            static bool simulateRollback( IServiceStoreConnection& connection, const LedgerTransferRequest& transfer, vector<RollbackBalance>& inoutListBalance,
+                                          AdminRollbackStatus& inoutStatus )
+            {
+                vector<RollbackBalance> listNext = inoutListBalance;
+                const auto              findSlot = [&]( const LedgerHolder& holder, const LedgerAssetID& assetID ) -> RollbackBalance*
+                {
+                    for ( RollbackBalance& balance : listNext )
+                    {
+                        if ( balance._accountID == holder._accountID && balance._assetID == assetID )
+                            return &balance;
+                    }
+                    LedgerBalance stored;
+                    if ( Ledger::readBalance( connection, holder, assetID, stored ) != ServiceStoreResult::Ok )
+                        return nullptr;
+                    listNext.push_back( RollbackBalance{ assetID, holder._accountID, stored._amount } );
+                    return &listNext.back();
+                };
+                for ( const LedgerPosting& posting : transfer._listPosting )
+                {
+                    if ( posting._from._kind == LedgerHolderKind::Account )
+                    {
+                        RollbackBalance* pFrom = findSlot( posting._from, posting._assetID );
+                        if ( pFrom == nullptr )
+                            return false;
+                        pFrom->_amount -= posting._amount;
+                        if ( pFrom->_amount < 0 )
+                        {
+                            inoutStatus = AdminRollbackStatus::InsufficientFunds;
+                            return true;
+                        }
+                    }
+                    if ( posting._to._kind == LedgerHolderKind::Account )
+                    {
+                        RollbackBalance* pTo = findSlot( posting._to, posting._assetID );
+                        if ( pTo == nullptr )
+                            return false;
+                        pTo->_amount += posting._amount;
+                    }
+                }
+                inoutListBalance = std::move( listNext );
+                return true;
+            }
+
+            /** @brief 분개 하나를 되돌립니다. 되돌림과 감사 줄이 한 트랜잭션이다. 되돌리지 못한 까닭은 @p outStatus 이고 명령은 다음 분개로 간다. */
+            static AdminServiceResult revertJournal( IServiceStoreConnection& connection, const AdminCommand& command, AdminRole required, const LedgerJournalEntry& entry,
+                                                     AdminRollbackStatus& outStatus, AdminReply& outReply )
+            {
+                return ServiceCommitRunner::run<AdminServiceResult>( connection, "Admin.Rollback", [&]( ServiceCommitAttempt& attempt ) -> optional<AdminServiceResult>
+                {
+                    AdminRole attemptRole = AdminRole::None;
+                    uint64    version     = 0;
+                    if ( AdminStoreLogic::readRole( attempt, command._adminID, attemptRole, version ) != ServiceStoreResult::Ok )
+                        return AdminServiceResult::fail( OnlineError::kUnavailable );
+                    if ( AdminProtocol::isRoleAllowed( attemptRole, required ) == false )
+                        return rejectForRole( attempt, command, "role", outReply );
+                    const AdminServiceResult targetCheck = validateTargetRole( attempt, command, attemptRole, outReply );
+                    if ( targetCheck != AdminResult::Ok )
+                        return targetCheck;
+                    const LedgerTransferRequest transfer = makeRevertTransfer( command, entry );
+                    if ( classifyRollback( attempt, command, attemptRole, entry, transfer, outStatus ) == false )
+                        return AdminServiceResult::fail( OnlineError::kUnavailable );
+                    if ( outStatus != AdminRollbackStatus::Ready )
+                        return AdminServiceResult{ AdminResult::Ok };
+                    ServiceTransaction   transaction;
+                    LedgerTransferResult moved;
+                    LedgerResult         result = Ledger::stageTransfer( attempt, transfer, transaction, moved );
+                    if ( result == LedgerResult::Ok && moved._bReplayed == SW_FALSE )
+                    {
+                        ServiceAuditEntry audit;
+                        audit._instigator = ServiceAuditLog::makeOperatorInstigator( command._adminID );
+                        audit._subject    = ServiceAuditLog::makeAccountInstigator( command._request._accountID );
+                        audit._action     = Ledger::kRevertReason;
+                        audit._before     = entry._journalKey;
+                        audit._after      = transfer._journalKey;
+                        audit._memo       = command._request._memo;
+                        audit._time       = command._now;
+                        ServiceAuditLog::stageEntry( transaction, audit, command._keyHigh, command._keyLow ^ Hash::compute( transfer._journalKey, TextCase::Exact ) );
+                        result = Ledger::commitTransfer( attempt, transaction, transfer, moved );
+                    }
+                    if ( result == LedgerResult::Conflict )
+                        return nullopt;
+                    if ( result == LedgerResult::Unavailable )
+                        return AdminServiceResult::fail( OnlineError::kUnavailable );
+                    if ( result == LedgerResult::Ok )
+                        outStatus = moved._bReplayed == SW_TRUE ? AdminRollbackStatus::AlreadyReverted : AdminRollbackStatus::Reverted;
+                    else if ( result == LedgerResult::InsufficientFunds )
+                        outStatus = AdminRollbackStatus::InsufficientFunds;
+                    else if ( result == LedgerResult::CapExceeded )
+                        outStatus = AdminRollbackStatus::CapExceeded;
+                    else
+                        outStatus = AdminRollbackStatus::Failed;
+                    return AdminServiceResult{ AdminResult::Ok };
+                } );
+            }
+
+            /** @brief 운영 롤백 미리 보기 · 적용입니다. 분개를 지우지 않고 거꾸로 적는다. */
+            static AdminServiceResult rollback( IServiceStoreConnection& connection, const AdminCommand& command, AdminRole instigatorRole, AdminRole required, AdminReply& outReply )
+            {
+                if ( isRollbackQueryValid( command ) == false )
+                    return AdminServiceResult::fail( OnlineError::kInvalidRequest );
+                const AccountID          accountID = command._request._accountID;
+                const AdminServiceResult exists    = validateTargetExists( connection, command, accountID );
+                if ( exists != AdminResult::Ok )
+                    return exists;
+                const bool bApply = command._method == AdminMethod::ApplyRollback::kID;
+                if ( bApply )
+                {
+                    const AdminServiceResult targetCheck = validateTargetRole( connection, command, instigatorRole, outReply );
+                    if ( targetCheck != AdminResult::Ok )
+                        return targetCheck;
+                }
+                vector<LedgerJournalEntry> listEntry;
+                const ServiceStoreResult   collected = collectRollback( connection, command, listEntry, outReply._nextCursor );
+                if ( collected != ServiceStoreResult::Ok )
+                    return AdminServiceResult::fail( collected == ServiceStoreResult::Invalid ? OnlineError::kInvalidRequest : OnlineError::kUnavailable );
+                outReply._previewDigest = computeRollbackDigest( command, listEntry );
+                if ( bApply && outReply._previewDigest != command._request._previewDigest )
+                    return AdminResult::PreviewChanged;
+
+                vector<RollbackBalance> listBalance;
+                for ( const LedgerJournalEntry& entry : listEntry )
+                {
+                    const LedgerTransferRequest transfer = makeRevertTransfer( command, entry );
+                    AdminRollbackLine&          line     = outReply._listRollback.emplace_back();
+                    line._journalKey                     = entry._journalKey;
+                    line._reason                         = entry._reason;
+                    line._time                           = entry._time;
+                    line._listPosting                    = transfer._listPosting;
+                    if ( bApply )
+                    {
+                        const AdminServiceResult reverted = revertJournal( connection, command, required, entry, line._status, outReply );
+                        if ( reverted != AdminResult::Ok )
+                            return reverted; // 앞서 되돌린 분개는 남는다. 같은 요약으로 다시 적용하면 마저 한다
+                        continue;
+                    }
+                    if ( classifyRollback( connection, command, instigatorRole, entry, transfer, line._status ) == false )
+                        return AdminServiceResult::fail( OnlineError::kUnavailable );
+                    if ( line._status == AdminRollbackStatus::Ready && simulateRollback( connection, transfer, listBalance, line._status ) == false )
+                        return AdminServiceResult::fail( OnlineError::kUnavailable );
+                }
+                if ( bApply && Ledger::listBalances( connection, LedgerHolder::makeAccount( accountID ), outReply._listBalance ) != ServiceStoreResult::Ok )
+                    return AdminServiceResult::fail( OnlineError::kUnavailable );
+                return AdminResult::Ok;
+            }
         };
     } // namespace
 } // namespace sw
@@ -778,7 +1077,10 @@ namespace sw
         uint64    version = 0;
         if ( readRole( connection, command._adminID, role, version ) != ServiceStoreResult::Ok )
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
-        AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind, command._roleLimit._sanctionRole );
+        // 롤백의 등급은 서버 설정이 정한다(`_rollbackRole`, Operator 이상)
+        AdminRole required = AdminMethod::isRollbackMethod( command._method )
+                               ? command._roleLimit.getRollbackRole()
+                               : AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind, command._roleLimit._sanctionRole );
         if ( AdminStoreLogicInternal::isScoped( command ) )
             required = command._request._scopedKind < ServiceScopedSanctionKind::Count ? command._roleLimit._scopedRole[command._request._scopedKind] : AdminRole::Super;
         if ( AdminProtocol::isRoleAllowed( role, required ) == false )
@@ -788,6 +1090,9 @@ namespace sw
         const utf8* const pSelfRefusal = AdminStoreLogicInternal::findSelfTargetRefusal( command ); // 저장소를 읽지 않는 판정이라 시도 밖에서 한 번 본다
         if ( pSelfRefusal != nullptr )
             return AdminStoreLogicInternal::rejectForRole( connection, command, pSelfRefusal, outReply );
+        // 적용은 분개마다 커밋한다. 멱등은 되돌림 분개 키가 맡아 명령 단위 멱등 기록을 두지 않는다
+        if ( AdminMethod::isRollbackMethod( command._method ) )
+            return AdminStoreLogicInternal::finish( outReply, AdminStoreLogicInternal::rollback( connection, command, role, required, outReply ) );
         if ( AdminMethod::isForwardedMethod( command._method ) )
             return AdminStoreLogicInternal::finish( outReply, AdminResult::Ok ); // 등급과 형식만 확인했다. 효과와 감사 기록은 서비스가 넘긴 키트(서버 디렉터리, 라이브 운영)가 쓴다
         if ( command._method == AdminMethod::LookupAccount::kID )
