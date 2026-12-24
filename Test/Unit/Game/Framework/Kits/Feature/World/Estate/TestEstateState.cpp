@@ -1,4 +1,4 @@
-#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -7,7 +7,7 @@
 #include "Game/Framework/Kits/Feature/World/Estate/EstateState.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
-#include "Framework/TestFramework.h"
+#include "Framework/TestCaseRegistration.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -84,7 +84,7 @@ SW_TEST_CASE( EstateStateTest, WorkerShipmentAndDistanceTrade )
     SW_EXPECT_EQUAL( int64( 38 ), wallet.getBalance( Wallet::getDefaultCurrency() ) );
 }
 
-/** @brief [EstateStateTest] 이은 거점 · 일꾼 · 창고 · 가는 짐 · 친밀도는 상태 코덱을 거쳐 다른 오브젝트에 그대로 옮는다 */
+/** @brief [EstateStateTest] 이은 거점 · 일꾼 · 창고 · 가는 짐 · 친밀도는 디렉터 상태 바이트를 거쳐 다른 오브젝트에 그대로 옮는다 */
 SW_TEST_CASE( EstateStateTest, StateRoundTrip )
 {
     EstateCatalog catalog;
@@ -105,9 +105,11 @@ SW_TEST_CASE( EstateStateTest, StateRoundTrip )
     SW_REQUIRE_TRUE( state.ship( catalog, kVillage, kHarbor, kHerb, 1 ) == EstateResult::Ok );
     state._listBond.push_back( EstateBond{ hashed_string( "pierre" ), 7 } );
 
+    // 판을 열지 않은 디렉터는 코덱이 받은 바이트를 들고만 있어, 상태 바이트를 직접 읽힌다.
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pSource, bytes ) );
-    ComponentStateCodec::restoreObject( *pTarget, bytes );
+    SW_REQUIRE_TRUE( StateIO::writeBytes( *pFrom, bytes ) );
+    Archive reading( bytes.data(), bytes.size() );
+    SW_REQUIRE_TRUE( pTo->readState( reading ) );
 
     const EstateState& restored = pTo->getState();
     SW_EXPECT_TRUE( restored.isConnected( catalog, kHerbField ) );

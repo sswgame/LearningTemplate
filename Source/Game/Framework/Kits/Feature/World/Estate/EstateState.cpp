@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Estate/EstateState.h"
 
-#include "Core/Container/VectorUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Feature/World/Estate/EstateCatalog.h"

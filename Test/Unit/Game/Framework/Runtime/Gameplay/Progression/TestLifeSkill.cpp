@@ -4,7 +4,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Progression/LifeSkillComponent.h"
 
-#include "Framework/TestFramework.h"
+#include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestLifeSkill )
 

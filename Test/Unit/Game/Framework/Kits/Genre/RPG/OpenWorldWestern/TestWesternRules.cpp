@@ -1281,8 +1281,7 @@ SW_TEST_CASE( WesternAuthorityTest, OnlyTheAuthorityWorldMountsAndThrowsTheRider
     }
 }
 
-SW_TEST_FILE_END()
-
+/** @brief [WesternRulesTest] 유대 2 단계인 두 말은 다음 세대를 낳고, 세대마다 기력이 늘며 교배 횟수가 차면 거절한다 */
 SW_TEST_CASE( WesternRulesTest, BondedHorsesBreedANextGeneration )
 {
     sw::WesternCatalog catalog;
@@ -1298,11 +1297,13 @@ SW_TEST_CASE( WesternRulesTest, BondedHorsesBreedANextGeneration )
     partner->addBondXP( 10.0f );
     SW_EXPECT_FALSE( horse->breed( *horse ) );
     SW_REQUIRE_TRUE( horse->breed( *partner ) );
-    SW_EXPECT_EQ( 2, horse->getGeneration() );
-    SW_EXPECT_EQ( 1, horse->getBondLevel() );
-    SW_EXPECT_EQ( 1, partner->getBreedCount() );
+    SW_EXPECT_EQUAL( 2, horse->getGeneration() );
+    SW_EXPECT_EQUAL( 1, horse->getBondLevel() );
+    SW_EXPECT_EQUAL( 1, partner->getBreedCount() );
     SW_EXPECT_NEAR( 110.0f, horse->getStamina().getMax(), 0.01f ); // 세대 하나에 10%
 
     horse->addBondXP( 10.0f );
     SW_EXPECT_FALSE( horse->breed( *partner ) ); // 상대의 교배 횟수가 찼다
 }
+
+SW_TEST_FILE_END()
