@@ -75,6 +75,16 @@ namespace sw
         return lookup;
     }
 
+    GlyphLookup GlyphCache::findGlyph( FontFaceID face, uint32 glyphIndex ) const
+    {
+        const auto iter = _mapGlyph.find( makeKey( face, glyphIndex ) );
+        if ( iter == _mapGlyph.end() )
+            return GlyphLookup{ nullptr, GlyphLookupStatus::Deferred };
+        if ( iter->second._bFailed == SW_TRUE )
+            return GlyphLookup{ nullptr, GlyphLookupStatus::Failed };
+        return GlyphLookup{ &iter->second, GlyphLookupStatus::Ready };
+    }
+
     GlyphLookup GlyphCache::rasterizeAndAdd( FontFaceID face, uint32 glyphIndex, uint64 frameIndex )
     {
         const uint64 key = makeKey( face, glyphIndex );

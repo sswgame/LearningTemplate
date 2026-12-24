@@ -84,7 +84,25 @@ namespace sw
      */
     class SW_API CanvasPainter
     {
+    private:
+        /** @brief 자르기 스택의 항목 하나입니다(물리 픽셀). */
+        struct ClipState
+        {
+            float4  _bounds{};              ///< x0, y0, x1, y1. 가위가 되는 축 정렬 사각형이다.
+            float4  _roundedBounds{};       ///< 둥근 자르기의 사각형(x0, y0, x1, y1)
+            float32 _roundedRadius{ 0.0f }; ///< 0이면 둥근 자르기가 없다.
+        };
+
     public:
+        /** @brief 사각형에 닿는 지금 상태(스택 맨 위의 변환 · 자르기, 배율, 앵커)입니다. 다른 칠하기 도구가 `restoreState` 로 이어받으면 같은 사각형을 냅니다. */
+        struct State
+        {
+            optional<CanvasTransform> _transform{};
+            optional<ClipState>       _clip{};
+            float32                   _uiScale{ 1.0f };
+            uint32                    _anchor{ 0 };
+        };
+
         // 위젯 배치 없이 글 한 줄을 칠합니다(기본 글꼴 가족과 문화권 대체 체인, 셰이핑 · 커닝 없음). 개발 그림(테스트 이미지, 디버그 드로우 겹치기)이 쓴다.
         /** @brief @p origin(기준선 위의 첫 글리프 원점, UI 단위)부터 왼쪽에서 오른쪽으로 칠합니다. 글꼴에 없는 글자는 건너뜁니다. */
         static void drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const CanvasGlyphStyle& style, uint64 frameIndex );
@@ -118,6 +136,18 @@ namespace sw
         bool drawGlyph( const float2& origin, FontFaceID face, uint32 glyphIndex, const CanvasGlyphStyle& style, GlyphCache& glyphCache, uint64 frameIndex );
         /** @brief 둥근 상자의 흐린 그림자를 칠합니다(상자는 @p offset 만큼 밀린 위치입니다). */
         void drawShadow( const float2& position, const float2& size, const float4& cornerRadius, const float4& color, float32 blur, const float2& offset );
+
+        /** @brief 지금 상태를 값으로 뜹니다. */
+        State captureState() const;
+        /** @brief 변환 · 자르기 스택, 배율, 앵커를 @p state 로 바꿉니다(칠하는 목록과 미룬 글리프 수는 그대로). */
+        void restoreState( const State& state );
+        /**
+         * @brief 켜면 `drawGlyph` 가 글리프 캐시를 읽기만 합니다(`GlyphCache::findGlyph`). 여러 스레드가 함께 칠할 때 쓰며, 그릴 글리프는 칠하기 전에 만들어 둡니다.
+         * @details 캐시에 없는 글리프는 미룬 것으로 세어 다음 프레임에 다시 칠한다.
+         */
+        void setGlyphLookupOnly( bool bLookupOnly ) { _bGlyphLookupOnly = bLookupOnly ? SW_TRUE : SW_FALSE; }
+        /** @brief 다른 칠하기 도구가 미룬 글리프 수를 더합니다. */
+        void addDeferredGlyphCount( uint32 count ) { _deferredGlyphCount += count; }
 
         /**
          * @brief 자르기를 쌓습니다. 지금 자르기와의 교집합입니다. 사각 부분은 일괄의 가위가, 둥근 모서리(@p cornerRadius > 0)는 셰이더가 처리합니다.
@@ -159,14 +189,6 @@ namespace sw
         void setDrawList( CanvasDrawList& outCanvas ) { _pDrawList = &outCanvas; }
 
     private:
-        /** @brief 자르기 스택의 항목 하나입니다(물리 픽셀). */
-        struct ClipState
-        {
-            float4  _bounds{};              ///< x0, y0, x1, y1. 가위가 되는 축 정렬 사각형이다.
-            float4  _roundedBounds{};       ///< 둥근 자르기의 사각형(x0, y0, x1, y1)
-            float32 _roundedRadius{ 0.0f }; ///< 0이면 둥근 자르기가 없다.
-        };
-
         /** @brief 사각형 하나에 지금 변환, 자르기를 적용해 목록에 넣고 일괄을 고릅니다. 전부 잘리면 넣지 않습니다. */
         void appendQuad( CanvasQuad& quad, const CanvasTextureRef* pTexture );
         /** @brief 지금 일괄에 그 텍스처와 가위로 이어 붙일 수 있으면 그 일괄을, 아니면 새 일괄을 엽니다. 사각형의 텍스처 번호를 반환합니다. 텍스처가 없으면 비어 있습니다. */
@@ -183,5 +205,6 @@ namespace sw
         float32                 _uiScale;
         uint32                  _anchor;             ///< 사각형에 붙일 화면 앵커 번호(없으면 constant::invalid_index::kUint32)
         uint32                  _deferredGlyphCount; ///< 래스터화 예산 때문에 미룬 글리프 수입니다(`drawGlyph` 가 올린다).
+        uint8                   _bGlyphLookupOnly;   ///< `setGlyphLookupOnly`
     };
 } // namespace sw

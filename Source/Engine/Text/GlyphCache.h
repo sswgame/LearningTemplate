@@ -93,6 +93,11 @@ namespace sw
          */
         [[nodiscard]] GlyphLookup getOrCreateGlyph( FontFaceID face, uint32 glyphIndex, uint64 frameIndex );
         /**
+         * @brief 만들거나 사용 표시를 하지 않고 찾기만 합니다. 표에 없으면 `Deferred` 입니다.
+         * @details 캐시를 고치는 호출이 없는 동안 여러 스레드가 함께 부를 수 있다. 부르는 쪽은 앞서 `getOrCreateGlyph` 로 만들고 표시해 둔다.
+         */
+        [[nodiscard]] GlyphLookup findGlyph( FontFaceID face, uint32 glyphIndex ) const;
+        /**
          * @brief 한 프레임에 새 글리프를 만드는 데 쓸 수 있는 시간(나노초)입니다. 0 이면 제한이 없습니다(테스트 · 벤치).
          * @details 프레임은 `getOrCreateGlyph` 의 `frameIndex` 로 가른다. 값의 정본은 데이터이며 부르는 쪽(`UISubsystem`)이 `gv_uiGlyphRasterBudgetMicros` 에서 넣는다.
          *          결정적 실행이면 `FrameTimeBudget` 이 이 값을 무시하고 그 프레임에 다 굽는다.
