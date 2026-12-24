@@ -18,6 +18,7 @@ import json
 from typing import Mapping, Sequence
 
 from common.compile_database import QUOTED_INCLUDE
+from common.cpp_text import get_line_of
 from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest
 from common.project_constants import CPP_LAYERED_SUFFIXES
 from common.project_paths import SOURCE_ROOT
@@ -29,7 +30,7 @@ from lint.lint_scope import LintScope, list_repo_files, make_whole_scope
 
 def find_includes(text: str) -> list[list]:
     """@p text 의 `#include "<경로>"` 줄(`[줄, 경로]`). 폴더가 없는 이름은 `Source/` 기준 경로가 아니라 보지 않는다."""
-    return [[text.count("\n", 0, match.start()) + 1, match.group(1)] for match in QUOTED_INCLUDE.finditer(text) if "/" in match.group(1)]
+    return [[get_line_of(text, match.start()), match.group(1)] for match in QUOTED_INCLUDE.finditer(text) if "/" in match.group(1)]
 
 
 def find_dependency_problems(map_include: Mapping[str, Sequence[Sequence]], list_module: list[ModuleManifest]) -> list[str]:

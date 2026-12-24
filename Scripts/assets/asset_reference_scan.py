@@ -16,6 +16,7 @@ GUID 로 적은 참조(`guid:<32자>`)는 색인을 짓는 쪽(`App --check-asse
 
 from __future__ import annotations
 
+import bisect
 import functools
 import itertools
 import json
@@ -149,17 +150,7 @@ def _append_tokens(text: str, value_start: int, value_end: int, field: str, conf
 
 def _make_line_of(text: str) -> Callable[[int], int]:
     list_line_start = [0] + [match.end() for match in re.finditer("\n", text)]
-
-    def get_line_of(offset: int) -> int:
-        low, high = 0, len(list_line_start)
-        while low + 1 < high:
-            middle = (low + high) // 2
-            if list_line_start[middle] <= offset:
-                low = middle
-            else:
-                high = middle
-        return low + 1
-    return get_line_of
+    return functools.partial(bisect.bisect_right, list_line_start)   # offset 앞의 줄 시작 수 = 줄 번호
 
 
 _XML_ATTRIBUTE = re.compile(r"([A-Za-z_][\w.:-]*)\s*=\s*(\"([^\"]*)\"|'([^']*)')")

@@ -18,6 +18,7 @@ import posixpath
 import re
 from typing import Callable, Iterable, Mapping, Sequence
 
+from common.cpp_text import get_line_of
 from common.project_constants import NEXT_DOCUMENT
 from common.project_paths import SKIP_THIRD_PARTY
 from lint.lint_rule import LintRule, SourceFile
@@ -40,7 +41,7 @@ def find_document_shape_problems(path: str, text: str, shapes: Mapping[str, str]
     list_problem: list[str] = []
     for pattern, hint in shapes.items():
         for match in re.finditer(pattern, text, re.M):
-            line = text.count("\n", 0, match.start()) + 1
+            line = get_line_of(text, match.start())
             list_problem.append(f"{path}:{line}: {hint}(DocsShape.json _shapes)")
     return list_problem
 

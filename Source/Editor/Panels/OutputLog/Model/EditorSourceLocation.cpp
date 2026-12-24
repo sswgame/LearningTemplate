@@ -3,6 +3,7 @@
 #include "Editor/Panels/OutputLog/Model/EditorSourceLocation.h"
 
 #include "Core/Base/CharUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
@@ -150,7 +151,13 @@ namespace sw::editor
 
     bool EditorSourceLocation::openInIDE( const EditorSourceLocation& location )
     {
-        const expected<ProcessCommand> command = makeOpenCommand( getOpenCommandTemplate(), location );
+        // 로그를 쓴 위치(`__FILE__`)는 저장소 루트 기준 상대 경로라 IDE 에 넘기기 전에 루트 아래로 푼다(에디터의 작업 폴더에 기대지 않는다).
+        EditorSourceLocation         resolved = location;
+        const optional<AbsolutePath> filePath = AbsolutePath::tryResolve( location._file, ProcessRoots::get()._project );
+        if ( filePath.has_value() )
+            resolved._file = filePath->str();
+
+        const expected<ProcessCommand> command = makeOpenCommand( getOpenCommandTemplate(), resolved );
         if ( command.has_value() == false )
         {
             SW_LOG_WARNING_ID( "EditorLog.OpenIDENoCommand", "Open in IDE: %#", command.error() );

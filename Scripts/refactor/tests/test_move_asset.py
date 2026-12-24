@@ -20,9 +20,18 @@ from assets.asset_reference_scan import load_config  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.golden_names import GOLDEN_ROOT  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from refactor.move_asset import (ScenarioRename, apply_file_moves, find_gltf_problems, find_leftover, find_pairs_problem, make_plan, get_scenario_rename,  # noqa: E402
+from refactor.move_asset import (ScenarioRename, apply_file_moves, find_gltf_problems, find_leftover, make_plan, get_scenario_rename,  # noqa: E402
                                  is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_scenario_golden_renames, rewrite_gltf_sources, rewrite_tracked_files,
-                                 rewrite_code_literals, rewrite_golden_meta_scenario, rewrite_scenario_name, to_asset_id)
+                                 rewrite_code_literals, rewrite_golden_meta_scenario, make_scenario_name_rewrite, to_asset_id)
+
+
+def find_pairs_problem(root: Path, config, list_pair: list[tuple[str, str]], resume: bool) -> str | None:
+    """표를 옮길 수 없는 까닭(옮길 수 있으면 None)."""
+    try:
+        make_plan(root, config, list_pair, resume)
+    except ValueError as problem:
+        return str(problem)
+    return None
 
 
 class MoveAssetScenarioRenameTest(unittest.TestCase):
@@ -63,7 +72,7 @@ class MoveAssetScenarioRenameTest(unittest.TestCase):
                           (list_index[1], f"{GOLDEN_ROOT}/game/hub/oldpack/automation/showcase/b.v.vk.ppm")])
 
     def test_only_the_exact_name_changes(self) -> None:
-        self.assertEqual(rewrite_scenario_name('"game.oldpack.mount" game.oldpack.mount.gallop game.oldpack.mountain x.game.oldpack.mount', self.RENAME),
+        self.assertEqual(make_scenario_name_rewrite([self.RENAME])('"game.oldpack.mount" game.oldpack.mount.gallop game.oldpack.mountain x.game.oldpack.mount'),
                          ('"game.newpack.old_mount" game.newpack.old_mount.gallop game.oldpack.mountain x.game.oldpack.mount', 2))
 
 

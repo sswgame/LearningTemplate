@@ -18,6 +18,12 @@ from common.project_paths import get_project_root
 from common.host_platform import is_windows_host
 
 
+def _write_hook(hook_path: Path, script: str) -> None:
+    hook_path.write_text(script, encoding="utf-8")
+    if not is_windows_host():
+        os.chmod(hook_path, 0o755)
+
+
 def install_pre_commit_hook(project_root: Path | None = None) -> bool:
     """
     .git/hooks/pre-commit 훅을 설치하여 커밋 시 lint 명령(`py -3 -m Scripts lint`)이 자동 실행되도록 합니다.
@@ -51,9 +57,7 @@ def install_pre_commit_hook(project_root: Path | None = None) -> bool:
 
     # 충돌 없는 `git merge` 는 pre-commit 을 부르지 않고 pre-merge-commit 만 부른다 — 이 훅이 없어 병합이 깨진 표(빠진 쉼표)를 린트 없이 main 에 들였다(2026-11-28).
     for hook_path in (pre_commit_path, hooks_dir / "pre-merge-commit"):
-        hook_path.write_text(hook_script, encoding="utf-8")
-        if not is_windows_host():
-            os.chmod(hook_path, 0o755)
+        _write_hook(hook_path, hook_script)
 
     print(f"[GitHooks] Git pre-commit · pre-merge-commit 훅이 설치되었습니다: {pre_commit_path}")
 
@@ -75,9 +79,7 @@ def install_pre_commit_hook(project_root: Path | None = None) -> bool:
         "  exit 1\n"
         "fi\n"
     )
-    commit_msg_path.write_text(commit_msg_script, encoding="utf-8")
-    if not is_windows_host():
-        os.chmod(commit_msg_path, 0o755)
+    _write_hook(commit_msg_path, commit_msg_script)
     print(f"[GitHooks] Git commit-msg 훅이 설치되었습니다: {commit_msg_path}")
 
     # push 게이트 — 스킬을 읽었다는 표지가 아니라 통과 기록(메인 작업 폴더의 build/Verify/ok)을 본다. 검사기는 commit-msg 와 같은 까닭으로 메인 작업 폴더의 것.
@@ -103,9 +105,7 @@ printf '%s\\n' "$refs" | $python -X utf8 "$scripts" verify-history pre-push || e
 command -v git-lfs >/dev/null 2>&1 || { echo "[pre-push] git-lfs 가 PATH 에 없다 — 이 저장소는 Git LFS 를 쓴다" >&2; exit 2; }
 printf '%s\\n' "$refs" | git lfs pre-push "$@"
 """
-    pre_push_path.write_text(pre_push_script, encoding="utf-8")
-    if not is_windows_host():
-        os.chmod(pre_push_path, 0o755)
+    _write_hook(pre_push_path, pre_push_script)
     print(f"[GitHooks] Git pre-push 훅이 설치되었습니다: {pre_push_path}")
 
     # 새 워크트리(이전 ref 가 모두 0)에 clangd 컴파일 DB 를 쓴다 — 없으면 clangd 가 그 안의 파일을 기본 명령으로 읽어 오류를 쏟는다.
@@ -129,8 +129,6 @@ else
 fi
 $python -X utf8 "$main/Scripts" clangd-db --worktree "$(git rev-parse --show-toplevel)" || echo "[post-checkout] clangd DB 를 쓰지 못했다" >&2
 """
-    post_checkout_path.write_text(post_checkout_script, encoding="utf-8")
-    if not is_windows_host():
-        os.chmod(post_checkout_path, 0o755)
+    _write_hook(post_checkout_path, post_checkout_script)
     print(f"[GitHooks] Git post-checkout 훅이 설치되었습니다: {post_checkout_path}")
     return True

@@ -93,7 +93,7 @@ class AssetReferenceLint(Prerequisite):
     def prepare(self, shell: StageContext) -> None:
         if not shell.options.dry_run and not (shell.root / FILE_ASSET_REFERENCE_FIELD_TABLE).is_file():
             raise StageFailedError(f"{RELEASE_PRESET} 빌드 뒤에도 {FILE_ASSET_REFERENCE_FIELD_TABLE} 가 없다")
-        if shell.run_logged("lint assets", [*SCRIPTS, "lint", "assets", "--all"], "build/verify.assets.log", 20, exit_name="lint") != 0:
+        if shell.run_logged("lint assets", [*SCRIPTS, "lint", "assets", "--all"], f"{LOG_FOLDER}/assets.log", 20, exit_name="lint") != 0:
             raise StageFailedError("lint assets")
 
 

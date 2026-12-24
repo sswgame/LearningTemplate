@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.compile_database import QUOTED_INCLUDE
-from common.layer_boundary import is_view_header
+from common.layer_boundary import MODEL_FOLDER, is_view_header
 from common.layer_table import EDITOR_COMMON_FOLDER, EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, get_editor_layer_name, get_layer_table_path, read_layer_table
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
 from common.project_paths import get_project_root, list_files_under
@@ -121,7 +121,7 @@ def read_panel_view_exempt(data: dict, root: Path, list_actual: list[str]) -> tu
             raise GeneratorError(RULE_FILE, f"[panelViewExempt] 의 '{entry}' 가 Source/Editor 아래에 없다(낡은 줄) — 표에서 지우세요")
         if not reason:
             raise GeneratorError(RULE_FILE, f"[panelViewExempt] 의 '{entry}': 까닭이 비었다")
-        if "Model" in entry.split("/"):
+        if MODEL_FOLDER in entry.split("/"):
             raise GeneratorError(RULE_FILE, f"[panelViewExempt] 의 '{entry}' 는 Model 폴더라 View 가 아니다(낡은 줄) — 표에서 지우세요")
         if entry == EDITOR_ROOT_LAYER or (entry not in list_actual and get_editor_layer_name(entry) == EDITOR_ROOT_LAYER):
             raise GeneratorError(RULE_FILE, f"[panelViewExempt] 의 '{entry}' 는 셸(<root>) 파일이라 View 가 아니다 — 표에서 지우세요")
@@ -153,7 +153,7 @@ def read_extension_view_exempt(data: dict, root: Path, list_extension: list[str]
             raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}' 는 에디터 확장 모듈(sw_add_editor_extension) 폴더 밖이다 — 표에서 지우세요")
         if not reason:
             raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}': 까닭이 비었다")
-        if "Model" in entry.split("/"):
+        if MODEL_FOLDER in entry.split("/"):
             raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}' 는 Model 폴더라 View 가 아니다(낡은 줄) — 표에서 지우세요")
         if path.is_file() and path.suffix != ".cpp":
             raise GeneratorError(RULE_FILE, f"[extensionViewExempt] 의 '{entry}' 는 .cpp 가 아니다. 헤더는 컴파일되지 않아 View 가드와 상관없다")
@@ -189,7 +189,7 @@ def _has_model_folder(editor_dir: Path, layer: str) -> bool:
         return False
     folder = editor_dir / layer
     # 파일 목록으로 본다(빈 `Model` 폴더는 git 이 담지 않아 층을 정하지 않는다) — 같은 프로세스의 생성기가 `Source/` 를 한 번만 훑는다
-    return any("Model" in path.relative_to(folder).parts[:-1] for path in list_files_under(folder))
+    return any(MODEL_FOLDER in path.relative_to(folder).parts[:-1] for path in list_files_under(folder))
 
 
 def list_editor_extension_dirs(root: Path) -> list[str]:

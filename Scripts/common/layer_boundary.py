@@ -36,6 +36,11 @@ IMGUI_HEADER_NODE = "<ImGui>"
 IMGUI_INCLUDE = re.compile(r"(?:^|/)(?:imgui|implot|imguizmo|imnodes|imconfig|imstb)[^/]*$", re.IGNORECASE)
 
 
+def find_owner(path: str, list_folder: Sequence[str]) -> str | None:
+    """@p list_folder 가운데 @p path 를 안에 둔 첫 폴더. 중첩 폴더(`NetSimulation/Editor` 는 `NetSimulation` 안이지만 따로다)를 가리려면 긴 것부터 준다."""
+    return next((folder for folder in list_folder if path.startswith(folder + "/")), None)
+
+
 def is_view_header(header: str, set_view_layer: set[str], list_extension: Sequence[str]) -> bool:
     """@p header(`Source/` 기준)가 Model · ViewModel 이 보면 안 되는 View 헤더인가 — 가드 층이나 확장 모듈의 `Model` 밖 헤더."""
     if f"/{MODEL_FOLDER}/" in header:
@@ -100,7 +105,7 @@ class LayerBoundaryRules:
     def _find_view_guards(self, path: str, place: tuple[str, str, int] | None) -> list[str]:
         relative = to_source_form(path).removeprefix(SOURCE_ROOT)
         table = self.map_table["Editor"]
-        extension = next((folder for folder in self.list_extension if relative.startswith(folder + "/")), None)
+        extension = find_owner(relative, self.list_extension)
         b_model_folder = MODEL_FOLDER in relative.split("/")[:-1]
         if extension is not None:
             if b_model_folder:
@@ -149,7 +154,7 @@ def read_layer_boundary_rules(project_root: Path, list_path: Sequence[str], list
             map_guard[EDITOR_MODEL_VIEW].add(path)
         if relative not in set_panel_allowed and is_panel_guarded(relative, list_pattern, list_default, list_allowed_folder):
             map_guard[EDITOR_PANEL_VIEW].add(path)
-        extension = next((folder for folder in list_extension if relative.startswith(folder + "/")), None)
+        extension = find_owner(relative, list_extension)
         if extension is not None and f"/{MODEL_FOLDER}/" not in relative and relative not in editor["modelViewAllowed"]:
             map_guard[f"{extension}.modelView"].add(path)
     for (module, layer), set_header in sorted(map_layer_header.items()):

@@ -24,6 +24,20 @@ else()
 endif()
 
 # ------------------------------------------------------------------------------
+# 소스 경로 — `__FILE__` · `__builtin_FILE`(SourceLocation) · 함수 이름 속 람다 위치를 저장소 루트 기준 상대 경로(`Source/…` · `Test/…`)로 적는다.
+# 없으면 배포 바이너리에 빌드 기계의 절대 경로가 남는다(shipping-check 가 본다). -ffile-prefix-map 은 쓰지 않는다 — 디버그 정보(PDB · DWARF)까지 바뀌어
+# 디버거가 소스를 못 찾는다. 디버그 정보는 배포물 밖이다(PDB 는 /PDBALTPATH, ELF 는 sw_split_shipping_debug_info).
+# Windows 대상의 `__FILE__` 구분자는 `\` 다(이 플래그가 -ffile-reproducible 을 함께 켠다).
+# 인터페이스 타깃이 아니라 add_compile_options — 서드파티 · 생성 소스까지 이 빌드의 모든 C · C++ TU 가 받는다(RC 는 뺀다).
+# https://releases.llvm.org/20.1.0/tools/clang/docs/ClangCommandLineReference.html (-fmacro-prefix-map)
+# ------------------------------------------------------------------------------
+set(source_prefix_map "-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=")
+if(MSVC)
+	set(source_prefix_map "-clang:${source_prefix_map}")
+endif()
+add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:${source_prefix_map}>")
+
+# ------------------------------------------------------------------------------
 # 컴파일 — 드라이버 공통 → clang-cl(MSVC 드라이버) → GNU 드라이버
 # MSVC 는 **설정 시점**에 값이 정해지는 변수다. 플래그마다 $<BOOL:${MSVC}> 로 감싸지 않는다 —
 # 제너레이터 표현식은 설정 시점에 모르는 것(CONFIG/COMPILE_LANGUAGE)에나 쓸 값이다.
