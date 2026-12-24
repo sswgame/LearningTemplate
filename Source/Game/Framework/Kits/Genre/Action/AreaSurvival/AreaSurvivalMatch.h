@@ -127,13 +127,18 @@ namespace sw
         int32 countRestricted() const;
         /** @brief @p position 이 금지 구역이면 true 입니다. 모든 지역이 금지되면 어디나 금지입니다. */
         bool isRestricted( const float2& position ) const;
+        /** @brief 지역 @p area(카탈로그 순서)가 금지됐으면 true 입니다. */
+        bool isAreaRestricted( int32 area ) const;
+        /** @brief @p position 이 든 지역 번호입니다. 어느 지역도 아니면 `kNoSurvivalIndex` 입니다. */
+        int32 findArea( const float2& position ) const;
+        /** @brief 레시피 @p recipe 의 재료를 @p inoutBag 에서 빼고 결과를 담습니다. 만들 수 없으면 가방을 두고 false 입니다(제작 명령과 HUD 의 제작 목록이 함께 쓴다). */
+        [[nodiscard]] bool tryCraft( ItemStackList& inoutBag, const hashed_string& recipe ) const;
         /** @brief 지금 든 무기로 주는 피해입니다(숙련 포함). */
         float32 computeAttack( int32 survivor ) const;
         uint64  computeStateHash() const;
 
     private:
         [[nodiscard]] bool apply( const SurvivalCommand& command );
-        [[nodiscard]] bool applyCraft( Survivor& survivor, const hashed_string& recipe );
         void               stepSurvivor( int32 index );
         void               stepWild( int32 index );
         void               stepBot( int32 index );
@@ -142,8 +147,6 @@ namespace sw
         void               eliminate( int32 survivor );
         void               moveToward( float2& inoutPosition, const float2& goal ) const;
         float32            computeRange( const Survivor& survivor ) const;
-        bool               isAreaRestricted( int32 area ) const;
-        int32              findArea( const float2& position ) const;
         SurvivalWeaponKind findWeaponKind( const Survivor& survivor ) const;
         Duration           computeTime() const;
 
