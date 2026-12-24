@@ -1209,9 +1209,15 @@
 							<item>Farm.Interact</item>
 							<item>Farm.Gift</item>
 							<item>Farm.ItemNext</item>
+							<item>Estate.Open</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
+					<EstateCounterComponent _localID="7240193845561209377" _componentName="EstateCounterComponent"
+					                        _bActive="true"
+					                        _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6"
+					                        _openButton="Estate.Open"
+					                        _gameMode="35" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1380,6 +1386,10 @@
 							<item>56</item>
 						</_listSpot>
 					</FarmLifeGameModeComponent>
+					<EstateGameModeComponent _localID="9031557264418830562" _componentName="EstateGameModeComponent"
+					                         _bActive="true"
+					                         _playerState="40"
+					                         _estateDataPath="guid:f4aedeab23ba4512882d4dfb9495f963" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />

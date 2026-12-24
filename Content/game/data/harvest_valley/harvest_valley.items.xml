@@ -21,6 +21,9 @@
   <Item id="large_egg" name="Large Egg" category="Animal" maxStack="99" value="55"/>
   <Item id="milk" name="Milk" category="Animal" maxStack="99" value="70"/>
   <Item id="large_milk" name="Large Milk" category="Animal" maxStack="99" value="110"/>
+  <Item id="herbal_tonic" name="Herbal Tonic" category="Artisan" maxStack="99" value="35"/>
+  <Item id="pelt" name="Pelt" category="Animal" maxStack="99" value="25"/>
+  <Item id="leather" name="Leather" category="Artisan" maxStack="99" value="75"/>
   <Item id="hay" name="Hay" category="Feed" maxStack="99" value="0"/>
   <Item id="bouquet" name="Bouquet" category="Gift" maxStack="9" value="0"/>
   <Item id="ring" name="Wedding Ring" category="Gift" maxStack="1" value="0"/>

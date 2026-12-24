@@ -116,6 +116,9 @@
             "_name": "Game_Farming"
         },
         {
+            "_name": "Game_Estate"
+        },
+        {
             "_name": "Game_CreatureLife"
         },
         {
