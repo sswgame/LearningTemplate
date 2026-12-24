@@ -16,6 +16,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaSoulRule.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
@@ -212,6 +213,10 @@ namespace sw
         _counterCount    = 0;
         _executionCount  = 0;
         _carveCount      = 0;
+        _soul            = 0;
+        _focusedDuration = Duration::zero();
+        _focusCount      = 0;
+        _pogoCount       = 0;
         stepMarkers();
         return true;
     }
@@ -262,6 +267,8 @@ namespace sw
         input._bDashPressed  = _command._bDashPressed;
         MetroidvaniaRun& run = requireRun();
         input                = run._abilities.filterInput( input );
+        if ( _focusedDuration > Duration::zero() )
+            input = PlatformerInput{}; // 집중하는 동안은 서 있는다
         if ( run._player.canDodge() == false )
             input._bDashPressed = SW_FALSE; // 스태미나가 모자라면 대시하지 못한다
         _motor.update( _terrain, input, step );
@@ -315,6 +322,8 @@ namespace sw
         }
         if ( bCountered || event._bSevered == SW_TRUE )
             (void)_hitStop.request( HitStopClock::computeFrames( rules._hitstop, _timer.getStep().count() ) );
+        if ( hit._healthDamage > 0.0f )
+            _soul = MetroidvaniaSoulRule::gain( _soul, _pCatalog->getRules()._soulPerHit, _pCatalog->getRules()._soulMax );
         if ( health.isAlive() == false )
             settleKill( enemy );
     }
@@ -381,13 +390,24 @@ namespace sw
         const MetroidvaniaRun& run      = requireRun();
         const float2           position = _motor.getPosition();
         const float32          facing   = static_cast<float32>( _motor.getFacing() );
+        // 공중에서 아래를 누르고 치면 아래 베기다: 발밑의 적을 치고 닿으면 튀어 오른다.
+        const bool bDownSlash = _command._move._y < -0.5f && _motor.isGrounded() == false;
+        bool       bBounced   = false;
         for ( MetroidvaniaEnemy& enemy : _listEnemy )
         {
-            const float2 offset        = enemy._position - position;
-            const bool   bInFront      = offset._x * facing >= 0.0f;
-            const bool   bAliveInFront = run._deathRest.isSpawnAlive( enemy._spawnID ) && bInFront;
-            if ( bAliveInFront && offset.getLengthSquared() <= _playerReach * _playerReach )
+            const float2 offset  = enemy._position - position;
+            const bool   bInArc  = bDownSlash ? offset._y < 0.0f : offset._x * facing >= 0.0f;
+            const bool   bTarget = run._deathRest.isSpawnAlive( enemy._spawnID ) && bInArc;
+            if ( bTarget && offset.getLengthSquared() <= _playerReach * _playerReach )
+            {
                 hitEnemy( enemy );
+                bBounced = bDownSlash;
+            }
+        }
+        if ( bBounced )
+        {
+            ++_pogoCount;
+            _motor.setVelocity( float2{ _motor.getVelocity()._x, _pCatalog->getRules()._pogoSpeed } );
         }
     }
 
@@ -409,6 +429,13 @@ namespace sw
         }
         if ( _command._bFlaskPressed == SW_TRUE )
             (void)run._deathRest.drinkFlask( run._player.getHealthMachine() ); // 충전이 없으면 할 일이 없다
+        const MetroidvaniaRules& rules     = _pCatalog->getRules();
+        const bool               bFocusing = _command._bFocusHeld == SW_TRUE && _motor.isGrounded() && _command._bAttackPressed == SW_FALSE;
+        if ( MetroidvaniaSoulRule::advanceFocus( _soul, _focusedDuration, bFocusing, Duration::fromSeconds( step.count() ), rules._focusCost, rules._focusTime ) )
+        {
+            ++_focusCount;
+            (void)run._player.getHealthMachine().heal( rules._focusHeal ); // 가득 차 있으면 영혼만 쓴다(할로우 나이트)
+        }
     }
 
     void MetroidvaniaGameModeComponent::stepEnemies( StepSeconds step )
@@ -443,6 +470,8 @@ namespace sw
                     run._player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f, constant::invalid_index::kInt32, facingDot );
                 const DefenseKind kind = hit._defense._kind;
                 presentDefense( kind, _motor.getPosition(), nullptr );
+                if ( hit._healthDamage > 0.0f )
+                    _focusedDuration = Duration::zero(); // 맞으면 집중이 끊긴다
                 if ( kind == DefenseKind::Parried )
                 {
                     ++_parryCount;
@@ -660,6 +689,7 @@ namespace sw
             held._move       = _command._move;
             held._bJumpHeld  = _command._bJumpHeld;
             held._bGuardHeld = _command._bGuardHeld;
+            held._bFocusHeld = _command._bFocusHeld;
             _command         = held;
         }
         settle();

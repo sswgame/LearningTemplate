@@ -80,6 +80,8 @@ namespace sw
         float32 getPlayerSpeed() const;
         FUNCTION( Watch = "KartRacing.FinishedCount", Tooltip = "Karts with a final place" )
         int32 getFinishedCount() const;
+        FUNCTION( Watch = "KartRacing.AirborneCount", Tooltip = "Karts in the air right now (glide pad or ledge)" )
+        int32 getAirborneCount() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
