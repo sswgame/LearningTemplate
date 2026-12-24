@@ -17,6 +17,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IPartyQuery.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
@@ -84,7 +85,7 @@ namespace sw
          * @class MatchmakingOnlineServerKit
          * @brief 매칭 키트의 서버 조립입니다.
          */
-        class MatchmakingOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<IAccountStatSource, AccountPresence, IGroupChannelMembership, const IAccountBlockList>>
+        class MatchmakingOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<IAccountStatSource, AccountPresence, IGroupChannelMembership, const IAccountBlockList, const ILiveEventQuery>>
         {
         public:
             MatchmakingOnlineServerKit()
@@ -147,6 +148,7 @@ namespace sw
                 dependencies._serverID           = context._serverID;
                 dependencies._cancelConfirmWait  = _settings._cancelConfirmWait;
                 dependencies._policy             = _settings._queue;
+                dependencies._pLiveEvents        = interfaces.find<const ILiveEventQuery>(); // 일정 모드(월드 보스)의 열림
                 dependencies._seatReservationTTL = context._pConfig->_seatReservation;
                 dependencies._pStatSource        = interfaces.find<IAccountStatSource>(); // 실력 모드의 통계이다. 순위표 키트가 없으면 실력 모드는 기동 오류다
                 if ( _queue.initialize( dependencies, _listMode ) == false )

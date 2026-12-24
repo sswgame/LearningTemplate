@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ChannelLogic.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
@@ -35,6 +36,15 @@ namespace
         }
         return policy;
     }
+
+    /** @brief 이벤트 하나를 손으로 여는 일정입니다. */
+    class FixedLiveEvents final : public sw::ILiveEventQuery
+    {
+    public:
+        sw::string _openEvent{};
+
+        bool isLiveEventOpen( sw::string_view eventID, sw::AccountID /*accountID*/, sw::UnixMilliseconds /*now*/ ) const override { return eventID == sw::string_view( _openEvent ); }
+    };
 
     /** @brief 계정 하나만 GM 입니다. */
     class FixedStaffDirectory final : public sw::IStaffDirectory
@@ -77,6 +87,28 @@ SW_TEST_CASE( ChannelLogicTest, FullChannelQueuesInOrder )
     SW_EXPECT_EQUAL( 1u, logic.getQueuedChannel( 4 ) );
     logic.update( kNow + sw::Duration::fromMilliseconds( 1000 ) );
     SW_EXPECT_EQUAL( 0u, logic.getQueuedChannel( 4 ) ); // 대기 시한
+}
+
+/** @brief [ChannelLogicTest] 채널 경험치 이벤트는 열린 동안에만 그 채널의 배율을 곱한다. 배율 없는 이벤트 설정은 거절한다 */
+SW_TEST_CASE( ChannelLogicTest, ExperienceEventAppliesOnlyWhileOpen )
+{
+    sw::ChannelPolicy policy                       = makePolicy();
+    policy._listChannel[1]._experiencePercent      = 150;
+    policy._listChannel[1]._experienceEvent        = "bonus";
+    policy._listChannel[1]._eventExperiencePercent = 200;
+    sw::ChannelLogic logic;
+    SW_REQUIRE_TRUE( logic.initialize( policy ).has_value() );
+    FixedLiveEvents events;
+    SW_EXPECT_EQUAL( 150, logic.computeExperiencePercent( 2, 1, kNow, &events ) );
+    events._openEvent = "bonus";
+    SW_EXPECT_EQUAL( 300, logic.computeExperiencePercent( 2, 1, kNow, &events ) );
+    SW_EXPECT_EQUAL( 100, logic.computeExperiencePercent( 1, 1, kNow, &events ) ); // 이벤트 없는 채널
+    SW_EXPECT_EQUAL( 100, logic.computeExperiencePercent( 0, 1, kNow, &events ) ); // 채널 밖
+    SW_EXPECT_EQUAL( 150, logic.computeExperiencePercent( 2, 1, kNow, nullptr ) ); // 라이브 운영이 없는 서버
+
+    policy._listChannel[1]._eventExperiencePercent = 0;
+    sw::ChannelLogic refused;
+    SW_EXPECT_FALSE( refused.initialize( policy ).has_value() );
 }
 
 /** @brief [ChannelLogicTest] 사람끼리의 피해는 둘이 같은 PK 채널에 앉아 있을 때만이다. 채널이 꺼진 서버는 막지 않는다 */

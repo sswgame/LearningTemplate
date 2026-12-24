@@ -7,7 +7,6 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRate.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IPartyQuery.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryProtocol.h"
@@ -137,6 +136,10 @@ namespace sw
     {
         ChannelListReply reply;
         _channels.makeEntries( reply._listChannel );
+        for ( ChannelEntry& entry : reply._listChannel )
+        {
+            entry._experiencePercent = _channels.computeExperiencePercent( entry._number, context._accountID, context._now, _channelDependencies._pEvents );
+        }
         reply._currentNumber = _channels.getChannelOf( context._accountID );
         (void)respond( call, reply );
     }
@@ -341,8 +344,7 @@ namespace sw
 
     int32 ServerDirectoryService::getExperiencePercent( AccountID accountID ) const
     {
-        const ChannelDef* const pDef = _channels.findDef( _channels.getChannelOf( accountID ) );
-        return pDef != nullptr ? pDef->_experiencePercent : IExperienceRate::kBasePercent;
+        return _channels.computeExperiencePercent( _channels.getChannelOf( accountID ), accountID, _now, _channelDependencies._pEvents );
     }
 
     void ServerDirectoryService::applyMoves()

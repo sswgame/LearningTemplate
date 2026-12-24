@@ -14,6 +14,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
@@ -404,6 +405,36 @@ SW_TEST_CASE( MatchQueueLogicTest, UnknownModeIsRefusedWithoutRegistering )
     SW_EXPECT_FALSE( queue.hasMode( "nope" ) );
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok ); // 등록한 모드는 그대로 받는다
+}
+
+/** @brief [MatchQueueLogicTest] 일정 모드: 이벤트가 닫혀 있거나 일정 조회가 없으면 ModeClosed 이고, 열리면 받는다. 다른 모드는 상관없다 */
+SW_TEST_CASE( MatchQueueLogicTest, ScheduledModeQueuesOnlyWhileItsEventIsOpen )
+{
+    class FixedLiveEvents final : public ILiveEventQuery
+    {
+    public:
+        bool _bOpen{ false };
+
+        bool isLiveEventOpen( string_view eventID, AccountID /*accountID*/, UnixMilliseconds /*now*/ ) const override { return _bOpen && eventID == "world_boss"; }
+    };
+
+    MatchModeDef boss = MatchQueueTestUtil::makeMode( "boss", 2 );
+    boss._liveEvent   = "world_boss";
+    const vector<MatchModeDef> listMode{ boss, MatchQueueTestUtil::makeMode() };
+    {
+        SoloWorld world; // 일정 조회가 없는 서버
+        world._server.start( listMode );
+        SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::ModeClosed );
+        SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
+    }
+    SoloWorld              world;
+    FixedLiveEvents        events;
+    MatchQueueDependencies dependencies = world._server.makeDependencies();
+    dependencies._pLiveEvents           = &events;
+    SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, listMode ) );
+    SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::ModeClosed );
+    events._bOpen = true;
+    SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::Ok );
 }
 
 /** @brief [MatchQueueLogicTest] 매칭 제한: 제한된 계정의 줄 서기는 MatchBanned 이고 티켓이 없다. 확인을 기다리는 동안은 AlreadyQueued, 떠나면 NotQueued 다 */

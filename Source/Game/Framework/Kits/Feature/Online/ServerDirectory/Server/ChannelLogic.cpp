@@ -6,6 +6,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRate.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
@@ -124,14 +126,15 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "channel settings need 0 < _busyPercent <= _crowdedPercent and positive _queueTimeout, _operatorMaxMute, _kickBanDuration, _sanctionRecheck" } );
         for ( const ChannelDef& def : policy._listChannel )
         {
-            const bool bFilled = def._number != 0 && def._capacity > 0;
+            const bool bEventRate = def._experienceEvent.empty() || def._eventExperiencePercent > 0;
+            const bool bFilled    = def._number != 0 && def._capacity > 0 && bEventRate;
             int32      sameCount{ 0 };
             for ( const ChannelDef& other : policy._listChannel )
             {
                 sameCount += other._number == def._number ? 1 : 0;
             }
             if ( bFilled == false || sameCount != 1 )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "every channel needs a unique non-zero _number and a positive _capacity" } );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "every channel needs a unique non-zero _number, a positive _capacity, and _eventExperiencePercent with _experienceEvent" } );
         }
         _policy = policy;
         _listChannel.assign( policy._listChannel.size(), Channel{} );
@@ -377,6 +380,15 @@ namespace sw
                 return true;
         }
         return false;
+    }
+
+    int32 ChannelLogic::computeExperiencePercent( uint32 number, AccountID accountID, UnixMilliseconds now, const ILiveEventQuery* pEvents ) const
+    {
+        const ChannelDef* const pDef = findDef( number );
+        if ( pDef == nullptr )
+            return IExperienceRate::kBasePercent;
+        const bool bEventOpen = pDef->_experienceEvent.empty() == false && pEvents != nullptr && pEvents->isLiveEventOpen( pDef->_experienceEvent, accountID, now );
+        return bEventOpen ? pDef->_experiencePercent * pDef->_eventExperiencePercent / ChannelLogicInternal::kPercentScale : pDef->_experiencePercent;
     }
 
     bool ChannelLogic::isPlayerKillAllowed( AccountID attackerID, AccountID victimID ) const

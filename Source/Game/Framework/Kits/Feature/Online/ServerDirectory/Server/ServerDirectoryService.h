@@ -20,6 +20,7 @@ namespace sw
 {
     class IAccountStatSource;
     class IGroupChannelMembership;
+    class ILiveEventQuery;
     class IPartyQuery;
     class IStaffDirectory;
     class MetricRegistry;
@@ -33,11 +34,12 @@ namespace sw
     /** @brief 채널이 쓰는 바깥입니다. 저장소 말고는 없으면 그 몫만 빠집니다. */
     struct ChannelDependencies
     {
-        ServiceStore*            _pStore{ nullptr }; ///< 제재 · 운영자 지정 · 감사. 채널이 있으면 필수
-        IAccountStatSource*      _pStats{ nullptr }; ///< 입장 조건. 조건 있는 채널은 이것이 없으면 아무도 못 들어온다
-        IGroupChannelMembership* _pChat{ nullptr };  ///< 채널 대화방
-        IPartyQuery*             _pParty{ nullptr }; ///< 파티 따라가기
-        const IStaffDirectory*   _pStaff{ nullptr }; ///< 운영자 조치의 GM 대상 거절
+        ServiceStore*            _pStore{ nullptr };  ///< 제재 · 운영자 지정 · 감사. 채널이 있으면 필수
+        IAccountStatSource*      _pStats{ nullptr };  ///< 입장 조건. 조건 있는 채널은 이것이 없으면 아무도 못 들어온다
+        IGroupChannelMembership* _pChat{ nullptr };   ///< 채널 대화방
+        IPartyQuery*             _pParty{ nullptr };  ///< 파티 따라가기
+        const IStaffDirectory*   _pStaff{ nullptr };  ///< 운영자 조치의 GM 대상 거절
+        const ILiveEventQuery*   _pEvents{ nullptr }; ///< 채널 경험치 이벤트의 일정
         uint64                   _serverID{ 0 };
         ServerBus*               _pBus{ nullptr }; ///< 채팅 금지 뒤에 제재 변경을 알린다. 없으면 채팅은 캐시 시한이 지난 뒤에 본다(GM 제재와 같다)
     };

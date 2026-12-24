@@ -51,6 +51,7 @@ _CHANNEL_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/channels.scenario.xml"
 _RAID_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/raid_{role}.scenario.xml" for role in ("first", "second"))
 _RAID_MINIGAME = "shooter3d_raid"
 _RAID_SERVER_KIND = "raid"
+_WORLD_BOSS_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/world_boss_schedule.scenario.xml"
 # 채널 운영자와 추방 대상(비밀번호는 `<계정>_pw_1`) — 로비 계정과 같이 서버 설정 사본에만 더한다.
 _CHANNEL_ACCOUNTS = ("hub_chan1", "hub_chan2")
 _CHANNEL_KICK_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/channel_{role}.scenario.xml" for role in ("operator", "target"))
@@ -64,7 +65,8 @@ _ROOM_ITEM = CtestItem(("online-service-session", "room"), 900, (_ROOM_SCENARIO,
 _CHANNEL_ITEM = CtestItem(("online-service-session", "channels"), 900, (_CHANNEL_SCENARIO,))
 _CHANNEL_KICK_ITEM = CtestItem(("online-service-session", "channelkick"), 900, _CHANNEL_KICK_SCENARIOS)
 _RAID_ITEM = CtestItem(("online-service-session", "raid"), 900, _RAID_SCENARIOS)
-CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _CHANNEL_ITEM, _CHANNEL_KICK_ITEM, _RAID_ITEM)
+_WORLD_BOSS_ITEM = CtestItem(("online-service-session", "world_boss"), 900, (_WORLD_BOSS_SCENARIO,))
+CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _CHANNEL_ITEM, _CHANNEL_KICK_ITEM, _RAID_ITEM, _WORLD_BOSS_ITEM)
 
 
 def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0, server_kind: str = "") -> tuple[Path, int]:
@@ -296,17 +298,39 @@ def _run_raid(argument: argparse.Namespace) -> int:
     return _finish(server, list_client, problems, "two channels -> one raid instance -> back to their channels -> one leaderboard, no unexpected errors or warnings")
 
 
+def _run_world_boss(argument: argparse.Namespace) -> int:
+    problems: list[str] = []
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/world_boss", budget_seconds=_WORLD_BOSS_ITEM.session_seconds) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        started = _start_server(group, list_exe[0], argument.server_config)
+        if started is None:
+            return int(ExitCode.FAILURE)
+        server, service_port = started
+        client = group.start_scenario("client", list_exe[1], _WORLD_BOSS_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
+        # 닫힌 동안의 거절을 본 뒤에 연다.
+        if client.wait_for_log("Hub.OnlineQueueClosed", SESSION_SCENARIO_SECONDS):
+            server.send_if_running("liveops.openevent channel_bonus 30")
+            server.send_if_running("liveops.openevent world_boss 30")
+        else:
+            problems.append("the closed world boss queue was not refused")
+        client.wait(SESSION_SCENARIO_SECONDS)
+        server.stop()
+    return _finish(server, [client], problems, "closed schedule refused -> events opened -> queue accepted and channel experience doubled, no unexpected errors or warnings")
+
+
 class OnlineServiceSessionCommand(Command):
     name = "online-service-session"
-    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · people · lobby · appeal · room · channels · channelkick · raid)"
+    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · people · lobby · appeal · room · channels · channelkick · raid · world_boss)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("mode", choices=("run", "people", "lobby", "appeal", "room", "channels", "channelkick", "raid"),
-                            help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래, lobby: 클라이언트 셋의 로비 추방, appeal: 정지 계정의 이의 신청, room: 방 설정으로 방을 만들어 매치 서버가 적용, channels: 게임 채널 목록 · 이동 · 거절, channelkick: 채널 운영자의 추방, raid: 다른 채널의 둘이 전용 레이드 인스턴스에 다녀온다")
+        parser.add_argument("mode", choices=("run", "people", "lobby", "appeal", "room", "channels", "channelkick", "raid", "world_boss"),
+                            help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래, lobby: 클라이언트 셋의 로비 추방, appeal: 정지 계정의 이의 신청, room: 방 설정으로 방을 만들어 매치 서버가 적용, channels: 게임 채널 목록 · 이동 · 거절, channelkick: 채널 운영자의 추방, raid: 다른 채널의 둘이 전용 레이드 인스턴스에 다녀온다, world_boss: 월드 보스 · 채널 경험치 일정의 닫힘 · 열림")
         parser.add_argument("--server-config", default=_DEFAULT_CONFIG, help="서버 설정(옆 .online.json 과 함께) — 저장소 · 키트 · 제공자를 고른다(people 은 시드 계정 둘이 있어야 한다)")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 Server · App 을 쓴다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         run_mode = {"run": _run, "people": _run_people, "lobby": _run_lobby, "appeal": _run_appeal, "room": _run_room, "channels": _run_channels,
-                    "channelkick": _run_channel_kick, "raid": _run_raid}
+                    "channelkick": _run_channel_kick, "raid": _run_raid, "world_boss": _run_world_boss}
         return run_mode[args.mode](args)

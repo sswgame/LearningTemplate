@@ -115,6 +115,9 @@ namespace sw
         /** @brief 마지막 로비 요청의 결과입니다(업무 결과 또는 공통 범주). */
         const MatchmakingServiceResult& getLastLobbyResult() const { return _lastLobbyResult; }
 
+        /** @brief 마지막 줄 서기의 결과입니다(업무 결과 또는 공통 범주). */
+        const MatchmakingServiceResult& getLastQueueResult() const { return _lastQueueResult; }
+
         // 제재 — 조회 · 이의 신청(계정 키트). 정지로 로그인을 거절당한 연결에서도 보낸다. 개발 명령은 `Dev/HubOnlineDevCommands.cpp` 다.
         void requestSanctions( OnlineSessionSubsystem& session );
         void requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionKind kind, string_view text );
@@ -274,6 +277,7 @@ namespace sw
         ConsumerLease                           _lobbyLease; ///< 매칭 클라이언트의 로비 알림 표
         LobbySnapshot                           _lobby;      ///< 지금 든 로비(멤버가 비어 있으면 없다)
         MatchmakingServiceResult                _lastLobbyResult;
+        MatchmakingServiceResult                _lastQueueResult;
         KickReason                              _lobbyRemovedReason;
         MatchAssignment                         _assignment;          ///< 받은 배정(`_matchID` 가 0 이면 없다)
         optional<NetGameTicket>                 _pendingTicket;       ///< 받은 접속 티켓 — 앞 세션의 처리기가 내려간 다음 프레임에 연다

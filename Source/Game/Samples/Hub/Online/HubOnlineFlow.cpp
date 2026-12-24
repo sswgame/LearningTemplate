@@ -151,6 +151,7 @@ namespace sw
         , _lobbyLease{}
         , _lobby{}
         , _lastLobbyResult{ MatchmakingResult::Ok }
+        , _lastQueueResult{ MatchmakingResult::Ok }
         , _lobbyRemovedReason{ KickReason::None }
         , _assignment{}
         , _pendingTicket{}
@@ -298,6 +299,14 @@ namespace sw
 
     void HubOnlineFlow::onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result )
     {
+        _lastQueueResult = result._errorCode != OnlineError::kOk ? MatchmakingServiceResult::fail( result._errorCode ) : MatchmakingServiceResult{ result._reply._result };
+        if ( result._errorCode == OnlineError::kOk && result._reply._result == MatchmakingResult::ModeClosed )
+        {
+            SW_LOG_INFO_ID( "Hub.OnlineQueueClosed", "[Hub] 일정 이벤트가 열려 있지 않아 이 매칭 모드는 줄을 받지 않는다" );
+            if ( _matchState == HubMatchState::Queued )
+                clearMatch();
+            return;
+        }
         if ( result.isOk() )
         {
             SW_LOG_INFO_ID( "Hub.OnlineQueued", "[Hub] online queue joined (ticket %#)", result._reply._ticketID );

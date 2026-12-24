@@ -6,6 +6,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRate.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IPartyQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/IChannelRules.h"
@@ -61,7 +62,7 @@ namespace sw
          */
         // 채널이 쓰는 바깥은 순서 없는 의존이다 — GM 키트가 이 키트의 점검 창을 순서 있는 의존으로 받아 순환이 된다
         class ServerDirectoryOnlineServerKit final
-            : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<>, OnlineKitUnordered<IAccountStatSource, IGroupChannelMembership, IPartyQuery, const IStaffDirectory>>
+            : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<>, OnlineKitUnordered<IAccountStatSource, IGroupChannelMembership, IPartyQuery, const IStaffDirectory, const ILiveEventQuery>>
         {
         public:
             ServerDirectoryOnlineServerKit()
@@ -124,6 +125,7 @@ namespace sw
                 channel._pChat          = unordered.find<IGroupChannelMembership>();
                 channel._pParty         = unordered.find<IPartyQuery>();
                 channel._pStaff         = unordered.find<const IStaffDirectory>();
+                channel._pEvents        = unordered.find<const ILiveEventQuery>();
                 channel._serverID       = context._serverID;
                 channel._pBus           = context._pBus;
                 expected<void> channels = _server.initializeChannels( _channelPolicy, channel );

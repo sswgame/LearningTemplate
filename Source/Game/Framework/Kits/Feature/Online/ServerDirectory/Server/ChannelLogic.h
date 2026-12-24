@@ -14,6 +14,7 @@
 
 namespace sw
 {
+    class ILiveEventQuery;
     class IStaffDirectory;
 
     /** @brief 계정 하나의 채널 이동입니다. 0 은 채널 밖입니다. */
@@ -61,6 +62,8 @@ namespace sw
         /** @brief 대기 중이면 그 채널 번호, 아니면 0 입니다. */
         uint32 getQueuedChannel( AccountID accountID ) const;
         bool   isKicked( AccountID accountID, uint32 number, UnixMilliseconds now ) const;
+        /** @brief 채널 @p number 의 지금 경험치 배율입니다. 채널이 아니면 기본 100 이고, 채널의 이벤트가 열려 있으면 이벤트 배율을 곱합니다. */
+        int32 computeExperiencePercent( uint32 number, AccountID accountID, UnixMilliseconds now, const ILiveEventQuery* pEvents ) const;
         /** @brief 채널이 꺼져 있으면 true(제한 없음), 켜져 있으면 둘이 같은 PK 채널에 앉아 있을 때만 true 입니다. */
         bool isPlayerKillAllowed( AccountID attackerID, AccountID victimID ) const;
         /**

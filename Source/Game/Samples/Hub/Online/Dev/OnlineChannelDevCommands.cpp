@@ -107,6 +107,21 @@ namespace sw
                 return true;
             }
 
+            [[nodiscard]] static bool tryGetChannelExperience( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                const ServerDirectoryClient& client = pSession->get<ServerDirectoryClient>();
+                outValue                            = 0.0;
+                for ( const ChannelEntry& entry : client.getChannelList()._listChannel )
+                {
+                    if ( entry._number == client.getChannelNumber() )
+                        outValue = static_cast<float64>( entry._experiencePercent );
+                }
+                return true;
+            }
+
             [[nodiscard]] static bool tryGetChannelResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
@@ -135,6 +150,8 @@ namespace sw
     SW_AUTOMATION_WATCH( hubChannelCount, "Hub.ChannelCount", "Channels in the last channel list", &OnlineChannelDevInternal::tryGetChannelCount, Simulation );
     SW_AUTOMATION_WATCH( hubChannelPlayerKill, "Hub.ChannelPlayerKill", "1 when the channel this player is in allows player kill (from the last channel list)",
                          &OnlineChannelDevInternal::tryGetChannelPlayerKill, Simulation );
+    SW_AUTOMATION_WATCH( hubChannelExperience, "Hub.ChannelExperience", "Experience percent of this player's channel in the last channel list", &OnlineChannelDevInternal::tryGetChannelExperience,
+                         Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubChannelResult, "Hub.ChannelResult", "Result of the last channel move: a ChannelResult name", &OnlineChannelDevInternal::tryGetChannelResult, false, false,
                                Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubChannelModerationResult, "Hub.ChannelModerationResult", "Result of the last channel kick or mute: a ChannelResult name",

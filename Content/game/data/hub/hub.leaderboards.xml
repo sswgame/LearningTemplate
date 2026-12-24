@@ -6,4 +6,5 @@
 <LeaderboardCatalog>
 	<Board id="arena_kills" order="Descending" update="Best" reset="None" clientSubmit="false"/>
 	<Board id="raid_kills" order="Descending" update="Best" reset="None" clientSubmit="false"/>
+	<Board id="world_boss_kills" order="Descending" update="Best" reset="None" clientSubmit="false"/>
 </LeaderboardCatalog>

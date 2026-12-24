@@ -60,6 +60,10 @@ namespace sw
         int64 _requiredStatValue{ 0 };
         PROPERTY()
         bool _bPlayerKill{ false }; ///< 이 채널 안의 사람끼리 피해를 줄 수 있다
+        PROPERTY()
+        string _experienceEvent{}; ///< 라이브 이벤트 id. 열린 동안 경험치 배율에 `_eventExperiencePercent` 를 곱한다
+        PROPERTY( Min = 0, Max = 1000 )
+        int32 _eventExperiencePercent{ 0 };
     };
 
     /** @brief 채널 묶음의 서버 설정입니다. 채널 목록이 비면 채널 기능이 꺼집니다. */
