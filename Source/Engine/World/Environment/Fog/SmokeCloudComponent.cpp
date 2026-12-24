@@ -19,12 +19,6 @@ namespace sw
             static constexpr float32 kEdgeSoftness  = 0.25f; ///< 타원체 가장자리의 옅어지는 폭. volumetric_fog.hlsl 의 kSmokeEdgeSoftness 와 같다
             static constexpr float32 kSampleStep    = 0.25f; ///< 시선 적분 걸음(m)
             static constexpr int32   kMaxSampleStep = 128;
-
-            static float3 transformPoint( const float3& point, const float4x4& matrix )
-            {
-                const float4 result = float4::transform( float4{ point._x, point._y, point._z, 1.0f }, matrix );
-                return float3{ result._x, result._y, result._z };
-            }
         };
     } // namespace
 
@@ -128,8 +122,8 @@ namespace sw
             return 0.0f;
 
         // 상자 공간의 반지름 0.5 구가 타원체다. 변환이 아핀이라 선분은 선분으로 남는다.
-        const float3  localFrom = SmokeCloudInternal::transformPoint( from, data._worldToLocal );
-        const float3  localAxis = SmokeCloudInternal::transformPoint( to, data._worldToLocal ) - localFrom;
+        const float3  localFrom = float3::transform( from, data._worldToLocal );
+        const float3  localAxis = float3::transform( to, data._worldToLocal ) - localFrom;
         const float32 a         = localAxis._x * localAxis._x + localAxis._y * localAxis._y + localAxis._z * localAxis._z;
         const float32 b         = localFrom._x * localAxis._x + localFrom._y * localAxis._y + localFrom._z * localAxis._z;
         const float32 c         = localFrom._x * localFrom._x + localFrom._y * localFrom._y + localFrom._z * localFrom._z - SmokeCloudInternal::kUnitRadius * SmokeCloudInternal::kUnitRadius;

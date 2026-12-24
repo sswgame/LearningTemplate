@@ -15,15 +15,6 @@ namespace sw
             /** @brief 구간 시작 순입니다. */
             static bool isRangeBefore( const GPUInstanceDirtyRange& rangeA, const GPUInstanceDirtyRange& rangeB ) { return rangeA._start < rangeB._start; }
 
-            /** @brief 차례 [@p start, @p start + @p count) 를 바뀐 구간에 더합니다. 바로 앞 구간에 이어지면 늘립니다. */
-            static void appendRange( vector<GPUInstanceDirtyRange>& inoutListRange, uint32 start, uint32 count )
-            {
-                if ( inoutListRange.empty() == false && inoutListRange.back()._start + inoutListRange.back()._count == start )
-                    inoutListRange.back()._count += count;
-                else
-                    inoutListRange.push_back( GPUInstanceDirtyRange{ start, count } );
-            }
-
             /** @brief 배치 번호, 그다음 칸 순입니다. */
             static bool isBefore( const GPUBatchMemberEntry& entryA, const GPUBatchMemberEntry& entryB )
             {
@@ -68,10 +59,7 @@ namespace sw
             const uint32 end = MathUtil::min( range._start + range._count, count );
             if ( range._start >= end )
                 continue;
-            if ( outListRange.empty() == false && range._start <= outListRange.back()._start + outListRange.back()._count )
-                outListRange.back()._count = MathUtil::max( outListRange.back()._start + outListRange.back()._count, end ) - outListRange.back()._start;
-            else
-                outListRange.push_back( GPUInstanceDirtyRange{ range._start, end - range._start } );
+            GPUInstanceDirtyRange::appendMerged( outListRange, range._start, end - range._start );
         }
         _listChanged.clear();
         _changedFrom = kUnchanged;
@@ -125,7 +113,7 @@ namespace sw
         {
             // 베낀 블록은 자리가 밀렸을 때만 값이 다르다(차례의 칸은 겹치지 않는다).
             if ( written != begin && begin < end )
-                GPUBatchMembershipPatchInternal::appendRange( _listScratchChanged, written, end - begin );
+                GPUInstanceDirtyRange::appendMerged( _listScratchChanged, written, end - begin );
             Memory::copy( pOut + written, pOld + begin, static_cast<size_t>( end - begin ) * sizeof( uint32 ) );
             written += end - begin;
         };
@@ -163,7 +151,7 @@ namespace sw
                 else
                 {
                     if ( written >= oldOrderEnd || pOld[written] != slot )
-                        GPUBatchMembershipPatchInternal::appendRange( _listScratchChanged, written, 1u );
+                        GPUInstanceDirtyRange::appendMerged( _listScratchChanged, written, 1u );
                     pOut[written++] = slot;
                     ++enterCursor;
                 }

@@ -342,6 +342,20 @@ namespace sw
             inoutListRun.push_back( GPUInstanceDirtyRange{ slot, 1u } );
             return true;
         }
+
+        /** @brief 시작 순으로 넣는 구간 [@p start, @p start + @p count) 를 더합니다. 끝 구간에 겹치거나 이어지면 늘립니다. */
+        static void appendMerged( vector<GPUInstanceDirtyRange>& inoutListRun, uint32 start, uint32 count )
+        {
+            if ( inoutListRun.empty() == false && start <= inoutListRun.back()._start + inoutListRun.back()._count )
+            {
+                GPUInstanceDirtyRange& back = inoutListRun.back();
+                const uint32           end  = start + count;
+                if ( end > back._start + back._count )
+                    back._count = end - back._start;
+                return;
+            }
+            inoutListRun.push_back( GPUInstanceDirtyRange{ start, count } );
+        }
     };
 } // namespace sw
 
