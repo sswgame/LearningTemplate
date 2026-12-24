@@ -136,9 +136,7 @@ namespace sw
 
     void ThreatComponent::showState()
     {
-        const bool bVisible = isDead() == false;
-        getOwner().forEachComponentOfType<MeshComponent>( [bVisible]( MeshComponent* pMesh )
-        { pMesh->setVisible( bVisible ); } );
+        MeshComponent::setVisibleOnObject( getOwner(), isDead() == false );
     }
 
     void ThreatComponent::damage( GameObjectManager& manager, float32 amount, float32 legAmount )

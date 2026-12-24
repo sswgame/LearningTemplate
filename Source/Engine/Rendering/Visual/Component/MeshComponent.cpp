@@ -750,4 +750,10 @@ namespace sw
         markRenderStateDirty();
     }
 
+    void MeshComponent::setVisibleOnObject( const GameObject& owner, bool bVisible )
+    {
+        owner.forEachComponentOfType<MeshComponent>( [bVisible]( MeshComponent* pMesh )
+        { pMesh->setVisible( bVisible ); } );
+    }
+
 } // namespace sw

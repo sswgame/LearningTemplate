@@ -176,8 +176,6 @@ namespace sw
         void updateReplica( float32 step );
         /** @brief 지금 자리 · 요를 씬 컴포넌트에 옮깁니다(자기 오브젝트). */
         void syncSceneTransform();
-        /** @brief 같은 오브젝트의 모든 메시를 감추거나 다시 보입니다(시체를 드는 동안). */
-        void setMeshesVisible( bool bVisible );
         /** @brief 같은 오브젝트의 애니메이터 파라미터를 씁니다. 수평 속력 @p horizontalSpeed 로 정지 · 걷기 · 달리기를 고릅니다(자기 오브젝트). */
         void updateAnimator( float32 horizontalSpeed );
         /** @brief 플레이어를 때리는 것을 틱 뒤로 미룹니다. */

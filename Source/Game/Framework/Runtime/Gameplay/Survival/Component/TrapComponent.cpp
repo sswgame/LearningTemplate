@@ -65,8 +65,6 @@ namespace sw
 
     void TrapComponent::showState()
     {
-        const bool bVisible = isArmed();
-        getOwner().forEachComponentOfType<MeshComponent>( [bVisible]( MeshComponent* pMesh )
-        { pMesh->setVisible( bVisible ); } );
+        MeshComponent::setVisibleOnObject( getOwner(), isArmed() );
     }
 } // namespace sw
