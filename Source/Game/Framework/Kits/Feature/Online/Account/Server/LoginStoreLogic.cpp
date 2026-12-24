@@ -1527,7 +1527,9 @@ namespace sw
             report._listLine.push_back( ServiceReportLine{ string{}, string( text ), accountID, now } );
             ServiceTransaction transaction;
             ServiceSanction::stageWrite( transaction, accountID, state ); // 읽은 판이 조건이라 겹쳐 낸 신청이 횟수를 넘지 못한다
-            if ( ServiceReportStore::stageOpen( transaction, report, static_cast<uint64>( kind ) ) == false )
+            // 키는 {낸 시각, 계정, 고유 값} 이다. 센 횟수를 실어야 같은 밀리초의 다음 신청이 앞 신청의 키와 겹치지 않는다
+            const uint64 uniqueID = ( static_cast<uint64>( kind ) << 32 ) | static_cast<uint64>( state._arrAppealCount[kind] );
+            if ( ServiceReportStore::stageOpen( transaction, report, uniqueID ) == false )
                 return LoginServiceResult::fail( OnlineError::kInvalidRequest );
             return attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
         } );

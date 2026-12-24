@@ -51,8 +51,8 @@ _APPEAL_ITEM = CtestItem(("online-service-session", "appeal"), 900, (_APPEAL_SCE
 CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM)
 
 
-def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = ()) -> tuple[Path, int]:
-    """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. (사본 경로, 서비스 포트)."""
+def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0) -> tuple[Path, int]:
+    """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. @p request_burst 가 0 이 아니면 사본의 로그인 전 요청 · 로그인 시도 버스트를 그 값으로 올린다. (사본 경로, 서비스 포트)."""
     config = require_config(server_config)
     config["_gamePort"] = free_port(socket.SOCK_DGRAM)
     config["_servicePort"] = free_port(socket.SOCK_STREAM)
@@ -64,14 +64,18 @@ def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tupl
     if extra_accounts:
         kits = require_config(online)
         kits["_mapKit"]["account"]["_listSeedTestAccount"].extend({"_loginName": name, "_password": f"{name}_pw_1"} for name in extra_accounts)
+        if request_burst:
+            kits["_requestBurstPerRemote"] = request_burst
+            kits["_mapKit"]["account"]["_login"]["_attemptBurst"] = request_burst
         (out_dir / online.name).write_text(json.dumps(kits, indent=4), encoding="utf-8")
     else:
         (out_dir / online.name).write_bytes(online.read_bytes())
     return copied, config["_servicePort"]
 
 
-def _start_server(group: MultiProcessSession, server_exe: Path, server_config: str, *extra: str, extra_accounts: tuple[str, ...] = ()) -> tuple[ChildProcess, int] | None:
-    copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve(), extra_accounts)
+def _start_server(group: MultiProcessSession, server_exe: Path, server_config: str, *extra: str, extra_accounts: tuple[str, ...] = (),
+                  request_burst: int = 0) -> tuple[ChildProcess, int] | None:
+    copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve(), extra_accounts, request_burst)
     server = group.start("server", [server_exe, app_arguments.option("server-config", copied), *extra])
     if not server.wait_for_log("OnlineServerRuntime.OnlineServicesListeningPort", SESSION_EVENT_SECONDS):
         group.fail(f"the server never opened its service port (log: {server.log})")
@@ -167,7 +171,8 @@ def _run_appeal(argument: argparse.Namespace) -> int:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, extra_accounts=(_APPEAL_ACCOUNT,))
+        # 한 주소에서 로그인 · 재접속 · 조회 · 신청 넷을 몇 초에 보낸다. 운영 창(버스트의 절반)을 넘으므로 이 실행의 사본만 올린다.
+        started = _start_server(group, list_exe[0], argument.server_config, extra_accounts=(_APPEAL_ACCOUNT,), request_burst=40)
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
