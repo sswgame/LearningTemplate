@@ -13,7 +13,6 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -61,30 +60,6 @@ namespace sw
         _issues.addError( "Rig.Rig", "%#", message );
         _bOk = SW_FALSE;
     }
-
-    template <typename T>
-    bool RigXMLReader::readAttribute( string_view key, Requirement requirement, T& inoutValue )
-    {
-        _listUsedKey.push_back( string{ key } );
-        if ( _element.isValid() == false )
-            return false; // 생성자가 이미 실패로 두었다
-        const string      keyText{ key };
-        ValidationContext issues;
-        const bool        bRead = XMLReadUtil::readAttribute( _element, keyText.c_str(), requirement, issues, inoutValue );
-        for ( const ValidationIssue& issue : issues.getIssues() )
-        {
-            fail( issue._message );
-        }
-        return bRead;
-    }
-
-    template SW_API bool RigXMLReader::readAttribute<int32>( string_view, Requirement, int32& );
-    template SW_API bool RigXMLReader::readAttribute<uint32>( string_view, Requirement, uint32& );
-    template SW_API bool RigXMLReader::readAttribute<float32>( string_view, Requirement, float32& );
-    template SW_API bool RigXMLReader::readAttribute<bool>( string_view, Requirement, bool& );
-    template SW_API bool RigXMLReader::readAttribute<float3>( string_view, Requirement, float3& );
-    template SW_API bool RigXMLReader::readAttribute<quaternion>( string_view, Requirement, quaternion& );
-    template SW_API bool RigXMLReader::readAttribute<hashed_string>( string_view, Requirement, hashed_string& );
 
     XMLNode RigXMLReader::readObject( string_view key, Requirement requirement )
     {

@@ -56,7 +56,7 @@ namespace sw
         float32 _blendSpeed{ 0.0f };
     };
 
-    /** @brief 모든 노드가 받는 공통 키입니다(`RigNode::parseCommon`). `type` 은 에셋이 노드를 만들 때 따로 읽는다. */
+    /** @brief 노드 종류 칸입니다. 에셋이 이 값으로 노드를 만든 뒤 나머지 칸을 읽는다. */
     REFLECT()
     struct SW_API RigNodeTypeParams
     {
@@ -66,6 +66,7 @@ namespace sw
         hashed_string _type{};
     };
 
+    /** @brief 모든 노드가 받는 공통 키입니다(`RigNode::parseCommon`). `type` 은 에셋이 노드를 만들 때 따로 읽는다. */
     REFLECT()
     struct SW_API RigNodeCommonParams
     {

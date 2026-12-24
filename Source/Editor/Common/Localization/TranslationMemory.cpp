@@ -98,9 +98,10 @@ namespace sw
         size_t             index{ 0 };
         for ( const XMLNode entry : entries.children() )
         {
-            const auto entryRead       = XMLFields::readProperties<TranslationMemoryEntryShape>( entry, context );
-            const bool bEntryShape     = entry.isNamed( "entry" ) && entryRead._bValid;
-            const bool bMalformedEntry = bEntryShape == false || XMLFields::hasOnlyFieldChildren<TranslationMemoryEntryShape>( entry, context ) == false;
+            PropertyReadResult<TranslationMemoryEntryShape> entryRead{};
+            if ( entry.isNamed( "entry" ) ) // 다른 원소는 칸을 읽지 않는다
+                entryRead = XMLFields::readProperties<TranslationMemoryEntryShape>( entry, context );
+            const bool bMalformedEntry = entryRead._bValid == false || XMLFields::hasOnlyFieldChildren<TranslationMemoryEntryShape>( entry, context ) == false;
             if ( bMalformedEntry )
             {
                 (void)context.report();

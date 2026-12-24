@@ -152,19 +152,25 @@ namespace sw
             static bool parseVisual( const XMLNode& node, ValidationContext& context, TileVisual& outVisual )
             {
                 outVisual = TileVisual{};
-                if ( node.findAttribute( "frames" ) != nullptr )
+                // 셀 · 프레임은 적었는지가 뜻이라 이름만 칸(`TileVisualParams`)에서 얻는다
+                const TileVisualParams shape{};
+                const string           framesName = XMLFields::getFieldAttributeName( shape, shape._frames );
+                const string           cellName   = XMLFields::getFieldAttributeName( shape, shape._cell );
+                if ( node.findAttribute( framesName.c_str() ) != nullptr )
                 {
-                    if ( StringUtil::parseIntList( node.getAttributeText( "frames" ), XMLReadUtil::kListSeparators, outVisual._listFrameCell ) == false || outVisual._listFrameCell.empty() )
+                    if ( StringUtil::parseIntList( node.getAttributeText( framesName.c_str() ), XMLReadUtil::kListSeparators, outVisual._listFrameCell ) == false ||
+                         outVisual._listFrameCell.empty() )
                     {
                         context.addError( "TileSet.Invalid", "<%#> frames must be cell numbers", node.getName() );
                         return false;
                     }
-                    return node.readAttributeInRange( "fps", Requirement::Optional, 0.0f, TileVisual::kMaxFramesPerSecond, outVisual._framesPerSecond, context );
+                    return node.readAttributeInRange( XMLFields::getFieldAttributeName( shape, shape._fps ).c_str(), Requirement::Optional, 0.0f, TileVisual::kMaxFramesPerSecond,
+                                                      outVisual._framesPerSecond, context );
                 }
-                if ( node.findAttribute( "cell" ) != nullptr )
+                if ( node.findAttribute( cellName.c_str() ) != nullptr )
                 {
                     optional<int32> cell;
-                    if ( node.readAttribute( "cell", Requirement::Required, cell, context ) == false )
+                    if ( node.readAttribute( cellName.c_str(), Requirement::Required, cell, context ) == false )
                         return false;
                     outVisual._listFrameCell.push_back( *cell );
                     return true;

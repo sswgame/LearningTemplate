@@ -235,12 +235,6 @@ namespace sw
     public:
         RigXMLReader( const XMLNode& element, ValidationContext& issues );
 
-        /**
-         * @brief 속성 @p key 를 @p T 로 읽습니다(`XMLReadUtil::readAttribute` 가 받는 형식 · 문법). 키는 읽은 것으로 기록합니다.
-         * @details 실패는 이 리더의 오류(`Rig.Rig`)로 옮기고 리더는 실패 상태가 된다. 없을 때 선택이면 @p inoutValue 그대로 true 다.
-         */
-        template <typename T>
-        [[nodiscard]] bool readAttribute( string_view key, Requirement requirement, T& inoutValue );
         /** @brief 칸 이름의 자식 요소 안에 `<item>` 으로 늘어놓은 이름 목록을 읽습니다. 비었거나 빈 이름(철자 `none` 포함)이 있으면 실패입니다. */
         [[nodiscard]] bool readNameList( string_view key, Requirement requirement, vector<hashed_string>& outListValue );
         /** @brief 객체 목록을 꺼냅니다. 없으면 무효 목록입니다. 원소가 `<item>` 이 아니면 실패입니다. */
@@ -293,15 +287,6 @@ namespace sw
         ValidationContext& _issues;
         uint8              _bOk;
     };
-
-    // `readAttribute` 가 받는 형식이다(RigNode.cpp 가 인스턴스화한다).
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<int32>( string_view, Requirement, int32& );
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<uint32>( string_view, Requirement, uint32& );
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<float32>( string_view, Requirement, float32& );
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<bool>( string_view, Requirement, bool& );
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<float3>( string_view, Requirement, float3& );
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<quaternion>( string_view, Requirement, quaternion& );
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<hashed_string>( string_view, Requirement, hashed_string& );
 } // namespace sw
 
 namespace sw

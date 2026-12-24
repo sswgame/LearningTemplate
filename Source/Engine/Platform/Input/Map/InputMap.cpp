@@ -1229,7 +1229,8 @@ namespace sw
             return false;
         }
         // 이 파일의 레이어 · 액션이 이 번호를 받는다.
-        _def._listSource.emplace_back( relativePath, root.hasAttribute( "virtualCursor" ) );
+        const InputMapRootParams rootShape{};
+        _def._listSource.emplace_back( relativePath, XMLFields::findFieldText( root, rootShape, rootShape._virtualCursor ) != nullptr );
         _def._currentSourceIndex = static_cast<uint32>( _def._listSource.size() - 1 );
 
         bool bValid = true;
@@ -1310,7 +1311,8 @@ namespace sw
         // 더할 때는 이미 있는 액션을 다시 정의하지 못한다(두 파일이 같은 이름을 쓰면 바인딩이 섞인다). 더한 액션은 끝에서 같은 레이어 충돌을 본다.
         const auto loadAction = [&]( const XMLNode& actionNode, const hashed_string& inheritedLayer )
         {
-            const hashed_string actionName( actionNode.getAttributeText( "name" ) );
+            const InputMapActionParams actionShape{};
+            const hashed_string        actionName( actionNode.getAttributeText( XMLFields::getFieldAttributeName( actionShape, actionShape._name ).c_str() ) );
             if ( bAppend && actionName.empty() == false )
             {
                 if ( hasAction( actionName ) )
@@ -1395,8 +1397,9 @@ namespace sw
 
     void InputMap::readOverride( const XMLNode& node, ValidationContext& context, vector<hashed_string>& outListLoadedAction, bool& inoutbValid )
     {
-        const hashed_string action( node.getAttributeText( "name" ) );
-        ActionEntry* const  pEntry = findDiffTarget( node, action, context );
+        const InputMapActionParams actionShape{};
+        const hashed_string        action( node.getAttributeText( XMLFields::getFieldAttributeName( actionShape, actionShape._name ).c_str() ) );
+        ActionEntry* const         pEntry = findDiffTarget( node, action, context );
         if ( pEntry == nullptr )
         {
             inoutbValid = false;
