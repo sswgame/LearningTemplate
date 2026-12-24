@@ -19,7 +19,8 @@ namespace sw
     enum class GroupChannelKind : uint8
     {
         Guild = 0,
-        Party
+        Party,
+        Channel ///< 게임 채널. 그룹 id 는 채널 번호다
     };
 } // namespace sw
 

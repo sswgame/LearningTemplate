@@ -371,12 +371,60 @@ SW_TEST_CASE( AdminStoreLogicTest, PermanentBanIsHeldToTheRoleCap )
         {     ServiceSanctionKind::Ban, AdminRole::Operator},
         {ServiceSanctionKind::MatchBan,  AdminRole::Support},
     } );
+    command._roleLimit._scopedRole          = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
+        {ServiceScopedSanctionKind::EntryBan, AdminRole::Support},
+        { ServiceScopedSanctionKind::ChatMute, AdminRole::Support},
+    } );
     SW_EXPECT_TRUE( command._roleLimit.isSet() );
     SW_EXPECT_TRUE( command._roleLimit.getMaxSanction( AdminRole::Support, ServiceSanctionKind::MatchBan ) == Duration::fromDays( 1 ) );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, command, reply ).hasError( OnlineError::kForbidden ) );
 
     command._roleLimit._sanctionRole[ServiceSanctionKind::ChatMute] = AdminRole::Viewer;
     SW_EXPECT_FALSE( command._roleLimit.isSet() );
+}
+
+/** @brief [AdminStoreLogicTest] 채널 운영자 지정은 Super 만 하고, 범위 제재는 GM 등급 상한 안에서만 걸린다. 위 등급이 건 긴 제재는 낮은 등급이 덮지 못한다 */
+SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKeepsCap )
+{
+    Fixture      fixture;
+    AdminReply   reply;
+    AdminCommand assign              = makeAdjust( kOperator, 0, 61 );
+    assign._method                   = AdminMethod::SetChannelOperator::kID;
+    assign._request._channelNumber   = 1;
+    assign._request._bAssign         = SW_TRUE;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, assign, reply ).hasError( OnlineError::kForbidden ) );
+
+    ServiceChannelOperatorRecord record;
+    uint64                       version = 0;
+    SW_EXPECT_TRUE( ServiceSanction::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( record._listChannel.empty() );
+
+    assign._adminID         = kSuper;
+    assign._keyLow          = 62;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, assign, reply ) == AdminResult::Ok );
+    SW_EXPECT_TRUE( ServiceSanction::readOperator( fixture.database, assign._request._accountID, record, version ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t( 1 ), record._listChannel.size() );
+
+    // 범위 제재 — Operator 상한(픽스처) 안은 되고, Super 가 건 더 긴 제재는 Operator 가 못 줄인다
+    AdminCommand ban              = makeAdjust( kSuper, 0, 63 );
+    ban._method                   = AdminMethod::SetSanction::kID;
+    ban._request._sanctionScope   = "channel.1";
+    ban._request._scopedKind      = ServiceScopedSanctionKind::EntryBan;
+    ban._request._until           = kNow + Duration::fromDays( 3650 );
+    ban._roleLimit._scopedRole    = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
+        {ServiceScopedSanctionKind::EntryBan, AdminRole::Support},
+        { ServiceScopedSanctionKind::ChatMute, AdminRole::Support},
+    } );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, ban, reply ) == AdminResult::Ok );
+    AdminCommand lift          = ban;
+    lift._adminID              = kOperator;
+    lift._keyLow               = 64;
+    lift._request._until       = UnixMilliseconds{ 0 };
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, lift, reply ).hasError( OnlineError::kForbidden ) );
+    AdminCommand bad               = ban;
+    bad._keyLow                    = 65;
+    bad._request._sanctionScope    = "world";
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, bad, reply ).hasError( OnlineError::kInvalidArgument ) );
 }
 
 SW_TEST_FILE_END()

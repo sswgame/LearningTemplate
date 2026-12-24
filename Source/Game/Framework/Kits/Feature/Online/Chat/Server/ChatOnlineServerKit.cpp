@@ -56,7 +56,16 @@ namespace sw
         private:
             static string makeChannelID( GroupChannelKind kind, uint64 groupID )
             {
-                return kind == GroupChannelKind::Guild ? ChatChannelID::makeGuild( groupID ) : ChatChannelID::makeParty( groupID );
+                switch ( kind )
+                {
+                    case GroupChannelKind::Guild:
+                        return ChatChannelID::makeGuild( groupID );
+                    case GroupChannelKind::Party:
+                        return ChatChannelID::makeParty( groupID );
+                    case GroupChannelKind::Channel:
+                        return ChatChannelID::makeChannel( groupID );
+                }
+                return {};
             }
 
             ChatLogic* _pService;

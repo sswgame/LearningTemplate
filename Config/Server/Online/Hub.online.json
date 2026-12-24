@@ -57,6 +57,8 @@
             "_suspendRole": "Operator",
             "_banRole": "Super",
             "_matchBanRole": "Operator",
+            "_scopedEntryBanRole": "Support",
+            "_scopedChatMuteRole": "Support",
             "_operatorMaxGrantAmount": 10000,
             "_superMaxGrantAmount": 1000000
         },

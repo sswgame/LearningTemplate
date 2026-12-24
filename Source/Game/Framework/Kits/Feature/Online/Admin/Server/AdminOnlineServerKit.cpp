@@ -108,6 +108,10 @@ namespace sw
                 _roleLimit._supportMaxSanction             = Duration::fromDays( kitConfig._supportMaxSanctionDays );
                 _roleLimit._operatorMaxSanction            = Duration::fromDays( kitConfig._operatorMaxSanctionDays );
                 _roleLimit._operatorMaxMatchBan            = Duration::fromHours( kitConfig._operatorMaxMatchBanHours );
+                _roleLimit._scopedRole                     = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
+                    {ServiceScopedSanctionKind::EntryBan, kitConfig._scopedEntryBanRole},
+                    {ServiceScopedSanctionKind::ChatMute, kitConfig._scopedChatMuteRole},
+                } );
                 _roleLimit._sanctionRole                   = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
                     {ServiceSanctionKind::ChatMute, kitConfig._chatMuteRole},
                     { ServiceSanctionKind::Suspend,  kitConfig._suspendRole},

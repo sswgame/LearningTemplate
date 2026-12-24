@@ -254,8 +254,8 @@ namespace sw
         /** @brief 제재 상태 읽기가 완료로 넘기는 값입니다. */
         struct ChatSanctionResult
         {
-            UnixMilliseconds _muteUntil{};
-            uint8            _bReadOk{ SW_FALSE };
+            ServiceSanctionState _state{};
+            uint8                _bReadOk{ SW_FALSE };
         };
 
         /** @brief 기록 쓰기가 완료로 넘기는 값입니다. */
@@ -276,15 +276,12 @@ namespace sw
         /** @brief 저장소 스레드에서 도는 채팅 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
         struct ChatStoreRun
         {
-            static ChatSanctionResult readSanction( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
+            static ChatSanctionResult readSanction( IServiceStoreConnection& connection, AccountID accountID )
             {
                 ChatSanctionResult       read;
-                ServiceSanctionState     state;
-                const ServiceStoreResult result = ServiceSanction::readState( connection, accountID, state );
+                const ServiceStoreResult result = ServiceSanction::readState( connection, accountID, read._state );
                 if ( result != ServiceStoreResult::Ok )
                     return read;
-                if ( ServiceSanction::isActive( state, ServiceSanctionKind::ChatMute, now ) )
-                    read._muteUntil = state._arrUntil[ServiceSanctionKind::ChatMute];
                 read._bReadOk = SW_TRUE;
                 return read;
             }
@@ -580,13 +577,13 @@ namespace sw
         if ( member._bSanctionReading == SW_TRUE )
             return;
         member._bSanctionReading = SW_TRUE;
-        _store.submit( [accountID, now]( IServiceStoreConnection& connection )
-        { return ChatStoreRun::readSanction( connection, accountID, now ); },
+        _store.submit( [accountID]( IServiceStoreConnection& connection )
+        { return ChatStoreRun::readSanction( connection, accountID ); },
                        [this, accountID, now]( const ChatSanctionResult& read )
-        { applySanction( accountID, read._muteUntil, read._bReadOk == SW_TRUE, now ); } );
+        { applySanction( accountID, read._state, read._bReadOk == SW_TRUE, now ); } );
     }
 
-    void ChatLogic::applySanction( AccountID accountID, UnixMilliseconds muteUntil, bool bReadOk, UnixMilliseconds now )
+    void ChatLogic::applySanction( AccountID accountID, const ServiceSanctionState& state, bool bReadOk, UnixMilliseconds now )
     {
         const auto memberIt = _mapAccountToMember.find( accountID );
         if ( memberIt == _mapAccountToMember.end() )
@@ -601,7 +598,7 @@ namespace sw
         }
         if ( bReadOk )
         {
-            member._muteUntil    = muteUntil;
+            member._sanction     = state;
             member._sanctionRead = now;
         }
         vector<PendingSend> listPending;
@@ -781,14 +778,19 @@ namespace sw
         processSend( accountID, *pMember, send );
     }
 
-    ChatServiceResult ChatLogic::acceptText( AccountID accountID, const Member& member, string_view text, UnixMilliseconds now, Duration& outRetryAfter )
+    ChatServiceResult ChatLogic::acceptText( AccountID accountID, const Member& member, string_view channelID, string_view text, UnixMilliseconds now, Duration& outRetryAfter )
     {
         outRetryAfter = Duration::zero();
         if ( text.empty() || text.size() > static_cast<size_t>( ChatLimit::kMaxTextSize ) )
             return ChatServiceResult::fail( OnlineError::kInvalidRequest );
-        if ( member._muteUntil.count() != 0 && now < member._muteUntil )
+        // 전체 금지, 이 서버 범위 금지, 이 대화방(채널 포함) 금지 가운데 가장 늦게 끝나는 것이다. 귓속말은 서버 · 전체 금지만 걸린다
+        const ServiceKey<ServiceServerScopeShape> serverScope{ _dependencies._serverID };
+        UnixMilliseconds                          muteUntil = ServiceSanction::getScopedUntil( member._sanction, ServiceScopedSanctionKind::ChatMute, channelID, serverScope.view(), now );
+        if ( ServiceSanction::isActive( member._sanction, ServiceSanctionKind::ChatMute, now ) && muteUntil < member._sanction._arrUntil[ServiceSanctionKind::ChatMute] )
+            muteUntil = member._sanction._arrUntil[ServiceSanctionKind::ChatMute];
+        if ( muteUntil.count() != 0 )
         {
-            outRetryAfter = member._muteUntil - now;
+            outRetryAfter = muteUntil - now;
             return ChatResult::Muted;
         }
         if ( _spamGuard.acceptRepeat( accountID, text, now ) == false )
@@ -814,7 +816,7 @@ namespace sw
             }
         }
         Duration                retryAfter;
-        const ChatServiceResult accepted = acceptText( accountID, member, send._text, send._now, retryAfter );
+        const ChatServiceResult accepted = acceptText( accountID, member, send._channelID, send._text, send._now, retryAfter );
         if ( accepted != ChatResult::Ok )
         {
             completeSimple( method, send._requestTag, accepted, retryAfter );
