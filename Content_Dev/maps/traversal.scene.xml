@@ -126,6 +126,34 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="41" name="DragWinch">
+			<GameObject _schemaVersion="0" _name="DragWinch" _bActive="true">
+				<_listComponent>
+					<JointComponent _localID="3002" _localPosition="55,1,0" _jointType="Pulley" _pulleyPointA="0,0,0" />
+					<WinchComponent _localID="3012" _reelSpeed="-1.5" _startLength="6" _minLength="2" _maxLength="8" _hookRange="8" _hookAction="Traversal.Winch" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="42" name="DragRope">
+			<GameObject _schemaVersion="0" _name="DragRope" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _attachOwner="DragWinch" _attachOwnerID="41" _attachComponent="#0000000000000bba" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1" />
+					<RopeLineComponent _localID="3022" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="43" name="DragCrate">
+			<GameObject _schemaVersion="0" _name="DragCrate" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="55,0.4,5" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="8">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.4,0.4" _material="Default" />
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="9" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
 				<_listComponent>

@@ -1,62 +1,23 @@
 #include "pch.h"
 
-#include "Core/Base/TypeAliases.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/WinchComponent.h"
+
+#include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/World/Object/Component/Component.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Component/JointComponent.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-
-#include "Foundation/Reflection/ReflectionMacros.h"
-
-namespace sw
-{
-    /**
-     * @class WinchComponent
-     * @brief 같은 오브젝트의 도르래 관절(`JointComponent`, Pulley) 로프를 `_reelSpeed` 로 감고 풉니다. 바퀴는 `RopeWheelComponent` 가 돌립니다.
-     * @details 로프 길이는 `_startLength` 에 지금까지 푼 길이(상태 칸)를 더해 [`_minLength`, `_maxLength`] 로 자른 값입니다. 물리 구속의 길이는 상태에 들지 않아 매 틱 다시 줍니다.
-     */
-    REFLECT( Category = "Gimmick", DisplayName = "Winch", Tooltip = "Reels the rope of this object's pulley joint in and out" )
-    class WinchComponent : public Component
-    {
-    public:
-        REFLECT_BODY();
-        SW_REGISTERED_COMPONENT( WinchComponent );
-
-        /** @brief 푼 길이(상태 칸)를 코덱 상태로도 싣는다(`StateIO::reflected`). */
-        static constexpr bool kStateBytesRoot = true;
-
-        explicit WinchComponent( GameObject& owner );
-        ~WinchComponent() override = default;
-
-        void onTick( TickContext& context ) override;
-        SW_DECLARE_STATE_IO_OR_REVERT();
-
-        /** @brief 지금 로프 길이(m, 양쪽의 합)입니다. */
-        float32 getRopeLength() const { return _startLength + _paidOut; }
-
-    private:
-        PROPERTY( Category = "Winch", DisplayName = "Reel Speed", Units = "m/s", Tooltip = "Positive pays out, negative winds in" )
-        float32 _reelSpeed{ 0.0f };
-        PROPERTY( Category = "Winch", DisplayName = "Start Length", Units = "m", Min = 0.0, Tooltip = "Total rope length at start" )
-        float32 _startLength{ 4.0f };
-        PROPERTY( Category = "Winch", DisplayName = "Min Length", Units = "m", Min = 0.0 )
-        float32 _minLength{ 1.0f };
-        PROPERTY( Category = "Winch", DisplayName = "Max Length", Units = "m", Min = 0.0 )
-        float32 _maxLength{ 10.0f };
-
-        PROPERTY( RuntimeState )
-        float32 _paidOut{ 0.0f };
-        PROPERTY( Transient )
-        float32 _pendingSeconds;
-    };
-} // namespace sw
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -75,10 +36,15 @@ namespace sw
     void WinchComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        // 물리 씬 쓰기는 게임 스레드의 틱 뒤에 한다.
+        // 물리 씬 · 계층 쓰기는 게임 스레드의 틱 뒤에 한다.
         _pendingSeconds += context.getDeltaTime().count();
         context.deferPostTickOnComponent( *this, []( WinchComponent& winch, GameObjectManager& )
         {
+            const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+            const bool                  bBound = pInput != nullptr && winch._hookAction.empty() == false;
+            if ( bBound && pInput->getInputMap().wasActionTriggered( winch._hookAction ) )
+                (void)winch.toggleHook();
+
             const float32 seconds  = winch._pendingSeconds;
             winch._pendingSeconds  = 0.0f;
             const float32 length   = MathUtil::clamp( winch.getRopeLength() + winch._reelSpeed * seconds, winch._minLength, winch._maxLength );
@@ -89,10 +55,61 @@ namespace sw
         } );
     }
 
+    bool WinchComponent::toggleHook()
+    {
+        if ( releaseHook() )
+            return true;
+        const GameObjectManager* pManager = getOwner().getManager();
+        return pManager != nullptr && throwHook( *pManager );
+    }
+
+    bool WinchComponent::releaseHook()
+    {
+        if ( _hooked.isValid() == false )
+            return false;
+        vector<GameObject*> listChild;
+        getOwner().getChildren( listChild );
+        for ( GameObject* pChild : listChild )
+        {
+            if ( pChild->getHandle() == _hooked )
+                pChild->detachFromParent( AttachRule::KeepWorld );
+        }
+        _hooked = GameObjectHandle{};
+        return true; // 걸린 물건이 그새 사라졌어도 갈고리는 비운다
+    }
+
+    bool WinchComponent::throwHook( const GameObjectManager& manager )
+    {
+        const JointComponent* pJoint = getOwner().getComponent<JointComponent>();
+        float3                hookPoint{};
+        const bool            bFreeRope = pJoint != nullptr && pJoint->findPulleyLoad( 0 ) == nullptr;
+        if ( bFreeRope == false || pJoint->tryComputePulleyWheelPoint( 0, hookPoint ) == false )
+            return false;
+
+        GameObject* pTarget  = nullptr;
+        float32     distance = MathUtil::min( _hookRange, _maxLength );
+        for ( RigidBodyComponent* pBody : manager.getComponentRegistry().getAll<RigidBodyComponent>() )
+        {
+            GameObject& object = pBody->getOwner();
+            const bool  bLoose = pBody->getBodyType() == PhysicsBodyType::Dynamic && object.getParent() == nullptr && &object != &getOwner();
+            if ( bLoose == false )
+                continue;
+            const float32 candidate = float3::getDistance( pBody->getWorldPosition(), hookPoint );
+            if ( candidate > distance )
+                continue;
+            pTarget  = &object;
+            distance = candidate;
+        }
+        if ( pTarget == nullptr || pTarget->attachToParent( &getOwner(), AttachRule::KeepWorld ) == false )
+            return false;
+        // 로프 길이를 지금 거리에서 시작해야 걸자마자 튀지 않는다.
+        _paidOut = MathUtil::clamp( distance, _minLength, _maxLength ) - _startLength;
+        _hooked  = pTarget->getHandle();
+        return true;
+    }
+
     void WinchComponent::serializeState( StateIO& io )
     {
         io.reflected( *this );
     }
 } // namespace sw
-
-#include "WinchComponent.cpp.gen.inl"

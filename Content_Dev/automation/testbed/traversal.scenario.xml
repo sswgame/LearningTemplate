@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   3D 이동 방식(maps/traversal). 플레이어를 키로 움직인다(Move W/A/S/D · Jump Space · Sprint LeftShift · 로프 Q · 슬라이드 LeftControl · 보드 V).
-  ① 슬라이드 ② 낮은 담 넘기 ③ 벽 타기 → 난간 → 올라서기 ④ 로프 진자 ⑤ 보드 반 바퀴 트릭 · 장비 바꾸기 · 모래 ⑥ 레일 타기 ⑦ 자유 낙하 → 낙하산 → 착지.
+  ① 슬라이드 ② 낮은 담 넘기 ③ 벽 타기 → 난간 → 올라서기 ④ 로프 진자 ⑤ 보드 반 바퀴 트릭 · 장비 바꾸기 · 모래 ⑥ 레일 타기 ⑦ 자유 낙하 → 낙하산 → 착지 ⑧ 윈치로 상자 끌기(H).
   감시 값 Traversal.Mode · Speed · TrickCount 로 판정한다(골든 없음). 실행: App -scenario=dev/automation/testbed/traversal.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.traversal" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -128,5 +128,17 @@
 	<Mount rider="Player" vehicle="Cart"/>
 	<WaitUntil watch="Traversal.HandContact" target="Player" atLeast="0.9" timeoutFrames="60"/>
 	<Dismount rider="Player"/>
+
+	<!-- ⑧ 윈치 갈고리(H) — 5 m 앞 상자를 걸어 2 m 까지 끌어온 뒤 놓는다 -->
+	<Expect watch="Winch.Hooked" target="DragWinch" equals="0"/>
+	<Tap slot="Key.H" hold="2"/>
+	<WaitUntil watch="Winch.Hooked" target="DragWinch" equals="1" timeoutFrames="20"/>
+	<WaitUntil watch="Object.Z" target="DragCrate" atMost="2.5" timeoutFrames="360"/>
+	<Tap slot="Key.H" hold="2"/>
+	<WaitUntil watch="Winch.Hooked" target="DragWinch" equals="0" timeoutFrames="20"/>
+	<DevCommand line="winch.hook DragWinch"/>
+	<Expect watch="Winch.Hooked" target="DragWinch" equals="1"/>
+	<DevCommand line="winch.hook DragWinch"/>
+	<Expect watch="Winch.Hooked" target="DragWinch" equals="0"/>
 	<Pass/>
 </Scenario>
