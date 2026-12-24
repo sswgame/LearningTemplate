@@ -7,7 +7,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestHandSlot )
 

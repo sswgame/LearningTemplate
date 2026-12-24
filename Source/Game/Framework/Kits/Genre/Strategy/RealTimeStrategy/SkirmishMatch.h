@@ -27,6 +27,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommanderAI.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -330,12 +331,18 @@ namespace sw
         PROPERTY( Transient )
         vector<RTSEvent> _listFrameEvent;
         PROPERTY( Transient )
-        SkirmishMatchRules          _settings;
-        vector<SkirmishReplayEntry> _listReplay{};      ///< 적는 중이면 낸 명령, 리플레이 중이면 낼 명령
-        size_t                      _replayCursor{ 0 }; ///< 리플레이에서 다음에 낼 줄
-        uint64                      _stepIndex{ 0 };    ///< 판을 연 뒤 돈 월드 걸음 수
-        uint8                       _bReplaying{ SW_FALSE };
-        uint8                       _bLogComplete{ SW_TRUE };
+        SkirmishMatchRules _settings;
+        // 리플레이 기록은 싣지 않는다 — 읽은 판은 앞부분의 명령이 없어 `serializeState` 가 비운다.
+        PROPERTY( Transient )
+        vector<SkirmishReplayEntry> _listReplay{}; ///< 적는 중이면 낸 명령, 리플레이 중이면 낼 명령
+        PROPERTY( Transient )
+        size_t _replayCursor{ 0 }; ///< 리플레이에서 다음에 낼 줄
+        PROPERTY( Transient )
+        uint64 _stepIndex{ 0 }; ///< 판을 연 뒤 돈 월드 걸음 수
+        PROPERTY( Transient )
+        uint8 _bReplaying{ SW_FALSE };
+        PROPERTY( Transient )
+        uint8 _bLogComplete{ SW_TRUE };
         PROPERTY( Transient )
         vector<SkirmishTrigger> _listTrigger; ///< 판을 열 때 지도에서 받는다
         PROPERTY( RuntimeState )

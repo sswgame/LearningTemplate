@@ -25,6 +25,11 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _secondsRemaining, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( seconds ) ) );
     }
 
+    void FightingHUDViewModel::setDraftText( const string& text )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _draftText, text );
+    }
+
     void FightingHUDViewModel::setMatchWinner( int32 winner )
     {
         (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, winner == FightingGameModeComponent::kPlayer );

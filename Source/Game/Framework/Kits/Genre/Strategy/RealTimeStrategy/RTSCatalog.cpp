@@ -75,7 +75,7 @@ namespace sw
             context.addError( "RTSCatalog.RoleInvalid", "'%#' has infantry, capturer, spy, wall, gate, garrison or naval on the wrong kind of unit", def._id.c_str() );
             bValid = false;
         }
-        XMLReadUtil::forEachNamedNumber( def._costText, 0, XMLReadUtil::MissingValue::Reject, [&]( string_view token, string_view name, int32 amount, bool bAmountRead )
+        XMLReadUtil::forEachNamedNumber( def._costText, 0, XMLReadUtil::MissingValue::Reject, [&, &def = def, &bValid = bValid]( string_view token, string_view name, int32 amount, bool bAmountRead )
         {
             const hashed_string resource( name );
             const bool          bBadAmount = bAmountRead == false || amount < 0;

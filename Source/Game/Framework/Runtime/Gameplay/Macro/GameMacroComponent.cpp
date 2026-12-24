@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"

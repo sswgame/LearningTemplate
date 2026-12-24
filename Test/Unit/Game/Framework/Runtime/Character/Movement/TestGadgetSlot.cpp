@@ -6,6 +6,8 @@
 
 SW_TEST_FILE_BEGIN( TestGadgetSlot )
 
+using namespace sw;
+
 SW_TEST_CASE( GadgetSlotTest, JetBurnsFuelAndRefillsOnGround )
 {
     const GadgetRules rules{};

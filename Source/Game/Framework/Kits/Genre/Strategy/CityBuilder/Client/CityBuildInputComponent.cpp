@@ -161,7 +161,7 @@ namespace sw
         const GameObject* const              pObject = manager.resolveGameObject( _cameraRig );
         const CameraDirectorComponent* const pRig    = pObject != nullptr ? pObject->getComponent<CameraDirectorComponent>() : nullptr;
         float3                               point{};
-        if ( inputMap.findCursorPoint( pRig, point ) == false ) // 도시는 절대 자리다
+        if ( inputMap.tryFindCursorPoint( pRig, point ) == false ) // 도시는 절대 자리다
             return;
         _cursorTile   = int2{ GridTopology::floorToCoordinate( point._x ), GridTopology::floorToCoordinate( point._z ) };
         _bCursorValid = director.getCity().findTile( _cursorTile._x, _cursorTile._y ) != nullptr ? SW_TRUE : SW_FALSE;

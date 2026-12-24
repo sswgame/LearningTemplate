@@ -237,7 +237,12 @@ namespace sw
         }
         /** @brief 플레이어 상태 오브젝트입니다. 판을 열 디렉터가 반드시 쓰는 것이라 없으면 오류(`GameMode.PlayerStateMissing`)를 남기고 nullptr 입니다. */
         [[nodiscard]] const GameObject* requirePlayerState() const;
-        /** @brief 플레이어 상태 오브젝트의 @p TComponent 입니다. 없으면 nullptr 입니다. */
+        /** @brief 플레이어 상태 오브젝트의 @p TComponent 입니다. 없으면 nullptr 입니다. const 함수는 읽기 전용으로 받습니다(`findOn` 과 같은 쌍). */
+        template <typename TComponent>
+        const TComponent* findOnPlayerState() const
+        {
+            return findOn<TComponent>( _playerState );
+        }
         template <typename TComponent>
         TComponent* findOnPlayerState()
         {

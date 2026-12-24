@@ -6,6 +6,8 @@
 
 SW_TEST_FILE_BEGIN( TestReturningWeapon )
 
+using namespace sw;
+
 namespace
 {
     constexpr float32 kFrame = 1.0f / 60.0f;

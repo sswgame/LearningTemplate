@@ -5,11 +5,13 @@
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/string.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -202,6 +204,8 @@ namespace sw
         PROPERTY()
         uint8 _bBlind{ 0 };
         PROPERTY( Min = 0.0 )
+        float32 _swapTime{ 0.0f }; ///< 고르기 뒤 같은 팀끼리 챔피언을 바꾸는 시간(초)
+        PROPERTY( Min = 0.0 )
         float32 _firstWave{ 10.0f };
         PROPERTY( Min = 1.0 )
         float32 _waveTime{ 25.0f };
@@ -219,6 +223,8 @@ namespace sw
         float32 _goldPerSecond{ 2.0f };
         PROPERTY( Min = 0 )
         int32 _killGold{ 300 };
+        PROPERTY( Min = 0 )
+        int32 _firstKillGold{ 100 }; ///< 판의 첫 챔피언 처치에 더 받는 골드
         PROPERTY( Min = 0 )
         int32 _assistGold{ 150 };
         PROPERTY( Min = 0 )

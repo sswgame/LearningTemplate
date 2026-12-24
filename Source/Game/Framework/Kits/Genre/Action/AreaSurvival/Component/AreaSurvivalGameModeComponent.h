@@ -52,6 +52,10 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        /** @brief 플레이어 생존자를 봇이 모는지를 설정 · 자동 플레이에 맞춥니다. 판이 거절하면 false 입니다. */
+        [[nodiscard]] bool applyPlayerBot();
+
+    private:
         PROPERTY( Required, Category = "Data", DisplayName = "Area Survival Data", Tooltip = "Areas, wild animals, gear and the restriction schedule" )
         AssetRef<AreaSurvivalCatalog> _dataPath{};
         PROPERTY( Required, Category = "Data", DisplayName = "Recipes", Tooltip = "Recipes that turn gathered materials into gear" )

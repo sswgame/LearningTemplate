@@ -537,7 +537,7 @@ namespace sw
     {
         // 카메라 디렉터가 이 프레임의 PostPhysics 틱 뒤에 낸 포즈로 포인터 아래 땅을 찾는다.
         const CameraDirectorComponent* const pRig = findCameraRig( manager );
-        if ( inputMap.findCursorPoint( pRig, outPoint ) == false ) // RTS 월드는 절대 자리다
+        if ( inputMap.tryFindCursorPoint( pRig, outPoint ) == false ) // RTS 월드는 절대 자리다
             return false;
         const NavGrid& grid = director.getWorld().getGrid();
         return 0.0f <= outPoint._x && outPoint._x < static_cast<float32>( grid.getWidth() ) && 0.0f <= outPoint._z && outPoint._z < static_cast<float32>( grid.getHeight() );
