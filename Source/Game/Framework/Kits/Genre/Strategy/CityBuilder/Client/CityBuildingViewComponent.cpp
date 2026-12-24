@@ -30,11 +30,6 @@ namespace sw
         _shownKey      = -1;
     }
 
-    bool CityBuildingViewComponent::hasModel( const RuleViewCatalog& views, const CityBuildingDef& def )
-    {
-        return findView( views, def, 0, true ) != nullptr;
-    }
-
     const RuleViewDef* CityBuildingViewComponent::findView( const RuleViewCatalog& views, const CityBuildingDef& def, int32 level, bool bInhabited )
     {
         if ( def._kind != CityBuildingKind::House )
@@ -73,7 +68,7 @@ namespace sw
         if ( key == _shownKey )
             return;
 
-        // 모델이 있는 건물은 바닥 가운데를 칸 묶음 가운데에, 정면을 카메라(남쪽 −Z) 쪽으로 돌려 둔다. 밭 · 조각상은 색 상자 그대로다.
+        // 모델이 있는 건물은 바닥 가운데를 칸 묶음 가운데에, 정면을 카메라(남쪽 −Z) 쪽으로 돌려 둔다. 줄이 없는 밭은 색 상자 그대로다.
         const CityBuildingDef& def    = *pBuilding->_pDef;
         const float32          size   = static_cast<float32>( def._size );
         const float3           center = float3{ static_cast<float32>( pBuilding->_origin._x ) + size * 0.5f, 0.0f, static_cast<float32>( pBuilding->_origin._y ) + size * 0.5f };

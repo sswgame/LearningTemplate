@@ -1399,14 +1399,15 @@
 		<entity id="41" name="ForageBush">
 			<GameObject _schemaVersion="0" _name="ForageBush" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-4,0.2,1" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="-4,0.2,1"
+					               _localPosition="0,-0.2,0"
 					               _localRotation="0,0,0"
 					               _localScale="0.4,0.4,0.4"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
+					               _attachComponent="#ae80bcb72e918025"
 					               _meshID="common/models/quaternius/nature/bush_common.mesh"
 					               _materialPath="common/materials/imported/e1a6f795361f21e1.material"
 					               _boundsRadius="1.9"
@@ -1420,14 +1421,15 @@
 		<entity id="42" name="ForageWoods">
 			<GameObject _schemaVersion="0" _name="ForageWoods" _bActive="true">
 				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-4,0.2,6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="-4,0.2,6"
+					               _localPosition="0,-0.2,0"
 					               _localRotation="0,0,0"
 					               _localScale="0.09,0.09,0.09"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
-					               _attachComponent="None"
+					               _attachComponent="#ae80bcb72e918025"
 					               _meshID="common/models/quaternius/nature/fern_1.mesh"
 					               _materialPath="common/materials/imported/f58c1500c3d30251.material"
 					               _boundsRadius="6.8"
