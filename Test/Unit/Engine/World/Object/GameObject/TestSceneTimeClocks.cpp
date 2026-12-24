@@ -104,4 +104,18 @@ SW_TEST_CASE( SceneTimeClocksTest, ReleasingRequestOfRemovedClockDoesNotTouchReu
     SW_EXPECT_EQUAL( 0.0f, clocks.computeScale( second ) );
 }
 
+/**
+ * @brief [SceneTimeClocksTest] 지운 시계를 아직 읽는 쪽(풀 효과)은 옛 델타가 아니라 월드 델타를 받는다
+ */
+SW_TEST_CASE( SceneTimeClocksTest, RemovedClockFollowsTheWorld )
+{
+    SceneTimeClocks clocks;
+    const uint16    clock = clocks.addClock( SceneTimeClocks::kDefaultGroupClock );
+    SW_EXPECT_TRUE( clocks.setScale( clock, 0.5f ) );
+    clocks.beginFrame( GameSeconds{ 1.0f } );
+    clocks.removeClock( clock );
+    clocks.beginFrame( GameSeconds{ 2.0f } );
+    SW_EXPECT_EQUAL( 2.0f, clocks.getDelta( clock ).count() );
+}
+
 SW_TEST_FILE_END()

@@ -466,6 +466,7 @@ namespace sw
     template <typename TDimension>
     void RigidBodyMotion<TDimension>::applyTimeScale( Scene& scene, const PhysicsBodyHandle body )
     {
+        // 언리얼 CustomTimeDilation 은 시뮬레이션 바디를 늦추지 않는다(포럼 보고). 객체 정지 · 감속이 강체에도 보이게 속도 · 힘에 배율을 건다.
         // 키네마틱 · 정적 바디는 트랜스폼이 운동이라 틱 델타가 이미 배속을 건다.
         const float32 scale = _owner._bodyType == PhysicsBodyType::Dynamic ? _owner.getOwner().computeTimeScale() : 1.0f;
         if ( scale == _timeScale )

@@ -136,7 +136,11 @@ namespace sw
         {
             Clock& clock = _listClock[index];
             if ( clock._bUsed == SW_FALSE )
+            {
+                // 지운 시계를 아직 읽는 오브젝트(풀 효과)는 월드 시간을 따른다 — 옛 델타가 남지 않게.
+                _listFrameTime[index] = _listFrameTime[kWorldClock];
                 continue;
+            }
             clock._frameScale            = computeScale( index );
             const float32  signedSeconds = hostDeltaTime.count() * clock._frameScale;
             const float32  advanced      = signedSeconds > 0.0f ? signedSeconds : 0.0f; // NaN · 음수는 쌓지 않는다 — 한 번 섞이면 모든 주기가 멈춘다
