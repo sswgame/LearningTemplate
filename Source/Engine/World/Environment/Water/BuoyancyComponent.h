@@ -17,6 +17,11 @@
 
 namespace sw
 {
+    class GameObjectManager;
+    class IPhysicsScene3D;
+    class ScenePhysicsSubsystem;
+    struct PhysicsShapeDesc3D;
+
     /** @brief 부력을 받는 구 하나입니다. 바디 기준 위치와 반지름으로 정합니다. */
     REFLECT()
     struct SW_API BuoyancyPontoon
@@ -35,6 +40,34 @@ namespace sw
         float32 computeSubmergedFraction( float32 surfaceAboveCenter ) const;
         /** @brief 잠긴 비율 @p submergedFraction 인 이 구가 받는 부력의 크기(N)입니다. 물 밀도 × 중력 크기 × 잠긴 부피입니다. */
         float32 computeBuoyantForce( float32 submergedFraction, float32 waterDensity, float32 gravityMagnitude ) const;
+
+        /** @brief 셰이프 하나에서 만드는 폰툰 수의 상한입니다. */
+        static constexpr uint32 kMaxShapePontoonCount = 4;
+        /**
+         * @brief 배율을 먹인 셰이프 @p shape 를 덮는 폰툰을 @p outArrPontoon 에 만들고 개수를 돌려줍니다. 폰툰 부피의 합이 셰이프 부피와 같습니다(삼각형 메시는 0).
+         * @details 부력(물 밀도 × g × 잠긴 부피)과 무게(재질 밀도 × g × 부피)가 같은 부피를 보아, 뜨고 가라앉기가 밀도 비로 정해진다.
+         *          상자는 긴 두 축으로 4 등분, 캡슐은 위아래 둘, 구는 하나다.
+         */
+        static uint32 makeShapePontoons( const PhysicsShapeDesc3D& shape, BuoyancyPontoon ( &outArrPontoon )[kMaxShapePontoonCount] );
+    };
+
+    /** @brief 고정 스텝 하나에서 바디 하나에 부력 · 물 저항을 줄 때의 자리와 상수입니다(`BuoyancyPontoon::applyTo`). */
+    struct WaterForceStep
+    {
+        IPhysicsScene3D*         _pScene{ nullptr };
+        const GameObjectManager* _pManager{ nullptr };
+        PhysicsBodyHandle        _body{};
+        float3                   _bodyPosition{};
+        quaternion               _bodyRotation{};
+        float3                   _up{};                     ///< 중력 반대 방향
+        float32                  _gravityMagnitude{ 0.0f }; ///< 바디의 중력 배율을 곱한 값
+        float32                  _fixedDeltaTime{ 0.0f };
+        float32                  _dragLimit{ 0.0f }; ///< 폰툰 하나의 저항 충격량 상한(kg)
+
+        /** @brief 씬 · 바디의 중력과 저항 상한을 채웁니다. 중력이 0 이면 false 입니다. */
+        [[nodiscard]] bool setup( const ScenePhysicsSubsystem& physics, float32 gravityFactor, size_t pontoonCount );
+        /** @brief 폰툰마다 그 자리의 물을 찾아 부력 · 저항 충격량을 주고, 잠긴 폰툰 수를 돌려줍니다. */
+        uint32 applyPontoons( const BuoyancyPontoon* pPontoon, size_t count, float32 waterDensity, float32 linearDrag ) const;
     };
 } // namespace sw
 

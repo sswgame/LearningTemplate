@@ -32,6 +32,7 @@ namespace sw
     struct MeshAssetFormat;
     struct FogSettings;
 
+    class FixedStepContext;
     class GameObjectManager;
     class MeshInstanceBatch;
     class PrimitiveRegistry;
@@ -90,6 +91,8 @@ namespace sw
      *          흐름(`computeFlowVelocity`)은 물 자체의 해류다 — 강은 경로를 따라(첫 점 → 끝 점, 정점 색의 흐름 방향과 같다), 호수는 `_flowDirection` 쪽으로 `_flowSpeed`.
      *          뜨는 바디(`BuoyancyComponent`)와 배(`BoatComponent`)가 물 저항을 이 흐름에 대한 상대 속도로 계산해 흐름을 탄다(언리얼 Water 강의 Velocity 칸 자리).
      *          지역 효과의 흐름 · 소용돌이 필드는 이 위에 더해진다. 파도 진폭은 런타임 배율(`setWaveAmplitudeScale` — 날씨가 폭풍에 키운다)을 곱해 화면과 질의에 함께 싣는다.
+     *          `BuoyancyComponent` 를 붙이지 않은 동적 강체도 물에 닿으면 셰이프 부피와 질량(재질 밀도)으로 뜨거나 가라앉는다 — 켜진 첫 물이 고정 스텝마다 한 번 훑는다
+     *          (`applyFloatingBodies`).
      *          스레드: 질의는 읽기만 한다. 메시 다시 만들기(`rebuildSurface`)는 틱 밖에서만 호출한다.
      */
     REFLECT( Category = "Environment", DisplayName = "Water Body", Tooltip = "Lake or river surface with Gerstner waves and surface queries", Meta = "Icon=Water, IconColor=Environment" )
@@ -229,6 +232,11 @@ namespace sw
         void writeMaterialValues();
         /** @brief 지금 진폭 배율의 파도를 더한 수면 바운드 반지름입니다(파도가 메시를 위아래와 옆으로 민다). */
         float32 computeBoundsRadius() const;
+        /**
+         * @brief 켜진 첫 물만 일한다(물이 여럿이어도 바디 하나에 한 번). 부력 컴포넌트가 없는 깨어 있는 동적 강체에 셰이프 폰툰으로 부력 · 저항을 준다.
+         * @details 트리거, 바퀴 차(`WheeledVehicleComponent` 가 침수를 정한다), 구역 유체 필드 안의 바디, 물속을 끈 마스크 볼륨(배 선체) 안의 바디는 뺀다.
+         */
+        void applyFloatingBodies( const FixedStepContext& context );
 
     private:
         PROPERTY( Category = "Water", DisplayName = "Shape" )

@@ -231,4 +231,81 @@ SW_TEST_CASE( BuoyancyTest, FallsOffTheRiverEndIntoThePoolBelow )
     SW_EXPECT_TRUE( pFalling->getOwner().getComponent<BuoyancyComponent>()->isInWater() );
 }
 
+/** @brief [BuoyancyTest] 셰이프 폰툰의 부피 합은 셰이프 부피와 같다 — 구 1 개, 상자는 긴 두 축으로 4 개, 캡슐 2 개 */
+SW_TEST_CASE( BuoyancyTest, ShapePontoonsKeepTheShapeVolume )
+{
+    BuoyancyPontoon    arrPontoon[BuoyancyPontoon::kMaxShapePontoonCount]{};
+    PhysicsShapeDesc3D longBox;
+    longBox._halfExtents = float3{ 2.0f, 0.1f, 0.5f };
+    const uint32 count   = BuoyancyPontoon::makeShapePontoons( longBox, arrPontoon );
+    SW_REQUIRE_EQUAL( 4u, count );
+    float32 volume = 0.0f;
+    for ( uint32 index = 0; index < count; ++index )
+    {
+        volume += arrPontoon[index].computeBuoyantForce( 1.0f, 1.0f, 1.0f );
+        SW_EXPECT_NEAR( 1.0f, MathUtil::abs( arrPontoon[index]._localPosition._x ), 1.0e-5f ); // 긴 축
+        SW_EXPECT_NEAR( 0.0f, arrPontoon[index]._localPosition._y, 1.0e-5f );                  // 짧은 축
+    }
+    SW_EXPECT_NEAR( 0.8f, volume, 1.0e-4f );
+
+    PhysicsShapeDesc3D ball;
+    ball._type   = PhysicsShapeType3D::Sphere;
+    ball._radius = 0.15f;
+    SW_REQUIRE_EQUAL( 1u, BuoyancyPontoon::makeShapePontoons( ball, arrPontoon ) );
+    SW_EXPECT_NEAR( 0.15f, arrPontoon[0]._radius, 1.0e-5f );
+}
+
+/**
+ * @brief [BuoyancyTest] 부력 컴포넌트 없는 강체 — 사과는 떠서 강을 따라 흘러가 강 끝에서 아래 웅덩이로 떨어지고, 돌은 가라앉는다
+ */
+SW_TEST_CASE( BuoyancyTest, BareBodiesFloatDriftAndFallByTheirDensity )
+{
+    GameObjectManager manager;
+    GameObject*       pRiverObject = manager.createGameObject( hashed_string( "Upper" ) );
+    GameObject*       pPoolObject  = manager.createGameObject( hashed_string( "Pool" ) );
+    SW_REQUIRE_NOT_NULL( pRiverObject );
+    SW_REQUIRE_NOT_NULL( pPoolObject );
+    WaterBodyComponent* pRiver = pRiverObject->addComponent<WaterBodyComponent>();
+    WaterBodyComponent* pPool  = pPoolObject->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pRiver );
+    SW_REQUIRE_NOT_NULL( pPool );
+    pRiver->setShape( WaterBodyShape::River );
+    pRiver->setRiverPath( { float3{ 0.0f, 4.0f, 0.0f }, float3{ 20.0f, 4.0f, 0.0f } }, 6.0f );
+    pRiver->setFlow( 2.0f, 0.0f );
+    pPool->setLocalPosition( float3{ 40.0f, 0.0f, 0.0f } ); // x 20..60
+    pPool->setSize( float2{ 40.0f, 20.0f } );
+    pPool->setFlow( 1.0f, 0.0f );
+    for ( WaterBodyComponent* pWater : { pRiver, pPool } )
+    {
+        pWater->setWaves( {} );
+        pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+        pWater->rebuildSurface();
+    }
+
+    PhysicsShapeDesc3D ball;
+    ball._type   = PhysicsShapeType3D::Sphere;
+    ball._radius = 0.15f;
+    RigidBodyComponent* arrBody[2]{}; // 사과(부피 × 물 밀도 14 kg 보다 가벼움), 돌
+    const float32       arrMass[2]{ 5.0f, 40.0f };
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( index == 0 ? "Apple" : "Stone" ) );
+        SW_REQUIRE_NOT_NULL( pObject );
+        arrBody[index] = pObject->addComponent<RigidBodyComponent>();
+        SW_REQUIRE_NOT_NULL( arrBody[index] );
+        arrBody[index]->setShape( ball );
+        arrBody[index]->setMass( arrMass[index] );
+        arrBody[index]->setLocalPosition( float3{ 14.0f, 4.0f, index == 0 ? -1.0f : 1.0f } );
+    }
+
+    manager.beginPlay();
+    for ( uint32 frame = 0; frame < 900; ++frame )
+    {
+        manager.update( GameSeconds{ TestBuoyancyInternal::kFrame } );
+    }
+    SW_EXPECT_TRUE( arrBody[0]->getWorldPosition()._x > 25.0f );
+    SW_EXPECT_NEAR( 0.0f, arrBody[0]->getWorldPosition()._y, 0.15f );
+    SW_EXPECT_TRUE( arrBody[1]->getWorldPosition()._y < -5.0f ); // 바닥 없는 물이라 계속 가라앉는다
+}
+
 SW_TEST_FILE_END()
