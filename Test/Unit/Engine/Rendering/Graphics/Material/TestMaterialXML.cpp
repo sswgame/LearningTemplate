@@ -356,25 +356,23 @@ SW_TEST_CASE( MaterialXMLTest, SetStaticSwitchRejectsUndeclaredSwitch )
 }
 
 /**
- * @brief [MaterialXMLTest] 툰의 텍스처 칸은 웹 예산보다 하나 많고, 그 하나는 마지막 프로퍼티인 얼굴 그림자 지도다
- * @details binding_texture.hlsli 가 16 한도 형식에서 툰의 마지막 칸을 빼고 toon.hlsl 이 얼굴 그림자를 끈다. 칸이 더 늘거나 차례가 바뀌면 웹 쿠킹이
- *          #error 로 지거나 다른 텍스처가 빠진다.
+ * @brief [MaterialXMLTest] 툰의 텍스처 칸은 웹 예산 안이고 얼굴 그림자 지도를 가진다
+ * @details 예산을 넘으면 16 한도 형식(WebGPU)의 툰 쿠킹이 binding_texture.hlsli 의 #error 로 진다.
  */
-SW_TEST_CASE( MaterialXMLTest, ToonDropsOnlyFaceShadowOnTheWebTextureLimit )
+SW_TEST_CASE( MaterialXMLTest, ToonTextureSlotsFitTheWebLimit )
 {
     const sw::shared_ptr<sw::Material>               pMaterial = sw::Material::create();
     sw::Material&                                    material  = *pMaterial;
     sw::StringBuilder<sw::constant::buffer::kMax256> toonPath;
     toonPath.appendFormat( "%#/Content/engine/materials/toon.material", sw::ProcessRoots::get()._project.str() );
     SW_REQUIRE_TRUE( material.loadFromDiskFile( sw::FileUtil::toDiskPath( toonPath.view() ) ) );
-    SW_EXPECT_EQUAL( sw::shaderslot::wgpu::kMaterialTextureBudget + 1u, material.getTextureSlotCount() );
-    sw::string lastTexture;
+    SW_EXPECT_TRUE( material.getTextureSlotCount() <= sw::shaderslot::wgpu::kMaterialTextureBudget );
+    bool bFaceShadow = false;
     for ( const sw::MaterialProperty& prop : material.getProperties() )
     {
-        if ( prop._type == sw::MaterialPropertyKind::Texture2D )
-            lastTexture = prop._name;
+        bFaceShadow = bFaceShadow || prop._name == "_faceShadowMap";
     }
-    SW_EXPECT_TRUE( lastTexture == "_faceShadowMap" );
+    SW_EXPECT_TRUE( bFaceShadow );
 }
 
 SW_TEST_FILE_END()
