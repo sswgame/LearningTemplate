@@ -31,21 +31,24 @@
 	<WaitUntil watch="Editor.NetSimValue" target="0" key="PlacementCount" equals="9" timeoutFrames="2400"/>
 	<WaitUntil watch="Editor.NetSimValue" target="1" key="PlacementCount" equals="9" timeoutFrames="120"/>
 	<WaitUntil watch="Editor.NetSimValue" target="1" key="PendingRequests" equals="0" timeoutFrames="120"/>
-	<Expect watch="Editor.NetSimValue" target="0" key="Funds" equals="110"/>
-	<Expect watch="Editor.NetSimValue" target="1" key="Funds" equals="110"/>
+	<Expect watch="Editor.NetSimValue" target="0" key="Funds" equals="1410"/>
+	<Expect watch="Editor.NetSimValue" target="1" key="Funds" equals="1410"/>
 	<Expect watch="Editor.NetSimValue" target="1" key="LastResult" is="Ok"/>
 	<WaitUntil watch="Editor.NetSimValue" target="1" key="ViewCount" equals="9" timeoutFrames="60"/>
 	<!-- ③ 늦은 참가 -->
 	<DevCommand line="netsim.addclient"/>
 	<WaitUntil watch="Editor.NetSimWorldCount" equals="3" timeoutFrames="60"/>
 	<WaitUntil watch="Editor.NetSimValue" target="2" key="PlacementCount" equals="9" timeoutFrames="600"/>
-	<Expect watch="Editor.NetSimValue" target="2" key="Funds" equals="110"/>
+	<Expect watch="Editor.NetSimValue" target="2" key="Funds" equals="1410"/>
 	<WaitUntil watch="Editor.NetSimValue" target="2" key="ViewCount" equals="9" timeoutFrames="60"/>
 	<!-- ④ 남의 부지의 차지는 거절된다 -->
 	<WaitUntil watch="Editor.NetSimValue" target="2" key="LastResult" is="NotOwner" timeoutFrames="600"/>
 	<Expect watch="Editor.NetSimValue" target="2" key="Owned" equals="0"/>
 	<Expect watch="Editor.NetSimValue" target="1" key="Owned" equals="1"/>
 	<Expect watch="Editor.NetSimValue" target="0" key="PlacementCount" equals="9"/>
+	<!-- ⑤ 방문: 다 지은 주인이 열어 두었고, 거절된 클라이언트 2 가 한 번 방문한다 -->
+	<WaitUntil watch="Editor.NetSimValue" target="0" key="VisitCount" equals="1" timeoutFrames="600"/>
+	<WaitUntil watch="Editor.NetSimValue" target="1" key="VisitCount" equals="1" timeoutFrames="600"/>
 	<!-- 끝: 다음 시나리오에 스위치와 세션을 남기지 않는다 -->
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<EditorClick mark="multiplayer.inprocess.stop" state="Down"/>

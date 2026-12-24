@@ -71,6 +71,7 @@ namespace sw
         Ship,   ///< 출하함에 수확물을 모두 넣는다.
         Buy,    ///< 가게에서 고른 씨앗을 하나 산다.
         Sleep,  ///< 하루를 끝낸다.
+        Talk,   ///< 가까운 마을 사람에게 말을 건다(`FarmVillageGameModeComponent::talkToVillager`).
         Status, ///< 상태 로그
         Count
     };

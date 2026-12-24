@@ -11,6 +11,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
 
+#include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -31,6 +32,8 @@ namespace sw
         int32 _affinity{ 0 };
         PROPERTY( Min = 0 )
         int32 _loyalty{ 0 };
+        PROPERTY()
+        PartyOrder _order{ PartyOrder::Attack };
     };
 } // namespace sw
 

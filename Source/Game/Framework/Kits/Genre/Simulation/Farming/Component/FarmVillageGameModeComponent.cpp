@@ -26,6 +26,9 @@
 #include "Game/Framework/Runtime/Character/Navigation/NavGridObstacle.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -208,6 +211,10 @@ namespace sw
             return;
         // 일정의 날씨는 판 상태 날씨의 id 다(farm.weather.xml 의 sunny · rain — 일정 달력 villagers.schedules.xml 의 weathers 와 같은 이름).
         _schedule.setWeather( pState->getWeather().getCurrent() );
+        // 호감도의 원본은 플레이어 평판이다 — 일정의 값은 여기서 받는 사본이다(평판이 없으면 불러온 값을 둔다).
+        const ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
+        if ( pReputation != nullptr && pReputation->isOpen() )
+            pReputation->requireReputation().writeScheduleAffinity( _schedule );
         const WorldClock& clock = pState->getClock();
         _schedule.update( clock );
         // 일정의 걸음(게임 분당 거리)을 실제 초당 거리로 — 시계가 빨라지면(빨리 감기) 몸도 그만큼 빨리 걷는다.
@@ -218,6 +225,34 @@ namespace sw
             _listPosition[static_cast<size_t>( npcIndex )]  = _schedule.getNPCView( npcIndex )._location._position;
             _listBodySpeed[static_cast<size_t>( npcIndex )] = _schedule.getNPCDef( npcIndex )._unitsPerMinute * minutesPerSecond * _bodyCatchUpScale;
         }
+    }
+
+    bool FarmVillageGameModeComponent::talkToVillager( const float3& position )
+    {
+        const GameStateComponent* const pState         = GameStateComponent::findOnOwner( *this );
+        ReputationComponent* const      pReputation    = findOnPlayerState<ReputationComponent>();
+        const bool                      bHasReputation = pReputation != nullptr && pReputation->isOpen();
+        if ( pState == nullptr || bHasReputation == false )
+            return false;
+        optional<int32> nearest;
+        float32         nearestDistance = _talkRadius;
+        for ( int32 npcIndex = 0; npcIndex < static_cast<int32>( _listPosition.size() ); ++npcIndex )
+        {
+            const float3  spot     = _listPosition[static_cast<size_t>( npcIndex )];
+            const float32 distance = float3{ spot._x - position._x, 0.0f, spot._z - position._z }.getLength();
+            if ( distance <= nearestDistance )
+            {
+                nearest         = npcIndex;
+                nearestDistance = distance;
+            }
+        }
+        if ( nearest.has_value() == false )
+            return false;
+        const hashed_string npcID  = _schedule.getNPCID( *nearest );
+        const BondResult    result = pReputation->requireReputation().perform( npcID, hashed_string{ "talk" }, pState->getClock().getDay() );
+        SW_LOG_INFO_ID( "FarmVillageGameMode.Talk", "[Village] %# 에게 말을 걸었다: %#", npcID.c_str(), getEnumName( result ) );
+        ++_talkCount;
+        return true;
     }
 
     void FarmVillageGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )

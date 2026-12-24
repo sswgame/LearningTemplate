@@ -4,6 +4,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraDirector.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
@@ -57,6 +58,26 @@ SW_TEST_CASE( CameraDirectorTest, PostProcessOverlayBlendsByWeight )
     director.setPostProcessOverlay( gas, look, 0.0f );
     SW_EXPECT_EQUAL( 0u, CameraDirectorTestAccess::getPostProcessOverlayCount( director ) );
     SW_EXPECT_NEAR( 0.0f, director.step( 1.0f / 60.0f, target )._postProcess._vignetteIntensity, 1.0e-6f );
+}
+
+/** @brief [CameraDirectorTest] 후처리 머티리얼을 든 덧칠 뒤에 머티리얼 없는 덧칠을 걸어도 앞 것이 남는다(더하기만 — 렌즈 피 위의 섬광) */
+SW_TEST_CASE( CameraDirectorTest, PostProcessOverlayKeepsOtherBlendables )
+{
+    CameraDirector director;
+    BlendCurveDef  cut;
+    cut._curve = BlendCurve::Cut;
+    director.activatePreset( CameraPresetDef{}, cut );
+    PostProcessValues    blood;
+    PostProcessBlendable entry;
+    entry._materialPath = AssetRef<Material>( "engine/materials/post_process/lens_blood.material" );
+    entry._weight       = 1.0f;
+    blood._listBlendable.push_back( entry );
+    director.setPostProcessOverlay( ComponentHandle::makeOwned( 1, 1 ), blood, 1.0f );
+    director.setPostProcessOverlay( ComponentHandle::makeOwned( 2, 1 ), PostProcessValues{}, 1.0f );
+
+    const CameraPose& pose = director.step( 1.0f / 60.0f, CameraTarget{} );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pose._postProcess._listBlendable.size() );
+    SW_EXPECT_NEAR( 1.0f, pose._postProcess._listBlendable[0]._weight, 1.0e-5f );
 }
 
 namespace CameraDirectorTestUtil

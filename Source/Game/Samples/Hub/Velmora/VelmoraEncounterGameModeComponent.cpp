@@ -170,8 +170,10 @@ namespace sw
         }
         AdventureWeaponWear weaponWear;
         weaponWear.setSettings( _weaponWearRules );
-        const AdventureStrikeResult strike = weaponWear.strike( bag, *slot, _room.getSettings()._playerAttackDamage );
-        input._attackDamage                = strike._damage;
+        const AdventureStrikeResult             strike    = weaponWear.strike( bag, *slot, _room.getSettings()._playerAttackDamage );
+        const AdventureGameModeComponent* const pDirector = getOwner().getComponent<AdventureGameModeComponent>();
+        const int32                             fuseBonus = pDirector != nullptr ? pDirector->computeWeaponFuseBonus() : 0;
+        input._attackDamage                               = strike._damage + static_cast<float32>( fuseBonus ); // 유물 '합치기' 로 무기에 붙인 재료
         if ( strike._bBroke == SW_TRUE )
             SW_LOG_INFO_ID( "Velmora.WeaponBroke", "[Velmora] the weapon '%#' broke on this swing", _weaponItem.c_str() );
         else if ( strike._bWarning == SW_TRUE )

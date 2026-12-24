@@ -60,8 +60,19 @@ namespace sw
         Component::onBeginPlay();
         if ( _bOpenAtBeginPlay == SW_FALSE || _restore.isOpen() )
             return; // 이미 열렸으면(디렉터가 카탈로그로 열었다) 그대로 둔다
-        // 카탈로그를 빌리지 않은 평판이다: 세력 정의 없이 값만 센다(모르는 세력은 범위 0..1000 에 단계 없음)
-        _reputation.emplace( ReputationCatalog::getEmpty() );
+        if ( _catalogPath.empty() )
+        {
+            // 카탈로그를 빌리지 않은 평판이다: 세력 정의 없이 값만 센다(모르는 세력은 범위 0..1000 에 단계 없음)
+            _reputation.emplace( ReputationCatalog::getEmpty() );
+        }
+        else
+        {
+            _catalog.bind( _catalogPath.acquire() );
+            const ReputationCatalog* const pCatalog = _catalog.findBound();
+            if ( pCatalog == nullptr )
+                return; // 읽기 실패는 캐시가 알린다. 값만 세는 평판으로 바꿔 열지 않는다
+            _reputation.emplace( *pCatalog );
+        }
         (void)_restore.open( *this );
     }
 

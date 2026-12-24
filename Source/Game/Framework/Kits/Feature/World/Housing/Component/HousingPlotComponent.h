@@ -21,11 +21,13 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetRef.h"
 
+#include "Game/Framework/Kits/Feature/World/Housing/HousingFurnitureState.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
 #include "Game/Framework/Kits/Feature/World/Housing/NetHousingMessage.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
@@ -73,8 +75,29 @@ namespace sw
         HousingPlaceResult undo();
         FUNCTION( Category = "Edit", Exec )
         HousingPlaceResult redo();
-        /** @brief 부지를 차지합니다. 네트워크가 없으면 늘 내 것이라 `Ok`, 클라이언트는 서버에 요청하고 `Pending`, 서버 월드는 사람이 없어 `NotOwner` 입니다. */
+        /** @brief 부지를 차지합니다(값이 있으면 냅니다). 클라이언트는 서버에 요청하고 `Pending`, 서버 월드는 사람이 없어 `NotOwner` 입니다. */
+        FUNCTION( Category = "Edit", Exec )
         HousingPlaceResult claim();
+        /** @brief 다음 확장 단계를 사서 부지를 넓힙니다. */
+        FUNCTION( Category = "Edit", Exec )
+        HousingPlaceResult expand();
+        /** @brief 방문을 받습니다. */
+        FUNCTION( Category = "Visit", Exec )
+        HousingPlaceResult openVisit();
+        FUNCTION( Category = "Visit", Exec )
+        HousingPlaceResult closeVisit();
+        /** @brief 남의 부지를 방문합니다. 네트워크 클라이언트만 뜻이 있고(`Pending`) 그 밖에는 `NotOwner` 입니다. */
+        HousingPlaceResult visit();
+        /** @brief 혼자 하는 게임 · 서버에서 손님 @p guestID 의 방문을 받습니다. */
+        HousingPlaceResult receiveGuest( uint64 guestID );
+        FUNCTION( Watch = "Housing.OpenToVisitors", Tooltip = "1 when the target housing plot accepts visitors" )
+        bool isOpenToVisitors() const { return _layout.isOpenToVisitors(); }
+        FUNCTION( Watch = "Housing.VisitCount", Tooltip = "Visits counted on the target housing plot" )
+        int32 getVisitCount() const { return _layout.getVisitCount(); }
+        FUNCTION( Watch = "Housing.PlotSizeX", Tooltip = "Cells of the target housing plot along X, expansions included" )
+        int32 getPlotSizeX() const { return _layout.getSizeX(); }
+        FUNCTION( Watch = "Housing.PlotSizeZ", Tooltip = "Cells of the target housing plot along Z, expansions included" )
+        int32 getPlotSizeZ() const { return _layout.getSizeZ(); }
         /** @brief 주인 주체입니다(`HousingOwnerID` — 서버 · 혼자 하는 게임). 클라이언트는 주체를 받지 않는다(`isOwnedLocally`). */
         uint64 getOwnerID() const { return _ownerID; }
         /** @brief 이 월드의 플레이어가 편집할 수 있는 부지면 true 입니다(네트워크 없음, 또는 서버가 내 것이라고 보낸 부지). */
@@ -87,6 +110,33 @@ namespace sw
         /** @brief 부지 원점(이 오브젝트 루트의 월드 자리)입니다. 루트가 없으면 0 입니다. */
         float3 getPlotOrigin() const;
 
+        /** @brief 가구를 씁니다(`HousingFurnitureState::use`). 조명 상태 외에는 네트워크로 가지 않는다 — 클라이언트는 `ServerOnly` 다. */
+        HousingUseResult use( uint32 placementID );
+        /** @brief 조종자 가방과 보관함 사이로 아이템을 옮깁니다. */
+        HousingUseResult deposit( uint32 placementID, const hashed_string& itemID, int32 count );
+        HousingUseResult withdraw( uint32 placementID, const hashed_string& itemID, int32 count );
+        /** @brief 작업대 배치에서 그 작업대 이름의 레시피를 조종자 가방으로 만듭니다. */
+        HousingUseResult craft( uint32 placementID, const hashed_string& recipeID );
+        /**
+         * @brief 여기 사는 입주 NPC 와 평판 활동 @p activityID 를 합니다(`talk` · `gift`). @p giftItemID 가 있으면 조종자 가방에서 하나를 씁니다.
+         * @details 동료가 될 수 있는 NPC 는 활동 뒤에 파티 영입을 시도한다 — 호감 문턱은 파티 일원 데이터가 정한다.
+         */
+        HousingUseResult visitResident( const hashed_string& residentID, const hashed_string& activityID, const hashed_string& giftItemID );
+        /** @brief 지금 사는 입주 NPC 수입니다. */
+        FUNCTION( Watch = "Housing.ResidentCount", Tooltip = "Residents living on the target housing plot" )
+        uint32 getResidentCount() const;
+        /** @brief 켜 둔 조명 수입니다. */
+        FUNCTION( Watch = "Housing.LitCount", Tooltip = "Lights switched on on the target housing plot" )
+        uint32 getLitCount() const;
+        FUNCTION( Watch = "Housing.SeatPlacement", Tooltip = "Placement id of the seat in use on the target housing plot (0 none)" )
+        uint32 getSeatPlacement() const { return _furnitureState.getSeatPlacement(); }
+        FUNCTION( Watch = "Housing.RestedDays", Tooltip = "Days left of the rest bonus from a bed on the target housing plot" )
+        int32 getRestedDays() const;
+        FUNCTION( Watch = "Housing.StoredItemCount", Tooltip = "Items held by the storage furniture of the target housing plot" )
+        int32 getStoredItemCount() const { return _furnitureState.getStoredItemCount(); }
+        FUNCTION( Watch = "Housing.LastUse", Tooltip = "Result of the target housing plot's last furniture use" )
+        HousingUseResult getLastUse() const { return _lastUse; }
+
         const HousingLayout& getLayout() const { return _layout; }
         FUNCTION( Watch = "Housing.Funds", Tooltip = "Balance of the target housing plot's wallet" )
         int64 getFunds() const;
@@ -95,6 +145,14 @@ namespace sw
         /** @brief 지금 서 있는 부품 뷰 수입니다(고스트 제외). 배치 수와 같아야 한다 — 다시 세우기의 중복 · 누락을 시나리오가 본다. */
         FUNCTION( Watch = "Housing.ViewCount", Tooltip = "Part objects standing for the target housing plot" )
         uint32 getViewCount() const;
+        FUNCTION( Watch = "Housing.DecorScore", Tooltip = "Sum of the decor values of the parts placed on the target housing plot" )
+        int32 getDecorScore() const { return _layout.computeDecorScore(); }
+        FUNCTION( Watch = "Housing.RoomCount", Tooltip = "Rooms closed by walls on the target housing plot" )
+        uint32 getRoomCount() const;
+        FUNCTION( Watch = "Housing.BedroomCount", Tooltip = "Closed rooms with a bed on the target housing plot" )
+        uint32 getBedroomCount() const;
+        FUNCTION( Watch = "Housing.BestRoomDecor", Tooltip = "Highest decor score of a closed room on the target housing plot" )
+        int32 getBestRoomDecor() const;
         FUNCTION( Watch = "Housing.LastResult", Tooltip = "Result of the target housing plot's last preview or edit" )
         HousingPlaceResult getLastResult() const { return _lastResult; }
         /** @brief 고스트가 서 있고 놓을 수 있는 자리면 true 입니다. */
@@ -124,14 +182,23 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 배치 하나가 지금 보이는 것(부품과 변환)입니다. 둘 중 하나가 바뀌면 다시 세운다. 놓인 배치는 부품 id 가 비지 않아 빈 값(`PartLook{}`)이 "없음" 이다. */
+        /** @brief 배치 하나가 지금 보이는 것(부품 · 변환 · 켬)입니다. 하나라도 바뀌면 다시 세운다. 놓인 배치는 부품 id 가 비지 않아 빈 값(`PartLook{}`)이 "없음" 이다. */
         struct PartLook
         {
             hashed_string    _partID{};
             HousingTransform _transform{};
+            bool             _bSwitchedOn{ false };
 
-            bool operator==( const PartLook& other ) const { return _partID == other._partID && _transform == other._transform; }
+            bool operator==( const PartLook& other ) const { return _partID == other._partID && _transform == other._transform && _bSwitchedOn == other._bSwitchedOn; }
         };
+
+        /** @brief 판의 날짜입니다. 판 상태가 없으면 값이 없습니다. */
+        optional<int32> findToday() const;
+        /** @brief 조종자 파티의 일원을 보고 지금 사는 입주 NPC 를 셈합니다. */
+        void computeResidents( vector<const HousingResidentDef*>& outListResident ) const;
+
+        /** @brief 가구 일의 결과를 남기고 뷰 맞추기를 잡습니다. */
+        HousingUseResult finishUse( HousingUseResult result );
 
         /** @brief 결과를 남기고 뷰 맞추기를 잡습니다. */
         HousingPlaceResult finishEdit( HousingPlaceResult result );
@@ -139,6 +206,8 @@ namespace sw
         HousingPlaceResult applyEdit( const HousingEditRequest& request, uint32& outPlacementID );
         // ---- 세션(`HousingNetSessionComponent`)이 틱 뒤 게임 스레드에서 부른다 ----
         HousingNetPlotRef makeNetPlot();
+        /** @brief 조종자(`_playerState`)의 열린 가방입니다. 없으면 nullptr — 재료가 드는 부품은 놓지 못합니다. */
+        Inventory* findMaterialBag();
         /** @brief 쌓인 요청을 @p outListRequest 로 옮깁니다. */
         void takeOutgoingEdits( vector<HousingEditRequest>& outListRequest );
         /** @brief 서버의 판정 하나를 받습니다(마지막 결과 · 고스트를 맞춘다). */
@@ -170,7 +239,15 @@ namespace sw
         PROPERTY( Category = "Housing", DisplayName = "Ghost Blocked Prefab", Tooltip = "Unit box (1 m, base at y 0) shown where a part cannot go" )
         AssetRef<PrefabAsset> _ghostBlockedPrefab;
 
+        PROPERTY( Category = "Housing", DisplayName = "Recipes", Tooltip = "*.recipes.xml the plot's workbenches craft from (needed once a workbench is used)" )
+        AssetRef<RecipeCatalog> _recipeCatalog{};
+
         BoundAssetRef<HousingPartCatalog> _pCatalog;
+        BoundAssetRef<RecipeCatalog>      _pRecipes;
+        PROPERTY( CustomState )
+        HousingFurnitureState _furnitureState;
+        PROPERTY( Transient )
+        HousingUseResult _lastUse;
         PROPERTY( CustomState )
         HousingLayout _layout;
         PROPERTY( RuntimeState )

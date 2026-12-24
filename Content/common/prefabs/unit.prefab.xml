@@ -10,11 +10,12 @@
 			               _attachOwnerID="0"
 			               _attachComponent="None"
 			               _meshID="guid:f4885382ce9e08ebbe6b436e4bfaaa7b"
-			               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+			               _materialPath="guid:3135fb910e7bd32be0a6e7e383afe675"
 			               _boundsRadius="0.866"
 			               _gpuSpinSeed="0"
 			               _bVisible="false" />
 			<RTSUnitViewComponent _localID="8443431745142671201" _componentName="RTSUnitViewComponent" _bActive="true" _gameMode="0" _airHeight="2.5" />
+			<MeshImpostorComponent _localID="8443431745142671202" _componentName="MeshImpostorComponent" _bActive="true" _screenSize="0.03" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

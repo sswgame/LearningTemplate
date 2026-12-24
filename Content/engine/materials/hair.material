@@ -28,7 +28,6 @@
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
 		<_alwaysDefines>
-			<item>MATERIAL_DOMAIN_SURFACE</item>
-		</_alwaysDefines>
+			<item>MATERIAL_DOMAIN_SURFACE</item>		</_alwaysDefines>
 	</_permutations>
 </MaterialDef>

@@ -266,6 +266,7 @@ namespace sw
         , _animationSet{}
         , _restore{}
         , _mapClip{}
+        , _mapRuntimeClip{}
         , _listClipLoad{}
         , _deferredPlayState{}
         , _deferredPlayBlend{}
@@ -1025,12 +1026,29 @@ namespace sw
         return true;
     }
 
+    void SkeletalAnimatorComponent::setClip( const hashed_string& clipName, shared_ptr<const AnimationClip> clip )
+    {
+        if ( clipName.empty() || clip == nullptr )
+            return;
+        _graphPlayer.stop(); // 플레이어가 옛 클립을 포인터로 쥐고 있을 수 있다
+        SharedAssetRef<AnimationClip> ref{ std::move( clip ) };
+        _mapClip.insert_or_assign( clipName, ref );
+        _mapRuntimeClip.insert_or_assign( clipName, std::move( ref ) );
+        _mapTrackToBone.clear(); // 키가 클립 주소다(`preloadClipFile` 과 같은 까닭)
+    }
+
     bool SkeletalAnimatorComponent::preloadClip( const hashed_string& clipName )
     {
         if ( clipName.empty() )
             return false;
         if ( _mapClip.find( clipName ) != _mapClip.end() )
             return true;
+        const auto itRuntime = _mapRuntimeClip.find( clipName );
+        if ( itRuntime != _mapRuntimeClip.end() )
+        {
+            _mapClip.emplace( clipName, itRuntime->second );
+            return true;
+        }
         if ( _animationSet == nullptr && _animationSetPath.empty() == false )
             refreshAnimationSet(); // 시작 전에 부르는 코드(`play` · `addLayer`)
         const string clipPath = makeClipPath( clipName );

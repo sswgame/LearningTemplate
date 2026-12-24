@@ -25,6 +25,7 @@
 	<Expect watch="Dialogue.Remembered" target="CourtTrial" equals="1"/>
 	<Expect watch="Dialogue.Silent" target="CourtTrial" equals="0"/>
 	<Expect watch="Dialogue.Checks" target="CourtTrial" equals="1"/>
+	<Expect watch="Reputation.Value" target="court.judge" equals="55"/> <!-- 첫 선택의 동작이 판사의 호감을 올렸다(50 + 5) -->
 	<!-- 판정 성패는 씨앗이 정하고, 두 갈래 모두 첫 증언(9)으로 모인다 -->
 	<DevCommand line="dialogue.advance CourtTrial"/>
 	<Expect watch="Dialogue.Node" target="CourtTrial" equals="9"/>

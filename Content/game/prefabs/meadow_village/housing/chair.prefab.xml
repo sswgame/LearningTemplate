@@ -1,0 +1,31 @@
+<Prefab formatVersion="0" name="HousingChair">
+	<GameObject _schemaVersion="0" _name="HousingChair" _bActive="true">
+		<_listComponent>
+			<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0"
+			                _localRotation="0,0,0"
+			                _localScale="1,1,1"
+			                _attachOwner="None"
+			                _attachComponent="None" />
+			<MeshComponent _localID="7100000000000001000" _localPosition="0,0.25,0"
+			               _localRotation="0,0,0"
+			               _localScale="0.6,0.5,0.6"
+			               _attachOwner="None"
+			               _attachComponent="#ae80bcb72e918025"
+			               _meshID="Cube"
+			               _materialPath="guid:54c563144237454fa5cf22c24363fe8d"
+			               _boundsRadius="0.866"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+			<MeshComponent _localID="7100000000000001001" _localPosition="0,0.75,-0.25"
+			               _localRotation="0,0,0"
+			               _localScale="0.6,0.6,0.1"
+			               _attachOwner="None"
+			               _attachComponent="#ae80bcb72e918025"
+			               _meshID="Cube"
+			               _materialPath="guid:54c563144237454fa5cf22c24363fe8d"
+			               _boundsRadius="0.866"
+			               _gpuSpinSeed="0"
+			               _bVisible="true" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickCueEvent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -81,8 +82,12 @@ namespace sw
             world.set<GameFlagsSlot>( &pState->getFlags() );
             world.set<GameFlagsWriteSlot>( &pState->getFlags() );
         }
+        world.set<PlayerWorldSlot>( pState );
         if ( pReputation != nullptr && pReputation->isOpen() )
+        {
             world.set<ReputationSlot>( &pReputation->requireReputation() );
+            world.set<ReputationWriteSlot>( &pReputation->requireReputation() );
+        }
         log.setActionContext( world );
     }
 

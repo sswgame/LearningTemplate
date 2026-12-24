@@ -8,6 +8,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/Component/MeshImpostorComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -136,9 +137,13 @@ namespace sw
         pMesh->setLocalScale( scale );
         pMesh->setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
         const RTSCommandInputComponent* const pCommandInput = pDirectorObject->getTickSafeComponent<RTSCommandInputComponent>(); // 사람 명령이 없는 디렉터에는 없다
-        const shared_ptr<MaterialInstance>&   look          = pBattlefield->findUnitLook( *pUnit, pCommandInput != nullptr && pCommandInput->isSelected( _unitID ) );
+        const bool                            bSelected     = pCommandInput != nullptr && pCommandInput->isSelected( _unitID );
+        const shared_ptr<MaterialInstance>&   look          = pBattlefield->findUnitLook( *pUnit, bSelected );
         if ( look != nullptr )
             pMesh->setMaterialInstance( look ); // 같은 모습이면 메시가 거른다
+        MeshImpostorComponent* const pImpostor = getOwner().getComponent<MeshImpostorComponent>();
+        if ( pImpostor != nullptr )
+            pImpostor->setTint( pBattlefield->computeUnitTint( *pUnit, bSelected ) );
         if ( _bPlaced == SW_FALSE )
         {
             pMesh->setVisible( true );

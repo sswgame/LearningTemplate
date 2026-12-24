@@ -223,7 +223,8 @@ namespace sw
         // 후처리 덧칠도 섞인 포즈 위에 — 프리셋 블렌드가 덧칠을 출발점에 싣지 않게.
         for ( const PostProcessOverlay& overlay : _listPostProcessOverlay )
         {
-            _outputPose._postProcess = PostProcessValues::blend( _outputPose._postProcess, overlay._values, overlay._weight ); // 포즈 블렌드와 같은 규칙(리플렉션 섞기)
+            // 볼륨 섞기 규칙 — 후처리 머티리얼은 더하기만 한다. 포즈 블렌드(`blend`)는 덧칠에 없는 머티리얼(앞 덧칠 · 프리셋의 것)을 지운다.
+            PostProcessValues::blendOverrides( _outputPose._postProcess, overlay._values, PostProcessOverrides::makeAll(), overlay._weight );
         }
         return _outputPose;
     }

@@ -19,7 +19,6 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
@@ -133,29 +132,6 @@ namespace sw
                 }
             }
 
-            /**
-             * @brief 임포스터 쿼드 배치의 카드 메시입니다. 꼭짓점 넷은 경계 구 상자의 모서리라 컬링 상자가 구를 덮는다 — 셰이더(impostor.hlsl)는 x · y 부호만 읽고 판을 카메라로 세운다.
-             * @details 메시마다 하나다(구 중심 · 반지름이 메시마다 다르다). 절차 메시라 원본 파일이 없어 CPU 정점을 쥔다(`MeshCPUAccess::Keep`).
-             */
-            static shared_ptr<Mesh> createImpostorCard( const MeshImpostor& impostor )
-            {
-                constexpr float32 arrCorner[4][3] = {
-                    {-1.0f, -1.0f, -1.0f},
-                    { 1.0f, -1.0f,  1.0f},
-                    { 1.0f,  1.0f, -1.0f},
-                    {-1.0f,  1.0f,  1.0f}
-                };
-                vector<MeshVertex> listVertex( 4 );
-                for ( uint32 corner = 0; corner < 4; ++corner )
-                {
-                    const float3 offset{ arrCorner[corner][0], arrCorner[corner][1], arrCorner[corner][2] };
-                    listVertex[corner] = MeshVertex::make( impostor._center + offset * impostor._radius, float3{ 0.0f, 0.0f, 1.0f },
-                                                           float2{ offset._x * 0.5f + 0.5f, 0.5f - offset._y * 0.5f } );
-                }
-                shared_ptr<Mesh> card = Mesh::create( MeshCPUAccess::Keep );
-                return card->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) ? card : nullptr;
-            }
-
             /** @brief 로드 @p load 가 받은 메시의 임포스터 서술입니다. 아직 없거나(읽는 중 · 실패 · 내장 도형) 임포스터가 없으면 빈 값이다. */
             static MeshImpostor findLoadedImpostor( const MeshHandle& load )
             {
@@ -174,11 +150,8 @@ namespace sw
             {
                 unique_ptr<EnvironmentMaterial> pMaterial = sw::make_unique<EnvironmentMaterial>();
                 (void)pMaterial->acquire( engine::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get() );
-                pMaterial->setVector( hashed_string( "_tint" ), layer._tint.toLinear() );
-                pMaterial->setVector( hashed_string( "_impostorSphere" ), float4{ impostor._center._x, impostor._center._y, impostor._center._z, impostor._radius } );
-                pMaterial->setVector( hashed_string( "_impostorGrid" ), float4{ static_cast<float32>( impostor._framesPerAxis ), MathUtil::log2( static_cast<float32>( impostor._frameResolution ) ), 0.0f, 0.0f } );
-                pMaterial->setTexture( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::AlbedoMap ), MeshImpostor::makeAlbedoPath( meshPath ) );
-                pMaterial->setTexture( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::NormalMap ), MeshImpostor::makeNormalDepthPath( meshPath ) );
+                if ( pMaterial->getInstance() != nullptr )
+                    impostor.applyMaterialParameters( *pMaterial->getInstance(), meshPath, layer._tint.toLinear() );
                 return pMaterial;
             }
 
@@ -863,7 +836,7 @@ namespace sw
                 const bool  bHasImpostor = pMesh != nullptr && pMesh->hasImpostor();
                 if ( bHasImpostor == false || materials._listMeshImpostor[meshIndex] != nullptr )
                     continue;
-                materials._listImpostorCard[meshIndex] = Internal::createImpostorCard( pMesh->getImpostor() );
+                materials._listImpostorCard[meshIndex] = pMesh->getImpostor().createCard();
                 if ( materials._listImpostorCard[meshIndex] != nullptr )
                     materials._listMeshImpostor[meshIndex] = Internal::createImpostorMaterial( layer, pMesh->getImpostor(), layer._listMesh[meshIndex]._meshID.path() );
             }

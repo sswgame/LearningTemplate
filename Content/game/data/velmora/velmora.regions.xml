@@ -11,10 +11,22 @@
 <AdventureRegionCatalog>
 	<Region id="hearth" name="Hearthstead" min="-10,-8" max="10,8" respawn="0,0" startQuest="ember_oath" visitedFlag="velmora.visited.hearth">
 		<Camp id="hearth_camp" at="-3,3"/>
+		<!-- 유물 능력의 물체 · 발판 · 주민(automation/testbed/velmora_relics 가 차례로 쓴다). at 은 평면 (x, z). -->
+		<Prop id="iron_crate" at="2,0" kind="Metal"/>
+		<Prop id="cracked_rock" at="2,-2.2" kind="Rock"/>
+		<Prop id="fallen_log" at="-2,2.5" kind="Wood"/>
+		<Prop id="plank_left" at="-4,-2" kind="Wood"/>
+		<Prop id="plank_right" at="-4,-3" kind="Wood"/>
+		<Prop id="old_arch" at="1,2" kind="Ceiling"/>
+		<Plate id="hearth_plate" at="-3.5,0" radius="1" flag="velmora.relic.hearth_plate" gold="5"/>
+		<Plate id="arch_plate" at="1,2" radius="3" flag="velmora.relic.arch_plate" gold="10" high="true"/>
 	</Region>
 	<Region id="fernwood" name="Fernwood" min="10,-8" max="30,8" respawn="12,0" visitedFlag="velmora.visited.fernwood" beaconFlag="velmora.beacon.fernwood">
 		<Beacon id="fernwood_beacon" at="20,4"/>
 		<Camp id="fernwood_camp" at="20,-4"/>
+		<!-- 흩어진 퍼즐: 쇳덩이를 자석으로 옮겨 판에 올린다. -->
+		<Prop id="fern_ingot" at="16,5" kind="Metal"/>
+		<Plate id="fern_plate" at="16,2" radius="1" flag="velmora.relic.fern_plate" gold="8"/>
 	</Region>
 	<Region id="cinderhold" name="Cinderhold" min="30,-8" max="50,8" respawn="32,0" visitedFlag="velmora.visited.cinderhold" clearedFlag="velmora.cleared.cinderhold">
 		<Hall monster="ember_imp" at="31.7,0"/>

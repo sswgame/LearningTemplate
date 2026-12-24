@@ -1,0 +1,91 @@
+/**
+ * @file SocialResponseComponent.h
+ * @brief 말 걸기 · 놀리기 · 달래기 · 도발을 받는 NPC 컴포넌트입니다(GTA 6 의 인사 · 조롱 · 진정 · 도발, 레드 데드 2 의 인사 · 맞서기).
+ * @details 기분(-100..100) 하나가 반응의 정본입니다. 게임은 `getMoodState` 로 행동(상대를 안 하기 등)을 정합니다.
+ *          같은 오브젝트에 `GoodsDisplayComponent` 가 있으면 기분 단계를 `friendly_<n>` · `annoyed_<n>` · `angry_<n>` 메시로 보입니다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+
+#include "Engine/World/Object/Component/Component.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class GameObject;
+
+    /** @brief 말을 거는 쪽이 고르는 행동입니다. */
+    ENUM()
+    enum class SocialVerb : uint8
+    {
+        Greet = 0, ///< 인사. 언짢은 상대에게는 통하지 않는다
+        Taunt,     ///< 놀리기
+        Calm,      ///< 달래기. 언짢음만 0 까지 푼다
+        Provoke,   ///< 도발
+        Count
+    };
+
+    /** @brief 기분 값에서 나오는 반응 단계입니다. */
+    ENUM()
+    enum class SocialMood : uint8
+    {
+        Friendly = 0,
+        Neutral,
+        Annoyed,
+        Angry
+    };
+
+    /**
+     * @class SocialResponseComponent
+     * @brief 받은 행동으로 기분이 바뀌고 그 단계를 보입니다. 게임 스레드의 틱 밖에서 부릅니다.
+     */
+    REFLECT( Category = "Gameplay", DisplayName = "Social Response", Tooltip = "Mood of a person you can greet, mock, calm or provoke" )
+    class SW_GAME_API SocialResponseComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( SocialResponseComponent );
+
+        static constexpr int32 kMaxMood = 100; ///< 기분은 -kMaxMood .. kMaxMood
+
+        explicit SocialResponseComponent( GameObject& owner );
+        ~SocialResponseComponent() override = default;
+
+        /** @brief 지금 기분의 반응을 보입니다. */
+        void onBeginPlay() override;
+        /** @brief 되살린 상태의 메시를 다시 보입니다(진열은 저장하지 않는다). */
+        void onStateApplied( bool bRestored ) override;
+
+        /** @brief 행동을 받아 기분을 바꾸고 반응을 보입니다. */
+        void respond( SocialVerb verb );
+
+        float32    getReach() const { return _reach; }
+        int32      getMood() const { return _mood; }
+        SocialMood getMoodState() const { return computeState( _mood ); }
+
+        /** @brief @p verb 를 받은 뒤의 기분입니다. @p change 는 그 행동의 변화량입니다(조롱 · 도발은 음수). */
+        static int32 computeMood( int32 mood, SocialVerb verb, int32 change );
+        /** @brief 기분 값의 반응 단계입니다. */
+        static SocialMood computeState( int32 mood );
+
+    private:
+        /** @brief 같은 오브젝트의 진열(`GoodsDisplayComponent`)에 지금 반응을 넣습니다. */
+        void showReaction();
+
+    private:
+        PROPERTY( Category = "Social", DisplayName = "Reach", Min = 0.1, Tooltip = "How near the player must be to talk to this person", Units = m )
+        float32 _reach{ 2.5f };
+        PROPERTY( Category = "Social", DisplayName = "Greet Change", Tooltip = "Mood change of a greeting" )
+        int32 _greetChange{ 25 };
+        PROPERTY( Category = "Social", DisplayName = "Taunt Change", Tooltip = "Mood change of being mocked" )
+        int32 _tauntChange{ -25 };
+        PROPERTY( Category = "Social", DisplayName = "Calm Change", Tooltip = "Mood change of being calmed (only lifts a bad mood, up to neutral)" )
+        int32 _calmChange{ 30 };
+        PROPERTY( Category = "Social", DisplayName = "Provoke Change", Tooltip = "Mood change of being provoked" )
+        int32 _provokeChange{ -40 };
+        PROPERTY( RuntimeState, Watch = "Social.Mood", Tooltip = "Mood (-100..100) of the SocialResponseComponent on target" )
+        int32 _mood{ 0 };
+    };
+} // namespace sw

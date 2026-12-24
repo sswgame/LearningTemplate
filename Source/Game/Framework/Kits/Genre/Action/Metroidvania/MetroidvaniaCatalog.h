@@ -71,6 +71,97 @@ namespace sw
 
         PROPERTY( Min = 0 )
         int32 _cost{ 1 };
+        PROPERTY()
+        bool _bCompass{ false }; ///< 끼고 있고 그 지역 지도를 샀으면 HUD 가 지금 방을 보인다(할로우 나이트의 나침반)
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 문장 하나입니다(실크송의 Crest). 휘두르기의 세기 · 거리 · 간격과 공중 집중, 쓰는 도구를 바꿉니다. 첫 문장으로 판을 시작하고 쉬는 곳에서 갈아 낍니다. */
+    REFLECT()
+    struct MetroidvaniaCrestDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Min = 0.1 )
+        float32 _damageScale{ 1.0f };
+        PROPERTY( Min = 0.1 )
+        float32 _reachScale{ 1.0f };
+        PROPERTY( Min = 0.1 )
+        float32 _intervalScale{ 1.0f };
+        PROPERTY()
+        bool _bAirFocus{ false }; ///< 공중에서도 집중 회복을 한다(그동안 떠 있는다)
+        PROPERTY()
+        hashed_string _tool{}; ///< 이 문장이 쓰는 `<Tool>`(비어 있으면 도구 없음)
+    };
+
+    /** @brief 던지는 도구 하나입니다. 바라보는 쪽에서 가장 가까운 적을 맞히고, 남은 수는 쉬거나 되살아나면 찹니다. */
+    REFLECT()
+    struct MetroidvaniaToolDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Min = 0.0 )
+        float32 _damage{ 20.0f };
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _range{ 6.0f };
+        PROPERTY( Min = 1 )
+        int32 _ammo{ 3 };
+    };
+
+    /** @brief 부적 둘을 함께 끼면 붙는 조합 효과입니다. */
+    REFLECT()
+    struct MetroidvaniaSynergyDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        hashed_string _first{};
+        PROPERTY( Required )
+        hashed_string _second{};
+        PROPERTY( Min = 0.1 )
+        float32 _damageScale{ 1.0f };
+    };
+
+    /** @brief 게시판 의뢰 하나입니다. 받은 뒤 @ref _enemy 를 @ref _count 마리 쓰러뜨리고 게시판에 다시 가면 보상을 줍니다. */
+    REFLECT()
+    struct MetroidvaniaQuestDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        hashed_string _enemy{};
+        PROPERTY( Min = 1 )
+        int32 _count{ 1 };
+        PROPERTY( Min = 0 )
+        int32 _reward{ 0 };
+        PROPERTY()
+        CatalogKey<ItemDef> _charm{}; ///< 보상으로 함께 주는 부적(비어 있으면 없음)
+    };
+
+    /** @brief 연속 도전 하나입니다. 도전 지점에서 시작하면 @ref _enemy 를 쓰러뜨릴 때마다 곧바로 다시 서고, @ref _rounds 번을 죽지 않고 이기면 보상을 줍니다. */
+    REFLECT()
+    struct MetroidvaniaRushDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        hashed_string _enemy{};
+        PROPERTY( Min = 2 )
+        int32 _rounds{ 2 };
+        PROPERTY( Min = 0 )
+        int32 _reward{ 0 };
     };
 } // namespace sw
 
@@ -105,6 +196,10 @@ namespace sw
         bool _bRest{ false }; ///< 쉬는 곳이다. 세이브, 회복, 물약 충전, 적 부활이 일어나고 되살아날 위치가 된다
         PROPERTY()
         bool _bFastTravel{ false }; ///< 빠른 이동 정거장이다(한 번 열어야 쓸 수 있다)
+        PROPERTY()
+        hashed_string _quest{}; ///< 게시판이면 거는 `<Quest>`
+        PROPERTY()
+        hashed_string _rush{}; ///< 도전 지점이면 거는 `<Rush>`
     };
 } // namespace sw
 
@@ -155,6 +250,8 @@ namespace sw
         bool _bGuard{ false }; ///< 준비 동작 중이 아니면 서서 막는다(플레이어와 같은 방어 판정)
         PROPERTY( Min = 0.0 )
         float32 _guardCostScale{ 1.0f }; ///< 가드 게이지 비용 배율(`DefenseState::setModifiers`)
+        PROPERTY()
+        string _thought{}; ///< 곁에서 귀 기울이면 HUD 에 뜨는 속마음(비어 있으면 들리는 것이 없다)
 
         StrikeRules _strike{}; ///< 자식 `<Strike>`(방향 · 부위 · 카운터 · 일격 처치). 적지 않으면 아무 효과가 없다
     };
@@ -255,6 +352,15 @@ namespace sw
         const MetroidvaniaPickupDef*    findPickup( const hashed_string& id ) const { return _pickupCatalog.find( id ); }
         const MetroidvaniaEnemyDef*     findEnemy( const hashed_string& id ) const { return _enemyCatalog.find( id ); }
 
+        const MetroidvaniaCrestDef* findCrest( const hashed_string& id ) const { return _crestCatalog.find( id ); }
+        const MetroidvaniaToolDef*  findTool( const hashed_string& id ) const { return _toolCatalog.find( id ); }
+        const MetroidvaniaQuestDef* findQuest( const hashed_string& id ) const { return _questCatalog.find( id ); }
+        const MetroidvaniaRushDef*  findRush( const hashed_string& id ) const { return _rushCatalog.find( id ); }
+
+        const vector<MetroidvaniaCrestDef>&   getCrests() const { return _crestCatalog.getAll(); }
+        const vector<MetroidvaniaSynergyDef>& getSynergies() const { return _synergyCatalog.getAll(); }
+        const vector<MetroidvaniaQuestDef>&   getQuests() const { return _questCatalog.getAll(); }
+        const vector<MetroidvaniaSiteDef>&    getSites() const { return _siteCatalog.getAll(); }
         const vector<MetroidvaniaEnemyDef>&   getEnemies() const { return _enemyCatalog.getAll(); }
         const vector<MetroidvaniaAbilityDef>& getAbilities() const { return _abilityCatalog.getAll(); }
         const vector<MetroidvaniaPickupDef>&  getPickups() const { return _pickupCatalog.getAll(); }
@@ -276,6 +382,11 @@ namespace sw
         GameCatalog<MetroidvaniaSiteDef>      _siteCatalog;
         GameCatalog<MetroidvaniaPickupDef>    _pickupCatalog;
         GameCatalog<MetroidvaniaEnemyDef>     _enemyCatalog;
+        GameCatalog<MetroidvaniaCrestDef>     _crestCatalog;
+        GameCatalog<MetroidvaniaToolDef>      _toolCatalog;
+        GameCatalog<MetroidvaniaSynergyDef>   _synergyCatalog;
+        GameCatalog<MetroidvaniaQuestDef>     _questCatalog;
+        GameCatalog<MetroidvaniaRushDef>      _rushCatalog;
         MetroidvaniaRules                     _rules;
         PlatformerSettings                    _baseMotor;
     };

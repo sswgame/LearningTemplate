@@ -24,6 +24,19 @@ namespace sw
     {
         struct MonsterCollectorCatalogInternal
         {
+            static constexpr int32 kFriendshipMax   = 255;
+            static constexpr int32 kFriendshipStart = 70;
+
+            /** @brief `<Friendship>` 가 적지 않은 칸의 값입니다(3 세대 이후의 범위와 잡은 개체의 시작값). */
+            static BondRules makeFriendshipRules()
+            {
+                BondRules rules{};
+                rules._minValue   = 0;
+                rules._maxValue   = kFriendshipMax;
+                rules._startValue = kFriendshipStart;
+                return rules;
+            }
+
             /** @brief 능력치 여섯 칸(HP 공격 방어 특공 특방 스피드 순)을 @p minValue 이상의 정수로 읽습니다. 규칙은 `XMLReadUtil::readIntArray` 입니다. */
             [[nodiscard]] static bool readStats( const XMLNode& node, const utf8* pName, Requirement requirement, int32 minValue, ValidationContext& context,
                                                  int32 ( &inoutArrValue )[kMonsterStatCount] )
@@ -82,6 +95,7 @@ namespace sw
         , _encounterCatalog{}
         , _listStatusImmunity{}
         , _battleRules{}
+        , _friendshipRules{ MonsterCollectorCatalogInternal::makeFriendshipRules() }
         , _arrExpCurve{}
     {
         // 그룹마다 레벨 n 까지의 총 경험치(빠름 4n³/5 · 보통 n³ · 느림 5n³/4, 레벨 1 은 0)를 레벨 사이 차이의 표 곡선으로 둔다.
@@ -112,7 +126,8 @@ namespace sw
         _weatherCatalog.clear();
         _encounterCatalog.clear();
         _listStatusImmunity.clear();
-        _battleRules = MonsterBattleRules{};
+        _battleRules     = MonsterBattleRules{};
+        _friendshipRules = MonsterCollectorCatalogInternal::makeFriendshipRules();
     }
 
     bool MonsterCollectorCatalog::parseStat( string_view text, MonsterStat& outStat )
@@ -162,6 +177,7 @@ namespace sw
         using Element                          = XMLCatalogElement<MonsterCollectorCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&MonsterCollectorCatalog::_battleRules>( "Rules" ),
+            Element::of<&MonsterCollectorCatalog::loadFriendship>( "Friendship" ),
             Element::of<&MonsterCollectorCatalog::loadStatusImmunity>( "StatusImmunity" ),
             Element::of<&MonsterCollectorCatalog::loadMove>( "Move" ),
             Element::of<&MonsterCollectorCatalog::loadSpecies>( "Species" ),
@@ -173,6 +189,21 @@ namespace sw
 
         // 서로 가리키는 id 는 데이터 표(`engine/settings/datacatalogreferences.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다 — 쿠커도 같은 표로 본다.
         return result;
+    }
+
+    bool MonsterCollectorCatalog::loadFriendship( const XMLNode& node, ValidationContext& context )
+    {
+        BondRules  rules           = MonsterCollectorCatalogInternal::makeFriendshipRules();
+        const bool bPropertiesRead = XMLFields::overlayProperties( node, rules, context );
+        if ( GameDataXML::readChildrenInto( node, "Activity", context, rules._listActivity ) == false || bPropertiesRead == false )
+            return false;
+        if ( rules.findActivity( kLevelUpActivity ) == nullptr )
+        {
+            context.addError( "MonsterCollectorCatalog.FriendshipNeedsLevelUp", "<Friendship> needs <Activity id=\"levelUp\">" );
+            return false;
+        }
+        _friendshipRules = std::move( rules );
+        return true;
     }
 
     bool MonsterCollectorCatalog::loadStatusImmunity( const XMLNode& node, ValidationContext& context )

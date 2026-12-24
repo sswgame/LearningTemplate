@@ -61,11 +61,10 @@ namespace sw
 
         MetroidvaniaTrinketResult equip( const hashed_string& charmID );
         MetroidvaniaTrinketResult unequip( const hashed_string& charmID );
-        /**
-         * @brief 낀 부적이 있으면 모두 벗고, 없으면 가진 순서로 슬롯이 허락하는 데까지 낍니다(넘겨 끼지 않는다).
-         * @details shortcut: 부적 고르기 UI 가 없는 키트 시연용 한 키 전환이다. 부적이 여럿 쌓이면 고르는 UI 로 바꾼다.
-         */
-        void toggleAll();
+        /** @brief 낀 것이면 벗고 아니면 낍니다(넘겨 끼기 규칙은 `equip` 과 같다). */
+        MetroidvaniaTrinketResult toggle( const hashed_string& charmID ) { return isEquipped( charmID ) ? unequip( charmID ) : equip( charmID ); }
+        /** @brief 가진 부적(얻은 순서)입니다. */
+        const vector<hashed_string>& getOwned() const { return _listOwned; }
 
         /** @brief 낀 부적 능력치를 @p outStats 에 더합니다(먼저 비우지 않습니다). */
         void  mergeStats( StatBlock& outStats ) const;
@@ -73,8 +72,12 @@ namespace sw
         bool  isOvercharmed() const { return computeUsedNotches() > _notchCount; }
         /** @brief 넘겨 끼었으면 규칙의 배율을, 아니면 1을 반환합니다. */
         float32 computeDamageTakenScale() const;
-        bool    isOwned( const hashed_string& charmID ) const;
-        bool    isEquipped( const hashed_string& charmID ) const;
+        /** @brief 함께 낀 조합(`<Synergy>`)의 주는 피해 배율 곱입니다. 조합이 없으면 1 입니다. */
+        float32 computeSynergyDamageScale() const;
+        /** @brief 낀 부적 가운데 나침반(`compass`)이 있으면 true 입니다. */
+        bool hasCompass() const;
+        bool isOwned( const hashed_string& charmID ) const;
+        bool isEquipped( const hashed_string& charmID ) const;
 
         int32                        getNotchCount() const { return _notchCount; }
         const vector<hashed_string>& getEquipped() const { return _listEquipped; }

@@ -43,6 +43,11 @@
 	<WaitUntil watch="Ability.Attribute" target="Bandit" key="Health" equals="0" timeoutFrames="600"/>
 	<WaitUntil watch="Object.DistanceTo" target="Wolf" key="Player" atMost="3.2" timeoutFrames="600"/>
 
+	<!-- 명령: 길든 직후는 공격(Attack)이고 한 번 바꾸면 대기(Wait), 보관 · 소환 · 세이브에 남는다 -->
+	<Expect watch="Taming.Order" target="Wolf" is="Attack"/>
+	<DevCommand line="taming.cycleOrder Wolf"/>
+	<Expect watch="Taming.Order" target="Wolf" is="Wait"/>
+
 	<!-- ⑸ 보관함 왕복 -->
 	<DevCommand line="taming.store Player Wolf"/>
 	<WaitUntil watch="Object.Exists" target="Wolf" equals="0" timeoutFrames="10"/>
@@ -65,6 +70,7 @@
 	<Expect watch="Taming.Tamed" target="Summoned" equals="1"/>
 	<Expect watch="Taming.Affinity" target="Summoned" equals="25"/>
 	<Expect watch="Taming.Loyalty" target="Summoned" equals="60"/>
+	<Expect watch="Taming.Order" target="Summoned" is="Wait"/>
 	<WaitUntil watch="Ability.Attribute" target="Summoned" key="Health" equals="10" timeoutFrames="60"/>
 	<WaitUntil watch="Taming.Driven" target="Summoned" equals="1" timeoutFrames="60"/>
 	<Store watch="Save.Written" as="writtenWorld"/>

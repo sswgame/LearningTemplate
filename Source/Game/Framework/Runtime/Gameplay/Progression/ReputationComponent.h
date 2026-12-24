@@ -9,6 +9,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -53,7 +54,7 @@ namespace sw
          */
         [[nodiscard]] GameStateInitResult initialize( const ReputationCatalog& catalog );
 
-        /** @brief `_bOpenAtBeginPlay` 면 카탈로그 없이 엽니다. */
+        /** @brief `_bOpenAtBeginPlay` 면 `_catalogPath` 의 호감 데이터로(비었으면 카탈로그 없이) 엽니다. 데이터를 못 읽으면 열지 않습니다. */
         void onBeginPlay() override;
         /** @brief 열렸으면 이번 틱에 월드 상태의 날이 넘어간 수만큼 평판을 식힙니다. 다시 읽힌 카탈로그가 있으면 틱 뒤에 다시 묶습니다. */
         void onTick( TickContext& context ) override;
@@ -94,5 +95,7 @@ namespace sw
         PROPERTY( Tooltip = "Open without a reputation catalog at begin play - only for scenes without a kit director (the hub); a director opens it with its own catalog" )
         uint8                  _bOpenAtBeginPlay : 1;
         [[maybe_unused]] uint8 _reserved         : 7;
+        PROPERTY( Tooltip = "Friendship data to open with at begin play; empty counts values only (no tiers or activities)" )
+        AssetRef<ReputationCatalog> _catalogPath{};
     };
 } // namespace sw

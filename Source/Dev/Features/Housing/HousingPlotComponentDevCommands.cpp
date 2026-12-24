@@ -120,10 +120,10 @@ namespace sw
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
                     return DevCommandFailure::make( plot.error() );
-                HousingPlotComponent* const pPlot    = *plot;
-                const HousingPlotDesc&      settings = pPlot->getLayout().getSettings();
-                const HousingPartCatalog&   catalog  = *pPlot->getLayout().getCatalog(); // 열린(시작한) 부지는 카탈로그가 있다
-                const HousingPartDef*       pPart    = catalog.findPart( hashed_string( listArgument[1] ) );
+                HousingPlotComponent* const pPlot   = *plot;
+                const HousingLayout&        layout  = pPlot->getLayout();
+                const HousingPartCatalog&   catalog = *layout.getCatalog(); // 열린(시작한) 부지는 카탈로그가 있다
+                const HousingPartDef*       pPart   = catalog.findPart( hashed_string( listArgument[1] ) );
                 if ( pPart == nullptr )
                     return DevCommandFailure::makeFormat( "housing: no part '%#' in the plot's catalog", listArgument[1] );
                 const float32    cellSize = catalog.getRoot()._cellSize;
@@ -134,9 +134,9 @@ namespace sw
                 uint32             placed   = 0;
                 HousingPlaceResult result   = HousingPlaceResult::Ok;
                 // 부품 크기 걸음으로 칸을 덮는다(회전 0) — 놓이는 수가 부지 크기로 정해진다(시나리오가 수를 본다).
-                for ( int32 z = 0; z + pPart->_sizeZ <= settings._sizeZ; z += pPart->_sizeZ )
+                for ( int32 z = 0; z + pPart->_sizeZ <= layout.getSizeZ(); z += pPart->_sizeZ )
                 {
-                    for ( int32 x = 0; x + pPart->_sizeX <= settings._sizeX; x += pPart->_sizeX )
+                    for ( int32 x = 0; x + pPart->_sizeX <= layout.getSizeX(); x += pPart->_sizeX )
                     {
                         candidate._transform._position = float2{ ( static_cast<float32>( x ) + static_cast<float32>( pPart->_sizeX ) * 0.5f ) * cellSize,
                                                                  ( static_cast<float32>( z ) + static_cast<float32>( pPart->_sizeZ ) * 0.5f ) * cellSize };
@@ -178,6 +178,78 @@ namespace sw
                 HousingPlotComponent* const pPlot  = *plot;
                 const HousingPlaceResult    result = pPlot->move( placementID, transform, mode );
                 return makeResult( *pPlot, result );
+            }
+
+            /** @brief `housing.guest <plot> <guestNumber>` */
+            static DevCommandResult runGuest( const vector<string>& listArgument )
+            {
+                int32 guestNumber = 0;
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, guestNumber ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
+                if ( plot.has_value() == false )
+                    return DevCommandFailure::make( plot.error() );
+                HousingPlotComponent* const pPlot  = *plot;
+                const HousingPlaceResult    result = pPlot->receiveGuest( static_cast<uint64>( guestNumber ) );
+                return makeResult( *pPlot, result );
+            }
+
+            /** @brief 가구 일의 결과 한 줄입니다. Ok 가 아니면 실패다(거절을 보는 시나리오는 expect="Failed" 와 `Housing.LastUse`). */
+            static DevCommandResult makeUseResult( HousingUseResult result ) { return DevCommandReply::okOrFailure( result == HousingUseResult::Ok, StringUtil::toString( getEnumName( result ) ) ); }
+
+            /** @brief `<plot> <placementID>` 를 읽어 시작한 부지와 배치 id 를 냅니다. */
+            [[nodiscard]] static expected<HousingPlotComponent*, DevCommandFailure> readFurniture( const vector<string>& listArgument, uint32& outPlacementID )
+            {
+                if ( readPlacementID( listArgument[1], outPlacementID ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
+                if ( plot.has_value() == false )
+                    return DevCommandFailure::make( plot.error() );
+                return *plot;
+            }
+
+            /** @brief `housing.use <plot> <placementID>` */
+            static DevCommandResult runUse( const vector<string>& listArgument )
+            {
+                uint32                                                   placementID = 0;
+                const expected<HousingPlotComponent*, DevCommandFailure> plot        = readFurniture( listArgument, placementID );
+                if ( plot.has_value() == false )
+                    return DevCommandFailure::make( plot.error() );
+                return makeUseResult( ( *plot )->use( placementID ) );
+            }
+
+            /** @brief `housing.deposit <plot> <placementID> <item> <count>` · `housing.withdraw …` */
+            template <HousingUseResult ( HousingPlotComponent::*Transfer )( uint32, const hashed_string&, int32 )>
+            static DevCommandResult runTransfer( const vector<string>& listArgument )
+            {
+                int32 count = 0;
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[3], 1, MathUtil::kMaxInt32, count ) == false )
+                    return DevCommandFailure::invalidArguments();
+                uint32                                                   placementID = 0;
+                const expected<HousingPlotComponent*, DevCommandFailure> plot        = readFurniture( listArgument, placementID );
+                if ( plot.has_value() == false )
+                    return DevCommandFailure::make( plot.error() );
+                return makeUseResult( ( ( *plot )->*Transfer )( placementID, hashed_string( listArgument[2] ), count ) );
+            }
+
+            /** @brief `housing.craft <plot> <placementID> <recipe>` */
+            static DevCommandResult runCraft( const vector<string>& listArgument )
+            {
+                uint32                                                   placementID = 0;
+                const expected<HousingPlotComponent*, DevCommandFailure> plot        = readFurniture( listArgument, placementID );
+                if ( plot.has_value() == false )
+                    return DevCommandFailure::make( plot.error() );
+                return makeUseResult( ( *plot )->craft( placementID, hashed_string( listArgument[2] ) ) );
+            }
+
+            /** @brief `housing.visit <plot> <resident> <activity> [giftItem]` */
+            static DevCommandResult runVisit( const vector<string>& listArgument )
+            {
+                const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
+                if ( plot.has_value() == false )
+                    return DevCommandFailure::make( plot.error() );
+                const hashed_string gift = listArgument.size() > 3 ? hashed_string( listArgument[3] ) : hashed_string{};
+                return makeUseResult( ( *plot )->visitResident( hashed_string( listArgument[1] ), hashed_string( listArgument[2] ), gift ) );
             }
 
             /** @brief `housing.save <plot> <file>` — 부지 상태를 절대 경로(시나리오의 `{out}/…`)에 쓴다. */
@@ -303,15 +375,21 @@ namespace sw
                     return;
                 }
                 // 스냅 지점 · 판: 카탈로그 읽기와 같은 검사다(읽기를 지난 카탈로그는 비어 있다 — 핫 리로드 전 편집 사본을 보는 길이 같다).
+                if ( settings.isExpansionOrdered() == false )
+                {
+                    context.addError( "every expansion step must be larger than the one before it" );
+                    return;
+                }
+                const int2 maxSize = settings.computeMaxSize();
                 for ( const HousingPartDef& part : pCatalog->getParts() )
                 {
                     (void)pCatalog->validatePart( part, context );
-                    const bool bFits        = part._sizeX <= settings._sizeX && part._sizeZ <= settings._sizeZ;
-                    const bool bFitsRotated = part._sizeZ <= settings._sizeX && part._sizeX <= settings._sizeZ;
+                    const bool bFits        = part._sizeX <= maxSize._x && part._sizeZ <= maxSize._y;
+                    const bool bFitsRotated = part._sizeZ <= maxSize._x && part._sizeX <= maxSize._y;
                     if ( bFits == false && bFitsRotated == false )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "part '%#' (%#x%#) never fits this %#x%# plot", part._id.c_str(), part._sizeX, part._sizeZ, settings._sizeX, settings._sizeZ );
+                        textBuilder.appendFormat( "part '%#' (%#x%#) never fits this %#x%# plot", part._id.c_str(), part._sizeX, part._sizeZ, maxSize._x, maxSize._y );
                         context.addError( textBuilder.view() );
                     }
                 }
@@ -340,11 +418,12 @@ namespace sw
                         textBuilder2.appendFormat( "plot id '%#' is also used by another plot in this scene", settings._plotID.c_str() );
                         context.addError( textBuilder2.view() );
                     }
-                    const float3 otherOrigin = pOther->getPlotOrigin();
-                    const bool   bSeparateX  = origin._x + static_cast<float32>( settings._sizeX ) * cellSize <= otherOrigin._x + MathUtil::kCoarseEpsilon ||
-                                            otherOrigin._x + static_cast<float32>( otherSettings._sizeX ) * cellSize <= origin._x + MathUtil::kCoarseEpsilon;
-                    const bool bSeparateZ = origin._z + static_cast<float32>( settings._sizeZ ) * cellSize <= otherOrigin._z + MathUtil::kCoarseEpsilon ||
-                                            otherOrigin._z + static_cast<float32>( otherSettings._sizeZ ) * cellSize <= origin._z + MathUtil::kCoarseEpsilon;
+                    const float3 otherOrigin  = pOther->getPlotOrigin();
+                    const int2   otherMaxSize = otherSettings.computeMaxSize();
+                    const bool   bSeparateX   = origin._x + static_cast<float32>( maxSize._x ) * cellSize <= otherOrigin._x + MathUtil::kCoarseEpsilon ||
+                                            otherOrigin._x + static_cast<float32>( otherMaxSize._x ) * cellSize <= origin._x + MathUtil::kCoarseEpsilon;
+                    const bool bSeparateZ = origin._z + static_cast<float32>( maxSize._y ) * cellSize <= otherOrigin._z + MathUtil::kCoarseEpsilon ||
+                                            otherOrigin._z + static_cast<float32>( otherMaxSize._y ) * cellSize <= origin._z + MathUtil::kCoarseEpsilon;
                     if ( bSeparateX == false && bSeparateZ == false )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -362,6 +441,14 @@ namespace sw
     SW_DEV_COMMAND( HousingFill, "housing.fill", "housing.fill <plot> <part> <level>", "Try a part at the centre of every cell of one level (bulk furniture load)", &HousingPlotComponentDevCommandsInternal::runFill );
     SW_DEV_COMMAND( HousingRemove, "housing.remove", "housing.remove <plot> <placementID>", "Remove a placement from a housing plot and refund it", &HousingPlotComponentDevCommandsInternal::runRemove );
     SW_DEV_COMMAND( HousingMove, "housing.move", "housing.move <plot> <placementID> <x> <z> <level> <yawDegrees> [free]", "Move a placement on a housing plot", &HousingPlotComponentDevCommandsInternal::runMove );
+    SW_DEV_COMMAND( HousingUse, "housing.use", "housing.use <plot> <placementID>", "Use a piece of furniture: light on/off, sit/stand, rest in a bed, open storage or workbench", &HousingPlotComponentDevCommandsInternal::runUse );
+    SW_DEV_COMMAND( HousingDeposit, "housing.deposit", "housing.deposit <plot> <placementID> <item> <count>", "Put bag items into a storage furniture",
+                    &HousingPlotComponentDevCommandsInternal::runTransfer<&HousingPlotComponent::deposit> );
+    SW_DEV_COMMAND( HousingWithdraw, "housing.withdraw", "housing.withdraw <plot> <placementID> <item> <count>", "Take items out of a storage furniture",
+                    &HousingPlotComponentDevCommandsInternal::runTransfer<&HousingPlotComponent::withdraw> );
+    SW_DEV_COMMAND( HousingCraft, "housing.craft", "housing.craft <plot> <placementID> <recipe>", "Craft a recipe at a workbench with the player's bag", &HousingPlotComponentDevCommandsInternal::runCraft );
+    SW_DEV_COMMAND( HousingVisit, "housing.visit", "housing.visit <plot> <resident> <activity> [giftItem]", "Talk to or give a gift to a resident living on the plot", &HousingPlotComponentDevCommandsInternal::runVisit );
+    SW_DEV_COMMAND( HousingGuest, "housing.guest", "housing.guest <plot> <guestNumber>", "Count a visit of a guest on a plot that is open to visitors", &HousingPlotComponentDevCommandsInternal::runGuest );
     SW_DEV_COMMAND( HousingSave, "housing.save", "housing.save <plot> <file>", "Write a housing plot's layout and funds to a file", &HousingPlotComponentDevCommandsInternal::runSave );
     SW_DEV_COMMAND( HousingLoad, "housing.load", "housing.load <plot> <file>", "Replace a housing plot's layout and funds from a file and rebuild its parts", &HousingPlotComponentDevCommandsInternal::runLoad );
     SW_AUTOMATION_QUERY_WATCH( housingPlacement, "Housing.Placement", "\"xCm zCm level yawDegrees\" of placement id key on the target housing plot", &HousingPlotComponentDevCommandsInternal::readPlacement, true, true, Simulation );

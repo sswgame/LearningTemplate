@@ -186,6 +186,9 @@ namespace sw
         float32       _alphaCutoff{ 0.0f }; ///< 0 보다 크면 알파가 이보다 작은 픽셀을 굽지 않는다(잎 카드)
     };
 
+    class MaterialInstance;
+    class Mesh;
+
     /**
      * @struct MeshImpostorAtlas
      * @brief 구운 아틀라스 두 장입니다(한 변 `_size` 텍셀, RGBA8 행 우선). 프레임 (x, y) 는 (x × 해상도, y × 해상도) 에서 시작하는 칸이다.
@@ -283,6 +286,20 @@ namespace sw
         static string makeAlbedoPath( string_view meshPath );
         /** @brief 노멀 · 깊이 아틀라스 경로입니다(`<폴더>/<이름>/<이름>.impostor_normal.dds`). */
         static string makeNormalDepthPath( string_view meshPath );
+
+        /**
+         * @brief 그릴 때 쓰는 카드 메시를 만듭니다. 꼭짓점 넷은 경계 구 상자의 모서리라 컬링 상자가 구를 덮는다 — 셰이더(impostor.hlsl)는 x · y 부호만 읽고 판을 카메라로 세운다.
+         * @details 메시마다 하나다(구 중심 · 반지름이 메시마다 다르다). 절차 메시라 원본 파일이 없어 CPU 정점을 쥔다(`MeshCPUAccess::Keep`). 지오메트리를 못 만들면 nullptr 입니다.
+         */
+        [[nodiscard]] shared_ptr<Mesh> createCard() const;
+        /** @brief 임포스터 머티리얼 인스턴스 @p material 에 경계 구 · 프레임 격자 · 곱할 색(선형) · 메시 @p meshPath 의 아틀라스 두 장을 싣습니다. */
+        void applyMaterialParameters( MaterialInstance& material, string_view meshPath, const float4& linearTint ) const;
+        /**
+         * @brief 화면 크기 @p screenSize(`LODView::computeScreenSize`)로 임포스터를 그릴지 고릅니다(언리얼 · 유니티의 화면 크기 LOD).
+         * @details @p threshold 보다 작으면 임포스터다. 메시로 돌아오려면 `threshold * (1 + hysteresis)` 를 넘어야 한다. 화면 크기 0(절두체 밖)은 지금 상태를 둔다 —
+         *          화면 밖에서 바꾸면 그림자만 모양이 바뀐다. @p threshold 가 0 이하면 끈 것이다.
+         */
+        [[nodiscard]] static bool selectByScreenSize( bool bShowingImpostor, float32 screenSize, float32 threshold, float32 hysteresis );
     };
 
     /**

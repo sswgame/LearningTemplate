@@ -6,8 +6,17 @@
     },
     {
       "name": "StarSkirmish_KitLayoutOffset",
-      "filter": { "includePatterns": ["raw/common/models/kenney/space_kit/**"] },
+      "filter": {
+        "includePatterns": ["raw/common/models/kenney/space_kit/**"],
+        "excludePatterns": ["raw/common/models/kenney/space_kit/craft/**"]
+      },
       "translation": [-2.0, 0.0, -1.5]
+    },
+    {
+      "name": "StarSkirmish_Craft",
+      "filter": { "includePatterns": ["raw/common/models/kenney/space_kit/craft/**"] },
+      "translation": [-2.0, 0.0, -1.5],
+      "impostor": { "framesPerAxis": 8, "frameResolution": 64 }
     },
     {
       "name": "Shooter_KayKitDungeon",

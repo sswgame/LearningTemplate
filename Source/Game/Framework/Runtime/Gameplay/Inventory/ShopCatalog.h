@@ -73,6 +73,22 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 가게의 조건부 할인 하나입니다(`<Discount requires="reputationTier(npc.merchant) >= 1" multiplier="0.9"/>`). 단골 · 호감 단계의 값 할인에 씁니다. */
+    REFLECT()
+    struct SW_GAME_API ShopDiscountDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "requires", Required )
+        string        _requirement{};
+        ConditionExpr _condition{}; ///< 읽을 때 `_requirement` 를 컴파일한 식
+        PROPERTY( Required, Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _multiplier{ 1.0f }; ///< 사는 값에 곱한다
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 가게 하나입니다. */
     REFLECT()
     struct SW_GAME_API ShopDef
@@ -82,8 +98,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
-        hashed_string        _currency{};  ///< 이 가게가 받고 주는 통화(비어 있으면 `Wallet::getDefaultCurrency`)
-        vector<ShopStockDef> _listStock{}; ///< 진열 순서(`<Stock>`)
+        hashed_string           _currency{};     ///< 이 가게가 받고 주는 통화(비어 있으면 `Wallet::getDefaultCurrency`)
+        vector<ShopStockDef>    _listStock{};    ///< 진열 순서(`<Stock>`)
+        vector<ShopDiscountDef> _listDiscount{}; ///< 조건이 맞는 것 가운데 가장 싼 하나만 걸린다(겹쳐 곱하지 않는다)
         PROPERTY( Name = "refuses" )
         vector<hashed_string> _listRefusedCategory{}; ///< 사들이지 않는 분류("Quest", "Key" — `refuses` 목록은 손으로 푼다)
         PROPERTY( Min = 0.0 )
@@ -238,7 +255,7 @@ namespace sw
     /**
      * @class ShopManager
      * @brief 모든 가게의 재고, 시세, 가격 배율을 관리합니다. 카탈로그 두 개는 소유하지 않고 참조만 하므로 이 객체보다 오래 살아 있어야 합니다.
-     * @details 사기 단가는 round( 값 × 가게 `buyMultiplier` × 사기 배율 ) 이다. 팔기는 한 개씩 round( `ItemDef::_value` × `sellMultiplier` × 팔기 배율 × 시세 ) 를 더하고,
+     * @details 사기 단가는 round( 값 × 가게 `buyMultiplier` × 사기 배율 × 조건이 맞는 할인 ) 이다. 팔기는 한 개씩 round( `ItemDef::_value` × `sellMultiplier` × 팔기 배율 × 시세 ) 를 더하고,
      *          한 개를 팔 때마다 시세가 `saturation` 만큼 떨어진다(하한은 `minSellFactor`). `advanceDay` 가 시세를 되돌리고 `restockDays` 마다 재입고한다.
      *          사기와 팔기는 전부 성공하거나 아무것도 바뀌지 않는다.
      */
@@ -268,6 +285,8 @@ namespace sw
          */
         ShopResult buyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, Wallet& wallet, Inventory& inventory, int64* pOutPaid = nullptr );
         ShopResult evaluateCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, const Inventory& inventory ) const;
+        /** @brief 값을 받지 않고 재고만 뺍니다(계산하지 않고 들고 나간 물건). 모르는 가게 · 진열에 없음 · 재고 부족이면 아무것도 바꾸지 않고 false 입니다. */
+        [[nodiscard]] bool takeStock( const hashed_string& shopID, const ItemStackList& items );
         /** @brief 교체 진열에서 지금 진열 중인지입니다. 가게 id · 회차만으로 정해지므로 저장한 판을 읽어도 같습니다. */
         bool isOnDisplay( const hashed_string& shopID, const hashed_string& itemID ) const;
         /** @brief 삽니다. @p pOutPaid 가 있으면 실제로 낸 금액을 기록합니다. 성공했을 때만 기록합니다. */
@@ -317,8 +336,10 @@ namespace sw
         /** @brief `buyCart` 의 몸통입니다. 돈은 쓰지 않고 @p inoutBag 에서 재료를 빼고 산 것을 넣습니다. 실패하면 @p inoutBag 은 부르는 쪽이 버리거나 되돌린다. */
         ShopResult applyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, Inventory& inoutBag, int64& outTotal ) const;
         bool       isStockOnDisplay( const ShopDef& shop, const ShopState& runtime, int32 stockIndex ) const;
-        int32      computeBasePrice( const ShopStockDef& stock ) const;
-        bool       isRefused( const ShopDef& shop, const ShopState& runtime, const hashed_string& itemID ) const;
+        /** @brief 지금 조건 문맥에서 걸리는 할인 배율입니다(없으면 1). */
+        float32 findDiscount( const ShopDef& shop ) const;
+        int32   computeBasePrice( const ShopStockDef& stock ) const;
+        bool    isRefused( const ShopDef& shop, const ShopState& runtime, const hashed_string& itemID ) const;
         /**
          * @brief 이 배율로 사는 값이 같은 가게에 되파는 값(시세 1)보다 싼 첫 진열입니다. 없으면 nullptr 입니다.
          * @details 카탈로그 읽기는 배율 비만 본다. 진열 고정 단가(`<Stock price>`)와 실행 중 배율은 아이템 값을 아는 여기서만 견줄 수 있다.

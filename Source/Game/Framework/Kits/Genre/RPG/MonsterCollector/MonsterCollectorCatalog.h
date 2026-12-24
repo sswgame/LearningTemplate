@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/BondRules.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/EvolutionDef.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 
@@ -109,8 +110,10 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "types" )
-        vector<hashed_string>     _listType{};  ///< 1~2개
-        vector<MonsterLearnEntry> _listLearn{}; ///< 레벨 오름차순
+        vector<hashed_string> _listType{}; ///< 1~2개
+        PROPERTY( Name = "eggGroups" )
+        vector<hashed_string>     _listEggGroup{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
+        vector<MonsterLearnEntry> _listLearn{};    ///< 레벨 오름차순
         vector<EvolutionDef>      _listEvolution{};
         // 능력치 여섯 칸은 `hp,atk,…` 순서 글이라 카탈로그가 손으로 읽는다.
         PROPERTY( HandRead, Name = "stats" )
@@ -361,6 +364,7 @@ namespace sw
      *          상태이상을 거는 기술은 `statusChance` 를 적어야 한다(변화 기술도 100 을 적는다).
      *          `<Nature id="Adamant" up="Attack" down="SpecialAttack" upPercent="110" downPercent="90"/>`, `<Weather id="Rain" boost="Water" weaken="Fire" turns="5"/>`
      *          `<StatusImmunity status="Burn" types="Fire"/>`
+     *          `<Friendship min="0" max="255" start="70"><Activity id="levelUp" points="5"/></Friendship>`(관계 규칙 `BondRules`. 개체는 min · max · start 와 `levelUp` 활동의 points 만 쓰고, `<Friendship>` 를 적으면 `levelUp` 이 있어야 한다)
      *          `<Species id="charmander" name="Charmander" types="Fire" stats="39 52 43 60 50 65" catchRate="45" baseExp="62" expGroup="Medium" evYield="0 0 0 0 0 1">`
      *          `<Learn level="1" move="scratch"/><Evolve to="charmeleon" level="16"/></Species>`
      *          `<Encounter id="route1_night" area="route1" time="Night"><Slot species="hoothoot" min="2" max="4" weight="30"/></Encounter>`
@@ -383,7 +387,8 @@ namespace sw
         static constexpr AssetTypeDef kAssetType =
             AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
-        static constexpr int32 kMaxLevel = 100;
+        static constexpr int32       kMaxLevel        = 100;
+        static constexpr const utf8* kLevelUpActivity = "levelUp"; ///< 레벨업마다 적용하는 친밀도 활동(`<Friendship>` 의 `<Activity>`)
 
         MonsterCollectorCatalog();
 
@@ -401,13 +406,16 @@ namespace sw
         /** @brief @p type 이 @p status 에 면역인지 반환합니다(불꽃은 화상, 전기는 마비 등). */
         bool isStatusImmune( MonsterStatus status, const vector<hashed_string>& listType ) const;
 
-        const MonsterSpeciesDef* findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }
-        const MonsterMoveDef*    findMove( const hashed_string& id ) const { return _moveCatalog.find( id ); }
-        const MonsterNatureDef*  findNature( const hashed_string& id ) const { return _natureCatalog.find( id ); }
-        const MonsterWeatherDef* findWeather( const hashed_string& id ) const { return _weatherCatalog.find( id ); }
+        const MonsterSpeciesDef*         findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }
+        const vector<MonsterSpeciesDef>& getSpecies() const { return _speciesCatalog.getAll(); }
+        const MonsterMoveDef*            findMove( const hashed_string& id ) const { return _moveCatalog.find( id ); }
+        const MonsterNatureDef*          findNature( const hashed_string& id ) const { return _natureCatalog.find( id ); }
+        const MonsterWeatherDef*         findWeather( const hashed_string& id ) const { return _weatherCatalog.find( id ); }
         /** @brief 전투 규칙의 수치입니다(`<Rules>` 가 없으면 초기값). */
         const MonsterBattleRules&       getBattleRules() const { return _battleRules; }
         const vector<MonsterNatureDef>& getNatures() const { return _natureCatalog.getAll(); }
+        /** @brief 개체 친밀도의 규칙입니다(`<Friendship>` 가 없으면 0..255, 시작 70 이고 오르는 활동이 없습니다). */
+        const BondRules& getFriendshipRules() const { return _friendshipRules; }
 
         /** @brief 이름("Attack", "SpecialDefense" 등)을 능력치로 읽습니다. 모르는 이름이면 false 를 반환합니다. */
         [[nodiscard]] static bool parseStat( string_view text, MonsterStat& outStat );
@@ -418,6 +426,7 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "MonsterCollectorCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadStatusImmunity( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadFriendship( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadMove( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSpecies( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadEncounter( const XMLNode& node, ValidationContext& context );
@@ -431,6 +440,7 @@ namespace sw
         GameCatalog<MonsterEncounterDef> _encounterCatalog;
         vector<MonsterStatusImmunityDef> _listStatusImmunity;
         MonsterBattleRules               _battleRules;
+        BondRules                        _friendshipRules;
         ExperienceCurve                  _arrExpCurve[3]; ///< `MonsterExperienceGroup` 순서(빠름 · 보통 · 느림)
     };
 

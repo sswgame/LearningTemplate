@@ -256,6 +256,73 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DownSlashBouncesOffTheEnemy )
     test._manager.endPlay();
 }
 
+/** @brief [MetroidvaniaGameModeTest] 문장의 도구는 바라보는 쪽 적을 맞히고 수가 줄며, 속마음은 곁의 적에게서 듣고 잠시 뒤 지워진다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, CrestToolHitsAheadAndListeningReadsAThought )
+{
+    MetroidvaniaDirectorTest test;
+    string                   directorXML( kMetroidvaniaDirectorXML );
+    directorXML.insert( directorXML.find( "_enemyStartup=" ), "_enemyReach=\"0.1\" " );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "boss=\"true\"" ), "thought=\"the bell\" " );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ), "<Crest id=\"wanderer\" tool=\"needle\"/><Tool id=\"needle\" damage=\"1\" range=\"30\" ammo=\"2\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 2, test._pGameMode->getToolAmmo() );
+    test.run( 2 );
+
+    MetroidvaniaPlayerCommand command;
+    command._bToolPressed   = SW_TRUE;
+    command._bListenPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( command ) );
+    test.run( 3 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getToolAmmo() );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getToolHitCount() );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getThoughtCount() );
+    SW_EXPECT_TRUE( test._pGameMode->getThought() == "the bell" );
+    test.run( 200 ); // 3 초가 지나면 글이 지워진다
+    SW_EXPECT_TRUE( test._pGameMode->getThought().empty() );
+    test._manager.endPlay();
+}
+
+/** @brief [MetroidvaniaGameModeTest] 문장의 배율(피해 · 간격)이 칼에 붙고, 공중 집중을 허락하는 문장은 떠 있는 채로 회복한다 */
+SW_TEST_CASE( MetroidvaniaGameModeTest, CrestScalesTheSwingAndAllowsAirFocus )
+{
+    MetroidvaniaDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kMetroidvaniaDirectorXML ) );
+    string catalogXML( kMetroidvaniaDirectorCatalogXML );
+    catalogXML.insert( catalogXML.find( "</Metroidvania>" ),
+                       "<Rules soulPerHit=\"50\" focusCost=\"33\" focusTime=\"0.05\"/><Crest id=\"reaper\" damageScale=\"0.5\" intervalScale=\"10\" airFocus=\"true\"/>" );
+    SW_REQUIRE_TRUE( test._catalog.loadFromDetachedText( catalogXML, "MetroidvaniaGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 3 );
+
+    MetroidvaniaPlayerCommand attack;
+    attack._bAttackPressed = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) );
+    test.run( 30 );
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( attack ) ); // 간격 10 배라 아직 칠 수 없다
+    test.run( 3 );
+    SW_EXPECT_NEAR( 5.0f, test._pGameMode->getEnemies()[0]._duelist.getHealthMachine().getHealth(), 0.01f );
+
+    MetroidvaniaPlayerCommand jump;
+    jump._bJumpPressed = SW_TRUE;
+    jump._bJumpHeld    = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( jump ) );
+    test.run( 3 );
+    SW_REQUIRE_TRUE( test._pGameMode->getMotor().isGrounded() == false );
+    MetroidvaniaPlayerCommand focus;
+    focus._bFocusHeld = SW_TRUE;
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( focus ) );
+    test.run( 6 );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getFocusCount() );
+    test._manager.endPlay();
+}
+
 /** @brief [MetroidvaniaGameModeTest] 보스에게 맞아 죽으면 기다린 뒤 쉰 곳에서 되살아나고 보스는 그대로 서 있다 */
 SW_TEST_CASE( MetroidvaniaGameModeTest, DeathReturnsToTheRestedSite )
 {

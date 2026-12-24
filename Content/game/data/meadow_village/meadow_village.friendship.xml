@@ -2,7 +2,7 @@
 <!-- 초원 마을(minigames/meadow_village)의 호감도 — 생물 하나가 공유 평판의 세력 하나(creature.<종 id>, 키트 접두). -->
 <ReputationCatalog>
   <!-- 선물은 하루 한 번 · 주 두 번(스타듀 밸리), 하루 이틀 안 돌보면 식고(idleOnly), 싫어하는 선물(통나무)은 깎는다. -->
-  <Faction id="creature.sprout" min="0" max="1000" start="0" decay="2" idleOnly="true">
+  <Faction id="creature.sprout" min="0" max="1000" start="0" decay="2" idleOnly="true" birthday="8" birthdayScale="8">
     <Tier name="Stranger" min="0"/><Tier name="Friend" min="50"/>
     <Activity id="talk" points="5" perDay="1"/>
     <Activity id="gift" points="10" perDay="1" perWeek="2"/>
@@ -11,5 +11,19 @@
     <Activity id="together" points="2" perDay="1"/>
     <Taste item="herb_wild" points="30"/>
     <Taste item="wood_log" points="-10"/>
+  </Faction>
+  <!-- 하우징 입주 NPC(housingparts.xml 의 Resident) -->
+  <Faction id="resident.willow" min="0" max="1000" start="0">
+    <Tier name="Stranger" min="0"/><Tier name="Friend" min="20"/>
+    <Activity id="talk" points="5" perDay="1"/>
+    <Activity id="gift" points="10" perDay="1"/>
+    <Activity id="together" points="2" perDay="1"/>
+    <Taste item="herb_wild" points="30"/>
+  </Faction>
+  <Faction id="resident.bramble" min="0" max="1000" start="0">
+    <Tier name="Stranger" min="0"/><Tier name="Friend" min="20"/>
+    <Activity id="talk" points="5" perDay="1"/>
+    <Activity id="gift" points="10" perDay="1"/>
+    <Taste item="wood_plank" points="20"/>
   </Faction>
 </ReputationCatalog>

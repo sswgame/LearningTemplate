@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
+#include "Engine/Rendering/Visual/2D/SpriteFlashComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -178,6 +179,25 @@ SW_TEST_CASE( OverworldGameModeTest, WarpArrivalPlacesTheHeroOnlyOnItsMapsWalkab
     SW_EXPECT_EQUAL( 1, town._pGameMode->getHeroTileX() );
     SW_EXPECT_EQUAL( 2, town._pGameMode->getHeroTileY() );
     SW_EXPECT_FALSE( town._pGameMode->isHeroWalking() );
+    town._manager.endPlay();
+}
+
+/** @brief [OverworldGameModeTest] 타격 번쩍임만 단 표적(허수아비)도 상호작용 상대라 선 칸에 걸어 들어가지 못한다 */
+SW_TEST_CASE( OverworldGameModeTest, FlashTargetBlocksItsTile )
+{
+    using Internal = TestOverworldGameModeInternal;
+    SW_EXPECT_LOG( "OverworldGameMode.WarpTargetNotWalkable" );
+    Internal::Town town;
+    SW_REQUIRE_TRUE( town.build() );
+    GameObject* pTarget = town._manager.createGameObject( hashed_string( "Scarecrow" ) );
+    SW_REQUIRE_NOT_NULL( pTarget );
+    SceneComponent* pSpot = pTarget->addComponent<SceneComponent>();
+    SW_REQUIRE_NOT_NULL( pSpot );
+    SW_REQUIRE_NOT_NULL( pTarget->addComponent<SpriteFlashComponent>() );
+    pSpot->teleportTo( float3{ 1.5f, -0.5f, 0.0f } ); // 칸 (1, 0)
+    town._manager.beginPlay();
+    SW_REQUIRE_TRUE( town._pGameMode->isStarted() );
+    SW_EXPECT_FALSE( town._pGameMode->arriveAt( Internal::kMapPath, int2{ 1, 0 } ) );
     town._manager.endPlay();
 }
 

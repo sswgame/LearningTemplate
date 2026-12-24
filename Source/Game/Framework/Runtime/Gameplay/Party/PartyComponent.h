@@ -77,6 +77,10 @@ namespace sw
         AssetRef<PrefabAsset> _aiPrefab;
         PROPERTY( Tooltip = "Effect the member keeps on its owner (give it a short duration: it is applied again while the member is out)" )
         CatalogKey<AbilityEffectDef> _buffEffect{};
+        PROPERTY( Tooltip = "Condition for the co-op skill (reputationTier(x) >= n); empty is always" )
+        string _coopWhen{};
+        PROPERTY( Tooltip = "Co-op skill effect kept on the owner while the member is out and the co-op condition holds (short duration, grants abilities)" )
+        CatalogKey<AbilityEffectDef> _coopEffect{};
     };
 
     /** @brief 영입한 일원 하나의 상태입니다. 세이브에 실립니다. */
@@ -146,9 +150,12 @@ namespace sw
         int32 evaluateLeave();
         /**
          * @brief 편성에 든 일원마다 일원 id 와 같은 세력의 `together` 활동을 @p day 날에 합니다(Dragon Age 의 동행 승인처럼 함께 다니면 쌓인다).
-         * @details 평판 컴포넌트가 없거나 그 일원의 세력 · 활동이 데이터에 없으면 아무것도 하지 않습니다. 게임 스레드에서 부릅니다.
+         * @details 평판 컴포넌트가 없거나 그 일원의 세력 · 활동이 데이터에 없으면 아무것도 하지 않습니다. 게임 스레드나, 이 오브젝트를 읽는 컴포넌트가 돌지 않는 틱 그룹의 디렉터가 부릅니다.
+         *          날은 월드 시계의 날이고, 시계가 없는 판(아레나)은 함께 싸운 웨이브 번호입니다.
          */
         void shareDay( int32 day );
+        /** @brief 일원 @p id 의 협동 기술 조건(`_coopWhen`)이 지금 참인지입니다. 모르는 id 와 틀린 조건 글은 false 입니다. */
+        bool isCoopReady( const hashed_string& id ) const;
 
         const PartyMemberDef*      findDefinition( const hashed_string& id ) const;
         const PartyMember*         findMember( const hashed_string& id ) const;
@@ -170,6 +177,7 @@ namespace sw
         {
             ConditionExpr _recruitCondition{};
             ConditionExpr _leaveCondition{};
+            ConditionExpr _coopCondition{};
             bool          _bValid{ false };
         };
 

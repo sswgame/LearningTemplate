@@ -14,6 +14,12 @@
 	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="60"/>
 	<Expect watch="ActionPlatformer.Lives" equals="3"/>
 	<Expect watch="ActionPlatformer.Checkpoint" equals="-1"/>
+	<!-- 지점이 없는 판이다 — 머리 위 턱(x 1..4)의 겉면에 갈고리를 걸고 뗀다 -->
+	<Press slot="Key.F"/>
+	<WaitUntil watch="ActionPlatformer.MoveMode" is="Grapple" timeoutFrames="30"/>
+	<Release slot="Key.F"/>
+	<WaitUntil watch="ActionPlatformer.MoveMode" is="Normal" timeoutFrames="30"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="60"/>
 	<!-- 오른쪽으로 달린다 — 길 위의 비밀을 줍는다 -->
 	<Press slot="Key.D"/>
 	<WaitUntil watch="ActionPlatformer.Secrets" equals="1" timeoutFrames="120"/>

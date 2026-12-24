@@ -179,6 +179,10 @@ namespace sw
         vector<CreatureTownRaisingInput> _listRaisingInput{};
         PROPERTY( Category = "Input", DisplayName = "Invite Action", Tooltip = "InputMap action that invites the next party member whose conditions hold; empty is none" )
         hashed_string _inviteAction{};
+        PROPERTY( Category = "Input", DisplayName = "Inherit Action", Tooltip = "InputMap action that starts the next generation with the partner; empty is none" )
+        hashed_string _inheritAction{};
+        PROPERTY( Category = "Input", DisplayName = "Inherit Partner", Tooltip = "Object whose raising subject is the other parent" )
+        hashed_string _inheritPartner{};
 
         PROPERTY( Transient )
         SimulationViewSync<hashed_string> _objectViews; ///< 타일 번호(y × 너비 + x) → 오브젝트 id(빈 셀이면 빈 id)
@@ -260,6 +264,9 @@ namespace sw
             if ( pRaising != nullptr && input.wasActionTriggered( raisingInput._action ) )
                 (void)pRaising->perform( raisingInput._activity ); // 거절은 상태로 보인다(칸 · 부상)
         }
+        const bool bInherit = _inheritAction.empty() == false && input.wasActionTriggered( _inheritAction );
+        if ( pRaising != nullptr && bInherit )
+            (void)pRaising->inheritByName( _inheritPartner ); // 상대가 없으면 아무 일도 없다
         PartyComponent* const pParty  = pPlayer->getComponent<PartyComponent>();
         const bool            bInvite = _inviteAction.empty() == false && input.wasActionTriggered( _inviteAction );
         if ( pParty != nullptr && bInvite )

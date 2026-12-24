@@ -1044,6 +1044,7 @@ namespace sw
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::MaterialGlobalWeather ), _state._materialGlobals._weather );
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::MaterialGlobalRain ), _state._materialGlobals._rain );
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::MaterialGlobalEnvironment ), _state._materialGlobals._environment );
+        context._passValues.setFloat4( engineConstantNames().get( EngineConstant::MaterialGlobalWind ), _state._materialGlobals._wind );
         context._passValues.setFloat( engineConstantNames().get( EngineConstant::PreviousEnvironmentTime ), _state._previousEnvironmentTime );
         context._passValues.setMatrix( engineConstantNames().get( EngineConstant::RainOcclusionViewProj ), _state._rainOcclusion.getViewProjection() );
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::RainOcclusionParams ), _state._rainOcclusion.getShaderParams() );

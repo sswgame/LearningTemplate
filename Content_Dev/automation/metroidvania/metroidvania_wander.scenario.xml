@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  2D 탐험 액션의 곁가지 — 게시판 의뢰(x 4) → 허물 처치 → 보상(통화 · 나침반) → 쉬며 지도 사기 → 문장 갈아 끼기 → 속마음 듣기 → 도구 던지기 → 연속 도전(x 7.2).
+  플레이어와 같은 입력만 쓴다. 자리: 시작 · 쉬는 곳 2.5, 게시판 4, 도전 제단 7.2, 허물 9(체력 100, 칼 50, 바늘 25).
+  실행: App -scenario=dev/automation/metroidvania/metroidvania_wander.scenario.xml -unattended
+-->
+<Scenario name="game.metroidvania.metroidvania_wander" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="metroidvania"/>
+	<WaitUntil watch="Minigame.Active" is="metroidvania" timeoutWall="60"/>
+	<WaitUntil watch="Metroidvania.VisitedAreas" equals="1" timeoutFrames="120"/>
+	<Expect watch="Metroidvania.ToolAmmo" equals="3"/>
+	<!-- 게시판에서 의뢰를 받는다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="3.7" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<AdvanceSimulation frames="15"/> <!-- 달리던 몸이 선다 -->
+	<Action name="Metroidvania.Use"/>
+	<AdvanceSimulation frames="3"/>
+	<ExpectLog id="Metroidvania.QuestTaken" count="1"/>
+	<!-- 허물을 두 번 베고 돌아가 보상을 받는다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="7.1" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<Action name="Metroidvania.Attack"/>
+	<AdvanceSimulation frames="30"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.Currency" equals="5" timeoutFrames="60"/>
+	<Press slot="Key.A"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atMost="4.3" timeoutFrames="120"/>
+	<Release slot="Key.A"/>
+	<AdvanceSimulation frames="15"/>
+	<Action name="Metroidvania.Use"/>
+	<WaitUntil watch="Metroidvania.QuestsDone" equals="1" timeoutFrames="30"/>
+	<Expect watch="Metroidvania.Currency" equals="15"/>
+	<Expect watch="Metroidvania.CompassShows" equals="0"/> <!-- 지도를 아직 사지 않았다 -->
+	<!-- 쉬면 지도를 사고(5) 나침반이 방을 보인다. 문장을 갈아 끼면 도구와 수가 바뀐다 -->
+	<Press slot="Key.A"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atMost="2.9" timeoutFrames="120"/>
+	<Release slot="Key.A"/>
+	<AdvanceSimulation frames="15"/>
+	<Action name="Metroidvania.Use"/>
+	<WaitUntil watch="Metroidvania.CompassShows" equals="1" timeoutFrames="30"/>
+	<Expect watch="Metroidvania.Currency" equals="10"/>
+	<!-- 가진 부적은 얻은 순서(husk_charm, compass)다. 다음 것을 골라 나침반만 벗고 다시 낀다 -->
+	<Action name="Metroidvania.CharmNext"/>
+	<WaitUntil watch="Metroidvania.CharmCursor" equals="1" timeoutFrames="30"/>
+	<Action name="Metroidvania.Charm"/>
+	<WaitUntil watch="Metroidvania.CompassShows" equals="0" timeoutFrames="30"/>
+	<Action name="Metroidvania.Charm"/>
+	<WaitUntil watch="Metroidvania.CompassShows" equals="1" timeoutFrames="30"/>
+	<Action name="Metroidvania.Crest"/>
+	<WaitUntil watch="Metroidvania.Crest" equals="1" timeoutFrames="30"/>
+	<Expect watch="Metroidvania.ToolAmmo" equals="2"/>
+	<Action name="Metroidvania.Crest"/>
+	<WaitUntil watch="Metroidvania.Crest" equals="0" timeoutFrames="30"/>
+	<Expect watch="Metroidvania.ToolAmmo" equals="3"/>
+	<!-- 되살아난 허물 쪽으로 가 속마음을 듣고 바늘을 던진다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="5.2" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<AdvanceSimulation frames="15"/>
+	<Action name="Metroidvania.Listen"/>
+	<WaitUntil watch="Metroidvania.Thoughts" equals="1" timeoutFrames="30"/>
+	<Action name="Metroidvania.Tool"/>
+	<WaitUntil watch="Metroidvania.ToolHits" equals="1" timeoutFrames="30"/>
+	<Expect watch="Metroidvania.ToolAmmo" equals="2"/>
+	<!-- 제단에서 연속 도전: 두 판(첫 판은 바늘에 깎인 허물 75)을 쉬지 않고 이긴다 -->
+	<Press slot="Key.D"/>
+	<WaitUntil watch="Metroidvania.PlayerX" atLeast="6.8" timeoutFrames="120"/>
+	<Release slot="Key.D"/>
+	<AdvanceSimulation frames="15"/>
+	<Action name="Metroidvania.Use"/>
+	<AdvanceSimulation frames="3"/>
+	<ExpectLog id="Metroidvania.RushStarted" count="1"/>
+	<Action name="Metroidvania.Attack"/>
+	<AdvanceSimulation frames="30"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.RushRound" equals="1" timeoutFrames="60"/>
+	<AdvanceSimulation frames="30"/>
+	<Action name="Metroidvania.Attack"/>
+	<AdvanceSimulation frames="30"/>
+	<Action name="Metroidvania.Attack"/>
+	<WaitUntil watch="Metroidvania.RushesCleared" equals="1" timeoutFrames="60"/>
+	<Expect watch="Metroidvania.Currency" equals="40"/> <!-- 10 + 허물 두 번 5 씩 + 도전 보상 20 -->
+	<Pass/>
+</Scenario>

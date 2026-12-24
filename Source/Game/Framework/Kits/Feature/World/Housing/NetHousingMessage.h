@@ -121,8 +121,8 @@ namespace sw
     /** @brief 하우징 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetHousingMessage
     {
-        /** @brief 클라이언트 → 서버. 편집 요청 — 요청 번호(varuint) · 부지 id 해시(varuint) · 종류(3 비트) · 종류마다의 날 값. */
-        using Edit = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kBurst>; ///< 변환을 칸 선언(`HousingTransformNetState`)으로 쓴다
+        /** @brief 클라이언트 → 서버. 편집 요청 — 요청 번호(varuint) · 부지 id 해시(varuint) · 종류(4 비트) · 종류마다의 날 값. */
+        using Edit = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, 1>, NetRequestLimit::kBurst>; ///< 변환을 칸 선언(`HousingTransformNetState`)으로 쓴다
         /** @brief 서버 → 요청한 클라이언트. 판정(`HousingReplyBody`). */
         using Reply = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HousingReplyBody>;
         /** @brief 서버 → 클라이언트. 부지 상태 조각(`HousingPlotSnapshotBody`) — 부지 전체를 메시지 하나(64 KB 상한)가 아니라 조각으로 나눠 보낸다. */
@@ -131,7 +131,7 @@ namespace sw
          * @brief 서버 → 클라이언트. 부지 델타 — 부지 id 해시 · 주인(2 비트) · 잔액(varint) · 다음 배치 id(varuint) · 사라진 id 수와 id 들(varuint) ·
          *        새로 · 바뀐 배치 수와 배치 들(id · 부품 id 해시 · 부품 판 · x · z · 층 · 요).
          */
-        using PlotDelta = NetMessageDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>; ///< 변환을 칸 선언(`HousingTransformNetState`)으로 쓴다
+        using PlotDelta = NetMessageDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, 1>; ///< 변환을 칸 선언(`HousingTransformNetState`)으로 쓴다. 판 1 은 켬 비트
         /** @brief 클라이언트 → 서버. 부지 상태를 처음부터 다시 달라는 요청(`HousingSnapshotRequestBody`). */
         using SnapshotRequest = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, HousingSnapshotRequestBody>, NetRequestLimit::kPerTick>;
         using Table           = NetWorldMessageTable<NetKitMessageRange::kHousing, Edit, Reply, PlotSnapshot, PlotDelta, SnapshotRequest>;
@@ -147,7 +147,7 @@ namespace sw
         static constexpr int32 kMaxSnapshotBytes   = static_cast<int32>( 4 * constant::memory::kBytesPerMegabyte ); ///< 부지 상태 하나의 상한(64 x 64 칸 · 8 층을 꽉 채워도 들어간다). 넘는 전체 크기는 깨진 메시지다
     };
 
-    /** @brief 편집 요청의 종류입니다. 값은 와이어 형식(`Edit` 의 3 비트)이라 바꾸면 `Edit` 의 본문 판을 올린다. */
+    /** @brief 편집 요청의 종류입니다. 값은 와이어 형식(`Edit` 의 4 비트)이라 바꾸면 `Edit` 의 본문 판을 올린다. */
     enum class HousingEditOp : uint8
     {
         Claim = 0, ///< 주인 없는 부지를 차지한다
@@ -156,6 +156,10 @@ namespace sw
         Move,
         Undo,
         Redo,
+        Expand,     ///< 다음 확장 단계를 산다
+        OpenVisit,  ///< 방문을 받는다
+        CloseVisit, ///< 방문을 그만 받는다
+        Visit,      ///< 주인이 아닌 연결의 방문
         Count
     };
 
@@ -288,8 +292,9 @@ namespace sw
             uint64                   _sentOwner{ HousingOwnerID::kNone };
             int64                    _sentFunds{ 0 };
             uint32                   _sentRevision{ 0 };
-            uint8                    _bSent             : 1; ///< 상태를 한 번이라도 보냈다
-            uint8                    _bReachErrorLogged : 1; ///< 위치 조회가 없다는 오류를 남겼다(요청마다 남기지 않는다)
+            uint32                   _sentStateRevision{ 0 }; ///< 델타에 없는 것(크기 · 방문)이 바뀌면 상태를 통째로 보낸다
+            uint8                    _bSent             : 1;  ///< 상태를 한 번이라도 보냈다
+            uint8                    _bReachErrorLogged : 1;  ///< 위치 조회가 없다는 오류를 남겼다(요청마다 남기지 않는다)
             [[maybe_unused]] uint8   _reserved          : 6;
 
             PlotEntry()
@@ -407,6 +412,7 @@ namespace sw
             uint64           _partHash{ 0 };
             uint32           _placementID{ 0 };
             int32            _partVersion{ 0 };
+            bool             _bSwitchedOn{ false };
         };
 
         ENUM()

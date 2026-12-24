@@ -41,6 +41,8 @@
 	<Action name="CreatureTown.Gift"/>
 	<WaitUntil watch="Inventory.ItemCount" target="PlayerController" key="herb_wild" equals="0" timeoutFrames="20"/>
 	<ExpectLog id="CreatureTown.Gift" count="1"/>
+	<Expect watch="Reputation.Value" target="creature.sprout" atLeast="240"/> <!-- 8 일은 새싹이의 생일이라 좋아하는 약초(30)가 8 배다 -->
+
 	<Action name="CreatureTown.Build"/>
 	<WaitUntil watch="CreatureTown.HouseCount" atLeast="1" timeoutFrames="20"/>
 	<ExpectLog id="CreatureTown.HouseBuilt" count="1"/>

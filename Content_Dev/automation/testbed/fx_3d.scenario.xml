@@ -41,6 +41,7 @@
 	<ExpectImagesDiffer first="fx3d_base.ppm" second="fx3d_mirrorbox.ppm" region="0.32,0.15,0.39,0.175" minDiffering="0.5"/>
 	<ExpectImagesDiffer first="fx3d_mirror.ppm" second="fx3d_mirrorbox.ppm" region="0.32,0.15,0.39,0.175" minDiffering="0.5"/>
 	<ExpectImagesDiffer first="fx3d_base.ppm" second="fx3d_sand.ppm" region="0,0.7,1,1" minDiffering="0.5"/>
+	<ExpectImagesDiffer first="fx3d_sand.ppm" second="fx3d_sandstill.ppm" region="0,0.7,1,1" minDiffering="0.05"/> <!-- 모래가 흐른다(흐름 끈 것과 다르다) -->
 	<ExpectImagesDiffer first="fx3d_base.ppm" second="fx3d_foil.ppm" region="0.72,0.3,0.82,0.55" minDiffering="0.8"/>
 	<ExpectImage file="fx3d_mirrorbox.ppm" golden="fx3d_mirrorbox"/>
 	<ExpectImage file="fx3d_sandstill.ppm" golden="fx3d_sandstill"/>

@@ -5,8 +5,11 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Kits/Feature/World/Housing/HousingFurnitureState.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingPartCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
@@ -41,7 +44,7 @@ namespace
             }
             else
             {
-                text.appendFormat( R"(<Part id="bed" name="Bed" prefab="dev/prefabs/housing/bed.prefab.xml" sizeX="2" sizeZ="2" height="0.6" cost="60" version="%#" minLoadVersion="%#" replaces="cot"/>)",
+                text.appendFormat( R"(<Part id="bed" name="Bed" prefab="dev/prefabs/housing/bed.prefab.xml" sizeX="2" sizeZ="2" height="0.6" cost="60" version="%#" minLoadVersion="%#" replaces="cot" function="Bed"/>)",
                                    bedVersion, bedMinLoadVersion );
             }
             text.append( "</HousingPartCatalog>" );
@@ -278,6 +281,66 @@ SW_TEST_CASE( HousingLayoutTest, CostRefundAndSupport )
                                       HousingPlacementMode::Grid ) == HousingPlaceResult::SupportsOthers );
 }
 
+// 꾸밈 점수는 지금 놓인 부품의 합이다 — 치우면 빠지고 되돌리면 돌아온다.
+SW_TEST_CASE( HousingLayoutTest, DecorScoreFollowsPlacements )
+{
+    HousingFixture rig( false, R"(<HousingPartCatalog currency="Gold"><Part id="rug" name="Rug" prefab="r.prefab.xml" layer="Floor" decor="3"/></HousingPartCatalog>)" );
+    SW_EXPECT_EQUAL( 0, rig._layout.computeDecorScore() );
+    SW_REQUIRE_TRUE( rig.place( "rug", 0.5f, 0.5f ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig.place( "rug", 1.5f, 0.5f ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 6, rig._layout.computeDecorScore() );
+    SW_EXPECT_TRUE( rig._layout.remove( rig._layout.getPlacements().front()._placementID ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 3, rig._layout.computeDecorScore() );
+    SW_EXPECT_TRUE( rig._layout.undo() == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 6, rig._layout.computeDecorScore() );
+}
+
+// ---- 부지 구매 · 확장 ----
+
+// 값을 내야 차지하고, 확장은 다음 단계를 사며 공유 땅의 새 칸이 남의 것이면 값도 크기도 그대로다. 넓힌 크기는 세이브를 따라온다.
+SW_TEST_CASE( HousingLayoutTest, BuyingAndExpandingThePlot )
+{
+    HousingFixture rig;
+    rig._settings._price         = 100;
+    rig._settings._listExpansion = { HousingPlotExpansion{ 8, 6, 300 }, HousingPlotExpansion{ 8, 7, 900 } };
+    SW_REQUIRE_TRUE( rig._settings.isExpansionOrdered() );
+    rig._layout.initialize( rig._settings, rig._catalog, rig._wallet );
+    LandRegistry land;
+    land.initialize( 8, 8, 1.0f, AbsolutePosition{} );
+    SW_REQUIRE_TRUE( rig._layout.claimLand( land, int2{ 0, 0 } ) );
+    LandBinding neighbor;
+    neighbor.link( land, int2{ 0, 0 }, hashed_string( "neighbor" ) );
+    SW_REQUIRE_TRUE( neighbor.claimRect( 7, 0, 7, 0, LandClaim::Walkable ) );
+
+    SW_EXPECT_TRUE( rig._layout.buyPlot() == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 900, static_cast<int32>( rig.getFunds() ) );
+    SW_EXPECT_TRUE( rig.place( "floor", 6.5f, 0.5f ) == HousingPlaceResult::OutOfPlot );
+    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::LandTaken );
+    SW_EXPECT_EQUAL( 900, static_cast<int32>( rig.getFunds() ) );
+    SW_EXPECT_EQUAL( 6, rig._layout.getSizeX() );
+
+    neighbor.releaseRect( 7, 0, 7, 0 );
+    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 600, static_cast<int32>( rig.getFunds() ) );
+    SW_EXPECT_EQUAL( 8, rig._layout.getSizeX() );
+    SW_EXPECT_TRUE( rig.place( "floor", 6.5f, 0.5f ) == HousingPlaceResult::Ok );
+    SW_EXPECT_FALSE( neighbor.claimRect( 7, 0, 7, 0, LandClaim::Walkable ) ); // 새 칸은 부지의 것이다
+    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::NotEnoughFunds );
+
+    const vector<uint8> bytes = HousingFixture::save( rig._layout );
+    HousingFixture      loaded;
+    loaded._layout.initialize( rig._settings, loaded._catalog, loaded._wallet );
+    SW_REQUIRE_TRUE( HousingFixture::load( loaded._layout, bytes ) );
+    SW_EXPECT_EQUAL( 8, loaded._layout.getSizeX() );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( loaded._layout.getPlacements().size() ) );
+
+    rig._wallet.setBalance( hashed_string( "Gold" ), 900 );
+    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::Ok );
+    SW_EXPECT_TRUE( rig._layout.expand() == HousingPlaceResult::MaxExpansion );
+    rig._layout.releaseLand();
+    SW_EXPECT_TRUE( neighbor.claimRect( 7, 6, 7, 6, LandClaim::Walkable ) ); // 넓힌 칸까지 돌려놓았다
+}
+
 // ---- 되돌리기 ----
 
 // 이력은 편집의 역이고 값도 그대로 되돌린다. 되돌린 배치는 같은 안정 id 로 돌아온다. 새 편집은 다시 할 것을 버린다.
@@ -439,6 +502,148 @@ SW_TEST_CASE( HousingLayoutTest, RayProjectsOntoTheLevelFloor )
     SW_EXPECT_FALSE( rig._layout.projectRay( origin, float3{ 0.0f, 1.0f, 0.0f }, 0, position ) ); // 바닥이 뒤에 있다
     SW_EXPECT_NEAR( -1.0f, position._x, 1.0e-4f );
     SW_EXPECT_NEAR( -1.0f, position._y, 1.0e-4f );
+}
+
+/** @brief [HousingLayoutTest] 벽으로 닫힌 바닥 덩어리만 방이고, 벽이 하나 빠지면 방이 아니다. 방의 쓰임은 안에 든 가구가 정한다 */
+SW_TEST_CASE( HousingLayoutTest, WallsCloseARoomAndFurnitureNamesIt )
+{
+    HousingFixture rig;
+    rig.layFloors( 4 );
+    uint32 lastWallID = 0;
+    for ( int32 z = 0; z < 4; ++z )
+    {
+        for ( int32 x = 0; x < 4; ++x )
+        {
+            const bool bEdgeX = x == 0 || x == 3;
+            const bool bEdgeZ = z == 0 || z == 3;
+            if ( bEdgeX == false && bEdgeZ == false )
+                continue;
+            const HousingCandidate wall = HousingFixture::makeCandidate( "wall", static_cast<float32>( x ) + 0.5f, static_cast<float32>( z ) + 0.5f, 0, 0.0f );
+            SW_REQUIRE_TRUE( rig._layout.place( wall, lastWallID ) == HousingPlaceResult::Ok );
+        }
+    }
+    SW_REQUIRE_TRUE( rig.place( "bed", 2.0f, 2.0f ) == HousingPlaceResult::Ok );
+    vector<HousingRoom> listRoom;
+    rig._layout.computeRooms( listRoom );
+    SW_REQUIRE_TRUE( listRoom.size() == 1 );
+    SW_EXPECT_EQUAL( 4, listRoom[0]._cellCount );
+    SW_EXPECT_EQUAL( 5u, static_cast<uint32>( listRoom[0]._listPlacementID.size() ) ); // 안쪽 바닥 4 + 침대
+    SW_EXPECT_TRUE( listRoom[0].hasFunction( HousingFurnitureFunction::Bed ) );
+    SW_EXPECT_FALSE( listRoom[0].hasFunction( HousingFurnitureFunction::Storage ) );
+    SW_REQUIRE_TRUE( rig._layout.remove( lastWallID ) == HousingPlaceResult::Ok ); // 모서리 벽 — 대각선은 새지 않는다
+    rig._layout.computeRooms( listRoom );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listRoom.size() ) );
+    const HousingPlacement* pSide = rig._layout.findPlacement( lastWallID - 1 ); // 아래 변의 벽
+    SW_REQUIRE_TRUE( pSide != nullptr );
+    SW_REQUIRE_TRUE( rig._layout.remove( pSide->_placementID ) == HousingPlaceResult::Ok );
+    rig._layout.computeRooms( listRoom );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listRoom.size() ) );
+}
+
+/** @brief [HousingLayoutTest] 재료가 드는 부품은 가방에서 쓰고, 치우면 회수 비율만큼(내림) 돌려받으며, 되돌리기가 같은 양을 되돌린다 */
+SW_TEST_CASE( HousingLayoutTest, MaterialsAreSpentRefundedAndUndone )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="wood" name="Wood" maxStack="20"/></ItemCatalog>)", "test" ) );
+    HousingPartCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
+        R"(<HousingPartCatalog currency="Gold"><Part id="floor" name="Floor" prefab="p.prefab.xml" layer="Floor" cost="5" refundRatio="0.5"><Material item="wood" count="3"/></Part></HousingPartCatalog>)", "test" ) );
+    Wallet          wallet;
+    HousingLayout   layout;
+    HousingPlotDesc settings;
+    settings._plotID = hashed_string( "shed" );
+    layout.initialize( settings, catalog, wallet );
+    wallet.setBalance( hashed_string( "Gold" ), 100 );
+    const HousingCandidate floor = HousingFixture::makeCandidate( "floor", 0.5f, 0.5f, 0, 0.0f );
+    uint32                 id    = 0;
+    SW_EXPECT_TRUE( layout.place( floor, id ) == HousingPlaceResult::NotEnoughMaterials ); // 가방이 없다
+    Inventory bag{ items, 4 };
+    layout.bindMaterialBag( &bag );
+    SW_EXPECT_TRUE( layout.place( floor, id ) == HousingPlaceResult::NotEnoughMaterials );
+    SW_EXPECT_EQUAL( 100, static_cast<int32>( wallet.getBalance( hashed_string( "Gold" ) ) ) ); // 거절은 돈도 그대로다
+    SW_EXPECT_EQUAL( 5, bag.addItem( hashed_string( "wood" ), 5 ) );
+    SW_REQUIRE_TRUE( layout.place( floor, id ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 2, bag.getItemCount( hashed_string( "wood" ) ) );
+    SW_REQUIRE_TRUE( layout.remove( id ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 3, bag.getItemCount( hashed_string( "wood" ) ) ); // 3 의 절반을 내리면 1
+    SW_REQUIRE_TRUE( layout.undo() == HousingPlaceResult::Ok );         // 치우기의 역 — 돌려받은 1 을 다시 낸다
+    SW_EXPECT_EQUAL( 2, bag.getItemCount( hashed_string( "wood" ) ) );
+    SW_REQUIRE_TRUE( layout.undo() == HousingPlaceResult::Ok ); // 놓기의 역 — 낸 3 을 모두 돌려받는다
+    SW_EXPECT_EQUAL( 5, bag.getItemCount( hashed_string( "wood" ) ) );
+}
+
+/** @brief [HousingFurnitureStateTest] 조명은 켜고 끄고, 앉은 좌석 · 내용 있는 보관함은 치우지 못하며, 침대는 닫힌 방 안에서만 쉰다 */
+SW_TEST_CASE( HousingFurnitureStateTest, FurnitureDoesItsJobAndBlocksRemovalWhileInUse )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="wood" name="Wood" maxStack="20"/></ItemCatalog>)", "test" ) );
+    HousingFixture rig( false, R"(<HousingPartCatalog currency="Gold">
+        <Part id="floor" name="Floor" prefab="p.prefab.xml" layer="Floor"/>
+        <Part id="lamp" name="Lamp" prefab="p.prefab.xml" prefabOn="q.prefab.xml" function="Light"/>
+        <Part id="chair" name="Chair" prefab="p.prefab.xml" function="Seat"/>
+        <Part id="chest" name="Chest" prefab="p.prefab.xml" function="Storage" storageSlots="2"/>
+        <Part id="bed" name="Bed" prefab="p.prefab.xml" function="Bed"/>
+    </HousingPartCatalog>)" );
+    rig.layFloors( 2 );
+    uint32 lampID  = 0;
+    uint32 seatID = 0;
+    uint32 chestID = 0;
+    uint32 bedID   = 0;
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "lamp", 0.5f, 0.5f, 0, 0.0f ), lampID ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "chair", 1.5f, 0.5f, 0, 0.0f ), seatID ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "chest", 0.5f, 1.5f, 0, 0.0f ), chestID ) == HousingPlaceResult::Ok );
+    SW_REQUIRE_TRUE( rig._layout.place( HousingFixture::makeCandidate( "bed", 1.5f, 1.5f, 0, 0.0f ), bedID ) == HousingPlaceResult::Ok );
+    HousingFurnitureState furnitureState;
+    SW_EXPECT_TRUE( furnitureState.use( rig._layout, lampID, 1 ) == HousingUseResult::Ok );
+    SW_EXPECT_TRUE( rig._layout.findPlacement( lampID )->_bSwitchedOn );
+    SW_EXPECT_TRUE( furnitureState.use( rig._layout, bedID, 1 ) == HousingUseResult::NotInRoom ); // 벽이 없다
+
+    SW_EXPECT_TRUE( furnitureState.use( rig._layout, seatID, 1 ) == HousingUseResult::Ok );
+    SW_EXPECT_TRUE( rig._layout.remove( seatID ) == HousingPlaceResult::InUse );
+    SW_EXPECT_TRUE( furnitureState.use( rig._layout, seatID, 1 ) == HousingUseResult::Ok ); // 일어난다
+    SW_EXPECT_TRUE( rig._layout.remove( seatID ) == HousingPlaceResult::Ok );
+
+    Inventory bag{ items, 4 };
+    SW_EXPECT_EQUAL( 5, bag.addItem( hashed_string( "wood" ), 5 ) );
+    SW_EXPECT_TRUE( furnitureState.deposit( rig._layout, items, chestID, bag, hashed_string( "wood" ), 4 ) == HousingUseResult::Ok );
+    SW_EXPECT_EQUAL( 4, furnitureState.getStoredItemCount() );
+    SW_EXPECT_TRUE( rig._layout.remove( chestID ) == HousingPlaceResult::InUse );
+    SW_EXPECT_TRUE( furnitureState.withdraw( rig._layout, chestID, bag, hashed_string( "wood" ), 4 ) == HousingUseResult::Ok );
+    SW_EXPECT_EQUAL( 5, bag.getItemCount( hashed_string( "wood" ) ) );
+    SW_EXPECT_TRUE( rig._layout.remove( chestID ) == HousingPlaceResult::Ok );
+}
+
+/** @brief [HousingLayoutTest] 입주 NPC 는 꾸밈 조건을 넘는 침실 하나를 차지하고, 펫 조건이 있으면 파티에 그 펫이 있어야 온다 */
+SW_TEST_CASE( HousingLayoutTest, ResidentsMoveIntoFittingBedrooms )
+{
+    HousingFixture rig( false, R"(<HousingPartCatalog currency="Gold">
+        <Part id="floor" name="Floor" prefab="p.prefab.xml" layer="Floor" decor="1"/>
+        <Part id="wall" name="Wall" prefab="p.prefab.xml" layer="Structure"/>
+        <Part id="bed" name="Bed" prefab="p.prefab.xml" function="Bed"/>
+        <Resident id="picky" name="Picky" minDecor="100"/>
+        <Resident id="keeper" name="Keeper" requiresPet="pet.a"/>
+        <Resident id="guest" name="Guest" minDecor="1"/>
+    </HousingPartCatalog>)" );
+    rig.layFloors( 3 );
+    for ( int32 z = 0; z < 3; ++z )
+    {
+        for ( int32 x = 0; x < 3; ++x )
+        {
+            const bool bMiddle = x == 1 && z == 1;
+            if ( bMiddle == false )
+                SW_REQUIRE_TRUE( rig.place( "wall", static_cast<float32>( x ) + 0.5f, static_cast<float32>( z ) + 0.5f ) == HousingPlaceResult::Ok );
+        }
+    }
+    vector<const HousingResidentDef*> listResident;
+    rig._layout.computeResidents( {}, listResident );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listResident.size() ) ); // 침대가 없다
+    SW_REQUIRE_TRUE( rig.place( "bed", 1.5f, 1.5f ) == HousingPlaceResult::Ok );
+    rig._layout.computeResidents( {}, listResident );
+    SW_REQUIRE_TRUE( listResident.size() == 1 );
+    SW_EXPECT_TRUE( listResident[0]->_id == hashed_string( "guest" ) );
+    rig._layout.computeResidents( { hashed_string( "pet.a" ) }, listResident );
+    SW_REQUIRE_TRUE( listResident.size() == 1 ); // 침실 하나에 한 명 — 카탈로그 앞의 keeper 가 차지한다
+    SW_EXPECT_TRUE( listResident[0]->_id == hashed_string( "keeper" ) );
 }
 
 SW_TEST_FILE_END()
