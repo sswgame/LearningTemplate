@@ -46,6 +46,8 @@ namespace sw
         void advance( Scene& scene );
         /** @brief 링크가 올려 들고 있는 세계 수입니다. */
         uint32 getHeldWorldCount() const { return static_cast<uint32>( _listHeld.size() ); }
+        /** @brief @p object 가 든 세계(하위 레벨 이름)입니다. 적힌 소속(`SceneWorldMemberComponent`)이 없으면 지은 하위 레벨이고, 비면 바탕 씬입니다. */
+        string findWorld( const GameObject& object ) const;
 
     private:
         /** @brief 원천 하나 — 자리와 든 세계입니다. 프레임 안에서만 씁니다. */
@@ -79,7 +81,6 @@ namespace sw
             uint16 _clock{ 0 };
         };
 
-        string findWorld( const GameObject& object ) const;
         /** @brief 남는 세계에서 돌아가는 링크(씬 없이 세계 이름만 든 것)의 세계를 함께 남긴다. */
         void keepReturnWorlds();
         /** @brief 세계마다 시계를 두고 앵커와 넘어온 오브젝트를 그 시계에 건다. */

@@ -1,7 +1,7 @@
 /**
  * @file SceneWorldMemberComponent.h
  * @brief 링크를 넘어 다른 세계에 선 오브젝트가 지금 든 세계입니다.
- * @details 세계(하위 레벨)에 저작한 오브젝트는 앵커의 자식이라 소속이 트리에서 나온다. 넘어간 몸은 앵커의 자식이 아니므로 `SceneLinkComponent::traverse` 가 이 컴포넌트에 적는다.
+ * @details 세계(하위 레벨)에 저작한 오브젝트는 앵커의 자식이라 소속이 트리에서 나온다. 넘어간 몸은 앵커의 자식이 아니므로 넘긴 쪽(링크 · 영역 선포)이 `assign` 으로 적는다.
  *          컴포넌트 상태라 세이브 · 스냅숏에 실리고 몸과 함께 사라진다(언리얼 액터의 `ULevel` 소속 자리).
  */
 #pragma once
@@ -15,6 +15,8 @@
 
 namespace sw
 {
+    class GameObject;
+
     /**
      * @class SceneWorldMemberComponent
      * @brief 파일 머리말 참고.
@@ -31,6 +33,9 @@ namespace sw
         {
         }
         ~SceneWorldMemberComponent() override = default;
+
+        /** @brief @p object 가 든 세계를 적습니다(컴포넌트가 없으면 더한다). 링크를 넘기거나 영역에 들이는 쪽이 부릅니다. 읽기는 `SceneLinkSubsystem::findWorld` 입니다. */
+        static void assign( GameObject& object, string_view worldName );
 
         /** @brief 든 세계(하위 레벨 이름)입니다. 비면 바탕 씬입니다. */
         const string& getWorldName() const { return _worldName; }

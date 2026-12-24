@@ -220,6 +220,41 @@ SW_TEST_CASE( SceneLinkSubsystemTest, SignificanceReachesThroughOpenLink )
     SW_EXPECT_EQUAL( 1u, pSignificance->getTier() ); // 링크가 다시 넣지 않으면 곧장 잰 거리다
 }
 
+/** @brief [SceneLinkSubsystemTest] 링크가 하나도 없어도(영역 선포의 새 세계) 보는 자가 든 세계의 환경을 켠다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, EnvironmentFollowsViewerWithoutLinks )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    const string                             environment = "<SceneComponent _localID=\"1\" /><SceneWorldEnvironmentComponent _localID=\"2\" />";
+    const string                             arena       = test::makeSceneObjectsXML( "Arena", { Util::makeObject( "1", "Sun", environment, "false" ) } );
+    const string                             host        = test::makeSceneObjectsXML(
+        "Host", { Util::makeObject( "1", "Viewer", "<SceneComponent _localID=\"1\" /><SignificanceSourceComponent _localID=\"2\" />" ), Util::makeObject( "2", "Sun", environment ) } );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "arena.scene.xml" ), arena ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "host.scene.xml" ), host ).has_value() );
+    SceneDocument document{};
+    SW_REQUIRE_TRUE( document.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( document ) );
+    GameObjectManager&                      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem&                 subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    const SceneSubLevelSubsystem::Placement placement{ float3{ 200.0f, 0.0f, 0.0f }, float3{} };
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Arena", test::ScopedScratchDomain::makeID( "arena.scene.xml" ).str(), placement ) );
+    Util::step( scene );
+    Util::step( scene );
+    const GameObject* pSun      = objects.findGameObjectByName( hashed_string( "Sun" ) );
+    const GameObject* pArenaSun = objects.findGameObjectByName( hashed_string( "Arena/Sun" ) );
+    GameObject*       pViewer   = objects.findGameObjectByName( hashed_string( "Viewer" ) );
+    SW_REQUIRE_TRUE( pSun != nullptr && pArenaSun != nullptr && pViewer != nullptr );
+    SW_EXPECT_TRUE( pSun->isActiveSelf() );
+    SW_EXPECT_FALSE( pArenaSun->isActiveSelf() );
+
+    SceneWorldMemberComponent::assign( *pViewer, "Arena" );
+    objects.mergePendingAdds();
+    Util::step( scene );
+    SW_EXPECT_TRUE( pArenaSun->isActiveSelf() );
+    SW_EXPECT_FALSE( pSun->isActiveSelf() );
+}
+
 /** @brief [SceneLinkSubsystemTest] 링크 밖에서 선 세계(세이브 복원)를 이어받아 멀어지면 놓는다 */
 SW_TEST_CASE( SceneLinkSubsystemTest, RestoredWorldIsAdopted )
 {

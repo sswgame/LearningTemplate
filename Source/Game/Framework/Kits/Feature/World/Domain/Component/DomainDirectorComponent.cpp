@@ -8,8 +8,10 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/World/Link/SceneLinkSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
+#include "Engine/World/Object/Component/SceneWorldMemberComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -229,13 +231,16 @@ namespace sw
             const bool bCandidate = bInRange && bTaken == false;
             if ( bCandidate == false || _tree.canClaim( domain._serial, pObject->getHandle() ) == false )
                 continue;
-            _tree.claim( domain._serial, pObject->getHandle(), position );
+            _tree.claim( domain._serial, pObject->getHandle(), position, manager.getSubsystem<SceneLinkSubsystem>().findWorld( *pObject ) );
             if ( domain._mode != DomainMode::NewWorld )
                 continue;
             // shortcut: 시전자보다 낮은 참가자는 시전자 높이에 놓는다(새 세계 바닥 밑 방지). 높이차가 있는 장소를 세계로 쓰면 지면 투사로 바꾼다
             float3 offset = position - castPosition;
             offset._y     = MathUtil::max( offset._y, 0.0f );
             moveTo( manager, *pObject, domain._center + offset );
+            fixed_string<constant::buffer::kMax64> name;
+            formatSubLevelName( domain._serial, name );
+            SceneWorldMemberComponent::assign( *pObject, name.c_str() );
         }
         domain._phase = DomainPhase::Open;
     }
@@ -263,7 +268,7 @@ namespace sw
             if ( domain._bExitAllowed )
             {
                 if ( domain._mode == DomainMode::NewWorld )
-                    moveTo( manager, *pObject, member._returnPosition );
+                    sendBack( manager, *pObject, member );
                 _tree.removeMember( serial, member._object );
                 continue;
             }
@@ -289,7 +294,7 @@ namespace sw
                 {
                     GameObject* const pObject = manager.resolveGameObject( member._object );
                     if ( pObject != nullptr && _tree.findWorld( member._object ) == closing )
-                        moveTo( manager, *pObject, member._returnPosition );
+                        sendBack( manager, *pObject, member );
                 }
                 SceneSubLevelSubsystem&                subLevels = manager.getSubsystem<SceneSubLevelSubsystem>();
                 fixed_string<constant::buffer::kMax64> name;
@@ -305,6 +310,12 @@ namespace sw
     void DomainDirectorComponent::formatSubLevelName( uint32 serial, fixed_string<constant::buffer::kMax64>& outName )
     {
         (void)formatInto( outName, "Domain_%#", serial ); // 번호 열 자리까지라 넘치지 않는다
+    }
+
+    void DomainDirectorComponent::sendBack( GameObjectManager& manager, GameObject& object, const DomainMember& member )
+    {
+        moveTo( manager, object, member._returnPosition );
+        SceneWorldMemberComponent::assign( object, member._returnWorld );
     }
 
     void DomainDirectorComponent::moveTo( GameObjectManager& manager, GameObject& object, const float3& position )

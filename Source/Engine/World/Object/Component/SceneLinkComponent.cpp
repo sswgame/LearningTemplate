@@ -105,13 +105,7 @@ namespace sw
         pManager->traverseLink( traveler, *link );
         // 핸들 출구(`_destination`)는 같은 세계 안이다. 세계를 올리는 링크 · 이름 출구만 든 세계를 바꾼다(빈 이름 = 바탕 씬).
         if ( isWorldLink() || _exitName.empty() == false )
-        {
-            SceneWorldMemberComponent* pMember = traveler.getComponent<SceneWorldMemberComponent>();
-            if ( pMember == nullptr )
-                pMember = traveler.addComponent<SceneWorldMemberComponent>();
-            if ( pMember != nullptr )
-                pMember->setWorldName( _worldName );
-        }
+            SceneWorldMemberComponent::assign( traveler, _worldName );
         return true;
     }
 } // namespace sw

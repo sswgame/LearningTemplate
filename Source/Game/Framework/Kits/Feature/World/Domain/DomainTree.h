@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -37,6 +38,8 @@ namespace sw
         GameObjectHandle _object{};
         PROPERTY()
         float3 _returnPosition{}; ///< 들기 전 절대 자리(부모 세계). 새 세계가 닫히면 여기로 돌아간다
+        PROPERTY()
+        string _returnWorld{}; ///< 들기 전 든 세계(하위 레벨 이름, 비면 바탕 씬). 돌아갈 때 소속을 함께 돌린다
     };
 
     /** @brief 열린 영역 하나입니다. */
@@ -95,7 +98,7 @@ namespace sw
          */
         bool canClaim( uint32 serial, GameObjectHandle object ) const;
         /** @brief @p object 를 영역에 들입니다(`canClaim` 이 참일 때). 우선순위에 진 제자리 영역에서는 빠집니다. */
-        void claim( uint32 serial, GameObjectHandle object, const float3& returnPosition );
+        void claim( uint32 serial, GameObjectHandle object, const float3& returnPosition, string_view returnWorld );
         /** @brief 영역 @p serial 과 그 자손에서 @p object 를 뺍니다. */
         void removeMember( uint32 serial, GameObjectHandle object );
         /** @brief @p serial 과 자손을 닫는 차례(깊은 것부터)로 모읍니다. */

@@ -95,8 +95,9 @@ namespace sw
         {
             _listLink.push_back( LinkFrame{ pLink, false } );
         }
-        const bool bNoLink = _listLink.empty() && _listHeld.empty();
-        if ( bNoLink && _bFedSources == SW_FALSE )
+        // 링크가 없어도 세계별 환경은 고른다 — 영역 선포의 새 세계는 링크 없이 옮긴다
+        const bool bIdle = _listLink.empty() && _listHeld.empty() && _manager.getComponentRegistry().getAll<SceneWorldEnvironmentComponent>().empty();
+        if ( bIdle && _bFedSources == SW_FALSE )
             return;
         releaseCrossedObjects( scene ); // 하위 레벨을 내리기 전에
         holdExistingWorlds();
