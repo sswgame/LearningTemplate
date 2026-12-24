@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  늦게 돌아오는 결과 — 길가의 나그네(X -30, Z 20)에게 다가가면 선택 플래그가 서고, 이틀 뒤 DelayedResultComponent 가 편지 동작을 부른다. 그 전에는 오지 않는다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/automation/wild_west/wild_west_traveler.scenario.xml -unattended
+-->
+<Scenario name="game.wild_west.wild_west_traveler" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/maps/wild_west/prairie.scene.xml"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<AdvanceSimulation frames="10"/>
+	<Expect watch="Session.Flag" key="wildwest.fedTraveler" equals="0"/>
+	<DevCommand line="teleport Player -30 0.05 20"/>
+	<WaitUntil watch="Session.Flag" key="wildwest.travelerDue" atLeast="1" timeoutFrames="60"/>
+	<AdvanceGameTime hours="24"/>
+	<AdvanceSimulation frames="5"/>
+	<Expect watch="Session.Flag" key="wildwest.travelerRepaid" equals="0"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Session.Flag" key="wildwest.travelerRepaid" equals="1" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

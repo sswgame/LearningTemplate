@@ -309,6 +309,12 @@
 					<MeshComponent _localID="710000000000000006" _componentName="tattoo_eagle_1" _bActive="true" _localPosition="-0.32,1.0,0" _localRotation="0,0,0" _localScale="0.08,0.22,0.22"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#19b3407eb1f9cd74" _meshID="Cube" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
+					<DelayedResultComponent _localID="7812340559001220030" _componentName="DelayedResultComponent" _bActive="true">
+						<_listResult>
+							<DelayedResultEntry _trigger="wildwest.fedTraveler" _state="wildwest.travelerDue" _delayDays="2"
+							                     _actions="flag.set(wildwest.travelerRepaid);tutorial.hint(text=&quot;A letter from the traveler you fed: the debt is paid.&quot;)" />
+						</_listResult>
+					</DelayedResultComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -2056,6 +2062,19 @@
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Crime" _crime="theft" _reach="1.5" _bOnce="true" _bAlarm="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 길가의 굶주린 나그네 — 다가가 먹이면(TriggerComponent 가 플래그를 세움) 이틀 뒤 편지로 돌아온다(automation/wild_west/wild_west_traveler). -->
+		<entity id="212" name="HungryTraveler">
+			<GameObject _schemaVersion="0" _name="HungryTraveler" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,20" _localRotation="0,0,0" _localScale="1,1,1"
+					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.8,1.8,0.8"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<TriggerComponent _localID="9754248446264375363" _componentName="TriggerComponent" _bActive="true" _activator="4" _radius="2" _bOnce="true" _onEnter="flag.set(wildwest.fedTraveler)" />
 				</_listComponent>
 			</GameObject>
 		</entity>

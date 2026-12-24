@@ -6,4 +6,8 @@
 	<Flag name="honor_high" />
 	<Flag name="honor_low" />
 	<Flag name="wildwest.arrivalSeen" />
+	<!-- 늦게 돌아오는 결과(DelayedResultComponent): 고른 일 · 잡은 날 · 돌려받음 -->
+	<Flag name="wildwest.fedTraveler" />
+	<Flag name="wildwest.travelerDue" />
+	<Flag name="wildwest.travelerRepaid" />
 </Flags>
