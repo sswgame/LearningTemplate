@@ -37,23 +37,24 @@ namespace sw
         _mapPool.clear();
     }
 
-    bool VFXEffectPoolSubsystem::play( const hashed_string& effectPath, const float3& position, uint32 poolLimit ) const
+    bool VFXEffectPoolSubsystem::play( const hashed_string& effectPath, const float3& position, uint32 poolLimit, uint16 timeClock ) const
     {
         const bool bNothingToPlay = effectPath.empty() || poolLimit == 0;
         if ( build::kWithClientCode == false || bNothingToPlay )
             return false;
         // 오브젝트를 만들 수 있는 때(틱 밖 · 틱 뒤 게임 스레드)에 돈다 — 서비스는 매니저에서 다시 찾는다(그사이 씬이 비었어도 매니저마다 하나다).
-        _pManager->executeOrDeferPostTickOnScene( [effectPath, position, poolLimit]( GameObjectManager& manager )
-        { manager.getSubsystem<VFXEffectPoolSubsystem>().playNow( effectPath, position, poolLimit ); } );
+        _pManager->executeOrDeferPostTickOnScene( [effectPath, position, poolLimit, timeClock]( GameObjectManager& manager )
+        { manager.getSubsystem<VFXEffectPoolSubsystem>().playNow( effectPath, position, poolLimit, timeClock ); } );
         return true;
     }
 
-    void VFXEffectPoolSubsystem::playNow( const hashed_string& effectPath, const float3& position, uint32 poolLimit )
+    void VFXEffectPoolSubsystem::playNow( const hashed_string& effectPath, const float3& position, uint32 poolLimit, uint16 timeClock )
     {
         EffectPool&   pool    = _mapPool[effectPath];
         VFXComponent* pEffect = acquireEffect( pool, effectPath, poolLimit );
         if ( pEffect == nullptr )
             return;
+        pEffect->getOwner().setTimeClock( timeClock ); // 돌려 쓰는 칸이라 매번 다시 정한다
         pEffect->setWorldPosition( position );
         pEffect->play();
         ++pool._playCount;

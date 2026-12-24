@@ -22,7 +22,7 @@ namespace sw
     {
         struct StealthDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDST" };
+            static constexpr FormatDesc kStateFormat{ "FDST", 1 };
 
             static HoldingCellComponent* findCell( GameObjectManager* pManager, const hashed_string& cellName )
             {
@@ -223,8 +223,19 @@ namespace sw
 
     void StealthDemoComponent::serializeGameState( StateIO& io )
     {
-        // shortcut: 시연이라 법 · 구금 상태를 저장하지 않는다(대상이 런타임 id). 세이브에 싣게 되면 플레이어를 안정 id 로 바꾸고 함께 싣는다.
         io.header( StealthDemoComponentInternal::kStateFormat );
+        if ( io.isOk() == false )
+            return;
+        // 법 · 구금 객체는 판을 열 때 카탈로그로 만든다. 죄수 · 목격자 id 는 두 형식이 읽으며 지금 오브젝트 id 로 옮긴다.
+        if ( _pLaw == nullptr || _pCustody == nullptr )
+        {
+            SW_LOG_ERROR_ID( "StealthDemo.StateNeedsRun", "Stealth demo: 판을 열기 전에 상태를 읽거나 쓸 수 없습니다" );
+            io.fail();
+            return;
+        }
+        io.value( *_pLaw );
+        io.value( *_pCustody );
+        io.value( _wallet );
         io.end();
     }
 } // namespace sw

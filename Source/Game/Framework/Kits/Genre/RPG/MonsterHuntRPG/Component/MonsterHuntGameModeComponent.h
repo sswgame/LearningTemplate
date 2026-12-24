@@ -201,6 +201,8 @@ namespace sw
         /** @brief 괴물에게 상태이상이 걸려 있으면 1 입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.StatusActive", Tooltip = "1 while a status (slow, poison) from a sign is on the monster" )
         int32 getStatusActive() const { return _monsterStatus.empty() ? 0 : 1; }
+        FUNCTION( Watch = "MonsterHunt.Enraged", Tooltip = "1 while the monster is in a rage (hits harder and walks faster)" )
+        int32 getEnraged() const { return _enrage.isActive() ? 1 : 0; }
         /** @brief 배운 스킬 랭크 수입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.LearnedSkills", Tooltip = "Skill ranks learned in this hunt" )
         int32 getLearnedSkillCount() const { return static_cast<int32>( _listLearnedSkill.size() ); }
@@ -244,6 +246,8 @@ namespace sw
     private:
         /** @brief 씬 데이터의 id 가 모두 카탈로그에 있는지 봅니다. 모르는 id 가 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
+        /** @brief 받은 피해를 쌓고, 문턱을 넘으면 괴물이 분노합니다. */
+        void buildRage( int32 damage );
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
         const MonsterHuntRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
         MonsterHuntRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
@@ -369,6 +373,14 @@ namespace sw
         float32 _monsterSpeed{ 3.0f };
         PROPERTY( Category = "Monster", DisplayName = "Attack Interval", Min = 0.1, Units = s )
         Duration _monsterAttackInterval{ Duration::fromSeconds( 2 ) };
+        PROPERTY( Category = "Monster", DisplayName = "Enrage Damage", Tooltip = "Damage the monster takes before it flies into a rage (0 = never)", Min = 0 )
+        int32 _enrageDamage{ 0 };
+        PROPERTY( Category = "Monster", DisplayName = "Enrage Time", Min = 0.1, Units = s )
+        Duration _enrageDuration{ Duration::fromSeconds( 8 ) };
+        PROPERTY( Category = "Monster", DisplayName = "Enrage Damage Scale", Min = 1.0 )
+        float32 _enrageDamageScale{ 1.25f };
+        PROPERTY( Category = "Monster", DisplayName = "Enrage Speed Scale", Min = 1.0 )
+        float32 _enrageSpeedScale{ 1.3f };
         PROPERTY( Category = "Contract", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 7 };
         PROPERTY( Required, Category = "Sound", DisplayName = "MonsterHuntInvestigationEventKind Sounds", Tooltip = "Sound event per MonsterHuntInvestigationEventKind; an empty value is silent (every key must be written)" )
@@ -453,6 +465,10 @@ namespace sw
         Countdown _dodge{};
         PROPERTY( RuntimeState )
         Countdown _monsterAttack{};
+        PROPERTY( RuntimeState )
+        Countdown _enrage{};
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _enrageMeter{ 0 }; ///< 분노까지 쌓인 피해(분노 중에는 쌓지 않는다)
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

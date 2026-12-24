@@ -476,7 +476,7 @@ namespace sw
                 if ( bAirborne )
                 {
                     state._airTime += context._deltaTime;
-                    state._trickAngle += steer * gear._spinRate * context._deltaTime;
+                    state._trickSpin += steer * gear._spinRate * context._deltaTime;
                     velocity._y -= context._body._gravity * context._deltaTime;
                     velocity                  = clipAgainstWall( context, velocity );
                     const float32 heading     = flatten( velocity ).getLengthSquared() > MathUtil::kEpsilon ? OrientationUtil::computeYaw( velocity ) : context._body._facingYaw;
@@ -488,24 +488,24 @@ namespace sw
                         state._airTime = 0.0f;
                     }
                     drive( context, velocity );
-                    context._output._facingYaw = MathUtil::wrapAngle( heading + state._trickAngle );
+                    context._output._facingYaw = MathUtil::wrapAngle( heading + state._trickSpin );
                     context._output._bFaceYaw  = true;
                     return;
                 }
                 if ( state._airTime > 0.0f )
                 {
                     // 착지: 보드가 진행 방향(앞이든 뒤든)에서 너무 벗어났거나 너무 세게 내리면 넘어진다.
-                    const float32 turned = MathUtil::abs( MathUtil::wrapAngle( state._trickAngle ) );
+                    const float32 turned = MathUtil::abs( MathUtil::wrapAngle( state._trickSpin ) );
                     const float32 off    = MathUtil::min( turned, MathUtil::kPi - turned );
                     if ( off > gear._landingTolerance || -state._velocity._y > gear._fallImpactSpeed )
                     {
                         fall( context, flatten( velocity ) );
                         return;
                     }
-                    if ( MathUtil::abs( state._trickAngle ) >= MathUtil::kPi - gear._landingTolerance )
+                    if ( MathUtil::abs( state._trickSpin ) >= MathUtil::kPi - gear._landingTolerance )
                         ++state._trickCount;
-                    state._trickAngle = 0.0f;
-                    state._airTime    = 0.0f;
+                    state._trickSpin = 0.0f;
+                    state._airTime   = 0.0f;
                 }
                 hashed_string surface{};
                 const float3  normal  = readGroundNormal( context, surface );
@@ -822,10 +822,10 @@ namespace sw
 
     void CharacterTraversalState::enter( TraversalMode mode )
     {
-        _mode       = mode;
-        _elapsed    = 0.0f;
-        _balance    = 0.0f;
-        _trickAngle = 0.0f;
+        _mode      = mode;
+        _elapsed   = 0.0f;
+        _balance   = 0.0f;
+        _trickSpin = 0.0f;
     }
 
     void CharacterTraversalState::release( Duration cooldown )

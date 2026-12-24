@@ -691,7 +691,7 @@ namespace sw
         if ( pInstance == nullptr || source.isObject() == false )
             return FieldReadResult::FieldFailed;
 
-        const PropertyListView listProp = typeInfo.getPropertiesWithBase();
+        const PropertyListView listProp = typeInfo.getProperties();
         // 소프트 읽기(orphan 목록이 있음)는 읽지 못한 필드를 orphan 으로 넘기고 이어 읽는다. 그 필드는 읽기 전 값이다(바이너리 · XML 과 같다).
         ObjectReadSession session{ MutableObjectAddress{ pInstance }, typeInfo, context, pOutListOrphan, pOutListOrphan != nullptr };
 

@@ -116,6 +116,10 @@
 							<entry key="Defeated">JRPGDefeated</entry>
 							<entry key="FleeFailed">JRPGRefused</entry>
 							<entry key="Fled">JRPGFled</entry>
+							<entry key="Parried">JRPGTimed</entry>
+							<entry key="Dodged">JRPGDefend</entry>
+							<entry key="Jumped">JRPGDefend</entry>
+							<entry key="CounterAttack">JRPGCombo</entry>
 						</_arrEventSound>
 						<_listTimingWindow>
 							<TimingWindow _grade="Hit" early="0.2" late="0.2" />
@@ -139,6 +143,8 @@
 					                     _spellAction="JRPG.Spell"
 					                     _comboAction="JRPG.Combo"
 					                     _defendAction="JRPG.Defend"
+					                     _dodgeAction="JRPG.Dodge"
+					                     _jumpAction="JRPG.Jump"
 					                     _fleeAction="JRPG.Flee"
 					                     _restAction="JRPG.Rest"
 					                     _equipAction="JRPG.Equip"

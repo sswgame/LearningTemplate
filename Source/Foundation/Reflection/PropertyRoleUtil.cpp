@@ -84,7 +84,7 @@ namespace sw
             static void collectProperties( const TypeInfo& type, vector<const PropertyInfo*>& outListProperty, TPredicate&& isWanted )
             {
                 outListProperty.clear();
-                for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+                for ( const PropertyInfo& prop : type.getProperties() )
                 {
                     if ( isWanted( *prop._metadata ) )
                         outListProperty.push_back( &prop );
@@ -121,7 +121,7 @@ namespace sw
 
     void PropertyRoleUtil::blendProperties( const TypeInfo& type, const ObjectAddress from, const ObjectAddress to, const float32 alpha, const MutableObjectAddress out )
     {
-        for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : type.getProperties() )
         {
             const PropertyRoleUtilInternal::BlendFn pBlend = PropertyRoleUtilInternal::findBlend( prop );
             if ( pBlend != nullptr )

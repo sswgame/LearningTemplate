@@ -91,7 +91,13 @@ namespace sw::reflect::attr
 #define SW_PROPERTY_CHECK_PASTE( flag ) SW_PROPERTY_CHECK_##flag
 #define SW_PROPERTY_CHECK( flag )       SW_PROPERTY_CHECK_PASTE( flag )
 #define PROPERTY( ... )                 SW_PROPERTY_CHECK( SW_PROPERTY_IS_PORT( SW_PROPERTY_FIRST( __VA_ARGS__, ~) ) )( __VA_ARGS__ )
-#define FUNCTION( ... )                         \
-    SW_REFLECT_ATTR_STRICT_OPEN( FunctionKeys ) \
-    __VA_ARGS__ SW_REFLECT_ATTR_STRICT_CLOSE
+// `[[nodiscard]] FUNCTION( … ) bool f();` 처럼 속성이 앞에 온다. `static_assert` 앞의 속성은 구문 오류라 검사를 `bool` 정적 함수 안에 둔다(속성은 그 함수에 붙는다).
+#define SW_REFLECT_ATTR_CHECK_NAME_JOIN( line ) swReflectAttributeCheck##line
+#define SW_REFLECT_ATTR_CHECK_NAME( line )      SW_REFLECT_ATTR_CHECK_NAME_JOIN( line )
+#define FUNCTION( ... )                                       \
+    static bool SW_REFLECT_ATTR_CHECK_NAME( __LINE__ )()      \
+    {                                                         \
+        SW_REFLECT_ATTR_STRICT_OPEN( FunctionKeys )           \
+        __VA_ARGS__ SW_REFLECT_ATTR_STRICT_CLOSE return true; \
+    }
 #define REFLECT_CONTAINER( ... ) SW_REFLECT_ATTR_DEFERRED_OPEN( ContainerKeys ) __VA_ARGS__ SW_REFLECT_ATTR_DEFERRED_CLOSE

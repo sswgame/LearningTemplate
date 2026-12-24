@@ -146,7 +146,7 @@ namespace sw
         const PawnComponent* findControlledPawn( const WesternHorseComponent* pMount ) const;
         /**
          * @brief 이 프레임에 무법자가 정한 것을 월드에 겁니다 — 월드 시간 배율(데드아이), 말들의 게임 시간, 탄 말의 총상. 틱 뒤에 돕니다.
-         * @details 시간 배율은 `GameObjectManager::setTimeDilation` 이라 월드 하나에만 걸린다(씬 · 물리 · 애니메이션이 함께 느려진다). 이 판은 월드에 플레이어가 하나라 데드아이가 곧 월드 배율이다.
+         * @details 시간 배율은 이 씬의 세계 시계(`SceneTimeClocks`)라 월드 하나에만 걸린다(씬 · 물리 · 애니메이션이 함께 느려진다). 이 판은 월드에 플레이어가 하나라 데드아이가 곧 월드 배율이다.
          *          shortcut: 여러 플레이어가 한 월드를 나누는 온라인 판이면 한 명의 데드아이가 모두를 늦추므로 플레이어별 효과(그 폰의 이동 · 애니메이션 배율)로 내려야 한다 — 서부극 키트에는 네트워크가 없다.
          */
         void applyOutlawToWorld();

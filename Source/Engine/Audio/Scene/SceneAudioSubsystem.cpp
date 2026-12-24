@@ -24,6 +24,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
@@ -206,7 +207,9 @@ namespace sw
         // 엔진에 넣기(`setEmitter` — 엔진의 명령 줄)는 이 스레드가 사본(컴포넌트 id) 순서로 한다.
         for ( size_t index = 0; index < _listEmitterSnapshot.size(); ++index )
         {
-            pEngine->setEmitter( _listEmitterSnapshot[index]->getEmitterID(), _listEmitterMotion[index]._position, _listEmitterMotion[index]._velocity );
+            const GameObject& owner = _listEmitterSnapshot[index]->getOwner();
+            const float32     rate  = static_cast<const GameObjectManager&>( _manager ).getTimeClocks().computeScale( owner.getTimeClock() );
+            pEngine->setEmitter( _listEmitterSnapshot[index]->getEmitterID(), _listEmitterMotion[index]._position, _listEmitterMotion[index]._velocity, rate );
         }
         updateOcclusion( *pEngine, pScene3D, pScene2D );
         ScopedLock<mutex> lock{ _mutex };

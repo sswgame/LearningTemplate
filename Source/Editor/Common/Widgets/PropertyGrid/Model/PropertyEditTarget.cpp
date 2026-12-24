@@ -169,7 +169,7 @@ namespace sw::editor
         if ( pType == nullptr )
             return span;
         span._sceneKey = PropertyEditTarget::findSceneKey( owner );
-        for ( const PropertyInfo& prop : pType->getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : pType->getProperties() )
         {
             PropertyGridEditRecorderInternal::appendTarget( span, owner, &component, prop );
         }

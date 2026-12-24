@@ -16,6 +16,8 @@
 		       text="아군 전력이 바닥났습니다 - 패배"
 		       sourceHash="7fc102a6588e40a9" />
 		<entry key="Amber Tonic" text="호박빛 토닉" sourceHash="e71d54cabca505a5" />
+		<entry key="Ambermite" text="호박벌레" sourceHash="4c88b147eaa5ac9d" />
+		<entry key="Amberwing" text="호박날개" sourceHash="8bb70b9b483a27eb" />
 		<entry key="Another player wins" text="다른 사람이 우승했다" sourceHash="cdb3fdf6a7c0f200" />
 		<entry key="Anvil" text="모루" sourceHash="dd971bd8a3fe0755" />
 		<entry key="ArrivalCutA" text="도착 컷 A" sourceHash="26b905e2200d2699" />
@@ -56,6 +58,7 @@
 		<entry key="Dark rooms" text="어두운 방" sourceHash="26d45aeeea26be71" />
 		<entry key="Day" text="날" sourceHash="e0955919920ee87d" />
 		<entry key="Days left" text="남은 날" sourceHash="7be26c4efaf887eb" />
+		<entry key="Dex" text="도감" sourceHash="e0a35019921b168e" />
 		<entry key="Double K.O. - the bout is a draw"
 		       text="더블 K.O. 시합이 무승부입니다"
 		       sourceHash="2f4f1c8b2a8b8859" />
@@ -319,6 +322,7 @@
 		<entry key="Threat in this weather (%)" text="이 날씨의 위협(%)" sourceHash="8bff0544ec0aa97a" />
 		<entry key="Time left" text="남은 시간" sourceHash="ab77d17fb8dfa0bd" />
 		<entry key="Toxicity" text="독성" sourceHash="d8e6f54fe8f1ee58" />
+		<entry key="Trade with the collector (Y)" text="수집가와 교환 (Y)" sourceHash="554130a69d588b89" />
 		<entry key="Travel Cape" text="여행 망토" sourceHash="9b537522d0556b6c" />
 		<entry key="Trout" text="송어" sourceHash="f554010d683976b5" />
 		<entry key="Turn" text="턴" sourceHash="b1288bfb6b36f2da" />

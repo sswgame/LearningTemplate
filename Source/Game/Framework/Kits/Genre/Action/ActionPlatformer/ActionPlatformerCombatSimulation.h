@@ -43,7 +43,8 @@ namespace sw
         GunFired,        ///< `_value` 는 나간 알 수
         ParryStarted,
         ProjectileReflected, ///< `_value` 는 탄 id
-        HitstopStarted       ///< `_value` 는 프레임 수
+        HitstopStarted,      ///< `_value` 는 프레임 수
+        ComboSwitched        ///< `_id` 는 바꾼 콤보이고 `_value` 는 그때까지 이어 낸 기술 수
     };
 
     /** @brief 싸움 알림 하나입니다. */
@@ -81,6 +82,16 @@ namespace sw
         /** @brief 사용할 콤보를 정하고 판을 비웁니다. 모르는 콤보이거나 콤보가 기술 테이블에 없는 기술을 들면 false 를 반환합니다(근접 없이 총과 패리만 씁니다). */
         [[nodiscard]] bool initialize( const hashed_string& comboID );
         /**
+         * @brief 무기 전환입니다. 콤보를 @p comboID 로 바꿉니다. 탄 · 무기 상태와 이어 낸 기술 수는 그대로입니다.
+         * @details 쉬는 중이면 바로 바뀐다. 기술 중이면 새 콤보의 `switchMove` 로 캔슬할 수 있는 창에서만 바뀌고 그 기술(전환 진입 공격)을 낸 뒤 새 콤보의 첫 기술로 잇는다.
+         * @return 모르는 콤보, 지금 콤보, 쿨다운 중, 창이 닫힌 때면 false 이며 그대로입니다.
+         */
+        [[nodiscard]] bool switchCombo( const hashed_string& comboID );
+        /** @brief @p comboID 가 카탈로그에 있고 그 기술이 모두 기술 테이블에 있으면 true 입니다. 모르는 기술은 오류를 남깁니다. */
+        [[nodiscard]] bool canPlayCombo( const hashed_string& comboID ) const { return findPlayableCombo( comboID ) != nullptr; }
+        /** @brief 지금 콤보의 id 입니다. 콤보가 없으면 빈 이름입니다. */
+        hashed_string getComboID() const;
+        /**
          * @brief 총에 탄 @p projectile 을 넣어 장비합니다(예비탄 @p reserveAmmo, 퍼짐 시드 @p seed).
          * @return 무기가 그 탄을 받지 않거나 탄이 광선(속도 0)이면 오류를 남기고 false 이며 장비는 그대로입니다. 2D 탄은 날아가는 것뿐이다(광선 판정은 게임의 몫이다).
          */
@@ -111,7 +122,7 @@ namespace sw
         int32 takeProjectileHits( int32 team, const float2& center, float32 radius, vector<ProjectileState>& outListHit );
         void  pollEvents( vector<ActionPlatformerCombatEvent>& outListEvent );
 
-        bool                           isFrozen() const { return _hitstopFrames > 0; }
+        bool                           isFrozen() const { return _hitStop.isActive(); }
         const MoveTimeline&            getTimeline() const { return _timeline; }
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
 
@@ -125,7 +136,10 @@ namespace sw
 
     private:
         [[nodiscard]] bool startMove( int32 comboIndex );
-        void               startHitstop( int32 frames );
+        /** @brief 기술을 내고 콤보 차례를 @p comboIndex 로 적습니다(전환 진입 공격은 −1). */
+        [[nodiscard]] bool    playMove( const hashed_string& moveID, int32 comboIndex );
+        const ActionComboDef* findPlayableCombo( const hashed_string& comboID ) const;
+        void                  startHitstop( int32 frames );
         /** @brief 시간을 60Hz 프레임 수로 반올림합니다(창 · 히트스톱은 데이터에 초로 적는다). */
         static int32 toFrames( Duration duration );
         void         pushEvent( ActionPlatformerCombatEventKind type, const hashed_string& id, int32 value );
@@ -143,13 +157,17 @@ namespace sw
         PROPERTY( Transient )
         NotificationBuffer<ActionPlatformerCombatEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _comboIndex{ constant::invalid_index::kInt32 }; ///< 지금 기술의 콤보 인덱스(−1이면 쉬는 중)
+        int32 _comboIndex{ constant::invalid_index::kInt32 }; ///< 지금 기술의 콤보 인덱스(−1이면 쉬는 중이거나 전환 진입 공격 중)
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _chainCount{ 0 }; ///< 쉬지 않고 이어 낸 기술 수(전환해도 이어진다)
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _switchCooldownFrames{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _attackBufferFrames{ 0 };
         PROPERTY( RuntimeState )
         DefenseState _defense{};
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _hitstopFrames{ 0 };
+        HitStopClock _hitStop{};
         PROPERTY( CustomState )
         uint8 _bGunEquipped; ///< 손 본문이 지금 값과 같은지만 본다(`equipGun` 이 정한다 — 읽어 덮지 않는다)
     };

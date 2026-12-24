@@ -200,8 +200,8 @@ namespace sw
         int32 _health{ 0 };
         PROPERTY( Min = 0 )
         int32 _stateFrames{ 0 }; ///< 상태별 남은 프레임(경직, 다운, 기상, 풀기 입력 시간, 횡이동 등)
-        PROPERTY( Min = 0 )
-        int32 _hitstop{ 0 }; ///< 맞은 쪽의 히트스톱(때린 쪽은 타임라인이 가지고 있다)
+        PROPERTY()
+        HitStopClock _hitStop{}; ///< 맞은 쪽의 히트스톱(때린 쪽은 타임라인이 가지고 있다)
         PROPERTY( Min = -1 )
         int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 지금 쓰는 기술(`_pDef->_listMove` 인덱스)
         PROPERTY( Min = -1 )

@@ -605,7 +605,7 @@ namespace sw
         {
             static const PropertyInfo* findKeyProperty( const TypeInfo& typeInfo )
             {
-                for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+                for ( const PropertyInfo& prop : typeInfo.getProperties() )
                 {
                     // 글 목록 칸의 InheritKey 는 그 목록 안의 열쇠다(원소의 열쇠 칸이 아니다)
                     if ( prop._metadata->hasFlag( PropertyMetadataFlag::kInheritKey ) && prop._bIsContainer != SW_TRUE )
@@ -618,7 +618,7 @@ namespace sw
             {
                 inoutStack.push_back( &typeInfo );
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-                for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+                for ( const PropertyInfo& prop : typeInfo.getProperties() )
                 {
                     // 열쇠 칸은 목록 원소를 쓸 때 따로 적는다 — 남기는 칸에 넣으면 바뀌지 않은 원소도 "내용이 있다" 로 보여 자식 파일에 모두 적힌다
                     if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) && prop._metadata->hasFlag( PropertyMetadataFlag::kInheritKey ) == false )

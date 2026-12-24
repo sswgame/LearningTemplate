@@ -302,7 +302,7 @@ namespace sw
         const TypeInfo* pType = findCachedTypeInfo();
         if ( pType == nullptr || pInterface == nullptr )
             return nullptr;
-        const TypeInterfaceEntry* pEntry = pType->getInterfacesWithBase().find( pInterface->_fullyQualifiedName );
+        const TypeInterfaceEntry* pEntry = pType->getInterfaces().find( pInterface->_fullyQualifiedName );
         if ( pEntry == nullptr )
             return nullptr;
         // 리플렉트 형식은 기반 하나라 `this` 가 가장 파생된 형식의 시작이다(`castTo` 와 같은 전제) — 오프셋은 그 시작에서 잰 값이다.
@@ -526,7 +526,7 @@ namespace sw
         if ( pTypeInfo != nullptr )
         {
             pTypeInfo->forEachProperty( [this]( const PropertyInfo& prop )
-            { onPropertyChanged( prop._name ); }, true );
+            { onPropertyChanged( prop._name ); } );
         }
         onPostLoad();
     }

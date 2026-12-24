@@ -178,6 +178,8 @@ namespace sw
         float32 _flaskHealPerUpgrade{ 10.0f }; ///< 물약을 강화할 때마다 더해지는 회복량
         PROPERTY( Name = "attackStamina", Min = 0.0 )
         float32 _attackStaminaCost{ 15.0f }; ///< 공격 한 번의 스태미나 비용
+        PROPERTY( Name = "heavyAttackStamina", Min = 0.0 )
+        float32 _heavyAttackStaminaCost{ 24.0f }; ///< 강공 한 번의 스태미나 비용
         PROPERTY( Name = "dodgeStamina", Min = 0.0 )
         float32 _dodgeStaminaCost{ 20.0f }; ///< 구르기와 회피의 스태미나 비용
         PROPERTY( Name = "corpseRadius", Min = 0.0 )
@@ -192,6 +194,18 @@ namespace sw
         int32 _charmNotches{ 3 }; ///< 처음 부적 슬롯 수
         PROPERTY( Name = "overcharm" )
         bool _bAllowOvercharm{ true }; ///< 빈 슬롯이 하나라도 있으면 넘겨 낄 수 있다(할로우 나이트)
+        PROPERTY( Min = 0 )
+        int32 _soulMax{ 99 }; ///< 영혼 칸의 상한
+        PROPERTY( Min = 0 )
+        int32 _soulPerHit{ 11 }; ///< 피해가 들어간 공격 한 번이 모으는 영혼
+        PROPERTY( Min = 1 )
+        int32 _focusCost{ 33 }; ///< 집중 한 번이 쓰는 영혼
+        PROPERTY( Min = 0.0 )
+        float32 _focusHeal{ 30.0f }; ///< 집중 한 번이 채우는 체력
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _focusTime{ Duration::fromMilliseconds( 900 ) }; ///< 누른 채 버텨야 하는 시간
+        PROPERTY( Min = 0.0 )
+        float32 _pogoSpeed{ 11.0f }; ///< 아래 베기가 닿으면 튀어 오르는 속도(m/s)
     };
 } // namespace sw
 

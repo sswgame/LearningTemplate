@@ -130,8 +130,9 @@ def find_banned_names_cycle_problem(banned: Mapping[str, str]) -> list[str]:
     return list_problem
 BASELINE_COMMENT = ("naming-words 의 기준선 — 파일 → 판정 종류(판정:막은 낱말) → 이름 수. 판정을 넓히거나 낱말을 막을 때 지금 이름만 둔다. "
                     "줄면 `py -3 -m Scripts lint naming-words --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
-FUNCTION = re.compile(r"\b_?([a-z][a-z0-9]*)[A-Z]\w*\s*\(")
+FUNCTION = re.compile(r"\b(_?([a-z][a-z0-9]*)[A-Z]\w*)\s*\(")   # (이름, 앞 단어)
 BOOL_FUNCTION = re.compile(r"\bbool\s+(?:\w+::)*(_?[a-z][A-Za-z0-9]*)\s*\(")
+BLANK_RUN = re.compile(r"[ \t]{2,}")
 WORD_RUN = re.compile(r"\w+")   # `\b` 사이의 글자 덩어리 — 옛 이름이 맞을 수 있는 자리는 그 이름의 첫 덩어리와 같은 덩어리에서만 시작한다
 #: 기반 목록이 있는 형식 정의(`class X : public Y {`) — 전방 선언(`class X;`)은 `{` 가 없어 빠진다. 기반 목록은 둘째 무리(없으면 None)
 TYPE_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?:(?:SW_\w+|alignas\s*\([^)]*\)|\[\[[^\]]*\]\])\s+)*([A-Za-z_]\w*)\s*(?:final\s*)?(?::(?!:)\s*([^{;()]*))?\{")
@@ -190,7 +191,13 @@ def is_third_person_verb(word: str) -> bool:
 
 def collect_words(code: str) -> list[tuple[str, str]]:
     """코드(주석 · 문자열을 뺀 글)의 (함수 앞 단어, 이름) — 선언과 호출 모두."""
-    return [(match.group(1), match.group(0).split("(")[0].strip()) for match in FUNCTION.finditer(code)]
+    return [(word, name) for name, word in FUNCTION.findall(code)]
+
+
+@functools.lru_cache(maxsize=1)
+def collapse_blank_runs(code: str) -> str:
+    """지운 주석 · 들여쓰기가 남긴 빈칸 연속을 한 칸으로 — 판정 정규식 여럿이 글의 절반인 빈칸을 저마다 훑지 않는다. 줄 바꿈은 남고 판정은 자리 · 줄을 쓰지 않는다."""
+    return BLANK_RUN.sub(" ", code)
 
 
 def is_shipping_header(path: str) -> bool:
@@ -205,10 +212,13 @@ class NameTable:
         self.banned_verbs = table["_banned"]
         self.banned_terms = table.get("_bannedTerms", {})
         self.banned_phrases = table.get("_bannedPhrases", {})
-        self.phrase_words = {phrase: [word.lower() for word in split_words(phrase)] for phrase in self.banned_phrases}
+        # (구절, 붙여 쓴 글, 낱말) — 붙인 글을 이름마다 구절 수만큼 다시 만들지 않는다
+        list_phrase = [(phrase, [word.lower() for word in split_words(phrase)]) for phrase in self.banned_phrases]
+        self.phrases = [(phrase, "".join(words), words) for phrase, words in list_phrase]
         self.keep_terms = table.get("_keepTerms", [])
-        # 식별자마다 합성어 수만큼 정규식을 만들어 지우던 것이 이 규칙 시간의 4 할이었다 — 한 번 엮고, 글에 든 합성어만 지운다
+        # 합성어가 하나도 없는 이름(대부분)은 엮은 정규식 한 번으로 거르고, 맞는 이름만 하나씩 지운다(첫 지우기는 원래 글에 맞아야 일어난다)
         self.keep_term_exact = [(term.lower(), re.compile(re.escape(term), re.I)) for term in self.keep_terms]
+        self.any_keep_term = compile_any(pattern for _, pattern in self.keep_term_exact)
         self.lowered_terms = {term.lower(): term for term in self.banned_terms}
         self.predicate_words = set(table.get("_predicateWords", []))
         self.lookup_words = set(table.get("_lookupWords", []))
@@ -228,6 +238,10 @@ class NameTable:
         self.keep_term_patterns = [re.compile(re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_?", re.escape(term)), re.I) for term in self.keep_terms]
         self.acronyms = {item.upper() for item in table.get("_acronyms", ())}
         self.acronym_keep = table.get("_acronymKeep", {})
+        self.any_keep_term_pattern = compile_any(self.keep_term_patterns)
+        # 이름만으로 정해지는 것(경로 · 예외 줄과 무관) — 같은 이름이 수백 파일에 나와 이름마다 한 번만 낸다
+        self.map_unknown: dict[tuple[str, bool], tuple[str, ...]] = {}   # (이름, 함수인가) → 낱말 표에 없는 낱말
+        self.map_bad_words: dict[str, list[str]] = {}
         self.map_keep = {"_keep": self.keep, "_acronymKeep": self.acronym_keep, "_timingAccessorKeep": self.timing_keep}
         self.set_kept: set[tuple[str, str]] = set()   # (칸, 이름) — 판정을 막은 예외 줄. 낡은 줄 판정이 읽는다
 
@@ -261,12 +275,12 @@ class NameTable:
 
     def find_phrase(self, name: str) -> str | None:
         """@p name 의 낱말이 금지 구절(`_bannedPhrases`)의 낱말을 차례대로 이어 담으면 그 구절."""
-        if not self.phrase_words:
+        if not self.phrases:
             return None
         squashed = name.lower().replace("_", "")
         list_word: list[str] | None = None
-        for phrase, phrase_words in self.phrase_words.items():
-            if "".join(phrase_words) not in squashed:   # 낱말 쪼개기 전에 거르는 빠른 길
+        for phrase, joined, phrase_words in self.phrases:
+            if joined not in squashed:   # 낱말 쪼개기 전에 거르는 빠른 길
                 continue
             list_word = list_word if list_word is not None else [word.lower() for word in split_words(name)]
             count = len(phrase_words)
@@ -277,9 +291,10 @@ class NameTable:
     def find_term_word(self, name: str) -> str | None:
         """@p name 의 단어 가운데 금지 명사가 있으면 그 단어(표 철자)입니다. 표준 합성어(`_keepTerms`)는 먼저 지운다."""
         stripped = name
-        for lowered_term, pattern in self.keep_term_exact:
-            if lowered_term in stripped.lower():
-                stripped = pattern.sub("", stripped)
+        if self.any_keep_term.search(name):
+            for lowered_term, pattern in self.keep_term_exact:
+                if lowered_term in stripped.lower():
+                    stripped = pattern.sub("", stripped)
         for word in split_words(stripped):
             if word.lower() in self.lowered_terms:
                 return self.lowered_terms[word.lower()]
@@ -299,7 +314,7 @@ class NameTable:
             return f"'{name}' 에 금지 명사 '{word}' 가 있다 — {self.banned_terms[word]}"
         return f"'{name}' 에 금지 구절 '{word}' 가 있다 — {self.banned_phrases[word]}"
 
-    def classify_suffixes(self, path: str, code: str) -> list[Row]:
+    def classify_suffixes(self, path: str, code: str, list_type: Sequence[tuple[str, str, int]]) -> list[Row]:
         """suffix 판정 — 형식 끝말과 기반 · 멤버 · 꼴의 짝(`_suffixRules`)."""
         list_row: list[Row] = []
 
@@ -308,8 +323,7 @@ class NameTable:
                 list_row.append(Row("suffix", name, f"{path}: '{name}' {problem} — {self.suffix_rules[suffix]['hint']}", path, suffix))
 
         set_defined: set[str] = set()
-        for match in TYPE_DEFINITION.finditer(code):
-            name, first_base = match.group(1), find_first_base(match.group(2))
+        for name, first_base, end in list_type:
             set_defined.add(name)
             for suffix, rule in self.suffix_rules.items():
                 if rule.get("baseNeedsName") and first_base.endswith(suffix) and not name.endswith(suffix):
@@ -317,7 +331,7 @@ class NameTable:
                 if (base := rule.get("nameNeedsBase")) and name.endswith(suffix) and name != suffix and not first_base.endswith(base):
                     record(suffix, name, f"는 {suffix} 로 끝나는데 첫 기반({first_base or '없음'})이 {base} 가 아니다")
                 if (pairs := rule.get("members")) and name.endswith(suffix) and name != suffix:
-                    body = code[match.end() - 1:match_brace(code, match.end() - 1) + 1]
+                    body = code[end - 1:match_brace(code, end - 1) + 1]
                     if not any(all(re.search(rf"\b{member}\w*\s*\(", body) for member in pair) for pair in pairs):
                         record(suffix, name, f"에 {' · '.join('/'.join(pair) for pair in pairs)} 멤버 짝이 없다")
         for suffix, rule in self.suffix_rules.items():
@@ -349,7 +363,8 @@ class NameTable:
                 list_row.append(Row(rule, name, f"{path}: {hint}", path, key))
 
         list_row += self.classify_banned(path, code)
-        for word, name in collect_words(code):
+        code = collapse_blank_runs(code)   # 옛 이름은 위에서 원래 글로 본다 — 빈칸이 든 이름(`class X`)은 빈칸 수까지 맞춘다
+        for word, name in dict.fromkeys(collect_words(code)):
             if self.keeps(name):
                 continue
             if word in self.banned_verbs:
@@ -361,13 +376,13 @@ class NameTable:
             name = match.group(1)
             if name.endswith("Type"):
                 record("kind", name, f"열거형 '{name}' 의 끝이 Type 이다 — 값의 갈래는 …Kind(NamingCpp, 언리얼 E…Kind · 유니티 …Kind). 프로토콜 · 외부 API 의 자기 용어면 _keep 에 이유와 함께")
-        for match in TYPE_DEFINITION.finditer(code):
-            name = match.group(1)
-            problem = find_component_problem(name, find_first_base(match.group(2)))
+        list_type = [(match.group(1), find_first_base(match.group(2)), match.end()) for match in TYPE_DEFINITION.finditer(code)]
+        for name, first_base, _ in list_type:
+            problem = find_component_problem(name, first_base)
             if problem is not None:
                 record("component", name, problem)
         if self.suffix_rules:
-            list_row += self.classify_suffixes(path, code)
+            list_row += self.classify_suffixes(path, code, list_type)
         for match in REFLECT_INTERFACE_TYPE.finditer(code):
             name = match.group(1)
             if re.fullmatch(r"I[A-Z]\w*", name) is None:
@@ -378,21 +393,14 @@ class NameTable:
                 if not self.keeps(name, "_timingAccessorKeep"):
                     record("timing", name, f"배포 헤더의 시간 접근자 '{name}' — 감시 값 재료면 프로파일러 구간(SW_PROFILE_SCOPE)으로 재고 감시 값이 구간을 읽는다"
                                                  f"(SceneTickScheduler::kComponentTickScopeName). 측정이 아니면 {CONFIG_PATH} 의 _timingAccessorKeep 에 까닭과 함께")
-        for match in BOOL_FUNCTION.finditer(code):
-            name = match.group(1)
+        for name in dict.fromkeys(BOOL_FUNCTION.findall(code)):
             words = split_words(name, function=True)
             first = words[0] if words else ""
             if is_third_person_verb(first) and first not in self.predicate_words:
                 record("predicate", name, f"bool 함수 '{name}' 가 3인칭 문장형('{first}')이다 — is · has · can · should · uses · needs · requires · supports 로(_predicateWords, 언리얼 Is/Has/Uses/Requires…)")
         if self.banned_terms or self.banned_phrases:
-            set_term: set[str] = set()
-            for match in CPP_IDENTIFIER.finditer(code):
-                name = match.group(0)
-                if name in set_term or self.keeps(name):
-                    continue
-                found = self.find_term(name)
-                if found is not None:
-                    set_term.add(name)
+            for name in dict.fromkeys(CPP_IDENTIFIER.findall(code)):   # 나온 차례의 고유 이름 — 파일 하나에 같은 이름이 수십 번 나온다
+                if not self.keeps(name) and (found := self.find_term(name)) is not None:
                     record(found[0], name, self.describe_term(name, found), found[1])
         return list_row
 
@@ -449,12 +457,7 @@ class NameTable:
         shape = PYTHON_SHAPES.get(kind) if path.endswith(".py") else None
         if shape is not None and shape[0].fullmatch(name) is None:
             return f"{path}: 파이썬 이름 '{name}' 가 PEP 8 꼴이 아니다 — {shape[1]}(docs/agents/NamingCpp.md). 바깥 덮어쓰기(setUp · do_POST)는 _keep", ""
-        stripped = name
-        for term in self.keep_term_patterns:
-            stripped = term.sub("_", stripped)
-        for word in split_lower_words(stripped, kind):
-            if word in self.known:
-                continue
+        for word in self.find_unknown_words(kind, name):
             if word not in self.scoped:
                 return (f"{path}: '{name}' 의 낱말 '{word}' 가 낱말 표에 없다 — 언리얼 · 유니티 · Godot · 일반 용어와 대조한 뒤 {CONFIG_PATH} 의 "
                         f"_words(a 업계 · b 게임)에 올리거나 업계 낱말로 바꾼다"), ""
@@ -466,6 +469,25 @@ class NameTable:
                 return f"{path}: '{name}' 의 낱말 '{word}' 는 {' · '.join(scope['exceptPaths'])} 에서 쓰지 않는다 — {scope['hint']}", word
         return None
 
+    def find_unknown_words(self, kind: str, name: str) -> tuple[str, ...]:
+        """@p name 의 낱말 가운데 낱말 표에 없는 것(차례대로). 표준 합성어(`_keepTerms`)는 먼저 지운다."""
+        key = (name, kind == "function")
+        found = self.map_unknown.get(key)
+        if found is None:
+            stripped = name
+            if self.any_keep_term_pattern.search(name):
+                for term in self.keep_term_patterns:
+                    stripped = term.sub("_", stripped)
+            found = self.map_unknown[key] = tuple(word for word in split_lower_words(stripped, kind) if word not in self.known)
+        return found
+
+    def find_acronym_words(self, name: str) -> list[str]:
+        """`find_bad_words` 를 이름마다 한 번만 낸다."""
+        found = self.map_bad_words.get(name)
+        if found is None:
+            found = self.map_bad_words[name] = find_bad_words(name, self.acronyms)
+        return found
+
     def classify_words(self, path: str, list_name: Iterable[tuple[str, str]]) -> list[Row]:
         return [Row("word", name, found[0], path, found[1]) for kind, name in dict.fromkeys(list_name) if (found := self.find_word_problem(kind, name, path)) is not None]
 
@@ -474,10 +496,10 @@ class NameTable:
         list_row: list[Row] = []
         for segment in path.rsplit(".", 1)[0].split("/")[1:]:
             name = segment.split(".")[0]
-            if (list_bad := find_bad_words(name, self.acronyms)) and not self.keeps(name, "_acronymKeep"):
+            if (list_bad := self.find_acronym_words(name)) and not self.keeps(name, "_acronymKeep"):
                 list_row.append(Row("acronym", name, f"{path}: 경로 낱말 '{name}' 의 약어는 모두 대문자({', '.join(list_bad)}) — NamingCpp Acronyms", path))
         for name in sorted(set(CPP_IDENTIFIER.findall(code))):
-            if (list_bad := find_bad_words(name, self.acronyms)) and not self.keeps(name, "_acronymKeep"):
+            if (list_bad := self.find_acronym_words(name)) and not self.keeps(name, "_acronymKeep"):
                 list_row.append(Row("acronym", name, f"{path}: '{name}' 의 약어는 모두 대문자({', '.join(list_bad)}) — 바깥 이름 · 데이터 철자면 {CONFIG_PATH} 의 _acronymKeep 에 까닭과 함께", path))
         return list_row
 
@@ -495,6 +517,11 @@ class NameTable:
                 if synonym.lower() not in set_term and synonym not in self.banned_phrases and synonym.lower() not in self.scoped and synonym.lower() not in self.banned_verbs:
                     list_problem.append(f"{CONFIG_PATH}: _concepts '{concept}' 의 동의어 '{synonym}' 를 막는 줄이 없다 — _bannedTerms · _bannedPhrases · _scopedWords · _banned 의 하나에 올린다")
         return list_problem
+
+
+def compile_any(patterns: Iterable[re.Pattern]) -> re.Pattern:
+    """@p patterns 가운데 하나라도 맞는지 한 번에 묻는 정규식(대소문자 무시). 비면 아무것도 맞지 않는다."""
+    return re.compile("|".join(f"(?:{pattern.pattern})" for pattern in patterns) or r"(?!)", re.I)
 
 
 @functools.lru_cache(maxsize=256)
@@ -570,8 +597,9 @@ class NamingWordsRule(LintRule):
             list_name = list_file_names(file.path, file.text)
             return self.with_kept(file.path, self.names.classify_words(file.path, list_name) + self.names.classify_script(file.path, file.text, list_name))
         code = file.code_with_macros
-        return self.with_kept(file.path, self.names.classify_code(file.path, code) + self.names.classify_words(file.path, list_file_names(file.path, code))
-                              + self.names.classify_acronyms(file.path, code))
+        compact = collapse_blank_runs(code)
+        return self.with_kept(file.path, self.names.classify_code(file.path, code) + self.names.classify_words(file.path, list_file_names(file.path, compact))
+                              + self.names.classify_acronyms(file.path, compact))
 
     def with_kept(self, path: str, list_row: list[Row]) -> list[Row]:
         """파일 하나의 판정 줄에 그 파일에서 판정을 막은 예외 줄(`kept`)을 붙인다. inspect 는 자식 프로세스에서 돌아 표의 쓴 줄 기록이 부모에 닿지 않는다."""

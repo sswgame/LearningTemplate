@@ -397,7 +397,7 @@ namespace sw::editor
         const TypeInfo* pType = widget.getTypeInfo();
         if ( pType == nullptr )
             return;
-        for ( const PropertyInfo& prop : pType->getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : pType->getProperties() )
         {
             if ( prop._container._kind != ContainerKind::None )
                 continue; // 컨테이너는 텍스트 한 줄로 되돌릴 수 없다

@@ -98,6 +98,20 @@ namespace sw
         refreshStageEffects( *pCatalog );
     }
 
+    void NeedsComponent::catchUpTime( GameSeconds away )
+    {
+        if ( _bCatchUp == SW_FALSE )
+            return;
+        if ( _pCatalog == nullptr )
+            _pCatalog = _catalog.acquire(); // 다시 지은 셀은 `onBeginPlay` 앞이다
+        const NeedCatalog* pCatalog = findUsableCatalog();
+        if ( pCatalog == nullptr )
+            return; // 까닭은 `onBeginPlay` 가 알린다
+        NeedEnvironment environment{};
+        environment._listInput = _listEnvironment;
+        _needs.advance( *pCatalog, away.count() / _secondsPerUnit, environment );
+    }
+
     void NeedsComponent::refreshStageEffects( const NeedCatalog& catalog )
     {
         AbilitySystemComponent* pAbility = getOwner().getComponent<AbilitySystemComponent>();

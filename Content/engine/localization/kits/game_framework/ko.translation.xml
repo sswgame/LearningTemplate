@@ -25,6 +25,15 @@
 		<entry key="Customization.Param.ShoulderWidth" text="어깨 너비" sourceHash="b07ce10ab469c549" />
 		<entry key="Customization.Swatch" text="색 {index} / {count}" sourceHash="ad4622f48fd7ec08" />
 		<entry key="Customization.Title" text="옷장" sourceHash="f4205e28703caee5" />
+		<entry key="Enum.EnhanceResult.Destroyed" text="장비가 부서졌습니다." sourceHash="b6b85422a005ae61" />
+		<entry key="Enum.EnhanceResult.Downgraded"
+		       text="강화에 실패해 단계가 내려갔습니다."
+		       sourceHash="d1395029f0bad096" />
+		<entry key="Enum.EnhanceResult.Kept"
+		       text="강화에 실패했습니다. 단계는 그대로입니다."
+		       sourceHash="25e6fccce85d11f8" />
+		<entry key="Enum.EnhanceResult.None" text="강화한 적이 없습니다." sourceHash="5f2e05dab794c0e8" />
+		<entry key="Enum.EnhanceResult.Success" text="강화에 성공했습니다." sourceHash="de612b5bd2a0f0b2" />
 		<entry key="Enum.InventoryCommandResult.EmptySlot" text="빈 칸입니다." sourceHash="b56cc9d513099dfd" />
 		<entry key="Enum.InventoryCommandResult.InvalidCount"
 		       text="그 수량은 안 됩니다."
@@ -66,6 +75,12 @@
 		<entry key="Enum.ShopPurchaseStatus.Unverified"
 		       text="구매 응답이 맞지 않아 지갑을 새로 고쳤습니다."
 		       sourceHash="ccfce3ecd112ddfe" />
+		<entry key="Inventory.DisassembleAccept" text="분해" sourceHash="5599ca84202a31af" />
+		<entry key="Inventory.DisassembleCancel" text="그대로 두기" sourceHash="d60a7dde73859828" />
+		<entry key="Inventory.DisassembleMessage"
+		       text="아이템이 재료가 됩니다. 되돌릴 수 없습니다."
+		       sourceHash="649398f90dfd46ac" />
+		<entry key="Inventory.DisassembleTitle" text="아이템을 분해할까요?" sourceHash="63bd45a14ee71a73" />
 		<entry key="Inventory.DropTitle" text="몇 개를 버릴까요?" sourceHash="5851b629b00886c2" />
 		<entry key="Inventory.EquipLine" text="{slot}: {item}" sourceHash="49a515e2a7dc7316" />
 		<entry key="Inventory.ItemCount" text="{item} x{count}" sourceHash="35b4cb38ae71afeb" />

@@ -67,7 +67,11 @@ namespace sw
         ActUse,
         ActEquip,
         ActSplit,
-        ActDrop
+        ActDrop,
+        ActSocket,     ///< 메뉴를 열기 전에 집은 아이템을 이 장비의 첫 빈 어빌리티 칸에 끼운다
+        ActUnsocket,   ///< 마지막으로 채운 어빌리티 칸을 뺀다
+        ActEnhance,    ///< 한 단계 강화한다
+        ActDisassemble ///< 확인을 받고 분해한다
     };
 
     /**
@@ -131,6 +135,10 @@ namespace sw
         int32 findSlotAt( const float2& position ) const;
         /** @brief 수량 대화 상자의 답(나누기 · 버리기)입니다. 화면이 남아 있으면 명령을 냅니다. */
         static void onQuantityChosen( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result, int32 count );
+        /** @brief 분해 확인의 답입니다. 화면이 남아 있고 확인했으면 명령을 냅니다. */
+        static void onConfirmed( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result );
+        /** @brief 동작 메뉴의 끼우기 · 빼기 · 강화 · 분해 단추를 지금 대상에 맞춰 켜고 끕니다. */
+        void enableWorkshopActions();
 
     private:
         vector<InventorySlotWidget*>         _listSlotWidget; ///< 가방 칸 순서(트리가 소유)
@@ -140,6 +148,7 @@ namespace sw
         int32                                _pressedSlot;    ///< 포인터로 누른 칸
         int32                                _heldSlot;       ///< 집은 칸(놓을 곳을 기다린다)
         int32                                _menuSlot;       ///< 동작 메뉴가 열린 칸
+        int32                                _gemSlot;        ///< 메뉴를 열 때 집고 있던 칸(끼울 것). 없으면 `kNoSlot`
         uint32                               _shownBagRevision;
         uint32                               _shownEquipmentRevision;
         DevCounter                           _commandCount; ///< 낸 명령 수(성공 · 실패 모두 — 감시 값)

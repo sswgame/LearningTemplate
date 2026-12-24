@@ -140,7 +140,7 @@ namespace sw
 
     bool RigXMLReader::readProperties( void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )
     {
-        for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : typeInfo.getProperties() )
         {
             _listUsedKey.push_back( XMLFields::getAttributeName( prop ) );
         }

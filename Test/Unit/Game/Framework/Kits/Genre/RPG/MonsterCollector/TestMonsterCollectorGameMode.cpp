@@ -36,6 +36,8 @@ namespace
   <Species id="fernling" name="Fernling" types="Moss" stats="50 90 50 50 50 100"><Learn level="1" move="leafslap"/><Evolve to="fernwarden" item="leaf_stone"/></Species>
   <Species id="fernwarden" name="Fernwarden" types="Moss" stats="70 110 70 60 70 100"><Learn level="1" move="leafslap"/></Species>
   <Species id="glintbug" name="Glintbug" types="Spark" stats="40 30 30 30 30 30" catchRate="255" baseExp="56"><Learn level="1" move="nudge"/></Species>
+  <Species id="ambermite" name="Ambermite" types="Spark" stats="50 40 40 40 40 40"><Learn level="1" move="nudge"/><Evolve to="amberwing" trade="true"/></Species>
+  <Species id="amberwing" name="Amberwing" types="Spark" stats="70 80 60 60 60 90"><Learn level="1" move="nudge"/></Species>
   <Encounter id="glade" area="glade"><Slot species="glintbug" min="3" max="3" weight="1"/></Encounter>
 </MonsterCollectorCatalog>)";
 
@@ -122,6 +124,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, CommandsBeforeTheOutingOpensAreRefus
     SW_EXPECT_FALSE( pGameMode->submitSwapLead() );
     SW_EXPECT_FALSE( pGameMode->submitChallenge() );
     SW_EXPECT_FALSE( pGameMode->submitUseStone() );
+    SW_EXPECT_FALSE( pGameMode->submitTrade() );
     SW_EXPECT_NULL( pGameMode->findLead() );
     SW_EXPECT_EQUAL( 0, pGameMode->getFoeHP() );
 }
@@ -212,6 +215,25 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, CampStoneAndTrainerCommandsFollowThe
     SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, fixture._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *fixture._pGameMode, kTrainerWinCountField ) );
     SW_EXPECT_FALSE( fixture._pGameMode->submitChallenge() ); // 이미 이겼다
+    fixture._manager.endPlay();
+}
+
+/** @brief [MonsterCollectorGameModeTest] 교환은 원하는 종이 앞설 때 한 번이고, 받은 개체는 교환 진화를 하며 도감에 둘 다 남는다 */
+SW_TEST_CASE( MonsterCollectorGameModeTest, TradeHandsOverALeadAndTriggersTradeEvolution )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterCollectorGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain, "_tradePosition=\"0,0\" _tradeWant=\"fernling\" _tradeGive=\"ambermite\" " ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->findDexCaught().value() );
+
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitTrade() );
+    SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_speciesID == hashed_string( "amberwing" ) );
+    SW_EXPECT_EQUAL( 10, fixture._pGameMode->findLead()->_level );
+    SW_EXPECT_EQUAL( 3, fixture._pGameMode->findDexCaught().value() ); // fernling · ambermite · amberwing
+    SW_EXPECT_FALSE( fixture._pGameMode->submitTrade() );              // 한 번뿐이고 원하는 종도 아니다
     fixture._manager.endPlay();
 }
 

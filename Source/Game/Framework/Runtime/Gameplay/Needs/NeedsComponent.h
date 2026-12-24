@@ -13,6 +13,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/ITimeCatchUp.h"
 
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
@@ -39,6 +40,8 @@ namespace sw
         /** @brief 카탈로그를 받고, 값이 없으면 처음 상태를 만듭니다. */
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
+        /** @brief 스트리밍으로 내려가 있던 시간을 한 번에 흘립니다(`_bCatchUp` 일 때). 단계 효과 · 자율 행동은 다음 틱이 맞춘다. */
+        void catchUpTime( GameSeconds away );
 
         /** @brief 코드에서 표를 정합니다(테스트 · 코드로 세우는 캐릭터). 값은 처음 상태가 됩니다. */
         void setCatalog( SharedAssetRef<NeedCatalog> pCatalog );
@@ -70,6 +73,10 @@ namespace sw
         uint8 _bAutonomy{ SW_FALSE };
         PROPERTY( Category = "Needs", Min = 0.0, Max = 1.0, Tooltip = "Autonomy acts while the lowest need ratio is below this", Units = ratio )
         float32 _autonomyThreshold{ 0.35f };
+        PROPERTY( Category = "Needs", Tooltip = "Needs keep flowing while the object is streamed out (applied when it comes back)" )
+        uint8 _bCatchUp{ SW_FALSE };
+        PROPERTY( Interface = ITimeCatchUp )
+        TimeCatchUpPort<NeedsComponent> _catchUpPort{ *this };
         PROPERTY( Category = "Needs", Tooltip = "Environment values the stresses read (cold, heat, darkness, campfire...)" )
         vector<NeedInput> _listEnvironment{};
         PROPERTY( RuntimeState )

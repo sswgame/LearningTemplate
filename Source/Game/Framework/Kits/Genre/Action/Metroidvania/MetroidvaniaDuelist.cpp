@@ -46,6 +46,11 @@ namespace sw
         return _healthMachine.isAlive() && _stamina.trySpend( _pCatalog->getRules()._attackStaminaCost );
     }
 
+    bool MetroidvaniaDuelist::tryHeavyAttack()
+    {
+        return _healthMachine.isAlive() && _stamina.trySpend( _pCatalog->getRules()._heavyAttackStaminaCost );
+    }
+
     bool MetroidvaniaDuelist::tryDodge()
     {
         return canDodge() && _stamina.trySpend( _pCatalog->getRules()._dodgeStaminaCost );

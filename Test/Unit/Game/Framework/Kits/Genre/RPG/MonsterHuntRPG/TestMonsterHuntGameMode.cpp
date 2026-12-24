@@ -268,6 +268,26 @@ SW_TEST_CASE( MonsterHuntGameModeTest, MonsterStrikesUntilTheHunterFallsUnlessDo
     fixture._manager.endPlay();
 }
 
+/** @brief [MonsterHuntGameModeTest] 피해가 문턱까지 쌓인 괴물은 분노해 더 세게 친다 */
+SW_TEST_CASE( MonsterHuntGameModeTest, DamagedMonsterFliesIntoARageAndHitsHarder )
+{
+    const test::ScopedScratchDomain domain;
+    MonsterHuntGameModeFixture      fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    SW_REQUIRE_TRUE( readDirector( fixture._pGameMode, R"(_enrageDamage="15" _enrageDuration="3" _enrageDamageScale="2")" ) );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture.beginHunt() );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getEnraged() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitSign( false ) ); // 15
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getEnraged() );
+    fixture.update( 16 ); // 첫 공격(2 초)은 분노 중(3 초)이다
+    SW_EXPECT_EQUAL( 10, fixture._pGameMode->getPlayerHP() );
+    fixture.update( 10 );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getEnraged() );
+    fixture._manager.endPlay();
+}
+
 /** @brief [MonsterHuntGameModeTest] 사냥 중의 상태를 새 디렉터에 복원하면 같은 체력 · 오일 · 보상으로 이어지고, 잘린 바이트는 거절해 판이 그대로다 */
 SW_TEST_CASE( MonsterHuntGameModeTest, HuntStateSurvivesARoundTrip )
 {

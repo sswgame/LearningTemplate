@@ -178,6 +178,8 @@ namespace sw
         int32                         countAlive() const;
         [[nodiscard]] optional<int32> findMemberIndex( const hashed_string& memberID ) const;
 
+        /** @brief 장비의 `guardWindow` 를 더한 누르는 창 배율(1 이상)입니다. 없는 멤버는 1 입니다. */
+        float32           computeGuardWindowScale( int32 memberIndex ) const;
         int32             getMemberCount() const { return static_cast<int32>( _listMember.size() ); }
         const JRPGMember& getMember( int32 memberIndex ) const { return _listMember[static_cast<size_t>( memberIndex )]; }
         JRPGMember&       getMember( int32 memberIndex ) { return _listMember[static_cast<size_t>( memberIndex )]; }

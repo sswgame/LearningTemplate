@@ -86,6 +86,12 @@ namespace sw
         float32 _reloadScale{ 1.0f };
         PROPERTY( Min = 0 )
         int32 _magazineBonus{ 0 };
+        PROPERTY( Min = 0.0 )
+        float32 _noiseScale{ 1.0f }; ///< 총성 반경 배율(소음기)
+        PROPERTY( Min = 0.0 )
+        float32 _restedSwayScale{ 1.0f }; ///< 거치(엄폐물에 기댐) 때의 흔들림 배율에 곱한다(양각대)
+        PROPERTY( Min = 0.0 )
+        float32 _restedRecoilScale{ 1.0f }; ///< 거치 때의 반동 배율에 곱한다
 
         ConditionExpr           _fitsExpr;
         vector<ShotModifierDef> _listModifier;
@@ -159,6 +165,16 @@ namespace sw
         PROPERTY( Min = "_zeroStep", Units = m )
         float32 _zeroMax{ 0.0f };
 
+        // 거치 · 총성 · 제압
+        PROPERTY( Min = 0.0 )
+        float32 _restedSwayScale{ 0.6f }; ///< 엄폐물에 총을 올려 둔 조준의 흔들림 배율(샌드백 거치)
+        PROPERTY( Min = 0.0 )
+        float32 _restedRecoilScale{ 0.7f }; ///< 거치 때의 반동 배율
+        PROPERTY( Min = 0.0, Units = m )
+        float32 _noiseRadius{ 40.0f }; ///< 총성이 AI 청각에 들리는 반경
+        PROPERTY( Min = 0.0, Units = m )
+        float32 _suppressRadius{ 0.0f }; ///< 탄이 이 거리 안을 스쳐 지나간 적은 제압된다(배틀필드). 0 이면 제압하지 않는다
+
         PROPERTY( Min = 0.0, Units = s )
         Duration _recoilReset{ Duration::fromSeconds( 0.3 ) }; ///< 쏘기를 이만큼 쉬면 반동 패턴이 처음으로 돌아간다
 
@@ -193,6 +209,8 @@ namespace sw
 
         WeaponDef();
 
+        /** @brief @p from ~ @p to 로 날아간 탄이 @p target 을 제압할 만큼(`_suppressRadius` 안) 스쳤으면 true 입니다. */
+        bool isSuppressing( const float3& from, const float3& to, const float3& target ) const;
         /** @brief 받는 탄 조건(`_accepts`)을 컴파일합니다. 틀린 식이면 오류를 남기고 false 입니다. 코드로 짓는 정의(테스트)도 `_accepts` 를 고친 뒤 부릅니다. */
         [[nodiscard]] bool compileAccepts( string_view sourceName );
         /** @brief 이 무기가 탄 @p projectile 을 받는지 나타냅니다(탄 태그에 대한 `_accepts`). */

@@ -138,7 +138,7 @@ namespace sw
         /**
          * @brief 월드의 @p frameTime 초와 빌린 시계가 지난번 뒤로 흐른 만큼 흘립니다. 대사 플래그를 맞춥니다.
          * @param bMounted 기수가 말을 탔으면 쏘는 추적의 총알을 기수 대신 말이 맞습니다(`getFrameMountDamage` — 말에 적용하는 것은 디렉터).
-         * @details 프레임 시간은 월드의 시간 배율(`GameObjectManager::setTimeDilation`)이 이미 곱해진 값이다. 데드아이의 느려짐도 그 배율로 닿으므로 시계 배율을 따로 바꾸지 않는다.
+         * @details 프레임 시간은 씬의 세계 시계(`SceneTimeClocks`) 배속이 이미 곱해진 값이다. 데드아이의 느려짐도 그 배율로 닿으므로 시계 배율을 따로 바꾸지 않는다.
          */
         void update( GameSeconds frameTime, bool bMounted = false );
         /** @brief 행동을 규칙에 넘깁니다. @p listCandidate 는 범죄를 볼 수 있는 후보입니다. 받아들였으면 true 입니다(모르는 id · 벗길 사체 없음 · 낼 현상금 없음 · 돈 모자람은 false). */

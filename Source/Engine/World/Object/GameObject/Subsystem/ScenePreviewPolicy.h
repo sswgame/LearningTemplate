@@ -29,7 +29,6 @@ namespace sw
     struct ScenePreviewPolicy
     {
         ScenePreviewTick _tick{ ScenePreviewTick::WhenDrawn }; ///< 누가 언제 틱하는지
-        float32          _timeScale{ 1.0f };                   ///< 이 씬의 시간 배율(틱 델타에 곱한다). 0 이면 틱은 돌되 시간은 멈춘다
         bool             _bPhysics{ false };                   ///< 물리 단계를 돌릴지
         bool             _bAudio{ false };                     ///< 오디오 엔진에 리스너 · 에미터를 넣을지(보통 끈다)
         bool             _bPlay{ false };                      ///< 만들 때 `beginPlay`, 내릴 때 `endPlay` 를 부를지(컴포넌트의 `onBeginPlay` 에 기대는 창)

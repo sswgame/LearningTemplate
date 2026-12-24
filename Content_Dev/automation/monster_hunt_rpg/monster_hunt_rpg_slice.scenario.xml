@@ -87,6 +87,7 @@
 	<WaitUntil watch="MonsterHunt.MonsterInReach" equals="1" timeoutFrames="180"/>
 	<Action name="MonsterHunt.Fast"/>
 	<WaitUntil watch="MonsterHunt.MonsterHP" equals="44" timeoutFrames="30"/>
+	<Expect watch="MonsterHunt.Enraged" equals="1"/> <!-- 쌓인 피해가 60 을 넘었다 -->
 	<Expect watch="MonsterHunt.OilHits" equals="5"/>
 	<!-- 첫 적중으로 아드레날린 한 포인트가 쌓인다 — 써서 체력으로 바꾸면 뒤 공격의 피해 배율이 그대로다 -->
 	<WaitUntil watch="MonsterHunt.AdrenalinePoints" equals="1" timeoutFrames="10"/>

@@ -45,6 +45,9 @@ FUNCTION_DECLARATION = re.compile(r"\b([A-Za-z_]\w*)[\s\*&>]+((?:[A-Za-z_]\w*::)
 VARIABLE_DECLARATION = re.compile(r"\b([A-Za-z_]\w*)[\s\*&>]+([A-Za-z_]\w*)\s*(?=[;=\{\[,\)]|:(?!:))")
 MACRO_NAME = re.compile(r"[A-Z0-9_]+")
 LETTERS = re.compile(r"[A-Za-z]+")
+# 선언 앞 낱말로 받지 않는 것 — `NOT_NAME` 에서 선언 앞에 올 수 있는 한정어를 뺀다
+NOT_BEFORE_FUNCTION = NOT_NAME - {"const", "constexpr", "static", "inline", "virtual", "explicit", "friend", "auto", "void", "extern"}
+NOT_BEFORE_VARIABLE = NOT_NAME - {"const", "constexpr", "static", "inline", "auto", "mutable", "volatile", "extern"}
 PARAMETER_PREFIXES = ("out", "inout", "outb", "inoutb", "arr", "list", "map", "set")
 DECLARATION_KINDS = ("type", "enumerator", "alias", "function", "member", "constant", "variable", "macro", "command", "file", "folder")
 
@@ -77,12 +80,12 @@ def collect_declarations(code: str) -> list[tuple[str, str]]:
         list_declaration.append(("macro", match.group(1)))
     for match in FUNCTION_DECLARATION.finditer(code):
         before, name = match.group(1), match.group(3)
-        if before not in NOT_NAME - {"const", "constexpr", "static", "inline", "virtual", "explicit", "friend", "auto", "void", "extern"} \
+        if before not in NOT_BEFORE_FUNCTION \
                 and name not in NOT_NAME and MACRO_NAME.fullmatch(name) is None:
             list_declaration.append(("function", name))
     for match in VARIABLE_DECLARATION.finditer(code):
         before, name = match.group(1), match.group(2)
-        if before not in NOT_NAME - {"const", "constexpr", "static", "inline", "auto", "mutable", "volatile", "extern"} and name not in NOT_NAME \
+        if before not in NOT_BEFORE_VARIABLE and name not in NOT_NAME \
                 and MACRO_NAME.fullmatch(name) is None:
             list_declaration.append((classify_variable(name), name))
     return list_declaration

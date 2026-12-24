@@ -27,9 +27,8 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {
@@ -203,9 +202,9 @@ namespace sw::editor
         }
         syncTarget( *pScene, *pSubject );
         // 몸은 씬 시간(재생 막대의 멈춤 · 한 프레임 · 속도)으로 돈다 — 멈추면 트레일과 몸이 함께 선다.
-        const SceneSubsystem*     pSceneManager = editor::findSubsystem<SceneSubsystem>();
-        const ScenePreviewPolicy* pPolicy       = pSceneManager != nullptr ? pSceneManager->findPreviewPolicy( pScene ) : nullptr;
-        _orbitAngle += frameDeltaSeconds * ( pPolicy != nullptr ? pPolicy->_timeScale : 1.0f ) * kTargetOrbitSpeed;
+        const GameObjectManager* pObjects   = Scene::findObjectManager( pScene );
+        const float32            sceneScale = pObjects != nullptr ? pObjects->getTimeClocks().computeScale( SceneTimeClocks::kWorldClock ) : 1.0f;
+        _orbitAngle += frameDeltaSeconds * sceneScale * kTargetOrbitSpeed;
         GameObject*     pTarget = findObjectInScene( pScene, _target.getObject() );
         SceneComponent* pRoot   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         if ( pRoot != nullptr )

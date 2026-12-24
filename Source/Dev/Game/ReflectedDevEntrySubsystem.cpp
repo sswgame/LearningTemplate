@@ -98,7 +98,7 @@ namespace sw
                 }
                 else
                 {
-                    target._pFunction = pType->findMethodInHierarchy( entry._memberName );
+                    target._pFunction = pType->findMethod( entry._memberName );
                     if ( target._pFunction == nullptr )
                     {
                         target._problem = makeProblem( "%# has no method %#", entry._typeName.c_str(), entry._memberName.c_str() );
@@ -309,7 +309,7 @@ namespace sw
                 entry->_usage           = ReflectedDevEntryInternal::makeUsage( entry->_name, function, bComponent );
                 outListEntry.push_back( std::move( entry ) );
             }
-        } );
+        }, TypeScope::Own );
         type.forEachProperty( [&type, bComponent, &outListEntry]( const PropertyInfo& property )
         {
             const PropertyEditorMetadata& editor = property._metadata->getEditor();
@@ -325,7 +325,7 @@ namespace sw
             entry->_bProperty       = SW_TRUE;
             entry->_usage           = entry->_name;
             outListEntry.push_back( std::move( entry ) );
-        } );
+        }, TypeScope::Own );
     }
 
     SubsystemInitResult ReflectedDevEntrySubsystem::initializeSubsystem()

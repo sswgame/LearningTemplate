@@ -93,7 +93,6 @@ namespace sw
                 bool readBonus( const XMLNode& node, ValidationContext& context )
                 {
                     EquipmentSetBonusDef bonus = GameDataXML::readDef<EquipmentSetBonusDef>( node, _source, context )._value;
-                    AppearanceXMLUtil::readNameList( node, "effects", bonus._listEffect, context );
                     if ( bonus._listEffect.empty() )
                         context.addError( "Appearance.SetBonusShape", "%#: set '%#' <Bonus> needs effects", _source._path, _set._id.c_str() );
                     else if ( VectorUtil::containsBy<&EquipmentSetBonusDef::_pieces>( _set._listBonus, bonus._pieces ) )
@@ -209,9 +208,9 @@ namespace sw
                 StringBuilder<constant::buffer::kMax128> sourceName;
                 sourceName.appendFormat( "set:%#/%#", set._id.c_str(), bonus._pieces );
                 const hashed_string sourceID( sourceName.c_str() );
-                for ( const hashed_string& effectID : bonus._listEffect )
+                for ( const CatalogKey<AbilityEffectDef>& effect : bonus._listEffect )
                 {
-                    outListEffect.push_back( EquipmentWornEffect{ effectID, sourceID } );
+                    outListEffect.push_back( EquipmentWornEffect{ effect.key(), sourceID } );
                 }
             }
         }

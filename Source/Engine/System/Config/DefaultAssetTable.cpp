@@ -33,7 +33,7 @@ namespace sw
             return false;
         }
         bool bComplete = true;
-        for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : typeInfo.getProperties() )
         {
             if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) == false )
                 continue;

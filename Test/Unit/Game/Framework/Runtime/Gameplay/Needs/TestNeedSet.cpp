@@ -13,6 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestNeedSet )
 
@@ -166,6 +167,25 @@ SW_TEST_CASE( NeedsComponentTest, StageEffectFollowsTheValue )
     pNeeds->onTick( shortTick );
     SW_EXPECT_EQUAL( 0u, pAbilities->getActiveEffectCount() );
     SW_EXPECT_EQUAL( 1, pNeeds->getActionCount() );
+}
+
+/** @brief [NeedsComponentTest] 따라잡기는 데이터가 켠 컴포넌트만 내려가 있던 시간을 흘립니다. */
+SW_TEST_CASE( NeedsComponentTest, CatchUpAdvancesOnlyWhenTheDataAsksForIt )
+{
+    NeedCatalog needs;
+    SW_REQUIRE_TRUE( needs.loadFromDetachedText( kNeedsXML, "NeedTest" ) );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Villager" ) );
+    NeedsComponent*   pNeeds  = pObject->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+    const hashed_string needID( "hunger" );
+
+    pNeeds->catchUpTime( GameSeconds{ 480.0f } );
+    SW_EXPECT_NEAR( 50.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
+
+    test::ReflectedFieldRead::write( *pNeeds, "_bCatchUp", uint8{ SW_TRUE } );
+    pNeeds->catchUpTime( GameSeconds{ 480.0f } ); // 기본 60 초가 한 단위라 8 단위: 50 - 32
+    SW_EXPECT_NEAR( 18.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
 }
 
 SW_TEST_FILE_END()
