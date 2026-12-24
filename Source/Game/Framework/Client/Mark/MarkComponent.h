@@ -70,7 +70,7 @@ namespace sw
         /** @brief 이번 틱의 버튼 입력을 적용합니다(틱 뒤). */
         void               applyInput();
         [[nodiscard]] bool placeAhead( MarkKind kind );
-        /** @brief 핑 단추: 조준한 것이 전투원이면 적 지목, 아니면 이동 표식입니다. */
+        /** @brief 핑 단추: 조준한 것이 아군(`CoopGroupComponent::isAlly`)이 아닌 전투원이면 적 지목, 아니면 이동 표식입니다. */
         [[nodiscard]] bool pingAhead();
         /** @brief 쌍안경을 들었거나 내렸을 때 화각을 맞추고, 든 동안 시선에 든 전투원에 적 표식을 답니다(틱 뒤). */
         void applySpot();
