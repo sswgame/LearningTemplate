@@ -143,16 +143,18 @@ namespace sw
     bool AutomationStepArgsUtil::matchesNumber( const NumberComparison& comparison, float64 value )
     {
         const float64 expected = comparison._expected;
+        // float32 칸을 넓혀 낸 값은 적은 수와 끝자리가 다르다(1.2f = 1.2000000476…). 적은 수를 float32 로 반올림한 값과 같으면 같다.
+        const bool bSameAsFloat32 = value == static_cast<float64>( static_cast<float32>( expected ) );
         switch ( comparison._rule )
         {
             case WatchRule::Equals:
-                return value == expected;
+                return value == expected || bSameAsFloat32;
             case WatchRule::Near:
                 return MathUtil::abs( value - expected ) <= static_cast<float64>( comparison._tolerance );
             case WatchRule::AtLeast:
-                return value >= expected;
+                return value >= expected || bSameAsFloat32;
             case WatchRule::AtMost:
-                return value <= expected;
+                return value <= expected || bSameAsFloat32;
             case WatchRule::Is:
             case WatchRule::IsAsset:
             case WatchRule::IsOneOf:

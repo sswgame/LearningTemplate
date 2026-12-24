@@ -50,6 +50,7 @@
 	<Expect watch="FarmLife.MineDeepest" equals="1"/> <!-- 승강기가 쓰는 가장 깊은 층은 나가도 남는다 -->
 	<Action name="Farm.Interact"/>
 	<AdvanceGameTime hours="2"/>
+	<AdvanceSimulation frames="2"/> <!-- 넣기와 꺼내기가 따로 눌리게 키를 뗀다(같은 프레임의 두 번은 한 번이다) -->
 	<Action name="Farm.Interact"/>
 	<WaitUntil watch="FarmLife.ItemCount" key="copper_bar" equals="1" timeoutFrames="10"/>
 
@@ -74,6 +75,7 @@
 	<WaitUntil watch="FarmLife.MineFloor" equals="0" timeoutFrames="10"/>
 	<Action name="Farm.Interact"/>
 	<AdvanceGameTime hours="1"/>
+	<AdvanceSimulation frames="2"/>
 	<Action name="Farm.Interact"/>
 	<WaitUntil watch="FarmLife.ItemCount" key="fish_stew" equals="1" timeoutFrames="10"/>
 	<DevCommand line="farm.goto FarmGameMode bush"/> <!-- 부엌은 farm_gate 에서 3.3 m 라 대화 반경(3 m)에 가깝다. 마을 사람이 없는 곳에서 먹는다 -->

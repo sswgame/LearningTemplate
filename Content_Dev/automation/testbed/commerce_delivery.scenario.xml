@@ -41,4 +41,5 @@
 	<DevCommand line="exec CommerceDemo completeJob Harbor"/>
 	<Expect watch="Commerce.LastResult" target="CommerceDemo" is="Expired"/>
 	<Expect watch="Commerce.Gold" target="CommerceDemo" equals="132"/>
+	<Pass/>
 </Scenario>

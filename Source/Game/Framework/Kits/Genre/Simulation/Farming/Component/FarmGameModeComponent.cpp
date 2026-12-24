@@ -626,7 +626,10 @@ namespace sw
         const int64         earned       = _shipment.settleShipping( *_pCropCatalog, pWallet->getWallet(), _pGoods.get() );
         const hashed_string seasonBefore = clock.getSeasonName();
         const float32       hoursBefore  = static_cast<float32>( clock.getDay() ) * 24.0f + clock.getHour();
-        clock.advanceToHour( _stateSettings._clock._startHour ); // 수면. 다음 날 아침이 된다.
+        // 수면. 다음 날 아침이 된다. 시계를 감아 아침을 지난 채 쓰러지면 그 밤은 이미 지났다 — 하루를 더 넘기지 않는다.
+        const bool bMorningPassed = bPassedOut && _stateSettings._clock._startHour <= clock.getHour();
+        if ( bMorningPassed == false )
+            clock.advanceToHour( _stateSettings._clock._startHour );
         _dayStarted              = clock.getDay();
         _hourOfDay               = clock.getHour();
         const bool bSeasonChange = clock.getSeasonName() != seasonBefore;
