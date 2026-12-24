@@ -90,7 +90,7 @@ namespace sw
             const RenderPassAttachment* pOutput = findOutputAttachment( draw._location );
             if ( pOutput == nullptr )
             {
-                SW_LOG_ERROR_ONCE_ID( "FramePostProcessMaterials.NoPassAtLocation", "후처리 머티리얼 '%#' 의 자리 %# 에 맞는 패스가 이 파이프라인에 없어 그리지 않는다(BeforeTonemap 은 모든 파이프라인이 그린다)",
+                SW_LOG_ERROR_ONCE_ID( "FramePostProcessMaterials.NoPassAtLocation", "후처리 머티리얼 '%#' 의 자리 %# 에 맞는 패스가 이 파이프라인에 없어 그리지 않는다(후처리 머티리얼을 지원하는 파이프라인은 BeforeTonemap 을 그린다)",
                                       draw._materialPath.c_str(), getEnumName( draw._location ) );
                 continue;
             }

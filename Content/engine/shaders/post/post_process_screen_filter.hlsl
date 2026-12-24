@@ -109,9 +109,9 @@ float4 computePostProcessMaterial( PixelContext context )
         const uint2 pixel     = uint2( floor( saturate( uv ) * cells ) ) & uint2( 3u, 3u );
         const float threshold = ( kBayer4x4[pixel.y * 4u + pixel.x] + 0.5f ) / 16.0f - 0.5f;
         const float steps     = floor( material._colorLevels ) - 1.0f;
-        // 지각적으로 고른 단계를 위해 제곱근 공간에서 자른다
-        const float3 perceptual = sqrt( saturate( color ) );
-        const float3 stepped    = saturate( floor( perceptual * steps + 0.5f + threshold * material._dither ) / steps );
+        // 지각적으로 고른 단계를 위해 제곱근 공간에서 자른다. 위는 자르지 않는다 — 톤맵 앞 자리의 원본은 HDR 이고 1 이하 값은 1 을 넘지 않는다.
+        const float3 perceptual = sqrt( max( color, 0.0f ) );
+        const float3 stepped    = max( floor( perceptual * steps + 0.5f + threshold * material._dither ) / steps, 0.0f );
         color                   = stepped * stepped;
     }
 

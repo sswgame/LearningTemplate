@@ -53,7 +53,7 @@
 - 그레이딩 · 렌즈 · 색수차 · 선명화 · 그레인은 톤맵 셰이더 안 함수, 블룸 먼지 · 고스트는 `post_bloom.hlsli` 안에 둔다. **이런 효과에 패스를 따로 두지 않는다**(왕복 하나). 값이 중립이면 C++ 가 켬 상수를 0 으로 둔다.
 - 디퍼드 기본 파이프라인을 후처리 체인(`post_chain.hlsl`)으로 합치지 않는다(순서 · AO · 품질 단계가 달라 골든이 바뀐다). 합치려면 TAA · DOF · 모션 블러를 블룸 앞에 둔 새 파이프라인과 새 골든.
 - 후처리 머티리얼(`_type="PostProcessMaterial"`)은 `_shaderPath` 를 적지 않고(머티리얼의 것), `_blendableLocation` 은 그 패스만 적고 자리마다 하나다. 머티리얼은 `MATERIAL_DOMAIN_POST_PROCESS`(본보기 `engine/materials/post_process/color_tint.material`).
-- 후처리 머티리얼 패스는 `forward_pipeline.xml`(포워드 계열은 물려받고 입력 · 형식만 덮는다)과 `deferred_pipeline.xml` 에만 적는다. `BeforeTonemap` 은 모든 파이프라인이 그리고 기본 자리다. `AfterTonemap` · `ReplacingTonemap` 은 디퍼드뿐이다(포워드는 `Present` 가 톤맵과 백버퍼를 한 번에 그려 왕복이 는다). 패스가 없는 자리의 블렌더블은 오류 로그를 남긴다. 패스를 두지 않는 파이프라인은 `_listUnsupportedFeature` 에 `PostProcessMaterial` 을 적는다.
+- 후처리 머티리얼 패스는 `forward_pipeline.xml`(포워드 계열은 물려받고 입력 · 형식만 덮는다)과 `deferred_pipeline.xml` 에만 적는다. `BeforeTonemap` 은 지원하는 파이프라인이 모두 그리는 기본 자리다. `AfterTonemap` · `ReplacingTonemap` 은 디퍼드뿐이다(포워드는 `Present` 가 톤맵과 백버퍼를 한 번에 그려 왕복이 는다). 패스가 없는 자리의 블렌더블은 오류 로그를 남긴다. 패스를 두지 않는 파이프라인은 `_listUnsupportedFeature` 에 `PostProcessMaterial` 을 적는다.
 - 데칼(`_type="Decal"`)은 G버퍼 뒤 · 조명 · SSAO 앞, 출력은 G버퍼 알베도 · 노멀 · 머티리얼 차례. 포워드 파이프라인에는 두지 않는다. shortcut: 데칼마다 화면 전체, 수십 개를 넘으면 상자 래스터 · 타일 목록으로.
 
 ### 프레임 그래프

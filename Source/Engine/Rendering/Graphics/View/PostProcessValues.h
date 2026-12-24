@@ -27,7 +27,7 @@ namespace sw
     enum class PostProcessBlendableLocation : uint8
     {
         None,             ///< 패스 칸을 적지 않았다
-        BeforeTonemap,    ///< 톤맵 앞 HDR 장면 색(언리얼 Before Tonemapping — 기본, 모든 파이프라인이 그린다)
+        BeforeTonemap,    ///< 톤맵 앞 HDR 장면 색(언리얼 Before Tonemapping — 기본, 후처리 머티리얼을 지원하는 파이프라인이 모두 그린다)
         AfterTonemap,     ///< 톤맵 뒤 LDR 색(언리얼 After Tonemapping — 톤맵 패스를 따로 두는 파이프라인만)
         ReplacingTonemap, ///< 톤맵 결과를 무게만큼 덮는다 — HDR 원본을 읽어 자기 곡선으로 낸다(언리얼 Replacing the Tonemapper — 위와 같다)
     };
