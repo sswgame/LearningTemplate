@@ -11,11 +11,14 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryTag.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/fixed_string.h"
+#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
+#include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Audio/AudioEngine.h"
@@ -98,22 +101,29 @@ namespace sw
 
             static void writeFPS( DebugHUDSectionWriter& writer )
             {
-                const uint32 count = writer.getFrameHistoryCount();
+                const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
+                float32                          arrSecond[DebugHUDRegistrySubsystem::kFrameHistoryCount];
+                const uint32                     count = registry.copyFrameHistory( arrSecond );
                 if ( count == 0 )
                     return;
-                const float32* pSeconds = writer.getFrameHistory();
-                float32        total    = 0.0f;
-                float32        worst    = 0.0f;
-                float32        arrMillisecond[DebugHUDSectionWriter::kFrameHistoryCount];
+                float32 total = 0.0f;
+                float32 worst = 0.0f;
+                float32 arrMillisecond[DebugHUDRegistrySubsystem::kFrameHistoryCount];
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    total += pSeconds[index];
-                    worst                 = MathUtil::max( worst, pSeconds[index] );
-                    arrMillisecond[index] = pSeconds[index] * constant::time::kMillisecondsPerSecond;
+                    total += arrSecond[index];
+                    worst                 = MathUtil::max( worst, arrSecond[index] );
+                    arrMillisecond[index] = arrSecond[index] * constant::time::kMillisecondsPerSecond;
                 }
                 const float32 average = total / static_cast<float32>( count );
                 writer.addLineFormat( "FPS", "%.1f", average > 0.0f ? 1.0f / average : 0.0f );
                 writer.addLineFormat( "frame", "%.2f ms (worst %.2f)", average * constant::time::kMillisecondsPerSecond, worst * constant::time::kMillisecondsPerSecond );
+                for ( const DebugHUDRegistrySubsystem::FrameHitch& hitch : registry.getHitches() )
+                {
+                    fixed_string<constant::buffer::kMax32> label;
+                    formatstring( label, "hitch frame %#", hitch._frameNumber );
+                    writer.addLineFormat( label.view(), "%.2f ms", hitch._seconds * constant::time::kMillisecondsPerSecond );
+                }
                 writer.addGraph( arrMillisecond, count, kGraphMaxMilliseconds );
             }
 
@@ -147,7 +157,7 @@ namespace sw
                     pDebug->requestStats(); // 보이는 동안만 렌더러가 센다
                     const RenderFrameStats stats = pDebug->getStats();
                     if ( stats._serial != 0 )
-                        writer.addLineFormat( "triangles", "<= %# (%# draws)", stats._triangleCount, stats._drawCount );
+                        writer.addLineFormat( "triangles", "%# at most (%# draws)", stats._triangleCount, stats._drawCount );
                 }
                 const RHISubsystem* const pRHISubsystem = engine::findSubsystem<RHISubsystem>();
                 const RHI* const          pRHI          = pRHISubsystem != nullptr ? pRHISubsystem->findRHI() : nullptr;
@@ -210,14 +220,7 @@ namespace sw
                     writer.addLine( "scene", "none" );
                     return;
                 }
-                const ScenePhysicsSubsystem& physics = pManager->getSubsystem<sw::ScenePhysicsSubsystem>();
-                if ( const IPhysicsScene3D* pScene3D = physics.findScene3D() )
-                    writer.addLineFormat( "bodies 3D", "%#", pScene3D->getBodyCount() );
-                if ( const IPhysicsScene2D* pScene2D = physics.findScene2D() )
-                    writer.addLineFormat( "bodies 2D", "%#", pScene2D->getBodyCount() );
-                writer.addLineFormat( "components", "%#", physics.getComponentCount() );
-                writer.addLineFormat( "contacts", "%#", static_cast<uint32>( physics.getFrameEvents3D().size() + physics.getFrameEvents2D().size() ) );
-                writer.addLineFormat( "steps", "%#", physics.getStepCount() );
+                DebugSceneStatLines::writePhysics( writer, pManager->getSubsystem<sw::ScenePhysicsSubsystem>() );
             }
 
             /** @brief 강체 물리의 바디 셰이프 · 캐릭터 캡슐을 선으로 그립니다. */
@@ -232,13 +235,11 @@ namespace sw
                 const AudioSubsystem* pAudio = engine::findSubsystem<AudioSubsystem>();
                 if ( pAudio == nullptr || pAudio->isInitialized() == false )
                 {
-                    writer.addLine( "service", "none" );
+                    DebugSceneStatLines::writeAudio( writer, nullptr );
                     return;
                 }
                 const AudioEngineStats stats = pAudio->getEngine().getStats();
-                writer.addLineFormat( "voices", "%# (%# real, %# virtual)", stats._voiceCount, stats._realVoiceCount, stats._virtualVoiceCount );
-                writer.addLineFormat( "instances", "%#", stats._instanceCount );
-                writer.addLineFormat( "dropped", "%#", stats._droppedEventCount );
+                DebugSceneStatLines::writeAudio( writer, &stats );
             }
 
             static void writeInput( DebugHUDSectionWriter& writer )
