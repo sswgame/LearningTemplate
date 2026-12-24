@@ -26,5 +26,9 @@
 		<Weapon id="rifle" kind="Shot" weapon="mech_rifle" down="20" stagger="0.15"/>
 		<Weapon id="missile" kind="Special" projectile="mech_missile" fireSound="MechArenaMissile" homing="90" cooldown="5" down="60" stagger="0.4" knockback="2"/>
 	</Mech>
+	<!-- 도색(몸 · 탄 색과 데칼). 그리기 키(MechArena.Paint)가 이 차례로 돌린다 -->
+	<Livery id="crimson" name="Crimson" body="0.75,0.12,0.1,1" weapon="1,0.45,0.2,1" decal="guid:7f3019351b944daa81c73059acf87dc8"/>
+	<Livery id="azure" name="Azure" body="0.15,0.35,0.8,1" weapon="0.3,0.8,1,1" decal="guid:c3a3112054d34d91a2017a4c3269d683"/>
+	<Livery id="desert" name="Desert" body="0.7,0.58,0.35,1" weapon="0.9,0.85,0.4,1"/>
 	<Skill id="last_stand" trigger="HealthBelow" threshold="0.35" duration="15"><Stats attack="1.3" defense="1.2"/></Skill>
 </MechCatalog>

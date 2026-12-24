@@ -174,6 +174,45 @@ namespace sw
         return true;
     }
 
+    bool MechArenaGameModeComponent::paintNextLivery()
+    {
+        if ( _pHangarCatalog == nullptr || isStarted() == false )
+            return false;
+        const MechPilot* const   pPilot     = requireWorld().findPilot( kPlayer );
+        const vector<LiveryDef>& listLivery = _pMechs->getLiveries();
+        const bool               bNoMech    = pPilot == nullptr || pPilot->getMech() == nullptr;
+        if ( bNoMech || listLivery.empty() )
+            return false;
+        const hashed_string mechID  = pPilot->getMech()->_id;
+        const hashed_string current = _hangar.getLivery( mechID );
+        size_t              next    = 0;
+        for ( size_t index = 0; index < listLivery.size(); ++index )
+        {
+            if ( listLivery[index]._id == current )
+                next = ( index + 1 ) % listLivery.size();
+        }
+        _hangar.setLivery( mechID, listLivery[next]._id );
+        saveHangar();
+        SW_LOG_INFO_ID( "MechArena.Painted", "[MechArena] '%#' painted '%#'", mechID.c_str(), listLivery[next]._id.c_str() );
+        return true;
+    }
+
+    const LiveryDef* MechArenaGameModeComponent::findPlayerLivery() const
+    {
+        if ( isStarted() == false )
+            return nullptr;
+        const MechPilot* const pPilot = requireWorld().findPilot( kPlayer );
+        if ( pPilot == nullptr || pPilot->getMech() == nullptr )
+            return nullptr;
+        return _pMechs->findLivery( _hangar.getLivery( pPilot->getMech()->_id ) );
+    }
+
+    string MechArenaGameModeComponent::describePlayerLivery() const
+    {
+        const LiveryDef* const pLivery = findPlayerLivery();
+        return pLivery != nullptr ? string( pLivery->_id.c_str() ) : string( "(none)" );
+    }
+
     void MechArenaGameModeComponent::onGameStarted()
     {
         SW_LOG_INFO_ID( "MechArena.Started", "[MechArena] %# pilots, gauge %# against %# - the player input arrives as commands", requireWorld().getPilotCount(), getPlayerGauge(), requireWorld().getTeamGauge( kEnemyTeam ) );

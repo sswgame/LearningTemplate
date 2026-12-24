@@ -68,4 +68,23 @@ SW_TEST_CASE_F( MechHangarTest, BadTextIsRefusedAndKeepsState )
     SW_EXPECT_EQUAL( 10, _hangar.getPoints() );
 }
 
+SW_TEST_CASE_F( MechHangarTest, LiveryIsSavedPerMech )
+{
+    SW_EXPECT_TRUE( _hangar.getLivery( hashed_string( "trooper" ) ).empty() );
+    _hangar.setLivery( hashed_string( "trooper" ), hashed_string( "crimson" ) );
+    _hangar.setLivery( hashed_string( "duelist" ), hashed_string( "azure" ) );
+    _hangar.setLivery( hashed_string( "trooper" ), hashed_string( "desert" ) );
+    MechHangar restored;
+    restored.initialize( &_tree );
+    SW_EXPECT_TRUE( restored.fromText( _hangar.toText() ) );
+    SW_EXPECT_TRUE( restored.getLivery( hashed_string( "trooper" ) ) == hashed_string( "desert" ) );
+    SW_EXPECT_TRUE( restored.getLivery( hashed_string( "duelist" ) ) == hashed_string( "azure" ) );
+    // 도색 없는 옛 저장은 그대로 읽히고, 빈 기체 · 도색 이름은 거절한다
+    SW_EXPECT_TRUE( restored.fromText( "points=5\n" ) );
+    SW_EXPECT_TRUE( restored.getLivery( hashed_string( "trooper" ) ).empty() );
+    SW_EXPECT_FALSE( restored.fromText( "points=0\nlivery.=crimson\n" ) );
+    SW_EXPECT_FALSE( restored.fromText( "points=0\nlivery.trooper=\n" ) );
+    SW_EXPECT_EQUAL( 5, restored.getPoints() );
+}
+
 SW_TEST_FILE_END()

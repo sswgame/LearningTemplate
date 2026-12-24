@@ -7,12 +7,20 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
 
 namespace sw
 {
+    /** @brief 기체 하나에 고른 도색입니다. */
+    struct MechLiveryChoice
+    {
+        hashed_string _mechID{};
+        hashed_string _liveryID{};
+    };
+
     /**
      * @class MechHangar
      * @brief 개발 트리 하나의 상태입니다. 트리의 스킬 id 가 기체 id, `requires` 가 선행 기체, `cost` 가 개발 점수이고 랭크 1 이 보유입니다.
@@ -22,19 +30,28 @@ namespace sw
     {
     public:
         /** @brief @p pTree 로 빈 격납고를 엽니다. nullptr 이면 모든 기체를 보유합니다. */
-        void        initialize( const SkillTreeDef* pTree ) { _state.initialize( pTree ); }
+        void initialize( const SkillTreeDef* pTree )
+        {
+            _state.initialize( pTree );
+            _listLivery.clear();
+        }
+        /** @brief 기체 @p mechID 에 고른 도색 id 입니다. 고르지 않았으면 빈 이름입니다. id 가 도색 표에 있는지는 부르는 쪽이 봅니다. */
+        hashed_string getLivery( const hashed_string& mechID ) const;
+        /** @brief 기체 @p mechID 의 도색을 @p liveryID 로 바꿉니다. 둘 다 빈 이름이 아니어야 합니다. */
+        void        setLivery( const hashed_string& mechID, const hashed_string& liveryID );
         bool        isOwned( const hashed_string& mechID ) const;
         void        earn( int32 points ) { _state.addPoints( points ); }
         int32       getPoints() const { return _state.getPoints(); }
         SkillResult develop( const hashed_string& mechID ) { return _state.rankUp( mechID, 0 ); }
         /** @brief 트리 순서로 지금 개발할 수 있는 첫 기체를 개발합니다. 없으면 빈 값입니다. */
         [[nodiscard]] optional<hashed_string> developNext();
-        /** @brief 저장 글입니다(`points=N` 줄과 개발한 기체 id 줄). */
+        /** @brief 저장 글입니다(`points=N` 줄, 개발한 기체 id 줄, `livery.<기체>=<도색>` 줄). */
         string toText() const;
         /** @brief 저장 글을 되읽습니다. 글이 틀렸거나 트리로 닿을 수 없는 배치면 false 이고 상태는 그대로입니다. */
         [[nodiscard]] bool fromText( string_view text );
 
     private:
-        SkillTreeState _state{};
+        SkillTreeState           _state{};
+        vector<MechLiveryChoice> _listLivery{};
     };
 } // namespace sw
