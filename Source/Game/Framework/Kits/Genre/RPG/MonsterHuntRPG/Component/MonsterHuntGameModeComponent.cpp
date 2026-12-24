@@ -22,7 +22,7 @@ namespace sw
     {
         struct MonsterHuntGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MHGM", 2 }; ///< 2: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "MHGM", 3 }; ///< 3: 분노 게이지가 `AwakeningGauge`. 옛 판은 읽지 않는다
 
             static constexpr float32 kPercent = 100.0f;
         };
@@ -313,8 +313,7 @@ namespace sw
         _attackCooldown.clear();
         _dodge.clear();
         _monsterAttack.clear();
-        _enrage.clear();
-        _enrageMeter = 0;
+        _enrage.reset();
         _statusRemaining.clear();
         _statusTick.clear();
         _monsterStatus   = hashed_string{};
@@ -607,13 +606,9 @@ namespace sw
 
     void MonsterHuntGameModeComponent::buildRage( int32 damage )
     {
-        if ( _enrageDamage <= 0 || _enrage.isActive() )
+        _enrage.addDamageTaken( _enrageRules, damage );
+        if ( _enrage.tryActivate( _enrageRules ) == false )
             return;
-        _enrageMeter += damage;
-        if ( _enrageMeter < _enrageDamage )
-            return;
-        _enrageMeter = 0;
-        _enrage.start( _enrageDuration );
         getSoundQueue().queueEvent( _monsterSound );
         SW_LOG_INFO_ID( "MonsterHunt.Enraged", "[MonsterHunt] '%#' flies into a rage", _monster.c_str() );
     }
@@ -714,7 +709,7 @@ namespace sw
             _healProgress.add( _potionHealPerSecond * deltaTime );
             _playerHP = MathUtil::min( _playerMaxHP, _playerHP + _healProgress.takeWhole() );
         }
-        (void)_enrage.update( frameTime ); // 끝났는지는 `isActive` 로 본다
+        _enrage.update( frameTime );
         const bool    bEnraged   = _enrage.isActive();
         const float32 speedScale = updateStatus( frameTime ) * ( bEnraged ? _enrageSpeedScale : 1.0f );
         if ( isMatchEnded() )
@@ -731,7 +726,7 @@ namespace sw
             return;
         run._combat.registerHitTaken();
         getSoundQueue().queueEvent( _hurtSound );
-        const int32 strikeDamage = bEnraged ? MathUtil::roundToIntClamped<int32>( static_cast<float32>( _monsterDamage ) * _enrageDamageScale ) : _monsterDamage;
+        const int32 strikeDamage = MathUtil::roundToIntClamped<int32>( static_cast<float32>( _monsterDamage ) * _enrage.getDamageScale( _enrageRules ) );
         if ( DepletingValue::take( _playerHP, strikeDamage )._bDepleted == SW_TRUE )
             finishGame( MatchResult::Lose );
     }
