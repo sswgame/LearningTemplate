@@ -52,6 +52,7 @@ namespace
             <Party members="3" healthScale="2"/>
             <Party members="4" healthScale="2.5"/>
             <Element id="fire" effect="Burn" threshold="50" gaugePerHit="30" ammo="2" duration="1" strength="100"/>
+            <Water id="pool" x="-4" z="0" radius="3" table="capture"/>
             <Monster id="beast" speed="3" turnRate="2" startX="8" nestX="0" nestZ="14" fleeBelow="0.3" captureBelow="0.3" nestRegen="100"
                      nestWakeRatio="0.6" mountNeed="30" mountAttacks="3" shakeInterval="2" shakeDamage="20" trapDuration="6"
                      carveTable="body" carveCount="2" captureTable="capture" captureRolls="3" sightRange="4">
@@ -364,6 +365,52 @@ SW_TEST_CASE( BeastHuntEncounterTest, PatrollingBeastIgnoresTheHunterUntilSeen )
     encounter.placeHunter( HitZone::Front );
     hunt.wait( 0.1f );
     SW_EXPECT_TRUE( encounter.isAlerted() );
+}
+
+SW_TEST_CASE( BeastHuntEncounterTest, DivingHidesTheHunterAndLootsThePoolOnce )
+{
+    Hunt hunt;
+    SW_REQUIRE_TRUE( hunt.open( BeastHuntBuild{} ) );
+    BeastHuntEncounter& encounter = hunt._encounter;
+    encounter.setPacified( true );
+    BeastHuntCommand walk;
+    walk._move = float2{ -1.0f, 0.0f };
+    hunt.run( 0.5f, walk, []()
+    { return false; } ); // 웅덩이(가운데 -4, 반지름 3) 안으로 2.5 m
+    BeastHuntCommand evade;
+    evade._bDodge = true;
+    hunt.step( evade );
+    SW_REQUIRE_TRUE( encounter.isDiving() );
+    encounter.setPacified( false );
+    BeastHuntCommand carve;
+    carve._bCarve = true;
+    hunt.step( carve );
+    hunt.step( carve );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( encounter.getHaul().size() ) );
+    hunt.wait( 5.0f );
+    SW_EXPECT_TRUE( encounter.getHunterHealth().getHealthRatio() == 1.0f );
+    hunt.step( evade );
+    SW_EXPECT_TRUE( encounter.isDiving() == false );
+}
+
+SW_TEST_CASE( BeastHuntEncounterTest, EvadingAfterAJumpGlidesOnTheShield )
+{
+    Hunt hunt;
+    SW_REQUIRE_TRUE( hunt.open( BeastHuntBuild{} ) );
+    BeastHuntEncounter& encounter = hunt._encounter;
+    encounter.setPacified( true );
+    encounter.placeHunter( HitZone::Back ); // 웅덩이 밖이다
+    BeastHuntCommand jump;
+    jump._bJump = true;
+    hunt.step( jump );
+    hunt.wait( 0.12f );
+    BeastHuntCommand evade;
+    evade._bDodge = true;
+    hunt.step( evade );
+    SW_EXPECT_TRUE( encounter.isGliding() );
+    SW_EXPECT_EQUAL( 1, encounter.getGlideCount() );
+    hunt.wait( 2.0f );
+    SW_EXPECT_TRUE( encounter.isGliding() == false );
 }
 
 SW_TEST_FILE_END()

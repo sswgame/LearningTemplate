@@ -1,5 +1,6 @@
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntEncounter.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 
@@ -137,6 +138,8 @@ namespace sw
         const bool   bChoice      = 0 <= _element && _element <= static_cast<int32>( elementCount );
         const bool   bTool        = bElement && bChoice;
         if ( bShape == false || bTool == false )
+            return false;
+        if ( _bDiving && catalog.findWater( _water ) == nullptr )
             return false;
         // 떼어 낸 무기는 그 괴물에게 `<Heavy>` 가 있어야 들 수 있다
         const bool bHoldsHeavy = _heavyAmmo > 0 || _bSwingHeavy || _bHeavyDropped;
@@ -287,14 +290,14 @@ namespace sw
 
         const bool bMounted  = _mood == BeastHuntMood::Mounted;
         const bool bCanDodge = _action == BeastHuntAction::None || _action == BeastHuntAction::Swing;
-        if ( command._bDodge && bCanDodge )
+        (void)_glide.update( frameTime );
+        if ( _bDiving )
         {
-            _action = BeastHuntAction::Dodge;
-            _combo  = 0;
-            _actionTimer.start( rules._dodgeDuration );
-            if ( bMounted == false )
-                _hunter.setInvulnerable( rules._dodgeDuration );
+            (void)_breath.update( frameTime );
+            _bDiving = _breath.isActive();
         }
+        if ( command._bDodge && bCanDodge )
+            evade();
         const bool bHurt = _potions > 0 && _hunter.getHealthRatio() < 1.0f;
         if ( command._bPotion && bHurt )
         {
@@ -309,7 +312,11 @@ namespace sw
         }
 
         float32 moveScale = 1.0f;
-        if ( _action == BeastHuntAction::Sharpen )
+        if ( _glide.isActive() )
+            moveScale = rules._glideSpeed;
+        else if ( _bDiving )
+            moveScale = rules._diveSpeed;
+        else if ( _action == BeastHuntAction::Sharpen )
             moveScale = 0.0f;
         else if ( _action == BeastHuntAction::Dodge )
             moveScale = Internal::kDodgeSpeed;
@@ -318,6 +325,18 @@ namespace sw
         const float2 step = command._move.getLength() > 1.0f ? command._move.normalize() : command._move;
         _hunterPosition   = Internal::clampToArena( _hunterPosition + step * ( rules._hunterSpeed * moveScale * frameTime.count() ) );
 
+        if ( _bDiving )
+        {
+            // 물속에서는 웅덩이를 벗어나지 않고 건지기만 한다
+            const BeastHuntWaterDef& water  = *_pCatalog->findWater( _water );
+            const float2             center = float2{ water._x, water._z };
+            _hunterPosition                 = center + ( _hunterPosition - center ).clampedToLength( water._radius );
+            if ( command._bCarve )
+                lootWater();
+            return;
+        }
+        if ( _glide.isActive() )
+            return;
         if ( command._bCarve )
             carve();
         if ( _stage != BeastHuntStage::Hunt )
@@ -796,8 +815,9 @@ namespace sw
             return;
         }
 
-        float2  target   = _hunterPosition;
-        float32 distance = _hunter.isAlive() ? float2::getDistance( _hunterPosition, _quarryPosition ) : Internal::kNoTarget;
+        float2     target   = _hunterPosition;
+        const bool bVisible = _hunter.isAlive() && _bDiving == false;
+        float32    distance = bVisible ? float2::getDistance( _hunterPosition, _quarryPosition ) : Internal::kNoTarget;
         for ( const BeastHuntAlly& ally : _listAlly )
         {
             const float32 allyDistance = float2::getDistance( ally._position, _quarryPosition );
@@ -841,7 +861,8 @@ namespace sw
             if ( ally._health.applyDamage( damage )._bDied == SW_TRUE )
                 ally._return.start( _pCatalog->getRules()._allyReturn );
         }
-        if ( isHit( _hunterPosition ) )
+        const bool bHidden = _glide.isActive() || _bDiving;
+        if ( bHidden == false && isHit( _hunterPosition ) )
             hurtHunter( damage );
     }
 
@@ -864,6 +885,8 @@ namespace sw
         _hunter.respawn();
         _hunter.setInvulnerable( Internal::kReviveGuard );
         _hunterPosition = float2{ 0.0f, 0.0f };
+        _glide.clear();
+        _bDiving = false;
     }
 
     void BeastHuntEncounter::rollHaul( const hashed_string& table )
@@ -937,6 +960,64 @@ namespace sw
         // 속성 탄은 원거리 무기에만 있다
         if ( command._bElement && findWeapon()->isRanged() )
             _element = ( _element + 1 ) % ( static_cast<int32>( _listElementAmmo.size() ) + 1 );
+    }
+
+    void BeastHuntEncounter::evade()
+    {
+        const BeastHuntRules& rules = _pCatalog->getRules();
+        if ( _bDiving )
+        {
+            _bDiving = false;
+            return;
+        }
+        if ( _glide.isActive() )
+            return;
+        // 점프 공격을 내고 난 뒤의 회피는 방패를 펴 활공한다
+        const bool bAirborne = _action == BeastHuntAction::Swing && _bSwingJump && _bSwingLanded;
+        _combo               = 0;
+        if ( bAirborne )
+        {
+            _action = BeastHuntAction::None;
+            _actionTimer.clear();
+            _glide.start( rules._glideDuration );
+            ++_glideCount;
+            return;
+        }
+        const BeastHuntWaterDef* const pWater = findWaterAt( _hunterPosition );
+        const bool                     bDive  = pWater != nullptr && _mood != BeastHuntMood::Mounted;
+        if ( bDive )
+        {
+            _action = BeastHuntAction::None;
+            _actionTimer.clear();
+            _bDiving = true;
+            _water   = pWater->_id;
+            _breath.start( rules._diveDuration );
+            ++_diveCount;
+            return;
+        }
+        _action = BeastHuntAction::Dodge;
+        _actionTimer.start( rules._dodgeDuration );
+        if ( _mood != BeastHuntMood::Mounted )
+            _hunter.setInvulnerable( rules._dodgeDuration );
+    }
+
+    const BeastHuntWaterDef* BeastHuntEncounter::findWaterAt( const float2& point ) const
+    {
+        for ( const BeastHuntWaterDef& water : _pCatalog->getWaterPools() )
+        {
+            if ( float2::getDistance( point, float2{ water._x, water._z } ) <= water._radius )
+                return &water;
+        }
+        return nullptr;
+    }
+
+    void BeastHuntEncounter::lootWater()
+    {
+        const BeastHuntWaterDef& water = *_pCatalog->findWater( _water );
+        if ( water._table.empty() || VectorUtil::contains( _listLootedWater, _water ) )
+            return;
+        _listLootedWater.push_back( _water );
+        rollHaul( water._table );
     }
 
     void BeastHuntEncounter::updateBurn( GameSeconds frameTime )

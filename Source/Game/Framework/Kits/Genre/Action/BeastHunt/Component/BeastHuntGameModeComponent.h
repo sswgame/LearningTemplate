@@ -139,6 +139,11 @@ namespace sw
         FUNCTION( Watch = "BeastHunt.ElementProcs", Tooltip = "Element effects triggered on the beast" )
         optional<int32> findElementProcCount() const;
 
+        FUNCTION( Watch = "BeastHunt.Diving", Tooltip = "1 while the hunter is under water" )
+        optional<int32> findDiving() const;
+        FUNCTION( Watch = "BeastHunt.Glides", Tooltip = "Times the hunter glided on the shield" )
+        optional<int32> findGlideCount() const;
+
         // 시나리오 · 확인용 — 자리 잡기와 긴 싸움을 건너뛴다. 판정은 평소 규칙 그대로다.
         FUNCTION( DevCommand = "beasthunt.stance", Tooltip = "Put the hunter next to the beast: 0 in front, 1 behind" )
         void placeHunterByBeast( int32 bBehind );

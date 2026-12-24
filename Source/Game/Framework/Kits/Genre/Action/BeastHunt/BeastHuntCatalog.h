@@ -370,6 +370,24 @@ namespace sw
         vector<BeastHuntWaypointDef> _listWaypoint{}; ///< 비면 처음부터 사냥꾼을 안다
     };
 
+    /** @brief 사냥터의 물웅덩이 하나입니다(`<Water id x z radius table/>`). 잠수하면 괴물이 못 보고, 바닥의 것을 한 번 건집니다. */
+    REFLECT()
+    struct BeastHuntWaterDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        float32 _x{ 0.0f };
+        PROPERTY( Required )
+        float32 _z{ 0.0f };
+        PROPERTY( Min = 0.5 )
+        float32 _radius{ 2.0f };
+        PROPERTY()
+        hashed_string _table{}; ///< 건져 올리는 전리품 표(비면 없다)
+    };
+
     /** @brief 루트 `<BeastHuntCatalog>` 의 속성입니다. */
     REFLECT()
     struct BeastHuntRules
@@ -426,6 +444,14 @@ namespace sw
         float32 _wireDamage{ 80.0f };
         PROPERTY( Min = 0.0 )
         float32 _wirePoise{ 60.0f };
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _glideDuration{ Duration::fromMilliseconds( 1500 ) };
+        PROPERTY( Min = 1.0 )
+        float32 _glideSpeed{ 2.0f }; ///< 걷는 빠르기 배율
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _diveDuration{ Duration::fromSeconds( 8 ) }; ///< 숨이 버티는 시간
+        PROPERTY( Min = 0.1 )
+        float32 _diveSpeed{ 0.6f };
     };
 
     /**
@@ -451,6 +477,8 @@ namespace sw
         const vector<BeastHuntLoadoutDef>&  getLoadouts() const { return _catalogLoadout.getAll(); }
         const vector<BeastHuntMealDef>&     getMeals() const { return _catalogMeal.getAll(); }
         const vector<BeastHuntElementDef>&  getElements() const { return _catalogElement.getAll(); }
+        const vector<BeastHuntWaterDef>&    getWaterPools() const { return _catalogWater.getAll(); }
+        const BeastHuntWaterDef*            findWater( const hashed_string& id ) const { return _catalogWater.find( id ); }
         const vector<BeastHuntSkillDef>&    getSkills() const { return _catalogSkill.getAll(); }
         const vector<BeastHuntSetBonusDef>& getSetBonuses() const { return _listSetBonus; }
         const vector<BeastHuntMonsterDef>&  getMonsters() const { return _catalogMonster.getAll(); }
@@ -470,6 +498,7 @@ namespace sw
         [[nodiscard]] bool           loadMeal( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadParty( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadElement( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadWater( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadMonster( const XMLNode& node, ValidationContext& context );
 
     private:
@@ -480,6 +509,7 @@ namespace sw
         GameCatalog<BeastHuntLoadoutDef> _catalogLoadout;
         GameCatalog<BeastHuntMealDef>    _catalogMeal;
         GameCatalog<BeastHuntElementDef> _catalogElement;
+        GameCatalog<BeastHuntWaterDef>   _catalogWater;
         GameCatalog<BeastHuntMonsterDef> _catalogMonster;
         vector<BeastHuntSetBonusDef>     _listSetBonus;
         vector<BeastHuntPartyDef>        _listParty;

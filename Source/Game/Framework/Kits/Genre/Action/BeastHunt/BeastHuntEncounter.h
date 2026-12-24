@@ -28,6 +28,7 @@ namespace sw
     struct BeastHuntElementDef;
     struct BeastHuntMonsterDef;
     struct BeastHuntMoveDef;
+    struct BeastHuntWaterDef;
     struct BeastHuntWeaponDef;
 
     /** @brief 판의 단계입니다. */
@@ -168,6 +169,11 @@ namespace sw
 
         // ---- 도구 읽기 ----
         bool          isScanning() const { return _scan.isActive(); }
+        bool          isGliding() const { return _glide.isActive(); }
+        bool          isDiving() const { return _bDiving; }
+        float32       getBreath() const { return _breath.getRemaining(); }
+        int32         getGlideCount() const { return _glideCount; }
+        int32         getDiveCount() const { return _diveCount; }
         bool          isAlerted() const { return _bAlerted; }
         bool          isHeavyDropped() const { return _bHeavyDropped; }
         const float2& getHeavyPosition() const { return _heavyPosition; }
@@ -253,6 +259,12 @@ namespace sw
         void hurtHunter( float32 damage );
         void rollHaul( const hashed_string& table );
         void updateTools( GameSeconds frameTime, const BeastHuntCommand& command );
+        /** @brief 회피 버튼입니다. 처한 자리에 따라 구르기 · 방패 활공 · 잠수 · 물 밖으로 나오기가 됩니다. */
+        void evade();
+        /** @brief 점 @p point 를 품은 물웅덩이입니다. 없으면 nullptr 입니다. */
+        const BeastHuntWaterDef* findWaterAt( const float2& point ) const;
+        /** @brief 잠수한 물의 바닥에서 건집니다(웅덩이마다 한 번). */
+        void lootWater();
         /** @brief 화상이 괴물의 체력을 깎습니다. */
         void updateBurn( GameSeconds frameTime );
         void placeWire();
@@ -310,6 +322,20 @@ namespace sw
         vector<int32> _listElementAmmo{};
         PROPERTY( RuntimeState )
         vector<float32> _listGauge{};
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listLootedWater{}; ///< 건진 웅덩이
+        PROPERTY( RuntimeState )
+        hashed_string _water{}; ///< 잠수한 웅덩이
+        PROPERTY( RuntimeState )
+        Countdown _glide{};
+        PROPERTY( RuntimeState )
+        Countdown _breath{};
+        PROPERTY( RuntimeState )
+        int32 _glideCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _diveCount{ 0 };
+        PROPERTY( RuntimeState )
+        bool _bDiving{ false };
         PROPERTY( RuntimeState )
         Countdown _scan{};
         PROPERTY( RuntimeState )

@@ -4,7 +4,8 @@
   육질(<Part damageScale>)이 지금 예리도 단계의 minHitzone 보다 낮으면 근접 무기가 튕긴다. 전리품 표는 fen.loot.xml 이다.
 -->
 <BeastHuntCatalog faints="2" carveTime="30" hunterHealth="100" hunterSpeed="5" traps="1" tranqBombs="3" tranqNeeded="2" tranqRange="8" potions="3" potionHeal="50" maxAllies="3"
-                  scanDuration="6" scanCooldown="8" wires="2" wireLength="8" wireDamage="80" wirePoise="60">
+                  scanDuration="6" scanCooldown="8" wires="2" wireLength="8" wireDamage="80" wirePoise="60"
+                  glideDuration="1.5" glideSpeed="2" diveDuration="8" diveSpeed="0.6">
 	<Weapon id="cleaver" name="톱날 대검" kind="Slash" reach="3" moveScale="0.4">
 		<Move id="slash" windup="0.2" recovery="0.2" damage="40" poise="10"/>
 		<Move id="backslash" windup="0.2" recovery="0.2" damage="40" poise="10"/>
@@ -53,6 +54,9 @@
 	<Element id="fire" name="화염" effect="Burn" threshold="60" gaugePerHit="30" ammo="6" duration="6" strength="15"/>
 	<Element id="frost" name="서리" effect="Slow" threshold="60" gaugePerHit="30" ammo="6" duration="6" strength="0.5"/>
 	<Element id="shock" name="번개" effect="Stun" threshold="90" gaugePerHit="30" ammo="4" duration="3"/>
+
+	<!-- 늪의 웅덩이: 회피 버튼으로 잠수하고(괴물이 못 본다) 갈무리 버튼으로 바닥을 건진다 -->
+	<Water id="pool" x="-4" z="0" radius="2.5" table="fen_water"/>
 
 	<Party members="1" healthScale="1"/>
 	<Party members="2" healthScale="1.5"/>

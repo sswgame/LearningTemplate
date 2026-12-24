@@ -35,6 +35,7 @@ namespace sw
         , _catalogLoadout{}
         , _catalogMeal{}
         , _catalogElement{}
+        , _catalogWater{}
         , _catalogMonster{}
         , _listSetBonus{}
         , _listParty{}
@@ -68,6 +69,7 @@ namespace sw
             Element::of<&BeastHuntCatalog::loadMeal>( "Meal" ),
             Element::of<&BeastHuntCatalog::loadParty>( "Party" ),
             Element::of<&BeastHuntCatalog::loadElement>( "Element" ),
+            Element::of<&BeastHuntCatalog::loadWater>( "Water" ),
             Element::of<&BeastHuntCatalog::loadMonster>( "Monster" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
@@ -159,6 +161,12 @@ namespace sw
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntElementDef>( node, context );
         return bValid && GameDataXML::addUnique( def, context, _catalogElement );
+    }
+
+    bool BeastHuntCatalog::loadWater( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntWaterDef>( node, context );
+        return bValid && GameDataXML::addUnique( def, context, _catalogWater );
     }
 
     bool BeastHuntCatalog::loadMonster( const XMLNode& node, ValidationContext& context )

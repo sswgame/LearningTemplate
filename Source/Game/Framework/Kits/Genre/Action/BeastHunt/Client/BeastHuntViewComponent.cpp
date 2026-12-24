@@ -40,6 +40,8 @@ namespace sw
         static constexpr float32 kFlatHeight   = 0.1f; ///< 함정 · 둥지 표시 두께(m)
         static constexpr float32 kBodyRadius   = 1.5f; ///< 머리 · 꼬리를 몸 가운데에서 두는 거리(m)
         static constexpr float32 kMountLift    = 3.0f; ///< 올라탄 사냥꾼 높이(m)
+        static constexpr float32 kGlideLift    = 2.0f; ///< 활공하는 사냥꾼 높이(m)
+        static constexpr float32 kDiveDepth    = -0.6f;
         static constexpr float32 kDownScale    = 0.4f; ///< 쓰러진 괴물의 높이 비율
         static constexpr float32 kPercent      = 100.0f;
         static constexpr int32   kWireSegments = 8; ///< 인계선을 그리는 점 수
@@ -112,6 +114,8 @@ namespace sw
         SRGBColor _trapColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Nest Color" )
         SRGBColor _nestColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Water Color" )
+        SRGBColor _waterColor{};
 
         PROPERTY( Transient )
         PrefabViewBatch _fighterViews;
@@ -196,7 +200,13 @@ namespace sw
         const auto showBlock = [&]( const float2& point, const float3& scale, const SRGBColor& color )
         { (void)_blockViews.show( manager, _blockPrefab, place( point, 0.0f ), scale, 0.0f, color ); };
 
-        const float32 lift = encounter.getMood() == BeastHuntMood::Mounted ? kMountLift : 0.0f;
+        float32 lift = 0.0f;
+        if ( encounter.getMood() == BeastHuntMood::Mounted )
+            lift = kMountLift;
+        else if ( encounter.isGliding() )
+            lift = kGlideLift;
+        else if ( encounter.isDiving() )
+            lift = kDiveDepth;
         (void)_fighterViews.show( manager, _fighterPrefab, place( encounter.getHunterPosition(), lift ), float3{ 1.0f, 1.0f, 1.0f }, 0.0f, _hunterColor );
         for ( const BeastHuntAlly& ally : encounter.getAllies() )
         {
@@ -204,6 +214,10 @@ namespace sw
                 (void)_fighterViews.show( manager, _fighterPrefab, place( ally._position, 0.0f ), float3{ 1.0f, 1.0f, 1.0f }, 0.0f, _allyColor );
         }
 
+        for ( const BeastHuntWaterDef& water : director.findCatalog()->getWaterPools() )
+        {
+            showBlock( float2{ water._x, water._z }, float3{ water._radius * 2.0f, kFlatHeight, water._radius * 2.0f }, _waterColor );
+        }
         // 둥지 · 함정
         showBlock( float2{ pDef->_nestX, pDef->_nestZ }, float3{ kBodyScale, kFlatHeight, kBodyScale }, _nestColor );
         if ( encounter.isTrapPlaced() )
@@ -359,6 +373,8 @@ namespace sw
                 weakness.append( "  " ).append( element._element.c_str() ).append( ' ' ).append( static_cast<int32>( element._scale * kPercent ) );
             }
         }
+        if ( encounter.isDiving() )
+            status.append( "  숨 " ).append( static_cast<int32>( encounter.getBreath() ) );
         hud.setLines( status.toString(), supply.toString(), encounter.isScanning() ? weakness.toString() : string{ pPrompt } );
     }
 } // namespace sw

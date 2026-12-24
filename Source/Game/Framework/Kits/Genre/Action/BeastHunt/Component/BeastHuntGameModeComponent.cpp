@@ -345,6 +345,16 @@ namespace sw
         return isHunting() ? optional<int32>{ _encounter.getElementProcs() } : nullopt;
     }
 
+    optional<int32> BeastHuntGameModeComponent::findDiving() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.isDiving() ? 1 : 0 } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findGlideCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getGlideCount() } : nullopt;
+    }
+
     void BeastHuntGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( BeastHuntGameModeComponentInternal::kStateFormat );
