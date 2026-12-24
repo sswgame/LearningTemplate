@@ -18,6 +18,7 @@
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIBindlessState.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIFrameFenceRing.h"
+#include "Engine/Rendering/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHISwapChainManager.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
@@ -541,6 +542,18 @@ namespace sw
         /** @brief 프로그램을 링크하고, 실패하면 로그와 함께 지웁니다. 그래픽스와 컴퓨트가 같은 경로를 씁니다. */
         static bool linkProgram( uint32 program, const utf8* pLabel );
 
+        /**
+         * @brief 프로그램 바이너리 캐시를 엽니다. 컨텍스트를 쥔 채 초기화 끝에 부릅니다.
+         * @details 드라이버가 내는 바이너리 형식이 없으면(`GL_NUM_PROGRAM_BINARY_FORMATS` 0) 캐시 없이 돈다.
+         */
+        void initializeProgramCache( Duration saveInterval );
+        /** @brief 캐시 표를 바이트로 냅니다(`RHIPipelineCacheFile`). GL 을 부르지 않아 워커가 부를 수 있다. */
+        [[nodiscard]] bool serializeProgramCache( vector<uint8>& outBytes );
+        /** @brief @p key 의 바이너리로 만든 프로그램입니다. 없거나 드라이버가 거절하면 0 이고, 거절한 항목은 지웁니다(부르는 쪽이 SPIR-V 에서 다시 만든다). */
+        [[nodiscard]] uint32 loadCachedProgram( uint64 key );
+        /** @brief 링크한 프로그램 @p program 의 바이너리를 @p key 로 담습니다. */
+        void storeProgramBinary( uint64 key, uint32 program );
+
     private:
         /** @brief 플랫폼 GL 컨텍스트(WGL, GLX)입니다. 생성, 바인딩, 프레젠트, VSync 를 모두 여기가 압니다. */
         unique_ptr<IOpenGLPlatformContext> _platformContext;
@@ -616,6 +629,14 @@ namespace sw
         OpenGLTransferRing                      _readbackRing; ///< 텍스처 되읽기 링(`GL_MAP_READ_BIT`). 펜스가 지난 구간만 읽는다
 
         sw::unique_ptr<OpenGLRHICommandContext> _frameStreamContext;
+
+        RHIProgramBinaryTable _programBinaries;
+        RHIPipelineCacheFile  _programCacheFile;
+        vector<uint32>        _listProgramBinaryFormat; ///< 드라이버가 받는 바이너리 형식. 비면 캐시를 쓰지 않는다
+        uint64                _programDriverHash;       ///< `RHIProgramBinaryTable::computeDriverHash`
+        Duration              _programBuildTime;        ///< SPIR-V 에서 만든(특수화 · 링크) 시간의 합(종료 로그)
+        uint32                _programCachedCount;      ///< 바이너리로 만든 프로그램 수
+        uint32                _programBuiltCount;       ///< SPIR-V 에서 만든 프로그램 수
 
         // 8바이트보다 작은 필드는 끝에 모은다. 큰 필드 사이에 끼면 필드마다 패딩이 생긴다.
         uint32 _arrRootConstantUbo[RHIRecordingBindings::kBindPointCount];
