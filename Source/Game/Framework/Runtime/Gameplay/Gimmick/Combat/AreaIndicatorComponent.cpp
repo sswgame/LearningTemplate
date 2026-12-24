@@ -8,6 +8,7 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -167,13 +168,34 @@ namespace sw
             {
                 const float2 local = shape.computePoint( static_cast<float32>( column ) / kColumnCount, static_cast<float32>( row ) / kRowCount );
                 float3       point = float3::transform( float3{ local._x, 0.0f, local._y }, world );
-                WorldRayHit  hit;
-                if ( query.raycast( point + reach, point - reach, getOwnerObjectID(), hit ) )
-                    point._y = hit._point._y;
+                (void)tryFindGround( manager, query, point + reach, point - reach, point._y );
                 point._y += kGroundLift;
                 _listPoint.push_back( point );
             }
         }
+    }
+
+    bool AreaIndicatorComponent::tryFindGround( const GameObjectManager& manager, const IRaycastQuery& query, const float3& from, const float3& to, float32& outHeight ) const
+    {
+        // 범위 안에 선 대상의 몸은 바닥이 아니다 — 그 아래를 다시 쏜다(겹쳐 선 수만큼만)
+        float3 start  = from;
+        uint64 ignore = getOwnerObjectID();
+        for ( uint32 attempt = 0; attempt < kMaxGroundAttempts; ++attempt )
+        {
+            WorldRayHit hit;
+            if ( query.raycast( start, to, ignore, hit ) == false )
+                return false;
+            const GameObject*   pHit = manager.findGameObjectByID( hit._objectID );
+            const TagComponent* pTag = pHit != nullptr ? pHit->getComponent<TagComponent>() : nullptr;
+            if ( pTag == nullptr || pTag->getTags().hasAnyTag( _targetTags ) == false )
+            {
+                outHeight = hit._point._y;
+                return true;
+            }
+            start  = hit._point - float3{ 0.0f, kGroundLift, 0.0f };
+            ignore = hit._objectID;
+        }
+        return false;
     }
 
     void AreaIndicatorComponent::applyProgress( GameObjectManager& manager )

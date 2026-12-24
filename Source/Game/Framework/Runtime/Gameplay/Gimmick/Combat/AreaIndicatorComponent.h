@@ -22,6 +22,7 @@
 
 namespace sw
 {
+    class IRaycastQuery;
     class Material;
     struct MeshVertex;
 
@@ -60,11 +61,12 @@ namespace sw
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
         /** @brief 격자 칸 수입니다(가로 × 원점에서 바깥). */
-        static constexpr uint32 kColumnCount     = 32;
-        static constexpr uint32 kRowCount        = 8;
-        static constexpr uint32 kPointCount      = ( kColumnCount + 1 ) * ( kRowCount + 1 );
-        static constexpr uint32 kVerticesPerCell = 12; ///< 삼각형 둘, 양면
-        static constexpr uint32 kVerticesPerRow  = kColumnCount * kVerticesPerCell;
+        static constexpr uint32 kColumnCount       = 32;
+        static constexpr uint32 kRowCount          = 8;
+        static constexpr uint32 kPointCount        = ( kColumnCount + 1 ) * ( kRowCount + 1 );
+        static constexpr uint32 kMaxGroundAttempts = 4;  ///< 바닥을 찾으며 겹쳐 선 대상을 건너뛰는 횟수
+        static constexpr uint32 kVerticesPerCell   = 12; ///< 삼각형 둘, 양면
+        static constexpr uint32 kVerticesPerRow    = kColumnCount * kVerticesPerCell;
 
         explicit AreaIndicatorComponent( GameObject& owner );
         ~AreaIndicatorComponent() override = default;
@@ -87,6 +89,8 @@ namespace sw
     private:
         /** @brief 켠 자리의 격자 점(월드)을 구합니다. 바닥을 아래로 광선으로 찾고, 없으면 오브젝트 높이를 씁니다. */
         void computeGroundPoints( const GameObjectManager& manager );
+        /** @brief @p from 에서 @p to 로 쏘아 대상이 아닌 첫 바닥의 높이를 구합니다. */
+        bool tryFindGround( const GameObjectManager& manager, const IRaycastQuery& query, const float3& from, const float3& to, float32& outHeight ) const;
         /** @brief 띠 메시를 쓰고, 다 찼으면 범위 안 대상에 피해를 줍니다(틱 뒤 게임 스레드). */
         void applyProgress( GameObjectManager& manager );
         void applyHits( GameObjectManager& manager );
