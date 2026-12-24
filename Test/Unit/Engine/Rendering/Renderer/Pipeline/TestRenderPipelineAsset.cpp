@@ -1975,6 +1975,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, EveryPipelineDrawsPostProcessMaterials )
             SW_EXPECT_TRUE_MSG( bRead, id.c_str() );
         }
 
+        // 톤맵 뒤 중간 대상은 톤맵 앞 원본 색의 형식을 따른다 — 8 비트면 HDR 화면 출력의 신호가 뭉개진다.
+        const RenderPassAttachment* pBeforeSource = desc.findAttachment( asset.findPostProcessMaterialPass( PostProcessBlendableLocation::BeforeTonemap )->_listInput[0] );
+        const RenderPassAttachment* pAfterSource  = desc.findAttachment( asset.findPostProcessMaterialPass( PostProcessBlendableLocation::AfterTonemap )->_listInput[0] );
+        SW_EXPECT_TRUE_MSG( pBeforeSource->_format == pAfterSource->_format, id.c_str() );
+
         // 톤맵 대신 자리는 톤맵 패스 뒤에서 같은 출력에 덮는다. 톤맵 없이 부호화만 하는 파생(2D · 툰)도 이름이 Tonemap 인 자리를 둔다.
         const RenderGraphPassDesc* pReplacing = asset.findPostProcessMaterialPass( PostProcessBlendableLocation::ReplacingTonemap );
         const RenderGraphPassDesc* pTonemap   = VectorUtil::findIf( desc._listPass, []( const RenderGraphPassDesc& pass )

@@ -198,7 +198,7 @@ namespace sw
         {
             // 주 출력에 그리는 패스(Present · Canvas · Present 를 대신하는 FSR 의 RCAS)의 대상은 백버퍼(디바이스가 실제 채택한 포맷), 오프스크린 렌더 타깃(에디터 씬 뷰 · 게임 뷰 등,
             // 계약값 kOffscreenColorFormat), 스크린샷 캡처 텍스처(계약값 kBackBufferFormat)다. 모두 셋업에서 만들어 둔다.
-            // 출력 패스는 표의 kOutputPass 가 정한다.
+            // 출력 패스는 표의 kOutputPass 가 정하고, 파이프라인에 Tonemap 이 있으면 그것도 더한다(덧그릴 것이 없는 뷰는 출력에 바로 그린다 — `FrameRecorder::canDrawTonemapToOutput`).
             // HDR 을 받는 모니터면 장면 출력 RT(`FrameDisplayEncode` — Present · RCAS 가 그린다)의 포맷도 더한다. 실행 중 HDR 을 켜도 셋업의 이 PSO 를 쓴다. 받지 않으면 Unknown(건너뛴다).
             const RHICapabilities caps        = _pDevice->getCapabilities();
             const bool            bDisplayHDR = caps.hasHDRDisplayOutput();
@@ -207,14 +207,17 @@ namespace sw
                                                   bDisplayHDR ? RHIFormat::R16G16B16A16_FLOAT : RHIFormat::Unknown };
             for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
             {
-                const RenderPassKind      passType = static_cast<RenderPassKind>( typeIndex );
-                const RenderPassKindInfo& info     = RenderPassKindInfo::find( passType );
-                if ( info.isOutputPass() == false )
+                const RenderPassKind      passType       = static_cast<RenderPassKind>( typeIndex );
+                const RenderPassKindInfo& info           = RenderPassKindInfo::find( passType );
+                const bool                bDirectTonemap = passType == RenderPassKind::Tonemap && _pipeline.findUniquePass( passType ) != nullptr;
+                if ( info.isOutputPass() == false && bDirectTonemap == false )
                     continue;
                 for ( const RHIFormat format : arrTargetFormat )
                 {
+                    // Tonemap 은 파이프라인마다 셰이더 · 퍼뮤테이션이 다르다 — 캐시에 있어도 지금 파이프라인 것으로 다시 만든다.
                     RHIPipelineStateHandle existing{ 0 };
-                    if ( format == RHIFormat::Unknown || _pCache->findOutputPSO( passType, format, existing ) )
+                    const bool             bCached = bDirectTonemap == false && _pCache->findOutputPSO( passType, format, existing );
+                    if ( format == RHIFormat::Unknown || bCached )
                         continue;
                     // 백버퍼 포맷과 캡처 포맷이 같을 수 있다 — 같은 변형을 두 번 만들지 않는다.
                     bool bQueued{ false };

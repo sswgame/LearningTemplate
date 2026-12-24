@@ -4,7 +4,7 @@
 	왜 합쳤나: 전체화면 패스의 비용은 픽셀당이고(해상도를 1/4 로 줄이면 비용도 1/4), 그 대부분이
 	계산이 아니라 **중간 타깃에 쓰고 다시 읽는 왕복**이다 — 720p 왕복 하나가 약 57 us 다.
 	합치기 전에는 SceneColor -> BloomColor -> OutlineColor -> 백버퍼로 세 번 왕복했다.
-	지금은 톤맵 출력(TonemapColor) -> 백버퍼 복사(Present)까지 두 번이다 — 복사 하나는 톤맵 뒤 · 대신 머티리얼 자리를 데이터로 두는 값이다.
+	지금은 톤맵 뒤 후처리 머티리얼이 있는 뷰만 톤맵 출력(TonemapColor)을 거쳐 복사(Present)한다. 없으면 Tonemap 패스가 주 출력에 바로 그린다.
 
 	조립은 그대로다: 무엇을 적용할지는 아래 `_listPermutation` 한 줄씩이고, 효과 자체는 각각
 	`post_bloom.hlsli` · `post_outline.hlsli` 의 함수다. 패스 단위로 나눠 쓰고 싶으면

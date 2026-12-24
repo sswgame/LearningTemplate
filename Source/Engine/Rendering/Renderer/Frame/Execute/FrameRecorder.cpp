@@ -1509,6 +1509,7 @@ namespace sw
     {
         SW_ASSERT( &view == _pActiveView ); // 고르기 결과(`isPassEnabledInView`)는 지금 뷰의 것이다
         _viewResourceTable.reset();
+        view._bTonemapToOutput = canDrawTonemapToOutput( view ) ? SW_TRUE : SW_FALSE;
         // 등록 접근은 이 뷰 그래프의 시작이자 끝이다 — 아래 끝에서 그래프에 들이고, 그래프가 끝에 그 접근으로 되돌린다(패스가 돌지 않아 UAV 로 남은 자원도 다음 사용자가 같은 상태를 본다).
         // 자동 노출 — 이번 프레임에 재는 뷰만(`prepareAutoExposure`). 지난 칸을 읽고 이번 칸에 쓴다.
         if ( view._autoExposureHistory.isWritten() && view._autoExposureHistory.isValid() )
@@ -3167,6 +3168,11 @@ namespace sw
         }
         registerDeclaredInputs( context, passDesc );
         _autoExposure.recordAutoExposure( context, *_pActiveView, passDesc );
+        if ( input._passType == RenderPassKind::Tonemap && _pActiveView->_bTonemapToOutput == SW_TRUE )
+        {
+            drawTonemapToOutput( input );
+            return;
+        }
         // 디퍼드 조명은 타일 분류를 쓸 수 있으면 종류마다 타일 사각형만 그린다 — 아니면 아래 풀스크린 한 장(모든 엽)이다(능력이 정한 길, 같은 그림).
         if ( input._passType == RenderPassKind::Lighting && executeTiledLighting( input, *pTarget ) )
             return;
@@ -3176,6 +3182,103 @@ namespace sw
 
         // 클리어 색은 타깃 첨부의 선언이다(SSAO 의 흰색 = 가림 없음도 AOColor 선언에 있다).
         executeFullscreenInto( context, pso, *pTarget );
+    }
+
+    bool FrameRecorder::hasPostProcessMaterialDraw( const FrameViewTarget& view, PostProcessBlendableLocation location )
+    {
+        return view._settings.usesPostProcess() && ContainerUtil::containsIf( view._listPostProcessMaterialPass, [location]( const FrameViewTarget::PostProcessMaterialPass& draw )
+        { return draw._location == location && draw._pso != nullptr; } );
+    }
+
+    bool FrameRecorder::canDrawTonemapToOutput( const FrameViewTarget& view ) const
+    {
+        const RenderGraphPassDesc* const pTonemap = _pipelineResource.findUniquePass<RenderPassKind::Tonemap>();
+        const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass<RenderPassKind::Present>();
+        const bool                       bNoPass  = pTonemap == nullptr || pPresent == nullptr;
+        if ( bNoPass || pTonemap->_listResolvedColorOutput.empty() )
+            return false;
+        if ( isPassEnabledInView( pTonemap ) == false )
+            return false;
+        const RenderGraphPassDesc::ResolvedAttachment& output  = pTonemap->_listResolvedColorOutput[0];
+        const RenderGraphPassDesc::ResolvedAttachment* pSource = pPresent->findInputByRole( EngineTextureRole::SourceColor );
+        const TransientAttachmentPool&                 pool    = view._transientPool;
+        // Present 가 읽는 것이 톤맵 출력 그대로여야 한다(사이의 덧그리기 패스가 없어 이름이 이어졌다).
+        const bool bNoOutput = pSource == nullptr || pool.isForwarded( output._attachment );
+        if ( bNoOutput || pool.resolveName( pSource->_attachment ) != output._attachment )
+            return false;
+        const bool bDrawsOverTonemap = hasPostProcessMaterialDraw( view, PostProcessBlendableLocation::ReplacingTonemap );
+        const bool bUpscale          = view._bUpscaleThisFrame == SW_TRUE;
+        const bool bCompute          = pTonemap->usesComputeImplementation( _pDevice->supportsNativeBindlessSampling() );
+        // 톤맵 셰이더에는 메시지 변형(`gpu.inspect`)이 없다 — Present 의 fullscreen_blit 만 갖는다.
+        const bool bNeedsPresent = bDrawsOverTonemap || bUpscale || _state._gpuMessages.isActive();
+        const bool bNeedsSource  = bCompute || output._historyResource.empty() == false;
+        if ( bNeedsPresent || bNeedsSource )
+            return false;
+        // 그래프 밖에서 첨부를 읽는 쪽(캡처 · NaN 검사)은 첨부를 써야 하고, gpu.show 는 Present 의 원본을 바꾼다.
+        string                                     visualized;
+        hashed_string                              visualizedName;
+        const TransientAttachmentPool::Attachment* pVisualized = nullptr;
+        if ( isAttachmentExtracted( output._attachment ) || tryFindVisualizedTarget( visualized, visualizedName, pVisualized ) )
+            return false;
+        // 톤맵 출력을 따로 읽거나 그 위에 그리는 패스(파생 파이프라인 · 모듈 확장)가 있으면 첨부가 있어야 한다.
+        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
+        {
+            const bool bSkip = &pass == pPresent || &pass == pTonemap || isPassEnabledInView( &pass ) == false ||
+                               ( pass._listResolvedColorOutput.empty() == false && pool.isForwarded( pass._listResolvedColorOutput[0]._attachment ) );
+            if ( bSkip )
+                continue;
+            for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+            {
+                if ( pool.resolveName( input._attachment ) == output._attachment )
+                    return false;
+            }
+            if ( pass._blendableLocation == PostProcessBlendableLocation::ReplacingTonemap )
+                continue; // 그 자리는 늘 톤맵 출력을 선언한다 — 그릴 것이 있는지는 위에서 봤다
+            for ( const RenderGraphPassDesc::ResolvedAttachment& written : pass._listResolvedColorOutput )
+            {
+                if ( written._attachment == output._attachment )
+                    return false;
+            }
+        }
+        const auto isTonemapIndex = [&output, pSource]( const optional<uint32>& index )
+        { return index.has_value() && ( index == output._declaredIndex || index == pSource->_declaredIndex ); };
+        for ( const ExtensionFramePass& modulePass : _extensionHost.getPasses() )
+        {
+            const ExtensionPassAttachmentIndex& index = *modulePass._pAttachmentIndex;
+            if ( ContainerUtil::containsIf( index._listRead, isTonemapIndex ) || ContainerUtil::containsIf( index._listWrite, isTonemapIndex ) )
+                return false;
+        }
+
+        // 첨부와 대상이 같은 크기여야 그림이 같다(화면 사각형 · 정수 업스케일 · 배율은 Present 가 맞춘다).
+        const PresentTarget                        target          = resolvePresentTarget( true );
+        const bool                                 bWholeOutput    = target._bOwnOutput == SW_TRUE || ( view._settings.isFullRect() && view._settings._upscaleZoom == 0 );
+        const TransientAttachmentPool::Attachment& attachment      = pool.find( output._attachment );
+        const bool                                 bNotOutputSized = attachment._width != target._width || attachment._height != target._height;
+        const bool                                 bNoTexture      = attachment._texture == nullptr;
+        const bool                                 bUnusable       = bNoTexture || bNotOutputSized;
+        if ( bWholeOutput == false || bUnusable )
+            return false;
+        const bool bViewSized = attachment._bViewSized != 0;
+        return view.scaleToRect( attachment._width, bViewSized, attachment._space, true ) == attachment._width &&
+               view.scaleToRect( attachment._height, bViewSized, attachment._space, false ) == attachment._height;
+    }
+
+    void FrameRecorder::drawTonemapToOutput( const PassExecuteInput& input )
+    {
+        // shortcut: 톤맵 첨부는 그대로 잡혀 있고 렌더 타깃 목록은 쓰지 않은 그 첨부를 보인다. 메모리를 아끼거나 캡처에 필요해지면 고친다.
+        FramePassContext&   context = input._context;
+        const PresentTarget target  = resolvePresentTarget( true );
+        applyPassResolutionSpace( context, findTransientAttachment( input._declaredColor[0]._attachment )._space );
+        const auto drawTo = [&]( const PresentTarget& to )
+        {
+            const RHISurfaceRotation rotation = to.getRotation();
+            context.beginRenderPass( RHIRenderPassBeginInfo::color( to._texture, RHIRenderPassLoadOp::DontCare ).setExtent( rotation.getPhysicalExtent() ) );
+            drawFullscreen( context, _psoManager.findOutputPSO( RenderPassKind::Tonemap, to._format ), rotation.getQuarterTurns() );
+            context._pCmd->endRenderPass(); // Tonemap 은 렌더 패스를 이어 두는 패스일 수 있다 — `context.endRenderPass` 는 닫지 않는다
+        };
+        drawTo( target );
+        if ( shouldDrawCaptureOnScreen( target ) )
+            drawTo( resolveScreenTarget( target ) );
     }
 
     bool FrameRecorder::isTiledLightingReady( const FrameViewTarget& view ) const
@@ -3799,11 +3902,8 @@ namespace sw
         // 톤맵 앞 · 뒤 자리에 그릴 것이 없는 뷰는 셋업이 출력 이름을 원본에 이었다(`applyViewPassSelection`) — 기록하지 않는다.
         if ( bReplaces == false && activePool().isForwarded( target ) )
             return;
-        const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw        = _pActiveView->_listPostProcessMaterialPass;
-        const bool                                              bHasDraw        = ContainerUtil::containsIf( listDraw, [location]( const FrameViewTarget::PostProcessMaterialPass& draw )
-                                                            { return draw._location == location && draw._pso != nullptr; } );
-        const bool                                              bNoMaterialDraw = bHasDraw == false || _pActiveView->_settings.usesPostProcess() == false;
-        if ( bReplaces && bNoMaterialDraw )
+        const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw = _pActiveView->_listPostProcessMaterialPass;
+        if ( bReplaces && hasPostProcessMaterialDraw( *_pActiveView, location ) == false )
             return; // 톤맵 출력이 이미 맞다
         FramePassContext&                              context      = input._context;
         const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = input._passDesc.findInputByRole( EngineTextureRole::SourceColor );
@@ -3960,10 +4060,16 @@ namespace sw
 
     void FrameRecorder::executePresentPass( const PassExecuteInput& input )
     {
-        FramePassContext&          context       = input._context;
-        const RenderGraphPassDesc& passDesc      = input._passDesc;
-        const hashed_string        sourceName    = resolvePresentSource();
-        const RHITextureHandle     sourceTexture = sourceName.empty() ? nullptr : findTransient( sourceName );
+        FramePassContext&          context  = input._context;
+        const RenderGraphPassDesc& passDesc = input._passDesc;
+        // Tonemap 패스가 출력에 이미 그렸다 — 캡처 · 개발 겹치기만 남는다.
+        if ( _pActiveView->_bTonemapToOutput == SW_TRUE )
+        {
+            copyCaptureAndDrawDevOverlay( context, passDesc, resolvePresentTarget( true ) );
+            return;
+        }
+        const hashed_string    sourceName    = resolvePresentSource();
+        const RHITextureHandle sourceTexture = sourceName.empty() ? nullptr : findTransient( sourceName );
         // 출력은 뷰가 정한다(resolvePresentTarget. Canvas 와 같은 판단). 스크린샷 실행이면 백버퍼 대신 캡처 텍스처에 그리고,
         // Swapchain 을 쓰는 마지막 패스(보통 Canvas) 끝에서 백버퍼로 복사한다. 여기서 복사하면 뒤의 UI 가 캡처에 없다.
         const FrameViewTarget& activeView   = *_pActiveView;

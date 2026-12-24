@@ -43,7 +43,8 @@ namespace sw
         static constexpr RHIFormat kArrAutoExposureFormat[] = { RHIFormat::R32G32_FLOAT };
 
         /// FSR 1 중간 RT 의 고정 포맷입니다(EASU 출력 — 톤맵한 [0,1] 색이라 AMD 권고대로 32 bpp).
-        static constexpr RHIFormat kArrUpscaleIntermediateFormat[] = { RHIFormat::R8G8B8A8_UNORM };
+        /// 채널 10 비트는 HDR 화면 출력의 신호가 8 비트로 뭉개지지 않게 한다.
+        static constexpr RHIFormat kArrUpscaleIntermediateFormat[] = { RHIFormat::R10G10B10A2_UNORM };
         /// HDR 화면 출력의 고정 포맷 — HDR10 백버퍼, scRGB 백버퍼 · 장면 출력 RT(`FrameDisplayEncode`)는 R16G16B16A16 실수다.
         static constexpr RHIFormat kArrDisplayHDR10Format[] = { RHIFormat::R10G10B10A2_UNORM };
         static constexpr RHIFormat kArrDisplaySceneFormat[] = { RHIFormat::R16G16B16A16_FLOAT };
