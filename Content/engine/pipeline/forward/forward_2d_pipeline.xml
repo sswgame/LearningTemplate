@@ -1,5 +1,5 @@
 <!--
-	2D 게임용 포워드 파이프라인 — 그림자 맵 패스가 없고(2D 그림자는 sprite2dlit 의 가림막 토막이 맡는다) Present 가 톤맵 · 블룸 · 외곽선을 하지 않는다.
+	2D 게임용 포워드 파이프라인 — 그림자 맵 패스가 없고(2D 그림자는 sprite2dlit 의 가림막 토막이 맡는다) 톤맵 자리(Tonemap)가 톤맵 · 블룸 · 외곽선을 하지 않고 sRGB 부호화만 한다.
 	톤맵(Reinhard)은 흰색을 0.5 로 누른다 — 픽셀 아트의 색이 그대로 나와야 하는 2D 에는 맞지 않는다(유니티 2D URP 의 기본도 톤맵 없음).
 	장면 색은 선형 R10G10B10A2 다. 선형 8 비트는 어두운 쪽 띠가 지고, sRGB 형식은 렌더 타깃이 될 수 없다(RHIFormatInfo). 화소당 4 B 라 웹 · Android 대역폭이 RGBA8 과 같다(Godot 모바일 렌더러의 RGB10A2 장면 버퍼와 같은 선택. 3D 파이프라인의 RGBA16F 는 그 두 배다).
 	고르는 법: `-gv_renderPipeline=engine/pipeline/forward/forward_2d_pipeline.xml` (FrameRenderer 초기화).
@@ -23,8 +23,11 @@
 		<RenderPassAttachment _name="BloomMip6" _op="Remove" />
 		<RenderPassAttachment _name="SceneColor" _format="R10G10B10A2_UNORM" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _role="SourceColor" _resolutionDivisor="1" />
 		<RenderPassAttachment _name="SceneDepth" _format="D24_UNORM_S8_UINT" _clearColor="1,0,0,0" _loadOp="Clear" _role="SceneDepth" _resolutionDivisor="1" />
-		<!-- 화면 필터 · 렌즈 · 시야 마스크 후처리 머티리얼의 출력. 장면 색과 형식이 같아야 복사한다. 그릴 것이 없는 뷰는 이 이름이 SceneColor 에 이어진다. -->
-		<RenderPassAttachment _name="PostMaterialColor" _format="R10G10B10A2_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" _role="SourceColor" _resolutionDivisor="1" />
+		<!-- 부모의 후처리 머티리얼 출력 — 원본이 LDR 형식 장면 색이라 형식 · 공간을 맞춘다. -->
+		<RenderPassAttachment _name="PostMaterialHDRColor" _format="R10G10B10A2_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" _role="SourceColor" _resolutionDivisor="1" _resolutionSpace="Render" />
+		<!-- 톤맵 출력 · 톤맵 뒤 머티리얼 출력도 원본과 같은 렌더 공간이다(화면 크기로 키우는 것은 Present). -->
+		<RenderPassAttachment _name="TonemapColor" _format="R10G10B10A2_UNORM" _resolutionSpace="Render" />
+		<RenderPassAttachment _name="PostMaterialLDRColor" _format="R10G10B10A2_UNORM" _resolutionSpace="Render" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="TAA" _op="Remove" />
@@ -54,7 +57,7 @@
 		<RenderGraphPassDesc _name="MeshOutline" _op="Remove" />
 		<RenderGraphPassDesc _name="Shadow" _op="Remove" />
 		<RenderGraphPassDesc _name="LocalShadow" _op="Remove" />
-		<!-- Present 가 블룸을 하지 않아 피라미드도 뺀다. -->
+		<!-- 블룸을 하지 않아 피라미드도 뺀다. -->
 		<RenderGraphPassDesc _name="BloomDownsample" _op="Remove" />
 		<RenderGraphPassDesc _name="BloomDown2" _op="Remove" />
 		<RenderGraphPassDesc _name="BloomDown3" _op="Remove" />
@@ -80,19 +83,16 @@
 				<item>SceneDepth</item>
 			</_listInput>
 		</RenderGraphPassDesc>
-		<!-- 2D 는 톤맵이 없어 자리는 톤맵 앞 하나다(언리얼 Post Process Material · 유니티 2D URP 의 Full Screen Pass). -->
-		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap" _after="Transparent" _type="PostProcessMaterial" _blendableLocation="BeforeTonemap" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+		<!-- 모션 블러가 없어 부모의 후처리 머티리얼 패스는 장면 색을 읽는다(언리얼 Post Process Material · 유니티 2D URP 의 Full Screen Pass). -->
+		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap">
 			<_listInput>
 				<item>SceneColor</item>
 				<item>SceneDepth</item>
 			</_listInput>
-			<_listOutput>
-				<item>PostMaterialColor</item>
-			</_listOutput>
 		</RenderGraphPassDesc>
-		<RenderGraphPassDesc _name="Present">
+		<RenderGraphPassDesc _name="Tonemap">
 			<_listInput>
-				<item>PostMaterialColor</item>
+				<item>PostMaterialHDRColor</item>
 				<item>SceneDepth</item>
 			</_listInput>
 			<_listPermutation>

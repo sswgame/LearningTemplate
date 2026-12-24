@@ -77,7 +77,7 @@ namespace sw
         const RHITextureDesc desc = RHITextureDesc::makeColorTarget( viewportWidth, viewportHeight, RenderPassKindInfo::find( RenderPassKind::UpscaleEasu ).getColorFormats()[0] );
         if ( view._upscaleIntermediate.ensure( *_pDevice, desc, "UpscaleIntermediate" ) == RHITextureEnsureResult::Failed )
         {
-            SW_LOG_ERROR_ONCE_ID( "FrameUpscale.FailedCreateFSRIntermediate", "Failed to create the FSR 1 intermediate (%#x%#, RGBA8 RT) - this view is upscaled linearly", viewportWidth, viewportHeight );
+            SW_LOG_ERROR_ONCE_ID( "FrameUpscale.FailedCreateFSRIntermediate", "Failed to create the FSR 1 intermediate (%#x%#, RGB10A2 RT) - this view is upscaled linearly", viewportWidth, viewportHeight );
             return;
         }
         view._bUpscaleThisFrame = SW_TRUE;

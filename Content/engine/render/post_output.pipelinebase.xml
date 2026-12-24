@@ -1,0 +1,79 @@
+<!--
+	후처리 출력 사슬(톤맵 앞 머티리얼 → 톤맵 → 톤맵 대신 머티리얼 → 톤맵 뒤 머티리얼 → Present → Canvas)의 공용 선언. forward_pipeline.xml 과 deferred_pipeline.xml 이 `_base` 로 물려받고,
+	제 입력 · 셰이더 · 퍼뮤테이션만 덮은 뒤 `_after` 로 자기 패스 뒤에 놓는다(그 파일 `_listPass` 끝). 혼자서는 파이프라인이 아니라 pipeline/ 폴더 밖에 둔다.
+	언리얼 PostProcessing 의 블렌더블 위치(Before/After/Replacing Tonemap)와 같이 세 자리를 모든 게임용 파이프라인이 갖는다.
+-->
+<RenderPipelineDesc _name="PostOutputPipelineBase">
+	<_listAttachment>
+		<!-- 후처리 머티리얼(블렌더블) 출력 — 톤맵 앞은 원본(MotionBlurColor)과, 톤맵 뒤는 원본(TonemapColor)과 형식 · 해상도 공간이 같아야 그릴 머티리얼이 없는 뷰에서 출력이 원본을 가리킨다(검증 3-6).
+		     톤맵 뒤 첨부의 형식은 톤맵 앞 원본 색을 따른다(언리얼 HDR 출력의 톤맵 결과처럼) — 8 비트면 HDR 화면 출력(장면 출력 RT R16F)의 신호가 8 비트로 뭉개진다. 원본 형식을 바꾼 파생(2D)은 셋을 함께 덮는다. -->
+		<RenderPassAttachment _name="PostMaterialHDRColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Output" />
+		<RenderPassAttachment _name="TonemapColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" _resolutionSpace="Output" />
+		<RenderPassAttachment _name="PostMaterialLDRColor" _role="SourceColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" _resolutionSpace="Output" />
+	</_listAttachment>
+	<_listPass>
+		<!-- 후처리 머티리얼 — 카메라 · 볼륨의 블렌더블(PostProcessValues::_listBlendable)을 자리마다 그린다. 그릴 머티리얼이 없는 뷰는 톤맵 앞 · 뒤 패스가 출력을 원본에 잇고 기록하지 않는다.
+		     톤맵 앞: HDR 장면 색(모션 블러 뒤). -->
+		<RenderGraphPassDesc _name="PostMaterialBeforeTonemap" _type="PostProcessMaterial" _blendableLocation="BeforeTonemap" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>MotionBlurColor</item>
+				<item>SceneDepth</item>
+			</_listInput>
+			<_listOutput>
+				<item>PostMaterialHDRColor</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<!-- FXAA 는 패스 플래그(SW_PASS_FLAG_FXAA)가 뷰마다 켠다. graphics.antiAliasing 이 fxaa 이거나, taa 인데 TAA 패스가 없는 파생 파이프라인(모바일)이면 켜진다. -->
+		<RenderGraphPassDesc _name="Tonemap" _type="Tonemap" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>PostMaterialHDRColor</item>
+			</_listInput>
+			<_listOutput>
+				<item>TonemapColor</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_POST_FXAA=1</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<!-- 톤맵 대신: HDR 원본을 읽어 톤맵 출력 위에 무게만큼 덮는다(머티리얼이 자기 곡선으로 낸다). 출력을 톤맵과 함께 써서 늘 돌고, 그릴 것이 없으면 아무것도 하지 않는다. -->
+		<RenderGraphPassDesc _name="PostMaterialReplacingTonemap" _type="PostProcessMaterial" _blendableLocation="ReplacingTonemap" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>PostMaterialHDRColor</item>
+				<item>SceneDepth</item>
+			</_listInput>
+			<_listOutput>
+				<item>TonemapColor</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<!-- 톤맵 뒤: LDR 색(UI 앞). -->
+		<RenderGraphPassDesc _name="PostMaterialAfterTonemap" _type="PostProcessMaterial" _blendableLocation="AfterTonemap" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>TonemapColor</item>
+				<item>SceneDepth</item>
+			</_listInput>
+			<_listOutput>
+				<item>PostMaterialLDRColor</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="Present" _type="Present" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>PostMaterialLDRColor</item>
+			</_listInput>
+			<_listOutput>
+				<item>Swapchain</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<!-- 화면 2D(UI · 월드 글자) — Present 뒤 같은 출력에 불러온 채 그린다. Swapchain 을 쓰는 마지막 패스여야 한다(스크린샷 캡처 복사도 이 뒤). -->
+		<RenderGraphPassDesc _name="Canvas" _type="Canvas" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
+			<_listInput />
+			<_listOutput>
+				<item>Swapchain</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+	</_listPass>
+</RenderPipelineDesc>

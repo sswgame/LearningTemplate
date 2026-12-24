@@ -560,6 +560,16 @@ namespace sw
          */
         PresentTarget resolvePresentTarget( bool bSceneLayer ) const;
         /**
+         * @brief 톤맵 뒤에 덧그릴 것이 없어 Tonemap 패스가 @p view 의 주 출력에 바로 그릴 수 있으면 true 입니다(톤맵 출력 → Present 복사의 왕복을 뺀다).
+         * @details 후처리 머티리얼(톤맵 대신 · 뒤) · 업스케일 · 배율 · 화면 사각형 · GPU 메시지 · gpu.show · 첨부 캡처 · NaN 검사 · 컴퓨트 구현 · 그 첨부를 읽거나 쓰는 다른 패스가 있으면 왕복한다.
+         *          뷰 자원 등록(`registerViewResources`)이 한 번 정해 `FrameViewTarget::_bTonemapToOutput` 에 둔다 — 병렬 기록하는 두 패스가 같은 답을 본다.
+         */
+        bool canDrawTonemapToOutput( const FrameViewTarget& view ) const;
+        /** @brief Tonemap 패스의 그리기를 주 출력(캡처를 미리 돌린 화면에 내는 프레임은 화면에도 한 번 더)에 합니다. 입력은 부른 쪽이 걸었습니다. */
+        void drawTonemapToOutput( const PassExecuteInput& input );
+        /** @brief @p view 에 자리 @p location 의 그릴 후처리 머티리얼이 있으면 true 입니다(후처리를 끈 뷰는 false). */
+        static bool hasPostProcessMaterialDraw( const FrameViewTarget& view, PostProcessBlendableLocation location );
+        /**
          * @brief @p target 을 화면에 낼 때의 대상입니다 — 크기는 그대로이고 텍스처는 `getScreenTarget`, 포맷은 UI 대상 포맷, 회전은 `IRHIDevice::findTargetTransform` 이다.
          * @details 캡처를 화면에 다시 그리는 Present · Canvas(`shouldDrawCaptureOnScreen`)와 개발 겹치기가 쓴다.
          */

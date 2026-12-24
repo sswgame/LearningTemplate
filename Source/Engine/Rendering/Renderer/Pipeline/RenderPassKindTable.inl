@@ -43,7 +43,8 @@ namespace sw
         static constexpr RHIFormat kArrAutoExposureFormat[] = { RHIFormat::R32G32_FLOAT };
 
         /// FSR 1 중간 RT 의 고정 포맷입니다(EASU 출력 — 톤맵한 [0,1] 색이라 AMD 권고대로 32 bpp).
-        static constexpr RHIFormat kArrUpscaleIntermediateFormat[] = { RHIFormat::R8G8B8A8_UNORM };
+        /// 채널 10 비트는 HDR 화면 출력의 신호가 8 비트로 뭉개지지 않게 한다.
+        static constexpr RHIFormat kArrUpscaleIntermediateFormat[] = { RHIFormat::R10G10B10A2_UNORM };
         /// HDR 화면 출력의 고정 포맷 — HDR10 백버퍼, scRGB 백버퍼 · 장면 출력 RT(`FrameDisplayEncode`)는 R16G16B16A16 실수다.
         static constexpr RHIFormat kArrDisplayHDR10Format[] = { RHIFormat::R10G10B10A2_UNORM };
         static constexpr RHIFormat kArrDisplaySceneFormat[] = { RHIFormat::R16G16B16A16_FLOAT };
@@ -312,7 +313,8 @@ namespace sw
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderTonemap )
                     // 가림 · 속도는 보기 모드의 화면 버퍼 보기만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). 걸리지 않으면 흰색 · 회색이다.
-                    .contract( makeContract( { Role::SourceColor }, { Role::AmbientOcclusion, Role::Velocity } ) )
+                    // 깊이 · BloomBright 는 이 자리를 후처리 체인(post_chain.hlsl — 포워드 계열의 블룸 · 외곽선 · 톤맵 한 패스)으로 둘 때 읽는다.
+                    .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth, Role::BloomBright, Role::AmbientOcclusion, Role::Velocity } ) )
                     .flags( Flag::kGenericFullscreen ),
                 // 화면에 낼 색(SourceColor)은 필수 입력이다 — 옛 코드는 선언이 없으면 "가장 나중 컬러" 를 이름 후보로 짐작했다(resolvePresentSource).
                 // 후처리 체인(post_chain.hlsl)을 겸하면 깊이를 읽는다. BloomBright(BloomDownsample 출력)를 선언하면 체인의 블룸이 그것을 업샘플한다(모바일 파이프라인의 1/4 블룸).
@@ -320,7 +322,7 @@ namespace sw
                 Row( RenderPassKind::Present )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderFullscreenBlit )
-                    // 가림 · 속도는 톤맵을 겸한 체인의 화면 버퍼 보기만 읽는다(Tonemap 과 같은 계약).
+                    // 깊이 · BloomBright · 가림 · 속도는 톤맵을 겸한 체인(개발 파이프라인)만 읽는다(Tonemap 과 같은 계약).
                     .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth, Role::BloomBright, Role::AmbientOcclusion, Role::Velocity } ) )
                     .flags(Flag::kOutputPass | Flag::kGPUMessageTarget )
                     .engineResources( { RenderPassEngineResource::UpscaleIntermediate } ),

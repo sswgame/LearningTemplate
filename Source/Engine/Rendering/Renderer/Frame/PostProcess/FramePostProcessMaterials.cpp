@@ -13,6 +13,8 @@
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     FramePostProcessMaterials::FramePostProcessMaterials( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FramePSOManager& psoManager )
@@ -84,10 +86,14 @@ namespace sw
         size_t descIndex = 0; // 서술은 위 조건(출력 있음 · 셰이더 경로 있음)을 채운 그리기마다 차례로 하나다
         for ( const PostProcessMaterialDraw& draw : view._settings._listPostProcessMaterial )
         {
-            // 그 자리를 맡는 패스의 출력 형식이 PSO 의 타깃 형식이다(자리마다 패스는 하나 — 검증 3-8). 패스가 없는 파이프라인(포워드)은 그 블렌더블을 그리지 않는다.
+            // 그 자리를 맡는 패스의 출력 형식이 PSO 의 타깃 형식이다(자리마다 패스는 하나 — 검증 3-8). 패스가 없는 자리(포워드 계열의 톤맵 뒤 · 대신)는 그릴 수 없다.
             const RenderPassAttachment* pOutput = findOutputAttachment( draw._location );
             if ( pOutput == nullptr )
+            {
+                SW_LOG_ERROR_ONCE_ID( "FramePostProcessMaterials.NoPassAtLocation", "후처리 머티리얼 '%#' 의 자리 %# 에 맞는 패스가 이 파이프라인에 없어 그리지 않는다(후처리 머티리얼을 지원하는 파이프라인은 BeforeTonemap 을 그린다)",
+                                      draw._materialPath.c_str(), getEnumName( draw._location ) );
                 continue;
+            }
             const RHIPipelineStateHandle             pso      = draw._shaderPath.empty() ? RHIPipelineStateHandle{ 0 } : _psoManager.getOrCreateGlobalPSO( listDesc[descIndex++], "post process material" );
             const RHIStructuredBuffer*               pElement = ensureElementBuffer( phase, draw._materialPath, draw._binding._data );
             FrameViewTarget::PostProcessMaterialPass drawPass;

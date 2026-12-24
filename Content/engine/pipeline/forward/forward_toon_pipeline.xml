@@ -1,5 +1,5 @@
 <!--
-	셀 셰이딩(툰)용 포워드 파이프라인 — forward_pipeline.xml 과 같은 패스(그림자 · 불투명 · 메시 외곽선 · 반투명)이고 Present 가 블룸 · 화면 외곽선 · 톤맵을 하지 않는다.
+	셀 셰이딩(툰)용 포워드 파이프라인 — forward_pipeline.xml 과 같은 패스(그림자 · 불투명 · 메시 외곽선 · 반투명)이고 톤맵 자리(Tonemap)가 블룸 · 화면 외곽선 · 톤맵을 하지 않고 sRGB 부호화만 한다.
 	툰은 빛 쪽이 기본색 그대로가 목표다 — 톤맵(Reinhard)은 흰색을 0.5 로 누르고, 블룸은 계단 경계를 번지게 한다(forward_2d_pipeline.xml 과 같은 이유).
 	외곽선은 메시 외곽선 패스(MeshOutline, 머티리얼이 켠 것)가 그린다.
 	고르는 법: `-gv_renderPipeline=engine/pipeline/forward/forward_toon_pipeline.xml` (FrameRenderer 초기화).
@@ -19,7 +19,7 @@
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="DepthOfField" _op="Remove" />
-		<!-- Present 가 블룸을 하지 않아 피라미드도 뺀다. -->
+		<!-- 블룸을 하지 않아 피라미드도 뺀다. -->
 		<RenderGraphPassDesc _name="BloomDownsample" _op="Remove" />
 		<RenderGraphPassDesc _name="BloomDown2" _op="Remove" />
 		<RenderGraphPassDesc _name="BloomDown3" _op="Remove" />
@@ -32,7 +32,7 @@
 		<RenderGraphPassDesc _name="BloomUp2" _op="Remove" />
 		<RenderGraphPassDesc _name="BloomUp1" _op="Remove" />
 		<!-- 모션 블러(motion_blur.hlsl) — 화면 속도(카메라 + 물체)로 흐린다. 사용자 설정 graphics.motionBlur 를 끄거나 후처리 품질이 medium 아래면 원본을 그대로 넘긴다(같은 포맷).
-		     톤맵(Present) 앞이고 원본은 TAA 출력이다(TAA 를 끄면 장면 색). 카메라와 물체가 모두 서 있으면 원본 그대로다. -->
+		     톤맵(Tonemap) 앞이고 원본은 TAA 출력이다(TAA 를 끄면 장면 색). 카메라와 물체가 모두 서 있으면 원본 그대로다. -->
 		<RenderGraphPassDesc _name="MotionBlur">
 			<_listInput>
 				<item>TAAColor</item>
@@ -41,9 +41,9 @@
 				<item>VelocityNeighborMax</item>
 			</_listInput>
 		</RenderGraphPassDesc>
-		<RenderGraphPassDesc _name="Present">
+		<RenderGraphPassDesc _name="Tonemap">
 			<_listInput>
-				<item>MotionBlurColor</item>
+				<item>PostMaterialHDRColor</item>
 				<item>SceneDepth</item>
 				<!-- 모션 블러가 이미 저장하는 속도다. 보기 모드 Velocity 만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). -->
 				<item>SceneVelocity</item>

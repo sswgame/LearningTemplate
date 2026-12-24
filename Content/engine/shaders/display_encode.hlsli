@@ -116,7 +116,7 @@ static float3 DisplayEncode::toViewOutput( float3 signal )
     return g_DisplayOutput.z > 0.5f ? CommonMath::decodeSRGB( signal ) : signal;
 }
 
-/** @brief 톤맵 없는 출력(2D · 툰 파이프라인의 Present)의 선형 색을 이 뷰의 출력 값으로 옮깁니다. 화면 뷰는 sRGB 로 부호화하고, 렌더 텍스처 뷰는 선형 그대로 씁니다. */
+/** @brief 톤맵 없는 출력(2D · 툰 파이프라인의 합친 체인)의 선형 색을 이 뷰의 출력 값으로 옮깁니다. 화면 뷰는 sRGB 로 부호화하고, 렌더 텍스처 뷰는 선형 그대로 씁니다. */
 static float3 DisplayEncode::toViewOutputFromLinear( float3 linearColor )
 {
     return g_DisplayOutput.z > 0.5f ? linearColor : CommonMath::encodeSRGB( linearColor );

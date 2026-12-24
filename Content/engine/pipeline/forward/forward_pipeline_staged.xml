@@ -1,5 +1,5 @@
 <!--
-	후처리를 **패스마다 따로** 두는 형태. 지금 기본(forward_pipeline.xml)은 이것을 Present 한 패스로
+	후처리를 **패스마다 따로** 두는 형태. 지금 기본(forward_pipeline.xml)은 이것을 톤맵 한 패스(Tonemap, post_chain.hlsl)로
 	합쳐 쓴다 — 중간 타깃 왕복 둘이 사라져 GPU 프레임이 그만큼 싸다.
 
 	이 파일을 남겨 두는 이유는 둘이다.
@@ -16,7 +16,7 @@
 		<!-- FXAA 는 원본을 읽는 첫 단계(블룸 패스)에 둔다. 합친 체인(post_chain.hlsl)과 같은 차례(FXAA → 블룸 → 외곽선 → 톤맵)라야 두 판이 같은 그림이다. 블룸 피라미드(BloomUp1)가 BloomBright 를 다 쓴 뒤에 돈다. -->
 		<RenderGraphPassDesc _name="PostBloom" _after="BloomUp1" _type="Bloom" _depthAttachment="" _shaderPath="guid:052843551f53fd4f9483eb403837966e" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _computeEntryPoint="" _geometryEntryPoint="" _hullEntryPoint="" _domainEntryPoint="" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _minPostQuality="0">
 			<_listInput>
-				<item>MotionBlurColor</item>
+				<item>PostMaterialHDRColor</item>
 				<item>BloomBright</item>
 			</_listInput>
 			<_listOutput>
@@ -36,7 +36,7 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
-		<RenderGraphPassDesc _name="Present" _shaderPath="guid:5a975017e19d886cccec3c67ae9cc378">
+		<RenderGraphPassDesc _name="Tonemap" _shaderPath="guid:5a975017e19d886cccec3c67ae9cc378">
 			<_listInput>
 				<item>OutlineColor</item>
 			</_listInput>

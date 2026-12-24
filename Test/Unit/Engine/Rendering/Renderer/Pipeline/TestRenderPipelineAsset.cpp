@@ -543,7 +543,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, UnreadAttachmentIsDiscardedAfterItsLastOp
     }
 }
 
-/** @brief [RenderPipelineAssetTest] 부모를 가리키는 파이프라인은 부모 패스 위에 차이만 얹어 읽힌다(forwardtoon 은 forward 에서 피사계 심도를 지우고 Present 의 블룸 · 외곽선 · 톤맵 define 을 화면 부호화 하나로 바꾼다) */
+/** @brief [RenderPipelineAssetTest] 부모를 가리키는 파이프라인은 부모 패스 위에 차이만 얹어 읽힌다(forwardtoon 은 forward 에서 피사계 심도를 지우고 톤맵 자리의 블룸 · 외곽선 · 톤맵 define 을 화면 부호화 하나로 바꾼다) */
 SW_TEST_CASE( RenderPipelineAssetTest, ChildPipelineMergesItsBase )
 {
     RenderPipelineAsset toon;
@@ -552,16 +552,16 @@ SW_TEST_CASE( RenderPipelineAssetTest, ChildPipelineMergesItsBase )
     const vector<RenderGraphPassDesc>& listPass = toon.getDesc()._listPass;
     SW_EXPECT_FALSE( ContainerUtil::containsIf( listPass, []( const RenderGraphPassDesc& pass )
     { return pass._name == hashed_string( "DepthOfField" ); } ) );
-    const RenderGraphPassDesc* pPresent = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
-    { return pass._name == hashed_string( "Present" ); } );
-    SW_REQUIRE_TRUE( pPresent != nullptr );
+    const RenderGraphPassDesc* pTonemap = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
+    { return pass._name == hashed_string( "Tonemap" ); } );
+    SW_REQUIRE_TRUE( pTonemap != nullptr );
     // 부모가 나중에 더한 define(FXAA 등)은 물려받으니 개수가 아니라 지운 것 · 더한 것만 본다.
     for ( const utf8* pRemoved : { "SW_POST_BLOOM=1", "SW_POST_OUTLINE=1", "SW_POST_TONEMAP=1" } )
     {
-        SW_EXPECT_FALSE_MSG( VectorUtil::contains( pPresent->_listPermutation, string( pRemoved ) ), pRemoved );
+        SW_EXPECT_FALSE_MSG( VectorUtil::contains( pTonemap->_listPermutation, string( pRemoved ) ), pRemoved );
     }
-    SW_EXPECT_TRUE( VectorUtil::contains( pPresent->_listPermutation, string( "SW_POST_DISPLAY_ENCODE=1" ) ) );
-    SW_EXPECT_EQUAL( string( "engine/shaders/post/post_chain.hlsl" ), pPresent->_shaderPath.path() ); // 적지 않은 칸은 부모 것
+    SW_EXPECT_TRUE( VectorUtil::contains( pTonemap->_listPermutation, string( "SW_POST_DISPLAY_ENCODE=1" ) ) );
+    SW_EXPECT_EQUAL( string( "engine/shaders/post/post_chain.hlsl" ), pTonemap->_shaderPath.path() ); // 적지 않은 칸은 부모 것
 }
 
 /**
@@ -596,15 +596,15 @@ SW_TEST_CASE( RenderPipelineAssetTest, TextListsMergeItemByItem )
     SW_EXPECT_TRUE( flatText.find( "a.xml" ) == string::npos );
     SW_EXPECT_TRUE( flatText.find( "b.xml" ) != string::npos );
 
-    // 엔진 자식 파이프라인: 2D 는 프레임 패스 묶음만 가져오고 Present 의 후처리 define 셋을 지운 뒤 화면 부호화 하나만 켠다
+    // 엔진 자식 파이프라인: 2D 는 프레임 패스 묶음만 가져오고 톤맵 자리의 후처리 define 을 지운 뒤 화면 부호화 하나만 켠다
     RenderPipelineAsset forward2D;
     SW_REQUIRE_TRUE( forward2D.load( AssetID{ "engine/pipeline/forward/forward_2d_pipeline.xml" }, SerializeFormat::XML ) );
     SW_EXPECT_EQUAL( size_t( 1 ), forward2D.getDesc()._listRenderFeatureRef.size() );
-    const RenderGraphPassDesc* pPresent = VectorUtil::findIf( forward2D.getDesc()._listPass, []( const RenderGraphPassDesc& pass )
-    { return pass._name == hashed_string( "Present" ); } );
-    SW_REQUIRE_TRUE( pPresent != nullptr );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pPresent->_listPermutation.size() );
-    SW_EXPECT_TRUE( pPresent->_listPermutation[0] == "SW_POST_DISPLAY_ENCODE=1" );
+    const RenderGraphPassDesc* pTonemap = VectorUtil::findIf( forward2D.getDesc()._listPass, []( const RenderGraphPassDesc& pass )
+    { return pass._name == hashed_string( "Tonemap" ); } );
+    SW_REQUIRE_TRUE( pTonemap != nullptr );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pTonemap->_listPermutation.size() );
+    SW_EXPECT_TRUE( pTonemap->_listPermutation[0] == "SW_POST_DISPLAY_ENCODE=1" );
 }
 
 /** @brief [RenderPipelineAssetTest] 퍼뮤테이션 한 이름을 두 번(두 값으로) 적으면 로드 오류다 — 글 목록 합치기에서 옛 값을 지우지 않고 새 값을 더한 자식이 이 모양이다 */
@@ -735,7 +735,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, UniquePassLookupRejectsRepeatableTypes )
 
     const RenderGraphPassDesc* pTonemap = forward.findTonemapPass();
     SW_REQUIRE_TRUE( pTonemap != nullptr );
-    SW_EXPECT_TRUE( pTonemap->_type == RenderPassKind::Present ); // 후처리 체인이 톤맵한다
+    SW_EXPECT_TRUE( pTonemap->_type == RenderPassKind::Tonemap ); // 톤맵 자리의 후처리 체인이 톤맵한다
     SW_EXPECT_TRUE( forward.findUniquePass<RenderPassKind::Transparent>() != nullptr );
     SW_EXPECT_TRUE( forward.findUniquePass<RenderPassKind::Lighting>() == nullptr ); // 포워드에는 없다
 }
@@ -1632,7 +1632,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireVelocity )
 }
 
 /**
- * @brief [RenderPipelineAssetTest] 모바일 파이프라인은 볼륨 · 렌즈 효과 패스가 없고, Present 가 1/4 해상도 블룸 밝은 부분을 읽으며 Canvas 가 바로 뒤에 선다
+ * @brief [RenderPipelineAssetTest] 모바일 파이프라인은 볼륨 · 렌즈 효과 패스가 없고, 톤맵 패스가 1/4 해상도 블룸 밝은 부분을 읽으며 Canvas 가 Present 바로 뒤에 선다
  * @details 장면 색 · 깊이 사본과 왜곡은 남는다. 굴절 · 왜곡 머티리얼이 보이는 프레임에만 돌아 없는 프레임의 비용이 0 이고, 빼면 그 머티리얼이 쿠킹 오류다(`findMissingMaterialPass`).
  */
 SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTrips )
@@ -1655,7 +1655,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTri
     const size_t presentIndex = static_cast<size_t>( pPresent - listPass.data() );
     SW_REQUIRE_TRUE( presentIndex + 1 < listPass.size() );
     SW_EXPECT_TRUE( listPass[presentIndex + 1]._type == RenderPassKind::Canvas );
-    const bool bReadsBright = ContainerUtil::containsIf( pPresent->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
+    const RenderGraphPassDesc* pTonemap = mobile.findTonemapPass();
+    SW_REQUIRE_TRUE( pTonemap != nullptr );
+    const bool bReadsBright = ContainerUtil::containsIf( pTonemap->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
     { return input._role == EngineTextureRole::BloomBright; } );
     SW_EXPECT_TRUE( bReadsBright );
     const RenderPassAttachment* pBright = VectorUtil::findIf( mobile.getDesc()._listAttachment, []( const RenderPassAttachment& attachment )
@@ -1937,6 +1939,55 @@ SW_TEST_CASE( RenderPipelineAssetTest, PostProcessMaterialPassesNameOneLocation 
     const uint32 expected = ( 1u << static_cast<uint32>( PostProcessBlendableLocation::BeforeTonemap ) ) | ( 1u << static_cast<uint32>( PostProcessBlendableLocation::AfterTonemap ) ) |
                             ( 1u << static_cast<uint32>( PostProcessBlendableLocation::ReplacingTonemap ) );
     SW_EXPECT_EQUAL( expected, locationMask );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 후처리 머티리얼을 지원하는 모든 파이프라인은 세 자리(톤맵 앞 · 뒤 · 대신)를 두고, 그 결과를 뒤 패스가 읽는다
+ * @details 포워드에 패스가 없어 기본 파이프라인을 쓰는 게임 씬의 후처리 머티리얼이 말없이 빠졌다. 변이: 포워드의 패스를 지우면 첫 단언이, `Present` 가 패스 앞 첨부를 읽으면 마지막 단언이 진다.
+ *          원본과 출력의 형식 · 해상도 공간이 다르면 블렌더블이 없는 프레임(원본을 그대로 넘긴다)과 있는 프레임의 그림이 달라진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, EveryPipelineDrawsPostProcessMaterials )
+{
+    for ( const string& id : RenderPipelineTestUtil::collectPipelineIDs( true ) )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( id ) }, SerializeFormat::XML ), id.c_str() );
+        if ( asset.isDeclaredUnsupported( RenderPipelineFeature::PostProcessMaterial ) )
+            continue;
+        const RenderPipelineDesc& desc = asset.getDesc();
+        for ( const PostProcessBlendableLocation location : { PostProcessBlendableLocation::BeforeTonemap, PostProcessBlendableLocation::AfterTonemap } )
+        {
+            const RenderGraphPassDesc* pPass = asset.findPostProcessMaterialPass( location );
+            SW_REQUIRE_TRUE_MSG( pPass != nullptr, id.c_str() );
+            SW_REQUIRE_TRUE_MSG( pPass->_listInput.empty() == false && pPass->_listOutput.size() == 1, id.c_str() );
+
+            const RenderPassAttachment* pSource = desc.findAttachment( pPass->_listInput[0] );
+            const RenderPassAttachment* pOutput = desc.findAttachment( pPass->_listOutput[0] );
+            SW_REQUIRE_TRUE_MSG( pSource != nullptr && pOutput != nullptr, id.c_str() );
+            SW_EXPECT_TRUE_MSG( pSource->_format == pOutput->_format, id.c_str() );
+            SW_EXPECT_TRUE_MSG( pSource->_resolutionSpace == pOutput->_resolutionSpace, id.c_str() );
+
+            bool bRead = false;
+            for ( size_t passIndex = static_cast<size_t>( pPass - desc._listPass.data() ) + 1; passIndex < desc._listPass.size(); ++passIndex )
+            {
+                bRead = bRead || VectorUtil::contains( desc._listPass[passIndex]._listInput, pPass->_listOutput[0] );
+            }
+            SW_EXPECT_TRUE_MSG( bRead, id.c_str() );
+        }
+
+        // 톤맵 뒤 중간 대상은 톤맵 앞 원본 색의 형식을 따른다 — 8 비트면 HDR 화면 출력의 신호가 뭉개진다.
+        const RenderPassAttachment* pBeforeSource = desc.findAttachment( asset.findPostProcessMaterialPass( PostProcessBlendableLocation::BeforeTonemap )->_listInput[0] );
+        const RenderPassAttachment* pAfterSource  = desc.findAttachment( asset.findPostProcessMaterialPass( PostProcessBlendableLocation::AfterTonemap )->_listInput[0] );
+        SW_EXPECT_TRUE_MSG( pBeforeSource->_format == pAfterSource->_format, id.c_str() );
+
+        // 톤맵 대신 자리는 톤맵 패스 뒤에서 같은 출력에 덮는다. 톤맵 없이 부호화만 하는 파생(2D · 툰)도 이름이 Tonemap 인 자리를 둔다.
+        const RenderGraphPassDesc* pReplacing = asset.findPostProcessMaterialPass( PostProcessBlendableLocation::ReplacingTonemap );
+        const RenderGraphPassDesc* pTonemap   = VectorUtil::findIf( desc._listPass, []( const RenderGraphPassDesc& pass )
+        { return pass._name == hashed_string( "Tonemap" ); } );
+        SW_REQUIRE_TRUE_MSG( pReplacing != nullptr && pTonemap != nullptr, id.c_str() );
+        SW_EXPECT_TRUE_MSG( pTonemap < pReplacing, id.c_str() );
+        SW_EXPECT_TRUE_MSG( pReplacing->_listOutput == pTonemap->_listOutput, id.c_str() );
+    }
 }
 
 /** @brief [RenderPipelineAssetTest] 데칼 패스는 DBufferA · B · C 에만 쓴다(차례 그대로) — 엔진 디퍼드 · 포워드 프리패스 · 모바일 프리패스는 깊이 프리패스 뒤 · 베이스 패스 앞에 두고 베이스 패스가 셋을 읽는다 */

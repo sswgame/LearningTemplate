@@ -207,7 +207,7 @@ namespace sw
         float4x4      _skyLUTViewProj{};
         vector<uint8> _listPassCacheValid;
         /**
-         * @brief FSR 1 의 중간 RT(EASU 출력 = Present 뷰포트 크기, RGBA8)입니다. 이 뷰가 FSR 로 키울 때만 있다(`prepareUpscale`).
+         * @brief FSR 1 의 중간 RT(EASU 출력 = Present 뷰포트 크기, RGB10A2)입니다. 이 뷰가 FSR 로 키울 때만 있다(`prepareUpscale`).
          * @details 크기는 Present 뷰포트(화면 사각형 · 자기 출력)다 — 풀(배율 크기)과 다르고 출력이 바뀌면 다시 만든다.
          */
         RHITextureSlot       _upscaleIntermediate;
@@ -232,6 +232,7 @@ namespace sw
         uint8 _bPeriodicDraw{ SW_FALSE };     ///< 지난번과 이번에 그린 프레임이 모두 건너뛴 프레임 뒤다(갱신 주기를 낮춘 뷰). 누적이 쌓이지 않아 사진 앞 정착이 기다리지 않는다
         uint8 _bUpscaleThisFrame{ SW_FALSE }; ///< 이번 프레임에 Present 가 FSR 1(EASU + RCAS)로 키운다(`prepareUpscale`)
         uint8 _bDrawPending{ SW_FALSE };      ///< 스케줄러가 그리라고 한 뒤 아직 그리지 못했다(렌더 텍스처 · 컬링 버퍼 대기) — `acceptDrawRequest` · `isDrawPending`
+        uint8 _bTonemapToOutput{ SW_FALSE };  ///< 이번 프레임은 Tonemap 패스가 주 출력에 바로 그리고 Present 는 복사하지 않는다(`FrameRecorder::canDrawTonemapToOutput`)
         /// @brief 자동 렌더 배율이 줄이는 사각형 배율의 하한입니다. 카메라 풀 배율(`CameraRenderOutput::kMinResolutionScale`)과는 따로 정하는 값이다.
         static constexpr float32 kMinRectScale = 0.1f;
         /// @brief 이번 프레임 그리는 사각형입니다(`updateViewRect`) — 렌더 공간(장면 패스). 풀이 없으면 0 이다.

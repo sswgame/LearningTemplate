@@ -27,8 +27,8 @@ namespace sw
     enum class PostProcessBlendableLocation : uint8
     {
         None,             ///< 패스 칸을 적지 않았다
-        BeforeTonemap,    ///< 톤맵 앞 HDR 장면 색(언리얼 Before Tonemapping)
-        AfterTonemap,     ///< 톤맵 뒤 LDR 색(언리얼 After Tonemapping — 기본)
+        BeforeTonemap,    ///< 톤맵 앞 HDR 장면 색(언리얼 Before Tonemapping — 기본, 후처리 머티리얼을 지원하는 파이프라인이 모두 그린다)
+        AfterTonemap,     ///< 톤맵 뒤 LDR 색(언리얼 After Tonemapping)
         ReplacingTonemap, ///< 톤맵 결과를 무게만큼 덮는다 — HDR 원본을 읽어 자기 곡선으로 낸다(언리얼 Replacing the Tonemapper)
     };
 
@@ -72,7 +72,7 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "How much of the material result covers the colour below; 0 is off" )
         float32 _weight{ 1.0f };
         PROPERTY( Tooltip = "Where in the post process chain the material is drawn" )
-        PostProcessBlendableLocation _location{ PostProcessBlendableLocation::AfterTonemap };
+        PostProcessBlendableLocation _location{ PostProcessBlendableLocation::BeforeTonemap };
 
         /** @brief 빈 항목입니다. 정의는 .cpp 에 둔다 — `AssetRef<Material>` 의 생성이 `Material` 을 완전한 형식으로 요구해 이 헤더가 머티리얼 헤더를 읽지 않게 한다. */
         PostProcessBlendable();

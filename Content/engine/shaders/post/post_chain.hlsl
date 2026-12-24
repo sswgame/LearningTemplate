@@ -39,7 +39,7 @@ float3 applyBloom( float2 uv, float2 sourceTexel, float3 color )
 #if defined( SW_POST_BLOOM )
     // 자르지 않는다. 장면 색 · 단계 파이프라인의 중간 타깃이 모두 `R16G16B16A16_FLOAT` 라 1.0 을 넘는 값이 톤맵까지 간다.
     // 여기서 [0,1] 로 자르면 톤맵 `x / (x + 1)` 의 최대가 0.5 가 되어 밝은 바닥 위의 더하기 블렌드(입자)가 보이지 않는다.
-    // 파이프라인이 낮춘 해상도의 밝은 부분(BloomBright)을 Present 입력으로 걸면 그것을 업샘플한다(post_bloom.hlsl 의 Bloom 패스와 같은 고르기). 인덱스는 패스 상수라 분기가 고르다.
+    // 파이프라인이 낮춘 해상도의 밝은 부분(BloomBright)을 이 패스 입력으로 걸면 그것을 업샘플한다(post_bloom.hlsl 의 Bloom 패스와 같은 고르기). 인덱스는 패스 상수라 분기가 고르다.
     const bool bHasDownsampledBright = g_BloomBrightIndex != kInvalidIndex;
     return bHasDownsampledBright ? Bloom::applyBright( uv, color ) : Bloom::apply( uv, sourceTexel, color );
 #else
@@ -86,11 +86,11 @@ float3 applyTonemap( float2 uv, float2 pixelPosition, float3 color )
     // 화면 버퍼 보기(AO · 속도 · 톤맵 앞 색 · 노출 False Color)는 톤맵 출력을 그 버퍼로 바꾼다(tonemap.hlsl 과 같은 자리).
     return CameraGrade::applyScreenBuffer( uv, hdrColor, DisplayEncode::toViewOutput( CameraGrade::apply( uv, CameraGrade::applyFilmGrain( pixelPosition, color ) ) ) );
 #elif defined( SW_POST_DISPLAY_ENCODE )
-    // 톤맵 없는 파이프라인(2D · 툰)의 Present. 선형 장면 색을 화면 신호로 부호화만 한다(유니티 2D URP 의 톤맵 없음 + sRGB 백버퍼와 같은 결과).
+    // 톤맵 없는 파이프라인(2D · 툰)의 Tonemap 패스.선형 장면 색을 화면 신호로 부호화만 한다(유니티 2D URP 의 톤맵 없음 + sRGB 백버퍼와 같은 결과).
     // 화면 버퍼 보기 중 이 패스가 가진 것(톤맵 앞 색, 선언한 속도)도 여기서 합성한다. 노출 False Color 는 노출을 걸지 않는 패스라 보기 모드 표가 막는다(RenderViewModePass::Tonemap).
     return CameraGrade::applyScreenBuffer( uv, color, DisplayEncode::toViewOutputFromLinear( color ) );
 #else
-    return color; // 톤맵 패스 뒤의 Present(디퍼드 · 단계 파이프라인). 원본이 이미 신호다
+    return color; // 앞의 Tonemap 패스가 끝낸 신호를 원본으로 받는 변형이다
 #endif
 }
 

@@ -2,7 +2,7 @@
  * @file post_fxaa.hlsli
  * @brief FXAA 3.11 Quality(Timothy Lottes, NVIDIA 2011)의 픽셀 함수입니다. 프리셋 12(가장자리 탐색 5 걸음 1 · 1.5 · 2 · 4 · 12)와 기본 문턱을 쓴다.
  * @details SMAA 1x 대신 FXAA 를 고른 까닭: SMAA 는 가장자리 · 섞음 무게 · 이웃 섞기의 세 패스와 면적 · 탐색 LUT 두 장이 들어 중간 타깃 왕복이 둘 늘어난다.
- *          FXAA 는 원본의 이웃만 읽는 함수라 Present 합친 체인(post_chain.hlsl)과 톤맵 패스(tonemap.hlsl) 안에 들어간다. 언리얼 모바일 FXAA · Godot 4 의 tonemap.glsl FXAA 도 같은 자리다.
+ *          FXAA 는 원본의 이웃만 읽는 함수라 합친 체인(post_chain.hlsl)과 톤맵 패스(tonemap.hlsl) 안에 들어간다. 언리얼 모바일 FXAA · Godot 4 의 tonemap.glsl FXAA 도 같은 자리다.
  *          선형 HDR 원본(포워드 체인 · 디퍼드 톤맵)은 휘도를 노출 · Reinhard 로 눌러 감마 근사(제곱근)로 옮긴 뒤 문턱과 견준다. FXAA 문턱은 감마 공간 휘도 기준이다.
  *          톤맵 뒤 원본(화면 신호)은 휘도를 그대로 쓴다(@p hdrExposure 0).
  *          렌즈 효과(왜곡 · 색수차 · 선명화)는 FXAA 앞이다. 언리얼은 색수차 · 선명화를 톤맵 패스에서 하고 FXAA 를 그 뒤에 건다. 원본을 다시 읽는 두 효과를 한 패스에 합치므로

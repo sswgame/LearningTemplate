@@ -233,7 +233,7 @@ namespace sw
         /** @brief 자리 @p location 을 맡는 후처리 머티리얼 패스 하나입니다(자리마다 패스는 하나 — 검증 3-8). 없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다. */
         const RenderGraphPassDesc* findPostProcessMaterialPass( PostProcessBlendableLocation location ) const;
         /**
-         * @brief 톤맵하는 뷰 패스(`RenderGraphPassDesc::usesTonemap` — Tonemap 또는 후처리 체인 Present) 하나입니다. 없으면 nullptr 이다. 둘이면 로드 오류(`PassTonemapsTwice`)이고 여기서도 nullptr 이다.
+         * @brief 톤맵하는 뷰 패스(`RenderGraphPassDesc::usesTonemap` — 톤맵하는 Tonemap 또는 후처리 체인 Present) 하나입니다. 없으면 nullptr 이다. 둘이면 로드 오류(`PassTonemapsTwice`)이고 여기서도 nullptr 이다.
          * @details 자동 노출 기록을 읽고 쓰는 패스 · 업스케일 자리가 이 답 하나를 본다.
          */
         const RenderGraphPassDesc* findTonemapPass() const;

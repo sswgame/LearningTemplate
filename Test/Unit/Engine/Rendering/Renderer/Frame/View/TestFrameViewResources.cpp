@@ -185,6 +185,15 @@ SW_TEST_CASE( FrameViewResourcesTest, AttachmentsExistOnlyWhenWritten )
     SW_EXPECT_TRUE( fixture.has( "GBufferAlbedo" ) );
 }
 
+/** @brief [FrameViewResourcesTest] 후처리 머티리얼이 없는 뷰는 톤맵 뒤 자리를 기록하지 않아 그 출력 이름이 톤맵 출력이다 — Tonemap 이 주 출력에 바로 그리는 전제(`FrameRecorder::canDrawTonemapToOutput`). */
+SW_TEST_CASE( FrameViewResourcesTest, PresentReadsTonemapOutputWithoutPostMaterials )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_EXPECT_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    SW_EXPECT_TRUE( fixture._view._transientPool.resolveName( hashed_string( "PostMaterialLDRColor" ) ) == hashed_string( "TonemapColor" ) );
+}
+
 /**
  * @brief [FrameViewResourcesTest] HZB 를 못 만든 깊이 크기로는 다시 만들지 않는다. 다른 첨부(DBuffer)가 새로 생긴 프레임에도 같은 할당 실패를 되풀이하지 않는다
  * @details 변이: 실패한 크기를 기억하지 않으면 데칼을 켠 프레임에 HZB 만들기를 한 번 더 시도해 거절 수가 2 가 된다.

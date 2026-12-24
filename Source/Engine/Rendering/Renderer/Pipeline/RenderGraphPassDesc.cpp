@@ -156,13 +156,14 @@ namespace sw
     bool RenderGraphPassDesc::usesTonemap() const
     {
         if ( _type == RenderPassKind::Tonemap )
-            return true;
+            return hasPermutationDefine( kPostDisplayEncodeDefine ) == false;
         return _type == RenderPassKind::Present && hasPermutationDefine( kPostTonemapDefine );
     }
 
     bool RenderGraphPassDesc::supportsScreenBufferView() const
     {
-        return usesTonemap() || ( _type == RenderPassKind::Present && hasPermutationDefine( kPostDisplayEncodeDefine ) );
+        const bool bPostChainKind = _type == RenderPassKind::Tonemap || _type == RenderPassKind::Present;
+        return usesTonemap() || ( bPostChainKind && hasPermutationDefine( kPostDisplayEncodeDefine ) );
     }
 
     bool RenderGraphPassDesc::hasPermutationDefine( string_view define ) const
@@ -174,6 +175,12 @@ namespace sw
     bool RenderGraphPassDesc::usesComputeImplementation( bool bNativeBindless ) const
     {
         return bNativeBindless && _implementation == RenderPassExecutionMode::Compute && RenderPassKindInfo::find( _type ).hasComputeImplementation();
+    }
+
+    bool RenderGraphPassDesc::hasOptionalStage() const
+    {
+        const bool bTessellates = _hullEntryPoint.empty() == false || _domainEntryPoint.empty() == false;
+        return bTessellates || _geometryEntryPoint.empty() == false;
     }
 
     bool RenderGraphPassDesc::usesUAVOutputs( bool bNativeBindless ) const
