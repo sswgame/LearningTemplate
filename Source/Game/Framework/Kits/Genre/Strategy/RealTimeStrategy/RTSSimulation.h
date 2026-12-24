@@ -122,7 +122,17 @@ namespace sw
         Attack,     ///< 지정한 유닛을 공격한다
         Gather,     ///< 자원(광물, 정제소)을 캐서 본진으로 나르는 일을 반복한다
         Build,      ///< 일꾼이 그 위치에 건물을 짓는다. 이미 놓인 건물이면 이어서 짓는다
-        Hold        ///< 제자리를 지키며 사거리 안의 적만 공격한다
+        Hold,       ///< 제자리를 지키며 사거리 안의 적만 공격한다
+        Patrol      ///< 두 지점을 공격 이동으로 오간다(끝나지 않는다)
+    };
+
+    /** @brief 유닛의 태세입니다(AoE 의 공격 · 방어 · 공격 안 함). 제자리 지키기는 `RTSOrderKind::Hold` 다. */
+    ENUM()
+    enum class RTSStance : uint8
+    {
+        Aggressive = 0, ///< 시야 안의 적을 쫓는다
+        Defensive,      ///< 사거리 안의 적만 친다(쫓지 않는다)
+        Passive         ///< 스스로 고르거나 반격하지 않는다(명령한 공격은 한다)
     };
 
     /** @brief 명령 하나입니다. */
@@ -135,6 +145,7 @@ namespace sw
         const FlowField* _pFlowField{ nullptr }; ///< 무리 이동에 쓴다. 월드가 빌려 준 흐름장이며 명령이 끝나면 돌려준다
         float32          _arriveRadius{ 0.0f };  ///< 무리 이동에 쓴다. 목표에서 이 거리 안이면 도착한 것으로 본다(모두가 한 점에 설 수는 없다)
         RTSOrderKind     _type{ RTSOrderKind::Move };
+        float3           _origin{}; ///< 순찰의 반대쪽 끝(도착할 때마다 `_target` 과 바꾼다)
     };
 } // namespace sw
 
@@ -201,6 +212,7 @@ namespace sw
         uint8                                    _bOrderStarted{ SW_FALSE }; ///< 맨 앞 명령의 경로를 이미 구했다
         uint8                                    _bSupplyBlocked{ SW_FALSE };
         float32                                  _charge{ 0.0f }; ///< 초무기 건물의 충전 시간(초)
+        RTSStance                                _stance{ RTSStance::Aggressive };
 
         bool isConstructed() const { return _buildProgress >= 1.0f; }
         bool isBuilding() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Building; }
@@ -232,6 +244,7 @@ namespace sw
         int32                 _team{ 0 };
         optional<RTSStep>     _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
         vector<RTSUnitID>     _listDepot{};            ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
+        vector<RTSUnitID>     _listHero{};             ///< `_listDepot` 처럼 걸음 시작에 모은 영웅. 저장하지 않는 캐시다
         vector<hashed_string> _listResearch{};         ///< 끝낸 연구 · 시대 · 진영 보너스 id(끝낸 순서)
         hashed_string         _faction{};              ///< 진영 id(비면 진영 없음)
         uint8                 _bDefeated{ SW_FALSE };
@@ -361,7 +374,11 @@ namespace sw
          */
         RTSCommandResult issueSmart( RTSUnitID unitID, const float3& position, RTSUnitID targetID, bool bQueue = false );
         /** @brief 여러 유닛에게 같은 이동이나 공격 이동을 시킵니다. 무리가 크면 흐름장 하나를 함께 씁니다. 명령을 받은 유닛 수를 반환합니다. */
-        int32 issueGroupMove( const vector<RTSUnitID>& listUnit, const float3& target, bool bAttackMove, bool bQueue = false );
+        /** @details @p bFormation 이면 목표 둘레에 대형 자리를 나눠 준다(사거리가 짧은 유닛이 앞줄, 흐름장 대신 유닛마다 경로). */
+        int32 issueGroupMove( const vector<RTSUnitID>& listUnit, const float3& target, bool bAttackMove, bool bQueue = false, bool bFormation = false );
+        /** @brief 지금 자리와 @p target 사이를 오가게 합니다. 두 곳이 한 칸보다 가까우면 `CannotDo` 입니다. */
+        RTSCommandResult issuePatrol( RTSUnitID unitID, const float3& target, bool bQueue = false );
+        RTSCommandResult issueStance( RTSUnitID unitID, RTSStance stance );
 
         /** @brief 건물의 생산 대기열에 유닛을 넣습니다. 비용(광물, 가스)은 지금 내고, 보급은 생산을 시작할 때 확인합니다. */
         RTSCommandResult train( RTSUnitID buildingID, const hashed_string& unitID );
@@ -511,8 +528,10 @@ namespace sw
         /** @brief 이미 계산한 피해를 넣고 알림 · 반격 · 처치 수 · 진급을 처리합니다. */
         void applyDamage( RTSUnit& attacker, RTSUnit& target, float32 damage );
         void updateCharge( RTSUnit& building, float32 deltaTime );
-        void killUnit( RTSUnit& unit, RTSUnitID killerID );
-        void placeFootprint( const RTSUnit& unit, bool bBlocked );
+        /** @brief @p unit 둘레의 아군 영웅이 주는 피해 비율 가산(가장 큰 것 하나, 영웅 자신은 제외)입니다. */
+        float32 computeAuraBonus( const RTSUnit& unit ) const;
+        void    killUnit( RTSUnit& unit, RTSUnitID killerID );
+        void    placeFootprint( const RTSUnit& unit, bool bBlocked );
         /** @brief 땅 격자를 지형, 남이 막은 땅, 서 있는 건물과 자원의 발자국으로 다시 칠합니다. */
         void    repaintGrid();
         void    startConstruction( RTSUnit& worker, RTSOrder& order );

@@ -28,7 +28,7 @@ namespace sw
     {
         struct SkirmishGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RTMS", 3 };
+            static constexpr FormatDesc kStateFormat{ "RTMS", 4 };
         };
     } // namespace
 } // namespace sw
@@ -140,6 +140,34 @@ namespace sw
         {
             const bool bReady = unit._owner == player && unit._pDef->isSuperweapon() && unit._charge >= unit._pDef->_chargeTime.toSecondsFloat32();
             count += bReady ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findPatrolCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const int32 player = getLocalPlayer();
+        uint32      count  = 0;
+        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        {
+            const RTSOrder* const pOrder   = unit.findOrder();
+            const bool            bPatrols = unit._owner == player && pOrder != nullptr && pOrder->_type == RTSOrderKind::Patrol;
+            count += bPatrols ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findHeroCount() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        const int32 player = getLocalPlayer();
+        uint32      count  = 0;
+        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        {
+            count += unit._owner == player && unit._pDef->_bHero ? 1u : 0u;
         } );
         return count;
     }

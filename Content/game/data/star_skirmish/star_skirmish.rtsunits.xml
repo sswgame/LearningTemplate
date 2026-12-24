@@ -37,6 +37,7 @@
   <Unit id="worker" name="Worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" minerals="50" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7"/>
   <Unit id="marine" name="Marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="barracks" minerals="50" supply="1" buildTime="18" sight="7"/>
   <Unit id="firebat" name="Firebat" hp="50" armor="1" speed="2.25" radius="0.4" damage="16" range="0.6" cooldown="1.2" producedBy="barracks" minerals="50" gas="25" supply="1" buildTime="18" requires="academy" sight="7"/>
+  <Unit id="commander" name="Commander" hero="true" auraRadius="5" auraDamageBonus="0.25" hp="200" armor="1" speed="2.4" radius="0.45" damage="12" range="4" cooldown="0.9" targets="Ground,Air" producedBy="barracks" minerals="200" gas="100" supply="3" buildTime="45" requires="academy" sight="9"/>
   <Unit id="vulture" name="Vulture" hp="80" speed="4.4" radius="0.45" damage="20" range="4" cooldown="1.3" producedBy="factory" minerals="75" supply="2" buildTime="20" sight="8"/>
   <Unit id="tank" name="Siege Tank" hp="150" armor="1" speed="2.0" radius="0.6" damage="30" range="7" cooldown="2.2" producedBy="factory" minerals="150" gas="100" supply="2" buildTime="38" sight="10"/>
   <Unit id="goliath" name="Goliath" hp="125" armor="1" speed="2.2" radius="0.55" damage="12" range="5" cooldown="1.0" targets="Ground,Air" producedBy="factory" minerals="100" gas="50" supply="2" buildTime="30" requires="academy" sight="8"/>

@@ -47,6 +47,18 @@
 		<bind source="Key" code="H"/>
 	</action>
 
+	<action name="Skirmish.Patrol" layer="Skirmish" trigger="Pressed">
+		<bind source="Key" code="R"/>
+	</action>
+
+	<action name="Skirmish.Stance" layer="Skirmish" trigger="Pressed">
+		<bind source="Key" code="C"/>
+	</action>
+
+	<action name="Skirmish.Formation" layer="Skirmish" trigger="Pressed">
+		<bind source="Key" code="X"/>
+	</action>
+
 	<action name="Skirmish.CancelTrain" layer="Skirmish" trigger="Pressed">
 		<bind source="Key" code="Delete"/>
 	</action>

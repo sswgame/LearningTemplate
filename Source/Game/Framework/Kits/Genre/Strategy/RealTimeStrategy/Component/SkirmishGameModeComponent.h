@@ -75,6 +75,12 @@ namespace sw
         /** @brief 이 화면 플레이어의 충전이 끝난 초무기 수입니다. */
         FUNCTION( Watch = "Skirmish.SuperweaponReadyCount", Tooltip = "Charged superweapons of the local player" )
         optional<uint32> findSuperweaponReadyCount() const;
+        /** @brief 이 화면 플레이어의 순찰 중인 유닛 수입니다. */
+        FUNCTION( Watch = "Skirmish.PatrolCount", Tooltip = "Local player units on patrol" )
+        optional<uint32> findPatrolCount() const;
+        /** @brief 이 화면 플레이어의 살아 있는 영웅 수입니다. */
+        FUNCTION( Watch = "Skirmish.HeroCount", Tooltip = "Living heroes of the local player" )
+        optional<uint32> findHeroCount() const;
         /** @brief 컴퓨터가 맡은 플레이어 수입니다.자동 플레이로 열렸으면 지도의 플레이어 수다. */
         FUNCTION( Watch = "Skirmish.AIPlayerCount", Tooltip = "Players the AI commander plays - every player of the map when the match opened in autoplay" )
         int32 countAIPlayers() const;

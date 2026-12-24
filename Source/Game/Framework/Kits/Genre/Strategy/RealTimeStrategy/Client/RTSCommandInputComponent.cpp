@@ -56,6 +56,8 @@ namespace sw
         , _bDragging{ SW_FALSE }
         , _bDragPointValid{ SW_FALSE }
         , _bAttackMovePending{ SW_FALSE }
+        , _bPatrolPending{ SW_FALSE }
+        , _bFormation{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -216,7 +218,7 @@ namespace sw
         const InputMap& inputMap = pInput->getInputMap();
         bValid                   = inputMap.hasAllActions( { &_selectAction, &_orderAction, &_addToSelectionAction, &_groupModifierAction, &_attackMoveAction, &_holdAction,
                                                              &_stopAction, &_cancelTrainAction, &_jumpToSelectionAction, &_fasterAction, &_slowerAction, &_pauseAction, &_statusAction,
-                                                             &_playerPanAction, &_spectatorPanAction },
+                                                             &_playerPanAction, &_spectatorPanAction, &_patrolAction, &_stanceAction, &_formationAction },
                                                            kOwner ) &&
                  bValid;
         bValid = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
@@ -248,7 +250,34 @@ namespace sw
             if ( inputMap.wasActionTriggered( _attackMoveAction ) )
             {
                 _bAttackMovePending = SW_TRUE;
+                _bPatrolPending     = SW_FALSE;
                 SW_LOG_INFO_ID( "RTSCommandInput.AttackMoveLeftClick", "[Skirmish] attack-move - left click a target point" );
+            }
+            if ( inputMap.wasActionTriggered( _patrolAction ) )
+            {
+                // 순찰도 같은 왼쪽 클릭 조준을 쓴다 — 취소 규칙을 함께 받는다.
+                _bAttackMovePending = SW_TRUE;
+                _bPatrolPending     = SW_TRUE;
+                SW_LOG_INFO_ID( "RTSCommandInput.PatrolLeftClick", "[Skirmish] patrol - left click the other end" );
+            }
+            if ( inputMap.wasActionTriggered( _stanceAction ) )
+            {
+                const RTSUnit* const pPrimary = world.findUnit( _selection.getPrimary() );
+                if ( pPrimary != nullptr )
+                {
+                    RTSCommand command;
+                    command._kind      = RTSCommandKind::Stance;
+                    command._listUnit  = _selection.getSelected();
+                    command._stance    = pPrimary->_stance == RTSStance::Passive ? RTSStance::Aggressive : static_cast<RTSStance>( static_cast<uint8>( pPrimary->_stance ) + 1 );
+                    const uint8 stance = static_cast<uint8>( command._stance );
+                    (void)director.submitCommand( std::move( command ) );
+                    SW_LOG_INFO_ID( "RTSCommandInput.Stance", "[Skirmish] stance %# (0 aggressive, 1 defensive, 2 passive)", stance );
+                }
+            }
+            if ( inputMap.wasActionTriggered( _formationAction ) )
+            {
+                _bFormation = _bFormation == SW_TRUE ? SW_FALSE : SW_TRUE;
+                SW_LOG_INFO_ID( "RTSCommandInput.Formation", "[Skirmish] formation %#", _bFormation == SW_TRUE ? "on" : "off" );
             }
             const bool bHold = inputMap.wasActionTriggered( _holdAction );
             if ( bHold || inputMap.wasActionTriggered( _stopAction ) )
@@ -312,14 +341,18 @@ namespace sw
                 const RTSUnit* const pAiming = world.findUnit( _selection.getPrimary() );
                 const bool           bLaunch = pAiming != nullptr && pAiming->_pDef->isSuperweapon();
                 RTSCommand           command;
-                command._kind        = bLaunch ? RTSCommandKind::Launch : RTSCommandKind::GroupMove;
-                command._listUnit    = _selection.getSelected();
-                command._target      = point;
-                command._bAttackMove = SW_TRUE;
-                command._bQueue      = bShift ? SW_TRUE : SW_FALSE;
-                const int32 count    = director.submitCommand( std::move( command ) );
+                const bool           bPatrol = _bPatrolPending == SW_TRUE;
+                command._kind                = bLaunch ? RTSCommandKind::Launch : ( bPatrol ? RTSCommandKind::Patrol : RTSCommandKind::GroupMove );
+                command._listUnit            = _selection.getSelected();
+                command._target              = point;
+                command._bAttackMove         = SW_TRUE;
+                command._bFormation          = _bFormation;
+                command._bQueue              = bShift ? SW_TRUE : SW_FALSE;
+                const int32 count            = director.submitCommand( std::move( command ) );
                 if ( bLaunch )
                     SW_LOG_INFO_ID( "RTSCommandInput.Launch", "[Skirmish] launch at (%#, %#): %#", static_cast<int32>( point._x ), static_cast<int32>( point._z ), RTSCommandInputComponentInternal::describeSubmit( count ) );
+                else if ( bPatrol )
+                    SW_LOG_INFO_ID( "RTSCommandInput.UnitsPatrol", "[Skirmish] %# units patrol to (%#, %#)", count, static_cast<int32>( point._x ), static_cast<int32>( point._z ) );
                 else
                     SW_LOG_INFO_ID( "RTSCommandInput.UnitsAttackMove", "[Skirmish] %# units attack-move to (%#, %#)", count, static_cast<int32>( point._x ), static_cast<int32>( point._z ) );
                 return;
@@ -383,9 +416,10 @@ namespace sw
         groupMove._kind = RTSCommandKind::GroupMove;
         for ( RTSCommand* pCommand : { &rally, &smart, &groupMove } )
         {
-            pCommand->_target   = point;
-            pCommand->_targetID = targetID;
-            pCommand->_bQueue   = bQueue ? SW_TRUE : SW_FALSE;
+            pCommand->_target     = point;
+            pCommand->_bFormation = _bFormation;
+            pCommand->_targetID   = targetID;
+            pCommand->_bQueue     = bQueue ? SW_TRUE : SW_FALSE;
         }
         for ( const RTSUnitID unitID : _selection.getSelected() )
         {

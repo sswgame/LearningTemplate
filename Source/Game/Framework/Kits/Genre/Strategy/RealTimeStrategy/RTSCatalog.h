@@ -139,6 +139,13 @@ namespace sw
         PROPERTY( Min = 0.1, Units = s )
         Duration _chargeTime{ Duration::fromSeconds( 90 ) }; ///< 초무기 충전 시간(전장에 알린다)
 
+        PROPERTY()
+        bool _bHero{ false }; ///< 플레이어마다 하나만(살아 있거나 생산 중) 만든다
+        PROPERTY( Min = 0.0 )
+        float32 _auraRadius{ 0.0f }; ///< 영웅: 이 반지름 안 아군의 피해가 오른다
+        PROPERTY( Min = 0.0 )
+        float32 _auraDamageBonus{ 0.0f }; ///< 영웅: 피해 비율 가산
+
         bool isSuperweapon() const { return _blastDamage > 0.0f; }
         bool canAttack() const { return _damage > 0.0f; }
         bool isMobile() const { return _kind == RTSUnitKind::Unit; }
@@ -191,8 +198,10 @@ namespace sw
         int32 _veteranMaxRank{ 0 }; ///< 최고 계급
         PROPERTY( Min = 0.0 )
         float32 _veteranDamageBonus{ 0.0f }; ///< 계급 하나마다 늘어나는 피해 비율
-        PROPERTY( Required, Min = 0.0, Max = 1.0 )
-        float32 _lowPowerProductionScale{}; ///< 전력이 모자랄 때 생산 · 연구 속도의 배율
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _lowPowerProductionScale{ 1.0f }; ///< 전력이 모자랄 때 생산 · 연구 속도의 배율(1 은 영향 없음)
+        PROPERTY( Min = 0.5 )
+        float32 _formationSpacing{ 1.2f }; ///< 대형 자리 사이 거리(칸)
 
         /** @brief 처치 수 @p kills 의 계급(0 = 신병)입니다. 레드얼렛의 진급과 같고, 값은 처치 수에서 바로 나오므로 따로 저장하지 않는다. */
         int32 computeVeteranRank( int32 kills ) const

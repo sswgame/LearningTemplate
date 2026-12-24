@@ -265,6 +265,7 @@ namespace
             outArchive << static_cast<uint8>( SW_FALSE );
             outArchive << static_cast<uint8>( SW_FALSE );
             outArchive << 0.0f; // 초무기 충전
+            outArchive << static_cast<uint8>( sw::RTSStance::Aggressive );
         }
 
         bool readInto( sw::RTSSimulation& inoutWorld ) const
@@ -286,6 +287,7 @@ namespace
                 written << _arriveRadius;
                 written << static_cast<uint8>( sw::RTSOrderKind::Move );
                 written << _bFlowField;
+                written << sw::float3{}; // 순찰의 반대쪽 끝
             }
             written << static_cast<uint32>( _listProduction.size() );
             for ( const sw::hashed_string& productionID : _listProduction )
@@ -989,6 +991,42 @@ SW_TEST_CASE( RTSSimulationTest, PowerGatesSuperweaponCharge )
     SW_EXPECT_TRUE( world->launchSuperweapon( silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( world->findUnit( foe ) == nullptr );
     SW_EXPECT_TRUE( world->launchSuperweapon( silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::CannotDo );
+}
+
+/**
+ * @brief [RTSSimulationTest] 순찰은 두 끝을 되풀이해 오가고, 대형 이동은 유닛마다 다른 자리를 주며, 영웅은 하나만 만든다.
+ */
+SW_TEST_CASE( RTSSimulationTest, PatrolFormationAndSingleHero )
+{
+    constexpr const utf8* kOrderXML = R"(<RTSCatalog supplyMax="200">
+  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>
+  <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="3" provides="20" producedBy="worker"/>
+  <Unit id="hero" name="hero" hero="true" hp="100" speed="4" producedBy="hall" minerals="50" buildTime="1"/>
+  <Unit id="scout" name="scout" hp="40" speed="4" producedBy="hall"/>
+</RTSCatalog>)";
+    sw::RTSCatalog        catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kOrderXML, "RTSSimulationTest" ) );
+    sw::optional<sw::RTSSimulation> world;
+    SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 32, 32 ) );
+    sw::Wallet wallet;
+    wallet.add( world->getSettings()._mineralCurrency, 1000 );
+    const int32         player = world->addPlayer( 0, wallet, sw::float3{} );
+    const sw::RTSUnitID hall   = world->spawnUnit( sw::hashed_string( "hall" ), player, sw::float3{ 20.5f, 0.0f, 20.5f } );
+    const sw::RTSUnitID scout  = world->spawnUnit( sw::hashed_string( "scout" ), player, sw::float3{ 4.5f, 0.0f, 4.5f } );
+    const sw::RTSUnitID other  = world->spawnUnit( sw::hashed_string( "scout" ), player, sw::float3{ 4.5f, 0.0f, 6.5f } );
+    SW_REQUIRE_TRUE( hall.isValid() && scout.isValid() && other.isValid() );
+    SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "hero" ) ) == sw::RTSCommandResult::Ok );
+    SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "hero" ) ) == sw::RTSCommandResult::CannotDo );
+    SW_REQUIRE_TRUE( world->issuePatrol( scout, sw::float3{ 12.5f, 0.0f, 4.5f } ) == sw::RTSCommandResult::Ok );
+    for ( int32 tick = 0; tick < 450; ++tick )
+    {
+        (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
+    }
+    SW_EXPECT_TRUE( world->findUnit( scout )->isIdle() == false ); // 15 초 뒤에도 순찰은 끝나지 않는다
+    (void)world->issueGroupMove( sw::vector<sw::RTSUnitID>{ scout, other }, sw::float3{ 10.5f, 0.0f, 12.5f }, false, false, true );
+    const sw::float3 first  = world->findUnit( scout )->findOrder()->_target;
+    const sw::float3 second = world->findUnit( other )->findOrder()->_target;
+    SW_EXPECT_TRUE( sw::float3::getHorizontalDistance( first, second ) > 1.0f );
 }
 
 SW_TEST_FILE_END()

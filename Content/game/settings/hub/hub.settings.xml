@@ -44,6 +44,9 @@
 	<Setting id="controls.skirmishBuildPowerPlant" category="controls" type="KeyBinding" action="Skirmish.Build.PowerPlant" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishBuildLaserTurret" category="controls" type="KeyBinding" action="Skirmish.Build.LaserTurret" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishBuildMissileSilo" category="controls" type="KeyBinding" action="Skirmish.Build.MissileSilo" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishPatrol" category="controls" type="KeyBinding" action="Skirmish.Patrol" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishStance" category="controls" type="KeyBinding" action="Skirmish.Stance" bindIndex="0" default=""/>
+	<Setting id="controls.skirmishFormation" category="controls" type="KeyBinding" action="Skirmish.Formation" bindIndex="0" default=""/>
 	<Setting id="controls.skirmishJumpToSelection" category="controls" type="KeyBinding" action="Skirmish.JumpToSelection" bindIndex="0" default=""/>
 	<Setting id="controls.nilePlace" category="controls" type="KeyBinding" action="Nile.Place" bindIndex="0" default=""/>
 	<Setting id="controls.nileDemolish" category="controls" type="KeyBinding" action="Nile.Demolish" bindIndex="0" default=""/>

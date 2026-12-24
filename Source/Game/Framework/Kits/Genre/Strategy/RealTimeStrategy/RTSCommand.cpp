@@ -19,6 +19,8 @@ namespace sw
         io.value( _cell );
         io.flag( _bQueue );
         io.flag( _bAttackMove );
+        io.flag( _bFormation );
+        io.enumValue( _stance, RTSStance::Passive );
     }
 
     bool RTSCommand::writeList( const vector<RTSCommand>& listCommand, vector<uint8>& outBytes )

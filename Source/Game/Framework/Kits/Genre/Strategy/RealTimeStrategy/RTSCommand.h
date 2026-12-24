@@ -36,6 +36,8 @@ namespace sw
         Rally,       ///< 건물마다 집결지를 `_target` 으로 둔다
         CancelTrain, ///< 첫 유닛(건물)이 생산 대기열의 마지막 한 줄을 취소하고 비용을 돌려받는다
         Launch,      ///< 초무기 건물마다 `_target` 을 친다
+        Patrol,      ///< 유닛마다 지금 자리와 `_target` 을 오간다
+        Stance,      ///< 유닛마다 태세를 `_stance` 로 둔다
         Count,
     };
 
@@ -45,7 +47,7 @@ namespace sw
      */
     struct SW_KIT_API RTSCommand
     {
-        static constexpr FormatDesc kFormat{ "RTSC", 2 };
+        static constexpr FormatDesc kFormat{ "RTSC", 3 };
         static constexpr int32      kMaxUnitCount = 64; ///< 명령 하나가 담는 유닛 상한(락스텝 입력 한 틱 상한 `NetLockstepMessage::kMaxInputBytes` 안에 든다)
 
         vector<RTSUnitID> _listUnit{};
@@ -54,8 +56,10 @@ namespace sw
         hashed_string     _defID{}; ///< Build 는 건물, Train 은 유닛 카탈로그 id
         int2              _cell{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 };
         RTSCommandKind    _kind{ RTSCommandKind::Smart };
-        uint8             _bQueue{ SW_FALSE };      ///< 명령 대기열 뒤에 붙인다(쉬프트)
-        uint8             _bAttackMove{ SW_FALSE }; ///< GroupMove 가 공격 이동이다
+        uint8             _bQueue{ SW_FALSE };              ///< 명령 대기열 뒤에 붙인다(쉬프트)
+        uint8             _bAttackMove{ SW_FALSE };         ///< GroupMove 가 공격 이동이다
+        uint8             _bFormation{ SW_FALSE };          ///< GroupMove 가 대형을 이룬다
+        RTSStance         _stance{ RTSStance::Aggressive }; ///< Stance 가 둘 태세
 
         void serializeState( StateIO& io );
 
