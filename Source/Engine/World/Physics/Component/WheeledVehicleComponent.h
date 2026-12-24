@@ -41,6 +41,12 @@ namespace sw
         bool _bDriven{ false };
         PROPERTY( Tooltip = "The hand brake holds this axle" )
         bool _bHandBrake{ false };
+
+        bool operator==( const VehicleAxle& other ) const
+        {
+            return _position == other._position && _halfTrack == other._halfTrack && _bSteered == other._bSteered && _bDriven == other._bDriven &&
+                   _bHandBrake == other._bHandBrake;
+        }
     };
 } // namespace sw
 

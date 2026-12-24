@@ -22,6 +22,7 @@
                 "dev/automation/testbed/shooter_3d_enemy_death.scenario.xml",
                 "dev/automation/testbed/shooter_3d_fire_look.scenario.xml",
                 "dev/automation/testbed/shooter_3d_foot_placement.scenario.xml",
+                "dev/automation/testbed/shooter_3d_gun_handling.scenario.xml",
                 "dev/automation/testbed/shooter_3d_hair_shading.scenario.xml",
                 "dev/automation/testbed/shooter_3d_hit_decal_body.scenario.xml",
                 "dev/automation/testbed/shooter_3d_hit_decals.scenario.xml",

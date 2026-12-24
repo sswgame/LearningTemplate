@@ -1,0 +1,90 @@
+#include "pch.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestBond )
+
+using namespace sw;
+
+// BondTest — 관계 규칙: 활동의 하루 · 주 횟수, 취향, 하루 상한, 방치 감소.
+
+namespace
+{
+    constexpr const utf8* kBondXML = R"(<ReputationCatalog>
+  <Faction id="friend" min="0" max="100" start="20" decay="5" idleOnly="true" dailyCap="25">
+    <Activity id="talk" points="4" perDay="2"/>
+    <Activity id="gift" points="10" perDay="1" perWeek="2"/>
+    <Taste item="cake" points="18"/>
+    <Taste item="mud" points="-12"/>
+  </Faction>
+</ReputationCatalog>)";
+
+    const hashed_string kFriend{ "friend" };
+    const hashed_string kTalk{ "talk" };
+    const hashed_string kGift{ "gift" };
+} // namespace
+
+/** @brief [BondTest] 활동은 하루 · 주 횟수까지만 되고, 없는 세력 · 활동은 거절한다. 거절은 값을 바꾸지 않는다. */
+SW_TEST_CASE( BondTest, ActivityLimitsPerDayAndWeek )
+{
+    ReputationCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBondXML, "BondTest" ) );
+    ReputationState state{ catalog };
+
+    SW_EXPECT_TRUE( state.perform( "stranger", kTalk, 0 ) == BondResult::UnknownActivity );
+    SW_EXPECT_TRUE( state.perform( kFriend, "dance", 0 ) == BondResult::UnknownActivity );
+    SW_EXPECT_TRUE( state.perform( kFriend, kTalk, 0 ) == BondResult::Ok );
+    SW_EXPECT_TRUE( state.perform( kFriend, kTalk, 0 ) == BondResult::Ok );
+    SW_EXPECT_TRUE( state.perform( kFriend, kTalk, 0 ) == BondResult::DailyLimit );
+    SW_EXPECT_EQUAL( 28, state.getValue( kFriend ) );
+
+    SW_EXPECT_TRUE( state.perform( kFriend, kGift, 1 ) == BondResult::Ok );
+    SW_EXPECT_TRUE( state.perform( kFriend, kGift, 2 ) == BondResult::Ok );
+    SW_EXPECT_TRUE( state.perform( kFriend, kGift, 3 ) == BondResult::WeeklyLimit );
+    SW_EXPECT_TRUE( state.perform( kFriend, kGift, BondRules::kDaysPerWeek ) == BondResult::Ok ); // 다음 주
+    SW_EXPECT_EQUAL( 58, state.getValue( kFriend ) );
+}
+
+/** @brief [BondTest] 취향은 활동 점수 대신이고(싫어하면 깎는다), 하루 상한은 오르는 양만 자른다. */
+SW_TEST_CASE( BondTest, TasteAndDailyCap )
+{
+    ReputationCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBondXML, "BondTest" ) );
+    ReputationState state{ catalog };
+
+    SW_EXPECT_TRUE( state.perform( kFriend, kGift, 0, "mud" ) == BondResult::Ok );
+    SW_EXPECT_EQUAL( 8, state.getValue( kFriend ) );
+    SW_EXPECT_TRUE( state.perform( kFriend, kGift, 1, "cake" ) == BondResult::Ok );
+    SW_EXPECT_TRUE( state.perform( kFriend, kTalk, 1 ) == BondResult::Ok );
+    SW_EXPECT_TRUE( state.perform( kFriend, kTalk, 1 ) == BondResult::Ok ); // 18 + 4 + 3(상한 25)
+    SW_EXPECT_EQUAL( 33, state.getValue( kFriend ) );
+    SW_EXPECT_TRUE( state.canPerform( kFriend, kTalk, 2 ) == BondResult::Ok );
+}
+
+/** @brief [BondTest] `idleOnly` 관계는 활동이 있던 날에는 식지 않고, 없던 날에만 시작값 쪽으로 돌아간다. 상태 바이트가 횟수를 지닌다. */
+SW_TEST_CASE( BondTest, NeglectDecayAndStateRoundTrip )
+{
+    ReputationCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBondXML, "BondTest" ) );
+    ReputationState state{ catalog };
+
+    SW_REQUIRE_TRUE( state.perform( kFriend, kGift, 0 ) == BondResult::Ok );
+    state.advanceDay();
+    SW_EXPECT_EQUAL( 30, state.getValue( kFriend ) ); // 돌본 날
+    state.advanceDay();
+    SW_EXPECT_EQUAL( 25, state.getValue( kFriend ) ); // 방치한 날
+
+    Archive written;
+    state.writeState( written );
+    ReputationState restored{ catalog };
+    Archive         reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( 25, restored.getValue( kFriend ) );
+    SW_EXPECT_TRUE( restored.canPerform( kFriend, kGift, 0 ) == BondResult::DailyLimit );
+}
+
+SW_TEST_FILE_END()

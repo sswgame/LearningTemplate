@@ -78,6 +78,22 @@ namespace sw
     void PartyComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
+        const GameStateComponent* pWorld = GameStateComponent::findOpen( findManager() );
+        if ( pWorld != nullptr )
+        {
+            for ( const WorldClockEvent& clockEvent : pWorld->getClockEvents() )
+            {
+                if ( clockEvent._kind != WorldClockEvent::Kind::DayChanged )
+                    continue;
+                // 평판은 남의 컴포넌트라 틱 뒤에 쓴다. 한 틱에 여러 날이 지나면 모두 마지막 날로 센다(활동의 `perDay` 가 있으면 한 번만 쌓인다)
+                context.deferPostTickOnComponent( *this, []( PartyComponent& self )
+                {
+                    const GameStateComponent* pState = GameStateComponent::findOpen( self.findManager() );
+                    if ( pState != nullptr )
+                        self.shareDay( pState->getClock().getDay() );
+                } );
+            }
+        }
         const PartyMember* pLeaving = VectorUtil::findIf( _listMember, [this]( const PartyMember& member )
         { return isLeaving( member ); } );
         if ( pLeaving != nullptr )
@@ -100,6 +116,23 @@ namespace sw
         const size_t ruleIndex = static_cast<size_t>( pDef - _listDefinition.data() );
         const bool   bAllowed  = ruleIndex < _listRule.size() && _listRule[ruleIndex]._bValid && evaluateRule( _listRule[ruleIndex]._recruitCondition );
         if ( bAllowed == false )
+            return PartyResult::ConditionFailed;
+        if ( pDef->_recruitQuest.empty() == false )
+        {
+            const QuestLogComponent* pQuestLog = getOwner().getComponent<QuestLogComponent>();
+            if ( pQuestLog == nullptr || pQuestLog->isOpen() == false )
+                return PartyResult::QuestRequired;
+            const QuestLog&     log     = pQuestLog->requireQuestLog();
+            const hashed_string questID = pDef->_recruitQuest.key();
+            if ( log.getStatus( questID ) != QuestStatus::Completed )
+            {
+                const bool bLost = log.evaluateStart( questID, 0 ) == QuestStartResult::RetryForbidden;
+                return bLost ? PartyResult::QuestLost : PartyResult::QuestRequired;
+            }
+        }
+        // 들자마자 나가는 일원은 받지 않는다(영입 · 이탈 조건이 겹치는 데이터)
+        const ConditionExpr& leave = _listRule[ruleIndex]._leaveCondition;
+        if ( leave.isEmpty() == false && evaluateRule( leave ) )
             return PartyResult::ConditionFailed;
         PartyMember member;
         member._id      = id;
@@ -171,6 +204,19 @@ namespace sw
             leftCount += dismiss( id ) ? 1 : 0;
         }
         return leftCount;
+    }
+
+    void PartyComponent::shareDay( int32 day )
+    {
+        ReputationComponent* pReputation = getOwner().getComponent<ReputationComponent>();
+        if ( pReputation == nullptr || pReputation->isOpen() == false )
+            return;
+        static const hashed_string s_together{ "together" };
+        for ( const PartyMember& member : _listMember )
+        {
+            if ( member._bActive )
+                (void)pReputation->requireReputation().perform( member._id, s_together, day ); // 활동을 정하지 않은 일원은 쌓이는 것이 없다
+        }
     }
 
     bool PartyComponent::isLeaving( const PartyMember& member ) const

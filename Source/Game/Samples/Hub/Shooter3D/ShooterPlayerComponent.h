@@ -29,7 +29,10 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
+#include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
+#include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
+#include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponHandling.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSocketRig.h"
@@ -85,6 +88,17 @@ namespace sw
         SW_REGISTERED_COMPONENT( ShooterPlayerComponent );
 
         static constexpr int32 kWeaponCount = 3;
+        /** @brief 투척물 종류입니다. `_listThrowableID` 의 차례(파편, 섬광, 소이, 연막)와 같다. */
+        static constexpr int32 kThrowFrag  = 0;
+        static constexpr int32 kThrowFlash = 1;
+        static constexpr int32 kThrowFire  = 2;
+        static constexpr int32 kThrowSmoke = 3;
+        static constexpr int32 kThrowCount = 4;
+        /** @brief 맞음 표시의 세기입니다(큰 것이 이긴다). */
+        static constexpr int32 kMarkerNone = 0;
+        static constexpr int32 kMarkerHit  = 1;
+        static constexpr int32 kMarkerHead = 2;
+        static constexpr int32 kMarkerKill = 3;
         /** @brief 무기 · 체력 · 근접 · 기록(상태 칸)을 코덱 상태로도 싣는다(`StateIO::reflected`). 받은 플레이어는 시작에서 첫 값을 둔 뒤 그 값을 연다. */
         static constexpr bool kStateBytesRoot = true;
         /// 탄 맞음 반응을 묻는 표면 종류(표면 종류 표의 `ProjectileHit` 줄)다. 적의 몸은 Flesh, 상자 · 바닥은 Default 다. 기동할 때 장전할 수 있는 모든 탄에 두 종류의 줄이 있는지 본다.
@@ -157,6 +171,26 @@ namespace sw
          * @return 탄 카탈로그에 없거나 무기가 받지 않는 탄이면 오류를 남기고 false 이며 장전은 그대로입니다.
          */
         [[nodiscard]] bool loadProjectile( const hashed_string& projectileID );
+        /**
+         * @brief 지금 무기에 부착물 @p attachmentID 를 붙입니다(치트 `cheat.shooter.attach`, 시나리오).
+         * @return 부착물이 없거나 이 총에 맞지 않으면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool attach( const hashed_string& attachmentID );
+
+        FUNCTION( Watch = "Shooter.AdsBlend", Tooltip = "0 hip fire, 1 fully aiming down sights" )
+        float32 getAdsBlend() const { return _handling.getAimBlend(); }
+        FUNCTION( Watch = "Shooter.Breath", Tooltip = "Breath left for holding the sights steady (0..1)" )
+        float32 getBreath() const { return _handling.getBreath(); }
+        FUNCTION( Watch = "Shooter.ZeroDistance", Tooltip = "Zeroed distance of the current weapon in meters (0 = no zeroing)" )
+        float32 getZeroDistance() const { return getCurrentWeapon().getZeroDistance(); }
+        FUNCTION( Watch = "Shooter.BulletsInFlight", Tooltip = "Ballistic bullets and throwables in flight" )
+        uint32 getFlyingCount() const { return static_cast<uint32>( _bullets.getProjectiles().size() ); }
+        FUNCTION( Watch = "Shooter.ThrowCount", Tooltip = "Throwables left of the selected kind" )
+        int32 getThrowCount() const { return _arrThrowCount[_throwKind]; }
+        FUNCTION( Watch = "Shooter.Flashlight", Tooltip = "1 while the flashlight is out instead of the weapon" )
+        bool isFlashlightOut() const { return _bFlashlight == SW_TRUE; }
+        FUNCTION( Watch = "Shooter.InCover", Tooltip = "1 while the player is snapped to cover" )
+        bool isInCover() const { return _bInCover == SW_TRUE; }
 
         // ---- 디렉터, 몸, 조종자가 읽는 것(이 컴포넌트가 쓰지 않는 그룹) ----
         /** @brief 눈 자리입니다(씬 자리 — 카메라와 물리 질의가 그대로 쓴다). */
@@ -242,8 +276,8 @@ namespace sw
             float32         _coverDistance{ 0.0f }; ///< 막는 상자 · 바닥 · 사거리 중 가까운 것(m)
             float3          _coverNormal{};         ///< 막은 상자 면 · 바닥의 밖 법선(사거리 끝이면 0 — 닿은 면이 없다)
             float32         _range{ 0.0f };         ///< 탄 사거리(m) — 이보다 짧으면 무언가에 닿았다
-            float32         _damage{ 0.0f };
-            int32           _pierceCount{ 0 }; ///< 탄이 더 꿰뚫는 적 수(`ResolvedShot::_pierceCount`)
+            int32           _weaponIndex{ 0 };      ///< 쏜 무기 — 거리에 따른 피해(감쇠 · 유효 구간)를 그 장전에 묻는다
+            int32           _pierceCount{ 0 };      ///< 탄이 더 꿰뚫는 적 수(`ResolvedShot::_pierceCount`)
             uint32          _volley{ 0 };
             ControlViewTick _viewTick{ ControlViewTick::makePresent() }; ///< 쏜 사람이 보던 시각(서버가 이 시각으로 되감는다)
             bool            _bHasMuzzle{ false };                        ///< 총구를 찾았다. 아니면 판정만 하고 탄도선을 내지 않는다(대신 쓸 자리는 없다)
@@ -291,8 +325,30 @@ namespace sw
         ShooterBodyMovementComponent* findMovement() const;
         /** @brief 방아쇠를 당깁니다. 눈에서 @p aimDirection 으로 쏘고, 반동은 @p camera 에 준다. */
         void fireWeapon( const ShooterGameModeComponent& gameMode, FirstPersonCameraComponent& camera, const float3& aimDirection, ControlViewTick viewTick, bool bJustPressed );
-        /** @brief 광선 하나가 막는 상자 · 바닥에 닿는 거리입니다(닿지 않으면 사거리). 닿은 면의 밖 법선을 @p outNormal 에 쓴다(닿지 않으면 0). 틱 안에서 부르며 물리를 묻지 않습니다. */
-        float32 traceCover( const ShooterGameModeComponent& gameMode, const Ray& ray, float3& outNormal ) const;
+        /** @brief 정조준 · 숨 참기 · 영점 · 손전등 · 투척 · 엄폐 버튼을 이 걸음의 조작에 반영합니다. */
+        void applyHandlingIntent( const ShooterGameModeComponent& gameMode, const PawnComponent& pawn, const ControlIntent& intent, float32 step );
+        /** @brief 시선에 흔들림과 영점 올림을 더한 발사 방향입니다. */
+        float3 computeAimDirection( float32 yaw, float32 pitch ) const;
+        /** @brief 고른 투척물을 @p direction 으로 던집니다. 남은 것이 없으면 아무것도 하지 않습니다. */
+        void throwItem( const float3& direction );
+        /** @brief 엄폐 중이면 풀고, 아니면 가까운 상자 옆면에 붙습니다. */
+        void toggleCover( const ShooterGameModeComponent& gameMode );
+        /** @brief 엄폐한 면에서 멀어졌으면 엄폐를 풉니다. */
+        void updateCover( const ShooterGameModeComponent& gameMode );
+        /** @brief 날아가는 탄 · 투척물을 @p seconds 만큼 진행하고 맞음 · 터짐을 처리합니다(게임 스레드). */
+        void stepBullets( GameObjectManager& manager, float32 seconds );
+        /** @brief 투척물 @p kind 이 @p position 에서 끝났습니다. */
+        void burst( GameObjectManager& manager, int32 kind, const float3& position );
+        /** @brief @p center 에서 @p radius 안의 적에게 거리에 따라 주는 피해입니다. 산 적을 맞혔으면 true 입니다. */
+        bool hurtEnemies( GameObjectManager& manager, const float3& center, float32 radius, float32 damage );
+        /** @brief 불 지대의 적에게 피해를 줍니다. */
+        void burnFireZone( GameObjectManager& manager );
+        /** @brief 손전등 광원을 켜고 끕니다. */
+        void applyFlashlight();
+        /** @brief 상태를 읽은 뒤 부착물 id 로 정의를 다시 묶습니다. */
+        void rebindAttachments();
+        /** @brief 맞음 표시의 세기를 올립니다. */
+        void raiseMarker( int32 kind );
         /**
          * @brief 쌓인 광선을 적의 히트박스(래그돌 바디, 레이어 `_hitboxLayer`)에 물리 질의로 쏘고, 맞은 적에 맞음을 보내며 탄도선 · 탄착 · 소리를 쌓습니다(게임 스레드).
          * @details 질의 거리는 막는 상자까지라 엄폐물 뒤의 적은 맞지 않는다. 피해 배율은 맞은 바디의 히트 존(머리 ×2 등)이 정한다(`CharacterRayHit::makeHitInfo`).
@@ -381,12 +437,43 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Cover Sound" )
         hashed_string _hitCoverSound{};
 
+        PROPERTY( Category = "Throwables", DisplayName = "Throwable IDs", Tooltip = "Projectile catalog ids in the order frag, flash, incendiary, smoke (empty = no throwables)" )
+        vector<CatalogKey<ProjectileDef>> _listThrowableID{};
+        PROPERTY( Category = "Throwables", DisplayName = "Throws Per Kind", Tooltip = "Throwables of each kind at the start of a round", Min = 0 )
+        int32 _throwsPerKind{ 2 };
+        PROPERTY( Category = "Throwables", DisplayName = "Fire Duration", Tooltip = "Seconds an incendiary burns", Min = 0.0, Units = s )
+        Duration _fireDuration{ Duration::fromSeconds( 6 ) };
+        PROPERTY( Category = "Throwables", DisplayName = "Smoke Duration", Tooltip = "Seconds a smoke screen stays", Min = 0.0, Units = s )
+        Duration _smokeDuration{ Duration::fromSeconds( 8 ) };
+        PROPERTY( Category = "Ballistics", DisplayName = "Wind Influence", Tooltip = "Acceleration of a flying bullet per m/s of scene wind", Min = 0.0 )
+        float32 _windInfluence{ 0.4f };
+        PROPERTY( Category = "Cover", DisplayName = "Cover Reach", Tooltip = "Distance from a box face that still snaps to it", Min = 0.0, Units = m )
+        float32 _coverReach{ 1.2f };
+
         // 게임 상태는 다음 틱의 결과를 바꾸므로 스냅숏 · 리플레이 키 · 상태 해시에 싣는다. 받은 플레이어는 onBeginPlay 가 첫 값을 둔 뒤 코덱 상태를 열어 덮는다.
         // 싣지 않는 칸은 다시 내는 것이다: 틱 안에서 쌓고 틱 뒤에 비우는 대기열, 몸 · 소켓 · HUD 같은 모습, 네트 서버가 다시 보내는 값.
         PROPERTY( RuntimeState )
         WeaponState _arrWeapon[kWeaponCount]{};
         PROPERTY( RuntimeState )
         HealthStateMachine _healthMachine{};
+        PROPERTY( RuntimeState )
+        WeaponHandling _handling{};
+        PROPERTY( CustomState )
+        ProjectileSimulation _bullets; ///< 낙차 · 바람을 타는 탄과 투척물. 상태 바이트는 `serializeState` 가 함께 싣는다
+        PROPERTY( Transient )
+        Duration _bulletElapsed{}; ///< 아직 진행하지 않은 탄의 시간(틱 뒤에 쓴다)
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _throwKind{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _arrThrowCount[kThrowCount]{};
+        PROPERTY( RuntimeState )
+        float3 _firePosition{}; ///< 불 지대 가운데(씬)
+        PROPERTY( RuntimeState )
+        Countdown _fireZone{};
+        PROPERTY( RuntimeState )
+        Countdown _fireTick{};
+        PROPERTY( RuntimeState, Watch = "Shooter.HitMarkerKind", Tooltip = "0 none, 1 hit, 2 headshot, 3 kill" )
+        int32 _markerKind{ 0 };
         PROPERTY( Transient )
         AppearanceSocketSetCache _weaponSockets; ///< 1인칭 총구. 무기 외형의 소켓 에셋.
         PROPERTY( Transient )
@@ -485,7 +572,11 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bOut : 1; ///< 서버 — 매치에서 정해진 횟수만큼 쓰러졌다
         PROPERTY( Transient )
-        uint8                  _bRemoteBody : 1; ///< 서버가 접속에 세운 몸이다 — 이 화면의 플레이어가 아니다(1인칭 · HUD · 총구 연출이 없다)
-        [[maybe_unused]] uint8 _reserved    : 2;
+        uint8 _bRemoteBody : 1; ///< 서버가 접속에 세운 몸이다 — 이 화면의 플레이어가 아니다(1인칭 · HUD · 총구 연출이 없다)
+        PROPERTY( RuntimeState )
+        uint8 _bFlashlight : 1; ///< 총 대신 손전등을 들었다(둠 3 — 쏘거나 비추거나 하나)
+        PROPERTY( RuntimeState )
+        uint8                  _bInCover : 1; ///< 상자 옆면에 붙었다
+        [[maybe_unused]] uint8 _reserved : 1;
     };
 } // namespace sw

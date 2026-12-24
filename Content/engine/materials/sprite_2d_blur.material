@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="Sprite2DBlur" _base="guid:2d6b17dccbd87a37e0f38e354af67a31">
+	<_properties>
+		<item name="_blurRadius" defaultValue="0.04" />
+	</_properties>
+</MaterialDef>

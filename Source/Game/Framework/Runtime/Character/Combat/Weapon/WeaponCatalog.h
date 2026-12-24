@@ -42,6 +42,62 @@ namespace sw
     class WorldSeed;
     class XMLNode;
 
+    /** @brief 반동 패턴의 한 발(`<Recoil pitch="0.6" yaw="0.1"/>`, 도)입니다. 양의 요는 오른쪽이다. */
+    REFLECT()
+    struct SW_GAME_API WeaponRecoilStep
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        Radians _pitch{};
+        PROPERTY()
+        Radians _yaw{};
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 부착물 한 종류(`<Attachment id="suppressor" slot="Muzzle" fits="tag(Ammo.Rifle)" recoilScale="0.85"><Modifier .../></Attachment>`)입니다.
+     * @details 같은 `_slot` 은 하나만 붙는다. 배율은 무기 값에 곱하고 `<Modifier>` 는 탄 값에 얹는다(타르코프 · 배틀필드의 부착물 슬롯).
+     */
+    REFLECT()
+    struct SW_GAME_API WeaponAttachmentDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        hashed_string _slot{}; ///< 자리 이름(Optic, Muzzle, Grip, Magazine …)
+        PROPERTY()
+        string _fits{}; ///< 붙는 총의 기본 탄 태그 조건식(`WeaponDef::_accepts` 와 같은 문법). 비면 모든 총
+        PROPERTY()
+        hashed_string _fireSound{}; ///< 발사 소리를 바꾼다(소음기). 비면 무기 소리 그대로
+        PROPERTY( Min = 0.0 )
+        float32 _spreadScale{ 1.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _recoilScale{ 1.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _adsTimeScale{ 1.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _swayScale{ 1.0f };
+        PROPERTY( Min = 0.01 )
+        float32 _reloadScale{ 1.0f };
+        PROPERTY( Min = 0 )
+        int32 _magazineBonus{ 0 };
+
+        ConditionExpr           _fitsExpr;
+        vector<ShotModifierDef> _listModifier;
+
+        WeaponAttachmentDef();
+        /** @brief `_fits` 를 컴파일합니다. 틀린 식이면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool compileFits( string_view sourceName );
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @brief 총 한 종류입니다. 각도는 도, 시간은 초입니다.
      * @details 퍼짐은 쏠 때마다 `_spreadPerShot` 만큼 커지고(상한은 `_maxSpread`), 쏘지 않으면 초당 `_spreadRecovery` 만큼 `_minSpread` 로 돌아온다.
@@ -90,13 +146,50 @@ namespace sw
         int32 _maxReserveAmmo{ 180 };
         PROPERTY( Min = 1 )
         int32 _pelletCount{ 1 }; ///< 한 번에 나가는 알 수(산탄)
+
+        // 정조준 · 숨 참기 · 영점
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _adsTime{ Duration::fromSeconds( 0.2 ) }; ///< 정조준이 다 되는 시간
+        PROPERTY( Min = 0.0 )
+        float32 _adsSpreadScale{ 1.0f }; ///< 정조준을 다 했을 때의 퍼짐 배율
+        PROPERTY( Min = 0.0 )
+        Radians _swayAngle{}; ///< 정조준 때 조준선이 흔들리는 폭(저격총). 0 이면 흔들리지 않는다
+        PROPERTY( Min = 0.0, Units = m )
+        float32 _zeroStep{ 0.0f }; ///< 영점 거리 한 칸. 0 이면 영점을 못 바꾼다
+        PROPERTY( Min = "_zeroStep", Units = m )
+        float32 _zeroMax{ 0.0f };
+
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _recoilReset{ Duration::fromSeconds( 0.3 ) }; ///< 쏘기를 이만큼 쉬면 반동 패턴이 처음으로 돌아간다
+
+        // 재장전(기어스 액티브 리로드, 콜 오브 듀티의 빈 탄창 재장전 · 약실 한 발)
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _activeReloadBegin{ 0.0f }; ///< 때맞춘 장전의 성공 구간 시작(재장전 진행 비율)
+        PROPERTY( Min = "_activeReloadBegin", Max = 1.0 )
+        float32 _activeReloadEnd{ 0.0f }; ///< 성공 구간 끝. 0 이면 때맞춘 장전이 없다
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _activeReloadPenalty{ Duration::fromSeconds( 1.0 ) }; ///< 구간 밖에서 누르면 더 걸리는 시간(걸림)
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _emptyReloadTime{}; ///< 빈 탄창의 재장전 시간. 0 이면 `_reloadTime`
+
+        // 과열(배틀필드 거치 화기) · 블라인드 파이어(기어스)
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _heatPerShot{ 0.0f }; ///< 한 발의 열. 1 이 차면 식을 때까지 못 쏜다. 0 이면 과열이 없다
+        PROPERTY( Min = 0.0 )
+        float32 _coolRate{ 0.5f }; ///< 초당 식는 양
+        PROPERTY( Min = 0.0 )
+        float32 _blindSpreadScale{ 3.0f }; ///< 엄폐물 뒤에서 조준 없이 쏠 때의 퍼짐 배율
+
         PROPERTY()
         uint8 _bAutomatic : 1; ///< 누르고 있으면 계속 쏜다(아니면 누를 때마다 한 발)
         PROPERTY()
         uint8 _bTwoHanded : 1; ///< 두 손으로 든다(소총 · 산탄총) — 몸이 두 손 조준 · 사격 자세를 고른다(언리얼 Lyra 의 무기별 애니메이션 층과 같은 자리)
+        PROPERTY()
+        uint8 _bChambered : 1; ///< 탄이 남은 채 재장전하면 약실에 한 발이 더 남는다
 
-        ConditionExpr           _acceptsExpr;  ///< `_accepts` 를 읽을 때 컴파일한 것
-        vector<ShotModifierDef> _listModifier; ///< `<Modifier>` 줄 — 탄 값에 이 무기가 얹는 배율 · 합
+        ConditionExpr            _acceptsExpr;  ///< `_accepts` 를 읽을 때 컴파일한 것
+        vector<ShotModifierDef>  _listModifier; ///< `<Modifier>` 줄 — 탄 값에 이 무기가 얹는 배율 · 합
+        vector<WeaponRecoilStep> _listRecoil;   ///< `<Recoil>` 줄 — 발마다의 반동. 비면 `_recoilPitch` 와 좌우 번갈아
 
         WeaponDef();
 
@@ -160,10 +253,17 @@ namespace sw
          */
         [[nodiscard]] bool validateProjectiles( const ProjectileCatalog& projectiles ) const;
 
+        /** @brief 부착물 @p id 의 정의입니다. 없으면 nullptr 입니다. */
+        const WeaponAttachmentDef* findAttachment( const hashed_string& id ) const;
+
     private:
         static constexpr const utf8* kXMLRootName = "WeaponCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadWeapon( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadAttachment( const XMLNode& node, ValidationContext& context );
+
+    private:
+        vector<WeaponAttachmentDef> _listAttachment;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<WeaponCatalog>::acquire` 로 한 벌을 받습니다. */
@@ -180,14 +280,26 @@ namespace sw
         Reloading,     ///< 재장전 중
         EmptyMagazine, ///< 탄창이 비었다(예비탄이 있으면 재장전을 시작한다)
         OutOfAmmo,     ///< 탄창도 예비탄도 없다
-        SemiAutoHeld   ///< 반자동인데 방아쇠를 떼지 않았다
+        SemiAutoHeld,  ///< 반자동인데 방아쇠를 떼지 않았다
+        Overheated     ///< 과열해 식기를 기다린다
     };
 
-    /** @brief 한 번 쏜 결과입니다. 알마다의 광선을 담습니다. */
+    /** @brief 재장전 버튼을 누른 결과입니다. */
+    enum class WeaponReloadResult : uint8
+    {
+        Ignored = 0, ///< 할 일이 없다(가득, 예비탄 없음, 이미 한 번 눌렀다)
+        Started,     ///< 재장전을 시작했다
+        Perfect,     ///< 구간 안에서 눌러 바로 끝났다
+        Jammed       ///< 구간 밖에서 눌러 걸렸다(시간이 더 걸린다)
+    };
+
+    /** @brief 한 번 쏜 결과입니다. 알마다의 광선과 조준에 더할 반동을 담습니다. */
     struct WeaponShot
     {
         vector<Ray> _listRay{};
         Radians     _spreadAtFire{}; ///< 이번 발사의 퍼짐(원뿔 반각)
+        Radians     _recoilPitch{};  ///< 이번 발의 반동(위로)
+        Radians     _recoilYaw{};    ///< 이번 발의 반동(오른쪽)
     };
 } // namespace sw
 
@@ -217,23 +329,35 @@ namespace sw
          */
         [[nodiscard]] bool equip( const WeaponDef& weapon, const ProjectileDef& projectile, int32 reserveAmmo, WorldSeed spreadSeed );
         /**
-         * @brief 상태 칸을 읽어 되살린 총에 무기 정의와 탄을 다시 묶습니다. 탄창 · 예비탄 · 쿨다운 · 재장전 · 난수 · 퍼짐은 읽은 값 그대로입니다.
+         * @brief 상태 칸을 읽어 되살린 총에 무기 정의 · 탄 · 부착물을 다시 묶습니다. 탄창 · 예비탄 · 쿨다운 · 재장전 · 난수 · 퍼짐은 읽은 값 그대로입니다. 부착물은 `getAttachmentIDs` 의 정의를 넘긴다.
          * @details 오브젝트 스냅숏(리플레이 키 · 세이브)은 상태 칸만 싣고 정의는 데이터라 싣지 않는다. 그래서 되살린 주인이 `equip` 대신 이것을 부른다.
          * @return 무기가 그 탄을 받지 않으면 `equip` 과 같이 오류를 남기고 false 이며 상태는 그대로입니다.
          */
-        [[nodiscard]] bool replaceDefinition( const WeaponDef& weapon, const ProjectileDef& projectile );
+        [[nodiscard]] bool replaceDefinition( const WeaponDef& weapon, const ProjectileDef& projectile, const vector<WeaponAttachmentDef>& listAttachment = {} );
         /**
-         * @brief 탄 · 부착물을 바꿔 조합을 다시 계산합니다(탄창 · 쿨다운은 그대로). 장전 · 부착물이 바뀔 때 한 번 부르고, 쏠 때는 든 결과를 씁니다.
+         * @brief 탄을 바꿔 조합을 다시 계산합니다(탄창 · 쿨다운 · 부착물은 그대로). 장전이 바뀔 때 한 번 부르고, 쏠 때는 든 결과를 씁니다.
          * @return 무기가 그 탄을 받지 않으면 오류를 남기고 false 이며 조합은 그대로입니다.
          */
-        [[nodiscard]] bool loadProjectile( const ProjectileDef& projectile, const vector<ShotModifierDef>& listAttachment );
+        [[nodiscard]] bool loadProjectile( const ProjectileDef& projectile );
+        /**
+         * @brief 부착물을 붙입니다. 같은 자리의 것은 바꿔 끼웁니다. 탄창이 작아지면 넘는 탄은 예비탄으로 돌아간다.
+         * @return 이 총에 맞지 않으면(`_fits`) false 이며 그대로입니다.
+         */
+        [[nodiscard]] bool attach( const WeaponAttachmentDef& attachment );
+        /**
+         * @brief 재장전 버튼입니다. 재장전 중이면 때맞춘 장전을 한 번 시도하고(`_activeReloadBegin.._End`), 아니면 재장전을 시작합니다.
+         */
+        WeaponReloadResult pressReload();
+        /** @brief 영점 거리를 다음 칸으로 바꿉니다. 끝 칸 다음은 첫 칸입니다. 영점이 없는 총은 false 입니다. */
+        bool cycleZero();
         /** @brief 시간을 흘립니다. 쿨다운, 재장전, 퍼짐 회복이 진행됩니다. */
         void update( GameSeconds frameTime );
         /**
          * @brief 방아쇠를 당깁니다(누른 동안 매 프레임). 쏘면 @p outShot 에 알마다 광선을 채웁니다.
          * @param bTriggerJustPressed 이번 프레임에 눌렀는지 나타낸다. 반자동 총은 이때만 쏜다.
+         * @param spreadScale 이번 발사의 퍼짐 배율(정조준, 블라인드 파이어)
          */
-        WeaponFireResult pullTrigger( const Ray& aim, bool bTriggerJustPressed, WeaponShot& outShot );
+        WeaponFireResult pullTrigger( const Ray& aim, bool bTriggerJustPressed, WeaponShot& outShot, float32 spreadScale = 1.0f );
         /** @brief 재장전을 시작합니다. 이미 가득이거나 예비탄이 없거나 재장전 중이면 false 입니다. */
         [[nodiscard]] bool startReload();
         /** @brief 예비탄을 상한까지 더합니다. */
@@ -252,6 +376,13 @@ namespace sw
         bool                isReloading() const { return _reload.isActive(); }
         /** @brief 연사 쿨다운이 남았으면 true 입니다(다음 발까지 기다린다). */
         bool isCoolingDown() const { return _cooldown.isActive(); }
+        /** @brief 탄창에 들어가는 탄 수입니다. 약실 한 발(`_bChambered`)은 탄이 남아 있을 때만 셉니다. */
+        int32 getCapacity() const { return _def._magazineSize + ( _def._bChambered == SW_TRUE && _magazineAmmo > 0 ? 1 : 0 ); }
+        /** @brief 재장전 진행 비율(0..1)입니다. 재장전 중이 아니면 0 입니다. */
+        float32                      getReloadProgress() const;
+        float32                      getHeat() const { return _heat; }
+        float32                      getZeroDistance() const { return _zeroDistance; }
+        const vector<hashed_string>& getAttachmentIDs() const { return _listAttachmentID; }
 
         /** @brief 읽기 전에 쌓인 소리를 버립니다. `queueSound` 와 상태를 읽은 뒤 처리기가 부른다. */
         void discardQueuedSound();
@@ -268,16 +399,36 @@ namespace sw
         void validateRead( ValidationContext& context ) const;
 
     private:
-        /** @brief @p weapon 이 받는 탄이면 조합을 다시 계산해 묶습니다. 받지 않으면 오류를 남기고 false 이며 조합은 그대로입니다. */
-        [[nodiscard]] bool bindShot( const WeaponDef& weapon, const ProjectileDef& projectile, const vector<ShotModifierDef>& listAttachment );
+        /** @brief `_baseDef` 에 부착물 배율을 얹은 `_def` 와 탄 조합을 다시 만듭니다. */
+        void rebuild( const ProjectileDef& projectile );
+        /** @brief 재장전이 끝난 것처럼 예비탄에서 빈 만큼 옮깁니다. */
+        void finishReload();
 
     private:
         // 상태는 모두 리플렉션 상태 칸이라 상태 바이트와 오브젝트 스냅숏 · 상태 해시가 같은 칸을 싣는다(주인 컴포넌트의 상태 칸으로 들어가도 쿨다운이 빠지지 않는다).
         // 정의와 조합은 데이터라 싣지 않고, 묶은 id 만 싣는다(언리얼 Lyra 의 무기 인스턴스가 정의 클래스를 참조로 드는 자리).
         PROPERTY( Transient )
-        WeaponDef _def;
+        WeaponDef _def; ///< 부착물 배율을 얹은 값
+        PROPERTY( Transient )
+        WeaponDef _baseDef; ///< 데이터 그대로의 정의
         PROPERTY( Transient )
         ResolvedShot _shot;
+        PROPERTY( Transient )
+        ProjectileDef _baseProjectile; ///< 부착물을 바꿀 때 조합을 다시 만드는 탄 정의
+        PROPERTY( Transient )
+        vector<WeaponAttachmentDef> _listAttachment; ///< `_listAttachmentID` 로 다시 묶는 정의
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listAttachmentID{};
+        PROPERTY( RuntimeState )
+        Countdown _recoilWindow{}; ///< 남아 있는 동안은 반동 패턴이 이어진다
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _recoilIndex{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _reloadLength{ 0.0f }; ///< 지금 재장전의 전체 길이(s) — 진행 비율의 분모
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _heat{ 0.0f };
+        PROPERTY( RuntimeState, Min = 0, Units = m )
+        float32 _zeroDistance{ 0.0f };
         PROPERTY( RuntimeState )
         hashed_string _boundWeaponID{}; ///< `_def._id` 와 같다(`replaceDefinition` 이 맞춘다)
         PROPERTY( RuntimeState )
@@ -300,7 +451,11 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bReloadSound : 1;
         PROPERTY( Transient )
-        uint8                  _bEmptySound : 1;
-        [[maybe_unused]] uint8 _reserved    : 5;
+        uint8 _bEmptySound : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bOverheated : 1; ///< 식을 때까지 쏘지 못한다
+        PROPERTY( RuntimeState )
+        uint8                  _bReloadAttempted : 1; ///< 이번 재장전에서 때맞춘 장전을 이미 시도했다
+        [[maybe_unused]] uint8 _reserved         : 3;
     };
 } // namespace sw

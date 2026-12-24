@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 평면 거울 — 반사 카메라(PlanarReflectionComponent 를 단 캡처 카메라)가 그린 렌더 텍스처를 비춘다. 거울마다 렌더 텍스처 이름이 다르면 자식 머티리얼이 _albedoMap 만 바꾼다. -->
+<MaterialDef formatVersion="0" name="PlanarMirror" shaderPath="guid:4ac6f5f6198596465270b6568bfb9129" surfaceModel="Unlit" alphaMode="Opaque">
+	<_properties>
+		<item name="_color" type="Color" defaultValue="0.9 0.93 0.95 1" displayName="Mirror Tint" group="Surface" bHdr="0" bSrgb="1"/>
+		<item name="_albedoMap" type="Texture2D" assetPath="rendertarget/planar_mirror" displayName="Reflection" group="Surface" bSrgb="1"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_DOMAIN_SURFACE</item>
+		</_alwaysDefines>
+		<_multiCompiles>
+			<item name="FogMode" selected="FOG_OFF">
+				<_options>
+					<item>FOG_OFF</item>
+					<item>FOG_LINEAR</item>
+					<item>FOG_EXP</item>
+				</_options>
+			</item>
+		</_multiCompiles>
+	</_permutations>
+</MaterialDef>
