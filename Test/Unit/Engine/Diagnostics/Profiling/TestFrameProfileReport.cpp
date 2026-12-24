@@ -8,9 +8,23 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "sw/config/ScriptReadMembers.gen.h"
+
 SW_TEST_FILE_BEGIN( TestFrameProfileReport )
 
 using namespace sw;
+
+namespace
+{
+    /** @brief JSON 글 @p text 에 키 @p pName 이 적혀 있는가. */
+    bool hasKey( const string& text, const utf8* pName )
+    {
+        string quoted{ "\"" };
+        quoted += pName;
+        quoted += "\"";
+        return text.find( quoted ) != string::npos;
+    }
+} // namespace
 
 /** @brief [FrameProfileReportTest] 쓴 JSON 을 다시 읽으면 메타데이터 · 히치 · 할당 · 구간 표가 그대로 온다. 칸 이름은 스크립트가 읽는 계약이다 */
 SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
@@ -43,10 +57,15 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_TRUE( text.find( "\"_allocationsPerFrameX10\"" ) != string::npos );
-    // 부하 예산 비교기(Scripts/verify/preflight/load_budget.py)가 이 칸 이름으로 읽는다.
-    SW_EXPECT_TRUE( text.find( "\"_p95FrameMicro\"" ) != string::npos );
-    SW_EXPECT_TRUE( text.find( "\"_listMemoryTag\"" ) != string::npos );
-    SW_EXPECT_TRUE( text.find( "\"_peakBytes\"" ) != string::npos );
+    // 부하 예산 비교기(Scripts/verify/preflight/load_budget.py)가 읽는 칸(Config/Dev/ScriptReadKeys.json)이 그 이름으로 직렬화된다(`PROPERTY( Name = … )` 로 갈리면 진다).
+    for ( const utf8* pName : ScriptReadMember::kFrameProfileReport )
+    {
+        SW_EXPECT_TRUE_MSG( hasKey( text, pName ), pName );
+    }
+    for ( const utf8* pName : ScriptReadMember::kFrameProfileMemoryTag )
+    {
+        SW_EXPECT_TRUE_MSG( hasKey( text, pName ), pName );
+    }
     SW_EXPECT_TRUE( text.find( "\"_schemaVersion\"" ) != string::npos );
 
     FrameProfileReport read;

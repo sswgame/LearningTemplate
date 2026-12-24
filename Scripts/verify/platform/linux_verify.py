@@ -468,7 +468,7 @@ def collect_chain_failures(run, name, chain_command, exit_text, console_path):
     if parent_path is not None:
         list_failure = [VerifyFailure.from_report(run.failure_stage, stage.report, rerun)
                         for backend_run in history_store.read_parent_report(parent_path) if not backend_run.is_skipped()
-                        for stage in backend_run.stages if stage.report is not None and stage.report.get('result') not in PASSED_RESULTS]
+                        for stage in backend_run.stages if stage.report is not None and stage.report.get(ReportKey.result) not in PASSED_RESULTS]
     return list_failure or [run.failure(f'Scenario.{name}', 'Exit', exit_text, console_path, rerun)]
 
 

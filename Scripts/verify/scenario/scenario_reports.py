@@ -309,14 +309,14 @@ def summarize_golden_margins(list_report: Sequence[dict]) -> list[dict]:
     by_golden: dict[str, dict] = {}
     for report in list_report:
         for sample in report.get(ReportKey.goldenSamples, []):
-            row = by_golden.setdefault(sample[ReportKey.golden], {'golden': sample[ReportKey.golden], 'runs': 0})
+            row = by_golden.setdefault(sample[ReportKey.golden], {ReportKey.golden: sample[ReportKey.golden], 'runs': 0})
             row['runs'] += 1
             for value_key, limit_key in GOLDEN_AXES:
                 row[value_key] = max(row.get(value_key, 0), sample[value_key])
                 row[limit_key] = sample[limit_key]   # 상한은 실행마다 같다(정책 · 단계 속성) — 마지막 것을 쓴다
     for row in by_golden.values():
         row['margin'] = min((row[limit_key] / row[value_key]) if row[value_key] > 0 else float('inf') for value_key, limit_key in GOLDEN_AXES)
-    return sorted(by_golden.values(), key=lambda row: (row['margin'], row['golden']))
+    return sorted(by_golden.values(), key=lambda row: (row['margin'], row[ReportKey.golden]))
 
 
 def print_golden_margins(folders: Sequence[str], preset: str) -> int:
@@ -339,9 +339,9 @@ def print_golden_margins(folders: Sequence[str], preset: str) -> int:
     print(f'보고 {len(list_report)} · 골든 {len(rows)} — 여유 = 상한 / 실행 중 최대값(가장 작은 축), 1 미만이면 진 실행이 있다')
     print(f'{"margin":>7} {"runs":>4} {"frac%":>7} {"mean":>8} {"region":>6}  golden')
     for row in rows:
-        print(f'{row["margin"]:7.2f} {row["runs"]:4d} {row["differingFraction"] * 100:7.3f} {row["meanDistance"]:8.5f} {row["largestDeepRegionPixels"]:6d}  {row["golden"]}')
-    regions = sorted(row['largestDeepRegionPixels'] for row in rows)
-    print(f'덩어리 최대 {regions[-1]} px · p99 {regions[min(len(regions) - 1, int(0.99 * len(regions)))]} px (상한 {rows[0]["maxDeepRegionPixels"]} px)')
+        print(f'{row["margin"]:7.2f} {row["runs"]:4d} {row[ReportKey.differingFraction] * 100:7.3f} {row[ReportKey.meanDistance]:8.5f} {row[ReportKey.largestDeepRegionPixels]:6d}  {row[ReportKey.golden]}')
+    regions = sorted(row[ReportKey.largestDeepRegionPixels] for row in rows)
+    print(f'덩어리 최대 {regions[-1]} px · p99 {regions[min(len(regions) - 1, int(0.99 * len(regions)))]} px (상한 {rows[0][ReportKey.maxDeepRegionPixels]} px)')
     return 0
 
 

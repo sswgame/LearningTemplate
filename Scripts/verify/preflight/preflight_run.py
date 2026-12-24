@@ -26,6 +26,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, Mapping, Sequence
 
+from common.automation_report_keys import ReportKey
 from common.script_command import find_command
 from common.exit_code import ExitCode
 from common.git import get_main_working_tree, run_git_or_raise
@@ -422,7 +423,7 @@ class StageContext:
             if report is None:
                 continue
             set_seen.add(path)
-            if report["result"] not in PASSED_RESULTS:
+            if report[ReportKey.result] not in PASSED_RESULTS:
                 list_failure.append(VerifyFailure.from_report(self.stage_scope[0], report))
         return list_failure
 
