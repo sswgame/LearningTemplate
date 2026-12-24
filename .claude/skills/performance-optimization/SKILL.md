@@ -1,6 +1,6 @@
 ---
 name: performance-optimization
-description: 측정 먼저의 성능 작업(프레임 시간 · 로드 시간 · 메모리 · 핫 패스). 프레임 · 로드 예산이 있을 때, 느려졌다는 보고 · load 단계 퇴행이 있을 때, -gv_profileFrames · 벤치 · benchmark 시나리오를 돌리기 전(훅이 요구), 최적화를 남길지 되돌릴지 정할 때 쓴다.
+description: 측정 먼저의 성능 작업(프레임 시간 · 로드 시간 · 메모리 · 핫 패스). 프레임 · 로드 예산이 있을 때, 느려졌다는 보고 · load 단계 퇴행이 있을 때, -gv_profileFrames · 벤치 · benchmark 시나리오를 돌리기 전, 최적화를 남길지 되돌릴지 정할 때 쓴다.
 ---
 
 # 성능 최적화

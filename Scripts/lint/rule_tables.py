@@ -31,7 +31,7 @@ from common.config_file import require_table, require_table_head
 
 TABLE_FOLDER = "Config/Rules/Lint/"   # 린트 밖에서도 읽는 표
 RULE_FOLDER = "Scripts/lint/rules/"   # 규칙마다 폴더 하나 — 린트만 읽는 표는 그 안에 둔다
-#: 린트 밖에서 읽는 표 — 낱말 · 폴더 배치 표는 도구 정책 훅이, 이름 이력은 개명 도구가 읽고 쓴다.
+#: 린트 밖에서 읽는 표 — 이름 이력은 개명 도구가 읽고 쓴다.
 SHARED_TABLES = frozenset({"FolderLayout.json", "NamingWords.json", "NamingWordsBannedNames.json"})
 
 
