@@ -87,8 +87,10 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _cooldownLeft{ 0.0f };
         PROPERTY( RuntimeState )
-        AimPart         _part{ AimPart::Torso };
+        AimPart _part{ AimPart::Torso };
+        PROPERTY( Transient )
         optional<int32> _focusIndex;
+        PROPERTY( Transient )
         optional<int32> _partIndex;
 
         PROPERTY( Interface = IMovementConstraintSource )

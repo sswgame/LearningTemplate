@@ -69,6 +69,7 @@ namespace sw
 
         PROPERTY( Interface = IMovementConstraintSource )
         MovementConstraintPort<PowerArmorComponent> _movementConstraintPort{ *this };
-        optional<int32>                             _wearIndex;
+        PROPERTY( Transient )
+        optional<int32> _wearIndex;
     };
 } // namespace sw
