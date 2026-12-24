@@ -77,6 +77,7 @@
   <Data kind="minigame" owner="metroidvania" asset="43004fd106f34c54aad0badee421d7c0"/>
   <Data kind="flags" owner="metroidvania" asset="4cc05201c9ea13326efd9dd188240534"/>
   <Data kind="MonsterCollectorCatalog" owner="monstercollector" asset="0d1484824d7f473c91cb747fad2e976c"/>
+  <Data kind="minigame" owner="hollowward" asset="f6519d4312233da103bf0343cc7e0842"/>
   <Data kind="minigame" owner="monstercollector" asset="6054e9c4b6b6448da5cae6f059681a04"/>
   <Data kind="MonsterHuntCatalog" owner="monsterhuntrpg" asset="4ee10b45c6d441dcb59fe4c704b68435"/>
   <Data kind="quests" owner="monsterhuntrpg" asset="5cbbe12597864155afcacc12570792ba"/>

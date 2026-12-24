@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
@@ -19,14 +20,18 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentPlayback.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/MirrorControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Character/Movement/ClusterDriveComponent.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
 SW_TEST_FILE_BEGIN( TestControlSystem )
@@ -442,6 +447,49 @@ SW_TEST_CASE( ControlSystemTest, ControllerProducesAndReleaseStopsTheMotion )
     SW_EXPECT_EQUAL( 0.0f, rig._pPawn->getIntent()._move._y ); // 트랙이 끝나면 의도는 0 이다
     SW_EXPECT_FALSE( rig._pFirst->isPlaying() );
     SW_EXPECT_TRUE( rig._pPawn->isPossessed() ); // 돌려주지 않으면 그대로 쥔다
+}
+
+/** @brief [ControlSystemTest] 따라 조종자는 범위 안에서 원천 폰의 의도를 그대로 내고, 범위 밖이면 세운다 */
+SW_TEST_CASE( ControlSystemTest, MirrorControllerRepeatsTheSourceIntentInRange )
+{
+    ControlRig rig;
+    rig._pPawnObject->addComponent<SceneComponent>();
+    GameObject*     pFollower = rig._manager.createGameObject( hashed_string( "Follower" ) );
+    SceneComponent* pPlace    = pFollower->addComponent<SceneComponent>();
+    PawnComponent*  pPawn     = pFollower->addComponent<PawnComponent>();
+    pPlace->setLocalPosition( float3{ 2.0f, 0.0f, 0.0f } );
+    MirrorControllerComponent* pMirror = rig._manager.createGameObject( hashed_string( "Mind" ) )->addComponent<MirrorControllerComponent>();
+    test::ReflectedFieldRead::write( *pMirror, "_source", rig._pPawnObject->getHandle() );
+    test::ReflectedFieldRead::write( *pMirror, "_linkRange", 5.0f );
+    pMirror->possess( *pPawn );
+    rig._pFirst->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 1.0f ) }, false );
+    rig.update();
+    rig.update();
+    SW_EXPECT_EQUAL( 1.0f, pPawn->getIntent()._move._y );
+
+    pPlace->setLocalPosition( float3{ 20.0f, 0.0f, 0.0f } );
+    rig.update();
+    SW_EXPECT_EQUAL( 0.0f, pPawn->getIntent()._move._y );
+}
+
+/** @brief [ControlSystemTest] 묶음 이동은 폰의 의도 방향으로 자기와 자식의 강체를 함께 민다 */
+SW_TEST_CASE( ControlSystemTest, ClusterDrivePushesOwnAndChildBodies )
+{
+    ControlRig rig;
+    (void)test::PhysicsTestBodies::addBox( rig._manager, "Floor", float3{ 0.0f, -0.5f, 0.0f }, float3{ 20.0f, 0.5f, 20.0f }, PhysicsBodyType::Static );
+    RigidBodyComponent* pCore = test::PhysicsTestBodies::addBox( *rig._pPawnObject, float3{ 0.0f, 0.3f, 0.0f }, float3{ 0.25f, 0.25f, 0.25f }, PhysicsBodyType::Dynamic );
+    RigidBodyComponent* pLimb = test::PhysicsTestBodies::addBox( rig._manager, "Limb", float3{ 2.0f, 0.3f, 0.0f }, float3{ 0.25f, 0.25f, 0.25f }, PhysicsBodyType::Dynamic );
+    SW_REQUIRE_NOT_NULL( pCore );
+    SW_REQUIRE_NOT_NULL( pLimb );
+    SW_REQUIRE_TRUE( pLimb->getOwner().attachToParent( rig._pPawnObject, AttachRule::KeepWorld ) );
+    rig._pPawnObject->addComponent<ClusterDriveComponent>();
+    rig._pFirst->play( *rig._pPawn, vector<ControlIntent>( 60, ControlRig::makeMove( 1.0f ) ), false );
+    for ( uint32 frame = 0; frame < 60; ++frame )
+    {
+        rig.update();
+    }
+    SW_EXPECT_TRUE( pCore->getLinearVelocity()._z > 1.0f );
+    SW_EXPECT_TRUE( pLimb->getLinearVelocity()._z > 1.0f );
 }
 
 SW_TEST_CASE( ControlSystemTest, UnpossessedPawnStopsButKeepsItsLook )
