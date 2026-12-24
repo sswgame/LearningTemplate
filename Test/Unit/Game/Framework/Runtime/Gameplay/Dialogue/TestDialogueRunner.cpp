@@ -3,6 +3,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/Animation/Component/FacialAnimationComponent.h"
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Facial/FacialRig.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -13,10 +16,13 @@
 #include "Engine/UI/Interface/ISubtitleSink.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestDialogueRunner )
 
@@ -651,6 +657,85 @@ SW_TEST_CASE( DialogueRunnerTest, CheckIsNotRerolledAtSameSkill )
         SW_EXPECT_EQUAL( firstResult, runner.getCurrentNodeID() );
     }
     SW_EXPECT_EQUAL( 1u, runner.countChecks() );
+}
+
+/** @brief [DialogueRunnerTest] 줄의 표정은 보이는 동안만 걸린다 — 다음 줄 · 대화 멈춤이 되돌리고 저장 복원이 다시 건다 */
+SW_TEST_CASE( DialogueRunnerTest, ExpressionFollowsTheShownLine )
+{
+    shared_ptr<FacialRig> pRig = make_shared<FacialRig>();
+    SW_REQUIRE_TRUE( pRig->loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"><_listTarget><FacialTargetWeight _target="smile" _weight="1"/></_listTarget></FacialPose></_listExpression></FacialRig>)",
+                                                 "DialogueRunnerTest" ) );
+    DialogueGraphBuilder builder;
+    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
+    DialogueAssetNode& smile = builder.add( kLine, DialogueAssetNodeKind::Dialogue );
+    smile._speaker           = 1;
+    smile._expression        = hashed_string( "Happy" );
+    builder.add( kLeft, DialogueAssetNodeKind::Dialogue )._speaker = 1;
+    builder._asset._listSpeaker.push_back( DialogueSpeaker{ 1, "Elder" } );
+    builder.connect( kStart, kLine );
+    builder.connect( kLine, kLeft );
+
+    GameObjectManager         manager;
+    GameObject*               pHead = manager.createGameObject( hashed_string( "Head" ) );
+    SW_REQUIRE_NOT_NULL( pHead->addComponent<SkeletalMeshComponent>() );
+    FacialAnimationComponent* pFace = pHead->addComponent<FacialAnimationComponent>();
+    pFace->setFacialRig( std::move( pRig ) );
+    DialogueRunnerComponent* pRunner = manager.createGameObject( hashed_string( "Talk" ) )->addComponent<DialogueRunnerComponent>();
+    pRunner->setGraph( builder._asset );
+    pRunner->setSpeakerObject( 1, pHead->getHandle() );
+    manager.beginPlay();
+    const vector<float32>& listWeight = test::reflectedField<vector<float32>>( *pFace, "_listExpressionWeight" );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listWeight.size() );
+
+    SW_REQUIRE_TRUE( pRunner->startDialogue() );
+    SW_EXPECT_EQUAL( 1.0f, listWeight[0] );
+    Archive archive;
+    pRunner->writeState( archive );
+    vector<uint8> bytes;
+    archive.writeData( bytes );
+
+    SW_REQUIRE_TRUE( pRunner->advance() ); // 표정 없는 다음 줄
+    SW_EXPECT_EQUAL( 0.0f, listWeight[0] );
+    ComponentStateCodec::restoreComponent( *pRunner, std::move( bytes ) );
+    SW_EXPECT_EQUAL( 1.0f, listWeight[0] );
+    pRunner->stopDialogue();
+    SW_EXPECT_EQUAL( 0.0f, listWeight[0] );
+    manager.endPlay();
+}
+
+/** @brief [DialogueRunnerTest] 얼굴 없는 화자의 음성은 다음 줄 · 대화 끝에 멈춘다 */
+SW_TEST_CASE( DialogueRunnerTest, NarrationStopsWithItsLine )
+{
+    RecordingSoundPlayer player;
+    SubsystemCollection  scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed<ISoundPlayer>( &player ) );
+    game::ScopedGameScope scopedScope( scope );
+    DialogueGraphBuilder  builder;
+    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
+    builder.add( kLine, DialogueAssetNodeKind::Dialogue )._voice = AssetRef<AudioPlayableAsset>{ "dev/audio/line.wav" };
+    (void)builder.add( kLeft, DialogueAssetNodeKind::Dialogue );
+    builder.connect( kStart, kLine );
+    builder.connect( kLine, kLeft );
+
+    GameObjectManager        manager;
+    DialogueRunnerComponent* pRunner = manager.createGameObject( hashed_string( "Talk" ) )->addComponent<DialogueRunnerComponent>();
+    pRunner->setGraph( builder._asset );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pRunner->startDialogue() );
+    SW_EXPECT_EQUAL( 1ull, player.getPlayCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), player.getStopped().size() );
+    SW_REQUIRE_TRUE( pRunner->advance() );
+    SW_EXPECT_EQUAL( size_t( 1 ), player.getStopped().size() );
+
+    SW_REQUIRE_TRUE( pRunner->startDialogue() );
+    Archive archive;
+    pRunner->writeState( archive );
+    vector<uint8> bytes;
+    archive.writeData( bytes );
+    ComponentStateCodec::restoreComponent( *pRunner, std::move( bytes ) ); // 복원은 음성을 멈추고 다시 내지 않는다
+    SW_EXPECT_EQUAL( 2ull, player.getPlayCount() );
+    SW_EXPECT_EQUAL( size_t( 2 ), player.getStopped().size() );
+    manager.endPlay();
 }
 
 SW_TEST_FILE_END()

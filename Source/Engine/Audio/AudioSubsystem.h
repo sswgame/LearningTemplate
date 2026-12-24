@@ -52,7 +52,7 @@ namespace sw
         AudioSoundPlayer( const AudioSoundPlayer& )            = delete;
         AudioSoundPlayer& operator=( const AudioSoundPlayer& ) = delete;
 
-        bool               play( const AssetID& assetID, const hashed_string& bus ) override;
+        SoundPlayingID     play( const AssetID& assetID, const hashed_string& bus ) override;
         bool               playMusic( const AssetID& assetID ) override;
         [[nodiscard]] bool playAdaptiveMusic( const AssetID& assetID ) override;
         void               stopMusic() override;
@@ -192,9 +192,9 @@ namespace sw
         /**
          * @brief 클립 하나를 비동기로 재생합니다. 디코드는 워커에서 합니다.
          * @param bus 보낼 버스입니다. 비어 있으면 `sfx` 입니다(`voice`, `ambient`, `ui` 등).
-         * @return 경로가 비었거나 에셋이 없으면 false 를 반환합니다.
+         * @return 재생 번호입니다. 경로가 비었거나 에셋이 없으면 0 을 반환합니다.
          */
-        bool play( const AssetID& assetID, const hashed_string& bus = hashed_string{} );
+        SoundPlayingID play( const AssetID& assetID, const hashed_string& bus = hashed_string{} );
 
         /**
          * @brief 소리를 지금 디코드해 캐시에 올립니다. 언리얼의 사운드 프리캐시, 유니티의 `AudioClip.LoadAudioData` 에 해당합니다.

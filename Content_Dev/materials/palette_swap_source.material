@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 팔레트 교체 장면(palette_swap.scene.xml)의 왼쪽 스프라이트 — 중간 톤 네 칸 텍스처(갈색 · 녹색 · 청색 · 회색) 그대로. -->
+<MaterialDef formatVersion="0" name="PaletteSwapSource" _base="guid:2d6b17dccbd87a37e0f38e354af67a31">
+	<_properties>
+		<item name="_albedoMap" assetPath="guid:42f661f2e48eddb9cd229abfe3de1be5" />
+		<item name="_pointFilter" defaultValue="1" />
+	</_properties>
+</MaterialDef>

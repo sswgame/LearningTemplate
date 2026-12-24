@@ -41,6 +41,7 @@
 	<Release slot="Key.W"/>
 	<WaitUntil watch="CameraDirector.OcclusionHoleRadius" target="ViewCamera" equals="0" timeout="1"/>
 	<Expect watch="CameraDirector.OccluderOpacity" target="ViewCamera" equals="1"/>
+	<Expect watch="CameraDirector.NearOpacity" target="ViewCamera" equals="1"/> <!-- 벽에서 나오면 근접 디더(1.2 m)가 꺼져 있다 -->
 	<Expect watch="Shooter.PlayerAlive" equals="1"/>
 
 	<ExpectImage file="occlusion_fade.ppm" golden="occlusion_fade"/>

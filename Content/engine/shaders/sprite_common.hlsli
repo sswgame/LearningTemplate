@@ -26,6 +26,8 @@ struct SpriteFrame
     static float4 sampleTexture( MaterialData material, uint textureIndex, float2 uv );
     static float4 sampleColor( MaterialData material, uint textureIndex, float2 uv, float4 frameRect, bool bPremultiplied );
     static float3 applyFlash( float3 color, float4 flash );
+    static float3 applyPaletteSwap( MaterialData material, float3 color );
+    static float3 swapColor( float3 color, float3 source, float4 from, float4 to );
 };
 
 /**
@@ -98,6 +100,25 @@ static float4 SpriteFrame::sampleColor( MaterialData material, uint textureIndex
 static float3 SpriteFrame::applyFlash( float3 color, float4 flash )
 {
     return lerp( color, flash.rgb, saturate( flash.a ) );
+}
+
+/** @brief 팔레트 칸 하나: 원본 색 @p source 가 @p from 에서 허용 거리(from.a) 안이면 to.rgb 로 바꿉니다. to.a 가 0 인 칸은 꺼져 있습니다. */
+static float3 SpriteFrame::swapColor( float3 color, float3 source, float4 from, float4 to )
+{
+    const bool bMatched = to.a > 0.0f && distance( source, from.rgb ) <= from.a;
+    return bMatched ? to.rgb : color;
+}
+
+/**
+ * @brief 팔레트 교체(2D 종이 인형 · 진영 색)입니다. 텍스처 색을 칸 넷의 원본 색과 대어 바꿉니다.
+ * @details 비교는 늘 텍스처의 원래 색으로 해서 한 칸의 결과가 다음 칸에 다시 잡히지 않는다. 점 필터의 픽셀 아트에서 색이 정확히 맞는다.
+ */
+static float3 SpriteFrame::applyPaletteSwap( MaterialData material, float3 color )
+{
+    float3 result = swapColor( color, color, material._swapFrom0, material._swapTo0 );
+    result        = swapColor( result, color, material._swapFrom1, material._swapTo1 );
+    result        = swapColor( result, color, material._swapFrom2, material._swapTo2 );
+    return swapColor( result, color, material._swapFrom3, material._swapTo3 );
 }
 
 #endif // SW_ENGINE_SPRITECOMMON_HLSLI

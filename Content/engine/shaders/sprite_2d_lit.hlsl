@@ -12,6 +12,14 @@ SW_MATERIAL_BEGIN
 {
     float4 _color;
     float4 _uvRect;
+    float4 _swapFrom0; ///< 팔레트 교체: rgb 원본 색 · a 허용 거리
+    float4 _swapFrom1;
+    float4 _swapFrom2;
+    float4 _swapFrom3;
+    float4 _swapTo0; ///< rgb 바꿀 색 · a 가 0 이면 그 칸은 꺼짐
+    float4 _swapTo1;
+    float4 _swapTo2;
+    float4 _swapTo3;
     uint   _albedoMap;
     uint   _normalMap;
     uint   _pointFilter;
@@ -60,6 +68,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     float4             textureColor = float4( 1.0f, 1.0f, 1.0f, 1.0f );
     if ( material._albedoMap != kInvalidIndex )
         textureColor = SpriteFrame::sampleColor( material, material._albedoMap, uv, context._user._frameRect, false );
+    textureColor.rgb = SpriteFrame::applyPaletteSwap( material, textureColor.rgb );
 
     float3 normal = float3( 0.0f, 0.0f, -1.0f );
     if ( material._normalMap != kInvalidIndex )

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 틸트 시프트(post_process_tilt_shift.hlsl) — 화면 높이의 초점 띠 밖을 흐려 모형처럼 보이게 한다. 카메라 · 후처리 볼륨의 블렌더블 목록(_listBlendable)에 넣어 쓴다. -->
+<MaterialDef formatVersion="0" name="PostProcessTiltShift" shaderPath="guid:a32427786ac10366ba4691253a6d2a42" surfaceModel="Unlit" alphaMode="Opaque">
+	<_properties>
+		<item name="_focusCenter" type="Range" defaultValue="0.55" min="0.0" max="1.0" displayName="Focus Center (screen v)" group="Post Process"/>
+		<item name="_focusWidth" type="Range" defaultValue="0.1" min="0.0" max="0.5" displayName="Focus Half Width" group="Post Process"/>
+		<item name="_falloff" type="Range" defaultValue="0.3" min="0.0" max="1.0" displayName="Falloff" group="Post Process"/>
+		<item name="_blurRadius" type="Range" defaultValue="0.012" min="0.0" max="0.05" displayName="Blur Radius (screen height)" group="Post Process"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_DOMAIN_POST_PROCESS</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>

@@ -17,7 +17,7 @@ namespace sw
     class RecordingSoundPlayer final : public ISoundPlayer
     {
     public:
-        bool               play( const AssetID&, const hashed_string& ) override { return false; }
+        SoundPlayingID     play( const AssetID&, const hashed_string& ) override { return SoundPlayingID{ ++_playCount }; }
         bool               playMusic( const AssetID& ) override { return false; }
         [[nodiscard]] bool playAdaptiveMusic( const AssetID& ) override { return false; }
         void               stopMusic() override {}
@@ -34,7 +34,7 @@ namespace sw
         void           setObjectParameter( const GameObject&, const hashed_string&, float32 ) override {}
         void           setParameter( const hashed_string&, float32 ) override {}
         void           setSnapshotIntensity( const hashed_string&, float32 intensity ) override { _snapshotIntensity = intensity; }
-        void           stop( SoundPlayingID, Duration ) override {}
+        void           stop( SoundPlayingID playingID, Duration ) override { _listStopped.push_back( playingID ); }
         SoundEmitterID postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override
         {
             outPlayingID = record( eventName, position._x );
@@ -43,6 +43,10 @@ namespace sw
         void                         updateHeldEmitter( SoundEmitterID, const float3&, const hashed_string&, float32 ) override {}
         void                         releaseHeldEmitter( SoundEmitterID, SoundPlayingID, Duration ) override {}
         const vector<hashed_string>& getPosted() const { return _listPosted; }
+        /** @brief `play` 를 부른 수입니다. */
+        uint64 getPlayCount() const { return _playCount; }
+        /** @brief 멈춘 재생 번호를 차례로 돌려줍니다. */
+        const vector<SoundPlayingID>& getStopped() const { return _listStopped; }
         float32                      getLastX() const { return _lastX; }
         /** @brief 마지막으로 건 스냅샷 세기입니다. */
         float32 getSnapshotIntensity() const { return _snapshotIntensity; }
@@ -67,7 +71,9 @@ namespace sw
         }
 
     private:
-        vector<hashed_string> _listPosted{};
+        vector<hashed_string>  _listPosted{};
+        vector<SoundPlayingID> _listStopped{};
+        uint64                 _playCount{ 0 };
         float32               _lastX{ 0.0f };
         float32               _snapshotIntensity{ 0.0f };
     };

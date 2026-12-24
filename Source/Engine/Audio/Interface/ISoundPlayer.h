@@ -49,8 +49,8 @@ namespace sw
 
         virtual ~ISoundPlayer() = default;
 
-        /** @brief 클립 · 소리 그래프 하나를 비동기로 냅니다. 버스가 비면 sfx 입니다. 경로가 비었거나 에셋이 없으면 false 입니다. */
-        virtual bool play( const AssetID& assetID, const hashed_string& bus ) = 0;
+        /** @brief 클립 · 소리 그래프 하나를 비동기로 냅니다. 버스가 비면 sfx 입니다. 돌려준 번호로 `stop` 합니다. 경로가 비었거나 에셋이 없으면 0 입니다. */
+        virtual SoundPlayingID play( const AssetID& assetID, const hashed_string& bus ) = 0;
         /** @brief 배경 음악을 바꿉니다(같은 곡이면 다시 시작하지 않는다). */
         virtual bool playMusic( const AssetID& assetID ) = 0;
         /** @brief 적응형 음악(`*.music.xml`)을 시작 구간부터 냅니다. 같은 음악이 나고 있으면 그대로 둡니다. 못 읽거나 검사를 통과하지 못하면 false 입니다. */
