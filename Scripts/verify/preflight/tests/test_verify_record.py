@@ -55,6 +55,9 @@ class VerifyRecordTest(unittest.TestCase):
         assert not decide_skip("cpu", "b" * 40, {}, [], prefixes)[0], "기록이 없으면 돈다"
         assert not decide_skip("cpu", "b" * 40, {"cpu": "a" * 40}, None, prefixes)[0], "견주지 못하면 돈다"
         assert decide_skip("cpu", "a" * 40, {"cpu": "a" * 40}, None, prefixes)[0], "같은 커밋은 건너뛴다"
+        glob = ["Scripts/lint/rules/**/*.json"]
+        assert is_non_input("Scripts/lint/rules/layers/LayersBaseline.json", glob)
+        assert not is_non_input("Scripts/lint/rules/layers/layers.py", glob) and not is_non_input("Scripts/lint/lint.json", glob), "글롭은 적은 모양만 덮는다"
         # build 의 하위 일(preflight_run `_is_step_covered`) — 저장소 목록으로. 린트 기준선만 바뀐 커밋은 통과한 빌드를 다시 돌지 않는다(2026-11-30 3f83874e94)
         list_real = read_verify_list("_nonInputPaths", get_project_root())
         record = {"build.Ninja-Release": "a" * 40}

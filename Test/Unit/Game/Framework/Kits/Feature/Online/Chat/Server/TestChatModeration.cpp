@@ -1,6 +1,6 @@
 // ChatModerationTest: 채팅 거르기: 도배 방지(보내는 속도의 버킷을 서버 전체 창으로 옮김, 같은 글 반복은 창 안 상한까지, 정규화한 글이 같으면 같은 글),
 // 금칙어(가리기 · 거절, 대소문자 · 전각 정규화, 건너뛸 글자 · 0 폭 글자를 끼워도 걸린다, 빈 낱말은 버림, 잘못된 UTF-8 은 InvalidText),
-// 건너뛸 글자 파일(`Config/Server/ChatIgnoredCharacters.txt`)과 깨진 줄 거절. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
+// 건너뛸 글자 파일(`Config/Server/Online/ChatIgnoredCharacters.txt`)과 깨진 줄 거절. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -20,7 +20,7 @@ namespace
     const ChatTextNormalizer& getNormalizer()
     {
         static ChatTextNormalizer s_normalizer;
-        static const bool         s_bLoaded = s_normalizer.loadFromFile( ProcessRoots::get()._project.join( "Config/Server/ChatIgnoredCharacters.txt" ) );
+        static const bool         s_bLoaded = s_normalizer.loadFromFile( ProcessRoots::get()._project.join( "Config/Server/Online/ChatIgnoredCharacters.txt" ) );
         SW_EXPECT_TRUE( s_bLoaded );
         return s_normalizer;
     }

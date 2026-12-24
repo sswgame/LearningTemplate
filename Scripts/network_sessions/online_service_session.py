@@ -72,6 +72,8 @@ CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _
 def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0, server_kind: str = "") -> tuple[Path, int]:
     """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. @p request_burst 가 0 이 아니면 사본의 로그인 전 요청 · 로그인 시도 버스트를 그 값으로 올린다. @p server_kind 가 비지 않으면 사본의 서버 종류를 바꾼다(전용 인스턴스). (사본 경로, 서비스 포트)."""
     config = require_config(server_config)
+    if "_base" in config:   # `_base` 는 적은 파일의 폴더 기준이라, 사본은 원본 옆의 바탕을 절대 경로로 가리킨다
+        config["_base"] = (server_config.parent / config["_base"]).resolve().as_posix()
     config["_gamePort"] = free_port(socket.SOCK_DGRAM)
     config["_servicePort"] = free_port(socket.SOCK_STREAM)
     if config.get("_adminServicePort", 0) > 0:

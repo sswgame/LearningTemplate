@@ -47,9 +47,6 @@
         "/GR-": [
             "-fno-rtti"
         ],
-        "-fno-rtti": [
-            "-fno-rtti"
-        ],
         "/EHsc": [
             "-fcxx-exceptions",
             "-fexceptions"

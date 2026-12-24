@@ -62,7 +62,6 @@
         "CaptureBlock",
         "FinishBlock",
         "ModuleEntry",
-        "NavGeometry",
         "SubsystemSlots",
         "Commandlets",
         "NameSources",
