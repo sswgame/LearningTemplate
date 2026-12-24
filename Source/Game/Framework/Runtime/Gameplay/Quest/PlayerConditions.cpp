@@ -131,6 +131,30 @@ namespace sw
         if ( pReputation != nullptr && pReputation->isOpen() )
             outContext.set<ReputationWriteSlot>( &pReputation->requireReputation() );
     }
+
+    void PlayerConditions::compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall )
+    {
+        for ( const string_view token : GameActionCall::splitCallList( text ) )
+        {
+            GameActionCall call;
+            if ( GameActionCall::compileText( token, sourceName, call ) )
+                outListCall.push_back( std::move( call ) );
+        }
+    }
+
+    void PlayerConditions::invokeForPlayer( GameObject& player, const GameObjectManager* pManager, const vector<GameActionCall>& listCall )
+    {
+        const ActionSource source{ hashed_string( player.getName().c_str() ), player.getHandle() };
+        ActionContext      actionContext;
+        fillForActions( player, pManager, actionContext._world );
+        actionContext._world.set<ActionTargetSlot>( &player );
+        actionContext._world.set<ActionSourceSlot>( &source );
+        actionContext._pOwner = &player;
+        for ( const GameActionCall& call : listCall )
+        {
+            (void)call.invoke( actionContext ); // 실패는 동작 추적(`action.trace`)이 남긴다
+        }
+    }
 } // namespace sw
 
 #include "PlayerConditions.cpp.gen.inl"

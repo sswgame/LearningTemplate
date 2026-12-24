@@ -34,6 +34,10 @@
 		<bind source="Key" code="F"/>
 		<bind source="Gamepad" code="RightThumb"/>
 	</action>
+	<action name="Survival.Phone" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="O"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
 	<action name="Survival.Part" layer="SurvivalHorde" trigger="Pressed">
 		<bind source="Key" code="R"/>
 		<bind source="Gamepad" code="DPadUp"/>

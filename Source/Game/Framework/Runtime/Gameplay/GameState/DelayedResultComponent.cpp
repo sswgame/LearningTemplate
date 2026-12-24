@@ -4,12 +4,10 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
@@ -39,12 +37,7 @@ namespace sw
         sourceName.appendFormat( "delayed result '%#'", getOwner().getName().c_str() );
         for ( size_t index = 0; index < _listResult.size(); ++index )
         {
-            for ( const string_view token : GameActionCall::splitCallList( _listResult[index]._actions ) )
-            {
-                GameActionCall call;
-                if ( GameActionCall::compileText( token, sourceName.view(), call ) ) // 틀린 글은 읽기가 오류를 남긴다
-                    _listCall[index].push_back( std::move( call ) );
-            }
+            PlayerConditions::compileCalls( _listResult[index]._actions, sourceName.view(), _listCall[index] );
         }
     }
 
@@ -70,15 +63,8 @@ namespace sw
         GameStateComponent* const pWorld = GameStateComponent::findOpen( &manager );
         if ( pWorld == nullptr || _listCall.size() != _listResult.size() )
             return;
-        GameFlags&         flags = pWorld->getFlags();
-        const int32        day   = pWorld->getClock().getDay();
-        GameObject&        owner = getOwner();
-        const ActionSource source{ hashed_string( owner.getName().c_str() ), owner.getHandle() };
-        ActionContext      actionContext;
-        PlayerConditions::fillForActions( owner, &manager, actionContext._world );
-        actionContext._world.set<ActionTargetSlot>( &owner );
-        actionContext._world.set<ActionSourceSlot>( &source );
-        actionContext._pOwner = &owner;
+        GameFlags&  flags = pWorld->getFlags();
+        const int32 day   = pWorld->getClock().getDay();
         for ( size_t index = 0; index < _listResult.size(); ++index )
         {
             const DelayedResultEntry& entry = _listResult[index];
@@ -90,10 +76,7 @@ namespace sw
             else if ( step == ResultStep::Deliver )
             {
                 flags.setFlag( entry._state, kDeliveredState ); // 동작이 선택 플래그를 고쳐도 두 번 부르지 않는다
-                for ( const GameActionCall& call : _listCall[index] )
-                {
-                    (void)call.invoke( actionContext ); // 실패는 동작 추적(`action.trace`)이 남긴다
-                }
+                PlayerConditions::invokeForPlayer( getOwner(), &manager, _listCall[index] );
             }
         }
     }
