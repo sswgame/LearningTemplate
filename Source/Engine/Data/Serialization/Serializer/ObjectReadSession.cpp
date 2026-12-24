@@ -153,7 +153,7 @@ namespace sw
 
     void ObjectReadSession::applyDefaultsToUnmatched() const
     {
-        const PropertyListView listProp = _typeInfo.getPropertiesWithBase();
+        const PropertyListView listProp = _typeInfo.getProperties();
         for ( size_t propIndex = 0; propIndex < listProp.size(); ++propIndex )
         {
             if ( isMatched( propIndex ) || PropertySerializer::shouldSerializeProperty( _typeInfo, listProp[propIndex], _context ) == false )

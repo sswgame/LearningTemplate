@@ -159,7 +159,7 @@ namespace sw::editor
         [[nodiscard]] static bool computeEmitterEnabled( int32 soloEmitter, uint32 emitterIndex );
         /**
          * @brief @p pScene 의 효과에 격리를 걸고, 캐릭터 타깃을 놓고 움직입니다. 패널이 프레임마다 효과를 건 뒤 한 번 부른다(동기화 지점).
-         * @param frameDeltaSeconds 이번 에디터 프레임의 시간입니다. 씬의 시간 배율(재생 막대의 멈춤 · 한 프레임 · 속도 — `ScenePreviewPolicy::_timeScale`)을 곱해 타깃이 효과와 같은 시간으로 돈다.
+         * @param frameDeltaSeconds 이번 에디터 프레임의 시간입니다. 씬의 세계 시계 배속(재생 막대의 멈춤 · 한 프레임 · 속도)을 곱해 타깃이 효과와 같은 시간으로 돈다.
          */
         void syncPlayback( Scene* pScene, float32 frameDeltaSeconds );
 

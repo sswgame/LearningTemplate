@@ -78,12 +78,15 @@ namespace sw
         uint8 _bAttackPressed{ SW_FALSE };
         PROPERTY()
         uint8 _bParryPressed{ SW_FALSE };
+        PROPERTY()
+        uint8 _bSwitchPressed{ SW_FALSE };
 
         /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 든 상태는 이 입력이 이긴다). */
         void mergeQueuedPresses( const ActionPlatformerPlayerCommand& queued )
         {
             _bAttackPressed = static_cast<uint8>( _bAttackPressed | queued._bAttackPressed );
             _bParryPressed  = static_cast<uint8>( _bParryPressed | queued._bParryPressed );
+            _bSwitchPressed = static_cast<uint8>( _bSwitchPressed | queued._bSwitchPressed );
         }
     };
 
@@ -177,6 +180,14 @@ namespace sw
         }
         FUNCTION( Watch = "ActionPlatformer.EnemiesAlive", Tooltip = "Enemies still standing" )
         optional<int32> findEnemiesAlive() const;
+        /** @brief 지금 든 콤보의 자리입니다(0 은 `Combo`, 1 은 `Switch Combo`). 싸움이 없는 판이면 빈 값입니다. */
+        FUNCTION( Watch = "ActionPlatformer.ComboSlot", Tooltip = "0 = the Combo weapon, 1 = the Switch Combo weapon" )
+        optional<int32> findComboSlot() const
+        {
+            if ( _combat.has_value() == false )
+                return nullopt;
+            return _combat->getComboID() == _switchComboID ? 1 : 0;
+        }
         /** @brief 플레이어가 눈앞을 향한 방향입니다(−1 · 1). */
         int32 getPlayerFacing() const { return _playerFacing; }
         /** @brief 싸움이 열린 판이면 시뮬레이션(탄 · 콤보 · 패리), 아니면 nullptr 입니다. */
@@ -239,6 +250,8 @@ namespace sw
         float32 _pickupRadius{ 0.6f };
         PROPERTY( Category = "Combat", DisplayName = "Combo", Tooltip = "Combo id in the catalog; empty = the stage has no fighting (no enemies, melee, gun or parry)" )
         hashed_string _comboID{};
+        PROPERTY( Category = "Combat", DisplayName = "Switch Combo", Tooltip = "Combo of the second weapon the switch input swaps to; empty = no switching" )
+        hashed_string _switchComboID{};
         PROPERTY( Category = "Combat", DisplayName = "Move Data", Tooltip = "Move table of the combo (required when a combo is written)" )
         AssetRef<MoveCatalog> _moveDataPath;
         PROPERTY( Category = "Combat", DisplayName = "Weapon", Tooltip = "Weapon id of the gun the player carries; empty = no gun" )

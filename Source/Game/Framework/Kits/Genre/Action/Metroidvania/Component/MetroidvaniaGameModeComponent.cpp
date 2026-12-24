@@ -206,7 +206,7 @@ namespace sw
         _run->_abilities.applyToMotor( _motor );
         _motor.setPosition( _startPosition );
         _random = DeterministicRandom32( _seed );
-        _hitstop.clear();
+        _hitStop.clear();
         _parryCount      = 0;
         _blockCount      = 0;
         _guardBreakCount = 0;
@@ -287,7 +287,7 @@ namespace sw
         if ( enemy._strike.tryExecute( rules, health, nullopt ) )
         {
             ++_executionCount;
-            _hitstop.extendTo( rules._hitstop );
+            (void)_hitStop.request( HitStopClock::computeFrames( rules._hitstop, _timer.getStep().count() ) );
             getSoundQueue().queueEvent( _enemyHitSound );
             if ( health.isAlive() == false )
                 settleKill( enemy );
@@ -321,7 +321,7 @@ namespace sw
             enemy._cooldown.start( _enemyInterval );
         }
         if ( bCountered || event._bSevered == SW_TRUE )
-            _hitstop.extendTo( rules._hitstop );
+            (void)_hitStop.request( HitStopClock::computeFrames( rules._hitstop, _timer.getStep().count() ) );
         if ( hit._healthDamage > 0.0f )
             _soul = MetroidvaniaSoulRule::gain( _soul, _pCatalog->getRules()._soulPerHit, _pCatalog->getRules()._soulMax );
         if ( health.isAlive() == false )
@@ -501,7 +501,7 @@ namespace sw
         if ( pCue == nullptr )
             return;
         getSoundQueue().queueEvent( pSoundOverride != nullptr ? *pSoundOverride : pCue->_sound );
-        _hitstop.extendTo( pCue->_hitstop );
+        (void)_hitStop.request( HitStopClock::computeFrames( pCue->_hitstop, _timer.getStep().count() ) );
         const GameObjectManager* const pManager = getOwner().getManager();
         if ( pManager != nullptr )
             rules.presentCue( kind, *pManager, toAbsolute( position )._value );
@@ -679,11 +679,8 @@ namespace sw
         const int32 stepCount = _timer.consume( frameTime );
         for ( int32 step = 0; step < stepCount && isMatchEnded() == false; ++step )
         {
-            if ( _hitstop.isActive() )
-            {
-                (void)_hitstop.update( _timer.getStep() ); // 끝났는지는 다음 걸음의 isActive 로 본다
+            if ( _hitStop.consumeFrame() )
                 continue;
-            }
             if ( _phase == MetroidvaniaPhase::Explore )
                 stepExplore( _timer.getStep() );
             else if ( _respawnDelay.update( _timer.getStep() ) )

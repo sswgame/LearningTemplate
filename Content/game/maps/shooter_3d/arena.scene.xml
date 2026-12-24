@@ -560,6 +560,8 @@
 							<item>Throw</item>
 							<item>CycleThrow</item>
 							<item>Cover</item>
+							<item>LeanLeft</item>
+							<item>LeanRight</item>
 						</_listButton>
 						<_listAnalog>
 							<item>SwitchWeapon</item>
@@ -614,7 +616,9 @@
 					                        _regenPerSecond="6"
 					                        _landSound="ShooterLand"
 					                        _hitEnemySound="ShooterHitEnemy"
-					                        _hitCoverSound="ShooterHitCover">
+					                        _hitCoverSound="ShooterHitCover"
+					                        _flashPrefab="guid:7c1f4a9d2e6b4385a0d9c3e8175b62f4"
+					                        _smokePrefab="guid:b84e0d1c5a37f296c4d1a8059e2b7f43">
 						<_listWeaponID>
 							<item>rifle</item>
 							<item>shotgun</item>
@@ -627,6 +631,9 @@
 							<item>smoke_grenade</item>
 						</_listThrowableID>
 					</ShooterPlayerComponent>
+					<!-- 총성을 AI 청각에 내는 원천(보이지는 않는다)과 섬광탄에 눈머는 눈. 오브젝트 자리가 눈이라 눈높이는 0 이다. -->
+					<AIStimulusSourceComponent _localID="4410872236019485077" _componentName="AIStimulusSourceComponent" _bActive="true" _team="0" _bVisible="false" />
+					<FlashReactionComponent _localID="2295718840663109341" _componentName="FlashReactionComponent" _bActive="true" _eyeHeight="0" />
 					<!-- 손전등 — 카메라를 따라간다. 꺼 둔 채 시작하고 Flashlight 버튼이 켠다 -->
 					<SpotLightComponent _localID="6201458930112233441" _componentName="Flashlight"
 					                    _bActive="false"

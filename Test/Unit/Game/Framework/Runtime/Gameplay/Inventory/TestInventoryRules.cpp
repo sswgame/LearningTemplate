@@ -116,7 +116,7 @@ SW_TEST_CASE( InventoryRulesTest, QuickSlotBarPagesAndSwaps )
     SW_EXPECT_TRUE( bar.getEntry( 0 ).isEmpty() );
 
     bar.cyclePage( 1 );
-    SW_EXPECT_TRUE( bar.getEntry( bar.toSlotIndex( 1 ) )._id == kStone );
+    SW_EXPECT_TRUE( bar.getEntry( bar.toSlotIndex( 1 ) )._entryID == kStone );
     bar.cyclePage( -2 );
     SW_EXPECT_EQUAL( sw::QuickSlotBar::kPageCount - 1, bar._activePage );
 }

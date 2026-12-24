@@ -88,6 +88,12 @@ namespace sw
         uint32 _totalRiders{ 0 };
         PROPERTY( Min = 0 )
         int32 _totalIncome{ 0 };
+        PROPERTY()
+        Countdown _repairTimer{}; ///< 고장 난 놀이기구가 다시 돌기까지 남은 시간(정비 중이 아니면 꺼져 있다)
+        PROPERTY()
+        uint32 _breakdownCount{ 0 };
+
+        bool isBroken() const { return _repairTimer.isActive(); }
     };
 } // namespace sw
 
@@ -293,6 +299,13 @@ namespace sw
         float32 _maxFrameTime{ 5.0f }; ///< 한 프레임에 받는 시간의 상한이다(빨리 감기 포함)
         PROPERTY( Required )
         hashed_string _currency{}; ///< 빌린 지갑에서 쓰는 공원 돈의 통화
+        // ---- 고장 · 정비(롤러코스터 타이쿤의 고장). 확률 0 은 고장이 없다 ----
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _rideBreakdownChance{ 0.0f }; ///< 한 바퀴를 마칠 때마다 고장 날 확률
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _rideRepairTime{ Duration::fromSeconds( 60 ) };
+        PROPERTY( Min = 0 )
+        int32 _rideRepairCost{ 0 }; ///< 고장 한 번에 드는 정비비
     };
 } // namespace sw
 

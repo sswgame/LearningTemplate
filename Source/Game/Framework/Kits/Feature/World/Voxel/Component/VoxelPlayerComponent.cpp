@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.h"
 
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
 
@@ -25,6 +26,8 @@
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
+SW_GLOBAL_VARIABLE( int32, gv_voxelCreative, 0, "복셀 창작 모드 — 블록이 정해진 간격으로 부서지고 놓아도 핫바가 줄지 않는다 (1=창작)" );
+
 namespace sw
 {
     namespace
@@ -32,6 +35,7 @@ namespace sw
         struct VoxelPlayerComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "PLYR" };
+            static constexpr float32    kCreativeBreakTime = 0.25f; ///< 창작 모드에서 블록 하나를 부수는 초(마인크래프트의 5 틱)
 
             /** @brief 폰에서 버튼 @p name 의 칸을 찾습니다. 없으면 오류를 적고 @p outResolved 를 false 로 둡니다(true 로 되돌리지는 않는다). */
             static optional<int32> resolveButton( const PawnComponent& pawn, const hashed_string& name, const utf8* pRole, bool& outResolved )
@@ -359,7 +363,9 @@ namespace sw
         const VoxelBlockDef* pBlock = catalog.findBlock( _target._blockIndex );
         if ( pBlock == nullptr || pBlock->_bBreakable == SW_FALSE )
             return;
-        _breakProgress += deltaTime / MathUtil::max( 0.05f, pBlock->_hardness );
+        const bool    bCreative = gv_voxelCreative != 0;
+        const float32 breakTime = bCreative ? VoxelPlayerComponentInternal::kCreativeBreakTime : MathUtil::max( 0.05f, pBlock->_hardness );
+        _breakProgress += deltaTime / breakTime;
         if ( _breakProgress < 1.0f )
             return;
 
@@ -368,8 +374,9 @@ namespace sw
         _listPendingEdit.push_back( BlockEdit{ _target._block, kVoxelAirBlock } );
         _soundQueue.queueEvent( _breakSound );
         ++_brokenCount;
-        _breakProgress = 0.0f;
-        if ( drop != kVoxelAirBlock && _hotbar.addBlock( drop, 1 ) > 0 )
+        _breakProgress        = 0.0f;
+        const bool bKeepsDrop = bCreative == false && drop != kVoxelAirBlock;
+        if ( bKeepsDrop && _hotbar.addBlock( drop, 1 ) > 0 )
             SW_LOG_INFO_ID( "VoxelPlayer.HotbarFullLost", "[Voxel] hotbar is full - the %# is lost", pBlock->_name.c_str() );
         _bHasTarget = SW_FALSE;
     }
@@ -386,8 +393,17 @@ namespace sw
         if ( existing != kVoxelAirBlock && catalog.isSolid( existing ) )
             return;
         VoxelBlockIndex block = kVoxelAirBlock;
-        if ( _hotbar.consumeSelected( block ) == false )
+        if ( gv_voxelCreative != 0 )
+        {
+            const VoxelHotbarSlot slot = _hotbar.getSelectedSlot();
+            if ( slot.isEmpty() )
+                return;
+            block = slot._block;
+        }
+        else if ( _hotbar.consumeSelected( block ) == false )
+        {
             return;
+        }
         _listPendingEdit.push_back( BlockEdit{ cell, block } );
         _soundQueue.queueEvent( _placeSound );
         ++_placedCount;

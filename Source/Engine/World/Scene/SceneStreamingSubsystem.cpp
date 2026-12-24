@@ -16,11 +16,13 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/Component/ITimeCatchUp.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
@@ -38,7 +40,7 @@ namespace sw
         struct SceneStreamingSaveInternal
         {
             /** @brief 세이브의 조각 하나가 적어도 쓰는 바이트입니다(좌표 둘 · 레이어 수 · 표시 둘 · 섹션 머리 넷). 깨진 수가 큰 할당이 되지 않게 `StateIO::list` 가 쓴다. */
-            static constexpr uint32      kMinBytesPerCell = sizeof( int32 ) * 2 + sizeof( uint32 ) + sizeof( uint8 ) * 2 + sizeof( uint32 ) * 4;
+            static constexpr uint32      kMinBytesPerCell = sizeof( int32 ) * 2 + sizeof( uint32 ) + sizeof( uint8 ) * 2 + sizeof( int64 ) + sizeof( uint32 ) * 4;
             static constexpr const utf8* kSaveSource      = "save game (streaming cells)";
         };
     } // namespace
@@ -968,7 +970,38 @@ namespace sw
         }
         setSlotState( slot, CellState::Loaded );
         slot._changeSerial = ++_changeSerial;
+        if ( slot._heldSince.has_value() )
+        {
+            const Duration away = getWorldTime() - *slot._heldSince;
+            slot._heldSince.reset();
+            // shortcut: 내려가 있는 동안 다른 셀에서 들어온 오브젝트도 같은 시간을 받는다. 오브젝트마다 내려간 때가 필요해지면 씬 오브젝트에 싣는다
+            catchUpObjects( slot, GameSeconds{ away.toSecondsFloat32() } );
+        }
         return true;
+    }
+
+    Duration SceneStreamingSubsystem::getWorldTime() const
+    {
+        return Duration::fromSeconds( _pScene->getObjectManager()->getTimeClocks().getElapsedSeconds( SceneTimeClocks::kWorldClock ) );
+    }
+
+    void SceneStreamingSubsystem::catchUpObjects( const CellSlot& slot, const GameSeconds away ) const
+    {
+        if ( away <= GameSeconds{} )
+            return;
+        vector<ITimeCatchUp*> listTarget;
+        for ( const uint64 objectID : slot._listObjectID )
+        {
+            GameObject* const pObject = _pScene->getObjectManager()->findGameObjectByID( objectID );
+            if ( pObject == nullptr )
+                continue;
+            listTarget.clear();
+            pObject->findInterfaces<ITimeCatchUp>( listTarget );
+            for ( ITimeCatchUp* pTarget : listTarget )
+            {
+                pTarget->catchUpTime( away );
+            }
+        }
     }
 
     void SceneStreamingSubsystem::unloadCell( CellSlot& slot, const bool bKeepState )
@@ -1004,6 +1037,11 @@ namespace sw
                 {
                     _pScene->captureNodesForUnload( slot._listObjectID, slot._listNode );
                     slot._bContentHeld = SW_TRUE;
+                    slot._heldSince    = getWorldTime();
+                }
+                else
+                {
+                    slot._heldSince.reset();
                 }
                 for ( const uint64 objectID : slot._listObjectID )
                 {
@@ -1030,6 +1068,7 @@ namespace sw
         io.list( _listDataLayer );
         io.flag( _bContentHeld );
         io.flag( _bLoaded );
+        io.value( _awayTime );
         SceneDocument::serializeSavedNodes( io, _listNode, SceneStreamingSaveInternal::kSaveSource );
         SceneDocument::serializeSavedNodes( io, _listArrivedNode, SceneStreamingSaveInternal::kSaveSource );
     }
@@ -1058,6 +1097,8 @@ namespace sw
             saved._bContentHeld    = bLoaded || pSlot->_bContentHeld;
             saved._bLoaded         = bLoaded;
             saved._listArrivedNode = pSlot->_listArrivedNode;
+            if ( bLoaded == false && pSlot->_heldSince.has_value() )
+                saved._awayTime = getWorldTime() - *pSlot->_heldSince;
             if ( bLoaded && _pScene->captureCellNodes( pSlot->_listObjectID, saved._listNode ) == false )
             {
                 state = SaveState{};
@@ -1111,6 +1152,10 @@ namespace sw
                 slot._bContentHeld = SW_FALSE;
             }
             slot._listArrivedNode = std::move( saved._listArrivedNode );
+            // 세계 시계는 실행마다 0 부터라 때가 아니라 떨어져 있던 길이를 싣는다
+            slot._heldSince.reset();
+            if ( saved._bContentHeld && saved._bLoaded == false )
+                slot._heldSince = getWorldTime() - saved._awayTime;
             if ( saved._bLoaded )
                 _listRestoredSlot.push_back( slotIndex );
         }

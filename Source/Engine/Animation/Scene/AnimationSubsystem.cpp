@@ -22,6 +22,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
 #include <limits>
 
@@ -66,7 +67,8 @@ namespace sw
             {
                 SkeletalMeshComponent* const* _ppSkeletalMesh{ nullptr };
                 uint8*                        _pActive{ nullptr };
-                float32                       _deltaSeconds{ 0.0f };
+                const SceneTimeClocks*        _pClocks{ nullptr };
+                float32                       _deltaSeconds{ 0.0f }; ///< 세계 시계의 델타. 유닛마다 주인 시계의 몫을 곱한다
                 uint64                        _frameIndex{ 0 };
                 uint64                        _updateFrame{ 0 };
 
@@ -74,7 +76,9 @@ namespace sw
                 {
                     for ( uint32 index = start; index < end; ++index )
                     {
-                        _pActive[index] = _ppSkeletalMesh[index]->beginAnimationFrame( _deltaSeconds, _frameIndex, _updateFrame ) ? SW_TRUE : SW_FALSE;
+                        SkeletalMeshComponent* pSkeletalMesh = _ppSkeletalMesh[index];
+                        const float32          seconds       = _deltaSeconds * _pClocks->getRelativeScale( pSkeletalMesh->getOwner().getTimeClock() );
+                        _pActive[index]                      = pSkeletalMesh->beginAnimationFrame( seconds, _frameIndex, _updateFrame ) ? SW_TRUE : SW_FALSE;
                     }
                 }
             };
@@ -762,6 +766,7 @@ namespace sw
         AnimationSystemInternal::BeginJob job{};
         job._ppSkeletalMesh = _componentAll._listSkeletalMesh.data();
         job._pActive        = _listScratchActive.data();
+        job._pClocks        = &_pManager->getTimeClocks();
         job._deltaSeconds   = deltaSeconds;
         job._frameIndex     = _frameIndex;
         job._updateFrame    = _updateFrame;

@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
@@ -24,11 +25,11 @@ namespace sw
     ENUM()
     enum class EnhanceResult : uint8
     {
-        None = 0,   ///< 강화를 한 적이 없다
-        Success,    ///< 한 단계 올랐다
-        Kept,       ///< 실패했고 단계는 그대로다
-        Downgraded, ///< 실패해 한 단계 내려갔다
-        Destroyed   ///< 실패해 장비가 사라졌다
+        None       ENUMERATOR( DisplayName = "No enhancement yet." ) = 0,                     ///< 강화를 한 적이 없다
+        Success    ENUMERATOR( DisplayName = "Enhancement succeeded." ),                      ///< 한 단계 올랐다
+        Kept       ENUMERATOR( DisplayName = "Enhancement failed. The level is unchanged." ), ///< 실패했고 단계는 그대로다
+        Downgraded ENUMERATOR( DisplayName = "Enhancement failed and the level dropped." ),   ///< 실패해 한 단계 내려갔다
+        Destroyed  ENUMERATOR( DisplayName = "The item was destroyed." )                      ///< 실패해 장비가 사라졌다
     };
 
     /**
@@ -45,6 +46,10 @@ namespace sw
         /** @brief 끼웁니다. 그 칸에 있던 것은 가방으로 돌아온다(자리가 없으면 `NoRoom`). */
         [[nodiscard]] static InventoryCommandResult socket( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket );
         [[nodiscard]] static InventoryCommandResult evaluateUnsocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 socket );
+        /** @brief 가방 칸 @p gemSlot 의 것을 끼울 첫 빈 어빌리티 칸입니다(화면의 "끼우기"). 빈 칸이 없거나 종류가 맞는 칸이 없으면 없음입니다. */
+        static optional<int32> findFreeSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot );
+        /** @brief 대상의 끼운 것 가운데 마지막 어빌리티 칸입니다(화면의 "빼기"). 끼운 것이 없으면 없음입니다. */
+        static optional<int32> findLastFilledSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot );
         /** @brief 어빌리티 칸 @p socket 의 것을 빼 가방에 넣습니다. */
         [[nodiscard]] static InventoryCommandResult unsocket( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 socket );
 

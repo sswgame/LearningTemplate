@@ -249,19 +249,19 @@ SW_TEST_CASE( CharacterTraversalTest, RideTurnsUphillAndJudgesTheLanding )
     sw::TraversalInput steer;
     steer._localMove                 = sw::float2{ 1.0f, 0.0f };
     const sw::TraversalOutput turned = rig.step( steer );
-    SW_EXPECT_NEAR( 0.0f, rig._state._trickAngle, 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, rig._state._trickSpin, 0.0001f );
     SW_EXPECT_NEAR( rig._tuning._rideGear._turnRate * kStep, turned._facingYaw, 0.001f );
 
     // 반 바퀴를 돌고 내리면 트릭 하나, 옆으로 내리면 넘어진다.
     rig._body._position    = sw::float3{};
     rig._state._velocity   = sw::float3{ 0.0f, -2.0f, 6.0f };
     rig._state._airTime    = 0.5f;
-    rig._state._trickAngle = sw::MathUtil::kPi;
+    rig._state._trickSpin  = sw::MathUtil::kPi;
     (void)rig.step( sw::TraversalInput{} );
     SW_EXPECT_EQUAL( 1, rig._state._trickCount );
     rig._state._velocity   = sw::float3{ 0.0f, -2.0f, 6.0f };
     rig._state._airTime    = 0.5f;
-    rig._state._trickAngle = sw::MathUtil::kPi * 0.5f;
+    rig._state._trickSpin  = sw::MathUtil::kPi * 0.5f;
     (void)rig.step( sw::TraversalInput{} );
     SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::Fallen );
 }

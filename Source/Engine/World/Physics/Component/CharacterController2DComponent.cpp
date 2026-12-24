@@ -216,11 +216,17 @@ namespace sw
 
     void CharacterController2DComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
-        ScenePhysicsSubsystem& physics        = context.getPhysics();
-        const float32          fixedDeltaTime = context.getFixedDeltaTime().count();
-        IPhysicsScene2D*       pScene         = physics.findScene2D();
+        ScenePhysicsSubsystem& physics = context.getPhysics();
+        IPhysicsScene2D*       pScene  = physics.findScene2D();
         if ( pScene == nullptr || _character.isValid() == false )
             return;
+        // 이 캐릭터의 스텝 시간은 오브젝트 배속만큼이다(3D 와 같다). 멈춘 시계는 스텝을 돌지 않고 입력 칸을 남긴다.
+        const float32 fixedDeltaTime = context.getFixedDeltaTime().count() * getOwner().computeTimeScale();
+        if ( fixedDeltaTime <= 0.0f )
+        {
+            _previousPosition = _state._position;
+            return;
+        }
         float32 moveVelocity = 0.0f;
         float32 jumpSpeed    = 0.0f;
         float2  launch{};

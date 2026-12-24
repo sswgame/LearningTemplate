@@ -16,8 +16,15 @@
 		<entry source="Confirm Purchase" text="購入の確認" />
 		<entry source="Could not reach the store. The wallet shows what the server holds."
 		       text="ストアに接続できませんでした。ウォレットにはサーバーの値が表示されます。" />
+		<entry source="Disassemble" text="分解する" />
+		<entry source="Disassemble item?" text="アイテムを分解しますか?" />
 		<entry source="Done." text="完了しました。" />
 		<entry source="Drop how many?" text="いくつ捨てますか?" />
+		<entry source="Enhancement failed and the level dropped."
+		       text="強化に失敗し、段階が下がりました。" />
+		<entry source="Enhancement failed. The level is unchanged."
+		       text="強化に失敗しました。段階はそのままです。" />
+		<entry source="Enhancement succeeded." text="強化に成功しました。" />
 		<entry source="Gallop" text="ギャロップ" />
 		<entry source="Game saved" text="ゲームを保存しました" />
 		<entry source="Hair length" text="髪の長さ" />
@@ -26,11 +33,13 @@
 		<entry source="Highlight color" text="ハイライトの色" />
 		<entry source="Hood" text="フード" />
 		<entry source="Hood up" text="フード着用" />
+		<entry source="Keep" text="やめる" />
 		<entry source="Leg length" text="脚の長さ" />
 		<entry source="Load Failed" text="ロード失敗" />
 		<entry source="Loading Failed" text="読み込み失敗" />
 		<entry source="Long" text="ロング" />
 		<entry source="Name" text="名前" />
+		<entry source="No enhancement yet." text="まだ強化していません。" />
 		<entry source="No hood" text="フードなし" />
 		<entry source="Not enough money." text="お金が足りません。" />
 		<entry source="Outfit" text="衣装" />
@@ -53,6 +62,9 @@
 		<entry source="That slot cannot take it." text="そのスロットには入れられません。" />
 		<entry source="The game could not be saved. Try again, or keep playing without saving."
 		       text="ゲームをセーブできませんでした。もう一度試すか、セーブせずに続けてください。" />
+		<entry source="The item turns into materials. This cannot be undone."
+		       text="アイテムは素材になります。元に戻せません。" />
+		<entry source="The item was destroyed." text="装備が壊れました。" />
 		<entry source="The purchase reply did not match; your wallet was refreshed."
 		       text="購入の応答が一致しなかったため、ウォレットを更新しました。" />
 		<entry source="The saved game could not be loaded. Try again, or stay here."

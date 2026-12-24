@@ -167,8 +167,10 @@ namespace sw
         built._cycleTimer.clear();
         built._totalRiders = 0;
         built._totalIncome = 0;
-        built._capacity    = MathUtil::max( 1, built._capacity );
-        built._cycleTime   = MathUtil::max( Duration::fromSeconds( 1 ), built._cycleTime );
+        built._repairTimer.clear();
+        built._breakdownCount = 0;
+        built._capacity       = MathUtil::max( 1, built._capacity );
+        built._cycleTime      = MathUtil::max( Duration::fromSeconds( 1 ), built._cycleTime );
         _listRide.push_back( built );
         updateParkRating();
         return static_cast<int32>( _listRide.size() ) - 1;
@@ -328,6 +330,7 @@ namespace sw
         for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
         {
             ParkRide& ride = _listRide[rideIndex];
+            ride._repairTimer.update( step );
 
             // 1) 도는 중이면 시간을 흘리고, 다 돌면 내린다.
             if ( ride._listRider.empty() == false )
@@ -364,10 +367,18 @@ namespace sw
                     chooseNextRide( *pGuest );
                 }
                 ride._totalRiders += static_cast<uint32>( listRider.size() );
+                // 확률이 0 인 공원은 난수를 뽑지 않아 손님 흐름이 그대로다.
+                if ( _settings._rideBreakdownChance > 0.0f && nextRandom() < _settings._rideBreakdownChance )
+                {
+                    ride._repairTimer.start( _settings._rideRepairTime );
+                    ++ride._breakdownCount;
+                    _pWallet->charge( _settings._currency, _settings._rideRepairCost );
+                }
             }
 
-            // 2) 쉬고 있으면 줄 앞에서 정원만큼 태운다.
-            if ( ride._bOpen == SW_FALSE || ride._listQueue.empty() )
+            // 2) 쉬고 있으면 줄 앞에서 정원만큼 태운다. 정비 중이면 줄은 기다린다(참을성이 다하면 스스로 떠난다).
+            const bool bStopped = ride._bOpen == SW_FALSE || ride.isBroken();
+            if ( bStopped || ride._listQueue.empty() )
                 continue;
             const size_t         boardCount = MathUtil::min( ride._listQueue.size(), static_cast<size_t>( ride._capacity ) );
             const vector<uint32> listBoarding( ride._listQueue.begin(), ride._listQueue.begin() + static_cast<ptrdiff_t>( boardCount ) );
@@ -503,7 +514,7 @@ namespace sw
         for ( size_t rideIndex = 0; rideIndex < _listRide.size(); ++rideIndex )
         {
             const ParkRide& ride = _listRide[rideIndex];
-            if ( ride._bOpen == SW_FALSE )
+            if ( ride._bOpen == SW_FALSE || ride.isBroken() )
                 continue;
             if ( ride._intensity > guest._maxIntensity )
             {

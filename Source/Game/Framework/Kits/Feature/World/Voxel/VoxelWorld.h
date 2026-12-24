@@ -145,6 +145,12 @@ namespace sw
         [[nodiscard]] bool setBlock( int32 x, int32 y, int32 z, VoxelBlockIndex block );
         [[nodiscard]] bool setBlock( const VoxelCoord& coord, VoxelBlockIndex block ) { return setBlock( coord._x, coord._y, coord._z, block ); }
         /**
+         * @brief 기둥 (@p x, @p z) 의 @p y 부터 위로, 떨어지는 블록(`VoxelBlockDef::_bFalls`) 가운데 아래가 비거나 물인 것을 내려앉힙니다.
+         * @details 블록을 바꾼 자리에서 부릅니다. 마인크래프트의 모래 · 자갈과 같고, 떨어지는 과정(낙하 개체)은 두지 않고 그 자리에서 옮깁니다.
+         * @return 옮긴 블록 수입니다.
+         */
+        uint32 dropFallingBlocks( int32 x, int32 y, int32 z );
+        /**
          * @brief 몸이 통과하지 못하는 블록이면 true 입니다. 월드 밖은 어느 쪽이든 비어 있습니다(`getBlock` 과 같은 규칙).
          * @details 가장자리를 넘은 몸은 떨어져 디렉터의 되돌림 높이에 닿는다(마인크래프트의 공허와 같다). 아래만 막으면 몸이 y = 0 의 보이지 않는 바닥에 선다.
          */

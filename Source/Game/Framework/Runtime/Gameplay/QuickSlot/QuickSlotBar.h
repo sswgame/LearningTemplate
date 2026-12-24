@@ -31,9 +31,9 @@ namespace sw
         PROPERTY()
         QuickSlotKind _kind{ QuickSlotKind::Empty };
         PROPERTY()
-        hashed_string _id{};
+        hashed_string _entryID{}; ///< 종류에 따라 아이템 id · 어빌리티 id · 매크로 이름
 
-        bool isEmpty() const { return _kind == QuickSlotKind::Empty || _id.empty(); }
+        bool isEmpty() const { return _kind == QuickSlotKind::Empty || _entryID.empty(); }
     };
 
     /** @struct QuickSlotBar @brief 퀵슬롯 전체와 지금 쪽입니다. 칸 번호는 0 부터 `kSlotCount` 미만의 전체 번호입니다. */

@@ -19,6 +19,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
+#include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAnimationParameter.h"
@@ -269,6 +270,14 @@ namespace sw
         CharacterRayHit::deliverFatalHit( owner, hit );
     }
 
+    void ShooterEnemyComponent::suppress()
+    {
+        const bool bCannot = _bReplica == SW_TRUE || isAlive() == false;
+        if ( bCannot || _phase != ShooterEnemyPhase::Chasing )
+            return;
+        enterPhase( ShooterEnemyPhase::Staggered );
+    }
+
     HealthReading ShooterEnemyComponent::getHealthReading() const
     {
         HealthReading reading;
@@ -327,6 +336,12 @@ namespace sw
         // 휘두르기 간격 — 쫓는 동안 Attack 이 눌려 있으면 간격마다 한 번, 지나친 몫을 잇는다(`Countdown::updateRepeat`). 쿨다운은 어느 단계에서도 흐른다.
         const bool bWantSwing = _phase == ShooterEnemyPhase::Chasing && bAttackHeld;
         const bool bSwing     = _attackCooldown.updateRepeat( stepTime, _attackInterval, bWantSwing );
+        // 섬광에 눈먼 동안은 움찔한 채 서 있는다(레인보우 식스 시즈). 일어나는 중 · 쓰러진 적은 그대로다.
+        const FlashReactionComponent* pFlash      = owner.getComponent<FlashReactionComponent>();
+        const bool                    bCanStagger = _phase != ShooterEnemyPhase::Rising && _phase != ShooterEnemyPhase::Dying;
+        const bool                    bBlinded    = pFlash != nullptr && pFlash->isBlinded();
+        if ( bCanStagger && bBlinded )
+            enterPhase( ShooterEnemyPhase::Staggered );
         switch ( _phase )
         {
             case ShooterEnemyPhase::Rising:

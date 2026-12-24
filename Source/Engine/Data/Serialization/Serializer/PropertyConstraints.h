@@ -86,7 +86,7 @@ namespace sw
         static void collectMissingRequiredIn( const TNode& node, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix )
         {
             const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-            for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+            for ( const PropertyInfo& prop : typeInfo.getProperties() )
             {
                 if ( prop._bIsBitField == SW_TRUE )
                     continue;

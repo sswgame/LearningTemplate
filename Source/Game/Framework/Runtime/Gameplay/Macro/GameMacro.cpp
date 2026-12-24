@@ -115,7 +115,7 @@ namespace sw
         for ( const GameMacroStep& step : _listStep )
         {
             const bool bAllowedKind = step._action._kind == QuickSlotKind::Item || step._action._kind == QuickSlotKind::Ability;
-            if ( bAllowedKind == false || GameMacroInternal::isPlainName( step._action._id ) == false )
+            if ( bAllowedKind == false || GameMacroInternal::isPlainName( step._action._entryID ) == false )
                 return false;
         }
         return true;
@@ -174,7 +174,7 @@ namespace sw
         for ( const GameMacroStep& step : _listStep )
         {
             builder.clear();
-            builder.appendFormat( "|step=%#:%#,delay=%#,minhp=%#,maxhp=%#", getEnumName( step._action._kind ), step._action._id.c_str(), step._delay.toSecondsFloat32(),
+            builder.appendFormat( "|step=%#:%#,delay=%#,minhp=%#,maxhp=%#", getEnumName( step._action._kind ), step._action._entryID.c_str(), step._delay.toSecondsFloat32(),
                                   step._minHealthRatio, step._maxHealthRatio );
             if ( step._attribute.empty() == false )
                 builder.appendFormat( ",res=%#:%#", step._attribute.c_str(), step._minAttribute );

@@ -11,6 +11,7 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Input/UIInputRouter.h"
+#include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/Menu/QuantityDialogScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
@@ -26,6 +27,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/HasStaticType.h"
@@ -87,6 +89,7 @@ namespace sw
         , _pressedSlot{ kNoSlot }
         , _heldSlot{ kNoSlot }
         , _menuSlot{ kNoSlot }
+        , _gemSlot{ kNoSlot }
         , _shownBagRevision{ 0 }
         , _shownEquipmentRevision{ 0 }
         , _commandCount{}
@@ -249,7 +252,9 @@ namespace sw
         _commandCount.add();
         SW_LOG_INFO_ID( "InventoryScreen.CommandApplied", "Inventory %# from %# to %# (count %#, slot '%#'): %#", getEnumName( command._kind ), command._fromSlot, command._toSlot, command._count,
                         command._equipSlot.c_str(), getEnumName( _lastResult ) );
-        setStatus( LocalizedText::makeEnumKey( _lastResult ) );
+        // 강화는 명령이 통과해도 실패(유지 · 하락 · 파괴)일 수 있어 굴림의 결과를 보인다.
+        const bool bRolled = command._kind == InventoryCommandKind::Enhance && _lastResult == InventoryCommandResult::Ok;
+        setStatus( bRolled ? LocalizedText::makeEnumKey( pCharacter->getLastEnhance() ) : LocalizedText::makeEnumKey( _lastResult ) );
         refresh();
         return _lastResult;
     }
@@ -333,8 +338,10 @@ namespace sw
         if ( pActions == nullptr )
             return;
         _menuSlot = bagSlot;
+        _gemSlot  = _heldSlot != bagSlot ? _heldSlot : kNoSlot;
         _heldSlot = kNoSlot;
         pActions->setVisibility( WidgetVisibility::Visible );
+        enableWorkshopActions();
         // 나누기는 둘 이상일 때만 켠다.
         Widget* pSplit = getTree().findWidgetByName( hashed_string( "ActSplit" ) );
         if ( pSplit != nullptr )
@@ -344,6 +351,37 @@ namespace sw
         if ( pFirst != nullptr && pUI != nullptr )
             (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), pFirst->getID() );
         refresh();
+    }
+
+    void InventoryScreen::enableWorkshopActions()
+    {
+        const CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter == nullptr || _menuSlot == kNoSlot )
+            return;
+        const Inventory&    bag       = pCharacter->requireBag();
+        const Equipment&    equipment = pCharacter->requireEquipment();
+        const hashed_string onBag{};
+        const bool          bSocket      = _gemSlot != kNoSlot && ItemWorkshop::findFreeSocket( bag, equipment, onBag, _menuSlot, _gemSlot ).has_value();
+        const bool          bUnsocket    = ItemWorkshop::findLastFilledSocket( bag, equipment, onBag, _menuSlot ).has_value();
+        const bool          bEnhance     = ItemWorkshop::evaluateEnhance( bag, equipment, onBag, _menuSlot ) == InventoryCommandResult::Ok;
+        const bool          bDisassemble = ItemWorkshop::evaluateDisassemble( bag, _menuSlot ) == InventoryCommandResult::Ok;
+        const auto          enable       = [this]( const InventoryScreenCommand name, bool bEnabled )
+        {
+            Widget* pButton = getTree().findWidgetByName( hashed_string( getEnumName( name ) ) );
+            if ( pButton != nullptr )
+                pButton->setEnabled( bEnabled );
+        };
+        enable( InventoryScreenCommand::ActSocket, bSocket );
+        enable( InventoryScreenCommand::ActUnsocket, bUnsocket );
+        enable( InventoryScreenCommand::ActEnhance, bEnhance );
+        enable( InventoryScreenCommand::ActDisassemble, bDisassemble );
+    }
+
+    void InventoryScreen::onConfirmed( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result )
+    {
+        InventoryScreen* const pScreen = ui.findOpenScreen<InventoryScreen>( screen );
+        if ( result == ConfirmDialogResult::Accepted && pScreen != nullptr )
+            (void)pScreen->run( command );
     }
 
     void InventoryScreen::closeActions()
@@ -439,18 +477,58 @@ namespace sw
             case InventoryScreenCommand::ActEquip:
             case InventoryScreenCommand::ActSplit:
             case InventoryScreenCommand::ActDrop:
+            case InventoryScreenCommand::ActSocket:
+            case InventoryScreenCommand::ActUnsocket:
+            case InventoryScreenCommand::ActEnhance:
+            case InventoryScreenCommand::ActDisassemble:
             {
-                break; // 동작 메뉴 넷은 아래에서 함께 다룬다
+                break; // 동작 메뉴는 아래에서 함께 다룬다
             }
         }
-        const int32 slot = _menuSlot;
+        const int32 slot    = _menuSlot;
+        const int32 gemSlot = _gemSlot;
         closeActions();
         if ( pCharacter == nullptr || slot == kNoSlot )
             return true;
         InventoryCommand action{};
         action._fromSlot  = slot;
         const int32 count = pCharacter->requireBag().getSlot( slot )._count;
-        if ( *parsed == InventoryScreenCommand::ActUse )
+        if ( *parsed == InventoryScreenCommand::ActSocket || *parsed == InventoryScreenCommand::ActUnsocket )
+        {
+            const Inventory&      bag       = pCharacter->requireBag();
+            const Equipment&      equipment = pCharacter->requireEquipment();
+            const bool            bSocket   = *parsed == InventoryScreenCommand::ActSocket;
+            const optional<int32> socket    = bSocket ? ItemWorkshop::findFreeSocket( bag, equipment, hashed_string{}, slot, gemSlot )
+                                                      : ItemWorkshop::findLastFilledSocket( bag, equipment, hashed_string{}, slot );
+            if ( socket.has_value() == false )
+                return true;
+            action._kind     = bSocket ? InventoryCommandKind::Socket : InventoryCommandKind::Unsocket;
+            action._toSlot   = slot;
+            action._fromSlot = bSocket ? gemSlot : kNoSlot;
+            action._count    = *socket;
+        }
+        else if ( *parsed == InventoryScreenCommand::ActEnhance )
+        {
+            action._kind     = InventoryCommandKind::Enhance;
+            action._toSlot   = slot;
+            action._fromSlot = kNoSlot;
+        }
+        else if ( *parsed == InventoryScreenCommand::ActDisassemble )
+        {
+            action._kind     = InventoryCommandKind::Disassemble;
+            UISubsystem* pUI = getUISystem();
+            if ( pUI != nullptr )
+            {
+                // 되돌릴 수 없는 동작은 확인을 받는다(디아블로 · 와우의 분해 확인 창).
+                const UIScreenHandle    handle = getHandle();
+                const ConfirmDialogDesc desc{ SW_LOCKEYREF( "Inventory", "DisassembleTitle" ), SW_LOCKEYREF( "Inventory", "DisassembleMessage" ), SW_LOCKEYREF( "Inventory", "DisassembleAccept" ),
+                                              SW_LOCKEYREF( "Inventory", "DisassembleCancel" ) };
+                (void)ConfirmDialogScreen::open( *pUI, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pUI, handle, pAction = make_shared<const InventoryCommand>( action )]( ConfirmDialogResult result )
+                { onConfirmed( *pUI, handle, *pAction, result ); } ) );
+                return true;
+            }
+        }
+        else if ( *parsed == InventoryScreenCommand::ActUse )
         {
             action._kind = InventoryCommandKind::Use;
         }

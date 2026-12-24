@@ -134,6 +134,8 @@ namespace sw
         /** @brief 마지막 강화의 결과 이름입니다(`EnhanceResult` —한 적이 없으면 `None`). */
         FUNCTION( Watch = "Equipment.LastEnhance", Tooltip = "Outcome of the last enhancement: None, Success, Kept, Downgraded or Destroyed" )
         string describeLastEnhance() const;
+        /** @brief 마지막 강화의 결과입니다(화면이 결과 글을 고른다). */
+        EnhanceResult getLastEnhance() const { return _lastEnhance; }
         /** @brief 지금 이 장비가 어빌리티 시스템에 걸어 둔 착용 효과 수입니다(능력치 효과는 빼고 센다). */
         FUNCTION( Watch = "Equipment.EffectCount", Tooltip = "Worn effects this equipment keeps applied on the ability system (stat modifiers not counted)" )
         int32 countAppliedEffects() const;

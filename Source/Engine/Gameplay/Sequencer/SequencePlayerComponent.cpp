@@ -25,6 +25,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -382,7 +383,9 @@ namespace sw
         // 게임이 멈춘 동안(일시정지 메뉴 — 게임 시간과 같은 원천)은 컷씬 입력도 쉰다. 재생도 멈춘 시간으로 서 있다가 재개하면 그 자리부터 이어 간다.
         const GameTimeScaleSubsystem* pTimeScale   = engine::findSubsystem<GameTimeScaleSubsystem>();
         InputSubsystem*               pInput       = engine::findSubsystem<InputSubsystem>();
-        const bool                    bTimeStopped = pTimeScale != nullptr && pTimeScale->get() <= 0.0f;
+        const GameObjectManager*      pManager     = findManager();
+        const bool                    bClockHeld   = pManager != nullptr && pManager->getTimeClocks().computeScale( getOwner().getTimeClock() ) <= 0.0f;
+        const bool                    bTimeStopped = ( pTimeScale != nullptr && pTimeScale->get() <= 0.0f ) || bClockHeld;
         if ( pInput == nullptr || bTimeStopped )
             return false;
         // 한 화면의 누구나 넘기고 빨리 감는다(막기도 모두에게 걸린다).

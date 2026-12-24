@@ -166,6 +166,29 @@ namespace sw
         return InventoryCommandResult::Ok;
     }
 
+    optional<int32> ItemWorkshop::findFreeSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot )
+    {
+        const InventorySlot* pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
+        for ( int32 socket = 0; pTarget != nullptr && socket < static_cast<int32>( InventorySlot::kMaxSockets ); ++socket )
+        {
+            const bool bFree = pTarget->getSocketed( socket ).empty();
+            if ( bFree && evaluateSocket( bag, equipment, equipSlot, bagSlot, gemSlot, socket ) == InventoryCommandResult::Ok )
+                return socket;
+        }
+        return nullopt;
+    }
+
+    optional<int32> ItemWorkshop::findLastFilledSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
+    {
+        const InventorySlot* pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
+        for ( int32 socket = static_cast<int32>( InventorySlot::kMaxSockets ) - 1; pTarget != nullptr && socket >= 0; --socket )
+        {
+            if ( pTarget->getSocketed( socket ).empty() == false )
+                return socket;
+        }
+        return nullopt;
+    }
+
     const EnhanceLevelDef* ItemWorkshop::findNextEnhanceLevel( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
     {
         const InventorySlot* pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
