@@ -53,7 +53,7 @@ namespace sw
         if ( bShown == false )
             return;
         pMesh->setZeroOriginPosition( pGuest->_position + float3{ 0.0f, _heightOffset, 0.0f } );
-        // 걷는 쪽을 본다(모델 앞이 +Z). 서 있으면 마지막 방향을 지킨다.
+        // 걷는 쪽을 본다(임포트는 X 만 뒤집어 glTF 의 앞 +Z 가 그대로다). 서 있으면 마지막 방향을 지킨다.
         const float3 move{ pGuest->_position._x - _lastPosition._x, 0.0f, pGuest->_position._z - _lastPosition._z };
         if ( move._x * move._x + move._z * move._z > MathUtil::kEpsilon )
             _yaw = OrientationUtil::computeYaw( move );
