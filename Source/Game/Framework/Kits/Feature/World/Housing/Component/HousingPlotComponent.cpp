@@ -22,6 +22,7 @@
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingNetSessionComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -215,6 +216,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     HousingPlaceCheck HousingPlotComponent::previewPlacement( const HousingCandidate& candidate )
     {
+        _layout.bindMaterialBag( findMaterialBag() );
         const HousingPlaceCheck check = _layout.evaluate( candidate );
         // 고스트 뷰는 부품 · 스냅한 변환 · 놓을 수 있는지만 쓴다. 조준이 같은 칸에 머무는 프레임마다 지우고 다시 세우지 않는다.
         const bool bSameView = _bGhostShown == SW_TRUE && _ghostCandidate._partID == candidate._partID && _ghostCheck._transform == check._transform && ( _ghostCheck._result == HousingPlaceResult::Ok ) == ( check._result == HousingPlaceResult::Ok );
@@ -259,6 +261,7 @@ namespace sw
             _lastResult = HousingPlaceResult::Pending;
             return _lastResult;
         }
+        _layout.bindMaterialBag( findMaterialBag() );
         if ( request._op != HousingEditOp::Claim )
             return finishEdit( request.applyTo( _layout, outPlacementID ) );
         if ( _netRole == HousingNetRole::Standalone )
@@ -332,12 +335,19 @@ namespace sw
     // ------------------------------------------------------------------------------
     HousingNetPlotRef HousingPlotComponent::makeNetPlot()
     {
+        _layout.bindMaterialBag( findMaterialBag() ); // 서버의 판정 · 방송은 이 월드의 가방을 쓴다
         HousingNetPlotRef plot;
         plot._pLayout = &_layout;
         plot._pWallet = &_wallet;
         plot._pOwner  = &_ownerID;
         plot._origin  = AbsolutePosition{ getOwner().getManager()->getWorldOrigin().toAbsolute( getPlotOrigin() ) };
         return plot;
+    }
+
+    Inventory* HousingPlotComponent::findMaterialBag()
+    {
+        InventoryComponent* pInventory = findOnPlayerState<InventoryComponent>();
+        return pInventory != nullptr && pInventory->isOpen() ? &pInventory->requireInventory() : nullptr;
     }
 
     void HousingPlotComponent::takeOutgoingEdits( vector<HousingEditRequest>& outListRequest )

@@ -147,6 +147,8 @@ namespace sw
         HousingPlaceResult applyEdit( const HousingEditRequest& request, uint32& outPlacementID );
         // ---- 세션(`HousingNetSessionComponent`)이 틱 뒤 게임 스레드에서 부른다 ----
         HousingNetPlotRef makeNetPlot();
+        /** @brief 조종자(`_playerState`)의 열린 가방입니다. 없으면 nullptr — 재료가 드는 부품은 놓지 못합니다. */
+        Inventory* findMaterialBag();
         /** @brief 쌓인 요청을 @p outListRequest 로 옮깁니다. */
         void takeOutgoingEdits( vector<HousingEditRequest>& outListRequest );
         /** @brief 서버의 판정 하나를 받습니다(마지막 결과 · 고스트를 맞춘다). */

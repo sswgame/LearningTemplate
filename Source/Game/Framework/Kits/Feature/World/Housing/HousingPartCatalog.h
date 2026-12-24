@@ -20,6 +20,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -111,6 +112,7 @@ namespace sw
         PROPERTY()
         bool                     _bFreePlacement{ false }; ///< 자유 배치(격자 · 90 도 밖)를 허락한다. 부지도 허락해야 한다
         vector<HousingSocketDef> _listSocket{};            ///< `<Socket>` 자식(손으로 읽는다)
+        ItemStackList            _materials{};             ///< `<Material item count/>` 자식 — 놓을 때 가방에서 쓰고 치우면 `_refundRatio` 만큼(내림) 돌려준다
     };
 } // namespace sw
 

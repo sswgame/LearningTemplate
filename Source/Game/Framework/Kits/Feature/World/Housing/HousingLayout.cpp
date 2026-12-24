@@ -10,6 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -91,6 +92,7 @@ namespace sw
         : _settings{}
         , _pCatalog{ nullptr }
         , _pWallet{ nullptr }
+        , _pMaterialBag{ nullptr }
         , _land{}
         , _listCellOwner{}
         , _listEdit{}
@@ -449,17 +451,25 @@ namespace sw
         if ( check._result != HousingPlaceResult::Ok )
             return check;
         check._result = validateFootprint( *pPart, check._transform, 0, check._cellMin, check._cellMax );
-        if ( check._result != HousingPlaceResult::Ok || pPart->_cost == 0 )
+        if ( check._result != HousingPlaceResult::Ok )
             return check;
-        if ( _pWallet->canAfford( _pCatalog->getRoot()._currency, pPart->_cost ) == false )
+        const bool bShortFunds = pPart->_cost > 0 && _pWallet->canAfford( _pCatalog->getRoot()._currency, pPart->_cost ) == false;
+        if ( bShortFunds )
             check._result = HousingPlaceResult::NotEnoughFunds;
+        else if ( hasMaterials( pPart->_materials ) == false )
+            check._result = HousingPlaceResult::NotEnoughMaterials;
         return check;
+    }
+
+    bool HousingLayout::hasMaterials( const ItemStackList& materials ) const
+    {
+        return materials.isEmpty() || ( _pMaterialBag != nullptr && _pMaterialBag->hasItems( materials ) );
     }
 
     // ------------------------------------------------------------------------------
     // 편집 — 놓기 · 치우기 · 옮기기와 그 역
     // ------------------------------------------------------------------------------
-    HousingPlaceResult HousingLayout::tryInsert( const HousingPlacement& placement, int64 charge )
+    HousingPlaceResult HousingLayout::tryInsert( const HousingPlacement& placement, int64 charge, const ItemStackList& materials )
     {
         const HousingPartDef* pPart = _pCatalog->findPart( placement._partID );
         if ( pPart == nullptr )
@@ -469,10 +479,16 @@ namespace sw
         const HousingPlaceResult result = validateFootprint( *pPart, placement._transform, 0, cellMin, cellMax );
         if ( result != HousingPlaceResult::Ok )
             return result;
+        if ( hasMaterials( materials ) == false )
+            return HousingPlaceResult::NotEnoughMaterials; // 돈보다 먼저 본다 — 어느 것도 내지 않고 거절한다
         if ( charge > 0 )
         {
             if ( _pWallet->trySpend( _pCatalog->getRoot()._currency, charge ) == false )
                 return HousingPlaceResult::NotEnoughFunds;
+        }
+        for ( const ItemStack& item : materials.getItems() )
+        {
+            (void)_pMaterialBag->consumeItem( item._itemID, item._count ); // 위에서 수를 확인했다
         }
         _listPlacement.insert( _listPlacement.begin() + static_cast<ptrdiff_t>( computePlacementInsertIndex( _listPlacement, placement._placementID ) ), placement );
         occupy( placement, placement._placementID );
@@ -480,7 +496,7 @@ namespace sw
         return HousingPlaceResult::Ok;
     }
 
-    HousingPlaceResult HousingLayout::tryRemove( uint32 placementID, int64 refund )
+    HousingPlaceResult HousingLayout::tryRemove( uint32 placementID, int64 refund, const ItemStackList& materials )
     {
         const HousingPlacement* pPlacement = findPlacement( placementID );
         if ( pPlacement == nullptr )
@@ -489,6 +505,19 @@ namespace sw
             return HousingPlaceResult::UnknownPart;
         if ( supportsOthers( *pPlacement ) )
             return HousingPlaceResult::SupportsOthers;
+        if ( materials.isEmpty() == false )
+        {
+            vector<InventorySlot> listStack;
+            for ( const ItemStack& item : materials.getItems() )
+            {
+                InventorySlot stack;
+                stack._itemID = item._itemID;
+                stack._count  = item._count;
+                listStack.push_back( stack );
+            }
+            if ( _pMaterialBag == nullptr || _pMaterialBag->addStacks( listStack ) == false )
+                return HousingPlaceResult::NoRoomForRefund;
+        }
         if ( refund > 0 )
             _pWallet->add( _pCatalog->getRoot()._currency, refund );
         occupy( *pPlacement, 0 );
@@ -535,18 +564,20 @@ namespace sw
         if ( check._result != HousingPlaceResult::Ok )
             return check._result;
         HousingPlacement placement;
-        placement._placementID          = _placementIDAllocator.getNextValue();
-        placement._partID               = candidate._partID;
-        placement._partVersion          = _pCatalog->findPart( candidate._partID )->_version;
-        placement._transform            = check._transform;
-        const HousingPlaceResult result = tryInsert( placement, check._cost );
+        placement._placementID             = _placementIDAllocator.getNextValue();
+        placement._partID                  = candidate._partID;
+        placement._partVersion             = _pCatalog->findPart( candidate._partID )->_version;
+        placement._transform               = check._transform;
+        const ItemStackList&     materials = _pCatalog->findPart( candidate._partID )->_materials;
+        const HousingPlaceResult result    = tryInsert( placement, check._cost, materials );
         if ( result != HousingPlaceResult::Ok )
             return result;
         static_cast<void>( _placementIDAllocator.allocate() );
         Edit edit;
-        edit._kind   = EditKind::Place;
-        edit._after  = placement;
-        edit._amount = check._cost;
+        edit._kind      = EditKind::Place;
+        edit._after     = placement;
+        edit._amount    = check._cost;
+        edit._materials = materials;
         recordEdit( edit );
         outPlacementID = placement._placementID;
         return HousingPlaceResult::Ok;
@@ -560,15 +591,21 @@ namespace sw
         const HousingPartDef* pPart = _pCatalog->findPart( pPlacement->_partID );
         if ( pPart == nullptr )
             return HousingPlaceResult::UnknownPart;
-        const HousingPlacement   removed = *pPlacement; // 지우면 포인터가 무효다
-        const int64              refund  = MathUtil::roundToIntClamped<int64>( MathUtil::floor( static_cast<float32>( pPart->_cost ) * pPart->_refundRatio ) );
-        const HousingPlaceResult result  = tryRemove( placementID, refund );
+        const HousingPlacement removed = *pPlacement; // 지우면 포인터가 무효다
+        const int64            refund  = MathUtil::roundToIntClamped<int64>( MathUtil::floor( static_cast<float32>( pPart->_cost ) * pPart->_refundRatio ) );
+        ItemStackList          materialRefund;
+        for ( const ItemStack& item : pPart->_materials.getItems() )
+        {
+            materialRefund.addItem( item._itemID, MathUtil::roundToIntClamped<int32>( MathUtil::floor( static_cast<float32>( item._count ) * pPart->_refundRatio ) ) );
+        }
+        const HousingPlaceResult result = tryRemove( placementID, refund, materialRefund );
         if ( result != HousingPlaceResult::Ok )
             return result;
         Edit edit;
-        edit._kind   = EditKind::Remove;
-        edit._before = removed;
-        edit._amount = refund;
+        edit._kind      = EditKind::Remove;
+        edit._before    = removed;
+        edit._amount    = refund;
+        edit._materials = materialRefund;
         recordEdit( edit );
         return HousingPlaceResult::Ok;
     }
@@ -610,10 +647,10 @@ namespace sw
         switch ( edit._kind )
         {
             case EditKind::Place:
-                result = tryRemove( edit._after._placementID, edit._amount );
+                result = tryRemove( edit._after._placementID, edit._amount, edit._materials );
                 break;
             case EditKind::Remove:
-                result = tryInsert( edit._before, edit._amount );
+                result = tryInsert( edit._before, edit._amount, edit._materials );
                 break;
             case EditKind::Move:
                 result = tryRelocate( edit._before._placementID, edit._before._transform );
@@ -633,10 +670,10 @@ namespace sw
         switch ( edit._kind )
         {
             case EditKind::Place:
-                result = tryInsert( edit._after, edit._amount );
+                result = tryInsert( edit._after, edit._amount, edit._materials );
                 break;
             case EditKind::Remove:
-                result = tryRemove( edit._before._placementID, edit._amount );
+                result = tryRemove( edit._before._placementID, edit._amount, edit._materials );
                 break;
             case EditKind::Move:
                 result = tryRelocate( edit._after._placementID, edit._after._transform );

@@ -24,6 +24,7 @@
 
 namespace sw
 {
+    class Inventory;
     class Wallet;
 
     /** @brief 배치 모드입니다. 격자는 칸 · 90 도로 맞추고, 자유는 자리와 각을 그대로 둡니다(부지와 부품이 모두 허락할 때만). 소켓 스냅은 두 모드 모두 먼저 봅니다. */
@@ -50,11 +51,13 @@ namespace sw
         NotEnoughFunds,
         NothingToUndo,
         NothingToRedo,
-        UnknownPlot, ///< 네트워크: 서버에 그 id 의 부지가 없다
-        NotOwner,    ///< 네트워크: 요청한 연결이 부지의 주인이 아니다(남의 부지 · 주인 없는 부지) — 차지 요청이면 이미 주인이 있다
-        OutOfReach,  ///< 네트워크: 서버가 아는 요청자 자리에서 부지의 `_maxReach` 보다 멀다
-        RateLimited, ///< 네트워크: 연결의 틱당 요청 상한을 넘었다 — 판정하지 않았다
-        Pending      ///< 네트워크 클라이언트: 요청을 보냈고 서버의 답을 기다린다(아무것도 바뀌지 않았다)
+        UnknownPlot,        ///< 네트워크: 서버에 그 id 의 부지가 없다
+        NotOwner,           ///< 네트워크: 요청한 연결이 부지의 주인이 아니다(남의 부지 · 주인 없는 부지) — 차지 요청이면 이미 주인이 있다
+        OutOfReach,         ///< 네트워크: 서버가 아는 요청자 자리에서 부지의 `_maxReach` 보다 멀다
+        RateLimited,        ///< 네트워크: 연결의 틱당 요청 상한을 넘었다 — 판정하지 않았다
+        Pending,            ///< 네트워크 클라이언트: 요청을 보냈고 서버의 답을 기다린다(아무것도 바뀌지 않았다)
+        NotEnoughMaterials, ///< 부품의 재료가 가방에 없다
+        NoRoomForRefund     ///< 돌려받을 재료가 가방에 들어가지 않는다
     };
 
     /** @brief 부지 안의 변환입니다. 자리는 부지 원점 기준 XZ(m, 점유 칸의 가운데), 층은 0 부터, 요는 라디안(0 ~ 2π)입니다. */
@@ -173,6 +176,11 @@ namespace sw
         /** @brief 빌린 카탈로그만 @p catalog 로 바꿉니다(배치 · 땅 · 지갑은 그대로). 배치가 새 판에 맞는지는 이어 읽는 `readState` 가 본다 — 디렉터의 읽기 길만 부른다. */
         void relinkCatalog( const HousingPartCatalog& catalog ) { _pCatalog = &catalog; }
         /**
+         * @brief 재료를 쓰고 돌려받는 가방입니다(조종자의 가방). 편집 · 미리보기 전에 부르는 쪽이 지금 가방을 건넨다 — 가방은 다시 열리면 주소가 바뀔 수 있다.
+         * @details nullptr 면 재료가 있는 부품은 놓지 못한다(`NotEnoughMaterials`).
+         */
+        void bindMaterialBag( Inventory* pBag ) { _pMaterialBag = pBag; }
+        /**
          * @brief 공유 땅(`LandRegistry` — 판 상태)에서 부지 전체를 차지합니다. 부지 칸 (0, 0) 이 땅 칸 @p origin 이고 칸 크기가 같아야 합니다(부르는 쪽이 본다).
          * @details 주인 이름은 `Housing.<부지 id>` 다. 막힘이 아닌 차지(다른 키트가 그 칸에 놓지 못하지만 길은 지난다)이고, 남의 칸이 하나라도 있으면 아무것도 차지하지 않고 false 다 —
          *          두 키트(밭 · 도시 · 전장)가 한 맵에서 같은 칸을 쓰지 않는다. 땅이 없는 부지는 부르지 않는다(차지 없음).
@@ -247,10 +255,12 @@ namespace sw
             HousingPlacement _before{};
             HousingPlacement _after{};
             int64            _amount{ 0 };
+            ItemStackList    _materials{}; ///< 쓴 재료(놓기) · 돌려받은 재료(치우기)
         };
 
         /** @brief 소켓 · 격자 스냅을 합니다(검증 없음). 자유 배치를 허락하지 않으면 그 결과입니다. @p ignoreID 의 소켓에는 붙지 않습니다(옮기는 자신). */
         HousingPlaceCheck snap( const HousingPartDef& part, const HousingCandidate& candidate, uint32 ignoreID ) const;
+        bool              hasMaterials( const ItemStackList& materials ) const;
         /** @brief 변환이 덮는 칸(양 끝 포함)입니다. 회전한 점유 상자의 축 정렬 상자로 셉니다. */
         void computeCells( const HousingPartDef& part, const HousingTransform& transform, int2& outMin, int2& outMax ) const;
         /** @brief 층 · 부지 범위 · 겹침 · 받침을 봅니다. @p ignoreID 의 칸은 빈 칸으로 봅니다. */
@@ -264,10 +274,10 @@ namespace sw
         /** @brief 배치가 덮는 칸에 @p owner 를 씁니다(0 은 비움). */
         void occupy( const HousingPlacement& placement, uint32 owner );
 
-        /** @brief 검증하고 @p charge 를 낸 뒤 넣습니다(놓기 · 치우기의 역). */
-        HousingPlaceResult tryInsert( const HousingPlacement& placement, int64 charge );
-        /** @brief 받침을 보고 뺀 뒤 @p refund 를 돌려줍니다(치우기 · 놓기의 역). */
-        HousingPlaceResult tryRemove( uint32 placementID, int64 refund );
+        /** @brief 검증하고 @p charge 와 @p materials 를 낸 뒤 넣습니다(놓기 · 치우기의 역). */
+        HousingPlaceResult tryInsert( const HousingPlacement& placement, int64 charge, const ItemStackList& materials );
+        /** @brief 받침을 보고 뺀 뒤 @p refund 와 @p materials 를 돌려줍니다(치우기 · 놓기의 역). */
+        HousingPlaceResult tryRemove( uint32 placementID, int64 refund, const ItemStackList& materials );
         /** @brief 받침과 새 칸을 보고 옮깁니다. */
         HousingPlaceResult tryRelocate( uint32 placementID, const HousingTransform& transform );
         void               recordEdit( const Edit& edit );
@@ -282,6 +292,7 @@ namespace sw
         HousingPlotDesc           _settings;
         const HousingPartCatalog* _pCatalog;
         Wallet*                   _pWallet;
+        Inventory*                _pMaterialBag;
         PROPERTY( Transient )
         LandBinding _land; ///< 빌린 공유 땅(없으면 단독 부지) — 상태에 싣지 않는다(땅은 판 상태가 싣는다)
         PROPERTY( RuntimeState )

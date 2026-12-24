@@ -32,9 +32,19 @@
 	<WaitUntil watch="Housing.RoomCount" target="VillageState" equals="1" timeoutFrames="10"/>
 	<Expect watch="Housing.BedroomCount" target="VillageState" equals="0"/>
 	<Expect watch="Housing.BestRoomDecor" target="VillageState" equals="9"/> <!-- 안쪽 바닥 9 -->
+	<!-- 침대는 통나무 4 가 든다 — 가방에 없으면 놓지 못하고, 치우면 절반(2)을 돌려받는다 -->
+	<DevCommand line="housing.place VillageState bed 2 2 0 0" expect="Failed"/>
+	<WaitUntil watch="Housing.LastResult" target="VillageState" is="NotEnoughMaterials" timeoutFrames="10"/>
+	<DevCommand line="cheat.give wood_log 4"/>
+	<DevCommand line="housing.place VillageState bed 2 2 0 0"/>
+	<WaitUntil watch="Inventory.ItemCount" target="PlayerController" key="wood_log" equals="0" timeoutFrames="10"/>
+	<DevCommand line="housing.remove VillageState 53"/>
+	<WaitUntil watch="Inventory.ItemCount" target="PlayerController" key="wood_log" equals="2" timeoutFrames="10"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="1130"/> <!-- 골드도 절반(30) -->
+	<DevCommand line="cheat.give wood_log 2"/>
 	<DevCommand line="housing.place VillageState bed 2 2 0 0"/>
 	<WaitUntil watch="Housing.BedroomCount" target="VillageState" equals="1" timeoutFrames="10"/>
 	<Expect watch="Housing.BestRoomDecor" target="VillageState" equals="17"/>
-	<Expect watch="Housing.Funds" target="VillageState" equals="1100"/>
+	<Expect watch="Housing.Funds" target="VillageState" equals="1070"/>
 	<Pass/>
 </Scenario>

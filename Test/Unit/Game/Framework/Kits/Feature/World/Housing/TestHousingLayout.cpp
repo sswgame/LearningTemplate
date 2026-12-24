@@ -7,6 +7,8 @@
 
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
 #include "Game/Framework/Kits/Feature/World/Housing/HousingPartCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
@@ -489,6 +491,38 @@ SW_TEST_CASE( HousingLayoutTest, WallsCloseARoomAndFurnitureNamesIt )
     SW_REQUIRE_TRUE( rig._layout.remove( pSide->_placementID ) == HousingPlaceResult::Ok );
     rig._layout.computeRooms( listRoom );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listRoom.size() ) );
+}
+
+/** @brief [HousingLayoutTest] 재료가 드는 부품은 가방에서 쓰고, 치우면 회수 비율만큼(내림) 돌려받으며, 되돌리기가 같은 양을 되돌린다 */
+SW_TEST_CASE( HousingLayoutTest, MaterialsAreSpentRefundedAndUndone )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="wood" name="Wood" maxStack="20"/></ItemCatalog>)", "test" ) );
+    HousingPartCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
+        R"(<HousingPartCatalog currency="Gold"><Part id="floor" name="Floor" prefab="p.prefab.xml" layer="Floor" cost="5" refundRatio="0.5"><Material item="wood" count="3"/></Part></HousingPartCatalog>)", "test" ) );
+    Wallet          wallet;
+    HousingLayout   layout;
+    HousingPlotDesc settings;
+    settings._plotID = hashed_string( "shed" );
+    layout.initialize( settings, catalog, wallet );
+    wallet.setBalance( hashed_string( "Gold" ), 100 );
+    const HousingCandidate floor = HousingFixture::makeCandidate( "floor", 0.5f, 0.5f, 0, 0.0f );
+    uint32                 id    = 0;
+    SW_EXPECT_TRUE( layout.place( floor, id ) == HousingPlaceResult::NotEnoughMaterials ); // 가방이 없다
+    Inventory bag{ items, 4 };
+    layout.bindMaterialBag( &bag );
+    SW_EXPECT_TRUE( layout.place( floor, id ) == HousingPlaceResult::NotEnoughMaterials );
+    SW_EXPECT_EQUAL( 100, static_cast<int32>( wallet.getBalance( hashed_string( "Gold" ) ) ) ); // 거절은 돈도 그대로다
+    SW_EXPECT_EQUAL( 5, bag.addItem( hashed_string( "wood" ), 5 ) );
+    SW_REQUIRE_TRUE( layout.place( floor, id ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 2, bag.getItemCount( hashed_string( "wood" ) ) );
+    SW_REQUIRE_TRUE( layout.remove( id ) == HousingPlaceResult::Ok );
+    SW_EXPECT_EQUAL( 3, bag.getItemCount( hashed_string( "wood" ) ) ); // 3 의 절반을 내리면 1
+    SW_REQUIRE_TRUE( layout.undo() == HousingPlaceResult::Ok );         // 치우기의 역 — 돌려받은 1 을 다시 낸다
+    SW_EXPECT_EQUAL( 2, bag.getItemCount( hashed_string( "wood" ) ) );
+    SW_REQUIRE_TRUE( layout.undo() == HousingPlaceResult::Ok ); // 놓기의 역 — 낸 3 을 모두 돌려받는다
+    SW_EXPECT_EQUAL( 5, bag.getItemCount( hashed_string( "wood" ) ) );
 }
 
 SW_TEST_FILE_END()
