@@ -27,6 +27,12 @@
 		<bind source="Key" code="Digit4"/>
 	</action>
 
+	<!-- 자동 사냥 켜기 · 끄기(`AutoHuntComponent`) -->
+	<action name="AutoHunt.Toggle" layer="Arena" trigger="Pressed">
+		<bind source="Key" code="H"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
+
 	<!-- 편성: 영입(I) · 명령 바꾸기(O: 따라와 → 공격 → 대기) -->
 	<action name="Arena.Invite" layer="Arena" trigger="Pressed">
 		<bind source="Key" code="I"/>

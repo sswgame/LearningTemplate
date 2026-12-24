@@ -13,6 +13,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
+#include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -20,8 +21,18 @@
 namespace sw
 {
     class GameObject;
+    class GameObjectHandle;
     class GameObjectManager;
     struct ItemDef;
+
+    /** @brief AI 가 줍는 것을 찾아 가는 범위입니다(`PickupComponent::collectNearest`). */
+    struct PickupSearch
+    {
+        float3  _center{};       ///< 찾는 원의 가운데(동료는 주인, 자동 사냥은 시작 자리)
+        float3  _bodyPosition{}; ///< 줍는 몸의 자리
+        float32 _radius{ 0.0f }; ///< 찾는 반지름
+        float32 _reach{ 0.0f };  ///< 이 안이면 바로 줍는다
+    };
 
     /**
      * @class PickupComponent
@@ -41,6 +52,15 @@ namespace sw
         static constexpr const utf8* kSpawnedName = "Pickup"; ///< `spawn` 이 만든 오브젝트의 이름(같은 이름이면 저장소가 `_2` 를 붙인다)
         /** @brief 든 조각을 코덱 상태 바이트로만 싣습니다(`io.reflected`, 조각은 값 코덱 `InventorySlot::serializeState`). */
         static constexpr bool kStateBytesRoot = true;
+        /** @brief `collectNearest` 가 쓰는 블랙보드 칸입니다. 쓰는 조종자가 선언합니다. */
+        static constexpr BlackboardKey<float3>  kPositionKey{ "PickupPosition" };
+        static constexpr BlackboardKey<float32> kDistanceKey{ "PickupDistance" };
+
+        /**
+         * @brief @p search 의 원 안에서 가장 가까운 줍는 것을 찾아, 닿았으면 @p bagOwner 의 가방에 넣고 아니면 그 자리를 칸에 적습니다.
+         * @details 게임 스레드(틱 밖)에서 부른다. @p inoutRefused 는 건너뛰고, 가방이 받지 않으면 거기에 적고 false 입니다.
+         */
+        [[nodiscard]] static bool collectNearest( Blackboard& blackboard, GameObjectManager& manager, const GameObject& bagOwner, const PickupSearch& search, GameObjectHandle& inoutRefused );
 
         explicit PickupComponent( GameObject& owner );
         ~PickupComponent() override;

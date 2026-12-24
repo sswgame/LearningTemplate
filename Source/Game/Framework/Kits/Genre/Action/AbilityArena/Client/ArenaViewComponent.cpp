@@ -19,7 +19,9 @@
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
+#include "Game/Framework/Runtime/Gameplay/AutoHunt/AutoHuntComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -55,8 +57,10 @@ namespace sw
         void destroyViews( GameObjectManager& manager ) override;
 
     private:
-        /** @brief 틱 뒤 게임 스레드: 유닛에 색을 입히고 투사체 모습을 맞춥니다. */
-        void updateViews( GameObjectManager& manager, const ArenaGameModeComponent& director );
+        /** @brief 틱 뒤 게임 스레드: 입력을 넘기고, 유닛에 색을 입히고 투사체 모습을 맞춥니다. */
+        void updateViews( GameObjectManager& manager, ArenaGameModeComponent& director );
+        /** @brief 디렉터에 자동 사냥(`AutoHuntComponent`)이 있으면 켜기 · 끄기와 수동 조작(플레이어 폰의 이동 · 버튼)을 넘깁니다. */
+        void submitInput( const GameModeInput& view, ArenaGameModeComponent& director ) const;
         /** @brief 유닛마다 종류의 색을 입힙니다(입은 색은 메시가 거른다). */
         void tintUnits( GameObjectManager& manager, const ArenaGameModeComponent& director );
         /** @brief 탄이 끝나 스스로 숨은 모습을 풀에 돌려주고, 처음 보는 탄에 모습을 세웁니다. */
@@ -83,7 +87,7 @@ namespace sw
     };
 
     ArenaViewComponent::ArenaViewComponent( GameObject& owner )
-        : GameModeViewComponent( owner, GameModeViewBinding::of<&ArenaViewComponent::updateViews>() )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&ArenaViewComponent::updateViews, &ArenaViewComponent::submitInput>() )
         , _tintCache{}
         , _projectilePool{ string{}, 0, SpawnLifetime::Derived }
         , _nextProjectileID{ 0 }
@@ -104,10 +108,34 @@ namespace sw
         _nextProjectileID = 0;
     }
 
-    void ArenaViewComponent::updateViews( GameObjectManager& manager, const ArenaGameModeComponent& director )
+    void ArenaViewComponent::updateViews( GameObjectManager& manager, ArenaGameModeComponent& director )
     {
+        dispatchInput( manager, director );
         tintUnits( manager, director );
         syncProjectiles( manager, director );
+    }
+
+    void ArenaViewComponent::submitInput( const GameModeInput& view, ArenaGameModeComponent& director ) const
+    {
+        AutoHuntComponent* const pHunt = director.getOwner().getComponent<AutoHuntComponent>();
+        if ( pHunt == nullptr )
+            return;
+        const bool           bToggle = view.wasActionTriggered( pHunt->getToggleAction() );
+        const GameObject*    pPlayer = view.getManager().resolveGameObject( director.getPlayerObject() );
+        const PawnComponent* pPawn   = pPlayer != nullptr ? pPlayer->getComponent<PawnComponent>() : nullptr;
+        float32              move    = 0.0f;
+        bool                 bAction = false;
+        if ( pPawn != nullptr )
+        {
+            // 읽은 차례가 기록의 칸이라 조건 없이 모두 읽는다.
+            move = view.getVector2D( pPawn->getMoveAction() ).getLength();
+            for ( const hashed_string& button : pPawn->getButtonNames() )
+            {
+                const bool bTriggered = view.wasActionTriggered( button );
+                bAction               = bAction || bTriggered;
+            }
+        }
+        pHunt->applyPlayerInput( bToggle, bAction, move );
     }
 
     void ArenaViewComponent::tintUnits( GameObjectManager& manager, const ArenaGameModeComponent& director )
