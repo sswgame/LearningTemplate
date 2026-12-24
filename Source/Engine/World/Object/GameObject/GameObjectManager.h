@@ -47,6 +47,7 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class GameObjectRegistry;
+    class ObjectRemovalKey;
     class ISceneFrameSystem;
     class ISceneParticleSink;
     class ObjectIDAllocatorSubsystem;
@@ -66,6 +67,8 @@ namespace sw
     struct SubsystemSimulationRestoreContext;
     struct SceneTransformWrite;
     struct TypeInfo;
+    /** @brief `IDestroyHandler.h` 의 `DestroyUndo` 와 같은 선언입니다(헤더 include 를 늘리지 않는 앞 선언 — 어긋나면 컴파일이 안 됩니다). */
+    using DestroyUndo = Delegate<bool( GameObjectManager&, const ObjectRemovalKey& key )>;
     enum class FixedStepGroup : uint8;  ///< 정의는 `Tick/FixedStepContext.h`
     enum class SceneLightPhase : uint8; ///< 정의는 `Service/ISceneSubsystem.h`(바탕 형식이 같아야 한다)
 
@@ -98,7 +101,7 @@ namespace sw
     class ObjectRemovalKey : public PassKey
     {
         friend class Scene;                       // 셀 · 하위 레벨 · 씬 내리기
-        friend class RewindComponent;             // 맡아 둔 파괴의 확정
+        friend class RewindComponent;             // 맡아 둔 파괴의 확정 · 되돌림에 열쇠를 빌려 준다
         friend class KeyIssuer<ObjectRemovalKey>; // 에디터 · 테스트의 접근 형식
         explicit ObjectRemovalKey() = default;
     };
@@ -697,6 +700,17 @@ namespace sw
          * @param pObject 삭제할 게임 오브젝트
          */
         void destroyGameObject( GameObject* pObject );
+        /**
+         * @brief 오브젝트의 내용(아이템 · 생물 기록 · 새 몸)을 다른 곳에 넘긴 뒤의 파괴입니다. 넘긴 쪽은 `destroyGameObject` 대신 이것을 부릅니다.
+         * @details 파괴를 맡는 컴포넌트가 있으면 @p undo 를 쥐었다가 되살리기 직전에 부른다. 없으면 그대로 지우고 @p undo 는 버린다.
+         *          `destroyGameObject` 로 지우면 되감기가 넘긴 것은 둔 채 오브젝트만 되살려 내용이 둘이 된다.
+         */
+        void destroyGameObjectAfterTransfer( GameObject* pObject, DestroyUndo undo );
+        /**
+         * @brief 새 몸으로 바꾼 파괴(진화 · `object.replace`)의 되돌림입니다. @p replacement 를 없애고 옛 오브젝트를 되살립니다.
+         * @details 새 몸이 이미 사라졌으면(보관했다 · 죽었다) 거절해 옛 오브젝트를 되살리지 않는다.
+         */
+        [[nodiscard]] static DestroyUndo makeReplacementUndo( const GameObjectHandle& replacement );
         /** @brief 핸들이 가리키는 오브젝트를 지웁니다. 빈 핸들, 이미 지운 대상, 다른 생을 가리키는 핸들이면 아무것도 하지 않습니다(유니티 `Object.Destroy` 가 파괴된 대상을 받을 때와 같다). */
         void destroyGameObject( GameObjectHandle handle );
         /** @brief @p inoutListHandle 이 가리키는 오브젝트를 모두 지우고 목록을 비웁니다. 지운 핸들을 쥔 채 남지 않게 한다. */

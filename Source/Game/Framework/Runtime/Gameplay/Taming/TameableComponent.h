@@ -18,6 +18,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/IDestroyHandler.h"
 
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
@@ -55,6 +56,8 @@ namespace sw
         int32 _level{ 0 }; ///< 담을 때의 성장 레벨(성장이 없으면 0). 보관함의 진화 조건이 본다
         PROPERTY()
         EvolutionRecord _evolution{}; ///< 되돌리기 기록. 보관 · 소환 · 진화를 건너 남는다
+        PROPERTY( Transient )
+        uint64 _receipt{ 0 }; ///< 담은 생물의 오브젝트 id. 되감기가 그 생물을 되살릴 때 이 기록을 찾아 지운다
     };
 } // namespace sw
 
@@ -98,8 +101,8 @@ namespace sw
                                             const float3& position, const utf8* pName );
         FUNCTION( Watch = "Taming.Order", Tooltip = "PartyOrder of the tamed creature on target" )
         PartyOrder getOrder() const { return _order; }
-        /** @brief 이 생물을 쥐도록 세운 조종자 오브젝트를 지웁니다(보관 직전). */
-        void releaseControl( GameObjectManager& manager );
+        /** @brief 이 생물을 기록(보관)이나 새 몸(진화)으로 넘긴 뒤 조종자와 함께 지웁니다. @p undo 는 되감기가 넘긴 것을 거두는 일입니다. */
+        void destroyAfterTransfer( GameObjectManager& manager, DestroyUndo undo );
 
         FUNCTION( Watch = "Taming.Tamed", Tooltip = "1 when the creature on target is tamed" )
         int32 getTamedValue() const { return _bTamed; }
@@ -136,6 +139,8 @@ namespace sw
         void syncTamedState( GameObjectManager& manager );
         void syncTeam( const GameObjectManager& manager ) const;
         void syncController( GameObjectManager& manager );
+        /** @brief 이 생물을 쥐도록 세운 조종자 오브젝트를 지웁니다. */
+        void releaseControl( GameObjectManager& manager );
         /** @brief 상태를 정하는 월드에서 좌석을 주인에게만(야생이면 아무에게도) 내줍니다. */
         void reserveSeats();
         /** @brief 진화 조건이 맞으면 대상 종의 생물로 바꿔 세우고 이 오브젝트를 지웁니다. 바꿨으면 true 이고 그 뒤에는 멤버를 만지지 않는다. */

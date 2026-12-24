@@ -6,6 +6,10 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
+#include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Gameplay/Time/TimeClockComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -16,6 +20,8 @@
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
+
+#include "Foundation/Reflection/TypeInfo.h"
 
 #include <cstring>
 
@@ -34,6 +40,45 @@ namespace sw
             };
 
             static constexpr size_t kBytesPerKilobyte = 1024;
+
+            /** @brief 프레임 속 컴포넌트 하나의 머리입니다. 뒤에 PROPERTY 바이트가 `_byteCount` 만큼 옵니다. */
+            struct PropertyEntry
+            {
+                uint64 _componentID{ 0 };
+                uint64 _byteCount{ 0 }; ///< 64 비트라 머리에 채움 바이트가 없다
+            };
+
+            /** @brief @p component 의 저장하는 PROPERTY(`Snapshot` 목적)를 @p outBytes 에 새로 씁니다. */
+            [[nodiscard]] static bool writeProperties( const Component& component, vector<uint8>& outBytes )
+            {
+                const TypeInfo* const pTypeInfo = component.getTypeInfo();
+                outBytes.clear();
+                return pTypeInfo != nullptr &&
+                       BinarySerializer::serialize( &component, *pTypeInfo, outBytes, SerializeWriteParams{}, SerializeContext::getDefault( SerializePurpose::Snapshot ) );
+            }
+
+            /** @brief 저장하는 PROPERTY 하나의 이름과 바이트입니다. 되살리기 앞뒤를 견줘 달라진 칸만 알립니다. */
+            struct PropertyBytes
+            {
+                hashed_string _name{};
+                vector<uint8> _bytes{};
+            };
+
+            static void writeEachProperty( const Component& component, vector<PropertyBytes>& outListProperty )
+            {
+                const TypeInfo&         typeInfo = *component.getTypeInfo();
+                const SerializeContext& context  = SerializeContext::getDefault( SerializePurpose::Snapshot );
+                outListProperty.clear();
+                typeInfo.forEachProperty( [&]( const PropertyInfo& prop )
+                {
+                    if ( PropertySerializer::shouldSerializeProperty( typeInfo, prop, context ) == false )
+                        return;
+                    PropertyBytes property{ prop._name, {} };
+                    // 못 쓰는 칸은 `writeProperties` 가 먼저 거른다
+                    if ( PropertySerializer::writePropertyBinary( prop, ObjectAddress{ &component }, property._bytes, context ) )
+                        outListProperty.push_back( std::move( property ) );
+                } );
+            }
         };
     } // namespace
 
@@ -156,6 +201,18 @@ namespace sw
         clearHistory(); // 저장 · 스트리밍에서 되살린 상태와 그 전 기록은 이어지지 않는다
     }
 
+    bool RewindComponent::isRestoringState( const GameObject& object, bool bByProperty )
+    {
+        const RewindComponent* const pRewind    = object.getComponent<RewindComponent>();
+        const bool                   bRecording = pRewind != nullptr && pRewind->_pManager != nullptr;
+        if ( bRecording == false || pRewind->_history.getFrameCount() == 0 )
+            return false;
+        if ( bByProperty && pRewind->_bUndoDestroy == SW_FALSE )
+            return false;
+        const SceneTimeClocks& clocks = static_cast<const GameObjectManager*>( pRewind->_pManager )->getTimeClocks();
+        return clocks.getRewindDelta( object.getTimeClock() ).count() > 0.0f;
+    }
+
     void RewindComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
@@ -206,6 +263,13 @@ namespace sw
                 return;
             }
             rewound -= _retiredTime;
+            const DestroyUndo undo = std::move( _undoDestroy );
+            _undoDestroy           = DestroyUndo{};
+            if ( undo.isBound() && undo( *_pManager, ObjectRemovalKey{} ) == false )
+            {
+                _pManager->removeGameObject( &getOwner(), ObjectRemovalKey{} ); // 넘긴 것을 거둘 수 없어 파괴를 확정한다
+                return;
+            }
             revive();
             applyFrame( _history.getNewest() ); // 파괴를 부른 코드가 먼저 바꾼 상태(비운 아이템 등)를 되돌린다
             _sinceRecord = Duration::zero();
@@ -343,24 +407,101 @@ namespace sw
             pose._rotation = pRoot->getLocalRotation();
             pose._scale    = pRoot->getLocalScale();
         }
+        vector<uint8> properties;
         vector<uint8> state;
+        if ( _bUndoDestroy == SW_TRUE && captureProperties( properties ) == false )
+            return false;
         if ( ComponentStateCodec::captureObject( getOwner(), state, nullptr ) == false )
             return false;
-        outFrame.resize( sizeof( pose ) + state.size() );
+        // 배치: 루트 트랜스폼, PROPERTY 덩이 크기, PROPERTY 덩이, 상태 코덱 덩이
+        const uint32 propertyByteCount = static_cast<uint32>( properties.size() );
+        outFrame.resize( sizeof( pose ) + sizeof( propertyByteCount ) );
         std::memcpy( outFrame.data(), &pose, sizeof( pose ) );
-        if ( state.empty() == false )
-            std::memcpy( outFrame.data() + sizeof( pose ), state.data(), state.size() );
+        std::memcpy( outFrame.data() + sizeof( pose ), &propertyByteCount, sizeof( propertyByteCount ) );
+        outFrame.insert( outFrame.end(), properties.begin(), properties.end() );
+        outFrame.insert( outFrame.end(), state.begin(), state.end() );
         return true;
+    }
+
+    bool RewindComponent::captureProperties( vector<uint8>& outBytes ) const
+    {
+        vector<uint8> bytes;
+        for ( Component* const pComponent : getOwner().getComponents() )
+        {
+            // 시계를 되돌리면 되감기가 멈추고, 자신의 상태는 코덱이 싣는다. 파생 컴포넌트는 붙인 쪽이 다시 세운다
+            const bool bSkipped = pComponent == nullptr || pComponent == this || pComponent->isPendingDestroy() || pComponent->isTransient() ||
+                                  castTo<TimeClockComponent>( pComponent ) != nullptr;
+            if ( bSkipped )
+                continue;
+            if ( RewindComponentInternal::writeProperties( *pComponent, bytes ) == false )
+                return false; // 까닭은 직렬화기가 남겼다
+            const RewindComponentInternal::PropertyEntry entry{ pComponent->getComponentID(), bytes.size() };
+            const uint8* const                           pEntry = reinterpret_cast<const uint8*>( &entry );
+            outBytes.insert( outBytes.end(), pEntry, pEntry + sizeof( entry ) );
+            outBytes.insert( outBytes.end(), bytes.begin(), bytes.end() );
+        }
+        return true;
+    }
+
+    void RewindComponent::applyProperties( const uint8* pData, size_t size )
+    {
+        vector<uint8>                                  current;
+        vector<RewindComponentInternal::PropertyBytes> listBefore;
+        vector<RewindComponentInternal::PropertyBytes> listAfter;
+        size_t                                         offset = 0;
+        while ( offset + sizeof( RewindComponentInternal::PropertyEntry ) <= size )
+        {
+            RewindComponentInternal::PropertyEntry entry{};
+            std::memcpy( &entry, pData + offset, sizeof( entry ) );
+            offset += sizeof( entry );
+            const uint8* const pBytes    = pData + offset;
+            const size_t       byteCount = static_cast<size_t>( entry._byteCount );
+            offset += byteCount;
+            Component* pTarget = nullptr;
+            getOwner().forEachComponent( [&]( Component* pComponent )
+            {
+                if ( pComponent->getComponentID() == entry._componentID )
+                    pTarget = pComponent;
+            } );
+            if ( pTarget == nullptr || RewindComponentInternal::writeProperties( *pTarget, current ) == false )
+                continue;
+            if ( current.size() == byteCount && std::memcmp( current.data(), pBytes, byteCount ) == 0 )
+                continue;
+            const bool bWasActive = pTarget->isActiveSelf();
+            RewindComponentInternal::writeEachProperty( *pTarget, listBefore );
+            if ( BinarySerializer::deserialize( pTarget, *pTarget->getTypeInfo(), pBytes, byteCount, SerializeReadParams{},
+                                                SerializeContext::getDefault( SerializePurpose::Snapshot ) )
+                     .isRead() == false )
+                continue; // 까닭은 직렬화기가 남겼다
+            const bool bActive = pTarget->isActiveSelf();
+            if ( bActive != bWasActive )
+            {
+                pTarget->setActive( bWasActive ); // 값만 쓰면 켜고 끄는 알림이 빠진다
+                pTarget->setActive( bActive );
+            }
+            // 되감기 걸음마다 지나는 길이라 `notifyStateWritten`(모든 칸 + `onPostLoad`)을 부르지 않는다
+            RewindComponentInternal::writeEachProperty( *pTarget, listAfter );
+            for ( size_t index = 0; index < listAfter.size() && index < listBefore.size(); ++index )
+            {
+                if ( listAfter[index]._bytes != listBefore[index]._bytes )
+                    pTarget->onPropertyChanged( listAfter[index]._name );
+            }
+        }
     }
 
     void RewindComponent::applyFrame( const vector<uint8>& frame )
     {
         RewindComponentInternal::RootPose pose{};
-        if ( frame.size() < sizeof( pose ) )
+        uint32                            propertyByteCount = 0;
+        if ( frame.size() < sizeof( pose ) + sizeof( propertyByteCount ) )
             return;
         std::memcpy( &pose, frame.data(), sizeof( pose ) );
-        GameObject&         owner = getOwner();
-        const vector<uint8> state( frame.begin() + static_cast<ptrdiff_t>( sizeof( pose ) ), frame.end() );
+        std::memcpy( &propertyByteCount, frame.data() + sizeof( pose ), sizeof( propertyByteCount ) );
+        const size_t propertyOffset = sizeof( pose ) + sizeof( propertyByteCount );
+        GameObject&  owner          = getOwner();
+        // 코덱 상태보다 먼저 쓴다 — 코덱을 읽은 뒤의 `onStateApplied` 가 되돌린 설정 위에서 다시 세운다
+        applyProperties( frame.data() + propertyOffset, propertyByteCount );
+        const vector<uint8> state( frame.begin() + static_cast<ptrdiff_t>( propertyOffset + propertyByteCount ), frame.end() );
         vector<uint8>       current;
         if ( state.empty() == false && ComponentStateCodec::captureObject( owner, current, nullptr ) )
             ComponentStateCodec::restoreChangedEntries( owner, state, current, nullptr );
@@ -380,6 +521,7 @@ namespace sw
         _recordedTime  = Duration::zero();
         _spentBudget   = Duration::zero();
         _retiredTime   = Duration::zero();
+        _undoDestroy   = DestroyUndo{};
         _bDestroyRequested.store( false, std::memory_order_release );
     }
 } // namespace sw

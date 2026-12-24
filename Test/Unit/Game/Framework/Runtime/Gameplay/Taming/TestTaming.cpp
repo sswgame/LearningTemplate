@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestTaming )
 
@@ -222,6 +223,24 @@ SW_TEST_CASE( TamingTest, SeatsBelongToTheOwner )
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( pSeat->allowsRider( owner ) );
     SW_EXPECT_FALSE( pSeat->allowsRider( stranger ) );
+}
+
+/** @brief [TamingTest] 되감기가 보관한 생물을 되살리면 기록은 한 번만 빠지고, 소환했거나 진화시킨 기록은 거절한다 */
+SW_TEST_CASE( TamingTest, RewoundStoreTakesTheRecordBackOnce )
+{
+    GameObjectManager            manager;
+    TamingRosterComponent* const pRoster = manager.createGameObject( hashed_string( "Owner" ) )->addComponent<TamingRosterComponent>();
+    TamedCreatureRecord          record  = Util::makeRecord( 10, 50 );
+    record._speciesID                    = hashed_string( "wolf" );
+    record._receipt                      = 7;
+    test::ReflectedFieldRead::edit<vector<TamedCreatureRecord>>( *pRoster, "_listRecord" ).push_back( record );
+
+    SW_EXPECT_FALSE( pRoster->takeBackStored( 7, hashed_string( "dire_wolf" ) ) ); // 진화시켰다
+    SW_EXPECT_FALSE( pRoster->takeBackStored( 8, hashed_string( "wolf" ) ) );
+    SW_EXPECT_TRUE( pRoster->getStoredCount() == 1 );
+    SW_EXPECT_TRUE( pRoster->takeBackStored( 7, hashed_string( "wolf" ) ) );
+    SW_EXPECT_TRUE( pRoster->getStoredCount() == 0 );
+    SW_EXPECT_FALSE( pRoster->takeBackStored( 7, hashed_string( "wolf" ) ) ); // 소환해 이미 없다
 }
 
 SW_TEST_FILE_END()

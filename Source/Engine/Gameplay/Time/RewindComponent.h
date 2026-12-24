@@ -3,6 +3,7 @@
  * @brief 이 오브젝트의 지난 상태를 기록해 두고, 시계 배속이 음수면 거슬러 읽는 컴포넌트입니다.
  * @details 브레이드 · 프린스 오브 페르시아의 되감기 자리입니다. 시뮬레이션을 거꾸로 계산하지 않고 기록을 되살립니다.
  *          기록하는 것은 이 컴포넌트를 붙인 오브젝트의 루트 트랜스폼과, 상태 코덱이 있는 컴포넌트(애니메이터 · 시퀀서 · 강체 …)의 상태입니다.
+ *          `_bUndoDestroy` 면 모든 컴포넌트(시계 · 자신 · 파생 제외)의 저장하는 PROPERTY 도 기록합니다(코덱이 없는 컴포넌트의 값이 빠지지 않게).
  *          붙이지 않은 것(플레이어 · 아이템 · 보상)은 되감기지 않습니다. 생성 · 파괴는 데이터로 켠 오브젝트만 되돌립니다: `_bUndoDestroy` 는 게임플레이의 파괴(`destroyGameObject`)
  *          를 받아 기록 길이만큼 꺼 둔 채 남기고, `_bUndoSpawn` 은 태어난 때보다 앞으로 되감으면 지웁니다.
  *          파티클은 앞 단계를 다시 만들어 거슬러 가고(`VFXEmitterClock::rewind`) 소리는 거꾸로 재생됩니다. 네트워크에서는 권한을 가진 쪽(서버)만 되감습니다.
@@ -75,6 +76,13 @@ namespace sw
         [[nodiscard]] bool handleDestroy() const;
         /** @brief 파괴를 맡아 두었으면(꺼 두기 전 요청 포함) true 입니다. */
         [[nodiscard]] bool isDestroyHeld() const;
+        /** @brief 맡은 파괴의 되돌림을 쥡니다. 되살리기 직전에 부릅니다(게임 스레드). */
+        void holdDestroyUndo( DestroyUndo undo ) const { _undoDestroy = std::move( undo ); }
+        /**
+         * @brief @p object 가 이번 프레임에 거슬러 읽는 중이라 넘겨받은 것을 스스로 되돌리면 true 입니다(`DestroyUndo` 가 두 번 빼지 않게 묻는다).
+         * @param bByProperty 넘겨받은 값이 상태 코덱이 아니라 PROPERTY 에 있으면 true — 그 값은 `_bUndoDestroy` 인 오브젝트만 기록한다.
+         */
+        [[nodiscard]] static bool isRestoringState( const GameObject& object, bool bByProperty );
 
     private:
         /** @brief 이번 프레임 몫을 기록하거나 되감습니다(틱 뒤, 게임 스레드). */
@@ -83,6 +91,10 @@ namespace sw
         [[nodiscard]] bool captureFrame( vector<uint8>& outFrame ) const;
         /** @brief 프레임 바이트의 상태를 오브젝트에 되살립니다. */
         void applyFrame( const vector<uint8>& frame );
+        /** @brief 컴포넌트마다의 PROPERTY 바이트를 @p outBytes 에 씁니다. 못 쓰는 컴포넌트가 있으면 false 입니다. */
+        [[nodiscard]] bool captureProperties( vector<uint8>& outBytes ) const;
+        /** @brief `captureProperties` 의 바이트와 지금이 다른 컴포넌트에만 값을 되살립니다. */
+        void applyProperties( const uint8* pData, size_t size );
         void clearHistory();
         /** @brief 막힘 규칙이 `Wait` 이고 @p frame 의 자리를 되감기지 않는 물체가 차지하고 있으면 true 입니다. */
         bool isBlocked( const vector<uint8>& frame ) const;
@@ -128,6 +140,8 @@ namespace sw
         PROPERTY( Transient )
         RewindHistory      _history{};
         GameObjectManager* _pManager{ nullptr };
+        PROPERTY( Transient )
+        mutable DestroyUndo _undoDestroy{}; ///< 맡은 파괴가 내용을 넘긴 것이면 도로 거두는 일
         PROPERTY( Transient )
         Duration _sinceRecord{}; ///< 마지막 기록 뒤에 흐른 시간
         PROPERTY( Transient )
