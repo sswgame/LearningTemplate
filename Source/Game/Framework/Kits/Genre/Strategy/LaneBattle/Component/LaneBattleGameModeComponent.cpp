@@ -164,7 +164,7 @@ namespace sw
             io.value( command._point._y );
             io.value( command._id );
             io.value( command._step );
-            io.check( kind <= static_cast<uint8>( LaneCommandKind::SetBot ) );
+            io.check( kind <= static_cast<uint8>( LaneCommandKind::Guard ) );
             command._kind = static_cast<LaneCommandKind>( kind );
         } );
         if ( io.isOk() && io.isWriting() == false )

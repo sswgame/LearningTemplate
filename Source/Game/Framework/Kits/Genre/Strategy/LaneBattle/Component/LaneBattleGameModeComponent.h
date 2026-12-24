@@ -58,6 +58,8 @@ namespace sw
         int32 countPlayerSwaps() const { return countPlayerCommands( LaneCommandKind::DraftSwap ); }
         FUNCTION( Watch = "LaneBattle.PlayerCasts", Tooltip = "Casts the match accepted from the local player's commands" )
         int32 countPlayerCasts() const { return countPlayerCommands( LaneCommandKind::Cast ); }
+        FUNCTION( Watch = "LaneBattle.PlayerGuards", Tooltip = "Guards the match accepted from the local player" )
+        int32 countPlayerGuards() const { return countPlayerCommands( LaneCommandKind::Guard ); }
         FUNCTION( Watch = "LaneBattle.LastCastX", Tooltip = "Board x of the local player's last accepted cast, -1 before the first" )
         float32 findLastCastX() const;
 

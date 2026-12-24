@@ -2,7 +2,8 @@
 <!--
   공격로 대전의 사람 조작 — 밴(Q) · 픽(Q) · 자리 바꾸기(W), 전투에서 마우스 겨눔으로 와드(T)를 누르고 있다 뗀다.
   팀 0 자리 0 이 플레이어다(자동 플레이 끔). 봇은 자기 자리 차례만 밴픽한다.
-  감시 값: LaneBattle.Bans · .PlayerPick · .DraftPicked · .DraftSwaps · .AimSlot · .CursorAim · .PlayerCasts · .LastCastX
+  전투 뒤에는 가드(C)와 상점 화면(P)을 본다.
+  감시 값: LaneBattle.PlayerGuards · .ShopOpen · .ShopItem · .Bans · .PlayerPick · .DraftPicked · .DraftSwaps · .AimSlot · .CursorAim · .PlayerCasts · .LastCastX
   실행: App -scenario=dev/automation/lane_battle/lane_battle_control.scenario.xml -unattended
 -->
 <Scenario name="game.lane_battle.lane_battle_control" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -30,5 +31,16 @@
 	<Release slot="Key.T"/>
 	<WaitUntil watch="LaneBattle.PlayerCasts" atLeast="1" timeoutFrames="60"/>
 	<WaitUntil watch="LaneBattle.LastCastX" atLeast="41" timeoutFrames="60"/>
+	<!-- 가드(C)는 판이 받고, 상점 화면(P)에서는 Q 가 다음 아이템, W 가 사기다 -->
+	<Tap slot="Key.C"/>
+	<WaitUntil watch="LaneBattle.PlayerGuards" equals="1" timeoutFrames="60"/>
+	<Tap slot="Key.P"/>
+	<WaitUntil watch="LaneBattle.ShopOpen" equals="1" timeoutFrames="60"/>
+	<Tap slot="Key.Q"/>
+	<WaitUntil watch="LaneBattle.ShopItem" equals="1" timeoutFrames="60"/>
+	<Tap slot="Key.F"/>
+	<WaitUntil watch="LaneBattle.PlayerItems" atLeast="1" timeoutFrames="60"/>
+	<Tap slot="Key.P"/>
+	<WaitUntil watch="LaneBattle.ShopOpen" equals="0" timeoutFrames="60"/>
 	<Pass/>
 </Scenario>

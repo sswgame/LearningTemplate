@@ -10,5 +10,8 @@
 	<WaitUntil watch="LaneBattle.AimSlot" equals="5" timeoutFrames="120"/>
 	<Release slot="Key.T"/>
 	<WaitUntil watch="LaneBattle.PlayerCasts" atLeast="1" timeoutWall="30"/>
+	<!-- 가드는 서버가 받아 판정한다. 서버 기록에 들어와야 클라이언트의 판에도 오른다 -->
+	<Tap slot="Key.C"/>
+	<WaitUntil watch="LaneBattle.PlayerGuards" atLeast="1" timeoutWall="30"/>
 	<Pass/>
 </Scenario>
