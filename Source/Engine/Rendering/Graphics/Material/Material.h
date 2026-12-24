@@ -218,9 +218,10 @@ namespace sw
         /** @brief 텍스처 칸 수(텍스처 프로퍼티 수, 칸 상한 `shaderslot::kMaterialTextureCount` 까지)입니다. 셰이더 define `MATERIAL_TEXTURE_COUNT` 의 값이다. */
         uint32 getTextureSlotCount() const;
         /**
-         * @brief 머티리얼 스키마 리플렉션(`reflectMaterialSchema`)을 컴파일하는 define 목록입니다. 텍스처 칸 수(`MATERIAL_TEXTURE_COUNT`) 하나만 든다.
+         * @brief 머티리얼 스키마 리플렉션(`reflectMaterialSchema`)을 컴파일하는 define 목록입니다. 텍스처 칸 수(`MATERIAL_TEXTURE_COUNT`)와 `_alwaysDefines` 입니다.
          * @details 쿠커가 이 목록으로 레이아웃 변형을 굽고 런타임이 같은 목록으로 찾는다. 칸 수가 없으면 웹 머티리얼 셰이더가 #error 로 진다(material_shader.hlsli).
-         *          변형 define 을 모두 넣지 않는 것은 품질 상한이 레이아웃을 흔들고 겹 엽 조합의 G버퍼 #error 가 리플렉션을 막기 때문이다(그 조합은 TestMaterialLibrary 가 데이터로 본다).
+         *          `_alwaysDefines` 는 모든 변형에 붙어 원소 구조체의 칸을 바꾸므로(`MATERIAL_TEAM_MASK` · `MATERIAL_UV_OFFSET`) 빠지면 선언한 프로퍼티가 셰이더에 없다고 나온다.
+         *          품질 · 스위치 define 까지 넣지 않는 것은 품질 상한이 레이아웃을 흔들고 겹 엽 조합의 G버퍼 #error 가 리플렉션을 막기 때문이다(그 조합은 TestMaterialLibrary 가 데이터로 본다).
          */
         vector<string> getShaderLayoutDefines() const;
         /**

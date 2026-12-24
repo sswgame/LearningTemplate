@@ -218,6 +218,9 @@ SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
     // 레이아웃 리플렉션도 같은 칸 수로 컴파일한다(웹 머티리얼 셰이더는 칸 수가 없으면 #error 다).
     SW_EXPECT_EQUAL( size_t( 1 ), textured->getShaderLayoutDefines().size() );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( textured->getShaderLayoutDefines(), expected ) );
+    // 늘 붙는 define 은 원소 구조체의 칸을 바꾸므로(팀 색 마스크 · UV 이동) 레이아웃 리플렉션도 같이 정의한다. 빠지면 선언한 프로퍼티가 셰이더에 없다고 나온다.
+    textured->getPermutations()._listAlwaysDefine.push_back( "MATERIAL_TEAM_MASK" );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( textured->getShaderLayoutDefines(), "MATERIAL_TEAM_MASK" ) );
 
     shared_ptr<Material> plain = Material::create();
     SW_REQUIRE_TRUE( plain->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );

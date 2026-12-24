@@ -113,10 +113,16 @@ namespace sw
                 if ( bSectionRead == false )
                     return; // 빠진 이름 · 머티리얼은 위 읽기가 보고서에 남겼다
                 AppearanceXMLUtil::readNameList( node, "groups", section._listGroup, context );
-                if ( VectorUtil::containsBy<&AppearanceSectionDef::_name>( inoutListSection, section._name ) )
-                    context.addError( "Appearance.SectionInvalid", "%#: visual '%#' part '%#' has a duplicate section '%#'", source._path, visualID.c_str(), partName.c_str(), section._name.c_str() );
+                const bool bMixedWholeMesh = inoutListSection.empty() == false && ( section._name.empty() || inoutListSection.front()._name.empty() );
+                if ( bMixedWholeMesh || VectorUtil::containsBy<&AppearanceSectionDef::_name>( inoutListSection, section._name ) )
+                {
+                    context.addError( "Appearance.SectionInvalid", "%#: visual '%#' part '%#' has a duplicate section '%#' (a section without a name is the whole mesh and must be alone)", source._path, visualID.c_str(),
+                                      partName.c_str(), section._name.c_str() );
+                }
                 else
+                {
                     inoutListSection.push_back( section );
+                }
             }
 
             /** @brief 변형 하나의 자식을 읽는 쪽입니다(표 `XMLElementReadResult::readChildren`). 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
