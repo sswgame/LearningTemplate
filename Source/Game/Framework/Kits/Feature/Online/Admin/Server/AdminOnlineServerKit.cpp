@@ -58,6 +58,15 @@ namespace sw
         /** @brief Operator 가 걸 수 있는 매칭 제한의 최대 시간입니다. 그보다 긴 제한은 Super 의 일이다. */
         PROPERTY( Required, Min = 1, Max = 87600 )
         int32 _operatorMaxMatchBanHours{ 0 };
+        /** @brief 제재 종류별로 걸거나 풀 수 있는 가장 낮은 등급입니다(Support 이상). */
+        PROPERTY( Required )
+        AdminRole _chatMuteRole{ AdminRole::None };
+        PROPERTY( Required )
+        AdminRole _suspendRole{ AdminRole::None };
+        PROPERTY( Required )
+        AdminRole _banRole{ AdminRole::None };
+        PROPERTY( Required )
+        AdminRole _matchBanRole{ AdminRole::None };
         /** @brief Operator 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양입니다(지급, GM 우편은 같은 자산의 첨부 합). 넘는 명령은 거절 감사 줄을 남긴다. */
         PROPERTY( Required, Min = 1, Max = 1000000000 )
         int64 _operatorMaxGrantAmount{ 0 };
@@ -100,6 +109,12 @@ namespace sw
                 _roleLimit._supportMaxSanction             = Duration::fromDays( kitConfig._supportMaxSanctionDays );
                 _roleLimit._operatorMaxSanction            = Duration::fromDays( kitConfig._operatorMaxSanctionDays );
                 _roleLimit._operatorMaxMatchBan            = Duration::fromHours( kitConfig._operatorMaxMatchBanHours );
+                _roleLimit._sanctionRole                   = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
+                    {ServiceSanctionKind::ChatMute, kitConfig._chatMuteRole},
+                    { ServiceSanctionKind::Suspend,  kitConfig._suspendRole},
+                    {     ServiceSanctionKind::Ban,      kitConfig._banRole},
+                    {ServiceSanctionKind::MatchBan, kitConfig._matchBanRole},
+                } );
                 _roleLimit._operatorMaxGrant               = kitConfig._operatorMaxGrantAmount;
                 _roleLimit._superMaxGrant                  = kitConfig._superMaxGrantAmount;
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );

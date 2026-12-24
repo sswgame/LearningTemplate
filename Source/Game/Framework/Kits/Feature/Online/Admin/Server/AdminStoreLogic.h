@@ -50,18 +50,28 @@ namespace sw
         Duration _operatorMaxMatchBan{}; ///< Operator 가 걸 수 있는 매칭 제한의 최대 길이
         int64    _operatorMaxGrant{ 0 }; ///< Operator 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양
         int64    _superMaxGrant{ 0 };    ///< Super 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양
+        /** @brief 제재 종류별 최소 등급입니다. */
+        AdminSanctionRoleTable _sanctionRole{};
 
         /** @brief 상한이 모두 있으면 true 입니다. */
         [[nodiscard]] bool isSet() const
         {
             const bool bLengthSet = _supportMaxSanction > Duration::zero() && _operatorMaxSanction > Duration::zero() && _operatorMaxMatchBan > Duration::zero();
+            for ( const AdminRole role : _sanctionRole )
+            {
+                const bool bCanSanction = AdminRole::Support <= role && role <= AdminRole::Super; // None · Viewer 는 제재하지 않는 등급이다
+                if ( bCanSanction == false )
+                    return false;
+            }
             return bLengthSet && _operatorMaxGrant > 0 && _superMaxGrant > 0;
         }
         /** @brief Super 아래의 @p role 이 걸 수 있는 @p kind 제재의 최대 길이입니다. 걸 수 없는 조합은 0 이다. */
         [[nodiscard]] Duration getMaxSanction( AdminRole role, ServiceSanctionKind kind ) const
         {
+            if ( role < AdminProtocol::getRequiredRole( AdminMethod::SetSanction::kID, kind, _sanctionRole ) )
+                return Duration::zero();
             if ( role == AdminRole::Support )
-                return kind == ServiceSanctionKind::ChatMute ? _supportMaxSanction : Duration::zero();
+                return _supportMaxSanction;
             if ( role != AdminRole::Operator )
                 return Duration::zero();
             return kind == ServiceSanctionKind::MatchBan ? _operatorMaxMatchBan : _operatorMaxSanction;

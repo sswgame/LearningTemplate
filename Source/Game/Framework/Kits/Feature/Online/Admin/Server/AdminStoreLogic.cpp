@@ -657,7 +657,7 @@ namespace sw
         uint64    version = 0;
         if ( readRole( connection, command._adminID, role, version ) != ServiceStoreResult::Ok )
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
-        const AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind );
+        const AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind, command._roleLimit._sanctionRole );
         if ( AdminProtocol::isRoleAllowed( role, required ) == false )
             return AdminStoreLogicInternal::rejectForRole( connection, command, "role", outReply );
         if ( AdminStoreLogicInternal::isWellFormed( command ) == false )

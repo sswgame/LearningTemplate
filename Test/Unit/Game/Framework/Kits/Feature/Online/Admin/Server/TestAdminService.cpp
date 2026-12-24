@@ -41,6 +41,12 @@ namespace
 
     constexpr Duration kSupportMaxSanction  = kDay; ///< 등급별 제재 최대 길이(키트 설정 값)
     constexpr Duration kOperatorMaxSanction = 30 * kDay;
+    constexpr AdminSanctionRoleTable kSanctionRole = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
+        {ServiceSanctionKind::ChatMute,  AdminRole::Support},
+        { ServiceSanctionKind::Suspend, AdminRole::Operator},
+        {     ServiceSanctionKind::Ban,    AdminRole::Super},
+        {ServiceSanctionKind::MatchBan, AdminRole::Operator},
+    } );
     constexpr int64    kOperatorMaxGrant    = 1000; ///< 등급별 지급 최대 양(키트 설정 값)
     constexpr int64    kSuperMaxGrant       = 100000;
 
@@ -233,6 +239,7 @@ namespace
             settings._roleLimit._supportMaxSanction  = kSupportMaxSanction;
             settings._roleLimit._operatorMaxSanction = kOperatorMaxSanction;
             settings._roleLimit._operatorMaxMatchBan = kDay;
+            settings._roleLimit._sanctionRole        = kSanctionRole;
             settings._roleLimit._operatorMaxGrant    = kOperatorMaxGrant;
             settings._roleLimit._superMaxGrant       = kSuperMaxGrant;
             if ( bPorts )
@@ -631,6 +638,7 @@ SW_TEST_CASE( AdminServiceTest, InitializeNeedsSanctionLimits )
     sanctionOnly._roleLimit._supportMaxSanction  = kSupportMaxSanction;
     sanctionOnly._roleLimit._operatorMaxSanction = kOperatorMaxSanction;
     sanctionOnly._roleLimit._operatorMaxMatchBan = kDay;
+    sanctionOnly._roleLimit._sanctionRole        = kSanctionRole;
     SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), sanctionOnly, metricRegistry ) );
 }
 
