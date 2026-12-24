@@ -13,6 +13,9 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="JRPG.Gold" equals="10" timeoutFrames="120"/>
 	<Expect watch="JRPG.Phase" is="Explore"/>
+	<!-- 앞 실행의 챕터 기록을 지운다 — 첫 장의 보스는 hollow_stag -->
+	<DevCommand line="jrpg.resetStory Director"/>
+	<Expect watch="JRPG.Chapters" equals="0"/>
 	<!-- 가방의 장비를 낀다 — 검은 맨 앞 멤버의 무기 칸으로 간다 -->
 	<Expect watch="JRPG.LeaderAttack" equals="80"/>
 	<Action name="JRPG.Equip"/>
@@ -91,6 +94,7 @@
 	<Expect watch="JRPG.CounterCount" equals="1"/>
 	<Expect watch="JRPG.TimedCount" equals="1"/>
 	<ExpectLog id="JRPG.Victory" count="1"/>
+	<Expect watch="JRPG.Chapters" equals="1"/>
 	<Expect watch="JRPG.Gold" equals="46"/>
 	<!-- 결과를 보여 준 뒤 스스로 끝난다 — 돌아올 씬이 없으니(첫 진입) 입구 씬(허브)으로 간다 -->
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>

@@ -544,4 +544,47 @@ SW_TEST_CASE( JRPGGameModeTest, ClassManualIsLearnedAtJoinAndAtClassChange )
     fixture._manager.endPlay();
 }
 
+/** @brief [JRPGGameModeTest] 던전은 하루 횟수를 쓰고 다 쓰면 열리지 않으며, 챕터는 주인공마다 따로 남고 보스는 다음 챕터가 정한다 */
+SW_TEST_CASE( JRPGGameModeTest, DungeonEntriesRunOutAndChaptersStayPerHero )
+{
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *JRPGGameModeComponent::StaticType(), R"(<JRPGGameModeComponent _dungeonPosition="0,0.5">
+  <_storyRules><_listCharacter>
+    <StoryCharacterDef _id="guard"><_listChapter><item>guard_1</item></_listChapter></StoryCharacterDef>
+    <StoryCharacterDef _id="lamp"><_listChapter><item>lamp_1</item></_listChapter></StoryCharacterDef>
+  </_listCharacter></_storyRules>
+  <_listChapter>
+    <JRPGChapterDef _id="guard_1"><_listBoss><item>bramble</item></_listBoss></JRPGChapterDef>
+    <JRPGChapterDef _id="lamp_1"><_listBoss><item>hollow</item></_listBoss></JRPGChapterDef>
+  </_listChapter>
+  <_listDungeon><item>bramble</item><item>bramble</item></_listDungeon>
+  <_dungeonRules><_listAllowance><AllowanceDef _id="jrpg_dungeon" _limit="1" _period="Daily"/></_listAllowance></_dungeonRules>
+</JRPGGameModeComponent>)" )
+                         .isRead() );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getStoryHeroIndex() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getDungeonEntries() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitDungeon() );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getDungeonEntries() );
+    SW_REQUIRE_TRUE( fixture.attackWithAll() );
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() ); // 던전 승리는 판을 끝내지 않는다
+    SW_EXPECT_FALSE( fixture._pGameMode->submitDungeon() );
+    SW_EXPECT_TRUE( fixture._pGameMode->submitNextHero() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getStoryHeroIndex() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitHero( hashed_string( "guard" ) ) );
+    fixture.walkEast( 8 );
+    SW_REQUIRE_TRUE( fixture.attackWithAll() ); // 길 위의 조우
+    fixture.walkEast( 6 );
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getEnemiesAlive() ); // guard 의 장 보스는 가시덤불 하나
+    SW_REQUIRE_TRUE( fixture.attackWithAll() );
+    SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getHeroChapters() );
+    fixture._manager.endPlay();
+}
+
 SW_TEST_FILE_END()

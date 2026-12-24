@@ -27,6 +27,7 @@
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGBattle.h"
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGParty.h"
+#include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGStoryProgress.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
@@ -48,6 +49,18 @@ namespace sw
         Explore = 0, ///< 길을 걷는다
         Battle,      ///< 전투 명령을 기다린다
         Timing       ///< 전투 중 — 타이밍 공격 · 방어의 누름을 받는다
+    };
+
+    /** @brief 챕터 하나의 끝에서 기다리는 보스입니다. 챕터 id 는 `StoryRules` 의 것입니다. */
+    REFLECT()
+    struct SW_KIT_API JRPGChapterDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY()
+        vector<CatalogKey<JRPGEnemyDef>> _listBoss{};
     };
 
     /**
@@ -118,6 +131,25 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "jrpg.shot", Tooltip = "Aimed shot at the given enemy (costs one boost point)" ) bool submitShot( int32 target );
         /** @brief 게이지가 찬 @p memberIndex 가 차례를 쓰지 않고 궁극기를 씁니다. 명령을 고르던 자리는 그대로입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "jrpg.ultimate", Tooltip = "Fire the ultimate of a member whose gauge is full" ) bool submitUltimate( int32 memberIndex, int32 target );
+
+        // ---- 챕터 · 인스턴스 던전 ----
+        /** @brief 걷는 동안 조종하는 주인공을 바꿉니다. 챕터는 주인공마다 따로 남고, 길 끝의 보스는 그 주인공의 다음 챕터가 정합니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "jrpg.hero", Tooltip = "Switch the story hero whose chapter the trail plays" ) bool submitHero( const hashed_string& heroID );
+        /** @brief 다음 주인공으로 바꿉니다(입력용). 주인공이 둘보다 적으면 false 입니다. */
+        [[nodiscard]] bool submitNextHero();
+        /** @brief 던전 문 앞에서 입장 횟수 하나를 써 던전 전투를 엽니다. 횟수가 없거나 문 앞이 아니면 false 입니다. */
+        [[nodiscard]] bool submitDungeon();
+        /** @brief 저장한 챕터 · 입장 기록을 지웁니다(시나리오 · 테스트가 처음 상태에서 시작하게). */
+        FUNCTION( DevCommand = "jrpg.resetStory", Tooltip = "Erase the saved hero chapters and dungeon entries" )
+        void resetStory();
+        /** @brief 조종하는 주인공이 마친 챕터 수입니다. 챕터 규칙이 없으면 0 입니다. */
+        FUNCTION( Watch = "JRPG.Chapters", Tooltip = "Chapters the current story hero finished" )
+        int32 getHeroChapters() const { return _progress._roster.getCompletedCount( _progress._roster.getCurrent() ); }
+        /** @brief 챕터 규칙의 주인공 목록에서 조종하는 주인공의 번호입니다. 없으면 -1 입니다. */
+        FUNCTION( Watch = "JRPG.StoryHero", Tooltip = "Index of the current story hero (-1 = no story)" )
+        int32 getStoryHeroIndex() const;
+        FUNCTION( Watch = "JRPG.DungeonEntries", Tooltip = "Dungeon entries left in this period" )
+        int32 getDungeonEntries() const;
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
@@ -200,8 +232,16 @@ namespace sw
         [[nodiscard]] bool validateSetup() const;
         /** @brief 가방을 열고 씬 데이터의 영웅으로 파티를 만듭니다. 못 만들면 오류를 남기고 빈 값입니다. */
         [[nodiscard]] optional<JRPGParty> makeParty();
-        bool                              isNear( const float2& target ) const;
-        void                              updateExplore( float32 deltaTime );
+        /** @brief 챕터 · 던전 데이터를 봅니다. 모르는 주인공 · 챕터 · 적이거나 던전 횟수 규칙이 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool validateStory() const;
+        /** @brief 계정 진행 파일을 읽고 오늘 날짜로 맞춥니다. 파일이 없으면 처음 상태입니다. */
+        void openProgress();
+        void saveProgress() const;
+        void advanceDungeonDay();
+        /** @brief 길 끝의 보스입니다. 챕터 규칙이 있으면 조종 주인공의 다음 챕터(다 마쳤으면 마지막 챕터)의 것입니다. */
+        const vector<CatalogKey<JRPGEnemyDef>>& findTrailBoss() const;
+        bool                                    isNear( const float2& target ) const;
+        void                                    updateExplore( float32 deltaTime );
         /** @brief 자동 플레이 — 장비를 끼고, 쉼터를 지나며 쉬고, 길 끝으로 걷고, 첫 산 적을 공격하고, 누를 때에 누릅니다. */
         void updateAutoPlay();
         /** @brief 가방에서 지금 낄 수 있는 첫 장비(가방 칸)와 낄 멤버입니다. 없으면 false 입니다. */
@@ -234,6 +274,16 @@ namespace sw
         CatalogKey<JRPGAreaDef> _area{};
         PROPERTY( Category = "Trail", DisplayName = "Boss", Tooltip = "Enemy ids (catalog) waiting at the goal" )
         vector<CatalogKey<JRPGEnemyDef>> _listBoss{};
+        PROPERTY( Category = "Story", DisplayName = "Story", Tooltip = "Chapters of each hero (class id); empty = every trail ends at Boss" )
+        StoryRules _storyRules{};
+        PROPERTY( Category = "Story", DisplayName = "Chapter Bosses", Tooltip = "Boss waiting at the goal for each story chapter" )
+        vector<JRPGChapterDef> _listChapter{};
+        PROPERTY( Category = "Dungeon", DisplayName = "Dungeon Enemies", Tooltip = "Enemy ids of the instance dungeon; empty = no dungeon gate" )
+        vector<CatalogKey<JRPGEnemyDef>> _listDungeon{};
+        PROPERTY( Category = "Dungeon", DisplayName = "Dungeon Gate", Tooltip = "Absolute ground-plane position (X, Z) of the dungeon gate" )
+        float2 _dungeonPosition{ 0.0f, -2.0f };
+        PROPERTY( Category = "Dungeon", DisplayName = "Entry Rules", Tooltip = "Allowance 'jrpg_dungeon' limits how often the dungeon opens in a day or week" )
+        LiveProgressRules _dungeonRules{};
         PROPERTY( Category = "Trail", DisplayName = "Start", Tooltip = "Absolute ground-plane position (X, Z) the party starts at" )
         float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Trail", DisplayName = "Goal", Tooltip = "Absolute ground-plane position (X, Z) of the boss" )
@@ -313,6 +363,8 @@ namespace sw
         vector<JRPGPartyEvent> _listPartyEvent;
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
+        PROPERTY( Transient )
+        JRPGStoryProgress _progress{}; ///< 계정 진행 — 씬 상태가 아니라 진행 파일이 정본이다
         PROPERTY( Transient )
         float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         PROPERTY( RuntimeState )

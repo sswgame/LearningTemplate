@@ -93,6 +93,7 @@
 					                       _restClass="ember_sage"
 					                       _combo="lantern_cinder"
 					                       _classChangeLevel="1"
+					                       _dungeonPosition="0,-0.8"
 					                       _resultHold="3" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
 						<_walkSettings _moveSpeed="4" _min="-1,-2.5" _max="13,2.5" />
 						<_battleSettings _boostMax="3" _gaugeMax="100" _gaugePerHit="100" />
@@ -143,6 +144,52 @@
 						<_listBoss>
 							<item>hollow_stag</item>
 						</_listBoss>
+						<!-- 주인공별 장: 길 끝의 보스는 조종하는 주인공의 다음 장이 정한다. 마친 장은 계정 진행 파일에 남는다. -->
+						<_storyRules>
+							<_listCharacter>
+								<StoryCharacterDef _id="lantern_guard">
+									<_listChapter>
+										<item>guard_stag</item>
+										<item>guard_moths</item>
+									</_listChapter>
+								</StoryCharacterDef>
+								<StoryCharacterDef _id="wick_mage">
+									<_listChapter>
+										<item>mage_moths</item>
+									</_listChapter>
+								</StoryCharacterDef>
+							</_listCharacter>
+						</_storyRules>
+						<_listChapter>
+							<JRPGChapterDef _id="guard_stag">
+								<_listBoss>
+									<item>hollow_stag</item>
+								</_listBoss>
+							</JRPGChapterDef>
+							<JRPGChapterDef _id="guard_moths">
+								<_listBoss>
+									<item>dusk_moth</item>
+									<item>dusk_moth</item>
+									<item>hollow_stag</item>
+								</_listBoss>
+							</JRPGChapterDef>
+							<JRPGChapterDef _id="mage_moths">
+								<_listBoss>
+									<item>dusk_moth</item>
+									<item>dusk_moth</item>
+								</_listBoss>
+							</JRPGChapterDef>
+						</_listChapter>
+						<!-- 던전 문(출발점 옆): 하루 한 번 -->
+						<_listDungeon>
+							<item>dusk_moth</item>
+							<item>dusk_moth</item>
+						</_listDungeon>
+						<_dungeonRules _resetHour="20">
+							<_listAllowance>
+								<AllowanceDef _id="jrpg_dungeon" _limit="1" _period="Daily" />
+							</_listAllowance>
+						</_dungeonRules>
 					</JRPGGameModeComponent>
 					<JRPGAvatarComponent _localID="17968816519372616228"
 					                     _moveAction="Move"
@@ -156,6 +203,8 @@
 					                     _restAction="JRPG.Rest"
 					                     _equipAction="JRPG.Equip"
 					                     _classChangeAction="JRPG.ClassChange"
+					                     _heroAction="JRPG.Hero"
+					                     _dungeonAction="JRPG.Dungeon"
 					                     _boostAction="JRPG.Boost"
 					                     _shotAction="JRPG.Shot"
 					                     _ultimateAction="JRPG.Ultimate"
