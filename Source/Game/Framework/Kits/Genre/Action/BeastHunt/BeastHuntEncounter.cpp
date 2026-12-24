@@ -735,7 +735,7 @@ namespace sw
         AreaShape                  shape;
         shape._kind          = AreaShapeKind::Sector;
         shape._radius        = attack._reach + Internal::kQuarryRadius;
-        shape._halfAngle     = Radians::fromDegrees( attack._halfAngle );
+        shape._halfAngle     = attack._halfAngle;
         const float32 damage = attack._damage * _rage.getDamageScale( def._rage );
         const float2  right  = Internal::computeRight( _quarryFacing );
         const auto    isHit  = [this, &shape, &right]( const float2& point )

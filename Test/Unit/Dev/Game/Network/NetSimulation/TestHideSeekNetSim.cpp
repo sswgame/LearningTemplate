@@ -93,6 +93,9 @@ SW_TEST_CASE( HideSeekNetSimTest, RemoteBrushReachesItsSeatAfterAPlayerLeaves, .
     constexpr uint32 kWarmUpTicks      = 20;
     constexpr uint32 kPaintTickLimit   = 300;
 
+    SW_EXPECT_LOG( "Control.IntentButtonNotInInputMap" ); // 클라이언트의 감독이 플레이어 조종자에게 폰을 쥐이는데 테스트에는 입력 맵이 없다
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
+
     HideSeekNetSimGame game;
     NetSimHarness      harness;
     SceneSubsystem&    sceneManager = game::getSubsystem<SceneSubsystem>();

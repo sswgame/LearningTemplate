@@ -174,11 +174,14 @@ SW_TEST_CASE( SeaVoyageSimTest, LargerCrewRaidsPlayerDeck )
     ship._crewDamage       = 30.0f;
     sw::SeaShipDef raider  = ship;
     raider._crewHealth     = 5.0f;
-    raider._closeInDelay   = sw::Duration::fromMilliseconds( 100 );
+    raider._closeInDelay   = sw::Duration::fromMilliseconds( 50 );
     raider._crewDamage     = 1.0f;
     raider._cannonsPerSide = 0;
     sw::SeaVoyageSim sim;
     sim.initialize( ship, raider, {} );
+    // 멀리 둔 채 교전 시간을 보낸 뒤 붙인다 — 붙으러 오기 전에 갈고리 거리 안이면 내가 건너간다
+    sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
+    sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
     sim.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 4.0f, 0.0f ) );
     sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
     SW_REQUIRE_TRUE( sim.isRaided() );
@@ -315,6 +318,9 @@ SW_TEST_CASE( SeaVoyageSimTest, DeckVelocityIgnoresShipSpeed )
     sw::SeaVoyageSim moving;
     still.initialize( ship, ship, {} );
     moving.initialize( ship, ship, {} );
+    // 처음 두 배는 같은 자리라 적선을 멀리 둔다(붙어 있으면 승선한다)
+    still.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
+    moving.setPose( sw::SeaVoyageSim::kEnemyShip, SeaVoyageTestInternal::makePose( 500.0f, 0.0f ) );
     sw::SeaPose fast = SeaVoyageTestInternal::makePose( 0.0f, 0.0f );
     fast._speed      = 5.0f;
     moving.setPose( sw::SeaVoyageSim::kPlayerShip, fast );

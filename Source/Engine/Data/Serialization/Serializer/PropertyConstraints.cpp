@@ -133,7 +133,7 @@ namespace sw
                     const bool      bNumberRange = pElement == nullptr && prop._metadata->hasAllowedRange();
                     if ( pElement == nullptr && bNumberRange == false )
                         return true;
-                    const PropertyAllowedRange range          = bNumberRange ? prop._metadata->computeAllowedRange( pInstance ) : PropertyAllowedRange{};
+                    const PropertyAllowedRange range          = bNumberRange ? prop.computeAllowedRange( pInstance ) : PropertyAllowedRange{};
                     const ReflectBuiltinIndex  elementBuiltin = prop.resolveElementFacts( context.getTypeRegistry() )._builtinIndex; // 칸마다 한 번
                     const size_t               elementCount   = pSequence->getSize( pValue );
                     for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
@@ -160,7 +160,7 @@ namespace sw
                 {
                     if ( prop._metadata->hasAllowedRange() == false )
                         return true;
-                    return validateValueRange<kCollect>( path, prop, builtinIndex, ValueAddress{ pValue }, prop._metadata->computeAllowedRange( pInstance ), pOutListError );
+                    return validateValueRange<kCollect>( path, prop, builtinIndex, ValueAddress{ pValue }, prop.computeAllowedRange( pInstance ), pOutListError );
                 }
                 const TypeInfo* pNested = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
                 return pNested == nullptr || validateTypeRanges<kCollect>( *pNested, pValue, path, pOutListError, pListRestored );

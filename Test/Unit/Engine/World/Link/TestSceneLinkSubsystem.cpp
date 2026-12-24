@@ -313,12 +313,14 @@ SW_TEST_CASE( SceneLinkSubsystemTest, DeclaredWorldScaleFollowsTheSubLevel )
 
     links.setWorldTimeScale( "Domain_1", 0.5f );
     Util::step( scene );
+    objects.getTimeClocks().beginFrame( GameSeconds{ 0.0f } ); // 배속은 프레임을 열 때 셈한다
     SW_EXPECT_NEAR( 0.5f, pViewer->computeTimeScale(), 1.0e-3f );
 
     SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Domain_1" ) );
     SceneWorldMemberComponent::assign( *pViewer, "" );
     Util::step( scene );
     Util::step( scene );
+    objects.getTimeClocks().beginFrame( GameSeconds{ 0.0f } );
     SW_EXPECT_NEAR( 1.0f, pViewer->computeTimeScale(), 1.0e-3f );
 }
 
@@ -510,6 +512,7 @@ SW_TEST_CASE( SceneLinkSubsystemTest, FailedWorldDropsPendingCrossing )
 {
     SW_EXPECT_LOG( "Scene.FileNotFound" );
     SW_EXPECT_LOG( "SceneSubLevels.SceneNotLoaded" );
+    SW_EXPECT_LOG( "SceneLinks.CrossingDropped" );
     const test::ScopedScratchDomain          domain;
     const test::ScopedDeterministicRunPolicy finishJobs{ true };
     Util::writeScenes( domain, "Loading", "missing.scene.xml" );

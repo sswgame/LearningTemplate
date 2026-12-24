@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -128,7 +129,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _innerRadius{ 0.0f };
         PROPERTY( Min = 1.0, Max = 180.0 )
-        float32 _halfAngle{ 45.0f }; ///< 부채꼴 반각(도)
+        Radians _halfAngle{ Radians::fromDegrees( 45.0f ) }; ///< 부채꼴 반각
         PROPERTY( Min = 0.1 )
         float32 _width{ 2.0f };
         PROPERTY( Min = 0.1, Units = s )

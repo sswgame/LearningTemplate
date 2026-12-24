@@ -700,6 +700,7 @@ SW_TEST_CASE( RTSSimulationTest, SpeedScaleKeepsStepRatio )
 /** @brief [RTSSimulationTest] 규칙(`<Rules>`) 없는 유닛 카탈로그는 로드가 실패하고, 칸이 빠진 규칙 줄도 거절된다 — 월드가 C++ 기본값으로 열리지 않는다(감사 K-4) */
 SW_TEST_CASE( RTSSimulationTest, CatalogWithoutRulesIsRefused )
 {
+    SW_EXPECT_LOG( "RTSCatalog.ResourceUnknown" );
     SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     sw::RTSCatalog bare;
@@ -930,6 +931,7 @@ SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
   <Unit id="weapons" name="weapons" kind="Research" producedBy="hall" buildTime="2" damageBonus="2" armorBonus="1" affects="marine" cost="Minerals:100"/>
   <Unit id="castle_age" name="castle_age" kind="Research" producedBy="hall" buildTime="2" age="true" cost="Minerals:100"/>
   <Unit id="protoss" name="protoss" kind="Research" speedBonus="0.5" cost="Minerals:50"/>
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>
 </RTSCatalog>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kTechXML, "RTSSimulationTest" ) );
@@ -969,6 +971,7 @@ SW_TEST_CASE( RTSSimulationTest, PowerGatesSuperweaponCharge )
   <Unit id="silo" name="silo" kind="Building" hp="800" footprint="2" power="-60" blastDamage="100" blastRadius="3" chargeTime="1" producedBy="worker" cost="Minerals:50"/>
   <Unit id="plant" name="plant" kind="Building" hp="500" footprint="2" power="100" producedBy="worker" cost="Minerals:50"/>
   <Unit id="marine" name="marine" hp="40" speed="2" producedBy="silo" cost="Minerals:50"/>
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>
 </RTSCatalog>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSiloXML, "RTSSimulationTest" ) );
@@ -1008,6 +1011,7 @@ SW_TEST_CASE( RTSSimulationTest, PatrolFormationAndSingleHero )
   <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="3" provides="20" producedBy="worker" cost="Minerals:50"/>
   <Unit id="hero" name="hero" hero="true" hp="100" speed="4" producedBy="hall" buildTime="1" cost="Minerals:50"/>
   <Unit id="scout" name="scout" hp="40" speed="4" producedBy="hall" cost="Minerals:50"/>
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>
 </RTSCatalog>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kOrderXML, "RTSSimulationTest" ) );
@@ -1048,6 +1052,7 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
   <Unit id="dummy" name="dummy" hp="400" speed="1" producedBy="bunker" cost="Minerals:50"/>
   <Unit id="gate" name="gate" kind="Building" wall="true" gate="true" hp="600" footprint="2" producedBy="worker" cost="Minerals:50"/>
   <Unit id="wall" name="wall" kind="Building" wall="true" hp="400" footprint="1" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>
 </RTSCatalog>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kHoldXML, "RTSSimulationTest" ) );
@@ -1115,6 +1120,7 @@ SW_TEST_CASE( RTSSimulationTest, AttackersBreakTheBlockingWall )
   <Unit id="hall" name="hall" kind="Building" hp="200" footprint="2" producedBy="worker" cost="Minerals:50"/>
   <Unit id="wall" name="wall" kind="Building" wall="true" hp="40" footprint="1" producedBy="worker" cost="Minerals:50"/>
   <Unit id="fighter" name="fighter" hp="400" speed="3" damage="20" range="1" cooldown="0.5" sight="10" producedBy="hall" cost="Minerals:50"/>
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>
 </RTSCatalog>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWallXML, "RTSSimulationTest" ) );
@@ -1150,6 +1156,7 @@ SW_TEST_CASE( RTSSimulationTest, CaptureAndInfiltrate )
   <Unit id="trooper" name="trooper" hp="40" speed="3" producedBy="hall" buildTime="30" supply="1" cost="Minerals:50"/>
   <Unit id="engineer" name="engineer" infantry="true" capturer="true" hp="40" speed="3" producedBy="hall" cost="Minerals:50"/>
   <Unit id="spy" name="spy" infantry="true" spy="true" hp="30" speed="3" producedBy="hall" cost="Minerals:50"/>
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>
 </RTSCatalog>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSpyXML, "RTSSimulationTest" ) );

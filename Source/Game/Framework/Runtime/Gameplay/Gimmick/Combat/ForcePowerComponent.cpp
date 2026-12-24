@@ -42,7 +42,7 @@ namespace sw
             return false;
         const float3  origin  = pScene->getWorldPosition();
         const float3  forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalize();
-        const float32 cosHalf = MathUtil::cos( MathUtil::toRadian( _halfAngle ) );
+        const float32 cosHalf = MathUtil::cos( _halfAngle.radians() );
         TagProximity::collectWithin( *pManager, _targetTags, getOwner(), _range, _listTagged );
         int32 moved = 0;
         for ( GameObject* const pObject : _listTagged )

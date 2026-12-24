@@ -10,7 +10,6 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -43,7 +42,7 @@ namespace sw
         float32 getRopeLength() const { return _startLength + _paidOut; }
         /** @brief 갈고리에 걸린 물건이 있으면 true 입니다. */
         FUNCTION( Watch = "Winch.Hooked", Tooltip = "1 while a body hangs on the hook" )
-        bool isHooked() const { return _hooked.isValid(); }
+        bool isHooked() const { return _hookedObjectID != 0; }
         /**
          * @brief 걸린 것이 없으면 `_hookRange` 안의 가장 가까운 동적 강체를 걸고, 있으면 놓습니다. 씬 계층을 바꾸므로 게임 스레드의 틱 밖에서 부릅니다.
          * @details 부모가 있는 물건, 이미 로프의 짐이 있는 윈치, 닿지 않는 거리(`_hookRange` · `_maxLength`)는 false 입니다.
@@ -71,8 +70,8 @@ namespace sw
 
         PROPERTY( RuntimeState )
         float32 _paidOut{ 0.0f };
-        PROPERTY( RuntimeState )
-        GameObjectHandle _hooked{};
+        PROPERTY( CustomState )
+        uint64 _hookedObjectID{ 0 }; ///< 갈고리에 걸린 오브젝트(0 은 없음). 손 본문이 지금 id 로 옮겨 싣는다
         PROPERTY( Transient )
         float32 _pendingSeconds;
     };

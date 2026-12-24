@@ -89,6 +89,7 @@ namespace sw
 
 namespace sw
 {
+    struct PropertyAllowedRange;
     struct PropertyDesc;
     struct PropertyValueBindings;
     struct ReflectValueFacts;
@@ -381,6 +382,9 @@ namespace sw
          * @return 수가 아니거나 그 형식이 담지 못하는 값이면 false(@p pValue 는 그대로)
          */
         [[nodiscard]] bool writeNumber( ReflectBuiltinIndex builtinIndex, void* pValue, float64 value ) const;
+
+        /** @brief 이 칸의 허용 범위입니다(`PropertyMetadata::computeAllowedRange`). 시간 길이 칸의 숫자 경계는 적은 글의 값으로 되살립니다. */
+        [[nodiscard]] PropertyAllowedRange computeAllowedRange( const void* pOwner ) const noexcept;
 
         /** @brief 범위(Min · Max)와 견주는 성분 수의 상한입니다(float4 · quaternion). */
         static constexpr uint8 kMaxRangeComponentCount = 4;

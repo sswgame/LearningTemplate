@@ -122,6 +122,8 @@ SW_TEST_CASE( CaseComponentsTest, MindLockTicAndShout )
 /** @brief [CaseComponentsTest] 흔적이 없는 버릇 · 개정 없는 숨은 면은 읽기 오류다 */
 SW_TEST_CASE( CaseComponentsTest, RejectsBrokenCaseData )
 {
+    SW_EXPECT_LOG( "Dialogue.EvidenceDetailInvalid" );
+    SW_EXPECT_LOG( "Dialogue.TicInvalid" );
     DialogueGraphAsset asset = makeCase();
     asset._listEvidence.front()._detailRevision = 5;
     DialogueGraphAsset loaded{};

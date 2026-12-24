@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/World/Object/Component/Component.h"
@@ -47,7 +48,7 @@ namespace sw
         PROPERTY( Category = "Force", DisplayName = "Range", Min = 0.0, Units = m )
         float32 _range{ 6.0f };
         PROPERTY( Category = "Force", DisplayName = "Half Angle", Min = 0.0, Max = 180.0, Tooltip = "Half angle of the cone in degrees" )
-        float32 _halfAngle{ 45.0f };
+        Radians _halfAngle{ Radians::fromDegrees( 45.0f ) };
         PROPERTY( Category = "Force", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
         float32 _speed{ 8.0f };
         PROPERTY( Category = "Force", DisplayName = "Target Tags" )

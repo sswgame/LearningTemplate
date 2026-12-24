@@ -52,7 +52,7 @@ namespace
             </CustomizationSchemaCatalog>)",
                                                                    "test" ) );
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<SkinLayerCatalog>
-                <SkinLayer id="rose" category="Tattoo" mask="rose.mask" placeable="true"/>
+                <SkinLayer id="rose" category="Tattoo" mask="rose.dds" placeable="true"/>
             </SkinLayerCatalog>)",
                                                                    "test" ) );
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CharacterAppearanceCatalog>

@@ -73,7 +73,7 @@ namespace
   <Weather id="Rain" boost="Water" weaken="Fire" turns="2"/>
   <Weather id="Sand" chip="16" immune="Rock" turns="5"/>
   <StatusImmunity status="Burn" types="Fire"/>
-  <Species id="flamo" name="Flamo" eggGroups="Field" types="Fire"stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" catchRate="255" baseExp="70">
+  <Species id="flamo" name="Flamo" eggGroups="Field" types="Fire" stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" catchRate="255" baseExp="70">
     <Learn level="1" move="strike"/><Learn level="3" move="growl"/><Evolve to="flamor" level="3"/><Evolve to="flamox" item="stone"/>
   </Species>
   <Trait id="veil" effect="TypeImmunity" type="Fire"/>
@@ -81,7 +81,7 @@ namespace
   <Trait id="snack" effect="EndOfRoundHeal" value="16" item="true"/>
   <Trait id="berry" effect="LowHPHeal" value="4" item="true"/>
   <Species id="warded" name="Warded" types="Normal" stats="50 50 50 50 50 50" trait="veil"/>
-  <Species id="flamor" name="Flamor" eggGroups="Field"types="Fire" stats="80 80 80 80 80 80"/>
+  <Species id="flamor" name="Flamor" eggGroups="Field" types="Fire" stats="80 80 80 80 80 80"/>
   <Species id="flamox" name="Flamox" types="Fire,Rock" stats="60 60 60 60 60 60"/>
   <Species id="pal" name="Pal" types="Normal" stats="50 50 50 50 50 50"><Evolve to="flamor" friendship="220"/></Species>
   <Species id="normie" name="Normie" types="Normal" stats="50 50 50 50 50 50" evYield="0 2 0 0 0 1" baseExp="70">

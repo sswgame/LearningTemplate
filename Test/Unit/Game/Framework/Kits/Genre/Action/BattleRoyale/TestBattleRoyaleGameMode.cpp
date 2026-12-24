@@ -449,6 +449,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DeadPlayerUsePicksTheNextPerson )
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
     SW_EXPECT_EQUAL( BattleRoyaleGameModeComponent::kPlayer, test._pGameMode->getCameraPerson() );
+    SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Battle ) ); // 모두 내리기 전에는 판이 피해를 받지 않는다
     BattleRoyaleMatch& match = test::reflectedField<sw::optional<BattleRoyaleMatch>>( *test._pGameMode, "_match" ).value();
     (void)match.applyDamage( BattleRoyaleGameModeComponent::kPlayer, 1, 1000.0f, BattleRoyaleHitZone::Limb );
 

@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/Radians.h"
 
 #include "Engine/World/Object/Component/Component.h"
 
@@ -70,9 +71,9 @@ namespace sw
         PROPERTY( Category = "Aim Assist", DisplayName = "Max Distance", Tooltip = "Targets farther than this are ignored", Min = 1.0, Units = m )
         float32 _maxDistance{ 40.0f };
         PROPERTY( Category = "Aim Assist", DisplayName = "Acquire Angle", Tooltip = "Degrees from the screen center a new target may be", Min = 1.0, Max = 90.0 )
-        float32 _acquireAngle{ 20.0f };
+        Radians _acquireAngle{ Radians::fromDegrees( 20.0f ) };
         PROPERTY( Category = "Aim Assist", DisplayName = "Release Angle", Tooltip = "Degrees of turning away that drop the held target", Min = 1.0, Max = 180.0 )
-        float32 _releaseAngle{ 35.0f };
+        Radians _releaseAngle{ Radians::fromDegrees( 35.0f ) };
         PROPERTY( Category = "Aim Assist", DisplayName = "Center Weight", Tooltip = "How much the screen center counts against distance when picking", Min = 0.0 )
         float32 _centerWeight{ 3.0f };
         PROPERTY( Category = "Aim Assist", DisplayName = "Pull Rate", Tooltip = "Radians per second the view is pulled toward the target (0: selection only)", Min = 0.0 )

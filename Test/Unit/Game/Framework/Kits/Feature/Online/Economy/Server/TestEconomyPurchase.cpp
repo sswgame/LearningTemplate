@@ -419,6 +419,7 @@ SW_TEST_CASE( EconomyPurchaseTest, RandomOfferRollsOnceAndDisclosesTheSameTable 
 /** @brief [EconomyPurchaseTest] 확률 항목은 화폐 상품 · 한 번에 하나만이고, `period` 는 `limit` 이 있어야 한다 */
 SW_TEST_CASE( EconomyPurchaseTest, BadRandomAndPeriodOffersAreRefused )
 {
+    SW_EXPECT_LOG( "OfferCatalog.OfferMalformedNeedsGrants" );
     OfferCatalog offers;
     SW_EXPECT_FALSE( offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="box" maxCount="5"><Price asset="cur.gold" amount="1"/><Drop asset="item.hat" amount="1" weight="1"/></Offer></OfferCatalog>)", "test" ) );
     OfferCatalog store;
@@ -430,6 +431,7 @@ SW_TEST_CASE( EconomyPurchaseTest, BadRandomAndPeriodOffersAreRefused )
 /** @brief [EconomyPurchaseTest] 환불 기한 · 선물은 화폐를 주는 상품과 확률 상품에 붙지 못한다(선물이 현금 거래가 되고, 확률 결과를 되물린다) */
 SW_TEST_CASE( EconomyPurchaseTest, ShopOnlyAttributesAreRefusedWhereTheyWouldBeAbused )
 {
+    SW_EXPECT_LOG( "OfferCatalog.OfferMalformedNeedsGrants" );
     OfferCatalog currencyGift;
     SW_EXPECT_FALSE( currencyGift.loadFromDetachedText( R"(<OfferCatalog><Offer id="a" giftable="true"><Price asset="cur.gem_paid" amount="1"/><Grant asset="cur.gold" amount="1"/></Offer></OfferCatalog>)", "test" ) );
     OfferCatalog randomRefund;

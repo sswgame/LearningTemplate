@@ -1897,8 +1897,8 @@ SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesBrokenTimes )
     sw::Archive written;
     _race.writeState( written );
     const sw::vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
-    // 리플렉션 머리 뒤: 경기 걸음(8) 들어온 수(4), 이어서 최고 기록 · 첫 결승의 원소 수(uint32, 아직 둘 다 0)
-    const size_t bestLapCountAt     = sw::StateIO::kReflectedHeaderBytes + sizeof( uint64 ) + sizeof( int32 );
+    // 리플렉션 머리 뒤: 경기 걸음(8) 들어온 수 · 탈락 수 · 탈락 인원 · 탈락 단계(4 씩), 이어서 최고 기록 · 첫 결승의 원소 수(uint32, 아직 둘 다 0)
+    const size_t bestLapCountAt     = sw::StateIO::kReflectedHeaderBytes + sizeof( uint64 ) + 4 * sizeof( int32 );
     const size_t firstFinishCountAt = bestLapCountAt + sizeof( uint32 );
     const auto   readCount          = [&bytes]( size_t countAt )
     {

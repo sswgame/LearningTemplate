@@ -9,6 +9,7 @@
 #include "Core/ReflectionSchema/ReflectUnit.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringUtil.h"
 
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
@@ -18,6 +19,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeRegistry.h"
+
+#include <charconv>
 
 /**
  * @file PropertyInfo.cpp
@@ -113,6 +116,28 @@ namespace sw
         const hashed_string& durationName = ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<Duration>::kIndex );
         const bool           bDuration    = _bIsContainer == SW_TRUE ? _container._elementTypeName == durationName : _typeName == durationName;
         return bDuration ? ReflectUnit::getNanosecondsOf( _metadata->_unit ) : 0;
+    }
+
+    PropertyAllowedRange PropertyInfo::computeAllowedRange( const void* pOwner ) const noexcept
+    {
+        PropertyAllowedRange range = _metadata->computeAllowedRange( pOwner );
+        if ( getDurationKeyUnit() == 0 )
+            return range;
+        // 숫자 경계는 float32 로 보관하는데 시간 길이는 칸 단위의 float64 로 견준다. 적은 글(0.1)을 되살려야 경계와 같은 값이 밖이 되지 않는다.
+        const auto restoreWritten = []( const float32 bound )
+        {
+            utf8       arrText[constant::buffer::kMax64]{};
+            const auto written = std::to_chars( arrText, arrText + sizeof( arrText ), bound ); // float32 의 가장 짧은 표기는 15 자를 넘지 않는다
+            float64    value   = static_cast<float64>( bound );
+            const bool bParsed = StringUtil::parseDouble( string_view{ arrText, static_cast<size_t>( written.ptr - arrText ) }, value );
+            SW_ASSERT( bParsed );
+            return value;
+        };
+        if ( _metadata->_pReadMinRange == nullptr && range._bHasMin )
+            range._min = restoreWritten( _metadata->_minRange );
+        if ( _metadata->_pReadMaxRange == nullptr && range._bHasMax )
+            range._max = restoreWritten( _metadata->_maxRange );
+        return range;
     }
 
     bool PropertyInfo::isNumber( const ReflectBuiltinIndex builtinIndex ) const
@@ -212,7 +237,11 @@ namespace sw
         if ( count == 0 )
             return 0;
         if ( isNumber( builtinIndex ) )
-            return readNumber( builtinIndex, pValue, outArrComponent[0] ) ? uint8{ 1 } : uint8{ 0 };
+        {
+            if ( readNumber( builtinIndex, pValue, outArrComponent[0] ) == false )
+                return 0;
+            return 1;
+        }
         switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
         {
             case ReflectBuiltinLayout::Ticks:
