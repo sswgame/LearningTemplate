@@ -4,6 +4,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -176,6 +177,34 @@ SW_TEST_CASE( GameModeViewTest, RecordedCursorCommandsReplayTheSameState )
     SW_EXPECT_TRUE( recordedWorld._pGameMode->_listScore == replayedWorld._pGameMode->_listScore );
     SW_EXPECT_EQUAL( ControlSystem::computeStateHash( recordedWorld._manager ), ControlSystem::computeStateHash( replayedWorld._manager ) );
     SW_EXPECT_TRUE( ControlSystem::computeStateHash( recordedWorld._manager ) != ControlSystem::computeStateHash( idleWorld._manager ) ); // 해시가 디렉터 상태를 덮는다
+}
+
+/** @brief [GameModeViewTest] 발동 액션이 누름 비트 수(32)보다 많아도(RTS 45) 칸을 받고, 그 칸의 발동이 파일을 거쳐 같은 답을 낸다 */
+SW_TEST_CASE( GameModeViewTest, MoreEventActionsThanButtonBitsKeepTheirSlots )
+{
+    static constexpr int32 kActionCount  = 45;
+    static constexpr int32 kPressedIndex = 40;
+    CursorCommandWorld     world;
+
+    ControlIntent source;
+    SW_REQUIRE_TRUE( source.addTrigger( kPressedIndex, 0.0f, 0.0f, ControlViewTick::makePresent() ) );
+    ControlIntent recorded;
+    {
+        const GameModeInput input( source, recorded, nullptr, world._manager, 0 );
+        for ( int32 actionIndex = 0; actionIndex < kActionCount; ++actionIndex )
+        {
+            fixed_string<32> name;
+            formatstring( name, "Action%#", actionIndex );
+            SW_EXPECT_EQUAL( actionIndex == kPressedIndex, input.wasActionTriggered( hashed_string( name.c_str() ) ) );
+        }
+    }
+
+    BitWriter writer;
+    SW_REQUIRE_TRUE( recorded.write( writer ) );
+    BitReader     reader( writer.getBytes().data(), writer.getByteCount() );
+    ControlIntent replayed;
+    SW_REQUIRE_TRUE( replayed.read( reader ) );
+    SW_EXPECT_TRUE( replayed.wasTriggered( kPressedIndex ) );
 }
 
 SW_TEST_FILE_END()

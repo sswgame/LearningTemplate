@@ -1,7 +1,12 @@
 // AnimatorSpawnStateResetTest — 풀 반환(`SkeletalAnimatorComponent::resetToSpawnState`): 게임플레이가 쓴 파라미터(쓰러짐 · 트리거)가 걷혀 갓 스폰한 애니메이터와 같다(nogpu, 시작 전).
 #include "pch.h"
 
+#include "Engine/Animation/AnimationClip.h"
+#include "Engine/Animation/Component/PlanarSkinComponent.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -42,6 +47,43 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, DeadParametersAreCleared )
     SW_EXPECT_NEAR( 1.0f, pAnimator->getParameters().get( kMove ), 1.0e-6f ); // 선언의 기본값으로 돌아간다
     SW_EXPECT_TRUE( pAnimator->getCurrentStateName() == pFresh->getCurrentStateName() );
     SW_EXPECT_NEAR( pFresh->getStateTime(), pAnimator->getStateTime(), 1.0e-6f );
+}
+
+/** @brief [AnimatorSpawnStateResetTest] 코드가 거는 클립(`setClip`)만 쓰는 애니메이터는 클립이 시작 뒤에 걸려도 저장한 시각에서 잇는다(2D 골격의 세이브 복원) */
+SW_TEST_CASE( AnimatorSpawnStateResetTest, RuntimeClipPlaybackRestoresWhenTheClipArrives )
+{
+    const hashed_string        name( "Sway" );
+    const shared_ptr<Skeleton> skeleton = PlanarSkinComponent::makeSkeleton( 2.0f, 4u );
+    SW_REQUIRE_TRUE( skeleton != nullptr );
+    const vector<PlanarSkinKey> listKey = {
+        {0.0f,  0.0f},
+        {2.0f, 20.0f}
+    };
+    const shared_ptr<AnimationClip> clip = PlanarSkinComponent::makeClip( *skeleton, listKey, Duration::zero() );
+    SW_REQUIRE_TRUE( clip != nullptr );
+
+    vector<uint8> bytes;
+    {
+        GameObjectManager          manager;
+        SkeletalAnimatorComponent* pSaved = manager.createGameObject( hashed_string( "Saved" ) )->addComponent<SkeletalAnimatorComponent>();
+        SW_REQUIRE_TRUE( pSaved != nullptr );
+        pSaved->setClip( name, clip );
+        pSaved->setInitialState( "Sway" );
+        pSaved->setInitialTime( 0.5f );
+        manager.beginPlay();
+        SW_REQUIRE_TRUE( StateIO::writeBytes( *pSaved, bytes ) );
+        manager.endPlay();
+    }
+
+    GameObjectManager          manager;
+    SkeletalAnimatorComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<SkeletalAnimatorComponent>();
+    SW_REQUIRE_TRUE( pRestored != nullptr );
+    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
+    manager.beginPlay(); // 클립을 거는 쪽보다 먼저 시작한다
+    pRestored->setClip( name, clip );
+    SW_EXPECT_TRUE( pRestored->getCurrentStateName() == name );
+    SW_EXPECT_NEAR( 0.5f, pRestored->getStateTime(), 1.0e-4f );
+    manager.endPlay();
 }
 
 SW_TEST_FILE_END()

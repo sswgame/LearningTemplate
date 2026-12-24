@@ -260,6 +260,7 @@ namespace sw
                 return &slot;
         }
         // 새 칸은 읽은 차례로 정한다. 기록과 재생이 같은 차례로 읽으므로 같은 칸이다. 답은 원천에서 한 번 읽어 의도에 적고, 다시 읽으면 적은 값을 준다.
+        constexpr uint8      kEventSlotCount  = static_cast<uint8>( ControlIntent::kTriggerIndexCount );
         constexpr uint8      kButtonSlotCount = static_cast<uint8>( ControlIntent::kButtonCount );
         constexpr uint8      kValueSlotCount  = static_cast<uint8>( 1 + ControlIntent::kAnalogCount ); // 위아래 + 아날로그
         const ControlIntent& recorded         = _pRecorded != nullptr ? *_pRecorded : _outIntent;      // 실제 입력이면 읽지 않는다
@@ -270,7 +271,7 @@ namespace sw
             case Query::Triggered:
             case Query::Pressed:
             {
-                bAssigned = _eventCount < kButtonSlotCount;
+                bAssigned = _eventCount < kEventSlotCount;
                 if ( bAssigned == false )
                     break;
                 slot._index        = _eventCount++;
@@ -322,8 +323,8 @@ namespace sw
         }
         if ( bAssigned == false )
         {
-            SW_LOG_ERROR_ID( "GameModeInput.SlotsFull", "Game mode input: action '%#' finds no free intent slot (32 presses, 32 holds, 5 axis values per input call) - it reads as not pressed",
-                             action.c_str() );
+            SW_LOG_ERROR_ID( "GameModeInput.SlotsFull", "Game mode input: action '%#' finds no free intent slot (%# presses, %# holds, %# axis values per input call) - it reads as not pressed",
+                             action.c_str(), kEventSlotCount, kButtonSlotCount, kValueSlotCount );
             return nullptr;
         }
         // 폰 의도와 같은 양자화 — 실제 플레이도 파일을 거친 값으로 답해야 재생과 같은 답이다.

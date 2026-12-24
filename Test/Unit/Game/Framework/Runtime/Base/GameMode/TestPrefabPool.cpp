@@ -1,10 +1,13 @@
 #include "pch.h"
 
+#include "Core/String/fixed_string.h"
+
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 
@@ -217,6 +220,50 @@ SW_TEST_CASE( PrefabPoolTest, ComponentWithoutSpawnStateResetRefusesThePool )
     SW_EXPECT_EQUAL( uint64{ 0 }, pool.getCreatedCount().get() );
     SW_EXPECT_EQUAL( 0u, pool.getBusyCount() );
     SW_EXPECT_EQUAL( 0u, pool.prewarm( manager, 2, "Bare" ) );
+}
+
+/**
+ * @brief [PrefabPoolTest] 풀에 드는 콘텐츠 프리팹의 컴포넌트는 모두 되돌리기(`resetToSpawnState`)를 구현한다
+ * @details 빠지면 그 풀은 첫 생성에서 막혀 적 · 탄 · 이펙트가 나오지 않는다(`PrefabPool.ComponentNotPoolable`). 풀에 새 프리팹을 걸면 이 목록에도 더한다.
+ */
+SW_TEST_CASE( PrefabPoolTest, EveryComponentOfAPooledContentPrefabCanReset )
+{
+    if constexpr ( build::kWithClientCode == false )
+        return; // 보기 컴포넌트는 서버 구성에 없다
+    static constexpr const utf8* kPooledPrefab[] = {
+        "common/prefabs/unit.prefab.xml",
+        "game/prefabs/ability_arena/caster.prefab.xml",
+        "game/prefabs/ability_arena/caster_ai.prefab.xml",
+        "game/prefabs/ability_arena/grunt.prefab.xml",
+        "game/prefabs/ability_arena/grunt_ai.prefab.xml",
+        "game/prefabs/ability_arena/projectile.prefab.xml",
+        "game/prefabs/battle_royale/item.prefab.xml",
+        "game/prefabs/mech_arena/projectile.prefab.xml",
+        "game/prefabs/shooter_3d/effect.prefab.xml",
+        "game/prefabs/shooter_3d/quad_shell.prefab.xml",
+        "game/prefabs/shooter_3d/skeleton.prefab.xml",
+        "game/prefabs/shooter_3d/tracer.prefab.xml",
+        "game/prefabs/shooter_3d/trilobite.prefab.xml",
+    };
+    for ( const utf8* pPath : kPooledPrefab )
+    {
+        PrefabAsset prefab;
+        SW_REQUIRE_TRUE( prefab.loadFromSourceFile( AssetID{ pPath } ) );
+        SW_EXPECT_TRUE( prefab.getNestedInstances().empty() ); // 중첩 부품이 생기면 자식 오브젝트도 살피게 고친다
+        GameObjectManager manager( GameObjectManager::TransientTag{} );
+        GameObject*       pObject = manager.createGameObject( hashed_string( "Pooled" ) );
+        SW_REQUIRE_TRUE( prefab.applyStateTo( pObject ) );
+        SW_EXPECT_FALSE( pObject->getComponents().empty() );
+        for ( Component* pComponent : pObject->getComponents() )
+        {
+            if ( pComponent->resetToSpawnState() == SpawnStateReset::Unsupported )
+            {
+                fixed_string<256> refused;
+                formatstring( refused, "%#: %#", pPath, pComponent->getTypeName().c_str() );
+                SW_EXPECT_EQUAL( string(), string( refused.c_str() ) ); // 빠진 형식이 실패 글에 보인다
+            }
+        }
+    }
 }
 
 SW_TEST_FILE_END()

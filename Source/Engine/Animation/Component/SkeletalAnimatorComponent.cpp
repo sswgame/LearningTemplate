@@ -375,12 +375,25 @@ namespace sw
     {
         if ( _bPlaybackRestorePending == SW_TRUE )
         {
+            if ( isAwaitingRuntimeClip() )
+                return; // 클립을 거는 컴포넌트가 아직 시작하지 않았다 — `setClip` 이 되돌린다
             _bPlaybackRestorePending = SW_FALSE;
             (void)restorePlayback(); // 못 되돌리면 오류를 남겼다
             return;
         }
         if ( _bPlayOnBegin == SW_TRUE )
             startInitialState();
+    }
+
+    bool SkeletalAnimatorComponent::isAwaitingRuntimeClip() const
+    {
+        if ( _animationGraphPath.empty() == false || _animationSetPath.empty() == false )
+            return false;
+        const auto isMissing = [this]( const hashed_string& name )
+        {
+            return name.empty() == false && _mapClip.find( name ) == _mapClip.end() && _mapRuntimeClip.find( name ) == _mapRuntimeClip.end();
+        };
+        return isMissing( _playback._player._current._name ) || isMissing( _playback._player._next._name );
     }
 
     void SkeletalAnimatorComponent::serializeState( StateIO& io )
@@ -694,6 +707,11 @@ namespace sw
 
     void SkeletalAnimatorComponent::onEndPlay()
     {
+        if ( _bPlaybackRestorePending == SW_TRUE && isAwaitingRuntimeClip() )
+        {
+            SW_LOG_ERROR_ID( "SkeletalAnimator.RuntimeClipNeverSet", "'%#': 되살릴 클립 '%#' 을 거는 쪽이 없어 재생을 되돌리지 못했습니다", getOwnerName().c_str(),
+                             _playback._player._current._name.c_str() );
+        }
         _phaseTaskLink.unlink();
         _restore.close();
         Component::onEndPlay();
@@ -1035,6 +1053,8 @@ namespace sw
         _mapClip.insert_or_assign( clipName, ref );
         _mapRuntimeClip.insert_or_assign( clipName, std::move( ref ) );
         _mapTrackToBone.clear(); // 키가 클립 주소다(`preloadClipFile` 과 같은 까닭)
+        if ( _bPlaybackRestorePending == SW_TRUE && _bClipsPending == SW_FALSE )
+            startBeginPlayback(); // 이 클립을 기다리던 되돌리기
     }
 
     bool SkeletalAnimatorComponent::preloadClip( const hashed_string& clipName )
