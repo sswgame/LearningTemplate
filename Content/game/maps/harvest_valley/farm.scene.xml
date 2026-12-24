@@ -1209,9 +1209,15 @@
 							<item>Farm.Interact</item>
 							<item>Farm.Gift</item>
 							<item>Farm.ItemNext</item>
+							<item>Estate.Open</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
+					<EstateCounterComponent _localID="7240193845561209377" _componentName="EstateCounterComponent"
+					                        _bActive="true"
+					                        _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6"
+					                        _openButton="Estate.Open"
+					                        _gameMode="35" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1267,6 +1273,7 @@
 					<WalletComponent _localID="7202751467146875245" _componentName="WalletComponent" _bActive="true" />
 					<InventoryComponent _localID="6041785841110900339" _componentName="InventoryComponent" _bActive="true" />
 					<ReputationComponent _localID="5830174926618450237" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true" _catalogPath="guid:3f9c2a7b51d84e06a1c4b8d27e5f90a3" />
+					<LifeSkillComponent _localID="5830174926618450238" _componentName="LifeSkillComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1379,6 +1386,10 @@
 							<item>56</item>
 						</_listSpot>
 					</FarmLifeGameModeComponent>
+					<EstateGameModeComponent _localID="9031557264418830562" _componentName="EstateGameModeComponent"
+					                         _bActive="true"
+					                         _playerState="40"
+					                         _estateDataPath="guid:f4aedeab23ba4512882d4dfb9495f963" />
 					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
 					                        _bActive="true"
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
@@ -1675,7 +1686,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmSpotComponent _localID="7400000000000000054" _componentName="FarmSpotComponent"
-					                   _bActive="true" _kind="Machine" _spotID="kitchen" />
+					                   _bActive="true" _kind="Kitchen" _spotID="kitchen" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -56,7 +56,8 @@ namespace sw::test
             policy._listBuff               = { { "xp_boost", GuildEffect::ExperienceBonus, 10, 50, 1, kDay },
                                                { "funds_boost", GuildEffect::FundsBonus, 10, 100, 2, kDay },
                                                { "war_banner", GuildEffect::WarScoreBonus, 20, 150, 2, kDay } };
-            policy._listBase               = { { "harbor", GuildEffect::FundsBonus, 10, 50, 1 }, { "quarry", GuildEffect::ExperienceBonus, 10, 200, 2 } };
+            policy._listBase               = { { "harbor", GuildEffect::FundsBonus, 10, 50, 1 }, { "quarry", GuildEffect::ExperienceBonus, 10, 200, 2 },
+                                               { "castle", GuildEffect::WarScoreBonus, 20, 50, 1, GuildBaseTier::Castle } };
             return policy;
         }
     };

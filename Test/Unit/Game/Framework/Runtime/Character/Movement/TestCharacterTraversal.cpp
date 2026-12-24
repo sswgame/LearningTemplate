@@ -266,6 +266,26 @@ SW_TEST_CASE( CharacterTraversalTest, VaultClearsALowWall )
     SW_EXPECT_TRUE( rig._body._position._z > 1.2f );
 }
 
+/** @brief [CharacterTraversalTest] `_bAimAlongFacing` 이면 조준 요 대신 몸이 보는 쪽의 머리 위를 겨눈다 */
+SW_TEST_CASE( CharacterTraversalTest, RopeAimsAlongFacingWhenAsked )
+{
+    TraversalTestRig rig;
+    rig.addFloor();
+    rig._world.add( sw::float3{ 4.0f, 5.0f, -1.0f }, sw::float3{ 6.0f, 5.3f, 1.0f } ); // +X 쪽 앞 위의 보
+    rig._body._bGrounded = true;
+    rig._body._facingYaw = sw::MathUtil::kHalfPi;
+    sw::TraversalInput rope;
+    rope._bRopePressed = true;
+    rope._bRopeHeld    = true;
+
+    (void)rig.step( rope ); // 조준 요 0(+Z)에는 보가 없다
+    SW_EXPECT_TRUE( rig._state._mode == sw::TraversalMode::None );
+    rig._tuning._bAimAlongFacing = true;
+    (void)rig.step( rope );
+    SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Swing );
+    SW_EXPECT_TRUE( rig._state._anchor._x >= 4.0f );
+}
+
 // 로프 진자는 길이를 넘지 않고, 놓으면 그때 속도를 그대로 갖고 나간다.
 SW_TEST_CASE( CharacterTraversalTest, SwingKeepsRopeLengthAndReleasesWithItsMomentum )
 {

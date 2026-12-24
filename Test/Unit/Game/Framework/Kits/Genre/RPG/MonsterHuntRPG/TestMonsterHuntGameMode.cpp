@@ -275,7 +275,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, DamagedMonsterFliesIntoARageAndHitsHarder
     MonsterHuntGameModeFixture      fixture;
     SW_REQUIRE_TRUE( fixture.initialize( domain ) );
     game::ScopedGameScope scopedScope( fixture._scope );
-    SW_REQUIRE_TRUE( readDirector( fixture._pGameMode, R"(_enrageDamage="15" _enrageDuration="3" _enrageDamageScale="2")" ) );
+    SW_REQUIRE_TRUE( readDirector( fixture._pGameMode, {}, R"(<_enrageRules _capacity="15" _gainPerDamageTaken="1" _duration="3" _damageScale="2"/>)" ) );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture.beginHunt() );
     SW_EXPECT_EQUAL( 0, fixture._pGameMode->getEnraged() );
@@ -286,6 +286,37 @@ SW_TEST_CASE( MonsterHuntGameModeTest, DamagedMonsterFliesIntoARageAndHitsHarder
     fixture.update( 10 );
     SW_EXPECT_EQUAL( 0, fixture._pGameMode->getEnraged() );
     fixture._manager.endPlay();
+}
+
+/** @brief [MonsterHuntGameModeTest] 반쯤 찬 분노 게이지와 분노 중인 상태가 저장을 거쳐 이어진다 */
+SW_TEST_CASE( MonsterHuntGameModeTest, RageGaugeSurvivesARoundTrip )
+{
+    constexpr const utf8*           kRules = R"(<_enrageRules _capacity="30" _gainPerDamageTaken="1" _duration="3" _damageScale="2"/>)";
+    const test::ScopedScratchDomain domain;
+    MonsterHuntGameModeFixture      source;
+    SW_REQUIRE_TRUE( source.initialize( domain ) );
+    game::ScopedGameScope scopedScope( source._scope );
+    SW_REQUIRE_TRUE( readDirector( source._pGameMode, {}, kRules ) );
+    source.beginPlay();
+    SW_REQUIRE_TRUE( source.beginHunt() );
+    SW_REQUIRE_TRUE( source._pGameMode->submitSign( false ) ); // 15 — 게이지 절반
+    SW_REQUIRE_EQUAL( 0, source._pGameMode->getEnraged() );
+    Archive half;
+    source._pGameMode->writeState( half );
+
+    MonsterHuntGameModeFixture restored;
+    SW_REQUIRE_TRUE( restored.initialize( domain ) );
+    SW_REQUIRE_TRUE( readDirector( restored._pGameMode, {}, kRules ) );
+    restored.beginPlay();
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, vector<uint8>( half.getData(), half.getData() + half.getSize() ) );
+    SW_REQUIRE_TRUE( restored._pGameMode->submitAttack( false ) ); // 20 — 이어 쌓여 문턱을 넘는다
+    SW_REQUIRE_EQUAL( 1, restored._pGameMode->getEnraged() );
+    Archive enragedState;
+    restored._pGameMode->writeState( enragedState );
+    sw::ComponentStateCodec::restoreComponent( *source._pGameMode, vector<uint8>( enragedState.getData(), enragedState.getData() + enragedState.getSize() ) );
+    SW_EXPECT_EQUAL( 1, source._pGameMode->getEnraged() );
+    restored._manager.endPlay();
+    source._manager.endPlay();
 }
 
 /** @brief [MonsterHuntGameModeTest] 사냥 중의 상태를 새 디렉터에 복원하면 같은 체력 · 오일 · 보상으로 이어지고, 잘린 바이트는 거절해 판이 그대로다 */

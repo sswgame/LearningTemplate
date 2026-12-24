@@ -176,7 +176,7 @@
         ".weapons.xml": "data",
         ".western.xml": "data",
         ".recipes.xml": "data",
-        ".farmlife.xml": "data"
+        ".farmlife.xml": "data", ".estate.xml": "data"
     },
     "_folders": {
         "sounds": "효과음 원본",

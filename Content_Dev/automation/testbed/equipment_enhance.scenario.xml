@@ -47,6 +47,21 @@
 	<Expect watch="Equipment.ItemCount" target="Player" key="blade_cursed" equals="0"/>
 	<Expect watch="Equipment.ItemCount" target="Player" key="iron_shard" equals="1"/>
 
+	<!-- 실패 누적 — 0% 라 실패하고, 누적이 다음 확률을 100% 로 올린다. 검은 다시 버려 가방 0 칸을 비운다. -->
+	<DevCommand line="equipment.give Player blade_stubborn"/>
+	<!-- 두 번 더 준다 — 조각이 0 이 되면 다음 것이 빈 0 칸에 들어가 아래 분해 칸이 어긋난다 -->
+	<DevCommand line="equipment.give Player iron_shard"/>
+	<DevCommand line="equipment.give Player iron_shard"/>
+	<Expect watch="Equipment.BagEnhanceChance" target="Player" key="0" equals="0"/>
+	<DevCommand line="equipment.enhance Player 0"/>
+	<Expect watch="Equipment.LastEnhance" target="Player" is="Kept"/>
+	<Expect watch="Equipment.BagEnhanceChance" target="Player" key="0" equals="100"/>
+	<DevCommand line="equipment.equip Player 0"/>
+	<DevCommand line="equipment.enhance Player MainHand"/>
+	<Expect watch="Equipment.LastEnhance" target="Player" is="Success"/>
+	<Expect watch="Equipment.EnhanceLevel" target="Player" key="MainHand" equals="1"/>
+	<Expect watch="Equipment.ItemCount" target="Player" key="iron_shard" equals="1"/>
+
 	<!-- ④ 저장 → 새 판 → 불러오기 → 분해 -->
 	<Store watch="Save.Written" as="writtenBefore"/>
 	<DevCommand line="game.save testbed/equipment_enhance"/>
