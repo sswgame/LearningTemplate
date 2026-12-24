@@ -64,6 +64,7 @@ namespace sw
         GameObjectHandle _pullTarget{};
         PROPERTY( Transient )
         optional<int32> _useIndex;
-        float32         _stepSeconds; ///< 이번 틱의 걸음(틱 뒤 `pull` 이 읽는다)
+        PROPERTY( Transient )
+        float32 _stepSeconds; ///< 이번 틱의 걸음(틱 뒤 `pull` 이 읽는다)
     };
 } // namespace sw

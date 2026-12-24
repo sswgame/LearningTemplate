@@ -361,9 +361,9 @@ namespace sw
     SW_DEV_COMMAND( HubOnlineLogout, "hub.online.logout", "hub.online.logout", "Log out (the server closes the connection and the client reconnects anonymously)", &HubOnlineDevCommandsInternal::runLogout );
     SW_DEV_COMMAND( HubOnlineSendParcel, "hub.online.sendparcel", "hub.online.sendparcel <name> <amount> [cod]", "Send a parcel with soft currency to the account of that display name", &HubOnlineDevCommandsInternal::runSendParcel );
     SW_DEV_COMMAND( HubOnlineClaimParcel, "hub.online.claimparcel", "hub.online.claimparcel", "Claim the first parcel of the cached mail list (pays cash-on-delivery fee)",
-                    (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestClaimParcel, HubOnlineDevCommandsInternal::kClaimParcelReply>));
+                    (&HubOnlineDevCommandsInternal::runRequest<static_cast<void ( HubOnlineFlow::* )( OnlineSessionSubsystem& )>( &HubOnlineFlow::requestClaimParcel ), HubOnlineDevCommandsInternal::kClaimParcelReply>));
     SW_DEV_COMMAND( HubOnlineReturnParcel, "hub.online.returnparcel", "hub.online.returnparcel", "Return the first parcel of the cached mail list to its sender",
-                    (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestReturnParcel, HubOnlineDevCommandsInternal::kReturnParcelReply>));
+                    (&HubOnlineDevCommandsInternal::runRequest<static_cast<void ( HubOnlineFlow::* )( OnlineSessionSubsystem& )>( &HubOnlineFlow::requestReturnParcel ), HubOnlineDevCommandsInternal::kReturnParcelReply>));
     SW_AUTOMATION_WATCH( hubOnlineParcelSent, "Hub.OnlineParcelSent", "Parcels the server accepted", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelSentCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineParcelClaimed, "Hub.OnlineParcelClaimed", "Parcels claimed one by one", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelClaimedCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineParcelReturned, "Hub.OnlineParcelReturned", "Parcels returned to their sender", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelReturnedCount>, Simulation );

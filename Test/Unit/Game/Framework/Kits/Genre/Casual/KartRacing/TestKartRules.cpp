@@ -160,7 +160,7 @@ namespace
             writer.writeFloat( step );
             writer.writeFloat( finishTime );
             writer.writeVarUint( frameCount );
-            writer.writeVarUint( 0 ); // 부스트 수
+            writer.writeVarUint( uint64{ 0 } ); // 부스트 수
             return writer.releaseBytes();
         }
     };

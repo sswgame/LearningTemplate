@@ -66,7 +66,7 @@
 						</_listInputLayer>
 					</PawnComponent>
 					<InventoryComponent _localID="11873402516690285731" />
-					<MedievalDemoComponent _localID="7315546122093884602" _recipePath="dev/data/medieval.recipes.xml" _npcObject="5" _bookItem="med_primer" _alchemyTool="med_mortar" _forgeTool="med_anvil" _sharpenTool="med_whetstone" _weaponItem="med_sword" _saveItem="med_cordial">
+					<MedievalDemoComponent _localID="7315546122093884602" _recipePath="dev/data/medieval.recipes.xml" _npcObject="5" _bookItem="med_primer" _alchemyTool="med_mortar" _forgeTool="med_anvil" _sharpenTool="med_whetstone" _weaponItem="med_sword" _saveItem="med_cordial" _slotLayout="Gambeson,Mail,Plate,Coat">
 						<_listStartItem>
 							<item>med_gambeson</item>
 							<item>med_hauberk</item>

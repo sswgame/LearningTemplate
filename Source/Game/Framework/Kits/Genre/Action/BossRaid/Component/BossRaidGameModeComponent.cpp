@@ -449,8 +449,8 @@ namespace sw
         int32             row        = _row;
         int32             gateIndex  = _gateIndex;
         bool              bPreparing = _bPreparing == SW_TRUE;
-        io.value( encounter );
-        io.value( build );
+        io.reflected( encounter );
+        io.reflected( build );
         io.value( row );
         io.value( gateIndex );
         io.value( bPreparing );

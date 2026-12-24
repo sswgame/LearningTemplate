@@ -97,12 +97,20 @@ namespace sw
         optional<int32> _openIndex;
         PROPERTY( Transient )
         Subscription _pauseMenuCommand;
-        string       _digits{}; ///< 숫자판에 친 값
-        string       _oldPin{}; ///< PIN 을 바꿀 때 먼저 받은 옛 PIN
-        string       _status{}; ///< 마지막 보호자 조작의 결과 줄
-        int32        _birthYear{ 0 };
-        Entry        _entry{ Entry::None };
-        Verb         _pendingVerb{ Verb::Cancel }; ///< PIN 을 받은 뒤 할 일
-        uint8        _bPlayTimeShown : 1;          ///< 이용 시간 초과 안내를 이미 열었다
+        // 화면 입력은 싣지 않는다 — 화면(`_screen`)과 함께 사라지고, PIN · 생년은 저장 바이트에 남기지 않는다.
+        PROPERTY( Transient )
+        string _digits{}; ///< 숫자판에 친 값
+        PROPERTY( Transient )
+        string _oldPin{}; ///< PIN 을 바꿀 때 먼저 받은 옛 PIN
+        PROPERTY( Transient )
+        string _status{}; ///< 마지막 보호자 조작의 결과 줄
+        PROPERTY( Transient )
+        int32 _birthYear{ 0 };
+        PROPERTY( Transient )
+        Entry _entry{ Entry::None };
+        PROPERTY( Transient )
+        Verb _pendingVerb{ Verb::Cancel }; ///< PIN 을 받은 뒤 할 일
+        PROPERTY( Transient )
+        uint8 _bPlayTimeShown : 1; ///< 이용 시간 초과 안내를 이미 열었다
     };
 } // namespace sw

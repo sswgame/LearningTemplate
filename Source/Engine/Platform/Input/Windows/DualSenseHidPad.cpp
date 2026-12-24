@@ -98,7 +98,7 @@ namespace sw
             return false;
         close();
 
-        GUID hidGUID{};
+        ::GUID hidGUID{}; // sw::GUID 와 이름이 겹친다
         api._pfnGetClassGUID( &hidGUID );
         const HDEVINFO deviceList = api._pfnGetClassDevs( &hidGUID, nullptr, nullptr, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE );
         if ( deviceList == INVALID_HANDLE_VALUE )

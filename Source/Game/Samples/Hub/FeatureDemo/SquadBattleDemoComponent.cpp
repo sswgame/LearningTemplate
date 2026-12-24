@@ -280,10 +280,10 @@ namespace sw
 
             const float32 height = pState->_cover._bFiring ? 1.0f : SquadBattleDemoComponentInternal::kCoverHeight;
             float3        scale  = _listBaseScale[member];
-            scale.y *= height;
+            scale._y *= height;
             float3 position = _listBasePosition[member];
-            position.x += _listSpringOffset[member];
-            position.y *= height;
+            position._x += _listSpringOffset[member];
+            position._y *= height;
             pMesh->setLocalScale( scale );
             pMesh->setLocalPosition( position );
         }
@@ -291,7 +291,7 @@ namespace sw
         if ( pPortrait != nullptr && _listBasePosition.empty() == false )
         {
             float3 position = _listBasePosition.back();
-            position.x += _listSpringOffset.back();
+            position._x += _listSpringOffset.back();
             pPortrait->setLocalPosition( position );
         }
     }

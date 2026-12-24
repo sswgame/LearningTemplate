@@ -62,7 +62,7 @@ namespace sw
         float32 _stagger{ 0.0f };
         PROPERTY( RuntimeState )
         float32 _range{ 0.0f };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Units = s )
         Duration _cooldown{};
         PROPERTY( RuntimeState )
         float32 _destruction{ 1.0f };

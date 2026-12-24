@@ -164,7 +164,8 @@ namespace sw
         PROPERTY( CustomState )
         hashed_string _pickedPlayer{}; ///< 밴픽으로 고른 캐릭터. 비어 있으면 `_playerFighter`
         PROPERTY( CustomState )
-        hashed_string        _pickedOpponent{};
+        hashed_string _pickedOpponent{};
+        PROPERTY( Transient )
         optional<DraftState> _draft{}; ///< 밴픽 중에만 있다. 밴픽 중에는 상태를 저장하지 않는다
         PROPERTY( Category = "Match", DisplayName = "Rules", Tooltip = "Match rules (frames are 1/60 s)" )
         FightingRules _rules{};

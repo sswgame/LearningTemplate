@@ -543,7 +543,6 @@ namespace sw
 
     void LaneBattleMatch::addExperience( LaneChampion& champion, int32 amount )
     {
-        const LaneRulesDef& rules = _pCatalog->getRules();
         if ( champion._progress.addXP( _experienceCurve, amount ) == 0 )
             return;
         LaneUnit&     unit      = _listUnit[static_cast<size_t>( champion._unit )];

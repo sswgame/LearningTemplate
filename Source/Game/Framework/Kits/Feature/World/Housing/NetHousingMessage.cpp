@@ -709,6 +709,10 @@ namespace sw
             case HousingEditOp::Claim:
             case HousingEditOp::Undo:
             case HousingEditOp::Redo:
+            case HousingEditOp::Expand:
+            case HousingEditOp::OpenVisit:
+            case HousingEditOp::CloseVisit:
+            case HousingEditOp::Visit:
             case HousingEditOp::Count:
             {
                 break;

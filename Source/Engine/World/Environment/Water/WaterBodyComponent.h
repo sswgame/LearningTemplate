@@ -349,8 +349,9 @@ namespace sw
         PROPERTY( Transient )
         float32 _boundsWaveScale; ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
         PROPERTY( Transient )
-        float32 _surfaceBoundsRadius;                  ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
-        float4  _arrShoreCircle[kMaxShoreCircleCount]; ///< 물가 원(x, z, 반지름, 기울기). 반지름 0 은 빈 칸(`setShoreCircle`)
+        float32 _surfaceBoundsRadius; ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
+        PROPERTY( Transient )
+        float4 _arrShoreCircle[kMaxShoreCircleCount]; ///< 물가 원(x, z, 반지름, 기울기). 반지름 0 은 빈 칸(`setShoreCircle`)
         PROPERTY( Transient, ReadOnly, Watch = "Water.ShoreCircleCount", Tooltip = "Shore circles the target's water body draws foam around" )
         uint32 _shoreCircleCount{ 0 };
         PROPERTY( Transient )

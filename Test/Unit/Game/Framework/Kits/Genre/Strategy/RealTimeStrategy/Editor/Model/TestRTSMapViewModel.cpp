@@ -18,6 +18,8 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/SkirmishMatch.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 SW_TEST_FILE_BEGIN( TestRTSMapViewModel )
 
@@ -46,7 +48,7 @@ SW_TEST_CASE( RTSMapViewModelTest, PlacesErasesAndMovesStarts )
     SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 7, 7 } ) == sw::editor::RTSMapEditResult::Outside );
     model.setOwner( 2 );
     SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 6, 1 } ) == sw::editor::RTSMapEditResult::UnknownOwner );
-    SW_EXPECT_EQ( static_cast<int32>( map._listPlacement.size() ), 1 );
+    SW_EXPECT_EQUAL( static_cast<int32>( map._listPlacement.size() ), 1 );
 
     model.setTool( sw::editor::RTSMapTool::Erase );
     SW_EXPECT_TRUE( model.apply( map, catalog, tileMap, sw::int2{ 2, 2 } ) == sw::editor::RTSMapEditResult::Ok ); // 건물의 어느 칸이든 지운다

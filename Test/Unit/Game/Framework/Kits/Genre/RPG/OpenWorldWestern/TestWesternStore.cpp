@@ -48,7 +48,7 @@ namespace
         }
 
         static sw::hashed_string name( const utf8* pName ) { return sw::hashed_string( pName ); }
-        sw::int64                money() const { return _wallet.getBalance( name( "Dollar" ) ); }
+        int64                money() const { return _wallet.getBalance( name( "Dollar" ) ); }
     };
 } // namespace
 

@@ -128,6 +128,8 @@ namespace sw
         uint64 getMatchID() const { return _matchID; }
         /** @brief 씬이 적은 지도를 고치는 창구입니다(RTS Map 창). 다음 판을 열 때 읽는다. */
         SkirmishMap& editMap() { return _map; }
+        /** @brief 판을 바로 고치는 창구입니다(2 인 대전 파생, 판을 꾸미는 개발 명령). 락스텝으로 보내지 않습니다. */
+        SkirmishMatch& getMutableMatch() { return _match; }
 
         // ---- 명령(판이 열려 끝나기 전까지만 받는다, 게임 스레드) ----
         /**
@@ -154,8 +156,7 @@ namespace sw
         /** @brief 이 판을 다시 열어 리플레이할 수 있는지입니다. 네트워크 대전 파생은 아니라고 답합니다. */
         virtual bool isReplayAllowed() const { return true; }
         /** @brief 한 프레임만큼 판을 진행합니다. 여기서는 일시정지가 아니면 배속대로 한 번이고, 2 인 대전 파생은 모인 락스텝 틱만큼이다. */
-        virtual void   stepMatch( GameSeconds frameTime );
-        SkirmishMatch& getMutableMatch() { return _match; }
+        virtual void stepMatch( GameSeconds frameTime );
         /** @brief 씬이 적은 지도입니다(플레이어 수 — 판을 열기 전에도 읽는다). */
         const SkirmishMap& getMap() const { return _map; }
         /** @brief 판(월드, AI 진행)을 씁니다. 배속 · 일시정지는 리플렉션 칸 `_speed` 다. `ComponentStateCodec::captureObject` 가 부릅니다. */

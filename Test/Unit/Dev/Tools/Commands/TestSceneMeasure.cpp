@@ -10,6 +10,8 @@
 
 SW_TEST_FILE_BEGIN( TestSceneMeasure )
 
+using namespace sw;
+
 SW_TEST_CASE( SceneMeasure, BetweenGivesDistanceAndAngles )
 {
     const SceneMeasure measure = SceneMeasure::between( float3( 0.0f, 0.0f, 0.0f ), float3( 3.0f, 0.0f, 4.0f ) );

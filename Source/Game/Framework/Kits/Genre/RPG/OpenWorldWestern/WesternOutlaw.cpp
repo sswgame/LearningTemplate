@@ -421,6 +421,7 @@ namespace sw
             _law      = LawState{ _pCatalog->getLawCatalog() };
             _custody  = CustodyState{ _pCatalog->getLawCatalog() };
             _survival = std::move( *survival );
+            _sighting.reset(); // 복원 전에 본 자리는 버린다
         }
         // 법 · 구금 · 생존(위에서 카탈로그로 새로 연 것에 제자리로 읽는다, 카탈로그 검사는 각 형식의 `validateRead`) · 사체 · 가죽 · 센트와 전리품 난수 · 지난 `update` 의 시계와 그 뒤의 형기 시간. 난수 · 시계를 빼면 읽은 판이 다음 손질에서 다른 전리품을 굴리고, 마지막 `update` 뒤 흐른 시계 시간을 잃는다(결정성 테스트가 잡았다)
         io.reflected( *this );
