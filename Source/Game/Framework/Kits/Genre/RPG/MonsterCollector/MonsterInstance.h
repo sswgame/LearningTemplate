@@ -135,10 +135,10 @@ namespace sw
         [[nodiscard]] static bool learnMove( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& moveID,
                                              int32 replaceSlot = constant::invalid_index::kInt32 );
         /**
-         * @brief 맞는 진화 분기의 종을 반환합니다. 없으면 빈 이름을 반환합니다.
-         * @param itemID 비어 있으면 레벨업 진화(레벨과 친밀도 조건만 있는 분기)를, 비어 있지 않으면 그 아이템 분기를 봅니다.
+         * @brief 맞는 첫 진화 분기의 종을 반환합니다. 없으면 빈 이름을 반환합니다.
+         * @param context 계기(아이템 · 교환 · 없으면 성장)와 시간대 · 장소. 레벨 · 친밀도는 개체의 값을 씁니다(`EvolutionDef`).
          */
-        static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, const hashed_string& itemID );
+        static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context );
         /** @brief 종을 바꾸고 능력치를 다시 계산합니다(개체값, 노력치, 성격, 기술, 경험치는 그대로 둡니다). */
         [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID );
         /** @brief HP, PP, 상태이상을 모두 회복합니다(포켓몬 센터). */
@@ -202,6 +202,13 @@ namespace sw
         [[nodiscard]] bool  swapPartyOrder( int32 firstIndex, int32 secondIndex );
         /** @brief 파티를 모두 회복합니다. */
         void restoreParty();
+        /** @brief 도감에 만난 종으로 적습니다. */
+        void markSeen( const hashed_string& speciesID );
+        /** @brief 도감에 가진 적 있는 종으로 적습니다(만난 것이기도 하다). `add` 가 부르고, 진화 · 교환처럼 개체의 종이 바뀌는 쪽도 부른다. */
+        void  markCaught( const hashed_string& speciesID );
+        int32 getSeenCount() const { return static_cast<int32>( _listSeen.size() ); }
+        int32 getCaughtCount() const { return static_cast<int32>( _listCaught.size() ); }
+        bool  hasCaught( const hashed_string& speciesID ) const;
         /**
          * @brief 파티와 박스의 개체를 씁니다. 박스 정원은 만들 때 받은 설정이라 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 파티가 6을 넘거나 박스가 정원을 넘거나 카탈로그에 없는 개체이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
@@ -220,7 +227,11 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<MonsterInstance> _listParty{};
         PROPERTY( RuntimeState )
-        vector<MonsterInstance>        _listBox{};
+        vector<MonsterInstance> _listBox{};
+        PROPERTY( RuntimeState )
+        vector<hashed_string> _listSeen{}; ///< 도감 — 만난 종(종마다 한 번)
+        PROPERTY( RuntimeState )
+        vector<hashed_string>          _listCaught{}; ///< 도감 — 가진 적 있는 종
         const MonsterCollectorCatalog* _pCatalog;
         PROPERTY( Transient )
         int32 _boxCapacity; ///< 만들 때 받은 설정이다. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다

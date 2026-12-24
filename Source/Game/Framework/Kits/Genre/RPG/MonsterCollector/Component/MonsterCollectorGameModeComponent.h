@@ -104,6 +104,10 @@ namespace sw
         [[nodiscard]] bool submitChallenge();
         /** @brief 진화석(`Stone Item`)을 파티 맨 앞 개체에 씁니다. 진화하지 않으면 돌을 쓰지 않고 false 입니다. */
         [[nodiscard]] bool submitUseStone();
+        /** @brief 교환 상대 곁에서 파티 맨 앞(`Trade Want`)을 `Trade Give` 종(같은 레벨)과 바꿉니다. 받은 개체는 교환 진화 조건을 봅니다. 판마다 한 번이고, 바꿀 수 없으면 false 입니다. */
+        [[nodiscard]] bool submitTrade();
+        /** @brief 지금 교환할 수 있으면 true 입니다(거리 · 앞선 개체의 종 · 아직 안 함). */
+        bool isTradeReady() const;
         /** @brief 슬롯이 가득 차 못 배운 기술(전투 알림 `MoveLearnBlocked`)을 파티의 그 개체가 @p moveSlot 칸을 잊고 배우게 합니다. 걷는 단계가 아니거나 기다리는 기술이 없거나 슬롯이 범위 밖이면 false 입니다. */
         [[nodiscard]] bool submitReplaceMove( int32 moveSlot );
         /** @brief 못 배워 `submitReplaceMove` 를 기다리는 기술이 있으면 true 입니다. */
@@ -141,6 +145,18 @@ namespace sw
         {
             return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
             { return static_cast<int32>( mode.getStorage().getBox().size() ); } );
+        }
+        FUNCTION( Watch = "MonsterCollector.DexSeen", Tooltip = "Species met" )
+        optional<int32> findDexSeen() const
+        {
+            return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
+            { return mode.getStorage().getSeenCount(); } );
+        }
+        FUNCTION( Watch = "MonsterCollector.DexCaught", Tooltip = "Species owned at some point" )
+        optional<int32> findDexCaught() const
+        {
+            return _run.transformWith( *this, []( const MonsterCollectorGameModeComponent& mode )
+            { return mode.getStorage().getCaughtCount(); } );
         }
         AbsolutePosition getPlayerPosition() const { return AbsolutePosition::fromGround( _playerPosition ); }
         AbsolutePosition getRestPosition() const { return AbsolutePosition::fromGround( _restPosition ); }
@@ -184,6 +200,8 @@ namespace sw
         void settleBattle();
         /** @brief 전투가 끝난 뒤 진화 조건이 맞은 파티 개체를 진화시킵니다. */
         void evolveParty();
+        /** @brief 이 판의 시간대 · 지역에서 @p itemID(없으면 비어 있다) 계기의 진화 조건입니다. */
+        EvolutionContext makeEvolutionContext( const hashed_string& itemID ) const;
         /** @brief 판을 @p result(`Win` · `Lose`)로 끝내고 결과를 보여 주는 시간을 셉니다. */
         void finishGame( MatchResult result );
 
@@ -224,6 +242,12 @@ namespace sw
         int32 _trainerLevel{ 10 };
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Reward", Tooltip = "Money reported to the hub for beating the trainer", Min = 0 )
         int32 _trainerReward{ 0 };
+        PROPERTY( Category = "Trade", DisplayName = "Trade Position", Tooltip = "Absolute ground-plane position (X, Z) of the trading partner; traded within Use Radius" )
+        float2 _tradePosition{ 0.0f, 0.0f };
+        PROPERTY( Category = "Trade", DisplayName = "Trade Want", Tooltip = "Species id the partner asks for (must lead the party); empty with Trade Give: no trade" )
+        CatalogKey<MonsterSpeciesDef> _tradeWant{};
+        PROPERTY( Category = "Trade", DisplayName = "Trade Give", Tooltip = "Species id the partner hands over at the same level" )
+        CatalogKey<MonsterSpeciesDef> _tradeGive{};
         PROPERTY( Category = "Field", DisplayName = "Start", Tooltip = "Absolute ground-plane position (X, Z) the player starts at" )
         float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Field", DisplayName = "Rest", Tooltip = "Absolute ground-plane position (X, Z) of the camp" )
@@ -268,6 +292,8 @@ namespace sw
         int32 _remainingStoneCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.TrainerWins", Tooltip = "Trainer battles won in this outing" )
         int32 _trainerWinCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.Trades", Tooltip = "Trades done in this outing" )
+        int32 _tradeCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.CaptureCount", Tooltip = "Monsters captured in this outing" )
         int32 _captureCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.BattleCount", Tooltip = "Battles opened in this outing" )

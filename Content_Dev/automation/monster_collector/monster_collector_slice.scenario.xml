@@ -68,6 +68,13 @@
 	<WaitUntil watch="MonsterCollector.TrainerWins" equals="1" timeoutFrames="30"/>
 	<Expect watch="MonsterCollector.Phase" is="Explore"/>
 	<ExpectLog id="MonsterCollector.TrainerBeaten" count="1"/>
+	<!-- 교환(Y): 진화한 fernwarden 을 ambermite 와 바꾸면 교환 진화로 amberwing 이 된다. 도감은 시작 · 첫 포획 · fernwarden · ambermite · amberwing 다섯 종 -->
+	<Action name="MonsterCollector.Trade"/>
+	<WaitUntil watch="MonsterCollector.Trades" equals="1" timeoutFrames="20"/>
+	<ExpectLog id="MonsterCollector.Traded" count="1"/>
+	<ExpectLog id="MonsterCollector.TradeEvolved" count="1"/>
+	<Expect watch="MonsterCollector.DexCaught" equals="5"/>
+	<Expect watch="MonsterCollector.DexSeen" atLeast="5"/>
 	<!-- 셋째 조우(x 4) — 둘째를 잡아 목표를 채운다 -->
 	<ActionAxis name="Move" x="1" holdTime="1.2"/>
 	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="120"/>

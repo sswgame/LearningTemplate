@@ -56,6 +56,18 @@ msgctxt "Amber Tonic"
 msgid "Amber Tonic"
 msgstr "호박빛 토닉"
 
+#. Context: Monster name
+#: game/data/monster_collector/glade.monstercollector.xml
+msgctxt "Ambermite"
+msgid "Ambermite"
+msgstr "호박벌레"
+
+#. Context: Monster name
+#: game/data/monster_collector/glade.monstercollector.xml
+msgctxt "Amberwing"
+msgid "Amberwing"
+msgstr "호박날개"
+
 #. Context: TextWidget._text
 #: game/ui/party_arena/hud.ui.xml
 msgctxt "Another player wins"
@@ -274,6 +286,12 @@ msgstr "날"
 msgctxt "Days left"
 msgid "Days left"
 msgstr "남은 날"
+
+#. Context: TextWidget._text
+#: game/ui/monster_collector/hud.ui.xml
+msgctxt "Dex"
+msgid "Dex"
+msgstr "도감"
 
 #. Context: TextWidget._text
 #: game/ui/fighting/hud.ui.xml
@@ -1511,6 +1529,12 @@ msgstr "남은 시간"
 msgctxt "Toxicity"
 msgid "Toxicity"
 msgstr "독성"
+
+#. Context: TextWidget._text
+#: game/ui/monster_collector/hud.ui.xml
+msgctxt "Trade with the collector (Y)"
+msgid "Trade with the collector (Y)"
+msgstr "수집가와 교환 (Y)"
 
 #. Context: Item name
 #: common/data/common.items.xml
