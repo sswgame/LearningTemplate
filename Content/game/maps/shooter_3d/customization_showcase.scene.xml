@@ -76,7 +76,7 @@
 		<entity id="8" name="DressingMirror">
 			<GameObject _schemaVersion="0" _name="DressingMirror" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="4.5,1.2,2" _localRotation="0,0,0" _localScale="1.6,2.4,1" _attachOwner="None" _attachComponent="None" _meshID="Sprite" _materialPath="guid:0fe69db543badbcb17039bcc426ca248" _boundsRadius="0.866">
+					<MeshComponent _localID="163493842152903304" _localPosition="4.5,1.2,2" _localRotation="0,0.72,0" _localScale="1.6,2.4,1" _attachOwner="None" _attachComponent="None" _meshID="Sprite" _materialPath="guid:0fe69db543badbcb17039bcc426ca248" _boundsRadius="0.866">
 						<_renderFlags _bRenderInCapture="false" />
 					</MeshComponent>
 				</_listComponent>

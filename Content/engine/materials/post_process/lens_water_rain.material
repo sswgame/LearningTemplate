@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 비가 올 때만 렌즈에 맺히는 물방울(lens_water 의 자식). -->
+<MaterialDef formatVersion="0" name="PostProcessLensWaterRain" _base="guid:3e04b4b433923480b8fda506457bb026">
+	<_properties>
+		<item name="_rainResponse" defaultValue="1"/>
+	</_properties>
+</MaterialDef>

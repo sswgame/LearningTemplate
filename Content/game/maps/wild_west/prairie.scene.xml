@@ -1631,5 +1631,13 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 초원의 마른 모래톱 — 흐르는 모래(반짝이는 낱알). -->
+		<entity id="900" name="SandDrift">
+			<GameObject _schemaVersion="0" _name="SandDrift" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="8,0.02,6" _localRotation="0,0,0" _localScale="8,1,6" _attachOwner="None" _attachComponent="None" _meshID="Plane" _materialPath="guid:ea6841dfdce71923d283e1300ce309ec" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

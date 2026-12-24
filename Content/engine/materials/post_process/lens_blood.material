@@ -9,6 +9,7 @@
 		<item name="_flowSpeed" type="Range" defaultValue="0" min="0" max="8" displayName="Flow Speed" group="Post Process"/>
 		<item name="_trail" type="Range" defaultValue="0.6" min="0" max="2" displayName="Trail Length" group="Post Process"/>
 		<item name="_edgeBias" type="Range" defaultValue="0.85" min="0" max="1" displayName="Edge Bias" group="Post Process"/>
+		<item name="_rainResponse" type="Range" defaultValue="0" min="0" max="1" displayName="Rain Response" group="Post Process"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
 		<_alwaysDefines>
