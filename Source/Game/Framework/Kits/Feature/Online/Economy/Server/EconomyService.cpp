@@ -636,7 +636,7 @@ namespace sw
                 gift._accountID  = accountID;
                 gift._now        = now;
                 gift._journalKey = EconomyServiceInternal::makeJournalKey( accountID, call._idempotencyKey );
-                submitStoreCall<EconomyPurchaseReply>( callID, [pCurrencies, pOffers, gift, pNames = _settings._pNameIndex, name = call._gift._recipientName]( IServiceStoreConnection& connection, EconomyPurchaseReply& outReply ) mutable -> EconomyServiceResult
+                submitStoreCall<EconomyPurchaseReply>( callID, [pCurrencies, pOffers, gift, pNames = _settings._pNameIndex, name = call._gift._recipientName]( IServiceStoreConnection& connection, EconomyPurchaseReply& outReply ) -> EconomyServiceResult
                 {
                     // 받는 사람은 접속해 있지 않아도 우편으로 받는다
                     AccountIdentity          recipient;
@@ -648,8 +648,9 @@ namespace sw
                         outReply._result = pNames != nullptr ? EconomyResult::RecipientNotFound : EconomyResult::NotGiftable;
                         return EconomyServiceResult{ outReply._result };
                     }
-                    gift._recipientID = recipient._accountID;
-                    return EconomyStoreLogic::giftPurchase( connection, *pCurrencies, *pOffers, gift, outReply );
+                    EconomyGiftInput recipientGift = gift;
+                    recipientGift._recipientID     = recipient._accountID;
+                    return EconomyStoreLogic::giftPurchase( connection, *pCurrencies, *pOffers, recipientGift, outReply );
                 } );
                 return;
             }

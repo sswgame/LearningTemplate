@@ -57,7 +57,7 @@ SW_TEST_CASE( BattleRulesTest, DownedSoldierIsRevivedOnlyByANearbyTeammate )
         HealthRules rules;
         rules._bDownedEnabled = SW_TRUE;
         rules._reviveTime     = Duration::fromMilliseconds( 500 );
-        test::ReflectedFieldRead::write<HealthRules>( *pSoldier, "_healthRules", rules );
+        test::ReflectedFieldRead::edit<HealthRules>( *pSoldier, "_healthRules" ) = rules; // `write` 는 `==` 를 요구한다
         pSoldier->onBeginPlay();
         return pSoldier;
     };
