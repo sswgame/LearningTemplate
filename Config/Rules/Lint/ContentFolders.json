@@ -121,6 +121,8 @@
         ".autoplan.xml": "data",
         ".autosave.xml": "data",
         ".battleroyale.xml": "data",
+        ".lanebattle.xml": "data",
+        ".areasurvival.xml": "data",
         ".bodyprofiles.xml": "data",
         ".charactereditor.xml": "data",
         ".characterpresets.xml": "data",

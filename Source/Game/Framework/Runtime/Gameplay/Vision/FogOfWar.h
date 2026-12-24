@@ -1,6 +1,6 @@
 /**
  * @file FogOfWar.h
- * @brief RTS 한 판의 팀 시야(전장의 안개)입니다. 팀마다 셀의 안개 상태를 들고, 간격마다 다시 칠합니다.
+ * @brief 팀 시야(전장의 안개)입니다. 팀마다 셀의 안개 상태를 들고, 다시 칠합니다. RTS 와 공격로 대전이 씁니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -19,7 +19,7 @@ namespace sw
     class Archive;
 
     /** @brief 안개의 상태입니다. */
-    enum class RTSVisibility : uint8
+    enum class FogVisibility : uint8
     {
         Unexplored = 0,
         Explored, ///< 본 적이 있다(지형과 마지막으로 본 건물)
@@ -28,11 +28,11 @@ namespace sw
 
     /**
      * @class FogOfWar
-     * @brief 팀마다 셀의 `RTSVisibility` 를 담습니다. 칠하기는 `beginRepaint`(보이던 셀을 본 적 있음으로) 뒤 시야원마다 `reveal` 입니다.
+     * @brief 팀마다 셀의 `FogVisibility` 를 담습니다. 칠하기는 `beginRepaint`(보이던 셀을 본 적 있음으로) 뒤 시야원마다 `reveal` 입니다.
      * @details 무엇이 시야를 내는지(유닛 · 건물 · 주인)는 월드가 정한다 — 이 클래스는 셀 상태와 다시 칠할 때(`_repaintTimer`)만 든다.
      *          `RTSSimulation` 에서 뗐다(시야 상태 묶음이 유닛 · 명령과 따로 저장 · 복원된다). 팀 수는 플레이어를 더할 때 늘고 줄지 않는다.
      */
-    class SW_KIT_API FogOfWar
+    class SW_GAME_API FogOfWar
     {
     public:
         /** @brief 격자 크기로 비웁니다. 팀은 없습니다. */
@@ -49,7 +49,7 @@ namespace sw
         void reveal( int32 team, const int2& center, float32 sight );
 
         /** @brief 셀의 상태입니다. 팀이나 셀이 범위 밖이면 `Unexplored` 입니다. */
-        RTSVisibility get( int32 team, const int2& cell ) const;
+        FogVisibility get( int32 team, const int2& cell ) const;
 
         /**
          * @brief 팀마다의 셀 상태와 다시 칠하기 타이머를 씁니다.
@@ -58,7 +58,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        vector<vector<uint8>> _listTeamCell; ///< 팀마다 셀의 RTSVisibility
+        vector<vector<uint8>> _listTeamCell; ///< 팀마다 셀의 FogVisibility
         GridTopology          _topology{};
         Countdown             _repaintTimer{};
     };

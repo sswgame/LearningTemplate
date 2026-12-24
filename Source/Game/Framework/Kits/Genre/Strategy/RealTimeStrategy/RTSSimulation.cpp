@@ -619,10 +619,10 @@ namespace sw
         return bestID;
     }
 
-    RTSVisibility RTSSimulation::getVisibility( int32 player, const int2& cell ) const
+    FogVisibility RTSSimulation::getVisibility( int32 player, const int2& cell ) const
     {
         const RTSPlayer* pPlayer = findPlayer( player );
-        return pPlayer == nullptr ? RTSVisibility::Unexplored : _vision.get( pPlayer->_team, cell );
+        return pPlayer == nullptr ? FogVisibility::Unexplored : _vision.get( pPlayer->_team, cell );
     }
 
     bool RTSSimulation::isVisibleTo( int32 player, RTSUnitID unitID ) const
@@ -640,10 +640,10 @@ namespace sw
             return true;
         const int32 team = pPlayer->_team; // 칸마다 플레이어를 다시 찾지 않는다
         if ( unit.isMobile() )
-            return _vision.get( team, _grid.computeCell( unit._position ) ) == RTSVisibility::Visible;
+            return _vision.get( team, _grid.computeCell( unit._position ) ) == FogVisibility::Visible;
         const int32 footprint = unit._pDef->_footprint;
         const auto  isHidden  = [&]( int32 x, int32 y )
-        { return _vision.get( team, int2{ x, y } ) != RTSVisibility::Visible; };
+        { return _vision.get( team, int2{ x, y } ) != FogVisibility::Visible; };
         return GridTopology::isEveryCellInRect( unit._cell, int2{ footprint, footprint }, isHidden ) == false;
     }
 

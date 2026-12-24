@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 구역 생존의 상자 · 야생 전리품 표. -->
+<LootCatalog>
+	<Table id="pier_crate" rolls="2">
+		<Entry item="salvage_scrap" weight="4" min="1" max="2"/>
+		<Entry item="salvage_wood" weight="3" min="1" max="2"/>
+		<Entry item="salvage_stew" weight="1"/>
+	</Table>
+	<Table id="market_crate" rolls="2">
+		<Entry item="salvage_cloth" weight="4" min="1" max="2"/>
+		<Entry item="salvage_scrap" weight="2"/>
+		<Entry item="salvage_stew" weight="2"/>
+	</Table>
+	<Table id="grove_crate" rolls="2">
+		<Entry item="salvage_wood" weight="4" min="1" max="2"/>
+		<Entry item="salvage_meat" weight="2"/>
+	</Table>
+	<Table id="hound_drop" rolls="1">
+		<Entry item="salvage_meat" weight="1" min="1" max="2"/>
+	</Table>
+	<Table id="warden_drop" rolls="3">
+		<Entry item="salvage_stew" weight="1"/>
+		<Entry item="salvage_scrap" weight="1" min="2" max="3"/>
+	</Table>
+</LootCatalog>

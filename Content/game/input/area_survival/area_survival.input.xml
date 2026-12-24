@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 구역 생존 미니게임의 입력 차이. 걷기는 공통 Move 축이다. -->
+<InputMap>
+	<layers>
+		<layer name="AreaSurvival" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="AreaSurvival.Attack" layer="AreaSurvival" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="AreaSurvival.Interact" layer="AreaSurvival" trigger="Pressed">
+		<bind source="Key" code="E"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+	<action name="AreaSurvival.Craft" layer="AreaSurvival" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<action name="AreaSurvival.Use" layer="AreaSurvival" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+</InputMap>
