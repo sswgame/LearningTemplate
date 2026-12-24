@@ -113,12 +113,18 @@ SW_TEST_CASE( SurvivalOutageTest, ClueSenseMarksOnlyWhatIsNear )
     ClueSenseComponent* pSense = pSeeker->addComponent<ClueSenseComponent>();
     GameObject*         pClue  = manager.createGameObject( hashed_string( "Clue" ) );
     (void)pClue->addComponent<SceneComponent>();
-    (void)pClue->addComponent<InteractableComponent>();
+    InteractableComponent* pInteractable = pClue->addComponent<InteractableComponent>();
+    pInteractable->setDefinition( InteractionDef{} );
 
     pSense->setSenseActive( manager, true );
     SW_EXPECT_EQUAL( 1, pSense->getMarkedCount() );
+    // 고른 대상의 요청이 켜졌다 꺼져도 감각의 강조는 남는다
+    pInteractable->setHighlightRequested( InteractionHighlightSource::Focus, true );
+    pInteractable->setHighlightRequested( InteractionHighlightSource::Focus, false );
+    SW_EXPECT_TRUE( pInteractable->getHighlightRequest() == InstanceHighlightStyle::Outline );
     pSense->setSenseActive( manager, false );
     SW_EXPECT_EQUAL( 0, pSense->getMarkedCount() );
+    SW_EXPECT_TRUE( pInteractable->getHighlightRequest() == InstanceHighlightStyle::None );
 }
 
 SW_TEST_FILE_END()

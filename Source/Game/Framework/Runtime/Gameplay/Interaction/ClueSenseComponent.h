@@ -21,8 +21,9 @@ namespace sw
 
     /**
      * @class ClueSenseComponent
-     * @brief 폰의 버튼(`_senseButton`)을 누르는 동안 반경 `_radius` 안의 `InteractableComponent` 에 강조를 요청합니다.
-     * @details 강조 방식 · 색은 상호작용 정의가 정한다. 놓으면 자기가 켠 것만 끄고, 같은 오브젝트의 `InteractorComponent` 가 고른 대상은 남긴다.
+     * @brief 폰의 버튼(`_senseButton`)을 누른 순간 반경 `_radius` 안에 있던 `InteractableComponent` 를 놓을 때까지 강조합니다.
+     * @details 강조 방식 · 색은 상호작용 정의가 정한다. 강조 원천(`InteractionHighlightSource::Sense`)이 따로라 고른 대상(`Focus`)의 요청과 서로 지우지 않는다.
+     *          듣기 모드(`ListenSense`)는 소리를 내는 대상만 드러내고, 이것은 가만히 있는 단서를 드러낸다(RDR2 Eagle Eye).
      */
     REFLECT( Category = "Interaction", DisplayName = "Clue Sense", Tooltip = "Highlights nearby interactables while the sense button is held" )
     class SW_GAME_API ClueSenseComponent : public Component
@@ -37,7 +38,7 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        /** @brief 감각을 켜거나 끕니다(게임 스레드, 틱 밖). 켤 때 반경 안의 대상을 잡고, 끌 때 잡은 것을 놓습니다. */
+        /** @brief 감각을 켜거나 끕니다(게임 스레드, 틱 밖). 켤 때 반경 안의 대상을 한 번 잡고, 끌 때 잡은 것을 놓습니다. */
         void setSenseActive( GameObjectManager& manager, bool bActive );
 
         FUNCTION( Watch = "Sense.Marked", Tooltip = "Interactables highlighted by the clue sense" )

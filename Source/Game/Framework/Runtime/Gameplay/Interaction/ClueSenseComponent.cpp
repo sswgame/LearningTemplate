@@ -11,7 +11,6 @@
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 
 namespace sw
 {
@@ -50,15 +49,11 @@ namespace sw
 
     void ClueSenseComponent::setSenseActive( GameObjectManager& manager, bool bActive )
     {
-        _bApplied                              = bActive ? SW_TRUE : SW_FALSE;
-        const InteractorComponent* pInteractor = getOwner().getComponent<InteractorComponent>();
+        _bApplied = bActive ? SW_TRUE : SW_FALSE;
         for ( const TComponentHandle<InteractableComponent>& marked : _listMarked )
         {
-            InteractableComponent* pTarget = manager.resolveComponent( marked );
-            if ( pTarget == nullptr )
-                continue;
-            if ( pInteractor == nullptr || pTarget->getOwner().getHandle() != pInteractor->getFocus() )
-                pTarget->setHighlightRequested( false );
+            if ( InteractableComponent* pTarget = manager.resolveComponent( marked ) )
+                pTarget->setHighlightRequested( InteractionHighlightSource::Sense, false );
         }
         _listMarked.clear();
 
@@ -72,7 +67,7 @@ namespace sw
             const bool            bOutOfUse = pOther == nullptr || &pTarget->getOwner() == &getOwner() || pTarget->isEnabled() == false;
             if ( bOutOfUse || float3::getHorizontalDistance( position, pOther->getWorldPosition() ) > _radius )
                 continue;
-            pTarget->setHighlightRequested( true );
+            pTarget->setHighlightRequested( InteractionHighlightSource::Sense, true );
             _listMarked.push_back( TComponentHandle<InteractableComponent>{ pTarget } );
         }
     }

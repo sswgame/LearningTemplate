@@ -30,7 +30,7 @@ namespace sw
         , _appliedHighlight{}
         , _completed{}
         , _completedCount{ 0 }
-        , _bHighlightRequested{ SW_FALSE }
+        , _highlightSources{ 0 }
         , _bHasOverride{ SW_FALSE }
         , _arrSpatialEntry{}
     {
@@ -248,7 +248,7 @@ namespace sw
     InstanceHighlightStyle InteractableComponent::getHighlightRequest() const
     {
         const InteractionDef* pDef = getDefinition();
-        if ( pDef == nullptr || _bHighlightRequested.load( std::memory_order_relaxed ) == SW_FALSE )
+        if ( pDef == nullptr || _highlightSources.load( std::memory_order_relaxed ) == 0 )
             return InstanceHighlightStyle::None;
         return pDef->_highlight;
     }
