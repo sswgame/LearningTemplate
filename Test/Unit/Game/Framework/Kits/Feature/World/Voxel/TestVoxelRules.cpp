@@ -352,22 +352,16 @@ SW_TEST_CASE( VoxelWorldTest, BoundaryBlockAlsoAdvancesItsNeighborRevision )
     VoxelFixture                              rig;
     const VoxelFixture::ChunkRevisionSnapshot loaded( rig._world );
     SW_REQUIRE_TRUE( rig._world.setBlock( 5, 0, 5, rig._stone ) );
+    // 광량이 청크를 넘어 번지므로 둘레 여덟 청크의 판도 오른다(VoxelWorld::setBlock).
     SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 0, 0 ) );
-    SW_EXPECT_FALSE( loaded.hasChanged( rig._world, 1, 0 ) );
+    SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 1, 0 ) );
+    SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 0, 1 ) );
+    SW_EXPECT_TRUE( loaded.hasChanged( rig._world, 1, 1 ) );
 
-    const VoxelFixture::ChunkRevisionSnapshot inner( rig._world );
+    const VoxelFixture::ChunkRevisionSnapshot same( rig._world );
     SW_REQUIRE_TRUE( rig._world.setBlock( 5, 0, 5, rig._stone ) ); // 같은 값은 판을 올리지 않는다
-    SW_EXPECT_FALSE( inner.hasChanged( rig._world, 0, 0 ) );
-
-    SW_REQUIRE_TRUE( rig._world.setBlock( kVoxelChunkSize - 1, 0, 3, rig._stone ) );
-    SW_EXPECT_TRUE( inner.hasChanged( rig._world, 1, 0 ) );
-    SW_EXPECT_FALSE( inner.hasChanged( rig._world, 0, 1 ) );
-
-    const VoxelFixture::ChunkRevisionSnapshot edge( rig._world );
-    SW_REQUIRE_TRUE( rig._world.setBlock( kVoxelChunkSize, 0, kVoxelChunkSize, rig._stone ) ); // 청크 (1, 1) 의 모서리
-    SW_EXPECT_TRUE( edge.hasChanged( rig._world, 0, 1 ) );
-    SW_EXPECT_TRUE( edge.hasChanged( rig._world, 1, 0 ) );
-    SW_EXPECT_FALSE( edge.hasChanged( rig._world, 0, 0 ) );
+    SW_EXPECT_FALSE( same.hasChanged( rig._world, 0, 0 ) );
+    SW_EXPECT_FALSE( same.hasChanged( rig._world, 1, 0 ) );
 }
 
 // 내렸다 다시 올리거나 월드를 다시 연 청크는 앞 판의 번호를 되풀이하지 않는다 — 뷰가 옛 메시를 같은 판으로 보지 않게.
