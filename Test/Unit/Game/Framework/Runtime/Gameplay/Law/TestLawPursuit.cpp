@@ -8,6 +8,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawPursuitComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -64,6 +65,27 @@ SW_TEST_CASE( LawPursuitTest, SendsReservesAndRecalls )
     pPursuit->update( manager, 0, target, false );
     SW_EXPECT_EQUAL( 0, pPursuit->getSentCount() );
     SW_EXPECT_FALSE( pSecond->isActiveSelf() );
+}
+
+SW_TEST_CASE( LawPursuitTest, DisabledObserverIsNoWitnessAndDoesNotChase )
+{
+    GameObjectManager manager;
+    GameObject*       pGuard = manager.createGameObject( hashed_string{ "Guard" } );
+    SW_REQUIRE_NOT_NULL( pGuard );
+    SW_REQUIRE_NOT_NULL( pGuard->addComponent<SceneComponent>() );
+    SW_REQUIRE_NOT_NULL( pGuard->addComponent<LawWitnessComponent>() );
+    StealthObserverComponent* pObserver = pGuard->addComponent<StealthObserverComponent>();
+    SW_REQUIRE_NOT_NULL( pObserver );
+
+    vector<LawWitness> listWitness;
+    LawWitnessComponent::collect( manager, listWitness );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listWitness.size() );
+
+    pObserver->disable();
+    pObserver->chase( float3{ 3.0f, 0.0f, 0.0f } );
+    LawWitnessComponent::collect( manager, listWitness );
+    SW_EXPECT_TRUE( listWitness.empty() );
+    SW_EXPECT_TRUE( pObserver->getAwareness()._stage == AwarenessStage::Unaware );
 }
 
 SW_TEST_FILE_END()
