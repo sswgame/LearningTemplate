@@ -644,6 +644,7 @@
 					<ParkViewComponent _localID="6184027395518830417" _componentName="ParkViewComponent"
 					                   _bActive="true"
 					                   _guestPrefab="guid:54ee8ee63c5cd0d39a39de4c5065ef6a"
+					                   _markerPrefab="guid:db2c35a49a48ef6ff5f996ad3330e9f7"
 					                   _carFrontPrefab="guid:0387581112fae5da240a2bf963a5ba7a"
 					                   _carPrefab="guid:e10e1b7a524de7c36fb18505a605af5c"
 					                   _railPrefab="guid:94c7af9d2a79521e98ae320433386e47"

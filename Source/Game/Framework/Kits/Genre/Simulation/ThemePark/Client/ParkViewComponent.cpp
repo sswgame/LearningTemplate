@@ -107,6 +107,13 @@ namespace sw
         return _arrGuestLook[MathUtil::clamp( bucket, 0, 2 )];
     }
 
+    const SRGBColor& ParkViewComponent::getGuestColor( int32 bucket ) const
+    {
+        if ( bucket <= 0 )
+            return _happyColor;
+        return bucket == 1 ? _contentColor : _unhappyColor;
+    }
+
     int32 ParkViewComponent::computeHappinessBucket( float32 happiness )
     {
         if ( happiness >= ParkViewComponentInternal::kHappyThreshold )
@@ -324,10 +331,9 @@ namespace sw
                 continue;
             if ( _arrGuestLook[0] == nullptr )
             {
-                const SRGBColor arrColor[3] = { _happyColor, _contentColor, _unhappyColor };
                 for ( int32 bucket = 0; bucket < 3; ++bucket )
                 {
-                    _arrGuestLook[bucket] = _tintCache.acquire( pMesh->getMaterial(), arrColor[bucket] );
+                    _arrGuestLook[bucket] = _tintCache.acquire( pMesh->getMaterial(), getGuestColor( bucket ) );
                 }
             }
             if ( _arrGuestLook[0] != nullptr )
@@ -514,7 +520,7 @@ namespace sw
         {
             listPosition.push_back( staff._position + float3{ 0.0f, Internal::kStaffLift, 0.0f } );
         }
-        placeMarkers( manager, _listStaffView, listPosition, _guestPrefab, Internal::kStaffScale, _staffColor, "ParkStaff" );
+        placeMarkers( manager, _listStaffView, listPosition, _markerPrefab, Internal::kStaffScale, _staffColor, "ParkStaff" );
 
         listPosition.clear();
         for ( const float3& litter : simulation.getLitter() )
@@ -538,7 +544,7 @@ namespace sw
             if ( simulation.getRides()[static_cast<size_t>( placement._rideIndex )]._bAnimalLoose != SW_FALSE )
                 listPosition.push_back( placement._ride._entrance + float3{ 0.0f, Internal::kAnimalLift, 0.0f } );
         }
-        placeMarkers( manager, _listAnimalView, listPosition, _guestPrefab, Internal::kAnimalScale, _animalColor, "ParkAnimal" );
+        placeMarkers( manager, _listAnimalView, listPosition, _markerPrefab, Internal::kAnimalScale, _animalColor, "ParkAnimal" );
     }
 
     void ParkViewComponent::placeMarkers( GameObjectManager& manager, vector<GameObjectHandle>& inoutListPool, const vector<float3>& listPosition, const AssetRef<PrefabAsset>& prefab, const float3& scale,

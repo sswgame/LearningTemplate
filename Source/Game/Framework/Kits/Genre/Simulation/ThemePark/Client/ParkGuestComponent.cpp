@@ -3,10 +3,13 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/Client/ParkGuestComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/Component/MeshImpostorComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -18,6 +21,8 @@ namespace sw
 {
     ParkGuestComponent::ParkGuestComponent( GameObject& owner )
         : GameComponent{ owner }
+        , _lastPosition{ 0.0f, 0.0f, 0.0f }
+        , _yaw{ 0.0f }
     {
     }
 
@@ -48,8 +53,18 @@ namespace sw
         if ( bShown == false )
             return;
         pMesh->setZeroOriginPosition( pGuest->_position + float3{ 0.0f, _heightOffset, 0.0f } );
-        const shared_ptr<MaterialInstance>& look = pParkView->getGuestLook( ParkViewComponent::computeHappinessBucket( pGuest->_happiness ) );
+        // 걷는 쪽을 본다(모델 앞이 +Z). 서 있으면 마지막 방향을 지킨다.
+        const float3 move{ pGuest->_position._x - _lastPosition._x, 0.0f, pGuest->_position._z - _lastPosition._z };
+        if ( move._x * move._x + move._z * move._z > MathUtil::kEpsilon )
+            _yaw = OrientationUtil::computeYaw( move );
+        _lastPosition = pGuest->_position;
+        pMesh->setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
+        const int32                         bucket = ParkViewComponent::computeHappinessBucket( pGuest->_happiness );
+        const shared_ptr<MaterialInstance>& look   = pParkView->getGuestLook( bucket );
         if ( look != nullptr )
             pMesh->setMaterialInstance( look ); // 같은 모습이면 메시가 거른다
+        MeshImpostorComponent* const pImpostor = getOwner().getComponent<MeshImpostorComponent>();
+        if ( pImpostor != nullptr )
+            pImpostor->setTint( pParkView->getGuestColor( bucket ) );
     }
 } // namespace sw

@@ -61,6 +61,8 @@ namespace sw
 
         /** @brief 행복도 슬롯(0 초록, 1 노랑, 2 빨강)의 손님 모습을 반환합니다. 아직 없으면 비어 있습니다. */
         const shared_ptr<MaterialInstance>& getGuestLook( int32 bucket ) const;
+        /** @brief 행복도 슬롯의 색입니다(임포스터 카드 색 — 카드는 머티리얼 인스턴스를 보지 않는다). */
+        const SRGBColor& getGuestColor( int32 bucket ) const;
         /** @brief 행복도에서 색 슬롯으로 바꿉니다. */
         static int32 computeHappinessBucket( float32 happiness );
         /** @brief 틸트 시프트 볼륨을 끕니다(그림을 견주는 자동화 시나리오용). */
@@ -110,6 +112,8 @@ namespace sw
     private:
         PROPERTY( Category = "Prefabs" )
         AssetRef<PrefabAsset> _guestPrefab;
+        PROPERTY( Category = "Prefabs", Tooltip = "Placeholder for staff and animals; scale and colour are set by this view" )
+        AssetRef<PrefabAsset> _markerPrefab;
         PROPERTY( Category = "Prefabs" )
         AssetRef<PrefabAsset> _carFrontPrefab;
         PROPERTY( Category = "Prefabs" )
