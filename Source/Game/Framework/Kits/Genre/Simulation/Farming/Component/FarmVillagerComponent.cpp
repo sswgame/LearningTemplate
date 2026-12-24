@@ -7,6 +7,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Significance/Component/SignificanceComponent.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmVillageGameModeComponent.h"
 
@@ -18,14 +19,24 @@ namespace sw
         , _listGoal{ float3{} }
         , _listNeighbor{}
         , _bPlaced{ SW_FALSE }
+        , _bSimplified{ SW_FALSE }
     {
     }
 
     void FarmVillagerComponent::assignVillager( GameObjectHandle gameMode, int32 npcIndex )
     {
         linkGameMode( gameMode );
-        _npcIndex = npcIndex;
-        _bPlaced  = false;
+        _npcIndex    = npcIndex;
+        _bPlaced     = false;
+        _bSimplified = false; // 디렉터는 새로 낸 마을 사람의 일정을 고운 단계로 둔다
+    }
+
+    void FarmVillagerComponent::applyScheduleLOD()
+    {
+        GameObjectManager* const pManager  = getOwner().getManager();
+        auto* const              pGameMode = pManager != nullptr ? findMutableGameMode<FarmVillageGameModeComponent>( *pManager ) : nullptr;
+        if ( pGameMode != nullptr )
+            pGameMode->setVillagerSimplified( _npcIndex, _bSimplified == SW_TRUE );
     }
 
     void FarmVillagerComponent::onTick( TickContext& context )
@@ -34,6 +45,21 @@ namespace sw
         MeshComponent* pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh == nullptr )
             return;
+        float32                            deltaSeconds  = context.getDeltaTime().count();
+        const SignificanceComponent* const pSignificance = getOwner().getComponent<SignificanceComponent>();
+        if ( pSignificance != nullptr )
+        {
+            const bool bSimplified = pSignificance->isSimplified();
+            if ( bSimplified != ( _bSimplified == SW_TRUE ) )
+            {
+                _bSimplified = bSimplified;
+                context.deferPostTickOnComponent( *this, []( FarmVillagerComponent& self )
+                { self.applyScheduleLOD(); } );
+            }
+            deltaSeconds = pSignificance->getTurnDuration().toSecondsFloat32();
+            if ( _bPlaced && deltaSeconds <= 0.0f )
+                return; // 차례가 아니다 — 건너뛴 시간은 다음 차례에 모아 받는다
+        }
         const FarmVillageGameModeComponent* pGameMode         = findGameMode<FarmVillageGameModeComponent>();
         const bool                          bFollowsAVillager = pGameMode != nullptr && 0 <= _npcIndex && _npcIndex < pGameMode->getVillagerCount();
         if ( bFollowsAVillager == false )
@@ -52,7 +78,7 @@ namespace sw
             _listGoal[0] = goal;
             _agent.followPath( _listGoal );
             pGameMode->collectNeighborPositions( _npcIndex, _listNeighbor );
-            _agent.update( pGameMode->getNavGrid(), _listNeighbor, context.getDeltaTime().count() );
+            _agent.update( pGameMode->getNavGrid(), _listNeighbor, deltaSeconds );
         }
         pMesh->setZeroOriginPosition( _agent.getPosition() + float3{ 0.0f, _heightOffset, 0.0f } );
     }

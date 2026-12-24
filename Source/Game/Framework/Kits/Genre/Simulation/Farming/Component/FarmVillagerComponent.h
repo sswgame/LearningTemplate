@@ -43,6 +43,10 @@ namespace sw
         void assignVillager( GameObjectHandle gameMode, int32 npcIndex );
 
     private:
+        /** @brief 중요도가 간이 단계를 오가면 디렉터의 일정 계산 곱기를 맞춥니다(틱 뒤). */
+        void applyScheduleLOD();
+
+    private:
         PROPERTY( Category = "Villager", DisplayName = "NPC Index", Tooltip = "Index of the schedule NPC this body follows" )
         int32 _npcIndex{ constant::invalid_index::kInt32 };
         PROPERTY( Category = "Villager", DisplayName = "Height Offset", Tooltip = "Lift above the ground point", Units = m )
@@ -56,5 +60,7 @@ namespace sw
         vector<float3> _listNeighbor; ///< 이번 틱 떨어질 이웃(다른 마을 사람의 일정상 위치)
         PROPERTY( Transient )
         uint8 _bPlaced : 1; ///< 몸을 한 번이라도 일정상 위치에 놓았다
+        PROPERTY( Transient )
+        uint8 _bSimplified : 1; ///< 일정 계산을 간이 단계로 두었다
     };
 } // namespace sw

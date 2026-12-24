@@ -126,12 +126,17 @@ SW_TEST_CASE( CinematicCameraTest, OtherPlayerKeepsThePendingLODView )
     AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
     pFirstManager->updateCamera( 0.0f );
     SW_REQUIRE_TRUE( animation.hasPendingLODView() );
+    // 뷰 목록의 대기 카메라(스트리밍 원점)도 같은 컷 카메라다. 화면 뷰 수에는 들지 않는다.
+    SW_EXPECT_TRUE( manager.getPendingViewCamera() == pCut->getComponent<CameraComponent>() );
+    SW_EXPECT_EQUAL( 0u, manager.getFrameViewCount() );
     pSecondManager->updateCamera( 0.0f );
     SW_EXPECT_TRUE( animation.hasPendingLODView() );
+    SW_EXPECT_NOT_NULL( manager.getPendingViewCamera() );
 
     pending.reset();
     pFirstManager->updateCamera( 0.0f );
     SW_EXPECT_FALSE( animation.hasPendingLODView() );
+    SW_EXPECT_NULL( manager.getPendingViewCamera() );
 }
 
 SW_TEST_FILE_END()

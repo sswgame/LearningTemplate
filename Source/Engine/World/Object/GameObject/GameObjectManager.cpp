@@ -360,6 +360,16 @@ namespace sw
         return static_cast<const CameraComponent*>( resolveComponent( _listFrameViewCamera[index] ) ); // 칸에는 카메라만 넣는다
     }
 
+    void GameObjectManager::setPendingViewCamera( const CameraComponent* pCamera )
+    {
+        _pendingViewCamera = pCamera != nullptr ? pCamera->getHandle() : ComponentHandle{};
+    }
+
+    const CameraComponent* GameObjectManager::getPendingViewCamera() const
+    {
+        return static_cast<const CameraComponent*>( resolveComponent( _pendingViewCamera ) ); // 칸에는 카메라만 넣는다
+    }
+
     void GameObjectManager::validateSceneSubsystemJobs() const
     {
         for ( size_t serviceIndex = 0; serviceIndex < _pState->_listSceneSubsystem.size(); ++serviceIndex )

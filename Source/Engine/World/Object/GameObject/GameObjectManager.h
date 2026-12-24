@@ -615,6 +615,13 @@ namespace sw
         const CameraComponent* getFrameView( uint32 index ) const;
         /** @brief 이번 프레임의 주 화면 카메라(`getFrameView(0)`)입니다. 없거나 사라졌으면 nullptr 입니다. */
         const CameraComponent* getFrameCamera() const { return getFrameView( 0 ); }
+        /**
+         * @brief 곧 볼 화면 카메라(컷 프리롤 — 시퀀서의 다음 컷)를 뷰 목록에 올립니다. nullptr 이면 지웁니다. 화면 뷰가 아니라 `getFrameViewCount` 에 들지 않습니다.
+         * @details 읽는 쪽은 컷 전에 미리 준비하는 것(지형 · 씬 스트리밍 원점)입니다. 칸은 씬에 하나라 넣은 쪽이 지운다(카메라 매니저). 다음 `collectFrameViews` 에도 남습니다.
+         */
+        void setPendingViewCamera( const CameraComponent* pCamera );
+        /** @brief `setPendingViewCamera` 로 올린 카메라입니다. 없거나 사라졌으면 nullptr 입니다. */
+        const CameraComponent* getPendingViewCamera() const;
         /** @brief 모든 씬 서브시스템에 씬 원본 경로를 알립니다(`ISceneSubsystem::onSceneLoading`, 노드를 짓기 전에 씬이 부른다). */
         void notifySceneLoading( string_view sourcePath );
         /** @brief 이 매니저의 오브젝트 자리가 기준한 월드 원점입니다(절대 = 로컬 + 원점, 처음은 0). 바꾸는 것은 씬이다(`Scene::shiftWorldOrigin` · 복원). 틱 워커가 읽어도 된다 — 원점은 틱 밖에서만 바뀐다. */
@@ -830,6 +837,8 @@ namespace sw
         unique_ptr<State> _pState;
         /** @brief 이번 프레임의 화면 뷰 카메라입니다(`collectFrameViews`). 씬이 갱신 전에 채운다. */
         vector<ComponentHandle> _listFrameViewCamera;
+        /** @brief 곧 볼 카메라입니다(`setPendingViewCamera`). 없으면 빈 핸들입니다. */
+        ComponentHandle _pendingViewCamera{};
         /** @brief 생성자로 받은 엔진 서비스 묶음(빌린 포인터들)입니다(`getSceneEngineSubsystems`). */
         SceneEngineSubsystems _services;
         /** @brief false 면 `Physics` 단계를 건너뜁니다(`setPhysicsStepEnabled`). */

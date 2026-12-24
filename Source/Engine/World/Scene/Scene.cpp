@@ -1592,6 +1592,10 @@ namespace sw
                 if ( pCamera != nullptr )
                     listPosition.push_back( pCamera->getWorldPosition() );
             }
+            // 곧 볼 카메라(시퀀서의 다음 컷) 둘레도 컷 전에 올린다. 화면 뷰가 하나도 없으면 더하지 않는다(지난 원점을 쓴다).
+            const CameraComponent* const pPending = _objectManager->getPendingViewCamera();
+            if ( pPending != nullptr && listPosition.empty() == false )
+                listPosition.push_back( pPending->getWorldPosition() );
             if ( listPosition.empty() == false )
                 (void)streaming.setCameraSources( span<const float3>( listPosition.data(), listPosition.size() ) ); // 거절은 오류로 남았고 지난 원점을 쓴다
         }

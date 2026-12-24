@@ -1143,6 +1143,7 @@
 		<entity id="33" name="Farmer">
 			<GameObject _schemaVersion="0" _name="Farmer" _bActive="true">
 				<_listComponent>
+					<SignificanceSourceComponent _localID="6102934471825590317" _componentName="SignificanceSourceComponent" _bActive="true" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
 					                       _bActive="true"
 					                       _localPosition="6,0,-1.2"
