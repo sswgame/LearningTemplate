@@ -27,8 +27,8 @@
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
 	<action name="KitDemo.Switch" layer="Gameplay" trigger="Pressed">
-		<bind source="Key" code="Q"/>
-		<bind source="Gamepad" code="RightShoulder"/>
+		<bind source="Key" code="Comma"/>
+		<bind source="Gamepad" code="DPadRight"/>
 	</action>
 	<action name="KitDemo.Fire" layer="Gameplay" trigger="Down">
 		<bind source="Key" code="K"/>

@@ -258,6 +258,7 @@ namespace
             outArchive << resourceLeft;
             outArchive << cargoAmount;
             outArchive << supplyReserved;
+            outArchive << static_cast<int32>( 0 ); // 처치 수
             outArchive << static_cast<uint8>( sw::RTSResourceKind::None );
             outArchive << static_cast<uint8>( sw::RTSGatherPhase::ToResource );
             outArchive << bAlive;
