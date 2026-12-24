@@ -41,6 +41,13 @@
 	<action name="CreatureTown.Invite" layer="CreatureTown" trigger="Pressed">
 		<bind source="Key" code="I"/>
 	</action>
+	<!-- 핑(VillageState 의 MarkComponent). G · T 는 이 마을이 쓰므로 마우스 단추다 -->
+	<action name="CreatureTown.Ping" layer="CreatureTown" trigger="Pressed">
+		<bind source="Mouse" code="Middle"/>
+	</action>
+	<action name="CreatureTown.MarkWheel" layer="CreatureTown" trigger="Pressed">
+		<bind source="Mouse" code="X1"/>
+	</action>
 	<!-- 집(HousingPlot): 부지 · 방문 · 가구 · 입주 NPC. 무엇에 쓰는지는 맵의 MeadowHomeInputComponent 표가 정한다 -->
 	<action name="Housing.Claim" layer="Housing" trigger="Pressed">
 		<bind source="Key" code="C"/>
@@ -65,6 +72,9 @@
 	</action>
 	<action name="Housing.Withdraw" layer="Housing" trigger="Pressed">
 		<bind source="Key" code="U"/>
+	</action>
+	<action name="Housing.Collect" layer="Housing" trigger="Pressed">
+		<bind source="Key" code="Comma"/>
 	</action>
 	<action name="Housing.Craft" layer="Housing" trigger="Pressed">
 		<bind source="Key" code="M"/>

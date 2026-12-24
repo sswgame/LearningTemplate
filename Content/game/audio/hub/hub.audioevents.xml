@@ -116,6 +116,21 @@
 				<AudioClipEntry _path="guid:a9cdbbc0d90e08595a54f70a3313eefe" _subtitleKey="Subtitle.LongLine" />
 			</_listClip>
 		</AudioEventDef>
+		<AudioEventDef _name="Voice.Bright" _bus="sfx" _priority="65" _cooldown="0.04" _maxInstances="1" _steal="Oldest" _volumeDbMin="-8" _volumeDbMax="-6" _pitchMin="4" _pitchMax="6">
+			<_listClip>
+				<AudioClipEntry _path="guid:0db52a02207170803234b71eff1eca8d" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Voice.Deep" _bus="sfx" _priority="65" _cooldown="0.04" _maxInstances="1" _steal="Oldest" _volumeDbMin="-8" _volumeDbMax="-6" _pitchMin="-7" _pitchMax="-5">
+			<_listClip>
+				<AudioClipEntry _path="guid:0db52a02207170803234b71eff1eca8d" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Voice.Rough" _bus="sfx" _priority="65" _cooldown="0.04" _maxInstances="1" _steal="Oldest" _volumeDbMin="-10" _volumeDbMax="-5" _pitchMin="-4" _pitchMax="0">
+			<_listClip>
+				<AudioClipEntry _path="guid:0db52a02207170803234b71eff1eca8d" />
+			</_listClip>
+		</AudioEventDef>
 		<AudioEventDef _name="FarmToolSelect" _bus="ui" _priority="70" _cooldown="0.05" _maxInstances="1" _steal="Oldest">
 			<_listClip>
 				<AudioClipEntry _path="guid:0db52a02207170803234b71eff1eca8d" />

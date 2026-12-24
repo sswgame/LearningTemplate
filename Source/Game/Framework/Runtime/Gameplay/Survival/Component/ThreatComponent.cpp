@@ -504,17 +504,31 @@ namespace sw
 
     void ThreatComponent::bite( GameObject& victim )
     {
+        RetryPointComponent* pRetry = _bSendsBack == SW_TRUE ? victim.getComponent<RetryPointComponent>() : nullptr;
+        if ( pRetry != nullptr && pRetry->isDying() )
+            return; // 이미 잡힌 몸이다
         NeedsComponent* pNeeds = victim.getComponent<NeedsComponent>();
         if ( pNeeds != nullptr && _biteAction.empty() == false )
             (void)pNeeds->applyAction( _biteAction ); // 실패는 컴포넌트가 알린다
-        RetryPointComponent* pRetry = _bSendsBack == SW_TRUE ? victim.getComponent<RetryPointComponent>() : nullptr;
         if ( pRetry != nullptr )
         {
             pRetry->retry();
             _perception.clearAll();
             _bHasGoal = SW_FALSE;
+            resetAfterCatch();
         }
         _cooldownLeft = _attackCooldownDuration.toSecondsFloat32();
         ++_attackCount;
+    }
+
+    void ThreatComponent::resetAfterCatch()
+    {
+        SceneComponent*                pScene   = getOwner().getPrimarySceneComponent();
+        const GameObjectManager* const pManager = findManager();
+        const bool                     bPlaced  = pScene != nullptr && pManager != nullptr;
+        if ( _bResetsOnCatch == SW_FALSE || bPlaced == false )
+            return;
+        // 추격은 처음 자리에서 다시 시작한다 — 재시도 지점 옆에 남으면 되살아나자마자 잡힌다.
+        pScene->teleportTo( pManager->getWorldOrigin().toLocal( _resetPosition ), TeleportType::ResetPhysics );
     }
 } // namespace sw

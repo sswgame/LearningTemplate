@@ -4,7 +4,9 @@
 		<entry source="Apply" text="適用" />
 		<entry source="Arm length" text="腕の長さ" />
 		<entry source="Bearded" text="ひげ" />
+		<entry source="Boot dye" text="靴の染色" />
 		<entry source="Bought." text="購入しました。" />
+		<entry source="Bright" text="明るい声" />
 		<entry source="Buns" text="お団子" />
 		<entry source="Buy" text="購入" />
 		<entry source="Buy {item} for {price} {currency}?" text="{item}を{price} {currency}で購入しますか?" />
@@ -12,53 +14,83 @@
 		<entry source="Cancel" text="キャンセル" />
 		<entry source="Canter" text="キャンター" />
 		<entry source="Choose where to put it." text="置く場所を選んでください。" />
+		<entry source="Cloth dye" text="布の染色" />
 		<entry source="Color {index} of {count}" text="色 {index} / {count}" />
 		<entry source="Confirm Purchase" text="購入の確認" />
 		<entry source="Could not reach the store. The wallet shows what the server holds."
 		       text="ストアに接続できませんでした。ウォレットにはサーバーの値が表示されます。" />
+		<entry source="Deep" text="低い声" />
+		<entry source="Default" text="標準" />
 		<entry source="Disassemble" text="分解する" />
 		<entry source="Disassemble item?" text="アイテムを分解しますか?" />
 		<entry source="Done." text="完了しました。" />
 		<entry source="Drop how many?" text="いくつ捨てますか?" />
+		<entry source="Dye clothes" text="服を染める" />
+		<entry source="Ears" text="耳" />
 		<entry source="Enhancement failed and the level dropped."
 		       text="強化に失敗し、段階が下がりました。" />
 		<entry source="Enhancement failed. The level is unchanged."
 		       text="強化に失敗しました。段階はそのままです。" />
 		<entry source="Enhancement succeeded." text="強化に成功しました。" />
+		<entry source="Eye color" text="目の色の指定" />
 		<entry source="Gallop" text="ギャロップ" />
 		<entry source="Game saved" text="ゲームを保存しました" />
 		<entry source="Hair length" text="髪の長さ" />
 		<entry source="Hairstyle" text="髪型" />
+		<entry source="Heterochromia" text="オッドアイ" />
 		<entry source="Highlight amount" text="ハイライトの強さ" />
 		<entry source="Highlight color" text="ハイライトの色" />
 		<entry source="Hood" text="フード" />
 		<entry source="Hood up" text="フード着用" />
+		<entry source="Horns" text="角" />
+		<entry source="Iris color" text="瞳の色" />
 		<entry source="Keep" text="やめる" />
+		<entry source="Keep the first {count} lines" text="最初の{count}行を固定" />
+		<entry source="Leather dye" text="革の染色" />
 		<entry source="Leg length" text="脚の長さ" />
+		<entry source="Legwear dye" text="下衣の染色" />
 		<entry source="Load Failed" text="ロード失敗" />
 		<entry source="Loading Failed" text="読み込み失敗" />
 		<entry source="Long" text="ロング" />
+		<entry source="Mark angle" text="角度" />
+		<entry source="Mark position across" text="横位置" />
+		<entry source="Mark position down" text="縦位置" />
+		<entry source="Mark size" text="大きさ" />
+		<entry source="Metal dye" text="金属の染色" />
 		<entry source="Name" text="名前" />
+		<entry source="Natural" text="元の色" />
 		<entry source="No enhancement yet." text="まだ強化していません。" />
 		<entry source="No hood" text="フードなし" />
+		<entry source="None" text="なし" />
 		<entry source="Not available for your age." text="年齢制限により利用できません。" />
 		<entry source="Not enough money." text="お金が足りません。" />
+		<entry source="Off" text="オフ" />
+		<entry source="On" text="オン" />
 		<entry source="Outfit" text="衣装" />
 		<entry source="Pause" text="一時停止" />
 		<entry source="Peasant clothes" text="村人の服" />
 		<entry source="Play" text="再生" />
+		<entry source="Pointed" text="とがり耳" />
 		<entry source="Purchasing..." text="購入中..." />
 		<entry source="Ranger gear" text="レンジャー装備" />
 		<entry source="Reload" text="再読み込み" />
 		<entry source="Remove" text="削除" />
+		<entry source="Right iris color" text="右目の色" />
 		<entry source="Root color" text="根元の色" />
+		<entry source="Rough" text="しわがれ声" />
+		<entry source="Round" text="丸い耳" />
 		<entry source="Save" text="保存" />
 		<entry source="Save Failed" text="セーブ失敗" />
+		<entry source="Scar" text="傷跡" />
 		<entry source="Shoulder width" text="肩幅" />
 		<entry source="Side part" text="分け目" />
 		<entry source="Sold out." text="売り切れです。" />
 		<entry source="Split how many?" text="いくつ分けますか?" />
 		<entry source="Standing" text="停止" />
+		<entry source="Straight" text="まっすぐな角" />
+		<entry source="Swept" text="後ろに反った角" />
+		<entry source="Tail" text="尻尾" />
+		<entry source="Tattoo" text="タトゥー" />
 		<entry source="That amount is not possible." text="その数量は指定できません。" />
 		<entry source="That slot cannot take it." text="そのスロットには入れられません。" />
 		<entry source="The game could not be saved. Try again, or keep playing without saving."
@@ -73,12 +105,19 @@
 		<entry source="The scene could not be opened. Try again, or stay here."
 		       text="シーンを開けませんでした。もう一度試すか、このまま続けてください。" />
 		<entry source="The slot is empty." text="空きスロットです。" />
+		<entry source="Thick" text="太い尻尾" />
+		<entry source="Thin" text="細い尻尾" />
 		<entry source="This cannot be bought now." text="現在は購入できません。" />
 		<entry source="This cannot be used." text="使用できません。" />
+		<entry source="Tinted" text="色変更" />
 		<entry source="Tip color" text="毛先の色" />
+		<entry source="Top dye" text="上衣の染色" />
+		<entry source="Trim dye" text="飾りの染色" />
 		<entry source="Trot" text="トロット" />
 		<entry source="Try Again" text="もう一度試す" />
+		<entry source="Voice" text="声" />
 		<entry source="Walk" text="常歩" />
+		<entry source="War paint" text="戦化粧" />
 		<entry source="Wardrobe" text="ワードローブ" />
 		<entry source="You cannot buy this any more." text="これ以上購入できません。" />
 		<entry source="You cannot equip this there." text="そこには装備できません。" />

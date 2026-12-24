@@ -33,6 +33,8 @@ namespace sw
         run._playerHP = pDef->_maxHP;
         run._random   = DeterministicRandom32{ seed };
         run._step     = CardRunStep::Map;
+        // 판의 난수를 쓰지 않는다 — 방이 생겨도 지도 · 전투의 섞기는 그대로다. 0 은 시계의 처음 눈금이라 정답에서 뺀다.
+        run._paintingHour = 1 + static_cast<int32>( seed % static_cast<uint32>( kClockHourCount - 1 ) );
         return optional<CardRun>{ std::move( run ) };
     }
 
@@ -187,10 +189,67 @@ namespace sw
 
     bool CardRun::leaveNode()
     {
-        if ( _step != CardRunStep::Rest && _step != CardRunStep::Altar )
+        const bool bAtSite = _step == CardRunStep::Rest || _step == CardRunStep::Altar;
+        if ( bAtSite == false && _step != CardRunStep::Room )
             return false;
         _step = CardRunStep::Map;
         return true;
+    }
+
+    bool CardRun::standUp( const CardBattleCatalog& catalog )
+    {
+        const CardRunDef* pDef     = catalog.findRun( CatalogKey<CardRunDef>{ _runID } );
+        const bool        bHasRoom = pDef != nullptr && pDef->_secretCardID.empty() == false;
+        if ( _step != CardRunStep::Map || bHasRoom == false )
+            return false;
+        _step = CardRunStep::Room;
+        return true;
+    }
+
+    bool CardRun::searchRoom( const CardBattleCatalog& catalog, CardRoomSpot spot )
+    {
+        const CardRunDef* pDef = catalog.findRun( CatalogKey<CardRunDef>{ _runID } );
+        if ( _step != CardRunStep::Room || pDef == nullptr )
+            return false;
+        switch ( spot )
+        {
+            case CardRoomSpot::Clock:
+            {
+                _clockHour = ( _clockHour + 1 ) % kClockHourCount;
+                return true;
+            }
+            case CardRoomSpot::Painting:
+            {
+                return true; // 단서는 자리 이름에 보인다
+            }
+            case CardRoomSpot::Drawer:
+            {
+                if ( _bSafeKey || _clockHour != _paintingHour )
+                    return false;
+                _bSafeKey = true;
+                return true;
+            }
+            case CardRoomSpot::Safe:
+            {
+                if ( _bSafeKey == false || _bSafeOpened )
+                    return false;
+                _bSafeOpened = true;
+                _listDeck.push_back( pDef->_secretCardID );
+                return true;
+            }
+            case CardRoomSpot::Cartridge:
+            {
+                if ( _bSafeOpened == false )
+                    return false;
+                ++_cartridgeCount;
+                return true;
+            }
+            case CardRoomSpot::Count:
+            {
+                return false;
+            }
+        }
+        return false;
     }
 
     int32 CardRun::getFloor() const

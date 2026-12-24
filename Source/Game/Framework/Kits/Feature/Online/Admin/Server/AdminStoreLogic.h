@@ -52,6 +52,8 @@ namespace sw
         int64    _superMaxGrant{ 0 };    ///< Super 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양
         /** @brief 제재 종류별 최소 등급입니다. */
         AdminSanctionRoleTable _sanctionRole{};
+        /** @brief 범위 제재 종류별 최소 등급입니다. */
+        AdminScopedRoleTable _scopedRole{};
 
         /** @brief 상한이 모두 있으면 true 입니다. */
         [[nodiscard]] bool isSet() const
@@ -61,6 +63,11 @@ namespace sw
             {
                 const bool bCanSanction = AdminRole::Support <= role && role <= AdminRole::Super; // None · Viewer 는 제재하지 않는 등급이다
                 if ( bCanSanction == false )
+                    return false;
+            }
+            for ( const AdminRole role : _scopedRole )
+            {
+                if ( role < AdminRole::Support || AdminRole::Super < role )
                     return false;
             }
             return bLengthSet && _operatorMaxGrant > 0 && _superMaxGrant > 0;
@@ -74,6 +81,15 @@ namespace sw
             if ( role == AdminRole::Support )
                 return _supportMaxSanction < operatorMax ? _supportMaxSanction : operatorMax; // 아래 등급이 위 등급보다 길게 걸지 않는다
             return role == AdminRole::Operator ? operatorMax : Duration::zero();
+        }
+        /** @brief Super 아래의 @p role 이 걸 수 있는 범위 제재의 최대 길이입니다. 걸 수 없는 등급은 0 이다. */
+        [[nodiscard]] Duration getMaxScopedSanction( AdminRole role, ServiceScopedSanctionKind kind ) const
+        {
+            if ( role < _scopedRole[kind] )
+                return Duration::zero();
+            if ( role == AdminRole::Support )
+                return _supportMaxSanction < _operatorMaxSanction ? _supportMaxSanction : _operatorMaxSanction;
+            return role == AdminRole::Operator ? _operatorMaxSanction : Duration::zero();
         }
         /** @brief @p role 이 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양입니다. 지급 명령을 쓸 수 없는 등급은 0 이다. */
         [[nodiscard]] int64 getMaxGrant( AdminRole role ) const

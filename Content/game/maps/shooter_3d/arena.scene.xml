@@ -653,7 +653,7 @@
 							<item>smoke_grenade</item>
 						</_listThrowableID>
 					</ShooterPlayerComponent>
-					<!-- 지뢰 · 인계철선 · 부비트랩 — 4 · 5 키로 발밑에 놓는다. -->
+					<!-- 지뢰 · 인계철선 · 부비트랩 — 6 · 7 키로 발밑에 놓는다. -->
 					<ShooterDeployComponent _localID="7013000000000000520" _componentName="ShooterDeployComponent"
 					                        _bActive="true"
 					                        _gameMode="51"

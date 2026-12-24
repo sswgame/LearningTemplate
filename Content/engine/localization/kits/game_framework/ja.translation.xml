@@ -3,16 +3,49 @@
 		<entry key="Customization.Apply" text="適用" sourceHash="b8f855b49234b81b" />
 		<entry key="Customization.Cancel" text="キャンセル" sourceHash="2ceb11be2290bb1b" />
 		<entry key="Customization.Channel" text="{name}（{channel}）" sourceHash="500949dc60409416" />
+		<entry key="Customization.Mark.paint_war" text="戦化粧" sourceHash="126c726d3b32162d" />
+		<entry key="Customization.Mark.scar_cheek" text="傷跡" sourceHash="21e9f224b686354c" />
+		<entry key="Customization.Mark.tattoo_rose" text="タトゥー" sourceHash="ef9aab61e7cde7ec" />
+		<entry key="Customization.MarkField.Angle" text="角度" sourceHash="680f40383a02e993" />
+		<entry key="Customization.MarkField.Size" text="大きさ" sourceHash="3d7870c8fb427291" />
+		<entry key="Customization.MarkField.U" text="横位置" sourceHash="029be3195912d990" />
+		<entry key="Customization.MarkField.V" text="縦位置" sourceHash="7415045a60252069" />
 		<entry key="Customization.Option.Bare" text="フードなし" sourceHash="4134e923aaef0134" />
 		<entry key="Customization.Option.Bearded" text="ひげ" sourceHash="5c87309cd799a09c" />
+		<entry key="Customization.Option.Bright" text="明るい声" sourceHash="9e34794bcfdc6665" />
 		<entry key="Customization.Option.Buns" text="お団子" sourceHash="2a5edca7e46bd6ab" />
 		<entry key="Customization.Option.Buzzed" text="丸刈り" sourceHash="4e8b4f9ff9eeb89d" />
+		<entry key="Customization.Option.Deep" text="低い声" sourceHash="d057077343d05c0f" />
+		<entry key="Customization.Option.Default" text="標準" sourceHash="11326fd2590f4e5e" />
+		<entry key="Customization.Option.Heterochromia" text="オッドアイ" sourceHash="a8b8ad6aa8499cff" />
 		<entry key="Customization.Option.Hooded" text="フード着用" sourceHash="ad46e5507e2f8e6c" />
 		<entry key="Customization.Option.Long" text="ロング" sourceHash="4efbcab48a433013" />
+		<entry key="Customization.Option.Natural" text="元の色" sourceHash="6be9a291653c4f76" />
+		<entry key="Customization.Option.None" text="なし" sourceHash="669b18c6d2d9c95b" />
+		<entry key="Customization.Option.Off" text="オフ" sourceHash="302cbb19bf9a174a" />
+		<entry key="Customization.Option.On" text="オン" sourceHash="091d5807b5b33550" />
 		<entry key="Customization.Option.Peasant" text="村人の服" sourceHash="10c46ff6c3d1885f" />
+		<entry key="Customization.Option.Pointed" text="とがり耳" sourceHash="d1f46546395d7fe8" />
 		<entry key="Customization.Option.Ranger" text="レンジャー装備" sourceHash="48f28765b9c4ebb3" />
+		<entry key="Customization.Option.Rough" text="しわがれ声" sourceHash="43d3f5a8262230ee" />
+		<entry key="Customization.Option.Round" text="丸い耳" sourceHash="43f1ffa8263b3f7b" />
 		<entry key="Customization.Option.SimpleParted" text="分け目" sourceHash="9fced944308ef45b" />
+		<entry key="Customization.Option.Straight" text="まっすぐな角" sourceHash="3e7128a7a1d72507" />
+		<entry key="Customization.Option.Swept" text="後ろに反った角" sourceHash="848bc508cf5e39ba" />
+		<entry key="Customization.Option.Thick" text="太い尻尾" sourceHash="ce673bd8e450b5ae" />
+		<entry key="Customization.Option.Thin" text="細い尻尾" sourceHash="5015a8fb33b98872" />
+		<entry key="Customization.Option.Tinted" text="色変更" sourceHash="30750adbfe031e9d" />
 		<entry key="Customization.Param.ArmLength" text="腕の長さ" sourceHash="306d9d9f5bc0c53f" />
+		<entry key="Customization.Param.DyeBoots" text="靴の染色" sourceHash="b4caf3d2f136c867" />
+		<entry key="Customization.Param.DyeCloth" text="布の染色" sourceHash="7e464ffcf235fb25" />
+		<entry key="Customization.Param.DyeLeather" text="革の染色" sourceHash="9e11ddbd8cc2a04c" />
+		<entry key="Customization.Param.DyeLegs" text="下衣の染色" sourceHash="4cd5230fa73e8226" />
+		<entry key="Customization.Param.DyeMetal" text="金属の染色" sourceHash="cb383662df604a6a" />
+		<entry key="Customization.Param.DyeTop" text="上衣の染色" sourceHash="afb110a848b3caea" />
+		<entry key="Customization.Param.DyeTrim" text="飾りの染色" sourceHash="ff0f53e10c822a4b" />
+		<entry key="Customization.Param.Dyed" text="服を染める" sourceHash="f5dfda859b0fa669" />
+		<entry key="Customization.Param.Ears" text="耳" sourceHash="4840986c1ccf4b40" />
+		<entry key="Customization.Param.EyeColor" text="目の色の指定" sourceHash="4a5aba7d8bc2a6f1" />
 		<entry key="Customization.Param.Hair" text="髪型" sourceHash="e949dad5c58552ca" />
 		<entry key="Customization.Param.HairHighlight" text="ハイライトの色" sourceHash="18e43a0e607f8c18" />
 		<entry key="Customization.Param.HairHighlightAmount" text="ハイライトの強さ" sourceHash="076db5ec52b0efc9" />
@@ -20,9 +53,14 @@
 		<entry key="Customization.Param.HairRoot" text="根元の色" sourceHash="621e2cf7f5a0d1ce" />
 		<entry key="Customization.Param.HairTip" text="毛先の色" sourceHash="5176c4cfdd6e8201" />
 		<entry key="Customization.Param.Hood" text="フード" sourceHash="6ac1e9d87fe5d953" />
+		<entry key="Customization.Param.Horns" text="角" sourceHash="f01885e1af3937c9" />
+		<entry key="Customization.Param.IrisColor" text="瞳の色" sourceHash="fc9928e57d247505" />
+		<entry key="Customization.Param.IrisColorRight" text="右目の色" sourceHash="548b6e169174191f" />
 		<entry key="Customization.Param.LegLength" text="脚の長さ" sourceHash="cddd46cbe7ea4785" />
 		<entry key="Customization.Param.Outfit" text="衣装" sourceHash="543eb50c70878166" />
 		<entry key="Customization.Param.ShoulderWidth" text="肩幅" sourceHash="b07ce10ab469c549" />
+		<entry key="Customization.Param.Tail" text="尻尾" sourceHash="03da57fb09094b03" />
+		<entry key="Customization.Param.Voice" text="声" sourceHash="47a9f592c61daa59" />
 		<entry key="Customization.Swatch" text="色 {index} / {count}" sourceHash="ad4622f48fd7ec08" />
 		<entry key="Customization.Title" text="ワードローブ" sourceHash="f4205e28703caee5" />
 		<entry key="Enum.EnhanceResult.Destroyed" text="装備が壊れました。" sourceHash="b6b85422a005ae61" />
@@ -90,6 +128,7 @@
 		<entry key="Inventory.EquipLine" text="{slot}: {item}" sourceHash="49a515e2a7dc7316" />
 		<entry key="Inventory.ItemCount" text="{item} x{count}" sourceHash="35b4cb38ae71afeb" />
 		<entry key="Inventory.Picked" text="置く場所を選んでください。" sourceHash="76033ca89d70f4b0" />
+		<entry key="Inventory.RerollLock" text="最初の{count}行を固定" sourceHash="42947127cec1f44d" />
 		<entry key="Inventory.SplitTitle" text="いくつ分けますか?" sourceHash="009e2ff8de6bc491" />
 		<entry key="Inventory.StatLine" text="{stat} {value}" sourceHash="ed0016c573032a8a" />
 		<entry key="Notification.GameSaved" text="ゲームを保存しました" sourceHash="820b2b70b4c9f0c4" />

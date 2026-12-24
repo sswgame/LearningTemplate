@@ -387,7 +387,7 @@ namespace sw
         /** @brief 판정이 끝난 발 @p record 를 킬캠에 남기고, 볼 만한 처치면 바로 재생합니다(`isKillcamWorthy`, 게임 스레드). */
         void recordKillcamShot( GameObjectManager& manager, const KillcamShot& record );
         /** @brief 다른 플레이어 @p inoutVictim 을 때립니다(서버, 틱 뒤 · 게임 스레드). 쓰러뜨렸으면 처치로 셉니다. 산 사람을 때렸으면 true 입니다. */
-        bool strikePlayer( ShooterPlayerComponent& inoutVictim, float32 damage );
+        bool strikePlayer( const ShooterNetPawnComponent& netPawn, ShooterPlayerComponent& inoutVictim, float32 damage );
         /** @brief 근접 창의 이번 프레임 칼날을 쓸어 맞힙니다(틱 뒤 · 게임 스레드). 클라이언트는 맞음을 서버에 주장합니다. */
         void resolveMelee( GameObjectManager& manager );
         /** @brief 적을 맞힌 표시와 소리를 냅니다(사격 · 근접 · 서버가 인정한 맞음). */

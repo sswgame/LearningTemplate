@@ -16,6 +16,7 @@
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatLog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
+#include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsClient.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
@@ -231,6 +232,28 @@ namespace sw
                 return true;
             }
 
+            [[nodiscard]] static bool tryGetQueueResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                if ( pFlow == nullptr )
+                    return false;
+                const MatchmakingServiceResult& result = pFlow->getLastQueueResult();
+                if ( result.isFailed() )
+                    outValue.setText( OnlineError::getName( result._errorCode ) );
+                else
+                    outValue.setEnum( result._result );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetLiveEventOpen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue.setNumber( pSession->get<LiveOpsClient>().hasEventKind( query._key ) ? 1.0 : 0.0 );
+                return true;
+            }
+
             [[nodiscard]] static bool tryGetLobbyResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
                 const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
@@ -340,6 +363,8 @@ namespace sw
     SW_AUTOMATION_WATCH( hubLobbyMemberCount, "Hub.LobbyMemberCount", "Members of the lobby this player is in (0 when in none)", &OnlinePeopleInternal::tryGetLobbyMemberCount, Simulation );
     SW_AUTOMATION_WATCH( hubLobbyReadyCount, "Hub.LobbyReadyCount", "Members of the lobby who said they are ready", &OnlinePeopleInternal::tryGetLobbyReadyCount, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubLobbyRemovedReason, "Hub.LobbyRemovedReason", "Why this player was last removed from a lobby (None unless kicked)", &OnlinePeopleInternal::tryGetLobbyRemovedReason, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubOnlineQueueResult, "Hub.OnlineQueueResult", "Result of the last queue join: a MatchmakingResult name or an OnlineError name", &OnlinePeopleInternal::tryGetQueueResult, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubLiveEventOpen, "Hub.LiveEventOpen", "1 while the live events received by this client include one of kind key", &OnlinePeopleInternal::tryGetLiveEventOpen, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubLobbyResult, "Hub.LobbyResult", "Result of the last lobby request: a MatchmakingResult name or an OnlineError name", &OnlinePeopleInternal::tryGetLobbyResult, false, false, Simulation );
 
     SW_DEV_COMMAND( HubOnlineStorePurchase, "hub.online.storepurchase", "hub.online.storepurchase <product>", "Start a store purchase through StorePurchaseFlow with a counting bridge (no real payment)",

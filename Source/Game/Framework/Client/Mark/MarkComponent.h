@@ -15,6 +15,7 @@
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Gameplay/Mark/MarkBoard.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -45,7 +46,7 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool markAhead( const string& kindName );
         /** @brief 월드 자리에 표식을 세웁니다(같은 자리면 거둔다). @p target 이 있으면 그 대상을 따라갑니다. */
         [[nodiscard]] bool markAt( MarkKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
-        /** @brief @p target 을 따라가는 표식이 있으면 true 입니다(같은 대상을 다시 세우면 거두므로 먼저 묻는다). */
+        /** @brief @p target 을 따라가는 표식(협동 클라이언트는 서버에 청해 둔 것)이 있으면 true 입니다(같은 대상을 다시 세우면 거두므로 먼저 묻는다). */
         bool hasTargetMark( const GameObjectHandle& target ) const;
         /** @brief 핑 휠을 엽니다. */
         [[nodiscard]] FUNCTION( Category = "Mark", Exec ) bool openMarkWheel();
@@ -60,6 +61,10 @@ namespace sw
         string describeKinds() const;
         FUNCTION( Watch = "Mark.NewestX", Tooltip = "World X of the newest mark of the target (0 when none)" )
         float32 getNewestPositionX() const { return _board.getMarks().empty() ? 0.0f : _board.getMarks().back()._position._x; }
+        FUNCTION( Watch = "Mark.Team", Tooltip = "Team marks of the co-op group drawn by the target" )
+        int32 countTeamMarks() const { return static_cast<int32>( _listTeamMark.size() ); }
+        FUNCTION( Watch = "Mark.Outlined", Tooltip = "Tagged targets outlined through walls by the target" )
+        int32 countOutlined() const { return static_cast<int32>( _listOutlined.size() ); }
 
     private:
         /** @brief 이번 틱의 버튼 입력을 적용합니다(틱 뒤). */
@@ -67,6 +72,8 @@ namespace sw
         [[nodiscard]] bool placeAhead( MarkKind kind );
         /** @brief 쌍안경을 들었거나 내렸을 때 화각을 맞추고, 든 동안 시선에 든 전투원에 적 표식을 답니다(틱 뒤). */
         void applySpot();
+        /** @brief 폰이 있고 쌍안경 버튼을 누르고 있는지입니다. */
+        [[nodiscard]] bool isSpotHeld() const;
         /** @brief 조준 자리입니다. 광선이 전투원(능력 컴포넌트 · 맞을 수 있는 것)에 닿았으면 @p outTarget 에 적습니다. */
         [[nodiscard]] optional<float3> findAimPoint( GameObjectHandle& outTarget ) const;
         /** @brief 대상을 따라가는 표식의 자리를 맞춥니다(틱 뒤). */
@@ -75,6 +82,13 @@ namespace sw
         void syncMarkers();
         void rebuildMarkers( GameObjectManager& manager );
         void destroyMarkers( GameObjectManager& manager );
+        /** @brief 표식에 대상이 있으면 그 메시에 가려진 부분의 윤곽(`OccludedOutline`)을 겁니다. */
+        void outlineTarget( GameObjectManager& manager, const Mark& mark );
+        void createMarker( GameObjectManager& manager, MarkKind kind, const float3& position );
+        /** @brief 협동 파티의 보이는 표식이 바뀌었으면 표시를 다시 둡니다(틱 뒤). */
+        void refreshTeamMarks( GameObjectManager& manager );
+        /** @brief 폰이 있으면 그 버튼, 없으면 입력 맵의 같은 이름 액션이 이번 틱에 눌렸는지입니다. */
+        [[nodiscard]] bool wasPressed( optional<int32> button, const hashed_string& action ) const;
 
     private:
         PROPERTY( Category = "Mark", DisplayName = "Rules" )
@@ -100,7 +114,13 @@ namespace sw
         PROPERTY( Transient )
         MarkBoard _board;
         PROPERTY( Transient )
+        MarkBoard _sentBoard; ///< 협동 클라이언트가 서버에 청한 표식. 그리지 않는다 — 서버 보드를 같은 규칙으로 미리 돌려 다시 청해 거두지 않는다
+        PROPERTY( Transient )
         vector<GameObjectHandle> _listMarker;
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listOutlined;
+        PROPERTY( Transient )
+        vector<CoopMark> _listTeamMark; ///< 지금 그린 팀 표식
         PROPERTY( Transient )
         uint8                  _bSpotting : 1; ///< 지난번에 쌍안경을 들었다 — 내릴 때 화각을 되돌린다
         [[maybe_unused]] uint8 _reserved  : 7;

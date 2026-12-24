@@ -12,6 +12,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGParty.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 
@@ -40,10 +41,11 @@ namespace sw
 
 namespace sw
 {
-    JRPGBattle::JRPGBattle( const JRPGCatalog& catalog, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed )
+    JRPGBattle::JRPGBattle( const JRPGCatalog& catalog, const ElementChart& chart, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed )
         : _eventBuffer{}
         , _settings{ settings }
         , _pCatalog{ &catalog }
+        , _pChart{ &chart }
         , _pJudge{ &judge }
         , _pTimingInput{ nullptr }
         , _pParty{ nullptr }
@@ -73,6 +75,14 @@ namespace sw
             {
                 // 빼고 시작하면 오타 하나가 쉬운 전투가 된다.
                 SW_LOG_ERROR_ID( "JRPGBattle.UnknownEnemy", "JRPGBattle: refused to start - unknown enemy '%#'", enemyID.c_str() );
+                _listEnemy.clear();
+                return false;
+            }
+            for ( const hashed_string& element : pEnemy->_listElement )
+            {
+                if ( _pChart->hasElement( element ) )
+                    continue;
+                SW_LOG_ERROR_ID( "JRPGBattle.UnknownElement", "JRPGBattle: refused to start - enemy '%#' has element '%#' the chart does not declare", enemyID.c_str(), element.c_str() );
                 _listEnemy.clear();
                 return false;
             }
@@ -693,18 +703,14 @@ namespace sw
         const JRPGEnemyDef* pEnemy = _pCatalog->findEnemy( enemy._enemyID );
         if ( enemy.isAlive() == false )
             return;
-        bool bWeak = false;
-        if ( pEnemy != nullptr )
+        // 한 타에 유형이 여럿이면 가장 잘 듣는 배율을 쓴다(저항은 모든 유형이 저항일 때만 남는다). 배율 1 초과가 약점이다.
+        float32 scale = 1.0f;
+        for ( size_t typeIndex = 0; pEnemy != nullptr && typeIndex < listDamageType.size(); ++typeIndex )
         {
-            for ( const hashed_string& type : listDamageType )
-            {
-                for ( const hashed_string& weakness : pEnemy->_listWeakness )
-                {
-                    bWeak = bWeak || type == weakness;
-                }
-            }
+            const float32 multiplier = _pChart->computeMultiplier( listDamageType[typeIndex], pEnemy->_listElement );
+            scale                    = typeIndex == 0 ? multiplier : MathUtil::max( scale, multiplier );
         }
-        float32 scale = bWeak ? _settings._weaknessMultiplier : 1.0f;
+        const bool bWeak = scale > 1.0f;
         if ( enemy._brokenTurns > 0 )
             scale *= _settings._brokenMultiplier;
         const int32 dealt = DepletingValue::take( enemy._hp, static_cast<int32>( static_cast<float32>( damage ) * scale ) )._taken;
@@ -714,7 +720,7 @@ namespace sw
         {
             for ( const hashed_string& type : listDamageType )
             {
-                const bool bNewWeakness = VectorUtil::contains( pEnemy->_listWeakness, type ) && VectorUtil::contains( enemy._listRevealed, type ) == false;
+                const bool bNewWeakness = _pChart->computeMultiplier( type, pEnemy->_listElement ) > 1.0f && VectorUtil::contains( enemy._listRevealed, type ) == false;
                 if ( bNewWeakness == false )
                     continue;
                 enemy._listRevealed.push_back( type );

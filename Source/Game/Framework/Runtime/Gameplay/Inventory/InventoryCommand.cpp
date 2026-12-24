@@ -86,6 +86,8 @@ namespace sw
             return ItemWorkshop::evaluateUnsocket( bag, equipment, _equipSlot, _toSlot, _count );
         if ( _kind == InventoryCommandKind::Enhance )
             return ItemWorkshop::evaluateEnhance( bag, equipment, _equipSlot, _toSlot );
+        if ( _kind == InventoryCommandKind::Reroll )
+            return ItemWorkshop::evaluateReroll( bag, equipment, _equipSlot, _toSlot, _count );
         if ( _kind == InventoryCommandKind::Socket )
             return ItemWorkshop::evaluateSocket( bag, equipment, _equipSlot, _toSlot, _fromSlot, _count );
         if ( _kind == InventoryCommandKind::Disassemble )
@@ -144,6 +146,7 @@ namespace sw
             case InventoryCommandKind::Disassemble:
             case InventoryCommandKind::Evolve:
             case InventoryCommandKind::Devolve:
+            case InventoryCommandKind::Reroll:
             {
                 break; // 위에서 끝났다
             }
@@ -223,6 +226,7 @@ namespace sw
             case InventoryCommandKind::CancelCraft:
             case InventoryCommandKind::Buy:
             case InventoryCommandKind::Enhance:
+            case InventoryCommandKind::Reroll:
             {
                 break; // 스키마 · 월드 · 대기열 · 가게 · 난수가 필요하다(그것을 든 쪽이 적용한다)
             }
@@ -270,7 +274,7 @@ namespace sw
             *pName = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
         }
         loaded._value._number = reader.readFiniteFloat4();
-        if ( reader.hasFailed() || kind > static_cast<uint32>( InventoryCommandKind::Devolve ) )
+        if ( reader.hasFailed() || kind > static_cast<uint32>( InventoryCommandKind::Reroll ) )
             return false;
         loaded._kind = static_cast<InventoryCommandKind>( kind );
         *this        = loaded;

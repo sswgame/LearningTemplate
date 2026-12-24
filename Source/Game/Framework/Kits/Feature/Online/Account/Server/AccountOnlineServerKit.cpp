@@ -15,9 +15,11 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Online/Sanction/ServiceSanctionState.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Foundation/Network/DevOnlineExtension.h"
 
@@ -58,6 +60,7 @@ namespace sw
                     return settings;
                 LoginLogicDesc loginSettings;
                 static_cast<LoginPolicy&>( loginSettings ) = kitConfig._login;
+                loginSettings._serverScope                 = ServiceKey<ServiceServerScopeShape>{ context._serverDescriptor._serverID }.str();
                 // 개발 설정은 DevOnline 단위가 있을 때만 받는다 — 그 단위가 없는 구성(배포)은 기동 오류다.
                 const bool bDevOption = kitConfig._bLightPasswordHash || kitConfig._listSeedTestAccount.empty() == false;
                 if ( bDevOption )

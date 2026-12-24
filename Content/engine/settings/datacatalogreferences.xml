@@ -447,6 +447,7 @@
 	<Cooked root="AreaGraph"/>
 	<Cooked root="AsymmetricHorrorRules"/>
 	<Cooked root="BattleRoyaleCatalog"/>
+	<Cooked root="BeastHuntCatalog"/>
 	<Cooked root="BehaviorTree"/>
 	<Cooked root="BossRaidCatalog"/>
 	<Cooked root="CameraPresetCatalog"/>

@@ -46,6 +46,11 @@ namespace sw
          * @return 세운 조종자입니다. 연결 id 가 음수거나 오브젝트를 세우지 못하면 오류를 남기고 nullptr 입니다(오브젝트를 남기지 않는다). 게임 스레드 · 틱 밖에서 부른다.
          */
         [[nodiscard]] static RemoteControllerComponent* spawnForConnection( GameObjectManager& manager, const hashed_string& objectName, int32 connectionID, PawnComponent& pawn );
+        /**
+         * @brief 이미 있는 오브젝트 @p object(플레이어 상태를 든 것)에 연결 @p connectionID 의 원격 조종자를 붙입니다. 폰은 부르는 쪽이 `possess` 로 줍니다.
+         * @return 연결 id 가 음수거나 붙이지 못하면 오류를 남기고 nullptr 입니다. 게임 스레드 · 틱 밖에서 부른다.
+         */
+        [[nodiscard]] static RemoteControllerComponent* attachForConnection( GameObject& object, int32 connectionID );
         /** @brief 이 조종자를 다른 연결이 맡습니다(조종 연결이 끊겨 다음 클라이언트가 맡음). 음수 id 는 오류를 남기고 거절합니다. */
         void transferToConnection( int32 connectionID ) { setInputConnection( connectionID ); }
         /** @brief 정본 길(`spawnForConnection`)을 지나지 않고 코드가 `addComponent` 로 바로 붙여 연결이 없는 원격 조종자면 오류를 남깁니다(데이터로 놓는 길은 `NotPlaceable` 이 막는다 — 소유가 없으면 그 폰의 연결 대상 기능이 멈춘다). */

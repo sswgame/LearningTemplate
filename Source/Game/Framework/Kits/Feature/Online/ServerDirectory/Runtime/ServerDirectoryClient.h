@@ -25,7 +25,54 @@ namespace sw
         // OnlineProtocolClient 의 훅
         using OnlineProtocolClient::onCallSucceeded;
         void onPush( ServerDirectoryMethod::Status, const ServerDirectoryStatus& body );
+        void onPush( ServerDirectoryMethod::ChannelChanged, const ChannelReply& body )
+        {
+            _channelNumber = body._number;
+            ++_channelRevision;
+        }
+        void onCallSucceeded( ServerDirectoryMethod::ListChannels, const OnlineNoBody& /*request*/, const ChannelListReply& reply )
+        {
+            _channelList   = reply;
+            _channelNumber = reply._currentNumber;
+            ++_channelRevision;
+        }
+        void onCallSucceeded( ServerDirectoryMethod::EnterChannel, const ChannelRequest& /*request*/, const ChannelReply& reply ) { applyChannelReply( reply ); }
+        void onCallSucceeded( ServerDirectoryMethod::LeaveChannel, const OnlineNoBody& /*request*/, const ChannelReply& reply ) { applyChannelReply( reply ); }
+        void onCallSucceeded( ServerDirectoryMethod::ModerateChannel, const ChannelModerateRequest& /*request*/, const ChannelReply& reply ) { _moderationResult = reply._channelResult; }
+        /** @brief 마지막 운영자 조치의 결과입니다. 한 적이 없으면 `UnknownChannel` 입니다. */
+        ChannelResult getModerationResult() const { return _moderationResult; }
+        /** @brief 마지막으로 받은 채널 목록입니다(채널 고르기 화면). */
+        const ChannelListReply& getChannelList() const { return _channelList; }
+        /** @brief 지금 채널입니다(0 이면 없음). */
+        uint32 getChannelNumber() const { return _channelNumber; }
+        /** @brief 채널 목록 · 지금 채널이 바뀔 때마다 달라지는 수입니다(채널 고르기 화면이 다시 그린다). */
+        uint64 getChannelRevision() const { return _channelRevision; }
+        /** @brief 마지막 이동 요청의 결과입니다. 요청한 적이 없으면 `UnknownChannel` 입니다. */
+        ChannelResult getChannelResult() const { return _channelResult; }
         // OnlineClientService
-        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {} // 서비스 상태는 계정과 무관하다
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override // 서비스 상태는 계정과 무관하고 채널은 계정의 것이다
+        {
+            _channelList      = ChannelListReply{};
+            _channelNumber    = 0;
+            _channelResult    = ChannelResult::UnknownChannel;
+            _moderationResult = ChannelResult::UnknownChannel;
+            ++_channelRevision;
+        }
+
+    private:
+        void applyChannelReply( const ChannelReply& reply )
+        {
+            _channelResult = reply._channelResult;
+            if ( reply._channelResult != ChannelResult::Queued )
+                _channelNumber = reply._number;
+            ++_channelRevision;
+        }
+
+    private:
+        ChannelListReply _channelList{};
+        uint64           _channelRevision{ 0 };
+        uint32           _channelNumber{ 0 };
+        ChannelResult    _channelResult{ ChannelResult::UnknownChannel };
+        ChannelResult    _moderationResult{ ChannelResult::UnknownChannel };
     };
 } // namespace sw

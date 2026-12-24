@@ -389,6 +389,8 @@ namespace sw
         uint32 _revealTotal{ 0 }; ///< 지금 글의 글자(코드 포인트) 수
         PROPERTY( Transient )
         float32 _revealProgress{ 0.0f };
+        PROPERTY( Transient, ReadOnly, Watch = "Dialogue.VoicedTypeSounds", Tooltip = "Type sounds played with the voice chosen by the speaker's appearance" )
+        uint32 _voicedTypeSoundCount{ 0 };
         PROPERTY( Transient )
         Countdown _autoTimer{};
         PROPERTY( Transient )

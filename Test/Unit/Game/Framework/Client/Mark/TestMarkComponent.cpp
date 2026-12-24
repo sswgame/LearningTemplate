@@ -1,0 +1,91 @@
+// MarkComponentTest — 태그한 대상의 윤곽(nogpu, 에셋 없음).
+#include "pch.h"
+
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Client/Mark/MarkComponent.h"
+
+#include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+
+SW_TEST_FILE_BEGIN( TestMarkComponent )
+
+using namespace sw;
+
+/** @brief [MarkComponentTest] 대상이 있는 표식은 그 메시에 벽 너머 윤곽을 걸고, 만료되면 지운다 */
+SW_TEST_CASE( MarkComponentTest, TaggedTargetIsOutlinedUntilTheMarkExpires )
+{
+    GameObjectManager manager;
+    GameObject* const pOwner  = manager.createGameObject( hashed_string( "Owner" ) );
+    GameObject* const pTarget = manager.createGameObject( hashed_string( "Target" ) );
+    MarkComponent* const pMarks = pOwner->addComponent<MarkComponent>();
+    MeshComponent* const pMesh  = pTarget->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMarks );
+    SW_REQUIRE_NOT_NULL( pMesh );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+
+    SW_REQUIRE_TRUE( pMarks->markAt( MarkKind::Enemy, float3{}, pTarget->getHandle() ) );
+    SW_EXPECT_TRUE( pMesh->getHighlight()._style == InstanceHighlightStyle::OccludedOutline );
+
+    // 수명(기본 10 초)이 지나면 윤곽도 걷힌다
+    for ( uint32 frame = 0; frame < 12; ++frame )
+    {
+        manager.update( GameSeconds{ 1.0f } );
+    }
+    SW_EXPECT_EQUAL( 0, pMarks->countMarks() );
+    SW_EXPECT_TRUE( pMesh->getHighlight() == InstanceHighlight{} );
+}
+
+/** @brief [MarkComponentTest] 협동 파티의 클라이언트는 표식을 자기 보드에 세우지 않고 서버에 청하며, 돌아온 팀 표식을 그린다 */
+SW_TEST_CASE( MarkComponentTest, CoopClientAsksTheServerAndDrawsTeamMarks )
+{
+    GameObjectManager             manager;
+    const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
+    CoopGroupComponent* const     pGroup = manager.createGameObject( hashed_string( "Group" ) )->addComponent<CoopGroupComponent>();
+    MarkComponent* const          pMarks = manager.createGameObject( hashed_string( "Owner" ) )->addComponent<MarkComponent>();
+    SW_REQUIRE_NOT_NULL( pGroup );
+    SW_REQUIRE_NOT_NULL( pMarks );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+
+    SW_REQUIRE_TRUE( pMarks->markAt( MarkKind::Danger, float3{ 1.0f, 0.0f, 0.0f } ) );
+    SW_EXPECT_EQUAL( 0, pMarks->countMarks() );
+    vector<CoopMark> listSent;
+    pGroup->takeOutgoingMarks( listSent );
+    SW_EXPECT_TRUE( listSent.size() == 1 && listSent[0]._kind == MarkKind::Danger );
+
+    pGroup->setReplicatedMarks( listSent );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } ); // 틱 뒤에 만든 표시 오브젝트가 다음 틱에 이름 조회에 선다
+    SW_EXPECT_EQUAL( 1, pMarks->countTeamMarks() );
+    SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( "PingMark" ) ) != nullptr );
+}
+
+/** @brief [MarkComponentTest] 협동 파티의 클라이언트는 청한 대상을 기억하고, 도배 간격 안의 요청은 보내지 않는다 */
+SW_TEST_CASE( MarkComponentTest, CoopClientRemembersWhatItAskedFor )
+{
+    GameObjectManager             manager;
+    const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
+    CoopGroupComponent* const     pGroup  = manager.createGameObject( hashed_string( "Group" ) )->addComponent<CoopGroupComponent>();
+    MarkComponent* const          pMarks  = manager.createGameObject( hashed_string( "Owner" ) )->addComponent<MarkComponent>();
+    GameObject* const             pTarget = manager.createGameObject( hashed_string( "Target" ) );
+    SW_REQUIRE_NOT_NULL( pGroup );
+    SW_REQUIRE_NOT_NULL( pMarks );
+    SW_REQUIRE_NOT_NULL( pTarget );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+
+    SW_REQUIRE_TRUE( pMarks->markAt( MarkKind::Enemy, float3{}, pTarget->getHandle() ) );
+    SW_EXPECT_TRUE( pMarks->hasTargetMark( pTarget->getHandle() ) );
+    SW_EXPECT_TRUE( pMarks->markAt( MarkKind::Danger, float3{} ) == false );
+    vector<CoopMark> listSent;
+    pGroup->takeOutgoingMarks( listSent );
+    SW_EXPECT_TRUE( listSent.size() == 1 );
+}
+
+SW_TEST_FILE_END()

@@ -50,6 +50,25 @@
 	<action name="CycleThrow" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="H"/>
 	</action>
+	<!-- 병동(minigames/shooter3d_ward): 쓰기 · 일으키기 · 눈금 돌리기 · 다음 · 초능력 · 처형 · 이면 세계 · 거두기 -->
+	<action name="WardUse" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="T"/>
+	</action>
+	<action name="WardCycle" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="Digit5"/>
+	</action>
+	<action name="WardPower" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="Digit4"/>
+	</action>
+	<action name="WardFinish" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="I"/>
+	</action>
+	<action name="WardShift" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="O"/>
+	</action>
+	<action name="WardHarvest" layer="Shooter" trigger="Pressed">
+		<bind source="Key" code="K"/>
+	</action>
 	<action name="Cover" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="Z"/>
 	</action>
@@ -62,16 +81,16 @@
 	<action name="SwitchWeapon" layer="Shooter" trigger="Pressed">
 		<axis1d negative="Q" positive="E"/>
 	</action>
-	<!-- 발밑에 지뢰 · 인계철선을 놓는다(`ShooterDeployComponent`). 곁에 적의 시체가 있으면 시체에 건다. -->
+	<!-- 발밑에 지뢰 · 인계철선을 놓는다(`ShooterDeployComponent`). 곁에 적의 시체가 있으면 시체에 건다. 4 · 5 · K 는 병동이 쓴다(한 레이어의 같은 키는 시작이 거절한다). -->
 	<action name="PlaceMine" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="Digit4"/>
+		<bind source="Key" code="Digit6"/>
 	</action>
 	<action name="PlaceTripwire" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="Digit5"/>
+		<bind source="Key" code="Digit7"/>
 	</action>
 	<!-- 곁의 시체를 들고, 들고 있으면 발밑에 내려놓는다(`ShooterDeployComponent`). -->
 	<action name="CarryBody" layer="Shooter" trigger="Pressed">
-		<bind source="Key" code="K"/>
+		<bind source="Key" code="Digit8"/>
 	</action>
 	<!-- 누르고 있는 동안 쌍안경(`MarkComponent`) — 확대하고 시선에 든 적에 표식을 단다. -->
 	<action name="Spot" layer="Shooter" trigger="Down">

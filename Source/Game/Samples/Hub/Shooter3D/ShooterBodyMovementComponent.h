@@ -77,6 +77,8 @@ namespace sw
         uint8   _bSprint{ SW_FALSE };
         uint8   _bJump{ SW_FALSE };
         float32 _speedScale{ 1.0f }; ///< 걷기 빠르기 배율(시체를 옮기는 동안 느리다)
+        /** @brief 발 자리의 중력 배율입니다(중력 필드 구역). 씬 없이 도는 네트 걸음은 1 그대로입니다(shortcut: 무중력 구역을 온라인 무대에 둘 때 명령에 싣는다). */
+        float32 _gravityScale{ 1.0f };
     };
 } // namespace sw
 

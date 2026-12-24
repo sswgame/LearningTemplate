@@ -43,6 +43,11 @@ namespace sw
     void ShooterBlockerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
+        syncBody();
+    }
+
+    void ShooterBlockerComponent::syncBody()
+    {
         GameObject& owner = getOwner();
         // 강체는 이 상자의 런타임 사본이다 — 다시 시작(핫 리로드)하면 만든 것을 다시 맞춘다. 붙이지 않은 씬 컴포넌트라 월드 배율이 1 이고, 셰이프 반 크기가 곧 상자다.
         RigidBodyComponent* pBody = owner.getComponent<RigidBodyComponent>();

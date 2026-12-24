@@ -102,10 +102,14 @@
   <inputMap path="guid:ba9e21a841a2866ff3441acabb29b13e"/>
   <!-- 서바이버 미니게임(minigames/night_swarm)의 고르기 · 다시 뽑기 · 제외 — 꺼진 레이어 Survivors(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:c40a9d6e1f7b4852a3e9b05c8d2f6a17"/>
+  <!-- 숨은 역할 미니게임(minigames/hidden_role)의 쓰기 · 처치 · 조명 끄기 — 꺼진 레이어 HiddenRole(미니게임이 켠다). 걷기는 공통. -->
+  <inputMap path="guid:3f9a6d27c1e04b58a42f8b1d6c70e915"/>
   <!-- 좀비 물결 생존 미니게임(minigames/survival_horde)의 휘두르기 · 발차기 — 꺼진 레이어 SurvivalHorde(미니게임이 켠다). 걷기 · 상호작용은 공통. -->
   <inputMap path="guid:30db7f5e06da4313bc9649323618f5ea"/>
   <!-- 잿불 성채 레이드 미니게임(minigames/ember_keep)의 준비 확인 · 스킬 · 직업 · 소환 · 전투 물품 — 꺼진 레이어 BossRaid(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:b83e5f17c2a94d0e9f6a4c1d7e25b098"/>
+  <!-- 대형 괴물 수렵 미니게임(minigames/beast_hunt)의 준비 · 공격 · 올라타기 · 함정 · 갈무리 — 꺼진 레이어 BeastHunt(미니게임이 켠다). 걷기는 공통. -->
+  <inputMap path="guid:ebd6d4d50de4460abee8c7b8c9b95440"/>
   <!-- 등불 길 미니게임(minigames/classic_jrpg)의 공격 · 주문 · 방어 · 도망 · 쉬기 — 꺼진 레이어 JRPG(미니게임이 켠다). -->
   <inputMap path="guid:ba657f7694adfc4d129184809dde6004"/>
   <!-- 풀밭 수집 미니게임(minigames/monster_collector)의 기술 · 볼 · 교체 · 도망 · 쉬기 — 꺼진 레이어 MonsterCollector(미니게임이 켠다). -->
@@ -128,7 +132,10 @@
   <inputMap path="guid:d18917eeabae49beabdff16d4c16b36c"/>
   <!-- 중세 RPG 시연(maps/medieval) -->
   <inputMap path="guid:c4e7a92b1d634a08bf5e3c19d720a6f5"/>
+  <!-- 대규모 전장(maps/battlefield)의 분대 지휘 · 검 · 밀기 — 꺼진 레이어 Battlefield(폰의 입력 레이어가 켠다) -->
   <inputMap path="guid:b8d24e07a9c346f1bd52e6a0c19f7d43"/>
+  <!-- 칠하기 숨바꼭질(HideSeekComponent) — 꺼진 레이어 HideSeek(폰의 입력 레이어가 켠다) -->
+  <inputMap path="guid:7f3c2a91e5b84d06a1c94e58b0d3f627"/>
   <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Hub.json.
        onlineHubServerID 는 매치(minigames/shooter3d_match)를 마친 클라이언트가 돌아올 허브 서버의 접속 티켓 이름이다.
        onlineHubReconnect 는 잃은 허브(서버 재시작)에 다시 붙기를 기다리는 최대 초다 — 넘으면 접속 전 자리로 돌아간다 -->

@@ -2,8 +2,8 @@
 
 #include "Game/Samples/Hub/Shooter3D/ShooterXrayComponent.h"
 
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
-#include "Engine/World/Object/Component/SkeletalMeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"

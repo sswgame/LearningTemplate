@@ -63,6 +63,7 @@ namespace sw
 namespace sw
 {
     class Archive;
+    class ElementChart;
     class JRPGCatalog;
     class JRPGParty;
     class TimingJudge;
@@ -158,8 +159,6 @@ namespace sw
         float32 _counterMultiplier{ 1.5f }; ///< 연속 공격을 다 받아낸 반격의 피해 배율
         PROPERTY( Min = 0.0, Max = 1.0, Units = ratio )
         float32 _defendReduction{ 0.5f }; ///< 방어 명령에서 받는 피해에서 빼는 비율
-        PROPERTY( Min = 0.0 )
-        float32 _weaknessMultiplier{ 1.5f }; ///< 약점 유형을 맞혔을 때의 피해 배율
         PROPERTY( Min = 0.0, Max = 1.0, Units = ratio )
         float32 _fleeBase{ 0.5f };
         PROPERTY( Min = 0.0 )
@@ -318,7 +317,7 @@ namespace sw
         static constexpr int32 kShotCost           = 1; ///< 조준 사격 한 번의 부스트 점수
 
         /** @brief 카탈로그와 판정 창을 빌립니다(전투보다 오래 살아야 합니다). 타이밍을 쓰지 않는 판은 창이 없는 판정을 줍니다 — 타이밍은 항상 실패합니다. 카탈로그 없는 전투가 형식으로 없으므로 기본 생성자가 없다. */
-        JRPGBattle( const JRPGCatalog& catalog, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed );
+        JRPGBattle( const JRPGCatalog& catalog, const ElementChart& chart, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed );
         /** @brief 타이밍 누름을 답할 곳을 빌립니다. nullptr 은 이 라운드에 누르지 않았다는 뜻입니다. */
         void setTimingInput( const IJRPGTimingInput* pTimingInput ) { _pTimingInput = pTimingInput; }
         /** @brief 파티와 적 목록으로 전투를 시작합니다. 모르는 적이 있거나 적이 없거나 싸울 멤버가 없으면 시작하지 않고 false 를 반환합니다(그 전투의 명령과 라운드는 거절됩니다). */
@@ -416,6 +415,7 @@ namespace sw
         PROPERTY( Transient )
         JRPGBattleRules         _settings; ///< 만들 때 받은 설정이다
         const JRPGCatalog*      _pCatalog;
+        const ElementChart*     _pChart;
         const TimingJudge*      _pJudge;
         const IJRPGTimingInput* _pTimingInput;
         JRPGParty*              _pParty;

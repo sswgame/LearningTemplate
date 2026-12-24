@@ -187,6 +187,11 @@
 				<item>game/maps/court/case.scene.xml</item>
 			</origins>
 		</entry>
+		<entry key="Better than the helmet did." source="Better than the helmet did." context="Dialogue line">
+			<origins>
+				<item>game/dialogue/shooter_3d/mirror_talk.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Boast about your cases." source="Boast about your cases." context="Dialogue choice">
 			<origins>
 				<item>game/dialogue/court/porter.dialogue.xml</item>
@@ -363,6 +368,11 @@
 		<entry key="Dex" source="Dex" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Do the horns suit me?" source="Do the horns suit me?" context="Dialogue line">
+			<origins>
+				<item>game/dialogue/shooter_3d/mirror_talk.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Double K.O. - the bout is a draw" source="Double K.O. - the bout is a draw" context="TextWidget._text">
@@ -636,6 +646,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Hero" source="Hero" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/shooter_3d/mirror_talk.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="High Heels" source="High Heels" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -667,6 +682,21 @@
 		<entry key="Howler Oil" source="Howler Oil" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Hub.ChannelNormal" source="Town square">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Hub.ChannelPvp" source="Open combat">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Hub.ChannelVeteran" source="Veterans">
+			<origins>
+				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineCounterComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Hub.RemovedForAbuse" source="You were removed from the room for abusive behavior.">
@@ -1830,6 +1860,11 @@
 		<entry key="Turn" source="Turn" context="TextWidget._text">
 			<origins>
 				<item>game/ui/card_game/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Twin" source="Twin" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/shooter_3d/mirror_talk.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Under the chimes a man counts aloud: ten, eleven."
