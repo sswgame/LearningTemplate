@@ -36,9 +36,8 @@ namespace sw
 
     StallResult PlayerStall::list( Inventory& bag, int32 bagSlot, int32 count, int64 askPrice, int32* pOutListingID )
     {
-        const InventorySlot* pSlot      = bag.findFilledSlot( bagSlot );
-        const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
-        if ( count <= 0 || bNotEnough )
+        const InventorySlot* pSlot = bag.findSlotWithCount( bagSlot, count );
+        if ( pSlot == nullptr )
             return StallResult::NotOwned;
         if ( _pCatalog->isBound( pSlot->_itemID ) )
             return StallResult::Bound;
@@ -71,7 +70,7 @@ namespace sw
     {
         if ( _earnings <= 0 )
             return StallResult::Nothing;
-        if ( wallet.getBalance( _desc._currency ) > MathUtil::kMaxInt64 - _earnings || wallet.add( _desc._currency, _earnings ) == false )
+        if ( wallet.canAdd( _desc._currency, _earnings ) == false || wallet.add( _desc._currency, _earnings ) == false )
             return StallResult::NoRoom;
         _earnings = 0;
         return StallResult::Ok;

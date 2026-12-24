@@ -42,9 +42,8 @@ namespace sw
     DeliveryResult DeliveryBoard::send( Inventory& bag, int32 bagSlot, int32 count, const hashed_string& origin, const hashed_string& destination, int32 distance, bool bLinked,
                                         bool bCollectOnDelivery, Wallet& wallet, int32* pOutParcelID )
     {
-        const InventorySlot* pSlot      = bag.findFilledSlot( bagSlot );
-        const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
-        if ( count <= 0 || bNotEnough )
+        const InventorySlot* pSlot = bag.findSlotWithCount( bagSlot, count );
+        if ( pSlot == nullptr )
             return DeliveryResult::NotOwned;
         if ( bag.getCatalog().isBound( pSlot->_itemID ) )
             return DeliveryResult::Bound;
