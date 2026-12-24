@@ -98,7 +98,7 @@ namespace sw
         hashed_string _tool{}; ///< 이 문장이 쓰는 `<Tool>`(비어 있으면 도구 없음)
     };
 
-    /** @brief 던지는 도구 하나입니다. 바라보는 쪽에서 가장 가까운 적을 맞히고, 남은 수는 쉬거나 되살아나면 찹니다. */
+    /** @brief 던지는 도구 하나입니다. 바라보는 쪽으로 날아가 적이나 벽에 닿고, 남은 수는 쉬거나 되살아나면 찹니다. */
     REFLECT()
     struct MetroidvaniaToolDef
     {
@@ -112,6 +112,12 @@ namespace sw
         float32 _range{ 6.0f };
         PROPERTY( Min = 1 )
         int32 _ammo{ 3 };
+        PROPERTY( Min = 0.1, Units = "m/s" )
+        float32 _speed{ 14.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _gravity{ 0.0f }; ///< 아래 가속(m/s²)
+        PROPERTY( Name = "returns" )
+        bool _bReturns{ false }; ///< 사거리 끝에서 돌아오며 지나는 적을 꿰뚫는다(실크송의 날 원반)
     };
 
     /** @brief 부적 둘을 함께 끼면 붙는 조합 효과입니다. */
@@ -148,7 +154,22 @@ namespace sw
         CatalogKey<ItemDef> _charm{}; ///< 보상으로 함께 주는 부적(비어 있으면 없음)
     };
 
-    /** @brief 연속 도전 하나입니다. 도전 지점에서 시작하면 @ref _enemy 를 쓰러뜨릴 때마다 곧바로 다시 서고, @ref _rounds 번을 죽지 않고 이기면 보상을 줍니다. */
+    /** @brief 연속 도전의 한 판입니다(`<Round enemy="warden" heal="true"/>`). */
+    REFLECT()
+    struct MetroidvaniaRushRound
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _enemy{};
+        PROPERTY( Name = "heal" )
+        bool _bHeal{ false }; ///< 이 판 앞에서 체력과 도구를 채운다(할로우 나이트 판테온의 벤치 방)
+    };
+
+    /**
+     * @brief 연속 도전 하나입니다. 도전 지점에서 시작하면 `<Round>` 의 적이 차례로 한 명씩 서고, 모두 죽지 않고 이기면 보상을 줍니다.
+     * @details 도전 동안 놓인 적은 빠지고, 도전 상대를 쓰러뜨려도 처치 기록 · 의뢰 · 보스 플래그 · 통화는 생기지 않는다.
+     */
     REFLECT()
     struct MetroidvaniaRushDef
     {
@@ -156,12 +177,12 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( Required )
-        hashed_string _enemy{};
-        PROPERTY( Min = 2 )
-        int32 _rounds{ 2 };
         PROPERTY( Min = 0 )
         int32 _reward{ 0 };
+        PROPERTY( Units = m )
+        float2 _offset{ 1.0f, 0.0f }; ///< 도전 지점에서 상대가 서는 자리까지
+
+        vector<MetroidvaniaRushRound> _listRound{}; ///< 자식 `<Round>`(둘 이상)
     };
 } // namespace sw
 
@@ -364,6 +385,7 @@ namespace sw
         const vector<MetroidvaniaEnemyDef>&   getEnemies() const { return _enemyCatalog.getAll(); }
         const vector<MetroidvaniaAbilityDef>& getAbilities() const { return _abilityCatalog.getAll(); }
         const vector<MetroidvaniaPickupDef>&  getPickups() const { return _pickupCatalog.getAll(); }
+        const vector<MetroidvaniaRushDef>&    getRushDefs() const { return _rushCatalog.getAll(); }
         const MetroidvaniaRules&              getRules() const { return _rules; }
         MetroidvaniaRules&                    getRules() { return _rules; }
         /** @brief 능력을 얻기 전 몸의 움직임 규칙(`<BaseMotor>`)입니다. 로드에 성공한 카탈로그는 반드시 가진다(감사 K-4 — 기본 생성한 설정으로 몸을 열지 않는다). */
@@ -375,6 +397,7 @@ namespace sw
         [[nodiscard]] bool           loadRules( const XMLNode& root, ValidationContext& context );
         [[nodiscard]] bool           loadAbility( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadEnemy( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadRush( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<MetroidvaniaAbilityDef>   _abilityCatalog;

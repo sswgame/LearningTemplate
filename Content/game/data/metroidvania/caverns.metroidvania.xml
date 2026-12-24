@@ -28,11 +28,16 @@
 	<!-- 문장(실크송의 Crest): 첫 줄로 판을 시작하고 쉬는 곳에서 V 로 갈아 낀다. 방랑자는 배율이 모두 1, 수확자는 세고 길지만 느리고 공중에서도 집중한다. -->
 	<Crest id="wanderer" tool="needle"/>
 	<Crest id="reaper" damageScale="1.3" reachScale="1.2" intervalScale="1.5" airFocus="true" tool="disc"/>
-	<Tool id="needle" damage="25" range="7" ammo="3"/>
-	<Tool id="disc" damage="45" range="4" ammo="2"/>
+	<!-- 바늘은 살짝 처지며 곧게 날고, 원반은 느리게 갔다가 돌아오며 지나는 적을 다시 벤다. 둘 다 벽에 막힌다. -->
+	<Tool id="needle" damage="25" range="7" ammo="3" speed="18" gravity="4"/>
+	<Tool id="disc" damage="45" range="4" ammo="2" speed="10" returns="true"/>
 	<Synergy id="keen_husk" first="edge" second="husk_charm" damageScale="1.2"/>
 	<Quest id="cull_husk" enemy="husk" count="1" reward="10" charm="compass"/>
-	<Rush id="husk_trial" enemy="husk" rounds="2" reward="20"/>
+	<!-- 연속 도전(판테온): 판마다 한 상대, 둘째 판 앞에서 체력과 도구를 채운다. 도전 상대는 처치 기록 · 통화 · 보스 플래그가 없다. -->
+	<Rush id="husk_trial" reward="20" offset="1.2,0">
+		<Round enemy="husk"/>
+		<Round enemy="warden" heal="true"/>
+	</Rush>
 	<Pickup id="wings" area="gallery" ability="wings"/>
 	<Pickup id="edge" area="throne" charm="edge"/>
 	<Pickup id="vessel" area="hall" flaskChargeUpgrades="1"/>
