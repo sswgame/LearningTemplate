@@ -349,8 +349,7 @@ namespace sw::editor
                 item._overriddenValue = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstanceComponent }, context );
                 item._bModified       = ( PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ pCdoComp }, ObjectAddress{ pInstanceComponent }, context ) == false );
                 outListOverride.push_back( std::move( item ) );
-            },
-                true );
+            } );
         }
     }
 

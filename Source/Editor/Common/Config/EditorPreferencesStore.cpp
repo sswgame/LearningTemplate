@@ -28,7 +28,7 @@ namespace sw::editor
             static uint32 writeDifference( const JSONValue& object, const TypeInfo& type, const void* pCurrent, const void* pDefault )
             {
                 uint32 writtenCount{ 0 };
-                for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+                for ( const PropertyInfo& prop : type.getProperties() )
                 {
                     if ( EditorPreferencesStore::isPropertyModified( prop, ObjectAddress{ pCurrent }, ObjectAddress{ pDefault } ) == false )
                         continue;
@@ -253,7 +253,7 @@ namespace sw::editor
         void*                   pInstance = registration._pInstance;
         const void*             pDefault  = registration._pDefault;
         const SerializeContext& context   = SerializeContext::getDefault( SerializePurpose::Authoring );
-        for ( const PropertyInfo& prop : pType->getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : pType->getProperties() )
         {
             if ( PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, PropertySerializer::formatPropertyText( prop, ObjectAddress{ pDefault }, context ), context ) == false )
                 SW_LOG_WARNING_ID( "EditorPreferences.ResetSectionCouldNot", "Reset Section could not restore %#.%#", pType->_name.c_str(), prop._name.c_str() );

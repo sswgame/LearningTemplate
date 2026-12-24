@@ -41,7 +41,7 @@ namespace sw
                     return 0; // 레지스트리 밖 사본(테스트 목)은 필수 칸 판정이 없다
                 uint32                  issueCount = 0;
                 const SerializeContext& serialize  = SerializeContext::getDefault( SerializePurpose::Authoring );
-                for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+                for ( const PropertyInfo& prop : typeInfo.getProperties() )
                 {
                     const bool bRequiredScalar = prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) && prop._bIsContainer != SW_TRUE;
                     if ( bRequiredScalar == false || PropertyConstraints::isNameValueType( prop._typeName ) == false )

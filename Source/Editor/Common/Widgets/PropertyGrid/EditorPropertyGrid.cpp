@@ -278,7 +278,7 @@ namespace sw::editor
             return;
         const TypeInfo* pType = _model.getType();
         bool            bAny  = false;
-        pType->forEachMethodWithBase( [this, &bAny]( const FunctionInfo& method )
+        pType->forEachMethod( [this, &bAny]( const FunctionInfo& method )
         { bAny = bAny || isMethodListed( method ); } );
         if ( bAny )
         {
@@ -901,7 +901,7 @@ namespace sw::editor
         uint32 hiddenCount   = 0;
         if ( pTypeInfo != nullptr )
         {
-            pTypeInfo->forEachMethodWithBase( [this, &drawableCount, &hiddenCount]( const FunctionInfo& method )
+            pTypeInfo->forEachMethod( [this, &drawableCount, &hiddenCount]( const FunctionInfo& method )
             {
                 if ( method._metadata->hasFlag( FunctionMetadataFlag::kConstructor ) )
                     return;
@@ -926,7 +926,7 @@ namespace sw::editor
         // 액션 즐겨찾기(별)를 먼저, 나머지를 선언 순서로 — 반복 작업에 쓰는 메서드가 목록 길이와 상관없이 맨 위에 있다.
         for ( const bool bFavoritePass : { true, false } )
         {
-            pTypeInfo->forEachMethodWithBase( [this, pTypeInfo, bFavoritePass]( const FunctionInfo& method )
+            pTypeInfo->forEachMethod( [this, pTypeInfo, bFavoritePass]( const FunctionInfo& method )
             {
                 if ( isMethodListed( method ) == false )
                     return;
@@ -1121,13 +1121,13 @@ namespace sw::editor
         if ( pTypeInfo == nullptr )
             return;
         bool bHasEvent = false;
-        pTypeInfo->forEachEventWithBase( [&bHasEvent]( const EventInfo& )
+        pTypeInfo->forEachEvent( [&bHasEvent]( const EventInfo& )
         { bHasEvent = true; } );
         if ( bHasEvent == false )
             return;
 
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Events" ) );
-        pTypeInfo->forEachEventWithBase( [this]( const EventInfo& event )
+        pTypeInfo->forEachEvent( [this]( const EventInfo& event )
         {
             const EditorIDScope idScope( event._name.c_str() );
             const string        signature = PropertyGridLayout::formatParameterList( event._listParameter );

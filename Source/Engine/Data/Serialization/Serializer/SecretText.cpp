@@ -41,7 +41,7 @@ namespace sw
                 const TypeInfo* const pNested = depth < kScanLimits._maxDepth ? ValueSerializer::findNestedObjectType( typeName, nullptr, context ) : nullptr;
                 if ( pNested == nullptr )
                     return false;
-                return ContainerUtil::containsIf( pNested->getPropertiesWithBase(), [&context, depth]( const PropertyInfo& nestedProp )
+                return ContainerUtil::containsIf( pNested->getProperties(), [&context, depth]( const PropertyInfo& nestedProp )
                 { return hasSecret( nestedProp, context, depth + 1 ); } );
             }
 

@@ -278,7 +278,7 @@ namespace sw
             _derived._bIsCacheBuilt = SW_TRUE;
         }
 
-        // 부모가 없으면 `getPropertiesWithBase` 는 자기 목록을 본다 — 판을 짓지 않는다.
+        // 부모가 없으면 `getProperties` 는 자기 목록을 본다 — 판을 짓지 않는다.
         if ( _parentFQN.empty() )
             return;
 
@@ -424,7 +424,7 @@ namespace sw
         bool   bSaveGame  = false;
         bool   bRequired  = false;
         uint64 layoutHash = 0;
-        for ( const PropertyInfo& prop : getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : getProperties() )
         {
             if ( prop._metadata->isAuthored() )
                 layoutHash = Hasher{}.add( layoutHash ).add( TypeInfoInternal::computePropertyLayoutHash( prop ) ).finish();
@@ -458,17 +458,17 @@ namespace sw
         _derived._derivedFlags.store( static_cast<uint8>( flags ), std::memory_order_release ); // 한 번에 바꾼다 — 읽기는 옛 판정이나 새 판정 하나를 본다
     }
 
-    PropertyListView TypeInfo::getPropertiesWithBase() const
+    PropertyListView TypeInfo::getProperties( TypeScope scope ) const
     {
-        if ( _parentFQN.empty() )
+        if ( scope == TypeScope::Own || _parentFQN.empty() )
             return PropertyListView{ _listProperty.data(), _listProperty.size() };
         const TypeInheritedPropertySlot::Snapshot& snapshot = loadInheritedProperties();
         return PropertyListView{ snapshot._listProperty.data(), snapshot._listProperty.size() };
     }
 
-    const TypeInterfaceTable& TypeInfo::getInterfacesWithBase() const
+    const TypeInterfaceTable& TypeInfo::getInterfaces( TypeScope scope ) const
     {
-        if ( _parentFQN.empty() )
+        if ( scope == TypeScope::Own || _parentFQN.empty() )
             return _ownInterfaces;
         // 모든 컴포넌트 등록이 이 길을 지난다(`ComponentRegistry::addComponent`) — 레지스트리 밖 사본(테스트 목의 손 `TypeInfo`)은 판이 없고 상속한 표도 없으니 자기 표다.
         const TypeInheritedPropertySlot::Snapshot* const pSnapshot = _derived._inheritedProperties.load();
@@ -485,7 +485,7 @@ namespace sw
 
     const PropertyInfo* TypeInfo::findPropertyByNameText( string_view nameText ) const
     {
-        for ( const PropertyInfo& prop : getPropertiesWithBase() )
+        for ( const PropertyInfo& prop : getProperties() )
         {
             if ( prop.matchesNameText( nameText ) )
                 return &prop;
@@ -664,33 +664,52 @@ namespace sw
         return chain;
     }
 
-    const EventInfo* TypeInfo::findEventInHierarchy( const hashed_string& eventName ) const
+    const EventInfo* TypeInfo::findEvent( const hashed_string& eventName, TypeScope scope ) const
     {
+        if ( scope == TypeScope::Own )
+            return VectorUtil::findBy<&EventInfo::_name>( _listEvent, eventName );
         for ( const TypeInfo* pLevel : getTypeChain() )
         {
-            const EventInfo* pEvent = pLevel->findEvent( eventName );
+            const EventInfo* pEvent = pLevel->findEvent( eventName, TypeScope::Own );
             if ( pEvent != nullptr )
                 return pEvent;
         }
         return nullptr;
     }
 
-    const FunctionInfo* TypeInfo::findMethodInHierarchy( const hashed_string& methodName ) const
+    const FunctionInfo* TypeInfo::findMethod( const hashed_string& methodName, TypeScope scope ) const
     {
+        if ( scope == TypeScope::Own )
+        {
+            if ( _derived._bIsCacheBuilt == SW_FALSE || _listMethod.size() <= constant::reflection::kLinearSearchThreshold )
+                return VectorUtil::findBy<&FunctionInfo::_hashName>( _listMethod, methodName );
+
+            const auto it = _derived._mapNameToMethod.find( methodName );
+            return it != _derived._mapNameToMethod.end() ? it->second : nullptr;
+        }
         for ( const TypeInfo* pLevel : getTypeChain() )
         {
-            const FunctionInfo* pMethod = pLevel->findMethod( methodName );
+            const FunctionInfo* pMethod = pLevel->findMethod( methodName, TypeScope::Own );
             if ( pMethod != nullptr )
                 return pMethod;
         }
         return nullptr;
     }
 
-    const PropertyInfo* TypeInfo::findProperty( const hashed_string& propNameOrAlias ) const
+    const PropertyInfo* TypeInfo::findProperty( const hashed_string& propNameOrAlias, TypeScope scope ) const
     {
-        // 부모가 없으면 자기 목록만 본다.
-        if ( _parentFQN.empty() )
-            return findOwnProperty( propNameOrAlias );
+        // 부모가 없으면 기반까지 보는 조회도 자기 목록만 본다.
+        if ( scope == TypeScope::Own || _parentFQN.empty() )
+        {
+            if ( _derived._bIsCacheBuilt == SW_FALSE || _listProperty.size() <= constant::reflection::kLinearSearchThreshold )
+            {
+                return VectorUtil::findIf( _listProperty, [&]( const PropertyInfo& propertyInfo )
+                { return propertyInfo.matchesName( propNameOrAlias ); } );
+            }
+
+            const auto it = _derived._mapNameToProperty.find( propNameOrAlias );
+            return it != _derived._mapNameToProperty.end() ? it->second : nullptr;
+        }
         // 목록과 맵을 같은 판에서 읽는다 — 그 사이 다른 판이 발행돼도 섞이지 않는다.
         const TypeInheritedPropertySlot::Snapshot& snapshot = loadInheritedProperties();
         const PropertyListView                     listWithBase{ snapshot._listProperty.data(), snapshot._listProperty.size() };
