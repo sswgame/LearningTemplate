@@ -49,6 +49,8 @@
 		<DialogueAssetNode _id="16" _type="Dialogue" _speaker="1" _text="The charge does not stand. Court is adjourned." _position="840,460" />
 		<DialogueAssetNode _id="17" _type="Dialogue" _speaker="1" _text="The court has heard enough. Guilty." _position="640,600" />
 		<DialogueAssetNode _id="18" _type="End" _position="1040,460" />
+		<DialogueAssetNode _id="19" _type="Action" _actionCommand="reputation.add(court.judge, 5)" _position="760,-80" />
+		<DialogueAssetNode _id="20" _type="Action" _actionCommand="reputation.add(court.judge, -5)" _position="760,160" />
 	</_listNode>
 	<_listLink>
 		<DialogueAssetLink _id="1" _fromPin="102" _toPin="201" />
@@ -72,5 +74,9 @@
 		<DialogueAssetLink _id="19" _fromPin="1502" _toPin="1601" />
 		<DialogueAssetLink _id="20" _fromPin="1602" _toPin="1801" />
 		<DialogueAssetLink _id="21" _fromPin="1702" _toPin="1801" />
+		<DialogueAssetLink _id="22" _fromPin="510" _toPin="1901" />
+		<DialogueAssetLink _id="23" _fromPin="511" _toPin="2001" />
+		<DialogueAssetLink _id="24" _fromPin="1902" _toPin="601" />
+		<DialogueAssetLink _id="25" _fromPin="2002" _toPin="601" />
 	</_listLink>
 </DialogueGraphAsset>

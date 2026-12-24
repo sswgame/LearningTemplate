@@ -453,6 +453,7 @@ namespace sw
             _talkTarget = GameObjectHandle{};
             return;
         }
+        pRunner->setListener( _hero ); // 대화의 호감 조건 · 동작은 말을 거는 주인공의 것이다
         const bool bStepped = request == TalkRequest::Start ? pRunner->startDialogue() : pRunner->advance();
         if ( bStepped == false && request == TalkRequest::Start )
         {

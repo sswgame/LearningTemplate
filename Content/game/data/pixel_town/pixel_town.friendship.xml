@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 타일 걸음 마을의 호감도 — 촌장(npc.elder). 말을 끝까지 들으면(대화 동작 reputation.act) 오르고, 단계가 오르면 대사가 바뀐다. -->
+<ReputationCatalog>
+  <Faction id="npc.elder" min="0" max="100" start="0">
+    <Tier name="Stranger" min="0"/><Tier name="Friend" min="10"/>
+    <Activity id="talk" points="10" perDay="1"/>
+  </Faction>
+</ReputationCatalog>

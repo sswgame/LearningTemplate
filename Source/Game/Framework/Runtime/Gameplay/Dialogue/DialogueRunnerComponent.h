@@ -194,6 +194,8 @@ namespace sw
         void setFlags( GameFlags* pFlags );
         /** @brief 조건 · 동작이 쓸 문맥의 바탕입니다(태그 · 달력 칸 등). 값을 복사합니다. 플래그는 `setFlags` 가 얹습니다. */
         void setGameplayContext( const GameplayContext& context );
+        /** @brief 말을 거는 플레이어입니다. 조건 · 동작(`reputationTier` · `reputation.act` · `questDone`)이 그 오브젝트의 평판 · 일지를 읽고 씁니다. 저장하지 않으니 대화를 잇는 쪽이 다시 정합니다. */
+        void setListener( GameObjectHandle listener ) { _listener = listener; }
         /** @brief `_bPostSubtitles` 가 줄을 보낼 곳입니다. 테스트가 정하며 nullptr 이면 엔진 서비스(`ISubtitleSink`, 전용 서버는 없다)를 씁니다. 빌려 씁니다. */
         void setSubtitleSink( ISubtitleSink* pSubtitleSink ) { _pSubtitleSinkOverride = pSubtitleSink; }
 
@@ -281,7 +283,9 @@ namespace sw
         GameFlags*                   _pFlags;
         PROPERTY( Transient )
         GameplayContext _world;
-        ISubtitleSink*  _pSubtitleSinkOverride; ///< 자막을 보낼 곳(테스트), nullptr 이면 엔진 서비스
+        PROPERTY( Category = "Dialogue", DisplayName = "Listener", Tooltip = "Player object whose reputation and quests the conditions read; a game mode may set it at talk time" )
+        GameObjectHandle _listener{};
+        ISubtitleSink*   _pSubtitleSinkOverride; ///< 자막을 보낼 곳(테스트), nullptr 이면 엔진 서비스
         PROPERTY( Transient )
         string _currentSpeaker;
         PROPERTY( Transient )

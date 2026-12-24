@@ -99,6 +99,8 @@
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
+					<ReputationComponent _localID="3720458819265507101" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true"
+					                     _catalogPath="guid:c07a5d3e1f2b4968a4d1e8357b90cf2a" />
 				</_listComponent>
 			</GameObject>
 		</entity>
