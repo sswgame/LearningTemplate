@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Diagnostics/ScopedTimer.h"
@@ -21,6 +22,7 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/ITimeCatchUp.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -734,6 +736,30 @@ namespace sw
             GameObject* pGo = _objectManager->findGameObjectByID( objectID );
             if ( pGo != nullptr )
                 _objectManager->destroyGameObject( pGo );
+        }
+    }
+
+    Duration Scene::getWorldTime() const
+    {
+        return Duration::fromSeconds( getObjectManager()->getTimeClocks().getElapsedSeconds( SceneTimeClocks::kWorldClock ) );
+    }
+
+    void Scene::catchUpObjects( const vector<uint64>& listObjectID, const GameSeconds away ) const
+    {
+        if ( away <= GameSeconds{} )
+            return;
+        vector<ITimeCatchUp*> listTarget;
+        for ( const uint64 objectID : listObjectID )
+        {
+            GameObject* const pObject = getObjectManager()->findGameObjectByID( objectID );
+            if ( pObject == nullptr )
+                continue;
+            listTarget.clear();
+            pObject->findInterfaces<ITimeCatchUp>( listTarget );
+            for ( ITimeCatchUp* pTarget : listTarget )
+            {
+                pTarget->catchUpTime( away );
+            }
         }
     }
 

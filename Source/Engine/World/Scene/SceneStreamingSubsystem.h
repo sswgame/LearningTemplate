@@ -327,10 +327,6 @@ namespace sw
             }
         };
 
-        /** @brief 씬 세계 시계가 흐른 시간입니다. */
-        Duration getWorldTime() const;
-        /** @brief 지은 조각의 오브젝트에 내려가 있던 시간 @p away 를 넘깁니다. */
-        void catchUpObjects( const CellSlot& slot, GameSeconds away ) const;
         /** @brief 번호의 조각입니다(`_listCell` 은 조각을 따로 들어, 조각을 더해도 짓는 중인 조각의 주소가 흔들리지 않는다 — `Scene::CellBuild` 가 `_listNode` 를 가리킨다). */
         CellSlot&       getSlot( uint32 slotIndex ) { return *_listCell[slotIndex]; }
         const CellSlot& getSlot( uint32 slotIndex ) const { return *_listCell[slotIndex]; }

@@ -22,6 +22,7 @@ namespace sw
 
     class StopToken; // const& 인자에만 쓴다. 기본 인자 `= {}` 는 완전한 형식이 필요해 오버로드로 나눴다
     class CameraComponent;
+    class Duration;
     class GameObject;
     class GameObjectManager;
     class Material;
@@ -201,6 +202,10 @@ namespace sw
          *          그 노드가 `_bStateLost` 로 남아, 들고 있다가 세이브에 실을 때 거절된다(`SceneDocument::writeSavedNodes`).
          */
         void captureNodesForUnload( const vector<uint64>& listObjectID, vector<SceneDocument::SceneObjectNode>& outListNode );
+        /** @brief 씬 세계 시계가 흐른 시간입니다 — 상태를 떠 두고 내린 때를 적는다(스트리밍 셀 · 하위 레벨). */
+        Duration getWorldTime() const;
+        /** @brief 다시 지은 오브젝트에 내려가 있던 시간 @p away 를 넘깁니다(`ITimeCatchUp`). 0 이하면 할 일이 없습니다. */
+        void catchUpObjects( const vector<uint64>& listObjectID, GameSeconds away ) const;
         /** @brief 데이터 레이어 묶음의 씬 오브젝트를 이 씬에 더해 짓습니다(`SceneDataLayerSubsystem` 이 부릅니다). 셀과 같은 길이고, 프리팹을 찾지 못한 씬 오브젝트는 보관합니다(저장이 다시 쓴다). 내릴 때는 `unloadCell` 입니다. */
         [[nodiscard]] bool instantiateLayerNodes( const vector<SceneDocument::SceneObjectNode>& listNode, vector<uint64>& outListObjectID );
         /**

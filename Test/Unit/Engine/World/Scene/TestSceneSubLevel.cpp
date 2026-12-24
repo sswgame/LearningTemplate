@@ -5,10 +5,12 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/World/Object/Component/ITimeCatchUp.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
@@ -24,6 +26,29 @@
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @brief 따라잡기로 받은 시간을 상태 칸에 모으는 테스트 컴포넌트입니다. */
+    REFLECT( HideInMenu )
+    class CatchUpProbeTestComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+
+        PROPERTY( Interface = ITimeCatchUp )
+        TimeCatchUpPort<CatchUpProbeTestComponent> _catchUpPort{ *this };
+        PROPERTY( RuntimeState )
+        float32 _away{ 0.0f };
+
+        explicit CatchUpProbeTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        void catchUpTime( GameSeconds away ) { _away += away.count(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSceneSubLevel )
 
@@ -512,6 +537,60 @@ SW_TEST_CASE( SceneSubLevelTest, MissingSceneDropsOnlyThatSubLevel )
     SW_EXPECT_EQUAL( shopPath, state._listSubLevel[0]._scenePath );
 }
 
+/** @brief [SceneSubLevelTest] 상태를 들고 내린 하위 레벨은 세이브를 거쳐도 그 상태로 다시 서고, 내려가 있던 세계 시간에 배속을 곱해 따라잡는다. 빼기는 버린다 */
+SW_TEST_CASE( SceneSubLevelTest, HoldKeepsStateAndCatchesUpScaledTime )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    const string                             shopPath = Util::writeShop( domain );
+    Scene                                    scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    const auto              stand     = [&]()
+    {
+        SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{} ) );
+        subLevels.update( GameSeconds{ 0.0f } );
+        objects.mergePendingAdds();
+    };
+    stand();
+    GameObject* pBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
+    SW_REQUIRE_TRUE( pBox != nullptr );
+    SW_REQUIRE_NOT_NULL( pBox->addComponent<CatchUpProbeTestComponent>() );
+    pBox->getPrimarySceneComponent()->setLocalPosition( float3{ 5.0f, 1.0f, 0.0f } );
+
+    SW_REQUIRE_TRUE( subLevels.holdSubLevel( "Shop", 0.5f ) );
+    subLevels.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop/Box" ) );
+    SW_EXPECT_TRUE( subLevels.hasHeldState( "Shop" ) );
+    objects.getTimeClocks().beginFrame( GameSeconds{ 8.0f } );
+
+    vector<uint8>                     bytes;
+    SceneSubLevelSubsystem::SaveState written;
+    SW_REQUIRE_TRUE( subLevels.captureSaveState( written ) );
+    SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
+    SceneSubLevelSubsystem::SaveState state;
+    SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
+    subLevels.applySaveState( scene, std::move( state ) );
+    SW_EXPECT_TRUE( subLevels.hasHeldState( "Shop" ) );
+    SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
+
+    stand();
+    SW_EXPECT_FALSE( subLevels.hasHeldState( "Shop" ) );
+    pBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
+    SW_REQUIRE_TRUE( pBox != nullptr );
+    SW_EXPECT_EQUAL( 5.0f, Util::worldPosition( objects, "Shop/Box" )._x );
+    const CatchUpProbeTestComponent* pProbe = pBox->getComponent<CatchUpProbeTestComponent>();
+    SW_REQUIRE_NOT_NULL( pProbe );
+    SW_EXPECT_NEAR( 4.0f, pProbe->_away, 0.001f );
+
+    SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Shop" ) );
+    subLevels.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_FALSE( subLevels.hasHeldState( "Shop" ) );
+    stand();
+    SW_EXPECT_EQUAL( 0.0f, Util::worldPosition( objects, "Shop/Box" )._x );
+}
+
 /** @brief [SceneSubLevelTest] 갱신 접근 선언에 Transform 쓰기가 있다 — 앵커의 자리 · 회전을 놓으므로 Transform 을 읽는 시스템과 같이 돌지 않는다 */
 SW_TEST_CASE( SceneSubLevelTest, UpdateAccessDeclaresTransformWrite )
 {
@@ -521,3 +600,5 @@ SW_TEST_CASE( SceneSubLevelTest, UpdateAccessDeclaresTransformWrite )
 }
 
 SW_TEST_FILE_END()
+
+#include "TestSceneSubLevel.cpp.gen.inl"

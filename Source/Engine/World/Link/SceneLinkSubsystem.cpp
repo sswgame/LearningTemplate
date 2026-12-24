@@ -457,8 +457,18 @@ namespace sw
         {
             SubLevelState state{ SubLevelState::Queued };
             const bool    bRelease = isNotRequested( name ) && subLevels.findSubLevelState( name, state );
-            if ( bRelease && state != SubLevelState::Removing )
-                (void)subLevels.removeSubLevel( name ); // 있는 것을 물었으니 거절되지 않는다
+            if ( bRelease == false || state == SubLevelState::Removing )
+                continue;
+            float32 timeScale{ 1.0f };
+            for ( const LinkFrame& frame : _listLink )
+            {
+                if ( frame._pLink->isWorldLink() && frame._pLink->_worldName == name )
+                {
+                    timeScale = frame._pLink->_worldTimeScale;
+                    break;
+                }
+            }
+            (void)subLevels.holdSubLevel( name, timeScale ); // 있는 것을 물었으니 거절되지 않는다
         }
         VectorUtil::removeIf( _listHeld, isNotRequested );
 
