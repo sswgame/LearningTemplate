@@ -47,6 +47,24 @@
 			<TextWidget _name="ThreatValue" _text="{bind:_threatPercent}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="496,320" _offsetMax="640,356" />
 			</TextWidget>
+			<TextWidget _name="DeadView"_text="You died - watching crew member" _styleClass="hud" _visibility="{bind:_deadViewVisibility}">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-640,40" _offsetMax="-112,76" />
+			</TextWidget>
+			<TextWidget _name="Guide" _text="Ship monitor - crew member" _styleClass="hud" _visibility="{bind:_guideVisibility}">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-640,40" _offsetMax="-112,76" />
+			</TextWidget>
+			<TextWidget _name="ViewNumber" _text="{bind:_viewNumber}" _styleClass="hud" _visibility="{bind:_viewNumberVisibility}" _bLocalized="false">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-104,40" _offsetMax="-48,76" />
+			</TextWidget>
+			<TextWidget _name="Light" _text="Flashlight on" _styleClass="hud" _visibility="{bind:_lightVisibility}">
+				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-148" _offsetMax="368,-112" />
+			</TextWidget>
+			<TextWidget _name="Warning" _text="Threat warning - areas away" _styleClass="hud" _visibility="{bind:_warningVisibility}">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-640,80" _offsetMax="-112,116" />
+			</TextWidget>
+			<TextWidget _name="WarningSteps" _text="{bind:_warningSteps}" _styleClass="hud" _visibility="{bind:_warningVisibility}" _bLocalized="false">
+				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-104,80" _offsetMax="-48,116" />
+			</TextWidget>
 			<ProgressBarWidget _name="Health" _percent="{bind:_healthRatio}" _visibility="HitTestInvisible" _fillColor="0.85,0.25,0.25,1" _backgroundColor="0,0,0,0.55">
 				<_slot _anchorMin="0,1" _anchorMax="0,1" _offsetMin="48,-76" _offsetMax="368,-56" />
 			</ProgressBarWidget>

@@ -381,7 +381,10 @@ namespace sw
         }
         requireExpedition().setFacing( player, command._face ); // 0 벡터면 걸은 쪽이 남는다
         if ( command._bLightTriggered == SW_TRUE && _storage->hasItem( _lightItem.key() ) )
+        {
             requireExpedition().toggleLight( player );
+            getSoundQueue().queueEvent( _lightSound );
+        }
         if ( command._bTalkTriggered == SW_TRUE )
             talk( player );
         if ( command._buyItemID.empty() == false && requireExpedition().getPhase() == ScavengerPhase::InOrbit )
@@ -422,7 +425,10 @@ namespace sw
         getSoundQueue().queueEvent( _hitSound );
         emitNoise( member._areaID, _pCatalog->getSensesSettings()._hitNoise );
         if ( killed.has_value() )
+        {
+            getSoundQueue().queueEvent( _killSound );
             requireExpedition().notifyThreatDespawned( killed->_bIndoor == SW_TRUE, killed->_spawnID );
+        }
         return true;
     }
 
@@ -439,8 +445,9 @@ namespace sw
             if ( bMonitor || bNearby )
                 listArea.push_back( threat._areaID );
         }
-        (void)requireExpedition().warnCrew( player, listArea, _storage->hasItem( _radioItem.key() ) );
-        getSoundQueue().queueEvent( _talkSound );
+        const bool bRadio = _storage->hasItem( _radioItem.key() );
+        (void)requireExpedition().warnCrew( player, listArea, bRadio );
+        getSoundQueue().queueEvent( bRadio ? _radioSound : _talkSound );
         emitNoise( pSpeaker->_areaID, _pCatalog->getSensesSettings()._talkNoise );
     }
 
@@ -459,6 +466,13 @@ namespace sw
             count += member.isDead() == false && member._warnRemaining.isActive() ? 1 : 0;
         }
         return count;
+    }
+
+    optional<int32> ScavengerGameModeComponent::findPlayerWarningSteps() const
+    {
+        if ( _expedition.has_value() == false )
+            return nullopt;
+        return _expedition->computeWarningSteps( ScavengerGameModeComponentInternal::kPlayer );
     }
 
     hashed_string ScavengerGameModeComponent::findRemoteDoor() const

@@ -2042,9 +2042,38 @@
 				<AudioClipEntry _path="guid:506382516d0ad42f5019d4aad25743e5" />
 			</_listClip>
 		</AudioEventDef>
-		<AudioEventDef _name="ScavengerThreat" _bus="sfx" _priority="70" _cooldown="0.2" _maxInstances="2" _steal="Oldest">
+		<AudioEventDef _name="ScavengerThreat" _bus="sfx" _container="Random" _priority="70" _cooldown="0.2" _maxInstances="2" _steal="Oldest">
 			<_listClip>
-				<AudioClipEntry _path="guid:b1eaf4ce25ccd49b07e13cbf6d4bdc8d" />
+				<AudioClipEntry _path="guid:b1b6fdb9661d40409583aa04a3685e67" />
+				<AudioClipEntry _path="guid:dd392de6404c46f1bcee4a2e925d7d10" />
+				<AudioClipEntry _path="guid:f13e34953d3f487588bfd84a5660b84d" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="ScavengerKill" _bus="sfx" _priority="80" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:27cfdd0eef204c4f8618004760cb1d79" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="ScavengerHit" _bus="sfx" _container="Random" _priority="60" _cooldown="0.05" _maxInstances="2" _steal="Oldest" _pitchMin="-1" _pitchMax="1">
+			<_listClip>
+				<AudioClipEntry _path="guid:3cbe0ae9fb384e4caca7443d1762c23a" />
+				<AudioClipEntry _path="guid:5d3bdb9d61f7488e86c77629af0b6aae" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="ScavengerLight" _bus="sfx" _container="Random" _priority="50" _cooldown="0.05" _maxInstances="2" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:be0f351fc0474acc90dcf910c2b41a11" />
+				<AudioClipEntry _path="guid:52a8c78aa53843699e68e9d921ac5a9c" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="ScavengerTalk" _bus="sfx" _priority="60" _cooldown="0.1" _maxInstances="2" _steal="Oldest" _pitchMin="-2" _pitchMax="2">
+			<_listClip>
+				<AudioClipEntry _path="guid:e2f222f0b0ce4a4c92d30d9fdd8eb6c6" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="ScavengerRadio" _bus="sfx" _priority="60" _cooldown="0.1" _maxInstances="1" _steal="Oldest">
+			<_listClip>
+				<AudioClipEntry _path="guid:8b9fa43d93504da9b7a687c0aa8ee6a0" />
 			</_listClip>
 		</AudioEventDef>
 		<AudioEventDef _name="ScavengerDied" _bus="sfx" _container="Random" _priority="80" _cooldown="0.05" _maxInstances="2" _steal="Oldest" _pitchMin="-1" _pitchMax="1">

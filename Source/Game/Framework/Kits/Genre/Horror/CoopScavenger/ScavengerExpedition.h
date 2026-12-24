@@ -202,6 +202,8 @@ namespace sw
          * @return 들은 사람 수입니다.
          */
         int32 warnCrew( int32 speaker, const vector<hashed_string>& listThreatArea, bool bRadio );
+        /** @brief @p player 가 기억하는 경고의 위협 자리까지 칸 수입니다(0 은 같은 칸). 내려 있지 않거나 죽었거나 경고가 없으면 없음입니다. */
+        optional<int32> computeWarningSteps( int32 player ) const;
         /** @brief @p viewer 의 화면이 보이는 승무원입니다. 죽었으면 @p selected(죽었으면 다음 산 사람, 관전), 우주선에 있으면 고른 산 사람(지도 · 카메라 안내), 아니면 자신입니다. */
         int32 findViewCrew( int32 viewer, int32 selected ) const;
         /** @brief @p after 다음의 산 승무원입니다. 아무도 살아 있지 않으면 @p after 입니다. */

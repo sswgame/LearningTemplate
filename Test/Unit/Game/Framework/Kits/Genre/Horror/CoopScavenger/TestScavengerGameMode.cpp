@@ -83,6 +83,9 @@ namespace
                               PropertyTestUtil::applyText( *pDirector, "_pickupSound", "ScavengerPickup" ) && PropertyTestUtil::applyText( *pDirector, "_loadedSound", "ScavengerLoaded" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_unlockedSound", "ScavengerUnlocked" ) && PropertyTestUtil::applyText( *pDirector, "_boughtSound", "ScavengerBought" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_refusedSound", "ScavengerRefused" ) && PropertyTestUtil::applyText( *pDirector, "_wonSound", "ScavengerWon" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_talkSound", "ScavengerTalk" ) && PropertyTestUtil::applyText( *pDirector, "_radioSound", "ScavengerRadio" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_lightSound", "ScavengerLight" ) && PropertyTestUtil::applyText( *pDirector, "_hitSound", "ScavengerHit" ) &&
+                              PropertyTestUtil::applyText( *pDirector, "_killSound", "ScavengerKill" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_lostSound", "ScavengerLost" ) && PropertyTestUtil::applyText( *pDirector, "_talkSound", "ScavengerBought" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_hitSound", "ScavengerLoaded" ) && PropertyTestUtil::applyText( *pDirector, "_lightItem", "flashlight" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_weaponItem", "shovel" ) && PropertyTestUtil::applyText( *pDirector, "_radioItem", "walkie" );

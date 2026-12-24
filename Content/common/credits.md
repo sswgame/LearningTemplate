@@ -18,6 +18,9 @@
 | `sounds/kenney_impact_sounds/*.ogg` | Kenney "Impact Sounds" (<https://kenney.nl/assets/impact-sounds>) — `Audio/*.ogg` 가운데 95 개 | CC0 1.0 |
 | `sounds/kenney_rpg_audio/*.ogg` | Kenney "RPG Audio" (<https://kenney.nl/assets/rpg-audio>) — `Audio/*.ogg` 가운데 40 개 | CC0 1.0 |
 | `sounds/kenney_scifi_sounds/*.ogg` | Kenney "Sci-fi Sounds" (<https://kenney.nl/assets/sci-fi-sounds>) — `Audio/*.ogg` 가운데 29 개 | CC0 1.0 |
+| `sounds/rubber_duck_sfx100v2/*.ogg` | OpenGameArt "100 CC0 SFX #2" — 만든 이 rubberduck (<https://opengameart.org/content/100-cc0-sfx-2>) — 스위치 2 개 · 금속 타격 2 개 | CC0 1.0 |
+| `sounds/rubber_duck_creature_sfx/*.ogg` | OpenGameArt "80 CC0 creature SFX" — 만든 이 rubberduck (<https://opengameart.org/content/80-cc0-creature-sfx>) — 괴물 울음 3 개 · 비명 1 개 · 사람 소리 1 개 | CC0 1.0 |
+| `sounds/bretbernhoft_static/*.ogg` | OpenGameArt "Frequency Static Sound Effects" — 만든 이 bretbernhoft (<https://opengameart.org/content/frequency-static-sound-effects>) — `static5.wav` 의 0.4 초를 잘라 Ogg Vorbis 로 바꿈 | CC0 1.0 |
 | `music/subspaceaudio_chiptune_adventures/*.ogg` | OpenGameArt "4 Chiptunes (Adventure)" — 만든 이 Juhani Junkala(SubspaceAudio) (<https://opengameart.org/content/4-chiptunes-adventure>) — OGG 묶음의 첫 곡 | CC0 1.0 |
 | `sounds/subspaceaudio_512_sfx/**/*.ogg` | OpenGameArt "512 Sound Effects (8-bit style)" — 만든 이 Juhani Junkala(SubspaceAudio) (<https://opengameart.org/content/512-sound-effects-8-bit-style>) — wav 512 개 가운데 73 개를 Ogg Vorbis 로 바꿈(원본 폴더 구조 유지) | CC0 1.0 |
 | `raw/common/models/kenney_nature_kit/*.glb` | Kenney "Nature Kit" 2.1 (<https://kenney.nl/assets/nature-kit>) — 여러 게임이 쓰는 밭 흙 둘(`crops_dirt_row` · `crops_dirt_single`). 묶음 <https://kenney.nl/media/pages/assets/nature-kit/37ac38a37b-1677698939/kenney_nature-kit.zip> (SHA-256 `fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d`) 의 `Models/GLTF format/<원본 이름>.glb`, `License.txt` 원문 "License: (Creative Commons Zero, CC0)" | CC0 1.0 |

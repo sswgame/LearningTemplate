@@ -278,6 +278,15 @@ namespace sw
         return heard;
     }
 
+    optional<int32> ScavengerExpedition::computeWarningSteps( int32 player ) const
+    {
+        const ScavengerCrewMember* const pMember = findCrewMember( player );
+        const bool                       bWarned = _phase == ScavengerPhase::Landed && pMember != nullptr && pMember->isDead() == false && pMember->_warnRemaining.isActive();
+        if ( bWarned == false )
+            return nullopt;
+        return _facility.computeStepDistance( pMember->_areaID, pMember->_warnedAreaID );
+    }
+
     int32 ScavengerExpedition::findNextLivingCrew( int32 after ) const
     {
         const int32 count = getCrewCount();

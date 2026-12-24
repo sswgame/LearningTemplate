@@ -51,6 +51,12 @@ namespace sw
         void setWinShown( bool bShown );
         /** @brief 할당량을 못 채운 글을 보입니다. */
         void setLoseShown( bool bShown );
+        /** @brief 남의 화면을 보는 까닭(죽어서 관전 · 우주선에서 안내)과 그 승무원의 번호(1 부터)입니다. 둘 다 false 면 내 화면입니다. */
+        void setOtherView( bool bDead, bool bGuide, int32 crewNumber );
+        /** @brief 화면이 보이는 승무원의 손전등이 켜진 표시입니다. */
+        void setLightShown( bool bShown );
+        /** @brief 동료 경고의 위협까지 칸 수입니다. 없음이면 감춥니다. */
+        void setWarning( optional<int32> steps );
 
     private:
         PROPERTY( DisplayName = "Quota Left" )
@@ -81,5 +87,19 @@ namespace sw
         WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lose Visibility" )
         WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Dead View Visibility" )
+        WidgetVisibility _deadViewVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Guide Visibility" )
+        WidgetVisibility _guideVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "View Number Visibility" )
+        WidgetVisibility _viewNumberVisibility{ WidgetVisibility::Collapsed }; ///< 관전 · 안내에 함께 쓰는 번호 칸
+        PROPERTY( DisplayName = "Viewed Crew Number" )
+        int32 _viewNumber{ 0 };
+        PROPERTY( DisplayName = "Light Visibility" )
+        WidgetVisibility _lightVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Warning Visibility" )
+        WidgetVisibility _warningVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Warning Steps" )
+        int32 _warningSteps{ 0 };
     };
 } // namespace sw

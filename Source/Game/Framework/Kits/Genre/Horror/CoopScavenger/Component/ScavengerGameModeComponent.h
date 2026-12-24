@@ -170,6 +170,8 @@ namespace sw
         int32 countWarned() const;
         FUNCTION( Watch = "Scavenger.Warned", Tooltip = "Living crew who remember a warning about a threat" )
         optional<int32> findWarned() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::countWarned ); }
+        FUNCTION( Watch = "Scavenger.PlayerWarningSteps", Tooltip = "Areas between crew member 0 and the warned threat; no value without a warning" )
+        optional<int32> findPlayerWarningSteps() const;
         FUNCTION( Watch = "Scavenger.Noise", Tooltip = "Sounds that threats can still hear" )
         int32 getNoiseCount() const { return static_cast<int32>( _listNoise.size() ); }
         /** @brief 우주선에 자물쇠 따개가 있으면 true 입니다(잠긴 문을 열 수 있다). */
@@ -274,10 +276,16 @@ namespace sw
         hashed_string _boughtSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )
         hashed_string _refusedSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Talk Sound" )
+        PROPERTY( Required, Category = "Sound", DisplayName = "Talk Sound", Tooltip = "Line without a walkie-talkie" )
         hashed_string _talkSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Radio Sound", Tooltip = "Line carried by the walkie-talkie" )
+        hashed_string _radioSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Light Sound" )
+        hashed_string _lightSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Sound" )
         hashed_string _hitSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Kill Sound" )
+        hashed_string _killSound;
 
         BoundAssetRef<ScavengerCatalog>  _pCatalog;
         BoundAssetRef<SpawnTable>        _pThreatTable;

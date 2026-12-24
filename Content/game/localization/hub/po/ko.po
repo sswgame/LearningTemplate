@@ -613,6 +613,12 @@ msgid "Finish!"
 msgstr "결승!"
 
 #. Context: TextWidget._text
+#: game/ui/coop_scavenger/hud.ui.xml
+msgctxt "Flashlight on"
+msgid "Flashlight on"
+msgstr "손전등 켜짐"
+
+#. Context: TextWidget._text
 #: game/ui/metroidvania/hud.ui.xml
 msgctxt "Flasks"
 msgid "Flasks"
@@ -863,6 +869,116 @@ msgstr "와일드+4"
 msgctxt "HubCard.Yellow"
 msgid "Y"
 msgstr "노랑"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.Buy"
+msgid "Buy {item}   {price} {currency}"
+msgstr "구매 {item}   {price} {currency}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.BuyListing"
+msgid "Buy {item} x{amount}   {price} {currency}"
+msgstr "구매 {item} x{amount}   {price} {currency}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.ClaimMail"
+msgid "Receive gifts and mail attachments"
+msgstr "선물 · 우편 첨부 받기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.ConfirmBuy"
+msgid "Confirm buying {item}   {price} {currency}"
+msgstr "구매 확인 {item}   {price} {currency}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.ConfirmGift"
+msgid "Confirm gifting {item}   {price} {currency}"
+msgstr "선물 확인 {item}   {price} {currency}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.Gift"
+msgid "Gift {item} to the typed name"
+msgstr "{item} 선물하기(입력한 이름에게)"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.History"
+msgid "Purchase history"
+msgstr "구매 내역"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.LastRequest"
+msgid "Last request: {result}"
+msgstr "마지막 요청: {result}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.LimitLeft"
+msgid "Left to buy {left} / {limit}"
+msgstr "남은 구매 {left} / {limit}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.MonthPaid"
+msgid "Paid this month {paid} / {limit} KRW (left {left})"
+msgstr "이번 달 결제 {paid} / {limit} 원(남은 금액 {left})"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.MonthPaidUnknown"
+msgid "Paid this month: unknown"
+msgstr "이번 달 결제: 알 수 없음"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.NeedName"
+msgid "Type the name of the account to gift to"
+msgstr "선물 받을 계정 이름을 입력하세요"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.NeedPrice"
+msgid "Type a price"
+msgstr "가격을 입력하세요"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.NotLoggedIn"
+msgid "Not logged in"
+msgstr "로그인하지 않았습니다"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.Refresh"
+msgid "Refresh"
+msgstr "새로 고침"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.Refund"
+msgid "Refund {item}"
+msgstr "{item} 환불"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.Sell"
+msgid "Sell one {item} (have {amount}) at the typed price"
+msgstr "{item} 하나 팔기(보유 {amount}, 입력한 가격)"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.ShowAll"
+msgid "Show all listings"
+msgstr "모든 등록 보기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.ShowMine"
+msgid "Show my listings"
+msgstr "내 등록 보기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.StopTryOn"
+msgid "Stop trying on"
+msgstr "입어 보기 끝내기"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.TakeBack"
+msgid "Take back {item} x{amount}   {price} {currency}"
+msgstr "회수 {item} x{amount}   {price} {currency}"
+
+#: Source/Game/Samples/Hub/Online/Client/HubCashShopComponent.cpp
+msgctxt "HubShop.TryOn"
+msgid "Try on {item}"
+msgstr "{item} 입어 보기"
 
 #. Context: Item name
 #: common/data/common.items.xml
@@ -1627,6 +1743,12 @@ msgctxt "Shield"
 msgid "Shield"
 msgstr "방패"
 
+#. Context: TextWidget._text
+#: game/ui/coop_scavenger/hud.ui.xml
+msgctxt "Ship monitor - crew member"
+msgid "Ship monitor - crew member"
+msgstr "우주선 화면 - 승무원"
+
 #. Context: Dialogue evidence name
 #: game/dialogue/court/trial.dialogue.xml
 msgctxt "Shop lantern"
@@ -2043,6 +2165,12 @@ msgctxt "Threat in this weather (%)"
 msgid "Threat in this weather (%)"
 msgstr "이 날씨의 위협(%)"
 
+#. Context: TextWidget._text
+#: game/ui/coop_scavenger/hud.ui.xml
+msgctxt "Threat warning - areas away"
+msgid "Threat warning - areas away"
+msgstr "위협 경고 - 남은 칸"
+
 #. Context: Dialogue choice
 #: game/dialogue/court/porter.dialogue.xml
 msgctxt "Threaten him."
@@ -2288,6 +2416,12 @@ msgstr "내 손을 얼마든지 보시오."
 msgctxt "You died"
 msgid "You died"
 msgstr "죽었습니다"
+
+#. Context: TextWidget._text
+#: game/ui/coop_scavenger/hud.ui.xml
+msgctxt "You died - watching crew member"
+msgid "You died - watching crew member"
+msgstr "사망 - 관전 중인 승무원"
 
 #. Context: TextWidget._text
 #: game/ui/metroidvania/hud.ui.xml

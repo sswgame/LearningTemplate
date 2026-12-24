@@ -1096,6 +1096,12 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, RadioReachAndViewCrew )
     SW_EXPECT_EQUAL( 0, _expedition->warnCrew( 0, listThreat, false ) ); // 우주선은 두 칸 밖이다
     SW_EXPECT_EQUAL( 1, _expedition->warnCrew( 0, listThreat, true ) );
     SW_EXPECT_TRUE( _expedition->findCrewMember( 1 )->_warnedAreaID == sw::hashed_string( "room1" ) );
+    // HUD 의 경고: 들은 이에게만, 기억한 위협까지의 칸 수다
+    SW_EXPECT_FALSE( _expedition->computeWarningSteps( 0 ).has_value() );
+    const sw::optional<int32> warningSteps = _expedition->computeWarningSteps( 1 );
+    const sw::optional<int32> pathSteps    = _expedition->getFacility().computeStepDistance( "ship", "room1" );
+    SW_REQUIRE_TRUE( warningSteps.has_value() && pathSteps.has_value() );
+    SW_EXPECT_EQUAL( *pathSteps, *warningSteps );
 
     _expedition->toggleLight( 1 );
     sw::Archive written;
@@ -1110,6 +1116,8 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, RadioReachAndViewCrew )
 
     _expedition->killPlayer( 0 );
     SW_EXPECT_EQUAL( 1, _expedition->findViewCrew( 0, 0 ) ); // 관전
+    _expedition->killPlayer( 1 );
+    SW_EXPECT_FALSE( _expedition->computeWarningSteps( 1 ).has_value() ); // 죽은 사람에게는 경고가 없다
 }
 
 /**
