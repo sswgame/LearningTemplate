@@ -8,6 +8,18 @@
 	<Launch variable="gv_firstMinigame" value="battlefield"/>
 	<WaitUntil watch="Minigame.Active" is="battlefield" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<!-- 에너지 검: 탄을 맞다가 가드를 올리면 되받아치고, 휘두르는 검끼리 맞부딪친다 -->
+	<WaitUntil watch="Blade.Health" target="DuelistA" atMost="96" timeoutFrames="300"/>
+	<DevCommand line="exec DuelistA guard"/>
+	<WaitUntil watch="Blade.Reflects" target="DuelistA" atLeast="1" timeoutFrames="200"/>
+	<DevCommand line="exec SparringA swing"/>
+	<DevCommand line="exec DuelistA swing"/>
+	<Expect watch="Blade.Clashes" target="DuelistA" equals="1"/>
+	<Expect watch="Blade.Blocks" target="DuelistA" atLeast="1"/>
+	<!-- 밀기 -->
+	<DevCommand line="exec DuelistA push"/>
+	<Expect watch="Force.Moved" target="DuelistA" equals="1"/>
+	<WaitUntil watch="Object.Z" target="ForceCrate" atLeast="-3" timeoutFrames="120"/>
 	<!-- 병과 -->
 	<WaitUntil watch="Inventory.ItemCount" target="AssaultA" key="scifi_rifle" equals="1" timeoutFrames="120"/>
 	<DevCommand line="exec AssaultA selectClass support"/>
