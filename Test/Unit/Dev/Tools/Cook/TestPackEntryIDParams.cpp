@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/System/Config/ConfigFileID.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/GameConfig.h"
