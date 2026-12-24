@@ -48,7 +48,7 @@ namespace sw
         PROPERTY( Category = "Law", DisplayName = "Stand Off", Min = 0.0, Tooltip = "Stops this far from the incident", Units = m )
         float32 _standOff{ 3.0f };
         PROPERTY( RuntimeState )
-        float3 _home{}; ///< 처음 움직이기 전에 선 자리
+        float3 _home{}; ///< 처음 움직이기 전에 선 자리(절대 자리 — 원점이 옮겨져도 그대로다)
         PROPERTY( RuntimeState )
         uint8 _bHomeTaken{ SW_FALSE };
         PROPERTY( Transient, ReadOnly, Watch = "Law.Responding", Tooltip = "1 while the LawResponderComponent on target is going to an incident" )

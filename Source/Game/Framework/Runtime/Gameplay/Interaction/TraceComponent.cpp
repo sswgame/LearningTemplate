@@ -16,6 +16,13 @@ namespace sw
         setCanEverTick( false );
     }
 
+    void TraceComponent::onStateApplied( bool bRestored )
+    {
+        Component::onStateApplied( bRestored );
+        if ( bRestored )
+            showState();
+    }
+
     void TraceComponent::onBeginPlay()
     {
         Component::onBeginPlay();

@@ -45,6 +45,7 @@ namespace sw
             : Component{ owner }
             , _bOnce{ SW_FALSE }
             , _bHideWhenUsed{ SW_FALSE }
+            , _bAlarm{ SW_FALSE }
         {
         }
         ~WesternDeedComponent() override = default;
@@ -116,5 +117,7 @@ namespace sw
         uint8 _bOnce : 1;
         PROPERTY( Category = "Deed", DisplayName = "Hide When Used", Tooltip = "Turn the object off after it is used (a hunted animal)" )
         uint8 _bHideWhenUsed : 1;
+        PROPERTY( Category = "Deed", DisplayName = "Alarm", Tooltip = "A crime here rings an alarm: it is reported even with no witness" )
+        uint8 _bAlarm : 1;
     };
 } // namespace sw

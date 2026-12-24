@@ -29,6 +29,7 @@ namespace sw
         deed._weapon   = _weapon.key();
         deed._zone     = _zone.key();
         deed._hitCount = _hitCount;
+        deed._bAlarm   = _bAlarm ? SW_TRUE : SW_FALSE;
         deed._position = position;
         deed._targetID = getOwner().getObjectID(); // 입막음은 이 자리의 주인(목격자 컴포넌트를 함께 둔 사람)을 겨눈다
         return deed;

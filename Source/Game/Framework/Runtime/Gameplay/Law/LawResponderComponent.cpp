@@ -2,8 +2,10 @@
 
 #include "Game/Framework/Runtime/Gameplay/Law/LawResponderComponent.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 namespace sw
 {
@@ -15,17 +17,21 @@ namespace sw
 
     void LawResponderComponent::advance( const optional<float3>& incident, float32 seconds )
     {
-        SceneComponent* pScene = getOwner().getPrimarySceneComponent();
-        if ( pScene == nullptr )
+        SceneComponent*          pScene   = getOwner().getPrimarySceneComponent();
+        const GameObjectManager* pManager = findManager();
+        const bool               bPlaced  = pScene != nullptr && pManager != nullptr;
+        if ( bPlaced == false )
             return;
-        const float3 position = pScene->getWorldPosition();
+        const WorldOrigin& origin   = pManager->getWorldOrigin();
+        const float3       position = pScene->getWorldPosition();
         if ( _bHomeTaken == SW_FALSE )
         {
-            _home       = position;
+            _home       = origin.toAbsolute( position );
             _bHomeTaken = SW_TRUE;
         }
-        const bool   bResponding = incident.has_value() && float3::getDistance( _home, *incident ) <= _jurisdiction;
-        const float3 goal        = bResponding ? *incident : _home;
+        const float3 home        = origin.toLocal( _home );
+        const bool   bResponding = incident.has_value() && float3::getDistance( home, *incident ) <= _jurisdiction;
+        const float3 goal        = bResponding ? *incident : home;
         _bResponding             = bResponding ? SW_TRUE : SW_FALSE;
         const float3 next        = computeStep( position, goal, _speed * seconds, bResponding ? _standOff : 0.0f );
         if ( next._x == position._x && next._z == position._z )

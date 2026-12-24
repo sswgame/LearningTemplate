@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -380,8 +381,16 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        const WesternOutlaw&   outlaw   = requireOutlaw();
-        const optional<float3> incident = outlaw.getWantedLevel() > 0 ? outlaw.getLastKnownPosition() : optional<float3>{};
+        WesternOutlaw&         outlaw   = requireOutlaw();
+        const WorldOrigin&     origin   = pManager->getWorldOrigin();
+        const optional<float3> sighting = outlaw.takeSighting();
+        if ( sighting.has_value() )
+        {
+            _lastKnownPosition = origin.toAbsolute( *sighting );
+            _bPositionKnown    = SW_TRUE;
+        }
+        const bool             bAlerted = outlaw.getWantedLevel() > 0 && _bPositionKnown == SW_TRUE;
+        const optional<float3> incident = bAlerted ? optional<float3>{ origin.toLocal( _lastKnownPosition ) } : optional<float3>{};
         for ( LawResponderComponent* pResponder : pManager->getComponentRegistry().getAll<LawResponderComponent>() )
         {
             pResponder->advance( incident, _frameSeconds );

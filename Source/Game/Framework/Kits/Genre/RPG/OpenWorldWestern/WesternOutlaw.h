@@ -107,6 +107,7 @@ namespace sw
         uint64          _targetID{ 0 }; ///< 행동이 겨누는 목격자의 오브젝트 id(`SilenceWitness`)
         int32           _hitCount{ 1 };
         WesternDeedKind _kind{ WesternDeedKind::HonorAction };
+        uint8           _bAlarm{ SW_FALSE }; ///< 경보가 울리는 범죄(목격자가 없어도 곧바로 신고된다)
     };
 } // namespace sw
 
@@ -149,8 +150,13 @@ namespace sw
         [[nodiscard]] bool commitDeed( const WesternDeed& deed, const vector<LawWitness>& listCandidate );
         /** @brief 법이 지금 플레이어를 보는지 알립니다(보는 동안 수배가 식지 않는다). 후보 가운데 보안관이 플레이어 자리 @p position 을 보면 그렇습니다. */
         void updateSeenByLaw( const float3& position, const vector<LawWitness>& listCandidate );
-        /** @brief 법이 플레이어(의 범죄)를 마지막으로 확인한 자리입니다 — 누가 본 범죄의 자리와 보안관이 본 자리. 아무도 본 적이 없으면 비어 있습니다. */
-        const optional<float3>& getLastKnownPosition() const { return _lastKnownPosition; }
+        /** @brief 지난번에 부른 뒤 법이 플레이어(의 범죄)를 확인한 자리를 꺼냅니다 — 누가 본 범죄 · 경보가 울린 범죄의 자리와 보안관이 본 자리. 없으면 비어 있습니다. */
+        optional<float3> takeSighting()
+        {
+            const optional<float3> sighting = _sighting;
+            _sighting.reset();
+            return sighting;
+        }
 
         int32                  getHonorValue() const { return _honor.getValue(); }
         hashed_string          getHonorTierName() const { return _honor.getTierName(); }
@@ -227,10 +233,9 @@ namespace sw
         PROPERTY( Transient )
         float32 _regionBaseTemperature;
         PROPERTY( Transient )
-        float32 _frameGameHours{ 0.0f }; ///< 지난 `update` 에서 흐른 게임 시간(시)
-        int32   _frameDayCount{ 0 };     ///< 지난 `update` 에서 넘어간 날 수
-        // shortcut: 저장하지 않는다 — 불러온 뒤에는 다시 보일 때까지 보안관이 제자리에 있다. 수배 저장이 자리를 요구하면 상태 칸으로 올린다.
-        optional<float3> _lastKnownPosition{};
+        float32          _frameGameHours{ 0.0f }; ///< 지난 `update` 에서 흐른 게임 시간(시)
+        int32            _frameDayCount{ 0 };     ///< 지난 `update` 에서 넘어간 날 수
+        optional<float3> _sighting{};             ///< 디렉터가 다음 프레임에 가져가는 자리(저장은 디렉터가 한다)
         PROPERTY( Transient )
         float32 _frameMountDamage{ 0.0f }; ///< 지난 `update` 에서 탄 말이 맞을 총상
         PROPERTY( RuntimeState )

@@ -26,6 +26,13 @@ namespace sw
         setCanEverTick( false );
     }
 
+    void SocialResponseComponent::onStateApplied( bool bRestored )
+    {
+        Component::onStateApplied( bRestored );
+        if ( bRestored )
+            showReaction();
+    }
+
     void SocialResponseComponent::onBeginPlay()
     {
         Component::onBeginPlay();

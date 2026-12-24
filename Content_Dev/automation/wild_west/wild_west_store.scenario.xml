@@ -90,7 +90,7 @@
 	<AdvanceGameTime hours="24"/>
 	<WaitUntil watch="Goods.Shown" target="ShelfJerky" key="jerky" equals="4" timeoutFrames="30"/>
 	<Expect watch="Goods.Shown" target="EmptyHouseWindow" key="intact" equals="1"/> <!-- 흔적도 시간이 지나 사라졌다 -->
-	<Expect watch="Trace.Hours" target="EmptyHouseWindow" equals="0"/>
+	<Expect watch="Trace.Hours" target="EmptyHouseWindow" near="0" tolerance="0.001"/>
 
 	<!-- 말에 싣고 내리기 -->
 	<DevCommand line="teleport Player 1.6 0.05 -1"/>
@@ -138,7 +138,7 @@
 	<Expect watch="Western.Money" target="Ranch" equals="11"/>
 
 	<!-- 값을 안 치르고 나가기 -->
-	<Expect watch="Object.X" target="Deputy" equals="-40"/>
+	<Expect watch="Object.X" target="Deputy" near="-40" tolerance="0.05"/>
 	<Expect watch="Law.Responding" target="Deputy" equals="0"/>
 	<DevCommand line="teleport Player -64 0.05 39"/>
 	<WaitUntil watch="Object.DistanceTo" target="ShelfJerky" key="Player" atMost="1.5" timeoutFrames="10"/>

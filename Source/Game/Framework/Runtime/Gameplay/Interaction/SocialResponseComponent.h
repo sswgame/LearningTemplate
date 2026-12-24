@@ -55,6 +55,8 @@ namespace sw
 
         /** @brief 지금 기분의 반응을 보입니다. */
         void onBeginPlay() override;
+        /** @brief 되살린 상태의 메시를 다시 보입니다(진열은 저장하지 않는다). */
+        void onStateApplied( bool bRestored ) override;
 
         /** @brief 행동을 받아 기분을 바꾸고 반응을 보입니다. */
         void respond( SocialVerb verb );

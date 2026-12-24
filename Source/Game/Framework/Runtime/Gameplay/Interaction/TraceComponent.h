@@ -31,6 +31,8 @@ namespace sw
 
         /** @brief 지금 상태의 메시를 보입니다. */
         void onBeginPlay() override;
+        /** @brief 되살린 상태의 메시를 다시 보입니다(진열은 저장하지 않는다). */
+        void onStateApplied( bool bRestored ) override;
 
         /** @brief 흔적을 남깁니다(남은 시간을 처음부터 다시 셉니다). */
         void leaveTrace();
