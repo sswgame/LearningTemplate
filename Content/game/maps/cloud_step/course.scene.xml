@@ -329,11 +329,11 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<GimmickComponent _localID="12667660158642495557">
 						<_listNode>
-							<GimmickNodeDesc _id="near1" _kind="Proximity" _params="radius=0.8; tag=Player; planar=1" />
+							<GimmickNodeDesc _id="near1" _kind="Proximity" _params="radius=1.2; tag=Player" />
 							<GimmickNodeDesc _id="got1" _kind="Latch" _params="" />
 							<GimmickNodeDesc _id="left1" _kind="Not" _params="" />
 							<GimmickNodeDesc _id="show1" _kind="Enable" _params="" />
-							<GimmickNodeDesc _id="near2" _kind="Proximity" _params="radius=0.8; tag=Player; planar=1" />
+							<GimmickNodeDesc _id="near2" _kind="Proximity" _params="radius=1.2; tag=Player" />
 							<GimmickNodeDesc _id="got2" _kind="Latch" _params="" />
 							<GimmickNodeDesc _id="left2" _kind="Not" _params="" />
 							<GimmickNodeDesc _id="show2" _kind="Enable" _params="" />

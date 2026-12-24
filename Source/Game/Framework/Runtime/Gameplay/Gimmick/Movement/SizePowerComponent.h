@@ -68,7 +68,8 @@ namespace sw
         int32 _invulnerableStepsLeft{ 0 };
 
         PROPERTY( RuntimeState, Category = "Power", DisplayName = "Glide Power", Tooltip = "Runtime" )
-        uint8 _bGlide : 1;
+        uint8 _bGlide         : 1;
+        uint8 _bTuningChanged : 1; ///< 이 인스턴스가 이동 조절 값을 바꾼 적이 있다(저작한 활강은 건드리지 않는다)
         PROPERTY( RuntimeState, Category = "Power", DisplayName = "Glide Count", Tooltip = "Runtime" )
         int32 _glideCount{ 0 };
 

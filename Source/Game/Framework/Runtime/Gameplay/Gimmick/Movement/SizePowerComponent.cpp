@@ -20,6 +20,7 @@ namespace sw
     SizePowerComponent::SizePowerComponent( GameObject& owner )
         : Component{ owner }
         , _bGlide{ SW_FALSE }
+        , _bTuningChanged{ SW_FALSE }
         , _hitSubscription{}
     {
     }
@@ -77,7 +78,7 @@ namespace sw
     void SizePowerComponent::onStateApplied( bool bRestored )
     {
         Component::onStateApplied( bRestored );
-        if ( _glideCount > 0 )
+        if ( _bGlide == SW_TRUE || _bTuningChanged == SW_TRUE )
             (void)applyGlide( _bGlide == SW_TRUE ); // 이동이 없는 몸은 능력을 받은 적이 없다
     }
 
@@ -89,6 +90,7 @@ namespace sw
         CharacterTraversalDef tuning = pMovement->getTraversalTuning();
         tuning._bGlide               = bGlide;
         pMovement->setTraversalTuning( tuning );
+        _bTuningChanged = SW_TRUE;
         return true;
     }
 

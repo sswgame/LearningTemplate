@@ -9,7 +9,15 @@
 	<Expect watch="Object.Y" target="Crown" atMost="1"/>
 	<Tap slot="Key.D" hold="46"/>
 	<Wait frames="20"/>
+	<!-- 별이 하나뿐이면 관이 닫혀 있다: 둘째 별을 비켜 관 자리로 가서 숙여도 그대로다 -->
+	<Tap slot="Key.D" hold="46"/>
+	<Wait frames="20"/>
 	<Tap slot="Key.W" hold="31"/>
+	<Wait frames="20"/>
+	<Tap slot="Key.C" hold="4"/>
+	<Wait frames="30"/>
+	<Expect watch="Object.X" target="Player" atMost="7"/>
+	<Tap slot="Key.A" hold="46"/>
 	<Wait frames="30"/>
 	<Tap slot="Key.D" hold="46"/>
 	<Wait frames="20"/>
