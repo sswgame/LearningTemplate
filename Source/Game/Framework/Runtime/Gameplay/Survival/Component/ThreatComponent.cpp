@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/BodyPartAimComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/PowerArmorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/TrapComponent.h"
@@ -202,6 +203,8 @@ namespace sw
         updatePool( manager );
         if ( isDead() || updateTurn() == false )
             return;
+        if ( BodyPartAimComponent::isAnyAiming( manager ) )
+            return; // 겨누는 동안은 멈춘다(움직이지도 물지도 않고, 대기 시간도 흐르지 않는다)
         const float3 eye     = pScene->getWorldPosition();
         const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
         _cooldownLeft        = MathUtil::max( 0.0f, _cooldownLeft - _frameTime );

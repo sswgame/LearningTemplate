@@ -30,4 +30,12 @@
 		<bind source="Key" code="V"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
+	<action name="Survival.Focus" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="F"/>
+		<bind source="Gamepad" code="RightThumb"/>
+	</action>
+	<action name="Survival.Part" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
 </InputMap>

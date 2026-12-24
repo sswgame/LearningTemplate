@@ -82,6 +82,8 @@
 							<item>Survival.Sense</item>
 							<item>Survival.Perks</item>
 							<item>Survival.Suit</item>
+							<item>Survival.Focus</item>
+							<item>Survival.Part</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
@@ -102,6 +104,7 @@
 					<CharacterGrowthComponent _localID="8802144070180031202" _skillPointsPerLevel="1" _statPointsPerLevel="0" _skillTreeCatalog="guid:6f1c2b9a4d8e4a71b35c9e02d4a7f6b1" _skillTree="survivor" />
 					<SkillTreeComponent _localID="8802144070180031203" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _openButton="Survival.Perks" />
 					<PowerArmorComponent _localID="8802144070180031301" _wearButton="Survival.Suit" _suitItem="power_suit" _coreItem="power_core" />
+					<BodyPartAimComponent _localID="8802144070180031401" _focusButton="Survival.Focus" _partButton="Survival.Part" />
 				</_listComponent>
 			</GameObject>
 		</entity>
