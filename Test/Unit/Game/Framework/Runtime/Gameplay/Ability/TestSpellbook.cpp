@@ -113,4 +113,36 @@ SW_TEST_CASE( SpellbookTest, CastWithoutEnoughManaSpendsNothing )
     SW_EXPECT_EQUAL( 0u, rig._pAbility->getActiveEffectCount() );
 }
 
+SW_TEST_CASE( SpellbookTest, ShoutNeedsLearnedWordsAndRests )
+{
+    SpellbookFixture rig;
+    SpellShout       ward;
+    ward._id = hashed_string( "ward" );
+    for ( const float32 value : { 10.0f, 30.0f } )
+    {
+        SpellShoutWord word;
+        word._effect      = hashed_string( "GE_SpellShield" );
+        word._setByCaller = hashed_string( "Data.Magnitude" );
+        word._value       = value;
+        word._duration    = Duration::fromSeconds( 1.0f );
+        word._cooldown    = Duration::fromSeconds( 5.0f );
+        ward._listWord.push_back( word );
+    }
+    rig._pBook->addShout( ward );
+
+    SW_EXPECT_TRUE( rig._pBook->shout() == false ); // 배운 단어가 없다
+    SW_EXPECT_TRUE( rig._pBook->learnWord( hashed_string( "nothing" ) ) == false );
+    SW_REQUIRE_TRUE( rig._pBook->learnWord( hashed_string( "ward" ) ) );
+    SW_REQUIRE_TRUE( rig._pBook->shout() );
+    SW_EXPECT_NEAR( 110.0f, rig._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
+    SW_EXPECT_TRUE( rig._pBook->shout() == false ); // 재사용 대기
+
+    rig._pAbility->advanceTime( GameSeconds{ 2.0f } );
+    rig._pBook->advanceShoutCooldown( GameSeconds{ 6.0f } );
+    SW_REQUIRE_TRUE( rig._pBook->learnWord( hashed_string( "ward" ) ) );
+    SW_EXPECT_TRUE( rig._pBook->learnWord( hashed_string( "ward" ) ) == false ); // 다 배웠다
+    SW_REQUIRE_TRUE( rig._pBook->shout() );
+    SW_EXPECT_NEAR( 130.0f, rig._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
+}
+
 SW_TEST_FILE_END()

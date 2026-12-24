@@ -2,6 +2,7 @@
 <!--
   주문 조합(SpellbookComponent) — 무대 maps/spell_altar. ⑴ 제단을 E 로 열어 회복을 담았다가 지운다, ⑵ 가속(50 %·10 초)과 불(피해 20)을 담아 새긴다(비용 36.3),
   ⑶ V 로 쓴다: 마나 100 → 63.7, 자신은 가속, 허수아비 체력 30 → 10.
+  ⑷ 단어 벽에서 불 숨결의 첫 단어를 배우고 B 로 외친다: 허수아비 체력 10 → 5, 재사용 대기가 걸린다.
   실행: ctest -R Scenario.hub (체인)
 -->
 <Scenario name="game.testbed.spell_altar" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -29,4 +30,12 @@
 	<Expect watch="Ability.HasTag" target="Player" key="State.Hasted" equals="1"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MoveSpeedScale" near="1.5" tolerance="0.001"/>
 	<Expect watch="Ability.Attribute" target="Dummy" key="Health" near="10" tolerance="0.001"/>
+
+	<Tap slot="Key.E" hold="2"/>
+	<WaitUntil watch="Dialogue.State" target="Altar" is="WaitingForChoice" timeoutFrames="60"/>
+	<DevCommand line="dialogue.choose Altar 5"/>
+	<WaitUntil watch="Spell.WordCount" target="Player" equals="1" timeoutFrames="30"/>
+	<Tap slot="Key.B" hold="1"/>
+	<WaitUntil watch="Ability.Attribute" target="Dummy" key="Health" near="5" tolerance="0.001" timeoutFrames="30"/>
+	<Expect watch="Spell.ShoutResting" target="Player" equals="1"/>
 </Scenario>
