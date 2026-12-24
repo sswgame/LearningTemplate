@@ -42,7 +42,9 @@ namespace sw
         Socket,           ///< 가방 칸 `_fromSlot` 의 아이템을 대상의 어빌리티 칸 `_count` 번에 끼운다. 대상은 장비 칸 `_equipSlot`, 비우면 가방 칸 `_toSlot`
         Unsocket,         ///< 대상의 어빌리티 칸 `_count` 번의 것을 빼 가방에 넣는다
         Enhance,          ///< 대상을 한 단계 강화한다. 난수 · 지갑이 필요해 `CharacterEquipmentComponent` 가 적용한다
-        Disassemble       ///< 가방 칸 `_fromSlot` 의 아이템 하나를 분해한다
+        Disassemble,      ///< 가방 칸 `_fromSlot` 의 아이템 하나를 분해한다
+        Evolve,           ///< 대상을 아이템 `_itemID` 로 진화시킨다. 대상은 장비 칸 `_equipSlot`, 비우면 가방 칸 `_toSlot`
+        Devolve           ///< 대상을 진화 앞 아이템으로 되돌린다
     };
 
     /** @brief 명령 검사 · 적용의 결과입니다. 가방 화면의 상태 줄은 `DisplayName` 이다(`LocalizedText::makeEnumKey`). */
@@ -69,7 +71,7 @@ namespace sw
         static constexpr int32 kMaxNameBytes = 64;
 
         hashed_string        _equipSlot{};         ///< `Equip` · `Unequip` · `SetCustomization` 의 장비 칸 이름, `Socket` · `Unsocket` · `Enhance` 의 낀 대상
-        hashed_string        _itemID{};            ///< `Give` 의 아이템 id, `Craft` 의 레시피 id, `Buy` 의 상품 id
+        hashed_string        _itemID{};            ///< `Give` · `Evolve` 의 아이템 id, `Craft` 의 레시피 id, `Buy` 의 상품 id
         hashed_string        _pickupName{};        ///< `PickUp` 의 월드 아이템 오브젝트 이름
         CustomizationValue   _value{};             ///< `SetCustomization` 의 값
         int32                _fromSlot{ kNoSlot }; ///< 가방 칸(Move · Split · Drop · Equip · Use · Socket 의 끼울 것 · Disassemble), `CancelCraft` 의 대기열 번호

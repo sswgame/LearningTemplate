@@ -88,7 +88,13 @@
   <Item id="husk_charm" name="Husk Charm" category="Trinket"><Stats damage="1"/><MetroidvaniaTrinket cost="1"/></Item>
   <!-- 파수꾼 장비(시연 maps/equipment_demo) — 낀 동안의 효과(wornEffects) · 어빌리티 칸(sockets) · 강화(enhance) · 분해(<Salvage>) · 귀속(bound).
        투구와 장화는 세트 Warden 이다(appearance.equipmentsets.xml). -->
-  <Item id="helm_warden" name="Warden Helm" category="Armor" slot="Head" visual="helmet_knight_gilded" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="3"/><Salvage item="iron_shard" count="1"/></Item>
+  <Item id="helm_warden" name="Warden Helm" category="Armor" slot="Head" visual="helmet_knight_gilded" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="3"/><Salvage item="iron_shard" count="1"/>
+    <!-- 진화 — 두 단계 강화한 투구는 조각 하나로 정예 투구(되돌릴 수 있다), 수호 보석을 쓰면 현자 투구(되돌릴 수 없다). -->
+    <Evolve to="helm_warden_elite" level="2" material="iron_shard" revertible="true"/>
+    <Evolve to="helm_warden_sage" item="gem_ward"/>
+  </Item>
+  <Item id="helm_warden_elite" name="Elite Warden Helm" category="Armor" slot="Head" visual="helmet_skeleton" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="6"/><Salvage item="iron_shard" count="2"/></Item>
+  <Item id="helm_warden_sage" name="Sage Warden Helm" category="Armor" slot="Head" visual="helmet_knight" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem,Gem" enhance="ForgeArmor"><Stats armor="4"/><Salvage item="iron_shard" count="2"/></Item>
   <Item id="boots_warden" name="Warden Boots" category="Armor" slot="Feet" visual="boots_low" tags="Cloth" wornEffects="GE_WardenStride"><Stats armor="1"/></Item>
   <Item id="blade_rune" name="Runed Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" sockets="Gem,Gem" enhance="ForgeWeapon"><Stats attack="6"/><Salvage item="iron_shard" count="2"/></Item>
   <Item id="blade_master" name="Masterwork Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" sockets="Gem,Gem" enhance="ForgeWeapon"><Stats attack="10"/><Salvage item="iron_shard" count="3"/></Item>

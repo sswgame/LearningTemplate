@@ -245,7 +245,7 @@ namespace sw
     class SW_GAME_API ShopManager
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "SHOP", 2 }; ///< 2: 지난 날 수(교체 진열). 옛 판은 읽지 않는다
+        static constexpr FormatDesc kStateFormat{ "SHOP", 3 }; ///< 3: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
 
         /**
          * @brief 가게 · 아이템 카탈로그를 빌려 모든 가게를 처음 재고로 엽니다. 가게가 없는 판은 줄 없는 가게 카탈로그를 준다.

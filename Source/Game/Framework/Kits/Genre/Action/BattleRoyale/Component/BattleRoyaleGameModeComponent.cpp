@@ -25,7 +25,7 @@ namespace sw
     {
         struct BattleRoyaleGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "BRGM", 1 }; ///< 1: 가방 슬롯에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "BRGM", 2 }; ///< 2: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
 
             // 한 씨앗에서 갈래마다 다른 수열을 뽑는 소금이다.
             static constexpr uint32 kFlightSalt = 1;

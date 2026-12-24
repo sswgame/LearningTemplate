@@ -27,6 +27,7 @@
 	</Catalog>
 	<Catalog root="ItemCatalog">
 		<Reference owner="Item" attribute="enhance" target="EnhanceTable"/>
+		<Reference owner="Item/Evolve" attribute="to" target="Item"/>
 	</Catalog>
 	<Catalog root="QuestCatalog">
 		<Reference owner="Quest/Stage" attribute="next" target="Stage" inEntry="true"/>
@@ -312,6 +313,7 @@
 	     field 는 리플렉션 칸 이름이다 — PROPERTY( Name = "projectile" ) 으로 바꾼 칸은 그 이름(멤버 이름이 아니다). 카탈로그 속성 이름도 같은 이름이다. -->
 	<CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
 	<Element type="ItemDef" catalog="ItemCatalog" path="Item"/>
+	<Element type="EvolutionDef" catalog="ItemCatalog" path="Item/Evolve"/>
 	<Field owner="ItemDef" field="_useEffect" tag="AbilityEffectDef"/>
 	<Field owner="ItemDef" field="wornEffects" tag="AbilityEffectDef"/>
 	<Element type="EquipmentSetBonusDef" catalog="EquipmentSetCatalog" path="Set/Bonus"/>

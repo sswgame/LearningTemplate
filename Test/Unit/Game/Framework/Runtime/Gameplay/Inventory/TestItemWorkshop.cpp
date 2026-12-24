@@ -311,4 +311,56 @@ SW_TEST_CASE( ItemWorkshopTest, CraftingInheritsEnhanceAndSockets )
     SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "ward" ) ) );
 }
 
+/** @brief [ItemWorkshopTest] 장비 진화는 강화 단계 · 재료를 보고, 끼운 것을 잇고, 낀 장비도 그 자리에서 바뀌며, 되돌려도 재료는 돌아오지 않는다 */
+SW_TEST_CASE( ItemWorkshopTest, EvolutionSwapsTheItemAndRevertsIt )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="cap" slot="Head" enhance="Sure" sockets="Gem">
+    <Evolve to="cap_elite" level="1" material="shard" materialCount="2" revertible="true"/>
+    <Evolve to="hood" item="shard"/>
+  </Item>
+  <Item id="cap_elite" slot="Head" enhance="Sure" sockets="Gem"/>
+  <Item id="hood" slot="Head" enhance="Sure"/>
+  <Item id="gem" socketKind="Gem"/>
+  <Item id="shard" maxStack="20"/>
+  <EnhanceTable id="Sure"><Level success="1"/></EnhanceTable>
+</ItemCatalog>)",
+                                                 "ItemWorkshopTest" ) );
+    Inventory     bag{ items, 6 };
+    Equipment     equipment{ items, "Head", nullptr, nullptr };
+    InventorySlot cap = ItemWorkshopTestUtil::makePiece( "cap" );
+    cap.setSocketed( 0, hashed_string( "gem" ) );
+    SW_REQUIRE_TRUE( bag.addStack( cap ) );
+    SW_REQUIRE_EQUAL( 3, bag.addItem( hashed_string( "shard" ), 3 ) );
+    const hashed_string none{};
+    const hashed_string elite( "cap_elite" );
+    const int32         slot = ItemWorkshopTestUtil::findSlot( bag, "cap" );
+
+    vector<hashed_string> listTarget;
+    ItemWorkshop::collectEvolveTargets( bag, equipment, none, slot, listTarget );
+    SW_EXPECT_TRUE( listTarget.empty() ); // 강화 전이고, hood 는 끼운 보석을 받을 칸이 없다
+    SW_EXPECT_TRUE( ItemWorkshop::evolve( bag, equipment, none, slot, elite ) == InventoryCommandResult::NotUsable );
+    SW_EXPECT_TRUE( ItemWorkshop::evaluateEvolve( bag, equipment, none, slot, hashed_string( "hood" ) ) == InventoryCommandResult::Refused );
+
+    DeterministicRandom32 random{ 1u };
+    EnhanceResult         result = EnhanceResult::None;
+    SW_REQUIRE_TRUE( ItemWorkshop::enhance( bag, equipment, none, slot, random, result ) == InventoryCommandResult::Ok );
+    SW_REQUIRE_TRUE( ItemWorkshop::evolve( bag, equipment, none, slot, elite ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( bag.getSlot( slot )._itemID == elite );
+    SW_EXPECT_EQUAL( 1, bag.getSlot( slot )._enhanceLevel );
+    SW_EXPECT_TRUE( bag.getSlot( slot ).getSocketed( 0 ) == hashed_string( "gem" ) );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "shard" ) ) );
+
+    vector<InventorySlot> listRemoved;
+    SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Head" ), bag.takeFromSlot( slot, 1 ), listRemoved ) == EquipResult::Ok );
+    SW_REQUIRE_TRUE( ItemWorkshop::devolve( bag, equipment, hashed_string( "Head" ), InventoryCommand::kNoSlot ) == InventoryCommandResult::Ok );
+    const InventorySlot* const pWorn = equipment.findEquipped( hashed_string( "Head" ) );
+    SW_REQUIRE_NOT_NULL( pWorn );
+    SW_EXPECT_TRUE( pWorn->_itemID == hashed_string( "cap" ) );
+    SW_EXPECT_EQUAL( 0, bag.getItemCount( hashed_string( "cap_elite" ) ) );
+    SW_EXPECT_EQUAL( 1, bag.getItemCount( hashed_string( "shard" ) ) ); // 재료는 돌아오지 않는다
+    SW_EXPECT_TRUE( ItemWorkshop::devolve( bag, equipment, hashed_string( "Head" ), InventoryCommand::kNoSlot ) == InventoryCommandResult::NotUsable );
+}
+
 SW_TEST_FILE_END()

@@ -21,7 +21,7 @@ namespace sw
     {
         struct SurvivalHorrorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SHGM", 1 }; ///< 1: 가방 슬롯에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "SHGM", 2 }; ///< 2: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
         };
     } // namespace
 

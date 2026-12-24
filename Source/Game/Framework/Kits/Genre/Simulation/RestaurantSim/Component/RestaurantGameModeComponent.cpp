@@ -18,7 +18,7 @@ namespace sw
     {
         struct RestaurantGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RSGM", 1 }; ///< 1: 가방 슬롯에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "RSGM", 2 }; ///< 2: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
 
             static constexpr const utf8* kCookName   = "cook"; ///< 직원 이름(레벨 오름 알림의 id)
             static constexpr const utf8* kServerName = "server";
