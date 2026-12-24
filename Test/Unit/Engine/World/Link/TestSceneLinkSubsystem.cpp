@@ -18,6 +18,7 @@
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/World/Significance/SignificanceSubsystem.h"
+#include "Engine/World/Link/SceneLinkStraddleComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
@@ -418,6 +419,42 @@ SW_TEST_CASE( SceneLinkSubsystemTest, HeldNestedWorldKeepsEffectiveTimeScale )
         SW_EXPECT_NEAR( 0.5f, entry._timeScale, 0.001f );
     }
     SW_EXPECT_TRUE( bFound );
+}
+
+/** @brief [SceneLinkSubsystemTest] 열린 문에 걸친 몸만 건너편에 물리 없는 사본을 두고, 물러나면 끈다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, StraddlingBodyIsMirroredBeyondTheDoor )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Seamless" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager& objects = *scene.getObjectManager();
+    GameObject*        pViewer = objects.findGameObjectByName( hashed_string( "Viewer" ) );
+    SW_REQUIRE_TRUE( pViewer != nullptr );
+    SW_REQUIRE_NOT_NULL( pViewer->addComponent<SceneLinkStraddleComponent>() );
+    objects.mergePendingAdds();
+
+    Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    Util::step( scene );
+    SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Viewer_Through" ) ) == nullptr ); // 문 밖에서는 만들지 않는다
+
+    // 문(0,0,0)에 0.2 m 걸친다. 출구(200,0,0)는 반 바퀴 돌아 좌우 · 앞뒤가 뒤집힌다
+    Util::moveTo( objects, "Viewer", float3{ 0.5f, 0.0f, 0.2f } );
+    Util::step( scene );
+    const GameObject* pCopy = objects.findGameObjectByName( hashed_string( "Viewer_Through" ) );
+    SW_REQUIRE_TRUE( pCopy != nullptr );
+    SW_EXPECT_TRUE( pCopy->isActiveSelf() );
+    const float3 copyPosition = pCopy->getPrimarySceneComponent()->getWorldPosition();
+    SW_EXPECT_NEAR( 199.5f, copyPosition._x, 0.01f );
+    SW_EXPECT_NEAR( -0.2f, copyPosition._z, 0.01f );
+
+    Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
+    Util::step( scene );
+    SW_EXPECT_FALSE( pCopy->isActiveSelf() );
 }
 
 /** @brief [SceneLinkSubsystemTest] 로딩 전환은 미리 읽지 않고, 넘은 몸들을 건너편이 선 뒤에 넘은 자리에서 옮긴다 */

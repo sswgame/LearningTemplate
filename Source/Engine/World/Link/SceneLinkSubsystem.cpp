@@ -11,6 +11,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/World/Link/SceneLinkStraddleComponent.h"
 #include "Engine/World/Link/SceneLinkViewComponent.h"
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/Component/SceneWorldEnvironmentComponent.h"
@@ -90,6 +91,29 @@ namespace sw
         _bFedSources = SW_FALSE;
     }
 
+    void SceneLinkSubsystem::applyStraddles()
+    {
+        for ( SceneLinkStraddleComponent* pStraddle : _manager.getComponentRegistry().getAll<SceneLinkStraddleComponent>() )
+        {
+            const SceneComponent* const  pRoot = pStraddle->getOwner().getPrimarySceneComponent();
+            optional<SceneLinkTransform> through;
+            for ( const LinkFrame& frame : _listLink )
+            {
+                const SceneLinkComponent& link     = *frame._pLink;
+                const bool                bOpen    = link._state == SceneLinkState::Open && link.getBoundary() == SceneLinkBoundary::Rectangle;
+                const bool                bCanTest = bOpen && pRoot != nullptr;
+                if ( bCanTest && SceneLinkStraddleComponent::isAcrossDoor( link, pRoot->getWorldPosition(), pStraddle->getHalfDepth() ) )
+                    through = link.computeTransform();
+                if ( through.has_value() )
+                    break;
+            }
+            if ( through.has_value() )
+                pStraddle->showCopy( _manager, *through );
+            else
+                pStraddle->hideCopy( _manager );
+        }
+    }
+
     void SceneLinkSubsystem::advance( Scene& scene )
     {
         _listLink.clear();
@@ -101,7 +125,10 @@ namespace sw
         const bool bNoWorld = _listLink.empty() && _listHeld.empty() && _listClock.empty() && _listDeclaredScale.empty();
         const bool bIdle    = bNoWorld && _manager.getComponentRegistry().getAll<SceneWorldEnvironmentComponent>().empty();
         if ( bIdle && _bFedSources == SW_FALSE )
+        {
+            applyStraddles(); // 링크가 없어진 프레임에 남은 사본을 끈다
             return;
+        }
         releaseCrossedObjects( scene ); // 하위 레벨을 내리기 전에
         holdExistingWorlds();
         collectSources();
@@ -111,6 +138,7 @@ namespace sw
         applyWorldClocks();
         applyWorldEnvironment();
         applyViews();
+        applyStraddles();
         applySignificance();
     }
 

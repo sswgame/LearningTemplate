@@ -102,6 +102,8 @@ namespace sw
         void applyWorldEnvironment();
         /** @brief 링크 너머 화면(`SceneLinkViewComponent`)은 링크가 열린 동안만 켠다. */
         void applyViews();
+        /** @brief 열린 문에 걸친 몸(`SceneLinkStraddleComponent`)의 사본을 건너편에 맞춘다. */
+        void applyStraddles();
         /** @brief 열린 링크 너머를 중요도 원천으로 넣는다(원천이 선 세계의 링크만). */
         void applySignificance();
         void releaseCrossedObjects( Scene& scene );

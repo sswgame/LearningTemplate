@@ -58,6 +58,14 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="12" name="Straddler">
+			<GameObject _schemaVersion="0" _name="Straddler" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903320" _localPosition="0.75,0.3,5" _localRotation="0,0,0" _localScale="0.3,0.3,0.6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.6" />
+					<SceneLinkStraddleComponent _localID="163493842152903321" _halfDepth="0.3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="9" name="DoorScreen">
 			<GameObject _schemaVersion="0" _name="DoorScreen" _bActive="false">
 				<_listComponent>
