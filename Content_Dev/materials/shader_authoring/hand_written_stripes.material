@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 손으로 쓴 셰이더(shaders/shader_authoring/hand_written_stripes.hlsl)를 연결한 머티리얼 — 시나리오 testbed/shader_authoring 이 custom_nodes 그래프의 그림과 견준다. -->
+<MaterialDef formatVersion="0" name="hand_written_stripes" shaderPath="guid:c3b8cc4913334a86b559005f82be9f6f" surfaceModel="Lit" alphaMode="Opaque">
+	<_properties>
+		<item name="_alphaCutoff" type="Range" defaultValue="0.5" min="0" max="1" group="Graph"/>
+		<item name="_frequency" type="Range" defaultValue="6" min="1" max="20" group="Graph"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_DOMAIN_SURFACE</item>
+		</_alwaysDefines>
+		<_multiCompiles>
+			<item name="FogMode" selected="FOG_OFF">
+				<_options>
+					<item>FOG_OFF</item>
+					<item>FOG_LINEAR</item>
+					<item>FOG_EXP</item>
+				</_options>
+			</item>
+		</_multiCompiles>
+	</_permutations>
+</MaterialDef>

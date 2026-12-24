@@ -363,6 +363,24 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PostProcessGraphUsesTheFullscreenSkelet
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( rejected, "DomainMismatch", "Scene" ) );
 }
 
+/** @brief [MaterialGraphCompilerTest] 후처리 그래프의 Custom 노드 — 손으로 쓴 본문이 후처리 뼈대 뒤(PixelContext 가 선 뒤)에 함수로 서고 그 출력이 화면 색이 된다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, PostProcessGraphRunsCustomNode )
+{
+    string nodes = MaterialGraphTestUtil::makeNode( "Scene", "SceneColor" );
+    nodes.append( MaterialGraphTestUtil::makeNode( "Swap", "Custom", "Source=Scene.Out", "Inputs=Source:float3!,Output=float3,Body=return Source.bgr;" ) );
+    nodes.append( MaterialGraphTestUtil::makeNode( "Out", "PostProcessOutput", "Color=Swap.Out" ) );
+    MaterialGraphCompileResult result;
+    SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( nodes, result ) );
+    SW_EXPECT_TRUE( result._bPostProcess );
+
+    const size_t skeleton = result._hlsl.find( "#include \"post/post_process_material_graph.hlsli\"" );
+    const size_t function = result._hlsl.find( "( PixelContext context, float3 Source )" );
+    SW_REQUIRE_TRUE( skeleton != string::npos && function != string::npos );
+    SW_EXPECT_TRUE( skeleton < function );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "return Source.bgr;" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "output._color = " ) );
+}
+
 /**
  * @brief [MaterialGraphCompilerTest] 후처리 그래프 · 화면 입력은 종류 등록의 영역(`MaterialGraphNodeDomain`)이 정한다 — 종류 이름 · 메뉴 묶음 글은 보지 않는다
  * @details 음성 대조: 이름(`PostProcessOutput`)과 묶음("Post Process") 글로 가르던 판에서는 아래 셋이 모두 반대로 나왔다.
@@ -908,6 +926,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomNodeRejectsTextThatBreaksTheShade
         {            "A:any", "float3",                             "return A;", "BadCustom"},
         {          "A:float", "float5",                             "return A;", "BadCustom"},
         {          "A:float", "float3",                                      "", "BadCustom"},
+        {     "Output:float", "float3",                        "return Output;", "BadCustom"}, // 설정 이름과 겹치면 핀의 상수가 설정 글을 읽는다
     };
     for ( const Case& testCase : kArrCase )
     {
@@ -921,6 +940,45 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomNodeRejectsTextThatBreaksTheShade
     MaterialGraphCompileResult missingPin;
     SW_EXPECT_FALSE( MaterialGraphTestUtil::compileCustom( "A:float!", "float3", "return A;", {}, missingPin ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( missingPin, "MissingPin", "C" ) );
+}
+
+/** @brief [MaterialGraphCompilerTest] 여러 줄로 고친 Custom 본문은 저장 글(파일 · 되돌리기)을 지나도 줄바꿈이 남고 그대로 함수 본문이 된다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, CustomBodyKeepsItsLines )
+{
+    constexpr string_view kBody = "float twice = 2.0f; // 둘째 줄은 주석 뒤에 온다\nreturn float3( twice, twice, twice );";
+
+    MaterialGraphDef graph;
+    string           nodes = MaterialGraphTestUtil::makeNode( "C", "Custom" );
+    nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=C.Out" ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( nodes ), MaterialGraphTestUtil::kSource ) );
+    MaterialGraphValue body;
+    body._name  = "Body";
+    body._value = string{ kBody };
+    graph._listNode[0]._listValue.push_back( body );
+
+    MaterialGraphDef reloaded;
+    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( graph.saveToString(), MaterialGraphTestUtil::kSource ) );
+    const MaterialGraphValue* pValue = reloaded._listNode[0].findValue( "Body" );
+    SW_REQUIRE_TRUE( pValue != nullptr );
+    SW_EXPECT_EQUAL( string{ kBody }, pValue->_value );
+
+    MaterialGraphCompileResult result;
+    SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( reloaded, MaterialGraphTestUtil::kSource, result ) );
+    SW_EXPECT_TRUE( StringUtil::contains( MaterialGraphTestUtil::withoutCarriageReturns( result._hlsl ), kBody ) );
+}
+
+/** @brief [MaterialGraphCompilerTest] Custom 의 핀은 `Inputs` 값에서 오고 선언 기본값을 지닌다 — 인스펙터가 잇지 않은 핀의 상수 칸을 그 값으로 그린다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, CustomNodePinsCarryTheirDefaults )
+{
+    MaterialGraphDef graph;
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( MaterialGraphTestUtil::makeNode( "C", "Custom", {}, "Inputs=Gain:float=0.5|Mask:float!" ) ), MaterialGraphTestUtil::kSource ) );
+    vector<MaterialGraphPinInfo> listInput;
+    vector<MaterialGraphPinInfo> listOutput;
+    SW_REQUIRE_TRUE( MaterialGraphCompileResult::collectNodePins( graph._listNode[0], listInput, listOutput ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listInput.size() );
+    SW_EXPECT_EQUAL( string{ "Gain" }, listInput[0]._name );
+    SW_EXPECT_EQUAL( string{ "0.5" }, listInput[0]._default );
+    SW_EXPECT_TRUE( listInput[1]._default.empty() );
 }
 
 /** @brief [MaterialGraphCompilerTest] CustomFunction 은 shaders 폴더의 `.hlsli` 를 한 번만 붙여 넣고 함수를 부른다. include · 없는 함수 · shaders 밖 경로 · 다른 파일의 같은 함수 이름은 문제다 */
@@ -1035,6 +1093,65 @@ SW_TEST_CASE( MaterialGraphCompilerTest, ClearCoatSampleCompiles )
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "#define SW_SHADING_MODEL_LAYERED\n" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "SurfaceFunction::computeGradientNoise( " ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::findField( result, "_coatRoughness" ) != nullptr );
+}
+
+/** @brief [MaterialGraphCompilerTest] 저장한 Custom 본문을 고쳐 다시 저장하면 생성 셰이더가 새 본문으로 바뀌고 옛 것은 지워지며, 셰이더 GUID 와 머티리얼의 참조는 이어진다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, SavedBodyEditRegeneratesTheShader )
+{
+    const test::ScopedScratchDomain domain;
+    (void)domain.makeDiskFolder( "materials" );
+    (void)domain.makeDiskFolder( "shaders/matgraph" );
+    const AssetPaths& assetPaths = engine::getSubsystem<AssetPaths>();
+    const string      graphID    = test::ScopedScratchDomain::makeID( "materials/authored.matgraph.xml" ).str();
+
+    MaterialGraphGeneratedPaths paths;
+    SW_REQUIRE_TRUE( MaterialGraphGeneratedPaths::makeGeneratedPaths( graphID, paths ) );
+
+    // 저장 → 생성 한 번: 생성 셰이더의 id 를 돌려줍니다(실패하면 빈 글).
+    const auto saveAndRefresh = [&]( string_view body ) -> string
+    {
+        string values{ "Inputs=A:float=1,Output=float3,Body=" };
+        values.append( body );
+        string nodes = MaterialGraphTestUtil::makeNode( "C", "Custom", {}, values );
+        nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=C.Out" ) );
+        if ( FileUtil::writeFile( domain.makeDiskPath( "materials/authored.matgraph.xml" ), MaterialGraphTestUtil::wrapGraph( nodes ) ).has_value() == false )
+            return {};
+        unordered_map<string, string> mapStemOwner;
+        uint32                        writtenCount = 0;
+        if ( MaterialGraphGeneratedPaths::refreshGraph( assetPaths, graphID, WriteMode::Apply, mapStemOwner, &writtenCount ) == false || writtenCount == 0 )
+            return {};
+        MaterialGraphDef           graph;
+        MaterialGraphCompileResult result;
+        if ( graph.loadFromAsset( AssetID{ graphID } ) == false || MaterialGraphCompileResult::compile( graph, graphID, result ) == false )
+            return {};
+        return MaterialGraphGeneratedPaths::makeShaderPath( paths, result );
+    };
+    // 생성물의 글입니다(없으면 빈 글).
+    const auto readContent = [&]( string_view assetID ) -> string
+    {
+        string                       text;
+        const optional<AbsolutePath> diskPath = assetPaths.toDiskPath( assetID );
+        const bool                   bExists  = diskPath.has_value() && FileUtil::exists( *diskPath );
+        if ( bExists == false || FileUtil::readTextFile( *diskPath, text ).has_value() == false )
+            return {};
+        return text;
+    };
+
+    const string firstShader = saveAndRefresh( "return A * 0.25f;" );
+    SW_REQUIRE_TRUE( firstShader.empty() == false );
+    SW_EXPECT_TRUE( StringUtil::contains( readContent( firstShader ), "return A * 0.25f;" ) );
+    const optional<AssetGUID> firstGUID = AssetIndex::resolveGUID( firstShader );
+    SW_REQUIRE_TRUE( firstGUID.has_value() );
+
+    const string secondShader = saveAndRefresh( "return A * 0.75f;" );
+    SW_REQUIRE_TRUE( secondShader.empty() == false );
+    SW_EXPECT_TRUE( firstShader != secondShader );
+    SW_EXPECT_TRUE( StringUtil::contains( readContent( secondShader ), "return A * 0.75f;" ) );
+    SW_EXPECT_TRUE( readContent( firstShader ).empty() ); // 옛 해시 셰이더는 지운다
+    const optional<AssetGUID> secondGUID = AssetIndex::resolveGUID( secondShader );
+    SW_REQUIRE_TRUE( secondGUID.has_value() );
+    SW_EXPECT_TRUE( *firstGUID == *secondGUID );
+    SW_EXPECT_TRUE( StringUtil::contains( readContent( paths._materialPath ), AssetIndex::makeIndexedReferenceText( secondShader ) ) );
 }
 
 SW_TEST_FILE_END()

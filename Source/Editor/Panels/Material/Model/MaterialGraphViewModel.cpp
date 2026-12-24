@@ -11,6 +11,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
@@ -25,6 +26,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
 namespace sw::editor
 {
@@ -54,8 +56,10 @@ namespace sw::editor
         , _listCanvasLink{}
         , _basePath{}
         , _previewPath{}
+        , _previewShaderPath{}
         , _pendingEdit{}
         , _previewFramesLeft{ 0 }
+        , _seenAssetReloadCount{ getAssetReloadCount() } // 창을 만들기 전의 리로드는 이미 디스크에 있다
         , _selectedNode{}
         , _pendingPlacedNode{ constant::invalid_index::kInt32 }
         , _placingNode{ constant::invalid_index::kInt32 }
@@ -68,8 +72,26 @@ namespace sw::editor
 
     void MaterialGraphViewModel::reloadPackKinds()
     {
-        _bCompileDirty = SW_TRUE;
+        _bCompileDirty        = SW_TRUE;
+        _seenAssetReloadCount = getAssetReloadCount();
         (void)_packKinds.loadAll( editor::getSubsystem<AssetPaths>().getRootFolderPath() ); // 문제는 읽기가 오류로 남겼다 — 그 종류를 쓰는 노드는 모르는 종류로 진다
+    }
+
+    uint32 MaterialGraphViewModel::getAssetReloadCount()
+    {
+        const HotReloadTrackerSubsystem* const pTracker = editor::findSubsystem<HotReloadTrackerSubsystem>();
+        return pTracker != nullptr ? pTracker->getAttemptCount( HotReloadKind::Asset ) : 0;
+    }
+
+    void MaterialGraphViewModel::applyChangedSources( string_view documentPath )
+    {
+        if ( getAssetReloadCount() == _seenAssetReloadCount )
+            return;
+        // 팩 노드 선언 · 붙여 넣는 `.hlsli` 가 바뀌었을 수 있다. 이 창이 옛 선언을 쥔 동안에는 핫 리로드의 재생성도 옛 선언을 쓰므로, 새로 읽은 뒤 생성물을 한 번 더 맞춘다.
+        reloadPackKinds();
+        rebuildPins();
+        _bPreviewDirty = SW_TRUE;
+        (void)MaterialGraphGeneratedPaths::refreshForChangedSource( editor::getSubsystem<AssetPaths>(), documentPath );
     }
 
     ToolAssetLoadResult MaterialGraphViewModel::readDocument( string_view path, MaterialGraphDocument& outStaged, string& /*outStatus*/ ) const
@@ -408,6 +430,7 @@ namespace sw::editor
 
     void MaterialGraphViewModel::refreshCompile( string_view documentPath )
     {
+        applyChangedSources( documentPath );
         if ( _bCompileDirty == SW_FALSE )
             return;
         _bCompileDirty = SW_FALSE;
@@ -432,6 +455,7 @@ namespace sw::editor
     {
         _preview.populateScene( scene );
         _previewPath.clear();
+        _previewShaderPath.clear();
         _bPreviewDirty = SW_TRUE;
     }
 
@@ -455,6 +479,7 @@ namespace sw::editor
         uint32                            writtenCount = 0;
         if ( MaterialGraphGeneratedPaths::writeGenerated( assetPaths, documentPath, previewPaths, _result, &writtenCount ) == false )
             return;
+        _previewShaderPath = MaterialGraphGeneratedPaths::makeShaderPath( previewPaths, _result );
         if ( _previewPath == previewPaths._materialPath )
         {
             if ( writtenCount > 0 )
@@ -463,6 +488,13 @@ namespace sw::editor
         }
         _previewPath = previewPaths._materialPath;
         _preview.syncPreviewSubject( pScene, _previewPath );
+    }
+
+    optional<string> MaterialGraphViewModel::findPreviewCompileFailure() const
+    {
+        if ( _previewShaderPath.empty() )
+            return nullopt;
+        return editor::getSubsystem<ShaderCacheSubsystem>().findCompileFailure( _previewShaderPath );
     }
 
     void MaterialGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )

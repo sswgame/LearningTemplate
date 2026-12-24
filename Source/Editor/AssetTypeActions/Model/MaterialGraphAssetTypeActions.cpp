@@ -7,25 +7,10 @@
 #include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
-#include "Engine/Data/Content/AssetPaths.h"
-
 namespace sw::editor
 {
     namespace
     {
-        struct MaterialGraphAssetTypeActionsInternal
-        {
-            /**
-             * @brief 그래프가 바뀌면 생성물을 다시 맞춥니다. 쓴 `.gen.material` 은 다음 감시 사건이 캐시와 자식 머티리얼로 잇는다(연쇄 리로드). 임포트가 곧 리로드다.
-             * @details 하위 그래프가 바뀌면 쓰는 쪽도 달라지므로 그래프 하나가 아니라 전부 본다. 실패는 노드 이름과 함께 오류로 남고 앞 생성물이 그대로 그려진다.
-             */
-            static bool importGraph( const AssetPaths& assetPaths, string_view /*relativePath*/ )
-            {
-                (void)MaterialGraphGeneratedPaths::refreshAll( assetPaths, assetPaths.getRootFolderPath(), WriteMode::Apply, nullptr );
-                return true;
-            }
-        };
-
         /** @brief 새 그래프의 틀입니다 — 출력 노드에 색 파라미터 하나가 이어진 가장 작은 그래프입니다. */
         constexpr const utf8* kNewGraphText = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialGraphDef formatVersion="0">
@@ -46,8 +31,9 @@ namespace sw::editor
 
         constexpr EditorNewAssetTemplate kMaterialGraphTemplate{ "matgraph", "Material Graph", "new_material", MaterialGraphDef::kExtension.data(), nullptr, kNewGraphText, nullptr };
 
+        /** @brief 그래프가 바뀌면 생성물을 다시 맞춥니다. 쓴 `.gen.material` 은 다음 감시 사건이 캐시와 자식 머티리얼로 잇는다(연쇄 리로드). */
         const EditorAssetMatchRule kArrMaterialGraphRule[] = {
-            EditorAssetMatchRule::engineType( MaterialGraphDef::kAssetType, { nullptr, &MaterialGraphAssetTypeActionsInternal::importGraph, nullptr, AssetReferenceUse::ResolvedAtUse } ),
+            EditorAssetMatchRule::engineType( MaterialGraphDef::kAssetType, { nullptr, &MaterialGraphGeneratedPaths::refreshForChangedSource, nullptr, AssetReferenceUse::ResolvedAtUse } ),
         };
     } // namespace
 

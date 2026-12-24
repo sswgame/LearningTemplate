@@ -22,6 +22,7 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
@@ -103,6 +104,7 @@ namespace sw
         , _reflectionManifests{}
         , _mapCache{}
         , _mapLoading{}
+        , _mapFailedLoad{}
         , _mutexCache{}
         , _enginePolicy{}
         , _replaceCount{ 0 }
@@ -383,7 +385,9 @@ namespace sw
             if constexpr ( build::kShipping == false )
             {
                 const bool bNoLastSuccess = bCached == false || pCached->_bSuccess == false;
-                if ( result._bSuccess == false && bNoLastSuccess )
+                // 작업 도메인(그래프 창의 미리보기)은 치는 중인 본문이라 묻지 않는다 — 글자마다 창이 뜨고, 오류 글은 그래프 창이 보인다.
+                const bool bNeedsDialog = bNoLastSuccess && AssetPaths::isScratchAssetID( desc._source.str() ) == false;
+                if ( result._bSuccess == false && bNeedsDialog )
                     result = retryFailedCompile( provider, desc, cacheKey, std::move( result ) );
             }
         }
@@ -395,9 +399,13 @@ namespace sw
             return pCached;
         }
         shared_ptr<const ShaderCompileResult> pResult = sw::make_shared<const ShaderCompileResult>( std::move( result ) );
+        ScopedLock<mutex>                     lock{ _mutexCache };
         if ( pResult->_bSuccess == false )
+        {
+            _mapFailedLoad.insert_or_assign( std::move( cacheKey ), ShaderFailedLoad{ desc, pResult->_errorMessage } );
             return pResult;
-        ScopedLock<mutex> lock{ _mutexCache };
+        }
+        _mapFailedLoad.erase( cacheKey );
         // 읽는 동안 재컴파일이 바꾼 항목은 덮지 않는다(답은 `ShaderLoadOperation::runLoad` 가 그 항목으로 바꾼다).
         const auto iter = _mapCache.find( cacheKey );
         if ( iter != _mapCache.end() && iter->second._replaceSerial > replaceCountAtStart )
@@ -440,6 +448,7 @@ namespace sw
         unordered_map<string, ShaderCacheEntry> retired; // 바이트코드는 잠금을 놓은 뒤 푼다
         ScopedLock<mutex>                       lock{ _mutexCache };
         std::swap( retired, _mapCache );
+        _mapFailedLoad.clear();
     }
 
     void ShaderCacheSubsystem::collectCompiledDescs( vector<ShaderCompileDesc>& outListDesc ) const
@@ -460,6 +469,23 @@ namespace sw
             if ( bListed == false )
                 outListDesc.push_back( pOperation->_desc );
         }
+        for ( const auto& [cacheKey, failed] : _mapFailedLoad )
+        {
+            const bool bListed = failed._desc._source.isEmpty() || _mapCache.find( cacheKey ) != _mapCache.end() || _mapLoading.find( cacheKey ) != _mapLoading.end();
+            if ( bListed == false )
+                outListDesc.push_back( failed._desc );
+        }
+    }
+
+    optional<string> ShaderCacheSubsystem::findCompileFailure( string_view shaderPath ) const
+    {
+        ScopedLock<mutex> lock{ _mutexCache };
+        for ( const auto& [cacheKey, failed] : _mapFailedLoad )
+        {
+            if ( failed._desc._source.str() == shaderPath )
+                return failed._errorMessage;
+        }
+        return nullopt;
     }
 
     bool ShaderCacheSubsystem::findCachedBytecode( const ShaderCompileDesc& desc, vector<uint8>& outBytecode ) const
@@ -491,6 +517,7 @@ namespace sw
         entry._replaceSerial = ++_replaceCount;
         if ( _requestLogPath.empty() == false )
             (void)_requestLog.add( desc, result._record._key ); // 이미 적은 요청이면 의존 키만 바꾼다
+        _mapFailedLoad.erase( cacheKey );
         _mapCache.insert_or_assign( std::move( cacheKey ), std::move( entry ) );
         return true;
     }

@@ -191,6 +191,34 @@ SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
 }
 
 /**
+ * @brief [ShaderCacheTest] 처음부터 진 셰이더도 수동 리로드 목록에 남고, 새 바이트를 받으면 항목 하나가 된다
+ * @details 예전에는 목록이 캐시 항목과 진행 중인 로드뿐이라, 처음부터 틀린 셰이더는 고친 뒤 Ctrl+F8 을 눌러도 다시 컴파일되지 않았다.
+ */
+SW_TEST_CASE( ShaderCacheTest, FailedFirstLoadStaysInReloadList )
+{
+    ShaderCacheSubsystem             cache;
+    unique_ptr<EditableFakeProvider> pOwnedProvider = make_unique<EditableFakeProvider>();
+    pOwnedProvider->_bBroken                        = SW_TRUE;
+    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+
+    const ShaderCompileDesc desc = makeDesc( "PSMain" );
+    SW_EXPECT_FALSE( cache.getOrCompile( desc )->_bSuccess );
+    vector<ShaderCompileDesc> listDesc;
+    cache.collectCompiledDescs( listDesc );
+    SW_REQUIRE_TRUE( listDesc.size() == 1 );
+    SW_EXPECT_TRUE( listDesc[0]._entryPoint == desc._entryPoint );
+    SW_EXPECT_EQUAL( string( "syntax error" ), cache.findCompileFailure( desc._source.str() ).value_or( string{} ) );
+
+    ShaderCompileResult recompiled;
+    recompiled._bytecode = { 2 };
+    recompiled._bSuccess = true;
+    SW_REQUIRE_TRUE( cache.replaceCompiled( listDesc[0], recompiled ) );
+    cache.collectCompiledDescs( listDesc );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listDesc.size() );
+    SW_EXPECT_FALSE( cache.findCompileFailure( desc._source.str() ).has_value() );
+}
+
+/**
  * @brief [ShaderCacheTest] define 차례만 다른 같은 조합은 같은 캐시 항목이다 — 둘째 요청이 메모리 캐시에 맞고 정본 목록 · 퍼뮤테이션 해시가 같다
  * @details 예전에는 메모리 캐시 키와 셰이더 DDC 키가 define 을 받은 차례로 적어, 같은 조합이 차례만 달라 헛 미스가 나고 DDC 에 두 벌이 쌓였다(쿠킹 파일 이름의 해시만 정렬했다).
  */
@@ -390,6 +418,22 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogRecompilesFailedShader )
     SW_EXPECT_EQUAL( 1u, pProvider->_brokenLoadCount );
     SW_EXPECT_FALSE( cache.getOrCompile( makeDesc( "PSBroken" ) )->_bSuccess );
     SW_EXPECT_EQUAL( 2u, pProvider->_brokenLoadCount );
+}
+
+/** @brief [ShaderCacheTest] 작업 도메인 소스(그래프 창의 미리보기)의 실패는 창이 걸려 있어도 묻지 않는다 — 본문을 치는 글자마다 창이 뜨지 않게 */
+SW_TEST_CASE( ShaderCacheTest, RetryDialogSkipsScratchSources )
+{
+    ShaderCacheSubsystem             cache;
+    unique_ptr<FixedOnRetryProvider> pOwnedProvider = make_unique<FixedOnRetryProvider>();
+    FixedOnRetryProvider* const      pProvider      = pOwnedProvider.get();
+    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+    const ShaderCompileRetrySubscription registration = cache.registerCompileRetryDialog( &fakeRetryDialog );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
+    ShaderCompileDesc preview = makeDesc( "PSMain" );
+    preview._source           = ShaderSourceID{ "scratch/shaders/matgraph/preview.hlsl" };
+    SW_EXPECT_FALSE( cache.getOrCompile( preview )->_bSuccess );
+    SW_EXPECT_EQUAL( 1u, pProvider->_fixableLoadCount );
 }
 
 /**

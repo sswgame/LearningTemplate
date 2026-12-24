@@ -194,4 +194,34 @@ SW_TEST_CASE( MaterialGraphViewModelTest, AddNodeNotifiesOnceWithModelName )
     SW_EXPECT_TRUE( lastLabel == "Add Material Graph Node" );
 }
 
+/** @brief [MaterialGraphViewModelTest] 창에서 Custom 노드를 넣고 입력 · 본문을 적으면 핀이 생기고 컴파일되며, 깨진 본문은 그 노드의 문제가 된다 */
+SW_TEST_CASE( MaterialGraphViewModelTest, CustomNodeIsAuthoredInTheWindow )
+{
+    MaterialGraphViewModel model;
+    SW_REQUIRE_TRUE( model.addNode( "Custom", float2{ 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( model.addNode( "Output", float2{ 300.0f, 0.0f } ) );
+    model.setValue( 0, "Inputs", "Gain:float=0.5" );
+    model.setValue( 0, "Output", "float3" );
+    model.setValue( 0, "Body", "return float3( Gain, Gain, Gain );" );
+    SW_REQUIRE_TRUE( model.getInputPins( 0 ).size() == 1 );
+    SW_EXPECT_EQUAL( string( "Gain" ), model.getInputPins( 0 )[0]._name );
+    SW_EXPECT_EQUAL( string( "0.5" ), model.getInputPins( 0 )[0]._default );
+
+    uint32 baseColorSlot = 0;
+    while ( baseColorSlot < model.getInputPins( 1 ).size() && model.getInputPins( 1 )[baseColorSlot]._name != "BaseColor" )
+    {
+        ++baseColorSlot;
+    }
+    SW_REQUIRE_TRUE( baseColorSlot < model.getInputPins( 1 ).size() );
+    SW_REQUIRE_TRUE( model.connectPins( model.makeOutputPinID( 0, 0 ), model.makeInputPinID( 1, baseColorSlot ) ) );
+    model.refreshCompile( "game/x/materials/a.matgraph.xml" );
+    SW_EXPECT_TRUE( model.getIssues().empty() );
+
+    model.setValue( 0, "Body", "return float3( Gain, Gain, Gain ); }" );
+    model.refreshCompile( "game/x/materials/a.matgraph.xml" );
+    SW_REQUIRE_TRUE( model.getIssues().empty() == false );
+    SW_EXPECT_EQUAL( string( "BadCustom" ), model.getIssues()[0]._id );
+    SW_EXPECT_EQUAL( string( "Custom1" ), model.getIssues()[0]._nodeName );
+}
+
 SW_TEST_FILE_END()
