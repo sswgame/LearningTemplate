@@ -2129,14 +2129,47 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,-22" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<HeistTargetComponent _localID="7812340559001220042" _componentName="HeistTargetComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="true">
+					<HeistTargetComponent _localID="7812340559001220042" _componentName="HeistTargetComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="true" _progressFlag="wildwest.heistDone" _currency="Dollar" _take="200" _maxCrewSharePercent="50">
 						<_listApproach>
-							<HeistApproach _flag="wildwest.heistQuiet" _difficulty="1" _successActions="flag.set(wildwest.heistDone);tutorial.hint(text=&quot;The quiet way worked.&quot;)" _failActions="tutorial.hint(text=&quot;Scout the place first.&quot;)" />
+							<HeistApproach _flag="wildwest.heistQuiet" _difficulty="2" _successActions="tutorial.hint(text=&quot;The quiet way worked.&quot;)" _failActions="tutorial.hint(text=&quot;Scout the place and hire help first.&quot;)" />
 						</_listApproach>
 						<_listPreparation>
 							<HeistPreparation _flag="wildwest.heistScouted" _score="1" />
 						</_listPreparation>
+						<_listCrew>
+							<HeistCrewMember _flag="wildwest.crewSafecracker" _role="safecracker" _score="1" _cost="8" _sharePercent="20" />
+							<HeistCrewMember _flag="wildwest.crewApprentice" _role="safecracker" _score="1" _cost="5" _sharePercent="30" />
+							<HeistCrewMember _flag="wildwest.crewLookout" _role="lookout" _score="1" _cost="15" _sharePercent="10" />
+						</_listCrew>
 					</HeistTargetComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 강도 동료(HeistHireComponent): 금고의 동료 목록에서 하나를 고용한다. 견습 금고털이는 금고털이와 역할이 같다. -->
+		<entity id="219" name="HeistHireSafecracker">
+			<GameObject _schemaVersion="0" _name="HeistHireSafecracker" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-26,0,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<HeistHireComponent _localID="7812340559001220043" _componentName="HeistHireComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _target="218" _member="wildwest.crewSafecracker" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="220" name="HeistHireApprentice">
+			<GameObject _schemaVersion="0" _name="HeistHireApprentice" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-26,0,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<HeistHireComponent _localID="7812340559001220044" _componentName="HeistHireComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _target="218" _member="wildwest.crewApprentice" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="221" name="HeistHireLookout">
+			<GameObject _schemaVersion="0" _name="HeistHireLookout" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-26,0,-22" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<HeistHireComponent _localID="7812340559001220045" _componentName="HeistHireComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _target="218" _member="wildwest.crewLookout" />
 				</_listComponent>
 			</GameObject>
 		</entity>
