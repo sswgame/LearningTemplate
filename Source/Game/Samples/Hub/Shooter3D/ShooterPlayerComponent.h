@@ -142,6 +142,10 @@ namespace sw
         void recordKill() { ++_killCount; }
         /** @brief 매치의 기록(처치 · 쓰러짐)을 지우고 처음 자리에서 다시 시작합니다(틱 뒤 · 게임 스레드) — 앞사람이 나간 자리를 다음 사람이 이어받지 않게. */
         void resetMatch();
+        /** @brief 저장한 경기 기록(처치 · 쓰러짐 · 체력 · 발 자리)을 되돌립니다(서버, 서버 재시작 뒤 다시 들어온 사람). 체력이 0 이면 쓰러진 채로 이어 가서 쓰러짐을 피하지 못합니다. */
+        void restoreMatch( uint32 killCount, int32 downCount, float32 health, bool bOut, const AbsolutePosition& feet );
+        /** @brief 매치에서 쓰러진 횟수입니다(서버). */
+        int32 getDownCount() const { return _downCount; }
         /** @brief 판을 처음부터 다시 엽니다(틱 뒤 · 게임 스레드) — 디렉터가 적을 걷고 감독을 다시 돌리며, 플레이어는 처음 자리에서 다시 시작합니다. */
         void restartRound();
         /**

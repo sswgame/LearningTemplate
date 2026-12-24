@@ -25,6 +25,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/ILeaderboardScoreSink.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/IMatchBackfillSink.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/IMatchStateStore.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
@@ -52,10 +53,17 @@ namespace sw
     namespace
     {
         /** @brief 슈터 서버가 받는 서버 키트 인터페이스 형식 목록입니다. 백필은 매칭 키트가 `gameServer` 로 선 서버에, 점수 제출은 순위표 키트가 선 서버에만 있어 선택이다. */
-        using ShooterServerKits = ServerKitDependencies<ServerKitRequired<>, ServerKitOptional<IMatchBackfillSink, ILeaderboardScoreSink>>;
+        using ShooterServerKits = ServerKitDependencies<ServerKitRequired<>, ServerKitOptional<IMatchBackfillSink, ILeaderboardScoreSink, IMatchStateStore>>;
 
         struct ShooterNetPawnComponentInternal
         {
+            /** @brief 경기 상태 저장 창구입니다. 매칭 키트가 `gameServer` 로 선 전용 서버에만 있다 — 없으면 nullptr. */
+            static IMatchStateStore* findMatchStateStore()
+            {
+                const optional<ShooterServerKits> kits = ShooterServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
+                return kits.has_value() ? kits->find<IMatchStateStore>() : nullptr;
+            }
+
             /** @brief 매칭이 배정한 게임 서버의 백필 창구입니다. 매칭 키트가 `gameServer` 로 선 전용 서버에만 있다 — 없으면 nullptr(클라이언트 · 한 프로세스 재생 · 매칭 없는 서버). */
             static IMatchBackfillSink* findBackfillSink()
             {
@@ -184,6 +192,7 @@ namespace sw
         , _bCustomRoom{ SW_FALSE }
         , _reserved{ 0 }
         , _sessionKick{}
+        , _matchSave{}
     {
     }
 
@@ -241,6 +250,7 @@ namespace sw
         _pendingStepCount = 0;
         _floorTickOffset.reset();
         _bSeatsReported = SW_FALSE;
+        _matchSave      = ShooterMatchSaveState{};
         pMovement->setNetDriven( true );
         // 클라이언트가 알리는 서버 틱을 읽는 바닥이 이 틱 뒤에 돌게 한다(바닥 서브틱의 선행 조건).
         ControlSystem* pControl = _session.isClient() ? ControlSystem::find( *getOwner().getManager() ) : nullptr;
@@ -260,7 +270,8 @@ namespace sw
         const bool bServer = _session.isServer();
         _session.stop();
         _sessionKick.close();
-        GameObjectManager* const pManager = findMutableManager(); // 아래에서 원격 폰을 지우므로 어차피 쓰기 매니저가 필요하다
+        _matchSave                        = ShooterMatchSaveState{}; // 저장한 상태는 지우지 않는다 — 다음 실행이 잇는다
+        GameObjectManager* const pManager = findMutableManager();    // 아래에서 원격 폰을 지우므로 어차피 쓰기 매니저가 필요하다
         if ( bServer && pManager != nullptr )
             MeleeSweepHistory::release( *pManager );
         ControlSystem* pControl = pManager != nullptr ? ControlSystem::find( *pManager ) : nullptr;
@@ -334,6 +345,8 @@ namespace sw
             _bSeatsReported = SW_TRUE;
             reportSeatCapacity();
             openSessionKick( *pLink->_pPeers, *pLink->_pRouter );
+            if ( IServerKitLocator* const pLocator = game::findSubsystem<IServerKitLocator>() )
+                _matchSave._withdrawSubscription = pLocator->subscribeBeforeWithdraw( SW_DELEGATE_METHOD( Delegate<void()>, &ShooterNetPawnComponent::saveMatchBeforeWithdraw, this ) );
         }
         // 월드의 서버 시계가 지난 이 컴포넌트의 틱을 차례로 돈다 — 번호를 따로 세지 않는다(시계가 한 프레임에 흐르는 상한을 갖는다).
         const uint32 presentTick = pLink->_pRouter->getWorldClock().getWholeTick( _stride );
@@ -347,6 +360,103 @@ namespace sw
         {
             resolveClaims( manager, pawn );
         }
+        updateMatchSave( manager );
+    }
+
+    bool ShooterNetPawnComponent::loadMatchState()
+    {
+        IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findMatchStateStore();
+        if ( pStore == nullptr || _matchSave._bLoaded == SW_TRUE )
+            return true;
+        vector<uint8> bytes;
+        if ( pStore->tryGetLoaded( bytes ) == false )
+            return false;
+        _matchSave._bLoaded = SW_TRUE;
+        if ( bytes.empty() == false && _matchSave._pending.decode( bytes, kMaxSeat ) == false )
+            SW_LOG_ERROR_ID( "Shooter.MatchStateCorrupt", "저장한 경기 상태를 읽을 수 없어 새 경기로 시작합니다" );
+        return true;
+    }
+
+    void ShooterNetPawnComponent::takeMatchRestore( ServerPawn& pawn, uint64 accountID )
+    {
+        pawn._restore.reset();
+        IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findMatchStateStore();
+        if ( pStore == nullptr || accountID == 0 )
+            return;
+        vector<ShooterMatchSeat>& listSeat = _matchSave._pending._listSeat;
+        for ( size_t index = 0; index < listSeat.size(); ++index )
+        {
+            if ( listSeat[index]._accountID != accountID )
+                continue;
+            const ShooterMatchSeat seat = listSeat[index];
+            listSeat.erase( listSeat.begin() + static_cast<ptrdiff_t>( index ) );
+            if ( seat._matchID != pStore->findMatchID( static_cast<AccountID>( accountID ) ) )
+                return; // 다른 경기에 배정받았다 — 앞 경기의 기록을 잇지 않는다
+            pawn._restore        = seat;
+            pawn._bScoreReported = seat._bScoreReported;
+            return;
+        }
+    }
+
+    void ShooterNetPawnComponent::updateMatchSave( const GameObjectManager& manager )
+    {
+        const IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findMatchStateStore();
+        if ( pStore == nullptr )
+            return;
+        const float32 seconds       = pStore->getSaveInterval().toSecondsFloat32();
+        const uint32  intervalTicks = static_cast<uint32>( MathUtil::max( 1, MathUtil::roundToInt<int32>( seconds / _net.getTickDeltaTime() ) ) );
+        const bool    bDue          = _matchSave._bSaveRequested == SW_TRUE || _tick - _matchSave._lastSaveTick >= intervalTicks;
+        if ( bDue == false )
+            return;
+        _matchSave._lastSaveTick   = _tick;
+        _matchSave._bSaveRequested = SW_FALSE;
+        saveMatchState( manager );
+    }
+
+    void ShooterNetPawnComponent::saveMatchState( const GameObjectManager& manager )
+    {
+        IMatchStateStore* const pStore    = ShooterNetPawnComponentInternal::findMatchStateStore();
+        const bool              bWritable = pStore != nullptr && _matchSave._bLoaded == SW_TRUE && _matchSave._bClosed == SW_FALSE;
+        if ( bWritable == false || hasConnectedPlayer() == false )
+            return;
+        ShooterMatchState state = _matchSave._pending;
+        for ( const ServerPawn& pawn : _listServerPawn )
+        {
+            if ( pawn._accountID == 0 )
+                continue;
+            if ( pawn._restore.has_value() )
+            {
+                state._listSeat.push_back( *pawn._restore );
+                continue;
+            }
+            const GameObject* const             pObject = manager.resolveGameObject( pawn._object );
+            const ShooterPlayerComponent* const pPlayer = pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
+            if ( pPlayer == nullptr )
+                continue;
+            ShooterMatchSeat& seat = state._listSeat.emplace_back();
+            seat._accountID        = pawn._accountID;
+            seat._matchID          = pStore->findMatchID( static_cast<AccountID>( pawn._accountID ) );
+            seat._killCount        = pPlayer->getKillCount();
+            seat._downCount        = pPlayer->getDownCount();
+            seat._health           = pPlayer->getHealth();
+            seat._feet             = pPlayer->getFeetPosition()._value;
+            seat._bScoreReported   = pawn._bScoreReported;
+            seat._bOut             = pPlayer->isOut() ? SW_TRUE : SW_FALSE;
+        }
+        vector<uint8> bytes;
+        state.encode( bytes );
+        pStore->save( bytes, WallClock::nowUnixMilliseconds() );
+    }
+
+    void ShooterNetPawnComponent::saveMatchBeforeWithdraw()
+    {
+        const GameObjectManager* const pManager = getOwner().getManager();
+        IMatchStateStore* const        pStore   = ShooterNetPawnComponentInternal::findMatchStateStore();
+        if ( pManager == nullptr || pStore == nullptr )
+            return;
+        saveMatchState( *pManager );
+        pStore->flush();
+        _matchSave._bClosed = SW_TRUE;
     }
 
     void ShooterNetPawnComponent::stepServer( GameObjectManager& manager, INetPeers& peers, const ShooterGameModeComponent& gameMode )
@@ -390,7 +500,7 @@ namespace sw
             }
             bFreeSeat = bFreeSeat || pawn.isFreeSeat();
         }
-        if ( bFreeSeat == false )
+        if ( bFreeSeat == false || loadMatchState() == false )
             return;
         // 주체는 접속 티켓이 정한 계정이며 클라이언트가 보낸 값이 아니다. 매칭이 배정한 서버에서는 주체 없는 연결(티켓 없이 들어온 것)에 몸을 맡기지 않는다 —
         // 세션 역할만 보면 티켓을 요구하지 않는 설정의 매치 서버가 아무 연결에나 배정받은 사람의 몸을 넘긴다. 매칭 없는 서버(개발 접속 · 한 프로세스 재생)는 붙은 차례다.
@@ -421,12 +531,13 @@ namespace sw
             // 받은 사람만 방 규칙을 정한다 — 거절한 접속의 명단은 적용하지 않는다
             if ( bArenaEmpty )
                 _bCustomRoom = ShooterNetPawnComponentInternal::applyRoomRules( manager, accountID, _bCustomRoom == SW_TRUE ) ? SW_TRUE : SW_FALSE;
-            bArenaEmpty                        = false;
-            pFree->_connectionID               = connectionID;
-            pFree->_accountID                  = accountID;
-            pFree->_nextInputTick              = kInputTickUnknown;
-            pFree->_bBodyRequested             = SW_FALSE;
-            pFree->_bScoreReported             = SW_FALSE;
+            bArenaEmpty            = false;
+            pFree->_connectionID   = connectionID;
+            pFree->_accountID      = accountID;
+            pFree->_nextInputTick  = kInputTickUnknown;
+            pFree->_bBodyRequested = SW_FALSE;
+            pFree->_bScoreReported = SW_FALSE;
+            takeMatchRestore( *pFree, accountID );
             RemoteControllerComponent* pRemote = findRemoteController( *getOwner().getManager(), *pFree );
             if ( pRemote != nullptr )
             {
@@ -446,6 +557,14 @@ namespace sw
         RemoteControllerComponent*    pRemote   = findRemoteController( manager, pawn );
         if ( pMovement == nullptr )
             return; // 막 앉아 몸이 아직 서지 않았다
+        const bool bCanRestore = pawn._restore.has_value() && pPlayer != nullptr && pPlayer->hasBegunPlay();
+        if ( bCanRestore )
+        {
+            const ShooterMatchSeat& seat = *pawn._restore;
+            pPlayer->restoreMatch( seat._killCount, seat._downCount, seat._health, seat._bOut == SW_TRUE, AbsolutePosition{ seat._feet } );
+            SW_LOG_INFO_ID( "Shooter.MatchStateRestored", "계정 %# 의 경기 기록을 되돌렸습니다 (처치 %#, 체력 %#)", pawn._accountID, seat._killCount, seat._health );
+            pawn._restore.reset();
+        }
         ControlIntent intent;
         uint32        pawnNetObjectID = 0; // 자리는 연결이 정한다 — 입력이 적은 폰 번호는 쓰지 않는다
         // 명령마다 바닥은 그 명령의 틱이다(꺼내기가 고친다).
@@ -633,10 +752,18 @@ namespace sw
         pawn._bBodyRequested              = SW_FALSE;
         pawn._listPendingClaim.clear();
         pawn._viewTickByInput.reset();
+        pawn._restore.reset();
         if ( pPlayer != nullptr )
             reportMatchScore( pawn, *pPlayer, accountID );
         if ( accountID != 0 )
             ShooterNetPawnComponentInternal::reportPlayerLeft( accountID );
+        // 남은 사람이 있으면 나간 사람을 뺀 상태를 바로 저장한다. 아무도 남지 않았고 돌아올 사람도 없으면 경기가 끝난 것이라 저장을 지운다
+        IMatchStateStore* const pStore  = ShooterNetPawnComponentInternal::findMatchStateStore();
+        const bool              bClosed = pStore == nullptr || _matchSave._bClosed == SW_TRUE || accountID == 0;
+        const bool              bEnded  = hasConnectedPlayer() == false && _matchSave._pending._listSeat.empty();
+        if ( bClosed == false && bEnded )
+            pStore->remove( WallClock::nowUnixMilliseconds() );
+        _matchSave._bSaveRequested = SW_TRUE;
         if ( seatIndex != 0 )
         {
             pawn.destroyObjects( manager );
@@ -939,7 +1066,8 @@ namespace sw
         const optional<int64> score = pFlow->findMatchScore();
         if ( score.has_value() == false )
             return;
-        pawn._bScoreReported = SW_TRUE;
+        pawn._bScoreReported       = SW_TRUE;
+        _matchSave._bSaveRequested = SW_TRUE; // 재시작해도 점수를 다시 내지 않게 바로 남긴다
         if ( _bCustomRoom == SW_TRUE )
         {
             // 방장이 고른 설정(난이도)은 점수를 쉽게 만들 수 있다 — 사용자 설정 방은 순위에 들지 않는다.

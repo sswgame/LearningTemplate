@@ -1819,6 +1819,21 @@ namespace sw
         resetRound();
     }
 
+    void ShooterPlayerComponent::restoreMatch( uint32 killCount, int32 downCount, float32 health, bool bOut, const AbsolutePosition& feet )
+    {
+        _killCount = killCount;
+        _downCount = downCount;
+        _bOut      = bOut ? SW_TRUE : SW_FALSE;
+        _healthMachine.respawn();
+        const float32 lost = _healthMachine.getHealth() - health;
+        if ( lost > 0.0f )
+            (void)_healthMachine.applyDamage( lost );
+        _downTimer                                    = 0.0f;
+        ShooterBodyMovementComponent* const pMovement = findMovement();
+        if ( pMovement != nullptr )
+            pMovement->teleport( feet );
+    }
+
     void ShooterPlayerComponent::finishDown( GameObjectManager& manager, ShooterGameModeComponent* pGameMode )
     {
         ShooterNetPawnComponent* const pNetPawn = findNetPawn( manager );

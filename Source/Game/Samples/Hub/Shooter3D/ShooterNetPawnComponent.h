@@ -47,6 +47,7 @@
 #include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterMatchState.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -274,15 +275,16 @@ namespace sw
         /** @brief 서버 — 자리 하나입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). 자리 0 의 몸은 씬의 플레이어, 나머지는 접속이 앉을 때 세운 오브젝트다. */
         struct ServerPawn : ServerPawnSlot
         {
-            vector<MeleeHitClaim>    _listPendingClaim{};         ///< 확인을 기다리는 맞음 주장 — 그 걸음 안팎의 입력을 모두 처리한 뒤 본다
-            KeyedRingBuffer<float64> _viewTickByInput{};          ///< 입력 틱마다 클라이언트가 보던 서버 틱(서버가 자른 값)
-            optional<uint32>         _lastInputTick{};            ///< 이번 서버 틱에 꺼낸 마지막 입력 틱
-            uint64                   _accountID{ 0 };             ///< 조종 연결의 주체(접속 티켓의 계정, 0 이면 없다)
-            uint64                   _leftAccountID{ 0 };         ///< 나간 계정 — `finishLeftPlayer` 가 점수 · 빈 자리를 처리한다
-            uint32                   _nextInputTick{ 0 };         ///< 마지막으로 꺼낸 입력 틱의 다음(`kInputTickUnknown` 이면 아직)
-            uint8                    _bLeft{ SW_FALSE };          ///< 연결이 떠났고 나감 처리를 기다린다(그 사이 새 연결을 앉히지 않는다)
-            uint8                    _bBodyRequested{ SW_FALSE }; ///< 이 연결의 몸 · 원격 조종자를 세워 봤다(실패해도 되풀이하지 않는다)
-            uint8                    _bScoreReported{ SW_FALSE }; ///< 이 계정의 매치 점수를 냈다(한 사람에 한 번)
+            vector<MeleeHitClaim>      _listPendingClaim{};         ///< 확인을 기다리는 맞음 주장 — 그 걸음 안팎의 입력을 모두 처리한 뒤 본다
+            KeyedRingBuffer<float64>   _viewTickByInput{};          ///< 입력 틱마다 클라이언트가 보던 서버 틱(서버가 자른 값)
+            optional<uint32>           _lastInputTick{};            ///< 이번 서버 틱에 꺼낸 마지막 입력 틱
+            uint64                     _accountID{ 0 };             ///< 조종 연결의 주체(접속 티켓의 계정, 0 이면 없다)
+            uint64                     _leftAccountID{ 0 };         ///< 나간 계정 — `finishLeftPlayer` 가 점수 · 빈 자리를 처리한다
+            uint32                     _nextInputTick{ 0 };         ///< 마지막으로 꺼낸 입력 틱의 다음(`kInputTickUnknown` 이면 아직)
+            uint8                      _bLeft{ SW_FALSE };          ///< 연결이 떠났고 나감 처리를 기다린다(그 사이 새 연결을 앉히지 않는다)
+            uint8                      _bBodyRequested{ SW_FALSE }; ///< 이 연결의 몸 · 원격 조종자를 세워 봤다(실패해도 되풀이하지 않는다)
+            uint8                      _bScoreReported{ SW_FALSE }; ///< 이 계정의 매치 점수를 냈다(한 사람에 한 번)
+            optional<ShooterMatchSeat> _restore{};                  ///< 다시 들어온 사람의 저장 기록 — 몸이 서면 되돌린다
 
             /** @brief 새 연결을 앉힐 수 있는 자리인가입니다(조종자가 없고 나감 처리를 기다리지 않는다). */
             bool isFreeSeat() const { return _connectionID < 0 && _bLeft == SW_FALSE; }
@@ -312,6 +314,16 @@ namespace sw
         void stepServer( GameObjectManager& manager, INetPeers& peers, const ShooterGameModeComponent& gameMode );
         /** @brief 끊긴 연결의 자리를 비우고 새 연결을 빈 자리에 앉힙니다. */
         void assignSeats( GameObjectManager& manager, INetPeers& peers );
+        /** @brief 지난 실행의 경기 상태를 한 번 읽습니다. 아직 읽는 중이면 false 입니다(사람을 앉히지 않는다). 저장 창구가 없는 서버는 늘 true 입니다. */
+        bool loadMatchState();
+        /** @brief 방금 앉은 자리에 @p accountID 의 저장 기록을 겁니다. 경기가 다르면 버립니다. */
+        void takeMatchRestore( ServerPawn& pawn, uint64 accountID );
+        /** @brief 저장할 때가 됐으면 저장합니다(주기 · 점수 제출 · 사람이 나감). */
+        void updateMatchSave( const GameObjectManager& manager );
+        /** @brief 앉은 사람과 아직 돌아오지 않은 사람의 기록을 저장합니다. 앉은 사람이 없으면 지난 저장을 그대로 둡니다(수명이 새로 늘지 않는다). */
+        void saveMatchState( const GameObjectManager& manager );
+        /** @brief 서버 키트가 내려가기 직전의 마지막 저장입니다. 그 뒤의 나감 처리는 저장을 건드리지 않습니다. */
+        void saveMatchBeforeWithdraw();
         void stepServerPawn( GameObjectManager& manager, ServerPawn& pawn, const ShooterGameModeComponent& gameMode );
         /** @brief 몸의 복제 객체 · 관심 자리를 싣습니다(`endTick` 앞). 판을 두지 않는 몸은 싣지 않습니다. */
         void publishPawnStates( const GameObjectManager& manager );
@@ -438,5 +450,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved    : 6;
         PROPERTY( Transient )
         HubSessionKickServer _sessionKick; ///< 서버 — 이 판의 내보내기. 역할을 놓을 때 닫는다
+        PROPERTY( Transient )
+        ShooterMatchSaveState _matchSave; ///< 서버 — 경기 상태의 저장 · 복구
     };
 } // namespace sw
