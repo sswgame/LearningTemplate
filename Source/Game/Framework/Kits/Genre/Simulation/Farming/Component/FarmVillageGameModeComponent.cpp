@@ -227,13 +227,8 @@ namespace sw
         }
     }
 
-    bool FarmVillageGameModeComponent::talkToVillager( const float3& position )
+    optional<int32> FarmVillageGameModeComponent::findNearestVillagerIndex( const float3& position ) const
     {
-        const GameStateComponent* const pState         = GameStateComponent::findOnOwner( *this );
-        ReputationComponent* const      pReputation    = findOnPlayerState<ReputationComponent>();
-        const bool                      bHasReputation = pReputation != nullptr && pReputation->isOpen();
-        if ( pState == nullptr || bHasReputation == false )
-            return false;
         optional<int32> nearest;
         float32         nearestDistance = _talkRadius;
         for ( int32 npcIndex = 0; npcIndex < static_cast<int32>( _listPosition.size() ); ++npcIndex )
@@ -246,6 +241,25 @@ namespace sw
                 nearestDistance = distance;
             }
         }
+        return nearest;
+    }
+
+    optional<hashed_string> FarmVillageGameModeComponent::findVillagerNear( const float3& position ) const
+    {
+        const optional<int32> nearest = findNearestVillagerIndex( position );
+        if ( nearest.has_value() == false )
+            return nullopt;
+        return _schedule.getNPCID( *nearest );
+    }
+
+    bool FarmVillageGameModeComponent::talkToVillager( const float3& position )
+    {
+        const GameStateComponent* const pState         = GameStateComponent::findOnOwner( *this );
+        ReputationComponent* const      pReputation    = findOnPlayerState<ReputationComponent>();
+        const bool                      bHasReputation = pReputation != nullptr && pReputation->isOpen();
+        if ( pState == nullptr || bHasReputation == false )
+            return false;
+        const optional<int32> nearest = findNearestVillagerIndex( position );
         if ( nearest.has_value() == false )
             return false;
         const hashed_string npcID  = _schedule.getNPCID( *nearest );

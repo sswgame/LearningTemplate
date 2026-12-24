@@ -1,0 +1,180 @@
+#include "pch.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
+
+#include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeState.h"
+#include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+
+SW_TEST_FILE_BEGIN( TestFarmLifeState )
+
+namespace
+{
+    struct TestFarmLifeInternal
+    {
+        static constexpr const utf8* kItemXML = R"(<ItemCatalog>
+            <Item id="herb" maxStack="99"/><Item id="berry" maxStack="99"/><Item id="sardine" maxStack="99"/><Item id="catfish" maxStack="99"/>
+            <Item id="stone" maxStack="99"/><Item id="gem" maxStack="99"/><Item id="jam" maxStack="99"/><Item id="hay" maxStack="99"/>
+            <Item id="egg" maxStack="99"/><Item id="large_egg" maxStack="99"/><Item id="bouquet" maxStack="9"/><Item id="ring" maxStack="1"/>
+        </ItemCatalog>)";
+
+        static constexpr const utf8* kLifeXML = R"(<FarmLifeCatalog>
+            <Forage item="berry" season="Spring"/>
+            <Fish item="sardine" fromHour="6" toHour="12"/>
+            <Fish item="catfish" rainOnly="true" fromHour="20" toHour="24"/>
+            <Mine floors="20" elevatorEvery="5" rocksPerFloor="4" stamina="3"/>
+            <Ore item="stone"/><Ore item="gem" minFloor="10"/>
+            <Animal id="chicken" feed="hay" product="egg" largeProduct="large_egg" produceDays="1" largeAffinity="40"/>
+            <Project id="bridge" flag="farmTestBridge"><Need item="herb" count="3"/></Project>
+            <Stock item="hay" price="20"/>
+            <Family bouquet="bouquet" ring="ring" datingAffinity="10" marriageAffinity="20" childDays="3" spouseWaterCount="2"/>
+        </FarmLifeCatalog>)";
+
+        static constexpr const utf8* kReputationXML = R"(<ReputationCatalog>
+            <Faction id="chicken" min="0" max="200" start="0"><Activity id="pet" points="10" perDay="1"/><Activity id="feed" points="5" perDay="1"/></Faction>
+            <Faction id="neighbor" min="0" max="100" start="0"><Activity id="gift" points="8" perDay="1"/><Taste item="sardine" points="12"/></Faction>
+        </ReputationCatalog>)";
+
+        static constexpr const utf8* kRecipeXML = R"(<RecipeCatalog>
+            <Recipe id="jam" station="station" time="120" known="true"><In item="berry"/><Out item="jam"/></Recipe>
+        </RecipeCatalog>)";
+
+        ItemCatalog       _items;
+        FarmLifeCatalog   _life;
+        ReputationCatalog _reputation;
+        RecipeCatalog     _recipes;
+        uint8             _bLoaded : 1;
+
+        TestFarmLifeInternal()
+            : _bLoaded{ SW_FALSE }
+        {
+            (void)test::declareTestFlag( "farmTestBridge" );
+            const bool bLoaded = _items.loadFromDetachedText( kItemXML, "FarmLifeTest" ) && _life.loadFromDetachedText( kLifeXML, "FarmLifeTest" ) &&
+                       _reputation.loadFromDetachedText( kReputationXML, "FarmLifeTest" ) && _recipes.loadFromDetachedText( kRecipeXML, "FarmLifeTest" );
+            _bLoaded           = bLoaded ? SW_TRUE : SW_FALSE;
+        }
+    };
+} // namespace
+
+SW_TEST_CASE( FarmLifeTest, ForageOncePerDayAndOnlyInSeason )
+{
+    const TestFarmLifeInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    const hashed_string spot( "spot" );
+    SW_EXPECT_TRUE( state.peekForage( data._life, spot, 1, hashed_string( "Winter" ), 7 ).has_value() == false );
+    SW_REQUIRE_TRUE( state.peekForage( data._life, spot, 1, hashed_string( "Spring" ), 7 ).has_value() );
+    state.markForaged( spot, 1 );
+    SW_EXPECT_TRUE( state.peekForage( data._life, spot, 1, hashed_string( "Spring" ), 7 ).has_value() == false );
+    SW_EXPECT_TRUE( state.peekForage( data._life, spot, 2, hashed_string( "Spring" ), 7 ).has_value() );
+}
+
+SW_TEST_CASE( FarmLifeTest, FishingFollowsHourWeatherAndBiteWindow )
+{
+    const TestFarmLifeInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    const hashed_string spring( "Spring" );
+    SW_EXPECT_TRUE( state.castLine( data._life, spring, 21, false, 7 ) == false );
+    SW_REQUIRE_TRUE( state.castLine( data._life, spring, 21, true, 7 ) );
+    SW_EXPECT_TRUE( state._fish == hashed_string( "catfish" ) );
+    SW_EXPECT_TRUE( state.reelIn().has_value() == false ); // 입질 전에 챘다
+
+    SW_REQUIRE_TRUE( state.castLine( data._life, spring, 8, false, 7 ) );
+    state.updateFishing( 3.0f );
+    SW_REQUIRE_TRUE( state._fishPhase == FarmFishPhase::Bite );
+    const optional<hashed_string> fish = state.reelIn();
+    SW_REQUIRE_TRUE( fish.has_value() );
+    SW_EXPECT_TRUE( *fish == hashed_string( "sardine" ) );
+    SW_EXPECT_EQUAL( state._fishCaught, 1 );
+}
+
+SW_TEST_CASE( FarmLifeTest, MineLadderDescendsAndElevatorKeepsDepth )
+{
+    const TestFarmLifeInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState      state;
+    const FarmMineDef& mine = data._life.getMine();
+    state.enterMine( mine );
+    for ( int32 floor = 1; floor < 7; ++floor )
+    {
+        for ( int32 rock = 0; rock < mine._rocksPerFloor && state._bLadderFound == false; ++rock )
+        {
+            SW_REQUIRE_TRUE( state.hitRock( data._life, 1, 7 ).has_value() );
+        }
+        SW_REQUIRE_TRUE( state.descend( mine ) );
+    }
+    SW_EXPECT_EQUAL( state._mineFloor, 7 );
+    state.leaveMine();
+    state.enterMine( mine );
+    SW_EXPECT_EQUAL( state._mineFloor, 5 );
+}
+
+SW_TEST_CASE( FarmLifeTest, MachineAnimalAndProject )
+{
+    const TestFarmLifeInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState   state;
+    ReputationState reputation( data._reputation );
+    Inventory       bag( data._items, 12 );
+
+    const hashed_string station( "station" );
+    (void)bag.addItem( hashed_string( "berry" ), 1 );
+    SW_REQUIRE_TRUE( state.startMachine( data._recipes, station, bag, 100 ) );
+    SW_EXPECT_TRUE( state.collectMachine( data._recipes, station, bag, 219 ) == false );
+    SW_REQUIRE_TRUE( state.collectMachine( data._recipes, station, bag, 220 ) );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "jam" ) ), 1 );
+
+    const FarmAnimalDef* pAnimal = data._life.findAnimal( hashed_string( "chicken" ) );
+    SW_REQUIRE_TRUE( pAnimal != nullptr );
+    (void)bag.addItem( hashed_string( "hay" ), 1 );
+    SW_EXPECT_TRUE( state.tendAnimal( *pAnimal, reputation, bag, 1 ) == FarmTendResult::Petted );
+    SW_EXPECT_TRUE( state.tendAnimal( *pAnimal, reputation, bag, 1 ) == FarmTendResult::Fed );
+    state.advanceAnimals( data._life );
+    reputation.setValue( hashed_string( "chicken" ), 40 );
+    SW_EXPECT_TRUE( state.tendAnimal( *pAnimal, reputation, bag, 2 ) == FarmTendResult::Collected );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "large_egg" ) ), 1 );
+
+    const FarmProjectDef* pBridge = data._life.findProject( hashed_string( "bridge" ) );
+    SW_REQUIRE_TRUE( pBridge != nullptr );
+    (void)bag.addItem( hashed_string( "herb" ), 2 );
+    SW_EXPECT_TRUE( state.donate( *pBridge, bag ) );
+    SW_EXPECT_TRUE( state.isProjectDone( *pBridge ) == false );
+    (void)bag.addItem( hashed_string( "herb" ), 5 );
+    SW_EXPECT_TRUE( state.donate( *pBridge, bag ) );
+    SW_EXPECT_TRUE( state.isProjectDone( *pBridge ) );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "herb" ) ), 4 ); // 모자란 1 만 냈다
+}
+
+SW_TEST_CASE( FarmLifeTest, DatingMarriageAndChild )
+{
+    const TestFarmLifeInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState        state;
+    ReputationState      reputation( data._reputation );
+    Inventory            bag( data._items, 12 );
+    const FarmFamilyDef& family = data._life.getFamily();
+    const hashed_string  neighbor( "neighbor" );
+    const hashed_string  bouquet( "bouquet" );
+    const hashed_string  ring( "ring" );
+    (void)bag.addItem( bouquet, 1 );
+    (void)bag.addItem( ring, 1 );
+
+    SW_EXPECT_TRUE( state.give( family, neighbor, bouquet, reputation, bag, 1 ) == FarmGiftResult::Refused );
+    SW_EXPECT_EQUAL( bag.getItemCount( bouquet ), 1 );
+    reputation.setValue( neighbor, 10 );
+    SW_EXPECT_TRUE( state.give( family, neighbor, ring, reputation, bag, 1 ) == FarmGiftResult::Refused );
+    SW_EXPECT_TRUE( state.give( family, neighbor, bouquet, reputation, bag, 1 ) == FarmGiftResult::Dating );
+    reputation.setValue( neighbor, 20 );
+    SW_EXPECT_TRUE( state.give( family, neighbor, ring, reputation, bag, 2 ) == FarmGiftResult::Married );
+    state.advanceFamily( family, reputation, 4 );
+    SW_EXPECT_EQUAL( state._childCount, 0 );
+    state.advanceFamily( family, reputation, 5 );
+    SW_EXPECT_EQUAL( state._childCount, 1 );
+}
+
+SW_TEST_FILE_END()

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 밭 밖의 일 — 채집 · 낚시(계절 · 시각 · 비) · 층 광산(승강기 · 사다리) · 가축 · 마을 복구 · 가판대 · 가족 -->
+<FarmLifeCatalog>
+	<Forage item="wild_herb" weight="3"/>
+	<Forage item="berry" season="Spring" weight="3"/>
+	<Forage item="mushroom" season="Fall" weight="3"/>
+
+	<Fish item="sardine" weight="6"/>
+	<Fish item="trout" season="Spring" fromHour="6" toHour="12" weight="3"/>
+	<Fish item="catfish" rainOnly="true" weight="3"/>
+
+	<Mine floors="20" elevatorEvery="5" rocksPerFloor="6" stamina="3"/>
+	<Ore item="stone" weight="6"/>
+	<Ore item="copper_ore" weight="4"/>
+	<Ore item="iron_ore" minFloor="5" weight="3"/>
+	<Ore item="gem" minFloor="10" weight="1"/>
+
+	<Animal id="chicken" feed="hay" product="egg" largeProduct="large_egg" produceDays="1" largeAffinity="40"/>
+	<Animal id="cow" feed="hay" product="milk" largeProduct="large_milk" produceDays="2" largeAffinity="60"/>
+
+	<Project id="bridge" flag="harvestBridgeRepaired">
+		<Need item="wild_herb" count="2"/>
+		<Need item="sardine" count="1"/>
+	</Project>
+
+	<Stock item="hay" price="20"/>
+	<Stock item="bouquet" price="100"/>
+	<Stock item="ring" price="300"/>
+
+	<Family bouquet="bouquet" ring="ring" datingAffinity="10" marriageAffinity="20" childDays="14" spouseWaterCount="6"/>
+</FarmLifeCatalog>

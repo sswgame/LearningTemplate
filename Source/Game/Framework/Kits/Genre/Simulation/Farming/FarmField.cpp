@@ -11,6 +11,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 namespace sw
@@ -279,13 +280,15 @@ namespace sw
             _bin.addItem( itemID, count );
     }
 
-    int64 FarmShippingBin::settleShipping( const CropCatalog& catalog, Wallet& inoutWallet )
+    int64 FarmShippingBin::settleShipping( const CropCatalog& catalog, Wallet& inoutWallet, const ItemCatalog* pGoods )
     {
         // 개수는 상태 바이트에서 int32 상한까지 온다 — 값은 지갑과 같은 64 비트로 더한다.
         int64 earned = 0;
         for ( const auto& [itemID, count] : _bin.getItems() )
         {
-            earned += static_cast<int64>( catalog.findSellPrice( itemID ) ) * count;
+            const ItemDef* pGood = pGoods != nullptr ? pGoods->find( itemID ) : nullptr;
+            const int32    price = pGood != nullptr ? pGood->_value : catalog.findSellPrice( itemID );
+            earned += static_cast<int64>( price ) * count;
         }
         _bin.clear();
         if ( 0 < earned )

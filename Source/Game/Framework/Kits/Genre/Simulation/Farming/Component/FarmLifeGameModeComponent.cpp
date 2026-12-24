@@ -1,0 +1,346 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmLifeGameModeComponent.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
+
+#include "Engine/Base/WorldOrigin.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+
+#include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmSpotComponent.h"
+#include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmVillageGameModeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+#include "Game/Framework/Runtime/World/Environment/WorldClock.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct FarmLifeGameModeComponentInternal
+        {
+            static constexpr int32 kMinutesPerHour = 60;
+
+            /** @brief 가공 장치가 세는 게임 시각(분)입니다. */
+            static int32 computeMinute( const WorldClock& clock )
+            {
+                return clock.getDay() * FarmLifeState::kMinutesPerDay + static_cast<int32>( clock.getHour() * static_cast<float32>( kMinutesPerHour ) );
+            }
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    FarmLifeGameModeComponent::FarmLifeGameModeComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+        , _pLife{}
+        , _pRecipes{}
+    {
+    }
+
+    FarmLifeGameModeComponent::~FarmLifeGameModeComponent() = default;
+
+    bool FarmLifeGameModeComponent::startGame()
+    {
+        if ( acquireRequired( _lifeDataPath, _pLife ) == false || acquireRequired( _recipeDataPath, _pRecipes ) == false )
+            return false;
+        _state = FarmLifeState{};
+        return true;
+    }
+
+    void FarmLifeGameModeComponent::updateGame( GameSeconds frameTime )
+    {
+        const GameStateComponent* const    pState = GameStateComponent::findOnOwner( *this );
+        const FarmGameModeComponent* const pFarm  = getOwner().getComponent<FarmGameModeComponent>();
+        if ( pState == nullptr || pFarm == nullptr )
+            return;
+        advanceDay( pState->getClock().getDay() );
+        _state.updateFishing( frameTime.count() );
+
+        // 낚시터 · 광산에서 걸어 나가면 끝난다
+        const bool bBusy = _state._fishPhase != FarmFishPhase::Idle || _state._mineFloor > 0;
+        if ( bBusy == false )
+            return;
+        const FarmSpotComponent* const pSpot = findSpot( pFarm->getPlayerPosition()._value );
+        if ( pSpot == nullptr || pSpot->getKind() != FarmSpotKind::Fishing )
+            _state.cancelFishing();
+        if ( pSpot == nullptr || pSpot->getKind() != FarmSpotKind::Mine )
+            _state.leaveMine();
+    }
+
+    void FarmLifeGameModeComponent::advanceDay( int32 day )
+    {
+        if ( day <= _state._lastDay )
+            return;
+        const bool bNewGame = _state._lastDay < 0;
+        _state._lastDay     = day;
+        if ( bNewGame )
+            return;
+        _state.advanceAnimals( *_pLife );
+        const ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
+        if ( pReputation != nullptr && pReputation->isOpen() )
+            _state.advanceFamily( _pLife->getFamily(), pReputation->requireReputation(), day );
+        FarmGameModeComponent* const pFarm = getOwner().getComponent<FarmGameModeComponent>();
+        if ( pFarm != nullptr && _state._spouse.empty() == false )
+            pFarm->waterTiles( _pLife->getFamily()._spouseWaterCount );
+    }
+
+    bool FarmLifeGameModeComponent::interact( const float3& position )
+    {
+        const FarmSpotComponent* const  pSpot      = findSpot( position );
+        const GameStateComponent* const pRead      = GameStateComponent::findOnOwner( *this );
+        Inventory* const                pBag       = findBag();
+        const bool                      bNoContext = pSpot == nullptr || pRead == nullptr;
+        if ( bNoContext || pBag == nullptr )
+            return false;
+        const hashed_string& spotID = pSpot->getSpotID();
+        const FlagName&      flag   = pSpot->getRequiredFlag();
+        if ( flag.isValid() && pRead->getFlags().hasFlag( flag ) == false )
+        {
+            SW_LOG_INFO_ID( "FarmLife.SpotLocked", "[Farm] %# 은(는) 아직 열리지 않았다", spotID.c_str() );
+            return false;
+        }
+        const WorldClock&   clock  = pRead->getClock();
+        const int32         day    = clock.getDay();
+        const hashed_string season = clock.getSeasonName();
+        switch ( pSpot->getKind() )
+        {
+            case FarmSpotKind::Forage:
+            {
+                const optional<hashed_string> item = _state.peekForage( *_pLife, spotID, day, season, _seed );
+                if ( item.has_value() == false || pBag->addItem( *item, 1 ) == 0 )
+                    return false;
+                _state.markForaged( spotID, day );
+                SW_LOG_INFO_ID( "FarmLife.Foraged", "[Farm] %# 을(를) 땄다", item->c_str() );
+                return true;
+            }
+            case FarmSpotKind::Fishing:
+            {
+                if ( _state._fishPhase == FarmFishPhase::Idle )
+                {
+                    const FarmGameModeComponent* const pFarm = getOwner().getComponent<FarmGameModeComponent>();
+                    return _state.castLine( *_pLife, season, clock.getHourInt(), pFarm != nullptr && pFarm->isRaining(), _seed );
+                }
+                const optional<hashed_string> fish = _state.reelIn();
+                if ( fish.has_value() == false || pBag->addItem( *fish, 1 ) == 0 )
+                    return false;
+                SW_LOG_INFO_ID( "FarmLife.FishCaught", "[Farm] %# 을(를) 낚았다", fish->c_str() );
+                return true;
+            }
+            case FarmSpotKind::Mine:
+            {
+                return useMine( spotID, day, *pBag );
+            }
+            case FarmSpotKind::Machine:
+            {
+                const int32 minute = FarmLifeGameModeComponentInternal::computeMinute( clock );
+                if ( _state.findMachine( spotID ) != nullptr )
+                    return _state.collectMachine( *_pRecipes, spotID, *pBag, minute );
+                return _state.startMachine( *_pRecipes, spotID, *pBag, minute );
+            }
+            case FarmSpotKind::Animal:
+            {
+                const FarmAnimalDef* const pAnimal     = _pLife->findAnimal( spotID );
+                ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
+                const bool                 bMissing    = pAnimal == nullptr || pReputation == nullptr;
+                if ( bMissing || pReputation->isOpen() == false )
+                    return false;
+                const FarmTendResult result = _state.tendAnimal( *pAnimal, pReputation->requireReputation(), *pBag, day );
+                SW_LOG_INFO_ID( "FarmLife.Tended", "[Farm] %#: %#", spotID.c_str(), getEnumName( result ) );
+                return result != FarmTendResult::Nothing;
+            }
+            case FarmSpotKind::Project:
+            {
+                const FarmProjectDef* const pProject = _pLife->findProject( spotID );
+                GameStateComponent* const   pState   = GameStateComponent::findOnOwner( *this );
+                if ( pProject == nullptr || _state.donate( *pProject, *pBag ) == false )
+                    return false;
+                if ( _state.isProjectDone( *pProject ) )
+                {
+                    pState->getFlags().setFlag( pProject->_flag );
+                    SW_LOG_INFO_ID( "FarmLife.ProjectDone", "[Farm] 마을 복구 %# 완료", spotID.c_str() );
+                }
+                return true;
+            }
+            case FarmSpotKind::Stall:
+            {
+                return buyFromStall( spotID, *pBag );
+            }
+        }
+        return false;
+    }
+
+    bool FarmLifeGameModeComponent::useMine( const hashed_string& spotID, int32 day, Inventory& bag )
+    {
+        const FarmMineDef& mine = _pLife->getMine();
+        if ( _state._mineFloor == 0 )
+        {
+            _state.enterMine( mine );
+            SW_LOG_INFO_ID( "FarmLife.MineEntered", "[Farm] %# %#층에 들어갔다", spotID.c_str(), _state._mineFloor );
+            return true;
+        }
+        if ( _state.descend( mine ) )
+        {
+            SW_LOG_INFO_ID( "FarmLife.MineDescended", "[Farm] %#층으로 내려갔다", _state._mineFloor );
+            return true;
+        }
+        FarmGameModeComponent* const pFarm   = getOwner().getComponent<FarmGameModeComponent>();
+        const bool                   bNoRock = pFarm == nullptr || _state._rocksBroken >= mine._rocksPerFloor;
+        if ( bNoRock || pFarm->tryUseStamina( mine._stamina ) == false )
+            return false;
+        const optional<FarmRockHit> hit = _state.hitRock( *_pLife, day, _seed );
+        if ( hit.has_value() == false )
+            return false;
+        (void)bag.addItem( hit->_ore, 1 ); // 가방이 차면 광석은 남지 않는다
+        SW_LOG_INFO_ID( "FarmLife.RockBroken", "[Farm] %# 을(를) 캤다%#", hit->_ore.c_str(), hit->_bLadderFound ? " - 사다리를 찾았다" : "" );
+        return true;
+    }
+
+    bool FarmLifeGameModeComponent::buyFromStall( const hashed_string& itemID, Inventory& bag )
+    {
+        const FarmGameModeComponent* const pFarm   = getOwner().getComponent<FarmGameModeComponent>();
+        WalletComponent* const             pWallet = findOnPlayerState<WalletComponent>();
+        if ( pFarm == nullptr || pWallet == nullptr )
+            return false;
+        for ( const FarmStockDef& stock : _pLife->getStocks() )
+        {
+            if ( stock._item.key() != itemID )
+                continue;
+            const bool bNoRoom = bag.hasRoomFor( itemID, 1 ) == false;
+            if ( bNoRoom || pWallet->getWallet().trySpend( pFarm->getCurrency(), stock._price ) == false )
+                return false;
+            (void)bag.addItem( itemID, 1 ); // 위에서 자리를 봤다
+            SW_LOG_INFO_ID( "FarmLife.Bought", "[Farm] %# 을(를) 샀다 (%#G)", itemID.c_str(), stock._price );
+            return true;
+        }
+        return false;
+    }
+
+    bool FarmLifeGameModeComponent::gift( const float3& position )
+    {
+        const FarmVillageGameModeComponent* const pVillage    = getOwner().getComponent<FarmVillageGameModeComponent>();
+        const GameStateComponent* const           pState      = GameStateComponent::findOnOwner( *this );
+        ReputationComponent* const                pReputation = findOnPlayerState<ReputationComponent>();
+        Inventory* const                          pBag        = findBag();
+        const bool                                bNoScene    = pVillage == nullptr || pState == nullptr;
+        const bool                                bNoOwner    = pBag == nullptr || pReputation == nullptr;
+        const bool                                bMissing    = bNoScene || bNoOwner;
+        if ( bMissing || pReputation->isOpen() == false )
+            return false;
+        const optional<hashed_string> npc = pVillage->findVillagerNear( position );
+        if ( npc.has_value() == false )
+            return false;
+        const FarmGiftResult result = _state.give( _pLife->getFamily(), *npc, _state._heldItem, pReputation->requireReputation(), *pBag, pState->getClock().getDay() );
+        SW_LOG_INFO_ID( "FarmLife.Gift", "[Farm] %# 에게 %#: %#", npc->c_str(), _state._heldItem.c_str(), getEnumName( result ) );
+        return result != FarmGiftResult::Refused;
+    }
+
+    void FarmLifeGameModeComponent::cycleHeld()
+    {
+        const Inventory* const pBag = findBag();
+        if ( pBag == nullptr )
+            return;
+        vector<hashed_string> listItem;
+        for ( int32 slot = 0; slot < pBag->getSlotCount(); ++slot )
+        {
+            const InventorySlot& stack = pBag->getSlot( slot );
+            if ( stack.isEmpty() == false )
+                (void)VectorUtil::addUnique( listItem, stack._itemID );
+        }
+        if ( listItem.empty() )
+        {
+            _state._heldItem = hashed_string{};
+            return;
+        }
+        const optional<size_t> current = VectorUtil::findIndex( listItem, _state._heldItem );
+        _state._heldItem               = listItem[current.has_value() ? ( *current + 1 ) % listItem.size() : 0];
+        SW_LOG_INFO_ID( "FarmLife.Held", "[Farm] 손에 든 것: %#", _state._heldItem.c_str() );
+    }
+
+    int32 FarmLifeGameModeComponent::findItemCount( const hashed_string& itemID ) const
+    {
+        const GameObject* const         pPlayerState = findPlayerState();
+        const InventoryComponent* const pBag         = pPlayerState != nullptr ? pPlayerState->getComponent<InventoryComponent>() : nullptr;
+        return pBag != nullptr && pBag->isOpen() ? pBag->requireInventory().getItemCount( itemID ) : 0;
+    }
+
+    int32 FarmLifeGameModeComponent::getProjectsDone() const
+    {
+        if ( _pLife == false )
+            return 0;
+        int32 count = 0;
+        for ( const FarmProjectDef& project : _pLife->getProjects() )
+        {
+            count += _state.isProjectDone( project ) ? 1 : 0;
+        }
+        return count;
+    }
+
+    bool FarmLifeGameModeComponent::giveItem( const hashed_string& itemID, int32 count )
+    {
+        Inventory* const pBag = findBag();
+        return pBag != nullptr && pBag->addItem( itemID, count ) == count;
+    }
+
+    bool FarmLifeGameModeComponent::gotoSpot( const hashed_string& spotID )
+    {
+        FarmGameModeComponent* const pFarm = getOwner().getComponent<FarmGameModeComponent>();
+        if ( pFarm == nullptr )
+            return false;
+        for ( const GameObjectHandle handle : _listSpot )
+        {
+            const FarmSpotComponent* const pSpot = findOn<FarmSpotComponent>( handle );
+            AbsolutePosition               position;
+            const bool                     bWanted = pSpot != nullptr && pSpot->getSpotID() == spotID;
+            if ( bWanted && pFarm->tryGetObjectPosition( handle, position ) )
+            {
+                pFarm->setFarmerPosition( float3{ position._value._x, 0.0f, position._value._z } );
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool FarmLifeGameModeComponent::setBond( const hashed_string& factionID, int32 value )
+    {
+        ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
+        if ( pReputation == nullptr || pReputation->isOpen() == false )
+            return false;
+        pReputation->requireReputation().setValue( factionID, value );
+        return true;
+    }
+
+    const FarmSpotComponent* FarmLifeGameModeComponent::findSpot( const float3& position ) const
+    {
+        const FarmGameModeComponent* const pFarm    = getOwner().getComponent<FarmGameModeComponent>();
+        const FarmSpotComponent*           pNearest = nullptr;
+        float32                            nearest  = _spotReach;
+        for ( const GameObjectHandle handle : _listSpot )
+        {
+            AbsolutePosition spot;
+            if ( pFarm == nullptr || pFarm->tryGetObjectPosition( handle, spot ) == false )
+                continue;
+            const float32 distance = float3::getHorizontalDistance( position, spot._value );
+            if ( distance <= nearest )
+            {
+                pNearest = findOn<FarmSpotComponent>( handle );
+                nearest  = distance;
+            }
+        }
+        return pNearest;
+    }
+
+    Inventory* FarmLifeGameModeComponent::findBag()
+    {
+        InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
+        return pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;
+    }
+} // namespace sw
