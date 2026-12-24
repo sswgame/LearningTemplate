@@ -20,6 +20,8 @@
 		<entry source="Attributes" text="アトリビュート" />
 		<entry source="Auto layout" text="自動レイアウト" />
 		<entry source="Base" text="基本値" />
+		<entry source="Bounds of zones, post-process volumes and reverb zones (blend radius included)"
+		       text="ゾーン・ポストプロセス・リバーブの各ボリュームの境界ボックス（ブレンド半径を含む）" />
 		<entry source="Clear target" text="ターゲットを解除" />
 		<entry source="Click a node to edit it" text="ノードをクリックして編集" />
 		<entry source="Connect" text="接続" />
@@ -147,6 +149,7 @@
 		<entry source="Used by" text="使われている場所" />
 		<entry source="Uses" text="使うもの" />
 		<entry source="Uses no other entry." text="他の項目を使いません。" />
+		<entry source="Volumes" text="ボリューム境界" />
 		<entry source="When" text="条件" />
 		<entry source="Why this activity now" text="今この行動をする理由" />
 		<entry source="Wires" text="ワイヤー" />

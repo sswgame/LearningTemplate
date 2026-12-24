@@ -20,6 +20,8 @@
 		<entry source="Attributes" text="어트리뷰트" />
 		<entry source="Auto layout" text="자동 배치" />
 		<entry source="Base" text="기본값" />
+		<entry source="Bounds of zones, post-process volumes and reverb zones (blend radius included)"
+		       text="지역 · 후처리 · 리버브 볼륨의 경계 상자(블렌드 반경 포함)" />
 		<entry source="Clear target" text="대상 지우기" />
 		<entry source="Click a node to edit it" text="노드를 누르면 편집합니다" />
 		<entry source="Connect" text="연결" />
@@ -145,6 +147,7 @@
 		<entry source="Used by" text="쓰는 곳" />
 		<entry source="Uses" text="쓰는 것" />
 		<entry source="Uses no other entry." text="다른 항목을 쓰지 않습니다." />
+		<entry source="Volumes" text="볼륨 경계" />
 		<entry source="When" text="조건" />
 		<entry source="Why this activity now" text="지금 왜 이 행동인가" />
 		<entry source="Wires" text="선" />

@@ -6,9 +6,12 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -84,13 +87,38 @@ namespace sw
         _surfaceTableRef = SurfaceKindTable::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
         if ( _listPathPoint.empty() )
             SW_LOG_ERROR_ID( "CaptureField.NoPathPoints", "CaptureField '%#' has no _listPathPoint - it grabs nothing", getOwner().getName().c_str() );
+
+        // 왜곡 구는 시작할 때 꺼 둔 채 만든다 — 걸음 안에서 오브젝트를 만들지 않는다(`AreaIndicatorComponent` 와 같은 방식).
+        GameObjectManager* const pManager = findMutableManager();
+        if ( pManager == nullptr || _distortionMaterialPath.empty() )
+            return;
+        StringBuilder<constant::buffer::kMax128> name;
+        name.appendFormat( "%#_Distortion", getOwner().getName().c_str() );
+        GameObject* const pDistortion = pManager->createGameObject( hashed_string( name.view() ) );
+        if ( pDistortion == nullptr )
+            return;
+        pDistortion->setTransient( true );
+        MeshComponent* const pMesh = pDistortion->addComponent<MeshComponent>();
+        if ( pMesh != nullptr )
+        {
+            pMesh->setMeshID( "Sphere" );
+            pMesh->setMaterialPath( _distortionMaterialPath );
+            PrimitiveRenderFlags flags = pMesh->getRenderFlags();
+            flags._bCastShadow         = false;
+            pMesh->setRenderFlags( flags );
+        }
+        pDistortion->setActive( false );
+        _distortionObject = pDistortion->getHandle();
     }
 
     void CaptureFieldComponent::onEndPlay()
     {
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager != nullptr )
+        {
             releaseAll( *pManager, _releaseMode );
+            pManager->destroyGameObject( _distortionObject );
+        }
         Component::onEndPlay();
     }
 
@@ -280,6 +308,34 @@ namespace sw
         }
         _publishedFieldCount = static_cast<int32>( listField.size() );
         manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID() | Internal::kFieldOwnerBit, listField );
+        updateDistortion( manager, center, listField.empty() == false );
+    }
+
+    void CaptureFieldComponent::updateDistortion( GameObjectManager& manager, const float3& center, bool bHasField )
+    {
+        const float32 held   = static_cast<float32>( _listSeat.size() ) / static_cast<float32>( MathUtil::max( _capacity, 1 ) );
+        _distortionIntensity = bHasField ? _distortionStrength * MathUtil::saturate( held ) : 0.0f;
+
+        GameObject* const    pDistortion = manager.resolveGameObject( _distortionObject );
+        MeshComponent* const pMesh       = pDistortion != nullptr ? pDistortion->getComponent<MeshComponent>() : nullptr;
+        if ( pMesh == nullptr )
+            return;
+        if ( bHasField == false )
+        {
+            pDistortion->setActive( false );
+            return;
+        }
+        pMesh->setWorldPosition( center );
+        // 내장 "Sphere" 의 반지름은 0.5 다
+        const float32 diameter = _radius * 2.0f;
+        pMesh->setLocalScale( float3{ diameter, diameter, diameter } );
+        MaterialInstance* const pInstance = pMesh->getOrCreateMaterialInstance();
+        if ( pInstance != nullptr )
+        {
+            static const hashed_string s_strength( "_strength" );
+            pInstance->setScalarParameter( s_strength, _distortionIntensity );
+        }
+        pDistortion->setActive( true );
     }
 
     void CaptureFieldComponent::releaseHeld()

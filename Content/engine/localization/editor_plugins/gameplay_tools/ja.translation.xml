@@ -170,6 +170,10 @@
 		<entry key="EdPluginVisualizer.SplinesTip"
 		       text="シーンの各スプラインの曲線 - 選択中のスプラインは制御点のハンドルをドラッグ（Shapes）"
 		       sourceHash="f23fe5163d0d582d" />
+		<entry key="EdPluginVisualizer.VolumesLabel" text="ボリューム境界" sourceHash="3982328498d235d4" />
+		<entry key="EdPluginVisualizer.VolumesTip"
+		       text="ゾーン・ポストプロセス・リバーブの各ボリュームの境界ボックス（ブレンド半径を含む）"
+		       sourceHash="cec8b3d7cedcc0c5" />
 		<entry key="EdPluginWidget.From" text="送信元" sourceHash="a6ab5184d6315895" />
 		<entry key="EdPluginWidget.Problems" text="問題" sourceHash="0e6bbd9fe1101fbd" />
 		<entry key="EdPluginWidget.To" text="宛先" sourceHash="09353907b5c79284" />

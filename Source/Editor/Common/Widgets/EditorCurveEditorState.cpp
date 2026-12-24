@@ -32,6 +32,7 @@ namespace sw::editor
             static constexpr EditorPx kGridMinPixels{ 48.0f };   ///< 격자 줄 사이 최소 간격
             static constexpr float32  kPreviewSamples   = 64.0f; ///< 미리보기 꺾은선 점 수
             static constexpr float32  kWheelZoomPerStep = 1.15f;
+            static constexpr float32  kPreviewColumns   = 8.0f; ///< 키 속성 줄의 이징 미리보기 폭(글자 칸)
 
             static ImVec2 toImVec2( const float2& value ) { return ImVec2{ value._x, value._y }; }
 
@@ -96,6 +97,24 @@ namespace sw::editor
                 }
             }
 
+            /** @brief 방금 둔 아이템의 자리에 미리보기(배경 · 꺾은선)를 그립니다. */
+            static void paintPreview( const FloatCurve& curve, const ImVec2& size, ImU32 background )
+            {
+                const ImVec2 minPoint = ImGui::GetItemRectMin();
+                ImDrawList&  drawList = *ImGui::GetWindowDrawList();
+                drawList.AddRectFilled( minPoint, ImVec2{ minPoint.x + size.x, minPoint.y + size.y }, background, ImGui::GetStyle().FrameRounding );
+                if ( curve._listKey.empty() )
+                {
+                    drawList.AddText( ImVec2{ minPoint.x + 4.0f, minPoint.y + 2.0f }, ImGui::GetColorU32( ImGuiCol_TextDisabled ), SW_LOCKEY( "EdCommon", "CurveNoKeys" ) );
+                    return;
+                }
+                EditorCurveView view{};
+                view._frameMin  = float2{ minPoint.x + 2.0f, minPoint.y + 2.0f };
+                view._frameSize = float2{ size.x - 4.0f, size.y - 4.0f };
+                view.fitToCurve( curve, 0.0f );
+                drawCurveLine( drawList, view, curve, ImGui::GetColorU32( ImGuiCol_PlotLines ), 1.5f, MathUtil::max( view._frameSize._x / kPreviewSamples, 1.0f ) );
+            }
+
             /** @brief 고른 키의 시각 · 값 · 보간 칸입니다. 입력을 마쳤으면 true 입니다. */
             static bool drawSelectedKeyProperties( EditorCurveEditorState& state )
             {
@@ -140,6 +159,9 @@ namespace sw::editor
                     if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##easing" ), key._easing ) )
                         bFinished = true;
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "CurveKeyEasing" ) );
+                    // 같은 줄에 둔다 — 줄을 더하면 키를 누른 다음 프레임에 캔버스가 내려가 끌기가 튄다.
+                    ImGui::SameLine();
+                    EditorCurveEditorState::drawReadOnlyPreview( EditorCurveView::makeEasingPreview( key._easing ), EditorWidth::columns( kPreviewColumns ), EditorHeight::measured( ImGui::GetFrameHeight() ) );
                 }
                 if ( bFinished )
                     curve.sortAndComputeAutoTangents();
@@ -307,23 +329,17 @@ namespace sw::editor
         const float32 width = MathUtil::max( ImGui::GetContentRegionAvail().x, 32.0f );
         const ImVec2  size{ width, MathUtil::max( height.toImGui(), 8.0f ) };
         const bool    bClicked = ImGui::InvisibleButton( pID, size );
-        const ImVec2  minPoint = ImGui::GetItemRectMin();
-        ImDrawList&   drawList = *ImGui::GetWindowDrawList();
-        drawList.AddRectFilled( minPoint, ImVec2{ minPoint.x + size.x, minPoint.y + size.y }, ImGui::GetColorU32( ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg ),
-                                ImGui::GetStyle().FrameRounding );
-        if ( curve._listKey.empty() )
-        {
-            drawList.AddText( ImVec2{ minPoint.x + 4.0f, minPoint.y + 2.0f }, ImGui::GetColorU32( ImGuiCol_TextDisabled ), SW_LOCKEY( "EdCommon", "CurveNoKeys" ) );
-            return bClicked;
-        }
-        EditorCurveView view{};
-        view._frameMin  = float2{ minPoint.x + 2.0f, minPoint.y + 2.0f };
-        view._frameSize = float2{ size.x - 4.0f, size.y - 4.0f };
-        view.fitToCurve( curve, 0.0f );
-        EditorCurveEditorInternal::drawCurveLine( drawList, view, curve, ImGui::GetColorU32( ImGuiCol_PlotLines ), 1.5f,
-                                                  MathUtil::max( view._frameSize._x / EditorCurveEditorInternal::kPreviewSamples, 1.0f ) );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CurvePreviewEdit" ) );
+        EditorCurveEditorInternal::paintPreview( curve, size, ImGui::GetColorU32( ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg ) );
+        if ( curve._listKey.empty() == false )
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CurvePreviewEdit" ) );
         return bClicked;
+    }
+
+    void EditorCurveEditorState::drawReadOnlyPreview( const FloatCurve& curve, const EditorWidth& width, const EditorHeight& height )
+    {
+        const ImVec2 size{ width.computeScreen(), height.toImGui() };
+        ImGui::Dummy( size );
+        EditorCurveEditorInternal::paintPreview( curve, size, ImGui::GetColorU32( ImGuiCol_FrameBg ) );
     }
 
     bool EditorCurveEditorState::drawEditor( EditorCurveEditorState& state, const utf8* pMarkScope )

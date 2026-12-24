@@ -95,7 +95,9 @@ namespace sw
         static void buildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex );
 
     private:
-        /** @brief 켠 자리의 격자 점(월드)을 구합니다. 바닥을 아래로 광선으로 찾고, 없으면 오브젝트 높이를 씁니다. */
+        /** @brief 모양이 놓이는 자리와 오른쪽 · 위 · 앞 단위 축(월드)입니다. 주인의 배율은 빼므로 반지름 · 폭은 늘 m 입니다. 씬 컴포넌트가 없으면 false 입니다. */
+        bool tryComputeShapeAxes( float3& outOrigin, float3& outRight, float3& outUp, float3& outAhead ) const;
+        /** @brief 켠 자리의 격자 점(월드)을 구합니다.바닥을 아래로 광선으로 찾고, 없으면 오브젝트 높이를 씁니다. */
         void computeGroundPoints( const GameObjectManager& manager );
         /** @brief @p from 에서 @p to 로 쏘아 대상이 아닌 첫 바닥의 높이를 구합니다. */
         bool tryFindGround( const GameObjectManager& manager, const IRaycastQuery& query, const float3& from, const float3& to, float32& outHeight ) const;

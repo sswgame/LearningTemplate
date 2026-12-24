@@ -144,6 +144,8 @@ namespace sw::editor
         void cancelItemDraft();
         /** @brief 사본 @p item 이 문서에 들어갈 수 있는지입니다(종류의 칸 규칙 · 바인딩이 시퀀스에 있음). 파일 읽기와 같은 규칙입니다. */
         [[nodiscard]] bool isItemAcceptable( const SequenceTrackItem& item ) const;
+        /** @brief 항목 구간의 섞임 가중치(`computeEaseWeight`)를 프레임 축 꺾은선으로 만듭니다. Ease In · Out 이 없으면 키 없는 커브입니다. */
+        static FloatCurve makeEaseWeightPreview( const SequenceTrackItem& item );
 
         // 항목의 글 칸
         /** @brief 칸이 보일 항목(초안 또는 고른 항목)이 있으면 true 입니다. */

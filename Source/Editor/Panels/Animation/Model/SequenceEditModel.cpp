@@ -261,6 +261,22 @@ namespace sw::editor
             _itemEdit = _asset._listItem[static_cast<size_t>( _itemSelection.get() )];
     }
 
+    FloatCurve SequenceEditModel::makeEaseWeightPreview( const SequenceTrackItem& item )
+    {
+        FloatCurve curve;
+        if ( item._easeInFrames <= 0 && item._easeOutFrames <= 0 )
+            return curve;
+        constexpr int32 kMaxPreviewSteps = 64;
+        const int32     span             = item._end - item._start;
+        const int32     stepCount        = MathUtil::clamp( span, 1, kMaxPreviewSteps );
+        for ( int32 step = 0; step <= stepCount; ++step )
+        {
+            const int32 frame = item._start + static_cast<int32>( static_cast<int64>( span ) * step / stepCount );
+            (void)curve.addKey( static_cast<float32>( frame ), item.computeEaseWeight( frame ), CurveInterpolation::Linear );
+        }
+        return curve;
+    }
+
     bool SequenceEditModel::commitItemEdit()
     {
         return getEditRecorder().edit( "Edit Sequence Item", [&]()

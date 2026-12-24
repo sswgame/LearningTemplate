@@ -909,7 +909,8 @@ namespace sw
 
     bool FramePassRecorder::isOcclusionCullingEnabled() const
     {
-        return _pDevice != nullptr && _state._settings._bOcclusionCulling != SW_FALSE && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE;
+        const bool bAsked = _state._settings._bOcclusionCulling != SW_FALSE && _state._settings._bFreezeCulling == SW_FALSE; // 컬링 고정 중에는 끈다 — 지난 깊이는 붙잡은 절두체의 것이 아니다
+        return _pDevice != nullptr && bAsked && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE;
     }
 
     void FramePassRecorder::recordFrameHZBs( const RenderGraphPassContext& graphContext )

@@ -269,6 +269,25 @@ SW_TEST_CASE( SequenceEditModelTest, ClearingARequiredFieldIsRefusedAndRestored 
     SW_EXPECT_TRUE( readBack.loadFromDetachedText( document._asset.toXML() ) );
 }
 
+// 섞임 미리보기는 항목 구간의 `computeEaseWeight` 다. Ease 가 없으면 그릴 것이 없다.
+SW_TEST_CASE( SequenceEditModelTest, EaseWeightPreviewFollowsTheItem )
+{
+    SequenceTrackItem item = SequenceEditModelTestUtil::makeFilledItem( SequenceItemKind::Clip );
+    item._start            = 10;
+    item._end              = 30;
+    SW_EXPECT_TRUE( SequenceEditModel::makeEaseWeightPreview( item )._listKey.empty() );
+
+    item._easeInFrames     = 10;
+    item._easeInCurve      = BlendCurve::Linear;
+    const FloatCurve curve = SequenceEditModel::makeEaseWeightPreview( item );
+    SW_REQUIRE_EQUAL( size_t{ 21 }, curve._listKey.size() );
+    SW_EXPECT_NEAR( 10.0f, curve._listKey.front()._time, 1e-5f );
+    SW_EXPECT_NEAR( 30.0f, curve._listKey.back()._time, 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, *curve.evaluate( 10.0f ), 1e-5f );
+    SW_EXPECT_NEAR( 0.5f, *curve.evaluate( 15.0f ), 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, *curve.evaluate( 25.0f ), 1e-5f );
+}
+
 // 사본은 글 칸만 적용한다 - 칸을 고치는 사이 타임라인이 옮긴 구간을 옛 값으로 덮지 않는다.
 SW_TEST_CASE( SequenceEditModelTest, ItemEditKeepsTheTimelineSpan )
 {

@@ -997,7 +997,8 @@ namespace sw
         // 주 시점의 첨부만 렌더 타깃 목록(에디터 패널)에 싣는다 — 가리키는 곳이 바뀌거나 타깃을 만들고 놓았을 때만 다시 싣는다.
         // 주 시점만 컬링 되읽기로 숨은 배치 종류(굴절 · 왜곡)의 패스를 뺀다(추가 뷰는 되읽기가 없어 씬에 있는지만 본다). 절두체는 주 시점 컬링과 같은 지터 없는 행렬이다(`FrameRecorder::applyViewProjection`).
         // 데칼 · 접촉 그림자는 CPU 가 그 프레임에 아는 경계로 좁힌다(`narrowSceneStateToView` — 추가 뷰도 같다).
-        const Frustum                          mainFrustum    = Frustum::fromViewProjection( mainViewProj );
+        const bool                             bHoldCulling   = _state._settings._bFreezeCulling != SW_FALSE && _state.getMainView()._cullInput._bHasFrustum == SW_TRUE;
+        const Frustum                          mainFrustum    = bHoldCulling ? _state.getMainView()._cullInput._frustum : Frustum::fromViewProjection( mainViewProj );
         FrameViewResources::ViewPassSceneState mainSceneState = narrowSceneStateToView( sceneState, mainFrustum, _state.getMainView()._settings._renderLayerMask );
         if ( _pDevice != nullptr )
         {
@@ -1600,7 +1601,7 @@ namespace sw
             view._bRenderThisFrame = SW_FALSE;
             return;
         }
-        view._cullInput.setViewProjection( request._viewProj );
+        view._cullInput.setViewProjection( request._viewProj, _state._settings._bFreezeCulling != SW_FALSE );
         view._cullInput._position = request._position;
         if ( view._bRenderThisFrame == SW_FALSE )
             return;
@@ -1626,7 +1627,7 @@ namespace sw
         view.beginViewHistory();
         // 이 뷰가 기록할 풀스크린 패스를 고르고 도는 패스의 타깃을 만든다 — 텍스처는 기록 중에 만들 수 없어 셋업에서 한다. 지난 뷰-투영은 그리기(applyViewProjection)가 바꾼다.
         // 볼륨 안개는 주 시점만 계산한다(froxel 패스 둘 · 기록이 뷰마다 늘지 않게) — 추가 뷰의 안개 패스는 평범한 안개다.
-        FrameViewResources::ViewPassSceneState extraState = narrowSceneStateToView( sceneState, Frustum::fromViewProjection( request._viewProj ), view._settings._renderLayerMask );
+        FrameViewResources::ViewPassSceneState extraState = narrowSceneStateToView( sceneState, view._cullInput._frustum, view._settings._renderLayerMask );
         extraState._bVolumetricFog                        = SW_FALSE;
         (void)_viewResources.applyViewPassSelection( view, request._viewProj, extraState, _state._transientAliasPlan, _extensionHost.getPasses() ); // 추가 뷰의 첨부는 렌더 타깃 목록에 싣지 않는다
         _upscale.prepareUpscale( view, view._outputWidth, view._outputHeight );

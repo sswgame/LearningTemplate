@@ -67,6 +67,12 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_screenshotBackBuffer, kDefaultFrameSettings._bScreenshotFromBackBuffer != SW_FALSE, "패킷 사진을 스왑체인 이미지에서 뜬다 (true=화면 출력 뒤 실제 방향, 화면 회전 시험용)" );
 
+    /**
+     * @brief `-gv_freezeCulling=1`: 뷰마다(주 시점 · 에디터 씬 뷰 · 추가 뷰) 컬링 절두체를 그때 것으로 붙잡습니다. 켠 채 카메라를 돌리면 무엇이 잘렸는지 보입니다.
+     * @details shortcut: GPU 컬링 · CPU 패스 좁히기만 붙잡는다(LOD 선택 · 그림자는 카메라를 따라가고, 컬링이 없는 DX11 은 인스턴스가 잘리지 않는다). 그쪽을 디버깅할 일이 생기면 넓힌다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( bool, gv_freezeCulling, kDefaultFrameSettings._bFreezeCulling != SW_FALSE, "컬링 절두체 고정 (카메라를 떼고 컬링 확인)" );
+
     namespace
     {
         struct RenderFrameVariablesInternal
@@ -83,6 +89,7 @@ namespace sw
                 inoutSettings._bRHIImmediateSubmit       = gv_rhiImmediateSubmit ? SW_TRUE : SW_FALSE;
                 inoutSettings._bSerializePasses          = gv_serializePasses ? SW_TRUE : SW_FALSE;
                 inoutSettings._bScreenshotFromBackBuffer = gv_screenshotBackBuffer ? SW_TRUE : SW_FALSE;
+                inoutSettings._bFreezeCulling            = gv_freezeCulling ? SW_TRUE : SW_FALSE;
             }
         };
     } // namespace

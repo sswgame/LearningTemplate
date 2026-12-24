@@ -666,7 +666,7 @@ namespace sw::editor
 
     void SequencerPanel::drawItemProperties()
     {
-        constexpr float32 kClipFieldRowCount = 4.0f; // 이름 · 바인딩 · 종류의 칸 · 안내(초안이면 만들기 단추)
+        constexpr float32 kClipFieldRowCount = 5.0f; // 이름 · 바인딩 · 종류의 칸 · 섞임 미리보기 · 안내(초안이면 만들기 단추)
         // 고른 항목의 편집 필드는 늘 같은 높이의 구역에 그린다 — 고를 때만 필드가 생기면 그만큼 타임라인이 밀려 내려간다.
         EditorSectionDesc clipDesc{};
         clipDesc._pID               = "##sequence_clip";
@@ -698,6 +698,14 @@ namespace sw::editor
                 if ( bCommitted || view._field != SequenceItemField::Prefab )
                     (void)edit.setFieldText( view._field, text );
                 bEdited = bCommitted || bEdited;
+            }
+
+            // Ease In · Out 이 있는 항목만 구간의 섞임 가중치를 그린다(언리얼 Sequencer 섹션 위의 이징 곡선).
+            const FloatCurve easeWeight = SequenceEditModel::makeEaseWeightPreview( edit );
+            if ( easeWeight._listKey.empty() == false )
+            {
+                EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdText", "Easing" ) );
+                EditorCurveEditorState::drawReadOnlyPreview( easeWeight, EditorWidth::fill(), EditorHeight::measured( ImGui::GetFrameHeight() ) );
             }
 
             if ( _document.isDraftingItem() )
