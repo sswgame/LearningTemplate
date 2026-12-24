@@ -9,7 +9,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Data/Asset/Core/AssetRef.h"
+#include "Engine/Data/Asset/AssetRef.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
@@ -83,7 +83,7 @@ namespace sw
         int32 _wantedLevel{ 0 };
         PROPERTY( RuntimeState )
         int32 _remainingDays{ 0 };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, DefaultName )
         hashed_string _custodyName{ "Free" };
         PROPERTY( RuntimeState )
         int32 _money{ 0 };
