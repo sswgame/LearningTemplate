@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
@@ -61,7 +62,9 @@ namespace sw
     private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 몸 · HUD 를 맞춥니다. */
         void updateView( GameObjectManager& manager, FightingGameModeComponent& director );
-        void submitInput( const GameModeInput& input, FightingGameModeComponent& director ) const;
+        void submitInput( const GameModeInput& input, FightingGameModeComponent& director );
+        /** @brief 밴픽: 좌우로 후보를 옮기고, 버튼을 누르면 그 후보부터 고를 수 있는 첫 캐릭터를 금지하거나 고릅니다. */
+        void submitDraftInput( const GameModeInput& input, FightingGameModeComponent& director );
         /** @brief 캐릭터 @p player 의 몸 오브젝트를 대전의 자리 · 자세 높이에 둡니다. */
         void updateBody( GameObjectManager& manager, const FightingGameModeComponent& director, int32 player, GameObjectHandle body ) const;
         void updateHUD( const FightingGameModeComponent& director );
@@ -80,6 +83,10 @@ namespace sw
 
         PROPERTY( Transient )
         unique_ptr<FightingHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
+        PROPERTY( Transient )
+        int32 _draftChoice{ 0 }; ///< 밴픽에서 가리키는 후보
+        PROPERTY( Transient )
+        AxisStepEdge _draftEdge{};
     };
 
     FightingViewComponent::FightingViewComponent( GameObject& owner )
@@ -98,8 +105,30 @@ namespace sw
         updateHUD( director );
     }
 
-    void FightingViewComponent::submitInput( const GameModeInput& input, FightingGameModeComponent& director ) const
+    void FightingViewComponent::submitDraftInput( const GameModeInput& input, FightingGameModeComponent& director )
     {
+        const vector<FighterDef>& listFighter = director.getFighterChoices();
+        const int32               count       = static_cast<int32>( listFighter.size() );
+        _draftChoice                          = ( _draftChoice + _draftEdge.consume( input.getVector2D( _moveAction )._x, _deadZone ) + count ) % count;
+        bool bPressed                         = false;
+        for ( const hashed_string& action : _listButtonAction )
+        {
+            bPressed = input.wasActionTriggered( action ) || bPressed;
+        }
+        for ( int32 offset = 0; bPressed && offset < count; ++offset )
+        {
+            if ( director.submitPlayerDraft( listFighter[static_cast<size_t>( ( _draftChoice + offset ) % count )]._id ) )
+                break;
+        }
+    }
+
+    void FightingViewComponent::submitInput( const GameModeInput& input, FightingGameModeComponent& director )
+    {
+        if ( director.findDraft() != nullptr )
+        {
+            submitDraftInput( input, director );
+            return;
+        }
         uint16 buttons = 0;
         for ( size_t index = 0; index < _listButtonAction.size(); ++index )
         {
@@ -127,6 +156,20 @@ namespace sw
         _hudViewModel->setRounds( director.getPlayerRounds(), director.getOpponentRounds() );
         _hudViewModel->setSecondsRemaining( director.computeSecondsRemaining() );
         _hudViewModel->setMatchWinner( director.getMatchWinner() );
+        StringBuilder<constant::buffer::kMax512> text;
+        const DraftState* const                  pDraft = director.findDraft();
+        const DraftTurn* const                   pTurn  = pDraft != nullptr ? pDraft->findTurn() : nullptr;
+        if ( pTurn != nullptr )
+        {
+            const vector<FighterDef>& listFighter = director.getFighterChoices();
+            text.appendFormat( "%# %# %#s: < %# >  Bans:", pTurn->_team == FightingGameModeComponent::kPlayer ? "Your" : "CPU", pTurn->_bBan ? "ban" : "pick",
+                               static_cast<int32>( pDraft->getRemainingSeconds() ), listFighter[static_cast<size_t>( _draftChoice )]._name.c_str() );
+            for ( const hashed_string& ban : pDraft->getBans() )
+            {
+                text.appendFormat( " %#", ban.c_str() );
+            }
+        }
+        _hudViewModel->setDraftText( text.toString() );
     }
 } // namespace sw
 

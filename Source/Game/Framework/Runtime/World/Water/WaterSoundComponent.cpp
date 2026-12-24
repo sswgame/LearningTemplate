@@ -4,6 +4,7 @@
 
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"

@@ -6,6 +6,8 @@
 
 SW_TEST_FILE_BEGIN( TestListenSense )
 
+using namespace sw;
+
 SW_TEST_CASE( ListenSenseTest, OnlyNoisySourcesAfterFocus )
 {
     const ListenRules          rules{};

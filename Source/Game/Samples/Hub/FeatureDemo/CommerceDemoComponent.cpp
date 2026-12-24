@@ -39,6 +39,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/AuctionHouse.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/BankAccount.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/DeliveryBoard.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PlayerStall.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"

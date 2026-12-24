@@ -10,12 +10,17 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlueprint.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelMob.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelRailCart.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSurvival.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemWorkshop.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -70,7 +75,7 @@ namespace
         VoxelFixture()
             : _stone( addBlock( "stone", true, true ) )
         {
-            _water = addBlock( "water", false, false );
+            _water = tryAddBlock( "water", false, false, false ).value(); // 물은 부수지 못해 광선이 지나간다
             _glass = addBlock( "glass", true, false );
             SW_REQUIRE_TRUE( _world.initialize( 2, 2, _catalog ) );
             loadAll( _world );
@@ -87,13 +92,14 @@ namespace
         /** @brief 블록을 넣습니다. 넣지 못하면 멈춘다(픽스처 준비는 성공해야 한다). */
         VoxelBlockIndex addBlock( const utf8* pID, bool bSolid, bool bOpaque ) { return tryAddBlock( pID, bSolid, bOpaque ).value(); }
 
-        expected<VoxelBlockIndex> tryAddBlock( const utf8* pID, bool bSolid, bool bOpaque )
+        expected<VoxelBlockIndex> tryAddBlock( const utf8* pID, bool bSolid, bool bOpaque, bool bBreakable = true )
         {
             VoxelBlockDef block;
             block._id      = hashed_string( pID );
             block._name    = pID;
             block._bSolid  = bSolid;
-            block._bOpaque = bOpaque;
+            block._bOpaque    = bOpaque;
+            block._bBreakable = bBreakable;
             return _catalog.addBlock( block );
         }
 
@@ -207,6 +213,13 @@ namespace
         /** @brief 씬 데이터(`island.scene.xml`)와 같은 크기 · 움직임의 몸입니다(코드에는 기본값이 없다). */
         static VoxelBody makeBody()
         {
+            VoxelBody body;
+            body.setSettings( makeSettings() );
+            return body;
+        }
+
+        static VoxelBodySettings makeSettings()
+        {
             VoxelBodySettings settings;
             settings._halfWidth          = 0.3f;
             settings._height             = 1.8f;
@@ -220,9 +233,7 @@ namespace
             settings._airAcceleration    = 10.0f;
             settings._swimSpeed          = 3.0f;
             settings._maxStep            = Duration::fromSeconds( 1.0 / 120.0 );
-            VoxelBody body;
-            body.setSettings( settings );
-            return body;
+            return settings;
         }
 
         static void run( VoxelBody& body, const VoxelWorld& world, const float3& wish, bool bJump, float32 seconds )
@@ -661,6 +672,16 @@ SW_TEST_CASE( VoxelRaycastTest, WaterStopsOnlyWhenAsked )
     SW_EXPECT_EQUAL( 2, hit._block._x );
 }
 
+SW_TEST_CASE( VoxelRaycastTest, BreakableNonSolidBlocksCanBeAimedAt )
+{
+    VoxelFixture          rig;
+    const VoxelBlockIndex rail = rig.addBlock( "rail", false, false );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 3, 2, 2, rail ) );
+    VoxelRayHit hit;
+    SW_REQUIRE_TRUE( VoxelRayHit::raycast( rig._world, float3{ 0.5f, 2.5f, 2.5f }, float3{ 1.0f, 0.0f, 0.0f }, 10.0f, hit ) );
+    SW_EXPECT_EQUAL( 3, hit._block._x );
+}
+
 SW_TEST_CASE( VoxelRaycastTest, StartingInsideABlockHasNoFace )
 {
     VoxelFixture rig;
@@ -797,135 +818,169 @@ SW_TEST_CASE( VoxelBodyTest, OverlapIgnoresTheTouchingFace )
     SW_EXPECT_FALSE( body.overlapsBlock( VoxelCoord{ 1, 1, 0 } ) );
 }
 
-// ---- 핫바 ----
+// ---- 가방 · 도구 · 제작 ----
 
-SW_TEST_CASE( VoxelHotbarTest, AddFillsSameBlockThenEmptySlotsAndReturnsTheRest )
+namespace
 {
-    VoxelFixture rig;
-    VoxelHotbar  hotbar;
-    hotbar.initialize( rig._catalog );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._stone, 60 ) );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._glass, 1 ) );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._stone, 10 ) ); // 첫 칸을 64 로 채우고 나머지 6 은 빈 칸으로
-    SW_EXPECT_EQUAL( 64, hotbar.getSlot( 0 )._count );
-    SW_EXPECT_EQUAL( 6, hotbar.getSlot( 2 )._count );
-    SW_EXPECT_EQUAL( 70, hotbar.countBlock( rig._stone ) );
+    constexpr const utf8* kSurvivalItemXML = R"(<ItemCatalog>
+  <Item id="stone" maxStack="64"/><Item id="cobblestone" maxStack="64"/><Item id="log" maxStack="64"/><Item id="planks" maxStack="64"/>
+  <Item id="ore" maxStack="64"/><Item id="ingot" maxStack="64"/><Item id="apple" category="Food" maxStack="64"/>
+  <Item id="pick" category="Pickaxe" slot="Tool" durability="2" maxStack="1" enhance="tool"><Stats tier="2" speed="4"/></Item>
+  <EnhanceTable id="tool"><Level success="1"><Stats speed="4"/><Material item="ingot" count="1"/></Level></EnhanceTable>
+</ItemCatalog>)";
 
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( kVoxelAirBlock, 5 ) );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._water, -5 ) );
-    SW_EXPECT_EQUAL( 0, hotbar.countBlock( rig._water ) );
+    constexpr const utf8* kSurvivalRecipeXML = R"(<RecipeCatalog>
+  <Recipe id="planks" known="true"><In item="log" count="1"/><Out item="planks" count="4"/></Recipe>
+  <Recipe id="ingot" station="furnace" time="2" known="true"><In item="ore" count="1"/><Out item="ingot" count="1"/></Recipe>
+</RecipeCatalog>)";
 
-    VoxelHotbar full;
-    full.initialize( rig._catalog );
-    const int32 capacity = VoxelHotbar::kSlotCount * VoxelHotbar::kMaxStack;
-    SW_EXPECT_EQUAL( 5, full.addBlock( rig._stone, capacity + 5 ) );
-    SW_EXPECT_EQUAL( capacity, full.countBlock( rig._stone ) );
-}
+    constexpr const utf8* kSurvivalNeedXML = R"(<NeedCatalog>
+  <Need id="health" max="20" rate="0.25" recoveryDelayUnits="8"/>
+  <Need id="hunger" max="20" rate="-1"><Stage id="starving" from="0" to="0.01"><Drift need="health" rate="-1"/></Stage></Need>
+  <Action id="apple"><Change need="hunger" amount="4"/></Action>
+</NeedCatalog>)";
 
-SW_TEST_CASE( VoxelHotbarTest, ConsumeEmptiesTheSlotAndSelectWraps )
-{
-    VoxelFixture rig;
-    VoxelHotbar  hotbar;
-    hotbar.initialize( rig._catalog );
-    VoxelBlockIndex block = kVoxelAirBlock;
-    SW_EXPECT_FALSE( hotbar.consumeSelected( block ) );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._glass, 1 ) );
-    SW_REQUIRE_TRUE( hotbar.consumeSelected( block ) );
-    SW_EXPECT_TRUE( block == rig._glass );
-    SW_EXPECT_TRUE( hotbar.getSelectedSlot().isEmpty() );
-    SW_EXPECT_FALSE( hotbar.consumeSelected( block ) );
-
-    hotbar.selectRelative( -1 );
-    SW_EXPECT_EQUAL( VoxelHotbar::kSlotCount - 1, hotbar.getSelectedIndex() );
-    hotbar.selectRelative( 1 );
-    SW_EXPECT_EQUAL( 0, hotbar.getSelectedIndex() );
-    hotbar.selectRelative( VoxelHotbar::kSlotCount * 3 + 2 );
-    SW_EXPECT_EQUAL( 2, hotbar.getSelectedIndex() );
-    hotbar.select( 99 );
-    SW_EXPECT_EQUAL( VoxelHotbar::kSlotCount - 1, hotbar.getSelectedIndex() );
-    SW_EXPECT_TRUE( hotbar.getSlot( -5 ).isEmpty() ); // 범위 밖 번호도 끝 칸으로 읽는다
-}
-
-SW_TEST_CASE( VoxelHotbarTest, StateRoundTripsAndRefusesBadCounts )
-{
-    VoxelFixture rig;
-    VoxelHotbar  hotbar;
-    hotbar.initialize( rig._catalog );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._glass, 12 ) );
-    hotbar.select( 3 );
-    Archive writing;
-    hotbar.writeState( writing );
-    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
-
-    VoxelHotbar restored;
-    restored.initialize( rig._catalog );
-    Archive reading( listSaved.data(), listSaved.size() );
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_EQUAL( 12, restored.countBlock( rig._glass ) );
-    SW_EXPECT_EQUAL( 3, restored.getSelectedIndex() );
-
-    // 첫 슬롯은 머리 뒤 블록 id 글 + 개수 int32 다. 같은 칸 함수로 자리를 재고 첫 개수의 높은 바이트를 부풀린다.
-    Archive       prefix;
-    StateIO       prefixIO( prefix );
-    hashed_string glassID = hashed_string( "glass" );
-    prefixIO.header( VoxelHotbar::kStateFormat );
-    prefixIO.value( glassID );
-    vector<uint8> listBadCount                           = listSaved;
-    listBadCount[prefix.getSize() + sizeof( int32 ) - 1] = 0x7f;
-    VoxelHotbar target;
-    target.initialize( rig._catalog );
-    Archive badCount( listBadCount.data(), listBadCount.size() );
-    SW_EXPECT_FALSE( target.readState( badCount ) );
-    SW_EXPECT_EQUAL( 0, target.countBlock( rig._glass ) );
-
-    vector<uint8> listBadSelect             = listSaved;
-    listBadSelect[listBadSelect.size() - 1] = 0x7f; // 고른 칸의 높은 바이트
-    Archive badSelect( listBadSelect.data(), listBadSelect.size() );
-    SW_EXPECT_FALSE( target.readState( badSelect ) );
-
-    SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
-    vector<uint8> listNewerVersion     = listSaved;
-    listNewerVersion[sizeof( uint32 )] = 1; // 머리의 판 칸(태그 uint32 뒤)
-    Archive newerVersion( listNewerVersion.data(), listNewerVersion.size() );
-    SW_EXPECT_FALSE( target.readState( newerVersion ) );
-}
-
-// 핫바도 블록을 id 로 적는다 — 카탈로그 순서가 바뀌어도 같은 블록이고, 없는 블록은 거절한다.
-SW_TEST_CASE( VoxelHotbarTest, SaveSurvivesCatalogReorder )
-{
-    VoxelFixture rig;
-    VoxelHotbar  hotbar;
-    hotbar.initialize( rig._catalog );
-    SW_EXPECT_EQUAL( 0, hotbar.addBlock( rig._glass, 5 ) );
-    Archive writing;
-    hotbar.writeState( writing );
-    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
-
-    VoxelBlockCatalog reordered;
-    for ( const utf8* pID : { "sand", "glass" } )
+    struct VoxelSurvivalFixture
     {
-        VoxelBlockDef block;
-        block._id   = hashed_string( pID );
-        block._name = pID;
-        SW_REQUIRE_TRUE( reordered.addBlock( block ).has_value() );
+        ItemCatalog   _items;
+        RecipeCatalog _recipes;
+        NeedCatalog   _needs;
+        VoxelSurvival _survival;
+
+        VoxelSurvivalFixture()
+        {
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalItemXML, "VoxelSurvivalTest" ) );
+            SW_REQUIRE_TRUE( _recipes.loadFromDetachedText( kSurvivalRecipeXML, "VoxelSurvivalTest" ) );
+            SW_REQUIRE_TRUE( _needs.loadFromDetachedText( kSurvivalNeedXML, "VoxelSurvivalTest" ) );
+            _survival.initialize( _items, _recipes, _needs );
+        }
+    };
+} // namespace
+
+SW_TEST_CASE( VoxelSurvivalTest, StarvingDrainsHealthAndEatingStopsIt )
+{
+    VoxelSurvivalFixture rig;
+    VoxelSurvival&       survival = rig._survival;
+    SW_EXPECT_EQUAL( 2, survival.give( hashed_string( "apple" ), 2 ) );
+    SW_EXPECT_FALSE( survival.eatSelected() ); // 가득 차 있으면 먹지 않는다
+    survival.advanceNeeds( 25.0f ); // 허기가 바닥난다
+    SW_EXPECT_NEAR( 0.0f, survival.getHunger(), 0.001f );
+    survival.advanceNeeds( 5.0f );
+    const float32 starved = survival.getHealth();
+    SW_EXPECT_TRUE( starved < 20.0f ); // 저절로 차는 속도보다 굶주림이 크다
+    SW_REQUIRE_TRUE( survival.eatSelected() );
+    SW_EXPECT_EQUAL( 1, survival.countItem( hashed_string( "apple" ) ) );
+    SW_EXPECT_NEAR( 4.0f, survival.getHunger(), 0.001f );
+    survival.damage( 100.0f );
+    SW_EXPECT_NEAR( 0.0f, survival.getHealth(), 0.001f );
+    survival.revive();
+    SW_EXPECT_NEAR( 20.0f, survival.getHealth(), 0.001f );
+    SW_EXPECT_NEAR( 20.0f, survival.getHunger(), 0.001f );
+}
+
+SW_TEST_CASE( VoxelSurvivalTest, BagSwapBringsStoredStacksToTheSelectedSlot )
+{
+    VoxelSurvivalFixture rig;
+    VoxelSurvival&       survival = rig._survival;
+    SW_EXPECT_EQUAL( 0, survival.getSelectedIndex() );
+    SW_EXPECT_FALSE( survival.swapSelectedWithBag() ); // 가방이 비었다
+    for ( int32 slot = 0; slot < VoxelSurvival::kHotbarSlotCount; ++slot )
+    {
+        SW_EXPECT_EQUAL( 64, survival.give( hashed_string( "stone" ), 64 ) );
     }
-    const VoxelBlockIndex glass = reordered.findBlockIndex( hashed_string( "glass" ) ).value();
-    SW_REQUIRE_TRUE( glass != rig._glass );
-    VoxelHotbar restored;
-    restored.initialize( reordered );
+    SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "pick" ), 1 ) );
+    SW_REQUIRE_TRUE( survival.swapSelectedWithBag() );
+    SW_EXPECT_TRUE( survival.getSelectedSlot()._itemID == hashed_string( "pick" ) );
+    SW_EXPECT_EQUAL( 9 * 64, survival.countItem( hashed_string( "stone" ) ) );
+
+    survival.selectRelative( -1 );
+    SW_EXPECT_EQUAL( VoxelSurvival::kHotbarSlotCount - 1, survival.getSelectedIndex() );
+    survival.select( 99 );
+    SW_EXPECT_EQUAL( VoxelSurvival::kHotbarSlotCount - 1, survival.getSelectedIndex() );
+}
+
+SW_TEST_CASE( VoxelSurvivalTest, ToolTierDecidesDropAndSpeedAndWearsTheTool )
+{
+    VoxelSurvivalFixture rig;
+    VoxelSurvival&       survival = rig._survival;
+    VoxelBlockDef        stone;
+    stone._id       = hashed_string( "stone" );
+    stone._hardness = 2.0f;
+    stone._tool     = hashed_string( "Pickaxe" );
+    stone._toolTier = 1;
+
+    const VoxelMining hand = survival.evaluateMining( stone );
+    SW_EXPECT_FALSE( hand._bDrops );
+    SW_EXPECT_FALSE( hand._bUsesDurability );
+    SW_EXPECT_NEAR( 6.0f, hand._seconds, 0.001f );
+
+    SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "pick" ), 1 ) );
+    const VoxelMining tool = survival.evaluateMining( stone );
+    SW_EXPECT_TRUE( tool._bDrops );
+    SW_EXPECT_TRUE( tool._bUsesDurability );
+    SW_EXPECT_NEAR( 0.5f, tool._seconds, 0.001f );
+
+    stone._toolTier = 3; // 곡괭이 등급(2)보다 높다
+    SW_EXPECT_FALSE( survival.evaluateMining( stone )._bDrops );
+
+    survival.applyMining( tool, hashed_string( "cobblestone" ) );
+    SW_EXPECT_NEAR( 1.0f, survival.getSelectedSlot()._durability, 0.001f );
+    SW_EXPECT_EQUAL( 1, survival.countItem( hashed_string( "cobblestone" ) ) );
+    survival.applyMining( tool, hashed_string( "cobblestone" ) ); // 마지막 내구 — 도구가 부서진다
+    SW_EXPECT_EQUAL( 0, survival.countItem( hashed_string( "pick" ) ) );
+}
+
+SW_TEST_CASE( VoxelSurvivalTest, HandCraftIsImmediateAndFurnaceWaitsInTheQueue )
+{
+    VoxelSurvivalFixture rig;
+    VoxelSurvival&       survival = rig._survival;
+    SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "log" ), 1 ) );
+    SW_EXPECT_EQUAL( 2, survival.give( hashed_string( "ore" ), 2 ) );
+    SW_EXPECT_TRUE( survival.craft( hashed_string{} ) == CraftResult::Ok );
+    SW_EXPECT_EQUAL( 4, survival.countItem( hashed_string( "planks" ) ) );
+    SW_EXPECT_EQUAL( 0, survival.getQueueSize() );
+
+    SW_EXPECT_TRUE( survival.craft( hashed_string( "furnace" ) ) == CraftResult::Ok );
+    SW_EXPECT_EQUAL( 1, survival.getQueueSize() );
+    SW_EXPECT_EQUAL( 0, survival.countItem( hashed_string( "ingot" ) ) );
+    survival.update( 1.0f );
+    SW_EXPECT_EQUAL( 0, survival.countItem( hashed_string( "ingot" ) ) );
+    survival.update( 1.5f );
+    SW_EXPECT_EQUAL( 1, survival.countItem( hashed_string( "ingot" ) ) );
+    SW_EXPECT_EQUAL( 0, survival.getQueueSize() );
+    SW_EXPECT_TRUE( survival.craft( hashed_string( "anvil" ) ) == CraftResult::WrongStation );
+}
+
+SW_TEST_CASE( VoxelSurvivalTest, EnchantNeedsMaterialAndStateRoundTrips )
+{
+    VoxelSurvivalFixture rig;
+    VoxelSurvival&       survival = rig._survival;
+    SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "pick" ), 1 ) );
+    SW_EXPECT_TRUE( survival.enchant() != InventoryCommandResult::Ok ); // 재료가 없다
+    SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "ingot" ), 1 ) );
+    SW_EXPECT_TRUE( survival.enchant() == InventoryCommandResult::Ok );
+    SW_EXPECT_EQUAL( 1, survival.getSelectedSlot()._enhanceLevel );
+    SW_EXPECT_EQUAL( 0, survival.countItem( hashed_string( "ingot" ) ) );
+    VoxelBlockDef stone;
+    stone._hardness = 2.0f;
+    stone._tool     = hashed_string( "Pickaxe" );
+    SW_EXPECT_NEAR( 0.25f, survival.evaluateMining( stone )._seconds, 0.001f ); // 속도 4 + 강화 4
+
+    survival.select( 3 );
+    Archive writing;
+    survival.writeState( writing );
+    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
+
+    VoxelSurvival restored;
+    restored.initialize( rig._items, rig._recipes, rig._needs );
     Archive reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_EQUAL( 5, restored.countBlock( glass ) );
+    SW_EXPECT_EQUAL( 3, restored.getSelectedIndex() );
+    SW_EXPECT_EQUAL( 1, restored.countItem( hashed_string( "pick" ) ) );
 
-    VoxelBlockCatalog onlySand;
-    VoxelBlockDef     sand;
-    sand._id   = hashed_string( "sand" );
-    sand._name = "sand";
-    SW_REQUIRE_TRUE( onlySand.addBlock( sand ).has_value() );
-    VoxelHotbar missing;
-    missing.initialize( onlySand );
-    Archive readingMissing( listSaved.data(), listSaved.size() );
-    SW_EXPECT_FALSE( missing.readState( readingMissing ) );
+    VoxelSurvival unopened;
+    Archive       readingUnopened( listSaved.data(), listSaved.size() );
+    SW_EXPECT_FALSE( unopened.readState( readingUnopened ) );
 }
 
 // ---- 지형 ----
@@ -1169,6 +1224,147 @@ SW_TEST_CASE( VoxelBlueprintTest, CapturesSolidCellsRelativeToTheAnchor )
     SW_EXPECT_TRUE( blueprint.getCells()[1]._offset == ( VoxelCoord{ 1, 1, 0 } ) );
 }
 
+SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    SpawnTable table;
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<SpawnTable pacing="Interval" minInterval="1" maxInterval="1" maxAlive="1"><Entry id="walker" weight="1"/></SpawnTable>)", "VoxelMobTest" ) );
+    VoxelMobRules rules;
+    rules._body             = VoxelBodyTestUtil::makeSettings();
+    rules._health           = 4;
+    rules._damage           = 2;
+    rules._attackInterval   = Duration::fromSeconds( 1.0 );
+    rules._attackRange      = 1.5f;
+    rules._spawnMinDistance = 4.0f;
+    rules._spawnMaxDistance = 6.0f;
+    rules._spawnMaxLight    = 7;
+    VoxelMobGroup mobs;
+    mobs.initialize( table, rules, 7u );
+    const float3 target{ 16.5f, 1.01f, 16.5f };
+    mobs.update( rig._world, target, true, VoxelLight::kMaxLevel, 1.5f );
+    SW_EXPECT_EQUAL( 0, mobs.getCount() ); // 낮의 트인 땅에는 생기지 않는다
+    for ( int32 step = 0; step < 600 && mobs.getDealtDamage() == 0; ++step )
+    {
+        mobs.update( rig._world, target, true, VoxelLight::kNightSkyLevel, 0.05f );
+    }
+    SW_REQUIRE_TRUE( mobs.getCount() == 1 );
+    SW_EXPECT_EQUAL( 2, mobs.getDealtDamage() ); // 다가와 때렸다
+
+    const float3  feet = mobs.getMobs()[0]._body.getPosition();
+    float32       distance{ 0.0f };
+    const uint32  spawnID = mobs.findHit( float3{ feet._x, feet._y + 1.0f, feet._z - 3.0f }, float3{ 0.0f, 0.0f, 1.0f }, 6.0f, distance );
+    SW_REQUIRE_TRUE( spawnID != 0 );
+    SW_EXPECT_NEAR( 3.0f - rules._body._halfWidth, distance, 0.01f );
+
+    Archive writing;
+    mobs.writeState( writing );
+    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
+    VoxelMobGroup       restored;
+    restored.initialize( table, rules, 7u );
+    Archive reading( listSaved.data(), listSaved.size() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( 1, restored.getCount() );
+
+    mobs.update( rig._world, target, true, VoxelLight::kMaxLevel, 0.05f );
+    SW_EXPECT_EQUAL( 0, mobs.getCount() ); // 해가 뜨면 탄다
+    SW_REQUIRE_TRUE( restored.hit( spawnID, 3 ) );
+    SW_EXPECT_EQUAL( 1, restored.getCount() );
+    SW_REQUIRE_TRUE( restored.hit( spawnID, 3 ) );
+    SW_EXPECT_EQUAL( 0, restored.getCount() );
+}
+
+namespace
+{
+    struct VoxelRailCartTestUtil
+    {
+        static VoxelRailCartRules makeRules()
+        {
+            VoxelRailCartRules rules;
+            rules._maxSpeed          = 8.0f;
+            rules._pushAcceleration  = 4.0f;
+            rules._friction          = 0.5f;
+            rules._slopeAcceleration = 3.0f;
+            return rules;
+        }
+
+        static bool isAt( const VoxelRailCart& cart, const float3& position ) { return ( cart.getPosition() - position ).getLength() < 0.001f; }
+    };
+} // namespace
+
+SW_TEST_CASE( VoxelRailCartTest, FollowsStraightTurnAndSlopesToTheDeadEnd )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    const VoxelBlockIndex rail = rig.addBlock( "rail", false, false );
+    for ( const VoxelCoord& cell : { VoxelCoord{ 2, 1, 2 }, VoxelCoord{ 3, 1, 2 }, VoxelCoord{ 4, 1, 2 }, VoxelCoord{ 4, 1, 3 }, VoxelCoord{ 4, 2, 4 }, VoxelCoord{ 4, 2, 5 }, VoxelCoord{ 4, 1, 6 } } )
+    {
+        SW_REQUIRE_TRUE( rig._world.setBlock( cell, rail ) );
+    }
+    VoxelRailCart cart;
+    cart.initialize( VoxelRailCartTestUtil::makeRules() );
+    SW_EXPECT_FALSE( cart.place( rig._world, rail, VoxelCoord{ 2, 2, 2 } ) ); // 레일이 아니다
+    SW_REQUIRE_TRUE( cart.place( rig._world, rail, VoxelCoord{ 2, 1, 2 } ) );
+    cart.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+    SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( cart, float3{ 2.5f, 1.0f, 2.5f } ) ); // 타지 않으면 밀리지 않는다
+    SW_REQUIRE_TRUE( cart.board() );
+    const float3 end{ 4.5f, 1.0f, 6.5f };
+    for ( int32 step = 0; step < 600 && VoxelRailCartTestUtil::isAt( cart, end ) == false; ++step )
+    {
+        cart.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+    }
+    SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( cart, end ) );
+    SW_EXPECT_NEAR( 0.0f, cart.getSpeed(), 0.001f );
+    for ( int32 step = 0; step < 20; ++step )
+    {
+        cart.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+    }
+    SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( cart, end ) ); // 막다른 끝에서 계속 밀어도 되돌아가지 않는다
+}
+
+SW_TEST_CASE( VoxelRailCartTest, RollsBackDownAndStopsWhenTheRailIsRemoved )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    const VoxelBlockIndex rail = rig.addBlock( "rail", false, false );
+    for ( const VoxelCoord& cell : { VoxelCoord{ 2, 1, 2 }, VoxelCoord{ 3, 2, 2 }, VoxelCoord{ 4, 3, 2 } } )
+    {
+        SW_REQUIRE_TRUE( rig._world.setBlock( cell, rail ) );
+    }
+    VoxelRailCart cart;
+    cart.initialize( VoxelRailCartTestUtil::makeRules() );
+    SW_REQUIRE_TRUE( cart.place( rig._world, rail, VoxelCoord{ 2, 1, 2 } ) );
+    SW_REQUIRE_TRUE( cart.board() );
+    for ( int32 step = 0; step < 200 && cart.getPosition()._y < 1.3f; ++step )
+    {
+        cart.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+    }
+    SW_REQUIRE_TRUE( cart.getPosition()._y >= 1.3f );
+
+    Archive writing;
+    cart.writeState( writing );
+    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
+    VoxelRailCart       restored;
+    restored.initialize( VoxelRailCartTestUtil::makeRules() );
+    Archive reading( listSaved.data(), listSaved.size() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_TRUE( restored.isRidden() );
+    SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( restored, cart.getPosition() ) );
+
+    for ( int32 step = 0; step < 200; ++step )
+    {
+        cart.update( rig._world, rail, float3{}, 0.05f );
+    }
+    SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( cart, float3{ 2.5f, 1.0f, 2.5f } ) ); // 뒤로 굴러 처음 칸에 섰다
+
+    SW_REQUIRE_TRUE( rig._world.setBlock( VoxelCoord{ 3, 2, 2 }, kVoxelAirBlock ) );
+    restored.update( rig._world, rail, float3{ 1.0f, 0.0f, 0.0f }, 0.05f );
+    SW_EXPECT_TRUE( VoxelRailCartTestUtil::isAt( restored, float3{ 2.5f, 1.0f, 2.5f } ) );
+    SW_EXPECT_NEAR( 1.0f, restored.findDismountPosition( rig._world )._y, 0.001f );
+    SW_REQUIRE_TRUE( restored.remove() );
+    SW_EXPECT_FALSE( restored.isRidden() );
+}
+
 SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )
 {
     VoxelFixture rig;
@@ -1200,6 +1396,12 @@ SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )
     light.compute( rig._world, 0, 0, 32, 32 );
     SW_EXPECT_EQUAL( uint8( 14 ), light.getLevel( 8, 1, 8 ) );
     SW_EXPECT_EQUAL( uint8( 13 ), light.getLevel( 9, 1, 8 ) );
+
+    // 밤의 트인 하늘에서도 횃불은 하늘빛보다 밝다.
+    light.compute( rig._world, 0, 0, 32, 32, VoxelLight::computeSkyLevel( 22.0f ) );
+    SW_EXPECT_EQUAL( VoxelLight::kNightSkyLevel, light.getLevel( 30, 1, 30 ) );
+    SW_EXPECT_EQUAL( uint8( 14 ), light.getLevel( 8, 1, 8 ) );
+    SW_EXPECT_EQUAL( VoxelLight::kMaxLevel, VoxelLight::computeSkyLevel( 12.0f ) );
 }
 
 SW_TEST_CASE( VoxelSignalTest, LeverPowersWireAndStickyPistonLiftsTheBlockAbove )

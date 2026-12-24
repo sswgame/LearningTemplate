@@ -47,7 +47,7 @@ namespace sw
         float32 _cannonDamage{ 0.3f };
         PROPERTY( Min = 1.0, Units = m )
         float32 _cannonRange{ 40.0f };
-        PROPERTY( Min = 1.0, Meta = "Units=m/s" )
+        PROPERTY( Min = 1.0, Units = "m/s" )
         float32 _ballSpeed{ 30.0f };
         PROPERTY( Min = 0 )
         int32 _crewCount{ 4 };

@@ -214,7 +214,7 @@ namespace sw
 
             [[nodiscard]] static bool tryGetLobbyReadyCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return HubOnlineDevParts::tryGetCount( outValue, []( const HubOnlineFlow& flow )
+                return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, HubOnlineFlow& flow )
                 {
                     const vector<LobbyMember>& listMember = flow.getLobby()._listMember;
                     return ContainerUtil::countIf( listMember, []( const LobbyMember& member )

@@ -7,6 +7,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
@@ -27,7 +28,8 @@ namespace sw
     enum class ItemBoxOpenBy : uint8
     {
         Touch = 0, ///< 닿으면 연다(카트의 아이템 상자)
-        Use        ///< 같은 오브젝트의 상호작용(`InteractableComponent`)을 끝낸 쪽에 연다(보물 상자, 낚시터)
+        Use,       ///< 같은 오브젝트의 상호작용(`InteractableComponent`)을 끝낸 쪽에 연다(보물 상자, 낚시터)
+        Bump       ///< 아래에서 위로 부딪힌 것에게 연다(두들기는 블록). 볼륨은 블록 바닥 밑에 얇게 둔다
     };
 
     /** @brief 아이템 상자의 후보 하나입니다. */
@@ -75,6 +77,9 @@ namespace sw
         void stepOnce();
         /** @brief @p target 에게 엽니다. 겹침 · 상호작용 완료가 부릅니다. 비어 있거나(숨은 동안) 받을 가방이 없거나 차면 열지 않고 무효 이름을 반환합니다. 게임 스레드(틱 밖)에서 부릅니다. */
         hashed_string open( const GameObject& target );
+
+        /** @brief @p velocity 로 움직이는 몸이 아래에서 두들긴 것인지입니다(올라가는 중). 속도를 모르는 것은 아니다. */
+        [[nodiscard]] static bool isBumpFromBelow( const optional<float3>& velocity ) { return velocity.has_value() && velocity->_y > 0.0f; }
 
         bool  isAvailable() const { return _respawnStepsLeft <= 0 && ( _maxOpenCount <= 0 || _openCount < _maxOpenCount ); }
         int32 getOpenCount() const { return _openCount; }

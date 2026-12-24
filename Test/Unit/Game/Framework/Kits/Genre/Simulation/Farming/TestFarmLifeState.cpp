@@ -12,6 +12,8 @@
 
 SW_TEST_FILE_BEGIN( TestFarmLifeState )
 
+using namespace sw;
+
 namespace
 {
     struct TestFarmLifeInternal

@@ -139,7 +139,7 @@ namespace sw
         if ( workerID.isValid() == false || _pWorld->issueBuild( workerID, buildingID, cell ) != RTSCommandResult::Ok )
             return false;
         // 다 지으면 다시 캐러 간다.
-        const RTSUnitID mineralID = _pWorld->findNearestResource( pDepot->_position, RTSResourceKind::Minerals, _settings._resourceSearchRadius );
+        const RTSUnitID mineralID = _pWorld->findNearestResource( pDepot->_position, _pWorld->getSettings()._listResource.front(), _settings._resourceSearchRadius );
         if ( mineralID.isValid() )
             (void)_pWorld->issueGather( workerID, mineralID, true );
         return true;
@@ -175,7 +175,7 @@ namespace sw
         { return unit._owner == self._player && unit._pDef->_bWorker == SW_TRUE && unit.isIdle(); }, listIdle );
         if ( listIdle.empty() )
             return ActionResult::Succeeded;
-        const RTSUnitID mineralID = world.findNearestResource( pDepot->_position, RTSResourceKind::Minerals, self._settings._resourceSearchRadius ); // 일꾼마다 같은 물음이다
+        const RTSUnitID mineralID = world.findNearestResource( pDepot->_position, world.getSettings()._listResource.front(), self._settings._resourceSearchRadius ); // 일꾼마다 같은 물음이다
         if ( mineralID.isValid() == false )
             return ActionResult::Failed;
         for ( const RTSUnitID workerID : listIdle )

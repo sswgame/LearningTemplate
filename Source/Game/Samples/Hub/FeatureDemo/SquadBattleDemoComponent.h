@@ -136,14 +136,22 @@ namespace sw
         BoundAssetRef<RunUpgradeCatalog> _pBoons{};
 
         // 판 안의 상태는 저장하지 않는다. 복원하면 `startGame` 이 새 판을 연다(`WeaponState` 의 정의를 다시 묶지 않는다).
-        SquadBattle     _battle{};
-        float32         _elapsed{ 0.0f };
-        bool            _bRunning{ false };  // NOLINT(sw-bool-flag): 저장하지 않는 판 상태다
-        vector<float3>  _listBasePosition{}; ///< 분대원 모형 자리, 마지막은 일러스트
-        vector<float3>  _listBaseScale{};
+        PROPERTY( Transient )
+        SquadBattle _battle{};
+        PROPERTY( Transient )
+        float32 _elapsed{ 0.0f };
+        PROPERTY( Transient )
+        bool _bRunning{ false }; // NOLINT(sw-bool-flag): 저장하지 않는 판 상태다
+        PROPERTY( Transient )
+        vector<float3> _listBasePosition{}; ///< 분대원 모형 자리, 마지막은 일러스트
+        PROPERTY( Transient )
+        vector<float3> _listBaseScale{};
+        PROPERTY( Transient )
         vector<float32> _listSpringOffset{}; ///< `_listBasePosition` 과 같은 차례의 가로 변위(m)
+        PROPERTY( Transient )
         vector<float32> _listSpringSpeed{};
-        vector<int32>   _listLastAmmo{};
+        PROPERTY( Transient )
+        vector<int32> _listLastAmmo{};
 
         PROPERTY( RuntimeState )
         SquadMode _mode{ SquadMode::Boss };

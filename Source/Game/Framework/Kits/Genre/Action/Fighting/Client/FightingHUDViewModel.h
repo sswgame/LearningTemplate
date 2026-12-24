@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 
 #include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Interface/WidgetVisibility.h"
@@ -32,6 +33,8 @@ namespace sw
         void setSecondsRemaining( float32 seconds );
         /** @brief 대전 결과입니다(0 플레이어, 1 상대, 2 무승부, −1 끝나지 않음 — `FightingMatch::getMatchWinner`). */
         void setMatchWinner( int32 winner );
+        /** @brief 밴픽 안내 줄입니다. 밴픽이 아니면 빈 글입니다. */
+        void setDraftText( const string& text );
 
     private:
         PROPERTY( DisplayName = "Player Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
@@ -50,5 +53,7 @@ namespace sw
         WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Draw Visibility" )
         WidgetVisibility _drawVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Draft Text" )
+        string _draftText{};
     };
 } // namespace sw

@@ -210,29 +210,53 @@ namespace sw
         PROPERTY( RuntimeState )
         hashed_string _surfaceName{}; ///< 마지막으로 진동을 낸 재질
 
-        BoundAssetRef<RecipeCatalog>           _pRecipes;
+        BoundAssetRef<RecipeCatalog> _pRecipes;
+        // 아래 Transient 칸은 `startGame` 이 다시 세우고 저장하지 않는다(`serializeGameState` 의 shortcut)
+        PROPERTY( Transient )
         vector<BoundAssetRef<HapticEffectDef>> _listHaptic; ///< `_listSurfaceHaptic` 와 같은 순서
-        unique_ptr<Crafter>                    _pCrafter;
-        ReturningWeapon                        _weapon;
-        BarkBoard                              _barkBoard;
-        ListenSense                            _listenSense;
-        GadgetSlot                             _gadget;
-        MicrophoneDevice                       _microphone;
-        BreathDetector                         _breathDetector;
-        float3                                 _breathPosition{};
-        float32                                _fedBreath{ 0.0f };
-        vector<float32>                        _listHealth;
-        vector<uint8>                          _listAlerted; ///< 경보를 이미 외친 적
-        vector<uint8>                          _listBodySeen;
-        vector<uint8>                          _listStaggered; ///< 동행이 비틀거리게 한 적
-        Countdown                              _finisherShot;
-        Countdown                              _upgrading;
-        hashed_string                          _upgradeRecipeID;
-        float32                                _groundHeight{ 0.0f };
-        uint8                                  _bGroundRead    : 1;
-        uint8                                  _bBagFilled     : 1;
-        uint8                                  _bListenHeld    : 1;
-        uint8                                  _bJetHeld       : 1;
-        uint8                                  _bPuzzleOrdered : 1;
+        PROPERTY( Transient )
+        unique_ptr<Crafter> _pCrafter;
+        PROPERTY( Transient )
+        ReturningWeapon _weapon;
+        PROPERTY( Transient )
+        BarkBoard _barkBoard;
+        PROPERTY( Transient )
+        ListenSense _listenSense;
+        PROPERTY( Transient )
+        GadgetSlot _gadget;
+        PROPERTY( Transient )
+        MicrophoneDevice _microphone;
+        PROPERTY( Transient )
+        BreathDetector _breathDetector;
+        PROPERTY( Transient )
+        float3 _breathPosition{};
+        PROPERTY( Transient )
+        float32 _fedBreath{ 0.0f };
+        PROPERTY( CustomState )
+        vector<float32> _listHealth;
+        PROPERTY( Transient )
+        vector<uint8> _listAlerted; ///< 경보를 이미 외친 적
+        PROPERTY( Transient )
+        vector<uint8> _listBodySeen;
+        PROPERTY( Transient )
+        vector<uint8> _listStaggered; ///< 동행이 비틀거리게 한 적
+        PROPERTY( Transient )
+        Countdown _finisherShot;
+        PROPERTY( Transient )
+        Countdown _upgrading;
+        PROPERTY( Transient )
+        hashed_string _upgradeRecipeID;
+        PROPERTY( Transient )
+        float32 _groundHeight{ 0.0f };
+        PROPERTY( Transient )
+        uint8 _bGroundRead : 1;
+        PROPERTY( Transient )
+        uint8 _bBagFilled : 1;
+        PROPERTY( Transient )
+        uint8 _bListenHeld : 1;
+        PROPERTY( Transient )
+        uint8 _bJetHeld : 1;
+        PROPERTY( Transient )
+        uint8 _bPuzzleOrdered : 1;
     };
 } // namespace sw
