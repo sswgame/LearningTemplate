@@ -17,13 +17,14 @@ addToLibrary({
         if (!device || state.device || state.bOpening) return;
         state.bOpening = true;
         device.open().then(() => {
-            device.addEventListener('inputreport', (event) => {
+            // 끊겼다 다시 열어도 리스너가 겹치지 않게 속성 하나에 둔다
+            device.oninputreport = (event) => {
                 const bytes = new Uint8Array(event.data.byteLength + 1);
                 bytes[0] = event.reportId;
                 bytes.set(new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength), 1);
                 if (state.reports.length >= state.maxReports) state.reports.shift();
                 state.reports.push(bytes);
-            });
+            };
             state.device = device;
         }).catch((error) => console.warn('WebHID open failed: ' + error)).finally(() => { state.bOpening = false; });
     },
@@ -35,6 +36,10 @@ addToLibrary({
         state.bInstalled = true;
         const filters = [{ vendorId: state.vendor, usagePage: 0x01, usage: 0x05 }];
         navigator.hid.getDevices().then((list) => swWebPadMotionOpen(list.find((device) => device.vendorId === state.vendor)));
+        // 허락된 장치가 다시 붙으면(블루투스 절전 뒤) connect 가 온다 — getDevices 는 설치 때 한 번뿐이다
+        navigator.hid.addEventListener('connect', (event) => {
+            if (event.device.vendorId === state.vendor) swWebPadMotionOpen(event.device);
+        });
         navigator.hid.addEventListener('disconnect', (event) => {
             if (event.device !== state.device) return;
             state.device = null;
@@ -43,7 +48,7 @@ addToLibrary({
             state.feature = null;
         });
         const ask = () => {
-            if (state.device || state.bAsked) return;
+            if (state.device || state.bOpening || state.bAsked) return;
             const bSonyPad = Array.from(navigator.getGamepads()).some((pad) => pad && pad.id.toLowerCase().includes('054c'));
             if (!bSonyPad) return;
             state.bAsked = true;
