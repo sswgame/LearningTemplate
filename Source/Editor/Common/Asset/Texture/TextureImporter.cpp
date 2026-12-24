@@ -600,7 +600,7 @@ namespace sw::editor
             /** @brief 임포터(인코더) 버전입니다. 같은 원본과 규칙에서 다른 바이트가 나오게 바꿨다면 올립니다. DirectXTex 버전을 올린 것도 그렇습니다. 원본 해시에 섞입니다. */
             static constexpr uint32 kImporterVersion = 0;
             /** @brief 노멀 분산 거칠기 계산의 판입니다. 그 칸을 쓰는 원본만 다시 임포트하도록 `kImporterVersion` 과 따로 둡니다. 컴파일 플래그가 바뀌어 바이트가 달라질 때도 올립니다(스탬프는 코드 지문을 보지 않는다). */
-            static constexpr uint32 kNormalRoughnessVersion = 1;
+            static constexpr uint32 kNormalRoughnessVersion = 0;
             /** @brief `TextureBlockEncoder` 의 판입니다. 같은 입력에서 다른 바이트가 나오게 바꾸면 올립니다. */
             static constexpr uint64 kVariantEncoderVersion = 0;
 
