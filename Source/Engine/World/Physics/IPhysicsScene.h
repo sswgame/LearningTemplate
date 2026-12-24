@@ -68,16 +68,20 @@ namespace sw
         virtual ~IPhysicsStepFilter() = default;
         /** @brief 사용자 값(소유 오브젝트 id) @p userData 의 바디에 이번 걸음의 시간이 흐르는가입니다. */
         virtual bool isStepped( uint64 userData ) const = 0;
-        /** @brief 두 바디 쌍의 접촉이 이번 걸음에 갱신되는가입니다. 흐르는 쪽이 없거나, 흐르는 쪽은 동적이 아닌데 서 있는 쪽이 동적일 때만 빠집니다. */
-        bool isPairStepped( uint64 userDataA, bool bDynamicA, uint64 userDataB, bool bDynamicB ) const
+        /**
+         * @brief 두 바디 쌍의 접촉이 이번 걸음에 갱신되는가입니다. 한쪽만 흐르면, 흐르는 쪽이 정적이 아니고 (흐르는 쪽이 동적이거나 서 있는 쪽이 동적이 아닐) 때입니다.
+         * @details 빠른 캐릭터의 속 바디는 서 있는 트리거를 그 걸음에 밟는다. 흐르는 쪽이 정적이면 백엔드가 쌍을 보지 않으므로(서 있는 바디는 잠든다) 접촉을 떠 두었다가 되돌린다.
+         */
+        bool isPairStepped( uint64 userDataA, PhysicsBodyType typeA, uint64 userDataB, PhysicsBodyType typeB ) const
         {
             const bool bSteppedA = isStepped( userDataA );
             const bool bSteppedB = isStepped( userDataB );
-            const bool bBoth     = bSteppedA && bSteppedB;
-            // 동적이 아닌 쪽끼리도 갱신한다 — 빠른 캐릭터의 속 바디가 서 있는 트리거를 그 걸음에 밟는다.
-            const bool bDrivesA = bSteppedA && ( bDynamicA || bDynamicB == false );
-            const bool bDrivesB = bSteppedB && ( bDynamicB || bDynamicA == false );
-            return bBoth || bDrivesA || bDrivesB;
+            if ( bSteppedA == bSteppedB )
+                return bSteppedA;
+            const PhysicsBodyType steppedType  = bSteppedA ? typeA : typeB;
+            const PhysicsBodyType standingType = bSteppedA ? typeB : typeA;
+            const bool            bCanReach    = steppedType == PhysicsBodyType::Dynamic || standingType != PhysicsBodyType::Dynamic;
+            return steppedType != PhysicsBodyType::Static && bCanReach;
         }
     };
 

@@ -140,6 +140,34 @@ namespace
             pDriver->_force   = force;
         }
 
+        /** @brief x = 1.5 에 선 얇은 정적 트리거를 둡니다. */
+        static ClockStepTriggerRecorderTestComponent* addThinTrigger( GameObjectManager& manager )
+        {
+            GameObject* const         pObject = manager.createGameObject( hashed_string( "Trigger" ) );
+            RigidBodyComponent* const pBody   = pObject->addComponent<RigidBodyComponent>();
+            SW_EXPECT_TRUE( pBody != nullptr );
+            PhysicsShapeDesc3D box;
+            box._type        = PhysicsShapeType3D::Box;
+            box._halfExtents = float3{ 0.025f, 1.0f, 1.0f };
+            pBody->setShape( box );
+            pBody->setBodyType( PhysicsBodyType::Static );
+            pBody->setTrigger( true );
+            pBody->setLayer( hashed_string( "Trigger" ) );
+            pBody->setLocalPosition( float3{ 1.5f, 1.0f, 0.0f } );
+            return pObject->addComponent<ClockStepTriggerRecorderTestComponent>();
+        }
+
+        /** @brief @p position 에 캐릭터를 세우고 @p recorder 가 그 자리를 적게 합니다. */
+        static CharacterControllerComponent* addWalker( GameObjectManager& manager, const float3& position, ClockStepTriggerRecorderTestComponent& recorder )
+        {
+            GameObject* const                   pObject = manager.createGameObject( hashed_string( "Walker" ) );
+            CharacterControllerComponent* const pWalker = pObject->addComponent<CharacterControllerComponent>();
+            SW_EXPECT_TRUE( pWalker != nullptr );
+            pWalker->setLocalPosition( position );
+            recorder._pWalker = pWalker;
+            return pWalker;
+        }
+
         static uint16 addFastClock( GameObjectManager& manager )
         {
             const uint16 fast = manager.getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
@@ -306,27 +334,12 @@ SW_TEST_CASE( PhysicsClockStepTest, FastClockWalkerCrossesStandingTriggerOnTheSa
     {
         GameObjectManager& manager = *arrManager[index];
         Internal::addFloor( manager );
-        GameObject* const         pTriggerObject = manager.createGameObject( hashed_string( "Trigger" ) );
-        RigidBodyComponent* const pTrigger       = pTriggerObject->addComponent<RigidBodyComponent>();
-        SW_REQUIRE_NOT_NULL( pTrigger );
-        PhysicsShapeDesc3D box;
-        box._type        = PhysicsShapeType3D::Box;
-        box._halfExtents = float3{ 0.025f, 1.0f, 1.0f };
-        pTrigger->setShape( box );
-        pTrigger->setBodyType( PhysicsBodyType::Static );
-        pTrigger->setTrigger( true );
-        pTrigger->setLayer( hashed_string( "Trigger" ) );
-        pTrigger->setLocalPosition( float3{ 1.5f, 1.0f, 0.0f } );
-        arrRecorder[index] = pTriggerObject->addComponent<ClockStepTriggerRecorderTestComponent>();
+        arrRecorder[index] = Internal::addThinTrigger( manager );
         SW_REQUIRE_NOT_NULL( arrRecorder[index] );
-
-        GameObject* const                   pWalkerObject = manager.createGameObject( hashed_string( "Walker" ) );
-        CharacterControllerComponent* const pWalker       = pWalkerObject->addComponent<CharacterControllerComponent>();
+        CharacterControllerComponent* const pWalker = Internal::addWalker( manager, float3{ 0.0f, 0.05f, 0.0f }, *arrRecorder[index] );
         SW_REQUIRE_NOT_NULL( pWalker );
-        pWalker->setLocalPosition( float3{ 0.0f, 0.05f, 0.0f } );
-        arrRecorder[index]->_pWalker = pWalker;
         if ( index == 1 )
-            pWalkerObject->setTimeClock( Internal::addFastClock( manager ) );
+            pWalker->getOwner().setTimeClock( Internal::addFastClock( manager ) );
         manager.beginPlay();
         pWalker->setMoveVelocity( float3{ 3.0f, 0.0f, 0.0f } );
     }
@@ -341,6 +354,27 @@ SW_TEST_CASE( PhysicsClockStepTest, FastClockWalkerCrossesStandingTriggerOnTheSa
     }
     SW_EXPECT_EQUAL( arrRecorder[0]->_listBeginX[0], arrRecorder[1]->_listBeginX[0] );
     SW_EXPECT_EQUAL( arrRecorder[0]->_listEndX[0], arrRecorder[1]->_listEndX[0] );
+}
+
+/**
+ * @brief [PhysicsClockStepTest] 빠른 시계의 정적 트리거 안에 선 세계 시계의 캐릭터는 진입 한 번뿐이고 이탈이 없다
+ * @details 변이: 흐르는 정적 바디와 서 있는 캐릭터의 쌍을 갱신 대상으로 치면, 백엔드가 그 쌍을 보지 않는 추가 걸음마다 접촉이 빠졌다가 다시 난다.
+ */
+SW_TEST_CASE( PhysicsClockStepTest, FastClockTriggerKeepsStandingWalkerInside )
+{
+    using Internal = PhysicsClockStepTestInternal;
+    GameObjectManager manager;
+    Internal::addFloor( manager );
+    ClockStepTriggerRecorderTestComponent* const pRecorder = Internal::addThinTrigger( manager );
+    SW_REQUIRE_NOT_NULL( pRecorder );
+    SW_REQUIRE_NOT_NULL( Internal::addWalker( manager, float3{ 1.5f, 0.05f, 0.0f }, *pRecorder ) );
+    pRecorder->getOwner().setTimeClock( Internal::addFastClock( manager ) );
+    manager.beginPlay();
+
+    Internal::update( manager, 30 );
+
+    SW_EXPECT_EQUAL( size_t{ 1 }, pRecorder->_listBeginX.size() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, pRecorder->_listEndX.size() );
 }
 
 /**

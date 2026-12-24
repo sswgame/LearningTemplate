@@ -564,8 +564,8 @@ namespace sw
     {
         struct Owner
         {
-            uint64 _userData{ 0 };
-            bool   _bDynamic{ false };
+            uint64          _userData{ 0 };
+            PhysicsBodyType _type{ PhysicsBodyType::Static }; ///< 세우기 앞의 종류
         };
         /** @brief 세운 바디 하나의 걸음 앞 상태입니다. */
         struct FrozenBody
@@ -612,7 +612,7 @@ namespace sw
         {
             const Owner ownerA = findOwner( bodyA );
             const Owner ownerB = findOwner( bodyB );
-            return _filter.isPairStepped( ownerA._userData, ownerA._bDynamic, ownerB._userData, ownerB._bDynamic );
+            return _filter.isPairStepped( ownerA._userData, ownerA._type, ownerB._userData, ownerB._type );
         }
     };
 
@@ -626,7 +626,9 @@ namespace sw
         const auto addBody = [&partial, &bodies, &filter]( uint64 userData, const JPH::BodyID& bodyID )
         {
             const JPH::EMotionType motionType                     = bodies.GetMotionType( bodyID );
-            partial._mapOwner[bodyID.GetIndexAndSequenceNumber()] = PartialStep::Owner{ userData, motionType == JPH::EMotionType::Dynamic };
+            const PhysicsBodyType  movingType                     = motionType == JPH::EMotionType::Dynamic ? PhysicsBodyType::Dynamic : PhysicsBodyType::Kinematic;
+            const PhysicsBodyType  bodyType                       = motionType == JPH::EMotionType::Static ? PhysicsBodyType::Static : movingType;
+            partial._mapOwner[bodyID.GetIndexAndSequenceNumber()] = PartialStep::Owner{ userData, bodyType };
             if ( motionType != JPH::EMotionType::Static && filter.isStepped( userData ) == false )
                 partial._listFrozen.push_back( PartialStep::FrozenBody{ bodyID, nullptr, motionType, false } );
         };
@@ -647,7 +649,7 @@ namespace sw
             const BodyRecord* const pRecord = findBody( body );
             if ( pRecord == nullptr )
                 return false;
-            return partial.findOwner( pRecord->_bodyID )._bDynamic && filter.isStepped( pRecord->_userData );
+            return partial.findOwner( pRecord->_bodyID )._type == PhysicsBodyType::Dynamic && filter.isStepped( pRecord->_userData );
         };
         const auto saveConstraint = [&partial]( JPH::Constraint* pConstraint )
         {

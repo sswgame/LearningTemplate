@@ -497,8 +497,7 @@ namespace sw
         const BodyRecord* const pRecordB = findBody( bodyB );
         if ( pRecordA == nullptr || pRecordB == nullptr )
             return true; // 지운 바디의 쌍은 끝을 낸다
-        return _pStepFilter->isPairStepped( pRecordA->_userData, b2Body_GetType( pRecordA->_bodyID ) == b2_dynamicBody, pRecordB->_userData,
-                                            b2Body_GetType( pRecordB->_bodyID ) == b2_dynamicBody );
+        return _pStepFilter->isPairStepped( pRecordA->_userData, pRecordA->_type, pRecordB->_userData, pRecordB->_type );
     }
 
     void Box2DPhysicsScene::setGravity( const float2& gravity )
