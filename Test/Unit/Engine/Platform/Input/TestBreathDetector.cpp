@@ -6,6 +6,8 @@
 
 SW_TEST_FILE_BEGIN( TestBreathDetector )
 
+using namespace sw;
+
 SW_TEST_CASE( BreathDetectorTest, FiresOnceAfterHoldingAboveTheLevel )
 {
     const BreathRules rules{};

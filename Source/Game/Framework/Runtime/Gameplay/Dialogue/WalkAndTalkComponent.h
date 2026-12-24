@@ -56,7 +56,8 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Walk And Talk", DisplayName = "Distance", Watch = "WalkTalk.Distance", Tooltip = "Runtime", Units = m )
         float32 _distance{ 0.0f };
         PROPERTY( RuntimeState, Category = "Walk And Talk", DisplayName = "Next Line", Watch = "WalkTalk.LineCount", Tooltip = "Runtime, lines spoken so far" )
-        uint32  _nextLine{ 0 };
+        uint32 _nextLine{ 0 };
+        PROPERTY( Transient )
         float32 _stepSeconds; ///< 이번 틱의 걸음(틱 뒤 `step` 이 읽는다)
     };
 } // namespace sw

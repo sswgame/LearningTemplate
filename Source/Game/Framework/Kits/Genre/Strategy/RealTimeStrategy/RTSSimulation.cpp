@@ -1326,7 +1326,7 @@ namespace sw
         return RTSCommandResult::Ok;
     }
 
-    void RTSSimulation::updateContained( RTSUnit& unit, StepSeconds step )
+    void RTSSimulation::updateContained( RTSUnit& unit )
     {
         const RTSUnit* pContainer = findUnit( unit._container );
         if ( pContainer == nullptr )
@@ -2036,7 +2036,7 @@ namespace sw
             return;
         if ( unit.isContained() )
         {
-            updateContained( unit, step );
+            updateContained( unit );
             return;
         }
         if ( unit.isBuilding() )

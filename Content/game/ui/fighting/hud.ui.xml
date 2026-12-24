@@ -19,6 +19,10 @@
 				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-60,36" _offsetMax="60,76" />
 				<_style _alignment="Center" />
 			</TextWidget>
+			<TextWidget _name="DraftText" _text="{bind:_draftText}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-500,96" _offsetMax="500,136" />
+				<_style _alignment="Center" />
+			</TextWidget>
 			<TextWidget _name="WinText" _text="K.O. - you win the bout" _styleClass="hud" _visibility="{bind:_winVisibility}">
 				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-400,-40" _offsetMax="400,20" />
 				<_style _alignment="Center" />

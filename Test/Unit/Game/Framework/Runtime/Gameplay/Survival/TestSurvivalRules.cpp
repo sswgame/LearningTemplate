@@ -467,10 +467,10 @@ SW_TEST_CASE( SurvivalRulesTest, FootstepsAreLoudOnlyWhenFast )
     stride();
     pScene->setLocalPosition( float3{ 0.2f, 0.0f, 0.0f } );
     stride();
-    SW_EXPECT_EQ( 0, pNoise->getEmitCount() );
+    SW_EXPECT_EQUAL( 0, pNoise->getEmitCount() );
     pScene->setLocalPosition( float3{ 3.2f, 0.0f, 0.0f } );
     stride();
-    SW_EXPECT_EQ( 1, pNoise->getEmitCount() );
+    SW_EXPECT_EQUAL( 1, pNoise->getEmitCount() );
 }
 
 /** @brief [SurvivalRulesTest] 구급함은 쓴 몸에 행동을 걸고, 수치가 다 떨어진 감염자만 감염체로 일어나 팀을 옮긴다 */
@@ -499,7 +499,7 @@ SW_TEST_CASE( SurvivalRulesTest, UntreatedBodyTurnsAndTreatedStaysHuman )
     SW_EXPECT_TRUE( pStation->applyTo( *pBody ) );
     pThreat->update( manager );
     SW_EXPECT_TRUE( pThreat->isDormant() );
-    SW_EXPECT_EQ( 0, static_cast<int32>( pStimulus->getTeam() ) );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( pStimulus->getTeam() ) );
 
     for ( int32 bite = 0; bite < 4; ++bite )
     {
@@ -507,7 +507,7 @@ SW_TEST_CASE( SurvivalRulesTest, UntreatedBodyTurnsAndTreatedStaysHuman )
     }
     pThreat->update( manager );
     SW_EXPECT_FALSE( pThreat->isDormant() );
-    SW_EXPECT_EQ( 1, static_cast<int32>( pStimulus->getTeam() ) );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( pStimulus->getTeam() ) );
 }
 
 /** @brief [SurvivalRulesTest] 습격은 생존자가 보지 않는 고리 위 자리에 선다 */

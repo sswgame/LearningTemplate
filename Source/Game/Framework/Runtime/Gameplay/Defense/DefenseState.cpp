@@ -127,7 +127,9 @@ namespace sw
             return result;
         }
         // 360 도는 cos 이 반올림으로 -1 보다 커질 수 있어 따로 받는다.
-        const bool bFront = rules._guardArc >= kFullCircleDegrees || attack._facingDot >= MathUtil::cos( MathUtil::toRadian( rules._guardArc * 0.5f ) );
+        const bool bInArc    = rules._guardArc >= kFullCircleDegrees || attack._facingDot >= MathUtil::cos( MathUtil::toRadian( rules._guardArc * 0.5f ) );
+        const bool bSameSide = rules._bDirectionalGuard == false || attack._direction == AttackDirection::None || attack._direction == _guardDirection;
+        const bool bFront    = bInArc && bSameSide; // 받아낼 수 있는 쪽에서 온 공격
         // 창의 길이를 늘리는 배율은 누른 뒤 시간을 그만큼 줄여 센다(판정기는 카탈로그가 함께 쓰는 값이라 바꾸지 않는다).
         const float32      pressTime = _sincePress.has_value() ? -*_sincePress / _windowScale : 0.0f;
         const TimingResult parry     = _sincePress.has_value() && bFront ? rules._parry.judge( 0.0f, pressTime ) : TimingResult{};

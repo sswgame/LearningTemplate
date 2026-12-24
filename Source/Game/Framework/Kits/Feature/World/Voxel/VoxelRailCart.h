@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/optional.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/FormatDesc.h"

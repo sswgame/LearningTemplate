@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    class AudioPlayableAsset;
+    struct AudioPlayableAsset;
 
     /**
      * @class VoiceLogComponent
@@ -50,8 +50,9 @@ namespace sw
         PROPERTY( Category = "Voice Log", DisplayName = "Recording" )
         AssetRef<AudioPlayableAsset> _voice{};
         PROPERTY( RuntimeState, Category = "Voice Log", DisplayName = "Play Count", Tooltip = "Runtime" )
-        uint32         _playCount{ 0 };
-        vector<uint32> _listPostedLine;
+        uint32 _playCount{ 0 };
+        PROPERTY( Transient )
+        vector<uint32> _listPostedLine; ///< 자막 창구가 준 id — 실행 중에만 뜻이 있다
         Subscription   _usedSubscription;
     };
 } // namespace sw

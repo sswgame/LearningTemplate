@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 중세 RPG 의 손 작업 결과(HandCraft 조각의 goodRecipe · perfectRecipe). 탕약은 책을 읽어야 안다(known="false"). -->
+<RecipeCatalog>
+	<Recipe id="med_marigold_tonic" known="false">
+		<In item="med_marigold" count="1"/>
+		<In item="med_ale" count="1"/>
+		<Out item="med_tonic" count="1"/>
+	</Recipe>
+	<Recipe id="med_forge_knife" known="true">
+		<In item="med_iron" count="1"/>
+		<Out item="med_knife" count="1"/>
+	</Recipe>
+</RecipeCatalog>

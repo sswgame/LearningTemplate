@@ -125,7 +125,7 @@ namespace sw
         PROPERTY( Name = "value", Min = 0 )
         int32 _value{ 0 };
         PROPERTY( Name = "stat" )
-        MonsterStat _stat{ MonsterStat::Attack };
+        MonsterStat _changedStat{ MonsterStat::Attack }; ///< `_stat` 은 Windows CRT 매크로다
         PROPERTY( Name = "effect", Required )
         MonsterTraitEffect _effect{ MonsterTraitEffect::PowerBoost };
         PROPERTY( Name = "item" )

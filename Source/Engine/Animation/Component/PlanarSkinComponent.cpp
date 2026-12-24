@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Codec/IAnimationCodec.h"
@@ -76,7 +77,9 @@ namespace sw
         {
             BoneTransform reference{};
             reference._translation = float3{ 0.0f, bone == 0 ? 0.0f : length, 0.0f };
-            if ( skeleton->addBone( hashed_string( formatstring( "Bone%#", bone ).c_str() ), static_cast<int32>( bone ) - 1, reference ).has_value() == false )
+            fixed_string<constant::buffer::kMax256> boneName;
+            formatstring( boneName, "Bone%#", bone );
+            if ( skeleton->addBone( hashed_string( boneName.c_str() ), static_cast<int32>( bone ) - 1, reference ).has_value() == false )
                 return nullptr;
         }
         return skeleton;

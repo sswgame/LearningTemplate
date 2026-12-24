@@ -160,4 +160,21 @@
   <!-- 테이밍(*.taming.xml 의 food · tool)의 먹이와 도구. 외형이 없다. -->
   <Item id="taming_meat" name="Raw Meat" category="Food" maxStack="10" weight="0.5"/>
   <Item id="taming_rope" name="Taming Rope" category="Tool" weight="1"/>
+  <!-- 사실주의 중세 RPG(maps/medieval, MedievalDemoComponent). 겹 갑옷(ArmorLayer)의 피해 감소는 덮는 부위마다 곱한다. 외형이 없다. -->
+  <Item id="med_gambeson" name="Quilted Aketon" category="Armor" slot="Gambeson" tags="Cloth"><ArmorLayer parts="Torso,Arm" blunt="0.4" slash="0.2" pierce="0.1"/></Item>
+  <Item id="med_hauberk" name="Riveted Hauberk" category="Armor" slot="Mail" tags="Armor.Heavy"><ArmorLayer parts="Torso,Arm" blunt="0.1" slash="0.6" pierce="0.3"/></Item>
+  <Item id="med_breastplate" name="Smith's Breastplate" category="Armor" slot="Plate" tags="Armor.Heavy"><ArmorLayer parts="Torso" blunt="0.2" slash="0.5" pierce="0.5"/></Item>
+  <Item id="med_surcoat" name="Heraldic Surcoat" category="Armor" slot="Coat" tags="Cloth"><Stats presence="8"/></Item>
+  <Item id="med_sword" name="Arming Sword" category="Weapon" durability="40" tags="Metal"/>
+  <Item id="med_primer" name="Herbwife's Primer" category="Tool"><Readable level="1" text="Crush the marigold boil it in ale and stir" recipe="med_marigold_tonic"/></Item>
+  <Item id="med_mortar" name="Stone Mortar" category="Tool"><HandCraft actions="Grind,Boil,Stir" times="1,1,1" perfectWindow="0.1" goodWindow="0.6" goodRecipe="med_marigold_tonic" perfectRecipe="med_marigold_tonic"/></Item>
+  <Item id="med_anvil" name="Field Anvil" category="Tool"><HandCraft actions="Heat,Hammer,Hammer" times="1,1,1" perfectWindow="0.1" goodWindow="0.6" goodRecipe="med_forge_knife" perfectRecipe="med_forge_knife"/></Item>
+  <Item id="med_whetstone" name="Grinding Wheel" category="Tool"><HandCraft actions="Stroke,Stroke" times="1,1" perfectWindow="0.1" goodWindow="0.6" goodRestore="10" perfectRestore="20"/></Item>
+  <Item id="med_marigold" name="Marigold" category="Material" maxStack="10"/>
+  <Item id="med_ale" name="Small Ale" category="Material" maxStack="10"/>
+  <Item id="med_iron" name="Iron Bar" category="Material" maxStack="10"/>
+  <Item id="med_tonic" name="Marigold Tonic" category="Consumable" maxStack="10"/>
+  <Item id="med_knife" name="Forged Knife" category="Weapon"/>
+  <!-- 마시면 저장하는 술(저장 아이템) -->
+  <Item id="med_cordial" name="Wayfarer's Cordial" category="Consumable" maxStack="5"/>
 </ItemCatalog>

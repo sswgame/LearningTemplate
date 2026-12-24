@@ -12,6 +12,12 @@
 	<WaitUntil watch="Fighting.Round" atLeast="1" timeoutFrames="120"/>
 	<Expect watch="Save.Blocked" equals="1"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
+	<!-- 밴픽: 내 금지(boxer) → 컴퓨터 금지(wrestler) → 내 선택(kickboxer) → 컴퓨터 선택(judoka, 체력 150) -->
+	<WaitUntil watch="Fighting.Drafting" equals="1" timeoutFrames="60"/>
+	<Action name="Fighting.Hand"/>
+	<WaitUntil watch="Fighting.DraftBans" equals="2" timeoutFrames="180"/>
+	<Action name="Fighting.Hand"/>
+	<WaitUntil watch="Fighting.Drafting" equals="0" timeoutFrames="240"/>
 	<Expect watch="Fighting.OpponentHealth" equals="150"/>
 	<!-- 하단 버튼 한 번 = 공격 상태에 든다(중립이 아니면 선입력이 잊힐 수 있어 중립에서 누른다 — 상대는 아직 걸어오는 중이다) -->
 	<WaitUntil watch="Fighting.PlayerState" is="Neutral" timeoutFrames="300"/>

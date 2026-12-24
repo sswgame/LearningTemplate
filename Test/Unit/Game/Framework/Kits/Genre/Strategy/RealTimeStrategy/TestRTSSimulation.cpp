@@ -952,7 +952,7 @@ SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
     {
         (void)world->update( sw::GameSeconds{ 1.0f / 30.0f }, 1.0f );
     }
-    SW_EXPECT_EQ( world->computeAge( player ), 1 );
+    SW_EXPECT_EQUAL( world->computeAge( player ), 1 );
     SW_EXPECT_NEAR( world->computeDamage( *world->findUnit( marine ) ), 8.0f, 0.001f );
     SW_EXPECT_NEAR( world->computeArmor( *world->findUnit( marine ) ), 1.0f, 0.001f );
     SW_EXPECT_NEAR( world->computeSpeed( *world->findUnit( marine ) ), 3.0f, 0.001f );
@@ -1071,7 +1071,7 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
     SW_REQUIRE_TRUE( world->issueStance( second, sw::RTSStance::Passive ) == sw::RTSCommandResult::Ok ); // 밖의 해병은 쏘지 않는다
     SW_REQUIRE_TRUE( world->issueEnter( marine, bunker ) == sw::RTSCommandResult::Ok );
     run( 90 );
-    SW_EXPECT_EQ( world->countPassengers( bunker ), 1 );
+    SW_EXPECT_EQUAL( world->countPassengers( bunker ), 1 );
     SW_EXPECT_TRUE( world->issueEnter( second, bunker ) == sw::RTSCommandResult::CannotDo ); // 정원
     SW_EXPECT_TRUE( world->issueMove( marine, sw::float3{ 10.0f, 0.0f, 10.0f } ) == sw::RTSCommandResult::CannotDo );
     const sw::RTSUnitID foe = spawn( "dummy", enemy, 10.5f, 4.5f );
@@ -1088,13 +1088,13 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
     SW_EXPECT_TRUE( world->toggleGate( gate ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( world->canPlaceBuilding( sw::hashed_string( "wall" ), gateCell ) == false ); // 열려 있어도 건물은 못 놓는다
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::roundTrips( *world, *restored ) );
-    SW_EXPECT_EQ( restored->countPassengers( bunker ), 1 );
+    SW_EXPECT_EQUAL( restored->countPassengers( bunker ), 1 );
     const sw::RTSUnitID walker = spawn( "marine", owner, 21.0f, 21.0f );
     SW_EXPECT_TRUE( world->toggleGate( gate ) == sw::RTSCommandResult::CannotDo ); // 문 자리에 서 있다
     SW_REQUIRE_TRUE( world->issueMove( walker, sw::float3{ 26.0f, 0.0f, 21.0f } ) == sw::RTSCommandResult::Ok );
     run( 120 );
     SW_EXPECT_TRUE( world->toggleGate( gate ) == sw::RTSCommandResult::Ok );
-    SW_EXPECT_EQ( world->unloadAll( bunker ), 1 );
+    SW_EXPECT_EQUAL( world->unloadAll( bunker ), 1 );
     SW_EXPECT_TRUE( world->findUnit( marine )->isContained() == false );
 
     const sw::RTSUnitID transport = spawn( "apc", owner, 12.5f, 12.5f );
@@ -1180,10 +1180,10 @@ SW_TEST_CASE( RTSSimulationTest, CaptureAndInfiltrate )
     (void)world->issueSmart( plantSpy, sw::float3{ 11.5f, 0.0f, 21.5f }, plant, false );
     const int64 before = arrWallet[1].getBalance( world->getSettings()._listResource.front() );
     run( 45 );
-    SW_EXPECT_EQ( world->findUnit( other )->_owner, owner );
+    SW_EXPECT_EQUAL( world->findUnit( other )->_owner, owner );
     SW_EXPECT_TRUE( world->findUnit( other )->_listProduction.empty() );
     SW_EXPECT_TRUE( world->findUnit( engineer ) == nullptr );
-    SW_EXPECT_EQ( arrWallet[0].getBalance( world->getSettings()._listResource.front() ), before / 2 );
+    SW_EXPECT_EQUAL( arrWallet[0].getBalance( world->getSettings()._listResource.front() ), before / 2 );
     SW_EXPECT_TRUE( world->isLowPower( enemy ) );
     run( 90 );
     SW_EXPECT_TRUE( world->isLowPower( enemy ) == false );
@@ -1235,10 +1235,10 @@ SW_TEST_CASE( RTSSimulationTest, NavalUnitsSailOnWater )
     SW_REQUIRE_TRUE( world->findUnit( marine )->isContained() );
     (void)world->issueMove( ship, sw::float3{ 15.5f, 0.0f, 10.5f }, false );
     run( 100 );
-    SW_EXPECT_EQ( world->unloadAll( ship ), 0 ); // 호수 가운데에서는 못 내린다
+    SW_EXPECT_EQUAL( world->unloadAll( ship ), 0 ); // 호수 가운데에서는 못 내린다
     (void)world->issueMove( ship, sw::float3{ 23.5f, 0.0f, 10.5f }, false );
     run( 100 );
-    SW_EXPECT_EQ( world->unloadAll( ship ), 1 );
+    SW_EXPECT_EQUAL( world->unloadAll( ship ), 1 );
     SW_EXPECT_TRUE( world->findUnit( marine )->_position._x >= 24.0f );
 }
 
@@ -1267,13 +1267,13 @@ SW_TEST_CASE( RTSSimulationTest, ResourceListAndTrade )
     SW_REQUIRE_TRUE( world->tryFindTradeOffer( owner, sell, buy ) );
     SW_EXPECT_TRUE( sell == minerals );
     SW_EXPECT_TRUE( world->trade( market, minerals, crystal ) == sw::RTSCommandResult::Ok );
-    SW_EXPECT_EQ( wallet.getBalance( minerals ), int64( 150 ) );
-    SW_EXPECT_EQ( wallet.getBalance( crystal ), int64( 70 ) );
+    SW_EXPECT_EQUAL( wallet.getBalance( minerals ), int64( 150 ) );
+    SW_EXPECT_EQUAL( wallet.getBalance( crystal ), int64( 70 ) );
     SW_EXPECT_TRUE( world->trade( market, gas, crystal ) == sw::RTSCommandResult::NotEnoughResources );
     SW_EXPECT_TRUE( world->trade( market, minerals, minerals ) == sw::RTSCommandResult::CannotDo );
     SW_REQUIRE_TRUE( world->train( market, sw::hashed_string( "trooper" ) ) == sw::RTSCommandResult::Ok );
-    SW_EXPECT_EQ( wallet.getBalance( minerals ), int64( 100 ) );
-    SW_EXPECT_EQ( wallet.getBalance( crystal ), int64( 50 ) );
+    SW_EXPECT_EQUAL( wallet.getBalance( minerals ), int64( 100 ) );
+    SW_EXPECT_EQUAL( wallet.getBalance( crystal ), int64( 50 ) );
 }
 
 SW_TEST_FILE_END()
