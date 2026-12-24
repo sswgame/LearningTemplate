@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VFXEffectDef>
+	<_listEmitter>
+		<VFXEmitterDef _name="Impact" _texturePath="guid:78ba4104485d459baaf42739680f0c2e" _blendMode="Alpha" _loopMode="Loop" _maxParticles="2" _duration="0.8" _spawnRate="1.2750" _lifetimeMin="0.8" _lifetimeMax="0.8" _velocityMin="0, 0, 0" _velocityMax="0, 0, 0" _gravity="0, 0, 0">
+			<_sprite _subImageColumns="4" _subImageRows="4"/>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="4.5" _interpolation="Linear"/></_listKey></_sizeOverLife>
+		</VFXEmitterDef>
+	</_listEmitter>
+</VFXEffectDef>

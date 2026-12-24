@@ -1,0 +1,8 @@
+<AssetMeta _guid="ff5cae0a05484a26add0d0c971f87fd1" _source="lightning.png">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
+	</_listImportOverride>
+	<_listOutput>
+		<AssetImportOutput _name=".dds" _guid="39fd7618a54c42a9bd2fce1fa9018bad" />
+	</_listOutput>
+</AssetMeta>

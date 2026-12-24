@@ -83,4 +83,8 @@ Xelu controller-key-prompts 에는 콘솔 플랫폼 로고 그림이 들어 있�
 | PlayPug | simple-vector-ui-pack | https://playpug.itch.io/simple-vector-ui-pack | 손으로 받아야 함 — itch.io(무료분은 금액 0 흐름) |
 | BigSoundBank | 효과음 | https://bigsoundbank.com/ | 손으로 받아야 함 — 직접 요청을 403 으로 막고, 받으려면 계정이 필요. 라이선스 페이지(droit.html)는 CC0 · WTFPL · 퍼블릭 도메인을 함께 적어 받을 때 다시 볼 것 |
 | Abstraction | music-loop-bundle | https://tallbeard.itch.io/music-loop-bundle | 손으로 받아야 함 — itch.io |
+| Sprite Fusion(Pixel Frog) | tiny-swords | https://www.spritefusion.com/downloads/tilesets/tiny-swords.zip | 뺌 — 원작자 페이지(pixelfrog-assets.itch.io/tiny-swords)가 재배포를 금지한다(Sprite Fusion 의 CC0 표기와 어긋남) |
+| Sprite Fusion(Analog Studios) | four-seasons-platformer | https://www.spritefusion.com/downloads/tilesets/four-seasons-platformer.zip | 뺌 — 원작자 라이선스를 확인하지 못했다(원본으로 보이는 RottingPixels 페이지에도 CC0 표기 없음) |
+| Sprite Fusion(Ben Leggett) | retro-gameboy | https://www.spritefusion.com/downloads/tilesets/retro-gameboy.zip | 뺌 — 원작자 페이지에 라이선스 칸이 없다('free to use or edit' 문구뿐, 재배포 언급 없음) |
+| Quaternius(poly.pizza) | SWAT · Character Soldier | https://poly.pizza/m/Btfn3G5Xv4 | 뺌 — CC0 이지만 두 손 소총 자세 클립이 없다(조준 · 사격에서 왼손이 내려가 있다) |
 | FreePD | 음악 | https://freepd.com/ | 뺌 — 사이트가 닫힘("permanently closed"), 받을 곳 없음 |

@@ -1,0 +1,116 @@
+<TileMap name="dungeon_walls" width="8" height="17">
+	<tiles />
+	<warps />
+	<tileLayer tileSet="guid:a6f87300fcd34b338371a773c41e95c0">
+		<palette>
+			<b name="t1" />
+			<b name="t2" />
+			<b name="t3" />
+			<b name="t4" />
+			<b name="t5" />
+			<b name="t6" />
+			<b name="t9" />
+			<b name="t10" />
+			<b name="t11" />
+			<b name="t12" />
+			<b name="t13" />
+			<b name="t14" />
+			<b name="t17" />
+			<b name="t18" />
+			<b name="t19" />
+			<b name="t20" />
+			<b name="t21" />
+			<b name="t22" />
+			<b name="t25" />
+			<b name="t26" />
+			<b name="t27" />
+			<b name="t28" />
+			<b name="t29" />
+			<b name="t30" />
+			<b name="t33" />
+			<b name="t34" />
+			<b name="t35" />
+			<b name="t36" />
+			<b name="t37" />
+			<b name="t38" />
+			<b name="t41" />
+			<b name="t42" />
+			<b name="t43" />
+			<b name="t44" />
+			<b name="t45" />
+			<b name="t46" />
+			<b name="t49" />
+			<b name="t50" />
+			<b name="t51" />
+			<b name="t52" />
+			<b name="t53" />
+			<b name="t54" />
+			<b name="t61" />
+			<b name="t62" />
+			<b name="t66" />
+			<b name="t67" />
+			<b name="t70" />
+			<b name="t72" />
+			<b name="t73" />
+			<b name="t74" />
+			<b name="t75" />
+			<b name="t76" />
+			<b name="t77" />
+			<b name="t78" />
+			<b name="t80" />
+			<b name="t81" />
+			<b name="t82" />
+			<b name="t83" />
+			<b name="t84" />
+			<b name="t85" />
+			<b name="t88" />
+			<b name="t89" />
+			<b name="t90" />
+			<b name="t91" />
+			<b name="t92" />
+			<b name="t93" />
+			<b name="t97" />
+			<b name="t98" />
+			<b name="t99" />
+			<b name="t100" />
+			<b name="t101" />
+			<b name="t105" />
+			<b name="t106" />
+			<b name="t107" />
+			<b name="t108" />
+			<b name="t109" />
+			<b name="t110" />
+			<b name="t114" />
+			<b name="t115" />
+			<b name="t121" />
+			<b name="t122" />
+			<b name="t123" />
+			<b name="t124" />
+			<b name="t125" />
+			<b name="t126" />
+			<b name="t129" />
+			<b name="t130" />
+			<b name="t131" />
+			<b name="t132" />
+			<b name="t133" />
+			<b name="t134" />
+		</palette>
+		<cells>0 1 2 3 4 5 6 0
+0 7 8 9 10 11 12 0
+0 13 14 15 16 17 18 0
+0 19 20 21 22 23 24 0
+0 25 26 27 28 29 30 0
+0 31 32 33 34 35 36 0
+0 37 38 39 40 41 42 0
+0 0 0 0 0 43 44 0
+0 0 45 46 0 0 47 0
+48 49 50 51 52 53 54 0
+55 56 57 58 59 60 0 0
+61 62 63 64 65 66 0 0
+0 67 68 69 70 71 0 0
+0 72 73 74 75 76 77 0
+0 0 78 79 0 0 0 0
+0 80 81 82 83 84 85 0
+0 86 87 88 89 90 91 0</cells>
+	</tileLayer>
+</TileMap>

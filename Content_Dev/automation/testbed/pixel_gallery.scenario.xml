@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  픽셀 아트 전시장(game/maps/pixel_gallery): 타일맵 셋이 타일셋 오류 없이 서고, Sprite Fusion VFX 25 종이 모두 입자를 낸다.
+  첫 입자는 방출기의 한 주기(가장 긴 것 3.2 초) 뒤에 나므로 240 프레임을 먼저 흘린다. 실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.testbed.pixel_gallery" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/maps/pixel_gallery/pixel_gallery.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="240"/> <!-- 방출 주기(시간이 내용) -->
+	<Expect watch="VFX.ParticlesInBox" target="BlackHole" key="2.5 2.5 -1 4.5 4.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Blood" key="8.0 2.5 -1 10.0 4.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Bubbles" key="13.5 2.5 -1 15.5 4.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Embers" key="19.0 2.5 -1 21.0 4.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Energy" key="24.5 2.5 -1 26.5 4.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Explosion" key="30.0 2.5 -1 32.0 4.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="FallingLeaves" key="35.5 2.5 -1 37.5 4.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Fire" key="41.0 2.5 -1 43.0 4.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Fireflies" key="46.5 2.5 -1 48.5 4.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Fog" key="2.5 8.0 -1 4.5 10.0 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Heal" key="8.0 8.0 -1 10.0 10.0 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="HolyLight" key="13.5 8.0 -1 15.5 10.0 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Ice" key="19.0 8.0 -1 21.0 10.0 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Impact" key="24.5 8.0 -1 26.5 10.0 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Lightning" key="30.0 8.0 -1 32.0 10.0 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Movement" key="35.5 8.0 -1 37.5 10.0 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="MuzzleFlash" key="41.0 8.0 -1 43.0 10.0 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Pickup" key="46.5 8.0 -1 48.5 10.0 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Poison" key="2.5 13.5 -1 4.5 15.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="PowerUp" key="8.0 13.5 -1 10.0 15.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Rain" key="13.5 13.5 -1 15.5 15.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Shield" key="19.0 13.5 -1 21.0 15.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Slash" key="24.5 13.5 -1 26.5 15.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Snow" key="30.0 13.5 -1 32.0 15.5 1" atLeast="1"/>
+	<Expect watch="VFX.ParticlesInBox" target="Sparkle" key="35.5 13.5 -1 37.5 15.5 1" atLeast="1"/>
+	<ExpectLog id="TileMap.TileMapNoTile" count="0"/>
+	<ExpectLog id="TileMap.TileMapPaintsBrush" count="0"/>
+	<ExpectLog id="TileMap.TileSetNoBrush" count="0"/>
+	<Screenshot file="pixel_gallery.ppm"/>
+	<Pass/>
+</Scenario>

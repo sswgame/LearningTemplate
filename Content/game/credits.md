@@ -37,3 +37,70 @@
 - 테마파크 가장자리 나무 · 꽃 덤불(`maps/theme_park/park.scene.xml` 의 PropScatter)은 공용 Quaternius "Stylized Nature MegaKit" 의 구간 모델이다(출처는 `common/credits.md`).
 - 서부 평원(`maps/prairie.scene.xml`)의 선인장 · 울타리 · 말은 `raw/game/models/wild_west/` 의 모델이고(Farm Animals 라이선스 근거: 묶음의 `License.txt` 원문 "License: (Creative Commons Zero, CC0)"),
   땅 · 목장 · 기수는 아직 엔진 기본 도형과 색만 바꾼 머티리얼이다. 말 클립 이름에는 임포트가 `armature_` 접두어를 붙인다.
+
+## 픽셀 아트 전시장(2026-12-24 받음)
+
+`maps/pixel_gallery/` 가 쓴다. 타일셋 압축 주소는 `https://www.spritefusion.com/downloads/tilesets/<이름>.zip`, 라이선스는 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 이다. Sprite Fusion 상세 페이지의 `License: CC0` 를 원작자 페이지와 대조했다.
+
+| 파일(`raw/game/textures/sprite_fusion_tiles/`) | 원본 | 원작자 페이지 | PNG SHA-256 |
+| --- | --- | --- | --- |
+| `castle_terrain.png` | Pixel Frog — `castle.zip` 의 `castle-02.png` | <https://pixelfrog-assets.itch.io/kings-and-pigs> | `5cda6d4ee56a93dd5095941a37d178e4d117ea0cd38e567e190b6701c6bdcf68` |
+| `dungeon_walls.png` | Robert Norenberg(0x72) — `dungeon.zip` 의 `dungeon-02.png` | <https://0x72.itch.io/16x16-dungeon-tileset> | `ec4e9f53e609ebfb7bb76bd40923c47b492f20ca3877b3866b8d888101c896a7` |
+| `one_bit_platformer.png` | Kenney — `downloads/tilesets/1bit-platformer.png`(압축 주소 없음) | <https://www.spritefusion.com/tilesets/1bit-platformer> | `504b9fd59ea854157d10c5b67a61cfdcc7a3e9b88d9db03ea223479987257e07` |
+
+압축 SHA-256: `castle.zip` `c11c1904238c36e9e60a10e12a040f7e7999f942e3a3d4b786bbe7f8d027df03`, `dungeon.zip` `165e4776f581672449553b102d5269a9e5a4e37cc0ee3a07d4c7ac045608faa7`.
+
+VFX 25 종은 Sprite Fusion "Open Source Pixel Art VFX"(<https://www.spritefusion.com/pixel-art-vfx>, 만든 이 Hugo Duprez, MIT)다. 그림이 아니라 캔버스에 그리는 TypeScript 라서, 받은 코드(`https://www.spritefusion.com/downloads/pixel-art-vfx/<이름>.zip`)를 네트워크를 막은 헤드리스 브라우저에서 돌려 16 프레임(4x4) 시트 PNG 로 구웠다. 굽기 스크립트는 저장소에 두지 않는다. 파일은 `raw/game/textures/sprite_fusion_vfx/<이름의 - 를 _ 로>.png` 다.
+
+| 이름 | 압축 SHA-256 | 시트 SHA-256 |
+| --- | --- | --- |
+| `black-hole` | `ce56c19418fc13310393ad1999a2d3664fb3a3fb952039ad8c3823cebe4bc90e` | `287cf0c9c58e8e570e0469e991f1f51d0c771e65a091d85c3b110622b55424d2` |
+| `blood` | `d48e7de07f167171a66fe855be890a07817d8f89783fc71542fb94eaf7445558` | `db9d69bd062a3009f6333461ddaf7c8d6e44155edafc1da63f94ee7355fb3262` |
+| `bubbles` | `c7b8082e6026ab0ca54d54f1ebb359c3ab56a8c158ec299f55953ef2ea249ded` | `8c18fcb948ccb37727459f78fba209d58c10f227aeae6e4edce88fee7feb5617` |
+| `embers` | `2480135872b916fb6974eb0ac29609ad792a260efab54efc6539b5d76d95187c` | `db59973b7fe933ecb24e52ab281118054926ccfae97be9303b67266de645e397` |
+| `energy` | `2eb7f687a7e051c6dc85e92e516e8425408e27cb0013a7b3034a2ec6bf6906ce` | `b55be41936bd656216cd7df8f06c67af88d48081bd0e1046c27b2d9971affb77` |
+| `explosion` | `885d1373b4d61867bc4c30bb8a4d99ebf42a840afa919b0d0a354112df7f3507` | `68ecc03a961f73174ae77f70682fa87ac3513878a0e717d19f4ac0e5066bfc68` |
+| `falling-leaves` | `ad4ddd20c8682545b86532979c584365d846a3a324094165339c637b3ea0166d` | `1f4eefc2b837719bcf77d8168a2944cfd245e120034968507dd281398bfbe1df` |
+| `fire` | `6e0fd88fe17a831eddc596429dd017ab8604e4d8854d8c197749649266abc499` | `0eac7e095a583344a37330f875e5aeb2d421bace617cce41e04ca7e70f6438bd` |
+| `fireflies` | `6f7fe2a58d5e48a2061181627deb4a110db2b1ed7d771d7d8411b4be9eaef2b3` | `a624ec7ddf7d5e268d4a572e58e8d1d9c6af26f5e09e02590a51210eb5bccd4e` |
+| `fog` | `4a1333453982d6299619b8600a0a8e4b7bd230010e17881e26aa000e4eaa0f1b` | `5af5b6c0ddcd518cdcafafc6c44e91ee152c134b0dd1ad70d3661ca0ce0d5d7f` |
+| `heal` | `b5821d8ad528b24bb24eac145be19896d3389813b4b9167a7ce4d8b0635cace1` | `14cd28d0e554f9d77a2234bb551afa2bf4ada757453ce7d7125e52b1756612e9` |
+| `holy-light` | `5663c29324810d2eabf69648c071f3579b5bd32a99e4a003cc99d7b2d737fe4d` | `4f8e56e821a4df6ab4950ba87e8d4643fb0d16a96a1899285d5ae62008db7f15` |
+| `ice` | `85825b0f1a75e26ac2ad08594774dcd179351b8a7f690273ef6169ba023aba6b` | `5cbc4edfa652f2c64c552bcf1be4569dd808d5f6dbd29b8a2ec00890158bbd47` |
+| `impact` | `575761c59ee9a75012247eedfcda2544f6a711864647c1ba4439cc74a8f01336` | `48d5cd8978164c61c0f5ab0f4e1ef5774023edc20b1b9f4aa452903dbcedd4f4` |
+| `lightning` | `b276e77457cf8f087d7475ea6fa445537ede8ccf1893fb94490e6bb2adfc4fcf` | `89e8e6cc527730104d5a6090a255e8103b74469b5bf68a897040f605fe44117e` |
+| `movement` | `80c9a3768672bde5506bd7247d3d1b14ffb0e6d277b474047f649b132876bbb6` | `32721074ca47f9fa28eaa4906514b2db42cff28b8f72aad50dc7231c14bade06` |
+| `muzzle-flash` | `a12fd41a867a91bcea4246a14ffa32a8f92d4108a72351e04c6dd4bf28f6b9b3` | `b58bdb9bb67808a26759bf74a11dceb9599259d851d8046c4d347b85c34503e4` |
+| `pickup` | `7d400431a752ab9d4b407d34e6134b0982f3aa6c3d86592830c74ec46b9644f7` | `72f62db975e63afadb1d4ed2372bbfddec49964050569f7166e9cff92bbfc0f4` |
+| `poison` | `b5490e6d989d3a396c1059914e3e56e1f77af10c4be600dc6e23a480d5667d94` | `fd90c7ab8c2ef94b8f4690aeb27172592beeb76eee7a3d3473a026c220c367d9` |
+| `power-up` | `77e7339e3b7ea1873198794ea5bea43710656bd4aec378c6863853bd879b80fc` | `4def9bbdf8b6f61ee860f5d3d9a69103c822e704190b3e062b95bbe9e2a43929` |
+| `rain` | `b6a9c030532424a86a9d854c52dea5356eeeb3cf0338cfa2114832c7d95ce3fa` | `9507b02797ea81e22f794a54c9c3451bddc00e90cd8e7503e7c9c95df755c1e3` |
+| `shield` | `cd5c47e2e9ed61b5daf0a57c6d087d40129245cdb1346d62547e48b532495554` | `302f01a32dbc271ca92fcb3b2020810cc8fd825159777c8b10903c4b9a007354` |
+| `slash` | `fdb66187c1e4aa4f3cb1ae6c96e3af0db5246f2242d76fab4f11f8d65dd31142` | `502d02d00ae0d1a4eb3cf8f762c0edbd53f8121b204079fd0be84cb607d08b0e` |
+| `snow` | `edebe08f48d63e2fab2e8294520645dcb650cb6b902a13602c7e538968a97375` | `7fb64ccb4cbe2ff67b77953dc4221c2b0ce64cd41f42bfd455843fa098742b83` |
+| `sparkle` | `efaef91bf3ff87611257b3340fe8d58a0e06c845b87726f7c753c1441bd8a438` | `83808ae3fefe1f21b3860e855106f9995969e313ad7220b42fc3ccf0508e2c12` |
+
+MIT 고지(받은 파일 머리말과 MIT 본문):
+
+```text
+MIT License
+Copyright (c) 2026 Hugo Duprez
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
