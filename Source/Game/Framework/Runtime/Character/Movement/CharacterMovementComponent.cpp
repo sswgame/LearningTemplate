@@ -7,17 +7,25 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
+#include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/PhysicsSubsystem.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/ClimbZoneComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -29,6 +37,12 @@ namespace sw
             static constexpr float32 kMinFacingSpeed = 0.05f;
             /** @brief 몸 요가 이보다 덜 바뀌면 트랜스폼을 쓰지 않습니다(라디안). */
             static constexpr float32 kMinYawChange = 1.0e-5f;
+            /** @brief 왼손 접점을 받는 리그의 점 대상 이름입니다(`knight_traversal.rig.xml`). 넣는 쪽과 감시 값이 같이 읽는다. */
+            static const hashed_string& getLeftHandTarget()
+            {
+                static const hashed_string kName( "TraversalHandL" );
+                return kName;
+            }
 
             /** @brief @p current 를 @p target 으로 최대 @p maxDelta 만큼 옮긴 수평 속도입니다. */
             static float3 moveTowards( const float3& current, const float3& target, float32 maxDelta )
@@ -41,6 +55,66 @@ namespace sw
                 const float32 scale = maxDelta / length;
                 return float3{ current._x + deltaX * scale, 0.0f, current._z + deltaZ * scale };
             }
+
+            /** @brief 물리 씬의 광선을 이동 방식 계산의 세계로 보입니다. 제 오브젝트의 바디와 걷지 못하는 층은 보지 않는다. */
+            class SceneTraversalWorld final : public ITraversalWorld
+            {
+            public:
+                SceneTraversalWorld( const IPhysicsScene3D* pScene, uint64 ownerObjectID )
+                    : _pScene{ pScene }
+                    , _ownerObjectID{ ownerObjectID }
+                    , _layerMask{ PhysicsSubsystem::getGroundQueryLayerMask() }
+                {
+                }
+
+                [[nodiscard]] bool tryRaycast( const float3& origin, const float3& direction, float32 maxDistance, TraversalHit& outHit ) const override
+                {
+                    PhysicsQueryFilter filter{};
+                    filter._ignoreUserData = _ownerObjectID;
+                    filter._layerMask      = _layerMask;
+                    PhysicsCastHit3D hit{};
+                    if ( _pScene == nullptr || _pScene->raycast( origin, direction, maxDistance, filter, hit ) == false )
+                        return false;
+                    outHit = TraversalHit{ hit._point, hit._normal, hit._distance, hit._material };
+                    return true;
+                }
+
+            private:
+                const IPhysicsScene3D* _pScene;
+                uint64                 _ownerObjectID;
+                uint32                 _layerMask;
+            };
+
+            /** @brief 고정한 점(로프 · 벽 · 난간)에 기대는 방식인지입니다. 링크를 넘으면 놓는다. */
+            static bool isHolding( TraversalMode mode )
+            {
+                switch ( mode )
+                {
+                    case TraversalMode::ZoneClimb:
+                    case TraversalMode::Swing:
+                    case TraversalMode::Zip:
+                    case TraversalMode::WallRun:
+                    case TraversalMode::WallClimb:
+                    case TraversalMode::LedgeHang:
+                    case TraversalMode::Mantle:
+                    case TraversalMode::Vault:
+                    {
+                        return true;
+                    }
+                    case TraversalMode::None:
+                    case TraversalMode::FreeFall:
+                    case TraversalMode::Parachute:
+                    case TraversalMode::Glide:
+                    case TraversalMode::Slide:
+                    case TraversalMode::Ride:
+                    case TraversalMode::Grind:
+                    case TraversalMode::Fallen:
+                    {
+                        break;
+                    }
+                }
+                return false;
+            }
         };
     } // namespace
 } // namespace sw
@@ -52,8 +126,11 @@ namespace sw
         , _teleport{}
         , _sprintIndex{}
         , _jumpIndex{}
+        , _ropeIndex{}
+        , _zipIndex{}
+        , _slideIndex{}
+        , _rideIndex{}
         , _bNetDriven{ SW_FALSE }
-        , _bClimbing{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -71,11 +148,16 @@ namespace sw
     {
         _sprintIndex = PawnComponent::findOwnerButton( *this, _sprintButton );
         _jumpIndex   = PawnComponent::findOwnerButton( *this, _jumpButton );
+        _ropeIndex   = PawnComponent::findOwnerButton( *this, _ropeButton );
+        _zipIndex    = PawnComponent::findOwnerButton( *this, _zipButton );
+        _slideIndex  = PawnComponent::findOwnerButton( *this, _slideButton );
+        _rideIndex   = PawnComponent::findOwnerButton( *this, _rideButton );
     }
 
     void CharacterMovementComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
+        applyTraversalContacts( context.getDeltaTime().count() ); // 넷 걸음이 움직이는 몸(`_bNetDriven`)도 표시는 여기서 한다
         if ( _bNetDriven == SW_TRUE )
             return;
         GameObject&                   owner       = getOwner();
@@ -87,7 +169,7 @@ namespace sw
         if ( pController->isSuspended() )
         {
             _velocity  = float3{};
-            _bClimbing = false;
+            _traversal = CharacterTraversalState{};
             pController->setMoveVelocity( float3{} );
             pController->setVerticalMoveSpeed( 0.0f );
             return;
@@ -97,7 +179,7 @@ namespace sw
         {
             _velocity = float3{};
             _climbReleaseLeft.clear();
-            _bClimbing = false;
+            _traversal = CharacterTraversalState{};
         }
         // 이펙트의 이동 제약(둔화 배율 · 속박/기절 · 점프 차단) — 이동기는 이 한 곳에서 읽는다(`MovementConstraint`).
         CharacterMoveState state         = makeState( pController );
@@ -105,7 +187,7 @@ namespace sw
         const CharacterMotionInput input = advance( state, pPawn->getIntent(), MovementConstraint::read( owner ), *pController, context.getDeltaTime().count() );
         _velocity                        = state._velocity;
         _climbReleaseLeft                = state._climbReleaseLeft;
-        _bClimbing                       = state._bClimbing == SW_TRUE;
+        _traversal                       = state._traversal;
         pController->applyMotionInput( input );
         applyFacingYaw( state._facingYaw );
     }
@@ -116,6 +198,8 @@ namespace sw
         using Internal = CharacterPawnMovementComponentInternal;
         CharacterMotionInput input;
         if ( advanceClimb( inoutState, intent, constraint, deltaTime, input ) )
+            return input;
+        if ( advanceTraversal( inoutState, intent, constraint, controller, deltaTime, input ) )
             return input;
         // 목표 수평 속도 — 의도의 월드 이동(길이 1 이하) × 걸음 · 달리기 속도.
         const bool    bSwimming = inoutState._motion.getMovementMode() == CharacterMovementMode::Swimming;
@@ -155,10 +239,12 @@ namespace sw
     bool CharacterMovementComponent::advanceClimb( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint, float32 deltaTime,
                                                    CharacterMotionInput& outInput ) const
     {
-        const bool bWasClimbing = inoutState._bClimbing == SW_TRUE;
-        inoutState._bClimbing   = SW_FALSE;
+        const bool bWasClimbing = inoutState._traversal._mode == TraversalMode::ZoneClimb;
+        const bool bFree        = bWasClimbing || inoutState._traversal._mode == TraversalMode::None; // 로프 · 활강 중에는 구역을 잡지 않는다
+        if ( bWasClimbing )
+            inoutState._traversal._mode = TraversalMode::None;
         (void)inoutState._climbReleaseLeft.update( GameSeconds{ deltaTime } ); // 남았는지는 아래 isActive 로 본다
-        if ( inoutState._climbReleaseLeft.isActive() )
+        if ( inoutState._climbReleaseLeft.isActive() || bFree == false )
             return false;
         const GameObject&               owner    = getOwner();
         const GameObjectManager* const  pManager = findManager();
@@ -188,12 +274,112 @@ namespace sw
         const float3 along   = pZone->computeAxis() * ( climb * pZone->getClimbSpeed() );
         const float3 lateral = right * ( ( worldMove._x * right._x + worldMove._z * right._z ) * pZone->getLateralSpeed() );
         // 벽 쪽으로 미는 몫은 걷는 속도로 함께 민다 — 벽이 막는 동안은 붙어 있게 하고, 꼭대기에서는 발판 위로 걸어 나가게 한다. 밧줄은 뒤에 벽이 없어 밀면 놓친다.
-        const float3 toward     = pZone->isSwing() ? float3{} : facing * ( MathUtil::max( into, 0.0f ) * _walkSpeed );
-        outInput._climbVelocity = ( along + lateral + toward ) * constraint._speedScale;
-        outInput._bClimb        = SW_TRUE;
-        inoutState._bClimbing   = SW_TRUE;
-        inoutState._facingYaw   = turnToward( inoutState._facingYaw, OrientationUtil::computeYaw( facing ), deltaTime );
+        const float3 toward         = pZone->isSwing() ? float3{} : facing * ( MathUtil::max( into, 0.0f ) * _walkSpeed );
+        outInput._climbVelocity     = ( along + lateral + toward ) * constraint._speedScale;
+        outInput._bClimb            = SW_TRUE;
+        inoutState._traversal._mode = TraversalMode::ZoneClimb;
+        inoutState._facingYaw       = turnToward( inoutState._facingYaw, OrientationUtil::computeYaw( facing ), deltaTime );
         return true;
+    }
+
+    bool CharacterMovementComponent::advanceTraversal( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint,
+                                                       const CharacterControllerComponent& controller, float32 deltaTime, CharacterMotionInput& outInput ) const
+    {
+        const GameObjectManager* const pManager = findManager();
+        if ( pManager == nullptr )
+            return false;
+        const bool     bMoveBlocked = constraint._bMoveBlocked == SW_TRUE;
+        const bool     bJumpBlocked = constraint._bJumpBlocked == SW_TRUE;
+        TraversalInput input;
+        input._worldMove    = bMoveBlocked ? float3{} : intent.computeWorldMove();
+        input._localMove    = bMoveBlocked ? float2{ 0.0f, 0.0f } : intent._move;
+        input._yaw          = intent._controlYaw;
+        input._pitch        = intent._controlPitch;
+        input._bJumpPressed = bJumpBlocked == false && intent.wasTriggered( _jumpIndex );
+        input._bRopePressed = intent.wasTriggered( _ropeIndex );
+        input._bRopeHeld    = intent.isDown( _ropeIndex );
+        input._bZipPressed  = intent.wasTriggered( _zipIndex );
+        input._bSlideHeld   = intent.isDown( _slideIndex );
+        input._bRidePressed = intent.wasTriggered( _rideIndex );
+
+        // 몸은 상태(`_motion`)에서만 읽는다 — 되감아 다시 돌리는 걸음이 같은 답을 내야 한다.
+        const CharacterMotionState& motion = inoutState._motion;
+        const PhysicsFieldSample&   field  = controller.getPhysicsField();
+        TraversalBody               body;
+        body._position  = motion._position;
+        body._velocity  = motion._walkVelocity + motion._airVelocity + float3{ 0.0f, motion._verticalSpeed, 0.0f };
+        body._wind      = field._flowVelocity;
+        body._facingYaw = inoutState._facingYaw;
+        body._radius    = controller.getRadius();
+        body._friction  = field._friction;
+        body._gravity   = PhysicsSubsystem::getConfiguredGravityMagnitude();
+        body._jumpSpeed = _jumpSpeed;
+        body._walkSpeed = _walkSpeed;
+        body._bGrounded = motion._bGrounded == SW_TRUE;
+
+        const ScenePhysicsSubsystem&                                      physics = pManager->getSubsystem<ScenePhysicsSubsystem>();
+        const CharacterPawnMovementComponentInternal::SceneTraversalWorld world{ physics.findScene3D(), getOwner().getObjectID() };
+        const TraversalOutput                                             output = _traversalDef.step( world, input, body, inoutState._traversal, deltaTime );
+        if ( output._bDrive == false )
+            return false;
+        outInput._bDrive        = SW_TRUE;
+        outInput._driveVelocity = output._velocity;
+        if ( output._bFaceYaw )
+            inoutState._facingYaw = MathUtil::wrapAngle( output._facingYaw );
+        // 땅에서 방식을 끝내면(슬라이드 · 보드에서 내림) 걷는 속도가 그 운동량을 잇는다. 공중에서는 컨트롤러의 공중 관성이 잇는다.
+        const bool bLandedExit = inoutState._traversal._mode == TraversalMode::None && body._bGrounded && output._velocity._y <= 0.0f;
+        inoutState._velocity   = bLandedExit ? output._velocity.getHorizontal() : float3{};
+        return true;
+    }
+
+    string CharacterMovementComponent::describeTraversalMode() const
+    {
+        return string{ getEnumName( _traversal._mode ) };
+    }
+
+    void CharacterMovementComponent::applyTraversalContacts( float32 deltaTime )
+    {
+        using Internal                                  = CharacterPawnMovementComponentInternal;
+        PoseModifierComponent*              pModifier   = getOwner().getComponent<PoseModifierComponent>();
+        const CharacterControllerComponent* pController = getOwner().getComponent<CharacterControllerComponent>();
+        if ( pModifier == nullptr || pController == nullptr )
+            return;
+        // 상태는 지난 걸음의 것이다 — 벽 · 보드 접점은 몸을 따라가므로 이번 걸음만큼 앞당긴다.
+        float3 feet = pController->getMotionState()._position;
+        if ( _traversal._mode != TraversalMode::None )
+            feet += _traversal._velocity * deltaTime;
+        const TraversalContacts    contacts = _traversalDef.computeContacts( _traversal, feet, _facingYaw );
+        static const hashed_string kRightHandTarget( "TraversalHandR" );
+        static const hashed_string kLeftFootTarget( "TraversalFootL" );
+        static const hashed_string kRightFootTarget( "TraversalFootR" );
+        pModifier->setTargetPoint( Internal::getLeftHandTarget(), contacts._leftHand, contacts._bHands );
+        pModifier->setTargetPoint( kRightHandTarget, contacts._rightHand, contacts._bHands );
+        pModifier->setTargetPoint( kLeftFootTarget, contacts._leftFoot, contacts._bFeet );
+        pModifier->setTargetPoint( kRightFootTarget, contacts._rightFoot, contacts._bFeet );
+        if ( pModifier->isRigReady() )
+        {
+            const bool bRiding = _traversal._mode == TraversalMode::Ride || _traversal._mode == TraversalMode::Grind;
+            pModifier->getRigInstance().getBodyInput().setRideFootLift( bRiding ? _traversalDef._rideGear._footLift : 0.0f );
+        }
+    }
+
+    float32 CharacterMovementComponent::getTraversalHandContact() const
+    {
+        const PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();
+        return pModifier != nullptr ? pModifier->getTargetPointWeight( CharacterPawnMovementComponentInternal::getLeftHandTarget() ) : 0.0f;
+    }
+
+    float32 CharacterMovementComponent::getTraversalFootLift() const
+    {
+        const PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();
+        return pModifier != nullptr && pModifier->isRigReady() ? pModifier->getRigInstance().getBodyInput().getFootLift() : 0.0f;
+    }
+
+    void CharacterMovementComponent::onWorldOriginShifted( const float3& delta )
+    {
+        Component::onWorldOriginShifted( delta );
+        if ( _traversal._mode != TraversalMode::None )
+            _traversal._anchor += delta;
     }
 
     void CharacterMovementComponent::setFacingYaw( float32 facingYaw )
@@ -213,7 +399,9 @@ namespace sw
             return;
         const float3 velocity = link.mapDirection( _velocity );
         _velocity             = float3{ velocity._x, 0.0f, velocity._z };
-        _bClimbing            = false;
+        _traversal._velocity  = link.mapDirection( _traversal._velocity );
+        if ( CharacterPawnMovementComponentInternal::isHolding( _traversal._mode ) )
+            _traversal.release( Duration::zero() );
         setFacingYaw( link.mapYaw( _facingYaw ) );
     }
 
@@ -251,7 +439,7 @@ namespace sw
         state._velocity         = _velocity;
         state._climbReleaseLeft = _climbReleaseLeft;
         state._facingYaw        = MathUtil::wrapAngle( _facingYaw );
-        state._bClimbing        = _bClimbing ? SW_TRUE : SW_FALSE;
+        state._traversal        = _traversal;
         return state;
     }
 
@@ -259,7 +447,7 @@ namespace sw
     {
         _velocity                                 = state._velocity;
         _climbReleaseLeft                         = state._climbReleaseLeft;
-        _bClimbing                                = state._bClimbing == SW_TRUE;
+        _traversal                                = state._traversal;
         CharacterControllerComponent* pController = getOwner().getComponent<CharacterControllerComponent>();
         if ( pController != nullptr )
             pController->setMotionState( state._motion );

@@ -44,6 +44,7 @@ namespace sw
         Socket,   ///< 소켓(부모 본 + 로컬 변환)이다. 자기 유닛이면 본과 같고, 다른 유닛이면 그 유닛의 소켓 테이블로 찾는다.
         Object,   ///< 다른 GameObject 의 월드 변환이다(게임 스레드에서 프레임 시작에 기록한다).
         Trace,    ///< 접촉점이다. 준비 단계가 자기 본(`trace_from`)에서 광선을 쏘아 닿은 면(+ 법선 × `surface_offset`)이 대상이다(손을 벽 · 난간에).
+        Point,    ///< 호스트가 넣는 월드 점이다(`PoseModifierComponent::setTargetPoint` — 게임 규칙이 아는 손 · 발 자리). 켜고 끌 때 `blend_speed` 로 섞는다.
     };
 
     /**
@@ -82,12 +83,14 @@ namespace sw
         hashed_string _skeletalMesh{};
         PROPERTY( Name = "space" )
         hashed_string _space{};
+        PROPERTY( Name = "point" )
+        bool          _bHostPoint{ false };
         BoneTransform _offset{};
-        RigTraceDef   _trace{}; ///< `RigTargetKind::Trace` 일 때만 쓴다. 광선을 쏘는 본은 `_bone` 이다
+        RigTraceDef   _trace{}; ///< `RigTargetKind::Trace` 의 광선(쏘는 본은 `_bone`). `_blendSpeed` 는 `Point` 도 쓴다
         RigTargetKind _kind{ RigTargetKind::Bone };
 
-        /** @brief 다른 유닛이나 오브젝트를 따라가므로 호스트가 값을 넣어야 하는 대상인지 반환합니다. */
-        bool isExternal() const { return _kind == RigTargetKind::Object || _skeletalMesh.empty() == false; }
+        /** @brief 다른 유닛 · 오브젝트를 따라가거나 호스트 점이라 호스트가 값을 넣어야 하는 대상인지 반환합니다. */
+        bool isExternal() const { return _kind == RigTargetKind::Object || _kind == RigTargetKind::Point || _skeletalMesh.empty() == false; }
     };
 } // namespace sw
 
@@ -98,6 +101,7 @@ namespace sw
     {
         RigidTransform   _pose{};
         optional<uint32> _relativeBone{}; ///< 있으면 `_pose` 가 이 본 기준의 상대 변환이며, 평가할 때 현재 그 본에 적용한다.
+        float32          _weight{ 1.0f }; ///< IK 노드가 애니메이션 끝 본에서 대상으로 섞는 비율이다(`Point` 대상이 켜고 끌 때)
         uint8            _bValid{ SW_FALSE };
     };
 } // namespace sw

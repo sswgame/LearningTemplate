@@ -57,6 +57,8 @@
        시나리오 dev/automation/testbed/customize_heels. -->
   <ItemVisual id="heels_high"><BodyChannel name="Heel.Height" value="0.1" blend="Max"/></ItemVisual>
   <ItemVisual id="boots_low"><BodyChannel name="Heel.Height" value="0.03" blend="Max"/></ItemVisual>
+  <!-- 인라인 스케이트 — 바퀴 높이를 신발이 준다. 이것을 신고 타는 캐릭터는 탈것 장비(_rideGear)의 _footLift 를 0 으로 둔다(두 값은 더해진다). 시나리오 dev/automation/testbed/shooter_3d_shoes. -->
+  <ItemVisual id="skates_inline"><BodyChannel name="Heel.Height" value="0.09" blend="Max"/></ItemVisual>
   <ItemVisual id="helmet_skeleton" _base="helmet_knight">
     <Part name="Shell" prefab="guid:2e9cf7406dc866621fd2206e04ca469f"/>
   </ItemVisual>

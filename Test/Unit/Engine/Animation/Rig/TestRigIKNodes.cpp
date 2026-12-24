@@ -239,6 +239,23 @@ SW_TEST_CASE_F( RigIKTest, TwoBoneReachesAndKeepsSegmentLengths )
     SW_EXPECT_NEAR( position( kFootR )._y, 0.1f, 1.0e-4f ); // 다른 다리는 건드리지 않는다
 }
 
+// 점 대상(`point`)은 호스트 값이 없으면 노드가 쉬고, 값의 가중치만큼 애니메이션 끝 본에서 점으로 섞는다.
+SW_TEST_CASE_F( RigIKTest, PointTargetBlendsByTheHostWeight )
+{
+    SW_REQUIRE_TRUE( load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Contact" />)", R"(<item name="Contact" point="true" />)" ) );
+    const float3 animated = position( kFootL );
+    run();
+    SW_EXPECT_NEAR( ( position( kFootL ) - animated ).getLength(), 0.0f, 1.0e-4f );
+
+    RigTargetValue value{};
+    value._bValid         = SW_TRUE;
+    value._pose._position = animated + float3{ 0.0f, 0.2f, 0.2f };
+    value._weight         = 0.5f;
+    _instance.setExternalTarget( 3, value );
+    run();
+    SW_EXPECT_NEAR( ( position( kFootL ) - ( animated + float3{ 0.0f, 0.1f, 0.1f } ) ).getLength(), 0.0f, 1.0e-3f );
+}
+
 // LOD 등급이 `max_lod` 를 넘으면 노드 가중치가 페이드로 내려가 끝에 꺼지고(평가하지 않는다), 다시 켜지면 지금 값에서 이어 오른다. 기본 등급(0)은 켠 그대로다.
 SW_TEST_CASE_F( RigIKTest, NodeFadesOutAboveMaxLODAndBackIn )
 {

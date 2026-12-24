@@ -326,6 +326,23 @@ namespace sw
         resolveExternalTargets();
     }
 
+    void PoseModifierComponent::setTargetPoint( const hashed_string& targetName, const float3& worldPoint, bool bActive )
+    {
+        const optional<uint32> targetIndex = _instance.findTargetIndex( targetName );
+        if ( targetIndex.has_value() == false || *targetIndex >= _listExternal.size() )
+            return;
+        ExternalTarget& external = _listExternal[*targetIndex];
+        external._bPointActive   = bActive ? SW_TRUE : SW_FALSE;
+        if ( bActive )
+            external._point = worldPoint; // 놓는 동안은 마지막 점에서 섞어 나간다
+    }
+
+    float32 PoseModifierComponent::getTargetPointWeight( const hashed_string& targetName ) const
+    {
+        const optional<uint32> targetIndex = _instance.findTargetIndex( targetName );
+        return targetIndex.has_value() && *targetIndex < _listExternal.size() ? _listExternal[*targetIndex]._pointWeight : 0.0f;
+    }
+
     void PoseModifierComponent::setSocketTable( const ResolvedSocketTable* pTable, const vector<SkeletalMeshComponent*>& listUnitByIndex )
     {
         _pSocketTable = pTable;
@@ -584,6 +601,12 @@ namespace sw
                 external._spaceBone = spaceBone;
             }
 
+            if ( def._kind == RigTargetKind::Point )
+            {
+                external._bHostPoint = SW_TRUE;
+                continue;
+            }
+
             if ( def._kind == RigTargetKind::Object )
             {
                 GameObject* pObject = findObjectByName( def._object );
@@ -711,6 +734,23 @@ namespace sw
         for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( _listExternal.size() ); ++targetIndex )
         {
             ExternalTarget& external = _listExternal[targetIndex];
+            if ( external._bHostPoint == SW_TRUE )
+            {
+                const float32 blendSpeed = _instance.getTargetDef( targetIndex )._trace._blendSpeed;
+                const float32 goal       = external._bPointActive == SW_TRUE ? 1.0f : 0.0f;
+                external._pointWeight    = blendSpeed > 0.0f ? MathUtil::moveToward( external._pointWeight, goal, blendSpeed * MathUtil::max( context._deltaSeconds, 0.0f ) ) : goal;
+                RigTargetValue value{};
+                if ( external._pointWeight > 0.0f )
+                {
+                    BoneTransform point{};
+                    point._translation = external._point;
+                    value._bValid      = SW_TRUE;
+                    value._pose        = PoseModifierComponentInternal::decomposeRigid( external._socketLocal.toMatrix() * point.toMatrix() * modelFromWorld ); // 대상의 translation = 접점에서 끝 본까지(발목 높이)
+                    value._weight      = external._pointWeight;
+                }
+                _instance.setExternalTarget( targetIndex, value );
+                continue;
+            }
             if ( external._bBound == SW_FALSE || pManager == nullptr )
                 continue;
             float4x4 targetInModel{};

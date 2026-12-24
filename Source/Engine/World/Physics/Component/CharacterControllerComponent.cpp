@@ -34,6 +34,7 @@ namespace sw
         , _reportedMoveScale{ 1.0f }
         , _frameField{}
         , _frameClimbVelocity{}
+        , _frameDriveVelocity{}
         , _queuedStepVelocity{}
         , _queuedStepSeconds{ 0.0f }
         , _previousPosition{}
@@ -46,6 +47,7 @@ namespace sw
         , _motionDisplayAlpha{ 1.0f }
         , _bFrameClimb{ SW_FALSE }
         , _bStepClimb{ SW_FALSE }
+        , _bFrameDrive{ SW_FALSE }
         , _bManualSimulation{ SW_FALSE }
         , _bInnerBody{ SW_TRUE }
         , _bGrounded{ SW_FALSE }
@@ -259,17 +261,22 @@ namespace sw
         PhysicsFieldSample field{};
         float3             climbVelocity{};
         bool               bClimb = false;
+        float3             driveVelocity{};
+        bool               bDrive = false;
         float3             surfaceVelocity{};
         float32            moveScale = 1.0f;
         float3             rootMotion{};
         const bool         bManual = _bManualSimulation == SW_TRUE;
-        _commandSlot.edit( [&field, &climbVelocity, &bClimb, &surfaceVelocity, &moveScale, &rootMotion, bManual]( CharacterCommand3D& command )
+        _commandSlot.edit( [&field, &climbVelocity, &bClimb, &driveVelocity, &bDrive, &surfaceVelocity, &moveScale, &rootMotion, bManual]( CharacterCommand3D& command )
         {
             field                  = command._pendingField;
             command._pendingField  = PhysicsFieldSample{};
             climbVelocity          = command._pendingClimbVelocity;
             bClimb                 = command._bPendingClimb;
             command._bPendingClimb = false;
+            driveVelocity          = command._pendingDriveVelocity;
+            bDrive                 = command._bPendingDrive;
+            command._bPendingDrive = false;
             if ( bManual == false )
                 return;
             // 손으로 돌리는 걸음은 프레임과 걸음 크기가 다르다 — 면 속도 · 이동 계수 · 루트 모션도 필드처럼 프레임마다 옮겨 두고 걸음이 그 값을 쓴다(걸음 없는 프레임에 쌓이지 않게).
@@ -286,6 +293,8 @@ namespace sw
         _frameField         = field;
         _frameClimbVelocity = climbVelocity;
         _bFrameClimb        = bClimb ? SW_TRUE : SW_FALSE;
+        _frameDriveVelocity = driveVelocity;
+        _bFrameDrive        = bDrive ? SW_TRUE : SW_FALSE;
         if ( bManual )
         {
             const float32 frameSeconds = context.getFrameDeltaTime().count();
@@ -466,6 +475,17 @@ namespace sw
             moveVelocity   = float3{ _frameClimbVelocity._x, 0.0f, _frameClimbVelocity._z };
             _verticalSpeed = _frameClimbVelocity._y;
         }
+        // 이동기 지정 속도: 걷기 · 필드 없이 준 속도만 쓴다. 공중 관성 · 수직 속도에 넣어 두므로 그 상태를 놓으면 운동량이 그대로 이어진다(두 칸은 복제 상태다).
+        const bool bImpulse = bLaunched || jumpSpeed > 0.0f;
+        const bool bDrive   = _bFrameDrive == SW_TRUE && bImpulse == false;
+        if ( bDrive && bClimb == false )
+        {
+            _walkVelocity  = float3{};
+            _fieldVelocity = float3{};
+            _airVelocity   = float3{ _frameDriveVelocity._x, 0.0f, _frameDriveVelocity._z };
+            _verticalSpeed = _frameDriveVelocity._y;
+            moveVelocity   = _airVelocity + _frameSurfaceVelocity;
+        }
         return float3{ moveVelocity._x, _verticalSpeed, moveVelocity._z };
     }
 
@@ -606,6 +626,8 @@ namespace sw
             command._pendingLaunch = input._launchVelocity;
         _bFrameClimb             = input._bClimb;
         _frameClimbVelocity      = input._climbVelocity;
+        _bFrameDrive             = input._bDrive;
+        _frameDriveVelocity      = input._driveVelocity;
         _queuedStepVelocity      = beginStep( command, MathUtil::min( _frameMoveScale, MathUtil::max( input._moveScale, 0.0f ) ), pScene->getGravity()._y, deltaTime );
         _frameRootMotionVelocity = frameRootMotion;
         _state                   = pass == CharacterMotionPass::Live ? pScene->moveCharacter( _character, _queuedStepVelocity, deltaTime )
@@ -629,6 +651,11 @@ namespace sw
             {
                 command._pendingClimbVelocity = input._climbVelocity;
                 command._bPendingClimb        = true;
+            }
+            if ( input._bDrive == SW_TRUE )
+            {
+                command._pendingDriveVelocity = input._driveVelocity;
+                command._bPendingDrive        = true;
             }
         } );
     }

@@ -447,7 +447,6 @@
     "Source/Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureDungeonCatalog.cpp": {"integer": 1},
     "Source/Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpot.cpp": {"hex": 1},
     "Source/Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleMatch.cpp": {"minus-one": 2, "integer": 1, "hex": 1},
-    "Source/Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleSkydiver.cpp": {"float": 2},
     "Source/Game/Framework/Kits/Genre/Action/Fighting/FightingMatch.cpp": {"minus-one": 1, "float": 4},
     "Source/Game/Framework/Kits/Genre/Action/MechArena/MechArenaSimulation.cpp": {"minus-one": 2, "float": 2, "integer": 2},
     "Source/Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDeathRestState.cpp": {"hex": 1},
