@@ -686,17 +686,17 @@ SW_TEST_CASE_F( WesternHorseTest, CareDoesOneThingAndCannotBeFarmed )
 
     SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( sw::WesternHorse::kBrushActivity ) ); // 코어가 가득 차 먹이지 않고, 첫 손질은 바로 된다
     SW_EXPECT_NEAR( 15.0f, _horse.getBondExperience(), kWesternTolerance );
-    SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( "" ) ); // 손질 대기 중이고 코어도 가득
+    SW_EXPECT_TRUE( careOnce( _horse, "apple" ).empty() ); // 손질 대기 중이고 코어도 가득
     SW_EXPECT_NEAR( 15.0f, _horse.getBondExperience(), kWesternTolerance );
 
     _horse.update( sw::GameSeconds{ 0.0f }, 5.0f );                          // 코어 둘이 2 × 5 줄어 90, 손질은 아직 대기(6 시간)
-    SW_EXPECT_TRUE( careOnce( _horse, "nothing" ) == sw::hashed_string( "" ) ); // 모르는 먹이는 먹이지 않는다
+    SW_EXPECT_TRUE( careOnce( _horse, "nothing" ).empty() ); // 모르는 먹이는 먹이지 않는다
     SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( sw::WesternHorse::kFeedActivity ) );
     SW_EXPECT_NEAR( 95.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
     SW_EXPECT_NEAR( 25.0f, _horse.getBondExperience(), kWesternTolerance );
     SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( sw::WesternHorse::kFeedActivity ) );
     SW_EXPECT_NEAR( 100.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
-    SW_EXPECT_TRUE( careOnce( _horse, "apple" ) == sw::hashed_string( "" ) ); // 한 몫(5)이 남은 칸(0)에 들어가지 않는다
+    SW_EXPECT_TRUE( careOnce( _horse, "apple" ).empty() ); // 한 몫(5)이 남은 칸(0)에 들어가지 않는다
     SW_EXPECT_NEAR( 100.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
 
     sw::WesternHorse spooked = requireHorse( _catalog, _items, "steady", 3 );
