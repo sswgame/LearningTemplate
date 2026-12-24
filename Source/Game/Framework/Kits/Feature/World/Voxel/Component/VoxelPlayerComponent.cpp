@@ -249,22 +249,6 @@ namespace sw
         return true;
     }
 
-    optional<float32> VoxelPlayerComponent::findControlPitch() const
-    {
-        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr )
-            return nullopt;
-        return pPawn->getIntent()._controlPitch;
-    }
-
-    optional<float32> VoxelPlayerComponent::findControlYaw() const
-    {
-        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr )
-            return nullopt;
-        return pPawn->getIntent()._controlYaw;
-    }
-
     optional<PawnControllerKind> VoxelPlayerComponent::findControllerKind() const
     {
         return ControlSystem::findControllerKind( getOwner().getComponent<PawnComponent>() );

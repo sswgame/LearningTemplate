@@ -90,7 +90,10 @@ namespace sw
         /** @brief 작업대 곁에서 무기 개조를 시작합니다. 손질하는 시간이 지나면 끝납니다. */
         [[nodiscard]] FUNCTION( DevCommand = "cine.mod", Tooltip = "Start a weapon modification at the workbench" ) bool modifyWeapon( const hashed_string& recipeID );
 
-        /** @brief 마이크를 켜고(1) 끕니다(0). 장치가 없으면 false 입니다. */
+        /** @brief 플레이어 동의와 연령 제한이 모두 마이크를 허용하는지입니다. */
+        FUNCTION( Watch = "Cine.MicrophoneAllowed", Tooltip = "Consent setting and age rating both allow the microphone" )
+        bool canUseMicrophone() const;
+        /** @brief 마이크를 켜고(1) 끕니다(0). 허용되지 않거나 장치가 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "cine.mic", Tooltip = "Open (1) or close (0) the microphone for breath input" ) bool useMicrophone( float32 on );
         /** @brief 마이크 대신 쓸 입김 세기입니다. 0 이면 마이크를 읽습니다(장치 없는 시나리오가 씁니다). */
         FUNCTION( DevCommand = "cine.breath", Tooltip = "Feed a breath level instead of the microphone; 0 reads the microphone" )

@@ -41,6 +41,7 @@
 		<entry source="Aim" text="조준" />
 		<entry source="Alias" text="별칭" />
 		<entry source="Already used by" text="이미 사용 중:" />
+		<entry source="Always" text="항상" />
 		<entry source="Ambient Occlusion" text="앰비언트 오클루전" />
 		<entry source="Ambient Volume" text="환경음 음량" />
 		<entry source="Amount" text="양" />
@@ -241,6 +242,8 @@
 		<entry source="Graphics" text="그래픽" />
 		<entry source="Graphics Quality" text="그래픽 품질" />
 		<entry source="Groups" text="묶음" />
+		<entry source="Gyro Aiming" text="자이로 조준" />
+		<entry source="Gyro Sensitivity" text="자이로 감도" />
 		<entry source="HDR" text="HDR" />
 		<entry source="HDR Paper White" text="HDR 페이퍼 화이트" />
 		<entry source="HDR Peak Brightness" text="HDR 최대 밝기" />
@@ -286,6 +289,8 @@
 		<entry source="LOD Level" text="LOD 단계" />
 		<entry source="Language" text="언어" />
 		<entry source="Leave Minigame" text="미니게임 나가기" />
+		<entry source="Let the game listen for breath input. Sound is not saved or sent."
+		       text="게임이 입김 입력을 듣도록 허용합니다. 소리는 저장하거나 보내지 않습니다." />
 		<entry source="Lift sanction" text="제재 풀기" />
 		<entry source="Light Complexity" text="조명 복잡도" />
 		<entry source="Light at the eye" text="눈에 닿는 빛" />
@@ -336,6 +341,7 @@
 		<entry source="Message was blocked by the word filter"
 		       text="단어 거르기에 걸려 메시지를 보내지 못했습니다" />
 		<entry source="Metallic" text="금속성" />
+		<entry source="Microphone Input" text="마이크 입력" />
 		<entry source="Mipmaps" text="밉맵" />
 		<entry source="Mirror" text="대칭" />
 		<entry source="Mirror bone" text="뼈 대칭" />
@@ -758,6 +764,7 @@
 		       text="이 키가 곡선의 시간 축에서 놓인 위치입니다. 이웃한 키 사이에만 둘 수 있습니다." />
 		<entry source="Which screen corner the Debug HUD is anchored to."
 		       text="디버그 HUD 를 붙여 둘 화면 모서리입니다." />
+		<entry source="While Aiming" text="조준하는 동안" />
 		<entry source="Why does it look like this? (rules)" text="왜 이렇게 보이나(규칙)" />
 		<entry source="Why this activity now" text="지금 왜 이 행동인가" />
 		<entry source="Window Mode" text="창 모드" />

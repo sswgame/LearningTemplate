@@ -103,6 +103,12 @@ namespace sw
         return isRuleOn( pManager, s_bloodRule );
     }
 
+    bool ContentRulesComponent::isMicrophoneAllowed( const GameObjectManager* pManager )
+    {
+        static const hashed_string s_microphoneRule( "content.microphone" );
+        return readRule( pManager, s_microphoneRule ).value_or( 0 ) != 0;
+    }
+
     const ContentRuleDef* ContentRulesComponent::findRule( const hashed_string& id ) const
     {
         for ( const ContentRuleDef& rule : getRules() )
