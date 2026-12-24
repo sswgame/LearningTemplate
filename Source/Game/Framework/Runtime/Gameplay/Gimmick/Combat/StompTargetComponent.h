@@ -14,7 +14,7 @@ namespace sw
 {
     /**
      * @class StompTargetComponent
-     * @brief 한 번 밟히면 같은 오브젝트의 메시를 끕니다. 서버가 판정합니다.
+     * @brief 한 번 밟히면 같은 오브젝트의 몸(메시 · 콜라이더)을 끕니다. 볼륨은 머리 위에 얇게 둡니다. 서버가 판정합니다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Stomp Target", Tooltip = "Defeated when a falling body lands on it; the stomper bounces" )
     class SW_GAME_API StompTargetComponent : public TriggerComponent

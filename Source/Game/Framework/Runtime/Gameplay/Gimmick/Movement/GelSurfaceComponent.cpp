@@ -35,16 +35,16 @@ namespace sw
         GameObjectManager* const  pManager = findMutableManager();
         GameObject* const         pTarget  = pManager != nullptr ? pManager->resolveGameObject( activator.getHandle() ) : nullptr;
         RigidBodyComponent* const pBody    = pTarget != nullptr ? pTarget->getComponent<RigidBodyComponent>() : nullptr;
-        // shortcut: 캐릭터(플레이어 몸)는 반발만 듣는다. 가속 젤은 발 밑에 있는 동안의 이동 속도 배율이 캐릭터 조종기에 생기면 붙인다.
+        // shortcut: 캐릭터(플레이어 몸)는 반발만 듣는다. 가속 젤은 안에 있는 동안 걸음마다 면 속도를 줘야 해서, 안에 있는 캐릭터를 세는 일이 붙을 때 더한다.
         CharacterControllerComponent* const pCharacter = pTarget != nullptr && _kind == GelKind::Repulsion ? pTarget->getComponent<CharacterControllerComponent>() : nullptr;
         if ( pBody == nullptr && pCharacter == nullptr )
             return false;
-        const float3 incoming = pBody != nullptr ? pBody->getLinearVelocity() : pCharacter->getRequestedMoveVelocity();
+        const float3 incoming = pBody != nullptr ? pBody->getLinearVelocity() : pCharacter->getVelocity();
         const float3 velocity = computeVelocity( _kind, incoming, float3{ _normal }.normalize(), _speed );
         if ( pBody != nullptr )
             pBody->setLinearVelocity( velocity );
         else
-            pCharacter->launch( velocity );
+            pCharacter->launch( velocity - pCharacter->getRequestedMoveVelocity() ); // 발사는 걷는 속도에 더해진다
         _exitSpeed = velocity.getLength();
         ++_applyCount;
         return true;
