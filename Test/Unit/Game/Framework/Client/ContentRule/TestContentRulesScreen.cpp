@@ -3,6 +3,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "Game/Framework/Client/ContentRule/ContentRulesScreenComponent.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
@@ -32,6 +33,30 @@ SW_TEST_CASE( ContentRulesScreenTest, RuleRowsArePressableWithAuthority )
     SW_REQUIRE_EQUAL( size_t( 1 ), listRow.size() );
     SW_EXPECT_TRUE( listRow[0]._verb != 0 );
     SW_EXPECT_TRUE( listRow[0]._bEnabled );
+}
+
+/** @brief [ContentRulesScreenTest] 서버의 월드(클라이언트 사본)에서는 줄이 잠기고 눌러도 값이 그대로다 */
+SW_TEST_CASE( ContentRulesScreenTest, RuleRowsAreLockedWithoutAuthority )
+{
+    GameObjectManager      manager;
+    GameObject* const      pObject = manager.createGameObject( hashed_string( "Rules" ) );
+    ContentRulesComponent* pRules  = pObject->addComponent<ContentRulesComponent>();
+    SW_REQUIRE_NOT_NULL( pRules );
+    ContentRulesScreenComponent* const pScreen = pObject->addComponent<ContentRulesScreenComponent>();
+    SW_REQUIRE_NOT_NULL( pScreen );
+    ContentRuleDef rule;
+    rule._id       = hashed_string( "auto_play" );
+    rule._maxValue = 1;
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
+    manager.getSubsystem<SceneNetLinkSubsystem>().markServerWorld();
+
+    vector<PanelRow> listRow;
+    pScreen->buildRows( listRow );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRow.size() );
+    SW_EXPECT_TRUE( listRow[0]._bEnabled == false );
+    const int32 before = pRules->getChosenValue( pRules->getRules()[0] );
+    SW_EXPECT_TRUE( pScreen->pickRuleRow( 0 ) == false );
+    SW_EXPECT_EQUAL( before, pRules->getChosenValue( pRules->getRules()[0] ) );
 }
 
 SW_TEST_FILE_END()

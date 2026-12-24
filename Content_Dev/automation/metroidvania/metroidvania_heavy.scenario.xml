@@ -25,5 +25,10 @@
 	<Release slot="Key.L"/>
 	<WaitUntil watch="Metroidvania.ChargedSwings" equals="1" timeoutFrames="30"/>
 	<WaitUntil watch="Metroidvania.Currency" equals="5" timeoutFrames="30"/>
+	<!-- death_penalty 0: 죽었다 살아나도 통화가 남는다(벌칙을 읽는 코드가 없으면 0) -->
+	<DevCommand line="exec MetroidvaniaGameMode killPlayer"/>
+	<WaitUntil watch="Metroidvania.Phase" is="Dead" timeoutFrames="30"/>
+	<WaitUntil watch="Metroidvania.Phase" is="Explore" timeoutFrames="600"/>
+	<Expect watch="Metroidvania.Currency" equals="5"/>
 	<Pass/>
 </Scenario>

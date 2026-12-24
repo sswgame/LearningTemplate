@@ -657,8 +657,11 @@ namespace sw
         return listScale[MathUtil::min( static_cast<size_t>( *value ), listScale.size() - 1 )];
     }
 
-    void MetroidvaniaGameModeComponent::killPlayer()
+    bool MetroidvaniaGameModeComponent::killPlayer()
     {
+        const bool bInExplorePhase = isStarted() && _phase == MetroidvaniaPhase::Explore; // 콘솔 exec 는 판 밖에서도 부른다
+        if ( bInExplorePhase == false )
+            return false;
         // 죽음은 시체 · 되살아날 곳 · 물약 · 적 부활을 한 번에 정하고 체력을 되살린다(키트 계약) — 몸은 기다린 뒤 세운다.
         MetroidvaniaRun&           run = requireRun();
         static const hashed_string s_deathPenaltyRule( "death_penalty" );
@@ -669,6 +672,7 @@ namespace sw
         _respawnDelay.start( _respawnDelayDuration );
         _heavyCharge.clear();
         _bChargingHeavy = SW_FALSE; // 모으던 강공은 부활 뒤에 나가지 않는다
+        return true;
     }
 
     void MetroidvaniaGameModeComponent::respawnPlayer()
@@ -689,7 +693,7 @@ namespace sw
             run._player.getHealthMachine().kill();
         if ( run._player.getHealthMachine().isAlive() == false )
         {
-            killPlayer();
+            (void)killPlayer();
             return;
         }
         run._player.getHealthMachine().discardEvents();
