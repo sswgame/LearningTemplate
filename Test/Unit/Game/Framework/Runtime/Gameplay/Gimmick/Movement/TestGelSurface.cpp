@@ -17,6 +17,14 @@ SW_TEST_CASE( GelSurfaceTest, SpeedRaisesOnlyAlongTheSurface )
     SW_EXPECT_EQUAL( 12.0f, sw::GelSurfaceComponent::computeVelocity( sw::GelKind::Speed, sw::float3{ 12.0f, 0.0f, 0.0f }, up, 10.0f )._x );
 }
 
+SW_TEST_CASE( GelSurfaceTest, WalkingIntentIsBoostedToTheGelSpeed )
+{
+    const sw::float3 up{ 0.0f, 1.0f, 0.0f };
+    const sw::float3 walking{ 0.0f, 0.0f, 4.0f };
+    SW_EXPECT_EQUAL( 10.0f, sw::GelSurfaceComponent::computeVelocity( sw::GelKind::Speed, walking, up, 10.0f )._z );
+    SW_EXPECT_EQUAL( 0.0f, sw::GelSurfaceComponent::computeVelocity( sw::GelKind::Speed, sw::float3{}, up, 10.0f )._z ); // 서 있으면 밀지 않는다
+}
+
 SW_TEST_CASE( GelSurfaceTest, RepulsionKeepsTheHigherFallSpeed )
 {
     const sw::float3 up{ 0.0f, 1.0f, 0.0f };

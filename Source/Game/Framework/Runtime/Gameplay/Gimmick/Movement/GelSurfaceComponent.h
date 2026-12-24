@@ -5,10 +5,12 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -23,7 +25,8 @@ namespace sw
 
     /**
      * @class GelSurfaceComponent
-     * @brief 젤이 칠해진 볼륨 하나입니다. 같은 오브젝트의 트리거 강체에 들어온 동적 강체에만 듭니다. 서버가 판정합니다.
+     * @brief 젤이 칠해진 볼륨 하나입니다. 같은 오브젝트의 트리거 강체에 들어온 동적 강체와 캐릭터에 듭니다. 서버가 판정합니다.
+     * @details 가속 젤 위의 캐릭터는 안에 있는 동안 틱마다 걷는 방향으로 면 속도를 더 받는다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Gel Surface", Tooltip = "Painted surface: speeds up or bounces the rigid bodies that enter" )
     class SW_GAME_API GelSurfaceComponent : public TriggerComponent
@@ -34,6 +37,8 @@ namespace sw
         explicit GelSurfaceComponent( GameObject& owner );
         ~GelSurfaceComponent() override = default;
 
+        void onTick( TickContext& context ) override;
+
         /**
          * @brief 젤을 지난 속도입니다. @p normal 은 단위 벡터입니다.
          * @details 가속은 면에 나란한 성분만 @p speed 까지 늘린다(이미 빠르면 그대로, 멈춰 있으면 방향이 없어 그대로). 반발은 법선 성분을 바깥으로 뒤집고
@@ -43,6 +48,11 @@ namespace sw
 
     protected:
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
+        void               onBodyExited( const GameObject& other ) override;
+
+    private:
+        /** @brief 가속 젤 위의 캐릭터에 면 속도를 더합니다(게임 스레드, 틱 밖). */
+        void boostRiders();
 
     private:
         PROPERTY( Category = "Gel", DisplayName = "Kind" )
@@ -56,5 +66,7 @@ namespace sw
         int32 _applyCount{ 0 };
         PROPERTY( RuntimeState, Category = "Gel", DisplayName = "Exit Speed", Tooltip = "Runtime, speed given to the last body" )
         float32 _exitSpeed{ 0.0f };
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listRider; ///< 가속 젤 안에 있는 캐릭터
     };
 } // namespace sw

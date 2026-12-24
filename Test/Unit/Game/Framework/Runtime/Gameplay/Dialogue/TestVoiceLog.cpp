@@ -17,7 +17,7 @@ SW_TEST_CASE( VoiceLogTest, PlayCountsEveryReplayWithoutSubtitleSink )
 
     pLog->play();
     pLog->play();
-    SW_EXPECT_EQ( pLog->getPlayCount(), 2u );
+    SW_EXPECT_EQUAL( 2u, pLog->getPlayCount() );
 }
 
 SW_TEST_FILE_END()
