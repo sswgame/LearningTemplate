@@ -288,6 +288,9 @@ namespace sw
     SW_AUTOMATION_WATCH( hubOnlineGuildApplications, "Hub.OnlineGuildApplications", "Join applications the own guild can answer", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getApplicationCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildFunds, "Hub.OnlineGuildFunds", "Funds of the own guild", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getFunds>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildStorage, "Hub.OnlineGuildStorage", "Amount held in the own guild storage", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getStorageAmount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildEndedWars, "Hub.OnlineGuildEndedWars", "Own base wars past their end that are not read again yet", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::countEndedWars>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildWarScore, "Hub.OnlineGuildWarScore", "Score of the own side in the base wars", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getWarScore>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineGuildOpenCount, "Hub.OnlineGuildOpenCount", "Open guilds the guild browse lists", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getOpenGuildCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildBuffs, "Hub.OnlineGuildBuffs", "Active buffs of the own guild", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::countActiveBuffs>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildBases, "Hub.OnlineGuildBases", "Bases the own guild holds", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::countOwnedBases>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildWars, "Hub.OnlineGuildWars", "Base wars the own guild takes part in", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::countWars>, Simulation );

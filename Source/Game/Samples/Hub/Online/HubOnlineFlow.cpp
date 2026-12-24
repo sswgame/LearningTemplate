@@ -630,6 +630,7 @@ namespace sw
             _shownFriendRevision = _friends.getRevision();
             SW_LOG_INFO_ID( "Hub.FriendList", "[Hub] friend list: %# friends, %# pending requests", static_cast<uint32>( _friends.getEntries().size() ), _friends.getPendingRequestCount() );
         }
+        _guildModel.setAccountID( session.get<AccountClient>().getIdentity()._accountID );
         TradeClient* const pTrade = session.find<TradeClient>();
         if ( pTrade == nullptr )
             return;

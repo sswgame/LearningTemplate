@@ -55,8 +55,7 @@ namespace sw
         FUNCTION( Watch = "Hub.OnlinePanelRows", Tooltip = "Rows of the online counter as last built" )
         int32 countPanelRows() const { return static_cast<int32>( _listRow.size() ); }
 
-    private:
-        /** @brief 줄을 눌렀을 때 내는 요청입니다. */
+        /** @brief 줄을 눌렀을 때 내는 요청입니다. `pickAction` 이 이 이름을 받습니다(생성 코드가 이름을 등록해 public 이다). */
         ENUM()
         enum class Verb : uint8
         {
@@ -87,6 +86,7 @@ namespace sw
             GuildBase
         };
 
+    private:
         void handleUsed( const GameObject& user );
         void buildRows( vector<PanelRow>& outListRow );
         void handleRow( int32 row );

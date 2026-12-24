@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
+#include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
@@ -18,6 +19,8 @@ namespace sw
     public:
         HubGuildModel();
 
+        /** @brief 로그인한 계정입니다. 바뀌면(로그아웃 포함) 앞 계정의 길드를 버립니다. */
+        void setAccountID( AccountID accountID );
         /** @brief 내 길드를 다시 읽습니다. 길드가 없으면 공개 길드와 초대만 남습니다. */
         void refresh( OnlineSessionSubsystem& session );
         /** @brief 길드를 바꾸는 요청 하나를 보냅니다. 답이 오면 성공 · 거절을 세고 `refresh` 합니다. */
@@ -46,6 +49,14 @@ namespace sw
         int32 countActiveBuffs() const;
         /** @brief 내 길드가 끼인 전쟁 수입니다. */
         int32 countWars() const;
+        /** @brief 마감 시각이 지났지만 아직 다시 읽지 않은 내 전쟁 수입니다. 정산은 서버가 다음 읽기에서 합니다. */
+        int32 countEndedWars() const;
+        /** @brief 내 길드가 끼인 전쟁에서 내 쪽 점수의 합입니다. */
+        int64 getWarScore() const;
+        /** @brief 받은 초대를 뺀 공개 길드 수입니다. */
+        int32 getOpenGuildCount() const { return static_cast<int32>( _browse._listOpen.size() ); }
+        /** @brief 거점 전쟁의 마감 시각이 지났는지입니다(이 기계 시계, 보이기용). */
+        static bool isWarOver( const GuildBaseView& base );
         /** @brief 서버가 적용한 행동 수입니다. */
         int32 getDoneCount() const { return _doneCount; }
         /** @brief 서버가 거절한 행동 수입니다. */
@@ -68,6 +79,7 @@ namespace sw
         GuildActivityInfo        _activity;
         vector<GuildApplication> _listApplication;
         vector<GuildStorageItem> _listStorage;
+        AccountID                _accountID;
         uint64                   _revision;
         int32                    _doneCount;
         int32                    _refusedCount;

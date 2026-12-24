@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/Online/HubGuildModel.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Time/WallClock.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -14,10 +15,24 @@ namespace sw
         , _activity{}
         , _listApplication{}
         , _listStorage{}
+        , _accountID{ kInvalidAccountID }
         , _revision{ 0 }
         , _doneCount{ 0 }
         , _refusedCount{ 0 }
     {
+    }
+
+    void HubGuildModel::setAccountID( AccountID accountID )
+    {
+        if ( accountID == _accountID )
+            return;
+        _accountID = accountID;
+        _browse    = GuildBrowseInfo{};
+        _guild     = GuildInfo{};
+        _activity  = GuildActivityInfo{};
+        _listApplication.clear();
+        _listStorage.clear();
+        ++_revision;
     }
 
     void HubGuildModel::refresh( OnlineSessionSubsystem& session )
@@ -68,6 +83,39 @@ namespace sw
                 ++count;
         }
         return count;
+    }
+
+    int32 HubGuildModel::countEndedWars() const
+    {
+        int32 count = 0;
+        for ( const GuildBaseView& base : _activity._listBase )
+        {
+            const bool bMine  = base._ownerGuildID == _browse._myGuildID || base._attackerGuildID == _browse._myGuildID;
+            const bool bMyWar = base._attackerGuildID != 0 && bMine;
+            if ( bMyWar && isWarOver( base ) )
+                ++count;
+        }
+        return count;
+    }
+
+    int64 HubGuildModel::getWarScore() const
+    {
+        int64 score = 0;
+        for ( const GuildBaseView& base : _activity._listBase )
+        {
+            if ( base._attackerGuildID == 0 )
+                continue;
+            if ( base._attackerGuildID == _browse._myGuildID )
+                score += base._attackerScore;
+            else if ( base._ownerGuildID == _browse._myGuildID )
+                score += base._ownerScore;
+        }
+        return score;
+    }
+
+    bool HubGuildModel::isWarOver( const GuildBaseView& base )
+    {
+        return base._warEnds <= WallClock::nowUnixMilliseconds();
     }
 
     template <typename TReply>
