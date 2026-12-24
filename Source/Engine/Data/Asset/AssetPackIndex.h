@@ -16,6 +16,8 @@
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIndex.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 색인 한 줄입니다 — 팩 안 경로는 팩의 마운트 도메인 기준이다(디스크 원본 자리가 아니라 팩에 담긴 그 이름). */
@@ -23,6 +25,18 @@ namespace sw
     {
         AssetGUID _guid;
         string    _path;
+    };
+
+    /** @brief 색인 한 줄(`<Asset guid path>`)의 속성 스키마입니다. */
+    REFLECT()
+    struct AssetPackIndexEntryDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _guid; ///< `AssetGUID` 글 표기
+        PROPERTY( Required )
+        string _path;
     };
 
     /**

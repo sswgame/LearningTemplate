@@ -15,8 +15,24 @@
 
 #include "Engine/Base/EngineFwd.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief 교체 표의 줄 하나(`<Remap id when to>`)의 속성 스키마입니다. */
+    REFLECT()
+    struct AssetRemapEntryDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _id; ///< 바꿀 에셋 id
+        PROPERTY( Required )
+        string _when; ///< 에셋 조건 식(`AssetTags::compileTest`)
+        PROPERTY( Required )
+        string _to; ///< 조건이 참이면 읽을 에셋 id
+    };
+
     /**
      * @struct AssetRemap
      * @brief 프로세스의 경로 교체 표입니다(게임 팩 설정 `PackEngineSettings::_assetRemap` 이 기동 때 읽는다). 읽기는 로드 워커 · IO 스레드에서도 오므로 잠금으로 지킵니다.
