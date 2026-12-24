@@ -1,7 +1,7 @@
 /**
  * @file EditorHeadlessEntry.cpp
  * @brief 에디터 모듈의 헤드리스 진입점 셋(`EditorHeadlessEntry`)입니다.
- * @details - 에셋 임포트(`EditorAPI::importAssets`): `App --import-textures` · `--check-textures` · `--import-models` · `--check-models`(모델 · 옷차림 아틀라스 · 립싱크 트랙) ·
+ * @details - 에셋 임포트(`EditorAPI::importAssets`): `App --import-textures` · `--check-textures` · `--import-models` · `--check-models`(모델 · 옷차림 아틀라스 · 립싱크 트랙 · 머리카락 그룸) ·
  *            `--import-heightfields` · `--check-heightfields`.
  *          - 로컬라이제이션(`EditorAPI::runLocalizationTask`): `App --gather-text` · `--check-text` · `--import-po=<파일>` · `--export-po`.
  *          - 에셋 참조 검사(`EditorAPI::validateAssetReferences`): `App --check-asset-refs`(ctest `ToolCheckAssetRefs`). 두 가지를 본다.
@@ -31,6 +31,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/OutfitAtlasDef.h"
+#include "Editor/Common/Asset/StrandGroomImporter.h"
 #include "Editor/Common/Asset/Texture/HeightfieldImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
@@ -114,6 +115,8 @@ namespace sw::editor
                         outSummary.append( OutfitAtlasDef::importAllAtlases( assetPaths, mode ) );
                         // 립싱크 트랙은 얼굴(모델 결과)과 함께 쓰는 산출물이라 모델 종류에 붙인다 — 종류를 새로 두면 모듈 C-ABI(`Engine/Base/Module/EditorAPI.h`)를 바꿔야 한다.
                         outSummary.append( LipSyncImporter::importAllLipSync( assetPaths, mode ) );
+                        // DCC 머리카락도 모델 종류에 붙인다(같은 까닭).
+                        outSummary.append( StrandGroomImporter::importAllGrooms( assetPaths, mode ) );
                         return "Model";
                     }
                     case EditorImportKind::Heightfield:

@@ -280,10 +280,11 @@ namespace sw
 
     void StrandHairRenderer::prepareInstance( IRHIDevice& device, const StrandHairDrawData& draw, float32 deltaTime, const float4& wind )
     {
-        Instance& instance = getOrCreateInstance( draw._key );
-        if ( instance._state.isValid() == false || instance._shape != draw._shape )
+        Instance&  instance     = getOrCreateInstance( draw._key );
+        const bool bRestChanged = instance._shape != draw._shape || instance._pGroom != draw._pGroom;
+        if ( instance._state.isValid() == false || bRestChanged )
         {
-            if ( createBuffers( device, draw._shape, instance ) == false )
+            if ( createBuffers( device, draw, instance ) == false )
                 return;
         }
         if ( instance._teleportSerial != draw._teleportSerial )
@@ -318,11 +319,14 @@ namespace sw
         params._strandHairReset       = instance._bSimulated ? 0u : 1u;
     }
 
-    bool StrandHairRenderer::createBuffers( IRHIDevice& device, const StrandHairShape& shape, Instance& instance )
+    bool StrandHairRenderer::createBuffers( IRHIDevice& device, const StrandHairDrawData& draw, Instance& instance )
     {
         releaseBuffers( &device, instance );
         vector<float4> listPoint;
-        shape.buildRestPoints( listPoint );
+        if ( draw._pGroom != nullptr )
+            draw._pGroom->buildRestPoints( listPoint );
+        else
+            draw._shape.buildRestPoints( listPoint );
         const uint32     pointCount = static_cast<uint32>( listPoint.size() );
         constexpr uint32 kStride    = static_cast<uint32>( sizeof( float4 ) );
         // 상태: 머리 칸, 이번 점, 지난 점
@@ -342,7 +346,8 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "StrandHairRenderer.BufferCreate", "가닥 머리카락 버퍼를 만들지 못했다(점 %#개)", pointCount );
             return false;
         }
-        instance._shape     = shape;
+        instance._shape     = draw._shape;
+        instance._pGroom    = draw._pGroom;
         instance._restReach = 0.0f;
         for ( const float4& point : listPoint )
         {

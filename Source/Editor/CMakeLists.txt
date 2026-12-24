@@ -174,7 +174,7 @@ function(sw_configure_editor_core_target_internal TARGET_NAME)
 	sw_set_target_identity(${TARGET_NAME} LOG_TAG Editor MODULE ${SW_TARGET_EDITOR_MODULE})
 	sw_configure_dll_exports(${TARGET_NAME} OBJECT EDITOR) # EditorModule 이미지에 드는 오브젝트라 내보내기만 받는다
 	target_include_directories(${TARGET_NAME} PRIVATE "${CMAKE_SOURCE_DIR}/Source")
-	target_link_libraries(${TARGET_NAME} PRIVATE Engine DevTools Microsoft::DirectXTex astcenc etcpak cgltf meshoptimizer stb sw_global_options)
+	target_link_libraries(${TARGET_NAME} PRIVATE Engine DevTools Microsoft::DirectXTex astcenc etcpak cgltf meshoptimizer stb alembic sw_global_options)
 	set_target_properties(${TARGET_NAME} PROPERTIES
 		FOLDER "Source/Editor"
 		EXCLUDE_FROM_ALL ON
@@ -257,7 +257,7 @@ if(skip_editor)
 endif()
 
 # 뷰 코드가 링크하는 것(EditorModule 과 뷰 부분이 같은 목록을 쓴다).
-set(list_editor_view_link Engine DevTools imgui imgui_nodeeditor imguizmo implot Microsoft::DirectXTex astcenc etcpak cgltf meshoptimizer stb sw_graphics_libs)
+set(list_editor_view_link Engine DevTools imgui imgui_nodeeditor imguizmo implot Microsoft::DirectXTex astcenc etcpak cgltf meshoptimizer stb alembic sw_graphics_libs)
 
 sw_add_module_library(EditorModule
 	DEV_TYPE SHARED

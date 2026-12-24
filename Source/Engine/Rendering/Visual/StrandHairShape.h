@@ -2,7 +2,7 @@
  * @file StrandHairShape.h
  * @brief 가닥 머리카락의 그룸(가닥의 뿌리와 쉬는 모양)을 절차로 만듭니다. 컴퓨트가 이 쉬는 모양을 기준으로 가닥을 시뮬레이션합니다.
  * @details 언리얼 Groom · 유니티 Demo Team Hair 처럼 가닥은 점의 사슬입니다. 뿌리는 구의 위쪽 캡에 황금각 나선으로 고르게 놓고, 가닥은 법선에서 아래로 처진 곧은 선입니다.
- *          shortcut: 절차 생성만 읽는다. DCC 그룸(Alembic)을 쓰는 콘텐츠가 생기면 임포터를 더한다.
+ *          DCC 에서 만든 그룸은 이 모양 대신 `StrandGroomAsset`(`.groom`)의 점을 쓴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

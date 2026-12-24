@@ -17,6 +17,17 @@ namespace sw
         shape._droop       = _droop;
 
         outData._world = getWorldMatrix();
+        if ( _groomAssetPath != _groom.path() )
+        {
+            _groomAssetPath = string{ _groom.path() };
+            _groomAsset     = _groom.acquire(); // 읽지 못하면 비고, 같은 경로는 다시 시도하지 않는다(로더가 까닭을 남겼다)
+        }
+        outData._pGroom = _groomAsset.snapshot();
+        if ( outData._pGroom != nullptr )
+        {
+            shape._strandCount = outData._pGroom->getStrandCount();
+            shape._pointCount  = outData._pGroom->_pointCount;
+        }
         shape.sanitize();
         outData._shape          = shape;
         outData._color          = _color.toLinear();

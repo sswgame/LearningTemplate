@@ -6,6 +6,7 @@
 #include "pch.h"
 
 #include "Editor/Common/Asset/EditorContentScan.h"
+#include "Editor/Common/Asset/StrandGroomImporter.h"
 #include "Editor/Common/Asset/Texture/HeightfieldImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -25,6 +26,7 @@
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteLibrary.h"
+#include "Engine/Rendering/Visual/StrandGroomAsset.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
@@ -46,6 +48,8 @@ namespace sw::editor
             static constexpr string_view kArrThemeTokenSuffix[] = { EditorThemeTokens::kExtension };
             /** @brief 모듈이 로드한 데이터 테이블 캐시입니다(GameFramework 의 상호작용 테이블과 원소 규칙 테이블). 에디터는 GameFramework 를 모른다. */
             static constexpr string_view kArrModuleDataSuffix[] = { ".interactions.xml", ".elements.xml" };
+            /** @brief 가닥 그룸 종류의 차례입니다(파쇄와 UI 문서 사이). */
+            static constexpr int32 kStrandGroomOrder = 1850;
 
             /** @brief 스프라이트 시트로 쓰는 이미지 규칙들입니다 — 텍스처가 먼저 가져가고(`Fallback`), 스프라이트 클립 패널이 시트로 열 때만 이 종류로 본다. 텍스처의 원본(HDR 빼고)과 임포트한 텍스처다. */
             static EditorAssetMatchRule makeSheetSourceRule()
@@ -58,6 +62,14 @@ namespace sw::editor
             {
                 EditorAssetMatchRule rule = EditorAssetMatchRule::engineType( Texture2D::kAssetType );
                 rule._priority            = EditorAssetMatchPriority::Fallback;
+                return rule;
+            }
+
+            /** @brief 머리카락 곡선 원본(`.abc`) 규칙입니다. 임포트하는 것이 리로드다. */
+            static EditorAssetMatchRule makeRawGroomRule()
+            {
+                EditorAssetMatchRule rule = EditorAssetMatchRule::importSource( StrandGroomImporter::kImportFolder, EditorAssetMatchPriority::Path, { nullptr, nullptr, &StrandGroomImporter::importChangedSources } );
+                rule._pfnAcceptPath       = &StrandGroomImporter::isRawGroomPath;
                 return rule;
             }
 
@@ -87,6 +99,8 @@ namespace sw::editor
         const EditorAssetMatchRule kArrRigRule[]           = { EditorAssetMatchRule::engineType( RigAsset::kAssetType, AssetReloadRoute::sharedCache( RigAsset::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
         const EditorAssetMatchRule kArrSpriteLibraryRule[] = { EditorAssetMatchRule::engineType( SpriteLibrary::kAssetType, AssetReloadRoute::sharedCache( SpriteLibrary::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
 
+        const EditorAssetMatchRule kArrStrandGroomRule[] = { BuiltinAssetTypesInternal::makeRawGroomRule(),
+                                                             EditorAssetMatchRule::engineType( StrandGroomAsset::kAssetType, AssetReloadRoute::sharedCache( StrandGroomAsset::kAssetType ) ) };
         const EditorAssetMatchRule kArrHeightfieldRule[] = { BuiltinAssetTypesInternal::makeRawHeightfieldRule(), EditorAssetMatchRule::engineType( HeightfieldAsset::kAssetType ) };
         /** @brief 지형이 읽을 때만 읽는다 — 엔진 캐시가 없어 핫 리로드 대상이 아니다(`TerrainComponent::reloadTerrain`). 지형 브러시가 칠해 저장한다. */
         const EditorAssetMatchRule kArrLayerWeightsRule[] = { EditorAssetMatchRule::engineType( LayerWeightsAsset::kAssetType ) };
@@ -145,6 +159,8 @@ namespace sw::editor
     SW_EDITOR_ASSET_TYPE( LayerWeights, LayerWeightsAsset::kAssetType.getNameText(), 1700, "LayerWeights", "Layer Weights", nullptr, SW_EDITOR_ICON_NAME( "Palette" ), SW_THEME_COLOR_KEY( "Asset", "LayerWeights" ), true, false, kArrLayerWeightsRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( Fracture, FractureAsset::kAssetType.getNameText(), 1800, "Fracture", "Fractures", nullptr, SW_EDITOR_ICON_NAME( "Fracture" ), SW_THEME_COLOR_KEY( "Asset", "Fracture" ), true, true,
                           kArrFractureRule, nullptr, nullptr );
+    SW_EDITOR_ASSET_TYPE( StrandGroom, StrandGroomAsset::kAssetType.getNameText(), BuiltinAssetTypesInternal::kStrandGroomOrder, "StrandGroom", "Grooms", nullptr, SW_EDITOR_ICON_NAME( "Rig" ), SW_THEME_COLOR_KEY( "Asset", "Rig" ), true, true,
+                          kArrStrandGroomRule, nullptr, nullptr );
     SW_EDITOR_ASSET_TYPE( UIDocument, UIDocumentAsset::kAssetType.getNameText(), 1900, "UIDocument", "UI Documents", "UI Preview", SW_EDITOR_ICON_NAME( "Widget" ), SW_THEME_COLOR_KEY( "Asset", "UIDocument" ),
                           true, false, kArrUIDocumentRule, nullptr, nullptr );
     // Data 는 맨 뒤다 — 플러그인 종류는 그 앞(< 9000)에 둔다.

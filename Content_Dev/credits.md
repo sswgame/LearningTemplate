@@ -10,6 +10,7 @@
 | `raw/dev/models/crate_medium.glb` | Kenney "Blaster Kit"(묶음 출처는 `common/credits.md`) — 나무 상자(파괴 쇼케이스) | CC0 1.0 |
 | `raw/dev/models/brick_wall.gltf` · `raw/dev/models/barrel.gltf` | 이 저장소에서 만든 상자 · 원기둥(파괴 쇼케이스) | 이 저장소 |
 | `raw/dev/textures/post_process/*.png` → `textures/post_process/*.dds` | 일회성 파이썬 스크립트로 만든 후처리 시나리오 텍스처(원본 PNG 가 정본 — 스크립트는 지웠다)(컬러 그레이딩 LUT 띠 · 블룸 먼지 마스크) | 이 저장소 |
+| `raw/dev/grooms/side_part_bob.abc`(SHA-256 `f25e368104ee4eef412934bdc0bf88bc9ea27618be114058ca072106a9734707`) → `grooms/side_part_bob.groom` | 일회성 스크립트(저장소에 없음)로 만든 옆 가르마 단발 그룸(2400 가닥 × 12 점). 절차로 놓은 뼈대에 Blender 4.5.0 에 든 헤어 노드 에셋 `procedural_hair_node_assets.blend`(Blender Foundation)의 Clump · Frizz 를 걸고 Alembic 으로 내보냈다. 원본: <https://download.blender.org/release/Blender4.5/blender-4.5.0-windows-x64.zip>(SHA-256 `2ee75e9466d293a784fdf020f60fe1309c1e0610ecf73c64f1fc09b01e5eec56`, 2026-12-25 에 받음), 라이선스는 묶음 안 `4.5/datafiles/assets/LICENSE`: <https://creativecommons.org/publicdomain/zero/1.0/> | 노드 CC0 1.0 · 모양 이 저장소 |
 | `textures/twod/*.dds` | 이 저장소에서 코드로 그린 2D 데모 픽셀 아트(스프라이트 · 타일 · 노멀 맵, 커밋 `1fb09535c`) | 이 저장소 |
 
 - 테스트 머리 · 음성은 얼굴 애니메이션 테스트(`FacialAnimationTest`) 자료입니다 — KayKit 캐릭터에는 모프 타깃이 없습니다.

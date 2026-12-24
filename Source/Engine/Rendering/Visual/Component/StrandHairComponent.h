@@ -5,10 +5,14 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Rendering/Visual/StrandGroomAsset.h"
 #include "Engine/Rendering/Visual/StrandHairShape.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
@@ -31,16 +35,18 @@ namespace sw
     {
         float4x4        _world{};
         StrandHairShape _shape{};
-        float4          _color{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< 선형 RGB
-        uint64          _key{ 0 };                        ///< 컴포넌트 id. 렌더 쪽 GPU 상태를 프레임 사이에 잇는 키
-        float32         _width{ 0.004f };                 ///< 뿌리의 가닥 굵기(m). 끝으로 가며 가늘어진다
-        float32         _roughness{ 0.4f };
-        float32         _stiffness{ 0.1f };    ///< 쉬는 모양으로 당기는 비율(0..1, 60 Hz 한 걸음 기준)
-        float32         _damping{ 0.1f };      ///< 한 걸음에 잃는 속도 비율(0..1)
-        float32         _gravityScale{ 1.0f }; ///< 중력(9.81 m/s^2)에 곱하는 값
-        float32         _repulsion{ 0.05f };   ///< 가닥끼리 밀어내는 세기(0..1). 0 이면 끈다
-        uint16          _teleportSerial{ 0 };  ///< 바뀌면 시뮬레이션을 쉬는 모양에서 다시 시작한다
-        uint32          _capsuleCount{ 0 };    ///< `_arrCapsule` 의 쓰인 수
+        /// @brief 그룸 에셋의 지금 판입니다. 있으면 쉬는 점은 여기서 오고 `_shape` 의 가닥 · 점 수는 에셋의 것이다.
+        shared_ptr<const StrandGroomAsset> _pGroom{};
+        float4                             _color{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< 선형 RGB
+        uint64                             _key{ 0 };                        ///< 컴포넌트 id. 렌더 쪽 GPU 상태를 프레임 사이에 잇는 키
+        float32                            _width{ 0.004f };                 ///< 뿌리의 가닥 굵기(m). 끝으로 가며 가늘어진다
+        float32                            _roughness{ 0.4f };
+        float32                            _stiffness{ 0.1f };    ///< 쉬는 모양으로 당기는 비율(0..1, 60 Hz 한 걸음 기준)
+        float32                            _damping{ 0.1f };      ///< 한 걸음에 잃는 속도 비율(0..1)
+        float32                            _gravityScale{ 1.0f }; ///< 중력(9.81 m/s^2)에 곱하는 값
+        float32                            _repulsion{ 0.05f };   ///< 가닥끼리 밀어내는 세기(0..1). 0 이면 끈다
+        uint16                             _teleportSerial{ 0 };  ///< 바뀌면 시뮬레이션을 쉬는 모양에서 다시 시작한다
+        uint32                             _capsuleCount{ 0 };    ///< `_arrCapsule` 의 쓰인 수
         /// @brief 몸 캡슐입니다. 컴포넌트가 아니라 패킷 수집(`StrandHairColliderUtil`)이 주인의 래그돌 바디에서 채운다.
         StrandHairCapsule _arrCapsule[SW_STRAND_HAIR_CAPSULE_CAPACITY]{};
     };
@@ -66,6 +72,8 @@ namespace sw
         void writeDrawData( StrandHairDrawData& outData ) const;
 
     private:
+        PROPERTY( Category = "Groom", DisplayName = "Groom Asset", Tooltip = "Imported strands (.groom); overrides the procedural strand count, point count, length, cap angle and droop" )
+        AssetRef<StrandGroomAsset> _groom{};
         PROPERTY( Category = "Groom", DisplayName = "Strand Count", Min = 1, Tooltip = "Number of hair strands" )
         uint32 _strandCount{ 1024 };
         PROPERTY( Category = "Groom", DisplayName = "Points Per Strand", Min = 2, Max = 32, Tooltip = "Simulated points along one strand, root included" )
@@ -92,5 +100,10 @@ namespace sw
         float32 _gravityScale{ 1.0f };
         PROPERTY( Category = "Simulation", DisplayName = "Strand Repulsion", Min = 0.0, Max = 1.0, Tooltip = "How strongly strands push out of crowded space (0 turns strand-to-strand collision off)" )
         float32 _repulsion{ 0.05f };
+
+        // 그리기 값을 채울 때 경로가 바뀌면 다시 받는다. 받은 참조는 에셋이 다시 읽히면 새 판을 가리킨다.
+        mutable SharedAssetRef<StrandGroomAsset> _groomAsset{};
+        PROPERTY( Transient )
+        mutable string _groomAssetPath{};
     };
 } // namespace sw
