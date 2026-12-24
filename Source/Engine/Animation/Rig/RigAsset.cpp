@@ -267,11 +267,12 @@ namespace sw
 
     bool RigAsset::loadNode( const XMLNode& value, ValidationContext& issues )
     {
-        RigXMLReader  reader( value, issues );
-        hashed_string typeName{};
-        if ( reader.readAttribute( "type", Requirement::Required, typeName ) == false )
+        RigXMLReader reader( value, issues );
+        const auto [typeParams, bTypeRead] = reader.readProperties<RigNodeTypeParams>();
+        if ( bTypeRead == false )
             return false;
-        unique_ptr<RigNode> node = engine::getSubsystem<RigNodeRegistrySubsystem>().createNode( typeName );
+        const hashed_string& typeName = typeParams._type;
+        unique_ptr<RigNode>  node     = engine::getSubsystem<RigNodeRegistrySubsystem>().createNode( typeName );
         if ( node == nullptr )
         {
             issues.addError( "RigAsset.RigUnknownNodeType", "unknown node type '%#'", typeName.c_str() );

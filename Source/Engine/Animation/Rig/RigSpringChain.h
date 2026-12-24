@@ -88,7 +88,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        float3 _gravityOverride{}; ///< `_bUseGravityOverride` 일 때 쓰는 월드 가속도(m/s²)다. 리그 데이터의 "gravity" 값이다(적었는지가 뜻이라 노드가 손으로 읽는다).
+        float3 _gravityOverride{}; ///< `_bUseGravityOverride` 일 때 쓰는 월드 가속도(m/s²)다. 리그 데이터의 값은 `RigSpringChainParams::_gravity` 다.
         PROPERTY( Name = "gravity_scale" )
         float32 _gravityScale{ 1.0f }; ///< 월드 중력(설정된 물리 중력)에 곱하는 배율이다.
         PROPERTY( Name = "stiffness", Min = 0.0, Max = 1.0, Units = ratio )

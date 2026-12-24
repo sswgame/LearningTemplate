@@ -7,6 +7,7 @@
 
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigInstance.h"
+#include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
@@ -31,11 +32,10 @@ namespace sw
 
     bool RigJiggleNode::parse( RigXMLReader& reader )
     {
-        bool bShared         = false;
-        bool bOk             = reader.readNameList( "bones", Requirement::Required, _listBoneName );
-        bOk                  = reader.readAttribute( "group", Requirement::Required, _group ) && bOk;
-        bOk                  = reader.readAttribute( "use_shared_colliders", Requirement::Optional, bShared ) && bOk;
-        _bUseSharedColliders = bShared ? SW_TRUE : SW_FALSE;
+        const auto [params, bParamsRead] = reader.readProperties<RigJiggleNodeParams>();
+        _group                           = params._group;
+        _bUseSharedColliders             = params._bUseSharedColliders ? SW_TRUE : SW_FALSE;
+        const bool bOk                   = reader.readNameList( "bones", Requirement::Required, _listBoneName ) && bParamsRead;
         if ( bOk && _listBoneName.size() < 2 )
         {
             reader.fail( "'bones' needs at least two bones (root and tip)" );

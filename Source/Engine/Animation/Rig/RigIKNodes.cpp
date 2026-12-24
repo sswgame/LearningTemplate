@@ -44,17 +44,15 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                auto [settings, bOk]       = reader.readProperties<RigSpringSettings>(); // 범위(비율 0..1, 스텝 > 0 등)는 PROPERTY 가 본다
-                auto [params, bParamsRead] = reader.readProperties<RigSpringChainParams>();
-                _settings                  = settings;
-                _params                    = params;
-                bOk                        = reader.readNameList( "bones", Requirement::Required, _listBoneName ) && bParamsRead && bOk;
-                // "gravity" 는 적었는지가 뜻이다 — 적으면 월드 중력 대신 그 값(덮어쓰기), 없으면 월드 중력 × gravity_scale.
-                _settings._gravityOverride     = float3{ MathUtil::kMaxFloat, 0.0f, 0.0f }; // 표식이다. "gravity" 를 읽었는지 구분한다.
-                bOk                            = reader.readAttribute( "gravity", Requirement::Optional, _settings._gravityOverride ) && bOk;
-                _settings._bUseGravityOverride = ( _settings._gravityOverride._x != MathUtil::kMaxFloat ) ? SW_TRUE : SW_FALSE;
-                if ( _settings._bUseGravityOverride == SW_FALSE )
-                    _settings._gravityOverride = float3{};
+                auto [settings, bOk]           = reader.readProperties<RigSpringSettings>(); // 범위(비율 0..1, 스텝 > 0 등)는 PROPERTY 가 본다
+                auto [params, bParamsRead]     = reader.readProperties<RigSpringChainParams>();
+                _settings                      = settings;
+                _params                        = params;
+                bOk                            = reader.readNameList( "bones", Requirement::Required, _listBoneName ) && bParamsRead && bOk;
+                _settings._bUseGravityOverride = params._gravity.has_value() ? SW_TRUE : SW_FALSE;
+                _settings._gravityOverride     = float3{};
+                if ( params._gravity.has_value() )
+                    _settings._gravityOverride = *params._gravity;
                 const RigXMLList colliders = reader.readArray( "colliders", Requirement::Optional );
                 for ( size_t index = 0; bOk && colliders.isValid() && index < colliders.size(); ++index )
                 {

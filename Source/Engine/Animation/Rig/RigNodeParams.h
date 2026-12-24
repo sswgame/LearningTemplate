@@ -58,6 +58,15 @@ namespace sw
 
     /** @brief 모든 노드가 받는 공통 키입니다(`RigNode::parseCommon`). `type` 은 에셋이 노드를 만들 때 따로 읽는다. */
     REFLECT()
+    struct SW_API RigNodeTypeParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "type", Required )
+        hashed_string _type{};
+    };
+
+    REFLECT()
     struct SW_API RigNodeCommonParams
     {
         REFLECT_BODY();
@@ -392,13 +401,28 @@ namespace sw
 
     /**
      * @brief 스프링 사슬(`SpringChain`)에서 물성 밖의 칸입니다. 물성 칸은 `RigSpringSettings` 의 PROPERTY 이고 같은 요소에서 함께 읽는다.
-     * @details 본 목록(`bones`) · 충돌체(`colliders`) · 관절마다 물성(`joints`)은 노드가 푼다. `gravity` 는 적었는지가 뜻(월드 중력 덮어쓰기)이라 노드가 손으로 읽는다.
+     * @details 본 목록(`bones`) · 충돌체(`colliders`) · 관절마다 물성(`joints`)은 노드가 푼다. `gravity` 는 적었는지가 뜻(월드 중력 덮어쓰기)이라 `optional` 칸이다.
      */
     REFLECT()
     struct SW_API RigSpringChainParams
     {
         REFLECT_BODY();
 
+        PROPERTY( Name = "use_shared_colliders" )
+        bool _bUseSharedColliders{ false };
+        /** @brief 적으면 월드 중력 대신 이 값(덮어쓰기), 없으면 월드 중력 × `gravity_scale` 입니다. */
+        PROPERTY( Name = "gravity" )
+        optional<float3> _gravity{};
+    };
+
+    /** @brief 지글 노드(`type="Jiggle"`)의 속성 칸입니다. */
+    REFLECT()
+    struct SW_API RigJiggleNodeParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "group", Required )
+        hashed_string _group{};
         PROPERTY( Name = "use_shared_colliders" )
         bool _bUseSharedColliders{ false };
     };
