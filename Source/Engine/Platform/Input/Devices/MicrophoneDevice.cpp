@@ -191,6 +191,12 @@ namespace sw
         }
         (void)_pfnClose( _handle );
         _handle = nullptr;
+        // 녹음한 표본을 메모리에 남기지 않는다. `waveInReset` 이 세운 WHDR_DONE 도 함께 지운다.
+        for ( WAVEHDR& header : _arrHeader )
+        {
+            header = WAVEHDR{};
+        }
+        Memory::set( _arrSample, 0, sizeof( _arrSample ) );
     }
 
     bool MicrophoneDeviceImpl::isOpen() const
@@ -200,6 +206,8 @@ namespace sw
 
     void MicrophoneDeviceImpl::poll()
     {
+        if ( _handle == nullptr )
+            return;
         float32 sum   = 0.0f;
         uint32  count = 0;
         for ( WAVEHDR& header : _arrHeader )
@@ -254,6 +262,7 @@ namespace sw
             return;
         (void)_pfnClose( _pPCM ); // 닫는 길이라 결과는 보지 않는다
         _pPCM = nullptr;
+        Memory::set( _arrSample, 0, sizeof( _arrSample ) ); // 녹음한 표본을 메모리에 남기지 않는다
     }
 
     bool MicrophoneDeviceImpl::isOpen() const
