@@ -118,6 +118,9 @@
 		<Tag name="Human" />
 		<Tag name="Machine" />
 		<Tag name="Undead" />
+		<Tag name="Horns" />
+		<Tag name="Ears" />
+		<Tag name="Tail" />
 	</Tag>
 	<Tag name="Scare" />
 	<Tag name="Set">
