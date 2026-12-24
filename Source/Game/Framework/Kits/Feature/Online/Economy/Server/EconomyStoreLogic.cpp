@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Net/Network/HTTPMessageParser.h"
@@ -18,6 +19,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
 {
@@ -478,6 +480,60 @@ namespace sw
                 inoutTransaction.put( EconomyStoreLogic::getPurchaseCountTable(), countKey.view(), next, countVersion );
                 return nullopt;
             }
+
+            static constexpr const utf8* kStashDomain = "stash";
+
+            /** @brief 창고 레코드를 읽습니다. 없으면 확장 0 · 버전 `kAbsentVersion` 입니다. 읽지 못하거나 깨졌으면 false 입니다. */
+            [[nodiscard]] static bool readStashRecord( IServiceStoreConnection& connection, uint64 accountID, EconomyStashRecord& outRecord, uint64& outVersion )
+            {
+                const ServiceStoreResult read = EconomyStoreLogic::getStashTable().read( connection, ServiceKeyUtil::makeHex64( accountID ), outRecord, &outVersion );
+                return ServiceStoreResultInfo::isReadAnswered( read );
+            }
+
+            /** @brief 응답에 창고 전체와 칸 수를 채웁니다. */
+            static EconomyServiceResult fillStash( IServiceStoreConnection& connection, const EconomyStashPolicy& policy, uint64 accountID, EconomyStashReply& outReply )
+            {
+                EconomyStashRecord record;
+                uint64             version = ServiceRecord::kAbsentVersion;
+                if ( readStashRecord( connection, accountID, record, version ) == false )
+                    return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                outReply._expansionCount = record._expansionCount;
+                outReply._slotCount      = policy.computeSlotCount( record._expansionCount );
+                outReply._listStash.clear();
+                if ( Ledger::listBalances( connection, EconomyStoreLogic::makeStashHolder( accountID ), outReply._listStash ) != ServiceStoreResult::Ok )
+                    return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                return EconomyServiceResult{ EconomyResult::Ok };
+            }
+
+            /** @brief 지난 결과(@p replayed)가 성공이면 지금의 창고를 함께 담습니다. */
+            static EconomyServiceResult finishStashReplay( IServiceStoreConnection& connection, const EconomyStashPolicy& policy, uint64 accountID,
+                                                           const EconomyServiceResult& replayed, EconomyStashReply& outReply )
+            {
+                if ( replayed != EconomyResult::Ok )
+                    return finish( outReply, replayed );
+                return finish( outReply, fillStash( connection, policy, accountID, outReply ) );
+            }
+
+            /** @brief 창고 분개를 레코드 버전 조건(@p inoutTransaction)과 함께 커밋합니다. 그사이 바뀌었으면 비어 있어 다시 읽는다. */
+            [[nodiscard]] static optional<EconomyServiceResult> commitStash( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const LedgerTransferRequest& request,
+                                                                             const EconomyStashPolicy& policy, uint64 accountID, EconomyStashReply& outReply )
+            {
+                LedgerTransferResult serviceResult;
+                const LedgerResult   staged = Ledger::stageTransfer( attempt, request, inoutTransaction, serviceResult );
+                if ( staged != LedgerResult::Ok )
+                    return Ledger::toRequestResult<EconomyResult>( staged );
+                if ( serviceResult._bReplayed == SW_FALSE )
+                {
+                    const LedgerResult committed = Ledger::commitTransfer( attempt, inoutTransaction, request, serviceResult );
+                    if ( committed == LedgerResult::Conflict )
+                        return nullopt;
+                    if ( committed != LedgerResult::Ok )
+                        return Ledger::toRequestResult<EconomyResult>( committed );
+                }
+                EconomyStoreLogic::collectAccountBalances( serviceResult, accountID, outReply._listBalance );
+                outReply._bReplayed = serviceResult._bReplayed;
+                return fillStash( attempt, policy, accountID, outReply );
+            }
         };
     } // namespace
 } // namespace sw
@@ -554,6 +610,114 @@ namespace sw
             collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );
             outReply._bReplayed = serviceResult._bReplayed;
             return EconomyServiceResult{ EconomyResult::Ok };
+        } ) );
+    }
+
+    const ServiceRecordTable<EconomyStashRecord>& EconomyStoreLogic::getStashTable()
+    {
+        static const ServiceRecordTable<EconomyStashRecord> s_table{ "econ_stash" };
+        return s_table;
+    }
+
+    LedgerHolder EconomyStoreLogic::makeStashHolder( uint64 accountID )
+    {
+        return LedgerHolder::makeEscrow( EconomyStoreLogicInternal::kStashDomain, ServiceKeyUtil::makeHex64( accountID ) );
+    }
+
+    EconomyServiceResult EconomyStoreLogic::readStash( IServiceStoreConnection& connection, const EconomyStashPolicy& policy, uint64 accountID, EconomyStashReply& outReply )
+    {
+        outReply = EconomyStashReply{};
+        if ( accountID == 0 )
+            return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
+        return EconomyStoreLogicInternal::finish( outReply, EconomyStoreLogicInternal::fillStash( connection, policy, accountID, outReply ) );
+    }
+
+    EconomyServiceResult EconomyStoreLogic::moveStash( IServiceStoreConnection& connection, const ILedgerPolicy& ledgerPolicy, const EconomyStashPolicy& policy,
+                                                       const EconomyStashMoveInput& input, EconomyStashReply& outReply )
+    {
+        outReply                = EconomyStashReply{};
+        const bool bValidOwner  = input._accountID != 0 && LedgerJournalKey::isValid( input._journalKey );
+        const bool bValidAmount = input._assetID.isValidAmount( input._amount );
+        if ( bValidOwner == false || bValidAmount == false )
+            return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
+        const bool                               bDeposit = input._bDeposit == SW_TRUE;
+        StringBuilder<constant::buffer::kMax256> memo;
+        memo.appendFormat( "%#:%#", input._assetID.getText(), input._amount );
+
+        LedgerTransferRequest probe{ ledgerPolicy };
+        probe._journalKey = input._journalKey;
+        probe._reason     = bDeposit ? "stash.deposit" : "stash.withdraw";
+        probe._memo       = memo.toString();
+        // 재시도는 칸 · 잔액 판정보다 먼저 지난 결과를 확인한다(첫 시도가 창고를 채웠을 수 있다)
+        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( connection, probe, input._accountID, outReply ) )
+            return EconomyStoreLogicInternal::finishStashReplay( connection, policy, input._accountID, *replayed, outReply );
+        if ( bDeposit && ledgerPolicy.isTransferable( input._assetID.getText() ) == false )
+            return EconomyStoreLogicInternal::finish( outReply, EconomyResult::NotTransferable );
+
+        const LedgerHolder account = LedgerHolder::makeAccount( input._accountID );
+        const LedgerHolder stash   = makeStashHolder( input._accountID );
+        return EconomyStoreLogicInternal::finish( outReply, ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.StashMove", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
+        {
+            EconomyStashRecord record;
+            uint64             version = ServiceRecord::kAbsentVersion;
+            if ( EconomyStoreLogicInternal::readStashRecord( attempt, input._accountID, record, version ) == false )
+                return EconomyServiceResult::fail( OnlineError::kUnavailable );
+            if ( bDeposit )
+            {
+                vector<LedgerBalance> listStored;
+                if ( Ledger::listBalances( attempt, stash, listStored ) != ServiceStoreResult::Ok )
+                    return EconomyServiceResult::fail( OnlineError::kUnavailable );
+                if ( Ledger::hasRoomForAsset( listStored, input._assetID, policy.computeSlotCount( record._expansionCount ) ) == false )
+                    return EconomyServiceResult{ EconomyResult::StashFull };
+            }
+            LedgerTransferRequest request = probe;
+            request._time                 = input._now;
+            request._instigatorID         = input._accountID;
+            request._instigatorKind       = LedgerInstigatorKind::Player;
+            request.addPosting( bDeposit ? account : stash, bDeposit ? stash : account, input._assetID, input._amount );
+            ServiceTransaction transaction;
+            transaction.put( getStashTable(), ServiceKeyUtil::makeHex64( input._accountID ), record, version );
+            return EconomyStoreLogicInternal::commitStash( attempt, transaction, request, policy, input._accountID, outReply );
+        } ) );
+    }
+
+    EconomyServiceResult EconomyStoreLogic::expandStash( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyStashPolicy& policy,
+                                                         const EconomyStashExpandInput& input, EconomyStashReply& outReply )
+    {
+        outReply = EconomyStashReply{};
+        if ( input._accountID == 0 || LedgerJournalKey::isValid( input._journalKey ) == false )
+            return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
+
+        LedgerTransferRequest probe{ currencies.getLedgerPolicy() };
+        probe._journalKey = input._journalKey;
+        probe._reason     = "stash.expand";
+        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( connection, probe, input._accountID, outReply ) )
+            return EconomyStoreLogicInternal::finishStashReplay( connection, policy, input._accountID, *replayed, outReply );
+
+        const optional<LedgerAssetID> currency = LedgerAssetID::tryParse( policy._expansionCurrency );
+        if ( currency.has_value() == false )
+            return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
+        const LedgerAssetAmount price{ *currency, policy._expansionPrice };
+        const LedgerHolder      account = LedgerHolder::makeAccount( input._accountID );
+        return EconomyStoreLogicInternal::finish( outReply, ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.StashExpand", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
+        {
+            EconomyStashRecord record;
+            uint64             version = ServiceRecord::kAbsentVersion;
+            if ( EconomyStoreLogicInternal::readStashRecord( attempt, input._accountID, record, version ) == false )
+                return EconomyServiceResult::fail( OnlineError::kUnavailable );
+            if ( record._expansionCount >= policy._maxExpansionCount )
+                return EconomyServiceResult{ EconomyResult::ExpansionLimit };
+            LedgerTransferRequest request     = probe;
+            request._time                     = input._now;
+            request._instigatorID             = input._accountID;
+            request._instigatorKind           = LedgerInstigatorKind::Player;
+            const EconomyServiceResult priced = EconomyStoreLogicInternal::appendPriceLegs( attempt, currencies, price, price._amount, account, request );
+            if ( priced != EconomyResult::Ok )
+                return priced;
+            ++record._expansionCount;
+            ServiceTransaction transaction;
+            transaction.put( getStashTable(), ServiceKeyUtil::makeHex64( input._accountID ), record, version );
+            return EconomyStoreLogicInternal::commitStash( attempt, transaction, request, policy, input._accountID, outReply );
         } ) );
     }
 
@@ -912,9 +1076,19 @@ namespace sw
         } ) );
     }
 
-    ServiceStoreResult EconomyStoreLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
+    ServiceStoreResult EconomyStoreLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
     {
-        return ServiceCommitRunner::erasePrefix( connection, getPurchaseCountTable(), EconomyPurchaseCountKey::makePrefix( accountID ) );
+        const ServiceStoreResult counts = ServiceCommitRunner::erasePrefix( connection, getPurchaseCountTable(), EconomyPurchaseCountKey::makePrefix( accountID ) );
+        if ( counts != ServiceStoreResult::Ok )
+            return counts;
+        StringBuilder<constant::buffer::kMax128> journalPrefix;
+        journalPrefix.appendFormat( "%#/stash.", LedgerJournalKey::makeAccountScope( accountID ) );
+        const ServiceStoreResult burned = Ledger::burnEscrow( connection, makeStashHolder( accountID ), journalPrefix.toString(), now );
+        if ( burned != ServiceStoreResult::Ok )
+            return burned;
+        ServiceTransaction transaction;
+        transaction.erase( getStashTable(), ServiceKeyUtil::makeHex64( accountID ) );
+        return ServiceCommitRunner::commitRemaining( connection, transaction );
     }
 
     EconomyServiceResult EconomyStoreLogic::readWallet( IServiceStoreConnection& connection, uint64 accountID, EconomyWalletReply& outReply )

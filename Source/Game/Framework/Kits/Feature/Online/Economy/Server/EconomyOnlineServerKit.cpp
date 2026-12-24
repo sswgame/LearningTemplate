@@ -59,6 +59,9 @@ namespace sw
                 const optional<string> undefinedAsset = _pOfferCatalog.snapshot()->findUndefinedAsset( *_pCurrencyCatalog, _pItemCatalog.get() );
                 if ( undefinedAsset.has_value() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "an offer uses an asset the currency or item catalog does not define (item grants need _itemCatalog)", *undefinedAsset } );
+                const bool bStashPriceDefined = _pCurrencyCatalog->findCurrency( kitConfig._stash._expansionCurrency ) != nullptr;
+                if ( bStashPriceDefined == false || kitConfig._stash.isValidTotalSlotCount() == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "_stash needs an _expansionCurrency of the currency catalog and a total slot count within the reply list limit", kitConfig._stash._expansionCurrency } );
                 // 여기부터 실패하면 세운 것을 스스로 내린다 — 초기화에 실패한 키트는 stop · shutdown 을 받지 않는다.
                 expected<void> providers = createReceiptProviders( entry, context, kitConfig ).and_then( [&]
                 { return validateRefundRetention( *context._pConfig, _receiptProviders.getProviderCount() > 0 ); } );
@@ -79,6 +82,7 @@ namespace sw
                 static_cast<EconomyPolicy&>( settings ) = kitConfig._policy;
                 settings._bAcceptSandboxReceipts        = kitConfig._bAcceptSandboxReceipts ? SW_TRUE : SW_FALSE;
                 settings._refundRecovery                = kitConfig._refundRecovery;
+                settings._stash                         = kitConfig._stash;
                 EconomyService& service                 = _service.emplace( context._metricRegistry );
                 if ( service.initialize( *context._pStore, settings ) == false )
                 {
@@ -108,7 +112,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정의 구매 수를 지운다(`EconomyStoreLogic::deleteAccount`) — 잔액은 탈퇴 정리가 원장에서 소각한다. */
+            /** @brief 탈퇴한 계정의 구매 수 · 창고를 지운다(`EconomyStoreLogic::deleteAccount`) — 계정 잔액은 탈퇴 정리가 원장에서 소각한다. */
             const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 지급 · 구매 · 환불 호출(돈이 오가는 일이라 끊지 않고 마무리한다). */

@@ -104,6 +104,8 @@ namespace sw
         , _parcelClaimedCount{ 0 }
         , _parcelReturnedCount{ 0 }
         , _parcelRefusedCount{ 0 }
+        , _stashDoneCount{ 0 }
+        , _stashRefusedCount{ 0 }
         , _matchState{ HubMatchState::None }
         , _lastTradeRefusal{ TradeResult::Ok }
         , _bHubTicket{ SW_FALSE }
@@ -761,5 +763,38 @@ namespace sw
         }
         ++_parcelRefusedCount;
         SW_LOG_INFO_ID( "Hub.OnlineParcelReturnRefused", "[Hub] parcel return refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
+    }
+
+    void HubOnlineFlow::requestStash( OnlineSessionSubsystem& session )
+    {
+        (void)session.get<EconomyClient>().call<EconomyMethod::GetStash>( OnlineNoBody{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::GetStash>, &HubOnlineFlow::onStashReply, this ) );
+    }
+
+    void HubOnlineFlow::requestStashMove( OnlineSessionSubsystem& session, int64 amount, bool bDeposit )
+    {
+        const string& currency = session.getGameSettings()._onlineSoftCurrency;
+        if ( requireSetting( currency, "onlineSoftCurrency" ) == false )
+            return;
+        const EconomyStashMoveRequest request{ LedgerAssetID::parseOrEmpty( currency ), amount }; // 규칙 밖 설정은 서버가 거절한다
+        if ( bDeposit )
+            (void)session.get<EconomyClient>().call<EconomyMethod::StashDeposit>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::StashDeposit>, &HubOnlineFlow::onStashReply, this ) );
+        else
+            (void)session.get<EconomyClient>().call<EconomyMethod::StashWithdraw>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::StashWithdraw>, &HubOnlineFlow::onStashReply, this ) );
+    }
+
+    void HubOnlineFlow::requestStashExpand( OnlineSessionSubsystem& session )
+    {
+        (void)session.get<EconomyClient>().call<EconomyMethod::StashExpand>( OnlineNoBody{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<EconomyMethod::StashExpand>, &HubOnlineFlow::onStashReply, this ) );
+    }
+
+    void HubOnlineFlow::onStashReply( const OnlineResult<EconomyStashReply>& result )
+    {
+        if ( result.isOk() && result._reply._result == EconomyResult::Ok )
+        {
+            ++_stashDoneCount;
+            return;
+        }
+        ++_stashRefusedCount;
+        SW_LOG_INFO_ID( "Hub.OnlineStashRefused", "[Hub] stash request refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
     }
 } // namespace sw

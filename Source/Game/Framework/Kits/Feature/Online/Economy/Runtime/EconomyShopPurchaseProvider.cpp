@@ -93,6 +93,9 @@ namespace sw
                     {     EconomyResult::NotPurchaser,     ShopPurchaseStatus::Rejected},
                     {EconomyResult::NothingToWithdraw,     ShopPurchaseStatus::Rejected},
                     {EconomyResult::BuyerTokenMissing,     ShopPurchaseStatus::Rejected},
+                    {        EconomyResult::StashFull,     ShopPurchaseStatus::Rejected},
+                    {   EconomyResult::ExpansionLimit,     ShopPurchaseStatus::Rejected},
+                    {  EconomyResult::NotTransferable,     ShopPurchaseStatus::Rejected},
                 } );
                 return kArrStatus[result];
             }

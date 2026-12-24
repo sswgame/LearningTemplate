@@ -7,6 +7,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -760,6 +761,54 @@ namespace sw
             if ( outListBalance.size() - sizeBefore < static_cast<size_t>( LedgerInternal::kListPageSize ) )
                 return ServiceStoreResult::Ok;
             afterAssetID = outListBalance.back()._assetID;
+        }
+    }
+
+    bool Ledger::hasRoomForAsset( const vector<LedgerBalance>& listBalance, const LedgerAssetID& assetID, int32 maxKindCount )
+    {
+        return listBalance.size() < static_cast<size_t>( maxKindCount ) || VectorUtil::containsBy<&LedgerBalance::_assetID>( listBalance, assetID );
+    }
+
+    ServiceStoreResult Ledger::burnEscrow( IServiceStoreConnection& connection, const LedgerHolder& holder, string_view journalPrefix, UnixMilliseconds now )
+    {
+        bool       bDone    = false;
+        const auto burnStep = [&]( ServiceCommitAttempt& attempt ) -> ServiceStoreResult
+        {
+            vector<LedgerBalance> listBalance;
+            if ( listBalances( attempt, holder, listBalance ) != ServiceStoreResult::Ok )
+                return ServiceStoreResult::Unavailable;
+            bDone = listBalance.empty();
+            if ( bDone )
+                return ServiceStoreResult::Ok;
+            LedgerTransferRequest                    request = LedgerTransferRequest::makeWithoutPolicy(); // 맡김을 소각만 한다
+            StringBuilder<constant::buffer::kMax128> journalKey;
+            journalKey.appendFormat( "%#%#", journalPrefix, listBalance.front()._assetID.getText() );
+            request._journalKey     = journalKey.toString();
+            request._reason         = "account.delete";
+            request._time           = now;
+            request._instigatorKind = LedgerInstigatorKind::System;
+            const size_t count      = listBalance.size() < static_cast<size_t>( LedgerConstant::kMaxPostingCount ) ? listBalance.size()
+                                                                                                                   : static_cast<size_t>( LedgerConstant::kMaxPostingCount );
+            for ( size_t index = 0; index < count; ++index )
+            {
+                request.addPosting( holder, LedgerHolder::makeSink(), listBalance[index]._assetID, listBalance[index]._amount );
+            }
+            ServiceTransaction   transaction;
+            LedgerTransferResult result;
+            LedgerResult         moved = stageTransfer( attempt, request, transaction, result );
+            if ( moved == LedgerResult::Ok && result._bReplayed == SW_FALSE )
+                moved = commitTransfer( attempt, transaction, request, result );
+            if ( moved == LedgerResult::Unavailable )
+                return ServiceStoreResult::Unavailable;
+            if ( moved != LedgerResult::Ok || result._bReplayed == SW_TRUE )
+                return ServiceStoreResult::Conflict; // 그사이 바뀌었거나 같은 키가 이미 쓰였다 — 다시 읽는다
+            return ServiceStoreResult::Ok;
+        };
+        while ( true )
+        {
+            const ServiceStoreResult burned = ServiceCommitRunner::runStatus<ServiceStoreResult>( connection, "Ledger.BurnEscrow", burnStep );
+            if ( burned != ServiceStoreResult::Ok || bDone )
+                return burned;
         }
     }
 

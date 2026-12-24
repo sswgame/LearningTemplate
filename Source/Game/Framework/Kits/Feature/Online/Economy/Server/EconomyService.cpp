@@ -35,6 +35,17 @@ namespace sw
             static constexpr int32 kPurchaseIndex = EconomyMethod::toIndex( EconomyMethod::Purchase::kID );
             static constexpr int32 kRedeemIndex   = EconomyMethod::toIndex( EconomyMethod::RedeemReceipt::kID );
             static constexpr int32 kWithdrawIndex = EconomyMethod::toIndex( EconomyMethod::WithdrawPurchase::kID );
+            static constexpr int32 kStashIndex    = EconomyMethod::toIndex( EconomyMethod::GetStash::kID );
+            static constexpr int32 kDepositIndex  = EconomyMethod::toIndex( EconomyMethod::StashDeposit::kID );
+            static constexpr int32 kTakeIndex     = EconomyMethod::toIndex( EconomyMethod::StashWithdraw::kID );
+            static constexpr int32 kExpandIndex   = EconomyMethod::toIndex( EconomyMethod::StashExpand::kID );
+
+            /** @brief 분개 키를 요청의 멱등 키로 만드는 메서드입니다(영수증 · 철회는 거래 id 로 만든다). */
+            static constexpr bool needsIdempotencyKey( uint16 method )
+            {
+                const bool bStash = method == EconomyMethod::StashDeposit::kID || method == EconomyMethod::StashWithdraw::kID || method == EconomyMethod::StashExpand::kID;
+                return method == EconomyMethod::Purchase::kID || bStash;
+            }
 
             /** @brief 호스트 호출의 공통 칸을 채운 요청입니다. */
             template <typename TMethod>
@@ -225,6 +236,30 @@ namespace sw
         startCall( economyCall, call._callID );
     }
 
+    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::GetStash> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    {
+        startCall( EconomyServiceInternal::makeCall<EconomyMethod::GetStash>( context ), call._callID );
+    }
+
+    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::StashDeposit> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request )
+    {
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::StashDeposit>( context );
+        economyCall._stashMove  = request;
+        startCall( economyCall, call._callID );
+    }
+
+    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::StashWithdraw> call, const OnlineCallContext& context, const EconomyStashMoveRequest& request )
+    {
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::StashWithdraw>( context );
+        economyCall._stashMove  = request;
+        startCall( economyCall, call._callID );
+    }
+
+    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::StashExpand> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    {
+        startCall( EconomyServiceInternal::makeCall<EconomyMethod::StashExpand>( context ), call._callID );
+    }
+
     void EconomyService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         (void)attachHostOnce( host );
@@ -398,7 +433,7 @@ namespace sw
             refused = EconomyServiceResult::fail( OnlineError::kInvalidRequest );
         else if ( call._accountID == kInvalidAccountID )
             refused = EconomyServiceResult::fail( OnlineError::kUnauthenticated ); // 호스트가 이미 막지만 submitCall 경로도 같은 규칙을 따른다
-        else if ( call._method == EconomyMethod::Purchase::kID && call._idempotencyKey.isValid() == false )
+        else if ( EconomyServiceInternal::needsIdempotencyKey( call._method ) && call._idempotencyKey.isValid() == false )
             refused = EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 상태를 바꾸는 요청에는 멱등 키가 필수이다
         if ( refused != EconomyResult::Ok )
         {
@@ -464,6 +499,36 @@ namespace sw
                 withdraw._window        = _settings._withdrawalSpan;
                 submitStoreCall<EconomyWithdrawReply>( callID, [pCurrencies, withdraw]( IServiceStoreConnection& connection, EconomyWithdrawReply& outReply )
                 { return EconomyStoreLogic::withdrawPurchase( connection, *pCurrencies, withdraw, outReply ); } );
+                return;
+            }
+            case EconomyServiceInternal::kStashIndex:
+            {
+                submitStoreCall<EconomyStashReply>( callID, [accountID, policy = _settings._stash]( IServiceStoreConnection& connection, EconomyStashReply& outReply )
+                { return EconomyStoreLogic::readStash( connection, policy, accountID, outReply ); } );
+                return;
+            }
+            case EconomyServiceInternal::kDepositIndex:
+            case EconomyServiceInternal::kTakeIndex:
+            {
+                EconomyStashMoveInput move;
+                move._assetID    = call._stashMove._assetID;
+                move._amount     = call._stashMove._amount;
+                move._accountID  = accountID;
+                move._now        = now;
+                move._bDeposit   = methodIndex == EconomyServiceInternal::kDepositIndex ? SW_TRUE : SW_FALSE;
+                move._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), call._idempotencyKey.getHigh(), call._idempotencyKey.getLow() );
+                submitStoreCall<EconomyStashReply>( callID, [pCurrencies, policy = _settings._stash, move]( IServiceStoreConnection& connection, EconomyStashReply& outReply )
+                { return EconomyStoreLogic::moveStash( connection, pCurrencies->getLedgerPolicy(), policy, move, outReply ); } );
+                return;
+            }
+            case EconomyServiceInternal::kExpandIndex:
+            {
+                EconomyStashExpandInput expand;
+                expand._accountID  = accountID;
+                expand._now        = now;
+                expand._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), call._idempotencyKey.getHigh(), call._idempotencyKey.getLow() );
+                submitStoreCall<EconomyStashReply>( callID, [pCurrencies, policy = _settings._stash, expand]( IServiceStoreConnection& connection, EconomyStashReply& outReply )
+                { return EconomyStoreLogic::expandStash( connection, *pCurrencies, policy, expand, outReply ); } );
                 return;
             }
             default:

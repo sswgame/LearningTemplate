@@ -30,6 +30,10 @@ namespace sw
         Purchase,
         RedeemReceipt,
         WithdrawPurchase,
+        GetStash,
+        StashDeposit,
+        StashWithdraw,
+        StashExpand,
         Count,
     };
 
@@ -63,6 +67,9 @@ namespace sw
         NotPurchaser,      ///< 다른 계정이 받은 거래이거나 받은 적이 없는 거래이다. 영수증의 구매자가 이 계정이 아닐 때도 쓴다
         NothingToWithdraw, ///< 지급한 재화를 모두 써서 돌려받을 것이 없다
         BuyerTokenMissing, ///< 스토어 답에 구매 때 찍은 계정 토큰이 없다 — 클라이언트의 구매 요청이 `ReceiptBuyerToken` 을 싣지 않았다(`StorePurchaseFlow`)
+        StashFull,         ///< 계정 창고의 칸(자산 종류)이 가득 찼다
+        ExpansionLimit,    ///< 창고를 더 늘릴 수 없다
+        NotTransferable,   ///< 계정 사이로 옮길 수 없는 자산(유료 재화)이라 창고에 넣을 수 없다
         Count
     };
 
@@ -138,6 +145,20 @@ namespace sw
         string _cursor{}; ///< 앞 응답의 `_nextCursor` 이다. 처음에는 빈 문자열이다
         PROPERTY( Min = 1, Max = EconomyProtocol::kMaxHistoryCount )
         int32 _maxCount{ 20 };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 계정 창고에 넣기 · 빼기 요청입니다. 옮길 상대 계정은 없고 요청한 계정의 창고만 만집니다. */
+    REFLECT()
+    struct EconomyStashMoveRequest
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        LedgerAssetID _assetID{};
+        PROPERTY( Min = 1, Max = LedgerConstant::kMaxAmount )
+        int64 _amount{ 1 };
     };
 } // namespace sw
 
@@ -223,6 +244,25 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bReplayed{ SW_FALSE }; ///< 같은 거래의 지난 결과이다
     };
+
+    /** @brief 계정 창고 메서드(`GetStash` · `StashDeposit` · `StashWithdraw` · `StashExpand`)의 응답입니다. 창고 전체와 계정의 바뀐 잔액을 담습니다. */
+    REFLECT()
+    struct EconomyStashReply
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        vector<LedgerBalance> _listStash{}; ///< 창고의 전부(스냅샷)이다
+        PROPERTY( MaxCount = OnlineLimit::kMaxBalanceCount )
+        vector<LedgerBalance> _listBalance{}; ///< 계정의 바뀐 잔액만 담는다
+        PROPERTY()
+        int32 _slotCount{ 0 }; ///< 담을 수 있는 자산 종류 수(기본 + 확장)
+        PROPERTY()
+        int32 _expansionCount{ 0 };
+        PROPERTY()
+        EconomyResult _result{ EconomyResult::Ok };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bReplayed{ SW_FALSE }; ///< 같은 멱등 키의 지난 결과이다
+    };
 } // namespace sw
 
 namespace sw
@@ -249,6 +289,11 @@ namespace sw
         using RedeemReceipt    = Method<MethodName::RedeemReceipt, EconomyRedeemRequest, EconomyRedeemReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using WithdrawPurchase = Method<MethodName::WithdrawPurchase, EconomyWithdrawRequest, EconomyWithdrawReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 유상 구매 청약철회이다. 기한 안에 쓰지 않은 만큼 회수한다. 분개 키가 거래 id 라 다시 보내도 한 번만 적용된다
         using BalanceChanged   = Push<PushName::BalanceChanged, EconomyBalanceChanged>;                                                                        ///< 이 키트의 요청 밖에서 잔액이 바뀌었다(우편 수령, 거래 정산, GM 지급 · 회수, 환불 회수). 클라이언트는 캐시를 그 값으로 덮는다
+        // 계정 공유 창고 — 저장 단위는 서버 원장의 맡김 보유자라 캐릭터 세이브를 되돌려도 늘지 않는다
+        using GetStash      = Method<MethodName::GetStash, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::ReadOnly>;
+        using StashDeposit  = Method<MethodName::StashDeposit, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using StashWithdraw = Method<MethodName::StashWithdraw, EconomyStashMoveRequest, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using StashExpand   = Method<MethodName::StashExpand, OnlineNoBody, EconomyStashReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 값은 서버 설정이 정한다
     };
 } // namespace sw
 
@@ -270,7 +315,7 @@ namespace sw
      */
     struct SW_KIT_API EconomyProtocol
     {
-        using Table        = OnlineProtocolTable<EconomyMethod, OnlineMethodList<EconomyMethod::GetWallet, EconomyMethod::GetHistory, EconomyMethod::Purchase, EconomyMethod::RedeemReceipt, EconomyMethod::WithdrawPurchase>, OnlinePushList<EconomyMethod::BalanceChanged>>;
+        using Table        = OnlineProtocolTable<EconomyMethod, OnlineMethodList<EconomyMethod::GetWallet, EconomyMethod::GetHistory, EconomyMethod::Purchase, EconomyMethod::RedeemReceipt, EconomyMethod::WithdrawPurchase, EconomyMethod::GetStash, EconomyMethod::StashDeposit, EconomyMethod::StashWithdraw, EconomyMethod::StashExpand>, OnlinePushList<EconomyMethod::BalanceChanged>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = EconomyResult;
 

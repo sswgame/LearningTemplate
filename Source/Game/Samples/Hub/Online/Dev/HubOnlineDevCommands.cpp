@@ -84,6 +84,39 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: parcel sent" );
             }
 
+            /** @brief `hub.online.stashput` · `stashtake` 입니다. @p Deposit 이 방향입니다. */
+            template <bool Deposit>
+            static DevCommandResult runStashMove( const vector<string>& listArgument )
+            {
+                int32 amount = 0;
+                if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, MathUtil::kMaxInt32, amount ) == false )
+                    return DevCommandFailure::invalidArguments();
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                pFlow->requestStashMove( *pSession, amount, Deposit );
+                return DevCommandReply::ok( "hub.online: stash move sent" );
+            }
+
+            [[nodiscard]] static bool readStashGold( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSession->get<EconomyClient>().getStashAmount( pSession->getGameSettings()._onlineSoftCurrency ) );
+                return true;
+            }
+
+            [[nodiscard]] static bool readStashSlots( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                if ( pSession == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pSession->get<EconomyClient>().getStashSlotCount() );
+                return true;
+            }
+
             static DevCommandResult runLogout( const vector<string>& /*listArgument*/ )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
@@ -94,6 +127,7 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: logout sent" );
             }
 
+            static constexpr utf8 kStashReply[]         = "hub.online: stash request sent";
             static constexpr utf8 kClaimParcelReply[]   = "hub.online: parcel claim asked";
             static constexpr utf8 kReturnParcelReply[]  = "hub.online: parcel return asked";
             static constexpr utf8 kListMailReply[]      = "hub.online: mail list sent";
@@ -227,6 +261,16 @@ namespace sw
     SW_AUTOMATION_WATCH( hubOnlineParcelClaimed, "Hub.OnlineParcelClaimed", "Parcels claimed one by one", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelClaimedCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineParcelReturned, "Hub.OnlineParcelReturned", "Parcels returned to their sender", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelReturnedCount>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineParcelRefused, "Hub.OnlineParcelRefused", "Parcel requests the server refused (or had no parcel to act on)", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getParcelRefusedCount>, Simulation );
+    SW_DEV_COMMAND( HubOnlineStash, "hub.online.getstash", "hub.online.getstash", "Ask the economy kit for the account-shared stash",
+                    (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestStash, HubOnlineDevCommandsInternal::kStashReply>));
+    SW_DEV_COMMAND( HubOnlineStashPut, "hub.online.stashput", "hub.online.stashput <amount>", "Deposit soft currency into the account-shared stash", &HubOnlineDevCommandsInternal::runStashMove<true> );
+    SW_DEV_COMMAND( HubOnlineStashTake, "hub.online.stashtake", "hub.online.stashtake <amount>", "Withdraw soft currency from the account-shared stash", &HubOnlineDevCommandsInternal::runStashMove<false> );
+    SW_DEV_COMMAND( HubOnlineStashExpand, "hub.online.stashexpand", "hub.online.stashexpand", "Buy more stash slots (the server config sets the price)",
+                    (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestStashExpand, HubOnlineDevCommandsInternal::kStashReply>));
+    SW_AUTOMATION_WATCH( hubOnlineStashGold, "Hub.OnlineStashGold", "Gold in the stash of the economy kit client's cache", &HubOnlineDevCommandsInternal::readStashGold, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineStashSlots, "Hub.OnlineStashSlots", "Stash slot count of the last stash reply", &HubOnlineDevCommandsInternal::readStashSlots, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineStashDone, "Hub.OnlineStashDone", "Stash requests the server applied", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getStashDoneCount>, Simulation );
+    SW_AUTOMATION_WATCH( hubOnlineStashRefused, "Hub.OnlineStashRefused", "Stash requests the server refused", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getStashRefusedCount>, Simulation );
     SW_DEV_COMMAND( HubOnlineSubmitKills, "hub.online.submitkills", "hub.online.submitkills <kills>", "Submit kills to the arena_kills leaderboard as a client (the board refuses it - the match server submits)", &HubOnlineDevCommandsInternal::runSubmitKills );
     SW_DEV_COMMAND( HubOnlineJoinHub, "hub.online.joinhub", "hub.online.joinhub <hubHost:port>", "Ask for the hub server ticket (GameSettings onlineHubServerID) and join the hub with it", &HubOnlineDevCommandsInternal::runJoinHub );
     SW_DEV_COMMAND( HubOnlineTopKills, "hub.online.topkills", "hub.online.topkills", "Ask the arena_kills leaderboard for its top entries",

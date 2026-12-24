@@ -32,6 +32,7 @@ namespace sw
     struct EconomyPurchaseCountRecord;
     struct EconomyReceiptRecord;
     struct EconomyRefundCursorRecord;
+    struct EconomyStashRecord;
     template <typename TRecord>
     class ServiceRecordTable;
     template <typename TItem>
@@ -77,6 +78,31 @@ namespace sw
         uint64           _accountID{ 0 };
         UnixMilliseconds _now{};
         Duration         _window{}; ///< 지급 뒤 이 시간 안이어야 한다(서비스 설정)
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 계정 창고 넣기 · 빼기 입력입니다. 창고는 요청한 계정의 것이며 다른 계정을 적을 칸이 없다. */
+    struct EconomyStashMoveInput
+    {
+        LedgerAssetID    _assetID{};
+        string           _journalKey{};
+        int64            _amount{ 0 };
+        uint64           _accountID{ 0 };
+        UnixMilliseconds _now{};
+        uint8            _bDeposit{ SW_FALSE };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 계정 창고 확장 입력입니다. */
+    struct EconomyStashExpandInput
+    {
+        string           _journalKey{};
+        uint64           _accountID{ 0 };
+        UnixMilliseconds _now{};
     };
 } // namespace sw
 
@@ -145,8 +171,22 @@ namespace sw
         static EconomyServiceResult withdrawPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyWithdrawInput& input,
                                                       EconomyWithdrawReply& outReply );
         static EconomyServiceResult readWallet( IServiceStoreConnection& connection, uint64 accountID, EconomyWalletReply& outReply );
+
+        static const ServiceRecordTable<EconomyStashRecord>& getStashTable(); ///< "econ_stash" — 키 `<계정 16 진>`
+        /** @brief 계정 창고의 맡김 보유자(`esc/stash/<계정 16진>`)입니다. */
+        static LedgerHolder         makeStashHolder( uint64 accountID );
+        static EconomyServiceResult readStash( IServiceStoreConnection& connection, const EconomyStashPolicy& policy, uint64 accountID, EconomyStashReply& outReply );
         /**
-         * @brief 탈퇴한 계정의 경제 키트 레코드를 지웁니다(`IAccountDeletionHook`). 구매 수(`econ_purchase`)를 지운다.
+         * @brief 계정과 자기 창고 사이로 자산을 옮깁니다. 사유는 "stash.deposit" · "stash.withdraw" 입니다.
+         * @details 계정 사이로 옮길 수 없는 자산(유료 재화)은 `NotTransferable` 이다 — 환불 회수는 계정 잔액만 보므로 창고에 넣어 회수를 피할 수 있다. 칸은 자산 종류 수다.
+         */
+        static EconomyServiceResult moveStash( IServiceStoreConnection& connection, const ILedgerPolicy& ledgerPolicy, const EconomyStashPolicy& policy,
+                                               const EconomyStashMoveInput& input, EconomyStashReply& outReply );
+        /** @brief 확장 값을 치르고 창고 칸을 늘립니다. 사유는 "stash.expand" 이며 값은 소각합니다. */
+        static EconomyServiceResult expandStash( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyStashPolicy& policy,
+                                                 const EconomyStashExpandInput& input, EconomyStashReply& outReply );
+        /**
+         * @brief 탈퇴한 계정의 경제 키트 레코드를 지웁니다(`IAccountDeletionHook`). 구매 수(`econ_purchase`) · 창고(`econ_stash`)를 지우고 창고에 담긴 자산을 소각한다.
          * @details 잔액은 탈퇴 정리가 원장에서 소각하고(`Ledger::burnDeletedAccounts`), 쓴 영수증(`econ_receipt`)은 처음부터 계정을 담지 않는다.
          */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );

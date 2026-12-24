@@ -22,6 +22,7 @@
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
@@ -102,6 +103,16 @@ namespace sw
         int32 getParcelReturnedCount() const { return _parcelReturnedCount; }
         /** @brief 서버가 거절했거나 대상 소포가 없던 소포 요청 수입니다. */
         int32 getParcelRefusedCount() const { return _parcelRefusedCount; }
+        /** @brief 계정 공유 창고를 읽습니다. 창고 · 칸 수는 경제 클라이언트가 든다. */
+        void requestStash( OnlineSessionSubsystem& session );
+        /** @brief 소프트 재화 @p amount 를 창고에 넣거나(@p bDeposit) 뺍니다. 칸 · 잔액은 서버가 판정한다. */
+        void requestStashMove( OnlineSessionSubsystem& session, int64 amount, bool bDeposit );
+        /** @brief 창고 칸을 늘립니다. 값은 서버 설정이 정한다. */
+        void requestStashExpand( OnlineSessionSubsystem& session );
+        /** @brief 서버가 적용한 창고 요청 수입니다. */
+        int32 getStashDoneCount() const { return _stashDoneCount; }
+        /** @brief 서버가 거절한 창고 요청 수입니다. */
+        int32 getStashRefusedCount() const { return _stashRefusedCount; }
         /** @brief 허브 서버 @p address 에 접속 티켓(gamesettings `onlineHubServerID`)으로 붙습니다 — 티켓을 청하고 답이 오면 세션을 엽니다. 허브 이름이 없거나 매치 중이면 알리고 false 입니다. */
         [[nodiscard]] bool requestJoinHub( OnlineSessionSubsystem& session, const NetAddress& address );
         /** @brief gamesettings 의 온라인 칸 @p value(이름 @p pField)가 비었으면 오류(`Hub.OnlineSettingMissing`)를 남기고 false 입니다 — 빈 id 로 요청을 내지 않는다. */
@@ -144,6 +155,7 @@ namespace sw
         void onParcelSent( const OnlineResult<MailboxParcelReply>& result );
         void onParcelClaimed( const OnlineResult<MailboxClaimReply>& result );
         void onParcelReturned( const OnlineResult<MailboxResultReply>& result );
+        void onStashReply( const OnlineResult<EconomyStashReply>& result );
         /** @brief 새 우편 알림이 왔으면 첫 목록을 다시 읽습니다. 처음 부를 때 알림 표를 받습니다. */
         void updateMail( OnlineSessionSubsystem& session );
         /** @brief 첫 우편 목록의 받지 않은 첫 소포입니다. 없으면 거절로 세고 nullptr 입니다. */
@@ -208,6 +220,8 @@ namespace sw
         int32                                   _parcelClaimedCount;
         int32                                   _parcelReturnedCount;
         int32                                   _parcelRefusedCount;
+        int32                                   _stashDoneCount;
+        int32                                   _stashRefusedCount;
         HubMatchState                           _matchState;
         TradeServiceResult                      _lastTradeRefusal;
         uint8                                   _bHubTicket    : 1; ///< 떠나온 허브에 접속 티켓으로 붙어 있었다

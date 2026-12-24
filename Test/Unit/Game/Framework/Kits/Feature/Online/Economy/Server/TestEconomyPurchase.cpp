@@ -5,6 +5,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDeliveryRecord.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
@@ -243,6 +244,125 @@ SW_TEST_CASE( EconomyPurchaseTest, AccountDeletionErasesPurchaseCounts )
     SW_REQUIRE_EQUAL( 1, fixture.database.countRecords( EconomyStoreLogic::getPurchaseCountTable() ) );
     SW_REQUIRE_TRUE( EconomyStoreLogic::deleteAccount( fixture.database, kBuyer, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, fixture.database.countRecords( EconomyStoreLogic::getPurchaseCountTable() ) );
+}
+
+namespace
+{
+    constexpr uint64 kOtherAccount = 43;
+
+    /** @brief 칸 1 개에서 시작해 100 골드로 한 번(1 칸) 늘리는 창고 정책입니다. */
+    EconomyStashPolicy makeStashPolicy()
+    {
+        EconomyStashPolicy policy;
+        policy._baseSlotCount     = 1;
+        policy._slotsPerExpansion = 1;
+        policy._maxExpansionCount = 1;
+        policy._expansionCurrency = "cur.gold";
+        policy._expansionPrice    = 100;
+        return policy;
+    }
+
+    EconomyServiceResult moveStash( Fixture& fixture, uint64 accountID, string_view assetID, int64 amount, bool bDeposit, uint64 idempotencyLow, EconomyStashReply& outReply )
+    {
+        EconomyStashMoveInput input;
+        input._assetID    = LedgerAssetID::parseOrEmpty( assetID );
+        input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), 9, idempotencyLow );
+        input._amount     = amount;
+        input._accountID  = accountID;
+        input._now        = kNow;
+        input._bDeposit   = bDeposit ? SW_TRUE : SW_FALSE;
+        return EconomyStoreLogic::moveStash( fixture.database, fixture.currencies.getLedgerPolicy(), makeStashPolicy(), input, outReply );
+    }
+
+    EconomyServiceResult expandStash( Fixture& fixture, uint64 idempotencyLow, EconomyStashReply& outReply )
+    {
+        EconomyStashExpandInput input;
+        input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 10, idempotencyLow );
+        input._accountID  = kBuyer;
+        input._now        = kNow;
+        return EconomyStoreLogic::expandStash( fixture.database, fixture.currencies, makeStashPolicy(), input, outReply );
+    }
+} // namespace
+
+/**
+ * @brief [EconomyPurchaseTest] 창고에 넣은 것은 원장에서 계정을 떠난다. 같은 키의 재시도는 한 번만 옮기고, 새 키로 이미 넣은 재화를 또 넣거나 든 것보다 많이 빼면 아무것도 바꾸지 않는다
+ * @details 변이: 창고를 세이브처럼 잔액과 따로 적으면 옛 상태를 다시 보내 복제된다.
+ */
+SW_TEST_CASE( EconomyPurchaseTest, StashMovesOnceAndNeverDuplicates )
+{
+    Fixture fixture;
+    grant( fixture.database, "cur.gold", 50 );
+    EconomyStashReply reply;
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, "cur.gold", 50, true, 1, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "cur.gold" ), int64( 0 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), reply._listStash.size() );
+    SW_EXPECT_EQUAL( reply._listStash[0]._amount, int64( 50 ) );
+
+    const uint64 hashDeposited = fixture.database.computeContentHash();
+    SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "cur.gold", 50, true, 1, reply ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( reply._bReplayed == SW_TRUE );
+    SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "cur.gold", 50, true, 2, reply ).hasError( OnlineError::kInsufficientFunds ) );
+    SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "cur.gold", 51, false, 3, reply ).hasError( OnlineError::kInsufficientFunds ) );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashDeposited );
+
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, "cur.gold", 50, false, 4, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "cur.gold" ), int64( 50 ) );
+    SW_EXPECT_TRUE( reply._listStash.empty() );
+}
+
+/** @brief [EconomyPurchaseTest] 창고는 요청한 계정의 것이다: 다른 계정에게는 비어 있고 빼지 못한다. 유료 재화는 넣지 못한다(환불 회수 회피) */
+SW_TEST_CASE( EconomyPurchaseTest, StashRefusesOtherAccountsAndPaidCurrency )
+{
+    Fixture fixture;
+    grant( fixture.database, "cur.gold", 50 );
+    EconomyStashReply reply;
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, "cur.gold", 50, true, 1, reply ) == EconomyResult::Ok );
+    const uint64 hashDeposited = fixture.database.computeContentHash();
+
+    SW_EXPECT_TRUE( EconomyStoreLogic::readStash( fixture.database, makeStashPolicy(), kOtherAccount, reply ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( reply._listStash.empty() );
+    SW_EXPECT_TRUE( moveStash( fixture, kOtherAccount, "cur.gold", 50, false, 2, reply ).hasError( OnlineError::kInsufficientFunds ) );
+    SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "cur.gem_paid", 10, true, 3, reply ) == EconomyResult::NotTransferable );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashDeposited );
+}
+
+/** @brief [EconomyPurchaseTest] 칸은 자산 종류 수다. 가득 차면 새 종류를 거절하고, 확장은 값을 한 번만 치르며 상한에서 거절한다 */
+SW_TEST_CASE( EconomyPurchaseTest, StashSlotsAndExpansion )
+{
+    Fixture fixture;
+    grant( fixture.database, "cur.gold", 50 );
+    grant( fixture.database, "item.hat", 1 );
+    EconomyStashReply reply;
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, "cur.gold", 1, true, 1, reply ) == EconomyResult::Ok );
+    SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "item.hat", 1, true, 2, reply ) == EconomyResult::StashFull );
+    SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "cur.gold", 1, true, 3, reply ) == EconomyResult::Ok ); // 이미 든 종류는 칸을 더 쓰지 않는다
+    SW_EXPECT_TRUE( expandStash( fixture, 1, reply ).hasError( OnlineError::kInsufficientFunds ) );     // 골드 48
+
+    grant( fixture.database, "cur.gold", 300 );
+    SW_REQUIRE_TRUE( expandStash( fixture, 2, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( reply._slotCount, 2 );
+    SW_EXPECT_EQUAL( getBalanceOf( fixture.database, "cur.gold" ), int64( 248 ) );
+    const uint64 hashExpanded = fixture.database.computeContentHash();
+    SW_EXPECT_TRUE( expandStash( fixture, 2, reply ) == EconomyResult::Ok ); // 재시도
+    SW_EXPECT_TRUE( expandStash( fixture, 3, reply ) == EconomyResult::ExpansionLimit );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashExpanded );
+    SW_EXPECT_TRUE( moveStash( fixture, kBuyer, "item.hat", 1, true, 4, reply ) == EconomyResult::Ok );
+}
+
+/** @brief [EconomyPurchaseTest] 계정을 지우면 창고 레코드가 지워지고 담긴 자산은 소각된다 */
+SW_TEST_CASE( EconomyPurchaseTest, AccountDeletionBurnsTheStash )
+{
+    Fixture fixture;
+    grant( fixture.database, "cur.gold", 50 );
+    EconomyStashReply reply;
+    SW_REQUIRE_TRUE( moveStash( fixture, kBuyer, "cur.gold", 50, true, 1, reply ) == EconomyResult::Ok );
+    SW_REQUIRE_EQUAL( 1, fixture.database.countRecords( EconomyStoreLogic::getStashTable() ) );
+
+    SW_REQUIRE_TRUE( EconomyStoreLogic::deleteAccount( fixture.database, kBuyer, kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, fixture.database.countRecords( EconomyStoreLogic::getStashTable() ) );
+    vector<LedgerBalance> listLeft;
+    SW_REQUIRE_TRUE( Ledger::listBalances( fixture.database, EconomyStoreLogic::makeStashHolder( kBuyer ), listLeft ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( listLeft.empty() );
 }
 
 SW_TEST_FILE_END()
