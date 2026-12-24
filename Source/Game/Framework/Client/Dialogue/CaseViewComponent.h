@@ -10,6 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -62,6 +63,8 @@ namespace sw
         GameObjectHandle _speedLines{};
         PROPERTY( Category = "Case View", DisplayName = "Camera", Tooltip = "Camera that zooms in while watching for a tic" )
         GameObjectHandle _camera{};
+        PROPERTY( Category = "Case View", DisplayName = "Witness", Tooltip = "Scene object that twitches while the tic is on screen" )
+        GameObjectHandle _witness{};
         PROPERTY( Category = "Case View", DisplayName = "Zoom", Tooltip = "Orthographic height factor while watching for a tic", Min = 0.1, Max = 1 )
         float32 _perceiveZoom{ 0.5f };
         PROPERTY( Category = "Case View", DisplayName = "Models", Tooltip = "3D model of each examinable evidence" )
@@ -86,6 +89,8 @@ namespace sw
         uint32 countRows() const;
         FUNCTION( Watch = "Case.Zoom", Tooltip = "1 while the camera is zoomed in" )
         bool isZoomed() const { return _baseOrthoHeight > 0.0f; }
+        FUNCTION( Watch = "Case.Twitch", Tooltip = "1 while the witness is twitching" )
+        bool isWitnessTwitching() const { return _bTwitching; }
         FUNCTION( Watch = "Case.SpeedLines", Tooltip = "1 while the speed lines are on" )
         bool areSpeedLinesOn() const { return isObjectOn( _speedLines ); }
         FUNCTION( Watch = "Case.Model", Tooltip = "1 while the 3D model of the examined entry is on" )
@@ -116,5 +121,9 @@ namespace sw
         float32 _baseOrthoHeight{ 0.0f }; ///< 확대 전 카메라 높이(0: 확대 아님)
         PROPERTY( Transient )
         bool _bMenuFailed{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 메뉴 문서를 못 열었다
+        PROPERTY( Transient )
+        float3 _witnessBaseRotation{}; ///< 움찔거리기 전 증인의 회전
+        PROPERTY( Transient )
+        bool _bTwitching{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 증인이 지금 기울어 있다
     };
 } // namespace sw

@@ -81,6 +81,8 @@ SW_TEST_CASE( CaseComponentsTest, HiddenDetailShowsOnlyFromItsSide )
     SW_REQUIRE_TRUE( runner.rotateEvidence( 200.0f, 0.0f ) ); // -160 도는 180 에서 20 도 벗어난다
     SW_EXPECT_TRUE( runner.examineEvidence() );
     SW_EXPECT_EQUAL( 1, runner.findEvidenceRevision( hashed_string( "key" ) ).value_or( -1 ) );
+    SW_REQUIRE_TRUE( runner.startDialogue() ); // 줄이 뜨면 살피기가 닫힌다
+    SW_EXPECT_TRUE( runner.getInspected().empty() );
 }
 
 /** @brief [CaseComponentsTest] 자물쇠를 풀고, 버릇 구간에서만 외침이 맞으며, 외침은 대화가 끝난 뒤에도 제 시간에 사라진다 */
@@ -102,7 +104,9 @@ SW_TEST_CASE( CaseComponentsTest, MindLockTicAndShout )
     SW_REQUIRE_TRUE( runner.perceive() );
     SW_EXPECT_FALSE( runner.catchTic() ); // 아직 한 글자도 안 나왔다
     SW_EXPECT_EQUAL( 1, runner.getTrust() );
+    SW_EXPECT_FALSE( runner.isTicShowing() );
     runner.update( GameSeconds{ 2.0f } ); // 화자 없는 줄은 느리게라도 절반쯤 나온다
+    SW_EXPECT_TRUE( runner.isTicShowing() );
     SW_REQUIRE_TRUE( runner.catchTic() );
     SW_EXPECT_EQUAL( kOpen, runner.getCurrentNodeID() );
     SW_EXPECT_FALSE( runner.isPerceiving() );

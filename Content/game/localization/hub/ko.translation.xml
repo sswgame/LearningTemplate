@@ -86,8 +86,10 @@
 		<entry key="Clues" text="단서" sourceHash="289958fb66c0ec21" />
 		<entry key="Coins" text="동전" sourceHash="50972cf4a4489a2d" />
 		<entry key="Combo" text="콤보" sourceHash="2d258cf48ffbba41" />
+		<entry key="Come back later" text="나중에 다시 온다" sourceHash="552c3a821a638a3e" />
 		<entry key="Commander" text="지휘관" sourceHash="86f5c914f970d605" />
 		<entry key="Companions" text="동료" sourceHash="a814df0786bf8c72" />
+		<entry key="Confront the clockmaker" text="시계공을 추궁한다" sourceHash="e945fc63ad8b99a1" />
 		<entry key="Cook level" text="요리사 레벨" sourceHash="109cb4a29d9591cb" />
 		<entry key="Credits" text="크레딧" sourceHash="7a391ae3182a86b5" />
 		<entry key="Cursed Blade" text="저주받은 검" sourceHash="448ec7d1126a1f15" />
@@ -220,6 +222,7 @@
 		<entry key="K.O. - you win the bout" text="K.O. 시합에서 이겼습니다" sourceHash="f24709a43b0f812e" />
 		<entry key="Karts" text="달리는 차" sourceHash="bfe9eadf3ab05f4c" />
 		<entry key="Keen Edge" text="예리한 칼날" sourceHash="b540937e890f4a4f" />
+		<entry key="Keep pressing" text="계속 추궁한다" sourceHash="1eebe989da6428f9" />
 		<entry key="Keys" text="열쇠" sourceHash="d5c688de734bde0d" />
 		<entry key="Kills" text="처치" sourceHash="41121c9df4121efe" />
 		<entry key="Knight Helmet" text="기사 투구" sourceHash="4733227ae193d121" />

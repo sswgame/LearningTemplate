@@ -166,6 +166,9 @@ namespace sw
         /** @brief 집중 중에 버릇 구간에서 부르면 제시 핀으로 갑니다. 구간 밖이면 신뢰를 잃습니다. */
         FUNCTION( DevCommand = "dialogue.catch", Tooltip = "Call out the tic while it is on screen" )
         bool catchTic();
+        /** @brief 집중 중이고 글이 버릇 구간을 지나는 중인지입니다. 화면은 이때 증인을 움찔거리게 합니다. */
+        FUNCTION( Watch = "Dialogue.TicShowing", Tooltip = "1 while the tic of the watched statement is on screen" )
+        bool isTicShowing() const;
         FUNCTION( Watch = "Dialogue.Perceiving", Tooltip = "1 while watching a statement for a tic" )
         bool isPerceiving() const { return _bPerceiving; }
         FUNCTION( Watch = "Dialogue.Shouting", Tooltip = "1 while the interjection is on screen" )
@@ -184,6 +187,8 @@ namespace sw
         /** @brief 살피는 면의 숨은 부분을 확인합니다. 방향이 맞으면 설명이 갱신되고 true 입니다. */
         FUNCTION( DevCommand = "dialogue.examine", Tooltip = "Check the side of the examined entry that faces you" )
         bool examineEvidence();
+        /** @brief 3D 살피기를 닫습니다. */
+        void closeInspect() { _inspected = hashed_string{}; }
         /** @brief 살피는 증거 id 입니다. 없으면 비어 있습니다. */
         const hashed_string& getInspected() const { return _inspected; }
         FUNCTION( Watch = "Dialogue.InspectYaw", Tooltip = "Yaw of the examined entry" )

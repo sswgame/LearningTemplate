@@ -463,8 +463,7 @@ namespace sw
         const bool               bWatching = _bPerceiving && _revealTotal != 0;
         if ( pNode == nullptr || bWatching == false )
             return false;
-        const float32 shown = _revealProgress / static_cast<float32>( _revealTotal );
-        if ( pNode->_tellFrom <= shown && shown <= pNode->_tellTo )
+        if ( isTicShowing() )
         {
             DialogueStepInput input{};
             input._bPresent = true;
@@ -475,6 +474,16 @@ namespace sw
         if ( getTrust() == 0 )
             executeNode( _graph._gameOverNode );
         return false;
+    }
+
+    bool DialogueRunnerComponent::isTicShowing() const
+    {
+        const DialogueAssetNode* pNode     = findCurrentStatement();
+        const bool               bWatching = _bPerceiving && _revealTotal != 0;
+        if ( pNode == nullptr || bWatching == false )
+            return false;
+        const float32 shown = _revealProgress / static_cast<float32>( _revealTotal );
+        return pNode->_tellFrom <= shown && shown <= pNode->_tellTo;
     }
 
     const string& DialogueRunnerComponent::getShoutText() const
@@ -596,6 +605,7 @@ namespace sw
         if ( node._grant.empty() == false )
             (void)_record.getEvidence().addClue( node._grant, node._grantRevision ); // 이미 가진 개정이면 그대로다
         _record.restoreTrust( node._trustRestore );
+        closeInspect(); // 줄이 뜨면 3D 살피기 모델이 화면을 가리지 않는다
         _shoutText = node._shout;
         if ( node._shout.empty() )
             _shoutTimer.clear();

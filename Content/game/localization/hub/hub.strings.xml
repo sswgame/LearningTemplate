@@ -300,6 +300,11 @@
 				<item>game/ui/rhythm/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Come back later" source="Come back later" context="Dialogue choice">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Commander" source="Commander" context="TextWidget._text">
 			<origins>
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
@@ -308,6 +313,11 @@
 		<entry key="Companions" source="Companions" context="TextWidget._text">
 			<origins>
 				<item>game/ui/survival_horde/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Confront the clockmaker" source="Confront the clockmaker" context="InvestigationSpot._name">
+			<origins>
+				<item>game/maps/court/case.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Cook level" source="Cook level" context="TextWidget._text">
@@ -833,6 +843,11 @@
 		<entry key="Keen Edge" source="Keen Edge" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Keep pressing" source="Keep pressing" context="Dialogue choice">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Keys" source="Keys" context="TextWidget._text">

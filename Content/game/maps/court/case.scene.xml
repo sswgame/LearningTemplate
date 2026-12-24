@@ -27,10 +27,11 @@
 							<InvestigationSpot _id="ledge" _location="tower" _name="Window ledge" _node="10" />
 							<InvestigationSpot _id="rope" _location="tower" _name="Bell rope" _node="11" />
 							<InvestigationSpot _id="stairs" _location="tower" _name="Under the stairs" _node="12" />
-							<InvestigationSpot _id="sexton" _location="tower" _name="Sexton" _node="13" />
+							<InvestigationSpot _id="sexton" _location="tower" _name="Sexton" _node="2" />
 							<InvestigationSpot _id="lathe" _location="workshop" _name="Lathe" _node="16" />
 							<InvestigationSpot _id="drawer" _location="workshop" _name="Drawer" _node="17" _requires="print" />
 							<InvestigationSpot _id="clockmaker" _location="workshop" _name="Clockmaker" _node="18" />
+								<InvestigationSpot _id="confront" _location="workshop" _name="Confront the clockmaker" _node="30" _requires="oiled" />
 						</_listSpot>
 						<_listReaction>
 							<InvestigationReaction _spot="sexton" _evidence="print" _node="14" />
@@ -43,7 +44,7 @@
 					</InvestigationComponent>
 					<ForensicComponent _localID="5291000000000000005">
 						<_listTest>
-							<ForensicTest _id="rope_print" _name="Dust the rope for prints" _kind="Fingerprint" _width="4" _height="3" _evidence="print" _revision="1" _answer="clockmaker">
+							<ForensicTest _id="rope_print" _name="Dust the rope for prints" _kind="Prints" _width="4" _height="3" _evidence="print" _revision="1" _answer="clockmaker">
 								<_listTarget>
 									<item>5</item>
 									<item>6</item>
@@ -77,7 +78,7 @@
 						</_listTest>
 					</ForensicComponent>
 					<HUDControllerComponent _localID="5291000000000000006" _documentPath="guid:b8d2f01c63e54027c4f19b7e2ad305c2" />
-					<CaseViewComponent _localID="5291000000000000007" _menuDocument="guid:c9e30a2d74f65138d5028c8f3be416d3" _speedLines="7" _camera="1">
+					<CaseViewComponent _localID="5291000000000000007" _menuDocument="guid:c9e30a2d74f65138d5028c8f3be416d3" _speedLines="7" _camera="1" _witness="5">
 						<_listModel>
 							<CaseInspectModel _evidence="key" _object="6" />
 						</_listModel>

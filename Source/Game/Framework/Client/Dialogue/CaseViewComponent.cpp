@@ -13,6 +13,7 @@
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Client/HUD/HUDControllerComponent.h"
@@ -31,29 +32,30 @@ namespace sw
         /** @brief 메뉴 줄의 동작입니다(`PanelRow::_verb`, 0 은 누를 수 없는 줄). */
         struct CaseViewComponentInternal
         {
-            static constexpr int32   kLabel     = 0;
-            static constexpr int32   kPageShow  = 1;
-            static constexpr int32   kConfirm   = 2;
-            static constexpr int32   kChoose    = 3;
-            static constexpr int32   kPress     = 4;
-            static constexpr int32   kPresent   = 5;
-            static constexpr int32   kRewind    = 6;
-            static constexpr int32   kMark      = 7;
-            static constexpr int32   kContrast  = 8;
-            static constexpr int32   kPerceive  = 9;
-            static constexpr int32   kCatch     = 10;
-            static constexpr int32   kMove      = 11;
-            static constexpr int32   kExamine   = 12;
-            static constexpr int32   kShow      = 13;
-            static constexpr int32   kConnect   = 14;
-            static constexpr int32   kBeginTest = 15;
-            static constexpr int32   kApply     = 16;
-            static constexpr int32   kMatch     = 17;
-            static constexpr int32   kInspect   = 18;
-            static constexpr int32   kRotate    = 19;
-            static constexpr int32   kLook      = 20;
-            static constexpr int32   kMode      = 21;
-            static constexpr float32 kTurnStep  = 45.0f; ///< 살피는 증거를 한 번에 돌리는 각(도)
+            static constexpr int32   kLabel      = 0;
+            static constexpr int32   kPageShow   = 1;
+            static constexpr int32   kConfirm    = 2;
+            static constexpr int32   kChoose     = 3;
+            static constexpr int32   kPress      = 4;
+            static constexpr int32   kPresent    = 5;
+            static constexpr int32   kRewind     = 6;
+            static constexpr int32   kMark       = 7;
+            static constexpr int32   kContrast   = 8;
+            static constexpr int32   kPerceive   = 9;
+            static constexpr int32   kCatch      = 10;
+            static constexpr int32   kMove       = 11;
+            static constexpr int32   kExamine    = 12;
+            static constexpr int32   kShow       = 13;
+            static constexpr int32   kConnect    = 14;
+            static constexpr int32   kBeginTest  = 15;
+            static constexpr int32   kApply      = 16;
+            static constexpr int32   kMatch      = 17;
+            static constexpr int32   kInspect    = 18;
+            static constexpr int32   kRotate     = 19;
+            static constexpr int32   kLook       = 20;
+            static constexpr int32   kMode       = 21;
+            static constexpr float32 kTurnStep   = 45.0f; ///< 살피는 증거를 한 번에 돌리는 각(도)
+            static constexpr float32 kTwitchRoll = 14.0f; ///< 버릇이 보이는 동안 증인이 기우는 각(도)
 
             static string resolve( const string& text ) { return LocalizedText::resolveNow( text ); }
 
@@ -105,7 +107,11 @@ namespace sw
             return false;
         _page                            = *page;
         DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
-        if ( _page == CaseViewPage::Log && pRunner != nullptr )
+        if ( pRunner == nullptr )
+            return true;
+        if ( _page != CaseViewPage::Record )
+            pRunner->closeInspect();
+        if ( _page == CaseViewPage::Log )
             (void)pRunner->setPlaybackMode( "Manual" ); // 이력을 읽는 동안 자동 넘김이 지나가지 않는다
         return true;
     }
@@ -312,6 +318,22 @@ namespace sw
                 const float32 pitch = Radians::fromDegrees( runner.getInspectPitch() ).radians();
                 const float32 yaw   = Radians::fromDegrees( runner.getInspectYaw() ).radians();
                 pRoot->setLocalRotation( float3( pitch, yaw, 0.0f ) );
+            }
+        }
+        GameObject*     pWitness     = resolveObject( _witness );
+        SceneComponent* pWitnessRoot = pWitness != nullptr ? pWitness->getPrimarySceneComponent() : nullptr;
+        if ( pWitnessRoot != nullptr && runner.isTicShowing() != _bTwitching )
+        {
+            _bTwitching = runner.isTicShowing();
+            if ( _bTwitching )
+            {
+                _witnessBaseRotation = pWitnessRoot->getLocalRotation();
+                const float32 roll   = Radians::fromDegrees( CaseViewComponentInternal::kTwitchRoll ).radians();
+                pWitnessRoot->setLocalRotation( _witnessBaseRotation + float3( 0.0f, 0.0f, roll ) );
+            }
+            else
+            {
+                pWitnessRoot->setLocalRotation( _witnessBaseRotation );
             }
         }
         GameObject*      pCameraObject = resolveObject( _camera );
