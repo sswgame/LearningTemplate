@@ -63,6 +63,8 @@ namespace sw
         PROPERTY( RuntimeState )
         string _nickname{};
         PROPERTY( RuntimeState )
+        hashed_string _heldItemID{}; ///< 지닌 물건(`<Trait item="true">`). 비면 없음
+        PROPERTY( RuntimeState )
         MonsterMoveSlot _arrMove[kMoveSlotCount]{};
         PROPERTY( RuntimeState, Min = 0, Max = MonsterInstance::kMaxIv )
         int32 _arrIv[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
@@ -100,7 +102,7 @@ namespace sw
         [[nodiscard]] bool isStateConsistent() const;
         /** @brief 칸 사이 규칙(`isStateConsistent`)을 어기면 오류를 적어 읽기를 거절합니다(`REFLECT( ReadValidate )`). 이 개체를 안쪽 구조체 칸으로 싣는 보관함 · 전투에서도 원소마다 돈다. */
         void validateRead( ValidationContext& context ) const;
-        /** @brief 종, 성격, 기술이 모두 카탈로그에 있고 친밀도가 카탈로그 범위 안인지입니다. 카탈로그를 가진 쪽이 읽은 뒤에 봅니다. */
+        /** @brief 종, 성격, 기술, 지닌 물건이 모두 카탈로그에 있고 친밀도가 카탈로그 범위 안인지입니다. 카탈로그를 가진 쪽이 읽은 뒤에 봅니다. */
         [[nodiscard]] bool isKnownTo( const MonsterCollectorCatalog& catalog ) const;
 
         // 개체에 대한 규칙입니다(상태 없음).

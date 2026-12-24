@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  몬스터 수집의 지닌 물건 — 쉼터(시작 자리)에서 앞선 개체에 부적(glade_charm, 나설 때 상대 공격 -1)을 들리고 곁의 트레이너에게 도전하면 전투를 열 때 발동한다.
+  감시 값: MonsterCollector.ItemsGiven. 실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.monster_collector.monster_collector_items" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="monstercollector"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="MonsterCollector.BallCount" equals="3" timeoutFrames="120"/>
+	<Expect watch="MonsterCollector.ItemsGiven" equals="0"/>
+	<Action name="MonsterCollector.GiveItem"/>
+	<WaitUntil watch="MonsterCollector.ItemsGiven" equals="1" timeoutFrames="30"/>
+	<ExpectLog id="MonsterCollector.ItemGiven" count="1"/>
+	<Action name="MonsterCollector.Challenge"/>
+	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="30"/>
+	<ExpectLog id="MonsterCollector.TraitTriggered" count="1"/>
+	<Pass/>
+</Scenario>

@@ -18,6 +18,12 @@
 	<Move id="thorn_burst" name="Thorn Burst" type="Moss" power="55" accuracy="0" pp="15" useSound="MonsterCollectorMove"/>
 	<Nature id="brisk" up="Speed" down="SpecialDefense" upPercent="110" downPercent="90"/>
 	<Nature id="stout" up="SpecialDefense" down="SpecialAttack" upPercent="110" downPercent="90"/>
+	<!-- 특성(종의 trait)과 지닌 물건(item="true", 쉼터에서 들린다)은 같은 효과 표다 -->
+	<Trait id="tide_veil" effect="TypeImmunity" type="Tide"/>
+	<Trait id="keen_current" effect="PowerBoost" type="Spark" value="120"/>
+	<Trait id="sun_bask" effect="EndOfRoundHeal" value="16"/>
+	<Trait id="glade_charm" effect="EnterStatChange" stat="Attack" stages="-1" item="true"/>
+	<Trait id="glade_berry" effect="LowHPHeal" value="4" item="true"/>
 	<Species id="fernling" eggGroups="Field" name="Fernling" types="Moss" stats="50 90 50 50 50 100" catchRate="45" baseExp="64">
 		<Learn level="1" move="leafslap"/>
 		<Learn level="5" move="rootgrip"/>
@@ -27,13 +33,13 @@
 		<Evolve to="fernwarden" level="16"/>
 		<Evolve to="fernwarden" item="leaf_stone"/>
 	</Species>
-	<Species id="fernwarden" eggGroups="Field" name="Fernwarden" types="Moss" stats="70 110 70 60 70 100" catchRate="45" baseExp="140">
+	<Species id="fernwarden" trait="sun_bask" eggGroups="Field" name="Fernwarden" types="Moss" stats="70 110 70 60 70 100" catchRate="45" baseExp="140">
 		<Learn level="1" move="leafslap"/>
 	</Species>
 	<Species id="glintbug" eggGroups="Bug" name="Glintbug" types="Spark" stats="40 30 30 30 30 30" catchRate="255" baseExp="56">
 		<Learn level="1" move="nudge"/>
 	</Species>
-	<Species id="ripplet" eggGroups="Bug" name="Ripplet" types="Tide" stats="40 30 30 30 30 30" catchRate="255" baseExp="56">
+	<Species id="ripplet" trait="tide_veil" eggGroups="Bug" name="Ripplet" types="Tide" stats="40 30 30 30 30 30" catchRate="255" baseExp="56">
 		<Learn level="1" move="splash_jab"/>
 	</Species>
 	<!-- 교환 상대만 주는 종. 교환하면 바로 진화한다 -->
@@ -41,7 +47,7 @@
 		<Learn level="1" move="nudge"/>
 		<Evolve to="amberwing" trade="true"/>
 	</Species>
-	<Species id="amberwing" eggGroups="Bug" name="Amberwing" types="Spark" stats="70 80 60 60 60 90" catchRate="45" baseExp="130">
+	<Species id="amberwing" trait="keen_current" eggGroups="Bug" name="Amberwing" types="Spark" stats="70 80 60 60 60 90" catchRate="45" baseExp="130">
 		<Learn level="1" move="nudge"/>
 	</Species>
 	<Encounter id="glade_day" area="glade" time="Day">

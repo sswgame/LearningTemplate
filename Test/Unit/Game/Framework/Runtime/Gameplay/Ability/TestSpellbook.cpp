@@ -1,0 +1,116 @@
+// SpellbookTest — 재료를 조합한 주문의 비용 · 초안 · 새기기 · 쓰기(마나 차감 · 시간 덮기 · 모자라면 아무것도 안 쓰기).
+#include "pch.h"
+
+#include "Core/Base/Duration.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/SpellbookComponent.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
+
+SW_TEST_FILE_BEGIN( TestSpellbook )
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 마나 100 인 시전자와 마나 비용 · 최대 마나 버프 이펙트를 둔 카탈로그입니다. */
+    struct SpellbookFixture
+    {
+        GameObjectManager       _manager;
+        AbilityCatalog          _catalog;
+        AbilitySystemComponent* _pAbility{ nullptr };
+        SpellbookComponent*     _pBook{ nullptr };
+
+        SpellbookFixture()
+        {
+            addSetByCallerEffect( "GE_SpellManaCost", EffectDurationPolicy::Instant, CombatAttributes::mana(), "Data.Mana" );
+            addSetByCallerEffect( "GE_SpellShield", EffectDurationPolicy::HasDuration, CombatAttributes::maxMana(), "Data.Magnitude" );
+
+            GameObject* const pObject = _manager.createGameObject( hashed_string( "Caster" ) );
+            _pAbility                 = pObject->addComponent<AbilitySystemComponent>();
+            _pAbility->setCatalog( &_catalog );
+            (void)_pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
+            _pBook = pObject->addComponent<SpellbookComponent>();
+
+            SpellIngredient shield;
+            shield._id          = hashed_string( "shield" );
+            shield._effect      = hashed_string( "GE_SpellShield" );
+            shield._setByCaller = hashed_string( "Data.Magnitude" );
+            shield._baseCost    = 1.0f;
+            _pBook->addIngredient( shield );
+        }
+
+        void addSetByCallerEffect( const utf8* pID, EffectDurationPolicy policy, const hashed_string& attribute, const utf8* pName )
+        {
+            AbilityEffectDef def;
+            def._id                  = hashed_string( pID );
+            def._durationPolicy      = policy;
+            def._duration._baseValue = 1.0f;
+            AbilityEffectModifier modifier;
+            modifier._attribute       = attribute;
+            modifier._op              = AttributeModOp::Add;
+            modifier._magnitudeSource = EffectMagnitudeSource::SetByCaller;
+            modifier._setByCallerName = hashed_string( pName );
+            def._listModifier.push_back( modifier );
+            (void)_catalog.addEffect( def );
+        }
+    };
+} // namespace
+
+SW_TEST_CASE( SpellbookTest, CostFollowsMagnitudeAndDuration )
+{
+    SW_EXPECT_NEAR( 22.4f, SpellbookComponent::computeCost( 1.0f, 50.0f, Duration::fromSeconds( 10.0f ) ), 0.1f );
+    SW_EXPECT_NEAR( 13.9f, SpellbookComponent::computeCost( 20.0f, 20.0f, Duration::zero() ), 0.1f ); // 즉시 효과는 시간 1 로 본다
+}
+
+SW_TEST_CASE( SpellbookTest, ComposeRejectsUnknownAndRepeatedEffects )
+{
+    SpellbookFixture rig;
+    SW_EXPECT_TRUE( rig._pBook->compose( hashed_string( "nothing" ), 10.0f, Duration::fromSeconds( 1.0f ) ) == false );
+    SW_EXPECT_TRUE( rig._pBook->compose( hashed_string( "shield" ), 0.0f, Duration::fromSeconds( 1.0f ) ) == false );
+    SW_EXPECT_TRUE( rig._pBook->commitDraft() == false ); // 초안이 비었다
+    SW_REQUIRE_TRUE( rig._pBook->compose( hashed_string( "shield" ), 40.0f, Duration::fromSeconds( 5.0f ) ) );
+    SW_EXPECT_TRUE( rig._pBook->compose( hashed_string( "shield" ), 10.0f, Duration::fromSeconds( 1.0f ) ) == false );
+    SW_REQUIRE_TRUE( rig._pBook->commitDraft() );
+    SW_EXPECT_NEAR( 0.0f, rig._pBook->getDraftCount(), 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, rig._pBook->getSpellCount(), 1.0e-4f );
+}
+
+SW_TEST_CASE( SpellbookTest, CastPaysManaAndKeepsComposedDuration )
+{
+    SpellbookFixture rig;
+    SW_REQUIRE_TRUE( rig._pBook->compose( hashed_string( "shield" ), 40.0f, Duration::fromSeconds( 5.0f ) ) );
+    SW_REQUIRE_TRUE( rig._pBook->commitDraft() );
+    const float32 cost = rig._pBook->getSpellCost();
+
+    SW_REQUIRE_TRUE( rig._pBook->cast() );
+    SW_EXPECT_NEAR( 100.0f - cost, rig._pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
+    SW_EXPECT_NEAR( 140.0f, rig._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
+    rig._pAbility->advanceTime( GameSeconds{ 4.0f } ); // 정의의 1 초가 아니라 만든 5 초
+    SW_EXPECT_EQUAL( 1u, rig._pAbility->getActiveEffectCount() );
+    rig._pAbility->advanceTime( GameSeconds{ 2.0f } );
+    SW_EXPECT_EQUAL( 0u, rig._pAbility->getActiveEffectCount() );
+}
+
+SW_TEST_CASE( SpellbookTest, CastWithoutEnoughManaSpendsNothing )
+{
+    SpellbookFixture rig;
+    SW_REQUIRE_TRUE( rig._pBook->compose( hashed_string( "shield" ), 100.0f, Duration::fromSeconds( 30.0f ) ) );
+    SW_REQUIRE_TRUE( rig._pBook->commitDraft() );
+    SW_REQUIRE_TRUE( rig._pBook->getSpellCost() > 100.0f );
+
+    SW_EXPECT_TRUE( rig._pBook->cast() == false );
+    SW_EXPECT_NEAR( 100.0f, rig._pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
+    SW_EXPECT_EQUAL( 0u, rig._pAbility->getActiveEffectCount() );
+}
+
+SW_TEST_FILE_END()
