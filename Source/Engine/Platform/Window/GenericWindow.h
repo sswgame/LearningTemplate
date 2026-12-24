@@ -335,11 +335,11 @@ namespace sw
 
         // ---- 모션 센서(기기 본체 자이로). 값은 `PlatformInputKind::DeviceGyro` 로 온다 ----
         /**
-         * @brief 기기 자이로를 쓰려는지 알립니다. 가상이 아니다 - 값이 바뀔 때만 `applyMotionSensorWanted` 로 내려간다.
+         * @brief 자이로(기기 본체 · 패드 자체)를 쓰려는지 알립니다. 가상이 아니다 - 값이 바뀔 때만 `applyMotionSensorWanted` 로 내려간다.
          * @details 원할 때만 센서를 켜고(Android 전력) 웹은 그때만 권한을 청한다. 창 스레드(메인 스레드)에서만 부릅니다.
          */
         void requestMotionSensor( bool bWanted );
-        /** @brief 기기 자이로를 원하는지입니다. */
+        /** @brief 자이로를 원하는지입니다. */
         [[nodiscard]] bool isMotionSensorWanted() const { return _bMotionSensorWanted == SW_TRUE; }
 
         /**

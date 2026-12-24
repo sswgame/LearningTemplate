@@ -2,7 +2,9 @@
  * @file AndroidPadGyro.h
  * @brief Android 패드 하나의 자체 자이로입니다. Java `SWPadSensor` 의 짝입니다.
  * @details 기기 본체 센서(`AndroidGyroSensor`)와 달리 입력 장치의 센서는 `InputDevice.getSensorManager()`(API 31) 에만 있고 NDK 에는 없다.
- *          언리얼은 패드 자이로를 Android 에서 읽지 않고, Unity Input System 도 이 길을 쓰지 않는다(기억).
+ *          축은 커널 모션 노드 그대로다: AOSP 키 배치가 `sensor 0x03..0x05 GYROSCOPE X..Z`(ABS_RX..RZ)로 적고 `SensorInputMapper` 는 축을 바꾸지 않는다.
+ *          https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/keyboards/Vendor_054c_Product_09cc.kl (Switch 는 Vendor_057e_Product_2009.kl)
+ *          https://android.googlesource.com/platform/frameworks/native/+/refs/heads/main/services/inputflinger/reader/mapper/SensorInputMapper.cpp
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

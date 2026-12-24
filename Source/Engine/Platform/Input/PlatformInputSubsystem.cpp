@@ -18,6 +18,7 @@
 #include "Engine/Platform/Input/Devices/MouseDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/Platform/Input/Web/WebPadMotion.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/Platform/Window/NativeWindowEvent.h"
@@ -49,7 +50,8 @@ namespace sw
         {
         public:
             explicit WebGamepadBackend( uint32 padIndex )
-                : _padIndex{ padIndex }
+                : _motion{ padIndex }
+                , _padIndex{ padIndex }
                 , _bMappingReported{ SW_FALSE }
                 , _reserved{ 0 }
             {
@@ -72,7 +74,12 @@ namespace sw
                 }
                 pad.setHardwareConnected( bStandard );
                 if ( bStandard == false )
+                {
+                    _motion.release( pad );
                     return;
+                }
+                const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
+                _motion.poll( pad, pWindow != nullptr && pWindow->isMotionSensorWanted() );
                 pad.setButtonMask( PlatformGamepadLayout::makeStandardButtonMask( state.digitalButton, static_cast<uint32>( MathUtil::min( state.numButtons, static_cast<int>( PlatformGamepadLayout::kStandardButtonCount ) ) ) ) );
                 if ( state.numAxes >= static_cast<int>( PlatformGamepadLayout::kStandardAxisCount ) )
                 {
@@ -93,6 +100,7 @@ namespace sw
             void stopVibration() override {}
 
         private:
+            WebPadMotion           _motion; ///< 패드 자체 자이로(WebHID)
             uint32                 _padIndex;
             uint8                  _bMappingReported : 1; ///< standard 배치가 아닌 패드를 이미 알렸다
             [[maybe_unused]] uint8 _reserved         : 7;
