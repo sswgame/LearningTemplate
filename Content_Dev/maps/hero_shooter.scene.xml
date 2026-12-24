@@ -1,0 +1,61 @@
+<Scene formatVersion="0" name="HeroShooter">
+	<!-- 히어로 슈터 시연 시나리오(automation/testbed/hero_shooter)의 무대 — 영웅 셋(탱커 둘 · 지원 하나, 탱커는 팀에 하나), 공동 이벤트 목표 10, 시즌 30 일. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,2,-6" _localRotation="0.3,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.356582,-2.338715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.2" _ambient="0.5" _shadowExtent="8" _shadowDistance="20" _bCastShadow="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="HeroDemo">
+			<GameObject _schemaVersion="0" _name="HeroDemo" _bActive="true">
+				<_listComponent>
+					<HeroShooterDemoComponent _localID="5093817264100117001" _seasonDay="5" _seatCount="2" _music="guid:6f437449e89f41918fdb9f6b90c298a7">
+						<_rosterRules _ultimateKeptOnSwap="0.3" _bUniqueHero="true">
+							<_listHero>
+								<HeroDef _id="anvil" _role="tank">
+									<_ultimate _capacity="100" _gainPerHitDealt="25" />
+								</HeroDef>
+								<HeroDef _id="bastion" _role="tank">
+									<_ultimate _capacity="100" _gainPerHitDealt="25" />
+								</HeroDef>
+								<HeroDef _id="medic" _role="support">
+									<_ultimate _capacity="100" _gainPerHitDealt="25" />
+								</HeroDef>
+							</_listHero>
+							<_listRoleLimit>
+								<HeroRoleLimit _role="tank" _max="1" />
+							</_listRoleLimit>
+						</_rosterRules>
+						<_eventRules _duration="600" _goal="10" _bonusGoal="2">
+							<_listTierContribution>
+								<item>1</item>
+								<item>5</item>
+							</_listTierContribution>
+						</_eventRules>
+						<_speedRange _minTimeScale="0.5" _maxTimeScale="4" _stepFactor="2" />
+						<_bondRules_pairRange="30" _warmRange="3" _energyMax="100" _warmPerSecond="1000" _pingBonus="10" />
+						<_liveRules _seasonDays="30" _seasonFirstDay="0" _seasonPointsPerRank="100">
+							<_listSeasonReward>
+								<item>banner</item>
+								<item>emote</item>
+								<item>title</item>
+							</_listSeasonReward>
+						</_liveRules>
+					</HeroShooterDemoComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

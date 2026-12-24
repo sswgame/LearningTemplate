@@ -2,7 +2,7 @@
  * @file StrangerBond.h
  * @brief 말 없이 낯선 사람 한 명과 동행하는 규칙입니다(Journey). 이름 · 글은 없고 신호(`ping`)와 몸 가까움만 있습니다.
  * @details 가까이 있으면 서로의 날개 에너지가 차고, 신호를 보내면 곁의 상대가 바로 조금 더 찹니다. 상대는 한 번에 하나뿐입니다.
- *          짝을 고르는 것(`findPartner`)은 같은 구역의 혼자인 사람 가운데 가장 가까운 사람이며, 온라인에서는 서버가 부릅니다.
+ *          짝(`findPartner`)은 `_pairRange` 안의 후보 가운데 가장 가까운 사람입니다. shortcut: 온라인 접속자를 후보로 넣는 서버 배선은 아직 없다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -22,15 +22,15 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "pairRange", Min = 0.0, Units = m )
+        PROPERTY( Min = 0.0, Units = m )
         float32 _pairRange{ 30.0f };
-        PROPERTY( Name = "warmRange", Min = 0.0, Units = m )
+        PROPERTY( Min = 0.0, Units = m )
         float32 _warmRange{ 3.0f };
-        PROPERTY( Name = "energyMax", Min = 0.0 )
+        PROPERTY( Min = 0.0 )
         float32 _energyMax{ 100.0f };
-        PROPERTY( Name = "warmPerSecond", Min = 0.0 )
+        PROPERTY( Min = 0.0 )
         float32 _warmPerSecond{ 20.0f };
-        PROPERTY( Name = "pingBonus", Min = 0.0 )
+        PROPERTY( Min = 0.0 )
         float32 _pingBonus{ 10.0f };
     };
 

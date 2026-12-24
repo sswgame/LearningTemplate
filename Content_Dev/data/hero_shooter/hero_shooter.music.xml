@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 히어로 슈터 시연의 겹 음악 — 늘 도는 층 위에, 공동 이벤트가 도는 동안(hero.intensity = 1) 둘째 층이 들어온다. 곡은 common/music 의 CC0(출처는 common/credits.md). -->
+<AudioMusicDef _bus="music" _startSegment="Field" _tempo="140" _beatsPerBar="4">
+	<_listSegment>
+		<AudioMusicSegmentDef _name="Field" _bars="24" _loopMode="Loop">
+			<_listLayer>
+				<AudioMusicLayerDef _path="guid:71cbc3294317964d91dbd0037c50fb04" _volumeDb="-6" />
+				<AudioMusicLayerDef _path="guid:71cbc3294317964d91dbd0037c50fb04" _parameter="hero.intensity">
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="-96" />
+						<FloatCurveKey _interpolation="Linear" _time="1" _value="0" />
+					</_listKey></_curve>
+				</AudioMusicLayerDef>
+			</_listLayer>
+		</AudioMusicSegmentDef>
+	</_listSegment>
+</AudioMusicDef>

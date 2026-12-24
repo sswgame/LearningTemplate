@@ -21,13 +21,13 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "duration", Min = 0.0, Units = s )
+        PROPERTY( Min = 0.0, Units = s )
         Duration _duration{ Duration::fromSeconds( 120 ) };
-        PROPERTY( Name = "goal", Min = 1 )
+        PROPERTY( Min = 1 )
         int32 _goal{ 100 };
-        PROPERTY( Name = "bonusGoal", Min = 0, Tooltip = "Hidden side objective; 0 means the event has no bonus tier" )
+        PROPERTY( Min = 0, Tooltip = "Hidden side objective; 0 means the event has no bonus tier" )
         int32 _bonusGoal{ 0 };
-        PROPERTY( Name = "tiers", Tooltip = "Contribution needed for reward tier 1, 2, 3 (ascending)" )
+        PROPERTY( Tooltip = "Contribution needed for reward tier 1, 2, 3 (ascending)" )
         vector<int32> _listTierContribution{};
     };
 

@@ -23,11 +23,11 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "id" )
+        PROPERTY()
         hashed_string _id{};
-        PROPERTY( Name = "role" )
+        PROPERTY()
         hashed_string _role{};
-        PROPERTY( Name = "ultimate" )
+        PROPERTY()
         AwakeningRules _ultimate{};
     };
 
@@ -37,9 +37,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "role" )
+        PROPERTY()
         hashed_string _role{};
-        PROPERTY( Name = "max", Min = 0 )
+        PROPERTY( Min = 0 )
         int32 _max{ 1 };
     };
 
@@ -49,13 +49,13 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "heroes" )
+        PROPERTY()
         vector<HeroDef> _listHero{};
-        PROPERTY( Name = "roleLimits" )
+        PROPERTY()
         vector<HeroRoleLimit> _listRoleLimit{};
-        PROPERTY( Name = "ultimateKeptOnSwap", Min = 0.0, Max = 1.0 )
+        PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _ultimateKeptOnSwap{ 0.3f };
-        PROPERTY( Name = "uniqueHero", Tooltip = "One of each hero per team" )
+        PROPERTY( Tooltip = "One of each hero per team" )
         bool _bUniqueHero{ true };
 
         const HeroDef* findHero( const hashed_string& id ) const;
