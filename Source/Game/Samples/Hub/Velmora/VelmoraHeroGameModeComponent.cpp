@@ -16,6 +16,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/Component/AdventureGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Samples/Hub/Velmora/VelmoraEncounterGameModeComponent.h"
@@ -66,9 +67,6 @@ namespace sw
         , _command{}
         , _listEnemy{}
         , _listHeardPosition{}
-        , _listNewlyAwake{}
-        , _finisherShot{}
-        , _upgrading{}
         , _lineID{}
         , _awakeCount{ 0 }
         , _bFightSeen{ SW_FALSE }
@@ -139,6 +137,7 @@ namespace sw
         if ( bBound == false || _pCrafter == nullptr )
             return;
         const float2 player = pDirector->getPlayerPosition();
+        pDirector->setMoveSpeedScale( command._bListenHeld ? _listenRules._moveSpeedScale : 1.0f ); // 다음 걸음의 걷기가 쓴다
         _rage.update( frameTime );
         _barkBoard.advance( frameTime );
         (void)_finisherShot.update( frameTime );
@@ -298,10 +297,12 @@ namespace sw
             const float3 body{ enemy._position._x, VelmoraHeroGameModeComponentInternal::kHandHeight, enemy._position._y };
             listTarget.push_back( ReturningWeaponTarget{ body, enemy._radius, enemy._index } );
         }
-        const GameObjectManager* const pManager = getOwner().getManager();
-        const GameObject* const        pBarrel  = pManager != nullptr && _barrelName.empty() == false ? pManager->findGameObjectByName( _barrelName ) : nullptr;
-        const SceneComponent* const    pScene   = pBarrel != nullptr ? pBarrel->getPrimarySceneComponent() : nullptr;
-        if ( pScene != nullptr )
+        const GameObjectManager* const        pManager   = getOwner().getManager();
+        const GameObject* const               pBarrel    = pManager != nullptr && _barrelName.empty() == false ? pManager->findGameObjectByName( _barrelName ) : nullptr;
+        const SceneComponent* const           pScene     = pBarrel != nullptr ? pBarrel->getPrimarySceneComponent() : nullptr;
+        const ExplosiveBarrelComponent* const pExplosive = pBarrel != nullptr ? pBarrel->getComponent<ExplosiveBarrelComponent>() : nullptr;
+        const bool                            bExploded  = pExplosive != nullptr && pExplosive->hasExploded();
+        if ( pScene != nullptr && bExploded == false )
         {
             const float3 barrel = pScene->getWorldPosition();
             listTarget.push_back( ReturningWeaponTarget{

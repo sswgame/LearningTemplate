@@ -117,6 +117,8 @@ namespace sw
         [[nodiscard]] bool applyPlayerDamage( int32 quarters );
         /** @brief 4분의 1 하트 단위로 회복합니다(처형 회복). 가득 찬 몫은 버립니다. */
         void healPlayer( int32 quarters ) { (void)_campaign.getVitals().heal( quarters ); }
+        /** @brief 걷기 속도 배율입니다(듣기 모드의 감속). 부르는 쪽이 걸음마다 다시 정합니다. */
+        void setMoveSpeedScale( float32 scale ) { _moveSpeedScale = scale; }
         /** @brief 열린 전투를 깼습니다. 클리어 깃발 · 퀘스트(`Clear` · `Defeat`)를 알리고 그 보상까지 준 뒤 게이트를 엽니다. 열린 전투가 없으면 아무것도 하지 않습니다. */
         void finishEncounter();
         /** @brief 깨지 않고 열린 전투를 닫습니다(전투 지역이 다시 읽은 표에서 빠진 때). 다시 들어서면 다시 기다린다. */
@@ -280,6 +282,8 @@ namespace sw
         CatalogKey<AdventureRegionDef> _startRegion{};
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
         float32 _moveSpeed{ 6.0f };
+        PROPERTY( RuntimeState )
+        float32 _moveSpeedScale{ 1.0f };
         PROPERTY( Category = "Player", DisplayName = "Use Radius", Tooltip = "How near a beacon or camp the use command reaches", Min = 0.1, Units = m )
         float32 _useRadius{ 1.5f };
         PROPERTY( Category = "Player", DisplayName = "Vitals" )

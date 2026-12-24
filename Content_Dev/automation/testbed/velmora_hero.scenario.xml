@@ -29,10 +29,14 @@
 	<Expect watch="Velmora.Alive" equals="3"/>
 	<Expect watch="VelmoraHero.Awake" equals="2"/>
 
-	<!-- 듣기: 누르고 있는 동안 셋이 드러난다 -->
+	<!-- 듣기: 누르고 있는 동안 셋이 드러나고 걸음이 느려진다(6 m/s × 0.4) -->
 	<Action name="Velmora.Listen" holdTime="1.5"/>
 	<WaitUntil watch="VelmoraHero.Heard" equals="3" timeoutFrames="80"/>
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
 	<WaitUntil watch="VelmoraHero.Heard" equals="0" timeoutFrames="120"/>
+	<Expect watch="Adventure.PlayerX" near="1.2" tolerance="0.25"/> <!-- 감속이 없으면 3 이다 -->
+	<ActionAxis name="Move" x="-1" holdTime="0.2"/>
+	<WaitUntil watch="Adventure.PlayerX" near="0" tolerance="0.25" timeout="1"/>
 
 	<!-- 던지고(가는 길 30) 불러들인다(오는 길 45): 첫째가 쓰러지고 셋째가 그 시체를 본다 -->
 	<Action name="Velmora.Throw"/>
