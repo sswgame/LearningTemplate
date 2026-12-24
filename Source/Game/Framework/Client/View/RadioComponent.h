@@ -39,6 +39,9 @@ namespace sw
         FUNCTION( Watch = "Radio.Station", Tooltip = "0 off, otherwise the station number" )
         int32 getStation() const { return _station; }
 
+        /** @brief 다이얼의 다음 칸입니다. 0(끔) → 1 … @p stationCount → 0 으로 돕니다. */
+        static int32 computeNextStation( int32 station, int32 stationCount ) { return ( station + 1 ) % ( stationCount + 1 ); }
+
     private:
         PROPERTY( Category = "Radio", DisplayName = "Dial Button", Tooltip = "Pawn button that turns the dial (empty: turned by code only)" )
         hashed_string _dialButton{};

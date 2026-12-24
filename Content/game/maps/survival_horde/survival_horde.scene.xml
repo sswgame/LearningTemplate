@@ -111,6 +111,8 @@
 					<RadioComponent _localID="8802144070180031602" _dialButton="Survival.Radio">
 						<_listStation>
 							<item>Radio.Static</item>
+							<item>Radio.Stage</item>
+							<item>Radio.Boss</item>
 							<item>Radio.Beacon</item>
 						</_listStation>
 					</RadioComponent>

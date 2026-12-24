@@ -17,4 +17,11 @@ SW_TEST_CASE( Radio, DialWithoutStationsStaysOff )
     SW_EXPECT_EQUAL( pRadio->getStation(), 0 );
 }
 
+SW_TEST_CASE( Radio, DialWrapsBackToOffAfterTheLastStation )
+{
+    SW_EXPECT_EQUAL( sw::RadioComponent::computeNextStation( 0, 4 ), 1 );
+    SW_EXPECT_EQUAL( sw::RadioComponent::computeNextStation( 3, 4 ), 4 );
+    SW_EXPECT_EQUAL( sw::RadioComponent::computeNextStation( 4, 4 ), 0 );
+}
+
 SW_TEST_FILE_END()

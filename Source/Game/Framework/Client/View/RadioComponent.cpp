@@ -38,7 +38,7 @@ namespace sw
 
     void RadioComponent::turnDial()
     {
-        _station                              = ( _station + 1 ) % ( static_cast<int32>( _listStation.size() ) + 1 );
+        _station                              = computeNextStation( _station, static_cast<int32>( _listStation.size() ) );
         AudioEmitterComponent* const pEmitter = getOwner().getComponent<AudioEmitterComponent>();
         if ( pEmitter == nullptr )
             return;
