@@ -1,0 +1,8 @@
+<AssetMeta _guid="ec2a26bfb2604211a1b1efd4baa535be" _source="leafy_grass_nor_gl_2k.jpg">
+	<_listImportOverride>
+		<AssetImportOverride _key="kind" _value="&quot;&quot;Normal&quot;&quot;" />
+	</_listImportOverride>
+	<_listOutput>
+		<AssetImportOutput _name=".dds" _guid="02a219145f47480db8aa7d3a167417d3" />
+	</_listOutput>
+</AssetMeta>

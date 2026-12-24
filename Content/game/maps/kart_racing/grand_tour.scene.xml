@@ -124,7 +124,7 @@
 		<entity id="5" name="Dunes">
 			<GameObject _schemaVersion="0" _name="Dunes" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="-150,-0.19,90" _localRotation="0,0,0" _localScale="150,0.02,190" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:e008c61f4630344a9417725cd9a9bf5e" _boundsRadius="125" />
+					<MeshComponent _localID="163493842152903304" _localPosition="-150,-0.19,90" _localRotation="0,0,0" _localScale="150,0.02,190" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0ecdade12dbda7e7886bd4499a39c6ed" _boundsRadius="125" />
 				</_listComponent>
 			</GameObject>
 		</entity>
