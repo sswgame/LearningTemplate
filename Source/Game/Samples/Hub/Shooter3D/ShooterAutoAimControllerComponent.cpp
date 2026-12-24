@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
@@ -36,6 +37,8 @@ namespace sw
             static constexpr BlackboardKey<int32>   kWeaponIndexKey{ "WeaponIndex" };
             static constexpr BlackboardKey<int32>   kRifleAmmoKey{ "RifleAmmo" };
             static constexpr BlackboardKey<int32>   kShotgunAmmoKey{ "ShotgunAmmo" };
+            /** @brief 겨눌 적을 찾는 거리(m)입니다. 아레나보다 커서 모든 적이 후보다. */
+            static constexpr float32 kSearchRadius = 1000.0f;
 
             /**
              * @brief 눈에서 점까지 막는 상자가 없으면 true 입니다(시야). 상자는 디렉터가 모은 막는 상자 — 그 상자로 정적 강체를 만들므로 물리 질의와 같은 벽이다.
@@ -109,29 +112,26 @@ namespace sw
         blackboard.set( Internal::kCirclePointKey, origin.toLocal( float3{ feet._x + circle._x, 0.0f, feet._z + circle._z } ) );
 
         // 보이는 적 가운데 가장 가까운 가슴. 보이는 적이 없으면 가장 가까운 적을 겨누되 쏘지 않는다(엄폐물에 탄을 버리지 않는다 — 트리가 TargetVisible 을 본다).
-        const float3                    eye          = origin.toAbsolute( pPlayer->getEyePosition() );
-        float32                         bestDistance = MathUtil::kMaxFloat;
-        float3                          aimPoint{ 0.0f, 0.0f, 0.0f };
-        bool                            bVisible = false;
+        const float3                    eye      = origin.toAbsolute( pPlayer->getEyePosition() );
         const vector<ShooterEnemyView>& listView = pGameMode->getEnemyViews();
         const ShooterEnemyView*         pView    = listView.data();
+        vector<LockOnCandidate>         listCandidate;
+        listCandidate.reserve( listView.size() );
         for ( size_t viewIndex = 0; viewIndex < listView.size(); ++viewIndex )
         {
-            const float3  chest          = pView[viewIndex].computeAimPoint( _chestHeight );
-            const float32 distance       = float3::getDistance( eye, chest );
-            const bool    bChestVisible  = Internal::isVisible( eye, chest, pGameMode->getBoxes() );
-            const bool    bBetterVisible = bChestVisible && ( bVisible == false || distance < bestDistance );
-            const bool    bBetterHidden  = bVisible == false && bChestVisible == false && distance < bestDistance;
-            if ( bBetterVisible || bBetterHidden )
-            {
-                bestDistance = distance;
-                aimPoint     = chest;
-                bVisible     = bChestVisible;
-            }
+            const float3 chest    = pView[viewIndex].computeAimPoint( _chestHeight );
+            const bool   bVisible = Internal::isVisible( eye, chest, pGameMode->getBoxes() );
+            listCandidate.push_back( LockOnCandidate{ chest, static_cast<uint64>( viewIndex ) + 1u, 0.0f, bVisible ? SW_TRUE : SW_FALSE } );
         }
-        blackboard.set( Internal::kHasEnemyKey, listView.empty() == false );
-        if ( listView.empty() )
+        const uint64 bestID = LockOnSelector::findBest( LockOnRules::makeNearest( Internal::kSearchRadius ), eye, float3{ 0.0f, 0.0f, 1.0f }, listCandidate );
+        blackboard.set( Internal::kHasEnemyKey, bestID != 0 );
+        if ( bestID == 0 )
             return;
+        const LockOnCandidate& best         = listCandidate[static_cast<size_t>( bestID - 1u )];
+        const float3           aimPoint     = best._position;
+        const bool             bVisible     = best._bVisible == SW_TRUE;
+        const float32          bestDistance = float3::getDistance( eye, aimPoint );
+
         const float3  toTarget  = aimPoint - eye;
         const float32 targetYaw = OrientationUtil::computeYaw( toTarget );
         blackboard.set( Internal::kAimPointKey, origin.toLocal( aimPoint ) );

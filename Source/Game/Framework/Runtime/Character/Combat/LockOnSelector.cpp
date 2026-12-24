@@ -39,26 +39,42 @@ namespace sw
         return MathUtil::wrapAngle( targetYaw - forwardYaw ) * MathUtil::kRadianToDegree;
     }
 
-    uint64 LockOnSelector::pickBest( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate )
+    bool LockOnSelector::isInReach( const LockOnRules& rules, const float3& eye, const float3& forward, const float3& position )
+    {
+        if ( float3::getDistance( eye, position ) > rules._maxDistance )
+            return false;
+        return rules._maxAngle >= LockOnRules::kAllAngles || LockOnSelectorInternal::computeAngle( eye, forward, position ) <= rules._maxAngle;
+    }
+
+    uint64 LockOnSelector::findBest( const LockOnRules& rules, const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate )
     {
         uint64  bestID    = 0;
         float32 bestScore = MathUtil::kMaxFloat;
+        bool    bVisible  = false;
         for ( const LockOnCandidate& candidate : listCandidate )
         {
-            if ( candidate._bVisible == SW_FALSE || candidate._id == 0 )
+            const bool bCandidateVisible = candidate._bVisible == SW_TRUE;
+            const bool bHiddenRefused    = bCandidateVisible == false && ( rules._bHiddenWhenNoneVisible == false || bVisible );
+            const bool bRefused          = candidate._id == 0 || bHiddenRefused;
+            if ( bRefused || isInReach( rules, eye, forward, candidate._position ) == false )
                 continue;
-            const float32 distance = float3::getDistance( eye, candidate._position );
-            const float32 angle    = LockOnSelectorInternal::computeAngle( eye, forward, candidate._position );
-            if ( distance > _settings._maxDistance || angle > _settings._maxAngle )
-                continue;
-            const float32 score = distance / _settings._maxDistance + angle / MathUtil::max( 1.0f, _settings._maxAngle ) * _settings._angleWeight - candidate._priority;
-            if ( score < bestScore )
+            const float32 distance      = float3::getDistance( eye, candidate._position );
+            const float32 angle         = LockOnSelectorInternal::computeAngle( eye, forward, candidate._position );
+            const float32 score         = distance / rules._maxDistance + angle / MathUtil::max( 1.0f, rules._maxAngle ) * rules._angleWeight - candidate._priority;
+            const bool    bFirstVisible = bCandidateVisible && bVisible == false;
+            if ( bFirstVisible || score < bestScore )
             {
                 bestScore = score;
                 bestID    = candidate._id;
+                bVisible  = bCandidateVisible;
             }
         }
-        _target     = bestID;
+        return bestID;
+    }
+
+    uint64 LockOnSelector::pickBest( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate )
+    {
+        _target     = findBest( _settings, eye, forward, listCandidate );
         _hiddenTime = 0.0f;
         return _target;
     }
@@ -72,8 +88,7 @@ namespace sw
         for ( const LockOnCandidate& candidate : listCandidate )
         {
             const bool bSkipCandidate = candidate._id == _target || candidate._id == 0 || candidate._bVisible == SW_FALSE ||
-                                        float3::getDistance( eye, candidate._position ) > _settings._maxDistance ||
-                                        LockOnSelectorInternal::computeAngle( eye, forward, candidate._position ) > _settings._maxAngle;
+                                        isInReach( _settings, eye, forward, candidate._position ) == false;
             if ( bSkipCandidate )
                 continue;
             const float32 gap = ( computeYawOffset( eye, forward, candidate._position ) - currentYaw ) * static_cast<float32>( direction >= 0 ? 1 : -1 );

@@ -111,6 +111,17 @@ SW_TEST_CASE( LockOnSelectorTest, HiddenGrace )
     SW_EXPECT_FALSE( selector.hasTarget() );
 }
 
+/** @brief [LockOnSelectorTest] 가장 가까운 대상: 방향을 가리지 않고(정확히 뒤 포함), 보이는 후보가 먼저이고 없으면 가려진 후보 중 가까운 쪽이다. 거리 밖은 뺀다 */
+SW_TEST_CASE( LockOnSelectorTest, NearestPrefersVisibleThenHidden )
+{
+    const LockOnRules rules = LockOnRules::makeNearest( 100.0f );
+    SW_EXPECT_EQUAL( uint64( 2 ), LockOnSelector::findBest( rules, kEye, kForward, { makeCandidate( 1, 0.0f, 9.0f ), makeCandidate( 2, 0.0f, -4.0f ) } ) );
+    SW_EXPECT_EQUAL( uint64( 2 ), LockOnSelector::findBest( rules, kEye, kForward, { makeCandidate( 1, 0.0f, 3.0f, 0.0f, SW_FALSE ), makeCandidate( 2, 0.0f, 50.0f ) } ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), LockOnSelector::findBest( rules, kEye, kForward,
+                                                            { makeCandidate( 1, 0.0f, 3.0f, 0.0f, SW_FALSE ), makeCandidate( 2, 0.0f, 50.0f, 0.0f, SW_FALSE ) } ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), LockOnSelector::findBest( rules, kEye, kForward, { makeCandidate( 1, 0.0f, 101.0f ) } ) );
+}
+
 /** @brief [LockOnSelectorTest] 저장: 표적과 숨은 시간이 되돌아온다. 깨진 값은 거절하고 그대로 둔다 */
 SW_TEST_CASE( LockOnSelectorTest, StateRoundTrips )
 {
