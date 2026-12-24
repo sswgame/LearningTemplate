@@ -96,7 +96,8 @@ DEV_REGISTRATION_PATTERN = re.compile(r'\b(?:SW_DEV_(?:SCENE_|SECRET_|RENDER_STA
 STRING_LITERAL_PATTERN = re.compile(r'"((?:[^"\\\n]|\\.)*)"')   # 빈 글 `""` 도 먹어야 다음 글의 여는 따옴표를 닫는 따옴표로 읽지 않는다
 #: 번역 키(`SW_LOCALIZED_MESSAGE( "Western", "Money" )` 는 `"Western" "." "Money"` 로 이어 붙인 글 `Western.Money` 다) — 감시 값 이름과 같은 꼴이라 런타임 글로 센다.
 LOCALIZATION_KEY_PATTERN = re.compile(r'\bSW_LOC\w*\(\s*"([^"\\]+)"\s*,\s*"([^"\\]+)"')
-IDENTIFIER_PATTERN = re.compile(r"\b[A-Za-z_]\w*")
+#: 소스에 문자열 글이 없어도 배포 이미지에 있는 개발 등록 이름 — 이름 → 까닭.
+NAMES_REFLECTION_ALSO_USES = {"movement": "`FUNCTION` 매개변수 이름(`CommerceDemoComponent::moveCargo( int32 movement )`)을 리플렉션이 글로 싣는다"}
 #: 이름을 훑는 소스(X 매크로 표 `.xxx` 도 런타임 글을 담는다).
 NAME_SOURCE_SUFFIXES = (".cpp", ".h", ".inl", ".xxx")
 
@@ -386,7 +387,6 @@ def collect_absent_names(project_root: Path) -> AbsentNames:
     """
     배포 구성은 개발 등록 매크로를 짓지 않으니 등록 이름 글도 배포 실행 파일에 없어야 한다. 다만 런타임 소스(Dev · Editor 종류 밖, DevFolders.json)가
     같은 글을 쓰면(`"object.destroy"` 게임 액션 · `"pause"` 기믹 인자) 실행 파일에 있어도 등록이 남은 것이 아니라 뺀다. 테스트 폴더는 배포 구성이 짓지 않는다.
-    런타임 식별자와 같은 이름(`movement`)도 뺀다 — 리플렉션이 매개변수 · 칸 이름을 글로 싣는다.
     """
     tables = load_tables(project_root)
     set_test: set[str] = set()
@@ -402,8 +402,7 @@ def collect_absent_names(project_root: Path) -> AbsentNames:
         if not is_dev_kind_path(path.relative_to(project_root).as_posix(), tables):
             set_runtime_literal.update(STRING_LITERAL_PATTERN.findall(text))
             set_runtime_literal.update(f"{namespace}.{key}" for namespace, key in LOCALIZATION_KEY_PATTERN.findall(text))
-            set_runtime_literal.update(IDENTIFIER_PATTERN.findall(text))
-    return AbsentNames(sorted(set_test), sorted(set_dev - set_runtime_literal))
+    return AbsentNames(sorted(set_test), sorted(set_dev - set_runtime_literal - NAMES_REFLECTION_ALSO_USES.keys()))
 
 
 #: 실행 파일 안의 C 문자열 하나(앞이 글자가 아니고 NUL 로 끝나는 두 바이트 이상의 글). UTF-8 이름도 맞게 0x80 위 바이트를 글자로 센다.
