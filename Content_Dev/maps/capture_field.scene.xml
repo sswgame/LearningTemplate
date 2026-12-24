@@ -30,7 +30,7 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.3" _gpuSpinSeed="0" _bVisible="true" />
-					<CaptureFieldComponent _localID="4113620957734015587" _radius="3" _capacity="3" _holdDuration="1" _orbitSpeed="8" _releaseMode="Return" _releaseSpeed="20" _releaseHomingRate="180" _hitRadius="2.5">
+					<CaptureFieldComponent _localID="4113620957734015587" _radius="3" _capacity="3" _holdDuration="1" _orbitSpeed="8" _releaseMode="Return" _releaseSpeed="20" _releaseHomingRate="180" _hitRadius="2.5" _distortionMaterialPath="guid:5bdaac4da0b94ba092cc0c2f264592a3">
 						<_listPathPoint>
 							<item>0,0,0</item>
 							<item>1,0,1</item>
@@ -51,7 +51,7 @@
 			<GameObject _schemaVersion="0" _name="BurstCore" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="14,2,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<CaptureFieldComponent _localID="4113620957734015587" _radius="3" _capacity="1" _holdDuration="1" _bBurstOnOverflow="true" _releaseSpeed="6">
+					<CaptureFieldComponent _localID="4113620957734015587" _radius="3" _capacity="1" _holdDuration="1" _bBurstOnOverflow="true" _releaseSpeed="6" _distortionMaterialPath="guid:5bdaac4da0b94ba092cc0c2f264592a3">
 						<_listPathPoint>
 							<item>1,0,0</item>
 							<item>0,0,1</item>

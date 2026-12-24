@@ -6,6 +6,7 @@
 	<_properties>
 		<item name="_tint" type="Color" defaultValue="1 1 1 0" displayName="Tint Color" group="Surface" bHdr="0" bSrgb="1"/>
 		<item name="_strength" type="Range" defaultValue="0.03" min="0.0" max="0.2" displayName="Distortion Strength (screen UV)" group="Distortion"/>
+		<item name="_swirl" type="Range" defaultValue="0.0" min="0.0" max="4.0" displayName="Swirl" group="Distortion"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
 		<_alwaysDefines>

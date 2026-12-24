@@ -114,9 +114,12 @@ SW_TEST_CASE( CaptureFieldTest, ShotIsHeldAndThrownBack )
         pField->step( manager );
     }
     SW_EXPECT_EQUAL( 1, pField->getHeldCount() );
+    // 왜곡 세기는 쥔 수 비율이다(용량 4 중 1)
+    SW_EXPECT_NEAR( 0.06f * 0.25f, test::ReflectedFieldRead::read<float32>( *pField, "_distortionIntensity" ), 1.0e-5f );
 
     pField->releaseHeld();
     SW_EXPECT_EQUAL( 0, pField->getHeldCount() );
+    SW_EXPECT_NEAR( 0.0f, test::ReflectedFieldRead::read<float32>( *pField, "_distortionIntensity" ), 1.0e-5f );
     SW_EXPECT_EQUAL( 1, pField->getReleaseCount() );
     for ( int32 step = 0; step < 60 && pField->getHitCount() == 0; ++step )
     {
