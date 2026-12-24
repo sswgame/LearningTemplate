@@ -23,8 +23,7 @@ namespace sw
 
     bool SceneTimeClocks::setScale( uint16 clock, float32 scale )
     {
-        const bool bInRange = kMinScale <= scale && scale <= kMaxScale; // NaN 은 비교가 모두 거짓이라 걸린다
-        if ( bInRange == false || isUsed( clock ) == false )
+        if ( isScaleInRange( scale ) == false || isUsed( clock ) == false )
             return false;
         _listClock[clock]._scale = scale;
         return true;

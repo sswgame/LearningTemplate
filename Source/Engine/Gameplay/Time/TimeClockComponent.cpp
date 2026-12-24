@@ -77,8 +77,7 @@ namespace sw
 
     bool TimeClockComponent::setTimeScale( float32 scale )
     {
-        const bool bInRange = SceneTimeClocks::kMinScale <= scale && scale <= SceneTimeClocks::kMaxScale;
-        if ( bInRange == false )
+        if ( SceneTimeClocks::isScaleInRange( scale ) == false )
             return false;
         _timeScale = scale;
         applyToClock();
