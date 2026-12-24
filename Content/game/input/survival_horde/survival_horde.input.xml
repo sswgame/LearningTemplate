@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  좀비 물결 생존(minigames/survival_horde)의 공격 입력. 걷기는 공통 Move, 줍기 · 짓기 · 치료 · 구출은 공통 Interact 다. 레이어 SurvivalHorde 는 꺼져 있고 미니게임의 inputContexts 가 켠다.
+-->
+<InputMap>
+	<layers>
+		<layer name="SurvivalHorde" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="Survival.Strike" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="J"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="Survival.Kick" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="K"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+</InputMap>

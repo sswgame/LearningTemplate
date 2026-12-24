@@ -27,6 +27,7 @@
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/HordeSpawnerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/SurvivorMeleeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -463,6 +464,82 @@ SW_TEST_CASE( SurvivalRulesTest, HordeSpawnsOutOfView )
         SW_EXPECT_NEAR( 10.0f, point->getLength(), kSurvivalTolerance );
         SW_EXPECT_FALSE( ThreatComponent::isFacing( float3{}, float3{ 0.0f, 0.0f, 1.0f }, *point, Radians::fromDegrees( 70.0f ) ) );
     }
+}
+
+/** @brief [SurvivalRulesTest] 근접 공격은 손이 닿는 가장 가까운 산 감염체를 맞히고, 다리 차기는 기어 오게 만들며, 쓰러뜨린 수를 센다 */
+SW_TEST_CASE( SurvivalRulesTest, MeleeHitsTheNearestThreatInReach )
+{
+    GameObjectManager manager;
+    const auto        makeAt = [&manager]( const utf8* pName, float32 z ) -> GameObject*
+    {
+        GameObject*     pObject = manager.createGameObject( hashed_string( pName ) );
+        SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
+        pScene->setLocalPosition( float3{ 0.0f, 0.0f, z } );
+        return pObject;
+    };
+    SurvivorMeleeComponent* pMelee = makeAt( "Survivor", 0.0f )->addComponent<SurvivorMeleeComponent>();
+    ThreatComponent*        pNear  = makeAt( "Near", 1.0f )->addComponent<ThreatComponent>();
+    ThreatComponent*        pFar   = makeAt( "Far", 5.0f )->addComponent<ThreatComponent>();
+    test::ReflectedFieldRead::write( *pNear, "_legHealth", 40.0f );
+
+    SW_EXPECT_TRUE( pMelee->strike( manager, true ) );
+    SW_EXPECT_TRUE( pNear->isCrawling() );
+    SW_EXPECT_FALSE( pMelee->strike( manager, false ) ); // 다음 공격까지의 시간
+    for ( int32 hit = 0; hit < 2; ++hit )
+    {
+        test::ReflectedFieldRead::write( *pMelee, "_cooldownLeft", 0.0f );
+        SW_EXPECT_TRUE( pMelee->strike( manager, false ) );
+    }
+    SW_EXPECT_TRUE( pNear->isDead() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *pMelee, "_killCount" ) );
+    test::ReflectedFieldRead::write( *pMelee, "_cooldownLeft", 0.0f );
+    SW_EXPECT_FALSE( pMelee->canStrike() ); // 남은 것은 손이 닿지 않는다
+    SW_EXPECT_FALSE( pMelee->strike( manager, false ) );
+    SW_EXPECT_FALSE( pFar->isDead() );
+}
+
+/** @brief [SurvivalRulesTest] 물결을 다 쓰러뜨리면 다음 물결로 넘어가고 마지막 물결 뒤에 끝나며, 생존자가 쓰러지면 감염체를 치우고 처음부터 한다 */
+SW_TEST_CASE( SurvivalRulesTest, HordeWavesAdvanceAndRestartWhenDown )
+{
+    NeedCatalog catalog{};
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<NeedCatalog>
+  <Need id="health" max="100"/>
+  <Action id="maul"><Change need="health" amount="-100"/></Action>
+  <Action id="recover"><Change need="health" amount="100"/></Action>
+</NeedCatalog>)",
+                                                 "WaveTest" ) );
+    GameObjectManager manager;
+    GameObject*       pShelter = manager.createGameObject( hashed_string( "Shelter" ) );
+    (void)pShelter->addComponent<SceneComponent>();
+    HordeSpawnerComponent* pSpawner = pShelter->addComponent<HordeSpawnerComponent>();
+    test::ReflectedFieldRead::write( *pSpawner, "_count", 0 ); // 세우지 않고 물결만 넘긴다
+    test::ReflectedFieldRead::write( *pSpawner, "_bNightOnly", false );
+    test::ReflectedFieldRead::write( *pSpawner, "_waveCount", 2 );
+    test::ReflectedFieldRead::write( *pSpawner, "_downNeed", hashed_string( "health" ) );
+    test::ReflectedFieldRead::write( *pSpawner, "_recoverAction", hashed_string( "recover" ) );
+
+    GameObject* pSurvivor = manager.createGameObject( hashed_string( "Survivor" ) );
+    (void)pSurvivor->addComponent<SceneComponent>();
+    NeedsComponent* pNeeds = pSurvivor->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+    GameObject* pEnemy = manager.createGameObject( hashed_string( "Enemy" ) );
+    (void)pEnemy->addComponent<SceneComponent>();
+    ThreatComponent* pThreat = pEnemy->addComponent<ThreatComponent>();
+
+    using Update = test::ReflectedMethod<void( GameObjectManager& )>;
+    Update::call( *pSpawner, "update", manager );
+    SW_EXPECT_EQUAL( 1, pSpawner->getWave() ); // 산 감염체가 있으면 넘어가지 않는다
+    pThreat->damage( manager, 100.0f, 0.0f );
+    Update::call( *pSpawner, "update", manager );
+    SW_EXPECT_EQUAL( 2, pSpawner->getWave() );
+    Update::call( *pSpawner, "update", manager );
+    SW_EXPECT_TRUE( pSpawner->isCleared() );
+
+    SW_REQUIRE_TRUE( pNeeds->applyAction( hashed_string( "maul" ) ) );
+    Update::call( *pSpawner, "update", manager );
+    SW_EXPECT_EQUAL( 1, pSpawner->getWave() );
+    SW_EXPECT_FALSE( pSpawner->isCleared() );
+    SW_EXPECT_NEAR( 1.0f, pNeeds->getRatio( hashed_string( "health" ) ), kSurvivalTolerance );
 }
 
 SW_TEST_FILE_END()
