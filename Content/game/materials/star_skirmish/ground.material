@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 전장 땅 — 기본 머티리얼에 흙빛 회색을 기본값으로 둔 것이다. -->
-<MaterialDef formatVersion="0" name="StarSkirmishGround" _base="guid:0e23c2ee4018be638b51655cf03239d2">
+<!-- 전장 땅 — 월드 좌표로 반복하는 사진 텍스처에 지역 색을 곱한다. -->
+<MaterialDef formatVersion="0" name="StarSkirmishGround" _base="guid:fccdbe62f6e4804ccde68cd398d3273f">
 	<_properties>
-		<item name="_color" defaultValue="0.42 0.4 0.36 1.0" />
+		<item name="_worldTileSize" defaultValue="4.0" />
+		<item name="_albedoMap" assetPath="guid:10914b9991d26e39a108766518682b33" />
+		<item name="_color" defaultValue="0.8 0.8 0.75 1.0" />
+		<item name="_roughness" defaultValue="0.95" />
+		<item name="_metallic" defaultValue="0" />
 	</_properties>
 </MaterialDef>

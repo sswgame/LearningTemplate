@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 재의 요새 땅 — 기본 머티리얼에 색을 기본값으로 둔 것이다. -->
-<MaterialDef formatVersion="0" name="VelmoraCinderhold" _base="guid:0e23c2ee4018be638b51655cf03239d2">
+<!-- 재의 요새 땅 — 월드 좌표로 반복하는 사진 텍스처에 지역 색을 곱한다. -->
+<MaterialDef formatVersion="0" name="VelmoraCinderhold" _base="guid:fccdbe62f6e4804ccde68cd398d3273f">
 	<_properties>
-		<item name="_color" defaultValue="0.36 0.3 0.28 1.0" />
+		<item name="_worldTileSize" defaultValue="3.0" />
+		<item name="_albedoMap" assetPath="guid:10914b9991d26e39a108766518682b33" />
+		<item name="_color" defaultValue="0.55 0.5 0.5 1.0" />
 		<item name="_roughness" defaultValue="0.9" />
+		<item name="_metallic" defaultValue="0" />
 	</_properties>
 </MaterialDef>
