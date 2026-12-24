@@ -311,6 +311,25 @@ SW_TEST_CASE( UINavigationTest, ClippedOutWidgetsAreNotCandidates )
     SW_EXPECT_TRUE( UINavigationSolver::findNextWidget( tree, from.getID(), UINavigationDirection::Right ) == hidden.getID() );
 }
 
+// 스크롤 내용의 다음 줄이 멀어도(꺼진 줄의 틈) 패널 밖 단추보다 먼저다. 내용 끝에서는 밖으로 나간다.
+SW_TEST_CASE( UINavigationTest, ScrollContentComesBeforeWhatIsOutsideTheScrollPanel )
+{
+    WidgetTree       tree;
+    CanvasPanel&     canvas = UITestUtil::setRoot<CanvasPanel>( tree );
+    ScrollPanel&     scroll = UITestUtil::addPanel<ScrollPanel>( canvas, UITestUtil::makeCanvasSlot( 0.0f, 0.0f, 100.0f, 100.0f ) );
+    WidgetLayoutSlot contentSlot;
+    contentSlot._heightOverride = 500.0f;
+    CanvasPanel& content        = UITestUtil::addPanel<CanvasPanel>( scroll, contentSlot );
+    UITestLeaf&  top            = UITestUtil::addFocusable( content, "top", 0.0f, 0.0f );
+    UITestLeaf&  farRow         = UITestUtil::addFocusable( content, "far", 0.0f, 400.0f );
+    UITestLeaf&  apply          = UITestUtil::addFocusable( canvas, "apply", 0.0f, 110.0f );
+    (void)UITestUtil::layout( tree, float2{ 200.0f, 200.0f } );
+    SW_EXPECT_TRUE( UINavigationSolver::findNextWidget( tree, top.getID(), UINavigationDirection::Down ) == farRow.getID() );
+    SW_EXPECT_TRUE( UINavigationSolver::findNextWidget( tree, farRow.getID(), UINavigationDirection::Up ) == top.getID() );
+    farRow.setEnabled( false );
+    SW_EXPECT_TRUE( UINavigationSolver::findNextWidget( tree, top.getID(), UINavigationDirection::Down ) == apply.getID() );
+}
+
 // ---------------------------------------------------------------------- 포커스
 
 SW_TEST_CASE( UIFocusManagerTest, SetFocusNotifiesBothSides )
