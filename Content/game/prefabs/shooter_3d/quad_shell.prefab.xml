@@ -67,6 +67,7 @@
 			                    _bVisible="false"
 			                    _bShowWhenHurt="true"
 			                    _bHideWhenDead="true" />
+			<FlashReactionComponent _localID="6620531877420019347" _componentName="FlashReactionComponent" _bActive="true" />
 			<ShooterEnemyComponent _localID="5737623410309423083" _componentName="ShooterEnemyComponent"
 			                       _bActive="true"
 			                       _gameMode="0"
