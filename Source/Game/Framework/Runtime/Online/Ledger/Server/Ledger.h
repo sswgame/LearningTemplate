@@ -133,6 +133,20 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 분개를 운영 롤백으로 거꾸로 적지 못하는 까닭입니다. `None` 이면 적을 수 있습니다. */
+    ENUM()
+    enum class LedgerRevertBlock : uint8
+    {
+        None = 0,
+        Rollback,        ///< 이미 롤백이 적은 분개다(되돌린 것을 다시 되돌리지 않는다)
+        AccountDeletion, ///< 탈퇴 소각
+        Escrow,          ///< 맡김 다리 — 우편 · 거래 레코드는 남는데 맡긴 자산만 빠진다
+        ItemInstance     ///< 인스턴스 아이템 — 소유 · 장착 레코드가 따로 있다
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 원장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_GAME_API Ledger
     {
@@ -255,6 +269,20 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult listHistory( IServiceStoreConnection& connection, const LedgerHolder& holder, string_view cursor, int32 maxCount,
                                                              vector<LedgerJournalEntry>& outListEntry, string& outNextCursor );
         [[nodiscard]] static ServiceStoreResult findJournal( IServiceStoreConnection& connection, string_view journalKey, LedgerJournalEntry& outEntry );
+        /** @brief `listHistory` 가 @p before 보다 앞선 분개부터 읽게 하는 첫 커서입니다. 보유자 키를 만들 수 없으면 없음입니다. */
+        [[nodiscard]] static optional<string> tryMakeHistoryCursor( const LedgerHolder& holder, UnixMilliseconds before );
+
+        static constexpr const utf8* kRevertReason = "admin.rollback"; ///< 운영 롤백 분개의 사유 코드
+
+        /** @brief 분개 @p entry 를 거꾸로 적을 수 있는지 봅니다. */
+        [[nodiscard]] static LedgerRevertBlock findRevertBlock( const LedgerJournalEntry& entry );
+        /**
+         * @brief 원 분개 @p journalKey 를 되돌리는 분개의 키(`rollback/<원 키의 해시>`)입니다.
+         * @details 원 키에서만 정해진다 — 다른 운영자가 겹치는 기간으로 다시 돌려도 같은 키라 한 번만 되돌린다.
+         */
+        [[nodiscard]] static string makeRevertKey( string_view journalKey );
+        /** @brief @p entry 의 다리를 거꾸로 @p outRequest 에 더합니다. 발행의 역은 소각, 소각의 역은 발행이라 공급 합이 맞습니다. `findRevertBlock` 이 None 인 분개에만 씁니다. */
+        static void addReversePosting( const LedgerJournalEntry& entry, LedgerTransferRequest& outRequest );
         /** @brief 이미 읽은 분개 레코드를 해독합니다(`findJournal` 이 읽기 뒤에 부른다). 페이지로 훑는 검사가 레코드마다 다시 읽지 않게 한다. 깨졌으면 false 입니다. */
         [[nodiscard]] static bool decodeJournalRecord( const ServiceRecord& raw, LedgerJournalEntry& outEntry );
         /** @brief 잔액 레코드 바이트를 읽습니다. 검사와 테스트가 씁니다. */

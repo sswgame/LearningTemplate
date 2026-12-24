@@ -16,6 +16,7 @@
 		<entry key="EdPlugin.AdminRefreshFailed"
 		       text="{status} — 更新に失敗しました: {reply}"
 		       sourceHash="64e42ef6827e997c" />
+		<entry key="EdPlugin.ApplyRollback" text="ロールバックを適用" sourceHash="74738b3bf2ef9081" />
 		<entry key="EdPlugin.ApplySanction" text="制裁を適用" sourceHash="9f0c979ae0d9d618" />
 		<entry key="EdPlugin.ClosedReports" text="閉じた通報" sourceHash="3c5905586fa5e736" />
 		<entry key="EdPlugin.Disconnect" text="切断" sourceHash="d2208cd1a767644b" />
@@ -30,8 +31,10 @@
 		       text="アカウントを検索すると残高と制裁が見えます"
 		       sourceHash="5be35335366b396f" />
 		<entry key="EdPlugin.Lookup" text="検索" sourceHash="3b29e8112bce0f0b" />
+		<entry key="EdPlugin.NextRollbackPage" text="次のページ" sourceHash="542ffff558768ea3" />
 		<entry key="EdPlugin.OpenReports" text="未処理の通報" sourceHash="f38f9ccb5aa4a4d2" />
 		<entry key="EdPlugin.PostAnnouncement" text="お知らせを掲示" sourceHash="37e6931da5f87431" />
+		<entry key="EdPlugin.PreviewRollback" text="ロールバックを確認" sourceHash="a02e9191dea771ad" />
 		<entry key="EdPlugin.RefundRevokeMayLeaveADebt"
 		       text="返金回収(負債が残る場合がある)"
 		       sourceHash="a7c96eb259368178" />
@@ -74,6 +77,9 @@
 		<entry key="EdPluginWidget.MessageKey" text="メッセージキー" sourceHash="a982200e6ce2d4db" />
 		<entry key="EdPluginWidget.ReasonCode" text="理由コード" sourceHash="e4e83587c443b062" />
 		<entry key="EdPluginWidget.Reports" text="通報" sourceHash="884bcdca26998a48" />
+		<entry key="EdPluginWidget.Rollback" text="運営ロールバック" sourceHash="de2ee09c416016f5" />
+		<entry key="EdPluginWidget.RollbackAsset" text="アセット絞り込み(空欄はすべて)" sourceHash="87852ac774982368" />
+		<entry key="EdPluginWidget.RollbackHours" text="さかのぼる時間" sourceHash="30ee3c235bfd37b7" />
 		<entry key="EdPluginWidget.Sanction" text="制裁" sourceHash="454ca7e5daa9851c" />
 		<entry key="EdPluginWidget.ScopeAllOrServerKind"
 		       text="範囲(all またはサーバー種別)"

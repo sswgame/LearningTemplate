@@ -58,7 +58,9 @@ namespace
         AdminCommand command{ test::OpenLedgerPolicy::get() };
         command._roleLimit._operatorMaxGrant = kOperatorMaxGrant;
         command._roleLimit._superMaxGrant    = kSuperMaxGrant;
-        command._pNameIndex                  = &kStoreLogicNameIndex;
+        command._roleLimit._rollbackRole     = AdminRole::Super;
+        command._roleLimit._rollbackMaxSpan  = Duration::fromDays( 30 );
+        command._pNameIndex                 = &kStoreLogicNameIndex;
         command._method                      = AdminMethod::AdjustAsset::kID;
         command._adminID                     = adminID;
         command._keyHigh                     = 1;
@@ -140,6 +142,28 @@ namespace
         AdminRole              _demotedRole;
         int32                  _cutCount{ 0 };
     };
+
+    /** @brief kPlayer 의 kNow 앞 한 시간부터 지금(kNow + 10 초)까지를 고른 롤백 명령입니다. */
+    AdminCommand makeRollback( AccountID adminID, uint16 method, uint64 keyLow, uint64 previewDigest = 0 )
+    {
+        AdminCommand command           = makeAdjust( adminID, 0, keyLow );
+        command._method                = method;
+        command._now                   = kNow + Duration::fromSeconds( 10 );
+        command._request._assetID      = sw::LedgerAssetID{};
+        command._request._start        = kNow - Duration::fromHours( 1 );
+        command._request._end          = command._now;
+        command._request._previewDigest = previewDigest;
+        return command;
+    }
+
+    /** @brief 시각 kNow + @p secondsAfter 에 kOperator 가 kPlayer 의 금화를 @p amount 만큼 바꿉니다. */
+    void adjustAt( MemoryServiceDatabase& database, int64 amount, uint64 keyLow, int32 secondsAfter )
+    {
+        AdminCommand command = makeAdjust( kOperator, amount, keyLow );
+        command._now         = kNow + Duration::fromSeconds( secondsAfter );
+        AdminReply reply;
+        SW_EXPECT_TRUE( AdminStoreLogic::execute( database, command, reply ) == AdminResult::Ok );
+    }
 
     struct Fixture
     {
@@ -377,6 +401,101 @@ SW_TEST_CASE( AdminStoreLogicTest, PermanentBanIsHeldToTheRoleCap )
 
     command._roleLimit._sanctionRole[ServiceSanctionKind::ChatMute] = AdminRole::Viewer;
     SW_EXPECT_FALSE( command._roleLimit.isSet() );
+}
+
+/**
+ * @brief [AdminStoreLogicTest] 롤백은 분개를 거꾸로 적고 원 분개를 남긴다. 같은 쪽을 다시 적용하거나 다른 운영자가 겹쳐 돌려도 두 번 되돌리지 않는다
+ * @details 변이: 되돌림 키를 운영자 · 요청마다 다르게 만들면 잔액이 음수 요청이 되거나 두 번 빠진다.
+ */
+SW_TEST_CASE( AdminStoreLogicTest, RollbackRevertsOnce )
+{
+    Fixture fixture;
+    SW_REQUIRE_TRUE( AdminStoreLogic::seedRole( fixture.database, kSecondSuper, AdminRole::Super, kNow ) == AdminResult::Ok );
+    adjustAt( fixture.database, 100, 40, 0 );
+    adjustAt( fixture.database, -30, 41, 1 );
+
+    AdminReply preview;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminMethod::PreviewRollback::kID, 42 ), preview ) == AdminResult::Ok );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( preview._listRollback.size() ) );
+    SW_EXPECT_TRUE( preview._listRollback[0]._status == AdminRollbackStatus::Ready );
+    SW_EXPECT_TRUE( preview._listRollback[1]._status == AdminRollbackStatus::Ready );
+    SW_EXPECT_EQUAL( int64( 70 ), getGoldOf( fixture.database ) );
+
+    AdminReply applied;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminMethod::ApplyRollback::kID, 43, preview._previewDigest ), applied ) == AdminResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture.database ) );
+    LedgerJournalEntry original;
+    SW_EXPECT_TRUE( Ledger::findJournal( fixture.database, preview._listRollback[0]._journalKey, original ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( Ledger::findJournal( fixture.database, Ledger::makeRevertKey( original._journalKey ), original ) == ServiceStoreResult::Ok );
+
+    const uint64 hashAfterFirst = fixture.database.computeContentHash();
+    AdminReply   again;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSecondSuper, AdminMethod::ApplyRollback::kID, 44, preview._previewDigest ), again ) == AdminResult::Ok );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( again._listRollback.size() ) );
+    SW_EXPECT_TRUE( again._listRollback[0]._status == AdminRollbackStatus::AlreadyReverted );
+    SW_EXPECT_TRUE( again._listRollback[1]._status == AdminRollbackStatus::AlreadyReverted );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashAfterFirst );
+}
+
+/** @brief [AdminStoreLogicTest] 롤백 등급 아래(Operator)이거나 설정이 비면 Forbidden 이고 원장은 그대로다 */
+SW_TEST_CASE( AdminStoreLogicTest, RollbackNeedsTheConfiguredRole )
+{
+    Fixture fixture;
+    adjustAt( fixture.database, 100, 45, 0 );
+    AdminReply reply;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kOperator, AdminMethod::PreviewRollback::kID, 46 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kOperator, AdminMethod::ApplyRollback::kID, 47 ), reply ).hasError( OnlineError::kForbidden ) );
+    AdminCommand unset             = makeRollback( kSuper, AdminMethod::PreviewRollback::kID, 48 );
+    unset._roleLimit._rollbackRole = AdminRole::None;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, unset, reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_EQUAL( int64( 100 ), getGoldOf( fixture.database ) );
+}
+
+/** @brief [AdminStoreLogicTest] 미리 본 뒤 대상이 늘면 적용하지 않는다(PreviewChanged) */
+SW_TEST_CASE( AdminStoreLogicTest, RollbackRefusesAStalePreview )
+{
+    Fixture fixture;
+    adjustAt( fixture.database, 100, 49, 0 );
+    AdminReply preview;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminMethod::PreviewRollback::kID, 50 ), preview ) == AdminResult::Ok );
+    adjustAt( fixture.database, 5, 51, 1 );
+    AdminReply reply;
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeRollback( kSuper, AdminMethod::ApplyRollback::kID, 52, preview._previewDigest ), reply ) == AdminResult::PreviewChanged );
+    SW_EXPECT_EQUAL( int64( 105 ), getGoldOf( fixture.database ) );
+}
+
+/** @brief [AdminStoreLogicTest] 이미 쓴 재화는 빚을 만들어 되돌리지 않는다. 그 분개만 InsufficientFunds 로 남는다 */
+SW_TEST_CASE( AdminStoreLogicTest, RollbackNeverCreatesDebt )
+{
+    Fixture fixture;
+    adjustAt( fixture.database, 100, 53, 0 );
+    adjustAt( fixture.database, -80, 54, 1 );
+    AdminCommand previewCommand = makeRollback( kSuper, AdminMethod::PreviewRollback::kID, 55 );
+    previewCommand._request._end = kNow + Duration::fromSeconds( 1 ); // 지급만 고른다(회수는 끝 시각이라 빠진다)
+    AdminReply preview;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, previewCommand, preview ) == AdminResult::Ok );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( preview._listRollback.size() ) );
+    SW_EXPECT_TRUE( preview._listRollback[0]._status == AdminRollbackStatus::InsufficientFunds );
+
+    AdminCommand applyCommand  = makeRollback( kSuper, AdminMethod::ApplyRollback::kID, 56, preview._previewDigest );
+    applyCommand._request._end = previewCommand._request._end;
+    AdminReply applied;
+    SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, applyCommand, applied ) == AdminResult::Ok );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( applied._listRollback.size() ) );
+    SW_EXPECT_TRUE( applied._listRollback[0]._status == AdminRollbackStatus::InsufficientFunds );
+    SW_EXPECT_EQUAL( int64( 20 ), getGoldOf( fixture.database ) );
+}
+
+/** @brief [AdminStoreLogicTest] 맡김 다리와 롤백이 적은 분개는 거꾸로 적지 않는다 */
+SW_TEST_CASE( AdminStoreLogicTest, EscrowAndRollbackJournalsAreNotReversible )
+{
+    LedgerJournalEntry entry;
+    SW_EXPECT_TRUE( Ledger::findRevertBlock( entry ) == LedgerRevertBlock::None );
+    LedgerPosting& posting = entry._listPosting.emplace_back();
+    posting._to._kind      = LedgerHolderKind::Escrow;
+    SW_EXPECT_TRUE( Ledger::findRevertBlock( entry ) == LedgerRevertBlock::Escrow );
+    entry._reason = Ledger::kRevertReason;
+    SW_EXPECT_TRUE( Ledger::findRevertBlock( entry ) == LedgerRevertBlock::Rollback );
 }
 
 SW_TEST_FILE_END()

@@ -929,6 +929,48 @@ namespace sw
         return LedgerInternal::decodeJournal( raw, outEntry, nullptr );
     }
 
+    optional<string> Ledger::tryMakeHistoryCursor( const LedgerHolder& holder, UnixMilliseconds before )
+    {
+        const optional<string> holderKey = holder.tryMakeKey();
+        optional<string>       cursor    = holderKey.has_value() ? LedgerHistoryKey::tryMakePrefix( *holderKey ) : nullopt;
+        if ( cursor.has_value() )
+            ServiceKeyUtil::appendHex64( *cursor, static_cast<uint64>( before.count() < 0 ? 0 : before.count() ) ); // 내역 키의 시각 칸과 같은 글 — 그 시각의 줄은 이 글보다 뒤라 빠진다
+        return cursor;
+    }
+
+    LedgerRevertBlock Ledger::findRevertBlock( const LedgerJournalEntry& entry )
+    {
+        if ( entry._reason == kRevertReason )
+            return LedgerRevertBlock::Rollback;
+        if ( entry._reason == "account.delete" )
+            return LedgerRevertBlock::AccountDeletion;
+        for ( const LedgerPosting& posting : entry._listPosting )
+        {
+            if ( posting._from._kind == LedgerHolderKind::Escrow || posting._to._kind == LedgerHolderKind::Escrow )
+                return LedgerRevertBlock::Escrow;
+            if ( posting._assetID.getKind() == LedgerAssetKind::ItemInstance )
+                return LedgerRevertBlock::ItemInstance;
+        }
+        return LedgerRevertBlock::None;
+    }
+
+    string Ledger::makeRevertKey( string_view journalKey )
+    {
+        string key{ "rollback/" };
+        ServiceKeyUtil::appendHex64( key, Hash::compute( journalKey, TextCase::Exact ) );
+        return key;
+    }
+
+    void Ledger::addReversePosting( const LedgerJournalEntry& entry, LedgerTransferRequest& outRequest )
+    {
+        for ( const LedgerPosting& posting : entry._listPosting )
+        {
+            const LedgerHolder from = posting._to._kind == LedgerHolderKind::Sink ? LedgerHolder::makeMint() : posting._to;
+            const LedgerHolder to   = posting._from._kind == LedgerHolderKind::Mint ? LedgerHolder::makeSink() : posting._from;
+            outRequest.addPosting( from, to, posting._assetID, posting._amount );
+        }
+    }
+
     bool Ledger::decodeBalanceRecord( const ServiceRecord& raw, int64& outAmount )
     {
         LedgerBalanceRecord record;

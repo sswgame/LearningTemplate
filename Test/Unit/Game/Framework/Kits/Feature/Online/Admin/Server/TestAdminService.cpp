@@ -242,6 +242,8 @@ namespace
             settings._roleLimit._sanctionRole        = kSanctionRole;
             settings._roleLimit._operatorMaxGrant    = kOperatorMaxGrant;
             settings._roleLimit._superMaxGrant       = kSuperMaxGrant;
+            settings._roleLimit._rollbackRole        = AdminRole::Super;
+            settings._roleLimit._rollbackMaxSpan     = Duration::fromDays( 30 );
             if ( bPorts )
             {
                 settings._pDirectory           = &_directory;

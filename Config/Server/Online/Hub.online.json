@@ -58,7 +58,9 @@
             "_banRole": "Super",
             "_matchBanRole": "Operator",
             "_operatorMaxGrantAmount": 10000,
-            "_superMaxGrantAmount": 1000000
+            "_superMaxGrantAmount": 1000000,
+            "_rollbackRole": "Super",
+            "_rollbackMaxDays": 30
         },
         "chat": {
             "_maxQueuedHistory": 4096,

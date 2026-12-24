@@ -31,6 +31,11 @@
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPlugin.ApplyRollback" source="Apply rollback">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.ApplySanction" source="Apply sanction">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
@@ -91,12 +96,22 @@
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPlugin.NextRollbackPage" source="Next page">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.OpenReports" source="Open reports">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.PostAnnouncement" source="Post notice">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.PreviewRollback" source="Preview rollback">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
@@ -258,6 +273,21 @@
 			</origins>
 		</entry>
 		<entry key="EdPluginWidget.Reports" source="Reports">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginWidget.Rollback" source="Operations rollback">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginWidget.RollbackAsset" source="Asset filter (empty: all)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginWidget.RollbackHours" source="Hours back">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
