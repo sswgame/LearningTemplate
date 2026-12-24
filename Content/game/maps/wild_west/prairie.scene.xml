@@ -1051,19 +1051,9 @@
 					                _attachOwner="None"
 					                _attachOwnerID="0"
 					                _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
-					               _bActive="true"
-					               _localPosition="0,0.9,0"
-					               _localRotation="0,0,0"
-					               _localScale="0.8,1.8,0.8"
-					               _attachOwner="None"
-					               _attachOwnerID="0"
-					               _attachComponent="#ae80bcb72e918025"
-					               _meshID="Capsule"
-					               _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
-					               _boundsRadius="0.866"
-					               _gpuSpinSeed="0"
-					               _bVisible="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkFemale" _seed="0" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="false" />
 					<WesternDeedComponent _localID="13701282418047745046" _componentName="WesternDeedComponent"
 					                      _bActive="true"
@@ -1083,19 +1073,9 @@
 					                _attachOwner="None"
 					                _attachOwnerID="0"
 					                _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
-					               _bActive="true"
-					               _localPosition="0,0.9,0"
-					               _localRotation="0,0,0"
-					               _localScale="0.8,1.8,0.8"
-					               _attachOwner="None"
-					               _attachOwnerID="0"
-					               _attachComponent="#ae80bcb72e918025"
-					               _meshID="Capsule"
-					               _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
-					               _boundsRadius="0.866"
-					               _gpuSpinSeed="0"
-					               _bVisible="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="7" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
 					                      _bActive="true"
@@ -1115,19 +1095,9 @@
 					                _attachOwner="None"
 					                _attachOwnerID="0"
 					                _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
-					               _bActive="true"
-					               _localPosition="0,0.9,0"
-					               _localRotation="0,0,0"
-					               _localScale="0.8,1.8,0.8"
-					               _attachOwner="None"
-					               _attachOwnerID="0"
-					               _attachComponent="#ae80bcb72e918025"
-					               _meshID="Capsule"
-					               _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
-					               _boundsRadius="0.866"
-					               _gpuSpinSeed="0"
-					               _bVisible="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="6" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
 					                      _bActive="true"
 					                      _kind="HonorAction"
@@ -1579,19 +1549,9 @@
 					                _attachOwner="None"
 					                _attachOwnerID="0"
 					                _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
-					               _bActive="true"
-					               _localPosition="0,0.9,0"
-					               _localRotation="0,0,0"
-					               _localScale="0.8,1.8,0.8"
-					               _attachOwner="None"
-					               _attachOwnerID="0"
-					               _attachComponent="#ae80bcb72e918025"
-					               _meshID="Capsule"
-					               _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
-					               _boundsRadius="0.866"
-					               _gpuSpinSeed="0"
-					               _bVisible="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkFemale" _seed="7" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="false" />
 				</_listComponent>
 			</GameObject>
@@ -1999,9 +1959,9 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-58,0,42" _localRotation="0,3.1415927,0" _localScale="1,1,1"
 					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.8,1.8,0.8"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
-					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="3" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="false" />
 					<SocialResponseComponent _localID="7812340559001220001" _componentName="SocialResponseComponent" _bActive="true" />
 					<GoodsDisplayComponent _localID="7812340559001220002" _componentName="GoodsDisplayComponent" _bActive="true" />
@@ -2022,9 +1982,9 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-40,0,40" _localRotation="0,-1.5707964,0" _localScale="1,1,1"
 					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.8,1.8,0.8"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
-					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
+					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="2" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="true" />
 					<LawResponderComponent _localID="7812340559001220003" _componentName="LawResponderComponent" _bActive="true" />
 				</_listComponent>

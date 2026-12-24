@@ -9,6 +9,7 @@
 	<Launch variable="gv_firstScene" value="game/maps/court/case.scene.xml"/>
 
 	<Expect watch="Investigation.Location" target="CourtCase" is="tower"/>
+	<Expect watch="Object.Property" target="Clockmaker" key="CharacterAppearanceComponent._presetID" equals="TownsfolkMale"/>
 	<Expect watch="Object.Property" target="BrassKey" key="MeshComponent._meshID" isAsset="guid:89313d7f1b8e868a117b6e2e9aa43f5e"/>
 	<Expect watch="Investigation.Remaining" target="CourtCase" equals="4"/>
 
