@@ -65,6 +65,11 @@ namespace sw
         bool                    isTamed() const { return _bTamed == SW_TRUE; }
         const GameObjectHandle& getTamer() const { return _tamer; }
         const hashed_string&    getSpeciesID() const { return _speciesID; }
+        const EvolutionRecord&  getEvolution() const { return _evolution; }
+        /** @brief 보관에서 다시 세운 생물에 진화 기록을 입힙니다. 종과 외형 · 능력은 그 종의 프리팹이 정합니다. */
+        void restoreEvolution( const EvolutionRecord& record ) { _evolution = record; }
+        FUNCTION( Watch = "Taming.Species", Tooltip = "Species id of the creature on target" )
+        string describeSpecies() const { return string( _speciesID.c_str() ); }
         /** @brief 충성도가 종의 `fightLoyalty` 이상인 길든 생물이면 true 입니다. */
         bool isObedient() const;
         /** @brief 지금 체력 비율(0..1)입니다. 체력이 없으면 비어 있습니다. */
@@ -94,6 +99,8 @@ namespace sw
         int32 _affinity{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _loyalty{ 0 };
+        PROPERTY( RuntimeState )
+        EvolutionRecord _evolution{}; ///< 보관 · 소환을 건너 남는 되돌리기 기록
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )

@@ -6,9 +6,12 @@
  *     <Taming>
  *       <Species id="wolf" creaturePrefab="guid:…" controllerPrefab="guid:…" food="taming_meat" tool="taming_rope"
  *                maxHealthRatio="0.5" baseChance="0.2" chancePerAffinity="0.01" affinityPerAttempt="20"
- *                startLoyalty="50" loyaltyPerFeed="10" fightLoyalty="30"/>
+ *                startLoyalty="50" loyaltyPerFeed="10" fightLoyalty="30">
+ *         <Evolve to="dire_wolf" friendship="25" material="taming_meat" materialCount="2" revertible="true"/>
+ *       </Species>
  *     </Taming>
  * @endcode
+ *          `<Evolve>` 는 공용 진화 분기(`EvolutionDef`)이고 `friendship` 은 호감입니다. 펫은 아이템 · 호감 · 재료 조건만 씁니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -24,6 +27,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/EvolutionDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -77,7 +81,8 @@ namespace sw
         PROPERTY( Min = 0, Max = 100 )
         int32 _loyaltyPerFeed{ 10 };
         PROPERTY( Min = 0, Max = 100, Tooltip = "A tamed creature fights only at or above this loyalty" )
-        int32 _fightLoyalty{ 30 };
+        int32                _fightLoyalty{ 30 };
+        vector<EvolutionDef> _listEvolution{};
 
         /** @brief 호감 @p affinity 일 때의 성공 확률(0..1)입니다. */
         float32 computeChance( int32 affinity ) const;

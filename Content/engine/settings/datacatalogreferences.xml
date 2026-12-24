@@ -82,6 +82,9 @@
 		<Reference owner="Species/Evolve" attribute="to" target="Species"/>
 		<Reference owner="Encounter/Slot" attribute="species" target="Species"/>
 	</Catalog>
+	<Catalog root="Taming">
+		<Reference owner="Species/Evolve" attribute="to" target="Species"/>
+	</Catalog>
 	<Catalog root="CreatureLifeCatalog">
 		<Reference owner="Species" attribute="habitats" target="Habitat"/>
 		<Reference owner="Species" attribute="abilities" target="Ability"/>
@@ -280,6 +283,7 @@
 	<Element type="TamingSpeciesDef" catalog="Taming" path="Species"/>
 	<Field owner="TamingSpeciesDef" field="food" tag="ItemDef"/>
 	<Field owner="TamingSpeciesDef" field="tool" tag="ItemDef"/>
+	<Element type="EvolutionDef" catalog="Taming" path="Species/Evolve"/>
 	<Field owner="ItemBoxChoice" field="_item" tag="ItemDef"/>
 	<Field owner="RestaurantGameModeComponent" field="_listIngredient" tag="ItemDef"/>
 	<Field owner="SurvivalHorrorSpot" field="_item" tag="ItemDef"/>
@@ -363,6 +367,7 @@
 	<Field owner="QuestObjective" field="item" tag="ItemDef"/>
 	<Element type="EvolutionDef" catalog="MonsterCollectorCatalog" path="Species/Evolve"/>
 	<Field owner="EvolutionDef" field="item" tag="ItemDef"/>
+	<Field owner="EvolutionDef" field="material" tag="ItemDef"/>
 	<!-- 전리품 줄의 통화(currency)는 아이템이 아니라 지갑 통화 이름이라 줄이 없다. -->
 	<Element type="LootEntryRowDef" catalog="LootCatalog" path="Table/Entry"/>
 	<Element type="LootEntryRowDef" catalog="LootCatalog" path="Table/Always"/>

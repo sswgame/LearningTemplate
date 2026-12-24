@@ -8,6 +8,7 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -46,7 +47,23 @@ namespace sw
 
     bool TamingCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
     {
-        PropertyReadResult<TamingSpeciesDef> read = XMLFields::readProperties<TamingSpeciesDef>( node, context );
-        return GameDataXML::isAdded( _speciesCatalog.tryAdd( read._value ), context ) && read._bValid;
+        auto [def, bValid] = XMLFields::readProperties<TamingSpeciesDef>( node, context );
+
+        using Element                          = XMLCatalogElement<TamingSpeciesDef>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&TamingSpeciesDef::_listEvolution>( "Evolve" ),
+        };
+        bValid = XMLElementReadResult::readChildren( def, node, context, kArrElement, XMLSourceText{} ).isClean() && bValid;
+        // 길든 생물에는 레벨 · 시간대 · 장소 · 교환을 주는 곳이 없다.
+        constexpr uint32 kSupported = EvolutionDef::kItem | EvolutionDef::kFriendship | EvolutionDef::kMaterial;
+        for ( const EvolutionDef& evolution : def._listEvolution )
+        {
+            const utf8* const pUnsupported = evolution.findUnsupportedCondition( kSupported );
+            if ( pUnsupported == nullptr )
+                continue;
+            context.addError( "TamingCatalog.EvolutionConditionUnsupported", "species '%#' cannot evolve by '%#' - tamed creatures have no such condition", def._id.c_str(), pUnsupported );
+            bValid = false;
+        }
+        return GameDataXML::isAdded( _speciesCatalog.tryAdd( def ), context ) && bValid;
     }
 } // namespace sw

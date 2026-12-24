@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 테이밍 데모(maps/taming_demo)의 종. 체력이 절반 이하일 때만 시도할 수 있다. baseChance 0 이라 첫 시도는 늘 실패하고 호감이 25 올라, 둘째 시도의 확률은 25 x 0.04 = 1 이다. -->
+<!-- 테이밍 데모(maps/taming_demo)의 종. 체력이 절반 이하일 때만 시도할 수 있다. baseChance 0 이라 첫 시도는 늘 실패하고 호감이 25 올라, 둘째 시도의 확률은 25 x 0.04 = 1 이다.
+     보관한 늑대는 호감 25 와 고기 2 로 큰 늑대가 되고 되돌릴 수 있다. -->
 <Taming>
-	<Species id="wolf" creaturePrefab="dev/prefabs/taming_wolf.prefab.xml" controllerPrefab="dev/prefabs/tamed_controller.prefab.xml" food="taming_meat" tool="taming_rope" maxHealthRatio="0.5" baseChance="0" chancePerAffinity="0.04" affinityPerAttempt="25" startLoyalty="50" loyaltyPerFeed="10" fightLoyalty="30"/>
+	<Species id="wolf" creaturePrefab="dev/prefabs/taming_wolf.prefab.xml" controllerPrefab="dev/prefabs/tamed_controller.prefab.xml" food="taming_meat" tool="taming_rope" maxHealthRatio="0.5" baseChance="0" chancePerAffinity="0.04" affinityPerAttempt="25" startLoyalty="50" loyaltyPerFeed="10" fightLoyalty="30">
+		<Evolve to="dire_wolf" friendship="25" material="taming_meat" materialCount="2" revertible="true"/>
+	</Species>
+	<Species id="dire_wolf" creaturePrefab="dev/prefabs/taming_dire_wolf.prefab.xml" controllerPrefab="dev/prefabs/tamed_controller.prefab.xml" food="taming_meat" tool="taming_rope" maxHealthRatio="0.3" baseChance="0" chancePerAffinity="0.02" affinityPerAttempt="10" startLoyalty="50" loyaltyPerFeed="10" fightLoyalty="30"/>
 </Taming>

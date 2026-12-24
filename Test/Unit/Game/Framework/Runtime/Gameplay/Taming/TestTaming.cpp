@@ -61,6 +61,25 @@ SW_TEST_CASE( TamingTest, RejectionOrderAndChance )
     SW_EXPECT_TRUE( pSpecies->computeChance( 100 ) == 1.0f );
 }
 
+/** @brief [TamingTest] 진화 분기를 읽고, 길든 생물에게 없는 조건(레벨)은 로드 실패다 */
+SW_TEST_CASE( TamingTest, CatalogReadsEvolutionAndRefusesLevel )
+{
+    TamingCatalog catalog;
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText(
+        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" food=\"taming_meat\">"
+        "<Evolve to=\"wolf\" friendship=\"25\" material=\"taming_meat\" revertible=\"true\"/></Species></Taming>",
+        "test" ) );
+    const TamingSpeciesDef* pSpecies = catalog.findSpecies( hashed_string( "wolf" ) );
+    SW_EXPECT_TRUE( pSpecies != nullptr && pSpecies->_listEvolution.size() == 1 );
+
+    SW_EXPECT_LOG( "TamingCatalog.EvolutionConditionUnsupported" );
+    TamingCatalog refused;
+    SW_EXPECT_FALSE( refused.loadFromDetachedText(
+        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/prefabs/taming_wolf.prefab.xml\" controllerPrefab=\"dev/prefabs/tamed_controller.prefab.xml\" food=\"taming_meat\">"
+        "<Evolve to=\"wolf\" level=\"5\"/></Species></Taming>",
+        "test" ) );
+}
+
 /** @brief [TamingTest] 등록된 자극 원천의 팀을 바꾸면 색인의 층도 옮겨, 새 팀의 감각에서 빠진다 */
 SW_TEST_CASE( TamingTest, TeamChangeMovesRegisteredStimulus )
 {
