@@ -53,8 +53,8 @@ namespace sw
         /** @brief 끕니다(카메라 해킹 · 차단기 · 제압). 끄면 감각 기억과 단계를 잊습니다. */
         void                  disable();
         const AwarenessState& getAwareness() const { return _awareness; }
-        /** @brief 씬에 발각한 관찰자가 있으면 true 입니다(법 · 전투 음악이 묻는다). */
-        static bool isAnyAlerted( const GameObjectManager& manager );
+        /** @brief 꺼진 눈입니다. 범죄의 목격자(`LawWitnessComponent`)도 되지 못합니다. */
+        bool isDisabled() const { return _bDisabled != SW_FALSE; }
 
         /** @brief 순찰 시작점 · 마지막 감지 자리를 절대 자리로 싣습니다(저장한 때와 불러온 때의 월드 원점이 다를 수 있다). */
         SW_DECLARE_STATE_IO_IN_PLACE();

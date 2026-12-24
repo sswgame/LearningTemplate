@@ -82,6 +82,27 @@ SW_TEST_CASE( LawCustodyTest, SurrenderServeEscapeAndBail )
     SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Free );
 }
 
+SW_TEST_CASE( LawCustodyTest, OnlySentLawmenWatch )
+{
+    LawCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LawCatalog currency="Dollar">
+  <Crime id="theft" bounty="60" wanted="1"/>
+  <Region id="keep"/>
+  <Pursuit name="guards" level="1" lawmen="1"/>
+</LawCatalog>)",
+                                                   "LawCustodyTest" ) );
+    const hashed_string region{ "keep" };
+    LawState            law{ catalog };
+    SW_REQUIRE_TRUE( law.reportCrime( hashed_string{ "theft" }, region ) != 0 );
+    vector<LawWitness> listWitness( 2 );
+    listWitness[1]._bLawman = SW_TRUE;
+    law.updateSeenByLaw( region, float3{}, listWitness, AlwaysSight{} );
+    SW_EXPECT_TRUE( law.isSeenByLaw( region ) );
+    listWitness[1]._bLawman = SW_FALSE;
+    law.updateSeenByLaw( region, float3{}, listWitness, AlwaysSight{} );
+    SW_EXPECT_FALSE( law.isSeenByLaw( region ) ); // 시민은 쫓지 않는다
+}
+
 SW_TEST_CASE( LawCustodyTest, IndefiniteCaptivity )
 {
     LawCatalog catalog;

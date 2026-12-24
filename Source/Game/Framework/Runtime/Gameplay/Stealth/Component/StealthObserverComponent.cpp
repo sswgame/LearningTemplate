@@ -137,16 +137,6 @@ namespace sw
         showStage();
     }
 
-    bool StealthObserverComponent::isAnyAlerted( const GameObjectManager& manager )
-    {
-        for ( const StealthObserverComponent* pObserver : manager.getComponentRegistry().getAll<StealthObserverComponent>() )
-        {
-            if ( pObserver->_awareness._stage == AwarenessStage::Alerted )
-                return true;
-        }
-        return false;
-    }
-
     void StealthObserverComponent::observe( GameObjectManager& manager )
     {
         GameObject&     owner  = getOwner();

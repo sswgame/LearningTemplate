@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
+#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 
 namespace sw
 {
@@ -19,11 +20,13 @@ namespace sw
         outListWitness.clear();
         for ( const LawWitnessComponent* pWitness : manager.getComponentRegistry().getAll<LawWitnessComponent>() )
         {
-            const GameObject&     owner      = pWitness->getOwner();
-            const SceneComponent* pScene     = pWitness->findOwnerScene();
-            const bool            bCannotSee = pScene == nullptr || owner.isActiveInHierarchy() == false || owner.getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
-            if ( bCannotSee )
-                continue; // 쓰러진 목격자는 보지도 신고하지도 못한다
+            const GameObject&               owner      = pWitness->getOwner();
+            const SceneComponent*           pScene     = pWitness->findOwnerScene();
+            const bool                      bCannotSee = pScene == nullptr || owner.isActiveInHierarchy() == false || owner.getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
+            const StealthObserverComponent* pObserver  = owner.getComponent<StealthObserverComponent>();
+            const bool                      bBlinded   = pObserver != nullptr && pObserver->isDisabled();
+            if ( bCannotSee || bBlinded )
+                continue; // 쓰러졌거나 무력화된 목격자는 보지도 신고하지도 못한다
             LawWitness witness;
             witness._id       = owner.getObjectID();
             witness._position = pScene->getWorldPosition();

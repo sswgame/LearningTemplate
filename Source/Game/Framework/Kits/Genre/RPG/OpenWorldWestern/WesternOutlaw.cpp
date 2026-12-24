@@ -195,22 +195,7 @@ namespace sw
 
     void WesternOutlaw::updateSeenByLaw( const float3& position, const vector<LawWitness>& listCandidate )
     {
-        // 추적 단계가 보낸 보안관(`_lawmen`) 수만큼만 지금 수배를 쫓는다. 수배가 없으면(단계 없음) 아무도 찾지 않는다.
-        // 후보는 개체 번호 순이라 어느 보안관이 나서는지가 항상 같다.
-        const LawPursuitDef* const pPursuit = _law.findPursuit( _regionID );
-        bool                       bSeen    = false;
-        int32                      sent     = 0;
-        for ( const LawWitness& witness : listCandidate )
-        {
-            if ( pPursuit == nullptr || sent >= pPursuit->_lawmen )
-                break;
-            if ( witness._bLawman == SW_FALSE )
-                continue;
-            ++sent;
-            if ( _sight.canWitnessSee( witness, position ) )
-                bSeen = true;
-        }
-        _law.setSeenByLaw( _regionID, bSeen );
+        _law.updateSeenByLaw( _regionID, position, listCandidate, _sight );
     }
 
     bool WesternOutlaw::commitCrime( const WesternDeed& deed, const vector<LawWitness>& listCandidate )

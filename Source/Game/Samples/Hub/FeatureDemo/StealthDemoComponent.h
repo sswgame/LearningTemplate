@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
@@ -63,6 +64,8 @@ namespace sw
         GameObject* findPlayer();
         /** @brief 압송 중이면 한 걸음 걷고, 닿았으면 가둡니다. */
         void advanceEscort( GameSeconds frameTime );
+        /** @brief 수배를 쫓는 보안관이 플레이어를 보는지 법에 알립니다. */
+        void updateLawSight();
         /** @brief 감옥 @p cellName 에서 플레이어를 내보냅니다. @p bReturnBelongings 면 압수품을 먼저 돌려줍니다. */
         void leaveCell( const hashed_string& cellName, bool bReturnBelongings );
         /** @brief 처지를 감시 칸에 적습니다. */
@@ -99,6 +102,7 @@ namespace sw
         PROPERTY( CustomState )
         unique_ptr<CustodyState> _pCustody; ///< 판을 열 때 카탈로그로 만든다
         PROPERTY( CustomState )
-        Wallet _wallet;
+        Wallet             _wallet;
+        vector<LawWitness> _listWitness; ///< 프레임마다 쓰는 목격 후보 버퍼(저장하지 않는다)
     };
 } // namespace sw

@@ -152,6 +152,25 @@ namespace sw
             record._unseenCycle.reset();
     }
 
+    void LawState::updateSeenByLaw( const hashed_string& regionID, const float3& position, const vector<LawWitness>& listCandidate,
+                                    const ILawWitnessSight& sight )
+    {
+        const LawPursuitDef* const pPursuit = findPursuit( regionID );
+        bool                       bSeen    = false;
+        int32                      sent     = 0;
+        for ( const LawWitness& witness : listCandidate )
+        {
+            if ( pPursuit == nullptr || sent >= pPursuit->_lawmen )
+                break;
+            if ( witness._bLawman == SW_FALSE )
+                continue;
+            ++sent;
+            if ( sight.canWitnessSee( witness, position ) )
+                bSeen = true;
+        }
+        setSeenByLaw( regionID, bSeen );
+    }
+
     void LawState::update( GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();

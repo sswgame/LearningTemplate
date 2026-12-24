@@ -11,9 +11,9 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Law/HoldingCellComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 
 namespace sw
 {
@@ -37,6 +37,7 @@ namespace sw
         , _pLaw{}
         , _pCustody{}
         , _wallet{}
+        , _listWitness{}
     {
     }
 
@@ -61,13 +62,26 @@ namespace sw
 
     void StealthDemoComponent::updateGame( GameSeconds frameTime )
     {
-        const GameObjectManager* pManager = findManager();
-        if ( pManager == nullptr || _pLaw == nullptr )
+        if ( _pLaw == nullptr )
             return;
-        _pLaw->setSeenByLaw( _regionID, StealthObserverComponent::isAnyAlerted( *pManager ) );
+        updateLawSight();
         _pLaw->update( frameTime );
         advanceEscort( frameTime );
         refreshRecord();
+    }
+
+    void StealthDemoComponent::updateLawSight()
+    {
+        const GameObjectManager* pManager = findManager();
+        const GameObject*        pPlayer  = findPlayer();
+        const SceneComponent*    pScene   = pPlayer != nullptr ? pPlayer->getPrimarySceneComponent() : nullptr;
+        if ( pManager == nullptr || pScene == nullptr )
+            return;
+        if ( TargetFilter::isSelectable( *pPlayer ) == false ) // 숨었거나 쓰러진 사람은 보이지 않는다
+            _listWitness.clear();
+        else
+            LawWitnessComponent::collect( *pManager, _listWitness );
+        _pLaw->updateSeenByLaw( _regionID, pScene->getWorldPosition(), _listWitness, LawPerceptionSight{ AIPerceptionSettings{}, nullptr } );
     }
 
     void StealthDemoComponent::advanceEscort( GameSeconds frameTime )
@@ -108,10 +122,9 @@ namespace sw
         const SceneComponent*    pScene   = pPlayer != nullptr ? pPlayer->getPrimarySceneComponent() : nullptr;
         if ( _pLaw == nullptr || pScene == nullptr )
             return false;
-        vector<LawWitness> listWitness;
-        LawWitnessComponent::collect( *pManager, listWitness );
+        LawWitnessComponent::collect( *pManager, _listWitness );
         const LawPerceptionSight sight{ AIPerceptionSettings{}, nullptr };
-        const bool               bCommitted = _pLaw->commitCrime( crimeID, _regionID, pScene->getWorldPosition(), listWitness, sight, false ) != 0;
+        const bool               bCommitted = _pLaw->commitCrime( crimeID, _regionID, pScene->getWorldPosition(), _listWitness, sight, false ) != 0;
         refreshRecord();
         return bCommitted;
     }
