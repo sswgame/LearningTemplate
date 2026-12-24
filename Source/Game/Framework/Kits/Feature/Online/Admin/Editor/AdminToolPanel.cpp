@@ -41,6 +41,7 @@ namespace sw::editor
             static constexpr int64           kDefaultWindowSeconds   = constant::time::kSecondsPerHour;
             /** @brief 글 칸 너비(글자 칸 수)입니다. */
             static constexpr float32 kShortFieldColumns        = 23.0f;
+            static constexpr float32 kNumberFieldColumns       = 21.0f;
             static constexpr float32 kMediumFieldColumns       = 28.0f;
             static constexpr float32 kMemoFieldColumns         = 34.0f;
             static constexpr float32 kAnnouncementFieldColumns = 52.0f;
@@ -61,6 +62,7 @@ namespace sw::editor
         , _reasonText{ "gm.notice" }
         , _auditSubjectText{}
         , _scopeText{ "all" }
+        , _sanctionScopeText{}
         , _maintenanceKeyText{ "maintenance.default" }
         , _announcementText{}
         , _eventJSONText{}
@@ -72,6 +74,8 @@ namespace sw::editor
         , _announcementID{ 1 }
         , _announcementPriority{ 0 }
         , _sanctionKind{ ServiceSanctionKind::ChatMute }
+        , _channelNumber{ 1 }
+        , _scopedKind{ ServiceScopedSanctionKind::ChatMute }
         , _bRefund{ SW_FALSE }
     {
         _accountText = "100"; // 메모리 제공자의 첫 계정(`FakeAdminProvider::kSeedPlayerID`)이다
@@ -196,7 +200,7 @@ namespace sw::editor
 
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "AssetId" ), "Asset id" ), _assetText, EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "Amount" ) );
-        EditorChrome::setNextItemWidthColumns( 21.0f );
+        EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Amount" ), ImGuiDataType_S64, &_amount, nullptr, nullptr, nullptr, 0, "admin.amount" );
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "MemoTicket" ), "Memo (ticket)" ), _memoText, EditorWidth::columns( AdminToolPanelInternal::kMemoFieldColumns ) );
         EditorAutomationMarks::record( "admin.memo" );
@@ -220,7 +224,7 @@ namespace sw::editor
     {
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Sanction" ) );
 
-        EditorChrome::setNextItemWidthColumns( 21.0f );
+        EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), getEnumName( _sanctionKind ) ) )
         {
             for ( const ServiceSanctionKind kind : EnumRange<ServiceSanctionKind>{} )
@@ -235,8 +239,20 @@ namespace sw::editor
         {
             EditorAutomationMarks::record( "admin.sanction.kind" ); // 닫혀 있을 때의 마지막 항목이 콤보 칸이다
         }
+        // 범위를 적으면 위의 전체 제재 종류 대신 범위 제재 종류로 건다
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "SanctionScope" ), "SanctionScope" ), _sanctionScopeText,
+                                      EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
+        EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopedKind" ), "ScopedKind" ), getEnumName( _scopedKind ) ) )
+        {
+            for ( const ServiceScopedSanctionKind kind : EnumRange<ServiceScopedSanctionKind>{} )
+            {
+                if ( EditorWidgets::drawSelectable( { getEnumName( kind ), kind == _scopedKind } ) )
+                    _scopedKind = kind;
+            }
+        }
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "Seconds" ) );
-        EditorChrome::setNextItemWidthColumns( 21.0f );
+        EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Seconds" ), ImGuiDataType_S64, &_sanctionSeconds );
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ReasonCode" ), "Reason code" ), _reasonText, EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
 
@@ -248,13 +264,28 @@ namespace sw::editor
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( AdminToolSubsystem::isSanctionDurationValid( _sanctionSeconds ) == false );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ApplySanction" ) } ) )
-                    session.requestSanction( accountID, _sanctionKind, _sanctionSeconds, _reasonText, _memoText );
+                    requestSanctionFromInput( session, accountID, _sanctionSeconds );
             }
             EditorAutomationMarks::record( "admin.sanction.apply" );
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LiftSanction" ) } ) )
-                session.requestSanction( accountID, _sanctionKind, 0, _reasonText, _memoText );
+                requestSanctionFromInput( session, accountID, 0 );
             EditorAutomationMarks::record( "admin.sanction.lift" );
+
+            EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
+            EditorWidgets::inputScalar( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ChannelNumber" ), "ChannelNumber" ), ImGuiDataType_U32, &_channelNumber );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AssignChannelOperator" ) } ) )
+                session.requestChannelOperator( accountID, _channelNumber, true, _memoText );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "RemoveChannelOperator" ) } ) )
+                session.requestChannelOperator( accountID, _channelNumber, false, _memoText );
         }
+    }
+
+    void AdminToolPanel::requestSanctionFromInput( AdminToolSubsystem& session, AccountID accountID, int64 durationSeconds )
+    {
+        if ( _sanctionScopeText.empty() )
+            session.requestSanction( accountID, _sanctionKind, durationSeconds, _reasonText, _memoText );
+        else
+            session.requestScopedSanction( accountID, _sanctionScopeText, _scopedKind, durationSeconds, _reasonText, _memoText );
     }
 
     void AdminToolPanel::drawAuditSection( AdminToolSubsystem& session )
@@ -358,7 +389,7 @@ namespace sw::editor
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopeAllOrServerKind" ), "Scope (all or server kind)" ), _scopeText, EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "MessageKey" ), "Message key" ), _maintenanceKeyText, EditorWidth::columns( AdminToolPanelInternal::kMediumFieldColumns ) );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "MaintenanceSeconds0UntilCleared" ) );
-        EditorChrome::setNextItemWidthColumns( 21.0f );
+        EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Maintenanceseconds0untilcleared" ), ImGuiDataType_S64, &_maintenanceSeconds );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _memoText.empty() );
@@ -376,7 +407,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 16.0f );
         EditorWidgets::inputInt( SW_WIDGET_ID( "##Priority" ), &_announcementPriority );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "AnnouncementSeconds0UntilRemoved" ) );
-        EditorChrome::setNextItemWidthColumns( 21.0f );
+        EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Noticeseconds0untilremoved" ), ImGuiDataType_S64, &_announcementSeconds );
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "AnnouncementText" ), "Notice text" ), _announcementText, EditorWidth::columns( AdminToolPanelInternal::kAnnouncementFieldColumns ) );
         const bool bAnnouncementReady = _memoText.empty() == false && _announcementID > 0;
