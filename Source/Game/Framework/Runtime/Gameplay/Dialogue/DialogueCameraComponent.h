@@ -50,6 +50,8 @@ namespace sw
     private:
         PROPERTY( Category = "Shot", DisplayName = "Listener", Tooltip = "Object the speaker talks to when the graph has no other bound speaker" )
         GameObjectHandle _listener{};
+        PROPERTY( Category = "Shot", DisplayName = "Local Player", Tooltip = "Local player whose view director frames the dialogue (split screen)" )
+        uint32 _localPlayerIndex{ 0 };
         PROPERTY( Category = "Shot", DisplayName = "Distance", Tooltip = "Camera distance from the speaker along the conversation line", Min = 0.3, Units = m )
         float32 _distance{ 1.7f };
         PROPERTY( Category = "Shot", DisplayName = "Shoulder Offset", Tooltip = "Sideways offset from the conversation line", Min = 0.0, Units = m )

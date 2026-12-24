@@ -58,7 +58,7 @@ namespace sw
 
         /**
          * @brief 프레임 하나를 진행합니다 — 리스너 · 에미터 자리와 속도 · 가림 · 리버브 존 세기를 엔진에 넣습니다.
-         * @param pCamera 리스너 컴포넌트가 없을 때 리스너가 되는 게임 카메라입니다(nullptr 이면 리스너 0 을 끕니다).
+         * @param pCamera 리스너 컴포넌트가 없고 매니저의 화면 뷰 목록이 비었을 때 리스너가 되는 카메라입니다(nullptr 이면 리스너 0 을 끕니다).
          * @param pScene3D 가림 레이캐스트를 쏠 3D 물리 씬입니다.
          * @param pScene2D 3D 물리 씬이 없을 때 가림 레이캐스트를 쏠 2D 물리 씬입니다(월드 XY 평면). 둘 다 nullptr 이면 가림을 측정하지 않습니다 — 0 으로 둡니다.
          */
@@ -85,6 +85,8 @@ namespace sw
         void setOcclusionQuery( const IAudioOcclusionQuery* pQuery ) { _pOcclusionOverride = pQuery; }
         /** @brief 마지막 프레임의 첫 리스너 자리입니다(앰비언트 가장 가까운 점 · 리버브 존 판정). */
         const float3& getPrimaryListenerPosition() const { return _primaryListenerPosition; }
+        /** @brief 지난 프레임에 켠 리스너 수입니다(리스너 컴포넌트, 없으면 화면 뷰마다 하나). */
+        uint32 getActiveListenerCount() const;
         /** @brief 지난 프레임에 리버브 존들이 스냅샷 @p snapshot 에 건 세기(0..1)입니다. 거는 존이 없으면 0 입니다. */
         float32 getZoneIntensity( const hashed_string& snapshot ) const;
 
@@ -122,7 +124,7 @@ namespace sw
         void releaseEmitter( AudioEmitterComponent* pEmitter );
 
         // `update` 의 단계들입니다.
-        /** @brief 리스너 — 리스너 컴포넌트가 있으면 그것들, 없으면 게임 카메라(직교면 2D 화면 팬). 지난 프레임에 켰는데 이번에 없는 칸은 끈다. */
+        /** @brief 리스너 — 리스너 컴포넌트가 있으면 그것들, 없으면 화면 뷰마다의 카메라(뷰 목록이 비면 @p pCamera, 직교면 2D 화면 팬). 지난 프레임에 켰는데 이번에 없는 칸은 끈다. */
         void updateListeners( AudioEngine& audioEngine, float32 deltaSeconds, const CameraComponent* pCamera ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 쓸 수 있는 에미터를 사본 목록(`_listEmitterSnapshot`)에 모읍니다 — 자리 진행과 가림 측정이 잠금 밖에서 이 사본을 돈다. */
         void collectEmitters() SW_REQUIRES_LOCK( _mutex );
@@ -146,7 +148,7 @@ namespace sw
         AudioEngine*                                       _pEngineOverride;         /**< 테스트가 정한 엔진입니다. */
         const IAudioOcclusionQuery*                        _pOcclusionOverride;      /**< 바꾼 가림 질의입니다. */
         float3                                             _primaryListenerPosition; /**< 첫 리스너 자리입니다. */
-        optional<float3>                                   _lastCameraPosition;      /**< 카메라 리스너의 지난 자리입니다(속도). 카메라 리스너를 쓴 적이 없거나 비웠으면 비어 있습니다. */
+        vector<optional<float3>>                           _listCameraPosition;      /**< 카메라 리스너 칸마다의 지난 자리입니다(속도). 그 칸을 카메라 리스너로 쓴 적이 없으면 비어 있습니다. */
         mutable mutex                                      _mutex;                   /**< 등록 목록을 지킵니다(비동기 씬 로드는 워커에서 등록한다). */
         const EngineConfig*                                _pEngineConfig;           /**< 가림 예산(`_audio._occlusionChecksPerFrame`)을 읽는 엔진 설정(빌림)입니다. 엔진 없이 선 매니저면 nullptr 이고 가림을 재지 않는다. */
         uint32                                             _occlusionCursor;         /**< 가림을 측정할 다음 에미터 자리입니다. */

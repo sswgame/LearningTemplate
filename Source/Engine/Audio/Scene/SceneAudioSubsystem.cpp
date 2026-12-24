@@ -80,7 +80,7 @@ namespace sw
         , _pEngineOverride{ nullptr }
         , _pOcclusionOverride{ nullptr }
         , _primaryListenerPosition{}
-        , _lastCameraPosition{}
+        , _listCameraPosition{}
         , _mutex{}
         , _pEngineConfig{ findSubsystemFrom<EngineConfig>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
         , _occlusionCursor{ 0 }
@@ -112,7 +112,7 @@ namespace sw
         }
         _activeListenerMask = 0;
         _listZoneValue.clear();
-        _lastCameraPosition.reset();
+        _listCameraPosition.clear();
     }
 
     void SceneAudioSubsystem::onSceneCleared()
@@ -222,8 +222,22 @@ namespace sw
             pEngine->shiftWorldOrigin( delta );
         ScopedLock<mutex> lock{ _mutex };
         _primaryListenerPosition += delta;
-        if ( _lastCameraPosition.has_value() )
-            *_lastCameraPosition += delta;
+        for ( optional<float3>& position : _listCameraPosition )
+        {
+            if ( position.has_value() )
+                *position += delta;
+        }
+    }
+
+    uint32 SceneAudioSubsystem::getActiveListenerCount() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        uint32            count = 0;
+        for ( uint32 listenerIndex = 0; listenerIndex < AudioEngine::kMaxListenerCount; ++listenerIndex )
+        {
+            count += ( _activeListenerMask >> listenerIndex ) & 1u;
+        }
+        return count;
     }
 
     float32 SceneAudioSubsystem::getZoneIntensity( const hashed_string& snapshot ) const
@@ -235,7 +249,7 @@ namespace sw
 
     void SceneAudioSubsystem::updateListeners( AudioEngine& audioEngine, float32 deltaSeconds, const CameraComponent* pCamera )
     {
-        // 리스너 — 리스너 컴포넌트가 있으면 그것들, 없으면 게임 카메라(직교면 2D 화면 팬).
+        // 리스너 — 리스너 컴포넌트가 있으면 그것들, 없으면 화면 뷰마다의 카메라(분할 화면의 칸마다 하나).
         uint32 listenerMask = 0;
         bool   bHavePrimary = false;
         for ( AudioListenerComponent* pListener : _listener.getItems() )
@@ -258,21 +272,33 @@ namespace sw
                 _primaryListenerPosition = state._position;
             bHavePrimary = true;
         }
-        if ( listenerMask == 0 && pCamera != nullptr )
+        if ( listenerMask == 0 )
         {
-            AudioListenerState state;
-            state.setPose( pCamera->getWorldMatrix() );
-            state._velocity = SceneAudioInternal::computeVelocity( state._position, _lastCameraPosition, deltaSeconds );
-            if ( pCamera->isOrthographic() )
+            // 씬의 뷰 목록이 없으면(화면을 모으지 않는 테스트 · 서버) 받은 카메라 하나를 쓴다. 곧 볼 카메라(프리롤)는 목록에 없다.
+            const uint32 viewCount   = _manager.getFrameViewCount();
+            const uint32 cameraCount = MathUtil::min( MathUtil::max( viewCount, 1u ), AudioEngine::kMaxListenerCount );
+            _listCameraPosition.resize( cameraCount );
+            for ( uint32 cameraIndex = 0; cameraIndex < cameraCount; ++cameraIndex )
             {
-                state._mode            = AudioSpatialMode::Screen2D;
-                state._screenHalfWidth = pCamera->getOrthoHeight() * SceneAudioInternal::kAssumedAspect * 0.5f;
+                const CameraComponent* const pView = viewCount == 0 ? pCamera : _manager.getFrameView( cameraIndex );
+                if ( pView == nullptr )
+                    continue;
+                AudioListenerState state;
+                state.setPose( pView->getWorldMatrix() );
+                state._velocity = SceneAudioInternal::computeVelocity( state._position, _listCameraPosition[cameraIndex], deltaSeconds );
+                if ( pView->isOrthographic() )
+                {
+                    state._mode            = AudioSpatialMode::Screen2D;
+                    state._screenHalfWidth = pView->getOrthoHeight() * SceneAudioInternal::kAssumedAspect * 0.5f;
+                }
+                state._bActive                   = SW_TRUE;
+                _listCameraPosition[cameraIndex] = state._position;
+                if ( bHavePrimary == false )
+                    _primaryListenerPosition = state._position;
+                bHavePrimary = true;
+                audioEngine.setListener( cameraIndex, state );
+                listenerMask |= 1u << cameraIndex;
             }
-            state._bActive           = SW_TRUE;
-            _lastCameraPosition      = state._position;
-            _primaryListenerPosition = state._position;
-            audioEngine.setListener( 0, state );
-            listenerMask = 1u;
         }
         // 지난 프레임에 켰는데 이번에 없는 칸은 끈다.
         for ( uint32 listenerIndex = 0; listenerIndex < AudioEngine::kMaxListenerCount; ++listenerIndex )
