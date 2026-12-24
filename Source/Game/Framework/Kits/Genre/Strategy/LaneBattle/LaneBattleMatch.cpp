@@ -540,10 +540,13 @@ namespace sw
             victim._bMoving = false;
             if ( pKiller != nullptr )
             {
+                const int32 bounty = rules._bountyGold * MathUtil::min( victim._streak, rules._bountyCap );
                 ++pKiller->_kills;
-                pKiller->_gold += static_cast<float32>( rules._killGold );
+                ++pKiller->_streak;
+                pKiller->_gold += static_cast<float32>( rules._killGold + bounty );
                 addExperience( *pKiller, rules._killExperience );
             }
+            victim._streak = 0;
             for ( int32 index = 0; index < static_cast<int32>( _listChampion.size() ); ++index )
             {
                 LaneChampion& helper       = _listChampion[static_cast<size_t>( index )];

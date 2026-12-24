@@ -105,6 +105,7 @@ namespace sw
         int32                  _deaths{ 0 };
         int32                  _assists{ 0 };
         int32                  _lastHits{ 0 };
+        int32                  _streak{ 0 }; ///< 죽지 않고 이어 간 처치 수(현상금)
         bool                   _bMoving{ false };
         bool                   _bBot{ true };
     };

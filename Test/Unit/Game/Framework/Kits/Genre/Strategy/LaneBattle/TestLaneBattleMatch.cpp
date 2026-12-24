@@ -90,6 +90,51 @@ SW_TEST_CASE( LaneBattleTest, ReplayReachesTheSameState )
     SW_EXPECT_EQUAL( match.computeStateHash(), replayed.computeStateHash() );
 }
 
+/** @brief [LaneBattleTest] 연속 처치 중인 챔피언을 끊으면 처치 골드에 현상금이 더해진다 */
+SW_TEST_CASE( LaneBattleTest, ShutdownPaysBounty )
+{
+    // 포탑 · 미니언이 범위에 들지 않게 부활 자리를 공격로 밖에 두고 첫 웨이브를 늦춘다. 긴 직선 한 방이 상대를 처치한다.
+    const sw::string_view text =
+        "<LaneBattleCatalog teamSize=\"1\" mapSize=\"60\" draft=\"p0 p1\" draftTime=\"1\" firstWave=\"1000\" killGold=\"300\" bountyGold=\"100\" spell=\"blink\" trinket=\"totem\">"
+        "<Champion id=\"a\" q=\"bolt\" w=\"bolt\" e=\"bolt\" r=\"bolt\"/><Champion id=\"b\" q=\"bolt\" w=\"bolt\" e=\"bolt\" r=\"bolt\"/>"
+        "<Ability id=\"bolt\" shape=\"Line\" range=\"60\" amount=\"10000\"/><Ability id=\"blink\" aim=\"Point\" effect=\"Blink\" range=\"6\"/>"
+        "<Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
+        "<Unit id=\"minion\"/><Unit id=\"turret\" health=\"500\"/><Unit id=\"nexus\" health=\"500\"/><Unit id=\"ward\" health=\"1\"/>"
+        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"10\" y=\"4\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"10\" y=\"56\"/>"
+        "</LaneBattleCatalog>";
+    sw::LaneBattleCatalog catalog;
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( text ) );
+    sw::LaneBattleMatch match;
+    SW_EXPECT_TRUE( match.initialize( catalog, 3 ) );
+    stepUntilBattle( match );
+
+    sw::LaneCommand command;
+    for ( int32 champion = 0; champion < 2; ++champion )
+    {
+        command           = sw::LaneCommand{};
+        command._champion = champion;
+        command._kind     = sw::LaneCommandKind::SetBot;
+        SW_EXPECT_TRUE( match.submit( command ) );
+        command._kind = sw::LaneCommandKind::LearnSkill;
+        SW_EXPECT_TRUE( match.submit( command ) );
+    }
+    command        = sw::LaneCommand{};
+    command._kind  = sw::LaneCommandKind::Cast;
+    command._point = sw::float2{ 10.0f, 56.0f };
+    SW_EXPECT_TRUE( match.submit( command ) );
+    SW_EXPECT_EQUAL( 1, match.getChampions()[0]._streak );
+    for ( int32 step = 0; step < 600; ++step )
+    {
+        match.step();
+    }
+    const float32 before = match.getChampions()[1]._gold;
+    command._champion    = 1;
+    command._point       = sw::float2{ 10.0f, 4.0f };
+    SW_EXPECT_TRUE( match.submit( command ) );
+    SW_EXPECT_EQUAL( before + 400.0f, match.getChampions()[1]._gold );
+    SW_EXPECT_EQUAL( 0, match.getChampions()[0]._streak );
+}
+
 /** @brief [LaneBattleTest] 수풀 · 안개 밖의 적 본진 쪽 챔피언은 보이지 않는다 */
 SW_TEST_CASE( LaneBattleTest, FogHidesDistantEnemies )
 {

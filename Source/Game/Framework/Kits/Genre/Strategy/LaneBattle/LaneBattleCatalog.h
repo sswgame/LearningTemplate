@@ -222,6 +222,10 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _assistGold{ 150 };
         PROPERTY( Min = 0 )
+        int32 _bountyGold{ 100 }; ///< 연속 처치 중인 챔피언을 끊으면 처치 하나마다 더 받는 골드
+        PROPERTY( Min = 0 )
+        int32 _bountyCap{ 5 }; ///< 현상금에 세는 연속 처치 상한
+        PROPERTY( Min = 0 )
         int32 _turretGold{ 200 }; ///< 포탑을 부순 팀 모두에게
         PROPERTY( Min = 0 )
         int32 _killExperience{ 200 };
