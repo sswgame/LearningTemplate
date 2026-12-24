@@ -70,10 +70,12 @@ namespace sw
             expected<void> stores = OnlineServerRuntime::resolveStores( serverConfig, settings._config, settings );
             if ( stores.has_value() == false )
                 return unexpected( stores.error() );
-            settings._config._ioThreadCount       = 0; // 세션의 `update` 가 전송을 돌린다
-            settings._bTLS                        = SW_FALSE;
-            settings._pClock                      = &clock;
-            settings._listenAddress               = NetAddress::makeLoopback( 0 );
+            settings._config._ioThreadCount = 0; // 세션의 `update` 가 전송을 돌린다
+            settings._bTLS                  = SW_FALSE;
+            settings._pClock                = &clock;
+            settings._listenAddress         = NetAddress::makeLoopback( 0 );
+            // GM 리슨도 전용 서버처럼 `_adminServicePort` 를 따른다(없으면 GM 키트가 기동을 멈춘다). 주소는 `_adminListenAddress` 의 기본값(루프백의 아무 포트)이다.
+            settings._bAdminListener              = serverConfig._adminServicePort > 0 ? SW_TRUE : SW_FALSE;
             settings._gamePort                    = static_cast<uint16>( serverConfig._gamePort ); // 디렉터리가 배정하는 게임 포트다(0 이면 티켓 손님이 열지 못한다) — 게임 서버는 이 프로세스가 띄우지 않는다
             unique_ptr<OnlineLocalServer> server  = make_unique<OnlineLocalServer>();
             expected<void>                started = server->initialize( std::move( settings ), now );

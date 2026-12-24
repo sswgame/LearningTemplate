@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
@@ -237,6 +238,12 @@ namespace sw
         QueuedPossess& queued = _listQueuedPossess.emplace_back();
         queued._controller    = controller;
         queued._pawn          = pawn;
+    }
+
+    void ControlSystem::cancelQueuedPossess( const TComponentHandle<ControllerComponent>& releasingController, const TComponentHandle<PawnComponent>& pawn )
+    {
+        VectorUtil::removeIf( _listQueuedPossess, [&releasingController, &pawn]( const QueuedPossess& queued )
+        { return queued._pawn == pawn || ( queued._pawn.isValid() == false && queued._controller == releasingController ); } );
     }
 
     SceneFrameAccess ControlSystem::getFrameAccess() const

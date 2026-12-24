@@ -15,6 +15,8 @@
 	<WaitUntil watch="Goods.Shown" target="ShelfJerky" key="jerky" equals="4" timeoutFrames="30"/>
 	<Expect watch="Western.Money" target="Ranch" equals="20"/>
 	<Expect watch="Goods.Shown" target="Player" key="paper_bag" equals="0"/>
+	<!-- 말은 주인을 따라온다 — ⑥ 이 처음 자리의 말을 쓰므로 따라오는 조종자를 놓게 한다 -->
+	<Possess controller="BessieAI"/>
 
 	<!-- 외딴 창 깨기: 본 사람이 없어 수배도 보안관보도 없고 흔적만 남는다 -->
 	<Expect watch="Goods.Shown" target="EmptyHouseWindow" key="intact" equals="1"/>
