@@ -745,7 +745,7 @@ namespace sw
                     BoneTransform point{};
                     point._translation = external._point;
                     value._bValid      = SW_TRUE;
-                    value._pose        = PoseModifierComponentInternal::decomposeRigid( point.toMatrix() * modelFromWorld );
+                    value._pose        = PoseModifierComponentInternal::decomposeRigid( external._socketLocal.toMatrix() * point.toMatrix() * modelFromWorld ); // 대상의 translation = 접점에서 끝 본까지(발목 높이)
                     value._weight      = external._pointWeight;
                 }
                 _instance.setExternalTarget( targetIndex, value );

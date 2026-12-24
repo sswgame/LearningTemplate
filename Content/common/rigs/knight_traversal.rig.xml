@@ -4,8 +4,9 @@
 	<targets>
 		<item name="TraversalHandL" point="true" blend_speed="8" />
 		<item name="TraversalHandR" point="true" blend_speed="8" />
-		<item name="TraversalFootL" point="true" blend_speed="8" />
-		<item name="TraversalFootR" point="true" blend_speed="8" />
+		<!-- translation 은 접점(발바닥)에서 발목 본까지다. 기사 레퍼런스 포즈의 foot.l 모델 y 는 약 0.14 m -->
+		<item name="TraversalFootL" point="true" blend_speed="8" translation="0,0.14,0" />
+		<item name="TraversalFootR" point="true" blend_speed="8" translation="0,0.14,0" />
 	</targets>
 	<nodes>
 		<item type="FootPlacement"

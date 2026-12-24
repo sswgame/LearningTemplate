@@ -36,7 +36,7 @@
 	<WaitUntil watch="Object.Z" target="Player" atLeast="5.4" timeoutFrames="90"/>
 	<Tap slot="Key.Space" hold="2"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="WallClimb" timeoutFrames="30"/>
-	<Expect watch="Traversal.HandContact" target="Player" atLeast="0.5"/>
+	<WaitUntil watch="Traversal.HandContact" target="Player" atLeast="0.5" timeoutFrames="20"/>
 	<WaitUntil watch="Object.Y" target="Player" atLeast="3.9" timeoutFrames="240"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="90"/>
 	<Release slot="Key.W"/>

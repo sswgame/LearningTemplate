@@ -968,7 +968,7 @@ namespace sw
             case TraversalMode::Ride:
             case TraversalMode::Grind:
             {
-                setFeet( feet, forward * Internal::kBoardStance );
+                setFeet( feet + Internal::makeUp( _rideGear._footLift ), forward * Internal::kBoardStance ); // 발 디딤이 올린 높이를 IK 가 다시 내리지 않게
                 break;
             }
             case TraversalMode::Parachute:

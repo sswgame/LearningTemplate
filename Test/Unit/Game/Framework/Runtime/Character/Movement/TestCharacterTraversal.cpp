@@ -241,6 +241,9 @@ SW_TEST_CASE( CharacterTraversalTest, RideTurnsUphillAndJudgesTheLanding )
     mount._bRidePressed = true;
     (void)rig.step( mount );
     SW_REQUIRE_TRUE( rig._state._mode == sw::TraversalMode::Ride );
+    const sw::TraversalContacts stance = rig._tuning.computeContacts( rig._state, sw::float3{}, 0.0f );
+    SW_EXPECT_TRUE( stance._bFeet );
+    SW_EXPECT_NEAR( rig._tuning._rideGear._footLift, stance._leftFoot._y, 0.0001f );
 
     rig._state._velocity = sw::float3{ 0.0f, 1.7f, 6.0f };
     sw::TraversalInput steer;
