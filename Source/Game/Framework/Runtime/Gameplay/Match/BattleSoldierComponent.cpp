@@ -287,11 +287,7 @@ namespace sw
 
     HealthReading BattleSoldierComponent::getHealthReading() const
     {
-        HealthReading reading;
-        reading._health    = _health.getHealth();
-        reading._maxHealth = _health.getSettings()._maxHealth;
-        reading._bDead     = _health.isAlive() ? SW_FALSE : SW_TRUE;
-        return reading;
+        return HealthReading::fromState( _health );
     }
 
     bool BattleSoldierComponent::selectClass( const string& classID )

@@ -242,38 +242,12 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool tryGetQueueResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
-            {
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
-                if ( pFlow == nullptr )
-                    return false;
-                const MatchmakingServiceResult& result = pFlow->getLastQueueResult();
-                if ( result.isFailed() )
-                    outValue.setText( OnlineError::getName( result._errorCode ) );
-                else
-                    outValue.setEnum( result._result );
-                return true;
-            }
-
             [[nodiscard]] static bool tryGetLiveEventOpen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
                 outValue.setNumber( pSession->get<LiveOpsClient>().hasEventKind( query._key ) ? 1.0 : 0.0 );
-                return true;
-            }
-
-            [[nodiscard]] static bool tryGetLobbyResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
-            {
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
-                if ( pFlow == nullptr )
-                    return false;
-                const MatchmakingServiceResult& result = pFlow->getLastLobbyResult();
-                if ( result.isFailed() )
-                    outValue.setText( OnlineError::getName( result._errorCode ) );
-                else
-                    outValue.setEnum( result._result );
                 return true;
             }
 
@@ -347,19 +321,6 @@ namespace sw
                     outValue.setEnum( snapshot._state );
                 return true;
             }
-
-            [[nodiscard]] static bool tryGetTradeRefusal( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
-            {
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
-                if ( pFlow == nullptr )
-                    return false;
-                const TradeServiceResult& refusal = pFlow->getLastTradeRefusal();
-                if ( refusal.isFailed() )
-                    outValue.setText( OnlineError::getName( refusal._errorCode ) );
-                else
-                    outValue.setEnum( refusal._result );
-                return true;
-            }
         };
     } // namespace
 
@@ -373,9 +334,9 @@ namespace sw
     SW_AUTOMATION_WATCH( hubLobbyMemberCount, "Hub.LobbyMemberCount", "Members of the lobby this player is in (0 when in none)", &OnlinePeopleInternal::tryGetLobbyMemberCount, Simulation );
     SW_AUTOMATION_WATCH( hubLobbyReadyCount, "Hub.LobbyReadyCount", "Members of the lobby who said they are ready", &OnlinePeopleInternal::tryGetLobbyReadyCount, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubLobbyRemovedReason, "Hub.LobbyRemovedReason", "Why this player was last removed from a lobby (None unless kicked)", &OnlinePeopleInternal::tryGetLobbyRemovedReason, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( hubOnlineQueueResult, "Hub.OnlineQueueResult", "Result of the last queue join: a MatchmakingResult name or an OnlineError name", &OnlinePeopleInternal::tryGetQueueResult, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubOnlineQueueResult, "Hub.OnlineQueueResult", "Result of the last queue join: a MatchmakingResult name or an OnlineError name", &HubOnlineDevParts::readFlowResult<&HubOnlineFlow::getLastQueueResult>, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubLiveEventOpen, "Hub.LiveEventOpen", "1 while the live events received by this client include one of kind key", &OnlinePeopleInternal::tryGetLiveEventOpen, false, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( hubLobbyResult, "Hub.LobbyResult", "Result of the last lobby request: a MatchmakingResult name or an OnlineError name", &OnlinePeopleInternal::tryGetLobbyResult, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubLobbyResult, "Hub.LobbyResult", "Result of the last lobby request: a MatchmakingResult name or an OnlineError name", &HubOnlineDevParts::readFlowResult<&HubOnlineFlow::getLastLobbyResult>, false, false, Simulation );
 
     SW_DEV_COMMAND( HubOnlineStorePurchase, "hub.online.storepurchase", "hub.online.storepurchase <product>", "Start a store purchase through StorePurchaseFlow with a counting bridge (no real payment)",
                     &OnlinePeopleInternal::runStorePurchase );
@@ -390,7 +351,7 @@ namespace sw
     SW_AUTOMATION_WATCH( hubTradePeerOffer, "Hub.TradePeerOffer", "Gold the other player offers in the trade (no value without a trade)", &OnlinePeopleInternal::tryGetPeerOffer, Simulation );
     SW_AUTOMATION_WATCH( hubTradeLockedCount, "Hub.TradeLockedCount", "Sides of the trade that locked their offer (0 to 2)", &OnlinePeopleInternal::tryGetTradeLockedCount, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradeState, "Hub.TradeState", "State of the last trade the server sent (none, Invited, Open, Settled, Failed, Cancelled)", &OnlinePeopleInternal::tryGetTradeState, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( hubTradeRefusal, "Hub.TradeRefusal", "Result of the last refused trade call: a TradeResult name or an OnlineError name (Ok before one)", &OnlinePeopleInternal::tryGetTradeRefusal, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubTradeRefusal, "Hub.TradeRefusal", "Result of the last refused trade call: a TradeResult name or an OnlineError name (Ok before one)", &HubOnlineDevParts::readFlowResult<&HubOnlineFlow::getLastTradeRefusal>, false, false, Simulation );
     SW_AUTOMATION_WATCH( hubPeopleRefusedCount, "Hub.PeopleRefusedCount", "Friend requests and trade calls the server refused", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getPeopleRefusedCount>, Simulation );
     SW_AUTOMATION_WATCH( hubTradeSettledCount, "Hub.TradeSettledCount", "Trades the server has settled for this player", &HubOnlineDevParts::readFlowGetter<&HubOnlineFlow::getTradeSettledCount>, Simulation );
 } // namespace sw

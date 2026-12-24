@@ -7,8 +7,10 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 
@@ -36,6 +38,21 @@ namespace sw
             if ( pFlow == nullptr )
                 return false;
             outValue.setValue( ( pFlow->*TGetter )() );
+            return true;
+        }
+
+        /** @brief 흐름이 마지막으로 받은 서비스 답을 읽는 감시 값입니다. 실패면 `OnlineError` 이름, 아니면 결과 열거 이름이다(`SW_AUTOMATION_QUERY_WATCH`). */
+        template <auto TGetter>
+        [[nodiscard]] static bool readFlowResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+        {
+            const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+            if ( pFlow == nullptr )
+                return false;
+            const auto& result = ( pFlow->*TGetter )();
+            if ( result.isFailed() )
+                outValue.setText( OnlineError::getName( result._errorCode ) );
+            else
+                outValue.setEnum( result._result );
             return true;
         }
     };

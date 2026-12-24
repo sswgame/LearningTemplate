@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
@@ -17,18 +18,10 @@ namespace sw
 
     void NeedEnvironment::set( const hashed_string& name, float32 value )
     {
-        for ( NeedInput& input : _listInput )
-        {
-            if ( input._name == name )
-            {
-                input._value = value;
-                return;
-            }
-        }
         NeedInput input{};
         input._name  = name;
         input._value = value;
-        _listInput.push_back( input );
+        VectorUtil::upsertBy<&NeedInput::_name>( _listInput, input );
     }
 
     float32 NeedEnvironment::get( const hashed_string& name ) const
