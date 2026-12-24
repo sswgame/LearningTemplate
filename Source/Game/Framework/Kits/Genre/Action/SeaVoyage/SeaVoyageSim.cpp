@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSim.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
@@ -60,11 +61,8 @@ namespace sw
 
             static void removeFallen( vector<SeaFighter>& listFighter )
             {
-                for ( size_t index = listFighter.size(); index > 0; --index )
-                {
-                    if ( listFighter[index - 1]._health <= 0.0f )
-                        listFighter.erase( listFighter.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-                }
+                VectorUtil::removeIf( listFighter, []( const SeaFighter& fighter )
+                { return fighter._health <= 0.0f; } );
             }
 
             static void placeCrew( SeaShip& ship )
@@ -261,8 +259,8 @@ namespace sw
         const bool    bCanGrapple = bBothAfloat && bGrapple && bOnDeck;
         if ( bCanGrapple && bMayBoard )
         {
-            // 갈고리를 걸면 선원이 많은 쪽이 상대 배의 맞닿은 현으로 건너간다. 내가 건너가면 플레이어도 함께 간다.
-            const bool     bRaid = enemy._listCrew.size() > player._listCrew.size();
+            // 갈고리를 걸면 붙으러 온 쪽이 상대 배의 맞닿은 현으로 건너간다. 내가 건너가면 플레이어도 함께 간다.
+            const bool     bRaid = isClosingIn() && enemy._listCrew.empty() == false;
             SeaShip&       deck  = bRaid ? player : enemy;
             const SeaShip& from  = bRaid ? enemy : player;
             const float32  side  = toDeck( deck._pose, from._pose._position )._x >= 0.0f ? 1.0f : -1.0f;
@@ -295,7 +293,10 @@ namespace sw
             if ( enemySide >= 0 )
                 fire( kEnemyShip, enemySide );
         }
-        computeHelm( enemy._pose, player._pose, enemy._pDef->_cannonRange, enemy._rudder, enemy._throttle );
+        _engageTime += deltaTime;
+        computeHelm( enemy._pose, player._pose, isClosingIn() ? 0.0f : enemy._pDef->_cannonRange, enemy._rudder, enemy._throttle ); // 사거리 0 이면 뱃머리를 표적에 둔다
+        if ( isClosingIn() && gap <= 2.0f * kBoardRange )
+            enemy._throttle = SeaVoyageSimInternal::kBroadsideThrottle; // 갈고리를 걸 수 있게 속력을 줄인다
         computeHelm( player._pose, enemy._pose, player._pDef->_cannonRange, player._rudder, player._throttle );
         stepBalls( deltaTime );
         stepSites( orders, deltaTime );
@@ -349,10 +350,8 @@ namespace sw
         {
             point._age += deltaTime;
         }
-        while ( ship._listWake.empty() == false && ship._listWake.front()._age > kWakeLife.toSecondsFloat32() )
-        {
-            ship._listWake.erase( ship._listWake.begin() );
-        }
+        VectorUtil::removeIf( ship._listWake, []( const SeaWakePoint& point )
+        { return point._age > kWakeLife.toSecondsFloat32(); } );
         // 선미 끝에서 남긴다.
         const float2 stern = toWorld( ship._pose, float2{ 0.0f, -ship._pDef->_deckHalfLength } );
         const bool   bFar  = ship._listWake.empty() || SeaVoyageSimInternal::computeDistance( ship._listWake.back()._position, stern ) >= kWakeSpacing;
@@ -386,23 +385,26 @@ namespace sw
 
     void SeaVoyageSim::stepBalls( float32 deltaTime )
     {
-        for ( size_t index = 0; index < _listBall.size(); )
+        for ( SeaBall& ball : _listBall )
         {
-            SeaBall& ball = _listBall[index];
             ball._time += deltaTime;
             if ( ball._time < ball._flightTime )
-            {
-                ++index;
                 continue;
-            }
             SeaShip& target = _arrShip[ball._target];
             if ( SeaVoyageSimInternal::computeDistance( target._pose._position, ball._to ) <= target._pDef->_deckHalfLength + 1.0f )
             {
                 target._arrDamage[ball._section] = MathUtil::min( 1.0f, target._arrDamage[ball._section] + ball._damage );
                 _hitCount += ball._target == kEnemyShip ? 1 : 0;
             }
-            _listBall.erase( _listBall.begin() + static_cast<ptrdiff_t>( index ) );
         }
+        VectorUtil::removeIf( _listBall, []( const SeaBall& ball )
+        { return ball._time >= ball._flightTime; } );
+    }
+
+    bool SeaVoyageSim::isClosingIn() const
+    {
+        const SeaShipDef* const pDef = _arrShip[kEnemyShip]._pDef;
+        return pDef != nullptr && _engageTime >= pDef->_closeInDelay.toSecondsFloat32() && isCaptured() == false;
     }
 
     void SeaVoyageSim::walkPlayer( const float2& move, const SeaShipDef& deck, float32 deltaTime )

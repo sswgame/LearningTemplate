@@ -61,6 +61,8 @@ namespace sw
         float32 _deckHalfLength{ 2.8f };
         PROPERTY( Min = 0.1, Units = m, Tooltip = "The hull touches the sea floor where the water is shallower than this" )
         float32 _draft{ 1.2f };
+        PROPERTY( Min = 0.1, Units = s, Tooltip = "Time in a fight before an enemy of this kind stops holding its broadside and closes in to board" )
+        Duration _closeInDelay{ Duration::fromSeconds( 60 ) };
     };
 
     /** @brief 섬 하나 — 물가(수심 0)에서 바깥으로 갈수록 깊어진다. 해안 · 수심 · 좌초 · 닻 · 잠수가 이 값에서 나온다. */

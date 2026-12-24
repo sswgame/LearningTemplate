@@ -10,6 +10,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -197,10 +198,15 @@ namespace sw
             for ( const SeaWakePoint& point : state._listWake )
             {
                 const float32 width = kFoamWidth + kFoamSpread * point._age / SeaVoyageSim::kWakeLife.toSecondsFloat32();
-                (void)_boxViews.show( manager, _boxPrefab, AbsolutePosition{
-                                                               float3{ point._position._x, 0.0f, point._position._y }
-                },
-                                      float3{ width, kFoamHeight, width }, 0.0f, _foamColor );
+                // 거품은 지금 파도의 수면에 얹는다(폭풍에 잠기지 않게).
+                float3  local = manager.getWorldOrigin().toLocal( AbsolutePosition{
+                    float3{ point._position._x, 0.0f, point._position._y }
+                } );
+                float32 surface{};
+                float3  flow;
+                if ( WaterBodyComponent::findSurfaceAt( manager, local._x, local._z, surface, flow ) != nullptr )
+                    local._y = surface;
+                (void)_boxViews.show( manager, _boxPrefab, manager.getWorldOrigin().toAbsolute( local ), float3{ width, kFoamHeight, width }, 0.0f, _foamColor );
             }
         }
         const optional<SeaShipFrame> deckFrame = director.findShipFrame( manager, sim.getPlayerDeck() );

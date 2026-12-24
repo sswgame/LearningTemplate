@@ -12,6 +12,7 @@
 	<Release slot="Key.W"/>
 	<Expect watch="SeaVoyage.Depth" atMost="10"/>
 	<Action name="SeaVoyage.Anchor"/>
+	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" near="0" tolerance="0.7" timeoutFrames="600"/>
 	<Action name="SeaVoyage.Fish"/>
 	<WaitUntil watch="SeaVoyage.Biting" atLeast="1" timeoutFrames="360"/>
 	<Action name="SeaVoyage.Fish"/>

@@ -81,6 +81,8 @@ namespace sw
         optional<int32> findChartedCount() const;
         FUNCTION( Watch = "SeaVoyage.Wake", Tooltip = "Wake points behind both ships" )
         optional<int32> findWakeCount() const;
+        FUNCTION( Watch = "SeaVoyage.Boarding", Tooltip = "1 while crews fight on one deck" )
+        optional<int32> findBoarding() const;
         FUNCTION( Watch = "SeaVoyage.Gold", Tooltip = "Gold salvaged from wrecks" )
         optional<int32> findGold() const;
         FUNCTION( Watch = "SeaVoyage.Fish", Tooltip = "Fish caught from the deck" )

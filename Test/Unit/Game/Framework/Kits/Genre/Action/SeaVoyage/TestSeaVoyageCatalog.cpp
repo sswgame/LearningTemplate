@@ -164,7 +164,7 @@ SW_TEST_CASE( SeaVoyageSimTest, SeabedDecidesAnchorAndGrounding )
 }
 
 /**
- * @brief [SeaVoyageSimTest] 선원이 많은 적은 내 갑판으로 건너오고, 막아 내면 이긴다
+ * @brief [SeaVoyageSimTest] 붙으러 온 적은 내 갑판으로 건너오고, 막아 내면 이긴다
  */
 SW_TEST_CASE( SeaVoyageSimTest, LargerCrewRaidsPlayerDeck )
 {
@@ -172,8 +172,8 @@ SW_TEST_CASE( SeaVoyageSimTest, LargerCrewRaidsPlayerDeck )
     ship._crewCount        = 2;
     ship._crewDamage       = 30.0f;
     sw::SeaShipDef raider  = ship;
-    raider._crewCount      = 3;
     raider._crewHealth     = 5.0f;
+    raider._closeInDelay   = sw::Duration::fromMilliseconds( 100 );
     raider._crewDamage     = 1.0f;
     raider._cannonsPerSide = 0;
     sw::SeaVoyageSim sim;
@@ -182,7 +182,7 @@ SW_TEST_CASE( SeaVoyageSimTest, LargerCrewRaidsPlayerDeck )
     sim.step( sw::SeaOrders{}, SeaVoyageTestInternal::kStep );
     SW_REQUIRE_TRUE( sim.isRaided() );
     SW_EXPECT_TRUE( sim.getPlayerDeck() == sw::SeaVoyageSim::kPlayerShip );
-    SW_EXPECT_TRUE( sim.getBoarders().size() == 3 );
+    SW_EXPECT_TRUE( sim.getBoarders().size() == 2 );
     SeaVoyageTestInternal::run( sim, sw::SeaOrders{}, 80 );
     SW_EXPECT_TRUE( sim.isCaptured() );
     SW_EXPECT_FALSE( sim.isBoarding() );

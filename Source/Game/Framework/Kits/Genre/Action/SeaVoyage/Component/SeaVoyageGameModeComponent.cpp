@@ -23,6 +23,7 @@ namespace sw
         struct SeaVoyageGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "SEAV" };
+            static constexpr float32    kBackOffThrottle = 0.5f; ///< 얹힌 배를 조타 AI 가 빼는 후진 추력
         };
     } // namespace
 
@@ -117,8 +118,11 @@ namespace sw
             helm._rudder                    = bSteeredByPlayer ? _helm._x : state._rudder;
             helm._throttle                  = bSteeredByPlayer ? _helm._y : state._throttle;
             const bool bNoHelm              = state.isSunk() || ( ship == SeaVoyageSim::kEnemyShip && _sim.isCaptured() );
-            if ( _sim.isAground( ship ) )
-                helm._throttle = MathUtil::min( helm._throttle, 0.0f ); // 얹히면 앞으로는 못 가고 후진으로 뺀다
+            // 얹히면 돛을 접고(돛이 계속 밀지 않게) 후진으로 뺀다.
+            const bool bAground = _sim.isAground( ship );
+            if ( bAground )
+                helm._throttle = bSteeredByPlayer ? MathUtil::min( helm._throttle, 0.0f ) : -SeaVoyageGameModeComponentInternal::kBackOffThrottle;
+            pBoat->setSailReef( bAground ? 1.0f : 0.0f );
             pBoat->setHelmInput( bNoHelm ? BoatHelmInput{} : helm );
             if ( ship == SeaVoyageSim::kPlayerShip )
             {
@@ -199,6 +203,13 @@ namespace sw
             return nullopt;
         const size_t count = _sim.getShip( SeaVoyageSim::kPlayerShip )._listWake.size() + _sim.getShip( SeaVoyageSim::kEnemyShip )._listWake.size();
         return optional<int32>{ static_cast<int32>( count ) };
+    }
+
+    optional<int32> SeaVoyageGameModeComponent::findBoarding() const
+    {
+        if ( hasVoyage() == false )
+            return nullopt;
+        return optional<int32>{ _sim.isBoarding() ? 1 : 0 };
     }
 
     optional<int32> SeaVoyageGameModeComponent::findGold() const

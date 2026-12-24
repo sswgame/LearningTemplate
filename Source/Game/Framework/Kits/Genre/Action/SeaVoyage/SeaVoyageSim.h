@@ -153,6 +153,7 @@ namespace sw
         const vector<SeaFighter>&   getBoarders() const { return _listBoarder; }                                                     ///< 건너간 쪽(도착한 갑판의 로컬)
         bool                        isBoarding() const { return _bBoarding == SW_TRUE; }
         bool                        isRaided() const { return _bRaided == SW_TRUE; } ///< 적이 내 배로 넘어왔다
+        bool                        isClosingIn() const;                             ///< 적이 현측전을 그만두고 붙으러 온다
         bool                        isBiting() const { return _bBiting == SW_TRUE; }
         int32                       getFishCount() const { return _fishCount; }
         const vector<SeaIslandDef>& getIslands() const { return _listIsland; }
@@ -202,6 +203,7 @@ namespace sw
         Countdown            _strikeCooldown{};
         Countdown            _fishTimer{}; ///< 입질까지, 입질 중이면 챌 수 있는 남은 시간
         int32                _fishCount{ 0 };
+        float32              _engageTime{ 0.0f }; ///< 판이 열린 뒤 지난 시간(초)
         uint8                _bRaided{ SW_FALSE };
         uint8                _bFishing{ SW_FALSE };
         uint8                _bBiting{ SW_FALSE };
