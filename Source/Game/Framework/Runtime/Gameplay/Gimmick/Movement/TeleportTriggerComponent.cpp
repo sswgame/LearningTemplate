@@ -99,9 +99,11 @@ namespace sw
                 VectorUtil::removeAtSwap( _listApproach, index );
                 continue;
             }
-            const float3 position = pRoot->getWorldPosition();
+            const float3 position    = pRoot->getWorldPosition();
+            const bool   bTeleported = approach._teleportCursor.consume( *pRoot ).has_value();
             // 닫힌 링크는 넘지 않는다 — 열린 뒤 다시 지나야 한다(건너편이 없는데 옮기면 빈 세계에 선다)
-            if ( link.canCross() && link.isCrossing( origin.toLocal( approach._previousPosition ), position ) )
+            const bool bWalked = bTeleported == false && link.canCross();
+            if ( bWalked && link.isCrossing( origin.toLocal( approach._previousPosition ), position ) )
                 _listCrossed.push_back( approach._object );
             approach._previousPosition = origin.toAbsolute( position );
             ++index;
@@ -175,6 +177,7 @@ namespace sw
         LinkApproach approach;
         approach._object           = other.getHandle();
         approach._previousPosition = pManager->getWorldOrigin().toAbsolute( pRoot->getWorldPosition() );
+        (void)approach._teleportCursor.consume( *pRoot ); // 들어오기 전의 순간이동은 읽고 버린다
         VectorUtil::removeSingleBy<&LinkApproach::_object>( _listApproach, approach._object );
         _listApproach.push_back( approach );
     }

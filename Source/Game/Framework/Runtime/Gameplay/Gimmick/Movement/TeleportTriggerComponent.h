@@ -8,6 +8,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/World/Object/Component/SceneTeleportCursor.h"
+
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -28,6 +30,8 @@ namespace sw
         GameObjectHandle _object{};
         PROPERTY()
         float3 _previousPosition{}; ///< 지난번에 본 자리(월드 원점과 무관한 절대 자리)
+        /** @brief 지난번 뒤 순간이동한 몸은 그 사이를 지나온 것이 아니라 경계를 넘은 것으로 세지 않는다. */
+        SceneTeleportCursor _teleportCursor{};
     };
 
     /**

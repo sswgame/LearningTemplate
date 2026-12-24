@@ -161,6 +161,12 @@ SW_TEST_CASE( TeleportTriggerTest, LinkPortalMovesOnCrossingThePlane )
     Internal::moveAndStep( manager, *pRoot, float3{ 3.0f, 0.0f, 4.0f } );
     Internal::moveAndStep( manager, *pRoot, float3{ 0.0f, 0.0f, 4.0f } );
     SW_EXPECT_NEAR( 4.0f, pRoot->getWorldPosition()._z, 1.0e-4f );
+    // 볼륨 안에서 순간이동해 면 너머에 선 것은 넘은 것이 아니다(평행세계 전환 · 개발 명령)
+    pRoot->teleportTo( float3{ 0.3f, 0.0f, 5.5f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_NEAR( 5.5f, pRoot->getWorldPosition()._z, 1.0e-4f );
+    pRoot->teleportTo( float3{ 0.0f, 0.0f, 4.0f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
     Internal::moveAndStep( manager, *pRoot, float3{ 0.3f, 0.0f, 5.5f } );
     SW_EXPECT_NEAR( 20.5f, pRoot->getWorldPosition()._x, 1.0e-3f );
     SW_EXPECT_NEAR( -0.3f, pRoot->getWorldPosition()._z, 1.0e-3f );
