@@ -68,6 +68,11 @@ namespace sw
         return true;
     }
 
+    bool RewindComponent::isDestroyHeld() const
+    {
+        return _bRetired == SW_TRUE || _bDestroyRequested.load( std::memory_order_acquire );
+    }
+
     void RewindComponent::retire()
     {
         _bRetired    = SW_TRUE;
@@ -202,6 +207,8 @@ namespace sw
             }
             rewound -= _retiredTime;
             revive();
+            applyFrame( _history.getNewest() ); // 파괴를 부른 코드가 먼저 바꾼 상태(비운 아이템 등)를 되돌린다
+            _sinceRecord = Duration::zero();
         }
 
         if ( rewound <= Duration::zero() )

@@ -26,6 +26,8 @@ namespace sw
 
         /** @brief 파괴를 맡았으면 true 입니다. false 면 평소대로 지웁니다. */
         [[nodiscard]] virtual bool handleDestroy() const = 0;
+        /** @brief 맡은 파괴를 아직 확정하지 않았으면 true 입니다(`GameObject::isDestroyed`). */
+        [[nodiscard]] virtual bool isDestroyHeld() const = 0;
     };
 
     /** @brief 주인 @p TOwner 의 `handleDestroy` 로 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IDestroyHandler )` 멤버 하나로 내보냅니다. */
@@ -38,6 +40,7 @@ namespace sw
         }
 
         [[nodiscard]] bool handleDestroy() const override { return _owner->handleDestroy(); }
+        [[nodiscard]] bool isDestroyHeld() const override { return _owner->isDestroyHeld(); }
 
     private:
         InterfacePortOwner<TOwner> _owner;

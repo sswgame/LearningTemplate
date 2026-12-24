@@ -146,6 +146,8 @@ namespace sw
          *          `pComp->isPendingDestroy()` 하나만 보면 되고, 소유 오브젝트(다른 메모리)를 다시 읽지 않는다.
          */
         bool isPendingDestroy() const { return _bIsPendingDestroy.load( std::memory_order_acquire ); }
+        /** @brief 게임플레이가 이미 파괴했으면 true 입니다. 삭제 대기이거나 `IDestroyHandler` 가 맡아 꺼 둔 채다 — 두 번 소비하면 안 되는 규칙이 본다. */
+        bool isDestroyed() const;
 
         /**
          * @brief 부모가 파괴될 때 함께 파괴되지 않고 루트로 남을지 정합니다.

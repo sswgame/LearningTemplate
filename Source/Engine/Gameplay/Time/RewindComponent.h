@@ -73,6 +73,8 @@ namespace sw
         bool isRetired() const { return _bRetired == SW_TRUE; }
         /** @brief `_bUndoDestroy` 면 파괴를 맡습니다(다음 틱 뒤에 꺼 둔다). 병렬 틱에서 불려도 됩니다. */
         [[nodiscard]] bool handleDestroy() const;
+        /** @brief 파괴를 맡아 두었으면(꺼 두기 전 요청 포함) true 입니다. */
+        [[nodiscard]] bool isDestroyHeld() const;
 
     private:
         /** @brief 이번 프레임 몫을 기록하거나 되감습니다(틱 뒤, 게임 스레드). */

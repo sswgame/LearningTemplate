@@ -144,15 +144,20 @@ SW_TEST_CASE( RewindComponentTest, DestroyedObjectComesBackUntilHistoryExpires )
     manager.beginPlay();
     manager.update( GameSeconds{ 0.1f } );
 
+    pRoot->setLocalPosition( float3{ 5.0f, 0.0f, 0.0f } ); // 파괴를 부른 코드가 먼저 바꾼 상태
     pObject->destroy();
+    SW_EXPECT_TRUE( pObject->isDestroyed() );
     manager.update( GameSeconds{ 0.1f } );
     SW_EXPECT_TRUE( pRewind->isRetired() );
+    SW_EXPECT_TRUE( pObject->isDestroyed() );
     SW_EXPECT_TRUE( pRoot->isActiveSelf() == false );
 
     SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
     manager.update( GameSeconds{ 0.2f } );
     SW_EXPECT_TRUE( pRewind->isRetired() == false );
+    SW_EXPECT_TRUE( pObject->isDestroyed() == false );
     SW_EXPECT_TRUE( pRoot->isActiveSelf() );
+    SW_EXPECT_NEAR( 0.0f, pRoot->getLocalPosition()._x, 0.001f );
 
     SW_EXPECT_TRUE( pClock->setTimeScale( 1.0f ) );
     pObject->destroy();
