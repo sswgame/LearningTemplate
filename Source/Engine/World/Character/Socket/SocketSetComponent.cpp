@@ -91,6 +91,15 @@ namespace sw
         const SocketDef* pSocket = _socketSet->findSocket( socketName );
         if ( pSocket == nullptr )
             return false;
+        const optional<float4x4> unitTransform = computeUnitTransform( *_socketSet, *pSocket, pUnit );
+        if ( unitTransform.has_value() == false )
+            return false;
+        outUnitTransform = *unitTransform;
+        return true;
+    }
+
+    optional<float4x4> SocketSetComponent::computeUnitTransform( const SocketSet& sockets, const SocketDef& socket, const SkeletalMeshComponent* pUnit )
+    {
         // 부모 해석은 바인드 본으로 푸는 SocketSet 과 같고, 본은 유닛의 지금 포즈에서 읽는다.
         const auto findBoneModel = [pUnit]( const hashed_string& name ) -> optional<float4x4>
         {
@@ -99,11 +108,10 @@ namespace sw
                 return nullopt; // 유닛이 없거나 본이 없다
             return model;
         };
-        const optional<float4x4> parent = _socketSet->findParentTransform( *pSocket, findBoneModel );
+        const optional<float4x4> parent = sockets.findParentTransform( socket, findBoneModel );
         if ( parent.has_value() == false )
-            return false;
-        outUnitTransform = pSocket->makeLocalTransform() * *parent;
-        return true;
+            return nullopt;
+        return socket.makeLocalTransform() * *parent;
     }
 
     bool SocketSetComponent::findSocketWorldTransform( const GameObject& object, const hashed_string& name, float4x4& outWorldTransform )

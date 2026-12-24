@@ -395,6 +395,24 @@ namespace sw
         AbilitySpecHandle giveAbility( unique_ptr<Ability> pAbility, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID );
         /** @brief 카탈로그의 어빌리티 id 로 만들어 줍니다. id 가 없으면 경고를 남기고 무효 핸들을 반환합니다. */
         AbilitySpecHandle giveAbilityByID( const hashed_string& abilityID, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID );
+        /**
+         * @brief 배운 어빌리티입니다(스킬 · 아이템 · 대화). 이펙트가 준 것 말고 이미 가졌으면 레벨만 맞추고, 없으면 주고 배운 것으로 표시합니다.
+         * @details 배운 어빌리티는 상태 스냅샷에 실려 불러온 뒤에도 남습니다(어빌리티 세트가 주는 것은 세트가 다시 준다). 카탈로그에 없으면 무효 핸들입니다.
+         */
+        AbilitySpecHandle learnAbility( const hashed_string& abilityID, int32 level = 1 );
+        /** @brief `learnAbility` 로 배운 어빌리티를 잊습니다. 배운 것이 아니면(세트 · 코드 · 이펙트가 준 것) false 입니다. */
+        bool removeLearnedAbility( const hashed_string& abilityID );
+        /** @brief 부여한 어빌리티의 레벨을 바꿉니다(1 이상). 그 어빌리티가 자기에게 건 지속 · 무한 이펙트도 같은 레벨로 다시 계산합니다. 없으면 false 입니다. */
+        bool setAbilityLevel( AbilitySpecHandle handle, int32 level );
+        /** @brief 어빌리티 @p abilityID 의 레벨입니다. 가지지 않았으면 0 입니다. */
+        FUNCTION( Watch = "Ability.Level", Tooltip = "Level of the granted ability whose id is key on the target (0 when not granted)" )
+        int32 findAbilityLevel( const hashed_string& abilityID ) const;
+        /**
+         * @brief 걸려 있는 지속 · 무한 이펙트의 레벨을 바꿉니다(1 이상). 레벨 표 · 레벨당 값(`ScalableFloat`) 모디파이어만 다시 계산합니다 — 걸 때 잡은 값(AttributeBased · SetByCaller)과 남은 시간은 그대로입니다.
+         * @details 뗐다 다시 걸지 않으므로 최대 체력 버프의 레벨을 올려도 체력이 잘리지 않습니다. 이 이펙트가 준 어빌리티의 레벨도 따라갑니다.
+         * @return 그런 이펙트가 없거나 레벨이 1 미만이면 false 입니다.
+         */
+        bool setActiveEffectLevel( ActiveEffectHandle handle, int32 level );
         /** @brief 어빌리티를 제거합니다. 실행 중이면 취소한 뒤 제거합니다. */
         bool clearAbility( AbilitySpecHandle handle );
         /** @brief 모든 어빌리티를 제거합니다. */
@@ -471,7 +489,13 @@ namespace sw
             int32               _level{ 1 };
             int32               _inputID{ AbilitySpecHandle::kNoInputID };
             uint8               _bPendingRemove{ SW_FALSE };
+            uint8               _bLearned{ SW_FALSE }; ///< `learnAbility` 로 줬다 — 상태 스냅샷이 싣는다
         };
+
+        /** @brief 걸린 이펙트가 준 스펙이면 true 입니다. 그 이펙트와 함께 사라지므로 배운 것 · 저장에서 뺀다. */
+        bool isEffectGrantedSpec( AbilitySpecHandle handle ) const;
+        /** @brief 이펙트가 주지 않은 @p abilityID 의 첫 스펙입니다. 없으면 nullptr 입니다. */
+        AbilitySpec* findOwnSpec( const hashed_string& abilityID ) const;
 
         /** @brief 부여된 어빌리티 목록입니다(언리얼 `FGameplayAbilitySpecContainer` 자리). */
         using AbilitySpecContainer = AbilityPendingList<AbilitySpec>;

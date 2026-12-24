@@ -92,6 +92,20 @@ namespace
   <Quest id="receiver"><Stage id="got" complete="true"/></Quest>
 </QuestCatalog>)";
 
+    /** @brief 재도전 정책마다 하나씩입니다. `once` 의 실패 동작은 `receiver` 를 시작합니다. */
+    constexpr const utf8* kRetryQuestXML = R"(<QuestCatalog>
+  <Quest id="once" retry="Never"><Stage id="a" next="b"><Objective kind="Talk" target="x"/></Stage><Stage id="b" complete="true"/>
+    <Failure><Action call="test.questlog.startreceiver"/></Failure></Quest>
+  <Quest id="receiver"><Stage id="got" complete="true"/></Quest>
+  <Quest id="sorry" requiresFailed="once"><Stage id="a" next="b"><Objective kind="Talk" target="y"/></Stage><Stage id="b" complete="true"/></Quest>
+  <Quest id="later" retry="Delayed" retryDelay="3"><Stage id="a" next="b" time="2"><Objective kind="Talk" target="z"/></Stage><Stage id="b" complete="true"/></Quest>
+  <Quest id="steps" retry="Checkpoint">
+    <Stage id="first" next="second"><Objective kind="Talk" target="elder"/></Stage>
+    <Stage id="second" next="done" checkpoint="true"><Objective kind="Talk" target="w"/></Stage>
+    <Stage id="done" complete="true"/>
+  </Quest>
+</QuestCatalog>)";
+
     struct QuestLogTestSlot
     {
         using Type                      = QuestLog;
@@ -241,6 +255,69 @@ SW_TEST_CASE_F( QuestLogTest, FailAndAbandon )
     SW_EXPECT_TRUE( _log.getStatus( "gather" ) == QuestStatus::NotStarted );
     SW_EXPECT_FALSE( _log.abandon( "gather" ) );
     SW_EXPECT_FALSE( _log.abandon( "nothing" ) );
+}
+
+/**
+ * @brief [QuestLogTest] 재도전 정책: 대기 시간 · 체크포인트 · 재도전 불가, 실패 분기, 실패 동작, 저장 왕복
+ * @details 변이: 체크포인트를 잊으면 `next` 로 다시 시작해 단계가 `first` 다. 대기를 저장하지 않으면 읽은 직후 다시 받는다.
+ */
+SW_TEST_CASE( QuestRetryTest, PoliciesDecideHowAFailedQuestStartsAgain )
+{
+    QuestCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRetryQuestXML, "QuestRetryTest" ) );
+    QuestLog        log{ catalog };
+    GameplayContext context;
+    context.set<QuestLogTestSlot>( &log );
+    log.setActionContext( context );
+
+    SW_EXPECT_TRUE( log.start( "sorry", 1 ) == QuestStartResult::RequirementMissing );
+
+    SW_REQUIRE_TRUE( log.start( "once", 1 ) == QuestStartResult::Ok );
+    SW_EXPECT_TRUE( log.fail( "once" ) );
+    SW_EXPECT_TRUE( log.evaluateStart( "once", 1 ) == QuestStartResult::RetryForbidden );
+    SW_EXPECT_TRUE( log.getStatus( "receiver" ) == QuestStatus::Completed ); // 실패 동작을 불렀다
+    SW_EXPECT_TRUE( log.start( "sorry", 1 ) == QuestStartResult::Ok );
+
+    SW_REQUIRE_TRUE( log.start( "later", 1 ) == QuestStartResult::Ok );
+    log.update( 2.0f ); // 단계 시간 제한
+    SW_EXPECT_TRUE( log.getStatus( "later" ) == QuestStatus::Failed );
+    log.update( 2.0f );
+    SW_EXPECT_TRUE( log.evaluateStart( "later", 1 ) == QuestStartResult::RetryPending );
+
+    SW_REQUIRE_TRUE( log.start( "steps", 1 ) == QuestStartResult::Ok );
+    (void)log.notify( "Talk", "elder" );
+    SW_REQUIRE_TRUE( log.findCurrentStage( "steps" )->_id == hashed_string( "second" ) );
+    SW_EXPECT_TRUE( log.fail( "steps" ) );
+
+    Archive archive;
+    log.writeState( archive );
+    QuestLog restored{ catalog };
+    Archive  reading( archive.getData(), archive.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_TRUE( restored.evaluateStart( "once", 1 ) == QuestStartResult::RetryForbidden );
+    SW_EXPECT_TRUE( restored.evaluateStart( "later", 1 ) == QuestStartResult::RetryPending );
+    restored.update( 1.0f );
+    SW_EXPECT_TRUE( restored.start( "later", 1 ) == QuestStartResult::Ok );
+    SW_REQUIRE_TRUE( restored.start( "steps", 1 ) == QuestStartResult::Ok );
+    SW_EXPECT_TRUE( restored.findCurrentStage( "steps" )->_id == hashed_string( "second" ) );
+}
+
+/** @brief [QuestLogTest] 카탈로그 검사: 실패에는 동작만, `retryDelay` 는 `Delayed` 와, 체크포인트 정책은 `checkpoint` 단계와 짝이다 */
+SW_TEST_CASE( QuestRetryTest, RejectsMismatchedRetryData )
+{
+    SW_EXPECT_LOG( "QuestCatalog.FailureRewards" );
+    SW_EXPECT_LOG( "QuestCatalog.RetryDelayMismatch" );
+    SW_EXPECT_LOG( "QuestCatalog.CheckpointMismatch" );
+    SW_EXPECT_LOG( "QuestCatalog.QuestInvalidFieldsSkipped" );
+
+    QuestCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="pays"><Stage id="a" complete="true"/><Failure xp="1"/></Quest>
+  <Quest id="waits" retry="Delayed"><Stage id="a" complete="true"/></Quest>
+  <Quest id="marks"><Stage id="a" complete="true" checkpoint="true"/></Quest>
+</QuestCatalog>)",
+                                                   "QuestRetryTest" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
 }
 
 /** @brief [QuestLogTest] 목표 없는 단계는 바로 넘어간다. 서로를 가리키는 단계는 멈추지 않고 실패가 된다 */

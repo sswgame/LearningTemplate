@@ -72,15 +72,14 @@ namespace
             // 리플렉션 상태 칸(놀이기구 · 손님 · 경과 · 평가 · 손님 번호 · 방문 수 · 운영비 누적 · 걸음 타이머 · 난수)은 공원 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서 · 열거 폭을 베끼지 않는다).
             // 그 뒤 손 본문(입장료, 도착 누적)은 리플렉션 밖이라 남긴다
             sw::ThemeParkSimulation   reflected;
-            const sw::TypeInfo* const pType                                                                = sw::ThemeParkSimulation::StaticType();
-            *pType->findProperty( "_listRide" )->getValuePointer<sw::vector<sw::ParkRide>>( &reflected )   = _listRide;
-            *pType->findProperty( "_listGuest" )->getValuePointer<sw::vector<sw::ParkGuest>>( &reflected ) = _listGuest;
-            *pType->findProperty( "_stepCount" )->getValuePointer<sw::ParkStep>( &reflected )              = sw::ParkStep{ _stepTicks };
-            *pType->findProperty( "_parkRating" )->getValuePointer<int32>( &reflected )                    = _parkRating;
-            pType->findProperty( "_guestIDAllocator" )->getValuePointer<sw::IDAllocator<uint32>>( &reflected )->restore( _nextGuestID );
-            *pType->findProperty( "_totalVisitorCount" )->getValuePointer<uint32>( &reflected )                  = _totalVisitorCount;
-            pType->findProperty( "_runningCost" )->getValuePointer<sw::RateAccumulator>( &reflected )->_fraction = _runningCost;
-            *pType->findProperty( "_random" )->getValuePointer<sw::DeterministicRandom32>( &reflected )          = sw::DeterministicRandom32( 9u );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkRide>>( reflected, "_listRide" )   = _listRide;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::ParkGuest>>( reflected, "_listGuest" ) = _listGuest;
+            sw::test::ReflectedFieldRead::edit<sw::ParkStep>( reflected, "_stepCount" )              = sw::ParkStep{ _stepTicks };
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_parkRating" )                    = _parkRating;
+            sw::test::ReflectedFieldRead::edit<sw::IDAllocator<uint32>>( reflected, "_guestIDAllocator" ).restore( _nextGuestID );
+            sw::test::ReflectedFieldRead::edit<uint32>( reflected, "_totalVisitorCount" )                  = _totalVisitorCount;
+            sw::test::ReflectedFieldRead::edit<sw::RateAccumulator>( reflected, "_runningCost" )._fraction = _runningCost;
+            sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" )          = sw::DeterministicRandom32( 9u );
             sw::StateIO io( written );
             io.reflected( reflected );
             written << _entryFee;

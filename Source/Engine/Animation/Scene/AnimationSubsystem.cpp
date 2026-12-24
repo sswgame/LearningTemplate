@@ -68,12 +68,13 @@ namespace sw
                 uint8*                        _pActive{ nullptr };
                 float32                       _deltaSeconds{ 0.0f };
                 uint64                        _frameIndex{ 0 };
+                uint64                        _updateFrame{ 0 };
 
                 void runRange( uint32 start, uint32 end ) const
                 {
                     for ( uint32 index = start; index < end; ++index )
                     {
-                        _pActive[index] = _ppSkeletalMesh[index]->beginAnimationFrame( _deltaSeconds, _frameIndex ) ? SW_TRUE : SW_FALSE;
+                        _pActive[index] = _ppSkeletalMesh[index]->beginAnimationFrame( _deltaSeconds, _frameIndex, _updateFrame ) ? SW_TRUE : SW_FALSE;
                     }
                 }
             };
@@ -763,6 +764,7 @@ namespace sw
         job._pActive        = _listScratchActive.data();
         job._deltaSeconds   = deltaSeconds;
         job._frameIndex     = _frameIndex;
+        job._updateFrame    = _updateFrame;
         engine::parallelFor( slotCount, ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSystemInternal::BeginJob::runRange, &job ) );
         // 압축과 작업 준비(게임 스레드 전용 — 다른 오브젝트를 읽는다)는 성분 순서로 직렬이다. 뒤 순회가 할 일이 있는지도 여기서 함께 모은다.
         for ( uint32 componentIndex = 0; componentIndex < componentCount; ++componentIndex )

@@ -34,7 +34,6 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.h"
 
 namespace sw
 {
@@ -65,6 +64,13 @@ namespace sw
             static constexpr float32    kWipeRadius      = 0.08f; ///< 닦기가 끄는 UV 반지름
             /** 눈 밝기를 다시 재는 간격. 동공은 시간 상수 초 단위로 따라가므로 틱마다 해 방향 광선을 쏘지 않는다(캐릭터 수 × 해 수만큼 프레임마다 쏘던 것). */
             static constexpr Duration kLuminanceInterval = Duration::fromMilliseconds( 100 );
+            static constexpr float32  kHitPaintReach     = 0.5f;  ///< 맞은 점(히트박스) 앞에서 표면까지 광선이 되짚는 거리(m)
+            static constexpr float32  kTearCoverageCap   = 0.25f; ///< 부품 하나의 찢긴 면적 상한 — 옷이 통째로 사라지지 않게
+            static constexpr float32  kFlushPerSecond    = 0.5f;
+            static constexpr float32  kRunFlushRiseTime  = 4.0f; ///< 달려서 홍조가 다 오르는 초
+            static constexpr float32  kRunFlushFallTime  = 8.0f;
+            static constexpr float32  kColdFlush         = 0.6f;
+            static constexpr float32  kTestHitDamage     = 10.0f;
         };
 
         /** @brief 피부 번짐(`_listSmear`)을 모든 게임의 상태 스냅샷(세이브 · 리플레이 키)에 싣습니다. */
@@ -81,6 +87,9 @@ namespace sw
         , _listSmear{}
         , _restore{}
         , _listSmearResistance{}
+        , _listPendingHit{}
+        , _lastPosition{}
+        , _runFlush{ 0.0f }
         , _luminanceHold{}
         , _pendingImpulse{}
         , _appliedHash{ 0 }
@@ -88,6 +97,7 @@ namespace sw
         , _pendingSeconds{ 0.0f }
         , _motionScale{ 1.0f }
         , _pendingWipe{ 0.0f }
+        , _bClothingDamage{ SW_FALSE }
         , _bJiggleApplied{ SW_FALSE }
     {
     }
@@ -118,6 +128,87 @@ namespace sw
     void CharacterBodyDynamicsComponent::handleHit( const HitInfo& hit )
     {
         addImpulse( hit._direction * ( hit._impulse * _hitImpulseScale ) );
+        // 전용 서버는 그리지 않는다. 표면 질의는 틱 뒤 게임 스레드의 일이라 줄에 넣는다
+        const float3 direction = hit._direction.getLengthSquared() > MathUtil::kEpsilon ? hit._direction : -hit._normal;
+        const bool   bPaint    = build::kWithClientCode && hit._bIs2D == false && hit._damage > 0.0f && direction.getLengthSquared() > MathUtil::kEpsilon;
+        if ( bPaint )
+            _listPendingHit.push_back( PendingHit{ hit._point, direction.normalize() } );
+    }
+
+    bool CharacterBodyDynamicsComponent::deliverTestHit( float32 height, float32 yawDegrees, float32 side )
+    {
+        GameObject&           owner  = getOwner();
+        const SceneComponent* pScene = owner.getPrimarySceneComponent();
+        if ( pScene == nullptr )
+            return false;
+        const float32 yaw = yawDegrees * MathUtil::kDegreeToRadian;
+        HitInfo       hit;
+        hit._direction = float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
+        hit._normal    = -hit._direction;
+        hit._point     = pScene->getWorldPosition() + float3{ hit._direction._z * side, height, -hit._direction._x * side };
+        hit._damage    = CharacterBodyDynamicsInternal::kTestHitDamage;
+        CharacterRayHit::deliverHit( owner, hit );
+        return true;
+    }
+
+    void CharacterBodyDynamicsComponent::paintHits( CharacterAppearanceComponent& appearance )
+    {
+        using Internal = CharacterBodyDynamicsInternal;
+        static const hashed_string s_wound( "Wound" );
+        static const hashed_string s_blood( "Blood" );
+        static const hashed_string s_tear( "Tear" );
+        CharacterSurfaceState&     surface = appearance.getSurfaceState();
+        const auto                 paint   = [this, &surface]( const CharacterAppearanceComponent::SurfaceSpot& spot, const hashed_string& channel )
+        { (void)surface.paintHit( spot._part, CharacterGeometryConstant::kNoGroup, channel, spot._uv, _hitPaintRadius, 1.0f ); };
+        for ( const PendingHit& hit : _listPendingHit )
+        {
+            const float3  origin = hit._point - hit._direction * Internal::kHitPaintReach;
+            const float32 reach  = Internal::kHitPaintReach * 2.0f;
+            const auto    skin   = appearance.traceSurface( origin, hit._direction, reach, false );
+            if ( skin.has_value() )
+            {
+                paint( *skin, s_wound );
+                paint( *skin, s_blood );
+            }
+            const auto cloth = appearance.traceSurface( origin, hit._direction, reach, true );
+            // 살보다 뒤의 옷(반대편 · 뒷머리)은 맞은 면이 아니다
+            const bool bFrontSide = cloth.has_value() && ( skin.has_value() == false || cloth->_distance <= skin->_distance );
+            if ( bFrontSide )
+            {
+                paint( *cloth, s_blood );
+                const SurfaceMask* pTear   = surface.findMask( cloth->_part, s_tear );
+                const bool         bCanCut = pTear != nullptr && pTear->computeCoverage( 0.5f ) < Internal::kTearCoverageCap;
+                if ( _bClothingDamage == SW_TRUE && bCanCut )
+                    paint( *cloth, s_tear );
+            }
+        }
+        _listPendingHit.clear();
+    }
+
+    void CharacterBodyDynamicsComponent::updateFlush( CharacterAppearanceComponent& appearance, float32 seconds )
+    {
+        using Internal = CharacterBodyDynamicsInternal;
+        static const hashed_string s_flush( "Flush" );
+        static const hashed_string s_snow( "Snow" );
+        const SceneComponent*      pScene = getOwner().getPrimarySceneComponent();
+        const bool                 bSkip  = pScene == nullptr || seconds <= 0.0f;
+        if ( bSkip || appearance.hasSurfaceState() == false )
+            return;
+        const float3  position = pScene->getWorldPosition();
+        const float32 speed    = _lastPosition.has_value() ? ( position - *_lastPosition ).getLength() / seconds : 0.0f;
+        _lastPosition          = position;
+        const float32 change   = speed > _runFlushSpeed ? seconds / Internal::kRunFlushRiseTime : -seconds / Internal::kRunFlushFallTime;
+        _runFlush              = MathUtil::saturate( _runFlush + change );
+
+        CharacterSurfaceState& surface = appearance.getSurfaceState();
+        float32                target  = MathUtil::max( computeTriggerStrength( _flushTrigger ), _runFlush );
+        const bool             bTagged = _flushTag.isValid() && getOwner().getTags().hasTag( _flushTag );
+        if ( bTagged )
+            target = 1.0f;
+        if ( surface.computeMaxValue( s_snow ) > 0.0f )
+            target = MathUtil::max( target, Internal::kColdFlush );
+        const float32 step = seconds * Internal::kFlushPerSecond;
+        surface.addAllRegionsValue( s_flush, MathUtil::clamp( target - surface.computeMaxValue( s_flush ), -step, step ) );
     }
 
     void CharacterBodyDynamicsComponent::handleAnimationNotify( const AnimationNotifyInfo& notify )
@@ -249,6 +340,7 @@ namespace sw
         {
             SW_LOG_ERROR_ONCE_ID( "BodyDynamics.NoAppearance", "'%#' has a CharacterBodyDynamicsComponent without a CharacterAppearanceComponent - the body profile does nothing",
                                   getOwnerName().c_str() );
+            _listPendingHit.clear(); // 찍을 표면이 없는 맞음은 쌓지 않는다
             return;
         }
         const AppearanceDatabase*      pDatabase = pAppearance->findDatabase();
@@ -280,11 +372,14 @@ namespace sw
             }
         }
         _pendingImpulse = float3{};
-        if ( pProfile == nullptr || seconds <= 0.0f )
-            return;
-        if ( pProfile->_bHasPupil == SW_TRUE )
+        // 탄착 · 홍조는 몸 프로필이 없어도 걸린다
+        paintHits( *pAppearance );
+        updateFlush( *pAppearance, seconds );
+        if ( pProfile != nullptr && pProfile->_bHasPupil == SW_TRUE )
             updatePupil( manager, *pAppearance, *pProfile, seconds );
-        updateFluids( *pAppearance, *pProfile, seconds );
+        if ( pProfile != nullptr )
+            updateFluids( *pAppearance, *pProfile, seconds );
+        // 수동 방아쇠는 프로필이 없어도 끝난다(홍조가 읽는다)
         for ( ManualTrigger& manual : _listManualTrigger )
         {
             (void)manual._remaining.update( GameSeconds{ seconds } ); // 켜짐은 읽는 쪽이 isActive 로 본다
@@ -336,7 +431,7 @@ namespace sw
         const float32       target       = MathUtil::saturate( pupil.computeTargetSize( _eyeLuminance ) + emotion * pupil._emotionScale );
         _pupilSize                       = pupil.advance( _pupilSize, target, seconds );
         SkeletalMeshComponent* pBody     = getOwner().getComponent<SkeletalMeshComponent>();
-        MaterialInstance*      pInstance = pBody != nullptr ? CharacterSurfaceBinding::getOrCreateMaterialInstance( *pBody ) : nullptr;
+        MaterialInstance*      pInstance = pBody != nullptr ? pBody->getOrCreateMaterialInstance() : nullptr;
         if ( pInstance != nullptr )
             pInstance->setScalarParameter( pupil._parameter, _pupilSize ); // 눈 셰이딩 기능(머티리얼 작업)이 같은 이름을 읽는다
     }

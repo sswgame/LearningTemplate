@@ -10,6 +10,7 @@
     { "_field": "socket", "_reason": "소켓 이름" },
     { "_field": "source", "_reason": "번역 원문" },
     { "_field": "spawnTags", "_reason": "스폰 태그 이름" },
-    { "_field": "tags", "_reason": "스폰 태그 이름" }
+    { "_field": "tags", "_reason": "스폰 태그 이름" },
+    { "_field": "text", "_reason": "화면 표시 글 - 낱말이 항목 id(세트 Warden)와 겹칠 뿐이다" }
   ]
 }

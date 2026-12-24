@@ -26,6 +26,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
@@ -270,6 +271,29 @@ namespace sw
             }
         };
     } // namespace
+
+    void StateIO::objectID( uint64& inoutObjectID )
+    {
+        value( inoutObjectID );
+        remapObjectID( inoutObjectID );
+    }
+
+    void StateIO::remapObjectID( uint64& inoutObjectID ) const
+    {
+        if ( inoutObjectID == 0 )
+            return;
+        // 판을 올려 읽으면 `_pArchive` 는 올린 바이트다 — 표와 기록은 원래 아카이브에 있다.
+        if ( isReading() )
+        {
+            const ObjectIDRemap* const pRemap = _pSourceArchive->getObjectIDRemap();
+            if ( pRemap != nullptr )
+                inoutObjectID = pRemap->translate( inoutObjectID );
+            return;
+        }
+        vector<uint64>* const pRecord = _pSourceArchive->getObjectIDRecord();
+        if ( pRecord != nullptr )
+            pRecord->push_back( inoutObjectID );
+    }
 
     void StateIO::value( hashed_string& inoutName )
     {

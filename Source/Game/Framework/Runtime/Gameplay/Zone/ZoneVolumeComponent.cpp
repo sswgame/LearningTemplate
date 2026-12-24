@@ -13,10 +13,14 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Zone/IZoneModuleProcessor.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneSystem.h"
+
+#include "vfx/vfx_module_math.hlsli"
 
 namespace sw
 {
@@ -76,6 +80,8 @@ namespace sw
             const ActionSource source{ getSourceName(), owner.getHandle() };
             _tracker.exitAllOccupants( *pManager, _compiled, source );
         }
+        if ( pManager != nullptr )
+            pManager->getSubsystem<ForceFieldSubsystem>().removeFieldList( owner.getObjectID() );
         SceneComponent::onEndPlay();
     }
 
@@ -84,6 +90,7 @@ namespace sw
         _tracker.markAppeared( manager ); // 꺼진 동안 프레임마다 불린다 — 다시 켜지는 프레임까지 나타남 창을 열어 둔다(다시 켜짐은 나타남이다)
         GameObject& owner       = getOwner();
         const bool  bOwnerReady = _bReady != SW_FALSE;
+        manager.getSubsystem<ForceFieldSubsystem>().removeFieldList( owner.getObjectID() ); // 꺼진 영역의 힘은 이펙트 · 천에도 없다
         if ( bOwnerReady == false || _tracker.getOccupants().empty() )
             return;
         const ActionSource source{ getSourceName(), owner.getHandle() };
@@ -299,10 +306,39 @@ namespace sw
         }
         const ActionSource source{ getSourceName(), owner.getHandle() };
         _tracker.dispatchOverlapEvents( manager, _compiled, source, deltaTime );
+        publishForceFieldList( manager, world );
 
         // 수명이 끝난 런타임 영역은 오브젝트째 지운다 — 끝(onEndPlay)이 안의 대상을 내보낸다.
         const bool bLifetimeOver = _lifetime > Duration::zero() && _age >= _lifetime.toSecondsFloat32();
         if ( bLifetimeOver && owner.isPendingDestroy() == false )
             manager.destroyGameObject( &owner );
+    }
+
+    void ZoneVolumeComponent::publishForceFieldList( GameObjectManager& manager, const float4x4& world ) const
+    {
+        // shortcut: 힘장은 월드 축 정렬이다 — 돌린 상자는 감싸는 상자가 되고 당김 중심 오프셋은 빠진다, 돌린 상자 · 비낀 중심의 영역을 이펙트가 타면 힘장에 축을 싣는다
+        shadermath::VFXForceField volume{};
+        const AABB                worldBox = computeWorldBounds( world );
+        volume._center                     = ( worldBox._min + worldBox._max ) * 0.5f;
+        volume._halfExtents                = ( worldBox._max - worldBox._min ) * 0.5f;
+        switch ( _shape )
+        {
+            case ZoneVolumeShape::Box:
+                volume._shape = SW_VFX_FIELD_SHAPE_BOX;
+                break;
+            case ZoneVolumeShape::Sphere:
+                volume._shape = SW_VFX_FIELD_SHAPE_SPHERE;
+                break;
+            case ZoneVolumeShape::Cylinder:
+                volume._shape = SW_VFX_FIELD_SHAPE_CYLINDER;
+                break;
+        }
+
+        vector<shadermath::VFXForceField> listField;
+        for ( const ZoneCompiledModule& module : _compiled.getModules() )
+        {
+            module._pProcessor->appendForceField( module, volume, listField );
+        }
+        manager.getSubsystem<ForceFieldSubsystem>().publishFieldList( getOwner().getObjectID(), listField );
     }
 } // namespace sw

@@ -199,6 +199,11 @@ namespace sw
         virtual void    setLinearVelocity( PhysicsBodyHandle body, const Vector& velocity )   = 0;
         virtual Angular getAngularVelocity( PhysicsBodyHandle body ) const                    = 0;
         virtual void    setAngularVelocity( PhysicsBodyHandle body, const Angular& velocity ) = 0;
+        /**
+         * @brief 바디 표면이 @p velocity(월드, m/s)로 흐르는 것처럼 접촉 마찰을 풉니다(컨베이어 — Jolt `ContactSettings::mRelativeLinearSurfaceVelocity`,
+         *        Box2D `b2SurfaceMaterial::tangentSpeed`, Godot `constant_linear_velocity`). 바디는 움직이지 않고, 0 이면 끕니다. 잠든 상대는 깨우지 않는다.
+         */
+        virtual void setBodySurfaceVelocity( PhysicsBodyHandle body, const Vector& velocity ) = 0;
         /** @brief 다음 스텝 동안 힘을 줍니다(무게 중심, 뉴턴). */
         virtual void addForce( PhysicsBodyHandle body, const Vector& force ) = 0;
         /** @brief 충격량을 바로 줍니다(무게 중심, 뉴턴초). */
@@ -407,6 +412,12 @@ namespace sw
          *          false 면 씬의 자세 · 속도 · 접촉 쌍 · 캐릭터는 부르기 전 그대로다(다시 지은 바디의 Jolt 번호만 바뀌어 있을 수 있다).
          */
         [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) = 0;
+
+        /**
+         * @brief 도르래(`Pulley`) 관절의 로프 최대 길이를 바꿉니다(윈치가 감고 풀기). 다른 종류 · 죽은 핸들은 아무 일도 하지 않습니다.
+         * @details 길이는 구속 상태(`saveSimulationState`)에 들지 않아 감는 쪽이 자기 상태에서 매 걸음 다시 준다.
+         */
+        virtual void setPulleyLength( PhysicsJointHandle joint, float32 maxLength ) = 0;
 
         // --- 바퀴 차(언리얼 Chaos Vehicle, 유니티 `WheelCollider`) -------------------------------------------------------------
 

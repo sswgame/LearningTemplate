@@ -36,7 +36,7 @@ namespace sw
                                   WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature, const AIPerceptionSettings& sight,
                                   WesternSurvival&& survival )
         : _honor{ catalog, reputation }
-        , _law{ catalog }
+        , _law{ catalog.getLawCatalog() }
         , _lawEventBuffer{}
         , _survival{ std::move( survival ) }
         , _sight{ sight, nullptr }
@@ -59,7 +59,7 @@ namespace sw
                                                  GameFlags& flags, WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature,
                                                  const AIPerceptionSettings& sight )
     {
-        if ( catalog.findRegion( regionID ) == nullptr )
+        if ( catalog.getLawCatalog().findRegion( regionID ) == nullptr )
         {
             SW_LOG_ERROR_ID( "WesternOutlaw.RegionNotInCatalog", "[Western] region '%#' is not in the western catalog", regionID.c_str() );
             return nullopt;
@@ -109,8 +109,8 @@ namespace sw
 
         _survival.update( frameTime, gameHours, computeAirTemperature() );
         // 쏘는 추적 단계의 보안관이 보는 동안 총알은 탄 말이 있으면 말이, 없으면 기수의 체력 코어가 맞는다(보는지는 디렉터가 프레임마다 `updateSeenByLaw` 로 알린다).
-        const WesternPursuitDef* const pPursuit      = _law.findPursuit( _regionID );
-        const bool                     bShootOnSight = pPursuit != nullptr && pPursuit->_bShootOnSight;
+        const LawPursuitDef* const pPursuit      = _law.findPursuit( _regionID );
+        const bool                 bShootOnSight = pPursuit != nullptr && pPursuit->_bShootOnSight;
         if ( bShootOnSight && _law.isSeenByLaw( _regionID ) )
         {
             const float32 shot = _pCatalog->getSurvival()._shotDamagePerSecond * frameTime.count();
@@ -135,7 +135,7 @@ namespace sw
         _honor.applyDialogueFlags( *_pFlags );
     }
 
-    bool WesternOutlaw::commitDeed( const WesternDeed& deed, const vector<WesternWitness>& listCandidate )
+    bool WesternOutlaw::commitDeed( const WesternDeed& deed, const vector<LawWitness>& listCandidate )
     {
         switch ( deed._kind )
         {
@@ -168,7 +168,7 @@ namespace sw
             }
             case WesternDeedKind::PayBounty:
             {
-                return _law.payBounty( _regionID, *_pWallet ) == WesternPayResult::Ok;
+                return _law.payBounty( _regionID, *_pWallet ) == LawPayResult::Ok;
             }
             case WesternDeedKind::Eat:
             {
@@ -193,14 +193,14 @@ namespace sw
         return false;
     }
 
-    void WesternOutlaw::updateSeenByLaw( const float3& position, const vector<WesternWitness>& listCandidate )
+    void WesternOutlaw::updateSeenByLaw( const float3& position, const vector<LawWitness>& listCandidate )
     {
         // 추적 단계가 보낸 보안관(`_lawmen`) 수만큼만 지금 수배를 쫓는다. 수배가 없으면(단계 없음) 아무도 찾지 않는다.
         // 후보는 개체 번호 순이라 어느 보안관이 나서는지가 항상 같다.
-        const WesternPursuitDef* const pPursuit = _law.findPursuit( _regionID );
-        bool                           bSeen    = false;
-        int32                          sent     = 0;
-        for ( const WesternWitness& witness : listCandidate )
+        const LawPursuitDef* const pPursuit = _law.findPursuit( _regionID );
+        bool                       bSeen    = false;
+        int32                      sent     = 0;
+        for ( const LawWitness& witness : listCandidate )
         {
             if ( pPursuit == nullptr || sent >= pPursuit->_lawmen )
                 break;
@@ -213,7 +213,7 @@ namespace sw
         _law.setSeenByLaw( _regionID, bSeen );
     }
 
-    bool WesternOutlaw::commitCrime( const WesternDeed& deed, const vector<WesternWitness>& listCandidate )
+    bool WesternOutlaw::commitCrime( const WesternDeed& deed, const vector<LawWitness>& listCandidate )
     {
         if ( _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, _survival.isMasked() ) == 0 )
             return false;
@@ -303,38 +303,38 @@ namespace sw
 
     void WesternOutlaw::logLawEvents()
     {
-        vector<WesternLawEvent> listEvent;
+        vector<LawEvent> listEvent;
         _law.pollEvents( listEvent );
-        for ( const WesternLawEvent& lawEvent : listEvent )
+        for ( const LawEvent& lawEvent : listEvent )
         {
             _lawEventBuffer.push( lawEvent );
             switch ( lawEvent._kind )
             {
-                case WesternLawEvent::Kind::Reported:
+                case LawEvent::Kind::Reported:
                 {
                     SW_LOG_INFO_ID( "WesternOutlaw.CrimeReported", "[Western] %# was reported in %# - bounty %#", lawEvent._crimeID.c_str(), lawEvent._regionID.c_str(), lawEvent._value );
                     break;
                 }
-                case WesternLawEvent::Kind::WantedRaised:
+                case LawEvent::Kind::WantedRaised:
                 {
                     SW_LOG_INFO_ID( "WesternOutlaw.WantedRaised", "[Western] wanted level %# in %#", lawEvent._value, lawEvent._regionID.c_str() );
                     break;
                 }
-                case WesternLawEvent::Kind::WantedLowered:
+                case LawEvent::Kind::WantedLowered:
                 {
                     SW_LOG_INFO_ID( "WesternOutlaw.WantedLowered", "[Western] the law lost the trail - wanted level %# in %#", lawEvent._value, lawEvent._regionID.c_str() );
                     break;
                 }
-                case WesternLawEvent::Kind::BountyPaid:
+                case LawEvent::Kind::BountyPaid:
                 {
                     SW_LOG_INFO_ID( "WesternOutlaw.BountyPaid", "[Western] paid a bounty of %# in %#", lawEvent._value, lawEvent._regionID.c_str() );
                     break;
                 }
-                case WesternLawEvent::Kind::Witnessed:
-                case WesternLawEvent::Kind::Unwitnessed:
-                case WesternLawEvent::Kind::ReportPrevented:
-                case WesternLawEvent::Kind::PursuitChanged:
-                case WesternLawEvent::Kind::Count:
+                case LawEvent::Kind::Witnessed:
+                case LawEvent::Kind::Unwitnessed:
+                case LawEvent::Kind::ReportPrevented:
+                case LawEvent::Kind::PursuitChanged:
+                case LawEvent::Kind::Count:
                 {
                     break;
                 }
@@ -352,11 +352,16 @@ namespace sw
             optional<WesternSurvival> survival = WesternSurvival::make( *_pCatalog, *_pItemCatalog );
             if ( io.check( survival.has_value() ) == false )
                 return;
-            _law      = WesternLawState{ *_pCatalog };
+            _law      = LawState{ _pCatalog->getLawCatalog() };
             _survival = std::move( *survival );
         }
         // 법 · 생존(위에서 카탈로그로 새로 연 것에 제자리로 읽는다, 카탈로그 검사는 각 형식의 `validateRead`) · 사체 · 가죽 · 센트와 전리품 난수 · 지난 `update` 의 시계. 난수 · 시계를 빼면 읽은 판이 다음 손질에서 다른 전리품을 굴리고, 마지막 `update` 뒤 흐른 시계 시간을 잃는다(결정성 테스트가 잡았다)
         io.reflected( *this );
+        if ( io.isOk() )
+        {
+            _survival.remapObjectIDs( io ); // 데드아이 표시
+            _law.remapObjectIDs( io );      // 신고 대기의 목격자
+        }
         if ( io.isWriting() || io.isOk() == false )
             return;
         for ( const WesternCarcass& carcass : _listCarcass )
@@ -387,8 +392,8 @@ namespace sw
 
     int32 WesternHonor::applyCrime( const hashed_string& crimeID )
     {
-        const WesternCrimeDef* pCrime = _pCatalog->findCrime( crimeID );
-        return pCrime != nullptr ? changeValue( pCrime->_honor ) : 0;
+        const LawCrimeDef* pCrime = _pCatalog->getLawCatalog().findCrime( crimeID );
+        return pCrime != nullptr ? changeValue( pCrime->_reputation ) : 0;
     }
 
     int32 WesternHonor::changeValue( int32 delta )

@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Physics/Component/WheeledVehicleComponent.h"
@@ -10,6 +11,8 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/WheeledVehicleDriveComponent.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestVehicleInput )
@@ -97,6 +100,28 @@ SW_TEST_CASE( VehicleInputTest, WheeledDescHasFourWheelsInOrder )
     SW_EXPECT_TRUE( desc._listWheel[2]._maxHandBrakeTorque > 0.0f );
     SW_REQUIRE_EQUAL( size_t{ 2 }, desc._listDrivenAxle.size() ); // 기본은 뒷바퀴 굴림
     SW_EXPECT_EQUAL( 2, static_cast<int32>( desc._listDrivenAxle[0] ) );
+}
+
+/** @brief [VehicleInputTest] 차축 데이터: 외바퀴 차축은 바퀴 하나와 -1 짝, 구동 차축이 없으면 구동 목록이 빈다 */
+SW_TEST_CASE( VehicleInputTest, AxleListDescribesMotorcycleAndTrailer )
+{
+    GameObject              owner;
+    WheeledVehicleComponent vehicle{ owner };
+    const PropertyInfo*     pAxles = WheeledVehicleComponent::StaticType()->findProperty( hashed_string( "_listAxle" ) );
+    SW_REQUIRE_NOT_NULL( pAxles );
+    pAxles->setValue<vector<VehicleAxle>>( &vehicle, vector<VehicleAxle>{ VehicleAxle{ 0.7f, 0.0f, true, false, false }, VehicleAxle{ -0.7f, 0.0f, false, true, false } } );
+    const PhysicsWheeledVehicleDesc motorcycle = vehicle.makeVehicleDesc();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, motorcycle._listWheel.size() );
+    SW_EXPECT_EQUAL( 0.0f, motorcycle._listWheel[0]._position._x );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, motorcycle._listDrivenAxle.size() );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( motorcycle._listDrivenAxle[0] ) );
+    SW_EXPECT_EQUAL( kPhysicsNoWheel, static_cast<int32>( motorcycle._listDrivenAxle[1] ) );
+    SW_EXPECT_TRUE( motorcycle.validate() );
+
+    pAxles->setValue<vector<VehicleAxle>>( &vehicle, vector<VehicleAxle>{ VehicleAxle{ -1.0f, 0.9f, false, false, true } } );
+    const PhysicsWheeledVehicleDesc trailer = vehicle.makeVehicleDesc();
+    SW_EXPECT_TRUE( trailer._listDrivenAxle.empty() );
+    SW_EXPECT_TRUE( trailer.validate() );
 }
 
 SW_TEST_FILE_END()

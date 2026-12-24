@@ -1,6 +1,6 @@
 /**
  * @file gimmick_surface.hlsl
- * @brief 장치 표면의 마스터 셰이더 — 상호작용 강조, 네온, 켜진 화면, 용암, 얼음(불투명), 홀로그램 · 역장(반투명), 녹아 사라짐 · 나타남(알파 컷오프).
+ * @brief 장치 표면의 마스터 셰이더 — 상호작용 강조, 네온, 켜진 화면, 용암, 얼음(불투명), 홀로그램 · 역장(반투명), 녹아 사라짐 · 나타남(알파 컷오프), 반짝이며 흐르는 모래, 카드 포일.
  * @details 효과 종류(`_effect`)는 머티리얼 값 분기다(environment_surface.hlsl 의 무늬와 같은 까닭 — 프리셋마다 셰이더가 늘지 않는다). 렌더 상태가 다른 셋은 부모가 셋이다:
  *          gimmick_surface.material(불투명) · gimmick_surface_translucent.material(반투명, MATERIAL_BLEND_TRANSLUCENT) · gimmick_surface_dissolve.material(alphaMode Mask).
  *          자체 발광은 `SW_MATERIAL_EMISSIVE` 훅으로 더한다 — 디퍼드는 G버퍼 패스가 장면 색에 쓴다(표면 모델 Emissive).
@@ -20,10 +20,15 @@ static const float kEffectForce     = 4.0f;
 static const float kEffectLava      = 5.0f;
 static const float kEffectIce       = 6.0f;
 static const float kEffectScreen    = 7.0f;
+static const float kEffectSand      = 8.0f;
+static const float kEffectFoil      = 9.0f;
 // 무늬 해시 씨앗 · 얼음 반짝이 칸 밀도(칸/m)와 비율.
 static const uint  kGimmickSeed       = 13u;
 static const float kIceSparkleDensity = 80.0f;
 static const float kIceSparkle        = 0.03f;
+// 모래 낱알 반짝임의 날카로움(지수)과 물결이 알베도를 흔드는 폭.
+static const float kSandGlintPower  = 48.0f;
+static const float kSandRippleShade = 0.18f;
 
 // gimmick_surface.material 의 프로퍼티와 이름 · 타입이 같다.
 SW_MATERIAL_BEGIN
@@ -31,7 +36,7 @@ SW_MATERIAL_BEGIN
     float4 _baseColor;     // 밑 색, a 는 반투명 부모의 알파
     float4 _emissiveColor; // 발광 색(HDR)
     float4 _patternScale;  // 효과마다의 무늬: x = 크기(m) 또는 밀도, y = 둘째 크기, z = 경계 폭, w = 0(예비)
-    float  _effect;        // 0 발광 · 1 강조 · 2 녹아 사라짐 · 3 홀로그램 · 4 역장 · 5 용암 · 6 얼음 · 7 화면
+    float  _effect;        // 0 발광 · 1 강조 · 2 녹아 사라짐 · 3 홀로그램 · 4 역장 · 5 용암 · 6 얼음 · 7 화면 · 8 모래 · 9 포일
     float  _emissiveStrength;
     float  _roughness;
     float  _metallic;
@@ -82,6 +87,8 @@ GimmickResult evaluateGimmick( PixelContext context )
     const float  kind     = material._effect;
     const float4 scale    = material._patternScale;
     const float3 glow     = material._emissiveColor.rgb * material._emissiveStrength;
+    // 화소 하나가 덮는 거리(m) — 화소보다 작은 반짝임을 지운다. 미분은 분기 밖에서 구한다.
+    const float pixelSize = length( fwidth( position ) );
 
     GimmickResult result;
     result._albedo    = material._baseColor.rgb;
@@ -151,6 +158,34 @@ GimmickResult evaluateGimmick( PixelContext context )
         const float pixelRows = SurfaceFunction::computeStripes( float2( context._uv.y, 0.0f ), scale.y, 0.0f );
         const float scan      = SurfaceFunction::computeScanlines( float3( 0.0f, context._uv.y, 0.0f ), 1.0f, material._flowSpeed, time );
         result._emissive      = glow * ( 0.7f + 0.3f * pixelRows ) * ( 0.85f + 0.3f * scan );
+    }
+    else if ( isEffect( kind, kEffectSand ) )
+    {
+        // x = 낱알 크기(m), y = 물결 간격(m), z = 반짝이는 낱알 비율. 무늬 자리를 시간으로 밀어 흐르게 한다.
+        const float2 sandUv = SurfaceFunction::projectDominantAxis( position, normal ) - float2( time * material._flowSpeed, 0.0f );
+        const float  warp   = SurfaceFunction::computeValueNoise( float3( sandUv / max( scale.y, 1.0e-4f ), 0.0f ) );
+        const float  ripple = sin( ( sandUv.x / max( scale.y, 1.0e-4f ) + warp ) * 6.2831853f );
+        result._albedo      = material._baseColor.rgb * ( 1.0f + kSandRippleShade * ripple );
+        // 낱알마다 기울인 거울 면이 시선을 향할 때만 빛난다(Journey 의 glitter 방식) — 카메라가 움직이거나 모래가 흐르면 반짝이는 낱알이 바뀐다.
+        const uint   hash  = SurfaceFunction::hashCell( int3( int2( floor( sandUv / max( scale.x, 1.0e-4f ) ) ), int( kGimmickSeed ) ) );
+        const float3 tilt  = float3( HashMix::toUnit( HashMix::mix32( hash ) ), HashMix::toUnit( HashMix::mix32( hash + 1u ) ),
+                                     HashMix::toUnit( HashMix::mix32( hash + 2u ) ) ) *
+                                 2.0f -
+                             1.0f;
+        const float  glint = pow( saturate( dot( normalize( normal + tilt ), toView ) ), kSandGlintPower );
+        const float  fade  = saturate( 2.0f - pixelSize / max( scale.x, 1.0e-4f ) );
+        result._emissive   = glow * ( HashMix::toUnit( hash ) < scale.z ? glint * fade : 0.0f );
+    }
+    else if ( isEffect( kind, kEffectFoil ) )
+    {
+        // x = 무지개 띠 수(UV 당), y = 번쩍이는 띠 수. 색과 띠 자리가 시선 방향을 따라 움직인다(카드를 기울이면 흐른다).
+        // shortcut: 카드 그림 텍스처를 읽지 않고 밑 색 위에 덮는다. 카드 게임이 그림 위 포일을 쓸 때 텍스처 칸을 더한다.
+        const float  view    = dot( toView, float3( 1.3f, 0.7f, 0.4f ) );
+        const float  hue     = ( context._uv.x + context._uv.y ) * scale.x + view + time * material._flowSpeed;
+        const float3 rainbow = 0.5f + 0.5f * cos( 6.2831853f * ( hue + float3( 0.0f, 0.33f, 0.67f ) ) );
+        const float  band    = pow( saturate( 0.5f + 0.5f * sin( 6.2831853f * ( ( context._uv.x - context._uv.y ) * scale.y + view * 2.0f ) ) ), 8.0f );
+        result._albedo       = lerp( material._baseColor.rgb, rainbow, 0.55f );
+        result._emissive     = glow * rainbow * ( band + 0.15f * fresnel );
     }
     return result;
 }

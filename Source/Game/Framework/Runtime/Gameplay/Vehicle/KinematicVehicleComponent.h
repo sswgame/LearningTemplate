@@ -17,6 +17,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
 #include "Engine/World/Object/Component/SceneTeleportCursor.h"
+#include "Engine/World/Physics/PhysicsBodyDesc.h"
 
 #include "Game/Framework/Runtime/Character/Movement/IBoostable.h"
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
@@ -69,9 +70,18 @@ namespace sw
          */
         static KinematicVehicleInput toVehicleInput( const ControlIntent& intent, float32 vehicleYaw, optional<int32> driftIndex, optional<int32> boostIndex, optional<int32> jumpIndex );
 
+        /** @brief 바닥이 실어 나른 거리를 모터 자리에 더합니다(컨베이어). 자리는 모터의 것이라 루트만 옮기면 다음 틱이 되돌린다. 속도는 그대로입니다. */
+        void carryBy( const float3& offset );
+
         const KinematicVehicleMotor&         getMotor() const { return _motor; }
         KinematicVehicleMotor&               getMotor() { return _motor; }
         const vector<KinematicVehicleEvent>& getFrameEvents() const { return _listFrameEvent; }
+        /** @brief 이번 틱에 모터에 넣은 운전 입력입니다(램프가 읽는다). */
+        const KinematicVehicleInput& getLastInput() const { return _lastInput; }
+        /** @brief 조종 의도 대신 이 운전 입력으로 몹니다(통행 AI). 다음에 부를 때까지 유지합니다. */
+        void setAutoInput( const KinematicVehicleInput& input ) { _autoInput = input; }
+        /** @brief 부위 손상이 운전 입력에 먹이는 값을 정합니다(게임 스레드, 틱 밖). */
+        void setDriveModifier( const VehicleDriveModifier& modifier ) { _driveModifier = modifier; }
         FUNCTION( Watch = "Vehicle.RailDistance", Tooltip = "Distance (m) the kinematic vehicle on target has run along its rail" )
         float32 getRailDistance() const { return _motor.getRailDistance(); }
 
@@ -129,6 +139,12 @@ namespace sw
         optional<int32> _boostIndex;
         PROPERTY( Transient )
         optional<int32> _jumpIndex;
+        PROPERTY( Transient )
+        KinematicVehicleInput _lastInput;
+        PROPERTY( Transient )
+        optional<KinematicVehicleInput> _autoInput; ///< 통행 AI 의 입력(있으면 의도 대신)
+        PROPERTY( Transient )
+        VehicleDriveModifier _driveModifier; ///< 손상 컴포넌트가 복원 때 다시 넣는다
         PROPERTY( Category = "Vehicle", DisplayName = "Use Physics Ground", Tooltip = "Ground height and surface from a downward physics ray (off: flat at the start height, no surface)" )
         uint8 _bUsePhysicsGround : 1;
         PROPERTY( Transient )

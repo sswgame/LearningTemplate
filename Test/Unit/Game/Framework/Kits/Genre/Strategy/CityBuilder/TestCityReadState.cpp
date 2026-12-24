@@ -174,16 +174,15 @@ namespace
             if ( made.has_value() == false )
                 return false;
             sw::CitySimulation&       reflected                                                 = *made;
-            const sw::TypeInfo* const pType                                                     = sw::CitySimulation::StaticType();
-            *pType->findProperty( "_stepCount" )->getValuePointer<sw::CityStep>( &reflected )   = sw::CityStep{ _stepTicks };
-            *pType->findProperty( "_floodFertility" )->getValuePointer<float32>( &reflected )   = _floodFertility;
-            *pType->findProperty( "_wageDebt" )->getValuePointer<float32>( &reflected )         = _wageDebt;
-            *pType->findProperty( "_monthIncome" )->getValuePointer<int32>( &reflected )        = 0;
-            *pType->findProperty( "_workforce" )->getValuePointer<int32>( &reflected )          = _workforce;
-            *pType->findProperty( "_employed" )->getValuePointer<int32>( &reflected )           = _employed;
-            *pType->findProperty( "_bRoadsDirty" )->getValuePointer<uint8>( &reflected )        = _bRoadsDirty;
-            *pType->findProperty( "_bDesirabilityDirty" )->getValuePointer<uint8>( &reflected ) = SW_FALSE;
-            pType->findProperty( "_random" )->getValuePointer<sw::DeterministicRandom32>( &reflected )->setSeed( 9u );
+            sw::test::ReflectedFieldRead::edit<sw::CityStep>( reflected, "_stepCount" )   = sw::CityStep{ _stepTicks };
+            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_floodFertility" )   = _floodFertility;
+            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_wageDebt" )         = _wageDebt;
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_monthIncome" )        = 0;
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_workforce" )          = _workforce;
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_employed" )           = _employed;
+            sw::test::ReflectedFieldRead::edit<uint8>( reflected, "_bRoadsDirty" )        = _bRoadsDirty;
+            sw::test::ReflectedFieldRead::edit<uint8>( reflected, "_bDesirabilityDirty" ) = SW_FALSE;
+            sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" ).setSeed( 9u );
             sw::StateIO io( written );
             io.reflected( reflected );
             return sw::StateBytesTestUtil::readFrom( written, inoutCity );

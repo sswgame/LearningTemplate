@@ -15,6 +15,9 @@
 
 namespace sw
 {
+    class BorderPanel;
+    class TextWidget;
+
     /**
      * @class ObjectiveMarkerComponent
      * @brief 퀘스트 목표나 웨이포인트 오브젝트에 붙이는 화면 마커입니다. 언리얼과 유니티 게임들이 직접 만드는 목표 표시이며, Lyra 에는 없습니다.
@@ -31,9 +34,11 @@ namespace sw
         explicit ObjectiveMarkerComponent( GameObject& owner );
         ~ObjectiveMarkerComponent() override;
 
-        /** @brief 이름을 바꿉니다. 문서가 이미 섰으면 이름 글 위젯도 바꾼다(문서를 세울 때만 옮기면 뒤의 바꿈이 보이지 않는다). */
+        /** @brief 이름을 바꿉니다. 문서가 이미 섰으면 다음 배치 때 이름 글 위젯도 바꾼다. */
         void          setLabel( string_view label );
         const string& getLabel() const { return _label; }
+        /** @brief 방향 막대 색을 바꿉니다. 문서가 이미 섰으면 다음 배치 때 막대도 바꾼다. */
+        void setArrowColor( const SRGBColor& color );
 
     protected:
         string_view getDefaultDocument( const EngineDefaultAssets& documents ) const override;
@@ -43,6 +48,10 @@ namespace sw
         void               onMarkerPlaced( Widget& marker, const WidgetMarkerPlacement& placement ) override;
         /** @brief 거리 글과 방향 막대를 놓인 자리로 쓰므로 투영은 CPU 가 한다(`WidgetComponent::needsMarkerPlacement`). */
         bool needsMarkerPlacement() const override;
+
+    private:
+        /** @brief 막대 색과 이름 글을 문서의 위젯에 옮깁니다. */
+        void applyStyle( BorderPanel& arrow, TextWidget& label ) const;
 
     private:
         PROPERTY( Category = "Objective", DisplayName = "Label", Meta = "Localizable", Tooltip = "Objective name or localization key shown above the distance" )
@@ -55,7 +64,10 @@ namespace sw
         float32  _fontSize{ 16.0f };
         WidgetID _arrowWidget;    ///< 방향 막대(`onDocumentCreated` 가 찾는다)
         WidgetID _distanceWidget; ///< 거리 글
+        WidgetID _labelWidget;    ///< 이름 글
         PROPERTY( Transient )
         int32 _shownMeters; ///< 마지막으로 쓴 거리(m). 같으면 글을 다시 쓰지 않는다
+        PROPERTY( Transient )
+        uint8 _bStyleDirty : 1; ///< 문서가 선 뒤에 이름 · 색을 바꿨다. 화면 마커는 이름을 지우므로 id 로 찾아 옮긴다
     };
 } // namespace sw

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 
@@ -19,12 +20,12 @@ namespace sw
     namespace
     {
         /**
-         * @brief 단계 원소 @p node 의 `<Reward>` 를 @p outReward 에 읽습니다. 보상이 없으면 아무것도 하지 않습니다.
-         * @return 보상 `<Item>` 에 스키마(`ItemStackParams`) 오류가 있으면 false 입니다(오류는 readProperties 가 남긴다).
+         * @brief 원소 @p node 의 자식 @p pElement(`<Reward>` · `<Failure>`)를 @p outReward 에 읽습니다. 없으면 아무것도 하지 않습니다.
+         * @return `<Item>` 에 스키마(`ItemStackParams`) 오류가 있으면 false 입니다(오류는 readProperties 가 남긴다).
          */
-        [[nodiscard]] bool readQuestReward( const XMLNode& node, ValidationContext& context, QuestReward& outReward )
+        [[nodiscard]] bool readQuestReward( const XMLNode& node, const utf8* pElement, ValidationContext& context, QuestReward& outReward )
         {
-            const XMLNode rewardNode = node.findChild( "Reward" );
+            const XMLNode rewardNode = node.findChild( pElement );
             if ( rewardNode.isValid() == false )
                 return true;
             bool bValid = outReward._values.readAttributes( rewardNode, context ); // 속성이 없으면 값 보상이 없다
@@ -133,8 +134,28 @@ namespace sw
                 bValid                     = bBranchRead && bValid;
                 stage._listBranch.push_back( branch );
             }
-            bValid = readQuestReward( stageNode, context, stage._reward ) && bValid;
+            bValid = readQuestReward( stageNode, "Reward", context, stage._reward ) && bValid;
             quest._listStage.push_back( stage );
+        }
+        bValid = readQuestReward( questNode, "Failure", context, quest._failure ) && bValid;
+        // 실패는 동작만 부른다. 아이템 · 값 보상은 실패를 되풀이해 얻는 길이 되고, 값은 단계 보상을 받는 키트가 실패 알림에서 읽지 않는다
+        if ( quest._failure._items.isEmpty() == false || quest._failure._values.getValues().empty() == false )
+        {
+            context.addError( "QuestCatalog.FailureRewards", "quest '%#': <Failure> takes <Action> only, not items or values", pID );
+            bValid = false;
+        }
+        const bool bDelayed = quest._retryPolicy == QuestRetryPolicy::Delayed;
+        if ( bDelayed != ( quest._retryDelay > Duration::zero() ) )
+        {
+            context.addError( "QuestCatalog.RetryDelayMismatch", "quest '%#': retryDelay goes with retry=\"Delayed\" only, and Delayed needs one above 0", pID );
+            bValid = false;
+        }
+        const bool bHasCheckpoint = ContainerUtil::containsIf( quest._listStage, []( const QuestStage& stage )
+        { return stage._bCheckpoint; } );
+        if ( bHasCheckpoint != ( quest._retryPolicy == QuestRetryPolicy::Checkpoint ) )
+        {
+            context.addError( "QuestCatalog.CheckpointMismatch", "quest '%#': retry=\"Checkpoint\" and a stage with checkpoint=\"true\" go together", pID );
+            bValid = false;
         }
         // 다음 단계와 분기가 가리키는 단계가 있는지, 끝나지 못하는 단계가 없는지 확인한다.
         for ( size_t stageIndex = 0; stageIndex < quest._listStage.size(); ++stageIndex )

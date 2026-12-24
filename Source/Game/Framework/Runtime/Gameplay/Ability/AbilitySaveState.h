@@ -96,6 +96,22 @@ namespace sw
         float32 _startTime{ 0.0f };
         PROPERTY()
         vector<EvaluatedModifier> _listModifier{}; ///< 적용 순간 계산해 둔 모디파이어(활성 이펙트가 든 값 그대로)
+        PROPERTY()
+        hashed_string _sourceAbility{}; ///< 자기에게 건 어빌리티(`AbilityEffectContext::_sourceAbility`)
+    };
+
+    /** @brief 부여된 어빌리티 하나의 레벨입니다(이펙트가 준 것은 이펙트가 다시 주므로 싣지 않는다). */
+    REFLECT()
+    struct SW_GAME_API SavedGrantedAbility
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _abilityID{};
+        PROPERTY( Min = 1 )
+        int32 _level{ 1 };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bLearned{ SW_FALSE }; ///< `learnAbility` 로 줬다 — 불러올 때 없으면 주고, 세이브에 없는 배운 것은 거둔다
     };
 
     /** @brief 이펙트 · 실행 중 어빌리티가 주지 않은 태그 하나와 그 개수입니다(어빌리티 세트의 태그, `State.Dead`, 치트). 태그는 표 철자로 싣는다(`StateIO::declaredName`). */
@@ -129,7 +145,7 @@ namespace sw
 
     /**
      * @brief 어빌리티 컴포넌트 하나의 상태 본문입니다.
-     * @details 부여한 어빌리티는 싣지 않는다. 어빌리티 세트(`_abilitySetID`)가 플레이 시작에 다시 준다.
+     * @details 어빌리티 세트(`_abilitySetID`)가 주는 것은 플레이 시작에 다시 준다. 레벨과 배운 것(`learnAbility`)은 `_listAbility` 가 싣는다.
      *          실행 중이던 어빌리티는 세이브 · 키 모두 이어 간다(`_listActiveAbility`). 그 발동이 건 이펙트 · 쿨다운은 이미 이어 가므로 발동만 끊으면
      *          막기 태그와 끝날 때의 일 없이 이펙트만 남는 반쪽 상태가 된다. 언리얼 GAS 도 클라이언트가 서버의 발동을 `ActivateAbility` 로 다시 돌려 세운다.
      *          칸은 리플렉션 상태 칸(`StateIO::reflected` — 안쪽 구조체까지, 실수의 유한은 아카이브가 · 개수 하한은 칸의 `PROPERTY( Min )` 이 본다)이다.
@@ -140,7 +156,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "ABIL", 1 }; ///< 1: 태그 칸을 TagID(표 철자)로 싣는다. 옛 판은 읽지 않는다
+        static constexpr FormatDesc kStateFormat{ "ABIL", 2 }; ///< 2: 어빌리티 레벨 · 배운 어빌리티 · 이펙트를 건 어빌리티를 싣는다. 옛 판은 읽지 않는다
 
         PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };
@@ -152,6 +168,8 @@ namespace sw
         vector<SavedAbilityTag> _listLooseTag{};
         PROPERTY( RuntimeState )
         vector<SavedActiveAbility> _listActiveAbility{}; ///< 스펙 순서
+        PROPERTY( RuntimeState )
+        vector<SavedGrantedAbility> _listAbility{}; ///< 스펙 순서
 
         void serializeState( StateIO& io );
         /** @brief 읽기 검사입니다(어트리뷰트 · 이펙트 · 모디파이어 · 태그 · 어빌리티의 빈 이름). */

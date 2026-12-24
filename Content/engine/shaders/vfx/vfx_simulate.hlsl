@@ -332,6 +332,122 @@ void resolveDepthCollision( inout VFXParticleState inoutParticle, uint flags, ou
     inoutParticle._velocityLifetime.xyz = transformVector( SW_VFX_PARAM_ROW_INVERSE_WORLD, velocity );
 }
 
+/** @brief 힘장 @p fieldIndex 를 매개변수 행에서 읽습니다. */
+VFXForceField loadForceField( uint fieldIndex )
+{
+    const uint    row      = SW_VFX_PARAM_ROW_FIELD_FIRST + fieldIndex * SW_VFX_FIELD_ROWS;
+    const uint4   center   = loadParamRow( row );
+    const uint4   extents  = loadParamRow( row + 1u );
+    const float4  axisDrag = asfloat( loadParamRow( row + 2u ) );
+    const float4  strength = asfloat( loadParamRow( row + 3u ) );
+    VFXForceField field;
+    field._center       = toModuleVector( asfloat( center.xyz ) );
+    field._direction    = center.w;
+    field._halfExtents  = toModuleVector( asfloat( extents.xyz ) );
+    field._shape        = extents.w;
+    field._axis         = toModuleVector( axisDrag.xyz );
+    field._drag         = axisDrag.w;
+    field._strength     = toModuleVector( strength.xyz );
+    field._gravityScale = strength.w;
+    field._flow         = toModuleVector( asfloat( loadParamRow( row + 4u ) ).xyz );
+    field._padding      = 0.0f;
+    return field;
+}
+
+/** @brief 바람 · 힘장을 속도에 먹입니다 — CPU VFXCPUSimulation::applyForceEnvironment 와 같은 차례 · 식(월드에서 계산해 시뮬레이션 공간으로 되돌린다). */
+void applyForceEnvironment( inout VFXParticleState inoutParticle, float3 gravity, float stepSeconds )
+{
+    const float4 wind       = asfloat( loadParamRow( SW_VFX_PARAM_ROW_WIND ) );
+    const uint4  fieldInfo  = loadParamRow( SW_VFX_PARAM_ROW_FIELD_INFO );
+    const float  fieldScale = asfloat( fieldInfo.y );
+    // 읽지 않는 방출기는 행렬 곱도 하지 않는다(값이 비트까지 그대로다).
+    SW_BRANCH if ( wind.w <= 0.0f && ( fieldInfo.x == 0u || fieldScale <= 0.0f ) )
+        return;
+    const float3    position     = transformPoint4( SW_VFX_PARAM_ROW_WORLD, inoutParticle._positionAge.xyz ).xyz;
+    const float3    worldGravity = transformVector( SW_VFX_PARAM_ROW_WORLD, gravity );
+    VFXModuleVector velocity     = toModuleVector( transformVector( SW_VFX_PARAM_ROW_WORLD, inoutParticle._velocityLifetime.xyz ) );
+    velocity                     = VFXModuleMath::applyWind( velocity, toModuleVector( wind.xyz ), wind.w, stepSeconds );
+    for ( uint fieldIndex = 0u; fieldIndex < fieldInfo.x; ++fieldIndex )
+    {
+        velocity = VFXModuleMath::applyField( loadForceField( fieldIndex ), toModuleVector( position ), velocity, toModuleVector( worldGravity ), fieldScale, stepSeconds );
+    }
+    inoutParticle._velocityLifetime.xyz = transformVector( SW_VFX_PARAM_ROW_INVERSE_WORLD, toFloat3( velocity ) );
+}
+
+// ------------------------------------------------------------------------------
+// 군집(VFXBoidsDef) — 해시 격자의 연결 목록을 인자 버퍼에 두고 이웃만 본다(언리얼 Niagara Neighbor Grid 3D). 그림에만 쓰는 값이라 강체를 밀지 않는다.
+// ------------------------------------------------------------------------------
+int3 boidCell( float3 position, float neighborRadius )
+{
+    return int3( floor( position / neighborRadius ) );
+}
+
+/**
+ * @brief 살아 있는 입자를 칸 목록에 넣습니다. 스레드 0 이 차례로 넣어 원자 연산이 없고 결정적이다.
+ * @details shortcut: 직렬이라 풀 SW_VFX_BOIDS_MAX_PARTICLES 까지. 더 큰 군집이 필요하면 원자 연산 삽입이나 계수 정렬 패스로 바꾼다.
+ */
+void passGrid( uint thread )
+{
+    if ( thread != 0u )
+        return;
+    const uint  poolSize   = loadParamRow( SW_VFX_PARAM_ROW_HEADER ).x;
+    const float radius     = asfloat( loadParamRow( SW_VFX_PARAM_ROW_BOIDS ).x );
+    const uint  aliveCount = loadArgsWord( SW_VFX_ARGS_WORD_ALIVE );
+    const uint  sourceBase = loadArgsWord( SW_VFX_ARGS_WORD_HALF ) * poolSize;
+    const uint  headFirst  = SW_VFX_ARGS_WORD_GRID_FIRST( poolSize );
+    const uint  nextFirst  = headFirst + SW_VFX_BOIDS_CELL_COUNT;
+    for ( uint cell = 0u; cell < SW_VFX_BOIDS_CELL_COUNT; ++cell )
+        storeArgsWord( headFirst + cell, 0xFFFFFFFFu );
+    for ( uint index = 0u; index < aliveCount; ++index )
+    {
+        const int3 cell   = boidCell( g_VFXStateRW[sourceBase + index]._positionAge.xyz, radius );
+        const uint bucket = VFXModuleMath::hashBoidCell( cell.x, cell.y, cell.z, SW_VFX_BOIDS_CELL_COUNT );
+        storeArgsWord( nextFirst + index, loadArgsWord( headFirst + bucket ) );
+        storeArgsWord( headFirst + bucket, index );
+    }
+}
+
+/**
+ * @brief 이웃 27 칸을 훑어 가속을 `_rotation.zw` · `_particleIndex.z` 에 적습니다. 이웃의 위치 · 속도는 이 패스가 고치지 않아 읽기 · 쓰기가 겹치지 않는다.
+ */
+void passBoids( uint thread, uint group )
+{
+    const uint poolSize   = loadParamRow( SW_VFX_PARAM_ROW_HEADER ).x;
+    const uint slot       = group * SW_VFX_SIMULATE_THREAD_COUNT + thread;
+    const uint aliveCount = loadArgsWord( SW_VFX_ARGS_WORD_ALIVE );
+    if ( slot >= aliveCount )
+        return;
+    const uint   sourceBase = loadArgsWord( SW_VFX_ARGS_WORD_HALF ) * poolSize;
+    const uint   headFirst  = SW_VFX_ARGS_WORD_GRID_FIRST( poolSize );
+    const uint   nextFirst  = headFirst + SW_VFX_BOIDS_CELL_COUNT;
+    const float4 shape      = asfloat( loadParamRow( SW_VFX_PARAM_ROW_BOIDS ) );
+    const float4 rule       = asfloat( loadParamRow( SW_VFX_PARAM_ROW_BOIDS + 1u ) );
+    const float3 obstacle   = transformPoint4( SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION, asfloat( loadParamRow( SW_VFX_PARAM_ROW_BOIDS + 2u ) ).xyz ).xyz;
+    const float3 position   = g_VFXStateRW[sourceBase + slot]._positionAge.xyz;
+    const float3 velocity   = g_VFXStateRW[sourceBase + slot]._velocityLifetime.xyz;
+    const int3   home       = boidCell( position, shape.x );
+    VFXBoidSum   sum        = VFXModuleMath::makeBoidSum();
+    for ( uint neighborCell = 0u; neighborCell < 27u && sum._count < float( SW_VFX_BOIDS_MAX_NEIGHBORS ); ++neighborCell )
+    {
+        const int3 cell  = home + int3( int( neighborCell % 3u ) - 1, int( ( neighborCell / 3u ) % 3u ) - 1, int( neighborCell / 9u ) - 1 );
+        uint       other = loadArgsWord( headFirst + VFXModuleMath::hashBoidCell( cell.x, cell.y, cell.z, SW_VFX_BOIDS_CELL_COUNT ) );
+        for ( uint visit = 0u; visit < aliveCount && other != 0xFFFFFFFFu && sum._count < float( SW_VFX_BOIDS_MAX_NEIGHBORS ); ++visit )
+        {
+            const float3 otherPosition = g_VFXStateRW[sourceBase + other]._positionAge.xyz;
+            // 다른 칸이 같은 해시 칸에 섞여 있다 — 지금 보는 칸의 것만 세어 두 번 세지 않는다.
+            if ( all( boidCell( otherPosition, shape.x ) == cell ) )
+                sum = VFXModuleMath::addBoidNeighbor( sum, toModuleVector( position ), toModuleVector( otherPosition ), toModuleVector( g_VFXStateRW[sourceBase + other]._velocityLifetime.xyz ),
+                                                      shape.x, shape.y );
+            other = loadArgsWord( nextFirst + other );
+        }
+    }
+    const float3 steering                            = toFloat3( VFXModuleMath::computeBoidSteering( sum, toModuleVector( position ), toModuleVector( velocity ), shape.z, shape.w, rule.x ) ) +
+                                                       toFloat3( VFXModuleMath::computeAvoidance( toModuleVector( position ), toModuleVector( obstacle ), rule.z, rule.w ) );
+    g_VFXStateRW[sourceBase + slot]._rotation.z      = steering.x;
+    g_VFXStateRW[sourceBase + slot]._rotation.w      = steering.y;
+    g_VFXStateRW[sourceBase + slot]._particleIndex.z = asuint( steering.z );
+}
+
 /** @brief 입자 하나의 한 단계(중력 · 난류 · 항력 · 속도 · 나이 · 깊이 충돌)와 생존 판정입니다. 두 경로가 같이 쓴다(CPU VFXCPUSimulation::integrateStep 과 같은 순서). */
 bool integrateParticle( inout VFXParticleState inoutParticle, float4 gravity, uint flags, bool bCollideDepth )
 {
@@ -339,6 +455,7 @@ bool integrateParticle( inout VFXParticleState inoutParticle, float4 gravity, ui
     inoutParticle._velocityLifetime.xyz += gravity.xyz * gravity.w;
     inoutParticle._velocityLifetime.xyz += computeTurbulence( inoutParticle._positionAge.xyz, force ) * gravity.w;
     inoutParticle._velocityLifetime.xyz *= VFXModuleMath::computeDragFactor( force.x, gravity.w );
+    applyForceEnvironment( inoutParticle, gravity.xyz, gravity.w );
     inoutParticle._positionAge.xyz += inoutParticle._velocityLifetime.xyz * gravity.w;
     inoutParticle._positionAge.w += gravity.w;
     bool bKilled = false;
@@ -546,7 +663,16 @@ void passIntegrate( uint thread, uint group, uint stepIndex )
         VFXParticleState particle;
         if ( slot < aliveCount )
         {
-            particle = g_VFXStateRW[sourceBase + slot];
+            particle               = g_VFXStateRW[sourceBase + slot];
+            const float4 boidShape = asfloat( loadParamRow( SW_VFX_PARAM_ROW_BOIDS ) );
+            SW_BRANCH if ( boidShape.x > 0.0f )
+            {
+                // 군집 패스가 적은 가속 — 막 태어난 입자(아래 갈래)는 다음 단계부터 받는다.
+                const float  maxSpeed          = asfloat( loadParamRow( SW_VFX_PARAM_ROW_BOIDS + 1u ).y );
+                const float3 steering          = float3( particle._rotation.z, particle._rotation.w, asfloat( particle._particleIndex.z ) );
+                particle._velocityLifetime.xyz = toFloat3( VFXModuleMath::clampSpeed( toModuleVector( particle._velocityLifetime.xyz + steering * gravity.w ), maxSpeed ) );
+                particle._rotation.zw          = float2( 0.0f, 0.0f );
+            }
         }
         else
         {
@@ -662,6 +788,10 @@ void CSMain( uint3 groupThreadID : SV_GroupThreadID, uint3 groupId : SV_GroupID 
         passCompact( groupThreadID.x, groupId.x );
     else if ( passKind == SW_VFX_PASS_OUTPUT )
         passOutput( groupThreadID.x, groupId.x );
+    else if ( passKind == SW_VFX_PASS_GRID )
+        passGrid( groupThreadID.x );
+    else if ( passKind == SW_VFX_PASS_BOIDS )
+        passBoids( groupThreadID.x, groupId.x );
     else
         simulateSingleGroup( groupThreadID.x );
 }

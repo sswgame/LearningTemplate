@@ -16,6 +16,7 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/HasStaticType.h"
@@ -96,7 +97,7 @@ namespace sw
             return true;
         }
         // 잔액은 공급자의 것(온라인이면 서버 원장의 사본)이다 — 모자라면 확인 창 없이 알린다. 정본 판정은 그래도 공급자가 한다.
-        if ( _pProvider->getBalance( offer._currency ) < total )
+        if ( Wallet::isCovered( _pProvider->getBalance( offer._currency ), total ) == false )
         {
             setStatus( LocalizedText::makeEnumKey( ShopPurchaseStatus::NotEnoughMoney ) );
             SW_LOG_INFO_ID( "ShopScreen.NotEnoughMoney", "Shop: not enough %# for '%#' (price %#)", offer._currency.c_str(), offer._offerID.c_str(), total );

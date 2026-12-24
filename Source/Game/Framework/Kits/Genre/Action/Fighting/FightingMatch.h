@@ -22,6 +22,7 @@
 #include "Game/Framework/Kits/Genre/Action/Fighting/FighterCatalog.h"
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
 #include "Game/Framework/Runtime/Character/Input/InputCommandBuffer.h"
+#include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -228,7 +229,7 @@ namespace sw
         PROPERTY()
         FighterPosture _posture{ FighterPosture::Standing };
         PROPERTY()
-        GuardStance _guard{ GuardStance::Standing };
+        DefenseStance _guard{ DefenseStance::Standing };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bAirborne{ SW_FALSE };
         PROPERTY( Min = 0, Max = 1 )

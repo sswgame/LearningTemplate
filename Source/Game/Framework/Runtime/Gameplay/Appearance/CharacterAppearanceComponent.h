@@ -57,6 +57,7 @@ namespace sw
     class FitPartDef;
     class FitTables;
     class GameObjectManager;
+    class Material;
     class MeshSectionComponent;
     class SceneComponent;
     class SkeletalMeshComponent;
@@ -206,6 +207,14 @@ namespace sw
         FUNCTION( Category = "Appearance", Exec )
         void                         setSlotHidden( const hashed_string& slot, bool bHidden );
         const vector<hashed_string>& getHiddenSlots() const { return _listHiddenSlot; }
+        /**
+         * @brief 1인칭으로 보이는 동안 `_listFirstPersonHiddenSlot` 주인의 부품(투구 · 머리카락 · 얼굴 장식 · 손 무기)을 주 화면에서만 감춥니다 — 그림자 · 캡처에는 남습니다.
+         * @details 카메라 모드가 `MeshComponent::setFirstPersonViewOnObject` 로 알리고 `GameObjectEvents::_firstPersonViewChanged` 로 받는다. 다시 조립한 부품도 지금 시점을 따른다.
+         */
+        void handleFirstPersonViewChanged( const bool& bFirstPerson );
+        /** @brief 주 화면에서 감춘 부품 수입니다(1인칭의 머리 부품). 진단과 감시 값에 씁니다. */
+        FUNCTION( Watch = "Appearance.FirstPersonHiddenParts", Tooltip = "Parts hidden from the main view while the object is seen in first person (they still cast shadows)" )
+        uint32 countPartsHiddenFromMainView() const;
         /** @brief 스폰한 부품 오브젝트를 모두 지웁니다(풀에도 남기지 않는다). 다음 조립에서 다시 스폰합니다. */
         void despawnParts();
         /**
@@ -242,6 +251,20 @@ namespace sw
          */
         CharacterSurfaceState&       getSurfaceState() { return _surface; }
         const CharacterSurfaceState& getSurfaceState() const { return _surface; }
+        /** @brief 표면 위의 한 자리입니다(`traceSurface`). */
+        struct SurfaceSpot
+        {
+            float2  _uv{};
+            float32 _distance{ 0.0f };
+            uint32  _part{ 0 };
+        };
+        /**
+         * @brief 광선(@p origin, 단위 @p direction)이 지금 포즈의 표면과 @p maxDistance 안에서 처음 맞는 부품 · UV 를 찾습니다. 탄착 · 근접 타격을 마스크에 찍는 쪽이 씁니다.
+         * @param bClothing 참이면 옷(몸 부품도 살 머티리얼도 아닌 구간 — 옷 · 신발)만, 거짓이면 살(몸 부품과 살 머티리얼 구간 — 옷에 딸린 드러난 팔 · 손)만 봅니다. 옷을 뚫은 탄은 두 번 찾아 옷과 살에 따로 찍는다.
+         */
+        [[nodiscard]] optional<SurfaceSpot> traceSurface( const float3& origin, const float3& direction, float32 maxDistance, bool bClothing );
+        /** @brief 살을 그리는 머티리얼(산란 엽, 눈 · 그물 아래층 제외)이면 true 입니다. 스타킹은 살 위의 옷이다. */
+        [[nodiscard]] static bool isSkinMaterial( const Material& material );
         /** @brief 표면 상태가 채널을 가지고 있으면 true 입니다. */
         bool hasSurfaceState() const { return _surface.getChannels().empty() == false; }
         /** @brief 몸 표면 채널 @p channel 의 모든 영역 가운데 가장 큰 값입니다(머티리얼 스칼라와 같은 값). 표면 상태가 꺼졌거나 모르는 채널이면 값이 없다. */
@@ -515,6 +538,9 @@ namespace sw
          */
         template <typename Func>
         void forEachPartMesh( GameObjectManager& manager, const SpawnedPart& spawned, Func&& func ) const;
+        /** @brief 표면 상태를 그리는 메시마다 `func( MeshComponent&, uint32 부품 번호 )` 를 부릅니다 — 몸(구간 컴포넌트 포함)과 스킨드 · 합친 부품. 소켓 부품은 뺍니다. */
+        template <typename Func>
+        void forEachSurfaceMesh( GameObjectManager& manager, Func&& func );
         /**
          * @brief 표면 상태를 채널 파일(`_surfaceChannelsPath`)과 영역 수로 맞춥니다. 파일이 비면 상태를 끄고, 같은 파일 · 같은 영역 수면 값을 지키며, 바뀌면 처음부터 다시 만듭니다.
          *        읽지 못하면 오류를 남기고 상태를 끕니다(말없이 다른 채널을 쓰지 않는다).
@@ -538,6 +564,9 @@ namespace sw
         PROPERTY( Category = "Appearance", DisplayName = "Skin Bake Resolution", Min = 16, Max = 4096,
                   Tooltip = "Side (px) of the per-character skin layer bake (makeup, tattoos, smear) the body material reads instead of its albedo map" )
         uint32 _skinBakeResolution{ 512 };
+        PROPERTY( Category = "Appearance", DisplayName = "First Person Hidden Slots",
+                  Tooltip = "Part owners (slot or customization parameter, e.g. Head, Hair) hidden from the main view in first person; their shadows stay" )
+        vector<hashed_string> _listFirstPersonHiddenSlot{};
 
         Subscription _socketTaskRegistration;     ///< 소켓 작업의 유닛 등록 구독
         Subscription _proportionTaskRegistration; ///< 비율 작업의 유닛 등록 구독
@@ -584,8 +613,9 @@ namespace sw
         AppearanceSelection       _selection;        ///< 선택 입히기의 선택(`applySelection` · `previewSelection` — `_bSelectionSet` 일 때만 쓴다)
         const AppearanceDatabase* _pPreviewDatabase; ///< 미리보기 입히기의 데이터(빌린 것). 있으면 게임 서비스를 보지 않고 구운 메시 캐시를 건너뛴다
         PROPERTY( CustomState )
-        DeferredStateRestore _restore;            ///< 시작 전에 받은 세이브 상태
-        Subscription         _reloadSubscription; ///< 외형 데이터 다시 읽기의 구독(플레이 중에만). 데이터 서비스가 먼저 사라지면 무효가 된다
+        DeferredStateRestore _restore;                 ///< 시작 전에 받은 세이브 상태
+        Subscription         _reloadSubscription;      ///< 외형 데이터 다시 읽기의 구독(플레이 중에만). 데이터 서비스가 먼저 사라지면 무효가 된다
+        Subscription         _firstPersonSubscription; ///< 오브젝트의 1인칭 전환 사건(등록 중에만)
         PROPERTY( Transient )
         vector<MeshAssemblyLoad>     _listMeshAssemblyLoad; ///< 베이크한 메시의 부품 로드(몸이 먼저)
         SharedAssetHandle<FitTables> _fitTablesLoad;        ///< 몸의 피팅 표 로드. 표가 없으면 요청이 없다
@@ -629,8 +659,10 @@ namespace sw
         PROPERTY( CustomState )
         uint8 _bSelectionSet : 1; ///< 프리셋 id 대신 `_selection` 으로 입힌다(`applySelection` · `previewSelection`, `setPreset` 이 푼다)
         PROPERTY( Transient )
-        uint8                  _bBodyPoseCaptured : 1; ///< `_bodyBonesCapture` 가 아직 마무리에 쓰이지 않았다
-        [[maybe_unused]] uint8 _reservedFlags     : 4;
+        uint8 _bBodyPoseCaptured : 1; ///< `_bodyBonesCapture` 가 아직 마무리에 쓰이지 않았다
+        PROPERTY( Transient )
+        uint8                  _bSeenInFirstPerson : 1; ///< `handleFirstPersonViewChanged`
+        [[maybe_unused]] uint8 _reservedFlags      : 3;
         PROPERTY( Transient )
         vector<TComponentHandle<MeshSectionComponent>> _listBodySection; ///< 몸 부품의 `<Section>` 중 둘째부터를 그리는 구간 컴포넌트(몸 오브젝트에 붙는다 — `applyBodyPart`)
         PROPERTY( Transient )

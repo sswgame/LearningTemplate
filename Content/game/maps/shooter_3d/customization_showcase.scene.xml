@@ -26,6 +26,10 @@
 			<GameObject _schemaVersion="0" _name="ViewCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent" _bActive="true" _localPosition="0,1.1,-5.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="60" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
+					<!-- showcase 는 위 카메라 그대로, camera.preset face 가 Hero 얼굴로 자르고 머리를 감춘다(시나리오 showcase/customize_head_hidden) -->
+					<CameraDirectorComponent _localID="17954231826208681790" _componentName="CameraDirectorComponent" _bActive="true" _catalogPath="guid:87835ed43bf304100a5e1c63d3fefbe9" _initialPreset="showcase" _target="4" _cycleAction="" _bReadInput="false">
+						<_listGroupTarget />
+					</CameraDirectorComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -33,7 +37,12 @@
 			<GameObject _schemaVersion="0" _name="Hero" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="-2,0,0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="" _updateRateDivisor="1" _bFollowParentPose="false" _visibilityBasedTickOption="AlwaysTickPose" />
-					<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent" _bActive="true" _presetID="CustomizeTownsfolk" _seed="0" _bMergeParts="true" />
+					<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent" _bActive="true" _presetID="CustomizeTownsfolk" _seed="0" _bMergeParts="true">
+						<_listFirstPersonHiddenSlot>
+							<item>Head</item>
+							<item>Hair</item>
+						</_listFirstPersonHiddenSlot>
+					</CharacterAppearanceComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

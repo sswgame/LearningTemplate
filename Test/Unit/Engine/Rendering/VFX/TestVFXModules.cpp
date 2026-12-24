@@ -185,6 +185,75 @@ SW_TEST_CASE( VFXModulesTest, DragSlowsParticlesDown )
     SW_EXPECT_NEAR( expected, listParticle[0]._positionSize._x, 1.0e-4f );
 }
 
+/** @brief [VFXModulesTest] 바람 · 힘장은 배율을 켠 방출기만 읽는다 — 배율 0 이면 입자가 비트까지 같고, 켜면 바람 · 필드 쪽으로 밀린다(로컬 공간 방향은 월드를 거쳐 돌아온다) */
+SW_TEST_CASE( VFXModulesTest, EnvironmentPushesOnlyOptedInEmitters )
+{
+    VFXForceEnvironment environment;
+    environment._windVelocity = float3{ 4.0f, 0.0f, 0.0f };
+    shadermath::VFXForceField field{};
+    field._direction    = SW_VFX_FIELD_DIRECTION_UNIFORM;
+    field._shape        = SW_VFX_FIELD_SHAPE_BOX;
+    field._halfExtents  = float3{ 100.0f, 100.0f, 100.0f };
+    field._axis         = float3{ 0.0f, 1.0f, 0.0f };
+    field._strength     = float3{ 6.0f, 6.0f, 6.0f };
+    field._gravityScale = 1.0f;
+    environment._listField.push_back( field );
+
+    const auto run = [&environment]( const VFXEmitterDef& emitter, const float4x4& simulationToWorld )
+    {
+        VFXCPUSimulation simulation{ make_shared<const VFXEmitterDef>( emitter ), 11u, 1.0f };
+        simulation.setForceEnvironment( environment, simulationToWorld );
+        simulation.step( Util::kStep, nullptr );
+        vector<GPUParticle> listParticle;
+        simulation.writeParticles( listParticle );
+        return listParticle;
+    };
+
+    VFXEmitterDef emitter = Util::makeBurstEmitter( 1 );
+    const vector<GPUParticle> listStill = run( emitter, float4x4{} );
+    SW_REQUIRE_TRUE( listStill.size() == 1u );
+    SW_EXPECT_EQUAL( 0.0f, listStill[0]._positionSize._x );
+    SW_EXPECT_EQUAL( 0.0f, listStill[0]._positionSize._y );
+
+    emitter._force._windResponse          = 1.0f / Util::kStep; // 한 단계에 바람 속도
+    const vector<GPUParticle> listPushed = run( emitter, float4x4{} );
+    SW_EXPECT_NEAR( 4.0f * Util::kStep, listPushed[0]._positionSize._x, 1.0e-5f );
+    SW_EXPECT_EQUAL( 0.0f, listPushed[0]._positionSize._y );
+
+    emitter._force._windResponse          = 0.0f;
+    emitter._force._fieldScale            = 1.0f;
+    const vector<GPUParticle> listLifted = run( emitter, float4x4{} );
+    SW_EXPECT_NEAR( 6.0f * Util::kStep * Util::kStep, listLifted[0]._positionSize._y, 1.0e-5f );
+}
+
+/** @brief [VFXModulesTest] 군집 식 — 이웃 반지름 밖 · 자기 자신은 세지 않고, 가까우면 밀고 멀면 모이며 속력은 상한을 넘지 않는다. 켜면 GPU 전용이다 */
+SW_TEST_CASE( VFXModulesTest, BoidsSteerAndRunOnTheGPUOnly )
+{
+    shadermath::VFXBoidSum sum = VFXModuleMath::makeBoidSum();
+    sum = VFXModuleMath::addBoidNeighbor( sum, float3{}, float3{}, float3{ 1.0f, 0.0f, 0.0f }, 2.0f, 0.5f );
+    sum = VFXModuleMath::addBoidNeighbor( sum, float3{}, float3{ 5.0f, 0.0f, 0.0f }, float3{}, 2.0f, 0.5f );
+    SW_EXPECT_EQUAL( 0.0f, sum._count );
+    sum = VFXModuleMath::addBoidNeighbor( sum, float3{}, float3{ 0.25f, 0.0f, 0.0f }, float3{ 0.0f, 2.0f, 0.0f }, 2.0f, 0.5f );
+    SW_EXPECT_EQUAL( 1.0f, sum._count );
+    SW_EXPECT_TRUE( VFXModuleMath::computeBoidSteering( sum, float3{}, float3{}, 1.0f, 0.0f, 0.0f )._x < 0.0f ); // 분리
+    SW_EXPECT_NEAR( 2.0f, VFXModuleMath::computeBoidSteering( sum, float3{}, float3{}, 0.0f, 1.0f, 0.0f )._y, 1.0e-6f ); // 정렬
+    SW_EXPECT_NEAR( 0.25f, VFXModuleMath::computeBoidSteering( sum, float3{}, float3{}, 0.0f, 0.0f, 1.0f )._x, 1.0e-6f ); // 응집
+    SW_EXPECT_TRUE( VFXModuleMath::computeAvoidance( float3{ 1.0f, 0.0f, 0.0f }, float3{}, 1.0f, 3.0f )._x > 0.0f );
+    SW_EXPECT_NEAR( 2.0f, VFXModuleMath::clampSpeed( float3{ 10.0f, 0.0f, 0.0f }, 2.0f )._x, 1.0e-6f );
+
+    VFXEmitterDef emitter               = Util::makeBurstEmitter( 8 );
+    emitter._boids._neighborRadius      = 1.0f;
+    emitter._boids._separationRadius    = 0.5f;
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
+    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorKind::GPU ) );
+    SW_EXPECT_FALSE( emitter.computeSupportedTargets().has( ProcessorKind::CPU ) );
+    emitter._boids._separationRadius = 2.0f;
+    {
+        SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
+        SW_EXPECT_FALSE( ValidationContext::validateAndReport( emitter, "test" ) );
+    }
+}
+
 /** @brief [VFXModulesTest] 컬 노이즈 난류는 발산이 0 이고(입자가 모이지 않는다) 세기에 비례하며, 격자 해시는 [-1, 1) 안이다 */
 SW_TEST_CASE( VFXModulesTest, TurbulenceIsDivergenceFree )
 {

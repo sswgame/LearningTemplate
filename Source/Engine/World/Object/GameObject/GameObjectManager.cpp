@@ -31,6 +31,8 @@
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/Component/SceneMoveDispatch.h"
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/DerivedObjectRegistry.h"
@@ -271,7 +273,7 @@ namespace sw
         , _pObjectIDAllocator{ services._pObjectIDAllocator != nullptr ? services._pObjectIDAllocator : _pOwnedObjectIDAllocator.get() }
         , _structuralChangeBuffer{}
         , _pState{ make_unique<State>( *this, _structuralChangeBuffer, *_pObjectIDAllocator, services ) }
-        , _frameCamera{}
+        , _listFrameViewCamera{}
         , _services{ services }
         , _bPhysicsStepEnabled{ SW_TRUE }
         , _bTransient{ SW_FALSE }
@@ -327,14 +329,34 @@ namespace sw
         validateSceneSubsystemJobs();
     }
 
-    void GameObjectManager::setFrameCamera( const CameraComponent* pCamera )
+    void GameObjectManager::collectFrameViews( const CameraComponent* pPrimary )
     {
-        _frameCamera = pCamera != nullptr ? pCamera->getHandle() : ComponentHandle{};
+        _listFrameViewCamera.clear();
+        if ( pPrimary == nullptr )
+            return;
+        static constexpr size_t                              kInlineRectViewCount = 4; // 분할 화면 4 인까지 할당 없이
+        small_vector<CameraComponent*, kInlineRectViewCount> listRectView;
+        for ( CameraComponent* pCamera : getCameraRegistry().getAll() )
+        {
+            const bool bRectView = pCamera != pPrimary && CameraRegistry::isUsableCamera( pCamera ) && pCamera->getRole() != CameraRole::Viewport &&
+                                   pCamera->getRenderOutput()._target == CameraOutputTarget::ScreenRect;
+            if ( bRectView )
+                listRectView.push_back( pCamera );
+        }
+        VectorUtil::sort( listRectView, []( const CameraComponent* pLeft, const CameraComponent* pRight )
+        { return pLeft->getPriority() != pRight->getPriority() ? pLeft->getPriority() > pRight->getPriority() : pLeft->getComponentID() < pRight->getComponentID(); } );
+        _listFrameViewCamera.push_back( pPrimary->getHandle() );
+        for ( const CameraComponent* pCamera : listRectView )
+        {
+            _listFrameViewCamera.push_back( pCamera->getHandle() );
+        }
     }
 
-    const CameraComponent* GameObjectManager::getFrameCamera() const
+    const CameraComponent* GameObjectManager::getFrameView( uint32 index ) const
     {
-        return static_cast<const CameraComponent*>( resolveComponent( _frameCamera ) ); // 칸에는 카메라만 넣는다
+        if ( index >= _listFrameViewCamera.size() )
+            return nullptr;
+        return static_cast<const CameraComponent*>( resolveComponent( _listFrameViewCamera[index] ) ); // 칸에는 카메라만 넣는다
     }
 
     void GameObjectManager::validateSceneSubsystemJobs() const
@@ -591,7 +613,7 @@ namespace sw
         {
             GameObject* const pObject = state._registry.resolveGameObject( restored._object );
             if ( pObject != nullptr && pObject->isPendingDestroy() == false )
-                ComponentStateCodec::restoreObject( *pObject, restored._state._bytes );
+                ComponentStateCodec::restoreObject( *pObject, restored._state._bytes, restored._state._pRemap );
         }
         const bool bStarted = state._registry.dispatchPendingBeginPlay();
         // 시작(onBeginPlay)의 스폰 초기화(시작 자리 · 시작 값 · 빙의)가 입힌 칸을 바꿨으면 그 칸만 다시 입힌다. 읽은 상태가 이긴다.
@@ -605,9 +627,12 @@ namespace sw
             // 못 뜬 오브젝트는 견줄 수 없다(이유는 코덱이 알렸다). 비운 바이트와 견주면 읽은 상태 전부를 다시 입히므로 다시 입히지 않고 둔다.
             if ( ComponentStateCodec::captureObject( *pObject, bytesAfter ) == false || bytesAfter == restored._state._bytes )
                 continue;
-            ComponentStateCodec::restoreChangedEntries( *pObject, restored._state._bytes, bytesAfter );
+            ComponentStateCodec::restoreChangedEntries( *pObject, restored._state._bytes, bytesAfter, restored._state._pRemap );
             if constexpr ( build::kDoChecks )
             {
+                // 옮긴 id 는 저장 바이트와 달라 견줄 수 없다.
+                if ( restored._state._pRemap != nullptr )
+                    continue;
                 // 다시 입혀도 다르면 코덱이 쓴 바이트를 읽지 못한다(앞의 SavedStateUnreadable 경고). 키 복원 · 리플레이가 첫 틱에서 갈린다.
                 const bool bCaptured = ComponentStateCodec::captureObject( *pObject, bytesAfter );
                 if ( bCaptured && bytesAfter != restored._state._bytes )
@@ -798,6 +823,46 @@ namespace sw
         {
             entry._pService->onWorldOriginShifted( delta );
         }
+        vector<Component*> listComponent;
+        collectLiveComponents( listComponent );
+        for ( Component* pComponent : listComponent )
+        {
+            pComponent->onWorldOriginShifted( delta );
+        }
+    }
+
+    void GameObjectManager::traverseLink( GameObject& traveler, const SceneLinkTransform& link )
+    {
+        SceneComponent* const pRoot = traveler.getPrimarySceneComponent();
+        if ( pRoot == nullptr )
+            return;
+        const float3 position = pRoot->getWorldPosition();
+        float3       matrixPosition{};
+        float3       scale{};
+        quaternion   rotation{};
+        if ( pRoot->decomposeWorldMatrix( matrixPosition, rotation, scale ) )
+        {
+            quaternion            localRotation = link.mapRotation( rotation );
+            const SceneComponent* pParent       = pRoot->getParent();
+            float3                parentPosition{};
+            float3                parentScale{};
+            quaternion            parentRotation{};
+            if ( pParent != nullptr && pParent->decomposeWorldMatrix( parentPosition, parentRotation, parentScale ) )
+                localRotation = quaternion::concatenate( localRotation, parentRotation.conjugate() );
+            pRoot->setLocalRotation( localRotation.getEulerAngles() );
+        }
+        pRoot->teleportTo( link.mapPoint( position ), TeleportType::TeleportPhysics );
+
+        vector<Component*> listComponent;
+        collectLiveComponents( listComponent );
+        for ( Component* pComponent : listComponent )
+        {
+            pComponent->onLinkTraversed( traveler, link );
+        }
+    }
+
+    void GameObjectManager::collectLiveComponents( vector<Component*>& outListComponent ) const
+    {
         vector<GameObject*> listObject;
         _pState->_registry.getAllGameObjects( listObject );
         for ( const GameObject* pObject : listObject )
@@ -807,7 +872,7 @@ namespace sw
             for ( Component* pComponent : pObject->getComponents() )
             {
                 if ( pComponent != nullptr && pComponent->isPendingDestroy() == false )
-                    pComponent->onWorldOriginShifted( delta );
+                    outListComponent.push_back( pComponent );
             }
         }
     }

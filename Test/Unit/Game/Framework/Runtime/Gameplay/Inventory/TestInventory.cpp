@@ -832,6 +832,26 @@ SW_TEST_CASE( ItemStackListTest, SameItemsIgnoresOrder )
     SW_EXPECT_FALSE( lhs.hasSameItems( partial ) );
 }
 
+/** @brief [GridInventoryTest] 격자를 줄이면 밖의 아이템은 빈 자리로 옮기고, 자리가 없으면 그대로 두고 거절한다 */
+SW_TEST_CASE( GridInventoryTest, ResizeMovesItemsOrRefuses )
+{
+    const sw::GridInventory::ShapeDelegate lookup( []( const sw::hashed_string& itemID, sw::GridItemShape& outShape )
+    {
+        outShape = sw::GridItemShape{};
+        return itemID == kStone;
+    } );
+    sw::GridInventory grid;
+    SW_REQUIRE_TRUE( grid.initialize( lookup, 3, 1 ) );
+    SW_REQUIRE_TRUE( grid.placeItem( kStone, 1, 2, 0, false ).has_value() );
+
+    SW_EXPECT_TRUE( grid.resize( 2, 1 ) );
+    SW_EXPECT_TRUE( grid.findInstanceAt( 0, 0 ).has_value() );
+    SW_REQUIRE_TRUE( grid.placeItem( kStone, 1, 1, 0, false ).has_value() );
+    SW_EXPECT_FALSE( grid.resize( 1, 1 ) );
+    SW_EXPECT_EQUAL( 2, grid.getWidth() );
+    SW_EXPECT_EQUAL( 2, grid.getItemCount( kStone ) );
+}
+
 /** @brief [GridInventoryTest] 상태는 아이템만 싣고 셀은 다시 놓아 만든다 — 겹치거나 격자 밖이거나 모르는 아이템이면 거절하고 지금 상태를 지킨다 */
 SW_TEST_CASE( GridInventoryTest, ReadRefusesItemsThatDoNotFitTheirCells )
 {

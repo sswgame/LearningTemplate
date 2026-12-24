@@ -41,7 +41,16 @@
 			<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent"
 			                              _bActive="true"
 			                              _presetID="ShooterPlayer"
-			                              _seed="0" />
+			                              _seed="0" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577">
+				<!-- 1인칭에서 주 화면에만 감추는 부품 주인(칸 · 꾸미기 매개변수). 그림자는 남는다. MainHand = 몸의 무기(시점 무기가 대신 보인다). -->
+				<_listFirstPersonHiddenSlot>
+					<item>Head</item>
+					<item>Hair</item>
+					<item>MainHand</item>
+				</_listFirstPersonHiddenSlot>
+			</CharacterAppearanceComponent>
+			<CharacterWetnessComponent _localID="11376761862312545975" _wetChannel="Wet" _precipitationValue="wetness" _rainWetPerSecond="0.2" _shelterDistance="20" _immersionWetPerSecond="0.5" _bodyHeight="1.8" />
+			<CharacterBodyDynamicsComponent _flushTag="State.Combat.Attack" _localID="101379428086715354" _eyeSocket="Eyes" _hitImpulseScale="0.02" _sunTraceDistance="50" _wipeEvent="WipeFace" _fluidSmearStrength="0.6" />
 			<ShooterAvatarComponent _localID="4707964792541610014" _componentName="ShooterAvatarComponent"
 			                        _bActive="true"
 			                        _player="0"
@@ -55,12 +64,7 @@
 			                        _thirdPersonHandsSlot="ThirdPersonHands"
 			                        _twoHandHoldSlot="TwoHandHold"
 			                        _strideNode="Stride"
-			                        _lookSourceObject="LookSource">
-				<_listFirstPersonHiddenSlot>
-					<item>Head</item>
-					<item>MainHand</item>
-				</_listFirstPersonHiddenSlot>
-			</ShooterAvatarComponent>
+			                        _lookSourceObject="LookSource" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

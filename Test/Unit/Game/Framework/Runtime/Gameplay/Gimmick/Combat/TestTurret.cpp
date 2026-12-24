@@ -1,7 +1,10 @@
 #include "pch.h"
 
 #include "Core/String/Name/TagID.h"
+#include "Core/Time/TimeSeconds.h"
 
+#include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
+#include "Engine/World/Environment/Fog/SmokeSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -172,6 +175,67 @@ SW_TEST_CASE( TurretTest, HiddenTargetIsNotPicked )
     pPlayer->removeTag( TargetFilter::getHiddenTag() );
     pTurret->stepOnce();
     SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
+}
+
+/** @brief [TurretTest] 틱에서 쏜 히트스캔이 연막에 구멍을 낸다 — 틱 중에는 쓰기 가능한 매니저를 꺼낼 수 없어 접수 길이 const 매니저를 받아야 한다 */
+SW_TEST_CASE( TurretTest, TickedHitscanShotPunchesSmoke )
+{
+    GameObjectManager manager;
+    GameObject* const pTurretObject = manager.createGameObject( hashed_string( "Turret" ) );
+    GameObject* const pPlayer       = manager.createGameObject( hashed_string( "Player" ) );
+    (void)pTurretObject->addComponent<SceneComponent>();
+    pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
+    pPlayer->addTag( "Player"_tag );
+    TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
+    const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
+    SW_REQUIRE_NOT_NULL( pTargetTags );
+    static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
+    // 신관이 남은 연막: 시야는 막지 않고 구멍은 받는다.
+    SmokeCloudComponent* const pCloud = manager.createGameObject( hashed_string( "Smoke" ) )->addComponent<SmokeCloudComponent>();
+    pCloud->setLocalPosition( float3{ 0.0f, 0.0f, 2.5f } );
+    pCloud->setTiming( 100.0f, 0.1f, 0.0f, 0.0f );
+    manager.beginPlay();
+
+    for ( int32 frame = 0; frame < 3; ++frame )
+    {
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+    }
+    SW_EXPECT_TRUE( pTurret->getShotCount() > 0 );
+    SW_EXPECT_TRUE( pCloud->getHoleCount() > 0 );
+}
+
+/** @brief [TurretTest] 날아가는 탄은 지나간 구간의 연막을 걷고, 터지면 반경의 연막도 걷는다 */
+SW_TEST_CASE( TurretTest, FlyingShotAndItsBlastClearSmoke )
+{
+    GameObjectManager manager;
+    GameObject* const pTurretObject = manager.createGameObject( hashed_string( "Turret" ) );
+    (void)pTurretObject->addComponent<SceneComponent>();
+    SmokeCloudComponent* const pCloud = manager.createGameObject( hashed_string( "Smoke" ) )->addComponent<SmokeCloudComponent>();
+    pCloud->setLocalPosition( float3{ 0.0f, 0.0f, 2.5f } );
+    pCloud->setTiming( 100.0f, 0.1f, 0.0f, 0.0f );
+    manager.beginPlay();
+
+    ResolvedShot shot;
+    shot._speed       = 300.0f; // 한 걸음에 5 m — 벽(z = 3)에 닿아 끝난다
+    shot._range       = 40.0f;
+    shot._blastRadius = 3.0f;
+    WallRaycastQuery wall;
+    wall._bWall = SW_TRUE;
+    wall._wallZ = 3.0f;
+    const vector<TurretShotTarget> listTarget;
+    TurretShotWorld                world{ listTarget, 0.6f, wall, 1u };
+    ProjectileSimulation           simulation;
+    (void)simulation.spawn( ProjectileState::launch( shot, float3{}, float3{ 0.0f, 0.0f, 1.0f }, 0.0f ) );
+    const vector<ProjectileEvent>& listEvent = simulation.step( 1.0f / 60.0f, world );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
+
+    TurretShotWorld::publishSmokeHoles( manager, simulation, listEvent );
+    manager.getSubsystem<SmokeSubsystem>().update( GameSeconds{ 0.01f } );
+    SW_EXPECT_EQUAL( 1u, pCloud->getHoleCount() );
+
+    (void)world.applyEvent( manager, *pTurretObject, listEvent.front(), hashed_string( "Turret" ) );
+    manager.getSubsystem<SmokeSubsystem>().update( GameSeconds{ 0.01f } );
+    SW_EXPECT_EQUAL( 2u, pCloud->getHoleCount() );
 }
 
 /** @brief [TurretTest] 쓰러진 대상은 고르지 않고 부활하면 다시 고른다 — 쓰러짐 태그는 체력 원천의 알림이 붙이고 뗀다 */

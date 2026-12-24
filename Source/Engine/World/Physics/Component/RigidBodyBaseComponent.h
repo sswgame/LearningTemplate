@@ -76,6 +76,8 @@ namespace sw
         void setLinearVelocity( const Vector& velocity );
         void setAngularVelocity( const Angular& velocity );
         void wake();
+        /** @brief 이번 프레임 동안 표면이 흐르는 속도를 더합니다(컨베이어, `IPhysicsScene::setBodySurfaceVelocity`). 프레임마다 다시 부르고, 부르지 않으면 멈춥니다. */
+        void addSurfaceVelocity( const Vector& velocity );
         /** @brief 동적 바디면 선속도 · 각속도를 0 으로 줍니다(정적 · 키네마틱은 트랜스폼이 운동이다). */
         void resetMotion();
         /** @brief 움직이는 동적 바디의 선속도 · 각속도를 머리 @p format 으로 싣고 읽습니다. 멈춘 바디 · 정적 · 키네마틱은 쓰는 것이 없다. */
@@ -133,6 +135,7 @@ namespace sw
         uint32                       _poseSlot;             ///< 강체 칸 번호
         PhysicsBodyType              _appliedBodyType;      ///< 바디에 든 종류(`_bodyType` 이 바뀌면 다음 프레임에 맞춘다)
         uint8                        _bRestPoseWritten : 1; ///< 잠든 자세를 트랜스폼에 이미 썼다. 깨기 전까지 다시 쓰지 않는다
+        uint8                        _bSurfaceMoving   : 1; ///< 바디에 0 이 아닌 면 속도를 줬다 — 요청이 끊기면 한 번 0 으로 돌린다
     };
 
     // 정의는 RigidBodyBaseComponent.cpp 한 곳에서 인스턴스화해 내보낸다(컴포넌트의 인라인 창구를 다른 모듈도 부른다, `PhysicsBodyDesc` 와 같은 꼴).

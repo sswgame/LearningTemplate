@@ -749,7 +749,7 @@ namespace sw
         Mesh* pMesh = pMeshComp->getRawMesh();
         if ( pMesh == nullptr || pMesh->getVertexCount() == 0 )
             return CandidateFillResult::Excluded;
-        // 1인칭 숨김(VRM firstPerson) — 이 구간이 지금 시점에서 보이지 않으면 후보가 아니다.
+        // 3인칭의 1인칭 전용 구간(VRM firstPerson) — 후보가 아니다. 1인칭의 머리는 후보에 남고 주 화면 깃발만 끈다(아래).
         if ( pMeshComp->isVisibleInCurrentPerson() == false )
             return CandidateFillResult::Excluded;
         // 그릴 구간 — 구간 이름이 메시에 없으면 그리지 않는다(컴포넌트가 오류를 남긴다). 이름이 없으면 메시 전체(수 0).
@@ -758,25 +758,28 @@ namespace sw
 
         // 경계는 컴포넌트와 같은 규칙이다(`MeshComponent::getWorldBounds`). 메시 반지름에 월드의 최대 축 스케일을 곱한다. 반지름을
         // 그대로 싣으면 부모나 자기 스케일로 키운 메시가 화면에 있는데도 절두체 컬링에 잘린다.
-        const float4x4 world            = pMeshComp->getWorldMatrix();
-        candidate._world                = world;
-        candidate._localBoundsCenter    = pMeshComp->getLocalBoundsCenter();
-        candidate._boundsCenter         = float3::transform( candidate._localBoundsCenter, world );
-        candidate._localBoundsRadius    = pMeshComp->getBoundsRadius();
-        candidate._boundsRadius         = candidate._localBoundsRadius * world.getMaximumAxisLength();
-        candidate._bReverseCulling      = GPUSceneBuilderInternal::computeReverseCulling( world );
-        candidate._bStaticShadowCaster  = pMeshComp->isStatic() ? SW_TRUE : SW_FALSE;
-        candidate._spinSeed             = pMeshComp->getGPUSpinSeed();
-        candidate._sprite               = GPUSpriteInstanceData::make( pMeshComp->getSpriteFrame() ); // 담는 법은 렌더러가 안다
-        candidate._customData           = pMeshComp->getInstanceCustomData();
-        candidate._highlight            = GPUInstanceHighlight::pack( pMeshComp->getHighlight() ); // 담는 법은 렌더러가 안다
-        candidate._skinSlot             = pMeshComp->getSkinSlot();
-        candidate._motionKey            = pMeshComp->getMotionHistoryKey();
-        candidate._vertexAnimationPhase = pMeshComp->getVertexAnimationPhase();
-        candidate._appearance           = pMeshComp->getAppearance();
-        candidate._cameraFade           = GPUSceneBuilderInternal::packCameraFade( pMeshComp->getCameraFade() );
-        candidate._sortKey              = pMeshComp->getSortKey();
-        candidate._instanceFlags        = makeInstanceFlags( pMeshComp->getRenderFlags() );
+        const float4x4 world             = pMeshComp->getWorldMatrix();
+        candidate._world                 = world;
+        candidate._localBoundsCenter     = pMeshComp->getLocalBoundsCenter();
+        candidate._boundsCenter          = float3::transform( candidate._localBoundsCenter, world );
+        candidate._localBoundsRadius     = pMeshComp->getBoundsRadius();
+        candidate._boundsRadius          = candidate._localBoundsRadius * world.getMaximumAxisLength();
+        candidate._bReverseCulling       = GPUSceneBuilderInternal::computeReverseCulling( world );
+        candidate._bStaticShadowCaster   = pMeshComp->isStatic() ? SW_TRUE : SW_FALSE;
+        candidate._spinSeed              = pMeshComp->getGPUSpinSeed();
+        candidate._sprite                = GPUSpriteInstanceData::make( pMeshComp->getSpriteFrame() ); // 담는 법은 렌더러가 안다
+        candidate._customData            = pMeshComp->getInstanceCustomData();
+        candidate._highlight             = GPUInstanceHighlight::pack( pMeshComp->getHighlight() ); // 담는 법은 렌더러가 안다
+        candidate._skinSlot              = pMeshComp->getSkinSlot();
+        candidate._motionKey             = pMeshComp->getMotionHistoryKey();
+        candidate._vertexAnimationPhase  = pMeshComp->getVertexAnimationPhase();
+        candidate._appearance            = pMeshComp->getAppearance();
+        candidate._cameraFade            = GPUSceneBuilderInternal::packCameraFade( pMeshComp->getCameraFade() );
+        candidate._sortKey               = pMeshComp->getSortKey();
+        PrimitiveRenderFlags renderFlags = pMeshComp->getRenderFlags();
+        if ( pMeshComp->isHiddenFromMainView() )
+            renderFlags._bRenderInMainPass = false; // 1인칭의 머리 — 그림자 · 캡처 패스는 그대로 그린다
+        candidate._instanceFlags = makeInstanceFlags( renderFlags );
         // 소유권을 싣는다. RT 가 upload() 에서 역참조한다. 스냅샷은 머티리얼과 인스턴스의 소유권도
         // 함께 싣는다(렌더 스레드가 패킷을 다 쓸 때까지 살아 있어야 한다). 세 줄 모두 **원시 포인터로
         // 먼저 비교**한다. 같으면 대입하지 않아 참조 카운트를 건드리지 않는다.

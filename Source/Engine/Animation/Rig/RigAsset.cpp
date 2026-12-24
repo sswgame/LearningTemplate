@@ -209,10 +209,17 @@ namespace sw
         target._offset._rotation    = quaternion::makeFromYawPitchRoll( params._rotation.radians() );
 
         const bool   bTrace      = params._traceFrom.empty() == false;
-        const uint32 sourceCount = ( target._bone.empty() ? 0u : 1u ) + ( target._socket.empty() ? 0u : 1u ) + ( target._object.empty() ? 0u : 1u ) + ( bTrace ? 1u : 0u );
+        const uint32 sourceCount = ( target._bone.empty() ? 0u : 1u ) + ( target._socket.empty() ? 0u : 1u ) + ( target._object.empty() ? 0u : 1u ) + ( bTrace ? 1u : 0u ) +
+                                   ( target._bHostPoint ? 1u : 0u );
         if ( sourceCount != 1 )
         {
-            issues.addError( "RigAsset.RigTargetMustName", "target '%#' must name exactly one of 'bone', 'socket', 'object', 'trace_from'", target._name.c_str() );
+            issues.addError( "RigAsset.RigTargetMustName", "target '%#' must name exactly one of 'bone', 'socket', 'object', 'trace_from', 'point'", target._name.c_str() );
+            return false;
+        }
+        const bool bPointWithFrame = target._bHostPoint && ( target._skeletalMesh.empty() == false || target._space.empty() == false );
+        if ( bPointWithFrame )
+        {
+            issues.addError( "RigAsset.RigPointTargetInvalid", "target '%#' is a host point and cannot name 'skeletalMesh' or 'space'", target._name.c_str() );
             return false;
         }
         // 접촉 대상은 자기 유닛 본에서 쏜다 — 광선 길이 · 방향은 필수다(기본값으로 조용히 0 길이 광선이 되지 않게).
@@ -239,8 +246,16 @@ namespace sw
             issues.addError( "RigAsset.RigTargetObjectCannot", "target '%#' is an object and cannot name a 'skeletalMesh'", target._name.c_str() );
             return false;
         }
-        target._kind = bTrace ? RigTargetKind::Trace
-                              : ( target._bone.empty() == false ? RigTargetKind::Bone : ( target._socket.empty() == false ? RigTargetKind::Socket : RigTargetKind::Object ) );
+        if ( target._bHostPoint )
+            target._trace._blendSpeed = params._blendSpeed;
+        if ( bTrace )
+            target._kind = RigTargetKind::Trace;
+        else if ( target._bHostPoint )
+            target._kind = RigTargetKind::Point;
+        else if ( target._bone.empty() == false )
+            target._kind = RigTargetKind::Bone;
+        else
+            target._kind = target._socket.empty() == false ? RigTargetKind::Socket : RigTargetKind::Object;
         if ( findTargetIndex( target._name ).has_value() )
         {
             issues.addError( "RigAsset.RigDuplicateTargetName", "duplicate target name '%#'", target._name.c_str() );

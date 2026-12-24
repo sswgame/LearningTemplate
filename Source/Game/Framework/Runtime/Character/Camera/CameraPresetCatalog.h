@@ -135,6 +135,8 @@ namespace sw
         CameraPresetMode _mode{ CameraPresetMode::Orbit };
         PROPERTY( Tooltip = "What a Fixed camera looks at" )
         CameraAimMode _aim{ CameraAimMode::Angles };
+        PROPERTY( Tooltip = "Hide the target's head, hair and face parts from this camera (close and inspect views); FirstPerson always hides them" )
+        bool _bHideTargetHead{ false };
     };
 } // namespace sw
 

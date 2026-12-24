@@ -30,22 +30,20 @@ SW_TEST_FILE_BEGIN( TestMetroidvaniaDeathRest )
 
 namespace
 {
-    constexpr const utf8* kKillListField      = "_listKill";       ///< `MetroidvaniaDeathRestState` 의 `PROPERTY( RuntimeState )` 칸
-    constexpr const utf8* kLostCurrencyField  = "_lostCurrency";
-    constexpr const utf8* kRiposteSpanField = "_riposteSpan";  ///< `MetroidvaniaDuelist` 의 칸
-    constexpr const utf8* kGuardingField      = "_bGuarding";
+    constexpr const utf8* kKillListField     = "_listKill"; ///< `MetroidvaniaDeathRestState` 의 `PROPERTY( RuntimeState )` 칸
+    constexpr const utf8* kLostCurrencyField = "_lostCurrency";
 
     size_t countKills( const sw::MetroidvaniaDeathRestState& state ) { return sw::test::ReflectedFieldRead::readReference<sw::vector<sw::MetroidvaniaKillRecord>>( state, kKillListField ).size(); }
     int32  getLostCurrency( const sw::MetroidvaniaDeathRestState& state ) { return sw::test::ReflectedFieldRead::read<int32>( state, kLostCurrencyField ); }
-    bool   isRiposteReady( const sw::MetroidvaniaDuelist& duelist ) { return sw::test::ReflectedFieldRead::readReference<sw::Countdown>( duelist, kRiposteSpanField ).isActive(); }
-    bool   isGuarding( const sw::MetroidvaniaDuelist& duelist ) { return sw::test::ReflectedFieldRead::read<uint8>( duelist, kGuardingField ) == SW_TRUE; }
+    bool   isRiposteReady( const sw::MetroidvaniaDuelist& duelist ) { return duelist.getDefense().isRiposteReady(); }
+    bool   isGuarding( const sw::MetroidvaniaDuelist& duelist ) { return duelist.getDefense().getStance() == sw::DefenseStance::Standing; }
 
     // 시간은 2 의 거듭제곱 분수라 float 오차가 없다.
     constexpr const utf8* kDuelXML = R"(<Metroidvania currency="geo"><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
-  <Rules flaskCharges="2" flaskMaxCharges="3" flaskHeal="30" flaskHealPerUpgrade="10" riposteMultiplier="3" riposteTime="1" attackStamina="15" dodgeStamina="20" guardStaminaPerDamage="1" guardChip="0.25" corpseRadius="2"/>
+  <Rules flaskCharges="2" flaskMaxCharges="3" flaskHeal="30" flaskHealPerUpgrade="10" attackStamina="15" dodgeStamina="20" corpseRadius="2"/>
   <Health maxHealth="100" poiseMax="30" poiseBreakDuration="1"/>
   <Stamina max="100" regenRate="0" regenDelay="0"/>
-  <Parry><Window grade="Perfect" early="0.25" late="0.25"/></Parry>
+  <Defense guardCost="1" guardChip="0.25" guardPoise="0.5" riposteMultiplier="3" riposteTime="1"><Parry><Window grade="Perfect" early="0.25" late="0.25"/></Parry></Defense>
   <Site id="bench" area="hall" rest="true"/>
   <Site id="second" area="cave" rest="true"/>
   <Site id="sign" area="hall"/>
@@ -455,26 +453,26 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, ParryWindowBoundaries )
     SW_REQUIRE_TRUE( bench.isReady() );
     sw::MetroidvaniaDuelist& duelist = bench.get();
 
-    SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._result == sw::MetroidvaniaDefenseKind::Hit );
-    duelist.pressParry();
+    SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._defense._kind == sw::DefenseKind::Hit );
+    duelist.pressGuard();
     duelist.update( sw::GameSeconds{ 0.25f } );
-    sw::MetroidvaniaDefenseResult result = duelist.receiveAttack( 10.0f, 5.0f );
-    SW_EXPECT_TRUE( result._result == sw::MetroidvaniaDefenseKind::Parried );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Perfect" ), result._parryGrade );
+    sw::MetroidvaniaHitResult result = duelist.receiveAttack( 10.0f, 5.0f );
+    SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::Parried );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Perfect" ), result._defense._grade );
     SW_EXPECT_NEAR( 0.0f, result._healthDamage, kDuelTolerance );
     SW_EXPECT_NEAR( 90.0f, duelist.getHealthMachine().getHealth(), kDuelTolerance );
     SW_EXPECT_NEAR( 30.0f, duelist.getHealthMachine().getPoise(), kDuelTolerance ); // 패리는 강인도 피해도 없다
     SW_EXPECT_TRUE( isRiposteReady( duelist ) );
-    SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._result == sw::MetroidvaniaDefenseKind::Hit ); // 한 번만 쓴다
+    SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._defense._kind == sw::DefenseKind::Hit ); // 한 번만 쓴다
 
-    duelist.pressParry();
+    duelist.pressGuard();
     duelist.update( sw::GameSeconds{ 0.5f } ); // 창 0.25 초를 넘겼다
-    SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._result == sw::MetroidvaniaDefenseKind::Hit );
+    SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._defense._kind == sw::DefenseKind::Hit );
 
     duelist.update( sw::GameSeconds{ 0.25f } );
-    duelist.pressParry();
+    duelist.pressGuard();
     duelist.setGuarding( true );
-    SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._result == sw::MetroidvaniaDefenseKind::Parried ); // 패리가 막기보다 먼저다
+    SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 0.0f )._defense._kind == sw::DefenseKind::Parried ); // 패리가 막기보다 먼저다
     SW_EXPECT_NEAR( 100.0f, duelist.getStamina().getValue(), kDuelTolerance );
 }
 
@@ -490,8 +488,8 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, GuardSpendsStaminaAndCanBreak )
     sw::MetroidvaniaDuelist& duelist = bench.get();
 
     duelist.setDamageTakenScale( 2.0f );
-    sw::MetroidvaniaDefenseResult result = duelist.receiveAttack( 5.0f, 4.0f );
-    SW_EXPECT_TRUE( result._result == sw::MetroidvaniaDefenseKind::Hit );
+    sw::MetroidvaniaHitResult result = duelist.receiveAttack( 5.0f, 4.0f );
+    SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::Hit );
     SW_EXPECT_NEAR( 10.0f, result._healthDamage, kDuelTolerance );
     SW_EXPECT_NEAR( 26.0f, duelist.getHealthMachine().getPoise(), kDuelTolerance );
     duelist.setDamageTakenScale( 0.0f ); // 0 이하는 배율 없음
@@ -502,20 +500,20 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, GuardSpendsStaminaAndCanBreak )
     SW_EXPECT_TRUE( isGuarding( duelist ) );
     const float32 healthBefore = duelist.getHealthMachine().getHealth();
     result                     = duelist.receiveAttack( 40.0f, 8.0f );
-    SW_EXPECT_TRUE( result._result == sw::MetroidvaniaDefenseKind::Blocked );
+    SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::Blocked );
     SW_EXPECT_NEAR( 10.0f, result._healthDamage, kDuelTolerance ); // 40 × 0.25
     SW_EXPECT_NEAR( healthBefore - 10.0f, duelist.getHealthMachine().getHealth(), kDuelTolerance );
     SW_EXPECT_NEAR( 60.0f, duelist.getStamina().getValue(), kDuelTolerance );
     SW_EXPECT_NEAR( 22.0f, duelist.getHealthMachine().getPoise(), kDuelTolerance ); // 8 의 절반
 
     result = duelist.receiveAttack( 60.0f, 0.0f ); // 스태미나 정확히 60 — 막는다
-    SW_EXPECT_TRUE( result._result == sw::MetroidvaniaDefenseKind::Blocked );
+    SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::Blocked );
     SW_EXPECT_NEAR( 0.0f, duelist.getStamina().getValue(), kDuelTolerance );
 
     SW_REQUIRE_TRUE( duelist.getStamina().trySpend( 0.0f ) );
     duelist.getStamina().restore( 10.0f );
     result = duelist.receiveAttack( 20.0f, 2.0f ); // 스태미나 10 < 20
-    SW_EXPECT_TRUE( result._result == sw::MetroidvaniaDefenseKind::GuardBroken );
+    SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::GuardBroken );
     SW_EXPECT_NEAR( 20.0f, result._healthDamage, kDuelTolerance ); // 다 맞는다(health 는 남아 있다)
     SW_EXPECT_NEAR( 0.0f, duelist.getStamina().getValue(), kDuelTolerance );
     SW_EXPECT_NEAR( 20.0f, duelist.getHealthMachine().getPoise(), kDuelTolerance ); // 강인도도 그대로 깎인다
@@ -536,8 +534,8 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, InvalidDamageDoesNotBreakTheGuard )
     const float32 arrDamage[] = { -50.0f, std::numeric_limits<float32>::quiet_NaN() };
     for ( const float32 damage : arrDamage )
     {
-        const sw::MetroidvaniaDefenseResult result = duelist.receiveAttack( damage, damage );
-        SW_EXPECT_TRUE( result._result == sw::MetroidvaniaDefenseKind::Blocked );
+        const sw::MetroidvaniaHitResult result = duelist.receiveAttack( damage, damage );
+        SW_EXPECT_TRUE( result._defense._kind == sw::DefenseKind::Blocked );
         SW_EXPECT_NEAR( 0.0f, result._healthDamage, kDuelTolerance );
         SW_EXPECT_NEAR( 100.0f, duelist.getStamina().getValue(), kDuelTolerance );
         SW_EXPECT_NEAR( 100.0f, duelist.getHealthMachine().getHealth(), kDuelTolerance );
@@ -556,19 +554,19 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, IgnoredAttacksCostNothing )
     SW_REQUIRE_TRUE( bench.isReady() );
     sw::MetroidvaniaDuelist& duelist = bench.get();
     duelist.setGuarding( true );
-    duelist.pressParry();
+    duelist.pressGuard();
     duelist.getHealthMachine().setInvulnerable( sw::Duration::fromSeconds( 1 ) );
-    SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 5.0f )._result == sw::MetroidvaniaDefenseKind::Ignored );
+    SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 5.0f )._defense._kind == sw::DefenseKind::Ignored );
     SW_EXPECT_NEAR( 100.0f, duelist.getStamina().getValue(), kDuelTolerance );
     SW_EXPECT_FALSE( isRiposteReady( duelist ) );
-    SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 5.0f )._result == sw::MetroidvaniaDefenseKind::Ignored ); // 패리 누름도 남아 있다
+    SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 5.0f )._defense._kind == sw::DefenseKind::Ignored ); // 패리 누름도 남아 있다
     duelist.getHealthMachine().setInvulnerable( sw::Duration::zero() );
 
     MetroidvaniaDuelistBench deadBench{ catalog };
     SW_REQUIRE_TRUE( deadBench.isReady() );
     sw::MetroidvaniaDuelist& dead = deadBench.get();
     dead.getHealthMachine().kill( sw::nullopt );
-    SW_EXPECT_TRUE( dead.receiveAttack( 10.0f, 5.0f )._result == sw::MetroidvaniaDefenseKind::Ignored );
+    SW_EXPECT_TRUE( dead.receiveAttack( 10.0f, 5.0f )._defense._kind == sw::DefenseKind::Ignored );
 }
 
 /**
@@ -585,25 +583,25 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, RiposteAndStaggerMultiplyOnce )
     sw::MetroidvaniaDuelist& target   = targetBench.get();
     SW_EXPECT_NEAR( 10.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
 
-    attacker.pressParry();
-    SW_REQUIRE_TRUE( attacker.receiveAttack( 1.0f, 0.0f )._result == sw::MetroidvaniaDefenseKind::Parried );
+    attacker.pressGuard();
+    SW_REQUIRE_TRUE( attacker.receiveAttack( 1.0f, 0.0f )._defense._kind == sw::DefenseKind::Parried );
     SW_EXPECT_NEAR( 30.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
     SW_EXPECT_FALSE( isRiposteReady( attacker ) );
     SW_EXPECT_NEAR( 10.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
 
-    attacker.pressParry();
-    SW_REQUIRE_TRUE( attacker.receiveAttack( 1.0f, 0.0f )._result == sw::MetroidvaniaDefenseKind::Parried );
+    attacker.pressGuard();
+    SW_REQUIRE_TRUE( attacker.receiveAttack( 1.0f, 0.0f )._defense._kind == sw::DefenseKind::Parried );
     attacker.update( sw::GameSeconds{ 1.0f } );
     SW_EXPECT_FALSE( isRiposteReady( attacker ) );
     SW_EXPECT_NEAR( 10.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
 
-    const sw::MetroidvaniaDefenseResult staggered = target.receiveAttack( 1.0f, 30.0f );
+    const sw::MetroidvaniaHitResult staggered = target.receiveAttack( 1.0f, 30.0f );
     SW_EXPECT_TRUE( staggered._bStaggered == SW_TRUE );
     SW_EXPECT_NEAR( 30.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance );
     SW_EXPECT_NEAR( 30.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance ); // 무너진 동안은 계속이다
 
-    attacker.pressParry();
-    SW_REQUIRE_TRUE( attacker.receiveAttack( 1.0f, 0.0f )._result == sw::MetroidvaniaDefenseKind::Parried );
+    attacker.pressGuard();
+    SW_REQUIRE_TRUE( attacker.receiveAttack( 1.0f, 0.0f )._defense._kind == sw::DefenseKind::Parried );
     SW_EXPECT_NEAR( 30.0f, attacker.applyRiposteMultiplier( 10.0f, target ), kDuelTolerance ); // 둘 다여도 3 배 한 번
 
     target.update( sw::GameSeconds{ 1.0f } );
@@ -626,18 +624,20 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     (void)original.receiveAttack( 10.0f, 5.0f );
     original.setGuarding( true );
     original.setDamageTakenScale( 2.0f );
-    original.pressParry();
+    original.pressGuard();
 
     sw::Archive written;
     original.writeState( written );
 
-    // 리플렉션 머리 뒤 체력 · 지구력(안쪽 구조체라 머리 없이), 배율(4) 막기(1) 반격 창(4), 패리를 누른 뒤 시간(원소 수 4 + 값 4)이 끝이다.
+    // 리플렉션 머리 뒤 체력 · 지구력(안쪽 구조체라 머리 없이), 받는 피해 배율(4), 방어 상태(누른 뒤 시간 원소 수 4 + 값 4, 반사 · 반격 · 브레이크 창 4 씩, 창 · 비용 배율 4 씩, 자세 8)가 끝이다.
     const size_t nestedBytes = sw::StateIOTestUtil::computeReflectedBytes( original.getHealthMachine() ) + sw::StateIOTestUtil::computeReflectedBytes( original.getStamina() ) -
                                2 * sw::StateIO::kReflectedHeaderBytes;
-    const size_t             size      = static_cast<size_t>( written.getSize() );
-    const size_t             scaleAt   = sw::StateIO::kReflectedHeaderBytes + nestedBytes;
-    const size_t             riposteAt = scaleAt + 4 + 1;
-    const size_t             sinceAt   = sw::StateIOTestUtil::computeReflectedBytes( original ) - 4;
+    const size_t size      = static_cast<size_t>( written.getSize() );
+    const size_t scaleAt   = sw::StateIO::kReflectedHeaderBytes + nestedBytes;
+    const size_t sinceAt   = scaleAt + 4 + 4;
+    const size_t riposteAt = sinceAt + 4 + 4;
+    const size_t stanceAt  = sinceAt + 24;
+    SW_REQUIRE_EQUAL( stanceAt + 8, sw::StateIOTestUtil::computeReflectedBytes( original ) );
     MetroidvaniaDuelistBench targetBench{ catalog };
     SW_REQUIRE_TRUE( targetBench.isReady() );
     sw::MetroidvaniaDuelist& target         = targetBench.get();
@@ -661,7 +661,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     expectRejected( scaleAt, 0.0f );
     expectRejected( scaleAt, -1.0f );
     expectRejected( scaleAt, infinity );
-    expectRejected( scaleAt + 4, static_cast<uint8>( 2 ) );
+    expectRejected( stanceAt, int64{ 9 } ); // 없는 자세
 
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( target.readState( truncated ) );
@@ -671,7 +671,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     SW_EXPECT_NEAR( 90.0f, target.getHealthMachine().getHealth(), kDuelTolerance );
     SW_EXPECT_NEAR( 85.0f, target.getStamina().getValue(), kDuelTolerance );
     SW_EXPECT_TRUE( isGuarding( target ) );
-    SW_EXPECT_TRUE( target.receiveAttack( 10.0f, 0.0f )._result == sw::MetroidvaniaDefenseKind::Parried ); // 눌러 둔 패리가 이어졌다
+    SW_EXPECT_TRUE( target.receiveAttack( 10.0f, 0.0f )._defense._kind == sw::DefenseKind::Parried ); // 눌러 둔 패리가 이어졌다
 }
 
 /**
@@ -689,7 +689,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, DuelistDeterminism )
         if ( stepIndex % 13 == 4 )
             (void)duelist.tryDodge();
         if ( stepIndex % 7 == 2 )
-            duelist.pressParry();
+            duelist.pressGuard();
         duelist.setGuarding( stepIndex % 20 < 8 );
         if ( stepIndex % 5 == 3 )
             (void)duelist.receiveAttack( 2.0f, 6.0f );

@@ -8,6 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
+#include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Physics/Wind/WindComponent.h"
@@ -358,10 +359,20 @@ namespace sw
             return;
         // 바람 컴포넌트가 없으면 바람이 없다 — 식생 · 돛의 엔진 기본 바람은 쓰지 않는다(실내 커튼이 저절로 날리지 않게).
         WindSettings wind;
-        if ( WindComponent::findWind( *pManager, wind ) == false )
-            return;
-        _windTime += context.getFixedDeltaTime().count();
-        pScene->applySoftBodyWind( _softBody, wind.computeVelocity( getWorldPosition(), _windTime ), WindSettings::kAirDensity * _windDrag, context.getFixedDeltaTime().count() );
+        const bool   bHasWind = WindComponent::findWind( *pManager, wind );
+        const float3 position = getWorldPosition();
+        float3       airVelocity{};
+        if ( bHasWind )
+        {
+            _windTime += context.getFixedDeltaTime().count();
+            airVelocity = wind.computeVelocity( position, _windTime );
+        }
+        // shortcut: 천 중심 한 점만 재고 중력 배율은 보지 않는다. 천이 힘장 가장자리에 걸쳐 일부만 날려야 하면 면마다 재는 물리 씬 함수를 둔다.
+        airVelocity          = pManager->getSubsystem<ForceFieldSubsystem>().computeAirVelocity( position, airVelocity );
+        const bool bStillAir = bHasWind == false && airVelocity.getLengthSquared() <= 0.0f;
+        if ( bStillAir )
+            return; // 공기가 없는 씬의 천에는 항력도 걸지 않는다(이제까지와 같다)
+        pScene->applySoftBodyWind( _softBody, airVelocity, WindSettings::kAirDensity * _windDrag, context.getFixedDeltaTime().count() );
     }
 
     void ClothComponent::applySkinningPose( ScenePhysicsSubsystem& physics, bool bHardSkinAll )

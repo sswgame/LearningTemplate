@@ -156,7 +156,8 @@ static void AppearancePattern::apply( inout AppearanceSurface surface, PixelCont
 /** @brief 피부 위 그물(스타킹) — 덮임으로 실(천 시엔)과 아래 피부(감싼 확산)를 섞는다. 불투명이라 정렬 · 알파가 없고, 멀리서는 밀도의 평균색이 된다. */
 static void AppearancePattern::apply( inout AppearanceSurface surface, PixelContext context )
 {
-    const float coverage = AppearancePattern::computeNetCoverage( context._uv * surface._patternScale, surface._patternWidth, surface._patternAmount, false );
+    const float coverage = AppearancePattern::computeNetCoverage( context._uv * surface._patternScale, surface._patternWidth, surface._patternAmount, false ) *
+                           ( 1.0f - surface._tearCut );
     surface._albedo.rgb  = lerp( surface._layerColor, surface._albedo.rgb, coverage );
     surface._sheenWeight *= coverage;
     surface._subsurfaceWrap *= 1.0f - coverage;
@@ -167,7 +168,7 @@ static void AppearancePattern::apply( inout AppearanceSurface surface, PixelCont
 static void AppearancePattern::apply( inout AppearanceSurface surface, PixelContext context )
 {
     const float coverage = AppearancePattern::computeNetCoverage( context._uv * surface._patternScale, surface._patternWidth, surface._patternAmount, true );
-    surface._albedo.a *= coverage;
+    surface._albedo.a *= coverage * ( 1.0f - surface._tearCut );
 }
     #endif
 #elif defined( MATERIAL_PATTERN_WOOD )

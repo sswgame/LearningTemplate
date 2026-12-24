@@ -133,7 +133,8 @@ namespace sw
         [[nodiscard]] optional<float3> computeSurfaceNormal( float32 worldX, float32 worldZ, float32 time = -1.0f ) const;
         /**
          * @brief 월드 (x, z) 의 물 흐름 속도(m/s, 수평)를 구합니다. 덮지 않는 위치면 false 를 반환합니다.
-         * @details 강은 가장 가까운 경로 구간의 방향(첫 점에서 끝 점 쪽), 호수는 `_flowDirection` 방향이다. 크기는 둘 다 `_flowSpeed` 다.
+         * @details 강은 가장 가까운 경로 구간의 방향(첫 점에서 끝 점 쪽, 꺾인 점에서는 두 구간의 평균), 호수는 `_flowDirection` 방향이다. 크기는 둘 다 `_flowSpeed` 다.
+         *          수면의 잔물결 · 거품(water.hlsl)도 이 속도로 흐른다.
          */
         [[nodiscard]] bool computeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const;
         /**
@@ -173,12 +174,8 @@ namespace sw
         void setShape( WaterBodyShape shape ) { _shape = shape; }
         void setSize( const float2& size ) { _size = size; }
         void setWaves( const vector<GerstnerWave>& listWave ) { _listWave = listWave; }
-        /** @brief 흐름을 정합니다. @p direction 은 호수만 읽습니다(라디안, +x 에서 +z 쪽으로). */
-        void setFlow( float32 speed, float32 direction )
-        {
-            _flowSpeed     = speed;
-            _flowDirection = Radians::fromRadians( direction );
-        }
+        /** @brief 흐름을 정하고 머티리얼에 바로 싣습니다. @p direction 은 호수만 읽습니다(라디안, +x 에서 +z 쪽으로). */
+        void setFlow( float32 speed, float32 direction );
         void setRiverPath( const vector<float3>& listPoint, float32 width );
         /**
          * @brief 강 경로를 다른 곳(스플라인 어댑터, GameFramework `SplineRiverPathComponent`)이 정한 값으로 덮고 수면을 다시 만듭니다.
@@ -220,6 +217,8 @@ namespace sw
         float32 computeSurfaceRadius() const;
         /** @brief 강에서 (x, z) 에 가장 가까운 경로 위 점의 기준 높이와 그 구간의 진행 방향(xz, 정규화)을 찾습니다. 띠 밖이면 false 를 반환합니다. */
         [[nodiscard]] bool findRiverBase( float32 worldX, float32 worldZ, float32& outBaseHeight, float2& outDirection ) const;
+        /** @brief 호수의 흐름 속도(m/s)입니다. 질의와 머티리얼이 같이 쓴다. */
+        float3 computeLakeFlowVelocity() const;
         /** @brief (x, z) 의 파도 없는 기준면 높이입니다. 덮지 않으면 false 입니다. */
         [[nodiscard]] bool findBaseHeight( float32 worldX, float32 worldZ, float32& outBaseHeight ) const;
         /** @brief (x, z) 의 기준면 높이와 흐름 속도입니다. 덮지 않으면 false 입니다. */
@@ -250,7 +249,7 @@ namespace sw
         float32 _riverWidth{ 6.0f };
         PROPERTY( Category = "Waves", DisplayName = "Waves", Tooltip = "Up to four Gerstner waves" )
         vector<GerstnerWave> _listWave{};
-        PROPERTY( Category = "Flow", DisplayName = "Flow Speed", Min = 0.0, Units = "m/s", Tooltip = "Current that floating bodies and boats drift with (rivers: along the path, first point to last)" )
+        PROPERTY( Category = "Flow", DisplayName = "Flow Speed", Min = 0.0, Units = "m/s", Tooltip = "Current that floating bodies, boats and the drawn ripples drift with (rivers: along the path, first point to last)" )
         float32 _flowSpeed{ 0.0f };
         PROPERTY( Category = "Flow", DisplayName = "Flow Direction", Tooltip = "Lake current direction, from +x towards +z (rivers follow their path)" )
         Radians _flowDirection{};

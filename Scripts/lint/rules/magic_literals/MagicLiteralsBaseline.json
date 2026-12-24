@@ -447,7 +447,6 @@
     "Source/Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureDungeonCatalog.cpp": {"integer": 1},
     "Source/Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpot.cpp": {"hex": 1},
     "Source/Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleMatch.cpp": {"minus-one": 2, "integer": 1, "hex": 1},
-    "Source/Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleSkydiver.cpp": {"float": 2},
     "Source/Game/Framework/Kits/Genre/Action/Fighting/FightingMatch.cpp": {"minus-one": 1, "float": 4},
     "Source/Game/Framework/Kits/Genre/Action/MechArena/MechArenaSimulation.cpp": {"minus-one": 2, "float": 2, "integer": 2},
     "Source/Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDeathRestState.cpp": {"hex": 1},
@@ -565,7 +564,7 @@
     "Source/Game/Samples/Hub/Shooter3D/ShooterAvatarComponent.cpp": {"float": 2},
     "Source/Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.cpp": {"float": 3},
     "Source/Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.cpp": {"float": 3, "integer": 1},
-    "Source/Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.cpp": {"float": 6, "hex": 1},
+    "Source/Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.cpp": {"float": 5, "hex": 1},
     "Source/Host/App/App.cpp": {"float": 4},
     "Source/Programs/OnlineLoadBot/LoadBotModuleEntry.cpp": {"minus-one": 1},
     "Source/Programs/ReflectionParser/Parse/CursorReader.cpp": {"minus-one": 1}

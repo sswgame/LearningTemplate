@@ -33,6 +33,7 @@ namespace sw
         }
         void           setObjectParameter( const GameObject&, const hashed_string&, float32 ) override {}
         void           setParameter( const hashed_string&, float32 ) override {}
+        void           setSnapshotIntensity( const hashed_string&, float32 intensity ) override { _snapshotIntensity = intensity; }
         void           stop( SoundPlayingID, Duration ) override {}
         SoundEmitterID postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) override
         {
@@ -43,6 +44,8 @@ namespace sw
         void                         releaseHeldEmitter( SoundEmitterID, SoundPlayingID, Duration ) override {}
         const vector<hashed_string>& getPosted() const { return _listPosted; }
         float32                      getLastX() const { return _lastX; }
+        /** @brief 마지막으로 건 스냅샷 세기입니다. */
+        float32 getSnapshotIntensity() const { return _snapshotIntensity; }
         /** @brief @p eventName 을 낸 수입니다. */
         int32 countPosted( const utf8* pEventName ) const
         {
@@ -66,5 +69,6 @@ namespace sw
     private:
         vector<hashed_string> _listPosted{};
         float32               _lastX{ 0.0f };
+        float32               _snapshotIntensity{ 0.0f };
     };
 } // namespace sw

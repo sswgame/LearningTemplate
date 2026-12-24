@@ -76,6 +76,11 @@ namespace sw
         MulticastDelegate<void( const GameObjectUnloadInfo& )> _unloading;
         /** @brief 이 오브젝트의 태그가 바뀌었다(인자는 바뀐 뒤의 태그). `TagComponent` 가 게임 스레드의 틱 밖에서 낸다. */
         MulticastDelegate<void( const TagContainer& )> _tagsChanged;
+        /**
+         * @brief 이 오브젝트를 1인칭으로 보게 되었거나 그만두었다(인자는 지금 1인칭인지, 언리얼 `BecomeViewTarget` 자리). `MeshComponent::setFirstPersonViewOnObject` 가 게임 스레드의 틱 밖에서 낸다.
+         * @details 메시 컴포넌트는 내는 쪽이 직접 맞추므로 메시가 아닌 것을 함께 바꾸는 컴포넌트(외형의 머리 칸 부품)만 듣는다. 같은 값이 다시 올 수 있다.
+         */
+        MulticastDelegate<void( const bool& )> _firstPersonViewChanged;
 
         /**
          * @brief @p listener 의 멤버 함수 @p Method 를 소유 오브젝트의 사건 @p pEvent 에 겁니다. 돌려받은 구독을 @p listener 의 멤버로 듭니다.

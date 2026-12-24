@@ -38,6 +38,7 @@
 #include <Jolt/Physics/Constraints/DistanceConstraint.h>
 #include <Jolt/Physics/Constraints/FixedConstraint.h>
 #include <Jolt/Physics/Constraints/HingeConstraint.h>
+#include <Jolt/Physics/Constraints/PulleyConstraint.h>
 #include <Jolt/Physics/Constraints/SliderConstraint.h>
 #include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
 #include <Jolt/Physics/StateRecorderImpl.h>
@@ -322,6 +323,25 @@ namespace sw
                         pConstraint = bodyInterface.CreateConstraint( &settings, bodyIDA, bodyIDB );
                         break;
                     }
+                    case PhysicsJointType::Pulley:
+                    {
+                        JPH::PulleyConstraintSettings settings;
+                        settings.SetEmbedded();
+                        settings.mBodyPoint1  = anchor;
+                        settings.mBodyPoint2  = JoltUtil::toJolt( desc._anchorB );
+                        settings.mFixedPoint1 = JoltUtil::toJolt( desc._fixedPointA );
+                        settings.mFixedPoint2 = JoltUtil::toJolt( desc._fixedPointB );
+                        // 로프는 당기기만 한다(느슨해지면 힘이 없다). 기본 최대 길이 -1 은 지을 때 길이다.
+                        settings.mMinLength = 0.0f;
+                        settings.mMaxLength = -1.0f;
+                        if ( desc._bLimitsEnabled )
+                        {
+                            settings.mMinLength = desc._minLimit;
+                            settings.mMaxLength = desc._maxLimit;
+                        }
+                        pConstraint = bodyInterface.CreateConstraint( &settings, bodyIDA, bodyIDB );
+                        break;
+                    }
                 }
                 return pConstraint;
             }
@@ -449,11 +469,12 @@ namespace sw
         , _characterMoveDeltaTime{ 0.0f }
         , _characterMoveChunkCount{ 0 }
         , _characterMoveSequence{ 0 }
-        , _vehicles{ _system }
+        , _vehicles{ _system, _mapSurfaceVelocity }
         , _softBodies{ _system, _tempAllocator }
         , _shapes{}
         , _listBodyIDEntry{}
         , _pairFilter{}
+        , _mapSurfaceVelocity{}
         , _contactTracker{}
         , _listContactEvent{}
         , _reportMutex{}
@@ -1046,6 +1067,10 @@ namespace sw
         const span<const PhysicsBodyHandle> destroyed{ listDestroyed.data(), listDestroyed.size() };
         _contactTracker.removeBodies( destroyed );
         _pairFilter.removeBodies( destroyed );
+        for ( const PhysicsBodyHandle& body : destroyed )
+        {
+            _mapSurfaceVelocity.erase( body.packed() );
+        }
     }
 
     uint32 JoltPhysicsScene::getBodyCount() const
@@ -1158,6 +1183,14 @@ namespace sw
         const BodyRecord* pRecord = findBody( body );
         if ( pRecord != nullptr )
             _system.GetBodyInterface().SetLinearVelocity( pRecord->_bodyID, JoltUtil::toJolt( velocity ) );
+    }
+
+    void JoltPhysicsScene::setBodySurfaceVelocity( PhysicsBodyHandle body, const float3& velocity )
+    {
+        if ( findBody( body ) != nullptr && velocity.getLengthSquared() > 0.0f )
+            _mapSurfaceVelocity[body.packed()] = velocity;
+        else
+            _mapSurfaceVelocity.erase( body.packed() );
     }
 
     float3 JoltPhysicsScene::getAngularVelocity( PhysicsBodyHandle body ) const
@@ -1538,6 +1571,16 @@ namespace sw
 
         const PhysicsBodyHandle handleA = PhysicsBodyHandle::fromPacked( bodyA.GetUserData() );
         const PhysicsBodyHandle handleB = PhysicsBodyHandle::fromPacked( bodyB.GetUserData() );
+        // 컨베이어: 접촉 설정은 접촉마다 새로 오므로 아래의 이른 반환보다 앞에서 정한다. 상대 면 속도는 B − A 다.
+        // 출처: https://github.com/jrouwe/JoltPhysics/blob/v5.6.0/Samples/Tests/General/ConveyorBeltTest.cpp
+        if ( _mapSurfaceVelocity.empty() == false )
+        {
+            const auto   foundA                       = _mapSurfaceVelocity.find( handleA.packed() );
+            const auto   foundB                       = _mapSurfaceVelocity.find( handleB.packed() );
+            const float3 velocityA                    = foundA != _mapSurfaceVelocity.end() ? foundA->second : float3{};
+            const float3 velocityB                    = foundB != _mapSurfaceVelocity.end() ? foundB->second : float3{};
+            ioSettings.mRelativeLinearSurfaceVelocity = JoltUtil::toJolt( velocityB - velocityA );
+        }
         // 유지 값은 유지를 내는 쌍만 쓴다 — 나머지는 충격량 어림과 전역 잠금을 건너뛴다(감사 S-1). 추적기는 step 사이에만 쓰여 잡 스레드가 함께 읽어도 된다.
         if ( kind == 1 && _contactTracker.isStayReported( handleA, handleB ) == false )
             return;
@@ -2686,6 +2729,10 @@ namespace sw
                     pointB = positionB + float3::transform( pRecord->_anchorB, rotationB );
                 return float3::getDistance( pointA, pointB );
             }
+            case PhysicsJointType::Pulley:
+            {
+                return static_cast<const JPH::PulleyConstraint*>( pRecord->_pConstraint.GetPtr() )->GetCurrentLength();
+            }
             case PhysicsJointType::Fixed:
             case PhysicsJointType::Cone:
             {
@@ -2693,6 +2740,21 @@ namespace sw
             }
         }
         return 0.0f;
+    }
+
+    void JoltPhysicsScene::setPulleyLength( PhysicsJointHandle joint, float32 maxLength )
+    {
+        JointRecord* pRecord = _joints.find( joint.getSlot() );
+        const bool   bPulley = pRecord != nullptr && pRecord->_pConstraint != nullptr && pRecord->_type == PhysicsJointType::Pulley;
+        if ( bPulley == false )
+            return;
+        JPH::PulleyConstraint& pulley = *static_cast<JPH::PulleyConstraint*>( pRecord->_pConstraint.GetPtr() );
+        const float32          length = MathUtil::max( maxLength, 0.0f );
+        if ( MathUtil::isFinite( length ) == false || pulley.GetMaxLength() == length )
+            return;
+        pulley.SetLength( MathUtil::min( pulley.GetMinLength(), length ), length );
+        wakeBody( pRecord->_bodyA );
+        wakeBody( pRecord->_bodyB );
     }
 
     // --- 캐릭터 -----------------------------------------------------------------------------------------------------------

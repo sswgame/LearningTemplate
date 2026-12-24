@@ -28,6 +28,7 @@ namespace sw
         float32  _density{ 0.0f };           ///< 상자 바닥의 소멸 계수(1/m)
         float32  _heightFalloff{ 0.0f };     ///< 바닥에서 위로 밀도가 줄어드는 빠르기(1/m, 0 이면 상자 안이 고르다)
         float32  _height{ 1.0f };            ///< 상자의 월드 높이(m — 로컬 Y 축의 길이)
+        uint8    _bSmoke{ SW_FALSE };        ///< 연막(`SmokeCloudComponent`) — 상자에 내접한 타원체이고 구멍이 걷어 낸다
     };
 
     /**
@@ -48,7 +49,7 @@ namespace sw
         ~LocalFogVolumeComponent() override = default;
 
         /** @brief 그리기 값을 채웁니다(게임 스레드 — 패킷 수집). */
-        void writeDrawData( LocalFogVolumeDrawData& outData ) const;
+        virtual void writeDrawData( LocalFogVolumeDrawData& outData ) const;
 
     private:
         PROPERTY( Category = "Fog", DisplayName = "Color", Tooltip = "Color the fog scatters (alpha unused)" )

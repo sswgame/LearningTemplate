@@ -94,6 +94,8 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 초점 · 블렌드 스택 · 충격 · 포토 모드의 자리를 옮깁니다 — 화면이 옛 원점에서 감쇠로 끌려오지 않게. */
         void onWorldOriginShifted( const float3& delta ) override;
+        /** @brief 따라가는 대상(그룹이 아닌 하나)이 링크를 넘었으면 카메라도 함께 넘기고, 그 순간이동을 다음 틱이 다시 다루지 않게 합니다. */
+        void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
 
         /** @brief 프리셋을 카탈로그의 블렌드로 켭니다. 없는 id 면 false 입니다. */
         [[nodiscard]] bool activatePreset( const hashed_string& id );
@@ -278,6 +280,8 @@ namespace sw
         void releaseOcclusion();
         /** @brief 시작 프리셋을 고릅니다. 순환 액션이 있으면 플레이어가 고른 프리셋(카탈로그에 있을 때), 아니면 `_initialPreset`, 그것도 아니면 첫 프리셋을 씁니다. */
         hashed_string resolveStartPreset() const;
+        /** @brief 대상에게 1인칭(머리를 주 화면에서 감춤)을 알립니다. 앞 대상에게는 되돌립니다. 빈 핸들이면 되돌리기만 합니다. 틱 밖에서만 부릅니다. */
+        void setHeadHiddenTarget( const GameObjectHandle& target );
 
     private:
         PROPERTY( Category = "Camera", DisplayName = "Presets", Tooltip = "Camera preset XML (<CameraPresetCatalog>)" )
@@ -364,6 +368,8 @@ namespace sw
         vector<hashed_string> _listHeldContext; ///< 이번 프레임 액션을 누르고 있는 상황
         PROPERTY( Transient )
         vector<hashed_string> _listActiveContext; ///< 켠 상황 + 누른 상황을 합치는 자리(`refreshContextPreset` 이 프레임마다 새로 할당하지 않게 다시 쓴다)
+        PROPERTY( Transient )
+        GameObjectHandle _headHiddenTarget; ///< 머리를 감추게 한 대상(`setHeadHiddenTarget`)
         PROPERTY( Transient )
         GameObjectHandle _teleportTarget; ///< `_targetTeleport` 이 마지막에 본 대상
         PROPERTY( Transient )

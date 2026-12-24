@@ -36,6 +36,7 @@ namespace sw
         Angular _torque{};
         Vector  _linearVelocity{};
         Angular _angularVelocity{};
+        Vector  _surfaceVelocity{}; ///< 이번 프레임에 쌓인 면 속도(컨베이어). 힘처럼 한 프레임짜리다
         bool    _bSetLinearVelocity{ false };
         bool    _bSetAngularVelocity{ false };
         bool    _bWake{ false };
@@ -184,8 +185,10 @@ namespace sw
         float32            _pendingMoveScale{ 1.0f };  ///< 이번 프레임에 받은 이동 계수의 최솟값
         float32            _pendingJumpSpeed{ 0.0f };  ///< 0 이 아니면 다음 스텝에 준다
         float3             _pendingClimbVelocity{};    ///< 이번 게임 프레임의 오르기 속도(`_bPendingClimb` 일 때)
+        float3             _pendingDriveVelocity{};    ///< 이번 게임 프레임의 이동기 지정 속도(`_bPendingDrive` 일 때)
         float32            _verticalMoveSpeed{ 0.0f }; ///< 헤엄칠 때 위아래로 가려는 속도 — 다시 부를 때까지 유지한다
         bool               _bPendingClimb{ false };
+        bool               _bPendingDrive{ false };
         bool               _bPendingStop{ false };
 
         /** @brief 대기(충격 · 루트 모션 · 필드 · 오르기 · 멈춤)만 버리고 유지하는 요청(이동 · 헤엄 세로 속도)은 남깁니다. */
@@ -201,14 +204,15 @@ namespace sw
     /** @struct CharacterCommand2D @brief 2D 캐릭터 컨트롤러가 다음 물리 프레임에 받을 입력입니다(이동 요청 · 점프 · 오르기 대기 — `CharacterCommand3D` 와 같은 계약). */
     struct CharacterCommand2D
     {
-        float2  _pendingClimbVelocity{};   ///< 이번 게임 프레임의 오르기 속도(`_bPendingClimb` 일 때)
-        float2  _pendingLaunch{};          ///< 0 이 아니면 다음 스텝에 쏜다(`launch`)
-        float32 _moveVelocity{ 0.0f };     ///< 요청된 수평 속도 — 다시 부를 때까지 유지한다
-        float32 _pendingJumpSpeed{ 0.0f }; ///< 0 이 아니면 다음 스텝에 준다
+        float2  _pendingClimbVelocity{};         ///< 이번 게임 프레임의 오르기 속도(`_bPendingClimb` 일 때)
+        float2  _pendingLaunch{};                ///< 0 이 아니면 다음 스텝에 쏜다(`launch`)
+        float32 _moveVelocity{ 0.0f };           ///< 요청된 수평 속도 — 다시 부를 때까지 유지한다
+        float32 _pendingJumpSpeed{ 0.0f };       ///< 0 이 아니면 다음 스텝에 준다
+        float32 _pendingSurfaceVelocity{ 0.0f }; ///< 이번 게임 프레임에 쌓인 수평 면 속도(컨베이어)
         bool    _bPendingClimb{ false };
         bool    _bPendingStop{ false };
 
-        /** @brief 대기(점프 · 발사 · 오르기 · 멈춤)만 버리고 이동 요청은 남깁니다(`CharacterCommand3D::discardPending` 과 같은 계약). */
+        /** @brief 대기(점프 · 발사 · 오르기 · 면 속도 · 멈춤)만 버리고 이동 요청은 남깁니다(`CharacterCommand3D::discardPending` 과 같은 계약). */
         void discardPending()
         {
             CharacterCommand2D kept{};

@@ -13,6 +13,7 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -21,12 +22,14 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/EquipmentCondition.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class XMLNode;
+    struct AbilityEffectDef;
 
     /**
      * @struct ItemFragmentRegistration
@@ -114,6 +117,55 @@ namespace sw
         string _bodyShape{}; ///< 몸 이름 목록 글이라 카탈로그가 손으로 푼다
     };
 
+    /** @brief 강화에 실패했을 때 장비 개체에 일어나는 일입니다. */
+    ENUM()
+    enum class EnhanceFailResult : uint8
+    {
+        Keep,      ///< 재료 · 비용만 잃는다
+        Downgrade, ///< 한 단계 내려간다
+        Destroy    ///< 장비가 사라진다(끼운 것은 가방으로 돌아온다)
+    };
+
+    /** @brief 강화 한 단계(`<Level success gold fail><Stats/><Material item count/><Salvage item count/></Level>`)입니다. N 번째 줄이 +N 이다. */
+    REFLECT()
+    struct SW_GAME_API EnhanceLevelDef
+    {
+        REFLECT_BODY();
+
+        StatBlock     _stats{};     ///< 이 단계 장비가 더 갖는 능력치(누적이 아니라 이 단계의 전체 값)
+        ItemStackList _materials{}; ///< 이 단계로 올리는 데 드는 재료
+        ItemStackList _salvage{};   ///< 이 단계 장비를 분해하면 아이템의 분해 결과에 더 나오는 것
+        PROPERTY( Required, Min = 0.0, Max = 1.0 )
+        float32 _success{ 0.0f };
+        PROPERTY()
+        EnhanceFailResult _fail{ EnhanceFailResult::Keep };
+        PROPERTY( Min = 0 )
+        int32 _gold{ 0 }; ///< 게임 안 통화(`Wallet::getDefaultCurrency`) 비용. 유료 재화와 잇지 않는다
+    };
+
+    /** @brief 강화 표(`<EnhanceTable id><Level/>…</EnhanceTable>`)입니다. 아이템의 `enhance` 가 가리킨다. */
+    REFLECT()
+    struct SW_GAME_API EnhanceTableDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string           _id{};
+        vector<EnhanceLevelDef> _listLevel{};
+    };
+
+    /** @brief 장비 능력치 이름과 어빌리티 어트리뷰트의 대응(`<StatAttribute id="armor" attribute="Armor"/>`)입니다. 낀 장비의 합이 그 어트리뷰트에 더해진다. */
+    REFLECT()
+    struct SW_GAME_API ItemStatAttributeDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{}; ///< `<Stats>` 의 능력치 이름
+        PROPERTY( Required )
+        hashed_string _attribute{};
+    };
+
     /** @brief 아이템 한 종류입니다. 분류, 장비 슬롯, 태그는 문자열 id 이므로 장르마다 자유롭게 정합니다. */
     REFLECT()
     struct SW_GAME_API ItemDef
@@ -127,7 +179,7 @@ namespace sw
         PROPERTY( Name = "slot" )
         hashed_string _equipSlot{}; ///< 낄 수 있는 슬롯 종류("Head", "Ring"). 비어 있으면 장비가 아니다
         PROPERTY()
-        hashed_string _useEffect{}; ///< 쓰면 적용할 효과 id(어빌리티 카탈로그의 이펙트). 게임이 연결한다
+        CatalogKey<AbilityEffectDef> _useEffect{}; ///< 쓰면 쓴 캐릭터에 거는 어빌리티 카탈로그의 이펙트(`CharacterEquipmentComponent`)
         PROPERTY( Name = "visual" )
         hashed_string _visualID{}; ///< 아이템 외형 id(`ItemVisualCatalog`). 게임플레이 정의와 따로 둔 외형이며, 비어 있으면 보이지 않는다
         PROPERTY()
@@ -149,9 +201,20 @@ namespace sw
         PROPERTY()
         int32 _rarity{ 0 };
         PROPERTY()
-        EquipBreakPolicy           _breakPolicy{ EquipBreakPolicy::UnequipTogether }; ///< 조건이 깨질 때
-        vector<ItemFragmentSlot>   _listFragment{};                                   ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
-        vector<ItemOpaqueFragment> _listOpaqueFragment{};                             ///< 키트가 올라오지 않아 읽지 못한 조각의 원문
+        EquipBreakPolicy _breakPolicy{ EquipBreakPolicy::UnequipTogether }; ///< 조건이 깨질 때
+        PROPERTY( Name = "wornEffects" )
+        vector<CatalogKey<AbilityEffectDef>> _listWornEffect{}; ///< 낀 동안 거는 지속 이펙트(버프 · `<GrantAbility>`). 끼운 아이템(보석 · 룬)의 것은 그것을 담은 장비를 낀 동안 걸린다
+        PROPERTY( Name = "sockets" )
+        vector<hashed_string> _listSocket{}; ///< 장비의 어빌리티 칸 종류(칸 번호 순서). 같은 `socketKind` 의 아이템만 끼운다
+        PROPERTY()
+        hashed_string _socketKind{}; ///< 칸에 끼우는 아이템(보석 · 룬 · 전기)의 종류
+        PROPERTY( Name = "enhance" )
+        hashed_string _enhanceTableID{}; ///< 강화 표(`<EnhanceTable>`). 비면 강화할 수 없다
+        PROPERTY( Name = "bound" )
+        bool                       _bBound{ false };      ///< 귀속. 버리거나 거래할 수 없다
+        ItemStackList              _salvage{};            ///< 분해하면 나오는 재료(`<Salvage item count/>`). 없으면 분해할 수 없다
+        vector<ItemFragmentSlot>   _listFragment{};       ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
+        vector<ItemOpaqueFragment> _listOpaqueFragment{}; ///< 키트가 올라오지 않아 읽지 못한 조각의 원문
 
         /** @brief @p TFragment 조각입니다. 붙어 있지 않으면 nullptr 입니다. */
         template <typename TFragment>
@@ -168,6 +231,8 @@ namespace sw
         bool hasTagUnder( TagID parentTag ) const;
         bool hasEquipConditions() const { return _listEquipCondition.empty() == false; }
         bool isEquipment() const { return _equipSlot.empty() == false; }
+        /** @brief 이 장비의 어빌리티 칸 @p socket 에 @p socketed 를 끼울 수 있는 종류인지입니다. */
+        bool canSocket( int32 socket, const ItemDef& socketed ) const;
     };
 } // namespace sw
 
@@ -195,6 +260,12 @@ namespace sw
 
         /** @brief 겹침 수입니다. 알 수 없는 아이템은 1 입니다. */
         int32 getMaxStack( const hashed_string& id ) const;
+        /** @brief 귀속(`ItemDef::_bBound`)인지입니다. 버림 · 거래 · 택배 · 노점처럼 물건이 주인을 떠나는 길은 이것을 봅니다. 알 수 없는 아이템은 false 입니다. */
+        bool isBound( const hashed_string& id ) const
+        {
+            const ItemDef* pDef = find( id );
+            return pDef != nullptr && pDef->_bBound;
+        }
         /** @brief 아이템 @p id 의 @p TFragment 조각입니다. 아이템이 없거나 조각이 없으면 nullptr 입니다. */
         template <typename TFragment>
         const TFragment* findFragment( const hashed_string& id ) const
@@ -205,10 +276,22 @@ namespace sw
         /** @brief 기반 `GridInventory` 에 넘길 모양 조회입니다(`GridShape` 조각, 없으면 1x1 · 겹침은 `_maxStack`). 이 카탈로그를 빌리므로 가방보다 오래 살아야 합니다. */
         GridInventory::ShapeDelegate makeShapeLookup() const;
 
+        /** @brief @p def 의 강화 표가 가진 단계 수입니다. 표가 없으면 0 입니다. */
+        int32 countEnhanceLevels( const ItemDef& def ) const;
+        /** @brief 강화 단계 @p level(+1 부터)의 줄입니다. 0 이하 · 표 없음 · 표를 넘는 단계면 nullptr 입니다. */
+        const EnhanceLevelDef* findEnhanceLevel( const ItemDef& def, int32 level ) const;
+        /** @brief 능력치 → 어트리뷰트 대응 목록입니다. */
+        const vector<ItemStatAttributeDef>& getStatAttributes() const { return _statAttributeCatalog.getAll(); }
+
     private:
         static constexpr const utf8* kXMLRootName = "ItemCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadItem( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadEnhanceTable( const XMLNode& node, ValidationContext& context );
+
+    private:
+        GameCatalog<EnhanceTableDef>      _enhanceCatalog{};
+        GameCatalog<ItemStatAttributeDef> _statAttributeCatalog{};
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ItemCatalog>::acquire` 로 한 벌을 받습니다. */

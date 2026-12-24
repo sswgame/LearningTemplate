@@ -21,6 +21,7 @@
 namespace sw
 {
     struct AABB;
+    class GameObject;
 } // namespace sw
 
 namespace sw::editor
@@ -53,6 +54,11 @@ namespace sw::editor
         PhysicsShape,
         NavMesh,
         DebugDraw,
+        Bone,
+        Socket,
+        AISense,
+        AIPath,
+        AIState,
     };
 
     /** @brief 월드 선분 하나입니다. */
@@ -132,6 +138,11 @@ namespace sw::editor
         void addBox( const AABB& box, const EditorVisualizerLine& prototype );
         /** @brief 닫힌 꺾은선(마지막 점에서 첫 점으로 잇는다)을 더합니다. */
         void addLoop( const float3* pArrPoint, uint32 pointCount, const EditorVisualizerLine& prototype );
+        /**
+         * @brief 골격 · AI 같은 대상별 디버그 그림이 @p object 를 그릴지입니다. 숨긴 오브젝트는 빼고, "선택만"(`args._bSelectedOnly`)이면 선택한 것만 남깁니다.
+         * @param pLogicOwner 그림을 내는 쪽이 따로 있으면(AI 조종자 오브젝트) 그것을 선택해도 그립니다.
+         */
+        static bool isDebugTarget( const EditorViewportVisualizerArgs& args, const GameObject& object, const GameObject* pLogicOwner = nullptr );
         /** @brief 비운 뒤 켜진 시각화의 모으기 함수(`EditorVisualizerRegistration::_pGather`)를 차례로 불러 채웁니다(메인 스레드, 씬을 읽는다). */
         void gatherAll( const EditorViewportVisualizerArgs& args, const EditorVisualizerToggles& toggles );
     };

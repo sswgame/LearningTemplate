@@ -293,14 +293,64 @@ namespace sw
         }
     }
 
-    void SkillTreeState::collectAbilities( vector<hashed_string>& outListAbility ) const
+    void SkillTreeState::collectAbilities( vector<SkillRank>& outListAbility ) const
     {
         outListAbility.clear();
         for ( size_t index = 0; index < _listRank.size(); ++index )
         {
-            if ( _listRank[index] > 0 && _pTree->_listSkill[index]._ability.empty() == false )
-                outListAbility.push_back( _pTree->_listSkill[index]._ability );
+            const hashed_string abilityID = _pTree->_listSkill[index]._ability;
+            if ( _listRank[index] <= 0 || abilityID.empty() )
+                continue;
+            SkillRank* const pFound = VectorUtil::findBy<&SkillRank::_id>( outListAbility, abilityID );
+            if ( pFound != nullptr )
+                pFound->_rank += _listRank[index];
+            else
+                outListAbility.push_back( SkillRank{ abilityID, _listRank[index] } );
         }
+    }
+
+    void SkillTreeState::captureRankList( vector<SkillRank>& outListRank ) const
+    {
+        outListRank.clear();
+        for ( size_t index = 0; index < _listRank.size(); ++index )
+        {
+            if ( _listRank[index] > 0 )
+                outListRank.push_back( SkillRank{ _pTree->_listSkill[index]._id, _listRank[index] } );
+        }
+    }
+
+    bool SkillTreeState::restoreRankList( const vector<SkillRank>& listRank, int32 points, int32 characterLevel )
+    {
+        // 배우는 순서는 저장하지 않는다 — 규칙이 여는 것부터 더 배울 수 없을 때까지 돌고, 남으면 닿을 수 없는 배치다. 점수는 넉넉히 주고 끝에 저장값으로 둔다.
+        SkillTreeState restored;
+        restored.initialize( _pTree );
+        int32 totalRank = 0;
+        for ( const SkillRank& saved : listRank )
+        {
+            const optional<int32> index = restored.findIndex( saved._id );
+            if ( index.has_value() == false || saved._rank > _pTree->_listSkill[static_cast<size_t>( *index )]._maxRank )
+                return false;
+            restored._points += saved._rank * _pTree->_listSkill[static_cast<size_t>( *index )]._cost;
+            totalRank += saved._rank;
+        }
+        bool bLearned = true;
+        while ( bLearned )
+        {
+            bLearned = false;
+            for ( const SkillRank& saved : listRank )
+            {
+                if ( restored.getRank( saved._id ) < saved._rank && restored.rankUp( saved._id, characterLevel ) == SkillResult::Ok )
+                {
+                    bLearned = true;
+                    --totalRank;
+                }
+            }
+        }
+        if ( totalRank != 0 )
+            return false;
+        restored._points = points;
+        *this            = std::move( restored );
+        return true;
     }
 } // namespace sw
 

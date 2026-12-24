@@ -118,7 +118,7 @@ namespace sw
 
     float4 FrameFog::makeTemporalParams( bool bHistoryReadable ) const
     {
-        return float4{ bHistoryReadable ? _historyWeight : 0.0f, static_cast<float32>( _shadowSampleCount ), static_cast<float32>( _localVolumeCount ), 0.0f };
+        return float4{ bHistoryReadable ? _historyWeight : 0.0f, static_cast<float32>( _shadowSampleCount ), static_cast<float32>( _localVolumeCount ), static_cast<float32>( _smokeHoleCount ) };
     }
 
     float4 FrameFog::makeDebugParams( bool bVolume, const RenderDiagnosticsPolicy& policy )

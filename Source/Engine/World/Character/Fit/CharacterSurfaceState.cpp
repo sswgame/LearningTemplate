@@ -50,6 +50,21 @@ namespace sw
             else
                 _listChannel.push_back( channel );
         }
+        // 마스크 채널은 RGBA 텍스처의 칸을 나눠 쓴다 — 칸이 겹치거나 해상도가 다르면 담을 수 없다.
+        uint32 usedSlots  = 0;
+        uint16 resolution = 0;
+        for ( const SurfaceChannelDef& channel : _listChannel )
+        {
+            if ( channel._maskResolution == 0 )
+                continue;
+            const uint32 slotBit = 1u << channel._maskSlot;
+            if ( ( usedSlots & slotBit ) != 0 )
+                reader.addError( "Character.SurfaceChannelSlot", root, "channel '%#' repeats mask slot %#", channel._name.c_str(), static_cast<uint32>( channel._maskSlot ) );
+            if ( resolution != 0 && channel._maskResolution != resolution )
+                reader.addError( "Character.SurfaceChannelResolution", root, "channel '%#' needs the same maskResolution as the other mask channels", channel._name.c_str() );
+            usedSlots |= slotBit;
+            resolution = channel._maskResolution;
+        }
     }
 
     void SurfaceChannelTable::addChannel( const SurfaceChannelDef& channel )
@@ -143,6 +158,18 @@ namespace sw
         const int32 texelX   = MathUtil::floorToIntClamped<int32>( MathUtil::saturate( uv._x ) * _resolution, 0, maxTexel );
         const int32 texelY   = MathUtil::floorToIntClamped<int32>( MathUtil::saturate( uv._y ) * _resolution, 0, maxTexel );
         return _listTexel[GridTopology( maxTexel + 1, maxTexel + 1 ).toOffset( texelX, texelY )];
+    }
+
+    float32 SurfaceMask::computeCoverage( float32 threshold ) const
+    {
+        if ( _listTexel.empty() )
+            return 0.0f;
+        size_t count = 0;
+        for ( const float32 texel : _listTexel )
+        {
+            count += texel >= threshold ? 1u : 0u;
+        }
+        return static_cast<float32>( count ) / static_cast<float32>( _listTexel.size() );
     }
 
     void SurfaceMask::decay( float32 amount )
@@ -340,7 +367,25 @@ namespace sw
         {
             maxValue = MathUtil::max( maxValue, _listRegionValue[region * _listChannel.size() + *channelIndex] );
         }
+        // 영역 없이 칠한 자리(체액 줄기 · 탄착)는 마스크에만 있다.
+        for ( uint32 part = 0; part < _partCount; ++part )
+        {
+            maxValue = MathUtil::max( maxValue, _listMask[part * _listChannel.size() + *channelIndex].getPeakValue() );
+        }
         return maxValue;
+    }
+
+    float32 CharacterSurfaceState::computeFloorValue( const hashed_string& channel ) const
+    {
+        const optional<size_t> channelIndex = findChannelIndex( channel );
+        if ( channelIndex.has_value() == false || _regionCount == 0 )
+            return 0.0f;
+        float32 floorValue = MathUtil::kMaxFloat;
+        for ( uint32 region = 0; region < _regionCount; ++region )
+        {
+            floorValue = MathUtil::min( floorValue, _listRegionValue[region * _listChannel.size() + *channelIndex] );
+        }
+        return floorValue;
     }
 } // namespace sw
 

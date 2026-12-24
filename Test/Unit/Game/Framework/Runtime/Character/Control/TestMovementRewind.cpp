@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
@@ -17,6 +18,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestMovementRewind )
 
@@ -76,7 +78,8 @@ namespace
                                  left._motion._fieldVelocity == right._motion._fieldVelocity && left._motion._airVelocity == right._motion._airVelocity &&
                                  left._motion._verticalSpeed == right._motion._verticalSpeed && left._motion._movementMode == right._motion._movementMode &&
                                  left._motion._bGrounded == right._motion._bGrounded;
-            return bMotion && left._velocity == right._velocity && left._climbReleaseLeft._remaining == right._climbReleaseLeft._remaining && left._facingYaw == right._facingYaw && left._bClimbing == right._bClimbing;
+            const bool bTraversal = left._traversal._mode == right._traversal._mode && left._traversal._velocity == right._traversal._velocity && left._traversal._anchor == right._traversal._anchor;
+            return bMotion && bTraversal && left._velocity == right._velocity && left._climbReleaseLeft._remaining == right._climbReleaseLeft._remaining && left._facingYaw == right._facingYaw;
         }
     };
 } // namespace
@@ -185,6 +188,38 @@ SW_TEST_CASE( MovementRewindTest, FixedStepsLeaveANetDrivenBodyAlone )
     world._manager.update( GameSeconds{ TestMovementRewindWorld::kFrame } );
     SW_EXPECT_NEAR( 2.0f, world._pMovement->getState()._motion._position._x, 1.0e-4f );
     SW_EXPECT_NEAR( 4.0f, world._pMovement->getState()._motion._position._y, 1.0e-4f );
+}
+
+/** @brief [MovementRewindTest] 90도 돌아간 링크를 넘으면 속도 · 몸 요 · 조종 요가 함께 돌고, 캐릭터의 보간 두 자리가 도착점이다(입구에서 끌려오지 않는다) */
+SW_TEST_CASE( MovementRewindTest, LinkTraversalKeepsMomentumAndResetsInterpolation )
+{
+    TestMovementRewindWorld world;
+    world.build();
+    CharacterMoveState state          = world._pMovement->getState();
+    state._velocity                   = float3{ 0.0f, 0.0f, 3.0f };
+    state._motion._walkVelocity       = float3{ 0.0f, 0.0f, 3.0f };
+    state._facingYaw                  = 0.0f;
+    world._pMovement->setState( state );
+    const float3             from = world._pMovement->getState()._motion._position;
+    const SceneLinkTransform link = SceneLinkTransform::make( from, quaternion::makeFromYawPitchRoll( MathUtil::kPi, 0.0f, 0.0f ), float3{ -8.0f, 1.0f, -8.0f },
+                                                              quaternion::makeFromYawPitchRoll( MathUtil::kHalfPi, 0.0f, 0.0f ), true );
+
+    GameObject& walker = world._pController->getOwner();
+    world._manager.traverseLink( walker, link );
+
+    const CharacterMoveState after = world._pMovement->getState();
+    SW_EXPECT_NEAR( 3.0f, after._velocity._x, 1.0e-3f );
+    SW_EXPECT_NEAR( 0.0f, after._velocity._z, 1.0e-3f );
+    SW_EXPECT_NEAR( 3.0f, after._motion._walkVelocity._x, 1.0e-3f );
+    SW_EXPECT_NEAR( MathUtil::kHalfPi, after._facingYaw, 1.0e-3f );
+    SW_EXPECT_NEAR( -8.0f, after._motion._position._x, 1.0e-3f );
+    SW_EXPECT_NEAR( -8.0f, after._motion._position._z, 1.0e-3f );
+    const float3& previous = test::ReflectedFieldRead::readReference<float3>( *world._pController, "_previousPosition" );
+    SW_EXPECT_NEAR( -8.0f, previous._x, 1.0e-3f );
+    SW_EXPECT_NEAR( -8.0f, previous._z, 1.0e-3f );
+
+    world._manager.update( GameSeconds{ TestMovementRewindWorld::kFrame } ); // 조종 시스템이 시선 요청을 폰에 넣는다
+    SW_EXPECT_NEAR( MathUtil::kHalfPi, walker.getComponent<PawnComponent>()->getIntent()._controlYaw, 1.0e-2f );
 }
 
 SW_TEST_FILE_END()

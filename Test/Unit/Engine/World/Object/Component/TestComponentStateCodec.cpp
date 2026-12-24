@@ -2,6 +2,7 @@
 // 코드가 붙인 컴포넌트의 상태는 같은 차례로 다시 세운 오브젝트에서 짝을 찾는다.
 #include "pch.h"
 
+#include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
 #include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
@@ -25,43 +26,50 @@ namespace
     {
         static constexpr const utf8* kProbeName = "ComponentStateCodecTestProbe";
 
-        static bool                write( Component& /*component*/, vector<uint8>& outBytes )
+        static bool                write( Component& /*component*/, vector<uint8>& outBytes, vector<uint64>* /*pObjectIDRecord*/ )
         {
             outBytes.clear();
             return true;
         }
-        static void                restore( Component& /*component*/, vector<uint8>&& /*bytes*/ ) {}
+        static void                restore( Component& /*component*/, vector<uint8>&& /*bytes*/, const shared_ptr<const ObjectIDRemap>& /*pRemap*/ ) {}
         static ComponentStateCodec makeCodec() { return ComponentStateCodec{ kProbeName, &SceneComponent::StaticType, &write, &restore }; }
 
         /** @brief 길이 한도를 넘어 쓰지 못한 코덱을 흉내 냅니다(`ComponentStateCodec::_pWrite` 의 false). */
-        static bool writeFailing( Component& /*component*/, vector<uint8>& outBytes )
+        static bool writeFailing( Component& /*component*/, vector<uint8>& outBytes, vector<uint64>* /*pObjectIDRecord*/ )
         {
             outBytes.clear();
             return false;
         }
 
         /** @brief `_value` 를 한 바이트로 싣습니다. */
-        static bool writeValue( Component& component, vector<uint8>& outBytes )
+        static bool writeValue( Component& component, vector<uint8>& outBytes, vector<uint64>* /*pObjectIDRecord*/ )
         {
             outBytes.assign( 1, static_cast<uint8>( static_cast<HandleTargetTestComponent&>( component )._value ) );
             return true;
         }
-        static void restoreValue( Component& component, vector<uint8>&& bytes )
+        static void restoreValue( Component& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& /*pRemap*/ )
         {
             if ( bytes.empty() == false )
                 static_cast<HandleTargetTestComponent&>( component )._value = bytes[0];
         }
 
         /** @brief `SpawnInitTestComponent::_value` 를 한 바이트로 싣습니다. */
-        static bool writeSpawnValue( Component& component, vector<uint8>& outBytes )
+        static bool writeSpawnValue( Component& component, vector<uint8>& outBytes, vector<uint64>* /*pObjectIDRecord*/ )
         {
             outBytes.assign( 1, static_cast<uint8>( static_cast<SpawnInitTestComponent&>( component )._value ) );
             return true;
         }
-        static void restoreSpawnValue( Component& component, vector<uint8>&& bytes )
+        static void restoreSpawnValue( Component& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& /*pRemap*/ )
         {
             if ( bytes.empty() == false )
                 static_cast<SpawnInitTestComponent&>( component )._value = bytes[0];
+        }
+
+        /** @brief `_value` 를 오브젝트 id 로 보고 표로 옮겨 입힙니다. */
+        static void restoreRemappedSpawnValue( Component& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap )
+        {
+            if ( bytes.empty() == false )
+                static_cast<SpawnInitTestComponent&>( component )._value = static_cast<int32>( pRemap != nullptr ? pRemap->translate( bytes[0] ) : bytes[0] );
         }
 
         /** @brief 실행 중 코드가 세우는 오브젝트(되살린 조종자 자리)입니다. 같은 형식 둘을 차례로 붙인다. */
@@ -177,6 +185,55 @@ SW_TEST_CASE( ComponentStateCodecTest, RestoredDerivedBodyKeepsItsStateThroughIt
 
     SW_EXPECT_TRUE( pValue->hasBegunPlay() );
     SW_EXPECT_EQUAL( int32{ 11 }, pValue->_value ); // 시작이 kSpawnValue 로 덮은 뒤 읽은 값으로 돌아왔다
+}
+
+/**
+ * @brief [ComponentStateCodecTest] 주인의 상태와 함께 읽은 파생 몸의 상태는, 몸이 나중에 설 때에도 오브젝트 id 표를 받는다
+ * @details 변이: 몸 상태에 표를 함께 쥐지 않으면 다른 실행에서 디렉터가 세운 적의 블랙보드가 찍을 때 id 를 읽는다.
+ */
+SW_TEST_CASE( ComponentStateCodecTest, DerivedBodyStateKeepsTheObjectIDRemap )
+{
+    const ComponentStateCodec codec{ "SpawnInitTestComponent", &SpawnInitTestComponent::StaticType, &Util::writeSpawnValue, &Util::restoreRemappedSpawnValue };
+    const Subscription        registration = ComponentStateCodec::subscribe( &codec );
+    SW_REQUIRE_TRUE( registration.isActive() );
+    const DerivedKey orderKey = DerivedKey::make( 1, 0 );
+
+    GameObjectManager saved;
+    GameObject*       pSavedOwner = saved.createGameObject( hashed_string( "Spawner" ) );
+    GameObject*       pSavedBody  = saved.createGameObject( hashed_string( "Body" ) );
+    SW_REQUIRE_NOT_NULL( pSavedOwner );
+    SW_REQUIRE_NOT_NULL( pSavedBody );
+    const HandleTargetTestComponent* pSavedSpawner = pSavedOwner->addComponent<HandleTargetTestComponent>();
+    SpawnInitTestComponent*          pSavedValue   = pSavedBody->addComponent<SpawnInitTestComponent>();
+    SW_REQUIRE_NOT_NULL( pSavedSpawner );
+    SW_REQUIRE_NOT_NULL( pSavedValue );
+    pSavedValue->_value = 11;
+    saved.mergePendingAdds();
+    pSavedSpawner->recordDerived( *pSavedBody, orderKey );
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pSavedOwner, bytes ) );
+
+    GameObjectManager manager;
+    GameObject*       pOwner = manager.createGameObject( hashed_string( "Spawner" ) );
+    SW_REQUIRE_NOT_NULL( pOwner );
+    const HandleTargetTestComponent* pSpawner = pOwner->addComponent<HandleTargetTestComponent>();
+    SW_REQUIRE_NOT_NULL( pSpawner );
+    manager.beginPlay();
+    const shared_ptr<ObjectIDRemap> pRemap = make_shared<ObjectIDRemap>();
+    pRemap->_mapObjectID.emplace( uint64{ 11 }, uint64{ 22 } );
+    ComponentStateCodec::restoreObject( *pOwner, bytes, pRemap );
+    GameObject* pBody = manager.createGameObject( hashed_string( "Body" ) );
+    SW_REQUIRE_NOT_NULL( pBody );
+    const SpawnInitTestComponent* pValue = pBody->addComponent<SpawnInitTestComponent>();
+    SW_REQUIRE_NOT_NULL( pValue );
+    pSpawner->recordDerived( *pBody, orderKey );
+    int32 passCount = 0;
+    while ( passCount < 4 && manager.dispatchPendingBeginPlay() )
+    {
+        ++passCount;
+    }
+
+    SW_EXPECT_EQUAL( int32{ 22 }, pValue->_value );
 }
 
 /**

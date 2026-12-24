@@ -6,6 +6,8 @@
 
 #include "Editor/Common/Localization/LocalizationTools.h"
 
+#include "Engine/Text/Localization/LocalizationProject.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/ScopedRefusedWrite.h"
 
@@ -38,6 +40,19 @@ SW_TEST_CASE( LocalizationToolsTest, AnUnwrittenSourceTableIsAGatherError )
     SW_REQUIRE_TRUE( FileUtil::readTextFile( tablePath, afterText ).has_value() );
     SW_EXPECT_TRUE( afterText == tableText );
     (void)FileUtil::removeFolder( folder );
+}
+
+/** @brief [LocalizationToolsTest] 대화 그래프의 증거 이름 · 설명(Localizable)도 모은다 — 빠지면 법정 기록이 번역되지 않는다 */
+SW_TEST_CASE( LocalizationToolsTest, DialogueEvidenceTextIsGathered )
+{
+    const string dialogueText = "<DialogueGraphAsset><_listEvidence><DialogueEvidence _id=\"receipt\" _name=\"Oil receipt\">"
+                                "<_listDescription><item>Sold at eleven.</item></_listDescription></DialogueEvidence></_listEvidence></DialogueGraphAsset>";
+    TextGatherer gatherer;
+    LocalizationTools::gatherAssetFile( LocalizationProject{}, gatherer, dialogueText, "game/test/court.dialogue.xml" );
+
+    SW_REQUIRE_EQUAL( size_t( 2 ), gatherer.getTexts().size() );
+    SW_EXPECT_EQUAL( string( "Oil receipt" ), gatherer.getTexts()[0]._key );
+    SW_EXPECT_EQUAL( string( "Sold at eleven." ), gatherer.getTexts()[1]._key );
 }
 
 SW_TEST_FILE_END()

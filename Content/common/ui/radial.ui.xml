@@ -1,0 +1,14 @@
+<UIDocument _schemaVersion="0">
+	<!-- 휠 화면(`RadialMenuScreen`) — 퀵슬롯 · 핑 휠. 단추는 코드가 `Ring` 에 원으로 짓는다. UI.Back(패드 B · Esc)으로 닫는다. -->
+	<UIScreenDef _defaultFocus="Wheel0" _bModal="true" />
+	<SafeZonePanel>
+		<CanvasPanel>
+			<CanvasPanel _name="Ring">
+				<_slot _anchorMin="0.5,0.5"
+				       _anchorMax="0.5,0.5"
+				       _offsetMin="-320,-260"
+				       _offsetMax="320,260" />
+			</CanvasPanel>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>

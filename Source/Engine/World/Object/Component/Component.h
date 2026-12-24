@@ -30,6 +30,7 @@ namespace sw
     class GameObjectManager;
     class Hasher;
     class SceneComponent;
+    struct SceneLinkTransform;
     class TickContext; // 틱 콜백은 참조로만 받는다 — 정의(`TickContext.h`)는 몸체를 쓰는 .cpp 가 include 한다(헤더 팬인 다이어트)
     /**
      * @enum TickGroup
@@ -586,6 +587,11 @@ namespace sw
          * @details 저장하는 자리와 데이터가 적은 자리는 절대로 두고 쓸 때 `WorldOrigin` 으로 옮긴다 — 뜬 때와 되돌릴 때의 원점이 다를 수 있다. 언리얼 `UActorComponent::ApplyWorldOffset` 자리다.
          */
         virtual void onWorldOriginShifted( const float3& /*delta*/ ) {}
+        /**
+         * @brief @p traveler 가 링크를 넘었습니다(`GameObjectManager::traverseLink`, 게임 스레드 · 틱 밖). 자리 · 회전은 이미 옮겼고, 트랜스폼 밖에 든 속도 · 시선 · 경로를 @p link 로 옮깁니다.
+         * @details 모든 컴포넌트가 받으므로 자기 일인지 @p traveler 로 가린다(카메라처럼 다른 오브젝트가 대상을 따라가는 것도 있다).
+         */
+        virtual void onLinkTraversed( const GameObject& /*traveler*/, const SceneLinkTransform& /*link*/ ) {}
 
     protected:
         /**

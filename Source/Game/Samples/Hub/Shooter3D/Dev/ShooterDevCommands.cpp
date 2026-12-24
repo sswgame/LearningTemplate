@@ -257,6 +257,22 @@ namespace sw
                 }
                 return DevCommandReply::okFormat( "cheat.shooter.projectile loaded '%#' for %# of %# player(s)", projectileID.c_str(), loadedCount, listPlayer.size() );
             }
+
+            /** @brief `cheat.shooter.attach <id>` — 슈터 플레이어의 지금 무기에 부착물을 붙입니다(부착물 시나리오). */
+            static DevCommandResult runAttach( const vector<string>& listArgument )
+            {
+                expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
+                if ( collected.has_value() == false )
+                    return DevCommandFailure::make( collected.error() );
+                const vector<ShooterPlayerComponent*> listPlayer    = std::move( *collected );
+                const hashed_string                   attachmentID  = listArgument.empty() ? hashed_string{} : hashed_string( listArgument.front() );
+                int32                                 attachedCount = 0;
+                for ( ShooterPlayerComponent* pPlayer : listPlayer )
+                {
+                    attachedCount += pPlayer->attach( attachmentID ) ? 1 : 0; // 거절한 까닭은 부착이 남겼다
+                }
+                return DevCommandReply::okFormat( "cheat.shooter.attach attached '%#' for %# of %# player(s)", attachmentID.c_str(), attachedCount, listPlayer.size() );
+            }
         };
 
         struct ShooterEffectWatchInternal
@@ -303,6 +319,8 @@ namespace sw
                     "Turn every shooter player toward a named object (plus height m), or toward the chest of the nearest enemy", &ShooterDevCommandsInternal::runAim );
     SW_DEV_COMMAND( ShooterProjectile, "cheat.shooter.projectile", "cheat.shooter.projectile [<projectile id>]",
                     "Load a projectile into the current weapon of every shooter player (no id: the weapon's own projectile)", &ShooterDevCommandsInternal::runProjectile );
+    SW_DEV_COMMAND( ShooterAttach, "cheat.shooter.attach", "cheat.shooter.attach <attachment id>", "Attach a weapon attachment to the current weapon of every shooter player",
+                    &ShooterDevCommandsInternal::runAttach );
     SW_AUTOMATION_SCENE_WATCH( shooterEffectsShowing, "Shooter.EffectsShowing", "Hit and flash spheres and tracers showing now (pool instances whose lifetime ran out are hidden)",
                                &ShooterEffectWatchInternal::readEffectsShowing, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( shooterNearestEnemyDistance, "Shooter.NearestEnemyDistance", "Distance (m) from the first shooter player's eye to the nearest enemy chest; no value without enemies",

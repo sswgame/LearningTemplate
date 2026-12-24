@@ -229,32 +229,6 @@ namespace sw
         return stun - ( _move.getTotalFrames() - _frame );
     }
 
-    GuardResult MoveTimeline::computeGuardResult( AttackHeight height, GuardStance stance, bool bUnblockable )
-    {
-        switch ( stance )
-        {
-            case GuardStance::None:
-            {
-                return GuardResult::Hit;
-            }
-            case GuardStance::Standing:
-            {
-                if ( height == AttackHeight::High || height == AttackHeight::Mid )
-                    return bUnblockable ? GuardResult::Hit : GuardResult::Blocked;
-                return GuardResult::Hit; // 하단 · 잡기
-            }
-            case GuardStance::Crouching:
-            {
-                if ( height == AttackHeight::High || height == AttackHeight::Throw )
-                    return GuardResult::Evaded;
-                if ( height == AttackHeight::Low )
-                    return bUnblockable ? GuardResult::Hit : GuardResult::Blocked;
-                return GuardResult::Hit; // 중단
-            }
-        }
-        return GuardResult::Hit;
-    }
-
     void MoveTimeline::serializeState( StateIO& io, const MoveCatalog* pCatalog )
     {
         uint8 bPlaying = _bPlaying;

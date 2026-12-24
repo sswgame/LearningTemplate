@@ -37,7 +37,7 @@ namespace sw
              * @details 읽고 아직 입히지 않은 상태가 같은 열쇠의 산 몸을 이긴다. 그 산 몸은 다시 세우기 전의 앞 판 몸이거나, 상태를 입히기 전의 새 몸이다.
              * @return 몸 하나라도 상태를 못 떴으면 false 입니다(몸을 빼고 이어 가면 주인의 상태가 몸 없이 실린다). 그때 @p outListBody 는 쓸 수 없다.
              */
-            [[nodiscard]] static bool collectDerivedBodies( const GameObjectManager& manager, const Component& spawner, vector<DerivedBodyState>& outListBody )
+            [[nodiscard]] static bool collectDerivedBodies( const GameObjectManager& manager, const Component& spawner, vector<DerivedBodyState>& outListBody, vector<uint64>* pObjectIDRecord )
             {
                 outListBody.clear();
                 manager.collectRestoredDerivedStates( spawner, outListBody );
@@ -56,7 +56,7 @@ namespace sw
                         continue;
                     DerivedBodyState body;
                     body._key = record._key;
-                    if ( ComponentStateCodec::captureObject( *pBody, body._bytes ) == false )
+                    if ( ComponentStateCodec::captureObject( *pBody, body._bytes, pObjectIDRecord ) == false )
                         return false;
                     if ( body._bytes.empty() == false )
                         outListBody.push_back( std::move( body ) ); // 코덱 상태가 없는 모습(효과 · 표시)은 실을 것이 없다
@@ -163,7 +163,7 @@ namespace sw
             }
 
             /** @brief 기록 하나(@p stableKey 의 주인, @p stateBytes)의 몸 상태를 매니저에 둡니다. 주인이 없거나 바이트가 깨졌으면 경고하고 버린다(몸은 새 판의 값으로 선다). */
-            static void restoreDerivedBodies( GameObject& object, const string& stableKey, const vector<uint8>& stateBytes )
+            static void restoreDerivedBodies( GameObject& object, const string& stableKey, const vector<uint8>& stateBytes, const shared_ptr<const ObjectIDRemap>& pRemap )
             {
                 Component* const         pKeyed   = ComponentStableKey::findComponent( &object, stableKey ); // 지울 예정인 컴포넌트는 찾지 않는다
                 Component* const         pSpawner = pKeyed != nullptr && pKeyed->isTransient() == false ? pKeyed : nullptr;
@@ -175,6 +175,10 @@ namespace sw
                     SW_LOG_WARNING_ID( "ComponentStateCodec.DerivedBodiesUnreadable", "The saved state of the bodies spawned by component '%#' on '%#' has no spawner to go to or does not read - they start fresh",
                                        stableKey, object.getName().c_str() );
                     return;
+                }
+                for ( DerivedBodyState& body : listBody )
+                {
+                    body._pRemap = pRemap;
                 }
                 pManager->restoreDerivedStates( *pSpawner, std::move( listBody ) );
             }
@@ -204,7 +208,7 @@ namespace sw
         { return type.isDerivedFrom( pCodec->_pGetType() ); } );
     }
 
-    bool ComponentStateCodec::captureObject( const GameObject& object, vector<uint8>& outBytes )
+    bool ComponentStateCodec::captureObject( const GameObject& object, vector<uint8>& outBytes, vector<uint64>* pObjectIDRecord )
     {
         outBytes.clear();
         Archive                        arch;
@@ -223,7 +227,7 @@ namespace sw
             listBody.clear();
             bool bBodiesCaptured = true;
             if ( pManager != nullptr && pManager->hasDerivedStateOf( *pComponent ) )
-                bBodiesCaptured = ComponentStateCodecInternal::collectDerivedBodies( *pManager, *pComponent, listBody );
+                bBodiesCaptured = ComponentStateCodecInternal::collectDerivedBodies( *pManager, *pComponent, listBody, pObjectIDRecord );
             if ( bBodiesCaptured && listBody.empty() == false )
                 bBodiesCaptured = ComponentStateCodecInternal::writeDerivedBodies( listBody, stateBytes );
             if ( bBodiesCaptured == false )
@@ -245,7 +249,7 @@ namespace sw
                 if ( ComponentStateCodecInternal::matchesCodec( pComponent, *pCodec ) == false || VectorUtil::addUnique( listTakenType, typeName ) == false )
                     continue; // 같은 형식의 코덱이 둘이면 먼저 것
                 stateBytes.clear();
-                if ( pCodec->_pWrite( *pComponent, stateBytes ) == false )
+                if ( pCodec->_pWrite( *pComponent, stateBytes, pObjectIDRecord ) == false )
                 {
                     SW_LOG_ERROR_ID( "ComponentStateCodec.WriteFailed", "%# on '%#': the state could not be written (over the length limit) - the object's state is not captured", pComponent->getTypeName().c_str(),
                                      pComponent->getOwnerName().c_str() );
@@ -300,7 +304,7 @@ namespace sw
         return text;
     }
 
-    void ComponentStateCodec::restoreChangedEntries( GameObject& object, const vector<uint8>& bytes, const vector<uint8>& current )
+    void ComponentStateCodec::restoreChangedEntries( GameObject& object, const vector<uint8>& bytes, const vector<uint8>& current, const shared_ptr<const ObjectIDRemap>& pRemap )
     {
         using Internal = ComponentStateCodecInternal;
         vector<Internal::CapturedEntry> listCurrent;
@@ -340,7 +344,7 @@ namespace sw
         }
         vector<uint8> changed;
         changed.assign( arch.getData(), arch.getData() + arch.getSize() );
-        restoreObject( object, changed );
+        restoreObject( object, changed, pRemap );
     }
 
     void ComponentStateCodec::finishRestore( Component& component, bool bRestored )
@@ -353,7 +357,7 @@ namespace sw
         component.onStateApplied( bRestored );
     }
 
-    void ComponentStateCodec::restoreObject( GameObject& object, const vector<uint8>& bytes )
+    void ComponentStateCodec::restoreObject( GameObject& object, const vector<uint8>& bytes, const shared_ptr<const ObjectIDRemap>& pRemap )
     {
         using CapturedEntry = ComponentStateCodecInternal::CapturedEntry;
         vector<CapturedEntry> listEntry;
@@ -363,7 +367,7 @@ namespace sw
         for ( const CapturedEntry& entry : listEntry )
         {
             if ( string_view( entry._typeName ) == ComponentStateCodecInternal::kDerivedBodiesName )
-                ComponentStateCodecInternal::restoreDerivedBodies( object, entry._stableKey, entry._stateBytes );
+                ComponentStateCodecInternal::restoreDerivedBodies( object, entry._stableKey, entry._stateBytes, pRemap );
         }
         for ( CapturedEntry& entry : listEntry )
         {
@@ -388,7 +392,7 @@ namespace sw
                                    object.getName().c_str() );
                 continue;
             }
-            pFound->_pRestore( *pTarget, std::move( entry._stateBytes ) );
+            pFound->_pRestore( *pTarget, std::move( entry._stateBytes ), pRemap );
         }
     }
 } // namespace sw

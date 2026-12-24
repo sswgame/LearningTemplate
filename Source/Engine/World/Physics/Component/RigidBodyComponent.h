@@ -86,6 +86,8 @@ namespace sw
         void setAngularVelocity( const float3& velocity ) { _motion.setAngularVelocity( velocity ); }
         /** @brief 잠든 바디를 깨웁니다. */
         void wake() { _motion.wake(); }
+        /** @brief 이번 프레임 동안 표면이 흐르는 속도를 더합니다(컨베이어). 닿은 동적 바디를 마찰로 실어 나르고, 프레임마다 다시 부릅니다. */
+        void addSurfaceVelocity( const float3& velocity ) { _motion.addSurfaceVelocity( velocity ); }
         /** @brief 마지막 스텝 뒤의 선속도입니다. */
         float3 getLinearVelocity() const { return _motion.getLinearVelocity(); }
         /** @brief 마지막 스텝 뒤의 각속도입니다. */
@@ -114,6 +116,8 @@ namespace sw
         bool computeStreamingBounds( AABB& outBox ) const override;
         /** @brief 보간하는 두 자세와 키네마틱 목표를 옮깁니다 — 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
         void onWorldOriginShifted( const float3& delta ) override { _motion.shiftOrigin( delta ); }
+        /** @brief 자기 오브젝트가 링크를 넘었으면 동적 바디의 선속도 · 각속도를 돌립니다(자리는 순간이동이 옮긴다). */
+        void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
 
     protected:
         /** @brief 동적 바디면 선속도 · 각속도를 0 으로 줍니다(정적 · 키네마틱은 트랜스폼이 운동이다). */

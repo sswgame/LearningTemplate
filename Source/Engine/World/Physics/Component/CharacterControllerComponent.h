@@ -42,10 +42,12 @@ namespace sw
         float3  _moveVelocity{};            ///< 원하는 수평 속도(`setMoveVelocity`)
         float3  _launchVelocity{};          ///< 0 이 아니면 이 걸음에 쏜다(`launch`)
         float3  _climbVelocity{};           ///< 오르기 속도(`_bClimb` 일 때, `applyClimbVelocity`)
+        float3  _driveVelocity{};           ///< 이동기가 정하는 속도(수직 포함, `_bDrive` 일 때). 중력 · 필드 · 걷기 없이 이것만 쓰고 공중 관성 · 수직 속도로 남는다
         float32 _verticalMoveSpeed{ 0.0f }; ///< 헤엄의 위아래 속도(`setVerticalMoveSpeed`)
         float32 _jumpSpeed{ 0.0f };         ///< 0 보다 크면 이 걸음에 뛴다(`jump`)
         float32 _moveScale{ 1.0f };         ///< 이동 계수(`applyMoveScale`)
         uint8   _bClimb{ SW_FALSE };
+        uint8   _bDrive{ SW_FALSE };
     };
 } // namespace sw
 
@@ -250,6 +252,11 @@ namespace sw
         void copyTuning( const CharacterControllerComponent& source );
         /** @brief 보간하는 두 자리와 백엔드 캐릭터를 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
+        /**
+         * @brief 자기 오브젝트가 링크를 넘었으면 몸을 곧게 세우고, 이어받은 속도 · 대기 요청을 돌리고, 백엔드 캐릭터를 새 자리에 놓습니다.
+         * @details 기운 링크(바닥 · 벽 · 천장 사이)는 전체 속도를 돌려 수직 속도와 공중 관성으로 다시 나누고 디딤을 끕니다(디딘 걸음은 공중 관성을 지운다).
+         */
+        void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link ) override;
 
     protected:
         /** @brief `stopMovementImmediately` 입니다(`TeleportType::ResetPhysics`). */
@@ -317,6 +324,8 @@ namespace sw
         PROPERTY( Transient )
         float3 _frameClimbVelocity; ///< 이번 물리 프레임의 오르기 속도(`_bFrameClimb` 일 때)
         PROPERTY( Transient )
+        float3 _frameDriveVelocity; ///< 이번 물리 프레임의 이동기 지정 속도(`_bFrameDrive` 일 때)
+        PROPERTY( Transient )
         float3 _queuedStepVelocity SW_GUARDED_BY( _physicsStep ); ///< 이번 스텝에 넣은 이동 속도(수직 포함 — 스텝 기록용)
         PROPERTY( Transient )
         float32 _queuedStepSeconds SW_GUARDED_BY( _physicsStep ); ///< 이번 스텝에 넣은 이동의 길이(초). 0 이면 넣지 않았다 — `onPostPhysicsStep` 이 읽고 비운다
@@ -341,13 +350,15 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bStepClimb : 1; ///< 이번 스텝을 오르기로 움직였다(점프 · 발사가 없었다)
         PROPERTY( Transient )
+        uint8 _bFrameDrive : 1; ///< 이번 물리 프레임은 이동기가 속도를 통째로 정한다(활강 · 로프 · 파쿠르 · 보드)
+        PROPERTY( Transient )
         uint8 _bManualSimulation : 1; ///< 물리 고정 스텝 대신 `simulateMotion` 이 걸음을 돌린다
         /// 기본 켬(감사 S-7) — 트리거 · 천이 캐릭터를 느낀다. 캐릭터끼리 막는 것은 씬의 캐릭터 대 캐릭터 충돌이 한다(속 바디와 상관없다).
         PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep a kinematic capsule body on the character so triggers, cloth and sensors feel it (it also pushes dynamic bodies harder)" )
         uint8 _bInnerBody : 1;
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: stood on a floor after the last step" )
         uint8                  _bGrounded : 1; ///< 마지막 스텝 뒤 바닥을 딛고 있었다(`_state._bGrounded` — 복원한 뒤 첫 스텝 앞에도 이동기가 읽는다)
-        [[maybe_unused]] uint8 _reserved  : 3;
+        [[maybe_unused]] uint8 _reserved  : 2;
         PROPERTY( Transient )
         SubscriptionCounter _suspensionCounter; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
     };

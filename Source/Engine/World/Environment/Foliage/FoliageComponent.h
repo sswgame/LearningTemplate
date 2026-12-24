@@ -175,8 +175,11 @@ namespace sw
          * @details 런타임 상태 질의다(바뀐 지형 위의 배치가 아직 옛것이다). 캡처 차단 조건 `FoliageFollowingTerrain`(`FoliageTerrainFollowerSubsystem.cpp`)이 이것으로 화면 캡처를 미룬다.
          */
         [[nodiscard]] bool isBehindTerrainEdits() const;
-        /** @brief 셀 거리 컬링과 머티리얼 값(바람, 시간, 카메라, 휘게 하는 구)을 @p viewPosition 기준으로 갱신합니다. 틱이 호출하고 테스트가 직접 호출합니다. */
-        void updateView( const float3& viewPosition );
+        /**
+         * @brief 셀 거리 컬링과 머티리얼 값(바람, 시간, 카메라, 휘게 하는 구)을 @p viewPosition 기준으로 갱신합니다. 틱이 호출하고 테스트가 직접 호출합니다.
+         * @param bKeepHysteresis 뷰 컷이면 false — 지난 시점의 임포스터 상태를 여유의 기준으로 보지 않습니다.
+         */
+        void updateView( const float3& viewPosition, bool bKeepHysteresis = true );
 
         /**
          * @brief 구 @p center · @p radius 에 닿는 인스턴스를 벱니다(벨 수 있는 레이어만 — `FoliageLayer::_bAllowCut`). 게임 스레드, 틱 밖에서 부릅니다.

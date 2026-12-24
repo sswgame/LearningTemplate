@@ -13,6 +13,7 @@
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
@@ -707,11 +708,20 @@ namespace sw
         // 모든 오브젝트와 씬 몫이 선 뒤 컴포넌트 상태를 돌려준다 — 코덱이 셀 · 레이어 · 씬 전환과 같은 길로 짝짓는다(지역 id 키라 다른 실행의 세이브도 그대로다).
         {
             SW_PROFILE_SCOPE( "GT.Game.restore.state" );
+            // 다른 실행의 세이브는 id 가 새로 매겨져, 컴포넌트 상태 바이트의 raw 오브젝트 id 를 지금 id 로 옮긴다.
+            // shortcut: 여기 표는 씬 섹션 오브젝트만 짝이 있어, 그 상태가 가리키던 셀 · 레이어 · 파생 오브젝트 참조는 0 이 된다. 필요해지면 씬 섹션 상태도 대상의 파일 id 를 함께 싣는다.
+            //           셀 · 레이어 · 하위 레벨 오브젝트의 상태는 씬 오브젝트마다 제 표를 든다(`Scene::restoreComponentStates`).
+            shared_ptr<ObjectIDRemap> pRemap;
+            if ( bSameProcess == false )
+            {
+                pRemap               = make_shared<ObjectIDRemap>();
+                pRemap->_mapObjectID = mapObjectID;
+            }
             for ( const RestoredState& state : listState )
             {
                 GameObject* const pObject = pLiveManager->findGameObjectByID( state._objectID );
                 if ( pObject != nullptr )
-                    ComponentStateCodec::restoreObject( *pObject, state._bytes );
+                    ComponentStateCodec::restoreObject( *pObject, state._bytes, pRemap );
             }
             // 셀 · 레이어 · 하위 레벨 오브젝트는 씬 섹션 오브젝트의 상태까지 선 뒤에 짓는다(다음 갱신이 짓던 차례와 같다).
             if ( pPartScene != nullptr )

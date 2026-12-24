@@ -798,6 +798,8 @@ namespace sw
     {
         HubPawnState local            = state;
         local._walk._motion._position = origin.toLocal( state._walk._motion._position );
+        if ( state._walk._traversal._mode != TraversalMode::None )
+            local._walk._traversal._anchor = origin.toLocal( state._walk._traversal._anchor );
         if ( state._mountNumber != 0 )
             local._ride._position = origin.toLocal( state._ride._position );
         return local;
@@ -807,6 +809,8 @@ namespace sw
     {
         HubPawnState absolute            = state;
         absolute._walk._motion._position = origin.toAbsolute( state._walk._motion._position );
+        if ( state._walk._traversal._mode != TraversalMode::None )
+            absolute._walk._traversal._anchor = origin.toAbsolute( state._walk._traversal._anchor );
         if ( state._mountNumber != 0 )
             absolute._ride._position = origin.toAbsolute( state._ride._position );
         return absolute;
@@ -887,6 +891,6 @@ namespace sw
             return false;
         if ( left._mountNumber != 0 )
             return left._ride._gait == right._ride._gait && left._ride._bGallopAllowed == right._ride._bGallopAllowed && left._ride._maxGait == right._ride._maxGait;
-        return left._walk._motion._movementMode == right._walk._motion._movementMode && left._walk._bClimbing == right._walk._bClimbing;
+        return left._walk._motion._movementMode == right._walk._motion._movementMode && left._walk._traversal._mode == right._walk._traversal._mode;
     }
 } // namespace sw

@@ -55,6 +55,7 @@ namespace sw
         void                             setLinearVelocity( PhysicsBodyHandle, const Vector& ) override {}
         Angular                          getAngularVelocity( PhysicsBodyHandle ) const override { return Angular{}; }
         void                             setAngularVelocity( PhysicsBodyHandle, const Angular& ) override {}
+        void                             setBodySurfaceVelocity( PhysicsBodyHandle, const Vector& ) override {}
         void                             addForce( PhysicsBodyHandle, const Vector& ) override {}
         void                             addImpulse( PhysicsBodyHandle, const Vector& ) override {}
         void                             addImpulseAtPoint( PhysicsBodyHandle, const Vector&, const Vector& ) override {}
@@ -108,6 +109,8 @@ namespace sw
     class FakePhysicsScene3D : public FakePhysicsScene<PhysicsDimension3D>
     {
     public:
+        void setPulleyLength( PhysicsJointHandle, float32 ) override {}
+
         void destroyVehicle( PhysicsVehicleHandle ) override {}
         bool isVehicleValid( PhysicsVehicleHandle ) const override { return false; }
         void setVehicleInput( PhysicsVehicleHandle, float32, float32, float32, float32 ) override {}

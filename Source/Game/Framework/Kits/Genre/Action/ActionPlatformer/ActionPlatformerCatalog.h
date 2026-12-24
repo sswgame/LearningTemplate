@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
+#include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/GradeThreshold.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnRules.h"
 
@@ -115,27 +116,6 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Name = "moves" )
         vector<hashed_string> _listMove{}; ///< 속성 `moves`(하나 이상)
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 패리 반사와 히트스톱 규칙입니다. 시간 단위는 프레임입니다. */
-    REFLECT()
-    struct ActionParryRules
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Min = 0.0 )
-        float32 _radius{ 1.5f }; ///< 패리 창 동안 이 거리 안에 있는 적 탄을 되받아친다
-        PROPERTY( Name = "reflectSpeed", Min = 0.0 )
-        float32 _reflectSpeedScale{ 1.5f }; ///< 되받아친 탄의 속도 배율
-        PROPERTY( Name = "reflectDamage", Min = 0.0 )
-        float32 _reflectDamageScale{ 2.0f }; ///< 되받아친 탄의 피해 배율
-        PROPERTY( Name = "window", Min = 0 )
-        int32 _windowFrames{ 8 }; ///< 패리 버튼을 누른 뒤 패리 창이 열려 있는 길이
-        PROPERTY( Name = "hitstop", Min = 0 )
-        int32 _hitstopFrames{ 6 }; ///< 되받아칠 때 거는 히트스톱
         PROPERTY( Name = "buffer", Min = 0 )
         int32 _attackBufferFrames{ 8 }; ///< 공격 버튼을 이 프레임 수만큼 기억한다(콤보를 미리 누를 수 있다)
     };
@@ -196,7 +176,7 @@ namespace sw
     /**
      * @class ActionPlatformerCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<ActionPlatformer><Grading time="1" hits="1" collect="1"><Grade id="S" min="90"/></Grading><Body glideFallSpeed="2" .../>
-     *        <Parry window="8" radius="1.5" reflectSpeed="1.5" reflectDamage="2" hitstop="6" buffer="8"/>
+     *        <Defense reflectRadius="1.5" reflectSpeed="1.5" reflectDamage="2" reflectTime="0.133"><Cue kind="Parried" hitstop="0.1"/></Defense>
      *        <Stage id="1-1" name="Rooftops" parTime="90" lives="3" hitTolerance="5" checkpoints="cp1,cp2" secrets="gem1,gem2"><Respawn><Policy kind="LastCheckpoint"/></Respawn></Stage>
      *        <Combo id="sword" moves="slash1,slash2,slash3"/>
      *        <Pattern id="gunner" start="patrol"><State id="patrol" frames="90" next="aim" onNear="aim" near="5" moveX="1"/>
@@ -228,8 +208,8 @@ namespace sw
         const ActionBodyDef&      getBodySettings() const { return _bodySettings; }
         /** @brief 몸의 움직임 규칙(`<Motor>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const PlatformerSettings& getMotorSettings() const { return _motorSettings; }
-        const ActionParryRules&   getParryRules() const { return _parryRules; }
-        ActionParryRules&         getParryRules() { return _parryRules; }
+        const DefenseRules&       getDefenseRules() const { return _defense; }
+        DefenseRules&             getDefenseRules() { return _defense; }
 
     private:
         static constexpr const utf8* kXMLRootName = "ActionPlatformer"; ///< 루트 원소(`XMLCatalog`)
@@ -238,6 +218,7 @@ namespace sw
         [[nodiscard]] bool           loadStage( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadCombo( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadPattern( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadDefense( const XMLNode& node, ValidationContext& context );
         /** @brief `<Motor>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
         [[nodiscard]] bool loadMotor( const XMLNode& node, ValidationContext& context );
 
@@ -247,7 +228,7 @@ namespace sw
         GameCatalog<ActionPatternDef> _patternCatalog;
         ActionGradingRules            _grading;
         ActionBodyDef                 _bodySettings;
-        ActionParryRules              _parryRules;
+        DefenseRules                  _defense;
         PlatformerSettings            _motorSettings;
         int32                         _motorCount; ///< 읽은 `<Motor>` 줄 수(1 이상이어야 로드가 성공한다)
     };

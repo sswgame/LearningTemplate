@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
@@ -23,9 +24,18 @@ namespace sw
 {
     class GameObjectManager;
     class QuestCatalog;
+    class ReputationComponent;
+    class ReputationState;
     struct AbilityOwnerDiedEvent;
     struct GimmickCueEvent;
     struct InteractionCompletedEvent;
+
+    /** @brief 동작(`reputation.add`)이 쓰는 그 플레이어의 평판입니다. 일지 컴포넌트가 형제 `ReputationComponent` 로 채운다. */
+    struct ReputationSlot
+    {
+        using Type                      = ReputationState;
+        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "REPW" );
+    };
 
     /**
      * @class QuestLogComponent
@@ -43,6 +53,9 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( QuestLogComponent );
 
+        /** @brief 월드 상태(플래그, `PrePhysics`) 뒤에 돌아 실패 동작의 문맥을 읽습니다(`ReputationComponent` 와 같은 까닭). */
+        static constexpr TickGroup kTickGroup = TickGroup::PostPhysics;
+
         /** @brief 일지를 코덱 상태 바이트로만 싣습니다(`io.reflected`). */
         static constexpr bool kStateBytesRoot = true;
 
@@ -57,7 +70,7 @@ namespace sw
 
         /** @brief `_bOpenAtBeginPlay` 면 카탈로그 없이 엽니다. */
         void onBeginPlay() override;
-        /** @brief 다시 읽힌 카탈로그가 있으면 틱 뒤에 다시 묶습니다(`ReputationComponent` 와 같이 모든 구성에서 같은 모양이다). */
+        /** @brief 열렸으면 시간 제한 · 재도전 대기를 세고(제한을 넘긴 실패는 틱 뒤), 다시 읽힌 카탈로그가 있으면 틱 뒤에 다시 묶습니다. */
         void onTick( TickContext& context ) override;
 
         /** @brief 일지를 씁니다. 열리기 전이면 들고 있던 바이트를 그대로 씁니다. 읽기가 거절되면 읽기 전으로 되돌린다. `ComponentStateCodec::captureObject` 가 부릅니다. */
@@ -80,6 +93,9 @@ namespace sw
                 ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
             return *_questLog;
         }
+
+        /** @brief 보상 · 실패 동작이 쓸 세계(씬의 플래그, @p pReputation)를 @p log 에 잇습니다. 컴포넌트 밖에서 일지를 든 키트도 이것으로 잇는다. */
+        static void bindActionContext( QuestLog& log, const GameObjectManager* pManager, ReputationComponent* pReputation );
 
         /** @brief 쓰러짐을 받습니다. 이 일지 주인이 조종하는 폰이 마지막으로 친 것이면 쓰러진 대상의 태그마다 `Defeat` 를 셉니다. */
         void handleOwnerDied( const AbilityOwnerDiedEvent& event );

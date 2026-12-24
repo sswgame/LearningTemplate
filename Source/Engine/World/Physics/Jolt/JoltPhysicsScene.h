@@ -338,6 +338,7 @@ namespace sw
         void   setLinearVelocity( PhysicsBodyHandle body, const float3& velocity ) override;
         float3 getAngularVelocity( PhysicsBodyHandle body ) const override;
         void   setAngularVelocity( PhysicsBodyHandle body, const float3& velocity ) override;
+        void   setBodySurfaceVelocity( PhysicsBodyHandle body, const float3& velocity ) override;
         void   addForce( PhysicsBodyHandle body, const float3& force ) override;
         void   addImpulse( PhysicsBodyHandle body, const float3& impulse ) override;
         void   addImpulseAtPoint( PhysicsBodyHandle body, const float3& impulse, const float3& point ) override;
@@ -355,6 +356,7 @@ namespace sw
         bool    isJointValid( PhysicsJointHandle joint ) const override;
         void    setJointMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor ) override;
         float32 getJointPosition( PhysicsJointHandle joint ) const override;
+        void    setPulleyLength( PhysicsJointHandle joint, float32 maxLength ) override;
         void    driveJointToRotation( PhysicsJointHandle joint, const quaternion& targetRotationA, const quaternion& targetRotationB, float32 maxTorque ) override;
 
         void                    destroyCharacter( PhysicsCharacterHandle character ) override;
@@ -670,6 +672,7 @@ namespace sw
         SlotHandleTable<ShapeRecord>              _shapes;
         vector<BodyIDEntry>                       _listBodyIDEntry;
         PhysicsPairFilter                         _pairFilter;
+        unordered_map<uint64, float3>             _mapSurfaceVelocity; ///< 바디 핸들 → 면 속도(0 이 아닌 것만). step 사이에만 쓰고 잡 스레드(`recordContact`)가 읽는다
         PhysicsContactTracker<PhysicsDimension3D> _contactTracker;
         vector<PhysicsContactEvent3D>             _listContactEvent;
         mutable mutex                             _reportMutex;

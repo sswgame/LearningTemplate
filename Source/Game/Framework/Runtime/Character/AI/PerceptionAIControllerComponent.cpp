@@ -13,6 +13,7 @@
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
+#include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
@@ -47,6 +48,7 @@ namespace sw
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
         /** @brief 기억한 대상입니다. 판단의 상태(블랙보드 · 목적지 …)는 바탕의 코덱이 따로 싣는다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
+        AISenseView findSense() const override { return AISenseView{ &_perception, _eyeHeight }; }
 
     protected:
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;
@@ -87,6 +89,9 @@ namespace sw
         io.header( kStateFormat );
         io.valueAtomic( _perception );
         io.end();
+        // 기억한 대상의 id 는 여기서 알린다(읽기는 옮기고 쓰기는 기록) — `AIPerception` 은 오브젝트가 아닌 번호(판의 플레이어)도 담는다.
+        if ( io.isOk() )
+            _perception.remapObjectIDs( io );
     }
 
     void PerceptionAIControllerComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
@@ -102,6 +107,7 @@ namespace sw
         const float3  eye{ feet._x, feet._y + _eyeHeight, feet._z };
         const float32 yaw = pawn.getIntent()._controlYaw;
         const float3  forward{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
+        FlashReactionComponent::applyTo( _perception, pawn.getOwner() );
         _perception.sense( *pManager, _team, eye, forward, nullptr, context._deltaTime.count() );
 
         blackboard.set( kSelfPositionKey, feet );

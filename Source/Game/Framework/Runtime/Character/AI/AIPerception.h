@@ -12,6 +12,7 @@
 #include "Core/Math/Radians.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -41,6 +42,8 @@ namespace sw
         float32 _hearingScale{ 1.0f };
         PROPERTY( DisplayName = "Memory Duration", Min = 0.0, Tooltip = "How long a target no longer sensed is remembered", Units = s )
         Duration _memoryDuration{ Duration::fromSeconds( 5 ) };
+        PROPERTY( DisplayName = "Min Sight Transmittance", Min = 0.0, Max = 1.0, Tooltip = "Targets behind smoke that lets less light through than this are not seen" )
+        float32 _minSightTransmittance{ SmokeCloudComponent::kBlockingTransmittance };
     };
 } // namespace sw
 
@@ -117,7 +120,14 @@ namespace sw
     public:
         AIPerception();
 
-        void setSettings( const AIPerceptionSettings& settings ) { _settings = settings; }
+        void                        setSettings( const AIPerceptionSettings& settings ) { _settings = settings; }
+        const AIPerceptionSettings& getSettings() const { return _settings; }
+        /** @brief 섬광에 눈이 멀거나 귀가 먹은 동안입니다(`FlashReactionComponent::applyTo`). 먼 감각은 새로 감지하지 않고, 기억은 평소처럼 나이를 먹습니다. */
+        void setSenseBlock( bool bBlinded, bool bDeafened )
+        {
+            _bBlinded  = bBlinded ? SW_TRUE : SW_FALSE;
+            _bDeafened = bDeafened ? SW_TRUE : SW_FALSE;
+        }
         /**
          * @brief 한 번 감지합니다. 시각은 보이는 자극만, 청각은 소리 자극만 보고 감지한 것을 기억에 넣습니다.
          * @details 감지되지 않은 기억은 나이를 더하고, `_memoryDuration` 이 지나면 잊습니다.
@@ -126,6 +136,7 @@ namespace sw
         void sense( const float3& eyePosition, const float3& forward, const vector<AIStimulus>& listCandidate, const NavGrid* pGrid, float32 deltaTime );
         /**
          * @brief 씬 판: @p ownTeam 이 아닌 팀의 자극 원천을 공간 색인에서 직접 골라(`AIStimulusSourceComponent::gatherStimuli`, 시야 상자) 한 번 감지합니다.
+         *        연막(`SmokeCloudComponent`)에 가린 몸은 보이지 않습니다(`_minSightTransmittance`).
          * @details 질의 버퍼는 이 감각이 들고 있어 프레임마다 새로 잡지 않는다. 같은 감각을 두 스레드에서 함께 부르지 않는다.
          *          월드 원점이 옮겨졌으면 기억한 자리를 같은 만큼 옮긴 뒤 감지한다(`GameObjectManager::getWorldOrigin`).
          */
@@ -138,6 +149,8 @@ namespace sw
         /** @brief 지금 보이는 대상 중 @p origin 에 가장 가까운 것입니다. 없으면 nullptr 입니다. */
         const AIPerceivedTarget* findNearestSeen( const float3& origin ) const;
         void                     clearAll() { _listTarget.clear(); }
+        /** @brief 읽은 기억의 대상 id 를 지금 오브젝트 id 로 옮깁니다. id 가 오브젝트 id 인 쪽(씬 감각)만 부릅니다. */
+        void remapObjectIDs( const StateIO& io );
         /** @brief 기억한 대상(절대 자리 · 나이 · 보임)입니다. 감각 설정은 쓰는 쪽이 감지마다 넣는다. */
         SW_DECLARE_STATE_IO();
 
@@ -147,6 +160,9 @@ namespace sw
         vector<AIStimulus>        _listCandidate; ///< 씬 판 `sense` 의 후보 버퍼
         vector<Component*>        _listQueryKey;  ///< 씬 판 `sense` 의 색인 질의 버퍼
         double3                   _worldOrigin;   ///< 기억한 자리가 기준한 월드 원점의 절대 자리
+        float32                   _sightScale;    ///< 씬 판 `sense` 가 안개에서 읽은 시야 배율(감각마다 읽으므로 저장하지 않는다)
+        uint8                     _bBlinded;      ///< `setSenseBlock` — 감지마다 넣으므로 저장하지 않는다
+        uint8                     _bDeafened;
     };
 
     /**

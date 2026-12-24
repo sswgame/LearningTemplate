@@ -3,6 +3,7 @@
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringBuilder.h"
@@ -304,10 +305,29 @@ namespace sw::editor
         outEntry._bExpanded             = treeRow._bExpanded;
         outEntry._bLeaf                 = treeRow._bLeaf;
         outEntry._name.assignTruncated( object.getName().view() );
+        // 글(아이콘 · 라벨 · 배지)은 입력이 바뀐 행만 짓는다. 선택 · 잠금 · 숨김 같은 상태는 아래에서 매 프레임 읽어 누른 프레임에 보인다(언리얼 아웃라이너도 바뀐 항목만 다시 만든다).
+        // 컴포넌트 · 태그 붙이기는 행 트리 재구성 횟수가, 모듈 다시 읽기(아이콘 · 범주 메타)는 형식 테이블 세대가 잡는다.
+        // shortcut: 아이콘 표 데이터만 다시 읽으면 행 트리가 다시 지어질 때까지 옛 글리프다. 표를 실행 중에 고쳐 쓰게 되면 표 세대를 키에 더한다.
+        const bool        bObjectRow = treeRow._kind == HierarchyRowKind::Object;
+        const string_view compName   = bObjectRow ? string_view{} : treeRow._pComponent->getComponentName().view();
+        const uint64      textKey    = Hasher{}
+                                           .add( treeRow._id )
+                                           .add( treeRow._kind )
+                                           .add( _rowModel.getRebuildCount() )
+                                           .add( editor::getSubsystem<TypeRegistry>().getGeneration() )
+                                           .add( object.getName().view(), TextCase::Exact )
+                                           .add( compName, TextCase::Exact )
+                                           .finish();
+        const bool        bBuildText = outEntry._textKey != textKey;
+        outEntry._textKey            = textKey;
 
-        if ( treeRow._kind == HierarchyRowKind::Object )
+        if ( bObjectRow )
         {
-            HierarchyViewModelInternal::buildObjectLabel( object, outEntry );
+            if ( bBuildText )
+            {
+                outEntry._badge.clear(); // 배지는 덧붙여 짓는다
+                HierarchyViewModelInternal::buildObjectLabel( object, outEntry );
+            }
             outEntry._bSelected = selection.hasObject( &object );
             // 프리팹 인스턴스는 이름을 파랗게 표시한다(유니티 Hierarchy). 씬 인스턴스의 앵커와 멤버도 같다 — 저장이 차이로 쓰는 오브젝트다.
             const bool bSceneInstance = pScene != nullptr && ( pScene->getSceneInstancePath( treeRow._id ).empty() == false || pScene->isSceneInstanceMember( treeRow._id ) );
@@ -321,6 +341,9 @@ namespace sw::editor
 
         Component& component = *treeRow._pComponent;
         outEntry._bSelected  = workspace.getSelectedObjectID() == treeRow._objectID && workspace.getSelectedComponentID() == treeRow._id;
+        if ( bBuildText == false )
+            return;
+        outEntry._badge.clear(); // 앞 프레임에 오브젝트 행이던 칸일 수 있다
         if ( treeRow._kind == HierarchyRowKind::SceneComponent )
         {
             // 행 앞에 컴포넌트 아이콘을 그린다. 언리얼의 Outliner 나 Godot 의 씬 트리처럼 종류를 한눈에 알 수 있다.

@@ -23,7 +23,8 @@
  *            `_wetMeniscus` — 젖은 자리 가장자리(마스크 기울기)의 하이라이트 띠. 눈에서는 아래 눈꺼풀 눈물 띠의 세기도 이 값이다.
  *            `_residue`(스칼라 문) × `_residueMask`(텍스처 R) — 마른 눈물 · 침 자국: 조금 희게, 거칠게, 소금 반짝임(드문 칸의 매끈한 코트).
  *            텍스처를 올리지 않은 인스턴스는 흰색으로 읽히므로 스칼라가 0 이면 효과가 없게 문을 건다(surface_lit.hlsl 과 같은 규칙).
- *          `_maskMap` 채널: R 코트(기름 · 니스) 마스크, G 무늬 · 위층 마스크(칠 · 녹 양에 곱한다), B 산란 · 투과 두께, A 쓰지 않음.
+ *          표면 상태 채널(`_surface*` — surface_channels.hlsli): 젖음 · 눈물 · 침은 코트 막, 마른 소금은 자국, 흙 · 피 · 상처 · 눈은 덮개, 찢김은 그물 · 레이스의 실을 끊는다.
+ *          `_maskMap` 채널: R 코트(기름 · 니스) 마스크, G 무늬 · 위층 마스크(칠 · 녹 양에 곱한다), B 산란 · 투과 두께, A 홍조 자리(피부).
  *
  *          결정 표(상용 엔진과 비교, 기억에 의존):
  *          - 피부 산란: 미리 적분한 피부의 값싼 판(채널마다 감싼 확산 × 곡률)을 골랐다. 언리얼 Subsurface Profile(화면 공간 흐림)은 확산을 따로 담는 첨부 ·
@@ -55,7 +56,8 @@ SW_MATERIAL_BEGIN
     float4 _glowColor;       ///< 눈 반사판(눈빛) 색, HDR
     float  _roughness;
     float  _metallic;
-    float  _specular; ///< 유전체 반사율 F0 = 0.08 × 값(언리얼 Specular, 0.5 → 0.04)
+    float  _occlusionStrength; ///< ORM R 의 무게. 0 이면 R 을 읽지 않는다(차폐를 굽지 않은 팩의 맵)
+    float  _specular;          ///< 유전체 반사율 F0 = 0.08 × 값(언리얼 Specular, 0.5 → 0.04)
     float  _normalScale;
     float  _coatWeight;
     float  _coatRoughness;
@@ -86,13 +88,29 @@ SW_MATERIAL_BEGIN
     float  _corneaHeight;
     float  _limbalWidth;
     float  _tearLineHeight;
-    uint   _albedoMap;
-    uint   _normalMap;
-    uint   _ormMap;
-    uint   _maskMap;
-    uint   _wetMask;
-    uint   _residueMask;
-    uint   _skinLayerSurfaceMap; ///< 피부 층 굽기의 표면 덮어쓰기(SkinLayerBakeBinding — R 거칠기 값 · G 그 무게 · B 금속 값 · A 그 무게, 프리멀티플라이). 원소가 16 의 배수가 되어 채움 칸이 없다
+    // 표면 상태 채널(surface_channels.hlsli) — 스칼라는 모든 영역 · 도장의 최댓값이다
+    float _surfaceWet;
+    float _surfaceDirt;
+    float _surfaceBlood;
+    float _surfaceWound;
+    float _surfaceTear;
+    float _surfaceTeardrop;
+    float _surfaceSaliva;
+    float _surfaceTearSalt;
+    float _surfaceSnow;
+    float _surfaceFlush; ///< 실시간 홍조(감정 · 추위 · 운동). 자리는 `_maskMap` A
+    uint  _surfaceMask0; ///< R 흙 · G 피 · B 상처 · A 찢김
+    uint  _surfaceMask1; ///< R 눈물 · G 침 · B 마른 소금
+    uint  _albedoMap;
+    uint  _normalMap;
+    uint  _ormMap;
+    uint  _maskMap;
+    uint  _wetMask;
+    uint  _residueMask;
+    uint  _skinLayerSurfaceMap; ///< 피부 층 굽기의 표면 덮어쓰기(SkinLayerBakeBinding — R 거칠기 값 · G 그 무게 · B 금속 값 · A 그 무게, 프리멀티플라이).
+    SW_MATERIAL_PADDING( 0 );   // 원소(StructuredBuffer)는 16 의 배수
+    SW_MATERIAL_PADDING( 1 );
+    SW_MATERIAL_PADDING( 2 );
 }
 SW_MATERIAL_END
 
@@ -128,7 +146,7 @@ SW_MATERIAL_END
 #define SW_MATERIAL_CUSTOM_LIGHTING
 #define SW_MATERIAL_CUSTOM_SHADING
 #define SW_MATERIAL_CUSTOM_VARYINGS
-#define SW_MATERIAL_OWN_WEATHER // 외형의 젖음 막(_wetness)은 CharacterWetnessComponent 가 채운다 — 전역 날씨를 또 얹으면 두 번 젖는다
+#define SW_MATERIAL_OWN_WEATHER // 젖음 · 눈은 CharacterWetnessComponent 가 막이까지 따져 채널(_surfaceWet · _surfaceSnow)로 준다 — 전역 날씨를 또 얹으면 두 번 쌓인다
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
     #define SW_MATERIAL_USES_TANGENT
 #endif
@@ -144,6 +162,7 @@ struct MaterialVaryings
 #endif
 };
 #include "material/material_shader.hlsli"
+#include "material/surface_channels.hlsli"
 #include "normal_map.hlsli"
 #if defined( MATERIAL_REFRACTION )
     #include "scene/scene_refraction.hlsli"
@@ -213,11 +232,15 @@ struct AppearanceSurface
     float  _patternScale;
     float  _patternWidth;
     float  _patternAmount;
+    float4 _surfaceMask0;
+    float4 _surfaceMask1;
+    float  _tearCut; ///< 찢긴 픽셀 1 — 그물 · 레이스는 실이 끊겨 아래 피부가 보인다(appearance_pattern.hlsli)
 
     static AppearanceSurface make( PixelContext context );
     static float4            sampleBaseTexture( PixelContext context );
     static float3            getTangent( PixelContext context );
     void                     perturbNormal( float2 slope, PixelContext context ); // UV 공간 높이 기울기로 노멀을 기울인다(무늬)
+    void                     applySurfaceState( PixelContext context );           // 홍조 · 올 풀림 · 흙 · 피 · 상처 · 눈
     void                     applyWetFilm( PixelContext context );
     void                     applyBase( MaterialSurface surface ); // 뼈대가 데칼 · 스페큘러 AA 까지 섞은 바탕 값으로 덮는다(조명 훅 — G버퍼가 적는 값과 같은 표면)
     SurfaceBRDF              makeBRDF( float3 worldPosition );
@@ -271,7 +294,10 @@ void AppearanceSurface::applyWetFilm( PixelContext context )
 {
     const MaterialData material = context._material;
     const float        wetMask  = MaterialTexture::sampleIndex( material._wetMask, context._uv ).r;
-    const float        wet      = ( material._wetness > 0.0f ) ? saturate( material._wetness * wetMask ) : 0.0f;
+    const float        film     = ( material._wetness > 0.0f ) ? saturate( material._wetness * wetMask ) : 0.0f;
+    const float        flow     = max( SurfaceChannelFunction::computeCoverage( material._surfaceTeardrop, _surfaceMask1.r ),
+                                       SurfaceChannelFunction::computeCoverage( material._surfaceSaliva, _surfaceMask1.g ) );
+    const float        wet      = max( film, max( saturate( material._surfaceWet ), flow ) );
     // 가장자리 띠: 마스크가 화면에서 바뀌는 곳(표면장력으로 물이 모여 솟은 가장자리).
     const float meniscus = saturate( length( float2( ddx( wet ), ddy( wet ) ) ) * 8.0f ) * saturate( material._wetMeniscus );
     _albedo.rgb *= lerp( 1.0f, 0.6f, wet ); // 젖으면 안으로 들어간 빛이 더 흡수된다
@@ -280,13 +306,45 @@ void AppearanceSurface::applyWetFilm( PixelContext context )
     _coatRoughness = lerp( lerp( _coatRoughness, 0.05f, wet ), 0.02f, meniscus );
 
     const float residueMask = MaterialTexture::sampleIndex( material._residueMask, context._uv ).r;
-    const float residue     = ( material._residue > 0.0f ) ? saturate( material._residue * residueMask ) : 0.0f;
+    const float dried       = ( material._residue > 0.0f ) ? saturate( material._residue * residueMask ) : 0.0f;
+    const float residue     = max( dried, SurfaceChannelFunction::computeCoverage( material._surfaceTearSalt, _surfaceMask1.b ) );
     // 소금 반짝임: 드문 작은 칸이 매끈한 결정면이다.
     const float sparkle = step( 0.97f, AppearanceNoise::hash( context._uv * 600.0f ) ) * residue;
     _albedo.rgb         = lerp( _albedo.rgb, 1.0f - ( 1.0f - _albedo.rgb ) * 0.7f, residue * 0.5f );
     _roughness          = lerp( _roughness, 0.8f, residue );
     _coatWeight         = max( _coatWeight, sparkle );
     _coatRoughness      = lerp( _coatRoughness, 0.03f, sparkle );
+}
+
+void AppearanceSurface::applySurfaceState( PixelContext context )
+{
+    const MaterialData material = context._material;
+#if defined( MATERIAL_LOBE_SUBSURFACE ) && !defined( MATERIAL_EYE )
+    // 마스크가 없으면 홍조 자리도 없다(없는 텍스처는 흰색이라 그대로 읽으면 온몸이 물든다)
+    SW_BRANCH if ( material._maskMap != kInvalidIndex )
+    {
+        const float flush = saturate( material._surfaceFlush * MaterialTexture::sampleIndex( material._maskMap, context._uv ).a );
+        _albedo.rgb       = lerp( _albedo.rgb, _albedo.rgb * float3( 1.15f, 0.7f, 0.65f ), flush );
+    }
+#endif
+    // 그물이 아닌 천은 뚫지 않는다(불투명 옷 아래에 그릴 몸이 없다) — 올이 풀려 어둡고 거칠다
+#if defined( MATERIAL_LOBE_SHEEN ) && !defined( MATERIAL_LOBE_SUBSURFACE ) && !defined( MATERIAL_PATTERN_NET )
+    _albedo.rgb *= lerp( 1.0f, 0.45f, _tearCut );
+    _roughness = lerp( _roughness, 1.0f, _tearCut );
+#endif
+    float3 stained = _albedo.rgb;
+    SurfaceChannelFunction::applyStains( stained, _roughness, SurfaceChannelFunction::computeCoverage( material._surfaceDirt, _surfaceMask0.r ),
+                                         SurfaceChannelFunction::computeCoverage( material._surfaceBlood, _surfaceMask0.g ),
+                                         SurfaceChannelFunction::computeCoverage( material._surfaceWound, _surfaceMask0.b ) );
+    _albedo.rgb = stained;
+    // 눈 — 위를 보는 면(머리 · 어깨 · 모자 챙)에 쌓인다. 잡음은 오브젝트 좌표라 걸어도 무늬가 몸에 붙어 있다
+    SW_BRANCH if ( material._surfaceSnow > 0.0f )
+    {
+        const float snow   = SurfaceFunction::computeSnowMask( context._user._localPosition, context._normal, material._surfaceSnow, -100000.0f );
+        float3      albedo = _albedo.rgb;
+        SurfaceFunction::applySnow( albedo, _roughness, _metallic, _normal, snow );
+        _albedo.rgb = albedo;
+    }
 }
 
 static AppearanceSurface AppearanceSurface::make( PixelContext context )
@@ -300,7 +358,7 @@ static AppearanceSurface AppearanceSurface::make( PixelContext context )
 
     AppearanceSurface surface;
     surface._albedo = context._color * material._color * AppearanceSurface::sampleBaseTexture( context );
-    surface._albedo.rgb *= orm.r;
+    surface._albedo.rgb *= lerp( 1.0f, orm.r, saturate( material._occlusionStrength ) );
     surface._normal    = context.computeMappedNormal( context._material._normalMap, context._material._normalScale, context._uv );
     surface._roughness = saturate( orm.g * material._roughness );
     surface._metallic  = saturate( orm.b * material._metallic );
@@ -337,10 +395,16 @@ static AppearanceSurface AppearanceSurface::make( PixelContext context )
     surface._patternScale      = material._patternScale;
     surface._patternWidth      = material._patternWidth;
     surface._patternAmount     = material._patternAmount * mask.g;
+    surface._surfaceMask0      = MaterialTexture::sampleIndex( material._surfaceMask0, context._uv );
+    surface._surfaceMask1      = MaterialTexture::sampleIndex( material._surfaceMask1, context._uv );
+    // 찢긴 가장자리는 무늬 칸마다 흔들어 올이 끊긴 모양을 낸다
+    const float fray = AppearanceNoise::hash( floor( context._uv * max( material._patternScale, 1.0f ) ) ) - 0.5f;
+    surface._tearCut = step( 0.5f, SurfaceChannelFunction::computeCoverage( material._surfaceTear, surface._surfaceMask0.a ) + fray * 0.4f );
 
     AppearancePattern::apply( surface, context );
     AppearanceFur::apply( surface, context );
     AppearanceEye::apply( surface, context );
+    surface.applySurfaceState( context );
     surface.applyWetFilm( context );
     return surface;
 }

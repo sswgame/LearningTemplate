@@ -84,15 +84,22 @@ namespace sw
                     const float3  start  = listPoint[segment];
                     const float3  end    = listPoint[segment + 1];
                     const float32 length = float2{ end._x - start._x, end._z - start._z }.getLength();
-                    const uint32  steps  = MathUtil::max( 1u, MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( length / spacing ) ) );
-                    const bool    bLast  = segment + 2 == listPoint.size();
-                    for ( uint32 step = 0; step < steps + ( bLast ? 1u : 0u ); ++step )
+                    if ( ( end - start ).getLength() <= MathUtil::kEpsilon )
+                        continue; // 겹친 점은 샘플을 내지 않는다 — 같은 자리 둘은 방향이 한쪽만 남아 띠가 꼬인다. 높이만 다른 점(폭포)은 남긴다
+                    const uint32 steps = MathUtil::max( 1u, MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( length / spacing ) ) );
+                    for ( uint32 step = 0; step < steps; ++step )
                     {
                         const float32 ratio = static_cast<float32>( step ) / static_cast<float32>( steps );
                         RiverSample   sample;
                         sample._center = start + ( end - start ) * ratio;
                         outListSample.push_back( sample );
                     }
+                }
+                if ( outListSample.empty() == false )
+                {
+                    RiverSample sample;
+                    sample._center = listPoint.back();
+                    outListSample.push_back( sample );
                 }
                 // 진행 방향은 앞뒤 샘플의 차로 구한다. 꺾이는 곳에서 띠가 갈라지지 않는다.
                 for ( size_t index = 0; index < outListSample.size(); ++index )
@@ -103,6 +110,8 @@ namespace sw
                     const float32 length = delta.getLength();
                     if ( length > MathUtil::kEpsilon )
                         outListSample[index]._tangent = delta * ( 1.0f / length );
+                    else if ( index > 0 )
+                        outListSample[index]._tangent = outListSample[index - 1]._tangent; // 끝이 수직 낙차면 앞 방향을 잇는다
                 }
             }
 

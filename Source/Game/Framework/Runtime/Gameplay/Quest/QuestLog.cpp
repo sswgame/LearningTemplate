@@ -98,10 +98,22 @@ namespace sw
         const bool bAlreadyCompleted = pProgress != nullptr && pProgress->_completedCount > 0 && pQuest->_bRepeatable == SW_FALSE;
         if ( bAlreadyCompleted )
             return QuestStartResult::AlreadyDone;
+        // 재도전 정책은 실패에만 걸린다. 포기는 `NotStarted` 라 여기에 닿지 않는다
+        const bool bFailed = pProgress != nullptr && pProgress->_status == QuestStatus::Failed && pProgress->_failedCount > 0;
+        if ( bFailed && pQuest->_retryPolicy == QuestRetryPolicy::Never )
+            return QuestStartResult::RetryForbidden;
+        if ( bFailed && pProgress->_retryWait > 0.0f )
+            return QuestStartResult::RetryPending;
         for ( const hashed_string& requiredID : pQuest->_listRequiredQuest )
         {
             const QuestProgress* pRequired = findProgress( requiredID );
             if ( pRequired == nullptr || pRequired->_completedCount <= 0 )
+                return QuestStartResult::RequirementMissing;
+        }
+        for ( const hashed_string& requiredID : pQuest->_listRequiredFailedQuest )
+        {
+            const QuestProgress* pRequired = findProgress( requiredID );
+            if ( pRequired == nullptr || pRequired->_failedCount <= 0 )
                 return QuestStartResult::RequirementMissing;
         }
         if ( level < pQuest->_requiredLevel )
@@ -122,9 +134,14 @@ namespace sw
             pProgress           = &_listProgress.back();
             pProgress->_questID = questID;
         }
+        // 실패 뒤의 재도전이면 체크포인트 단계부터, 아니면 첫 단계부터
+        const bool          bResume    = pProgress->_status == QuestStatus::Failed && pProgress->_checkpointStageID.empty() == false;
+        const hashed_string firstStage = bResume ? pProgress->_checkpointStageID : pQuest->_listStage.front()._id;
+        if ( bResume == false )
+            pProgress->_checkpointStageID = hashed_string{};
         pProgress->_status = QuestStatus::Active;
         pushEvent( QuestEvent::Kind::Started, *pProgress );
-        enterStage( questID, *pQuest, pQuest->_listStage.front()._id, 0 );
+        enterStage( questID, *pQuest, firstStage, 0 );
         return QuestStartResult::Ok;
     }
 
@@ -136,22 +153,17 @@ namespace sw
         const QuestStage* pStage = quest.findStage( stageID );
         if ( pStage == nullptr || depth >= kMaxChainedStages )
         {
-            pEntered->_status = QuestStatus::Failed; // 데이터가 끊겼으므로 멈추지 않게 실패로 처리한다
-            pushEvent( QuestEvent::Kind::Failed, *pEntered );
+            markFailed( questID ); // 데이터가 끊겼으므로 멈추지 않게 실패로 처리한다
             return;
         }
         pEntered->_stageID         = stageID;
         pEntered->_stageTime       = 0.0f;
         pEntered->_bAwaitingChoice = SW_FALSE;
         pEntered->_listCount.assign( pStage->_listObjective.size(), 0 );
+        if ( pStage->_bCheckpoint )
+            pEntered->_checkpointStageID = stageID;
         pushEvent( QuestEvent::Kind::StageEntered, *pEntered, nullopt, 0, pStage->_reward.isEmpty() ? nullptr : &pStage->_reward );
-        for ( const GameActionCall& call : pStage->_reward._listAction )
-        {
-            ActionContext context;
-            context._world = _actionWorld;
-            if ( call.invoke( context ) == ActionResult::Failed )
-                SW_LOG_WARNING_ID( "QuestLog.RewardActionFailed", "Quest '%#' stage '%#': reward action '%#' failed", quest._id.c_str(), stageID.c_str(), call.getName() );
-        }
+        invokeActions( pStage->_reward, questID, stageID );
         // 보상 동작이 다른 퀘스트를 시작하면 진행 목록이 커져 앞서 찾은 진행이 놓아 준 버퍼를 가리킬 수 있다. 다시 찾는다
         QuestProgress* pProgress = findProgressMutable( questID );
         if ( pProgress == nullptr )
@@ -159,8 +171,7 @@ namespace sw
         QuestProgress& progress = *pProgress;
         if ( pStage->_bFail )
         {
-            progress._status = QuestStatus::Failed;
-            pushEvent( QuestEvent::Kind::Failed, progress );
+            markFailed( questID );
             return;
         }
         if ( pStage->_bComplete )
@@ -173,8 +184,36 @@ namespace sw
         tryAdvance( progress, depth + 1 ); // 필수 목표가 없는 단계는 들어서자마자 넘어간다(목표 수는 1 이상이라 새 단계의 필수 목표는 아직 끝나지 않았다)
     }
 
+    void QuestLog::invokeActions( const QuestReward& reward, const hashed_string& questID, const hashed_string& stageID )
+    {
+        for ( const GameActionCall& call : reward._listAction )
+        {
+            ActionContext context;
+            context._world = _actionWorld;
+            if ( call.invoke( context ) == ActionResult::Failed )
+                SW_LOG_WARNING_ID( "QuestLog.RewardActionFailed", "Quest '%#' stage '%#': reward action '%#' failed", questID.c_str(), stageID.c_str(), call.getName() );
+        }
+    }
+
+    void QuestLog::markFailed( const hashed_string questID )
+    {
+        QuestProgress* pProgress = findProgressMutable( questID );
+        if ( pProgress == nullptr || pProgress->_status != QuestStatus::Active )
+            return;
+        const QuestDef* pQuest = _pCatalog->find( questID );
+        pProgress->_status     = QuestStatus::Failed;
+        ++pProgress->_failedCount;
+        pProgress->_retryWait       = pQuest != nullptr ? static_cast<float32>( pQuest->_retryDelay.toSeconds() ) : 0.0f;
+        const hashed_string stageID = pProgress->_stageID;
+        pushEvent( QuestEvent::Kind::Failed, *pProgress );
+        if ( pQuest != nullptr )
+            invokeActions( pQuest->_failure, questID, stageID ); // 여기서 진행 목록이 커질 수 있다 — pProgress 를 더 쓰지 않는다
+    }
+
     void QuestLog::reconcileWithDefinition( QuestProgress& inoutProgress, const QuestDef& quest )
     {
+        if ( inoutProgress._checkpointStageID.empty() == false && quest.findStage( inoutProgress._checkpointStageID ) == nullptr )
+            inoutProgress._checkpointStageID = hashed_string{}; // 지워진 체크포인트면 처음부터 다시 한다
         const QuestStage* pStage = quest.findStage( inoutProgress._stageID );
         if ( pStage == nullptr )
         {
@@ -296,11 +335,9 @@ namespace sw
 
     bool QuestLog::fail( const hashed_string& questID )
     {
-        QuestProgress* pProgress = findProgressMutable( questID );
-        if ( pProgress == nullptr || pProgress->_status != QuestStatus::Active )
+        if ( getStatus( questID ) != QuestStatus::Active )
             return false;
-        pProgress->_status = QuestStatus::Failed;
-        pushEvent( QuestEvent::Kind::Failed, *pProgress );
+        markFailed( questID );
         return true;
     }
 
@@ -316,19 +353,40 @@ namespace sw
 
     void QuestLog::update( float32 deltaTime )
     {
+        if ( advanceTime( deltaTime ) )
+            failExpired();
+    }
+
+    bool QuestLog::advanceTime( float32 deltaTime )
+    {
+        bool bExpired = false;
         for ( QuestProgress& progress : _listProgress )
         {
+            if ( progress._status == QuestStatus::Failed )
+                progress._retryWait = MathUtil::max( progress._retryWait - deltaTime, 0.0f );
             if ( progress._status != QuestStatus::Active )
                 continue;
             const QuestStage* pStage = findStageOf( progress );
             if ( pStage == nullptr || pStage->_timeLimit <= Duration::zero() )
                 continue;
             progress._stageTime += deltaTime;
-            if ( progress._stageTime >= pStage->_timeLimit.toSeconds() )
-            {
-                progress._status = QuestStatus::Failed;
-                pushEvent( QuestEvent::Kind::Failed, progress );
-            }
+            bExpired = bExpired || progress._stageTime >= pStage->_timeLimit.toSeconds();
+        }
+        return bExpired;
+    }
+
+    void QuestLog::failExpired()
+    {
+        // 실패 동작이 다른 퀘스트를 시작하면 목록이 커진다 — 인덱스로 돈다
+        for ( size_t index = 0; index < _listProgress.size(); ++index )
+        {
+            const QuestProgress& progress = _listProgress[index];
+            if ( progress._status != QuestStatus::Active )
+                continue;
+            const QuestStage* pStage = findStageOf( progress );
+            const bool        bTimed = pStage != nullptr && pStage->_timeLimit > Duration::zero();
+            if ( bTimed && progress._stageTime >= pStage->_timeLimit.toSeconds() )
+                markFailed( progress._questID );
         }
     }
 

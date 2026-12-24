@@ -40,6 +40,47 @@ namespace sw
         _listCell.assign( _listCell.size(), kNoInstance );
     }
 
+    bool GridInventory::resize( int32 width, int32 height )
+    {
+        const bool bSizeValid = 1 <= width && width <= kMaxSide && 1 <= height && height <= kMaxSide;
+        if ( bSizeValid == false )
+            return false;
+        const GridTopology     previousTopology = _topology;
+        const vector<GridItem> previousItems    = _listItem;
+        const vector<uint32>   previousCells    = _listCell;
+        _topology                               = GridTopology( width, height );
+        _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), kNoInstance );
+        // 새 격자에 그대로 들어가는 것을 먼저 두고, 밖에 걸친 것만 빈 자리를 찾는다 — 안의 아이템은 자리가 바뀌지 않는다.
+        vector<size_t> listOutside;
+        for ( size_t index = 0; index < _listItem.size(); ++index )
+        {
+            const GridItem& item = _listItem[index];
+            if ( canPlace( item._itemID, item._x, item._y, item._bRotated == SW_TRUE ) )
+                fillItemCells( item, item._instanceID );
+            else
+                listOutside.push_back( index );
+        }
+        for ( const size_t index : listOutside )
+        {
+            GridItem& item     = _listItem[index];
+            int32     x        = 0;
+            int32     y        = 0;
+            bool      bRotated = false;
+            if ( findFreeSpot( item._itemID, x, y, bRotated ) == false )
+            {
+                _topology = previousTopology;
+                _listItem = previousItems;
+                _listCell = previousCells;
+                return false;
+            }
+            item._x        = x;
+            item._y        = y;
+            item._bRotated = bRotated ? SW_TRUE : SW_FALSE;
+            fillItemCells( item, item._instanceID );
+        }
+        return true;
+    }
+
     bool GridInventory::canPlace( const hashed_string& itemID, int32 x, int32 y, bool bRotated, uint32 ignoreInstanceID ) const
     {
         GridItemShape shape;

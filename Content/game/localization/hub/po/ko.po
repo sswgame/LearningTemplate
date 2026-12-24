@@ -8,17 +8,29 @@ msgstr ""
 "X-Message-Format: ICU\n"
 "X-Generator: SWEngine LocalizationTools\n"
 
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "...I only went back for my coat."
+msgid "...I only went back for my coat."
+msgstr "...외투만 가지러 갔던 겁니다."
+
+#. Context: Dialogue evidence description
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "A brass lantern found beside the well."
+msgid "A brass lantern found beside the well."
+msgstr "우물 옆에서 발견한 황동 랜턴."
+
+#. Context: Dialogue evidence description
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "A brass lantern. The soot on its glass is fresh."
+msgid "A brass lantern. The soot on its glass is fresh."
+msgstr "황동 랜턴. 유리에 묻은 그을음이 아직 새것이다."
+
 #. Context: TextWidget._text
 #: game/ui/rhythm/hud.ui.xml
 msgctxt "Accuracy (%)"
 msgid "Accuracy (%)"
 msgstr "정확도(%)"
-
-#. Context: SequenceBinding._name
-#: dev/cinematics/cinematic.seq.xml
-msgctxt "Actor"
-msgid "Actor"
-msgstr "배우"
 
 #. Context: TextWidget._text
 #: game/ui/side_scroll_conquest/hud.ui.xml
@@ -239,17 +251,11 @@ msgctxt "Credits"
 msgid "Credits"
 msgstr "크레딧"
 
-#. Context: SequenceBinding._name
-#: dev/cinematics/cinematic.seq.xml
-msgctxt "CutA"
-msgid "CutA"
-msgstr "컷 A"
-
-#. Context: SequenceBinding._name
-#: dev/cinematics/cinematic.seq.xml
-msgctxt "CutB"
-msgid "CutB"
-msgstr "컷 B"
+#. Context: Item name
+#: common/data/common.items.xml
+msgctxt "Cursed Blade"
+msgid "Cursed Blade"
+msgstr "저주받은 검"
 
 #. Context: TextWidget._text
 #: game/ui/ghost_hunt/hud.ui.xml
@@ -412,12 +418,6 @@ msgstr "물약"
 msgctxt "Follow the lantern trail to its end"
 msgid "Follow the lantern trail to its end"
 msgstr "등불 길의 끝까지 가세요"
-
-#. Context: SequenceBinding._name
-#: dev/cinematics/cutscene_gate.seq.xml
-msgctxt "GateCut"
-msgid "GateCut"
-msgstr "문 컷"
 
 #. Context: TextWidget._text
 #: game/ui/asymmetric_horror/hud.ui.xml
@@ -594,6 +594,24 @@ msgctxt "Husk Charm"
 msgid "Husk Charm"
 msgstr "껍질 부적"
 
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "I have said what I saw."
+msgid "I have said what I saw."
+msgstr "본 대로 말했습니다."
+
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "I locked the shop at nine and went home."
+msgid "I locked the shop at nine and went home."
+msgstr "아홉 시에 가게를 잠그고 집에 갔습니다."
+
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "I never went back to the shop that night."
+msgid "I never went back to the shop that night."
+msgstr "그날 밤에는 가게에 다시 가지 않았습니다."
+
 #. Context: TextWidget._text
 #: game/ui/coop_scavenger/hud.ui.xml
 msgctxt "In orbit - Move and Use buy from the terminal, the lever lands"
@@ -608,9 +626,21 @@ msgstr "잉크 리본"
 
 #. Context: Item name
 #: common/data/common.items.xml
+msgctxt "Iron Shard"
+msgid "Iron Shard"
+msgstr "쇳조각"
+
+#. Context: Item name
+#: common/data/common.items.xml
 msgctxt "Iron Sword"
 msgid "Iron Sword"
 msgstr "철검"
+
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Is the defense ready?"
+msgid "Is the defense ready?"
+msgstr "변호인은 준비됐습니까?"
 
 #. Context: TextWidget._text
 #: game/ui/survival_horror/hud.ui.xml
@@ -635,6 +665,12 @@ msgstr "물건"
 msgctxt "Jerky"
 msgid "Jerky"
 msgstr "육포"
+
+#. Context: Dialogue speaker name
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Judge"
+msgid "Judge"
+msgstr "재판장"
 
 #. Context: TextWidget._text
 #: game/ui/fighting/hud.ui.xml
@@ -695,6 +731,12 @@ msgstr "기사 투구(착색 가능)"
 msgctxt "Knight Sword (Merged)"
 msgid "Knight Sword (Merged)"
 msgstr "기사 검(병합)"
+
+#. Context: Dialogue evidence description
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Lamp oil, sold to the witness at eleven at night."
+msgid "Lamp oil, sold to the witness at eleven at night."
+msgstr "밤 열한 시에 증인에게 판 등유."
 
 #. Context: Item name
 #: common/data/common.items.xml
@@ -774,6 +816,12 @@ msgctxt "Longbow"
 msgid "Longbow"
 msgstr "장궁"
 
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Look at the lantern glass again, counsel."
+msgid "Look at the lantern glass again, counsel."
+msgstr "변호인, 랜턴 유리를 다시 보세요."
+
 #. Context: Item name
 #: common/data/common.items.xml
 msgctxt "Low Boots"
@@ -791,6 +839,12 @@ msgstr "레벨"
 msgctxt "MP"
 msgid "MP"
 msgstr "마력"
+
+#. Context: Item name
+#: common/data/common.items.xml
+msgctxt "Masterwork Blade"
+msgid "Masterwork Blade"
+msgstr "명장의 검"
 
 #. Context: TextWidget._text
 #: game/ui/mech_arena/hud.ui.xml
@@ -852,6 +906,12 @@ msgctxt "Notched Blade"
 msgid "Notched Blade"
 msgstr "이 빠진 칼"
 
+#. Context: Item name
+#: common/data/common.items.xml
+msgctxt "Nova Gem"
+msgid "Nova Gem"
+msgstr "파동 보석"
+
 #. Context: Monster name
 #: game/data/monster_collector/glade.monstercollector.xml
 msgctxt "Nudge"
@@ -860,15 +920,39 @@ msgstr "툭 치기"
 
 #. Context: Item name
 #: common/data/common.items.xml
+msgctxt "Oath Sigil"
+msgid "Oath Sigil"
+msgstr "맹세의 인장"
+
+#. Context: Item name
+#: common/data/common.items.xml
 msgctxt "Oats"
 msgid "Oats"
 msgstr "귀리"
+
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Objection! This receipt says otherwise."
+msgid "Objection! This receipt says otherwise."
+msgstr "이의 있음! 이 영수증은 다른 말을 합니다."
 
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "Oil"
 msgid "Oil"
 msgstr "오일"
+
+#. Context: Dialogue evidence name
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Oil receipt"
+msgid "Oil receipt"
+msgstr "기름 영수증"
+
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Only the defendant had a reason to be there."
+msgid "Only the defendant had a reason to be there."
+msgstr "거기 갈 이유가 있는 사람은 피고인뿐이었어요."
 
 #. Context: TextWidget._text
 #: game/ui/battle_royale/hud.ui.xml
@@ -942,6 +1026,12 @@ msgctxt "Profit"
 msgid "Profit"
 msgstr "이익"
 
+#. Context: Dialogue speaker name
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Prosecutor"
+msgid "Prosecutor"
+msgstr "검사"
+
 #. Context: Weapon name
 #: common/data/common.items.xml
 msgctxt "Pump Shotgun"
@@ -965,6 +1055,12 @@ msgstr "할당량을 채웠습니다"
 msgctxt "Quota missed"
 msgid "Quota missed"
 msgstr "할당량을 채우지 못했습니다"
+
+#. Context: Dialogue choice
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Ready, Your Honor."
+msgid "Ready, Your Honor."
+msgstr "준비됐습니다, 재판장님."
 
 #. Context: Item name
 #: common/data/common.items.xml
@@ -1046,6 +1142,12 @@ msgstr "라운드 점수"
 
 #. Context: Item name
 #: common/data/common.items.xml
+msgctxt "Runed Blade"
+msgid "Runed Blade"
+msgstr "룬 검"
+
+#. Context: Item name
+#: common/data/common.items.xml
 msgctxt "Rusted Helm"
 msgid "Rusted Helm"
 msgstr "녹슨 투구"
@@ -1103,6 +1205,12 @@ msgstr "계산"
 msgctxt "Shield"
 msgid "Shield"
 msgstr "방패"
+
+#. Context: Dialogue evidence name
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Shop lantern"
+msgid "Shop lantern"
+msgstr "가게 랜턴"
 
 #. Context: Item name
 #: common/data/common.items.xml
@@ -1284,17 +1392,41 @@ msgctxt "The books do not balance"
 msgid "The books do not balance"
 msgstr "장부가 맞지 않습니다"
 
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "The charge does not stand. Court is adjourned."
+msgid "The charge does not stand. Court is adjourned."
+msgstr "혐의는 성립하지 않습니다. 폐정합니다."
+
 #. Context: TextWidget._text
 #: game/ui/monster_collector/hud.ui.xml
 msgctxt "The collection is complete"
 msgid "The collection is complete"
 msgstr "수집을 마쳤습니다"
 
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "The court has heard enough. Guilty."
+msgid "The court has heard enough. Guilty."
+msgstr "더 들을 것은 없습니다. 유죄."
+
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "The court is now in session."
+msgid "The court is now in session."
+msgstr "지금부터 재판을 시작합니다."
+
 #. Context: TextWidget._text
 #: game/ui/restaurant_sim/hud.ui.xml
 msgctxt "The day is done"
 msgid "The day is done"
 msgstr "하루가 끝났습니다"
+
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "The defendant took the shop lantern at midnight."
+msgid "The defendant took the shop lantern at midnight."
+msgstr "피고인은 자정에 가게 랜턴을 가져갔습니다."
 
 #. Context: TextWidget._text
 #: game/ui/ghost_hunt/hud.ui.xml
@@ -1350,11 +1482,11 @@ msgctxt "The warden has fallen"
 msgid "The warden has fallen"
 msgstr "파수꾼이 쓰러졌습니다"
 
-#. Context: SequenceTrackItem._text
-#: dev/cinematics/cinematic.seq.xml
-msgctxt "The warrior wakes."
-msgid "The warrior wakes."
-msgstr "전사가 깨어난다."
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "The witness gives nothing away."
+msgid "The witness gives nothing away."
+msgstr "증인은 아무 빈틈도 보이지 않는다."
 
 #. Context: Monster name
 #: game/data/monster_collector/glade.monstercollector.xml
@@ -1434,6 +1566,30 @@ msgctxt "Walk the glade to meet wild monsters"
 msgid "Walk the glade to meet wild monsters"
 msgstr "풀밭을 걸어 야생 몬스터를 만나세요"
 
+#. Context: Item name
+#: common/data/common.items.xml
+msgctxt "Ward Gem"
+msgid "Ward Gem"
+msgstr "수호 보석"
+
+#. Context: Item name
+#: common/data/common.items.xml
+msgctxt "Warden Boots"
+msgid "Warden Boots"
+msgstr "파수꾼 장화"
+
+#. Context: Item name
+#: common/data/common.items.xml
+msgctxt "Warden Helm"
+msgid "Warden Helm"
+msgstr "파수꾼 투구"
+
+#. Context: Dialogue choice
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "We need more time."
+msgid "We need more time."
+msgstr "시간이 더 필요합니다."
+
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml
 msgctxt "Wear gear (Q)"
@@ -1476,6 +1632,12 @@ msgctxt "Wild Herb"
 msgid "Wild Herb"
 msgstr "들풀"
 
+#. Context: Dialogue speaker name
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Witness"
+msgid "Witness"
+msgstr "증인"
+
 #. Context: Item name
 #: common/data/common.items.xml
 msgctxt "Wood Log"
@@ -1511,6 +1673,12 @@ msgstr "쓰러졌습니다 - 지오는 죽은 자리에 남습니다"
 msgctxt "You got out"
 msgid "You got out"
 msgstr "빠져나왔습니다"
+
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "You notice the witness avoiding your eyes."
+msgid "You notice the witness avoiding your eyes."
+msgstr "증인이 눈을 피하는 것이 보인다."
 
 #. Context: TextWidget._text
 #: game/ui/card_game/hud.ui.xml

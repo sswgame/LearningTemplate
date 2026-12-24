@@ -19,36 +19,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct SurvivalHorrorCatalogInternal
-        {
-            /** @brief "a-b,c-d" 를 연결 목록으로 읽습니다. 모양이 틀린 연결은 @p context 에 오류로 적고 false 입니다. */
-            [[nodiscard]] static bool readLinks( string_view text, vector<SurvivalHorrorClueLink>& outListLink, ValidationContext& context, const hashed_string& id )
-            {
-                outListLink.clear();
-                bool bValid = true;
-                StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
-                {
-                    const size_t dash           = token.find( '-' );
-                    const bool   bMalformedLink = dash == string_view::npos || dash == 0 || dash + 1 >= token.size();
-                    // 단서를 자기 자신과 잇는 연결은 보드(`linkClues`)가 받지 않으므로 그런 추리는 풀 수 없다.
-                    if ( bMalformedLink || token.substr( 0, dash ) == token.substr( dash + 1 ) )
-                    {
-                        context.addError( "SurvivalHorrorCatalog.DeductionBadLinkExpected", "deduction '%#' has a bad link '%#' (expected clueA-clueB)", id.c_str(), token );
-                        bValid = false;
-                        return;
-                    }
-                    SurvivalHorrorClueLink link;
-                    link._first  = hashed_string( token.substr( 0, dash ) );
-                    link._second = hashed_string( token.substr( dash + 1 ) );
-                    outListLink.push_back( link );
-                } );
-                return bValid;
-            }
-        };
-    } // namespace
-
     SurvivalHorrorCatalog::SurvivalHorrorCatalog()
         : _monsterCatalog{}
         , _lockCatalog{}
@@ -146,7 +116,12 @@ namespace sw
     bool SurvivalHorrorCatalog::loadDeduction( const XMLNode& node, ValidationContext& context )
     {
         auto [deduction, bValid] = XMLFields::readProperties<SurvivalHorrorDeductionDef>( node, context );
-        bValid                   = SurvivalHorrorCatalogInternal::readLinks( node.getAttributeText( "links" ), deduction._listRequiredLink, context, deduction._id ) && bValid;
+        string_view badLink;
+        if ( ClueBoard::parseLinks( node.getAttributeText( "links" ), deduction._listRequiredLink, badLink ) == false )
+        {
+            context.addError( "SurvivalHorrorCatalog.DeductionBadLinkExpected", "deduction '%#' has a bad link '%#' (expected clueA-clueB)", deduction._id.c_str(), badLink );
+            bValid = false;
+        }
         return bValid && GameDataXML::addUnique( deduction, context, _deductionCatalog );
     }
 

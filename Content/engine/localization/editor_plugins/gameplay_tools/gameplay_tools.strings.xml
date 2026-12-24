@@ -472,6 +472,16 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdPluginVisualizer.AIDebugLabel" source="AI">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/AIDebugVisualizer.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginVisualizer.AIDebugTip" source="Shows AI senses, paths and decision states while playing">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/Model/AIDebugVisualizer.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPluginVisualizer.SplinesLabel" source="Splines">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/World/SplineVisualizer.cpp</item>

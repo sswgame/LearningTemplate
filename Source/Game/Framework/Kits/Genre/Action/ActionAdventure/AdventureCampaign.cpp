@@ -58,8 +58,9 @@ namespace sw
         // 받기를 먼저 한다 — 이 지역에 들어서는 것이 첫 목표인 퀘스트도 같은 진입으로 센다.
         for ( const hashed_string& questID : region._listStartQuest )
         {
-            if ( quests.getStatus( questID ) == QuestStatus::NotStarted )
-                (void)quests.start( questID, 0 ); // 조건(선행 퀘스트)이 안 맞으면 다음 진입에 다시 본다
+            const QuestStatus status = quests.getStatus( questID );
+            if ( status == QuestStatus::NotStarted || status == QuestStatus::Failed )
+                (void)quests.start( questID, 0 ); // 조건(선행 퀘스트 · 재도전 정책)이 안 맞으면 다음 진입에 다시 본다
         }
         (void)quests.notify( Internal::Names::get()._enter, region._id );
         if ( region.isVisited( flags ) )

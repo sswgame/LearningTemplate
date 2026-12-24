@@ -1,0 +1,260 @@
+// EquipmentEffectsTest — 낀 장비 · 끼운 아이템의 지속 이펙트와 능력치가 어빌리티 시스템에 걸리고, 벗으면 거두며, 밖에서 거둬지면 다시 걸고, 저장 · 불러오기를 견딘다(nogpu).
+#include "pch.h"
+
+#include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
+
+SW_TEST_FILE_BEGIN( TestEquipmentEffects )
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 오래 도는 어빌리티입니다 — 저장하는 순간 실행 중이다. */
+    class HoldAbility final : public Ability
+    {
+    public:
+        void activateAbility( const AbilityEventData* pTriggerEvent ) override
+        {
+            (void)pTriggerEvent;
+            (void)waitDelay( Duration::fromSeconds( 10.0f ), SW_DELEGATE_METHOD( Delegate<void()>, &HoldAbility::handleDelayFinished, this ) );
+        }
+
+    private:
+        void handleDelayFinished() { endAbility(); }
+    };
+
+    /** @brief 아이템 · 어빌리티 카탈로그와 게임 서비스를 세우고 장비 · 어빌리티 시스템을 가진 캐릭터를 만듭니다. */
+    struct EquipmentEffectsFixture
+    {
+        ItemCatalog          _items;
+        AppearanceDatabase   _database;
+        AbilityCatalog       _abilities;
+        AbilityClassRegistry _classes;
+        Subscription         _holdClass;
+        SubsystemCollection  _scope;
+        uint8                _bReady : 1;
+
+        EquipmentEffectsFixture()
+            : _bReady{ SW_FALSE }
+        {
+            bool bLoaded = _items.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="helm" slot="Head" wornEffects="GE_Vigor" sockets="Gem"><Stats armor="3"/></Item>
+  <Item id="oathhelm" slot="Head" wornEffects="GE_Oath"><Stats armor="3"/></Item>
+  <Item id="gem" socketKind="Gem" wornEffects="GE_Gem"/>
+  <StatAttribute id="armor" attribute="Armor"/>
+</ItemCatalog>)",
+                                                        "EquipmentEffectsTest" );
+            bLoaded      = bLoaded && _database.loadSectionFromDetachedText( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)", "EquipmentEffectsTest" );
+            bLoaded      = bLoaded && _database.finishLoad( _items );
+            bLoaded      = bLoaded && _abilities.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilityEffect id="GE_EquipmentStats" durationPolicy="Infinite"/>
+  <AbilityEffect id="GE_Vigor" durationPolicy="Infinite"><Modifier attribute="MaxHealth" op="Add" magnitude="10"/></AbilityEffect>
+  <AbilityEffect id="GE_Gem" durationPolicy="Infinite"><Modifier attribute="MaxHealth" op="Add" magnitude="5"/></AbilityEffect>
+  <AbilityEffect id="GE_Oath" durationPolicy="Infinite"><Modifier attribute="MaxHealth" op="Add" magnitude="20"/><GrantAbility id="GA_Hold"/></AbilityEffect>
+  <Ability id="GA_Hold" class="Hold"/>
+</AbilityCatalog>)",
+                                                                      "EquipmentEffectsTest" );
+            _holdClass   = _classes.registerAbilityClass( hashed_string( "Hold" ), []() -> unique_ptr<Ability>
+              { return make_unique<HoldAbility>(); } );
+            const bool bRegistered = _holdClass.isActive() && _scope.registerBorrowed( &_database );
+            _bReady                = bLoaded && bRegistered ? SW_TRUE : SW_FALSE;
+        }
+
+        CharacterEquipmentComponent* makeHero( GameObjectManager& manager, const utf8* pName, AbilitySystemComponent*& outAbility )
+        {
+            GameObject* const                  pHero      = manager.createGameObject( hashed_string( pName ) );
+            CharacterEquipmentComponent* const pEquipment = pHero->addComponent<CharacterEquipmentComponent>();
+            outAbility                                    = pHero->addComponent<AbilitySystemComponent>();
+            outAbility->setCatalog( &_abilities );
+            outAbility->setClassRegistry( &_classes );
+            (void)outAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
+            return pEquipment;
+        }
+
+        /** @brief 저장한 순서의 반대가 아닌, 어빌리티 시스템을 장비보다 먼저 되돌립니다(새 판의 장비는 비어 있다). */
+        [[nodiscard]] static bool copyState( CharacterEquipmentComponent& sourceEquipment, AbilitySystemComponent& sourceAbility, CharacterEquipmentComponent& targetEquipment,
+                                             AbilitySystemComponent& targetAbility )
+        {
+            vector<uint8> abilityBytes;
+            vector<uint8> equipmentBytes;
+            if ( StateIO::writeBytes( sourceAbility, abilityBytes ) == false || StateIO::writeBytes( sourceEquipment, equipmentBytes ) == false )
+                return false;
+            ComponentStateCodec::restoreComponent( targetAbility, std::move( abilityBytes ) );
+            ComponentStateCodec::restoreComponent( targetEquipment, std::move( equipmentBytes ) );
+            return true;
+        }
+    };
+
+    struct EquipmentEffectsTestUtil
+    {
+        static float32 readAttribute( const AbilitySystemComponent& ability, const utf8* pName ) { return ability.getAttributeValue( hashed_string( pName ) ).value_or( -1.0f ); }
+
+        static InventoryCommandResult run( CharacterEquipmentComponent& equipment, InventoryCommandKind kind, int32 from, const utf8* pEquipSlot )
+        {
+            InventoryCommand command{};
+            command._kind      = kind;
+            command._fromSlot  = from;
+            command._equipSlot = hashed_string( pEquipSlot );
+            return equipment.applyCommand( command ).value_or( InventoryCommandResult::InvalidSlot );
+        }
+    };
+} // namespace
+
+/** @brief [EquipmentEffectsTest] 끼면 능력치 · 착용 · 끼운 아이템의 효과가 걸리고, 밖에서 거두면 겹치지 않게 다시 걸며, 빼고 벗으면 거둔다 */
+SW_TEST_CASE( EquipmentEffectsTest, WornAndSocketedEffectsFollowTheEquipment )
+{
+    EquipmentEffectsFixture fixture;
+    SW_REQUIRE_TRUE( fixture._bReady == SW_TRUE );
+    SceneSubsystem& sceneManager = fixture._scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ fixture._scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/equipmenteffects.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+
+    AbilitySystemComponent*            pAbility   = nullptr;
+    CharacterEquipmentComponent* const pEquipment = fixture.makeHero( manager, "Hero", pAbility );
+    SW_REQUIRE_TRUE( pEquipment != nullptr && pAbility != nullptr );
+    AbilitySystemComponent*            pOtherAbility   = nullptr;
+    CharacterEquipmentComponent* const pOtherEquipment = fixture.makeHero( manager, "Other", pOtherAbility );
+    SW_REQUIRE_TRUE( pOtherEquipment != nullptr && pOtherAbility != nullptr );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+
+    SW_REQUIRE_TRUE( pEquipment->receiveItem( hashed_string( "helm" ), 1 ) == ItemGrantResult::Granted );
+    SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::run( *pEquipment, InventoryCommandKind::Equip, 0, "Head" ) == InventoryCommandResult::Ok );
+    SW_EXPECT_NEAR( 110.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "MaxHealth" ), 0.001f );
+    SW_EXPECT_NEAR( 3.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "Armor" ), 0.001f );
+    SW_EXPECT_EQUAL( 1, pEquipment->countAppliedEffects() );
+
+    SW_REQUIRE_TRUE( pEquipment->receiveItem( hashed_string( "gem" ), 1 ) == ItemGrantResult::Granted );
+    const int32 gemSlot = pEquipment->requireBag().findFirstSlot( hashed_string( "gem" ) ).value_or( InventoryCommand::kNoSlot );
+    SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::run( *pEquipment, InventoryCommandKind::Socket, gemSlot, "Head" ) == InventoryCommandResult::Ok );
+    SW_EXPECT_NEAR( 115.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "MaxHealth" ), 0.001f );
+    SW_EXPECT_EQUAL( 2, pEquipment->countAppliedEffects() );
+    SW_EXPECT_EQUAL( 3u, pAbility->getActiveEffectCount() ); // 능력치 1 + 착용 2
+
+    vector<ActiveEffectHandle> listHandle;
+    for ( const auto& pEffect : pAbility->getActiveEffects() )
+    {
+        listHandle.push_back( pEffect->_handle );
+    }
+    for ( const ActiveEffectHandle handle : listHandle )
+    {
+        SW_EXPECT_TRUE( pAbility->removeActiveEffect( handle, AbilitySystemComponent::kAllStacks ) );
+    }
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( 3u, pAbility->getActiveEffectCount() ); // 다시 걸되 겹치지 않는다
+    SW_EXPECT_NEAR( 115.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "MaxHealth" ), 0.001f );
+
+    // 끼운 것은 장비 개체를 따라간다 — 벗어서 주운 길(`receiveStack`)로 넘겨 끼면 받은 쪽에 걸린다
+    SW_EXPECT_TRUE( pEquipment->unequipToBag( hashed_string( "Head" ) ) );
+    const int32 helmSlot = pEquipment->requireBag().findFirstSlot( hashed_string( "helm" ) ).value_or( InventoryCommand::kNoSlot );
+    SW_REQUIRE_TRUE( helmSlot != InventoryCommand::kNoSlot );
+    SW_REQUIRE_TRUE( pOtherEquipment->receiveStack( pEquipment->requireBag().getSlot( helmSlot ) ) == ItemGrantResult::Granted );
+    const int32 otherHelmSlot = pOtherEquipment->requireBag().findFirstSlot( hashed_string( "helm" ) ).value_or( InventoryCommand::kNoSlot );
+    SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::run( *pOtherEquipment, InventoryCommandKind::Equip, otherHelmSlot, "Head" ) == InventoryCommandResult::Ok );
+    SW_EXPECT_NEAR( 115.0f, EquipmentEffectsTestUtil::readAttribute( *pOtherAbility, "MaxHealth" ), 0.001f );
+    SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::run( *pEquipment, InventoryCommandKind::Equip, helmSlot, "Head" ) == InventoryCommandResult::Ok );
+
+    SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::run( *pEquipment, InventoryCommandKind::Unsocket, InventoryCommand::kNoSlot, "Head" ) == InventoryCommandResult::Ok );
+    SW_EXPECT_NEAR( 110.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "MaxHealth" ), 0.001f );
+    SW_EXPECT_TRUE( pEquipment->unequipToBag( hashed_string( "Head" ) ) );
+    SW_EXPECT_EQUAL( 0u, pAbility->getActiveEffectCount() );
+    SW_EXPECT_NEAR( 100.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "MaxHealth" ), 0.001f );
+    SW_EXPECT_NEAR( 0.0f, EquipmentEffectsTestUtil::readAttribute( *pAbility, "Armor" ), 0.001f );
+    manager.endPlay();
+}
+
+/** @brief [EquipmentEffectsTest] 장비가 올린 최대치까지 찬 체력은 불러와도 잘리지 않고, 불러온 효과는 장비가 겹쳐 걸지 않는다 */
+SW_TEST_CASE( EquipmentEffectsTest, SaveLoadKeepsHealthRaisedByEquipment )
+{
+    EquipmentEffectsFixture fixture;
+    SW_REQUIRE_TRUE( fixture._bReady == SW_TRUE );
+    SceneSubsystem& sceneManager = fixture._scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ fixture._scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/equipmentsave.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+
+    AbilitySystemComponent*            pSourceAbility = nullptr;
+    AbilitySystemComponent*            pTargetAbility = nullptr;
+    CharacterEquipmentComponent* const pSource        = fixture.makeHero( manager, "Source", pSourceAbility );
+    CharacterEquipmentComponent* const pTarget        = fixture.makeHero( manager, "Target", pTargetAbility );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+
+    SW_REQUIRE_TRUE( pSource->receiveItem( hashed_string( "helm" ), 1 ) == ItemGrantResult::Granted );
+    SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::run( *pSource, InventoryCommandKind::Equip, 0, "Head" ) == InventoryCommandResult::Ok );
+    SW_REQUIRE_TRUE( pSourceAbility->setAttributeBaseValue( hashed_string( "Health" ), 110.0f ) );
+
+    SW_REQUIRE_TRUE( EquipmentEffectsFixture::copyState( *pSource, *pSourceAbility, *pTarget, *pTargetAbility ) );
+    SW_EXPECT_NEAR( 110.0f, EquipmentEffectsTestUtil::readAttribute( *pTargetAbility, "Health" ), 0.001f );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( 2u, pTargetAbility->getActiveEffectCount() ); // 능력치 1 + 착용 1
+    SW_EXPECT_EQUAL( 1, pTarget->countAppliedEffects() );
+    SW_EXPECT_NEAR( 110.0f, EquipmentEffectsTestUtil::readAttribute( *pTargetAbility, "MaxHealth" ), 0.001f );
+    SW_EXPECT_NEAR( 3.0f, EquipmentEffectsTestUtil::readAttribute( *pTargetAbility, "Armor" ), 0.001f );
+    SW_EXPECT_NEAR( 110.0f, EquipmentEffectsTestUtil::readAttribute( *pTargetAbility, "Health" ), 0.001f );
+    manager.endPlay();
+}
+
+/** @brief [EquipmentEffectsTest] 장비가 준 어빌리티가 도는 중에 저장한 상태를 새 캐릭터가 불러오면 거절하지 않고 이어 돈다 */
+SW_TEST_CASE( EquipmentEffectsTest, SaveLoadResumesAbilityGrantedByEquipment )
+{
+    EquipmentEffectsFixture fixture;
+    SW_REQUIRE_TRUE( fixture._bReady == SW_TRUE );
+    SceneSubsystem& sceneManager = fixture._scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ fixture._scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/equipmentgrant.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+
+    AbilitySystemComponent*            pSourceAbility = nullptr;
+    AbilitySystemComponent*            pTargetAbility = nullptr;
+    CharacterEquipmentComponent* const pSource        = fixture.makeHero( manager, "Source", pSourceAbility );
+    CharacterEquipmentComponent* const pTarget        = fixture.makeHero( manager, "Target", pTargetAbility );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+
+    SW_REQUIRE_TRUE( pSource->receiveItem( hashed_string( "oathhelm" ), 1 ) == ItemGrantResult::Granted );
+    SW_REQUIRE_TRUE( EquipmentEffectsTestUtil::run( *pSource, InventoryCommandKind::Equip, 0, "Head" ) == InventoryCommandResult::Ok );
+    const AbilitySpecHandle sourceHold = pSourceAbility->findAbilitySpecHandle( hashed_string( "GA_Hold" ) );
+    SW_REQUIRE_TRUE( pSourceAbility->tryActivateAbility( sourceHold ) == AbilityActivationResult::Activated );
+
+    SW_REQUIRE_TRUE( EquipmentEffectsFixture::copyState( *pSource, *pSourceAbility, *pTarget, *pTargetAbility ) );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    const AbilitySpecHandle targetHold = pTargetAbility->findAbilitySpecHandle( hashed_string( "GA_Hold" ) );
+    SW_EXPECT_TRUE( pTargetAbility->isAbilityActive( targetHold ) );
+    SW_EXPECT_EQUAL( 1u, pTargetAbility->getAbilityCount() );
+    SW_EXPECT_NEAR( 120.0f, EquipmentEffectsTestUtil::readAttribute( *pTargetAbility, "MaxHealth" ), 0.001f );
+    manager.endPlay();
+}
+
+SW_TEST_FILE_END()

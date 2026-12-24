@@ -13,8 +13,11 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
+#include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
@@ -31,6 +34,7 @@ namespace sw
         , _reportedMoveScale{ 1.0f }
         , _frameField{}
         , _frameClimbVelocity{}
+        , _frameDriveVelocity{}
         , _queuedStepVelocity{}
         , _queuedStepSeconds{ 0.0f }
         , _previousPosition{}
@@ -43,6 +47,7 @@ namespace sw
         , _motionDisplayAlpha{ 1.0f }
         , _bFrameClimb{ SW_FALSE }
         , _bStepClimb{ SW_FALSE }
+        , _bFrameDrive{ SW_FALSE }
         , _bManualSimulation{ SW_FALSE }
         , _bInnerBody{ SW_TRUE }
         , _bGrounded{ SW_FALSE }
@@ -188,6 +193,55 @@ namespace sw
         pScene->setCharacterPosition( _character, _state._position ); // 캐릭터는 바디가 아니라 물리 씬이 옮기지 않는다
     }
 
+    void CharacterControllerComponent::onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link )
+    {
+        if ( &traveler != &getOwner() )
+            return;
+        _physicsStep.assumeHeld(); // 게임 스레드, 틱 밖 — 스텝 훅과 겹치지 않는다(`setMotionState` 와 같다)
+
+        // 캡슐은 늘 곧게 선다 — 링크가 돌린 몸 회전에서 요만 남긴다.
+        float3     position{};
+        float3     scale{};
+        quaternion rotation{};
+        if ( decomposeWorldMatrix( position, rotation, scale ) )
+            setLocalRotation( float3{ 0.0f, SceneLinkTransform::computeUprightYaw( rotation ), 0.0f } );
+
+        const float3 walkVelocity  = link.mapDirection( _walkVelocity );
+        const float3 fieldVelocity = link.mapDirection( _fieldVelocity );
+        const float3 total         = link.mapDirection( _walkVelocity + _fieldVelocity + _airVelocity + float3{ 0.0f, _verticalSpeed, 0.0f } );
+        _walkVelocity              = float3{ walkVelocity._x, 0.0f, walkVelocity._z };
+        _fieldVelocity             = float3{ fieldVelocity._x, 0.0f, fieldVelocity._z };
+        _airVelocity               = float3{ total._x, 0.0f, total._z } - _walkVelocity - _fieldVelocity;
+        _verticalSpeed             = total._y;
+        if ( link.isTilted() )
+        {
+            _bGrounded        = false;
+            _state._bGrounded = false;
+        }
+        const float3 rootMotion  = link.mapDirection( _frameRootMotionVelocity );
+        const float3 surface     = link.mapDirection( _frameSurfaceVelocity );
+        _frameRootMotionVelocity = float3{ rootMotion._x, 0.0f, rootMotion._z };
+        _frameSurfaceVelocity    = float3{ surface._x, 0.0f, surface._z };
+        _pendingGroundYaw        = 0.0f;
+        _commandSlot.edit( [&link]( CharacterCommand3D& command )
+        {
+            command._moveVelocity      = link.mapDirection( command._moveVelocity );
+            command._pendingRootMotion = link.mapDirection( command._pendingRootMotion );
+            command._pendingLaunch     = link.mapDirection( command._pendingLaunch );
+        } );
+
+        ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
+        IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
+        if ( pScene == nullptr || _character.isValid() == false )
+            return;
+        // 물리 프레임 사이(겹침 사건)에 불려도 이번 프레임 끝이 옛 자리를 쓰지 않게 보간하는 두 자리를 함께 놓는다.
+        const float3 arrival = getWorldPosition();
+        pScene->setCharacterPosition( _character, arrival );
+        _state._position     = arrival;
+        _previousPosition    = arrival;
+        _motionDisplayOffset = float3{};
+    }
+
     void CharacterControllerComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
         ScenePhysicsSubsystem& physics = context.getPhysics();
@@ -207,17 +261,22 @@ namespace sw
         PhysicsFieldSample field{};
         float3             climbVelocity{};
         bool               bClimb = false;
+        float3             driveVelocity{};
+        bool               bDrive = false;
         float3             surfaceVelocity{};
         float32            moveScale = 1.0f;
         float3             rootMotion{};
         const bool         bManual = _bManualSimulation == SW_TRUE;
-        _commandSlot.edit( [&field, &climbVelocity, &bClimb, &surfaceVelocity, &moveScale, &rootMotion, bManual]( CharacterCommand3D& command )
+        _commandSlot.edit( [&field, &climbVelocity, &bClimb, &driveVelocity, &bDrive, &surfaceVelocity, &moveScale, &rootMotion, bManual]( CharacterCommand3D& command )
         {
             field                  = command._pendingField;
             command._pendingField  = PhysicsFieldSample{};
             climbVelocity          = command._pendingClimbVelocity;
             bClimb                 = command._bPendingClimb;
             command._bPendingClimb = false;
+            driveVelocity          = command._pendingDriveVelocity;
+            bDrive                 = command._bPendingDrive;
+            command._bPendingDrive = false;
             if ( bManual == false )
                 return;
             // 손으로 돌리는 걸음은 프레임과 걸음 크기가 다르다 — 면 속도 · 이동 계수 · 루트 모션도 필드처럼 프레임마다 옮겨 두고 걸음이 그 값을 쓴다(걸음 없는 프레임에 쌓이지 않게).
@@ -228,9 +287,14 @@ namespace sw
             command._pendingMoveScale       = 1.0f;
             command._pendingRootMotion      = float3{};
         } );
+        // 바람 · 방사형 충격(지역 필드는 `applyPhysicsField` 로 이미 받았다).
+        if ( const GameObjectManager* const pManager = findManager() )
+            field.combine( pManager->getSubsystem<ForceFieldSubsystem>().computeBodySample( getWorldPosition() ) );
         _frameField         = field;
         _frameClimbVelocity = climbVelocity;
         _bFrameClimb        = bClimb ? SW_TRUE : SW_FALSE;
+        _frameDriveVelocity = driveVelocity;
+        _bFrameDrive        = bDrive ? SW_TRUE : SW_FALSE;
         if ( bManual )
         {
             const float32 frameSeconds = context.getFrameDeltaTime().count();
@@ -411,6 +475,17 @@ namespace sw
             moveVelocity   = float3{ _frameClimbVelocity._x, 0.0f, _frameClimbVelocity._z };
             _verticalSpeed = _frameClimbVelocity._y;
         }
+        // 이동기 지정 속도: 걷기 · 필드 없이 준 속도만 쓴다. 공중 관성 · 수직 속도에 넣어 두므로 그 상태를 놓으면 운동량이 그대로 이어진다(두 칸은 복제 상태다).
+        const bool bImpulse = bLaunched || jumpSpeed > 0.0f;
+        const bool bDrive   = _bFrameDrive == SW_TRUE && bImpulse == false;
+        if ( bDrive && bClimb == false )
+        {
+            _walkVelocity  = float3{};
+            _fieldVelocity = float3{};
+            _airVelocity   = float3{ _frameDriveVelocity._x, 0.0f, _frameDriveVelocity._z };
+            _verticalSpeed = _frameDriveVelocity._y;
+            moveVelocity   = _airVelocity + _frameSurfaceVelocity;
+        }
         return float3{ moveVelocity._x, _verticalSpeed, moveVelocity._z };
     }
 
@@ -551,6 +626,8 @@ namespace sw
             command._pendingLaunch = input._launchVelocity;
         _bFrameClimb             = input._bClimb;
         _frameClimbVelocity      = input._climbVelocity;
+        _bFrameDrive             = input._bDrive;
+        _frameDriveVelocity      = input._driveVelocity;
         _queuedStepVelocity      = beginStep( command, MathUtil::min( _frameMoveScale, MathUtil::max( input._moveScale, 0.0f ) ), pScene->getGravity()._y, deltaTime );
         _frameRootMotionVelocity = frameRootMotion;
         _state                   = pass == CharacterMotionPass::Live ? pScene->moveCharacter( _character, _queuedStepVelocity, deltaTime )
@@ -574,6 +651,11 @@ namespace sw
             {
                 command._pendingClimbVelocity = input._climbVelocity;
                 command._bPendingClimb        = true;
+            }
+            if ( input._bDrive == SW_TRUE )
+            {
+                command._pendingDriveVelocity = input._driveVelocity;
+                command._bPendingDrive        = true;
             }
         } );
     }

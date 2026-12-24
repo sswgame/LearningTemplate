@@ -15,6 +15,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -27,6 +28,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
+#include "Engine/World/Character/Fit/BodySurfacePick.h"
 #include "Engine/World/Character/PoseModifier/CharacterPoseUtil.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Character/Socket/ResolvedSocketTable.h"
@@ -38,7 +40,6 @@
 #include "Engine/World/Scene/Scene.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h"
-#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodySurfacePick.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceCatalog.h"
@@ -109,9 +110,6 @@ namespace sw::editor
             static constexpr uint32  kHighlightTriangleBudget  = 4000;  ///< 강조 구간 윤곽으로 긋는 삼각형 상한(넘으면 고르게 건너뛴다 — 큰 몸에서 프레임을 지키려고)
             static constexpr float4  kPenetrationColor{ 1.0f, 0.2f, 0.2f, 1.0f };
 
-            /** @brief 축 셋(X · Y · Z)과 그 테마 색 역할입니다. */
-            static constexpr EditorVisualizerColorRole kArrAxisRole[] = { EditorVisualizerColorRole::AxisX, EditorVisualizerColorRole::AxisY, EditorVisualizerColorRole::AxisZ };
-
             /** @brief 열린 Character Editor 가 요청한 썸네일 캡처를 아직 거두지 않았으면 진행 중입니다(캡처 뒤 저장소 쓰기는 `LocalStoreRequests` 가 본다). */
             [[nodiscard]] static AutomationReadiness readThumbnailCapture()
             {
@@ -120,20 +118,6 @@ namespace sw::editor
                 if ( pPanel == nullptr )
                     return AutomationReadiness::notApplicable();
                 return pPanel->isThumbnailCapturePending() ? AutomationReadiness::waiting( 0, "the Character Editor thumbnail capture is not collected yet" ) : AutomationReadiness::ready();
-            }
-
-            static float3 getAxis( uint32 axis ) { return float3{ axis == 0 ? 1.0f : 0.0f, axis == 1 ? 1.0f : 0.0f, axis == 2 ? 1.0f : 0.0f }; }
-
-            /** @brief 가운데 @p center 에 팔 길이 @p arm 의 세 축 십자를 더합니다. */
-            static void addCross( vector<EditorVisualizerLine>& outListLine, const float3& center, float32 arm, const EditorVisualizerLine& prototype )
-            {
-                for ( uint32 axis = 0; axis < 3; ++axis )
-                {
-                    EditorVisualizerLine line = prototype;
-                    line._from                = center - getAxis( axis ) * arm;
-                    line._to                  = center + getAxis( axis ) * arm;
-                    outListLine.push_back( line );
-                }
             }
 
             /** @brief 오브젝트가 그리는 메시입니다(메시 컴포넌트 — 스켈레탈이면 그 사본). 없으면 nullptr 입니다. */
@@ -775,20 +759,14 @@ namespace sw::editor
             float4x4       unitTransform{};
             if ( socketID == kInvalidSocketID || table.computeUnitTransform( socketID, poseBones, unitTransform ) == false )
                 continue;
-            const float4x4   world     = unitTransform * bodyWorld;
-            const bool       bSelected = socket._name == selectedSocket;
-            const float32    length    = bSelected ? Internal::kSelectedSocketAxisLength : Internal::kSocketAxisLength;
-            const float3     origin    = world.getTranslation();
-            const quaternion rotation  = world.getRotationLossy();
-            for ( uint32 axis = 0; axis < 3; ++axis )
-            {
-                EditorVisualizerLine line{};
-                line._from      = origin;
-                line._to        = origin + float3::transform( Internal::getAxis( axis ), rotation ) * length;
-                line._color     = float4{ 1.0f, 1.0f, 1.0f, bSelected ? 1.0f : Internal::kSocketAxisAlpha };
-                line._colorRole = Internal::kArrAxisRole[axis];
-                _previewState._listSocketAxisLine.push_back( line );
-            }
+            const float4x4       world     = unitTransform * bodyWorld;
+            const bool           bSelected = socket._name == selectedSocket;
+            const float32        length    = bSelected ? Internal::kSelectedSocketAxisLength : Internal::kSocketAxisLength;
+            const float3         origin    = world.getTranslation();
+            const quaternion     rotation  = world.getRotationLossy();
+            EditorVisualizerLine prototype{};
+            prototype._color = float4{ 1.0f, 1.0f, 1.0f, bSelected ? 1.0f : Internal::kSocketAxisAlpha };
+            EditorVisualizerGeometryUtil::appendAxes( _previewState._listSocketAxisLine, origin, rotation, length, prototype );
         }
     }
 
@@ -808,7 +786,7 @@ namespace sw::editor
         {
             for ( const float3& point : penetration._listPoint )
             {
-                Internal::addCross( _previewState._listPenetrationLine, float3::transform( point, world ), Internal::kPenetrationMarkLength, prototype );
+                EditorVisualizerGeometryUtil::appendCross( _previewState._listPenetrationLine, float3::transform( point, world ), Internal::kPenetrationMarkLength, prototype );
             }
         }
     }
@@ -858,7 +836,7 @@ namespace sw::editor
         }
         _outlineSurfaceScratch.resize( usedCount );
         if ( _bBodyPickShown == SW_TRUE )
-            Internal::addCross( _previewState._listPickLine, _bodyPickMarker, Internal::kPickMarkLength, highlight );
+            EditorVisualizerGeometryUtil::appendCross( _previewState._listPickLine, _bodyPickMarker, Internal::kPickMarkLength, highlight );
     }
 
     void CharacterEditorPanel::dropStalePickLayer()

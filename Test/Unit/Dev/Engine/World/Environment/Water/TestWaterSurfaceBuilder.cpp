@@ -110,7 +110,10 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
             {
                 SW_EXPECT_NEAR( previewVertex._arrPosition[axis], bakedVertex._arrPosition[axis], 1.0e-5f );
             }
-            SW_EXPECT_NEAR( previewVertex._arrColor[3], bakedVertex._arrColor[3], 1.0e-4f ); // 깊이
+            for ( uint32 channel = 0; channel < 4; ++channel )
+            {
+                SW_EXPECT_NEAR( previewVertex._arrColor[channel], bakedVertex._arrColor[channel], 1.0e-4f ); // rg 흐름 방향, a 깊이
+            }
         }
     }
     const GameObject* const pOther = objects.findGameObjectByName( hashed_string( "Other" ) );
@@ -134,6 +137,105 @@ SW_TEST_CASE( WaterSurfaceCookTest, LongRiverSampleCountIsBounded )
     const size_t acrossCells  = static_cast<size_t>( kRiverWidth / water.getCellSize() );
     const size_t maxQuadCount = ( static_cast<size_t>( WaterSurfaceBuilder::kMaxRiverSampleCount ) + 1 ) * acrossCells;
     SW_EXPECT_TRUE( surface._listIndex.size() <= maxQuadCount * 6 );
+}
+
+/**
+ * @brief [WaterSurfaceCookTest] 강 정점 색의 흐름 방향(화면)은 그 자리의 흐름 질의 방향(부력)과 같다
+ * @details 꺾인 점 둘레의 칸은 정점이 이웃 샘플의 차로 방향을 내 다를 수 있어 구간 안쪽만 견준다.
+ */
+SW_TEST_CASE( WaterSurfaceCookTest, RiverVertexFlowMatchesFlowQuery )
+{
+    GameObject         waterOwner;
+    WaterBodyComponent water{ waterOwner };
+    water.setShape( WaterBodyShape::River );
+    water.setRiverPath( { float3{ 0.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 10.0f } }, 2.0f );
+    water.setFlow( 1.0f, 0.0f );
+    MeshAssetData surface{};
+    SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( water, float3{}, nullptr, surface ) );
+    uint32 compared = 0;
+    for ( const MeshVertex& vertex : surface._listVertex )
+    {
+        const float32 x = vertex._arrPosition[0];
+        const float32 z = vertex._arrPosition[2];
+        float3        flow{};
+        const bool    bFirstLeg  = 2.0f < x && x < 8.0f && z < 2.0f;
+        const bool    bSecondLeg = 2.0f < z && z < 8.0f && x > 8.0f;
+        const bool bInsideLeg = bFirstLeg || bSecondLeg;
+        if ( bInsideLeg == false || water.computeFlowVelocity( x, z, flow ) == false )
+            continue;
+        SW_EXPECT_NEAR( flow._x, vertex._arrColor[0], 1.0e-4f );
+        SW_EXPECT_NEAR( flow._z, vertex._arrColor[1], 1.0e-4f );
+        ++compared;
+    }
+    SW_EXPECT_TRUE( compared > 0u );
+}
+
+/**
+ * @brief [WaterSurfaceCookTest] 경로에 겹친 점이 있어도 흐름 질의와 수면은 겹친 점이 없는 경로와 같다
+ * @details 변이: 길이 0 구간을 건너뛰지 않으면 시작의 겹친 점은 방향 0 을, 꺾인 점의 겹친 점은 한쪽 구간만의 방향을 내고 띠에 샘플이 더 생긴다.
+ */
+SW_TEST_CASE( WaterSurfaceCookTest, DuplicateRiverPointsAreIgnored )
+{
+    const float3       kStart{ 0.0f, 0.0f, 0.0f };
+    const float3       kJoint{ 10.0f, 0.0f, 0.0f };
+    const float3       kEnd{ 10.0f, 0.0f, 10.0f };
+    GameObject         cleanOwner;
+    GameObject         doubledOwner;
+    WaterBodyComponent clean{ cleanOwner };
+    WaterBodyComponent doubled{ doubledOwner };
+    clean.setShape( WaterBodyShape::River );
+    doubled.setShape( WaterBodyShape::River );
+    clean.setRiverPath( { kStart, kJoint, kEnd }, 2.0f );
+    doubled.setRiverPath( { kStart, kStart, kJoint, kJoint, kEnd, kEnd }, 2.0f );
+    clean.setFlow( 1.0f, 0.0f );
+    doubled.setFlow( 1.0f, 0.0f );
+
+    // 시작점 곁 · 굽이 바깥 · 끝점 곁
+    for ( const float2& point : { float2{ 0.0f, 0.5f }, float2{ 10.5f, -0.5f }, float2{ 9.5f, 10.0f } } )
+    {
+        float3 expected{};
+        float3 actual{};
+        SW_REQUIRE_TRUE( clean.computeFlowVelocity( point._x, point._y, expected ) );
+        SW_REQUIRE_TRUE( doubled.computeFlowVelocity( point._x, point._y, actual ) );
+        SW_EXPECT_NEAR( expected._x, actual._x, 1.0e-4f );
+        SW_EXPECT_NEAR( expected._z, actual._z, 1.0e-4f );
+    }
+
+    MeshAssetData cleanSurface{};
+    MeshAssetData doubledSurface{};
+    SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( clean, float3{}, nullptr, cleanSurface ) );
+    SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( doubled, float3{}, nullptr, doubledSurface ) );
+    SW_REQUIRE_EQUAL( cleanSurface._listVertex.size(), doubledSurface._listVertex.size() );
+    for ( size_t index = 0; index < cleanSurface._listVertex.size(); ++index )
+    {
+        SW_EXPECT_NEAR( cleanSurface._listVertex[index]._arrPosition[0], doubledSurface._listVertex[index]._arrPosition[0], 1.0e-4f );
+        SW_EXPECT_NEAR( cleanSurface._listVertex[index]._arrPosition[2], doubledSurface._listVertex[index]._arrPosition[2], 1.0e-4f );
+    }
+}
+
+/**
+ * @brief [WaterSurfaceCookTest] 수평 자리가 같고 높이만 다른 점(폭포)은 겹친 점이 아니라 낙차의 위아래 모서리를 모두 남긴다
+ * @details 변이: 겹친 점을 수평 거리로 판정하면 위 모서리(x 10, y 5) 샘플이 빠져 낙차가 셀 하나 길이의 비탈이 된다.
+ */
+SW_TEST_CASE( WaterSurfaceCookTest, VerticalDropKeepsBothEdges )
+{
+    GameObject         waterOwner;
+    WaterBodyComponent water{ waterOwner };
+    water.setShape( WaterBodyShape::River );
+    water.setRiverPath( { float3{ 0.0f, 5.0f, 0.0f }, float3{ 10.0f, 5.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, float3{ 20.0f, 0.0f, 0.0f } }, 2.0f );
+    MeshAssetData surface{};
+    SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( water, float3{}, nullptr, surface ) );
+    bool bTopEdge    = false;
+    bool bBottomEdge = false;
+    for ( const MeshVertex& vertex : surface._listVertex )
+    {
+        if ( MathUtil::abs( vertex._arrPosition[0] - 10.0f ) > 1.0e-4f )
+            continue;
+        bTopEdge    = bTopEdge || MathUtil::abs( vertex._arrPosition[1] - 5.0f ) <= 1.0e-4f;
+        bBottomEdge = bBottomEdge || MathUtil::abs( vertex._arrPosition[1] ) <= 1.0e-4f;
+    }
+    SW_EXPECT_TRUE( bTopEdge );
+    SW_EXPECT_TRUE( bBottomEdge );
 }
 
 SW_TEST_FILE_END()

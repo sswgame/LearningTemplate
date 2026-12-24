@@ -21,7 +21,7 @@ namespace sw
     {
         struct SurvivalHorrorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SHGM" };
+            static constexpr FormatDesc kStateFormat{ "SHGM", 1 }; ///< 1: 가방 슬롯에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
         };
     } // namespace
 
@@ -243,7 +243,7 @@ namespace sw
         const SurvivalHorrorDeductionDef* const pDeduction = _pCatalog->findDeduction( spot._id );
         if ( pDeduction == nullptr )
             return;
-        for ( const SurvivalHorrorClueLink& link : pDeduction->_listRequiredLink )
+        for ( const ClueLink& link : pDeduction->_listRequiredLink )
         {
             if ( requireSession().isLinked( link._first, link._second ) == false )
                 (void)requireSession().linkClues( link._first, link._second ); // 없는 단서면 거절한다

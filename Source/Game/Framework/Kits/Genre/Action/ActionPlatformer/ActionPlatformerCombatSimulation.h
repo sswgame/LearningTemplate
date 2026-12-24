@@ -19,6 +19,7 @@
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -87,8 +88,11 @@ namespace sw
 
         /** @brief 공격 버튼입니다. `_attackBufferFrames` 동안 기억했다가, 쓸 수 있는 첫 프레임에 기술을 냅니다. */
         void pressAttack();
-        /** @brief 패리 버튼입니다. `_windowFrames` 동안 가까운 적 탄을 되받아칩니다. */
-        void pressParry();
+        /** @brief 패리(가드) 버튼입니다. 방어 규칙의 `reflectTime` 동안 가까운 적 탄을 되받아칩니다. */
+        void pressGuard();
+        /** @brief 장비 · 성장이 창 길이를 바꾸는 입구(`DefenseState::setModifiers`)입니다. */
+        DefenseState&       getDefense() { return _defense; }
+        const DefenseState& getDefense() const { return _defense; }
         /**
          * @brief 총을 쏩니다. 나간 알마다 플레이어 편 투사체가 생깁니다(탄속 · 사거리 · 피해는 장전한 조합 `WeaponState::getShot`).
          * @param aim 겨눈 방향(길이는 상관없다)
@@ -112,7 +116,7 @@ namespace sw
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
 
         /**
-         * @brief 콤보 id, 기술 타임라인(기술 id), 콤보 인덱스, 공격 기억, 패리 창, 히트스톱, 총(장비 여부와 `WeaponState`), 투사체(다음 탄 id 포함)를 씁니다.
+         * @brief 콤보 id, 기술 타임라인(기술 id), 콤보 인덱스, 공격 기억, 방어 상태, 히트스톱, 총(장비 여부와 `WeaponState`), 투사체(다음 탄 id 포함)를 씁니다.
          *        카탈로그와 기술 테이블은 생성 때 받은 것이고 무기 정의는 `equipGun` 에서 받은 것이라 싣지 않으며, 알림은 읽을 때 비웁니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 콤보와 기술은 생성 때 받은 카탈로그에서 id 로 찾습니다. 없는 콤보나 기술이거나,
          *        총 장비 여부와 무기가 지금과 다르거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
@@ -122,7 +126,9 @@ namespace sw
     private:
         [[nodiscard]] bool startMove( int32 comboIndex );
         void               startHitstop( int32 frames );
-        void               pushEvent( ActionPlatformerCombatEventKind type, const hashed_string& id, int32 value );
+        /** @brief 시간을 60Hz 프레임 수로 반올림합니다(창 · 히트스톱은 데이터에 초로 적는다). */
+        static int32 toFrames( Duration duration );
+        void         pushEvent( ActionPlatformerCombatEventKind type, const hashed_string& id, int32 value );
 
     private:
         const ActionPlatformerCatalog* _pCatalog;
@@ -140,8 +146,8 @@ namespace sw
         int32 _comboIndex{ constant::invalid_index::kInt32 }; ///< 지금 기술의 콤보 인덱스(−1이면 쉬는 중)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _attackBufferFrames{ 0 };
-        PROPERTY( RuntimeState, Min = 0 )
-        int32 _parryFrames{ 0 };
+        PROPERTY( RuntimeState )
+        DefenseState _defense{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _hitstopFrames{ 0 };
         PROPERTY( CustomState )

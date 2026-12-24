@@ -9,11 +9,14 @@
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
+#include "Engine/World/Environment/Fog/FogComponent.h"
+#include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Character/AI/NoiseMaskComponent.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
@@ -25,6 +28,9 @@ namespace sw
         , _listCandidate{}
         , _listQueryKey{}
         , _worldOrigin{}
+        , _sightScale{ 1.0f }
+        , _bBlinded{ SW_FALSE }
+        , _bDeafened{ SW_FALSE }
     {
     }
 
@@ -37,9 +43,19 @@ namespace sw
         {
             target._lastKnownPosition = target._lastKnownPosition + moved;
         }
-        _worldOrigin        = origin;
-        const float32 range = MathUtil::max( _settings._sightRange, _settings._loseSightRange );
+        _worldOrigin = origin;
+        // 모래폭풍 같은 날씨는 안개에 시야 배율을 싣는다(`WeatherSceneTarget::SightRange`). 안개가 없는 씬은 1 이다.
+        const FogComponent* pFog = manager.getComponentRegistry().findUniqueActive<FogComponent>();
+        _sightScale              = pFog != nullptr ? pFog->getSightScale() : 1.0f;
+        const float32 range      = MathUtil::max( _settings._sightRange, _settings._loseSightRange );
         AIStimulusSourceComponent::gatherStimuli( manager, ownTeam, eyePosition, range, _settings._hearingScale, _listCandidate, _listQueryKey );
+        // 연막에 가린 몸과 큰 소음원에 덮인 소리는 뺀다
+        VectorUtil::removeIf( _listCandidate, [this, &manager, &eyePosition]( const AIStimulus& stimulus )
+        {
+            if ( stimulus.getKind() == AIStimulusKind::Hearing )
+                return NoiseMaskComponent::isMasked( manager, stimulus.getPosition(), stimulus.getNoiseRadius() );
+            return SmokeCloudComponent::computeTransmittance( manager, eyePosition, stimulus.getPosition() ) < _settings._minSightTransmittance;
+        } );
         sense( eyePosition, forward, _listCandidate, pGrid, deltaTime );
     }
 
@@ -47,7 +63,7 @@ namespace sw
     {
         const float3  toTarget = float3{ target._x - eyePosition._x, 0.0f, target._z - eyePosition._z };
         const float32 distance = toTarget.getLength();
-        const float32 range    = bAlreadySeen ? MathUtil::max( _settings._sightRange, _settings._loseSightRange ) : _settings._sightRange;
+        const float32 range    = ( bAlreadySeen ? MathUtil::max( _settings._sightRange, _settings._loseSightRange ) : _settings._sightRange ) * _sightScale;
         if ( distance > range )
             return false;
         if ( distance > _settings._peripheralRange )
@@ -74,11 +90,13 @@ namespace sw
         }
         for ( const AIStimulus& stimulus : listCandidate )
         {
-            AIPerceivedTarget* pTarget      = VectorUtil::findBy<&AIPerceivedTarget::_id>( _listTarget, stimulus.getID() );
-            const bool         bSight       = stimulus.getKind() == AIStimulusKind::Sight;
-            const bool         bAlreadySeen = pTarget != nullptr && pTarget->_bWasSeen != SW_FALSE;
-            const bool         bSeen        = bSight && canSee( eyePosition, forward, stimulus.getPosition(), pGrid, bAlreadySeen );
-            const bool         bHeard       = bSight == false && float3::getDistance( eyePosition, stimulus.getPosition() ) <= stimulus.getNoiseRadius() * _settings._hearingScale;
+            AIPerceivedTarget* pTarget = VectorUtil::findBy<&AIPerceivedTarget::_id>( _listTarget, stimulus.getID() );
+            const bool         bSight  = stimulus.getKind() == AIStimulusKind::Sight;
+            if ( ( bSight ? _bBlinded : _bDeafened ) == SW_TRUE )
+                continue;
+            const bool bAlreadySeen = pTarget != nullptr && pTarget->_bWasSeen != SW_FALSE;
+            const bool bSeen        = bSight && canSee( eyePosition, forward, stimulus.getPosition(), pGrid, bAlreadySeen );
+            const bool bHeard       = bSight == false && float3::getDistance( eyePosition, stimulus.getPosition() ) <= stimulus.getNoiseRadius() * _settings._hearingScale;
             if ( bSeen == false && bHeard == false )
                 continue;
             if ( pTarget == nullptr )
@@ -118,6 +136,14 @@ namespace sw
             }
         }
         return pNearest;
+    }
+
+    void AIPerception::remapObjectIDs( const StateIO& io )
+    {
+        for ( AIPerceivedTarget& target : _listTarget )
+        {
+            io.remapObjectID( target._id );
+        }
     }
 
     void AIPerception::serializeState( StateIO& io )

@@ -10,10 +10,19 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
+
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/HidingSpotComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/CraftingDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/GuardDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/SmartObjectDemoComponent.h"
+#include "Game/Samples/Hub/FeatureDemo/StealthDemoComponent.h"
 #include "Game/Samples/Hub/FeatureDemo/TurnOrderDemoComponent.h"
 
 namespace sw
@@ -143,6 +152,20 @@ namespace sw
                 ( *source )->reportNoise( radius );
                 return DevCommandReply::okFormat( "%# makes noise of radius %#", listArgument[0], radius );
             }
+
+            /** @brief `smoke.hole <object> <radius>` — 연막 구름 가운데에 폭발 구멍을 냅니다. */
+            static DevCommandResult runSmokeHole( const vector<string>& listArgument )
+            {
+                float32 radius = 0.0f;
+                if ( StringUtil::parseFloat( listArgument[1], radius ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<SmokeCloudComponent*> smoke = AutomationTarget::findComponentInActiveScene<SmokeCloudComponent>( listArgument[0] );
+                if ( smoke.has_value() == false )
+                    return DevCommandFailure::make( smoke.error() );
+                GameObjectManager* pManager = ( *smoke )->getOwner().getMutableManager();
+                SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeBlast( ( *smoke )->getWorldPosition(), radius ) );
+                return DevCommandReply::okFormat( "opened a hole of radius %# in %#", radius, listArgument[0] );
+            }
         };
 
         struct CraftingDemoDevCommandsInternal
@@ -213,8 +236,124 @@ namespace sw
                 return DevCommandReply::okFormat( "schedule at hour %#", hour );
             }
         };
+
+        struct StealthDemoDevCommandsInternal
+        {
+            /** @brief `stealth.crime <demo object> <crime>` 등 시연 하나를 고르는 명령이 함께 쓰는 답입니다. */
+            [[nodiscard]] static DevCommandResult reply( bool bDone, const char* refusal )
+            {
+                if ( bDone == false )
+                    return DevCommandFailure::make( refusal );
+                return DevCommandReply::ok( "done" );
+            }
+
+            static DevCommandResult runCrime( const vector<string>& listArgument )
+            {
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                return reply( ( *demo )->commitCrime( hashed_string{ listArgument[1] } ), "unknown crime or not punishable there" );
+            }
+
+            static DevCommandResult runSurrender( const vector<string>& listArgument )
+            {
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                return reply( ( *demo )->surrender(), "no bounty to answer for" );
+            }
+
+            static DevCommandResult runImprison( const vector<string>& listArgument )
+            {
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                return reply( ( *demo )->imprison( hashed_string{ listArgument[1] } ), "not arrested, or no cell or bags" );
+            }
+
+            static DevCommandResult runConfine( const vector<string>& listArgument )
+            {
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                return reply( ( *demo )->confine( hashed_string{ listArgument[1] }, hashed_string{ listArgument[2] } ), "already held, or the cell is full" );
+            }
+
+            static DevCommandResult runEscape( const vector<string>& listArgument )
+            {
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                return reply( ( *demo )->escape( hashed_string{ listArgument[1] } ), "not in custody" );
+            }
+
+            static DevCommandResult runServe( const vector<string>& listArgument )
+            {
+                int32 days = 0;
+                if ( StringUtil::parseInt( listArgument[1], days ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                ( *demo )->serveDays( days, hashed_string{ listArgument[2] } );
+                return DevCommandReply::ok( "served" );
+            }
+
+            static DevCommandResult runBail( const vector<string>& listArgument )
+            {
+                const expected<StealthDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<StealthDemoComponent>( listArgument[0] );
+                if ( demo.has_value() == false )
+                    return DevCommandFailure::make( demo.error() );
+                return reply( ( *demo )->payBail( hashed_string{ listArgument[1] } ), "no bail or not enough money" );
+            }
+
+            /** @brief `stealth.use <object> <user>` — 상호작용을 끝냅니다(카메라 해킹). */
+            static DevCommandResult runUse( const vector<string>& listArgument )
+            {
+                const expected<InteractableComponent*> used = AutomationTarget::findComponentInActiveScene<InteractableComponent>( listArgument[0] );
+                if ( used.has_value() == false )
+                    return DevCommandFailure::make( used.error() );
+                const expected<GameObject*> user = AutomationTarget::findInActiveScene( listArgument[1] );
+                if ( user.has_value() == false )
+                    return DevCommandFailure::make( user.error() );
+                ( *used )->completeInteraction( **user );
+                return DevCommandReply::okFormat( "%# used %#", listArgument[1], listArgument[0] );
+            }
+
+            /** @brief `stealth.give <object> <item>` — 그 오브젝트의 가방에 하나 넣습니다(압수 검사용). */
+            static DevCommandResult runGive( const vector<string>& listArgument )
+            {
+                const expected<InventoryComponent*> bag = AutomationTarget::findComponentInActiveScene<InventoryComponent>( listArgument[0] );
+                if ( bag.has_value() == false )
+                    return DevCommandFailure::make( bag.error() );
+                const bool bGiven = ( *bag )->isOpen() && ( *bag )->requireInventory().addItem( hashed_string{ listArgument[1] }, 1 ) == 1;
+                return reply( bGiven, "the bag is closed or does not take the item" );
+            }
+
+            /** @brief `stealth.hide <spot> <object>` — 몸 · 사람을 은신처에 넣습니다. */
+            static DevCommandResult runHide( const vector<string>& listArgument )
+            {
+                const expected<HidingSpotComponent*> spot = AutomationTarget::findComponentInActiveScene<HidingSpotComponent>( listArgument[0] );
+                if ( spot.has_value() == false )
+                    return DevCommandFailure::make( spot.error() );
+                const expected<GameObject*> who = AutomationTarget::findInActiveScene( listArgument[1] );
+                if ( who.has_value() == false )
+                    return DevCommandFailure::make( who.error() );
+                return reply( ( *spot )->enter( **who ), "no free hiding slot" );
+            }
+        };
     } // namespace
 
+    SW_DEV_COMMAND( StealthCrime, "stealth.crime", "stealth.crime <demo object> <crime>", "Commit a crime at the player in a stealth demo", &StealthDemoDevCommandsInternal::runCrime );
+    SW_DEV_COMMAND( StealthSurrender, "stealth.surrender", "stealth.surrender <demo object>", "Surrender (arrest)", &StealthDemoDevCommandsInternal::runSurrender );
+    SW_DEV_COMMAND( StealthImprison, "stealth.imprison", "stealth.imprison <demo object> <cell object>", "Put the arrested player into the cell and confiscate the bag", &StealthDemoDevCommandsInternal::runImprison );
+    SW_DEV_COMMAND( StealthConfine, "stealth.confine", "stealth.confine <demo object> <captive object> <cell object>", "Capture a character or a monster into a cell", &StealthDemoDevCommandsInternal::runConfine );
+    SW_DEV_COMMAND( StealthEscape, "stealth.escape", "stealth.escape <demo object> <cell object>", "Break out of the cell", &StealthDemoDevCommandsInternal::runEscape );
+    SW_DEV_COMMAND( StealthServe, "stealth.serve", "stealth.serve <demo object> <days> <cell object>", "Serve days of the sentence", &StealthDemoDevCommandsInternal::runServe );
+    SW_DEV_COMMAND( StealthBail, "stealth.bail", "stealth.bail <demo object> <cell object>", "Pay bail and leave the cell", &StealthDemoDevCommandsInternal::runBail );
+    SW_DEV_COMMAND( StealthUse, "stealth.use", "stealth.use <object> <user>", "Finish the interaction of an object (hacking a camera)", &StealthDemoDevCommandsInternal::runUse );
+    SW_DEV_COMMAND( StealthGive, "stealth.give", "stealth.give <object> <item>", "Put one item into the bag of an object", &StealthDemoDevCommandsInternal::runGive );
+    SW_DEV_COMMAND( StealthHide, "stealth.hide", "stealth.hide <spot object> <object>", "Put an object into a hiding spot", &StealthDemoDevCommandsInternal::runHide );
     SW_DEV_COMMAND( TurnNext, "turn.next", "turn.next <demo object>", "Give the turn to the next actor of a turn order demo", &TurnOrderDemoDevCommandsInternal::runNext );
     SW_DEV_COMMAND( TurnDelay, "turn.delay", "turn.delay <demo object> <actor> <turns>", "Delay an actor of a timeline turn order demo", &TurnOrderDemoDevCommandsInternal::runDelay );
     SW_DEV_COMMAND( TurnPriority, "turn.priority", "turn.priority <demo object> <actor> <priority>", "Set an actor's priority and restart the round of a turn order demo", &TurnOrderDemoDevCommandsInternal::runPriority );
@@ -223,6 +362,7 @@ namespace sw
     SW_DEV_COMMAND( GuardCycle, "guard.cycle", "guard.cycle <guard object> <left|right>", "Move the guard's lock to the next target on that side", &GuardDemoDevCommandsInternal::runCycle );
     SW_DEV_COMMAND( GuardRelease, "guard.release", "guard.release <guard object>", "Release the guard's lock", &GuardDemoDevCommandsInternal::runRelease );
     SW_DEV_COMMAND( NoiseReport, "noise.report", "noise.report <object> <radius>", "Set the noise radius of a stimulus source (0 clears it)", &GuardDemoDevCommandsInternal::runNoise );
+    SW_DEV_COMMAND( SmokeHoleBlast, "smoke.hole", "smoke.hole <smoke object> <radius>", "Blow a blast hole into the middle of a smoke cloud", &GuardDemoDevCommandsInternal::runSmokeHole );
     SW_DEV_COMMAND( CraftEnqueue, "craft.enqueue", "craft.enqueue <demo object> <recipe> [count]", "Queue a recipe at a crafting demo", &CraftingDemoDevCommandsInternal::runEnqueue );
     SW_DEV_COMMAND( CraftCancel, "craft.cancel", "craft.cancel <demo object> <job index>", "Cancel a queued job of a crafting demo and return its inputs", &CraftingDemoDevCommandsInternal::runCancel );
     SW_DEV_COMMAND( CraftLearn, "craft.learn", "craft.learn <demo object> <recipe>", "Learn a recipe at a crafting demo", &CraftingDemoDevCommandsInternal::runLearn );

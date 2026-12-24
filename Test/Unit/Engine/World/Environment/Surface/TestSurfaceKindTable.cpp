@@ -35,8 +35,8 @@ SW_TEST_CASE( SurfaceKindTest, ShippedTableCoversPhysicsMaterials )
     const SurfaceKindDef* const pSand = pTable->findKind( "Sand" );
     SW_REQUIRE_NOT_NULL( pSnow );
     SW_REQUIRE_NOT_NULL( pSand );
-    const SurfaceReactionDef* const pSnowStep = pSnow->findReaction( SurfaceEvent::Footstep, false, noTags );
-    const SurfaceReactionDef* const pSandStep = pSand->findReaction( SurfaceEvent::Footstep, false, noTags );
+    const SurfaceReactionDef* const pSnowStep = pSnow->findReaction( SurfaceEvent::Footstep, false, noTags, SurfaceContact{} );
+    const SurfaceReactionDef* const pSandStep = pSand->findReaction( SurfaceEvent::Footstep, false, noTags, SurfaceContact{} );
     SW_REQUIRE_NOT_NULL( pSnowStep );
     SW_REQUIRE_NOT_NULL( pSandStep );
     SW_EXPECT_TRUE( pSnowStep->_footprint.isSet() );
@@ -47,7 +47,7 @@ SW_TEST_CASE( SurfaceKindTest, ShippedTableCoversPhysicsMaterials )
     SW_EXPECT_TRUE( pTable->_deformResolution > 0 && pTable->_deformExtent > 0.0f && pTable->_deformDepthRange >= pSnowStep->_footprint._depth );
     SW_EXPECT_TRUE( pSnow->_moveScale < 1.0f );
     // 물은 튀고 발을 적신다 — 물에서 나온 발이 마른 땅에 젖은 자국을 남긴다.
-    const SurfaceReactionDef* const pWaterStep = pTable->getWaterKind().findReaction( SurfaceEvent::Footstep, false, noTags );
+    const SurfaceReactionDef* const pWaterStep = pTable->getWaterKind().findReaction( SurfaceEvent::Footstep, false, noTags, SurfaceContact{} );
     SW_REQUIRE_NOT_NULL( pWaterStep );
     SW_EXPECT_TRUE( pWaterStep->_effect.isSet() );
     SW_EXPECT_TRUE( pWaterStep->_feetWetness > 0.0f );
@@ -64,8 +64,8 @@ SW_TEST_CASE( SurfaceKindTest, WetGroundSelectsTheWetResponse )
     const TagContainer          noTags;
     const SurfaceKindDef* const pWetKind = pTable->findKind( "Mud" );
     SW_REQUIRE_NOT_NULL( pWetKind );
-    const SurfaceReactionDef* const pWet = pWetKind->findReaction( SurfaceEvent::Footstep, true, noTags );
-    const SurfaceReactionDef* const pDry = pWetKind->findReaction( SurfaceEvent::Footstep, false, noTags );
+    const SurfaceReactionDef* const pWet = pWetKind->findReaction( SurfaceEvent::Footstep, true, noTags, SurfaceContact{} );
+    const SurfaceReactionDef* const pDry = pWetKind->findReaction( SurfaceEvent::Footstep, false, noTags, SurfaceContact{} );
     SW_REQUIRE_NOT_NULL( pWet );
     SW_REQUIRE_NOT_NULL( pDry );
     SW_EXPECT_TRUE( pWet->_bWet );
@@ -73,7 +73,7 @@ SW_TEST_CASE( SurfaceKindTest, WetGroundSelectsTheWetResponse )
     // 음성 대조 — 발걸음 줄이 없는 종류(얼음)는 젖어도 반응이 없다(금속은 젖으면 작은 물튀김이 있다)
     const SurfaceKindDef* const pIce = pTable->findKind( "Ice" );
     SW_REQUIRE_NOT_NULL( pIce );
-    SW_EXPECT_TRUE( pIce->findReaction( SurfaceEvent::Footstep, true, noTags ) == nullptr );
+    SW_EXPECT_TRUE( pIce->findReaction( SurfaceEvent::Footstep, true, noTags, SurfaceContact{} ) == nullptr );
 }
 
 /**
@@ -103,14 +103,63 @@ SW_TEST_CASE( SurfaceKindTest, ReactionTablePicksTheFirstMatchingRow )
     const TagContainer rifle{ "Ammo.Rifle"_tag };
     const auto         findName = [&kind]( SurfaceEvent event, bool bWet, const TagContainer& tags )
     {
-        const SurfaceReactionDef* const pRow = kind.findReaction( event, bWet, tags );
+        const SurfaceReactionDef* const pRow = kind.findReaction( event, bWet, tags, SurfaceContact{} );
         return pRow != nullptr ? pRow->_name : hashed_string{};
     };
     SW_EXPECT_TRUE( findName( SurfaceEvent::ProjectileHit, false, taggedShot ) == hashed_string( "hitIncendiary" ) );
     SW_EXPECT_TRUE( findName( SurfaceEvent::ProjectileHit, false, rifle ) == hashed_string( "hit" ) );
     SW_EXPECT_TRUE( findName( SurfaceEvent::Footstep, true, rifle ) == hashed_string( "wetStep" ) );
     SW_EXPECT_TRUE( findName( SurfaceEvent::Footstep, false, rifle ) == hashed_string( "step" ) );
-    SW_EXPECT_TRUE( kind.findReaction( SurfaceEvent::Impact, false, rifle ) == nullptr );
+    SW_EXPECT_TRUE( kind.findReaction( SurfaceEvent::Impact, false, rifle, SurfaceContact{} ) == nullptr );
+}
+
+/**
+ * @brief [SurfaceKindTest] 탄 맞음 줄은 입사각 · 속도 범위와 확률을 통과해야 맞고, 떨어지면 다음 줄이 받는다. 확률은 씨앗이 같으면 결과가 같다
+ */
+SW_TEST_CASE( SurfaceKindTest, ProjectileRowConditionsAndSeededChance )
+{
+    SurfaceReactionDef skip;
+    skip._name     = hashed_string( "skip" );
+    skip._event    = SurfaceEvent::ProjectileHit;
+    skip._result  = SurfaceProjectileResult::Bounce;
+    skip._minAngle = Radians::fromDegrees( 70.0f );
+    skip._minSpeed = 20.0f;
+    SurfaceReactionDef half;
+    half._name    = hashed_string( "half" );
+    half._event   = SurfaceEvent::ProjectileHit;
+    half._result = SurfaceProjectileResult::Stick;
+    half._chance  = 0.5f;
+    SurfaceReactionDef never = half;
+    never._name              = hashed_string( "never" );
+    never._chance            = 0.0f;
+    SurfaceKindDef kind;
+    kind._name = hashed_string( "Water" );
+    kind._listReaction.push_back( skip );
+    kind._listReaction.push_back( never );
+    kind._listReaction.push_back( half );
+
+    const TagContainer noTags;
+    const float3       up{ 0.0f, 1.0f, 0.0f };
+    const float3       shallow{ 30.0f, -5.0f, 0.0f }; // 법선과 80.5 도, 30.4 m/s
+    const float3       direct{ 5.0f, -30.0f, 0.0f };   // 9.5 도
+    const float3       slow{ 6.0f, -1.0f, 0.0f };     // 80.5 도, 6.1 m/s
+    SW_EXPECT_NEAR( 80.54f, SurfaceContact::make( shallow, up, 1 )._angle, 0.1f );
+    const auto findName = [&]( const float3& velocity, uint32 seed )
+    {
+        const SurfaceReactionDef* const pRow = kind.findReaction( SurfaceEvent::ProjectileHit, false, noTags, SurfaceContact::make( velocity, up, seed ) );
+        return pRow != nullptr ? pRow->_name : hashed_string{};
+    };
+    uint32 stuckCount = 0;
+    for ( uint32 seed = 1; seed <= 200; ++seed )
+    {
+        SW_EXPECT_TRUE( findName( shallow, seed ) == hashed_string( "skip" ) );
+        const hashed_string first = findName( direct, seed );
+        SW_EXPECT_TRUE( first == findName( direct, seed ) );
+        SW_EXPECT_TRUE( first != hashed_string( "never" ) );
+        SW_EXPECT_TRUE( findName( slow, seed ) != hashed_string( "skip" ) );
+        stuckCount += first == hashed_string( "half" ) ? 1u : 0u;
+    }
+    SW_EXPECT_TRUE( 60 < stuckCount && stuckCount < 140 ); // 확률 0.5 를 200 번 뽑았다
 }
 
 namespace
@@ -138,6 +187,8 @@ namespace
          "Surface.WetPrintSizeMissing"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          },
         {                                                                                                       R"(<SurfaceKindTable _waterKind="Water" _deformResolution="64" _deformExtent="8" _deformDepthRange="0.1" _wetnessCollection="engine/materials/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4"><_listKind><SurfaceKindDef _name="Water"><_listReaction><SurfaceReactionDef _name="hit" _event="ProjectileHit" _feetWetness="0.5"/></_listReaction></SurfaceKindDef></_listKind></SurfaceKindTable>)",
          "Surface.ReactionFootOnlyField"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        },
+        {R"(<SurfaceKindTable _waterKind="Water" _deformResolution="64" _deformExtent="8" _deformDepthRange="0.1" _wetnessCollection="engine/materials/weather.matparams.xml" _wetnessParameter="Weather" _wetThreshold="0.5" _wetFeetSteps="4" _wetPrintSize="0.1,0.2" _wetPrintDrySpeed="0.1" _stepEffectPoolSize="4"><_listKind><SurfaceKindDef _name="Water"><_listReaction><SurfaceReactionDef _name="step" _chance="0.5"/></_listReaction></SurfaceKindDef></_listKind></SurfaceKindTable>)",
+         "Surface.ReactionProjectileOnlyField"},
     };
 } // namespace
 

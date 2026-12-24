@@ -57,6 +57,8 @@ namespace sw
         void setAngularVelocity( float32 velocity ) { _motion.setAngularVelocity( velocity ); }
         /** @brief 잠든 바디를 깨웁니다. */
         void wake() { _motion.wake(); }
+        /** @brief 이번 프레임 동안 표면이 흐르는 속도를 더합니다(컨베이어). 2D 는 바디 X 축 성분만 납니다(`Box2DPhysicsScene::setBodySurfaceVelocity`). */
+        void addSurfaceVelocity( const float2& velocity ) { _motion.addSurfaceVelocity( velocity ); }
         /** @brief 마지막 스텝 뒤의 선속도입니다. */
         float2 getLinearVelocity() const { return _motion.getLinearVelocity(); }
         /** @brief 마지막 스텝 뒤의 각속도입니다. */

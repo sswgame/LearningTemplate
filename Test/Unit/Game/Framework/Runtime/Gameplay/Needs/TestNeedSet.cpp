@@ -1,0 +1,171 @@
+#include "pch.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
+
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+
+SW_TEST_FILE_BEGIN( TestNeedSet )
+
+using namespace sw;
+
+constexpr float32 kNeedTolerance = 1.0e-3f;
+
+constexpr const utf8* kNeedsXML = R"(<NeedCatalog>
+  <Need id="hunger" max="100" startRatio="0.5" rate="-4" bufferMax="20">
+    <Stage id="starving" from="0" to="0.2" effect="fx.starving">
+      <Modifier name="moveSpeed" value="0.5"/>
+      <Drift need="mood" rate="-6"/>
+    </Stage>
+  </Need>
+  <Need id="warmth" max="100">
+    <Stress input="cold" rate="2"/>
+  </Need>
+  <Need id="mood" max="100" startRatio="0.8" rate="10" recoveryDelayUnits="1">
+    <Stress input="noise" rate="5"/>
+  </Need>
+  <Action id="eat.bread" spoilAfter="24" spoiled="eat.moldy"><Change need="hunger" amount="30" buffer="10"/></Action>
+  <Action id="eat.moldy"><Change need="hunger" amount="10"/><Change need="mood" amount="-20"/></Action>
+  <Action id="campfire"><Change need="warmth" amount="40"/></Action>
+</NeedCatalog>)";
+
+struct NeedSetFixture
+{
+    NeedCatalog _catalog{};
+    NeedSet     _needs{};
+
+    NeedSetFixture()
+    {
+        SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kNeedsXML, "NeedTest" ) );
+        _needs.reset( _catalog );
+    }
+
+    float32 get( const utf8* pNeed ) const { return _needs.getValue( hashed_string( pNeed ) ); }
+    void    advance( float32 elapsed, float32 cold = 0.0f, float32 noise = 0.0f )
+    {
+        NeedEnvironment environment{};
+        environment.set( hashed_string( "cold" ), cold );
+        environment.set( hashed_string( "noise" ), noise );
+        _needs.advance( _catalog, elapsed, environment );
+    }
+};
+
+SW_TEST_CASE( NeedSetTest, DecayStressAndDelayedRecovery )
+{
+    NeedSetFixture fixture;
+    SW_EXPECT_NEAR( 50.0f, fixture.get( "hunger" ), kNeedTolerance );
+    SW_EXPECT_NEAR( 80.0f, fixture.get( "mood" ), kNeedTolerance );
+
+    fixture.advance( 2.0f, 5.0f ); // 허기 -8, 추위 5 x 2 x 2 = -20, 기분은 처음부터 지연이 끝난 상태라 바로 차 최대에 닿는다
+    SW_EXPECT_NEAR( 42.0f, fixture.get( "hunger" ), kNeedTolerance );
+    SW_EXPECT_NEAR( 80.0f, fixture.get( "warmth" ), kNeedTolerance );
+    SW_EXPECT_NEAR( 100.0f, fixture.get( "mood" ), kNeedTolerance );
+
+    fixture.advance( 1.0f, 0.0f, 2.0f ); // 소음 -10
+    SW_EXPECT_NEAR( 90.0f, fixture.get( "mood" ), kNeedTolerance );
+    fixture.advance( 0.5f ); // 지연 1 안이라 차지 않는다
+    SW_EXPECT_NEAR( 90.0f, fixture.get( "mood" ), kNeedTolerance );
+    fixture.advance( 1.0f ); // 지연이 끝난 뒤의 0.5 만큼만 찬다
+    SW_EXPECT_NEAR( 95.0f, fixture.get( "mood" ), kNeedTolerance );
+}
+
+SW_TEST_CASE( NeedSetTest, BufferStagesDriftAndModifiers )
+{
+    NeedSetFixture      fixture;
+    const hashed_string needID( "hunger" );
+    SW_REQUIRE_TRUE( fixture._needs.applyAction( fixture._catalog, hashed_string( "eat.bread" ) ) );
+    SW_EXPECT_NEAR( 80.0f, fixture.get( "hunger" ), kNeedTolerance );
+    fixture.advance( 1.0f ); // 여분 10 에서 4 를 깎아 값은 그대로다
+    SW_EXPECT_NEAR( 80.0f, fixture.get( "hunger" ), kNeedTolerance );
+    SW_EXPECT_NEAR( 1.0f, fixture._needs.computeModifier( fixture._catalog, hashed_string( "moveSpeed" ) ), kNeedTolerance );
+
+    fixture._needs.setValue( fixture._catalog, needID, 10.0f );
+    const NeedStageDef* pStage = fixture._needs.findStage( fixture._catalog, needID );
+    SW_REQUIRE_TRUE( pStage != nullptr );
+    SW_EXPECT_TRUE( pStage->_effect == hashed_string( "fx.starving" ) );
+    SW_EXPECT_NEAR( 0.5f, fixture._needs.computeModifier( fixture._catalog, hashed_string( "moveSpeed" ) ), kNeedTolerance );
+    fixture._needs.setValue( fixture._catalog, hashed_string( "mood" ), 50.0f );
+    fixture.advance( 1.0f ); // 굶는 단계의 Drift -6 과 저절로 차는 10 이 합쳐 +4
+    SW_EXPECT_NEAR( 54.0f, fixture.get( "mood" ), kNeedTolerance );
+}
+
+SW_TEST_CASE( NeedSetTest, SpoiledFoodAndAutonomy )
+{
+    NeedSetFixture fixture;
+    SW_REQUIRE_TRUE( fixture._needs.applyAction( fixture._catalog, hashed_string( "eat.bread" ), 1.0f, 30.0f ) ); // 24 를 넘겨 상했다
+    SW_EXPECT_NEAR( 60.0f, fixture.get( "hunger" ), kNeedTolerance );
+    SW_EXPECT_NEAR( 60.0f, fixture.get( "mood" ), kNeedTolerance );
+    SW_EXPECT_FALSE( fixture._needs.applyAction( fixture._catalog, hashed_string( "none" ) ) );
+
+    fixture._needs.setValue( fixture._catalog, hashed_string( "warmth" ), 10.0f );
+    const NeedActionDef* pBest = fixture._needs.findBestAction( fixture._catalog );
+    SW_REQUIRE_TRUE( pBest != nullptr );
+    SW_EXPECT_TRUE( pBest->_id == hashed_string( "campfire" ) );
+}
+
+SW_TEST_CASE( NeedSetTest, StateRoundTripAndCatalogMismatch )
+{
+    NeedSetFixture fixture;
+    fixture.advance( 3.0f, 1.0f );
+    NeedSet restored;
+    SW_EXPECT_TRUE( StateBytesTestUtil::roundTrips( fixture._needs, restored ) );
+    SW_EXPECT_TRUE( restored.isMatching( fixture._catalog ) );
+
+    NeedCatalog other;
+    SW_REQUIRE_TRUE( other.loadFromDetachedText( R"(<NeedCatalog><Need id="thirst"/></NeedCatalog>)", "NeedTest" ) );
+    SW_EXPECT_FALSE( restored.isMatching( other ) );
+}
+
+SW_TEST_CASE( NeedSetTest, CatalogRefusesBrokenReferences )
+{
+    SW_EXPECT_LOG( "NeedCatalog.RefusedNeed" );
+    SW_EXPECT_LOG( "NeedCatalog.RefusedAction" );
+    SW_EXPECT_LOG( "NeedCatalog.UnknownDriftNeed" );
+    SW_EXPECT_LOG( "NeedCatalog.UnknownSpoiledAction" );
+    NeedCatalog catalog;
+    for ( const utf8* pXML :{ R"(<NeedCatalog><Need id="a"/><Need id="a"/></NeedCatalog>)",
+                               R"(<NeedCatalog><Need id="a"/><Action id="x"><Change need="b" amount="1"/></Action></NeedCatalog>)",
+                               R"(<NeedCatalog><Need id="a"><Stage id="s" from="0" to="1"><Drift need="b" rate="1"/></Stage></Need></NeedCatalog>)",
+                               R"(<NeedCatalog><Need id="a"/><Action id="x" spoiled="y"/></NeedCatalog>)" } )
+    {
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( pXML, "NeedTest" ) );
+    }
+}
+
+SW_TEST_CASE( NeedsComponentTest, StageEffectFollowsTheValue )
+{
+    NeedCatalog needs;
+    SW_REQUIRE_TRUE( needs.loadFromDetachedText( kNeedsXML, "NeedTest" ) );
+    AbilityCatalog effects;
+    SW_REQUIRE_TRUE( effects.loadFromDetachedText( R"(<AbilityCatalog><AbilityEffect id="fx.starving" durationPolicy="Infinite"/></AbilityCatalog>)", "NeedTest" ) );
+
+    GameObjectManager       manager;
+    GameObject*             pObject    = manager.createGameObject( hashed_string( "Villager" ) );
+    AbilitySystemComponent* pAbilities = pObject->addComponent<AbilitySystemComponent>();
+    NeedsComponent*         pNeeds     = pObject->addComponent<NeedsComponent>();
+    pAbilities->setCatalog( &effects );
+    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
+
+    TickContext context{ *pObject, GameSeconds{ 480.0f } }; // 기본 60 초가 한 단위라 8 단위다: 허기 50 - 32 = 18
+    pNeeds->onTick( context );
+    SW_EXPECT_EQUAL( 1u, pAbilities->getActiveEffectCount() );
+    pNeeds->onTick( context ); // 겹쳐 걸지 않는다
+    SW_EXPECT_EQUAL( 1u, pAbilities->getActiveEffectCount() );
+
+    SW_REQUIRE_TRUE( pNeeds->applyAction( hashed_string( "eat.bread" ) ) );
+    TickContext shortTick{ *pObject, GameSeconds{ 1.0f } };
+    pNeeds->onTick( shortTick );
+    SW_EXPECT_EQUAL( 0u, pAbilities->getActiveEffectCount() );
+    SW_EXPECT_EQUAL( 1, pNeeds->getActionCount() );
+}
+
+SW_TEST_FILE_END()

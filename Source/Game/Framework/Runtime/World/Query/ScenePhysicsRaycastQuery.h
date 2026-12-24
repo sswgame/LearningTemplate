@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/String/Name/hashed_string.h"
 
 namespace sw
 {
@@ -21,6 +22,8 @@ namespace sw
         float3  _normal{};         ///< 맞은 면의 바깥 법선(2D 씬이면 Z = 0)
         float32 _fraction{ 1.0f }; ///< 시작(0)..끝(1) 사이 맞은 위치
         uint64  _objectID{ 0 };
+        /// 맞은 셰이프의 물리 재질 이름. 비면 기본 재질이다(`SurfaceSample::resolveMaterialName`)
+        hashed_string _material{};
     };
 } // namespace sw
 

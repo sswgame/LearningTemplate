@@ -5,6 +5,7 @@
 		<entry source="(input)" text="(入力)" />
 		<entry source="(none)" text="(なし)" />
 		<entry source="(output)" text="(出力)" />
+		<entry source="AI" text="AI" />
 		<entry source="Abilities" text="アビリティ" />
 		<entry source="Ability sets" text="アビリティセット" />
 		<entry source="Active" text="有効" />
@@ -108,6 +109,8 @@
 		<entry source="Select an object with an AbilitySystemComponent, or pick one above."
 		       text="AbilitySystemComponent を持つオブジェクトを選択するか、上で選んでください。" />
 		<entry source="Select the parent node first" text="先に親ノードを選択してください" />
+		<entry source="Shows AI senses, paths and decision states while playing"
+		       text="プレイ中の AI の感覚・経路・判断状態を表示します" />
 		<entry source="Source" text="出典" />
 		<entry source="Splines" text="スプライン" />
 		<entry source="Stacks" text="スタック" />

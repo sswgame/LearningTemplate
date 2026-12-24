@@ -162,6 +162,7 @@
 | 판(매치) 끝의 승패 소리와 승리 보상 | `MatchGameModeComponent` 의 `_wonSound` · `_lostSound`(`finishMatch` 가 낸다) · `_winReward`(베이스 `collectMinigameResult` 가 먼저 내고, 결과를 더 내는 디렉터는 `collectExtraResult` 만 덮는다. 계약은 `IMinigameResultSource` 포트로, 포트는 `GameModeComponent` 하나가 갖고 디렉터는 `collectMinigameResult` 만 덮는다. 값 더하기는 `MinigameResultValue::addMoney`) | Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h | 디렉터마다 든 승패 소리 PROPERTY · `finishMatch` 뒤 `r == Win ? won : lost` 분기, 디렉터마다 든 보상 칸 사본 |
 | NPC 일정의 활동 슬롯 시간 창 예약(멱등 예약 · 창 넓히기 · 정원 · 저장 복원의 id 검사) | `ScheduleReservationList`(슬롯 열쇠 `ScheduleSlotKey` = 오브젝트 id + 슬롯 번호, 카탈로그 자리는 오브젝트 id 0), 예약 한 줄은 `ScheduleReservation`. 제공자는 슬롯 고르기 · 자리 구하기만 한다 | Game/Framework/Runtime/Character/AI/Schedule/IScheduleActivityLocator.h | 제공자마다 든 `Reservation` 구조체 · id 할당기 · 겹침 판정 사본 |
 | 태그를 가진 가장 가까운 대상의 평면 거리 | `GimmickUtil::findNearestTaggedDistance` | Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h | 쓰는 곳마다 적은 태그 색인 조회 + 거르기 + 거리 반복 |
+| 적 상태 게이지(체간 · 강인도 · 무력화 · 실드 수), 방향 · 부위 타격 배율, 카운터 창, 부위 파괴 · 절단 · 갈무리, 일격 처치 | 게이지는 `HealthStateMachine` 의 poise 하나, 타격 규칙은 `StrikeRules`(`<Strike>`) · `StrikeState`(`plan` → 방어 판정 · 피해 → `record`) | Game/Framework/Runtime/Character/Combat/StrikeState.h | 키트마다 든 다운치 · 브레이크 게이지, 피해에 손으로 곱한 백어택 · 부위 배율 |
 
 ## UI · 입력
 

@@ -110,14 +110,14 @@ SW_TEST_CASE( PoseAfterimageTest, FrozenPoseSurvivesTheNextEvaluation )
     SW_REQUIRE_TRUE( pMesh->applyRewindPose( frozen ) );
     pMesh->markPoseDirty(); // 스킨 원본 교체 · 스킨 바인딩 갱신이 남기는 상태
 
-    SW_REQUIRE_TRUE( pMesh->beginAnimationFrame( 0.016f, 1 ) );
+    SW_REQUIRE_TRUE( pMesh->beginAnimationFrame( 0.016f, 1, 1 ) );
     for ( const AnimationPhase animationPhase : EnumRange<AnimationPhase>{} )
     {
         pMesh->runAnimationPhase( animationPhase );
     }
     pMesh->finishAnimationFrame();
     SW_EXPECT_NEAR( 0.7f, pMesh->getLocalPose().getBoneTransform( 1 )._translation._y, 1e-6f );
-    SW_EXPECT_FALSE( pMesh->beginAnimationFrame( 0.016f, 2 ) ); // 더러움이 풀려 다음 프레임은 쉰다
+    SW_EXPECT_FALSE( pMesh->beginAnimationFrame( 0.016f, 2, 2 ) ); // 더러움이 풀려 다음 프레임은 쉰다
 }
 
 /**
@@ -138,7 +138,7 @@ SW_TEST_CASE( PoseAfterimageTest, SameSkinSourceDoesNotRebind )
     const shared_ptr<Mesh> source = makeSkinnedMesh();
 
     pMesh->setSkinSourceMesh( source );
-    SW_REQUIRE_TRUE( pMesh->beginAnimationFrame( 0.016f, 1 ) );
+    SW_REQUIRE_TRUE( pMesh->beginAnimationFrame( 0.016f, 1, 1 ) );
     for ( const AnimationPhase animationPhase : EnumRange<AnimationPhase>{} )
     {
         pMesh->runAnimationPhase( animationPhase );
@@ -146,9 +146,9 @@ SW_TEST_CASE( PoseAfterimageTest, SameSkinSourceDoesNotRebind )
     pMesh->finishAnimationFrame();
 
     pMesh->setSkinSourceMesh( source );
-    SW_EXPECT_FALSE( pMesh->beginAnimationFrame( 0.016f, 2 ) );
+    SW_EXPECT_FALSE( pMesh->beginAnimationFrame( 0.016f, 2, 2 ) );
     pMesh->setSkinSourceMesh( makeSkinnedMesh() );
-    SW_EXPECT_TRUE( pMesh->beginAnimationFrame( 0.016f, 3 ) );
+    SW_EXPECT_TRUE( pMesh->beginAnimationFrame( 0.016f, 3, 3 ) );
 }
 
 SW_TEST_FILE_END()

@@ -17,6 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Character/Movement/SkydiveBody.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -76,27 +77,6 @@ namespace sw
         float32 _jumpEndRatio{ 0.95f }; ///< 이 비율에서 모두 강제로 내린다
         PROPERTY( Name = "offset", Min = 0.0, Max = 0.95 )
         float32 _offsetRatio{ 0.6f }; ///< 경로가 맵 중심에서 비켜나는 최대 비율(반 변 기준)
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 낙하 설정입니다. 속도는 m/s 입니다. */
-    REFLECT()
-    struct BattleRoyaleFallDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Min = 0.1 )
-        float32 _freeFallSpeed{ 50.0f }; ///< 자유 낙하의 수직 속도
-        PROPERTY( Name = "freeFallHorizontal", Min = 0.0 )
-        float32 _freeFallHorizontalSpeed{ 20.0f }; ///< 자유 낙하 중 최대 수평 속도
-        PROPERTY( Min = 0.1 )
-        float32 _parachuteSpeed{ 5.0f }; ///< 낙하산의 수직 속도
-        PROPERTY( Name = "parachuteHorizontal", Min = 0.0 )
-        float32 _parachuteHorizontalSpeed{ 8.0f }; ///< 낙하산의 최대 수평 속도
-        PROPERTY( Min = 0.0 )
-        float32 _autoOpenHeight{ 100.0f }; ///< 땅 위 이 높이에서 낙하산이 저절로 펴진다
     };
 } // namespace sw
 
@@ -251,7 +231,7 @@ namespace sw
         const BattleRoyaleLootSpotDef*   findLootSpot( const hashed_string& id ) const { return _lootSpotCatalog.find( id ); }
         const BattleRoyaleZoneDef&       getZoneSettings() const { return _zone; }
         const BattleRoyaleFlightDef&     getFlightSettings() const { return _flight; }
-        const BattleRoyaleFallDef&       getFallSettings() const { return _fall; }
+        const SkydiveDef&                getFallSettings() const { return _fall; }
         const BattleRoyalePlayerDef&     getPlayerSettings() const { return _player; }
         const BattleRoyaleSupplyDropDef& getSupplyDropSettings() const { return _supplyDrop; }
         float32                          getMapSize() const { return _mapSize; }
@@ -266,7 +246,7 @@ namespace sw
         GameCatalog<BattleRoyaleLootSpotDef> _lootSpotCatalog;
         BattleRoyaleZoneDef                  _zone;
         BattleRoyaleFlightDef                _flight;
-        BattleRoyaleFallDef                  _fall;
+        SkydiveDef                           _fall;
         BattleRoyalePlayerDef                _player;
         BattleRoyaleSupplyDropDef            _supplyDrop;
         float32                              _mapSize;

@@ -213,7 +213,7 @@ namespace AnimationVisibilityTickTestInternal
     /** @brief 유닛 하나를 프레임 하나 돌립니다(`AnimationSubsystem::evaluate` 가 유닛마다 하는 순서 — 시작 · 다섯 단계 · 끝). */
     void runFrame( SkeletalMeshComponent& mesh, float32 deltaSeconds, uint64 frameIndex )
     {
-        if ( mesh.beginAnimationFrame( deltaSeconds, frameIndex ) == false )
+        if ( mesh.beginAnimationFrame( deltaSeconds, frameIndex, frameIndex ) == false )
             return;
         mesh.prepareAnimationTasks();
         for ( const AnimationPhase animationPhase : EnumRange<AnimationPhase>{} )
@@ -343,11 +343,11 @@ SW_TEST_CASE( AnimationVisibilityTickTest, InactiveOwnerDoesNotStartAnimationFra
     ScriptedSwingTask  task; // 늘 일하는 작업 — 꺼짐만이 프레임을 막는다
     const Subscription registration = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), task );
     const float32      deltaSeconds = 1.0f / 60.0f;
-    SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 1 ) );
+    SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 1, 1 ) );
     pObject->setActive( false );
-    SW_EXPECT_FALSE( pMesh->beginAnimationFrame( deltaSeconds, 2 ) );
+    SW_EXPECT_FALSE( pMesh->beginAnimationFrame( deltaSeconds, 2, 2 ) );
     pObject->setActive( true );
-    SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 3 ) );
+    SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 3, 3 ) );
 }
 
 /** @brief [AnimationVisibilityTickTest] 준비 훅은 `beginAnimationFrame`(워커)이 부르지 않고, 시스템이 시작 뒤 직렬로 유닛마다 한 번, 프레임마다 같은 차례로 부른다 */
@@ -371,7 +371,7 @@ SW_TEST_CASE( AnimationVisibilityTickTest, PrepareRunsOncePerUnitInStableOrder )
         arrRegistration[unitIndex]        = pMesh->registerAnimationPhaseTask( PrepareRecordTask::getPhaseTaskTable(), arrTask[unitIndex] );
         pFirst                            = pFirst != nullptr ? pFirst : pMesh;
     }
-    SW_EXPECT_TRUE( pFirst->beginAnimationFrame( 1.0f / 60.0f, 1 ) );
+    SW_EXPECT_TRUE( pFirst->beginAnimationFrame( 1.0f / 60.0f, 1, 1 ) );
     SW_EXPECT_TRUE( listPrepared.empty() );
 
     manager.beginPlay();
@@ -385,6 +385,62 @@ SW_TEST_CASE( AnimationVisibilityTickTest, PrepareRunsOncePerUnitInStableOrder )
     {
         registration.reset();
     }
+}
+
+/** @brief [AnimationVisibilityTickTest] 화면에 다시 들어온 프레임은 갱신 주기 차례가 아니어도 포즈를 만든다 — 아니면 차례가 올 때까지 나가기 전 포즈로 보이다가 튄다 */
+SW_TEST_CASE( AnimationVisibilityTickTest, ReenteringViewBuildsPoseBeforeItsTurn )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    const AnimationLODSettings settings = makeSettings();
+    GameObjectManager          manager;
+    GameObject*                pObject = manager.createGameObject( hashed_string( "Returning" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( makeArmSkeleton() );
+    ScriptedSwingTask  task;
+    const Subscription registration = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), task );
+    const float32      deltaSeconds = 1.0f / 60.0f;
+
+    pMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.0f, false, nullptr ) );
+    runFrame( *pMesh, deltaSeconds, 1 ); // 첫 프레임은 `_bPoseDirty` 라 만든다
+    runFrame( *pMesh, deltaSeconds, 2 );
+    SW_EXPECT_FALSE( pMesh->isPoseNeededThisFrame() );
+
+    // 화면 크기 0.03 은 8 프레임 주기다. 11 번 프레임은 차례가 아니지만 방금 들어왔으니 만든다.
+    pMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.03f, true, nullptr ) );
+    runFrame( *pMesh, deltaSeconds, 11 );
+    SW_EXPECT_TRUE( pMesh->isPoseNeededThisFrame() );
+    runFrame( *pMesh, deltaSeconds, 12 );
+    SW_EXPECT_FALSE( pMesh->isPoseNeededThisFrame() ); // 그 뒤에는 주기를 따른다
+}
+
+/** @brief [AnimationVisibilityTickTest] 화면 크기가 커져 갱신 주기가 짧아진 프레임(카메라 컷 · 빠른 접근)은 차례가 아니어도 포즈를 만든다 */
+SW_TEST_CASE( AnimationVisibilityTickTest, RaisedRateBuildsPoseBeforeItsTurn )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    const AnimationLODSettings settings = makeSettings();
+    GameObjectManager          manager;
+    GameObject*                pObject = manager.createGameObject( hashed_string( "Approaching" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( makeArmSkeleton() );
+    ScriptedSwingTask  task;
+    const Subscription registration = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), task );
+    const float32      deltaSeconds = 1.0f / 60.0f;
+
+    pMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.03f, true, nullptr ) ); // 8 프레임 주기
+    runFrame( *pMesh, deltaSeconds, 1 );
+    runFrame( *pMesh, deltaSeconds, 2 );
+    SW_EXPECT_FALSE( pMesh->isPoseNeededThisFrame() );
+
+    // 화면 크기 0.11 은 2 프레임 주기다. 3 번 프레임은 차례가 아니지만 주기가 짧아졌으니 만든다.
+    pMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.11f, true, nullptr ) );
+    runFrame( *pMesh, deltaSeconds, 3 );
+    SW_EXPECT_TRUE( pMesh->isPoseNeededThisFrame() );
+    runFrame( *pMesh, deltaSeconds, 5 );
+    SW_EXPECT_FALSE( pMesh->isPoseNeededThisFrame() ); // 그 뒤에는 주기를 따른다
 }
 
 /** @brief [AnimationVisibilityTickTest] `PostProcess` 에서 쓴 포즈는 모델 공간에 닿고, 쓰지 않은 프레임은 `BasePose` 의 것이 남으며, 단계 함수 없는 작업의 캡처는 그 결과를 읽는다 */

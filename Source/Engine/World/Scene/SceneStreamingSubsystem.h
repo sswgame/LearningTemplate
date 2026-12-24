@@ -45,7 +45,7 @@
  * 쿠커가 집합이 작은 조각을 앞에 두고, 짓기는 같은 좌표의 앞 조각(켜진 것)이 지어진 뒤에만 뒤 조각을 짓는다 — 읽기가 어느 순서로 끝나도 레이어 조각이 레이어 없는 조각을 파일 id 로 가리켜 끊기지 않는다.
  *
  * [원점]
- * 클라이언트는 활성 게임 카메라 자리다(`Scene::update` 가 프레임마다 `setCameraSource` 로 넣는다). 서버처럼 원점이 여럿이면(접속자마다) 게임 코드가
+ * 클라이언트는 화면 뷰 목록(`GameObjectManager::collectFrameViews`)의 카메라 자리들이다(`Scene::update` 가 프레임마다 `setCameraSources` 로 넣는다). 서버처럼 원점이 여럿이면(접속자마다) 게임 코드가
  * `setExternalSources` 로 프레임마다 넣는다 — 한 번 넣으면 카메라 자리는 쓰지 않는다(`clearExternalSources` 로 되돌린다). 원점이 없으면 아무 셀도 원하지 않는다.
  * MMO 서버는 복제기가 관찰자 자리를 넣는다(`MMOReplicator::feedStreamingSources`). 복제기의 관심 영역 격자도 이 격자(`getGrid`)다.
  * 원점마다 반경 · 우선순위가 있다(`StreamingSource`, 언리얼 World Partition 스트리밍 소스). 올리는 셀은 원점 반경의 합집합이고, 읽기 차례는 셀을 덮는 원점 중
@@ -148,10 +148,10 @@ namespace sw
         void onModuleUnloading( string_view moduleName ) override;
 
         /**
-         * @brief 이번 프레임의 카메라 원점입니다(씬의 로컬 자리 — 월드 원점을 더해 절대로 든다). 바깥 원점(`setExternalSources`)을 쓰는 동안에는 무시합니다.
+         * @brief 이번 프레임의 카메라 원점들입니다(화면 뷰마다 하나, 씬의 로컬 자리 — 월드 원점을 더해 절대로 든다). 바깥 원점(`setExternalSources`)을 쓰는 동안에는 무시합니다.
          * @return 자리가 유한하지 않으면 오류를 남기고 false 이며 지난 카메라 원점을 그대로 둡니다(`StreamingSource::validate`).
          */
-        [[nodiscard]] bool setCameraSource( const float3& position );
+        [[nodiscard]] bool setCameraSources( span<const float3> listPosition );
         /**
          * @brief 원점 목록(반경 · 우선순위가 원점마다 다르다)을 바깥(게임 · 서버 — 접속자마다)이 정합니다. 부른 뒤로는 카메라 원점을 쓰지 않습니다. 빈 목록이면 아무 셀도 원하지 않습니다.
          * @details 올리는 셀은 원점 반경의 합집합이다. 반경이 커도 한 프레임의 일은 받은 셀 수를 넘지 않는다(`update` 가 범위 셀과 받은 셀 중 적은 쪽을 훑는다).
@@ -234,7 +234,7 @@ namespace sw
         bool isCellStreamingCompleted( const StreamingCellCoord& cell ) const;
         /** @brief 받은 격자입니다. `isStreaming` 이 false 이면 쓰지 않습니다. */
         const StreamingCellGrid& getGrid() const { return _grid; }
-        /** @brief 지금 원점 목록입니다(바깥 원점 또는 카메라 원점 하나, 절대 좌표). 같은 반경으로 따라 올리는 것(내비메시 타일 — `SceneNavigationSubsystem`)도 이것을 본다. */
+        /** @brief 지금 원점 목록입니다(바깥 원점 또는 화면 뷰의 카메라 원점, 절대 좌표). 같은 반경으로 따라 올리는 것(내비메시 타일 — `SceneNavigationSubsystem`)도 이것을 본다. */
         span<const StreamingSource> getActiveSources() const;
         /** @brief 이 거리 안에 닿는 것을 올립니다(월드 설정의 로딩 반경). `isStreaming` 이 false 이면 쓰지 않습니다. */
         float32 getLoadingRadius() const { return _settings._cellGrid._loadingRadius; }
@@ -405,8 +405,7 @@ namespace sw
         vector<uint32>                        _listLayeredHLOD;      ///< 레이어가 있고 대리가 있는 조각 — 레이어를 껐다 켜면 대리가 다시 서므로 프레임마다 본다
         SceneObjectGroupTable<uint32>         _objectSlots;          ///< 다 지었거나 옮겨 온 오브젝트 id → 든 조각(`_listObjectID` 의 거울)
         vector<StreamingSource>               _listExternalSource;   ///< `setExternalSources`
-        StreamingSource                       _cameraSource;         ///< `setCameraSource`. 반경은 월드 설정의 로딩 반경
-        uint8                                 _bCameraSourceSet : 1; ///< 카메라 원점을 한 번이라도 받았다
+        vector<StreamingSource>               _listCameraSource;     ///< `setCameraSources`. 화면 뷰마다 하나, 반경은 월드 설정의 로딩 반경
         uint8                                 _bExternalSources : 1; ///< 바깥 원점을 쓴다
         uint64                                _floorSerial;          ///< 조각의 완료 여부(`isSlotUnfinished`)가 바뀐 번호(`getFloorSerial` — 레이어 번호를 더해 낸다)
         uint64                                _changeSerial;         ///< 셀이 오르내린 번호(`getChangeSerial`). 월드를 바꿔도 되돌리지 않는다 — 보는 쪽의 마지막 번호가 늘 지금 이하다

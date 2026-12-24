@@ -11,6 +11,7 @@
 #include "Engine/World/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Smoke/SmokeHoleSubsystem.h"
 
 namespace sw
 {
@@ -82,6 +83,8 @@ namespace sw
         }
         forEachBladeSegment( listPrevious, listCurrent, [&]( const float3& from, const float3& to )
         { sweepMeleeSegment( attacker, from, to, params, inoutListHitTarget, inoutScratch ); } );
+        if ( params._bIs2D == false && listCurrent.size() >= 2 ) // 휘두른 칼날이 연막을 밀어낸다
+            SmokeHoleSubsystem::addHole( *pManager, SmokeHole::makeSweep( listCurrent.front(), listCurrent.back() ) );
 
         // 서버 권위: 클라이언트는 찾기만 한다. 전달은 모든 토막을 쓴 뒤에 한다(받는 쪽이 오브젝트를 만들고 지워도 된다).
         const vector<MeleeHit>& listHit = inoutScratch._listHit;

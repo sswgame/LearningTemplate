@@ -1,0 +1,102 @@
+/**
+ * @file GameMacroComponent.h
+ * @brief 캐릭터의 스킬 매크로입니다. 행동은 `QuickSlotComponent` 가 내고, 퀵슬롯의 매크로 칸 · 개발 명령 · 편집 화면이 이 컴포넌트를 씁니다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Delegate/WeakRef.h"
+
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/Component.h"
+
+#include "Game/Framework/Runtime/Gameplay/Macro/GameMacro.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /**
+     * @class GameMacroComponent
+     * @brief 매크로 목록과 지금 도는 하나를 듭니다. 같은 매크로를 다시 누르면 멈춥니다. 행동은 게임 스레드의 틱 뒤 작업에서 냅니다.
+     * @details 온라인에서 쿨다운 · 속도는 서버의 어빌리티 · 인벤토리 명령이 판정한다(매크로는 누름을 대신할 뿐이다).
+     */
+    REFLECT( Category = "Framework", DisplayName = "Skill Macros", Tooltip = "Named skill and item sequences the character can run" )
+    class SW_GAME_API GameMacroComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( GameMacroComponent );
+
+        static constexpr bool kStateBytesRoot = true;
+
+        explicit GameMacroComponent( GameObject& owner );
+        ~GameMacroComponent() override;
+
+        /** @brief 저장된 것이 없으면 `_listDefault` 로 채웁니다. */
+        void onBeginPlay() override;
+        void onTick( TickContext& context ) override;
+
+        SW_DECLARE_STATE_IO_IN_PLACE();
+
+        const GameMacro*         findMacro( const hashed_string& name ) const;
+        const vector<GameMacro>& getMacros() const { return _listMacro; }
+        const GameMacroPolicy&   getPolicy() const { return _policy; }
+
+        /** @brief 매크로를 겁니다(도는 중이면 멈춘다). 없거나 금지면 false 입니다. */
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool run( const hashed_string& name );
+        FUNCTION( Category = "Macro", Exec )
+        void stop() { _runner.stop(); }
+        /** @brief 게임의 조준 · 자동 사냥이 대상 유무를 알립니다. */
+        FUNCTION( Category = "Macro", Exec )
+        void setHasTarget( bool bHasTarget ) { _bHasTarget = bHasTarget ? SW_TRUE : SW_FALSE; }
+
+        /** @brief `GameMacro::toText` 의 글을 받아 더합니다(같은 이름은 덮음). 정책에 어긋나면 false 입니다. */
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool importText( const string& text );
+        /** @brief 빈 이름이 아니면 더하거나 덮습니다. */
+        [[nodiscard]] bool store( const GameMacro& macro );
+
+        // 편집: 도는 매크로를 고치면 멈춘다.
+        /** @brief 퀵슬롯 전체 번호 @p slot 에 올린 것을 끝 단계로 붙입니다. */
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool addStepFromSlot( const hashed_string& name, int32 slot );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool removeStep( const hashed_string& name, int32 index );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool moveStep( const hashed_string& name, int32 index, int32 direction );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool adjustDelay( const hashed_string& name, int32 index, float32 deltaSeconds );
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool toggleMode( const hashed_string& name );
+        /** @brief 반복 수를 1 → 2 → 3 → 0(멈출 때까지) 순으로 돌립니다. */
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleRepeat( const hashed_string& name );
+
+        /** @brief 화면이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
+        WeakRefSource& getWeakRefSource() { return _weakRefSource; }
+
+        FUNCTION( Watch = "Macro.Running", Tooltip = "Name of the running macro on target" )
+        string describeRunning() const;
+        FUNCTION( Watch = "Macro.Actions", Tooltip = "Actions taken by macros on target" )
+        int32 countActions() const { return _runner._actionCount; }
+        FUNCTION( Watch = "Macro.Text", Tooltip = "Share text of a macro on target" )
+        string describeMacro( const hashed_string& name ) const;
+
+    private:
+        void       runPendingStep();
+        GameMacro* editMacro( const hashed_string& name );
+
+    private:
+        PROPERTY( Category = "Macro", DisplayName = "Default Macros" )
+        vector<GameMacro> _listDefault{};
+        PROPERTY( Category = "Macro", DisplayName = "Policy" )
+        GameMacroPolicy _policy{};
+        PROPERTY( RuntimeState )
+        vector<GameMacro> _listMacro{};
+        PROPERTY( RuntimeState )
+        GameMacroRunner _runner{};
+        PROPERTY( RuntimeState )
+        uint8 _bHasTarget : 1;
+        PROPERTY( Transient )
+        float32 _pendingSeconds;
+        PROPERTY( Transient )
+        WeakRefSource _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫힌다
+    };
+} // namespace sw

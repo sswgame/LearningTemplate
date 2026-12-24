@@ -18,10 +18,12 @@
 			<Policy kind="NearestSpawnPoint"/>
 		</Respawn>
 	</Stage>
-	<!-- 패리 규칙(스테이지 전체 공통): 창을 길게(150 프레임) 열어 적 탄이 오는 때를 맞추지 않아도 되돌려친다. radius 안의 적 탄을 reflectSpeed · reflectDamage 배로 되돌린다 -->
-	<Parry radius="4" reflectSpeed="1.5" reflectDamage="2" window="150" hitstop="6" buffer="8"/>
+	<!-- 방어 규칙(공용, 스테이지 전체 공통): 반사 창을 길게(2.5 초 = 150 프레임) 열어 적 탄이 오는 때를 맞추지 않아도 되돌려친다. reflectRadius 안의 적 탄을 reflectSpeed · reflectDamage 배로 되돌리고 0.1 초(6 프레임) 멈춘다 -->
+	<Defense reflectRadius="4" reflectSpeed="1.5" reflectDamage="2" reflectTime="2.5">
+		<Cue kind="Parried" hitstop="0.1"/>
+	</Defense>
 	<!-- 싸움 시연(maps/kitdemo_platformercombat): 콤보는 같은 폴더의 platformer_combat.moves.xml 의 기술을 잇는다 -->
-	<Combo id="slash" moves="kd_slash,kd_cleave"/>
+	<Combo id="slash" moves="kd_slash,kd_cleave" buffer="8"/>
 	<!-- 적 패턴. 상태의 moveX 는 플레이어 쪽이 양수다(적은 늘 플레이어를 본다). near · onNear 로 플레이어가 가까워지면 깨어난다 -->
 	<Pattern id="dummy" start="idle">
 		<State id="idle"/>

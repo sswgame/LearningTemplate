@@ -25,14 +25,18 @@
  * g_PrevViewProj · g_PrevViewPosition, 지역 안개 볼륨 t11(g_SwLocalFogVolumes — 수가 0 이면 걸지 않고 읽지 않는다), 역할 ShadowMap(선택) · GBufferAlbedo(주입의 기록) · SourceColor(누적의 원본), 라이트 버퍼 · 그리드(t8 · t12). C++: FrameRecorder::executeVolumetricFogPass.
  */
 
-static const float kFogMinExtinction = 1.0e-6f; // 나눗셈 보호 — σt 가 0 이면 rgb 도 0 이다
+static const float kFogMinExtinction  = 1.0e-6f; // 나눗셈 보호 — σt 가 0 이면 rgb 도 0 이다
+static const float kSmokeEdgeSoftness = 0.25f;   // 연막 타원체 가장자리의 옅어지는 폭(SmokeCloudComponent 의 시야 적분과 같은 값)
+static const float kSmokeHoleSoftness = 0.5f;    // 구멍 가장자리 폭(반경에 대한 비율, SmokeHole::kEdgeSoftness)
+static const float kSmokeHoleHistory  = 0.5f;    // 구멍 근처 칸의 기록 비율 상한 — 0.9 대로 두면 구멍이 열 프레임 넘게 뭉개져 보인다
 
 SW_DECLARE_STRUCTURED_BUFFER( LocalFogVolumeData, g_SwLocalFogVolumes, SW_SLOT_PASS_SRV );
 
 /** @brief froxel 패스의 식 묶음입니다. */
 struct VolumetricFog
 {
-    static void   addLocalVolumes( float3 worldPosition, float2 screenUv, inout float inoutExtinction, inout float3 inoutScattering );
+    static void   addLocalVolumes( float3 worldPosition, float2 screenUv, inout float inoutExtinction, inout float3 inoutScattering, inout float inoutHistoryCap );
+    static float  computeHoleClearance( float3 worldPosition, inout float inoutHistoryCap );
     static void   computeRay( float2 screenUv, out float3 outOrigin, out float3 outDirection, out bool outPerspective );
     static float3 computeLocalLight( LightData light, float3 worldPosition, float3 viewDirection, float anisotropy );
     static float  computeSunVisibility( float3 origin, float3 direction, float startDistance, float endDistance, float jitter );
@@ -40,9 +44,34 @@ struct VolumetricFog
 };
 
 /**
- * @brief 이 자리를 덮는 지역 안개 볼륨의 소멸 계수와 산란(σ × 색)을 더합니다. 볼륨 수는 g_FogVolumeTemporal.z 이고 0 이면 버퍼를 읽지 않는다(C++ 가 걸지 않은 프레임).
+ * @brief 연막 구멍(캡슐)이 이 자리를 걷은 비율(0..1)입니다. 구멍 원소는 볼륨 원소 뒤에 g_FogVolumeTemporal.w 개다(SmokeHole::computeClearance 와 같은 식).
+ * @details 구멍 반지름의 두 배 안이면 @p inoutHistoryCap 을 내린다 — 막 뚫리고 다시 차는 칸은 지난 기록을 덜 섞는다.
  */
-static void VolumetricFog::addLocalVolumes( float3 worldPosition, float2 screenUv, inout float inoutExtinction, inout float3 inoutScattering )
+static float VolumetricFog::computeHoleClearance( float3 worldPosition, inout float inoutHistoryCap )
+{
+    const uint first     = (uint)( g_FogVolumeTemporal.z + 0.5f );
+    const uint count     = (uint)( g_FogVolumeTemporal.w + 0.5f );
+    float      clearance = 0.0f;
+    SW_LOOP for ( uint holeIndex = 0u; holeIndex < count; ++holeIndex )
+    {
+        const LocalFogVolumeData hole     = g_SwLocalFogVolumes[first + holeIndex];
+        const float3             start    = hole._colorDensity.xyz;
+        const float              radius   = hole._colorDensity.w;
+        const float3             axis     = hole._heightParams.xyz - start;
+        const float              lengthSq = dot( axis, axis );
+        const float              along    = lengthSq > 0.0f ? saturate( dot( worldPosition - start, axis ) / lengthSq ) : 0.0f;
+        const float              distance = length( worldPosition - ( start + axis * along ) );
+        clearance                         = max( clearance, hole._heightParams.w * saturate( ( radius - distance ) / max( radius * kSmokeHoleSoftness, 1.0e-4f ) ) );
+        inoutHistoryCap                   = distance < radius * 2.0f ? min( inoutHistoryCap, kSmokeHoleHistory ) : inoutHistoryCap;
+    }
+    return clearance;
+}
+
+/**
+ * @brief 이 자리를 덮는 지역 안개 볼륨의 소멸 계수와 산란(σ × 색)을 더합니다. 볼륨 수는 g_FogVolumeTemporal.z 이고 0 이면 버퍼를 읽지 않는다(C++ 가 걸지 않은 프레임).
+ * @details 연막(_heightParams.z = 1)은 상자에 내접한 타원체이고 구멍이 밀도를 뺀다.
+ */
+static void VolumetricFog::addLocalVolumes( float3 worldPosition, float2 screenUv, inout float inoutExtinction, inout float3 inoutScattering, inout float inoutHistoryCap )
 {
     const uint count = (uint)( g_FogVolumeTemporal.z + 0.5f );
     SW_LOOP for ( uint volumeIndex = 0u; volumeIndex < count; ++volumeIndex )
@@ -54,7 +83,12 @@ static void VolumetricFog::addLocalVolumes( float3 worldPosition, float2 screenU
             const float3 local   = mul( float4( worldPosition, 1.0f ), volume._worldToLocal ).xyz;
             const bool   bInside = all( abs( local ) <= 0.5f );
             const float  above   = ( local.y + 0.5f ) * volume._heightParams.y; // 바닥에서 잰 월드 높이(m)
-            const float  density = bInside ? volume._colorDensity.a * exp( -volume._heightParams.x * above ) : 0.0f;
+            float        density = bInside ? volume._colorDensity.a * exp( -volume._heightParams.x * above ) : 0.0f;
+            SW_BRANCH if ( volume._heightParams.z > 0.5f && bInside )
+            {
+                const float edge = saturate( ( 1.0f - length( local ) * 2.0f ) / kSmokeEdgeSoftness );
+                density          = volume._colorDensity.a * edge * ( 1.0f - VolumetricFog::computeHoleClearance( worldPosition, inoutHistoryCap ) );
+            }
             inoutExtinction += density;
             inoutScattering += volume._colorDensity.rgb * density;
         }
@@ -165,7 +199,8 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     // 소멸 계수와 산란 — 전역 안개(색 × 밀도)에 지역 안개 볼륨을 더한다. 빛은 둘이 같다.
     float  extinction = FogMath::computeDensityAt( g_FogColorDensity, g_FogHeightParams, position.y );
     float3 scattering = g_FogColorDensity.rgb * extinction;
-    VolumetricFog::addLocalVolumes( position, sampleUv, extinction, scattering );
+    float  historyCap = 1.0f;
+    VolumetricFog::addLocalVolumes( position, sampleUv, extinction, scattering, historyCap );
 
     // 빛 — 앰비언트 1 + 산란 배율 × ( 해 × 그림자 + 지역 빛 ). 키 라이트가 없으면 세기 0 이라 방향은 무엇이든 기여가 없다.
     const float3 lightTravel  = g_KeyLightDirIntensity.xyz;
@@ -194,7 +229,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
         const float  centerDistance = FogMath::computeBoundaryDistance( (float)slice + 0.5f, farDistance );
         bool         bValid         = false;
         const float4 history        = VolumetricFog::loadHistory( centerOrigin + centerDirection * centerDistance, centerDistance, bCenterPerspective, bValid );
-        result                      = lerp( result, history, bValid ? g_FogVolumeTemporal.x : 0.0f );
+        result                      = lerp( result, history, bValid ? min( g_FogVolumeTemporal.x, historyCap ) : 0.0f );
     }
     return result;
 #endif

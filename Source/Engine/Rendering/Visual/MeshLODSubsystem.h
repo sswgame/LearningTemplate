@@ -132,6 +132,14 @@ namespace sw
          * @details 빈 뷰 목록(카메라를 지운 프레임 · 씬을 바꾸는 사이)도 "뷰 없음" 이다 — 받았다고 치면 모든 허용 오차가 무한이라 메시가 가장 거친 단계로, 텍스처가 작은 밉으로 간다.
          */
         bool hasViews() const { return _views.hasViewToMeasure(); }
+        /**
+         * @brief 컷 · 순간 이동한 프레임에 `setViews` 뒤에 부릅니다. 모든 칸을 고운 쪽 여유 없이 지금 골라 적용합니다(게임 스레드, 틱 밖, 트랜스폼을 펼친 뒤).
+         * @details 지난 시점의 단계는 새 시점의 이력이 아니다. 다음 `update` 를 기다리면 컷 프레임이 옛 단계로 그려지고 다음 프레임에 튄다.
+         *          GPU 가 고르는 인스턴스 단계는 렌더가 뷰 컷(`RenderViewSettings::_bCut`)으로 따로 지운다.
+         */
+        void selectForViewCut();
+        /** @brief `selectForViewCut` 을 부른 횟수입니다. 이 값이 바뀌면 화면 크기를 나눠 재는 쪽(텍스처 스트리밍)이 바퀴를 처음부터 다시 돕니다. */
+        uint32 getViewCutSerial() const { return _viewCutSerial; }
         /** @brief 컴포넌트의 경계 구를 모든 뷰(대기 뷰 포함)에서 본 가장 큰 화면 크기입니다. 어느 뷰에도 없으면 0 입니다. */
         float32 computeScreenSize( const MeshComponent& component ) const;
         /** @brief 지금 쥔 뷰 묶음입니다(게임 스레드). */
@@ -202,6 +210,10 @@ namespace sw
             uint64               _skinBudget{ 0 }; ///< 변형 풀 예산(정점)
             int32                _forcedLOD{ kPickByScreenError };
             uint8                _bGPUPicks{ SW_FALSE }; ///< GPU 컬링이 고른다
+            uint8                _bViewCut{ SW_FALSE };  ///< 뷰 컷 — 지금 단계를 이력으로 보지 않는다(`selectForViewCut`)
+
+            /** @brief 고운 쪽 여유의 기준 단계입니다. 뷰 컷이면 0(여유 없이 화면 오차 그대로)입니다. */
+            uint32 getHistoryLOD( const MeshSlotCopy& copy ) const { return _bViewCut == SW_TRUE ? 0u : copy._lodIndex; }
         };
 
         /** @brief 넘긴 고르기의 출력입니다. */
@@ -240,8 +252,10 @@ namespace sw
         uint64                                  _copyGeneration;      ///< 사본을 맞춘 때의 메시 변경 세대(0 이면 전부 다시)
         uint32                                  _copyReloadEpoch;     ///< 사본을 맞춘 때의 에셋 다시 읽기 판
         uint32                                  _skinnedSlotCount;    ///< 스킨 메시를 스킨 칸으로 그리는 사본 수
+        uint32                                  _viewCutSerial;       ///< `getViewCutSerial`
         int32                                   _forcedLOD;           ///< 씬 단위로 고정한 단계(`kPickByScreenError` = 화면 오차로 고른다)
         uint8                                   _bGPUSelectionActive; ///< GPU 컬링이 단계를 고르는 중이다(`setGPUSelectionActive`)
+        uint8                                   _bViewCutRequested;   ///< 다음 `update` 가 뷰 컷으로 고른다(`selectForViewCut`)
         SnapshotFrameJob<PickInput, PickOutput> _job;                 ///< 넘긴 고르기 일. 사본 · 고른 단계를 갖는다
     };
 } // namespace sw

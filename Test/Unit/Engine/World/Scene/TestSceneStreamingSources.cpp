@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
@@ -212,14 +213,59 @@ SW_TEST_CASE( SceneStreamingSourcesTest, NonFiniteCameraSourceIsRefused )
     Scene scene{ "Camera" };
     SW_REQUIRE_TRUE( scene.instantiate( Internal::makeDocument( Internal::kWholeBudgetMicroseconds ) ) );
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
-    SW_REQUIRE_TRUE( streaming.setCameraSource( float3{ 5.0f, 0.0f, 5.0f } ) );
+    const float3 good{ 5.0f, 0.0f, 5.0f };
+    SW_REQUIRE_TRUE( streaming.setCameraSources( span<const float3>( &good, 1 ) ) );
 
-    SW_EXPECT_FALSE( streaming.setCameraSource( float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 5.0f } ) );
-    SW_EXPECT_FALSE( streaming.setCameraSource( float3{ 5.0f, 0.0f, std::numeric_limits<float32>::infinity() } ) );
+    const float3 listNaN[2] = { good, float3{ std::numeric_limits<float32>::quiet_NaN(), 0.0f, 5.0f } };
+    const float3 infinitePoint{ 5.0f, 0.0f, std::numeric_limits<float32>::infinity() };
+    SW_EXPECT_FALSE( streaming.setCameraSources( span<const float3>( listNaN, 2 ) ) );
+    SW_EXPECT_FALSE( streaming.setCameraSources( span<const float3>( &infinitePoint, 1 ) ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( streaming.getActiveSources().size() ) );
     SW_EXPECT_EQUAL( 5.0f, streaming.getActiveSources()[0]._position._x );
     streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ), Internal::collectLoadedMask( streaming ) ); // 격자 반경 6 m — 셀 1 은 5 m 떨어졌다
+}
+
+/**
+ * @brief [SceneStreamingSourcesTest] 화면 뷰 목록은 주 카메라 다음에 화면 사각형 카메라를 우선순위 순으로 담고, 목록의 자리마다 스트리밍 원점이 선다
+ * @details 변이: 화면 사각형이 아닌 카메라를 담으면 수 단언이, 정렬하지 않으면 순서 단언이, 첫 자리만 원점으로 넣으면 원점 수 단언이 진다.
+ */
+SW_TEST_CASE( SceneStreamingSourcesTest, FrameViewsListScreenRectCameras )
+{
+    using Internal = SceneStreamingSourcesTestInternal;
+    Scene scene{ "Views" };
+    SW_REQUIRE_TRUE( scene.instantiate( Internal::makeDocument( Internal::kWholeBudgetMicroseconds ) ) );
+    GameObjectManager& manager      = *scene.getObjectManager();
+    const utf8*        arrName[4]   = { "Primary", "RectLow", "RectHigh", "OwnMainView" };
+    CameraComponent*   arrCamera[4] = {};
+    for ( uint32 index = 0; index < 4; ++index )
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( arrName[index] ) );
+        SW_REQUIRE_NOT_NULL( pObject );
+        arrCamera[index] = pObject->addComponent<CameraComponent>();
+        SW_REQUIRE_NOT_NULL( arrCamera[index] );
+    }
+    manager.mergePendingAdds();
+    CameraRenderOutput screenRect{};
+    screenRect._target = CameraOutputTarget::ScreenRect;
+    arrCamera[1]->setRenderOutput( screenRect );
+    arrCamera[1]->setPriority( 1 );
+    arrCamera[2]->setRenderOutput( screenRect );
+    arrCamera[2]->setPriority( 5 );
+
+    manager.collectFrameViews( arrCamera[0] );
+    SW_REQUIRE_EQUAL( 3u, manager.getFrameViewCount() ); // arrCamera[3] 은 주 시점 출력이라 빠진다
+    SW_EXPECT_TRUE( manager.getFrameView( 0 ) == arrCamera[0] );
+    SW_EXPECT_TRUE( manager.getFrameView( 1 ) == arrCamera[2] );
+    SW_EXPECT_TRUE( manager.getFrameView( 2 ) == arrCamera[1] );
+    manager.collectFrameViews( nullptr );
+    SW_EXPECT_EQUAL( 0u, manager.getFrameViewCount() );
+
+    SceneStreamingSubsystem& streaming  = manager.getSubsystem<SceneStreamingSubsystem>();
+    const float3             listView[2] = { float3{ 5.0f, 0.0f, 5.0f }, float3{ 35.0f, 0.0f, 5.0f } };
+    SW_REQUIRE_TRUE( streaming.setCameraSources( span<const float3>( listView, 2 ) ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( streaming.getActiveSources().size() ) );
+    SW_EXPECT_EQUAL( 35.0f, streaming.getActiveSources()[1]._position._x );
 }
 
 /**

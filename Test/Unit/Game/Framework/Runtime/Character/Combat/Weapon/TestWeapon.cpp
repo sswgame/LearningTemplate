@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/DamageMath.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
+#include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponHandling.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
@@ -255,6 +256,138 @@ SW_TEST_CASE( WeaponTest, SoundsComeFromTheWeaponTable )
     SW_EXPECT_TRUE( silent.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
     silent.queueSound( queue );
     SW_EXPECT_TRUE( queue.isEmpty() );
+}
+
+/** @brief [WeaponTest] 때맞춘 장전은 성공 구간에서 바로 끝나고, 구간 밖에서 누르면 한 번만 걸려 그만큼 늦게 끝난다. 약실 총은 탄이 남은 채 갈면 한 발이 더 남는다 */
+SW_TEST_CASE( WeaponTest, ActiveReloadAndChamber )
+{
+    WeaponDef weapon          = WeaponTestUtil::makeRifle();
+    weapon._activeReloadBegin = 0.4f;
+    weapon._activeReloadEnd   = 0.6f;
+    weapon._bChambered        = SW_TRUE;
+    WeaponState state;
+    SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 7, WorldSeed::makeFixed( 1u ) ) );
+    const Ray  aim;
+    WeaponShot shot;
+    SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
+    SW_REQUIRE_TRUE( state.pressReload() == WeaponReloadResult::Started );
+    state.update( GameSeconds{ 0.5f } );
+    SW_EXPECT_TRUE( state.pressReload() == WeaponReloadResult::Perfect );
+    SW_EXPECT_EQUAL( 6, state.getMagazineAmmo() );
+    SW_EXPECT_EQUAL( 5, state.getReserveAmmo() );
+
+    SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
+    SW_REQUIRE_TRUE( state.pressReload() == WeaponReloadResult::Started );
+    SW_EXPECT_TRUE( state.pressReload() == WeaponReloadResult::Jammed );
+    SW_EXPECT_TRUE( state.pressReload() == WeaponReloadResult::Ignored );
+    state.update( GameSeconds{ 1.5f } );
+    SW_EXPECT_TRUE( state.isReloading() );
+    state.update( GameSeconds{ 0.6f } );
+    SW_EXPECT_FALSE( state.isReloading() );
+    SW_EXPECT_EQUAL( 6, state.getMagazineAmmo() );
+}
+
+/** @brief [WeaponTest] 반동 패턴은 연사 차례대로 가고 마지막 줄에 머물며, 쉬면 처음으로 돌아간다. 열이 차면 식을 때까지 쏘지 못한다 */
+SW_TEST_CASE( WeaponTest, RecoilPatternAndOverheat )
+{
+    WeaponDef        weapon = WeaponTestUtil::makeRifle();
+    WeaponRecoilStep first;
+    first._pitch = Radians::fromRadians( 0.1f );
+    WeaponRecoilStep second;
+    second._pitch       = Radians::fromRadians( 0.2f );
+    weapon._listRecoil  = { first, second };
+    weapon._heatPerShot = 0.3f;
+    WeaponState state;
+    SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 0, WorldSeed::makeFixed( 1u ) ) );
+    const Ray     aim;
+    WeaponShot    shot;
+    const float32 arrPitch[] = { 0.1f, 0.2f, 0.2f };
+    for ( const float32 pitch : arrPitch )
+    {
+        SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
+        SW_EXPECT_EQUAL( pitch, shot._recoilPitch.radians() );
+        state.update( GameSeconds{ 0.1f } );
+    }
+    state.update( GameSeconds{ 1.0f } ); // 열도 함께 식는다
+    SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
+    SW_EXPECT_EQUAL( 0.1f, shot._recoilPitch.radians() );
+
+    weapon._heatPerShot = 0.6f;
+    WeaponState hot;
+    SW_REQUIRE_TRUE( hot.equip( weapon, WeaponTestUtil::makeRound(), 0, WorldSeed::makeFixed( 1u ) ) );
+    SW_REQUIRE_TRUE( hot.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
+    hot.update( GameSeconds{ 0.1f } );
+    SW_REQUIRE_TRUE( hot.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
+    hot.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_TRUE( hot.pullTrigger( aim, true, shot ) == WeaponFireResult::Overheated );
+    hot.update( GameSeconds{ 2.0f } );
+    SW_EXPECT_TRUE( hot.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
+}
+
+/** @brief [WeaponTest] 같은 자리의 부착물은 갈아 끼우고, 탄창이 줄면 넘는 탄은 예비탄으로 간다. 영점은 한 칸씩 돌고, 유효 구간 탄은 그 거리에서 더 세다 */
+SW_TEST_CASE( WeaponTest, AttachmentZeroAndSweetSpot )
+{
+    WeaponDef weapon = WeaponTestUtil::makeRifle();
+    weapon._zeroStep = 100.0f;
+    weapon._zeroMax  = 300.0f;
+    WeaponState state;
+    SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 0, WorldSeed::makeFixed( 1u ) ) );
+
+    WeaponAttachmentDef extended;
+    extended._id            = hashed_string( "extended" );
+    extended._slot          = hashed_string( "Magazine" );
+    extended._magazineBonus = 3;
+    SW_REQUIRE_TRUE( state.attach( extended ) );
+    SW_EXPECT_EQUAL( 8, state.getDef()._magazineSize );
+    WeaponAttachmentDef small = extended;
+    small._id                 = hashed_string( "small" );
+    small._magazineBonus      = -2;
+    SW_REQUIRE_TRUE( state.attach( small ) );
+    SW_EXPECT_EQUAL( 3, state.getMagazineAmmo() );
+    SW_EXPECT_EQUAL( 2, state.getReserveAmmo() );
+    SW_EXPECT_EQUAL( size_t( 1 ), state.getAttachmentIDs().size() );
+
+    SW_EXPECT_EQUAL( 100.0f, state.getZeroDistance() );
+    SW_EXPECT_TRUE( state.cycleZero() );
+    SW_EXPECT_TRUE( state.cycleZero() );
+    SW_EXPECT_EQUAL( 300.0f, state.getZeroDistance() );
+    SW_EXPECT_TRUE( state.cycleZero() );
+    SW_EXPECT_EQUAL( 100.0f, state.getZeroDistance() );
+
+    ProjectileDef marksman     = WeaponTestUtil::makeRound();
+    marksman._sweetStart       = 40.0f;
+    marksman._sweetEnd         = 60.0f;
+    marksman._sweetScale       = 2.0f;
+    const ResolvedShot resolved = ResolvedShot::resolve( marksman, {}, {} );
+    SW_EXPECT_EQUAL( 20.0f, resolved.computeDamage( 50.0f, false ) );
+    SW_EXPECT_EQUAL( 10.0f, resolved.computeDamage( 100.0f, false ) );
+}
+
+/** @brief [WeaponTest] 정조준은 `_adsTime` 에 걸쳐 들어가고, 숨은 다 쓰면 절반이 찰 때까지 다시 참지 못한다 */
+SW_TEST_CASE( WeaponTest, HandlingAimAndBreath )
+{
+    WeaponDef weapon         = WeaponTestUtil::makeRifle();
+    weapon._adsTime          = sw::Duration::fromSeconds( 1 );
+    weapon._adsSpreadScale   = 0.5f;
+    weapon._swayAngle        = Radians::fromRadians( 0.01f );
+    WeaponHandling      handling;
+    WeaponHandlingInput input;
+    input._bAim = true;
+    handling.update( GameSeconds{ 0.5f }, weapon, input );
+    SW_EXPECT_EQUAL( 0.5f, handling.getAimBlend() );
+    SW_EXPECT_EQUAL( 0.75f, handling.getSpreadScale( weapon ) );
+
+    input._bHoldBreath = true;
+    for ( int32 stepIndex = 0; stepIndex < 8; ++stepIndex )
+    {
+        handling.update( GameSeconds{ 0.5f }, weapon, input );
+    }
+    SW_EXPECT_EQUAL( 0.0f, handling.getBreath() );
+    SW_EXPECT_TRUE( handling.isExhausted() );
+    handling.update( GameSeconds{ 1.0f }, weapon, input );
+    SW_EXPECT_TRUE( handling.isExhausted() );
+    handling.update( GameSeconds{ 2.0f }, weapon, input );
+    SW_EXPECT_FALSE( handling.isExhausted() );
 }
 
 SW_TEST_CASE( WeaponTest, SoundQueueTakesNamesInOrder )

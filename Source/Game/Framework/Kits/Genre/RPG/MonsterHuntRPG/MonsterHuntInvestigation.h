@@ -13,6 +13,8 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Gameplay/Deduction/ClueBoard.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -92,15 +94,14 @@ namespace sw
     private:
         MonsterHuntInvestigation( const MonsterHuntCatalog& catalog, const MonsterHuntContractDef& contract, QuestLog& questLog );
 
-        /** @brief 지금 단계에서 아직 못 찾은 단서의 가장 작은 순서를 반환합니다. 다 찾았으면 없음입니다. */
+        /** @brief 지금 단계에서 아직 못 찾은 단서의 가장 작은 순서를 반환합니다. 다 찾았으면 없음입니다(`ClueBoard::findOpenOrder`). */
         optional<int32> computeOpenOrder() const;
-        bool            isFoundInternal( const hashed_string& clueID ) const;
         /** @brief 지금 단계의 단서를 다 찾았으면(단서가 없는 단계 포함) 일지에 알리고 찾을 것이 남은 단계까지 넘어갑니다. 끝까지 갔으면 끝남을 알립니다. */
         void advanceFinishedSteps();
 
     private:
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listFound{}; ///< 지금 단계에서 찾은 단서
+        ClueBoard _clueBoard{}; ///< 지금 단계에서 찾은 단서(공용 단서 보드)
         PROPERTY( Transient )
         NotificationBuffer<MonsterHuntInvestigationEvent> _eventBuffer;
         const MonsterHuntCatalog*                         _pCatalog; ///< 상태 바이트의 계약 id 로 찾는 카탈로그

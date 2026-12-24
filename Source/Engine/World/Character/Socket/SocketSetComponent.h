@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
@@ -25,6 +26,7 @@ namespace sw
     class GameObject;
     class SkeletalMeshComponent;
     class SocketSet;
+    struct SocketDef;
 
     /**
      * @class SocketSetComponent
@@ -54,12 +56,16 @@ namespace sw
 
         /** @brief 소켓 에셋 경로를 바꾸고 다시 읽습니다. */
         void setSocketSetPath( string_view path );
+        /** @brief 소켓 에셋 참조입니다. 컴포넌트가 아직 읽지 않은 자리(씬 뷰 디버그 그림)는 이것으로 표를 받습니다. */
+        const AssetRef<SocketSet>& getSocketSetPath() const { return _socketSetPath; }
 
         /**
          * @brief 소켓의 유닛 공간 변환을 구합니다(부모 본, 가상 본, 루트). @p pUnit 이 없으면 본을 부모로 둔 소켓은 구하지 못합니다.
          * @return 테이블에 없는 이름이거나 부모를 찾지 못하면 false 를 반환합니다.
          */
         bool computeSocketUnitTransform( const hashed_string& socketName, const SkeletalMeshComponent* pUnit, float4x4& outUnitTransform ) const;
+        /** @brief 위와 같되 표 @p sockets 의 항목 @p socket 을 풉니다. 플레이 전이라 컴포넌트가 표를 읽지 않은 자리(씬 뷰 디버그 그림)에서 씁니다. */
+        static optional<float4x4> computeUnitTransform( const SocketSet& sockets, const SocketDef& socket, const SkeletalMeshComponent* pUnit );
 
     private:
         /** @brief 에셋을 (다시) 받습니다. */

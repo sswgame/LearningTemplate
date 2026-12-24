@@ -11,6 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryRules.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
@@ -31,8 +32,12 @@ namespace sw
         , _listOverflow{}
         , _pCatalog{ &catalog }
         , _maxWeight{ maxWeight }
+        , _overloadRatio{ 1.0f }
         , _revision{ 1 }
         , _identity{}
+        , _bSlotLimit{ SW_TRUE }
+        , _bWeightLimit{ SW_TRUE }
+        , _bDurability{ SW_TRUE }
     {
         // 슬롯 수 · 최대 무게는 데이터 칸의 범위(`PROPERTY( Min )`)가 거른다. 음수는 부르는 쪽의 결함이라 조용히 0 으로 맞추지 않고 멈춘다.
         if ( slotCount < 0 || maxWeight < 0.0f )
@@ -53,7 +58,59 @@ namespace sw
                 return true;
             }
         }
-        return false;
+        if ( _bSlotLimit == SW_TRUE )
+            return false;
+        _listSlot.push_back( stack );
+        return true;
+    }
+
+    void Inventory::fitSlots( vector<InventorySlot>& listSource, size_t slotCount )
+    {
+        _listSlot.assign( slotCount, InventorySlot{} );
+        vector<InventorySlot> listCut;
+        for ( size_t index = 0; index < listSource.size(); ++index )
+        {
+            if ( index < slotCount )
+                _listSlot[index] = std::move( listSource[index] );
+            else if ( listSource[index].isEmpty() == false )
+                listCut.push_back( std::move( listSource[index] ) );
+        }
+        for ( InventorySlot& stack : listCut )
+        {
+            if ( placeInEmptySlot( stack ) == false )
+                _listOverflow.push_back( std::move( stack ) );
+        }
+    }
+
+    bool Inventory::resize( int32 slotCount )
+    {
+        if ( slotCount < 0 )
+            return false;
+        if ( _bSlotLimit == SW_FALSE || slotCount == getSlotCount() )
+            return true;
+        vector<InventorySlot> listPrevious = std::move( _listSlot );
+        fitSlots( listPrevious, static_cast<size_t>( slotCount ) );
+        ++_revision;
+        (void)moveOverflowToSlots();
+        return true;
+    }
+
+    void Inventory::applyRules( const InventoryRules& rules )
+    {
+        const uint8 bSlotLimit   = rules._bSlotLimit ? SW_TRUE : SW_FALSE;
+        const uint8 bWeightLimit = rules._bWeightLimit ? SW_TRUE : SW_FALSE;
+        const uint8 bDurability  = rules._bDurability ? SW_TRUE : SW_FALSE;
+        const bool  bSameFlags   = bSlotLimit == _bSlotLimit && bWeightLimit == _bWeightLimit && bDurability == _bDurability;
+        if ( bSameFlags == false || rules._overloadRatio != _overloadRatio )
+        {
+            _bSlotLimit    = bSlotLimit;
+            _bWeightLimit  = bWeightLimit;
+            _bDurability   = bDurability;
+            _overloadRatio = rules._overloadRatio;
+            ++_revision;
+        }
+        if ( _listOverflow.empty() == false )
+            (void)moveOverflowToSlots();
     }
 
     int32 Inventory::moveOverflowToSlots()
@@ -101,10 +158,11 @@ namespace sw
 
     int32 Inventory::computeWeightRoom( const hashed_string& itemID, int32 count ) const
     {
-        const float32 weight = getItemWeight( itemID );
-        if ( _maxWeight <= 0.0f || weight <= 0.0f )
+        const float32 weight   = getItemWeight( itemID );
+        const bool    bLimited = _bWeightLimit == SW_TRUE && _maxWeight > 0.0f;
+        if ( bLimited == false || weight <= 0.0f )
             return count;
-        const float32 room = _maxWeight - computeWeight();
+        const float32 room = _maxWeight * _overloadRatio - computeWeight();
         return MathUtil::clamp( static_cast<int32>( ( room + MathUtil::kLooseEpsilon ) / weight ), 0, count );
     }
 
@@ -139,6 +197,15 @@ namespace sw
             slot._durability  = pDef != nullptr ? pDef->_maxDurability : 0.0f;
             left -= moved;
         }
+        while ( left > 0 && _bSlotLimit == SW_FALSE )
+        {
+            InventorySlot slot{};
+            slot._itemID     = itemID;
+            slot._count      = MathUtil::min( left, MathUtil::max( 1, maxStack ) );
+            slot._durability = pDef != nullptr ? pDef->_maxDurability : 0.0f;
+            left -= slot._count;
+            _listSlot.push_back( std::move( slot ) );
+        }
         const int32 added = wanted - left;
         if ( added > 0 )
             ++_revision;
@@ -160,7 +227,8 @@ namespace sw
         // 닳는 아이템과 인스턴스 상태가 있는 아이템은 그 상태를 유지한 채 빈 슬롯에만 넣는다(같은 id 의 다른 칸과 겹치지 않는다). 모두 들어갈 때만 넣는다.
         const int32 maxStack    = MathUtil::max( 1, pDef != nullptr ? pDef->_maxStack : 1 );
         const int32 neededSlots = stack._count / maxStack + ( stack._count % maxStack != 0 ? 1 : 0 );
-        if ( computeWeightRoom( stack._itemID, stack._count ) < stack._count || countEmptySlots() < neededSlots )
+        const bool  bNoSlotRoom = _bSlotLimit == SW_TRUE && countEmptySlots() < neededSlots;
+        if ( computeWeightRoom( stack._itemID, stack._count ) < stack._count || bNoSlotRoom )
             return false;
         // 내구도가 0 인 조각은 아이템 id · 수만 적어 새로 만든 것이다(다 닳은 칸은 `reduceSlotDurability` 가 지운다) — `addItem` 처럼 최대치로 넣는다.
         const bool bFreshDurable = bNoDurability == false && stack._durability <= 0.0f;
@@ -176,6 +244,15 @@ namespace sw
             if ( bFreshDurable )
                 slot._durability = pDef->_maxDurability;
             left -= slot._count;
+        }
+        while ( left > 0 && _bSlotLimit == SW_FALSE )
+        {
+            InventorySlot slot = stack;
+            slot._count        = MathUtil::min( left, maxStack );
+            if ( bFreshDurable )
+                slot._durability = pDef->_maxDurability;
+            left -= slot._count;
+            _listSlot.push_back( std::move( slot ) );
         }
         ++_revision;
         return true;
@@ -291,7 +368,14 @@ namespace sw
                 return static_cast<int32>( index );
             }
         }
-        return nullopt;
+        if ( _bSlotLimit == SW_TRUE )
+            return nullopt;
+        InventorySlot piece = _listSlot[static_cast<size_t>( slot )];
+        piece._count        = count;
+        _listSlot[static_cast<size_t>( slot )]._count -= count;
+        _listSlot.push_back( std::move( piece ) );
+        ++_revision;
+        return static_cast<int32>( _listSlot.size() ) - 1;
     }
 
     void Inventory::sortSlots()
@@ -346,7 +430,8 @@ namespace sw
 
     bool Inventory::reduceSlotDurability( int32 slot, float32 amount )
     {
-        if ( VectorUtil::isValidIndex( _listSlot, slot ) == false || amount <= 0.0f )
+        const bool bDamaging = _bDurability == SW_TRUE && amount > 0.0f;
+        if ( bDamaging == false || VectorUtil::isValidIndex( _listSlot, slot ) == false )
             return false;
         InventorySlot& stack = _listSlot[static_cast<size_t>( slot )];
         if ( stack.isEmpty() || stack._durability <= 0.0f )
@@ -399,6 +484,8 @@ namespace sw
     {
         if ( computeWeightRoom( itemID, count ) < count )
             return false;
+        if ( _bSlotLimit == SW_FALSE )
+            return true;
         const int32 maxStack = _pCatalog->getMaxStack( itemID );
         int32       room     = 0;
         for ( const InventorySlot& slot : _listSlot )
@@ -455,21 +542,8 @@ namespace sw
         { serializeSlot( io, slot ); } );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        const size_t slotCount = _listSlot.size();
-        _listSlot.assign( slotCount, InventorySlot{} );
-        vector<InventorySlot> listCut;
-        for ( size_t index = 0; index < listSaved.size(); ++index )
-        {
-            if ( index < slotCount )
-                _listSlot[index] = std::move( listSaved[index] );
-            else if ( listSaved[index].isEmpty() == false )
-                listCut.push_back( std::move( listSaved[index] ) );
-        }
-        for ( InventorySlot& stack : listCut )
-        {
-            if ( placeInEmptySlot( stack ) == false )
-                _listOverflow.push_back( std::move( stack ) );
-        }
+        const size_t slotCount = _bSlotLimit == SW_TRUE ? _listSlot.size() : MathUtil::max( _listSlot.size(), listSaved.size() );
+        fitSlots( listSaved, slotCount );
         ++_revision;
     }
 
@@ -481,7 +555,25 @@ namespace sw
         return true;
     }
 
-    void Inventory::serializeSlot( StateIO& io, InventorySlot& slot ) // 슬롯마다 이름(4) + 개수, 내구도, 피해(12) + 꾸미기 판(4) + 꾸미기 수, 부품 수(8)
+    bool Inventory::setSlotInstance( int32 slot, const InventorySlot& item )
+    {
+        if ( findFilledSlot( slot ) == nullptr )
+            return false;
+        _listSlot[static_cast<size_t>( slot )].copyInstanceState( item );
+        ++_revision;
+        return true;
+    }
+
+    bool Inventory::restoreSlot( int32 slot, const InventorySlot& item )
+    {
+        if ( VectorUtil::isValidIndex( _listSlot, slot ) == false || _listSlot[static_cast<size_t>( slot )].isEmpty() == false )
+            return false;
+        _listSlot[static_cast<size_t>( slot )] = item;
+        ++_revision;
+        return true;
+    }
+
+    void Inventory::serializeSlot( StateIO& io, InventorySlot& slot )
     {
         if ( io.isReading() )
             slot = InventorySlot{};
@@ -504,12 +596,15 @@ namespace sw
                 values.setValue( value );
         }
         io.list( slot._listDetachedPart );
+        io.value( slot._enhanceLevel );
+        io.list( slot._listSocketed );
         if ( io.isReading() )
         {
             if ( values.isEmpty() == false )
                 values.setSchemaVersion( schemaVersion );
             (void)io.check( slot.setCustomization( values ) );
         }
+        (void)io.check( 0 <= slot._enhanceLevel && slot._listSocketed.size() <= InventorySlot::kMaxSockets );
         (void)io.check( 0 <= slot._count && ( slot._count == 0 || slot._itemID.empty() == false ) );
     }
 

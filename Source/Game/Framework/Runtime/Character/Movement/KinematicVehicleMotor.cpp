@@ -273,6 +273,12 @@ namespace sw
         return rise / MathUtil::sqrt( run * run + rise * rise );
     }
 
+    float32 KinematicVehicleMotor::computeSteerToward( const float3& from, float32 yaw, const float3& aim, float32 gain )
+    {
+        const float32 error = MathUtil::wrapAngle( OrientationUtil::computeYaw( aim - from ) - yaw );
+        return MathUtil::clamp( error * gain, -1.0f, 1.0f );
+    }
+
     float32 KinematicVehicleMotor::getForwardSpeed() const
     {
         return LocomotionMath::computeLocalVelocity( _velocity, _yaw )._x;

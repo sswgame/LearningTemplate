@@ -135,8 +135,11 @@ namespace sw
         hashed_string       _spawnID{}; ///< 처치 기록의 위치 id(놓인 순서로 정해진다)
         hashed_string       _enemyID{};
         float2              _position{};
-        Countdown           _startup{};  ///< 공격이 닿기까지(0 이면 준비 동작 중이 아니다)
-        Countdown           _cooldown{}; ///< 다음 공격 준비까지
+        Countdown           _startup{};       ///< 공격이 닿기까지(0 이면 준비 동작 중이 아니다)
+        Countdown           _cooldown{};      ///< 다음 공격 준비까지
+        Countdown           _stagger{};       ///< 패리당한 경직이 남은 시간(그동안 막지도 치지도 못한다)
+        StrikeState         _strike{};        ///< 부위 · 처치 횟수
+        float32             _facing{ -1.0f }; ///< 바라보는 x 방향(+1 · -1). 준비 동작을 시작할 때만 플레이어 쪽으로 돈다(그 사이가 등 뒤 공격의 틈)
         uint8               _bBoss{ SW_FALSE };
 
         explicit MetroidvaniaEnemy( MetroidvaniaDuelist&& duelist )
@@ -258,6 +261,30 @@ namespace sw
             return _run.transform( []( const MetroidvaniaRun& run )
             { return run._loadout.getNotchCount(); } );
         }
+        FUNCTION( Watch = "Metroidvania.Parries", Tooltip = "Attacks the player parried" )
+        int32 getParryCount() const { return _parryCount; }
+        FUNCTION( Watch = "Metroidvania.Blocks", Tooltip = "Attacks the player blocked (guard or just guard)" )
+        int32 getBlockCount() const { return _blockCount; }
+        FUNCTION( Watch = "Metroidvania.GuardBreaks", Tooltip = "Times the player's guard broke" )
+        int32 getGuardBreakCount() const { return _guardBreakCount; }
+        /** @brief 감시 값: 플레이어의 가드 게이지(스태미나)입니다. 판이 열리기 전이면 빈 값입니다. */
+        FUNCTION( Watch = "Metroidvania.GuardGauge", Tooltip = "Guard gauge (stamina) of the player" )
+        optional<float32> findGuardGauge() const
+        {
+            return _run.transform( []( const MetroidvaniaRun& run )
+            { return run._player.getStamina().getValue(); } );
+        }
+        FUNCTION( Watch = "Metroidvania.Counters", Tooltip = "Attacks that countered an enemy wind-up" )
+        int32 getCounterCount() const { return _counterCount; }
+        FUNCTION( Watch = "Metroidvania.Executions", Tooltip = "Finishing blows on posture-broken enemies" )
+        int32 getExecutionCount() const { return _executionCount; }
+        FUNCTION( Watch = "Metroidvania.Carves", Tooltip = "Materials carved from enemy parts" )
+        int32 getCarveCount() const { return _carveCount; }
+        FUNCTION( Watch = "Metroidvania.AttackReady", Tooltip = "1 when the player's attack cooldown is over" )
+        int32 getAttackReady() const { return _attackCooldown.isActive() ? 0 : 1; }
+        /** @brief 감시 값: 가장 먼저 닿는 적 공격까지 남은 시간(s)입니다. 준비 동작 중인 적이 없으면 빈 값입니다. */
+        FUNCTION( Watch = "Metroidvania.EnemyStartup", Tooltip = "Seconds until the next enemy attack lands" )
+        optional<float32> findEnemyStartup() const;
         FUNCTION( Watch = "Metroidvania.CharmsEquipped", Tooltip = "Charms worn" )
         optional<int32> findEquippedCharmCount() const
         {
@@ -286,11 +313,17 @@ namespace sw
         void               stepMovement( StepSeconds step );
         void               stepPlayerCombat( StepSeconds step );
         void               stepEnemies( StepSeconds step );
+        /** @brief 방어 결과의 연출(소리 · VFX · 카메라 흔들림 · 히트스톱)을 `<Defense>` 의 `<Cue>` 대로 냅니다. @p pSoundOverride 가 있으면 큐 소리 대신 냅니다. */
+        void presentDefense( DefenseKind kind, const float2& position, const hashed_string* pSoundOverride );
         /** @brief 지금 자리의 방 · 줍는 것 · 시체를 봅니다. */
         void stepMarkers();
         /** @brief 바라보는 쪽 사거리 안의 적을 모두 칩니다. */
         void swing();
         void hitEnemy( MetroidvaniaEnemy& enemy );
+        /** @brief 쓰러진 적의 전리품을 주고 처치를 기록합니다. */
+        void settleKill( const MetroidvaniaEnemy& enemy );
+        /** @brief 곁의 적(잘린 부위 · 시체)에서 갈무리합니다. 갈무리했으면 true 입니다. */
+        bool carveNearby();
         /** @brief 곁의 지점을 씁니다 — 열고, 쉬는 곳이면 쉬고 그 지역 지도를 사고, 빠른 이동 정거장이면 다음 정거장으로 간다. */
         void interactWithSite();
         void restAt( const MetroidvaniaSiteDef& site );
@@ -353,8 +386,6 @@ namespace sw
         Duration _respawnDelayDuration{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Result", DisplayName = "Seed", Tooltip = "Seed of the loot rolls (not 0)", Min = 1 )
         uint32 _seed{ 7 };
-        PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDefenseKind Sounds", Tooltip = "Sound event per MetroidvaniaDefenseKind; an empty value is silent (every key must be written)" )
-        EnumArray<MetroidvaniaDefenseKind, hashed_string> _arrDefenseSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDeathRestEventKind Sounds", Tooltip = "Sound event per MetroidvaniaDeathRestEventKind; an empty value is silent (every key must be written)" )
         EnumArray<MetroidvaniaDeathRestEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Swing Sound" )
@@ -390,6 +421,20 @@ namespace sw
         Countdown _attackCooldown{};
         PROPERTY( RuntimeState )
         Countdown _respawnDelay{};
+        PROPERTY( RuntimeState )
+        Countdown _hitstop{}; ///< 남아 있는 동안 걸음을 건너뛴다(누름은 멈춤이 끝난 걸음이 쓴다)
+        PROPERTY( RuntimeState )
+        int32 _parryCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _blockCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _guardBreakCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _counterCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _executionCount{ 0 };
+        PROPERTY( RuntimeState )
+        int32 _carveCount{ 0 };
         /// 읽는 중 씬의 적 생성점에서 다시 채우고(`populateEnemies`) 수를 `expect` 로 맞추므로 손 본문이 싣는다.
         PROPERTY( CustomState )
         vector<MetroidvaniaEnemy> _listEnemy;

@@ -239,6 +239,23 @@ SW_TEST_CASE_F( RigIKTest, TwoBoneReachesAndKeepsSegmentLengths )
     SW_EXPECT_NEAR( position( kFootR )._y, 0.1f, 1.0e-4f ); // 다른 다리는 건드리지 않는다
 }
 
+// 점 대상(`point`)은 호스트 값이 없으면 노드가 쉬고, 값의 가중치만큼 애니메이션 끝 본에서 점으로 섞는다.
+SW_TEST_CASE_F( RigIKTest, PointTargetBlendsByTheHostWeight )
+{
+    SW_REQUIRE_TRUE( load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Contact" />)", R"(<item name="Contact" point="true" />)" ) );
+    const float3 animated = position( kFootL );
+    run();
+    SW_EXPECT_NEAR( ( position( kFootL ) - animated ).getLength(), 0.0f, 1.0e-4f );
+
+    RigTargetValue value{};
+    value._bValid         = SW_TRUE;
+    value._pose._position = animated + float3{ 0.0f, 0.2f, 0.2f };
+    value._weight         = 0.5f;
+    _instance.setExternalTarget( 3, value );
+    run();
+    SW_EXPECT_NEAR( ( position( kFootL ) - ( animated + float3{ 0.0f, 0.1f, 0.1f } ) ).getLength(), 0.0f, 1.0e-3f );
+}
+
 // LOD 등급이 `max_lod` 를 넘으면 노드 가중치가 페이드로 내려가 끝에 꺼지고(평가하지 않는다), 다시 켜지면 지금 값에서 이어 오른다. 기본 등급(0)은 켠 그대로다.
 SW_TEST_CASE_F( RigIKTest, NodeFadesOutAboveMaxLODAndBackIn )
 {
@@ -992,6 +1009,132 @@ SW_TEST_CASE( RigIKChainTest, ContactTargetParseRefusesBadShapes )
     SW_EXPECT_FALSE( loadTarget( R"(<item name="Wall" trace_from="hip.l" bone="hip.l" trace_direction="0,0,1" trace_distance="1" />)" ) ); // 출처 둘
     SW_EXPECT_FALSE( loadTarget( R"(<item name="Wall" bone="hip.l" trace_distance="1" />)" ) );                                            // 광선 칸만
     SW_EXPECT_TRUE( loadTarget( R"(<item name="Wall" trace_from="hip.l" trace_direction="0,0,1" trace_distance="1" />)" ) );
+}
+
+// 제약 노드: 읽기만이 아니라 평가한 포즈를 본다.
+SW_TEST_CASE_F( RigIKTest, CopyTransformFollowsTargetPositionAndRotation )
+{
+    SW_REQUIRE_TRUE( load( R"(<item type="CopyTransform" name="Pin" bone="hand" target="Goal" />)" ) );
+    const quaternion turn = quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, 40.0f * MathUtil::kDegreeToRadian );
+    setBone( kGoal, float3{ 0.5f, 1.2f, 0.3f }, turn );
+    run();
+    SW_EXPECT_NEAR( ( position( kHand ) - position( kGoal ) ).getLength(), 0.0f, 1.0e-4f );
+    SW_EXPECT_NEAR( similarity( rotation( kHand ), turn ), 1.0f, 1.0e-4f );
+    SW_EXPECT_NEAR( segment( kHand, kTip ), 0.2f, 1.0e-4f );
+}
+
+SW_TEST_CASE( RigIKChainTest, PositionAndRotationConstraintsWriteOnlyTheirPart )
+{
+    const quaternion turn  = quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, 40.0f * MathUtil::kDegreeToRadian );
+    const float3     place = float3{ 0.5f, 1.2f, 0.3f };
+
+    RigIKTest moved;
+    SW_REQUIRE_TRUE( moved.load( R"(<item type="Position" name="Move" bone="hand" target="Goal" />)" ) );
+    moved.setBone( kGoal, place, turn );
+    moved.run();
+    SW_EXPECT_NEAR( ( moved.position( kHand ) - place ).getLength(), 0.0f, 1.0e-4f );
+    SW_EXPECT_NEAR( RigIKTest::similarity( moved.rotation( kHand ), quaternion::Identity ), 1.0f, 1.0e-4f );
+
+    RigIKTest turned;
+    SW_REQUIRE_TRUE( turned.load( R"(<item type="Rotation" name="Turn" bone="hand" target="Goal" />)" ) );
+    const float3 animated = turned.position( kHand );
+    turned.setBone( kGoal, place, turn );
+    turned.run();
+    SW_EXPECT_NEAR( ( turned.position( kHand ) - animated ).getLength(), 0.0f, 1.0e-4f );
+    SW_EXPECT_NEAR( RigIKTest::similarity( turned.rotation( kHand ), turn ), 1.0f, 1.0e-4f );
+}
+
+SW_TEST_CASE_F( RigIKTest, MaintainedOffsetMovesWithTheTarget )
+{
+    SW_REQUIRE_TRUE( load( R"(<item type="Position" name="Hold" bone="hand" target="Goal" maintain_offset="true" />)" ) );
+    const float3 animated = position( kHand );
+    run();
+    SW_EXPECT_NEAR( ( position( kHand ) - animated ).getLength(), 0.0f, 1.0e-4f );
+    _pose.setToReference( _skeleton );
+    setBone( kGoal, float3{ 0.1f, 0.0f, 0.0f } );
+    run();
+    SW_EXPECT_NEAR( ( position( kHand ) - ( animated + float3{ 0.1f, 0.0f, 0.0f } ) ).getLength(), 0.0f, 1.0e-4f );
+}
+
+SW_TEST_CASE_F( RigIKTest, DistanceKeepsTheBoneInRange )
+{
+    SW_REQUIRE_TRUE( load( R"(<item type="Distance" name="Leash" bone="hand" target="Goal" min="0.1" max="0.5" />)" ) );
+    run();
+    SW_EXPECT_NEAR( segment( kGoal, kHand ), 0.5f, 1.0e-4f );
+    _pose.setToReference( _skeleton );
+    setBone( kGoal, float3{ 0.0f, 2.05f, 0.0f } );
+    run();
+    SW_EXPECT_NEAR( segment( kGoal, kHand ), 0.1f, 1.0e-4f );
+    _pose.setToReference( _skeleton );
+    setBone( kGoal, float3{ 0.0f, 1.8f, 0.0f } );
+    run();
+    SW_EXPECT_NEAR( position( kHand )._y, 2.1f, 1.0e-4f ); // 범위 안이면 그대로다
+}
+
+SW_TEST_CASE_F( RigIKTest, LimitRotationClampsEachAxis )
+{
+    SW_REQUIRE_TRUE( load( R"(<item type="LimitRotation" name="Wrist" bone="hand" min_degrees="-30,-30,-30" max_degrees="30,30,30" />)" ) );
+    for ( const float3& axis : { float3{ 1.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f } } )
+    {
+        for ( const float32 sign : { 1.0f, -1.0f } )
+        {
+            _pose.setToReference( _skeleton );
+            setBone( kHand, float3{ 0.0f, 0.3f, 0.0f }, quaternion::makeFromAxisAngle( axis, sign * 60.0f * MathUtil::kDegreeToRadian ) );
+            run();
+            SW_EXPECT_NEAR( similarity( rotation( kHand ), quaternion::makeFromAxisAngle( axis, sign * 30.0f * MathUtil::kDegreeToRadian ) ), 1.0f, 1.0e-4f );
+        }
+    }
+}
+
+SW_TEST_CASE_F( RigIKTest, TwistDistributionSharesTwistAndKeepsTheHand )
+{
+    SW_REQUIRE_TRUE( load( R"(<item type="TwistDistribution" name="Forearm" source="hand" axis="0,1,0"><bones><item bone="fore" weight="0.5" /></bones></item>)" ) );
+    const float3     up       = float3{ 0.0f, 1.0f, 0.0f };
+    const quaternion twist    = quaternion::makeFromAxisAngle( up, 60.0f * MathUtil::kDegreeToRadian );
+    const quaternion halfTurn = quaternion::makeFromAxisAngle( up, 30.0f * MathUtil::kDegreeToRadian );
+    setBone( kHand, float3{ 0.0f, 0.3f, 0.0f }, twist );
+    run();
+    SW_EXPECT_NEAR( similarity( rotation( kFore ), halfTurn ), 1.0f, 1.0e-4f );
+    SW_EXPECT_NEAR( similarity( rotation( kHand ), twist ), 1.0f, 1.0e-4f );
+
+    _pose.setToReference( _skeleton );
+    setBone( kHand, float3{ 0.0f, 0.3f, 0.0f }, quaternion::makeFromAxisAngle( float3{ 1.0f, 0.0f, 0.0f }, 0.5f ) * twist );
+    const quaternion animated = rotation( kHand );
+    run();
+    SW_EXPECT_NEAR( similarity( rotation( kHand ), animated ), 1.0f, 1.0e-4f ); // 휜 몫이 있어도 손의 모델 회전은 그대로다
+}
+
+SW_TEST_CASE_F( RigIKTest, ParentSwitchDoesNotPopAndSettlesOnTheNewParent )
+{
+    SW_REQUIRE_TRUE( load( R"(<item type="ParentSwitch" name="Holster" bone="hand" settle="0.1"><parents><item>Goal</item><item>Anchor</item></parents></item>)" ) );
+    const float3 anchor{ 1.0f, 0.0f, 0.0f };
+    setBone( kAnchor, anchor );
+    run( nullptr, 0.2f );
+    const float3 onGoal = position( kHand );
+
+    _instance.setNodeControl( hashed_string( "Holster" ), hashed_string( "parent" ), 1.0f );
+    _pose.setToReference( _skeleton );
+    setBone( kAnchor, anchor );
+    run( nullptr, 0.0f );
+    SW_EXPECT_NEAR( ( position( kHand ) - onGoal ).getLength(), 0.0f, 1.0e-4f ); // 바꾼 순간에는 튀지 않는다
+
+    _pose.setToReference( _skeleton );
+    setBone( kAnchor, anchor );
+    run( nullptr, 0.2f );
+    SW_EXPECT_NEAR( ( position( kHand ) - ( onGoal + anchor ) ).getLength(), 0.0f, 1.0e-4f );
+}
+
+SW_TEST_CASE( RigIKChainTest, ScaleBoneCollapsesChildrenByWeight )
+{
+    RigIKTest full;
+    SW_REQUIRE_TRUE( full.load( R"(<item type="ScaleBone" name="Hide" bone="hand" scale="0,0,0" />)" ) );
+    full.run();
+    SW_EXPECT_NEAR( full.segment( kHand, kTip ), 0.0f, 1.0e-4f );
+
+    RigIKTest half;
+    SW_REQUIRE_TRUE( half.load( R"(<item type="ScaleBone" name="Shrink" bone="hand" scale="0,0,0" weight="0.5" />)" ) );
+    half.run();
+    SW_EXPECT_NEAR( half.segment( kHand, kTip ), 0.1f, 1.0e-4f );
 }
 
 SW_TEST_FILE_END()

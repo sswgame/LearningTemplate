@@ -25,6 +25,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -58,6 +59,8 @@ namespace sw
         int32 _count{ kUnlimitedStock }; ///< 처음 재고이자 최대 재고(`kUnlimitedStock` 이면 무한)
         PROPERTY( Min = 0 )
         int32 _restock{ 0 }; ///< 재입고할 때 더하는 수(최대 재고까지)
+        /** @brief 값과 함께 치르는 재료(`<Cost item count/>`, 한 개를 살 때의 수)입니다. 비면 돈만 받는다. 물물 교환은 `price="0"` 과 함께 적는다(검은사막 · 몬스터 헌터의 재료 지불). */
+        ItemStackList _cost{};
 
         /** @brief 단가를 적었는지입니다(아니면 아이템 값). */
         bool hasFixedPrice() const { return _price != kUseItemValue; }
@@ -97,6 +100,10 @@ namespace sw
         int32 _restockDays{ 1 }; ///< 재입고 주기(일). 0 이면 재입고하지 않는다
         PROPERTY( Min = 0, Required )
         int32 _buybackLimit{ 0 }; ///< 되사기 목록에 남기는 판매 수(넘치면 오래된 것부터 버린다). 필수 — 0 이면 판 아이템은 사라진다(WoW 상인은 12)
+        PROPERTY( Min = 0 )
+        int32 _rotationSize{ 0 }; ///< 한 번에 진열하는 항목 수(교체 진열). 0 이면 모두 진열한다
+        PROPERTY( Min = 1 )
+        int32 _rotationDays{ 1 }; ///< 진열을 바꾸는 주기(일)
 
         const ShopStockDef* findStock( const hashed_string& itemID ) const;
         bool                isRefusedCategory( const hashed_string& category ) const;
@@ -146,10 +153,12 @@ namespace sw
         Locked, ///< 진열 항목의 조건이 맞지 않는다
         OutOfStock,
         NotEnoughMoney,
-        NoRoom,     ///< 인벤토리에 공간(슬롯과 무게)이 없다
-        Refused,    ///< 가게가 그 분류를 사들이지 않는다
-        NotOwned,   ///< 팔 만큼 가지고 있지 않다
-        WalletFull, ///< 판 돈을 더하면 잔액이 int64 를 넘는다
+        NoRoom,          ///< 인벤토리에 공간(슬롯과 무게)이 없다
+        Refused,         ///< 가게가 그 분류를 사들이지 않는다
+        NotOwned,        ///< 팔 만큼 가지고 있지 않다
+        WalletFull,      ///< 판 돈을 더하면 잔액이 int64 를 넘는다
+        NotOnDisplay,    ///< 이번 교체 회차에 진열하지 않는다
+        MissingMaterial, ///< 값으로 치를 재료가 모자라다
         Count
     };
 
@@ -192,6 +201,16 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 장바구니 한 줄입니다. */
+    struct ShopCartLine
+    {
+        hashed_string _itemID{};
+        int32         _count{ 0 };
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 시세가 떨어진 아이템 하나입니다. */
     struct ShopSellFactor
     {
@@ -210,6 +229,7 @@ namespace sw
         float32                  _buyModifier{ 1.0f };
         float32                  _sellModifier{ 1.0f };
         int32                    _daysSinceRestock{ 0 };
+        int32                    _dayCount{ 0 }; ///< 지난 날 수. 교체 진열의 회차가 여기서 나온다
     };
 } // namespace sw
 
@@ -225,7 +245,7 @@ namespace sw
     class SW_GAME_API ShopManager
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "SHOP" };
+        static constexpr FormatDesc kStateFormat{ "SHOP", 2 }; ///< 2: 지난 날 수(교체 진열). 옛 판은 읽지 않는다
 
         /**
          * @brief 가게 · 아이템 카탈로그를 빌려 모든 가게를 처음 재고로 엽니다. 가게가 없는 판은 줄 없는 가게 카탈로그를 준다.
@@ -242,6 +262,14 @@ namespace sw
         [[nodiscard]] bool setPriceModifier( const hashed_string& shopID, float32 buyModifier, float32 sellModifier );
 
         ShopResult evaluateBuy( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Wallet& wallet, const Inventory& inventory ) const;
+        /**
+         * @brief 장바구니를 한 번에 삽니다. 전부 되거나 아무것도 바뀌지 않습니다(재고 · 재료 · 돈 · 가방). 빈 장바구니는 `InvalidCount` 입니다.
+         * @details 재료(`ShopStockDef::_cost`)를 먼저 빼고 산 것을 넣으므로, 재료가 비운 칸에 산 것이 들어갈 수 있다. 같은 아이템의 줄은 합쳐 재고를 본다.
+         */
+        ShopResult buyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, Wallet& wallet, Inventory& inventory, int64* pOutPaid = nullptr );
+        ShopResult evaluateCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, const Inventory& inventory ) const;
+        /** @brief 교체 진열에서 지금 진열 중인지입니다. 가게 id · 회차만으로 정해지므로 저장한 판을 읽어도 같습니다. */
+        bool isOnDisplay( const hashed_string& shopID, const hashed_string& itemID ) const;
         /** @brief 삽니다. @p pOutPaid 가 있으면 실제로 낸 금액을 기록합니다. 성공했을 때만 기록합니다. */
         ShopResult buy( const hashed_string& shopID, const hashed_string& itemID, int32 count, Wallet& wallet, Inventory& inventory, int64* pOutPaid = nullptr );
         ShopResult evaluateSell( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Inventory& inventory ) const;
@@ -275,7 +303,7 @@ namespace sw
         const ShopState* findRuntime( const hashed_string& shopID ) const;
 
         /**
-         * @brief 가게마다 런타임 상태(가게 id, 재고, 시세, 사들이지 않는 분류, 가격 배율, 재입고 후 지난 날, 되사기 목록)를 씁니다. 카탈로그는 생성자가 받은 것이므로 저장하지 않습니다.
+         * @brief 가게마다 런타임 상태(가게 id, 재고, 시세, 사들이지 않는 분류, 가격 배율, 재입고 후 지난 날, 지난 날 수, 되사기 목록)를 씁니다. 카탈로그는 생성자가 받은 것이므로 저장하지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다.
          */
         SW_DECLARE_STATE_IO();
@@ -285,9 +313,12 @@ namespace sw
         ShopState*                    findRuntimeMutable( const hashed_string& shopID );
         [[nodiscard]] optional<int32> findStockIndex( const ShopDef& shop, const hashed_string& itemID ) const;
         /** @brief 꺼낸 조각의 값을 치르고 되사기 목록 · 시세 · 이벤트를 남깁니다. 두 `sell` 의 뒷부분입니다. */
-        void  settleSale( const hashed_string& shopID, const hashed_string& itemID, int32 count, int64 total, vector<InventorySlot>&& listPiece, Wallet& wallet, int64* pOutReceived );
-        int32 computeBasePrice( const ShopStockDef& stock ) const;
-        bool  isRefused( const ShopDef& shop, const ShopState& runtime, const hashed_string& itemID ) const;
+        void settleSale( const hashed_string& shopID, const hashed_string& itemID, int32 count, int64 total, vector<InventorySlot>&& listPiece, Wallet& wallet, int64* pOutReceived );
+        /** @brief `buyCart` 의 몸통입니다. 돈은 쓰지 않고 @p inoutBag 에서 재료를 빼고 산 것을 넣습니다. 실패하면 @p inoutBag 은 부르는 쪽이 버리거나 되돌린다. */
+        ShopResult applyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, Inventory& inoutBag, int64& outTotal ) const;
+        bool       isStockOnDisplay( const ShopDef& shop, const ShopState& runtime, int32 stockIndex ) const;
+        int32      computeBasePrice( const ShopStockDef& stock ) const;
+        bool       isRefused( const ShopDef& shop, const ShopState& runtime, const hashed_string& itemID ) const;
         /**
          * @brief 이 배율로 사는 값이 같은 가게에 되파는 값(시세 1)보다 싼 첫 진열입니다. 없으면 nullptr 입니다.
          * @details 카탈로그 읽기는 배율 비만 본다. 진열 고정 단가(`<Stock price>`)와 실행 중 배율은 아이템 값을 아는 여기서만 견줄 수 있다.

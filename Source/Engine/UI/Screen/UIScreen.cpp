@@ -65,7 +65,19 @@ namespace sw
         if ( _pUISystem != nullptr )
             _pUISystem->closeScreen( _handle );
         else
-            _bClosing = SW_TRUE;
+            markClosing();
+    }
+
+    void UIScreen::markClosing()
+    {
+        if ( _bClosing == SW_TRUE )
+            return;
+        _bClosing = SW_TRUE;
+        onClosing();
+    }
+
+    void UIScreen::onClosing()
+    {
     }
 
     void UIScreen::addBinding( const UIBindingDef& binding )

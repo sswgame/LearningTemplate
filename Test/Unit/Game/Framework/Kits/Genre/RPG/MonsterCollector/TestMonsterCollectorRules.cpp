@@ -109,19 +109,18 @@ namespace
         {
             // 양쪽 · 난수 · 잡은 개체 · 턴 순서 · 판 수 칸은 리플렉션 상태 칸이다(턴 순서는 기본값 그대로 쓴다). 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::MonsterBattle                   reflected{ catalog, chart, 7 };
-            const sw::TypeInfo* const           pType = sw::MonsterBattle::StaticType();
-            sw::MonsterBattle::TeamState* const pTeam = pType->findProperty( "_arrTeam" )->getValuePointer<sw::MonsterBattle::TeamState>( &reflected );
+            sw::MonsterBattle::TeamState* const pTeam = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::TeamState>( reflected, "_arrTeam" );
             pTeam[0]._listMonster                     = _listPlayer;
             pTeam[0]._arrStage[0]                     = _stage;
             pTeam[0]._action                          = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionKind>( _actionKind ) };
             pTeam[0]._activeIndex                     = _activeIndex;
             pTeam[1]._listMonster.push_back( _foe );
-            pType->findProperty( "_random" )->getValuePointer<sw::DeterministicRandom32>( &reflected )->setSeed( 3 );
-            *pType->findProperty( "_captured" )->getValuePointer<sw::MonsterInstance>( &reflected ) = _captured;
-            *pType->findProperty( "_weatherID" )->getValuePointer<sw::hashed_string>( &reflected )  = _weatherID;
-            *pType->findProperty( "_weatherTurns" )->getValuePointer<int32>( &reflected )           = _weatherTurns;
-            *pType->findProperty( "_escapeAttempts" )->getValuePointer<int32>( &reflected )         = _escapeAttempts;
-            *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &reflected )       = _result;
+            sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" ).setSeed( 3 );
+            sw::test::ReflectedFieldRead::edit<sw::MonsterInstance>( reflected, "_captured" ) = _captured;
+            sw::test::ReflectedFieldRead::edit<sw::hashed_string>( reflected, "_weatherID" )  = _weatherID;
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_weatherTurns" )           = _weatherTurns;
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_escapeAttempts" )         = _escapeAttempts;
+            sw::test::ReflectedFieldRead::edit<sw::MatchResult>( reflected, "_result" )       = _result;
             const auto writeReflected                                                               = [&]( bool bNeedsSwitch )
             {
                 pTeam[0]._bNeedsSwitch = bNeedsSwitch;
@@ -357,7 +356,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, GainExp )
     SW_EXPECT_EQUAL( 3, monster._level );
     SW_EXPECT_EQUAL( 16, monster.getMaxHP() );
     SW_EXPECT_EQUAL( 16, monster._hp );
-    SW_EXPECT_EQUAL( 75, monster._friendship );
+    SW_EXPECT_EQUAL( 75, monster._friendship._value );
     SW_EXPECT_TRUE( monster.findMoveSlot( "growl" ).has_value() );
     SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Kind::LevelUp ) );
     SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Kind::LearnedMove ) );
@@ -444,7 +443,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Evolution )
 
     sw::MonsterInstance pal = make( "pal", 5 );
     SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, sw::hashed_string{} ).empty() );
-    pal._friendship = 220;
+    pal._friendship._value = 220;
     SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, sw::hashed_string{} ) == sw::hashed_string( "flamor" ) );
 
     sw::MonsterInstance adult = make( "flamo", 50 );
@@ -530,9 +529,9 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, InstanceStateRange )
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
     { monster._level = sw::MonsterCollectorCatalog::kMaxLevel + 1; } ) );
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
-    { monster._friendship = -1; } ) );
+    { monster._friendship._value = -1; } ) );
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
-    { monster._friendship = sw::MonsterInstance::kMaxFriendship + 1; } ) );
+    { monster._friendship._value = sw::MonsterInstance::kMaxFriendship + 1; } ) );
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
     { monster._statusTurns = -1; } ) );
     SW_EXPECT_TRUE( bad( []( sw::MonsterInstance& monster )
@@ -639,7 +638,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StorageState )
         if ( madeFixture.has_value() == false )
             return false;
         sw::MonsterStorage&              source    = *madeFixture;
-        sw::vector<sw::MonsterInstance>& listParty = *sw::MonsterStorage::StaticType()->findProperty( "_listParty" )->getValuePointer<sw::vector<sw::MonsterInstance>>( &source );
+        sw::vector<sw::MonsterInstance>& listParty = sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterInstance>>( source, "_listParty" );
         for ( uint32 index = 0; index < partyCount; ++index )
         {
             listParty.push_back( monster );

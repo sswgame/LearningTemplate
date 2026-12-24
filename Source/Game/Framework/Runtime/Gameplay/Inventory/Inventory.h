@@ -20,6 +20,7 @@ namespace sw
     class Archive;
     class ItemCatalog;
     class ItemStackList;
+    struct InventoryRules;
 
     /**
      * @brief 슬롯 하나에 담긴 내용입니다.
@@ -28,28 +29,51 @@ namespace sw
      */
     struct InventorySlot
     {
+        /** @brief 장비 하나가 가질 수 있는 어빌리티 칸의 상한입니다(`ItemDef::_listSocket`). */
+        static constexpr uint32 kMaxSockets = 8;
+
         vector<hashed_string> _listDetachedPart{}; ///< 맞아서 떨어져 나간 외형 부품 이름(모자가 날아감, 갑옷 판이 깨짐)
+        vector<hashed_string> _listSocketed{};     ///< 어빌리티 칸에 끼운 아이템 id(칸 번호 순서, 빈 칸은 빈 이름). 뒤의 빈 이름은 지운다(`setSocketed`)
         hashed_string         _itemID{};
         int32                 _count{ 0 };
+        int32                 _enhanceLevel{ 0 };  ///< 강화 단계(0 은 강화 전)
         float32               _durability{ 0.0f }; ///< 닳는 아이템에만 쓴다(겹치지 않음)
         float32               _damage{ 0.0f };     ///< 맞아서 입은 외형 피해(0..1). 내구도와 별개로 쌓으며, 외형 피해 단계는 둘 중 큰 쪽을 따른다
 
         bool isEmpty() const { return _count <= 0; }
         /** @brief 겹치면 잃게 되는 인스턴스 상태가 있으면 true 입니다. */
-        bool hasInstanceState() const { return _customization.isEmpty() == false || _listDetachedPart.empty() == false || _damage > 0.0f; }
+        bool hasInstanceState() const { return _customization.isEmpty() == false || _listDetachedPart.empty() == false || _listSocketed.empty() == false || _enhanceLevel > 0 || _damage > 0.0f; }
         /** @brief id · 개수 · 개체 상태가 모두 같으면 true 입니다. 칸을 더하면 이것과 `copyInstanceState` 를 함께 고친다(바깥에서 칸을 나열하지 않는다). */
         bool isSameContent( const InventorySlot& other ) const
         {
-            return _itemID == other._itemID && _count == other._count && _durability == other._durability && _damage == other._damage && _listDetachedPart == other._listDetachedPart &&
-                   _customization.isEquivalent( other._customization );
+            return _itemID == other._itemID && _count == other._count && _enhanceLevel == other._enhanceLevel && _durability == other._durability && _damage == other._damage &&
+                   _listDetachedPart == other._listDetachedPart && _listSocketed == other._listSocketed && _customization.isEquivalent( other._customization );
         }
-        /** @brief id · 개수는 두고 개체 상태(내구도 · 피해 · 뗀 부품 · 꾸미기)만 @p source 에서 옮깁니다. */
+        /** @brief id · 개수는 두고 개체 상태(내구도 · 피해 · 뗀 부품 · 끼운 것 · 강화 · 꾸미기)만 @p source 에서 옮깁니다. */
         void copyInstanceState( const InventorySlot& source )
         {
             _listDetachedPart = source._listDetachedPart;
+            _listSocketed     = source._listSocketed;
+            _enhanceLevel     = source._enhanceLevel;
             _durability       = source._durability;
             _damage           = source._damage;
             _customization    = source._customization; // 슬롯이 지킨 값이라 판이 찍혀 있다
+        }
+
+        /** @brief 어빌리티 칸 @p socket 에 끼운 아이템 id 입니다. 비었으면 빈 이름입니다. */
+        hashed_string getSocketed( int32 socket ) const { return 0 <= socket && socket < static_cast<int32>( _listSocketed.size() ) ? _listSocketed[static_cast<size_t>( socket )] : hashed_string{}; }
+        /** @brief 어빌리티 칸 @p socket(0 이상 `kMaxSockets` 미만)에 @p itemID 를 적습니다. 빈 이름이면 비웁니다. 끼운 것이 하나도 없으면 목록이 빕니다. */
+        void setSocketed( int32 socket, const hashed_string& itemID )
+        {
+            if ( socket < 0 || socket >= static_cast<int32>( kMaxSockets ) )
+                return;
+            if ( socket >= static_cast<int32>( _listSocketed.size() ) )
+                _listSocketed.resize( static_cast<size_t>( socket ) + 1 );
+            _listSocketed[static_cast<size_t>( socket )] = itemID;
+            while ( _listSocketed.empty() == false && _listSocketed.back().empty() )
+            {
+                _listSocketed.pop_back();
+            }
         }
 
         /** @brief 아이템 인스턴스의 꾸미기 값(염색, 부착물, 변형)입니다. 뜻은 외형 스키마가 정하고, 값이 있으면 쓴 스키마 판이 찍혀 있다. */
@@ -88,7 +112,7 @@ namespace sw
     class SW_GAME_API Inventory
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "INVT" };
+        static constexpr FormatDesc kStateFormat{ "INVT", 1 }; ///< 1: 슬롯에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
 
         /**
          * @brief 빈 슬롯 @p slotCount 개의 가방을 만듭니다. 카탈로그는 빌리므로 가방보다 오래 살아야 한다 — 아이템 정의가 없는 판은 줄 없는 카탈로그를 준다(겹침 수 1).
@@ -97,8 +121,20 @@ namespace sw
         Inventory( const ItemCatalog& catalog, int32 slotCount, float32 maxWeight = 0.0f );
         /** @brief 최대 무게가 음수이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool setMaxWeight( float32 maxWeight );
+        /**
+         * @brief 칸 수를 바꿉니다(가방 장착 · 구매 · 성장). 줄어서 밖에 남은 것은 빈 칸으로 옮기고, 남으면 넘침 목록에 둡니다. 음수는 false 입니다.
+         * @details 칸 제한이 꺼진 가방(`applyRules`)은 칸 수가 내용에 따라 늘어나므로 아무것도 바꾸지 않고 true 입니다.
+         */
+        [[nodiscard]] bool resize( int32 slotCount );
+        /** @brief 게임이 데이터로 켜고 끈 규칙(칸 제한 · 무게 제한 · 내구도 · 과적 허용치)을 겁니다. 설정이라 세이브에 싣지 않습니다. 넘침 목록에 남은 것은 자리가 나면 돌려받습니다. */
+        void applyRules( const InventoryRules& rules );
+        bool isSlotLimited() const { return _bSlotLimit == SW_TRUE; }
         /** @brief 칸 @p slot 의 꾸미기 값을 바꿉니다(읽은 세이브의 값을 지금 스키마 판으로 올린 것). 칸이 없거나 비었거나 판을 찍지 않은 값이면 false 입니다. */
         [[nodiscard]] bool setSlotCustomization( int32 slot, const CustomizationValueSet& values );
+        /** @brief 찬 칸 @p slot 의 개체 상태만 @p item 의 것으로 바꿉니다(`InventorySlot::copyInstanceState` — 끼우기 · 강화). 빈 칸이면 false 입니다. */
+        [[nodiscard]] bool setSlotInstance( int32 slot, const InventorySlot& item );
+        /** @brief 빈 칸 @p slot 에 @p item 을 그대로 둡니다(`takeFromSlot` 으로 잠깐 뺀 것을 같은 자리에 되돌릴 때). 칸이 없거나 차 있으면 false 입니다. */
+        [[nodiscard]] bool restoreSlot( int32 slot, const InventorySlot& item );
 
         /** @brief 넣고, 넣은 개수를 반환합니다. 슬롯이나 무게가 모자라면 일부만 넣습니다. */
         int32 addItem( const hashed_string& itemID, int32 count );
@@ -169,13 +205,13 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
         /**
-         * @brief 슬롯 하나의 상태(이름 · 개수 · 내구도 · 피해 · 꾸미기 스키마 판 · 꾸미기 · 뗀 부품)입니다. 인벤토리 · 장비 · 제작 대기열의 꺼낸 재료 · 가게의 되사기 · 바닥의 아이템이 같은 형식을 쓴다.
+         * @brief 슬롯 하나의 상태(이름 · 개수 · 내구도 · 피해 · 꾸미기 스키마 판 · 꾸미기 · 뗀 부품 · 강화 단계 · 어빌리티 칸)입니다. 인벤토리 · 장비 · 제작 대기열의 꺼낸 재료 · 가게의 되사기 · 바닥의 아이템이 같은 형식을 쓴다.
          *        읽다 깨지면 io 가 거절 상태다. 꾸미기 값은 쓴 판 그대로 싣고, 스키마를 아는 쪽(외형 해석 · 염색)이 지금 판으로 올린다(`CustomizationSchemaDef::migrate`).
-         * @details 이 모양을 바꾸면 이것을 품은 형식(INVT · CEQP · CRFT · SHOP · BRMT · PICK)의 판을 모두 올리고 옛 슬롯을 옮기는 단계(`FormatDesc`)를 둔다.
+         * @details 이 모양을 바꾸면 이것이나 `Inventory` 를 품은 상태 형식(INVT · CEQP · CRFT · SHOP 과 가방을 든 키트의 게임 모드 상태)의 판을 모두 올린다(배포 전에는 옛 판을 읽지 않는다).
          */
         static void serializeSlot( StateIO& io, InventorySlot& inoutSlot );
-        /** @brief `serializeSlot` 하나의 최소 바이트입니다 — 이름(4) + 개수 · 내구도 · 피해(12) + 꾸미기 판(4) + 꾸미기 수 · 부품 수(8). 담은 개수를 읽을 때 남은 바이트로 거르는 데 쓴다. */
-        static constexpr uint32 kSlotStateMinBytes = 28;
+        /** @brief `serializeSlot` 하나의 최소 바이트입니다 — 이름(4) + 개수 · 내구도 · 피해(12) + 꾸미기 판(4) + 꾸미기 수 · 부품 수(8) + 강화 단계(4) + 어빌리티 칸 수(4). 담은 개수를 읽을 때 남은 바이트로 거르는 데 쓴다. */
+        static constexpr uint32 kSlotStateMinBytes = 36;
 
     private:
         /** @brief 사본 · 대입마다 새 토큰을 받는 정체성입니다(옮김은 토큰을 가져간다). */
@@ -198,7 +234,9 @@ namespace sw
         };
 
         /** @brief @p stack 을 첫 빈 슬롯에 그대로 둡니다. 빈 슬롯이 없으면 false 입니다. */
-        bool    placeInEmptySlot( const InventorySlot& stack );
+        bool placeInEmptySlot( const InventorySlot& stack );
+        /** @brief @p listSource 를 칸 @p slotCount 개에 옮깁니다. 밖의 것은 빈 칸으로, 남으면 넘침 목록으로 갑니다. */
+        void    fitSlots( vector<InventorySlot>& listSource, size_t slotCount );
         int32   computeWeightRoom( const hashed_string& itemID, int32 count ) const;
         float32 getItemWeight( const hashed_string& itemID ) const;
 
@@ -207,8 +245,12 @@ namespace sw
         vector<InventorySlot> _listOverflow; ///< 담을 자리가 없어 넘친 아이템(`getOverflow`)
         const ItemCatalog*    _pCatalog;     ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
         float32               _maxWeight;
+        float32               _overloadRatio; ///< 무게 한도의 몇 배까지 담을 수 있는지(1 이면 한도까지)
         uint32                _revision;
         Identity              _identity;
+        uint8                 _bSlotLimit   : 1;
+        uint8                 _bWeightLimit : 1;
+        uint8                 _bDurability  : 1;
     };
 
     inline void InventorySlot::serializeState( StateIO& io )

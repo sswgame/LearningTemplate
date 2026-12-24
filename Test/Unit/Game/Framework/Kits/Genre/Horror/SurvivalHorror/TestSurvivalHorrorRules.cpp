@@ -91,16 +91,18 @@ namespace
     constexpr float32 kHorrorTolerance = 1.0e-3f;
 
     // SurvivalHorrorSession · SurvivalHorrorEncounter 의 PROPERTY( RuntimeState ) 칸 이름
-    constexpr const utf8* kClueLinkListField          = "_listClueLink";
+    constexpr const utf8* kClueBoardField             = "_clueBoard";
     constexpr const utf8* kWrongDeductionCountField   = "_wrongDeductionCount";
     constexpr const utf8* kSaveCountField             = "_saveCount";
     constexpr const utf8* kMonsterToughnessField      = "_monsterToughness";
     constexpr const utf8* kInvestigatorListField      = "_listInvestigator";
+    constexpr const utf8* kNeedsField                 = "_needs";
 
-    const vector<SurvivalHorrorClueLink>& readClueLinks( const SurvivalHorrorSession& session )
+    const vector<ClueLink>& readClueLinks( const SurvivalHorrorSession& session )
     {
-        return test::ReflectedFieldRead::readReference<vector<SurvivalHorrorClueLink>>( session, kClueLinkListField );
+        return test::ReflectedFieldRead::readReference<ClueBoard>( session, kClueBoardField ).getLinks();
     }
+    const NeedSet& readNeeds( const SurvivalHorrorSession& session ) { return test::ReflectedFieldRead::readReference<NeedSet>( session, kNeedsField ); }
     int32 readWrongDeductionCount( const SurvivalHorrorSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kWrongDeductionCountField ); }
     int32 getSaveCount( const SurvivalHorrorSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kSaveCountField ); }
     int32 readMonsterToughness( const SurvivalHorrorEncounter& encounter ) { return test::ReflectedFieldRead::read<int32>( encounter, kMonsterToughnessField ); }
@@ -118,7 +120,7 @@ namespace
         vector<hashed_string>                   _listSolved{};
         vector<std::pair<hashed_string, int32>> _listDial{};
         vector<hashed_string>                   _listSequence{}; ///< 순서 퍼즐 id 마다 지금 세션의 bells 회로 상태를 싣는다
-        vector<SurvivalHorrorClueLink>          _listLink{};
+        vector<ClueLink>                        _listLink{};
         hashed_string                           _area{ "hall" };
         float32                                 _health{ 100.0f };
         int32                                   _saveCount{ 0 };
@@ -154,8 +156,15 @@ namespace
         {
             Archive written;
             sw::StateBytesTestUtil::appendHeader( written, inoutSession );
+            // 단서 보드(단서 줄: id · 개정, 연결)는 안쪽 반사 구조체라 머리 없이 차례로 싣는다
+            written << static_cast<uint32>( _listClue.size() );
+            for ( const hashed_string& clueID : _listClue )
+            {
+                StateIO::writeName( written, clueID );
+                written << int32{ 0 };
+            }
             written << static_cast<uint32>( _listLink.size() );
-            for ( const SurvivalHorrorClueLink& link : _listLink )
+            for ( const ClueLink& link : _listLink )
             {
                 StateIO::writeName( written, link._first );
                 StateIO::writeName( written, link._second );
@@ -166,11 +175,10 @@ namespace
             written << _wrongCount;
             written << _flashlight;
             written << static_cast<uint8>( SW_FALSE );
-            writeGauge( written, inoutSession.getSanity() ); // 정신력 · 배터리가 리플렉션 칸의 끝이다
+            sw::StateBytesTestUtil::appendBody( written, readNeeds( inoutSession ) ); // 정신력(욕구 묶음) · 배터리가 리플렉션 칸의 끝이다
             writeGauge( written, inoutSession.getBattery() );
             writeNames( written, _listMonster );
             writeNames( written, _listDocument );
-            writeNames( written, _listClue );
             writeNames( written, _listSolved );
             writeCounts( written, _listDial );
             written << static_cast<uint32>( _listSequence.size() );
@@ -625,7 +633,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, CatalogRefusesOutOfRangeRules )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeFillsAndResets )
 {
     SW_EXPECT_NEAR( 100.0f, _session->getHealth(), kHorrorTolerance );
-    SW_EXPECT_NEAR( 100.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 100.0f, _session->getSanity(), kHorrorTolerance );
     SW_EXPECT_NEAR( 10.0f, _session->getBattery().getValue(), kHorrorTolerance );
     SW_EXPECT_TRUE( _graph.isVisited( "hall" ) );
     SW_EXPECT_EQUAL( 4, _grid.getWidth() );
@@ -647,15 +655,15 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeFillsAndResets )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, DarknessDrainsAndLightRegens )
 {
     _session->update( GameSeconds{ 1.0f }, true );
-    SW_EXPECT_NEAR( 90.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 90.0f, _session->getSanity(), kHorrorTolerance );
     _session->update( GameSeconds{ 0.0f }, true );
     _session->update( GameSeconds{ -1.0f }, true );
-    SW_EXPECT_NEAR( 90.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 90.0f, _session->getSanity(), kHorrorTolerance );
 
     _session->update( GameSeconds{ 1.0f }, false ); // 지연 2 초 안이다
-    SW_EXPECT_NEAR( 90.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 90.0f, _session->getSanity(), kHorrorTolerance );
     _session->update( GameSeconds{ 1.5f }, false ); // 지연 뒤 0.5 초 x 5
-    SW_EXPECT_NEAR( 92.5f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 92.5f, _session->getSanity(), kHorrorTolerance );
 }
 
 /**
@@ -666,9 +674,9 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DarknessDoesNotRegen )
     SW_REQUIRE_TRUE( reopen( []( SurvivalHorrorRules& rules )
     { rules._sanityRegenDelay = Duration::zero(); } ) );
     _session->update( GameSeconds{ 1.0f }, true );
-    SW_EXPECT_NEAR( 90.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 90.0f, _session->getSanity(), kHorrorTolerance );
     _session->update( GameSeconds{ 1.0f }, false );
-    SW_EXPECT_NEAR( 95.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 95.0f, _session->getSanity(), kHorrorTolerance );
 }
 
 /**
@@ -680,12 +688,12 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, FlashlightUsesBatteryAndDies )
     SW_EXPECT_TRUE( _session->isFlashlightOn() );
     _session->update( GameSeconds{ 1.0f }, true );
     SW_EXPECT_NEAR( 8.0f, _session->getBattery().getValue(), kHorrorTolerance );
-    SW_EXPECT_NEAR( 100.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 100.0f, _session->getSanity(), kHorrorTolerance );
 
     _session->update( GameSeconds{ 4.0f }, true );
     SW_EXPECT_FALSE( _session->isFlashlightOn() );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::FlashlightDied ) );
-    SW_EXPECT_NEAR( 60.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 60.0f, _session->getSanity(), kHorrorTolerance );
     SW_EXPECT_FALSE( _session->trySetFlashlight( true ) );
     SW_EXPECT_TRUE( _session->trySetFlashlight( false ) );
 
@@ -702,7 +710,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, WitnessingMonsters )
     SW_EXPECT_NEAR( 20.0f, _session->witnessMonster( "zombie" ), kHorrorTolerance );
     SW_EXPECT_NEAR( 10.0f, _session->witnessMonster( "zombie" ), kHorrorTolerance );
     SW_EXPECT_NEAR( 0.0f, _session->witnessMonster( "nothing" ), kHorrorTolerance );
-    SW_EXPECT_NEAR( 70.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 70.0f, _session->getSanity(), kHorrorTolerance );
     SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Kind::SanityLost ) );
     SW_EXPECT_TRUE( _listEvent.back()._id == hashed_string( "zombie" ) );
 }
@@ -724,7 +732,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, HallucinationFollowsSanity )
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::HallucinationEnded ) );
 
     _session->loseSanity( 999.0f, "test" );
-    SW_EXPECT_NEAR( 0.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 0.0f, _session->getSanity(), kHorrorTolerance );
     SW_EXPECT_NEAR( 3.0f, _session->computeAimSwayScale(), kHorrorTolerance );
 }
 
@@ -971,7 +979,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SequencePuzzleSteps )
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "order" ) == SurvivalHorrorPuzzleResult::Unknown ); // 트리거가 아닌 노드
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Wrong );
-    SW_EXPECT_NEAR( 95.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 95.0f, _session->getSanity(), kHorrorTolerance );
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Wrong ); // 처음부터이다
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Solved );
@@ -1021,11 +1029,11 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeductionNeedsCluesLinksAndAnswer )
 {
     SW_EXPECT_TRUE( _session->submitDeduction( "nothing", "butler" ) == SurvivalHorrorPuzzleResult::Unknown );
     SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::MissingItem );
-    SW_EXPECT_NEAR( 100.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 100.0f, _session->getSanity(), kHorrorTolerance );
 
     SW_REQUIRE_TRUE( _session->readDocument( "diary" ) );
     SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::Wrong ); // 찍어서 맞히기를 막는다
-    SW_EXPECT_NEAR( 85.0f, _session->getSanity().getValue(), kHorrorTolerance );
+    SW_EXPECT_NEAR( 85.0f, _session->getSanity(), kHorrorTolerance );
     SW_EXPECT_EQUAL( 1, readWrongDeductionCount( *_session ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::DeductionFailed ) );
 
@@ -1131,7 +1139,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesCraftedBytes )
         { "safe", 2 }
     };
     good._listSequence = { "bells" };
-    good._listLink.push_back( SurvivalHorrorClueLink{ "knife", "gloves" } );
+    good._listLink.push_back( ClueLink{ "knife", "gloves" } );
     good._health = 50.0f;
     SW_REQUIRE_TRUE( good.read( *_session ) ); // 형식은 맞다
     SW_EXPECT_NEAR( 50.0f, _session->getHealth(), kHorrorTolerance );
@@ -1190,13 +1198,13 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionReadRefusesCraftedBytes )
     SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture = good;
-    fixture._listLink.push_back( SurvivalHorrorClueLink{ "gloves", "knife" } ); // 겹친다
+    fixture._listLink.push_back( ClueLink{ "gloves", "knife" } ); // 겹친다
     SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture = good;
-    fixture._listLink.push_back( SurvivalHorrorClueLink{ "knife", "knife" } );
+    fixture._listLink.push_back( ClueLink{ "knife", "knife" } );
     SW_EXPECT_FALSE( fixture.read( *_session ) );
     fixture = good;
-    fixture._listLink.push_back( SurvivalHorrorClueLink{ "knife", "pantry" } ); // 가지지 않았다
+    fixture._listLink.push_back( ClueLink{ "knife", "pantry" } ); // 가지지 않았다
     SW_EXPECT_FALSE( fixture.read( *_session ) );
 
     fixture       = good;

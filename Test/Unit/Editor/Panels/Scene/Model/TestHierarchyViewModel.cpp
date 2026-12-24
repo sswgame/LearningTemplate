@@ -16,6 +16,17 @@ namespace
 {
     struct HierarchyViewModelTestInternal
     {
+        /** @brief @p state 의 @p objectID 오브젝트 행입니다. 없으면 nullptr 입니다. */
+        static sw::editor::HierarchyRowEntry* findObjectEntry( sw::editor::HierarchyViewState& state, uint64 objectID )
+        {
+            for ( sw::editor::HierarchyRowEntry& entry : state._listEntry )
+            {
+                if ( entry._id == objectID && entry._kind == sw::editor::HierarchyRowKind::Object )
+                    return &entry;
+            }
+            return nullptr;
+        }
+
         /** @brief @p state 에서 @p objectID 행이 이름 칸을 열고 있으면 true 입니다. */
         static bool isRenaming( const sw::editor::HierarchyViewState& state, uint64 objectID )
         {
@@ -55,6 +66,41 @@ SW_TEST_CASE( HierarchyViewModelTest, RenameEndsWhenItsRowIsFilteredOut, ._tags 
     viewModel.gather( "", window, state );
     SW_EXPECT_FALSE( state._bRenameStarted != 0 );
     SW_EXPECT_FALSE( Internal::isRenaming( state, objectID ) );
+    pManager->destroyGameObject( pObject->getHandle() );
+}
+
+/**
+ * @brief [HierarchyViewModelTest] 입력이 그대로인 행의 글은 다시 짓지 않고, 이름이 바뀌면 다음 gather 에 다시 짓는다
+ */
+SW_TEST_CASE( HierarchyViewModelTest, RowTextIsRebuiltOnlyWhenItsInputsChange, ._tags = "editorApp" )
+{
+    using Internal                        = HierarchyViewModelTestInternal;
+    sw::GameObjectManager* const pManager = sw::editor::getActiveObjectManager();
+    SW_REQUIRE_NOT_NULL( pManager );
+    sw::GameObject* const pObject = pManager->createGameObject( sw::hashed_string( "HierarchyTextProbe" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    const uint64 objectID = pObject->getObjectID();
+
+    sw::editor::HierarchyViewModel       viewModel;
+    sw::editor::HierarchyRowVisibleRange window{};
+    window._bSkipOffscreenRows = SW_FALSE;
+    sw::editor::HierarchyViewState state;
+    viewModel.gather( "", window, state );
+    sw::editor::HierarchyRowEntry* pEntry = Internal::findObjectEntry( state, objectID );
+    SW_REQUIRE_NOT_NULL( pEntry );
+
+    // 지어 둔 글에 표시를 해 둔다 — 다시 지으면 지워진다
+    pEntry->_label = "cached";
+    viewModel.gather( "", window, state );
+    pEntry = Internal::findObjectEntry( state, objectID );
+    SW_REQUIRE_NOT_NULL( pEntry );
+    SW_EXPECT_TRUE( pEntry->_label == "cached" );
+
+    pObject->setName( sw::hashed_string( "HierarchyTextRenamed" ) );
+    viewModel.gather( "", window, state );
+    pEntry = Internal::findObjectEntry( state, objectID );
+    SW_REQUIRE_NOT_NULL( pEntry );
+    SW_EXPECT_TRUE( pEntry->_label.find( "HierarchyTextRenamed" ) != sw::string::npos );
     pManager->destroyGameObject( pObject->getHandle() );
 }
 

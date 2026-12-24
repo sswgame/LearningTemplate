@@ -1,0 +1,236 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
+
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
+
+namespace sw
+{
+    namespace
+    {
+        const StatefulComponentRegistrar<GameMacroComponent> s_skillMacroStateRegistration{ "GameMacroComponent" };
+
+        /** @brief 매크로 조건 · 행동을 같은 오브젝트의 어빌리티 시스템과 퀵슬롯에 잇습니다. */
+        class GameMacroSink : public IGameMacroActionSink
+        {
+        public:
+            GameMacroSink( GameObject& owner, bool bHasTarget )
+                : _owner{ owner }
+                , _bHasTarget{ bHasTarget ? SW_TRUE : SW_FALSE }
+            {
+            }
+
+            optional<float32> getHealthRatio() const override
+            {
+                const AbilitySystemComponent* const pAbility = _owner.getComponent<AbilitySystemComponent>();
+                if ( pAbility == nullptr )
+                    return nullopt;
+                const HealthReading reading = pAbility->getHealthReading();
+                const bool          bRead   = reading._bHasHealth == SW_TRUE && reading._maxHealth > 0.0f;
+                if ( bRead == false )
+                    return nullopt;
+                return reading._health / reading._maxHealth;
+            }
+
+            optional<float32> getAttribute( const hashed_string& attribute ) const override
+            {
+                const AbilitySystemComponent* const pAbility = _owner.getComponent<AbilitySystemComponent>();
+                if ( pAbility == nullptr )
+                    return nullopt;
+                return pAbility->getAttributeValue( attribute );
+            }
+
+            bool hasTarget() const override { return _bHasTarget == SW_TRUE; }
+
+            bool canPerform( const QuickSlotEntry& action ) const override
+            {
+                const QuickSlotComponent* const pQuickSlot = _owner.getComponent<QuickSlotComponent>();
+                return pQuickSlot != nullptr && pQuickSlot->canUseEntry( action );
+            }
+
+            bool perform( const QuickSlotEntry& action ) override
+            {
+                QuickSlotComponent* const pQuickSlot = _owner.getComponent<QuickSlotComponent>();
+                return pQuickSlot != nullptr && pQuickSlot->useEntry( action ) == QuickSlotResult::Ok;
+            }
+
+        private:
+            GameObject& _owner;
+            uint8       _bHasTarget : 1;
+        };
+    } // namespace
+
+    GameMacroComponent::GameMacroComponent( GameObject& owner )
+        : Component{ owner }
+        , _bHasTarget{ SW_FALSE }
+        , _pendingSeconds{ 0.0f }
+        , _weakRefSource{}
+    {
+        setCanEverTick( true );
+    }
+
+    GameMacroComponent::~GameMacroComponent() = default;
+
+    void GameMacroComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        if ( _listMacro.empty() == false )
+            return;
+        for ( const GameMacro& macro : _listDefault )
+        {
+            if ( store( macro ) == false )
+                SW_LOG_ERROR_ID( "GameMacro.InvalidDefault", "GameMacroComponent on '%#': default macro '%#' breaks the policy", getOwner().getName().c_str(), macro._name.c_str() );
+        }
+    }
+
+    void GameMacroComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        if ( _runner.isRunning() == false )
+            return;
+        _pendingSeconds = context.getDeltaTime().count();
+        // 어빌리티 발동 · 인벤토리 명령은 게임 스레드에서 낸다.
+        context.deferPostTickOnComponent( *this, []( GameMacroComponent& component )
+        { component.runPendingStep(); } );
+    }
+
+    void GameMacroComponent::runPendingStep()
+    {
+        const GameMacro* const pMacro = findMacro( _runner._running );
+        if ( pMacro == nullptr )
+        {
+            _runner.stop();
+            return;
+        }
+        GameMacroSink sink{ getOwner(), _bHasTarget == SW_TRUE };
+        _runner.advance( GameSeconds{ _pendingSeconds }, *pMacro, _policy, sink );
+    }
+
+    void GameMacroComponent::serializeState( StateIO& io )
+    {
+        io.reflected( *this );
+        io.end();
+    }
+
+    const GameMacro* GameMacroComponent::findMacro( const hashed_string& name ) const
+    {
+        for ( const GameMacro& macro : _listMacro )
+        {
+            if ( macro._name == name )
+                return &macro;
+        }
+        return nullptr;
+    }
+
+    bool GameMacroComponent::run( const hashed_string& name )
+    {
+        if ( _runner._running == name )
+        {
+            _runner.stop();
+            return true;
+        }
+        if ( _policy._bAllowed == false || findMacro( name ) == nullptr )
+            return false;
+        _runner.start( name );
+        return true;
+    }
+
+    bool GameMacroComponent::importText( const string& text )
+    {
+        const optional<GameMacro> macro = GameMacro::fromText( text );
+        return macro.has_value() && store( *macro );
+    }
+
+    bool GameMacroComponent::store( const GameMacro& macro )
+    {
+        if ( macro.isValid( _policy ) == false )
+            return false;
+        GameMacro* const pExisting = editMacro( macro._name );
+        if ( pExisting != nullptr )
+        {
+            *pExisting = macro;
+            return true;
+        }
+        if ( static_cast<int32>( _listMacro.size() ) >= _policy._maxMacros )
+            return false;
+        _listMacro.push_back( macro );
+        return true;
+    }
+
+    GameMacro* GameMacroComponent::editMacro( const hashed_string& name )
+    {
+        for ( GameMacro& macro : _listMacro )
+        {
+            if ( macro._name != name )
+                continue;
+            if ( _runner._running == name || _runner._paused == name )
+                _runner.stop();
+            return &macro;
+        }
+        return nullptr;
+    }
+
+    bool GameMacroComponent::addStepFromSlot( const hashed_string& name, int32 slot )
+    {
+        const QuickSlotComponent* const pQuickSlot = getOwner().getComponent<QuickSlotComponent>();
+        GameMacro* const                pMacro     = editMacro( name );
+        const bool                      bFound     = pQuickSlot != nullptr && pMacro != nullptr;
+        return bFound && pMacro->addStep( pQuickSlot->getBar().getEntry( slot ), _policy );
+    }
+
+    bool GameMacroComponent::removeStep( const hashed_string& name, int32 index )
+    {
+        GameMacro* const pMacro = editMacro( name );
+        // 빈 매크로는 유효하지 않아 마지막 단계는 남긴다.
+        return pMacro != nullptr && pMacro->_listStep.size() > 1 && pMacro->removeStep( index );
+    }
+
+    bool GameMacroComponent::moveStep( const hashed_string& name, int32 index, int32 direction )
+    {
+        GameMacro* const pMacro = editMacro( name );
+        return pMacro != nullptr && pMacro->moveStep( index, direction );
+    }
+
+    bool GameMacroComponent::adjustDelay( const hashed_string& name, int32 index, float32 deltaSeconds )
+    {
+        GameMacro* const pMacro = editMacro( name );
+        return pMacro != nullptr && pMacro->adjustDelay( index, deltaSeconds, _policy );
+    }
+
+    bool GameMacroComponent::toggleMode( const hashed_string& name )
+    {
+        GameMacro* const pMacro = editMacro( name );
+        if ( pMacro == nullptr )
+            return false;
+        pMacro->_mode = pMacro->_mode == GameMacroRunMode::Sequence ? GameMacroRunMode::Priority : GameMacroRunMode::Sequence;
+        return true;
+    }
+
+    bool GameMacroComponent::cycleRepeat( const hashed_string& name )
+    {
+        constexpr int32  kMaxFiniteRepeat = 3;
+        GameMacro* const pMacro           = editMacro( name );
+        if ( pMacro == nullptr )
+            return false;
+        pMacro->_repeat = ( pMacro->_repeat + 1 ) % ( kMaxFiniteRepeat + 1 );
+        return true;
+    }
+
+    string GameMacroComponent::describeRunning() const
+    {
+        return _runner.isRunning() ? string( _runner._running.c_str() ) : string( "-" );
+    }
+
+    string GameMacroComponent::describeMacro( const hashed_string& name ) const
+    {
+        const GameMacro* const pMacro = findMacro( name );
+        return pMacro != nullptr ? pMacro->toText() : string( "-" );
+    }
+} // namespace sw

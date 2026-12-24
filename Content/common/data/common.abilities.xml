@@ -153,6 +153,36 @@
     </AttributeSet>
   </AbilitySet>
 
+  <!-- 가방 규칙 · 퀵슬롯 · 매크로 무대(dev maps/inventory_rules_demo): 회복 스킬 하나를 가진 걷는 캐릭터. -->
+  <AbilitySet id="InventoryWalker">
+    <AttributeSet class="Combat">
+      <Attribute name="Health" base="100"/>
+      <Attribute name="MaxHealth" base="100"/>
+      <Attribute name="MoveSpeed" base="4"/>
+      <Attribute name="Mana" base="100"/>
+      <Attribute name="MaxMana" base="100"/>
+      <Attribute name="AttackPower" base="10"/>
+      <Attribute name="Armor" base="0"/>
+    </AttributeSet>
+    <AttributeSet class="Generic">
+      <Attribute name="MoveSpeedScale" base="1"/>
+    </AttributeSet>
+    <Ability id="GA_Heal"/>
+  </AbilitySet>
+
+  <!-- 과적 1 단계(가방 최대 무게의 40% 초과): 느려지고 달리지 못한다. -->
+  <AbilityEffect id="GE_Encumbered" durationPolicy="Infinite">
+    <Modifier attribute="MoveSpeedScale" op="Multiply" magnitude="0.7"/>
+    <GrantedTag tag="State.SprintBlocked"/>
+  </AbilityEffect>
+
+  <!-- 과적 2 단계(90% 초과): 더 느려지고 점프도 못 한다. -->
+  <AbilityEffect id="GE_Overloaded" durationPolicy="Infinite">
+    <Modifier attribute="MoveSpeedScale" op="Multiply" magnitude="0.4"/>
+    <GrantedTag tag="State.SprintBlocked"/>
+    <GrantedTag tag="State.JumpBlocked"/>
+  </AbilityEffect>
+
   <!-- 화염 저항 절반 — 같은 용암이 반만 데운다(지역의 식 20 * (1 - zoneAttribute(Target, FireResist))). -->
   <AbilitySet id="ZoneResistant">
     <AttributeSet class="Combat">
@@ -226,6 +256,30 @@
       <Attribute name="MoveSpeedScale" base="1"/>
     </AttributeSet>
   </AbilitySet>
+
+  <!-- ===================================================================== -->
+  <!-- 장비 — 낀 동안 걸고 벗으면 거두는 이펙트(common.items.xml 의 wornEffects · appearance.equipmentsets.xml 의 Bonus).
+       무한 지속 · 쌓지 않음이어야 한다. 어빌리티는 GrantAbility 로 준다. -->
+  <!-- ===================================================================== -->
+  <!-- 낀 장비 능력치의 틀 — 모디파이어는 CharacterEquipmentComponent 가 채우고, 세이브는 이 id 로 다시 찾는다. -->
+  <AbilityEffect id="GE_EquipmentStats" durationPolicy="Infinite"/>
+  <AbilityEffect id="GE_WardenVigor" durationPolicy="Infinite">
+    <Modifier attribute="MaxHealth" op="Add" magnitude="10"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_WardenStride" durationPolicy="Infinite">
+    <Modifier attribute="MoveSpeedScale" op="Multiply" magnitude="1.2"/>
+    <GrantedTag tag="State.Hasted"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_WardenOath" durationPolicy="Infinite">
+    <Modifier attribute="MaxHealth" op="Add" magnitude="20"/>
+    <GrantAbility id="GA_Heal"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_GemNova" durationPolicy="Infinite">
+    <GrantAbility id="GA_ZoneNova"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_GemWard" durationPolicy="Infinite">
+    <GrantedTag tag="State.Fireproof"/>
+  </AbilityEffect>
 
   <!-- ===================================================================== -->
   <!-- 아레나 미니게임(minigames/ability_arena) — AbilityArena 키트 유닛의 이펙트 · 어빌리티 · 세트(ArenaPlayer · ArenaGrunt · ArenaCaster).
@@ -402,6 +456,28 @@
     <Tag tag="Team.Enemy"/>
   </AbilitySet>
 
+  <!-- 펫: 팀 태그가 없어 적의 대상이 아니고 어빌리티가 없다. 주인에게 거는 효과(GE_PetCheer)는 편성 정의가 정한다. -->
+  <AbilityEffect id="GE_PetCheer" durationPolicy="HasDuration" duration="1" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
+    <Modifier attribute="AttackPower" op="Add" magnitude="2"/>
+  </AbilityEffect>
+
+  <!-- 협동 스킬: 성소에서 둘이 함께 끝내면 참여한 둘에게 걸린다. -->
+  <AbilityEffect id="GE_CoopRally" durationPolicy="HasDuration" duration="8" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
+    <Modifier attribute="AttackPower" op="Add" magnitude="3"/>
+  </AbilityEffect>
+
+  <AbilitySet id="ArenaPet">
+    <AttributeSet class="Combat">
+      <Attribute name="Health" base="30"/>
+      <Attribute name="MaxHealth" base="30"/>
+      <Attribute name="Mana" base="0"/>
+      <Attribute name="MaxMana" base="0"/>
+      <Attribute name="AttackPower" base="0"/>
+      <Attribute name="Armor" base="0"/>
+      <Attribute name="MoveSpeed" base="7"/>
+    </AttributeSet>
+  </AbilitySet>
+
   <AbilitySet id="ArenaCaster">
     <AttributeSet class="Combat">
       <Attribute name="Armor" base="0"/>
@@ -411,6 +487,34 @@
     <Ability id="GA_EnemyBolt" input="2"/>
     <Tag tag="Team.Enemy"/>
   </AbilitySet>
+
+  <!-- ===================================================================== -->
+  <!-- 캐릭터 성장(maps/zone_showcase 의 Walker, CharacterGrowthComponent). 이펙트 레벨 = 캐릭터 레벨 · 스탯에 쓴 점수 + 1 · 어빌리티 레벨 -->
+  <!-- ===================================================================== -->
+
+  <!-- 성장 표 — 레벨 1 은 0, 4 부터는 마지막 값 -->
+  <AbilityEffect id="GE_HeroGrowth" durationPolicy="Infinite">
+    <Modifier attribute="MaxHealth" op="Add" magnitude="0" table="0,20,40,70"/>
+  </AbilityEffect>
+  <AbilityEffect id="GE_HeroStrength" durationPolicy="Infinite">
+    <Modifier attribute="AttackPower" op="Add" magnitude="0" perLevel="2"/>
+  </AbilityEffect>
+
+  <!-- 패시브 — 배우면 방어가 오르고, 어빌리티 레벨을 따라간다 -->
+  <AbilityEffect id="GE_HeroToughness" durationPolicy="Infinite">
+    <Modifier attribute="Armor" op="Add" magnitude="5" perLevel="5"/>
+  </AbilityEffect>
+  <Ability id="GA_HeroToughness" class="ApplyEffects" activateOnGranted="true">
+    <Param name="selfEffect" text="GE_HeroToughness"/>
+  </Ability>
+
+  <!-- 액티브 — 60 초 공격력 버프. 걸려 있는 동안 어빌리티 레벨이 오르면 다시 계산한다 -->
+  <AbilityEffect id="GE_HeroFocus" durationPolicy="HasDuration" duration="60" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
+    <Modifier attribute="AttackPower" op="Add" magnitude="5" perLevel="5"/>
+  </AbilityEffect>
+  <Ability id="GA_HeroFocus" class="ApplyEffects">
+    <Param name="selfEffect" text="GE_HeroFocus"/>
+  </Ability>
 
   <!-- ===================================================================== -->
   <!-- 큐 — 큐 태그(또는 가장 가까운 조상)가 낼 연출. 아레나의 소리는 모두 2D 다    -->

@@ -26,8 +26,9 @@
 #include "Editor/Viewport/EditorPreviewGizmo.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
+#include "Engine/World/Character/Fit/BodySurfacePick.h"
+
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyCustomizationViewModel.h"
-#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodySurfacePick.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

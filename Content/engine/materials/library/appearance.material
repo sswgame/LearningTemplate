@@ -12,6 +12,7 @@
 		<item name="_glowColor" type="Color" defaultValue="0 0 0 1" displayName="Eye Shine Color" group="Eye" bHdr="1" bSrgb="1"/>
 		<item name="_roughness" type="Range" defaultValue="0.5" min="0.0" max="1.0" group="Surface"/>
 		<item name="_metallic" type="Range" defaultValue="0" min="0.0" max="1.0" group="Surface"/>
+		<item name="_occlusionStrength" type="Range" defaultValue="1" min="0.0" max="1.0" displayName="Occlusion Strength (ORM R)" group="Surface"/>
 		<item name="_specular" type="Range" defaultValue="0.5" min="0.0" max="1.0" displayName="Specular (0.5 = F0 0.04)" group="Surface"/>
 		<item name="_normalScale" type="Range" defaultValue="1" min="0.0" max="2.0" group="Surface"/>
 		<item name="_coatWeight" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Coat / Oil Weight" group="Coat"/>
@@ -43,10 +44,22 @@
 		<item name="_corneaHeight" type="Range" defaultValue="0.12" min="0.0" max="0.5" displayName="Cornea Height (iris depth)" group="Eye"/>
 		<item name="_limbalWidth" type="Range" defaultValue="0.08" min="0.0" max="0.5" displayName="Limbal Ring Width" group="Eye"/>
 		<item name="_tearLineHeight" type="Range" defaultValue="-0.6" min="-1.0" max="1.0" displayName="Tear Line Height" group="Eye"/>
+		<item name="_surfaceWet" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Wet" group="Surface State"/>
+		<item name="_surfaceDirt" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Dirt" group="Surface State"/>
+		<item name="_surfaceBlood" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Blood" group="Surface State"/>
+		<item name="_surfaceWound" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Wound" group="Surface State"/>
+		<item name="_surfaceTear" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Tear (cuts net / lace threads, frays cloth)" group="Surface State"/>
+		<item name="_surfaceTeardrop" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Teardrop" group="Surface State"/>
+		<item name="_surfaceSaliva" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Saliva" group="Surface State"/>
+		<item name="_surfaceTearSalt" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Dried Tear Salt" group="Surface State"/>
+		<item name="_surfaceSnow" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Snow" group="Surface State"/>
+		<item name="_surfaceFlush" type="Range" defaultValue="0" min="0.0" max="1.0" displayName="Flush (skin only, gated by Mask A)" group="Surface State"/>
+		<item name="_surfaceMask0" type="Texture2D" displayName="Surface Mask (R dirt, G blood, B wound, A tear)" group="Surface State" bSrgb="0"/>
+		<item name="_surfaceMask1" type="Texture2D" displayName="Surface Mask (R teardrop, G saliva, B tear salt)" group="Surface State" bSrgb="0"/>
 		<item name="_albedoMap" type="Texture2D" displayName="Albedo (eye: iris pattern in iris space)" group="Textures" bSrgb="1"/>
 		<item name="_normalMap" type="Texture2D" displayName="Normal" group="Textures" bSrgb="0"/>
 		<item name="_ormMap" type="Texture2D" displayName="Occlusion Roughness Metallic" group="Textures" bSrgb="0"/>
-		<item name="_maskMap" type="Texture2D" displayName="Mask (R coat, G pattern, B thickness)" group="Textures" bSrgb="0"/>
+		<item name="_maskMap" type="Texture2D" displayName="Mask (R coat, G pattern, B thickness, A flush)" group="Textures" bSrgb="0"/>
 		<item name="_wetMask" type="Texture2D" displayName="Wet Mask (runtime)" group="Textures" bSrgb="0"/>
 		<item name="_residueMask" type="Texture2D" displayName="Residue Mask (runtime)" group="Textures" bSrgb="0"/>
 		<item name="_skinLayerSurfaceMap" type="Texture2D" displayName="Skin Layer Surface (runtime: R roughness, G its weight, B metallic, A its weight)" group="Textures" bSrgb="0"/>

@@ -31,6 +31,7 @@ namespace sw
     /**
      * @class IFontRasterizer
      * @brief 폰트 면과 글리프 래스터화를 담당하는 인터페이스입니다(언리얼 `FFreeTypeFace`, 유니티 `FontEngine` 에 해당).
+     * @details const 조회(`find…` · `getKerning`)는 여러 스레드에서 함께 불러도 된다. 면을 열고 닫거나 래스터화하는 비 const 함수와는 겹치지 않게 부른다.
      */
     class SW_API IFontRasterizer
     {

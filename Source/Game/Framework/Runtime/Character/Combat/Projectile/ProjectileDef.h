@@ -136,12 +136,20 @@ namespace sw
         float32 _restitution{ 1.0f }; ///< 튕길 때 남는 속도 비율
         PROPERTY( Min = 0.0, Units = m )
         float32 _blastRadius{ 0.0f }; ///< 끝날 때 터지는 반지름(0 = 터지지 않음). 범위 안의 대상은 쓰는 쪽이 찾는다
+        PROPERTY( Min = 0.01, Tooltip = "Density relative to water; below 1 the projectile floats once it is under water" )
+        float32 _density{ 7.8f }; ///< 탄의 밀도(물 = 1, 기본 강철)
         PROPERTY( Min = 0.0, Units = m )
         float32 _falloffStart{ 0.0f }; ///< 이 거리까지는 피해 그대로(0 = 감쇠 없음)
         PROPERTY( Min = "_falloffStart", Units = m )
         float32 _falloffEnd{ 0.0f }; ///< 이 거리부터 `_falloffMinScale`
         PROPERTY( Min = 0.0, Max = 1.0, Units = ratio )
         float32 _falloffMinScale{ 1.0f };
+        PROPERTY( Min = 0.0, Units = m )
+        float32 _sweetStart{ 0.0f }; ///< 저격 소총의 유효 구간 시작(배틀필드 sweet spot)
+        PROPERTY( Min = "_sweetStart", Units = m )
+        float32 _sweetEnd{ 0.0f }; ///< 유효 구간 끝. 0 이면 구간이 없다
+        PROPERTY( Min = 0.0 )
+        float32 _sweetScale{ 1.0f }; ///< 유효 구간 안의 피해 배율
         PROPERTY( Min = 0.0 )
         float32 _headshotMultiplier{ 2.0f };
         PROPERTY( ColorHDR, Tooltip = "Tracer colour, HDR linear (above 1 glows)" )

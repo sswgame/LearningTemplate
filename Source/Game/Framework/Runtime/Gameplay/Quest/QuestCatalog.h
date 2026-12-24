@@ -149,11 +149,23 @@ namespace sw
         bool _bComplete{ false };
         PROPERTY()
         bool _bFail{ false };
+        PROPERTY()
+        bool _bCheckpoint{ false }; ///< 재도전 정책이 `Checkpoint` 면 실패 뒤 마지막으로 들어선 이 표시의 단계부터 다시 한다
     };
 } // namespace sw
 
 namespace sw
 {
+    /** @brief 실패한 퀘스트를 다시 받는 정책입니다. 실패에만 걸리고 포기(`abandon`)는 언제든 다시 받는다. */
+    ENUM()
+    enum class QuestRetryPolicy : uint8
+    {
+        Immediate = 0, ///< 바로 다시 받는다
+        Delayed,       ///< `retryDelay` 가 지난 뒤
+        Checkpoint,    ///< 바로 받되 마지막 `checkpoint` 단계부터
+        Never          ///< 다시 받지 못한다
+    };
+
     /** @brief 퀘스트 하나입니다. 첫 단계에서 시작합니다. */
     REFLECT()
     struct SW_GAME_API QuestDef
@@ -167,10 +179,17 @@ namespace sw
         PROPERTY( Name = "requires" )
         vector<hashed_string> _listRequiredQuest{}; ///< 끝낸(완료한) 퀘스트
         vector<QuestStage>    _listStage{};
+        PROPERTY( Name = "requiresFailed" )
+        vector<hashed_string> _listRequiredFailedQuest{}; ///< 실패한 적 있는 퀘스트 — 실패 분기 퀘스트가 적는다
+        QuestReward           _failure{};                 ///< `<Failure>` — 실패하면 부르는 동작(세계 상태 · 평판 · NPC). 재도전해도 되돌리지 않는다
         PROPERTY( Name = "level" )
         int32 _requiredLevel{ 0 }; ///< 받을 수 있는 최소 레벨
         PROPERTY()
         bool _bRepeatable{ false };
+        PROPERTY( Name = "retry" )
+        QuestRetryPolicy _retryPolicy{ QuestRetryPolicy::Immediate };
+        PROPERTY( Min = 0, Units = s )
+        Duration _retryDelay{}; ///< `Delayed` 만 쓴다(0 보다 커야 한다)
 
         const QuestStage* findStage( const hashed_string& stageID ) const;
     };
@@ -194,6 +213,7 @@ namespace sw
      *       </Quest>
      *     </QuestCatalog>
      * @endcode
+     *          실패: `<Quest retry="Immediate|Delayed|Checkpoint|Never" retryDelay="30" requiresFailed="…">` 와 `<Failure><Action call="…"/></Failure>`, 단계의 `checkpoint="true"`.
      */
     class SW_GAME_API QuestCatalog : public GameCatalog<QuestDef, XMLCatalog<QuestCatalog>>
     {

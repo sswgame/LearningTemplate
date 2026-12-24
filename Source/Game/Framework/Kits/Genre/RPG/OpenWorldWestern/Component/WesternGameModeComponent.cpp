@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
@@ -58,7 +59,7 @@ namespace sw
             return;
         if ( io.isReading() )
         {
-            if ( io.check( _pWesternCatalog->findRegion( _regionID.key() ) != nullptr ) == false )
+            if ( io.check( _pWesternCatalog->getLawCatalog().findRegion( _regionID.key() ) != nullptr ) == false )
                 return;
             _outlaw->relinkCatalog( *_pWesternCatalog, *_pItemCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
         }
@@ -406,7 +407,7 @@ namespace sw
     {
         _listLawEvent.clear();
         requireOutlaw().pollLawEvents( _listLawEvent );
-        for ( const WesternLawEvent& event : _listLawEvent )
+        for ( const LawEvent& event : _listLawEvent )
         {
             getSoundQueue().queueEvent( _arrEventSound[event._kind] );
         }
@@ -433,7 +434,7 @@ namespace sw
         if ( TargetFilter::isSelectable( pRoot->getOwner() ) == false ) // 숨었거나 쓰러진 사람은 보이지 않는다(AI 시각 · 포탑과 같은 판정)
             _listWitness.clear();
         else
-            WesternWitnessComponent::collect( *pManager, _listWitness ); // 수집이 먼저 비운다 — 멤버는 용량만 넘긴다(수배 중 프레임마다 힙 할당을 하지 않는다)
+            LawWitnessComponent::collect( *pManager, _listWitness ); // 수집이 먼저 비운다 — 멤버는 용량만 넘긴다(수배 중 프레임마다 힙 할당을 하지 않는다)
         outlaw.updateSeenByLaw( pRoot->getWorldPosition(), _listWitness );
     }
 } // namespace sw

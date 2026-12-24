@@ -1147,10 +1147,9 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
         vehicle._listWheel.push_back( wheel );
     }
     vehicle._listDrivenAxle = { 0, 1 };
-    PhysicsWheeledVehicleDesc sixWheels = vehicle;
-    sixWheels._listWheel.push_back( vehicle._listWheel[2] );
-    sixWheels._listWheel.push_back( vehicle._listWheel[3] );
-    SW_EXPECT_FALSE( pScene->createWheeledVehicle( body, sixWheels ).isValid() );
+    PhysicsWheeledVehicleDesc tooManyWheels = vehicle;
+    tooManyWheels._listWheel.resize( kPhysicsMaxWheelPoseCount + 1, vehicle._listWheel[2] );
+    SW_EXPECT_FALSE( pScene->createWheeledVehicle( body, tooManyWheels ).isValid() );
     SW_EXPECT_LOG( "PhysicsScene.WheeledVehicleValuesInvalid" );
     PhysicsWheeledVehicleDesc negativeRadius = vehicle;
     negativeRadius._listWheel[0]._radius     = -0.35f;
@@ -1162,6 +1161,29 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     PhysicsVehicleState state;
     SW_REQUIRE_TRUE( pScene->getVehicleState( first, state ) );
     SW_EXPECT_EQUAL( state._wheelCount, 4u );
+
+    // 구동 차축이 없는 차(트레일러)와 외바퀴 차축 둘(이륜차)도 만든다. 차체 하나에 차 하나라 앞의 것을 지우고 잇는다.
+    pScene->destroyVehicle( first );
+    PhysicsWheeledVehicleDesc trailer = vehicle;
+    trailer._listDrivenAxle.clear();
+    const PhysicsVehicleHandle trailerVehicle = pScene->createWheeledVehicle( body, trailer );
+    SW_REQUIRE_TRUE( trailerVehicle.isValid() );
+    pScene->step( TestPhysicsScene3DInternal::kFrame );
+    pScene->destroyVehicle( trailerVehicle );
+
+    PhysicsWheeledVehicleDesc motorcycle;
+    PhysicsWheelDesc          wheel;
+    wheel._position = float3{ 0.0f, 0.0f, 0.8f };
+    motorcycle._listWheel.push_back( wheel );
+    wheel._position = float3{ 0.0f, 0.0f, -0.8f };
+    motorcycle._listWheel.push_back( wheel );
+    motorcycle._listDrivenAxle = { 1, kPhysicsNoWheel };
+    motorcycle._maxLeanAngle   = 0.7f;
+    const PhysicsVehicleHandle motorcycleVehicle = pScene->createWheeledVehicle( body, motorcycle );
+    SW_REQUIRE_TRUE( motorcycleVehicle.isValid() );
+    pScene->step( TestPhysicsScene3DInternal::kFrame );
+    SW_REQUIRE_TRUE( pScene->getVehicleState( motorcycleVehicle, state ) );
+    SW_EXPECT_EQUAL( state._wheelCount, 2u );
 }
 
 /**

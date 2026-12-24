@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 렌즈의 물방울(post_process_lens_drops.hlsl). -->
+<MaterialDef formatVersion="0" name="PostProcessLensWater" shaderPath="guid:4696f00770f181141c388e69cb1cbbae" surfaceModel="Unlit" alphaMode="Opaque">
+	<_properties>
+		<item name="_tint" type="Color" defaultValue="0.7 0.8 0.85 0.05" displayName="Tint (alpha = coverage)" group="Post Process" bHdr="0" bSrgb="1"/>
+		<item name="_cells" type="Range" defaultValue="9" min="1" max="64" displayName="Cells" group="Post Process"/>
+		<item name="_density" type="Range" defaultValue="0.45" min="0" max="1" displayName="Density" group="Post Process"/>
+		<item name="_refraction" type="Range" defaultValue="0.9" min="0" max="2" displayName="Refraction" group="Post Process"/>
+		<item name="_flowSpeed" type="Range" defaultValue="0.4" min="0" max="8" displayName="Flow Speed" group="Post Process"/>
+		<item name="_trail" type="Range" defaultValue="0.8" min="0" max="2" displayName="Trail Length" group="Post Process"/>
+		<item name="_edgeBias" type="Range" defaultValue="0.0" min="0" max="1" displayName="Edge Bias" group="Post Process"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_DOMAIN_POST_PROCESS</item>
+		</_alwaysDefines>
+	</_permutations>
+</MaterialDef>

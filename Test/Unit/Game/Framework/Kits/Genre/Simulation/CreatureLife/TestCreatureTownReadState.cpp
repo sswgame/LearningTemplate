@@ -34,7 +34,7 @@ namespace
 
     constexpr int32       kTownSize   = 4;
     constexpr const utf8* kCatalogXML = R"(<CreatureLifeCatalog>
-  <Rules houseObject="house" talkPoints="5" giftPoints="10" likedGiftPoints="30" foodPoints="20" requestPoints="50" randomSeed="7100" blockingObjects="house,tree,rock"/>
+  <Rules houseObject="house" randomSeed="7100" blockingObjects="house,tree,rock"/>
   <Habitat id="grove" name="Grove" capacity="1">
     <Key symbol="T" object="tree"/>
     <Row cells="T"/>
@@ -101,12 +101,11 @@ namespace
             }
             // 생물 · 집 · 열린 부탁 · 다음 서식지 번호 · 마지막 방문 굴림은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 구조체 배치를 베끼지 않게 마을 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::CreatureTown          reflected = inoutTown; // 빌린 카탈로그 · 공유 상태는 읽는 마을의 것을 쓰고 아래 칸만 바꾼다
-            const sw::TypeInfo* const pType                                                                         = sw::CreatureTown::StaticType();
-            *pType->findProperty( "_listCreature" )->getValuePointer<sw::vector<sw::TownCreature>>( &reflected )     = _listCreature;
-            *pType->findProperty( "_listHouse" )->getValuePointer<sw::vector<sw::CreatureHouse>>( &reflected )       = _listHouse;
-            *pType->findProperty( "_listOpenRequest" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = _listOpenRequest;
-            *pType->findProperty( "_nextHabitatID" )->getValuePointer<uint32>( &reflected )                          = _nextHabitatID;
-            *pType->findProperty( "_lastAttractKey" )->getValuePointer<int32>( &reflected )                          = _lastAttractKey;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::TownCreature>>( reflected, "_listCreature" )     = _listCreature;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::CreatureHouse>>( reflected, "_listHouse" )       = _listHouse;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::hashed_string>>( reflected, "_listOpenRequest" ) = _listOpenRequest;
+            sw::test::ReflectedFieldRead::edit<uint32>( reflected, "_nextHabitatID" )                          = _nextHabitatID;
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_lastAttractKey" )                          = _lastAttractKey;
             sw::StateIO io( written );
             io.reflected( reflected );
             return sw::StateBytesTestUtil::readFrom( written, inoutTown );
@@ -119,14 +118,24 @@ namespace
         return sw::CreatureTown::make( catalog, reputation, questLog, clock, kTownSize, kTownSize ).value( SW_FUNCTION_SIGNATURE );
     }
 
+    constexpr const utf8* kFriendshipXML = R"(<ReputationCatalog>
+  <Faction id="creature.sprout"><Activity id="talk" points="5"/><Activity id="gift" points="10"/><Activity id="request" points="50"/></Faction>
+  <Faction id="creature.moss"><Activity id="talk" points="5"/><Activity id="gift" points="10"/><Activity id="request" points="50"/></Faction>
+</ReputationCatalog>)";
+
     struct CreatureTownReadStateBase
     {
         sw::CreatureLifeCatalog _catalog{};
-        sw::ReputationState     _reputation{ sw::ReputationCatalog::getEmpty() };
+        sw::ReputationCatalog   _friendship{};
+        sw::ReputationState     _reputation{ _friendship };
         sw::QuestLog            _questLog{ sw::QuestCatalog::getEmpty() };
         sw::WorldClock          _clock{};
 
-        CreatureTownReadStateBase() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCatalogXML, "CreatureTownReadStateTest" ) ); }
+        CreatureTownReadStateBase()
+        {
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCatalogXML, "CreatureTownReadStateTest" ) );
+            SW_REQUIRE_TRUE( _friendship.loadFromDetachedText( kFriendshipXML, "CreatureTownReadStateTest" ) );
+        }
     };
 
     struct CreatureTownReadStateTest : CreatureTownReadStateBase
@@ -247,10 +256,6 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenCreatures )
     habitatMissing._listCreature[0]._habitat = 9;
     SW_EXPECT_FALSE( habitatMissing.readInto( _town ) );
 
-    CreatureTownFixture talkBroken;
-    talkBroken._listCreature[0]._lastTalkDay = -2;
-    SW_EXPECT_FALSE( talkBroken.readInto( _town ) );
-
     CreatureTownFixture arrivalBroken;
     arrivalBroken._listCreature[0]._arrivalDay = -1;
     SW_EXPECT_FALSE( arrivalBroken.readInto( _town ) );
@@ -321,7 +326,7 @@ SW_TEST_CASE( CreatureTownReadStateTest, CatalogWithoutRulesIsRefused )
     sw::CreatureLifeCatalog bare;
     SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<CreatureLifeCatalog><Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal></CreatureLifeCatalog>)", "CreatureTownReadStateTest" ) );
     sw::CreatureLifeCatalog partial;
-    SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<CreatureLifeCatalog><Rules talkPoints="5"/><Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal></CreatureLifeCatalog>)", "CreatureTownReadStateTest" ) );
+    SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<CreatureLifeCatalog><Rules houseObject="house"/><Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal></CreatureLifeCatalog>)", "CreatureTownReadStateTest" ) );
 }
 
 SW_TEST_FILE_END()

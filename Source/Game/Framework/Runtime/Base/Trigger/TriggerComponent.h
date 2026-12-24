@@ -119,6 +119,8 @@ namespace sw
          * @details 바탕은 제 일이 없어 true 다. 동작만 있는 볼륨은 진입 동작이 하나라도 해냈을 때 발동이다.
          */
         [[nodiscard]] virtual bool onVolumeActivated( const GameObject& activator );
+        /** @brief 겹침 진입이 걸러진 뒤 불립니다. 바탕은 `activate` 다 — 진입과 발동 시점이 다른 파생(링크 경계를 넘을 때 옮기는 텔레포터)만 덮습니다. */
+        virtual void onBodyEntered( const GameObject& other ) { (void)activate( &other ); }
         /** @brief 몸(상대 트리거가 아닌 것)이 겹침에서 나갔습니다(Godot `Area3D.body_exited`). 태그 · 한 번 · 판정 자리로 거르지 않는다. 바탕은 아무것도 하지 않는다. */
         virtual void onBodyExited( const GameObject& /*other*/ ) {}
         /** @brief 태그를 정하고 발동 기록을 지웁니다. 파생의 `configure` 가 부릅니다. */

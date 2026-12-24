@@ -22,9 +22,12 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
@@ -58,6 +61,7 @@ namespace
             SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
                 <Item id="sword" category="Armor" slot="MainHand" maxStack="1" weight="1" visual="sword_visual"/>
                 <Item id="shield" category="Armor" slot="OffHand" maxStack="1" weight="1" visual="shield_visual"/>
+                <Item id="potion" category="Consumable" maxStack="5" weight="0.1" useEffect="GE_Marked"/>
             </ItemCatalog>)",
                                                            "test" ) );
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<SlotCatalog><Slot name="MainHand"/><Slot name="OffHand"/></SlotCatalog>)", "test" ) );
@@ -296,6 +300,52 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
         SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredSword ) ), listRecordedSword[step] ) );
         SW_EXPECT_TRUE( test::ReplayBodyProbe::isSame( test::ReplayBodyProbe::readPosition( manager.resolveGameObject( restoredShield ) ), listRecordedShield[step] ) );
     }
+    manager.endPlay();
+}
+
+/** @brief [AppearanceReplayKeyTest] 결함: 쓰는 아이템은 소비만 되고 `useEffect` 를 거는 곳이 없었다. 쓰면 캐릭터에 이펙트가 걸리고, 걸 수 없으면 아이템이 남는다. */
+SW_TEST_CASE( AppearanceReplayKeyTest, UsingAnItemAppliesItsEffectOrKeepsIt )
+{
+    SW_EXPECT_LOG( "CharacterEquipment.UseEffectUnavailable" );
+    ItemCatalog        catalog;
+    AppearanceDatabase database;
+    AppearanceReplayKeyTestUtil::loadKnight( catalog, database, "sword.prefab.xml", "shield.prefab.xml", "" );
+    AbilityCatalog abilities;
+    SW_REQUIRE_TRUE( abilities.loadFromDetachedText( R"(<AbilityCatalog><AbilityEffect id="GE_Marked" durationPolicy="Infinite"/></AbilityCatalog>)", "test" ) );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &database ) );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/appearanceuse.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager&           manager = *pScene->getObjectManager();
+    GameObject* const            pKnight = manager.createGameObject( hashed_string( "Knight" ) );
+    CharacterEquipmentComponent* pBag    = pKnight->addComponent<CharacterEquipmentComponent>();
+    SW_REQUIRE_NOT_NULL( pBag );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+
+    InventoryCommand give{};
+    give._kind   = InventoryCommandKind::Give;
+    give._itemID = hashed_string( "potion" );
+    give._count  = 2;
+    SW_REQUIRE_TRUE( pBag->applyCommand( give ) == InventoryCommandResult::Ok );
+    InventoryCommand use{};
+    use._kind     = InventoryCommandKind::Use;
+    use._fromSlot = 0;
+    SW_EXPECT_TRUE( pBag->applyCommand( use ) == InventoryCommandResult::Refused ); // 어빌리티 시스템이 없다
+    SW_EXPECT_EQUAL( pBag->findBagSlotCount( 0 ).value_or( 0 ), 2 );
+
+    AbilitySystemComponent* pAbility = pKnight->addComponent<AbilitySystemComponent>();
+    SW_REQUIRE_NOT_NULL( pAbility );
+    pAbility->setCatalog( &abilities );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( pBag->applyCommand( use ) == InventoryCommandResult::Ok );
+    SW_EXPECT_EQUAL( pBag->findBagSlotCount( 0 ).value_or( 0 ), 1 );
+    SW_EXPECT_EQUAL( pAbility->getActiveEffectCount(), 1u );
     manager.endPlay();
 }
 

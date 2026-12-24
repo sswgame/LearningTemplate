@@ -16,7 +16,7 @@
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyCustomizationViewModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyDataEditModel.h"
-#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodySurfacePick.h"
+#include "Engine/World/Character/Fit/BodySurfacePick.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"

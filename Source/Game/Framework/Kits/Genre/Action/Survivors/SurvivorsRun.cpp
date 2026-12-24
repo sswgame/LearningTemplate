@@ -1,0 +1,525 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Action/Survivors/SurvivorsRun.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+
+#include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct SurvivorsRunInternal
+        {
+            static constexpr const utf8* kStart            = "start";    ///< 준비의 시작 자리
+            static constexpr const utf8* kContinue         = "continue"; ///< 죽음 · 승리 뒤의 한 자리
+            static constexpr const utf8* kHorde            = "Horde";
+            static constexpr const utf8* kElite            = "Elite";
+            static constexpr const utf8* kShrine           = "Shrine";
+            static constexpr const utf8* kChaos            = "Chaos";
+            static constexpr const utf8* kBoss             = "Boss";
+            static constexpr const utf8* kArea             = "area"; ///< 무기 행동 — 범위 안 모두
+            static constexpr float32     kMinCooldownScale = 0.1f;   ///< 가속이 줄일 수 있는 재장전의 바닥
+            static constexpr float32     kHordeWeight      = 4.0f;
+            static constexpr float32     kChoiceWeight     = 2.0f;
+
+            static float32 distanceSquared( const float2& from, const float2& to )
+            {
+                const float32 x = to._x - from._x;
+                const float32 y = to._y - from._y;
+                return x * x + y * y;
+            }
+
+            /** @brief @p from 에서 @p to 쪽으로 @p distance 만큼 옮긴 자리입니다. 지나치지 않습니다. */
+            static float2 moveToward( const float2& from, const float2& to, float32 distance )
+            {
+                const float32 length = MathUtil::sqrt( distanceSquared( from, to ) );
+                if ( length <= distance )
+                    return to;
+                const float32 scale = distance / length;
+                return float2{ from._x + ( to._x - from._x ) * scale, from._y + ( to._y - from._y ) * scale };
+            }
+
+            static RunNodeRule makeNodeRule( const utf8* pKind, float32 weight )
+            {
+                RunNodeRule rule;
+                rule._kind   = hashed_string( pKind );
+                rule._weight = weight;
+                return rule;
+            }
+        };
+    } // namespace
+
+    bool SurvivorsRun::initialize( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, uint32 seed )
+    {
+        if ( catalog.find( rules._startWeaponID ) == nullptr )
+        {
+            SW_LOG_ERROR_ID( "Survivors.StartWeaponMissing", "Survivors: the catalog has no start weapon '%#'", rules._startWeaponID.c_str() );
+            return false;
+        }
+        *this   = SurvivorsRun{};
+        _random = DeterministicRandom32{ seed };
+        buildPrepareChoices( catalog );
+        return true;
+    }
+
+    bool SurvivorsRun::choose( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, int32 slot )
+    {
+        const bool bInRow = 0 <= slot && slot < static_cast<int32>( _listChoice.size() );
+        if ( bInRow == false )
+            return false;
+        const hashed_string id = _listChoice[static_cast<size_t>( slot )];
+        switch ( _phase )
+        {
+            case SurvivorsPhase::Prepare:
+            {
+                if ( slot == kStartSlot )
+                {
+                    startRun( catalog, rules );
+                    return true;
+                }
+                const RunUpgradeDef* pDef = catalog.find( id );
+                if ( pDef == nullptr )
+                    return false;
+                if ( pDef->_kind == RunUpgradeKind::Condition )
+                    return _conditions.take( catalog, id );
+                // 영구 강화는 금화를 낸다.
+                const bool bAffordable = _gold >= pDef->_price;
+                if ( bAffordable == false || _permanent.take( catalog, id ) == false )
+                    return false;
+                _gold -= pDef->_price;
+                return true;
+            }
+            case SurvivorsPhase::LevelUp:
+            {
+                if ( _build.take( catalog, id ) == false )
+                    return false;
+                computeStats( catalog, rules );
+                --_pendingLevelCount;
+                if ( _pendingLevelCount > 0 )
+                    rollLevelChoices( catalog );
+                if ( _pendingLevelCount <= 0 )
+                {
+                    _listChoice.clear();
+                    _phase = SurvivorsPhase::Playing;
+                }
+                return true;
+            }
+            case SurvivorsPhase::Path:
+            {
+                vector<int32> listNode;
+                _map.collectChoices( listNode );
+                if ( slot >= static_cast<int32>( listNode.size() ) )
+                    return false;
+                enterNode( catalog, rules, listNode[static_cast<size_t>( slot )] );
+                return true;
+            }
+            case SurvivorsPhase::Fallen:
+            case SurvivorsPhase::Victory:
+            {
+                _phase = SurvivorsPhase::Prepare;
+                buildPrepareChoices( catalog );
+                return true;
+            }
+            case SurvivorsPhase::Playing:
+            {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    bool SurvivorsRun::reroll( const RunUpgradeCatalog& catalog )
+    {
+        if ( _phase != SurvivorsPhase::LevelUp || _rerollLeft <= 0 )
+            return false;
+        --_rerollLeft;
+        rollLevelChoices( catalog );
+        return true;
+    }
+
+    bool SurvivorsRun::banish( const RunUpgradeCatalog& catalog, int32 slot )
+    {
+        const bool bInRow = 0 <= slot && slot < static_cast<int32>( _listChoice.size() );
+        if ( _phase != SurvivorsPhase::LevelUp || _banishLeft <= 0 )
+            return false;
+        if ( bInRow == false )
+            return false;
+        --_banishLeft;
+        _build.banish( _listChoice[static_cast<size_t>( slot )] );
+        rollLevelChoices( catalog );
+        return true;
+    }
+
+    int32 SurvivorsRun::getFloor() const
+    {
+        const RunNode* pNode = _map.findNode( _map.getCurrent() );
+        return pNode != nullptr ? pNode->_floor : RunMap::kStart;
+    }
+
+    void SurvivorsRun::buildPrepareChoices( const RunUpgradeCatalog& catalog )
+    {
+        _listChoice.clear();
+        _listChoice.push_back( hashed_string( SurvivorsRunInternal::kStart ) );
+        for ( const RunUpgradeKind kind : { RunUpgradeKind::Condition, RunUpgradeKind::Permanent } )
+        {
+            for ( const RunUpgradeDef& def : catalog.getAll() )
+            {
+                if ( def._kind == kind )
+                    _listChoice.push_back( def._id );
+            }
+        }
+    }
+
+    void SurvivorsRun::startRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
+    {
+        _build = _conditions;
+        (void)_build.take( catalog, rules._startWeaponID ); // 초기화가 카탈로그에 있음을 봤다
+        _listEnemy.clear();
+        _listGem.clear();
+        _listWeaponTimer.clear();
+        _listChoice.clear();
+        _level             = LevelProgress{};
+        _playerPosition    = float2{};
+        _wound             = 0.0f;
+        _playerHP          = 0.0f;
+        _playerMaxHP       = 0.0f;
+        _stepRemainder     = 0.0f;
+        _runElapsed        = 0.0f;
+        _spawnRemainder    = 0.0f;
+        _killCount         = 0;
+        _pendingLevelCount = 0;
+        _rerollLeft        = rules._rerollCount;
+        _banishLeft        = rules._banishCount;
+        computeStats( catalog, rules );
+        _playerHP = _playerMaxHP;
+
+        RunMapRules mapRules;
+        mapRules._floorCount  = rules._floorCount;
+        mapRules._columnCount = rules._columnCount;
+        mapRules._pathCount   = rules._pathCount;
+        mapRules._listRule    = { SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kHorde, SurvivorsRunInternal::kHordeWeight ),
+                                  SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kElite, SurvivorsRunInternal::kChoiceWeight ),
+                                  SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kShrine, SurvivorsRunInternal::kChoiceWeight ),
+                                  SurvivorsRunInternal::makeNodeRule( SurvivorsRunInternal::kChaos, SurvivorsRunInternal::kChoiceWeight ) };
+        mapRules._listForcedFloor.assign( static_cast<size_t>( rules._floorCount ), hashed_string{} );
+        mapRules._listForcedFloor.front() = hashed_string( SurvivorsRunInternal::kHorde );
+        mapRules._listForcedFloor.back()  = hashed_string( SurvivorsRunInternal::kBoss );
+        const bool    bMap                = _map.generate( mapRules, static_cast<uint32>( _random.nextInt( 1, MathUtil::kMaxInt32 ) ) );
+        vector<int32> listNode;
+        _map.collectChoices( listNode );
+        if ( bMap == false || listNode.empty() )
+            return; // 지도를 긋지 못한 오류는 `generate` 가 남겼다. 준비에 남는다
+        enterNode( catalog, rules, listNode.front() );
+    }
+
+    void SurvivorsRun::enterNode( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, int32 nodeIndex )
+    {
+        if ( _map.moveTo( nodeIndex ) == false )
+            return;
+        const hashed_string kind = _map.findNode( nodeIndex )->_kind;
+        _phase                   = SurvivorsPhase::Playing;
+        _listChoice.clear();
+        _segmentElapsed    = 0.0f;
+        _segmentSpawnScale = kind == hashed_string( SurvivorsRunInternal::kHorde ) ? rules._hordeScale : 1.0f;
+        if ( kind == hashed_string( SurvivorsRunInternal::kShrine ) )
+        {
+            _wound = 0.0f;
+            computeStats( catalog, rules );
+            _playerHP = _playerMaxHP;
+        }
+        if ( kind == hashed_string( SurvivorsRunInternal::kChaos ) )
+        {
+            // 저주가 붙은 축복 하나를 바로 받는다.
+            vector<hashed_string> listPick;
+            _build.roll( catalog, RunBuild::makeMask( RunUpgradeKind::Boon ), static_cast<int32>( catalog.getCount() ), _random, listPick );
+            for ( const hashed_string& id : listPick )
+            {
+                if ( catalog.find( id )->_curseRooms > 0 && _build.take( catalog, id ) )
+                    break;
+            }
+            computeStats( catalog, rules );
+        }
+        const bool bElite = kind == hashed_string( SurvivorsRunInternal::kElite ) || kind == hashed_string( SurvivorsRunInternal::kBoss );
+        if ( bElite )
+        {
+            for ( int32 index = 0; index < rules._eliteCount; ++index )
+            {
+                const float32 angle = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( rules._eliteCount );
+                (void)spawnEnemy( rules, float2{ _playerPosition._x + MathUtil::cos( angle ) * rules._spawnRadius, _playerPosition._y + MathUtil::sin( angle ) * rules._spawnRadius }, true );
+            }
+        }
+    }
+
+    bool SurvivorsRun::spawnEnemy( const SurvivorsRules& rules, const float2& position, bool bElite )
+    {
+        if ( getEnemyCount() >= rules._maxEnemyCount )
+            return false;
+        SurvivorsEnemy enemy;
+        enemy._position = position;
+        enemy._bElite   = bElite;
+        enemy._hp       = rules._enemyHP * ( 1.0f + _stats.getValue( hashed_string( "enemyHealth" ) ) ) * ( bElite ? rules._eliteScale : 1.0f );
+        _listEnemy.push_back( enemy );
+        return true;
+    }
+
+    void SurvivorsRun::computeStats( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
+    {
+        _stats.clear();
+        _permanent.computeStats( catalog, _stats );
+        _build.computeStats( catalog, _stats );
+        const float32 maxHP = MathUtil::max( 1.0f, rules._playerHP + _stats.getValue( hashed_string( "maxHP" ) ) - _wound );
+        // 최대 체력이 늘면 그만큼 채운다.
+        if ( maxHP > _playerMaxHP && _playerMaxHP > 0.0f )
+            _playerHP += maxHP - _playerMaxHP;
+        _playerMaxHP = maxHP;
+        _playerHP    = MathUtil::min( _playerHP, _playerMaxHP );
+    }
+
+    void SurvivorsRun::update( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, float32 deltaSeconds, const float2& move )
+    {
+        if ( _phase != SurvivorsPhase::Playing )
+            return;
+        _stepRemainder += deltaSeconds;
+        // 반올림으로 걸음이 하나 밀리지 않게 반 걸음의 여유를 둔다.
+        while ( _stepRemainder >= kStepSeconds * 0.5f && _phase == SurvivorsPhase::Playing )
+        {
+            _stepRemainder -= kStepSeconds;
+            step( catalog, rules, move );
+        }
+    }
+
+    void SurvivorsRun::step( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const float2& move )
+    {
+        const float32 speed = rules._playerSpeed * ( 1.0f + _stats.getValue( hashed_string( "speed" ) ) );
+        const float32 limit = rules._arenaHalfExtent;
+        _playerPosition._x  = MathUtil::clamp( _playerPosition._x + move._x * speed * kStepSeconds, -limit, limit );
+        _playerPosition._y  = MathUtil::clamp( _playerPosition._y + move._y * speed * kStepSeconds, -limit, limit );
+        _segmentElapsed += kStepSeconds;
+        _runElapsed += kStepSeconds;
+
+        spawnWave( rules );
+        moveEnemies( rules );
+        attack( catalog );
+        removeDeadEnemies( rules );
+        collectGems( rules );
+
+        if ( _playerHP <= 0.0f )
+        {
+            fall( catalog, rules );
+            return;
+        }
+        if ( _segmentElapsed >= rules._segmentTime )
+        {
+            endSegment( catalog, rules );
+            return;
+        }
+        if ( _pendingLevelCount > 0 )
+        {
+            rollLevelChoices( catalog );
+            if ( _pendingLevelCount > 0 )
+                _phase = SurvivorsPhase::LevelUp;
+        }
+    }
+
+    void SurvivorsRun::spawnWave( const SurvivorsRules& rules )
+    {
+        const float32 rate = ( rules._spawnPerSecond + rules._spawnGrowthPerSecond * _runElapsed ) * _segmentSpawnScale * ( 1.0f + _stats.getValue( hashed_string( "spawnRate" ) ) );
+        _spawnRemainder += rate * kStepSeconds;
+        while ( _spawnRemainder >= 1.0f )
+        {
+            _spawnRemainder -= 1.0f;
+            const float32 angle = _random.nextRange( 0.0f, MathUtil::kTwoPi );
+            const float2  position{ _playerPosition._x + MathUtil::cos( angle ) * rules._spawnRadius, _playerPosition._y + MathUtil::sin( angle ) * rules._spawnRadius };
+            if ( spawnEnemy( rules, position, false ) == false )
+                _spawnRemainder = 0.0f; // 가득 찬 동안 밀린 몫은 쌓지 않는다
+        }
+    }
+
+    void SurvivorsRun::moveEnemies( const SurvivorsRules& rules )
+    {
+        const float32 speed         = rules._enemySpeed * ( 1.0f + _stats.getValue( hashed_string( "enemySpeed" ) ) );
+        const float32 contactSquare = rules._contactRadius * rules._contactRadius;
+        int32         contactCount  = 0;
+        // shortcut: 한 스레드 반복. 적이 만 단위가 되면 자리 갱신을 `engine::parallelFor` 로 나눈다(쓰는 것은 제 칸뿐).
+        for ( SurvivorsEnemy& enemy : _listEnemy )
+        {
+            enemy._position = SurvivorsRunInternal::moveToward( enemy._position, _playerPosition, speed * kStepSeconds );
+            if ( SurvivorsRunInternal::distanceSquared( enemy._position, _playerPosition ) <= contactSquare )
+                ++contactCount;
+        }
+        if ( contactCount == 0 )
+            return;
+        const float32 damage = static_cast<float32>( contactCount ) * rules._enemyDamagePerSecond * ( 1.0f + _stats.getValue( hashed_string( "enemyDamage" ) ) ) * kStepSeconds;
+        const float32 wound  = damage * rules._woundRatio;
+        _wound += wound;
+        _playerMaxHP = MathUtil::max( 1.0f, _playerMaxHP - wound );
+        _playerHP    = MathUtil::min( _playerHP - damage, _playerMaxHP );
+    }
+
+    void SurvivorsRun::attack( const RunUpgradeCatalog& catalog )
+    {
+        const float32 might         = 1.0f + _stats.getValue( hashed_string( "might" ) );
+        const float32 cooldownScale = MathUtil::max( SurvivorsRunInternal::kMinCooldownScale, 1.0f - _stats.getValue( hashed_string( "haste" ) ) );
+        for ( const SkillRank& rank : _build._listRank )
+        {
+            const RunUpgradeDef* pDef = catalog.find( rank._id );
+            if ( pDef == nullptr || pDef->_behavior.empty() )
+                continue;
+            SurvivorsWeaponTimer* pTimer = VectorUtil::findBy<&SurvivorsWeaponTimer::_id>( _listWeaponTimer, rank._id );
+            if ( pTimer == nullptr )
+            {
+                SurvivorsWeaponTimer timer;
+                timer._id = rank._id;
+                _listWeaponTimer.push_back( timer );
+                pTimer = &_listWeaponTimer.back();
+            }
+            pTimer->_remaining -= kStepSeconds;
+            if ( pTimer->_remaining > 0.0f )
+                continue;
+            StatBlock weapon;
+            pDef->addStats( rank._rank, weapon );
+            pTimer->_remaining        = weapon.getValue( hashed_string( "cooldown" ) ) * cooldownScale;
+            const float32 damage      = weapon.getValue( hashed_string( "damage" ) ) * might;
+            const float32 range       = weapon.getValue( hashed_string( "range" ) );
+            const float32 rangeSquare = range * range;
+            if ( pDef->_behavior == hashed_string( SurvivorsRunInternal::kArea ) )
+            {
+                for ( SurvivorsEnemy& enemy : _listEnemy )
+                {
+                    if ( SurvivorsRunInternal::distanceSquared( enemy._position, _playerPosition ) <= rangeSquare )
+                        (void)DepletingValue::take( enemy._hp, damage );
+                }
+                continue;
+            }
+            // 가까운 적부터 `count` 를 친다. 한 번에 몇 마리라 고를 때마다 훑는 선형 검색이 정렬보다 싸다.
+            vector<SurvivorsEnemy*> listHit;
+            const int32             count = static_cast<int32>( weapon.getValue( hashed_string( "count" ) ) );
+            while ( static_cast<int32>( listHit.size() ) < count )
+            {
+                SurvivorsEnemy* pNearest      = nullptr;
+                float32         nearestSquare = rangeSquare;
+                for ( SurvivorsEnemy& enemy : _listEnemy )
+                {
+                    const float32 distance = SurvivorsRunInternal::distanceSquared( enemy._position, _playerPosition );
+                    const bool    bCloser  = enemy._hp > 0.0f && distance <= nearestSquare;
+                    if ( bCloser && VectorUtil::contains( listHit, &enemy ) == false )
+                    {
+                        pNearest      = &enemy;
+                        nearestSquare = distance;
+                    }
+                }
+                if ( pNearest == nullptr )
+                    break;
+                listHit.push_back( pNearest );
+                (void)DepletingValue::take( pNearest->_hp, damage );
+            }
+        }
+    }
+
+    void SurvivorsRun::removeDeadEnemies( const SurvivorsRules& rules )
+    {
+        for ( size_t index = 0; index < _listEnemy.size(); )
+        {
+            const SurvivorsEnemy& enemy = _listEnemy[index];
+            if ( enemy._hp > 0.0f )
+            {
+                ++index;
+                continue;
+            }
+            SurvivorsGem gem;
+            gem._position = enemy._position;
+            gem._xp       = static_cast<int32>( static_cast<float32>( rules._gemXP ) * ( enemy._bElite ? rules._eliteScale : 1.0f ) );
+            _listGem.push_back( gem );
+            ++_killCount;
+            VectorUtil::removeAtSwap( _listEnemy, index );
+        }
+    }
+
+    void SurvivorsRun::collectGems( const SurvivorsRules& rules )
+    {
+        const float32         magnet       = rules._magnetRadius * ( 1.0f + _stats.getValue( hashed_string( "magnet" ) ) );
+        const float32         magnetSquare = magnet * magnet;
+        const float32         pickupSquare = rules._pickupRadius * rules._pickupRadius;
+        ExperienceCurve       curve;
+        ExperienceCurveParams params;
+        params._base     = rules._xpBase;
+        params._linear   = rules._xpLinear;
+        params._maxLevel = rules._maxLevel;
+        if ( curve.setFormula( params ) == false )
+            return;
+        for ( size_t index = 0; index < _listGem.size(); )
+        {
+            SurvivorsGem& gem      = _listGem[index];
+            const float32 distance = SurvivorsRunInternal::distanceSquared( gem._position, _playerPosition );
+            if ( distance <= pickupSquare )
+            {
+                _pendingLevelCount += _level.addXP( curve, gem._xp );
+                VectorUtil::removeAtSwap( _listGem, index );
+                continue;
+            }
+            if ( distance <= magnetSquare )
+                gem._position = SurvivorsRunInternal::moveToward( gem._position, _playerPosition, rules._gemSpeed * kStepSeconds );
+            ++index;
+        }
+    }
+
+    void SurvivorsRun::rollLevelChoices( const RunUpgradeCatalog& catalog )
+    {
+        const uint32 kindMask = RunBuild::makeMask( RunUpgradeKind::Boon ) | RunBuild::makeMask( RunUpgradeKind::Weapon ) | RunBuild::makeMask( RunUpgradeKind::Passive ) | RunBuild::makeMask( RunUpgradeKind::Evolution );
+        _build.roll( catalog, kindMask, kLevelChoiceCount, _random, _listChoice );
+        if ( _listChoice.empty() == false )
+            return;
+        _pendingLevelCount = 0; // 더 고를 것이 없으면 레벨만 오른다
+        if ( _phase == SurvivorsPhase::LevelUp )
+            _phase = SurvivorsPhase::Playing; // 제외로 선택지가 비었다
+    }
+
+    void SurvivorsRun::endSegment( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
+    {
+        _build.clearRoom();
+        computeStats( catalog, rules );
+        _listEnemy.clear();
+        _listGem.clear();
+        if ( _map.isFinished() )
+        {
+            earnGold( catalog, rules );
+            _phase = SurvivorsPhase::Victory;
+            _listChoice.assign( 1, hashed_string( SurvivorsRunInternal::kContinue ) );
+            return;
+        }
+        vector<int32> listNode;
+        _map.collectChoices( listNode );
+        _listChoice.clear();
+        for ( const int32 node : listNode )
+        {
+            _listChoice.push_back( _map.findNode( node )->_kind );
+        }
+        _phase = SurvivorsPhase::Path;
+    }
+
+    void SurvivorsRun::fall( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
+    {
+        ++_deathCount;
+        earnGold( catalog, rules );
+        _playerHP = 0.0f;
+        _phase    = SurvivorsPhase::Fallen;
+        _listChoice.assign( 1, hashed_string( SurvivorsRunInternal::kContinue ) );
+    }
+
+    void SurvivorsRun::earnGold( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
+    {
+        const float32 bonus = 1.0f + rules._heatGoldBonus * static_cast<float32>( getHeat( catalog ) ) + _stats.getValue( hashed_string( "greed" ) );
+        _gold += static_cast<int32>( static_cast<float32>( _killCount / rules._killsPerGold ) * bonus );
+    }
+
+    void SurvivorsRun::serializeState( StateIO& io )
+    {
+        io.reflected( *this );
+    }
+} // namespace sw

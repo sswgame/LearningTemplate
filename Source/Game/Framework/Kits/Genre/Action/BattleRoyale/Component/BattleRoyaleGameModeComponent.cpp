@@ -25,7 +25,7 @@ namespace sw
     {
         struct BattleRoyaleGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "BRGM" };
+            static constexpr FormatDesc kStateFormat{ "BRGM", 1 }; ///< 1: 가방 슬롯에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
 
             // 한 씨앗에서 갈래마다 다른 수열을 뽑는 소금이다.
             static constexpr uint32 kFlightSalt = 1;
@@ -94,7 +94,7 @@ namespace sw
 
     bool BattleRoyaleGameModeComponent::makeFlightPath()
     {
-        return BattleRoyaleFlightPath::makeRandom( _pCatalog->getFlightSettings(), _pCatalog->getMapSize(), DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFlightSalt ), _flightPath );
+        return BattleRoyaleFlightPath::tryMakeRandom( _pCatalog->getFlightSettings(), _pCatalog->getMapSize(), DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFlightSalt ), _flightPath );
     }
 
     bool BattleRoyaleGameModeComponent::prepareDrop()
@@ -276,11 +276,11 @@ namespace sw
                 if ( float2::getDistance( float2{ landing._x, landing._z }, zone.getNextCenter() ) <= zone.getNextRadius() )
                     steer = float2{ 0.0f, 0.0f };
             }
-            const BattleRoyaleFallStage stageBefore = entry._skydiver.getStage();
+            const SkydiveStage stageBefore = entry._skydiver.getStage();
             if ( bHuman && _bUseQueued == SW_TRUE )
                 (void)entry._skydiver.tryOpenParachute(); // 이미 폈으면 할 일이 없다
             entry._skydiver.update( deltaTime, steer );
-            const bool bOpened = stageBefore != BattleRoyaleFallStage::Parachute && entry._skydiver.getStage() == BattleRoyaleFallStage::Parachute;
+            const bool bOpened = stageBefore != SkydiveStage::Parachute && entry._skydiver.getStage() == SkydiveStage::Parachute;
             if ( person == kPlayer && bOpened )
                 getSoundQueue().queueEvent( _parachuteSound );
             if ( entry._skydiver.isLanded() )

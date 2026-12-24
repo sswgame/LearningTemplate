@@ -533,6 +533,16 @@ def find_file_tag_problems(raw: str, relative: str) -> list[tuple[int, str]]:
     return [(get_line_of(raw, match.start()), f"`@file {match.group(1)}` 이 파일 이름 `{relative.rsplit('/', 1)[-1]}` 과 다르다 — 실제 이름으로 고친다(파일 옮기기는 move-source)")]
 
 
+# 리플렉션 형식(`pType` · `StaticType()` · `getTypeInfo()`)의 것만 본다 — `Material::findProperty` 는 다른 함수다. 인자 안 괄호는 두 겹까지다.
+UNCHECKED_PROPERTY_CHAIN = re.compile(r"(?:\bpType|(?:StaticType|getTypeInfo)\(\))->findProperty\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*->")
+
+
+def find_unchecked_property_chain_problems(code: str) -> list[tuple[int, str]]:
+    """`findProperty` 결과를 검사 없이 따라가면 칸 이름이 바뀐 날 null 접근으로 죽는다 — 이름을 알리고 지는 `requireCodeProperty` 를 쓴다."""
+    message = "`findProperty(...)->` 는 이름이 틀리면 null 접근이다 — requireCodeProperty(테스트는 ReflectedFieldRead)를 쓴다"
+    return [(get_line_of(code, match.start()), message) for match in UNCHECKED_PROPERTY_CHAIN.finditer(code)]
+
+
 def find_shared_test_temp_problems(code: str, relative: str) -> list[tuple[int, str]]:
     """테스트의 임시 파일은 케이스별 폴더에 둔다 — 공용 임시 폴더의 고정 이름은 백엔드별 자식 프로세스끼리 부딪힌다."""
     if not is_test_path(relative):
@@ -1254,6 +1264,7 @@ class CppStyleRule(LintRule):
         list_plain += find_include_inside_brace_problems(file.text, code)
         list_plain += find_file_tag_problems(file.text, file.path)
         list_plain += find_shared_test_temp_problems(code, file.path)
+        list_plain += find_unchecked_property_chain_problems(code)
         list_plain += find_manual_depletion_problems(code, file.path)
         list_plain += find_inline_browser_js_problems(code)
         list_plain += find_online_protocol_table_problems(code, file.path)

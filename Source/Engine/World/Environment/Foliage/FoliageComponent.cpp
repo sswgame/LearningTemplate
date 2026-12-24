@@ -1155,11 +1155,11 @@ namespace sw
         _listCell.resize( keptCount );
     }
 
-    void FoliageComponent::updateView( const float3& viewPosition )
+    void FoliageComponent::updateView( const float3& viewPosition, bool bKeepHysteresis )
     {
         using Internal = FoliageComponentInternal;
         // 메시 → 임포스터로 가는 쪽은 바로, 돌아오는 쪽은 메시 LOD 와 같은 여유를 두고 바꾼다 — 경계에 선 카메라가 셀을 프레임마다 바꾸지 않게.
-        const float32 hysteresis = MeshLODSettings::getDefault()._refineHysteresis;
+        const float32 hysteresis = bKeepHysteresis ? MeshLODSettings::getDefault()._refineHysteresis : 0.0f;
         for ( Cell& cell : _listCell )
         {
             const FoliageLayer& layer    = _listLayer[cell._layerIndex];

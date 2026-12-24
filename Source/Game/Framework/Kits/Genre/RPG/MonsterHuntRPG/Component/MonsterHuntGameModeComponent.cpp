@@ -12,6 +12,8 @@
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 #include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 namespace sw
@@ -20,7 +22,7 @@ namespace sw
     {
         struct MonsterHuntGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MHGM" };
+            static constexpr FormatDesc kStateFormat{ "MHGM", 1 }; ///< 1: 가방 슬롯에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
 
             static constexpr float32 kPercent = 100.0f;
         };
@@ -138,6 +140,7 @@ namespace sw
         if ( acquireRequired( _quests.path(), _pQuests ) == false )
             return false;
         _questLog.emplace( *_pQuests );
+        QuestLogComponent::bindActionContext( *_questLog, findManager(), findOnPlayerState<ReputationComponent>() );
         const QuestStartResult result = _questLog->start( questID, _hunterLevel );
         if ( result == QuestStartResult::Ok )
             return true;
@@ -727,6 +730,12 @@ namespace sw
         if ( isAlive() == false )
             return; // 흥정은 명령이 진행한다
         _playerPosition = _walkSettings.walk( findManager(), _playerPosition, _commandMove, deltaTime );
+        if ( _questLog.has_value() )
+        {
+            // 이 일지는 컴포넌트 밖이라 동작 문맥과 시간 제한을 여기서 챙긴다
+            QuestLogComponent::bindActionContext( *_questLog, findManager(), findOnPlayerState<ReputationComponent>() );
+            _questLog->update( deltaTime );
+        }
         if ( _phase == MonsterHuntPhase::Hunt )
             updateHunt( frameTime );
     }

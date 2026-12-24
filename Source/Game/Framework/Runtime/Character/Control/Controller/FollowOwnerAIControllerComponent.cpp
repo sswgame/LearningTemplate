@@ -58,6 +58,19 @@ namespace sw
             pIndex->add( OccupantRelation::Follow, _ownerObject, _indexSource );
     }
 
+    void FollowOwnerAIControllerComponent::setOwnerObject( const GameObjectHandle& owner )
+    {
+        if ( owner == _ownerObject )
+            return;
+        const GameObjectManager* pManager = findManager();
+        OccupantIndex*           pIndex   = pManager != nullptr ? OccupantIndex::find( *pManager ) : nullptr;
+        if ( pIndex != nullptr && _ownerObject.isValid() )
+            pIndex->remove( OccupantRelation::Follow, _ownerObject, _indexSource );
+        _ownerObject = owner;
+        if ( pIndex != nullptr && _ownerObject.isValid() )
+            pIndex->add( OccupantRelation::Follow, _ownerObject, _indexSource );
+    }
+
     int32 FollowOwnerAIControllerComponent::recallFollowers( GameObjectManager& manager, const GameObjectHandle& owner )
     {
         const OccupantIndex*            pIndex      = OccupantIndex::find( manager );

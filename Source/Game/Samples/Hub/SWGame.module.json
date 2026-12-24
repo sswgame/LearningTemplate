@@ -35,6 +35,9 @@
             "_name": "Game_Housing"
         },
         {
+            "_name": "Game_Domain"
+        },
+        {
             "_name": "Game_ModSupport"
         },
         {
@@ -57,6 +60,9 @@
         },
         {
             "_name": "Game_CardGame"
+        },
+        {
+            "_name": "Game_Survivors"
         },
         {
             "_name": "Game_KartRacing"

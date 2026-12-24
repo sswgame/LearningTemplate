@@ -1082,7 +1082,7 @@ namespace sw
         outArrLOD[static_cast<uint32>( TerrainChunkSide::North )] = chunkZ + 1 < _layout._chunkCountZ ? listLOD[_layout.toChunkIndex( chunkX, chunkZ + 1 )] : ownLOD;
     }
 
-    uint32 TerrainComponent::updateLODs( const float3& viewPosition )
+    uint32 TerrainComponent::updateLODs( const float3& viewPosition, bool bKeepHysteresis )
     {
         using Internal          = TerrainComponentInternal;
         const uint32 chunkCount = static_cast<uint32>( _listChunk.size() );
@@ -1093,7 +1093,7 @@ namespace sw
             const uint32  currentLOD = _listChunk[chunkIndex]._lod;
             uint32        wantedLOD  = TerrainMeshBuilder::selectLOD( distance, _lodDistance, _layout._maxLOD );
             // 임계값 근처에서 흔들리지 않게 한다. 바꾸는 쪽으로 10 % 더 넘어야 바꾼다.
-            if ( wantedLOD != currentLOD )
+            if ( bKeepHysteresis && wantedLOD != currentLOD )
             {
                 const float32 margin = wantedLOD > currentLOD ? ( 1.0f - TerrainMeshBuilder::kLODHysteresis ) : ( 1.0f + TerrainMeshBuilder::kLODHysteresis );
                 if ( TerrainMeshBuilder::selectLOD( distance * margin, _lodDistance, _layout._maxLOD ) != wantedLOD )

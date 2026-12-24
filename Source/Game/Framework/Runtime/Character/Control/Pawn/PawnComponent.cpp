@@ -10,6 +10,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -256,6 +257,13 @@ namespace sw
         _yawOffsetUnits.store( 0, std::memory_order_relaxed );
         _pitchOffsetUnits.store( 0, std::memory_order_relaxed );
         _bRotationRequested.store( true, std::memory_order_release );
+    }
+
+    void PawnComponent::onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& link )
+    {
+        if ( &traveler != &getOwner() )
+            return;
+        requestControlRotation( link.mapYaw( _intent._controlYaw ), _intent._controlPitch );
     }
 
     void PawnComponent::clearMotion()

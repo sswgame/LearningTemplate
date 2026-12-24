@@ -78,6 +78,11 @@ namespace sw
         /** @brief 칸 수가 1 미만이거나 `kMaxSide` 를 넘으면 오류를 남기고 false 입니다(조용히 1 로 맞추지 않습니다). */
         [[nodiscard]] bool initialize( const ShapeDelegate& shapeLookup, int32 width, int32 height );
         void               clear();
+        /**
+         * @brief 격자 크기를 바꿉니다(가방 장착 · 구매). 새 격자 밖에 걸친 것은 빈 자리로 옮깁니다. 크기가 범위 밖이거나 다 옮길 자리가 없으면 아무것도 바꾸지 않고 false 입니다.
+         * @details 타르코프 · 바이오하자드 4 의 가방 교체처럼 아이템을 버리지 않는다.
+         */
+        [[nodiscard]] bool resize( int32 width, int32 height );
 
         /** @brief 이 아이템을 이 위치와 방향으로 놓을 수 있는지 판정합니다. @p ignoreInstanceID 의 셀은 빈 것으로 취급합니다(옮기기에 씁니다). */
         bool canPlace( const hashed_string& itemID, int32 x, int32 y, bool bRotated, uint32 ignoreInstanceID = kNoInstance ) const;

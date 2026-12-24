@@ -8,6 +8,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
@@ -16,6 +17,7 @@
 #include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Rendering/Visual/Component/OcclusionSilhouetteComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -43,6 +45,7 @@ namespace sw
         , _pPrimitiveRegistry{ nullptr }
         , _bVisible{ SW_TRUE }
         , _bFirstPersonView{ SW_FALSE }
+        , _bHiddenFromMainView{ SW_FALSE }
         , _bAwaitingAppearance{ SW_FALSE }
         , _bAppearOnTeleport{ SW_FALSE }
         , _bStatic{ SW_FALSE }
@@ -342,8 +345,18 @@ namespace sw
 
     void MeshComponent::setFirstPersonViewOnObject( const GameObject& owner, bool bFirstPerson )
     {
-        owner.forEachComponentOfType<MeshComponent>( [bFirstPerson]( MeshComponent* pMesh )
-        { pMesh->setFirstPersonView( bFirstPerson ); } );
+        owner.forEachComponentOfType<MeshComponent>( [bFirstPerson]( MeshComponent* pMeshComponent )
+        { pMeshComponent->setFirstPersonView( bFirstPerson ); } );
+        GameObjectEvents::broadcast( owner, &GameObjectEvents::_firstPersonViewChanged, bFirstPerson );
+    }
+
+    void MeshComponent::setHiddenFromMainView( bool bHidden )
+    {
+        const uint8 hiddenFlag = bHidden ? SW_TRUE : SW_FALSE;
+        if ( _bHiddenFromMainView == hiddenFlag )
+            return;
+        _bHiddenFromMainView = hiddenFlag;
+        markRenderStateDirty();
     }
 
     bool MeshComponent::isVisibleInCurrentPerson() const
@@ -351,12 +364,18 @@ namespace sw
         const optional<uint32> sectionIndex = ( _mesh != nullptr && _sectionName.empty() == false ) ? _mesh->findSectionIndex( _sectionName ) : nullopt;
         if ( sectionIndex.has_value() == false )
             return true;
-        const MeshPersonVisibility visibility = _mesh->getSections()[*sectionIndex]._personVisibility;
-        if ( visibility == MeshPersonVisibility::ThirdPersonOnly )
-            return _bFirstPersonView == SW_FALSE;
-        if ( visibility == MeshPersonVisibility::FirstPersonOnly )
-            return _bFirstPersonView == SW_TRUE;
-        return true;
+        return _mesh->getSections()[*sectionIndex]._personVisibility != MeshPersonVisibility::FirstPersonOnly || _bFirstPersonView == SW_TRUE;
+    }
+
+    bool MeshComponent::isHiddenFromMainView() const
+    {
+        if ( _bHiddenFromMainView == SW_TRUE )
+            return true;
+        const bool bNoSection = _mesh == nullptr || _sectionName.empty();
+        if ( _bFirstPersonView == SW_FALSE || bNoSection )
+            return false;
+        const optional<uint32> sectionIndex = _mesh->findSectionIndex( _sectionName );
+        return sectionIndex.has_value() && _mesh->getSections()[*sectionIndex]._personVisibility == MeshPersonVisibility::ThirdPersonOnly;
     }
 
     void MeshComponent::notifyMeshFollowers()
@@ -484,6 +503,13 @@ namespace sw
             return; // 같은 인스턴스다 — 뷰는 무엇을 걸었는지 따로 적지 않고 프레임마다 다시 걸어도 된다
         _materialInstance = std::move( instance );
         markRenderStateDirty();
+    }
+
+    MaterialInstance* MeshComponent::getOrCreateMaterialInstance()
+    {
+        if ( _materialInstance == nullptr && _pMaterial != nullptr )
+            setMaterialInstance( MaterialInstance::create( _pMaterial ) );
+        return _materialInstance.get();
     }
 
     void MeshComponent::setSpriteFrame( const float4& uvRect, const float4& tint )
