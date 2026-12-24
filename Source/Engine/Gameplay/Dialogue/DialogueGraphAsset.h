@@ -187,6 +187,8 @@ namespace sw
         bool _bRemember{ false };
         PROPERTY( Tooltip = "Statement node: evidence that contradicts this testimony (empty: none)" )
         hashed_string _evidence{};
+        PROPERTY( Tooltip = "Statement node: id of another statement that contradicts this one (0: none)" )
+        uint32 _conflictNode{ 0 };
         PROPERTY( Min = 1, Tooltip = "Statement node: trust lost when the wrong evidence is presented here" )
         int32 _penalty{ 1 };
         PROPERTY( Tooltip = "Evidence added to the court record when the node is entered (Dialogue and Statement nodes)" )

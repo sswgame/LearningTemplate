@@ -226,8 +226,16 @@ namespace sw
             const bool bStatement  = node._type == DialogueAssetNodeKind::Statement;
             bHasStatement          = bHasStatement || bStatement;
             const bool bHasPresent = findLinkedNodeID( node._id, kPinOffsetPresent ).has_value();
-            if ( bStatement && bHasPresent != ( node._evidence.empty() == false ) )
-                context.addError( "Dialogue.StatementEvidence", "node %# needs both _evidence and a Present link, or neither", node._id );
+            const bool bBreakable  = node._evidence.empty() == false || node._conflictNode != 0;
+            if ( bStatement && bHasPresent != bBreakable )
+                context.addError( "Dialogue.StatementEvidence", "node %# needs both a Present link and _evidence or _conflictNode, or neither", node._id );
+            if ( node._conflictNode != 0 )
+            {
+                const DialogueAssetNode* pConflict = findNode( node._conflictNode );
+                const bool               bPair     = pConflict != nullptr && pConflict != &node && pConflict->_type == DialogueAssetNodeKind::Statement;
+                if ( bStatement == false || bPair == false )
+                    context.addError( "Dialogue.ConflictInvalid", "node %# needs to be a Statement and _conflictNode %# another Statement", node._id, node._conflictNode );
+            }
             if ( node._evidence.empty() == false && findEvidence( node._evidence ) == nullptr )
                 context.addError( "Dialogue.EvidenceMissing", "node %# refers to evidence '%#' which is not in _listEvidence", node._id, node._evidence.c_str() );
             if ( node._grant.empty() == false )

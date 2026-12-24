@@ -630,6 +630,12 @@ msgctxt "I never went back to the shop that night."
 msgid "I never went back to the shop that night."
 msgstr "그날 밤에는 가게에 다시 가지 않았습니다."
 
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "I saw no light in the shop after nine."
+msgid "I saw no light in the shop after nine."
+msgstr "아홉 시 뒤에 가게에 불빛은 없었습니다."
+
 #. Context: TextWidget._text
 #: game/ui/coop_scavenger/hud.ui.xml
 msgctxt "In orbit - Move and Use buy from the terminal, the lever lands"
@@ -689,6 +695,18 @@ msgstr "육포"
 msgctxt "Judge"
 msgid "Judge"
 msgstr "재판장"
+
+#. Context: Dialogue speaker name
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Juror baker"
+msgid "Juror baker"
+msgstr "배심원 빵집 주인"
+
+#. Context: Dialogue speaker name
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "Juror carter"
+msgid "Juror carter"
+msgstr "배심원 마차꾼"
 
 #. Context: TextWidget._text
 #: game/ui/fighting/hud.ui.xml
@@ -1487,6 +1505,12 @@ msgstr "파티가 모두 쓰러졌습니다"
 msgctxt "The party has fallen"
 msgid "The party has fallen"
 msgstr "일행이 쓰러졌습니다"
+
+#. Context: Dialogue line
+#: game/dialogue/court/trial.dialogue.xml
+msgctxt "The shop window was still lit when I passed at eleven."
+msgid "The shop window was still lit when I passed at eleven."
+msgstr "열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다."
 
 #. Context: TextWidget._text
 #: game/ui/classic_jrpg/hud.ui.xml

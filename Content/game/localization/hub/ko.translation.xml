@@ -128,6 +128,7 @@
 		<entry key="I never went back to the shop that night."
 		       text="그날 밤에는 가게에 다시 가지 않았습니다."
 		       sourceHash="327de0c1d4a1c922" />
+		<entry key="I saw no light in the shop after nine." text="아홉 시 뒤에 가게에 불빛은 없었습니다." sourceHash="1b86060a800ba83c" />
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙"
 		       sourceHash="9e4354dbc98adea2" />
@@ -140,6 +141,8 @@
 		<entry key="Items" text="물건" sourceHash="fe386c25c1567ecf" />
 		<entry key="Jerky" text="육포" sourceHash="ca0fd81684cd8df2" />
 		<entry key="Judge" text="재판장" sourceHash="a51fa993501faba4" />
+		<entry key="Juror baker" text="배심원 빵집 주인" sourceHash="4ecd37b7130b52ca" />
+		<entry key="Juror carter" text="배심원 마차꾼" sourceHash="9e4a5b1393522a68" />
 		<entry key="K.O. - you lose the bout" text="K.O. 시합에서 졌습니다" sourceHash="fb3474b00a384899" />
 		<entry key="K.O. - you win the bout" text="K.O. 시합에서 이겼습니다" sourceHash="f24709a43b0f812e" />
 		<entry key="Karts" text="달리는 차" sourceHash="bfe9eadf3ab05f4c" />
@@ -313,6 +316,7 @@
 		<entry key="The marsh is quiet again" text="늪지가 다시 조용해졌습니다" sourceHash="36acea8545555fc5" />
 		<entry key="The party has fainted" text="파티가 모두 쓰러졌습니다" sourceHash="6f1d260f83a6a84b" />
 		<entry key="The party has fallen" text="일행이 쓰러졌습니다" sourceHash="b9e9faeca81d229e" />
+		<entry key="The shop window was still lit when I passed at eleven." text="열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다." sourceHash="4e82c7f93fbcd75d" />
 		<entry key="The trail is safe again" text="길이 다시 안전해졌습니다" sourceHash="ecbbdec92e6e0755" />
 		<entry key="The warden has fallen" text="파수꾼이 쓰러졌습니다" sourceHash="f907141e36178ebd" />
 		<entry key="The witness gives nothing away."

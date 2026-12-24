@@ -544,6 +544,11 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="I saw no light in the shop after nine." source="I saw no light in the shop after nine." context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
 		       source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       context="TextWidget._text">
@@ -592,6 +597,16 @@
 			</origins>
 		</entry>
 		<entry key="Judge" source="Judge" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Juror baker" source="Juror baker" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Juror carter" source="Juror carter" context="Dialogue speaker name">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
@@ -1285,6 +1300,11 @@
 		<entry key="The party has fallen" source="The party has fallen" context="TextWidget._text">
 			<origins>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The shop window was still lit when I passed at eleven." source="The shop window was still lit when I passed at eleven." context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="The trail is safe again" source="The trail is safe again" context="TextWidget._text">
