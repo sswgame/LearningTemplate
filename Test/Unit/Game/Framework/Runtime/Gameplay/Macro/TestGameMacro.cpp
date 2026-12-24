@@ -15,11 +15,12 @@ namespace
     public:
         sw::vector<sw::hashed_string> _listAction{};
         sw::hashed_string             _blocked{};
+        sw::optional<float32>     _targetDistance{};
         float32                   _health{ 1.0f };
 
         sw::optional<float32> getHealthRatio() const override { return _health; }
         sw::optional<float32> getAttribute( const sw::hashed_string& /*attribute*/ ) const override { return 0.0f; }
-        bool                      hasTarget() const override { return false; }
+        sw::optional<float32> getTargetDistance() const override { return _targetDistance; }
         bool                      canPerform( const sw::QuickSlotEntry& action ) const override { return action._entryID != _blocked; }
         bool                      perform( const sw::QuickSlotEntry& action ) override
         {
@@ -138,6 +139,32 @@ SW_TEST_CASE( GameMacroTest, StopsOnLowHealthOrDown )
 }
 
 /**
+ * @brief [GameMacroTest] 대상 · 거리 조건은 대상이 없거나 범위 밖인 단계를 건너뛴다(자동 사냥의 원거리 · 근접)
+ */
+SW_TEST_CASE( GameMacroTest, TargetDistancePicksRangedOrMelee )
+{
+    const sw::GameMacroPolicy policy;
+    sw::GameMacro             macro       = makeCombo( policy );
+    macro._mode                           = sw::GameMacroRunMode::Priority;
+    macro._repeat                         = 0;
+    macro._listStep[0]._minTargetDistance = 2.0f;
+    macro._listStep[1]._maxTargetDistance = 2.0f;
+    FakeMacroSink       sink;
+    sw::GameMacroRunner runner;
+    runner.start( kName );
+
+    runner.advance( sw::GameSeconds{ 0.0f }, macro, policy, sink ); // 대상 없음
+    SW_EXPECT_TRUE( sink._listAction.empty() );
+    sink._targetDistance = 5.0f;
+    runner.advance( sw::GameSeconds{ kLongStep }, macro, policy, sink );
+    sink._targetDistance = 1.0f;
+    runner.advance( sw::GameSeconds{ kLongStep }, macro, policy, sink );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), sink._listAction.size() );
+    SW_EXPECT_TRUE( sink._listAction[0] == kSlash );
+    SW_EXPECT_TRUE( sink._listAction[1] == kBurst );
+}
+
+/**
  * @brief [GameMacroTest] 공유 글은 왕복해도 같고 틀린 글은 거절한다
  */
 SW_TEST_CASE( GameMacroTest, TextRoundTripRejectsBadInput )
@@ -147,6 +174,8 @@ SW_TEST_CASE( GameMacroTest, TextRoundTripRejectsBadInput )
     macro._listStep[0]._attribute    = sw::hashed_string{ "mana" };
     macro._listStep[0]._minAttribute = 10.0f;
     macro._listStep[1]._bNeedsTarget = true;
+    macro._listStep[1]._minTargetDistance = 2.0f;
+    macro._listStep[1]._maxTargetDistance = 8.0f;
 
     const sw::optional<sw::GameMacro> read = sw::GameMacro::fromText( macro.toText() );
     SW_REQUIRE_TRUE( read.has_value() );

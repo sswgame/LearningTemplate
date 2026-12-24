@@ -77,6 +77,24 @@
 					<ArenaAbilityButton _button="Arena.Dash" _inputID="4" />
 				</_listAbilityButton>
 			</ArenaUnitComponent>
+			<QuickSlotComponent _localID="5205000000000000340" _componentName="QuickSlotComponent" _bActive="true" />
+			<GameMacroComponent _localID="5205000000000000341" _componentName="GameMacroComponent" _bActive="true">
+				<_listDefault>
+					<GameMacro _name="autobattle" _mode="Priority" _repeat="0">
+						<_listStep>
+							<GameMacroStep _maxHealthRatio="0.5">
+								<_action _kind="Ability" _entryID="GA_Heal" />
+							</GameMacroStep>
+							<GameMacroStep _bNeedsTarget="true" _minTargetDistance="2">
+								<_action _kind="Ability" _entryID="GA_Fireball" />
+							</GameMacroStep>
+							<GameMacroStep _bNeedsTarget="true" _maxTargetDistance="2">
+								<_action _kind="Ability" _entryID="GA_Melee" />
+							</GameMacroStep>
+						</_listStep>
+					</GameMacro>
+				</_listDefault>
+			</GameMacroComponent>
 			<ArenaDeathSquashComponent _localID="13332575997216625941" _componentName="ArenaDeathSquashComponent"
 			                           _bActive="true"
 			                           _minSquashRatio="0.05" />

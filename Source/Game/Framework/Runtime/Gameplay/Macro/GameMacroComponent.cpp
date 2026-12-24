@@ -23,9 +23,9 @@ namespace sw
         class GameMacroSink : public IGameMacroActionSink
         {
         public:
-            GameMacroSink( GameObject& owner, bool bHasTarget )
+            GameMacroSink( GameObject& owner, const optional<float32>& targetDistance )
                 : _owner{ owner }
-                , _bHasTarget{ bHasTarget ? SW_TRUE : SW_FALSE }
+                , _targetDistance{ targetDistance }
             {
             }
 
@@ -49,7 +49,7 @@ namespace sw
                 return pAbility->getAttributeValue( attribute );
             }
 
-            bool hasTarget() const override { return _bHasTarget == SW_TRUE; }
+            optional<float32> getTargetDistance() const override { return _targetDistance; }
 
             bool canPerform( const QuickSlotEntry& action ) const override
             {
@@ -64,8 +64,8 @@ namespace sw
             }
 
         private:
-            GameObject& _owner;
-            uint8       _bHasTarget : 1;
+            GameObject&       _owner;
+            optional<float32> _targetDistance;
         };
     } // namespace
 
@@ -111,7 +111,7 @@ namespace sw
             _runner.stop();
             return;
         }
-        GameMacroSink sink{ getOwner(), _bHasTarget == SW_TRUE };
+        GameMacroSink sink{ getOwner(), _bHasTarget == SW_TRUE ? optional<float32>{ _targetDistance } : nullopt };
         _runner.advance( GameSeconds{ _pendingSeconds }, *pMacro, _policy, sink );
     }
 

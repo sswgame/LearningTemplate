@@ -52,9 +52,15 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool run( const hashed_string& name );
         FUNCTION( Category = "Macro", Exec )
         void stop() { _runner.stop(); }
-        /** @brief 게임의 조준 · 자동 사냥이 대상 유무를 알립니다. */
+        /** @brief 게임의 조준 · 자동 사냥이 대상 유무와 거리(m, 대상이 없으면 안 쓴다)를 알립니다. */
         FUNCTION( Category = "Macro", Exec )
-        void setHasTarget( bool bHasTarget ) { _bHasTarget = bHasTarget ? SW_TRUE : SW_FALSE; }
+        void setHasTarget( bool bHasTarget, float32 distance )
+        {
+            _bHasTarget     = bHasTarget ? SW_TRUE : SW_FALSE;
+            _targetDistance = bHasTarget ? distance : 0.0f;
+        }
+        /** @brief @p name 매크로가 지금 돌고 있으면 true 입니다(`run` 은 토글이라 켜 두는 쪽이 묻는다). */
+        bool isRunning( const hashed_string& name ) const { return _runner._running == name; }
 
         /** @brief `GameMacro::toText` 의 글을 받아 더합니다(같은 이름은 덮음). 정책에 어긋나면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool importText( const string& text );
@@ -105,6 +111,8 @@ namespace sw
         GameMacroRunner _runner{};
         PROPERTY( RuntimeState )
         uint8 _bHasTarget : 1;
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _targetDistance{ 0.0f };
         PROPERTY( Transient )
         float32 _pendingSeconds;
         PROPERTY( Transient )

@@ -63,6 +63,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Macro/GameMacroComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/Reaction/TagPostProcessComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAvatarComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
@@ -564,6 +565,10 @@ namespace sw
         const uint64 previousTarget = pAssist->getTarget();
         const float2 delta          = pAssist->update( frame, listCandidate );
         pPawn->addControlRotationOffset( delta._x, delta._y );
+        // 매크로(`_bNeedsTarget` · 거리 조건)에 조준 대상을 알린다. 놓으면 false 다.
+        GameMacroComponent* const pMacro = getOwner().getComponent<GameMacroComponent>();
+        if ( pMacro != nullptr )
+            pMacro->setHasTarget( pAssist->hasTarget(), pAssist->getTargetDistance() );
         // 새로 잡거나 넘긴 대상 위에 표시 구를 잠깐 띄운다. 끌어당기지 않는 마우스도 누구를 쥐었는지 보인다.
         if ( pAssist->getTarget() == previousTarget )
             return;

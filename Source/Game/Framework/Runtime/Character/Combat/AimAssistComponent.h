@@ -58,6 +58,8 @@ namespace sw
         bool hasTarget() const { return _selector.hasTarget(); }
         FUNCTION( Watch = "AimAssist.AimError", Tooltip = "Radians between the view and the held target (-1 without a target)" )
         float32 getAimError() const { return _aimError; }
+        /** @brief 쥔 대상까지의 거리(m)입니다. 대상이 있을 때만(`hasTarget`) 뜻이 있습니다 — 매크로의 거리 조건에 씁니다. */
+        float32 getTargetDistance() const { return _targetDistance; }
         /** @brief 겨눌 높이(대상 키의 비율)입니다. 후보의 자리를 낼 때 게임이 씁니다. */
         float32 getTargetHeight() const { return _targetHeight; }
         /** @brief 록온한 대상 위에 띄울 표시입니다(잡거나 넘긴 순간 한 번). 그리기는 게임이 합니다. */
@@ -95,5 +97,7 @@ namespace sw
         LockOnSelector _selector{};
         PROPERTY( Transient )
         float32 _aimError{ -1.0f };
+        PROPERTY( Transient )
+        float32 _targetDistance{ 0.0f };
     };
 } // namespace sw
