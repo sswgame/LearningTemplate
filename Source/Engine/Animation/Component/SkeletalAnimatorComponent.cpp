@@ -266,6 +266,7 @@ namespace sw
         , _animationSet{}
         , _restore{}
         , _mapClip{}
+        , _mapRuntimeClip{}
         , _listClipLoad{}
         , _deferredPlayState{}
         , _deferredPlayBlend{}
@@ -1025,12 +1026,29 @@ namespace sw
         return true;
     }
 
+    void SkeletalAnimatorComponent::setClip( const hashed_string& clipName, shared_ptr<const AnimationClip> clip )
+    {
+        if ( clipName.empty() || clip == nullptr )
+            return;
+        _graphPlayer.stop(); // 플레이어가 옛 클립을 포인터로 쥐고 있을 수 있다
+        SharedAssetRef<AnimationClip> ref{ std::move( clip ) };
+        _mapClip.insert_or_assign( clipName, ref );
+        _mapRuntimeClip.insert_or_assign( clipName, std::move( ref ) );
+        _mapTrackToBone.clear(); // 키가 클립 주소다(`preloadClipFile` 과 같은 까닭)
+    }
+
     bool SkeletalAnimatorComponent::preloadClip( const hashed_string& clipName )
     {
         if ( clipName.empty() )
             return false;
         if ( _mapClip.find( clipName ) != _mapClip.end() )
             return true;
+        const auto itRuntime = _mapRuntimeClip.find( clipName );
+        if ( itRuntime != _mapRuntimeClip.end() )
+        {
+            _mapClip.emplace( clipName, itRuntime->second );
+            return true;
+        }
         if ( _animationSet == nullptr && _animationSetPath.empty() == false )
             refreshAnimationSet(); // 시작 전에 부르는 코드(`play` · `addLayer`)
         const string clipPath = makeClipPath( clipName );
@@ -1807,14 +1825,22 @@ namespace sw
             applyLayer( layer, skeleton, pose, pMask );
         }
 
+        // 겹친 시퀀서 덮어쓰기는 먼저 가중치 비율로 서로 섞고 합(1 까지)만큼 아래 포즈를 덮는다. 하나씩 차례로 덮으면 크로스페이드 가운데에서 아래 포즈가 비친다
+        // (언리얼 · 유니티의 구간 겹침도 가중치를 정규화한다).
+        float32 totalWeight = 0.0f;
         for ( const SequencerOverride& entry : _listSequencerOverride )
         {
             if ( entry._weight <= 0.0f )
                 continue;
             _scratchPose.setToReference( skeleton );
             sampleClipIntoPose( *entry._clip, entry._time, skeleton, _scratchPose, pMask );
-            Pose::blend( pose, _scratchPose, entry._weight, pose );
+            if ( totalWeight <= 0.0f )
+                _scratchLayerPose.setToReference( skeleton );
+            totalWeight += entry._weight;
+            Pose::blend( _scratchLayerPose, _scratchPose, entry._weight / totalWeight, _scratchLayerPose );
         }
+        if ( totalWeight > 0.0f )
+            Pose::blend( pose, _scratchLayerPose, MathUtil::saturate( totalWeight ), pose );
 
         // 모프 타깃 커브 — 이름이 그리는 메시의 모프 타깃과 같은 커브는 그 가중치가 된다(임포트가 glTF weights 채널을 타깃 이름의 커브로 싣는다).
         if ( skeletalMesh.getMorphTargetCount() == 0 )

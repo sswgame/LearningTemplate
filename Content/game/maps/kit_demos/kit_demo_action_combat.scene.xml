@@ -33,6 +33,23 @@
 						                               _mapPath="maps/kit_demos/kit_demo_action_combat"
 						                               _returnMapPath="hub">
 						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
+						<_listCommandMove>
+							<CommandMoveDef _id="strike" _command="1" _startup="1" _active="1" _recovery="15" _damageScale="1">
+								<_listCancelInto>
+									<item>rush</item>
+									<item>awaken</item>
+									<item>swap</item>
+								</_listCancelInto>
+							</CommandMoveDef>
+							<CommandMoveDef _id="rush" _command="f,f+1" _startup="1" _active="1" _recovery="20" _damageScale="2" />
+							<CommandMoveDef _id="awaken" _command="1+2" _effect="Awaken" />
+							<CommandMoveDef _id="swap" _command="3" _effect="SwapWeapon" />
+						</_listCommandMove>
+						<_listWeaponDamageScale>
+							<item>1</item>
+							<item>2</item>
+						</_listWeaponDamageScale>
+						<_awakeningRules _capacity="50" _gainPerHitDealt="25" _gainPerDamageTaken="1" _duration="5" _damageScale="1.5" />
 						<_listEntranceSpawn>
 								<ActionCombatRoomSpawnDef _monsterID="demo_grunt" _position="1.2,0" />
 							</_listEntranceSpawn>
@@ -49,6 +66,7 @@
 					                             _moveAction="Move"
 					                             _attackAction="KitDemo.Attack"
 					                             _dashAction="KitDemo.Dash"
+					                             _swapAction="KitDemo.Switch"
 					                             _playerView="3"
 					                             _spherePrefab="guid:b92426b2b59ef865478a176cc6ad30e7"
 					                             _playerColor="0.2,0.6,1,1"

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  서부 평원 잡화점(prairie 씬 서쪽). 디렉터 `_shopDataPath` · `_shopID` 가 가리킨다.
+  재고의 정본이며 진열대 메시는 남은 수를 그린다. 하루가 지나면 restock 만큼 count 까지 채운다. count 가 없는 진열(이발 · 문신)은 시술이라 끝이 없다.
+-->
+<ShopCatalog>
+	<Shop id="frontier_general" currency="Dollar" buybackLimit="0" restockDays="1">
+		<Stock item="jerky" price="2" count="4" restock="4"/>
+		<Stock item="rifle" price="15" count="2" restock="2"/>
+		<Stock item="duster" price="6" count="2" restock="2"/>
+		<Stock item="stetson" price="4" count="2" restock="2"/>
+		<Stock item="hair_slick" price="3"/>
+		<Stock item="tattoo_eagle" price="5"/>
+	</Shop>
+</ShopCatalog>

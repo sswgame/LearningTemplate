@@ -27,6 +27,12 @@
 	<!-- 조준 — 누르고 있는 동안 카메라 상황 Aim(shooter.cameras.xml)을 켠다. 궤도 시점의 Camera.LookHold 와 같은 버튼이지만 레이어가 달라 겹치지 않는다. -->
 	<action name="Aim" layer="Shooter" trigger="Down">
 		<bind source="Mouse" code="Right"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<!-- 조준 보조(`AimAssistComponent`)의 대상 전환: 왼쪽 · 오른쪽 -->
+	<action name="AimSwitch" layer="Shooter" trigger="Pressed">
+		<axis1d negative="J" positive="L"/>
+		<axis1d source="Gamepad" negative="DPadLeft" positive="DPadRight"/>
 	</action>
 	<!-- 정조준 중 숨 참기 · 영점 한 칸 · 손전등(총 대신 든다) · 투척 · 투척물 고르기 · 엄폐 붙기 -->
 	<action name="HoldBreath" layer="Shooter" trigger="Down">

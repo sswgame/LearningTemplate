@@ -25,6 +25,9 @@ SW_TEST_CASE( ForceFieldTest, ImpulseExpiresAndBodyWindIsOptIn )
     forceField.addRadialImpulse( float3{}, 4.0f, 8.0f );
     forceField.addRadialImpulse( float3{}, 0.0f, 8.0f ); // 반지름 0 은 아무것도 하지 않는다
     SW_EXPECT_EQUAL( 1u, forceField.getImpulseCount() );
+    // 게시한 프레임의 물리 걸음은 읽지 않는다(몫은 다음 update 가 준다)
+    SW_EXPECT_EQUAL( 0.0f, forceField.computeBodySample( float3{ 1.0f, 0.0f, 0.0f } )._acceleration.getLength() );
+    forceField.update( GameSeconds{ 1.0f / 60.0f } );
 
     const PhysicsFieldSample inside = forceField.computeBodySample( float3{ 1.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( inside._acceleration._x > 0.0f );
@@ -78,6 +81,42 @@ SW_TEST_CASE( ForceFieldTest, EffectOnlyImpulseSkipsBodies )
     forceField.addRadialImpulse( float3{}, 4.0f, 8.0f, false );
     SW_EXPECT_EQUAL( 0.0f, forceField.computeBodySample( float3{ 1.0f, 0.0f, 0.0f } )._acceleration.getLength() );
     SW_EXPECT_NEAR( 6.0f, forceField.computeAirVelocity( float3{ 1.0f, 0.0f, 0.0f }, float3{} )._x, 1.0e-4f );
+}
+
+/** @brief [ForceFieldTest] 음수 속도의 충격은 중심으로 당긴다 */
+SW_TEST_CASE( ForceFieldTest, NegativeSpeedPullsInward )
+{
+    GameObjectManager    manager;
+    ForceFieldSubsystem& forceField = manager.getSubsystem<ForceFieldSubsystem>();
+    forceField.addRadialImpulse( float3{}, 4.0f, -8.0f );
+    forceField.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( forceField.computeBodySample( float3{ 1.0f, 0.0f, 0.0f } )._acceleration._x < 0.0f );
+    SW_EXPECT_NEAR( -6.0f, forceField.computeAirVelocity( float3{ 1.0f, 0.0f, 0.0f }, float3{} )._x, 1.0e-4f );
+}
+
+/** @brief [ForceFieldTest] 중력 배율은 덮은 지역 필드에서만 읽고, 상한을 넘을 때 높이도 재서 고른다 */
+SW_TEST_CASE( ForceFieldTest, GravityScaleIsReadInsideAndTallColumnIsKept )
+{
+    GameObjectManager    manager;
+    ForceFieldSubsystem& forceField = manager.getSubsystem<ForceFieldSubsystem>();
+
+    shadermath::VFXForceField column{};
+    column._shape        = SW_VFX_FIELD_SHAPE_CYLINDER;
+    column._halfExtents  = float3{ 1.0f, 20.0f, 1.0f };
+    column._gravityScale = 0.0f;
+    forceField.publishFieldList( 1u, vector<shadermath::VFXForceField>{ column } );
+    SW_EXPECT_EQUAL( 0.0f, forceField.computeGravityScale( float3{ 0.0f, 15.0f, 0.0f } ) );
+    SW_EXPECT_EQUAL( 1.0f, forceField.computeGravityScale( float3{ 3.0f, 0.0f, 0.0f } ) );
+
+    // 기둥 꼭대기 근처 — 옆 12 m 의 작은 상자 여럿보다 덮고 있는 기둥이 가깝다
+    shadermath::VFXForceField box{};
+    box._center      = float3{ 12.0f, 15.0f, 0.0f };
+    box._halfExtents = float3{ 1.0f, 1.0f, 1.0f };
+    forceField.publishFieldList( 2u, vector<shadermath::VFXForceField>( SW_VFX_MAX_FORCE_FIELD, box ) );
+    vector<shadermath::VFXForceField> listCollected;
+    forceField.collectFieldList( float3{ 0.0f, 15.0f, 0.0f }, listCollected );
+    SW_REQUIRE_TRUE( listCollected.size() == SW_VFX_MAX_FORCE_FIELD );
+    SW_EXPECT_EQUAL( 20.0f, listCollected[0]._halfExtents._y );
 }
 
 /** @brief [ForceFieldTest] 게시자마다 필드를 바꿔 싣고, 상한을 넘으면 가까운 것부터 담는다 */

@@ -5,6 +5,8 @@
 <StatCatalog>
 	<Stat id="enemies_killed" kind="Counter" name="Enemies Killed" max="1000000"/>
 	<Stat id="best_wave" kind="Max" name="Best Wave"/>
+	<!-- 캐릭터 성장의 연계 기술이 읽는 계정 기록(CharacterGrowthComponent._linkRecord) -->
+	<Stat id="link_walker" kind="Max" name="Walker Level"/>
 	<Achievement id="first_blood" name="First Blood" description="Defeat one enemy" icon="guid:d6d9d61d89b628e65cb1da67c0252987" rewardItem="potion_health">
 		<Condition statID="enemies_killed" threshold="1"/>
 	</Achievement>

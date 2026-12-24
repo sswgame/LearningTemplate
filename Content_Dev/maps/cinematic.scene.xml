@@ -43,6 +43,7 @@
 							<SequenceBindingSlot _binding="1" _object="3" />
 							<SequenceBindingSlot _binding="2" _object="4" />
 							<SequenceBindingSlot _binding="3" _object="10" />
+							<SequenceBindingSlot _binding="4" _object="11" />
 						</_listBinding>
 					</SequencePlayerComponent>
 					<CinematicCameraComponent _localID="9401995068095844899" _localPlayerIndex="0" />
@@ -84,6 +85,14 @@
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,1" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:8d5a84b9050b8cadf1d06d0d49363c85" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Idle_Combat" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonMinion" _seed="0" _bMergeParts="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 그려지지 않는 표지: 프로퍼티 트랙(Marker Rise)이 높이를 옮긴다 -->
+		<entity id="11" name="Marker">
+			<GameObject _schemaVersion="0" _name="Marker" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,-5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
 		</entity>

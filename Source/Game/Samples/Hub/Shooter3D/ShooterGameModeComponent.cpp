@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
+#include "Core/Math/Ray.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/FormatDesc.h"
@@ -25,6 +26,7 @@
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
@@ -64,6 +66,26 @@ namespace sw
             // 플레이어 통계 id 다(`game/data/hub/hub.stats.xml`).
             static constexpr const utf8* kStatEnemiesKilled = "enemies_killed";
             static constexpr const utf8* kStatBestWave      = "best_wave";
+
+            /** @brief 눈에서 점까지 막는 상자가 없으면 true 입니다(시야). */
+            static bool isVisible( const float3& eye, const float3& point, const vector<ShooterArenaBox>& listBox )
+            {
+                const float3  toPoint  = point - eye;
+                const float32 distance = toPoint.getLength();
+                if ( distance <= MathUtil::kLooseEpsilon )
+                    return true;
+                Ray ray;
+                ray._origin    = eye;
+                ray._direction = toPoint * ( 1.0f / distance );
+                for ( const ShooterArenaBox& box : listBox )
+                {
+                    float32 hitDistance = 0.0f;
+                    float3  normal{};
+                    if ( box.intersectRay( ray, distance, hitDistance, normal ) && hitDistance < distance )
+                        return false;
+                }
+                return true;
+            }
 
             /** @brief 원(XZ) 가운데에서 가장 가까운 상자 위 점입니다. */
             static float3 closestPointXz( const float3& point, const float3& boxMin, const float3& boxMax )
@@ -943,6 +965,18 @@ namespace sw
             const bool bPending = VectorUtil::findBy<&ShooterReplicatedEnemy::_netObjectID>( _listPendingReplica, sample._netObjectID ) != nullptr;
             if ( bSpawned == false && bPending == false )
                 _listPendingReplica.push_back( sample );
+        }
+    }
+
+    void ShooterGameModeComponent::collectAimCandidates( const float3& eye, float32 heightFraction, vector<LockOnCandidate>& outListCandidate ) const
+    {
+        outListCandidate.clear();
+        outListCandidate.reserve( _listEnemyView.size() );
+        for ( const ShooterEnemyView& view : _listEnemyView )
+        {
+            const float3 point    = view.computeAimPoint( heightFraction );
+            const bool   bVisible = ShooterGameModeComponentInternal::isVisible( eye, point, _listBox );
+            outListCandidate.push_back( LockOnCandidate{ point, view._object.value(), 0.0f, bVisible ? SW_TRUE : SW_FALSE } );
         }
     }
 

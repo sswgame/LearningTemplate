@@ -36,16 +36,22 @@
 	<DevCommand line="strike.attack Player" expect="Failed"/>
 
 	<!-- ⑶ 먹이 -->
-	<DevCommand line="taming.feed Wolf Player"/>
-	<Expect watch="Taming.Loyalty" target="Wolf" equals="60"/>
+	<!-- 플레이어 입력(의도 버튼)도 같은 판정을 탄다 -->
+	<Intent pawn="Player" buttons="Taming.Feed" frames="2"/>
+	<WaitUntil watch="Taming.Loyalty" target="Wolf" equals="60" timeoutFrames="30"/>
 
 	<!-- ⑷ 싸우고 따라온다 -->
 	<WaitUntil watch="Ability.Attribute" target="Bandit" key="Health" equals="0" timeoutFrames="600"/>
 	<WaitUntil watch="Object.DistanceTo" target="Wolf" key="Player" atMost="3.2" timeoutFrames="600"/>
 
+	<!-- 명령: 길든 직후는 공격(Attack)이고 한 번 바꾸면 대기(Wait), 보관 · 소환 · 세이브에 남는다 -->
+	<Expect watch="Taming.Order" target="Wolf" is="Attack"/>
+	<Intent pawn="Player" buttons="Taming.Order" frames="2"/>
+	<WaitUntil watch="Taming.Order" target="Wolf" is="Wait" timeoutFrames="30"/>
+
 	<!-- ⑸ 보관함 왕복 -->
-	<DevCommand line="taming.store Player Wolf"/>
-	<WaitUntil watch="Object.Exists" target="Wolf" equals="0" timeoutFrames="10"/>
+	<Intent pawn="Player" buttons="Taming.Store" frames="2"/>
+	<WaitUntil watch="Object.Exists" target="Wolf" equals="0" timeoutFrames="30"/>
 	<Expect watch="Taming.StoredCount" target="Player" equals="1"/>
 	<Store watch="Save.Written" as="writtenStored"/>
 	<DevCommand line="game.save empty/taming"/>
@@ -65,6 +71,7 @@
 	<Expect watch="Taming.Tamed" target="Summoned" equals="1"/>
 	<Expect watch="Taming.Affinity" target="Summoned" equals="25"/>
 	<Expect watch="Taming.Loyalty" target="Summoned" equals="60"/>
+	<Expect watch="Taming.Order" target="Summoned" is="Wait"/>
 	<WaitUntil watch="Ability.Attribute" target="Summoned" key="Health" equals="10" timeoutFrames="60"/>
 	<WaitUntil watch="Taming.Driven" target="Summoned" equals="1" timeoutFrames="60"/>
 	<Store watch="Save.Written" as="writtenWorld"/>

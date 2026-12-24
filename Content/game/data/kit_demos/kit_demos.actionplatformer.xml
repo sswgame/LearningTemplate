@@ -6,6 +6,10 @@
 <ActionPlatformer>
   <!-- 몸의 움직임 규칙(PlatformerSettings) — 모든 칸이 필수다. 시간은 초, 거리는 타일 -->
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
+  <!-- 갈고리 지점이 없어도 벽 타일 겉면에 건다(지점이 있으면 지점이 먼저다) -->
+  <Body grappleAnySurface="true" grappleReelSpeed="9" wallRunSpeed="7" wallRunTime="0.6"/>
+  <!-- 사슬 팔(maps/kitdemo_hook): 눈앞 7 m 의 적 · 적 탄에 걸어 끌어오고, 놓으면 던진다. 건 채 공격은 돌진 베기, 쥔 동안 · V 를 누른 동안 세상이 느려진다 -->
+  <Hook range="7" pullSpeed="18" holdDistance="0.9" throwSpeed="18" throwRange="8" throwDamage="1" dashDamage="3" aimScale="0.35" aimTime="1.5" aimRecover="0.5"/>
 	<Grading time="1" hits="1" collect="1">
 		<Grade id="S" min="90"/>
 		<Grade id="A" min="70"/>
@@ -41,6 +45,15 @@
 		<State id="strike" attack="true" frames="30" next="recover"/>
 		<State id="recover" frames="60" next="charge"/>
 	</Pattern>
+	<!-- 보스: 체력이 절반 이하로 내려가면 다가오며 두 발씩 쏘는 단계로 바뀐다 -->
+	<Pattern id="warden" start="watch">
+		<State id="watch" near="10" onNear="aim"/>
+		<State id="aim" frames="60" next="fire"/>
+		<State id="fire" fire="true" fireSpeed="6" frames="180" next="aim"/>
+		<State id="rage" moveX="0.3" frames="30" next="burst"/>
+		<State id="burst" fire="true" fireSpeed="9" frames="40" next="rage"/>
+		<Phase below="0.5" start="rage"/>
+	</Pattern>
 	<Stage id="combat-1" name="Combat Run" parTime="120" lives="3" hitTolerance="5">
 		<Respawn>
 			<Policy kind="NearestSpawnPoint"/>
@@ -54,4 +67,60 @@
 			<Policy kind="NearestSpawnPoint"/>
 		</Respawn>
 	</Stage>
+	<!-- 갈림길 판: 방 셋(전투 · 정예 · 보스), 판마다 콤보 · 주문 하나씩, 방마다 금화 -->
+	<Stage id="rogue-1" name="Descent" parTime="120" lives="1" hitTolerance="10">
+		<Respawn>
+			<Policy kind="LastCheckpoint"/>
+		</Respawn>
+	</Stage>
+	<Spell id="bolt" name="Spark Bolt" kind="Bolt" damage="2" mana="1" range="24"/>
+	<Spell id="nova" name="Ring Burst" kind="Nova" damage="2" mana="1" range="24"/>
+	<Room id="hall" kind="Battle" startX="1.5" startY="1.6">
+		<Row tiles="........................"/>
+		<Row tiles="#......................#"/>
+		<Row tiles="#......................#"/>
+		<Row tiles="########################"/>
+		<Enemy pattern="dummy" x="8" y="1.45" health="2"/>
+		<Enemy pattern="dummy" x="12" y="1.45" health="2"/>
+	</Room>
+	<Room id="vault" kind="Elite" startX="1.5" startY="1.6">
+		<Row tiles="........................"/>
+		<Row tiles="#.........----.........#"/>
+		<Row tiles="#......................#"/>
+		<Row tiles="########################"/>
+		<Enemy pattern="dummy" x="9" y="1.45" health="4"/>
+		<Enemy pattern="dummy" x="14" y="1.45" health="2"/>
+	</Room>
+	<Room id="throne" kind="Boss" startX="1.5" startY="1.6" cutscene="warden_wakes">
+		<Row tiles="........................"/>
+		<Row tiles="#......................#"/>
+		<Row tiles="#......................#"/>
+		<Row tiles="########################"/>
+		<Enemy pattern="warden" x="18" y="1.45" health="6"/>
+	</Room>
+	<!-- 도트 컷신: 보스 방에 들어서면 두 장을 보인다(공격 키로 건너뛴다) -->
+	<Cutscene id="warden_wakes">
+		<Ink key="k" color="0.25,0.22,0.3,1"/>
+		<Ink key="r" color="0.95,0.25,0.2,1"/>
+		<Panel text="Something stirs below." time="1.5">
+			<Row tiles="....kkkkkk...."/>
+			<Row tiles="..kkkkkkkkkk.."/>
+			<Row tiles=".kkkkkkkkkkkk."/>
+			<Row tiles=".kkkkkkkkkkkk."/>
+			<Row tiles="kkkkkkkkkkkkkk"/>
+		</Panel>
+		<Panel text="The Warden opens its eyes." time="3">
+			<Row tiles="....kkkkkk...."/>
+			<Row tiles="..kkkkkkkkkk.."/>
+			<Row tiles=".kkrrkkkkrrkk."/>
+			<Row tiles=".kkkkkkkkkkkk."/>
+			<Row tiles="kkkkkkkkkkkkkk"/>
+		</Panel>
+	</Cutscene>
+	<Rogue id="descent" combos="slash,spear" spells="bolt,nova" health="12" mana="10" manaPerKill="1" gold="10" floors="3" columns="3" paths="3">
+		<Node kind="Battle" weight="2"/>
+		<Node kind="Elite" weight="1" minFloor="1"/>
+		<Floor index="0" kind="Battle"/>
+		<Floor index="-1" kind="Boss"/>
+	</Rogue>
 </ActionPlatformer>

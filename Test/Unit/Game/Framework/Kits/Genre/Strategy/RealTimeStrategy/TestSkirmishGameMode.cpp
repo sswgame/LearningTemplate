@@ -21,6 +21,7 @@ SW_TEST_CASE( SkirmishGameModeTest, AutoPlayRuleOverridesTheScene )
     GameObjectManager                manager;
     SkirmishGameModeComponent* const pMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SkirmishGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pMode );
+    SW_EXPECT_TRUE( pMode->isAutoPlayOn( true ) ); // 플레이어가 켠 자동 모드(자동 사냥 · 자동 계획)는 씬 값이 꺼져 있어도 켜진다
     test::ReflectedFieldRead::write( *pMode, "_bAutoPlay", true );
     SW_EXPECT_TRUE( pMode->isAutoPlayOn() ); // 선언이 없으면 씬 값 그대로다
 
@@ -33,6 +34,7 @@ SW_TEST_CASE( SkirmishGameModeTest, AutoPlayRuleOverridesTheScene )
     SW_EXPECT_TRUE( pMode->isAutoPlayOn() );
     SW_EXPECT_TRUE( pRules->setRule( hashed_string( "auto_play" ), 0 ) );
     SW_EXPECT_FALSE( pMode->isAutoPlayOn() );
+    SW_EXPECT_FALSE( pMode->isAutoPlayOn( true ) ); // 규칙은 플레이어가 켠 자동 모드도 누른다
 }
 
 /** @brief [SkirmishGameModeTest] 디렉터가 하나면 그것이고, 둘이면 등록 순서로 첫 것을 고르지 않고 오류와 nullptr 이다 */

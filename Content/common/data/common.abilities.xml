@@ -466,6 +466,17 @@
     <Modifier attribute="AttackPower" op="Add" magnitude="3"/>
   </AbilityEffect>
 
+  <!-- 동료와 친해져야 열리는 협동 기술: 편성 정의의 _coopWhen 이 참인 동안 주인이 반격 어빌리티를 얻는다. -->
+  <AbilityEffect id="GE_SquireBond" durationPolicy="HasDuration" duration="1" stacking="AggregateByTarget" stackLimit="1" refreshOnStack="true">
+    <GrantAbility id="GA_SquireGuard"/>
+  </AbilityEffect>
+  <Ability id="GA_SquireGuard" class="ApplyEffects">
+    <AbilityTag tag="Ability.Passive.SquireGuard"/>
+    <TriggerTag tag="Event.Hit"/>
+    <BlockedTag tag="State.Dead"/>
+    <Param name="targetEffect" text="GE_Thorns"/>
+  </Ability>
+
   <AbilitySet id="ArenaPet">
     <AttributeSet class="Combat">
       <Attribute name="Health" base="30"/>
@@ -497,6 +508,11 @@
     <Modifier attribute="MaxHealth" op="Add" magnitude="0" table="0,20,40,70"/>
   </AbilityEffect>
   <AbilityEffect id="GE_HeroStrength" durationPolicy="Infinite">
+    <Modifier attribute="AttackPower" op="Add" magnitude="0" perLevel="2"/>
+  </AbilityEffect>
+
+  <!-- 연계 기술 — 계정의 Walker 기록(link_walker)에서 다른 캐릭터(Villager)가 받는다. 이펙트 레벨 = 연계 레벨 + 1 -->
+  <AbilityEffect id="GE_WalkerLink" durationPolicy="Infinite">
     <Modifier attribute="AttackPower" op="Add" magnitude="0" perLevel="2"/>
   </AbilityEffect>
 

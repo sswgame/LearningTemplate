@@ -103,6 +103,18 @@ namespace sw
         return _listUnitLook.data()[lookIndex];
     }
 
+    SRGBColor RTSBattlefieldViewComponent::computeUnitTint( const RTSUnit& unit, bool bSelected ) const
+    {
+        return computeCategoryTint( RTSBattlefieldViewComponentInternal::computeLookCategory( unit ), bSelected );
+    }
+
+    SRGBColor RTSBattlefieldViewComponent::computeCategoryTint( int32 category, bool bSelected ) const
+    {
+        using Internal                                                       = RTSBattlefieldViewComponentInternal;
+        const SRGBColor* const arrCategoryColor[Internal::kUnitLookCategory] = { &_playerZeroColor, &_playerOneColor, &_neutralColor, &_mineralColor, &_gasColor };
+        return Internal::computeLookColor( *arrCategoryColor[category], bSelected );
+    }
+
     void RTSBattlefieldViewComponent::updateViews( GameObjectManager& manager, const RTSGameModeComponent& director )
     {
         if ( _bModelsChecked == SW_FALSE )
@@ -238,12 +250,11 @@ namespace sw
     {
         using Internal = RTSBattlefieldViewComponentInternal;
         _listUnitLook.assign( static_cast<size_t>( Internal::kUnitLookCategory ) * 2, nullptr );
-        const SRGBColor arrCategoryColor[Internal::kUnitLookCategory] = { _playerZeroColor, _playerOneColor, _neutralColor, _mineralColor, _gasColor };
         for ( int32 category = 0; category < Internal::kUnitLookCategory; ++category )
         {
             for ( int32 selected = 0; selected < 2; ++selected )
             {
-                _listUnitLook[static_cast<size_t>( category * 2 + selected )] = _tintCache.acquire( pMaterial, Internal::computeLookColor( arrCategoryColor[category], selected == 1 ) );
+                _listUnitLook[static_cast<size_t>( category * 2 + selected )] = _tintCache.acquire( pMaterial, computeCategoryTint( category, selected == 1 ) );
             }
         }
     }

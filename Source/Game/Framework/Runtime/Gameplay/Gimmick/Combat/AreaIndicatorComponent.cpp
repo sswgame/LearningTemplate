@@ -37,14 +37,14 @@ namespace sw
         const bool    bInRing  = _innerRadius <= distance && distance <= _radius;
         if ( bInRing == false || _kind == AreaShapeKind::Circle )
             return bInRing;
-        return MathUtil::abs( MathUtil::atan2( x, z ) ) <= MathUtil::toRadian( _halfAngle );
+        return MathUtil::abs( MathUtil::atan2( x, z ) ) <= _halfAngle.radians();
     }
 
     float2 AreaShape::computePoint( float32 u, float32 v ) const
     {
         if ( _kind == AreaShapeKind::Line )
             return float2{ ( u - 0.5f ) * _width, v * _radius };
-        const float32 halfAngle = _kind == AreaShapeKind::Circle ? MathUtil::kPi : MathUtil::toRadian( _halfAngle );
+        const float32 halfAngle = _kind == AreaShapeKind::Circle ? MathUtil::kPi : _halfAngle.radians();
         const float32 angle     = ( u * 2.0f - 1.0f ) * halfAngle;
         const float32 distance  = _innerRadius + ( _radius - _innerRadius ) * v;
         return float2{ MathUtil::sin( angle ) * distance, MathUtil::cos( angle ) * distance };

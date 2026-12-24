@@ -133,7 +133,7 @@ export async function generateAccessors(host: Host, uri: string, position: Posit
 }
 
 /** 첫 public 구역의 끝(다음 접근 지정자 줄 앞). public 이 없으면 클래스 끝에 `public:` 과 함께. */
-function publicInsertPoint(model: ClassModel): { offset: number; needsLabel: boolean } {
+export function publicInsertPoint(model: Pick<ClassModel, 'document' | 'symbol'>): { offset: number; needsLabel: boolean } {
     const { document, symbol } = model;
     const masked = maskCode(document.text);
     const start = document.lines.offsetAt(symbol.range.start);

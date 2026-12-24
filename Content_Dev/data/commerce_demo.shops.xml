@@ -2,6 +2,8 @@
 <!-- 진열대 상점 시연(maps/commerce_demo). 네 가지 가운데 셋을 날마다 바꿔 진열한다(첫날은 망토가 없고 다음 날은 투구가 없다). 투구는 돈 대신 포션 하나로 바꾼다. -->
 <ShopCatalog>
   <Shop id="shelf" currency="Gold" buybackLimit="0" restockDays="1" rotationSize="3" rotationDays="1">
+    <!-- 점원과 친해지면(Regular) 반값이다 -->
+    <Discount requires="reputationTier(npc.merchant) >= 1" multiplier="0.5"/>
     <Stock item="potion_health" price="20" count="3" restock="3"/>
     <Stock item="boots_low" price="30" count="1"/>
     <Stock item="cape_rogue" price="10" count="1"/>

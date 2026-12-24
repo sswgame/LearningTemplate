@@ -11,6 +11,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/StorageVault.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -109,6 +111,39 @@ SW_TEST_CASE( CommerceTest, BarterBelowSellValueClosesShop )
     SW_EXPECT_LOG( "Shop.StockBelowSellPrice" );
     sw::ShopManager shop{ shops, fixture._items };
     SW_EXPECT_TRUE( shop.findRuntime( CommerceFixture::name( "leak" ) ) == nullptr );
+}
+
+/** @brief [CommerceTest] 할인은 조건(점원 호감 단계)이 맞을 때만 걸리고, 가장 싼 할인으로도 되파는 값보다 싸게 파는 가게는 열지 않는다. */
+SW_TEST_CASE( CommerceTest, TierDiscountAppliesOnlyWhenTheConditionHolds )
+{
+    CommerceFixture fixture;
+    sw::ShopCatalog shops;
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="regular" buybackLimit="0">
+  <Discount requires="reputationTier(npc.merchant) >= 1" multiplier="0.75"/>
+  <Stock item="potion" price="20"/>
+</Shop></ShopCatalog>)",
+                                                 "CommerceTest" ) );
+    sw::ReputationCatalog friendship;
+    SW_REQUIRE_TRUE( friendship.loadFromDetachedText( R"(<ReputationCatalog><Faction id="npc.merchant"><Tier name="Stranger" min="0"/><Tier name="Regular" min="10"/></Faction></ReputationCatalog>)", "CommerceTest" ) );
+    sw::ReputationState reputation{ friendship };
+    sw::GameplayContext context;
+    context.set<sw::ReputationSlot>( &reputation );
+    sw::ShopManager shop{ shops, fixture._items };
+    shop.setConditionContext( &context );
+    const auto regular = CommerceFixture::name( "regular" );
+    const auto potion  = CommerceFixture::name( "potion" );
+
+    SW_EXPECT_EQUAL( 20, shop.computeBuyPrice( regular, potion ).value() );
+    SW_EXPECT_EQUAL( 10, reputation.changeValue( CommerceFixture::name( "npc.merchant" ), 10 ) );
+    SW_EXPECT_EQUAL( 15, shop.computeBuyPrice( regular, potion ).value() );
+
+    // 되파는 값(20 × 0.5 = 10)보다 싸지는 할인은 조건이 안 맞아도 가게를 열지 않는다
+    sw::ShopCatalog cheap;
+    SW_REQUIRE_TRUE( cheap.loadFromDetachedText( R"(<ShopCatalog><Shop id="leak" buybackLimit="0"><Discount requires="reputationTier(npc.merchant) >= 1" multiplier="0.25"/><Stock item="potion" price="20"/></Shop></ShopCatalog>)",
+                                                   "CommerceTest" ) );
+    SW_EXPECT_LOG( "Shop.StockBelowSellPrice" );
+    sw::ShopManager closed{ cheap, fixture._items };
+    SW_EXPECT_TRUE( closed.findRuntime( CommerceFixture::name( "leak" ) ) == nullptr );
 }
 
 SW_TEST_CASE( CommerceTest, RotationIsDeterministicAndSurvivesState )

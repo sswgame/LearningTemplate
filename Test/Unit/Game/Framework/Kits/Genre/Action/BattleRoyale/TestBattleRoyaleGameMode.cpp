@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestBattleRoyaleGameMode )
@@ -291,6 +292,28 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DropThenZoneEndsTheMatch )
     SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
     SW_EXPECT_TRUE( test._pGameMode->findRemaining().value() <= 1 );
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "BattleRoyaleZoneRevealed" ) ); // 단계가 하나인 구역이다
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 죽은 뒤 카메라는 다른 사람을 따르고, 쓰기를 누르면 다음 사람으로 넘어간다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, DeadPlayerUsePicksTheNextPerson )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open() );
+    test::reflectedField<int32>( *test._pGameMode, "_squadCount" ) = 3; // 죽은 뒤 볼 사람이 둘
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( BattleRoyaleGameModeComponent::kPlayer, test._pGameMode->getCameraPerson() );
+    BattleRoyaleMatch& match = test::reflectedField<sw::optional<BattleRoyaleMatch>>( *test._pGameMode, "_match" ).value();
+    (void)match.applyDamage( BattleRoyaleGameModeComponent::kPlayer, 1, 1000.0f, BattleRoyaleHitZone::Limb );
+
+    const int32 first = test._pGameMode->getCameraPerson();
+    SW_EXPECT_TRUE( first != BattleRoyaleGameModeComponent::kPlayer );
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( float2{ 0.0f, 0.0f }, false, false, true ) );
+    const int32 second = test._pGameMode->getCameraPerson();
+    SW_EXPECT_TRUE( second != first );
+    SW_EXPECT_TRUE( second != BattleRoyaleGameModeComponent::kPlayer );
     test._manager.endPlay();
 }
 

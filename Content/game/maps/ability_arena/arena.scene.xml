@@ -6416,6 +6416,12 @@
 							<entry key="Pet">1,0.85,0.3,1</entry>
 						</_arrUnitTint>
 					</ArenaViewComponent>
+					<AutoHuntComponent _localID="5205000000000000334" _componentName="AutoHuntComponent"
+					                   _bActive="true"
+					                   _toggleAction="AutoHunt.Toggle"
+					                   _leashRadius="14"
+					                   _pickupReach="1"
+					                   _manualMoveThreshold="0.2" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -6438,13 +6444,13 @@
 			<GameObject _schemaVersion="0" _name="ArenaPlayerState" _bActive="true">
 				<_listComponent>
 					<PlayerStateComponent _localID="5205000000000000001" _componentName="PlayerStateComponent" _bActive="true" />
-					<ReputationComponent _localID="5205000000000000002" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true" />
+					<ReputationComponent _localID="5205000000000000002" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true" _catalogPath="guid:c41e8b07d29a4f6395a2d7e14b0f8c36" />
 					<InventoryComponent _localID="5205000000000000003" _componentName="InventoryComponent" _bActive="true" _openSlotCount="8" />
 					<PartyComponent _localID="5205000000000000004" _componentName="PartyComponent" _bActive="true" _maxActive="1">
 						<_listDefinition>
-							<PartyMemberDef _id="squire" _kind="Companion" _bodyPrefab="guid:7262203d847d4544a9d60decb5d7dc7d" _aiPrefab="guid:3dbf27443b474a279f0231f0ce2b8345" />
+							<PartyMemberDef _id="squire" _kind="Companion" _bodyPrefab="guid:7262203d847d4544a9d60decb5d7dc7d" _aiPrefab="guid:3dbf27443b474a279f0231f0ce2b8345" _coopWhen="reputationTier(squire) >= 1" _coopEffect="GE_SquireBond" />
 							<PartyMemberDef _id="pup" _kind="Pet" _bodyPrefab="guid:aa5e1123718e4815981aeed218427b6b" _aiPrefab="guid:7872c68b509a4256bf2c95c81b81a6bf" _buffEffect="GE_PetCheer" />
-							<PartyMemberDef _id="veteran" _kind="Companion" _recruitWhen="reputation(arena) >= 100" _bodyPrefab="guid:7262203d847d4544a9d60decb5d7dc7d" _aiPrefab="guid:3dbf27443b474a279f0231f0ce2b8345" />
+							<PartyMemberDef _id="veteran" _kind="Companion" _recruitWhen="reputationTier(squire) >= 1" _bodyPrefab="guid:7262203d847d4544a9d60decb5d7dc7d" _aiPrefab="guid:3dbf27443b474a279f0231f0ce2b8345" />
 						</_listDefinition>
 					</PartyComponent>
 				</_listComponent>

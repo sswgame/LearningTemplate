@@ -16,6 +16,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
+#include "Game/Framework/Runtime/Gameplay/Law/CustodyState.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawState.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 
@@ -72,6 +73,7 @@ namespace sw
     class ReputationState;
     class Wallet;
     class WeatherState;
+    class WesternStore;
     class WorldClock;
 
     /** @brief 플레이어가 세상에 하는 일 하나의 종류입니다(씬의 `WesternDeedComponent` 가 데이터로 고른다). */
@@ -88,6 +90,14 @@ namespace sw
         ChangeClothes,  ///< 갈아입는다(`_id` 는 `<Clothing>`). 변장이라 수배가 빨리 식는다
         SellCarcasses,  ///< 가진 사체를 통째로 정육점에 판다(썩은 사체는 값이 없다). 가죽을 벗긴 사체는 가죽 가방으로 옮겨져 사체에서 빠지므로 여기서는 벗기지 않은 사체만 판다
         SilenceWitness, ///< 이 자리의 목격자를 위협해 입을 막는다(`_id` 는 그 값을 치르는 `<Honor><Action>`). 아직 신고 전인 그 목격자의 신고가 지워진다
+        Surrender,      ///< 이 지역 법에 항복한다(현상금이 형기로 바뀌고 갇힌다). 갇힌 동안에는 아래 셋과 `Eat` 만 된다
+        ServeSentence,  ///< 남은 형기를 채운다(시계를 그만큼 건너뛴다)
+        PayBail,        ///< 보석금을 내고 나온다
+        Escape,         ///< 탈옥한다(지역의 `escapeCrime` 이 신고된다)
+        PickGoods,      ///< 진열대에서 하나를 집는다(`_id` 는 가게가 파는 `<Item>`). 여기부터의 가게 행동은 `WesternStore` 가 한다
+        ReturnGoods,    ///< 집은 것을 모두 제자리에 둔다
+        Checkout,       ///< 계산대에서 바구니를 치른다
+        Cargo,          ///< 든 짐을 말에 싣거나, 든 것이 없으면 내린다
     };
 } // namespace sw
 
@@ -103,6 +113,7 @@ namespace sw
         uint64          _targetID{ 0 }; ///< 행동이 겨누는 목격자의 오브젝트 id(`SilenceWitness`)
         int32           _hitCount{ 1 };
         WesternDeedKind _kind{ WesternDeedKind::HonorAction };
+        uint8           _bAlarm{ SW_FALSE }; ///< 경보가 울리는 범죄(목격자가 없어도 곧바로 신고된다)
     };
 } // namespace sw
 
@@ -111,7 +122,7 @@ namespace sw
     /**
      * @class WesternOutlaw
      * @brief 게임 디렉터가 하나 가지는 보통 클래스입니다(세이브는 디렉터가 `writeState` 로 싣는다). 지갑 · 평판 · 시계 · 플래그 · 날씨는 빌려 씁니다(필수 — 참조). 전리품 표 · 가방은 동물 정의가 켠다(`loot` 를 적은 동물이 있으면 있어야 한다).
-     * @details 시간은 빌린 시계로 잰다 — `update` 가 지난번 뒤로 흐른 게임 시간과 넘은 날을 구해 생존 · 사체 · 현상금에 넘긴다. 잠과 빨리 감기(`AdvanceGameTime`)도 같은 길로 닿는다.
+     * @details 시간은 빌린 시계로 잰다 — `update` 가 지난번 뒤로 흐른 게임 시간과 넘은 날을 구해 생존 · 사체 · 현상금에 넘긴다. 잠과 빨리 감기(`AdvanceGameTime`)도 같은 길로 닿고, 형기도 시계를 넘겨 같은 길로 흐른다(그 몫만 코어에서 뺀다).
      *          돈의 단위는 카탈로그의 통화 하나다. 가죽 값(`WesternCarcass`)은 센트이므로 팔 때 달러로 내리고 남은 센트는 다음 판매로 넘긴다. 명예 단계의 할인 비율은 파는 값에 웃돈으로 얹는다.
      *          레드 데드 리뎀션 2 의 명예 · 현상금 · 코어 흐름을 따랐다(기억에 의존한 비교).
      */
@@ -141,23 +152,38 @@ namespace sw
          * @details 프레임 시간은 씬의 세계 시계(`SceneTimeClocks`) 배속이 이미 곱해진 값이다. 데드아이의 느려짐도 그 배율로 닿으므로 시계 배율을 따로 바꾸지 않는다.
          */
         void update( GameSeconds frameTime, bool bMounted = false );
-        /** @brief 행동을 규칙에 넘깁니다. @p listCandidate 는 범죄를 볼 수 있는 후보입니다. 받아들였으면 true 입니다(모르는 id · 벗길 사체 없음 · 낼 현상금 없음 · 돈 모자람은 false). */
-        [[nodiscard]] bool commitDeed( const WesternDeed& deed, const vector<LawWitness>& listCandidate );
+        /**
+         * @brief 행동을 규칙에 넘깁니다. @p listCandidate 는 범죄를 볼 수 있는 후보입니다. 받아들였으면 true 입니다(모르는 id · 벗길 사체 없음 · 낼 현상금 없음 · 돈 모자람은 false).
+         * @details 가게 행동은 @p pStore 가 하며 없으면 거절한다. 갇힌 동안의 제한은 가게 행동까지 여기 한 곳에서 건다.
+         */
+        [[nodiscard]] bool commitDeed( const WesternDeed& deed, const vector<LawWitness>& listCandidate, WesternStore* pStore = nullptr );
         /** @brief 법이 지금 플레이어를 보는지 알립니다(보는 동안 수배가 식지 않는다). 후보 가운데 보안관이 플레이어 자리 @p position 을 보면 그렇습니다. */
         void updateSeenByLaw( const float3& position, const vector<LawWitness>& listCandidate );
+        /** @brief 지난번에 부른 뒤 법이 플레이어(의 범죄)를 확인한 자리를 꺼냅니다 — 누가 본 범죄 · 경보가 울린 범죄 · 탈옥의 자리와 보안관이 본 자리. 없으면 비어 있습니다. */
+        optional<float3> takeSighting()
+        {
+            const optional<float3> sighting = _sighting;
+            _sighting.reset();
+            return sighting;
+        }
 
-        int32                  getHonorValue() const { return _honor.getValue(); }
-        hashed_string          getHonorTierName() const { return _honor.getTierName(); }
-        int32                  getBounty() const { return _law.getBounty( _regionID ); }
-        int32                  getWantedLevel() const { return _law.getWantedLevel( _regionID ); }
-        int32                  countPendingReports() const { return _law.countPendingReports(); }
-        int64                  getMoney() const;
+        int32         getHonorValue() const { return _honor.getValue(); }
+        hashed_string getHonorTierName() const { return _honor.getTierName(); }
+        int32         getBounty() const { return _law.getBounty( _regionID ); }
+        int32         getWantedLevel() const { return _law.getWantedLevel( _regionID ); }
+        int32         countPendingReports() const { return _law.countPendingReports(); }
+        int64         getMoney() const;
+        /** @brief 남은 형기(일)입니다. 갇히지 않았으면 0 입니다. */
+        int32                  getSentenceDays() const { return _custody.getRemainingDays( kPlayerPrisoner ); }
+        int32                  getDay() const;
         int32                  getCarcassCount() const { return static_cast<int32>( _listCarcass.size() ); }
         int32                  getPeltCount() const { return static_cast<int32>( _listPelt.size() ); }
         float32                computeAirTemperature() const;
         const WesternSurvival& getSurvival() const { return _survival; }
         /** @brief 지난 `update` 에서 시계가 흐른 게임 시간(시)입니다. 디렉터가 말들에 넘겨 말도 같은 시계로 먹고 솔질이 식는다. */
         float32 getFrameGameHours() const { return _frameGameHours; }
+        /** @brief 지난 `update` 에서 넘어간 날 수입니다(가게 재입고가 읽는다). */
+        int32 getFrameDayCount() const { return _frameDayCount; }
         /** @brief 지난 `update`(`bMounted` 로 불렀을 때)에서 탄 말이 맞아야 할 총상입니다. 디렉터가 말에 적용합니다. */
         float32 getFrameMountDamage() const { return _frameMountDamage; }
         /** @brief 데드아이 켜기 · 끄기 · 표시처럼 생존 상태를 바꾸는 쪽(디렉터)이 씁니다. */
@@ -166,7 +192,7 @@ namespace sw
         void pollLawEvents( vector<LawEvent>& outListEvent ) { _lawEventBuffer.moveAllTo( outListEvent ); }
 
         /**
-         * @brief 법 · 생존 · 사체 · 가죽 · 넘긴 센트 · 전리품 난수 · 지난 `update` 의 시계를 씁니다. 지갑 · 평판 · 시계는 판 상태가 싣는다.
+         * @brief 법 · 구금 · 생존 · 사체 · 가죽 · 넘긴 센트 · 전리품 난수 · 지난 `update` 의 시계와 코어에서 뺄 형기 시간을 씁니다. 지갑 · 평판 · 시계는 판 상태가 싣는다.
          *        `writeState` 의 바이트로 바꿉니다. 깨졌거나 모르는 동물이면 그대로 두고 false 입니다.
          */
         SW_DECLARE_STATE_IO();
@@ -181,16 +207,23 @@ namespace sw
         [[nodiscard]] bool skinCarcasses();
         [[nodiscard]] bool sellPelts();
         [[nodiscard]] bool sellCarcasses();
+        [[nodiscard]] bool surrender();
+        [[nodiscard]] bool serveSentence();
         /** @brief 센트로 센 값에 명예 웃돈을 얹어 달러로 지갑에 넣고 남은 센트는 다음 판매로 넘깁니다(가죽 · 사체 판매가 함께 쓴다). */
         void payCents( int32 cents );
         /** @brief 법 쪽에서 생긴 일을 한 줄 로그로 남기고 `pollLawEvents` 가 꺼낼 곳에 둡니다. */
         void logLawEvents();
 
     private:
+        /** @brief 구금 기록에서 플레이어의 열쇠입니다. 씬 오브젝트 id 가 아니라 `remapObjectIDs` 를 부르지 않습니다. */
+        static constexpr uint64 kPlayerPrisoner = 1;
+
         PROPERTY( Transient )
         WesternHonor _honor;
         PROPERTY( RuntimeState )
         LawState _law; ///< 읽기 전에 카탈로그로 새로 만든다. 카탈로그 검사는 그 형식의 `validateRead` 다
+        PROPERTY( RuntimeState )
+        CustodyState _custody; ///< 법과 같다. 갇힘은 규칙뿐이고 감옥 벽은 없다(shortcut: 감옥 맵이 생기면 `HoldingCellComponent` 로 가둔다)
         PROPERTY( Transient )
         NotificationBuffer<LawEvent> _lawEventBuffer; ///< `pollLawEvents`
         PROPERTY( RuntimeState )
@@ -216,10 +249,14 @@ namespace sw
         const LootCatalog*    _pLoot;        ///< 빌린 전리품 카탈로그(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
         PROPERTY( RuntimeState, Min = 0 )
         float64 _lastClockHours{ 0.0 }; ///< 지난 `update` 의 시계(날 × 24 + 시)
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _fedHours{ 0.0f }; ///< 다음 `update` 의 흐른 시간 가운데 코어를 깎지 않는 몫(형기 — 감옥은 먹여 준다)
         PROPERTY( Transient )
         float32 _regionBaseTemperature;
         PROPERTY( Transient )
-        float32 _frameGameHours{ 0.0f }; ///< 지난 `update` 에서 흐른 게임 시간(시)
+        float32          _frameGameHours{ 0.0f }; ///< 지난 `update` 에서 흐른 게임 시간(시)
+        int32            _frameDayCount{ 0 };     ///< 지난 `update` 에서 넘어간 날 수
+        optional<float3> _sighting{};             ///< 디렉터가 다음 프레임에 가져가는 자리(저장은 디렉터가 한다)
         PROPERTY( Transient )
         float32 _frameMountDamage{ 0.0f }; ///< 지난 `update` 에서 탄 말이 맞을 총상
         PROPERTY( RuntimeState )

@@ -73,6 +73,14 @@ namespace sw
         hashed_string _charmAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Focus Action", Tooltip = "InputMap action held on the ground to heal with soul (required)" )
         hashed_string _focusAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Tool Action", Tooltip = "InputMap action that throws the tool of the crest (required)" )
+        hashed_string _toolAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Crest Action", Tooltip = "InputMap action that changes the crest beside a rest site (required)" )
+        hashed_string _crestAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Listen Action", Tooltip = "InputMap action that reads the thought of a nearby enemy (required)" )
+        hashed_string _listenAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Next Charm Action", Tooltip = "InputMap action that selects the next charm at a rest site (required)" )
+        hashed_string _charmNextAction{};
         PROPERTY( Category = "Scene", DisplayName = "Player Body", Tooltip = "Object shown as the player" )
         GameObjectHandle _playerBody{};
         PROPERTY( Category = "Scene", DisplayName = "Corpse Body", Tooltip = "Object shown where the dropped currency lies" )
@@ -110,18 +118,22 @@ namespace sw
     void MetroidvaniaViewComponent::submitInput( const GameModeInput& input, MetroidvaniaGameModeComponent& director ) const
     {
         MetroidvaniaPlayerCommand command;
-        command._move           = input.getVector2D( _moveAction );
-        command._bJumpHeld      = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
-        command._bJumpPressed   = input.wasActionPressed( _jumpAction ) ? SW_TRUE : SW_FALSE;
-        command._bDashPressed   = input.wasActionTriggered( _dashAction ) ? SW_TRUE : SW_FALSE;
-        command._bAttackPressed = input.wasActionTriggered( _attackAction ) ? SW_TRUE : SW_FALSE;
-        command._bHeavyHeld     = input.isActionDown( _heavyAction ) ? SW_TRUE : SW_FALSE;
-        command._bGuardHeld     = input.isActionDown( _guardAction ) ? SW_TRUE : SW_FALSE;
-        command._bParryPressed  = input.wasActionPressed( _guardAction ) ? SW_TRUE : SW_FALSE;
-        command._bUsePressed    = input.wasActionTriggered( _useAction ) ? SW_TRUE : SW_FALSE;
-        command._bFlaskPressed  = input.wasActionTriggered( _flaskAction ) ? SW_TRUE : SW_FALSE;
-        command._bCharmPressed  = input.wasActionTriggered( _charmAction ) ? SW_TRUE : SW_FALSE;
-        command._bFocusHeld     = input.isActionDown( _focusAction ) ? SW_TRUE : SW_FALSE;
+        command._move              = input.getVector2D( _moveAction );
+        command._bJumpHeld         = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        command._bJumpPressed      = input.wasActionPressed( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        command._bDashPressed      = input.wasActionTriggered( _dashAction ) ? SW_TRUE : SW_FALSE;
+        command._bAttackPressed    = input.wasActionTriggered( _attackAction ) ? SW_TRUE : SW_FALSE;
+        command._bHeavyHeld        = input.isActionDown( _heavyAction ) ? SW_TRUE : SW_FALSE;
+        command._bGuardHeld        = input.isActionDown( _guardAction ) ? SW_TRUE : SW_FALSE;
+        command._bParryPressed     = input.wasActionPressed( _guardAction ) ? SW_TRUE : SW_FALSE;
+        command._bUsePressed       = input.wasActionTriggered( _useAction ) ? SW_TRUE : SW_FALSE;
+        command._bFlaskPressed     = input.wasActionTriggered( _flaskAction ) ? SW_TRUE : SW_FALSE;
+        command._bCharmPressed     = input.wasActionTriggered( _charmAction ) ? SW_TRUE : SW_FALSE;
+        command._bCharmNextPressed = input.wasActionTriggered( _charmNextAction ) ? SW_TRUE : SW_FALSE;
+        command._bFocusHeld        = input.isActionDown( _focusAction ) ? SW_TRUE : SW_FALSE;
+        command._bToolPressed      = input.wasActionTriggered( _toolAction ) ? SW_TRUE : SW_FALSE;
+        command._bCrestPressed     = input.wasActionTriggered( _crestAction ) ? SW_TRUE : SW_FALSE;
+        command._bListenPressed    = input.wasActionTriggered( _listenAction ) ? SW_TRUE : SW_FALSE;
         // 이겼으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( command );
     }
@@ -161,6 +173,9 @@ namespace sw
         _hudViewModel->setVitals( health.getHealth() / health.getSettings()._maxHealth, director.getPlayer().getStamina().getRatio(), director.getDeathRest().getFlaskCharges() );
         _hudViewModel->setProgress( director.getCurrency(), director.getMapState().computeCompletionPercent() );
         _hudViewModel->setHints( director.getPhase() == MetroidvaniaPhase::Dead );
+        const MetroidvaniaCrestDef* pCrest = director.findCurrentCrest();
+        _hudViewModel->setKit( pCrest != nullptr ? pCrest->_id.c_str() : "", director.getToolAmmo(), director.findCursorCharm().c_str() );
+        _hudViewModel->setNotes( director.findCompassRoom().c_str(), director.getThought() );
         _hudViewModel->setResult( director.getMatchResult() );
     }
 } // namespace sw

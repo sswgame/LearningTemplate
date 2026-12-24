@@ -14,6 +14,7 @@
 	<Expect watch="MonsterCollector.Phase" is="Explore"/>
 	<Expect watch="MonsterCollector.PartySize" equals="1"/>
 	<Expect watch="MonsterCollector.LeaderXP" equals="1000"/>
+	<Expect watch="MonsterCollector.LeaderFriendship" equals="90"/> <!-- glade 의 Friendship 시작값 -->
 	<!-- 첫 조우(x 4) — 볼로 잡는다 -->
 	<ActionAxis name="Move" x="1" holdTime="1.2"/>
 	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="120"/>
@@ -75,6 +76,12 @@
 	<ExpectLog id="MonsterCollector.TradeEvolved" count="1"/>
 	<Expect watch="MonsterCollector.DexCaught" equals="5"/>
 	<Expect watch="MonsterCollector.DexSeen" atLeast="5"/>
+	<!-- 알(B): 앞의 둘(amberwing · glintbug, 둘 다 Spark)이 낳는 알은 첫 부모의 진화 전 형태(ambermite)라 도감 수는 그대로고 파티만 늘어난다 -->
+	<Action name="MonsterCollector.Breed"/>
+	<WaitUntil watch="MonsterCollector.Eggs" equals="1" timeoutFrames="20"/>
+	<ExpectLog id="MonsterCollector.EggHatched" count="1"/>
+	<Expect watch="MonsterCollector.PartySize" equals="3"/>
+	<Expect watch="MonsterCollector.DexCaught" equals="5"/>
 	<!-- 셋째 조우(x 4) — 둘째를 잡아 목표를 채운다 -->
 	<ActionAxis name="Move" x="1" holdTime="1.2"/>
 	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="120"/>

@@ -20,11 +20,14 @@ namespace sw
     {
         struct ForceFieldSubsystemInternal
         {
-            /** @brief @p position 에서 힘장 가장자리까지의 거리(안이면 음수)입니다 — 가까운 원천을 고른다. */
-            static float32 computeEdgeDistance( const shadermath::VFXForceField& field, const float3& position )
+            /** @brief @p position 에서 힘장을 감싸는 상자까지의 거리(안이면 0)입니다 — 가까운 원천을 고른다. 높이도 재야 키 큰 기둥이 밀려나지 않는다. */
+            static float32 computeBoxDistance( const shadermath::VFXForceField& field, const float3& position )
             {
-                const float32 reach = MathUtil::max( field._halfExtents._x, field._halfExtents._z );
-                return ( field._center - position ).getLength() - reach;
+                const float3  offset   = position - field._center;
+                const float32 outsideX = MathUtil::max( MathUtil::abs( offset._x ) - field._halfExtents._x, 0.0f );
+                const float32 outsideY = MathUtil::max( MathUtil::abs( offset._y ) - field._halfExtents._y, 0.0f );
+                const float32 outsideZ = MathUtil::max( MathUtil::abs( offset._z ) - field._halfExtents._z, 0.0f );
+                return float3{ outsideX, outsideY, outsideZ }.getLength();
             }
         };
     } // namespace
@@ -37,7 +40,6 @@ namespace sw
         , _wind{}
         , _windTime{ 0.0f }
         , _bHasWind{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 
@@ -109,8 +111,9 @@ namespace sw
         const float32 acceleration = speed / kImpulseDuration.toSecondsFloat32();
         impulse._field._strength   = float3{ 0.0f, acceleration * 0.5f, acceleration };
         impulse._remaining         = kImpulseDuration.toSecondsFloat32();
-        impulse._share             = 1.0f;
-        impulse._bPushBodies       = bPushBodies;
+        // 몫은 다음 `update` 가 준다 — 0 이 아니면 게시와 `update` 사이의 물리 걸음이 한 프레임 몫을 더 받는다(드럼통은 틱 뒤 · 물리 앞에 게시한다).
+        impulse._share       = 0.0f;
+        impulse._bPushBodies = bPushBodies;
         ScopedLock<SpinLock> lock{ _lock };
         _listImpulse.push_back( impulse );
     }
@@ -139,7 +142,7 @@ namespace sw
         if ( outListField.size() <= SW_VFX_MAX_FORCE_FIELD )
             return;
         std::stable_sort( outListField.begin(), outListField.end(), [&position]( const shadermath::VFXForceField& left, const shadermath::VFXForceField& right )
-        { return ForceFieldSubsystemInternal::computeEdgeDistance( left, position ) < ForceFieldSubsystemInternal::computeEdgeDistance( right, position ); } );
+        { return ForceFieldSubsystemInternal::computeBoxDistance( left, position ) < ForceFieldSubsystemInternal::computeBoxDistance( right, position ); } );
         outListField.resize( SW_VFX_MAX_FORCE_FIELD );
     }
 
@@ -155,6 +158,21 @@ namespace sw
             result                = shadermath::VFXModuleMath::applyField( field, position, result, float3{}, 1.0f, seconds );
         }
         return result;
+    }
+
+    float32 ForceFieldSubsystem::computeGravityScale( const float3& position ) const
+    {
+        PhysicsFieldSample   sample{};
+        ScopedLock<SpinLock> lock{ _lock };
+        for ( const PublishedField& published : _listField )
+        {
+            if ( shadermath::VFXModuleMath::computeFieldDepth( published._field, position ) < 0.0f )
+                continue;
+            PhysicsFieldSample inside{};
+            inside._gravityScale = published._field._gravityScale;
+            sample.combine( inside );
+        }
+        return sample._gravityScale;
     }
 
     float3 ForceFieldSubsystem::computeWindVelocityLocked( const float3& position ) const

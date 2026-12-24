@@ -65,6 +65,7 @@
 					<PartyComponent _localID="7402215839506623481" _componentName="PartyComponent" _bActive="true">
 						<_listDefinition>
 							<PartyMemberDef _id="creature.sprout" _kind="Pet" _recruitQuest="meadow_request" />
+							<PartyMemberDef _id="resident.willow" _kind="Companion" _recruitWhen="reputation(resident.willow) >= 20" />
 						</_listDefinition>
 					</PartyComponent>
 					<!-- 새싹이 육성 — 하루 두 칸. 놀아 주면 유대(평판 play)가 오르고, 달리기로 체력이 차면 지킴이가 된다 -->
@@ -83,6 +84,11 @@
 								</_listGain>
 							</RaisingActivityDef>
 							<RaisingActivityDef _id="nap" _fatigue="-40" _mood="5" />
+							<RaisingActivityDef _id="feed" _fatigue="-10" _mood="15" _cost="herb_wild">
+								<_listGain>
+									<RaisingGain _statID="stamina" _amount="1" />
+								</_listGain>
+							</RaisingActivityDef>
 						</_listActivity>
 						<_listForm>
 							<RaisingFormDef _form="guardian" _when="raisingStat(stamina) >= 10 &amp;&amp; flag(meadow.evolution)" _flag="meadow.sproutGuardian" />
@@ -195,11 +201,14 @@
 						                           _houseX="4"
 						                           _houseY="3"
 						                           _houseCapacity="2"
-						                           _inviteAction="CreatureTown.Invite">
+						                           _inviteAction="CreatureTown.Invite"
+						                           _inheritAction="CreatureTown.Inherit"
+						                           _inheritPartner="VillageState">
 						<_listRaisingInput>
 							<CreatureTownRaisingInput _action="CreatureTown.Train" _activity="run" />
 							<CreatureTownRaisingInput _action="CreatureTown.Play" _activity="play" />
 							<CreatureTownRaisingInput _action="CreatureTown.Nap" _activity="nap" />
+							<CreatureTownRaisingInput _action="CreatureTown.Feed" _activity="feed" />
 						</_listRaisingInput>
 						<_listObjectView>
 							<CreatureTownObjectView _object="grass" _prefab="guid:7f6aa4c55764768508a9a87826b53f2e" />
@@ -214,10 +223,18 @@
 					                      _bActive="true"
 					                      _bAutoPlay="false"
 					                      _partCatalog="guid:3a76103b058845fba223c0152243544f"
-					                      _startingFunds="200"
+					                      _recipeCatalog="guid:4c7e2a91b6d84f30ae5c19f7d3b02a68"
+					                      _playerState="9"
+					                      _startingFunds="2000"
 					                      _ghostPlaceablePrefab="guid:afa2b81470df4a41bab945220dd0aa2d"
 					                      _ghostBlockedPrefab="guid:749adc2b10104e54b24605d4218118e7">
-						<_settings _plotID="meadow_home" _sizeX="6" _sizeZ="6" _levelCount="2" _historyLimit="64" _bFreePlacement="false" _maxReach="0" />
+						<!-- 부지 500 골드, 확장 두 단계. 8 x 7 까지는 밭(y 20 부터) · 마을(x 26, y 20 부터)과 겹치지 않는다 -->
+						<_settings _plotID="meadow_home" _sizeX="6" _sizeZ="6" _levelCount="2" _historyLimit="64" _bFreePlacement="false" _maxReach="0" _price="500">
+							<_listExpansion>
+								<HousingPlotExpansion _sizeX="8" _sizeZ="6" _price="300" />
+								<HousingPlotExpansion _sizeX="8" _sizeZ="7" _price="400" />
+							</_listExpansion>
+						</_settings>
 					</HousingPlotComponent>
 					<MeadowHomeGameModeComponent _localID="10875432985987803690" _componentName="MeadowHomeGameModeComponent"
 					                             _bActive="true"
@@ -235,6 +252,21 @@
 							<MeadowBuildStep _partID="table" _position="2,0.5" _level="0" _yaw="0" />
 						</_listStep>
 					</MeadowHomeGameModeComponent>
+					<MeadowHomeInputComponent _localID="7311429580164239917" _componentName="MeadowHomeInputComponent" _bActive="true">
+						<_listAction>
+							<MeadowHomeAction _action="Housing.Claim" _command="Claim" />
+							<MeadowHomeAction _action="Housing.Expand" _command="Expand" />
+							<MeadowHomeAction _action="Housing.Open" _command="ToggleVisit" />
+							<MeadowHomeAction _action="Housing.Light" _command="Use" _part="lamp" />
+							<MeadowHomeAction _action="Housing.Sit" _command="Use" _part="chair" />
+							<MeadowHomeAction _action="Housing.Rest" _command="Use" _part="bed" />
+							<MeadowHomeAction _action="Housing.Deposit" _command="Deposit" _part="chest" _item="wood_log" />
+							<MeadowHomeAction _action="Housing.Withdraw" _command="Withdraw" _part="chest" _item="wood_log" />
+							<MeadowHomeAction _action="Housing.Craft" _command="Craft" _part="workbench" _targetID="wood_plank" />
+							<MeadowHomeAction _action="Housing.Talk" _command="Resident" _targetID="resident.willow" _activity="talk" />
+							<MeadowHomeAction _action="Housing.Gift" _command="Resident" _targetID="resident.willow" _activity="gift" _item="herb_wild" />
+						</_listAction>
+					</MeadowHomeInputComponent>
 					<HousingNetSessionComponent _localID="9837538470771312631" _componentName="HousingNetSessionComponent" _bActive="true" _maxRequestsPerTick="8" />
 					<!-- 마을 어른 새싹 — 육성 계승의 상대(raise.inherit) -->
 					<RaisingComponent _localID="6630914582207734519" _componentName="RaisingComponent" _bActive="true" />

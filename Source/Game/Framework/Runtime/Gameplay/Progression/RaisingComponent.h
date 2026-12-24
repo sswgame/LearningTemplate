@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
@@ -20,6 +21,8 @@
 
 namespace sw
 {
+    struct ItemDef;
+
     /** @brief 활동 한 번의 결과입니다. */
     enum class RaisingResult : uint8
     {
@@ -30,6 +33,7 @@ namespace sw
         NoSlot,          ///< 오늘 일정 칸을 다 썼다
         Resting,         ///< 다쳐서 피로가 드는 활동은 못 한다
         ConditionFailed, ///< 활동 조건(`_requires`)이 거짓
+        NoMaterial,      ///< 먹이 · 재료(`_cost`)가 같은 오브젝트의 인벤토리에 없다
         Count
     };
 
@@ -61,6 +65,8 @@ namespace sw
         int32 _experience{ 0 };
         PROPERTY( Tooltip = "Bond activity performed with this subject on the Reputation component of the same object; empty is none" )
         hashed_string _bondActivity{};
+        PROPERTY( Tooltip = "Item consumed from the Inventory component on the same object (food, material); empty is free" )
+        CatalogKey<ItemDef> _cost{};
         PROPERTY( Tooltip = "Condition to choose the activity (flags, raisingStat(x), reputation(x)); empty is always" )
         string _requires{};
         PROPERTY()

@@ -96,6 +96,20 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="28" name="QuestBoard">
+			<GameObject _schemaVersion="0" _name="QuestBoard" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="4,1.7,0.6" _localRotation="0,0,0" _localScale="0.8,1,0.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="29" name="RushAltar">
+			<GameObject _schemaVersion="0" _name="RushAltar" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="7.2,1.3,0.6" _localRotation="0,0,0" _localScale="0.8,0.6,0.6" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="20" name="Husk">
 			<GameObject _schemaVersion="0" _name="Husk" _bActive="true">
 				<_listComponent>
@@ -212,6 +226,8 @@
 							<MetroidvaniaSitePlacement _siteID="bench" _position="2.5,1.5" />
 							<MetroidvaniaSitePlacement _siteID="lift_hall" _position="5.5,1.5" />
 							<MetroidvaniaSitePlacement _siteID="lift_throne" _position="27.5,1.5" />
+								<MetroidvaniaSitePlacement _siteID="board" _position="4,1.5" />
+								<MetroidvaniaSitePlacement _siteID="altar" _position="7.2,1.5" />
 						</_listSitePlacement>
 						<_listDifficultyScale>
 							<item>0.5</item>
@@ -219,7 +235,7 @@
 							<item>1.5</item>
 						</_listDifficultyScale>
 					</MetroidvaniaGameModeComponent>
-					<MetroidvaniaViewComponent _localID="5775214352093127445" _moveAction="Move" _jumpAction="Metroidvania.Jump" _dashAction="Metroidvania.Dash" _attackAction="Metroidvania.Attack" _heavyAction="Metroidvania.HeavyAttack" _guardAction="Metroidvania.Guard" _useAction="Metroidvania.Use" _flaskAction="Metroidvania.Flask" _charmAction="Metroidvania.Charm" _focusAction="Metroidvania.Focus" _playerBody="5" _corpseBody="6" _enemySize="0.9,1,0.9" _startupScale="1.4" _markerSize="0.5,0.5,0.5">
+					<MetroidvaniaViewComponent _localID="5775214352093127445" _moveAction="Move" _jumpAction="Metroidvania.Jump" _dashAction="Metroidvania.Dash" _attackAction="Metroidvania.Attack" _heavyAction="Metroidvania.HeavyAttack" _guardAction="Metroidvania.Guard" _useAction="Metroidvania.Use" _flaskAction="Metroidvania.Flask" _charmAction="Metroidvania.Charm" _focusAction="Metroidvania.Focus" _toolAction="Metroidvania.Tool" _crestAction="Metroidvania.Crest" _listenAction="Metroidvania.Listen" _charmNextAction="Metroidvania.CharmNext" _playerBody="5" _corpseBody="6" _enemySize="0.9,1,0.9" _startupScale="1.4" _markerSize="0.5,0.5,0.5">
 						<_listEnemyBody>
 							<item>20</item>
 							<item>21</item>
@@ -234,6 +250,38 @@
 						</_listPickupBody>
 					</MetroidvaniaViewComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:40568f948b794f5eadfd1450801287b3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 어두운 동굴 — 주인공 둘레만 보이는 원형 시야 마스크. -->
+		<entity id="201" name="LanternSight">
+			<GameObject _schemaVersion="0" _name="LanternSight" _bActive="true">
+				<_listComponent>
+					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _blendRadius="0" _blendWeight="1" _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_values>
+							<_listBlendable>
+								<PostProcessBlendable _materialPath="guid:687697890a73a8887945e9b12a909b48" _weight="1" _location="BeforeTonemap" />
+							</_listBlendable>
+						</_values>
+						<_overrides _bListBlendable="true" />
+					</PostProcessVolumeComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 쉼터(시작 구간)는 옛 도트 화면이다. 카메라가 상자를 벗어나면 3D 화면으로 돌아온다(장면 중간의 렌더 방식 바꾸기). -->
+		<entity id="202" name="RestHallPixels">
+			<GameObject _schemaVersion="0" _name="RestHallPixels" _bActive="true">
+				<_listComponent>
+					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="2,4,-14" _blendRadius="0" _blendWeight="1" _priority="0">
+						<_volume _kind="Box" _halfExtents="3.5,8,6" _radius="1" />
+						<_values>
+							<_listBlendable>
+								<PostProcessBlendable _materialPath="guid:0a0006eaf96d186c4a46d4be37c3997d" _weight="1" _location="BeforeTonemap" />
+							</_listBlendable>
+						</_values>
+						<_overrides _bListBlendable="true" />
+					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

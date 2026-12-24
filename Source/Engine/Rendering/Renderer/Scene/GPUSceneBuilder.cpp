@@ -746,7 +746,7 @@ namespace sw
         const bool bExcludedMeshComponent = pMeshComp->isActiveInHierarchy() == false || pMeshComp->getOwner().isRenderHidden();
         if ( bExcludedMeshComponent )
             return CandidateFillResult::Excluded;
-        Mesh* pMesh = pMeshComp->getRawMesh();
+        Mesh* pMesh = pMeshComp->getDrawMesh().get(); // 대리 그림(임포스터)이면 카드 메시다
         if ( pMesh == nullptr || pMesh->getVertexCount() == 0 )
             return CandidateFillResult::Excluded;
         // 3인칭의 1인칭 전용 구간(VRM firstPerson) — 후보가 아니다. 1인칭의 머리는 후보에 남고 주 화면 깃발만 끈다(아래).
@@ -784,10 +784,11 @@ namespace sw
         // 함께 싣는다(렌더 스레드가 패킷을 다 쓸 때까지 살아 있어야 한다). 세 줄 모두 **원시 포인터로
         // 먼저 비교**한다. 같으면 대입하지 않아 참조 카운트를 건드리지 않는다.
         if ( candidate._mesh.get() != pMesh )
-            candidate._mesh = pMeshComp->getMesh();
-        if ( candidate._instance.get() != pMeshComp->getRawMaterialInstance() )
-            candidate._instance = pMeshComp->getMaterialInstance();
-        const CandidateFillResult materialFill = fillCandidateMaterial( candidate, pMeshComp->getMaterial(), pScene );
+            candidate._mesh = pMeshComp->getDrawMesh();
+        const shared_ptr<MaterialInstance>& drawInstance = pMeshComp->getDrawMaterialInstance();
+        if ( candidate._instance.get() != drawInstance.get() )
+            candidate._instance = drawInstance;
+        const CandidateFillResult materialFill = fillCandidateMaterial( candidate, pMeshComp->getDrawMaterial(), pScene );
         if ( materialFill != CandidateFillResult::Included )
             return materialFill;
         applyGPULODGroup( candidate );

@@ -416,6 +416,8 @@ namespace sw
             return MountResult::NoSocket;
         if ( seat.isFree() == false || findSeatOf( riderPawn ) != nullptr )
             return MountResult::SeatTaken;
+        if ( seat.allowsRider( owner.getHandle() ) == false )
+            return MountResult::NotAllowed;
         const float3 riderPosition   = pRiderRoot->getWorldPosition();
         const float3 vehiclePosition = pVehicleRoot->getWorldPosition();
         if ( float3::getHorizontalDistance( riderPosition, vehiclePosition ) > seat.getEnterDistance() )
@@ -670,7 +672,7 @@ namespace sw
             const GameObject*     pVehicle         = pSeat != nullptr ? &pSeat->getOwner() : nullptr;
             const SceneComponent* pVehicleRoot     = pVehicle != nullptr && pVehicle != &owner ? pVehicle->getPrimarySceneComponent() : nullptr;
             const bool            bSeatUnavailable = pVehicleRoot == nullptr || pSeat->isFree() == false || pSeat->isActiveInHierarchy() == false;
-            if ( bSeatUnavailable )
+            if ( bSeatUnavailable || pSeat->allowsRider( owner.getHandle() ) == false )
                 continue;
             const float3  vehiclePosition = pVehicleRoot->getWorldPosition();
             const float32 distance        = float3::getHorizontalDistance( riderPosition, vehiclePosition );

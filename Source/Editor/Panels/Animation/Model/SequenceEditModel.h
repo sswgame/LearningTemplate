@@ -109,6 +109,8 @@ namespace sw::editor
         [[nodiscard]] bool addKey( SequenceKeyTrack& track, float32 frame, span<const float32> values );
         /** @brief 트랙 @p track 의 @p frame 키를 지우고(키 선택도 비운다) "Delete Sequence Key" 로 알립니다. 지운 키가 없으면 false 입니다. */
         bool removeKeysAt( SequenceKeyTrack& track, float32 frame );
+        /** @brief 프로퍼티 트랙의 채널 수를 대상 값의 성분 수에 맞춥니다. 새 채널은 키가 없고, 남는 채널은 키와 함께 지웁니다. */
+        bool setPropertyChannelCount( SequenceKeyTrack& track, uint32 channelCount );
         /** @brief 채널 값을 표시 단위로 고칩니다(`setChannelDisplayValue`) — 바꿨으면 "Edit Sequence Key" 로 알린다(끄는 동안은 상호작용 구간 하나). */
         bool setChannelValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue );
         /** @brief 커브 편집기가 고친 채널 @p edited 를 채널 @p inoutChannel 에 쓰고 "Edit Sequence Curve" 로 알립니다. */

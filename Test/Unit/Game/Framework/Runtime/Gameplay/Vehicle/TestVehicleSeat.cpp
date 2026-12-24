@@ -115,6 +115,18 @@ SW_TEST_CASE( VehicleSeatTest, ForcedDismountStaysWhereTheRiderIs )
     SW_EXPECT_TRUE( rig._pSeat->isFree() );
 }
 
+SW_TEST_CASE( VehicleSeatTest, ReservedSeatTakesOnlyItsRider )
+{
+    VehicleFixture rig;
+    rig._pSeat->setReservedRider( GameObjectHandle{} ); // 아무도 못 앉는다
+    SW_EXPECT_TRUE( VehicleSeatComponent::findNearestFreeSeat( *rig._pRiderPawn ) == nullptr );
+    SW_EXPECT_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::NotAllowed );
+    SW_EXPECT_TRUE( rig._pSeat->isFree() );
+    rig._pSeat->setReservedRider( rig._pRider->getHandle() );
+    SW_EXPECT_TRUE( VehicleSeatComponent::findNearestFreeSeat( *rig._pRiderPawn ) == rig._pSeat );
+    SW_EXPECT_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
+}
+
 SW_TEST_CASE( VehicleSeatTest, RefusalsNameTheReasonAndChangeNothing )
 {
     VehicleFixture rig;

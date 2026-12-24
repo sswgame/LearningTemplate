@@ -63,6 +63,7 @@ namespace sw
     class MaterialInstance;
     class MeshComponent;
     class ShooterPlayerComponent;
+    struct LockOnCandidate;
 
     /** @brief 이번 프레임의 살아 있는 적 하나입니다. 디렉터가 `PrePhysics` 에서 기록하고 다른 그룹이 읽습니다. 히트박스는 발에서 `_height` 까지의 캡슐입니다. */
     struct ShooterEnemyView
@@ -215,6 +216,11 @@ namespace sw
         /** @brief 바닥 @p floorNumber(1 부터)의 그 시각 자세(절대)입니다. 없거나 사라졌으면 false 입니다. */
         [[nodiscard]] bool              computeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const;
         const vector<ShooterEnemyView>& getEnemyViews() const { return _listEnemyView; }
+        /**
+         * @brief 산 적을 조준 후보로 냅니다(자동 플레이 AI · 조준 보조). 자리는 키의 @p heightFraction 높이(절대), id 는 적 오브젝트 핸들 값입니다.
+         * @details 절대 눈 자리 @p eye 에서 막는 상자에 가리면 `_bVisible` 이 꺼집니다. 상자는 정적 강체를 만든 목록이라 물리 질의와 같은 벽이고, 틱(워커)에서도 부를 수 있습니다.
+         */
+        void collectAimCandidates( const float3& eye, float32 heightFraction, vector<LockOnCandidate>& outListCandidate ) const;
         /** @brief 복제 객체 번호 @p netObjectID 의 적 오브젝트입니다 — 쓰러졌지만 아직 거두지 않은 적도 든다(`getEnemyViews` 는 산 적만). 없으면 빈 핸들입니다. */
         [[nodiscard]] GameObjectHandle findEnemyObject( uint32 netObjectID ) const;
         /** @brief @p from 에서 가장 가까운 산 플레이어입니다(적이 이쪽으로 온다). 산 사람이 없으면 가장 가까운 쓰러진 사람이고, 판을 두는 사람이 없으면 nullptr 입니다. */

@@ -25,6 +25,7 @@
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="" _updateRateDivisor="1" _bFollowParentPose="false" _visibilityBasedTickOption="AlwaysTickPose" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent" _bActive="true" _presetID="CustomizeTownsfolk" _seed="0" _bMergeParts="true" />
 					<CharacterEquipmentComponent _localID="14928403153068946980" _componentName="CharacterEquipmentComponent" _bActive="true" _bagSlotCount="4" _bagMaxWeight="3" _pickupPrefab="guid:035aa9cc6dce4590b4c25dd89d9d9e67" />
+						<ReputationComponent _localID="11873402516690285731" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true" _catalogPath="guid:6a1d4f0e8b2c4a7d9e35c1f0b2a86d94" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -87,7 +88,7 @@
 		<entity id="30" name="CommerceDemo">
 			<GameObject _schemaVersion="0" _name="CommerceDemo" _bActive="true">
 				<_listComponent>
-					<CommerceDemoComponent _localID="9136475520817364021" _componentName="CommerceDemoComponent" _bActive="true" _shopsPath="guid:a9deacc61bcc434997c51450dc00b4a0" _shopID="shelf" _characterName="Player" _startingGold="100" _loanLimit="100" _depositRate="100" _loanRate="200" _slotsPerTab="4" _maxTabs="3" _tabPrice="5" _baseFee="5" _feePerDistance="1" _distancePerDay="1" _depotName="Town" _routeDistance="2" _jobDestination="Harbor" _jobReward="20" _jobDays="3" _maxListings="2" _commissionPercent="10" _expiryDays="3" />
+					<CommerceDemoComponent _localID="9136475520817364021" _componentName="CommerceDemoComponent" _bActive="true" _shopsPath="guid:a9deacc61bcc434997c51450dc00b4a0" _shopID="shelf" _characterName="Player" _shopFaction="npc.merchant" _startingGold="100" _loanLimit="100" _depositRate="100" _loanRate="200" _slotsPerTab="4" _maxTabs="3" _tabPrice="5" _baseFee="5" _feePerDistance="1" _distancePerDay="1" _depotName="Town" _routeDistance="2" _jobDestination="Harbor" _jobReward="20" _jobDays="3" _maxListings="2" _commissionPercent="10" _expiryDays="3" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -75,7 +75,8 @@ namespace sw
         Normal = 0, ///< 기반 몸 그대로 움직인다
         Glide,      ///< 우산을 펴서 떨어지는 속도 상한과 중력이 줄어든다
         Grapple,    ///< 갈고리 진자 운동
-        Drill       ///< 흙 속 굴착
+        Drill,      ///< 흙 속 굴착
+        WallRun     ///< 벽을 타고 달려 오른다
     };
 
     /** @brief 한 틱의 입력입니다. */
@@ -102,6 +103,7 @@ namespace sw
         static constexpr uint32 kDrillExited     = 1u << 5;
         static constexpr uint32 kDrillJumped     = 1u << 6; ///< 튀어나오며 점프했다
         static constexpr uint32 kDrillAborted    = 1u << 7; ///< 흙에 닿지 못해 그만두었다
+        static constexpr uint32 kWallRunStarted  = 1u << 8;
     };
 } // namespace sw
 
@@ -138,17 +140,25 @@ namespace sw
         void finishStateRead();
 
     private:
+        static constexpr float32 kSurfaceProbeTile = 0.25f; ///< 벽 겉면을 찾는 걸음(타일 크기의 비율)
+
         /** @brief 기반 몸에 적용할 설정을 만듭니다. 활공이면 낙하 속도 상한과 중력을 줄인 설정입니다. */
         PlatformerSettings makeMotorSettings( bool bGlide ) const;
         void               setGlide( bool bGlide );
         /** @brief 활공 중이면 접습니다(다른 모드로 들어가기 전에 부른다). */
         void               leaveGlide();
-        [[nodiscard]] bool tryAttachGrapple( const ActionTerrainGrid& terrain );
+        [[nodiscard]] bool tryAttachGrapple( const PlatformTileMap& map, const ActionTerrainGrid& terrain, float32 aimX );
+        /** @brief 위쪽(가로 입력이 있으면 그쪽 비스듬히)으로 밧줄 길이 안의 첫 벽 타일 겉면입니다. 지도 밖 경계에는 걸지 않는다. */
+        optional<float2>   findSurfaceAnchor( const PlatformTileMap& map, const float2& position, float32 aimX ) const;
         [[nodiscard]] bool tryEnterDrill( const ActionTerrainGrid& terrain, const ActionBodyInput& input );
         void               updateGrapple( const PlatformTileMap& map, const ActionBodyInput& input, float32 deltaTime );
         void               updateDrill( const PlatformTileMap& map, const ActionTerrainGrid& terrain, const ActionBodyInput& input, GameSeconds frameTime );
         /** @brief 흙에 닿기를 기다리는 시간을 흘리고, 다 되면 드릴을 그만둡니다. */
         void updateDrillSearch( GameSeconds frameTime );
+        /** @brief 공중에서 벽 쪽을 누른 채 점프를 누르고 있고 점프의 오름이 다했으면 벽 달리기를 시작합니다. 한 번 뜬 동안 한 번이다. */
+        void tryStartWallRun( const PlatformTileMap& map, const ActionBodyInput& input );
+        /** @brief 벽 달리기 한 틱입니다. 손을 떼거나 · 시간이 다하거나 · 벽 끝을 넘으면 기반 몸으로 돌아갑니다. 점프를 다시 누르면 false 이며 부르는 쪽이 같은 틱에 벽 점프를 시킵니다. */
+        [[nodiscard]] bool updateWallRun( const PlatformTileMap& map, const ActionBodyInput& input, GameSeconds frameTime );
         /** @brief 직접 움직이던 위치와 속도를 기반 몸에 돌려주고 일반 모드로 돌아갑니다. */
         void returnToMotor( const float2& velocity );
 
@@ -167,6 +177,10 @@ namespace sw
         float32 _ropeLength{ 0.0f };
         PROPERTY( RuntimeState )
         Countdown _drillSearchTimer{};
+        PROPERTY( RuntimeState )
+        Countdown _wallRunTimer{};
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bWallRunSpent{ SW_FALSE }; ///< 이번에 뜬 동안 이미 벽을 달렸다(땅에 닿으면 풀린다)
         PROPERTY( Transient )
         uint32 _events; ///< 이번 틱의 `ActionBodyEvent` 비트. 테스트가 반사 칸으로 읽는다
         PROPERTY( RuntimeState )

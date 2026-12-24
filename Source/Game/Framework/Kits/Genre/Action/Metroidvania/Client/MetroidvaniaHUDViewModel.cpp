@@ -22,6 +22,19 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_SHOWN( _deadVisibility, bDead );
     }
 
+    void MetroidvaniaHUDViewModel::setKit( const utf8* pCrestName, int32 toolAmmo, const utf8* pCharmName )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _crest, string( pCrestName ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _toolAmmo, toolAmmo );
+        (void)SW_SET_VIEW_MODEL_FIELD( _charm, string( pCharmName ) );
+    }
+
+    void MetroidvaniaHUDViewModel::setNotes( const utf8* pCompassRoom, const string& thought )
+    {
+        (void)SW_SET_VIEW_MODEL_FIELD( _compassRoom, string( pCompassRoom ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _thought, thought );
+    }
+
     void MetroidvaniaHUDViewModel::setResult( MatchResult result )
     {
         (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, result == MatchResult::Win );

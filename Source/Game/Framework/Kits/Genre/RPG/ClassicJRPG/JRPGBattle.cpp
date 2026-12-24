@@ -79,10 +79,13 @@ namespace sw
             JRPGEnemyState state;
             state._enemyID = enemyID;
             state._hp      = pEnemy->_stats._maxHP;
+            state._shield  = pEnemy->_shield;
             _listEnemy.push_back( state );
         }
         _listCommand.assign( static_cast<size_t>( party.getMemberCount() ), JRPGCommand{} );
         _listDefending.assign( static_cast<size_t>( party.getMemberCount() ), 0 );
+        _listBoostPoint.assign( static_cast<size_t>( party.getMemberCount() ), _settings._boostMax > 0 ? 1 : 0 );
+        _listGauge.assign( static_cast<size_t>( party.getMemberCount() ), 0 );
         return _listEnemy.empty() == false;
     }
 
@@ -94,6 +97,15 @@ namespace sw
         const JRPGMember& member = _pParty->getMember( memberIndex );
         if ( member.isAlive() == false )
             return false;
+        const int32 point         = _listBoostPoint[static_cast<size_t>( memberIndex )];
+        const bool  bBoostInRange = 0 <= command._boost && command._boost <= MathUtil::min( _settings._boostMax, point );
+        const bool  bBoostable    = command._kind == JRPGCommandKind::Attack || command._kind == JRPGCommandKind::Spell;
+        const bool  bBoostRefused = command._boost != 0 && bBoostable == false;
+        if ( bBoostInRange == false || bBoostRefused )
+            return false;
+        const bool bNoShotPoint = _settings._boostMax == 0 || point < 1;
+        if ( command._kind == JRPGCommandKind::Shot && bNoShotPoint )
+            return false;
         if ( command._kind == JRPGCommandKind::Spell )
         {
             const JRPGSpellDef* pSpell         = _pCatalog->findSpell( command._id );
@@ -101,6 +113,10 @@ namespace sw
             if ( bSpellUnusable )
                 return false;
             if ( _settings._bWuxia && member._inner < pSpell->_innerCost )
+                return false;
+            // 부스트는 위력이 있는 피해 주문에만 건다 — 회복 · 부활에 걸면 점수만 묶인다.
+            const bool bBoostUnusable = command._boost > 0 && pSpell->_kind != JRPGSpellKind::Damage;
+            if ( bBoostUnusable )
                 return false;
             // 없는 멤버를 고르면 MP 만 쓰고 아무 일도 없다.
             const bool bNoAllyTarget = pSpell->_kind != JRPGSpellKind::Damage && pSpell->_target == JRPGTargetKind::One && ( command._target < 0 || command._target >= _pParty->getMemberCount() );
@@ -169,6 +185,10 @@ namespace sw
         }
         for ( size_t memberIndex = 0; memberIndex < _listCommand.size(); ++memberIndex )
         {
+            // 점수를 쓴 라운드에는 새 점수가 쌓이지 않는다(옥토패스).
+            const bool bSpent = _listCommand[memberIndex]._boost > 0 || _listCommand[memberIndex]._kind == JRPGCommandKind::Shot;
+            if ( bSpent == false && _settings._boostMax > 0 )
+                addBoostPoint( static_cast<int32>( memberIndex ), 1 );
             _listCommand[memberIndex]   = JRPGCommand{};
             _listDefending[memberIndex] = SW_FALSE;
         }
@@ -299,6 +319,11 @@ namespace sw
                 pushEvent( JRPGBattleEvent::Kind::Defending, kJRPGPartyTeam, memberIndex, memberIndex );
                 return;
             }
+            case JRPGCommandKind::Shot:
+            {
+                executeShot( memberIndex, command._target );
+                return;
+            }
         }
     }
 
@@ -309,6 +334,8 @@ namespace sw
             return;
         const int32           target = *foundTarget;
         vector<hashed_string> listType;
+        const int32           boost = _listCommand[static_cast<size_t>( memberIndex )]._boost;
+        addBoostPoint( memberIndex, -boost );
 
         pushEvent( JRPGBattleEvent::Kind::Attack, kJRPGPartyTeam, memberIndex, target );
         const int32 damage = rollAttackDamage( memberIndex, target, listType );
@@ -324,6 +351,90 @@ namespace sw
             addComboPoints( _settings._comboPerHit );
             addInner( memberIndex, _settings._innerPerAttack );
         }
+
+        // 부스트 점수 하나마다 한 타가 더 들어간다.
+        for ( int32 extra = 0; extra < boost && _listEnemy[static_cast<size_t>( target )].isAlive(); ++extra )
+        {
+            vector<hashed_string> listExtraType;
+            const int32           extraDamage = rollAttackDamage( memberIndex, target, listExtraType );
+            hitEnemy( memberIndex, target, extraDamage, listExtraType );
+        }
+    }
+
+    void JRPGBattle::executeShot( int32 memberIndex, int32 enemyIndex )
+    {
+        const optional<int32> target = findLivingEnemy( enemyIndex );
+        if ( target.has_value() == false )
+            return;
+        addBoostPoint( memberIndex, -kShotCost );
+        pushEvent( JRPGBattleEvent::Kind::Shot, kJRPGPartyTeam, memberIndex, *target );
+        const JRPGEnemyDef* pEnemy  = _pCatalog->findEnemy( _listEnemy[static_cast<size_t>( *target )]._enemyID );
+        const int32         defense = pEnemy != nullptr ? pEnemy->_stats._vitality / 2 : 0;
+        const int32         attack  = static_cast<int32>( static_cast<float32>( _pParty->computeAttack( memberIndex ) ) * _settings._shotRatio );
+        int32               damage  = computePhysicalDamage( _settings, attack, defense, _random );
+        const bool          bAimed  = isTimed( JRPGTimingKind::Aim, memberIndex );
+        if ( bAimed && pEnemy != nullptr )
+            damage = static_cast<int32>( static_cast<float32>( damage ) * pEnemy->_weakSpotMultiplier );
+        hitEnemy( memberIndex, *target, damage, vector<hashed_string>{ hashed_string{ "Shot" } } );
+    }
+
+    bool JRPGBattle::useUltimate( int32 memberIndex, int32 enemyIndex )
+    {
+        const bool bMember = isInProgress() && 0 <= memberIndex && memberIndex < _pParty->getMemberCount();
+        if ( bMember == false || _pParty->getMember( memberIndex ).isAlive() == false )
+            return false;
+        const bool            bReady = _settings._gaugeMax > 0 && getGauge( memberIndex ) >= _settings._gaugeMax;
+        const optional<int32> target = findLivingEnemy( enemyIndex );
+        if ( bReady == false || target.has_value() == false )
+            return false;
+        pushEvent( JRPGBattleEvent::Kind::Ultimate, kJRPGPartyTeam, memberIndex, *target );
+        vector<hashed_string> listType;
+        const int32           damage = rollAttackDamage( memberIndex, *target, listType );
+        hitEnemy( memberIndex, *target, static_cast<int32>( static_cast<float32>( damage ) * _settings._ultimateMultiplier ), listType );
+        _listGauge[static_cast<size_t>( memberIndex )] = 0; // 궁극기 타격으로는 다시 차지 않는다
+        finishIfDecided();
+        return true;
+    }
+
+    int32 JRPGBattle::getBoostPoint( int32 memberIndex ) const
+    {
+        const int32* const pPoint = VectorUtil::findAt( _listBoostPoint, memberIndex );
+        return pPoint != nullptr ? *pPoint : 0;
+    }
+
+    int32 JRPGBattle::getGauge( int32 memberIndex ) const
+    {
+        const int32* const pGauge = VectorUtil::findAt( _listGauge, memberIndex );
+        return pGauge != nullptr ? *pGauge : 0;
+    }
+
+    void JRPGBattle::addBoostPoint( int32 memberIndex, int32 amount )
+    {
+        int32& point = _listBoostPoint[static_cast<size_t>( memberIndex )];
+        point        = MathUtil::clamp( point + amount, 0, _settings._boostPointMax );
+    }
+
+    void JRPGBattle::addGauge( int32 memberIndex )
+    {
+        int32& gauge = _listGauge[static_cast<size_t>( memberIndex )];
+        gauge        = MathUtil::min( _settings._gaugeMax, gauge + _settings._gaugePerHit );
+    }
+
+    void JRPGBattle::breakShield( int32 memberIndex, int32 enemyIndex )
+    {
+        JRPGEnemyState& enemy     = _listEnemy[static_cast<size_t>( enemyIndex )];
+        const bool      bNoShield = enemy._shield <= 0 || enemy._brokenTurns > 0;
+        if ( bNoShield || enemy.isAlive() == false )
+            return;
+        if ( --enemy._shield > 0 )
+            return;
+        enemy._brokenTurns = _settings._breakTurns;
+        pushEvent( JRPGBattleEvent::Kind::Broken, kJRPGPartyTeam, memberIndex, enemyIndex );
+        if ( enemy.isCasting() == false )
+            return;
+        enemy._castTurnsLeft = 0;
+        enemy._listLock.clear();
+        pushEvent( JRPGBattleEvent::Kind::CastCancelled, kJRPGPartyTeam, memberIndex, enemyIndex );
     }
 
     int32 JRPGBattle::rollAttackDamage( int32 memberIndex, int32 enemyIndex, vector<hashed_string>& outListType )
@@ -364,9 +475,12 @@ namespace sw
         if ( pSpell->_kind == JRPGSpellKind::Damage )
         {
             // 주문은 지능으로, 초식(비급)은 힘으로 위력이 커진다.
-            const bool            bTechnique = pSpell->_manualID.empty() == false;
-            const int32           scale      = bTechnique ? _pParty->computeAttack( memberIndex ) : member.getStat( JRPGStat::Intellect );
-            const int32           base       = pSpell->_power * ( constant::ratio::kPercent<int32> + scale ) / constant::ratio::kPercent<int32>;
+            const bool  bTechnique = pSpell->_manualID.empty() == false;
+            const int32 scale      = bTechnique ? _pParty->computeAttack( memberIndex ) : member.getStat( JRPGStat::Intellect );
+            const int32 power      = pSpell->_power * ( constant::ratio::kPercent<int32> + scale ) / constant::ratio::kPercent<int32>;
+            const int32 boost      = _listCommand[static_cast<size_t>( memberIndex )]._boost;
+            const int32 base       = static_cast<int32>( static_cast<float32>( power ) * ( 1.0f + static_cast<float32>( boost ) * _settings._boostSpellBonus ) );
+            addBoostPoint( memberIndex, -boost );
             vector<hashed_string> listType;
             if ( pSpell->_damageType.empty() == false )
                 listType.push_back( pSpell->_damageType );
@@ -461,6 +575,16 @@ namespace sw
         const JRPGEnemyDef* pEnemy = _pCatalog->findEnemy( enemy._enemyID );
         if ( enemy.isAlive() == false || pEnemy == nullptr )
             return;
+        // 브레이크된 적은 제 차례를 잃는다.
+        if ( enemy._brokenTurns > 0 )
+        {
+            if ( --enemy._brokenTurns == 0 )
+            {
+                enemy._shield = pEnemy->_shield;
+                pushEvent( JRPGBattleEvent::Kind::Recovered, kJRPGEnemyTeam, enemyIndex, nullopt );
+            }
+            return;
+        }
         ++enemy._turnsTaken;
 
         if ( enemy.isCasting() )
@@ -525,6 +649,8 @@ namespace sw
             {
                 bAllCountered = bAllCountered && *defense != JRPGBattleEvent::Kind::Dodged;
                 pushEvent( *defense, kJRPGPartyTeam, memberIndex, enemyIndex );
+                if ( *defense == JRPGBattleEvent::Kind::Parried && _settings._boostMax > 0 )
+                    addBoostPoint( memberIndex, 1 );
                 continue;
             }
             bAllCountered = false;
@@ -578,8 +704,24 @@ namespace sw
                 }
             }
         }
-        const int32 dealt = DepletingValue::take( enemy._hp, bWeak ? static_cast<int32>( static_cast<float32>( damage ) * _settings._weaknessMultiplier ) : damage )._taken;
+        float32 scale = bWeak ? _settings._weaknessMultiplier : 1.0f;
+        if ( enemy._brokenTurns > 0 )
+            scale *= _settings._brokenMultiplier;
+        const int32 dealt = DepletingValue::take( enemy._hp, static_cast<int32>( static_cast<float32>( damage ) * scale ) )._taken;
         pushEvent( JRPGBattleEvent::Kind::Damage, kJRPGPartyTeam, memberIndex, enemyIndex, dealt );
+        addGauge( memberIndex );
+        if ( bWeak )
+        {
+            for ( const hashed_string& type : listDamageType )
+            {
+                const bool bNewWeakness = VectorUtil::contains( pEnemy->_listWeakness, type ) && VectorUtil::contains( enemy._listRevealed, type ) == false;
+                if ( bNewWeakness == false )
+                    continue;
+                enemy._listRevealed.push_back( type );
+                pushEvent( JRPGBattleEvent::Kind::WeaknessRevealed, kJRPGPartyTeam, memberIndex, enemyIndex, 0, type );
+            }
+            breakShield( memberIndex, enemyIndex );
+        }
 
         // 잠금은 한 타의 유형 하나마다 같은 유형의 잠금을 하나 깬다. 다 깨면 시전이 취소된다.
         if ( enemy.isCasting() && enemy._listLock.empty() == false )
@@ -640,8 +782,9 @@ namespace sw
         {
             _turnOrder.removeCombatant( memberIndex );
             pushEvent( JRPGBattleEvent::Kind::Defeated, kJRPGEnemyTeam, enemyIndex, memberIndex, 0, member._id );
-            return; // 쓰러지는 타격에는 내공이 차지 않는다
+            return; // 쓰러지는 타격에는 내공 · 게이지가 차지 않는다
         }
+        addGauge( memberIndex );
         addInner( memberIndex, _settings._innerPerHitTaken );
     }
 
@@ -731,9 +874,19 @@ namespace sw
             return;
         // 카탈로그 · 파티 · 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다
         const size_t memberCount      = _pParty != nullptr ? static_cast<size_t>( _pParty->getMemberCount() ) : 0;
-        const bool   bListsMatchParty = _listCommand.size() == memberCount && _listDefending.size() == memberCount;
+        const bool   bRoundListsMatch = _listCommand.size() == memberCount && _listDefending.size() == memberCount;
+        const bool   bGaugeListsMatch = _listBoostPoint.size() == memberCount && _listGauge.size() == memberCount;
+        const bool   bListsMatchParty = bRoundListsMatch && bGaugeListsMatch;
         if ( io.check( bListsMatchParty && _comboPoints <= _settings._comboMax ) == false )
             return;
+        for ( const int32 point : _listBoostPoint )
+        {
+            io.check( 0 <= point && point <= _settings._boostPointMax );
+        }
+        for ( const int32 gauge : _listGauge )
+        {
+            io.check( 0 <= gauge && gauge <= _settings._gaugeMax );
+        }
         for ( const JRPGEnemyState& enemy : _listEnemy )
         {
             io.check( isEnemyStateValid( enemy ) ); // 모르는 적도 거절한다
@@ -751,9 +904,10 @@ namespace sw
         if ( pEnemy == nullptr )
             return false;
         // 잠금 전체가 음수이면 시전을 터뜨릴 때 0 으로 나눈다(`_lockTotal + 1`). 시전 중이 아니면 남은 잠금이 없다(터뜨리기 · 취소 · 쓰러짐이 모두 비운다).
-        const int32 lockCount = static_cast<int32>( enemy._listLock.size() );
-        const int32 lockLimit = static_cast<int32>( pEnemy->_listLock.size() );
-        return enemy._hp <= pEnemy->_stats._maxHP && enemy._castTurnsLeft <= pEnemy->_castTurns && lockCount <= enemy._lockTotal && enemy._lockTotal <= lockLimit &&
+        const int32 lockCount    = static_cast<int32>( enemy._listLock.size() );
+        const int32 lockLimit    = static_cast<int32>( pEnemy->_listLock.size() );
+        const bool  bShieldValid = enemy._shield <= pEnemy->_shield && enemy._brokenTurns <= _settings._breakTurns;
+        return bShieldValid && enemy._hp <= pEnemy->_stats._maxHP && enemy._castTurnsLeft <= pEnemy->_castTurns && lockCount <= enemy._lockTotal && enemy._lockTotal <= lockLimit &&
                ( lockCount == 0 || enemy.isCasting() );
     }
 

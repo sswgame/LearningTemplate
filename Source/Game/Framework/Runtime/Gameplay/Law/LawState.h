@@ -156,6 +156,11 @@ namespace sw
         bool silenceWitness( uint64 witnessID );
         /** @brief 법이 지금 플레이어를 보고 있는지 나타냅니다(보이는 동안 수배가 식지 않습니다). 모르는 지역이면 아무것도 하지 않습니다. */
         void setSeenByLaw( const hashed_string& regionID, bool bSeen );
+        /**
+         * @brief 지금 수배를 쫓는 보안관이 @p position 의 플레이어를 보는지 판정해 `setSeenByLaw` 에 넣습니다.
+         * @details 추적 단계의 `_lawmen` 수만큼만 봅니다(수배가 없으면 아무도 찾지 않는다). 후보를 개체 번호 순으로 주면 나서는 보안관이 늘 같습니다.
+         */
+        void updateSeenByLaw( const hashed_string& regionID, const float3& position, const vector<LawWitness>& listCandidate, const ILawWitnessSight& sight );
         /** @brief 옷을 갈아입었음을 알립니다(변장하면 수배가 빨리 식습니다). 새 범죄가 신고되면 변장이 풀립니다. */
         void setDisguised( bool bDisguised ) { _bDisguised = bDisguised ? SW_TRUE : SW_FALSE; }
         void update( GameSeconds frameTime );

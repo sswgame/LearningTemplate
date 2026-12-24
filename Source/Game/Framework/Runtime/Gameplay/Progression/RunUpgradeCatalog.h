@@ -37,7 +37,8 @@ namespace sw
         Passive,   ///< 능력치 패시브
         Evolution, ///< 선행을 채우면 `replaces` 의 무기를 갈아 끼운다
         Condition, ///< 판을 시작하기 전에 고르는 난이도 조건(`heat` 만큼 보상이 는다)
-        Permanent  ///< 판을 넘는 영구 강화(`price` 를 낸다)
+        Permanent, ///< 판을 넘는 영구 강화(`price` 를 낸다)
+        Keepsake   ///< 판 앞에 하나 거는 인연 장신구(지니고 끝낸 판마다 랭크가 오른다)
     };
 
     /** @brief 선택지 하나입니다. */
@@ -160,6 +161,8 @@ namespace sw
         void roll( const RunUpgradeCatalog& catalog, uint32 kindMask, int32 count, DeterministicRandom32& random, vector<hashed_string>& outListID ) const;
         /** @brief 랭크를 하나 올립니다. 진화면 `replaces` 의 선택지를 빼고 다시 나오지 않게 한다. 고를 수 없으면 false 이고 바뀌지 않습니다. */
         [[nodiscard]] bool take( const RunUpgradeCatalog& catalog, const hashed_string& id );
+        /** @brief 값(`price`)을 내고 랭크를 하나 올립니다(영구 강화). 돈이 모자라거나 고를 수 없으면 false 이고 바뀌지 않습니다. */
+        [[nodiscard]] bool buy( const RunUpgradeCatalog& catalog, const hashed_string& id, int32& inoutGold );
         /** @brief 이 판에서 다시 나오지 않게 합니다. */
         void banish( const hashed_string& id );
         /** @brief 고른 모든 선택지의 값을 더합니다. */

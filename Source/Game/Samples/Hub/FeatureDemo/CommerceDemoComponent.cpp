@@ -18,6 +18,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -36,6 +37,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/StorageVault.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -64,7 +67,8 @@ namespace sw
         ListStall,
         CollectStall,
         ReclaimStall,
-        AdvanceDay
+        AdvanceDay,
+        Talk
     };
 
     /** @brief 시연 명령 하나입니다. 인자의 뜻은 종류마다 다릅니다(`CommerceDemoComponent` 의 개발 명령). */
@@ -113,6 +117,8 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool collectStall();
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool reclaimStall();
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool advanceDay();
+        /** @brief 점원에게 말을 겁니다. 캐릭터의 평판에서 점원 호감이 올라(하루 상한은 호감 데이터) 단계 할인이 열립니다. */
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool talk();
 
         FUNCTION( Watch = "Commerce.Gold", Tooltip = "Wallet balance of the commerce demo" )
         int64 getGold() const { return _wallet.getBalance( _currency ); }
@@ -151,6 +157,10 @@ namespace sw
         void runWithBag( const CommerceCommand& command, Inventory& bag );
         /** @brief 진열대 · 종이가방 메시의 보임을 재고에 맞춥니다. */
         void refreshShelves();
+        /** @brief 가게의 잠금 · 할인 조건이 읽을 문맥을 캐릭터의 평판 · 플래그로 다시 채웁니다. */
+        void refreshConditionContext();
+        /** @brief `talk` 의 몸통입니다. */
+        void talkToShop();
 
         template <typename TResult>
         void setResult( TResult result )
@@ -171,6 +181,8 @@ namespace sw
         hashed_string _shopID{};
         PROPERTY( Category = "Scene", DisplayName = "Character", Tooltip = "Object with the CharacterEquipmentComponent whose bag is used" )
         hashed_string _characterName{};
+        PROPERTY( Category = "Data", DisplayName = "Shop Faction", Tooltip = "Reputation faction of the shop assistant that talk raises" )
+        hashed_string _shopFaction{};
         PROPERTY( Category = "Data", DisplayName = "Starting Gold", Min = 0 )
         int32 _startingGold{ 0 };
         PROPERTY( Category = "Bank", DisplayName = "Loan Limit", Min = 0 )
@@ -230,7 +242,8 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _lastResult;
         PROPERTY( Transient )
-        uint8 _bShelvesDirty : 1;
+        uint8           _bShelvesDirty : 1;
+        GameplayContext _conditionContext{}; ///< 명령마다 다시 채운다(포인터는 그 호출 동안만 유효)
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<CommerceDemoComponent> _commandReceiverPort{ *this };
     };
@@ -263,6 +276,7 @@ namespace sw
         , _currency{}
         , _lastResult{}
         , _bShelvesDirty{ SW_TRUE }
+        , _conditionContext{}
     {
     }
 
@@ -387,7 +401,7 @@ namespace sw
         command._third     = reader.readVarInt<int32>();
         vector<uint8> nameBytes;
         const bool    bNameRead = reader.readBlob( nameBytes, CommerceDemoInternal::kMaxNameBytes );
-        const bool    bBroken   = bNameRead == false || reader.hasFailed() || op > static_cast<uint32>( CommerceOp::AdvanceDay );
+        const bool    bBroken   = bNameRead == false || reader.hasFailed() || op > static_cast<uint32>( CommerceOp::Talk );
         if ( bBroken || isStarted() == false )
         {
             SW_LOG_ERROR_ID( "CommerceDemo.RecordedCommandSkipped", "A recorded commerce command could not be replayed (broken bytes or the demo has not started)" );
@@ -401,8 +415,14 @@ namespace sw
     void CommerceDemoComponent::run( const CommerceCommand& command, const AcceptedGameCommand& accepted )
     {
         _bShelvesDirty = SW_TRUE;
+        refreshConditionContext();
         switch ( command._op )
         {
+            case CommerceOp::Talk:
+            {
+                talkToShop();
+                break;
+            }
             case CommerceOp::Pick:
             {
                 _lastResult = hashed_string( _basket->pick( *_shop, command._name, command._first ) ? "Ok" : "Refused" );
@@ -497,6 +517,35 @@ namespace sw
                 break;
             }
         }
+    }
+
+    void CommerceDemoComponent::refreshConditionContext()
+    {
+        _conditionContext                             = GameplayContext{};
+        GameObjectManager* const           pManager   = findMutableManager();
+        CharacterEquipmentComponent* const pCharacter = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
+        if ( pCharacter != nullptr )
+            PlayerConditions::fill( pCharacter->getOwner(), pManager, _conditionContext );
+        _shop->setConditionContext( &_conditionContext );
+    }
+
+    void CommerceDemoComponent::talkToShop()
+    {
+        GameObjectManager* const           pManager    = findMutableManager();
+        CharacterEquipmentComponent* const pCharacter  = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
+        ReputationComponent* const         pReputation = pCharacter != nullptr ? pCharacter->getOwner().getComponent<ReputationComponent>() : nullptr;
+        if ( pReputation == nullptr || pReputation->isOpen() == false )
+        {
+            _lastResult = hashed_string( "NoReputation" );
+            return;
+        }
+        // 날은 가게가 지낸 날 수다(이 시연에는 월드 시계가 없다)
+        setResult( pReputation->requireReputation().perform( _shopFaction, hashed_string{ "talk" }, _shop->findRuntime( _shopID )->_dayCount, hashed_string{} ) );
+    }
+
+    bool CommerceDemoComponent::talk()
+    {
+        return submit( CommerceOp::Talk, hashed_string{}, 0, 0, 0 );
     }
 
     void CommerceDemoComponent::runWithBag( const CommerceCommand& command, Inventory& bag )
