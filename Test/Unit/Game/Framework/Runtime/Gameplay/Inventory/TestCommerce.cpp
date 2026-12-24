@@ -98,6 +98,23 @@ SW_TEST_CASE( CommerceTest, CartIsAllOrNothingAndBarterConsumesMaterial )
     SW_EXPECT_EQUAL( 60, fixture._wallet.getBalance( CommerceFixture::gold() ) );
 }
 
+SW_TEST_CASE( CommerceTest, StatDeltaComparesWornAndOfferedItem )
+{
+    sw::ItemCatalog items;
+    SW_EXPECT_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="sword_old" slot="MainHand"><Stats attack="4" speed="1"/></Item>
+  <Item id="sword_new" slot="MainHand"><Stats attack="7"/></Item>
+</ItemCatalog>)",
+                                                "CommerceTest" ) );
+    const sw::ItemDef* const pWorn = items.find( sw::hashed_string( "sword_old" ) );
+    const sw::ItemDef* const pOffered  = items.find( sw::hashed_string( "sword_new" ) );
+    SW_ASSERT( pWorn != nullptr && pOffered != nullptr );
+    const sw::string delta = pOffered->describeStatDelta( pWorn );
+    SW_EXPECT_TRUE( delta.find( "attack +3" ) != sw::string::npos );
+    SW_EXPECT_TRUE( delta.find( "speed -1" ) != sw::string::npos );
+    SW_EXPECT_TRUE( pOffered->describeStatDelta( pOffered ).empty() );
+}
+
 SW_TEST_CASE( CommerceTest, BarterBelowSellValueClosesShop )
 {
     CommerceFixture fixture;

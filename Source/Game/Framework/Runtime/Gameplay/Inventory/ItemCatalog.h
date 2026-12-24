@@ -233,6 +233,8 @@ namespace sw
         bool isEquipment() const { return _equipSlot.empty() == false; }
         /** @brief 이 장비의 어빌리티 칸 @p socket 에 @p socketed 를 끼울 수 있는 종류인지입니다. */
         bool canSocket( int32 socket, const ItemDef& socketed ) const;
+        /** @brief 상점 비교 툴팁(WoW · 디아블로의 `+3` · `-1`)입니다. @p pCurrent 를 낀 자리에 이 아이템을 끼면 바뀌는 능력치를 "attack +3, armor -1" 꼴로 냅니다. 같으면 빈 글입니다. */
+        string describeStatDelta( const ItemDef* pCurrent ) const;
     };
 } // namespace sw
 
