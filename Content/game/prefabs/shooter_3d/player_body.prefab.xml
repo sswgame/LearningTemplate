@@ -24,7 +24,7 @@
 			<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent"
 			                           _bActive="true"
 			                           _animationGraphPath="guid:8cebced63ca8ff97b480861e215c639c"
-			                           _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e"
+			                           _animationSetPath="guid:f0b1d424c1b442a0824d7783f34ced55"
 			                           _initialState="idle_loop"
 			                           _playRate="1"
 			                           _blend="0.2"

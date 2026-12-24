@@ -6,7 +6,8 @@
     "*.stamp",
     "*.astc.dds",
     "*.etc2.dds",
-    "*/imported/*"
+    "*/imported/*",
+    "*/retargeted/*"
   ],
   "_listImportedFolder": [
     { "_folder": "models", "_listSourceExtension": [ ".glb", ".gltf", ".vrm" ], "_listOutputSuffix": [ ".mesh", ".material", ".skeleton.xml", ".animset.xml", ".animclip", ".prefab.xml", ".fracture", ".dds" ], "_bGeneratedReferrers": true, "_formatFolderSuffix": ".material", "_formatFolder": "materials" },

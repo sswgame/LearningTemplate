@@ -1,5 +1,5 @@
 <!-- 사격장 플레이어(Quaternius 기본 캐릭터 UBC · UAL1 클립) — adventurer.animgraph.xml(KayKit)과 같은 상태 · 전이 · 층(같은 Move · Dead · Hit · AimWeight · ShootWeight)을
-     UAL1 클립으로 든다. 노드 이름이 클립 이름이라, UAL1 에 짝이 없는 뒷걸음 · 옆 달리기는 한 표본 블렌드 공간으로 같은 클립을 다른 이름으로 든다.
+     UAL1 클립으로 든다. UAL1 에 없는 뒷걸음 · 옆 달리기는 셋(ubc_shooter.animset.xml)이 KayKit 기사에게서 리타깃한 클립이다.
      선 자세는 idle_loop 다 — pistol_idle_loop 는 총을 머리 옆으로 들어 소총이 머리 위로 간다. -->
 <AnimationGraphAsset entry="idle_loop">
 	<parameters>
@@ -8,33 +8,14 @@
 		<parameter name="Hit" kind="Trigger" />
 		<parameter name="AimWeight" kind="Float" />
 		<parameter name="ShootWeight" kind="Float" />
-		<parameter name="Speed" kind="Float" />
 	</parameters>
 	<nodes>
 		<node id="1" name="idle_loop" x="40.0" y="40.0" loopMode="Loop" />
 		<node id="2" name="walk_loop" x="260.0" y="40.0" loopMode="Loop" />
 		<node id="3" name="jog_fwd_loop" x="480.0" y="40.0" loopMode="Loop" />
-		<node id="4" name="WalkBackwards" x="700.0" y="40.0" loopMode="Loop">
-			<blend_space x="Speed" min_x="0" max_x="1">
-				<samples>
-					<sample clip="walk_loop" x="0" />
-				</samples>
-			</blend_space>
-		</node>
-		<node id="5" name="StrafeLeft" x="40.0" y="200.0" loopMode="Loop">
-			<blend_space x="Speed" min_x="0" max_x="1">
-				<samples>
-					<sample clip="jog_fwd_loop" x="0" />
-				</samples>
-			</blend_space>
-		</node>
-		<node id="6" name="StrafeRight" x="260.0" y="200.0" loopMode="Loop">
-			<blend_space x="Speed" min_x="0" max_x="1">
-				<samples>
-					<sample clip="jog_fwd_loop" x="0" />
-				</samples>
-			</blend_space>
-		</node>
+		<node id="4" name="walking_backwards" x="700.0" y="40.0" loopMode="Loop" />
+		<node id="5" name="running_strafe_left" x="40.0" y="200.0" loopMode="Loop" />
+		<node id="6" name="running_strafe_right" x="260.0" y="200.0" loopMode="Loop" />
 		<node id="7" name="jump_loop" x="480.0" y="200.0" loopMode="Loop" />
 		<node id="8" name="hit_chest" x="700.0" y="200.0" loopMode="Once" />
 		<node id="9" name="death01" x="40.0" y="360.0" loopMode="Once" />
