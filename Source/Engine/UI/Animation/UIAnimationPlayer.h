@@ -3,7 +3,6 @@
  * @brief 화면 하나의 애니메이션 재생기입니다. 이름 붙은 애니메이션(문서)과 코드 트윈을 프레임마다 진행해 위젯 프로퍼티에 씁니다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -117,9 +116,8 @@ namespace sw
             UIAnimatedValue    _to{};
             string             _path{};
             float32            _elapsed{ 0.0f };
-            Duration           _duration{};
+            TweenTiming        _timing{};
             WidgetID           _widget{ kInvalidWidgetID };
-            BlendCurve         _curve{ BlendCurve::EaseOut };
             bool               _bFinished{ SW_FALSE }; ///< `update` 가 이번 갱신에서 끝났다고 표시합니다. 같은 갱신의 `VectorUtil::removeIf` 가 한 번에 지웁니다.
         };
 

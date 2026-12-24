@@ -238,11 +238,11 @@ namespace sw
             (void)tween._property.writeValue( *pWidget, tween._to ); // false 는 값이 같거나 경로가 사라진 경우이므로 쓸 것이 없다
             return true;
         }
-        tween._from     = tween._property.readValue( *pWidget );
-        tween._path     = string( propertyPath );
-        tween._duration = duration;
-        tween._widget   = widget;
-        tween._curve    = curve;
+        tween._from             = tween._property.readValue( *pWidget );
+        tween._path             = string( propertyPath );
+        tween._timing._duration = duration;
+        tween._timing._curve    = curve;
+        tween._widget           = widget;
         _listTween.push_back( std::move( tween ) );
         return true;
     }
@@ -280,13 +280,12 @@ namespace sw
         {
             Widget* pWidget = _pTree->findWidgetByID( tween._widget );
             tween._elapsed += step;
-            const float32 durationSeconds = tween._duration.toSecondsFloat32(); // 누적기 _elapsed 가 float 라 견주는 자리에서 한 번 되돌린다
-            const bool    bFinished       = pWidget == nullptr || bReduceMotion || tween._elapsed >= durationSeconds;
+            const TweenSample sample    = tween._timing.sample( tween._elapsed );
+            const bool        bFinished = pWidget == nullptr || bReduceMotion || sample._bFinished;
             if ( pWidget != nullptr )
             {
-                const float32 progress = bFinished ? 1.0f : tween._elapsed / durationSeconds;
-                const bool    bEased   = bFinished == false && tween._property._kind == UIAnimatedValueKind::Float;
-                const float32 weight   = bEased ? evaluateUICurve( tween._curve, progress ) : progress;
+                const bool    bEased = tween._property._kind == UIAnimatedValueKind::Float;
+                const float32 weight = bFinished ? 1.0f : ( bEased ? sample._weight : sample._progress );
                 // false 는 값이 같거나 경로가 사라진 경우이므로 쓸 것이 없다
                 (void)tween._property.writeValue( *pWidget, UIAnimatedValue::blend( tween._from, tween._to, weight, tween._property._componentCount ) );
             }

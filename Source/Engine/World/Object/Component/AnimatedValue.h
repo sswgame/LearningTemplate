@@ -11,6 +11,8 @@
 
 namespace sw
 {
+    class Component;
+    class GameObject;
     class hashed_string;
     class TypeInfo;
     enum class ReflectBuiltinIndex : uint8;
@@ -47,5 +49,12 @@ namespace sw
          * @return 값이 바뀌었으면 true 입니다.
          */
         [[nodiscard]] static bool write( const TypeInfo& type, void* pRoot, string_view path, const AnimatedValue& value, hashed_string& outRootName );
+
+        /**
+         * @brief `<컴포넌트>.<경로>`(@p componentPath)의 컴포넌트를 @p object 에서 찾습니다. 시퀀서 프로퍼티 트랙과 `TweenComponent` 가 같은 표기를 쓴다.
+         * @param outPath 컴포넌트 이름 뒤의 경로입니다(@p componentPath 의 뒷부분을 가리킨다).
+         * @return 점이 없거나 컴포넌트가 없으면 nullptr 입니다.
+         */
+        [[nodiscard]] static Component* findComponent( const GameObject& object, string_view componentPath, string_view& outPath );
     };
 } // namespace sw

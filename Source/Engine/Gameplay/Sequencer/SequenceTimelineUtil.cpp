@@ -512,16 +512,13 @@ namespace sw
 
     bool SequenceTimelineUtil::readProperty( GameObject* pTarget, const SequenceKeyTrack& track, Component*& pOutComponent, string_view& outPath, AnimatedValue& outValue )
     {
-        pOutComponent    = nullptr;
-        const size_t dot = track._propertyPath.find( '.' );
-        if ( pTarget == nullptr || dot == string::npos )
-            return false;
-        const string_view path{ track._propertyPath }; // 프레임마다 트랙마다 불린다 — 잘라낸 사본 문자열을 만들지 않는다
-        Component*        pComponent = pTarget->findComponentByTypeName( hashed_string( path.substr( 0, dot ) ) );
-        if ( pComponent == nullptr || pComponent->readAnimatedValue( path.substr( dot + 1 ), outValue ) == false )
+        pOutComponent = nullptr;
+        string_view path; // 프레임마다 트랙마다 불린다 — 잘라낸 사본 문자열을 만들지 않는다
+        Component*  pComponent = pTarget != nullptr ? ReflectedAnimation::findComponent( *pTarget, track._propertyPath, path ) : nullptr;
+        if ( pComponent == nullptr || pComponent->readAnimatedValue( path, outValue ) == false )
             return false;
         pOutComponent = pComponent;
-        outPath       = path.substr( dot + 1 );
+        outPath       = path;
         return true;
     }
 

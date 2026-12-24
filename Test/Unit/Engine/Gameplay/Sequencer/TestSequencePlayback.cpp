@@ -20,6 +20,7 @@
 #include "Engine/Gameplay/Sequencer/SequencePlayer.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/Gameplay/Sequencer/TweenComponent.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -1211,6 +1212,86 @@ SW_TEST_CASE( SequencePlaybackTest, PropertyTrackDrivesColorComponentsAndFlags )
     SW_EXPECT_EQUAL( 0.0, value._arrChannel[2] );
     SW_REQUIRE_TRUE( pLight->readAnimatedValue( "_bUseTemperature", value ) );
     SW_EXPECT_EQUAL( 0.0, value._arrChannel[0] );
+}
+
+/** @brief [SequencePlaybackTest] `TweenTiming` 은 지연 동안 시작하지 않고, 왕복의 둘째 바퀴는 거꾸로이며, 반복 수를 채우면 끝난다 */
+SW_TEST_CASE( SequencePlaybackTest, TweenTimingDelaysLoopsAndReturns )
+{
+    TweenTiming timing{};
+    timing._delay     = Duration::fromSeconds( 1 );
+    timing._duration  = Duration::fromSeconds( 2 );
+    timing._curve     = BlendCurve::Linear;
+    timing._loopCount = 2;
+    timing._loopMode  = LoopMode::PingPong;
+
+    SW_EXPECT_FALSE( timing.sample( 0.5f )._bStarted );
+    SW_EXPECT_NEAR( 0.5f, timing.sample( 2.0f )._weight, 1e-4f );
+    SW_EXPECT_NEAR( 0.75f, timing.sample( 3.5f )._weight, 1e-4f );
+    const TweenSample end = timing.sample( 5.0f );
+    SW_EXPECT_TRUE( end._bFinished );
+    SW_EXPECT_NEAR( 0.0f, end._weight, 1e-4f );
+}
+
+/** @brief [SequencePlaybackTest] `TweenComponent` 는 지금 값에서 끝값까지 옮기고, 끝나면 `_playOnFinish` 묶음을 잇는다 */
+SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Lamp" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    PointLightComponent* pLight = pObject->addComponent<PointLightComponent>();
+    TweenComponent*      pTween = pObject->addComponent<TweenComponent>();
+    SW_REQUIRE_NOT_NULL( pLight );
+    SW_REQUIRE_NOT_NULL( pTween );
+    AnimatedValue value{};
+    value._channelCount  = 1;
+    value._arrChannel[0] = 2.0;
+    SW_REQUIRE_TRUE( pLight->writeAnimatedValue( "_radius", value ) );
+    value._arrChannel[0] = 0.0;
+    (void)pLight->writeAnimatedValue( "_intensity", value ); // 기본값이 0 이면 바뀌지 않는다
+
+    vector<TweenDesc>& listTween = test::ReflectedFieldRead::edit<vector<TweenDesc>>( *pTween, "_listTween" );
+    TweenDesc          intro{};
+    intro._path             = "PointLightComponent._radius";
+    intro._to               = float4{ 10.0f, 0.0f, 0.0f, 0.0f };
+    intro._timing._duration = Duration::fromSeconds( 1 );
+    intro._timing._curve    = BlendCurve::Linear;
+    intro._group            = hashed_string( "intro" );
+    intro._playOnFinish     = hashed_string( "ramp" );
+    listTween.push_back( intro );
+    TweenDesc ramp{};
+    ramp._path             = "PointLightComponent._intensity";
+    ramp._to               = float4{ 8.0f, 0.0f, 0.0f, 0.0f };
+    ramp._timing._duration = Duration::fromSeconds( 4 );
+    ramp._timing._curve    = BlendCurve::Linear;
+    ramp._group            = hashed_string( "ramp" );
+    ramp._bAutoPlay        = false;
+    listTween.push_back( ramp );
+    manager.beginPlay();
+    SW_REQUIRE_EQUAL( 1u, pTween->getActiveCount() );
+
+    const auto step = [&manager, pTween]( float32 deltaSeconds )
+    {
+        TickContext context{ pTween->getOwner(), GameSeconds{ deltaSeconds } };
+        pTween->onTick( context );
+        manager.update( GameSeconds{ 0.0f } ); // 틱 뒤 큐를 비운다(시간은 흐르지 않는다)
+    };
+    const auto read = [pLight]( const utf8* pPath )
+    {
+        AnimatedValue current{};
+        (void)pLight->readAnimatedValue( pPath, current );
+        return static_cast<float32>( current._arrChannel[0] );
+    };
+
+    step( 0.5f );
+    SW_EXPECT_NEAR( 6.0f, read( "_radius" ), 1e-3f );
+    step( 0.5f );
+    SW_EXPECT_NEAR( 10.0f, read( "_radius" ), 1e-3f );
+    SW_REQUIRE_EQUAL( 1u, pTween->getActiveCount() ); // ramp
+    step( 1.0f );
+    SW_EXPECT_NEAR( 2.0f, read( "_intensity" ), 1e-3f );
+    step( 4.0f );
+    SW_EXPECT_NEAR( 8.0f, read( "_intensity" ), 1e-3f );
+    SW_EXPECT_EQUAL( 0u, pTween->getActiveCount() );
 }
 
 SW_TEST_FILE_END()

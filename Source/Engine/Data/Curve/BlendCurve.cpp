@@ -264,4 +264,44 @@ namespace sw
             return 1.0f;
         return MathUtil::saturate( elapsed / _duration.toSecondsFloat32() );
     }
+
+    TweenSample TweenTiming::sample( float32 elapsedSeconds ) const
+    {
+        TweenSample   result{};
+        const float32 local = elapsedSeconds - _delay.toSecondsFloat32();
+        if ( local < 0.0f )
+            return result;
+        result._bStarted              = true;
+        const float32 durationSeconds = _duration.toSecondsFloat32();
+        uint32        passIndex       = 0;
+        float32       time            = 1.0f;
+        const uint32  passCount       = _loopMode == LoopMode::Once ? 1 : _loopCount; // 0 은 끝없음
+        if ( durationSeconds <= 0.0f )
+        {
+            result._bFinished = true; // 길이 0 의 끝없는 반복은 돌릴 것이 없다
+            passIndex         = passCount > 0 ? passCount - 1 : 0;
+        }
+        else
+        {
+            const float32 passes = local / durationSeconds;
+            if ( passCount > 0 && passes >= static_cast<float32>( passCount ) )
+            {
+                result._bFinished = true;
+                passIndex         = passCount - 1;
+            }
+            else
+            {
+                passIndex = static_cast<uint32>( passes );
+                time      = passes - static_cast<float32>( passIndex );
+            }
+        }
+        const bool bReturning = _loopMode == LoopMode::PingPong && ( passIndex % 2 ) == 1;
+        result._progress      = bReturning ? 1.0f - time : time;
+        // 곡선의 길이(1초)는 `Spring` 만 읽는다 — UI 곡선(`evaluateUICurve`)과 같게 둔다.
+        BlendCurveDef curveDef{};
+        curveDef._curve    = _curve;
+        curveDef._duration = Duration::fromSeconds( 1 );
+        result._weight     = curveDef.evaluateEasing( result._progress );
+        return result;
+    }
 } // namespace sw

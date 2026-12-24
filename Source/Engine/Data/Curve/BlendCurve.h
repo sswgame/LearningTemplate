@@ -10,6 +10,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Base/EngineConstants.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -102,5 +104,41 @@ namespace sw
         [[nodiscard]] float32 computeNormalizedTime( float32 elapsed ) const;
         /** @brief 바로 바꾸는 전환(곡선 `Cut` 이거나 길이 0)인지입니다. */
         bool isCut() const { return _curve == BlendCurve::Cut || _duration <= Duration::zero(); }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief `TweenTiming::sample` 의 결과입니다. */
+    struct TweenSample
+    {
+        float32 _progress{ 0.0f }; ///< 곡선 전의 진행(0..1, 왕복의 되돌아오는 바퀴는 거꾸로)
+        float32 _weight{ 0.0f };   ///< 값 보간 비율(`evaluateEasing`, 넘칠 수 있다)
+        bool    _bStarted{ false };
+        bool    _bFinished{ false };
+    };
+
+    /**
+     * @brief 트윈 하나의 시간표입니다(지연 · 길이 · 곡선 · 반복 · 왕복). UI 트윈(`UIAnimationPlayer`)과 `TweenComponent` 가 같은 계산을 쓴다.
+     * @details Godot `Tween` 의 `set_delay` · `set_loops` 와 되돌아오기(yoyo) 자리다. 일시정지와 배속은 흐른 시간을 주는 쪽의 시계가 정한다.
+     */
+    REFLECT()
+    struct SW_API TweenTiming
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0, Tooltip = "Wait before the first pass", Units = s )
+        Duration _delay{};
+        PROPERTY( Min = 0.0, Tooltip = "Length of one pass; 0 jumps to the end", Units = s )
+        Duration _duration{ Duration::fromSeconds( 0.5 ) };
+        PROPERTY( Min = 0, Tooltip = "Passes of Loop and PingPong; 0 repeats forever" )
+        uint32 _loopCount{ 0 };
+        PROPERTY()
+        BlendCurve _curve{ BlendCurve::EaseOut };
+        PROPERTY( Tooltip = "Once, restart each pass (Loop) or run every other pass backwards (PingPong)" )
+        LoopMode _loopMode{ LoopMode::Once };
+
+        /** @brief 시작부터 @p elapsedSeconds 가 지난 때의 상태입니다. */
+        [[nodiscard]] TweenSample sample( float32 elapsedSeconds ) const;
     };
 } // namespace sw

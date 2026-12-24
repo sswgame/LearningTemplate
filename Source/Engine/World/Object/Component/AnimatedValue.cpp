@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
@@ -260,5 +261,14 @@ namespace sw
             return false;
         outRootName = leaf._rootName;
         return true;
+    }
+
+    Component* ReflectedAnimation::findComponent( const GameObject& object, const string_view componentPath, string_view& outPath )
+    {
+        const size_t dot = componentPath.find( '.' );
+        if ( dot == string_view::npos )
+            return nullptr;
+        outPath = componentPath.substr( dot + 1 );
+        return object.findComponentByTypeName( hashed_string( componentPath.substr( 0, dot ) ) );
     }
 } // namespace sw
