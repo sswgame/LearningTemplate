@@ -534,7 +534,7 @@ namespace sw
          */
         void uploadMaterialGroups( const RHIUploadPhase& phase );
         /**
-         * @brief 그룹의 원소 stride 를 셰이더 리플렉션이 준 구조버퍼 원소 크기에서 구합니다. 같은 셰이더의 머티리얼은 같은 stride 를 가지고, 다르면 가장 큰 것을 씁니다.
+         * @brief 그룹의 원소 stride 를 셰이더 리플렉션이 준 구조버퍼 원소 크기에서 구합니다. 그룹은 stride 별로 나뉘며, 핫 리로드로 어긋나면 가장 큰 것을 씁니다.
          * @return 올릴 원소가 없으면 0 입니다.
          */
         static uint32 computeMaterialGroupStride( const GPUMaterialGroup& group );
@@ -605,8 +605,8 @@ namespace sw
          * @details 예전에는 받은 배치 사본에 덧썼다 — 프레임마다 새 사본이 왔으므로 다시 까는 것이 같은 수명이다.
          */
         vector<GPUMeshBatchBinding> _listBatchBinding;
-        /// @brief 셰이더 경로에서 머티리얼 데이터 GPU 버퍼를 찾는 맵입니다(RT 영속, 스냅샷 교체와 무관).
-        unordered_map<string, GPUMaterialGroupBuffer> _mapMaterialGroupBuffer;
+        /// @brief 그룹 버퍼 열쇠(`GPUMaterialGroup::_bufferKey`)에서 머티리얼 데이터 GPU 버퍼를 찾는 맵입니다(RT 영속, 스냅샷 교체와 무관).
+        unordered_map<uint64, GPUMaterialGroupBuffer> _mapMaterialGroupBuffer;
         vector<uint8>                                 _listMaterialScratch;
         vector<RHIBufferCopyRegion>                   _listMaterialRegionScratch;
         vector<ResolvedGroup>                         _listResolvedGroupScratch;
