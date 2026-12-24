@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 잿불 성채의 트라이포드. 트리 하나가 직업 하나이고, group 하나가 스킬 하나의 갈림길이다(하나만 고른다). spent 는 그 트리에 쓴 점수다. -->
+<SkillTreeCatalog>
+	<Tree id="warden">
+		<Skill id="bash_weight" name="묵직한 타격" group="bash"><Stats stagger="0.5"/></Skill>
+		<Skill id="bash_quick" name="빠른 방패" group="bash"><Stats cooldown="-0.3"/></Skill>
+		<Skill id="quake_wide" name="넓은 지진" group="quake"><Stats range="1"/></Skill>
+		<Skill id="quake_heavy" name="깊은 균열" group="quake" spent="2" cost="2"><Stats damage="0.6"/></Skill>
+		<Skill id="rivet_break" name="갑주 파괴" group="rivet"><Stats destruction="1"/></Skill>
+		<Skill id="rivet_deep" name="깊이 박기" group="rivet"><Stats damage="0.3"/></Skill>
+		<Skill id="thrust_long" name="긴 창날" group="thrust"><Stats range="1"/></Skill>
+		<Skill id="thrust_fast" name="재빠른 발" group="thrust"><Stats cooldown="-0.3"/></Skill>
+	</Tree>
+	<Tree id="reaver">
+		<Skill id="slash_keen" name="벼린 날" group="slash"><Stats damage="0.3"/></Skill>
+		<Skill id="slash_quick" name="쾌검" group="slash"><Stats cooldown="-0.3"/></Skill>
+		<Skill id="rise_force" name="강한 반동" group="rise"><Stats stagger="0.6"/></Skill>
+		<Skill id="rise_long" name="긴 도약" group="rise"><Stats range="1"/></Skill>
+		<Skill id="whirl_keen" name="예리한 소용돌이" group="whirl"><Stats damage="0.3"/></Skill>
+		<Skill id="whirl_heavy" name="거대한 소용돌이" group="whirl" spent="2" cost="2"><Stats damage="0.7"/></Skill>
+		<Skill id="sever_break" name="절단" group="sever"><Stats destruction="1.5"/></Skill>
+		<Skill id="sever_keen" name="급소" group="sever"><Stats damage="0.3"/></Skill>
+	</Tree>
+	<Tree id="bombardier">
+		<Skill id="shot_keen" name="강선" group="shot"><Stats damage="0.3"/></Skill>
+		<Skill id="shot_quick" name="속사" group="shot"><Stats cooldown="-0.3"/></Skill>
+		<Skill id="shell_heavy" name="대구경" group="shell" spent="2" cost="2"><Stats damage="0.6"/></Skill>
+		<Skill id="shell_break" name="철갑탄" group="shell"><Stats destruction="1"/></Skill>
+		<Skill id="burst_force" name="충격 산탄" group="burst"><Stats stagger="0.5"/></Skill>
+		<Skill id="burst_long" name="초크" group="burst"><Stats range="2"/></Skill>
+		<Skill id="flare_force" name="눈부심" group="flare"><Stats stagger="0.8"/></Skill>
+		<Skill id="flare_quick" name="예비 탄창" group="flare"><Stats cooldown="-0.3"/></Skill>
+	</Tree>
+	<Tree id="chanter">
+		<Skill id="pulse_keen" name="날 선 음" group="pulse"><Stats damage="0.3"/></Skill>
+		<Skill id="pulse_long" name="먼 울림" group="pulse"><Stats range="2"/></Skill>
+		<Skill id="toll_force" name="큰 종" group="toll" spent="2" cost="2"><Stats stagger="0.7"/></Skill>
+		<Skill id="toll_quick" name="잦은 종" group="toll"><Stats cooldown="-0.25"/></Skill>
+		<Skill id="shriek_force" name="찢는 소리" group="shriek"><Stats stagger="0.6"/></Skill>
+		<Skill id="shriek_long" name="메아리" group="shriek"><Stats range="1.5"/></Skill>
+		<Skill id="crush_break" name="분쇄음" group="crush"><Stats destruction="1"/></Skill>
+		<Skill id="crush_keen" name="응집" group="crush"><Stats damage="0.3"/></Skill>
+	</Tree>
+</SkillTreeCatalog>

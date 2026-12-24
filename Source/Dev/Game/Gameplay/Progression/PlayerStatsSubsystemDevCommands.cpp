@@ -70,8 +70,19 @@ namespace sw
                 }
                 return DevCommandReply::okFormat( "stats: %# = %# (%#)", listArgument[0].c_str(), stats.getValue( statID ), bChanged ? "changed" : "unchanged" );
             }
+
+            /** @brief 개발 명령 `stats.reset` 입니다. 통계 값만 지웁니다(푼 업적은 남는다). 시나리오가 지난 실행의 진행과 떨어지려고 씁니다. */
+            static DevCommandResult runReset( const vector<string>& /*listArgument*/ )
+            {
+                PlayerStatsSubsystem* const pSubsystem = findActive();
+                if ( pSubsystem == nullptr )
+                    return DevCommandFailure::make( kNoStatsReply );
+                pSubsystem->requireStats().reset();
+                return DevCommandReply::okFormat( "stats: %#", "reset" );
+            }
         };
     } // namespace
 
+    SW_DEV_COMMAND( StatsReset, "stats.reset", "stats.reset", "Clear every player stat value (unlocked achievements stay)", &PlayerStatsSubsystemDevCommandsInternal::runReset );
     SW_DEV_COMMAND( StatsAdd, "stats.add", "stats.add <stat> <amount>", "Add to a counter or time stat, or submit a record to a max or min stat of the player stats", &PlayerStatsSubsystemDevCommandsInternal::runAdd );
 } // namespace sw

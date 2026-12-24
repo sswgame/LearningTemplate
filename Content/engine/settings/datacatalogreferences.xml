@@ -437,6 +437,7 @@
 	<Cooked root="AsymmetricHorrorRules"/>
 	<Cooked root="BattleRoyaleCatalog"/>
 	<Cooked root="BehaviorTree"/>
+	<Cooked root="BossRaidCatalog"/>
 	<Cooked root="CameraPresetCatalog"/>
 	<Cooked root="CardBattleCatalog"/>
 	<Cooked root="RunUpgradeCatalog"/>

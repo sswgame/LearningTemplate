@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  잿불 성채 레이드 미니게임 — BossRaid 키트. 판은 맵의 BossRaidGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 BossRaidViewComponent(Game_Client_BossRaid)다.
+  시나리오 automation/boss_raid 가 실행 전역 변수 gv_firstMinigame 로 들어간다.
+-->
+<Minigame name="emberkeep" map="guid:2d6b41f9a0c84e57b3d8f1a6c79e5024" entry="SceneSwitch" portalSlot="46" saveAllowed="false" features="BossRaid" inputContexts="Movement,BossRaid" catalogs="BossRaidCatalog"/>

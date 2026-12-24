@@ -124,7 +124,72 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
-		<!-- 허브 서버(Game/Samples/Hub) — 전용 서버가 이 맵을 열면 계정마다 진행을 저장하는 공유 월드가 선다(짐승 · 버섯 · 파티, NetMMO 복제). 혼자 띄우면 규칙만 확인하고 쉰다.
+		<!-- 모험 도감 — 마을 서쪽의 씨앗 셋과 게시판. 처음 닿으면 통계(hub.stats.xml)에 적고 숨는다. 게시판은 모은 수와 이름을 자막으로 보인다. -->
+		<entity id="330" name="TomeSeedWell">
+			<GameObject _schemaVersion="0" _name="TomeSeedWell" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-12,1,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,1,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,45,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<CollectibleComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _statID="tome_seed_well" _regionStatID="tome_village" _displayName="우물가 씨앗" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="331" name="TomeSeedFence">
+			<GameObject _schemaVersion="0" _name="TomeSeedFence" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-12,1,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,1,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,45,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<CollectibleComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _statID="tome_seed_fence" _regionStatID="tome_village" _displayName="울타리 밑 씨앗" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="332" name="TomeSeedHill">
+			<GameObject _schemaVersion="0" _name="TomeSeedHill" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-12,1,-28" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,1,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,45,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<CollectibleComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _statID="tome_seed_hill" _regionStatID="tome_village" _displayName="언덕 씨앗" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="333" name="TomeBoard">
+			<GameObject _schemaVersion="0" _name="TomeBoard" _bActive="true" _bAlwaysLoaded="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-7,1,-7" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Trigger" _material="Default" _mass="0" _bTrigger="true">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="1,1,1" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.3,0" _localRotation="0,0,0" _localScale="1.6,1.4,0.2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+					<AdventureTomeBoardComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _regionStatID="tome_village" _regionName="마을 씨앗" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 허브 서버(Game/Samples/Hub) —전용 서버가 이 맵을 열면 계정마다 진행을 저장하는 공유 월드가 선다(짐승 · 버섯 · 파티, NetMMO 복제). 혼자 띄우면 규칙만 확인하고 쉰다.
 		     시나리오 automation/hub_server_rules · hub_server_slice, 두 프로세스는 py -3 -m Scripts login-connect-session mmo(automation/net_pair). -->
 		<entity id="310" name="HubServer">
 			<GameObject _schemaVersion="0" _name="HubServer" _bActive="true" _bAlwaysLoaded="true">
@@ -202,7 +267,7 @@
 			</GameObject>
 		</entity>
 		<!-- 움직이는 바닥 셋(왕복 · 승강기 · 회전판) — 틱의 함수라 접속한 폰의 예측 · 서버 · 다시 돌리기가 같은 자세 위에서 걷는다(HubServer 의 _listFloor 차례가 번호). 빠르기는 허브 걸음 한도(6 m/s) 안이다. -->
-		<entity id="320" name="FloorShuttle">
+		<entity id="334" name="FloorShuttle">
 			<GameObject _schemaVersion="0" _name="FloorShuttle" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="5,0.1,-12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _material="Default" _mass="0" _bTrigger="false">
