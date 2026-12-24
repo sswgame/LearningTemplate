@@ -9,14 +9,11 @@ namespace sw
 {
     float32 ItemOptionDef::computeChance( const vector<ItemOptionDef>& listDef, const hashed_string& id )
     {
-        int32 total = 0;
-        int32 match = 0;
-        for ( const ItemOptionDef& def : listDef )
-        {
-            total += def._weight;
-            match += def._id == id ? def._weight : 0;
-        }
-        return total > 0 ? static_cast<float32>( match ) / static_cast<float32>( total ) : 0.0f;
+        return DeterministicRandom32::computeWeightedChance(
+            listDef, []( const ItemOptionDef& def )
+        { return def._weight; },
+            [&id]( const ItemOptionDef& def )
+        { return def._id == id; } );
     }
 
     void ItemOptionDef::reroll( const vector<ItemOptionDef>& listDef, int32 count, int32 lockedCount, DeterministicRandom32& random, vector<RolledOption>& inoutList )

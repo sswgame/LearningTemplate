@@ -386,7 +386,8 @@ class AbsentNames:
 def collect_absent_names(project_root: Path) -> AbsentNames:
     """
     배포 구성은 개발 등록 매크로를 짓지 않으니 등록 이름 글도 배포 실행 파일에 없어야 한다. 다만 런타임 소스(Dev · Editor 종류 밖, DevFolders.json)가
-    같은 글을 쓰면(`"object.destroy"` 게임 액션 · `"pause"` 기믹 인자) 실행 파일에 있어도 등록이 남은 것이 아니라 뺀다. 테스트 폴더는 배포 구성이 짓지 않는다.    """
+    같은 글을 쓰면(`"object.destroy"` 게임 액션 · `"pause"` 기믹 인자) 실행 파일에 있어도 등록이 남은 것이 아니라 뺀다. 테스트 폴더는 배포 구성이 짓지 않는다.
+    """
     tables = load_tables(project_root)
     set_test: set[str] = set()
     set_dev: set[str] = set()

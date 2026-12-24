@@ -591,18 +591,10 @@ namespace sw
             [[nodiscard]] static optional<EconomyServiceResult> commitStash( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const LedgerTransferRequest& request,
                                                                              const EconomyStashPolicy& policy, uint64 accountID, EconomyStashReply& outReply )
             {
-                LedgerTransferResult serviceResult;
-                const LedgerResult   staged = Ledger::stageTransfer( attempt, request, inoutTransaction, serviceResult );
-                if ( staged != LedgerResult::Ok )
-                    return Ledger::toRequestResult<EconomyResult>( staged );
-                if ( serviceResult._bReplayed == SW_FALSE )
-                {
-                    const LedgerResult committed = Ledger::commitTransfer( attempt, inoutTransaction, request, serviceResult );
-                    if ( committed == LedgerResult::Conflict )
-                        return nullopt;
-                    if ( committed != LedgerResult::Ok )
-                        return Ledger::toRequestResult<EconomyResult>( committed );
-                }
+                LedgerTransferResult                 serviceResult;
+                const optional<EconomyServiceResult> committed = EconomyStoreLogic::stageAndCommit( attempt, inoutTransaction, request, serviceResult );
+                if ( committed.has_value() == false || *committed != EconomyResult::Ok )
+                    return committed;
                 EconomyStoreLogic::collectAccountBalances( serviceResult, accountID, outReply._listBalance );
                 outReply._bReplayed = serviceResult._bReplayed;
                 return fillStash( attempt, policy, accountID, outReply );
@@ -627,6 +619,22 @@ namespace sw
             if ( holderBalance._holder == account )
                 outListBalance.push_back( holderBalance._balance );
         }
+    }
+
+    optional<EconomyServiceResult> EconomyStoreLogic::stageAndCommit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const LedgerTransferRequest& request,
+                                                                      LedgerTransferResult& outLedger )
+    {
+        const LedgerResult staged = Ledger::stageTransfer( attempt, request, inoutTransaction, outLedger );
+        if ( staged != LedgerResult::Ok )
+            return Ledger::toRequestResult<EconomyResult>( staged );
+        if ( outLedger._bReplayed == SW_TRUE )
+            return EconomyServiceResult{ EconomyResult::Ok };
+        const LedgerResult committed = Ledger::commitTransfer( attempt, inoutTransaction, request, outLedger );
+        if ( committed == LedgerResult::Conflict )
+            return nullopt;
+        if ( committed != LedgerResult::Ok )
+            return Ledger::toRequestResult<EconomyResult>( committed );
+        return EconomyServiceResult{ EconomyResult::Ok };
     }
 
     EconomyServiceResult EconomyStoreLogic::purchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers,

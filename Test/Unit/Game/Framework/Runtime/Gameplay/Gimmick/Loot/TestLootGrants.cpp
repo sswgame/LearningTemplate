@@ -19,10 +19,9 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 namespace sw
 {
@@ -62,12 +61,11 @@ using namespace sw;
 
 struct TestLootGrantsInternal
 {
-    /** @brief 데이터가 적는 상자 칸 @p name 을 씁니다(운영 코드는 칸을 데이터로만 정해 setter 가 없다). */
+    /** @brief 데이터가 적는 상자 칸 @p pName 을 씁니다(운영 코드는 칸을 데이터로만 정해 setter 가 없다). */
     template <typename T>
-    static void setBoxField( ItemBoxComponent& box, const char* name, const T& value )
+    static void setBoxField( ItemBoxComponent& box, const utf8* pName, const T& value )
     {
-        const PropertyInfo& property                               = ItemBoxComponent::StaticType()->requireCodeProperty( hashed_string( name ) );
-        *property.getValuePointer<T>( static_cast<void*>( &box ) ) = value;
+        test::ReflectedFieldRead::edit<T>( box, pName ) = value;
     }
 
     /** @brief 아이템 @p item 을 @p count 개 주는 후보 하나를 넣습니다. */

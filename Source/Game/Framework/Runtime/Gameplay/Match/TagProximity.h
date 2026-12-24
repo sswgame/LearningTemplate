@@ -28,9 +28,7 @@ namespace sw
             const SceneComponent* pTo   = to.getPrimarySceneComponent();
             if ( pFrom == nullptr || pTo == nullptr )
                 return false;
-            float3 offset = pTo->getWorldPosition() - pFrom->getWorldPosition();
-            offset._y     = 0.0f;
-            return offset.getLength() <= radius;
+            return float3::getHorizontalDistance( pFrom->getWorldPosition(), pTo->getWorldPosition() ) <= radius;
         }
 
         /** @brief @p tags 를 가진 켜진 오브젝트 가운데 @p center(자신은 뺀다)에서 @p radius 안의 것을 @p outListObject 에 담습니다. 쓰러진 것은 세지 않습니다. */

@@ -20,8 +20,6 @@ namespace sw
             static constexpr uint32 kListingMinBytes = Inventory::kSlotStateMinBytes + 48; ///< 조각 + 이름 둘(8) + 값 넷(32) + 번호 · 날(8)
             static constexpr uint32 kMailMinBytes    = Inventory::kSlotStateMinBytes + 12; ///< 조각 + 이름(4) + 돈(8)
             static constexpr uint32 kSaleMinBytes    = 12;                                 ///< 이름(4) + 단가(8)
-
-            static int64 addSaturated( int64 a, int64 b ) { return a > MathUtil::kMaxInt64 - b ? MathUtil::kMaxInt64 : a + b; }
         };
     } // namespace
 
@@ -37,9 +35,8 @@ namespace sw
 
     AuctionResult AuctionHouse::list( const hashed_string& seller, Inventory& bag, Wallet& wallet, int32 bagSlot, int32 count, int64 startPrice, int64 buyoutPrice, int32* pOutListingID )
     {
-        const InventorySlot* pSlot      = bag.findFilledSlot( bagSlot );
-        const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
-        if ( count <= 0 || bNotEnough )
+        const InventorySlot* pSlot = bag.findSlotWithCount( bagSlot, count );
+        if ( pSlot == nullptr )
             return AuctionResult::NotOwned;
         if ( _pCatalog->isBound( pSlot->_itemID ) )
             return AuctionResult::Bound;
@@ -127,12 +124,10 @@ namespace sw
     {
         const int64 commission = listing._bid * _rules._commissionPercent / AuctionHouseInternal::kPercent;
         addItemMail( listing._bidder, listing._piece );
-        addMoneyMail( listing._seller, AuctionHouseInternal::addSaturated( listing._bid - commission, listing._deposit ) );
+        addMoneyMail( listing._seller, MathUtil::addSaturated( listing._bid - commission, listing._deposit ) );
         if ( _rules._historyLimit <= 0 )
             return;
-        if ( static_cast<int32>( _listSale.size() ) >= _rules._historyLimit )
-            VectorUtil::removeAt( _listSale, size_t{ 0 } );
-        _listSale.push_back( AuctionSale{ listing._piece._itemID, listing._bid / MathUtil::max( 1, listing._piece._count ) } );
+        VectorUtil::pushKeepingLast( _listSale, AuctionSale{ listing._piece._itemID, listing._bid / MathUtil::max( 1, listing._piece._count ) }, _rules._historyLimit );
     }
 
     void AuctionHouse::advanceDay()
@@ -159,7 +154,7 @@ namespace sw
             // 돈만 든 우편은 주인마다 하나로 합친다(입찰이 밀릴 때마다 우편이 늘지 않게)
             if ( mail._owner == owner && mail._piece.isEmpty() )
             {
-                mail._money = AuctionHouseInternal::addSaturated( mail._money, money );
+                mail._money = MathUtil::addSaturated( mail._money, money );
                 return;
             }
         }
@@ -184,10 +179,9 @@ namespace sw
                 continue;
             }
             // 우편 하나는 돈이나 물건 한쪽만 든다 — 하나가 실패하면 그 우편은 그대로 남는다
-            const bool bFits  = mail._money <= MathUtil::kMaxInt64 - MathUtil::max( int64{ 0 }, wallet.getBalance( _rules._currency ) );
-            bool       bTaken = true;
+            bool bTaken = true;
             if ( mail._money > 0 )
-                bTaken = bFits && wallet.add( _rules._currency, mail._money );
+                bTaken = wallet.canAdd( _rules._currency, mail._money ) && wallet.add( _rules._currency, mail._money );
             else
                 bTaken = bag.addStack( mail._piece );
             if ( bTaken == false )
@@ -229,7 +223,7 @@ namespace sw
         {
             if ( sale._itemID != itemID )
                 continue;
-            total = AuctionHouseInternal::addSaturated( total, sale._unitPrice );
+            total = MathUtil::addSaturated( total, sale._unitPrice );
             ++count;
         }
         return count > 0 ? total / count : 0;

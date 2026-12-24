@@ -94,12 +94,7 @@ namespace sw
 
     void ReputationComponent::serializeState( StateIO& io )
     {
-        if ( _restore.writeBeforeOpen( io ) )
-            return;
-        io.reflected( *this );
-        if ( io.valueMade( _reputation, [this]()
-        { return makeReputation(); } ) == false )
-            return;
-        io.end();
+        _restore.serializeSlot( io, *this, _reputation, [this]()
+        { return makeReputation(); } );
     }
 } // namespace sw

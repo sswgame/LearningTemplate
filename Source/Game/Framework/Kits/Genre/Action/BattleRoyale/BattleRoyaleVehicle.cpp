@@ -62,14 +62,7 @@ namespace sw
 
     bool BattleRoyaleVehicle::isOccupant( int32 person ) const
     {
-        if ( _driver == person )
-            return true;
-        for ( const int32 passenger : _listPassenger )
-        {
-            if ( passenger == person )
-                return true;
-        }
-        return false;
+        return _driver == person || VectorUtil::contains( _listPassenger, person );
     }
 
     int32 BattleRoyaleVehicle::countBrokenTires( const BattleRoyaleVehicleDef& def ) const

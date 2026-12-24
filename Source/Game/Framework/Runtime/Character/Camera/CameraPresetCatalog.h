@@ -357,8 +357,7 @@ namespace sw
         {
             if ( _nearFadeDistance <= 0.0f )
                 return 1.0f;
-            const float32 opacity = distance / ( _nearFadeDistance * 0.5f ) - 1.0f;
-            return opacity < 0.0f ? 0.0f : ( opacity > 1.0f ? 1.0f : opacity );
+            return MathUtil::saturate( distance / ( _nearFadeDistance * 0.5f ) - 1.0f );
         }
     };
 } // namespace sw

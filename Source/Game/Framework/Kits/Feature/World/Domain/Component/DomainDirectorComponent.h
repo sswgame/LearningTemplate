@@ -74,7 +74,8 @@ namespace sw
         void pollOpening( GameObjectManager& manager, DomainState& domain );
         void close( GameObjectManager& manager, uint32 serial );
 
-        static void formatSubLevelName( uint32 serial, fixed_string<constant::buffer::kMax64>& outName );
+        /** @brief 영역 @p serial 이 연 새 세계(하위 레벨)의 이름입니다. */
+        static fixed_string<constant::buffer::kMax64> makeSubLevelName( uint32 serial );
         /** @brief @p object 를 절대 자리 @p position 으로 옮깁니다(속도 · 보간 이력 · 카메라 · 내비를 함께 옮기는 링크 길). */
         static void moveTo( GameObjectManager& manager, GameObject& object, const float3& position );
         /** @brief 새 세계의 참가자를 들기 전 자리와 세계로 돌려보냅니다. */

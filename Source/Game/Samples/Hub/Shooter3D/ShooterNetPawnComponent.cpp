@@ -58,18 +58,15 @@ namespace sw
 
         struct ShooterNetPawnComponentInternal
         {
-            /** @brief 경기 상태 저장 창구입니다. 매칭 키트가 `gameServer` 로 선 전용 서버에만 있다 — 없으면 nullptr. */
-            static IMatchStateStore* findMatchStateStore()
+            /**
+             * @brief 서버 키트 창구 @p T 입니다. 그 키트가 선 전용 서버에만 있다 — 없으면 nullptr(클라이언트 · 한 프로세스 재생).
+             * @details 백필 · 경기 상태 저장 창구는 매칭 키트가 `gameServer` 로 선 서버에만 있다.
+             */
+            template <typename T>
+            static T* findOptionalKit()
             {
                 const optional<ShooterServerKits> kits = ShooterServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
-                return kits.has_value() ? kits->find<IMatchStateStore>() : nullptr;
-            }
-
-            /** @brief 매칭이 배정한 게임 서버의 백필 창구입니다. 매칭 키트가 `gameServer` 로 선 전용 서버에만 있다 — 없으면 nullptr(클라이언트 · 한 프로세스 재생 · 매칭 없는 서버). */
-            static IMatchBackfillSink* findBackfillSink()
-            {
-                const optional<ShooterServerKits> kits = ShooterServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
-                return kits.has_value() ? kits->find<IMatchBackfillSink>() : nullptr;
+                return kits.has_value() ? kits->find<T>() : nullptr;
             }
 
             /**
@@ -79,7 +76,7 @@ namespace sw
              */
             static bool applyRoomRules( GameObjectManager& manager, uint64 accountID, bool bCustomRoom )
             {
-                const IMatchBackfillSink* const pBackfill = findBackfillSink();
+                const IMatchBackfillSink* const pBackfill = findOptionalKit<IMatchBackfillSink>();
                 if ( pBackfill == nullptr )
                     return bCustomRoom;
                 const optional<vector<LobbySetting>> listSetting = pBackfill->findSeatSettings( static_cast<AccountID>( accountID ) );
@@ -107,7 +104,7 @@ namespace sw
              */
             static void reportPlayerLeft( uint64 accountID )
             {
-                IMatchBackfillSink* const pBackfill = findBackfillSink();
+                IMatchBackfillSink* const pBackfill = findOptionalKit<IMatchBackfillSink>();
                 if ( pBackfill == nullptr )
                     return;
                 const MatchmakingServiceResult result = pBackfill->submitPlayerLeft( static_cast<AccountID>( accountID ), WallClock::nowUnixMilliseconds() );
@@ -366,7 +363,7 @@ namespace sw
 
     bool ShooterNetPawnComponent::loadMatchState()
     {
-        IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findMatchStateStore();
+        IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>();
         if ( pStore == nullptr || _matchSave._bLoaded == SW_TRUE )
             return true;
         vector<uint8> bytes;
@@ -381,7 +378,7 @@ namespace sw
     void ShooterNetPawnComponent::takeMatchRestore( ServerPawn& pawn, uint64 accountID )
     {
         pawn._restore.reset();
-        IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findMatchStateStore();
+        IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>();
         if ( pStore == nullptr || accountID == 0 )
             return;
         vector<ShooterMatchSeat>& listSeat = _matchSave._pending._listSeat;
@@ -401,7 +398,7 @@ namespace sw
 
     void ShooterNetPawnComponent::updateMatchSave( const GameObjectManager& manager )
     {
-        const IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findMatchStateStore();
+        const IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>();
         if ( pStore == nullptr )
             return;
         const float32 seconds       = pStore->getSaveInterval().toSecondsFloat32();
@@ -416,7 +413,7 @@ namespace sw
 
     void ShooterNetPawnComponent::saveMatchState( const GameObjectManager& manager, optional<uint64> leftMatchID )
     {
-        IMatchStateStore* const pStore    = ShooterNetPawnComponentInternal::findMatchStateStore();
+        IMatchStateStore* const pStore    = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>();
         const bool              bWritable = pStore != nullptr && _matchSave._bLoaded == SW_TRUE;
         const bool              bNobody   = hasConnectedPlayer() == false && leftMatchID.has_value() == false;
         if ( bWritable == false || bNobody )
@@ -469,7 +466,7 @@ namespace sw
     void ShooterNetPawnComponent::saveMatchBeforeWithdraw()
     {
         const GameObjectManager* const pManager = getOwner().getManager();
-        IMatchStateStore* const        pStore   = ShooterNetPawnComponentInternal::findMatchStateStore();
+        IMatchStateStore* const        pStore   = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>();
         if ( pManager == nullptr || pStore == nullptr )
             return;
         saveMatchState( *pManager );
@@ -521,7 +518,7 @@ namespace sw
             return;
         // 주체는 접속 티켓이 정한 계정이며 클라이언트가 보낸 값이 아니다. 매칭이 배정한 서버에서는 주체 없는 연결(티켓 없이 들어온 것)에 몸을 맡기지 않는다 —
         // 세션 역할만 보면 티켓을 요구하지 않는 설정의 매치 서버가 아무 연결에나 배정받은 사람의 몸을 넘긴다. 매칭 없는 서버(개발 접속 · 한 프로세스 재생)는 붙은 차례다.
-        const bool bAccountRequired = ShooterNetPawnComponentInternal::findBackfillSink() != nullptr;
+        const bool bAccountRequired = ShooterNetPawnComponentInternal::findOptionalKit<IMatchBackfillSink>() != nullptr;
         bool       bArenaEmpty      = VectorUtil::findIf( _listServerPawn, []( const ServerPawn& pawn )
                    { return pawn._connectionID >= 0; } ) == nullptr;
         _listConnectionScratch.clear();
@@ -774,7 +771,7 @@ namespace sw
             reportMatchScore( pawn, *pPlayer, accountID );
         if ( accountID != 0 )
             ShooterNetPawnComponentInternal::reportPlayerLeft( accountID );
-        const IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findMatchStateStore();
+        const IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>();
         if ( pStore != nullptr && accountID != 0 )
             saveMatchState( manager, pStore->findMatchID( static_cast<AccountID>( accountID ) ) ); // 나간 사람을 뺀 상태
         if ( seatIndex != 0 )
@@ -1018,15 +1015,15 @@ namespace sw
             for ( const ShooterEnemyView& listed : pGameMode->getEnemyViews() )
             {
                 // 감독의 목록은 이번 프레임 앞의 자리다 — 누가 있는지만 쓰고 자리 · 자세는 물리가 끝난 지금 읽는다. 복제 상태와 되감기 기록이 같은 한 시점이다.
-                const GameObject*            pObject = manager.resolveGameObject( listed._object );
-                const ShooterEnemyComponent* pEnemy  = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
+                const ShooterEnemyComponent* pEnemy = ShooterEnemyComponent::findOn( manager, listed._object );
                 if ( pEnemy == nullptr || pEnemy->isAlive() == false )
                     continue; // 이 프레임의 앞 걸음에서 쓰러졌다
-                ShooterEnemyView view                          = listed;
+                const GameObject& enemyObject                  = pEnemy->getOwner();
+                ShooterEnemyView  view                         = listed;
                 view._position                                 = pEnemy->getPosition();
                 view._yaw                                      = pEnemy->getYaw();
                 view._phase                                    = pEnemy->getPhase();
-                const ShooterBodyMovementComponent* pEnemyBody = pObject->getComponent<ShooterBodyMovementComponent>();
+                const ShooterBodyMovementComponent* pEnemyBody = enemyObject.getComponent<ShooterBodyMovementComponent>();
                 view._teleportCount                            = pEnemyBody != nullptr ? pEnemyBody->getTeleportCount() : uint8{ 0 };
                 LagRecord& record                              = _listLagScratch.emplace_back();
                 record._position                               = view._position._value;
@@ -1034,7 +1031,7 @@ namespace sw
                 record._height                                 = view._height;
                 record._netObjectID                            = view._netObjectID;
                 record._teleportCount                          = view._teleportCount;
-                collectBodyPoses( manager, *pObject, record._listBody );
+                collectBodyPoses( manager, enemyObject, record._listBody );
                 if ( ShooterNetPawnComponentInternal::writeEnemy( view, _bytesScratch ) )
                 {
                     _session.getServer().setNetObject( view._netObjectID, kEnemyTypeID, _bytesScratch );
@@ -1087,8 +1084,7 @@ namespace sw
             SW_LOG_INFO_ID( "Shooter.MatchScoreUnranked", "[Shooter] match score of account %# is not ranked - the room changed the rules", accountID );
             return;
         }
-        const optional<ShooterServerKits> kits    = ShooterServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
-        ILeaderboardScoreSink* const      pSender = kits.has_value() ? kits->find<ILeaderboardScoreSink>() : nullptr;
+        ILeaderboardScoreSink* const pSender = ShooterNetPawnComponentInternal::findOptionalKit<ILeaderboardScoreSink>();
         if ( pSender == nullptr )
         {
             SW_LOG_ERROR_ID( "Shooter.MatchScoreNoLeaderboard", "[Shooter] the match score %# for the board '%#' is lost - the server config lists no leaderboard kit", *score, pActive->_matchBoard.c_str() );
@@ -1120,8 +1116,7 @@ namespace sw
     {
         if ( isMatchServer() )
             return true; // 매치 인스턴스의 사람끼리 피해는 모드 규칙이 정한다(채널은 상시 구역의 규칙이다)
-        const optional<ShooterServerKits> kits   = ShooterServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
-        const IChannelRules* const        pRules = kits.has_value() ? kits->find<IChannelRules>() : nullptr;
+        const IChannelRules* const pRules = ShooterNetPawnComponentInternal::findOptionalKit<IChannelRules>();
         if ( pRules == nullptr )
             return true; // 디렉터리 키트 없는 서버(개발 접속 · 한 프로세스 재생)는 채널이 없다
         const ServerPawn* const pAttacker  = VectorUtil::findBy<&ServerPawn::_object>( _listServerPawn, attacker.getHandle() );
@@ -1132,7 +1127,7 @@ namespace sw
 
     void ShooterNetPawnComponent::reportSeatCapacity()
     {
-        IMatchBackfillSink* const pSender = ShooterNetPawnComponentInternal::findBackfillSink();
+        IMatchBackfillSink* const pSender = ShooterNetPawnComponentInternal::findOptionalKit<IMatchBackfillSink>();
         if ( pSender != nullptr )
             pSender->setSeatCapacity( static_cast<int32>( _listServerPawn.size() ) ); // 관전 · 공동 조종이 없다 — 자리 수가 정원이다
     }
@@ -1147,7 +1142,7 @@ namespace sw
 
     bool ShooterNetPawnComponent::isSessionOwner( AccountID callerID, AccountID targetID ) const
     {
-        const IMatchBackfillSink* const pSink = ShooterNetPawnComponentInternal::findBackfillSink();
+        const IMatchBackfillSink* const pSink = ShooterNetPawnComponentInternal::findOptionalKit<IMatchBackfillSink>();
         return pSink != nullptr && pSink->isMatchOwner( callerID, targetID );
     }
 
@@ -1176,12 +1171,11 @@ namespace sw
             }
             const uint32                 netObjectID = static_cast<uint32>( claim._targetID );
             LagRecord                    past;
-            GameObject*                  pTarget   = manager.resolveGameObject( pGameMode->findEnemyObject( netObjectID ) );
-            const ShooterEnemyComponent* pEnemy    = pTarget != nullptr ? pTarget->getComponent<ShooterEnemyComponent>() : nullptr;
+            const ShooterEnemyComponent* pEnemy    = ShooterEnemyComponent::findOn( manager, pGameMode->findEnemyObject( netObjectID ) );
             vector<GameObjectHandle>&    listHit   = pPlayer->getMeleeHitTargets();
             const float64*               pViewTick = pawn._viewTickByInput.find( claim._step );
             // 쓰러진 표적은 이 휘두름의 서버 스윕이 맞힌 것만 인정한다 — 스윕이 먼저 쓰러뜨린 것이 주장의 맞음이다. 남의 탄에 쓰러진 것은 아니다.
-            const bool bClaimable = pEnemy != nullptr && ( pEnemy->isAlive() || VectorUtil::contains( listHit, pTarget->getHandle() ) );
+            const bool bClaimable = pEnemy != nullptr && ( pEnemy->isAlive() || VectorUtil::contains( listHit, pEnemy->getOwner().getHandle() ) );
             const bool bCanSample = bClaimable && pViewTick != nullptr;
             if ( bCanSample == false || _lagHistory.sampleAt( *pViewTick, netObjectID, past ) == false )
             {
@@ -1192,7 +1186,7 @@ namespace sw
             const float3  center         = manager.getWorldOrigin().toLocal( past._position + float3{ 0.0f, past._height * 0.5f, 0.0f } ); // 장부의 칼날은 씬 자리다
             const float32 radius         = MathUtil::max( past._radius, past._height * 0.5f );
             const size_t  hitCountBefore = listHit.size();
-            if ( pLedger->claimHit( *pObject, *pTarget, claim, center, radius, listHit ) != MeleeClaimResult::Confirmed )
+            if ( pLedger->claimHit( *pObject, pEnemy->getOwner(), claim, center, radius, listHit ) != MeleeClaimResult::Confirmed )
             {
                 ++_rejectedClaimCount;
                 continue;

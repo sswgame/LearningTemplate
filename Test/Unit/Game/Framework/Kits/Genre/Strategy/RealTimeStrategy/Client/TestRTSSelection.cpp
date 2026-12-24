@@ -17,6 +17,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestStateSamples.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
 
 SW_TEST_FILE_BEGIN( TestRTSSelection )
 
@@ -24,12 +25,10 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kUnitXML = R"(<RTSCatalog supplyMax="200">
-  <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas"/>
+    constexpr const utf8* kUnitXML = R"(
   <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
   <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>
-  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="command_center" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>
-</RTSCatalog>)";
+  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="command_center" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>)";
 
     constexpr int32 kMapSize = 48;
 
@@ -145,7 +144,7 @@ SW_TEST_CASE( RTSSelectionTest, SelectionStateRefusesRepeatedAndOverLimit )
 SW_TEST_CASE( RTSSelectionTest, SelectSameTypePicksOwnUnitsOfThatKindInTheRect )
 {
     RTSCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kUnitXML, "RTSSelectionTest" ) );
+    SW_REQUIRE_TRUE( test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
     SelectionWorld match;
     SW_REQUIRE_TRUE( match.setUp( catalog ) );
     RTSSelection selection;

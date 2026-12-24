@@ -25,9 +25,6 @@ namespace sw
         Blackboard& blackboard = getBlackboard();
         const bool  bWritten   = pGameMode != nullptr && ArenaEnemyAIComponent::writeTargetSense( blackboard, *pGameMode, pawn.getOwner().getHandle() );
         if ( bWritten == false )
-        {
-            blackboard.clearValue( ArenaEnemyAIComponent::kTargetPositionKey );
-            blackboard.clearValue( ArenaEnemyAIComponent::kTargetDistanceKey );
-        }
+            ArenaEnemyAIComponent::clearTargetSense( blackboard );
     }
 } // namespace sw

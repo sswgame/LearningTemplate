@@ -56,11 +56,10 @@ namespace sw
             /** @brief @p object 의 월드 자리입니다. 장면 컴포넌트가 없으면 오류를 남기고 비어 있습니다 — 원점으로 접으면 물체가 월드 원점으로 옮겨지거나 거기 선다. */
             static optional<float3> findPosition( const GameObject& object, const utf8* pAction )
             {
-                const SceneComponent* const pScene = object.getPrimarySceneComponent();
-                if ( pScene != nullptr )
-                    return pScene->getWorldPosition();
-                SW_LOG_ERROR_ID( "ObjectActions.NoPosition", "%#: object '%#' has no scene component, so it has no position", pAction, object.getName().c_str() );
-                return nullopt;
+                const optional<float3> position = object.findWorldPosition();
+                if ( position.has_value() == false )
+                    SW_LOG_ERROR_ID( "ObjectActions.NoPosition", "%#: object '%#' has no scene component, so it has no position", pAction, object.getName().c_str() );
+                return position;
             }
 
             /** @brief 프리팹 @p path 를 @p position 에 세웁니다. 못 세우면 오류를 남기고 nullptr 입니다. */

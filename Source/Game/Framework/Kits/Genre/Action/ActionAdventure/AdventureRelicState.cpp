@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRelicState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -95,22 +96,12 @@ namespace sw
 
     const AdventurePropState* AdventureRelicState::findProp( const hashed_string& id ) const
     {
-        for ( const AdventurePropState& prop : _listProp )
-        {
-            if ( prop._id == id )
-                return &prop;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&AdventurePropState::_id>( _listProp, id );
     }
 
     AdventurePropState* AdventureRelicState::findMutableProp( const hashed_string& id )
     {
-        for ( AdventurePropState& prop : _listProp )
-        {
-            if ( prop._id == id )
-                return &prop;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&AdventurePropState::_id>( _listProp, id );
     }
 
     void AdventureRelicState::removeProp( AdventurePropState& prop )
@@ -257,7 +248,7 @@ namespace sw
             }
             // 나머지는 폭심에서 밀려난다(폭심에 겹친 것은 방향이 없어 그대로다).
             const float2  away     = prop._position - _bomb;
-            const float32 distance = MathUtil::sqrt( away._x * away._x + away._y * away._y );
+            const float32 distance = away.getLength();
             if ( distance > MathUtil::kLooseEpsilon && prop._kind != AdventurePropKind::Ceiling )
                 prop._velocity = away * ( rules._strikeSpeed / distance );
         }
@@ -442,9 +433,7 @@ namespace sw
                                 AdventureRelicStateInternal::isWithin( prop._position, prop._listTrail.back(), kTrailSpacing );
             if ( bStill )
                 continue;
-            if ( static_cast<int32>( prop._listTrail.size() ) >= kMaxTrail )
-                prop._listTrail.erase( prop._listTrail.begin() );
-            prop._listTrail.push_back( prop._position );
+            VectorUtil::pushKeepingLast( prop._listTrail, prop._position, kMaxTrail );
         }
     }
 

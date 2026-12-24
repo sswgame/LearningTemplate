@@ -21,13 +21,6 @@ namespace sw
             static constexpr Duration kStepDuration   = Duration::fromSeconds( AreaSurvivalMatch::kStep );
             static constexpr Duration kGatherInterval = Duration::fromSeconds( 3 );
 
-            static float32 computeDistance( const float2& a, const float2& b )
-            {
-                const float32 dx = a._x - b._x;
-                const float32 dy = a._y - b._y;
-                return MathUtil::sqrt( dx * dx + dy * dy );
-            }
-
             static Duration tickDown( Duration remaining ) { return remaining > kStepDuration ? remaining - kStepDuration : Duration::zero(); }
 
             static float2 computeCenter( const SurvivalAreaDef& area ) { return float2{ area._x, area._y }; }
@@ -105,8 +98,7 @@ namespace sw
     {
         if ( apply( command ) == false )
             return false;
-        _listLog.push_back( command );
-        _listLog.back()._step = _stepCount;
+        ReplayUtil::record( _listLog, command, _stepCount );
         return true;
     }
 
@@ -163,7 +155,7 @@ namespace sw
                 if ( bChest == false )
                     return false;
                 SurvivalChest& chest = _listChest[static_cast<size_t>( command._value )];
-                if ( chest._bOpened || Internal::computeDistance( survivor._position, chest._position ) > kReach )
+                if ( chest._bOpened || float2::getDistance( survivor._position, chest._position ) > kReach )
                     return false;
                 chest._bOpened = true;
                 (void)_pLoot->roll( _pCatalog->getAreas().getAll()[static_cast<size_t>( chest._area )]._lootTable, _random, survivor._bag );
@@ -266,7 +258,7 @@ namespace sw
         for ( int32 area = 0; area < static_cast<int32>( listArea.size() ); ++area )
         {
             const SurvivalAreaDef& def = listArea[static_cast<size_t>( area )];
-            if ( Internal::computeDistance( position, Internal::computeCenter( def ) ) <= def._radius )
+            if ( float2::getDistance( position, Internal::computeCenter( def ) ) <= def._radius )
                 return area;
         }
         return kNoSurvivalIndex;
@@ -376,15 +368,7 @@ namespace sw
 
     void AreaSurvivalMatch::moveToward( float2& inoutPosition, const float2& goal ) const
     {
-        const float32 distance = Internal::computeDistance( inoutPosition, goal );
-        const float32 travel   = _pCatalog->getRules()._speed * kStep;
-        if ( distance <= travel )
-        {
-            inoutPosition = goal;
-            return;
-        }
-        inoutPosition._x += ( goal._x - inoutPosition._x ) / distance * travel;
-        inoutPosition._y += ( goal._y - inoutPosition._y ) / distance * travel;
+        inoutPosition = float2::moveToward( inoutPosition, goal, _pCatalog->getRules()._speed * kStep );
     }
 
     void AreaSurvivalMatch::stepSurvivor( int32 index )
@@ -409,7 +393,7 @@ namespace sw
         if ( self._bMoving )
         {
             moveToward( self._position, self._destination );
-            self._bMoving = Internal::computeDistance( self._position, self._destination ) > 0.0f;
+            self._bMoving = float2::getDistance( self._position, self._destination ) > 0.0f;
             return;
         }
         const bool bHunting = self._wildTarget != kNoSurvivalIndex;
@@ -425,7 +409,7 @@ namespace sw
             return;
         }
         const float2 goal = bHunting ? pWild->_position : pEnemy->_position;
-        if ( Internal::computeDistance( self._position, goal ) > computeRange( self ) )
+        if ( float2::getDistance( self._position, goal ) > computeRange( self ) )
         {
             moveToward( self._position, goal );
             return;
@@ -456,7 +440,7 @@ namespace sw
         if ( wild._target == kNoSurvivalIndex )
             return;
         const Survivor& target   = _listSurvivor[static_cast<size_t>( wild._target )];
-        const bool      bInRange = Internal::computeDistance( target._position, wild._position ) <= wild._pDef->_range;
+        const bool      bInRange = float2::getDistance( target._position, wild._position ) <= wild._pDef->_range;
         if ( target.isAlive() == false || bInRange == false )
         {
             // 물러나면 쫓지 않고 체력을 되찾는다.
@@ -506,7 +490,7 @@ namespace sw
         float32                        safeDistance{ 0.0f };
         for ( int32 area = 0; area < static_cast<int32>( listArea.size() ); ++area )
         {
-            const float32 distance = Internal::computeDistance( self._position, Internal::computeCenter( listArea[static_cast<size_t>( area )] ) );
+            const float32 distance = float2::getDistance( self._position, Internal::computeCenter( listArea[static_cast<size_t>( area )] ) );
             const bool    bCloser  = safeArea == kNoSurvivalIndex || distance < safeDistance;
             if ( isAreaRestricted( area ) || bCloser == false )
                 continue;
@@ -522,14 +506,14 @@ namespace sw
 
         for ( int32 other = 0; other < static_cast<int32>( _listSurvivor.size() ); ++other )
         {
-            const bool bNear = Internal::computeDistance( self._position, _listSurvivor[static_cast<size_t>( other )]._position ) <= Internal::kBotSight;
+            const bool bNear = float2::getDistance( self._position, _listSurvivor[static_cast<size_t>( other )]._position ) <= Internal::kBotSight;
             if ( bNear && command( SurvivalCommandKind::Attack, other, float2{}, hashed_string{} ) )
                 return;
         }
         const bool bArmed = self._weapon.empty() == false;
         for ( int32 wild = 0; wild < static_cast<int32>( _listWild.size() ) && bArmed; ++wild )
         {
-            const bool bNear = Internal::computeDistance( self._position, _listWild[static_cast<size_t>( wild )]._position ) <= Internal::kBotSight;
+            const bool bNear = float2::getDistance( self._position, _listWild[static_cast<size_t>( wild )]._position ) <= Internal::kBotSight;
             if ( bNear && command( SurvivalCommandKind::Hunt, wild, float2{}, hashed_string{} ) )
                 return;
         }
@@ -539,7 +523,7 @@ namespace sw
         for ( int32 other = 0; other < static_cast<int32>( _listChest.size() ); ++other )
         {
             const SurvivalChest& candidate = _listChest[static_cast<size_t>( other )];
-            const float32        distance  = Internal::computeDistance( self._position, candidate._position );
+            const float32        distance  = float2::getDistance( self._position, candidate._position );
             const bool           bCloser   = chest == kNoSurvivalIndex || distance < best;
             const bool           bSkipped  = candidate._bOpened || isAreaRestricted( candidate._area );
             if ( bSkipped || bCloser == false )

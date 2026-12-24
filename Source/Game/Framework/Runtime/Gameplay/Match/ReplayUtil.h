@@ -14,6 +14,14 @@ namespace sw
      */
     struct ReplayUtil
     {
+        /** @brief 받아들인 명령을 지금 걸음(@p stepCount)을 새겨 기록합니다. `run` 이 그 걸음에 다시 넣는다. */
+        template <typename TCommand>
+        static void record( vector<TCommand>& listLog, const TCommand& command, uint32 stepCount )
+        {
+            listLog.push_back( command );
+            listLog.back()._step = stepCount;
+        }
+
         /** @brief @p stepCount 걸음까지 흘립니다. 명령이 거절되거나, 걸음이 나아가지 않거나(끝난 판), 남는 명령이 있으면 false 입니다. */
         template <typename TMatch, typename TCommand>
         [[nodiscard]] static bool run( TMatch& match, const vector<TCommand>& listCommand, uint32 stepCount )

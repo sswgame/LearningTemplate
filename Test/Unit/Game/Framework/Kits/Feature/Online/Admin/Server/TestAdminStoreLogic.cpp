@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Admin/Server/AdminTestAudit.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAdminStoreLogic )
@@ -30,8 +31,8 @@ namespace
     constexpr AccountID        kViewer      = 8;
     constexpr AccountID        kPlayer      = 99;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
-    constexpr int64            kOperatorMaxGrant = 1000; ///< 등급별 지급 최대 양(키트 설정 값)
-    constexpr int64            kSuperMaxGrant    = 100000;
+
+    using RoleLimit = test::AdminTestRoleLimit;
 
     /** @brief kPlayer 와 운영자 계정이 있는 계정 이름 색인입니다(대상 계정 확인). 운영자 자기 대상 명령이 계정 확인 전에 막히는지 보려고 운영자도 둔다. */
     class StoreLogicNameIndex final : public IAccountNameIndex
@@ -57,10 +58,7 @@ namespace
     AdminCommand makeAdjust( AccountID adminID, int64 amount, uint64 keyLow )
     {
         AdminCommand command{ test::OpenLedgerPolicy::get() };
-        command._roleLimit._operatorMaxGrant = kOperatorMaxGrant;
-        command._roleLimit._superMaxGrant    = kSuperMaxGrant;
-        command._roleLimit._rollbackRole     = AdminRole::Super;
-        command._roleLimit._rollbackMaxSpan  = Duration::fromDays( 30 );
+        command._roleLimit                  = RoleLimit::make();
         command._pNameIndex                 = &kStoreLogicNameIndex;
         command._method                      = AdminMethod::AdjustAsset::kID;
         command._adminID                     = adminID;
@@ -85,9 +83,7 @@ namespace
 
     int64 getGoldOf( MemoryServiceDatabase& database, AccountID accountID = kPlayer )
     {
-        LedgerBalance balance;
-        SW_EXPECT_TRUE( Ledger::readBalance( database, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( "cur.gold" ), balance ) == ServiceStoreResult::Ok );
-        return balance._amount;
+        return test::LedgerTestUtil::readAccountBalance( database, accountID, "cur.gold" );
     }
 
     AdminRole getRoleOf( MemoryServiceDatabase& database, AccountID accountID )
@@ -316,12 +312,12 @@ SW_TEST_CASE( AdminStoreLogicTest, DemotedSuperIsHeldToTheOperatorLimit )
     Fixture                fixture;
     AdminReply             reply;
     InterleavingConnection connection( fixture.database, kSuper, AdminRole::Operator );
-    SW_EXPECT_TRUE( AdminStoreLogic::execute( connection, makeAdjust( kSuper, kOperatorMaxGrant + 1, 11 ), reply ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( connection, makeAdjust( kSuper, RoleLimit::kOperatorMaxGrant + 1, 11 ), reply ).hasError( OnlineError::kForbidden ) );
     SW_EXPECT_EQUAL( int64( 0 ), getGoldOf( fixture.database ) );
     SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture.database, kSuper ) );
 
-    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, kOperatorMaxGrant, 12 ), reply ) == AdminResult::Ok ); // 상한까지는 된다
-    SW_EXPECT_EQUAL( kOperatorMaxGrant, getGoldOf( fixture.database ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, RoleLimit::kOperatorMaxGrant, 12 ), reply ) == AdminResult::Ok ); // 상한까지는 된다
+    SW_EXPECT_EQUAL( RoleLimit::kOperatorMaxGrant, getGoldOf( fixture.database ) );
 }
 
 /**
@@ -387,18 +383,11 @@ SW_TEST_CASE( AdminStoreLogicTest, PermanentBanIsHeldToTheRoleCap )
     command._method                         = AdminMethod::SetSanction::kID;
     command._request._sanctionKind          = ServiceSanctionKind::Ban;
     command._request._until                 = UnixMilliseconds{ 1 };
-    command._roleLimit._supportMaxSanction  = Duration::fromDays( 1 );
-    command._roleLimit._operatorMaxSanction = Duration::fromDays( 30 );
-    command._roleLimit._operatorMaxMatchBan = Duration::fromDays( 1 );
     command._roleLimit._sanctionRole        = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
         {ServiceSanctionKind::ChatMute,  AdminRole::Support},
         { ServiceSanctionKind::Suspend, AdminRole::Operator},
         {     ServiceSanctionKind::Ban, AdminRole::Operator},
         {ServiceSanctionKind::MatchBan,  AdminRole::Support},
-    } );
-    command._roleLimit._scopedRole          = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
-        {ServiceScopedSanctionKind::EntryBan, AdminRole::Support},
-        { ServiceScopedSanctionKind::ChatMute, AdminRole::Support},
     } );
     SW_EXPECT_TRUE( command._roleLimit.isSet() );
     SW_EXPECT_TRUE( command._roleLimit.getMaxSanction( AdminRole::Support, ServiceSanctionKind::MatchBan ) == Duration::fromDays( 1 ) );
@@ -436,10 +425,6 @@ SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKee
     ban._request._sanctionScope   = "channel.1";
     ban._request._scopedKind      = ServiceScopedSanctionKind::EntryBan;
     ban._request._until           = kNow + Duration::fromDays( 3650 );
-    ban._roleLimit._scopedRole    = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
-        {ServiceScopedSanctionKind::EntryBan, AdminRole::Support},
-        { ServiceScopedSanctionKind::ChatMute, AdminRole::Support},
-    } );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, ban, reply ) == AdminResult::Ok );
     AdminCommand lift          = ban;
     lift._adminID              = kOperator;

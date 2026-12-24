@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
@@ -17,28 +18,16 @@ namespace sw
 
     void NeedEnvironment::set( const hashed_string& name, float32 value )
     {
-        for ( NeedInput& input : _listInput )
-        {
-            if ( input._name == name )
-            {
-                input._value = value;
-                return;
-            }
-        }
         NeedInput input{};
         input._name  = name;
         input._value = value;
-        _listInput.push_back( input );
+        VectorUtil::upsertBy<&NeedInput::_name>( _listInput, input );
     }
 
     float32 NeedEnvironment::get( const hashed_string& name ) const
     {
-        for ( const NeedInput& input : _listInput )
-        {
-            if ( input._name == name )
-                return input._value;
-        }
-        return 0.0f;
+        const NeedInput* const pInput = VectorUtil::findBy<&NeedInput::_name>( _listInput, name );
+        return pInput != nullptr ? pInput->_value : 0.0f;
     }
 
     void NeedSet::reset( const NeedCatalog& catalog )
@@ -71,12 +60,7 @@ namespace sw
 
     const NeedValue* NeedSet::find( const hashed_string& needID ) const
     {
-        for ( const NeedValue& value : _listValue )
-        {
-            if ( value._id == needID )
-                return &value;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&NeedValue::_id>( _listValue, needID );
     }
 
     NeedValue* NeedSet::findMutable( const hashed_string& needID )

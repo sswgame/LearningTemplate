@@ -88,14 +88,12 @@ namespace sw
             return _tree.find( *opened ) != nullptr;
         }
 
-        Scene* const                           pScene = game::findActiveScene();
-        fixed_string<constant::buffer::kMax64> name;
-        formatSubLevelName( *opened, name );
+        Scene* const      pScene = game::findActiveScene();
         SubLevelPlacement placement;
         placement._position = _worldOrigin + float3{ static_cast<float32>( domain._slot ) * _worldSpacing, 0.0f, 0.0f };
         domain._center      = placement._position;
         const bool bAdded   = pScene != nullptr && pScene->getObjectManager() == pManager &&
-                            pManager->getSubsystem<SceneSubLevelSubsystem>().addSubLevel( *pScene, name.c_str(), pDef->_scene.get(), placement );
+                            pManager->getSubsystem<SceneSubLevelSubsystem>().addSubLevel( *pScene, makeSubLevelName( *opened ).c_str(), pDef->_scene.get(), placement );
         if ( bAdded == false )
             _tree.erase( *opened ); // 까닭은 하위 레벨 서비스가 남겼다
         return bAdded;
@@ -171,12 +169,7 @@ namespace sw
             }
             const DomainDef* const pDef = _pCatalog != nullptr ? _pCatalog->findEntry( pDomain->_defID ) : nullptr;
             if ( pDef != nullptr && pDomain->_mode == DomainMode::NewWorld )
-            {
-                // 세이브를 되돌린 뒤에도 배속이 서도록 프레임마다 적는다
-                fixed_string<constant::buffer::kMax64> name;
-                formatSubLevelName( serial, name );
-                manager.getSubsystem<SceneLinkSubsystem>().setWorldTimeScale( name.c_str(), pDef->_timeScale );
-            }
+                manager.getSubsystem<SceneLinkSubsystem>().setWorldTimeScale( makeSubLevelName( serial ).c_str(), pDef->_timeScale ); // 세이브를 되돌린 뒤에도 배속이 서도록 프레임마다 적는다
             const bool bTimeUp = pDomain->_bTimed && pDomain->_remaining.update( GameSeconds{ _pendingDelta } );
             if ( bTimeUp == false )
                 keepInside( manager, *pDomain );
@@ -189,10 +182,8 @@ namespace sw
 
     void DomainDirectorComponent::pollOpening( GameObjectManager& manager, DomainState& domain )
     {
-        fixed_string<constant::buffer::kMax64> name;
-        formatSubLevelName( domain._serial, name );
         SubLevelState state{ SubLevelState::Loading };
-        const bool    bFound = manager.getSubsystem<SceneSubLevelSubsystem>().findSubLevelState( name.c_str(), state );
+        const bool    bFound = manager.getSubsystem<SceneSubLevelSubsystem>().findSubLevelState( makeSubLevelName( domain._serial ).c_str(), state );
         if ( bFound && state == SubLevelState::Loaded )
         {
             enter( manager, domain );
@@ -246,9 +237,7 @@ namespace sw
             float3 offset = position - castPosition;
             offset._y     = MathUtil::max( offset._y, 0.0f );
             moveTo( manager, *pObject, domain._center + offset );
-            fixed_string<constant::buffer::kMax64> name;
-            formatSubLevelName( domain._serial, name );
-            SceneWorldMemberComponent::assign( *pObject, name.c_str() );
+            SceneWorldMemberComponent::assign( *pObject, makeSubLevelName( domain._serial ).c_str() );
         }
         domain._phase = DomainPhase::Open;
     }
@@ -304,10 +293,9 @@ namespace sw
                     if ( pObject != nullptr && _tree.findWorld( member._object ) == closing )
                         sendBack( manager, *pObject, member );
                 }
-                SceneSubLevelSubsystem&                subLevels = manager.getSubsystem<SceneSubLevelSubsystem>();
-                fixed_string<constant::buffer::kMax64> name;
-                formatSubLevelName( closing, name );
-                SubLevelState state{ SubLevelState::Loading };
+                SceneSubLevelSubsystem&                      subLevels = manager.getSubsystem<SceneSubLevelSubsystem>();
+                const fixed_string<constant::buffer::kMax64> name      = makeSubLevelName( closing );
+                SubLevelState                                state{ SubLevelState::Loading };
                 if ( subLevels.findSubLevelState( name.c_str(), state ) && state != SubLevelState::Removing )
                     (void)subLevels.removeSubLevel( name.c_str() ); // 방금 찾은 이름이다
             }
@@ -315,9 +303,11 @@ namespace sw
         }
     }
 
-    void DomainDirectorComponent::formatSubLevelName( uint32 serial, fixed_string<constant::buffer::kMax64>& outName )
+    fixed_string<constant::buffer::kMax64> DomainDirectorComponent::makeSubLevelName( uint32 serial )
     {
-        (void)formatInto( outName, "Domain_%#", serial ); // 번호 열 자리까지라 넘치지 않는다
+        fixed_string<constant::buffer::kMax64> name;
+        formatstring( name, "Domain_%#", serial );
+        return name;
     }
 
     void DomainDirectorComponent::sendBack( GameObjectManager& manager, GameObject& object, const DomainMember& member )

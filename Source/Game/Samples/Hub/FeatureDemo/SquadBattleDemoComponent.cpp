@@ -104,33 +104,30 @@ namespace sw
         static const hashed_string s_reloadButton{ "Squad.Reload" };
         static const hashed_string s_fireButton{ "Squad.Fire" };
 
-        const auto isPressed = [this, pPawn]( const hashed_string& name )
-        { return pPawn->wasButtonTriggered( PawnComponent::findOwnerButton( *this, name ) ); };
-
-        if ( isPressed( s_modeButton ) )
+        if ( pPawn->wasNamedButtonTriggered( s_modeButton ) )
             changeMode();
-        if ( isPressed( s_startButton ) )
+        if ( pPawn->wasNamedButtonTriggered( s_startButton ) )
             startRound();
-        if ( isPressed( s_pick1Button ) )
+        if ( pPawn->wasNamedButtonTriggered( s_pick1Button ) )
             pick( 0 );
-        if ( isPressed( s_pick2Button ) )
+        if ( pPawn->wasNamedButtonTriggered( s_pick2Button ) )
             pick( 1 );
-        if ( isPressed( s_pick3Button ) )
+        if ( pPawn->wasNamedButtonTriggered( s_pick3Button ) )
             pick( 2 );
-        if ( isPressed( s_touchButton ) )
+        if ( pPawn->wasNamedButtonTriggered( s_touchButton ) )
             touchPortrait();
 
         if ( _bRunning )
         {
-            if ( isPressed( s_switchButton ) )
+            if ( pPawn->wasNamedButtonTriggered( s_switchButton ) )
                 _battle.switchControlled();
-            if ( isPressed( s_aimModeButton ) )
+            if ( pPawn->wasNamedButtonTriggered( s_aimModeButton ) )
                 _battle.toggleAimMode();
-            if ( isPressed( s_aimNextButton ) )
+            if ( pPawn->wasNamedButtonTriggered( s_aimNextButton ) )
                 _battle.cycleAim( _setup );
-            if ( isPressed( s_burstButton ) )
+            if ( pPawn->wasNamedButtonTriggered( s_burstButton ) )
                 (void)_battle.burst( _setup ); // 맡은 분대원이 없으면 아무 일도 없다
-            if ( isPressed( s_reloadButton ) )
+            if ( pPawn->wasNamedButtonTriggered( s_reloadButton ) )
                 _battle.reload();
 
             const bool bFire = pPawn->isButtonDown( PawnComponent::findOwnerButton( *this, s_fireButton ) );

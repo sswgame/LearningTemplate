@@ -70,6 +70,21 @@ namespace sw
         PROPERTY( Name = "paths", Min = 1 )
         int32 _pathCount{ 6 }; ///< 아래에서 위로 그을 길의 수. 길이 지나간 노드만 남는다
 
+        /** @brief 판 정의의 칸으로 지도 설정을 만듭니다. 지도 밖의 고정 층은 정의를 읽을 때 거절했으므로 건너뜁니다. */
+        static RunMapRules make( int32 floorCount, int32 columnCount, int32 pathCount, const vector<RunNodeRule>& listRule, const vector<RunForcedFloorDef>& listForced )
+        {
+            RunMapRules rules;
+            rules._floorCount  = floorCount;
+            rules._columnCount = columnCount;
+            rules._pathCount   = pathCount;
+            rules._listRule    = listRule;
+            for ( const RunForcedFloorDef& forced : listForced )
+            {
+                (void)rules.forceFloor( forced );
+            }
+            return rules;
+        }
+
         /** @brief 층 하나를 종류 하나로 고정합니다(음수 번호는 끝에서 센다). `_floorCount` 밖이면 false 이고 바뀌지 않습니다. */
         [[nodiscard]] bool forceFloor( const RunForcedFloorDef& forced )
         {

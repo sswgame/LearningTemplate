@@ -4,6 +4,7 @@
 #include "Editor/Panels/Multiplayer/Model/MultiplayerConditionsViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMultiplayerConditionsViewModel )
@@ -18,7 +19,7 @@ namespace
     {
         using ProcessLink = MultiplayerConditionsViewModel::ProcessLink;
 
-        static void resizeLinks( MultiplayerConditionsViewModel& model, size_t processCount ) { test::reflectedField<vector<ProcessLink>>( model, "_listLink" ).resize( processCount ); }
+        static void resizeLinks( MultiplayerConditionsViewModel& model, size_t processCount ) { test::ReflectedFieldRead::edit<vector<ProcessLink>>( model, "_listLink" ).resize( processCount ); }
         static void spreadLink( MultiplayerConditionsViewModel& model, NetEmulationDirection direction, const EditorNetEmulationParams& params )
         {
             test::ReflectedMethod<void( NetEmulationDirection, const EditorNetEmulationParams& )>::call( model, "spreadLink", direction, params );

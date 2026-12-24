@@ -211,7 +211,7 @@ namespace sw
         if ( pObject == nullptr )
             return nullptr;
         if ( SkeletalAnimatorComponent* const pAnimator = pObject->getComponent<SkeletalAnimatorComponent>() )
-            (void)pAnimator->getParameters().setNumberByName( hashed_string( "Speed" ), MathUtil::sqrt( fighter._velocity._x * fighter._velocity._x + fighter._velocity._y * fighter._velocity._y ) );
+            (void)pAnimator->getParameters().setNumberByName( hashed_string( "Speed" ), fighter._velocity.getLength() );
         return pObject;
     }
 
@@ -329,7 +329,7 @@ namespace sw
             const SeaSiteDef& site     = sim.getSites()[index];
             const float32     dx       = site._x - here._x;
             const float32     dz       = site._z - here._y;
-            const float32     distance = MathUtil::sqrt( dx * dx + dz * dz );
+            const float32     distance = float2{ dx, dz }.getLength();
             const bool        bCloser  = chart.size() == 0 || distance < nearest;
             if ( sim.isCharted( index ) == false || bCloser == false )
                 continue;

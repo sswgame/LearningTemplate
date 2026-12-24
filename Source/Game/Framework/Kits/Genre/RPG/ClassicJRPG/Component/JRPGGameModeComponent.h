@@ -236,6 +236,8 @@ namespace sw
         [[nodiscard]] bool validateStory() const;
         /** @brief 계정 진행 파일을 읽고 오늘 날짜로 맞춥니다. 파일이 없으면 처음 상태입니다. */
         void openProgress();
+        /** @brief 조종하는 주인공이 없으면 목록의 첫 주인공으로 두고, 던전 입장 횟수를 오늘 날짜로 맞춥니다. */
+        void prepareProgress();
         void saveProgress() const;
         void advanceDungeonDay();
         /** @brief 길 끝의 보스입니다. 챕터 규칙이 있으면 조종 주인공의 다음 챕터(다 마쳤으면 마지막 챕터)의 것입니다. */

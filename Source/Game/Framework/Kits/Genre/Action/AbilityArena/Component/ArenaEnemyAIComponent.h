@@ -41,6 +41,8 @@ namespace sw
          * @return 자기 자리를 찾았으면 true 입니다. 못 찾으면 아무것도 적지 않습니다. 자동 전투 AI(`ArenaAutoBattleAIComponent`)도 같은 감각을 이것으로 적는다.
          */
         static bool writeTargetSense( Blackboard& blackboard, const ArenaGameModeComponent& gameMode, GameObjectHandle self );
+        /** @brief 대상 자리 · 거리 키를 지웁니다(감각이 대상을 못 정한 틱). */
+        static void clearTargetSense( Blackboard& blackboard );
 
     protected:
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;

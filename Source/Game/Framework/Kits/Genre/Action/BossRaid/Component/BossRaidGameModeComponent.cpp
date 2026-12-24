@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/WallClock.h"
 
@@ -25,7 +26,7 @@ namespace sw
             static constexpr const utf8* kProgressFile          = "bossraid.progress"; ///< 플랫폼 클라우드 저장의 파일 이름
             static constexpr int64       kMillisecondsPerSecond = 1000;
 
-            static int32 wrap( int32 value, int32 count ) { return count > 0 ? ( value % count + count ) % count : 0; }
+            static int32 wrap( int32 value, int32 count ) { return count > 0 ? MathUtil::wrapIndex( value, count ) : 0; }
 
             static const utf8* findMemberName( int32 index )
             {

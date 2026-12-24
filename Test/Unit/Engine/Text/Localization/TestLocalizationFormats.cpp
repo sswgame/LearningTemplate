@@ -18,6 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Text/Localization/LocalizationTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLocalizationFormats )
@@ -654,7 +655,7 @@ namespace sw
     /** @brief 매니저의 충돌 검사 해시를 바꾸는 테스트 창구입니다(반사 개발 칸 · 개발 메서드, friend 없음). 실제 64 비트 충돌은 찾을 수 없어 검사가 지는 길을 이것으로 지나간다. */
     struct LocalizationManagerTestAccess
     {
-        static void setCheckKeyHash( LocalizationSubsystem& manager, LocalizationKeyIndex::KeyHashFunction pKeyHash ) { test::reflectedField<LocalizationKeyIndex::KeyHashFunction>( manager, "_pCheckKeyHash" ) = pKeyHash; }
+        static void setCheckKeyHash( LocalizationSubsystem& manager, LocalizationKeyIndex::KeyHashFunction pKeyHash ) { test::ReflectedFieldRead::edit<LocalizationKeyIndex::KeyHashFunction>( manager, "_pCheckKeyHash" ) = pKeyHash; }
         /** @brief 쿠킹본 구성의 올리기 길입니다(실행 구성은 `AssetIO::usesSource` 가 고른다). */
         [[nodiscard]] static bool mountCooked( LocalizationSubsystem& manager, const AssetID& projectID )
         {
@@ -664,9 +665,9 @@ namespace sw
         static size_t countCookedTables( const LocalizationSubsystem& manager )
         {
             LocalizationSubsystem& mutableManager = const_cast<LocalizationSubsystem&>( manager );
-            ScopedSharedLock<shared_mutex> lock{ test::reflectedField<shared_mutex>( mutableManager, "_mutex" ) };
+            ScopedSharedLock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableManager, "_mutex" ) };
             size_t                         count = 0;
-            for ( const LocalizationSubsystem::MountedProject& project : test::reflectedField<vector<LocalizationSubsystem::MountedProject>>( mutableManager, "_listProject" ) )
+            for ( const LocalizationSubsystem::MountedProject& project : test::ReflectedFieldRead::edit<vector<LocalizationSubsystem::MountedProject>>( mutableManager, "_listProject" ) )
             {
                 count += project._mapCookedTable.size();
             }

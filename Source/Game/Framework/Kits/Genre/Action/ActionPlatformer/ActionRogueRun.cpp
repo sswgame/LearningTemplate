@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionHook.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 
@@ -221,28 +222,16 @@ namespace sw
     void ActionRogueRun::findSpellTargets( const ActionSpellDef& spell, const float2& origin, int32 facing, float32 height, const vector<float2>& listPosition, vector<int32>& outListIndex )
     {
         outListIndex.clear();
-        optional<int32> nearest;
-        float32         nearestDistance = spell._range;
-        for ( size_t index = 0; index < listPosition.size(); ++index )
+        if ( spell._kind == ActionSpellKind::Nova )
         {
-            const float2& position = listPosition[index];
-            const float32 distance = float2::getDistance( origin, position );
-            if ( distance > spell._range )
-                continue;
-            if ( spell._kind == ActionSpellKind::Nova )
+            for ( size_t index = 0; index < listPosition.size(); ++index )
             {
-                outListIndex.push_back( static_cast<int32>( index ) );
-                continue;
+                if ( float2::getDistance( origin, listPosition[index] ) <= spell._range )
+                    outListIndex.push_back( static_cast<int32>( index ) );
             }
-            const bool bAhead      = ( position._x - origin._x ) * static_cast<float32>( facing ) >= 0.0f;
-            const bool bSameHeight = MathUtil::abs( position._y - origin._y ) <= height;
-            const bool bCloser     = bAhead && bSameHeight && distance <= nearestDistance;
-            if ( bCloser )
-            {
-                nearest         = static_cast<int32>( index );
-                nearestDistance = distance;
-            }
+            return;
         }
+        const optional<int32> nearest = ActionHook::findTarget( origin, facing, spell._range, height, true, listPosition );
         if ( nearest.has_value() )
             outListIndex.push_back( *nearest );
     }

@@ -8,6 +8,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #if defined( SW_SHIPPING )
@@ -43,8 +44,8 @@ namespace sw
             TypeRegistry&     mutableRegistry = const_cast<TypeRegistry&>( registry ); // 칸 · 개발 메서드 도우미는 비const 객체를 받는다(레지스트리의 잠금이 mutable 이다)
             vector<TypeInfo*> listType;
             {
-                UniqueLock<shared_mutex> lock{ test::reflectedField<shared_mutex>( mutableRegistry, kMutexField ) };
-                for ( const auto& [fqn, pInfo] : test::reflectedField<unordered_map<hashed_string, unique_ptr<TypeInfo>>>( mutableRegistry, kMapClassTypeField ) )
+                UniqueLock<shared_mutex> lock{ test::ReflectedFieldRead::edit<shared_mutex>( mutableRegistry, kMutexField ) };
+                for ( const auto& [fqn, pInfo] : test::ReflectedFieldRead::edit<unordered_map<hashed_string, unique_ptr<TypeInfo>>>( mutableRegistry, kMapClassTypeField ) )
                 {
                     (void)fqn;
                     if ( pInfo->isAlive() )

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Killcam/KillcamComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
@@ -64,9 +65,7 @@ namespace sw
 
     void KillcamComponent::recordShot( const KillcamShot& shot )
     {
-        if ( _listShot.size() >= MathUtil::max( _shotCapacity, 1u ) )
-            _listShot.erase( _listShot.begin() ); // 고정 용량 — 가장 오래된 발을 버린다(용량은 작다)
-        _listShot.push_back( shot );
+        VectorUtil::pushKeepingLast( _listShot, shot, _shotCapacity ); // 고정 용량 — 가장 오래된 발을 버린다
     }
 
     bool KillcamComponent::playLastKill()

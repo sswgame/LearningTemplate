@@ -643,8 +643,7 @@ namespace sw
         const VoxelGameModeComponent* pGameMode = findGameMode<VoxelGameModeComponent>();
         if ( pGameMode == nullptr || pGameMode->isStarted() == false )
             return 0;
-        const float3&    position = _body.getPosition();
-        const VoxelCoord eye{ GridTopology::floorToCoordinate( position._x ), GridTopology::floorToCoordinate( position._y ) + 1, GridTopology::floorToCoordinate( position._z ) };
+        const VoxelCoord eye = VoxelCoord::fromPosition( _body.getPosition() ) + VoxelCoord{ 0, 1, 0 };
         VoxelLight       light;
         light.compute( pGameMode->getWorld(), eye._x, eye._z, 1, 1, VoxelLight::computeSkyLevel( pGameMode->getHourOfDay() ) );
         return light.getLevel( eye._x, eye._y, eye._z );

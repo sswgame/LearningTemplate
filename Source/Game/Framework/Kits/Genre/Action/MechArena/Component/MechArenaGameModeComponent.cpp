@@ -351,16 +351,17 @@ namespace sw
 
     void MechArenaGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        const bool  bAutoPlay = isAutoPlayOn();
-        const int32 stepCount = _timer.consume( frameTime );
-        for ( int32 step = 0; step < stepCount && requireWorld().isMatchEnded() == false; ++step )
+        const bool bAutoPlay = isAutoPlayOn();
+        for ( const StepSeconds stepTime : _timer.consume( frameTime ) )
         {
+            if ( requireWorld().isMatchEnded() )
+                break;
             for ( int32 pilot = 0; pilot < requireWorld().getPilotCount(); ++pilot )
             {
                 const bool bHuman = pilot == kPlayer && bAutoPlay == false;
-                requireWorld().setInput( pilot, bHuman ? consumePlayerInput() : makeBotInput( pilot, _timer.getStep() ) );
+                requireWorld().setInput( pilot, bHuman ? consumePlayerInput() : makeBotInput( pilot, stepTime ) );
             }
-            requireWorld().update( _timer.getStep() );
+            requireWorld().update( stepTime );
         }
         settle();
     }

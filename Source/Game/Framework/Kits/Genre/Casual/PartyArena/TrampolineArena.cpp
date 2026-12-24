@@ -221,7 +221,7 @@ namespace sw
 
     int32 TrampolineArena::update( GameSeconds frameTime )
     {
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 index = 0; index < stepCount; ++index )
         {
             step();

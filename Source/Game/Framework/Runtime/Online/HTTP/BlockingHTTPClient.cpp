@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/HTTP/BlockingHTTPClient.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Time/IClock.h"
 
@@ -64,11 +65,9 @@ namespace sw
             client.update();
             listResponse.clear();
             (void)client.pollResponses( listResponse ); // 이 객체만 요청을 맡기므로 다른 요청의 응답은 없다
-            for ( HTTPClientResponse& clientResponse : listResponse )
-            {
-                if ( clientResponse._requestID == requestID )
-                    return std::move( clientResponse );
-            }
+            HTTPClientResponse* const pResponse = VectorUtil::findBy<&HTTPClientResponse::_requestID>( listResponse, requestID );
+            if ( pResponse != nullptr )
+                return std::move( *pResponse );
             // 응답은 반드시 한 번 온다 — 시한이 지나면 `update` 가 전송 실패로 끝낸다. 응답이 쌓이거나 시한이 오면 깬다.
             client.waitForProgress( Internal::kMaxProgressWait );
         }

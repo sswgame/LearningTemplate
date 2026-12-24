@@ -63,8 +63,7 @@ namespace sw
                     const SceneComponent* pVictim = pNeeds->getOwner().getPrimarySceneComponent();
                     if ( pVictim == nullptr )
                         continue;
-                    const float3 position = pVictim->getWorldPosition();
-                    if ( float3{ position._x - center._x, 0.0f, position._z - center._z }.getLength() <= radius )
+                    if ( float3::getHorizontalDistance( center, pVictim->getWorldPosition() ) <= radius )
                         (void)pNeeds->applyAction( action ); // 실패는 컴포넌트가 알린다
                 }
             }
@@ -137,9 +136,7 @@ namespace sw
 
     void ThreatComponent::showState()
     {
-        const bool bVisible = isDead() == false;
-        getOwner().forEachComponentOfType<MeshComponent>( [bVisible]( MeshComponent* pMesh )
-        { pMesh->setVisible( bVisible ); } );
+        MeshComponent::setVisibleOnObject( getOwner(), isDead() == false );
     }
 
     void ThreatComponent::damage( GameObjectManager& manager, float32 amount, float32 legAmount )
@@ -269,7 +266,7 @@ namespace sw
             if ( pOther != nullptr && pOther->isDormant() == false )
                 continue; // 이미 감염체인 몸의 피 냄새는 좇지 않는다
             const float3  position = pScene->getWorldPosition();
-            const float32 distance = float3{ position._x - eye._x, 0.0f, position._z - eye._z }.getLength();
+            const float32 distance = float3::getHorizontalDistance( eye, position );
             if ( distance <= nearest )
             {
                 pNearest  = &pNeeds->getOwner();
@@ -292,7 +289,7 @@ namespace sw
             const bool bSeen = target._bSeen != SW_FALSE;
             if ( bSeen == false && target._bHeard == SW_FALSE )
                 continue;
-            const float32 distance = float3{ target._lastKnownPosition._x - eye._x, 0.0f, target._lastKnownPosition._z - eye._z }.getLength();
+            const float32 distance = float3::getHorizontalDistance( eye, target._lastKnownPosition );
             // 본 것이 들은 것보다 앞서고, 같은 종류면 가까운 것
             const bool bBestSeen = pBest != nullptr && pBest->_bSeen != SW_FALSE;
             const bool bBetter   = pBest == nullptr || ( bSeen && bBestSeen == false ) || ( bSeen == bBestSeen && distance < nearest );
@@ -362,7 +359,7 @@ namespace sw
             if ( bLit == false )
                 return;
             const float3  position = light.getLightPosition();
-            const float32 distance = float3{ position._x - eye._x, 0.0f, position._z - eye._z }.getLength();
+            const float32 distance = float3::getHorizontalDistance( eye, position );
             const bool    bSeen    = distance <= nearest && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, position, getOwner().getObjectID(), light.getOwner().getObjectID() );
             if ( bSeen )
             {
@@ -407,8 +404,8 @@ namespace sw
             if ( pScene == nullptr || pBarrier->isStanding() == false )
                 continue;
             const float3  center = pScene->getWorldPosition();
-            const float32 before = float3{ center._x - position._x, 0.0f, center._z - position._z }.getLength();
-            const float32 after  = float3{ center._x - next._x, 0.0f, center._z - next._z }.getLength();
+            const float32 before = float3::getHorizontalDistance( position, center );
+            const float32 after  = float3::getHorizontalDistance( next, center );
             if ( after > pBarrier->getRadius() || after >= before ) // 멀어지는 걸음은 막지 않는다
                 continue;
             if ( _climbReach > 0.0f && isCrawling() == false )

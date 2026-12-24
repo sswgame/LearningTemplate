@@ -36,7 +36,7 @@ namespace sw
             static constexpr const utf8* kVoiceMuteParameter  = "ContentVoiceMute"; ///< 욕설 음성 이벤트가 볼륨 곡선을 잇는 오디오 파라미터
 
             static int64 getUnixSeconds() { return WallClock::nowUnixMilliseconds().toSeconds(); }
-            static bool  isASCIIWord( utf8 c ) { return ( 'a' <= c && c <= 'z' ) || ( '0' <= c && c <= '9' ); }
+            static bool  isASCIIWord( utf8 c ) { return CharUtil::isLower( c ) || CharUtil::isDigit( c ); }
         };
     } // namespace
 
@@ -135,8 +135,7 @@ namespace sw
 
     int32 ContentRatingSubsystem::readValue( const hashed_string& ruleID ) const
     {
-        const optional<int32> value = readRule( ruleID );
-        return value.has_value() ? *value : ContentAgeProfile::kUnknown;
+        return readRule( ruleID ).value_or( ContentAgeProfile::kUnknown );
     }
 
     void ContentRatingSubsystem::stopSubsystem()
@@ -153,14 +152,10 @@ namespace sw
     optional<int32> ContentRatingSubsystem::readRule( const hashed_string& ruleID ) const
     {
         const ContentRuleCatalog* const pCatalog = findCatalog();
-        if ( pCatalog == nullptr )
+        const ContentRuleDef* const     pRule    = pCatalog != nullptr ? pCatalog->find( ruleID ) : nullptr;
+        if ( pRule == nullptr )
             return nullopt;
-        for ( const ContentRuleDef& rule : pCatalog->getAll() )
-        {
-            if ( rule._id == ruleID )
-                return rule.limitValue( rule._defaultValue, computeRuleAge( rule ) );
-        }
-        return nullopt;
+        return pRule->limitValue( pRule->_defaultValue, computeRuleAge( *pRule ) );
     }
 
     int32 ContentRatingSubsystem::getAllowedAge() const

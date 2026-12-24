@@ -30,9 +30,8 @@ namespace sw
 
     StorageResult StorageVault::deposit( Inventory& bag, int32 bagSlot, int32 count )
     {
-        const InventorySlot* pSlot      = bag.findFilledSlot( bagSlot );
-        const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
-        if ( count <= 0 || bNotEnough )
+        const InventorySlot* pSlot = bag.findSlotWithCount( bagSlot, count );
+        if ( pSlot == nullptr )
             return StorageResult::NotOwned;
         InventorySlot piece = *pSlot;
         piece._count        = count;
@@ -46,10 +45,9 @@ namespace sw
     {
         if ( VectorUtil::isValidIndex( _listTab, tab ) == false )
             return StorageResult::NotOwned;
-        Inventory&           source     = _listTab[static_cast<size_t>( tab )];
-        const InventorySlot* pSlot      = source.findFilledSlot( slot );
-        const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
-        if ( count <= 0 || bNotEnough )
+        Inventory&           source = _listTab[static_cast<size_t>( tab )];
+        const InventorySlot* pSlot  = source.findSlotWithCount( slot, count );
+        if ( pSlot == nullptr )
             return StorageResult::NotOwned;
         InventorySlot piece = *pSlot;
         piece._count        = count;

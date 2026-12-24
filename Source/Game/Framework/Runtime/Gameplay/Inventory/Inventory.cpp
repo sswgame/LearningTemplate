@@ -490,6 +490,12 @@ namespace sw
         return pSlot != nullptr && pSlot->isEmpty() == false ? pSlot : nullptr;
     }
 
+    const InventorySlot* Inventory::findSlotWithCount( int32 slot, int32 count ) const
+    {
+        const InventorySlot* const pSlot = findFilledSlot( slot );
+        return count > 0 && pSlot != nullptr && pSlot->_count >= count ? pSlot : nullptr;
+    }
+
     int32 Inventory::getItemCount( const hashed_string& itemID ) const
     {
         int32 count = 0;

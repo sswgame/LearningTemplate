@@ -238,19 +238,6 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readAccountResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
-            {
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
-                if ( pFlow == nullptr )
-                    return false;
-                const LoginServiceResult& result = pFlow->getLastAccountResult();
-                if ( result.isFailed() )
-                    outValue.setText( OnlineError::getName( result._errorCode ) );
-                else
-                    outValue.setEnum( result._result );
-                return true;
-            }
-
             /** @brief 마지막으로 받은 첫 제재의 이의 신청 수입니다. 제재를 받은 적이 없으면 값이 없습니다. */
             [[nodiscard]] static bool readAppealCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -469,7 +456,7 @@ namespace sw
                     (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestServiceStatus, HubOnlineDevCommandsInternal::kServiceStatusReply>));
 
     SW_AUTOMATION_WATCH( hubOnlineLoggedIn, "Hub.OnlineLoggedIn", "1 while the account kit client is logged in", &HubOnlineDevCommandsInternal::readLoggedIn, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( hubAccountResult, "Hub.AccountResult", "Result of the last account request: a LoginResult name or an OnlineError name", &HubOnlineDevCommandsInternal::readAccountResult, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubAccountResult, "Hub.AccountResult", "Result of the last account request: a LoginResult name or an OnlineError name", &HubOnlineDevParts::readFlowResult<&HubOnlineFlow::getLastAccountResult>, false, false, Simulation );
     SW_AUTOMATION_WATCH( hubAppealCount, "Hub.AppealCount", "Appeals counted on the first sanction this player last read", &HubOnlineDevCommandsInternal::readAppealCount, Simulation );
     SW_AUTOMATION_WATCH( hubSessionMembers, "Hub.SessionMembers", "Other members of this game server session as the server last listed them", &HubOnlineDevCommandsInternal::readSessionKick<&HubSessionKickClient::getMemberCount>, Simulation );
     SW_AUTOMATION_WATCH( hubRemovedReason, "Hub.RemovedReason", "KickReason number of the last removal from a game server session (0 never)", &HubOnlineDevCommandsInternal::readSessionKick<&HubSessionKickClient::getRemovedReason>, Simulation );

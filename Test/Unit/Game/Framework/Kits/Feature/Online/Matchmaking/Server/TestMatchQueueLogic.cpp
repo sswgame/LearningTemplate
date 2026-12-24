@@ -14,7 +14,6 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Runtime/Online/Bus/Server/LocalServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
@@ -27,6 +26,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/FakeLiveEventQuery.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 
@@ -410,14 +410,6 @@ SW_TEST_CASE( MatchQueueLogicTest, UnknownModeIsRefusedWithoutRegistering )
 /** @brief [MatchQueueLogicTest] 일정 모드: 이벤트가 닫혀 있거나 일정 조회가 없으면 ModeClosed 이고, 열리면 받는다. 다른 모드는 상관없다 */
 SW_TEST_CASE( MatchQueueLogicTest, ScheduledModeQueuesOnlyWhileItsEventIsOpen )
 {
-    class FixedLiveEvents final : public ILiveEventQuery
-    {
-    public:
-        bool _bOpen{ false };
-
-        bool isLiveEventOpen( string_view eventID, AccountID /*accountID*/, UnixMilliseconds /*now*/ ) const override { return _bOpen && eventID == "world_boss"; }
-    };
-
     MatchModeDef boss = MatchQueueTestUtil::makeMode( "boss", 2 );
     boss._liveEvent   = "world_boss";
     const vector<MatchModeDef> listMode{ boss, MatchQueueTestUtil::makeMode() };
@@ -427,13 +419,13 @@ SW_TEST_CASE( MatchQueueLogicTest, ScheduledModeQueuesOnlyWhileItsEventIsOpen )
         SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::ModeClosed );
         SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
     }
-    SoloWorld              world;
-    FixedLiveEvents        events;
-    MatchQueueDependencies dependencies = world._server.makeDependencies();
-    dependencies._pLiveEvents           = &events;
+    SoloWorld                world;
+    test::FakeLiveEventQuery events;
+    MatchQueueDependencies   dependencies = world._server.makeDependencies();
+    dependencies._pLiveEvents             = &events;
     SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, listMode ) );
     SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::ModeClosed );
-    events._bOpen = true;
+    events._openEvent = "world_boss";
     SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::Ok );
 }
 

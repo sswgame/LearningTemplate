@@ -8,9 +8,7 @@ namespace sw
 {
     void DialogueRecord::addLine( const string& speaker, const string& text, uint32 nodeID )
     {
-        if ( _listBacklog.size() >= kMaxBacklogLines )
-            VectorUtil::removeAt( _listBacklog, 0 );
-        _listBacklog.push_back( DialogueRunnerLine{ speaker, text, nodeID } );
+        VectorUtil::pushKeepingLast( _listBacklog, DialogueRunnerLine{ speaker, text, nodeID }, kMaxBacklogLines );
     }
 
     bool DialogueRecord::hasSeen( uint32 nodeID ) const

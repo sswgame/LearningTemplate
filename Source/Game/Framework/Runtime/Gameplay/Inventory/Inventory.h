@@ -207,6 +207,8 @@ namespace sw
         const InventorySlot& getSlot( int32 slot ) const { return _listSlot[static_cast<size_t>( slot )]; }
         /** @brief 범위 안이고 비지 않은 칸입니다. 아니면 nullptr 입니다(명령 · 거래가 받은 칸 번호를 거르는 한 곳). */
         const InventorySlot* findFilledSlot( int32 slot ) const;
+        /** @brief @p count(1 이상)개 이상 든 칸입니다. 아니면 nullptr 입니다(팔기 · 맡기기 · 보내기가 칸과 수를 함께 거른다). */
+        const InventorySlot* findSlotWithCount( int32 slot, int32 count ) const;
         uint32               getRevision() const { return _revision; }
         /** @brief 개정 번호를 @p previous 보다 크게 잇습니다. 같은 주인이 가방을 새로 만들면 번호가 1 로 돌아가, 번호로 "바뀌었나" 를 보는 화면이 앞에 본 값과 같은 번호를 만날 수 있다. */
         void continueRevisionAfter( uint32 previous ) { _revision = _revision > previous ? _revision : previous + 1; }

@@ -299,7 +299,7 @@ namespace sw
 
     void HubOnlineFlow::onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result )
     {
-        _lastQueueResult = result._errorCode != OnlineError::kOk ? MatchmakingServiceResult::fail( result._errorCode ) : MatchmakingServiceResult{ result._reply._result };
+        _lastQueueResult = MatchmakingServiceResult::fromReply( result._errorCode, result._reply._result );
         if ( result._errorCode == OnlineError::kOk && result._reply._result == MatchmakingResult::ModeClosed )
         {
             SW_LOG_INFO_ID( "Hub.OnlineQueueClosed", "[Hub] 일정 이벤트가 열려 있지 않아 이 매칭 모드는 줄을 받지 않는다" );
@@ -483,7 +483,7 @@ namespace sw
         const bool                    bHasLobby = result.isOk() && result._reply._listLobby.empty() == false;
         if ( bHasLobby == false || pSession == nullptr )
         {
-            _lastLobbyResult = result._errorCode != OnlineError::kOk ? MatchmakingServiceResult::fail( result._errorCode ) : MatchmakingServiceResult{ MatchmakingResult::NotInLobby };
+            _lastLobbyResult = MatchmakingServiceResult::fromReply( result._errorCode, MatchmakingResult::NotInLobby );
             SW_LOG_WARNING_ID( "Hub.LobbyNotFound", "[Hub] no lobby to join (error %#)", result._errorCode );
             return;
         }
@@ -495,7 +495,7 @@ namespace sw
 
     void HubOnlineFlow::onLobbyReply( const OnlineResult<MatchmakingLobbyReply>& result )
     {
-        _lastLobbyResult = result._errorCode != OnlineError::kOk ? MatchmakingServiceResult::fail( result._errorCode ) : MatchmakingServiceResult{ result._reply._result };
+        _lastLobbyResult = MatchmakingServiceResult::fromReply( result._errorCode, result._reply._result );
         if ( result.isOk() == false )
         {
             SW_LOG_INFO_ID( "Hub.LobbyRefused", "[Hub] lobby call refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
@@ -992,7 +992,7 @@ namespace sw
             if ( reply._errorCode == OnlineError::kOk && reply._result == TradeResult::Ok )
                 continue;
             ++_peopleRefusedCount;
-            _lastTradeRefusal = reply._errorCode != OnlineError::kOk ? TradeServiceResult::fail( reply._errorCode ) : TradeServiceResult{ reply._result };
+            _lastTradeRefusal = TradeServiceResult::fromReply( reply._errorCode, reply._result );
             SW_LOG_INFO_ID( "Hub.TradeRefused", "[Hub] trade call refused (error %#, result %#)", reply._errorCode, static_cast<int32>( reply._result ) );
         }
         for ( const TradeClientUpdate& update : _listTradeUpdateScratch )

@@ -405,10 +405,7 @@ namespace sw
         }
         _weaponIndex = 0;
         _downTimer   = 0.0f;
-        for ( int32& count : _arrThrowCount )
-        {
-            count = _listThrowableID.empty() ? 0 : _throwsPerKind;
-        }
+        refillThrows();
         const bool bFreshSpawn = _restore.open( *this ) == GameStateInitResult::Fresh;
         if ( bFreshSpawn == false && _weaponIndex >= kWeaponCount )
         {
@@ -437,11 +434,8 @@ namespace sw
 
     void ShooterPlayerComponent::onEndPlay()
     {
-        GameObject&          owner   = getOwner();
-        IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        const bool           bBound  = pBinder != nullptr && _hudViewModel != nullptr;
-        if ( bBound )
-            (void)pBinder->bindHUDViewModel( owner, nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
+        if ( _hudViewModel != nullptr )
+            IHUDViewModelBinder::bindIfPresent( getOwner(), nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
         despawnViews();
         _restore.close();
         Component::onEndPlay();
@@ -463,11 +457,8 @@ namespace sw
     {
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
-        {
             destroyBodyObject( *pManager, _body );
-            pManager->destroyGameObjects( _listThrownObject );
-        }
-        _listThrownObject.clear();
+        destroyThrownObjects();
         _body             = GameObjectHandle{};
         _bodyEyeHeight    = 0.0f;
         _bodyLegLift      = 0.0f;
@@ -1261,7 +1252,10 @@ namespace sw
                     pNetPawn->recordRewoundBulletHit();
                 ++_hitCount;
                 showEnemyHit();
-                raiseMarker( pEnemy->isDead() ? kMarkerKill : ( hit._damageMultiplier > 1.0f ? kMarkerHead : kMarkerHit ) );
+                if ( pEnemy->isDead() )
+                    raiseMarker( kMarkerKill );
+                else
+                    raiseMarker( hit._damageMultiplier > 1.0f ? kMarkerHead : kMarkerHit );
                 if ( pEnemy->isDead() )
                 {
                     // 날아간 탄의 처치 — 곧은 탄도선으로 기록한다(낙차는 연출에 싣지 않는다).
@@ -1303,11 +1297,7 @@ namespace sw
 
     void ShooterPlayerComponent::burst( GameObjectManager& manager, int32 kind, const float3& position )
     {
-        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
-        const bool               bUnknownKind = kind < 0 || kind >= kThrowCount || _listThrowableID.size() != static_cast<size_t>( kThrowCount ) || pProjectiles == nullptr;
-        if ( bUnknownKind )
-            return;
-        const ProjectileDef* pDef = pProjectiles->find( _listThrowableID[static_cast<size_t>( kind )].key() );
+        const ProjectileDef* pDef = findThrowableDef( kind );
         if ( pDef == nullptr )
             return;
         const float32 radius = pDef->_blastRadius;
@@ -1378,6 +1368,29 @@ namespace sw
         _listThrownObject.push_back( pObject->getHandle() );
     }
 
+    const ProjectileDef* ShooterPlayerComponent::findThrowableDef( int32 kind ) const
+    {
+        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        const bool               bUnknownKind = kind < 0 || kind >= kThrowCount || _listThrowableID.size() != static_cast<size_t>( kThrowCount ) || pProjectiles == nullptr;
+        return bUnknownKind ? nullptr : pProjectiles->find( _listThrowableID[static_cast<size_t>( kind )].key() );
+    }
+
+    void ShooterPlayerComponent::refillThrows()
+    {
+        for ( int32& count : _arrThrowCount )
+        {
+            count = _listThrowableID.empty() ? 0 : _throwsPerKind;
+        }
+    }
+
+    void ShooterPlayerComponent::destroyThrownObjects()
+    {
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager != nullptr )
+            pManager->destroyGameObjects( _listThrownObject );
+        _listThrownObject.clear();
+    }
+
     void ShooterPlayerComponent::suppressEnemies( GameObjectManager& manager, const float3& from, const float3& to, const WeaponDef& weapon )
     {
         const ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( manager );
@@ -1385,11 +1398,9 @@ namespace sw
             return;
         for ( uint32 index = 0; index < pGameMode->getEnemyCount(); ++index )
         {
-            GameObject*            pTarget = manager.resolveGameObject( pGameMode->getEnemyObject( index ) );
-            ShooterEnemyComponent* pEnemy  = pTarget != nullptr ? pTarget->getComponent<ShooterEnemyComponent>() : nullptr;
-            const SceneComponent*  pScene  = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
-            const bool             bNoBody = pEnemy == nullptr || pScene == nullptr;
-            if ( bNoBody )
+            ShooterEnemyComponent* pEnemy = ShooterEnemyComponent::findOn( manager, pGameMode->getEnemyObject( index ) );
+            const SceneComponent*  pScene = pEnemy != nullptr ? pEnemy->getOwner().getPrimarySceneComponent() : nullptr;
+            if ( pScene == nullptr )
                 continue;
             const float3 body = pScene->getWorldPosition() + float3{ 0.0f, ShooterPlayerComponentInternal::kBodyCenterHeight, 0.0f };
             if ( weapon.isSuppressing( from, to, body ) )
@@ -1407,11 +1418,9 @@ namespace sw
         bool bHit = false;
         for ( uint32 index = 0; index < pGameMode->getEnemyCount(); ++index )
         {
-            GameObject*                  pTarget = manager.resolveGameObject( pGameMode->getEnemyObject( index ) );
-            const ShooterEnemyComponent* pEnemy  = pTarget != nullptr ? pTarget->getComponent<ShooterEnemyComponent>() : nullptr;
-            const SceneComponent*        pScene  = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
-            const bool                   bNoBody = pEnemy == nullptr || pScene == nullptr;
-            if ( bNoBody || pEnemy->isAlive() == false )
+            const ShooterEnemyComponent* pEnemy = ShooterEnemyComponent::findOn( manager, pGameMode->getEnemyObject( index ) );
+            const SceneComponent*        pScene = pEnemy != nullptr ? pEnemy->getOwner().getPrimarySceneComponent() : nullptr;
+            if ( pScene == nullptr || pEnemy->isAlive() == false )
                 continue;
             const float3  body     = pScene->getWorldPosition() + float3{ 0.0f, ShooterPlayerComponentInternal::kBodyCenterHeight, 0.0f };
             const float32 distance = ( body - center ).getLength();
@@ -1423,7 +1432,7 @@ namespace sw
             hit._direction   = distance > MathUtil::kEpsilon ? ( body - center ) * ( 1.0f / distance ) : float3{ 0.0f, 1.0f, 0.0f };
             hit._damage      = damage * ( 1.0f - ShooterPlayerComponentInternal::kBlastFalloff * distance / radius );
             hit._impulse     = _shotImpulse;
-            CharacterRayHit::deliverHit( *pTarget, hit );
+            CharacterRayHit::deliverHit( pEnemy->getOwner(), hit );
             bHit = true;
             if ( pEnemy->isDead() )
                 raiseMarker( kMarkerKill );
@@ -1436,10 +1445,7 @@ namespace sw
         const bool bNotBurning = _fireZone.isActive() == false || _fireTick.isActive();
         if ( bNotBurning )
             return;
-        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
-        const ProjectileDef*     pDef         = pProjectiles != nullptr && _listThrowableID.size() == static_cast<size_t>( kThrowCount )
-                                                  ? pProjectiles->find( _listThrowableID[static_cast<size_t>( kThrowFire )].key() )
-                                                  : nullptr;
+        const ProjectileDef* pDef = findThrowableDef( kThrowFire );
         if ( pDef == nullptr )
             return;
         _fireTick.start( ShooterPlayerComponentInternal::kFireTick );
@@ -1772,8 +1778,7 @@ namespace sw
             for ( const MeleeHit& hit : _meleeScratch._listHit )
             {
                 // 예측이다 — 맞은 것을 서버에 주장하고 표시는 서버가 인정한 뒤에 낸다(`applyServerReport`).
-                const GameObject*            pTarget = manager.resolveGameObject( hit._target );
-                const ShooterEnemyComponent* pEnemy  = pTarget != nullptr ? pTarget->getComponent<ShooterEnemyComponent>() : nullptr;
+                const ShooterEnemyComponent* pEnemy = ShooterEnemyComponent::findOn( manager, hit._target );
                 if ( bPredicted && pEnemy != nullptr )
                     pNetPawn->queueMeleeClaim( pEnemy->getNetObjectID(), swing._step );
             }
@@ -1902,8 +1907,7 @@ namespace sw
             _hudViewModel = make_unique<ShooterHUDViewModel>();
         ShooterHUDViewModel* pViewModel = _hudViewModel.get();
         // HUD 는 클라이언트 전용이다 — 창구가 없으면(전용 서버) 값만 들고 보일 곳이 없다. 같은 뷰모델이면 거는 일은 아무것도 하지 않는다.
-        if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
-            (void)pBinder->bindHUDViewModel( owner, pViewModel );
+        IHUDViewModelBinder::bindIfPresent( owner, pViewModel );
         const bool bAlive  = _bFirstPerson == SW_TRUE && _healthMachine.isAlive() && isServerDown() == false;
         const bool bMarker = bAlive && _hitMarkerTimer.isActive();
         pViewModel->setCrosshairShown( bAlive && _bFlashlight == SW_FALSE );
@@ -2024,19 +2028,13 @@ namespace sw
         _bullets.clear();
         _listBulletRewind.clear();
         _fireZone.clear();
-        _bInCover                   = SW_FALSE;
-        GameObjectManager* pManager = findMutableManager();
-        if ( pManager != nullptr )
-            pManager->destroyGameObjects( _listThrownObject );
-        _listThrownObject.clear();
+        _bInCover = SW_FALSE;
+        destroyThrownObjects();
         if ( ShooterDeployComponent* const pDeploy = getOwner().getComponent<ShooterDeployComponent>() )
             pDeploy->clearPlacements();
         if ( ShooterInvasionComponent* const pInvasion = getOwner().getComponent<ShooterInvasionComponent>() )
             pInvasion->reset();
-        for ( int32& count : _arrThrowCount )
-        {
-            count = _listThrowableID.empty() ? 0 : _throwsPerKind;
-        }
+        refillThrows();
         ShooterBodyMovementComponent* pMovement = findMovement();
         if ( pMovement != nullptr )
             pMovement->teleport( AbsolutePosition{ _spawnPosition } );

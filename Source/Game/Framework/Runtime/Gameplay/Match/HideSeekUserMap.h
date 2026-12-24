@@ -31,14 +31,14 @@ namespace sw
 
         static bool isInRange( float32 value, float32 low, float32 high ) { return MathUtil::isFinite( value ) && low <= value && value <= high; }
 
+        static bool isInRange( const float3& value, float32 low, float32 high )
+        {
+            return isInRange( value._x, low, high ) && isInRange( value._y, low, high ) && isInRange( value._z, low, high );
+        }
+
         static bool isValid( const HideSeekUserMapProp& prop )
         {
-            const float3& offset = prop._offset;
-            const float3& color  = prop._color;
-            const bool    bOffset =
-                isInRange( offset._x, -kMaxOffset, kMaxOffset ) && isInRange( offset._y, -kMaxOffset, kMaxOffset ) && isInRange( offset._z, -kMaxOffset, kMaxOffset );
-            const bool bColor = isInRange( color._x, 0.0f, 1.0f ) && isInRange( color._y, 0.0f, 1.0f ) && isInRange( color._z, 0.0f, 1.0f );
-            return bOffset && bColor;
+            return isInRange( prop._offset, -kMaxOffset, kMaxOffset ) && isInRange( prop._color, 0.0f, 1.0f );
         }
 
         void serializeState( StateIO& io )
@@ -46,12 +46,8 @@ namespace sw
             io.header( kFormat );
             io.list( _listProp, []( StateIO& entry, HideSeekUserMapProp& prop )
             {
-                entry.value( prop._offset._x );
-                entry.value( prop._offset._y );
-                entry.value( prop._offset._z );
-                entry.value( prop._color._x );
-                entry.value( prop._color._y );
-                entry.value( prop._color._z );
+                entry.value( prop._offset );
+                entry.value( prop._color );
                 entry.check( isValid( prop ) );
             } );
             io.check( _listProp.size() <= kMaxProps );

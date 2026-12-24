@@ -36,9 +36,8 @@ namespace sw
 
     StallResult PlayerStall::list( Inventory& bag, int32 bagSlot, int32 count, int64 askPrice, int32* pOutListingID )
     {
-        const InventorySlot* pSlot      = bag.findFilledSlot( bagSlot );
-        const bool           bNotEnough = pSlot == nullptr || pSlot->_count < count;
-        if ( count <= 0 || bNotEnough )
+        const InventorySlot* pSlot = bag.findSlotWithCount( bagSlot, count );
+        if ( pSlot == nullptr )
             return StallResult::NotOwned;
         if ( _pCatalog->isBound( pSlot->_itemID ) )
             return StallResult::Bound;
@@ -71,7 +70,7 @@ namespace sw
     {
         if ( _earnings <= 0 )
             return StallResult::Nothing;
-        if ( wallet.getBalance( _desc._currency ) > MathUtil::kMaxInt64 - _earnings || wallet.add( _desc._currency, _earnings ) == false )
+        if ( wallet.canAdd( _desc._currency, _earnings ) == false || wallet.add( _desc._currency, _earnings ) == false )
             return StallResult::NoRoom;
         _earnings = 0;
         return StallResult::Ok;
@@ -107,7 +106,7 @@ namespace sw
             {
                 const int64 commission = listing._askPrice * _desc._commissionPercent / PlayerStallInternal::kPercent;
                 const int64 proceeds   = listing._askPrice - commission;
-                _earnings              = _earnings > MathUtil::kMaxInt64 - proceeds ? MathUtil::kMaxInt64 : _earnings + proceeds;
+                _earnings              = MathUtil::addSaturated( _earnings, proceeds );
                 ++_soldCount;
                 listing._id = 0; // 팔린 표시 — 아래에서 지운다
                 continue;

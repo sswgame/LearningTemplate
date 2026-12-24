@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
+#include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
@@ -670,6 +671,21 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketCancelReturnsAndDeletionBurns )
     vector<LedgerBalance> listLeft;
     SW_REQUIRE_TRUE( Ledger::listBalances( fixture.database, EconomyMarketLogic::makeEscrowHolder( "l3" ), listLeft ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listLeft.empty() );
+}
+
+/** @brief [EconomyPurchaseTest] 판 사람 레코드의 등록 키가 깨졌으면 탈퇴 정리는 실패를 돌려주고 레코드를 남긴다. 다른 이름의 맡긴 자산도 소각하지 않는다 */
+SW_TEST_CASE( EconomyPurchaseTest, MarketDeletionKeepsMalformedListingKey )
+{
+    SW_EXPECT_LOG( "EconomyMarketLogic.ListingKeyMalformed" );
+    ShopFixture         fixture;
+    EconomySellerRecord seller;
+    seller._listKey.push_back( "l1" );
+    ServiceTransaction broken;
+    broken.put( EconomyMarketLogic::getSellerTable(), ServiceKeyUtil::makeHex64( kBuyer ), seller, ServiceRecord::kAbsentVersion );
+    SW_REQUIRE_TRUE( fixture.database.commit( broken ) == ServiceStoreResult::Ok );
+    const uint64 hashBroken = fixture.database.computeContentHash();
+    SW_EXPECT_TRUE( EconomyMarketLogic::deleteAccount( fixture.database, kBuyer, kNow ) == ServiceStoreResult::Corrupt );
+    SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBroken );
 }
 
 SW_TEST_FILE_END()

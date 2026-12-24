@@ -187,12 +187,7 @@ namespace sw
 
     void QuestLogComponent::serializeState( StateIO& io )
     {
-        if ( _restore.writeBeforeOpen( io ) )
-            return;
-        io.reflected( *this );
-        if ( io.valueMade( _questLog, [this]()
-        { return makeQuestLog(); } ) == false )
-            return;
-        io.end();
+        _restore.serializeSlot( io, *this, _questLog, [this]()
+        { return makeQuestLog(); } );
     }
 } // namespace sw

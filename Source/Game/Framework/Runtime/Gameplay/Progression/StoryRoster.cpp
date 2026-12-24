@@ -8,12 +8,7 @@ namespace sw
 {
     const StoryCharacterDef* StoryRules::findCharacter( const hashed_string& id ) const
     {
-        for ( const StoryCharacterDef& def : _listCharacter )
-        {
-            if ( def._id == id )
-                return &def;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&StoryCharacterDef::_id>( _listCharacter, id );
     }
 
     bool StoryRoster::switchTo( const StoryRules& rules, const hashed_string& characterID )

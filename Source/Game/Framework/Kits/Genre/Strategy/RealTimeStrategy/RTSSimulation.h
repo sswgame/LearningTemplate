@@ -323,6 +323,28 @@ namespace sw
         RTSSimulation( const RTSSimulation& )            = delete;
         RTSSimulation& operator=( const RTSSimulation& ) = delete;
 
+        /** @brief 왼쪽 아래 칸 · 한 변 크기로 적은 정사각 발자국 둘이 겹치면 true 입니다. */
+        static bool overlapsFootprint( const int2& cellA, int32 sizeA, const int2& cellB, int32 sizeB )
+        {
+            const bool bAcrossX = cellA._x < cellB._x + sizeB && cellB._x < cellA._x + sizeA;
+            const bool bAcrossY = cellA._y < cellB._y + sizeB && cellB._y < cellA._y + sizeA;
+            return bAcrossX && bAcrossY;
+        }
+        /** @brief 발자국과 그 둘레 한 칸 중에 @p predicate( x, y ) 가 참인 칸이 있으면 true 입니다(해안 판정). */
+        template <typename Predicate>
+        static bool hasCellAround( const int2& cell, int32 footprint, Predicate&& predicate )
+        {
+            for ( int32 y = cell._y - 1; y <= cell._y + footprint; ++y )
+            {
+                for ( int32 x = cell._x - 1; x <= cell._x + footprint; ++x )
+                {
+                    if ( predicate( x, y ) )
+                        return true;
+                }
+            }
+            return false;
+        }
+
         /**
          * @brief @p outWorld 자리에 판을 짓습니다(앞 판은 먼저 지운다).
          * @return 규칙이 범위 밖이거나 크기가 1 보다 작거나 격자로 못 쓰는 크기이면 오류를 남기고 false 이며 @p outWorld 는 빈다(1 로 올려 받지 않는다).
@@ -514,8 +536,10 @@ namespace sw
         void releaseAllOrders( RTSUnit& unit );
         void snapToWalkable( RTSUnit& unit );
         /** @brief 길이 끊겨(성벽) 자동 목표에 닿지 못하면 길 끝에 가장 가까운 적 성벽 · 성문을 목표로 바꿉니다. */
-        void      retargetBlockingWall( RTSUnit& unit, const float3& pathEnd );
-        float32   computeRectDistance( const float3& position, const int2& cell, int32 footprint ) const;
+        void    retargetBlockingWall( RTSUnit& unit, const float3& pathEnd );
+        float32 computeRectDistance( const float3& position, const int2& cell, int32 footprint ) const;
+        /** @brief @p position 에서 @p target 의 가장자리(유닛은 반지름, 건물은 발자국)까지 거리입니다. */
+        float32   computeGap( const float3& position, const RTSUnit& target ) const;
         RTSUnitID allocateUnit();
         void      stepFixed( StepSeconds step );
         void      computeSupply();

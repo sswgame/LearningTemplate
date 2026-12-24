@@ -324,6 +324,8 @@ namespace sw
         void setVisible( bool bVisible );
         /** @brief 가시 여부를 반환합니다. */
         bool isVisible() const { return _bVisible == SW_TRUE; }
+        /** @brief 오브젝트의 모든 메시 컴포넌트를 `setVisible` 합니다. */
+        static void setVisibleOnObject( const GameObject& owner, bool bVisible );
 
         /**
          * @brief 렌더 스냅샷이 다시 읽어야 할 상태로 표시합니다.

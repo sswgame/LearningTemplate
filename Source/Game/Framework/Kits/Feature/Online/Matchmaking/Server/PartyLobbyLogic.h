@@ -284,6 +284,8 @@ namespace sw
         void handleListGet( uint64 listID, int32 slot, const CacheReply& reply );
         void startPartyMutation( const Request& request );
         void startLobbyMutation( const Request& request );
+        /** @brief 내보내기(@p operation 은 방장의 `LobbyKick` 또는 투표 `LobbyVoteKick`) 요청을 만들어 시작합니다. */
+        void startLobbyKick( PartyLobbyOperation operation, AccountID accountID, uint64 lobbyID, AccountID targetID, KickReason reason, uint64 requestTag );
         /**
          * @brief @p key 의 기록을 @p mutation 으로 바꿉니다. 읽기, 바꾸기, CompareAndSet 순서이고 없던 기록은 IfAbsent Set, 지우기는 CompareAndErase 입니다.
          *        어긋나면 `kMaxRecordAttempt` 번까지 다시 읽습니다. 새로 쓰는 값의 만료 시간은 @p ttl 입니다(EOS · PlayFab 로비의 etag 조건 쓰기와 같은 구조).

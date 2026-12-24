@@ -7,7 +7,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPortalFizzler )
 
@@ -18,9 +18,9 @@ SW_TEST_CASE( PortalFizzlerTest, CloseDeactivatesBothPortalsAndClearsPlacement )
     sw::GameObject* const         pFirst  = manager.createGameObject( sw::hashed_string( "PortalA" ) );
     sw::GameObject* const         pSecond = manager.createGameObject( sw::hashed_string( "PortalB" ) );
     sw::PortalGunComponent* const pGun    = pHolder->addComponent<sw::PortalGunComponent>();
-    sw::test::reflectedField<sw::GameObjectHandle>( *pGun, "_portalA" )   = pFirst->getHandle();
-    sw::test::reflectedField<sw::GameObjectHandle>( *pGun, "_portalB" )   = pSecond->getHandle();
-    sw::test::reflectedField<uint8>( *pGun, "_placedMask" )               = sw::PortalGunComponent::kBothPlaced;
+    sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pGun, "_portalA" )   = pFirst->getHandle();
+    sw::test::ReflectedFieldRead::edit<sw::GameObjectHandle>( *pGun, "_portalB" )   = pSecond->getHandle();
+    sw::test::ReflectedFieldRead::edit<uint8>( *pGun, "_placedMask" )               = sw::PortalGunComponent::kBothPlaced;
 
     pGun->close();
     SW_EXPECT_FALSE( pFirst->isActiveInHierarchy() );

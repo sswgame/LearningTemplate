@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
@@ -43,7 +44,7 @@ namespace sw
         const int32 count = static_cast<int32>( catalog.getClasses().size() );
         if ( count == 0 )
             return;
-        _classIndex = ( ( _classIndex + step ) % count + count ) % count;
+        _classIndex = MathUtil::wrapIndex( _classIndex + step, count );
         _listTripod.clear();
         _listGem.assign( catalog.getClasses()[static_cast<size_t>( _classIndex )]._listSkill.size(), BossRaidGemKind::None );
     }

@@ -113,6 +113,11 @@ namespace sw
         ++_revision;
     }
 
+    bool Wallet::canAdd( const hashed_string& currency, int64 amount ) const
+    {
+        return getBalance( currency ) <= MathUtil::kMaxInt64 - amount;
+    }
+
     int64 Wallet::getBalance( const hashed_string& currency ) const
     {
         const WalletBalance* pBalance = VectorUtil::findBy<&WalletBalance::_currency>( _listBalance, currency );

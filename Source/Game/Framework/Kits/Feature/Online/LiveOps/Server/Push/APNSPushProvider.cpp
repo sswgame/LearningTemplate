@@ -49,14 +49,7 @@ namespace sw
 
     bool APNSPushProvider::isValidDeviceToken( string_view token )
     {
-        if ( token.empty() || token.size() > APNSPushProviderInternal::kMaxDeviceTokenSize )
-            return false;
-        for ( const utf8 character : token )
-        {
-            if ( CharUtil::isHexDigit( character ) == false )
-                return false;
-        }
-        return true;
+        return CharUtil::isBoundedText( token, APNSPushProviderInternal::kMaxDeviceTokenSize, &CharUtil::isHexDigit<utf8> );
     }
 
     string APNSPushProvider::makePayloadJSON( const PushNotificationMessage& message )

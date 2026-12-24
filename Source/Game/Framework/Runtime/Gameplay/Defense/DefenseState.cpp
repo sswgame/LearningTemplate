@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -55,12 +56,7 @@ namespace sw
 
     const DefenseCueDef* DefenseRules::findCue( DefenseKind kind ) const
     {
-        for ( const DefenseCueDef& cue : _listCue )
-        {
-            if ( cue._kind == kind )
-                return &cue;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&DefenseCueDef::_kind>( _listCue, kind );
     }
 
     void DefenseRules::presentCue( DefenseKind kind, const GameObjectManager& manager, const float3& position ) const

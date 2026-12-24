@@ -29,6 +29,20 @@ namespace sw
         struct SkirmishGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "RTMS", 7 };
+
+            /** @brief 열린 판의 유닛 · 건물 중 @p predicate 가 참인 수입니다. 판이 열려 있지 않으면 nullopt 입니다. */
+            template <typename Predicate>
+            static optional<uint32> countUnits( const SkirmishMatch& match, Predicate&& predicate )
+            {
+                if ( match.isOpen() == false )
+                    return nullopt;
+                uint32 count = 0;
+                match.getWorld().forEachUnit( [&]( const RTSUnit& unit )
+                {
+                    count += predicate( unit ) ? 1u : 0u;
+                } );
+                return count;
+            }
         };
     } // namespace
 } // namespace sw
@@ -91,27 +105,18 @@ namespace sw
 
     optional<uint32> SkirmishGameModeComponent::findUnitCount() const
     {
-        if ( _match.isOpen() == false )
-            return nullopt;
-        uint32 count = 0;
-        getWorld().forEachUnit( [&count]( const RTSUnit& /*unit*/ )
+        return SkirmishGameModeComponentInternal::countUnits( _match, []( const RTSUnit& /*unit*/ )
         {
-            ++count;
+            return true;
         } );
-        return count;
     }
 
     optional<uint32> SkirmishGameModeComponent::findVeteranCount() const
     {
-        if ( _match.isOpen() == false )
-            return nullopt;
-        const RTSRules& rules = getWorld().getCatalog().getRules();
-        uint32          count = 0;
-        getWorld().forEachUnit( [&]( const RTSUnit& unit )
+        return SkirmishGameModeComponentInternal::countUnits( _match, [this]( const RTSUnit& unit )
         {
-            count += rules.computeVeteranRank( unit._kills ) > 0 ? 1u : 0u;
+            return getWorld().getCatalog().getRules().computeVeteranRank( unit._kills ) > 0;
         } );
-        return count;
     }
 
     optional<uint32> SkirmishGameModeComponent::findPowerShortage() const
@@ -132,57 +137,35 @@ namespace sw
 
     optional<uint32> SkirmishGameModeComponent::findSuperweaponReadyCount() const
     {
-        if ( _match.isOpen() == false )
-            return nullopt;
-        const int32 player = getLocalPlayer();
-        uint32      count  = 0;
-        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        return SkirmishGameModeComponentInternal::countUnits( _match, [player = getLocalPlayer()]( const RTSUnit& unit )
         {
-            const bool bReady = unit._owner == player && unit._pDef->isSuperweapon() && unit._charge >= unit._pDef->_chargeTime.toSecondsFloat32();
-            count += bReady ? 1u : 0u;
+            return unit._owner == player && unit._pDef->isSuperweapon() && unit._charge >= unit._pDef->_chargeTime.toSecondsFloat32();
         } );
-        return count;
     }
 
     optional<uint32> SkirmishGameModeComponent::findPatrolCount() const
     {
-        if ( _match.isOpen() == false )
-            return nullopt;
-        const int32 player = getLocalPlayer();
-        uint32      count  = 0;
-        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        return SkirmishGameModeComponentInternal::countUnits( _match, [player = getLocalPlayer()]( const RTSUnit& unit )
         {
-            const RTSOrder* const pOrder   = unit.findOrder();
-            const bool            bPatrols = unit._owner == player && pOrder != nullptr && pOrder->_type == RTSOrderKind::Patrol;
-            count += bPatrols ? 1u : 0u;
+            const RTSOrder* const pOrder = unit.findOrder();
+            return unit._owner == player && pOrder != nullptr && pOrder->_type == RTSOrderKind::Patrol;
         } );
-        return count;
     }
 
     optional<uint32> SkirmishGameModeComponent::findHeroCount() const
     {
-        if ( _match.isOpen() == false )
-            return nullopt;
-        const int32 player = getLocalPlayer();
-        uint32      count  = 0;
-        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        return SkirmishGameModeComponentInternal::countUnits( _match, [player = getLocalPlayer()]( const RTSUnit& unit )
         {
-            count += unit._owner == player && unit._pDef->_bHero ? 1u : 0u;
+            return unit._owner == player && unit._pDef->_bHero;
         } );
-        return count;
     }
 
     optional<uint32> SkirmishGameModeComponent::findGarrisonCount() const
     {
-        if ( _match.isOpen() == false )
-            return nullopt;
-        const int32 player = getLocalPlayer();
-        uint32      count  = 0;
-        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        return SkirmishGameModeComponentInternal::countUnits( _match, [player = getLocalPlayer()]( const RTSUnit& unit )
         {
-            count += unit._owner == player && unit.isContained() ? 1u : 0u;
+            return unit._owner == player && unit.isContained();
         } );
-        return count;
     }
 
     optional<uint32> SkirmishGameModeComponent::findOwnedResourceCount() const
@@ -199,41 +182,26 @@ namespace sw
 
     optional<uint32> SkirmishGameModeComponent::findIdleShipCount() const
     {
-        if ( _match.isOpen() == false )
-            return nullopt;
-        const int32 player = getLocalPlayer();
-        uint32      count  = 0;
-        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        return SkirmishGameModeComponentInternal::countUnits( _match, [player = getLocalPlayer()]( const RTSUnit& unit )
         {
-            const bool bIdleShip = unit._owner == player && unit._pDef->_bNaval && unit.isIdle();
-            count += bIdleShip ? 1u : 0u;
+            return unit._owner == player && unit._pDef->_bNaval && unit.isIdle();
         } );
-        return count;
     }
 
     optional<uint32> SkirmishGameModeComponent::findOwnedBuildingCount() const
     {
-        if ( _match.isOpen() == false )
-            return nullopt;
-        const int32 player = getLocalPlayer();
-        uint32      count  = 0;
-        getWorld().forEachUnit( [player, &count]( const RTSUnit& unit )
+        return SkirmishGameModeComponentInternal::countUnits( _match, [player = getLocalPlayer()]( const RTSUnit& unit )
         {
-            count += unit._owner == player && unit.isBuilding() ? 1u : 0u;
+            return unit._owner == player && unit.isBuilding();
         } );
-        return count;
     }
 
     optional<uint32> SkirmishGameModeComponent::findOpenGateCount() const
     {
-        if ( _match.isOpen() == false )
-            return nullopt;
-        uint32 count = 0;
-        getWorld().forEachUnit( [&count]( const RTSUnit& unit )
+        return SkirmishGameModeComponentInternal::countUnits( _match, []( const RTSUnit& unit )
         {
-            count += unit._bOpen != SW_FALSE ? 1u : 0u;
+            return unit._bOpen != SW_FALSE;
         } );
-        return count;
     }
 
     optional<uint32> SkirmishGameModeComponent::findBlackoutCount() const

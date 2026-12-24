@@ -104,7 +104,7 @@ namespace sw
 
     void ChatLog::onSendReply( const OnlineResult<ChatSendReply>& reply )
     {
-        _lastResult = reply._errorCode != OnlineError::kOk ? ChatServiceResult::fail( reply._errorCode ) : ChatServiceResult{ reply._reply._result };
+        _lastResult = ChatServiceResult::fromReply( reply._errorCode, reply._reply._result );
         _retryAfter = reply._reply._retryAfter;
         ++_revision;
     }

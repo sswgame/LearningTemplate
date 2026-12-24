@@ -52,7 +52,7 @@ namespace sw
 
     optional<int32> RadialMenuScreen::findStickSlot( const float2& stick, int32 count, float32 deadZone )
     {
-        const float32 lengthSquared = stick._x * stick._x + stick._y * stick._y;
+        const float32 lengthSquared = stick.getLengthSquared();
         if ( count <= 0 || lengthSquared <= deadZone * deadZone )
             return nullopt;
         // 위(+y)가 0 라디안이고 시계 방향이다. 칸의 가운데가 그 각이므로 반올림한다.

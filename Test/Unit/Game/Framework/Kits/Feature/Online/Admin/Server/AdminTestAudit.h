@@ -1,8 +1,10 @@
 /**
  * @file AdminTestAudit.h
- * @brief GM 키트 테스트가 감사 줄을 세는 도우미입니다.
+ * @brief GM 키트 테스트가 함께 쓰는 등급별 상한과, 감사 줄을 세는 도우미입니다.
  */
 #pragma once
+#include "Game/Framework/Kits/Feature/Online/Admin/Server/AdminStoreLogic.h"
+
 #include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceAuditTestCount.h"
 
 namespace sw::test
@@ -13,6 +15,40 @@ namespace sw::test
         static int32 countDenied( MemoryServiceDatabase& database, AccountID adminID )
         {
             return ServiceAuditTestCount::countAction( database, ServiceAuditLog::makeOperatorInstigator( adminID ), "admin.command.denied" );
+        }
+    };
+
+    /** @brief 테스트 GM 키트의 등급별 상한(키트 설정 값)입니다. */
+    struct AdminTestRoleLimit
+    {
+        static constexpr Duration kSupportMaxSanction  = Duration::fromDays( 1 );
+        static constexpr Duration kOperatorMaxSanction = Duration::fromDays( 30 );
+        static constexpr Duration kOperatorMaxMatchBan = Duration::fromDays( 1 );
+        static constexpr int64    kOperatorMaxGrant    = 1000;
+        static constexpr int64    kSuperMaxGrant       = 100000;
+
+        /** @brief 모든 칸을 채운 상한입니다. 칸 하나를 비우거나 바꿔 보는 테스트는 받은 값을 고친다. */
+        static AdminRoleLimit make()
+        {
+            AdminRoleLimit limit;
+            limit._supportMaxSanction  = kSupportMaxSanction;
+            limit._operatorMaxSanction = kOperatorMaxSanction;
+            limit._operatorMaxMatchBan = kOperatorMaxMatchBan;
+            limit._operatorMaxGrant    = kOperatorMaxGrant;
+            limit._superMaxGrant       = kSuperMaxGrant;
+            limit._sanctionRole        = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
+                {ServiceSanctionKind::ChatMute,  AdminRole::Support},
+                { ServiceSanctionKind::Suspend, AdminRole::Operator},
+                {     ServiceSanctionKind::Ban,    AdminRole::Super},
+                {ServiceSanctionKind::MatchBan, AdminRole::Operator},
+            } );
+            limit._scopedRole          = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
+                {ServiceScopedSanctionKind::EntryBan, AdminRole::Support},
+                {ServiceScopedSanctionKind::ChatMute, AdminRole::Support},
+            } );
+            limit._rollbackRole        = AdminRole::Super;
+            limit._rollbackMaxSpan     = Duration::fromDays( 30 );
+            return limit;
         }
     };
 } // namespace sw::test

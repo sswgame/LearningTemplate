@@ -281,6 +281,8 @@ namespace sw
         /** @brief 규칙 걸음(60 Hz) 하나만큼 싸움을 진행합니다 — 입력, 근접, 탄, 적 두뇌, 맞음. */
         /** @brief 사슬로 걸기 · 끌어오기 · 던지기 · 돌진 처치를 처리합니다. 사슬이 쥐면 @p input 의 갈고리 입력을 몸에 주지 않는다. */
         void updateHook( ActionBodyInput& input, float32 deltaTime );
+        /** @brief 살아 있는 적(@p pExclude 는 뺀다)의 자리와 `_listEnemy` 번호를 담습니다. */
+        void gatherAliveEnemies( const ActionPlatformerEnemy* pExclude, vector<float2>& outListPosition, vector<size_t>& outListIndex ) const;
         /** @brief 눈앞에 걸 수 있는 가장 가까운 적 탄입니다. */
         [[nodiscard]] optional<ProjectileState> findShotInReach() const;
         /** @brief 쥔 것을 눈앞 쪽으로 던집니다. */

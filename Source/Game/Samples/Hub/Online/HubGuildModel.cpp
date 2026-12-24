@@ -85,13 +85,18 @@ namespace sw
         return count;
     }
 
+    bool HubGuildModel::isMyWar( const GuildBaseView& base ) const
+    {
+        const bool bMine = base._ownerGuildID == _browse._myGuildID || base._attackerGuildID == _browse._myGuildID;
+        return base._attackerGuildID != 0 && bMine;
+    }
+
     int32 HubGuildModel::countWars() const
     {
         int32 count = 0;
         for ( const GuildBaseView& base : _activity._listBase )
         {
-            const bool bMine = base._ownerGuildID == _browse._myGuildID || base._attackerGuildID == _browse._myGuildID;
-            if ( base._attackerGuildID != 0 && bMine )
+            if ( isMyWar( base ) )
                 ++count;
         }
         return count;
@@ -102,9 +107,7 @@ namespace sw
         int32 count = 0;
         for ( const GuildBaseView& base : _activity._listBase )
         {
-            const bool bMine  = base._ownerGuildID == _browse._myGuildID || base._attackerGuildID == _browse._myGuildID;
-            const bool bMyWar = base._attackerGuildID != 0 && bMine;
-            if ( bMyWar && isWarOver( base ) )
+            if ( isMyWar( base ) && isWarOver( base ) )
                 ++count;
         }
         return count;

@@ -142,12 +142,7 @@ namespace sw
     {
         vector<const InvestigationSpot*> listSpot;
         collectOpenSpots( listSpot );
-        for ( const InvestigationSpot* pSpot : listSpot )
-        {
-            if ( pSpot->_id == spotID )
-                return pSpot;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&InvestigationSpot::_id>( listSpot, spotID );
     }
 
     void InvestigationComponent::showLocation()

@@ -2,18 +2,14 @@
 
 #include "Game/Framework/Runtime/Gameplay/Progression/JobTree.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw
 {
     const JobDef* JobTreeRules::findJob( const hashed_string& id ) const
     {
-        for ( const JobDef& def : _listJob )
-        {
-            if ( def._id == id )
-                return &def;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&JobDef::_id>( _listJob, id );
     }
 
     bool JobTree::isMet( const vector<JobRequirement>& listRequire, const vector<NamedCount>& listLevel )

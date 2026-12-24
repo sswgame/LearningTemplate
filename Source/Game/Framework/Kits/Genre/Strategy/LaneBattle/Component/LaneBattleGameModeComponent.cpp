@@ -122,7 +122,7 @@ namespace sw
     {
         // 자동 플레이는 판 도중에도 켜고 끈다. 꺼진 동안 밴픽 차례는 그 자리의 것이라 봇이 대신하지 않는다.
         (void)applyPlayerBot(); // 끝난 판만 거절하고 그때는 이 함수가 오지 않는다
-        const int32 stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             _match.step();
@@ -155,8 +155,7 @@ namespace sw
         io.value( stepCount );
         io.list( listLog, sizeof( uint32 ), [&io]( LaneCommand& command )
         {
-            uint8 kind = static_cast<uint8>( command._kind );
-            io.value( kind );
+            io.enumValue( command._kind, LaneCommandKind::SetBot );
             io.value( command._champion );
             io.value( command._slot );
             io.value( command._value );
@@ -164,8 +163,6 @@ namespace sw
             io.value( command._point._y );
             io.value( command._id );
             io.value( command._step );
-            io.check( kind <= static_cast<uint8>( LaneCommandKind::SetBot ) );
-            command._kind = static_cast<LaneCommandKind>( kind );
         } );
         if ( io.isOk() && io.isWriting() == false )
             io.check( _pCatalog != nullptr && _match.replay( *_pCatalog, seed, listLog, stepCount ) );

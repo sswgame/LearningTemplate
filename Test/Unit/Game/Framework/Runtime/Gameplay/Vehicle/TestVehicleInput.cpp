@@ -11,9 +11,8 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/WheeledVehicleDriveComponent.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestVehicleInput )
 
@@ -107,9 +106,7 @@ SW_TEST_CASE( VehicleInputTest, AxleListDescribesMotorcycleAndTrailer )
 {
     GameObject              owner;
     WheeledVehicleComponent vehicle{ owner };
-    const PropertyInfo*     pAxles = WheeledVehicleComponent::StaticType()->findProperty( hashed_string( "_listAxle" ) );
-    SW_REQUIRE_NOT_NULL( pAxles );
-    pAxles->setValue<vector<VehicleAxle>>( &vehicle, vector<VehicleAxle>{ VehicleAxle{ 0.7f, 0.0f, true, false, false }, VehicleAxle{ -0.7f, 0.0f, false, true, false } } );
+    test::ReflectedFieldRead::write( vehicle, "_listAxle", vector<VehicleAxle>{ VehicleAxle{ 0.7f, 0.0f, true, false, false }, VehicleAxle{ -0.7f, 0.0f, false, true, false } } );
     const PhysicsWheeledVehicleDesc motorcycle = vehicle.makeVehicleDesc();
     SW_REQUIRE_EQUAL( size_t{ 2 }, motorcycle._listWheel.size() );
     SW_EXPECT_EQUAL( 0.0f, motorcycle._listWheel[0]._position._x );
@@ -118,7 +115,7 @@ SW_TEST_CASE( VehicleInputTest, AxleListDescribesMotorcycleAndTrailer )
     SW_EXPECT_EQUAL( kPhysicsNoWheel, static_cast<int32>( motorcycle._listDrivenAxle[1] ) );
     SW_EXPECT_TRUE( motorcycle.validate() );
 
-    pAxles->setValue<vector<VehicleAxle>>( &vehicle, vector<VehicleAxle>{ VehicleAxle{ -1.0f, 0.9f, false, false, true } } );
+    test::ReflectedFieldRead::write( vehicle, "_listAxle", vector<VehicleAxle>{ VehicleAxle{ -1.0f, 0.9f, false, false, true } } );
     const PhysicsWheeledVehicleDesc trailer = vehicle.makeVehicleDesc();
     SW_EXPECT_TRUE( trailer._listDrivenAxle.empty() );
     SW_EXPECT_TRUE( trailer.validate() );

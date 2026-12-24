@@ -69,12 +69,10 @@ namespace sw
         const float3 position = pScene->getWorldPosition();
         for ( const ThreatComponent* pThreat : pManager->getComponentRegistry().getAll<ThreatComponent>() )
         {
-            const SceneComponent* pOther    = pThreat->getOwner().getPrimarySceneComponent();
-            const bool            bHarmless = pThreat->isDead() || pThreat->isDormant();
-            if ( pOther == nullptr || bHarmless )
+            const SceneComponent* pOther = pThreat->getOwner().getPrimarySceneComponent();
+            if ( pOther == nullptr || pThreat->isHarmless() )
                 continue;
-            const float3 other = pOther->getWorldPosition();
-            if ( float3{ other._x - position._x, 0.0f, other._z - position._z }.getLength() <= _safeRadius )
+            if ( float3::getHorizontalDistance( position, pOther->getWorldPosition() ) <= _safeRadius )
             {
                 SW_LOG_INFO_ID( "Rescue.NotSafe", "'%#' stays: '%#' is still near", getOwnerName().c_str(), pThreat->getOwnerName().c_str() );
                 return false;

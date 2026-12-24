@@ -727,16 +727,17 @@ namespace sw
 
     void PartyLobbyLogic::kickFromLobby( AccountID ownerID, uint64 lobbyID, AccountID targetID, KickReason reason, uint64 requestTag )
     {
-        Request request     = PartyLobbyLogicInternal::makeRequest( PartyLobbyOperation::LobbyKick, ownerID, requestTag );
-        request._lobbyID    = lobbyID;
-        request._targetID   = targetID;
-        request._kickReason = reason;
-        startLobbyMutation( request );
+        startLobbyKick( PartyLobbyOperation::LobbyKick, ownerID, lobbyID, targetID, reason, requestTag );
     }
 
     void PartyLobbyLogic::voteKickFromLobby( AccountID voterID, uint64 lobbyID, AccountID targetID, KickReason reason, uint64 requestTag )
     {
-        Request request     = PartyLobbyLogicInternal::makeRequest( PartyLobbyOperation::LobbyVoteKick, voterID, requestTag );
+        startLobbyKick( PartyLobbyOperation::LobbyVoteKick, voterID, lobbyID, targetID, reason, requestTag );
+    }
+
+    void PartyLobbyLogic::startLobbyKick( PartyLobbyOperation operation, AccountID accountID, uint64 lobbyID, AccountID targetID, KickReason reason, uint64 requestTag )
+    {
+        Request request     = PartyLobbyLogicInternal::makeRequest( operation, accountID, requestTag );
         request._lobbyID    = lobbyID;
         request._targetID   = targetID;
         request._kickReason = reason;

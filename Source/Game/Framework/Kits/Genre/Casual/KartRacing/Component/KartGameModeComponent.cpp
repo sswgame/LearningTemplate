@@ -46,6 +46,20 @@ namespace sw
                 }
                 return optional<string>{ std::move( slot ) };
             }
+
+            /** @brief @p race 의 카트 가운데 @p predicate 가 참인 수입니다. */
+            template <typename TPredicate>
+            static int32 countRacerIf( const KartRace& race, TPredicate predicate )
+            {
+                int32 count = 0;
+                for ( int32 racer = 0; racer < race.getRacerCount(); ++racer )
+                {
+                    const KartRacer* const pRacer = race.findRacer( racer );
+                    if ( pRacer != nullptr && predicate( *pRacer ) )
+                        ++count;
+                }
+                return count;
+            }
         };
     } // namespace
 
@@ -220,12 +234,8 @@ namespace sw
 
     int32 KartGameModeComponent::getGuardHeldCount() const
     {
-        int32 count = 0;
-        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
-        {
-            count += _race.findRacer( racer )->_input._bGuardItem != SW_FALSE ? 1 : 0;
-        }
-        return count;
+        return KartGameModeComponentInternal::countRacerIf( _race, []( const KartRacer& racer )
+        { return racer._input._bGuardItem != SW_FALSE; } );
     }
 
     bool KartGameModeComponent::isDriving( int32 player ) const
@@ -290,14 +300,8 @@ namespace sw
 
     int32 KartGameModeComponent::getAirborneCount() const
     {
-        int32 count = 0;
-        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
-        {
-            const KartRacer* const pRacer = _race.findRacer( racer );
-            if ( pRacer != nullptr && pRacer->_motor.isAirborne() )
-                ++count;
-        }
-        return count;
+        return KartGameModeComponentInternal::countRacerIf( _race, []( const KartRacer& racer )
+        { return racer._motor.isAirborne(); } );
     }
 
     int32 KartGameModeComponent::sumByRacer( int32 KartRacer::* pCount ) const
@@ -325,14 +329,8 @@ namespace sw
 
     int32 KartGameModeComponent::countByZone( KartZoneKind kind ) const
     {
-        int32 count = 0;
-        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
-        {
-            const KartRacer* const pRacer = _race.findRacer( racer );
-            if ( pRacer != nullptr && _track.findZoneAt( pRacer->_motor.getPosition(), kind ) != nullptr )
-                ++count;
-        }
-        return count;
+        return KartGameModeComponentInternal::countRacerIf( _race, [this, kind]( const KartRacer& racer )
+        { return _track.findZoneAt( racer._motor.getPosition(), kind ) != nullptr; } );
     }
 
     bool KartGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

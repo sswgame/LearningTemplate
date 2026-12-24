@@ -20,8 +20,6 @@ namespace sw
                 return name.empty() == false && name.view().find_first_of( kSeparators ) == string_view::npos;
             }
 
-            static bool parseFloatValue( string_view value, float32& outValue ) { return StringUtil::parseFloat( value, outValue ); }
-
             /** @brief `step=` 뒤의 `Kind:id,키=값,…` 를 읽습니다. */
             static optional<GameMacroStep> parseStep( string_view text )
             {
@@ -61,7 +59,7 @@ namespace sw
                     {
                         string_view name;
                         string_view amount;
-                        const bool  bRead = StringUtil::trySplitOnce( value, ':', name, amount ) && parseFloatValue( amount, number );
+                        const bool  bRead = StringUtil::trySplitOnce( value, ':', name, amount ) && StringUtil::parseFloat( amount, number );
                         if ( bRead )
                         {
                             step._attribute    = hashed_string( name );
@@ -70,7 +68,7 @@ namespace sw
                         bValid = bValid && bRead;
                         return;
                     }
-                    const bool bNumber = parseFloatValue( value, number ) && number >= 0.0f;
+                    const bool bNumber = StringUtil::parseFloat( value, number ) && number >= 0.0f;
                     if ( bNumber && key == "delay" )
                         step._delay = Duration::fromSeconds( number );
                     else if ( bNumber && key == "minhp" )

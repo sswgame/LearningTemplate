@@ -335,6 +335,12 @@ namespace sw
             return serviceResult;
         }
 
+        /** @brief 응답의 공통 범주가 실패면 그 범주, 아니면 업무 결과 @p result 입니다. 클라이언트 모델이 응답을 적을 때 씁니다. */
+        [[nodiscard]] static constexpr OnlineServiceResult fromReply( uint16 errorCode, TResult result )
+        {
+            return errorCode != OnlineError::kOk ? fail( errorCode ) : OnlineServiceResult{ result };
+        }
+
         [[nodiscard]] bool isFailed() const { return _errorCode != OnlineError::kOk; }
         /** @brief 공통 범주 @p errorCode 로 끝났는지입니다. */
         [[nodiscard]] bool hasError( uint16 errorCode ) const { return _errorCode == errorCode; }

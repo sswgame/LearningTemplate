@@ -146,10 +146,9 @@ namespace sw
 
     void CardBattleGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        if ( isAutoPlayOn() && _autoPlayTimer.update( frameTime ) )
+        if ( isAutoPlayOn() && _autoPlayTimer.updateRepeat( frameTime, _autoPlayInterval, true ) )
         {
             stepAutoPlay();
-            _autoPlayTimer.start( _autoPlayInterval );
             settle();
         }
     }

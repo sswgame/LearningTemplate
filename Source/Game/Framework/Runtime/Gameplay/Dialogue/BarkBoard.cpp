@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Dialogue/BarkBoard.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 namespace sw
 {
     BarkBoard::BarkBoard()
@@ -38,12 +40,7 @@ namespace sw
         if ( bBlocked )
             return nullptr;
 
-        LineRecord* pRecord = nullptr;
-        for ( LineRecord& record : _listRecord )
-        {
-            if ( record._lineID == pPicked->_lineID )
-                pRecord = &record;
-        }
+        LineRecord* pRecord = VectorUtil::findBy<&LineRecord::_lineID>( _listRecord, pPicked->_lineID );
         if ( pRecord == nullptr )
         {
             _listRecord.push_back( LineRecord{ pPicked->_lineID, Countdown{}, 0 } );
@@ -68,11 +65,6 @@ namespace sw
 
     const BarkBoard::LineRecord* BarkBoard::findRecord( const hashed_string& lineID ) const
     {
-        for ( const LineRecord& record : _listRecord )
-        {
-            if ( record._lineID == lineID )
-                return &record;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&LineRecord::_lineID>( _listRecord, lineID );
     }
 } // namespace sw

@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -56,6 +57,9 @@ namespace sw
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
         void onTick( float32 deltaSeconds ) override;
+
+        /** @brief @p listRow 에서 동사가 @p verb 인 줄 가운데 @p nth 번째(0 부터)의 자리입니다. 없으면 nullopt 입니다(자동화가 줄을 고를 때 씁니다). */
+        static optional<int32> findNthRow( const vector<PanelRow>& listRow, int32 verb, int32 nth );
 
         /** @brief 문서의 글 칸 `Input`(`TextInputWidget`) 글입니다. 글 칸이 없는 문서면 빈 글입니다. */
         string getInputText() const;
