@@ -130,6 +130,11 @@ namespace sw
         void setViewModel( const hashed_string& componentName, const float3& offset, float32 yawOffset );
         /** @brief 지금 값으로 같은 오브젝트의 카메라와 뷰 모델을 둡니다. 틱 밖에서 부르면 바로 보입니다. */
         void applyToCamera();
+        /** @brief 화면 확대 배율(1 = 그대로, 쌍안경 · 조준경)입니다. 1 보다 크면 뷰 모델을 숨기고 카메라를 바로 다시 둡니다. */
+        void    setMagnification( float32 magnification );
+        float32 getMagnification() const { return _magnification; }
+        /** @brief 세로 화각 @p fieldOfView 를 @p magnification 배로 본 화각입니다(화면 높이의 탄젠트가 1/배율). */
+        [[nodiscard]] static Radians computeMagnifiedFieldOfView( Radians fieldOfView, float32 magnification );
 
     private:
         PawnComponent* findPawn() const;
@@ -168,5 +173,7 @@ namespace sw
         CameraModeState _modeState{}; ///< 머리 흔들림의 위상 · 크기
         PROPERTY( Transient )
         float32 _pendingDeltaTime; ///< 틱이 흘린 시간. 다음 `applyToCamera` 가 머리 흔들림에 쓰고 비운다
+        PROPERTY( Transient )
+        float32 _magnification{ 1.0f };
     };
 } // namespace sw

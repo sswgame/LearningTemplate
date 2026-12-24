@@ -574,6 +574,7 @@
 							<item>Menu.Achievements</item>
 							<item>PlaceMine</item>
 							<item>PlaceTripwire</item>
+							<item>Spot</item>
 						</_listButton>
 						<_listAnalog>
 							<item>SwitchWeapon</item>
@@ -656,6 +657,10 @@
 					                        _gameMode="51"
 					                        _minePrefab="guid:3a7d51c98e2f4b06a9d1f4c7b28e60a5"
 					                        _tripwirePrefab="guid:c5e08b214d9a47f3b6820a1e9f5d73c4" />
+					<!-- 쌍안경 표시: 누른 동안 4 배로 보고 시선에 든 적에 30 초 표식을 단다(화면 · 미니맵). -->
+					<MarkComponent _localID="7013000000000000540" _componentName="MarkComponent" _bActive="true" _spotButton="Spot" _spotMagnification="4">
+						<_rules _lifetime="30" _cooldown="0.2" _maxMarks="8" _toggleRadius="1.5" _reach="8" _aimDistance="80" />
+					</MarkComponent>
 					<!-- 총성을 AI 청각에 내는 원천(보이지는 않는다)과 섬광탄에 눈머는 눈. 오브젝트 자리가 눈이라 눈높이는 0 이다. -->
 					<AIStimulusSourceComponent _localID="4410872236019485077" _componentName="AIStimulusSourceComponent" _bActive="true" _team="0" _bVisible="false" />
 					<FlashReactionComponent _localID="2295718840663109341" _componentName="FlashReactionComponent" _bActive="true" _eyeHeight="0" />

@@ -6,6 +6,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/World/Character/Hit/IHittable.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -17,6 +18,7 @@
 #include "Game/Framework/Client/Marker/ObjectiveMarkerComponent.h"
 #include "Game/Framework/Client/Wheel/RadialMenuScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
@@ -75,6 +77,8 @@ namespace sw
         , _pingIndex{}
         , _board{}
         , _listMarker{}
+        , _bSpotting{ SW_FALSE }
+        , _reserved{ 0 }
     {
         setCanEverTick( true );
     }
@@ -88,6 +92,8 @@ namespace sw
             _wheelIndex = PawnComponent::findOwnerButton( *this, _wheelButton );
         if ( _pingButton.empty() == false )
             _pingIndex = PawnComponent::findOwnerButton( *this, _pingButton );
+        if ( _spotButton.empty() == false )
+            _spotIndex = PawnComponent::findOwnerButton( *this, _spotButton );
     }
 
     void MarkComponent::onEndPlay()
@@ -114,6 +120,12 @@ namespace sw
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return;
+        const bool bHeld = pPawn->isButtonDown( _spotIndex );
+        if ( bHeld || isSpotting() )
+        {
+            context.deferPostTickOnComponent( *this, []( MarkComponent& component, GameObjectManager& )
+            { component.applySpot(); } );
+        }
         const bool bPressed = pPawn->wasButtonTriggered( _wheelIndex ) || pPawn->wasButtonTriggered( _pingIndex );
         if ( bPressed == false )
             return;
@@ -131,6 +143,29 @@ namespace sw
             (void)openMarkWheel();
         if ( pPawn->wasButtonTriggered( _pingIndex ) )
             (void)placeAhead( MarkKind::Move );
+    }
+
+    void MarkComponent::applySpot()
+    {
+        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
+        const bool                 bHeld = pPawn != nullptr && pPawn->isButtonDown( _spotIndex );
+        if ( bHeld != isSpotting() )
+        {
+            _bSpotting                                = bHeld ? SW_TRUE : SW_FALSE;
+            FirstPersonCameraComponent* const pCamera = getOwner().getComponent<FirstPersonCameraComponent>();
+            if ( pCamera != nullptr )
+                pCamera->setMagnification( bHeld ? _spotMagnification : 1.0f );
+        }
+        if ( bHeld == false )
+            return;
+        GameObjectHandle       target;
+        const optional<float3> position = findAimPoint( target );
+        const bool             bNothing = position.has_value() == false || target.isValid() == false;
+        // 같은 대상을 다시 세우면 거두므로(핑의 토글) 이미 단 적은 건너뛴다.
+        if ( bNothing || VectorUtil::findIf( _board.getMarks(), [target]( const Mark& mark )
+        { return mark._target == target; } ) != nullptr )
+            return;
+        (void)markAt( MarkKind::Enemy, *position, target ); // 도배 제한이면 다음 틱에 다시 본다
     }
 
     bool MarkComponent::markAhead( const string& kindName )
@@ -191,8 +226,13 @@ namespace sw
             if ( query.raycast( eye, eye + pCamera->getCameraForward() * _rules._aimDistance, getOwner().getObjectID(), hit ) )
             {
                 const GameObject* const pHit = pManager->findGameObjectByID( hit._objectID );
-                if ( pHit != nullptr && pHit->getComponent<AbilitySystemComponent>() != nullptr )
-                    outTarget = pHit->getHandle();
+                if ( pHit != nullptr )
+                {
+                    const bool bFighter  = pHit->getComponent<AbilitySystemComponent>() != nullptr;
+                    const bool bHittable = pHit->findInterface<IHittable>() != nullptr;
+                    if ( bFighter || bHittable )
+                        outTarget = pHit->getHandle();
+                }
                 return hit._point;
             }
         }

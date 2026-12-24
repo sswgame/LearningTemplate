@@ -50,6 +50,8 @@ namespace sw
         /** @brief 핑 휠의 칸 번호(`MarkKind` 차례)를 고릅니다. */
         void selectKind( int32 index );
 
+        FUNCTION( Watch = "Mark.Spotting", Tooltip = "1 while the spot button is held (binoculars up)" )
+        bool isSpotting() const { return _bSpotting == SW_TRUE; }
         FUNCTION( Watch = "Mark.Count", Tooltip = "Number of marks placed by the target" )
         int32 countMarks() const { return static_cast<int32>( _board.getMarks().size() ); }
         FUNCTION( Watch = "Mark.Kinds", Tooltip = "Kinds of the marks of the target, oldest first" )
@@ -61,7 +63,9 @@ namespace sw
         /** @brief 이번 틱의 버튼 입력을 적용합니다(틱 뒤). */
         void               applyInput();
         [[nodiscard]] bool placeAhead( MarkKind kind );
-        /** @brief 조준 자리입니다. 광선이 전투원(능력 컴포넌트)에 닿았으면 @p outTarget 에 적습니다. */
+        /** @brief 쌍안경을 들었거나 내렸을 때 화각을 맞추고, 든 동안 시선에 든 전투원에 적 표식을 답니다(틱 뒤). */
+        void applySpot();
+        /** @brief 조준 자리입니다. 광선이 전투원(능력 컴포넌트 · 맞을 수 있는 것)에 닿았으면 @p outTarget 에 적습니다. */
         [[nodiscard]] optional<float3> findAimPoint( GameObjectHandle& outTarget ) const;
         /** @brief 대상을 따라가는 표식의 자리를 맞춥니다(틱 뒤). */
         void followTargets( GameObjectManager& manager );
@@ -79,8 +83,14 @@ namespace sw
         hashed_string _wheelButton{};
         PROPERTY( Category = "Input", DisplayName = "Ping Button", Tooltip = "Pawn button that places a move mark ahead (empty: none)" )
         hashed_string _pingButton{};
+        PROPERTY( Category = "Input", DisplayName = "Spot Button", Tooltip = "Pawn button held to look through binoculars and tag enemies in sight (empty: none)" )
+        hashed_string _spotButton{};
+        PROPERTY( Category = "Mark", DisplayName = "Spot Magnification", Min = 1.0, Tooltip = "Magnification of the first-person view while the spot button is held" )
+        float32 _spotMagnification{ 4.0f };
         PROPERTY( Transient )
         UIOwnedScreen _screen;
+        PROPERTY( Transient )
+        optional<int32> _spotIndex;
         PROPERTY( Transient )
         optional<int32> _wheelIndex;
         PROPERTY( Transient )
@@ -89,5 +99,8 @@ namespace sw
         MarkBoard _board;
         PROPERTY( Transient )
         vector<GameObjectHandle> _listMarker;
+        PROPERTY( Transient )
+        uint8                  _bSpotting : 1; ///< 지난번에 쌍안경을 들었다 — 내릴 때 화각을 되돌린다
+        [[maybe_unused]] uint8 _reserved  : 7;
     };
 } // namespace sw

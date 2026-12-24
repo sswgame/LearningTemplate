@@ -138,6 +138,20 @@ namespace sw
         applyToCamera();
     }
 
+    void FirstPersonCameraComponent::setMagnification( float32 magnification )
+    {
+        _magnification        = MathUtil::max( magnification, 1.0f );
+        MeshComponent* pModel = findViewModel();
+        if ( pModel != nullptr )
+            pModel->setVisible( _magnification <= 1.0f );
+        applyToCamera();
+    }
+
+    Radians FirstPersonCameraComponent::computeMagnifiedFieldOfView( Radians fieldOfView, float32 magnification )
+    {
+        return Radians::fromRadians( 2.0f * MathUtil::atan2( MathUtil::tan( fieldOfView.radians() * 0.5f ) / MathUtil::max( magnification, 1.0f ), 1.0f ) );
+    }
+
     void FirstPersonCameraComponent::applyToCamera()
     {
         CameraComponent* pCamera = getOwner().getComponent<CameraComponent>();
@@ -147,7 +161,7 @@ namespace sw
             // 시점의 피치는 위가 + 이고 모드의 피치는 아래가 + 다. 눈 자리는 카메라의 부모 공간 값이라 포즈도 로컬로 쓴다(부모가 움직이면 따라간다).
             CameraPresetDef def;
             def._view._mode         = CameraPresetMode::FirstPerson;
-            def._lens._fieldOfViewY = _fieldOfViewY;
+            def._lens._fieldOfViewY = computeMagnifiedFieldOfView( _fieldOfViewY, _magnification );
             def._lens._nearPlane    = _nearPlane;
             def._lens._farPlane     = _farPlane;
             CameraTarget target;
