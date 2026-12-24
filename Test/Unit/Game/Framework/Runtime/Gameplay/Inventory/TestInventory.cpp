@@ -556,10 +556,12 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
     sw::vector<uint8> listByte( written.getData(), written.getData() + written.getSize() );
     const float32     kOne      = 1.0f;
     const float32     kInfinity = std::numeric_limits<float32>::infinity();
-    size_t            foundAt   = listByte.size();
+    uint8             arrOne[sizeof( float32 )]; // 상태 바이트끼리 견준다
+    std::memcpy( arrOne, &kOne, sizeof( arrOne ) );
+    size_t foundAt = listByte.size();
     for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
     {
-        if ( foundAt == listByte.size() && std::memcmp( listByte.data() + offset, &kOne, sizeof( float32 ) ) == 0 )
+        if ( foundAt == listByte.size() && std::memcmp( listByte.data() + offset, arrOne, sizeof( arrOne ) ) == 0 )
             foundAt = offset;
     }
     SW_REQUIRE_TRUE( foundAt < listByte.size() );

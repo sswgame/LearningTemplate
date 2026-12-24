@@ -1562,6 +1562,7 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Shop.GiftMailTitle" source="A gift for you" context="Mail title" />
 		<entry key="Shotgun Shells" source="Shotgun Shells" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -2214,5 +2215,8 @@
 				<item>game/ui/battle_royale/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="mail.parcel" source="Parcel" context="Mail title" />
+		<entry key="mail.parcel.lost" source="A parcel was lost" context="Mail title" />
+		<entry key="mail.reward" source="Reward" context="Mail title" />
 	</entries>
 </SourceStringTable>

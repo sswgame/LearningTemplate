@@ -338,10 +338,12 @@ SW_TEST_CASE( AIPerceptionTest, RestoreRefusesANonFiniteRememberedPosition )
     vector<uint8>     listByte( written.getData(), written.getData() + written.getSize() );
     constexpr float32 kRememberedX = 3.0f;
     const float32     nan          = std::numeric_limits<float32>::quiet_NaN();
-    size_t            foundAt      = listByte.size();
+    uint8             arrRememberedX[sizeof( float32 )]; // 상태 바이트끼리 견준다
+    std::memcpy( arrRememberedX, &kRememberedX, sizeof( arrRememberedX ) );
+    size_t foundAt = listByte.size();
     for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
     {
-        if ( foundAt == listByte.size() && std::memcmp( listByte.data() + offset, &kRememberedX, sizeof( float32 ) ) == 0 )
+        if ( foundAt == listByte.size() && std::memcmp( listByte.data() + offset, arrRememberedX, sizeof( arrRememberedX ) ) == 0 )
             foundAt = offset;
     }
     SW_REQUIRE_TRUE( foundAt < listByte.size() );

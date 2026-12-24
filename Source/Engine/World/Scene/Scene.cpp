@@ -1562,6 +1562,12 @@ namespace sw
         return objectID != 0 && _objectManager->findGameObjectByID( objectID ) != nullptr ? objectID : 0;
     }
 
+    void Scene::eraseLiveNodes( vector<SceneDocument::SceneObjectNode>& inoutListNode, const uint64 keepFileID ) const
+    {
+        VectorUtil::removeIf( inoutListNode, [this, keepFileID]( const SceneDocument::SceneObjectNode& node )
+        { return node._fileID != keepFileID && findObjectIDByFileID( node._fileID ) != 0; } );
+    }
+
     bool Scene::assignFileID( const uint64 objectID, const uint64 fileID )
     {
         const uint64 holderID     = findObjectIDByFileID( fileID );

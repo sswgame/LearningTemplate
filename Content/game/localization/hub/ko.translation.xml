@@ -398,6 +398,7 @@
 		<entry key="Sexton" text="종지기" sourceHash="c9e810c1b01e9bb4" />
 		<entry key="Shield" text="방패" sourceHash="516fa640d794ded0" />
 		<entry key="Shop lantern" text="가게 랜턴" sourceHash="821baaa0da12d67d" />
+		<entry key="Shop.GiftMailTitle" text="선물이 도착했습니다" />
 		<entry key="Shotgun Shells" text="산탄" sourceHash="c27d7c643a7aea30" />
 		<entry key="Sign power" text="표식 위력" sourceHash="63f388e6f5a1f1b5" />
 		<entry key="Simmered Dish" text="조림 요리" sourceHash="1417ae7fcbe07e5f" />
@@ -586,5 +587,8 @@
 		<entry key="Your home is lost" text="본진을 잃었다" sourceHash="72e7c7228a2ce48b" />
 		<entry key="Your squad is out" text="분대가 탈락했습니다" sourceHash="d6fb3828410be124" />
 		<entry key="Zone" text="구역" sourceHash="1667f96d19635ec7" />
+		<entry key="mail.parcel" text="소포" />
+		<entry key="mail.parcel.lost" text="소포를 잃었습니다" />
+		<entry key="mail.reward" text="보상" />
 	</entries>
 </TranslationTable>

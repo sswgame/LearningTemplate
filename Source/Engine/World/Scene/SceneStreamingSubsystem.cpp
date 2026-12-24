@@ -1088,6 +1088,7 @@ namespace sw
                 slot._bContentHeld = SW_TRUE;
             }
             slot._listObjectID.clear();
+            _pScene->eraseLiveNodes( slot._listNode ); // 내렸다 다시 더한 월드는 파일을 새로 읽는다
             slot._pBuild = _pScene->beginCellBuild( slot._listNode );
             setSlotState( slot, CellState::Building );
         }

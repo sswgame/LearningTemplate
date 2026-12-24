@@ -484,9 +484,7 @@ namespace sw
     {
         // 떠 둔 상태(세이브)에는 앵커가 씬 오브젝트로 들어 있다 — 그때는 짓기가 앵커를 함께 세운다.
         _pScene->recordWideFileID( subLevel._anchorFileID ); // 떠 둔 상태의 앵커는 인스턴스 멤버가 아니라 짓기가 넓은 id 인 줄 모른다
-        // 들고 나간 멤버는 같은 파일 id 로 씬에 살아 있다 — 문서를 다시 읽어 또 지으면 둘이 된다(언리얼 월드 파티션처럼 액터 id 하나에 개체 하나).
-        VectorUtil::removeIf( subLevel._listNode, [this, &subLevel]( const SceneDocument::SceneObjectNode& node )
-        { return node._fileID != subLevel._anchorFileID && _pScene->findObjectIDByFileID( node._fileID ) != 0; } );
+        _pScene->eraseLiveNodes( subLevel._listNode, subLevel._anchorFileID );
         bool bAnchorInNodes{ false };
         for ( const SceneDocument::SceneObjectNode& node : subLevel._listNode )
         {

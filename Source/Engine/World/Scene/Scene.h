@@ -277,6 +277,11 @@ namespace sw
         void recordWideFileID( uint64 fileID ) { _fileIDTable.recordWide( fileID ); }
         /** @brief 파일 id 의 살아 있는 오브젝트 id 입니다. 이 씬에 없으면(지운 오브젝트 · 내려간 스트리밍 셀) 0 입니다. */
         [[nodiscard]] uint64 findObjectIDByFileID( uint64 fileID ) const;
+        /**
+         * @brief 파일 id 의 오브젝트가 이미 살아 있는 노드를 @p inoutListNode 에서 뺍니다. 셀 · 하위 레벨을 다시 지을 때 부릅니다. @p keepFileID(하위 레벨 앵커)는 남깁니다.
+         * @details 들고 나간 오브젝트는 같은 파일 id 로 살아 있다. 문서를 다시 읽어 또 지으면 둘이 된다(언리얼 월드 파티션처럼 액터 id 하나에 개체 하나).
+         */
+        void eraseLiveNodes( vector<SceneDocument::SceneObjectNode>& inoutListNode, uint64 keepFileID = 0 ) const;
         /** @brief 파일 id 의 씬 오브젝트가 오브젝트 없이 들려 있으면(짓지 않은 레이어 · 내려간 셀 · 짓지 않은 하위 레벨) true 입니다. 지운 오브젝트와 가른다(`SceneObjectReference::resolveInScene`). */
         [[nodiscard]] bool isFileIDHeld( uint64 fileID ) const { return _fileIDTable.isHeld( fileID ); }
 

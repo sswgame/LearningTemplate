@@ -1,5 +1,5 @@
 <LocalizationProject name="hub" sourceCulture="en">
-	<!-- Hub(테스트 무대) 게임의 문자열 — 시네마틱 자막 · 화자, 시연 UI 글. 원문 표는 App --gather-text -loc-project=<이 파일> 이 채운다. -->
+	<!-- Hub(테스트 무대) 게임의 문자열 — 시네마틱 자막 · 화자, 시연 UI 글. 원문 표는 App 의 gather-text 명령(-loc-project=<이 파일>)이 채운다. -->
 	<cultures>
 		<item>ko</item>
 	</cultures>

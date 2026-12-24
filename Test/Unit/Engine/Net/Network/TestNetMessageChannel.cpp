@@ -63,8 +63,8 @@ namespace
     static_assert( NetObjectIDRange::isDisjoint( kArrEmptyRange ) == false );
     static_assert( kArrDisjointRange[0].contains( 9 ) && kArrDisjointRange[0].contains( 10 ) == false && kArrDisjointRange[1].getCount() == 10 );
 
-    // 채널 메시지 종류는 같은 표 틀(`NetIDTable`)을 정책만 바꿔 쓴다. 게임 영역(0xC0 ~ 0xFF) 밖이나 겹친 번호는 표를 쓰는 순간 멈춘다:
-    //     enum class BadKind : uint8 { A = 0xC0, B = 0xC0, C = 0x40 };
+    // 채널 메시지 종류는 같은 표 틀(`NetIDTable`)을 정책만 바꿔 쓴다. 게임 영역(0xD0 ~ 0xFF) 밖이나 겹친 번호는 표를 쓰는 순간 멈춘다:
+    //     enum class BadKind : uint8 { A = 0xD0, B = 0xD0, C = 0x40 };
     //     using BadKinds = NetMessageKindTable<BadKind, BadKind::A, BadKind::B>; // static_assert: 번호가 겹치거나 정책 범위 밖이다
     //     using MMOKinds = NetMessageKindTable<BadKind, BadKind::C>;             // static_assert: 키트 영역(0x40)은 게임 영역 밖이다
     enum class NetMessageChannelTestMessage : uint8
@@ -76,13 +76,13 @@ namespace
     constexpr NetMessageKindID kSnapshotKindForTest = NetMessageChannelTestMessages::get<NetMessageChannelTestMessage::Snapshot>();
     constexpr NetMessageKindID kScoreKindForTest    = NetMessageChannelTestMessages::get<NetMessageChannelTestMessage::Score>();
 
-    constexpr uint32 kArrKindInGame[]   = { 0xC0, 0xFF };
+    constexpr uint32 kArrKindInGame[]   = { 0xD0, 0xFF };
     constexpr uint32 kArrKindInKit[]    = { 0x40 };
-    constexpr uint32 kArrKindRepeated[] = { 0xC1, 0xC1 };
+    constexpr uint32 kArrKindRepeated[] = { 0xD1, 0xD1 };
     static_assert( NetMessageKindID::isValidTable( kArrKindInGame ) );
     static_assert( NetMessageKindID::isValidTable( kArrKindInKit ) == false );
     static_assert( NetMessageKindID::isValidTable( kArrKindRepeated ) == false );
-    static_assert( kSnapshotKindForTest.getValue() == 0xC0 && kScoreKindForTest != kSnapshotKindForTest );
+    static_assert( kSnapshotKindForTest.getValue() == NetMessageRange::kGame && kScoreKindForTest != kSnapshotKindForTest );
     // 정책이 다른 번호는 다른 형식이다 — 복제 타입 번호를 메시지 종류 자리에 넘기면 컴파일되지 않는다.
     static_assert( std::is_same_v<NetObjectTypeID, NetMessageKindID> == false );
     static_assert( std::is_convertible_v<NetObjectTypeID, NetMessageKindID> == false && std::is_constructible_v<NetObjectTypeID, uint32> == false );

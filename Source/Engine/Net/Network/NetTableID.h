@@ -28,7 +28,7 @@ namespace sw
         static constexpr uint32 kMax = 0xFFu;
     };
 
-    /** @brief 채널 메시지 종류(`NetMessageChannel::registerMessage`)의 공간입니다. 첫 바이트로 라우팅되므로 엔진 · 키트 · 런타임 표와 겹치지 않게 게임 영역(0xC0 ~ 0xFF)만 쓴다. */
+    /** @brief 채널 메시지 종류(`NetMessageChannel::registerMessage`)의 공간입니다. 첫 바이트로 라우팅되므로 엔진 · 키트 · 런타임 표와 겹치지 않게 게임 영역(`NetMessageRange::kGame` ~ 0xFF)만 쓴다. */
     struct NetMessageKindPolicy
     {
         using Value                  = uint8;

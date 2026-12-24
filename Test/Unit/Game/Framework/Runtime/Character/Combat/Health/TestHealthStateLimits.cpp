@@ -120,11 +120,15 @@ SW_TEST_CASE( HealthStateLimitsTest, GaugeRefusesNegativeRegenScale )
     SW_REQUIRE_EQUAL( one.getSize(), next.getSize() );
 
     sw::vector<uint8> listByte( one.getData(), one.getData() + one.getSize() );
-    size_t            scaleOffset = listByte.size();
+    uint8             arrOne[sizeof( float32 )]; // 상태 바이트끼리 견준다
+    uint8             arrNextOne[sizeof( float32 )];
+    std::memcpy( arrOne, &kOne, sizeof( arrOne ) );
+    std::memcpy( arrNextOne, &kNextOne, sizeof( arrNextOne ) );
+    size_t scaleOffset = listByte.size();
     for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
     {
-        const bool bOne  = std::memcmp( one.getData() + offset, &kOne, sizeof( float32 ) ) == 0;
-        const bool bNext = std::memcmp( next.getData() + offset, &kNextOne, sizeof( float32 ) ) == 0;
+        const bool bOne  = std::memcmp( one.getData() + offset, arrOne, sizeof( arrOne ) ) == 0;
+        const bool bNext = std::memcmp( next.getData() + offset, arrNextOne, sizeof( arrNextOne ) ) == 0;
         if ( bOne && bNext )
         {
             scaleOffset = offset;

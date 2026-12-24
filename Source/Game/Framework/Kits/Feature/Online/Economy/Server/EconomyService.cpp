@@ -503,13 +503,14 @@ namespace sw
     {
         const int32 methodIndex = EconomyMethod::toIndex( call._method );
 
+        const bool           bReady      = methodIndex >= 0 && _store.hasStore();
+        const bool           bNoAccount  = bReady && call._accountID == kInvalidAccountID;                                                         // 호스트가 이미 막지만 submitCall 경로도 같은 규칙을 따른다
+        const bool           bMissingKey = EconomyServiceInternal::needsIdempotencyKey( call._method ) && call._idempotencyKey.isValid() == false; // 상태를 바꾸는 요청에는 멱등 키가 필수이다
         EconomyServiceResult refused{ EconomyResult::Ok };
-        if ( methodIndex < 0 || _store.hasStore() == false )
+        if ( bNoAccount )
+            refused = EconomyServiceResult::fail( OnlineError::kUnauthenticated );
+        else if ( bReady == false || bMissingKey )
             refused = EconomyServiceResult::fail( OnlineError::kInvalidRequest );
-        else if ( call._accountID == kInvalidAccountID )
-            refused = EconomyServiceResult::fail( OnlineError::kUnauthenticated ); // 호스트가 이미 막지만 submitCall 경로도 같은 규칙을 따른다
-        else if ( EconomyServiceInternal::needsIdempotencyKey( call._method ) && call._idempotencyKey.isValid() == false )
-            refused = EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 상태를 바꾸는 요청에는 멱등 키가 필수이다
         if ( refused != EconomyResult::Ok )
         {
             failCallByID( callID, refused._errorCode );
