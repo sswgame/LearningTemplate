@@ -31,6 +31,22 @@ namespace sw
             static constexpr float32 kMaxStepSeconds = 1.0f / 30.0f;
             /// @brief 가닥 마디 하나의 정점 수(삼각형 둘)입니다. strand_hair.hlsl 의 kCornerTable 칸 수와 같다.
             static constexpr uint32 kVertexPerSegment = 6;
+            static constexpr uint32 kGridCellCount    = SW_STRAND_HAIR_GRID_SIZE * SW_STRAND_HAIR_GRID_SIZE * SW_STRAND_HAIR_GRID_SIZE;
+
+            /** @brief 그룸 하나의 디스패치 하나입니다. 상수 버퍼만 종류마다 다르고 나머지 바인딩은 같다. */
+            static bool dispatch( IRHICommandList& cmd, const ComputePipeline& pipeline, RHIDescriptorIndex paramsCb, RHIDescriptorIndex rest,
+                                  RHIDescriptorIndex state, RHIDescriptorIndex density, uint32 threadCount )
+            {
+                ComputeShaderParameters<StrandHairSimulateShader> parameters;
+                parameters.set( StrandHairSimulateShader::StrandHairParams, paramsCb );
+                parameters.set( StrandHairSimulateShader::RestPoints, rest );
+                parameters.set( StrandHairSimulateShader::State, state );
+                parameters.set( StrandHairSimulateShader::Density, density );
+                if ( parameters.apply( cmd, pipeline ) == false )
+                    return false;
+                cmd.dispatchThreads( threadCount, 1, 1 );
+                return true;
+            }
         };
     } // namespace
 } // namespace sw
@@ -178,16 +194,23 @@ namespace sw
             return;
         for ( Instance& instance : _listInstance )
         {
-            instance._paramsCb.update( cmd, &instance._params, sizeof( instance._params ) );
             cmd.transitionBuffer( instance._state._buffer, RHIBufferState::UnorderedAccess );
-            ComputeShaderParameters<StrandHairSimulateShader> parameters;
-            parameters.set( StrandHairSimulateShader::StrandHairParams, instance._paramsCb._index );
-            parameters.set( StrandHairSimulateShader::RestPoints, instance._rest._srv );
-            parameters.set( StrandHairSimulateShader::State, instance._state._uav );
-            if ( parameters.apply( cmd, pipeline ) )
+            cmd.transitionBuffer( instance._density._buffer, RHIBufferState::UnorderedAccess );
+            // 밀어내기를 끈 그룸은 격자를 만들지 않고 풀기만 한다.
+            const uint32 firstMode = 0.0f < instance._params._strandHairRepulsion ? SW_STRAND_HAIR_MODE_CLEAR : SW_STRAND_HAIR_MODE_SOLVE;
+            for ( uint32 mode = firstMode; mode <= SW_STRAND_HAIR_MODE_SOLVE; ++mode )
             {
-                cmd.dispatchThreads( instance._params._strandHairStrandCount, 1, 1 );
-                instance._bSimulated = true;
+                shadermath::GPUStrandHairParams params = instance._params;
+                params._strandHairMode                 = mode;
+                instance._arrParamsCb[mode].update( cmd, &params, sizeof( params ) );
+                const uint32 threadCount = mode == SW_STRAND_HAIR_MODE_CLEAR ? StrandHairRendererInternal::kGridCellCount : params._strandHairStrandCount;
+                if ( StrandHairRendererInternal::dispatch( cmd, pipeline, instance._arrParamsCb[mode]._index, instance._rest._srv, instance._state._uav,
+                                                           instance._density._uav, threadCount ) == false )
+                    break;
+                if ( mode == SW_STRAND_HAIR_MODE_SOLVE )
+                    instance._bSimulated = true;
+                else
+                    cmd.uavBarrier( instance._density._buffer );
             }
             cmd.transitionBuffer( instance._state._buffer, RHIBufferState::ShaderResource );
         }
@@ -280,9 +303,19 @@ namespace sw
         params._strandHairAccelerationDelta     = float4{ wind._x * windAcceleration, -StrandHairRendererInternal::kGravity * draw._gravityScale, wind._y * windAcceleration, deltaTime };
         params._strandHairHead                  = float4{ headCenter._x, headCenter._y, headCenter._z, draw._shape._rootRadius * scale };
         params._strandHairControl               = float4{ draw._stiffness, draw._damping, velocityRatio, draw._width * scale };
-        params._strandHairStrandCount           = draw._shape._strandCount;
-        params._strandHairPointCount            = draw._shape._pointCount;
-        params._strandHairReset                 = instance._bSimulated ? 0u : 1u;
+        const float32 reach                     = instance._restReach * scale;
+        params._strandHairGrid                  = float4{ headCenter._x - reach, headCenter._y - reach, headCenter._z - reach, 2.0f * reach / static_cast<float32>( SW_STRAND_HAIR_GRID_SIZE ) };
+        params._strandHairRepulsion             = draw._repulsion;
+        params._strandHairCapsuleCount          = MathUtil::min( draw._capsuleCount, static_cast<uint32>( SW_STRAND_HAIR_CAPSULE_CAPACITY ) );
+        for ( uint32 capsuleIndex = 0; capsuleIndex < params._strandHairCapsuleCount; ++capsuleIndex )
+        {
+            const StrandHairCapsule& capsule                = draw._arrCapsule[capsuleIndex];
+            params._arrStrandHairCapsuleStart[capsuleIndex] = float4{ capsule._start._x, capsule._start._y, capsule._start._z, capsule._radius };
+            params._arrStrandHairCapsuleEnd[capsuleIndex]   = float4{ capsule._end._x, capsule._end._y, capsule._end._z, 0.0f };
+        }
+        params._strandHairStrandCount = draw._shape._strandCount;
+        params._strandHairPointCount  = draw._shape._pointCount;
+        params._strandHairReset       = instance._bSimulated ? 0u : 1u;
     }
 
     bool StrandHairRenderer::createBuffers( IRHIDevice& device, const StrandHairShape& shape, Instance& instance )
@@ -296,14 +329,25 @@ namespace sw
         const uint32 stateCount = SW_STRAND_HAIR_HEADER_COUNT + pointCount + pointCount;
         const bool   bCreated   = instance._rest.ensureCapacity( &device, kStride, pointCount, kRHIStructuredReadUsage, true, false, listPoint.data() ) &&
                               instance._state.ensureCapacity( &device, kStride, stateCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
-                              instance._paramsCb.create( &device, static_cast<uint32>( sizeof( shadermath::GPUStrandHairParams ) ) );
-        if ( bCreated == false )
+                              instance._density.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), StrandHairRendererInternal::kGridCellCount,
+                                                                kRHIStructuredReadWriteUsage, false, true, nullptr );
+        bool bParamsCreated = true;
+        for ( RHIConstantBuffer& paramsCb : instance._arrParamsCb )
+        {
+            bParamsCreated = bParamsCreated && paramsCb.create( &device, static_cast<uint32>( sizeof( shadermath::GPUStrandHairParams ) ) );
+        }
+        if ( bCreated == false || bParamsCreated == false )
         {
             releaseBuffers( &device, instance );
             SW_LOG_ERROR_ONCE_ID( "StrandHairRenderer.BufferCreate", "가닥 머리카락 버퍼를 만들지 못했다(점 %#개)", pointCount );
             return false;
         }
-        instance._shape = shape;
+        instance._shape     = shape;
+        instance._restReach = 0.0f;
+        for ( const float4& point : listPoint )
+        {
+            instance._restReach = MathUtil::max( instance._restReach, float3{ point._x, point._y, point._z }.getLength() );
+        }
         return true;
     }
 
@@ -311,7 +355,11 @@ namespace sw
     {
         instance._rest.release( pDevice );
         instance._state.release( pDevice );
-        instance._paramsCb.release( pDevice );
+        instance._density.release( pDevice );
+        for ( RHIConstantBuffer& paramsCb : instance._arrParamsCb )
+        {
+            paramsCb.release( pDevice );
+        }
         instance._bSimulated    = false;
         instance._previousDelta = 0.0f;
     }

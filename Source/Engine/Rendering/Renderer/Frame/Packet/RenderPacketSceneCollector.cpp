@@ -16,12 +16,12 @@
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
+#include "Engine/Rendering/Renderer/Hair/StrandHairColliderUtil.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneBuilder.h"
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/Rendering/Visual/Component/LightComponent.h"
-#include "Engine/Rendering/Visual/Component/StrandHairComponent.h"
 #include "Engine/Rendering/Visual/MeshLODSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/UI/UISubsystem.h"
@@ -180,7 +180,7 @@ namespace sw
         // 지역 안개 볼륨은 등록 순서다. 상한 · 화면 거르기는 렌더 스레드가 한다(`FrameRenderer::uploadLocalFogVolumes`).
         RenderPacketSceneCollectorInternal::collectDrawData<LocalFogVolumeComponent>( activeScene, packet._listLocalFogVolume );
         RenderPacketSceneCollectorInternal::collectSmokeHoles( activeScene, packet._listSmokeHole );
-        RenderPacketSceneCollectorInternal::collectDrawData<StrandHairComponent>( activeScene, packet._listStrandHair );
+        StrandHairColliderUtil::collectDrawData( activeScene, packet._listStrandHair );
         // 마스크 볼륨 — 라이트 버퍼 꼬리로 가서 효과의 픽셀이 읽는다(water.hlsl 등).
         if ( pActiveObjects != nullptr )
             MaskVolumeComponent::collectGPUElements( *pActiveObjects, packet._listMaskVolume );

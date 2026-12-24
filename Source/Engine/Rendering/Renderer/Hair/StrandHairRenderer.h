@@ -74,12 +74,15 @@ namespace sw
             StrandHairShape                 _shape{};
             RHIStructuredBuffer             _rest{};
             RHIStructuredBuffer             _state{};
-            RHIConstantBuffer               _paramsCb{};
-            uint64                          _key{ 0 };
-            float32                         _previousDelta{ 0.0f };
-            uint16                          _teleportSerial{ 0 };
-            bool                            _bSeen{ false };
-            bool                            _bSimulated{ false }; ///< 상태 버퍼에 이 모양의 점이 있다. 아니면 다음 걸음이 쉬는 모양에서 시작하고 그리지 않는다
+            RHIStructuredBuffer             _density{};
+            /// @brief 디스패치 종류(SW_STRAND_HAIR_MODE_*)마다 상수 버퍼 하나입니다. 한 커맨드 목록에서 값을 다시 쓰면 앞 디스패치가 뒤 값을 읽습니다.
+            RHIConstantBuffer _arrParamsCb[SW_STRAND_HAIR_MODE_SOLVE + 1]{};
+            uint64            _key{ 0 };
+            float32           _restReach{ 0.0f }; ///< 컴포넌트 원점에서 가장 먼 쉬는 점까지(로컬). 밀도 격자의 반폭
+            float32           _previousDelta{ 0.0f };
+            uint16            _teleportSerial{ 0 };
+            bool              _bSeen{ false };
+            bool              _bSimulated{ false }; ///< 상태 버퍼에 이 모양의 점이 있다. 아니면 다음 걸음이 쉬는 모양에서 시작하고 그리지 않는다
         };
 
         /** @brief 깊이 패스 하나의 PSO 입니다. */

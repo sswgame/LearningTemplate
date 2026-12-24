@@ -26,6 +26,7 @@ namespace sw
         outData._stiffness      = MathUtil::saturate( _stiffness );
         outData._damping        = MathUtil::saturate( _damping );
         outData._gravityScale   = MathUtil::max( _gravityScale, 0.0f );
+        outData._repulsion      = MathUtil::saturate( _repulsion );
         outData._teleportSerial = getTeleportSerial();
     }
 } // namespace sw

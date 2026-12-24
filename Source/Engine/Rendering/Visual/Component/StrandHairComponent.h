@@ -12,10 +12,20 @@
 #include "Engine/Rendering/Visual/StrandHairShape.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
+#include "scene/scene_compute_params.hlsli"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /** @brief 가닥을 밀어내는 몸 캡슐 하나입니다(월드). 구는 두 점이 같습니다. */
+    struct StrandHairCapsule
+    {
+        float3  _start{};
+        float3  _end{};
+        float32 _radius{ 0.0f };
+    };
+
     /** @brief 가닥 머리카락 하나의 그리기 · 시뮬레이션 값입니다(게임 스레드가 패킷에 싣고 렌더 스레드가 읽는다). */
     struct StrandHairDrawData
     {
@@ -28,7 +38,11 @@ namespace sw
         float32         _stiffness{ 0.1f };    ///< 쉬는 모양으로 당기는 비율(0..1, 60 Hz 한 걸음 기준)
         float32         _damping{ 0.1f };      ///< 한 걸음에 잃는 속도 비율(0..1)
         float32         _gravityScale{ 1.0f }; ///< 중력(9.81 m/s^2)에 곱하는 값
+        float32         _repulsion{ 0.05f };   ///< 가닥끼리 밀어내는 세기(0..1). 0 이면 끈다
         uint16          _teleportSerial{ 0 };  ///< 바뀌면 시뮬레이션을 쉬는 모양에서 다시 시작한다
+        uint32          _capsuleCount{ 0 };    ///< `_arrCapsule` 의 쓰인 수
+        /// @brief 몸 캡슐입니다. 컴포넌트가 아니라 패킷 수집(`StrandHairColliderUtil`)이 주인의 래그돌 바디에서 채운다.
+        StrandHairCapsule _arrCapsule[SW_STRAND_HAIR_CAPSULE_CAPACITY]{};
     };
 
     /**
@@ -76,5 +90,7 @@ namespace sw
         float32 _damping{ 0.1f };
         PROPERTY( Category = "Simulation", DisplayName = "Gravity Scale", Min = 0.0, Tooltip = "Multiplier on gravity" )
         float32 _gravityScale{ 1.0f };
+        PROPERTY( Category = "Simulation", DisplayName = "Strand Repulsion", Min = 0.0, Max = 1.0, Tooltip = "How strongly strands push out of crowded space (0 turns strand-to-strand collision off)" )
+        float32 _repulsion{ 0.05f };
     };
 } // namespace sw

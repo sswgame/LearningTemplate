@@ -180,12 +180,14 @@ namespace sw
             StrandHairParams,
             RestPoints,
             State,
+            Density,
             Count
         };
         static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
             {StrandHairParams, { "StrandHairParams", computeshader::Kind::ConstantBuffer }},
             {      RestPoints,         { "g_StrandHairRest", computeshader::Kind::Buffer }},
             {           State,           { "g_StrandHairState", computeshader::Kind::UAV }},
+            {         Density,         { "g_StrandHairDensity", computeshader::Kind::UAV }},
         } );
     };
 
