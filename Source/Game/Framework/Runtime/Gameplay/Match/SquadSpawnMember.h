@@ -1,5 +1,5 @@
 /**
- * @file SquadMemberState.h
+ * @file SquadSpawnMember.h
  * @brief 분대원 위치 부활의 규칙입니다(배틀필드 분대 부활). 살아 있고 교전 중이 아닌 같은 분대원만 부활 지점이 됩니다. 씬을 모르는 값 셈입니다.
  */
 #pragma once
@@ -10,7 +10,7 @@
 namespace sw
 {
     /** @brief 부활 판정에 보는 병사 하나입니다. */
-    struct SquadMemberState
+    struct SquadSpawnMember
     {
         float3 _position{};
         int32  _team{ 0 };
@@ -18,9 +18,9 @@ namespace sw
         bool   _bAlive{ true };
 
         /** @brief @p member 의 수평 @p radius 안에 살아 있는 적이 있으면 교전 중입니다. */
-        static bool isEngaged( const vector<SquadMemberState>& listSoldier, const SquadMemberState& member, float32 radius )
+        static bool isEngaged( const vector<SquadSpawnMember>& listSoldier, const SquadSpawnMember& member, float32 radius )
         {
-            for ( const SquadMemberState& other : listSoldier )
+            for ( const SquadSpawnMember& other : listSoldier )
             {
                 if ( other._team == member._team || other._bAlive == false )
                     continue;
@@ -33,13 +33,13 @@ namespace sw
         }
 
         /** @brief @p self 가 부활할 수 있는 분대원의 첨자를 @p outListIndex 에 담습니다. */
-        static void collectSpawnCandidates( const vector<SquadMemberState>& listSoldier, int32 self, float32 engagedRadius, vector<int32>& outListIndex )
+        static void collectSpawnCandidates( const vector<SquadSpawnMember>& listSoldier, int32 self, float32 engagedRadius, vector<int32>& outListIndex )
         {
             outListIndex.clear();
-            const SquadMemberState& selfState = listSoldier[static_cast<size_t>( self )];
+            const SquadSpawnMember& selfState = listSoldier[static_cast<size_t>( self )];
             for ( int32 index = 0; index < static_cast<int32>( listSoldier.size() ); ++index )
             {
-                const SquadMemberState& other      = listSoldier[static_cast<size_t>( index )];
+                const SquadSpawnMember& other      = listSoldier[static_cast<size_t>( index )];
                 const bool              bSameSquad = other._team == selfState._team && other._squad == selfState._squad;
                 const bool              bStanding  = index != self && other._bAlive;
                 const bool              bCandidate = bSameSquad && bStanding;

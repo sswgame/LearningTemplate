@@ -173,9 +173,9 @@ namespace sw
         int32 _revives{ 0 };
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 };
-        PROPERTY( Transient )
-        vector<int32> _listPendingReward{}; ///< 놓을 보상의 첨자
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
+        vector<int32> _listPendingReward{}; ///< 놓을 보상의 첨자. 처치가 이 병사의 틱 뒤 처리보다 늦으면 다음 틱이 놓는다
+        PROPERTY( RuntimeState )
         vector<float3> _listPendingRewardPosition{};
         PROPERTY( Transient )
         vector<ComponentHandle> _listSoldierScratch{};
