@@ -326,11 +326,11 @@ namespace sw::editor
         /** @brief GGX 거칠기 @p roughness(α = r²)에 노멀 분산 @p variance 를 더한 거칠기입니다. α² ← (B - α²) / (B - 1), B = 2σ²(α² - 1) 이라 [α², 1] 안에 머문다(언리얼 Composite Texture 의 노멀 거칠기와 같은 식). */
         [[nodiscard]] float32 addNormalVarianceInternal( float32 roughness, float32 variance )
         {
-            const float32     clamped            = MathUtil::saturate( roughness );
-            const float32     alpha2             = clamped * clamped * clamped * clamped;
-            const float32     b                  = 2.0f * variance * ( alpha2 - 1.0f );
-            constexpr float32 kAlpha2ToRoughness = 0.25f;                         // r = (α²)^(1/4)
-            return std::pow( ( b - alpha2 ) / ( b - 1.0f ), kAlpha2ToRoughness ); // b ≤ 0 이라 분모는 -1 이하다
+            const float32 clamped = MathUtil::saturate( roughness );
+            const float32 alpha2  = clamped * clamped * clamped * clamped;
+            const float32 b       = 2.0f * variance * ( alpha2 - 1.0f );
+            // r = (α²)^(1/4). 산출물을 커밋하므로 `pow` 를 쓰지 않는다 — `sqrt` 는 IEEE 가 결과를 정하지만 `pow` 는 CRT 마다 끝자리가 다르다.
+            return std::sqrt( std::sqrt( ( b - alpha2 ) / ( b - 1.0f ) ) ); // b ≤ 0 이라 분모는 -1 이하다
         }
 
         /**
@@ -599,6 +599,8 @@ namespace sw::editor
             static constexpr string_view kImportDigestHeader = "SWTEXIMPORT 0";
             /** @brief 임포터(인코더) 버전입니다. 같은 원본과 규칙에서 다른 바이트가 나오게 바꿨다면 올립니다. DirectXTex 버전을 올린 것도 그렇습니다. 원본 해시에 섞입니다. */
             static constexpr uint32 kImporterVersion = 0;
+            /** @brief 노멀 분산 거칠기 계산의 판입니다. 그 칸을 쓰는 원본만 다시 임포트하도록 `kImporterVersion` 과 따로 둡니다. 컴파일 플래그가 바뀌어 바이트가 달라질 때도 올립니다(스탬프는 코드 지문을 보지 않는다). */
+            static constexpr uint32 kNormalRoughnessVersion = 0;
             /** @brief `TextureBlockEncoder` 의 판입니다. 같은 입력에서 다른 바이트가 나오게 바꾸면 올립니다. */
             static constexpr uint64 kVariantEncoderVersion = 0;
 
@@ -1028,7 +1030,8 @@ namespace sw::editor
             const uint64 normalHash = AssetSourceLocator::computeHash( normalPath );
             if ( normalHash == 0 )
                 return 0;
-            StringBuilder<>::appendFormatTo( ruleText, ";normalRoughness=%#;roughnessChannel=%#", PathText::getFileNamePart( normalPath.str() ), static_cast<uint32>( rule._normalRoughnessChannel ) );
+            StringBuilder<>::appendFormatTo( ruleText, ";normalRoughness=%#;roughnessChannel=%#;roughnessVersion=%#", PathText::getFileNamePart( normalPath.str() ),
+                                             static_cast<uint32>( rule._normalRoughnessChannel ), TextureImporterInternal::kNormalRoughnessVersion );
             inputHasher.add( normalHash );
         }
 

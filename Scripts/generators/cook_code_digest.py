@@ -4,6 +4,7 @@
 잊었을 때 옛 쿠킹본이 배포본에 실립니다(프리팹 형식 2 → 3 에서 실제로 났다). 쿠커 코드의 내용을 키에 넣으면 잊을 번호가 없습니다.
 
 쿠커마다 볼 폴더 · 파일은 `Config/Dev/CookCodeInputs.json` 이 정합니다. 없는 경로는 오류입니다(조용히 빠지면 지문이 그 코드를 못 본다).
+컴파일 플래그(`cmake/Toolchain`)와 의존 판(`vcpkg.json`)은 소스가 그대로여도 쿠킹 바이트를 바꾸므로 모든 쿠커의 지문에 섞습니다.
 리플렉션 · 직렬화 폴더는 넣지 않습니다. 커밋 대부분이 그 폴더를 건드려 씬 · 프리팹 재사용이 0 이었습니다(7 일 310 커밋 중 73 개).
 그쪽이 쿠킹본에 닿는 길은 설정 해시인 직렬화 형식 스냅숏(`CookReflectionDigest`: 타입 표 · 기본값 · 형식 판)이 맡습니다. 언리얼의 쿠커별 DDC 판 GUID · 커스텀 버전 자리입니다.
 지문은 내용 전부(주석 포함)입니다 — 주석만 고쳐도 그 쿠커는 다시 굽는데, 쿠커가 어떤 변경이 출력에 닿는지 판단하지 않는 쪽이 안전합니다.
@@ -57,9 +58,18 @@ def _collect_files(repository_root: Path, list_input: Sequence[str]) -> list[str
     return sorted(set(list_path))
 
 
+def _collect_build_files(repository_root: Path) -> list[str]:
+    """모든 쿠커가 함께 보는 파일 — 툴체인 CMake(컴파일 플래그)와 `vcpkg.json`(의존 판). 없으면 오류입니다."""
+    list_path = [path.relative_to(repository_root).as_posix() for path in (repository_root / "cmake" / "Toolchain").rglob("*.cmake")]
+    if not list_path or not (repository_root / "vcpkg.json").is_file():
+        raise ValueError(f"cook code build inputs do not exist under {repository_root}")
+    return sorted(list_path) + ["vcpkg.json"]
+
+
 def _compute_digest(repository_root: Path, list_input: Sequence[str], cache: FileDigestCache) -> int:
     """경로와 내용 지문(줄 끝은 LF)을 차례로 넣은 SHA-1 의 앞 64 비트입니다. 0 은 "없음" 이라 쓰지 않습니다."""
-    return int.from_bytes(cache.tree_digest(repository_root, _collect_files(repository_root, list_input))[:8], "big") or 1
+    list_path = _collect_files(repository_root, list_input) + _collect_build_files(repository_root)
+    return int.from_bytes(cache.tree_digest(repository_root, list_path)[:8], "big") or 1
 
 
 def _read_installed_version(list_paragraph: list[dict[str, str]], package_name: str, status_path: Path) -> str:
