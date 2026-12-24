@@ -12,7 +12,6 @@
 #include "Editor/Common/Input/EditorFileDrop.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -21,109 +20,132 @@
 
 namespace sw::editor
 {
+    /** @brief 테스트가 돈다(레이블을 적는다)는 표시와 큐 · 레이블입니다. `EditorAutomationInputSubsystem` 이 든다. */
+    struct EditorAutomationInputState
+    {
+        ENUM()
+        enum class EventKind : uint8
+        {
+            MousePosition,
+            MouseButton,
+            Text,
+            Key,
+            MouseWheel, ///< 세로 휠 눈금(`_position._y`)
+            FrameBreak, ///< 여기까지를 이번 프레임에 넣고 나머지는 다음 프레임에 넣는다
+        };
+
+        struct PendingEvent
+        {
+            string    _text;
+            float2    _position{};
+            int32     _code{ 0 }; ///< 버튼 번호 · ImGuiKey, 마우스 위치면 뷰포트 id(0 = 알리지 않음)
+            EventKind _kind{ EventKind::MousePosition };
+            uint8     _bDown{ SW_FALSE };
+            uint8     _bFreshClick{ SW_FALSE }; ///< 누름이 앞 클릭과 잇지 않는다 — 지난 클릭 시각을 지운다(끌기의 누름)
+        };
+
+        /** @brief 보이는 창 하나의 자리 해시입니다(위치 · 크기 · 도크 노드 · 뷰포트 · 접힘). */
+        struct WindowPlace
+        {
+            uint32 _windowID{ 0 };
+            uint64 _hash{ 0 };
+        };
+
+        /** @brief 키 · 글 입력을 받을 곳입니다(`EditorAutomationInput::isKeyboardTargetStable`). */
+        struct KeyboardTarget
+        {
+            float2 _position{};
+            float2 _size{};
+            uint32 _windowID{ 0 };
+            uint32 _activeID{ 0 };
+            uint32 _navID{ 0 };
+            uint32 _popupCount{ 0 };
+
+            bool operator==( const KeyboardTarget& other ) const
+            {
+                return _position == other._position && _size == other._size && _windowID == other._windowID && _activeID == other._activeID && _navID == other._navID &&
+                       _popupCount == other._popupCount;
+            }
+        };
+
+        /** @brief 한 프레임의 포인터 자리와 그 점의 최상위 창입니다(`evaluateMarkHit` 의 재료). 그 프레임이 끝난 뒤, 다음 입력을 넣기 전에 뜬다. */
+        struct HitSample
+        {
+            float2 _mousePosition{};
+            uint32 _hoveredWindowID{ 0 };   ///< 0 이면 그 점에서 입력을 받는 창이 없다(모달이 막는다)
+            uint32 _frame{ 0 };             ///< 표본이 그린 ImGui 프레임
+            uint8  _bMouseDown{ SW_FALSE }; ///< 버튼이 눌린 채였다 — ImGui 는 누른 동안 호버 창을 누른 곳에 묶으므로 판정하지 않는다
+            uint8  _bValid{ SW_FALSE };
+        };
+
+        vector<PendingEvent>                        _listEvent;
+        unordered_map<string, EditorAutomationMark> _mapMark; ///< 레이블 키 → 마지막 기록(테스트를 끌 때 비운다)
+        KeyboardTarget                              _keyboardTarget{};
+        HitSample                                   _hitSample{};
+        uint32                                      _keyboardTargetFrame{ 0 };       ///< `_keyboardTarget` 을 뜬 ImGui 프레임
+        uint32                                      _keyboardTargetStableStart{ 0 }; ///< 지금 표본과 같은 값이 이어진 첫 프레임
+        uint64                                      _layoutSignature{ 0 };           ///< 바로 앞 프레임이 끝난 뒤의 창 배치 서명(`sampleLayoutSignature`)
+        uint32                                      _layoutFrame{ 0 };               ///< `_layoutSignature` 를 뜬 ImGui 프레임(그 서명은 이 바로 앞 프레임의 것이다)
+        uint32                                      _layoutTag{ 0 };                 ///< `_layoutSignature` 가 그린 프레임이 열릴 때 찍힌 기다림 번호
+        uint32                                      _stablePairTag{ 0 };             ///< 지금 서명이 바로 앞 표본과 같으면 그 앞 표본의 번호, 다르면 0(`isLayoutStableAfter`)
+        uint32                                      _stabilityWaitSerial{ 0 };       ///< 마지막 `beginStabilityWait` 의 번호
+        uint32                                      _openFrameTag{ 0 };              ///< 지금 열린 프레임에 찍은 기다림 번호
+        vector<WindowPlace>                         _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(`_layoutSignature` 의 재료) — 바뀐 창을 이름으로 알린다
+        string                                      _lastLayoutChange;               ///< 서명이 마지막으로 바뀐 까닭(창 이름 · 메인 뷰포트 · 팝업, `describeLastLayoutChange`)
+        string                                      _scrollIntoViewKey;              ///< 다음에 기록할 때 잘려 있으면 그린 창을 스크롤해 보이게 할 레이블(`requestScrollIntoView`)
+        float2                                      _heldMousePosition{};
+        uint32                                      _heldMouseViewportID{ 0 };
+        float2                                      _hoverPoint{}; ///< 마지막으로 `Reachable` 로 판정한 점(`moveByOffset` 의 기준)
+        uint32                                      _hoverViewportID{ 0 };
+        bool                                        _bHovered{ false };   ///< `_hoverPoint` 가 있다
+        bool                                        _bHoldMouse{ false }; ///< 누른 채 두는 동안 프레임마다 커서를 이 위치로 다시 넣는다(플랫폼이 실제 커서를 넣어 호버가 풀리지 않게)
+        bool                                        _bEnabled{ SW_FALSE };
+
+        /** @brief 닿는다고 판정한 점을 끌기 기준(`EditorAutomationInput::moveByOffset`)으로 남깁니다. */
+        void rememberHover( const float2& point, uint32 viewportID )
+        {
+            _hoverPoint      = point;
+            _hoverViewportID = viewportID;
+            _bHovered        = true;
+        }
+    };
+
+    EditorAutomationInputSubsystem::EditorAutomationInputSubsystem()
+        : _pState{ make_unique<EditorAutomationInputState>() }
+    {
+    }
+
+    EditorAutomationInputSubsystem::~EditorAutomationInputSubsystem() = default;
+
+    void EditorAutomationInputSubsystem::resetToFreshEditor()
+    {
+        _pState = make_unique<EditorAutomationInputState>();
+    }
+} // namespace sw::editor
+
+namespace sw::editor
+{
     namespace
     {
         struct EditorAutomationInputInternal
         {
-            ENUM()
-            enum class EventKind : uint8
-            {
-                MousePosition,
-                MouseButton,
-                Text,
-                Key,
-                MouseWheel, ///< 세로 휠 눈금(`_position._y`)
-                FrameBreak, ///< 여기까지를 이번 프레임에 넣고 나머지는 다음 프레임에 넣는다
-            };
-
-            struct PendingEvent
-            {
-                string    _text;
-                float2    _position{};
-                int32     _code{ 0 }; ///< 버튼 번호 · ImGuiKey, 마우스 위치면 뷰포트 id(0 = 알리지 않음)
-                EventKind _kind{ EventKind::MousePosition };
-                uint8     _bDown{ SW_FALSE };
-                uint8     _bFreshClick{ SW_FALSE }; ///< 누름이 앞 클릭과 잇지 않는다 — 지난 클릭 시각을 지운다(끌기의 누름)
-            };
-
-            /** @brief 보이는 창 하나의 자리 해시입니다(위치 · 크기 · 도크 노드 · 뷰포트 · 접힘). */
-            struct WindowPlace
-            {
-                uint32 _windowID{ 0 };
-                uint64 _hash{ 0 };
-            };
-
-            /** @brief 키 · 글 입력을 받을 곳입니다(`EditorAutomationInput::isKeyboardTargetStable`). */
-            struct KeyboardTarget
-            {
-                float2 _position{};
-                float2 _size{};
-                uint32 _windowID{ 0 };
-                uint32 _activeID{ 0 };
-                uint32 _navID{ 0 };
-                uint32 _popupCount{ 0 };
-
-                bool operator==( const KeyboardTarget& other ) const
-                {
-                    return _position == other._position && _size == other._size && _windowID == other._windowID && _activeID == other._activeID && _navID == other._navID &&
-                           _popupCount == other._popupCount;
-                }
-            };
-
-            /** @brief 한 프레임의 포인터 자리와 그 점의 최상위 창입니다(`evaluateMarkHit` 의 재료). 그 프레임이 끝난 뒤, 다음 입력을 넣기 전에 뜬다. */
-            struct HitSample
-            {
-                float2 _mousePosition{};
-                uint32 _hoveredWindowID{ 0 };   ///< 0 이면 그 점에서 입력을 받는 창이 없다(모달이 막는다)
-                uint32 _frame{ 0 };             ///< 표본이 그린 ImGui 프레임
-                uint8  _bMouseDown{ SW_FALSE }; ///< 버튼이 눌린 채였다 — ImGui 는 누른 동안 호버 창을 누른 곳에 묶으므로 판정하지 않는다
-                uint8  _bValid{ SW_FALSE };
-            };
-
-            /** @brief 테스트가 돈다(레이블을 적는다)는 표시와 큐 · 레이블입니다. */
-            struct State
-            {
-                vector<PendingEvent>                        _listEvent;
-                unordered_map<string, EditorAutomationMark> _mapMark; ///< 레이블 키 → 마지막 기록(테스트를 끌 때 비운다)
-                KeyboardTarget                              _keyboardTarget{};
-                HitSample                                   _hitSample{};
-                uint32                                      _keyboardTargetFrame{ 0 };       ///< `_keyboardTarget` 을 뜬 ImGui 프레임
-                uint32                                      _keyboardTargetStableStart{ 0 }; ///< 지금 표본과 같은 값이 이어진 첫 프레임
-                uint64                                      _layoutSignature{ 0 };           ///< 바로 앞 프레임이 끝난 뒤의 창 배치 서명(`sampleLayoutSignature`)
-                uint32                                      _layoutFrame{ 0 };               ///< `_layoutSignature` 를 뜬 ImGui 프레임(그 서명은 이 바로 앞 프레임의 것이다)
-                uint32                                      _layoutTag{ 0 };                 ///< `_layoutSignature` 가 그린 프레임이 열릴 때 찍힌 기다림 번호
-                uint32                                      _stablePairTag{ 0 };             ///< 지금 서명이 바로 앞 표본과 같으면 그 앞 표본의 번호, 다르면 0(`isLayoutStableAfter`)
-                uint32                                      _stabilityWaitSerial{ 0 };       ///< 마지막 `beginStabilityWait` 의 번호
-                uint32                                      _openFrameTag{ 0 };              ///< 지금 열린 프레임에 찍은 기다림 번호
-                vector<WindowPlace>                         _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(`_layoutSignature` 의 재료) — 바뀐 창을 이름으로 알린다
-                string                                      _lastLayoutChange;               ///< 서명이 마지막으로 바뀐 까닭(창 이름 · 메인 뷰포트 · 팝업, `describeLastLayoutChange`)
-                string                                      _scrollIntoViewKey;              ///< 다음에 기록할 때 잘려 있으면 그린 창을 스크롤해 보이게 할 레이블(`requestScrollIntoView`)
-                float2                                      _heldMousePosition{};
-                uint32                                      _heldMouseViewportID{ 0 };
-                float2                                      _hoverPoint{}; ///< 마지막으로 `Reachable` 로 판정한 점(`moveByOffset` 의 기준)
-                uint32                                      _hoverViewportID{ 0 };
-                bool                                        _bHovered{ false };   ///< `_hoverPoint` 가 있다
-                bool                                        _bHoldMouse{ false }; ///< 누른 채 두는 동안 프레임마다 커서를 이 위치로 다시 넣는다(플랫폼이 실제 커서를 넣어 호버가 풀리지 않게)
-                bool                                        _bEnabled{ SW_FALSE };
-
-                /** @brief 닿는다고 판정한 점을 끌기 기준(`EditorAutomationInput::moveByOffset`)으로 남깁니다. */
-                void rememberHover( const float2& point, uint32 viewportID )
-                {
-                    _hoverPoint      = point;
-                    _hoverViewportID = viewportID;
-                    _bHovered        = true;
-                }
-            };
+            using State          = EditorAutomationInputState;
+            using EventKind      = State::EventKind;
+            using PendingEvent   = State::PendingEvent;
+            using WindowPlace    = State::WindowPlace;
+            using KeyboardTarget = State::KeyboardTarget;
+            using HitSample      = State::HitSample;
 
             /**
              * @brief 지금 에디터 범위의 입력 상태입니다. 에디터 범위가 없으면 nullptr 입니다.
-             * @details 상태의 주인은 `EditorStateSubsystem` 다 — 컨텍스트가 `initialize` 에서 맨 먼저 만드는 내장 서브시스템이라 컨텍스트가 있는 순간부터 있다.
+             * @details 상태의 주인 `EditorAutomationInputSubsystem` 은 내장 서브시스템이라 컨텍스트가 있는 순간부터 있다.
              *          시나리오는 첫 에디터 프레임 앞(런타임 `prepare`)에 `setEnabled( true )` 를 부른다. `SW_EDITOR_SUBSYSTEM` 서브시스템은 첫 프레임 앞의
              *          `syncExtensionRegistrations` 에서야 만들어져 그때 켜는 일이 조용히 사라졌고, 위젯 레이블이 한 번도 기록되지 않았다.
              */
             static State* findState()
             {
-                return findEditorState<State>();
+                EditorAutomationInputSubsystem* pInput = findInEditorScope<EditorAutomationInputSubsystem>();
+                return pInput != nullptr ? &pInput->getState() : nullptr;
             }
 
             static void push( PendingEvent&& event )

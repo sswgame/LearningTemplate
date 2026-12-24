@@ -13,7 +13,37 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
+
+#include "Editor/Common/EditorSubsystem.h"
+
+namespace sw::editor
+{
+    struct EditorAutomationInputState;
+
+    /**
+     * @class EditorAutomationInputSubsystem
+     * @brief 자동화 입력 큐와 위젯 레이블의 주인입니다. 쓰는 쪽은 `EditorAutomationMarks` · `EditorAutomationInput` 이다(UI 스레드).
+     * @details 위젯마다 레이블을 적으므로 실제 단축키를 맡는 `EditorInputActionSubsystem` 과 나눈다 — 그 헤더(명령 · 입력 맵)가 위젯 파일마다 들지 않는다.
+     */
+    class EditorAutomationInputSubsystem final : public EditorSubsystem
+    {
+    public:
+        EditorAutomationInputSubsystem();
+        ~EditorAutomationInputSubsystem() override;
+        EditorAutomationInputSubsystem( const EditorAutomationInputSubsystem& )            = delete;
+        EditorAutomationInputSubsystem& operator=( const EditorAutomationInputSubsystem& ) = delete;
+
+        SW_SUBSYSTEM_NAME( "EditorAutomationInputSubsystem" );
+        void resetToFreshEditor() override;
+
+        EditorAutomationInputState& getState() const { return *_pState; }
+
+    private:
+        unique_ptr<EditorAutomationInputState> _pState;
+    };
+} // namespace sw::editor
 
 namespace sw::editor
 {

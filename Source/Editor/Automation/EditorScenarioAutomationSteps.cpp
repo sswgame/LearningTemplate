@@ -75,7 +75,7 @@ namespace sw::editor
 
             /**
              * @brief 위젯 레이블 기록을 시작합니다(모든 에디터 단계의 준비 함수). 레이블은 기록을 켠 뒤에 그린 위젯만 기록됩니다.
-             * @details 시나리오는 첫 에디터 프레임 앞에 시작하므로 켜는 곳(`EditorStateSubsystem`)은 컨텍스트와 함께 이미 있어야 한다. 없으면(에디터가 꺼진 실행) 오류로 멈춘다.
+             * @details 시나리오는 첫 에디터 프레임 앞에 시작하므로 켜는 곳(`EditorAutomationInputSubsystem`)은 컨텍스트와 함께 이미 있어야 한다. 없으면(에디터가 꺼진 실행) 오류로 멈춘다.
              */
             [[nodiscard]] static expected<void> prepareMarks( IAutomationStepContext& /*runner*/, const AutomationStep& /*step*/ )
             {

@@ -21,6 +21,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Rendering/Graphics/Material/MaterialXML.h"
 
 namespace sw::editor
 {
@@ -75,7 +76,7 @@ namespace sw::editor
                 const XMLNode root = document.getRoot( "MaterialDef" );
                 if ( root.isValid() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the generated material of a slot is not a MaterialDef", sharedID } );
-                root.setAttribute( "name", name );
+                MaterialXML::writeName( root, name );
                 return document.saveToString();
             }
         };

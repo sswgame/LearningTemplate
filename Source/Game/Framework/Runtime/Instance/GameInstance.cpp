@@ -556,7 +556,7 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Game.update.services" );
             getSubsystem<LocalStoreSubsystem>().update(); // 끝난 세이브 · 자동 저장 요청의 콜백(세이브 이벤트)
             // 받은 이벤트와 메시지를 게임 프레임 앞에서 처리기에 나눠 준다. 세션을 열지 않았으면 바로 돌아온다. 필수 서비스라 없으면 멈춘다.
-            ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find(); // 전용 서버에는 없다
+            ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>(); // 전용 서버에는 없다
             if ( pRating != nullptr )
                 pRating->update(); // 연령 기록 읽기 · 이용 시간
             game::getSubsystem<NetSessionSubsystem>().update();

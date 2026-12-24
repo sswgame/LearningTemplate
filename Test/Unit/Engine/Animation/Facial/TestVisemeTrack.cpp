@@ -221,7 +221,7 @@ SW_TEST_CASE( LipSyncTest, BrokenTrackIsAnErrorAndKeepsThePreviousTrack )
         SW_EXPECT_EQUAL( track.getFrameCount(), frameCount );
     }
     {
-        SW_EXPECT_LOG( "LipSync.VisemeTrackNeedsFrameRate" );
+        SW_EXPECT_LOG( "LipSync.VisemeTrackNeedsLists" );
         SW_EXPECT_FALSE( track.loadFromDetachedText( "<VisemeTrack _frameRate=\"30\"><_listViseme></_listViseme><_listFrame></_listFrame></VisemeTrack>", "test" ) );
     }
     {

@@ -15,6 +15,7 @@
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 
@@ -24,12 +25,8 @@ namespace sw
     {
         struct MaterialTagIndexInternal
         {
-            static constexpr const utf8* kRootName        = "MaterialIndex";
-            static constexpr const utf8* kEntryName       = "Material";
-            static constexpr const utf8* kAssetAttribute  = "asset";
-            static constexpr const utf8* kShaderAttribute = "shader";
-            static constexpr const utf8* kDefineAttribute = "defines";
-            static constexpr string_view kDefineSeparator = " "; // define 글에는 빈칸이 없다(`NAME` · `NAME=VALUE`)
+            static constexpr const utf8* kRootName  = "MaterialIndex";
+            static constexpr const utf8* kEntryName = "Material";
 
             static void sortByReference( vector<MaterialTagEntry>& inoutList )
             {
@@ -126,11 +123,10 @@ namespace sw
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
         for ( const MaterialTagEntry& entry : listSorted )
         {
-            const string  defines = StringUtil::join( entry._listDefine, Internal::kDefineSeparator );
-            const XMLNode line    = root.appendChild( Internal::kEntryName );
-            line.setAttribute( Internal::kAssetAttribute, string_view{ entry._reference } );
-            line.setAttribute( Internal::kShaderAttribute, string_view{ entry._shaderPath } );
-            line.setAttribute( Internal::kDefineAttribute, string_view{ defines } );
+            const XMLNode line = root.appendChild( Internal::kEntryName );
+            XMLFields::writeEveryField( line, entry );
+            const string defines = StringUtil::join( entry._listDefine, " " ); // 목록 칸은 `writeEveryField` 가 쓰지 않는다. 읽기(`readProperties`)가 빈칸으로 나눈다
+            XMLFields::writeFieldText( line, entry, entry._listDefine, defines );
         }
         return document.saveToString();
     }
@@ -147,15 +143,12 @@ namespace sw
         MaterialTagIndex index;
         for ( const XMLNode line : root.children() )
         {
-            if ( line.isNamed( Internal::kEntryName ) == false )
+            PropertyReadResult<MaterialTagEntry> entryRead{};
+            if ( line.isNamed( Internal::kEntryName ) )
+                entryRead = XMLFields::readPropertiesAndReport<MaterialTagEntry>( line, sourceName );
+            if ( entryRead._bValid == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a material index line is not <Material asset shader defines>", sourceName } );
-            MaterialTagEntry entry{ string{ line.getAttributeText( Internal::kAssetAttribute ) }, string{ line.getAttributeText( Internal::kShaderAttribute ) }, {} };
-            for ( const string_view define : StringUtil::split( line.getAttributeText( Internal::kDefineAttribute ), Internal::kDefineSeparator ) )
-            {
-                if ( define.empty() == false )
-                    entry._listDefine.emplace_back( define );
-            }
-            index._listEntry.push_back( std::move( entry ) );
+            index._listEntry.push_back( std::move( entryRead._value ) );
         }
         vector<MaterialTagEntry> listSorted = index._listEntry;
         Internal::sortByReference( listSorted );

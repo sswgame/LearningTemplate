@@ -92,8 +92,7 @@ SW_TEST_CASE( CharacterDataReaderTest, BadPropertiesCollectErrors )
     vector<hashed_string> listName;
     reader.readAttribute( root, "list", Requirement::Required, listName );
     SW_EXPECT_TRUE( listName.empty() );
-    const utf8* const arrKnown[] = { "f", "i", "b", "v", "list" };
-    reader.reportUnknownAttributes( root, arrKnown );
+    reader.reportUnexpectedAttributes( root );
     reader.reportUnknownElement( root );
     SW_EXPECT_FALSE( reader.finish() );
 }

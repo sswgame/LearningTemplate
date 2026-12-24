@@ -15,6 +15,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementRow.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 namespace sw
 {
@@ -22,8 +23,6 @@ namespace sw
     {
         struct AssetRedirectInternal
         {
-            static constexpr const utf8* kIdentityRedirectElement = "IdentityRedirect";
-
             /** @brief 표의 줄을 모으는 쪽입니다(원소 이름 표의 손 읽기). 틀린 줄은 `경로:줄:` 로 문맥에 적고 건너뛴다. */
             struct RowReader
             {
@@ -32,24 +31,43 @@ namespace sw
 
                 bool readIdentityRow( const XMLNode& node, ValidationContext& context )
                 {
-                    const optional<AssetGUID> from   = AssetGUID::tryParse( node.getAttributeText( "from" ) );
-                    const optional<AssetGUID> to     = AssetGUID::tryParse( node.getAttributeText( "to" ) );
-                    const bool                bBad   = from.has_value() == false || to.has_value() == false || *from == *to;
-                    const bool                bTwice = bBad == false && ContainerUtil::containsIf( _listRow, [&from]( const AssetIdentityRedirect& row )
-                                   { return row._from == *from; } );
+                    const PropertyReadResult<AssetIdentityRedirectDef> def = XMLFields::readProperties<AssetIdentityRedirectDef>( node, _source, context );
+                    if ( def._bValid == false )
+                        return false;
+                    const optional<AssetIdentityRedirect> redirect = def._value.parse();
+                    const bool                            bBad     = redirect.has_value() == false || redirect->_from == redirect->_to;
+                    const bool                            bTwice   = bBad == false && ContainerUtil::containsIf( _listRow, [&redirect]( const AssetIdentityRedirect& row )
+                                                 { return row._from == redirect->_from; } );
                     if ( bBad || bTwice )
                     {
                         StringBuilder<constant::buffer::kMax256> message;
-                        message.appendFormat( "<%# from='%#' to='%#'> needs two different GUIDs and one row per 'from'", kIdentityRedirectElement, node.getAttributeText( "from" ), node.getAttributeText( "to" ) );
+                        message.appendFormat( "<%# from='%#' to='%#'> needs two different GUIDs and one row per 'from'", AssetRedirect::kIdentityRedirectElement, def._value._from, def._value._to );
                         _source.addError( context, "AssetRedirect.IdentityRowInvalid", node, message.view() );
                         return false;
                     }
-                    _listRow.push_back( AssetIdentityRedirect{ *from, *to } );
+                    _listRow.push_back( *redirect );
                     return true;
                 }
             };
         };
     } // namespace
+
+    optional<AssetIdentityRedirect> AssetIdentityRedirectDef::parse() const
+    {
+        const optional<AssetGUID> from = AssetGUID::tryParse( _from );
+        const optional<AssetGUID> to   = AssetGUID::tryParse( _to );
+        if ( from.has_value() == false || to.has_value() == false )
+            return nullopt;
+        return AssetIdentityRedirect{ *from, *to };
+    }
+
+    AssetIdentityRedirectDef AssetIdentityRedirectDef::make( const AssetIdentityRedirect& redirect )
+    {
+        AssetIdentityRedirectDef def;
+        def._from = redirect._from.toString();
+        def._to   = redirect._to.toString();
+        return def;
+    }
 
     expected<vector<AssetIdentityRedirect>> AssetRedirect::parseIdentityRows( string_view text, string_view sourceName )
     {
@@ -69,7 +87,7 @@ namespace sw
         }
         using Element                          = XMLElementRow<Internal::RowReader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&Internal::RowReader::readIdentityRow>( Internal::kIdentityRedirectElement ),
+            Element::of<&Internal::RowReader::readIdentityRow>( kIdentityRedirectElement ),
         };
         Internal::RowReader reader{
             XMLSourceText{ sourceName, text },

@@ -22,6 +22,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/World/Character/CharacterDataReader.h"
@@ -55,6 +56,18 @@ namespace sw
         /** @brief 소켓 자리에 스폰할 프리팹입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). */
         PROPERTY( Required, Tooltip = "Prefab spawned at the socket" )
         AssetRef<PrefabAsset> _prefab{};
+    };
+
+    /** @brief 알림 항목 원소의 공통 칸입니다. 나머지 속성은 처리기가 선언한 인자(`getParams`)라 처리기마다 다릅니다. */
+    REFLECT()
+    struct AnimationNotifyEntryHead
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "name" )
+        hashed_string _notify{};
+        PROPERTY( Required, Name = "handler" )
+        hashed_string _handlerName{};
     };
 
     namespace
@@ -639,9 +652,13 @@ namespace sw
 
     void AnimationNotifyTable::readEntry( const XMLNode& node, const AnimationNotifyHandlerRegistrySubsystem& registry, CharacterDataReader& reader )
     {
+        // 모르는 이름은 아래에서 처리기 인자 선언과 대조하므로 칸 읽기는 모두 받는다
+        const PropertyReadResult<AnimationNotifyEntryHead> head =
+            XMLFields::readProperties<AnimationNotifyEntryHead>( node, reader.getIssues(), []( const utf8* )
+        { return true; } );
         AnimationNotifyEntry entry;
-        reader.readAttribute( node, "name", Requirement::Required, entry._notify );
-        reader.readAttribute( node, "handler", Requirement::Required, entry._handlerName );
+        entry._notify      = head._value._notify;
+        entry._handlerName = head._value._handlerName;
         if ( entry._notify.empty() || entry._handlerName.empty() )
             return;
         entry._pHandler = registry.findHandler( entry._handlerName );
@@ -655,7 +672,7 @@ namespace sw
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
             const utf8* pName      = attribute.getName();
-            const bool  bBaseField = XMLNode::isSameName( pName, "name" ) || XMLNode::isSameName( pName, "handler" );
+            const bool  bBaseField = XMLFields::isFieldName<AnimationNotifyEntryHead>( pName );
             if ( bBaseField == false && AnimationNotifyTableInternal::findParamDef( listDef, pName ) == nullptr )
             {
                 fixed_string<constant::buffer::kMax512> message;

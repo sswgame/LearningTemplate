@@ -47,6 +47,11 @@ namespace sw::editor
         /** @brief 마지막 프레임에 그린 마지막 루트의 오브젝트 id 입니다(없으면 0). */
         uint64 getLastDrawnRootID() const { return _lastDrawnRootID; }
 
+        /** @brief 이 창이 든 ViewModel 입니다(맥락 메뉴 · 단축키 명령이 창을 찾아 고친다). */
+        HierarchyViewModel& editViewModel() { return _viewModel; }
+        /** @brief 이 창이 든 ViewModel 입니다(감시 값이 읽는다). */
+        const HierarchyViewModel& getViewModel() const { return _viewModel; }
+
     protected:
         /** @brief Hierarchy UI를 그립니다. */
         void drawContent() override;
@@ -59,9 +64,9 @@ namespace sw::editor
         /** @brief 오브젝트 행 하나(눈 · 자물쇠 토글, 트리 노드, 배지, 이름 바꾸기, 맥락 메뉴, 끌어 놓기)를 그립니다. 돌려준 범위가 열린 노드의 깊이를 든다. */
         EditorTreeNodeScope drawObjectRow( const HierarchyRowEntry& entry );
         /** @brief 씬 컴포넌트 행 하나를 그립니다. 돌려준 범위가 열린 노드의 깊이를 든다. */
-        EditorTreeNodeScope drawSceneComponentRow( const HierarchyRowEntry& entry ) const;
+        EditorTreeNodeScope drawSceneComponentRow( const HierarchyRowEntry& entry );
         /** @brief 씬 컴포넌트가 아닌 컴포넌트 행 하나를 그립니다. */
-        void drawComponentRow( const HierarchyRowEntry& entry ) const;
+        void drawComponentRow( const HierarchyRowEntry& entry );
         /** @brief 이 행에서 이름을 바꾸는 입력 칸입니다. 엔터나 포커스를 잃으면 확정하고 Esc 는 취소합니다. */
         void drawInlineRename( const HierarchyRowEntry& entry );
         /** @brief 트리 아래 빈 영역의 드래그 앤 드롭 대상, 단축키, 우클릭 메뉴를 처리합니다. */
@@ -70,6 +75,7 @@ namespace sw::editor
         void handleHierarchyShortcuts();
 
     private:
+        HierarchyViewModel                      _viewModel;
         HierarchyViewState                      _state;              ///< 이번 프레임의 값(`HierarchyViewModel::gather` — 벡터 저장소를 재사용한다)
         vector<EditorTreeNodeScope>             _listOpenNode;       ///< `drawRows` 가 지금 연 트리 노드(깊이만큼, 프레임 사이에 저장 공간을 다시 쓴다). 빼면 그 노드가 닫힌다
         vector<string>                          _listTypeFilterName; ///< 형식 필터 메뉴의 종류(메뉴를 열 때 모은다)

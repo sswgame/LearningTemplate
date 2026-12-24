@@ -148,14 +148,8 @@ namespace sw
             return readProperties( node, &inoutDef, &current, *TDef::StaticType() );
         }
         bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
-        /** @brief 테이블에 없는 속성마다 오류를 남깁니다. */
-        template <size_t Count>
-        void reportUnknownAttributes( const XMLNode& node, const utf8* const ( &arrKnown )[Count] )
-        {
-            reportUnknownAttributes( node, arrKnown, Count );
-        }
         /** @brief 속성이 하나라도 있으면 오류를 남깁니다(속성이 없어야 하는 원소, 예를 들어 루트). */
-        void reportUnexpectedAttributes( const XMLNode& node ) { reportUnknownAttributes( node, nullptr, 0 ); }
+        void reportUnexpectedAttributes( const XMLNode& node );
         /** @brief 모르는 자식 원소 하나를 오류로 남깁니다. */
         void reportUnknownElement( const XMLNode& node );
 
@@ -194,7 +188,6 @@ namespace sw
         [[nodiscard]] static bool readDocument( const CharacterDataSource& source, const utf8* pRootName, const void* pRead, RootReadFunction pfnRead );
         /** @brief @p source 를 열어 루트 원소를 찾습니다. 실패하면 이유를 오류로 남기고 false 입니다. */
         [[nodiscard]] bool openRoot( XMLDocument& outDocument, const CharacterDataSource& source, const utf8* pRootName, XMLNode& outRoot );
-        void               reportUnknownAttributes( const XMLNode& node, const utf8* const* ppKnown, size_t knownCount );
         /** @brief 루트 찾기 결과가 실패면 이유를 오류로 남깁니다. 찾았으면 true 입니다. */
         bool reportRootStatus( const XMLDocument& document, XMLRootStatus status, const utf8* pRootName );
 

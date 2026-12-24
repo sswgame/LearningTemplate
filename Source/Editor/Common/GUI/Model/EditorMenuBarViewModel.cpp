@@ -9,7 +9,6 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorLayoutStore.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
@@ -27,11 +26,6 @@ namespace sw::editor
             static constexpr Duration kFailedToast    = Duration::fromSeconds( 6 ); ///< 빌드 실패 알림은 더 오래 둔다(이유를 읽을 시간)
         };
     } // namespace
-
-    EditorMenuBarUIState& EditorMenuBarViewModel::editUIState()
-    {
-        return getEditorState<EditorMenuBarUIState>();
-    }
 
     void EditorMenuBarViewModel::requestOpenDocumentPanel( const EditorAssetType& kind )
     {
@@ -79,9 +73,9 @@ namespace sw::editor
         return findSubsystem<IModuleCompiler>(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다)
     }
 
-    void EditorMenuBarViewModel::notifyLiveCodingResult( IModuleCompiler& compiler )
+    void EditorMenuBarViewModel::notifyLiveCodingResult( EditorMenuBarUIState& uiState, IModuleCompiler& compiler )
     {
-        BuildState& lastObservedState = editUIState()._lastObservedBuildState;
+        BuildState& lastObservedState = uiState._lastObservedBuildState;
 
         const bool       bCompiling = compiler.isCompiling();
         const BuildState state      = compiler.getBuildState();

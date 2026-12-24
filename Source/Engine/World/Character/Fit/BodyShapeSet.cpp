@@ -21,8 +21,6 @@ namespace sw
     {
         struct BodyShapeInternal
         {
-            static constexpr const utf8* kArrUnsupportedAttribute[] = { "name" };
-
             /** @brief 축 값 @p axisValue 의 한쪽 끝 가중치(0..1)입니다. 0 이 기본 체형이고 양쪽은 max, 음쪽은 min 에서 1 이며 응답 곡선(`_response` 지수)을 지난다. */
             static float32 computeSideWeight( const BodyShapeAxis& axis, float32 axisValue )
             {
@@ -190,11 +188,7 @@ namespace sw
         {
             if ( axisNode.isNamed( "Unsupported" ) )
             {
-                hashed_string name;
-                reader.reportUnknownAttributes( axisNode, BodyShapeInternal::kArrUnsupportedAttribute );
-                const utf8* pName = axisNode.findAttribute( "name" );
-                if ( pName != nullptr && pName[0] != '\0' )
-                    name = hashed_string( pName );
+                const hashed_string name = reader.readProperties<BodyShapeUnsupportedDef>( axisNode )._value._name;
                 if ( name.empty() || VectorUtil::addUnique( _listUnsupported, name ) == false )
                     reader.addError( "Character.BodyUnsupportedInvalid", axisNode, "needs a unique non-empty 'name'" );
                 continue;

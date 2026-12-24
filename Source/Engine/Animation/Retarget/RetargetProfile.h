@@ -39,7 +39,7 @@ namespace sw
     /**
      * @brief 사슬 하나의 쌍입니다. 본 수가 달라도 됩니다. 대상 본마다 사슬 길이 비율로 원본 본을 고릅니다.
      * @details `_bIKGoal` 이면 회전을 옮긴 뒤 끝을 원본 끝 위치(골반 높이 비로 바꾼 값)로 IK 해서, 발이 미끄러지지 않고 디디게 한다.
-     *          PROPERTY 칸은 `<chains><item name ik_goal>` 의 키다. 본 목록(`source` · `target`)은 이름 목록이라 손으로 푼다.
+     *          PROPERTY 칸은 `<chains><item name ik_goal>` 의 키다. 본 목록(`source` · `target`)은 자식 요소의 이름 목록이다(`RigXMLReader::readNameList`).
      */
     REFLECT()
     struct SW_API RetargetChain
@@ -47,8 +47,10 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "name", Required )
-        hashed_string         _name{};
+        hashed_string _name{};
+        PROPERTY( HandRead, Name = "source" )
         vector<hashed_string> _listSourceBone{};
+        PROPERTY( HandRead, Name = "target" )
         vector<hashed_string> _listTargetBone{};
         PROPERTY( Name = "ik_goal" )
         bool _bIKGoal{ false };
@@ -89,7 +91,7 @@ namespace sw
         EulerAngles _rotation{}; ///< 파일 글은 도다(`<target_pose><item bone rotation>`)
     };
 
-    /** @brief 파일 루트(`<RetargetProfile …>`)의 칸입니다. 루트 · 골반 짝과 목록은 자식 요소라 손으로 푼다. */
+    /** @brief 파일 루트(`<RetargetProfile …>`)의 칸입니다. 루트 · 골반 짝과 목록(`PROPERTY( HandRead )`)은 자식 요소라 `RetargetProfile::parseRoot` 가 풀고 `toXML` 이 쓴다. */
     REFLECT()
     struct SW_API RetargetProfileRootParams
     {
@@ -105,6 +107,16 @@ namespace sw
         uint8 _bMapSameNames : 1;
         PROPERTY( Name = "height_ratio", Min = 0.0001, Units = ratio ) ///< 적지 않으면 0(골반 높이 비를 계산한다) — 적으면 양수여야 한다
         float32 _heightRatio{ 0.0f };
+        PROPERTY( HandRead, Name = "root" )
+        RetargetBonePair _root{};
+        PROPERTY( HandRead, Name = "pelvis" )
+        RetargetBonePair _pelvis{};
+        PROPERTY( HandRead, Name = "chains" )
+        vector<RetargetChain> _listChain{};
+        PROPERTY( HandRead, Name = "bone_map" )
+        vector<RetargetBonePair> _listBonePair{};
+        PROPERTY( HandRead, Name = "target_pose" )
+        vector<RetargetPoseBone> _listTargetPose{};
 
         RetargetProfileRootParams(); // `Skeleton` 이 완전한 .cpp 에서 짓는다
     };

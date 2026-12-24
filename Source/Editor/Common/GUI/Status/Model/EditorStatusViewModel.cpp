@@ -12,9 +12,9 @@
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Commands/Scene/EditorLightProbeBakeSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorReflectionProbeBakeSubsystem.h"
+#include "Editor/Common/GUI/Model/EditorMainFrameSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
 namespace sw::editor
@@ -23,20 +23,6 @@ namespace sw::editor
     {
         struct EditorStatusViewModelInternal
         {
-            /** @brief 셰이더 재컴파일 알림이 본 묶음 수와 지금 띄운 파일입니다. 에디터 범위의 상태 저장소가 소유한다. */
-            struct ShaderReloadNotificationState
-            {
-                uint32         _seenPassCount{ 0 };
-                vector<string> _listShownPath;
-            };
-
-            /** @brief 덮어쓰기 확인 창의 줄과 그 줄을 지은 질문 목록의 세대입니다. 에디터 범위의 상태 저장소가 소유한다. */
-            struct OverwriteRowCache
-            {
-                uint64                          _generation{ 0 };
-                vector<EditorAssetOverwriteRow> _listRow;
-            };
-
             static ShaderRecompiler* findShaderRecompiler()
             {
                 const ShaderHotReloadSubsystem* const pShaderHotReload = findSubsystem<ShaderHotReloadSubsystem>();
@@ -78,20 +64,20 @@ namespace sw::editor
     const vector<EditorAssetOverwriteRow>& EditorStatusViewModel::gatherAssetOverwrite()
     {
         // 확인 창이 떠 있는 동안 프레임마다 불린다 — 질문 목록이 바뀐 때(더하기 · 답)만 줄의 글을 다시 짓는다.
-        const AssetHotReloadSubsystem&                    hotReload = getSubsystem<AssetHotReloadSubsystem>();
-        EditorStatusViewModelInternal::OverwriteRowCache& cache     = getEditorState<EditorStatusViewModelInternal::OverwriteRowCache>();
-        if ( cache._generation == hotReload.getOverwriteQuestionGeneration() )
-            return cache._listRow;
-        cache._generation = hotReload.getOverwriteQuestionGeneration();
-        cache._listRow.clear();
+        const AssetHotReloadSubsystem& hotReload = getSubsystem<AssetHotReloadSubsystem>();
+        EditorStatusCache&             cache     = getSubsystem<EditorMainFrameSubsystem>().getStatusCache();
+        if ( cache._overwriteGeneration == hotReload.getOverwriteQuestionGeneration() )
+            return cache._listOverwriteRow;
+        cache._overwriteGeneration = hotReload.getOverwriteQuestionGeneration();
+        cache._listOverwriteRow.clear();
         for ( const AssetHotReloadSubsystem::OverwriteQuestion& question : hotReload.getOverwriteQuestionList() )
         {
             for ( const AbsolutePath& target : question._listTarget )
             {
-                cache._listRow.push_back( EditorAssetOverwriteRow{ question._item._relativePath, target.str() } );
+                cache._listOverwriteRow.push_back( EditorAssetOverwriteRow{ question._item._relativePath, target.str() } );
             }
         }
-        return cache._listRow;
+        return cache._listOverwriteRow;
     }
 
     void EditorStatusViewModel::answerAssetOverwrite( bool bOverwrite )
@@ -140,16 +126,16 @@ namespace sw::editor
         const ShaderRecompiler* const pRecompiler = Internal::findShaderRecompiler();
         if ( pRecompiler == nullptr || getSubsystem<CommandLine>().isAutomatedRun() )
             return;
-        Internal::ShaderReloadNotificationState& state     = getEditorState<Internal::ShaderReloadNotificationState>();
-        const uint32                             passCount = pRecompiler->getCompletedPassCount();
-        if ( passCount == state._seenPassCount )
+        EditorStatusCache& cache     = getSubsystem<EditorMainFrameSubsystem>().getStatusCache();
+        const uint32       passCount = pRecompiler->getCompletedPassCount();
+        if ( passCount == cache._seenShaderPassCount )
             return;
-        state._seenPassCount = passCount;
+        cache._seenShaderPassCount = passCount;
 
         // 묶음은 이 실행에서 컴파일한 셰이더를 모두 돈다. 이번 실패 목록에 없는 파일은 고쳐졌으니 그 알림을 닫는다.
         const vector<ShaderReloadFailure> listFailure   = pRecompiler->copyLastFailures();
         EditorNotificationSubsystem&      notifications = getSubsystem<EditorNotificationSubsystem>();
-        for ( const string& shownPath : state._listShownPath )
+        for ( const string& shownPath : cache._listShownShaderPath )
         {
             bool bStillFailing = false;
             for ( const ShaderReloadFailure& failure : listFailure )
@@ -159,7 +145,7 @@ namespace sw::editor
             if ( bStillFailing == false )
                 notifications.dismiss( Internal::makeShaderKey( shownPath ) );
         }
-        state._listShownPath.clear();
+        cache._listShownShaderPath.clear();
         for ( const ShaderReloadFailure& failure : listFailure )
         {
             const string_view      message = clipToastError( failure._errorMessage );
@@ -168,7 +154,7 @@ namespace sw::editor
             desc._key            = key;
             desc._bReloadShaders = true;
             notifications.push( desc );
-            state._listShownPath.push_back( failure._path );
+            cache._listShownShaderPath.push_back( failure._path );
         }
     }
 

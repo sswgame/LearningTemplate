@@ -25,13 +25,13 @@
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Asset/EditorAssetWriteAccess.h"
 #include "Editor/Common/Asset/EditorFileTransaction.h"
+#include "Editor/Common/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
@@ -52,29 +52,21 @@ namespace sw::editor
     {
         struct EditorAssetFileCommandsInternal
         {
-            /** @brief 탐색기 명령의 기록입니다. 에디터 범위의 상태 저장소가 소유한다. */
-            struct ExplorerState
-            {
-                bool   _bDryRun{ false };
-                uint32 _launchCount{ 0 };
-                string _lastCommand;
-            };
-
             [[nodiscard]] static bool tryGetExplorerLaunchCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ExplorerState* pState = findEditorState<ExplorerState>();
-                if ( pState == nullptr )
+                EditorAssetSubsystem* const pAssets = editor::findSubsystem<EditorAssetSubsystem>();
+                if ( pAssets == nullptr )
                     return false;
-                outValue = static_cast<float64>( pState->_launchCount );
+                outValue = static_cast<float64>( pAssets->getExplorerRecord()._launchCount );
                 return true;
             }
 
             [[nodiscard]] static bool tryGetExplorerCommandWellFormed( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ExplorerState* pState = findEditorState<ExplorerState>();
-                if ( pState == nullptr )
+                EditorAssetSubsystem* const pAssets = editor::findSubsystem<EditorAssetSubsystem>();
+                if ( pAssets == nullptr )
                     return false;
-                const string_view command{ pState->_lastCommand };
+                const string_view command{ pAssets->getExplorerRecord()._lastCommand };
 #if defined( SW_PLATFORM_WINDOWS )
                 constexpr string_view kPrefix = "explorer.exe /select,\"";
                 // 경로 부분에 슬래시가 남으면 explorer 가 선택하지 않고 내 문서를 연다(`makeFileExplorerCommand` 의 함정).
@@ -90,12 +82,12 @@ namespace sw::editor
 
             static DevCommandResult runExplorerDryRun( const vector<string>& listArgument )
             {
-                bool           bDryRun       = false;
-                const bool     bReadArgument = StringUtil::tryParseBool( listArgument[0], bDryRun );
-                ExplorerState* pState        = findEditorState<ExplorerState>();
-                if ( bReadArgument == false || pState == nullptr )
+                bool                        bDryRun       = false;
+                const bool                  bReadArgument = StringUtil::tryParseBool( listArgument[0], bDryRun );
+                EditorAssetSubsystem* const pAssets       = editor::findSubsystem<EditorAssetSubsystem>();
+                if ( bReadArgument == false || pAssets == nullptr )
                     return DevCommandFailure::invalidArguments();
-                pState->_bDryRun = bDryRun;
+                pAssets->getExplorerRecord()._bDryRun = bDryRun;
                 return DevCommandReply::okFormat( "explorer dry run %#", listArgument[0] );
             }
 
@@ -1034,10 +1026,10 @@ namespace sw::editor
         if ( command.empty() )
             return false;
 
-        EditorAssetFileCommandsInternal::ExplorerState& state = getEditorState<EditorAssetFileCommandsInternal::ExplorerState>();
-        ++state._launchCount;
-        state._lastCommand = command;
-        if ( state._bDryRun )
+        EditorExplorerRecord& record = editor::getSubsystem<EditorAssetSubsystem>().getExplorerRecord();
+        ++record._launchCount;
+        record._lastCommand = command;
+        if ( record._bDryRun )
             return true;
         // 기다리지 않는다(Windows 는 셸 API, 리눅스는 분리 실행한 xdg-open). 알 수 있는 실패는 "열지 못했다" 뿐이다. `command` 는 기록 · 단언용 글이고 실행하지 않는다.
         if ( Process::showInFileManager( PathText::normalizeSeparators( absolutePath ) ) == false )

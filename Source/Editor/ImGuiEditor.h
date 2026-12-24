@@ -9,8 +9,11 @@
 
 #include "Editor/Common/Backend/DrawSnapshotHandoff.h"
 #include "Editor/Common/Backend/EditorDrawDataSnapshot.h"
+#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
+#include "Editor/Common/GUI/Panel/EditorPanelDump.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
+#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 struct ImDrawData;
 
@@ -180,6 +183,10 @@ namespace sw::editor
         uint32       _renderSlot;
         Subscription _closeQuery; ///< 창의 닫기 확인 칸 구독(단계 `WindowCloseQuery`)
         Subscription _fileDrop;   ///< 창의 OS 파일 끌어 놓기 칸 구독(단계 `WindowCloseQuery`)
+
+        EditorRegistrationScopes<EditorGameStepRegistration>  _gameStepScopes;  ///< 게임 단계 줄별 계측 구간(게임 스레드)
+        EditorRegistrationScopes<EditorFrameStepRegistration> _frameStepScopes; ///< UI 단계 줄별 계측 구간(UI 스레드)
+        EditorPanelDump                                       _panelDump;
 
         uint8 _bInitialized : 1;
         /// @brief 호스트가 앱 종료를 알렸다(`requestBackgroundStop` — 종료 앞에서만 온다). 리로드 · 백엔드 교체와 편집기 종료를 가른다(자동 저장 세션 폴더는 종료 때만 지운다).

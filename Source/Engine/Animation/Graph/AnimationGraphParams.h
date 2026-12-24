@@ -57,28 +57,18 @@ namespace sw
         float32 _value{ 0.0f };
     };
 
-    /** @brief `<node>` 입니다. */
+    /** @brief `<blend_space><samples><sample>` 입니다. 적지 않은 축은 0 이다. */
     REFLECT()
-    struct SW_API AnimationGraphNodeParams
+    struct SW_API AnimationGraphSampleParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Min = 1 )
-        uint32 _id{ 0 };
+        PROPERTY( Required )
+        hashed_string _clip{};
         PROPERTY()
-        string _name{};
+        float32 _x{ 0.0f };
         PROPERTY()
-        float32 _x{ 40.0f };
-        PROPERTY()
-        float32 _y{ 40.0f };
-        PROPERTY( Name = "sync_group" )
-        hashed_string _syncGroup{};
-        /** @brief 블렌드 스페이스 상태가 모든 표본을 섞는 가장 높은 LOD 등급입니다. 넘으면 가장 무거운 표본 하나로 접는다(비면 항상 섞는다, 블렌드 스페이스 상태만). */
-        PROPERTY( Name = "max_lod", Min = 0 )
-        optional<int32> _maxLod{};
-        /** @brief 적었을 때만 클립의 반복 설정을 덮는다(`AnimationGraphNode::_loopMode`). PingPong 은 로드가 거절한다. */
-        PROPERTY()
-        optional<LoopMode> _loopMode{};
+        float32 _y{ 0.0f };
     };
 
     /**
@@ -105,20 +95,36 @@ namespace sw
         float32 _maxY{ 0.0f };
         PROPERTY()
         AnimationBlendSpaceNotifyMode _notify{ AnimationBlendSpaceNotifyMode::All };
+        PROPERTY( HandRead, Name = "samples" )
+        vector<AnimationGraphSampleParams> _listSample{};
     };
 
-    /** @brief `<blend_space><samples><sample>` 입니다. 적지 않은 축은 0 이다. */
+    /** @brief `<node>` 입니다. */
     REFLECT()
-    struct SW_API AnimationGraphSampleParams
+    struct SW_API AnimationGraphNodeParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _clip{};
+        PROPERTY( Required, Min = 1 )
+        uint32 _id{ 0 };
         PROPERTY()
-        float32 _x{ 0.0f };
+        string _name{};
         PROPERTY()
-        float32 _y{ 0.0f };
+        float32 _x{ 40.0f };
+        PROPERTY()
+        float32 _y{ 40.0f };
+        PROPERTY( Name = "sync_group" )
+        hashed_string _syncGroup{};
+        /** @brief 블렌드 스페이스 상태가 모든 표본을 섞는 가장 높은 LOD 등급입니다. 넘으면 가장 무거운 표본 하나로 접는다(비면 항상 섞는다, 블렌드 스페이스 상태만). */
+        PROPERTY( Name = "max_lod", Min = 0 )
+        optional<int32> _maxLod{};
+        /** @brief 적었을 때만 클립의 반복 설정을 덮는다(`AnimationGraphNode::_loopMode`). PingPong 은 로드가 거절한다. */
+        PROPERTY()
+        optional<LoopMode> _loopMode{};
+        PROPERTY( HandRead, Name = "blend_space" )
+        AnimationGraphBlendSpaceParams _blendSpace{};
+        PROPERTY( HandRead, Name = "pose_node" )
+        AnimationGraphPoseNodeDef _poseNode{};
     };
 
     /** @brief `<link><condition>` 입니다. */
@@ -145,9 +151,21 @@ namespace sw
         hashed_string _param{};
     };
 
-    /** @brief `<bone_masks><bone_mask>` 입니다. 본문은 프리셋 파일(`file`)이나 바로 적은 자식(`<roots>` · `<bones>` — `AnimationBoneMaskDef::parseObject`) 중 하나다. */
+    /** @brief `<link>` 의 자식 원소 이름입니다. 둘 중 하나만 적는다 — `AnimationGraphAsset` 이 읽어 `AnimationGraphLink` 의 조건 칸으로 옮긴다. */
     REFLECT()
-    struct SW_API AnimationGraphBoneMaskParams
+    struct SW_API AnimationGraphLinkShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead )
+        AnimationGraphConditionParams _condition{};
+        PROPERTY( HandRead )
+        AnimationGraphTriggerParams _trigger{};
+    };
+
+    /** @brief `<bone_masks><bone_mask>` 입니다. 본문은 프리셋 파일(`file`)이나 바로 적은 자식(기반의 `<roots>` · `<bones>` — `AnimationBoneMaskDef::parseObject`) 중 하나다. */
+    REFLECT()
+    struct SW_API AnimationGraphBoneMaskParams : public AnimationBoneMaskFileShape
     {
         REFLECT_BODY();
 
@@ -167,5 +185,31 @@ namespace sw
         hashed_string _bone{};
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _weight{ 0.0f };
+    };
+
+    /** @brief 목록 원소 안에 되풀이하는 줄 원소의 이름입니다(`<nodes>` 의 `<node>` …). 목록마다 그 이름의 줄만 받는다 — 값은 줄 형식(위 구조체)으로 읽고 이 칸은 비어 있다. */
+    REFLECT()
+    struct SW_API AnimationGraphRowShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead )
+        vector<AnimationGraphParameterParams> _parameter{};
+        PROPERTY( HandRead )
+        vector<AnimationGraphNodeParams> _node{};
+        PROPERTY( HandRead )
+        vector<AnimationGraphSampleParams> _sample{};
+        PROPERTY( HandRead )
+        vector<AnimationMontageSection> _section{};
+        PROPERTY( HandRead )
+        vector<AnimationGraphLink> _link{};
+        PROPERTY( HandRead )
+        vector<GraphCommentBox> _comment{};
+        PROPERTY( HandRead, Name = "bone_mask" )
+        vector<AnimationGraphBoneMaskParams> _boneMask{};
+        PROPERTY( HandRead )
+        vector<AnimationGraphLayerDef> _layer{};
+        PROPERTY( HandRead )
+        vector<AnimationBoneMaskEntryParams> _entry{}; ///< `<roots>` · `<bones>` 의 줄
     };
 } // namespace sw

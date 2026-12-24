@@ -204,16 +204,16 @@ namespace sw
                     bOk                      = bOptionOk && bOk;
                     outDef._listOption.push_back( std::move( option ) );
                 }
-                bOk = parseTarget( node.getAttributeText( "target" ), outDef, context ) && bOk;
+                bOk = parseTarget( node.getAttributeText( XMLFields::getFieldAttributeName( outDef, outDef._targetName ).c_str() ), outDef, context ) && bOk;
                 if ( outDef._type == UserSettingKind::KeyBinding && outDef._targetKind == UserSettingTargetKind::None )
                 {
                     outDef._targetKind = UserSettingTargetKind::Handler;
                     outDef._targetName = hashed_string( kKeyBindingHandler );
                 }
-                bOk = parseConditions( node.getAttributeText( "enabledWhen" ), outDef, context ) && bOk;
-                bOk = parsePlatforms( node.getAttributeText( "platforms" ), outDef._platformMask, context, outDef._id ) && bOk;
+                bOk = parseConditions( node.getAttributeText( XMLFields::getFieldAttributeName( outDef, outDef._listEnabledCondition ).c_str() ), outDef, context ) && bOk;
+                bOk = parsePlatforms( node.getAttributeText( XMLFields::getFieldAttributeName( outDef, outDef._platformMask ).c_str() ), outDef._platformMask, context, outDef._id ) && bOk;
                 // 숫자 설정의 범위는 필수다. 빠지면 칸 기본값 [0, 0] 이 되어 어떤 값이든 0 으로 접히고, `min <= max` 검사는 그것을 걸러 내지 못한다.
-                const bool bMissingRange = UserSettingsSchema::getTypeTraits( outDef._type )._bNumeric && ( node.hasAttribute( "min" ) == false || node.hasAttribute( "max" ) == false );
+                const bool bMissingRange = UserSettingsSchema::getTypeTraits( outDef._type )._bNumeric && ( XMLFields::findFieldText( node, outDef, outDef._minValue ) == nullptr || XMLFields::findFieldText( node, outDef, outDef._maxValue ) == nullptr );
                 if ( bMissingRange )
                 {
                     context.addError( "UserSettingsSchema.NumericSettingNeedsRange", "numeric setting '%#' needs both min and max", outDef._id.c_str() );
@@ -625,8 +625,8 @@ namespace sw
                 auto [def, bDefOk]              = Internal::readElement<UserSettingOverrideDef>( child, context, nullptr );
                 bOk                             = bDefOk && bOk;
                 const UserSettingDef* pDef      = findSetting( def._settingID );
-                const bool            bMin      = child.hasAttribute( "min" );
-                const bool            bMax      = child.hasAttribute( "max" );
+                const bool            bMin      = XMLFields::findFieldText( child, def, def._minValue ) != nullptr;
+                const bool            bMax      = XMLFields::findFieldText( child, def, def._maxValue ) != nullptr;
                 const bool            bBadRange = pDef != nullptr && ( bMin != bMax || ( bMin && getTypeTraits( pDef->_type )._bNumeric == false ) );
                 if ( pDef == nullptr )
                 {

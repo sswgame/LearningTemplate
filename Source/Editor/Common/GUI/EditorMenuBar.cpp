@@ -8,6 +8,7 @@
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
+#include "Editor/Common/GUI/Model/EditorMainFrameSubsystem.h"
 #include "Editor/Common/GUI/Model/EditorMenuBarViewModel.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -36,7 +37,7 @@ namespace sw::editor
 {
     constexpr float32 kBuiltDurationUnitsPerSec = 10.0f; ///< 빌드 시간 글은 소수 1 자리라 0.1 초 단위가 같으면 글도 같다(캐시 키)
 
-    void EditorMenuBar::draw( EditorDockLayout& dockLayout )
+    void EditorMenuBar::draw( EditorDockLayout& dockLayout, EditorMenuBarUIState& uiState )
     {
         const EditorMenuScope menuBar = EditorWidgets::beginMainMenuBar();
         if ( menuBar.isOpen() == false )
@@ -45,8 +46,8 @@ namespace sw::editor
         // File · Edit · Build 는 커맨드 테이블의 메뉴 경로 · 순서 칸에서 나온다(`EditorCommandGUI.cpp`).
         EditorCommandGUI::drawMainMenus();
         drawAssetsMenu();
-        drawPanelMenu( dockLayout );
-        drawStatusArea();
+        drawPanelMenu( dockLayout, uiState );
+        drawStatusArea( uiState );
     }
 
     void EditorMenuBar::drawAssetsMenu()
@@ -61,7 +62,7 @@ namespace sw::editor
         }
     }
 
-    void EditorMenuBar::drawPanelMenu( EditorDockLayout& dockLayout )
+    void EditorMenuBar::drawPanelMenu( EditorDockLayout& dockLayout, EditorMenuBarUIState& uiState )
     {
         if ( const EditorMenuScope menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
         {
@@ -86,18 +87,17 @@ namespace sw::editor
             if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "ResetDefaultLayout" ), "Reset Default Layout" ) } ) )
                 dockLayout.requestResetDefault();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ResetLayout" ) );
-            drawNamedLayoutMenu( dockLayout );
+            drawNamedLayoutMenu( dockLayout, uiState );
         }
     }
 
-    void EditorMenuBar::drawNamedLayoutMenu( EditorDockLayout& dockLayout )
+    void EditorMenuBar::drawNamedLayoutMenu( EditorDockLayout& dockLayout, EditorMenuBarUIState& uiState )
     {
         const EditorMenuScope menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Layouts" ), "Layouts" ) );
         if ( menu.isOpen() == false )
             return;
 
-        EditorMenuBarUIState& uiState    = EditorMenuBarViewModel::editUIState();
-        string&               layoutName = uiState._layoutName;
+        string& layoutName = uiState._layoutName;
         ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldWideEm" ) ) );
         const bool bEnter = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##LayoutName" ), SW_LOCKEY( "EdCommon", "LayoutNameHint" ), layoutName, ImGuiInputTextFlags_EnterReturnsTrue );
         ImGui::SameLine();
@@ -133,28 +133,28 @@ namespace sw::editor
         }
     }
 
-    void EditorMenuBar::drawStatusArea()
+    void EditorMenuBar::drawStatusArea( EditorMenuBarUIState& uiState )
     {
         IModuleCompiler* pCompiler = EditorMenuBarViewModel::findModuleCompiler(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다)
         if ( pCompiler != nullptr )
-            EditorMenuBarViewModel::notifyLiveCodingResult( *pCompiler );
+            EditorMenuBarViewModel::notifyLiveCodingResult( uiState, *pCompiler );
 
         // 상태 영역은 지난 프레임에 측정한 너비로 오른쪽 끝에 붙인다. 메뉴와 겹칠 위치면 이번 프레임은 그리지 않는다 — 창을 줄여도 메뉴가
         // 가려지지 않고, 넓히면 다시 나온다. 첫 프레임은 너비를 모르므로 오른쪽 끝에서 그려 측정한다.
         const float32 menuEndX     = ImGui::GetCursorPosX();
-        const float32 statusStartX = ImGui::GetWindowWidth() - EditorMenuBarViewModel::editUIState()._statusAreaWidth - ImGui::GetStyle().WindowPadding.x;
+        const float32 statusStartX = ImGui::GetWindowWidth() - uiState._statusAreaWidth - ImGui::GetStyle().WindowPadding.x;
         if ( statusStartX < menuEndX )
             return;
 
         ImGui::SameLine( statusStartX );
         {
             const EditorChromeScope groupScope = EditorChrome::beginGroup();
-            drawStatusContent( pCompiler );
+            drawStatusContent( uiState, pCompiler );
         }
-        EditorMenuBarViewModel::editUIState()._statusAreaWidth = ImGui::GetItemRectSize().x;
+        uiState._statusAreaWidth = ImGui::GetItemRectSize().x;
     }
 
-    void EditorMenuBar::drawStatusContent( IModuleCompiler* pCompiler )
+    void EditorMenuBar::drawStatusContent( EditorMenuBarUIState& uiState, IModuleCompiler* pCompiler )
     {
         if ( pCompiler != nullptr )
         {
@@ -195,7 +195,7 @@ namespace sw::editor
                         { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Success" ) }
                     };
                     const int64 durationUnits = MathUtil::roundToInt<int64>( pCompiler->getLastDurationSec() * kBuiltDurationUnitsPerSec );
-                    ImGui::TextUnformatted( EditorMenuBarViewModel::editUIState()._builtText.acquire( durationUnits, [durationUnits]
+                    ImGui::TextUnformatted( uiState._builtText.acquire( durationUnits, [durationUnits]
                     { return SW_LOCKEYFORMAT( "EdFormat", "BuiltS", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Success" ) ).addDecimal( "lastDurationSec", static_cast<float64>( durationUnits ) / kBuiltDurationUnitsPerSec, 1 ) ); } )
                                                 .c_str() );
                 }
@@ -208,7 +208,7 @@ namespace sw::editor
             }
             else
             {
-                ImGui::TextDisabled( "%s", EditorMenuBarViewModel::editUIState()._readyText.acquire( 0, []
+                ImGui::TextDisabled( "%s", uiState._readyText.acquire( 0, []
                 { return SW_LOCKEYFORMAT( "EdFormat", "Ready", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Check" ) ) ); } )
                                                .c_str() );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "BuildReady" ) );
@@ -229,7 +229,7 @@ namespace sw::editor
         const int64                            fps      = MathUtil::roundToInt<int64>( ImGui::GetIO().Framerate ); // 소수 0 자리로 보이는 값이라 반올림한 FPS 가 같으면 글도 같다
         fixed_string<constant::buffer::kMax64> backendName;
         backendName.assignTruncated( pBackend );
-        ImGui::TextDisabled( "%s", EditorMenuBarViewModel::editUIState()._rhiText.acquire( { backendName, fps }, [pBackend, fps]
+        ImGui::TextDisabled( "%s", uiState._rhiText.acquire( { backendName, fps }, [pBackend, fps]
         { return SW_LOCKEYFORMAT( "EdFormat", "RHI", TextArgumentList().addText( "backend", pBackend ).addDecimal( "framerate", static_cast<float64>( fps ), 0 ) ); } )
                                        .c_str() );
         if ( ImGui::IsItemHovered() )
@@ -244,20 +244,15 @@ namespace sw::editor
         }
     }
 
-    void EditorMenuBar::drawThemeDialog()
+    void EditorMenuBar::drawThemeDialog( EditorMenuBarUIState& uiState )
     {
-        if ( EditorMenuBarViewModel::editUIState()._bShowThemePreferences )
-            EditorThemeUtil::drawThemePreferencesDialog( &EditorMenuBarViewModel::editUIState()._bShowThemePreferences );
+        if ( uiState._bShowThemePreferences )
+            EditorThemeUtil::drawThemePreferencesDialog( &uiState._bShowThemePreferences );
     }
 
     void EditorMenuBar::openThemeDialog()
     {
-        EditorMenuBarViewModel::editUIState()._bShowThemePreferences = true;
-    }
-
-    void EditorMenuBar::closeThemeDialog()
-    {
-        EditorMenuBarViewModel::editUIState()._bShowThemePreferences = false;
+        getInEditorScope<EditorMainFrameSubsystem>().getMenuBarState()._bShowThemePreferences = true;
     }
 
     void EditorMenuBar::processOpenPanelRequests()

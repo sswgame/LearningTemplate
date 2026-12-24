@@ -21,7 +21,6 @@
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
@@ -124,11 +123,6 @@ namespace sw::editor
         , _addComponentSearch{}
         , _bClickedThisFrame{ SW_FALSE }
     {
-    }
-
-    HierarchyViewModel& HierarchyViewModel::get()
-    {
-        return getEditorState<HierarchyViewModel>();
     }
 
     bool HierarchyViewModel::hasActiveScene()
@@ -587,7 +581,7 @@ namespace sw::editor
             HierarchyFilter::collectComponentTypeNames( *pManager, outListName );
     }
 
-    void HierarchyViewModel::collectSelectSameMenu( uint64 objectID, HierarchySelectSameMenu& outMenu ) const
+    void HierarchyViewModel::collectSelectSameMenu( uint64 objectID, HierarchySelectSameMenu& outMenu )
     {
         outMenu._listItem.clear();
         outMenu._typeCount       = 0;
@@ -642,22 +636,7 @@ namespace sw::editor
         return pFound != nullptr ? pFound->getObjectID() : 0;
     }
 
-    void HierarchyCommands::requestRename( const EditorCommandTarget& target )
-    {
-        const uint64 objectID = findTargetObjectID( target );
-        if ( objectID != 0 )
-            HierarchyViewModel::get().requestRename( objectID );
-    }
-
-    void HierarchyCommands::toggleIsolateSelection( const EditorCommandTarget& /*target*/ )
-    {
-        HierarchyViewModel::get().toggleIsolateSelection();
-    }
-
-    SW_EDITOR_COMMAND( SceneViewIsolateSelection, "scene.view.isolateSelection", &HierarchyCommands::toggleIsolateSelection, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( SceneMoveSiblingUp, "scene.moveSiblingUp", &HierarchyViewModelInternal::runMoveUp, nullptr, Scene, nullptr );
     SW_EDITOR_COMMAND( SceneMoveSiblingDown, "scene.moveSiblingDown", &HierarchyViewModelInternal::runMoveDown, nullptr, Scene, nullptr );
     SW_EDITOR_COMMAND( SceneCreateFolder, "scene.createFolder", &HierarchyViewModelInternal::runCreateFolder, nullptr, Scene, nullptr );
-    // 계층 창의 오브젝트 메뉴 항목 — 같은 종류(GameObject)의 메뉴라 씬 뷰에서 열어도 나온다(R5). 이름 칸을 열고 확정할 때 기록한다.
-    SW_EDITOR_COMMAND( ObjectRename, "scene.object.rename", &HierarchyCommands::requestRename, &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, nullptr );
 } // namespace sw::editor

@@ -12,7 +12,7 @@
 #include "Editor/Common/Commands/Scene/EditorBakeSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
 #include "Engine/World/Navigation/INavMesh.h"
@@ -20,6 +20,27 @@
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+namespace sw::editor
+{
+    /** @class EditorNavigationBakeSubsystem @brief 이 에디터 세션에서 `navigation.bake` 가 끝난 횟수(감시 값 `Editor.NavigationBakeCount`)의 주인입니다. */
+    class EditorNavigationBakeSubsystem final : public EditorSubsystem
+    {
+    public:
+        static constexpr int32 kSubsystemOrder = 9130; ///< 시나리오 기록(9120) 다음 — 서로 의존하지 않는다
+
+        SW_SUBSYSTEM_NAME( "EditorNavigationBakeSubsystem" );
+        void resetToFreshEditor() override { _runCount = 0; }
+
+        void   recordRun() { ++_runCount; }
+        uint32 getRunCount() const { return _runCount; }
+
+    private:
+        uint32 _runCount{ 0 };
+    };
+
+    SW_EDITOR_SUBSYSTEM( EditorNavigationBakeSubsystem, EditorNavigationBakeSubsystem::kSubsystemOrder );
+} // namespace sw::editor
 
 namespace sw::editor
 {
@@ -60,19 +81,13 @@ namespace sw::editor
                 return bakedCount;
             }
 
-            /** @brief 이 에디터 세션에서 `navigation.bake` 가 끝난 횟수(감시 값 `Editor.NavigationBakeCount`)의 상태입니다. 에디터 범위의 상태 저장소가 소유한다. */
-            struct BakeRunState
-            {
-                uint32 _count{ 0 };
-            };
-
             static void runBake()
             {
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return;
                 const uint32 bakedCount = bakeAll( *pManager );
-                ++getEditorState<BakeRunState>()._count;
+                editor::getSubsystem<EditorNavigationBakeSubsystem>().recordRun();
                 if ( bakedCount == 0 )
                 {
                     editor::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", "Nothing to bake - add a NavMeshSurface and geometry", NotificationKind::Warning } );
@@ -87,7 +102,10 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetBakeRunCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = static_cast<float64>( getEditorState<BakeRunState>()._count );
+                const EditorNavigationBakeSubsystem* const pBake = editor::findSubsystem<EditorNavigationBakeSubsystem>(); // 첫 에디터 프레임 앞에는 없다
+                if ( pBake == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pBake->getRunCount() );
                 return true;
             }
 

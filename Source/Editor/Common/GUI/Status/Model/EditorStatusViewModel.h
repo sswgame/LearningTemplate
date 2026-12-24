@@ -38,6 +38,15 @@ namespace sw::editor
         uint32  _total{ 0 };           ///< 모두 몇 개인지
         float32 _itemProgress{ 0.0f }; ///< 지금 항목의 진행(0..1, 라이트 프로브만)
     };
+
+    /** @brief 상태줄 · 알림이 프레임 사이에 기억하는 값입니다. `EditorMainFrameSubsystem` 이 든다. */
+    struct EditorStatusCache
+    {
+        uint64                          _overwriteGeneration{ 0 }; ///< `_listOverwriteRow` 를 지은 질문 목록의 세대
+        vector<EditorAssetOverwriteRow> _listOverwriteRow{};       ///< 덮어쓰기 확인 창의 줄
+        uint32                          _seenShaderPassCount{ 0 }; ///< 셰이더 재컴파일 알림이 본 묶음 수
+        vector<string>                  _listShownShaderPath{};    ///< 지금 알림을 띄운 셰이더 파일
+    };
 } // namespace sw::editor
 
 namespace sw::editor

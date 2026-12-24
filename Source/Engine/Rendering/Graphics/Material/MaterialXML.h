@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"
@@ -65,20 +66,30 @@ namespace sw
         uint8 _bHidden : 1;
         PROPERTY( Name = "bAdvanced" )
         uint8 _bAdvanced : 1;
+        PROPERTY( HandRead, ExternalKey = "_enumEntries" )
+        vector<MaterialEnumEntry> _listEnumEntry{};
 
         MaterialPropertyParams(); // 텍스처 · 묶음이 완전한 자리(.cpp)에서 짓는다
     };
 
-    /** @brief 열거 프로퍼티의 항목 하나(`<_enumEntries><item name value/>`)입니다. */
+    /** @brief 순열(`<_permutations quality shaderLOD usage>`)의 칸입니다. 목록은 자식 원소라 손으로 푼다. */
     REFLECT()
-    struct SW_API MaterialEnumEntryParams
+    struct SW_API MaterialPermutationParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        string _name{};
         PROPERTY()
-        uint32 _value{ 0 };
+        MaterialQualityLevel _quality{ MaterialPermutationDef{}._quality };
+        PROPERTY()
+        uint32 _shaderLOD{ MaterialPermutationDef{}._shaderLOD };
+        PROPERTY()
+        MaterialUsageFlags _usage{ MaterialPermutationDef{}._usage };
+        PROPERTY( HandRead, ExternalKey = "_alwaysDefines" )
+        vector<string> _listAlwaysDefine{};
+        PROPERTY( HandRead, ExternalKey = "_staticSwitches" )
+        vector<MaterialStaticSwitch> _listStaticSwitch{};
+        PROPERTY( HandRead, ExternalKey = "_multiCompiles" )
+        vector<MaterialMultiCompile> _listMultiCompile{};
     };
 
     /**
@@ -107,20 +118,12 @@ namespace sw
         bool _bTwoSidedLighting{ false }; ///< NOLINT(sw-bool-flag): 집합체다
         PROPERTY()
         string _blendPreset{};
-    };
-
-    /** @brief 순열(`<_permutations quality shaderLOD usage>`)의 칸입니다. 목록(`_alwaysDefines` · `_staticSwitches` · `_multiCompiles`)은 자식 원소라 손으로 푼다. */
-    REFLECT()
-    struct SW_API MaterialPermutationParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        MaterialQualityLevel _quality{ MaterialPermutationDef{}._quality };
-        PROPERTY()
-        uint32 _shaderLOD{ MaterialPermutationDef{}._shaderLOD };
-        PROPERTY()
-        MaterialUsageFlags _usage{ MaterialPermutationDef{}._usage };
+        PROPERTY( HandRead, ExternalKey = "_properties" )
+        vector<MaterialPropertyParams> _listProperty{};
+        PROPERTY( HandRead, ExternalKey = "_permutations" )
+        MaterialPermutationParams _permutations{};
+        PROPERTY( HandRead, ExternalKey = "_listBlendTarget" )
+        vector<BlendTargetState> _listBlendTarget{};
     };
 
 } // namespace sw
@@ -130,12 +133,15 @@ namespace sw
     /** @brief 머티리얼 XML 의 필드 · 프로퍼티 · 블렌드 모드 · 품질 · 퍼뮤테이션 노드를 읽고 씁니다. */
     struct SW_API MaterialXML
     {
+        /** @brief 루트의 이름 칸(`MaterialRootParams::_name`)입니다. 칸을 다 읽기 전에 오류의 출처로 쓴다. */
+        [[nodiscard]] static string_view readName( XMLNode root );
+        /** @brief 루트의 이름 칸을 @p name 으로 씁니다(문서를 고쳐 쓰는 임포트가 쓴다). */
+        static void writeName( XMLNode root, string_view name );
+
         /** @brief 프로퍼티 한 줄을 읽습니다. 읽지 못한 필드가 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool parsePropertyNode( XMLNode item, MaterialProperty& outProp );
-
-        static void appendAttribute( XMLNode parent, const utf8* pName, string_view value );
-        /** @brief 에셋 경로 @p path 를 참조 글(GUID, 정체성이 없으면 경로)로 적습니다. 빈 경로는 적지 않습니다. */
-        static void appendReference( XMLNode parent, const utf8* pName, string_view path );
+        /** @brief 프로퍼티 목록을 @p root 의 자식 원소로 씁니다(`parsePropertyNode` 의 짝). 에셋 칸은 참조 글(GUID, 정체성이 없으면 경로)이다. */
+        static void appendPropertyNodes( XMLNode root, const vector<MaterialProperty>& listProperty );
 
         /** @brief 루트 속성 @p pName 이 렌더 상태 칸(`FixedRenderState`)이면 true 입니다. 칸 표는 리플렉션 하나다. */
         [[nodiscard]] static bool isRenderStateAttribute( const utf8* pName );
@@ -150,8 +156,8 @@ namespace sw
         /** @brief 렌더 상태 칸 중 적은 것과 `_listBlendTarget` 을 씁니다(`parseRenderProperties` 의 짝). */
         static void appendRenderProperties( XMLNode root, const MaterialDef& desc );
 
-        /** @brief 순열 설정을 읽습니다(칸은 `MaterialPermutationParams` · `MaterialStaticSwitch` · `MaterialMultiCompile` 의 PROPERTY). 읽지 못한 칸이 있으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool parsePermutationNode( XMLNode root, MaterialPermutationDef& outDesc );
+        /** @brief 순열 설정을 읽습니다(칸은 `MaterialPermutationParams` · `MaterialStaticSwitch` · `MaterialMultiCompile` 의 PROPERTY). 읽지 못한 칸이 있으면 출처 @p sourceName 과 함께 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool parsePermutationNode( XMLNode root, string_view sourceName, MaterialPermutationDef& outDesc );
 
         static void appendPermutationNode( XMLNode root, const MaterialPermutationDef& permutationDesc );
 

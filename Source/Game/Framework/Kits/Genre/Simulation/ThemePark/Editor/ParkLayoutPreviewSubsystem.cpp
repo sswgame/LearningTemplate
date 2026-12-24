@@ -21,11 +21,6 @@
 
 namespace sw::editor
 {
-    ParkLayoutPreviewSubsystem* ParkLayoutPreviewSubsystem::find()
-    {
-        return findSubsystem<ParkLayoutPreviewSubsystem>();
-    }
-
     ParkLayoutPreviewSubsystem::ParkLayoutPreviewSubsystem()
         : _model{}
         , _layoutWatch{}

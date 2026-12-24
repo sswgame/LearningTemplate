@@ -13,6 +13,7 @@
 
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
@@ -20,10 +21,9 @@
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportClientScene.h"
-#include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
-#include "Editor/Viewport/Model/Visualizers/SelectionBoundsVisualizer.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"
 
@@ -226,6 +226,7 @@ namespace sw::editor
                 _canvasOverlay.drawAdaptiveGrid( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, arrView, arrProj, _camera.getPosition(), _overlayBars._viewDimension );
 
             // 시각화는 씬 전체를 복사하지 않고 매니저의 레지스트리(카메라 · 물리)를 읽는다 — 씬 쪽 입력은 Model 이 채운다.
+            EditorViewportToolSubsystem& tools = getInEditorScope<EditorViewportToolSubsystem>();
             EditorViewportVisualizerArgs visualizerArgs{};
             EditorViewportClientScene::fillVisualizerScene( visualizerArgs );
             visualizerArgs._pDrawList       = ImGui::GetWindowDrawList();
@@ -235,8 +236,9 @@ namespace sw::editor
             visualizerArgs._bGizmoDragging  = _gizmo.isDragging();
             visualizerArgs._cameraDimension = frame._cameraDimension;
             visualizerArgs._pStats          = &_visualizerStats;
+            visualizerArgs._pTools          = &tools;
             // 마우스 양보는 시각화가 매 프레임 다시 잡아야 유지된다(끄는 중에 토글을 꺼 그리기 함수가 안 돌아도 풀린다). 클릭 선택은 이 그리기 뒤라 같은 프레임의 첫 클릭도 양보를 본다.
-            EditorViewportMouseCapture::beginFrame( static_cast<uint64>( ImGui::GetFrameCount() ) );
+            tools.getMouseCapture().beginFrame( static_cast<uint64>( ImGui::GetFrameCount() ) );
             // 모으기(Model, 씬을 읽는다) → 그리기(View, 값만 본다) — 언리얼 컴포넌트 비주얼라이저가 FPrimitiveDrawInterface 에 값을 넘기는 가름.
             // 선택 상자는 변환 세대가 오른 프레임에 다시 모은다 — 밀린 변환을 먼저 반영해야 새 세대에 옛 상자를 담지 않는다.
             EditorViewportClientScene::flushSceneTransforms();
@@ -262,18 +264,18 @@ namespace sw::editor
             pickInput._skipObjectID         = frame._cameraObjectID;
             pickInput._pListScreenBillboard = &_listScreenBillboard;
             pickInput._viewDimension        = _overlayBars._viewDimension;
-            _picker.processClick( pickInput, bCanvasClicked && EditorViewportMouseCapture::isCaptured() == false && cubeHandle.has_value() == false, bGizmoBusy );
+            _picker.processClick( pickInput, bCanvasClicked && tools.getMouseCapture().isCaptured() == false && cubeHandle.has_value() == false, bGizmoBusy );
             pCanvasDrawList->PushClipRect( imagePosition, canvasMax, true );
             _picker.processMarquee( pickInput, pCanvasDrawList );
             pCanvasDrawList->PopClipRect();
             _picker.processHover( pickInput, bCanvasHovered, bGizmoBusy );
-            SelectionBoundsVisualizer::setHoveredObjectID( _picker.getHoveredObjectID() );
+            tools.getSelectionBounds()._hoveredObjectID = _picker.getHoveredObjectID();
             processContextMenu( pickInput, bCanvasHovered );
 
             {
                 EditorViewportClientScene::flushSceneTransforms();
                 // 모양 손잡이나 확장 도구(EditorViewportMouseCapture) 위에서는 기즈모가 마우스를 양보한다 — 손잡이는 기즈모 축 위에 놓인다.
-                const bool bGizmoYields = EditorViewportMouseCapture::isCaptured();
+                const bool bGizmoYields = tools.getMouseCapture().isCaptured();
                 if ( bGizmoYields == false )
                 {
                     // 모으기(Model) → 기즈모(View, 스냅샷만 읽고 명령을 낸다) → 적용 · 되돌리기(Model). 메인 뷰포트는 메인 선택이다.

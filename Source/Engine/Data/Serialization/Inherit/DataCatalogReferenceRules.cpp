@@ -20,10 +20,14 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementRow.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
+#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <algorithm>
@@ -43,17 +47,32 @@ namespace sw
             static constexpr const utf8* kKeyTypeElement    = "Element";    ///< 표: 정의 형식 ↔ 카탈로그 원소 한 줄
             static constexpr const utf8* kKeyDerivedElement = "Derived";    ///< 표: 물려받은 형식 한 줄(바탕의 칸 줄을 따라간다)
             static constexpr const utf8* kCookedElement     = "Cooked";     ///< 표: 팩에 이진 쿠킹본으로 담는 카탈로그 루트 한 줄
-            static constexpr const utf8* kDefaultTargetKey  = "id";         ///< 가리키는 원소의 id 속성(적지 않으면)
 
-            /** @brief 표 줄 하나의 불리언 속성을 읽습니다. 없으면 false, 틀린 글이면 오류입니다. */
-            [[nodiscard]] static bool readFlag( const XMLNode& row, const utf8* pName, ValidationContext& issues, bool& outValue )
+            /** @brief 표 줄 하나를 `TRow` 로 읽습니다. 칸 · 필수는 `TRow` 의 PROPERTY 이고 오류 id 는 모두 `DataCatalogReferences.RuleInvalid` 입니다. 필수 칸은 빈 글도 거절합니다. */
+            template <typename TRow>
+            [[nodiscard]] static bool readRow( const XMLNode& row, ValidationContext& issues, TRow& outRow )
             {
-                outValue               = false;
-                const string_view text = row.getAttributeText( pName );
-                if ( text.empty() || StringUtil::tryParseBool( text, outValue ) )
-                    return true;
-                issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> has %#=\"%#\", which is not a boolean", kReferenceElement, pName, text );
-                return false;
+                ValidationContext rowIssues;
+                auto [made, bRead] = XMLFields::readProperties<TRow>( row, rowIssues );
+                for ( const ValidationIssue& issue : rowIssues.getIssues() )
+                {
+                    issues.addError( "DataCatalogReferences.RuleInvalid", "%#", issue._message );
+                }
+                bool bValid = bRead;
+                if ( bRead )
+                {
+                    const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+                    for ( const PropertyInfo& prop : TRow::StaticType()->getProperties() )
+                    {
+                        const bool bRequired = prop._metadata->hasFlag( PropertyMetadataFlag::kRequired );
+                        if ( bRequired == false || PropertySerializer::formatPropertyText( prop, ObjectAddress{ &made }, context ).empty() == false )
+                            continue;
+                        issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> needs %#=\"...\"", row.getName(), XMLFields::getAttributeName( prop ) );
+                        bValid = false;
+                    }
+                }
+                outRow = std::move( made );
+                return bValid;
             }
 
             /** @brief 원소 경로 글 @p path(`A/B/C`)를 원소 이름 목록으로 나눕니다. 빈 칸은 버린다. */
@@ -77,42 +96,29 @@ namespace sw
             /** @brief 표 줄 하나를 규칙으로 읽습니다. 겹침 줄(`<Unique>`)은 owner · attribute 만 받는다. */
             [[nodiscard]] static bool readRule( const XMLNode& row, string_view rootName, ValidationContext& issues, DataCatalogReferenceRule& outRule )
             {
-                const bool                   bUnique           = row.isNamed( kUniqueElement );
-                static constexpr const utf8* kArrKnown[]       = { "owner", "attribute", "target", "targetKey", "named", "optional", "inEntry", "defaultAttribute", "file", "absent" };
-                static constexpr const utf8* kArrUniqueKnown[] = { "owner", "attribute" };
-                bool                         bValid            = true;
-                for ( XMLAttribute attribute = row.getFirstAttribute(); attribute; attribute = attribute.getNext() )
+                const bool bUnique = row.isNamed( kUniqueElement );
+                bool       bValid  = true;
+                if ( bUnique )
                 {
-                    const auto matches = [&attribute]( const utf8* pKnown )
-                    { return attribute.isNamed( pKnown ); };
-                    const bool bKnown = bUnique ? std::any_of( std::begin( kArrUniqueKnown ), std::end( kArrUniqueKnown ), matches )
-                                                : std::any_of( std::begin( kArrKnown ), std::end( kArrKnown ), matches );
-                    if ( bKnown == false )
-                    {
-                        issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> of <%#> has an unknown attribute '%#'", row.getName(), rootName, attribute.getName() );
-                        bValid = false;
-                    }
+                    DataCatalogUniqueRow uniqueRow;
+                    bValid             = readRow( row, issues, uniqueRow );
+                    outRule._owner     = std::move( uniqueRow._owner );
+                    outRule._attribute = std::move( uniqueRow._attribute );
                 }
-                outRule._rootName           = string( rootName );
-                outRule._listOwnerPath      = splitElementPath( row.getAttributeText( "owner" ) );
-                outRule._attribute          = string( row.getAttributeText( "attribute" ) );
-                outRule._target             = string( row.getAttributeText( "target" ) );
-                outRule._bUnique            = bUnique;
-                const string_view targetKey = row.getAttributeText( "targetKey" );
-                outRule._targetKey          = targetKey.empty() ? string( kDefaultTargetKey ) : string( targetKey );
-                outRule._defaultAttribute   = string( row.getAttributeText( "defaultAttribute" ) );
-                outRule._fileAttribute      = string( row.getAttributeText( "file" ) );
-                const bool bOwnerMissing    = outRule._listOwnerPath.empty() || outRule._attribute.empty();
-                const bool bTargetMissing   = bUnique == false && outRule._target.empty();
-                if ( bOwnerMissing || bTargetMissing )
+                else
                 {
-                    issues.addError( "DataCatalogReferences.RuleInvalid", "a <%#> of <%#> needs owner, attribute%#", row.getName(), rootName, bUnique ? "" : " and target" );
+                    bValid = readRow( row, issues, outRule );
+                }
+                outRule._rootName      = string( rootName );
+                outRule._listOwnerPath = splitElementPath( outRule._owner );
+                outRule._bUnique       = bUnique;
+                if ( outRule._targetKey.empty() )
+                    outRule._targetKey = DataCatalogReferenceRule{}._targetKey;
+                if ( bValid && outRule._listOwnerPath.empty() )
+                {
+                    issues.addError( "DataCatalogReferences.RuleInvalid", "a <%#> of <%#> has an owner path with no element", row.getName(), rootName );
                     bValid = false;
                 }
-                bValid = readFlag( row, "named", issues, outRule._bNamed ) && bValid;
-                bValid = readFlag( row, "optional", issues, outRule._bOptional ) && bValid;
-                bValid = readFlag( row, "inEntry", issues, outRule._bInEntry ) && bValid;
-                bValid = readFlag( row, "absent", issues, outRule._bAbsent ) && bValid;
                 // 지운 id 는 "없음" 을 요구한다 — 없어도 된다(optional)는 뜻을 함께 적을 자리가 없다.
                 if ( outRule._bAbsent && outRule._bOptional )
                 {
@@ -124,32 +130,6 @@ namespace sw
                 {
                     issues.addError( "DataCatalogReferences.RuleInvalid", "a <%#> of <%#> has both inEntry and file", row.getName(), rootName );
                     bValid = false;
-                }
-                return bValid;
-            }
-
-            /** @brief 표 줄 @p row(`<CatalogKey>` · `<Field>`)의 속성이 @p listRequired · @p listOptional 안에 있고 필수 속성이 모두 적혔는지 봅니다. */
-            [[nodiscard]] static bool validateKeyRowAttributes( const XMLNode& row, const vector<string_view>& listRequired, const vector<string_view>& listOptional, ValidationContext& issues )
-            {
-                bool bValid = true;
-                for ( XMLAttribute attribute = row.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-                {
-                    const string_view name    = attribute.getName();
-                    const auto        isNamed = [name]( string_view known )
-                    { return hashed_string::matchesWrittenName( name, known ); };
-                    if ( ContainerUtil::containsIf( listRequired, isNamed ) == false && ContainerUtil::containsIf( listOptional, isNamed ) == false )
-                    {
-                        issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> has an unknown attribute '%#'", row.getName(), name );
-                        bValid = false;
-                    }
-                }
-                for ( const string_view required : listRequired )
-                {
-                    if ( row.getAttributeText( string( required ).c_str() ).empty() )
-                    {
-                        issues.addError( "DataCatalogReferences.RuleInvalid", "<%#> needs %#=\"...\"", row.getName(), required );
-                        bValid = false;
-                    }
                 }
                 return bValid;
             }
@@ -316,13 +296,10 @@ namespace sw
         XMLSourceText              _source;
         string_view                _rootName{}; ///< 읽고 있는 `<Catalog root>` 의 루트 이름
 
-        /** @brief 키 표 줄 @p row 의 속성을 검사하고 @p made 를 @p inoutList 에 더합니다. @p isSame 이 참인 줄이 이미 있으면 두 번 적힌 줄이다. */
+        /** @brief 키 표 줄 @p row 에서 읽은 @p made 를 @p inoutList 에 더합니다. @p isSame 이 참인 줄이 이미 있으면 두 번 적힌 줄이다. */
         template <typename TRow, typename TSame>
-        [[nodiscard]] static bool addRow( const XMLNode& row, const vector<string_view>& listRequired, const vector<string_view>& listOptional, ValidationContext& issues, vector<TRow>& inoutList,
-                                          TRow made, const TSame& isSame )
+        [[nodiscard]] static bool addRow( const XMLNode& row, ValidationContext& issues, vector<TRow>& inoutList, TRow made, const TSame& isSame )
         {
-            if ( Internal::validateKeyRowAttributes( row, listRequired, listOptional, issues ) == false )
-                return false;
             if ( ContainerUtil::containsIf( inoutList, [&made, &isSame]( const TRow& other )
             { return isSame( other, made ); } ) )
             {
@@ -335,59 +312,69 @@ namespace sw
 
         [[nodiscard]] bool readKeyTarget( const XMLNode& row, ValidationContext& issues )
         {
-            const string_view targetKey = row.getAttributeText( "targetKey" );
-            return addRow( row, { "tag", "catalog", "entry" }, { "targetKey" }, issues, _rules._listKeyTarget,
-                           DataCatalogKeyTarget{ string( row.getAttributeText( "tag" ) ), string( row.getAttributeText( "catalog" ) ), string( row.getAttributeText( "entry" ) ),
-                                                 targetKey.empty() ? string( Internal::kDefaultTargetKey ) : string( targetKey ) },
-                           []( const DataCatalogKeyTarget& a, const DataCatalogKeyTarget& b )
+            DataCatalogKeyTarget made;
+            if ( Internal::readRow( row, issues, made ) == false )
+                return false;
+            if ( made._targetKey.empty() )
+                made._targetKey = DataCatalogKeyTarget{}._targetKey;
+            return addRow( row, issues, _rules._listKeyTarget, std::move( made ), []( const DataCatalogKeyTarget& a, const DataCatalogKeyTarget& b )
             { return a._tag == b._tag; } );
         }
 
         [[nodiscard]] bool readKeyField( const XMLNode& row, ValidationContext& issues )
         {
-            return addRow( row, { "owner", "field", "tag" }, { "attribute" }, issues, _rules._listKeyField,
-                           DataCatalogKeyField{ string( row.getAttributeText( "owner" ) ), string( row.getAttributeText( "field" ) ), string( row.getAttributeText( "tag" ) ),
-                                                string( row.getAttributeText( "attribute" ) ) },
-                           []( const DataCatalogKeyField& a, const DataCatalogKeyField& b )
+            DataCatalogKeyField made;
+            if ( Internal::readRow( row, issues, made ) == false )
+                return false;
+            return addRow( row, issues, _rules._listKeyField, std::move( made ), []( const DataCatalogKeyField& a, const DataCatalogKeyField& b )
             { return a._owner == b._owner && a._field == b._field; } );
         }
 
         [[nodiscard]] bool readKeyStruct( const XMLNode& row, ValidationContext& issues )
         {
-            return addRow( row, { "owner", "field", "type" }, {}, issues, _rules._listKeyStruct,
-                           DataCatalogKeyStruct{ string( row.getAttributeText( "owner" ) ), string( row.getAttributeText( "field" ) ), string( row.getAttributeText( "type" ) ) },
-                           []( const DataCatalogKeyStruct& a, const DataCatalogKeyStruct& b )
+            DataCatalogKeyStruct made;
+            if ( Internal::readRow( row, issues, made ) == false )
+                return false;
+            return addRow( row, issues, _rules._listKeyStruct, std::move( made ), []( const DataCatalogKeyStruct& a, const DataCatalogKeyStruct& b )
             { return a._owner == b._owner && a._field == b._field; } );
         }
 
         /** @brief 한 정의가 여러 자리에 놓이면 줄도 여럿이라(메크 무기) 세 속성이 모두 같을 때만 겹친 줄이다. */
         [[nodiscard]] bool readKeyElement( const XMLNode& row, ValidationContext& issues )
         {
-            return addRow( row, { "type", "catalog", "path" }, {}, issues, _rules._listKeyElement,
-                           DataCatalogKeyElement{ string( row.getAttributeText( "type" ) ), string( row.getAttributeText( "catalog" ) ), string( row.getAttributeText( "path" ) ) },
-                           []( const DataCatalogKeyElement& a, const DataCatalogKeyElement& b )
+            DataCatalogKeyElement made;
+            if ( Internal::readRow( row, issues, made ) == false )
+                return false;
+            return addRow( row, issues, _rules._listKeyElement, std::move( made ), []( const DataCatalogKeyElement& a, const DataCatalogKeyElement& b )
             { return a._type == b._type && a._catalog == b._catalog && a._path == b._path; } );
         }
 
         [[nodiscard]] bool readCooked( const XMLNode& row, ValidationContext& issues )
         {
-            return addRow( row, { "root" }, {}, issues, _rules._listCookedRoot, string( row.getAttributeText( "root" ) ), []( const string& a, const string& b )
+            DataCatalogRootRow made;
+            if ( Internal::readRow( row, issues, made ) == false )
+                return false;
+            return addRow( row, issues, _rules._listCookedRoot, std::move( made._root ), []( const string& a, const string& b )
             { return a == b; } );
         }
 
         [[nodiscard]] bool readKeyDerived( const XMLNode& row, ValidationContext& issues )
         {
-            return addRow( row, { "type", "base" }, {}, issues, _rules._listKeyDerived, DataCatalogKeyDerived{ string( row.getAttributeText( "type" ) ), string( row.getAttributeText( "base" ) ) },
-                           []( const DataCatalogKeyDerived& a, const DataCatalogKeyDerived& b )
+            DataCatalogKeyDerived made;
+            if ( Internal::readRow( row, issues, made ) == false )
+                return false;
+            return addRow( row, issues, _rules._listKeyDerived, std::move( made ), []( const DataCatalogKeyDerived& a, const DataCatalogKeyDerived& b )
             { return a._type == b._type; } );
         }
 
         /** @brief `<Catalog root>` 하나와 그 아래 `<Reference>` · `<Unique>` 줄을 읽습니다. */
         [[nodiscard]] bool readCatalog( const XMLNode& catalog, ValidationContext& issues )
         {
-            if ( Internal::validateKeyRowAttributes( catalog, { "root" }, {}, issues ) == false )
+            DataCatalogRootRow rootRow;
+            if ( Internal::readRow( catalog, issues, rootRow ) == false )
                 return false;
-            _rootName                      = catalog.getAttributeText( "root" );
+            // `_rootName` 은 원문 글을 가리키는 보기라 읽은 사본이 아니라 원소의 글을 잡는다
+            _rootName                      = catalog.getAttributeText( XMLFields::getFieldAttributeName( rootRow, rootRow._root ).c_str() );
             using Row                      = XMLElementRow<TableReader>;
             static constexpr Row kArrRow[] = {
                 Row::of<&TableReader::readRule>( Internal::kReferenceElement ),

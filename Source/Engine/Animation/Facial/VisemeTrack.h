@@ -132,17 +132,27 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 비즘 트랙 파일 루트의 모양입니다. 받는 속성 · 자식 원소를 칸으로 선언한다 — 값은 `VisemeTrack::parse` 가 손으로 읽는다(프레임 줄은 가중치 목록 글이다). */
+    /** @brief 비즘 트랙 파일 루트의 모양입니다. 목록은 자식 원소라 `VisemeTrack::loadFromRoot` 가 푼다(프레임 줄은 가중치 목록 글이다). */
     REFLECT()
     struct SW_API VisemeTrackFileShape
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead, ExternalKey = "_frameRate" )
+        PROPERTY( Required, ExternalKey = "_frameRate" )
         float32 _frameRate{ 0.0f };
         PROPERTY( HandRead, ExternalKey = "_listViseme" )
         vector<hashed_string> _listViseme{};
         PROPERTY( HandRead, ExternalKey = "_listFrame" )
+        vector<string> _listFrame{};
+    };
+
+    /** @brief `<_listFrame>` 안에 되풀이하는 줄 원소의 이름입니다. */
+    REFLECT()
+    struct SW_API VisemeTrackFrameListShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( HandRead, Name = "Frame" )
         vector<string> _listFrame{};
     };
 

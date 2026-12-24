@@ -7,6 +7,7 @@
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Gizmo/RigTargetGizmoViewModel.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -33,8 +34,8 @@ namespace sw::editor
             {
                 const float32            aspect = args._canvasSize._x / ( args._canvasSize._y > 0.0f ? args._canvasSize._y : 1.0f );
                 RigTargetGizmoViewState  state;
-                RigTargetGizmoViewModel& edit = RigTargetGizmoViewModel::get();
-                edit.gather( args._pActiveCamera, aspect, state );
+                RigTargetGizmoViewModel& edit = args._pTools->getRigTargetGizmo();
+                edit.gather( args._pActiveCamera, aspect, state, args._pTools->getMouseCapture() );
                 if ( state._bAvailable == false )
                     return;
 

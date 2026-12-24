@@ -9,13 +9,15 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Panels/Scene/Model/PropertyShapeViewModel.h"
+#include "Editor/Panels/Scene/Model/SceneViewSubsystem.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
-#include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 
@@ -65,12 +67,12 @@ namespace sw::editor
             /** @brief 모으기 → 끄는 중의 명령 → 적용 → 손잡이 그리기 · 집기 → 잡기 적용. 끌기가 값을 바꾸면 다시 모아 이번 프레임의 손잡이를 새 자리에 그린다. */
             static void process( const EditorViewportVisualizerArgs& args )
             {
-                PropertyShapeHandleSession& session = PropertyShapeHandleSession::get();
+                PropertyShapeHandleSession& session = getInEditorScope<SceneViewSubsystem>().getPropertyShapeSession();
                 session._drawnHandleCount           = 0;
                 session._listCommand.clear();
 
                 PropertyShapeHandleDragTracker& tracker = session._tracker;
-                PropertyShapeHandleViewModel::gather( tracker.isDragging() ? tracker.getObject() : GameObjectHandle{}, session._state );
+                PropertyShapeHandleViewModel::gather( session, tracker.isDragging() ? tracker.getObject() : GameObjectHandle{}, session._state );
                 const bool bAvailable = session._state._listHandle.empty() == false && args._pViewProj != nullptr && args._pDrawList != nullptr;
                 Ray        ray{};
                 const bool bRay   = bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
@@ -79,15 +81,15 @@ namespace sw::editor
                 {
                     session._viewModel.apply( session._listCommand );
                     if ( bDrawn )
-                        PropertyShapeHandleViewModel::gather( tracker.getObject(), session._state );
+                        PropertyShapeHandleViewModel::gather( session, tracker.getObject(), session._state );
                 }
                 if ( bDrawn == false )
                 {
-                    EditorViewportMouseCapture::release( &session );
+                    args._pTools->getMouseCapture().release( &session );
                     return;
                 }
                 if ( tracker.isDragging() )
-                    EditorViewportMouseCapture::acquire( &session );
+                    args._pTools->getMouseCapture().acquire( &session );
 
                 const ImVec2 mouse        = ImGui::GetMousePos();
                 const bool   bMouseInside = mouse.x >= args._canvasPosition._x && mouse.y >= args._canvasPosition._y && mouse.x <= args._canvasPosition._x + args._canvasSize._x &&
@@ -124,10 +126,10 @@ namespace sw::editor
                     return;
                 if ( pHovered == nullptr )
                 {
-                    EditorViewportMouseCapture::release( &session );
+                    args._pTools->getMouseCapture().release( &session );
                     return;
                 }
-                EditorViewportMouseCapture::acquire( &session ); // 손잡이 위에서는 클릭 선택 · 변환 기즈모가 물러난다
+                args._pTools->getMouseCapture().acquire( &session ); // 손잡이 위에서는 클릭 선택 · 변환 기즈모가 물러난다
                 if ( EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) == false )
                     return;
                 session._listCommand.clear();

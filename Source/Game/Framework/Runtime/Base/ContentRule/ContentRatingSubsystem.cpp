@@ -55,14 +55,9 @@ namespace sw
 
     ContentRatingSubsystem::~ContentRatingSubsystem() = default;
 
-    ContentRatingSubsystem* ContentRatingSubsystem::find()
-    {
-        return game::findSubsystem<ContentRatingSubsystem>();
-    }
-
     bool ContentRatingSubsystem::isAllowed( const hashed_string& ruleID )
     {
-        ContentRatingSubsystem* const pRating = find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         if ( pRating == nullptr )
             return true;
         const optional<int32> value = pRating->readRule( ruleID );
@@ -71,7 +66,7 @@ namespace sw
 
     int32 ContentRatingSubsystem::computeRuleAge( const ContentRuleDef& rule )
     {
-        ContentRatingSubsystem* const pRating = find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         if ( pRating == nullptr )
             return MathUtil::kMaxInt32;
         if ( rule._bPlayerAge == false )

@@ -10,8 +10,8 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Editor/Common/Asset/EditorContentScan.h"
+#include "Editor/Common/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
@@ -193,7 +193,7 @@ namespace sw::editor
     void EditorFolderListing::collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList )
     {
         outList.clear();
-        getEditorState<ScanStats>()._scanCount.add();
+        editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().add();
         if ( folderAbs.empty() || FileUtil::isFolder( folderAbs ) == false )
             return;
 

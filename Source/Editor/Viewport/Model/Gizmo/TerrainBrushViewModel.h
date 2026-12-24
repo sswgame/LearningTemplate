@@ -3,7 +3,7 @@
  * @brief 지형 칠하기 도구의 Model 쪽입니다 — 커서 레이로 지형을 맞추고 브러시 원 값을 모으며, 도구(View)가 보낸 명령(붓질 시작 · 적용 · 끝, 크기 바꾸기, 저장)을 지형에 적용합니다. ImGui 를 모릅니다.
  * @details 드래그를 시작하면 그 지형의 높이(또는 스플랫 가중치 · 구멍) 전부를 한 번 복사해 두고, 프레임마다 사본에 브러시(`TerrainBrush`)를 적용해 바뀐 사각형만 지형에 쓴다.
  *          놓으면 드래그 전체가 닿은 사각형의 전 · 후 값만 담아 되돌리기 하나(`Sculpt Terrain` · `Paint Terrain` · `Paint Terrain Holes`)를 남긴다 — 언리얼 Landscape Mode 의 붓질 트랜잭션 자리.
- *          쓴 값은 에셋 파일에 들어가지 않는다. 저장 명령이 원래 경로에 쓴다. 도구는 시각화 등록 줄의 정적 함수라 상태는 에디터 범위의 상태 저장소가 든다.
+ *          쓴 값은 에셋 파일에 들어가지 않는다. 저장 명령이 원래 경로에 쓴다. 도구는 시각화 등록 줄의 정적 함수라 상태는 `EditorViewportToolSubsystem` 이 든다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -77,7 +77,7 @@ namespace sw::editor
 
     /**
      * @class TerrainBrushViewModel
-     * @brief 붓질 · 크기 바꾸기 · 저장의 적용과 기록입니다(메인 씬, 메인 스레드). 에디터 범위의 상태 저장소가 하나 소유한다(`get`).
+     * @brief 붓질 · 크기 바꾸기 · 저장의 적용과 기록입니다(메인 씬, 메인 스레드). `EditorViewportToolSubsystem` 이 하나 소유한다(`getTerrainBrush`).
      * @details 상태(붓질 사본 · 되돌리기 자료)는 모델 형식이라 pimpl 로 숨긴다 — ViewModel 헤더는 모델 헤더를 include 하지 않는다.
      */
     class SW_EDITOR_API TerrainBrushViewModel
@@ -89,8 +89,6 @@ namespace sw::editor
         /** @brief 붓질 상태와 감시 값 · 개발 명령 진입점입니다. 내용은 .cpp 에만 있다 — 파일 범위의 등록 줄이 진입점 이름을 적으므로 public 이다. */
         struct State;
 
-        /** @brief 지금 에디터 범위의 브러시 도구입니다. */
-        static TerrainBrushViewModel& get();
         /** @brief 붓질 명령 순서를 정합니다 — 쓸 수 없으면 끝, 붓질 중이면 놓았을 때 끝 · 닿았으면 적용, 아니면 누름이 시작 + 적용이다(ImGui · 씬 없이 테스트한다). */
         static void stepStroke( const TerrainBrushStrokeInput& input, vector<TerrainBrushCommand>& outListCommand );
         /**

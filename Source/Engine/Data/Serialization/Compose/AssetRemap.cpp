@@ -19,6 +19,7 @@
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 namespace sw
 {
@@ -129,25 +130,24 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetRemap.UnknownElement", "Asset remap table '%#': <%#> is not <%#>", sourceName, node.getName(), Internal::kRemapElement );
                 return false;
             }
-            const string_view assetID = node.getAttributeText( "id" );
-            const string_view target  = node.getAttributeText( "to" );
-            const utf8*       pWhen   = node.findAttribute( "when" );
-            const bool        bNoEnds = assetID.empty() || target.empty();
-            if ( bNoEnds || pWhen == nullptr )
+            auto [def, bRead] = XMLFields::readPropertiesAndReport<AssetRemapEntryDef>( node, sourceName );
+            if ( bRead == false )
+                return false;
+            if ( def._id.empty() || def._to.empty() )
             {
-                SW_LOG_ERROR_ID( "AssetRemap.MissingField", "Asset remap table '%#': a <%#> needs id, when and to", sourceName, Internal::kRemapElement );
+                SW_LOG_ERROR_ID( "AssetRemap.MissingField", "Asset remap table '%#': a <%#> needs a non-empty id and to", sourceName, Internal::kRemapElement );
                 return false;
             }
-            if ( assetID == target )
+            if ( def._id == def._to )
             {
-                SW_LOG_ERROR_ID( "AssetRemap.SelfRemap", "Asset remap table '%#': '%#' is remapped to itself", sourceName, assetID );
+                SW_LOG_ERROR_ID( "AssetRemap.SelfRemap", "Asset remap table '%#': '%#' is remapped to itself", sourceName, def._id );
                 return false;
             }
             Internal::Entry entry;
-            entry._assetID = string{ assetID };
-            entry._target  = string{ target };
-            if ( AssetTags::compileTest( pWhen, sourceName, entry._test ) == false )
+            if ( AssetTags::compileTest( def._when, sourceName, entry._test ) == false )
                 return false;
+            entry._assetID = std::move( def._id );
+            entry._target  = std::move( def._to );
             listEntry.push_back( std::move( entry ) );
         }
         for ( const Internal::Entry& entry : listEntry )

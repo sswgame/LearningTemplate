@@ -585,7 +585,7 @@ namespace sw
         {
             for ( const XMLNode element : actionNode.children() )
             {
-                if ( element.hasAttribute( "layer" ) )
+                if ( XMLFields::findFieldText( element, params, params._layer ) != nullptr )
                     continue;
                 context.addError( "InputMapXML.BindingLayerMissing", "action '%#' <%#> names no layer - write layer=\"...\" on the action or the binding, or put the action in <layer name=...>",
                                   params._name.c_str(), element.getName() );

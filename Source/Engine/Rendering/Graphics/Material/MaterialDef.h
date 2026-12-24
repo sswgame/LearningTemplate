@@ -103,10 +103,15 @@ namespace sw
         Count ///< 종류 수(종류 표 크기). 파일에 적지 않는다
     };
 
-    /// @brief 머티리얼 enum 항목(이름과 값)입니다.
-    struct MaterialEnumEntry
+    /** @brief 머티리얼 enum 항목 하나(`<_enumEntries><item name value/>`)입니다. */
+    REFLECT()
+    struct SW_API MaterialEnumEntry
     {
-        string _name;
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY()
         uint32 _value{ 0 };
     };
 

@@ -10,7 +10,6 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
@@ -148,9 +147,9 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
  */
 SW_TEST_CASE( EditorCommandRequestTest, AssetTargetHoldsOnlyAssetIDs )
 {
-    SubsystemCollection  scope;
-    EditorStateSubsystem state;
-    SW_REQUIRE_TRUE( scope.registerBorrowed( &state ) );
+    SubsystemCollection        scope;
+    EditorDragPayloadSubsystem names;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &names ) );
     const ScopedEditorScope scopedEditor( scope );
 
     const EditorCommandTarget asset = EditorCommandSubsystem::makeAssetTarget( "Game/Test/Crate.png" );

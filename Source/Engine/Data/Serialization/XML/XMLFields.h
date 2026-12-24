@@ -59,8 +59,8 @@ namespace sw
             return isFieldName( *TDef::StaticType(), pName );
         }
         /**
-         * @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 의 칸 이름(`getAttributeName`)인지 봅니다. 모르는 자식은 오류(`Xml.UnknownElement`)이고 false 입니다.
-         * @details 손으로 읽는 XML 형식도 받는 자식 이름을 반사 칸(목록 칸 · `PROPERTY( HandRead )` 칸)으로 선언한다. 속성은 `readProperties` 가 본다.
+         * @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 가 자식 원소로 받는 칸(`PROPERTY( HandRead )`)의 이름인지 봅니다. 모르는 자식은 오류(`Xml.UnknownElement`)이고 false 입니다.
+         * @details 손으로 읽는 XML 형식도 받는 자식 이름을 반사 칸으로 선언한다. 속성 칸(낱말을 잇는 목록 칸도)을 자식 원소로 적으면 아무도 읽지 않으므로 모르는 자식이다.
          */
         [[nodiscard]] static bool hasOnlyFieldChildren( const XMLNode& node, const TypeInfo& typeInfo, ValidationContext& context );
         /** @brief `hasOnlyFieldChildren` 의 타입 지정 버전입니다. */
@@ -83,6 +83,53 @@ namespace sw
         }
         /** @brief `getFieldAttributeName` 의 몸통입니다. */
         [[nodiscard]] static string getFieldAttributeName( const void* pInstance, const TypeInfo& typeInfo, const void* pField );
+        /**
+         * @brief 원소 @p node 에 칸 @p field(@p def 의 멤버)를 적은 글입니다. 적지 않았으면 nullptr 입니다.
+         * @details 적었는지가 뜻인 칸 · 고유 문법 칸(`PROPERTY( HandRead )`)을 손으로 볼 때 속성 이름을 글자로 다시 적지 않는다(칸 이름을 바꾸면 읽기가 따라온다).
+         */
+        template <typename TDef, typename TField>
+        [[nodiscard]] static const utf8* findFieldText( const XMLNode& node, const TDef& def, const TField& field )
+        {
+            return findFieldText( node, &def, *TDef::StaticType(), &field );
+        }
+        /** @brief `findFieldText` 의 몸통입니다. */
+        [[nodiscard]] static const utf8* findFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
+        /** @brief `findFieldText` 의 짝입니다 — 칸 @p field(@p def 의 멤버) 이름의 속성에 @p text 를 씁니다. 적을지 · 글 꼴을 쓰는 쪽이 정하는 칸이 쓴다(나머지는 `writeProperties`). */
+        template <typename TDef, typename TField>
+        static void writeFieldText( const XMLNode& node, const TDef& def, const TField& field, string_view text )
+        {
+            writeFieldText( node, &def, *TDef::StaticType(), &field, text );
+        }
+        /** @brief `writeFieldText` 의 몸통입니다. */
+        static void writeFieldText( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField, string_view text );
+        /**
+         * @brief 칸 @p field(@p def 의 멤버) 이름의 첫 자식 원소입니다. 없으면 무효 노드입니다.
+         * @details 자식 원소로 적는 칸(`PROPERTY( HandRead )` 목록 · 묶음)을 손으로 풀 때 원소 이름을 글자로 다시 적지 않는다.
+         *          노드 형식을 인자로 받는 것은 이 헤더가 `XMLNode` 를 앞선 선언만 알아서다(값 반환은 완전한 형식이 필요하다).
+         */
+        template <typename TNode, typename TDef, typename TField>
+        [[nodiscard]] static TNode findFieldChild( const TNode& node, const TDef& def, const TField& field )
+        {
+            return findFieldChild( node, &def, *TDef::StaticType(), &field );
+        }
+        /** @brief `findFieldChild` 의 몸통입니다. */
+        [[nodiscard]] static XMLNode findFieldChild( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
+        /** @brief `findFieldChild` 의 짝입니다 — 칸 @p field(@p def 의 멤버) 이름의 자식 원소를 @p node 끝에 더합니다. */
+        template <typename TNode, typename TDef, typename TField>
+        static TNode appendFieldChild( const TNode& node, const TDef& def, const TField& field )
+        {
+            return appendFieldChild( node, &def, *TDef::StaticType(), &field );
+        }
+        /** @brief `appendFieldChild` 의 몸통입니다. */
+        static XMLNode appendFieldChild( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
+        /** @brief 원소 @p node 의 이름이 칸 @p field(@p def 의 멤버)의 이름이면 true 입니다(대소문자 무시). 자식 이름으로 갈래를 고를 때 쓴다. */
+        template <typename TDef, typename TField>
+        [[nodiscard]] static bool isField( const XMLNode& node, const TDef& def, const TField& field )
+        {
+            return isField( node, &def, *TDef::StaticType(), &field );
+        }
+        /** @brief `isField` 의 몸통입니다. */
+        [[nodiscard]] static bool isField( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
         /**
          * @brief 원소 @p node 의 속성을 리플렉션 Def(@p pInstance, @p typeInfo) 하나로 엄격하게 읽습니다 — 스키마(필드 표)가 기본값과 필수를 선언하고 이 함수가 로드 시점에 검증합니다.
          * @details 속성 이름은 PROPERTY 이름에서 앞의 `_` 를 뗀 것이고, 불리언은 `b` 도 떼고 첫 글자를 소문자로 쓴다(`_bShootOnSight` → `shootOnSight`, `_runningCost` → `runningCost`).

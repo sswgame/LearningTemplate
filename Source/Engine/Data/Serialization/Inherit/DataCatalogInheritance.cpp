@@ -13,6 +13,7 @@
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 namespace sw
 {
@@ -312,17 +313,17 @@ namespace sw
                 bool bValid = true;
                 for ( const XMLNode element : node.children( pChildName ) )
                 {
-                    const string_view name        = element.getAttributeText( "name" );
-                    const string_view key         = element.getAttributeText( "key" );
-                    const bool        bKeyMissing = bKeyRequired && key.empty();
-                    if ( name.empty() || bKeyMissing )
+                    auto [def, bRead]      = XMLFields::readPropertiesAndReport<DataInheritanceRuleFieldDef>( element, DataCatalogInheritance::kTableAssetID );
+                    const bool bKeyMissing = bKeyRequired && def._key.empty();
+                    const bool bNameless   = bRead == false || def._name.empty();
+                    if ( bNameless || bKeyMissing )
                     {
                         SW_LOG_ERROR_ID( "DataCatalogInheritance.RuleInvalid", "%#: a rule of <%#> has no name or no key", DataCatalogInheritance::kTableAssetID, out._name );
                         bValid = false;
                         continue;
                     }
-                    DataInheritanceSchema field{ name };
-                    field._keyAttribute = string{ key };
+                    DataInheritanceSchema field{ def._name };
+                    field._keyAttribute = std::move( def._key );
                     bValid              = readSchemaProperties( element, kFieldElement, field, false ) && bValid;
                     out._listField.push_back( std::move( field ) );
                 }
@@ -339,9 +340,11 @@ namespace sw
                     SW_LOG_ERROR_ID( "DataCatalogInheritance.TableInvalid", "Inheritance rule table '%#' could not be parsed: %#", DataCatalogInheritance::kTableAssetID, doc.getLastError() );
                     return false;
                 }
+                const DataInheritanceRuleRowDef shape{};
                 for ( const XMLNode row : doc.getRoot().children( pRowElement ) )
                 {
-                    if ( hashed_string::matchesWrittenName( rootName, row.getAttributeText( "root" ) ) == false )
+                    const utf8* const pRowRoot = XMLFields::findFieldText( row, shape, shape._root ); // 줄 찾기다 — 문서를 읽을 때마다 표를 훑으므로 맞는 줄의 칸만 푼다
+                    if ( pRowRoot == nullptr || hashed_string::matchesWrittenName( rootName, pRowRoot ) == false )
                         continue;
                     DataInheritanceSchema schema{ rootName };
                     if ( readSchemaProperties( row, pChildName, schema, bKeyRequired ) == false )

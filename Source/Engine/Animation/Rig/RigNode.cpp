@@ -13,7 +13,6 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -62,43 +61,18 @@ namespace sw
         _bOk = SW_FALSE;
     }
 
-    template <typename T>
-    bool RigXMLReader::readAttribute( string_view key, Requirement requirement, T& inoutValue )
+    XMLNode RigXMLReader::readObject( const string& key, Requirement requirement )
     {
-        _listUsedKey.push_back( string{ key } );
-        if ( _element.isValid() == false )
-            return false; // 생성자가 이미 실패로 두었다
-        const string      keyText{ key };
-        ValidationContext issues;
-        const bool        bRead = XMLReadUtil::readAttribute( _element, keyText.c_str(), requirement, issues, inoutValue );
-        for ( const ValidationIssue& issue : issues.getIssues() )
-        {
-            fail( issue._message );
-        }
-        return bRead;
-    }
-
-    template SW_API bool RigXMLReader::readAttribute<int32>( string_view, Requirement, int32& );
-    template SW_API bool RigXMLReader::readAttribute<uint32>( string_view, Requirement, uint32& );
-    template SW_API bool RigXMLReader::readAttribute<float32>( string_view, Requirement, float32& );
-    template SW_API bool RigXMLReader::readAttribute<bool>( string_view, Requirement, bool& );
-    template SW_API bool RigXMLReader::readAttribute<float3>( string_view, Requirement, float3& );
-    template SW_API bool RigXMLReader::readAttribute<quaternion>( string_view, Requirement, quaternion& );
-    template SW_API bool RigXMLReader::readAttribute<hashed_string>( string_view, Requirement, hashed_string& );
-
-    XMLNode RigXMLReader::readObject( string_view key, Requirement requirement )
-    {
-        _listUsedKey.push_back( string{ key } );
+        _listUsedKey.push_back( key );
         if ( _element.isValid() == false )
             return XMLNode{};
-        const string  keyText{ key };
-        const XMLNode child = _element.findChild( keyText.c_str() );
+        const XMLNode child = _element.findChild( key.c_str() );
         if ( child.isValid() == false && requirement == Requirement::Required )
             failFormat( "missing required key '%#'", key );
         return child;
     }
 
-    bool RigXMLReader::readNameList( string_view key, Requirement requirement, vector<hashed_string>& outListValue )
+    bool RigXMLReader::readNameList( const string& key, vector<hashed_string>& outListValue, Requirement requirement )
     {
         const XMLNode listNode = readObject( key, requirement );
         if ( listNode.isValid() == false )
@@ -124,7 +98,7 @@ namespace sw
         return true;
     }
 
-    RigXMLList RigXMLReader::readArray( string_view key, Requirement requirement )
+    RigXMLList RigXMLReader::readArray( const string& key, Requirement requirement )
     {
         const XMLNode listNode = readObject( key, requirement );
         for ( const XMLNode element : listNode.children() )

@@ -798,28 +798,31 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate2", "glTF '%#': the PBR material template is not a material", sourcePath.str() );
             return false;
         }
-        editor._root.setAttribute( "name", fileStem );
-        auto setAttribute = [&]( MaterialStandardProperty property, const utf8* pAttribute, const string& value )
-        { editor.setProperty( MaterialStandardPropertyInfo::getName( property ), pAttribute, value ); };
-        setAttribute( MaterialStandardProperty::Color, "defaultValue", ModelImportUtil::formatMaterialColor( pbr._baseColor ) );
-        setAttribute( MaterialStandardProperty::Roughness, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._roughness ) );
-        setAttribute( MaterialStandardProperty::Metallic, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._metallic ) );
-        setAttribute( MaterialStandardProperty::NormalScale, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._normalScale ) );
-        setAttribute( MaterialStandardProperty::OcclusionStrength, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._occlusionStrength ) );
-        setAttribute( MaterialStandardProperty::AlphaCutoff, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
+        MaterialXML::writeName( editor._root, fileStem );
+        auto setValue = [&]( MaterialStandardProperty property, const string& value )
+        { editor.setDefaultValue( MaterialStandardPropertyInfo::getName( property ), value ); };
+        auto setTexture = [&]( MaterialStandardProperty property, const string& path )
+        { editor.setAssetPath( MaterialStandardPropertyInfo::getName( property ), path ); };
+        setValue( MaterialStandardProperty::Color, ModelImportUtil::formatMaterialColor( pbr._baseColor ) );
+        setValue( MaterialStandardProperty::Roughness, ModelImportUtil::formatMaterialNumber( pbr._roughness ) );
+        setValue( MaterialStandardProperty::Metallic, ModelImportUtil::formatMaterialNumber( pbr._metallic ) );
+        setValue( MaterialStandardProperty::NormalScale, ModelImportUtil::formatMaterialNumber( pbr._normalScale ) );
+        setValue( MaterialStandardProperty::OcclusionStrength, ModelImportUtil::formatMaterialNumber( pbr._occlusionStrength ) );
+        setValue( MaterialStandardProperty::AlphaCutoff, ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
         // glTF alphaMode · doubleSided 는 머티리얼의 칸이다(MASK 는 `Mask`, 양면은 컬 없음 + 양면 조명).
-        editor.setRenderState( pbr._bAlphaCutoff == SW_TRUE ? "Mask" : "Opaque", pbr._bTwoSided == SW_TRUE );
+        editor.setRenderState( pbr._bAlphaCutoff == SW_TRUE ? MaterialAlphaMode::Mask : MaterialAlphaMode::Opaque, pbr._bTwoSided == SW_TRUE );
         if ( pbr.isEmissive() )
         {
-            editor._root.setAttribute( "surfaceModel", getEnumName( MaterialSurfaceModel::Emissive ) ); // 이 모델의 변형만 발광 칸을 읽는다(pbr_lit.hlsl)
-            setAttribute( MaterialStandardProperty::EmissiveColor, "defaultValue", ModelImportUtil::formatMaterialColor( float4{ pbr._emissiveColor, 1.0f } ) );
-            setAttribute( MaterialStandardProperty::EmissiveStrength, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._emissiveStrength ) );
+            const MaterialRootParams rootShape{};
+            XMLFields::writeFieldText( editor._root, rootShape, rootShape._surfaceModel, getEnumName( MaterialSurfaceModel::Emissive ) ); // 이 모델의 변형만 발광 칸을 읽는다(pbr_lit.hlsl)
+            setValue( MaterialStandardProperty::EmissiveColor, ModelImportUtil::formatMaterialColor( float4{ pbr._emissiveColor, 1.0f } ) );
+            setValue( MaterialStandardProperty::EmissiveStrength, ModelImportUtil::formatMaterialNumber( pbr._emissiveStrength ) );
         }
         string writtenSlots;
         for ( const PBRTextureSlot slot : EnumRange<PBRTextureSlot>{} )
         {
             const ModelImportMaterialInternal::PBRTextureSlotInfo& info = ModelImportMaterialInternal::getSlotInfo( slot );
-            setAttribute( info._property, "assetPath", arrTexturePath[slot] );
+            setTexture( info._property, arrTexturePath[slot] );
             if ( arrTexturePath[slot].empty() == false )
                 writtenSlots.append( " " ).append( info._suffix );
         }
@@ -875,13 +878,13 @@ namespace sw::editor
         if ( root.isValid() == false )
             return false;
         // 이름은 슬롯의 것이라 키에서 뺀다 — 값이 같으면 이름이 달라도 한 파일이다.
-        root.setAttribute( "name", "" );
+        MaterialXML::writeName( root, {} );
         const string nameless = document.saveToString();
         // 설정 글에 임포터 판을 섞는다 — 판이 바뀌면 결과 바이트가 바뀌므로 옛 판의 같은 키 파일과 부딪히지 않는다(언리얼 DDC 키의 판 GUID 자리).
         StringBuilder<constant::buffer::kMax32> paramsText;
         paramsText.appendFormat( "importer=%#", static_cast<uint64>( ModelImportUtil::kImporterVersion ) );
         outShared._key = ImportedAssetStore::makeKey( nameless.data(), nameless.size(), paramsText.view() );
-        root.setAttribute( "name", string_view{ outShared._key } );
+        MaterialXML::writeName( root, outShared._key );
         outShared._text = document.saveToString();
         return true;
     }
@@ -892,8 +895,8 @@ namespace sw::editor
         const XMLNode                root           = document.appendRoot( "MaterialDef" );
         constexpr AssetFormatVersion kFormatVersion = Material::kAssetType._formatVersion; // 상수로 읽는다 - 칸을 직접 쓰면 Engine 이 내보내지 않는 접미사 표까지 링크한다
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
-        root.setAttribute( "name", fileStem );
-        root.setAttribute( "_base", sharedAssetID );
+        MaterialXML::writeName( root, fileStem );
+        root.setAttribute( DataInheritance::kBaseAttribute, sharedAssetID );
         return document.saveToString();
     }
 
@@ -937,7 +940,7 @@ namespace sw::editor
         XMLDocument        document;
         if ( FileUtil::readTextFile( slotPath, text ).has_value() == false || document.parse( text ) == false )
             return {};
-        return string( document.getRoot( "MaterialDef" ).getAttributeText( "_base" ) );
+        return string( document.getRoot( "MaterialDef" ).getAttributeText( DataInheritance::kBaseAttribute ) );
     }
 
     AbsolutePath ModelImportMaterial::makeRawTextureFolder( const AbsolutePath& sourcePath )

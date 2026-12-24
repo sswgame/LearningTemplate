@@ -60,8 +60,6 @@ namespace sw::editor
         MeshModifierEditorSubsystem();
         ~MeshModifierEditorSubsystem() override;
 
-        /** @brief 에디터 범위에 걸린 세션입니다. 프레임 앞 sync 전이면 nullptr 입니다. 패널 View 가 작업 공간 헤더 없이 찾는 창구다(`docs/agents/EditorUI.md` MVVM). */
-        [[nodiscard]] static MeshModifierEditorSubsystem* find();
         /** @brief 메인 씬에서 선택한 오브젝트를 대상으로 둡니다(`setTarget` — 모델링 도구는 레벨의 오브젝트를 고친다, 언리얼 Modeling Mode 는 레벨 선택). */
         [[nodiscard]] expected<void> setTargetFromSelection();
         /**

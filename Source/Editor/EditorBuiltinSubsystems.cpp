@@ -10,26 +10,32 @@
 #include "Core/File/ProcessRoots.h"
 
 #include "Editor/Common/Backend/EditorUICaptureSubsystem.h"
+#include "Editor/Common/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
+#include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Config/EditorToolDefaultsReloadSubsystem.h"
+#include "Editor/Common/GUI/Model/EditorMainFrameSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
+#include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
+#include "Editor/Common/Widgets/Model/EditorWidgetStateSubsystem.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Scene/EditorDefaultObjectSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSyncSubsystem.h"
 #include "Editor/Common/Workspace/Selection/ObjectClipboardSubsystem.h"
@@ -38,8 +44,11 @@
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/EditorModuleUnloadSubsystem.h"
+#include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 #include "Editor/Panels/Inspector/Model/IComponentInspector.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
+#include "Editor/Panels/Scene/Model/SceneViewSubsystem.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
@@ -54,7 +63,6 @@ namespace sw::editor
         const EditorToolDefaults& toolDefaults = *pToolDefaults;
         // 하위 객체는 범위가 소유하고 모두 `EditorSubsystem` 이다(`EditorSubsystem::resetAllToFreshEditor` 가 그렇게 훑는다). 넣는 순서는 뜻이 없고, 초기화 순서는 각자 선언한 의존이 정하며 종료 · 소멸은 그 역순이다.
         // 애셋 · 설정 핫 리로드(개발 기능)는 에디터가 켜져 있을 때만 감시하고, 버전 관리는 git LFS 를 비동기로 묻는다(각 initializeSubsystem).
-        scope.emplaceSubsystem<EditorStateSubsystem>(); // 한 파일 안의 상태(감시 값이 읽는 값 · 캐시)의 주인 — 범위와 함께 생기고 사라진다
         EditorSelectionSubsystem&     selection    = scope.emplaceSubsystem<EditorSelectionSubsystem>();
         EditorPanelRegistrySubsystem& panelManager = scope.emplaceSubsystem<EditorPanelRegistrySubsystem>();
         (void)scope.expose<IEditorPanelSubsystem>( panelManager ); // 패널 매니저(GUI)를 모르는 레이어가 인터페이스로 찾는다 — 새 범위라 겹치지 않는다
@@ -82,7 +90,18 @@ namespace sw::editor
         scope.emplaceSubsystem<EditorPlaySessionSubsystem>();
         scope.emplaceSubsystem<EditorThemeSubsystem>();
         scope.emplaceSubsystem<EditorUICaptureSubsystem>();
-        scope.emplaceSubsystem<SceneViewOverlayLayoutSubsystem>();     // 씬 뷰 오버레이 바 배치 — 씬 뷰 창이 그리지 않아도 명령이 고친다
+        scope.emplaceSubsystem<SceneViewOverlayLayoutSubsystem>(); // 씬 뷰 오버레이 바 배치 — 씬 뷰 창이 그리지 않아도 명령이 고친다
+        // 한 기능의 상태(감시 값이 읽는 값 · 캐시 · 도구 상태)는 그 기능의 주인이 든다 — 형식만 대면 어디서나 상태를 얻는 저장소를 두지 않는다.
+        scope.emplaceSubsystem<EditorBackgroundJobSubsystem>();
+        scope.emplaceSubsystem<EditorAssetSubsystem>();
+        scope.emplaceSubsystem<EditorAutosaveSubsystem>();
+        scope.emplaceSubsystem<EditorDragPayloadSubsystem>();
+        scope.emplaceSubsystem<EditorAutomationInputSubsystem>();
+        scope.emplaceSubsystem<EditorWidgetStateSubsystem>();
+        scope.emplaceSubsystem<EditorMainFrameSubsystem>();
+        scope.emplaceSubsystem<EditorViewportToolSubsystem>();
+        scope.emplaceSubsystem<SceneViewSubsystem>();
+        scope.emplaceSubsystem<ContentBrowserRequestSubsystem>();
         scope.emplaceSubsystem<EditorExtensionHostSubsystem>( scope ); // 확장이 기여한 서브시스템(SW_EDITOR_SUBSYSTEM) — 프레임 앞 syncExtensionRegistrations 가 만든다
         // 확장 모듈이 언로드되기 전에 그 모듈의 등록 줄로 만든 인스턴스를 지운다 — 훑는 매니저들에 의존하므로 그들보다 먼저 종료된다.
         scope.emplaceSubsystem<EditorModuleUnloadSubsystem>();
@@ -104,10 +123,10 @@ namespace sw::editor
 
     span<const utf8* const> EditorBuiltinSubsystems::getModuleUnloadDependencies()
     {
-        // 위 동기화가 부르는 서브시스템 모두와 기본값 인스턴스 저장소다 — 명령 GUI 동기화는 명령 등록부 · 입력 맵 · 상태 저장소를 쓴다. 현지화는 찾아 쓰는 선택이라 뺀다.
+        // 위 동기화가 부르는 서브시스템 모두와 기본값 인스턴스 저장소다 — 명령 GUI 동기화는 명령 등록부 · 입력 맵을 쓴다. 현지화는 찾아 쓰는 선택이라 뺀다.
         static constexpr const utf8* kArrDependency[] = { EditorExtensionHostSubsystem::kSubsystemName, EditorPanelRegistrySubsystem::kSubsystemName, EditorPopupSubsystem::kSubsystemName,
                                                           InspectorComponentSubsystem::kSubsystemName, PropertyDrawerSubsystem::kSubsystemName, EditorCommandSubsystem::kSubsystemName,
-                                                          EditorInputActionSubsystem::kSubsystemName, EditorStateSubsystem::kSubsystemName, EditorDefaultObjectSubsystem::kSubsystemName };
+                                                          EditorInputActionSubsystem::kSubsystemName, EditorDefaultObjectSubsystem::kSubsystemName };
         return kArrDependency;
     }
 } // namespace sw::editor

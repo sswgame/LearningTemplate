@@ -46,6 +46,16 @@ namespace sw
         hashed_string _physicsMaterial{}; ///< 조각 바디의 물리 재질 이름이다.
     };
 
+    /** @brief `<Strain>` 의 칸입니다. 양수인지는 `DestructionProfile::readRoot` 가 본다. */
+    REFLECT()
+    struct SW_API DestructionStrainParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "thresholds" )
+        vector<float32> _listThreshold{};
+    };
+
     REFLECT()
     struct SW_API DestructionLinkParams
     {

@@ -111,7 +111,17 @@ namespace sw
         bool   _bReview{ false };  ///< 검토가 필요한지 나타냅니다(번역 메모리의 근사 일치, PO `#, fuzzy`). 화면에 나오지 않습니다.
     };
 
-    // 표 항목(`<entry …/>`)의 속성 스키마다 — `XMLFields::readProperties` 가 필수 칸 · 값 꼴 · 모르는 속성을 본다(원본 · 번역 표가 같은 길).
+    // 표 루트와 항목(`<entry …/>`)의 속성 스키마다 — `XMLFields` 가 이 칸으로 읽고 쓰며 필수 칸 · 값 꼴 · 모르는 속성을 본다(원본 · 번역 표가 같은 길).
+
+    /** @brief 원본 · 번역 표의 루트(`<SourceStringTable culture>` · `<TranslationTable culture>`)입니다. */
+    REFLECT()
+    struct LocalizationTableDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _culture;
+    };
 
     /** @brief 원본 표의 `<entry key source context comment maxLength>` 입니다. */
     REFLECT()
@@ -212,12 +222,20 @@ namespace sw
      * @details `<rule files=".items.xml" attribute="name" kind="Text" context="Item name"><elements><item>Item</item></elements></rule>` 형태이며, 파일 이름이 `files` 로
      *          끝나는 XML 에서 그 요소들의 속성 값을 모은다.
      */
+    REFLECT()
     struct LocalizationAssetRule
     {
-        string                     _fileSuffix;
-        vector<string>             _listElement;
-        string                     _attribute;
-        string                     _context;
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "files" )
+        string _fileSuffix;
+        PROPERTY( Required )
+        string _attribute;
+        PROPERTY()
+        string _context;
+        PROPERTY( HandRead, Name = "elements" )
+        vector<string> _listElement; ///< 자식 목록이다
+        PROPERTY( Required )
         LocalizationAssetValueKind _kind{ LocalizationAssetValueKind::Text };
     };
 } // namespace sw
@@ -247,7 +265,9 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
 
-        string         _name;
+        PROPERTY( Required )
+        string _name;
+        PROPERTY( Required )
         string         _sourceCulture;
         vector<string> _listCulture;
         vector<string> _listStagedCulture;

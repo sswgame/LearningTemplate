@@ -12,6 +12,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Gizmo/RigTargetGizmoViewModel.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -148,7 +149,7 @@ namespace sw::editor
         outState._content = RigDebugContent::NoRig;
 
         const uint64             objectID   = Internal::getSelectedObjectID();
-        RigTargetGizmoViewModel& targetEdit = RigTargetGizmoViewModel::get();
+        RigTargetGizmoViewModel& targetEdit = editor::getSubsystem<EditorViewportToolSubsystem>().getRigTargetGizmo();
         if ( objectID != _selectedObjectID )
         {
             _selectedObjectID = objectID;
@@ -248,7 +249,7 @@ namespace sw::editor
 
     void RigDebugViewModel::setTargetGizmo( uint32 targetIndex, bool bOn ) const
     {
-        RigTargetGizmoViewModel& targetEdit = RigTargetGizmoViewModel::get();
+        RigTargetGizmoViewModel& targetEdit = editor::getSubsystem<EditorViewportToolSubsystem>().getRigTargetGizmo();
         targetEdit                          = RigTargetGizmoViewModel{};
         targetEdit._objectID                = bOn ? _selectedObjectID : 0;
         targetEdit._targetIndex             = bOn ? optional<uint32>{ targetIndex } : nullopt;

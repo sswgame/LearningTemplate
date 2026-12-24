@@ -34,7 +34,6 @@ namespace sw
         struct AnimationSetInternal
         {
             static constexpr const utf8* kRootName = "AnimationSet";
-            static constexpr const utf8* kClipName = "clip";
 
             /** @brief 상속 규칙입니다. 루트의 자식이 곧 이름을 열쇠로 하는 목록입니다. */
             static DataInheritanceSchema makeInheritanceSchema()
@@ -82,12 +81,13 @@ namespace sw
         XMLDocument   document;
         const XMLNode root = document.appendRoot( AnimationSetInternal::kRootName );
         AssetXMLFormat::writeXMLVersion( root, kAssetType._formatVersion );
+        const AnimationSetRootParams shape{};
         for ( const AnimationSetEntry& entry : _uniqueEntry )
         {
             AnimationSetClipParams params;
             params._name = entry._name;
             params._path = entry._clipPath;
-            XMLFields::writeProperties( root.appendChild( AnimationSetInternal::kClipName ), params );
+            XMLFields::writeProperties( XMLFields::appendFieldChild( root, shape, shape._listClip ), params );
         }
         return document.saveToString();
     }
@@ -173,12 +173,13 @@ namespace sw
         // 모양 판정은 문맥에 적고 이 세트를 버리는 자리에서 낸다. 사슬의 다른 세트는 따로 알린다.
         ValidationContext issues( sourceLabel );
         // 루트 속성(`formatVersion` 은 공용 머리)과 자식 원소는 루트 모양(`AnimationSetRootParams`)의 칸 이름만 받는다.
-        const bool bRootRead = XMLFields::readProperties<AnimationSetRootParams>( root, issues )._bValid;
+        const auto [shape, bRootRead] = XMLFields::readProperties<AnimationSetRootParams>( root, issues );
         if ( XMLFields::hasOnlyFieldChildren<AnimationSetRootParams>( root, issues ) == false || bRootRead == false )
             return issues.report();
 
-        set<string> uniqueSeen;
-        for ( const XMLNode item : root.children( AnimationSetInternal::kClipName ) )
+        set<string>  uniqueSeen;
+        const string clipTag = XMLFields::getFieldAttributeName( shape, shape._listClip );
+        for ( const XMLNode item : root.children( clipTag.c_str() ) )
         {
             auto [params, bParamsRead] = XMLFields::readProperties<AnimationSetClipParams>( item, issues );
             if ( bParamsRead == false )

@@ -41,7 +41,7 @@ namespace sw::editor
             /** @brief 읽힌 공원 배치의 놀이기구 수입니다(감시 값 `Editor.ParkLayoutRideCount`). 배치를 읽지 않았으면 값을 내지 않는다. */
             [[nodiscard]] static bool readRideCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ParkLayoutPreviewSubsystem* pPreview = ParkLayoutPreviewSubsystem::find();
+                const ParkLayoutPreviewSubsystem* pPreview = findInEditorScope<ParkLayoutPreviewSubsystem>();
                 if ( pPreview == nullptr || pPreview->isLoaded() == false )
                     return false;
                 outValue = static_cast<float64>( pPreview->getRides().size() );
@@ -108,7 +108,7 @@ namespace sw::editor
 
     void ParkLayoutPanel::drawContent()
     {
-        ParkLayoutPreviewSubsystem* pPreview = ParkLayoutPreviewSubsystem::find();
+        ParkLayoutPreviewSubsystem* pPreview = findInEditorScope<ParkLayoutPreviewSubsystem>();
         if ( pPreview == nullptr )
             return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
         ParkLayoutPreviewSubsystem& preview = *pPreview;

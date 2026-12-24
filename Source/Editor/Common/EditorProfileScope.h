@@ -56,7 +56,7 @@ namespace sw::editor
 {
     /**
      * @struct EditorRegistrationScopes
-     * @brief 등록 목록 하나의 줄별 계측 구간(`<머리><id>`)입니다. 목록 세대가 바뀔 때만 다시 받는다(`getEditorState` 에 두면 모듈을 다시 올릴 때 새로 받는다).
+     * @brief 등록 목록 하나의 줄별 계측 구간(`<머리><id>`)입니다. 목록 세대가 바뀔 때만 다시 받는다. 목록을 도는 쪽(셸 · 뷰포트)이 든다.
      * @details 구간을 줄의 몸통이 아니라 도는 쪽이 열어, 새 등록이 구간 없이 들어오지 못한다(`SceneFrameSystemList` 가 시스템 이름으로 구간을 여는 것과 같은 자리).
      *          목록마다 한 스레드가 돈다.
      */

@@ -8,7 +8,6 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
@@ -17,6 +16,7 @@
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
@@ -303,17 +303,17 @@ SW_TEST_CASE( AssetCompositionTest, LoadTagDependentsAreReloadedAndDigested )
     const AssetID               dependent{ "testproject/data/dependent.xml" };
     const AssetID               plain{ "testproject/data/plain.xml" };
     string                      flatText;
-    bool                bComposed = false;
+    bool                        bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="region.us" a="2" /></Doc>)", dependent.view(), AssetComposeContext::forDocument().withAsset( dependent ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1" />)", plain.view(), AssetComposeContext::forDocument().withAsset( plain ), flatText, bComposed ) );
 
     vector<AssetDigestEntry> listEntry;
-    uint64 digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
+    uint64                   digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
     engine::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, listEntry );
     const bool bDependentListed = ContainerUtil::containsIf( listEntry, [&dependent]( const AssetDigestEntry& entry )
     { return entry._assetID == dependent.str(); } );
     const bool bPlainListed     = ContainerUtil::containsIf( listEntry, [&plain]( const AssetDigestEntry& entry )
-        { return entry._assetID == plain.str(); } );
+    { return entry._assetID == plain.str(); } );
     SW_EXPECT_TRUE( bDependentListed );
     SW_EXPECT_FALSE( bPlainListed );
 
@@ -361,8 +361,10 @@ SW_TEST_CASE( AssetRemapTest, ReadsTheFirstMatchingTarget )
 /** @brief [AssetRemapTest] 빠진 칸 · 자기 자신으로 바꾸기 · 바꾼 것을 또 바꾸기 · 틀린 조건은 표 읽기 오류이고 앞의 표가 남는다 */
 SW_TEST_CASE( AssetRemapTest, MalformedTablesAreRejected )
 {
-    SW_EXPECT_LOG( "AssetRemap.MissingField" );
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" to="b" /></AssetRemap>)", "test" ) );
+    SW_EXPECT_LOG( "AssetRemap.MissingField" );
+    SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetRemap.SelfRemap" );
     SW_EXPECT_FALSE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="a" when="locale.ko" to="a" /></AssetRemap>)", "test" ) );
     SW_EXPECT_LOG( "AssetRemap.Chained" );
@@ -381,11 +383,11 @@ SW_TEST_CASE( AssetCompositionTest, PerClientAxesAreNotCompared )
     const AssetID               localOnly{ "testproject/data/perclient-local.xml" };
     const AssetID               shared{ "testproject/data/perclient-shared.xml" };
     string                      flatText;
-    bool                bComposed = false;
+    bool                        bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)", localOnly.view(), AssetComposeContext::forDocument().withAsset( localOnly ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="feature.night" a="2" /></Doc>)", shared.view(), AssetComposeContext::forDocument().withAsset( shared ), flatText, bComposed ) );
     vector<AssetDigestEntry> listEntry;
-    uint64 digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
+    uint64                   digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
     engine::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, listEntry );
     const auto hasEntry = [&listEntry]( const AssetID& assetID )
     {
@@ -403,7 +405,7 @@ SW_TEST_CASE( AssetCompositionTest, DigestMismatchComparesOnlyKnownCompositions 
     const AssetID               id{ "testproject/data/digest.xml" };
     constexpr const utf8*       kText = R"(<Doc a="1"><_when _if="region.us" a="2" /></Doc>)";
     string                      flatText;
-    bool                  bComposed = false;
+    bool                        bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( bComposed );
 
@@ -490,7 +492,7 @@ SW_TEST_CASE( AssetDigestComparerTest, GraceHealsAndClosedPeersAreForgotten )
     const AssetID               id{ "testproject/data/compare-grace.xml" };
     constexpr const utf8*       kText = R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)";
     string                      flatText;
-    bool                  bComposed = false;
+    bool                        bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
     const uint64 lowHash = Hash::compute( string_view{ flatText }, TextCase::Exact );
 
@@ -539,8 +541,8 @@ SW_TEST_CASE( AssetDigestComparerTest, MismatchesComeOutInPeerOrder )
     const AssetID               first{ "testproject/data/order-a.xml" };
     const AssetID               second{ "testproject/data/order-b.xml" };
     constexpr const utf8*       kText = R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)";
-    string                flatText;
-    bool                  bComposed = false;
+    string                      flatText;
+    bool                        bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, first.view(), AssetComposeContext::forDocument().withAsset( first ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, second.view(), AssetComposeContext::forDocument().withAsset( second ), flatText, bComposed ) );
 
@@ -651,8 +653,8 @@ SW_TEST_CASE( AssetConditionTest, TagOverridePicksVariantWithoutTouchingEngineTa
     const AssetID               id{ "testproject/ui/override.ui.xml" };
     constexpr const utf8*       kText       = R"(<Doc a="wide"><_when _if="screen.compact" a="narrow" /></Doc>)";
     const AssetTagSet           tagOverride = XTestUtil::makeTags( { "screen.compact" } );
-    string                flatText;
-    bool                  bComposed = false;
+    string                      flatText;
+    bool                        bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ).withTagOverride( tagOverride ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( bComposed );
     SW_EXPECT_TRUE( flatText.find( "narrow" ) != string::npos );

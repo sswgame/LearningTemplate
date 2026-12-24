@@ -59,6 +59,7 @@ namespace sw
                 return textLayerCount <= 1;
             }
 
+            // `<t>` 는 셀마다 하나라 양이 많고 적었는지가 뜻이라(틴트) 손으로 읽는다.
             // 읽기가 보는 이름 전부다. 철자가 틀린 이름(`atlass` · `tx` 대신 `targetX`)이 조용히 기본값이 되지 않게 모르는 이름은 읽기 오류다(MaterialXML 과 같은 규칙).
             static constexpr const utf8* kArrKnownTileAttribute[]  = { "h", "atlas", "tr", "tg", "tb" }; ///< 레이어 속성(`enc` · `pt`)은 `isFlagLayerAttribute` 가 받는다
             static constexpr const utf8* kArrKnownTileLayerChild[] = { "palette", "cells" };

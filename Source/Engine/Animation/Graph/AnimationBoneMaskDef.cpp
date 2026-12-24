@@ -21,26 +21,21 @@ namespace sw
     {
         struct AnimationBoneMaskInternal
         {
-            /** @brief 항목 목록 요소 이름입니다. 순서는 `_bPropagate` 의 참(roots), 거짓(bones)입니다. */
-            static constexpr const utf8* kArrListKey[] = { "roots", "bones" };
-            /** @brief 목록 안 항목 요소의 이름입니다. */
-            static constexpr const utf8* kEntryTag = "entry";
-
             /** @brief 목록 요소 하나의 항목을 읽어 덧붙입니다. 요소가 없으면 항목이 없는 것입니다. 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
-            [[nodiscard]] static bool parseEntries( const XMLNode& element, const utf8* pListKey, bool bPropagate, ValidationContext& context,
-                                                    vector<AnimationBoneMaskEntry>& inoutListEntry )
+            [[nodiscard]] static bool parseEntries( const XMLNode& listNode, bool bPropagate, ValidationContext& context, vector<AnimationBoneMaskEntry>& inoutListEntry )
             {
-                const XMLNode listNode = element.findChild( pListKey );
                 if ( listNode.isValid() == false )
                     return true;
-                bool   bValid = true;
-                size_t itemCount{ 0 };
+                const AnimationGraphRowShape rows{};
+                const string                 rowTag = XMLFields::getFieldAttributeName( rows, rows._entry );
+                bool                         bValid = true;
+                size_t                       itemCount{ 0 };
                 for ( const XMLNode entryNode : listNode.children() )
                 {
                     const size_t index = itemCount++;
-                    if ( entryNode.isNamed( kEntryTag ) == false )
+                    if ( entryNode.isNamed( rowTag.c_str() ) == false )
                     {
-                        context.addError( "AnimationBoneMask.BoneMaskItemNot", "bone mask '%#' item %# is not an <%#> element", pListKey, index, kEntryTag );
+                        context.addError( "AnimationBoneMask.BoneMaskItemNot", "bone mask '%#' item %# is not an <%#> element", listNode.getName(), index, rowTag );
                         bValid = false;
                         continue;
                     }
@@ -52,7 +47,7 @@ namespace sw
                     }
                     if ( params._bone.empty() )
                     {
-                        context.addError( "AnimationBoneMask.BoneMaskItemNo", "bone mask '%#' item %# has an empty 'bone'", pListKey, index );
+                        context.addError( "AnimationBoneMask.BoneMaskItemNo", "bone mask '%#' item %# has an empty 'bone'", listNode.getName(), index );
                         bValid = false;
                         continue;
                     }
@@ -79,17 +74,11 @@ namespace sw
             return false;
         }
         // 알려진 이름은 목록 둘뿐이다. 그래프 안에 적을 때는 `name` · `file` 속성이 더해진다(`AnimationGraphAsset`) — 그 이름은 부르는 쪽이 이미 걸렀다.
-        for ( const XMLNode child : element.children() )
-        {
-            const string_view childName{ child.getName() };
-            if ( childName != AnimationBoneMaskInternal::kArrListKey[0] && childName != AnimationBoneMaskInternal::kArrListKey[1] )
-            {
-                context.addError( "AnimationBoneMask.BoneMaskUnknownElement", "bone mask has unknown element '%#'", child.getName() );
-                return false;
-            }
-        }
-        const bool bRootsValid = AnimationBoneMaskInternal::parseEntries( element, AnimationBoneMaskInternal::kArrListKey[0], true, context, _listEntry );
-        const bool bBonesValid = AnimationBoneMaskInternal::parseEntries( element, AnimationBoneMaskInternal::kArrListKey[1], false, context, _listEntry );
+        if ( XMLFields::hasOnlyFieldChildren<AnimationBoneMaskFileShape>( element, context ) == false )
+            return false;
+        const AnimationBoneMaskFileShape shape{};
+        const bool                       bRootsValid = AnimationBoneMaskInternal::parseEntries( XMLFields::findFieldChild( element, shape, shape._roots ), true, context, _listEntry );
+        const bool                       bBonesValid = AnimationBoneMaskInternal::parseEntries( XMLFields::findFieldChild( element, shape, shape._bones ), false, context, _listEntry );
         if ( bRootsValid == false || bBonesValid == false )
             return false;
         if ( _listEntry.empty() )
@@ -116,7 +105,7 @@ namespace sw
             }
             const XMLNode root   = doc.getRoot( "AnimationBoneMaskDef" );
             const bool    bShape = root.isValid() && XMLFields::readProperties<AnimationBoneMaskFileShape>( root, context )._bValid;
-            if ( bShape == false || XMLFields::hasOnlyFieldChildren<AnimationBoneMaskFileShape>( root, context ) == false )
+            if ( bShape == false )
             {
                 context.addError( "AnimationBoneMask.BoneMaskFileMust", "the bone mask file must be an <AnimationBoneMaskDef> element" );
                 return context.report();
@@ -131,6 +120,8 @@ namespace sw
 
     void AnimationBoneMaskDef::writeObject( const XMLNode& element ) const
     {
+        const AnimationBoneMaskFileShape shape{};
+        const AnimationGraphRowShape     rows{};
         for ( uint32 listIndex = 0; listIndex < 2; ++listIndex )
         {
             const uint8 bPropagate = listIndex == 0 ? SW_TRUE : SW_FALSE;
@@ -141,7 +132,7 @@ namespace sw
             }
             if ( bAny == false )
                 continue;
-            const XMLNode listNode = element.appendChild( AnimationBoneMaskInternal::kArrListKey[listIndex] );
+            const XMLNode listNode = XMLFields::appendFieldChild( element, shape, bPropagate == SW_TRUE ? shape._roots : shape._bones );
             for ( const AnimationBoneMaskEntry& entry : _listEntry )
             {
                 if ( entry._bPropagate != bPropagate )
@@ -149,7 +140,7 @@ namespace sw
                 AnimationBoneMaskEntryParams params;
                 params._bone   = entry._bone;
                 params._weight = entry._weight;
-                XMLFields::writeProperties( listNode.appendChild( AnimationBoneMaskInternal::kEntryTag ), params );
+                XMLFields::writeProperties( XMLFields::appendFieldChild( listNode, rows, rows._entry ), params );
             }
         }
     }

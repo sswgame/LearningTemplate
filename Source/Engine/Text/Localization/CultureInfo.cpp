@@ -128,7 +128,6 @@ namespace sw
             [[nodiscard]] static expected<CultureInfo> readCulture( const XMLNode& element, const map<string, vector<string>>& mapNumberingSystem )
             {
                 const TypeInfo& type = *CultureInfo::StaticType();
-                const string    rawCode{ element.getAttributeText( "_code" ) };
                 CultureInfo     info;
                 // 엄격한 `deserialize` 는 로그로 알린다. 여기는 소프트로 모으고 필수 칸을 따로 본 뒤 한 글로 옮긴다(엄격 읽기와 같은 판정).
                 vector<SchemaOrphanValue> listOrphan;
@@ -139,7 +138,7 @@ namespace sw
                 const StrictRead read( type, softResult, std::move( listOrphan ), std::move( listMissing ) );
                 if ( read.isRead() == false )
                 {
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a culture field is unknown, unreadable or missing - the root of the _base chain writes the required ones", rawCode }
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "a culture field is unknown, unreadable or missing - the root of the _base chain writes the required ones", info._code }
                                            .appendDetail( ": " )
                                            .appendDetail( read.describe() ) );
                 }
@@ -597,6 +596,7 @@ namespace sw
         reader._source             = XMLSourceText{ sourceName, document.getSourceText() };
         reader._mapNumberingSystem = _mapNumberingSystem;
         reader._listCurrency       = _pCurrencyList != nullptr ? *_pCurrencyList : vector<CurrencyInfo>{};
+        // 루트에는 칸이 없다(판만 적는다) — 읽을 값이 없어 이름만 본다.
         for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
             if ( attribute.isNamed( AssetXMLFormat::kXMLAttributeName ) == false )

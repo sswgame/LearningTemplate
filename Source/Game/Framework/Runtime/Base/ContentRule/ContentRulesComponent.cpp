@@ -18,6 +18,7 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -94,7 +95,7 @@ namespace sw
             }
         }
         // 씬이 선언하지 않은 규칙(등급 표)은 기기의 연령 기록이 정한다
-        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         return pRating != nullptr ? pRating->readRule( id ) : nullopt;
     }
 
@@ -105,7 +106,7 @@ namespace sw
 
     int32 ContentRulesComponent::getAllowedAge() const
     {
-        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
         return pRating != nullptr ? pRating->getAllowedAge() : MathUtil::kMaxInt32;
     }
 

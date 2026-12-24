@@ -91,9 +91,10 @@ namespace sw
             /** @brief 모습 하나를 노드 속성으로 씁니다 — 셀 하나는 `cell`, 둘 이상은 `frames` + `fps` 입니다(`parseVisual` 의 짝). */
             static void writeVisual( const XMLNode& node, const TileVisual& visual )
             {
+                const TileVisualParams shape{};
                 if ( visual._listFrameCell.size() == 1 )
                 {
-                    node.setAttribute( "cell", visual._listFrameCell[0] );
+                    node.setAttribute( XMLFields::getFieldAttributeName( shape, shape._cell ).c_str(), visual._listFrameCell[0] );
                     return;
                 }
                 StringBuilder<constant::buffer::kMax256> frames;
@@ -103,8 +104,8 @@ namespace sw
                         frames.append( ' ' );
                     frames.appendFormat( "%#", cell );
                 }
-                node.setAttribute( "frames", frames.view() );
-                node.setAttribute( "fps", visual._framesPerSecond );
+                XMLFields::writeFieldText( node, shape, shape._frames, frames.view() );
+                node.setAttribute( XMLFields::getFieldAttributeName( shape, shape._fps ).c_str(), visual._framesPerSecond );
             }
 
             /** @brief 규칙 위반 하나를 그 자리(브러시 · 규칙) 경로와 함께 적습니다. */
@@ -152,19 +153,25 @@ namespace sw
             static bool parseVisual( const XMLNode& node, ValidationContext& context, TileVisual& outVisual )
             {
                 outVisual = TileVisual{};
-                if ( node.findAttribute( "frames" ) != nullptr )
+                // 셀 · 프레임은 적었는지가 뜻이라 이름만 칸(`TileVisualParams`)에서 얻는다
+                const TileVisualParams shape{};
+                const string           framesName = XMLFields::getFieldAttributeName( shape, shape._frames );
+                const string           cellName   = XMLFields::getFieldAttributeName( shape, shape._cell );
+                if ( node.findAttribute( framesName.c_str() ) != nullptr )
                 {
-                    if ( StringUtil::parseIntList( node.getAttributeText( "frames" ), XMLReadUtil::kListSeparators, outVisual._listFrameCell ) == false || outVisual._listFrameCell.empty() )
+                    if ( StringUtil::parseIntList( node.getAttributeText( framesName.c_str() ), XMLReadUtil::kListSeparators, outVisual._listFrameCell ) == false ||
+                         outVisual._listFrameCell.empty() )
                     {
                         context.addError( "TileSet.Invalid", "<%#> frames must be cell numbers", node.getName() );
                         return false;
                     }
-                    return node.readAttributeInRange( "fps", Requirement::Optional, 0.0f, TileVisual::kMaxFramesPerSecond, outVisual._framesPerSecond, context );
+                    return node.readAttributeInRange( XMLFields::getFieldAttributeName( shape, shape._fps ).c_str(), Requirement::Optional, 0.0f, TileVisual::kMaxFramesPerSecond,
+                                                      outVisual._framesPerSecond, context );
                 }
-                if ( node.findAttribute( "cell" ) != nullptr )
+                if ( node.findAttribute( cellName.c_str() ) != nullptr )
                 {
                     optional<int32> cell;
-                    if ( node.readAttribute( "cell", Requirement::Required, cell, context ) == false )
+                    if ( node.readAttribute( cellName.c_str(), Requirement::Required, cell, context ) == false )
                         return false;
                     outVisual._listFrameCell.push_back( *cell );
                     return true;

@@ -28,6 +28,9 @@
 #include "Editor/Common/EditorThreadAccess.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetProfilerHistory.h"
+#include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
+#include "Editor/Common/Workspace/NetPlay/EditorStateHashCompare.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
@@ -202,6 +205,9 @@ namespace sw::editor
         , _listProcess{}
         , _listStoppingProcess{}
         , _pStopJob{ make_unique<EditorBackgroundJob<EditorNetPlayStopInput, EditorNetPlayStopResult>>() }
+        , _pRemoteInspector{ make_unique<EditorRemoteInspector>() }
+        , _pProfilerHistory{ make_unique<EditorNetProfilerHistory>() }
+        , _pStateHashCompare{ make_unique<EditorStateHashCompare>() }
         , _listLogLine{}
         , _logSerial{ 0 }
         , _traceFolder{}
@@ -240,6 +246,9 @@ namespace sw::editor
         _pendingPlayParams    = EditorNetPlayParams{};
         _bMergedTraceUnopened = SW_FALSE;
         _mergedTracePath      = {};
+        _pRemoteInspector     = make_unique<EditorRemoteInspector>();
+        _pProfilerHistory     = make_unique<EditorNetProfilerHistory>();
+        _pStateHashCompare    = make_unique<EditorStateHashCompare>();
     }
 
     AbsolutePath EditorNetPlaySessionSubsystem::takeUnopenedMergedTrace()

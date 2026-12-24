@@ -50,9 +50,6 @@ namespace sw::editor
             {
             }
 
-            /** @brief 지금 에디터 범위의 세션입니다. 에디터 범위가 없으면 nullptr 입니다. */
-            static EditorSelfTestSessionSubsystem* find() { return editor::findSubsystem<EditorSelfTestSessionSubsystem>(); }
-
             bool                                isRunning() const { return _pRun != nullptr; }
             const vector<EditorSelfTestResult>& getResults() const { return _listResult; }
             uint32                              getResultRevision() const { return _resultRevision; }
@@ -239,25 +236,25 @@ namespace sw::editor
 
     bool EditorSelfTestRunner::requestRun( string_view filter )
     {
-        EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
         return pSession != nullptr && pSession->requestRun( filter );
     }
 
     bool EditorSelfTestRunner::isRunning()
     {
-        const EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        const EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
         return pSession != nullptr && pSession->isRunning();
     }
 
     string EditorSelfTestRunner::describeProgress()
     {
-        const EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        const EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
         return pSession != nullptr ? pSession->describeProgress() : string( "not running" );
     }
 
     vector_reference<const EditorSelfTestResult> EditorSelfTestRunner::getResults()
     {
-        const EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        const EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
         if ( pSession == nullptr )
             return {};
         return pSession->getResults();
@@ -265,13 +262,13 @@ namespace sw::editor
 
     uint32 EditorSelfTestRunner::getResultRevision()
     {
-        const EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        const EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
         return pSession != nullptr ? pSession->getResultRevision() : 0u;
     }
 
     void EditorSelfTestRunner::runFrame()
     {
-        EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
+        EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
         if ( pSession != nullptr ) // 에디터 범위가 없으면 돌릴 실행도 없다
             pSession->advanceFrame();
     }

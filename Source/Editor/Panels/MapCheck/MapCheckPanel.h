@@ -27,6 +27,8 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Map Check"; }
         /** @brief 결과 줄 @p rowIndex 의 오브젝트를 고릅니다(줄 클릭과 같다). 그 오브젝트가 활성 씬에 없으면 false 입니다. */
         bool selectRowObject( uint32 rowIndex ) const;
+        /** @brief 상태줄 항목이 그릴 무게별 수입니다(`MapCheckViewModel::updateStatusCounts`). 창이 닫혀 있어도 부른다. */
+        MapCheckCounts updateStatusCounts() { return _viewModel.updateStatusCounts(); }
         /** @brief 지난 그리기의 줄 수(거른 뒤)입니다. */
         uint32 getRowCount() const { return static_cast<uint32>( _viewState._listRow.size() ); }
         /** @brief 지난 그리기에서 안전한 고침(`ValidationPropertyEdit`)이 있는 줄 수입니다(Fix All 단추의 수, 감시 값 `Editor.MapCheckFixableRows`). */

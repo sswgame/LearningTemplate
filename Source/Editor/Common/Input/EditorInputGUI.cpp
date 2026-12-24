@@ -20,7 +20,6 @@
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"
 
@@ -33,13 +32,6 @@ namespace sw::editor
     {
         struct EditorInputGUIInternal
         {
-            /** @brief 열린 맥락 메뉴 하나의 상태입니다. 팝업은 여러 프레임 열려 있으므로 연 순간의 대상을 들고 있는다(에디터 범위 상태 저장소가 소유). */
-            struct ContextMenuState
-            {
-                uint32              _popupKey{ 0 }; ///< 연 팝업의 ImGui id(0 = 없음)
-                EditorCommandTarget _target{};      ///< 연 순간의 대상(선택 스냅숏)
-            };
-
             /** @brief @p button 을 끌기 문턱 안에서 이번 프레임에 뗐으면 true 입니다(R1 — 끌었으면 비행 · 화면 이동이지 메뉴가 아니다). */
             static bool wasClickedWithoutDrag( ImGuiMouseButton button )
             {
@@ -101,10 +93,10 @@ namespace sw::editor
 {
     bool EditorInputGUI::drawContextMenu( const EditorContextMenuSubject& subject )
     {
-        EditorCommandSubsystem&                   registry = editor::getSubsystem<EditorCommandSubsystem>();
-        EditorInputGUIInternal::ContextMenuState& state    = getEditorState<EditorInputGUIInternal::ContextMenuState>();
-        const ImGuiID                             popupKey = ImGui::GetID( subject._pPopupID );
-        EditorContextMenuState                    menuState; // 항목과 켜짐 — Model 이 모은 값만 읽는다(판정을 부르지 않는다)
+        EditorCommandSubsystem& registry = editor::getSubsystem<EditorCommandSubsystem>();
+        EditorOpenContextMenu&  state    = editor::getSubsystem<EditorInputActionSubsystem>().getOpenContextMenu();
+        const ImGuiID           popupKey = ImGui::GetID( subject._pPopupID );
+        EditorContextMenuState  menuState; // 항목과 켜짐 — Model 이 모은 값만 읽는다(판정을 부르지 않는다)
 
         const bool bOpenRequested = subject._bCallerDecidesOpen
                                       ? subject._bOpenRequested

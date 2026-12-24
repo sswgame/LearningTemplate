@@ -18,6 +18,14 @@ const 라도 호출로 짓는 값은 본다. 함수 안 `static const T s = f()`
 예외 표(`_statics`: `경로|이름` → 까닭)는 까닭이 필수다. 할당 · 엔진보다 먼저 도는 침입형 등록 머리도 틀(`SW_DEFINE_REGISTRATION_CHAIN`)로 두므로, 정말 프로세스 수명인 바닥(크래시 처리기 버퍼 ·
 퓨텍스 버킷 · 플랫폼 진입점의 앱 자리)만 적는다. 항목은 `파일` + `이름`(변수 이름)이고, 이름이 소스에서 사라진 항목도 오류다(표가 썩지 않게).
 
+정적 접근자(단일체 창구)도 본다. 값을 서비스 범위 · 저장소에 두면 위 검사는 비켜 가지만, 문맥 없이 어디서나 닿는 창구는 싱글턴과 같다 — 누가 쓰는지, 언제 사라지는지
+서명에 보이지 않는다(에디터에 `static X& get()` 여섯과 `getEditorState<T>()` 형식 서른여섯이 그렇게 쌓였다). 이름이 아니라 모양을 본다. 인자가 없는 것만이다.
+- 자기 형식의 가변 참조를 돌려주는 정적 멤버: 이름과 무관하다(`static T& get()` · `instance()` · `anything()`).
+- 자기 형식의 const 참조(헤더만) · 포인터 · 스마트 포인터를 돌려주는 정적 멤버: 상수 값(`getDefault` · `getEmpty`)과 공장(`create`)이 같은 모양이라 `SINGLETON_NAME` 이름만 본다.
+  `…Subsystem` 의 포인터는 이름과 무관하게 본다. 서브시스템은 `findSubsystem<T>()` · `findInEditorScope<T>()` 하나로 찾는다.
+- 형식 인자 하나로 값을 얻는 정적 · 자유 함수 템플릿 `template <typename T> T& f()`: 아무 형식이나 대면 전역 값이 생기는 저장소의 창구다.
+소유 범위의 찾기 창구와 프로세스 바닥만 예외 표 `_staticAccessors`(`경로|형식::함수`, 자유 함수는 `경로|함수`)에 까닭과 함께 둔다.
+
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 """
 
@@ -31,6 +39,7 @@ from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
 from common.cpp_text import get_line_of, strip_code
 from lint.lint_rule import RulePart, SourceFile
 from lint.lint_scope import LintScope
+from lint.rule_tables import ExceptionTable
 
 # 함수 정적을 매크로 본문에 둘 수 있는 곳(세 틀의 정의 매크로)
 MACRO_ALLOWED_FILES = ("Source/Core/Registry/RegistrationList.h", "Source/Core/Registry/RegistrationSlot.h", "Source/Core/Registry/RegistrationChain.h")
@@ -42,6 +51,14 @@ INIT_LIST_HEAD = re.compile(r"\)\s*:\s*[\w:]+\s*[({]")
 LEADING_MACRO = re.compile(r"^(?:[A-Z][A-Z0-9_]+\s*\((?:[^()]|\([^()]*\))*\)\s*)+")
 LEADING_ATTRIBUTE = re.compile(r"^(?:\[\[[^\[\]]*\]\]\s*)+")  # `[[maybe_unused]] static …` 도 같은 선언이다. 떼지 않으면 `static` · `const` 로 시작하는 꼴만 보는 검사를 비켜 간다
 SKIP_HEAD = re.compile(r"^(using|typedef|template|friend|extern|namespace|class|struct|union|enum|return|operator)\b")
+CLASS_NAME = re.compile(r"\b(?:class|struct|union)\s+(?:alignas\s*\([^()]*\)\s*)?((?:\w+\s+)*?)(\w+)\s*(?:final\b)?\s*(?::(?!:)|$)")
+ACCESSOR_HEAD = re.compile(r"^(?P<returned>.*[\w>&*\s])\b(?P<name>\w+)\s*\(\s*\)\s*(?:noexcept\b)?\s*$")
+ACCESSOR_TEMPLATE = re.compile(r"^template\s*<(?P<parameters>[^<>]*)>\s*(?P<rest>.*)$")
+# 단일체 창구의 이름. 상수 값과 공장이 같은 모양인 자리(const 참조 · 포인터)에서만 쓴다
+SINGLETON_NAME = re.compile(r"^(?:get|find|instance|shared|global|singleton)$|(?:Instance|Shared|Global|Singleton|Active|Current|Bound|Running|Listening)$")
+POINTER_FIND_NAME = re.compile(r"^find$")  # `static T* find()` 는 정적 등록 칸(I…Hook)의 찾기와 같은 모양이라 서브시스템만 본다
+FACTORY_NAME = re.compile(r"^(?:create|make|acquire|load)")
+HEADER_SUFFIXES = (".h", ".inl")
 WHERE_TEXT = {"function": "함수 정적", "namespace": "이름공간 범위", "class": "클래스 static 데이터 멤버", "deferred": "함수 정적 지연 초기화", "dynamic": "이름공간 범위 · 클래스 정적 멤버 동적 초기화"}
 
 
@@ -220,10 +237,106 @@ def find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
     return found
 
 
+def class_name_of(head: str) -> str:
+    """클래스 블록 앞 머리의 형식 이름입니다(템플릿 머리 · 내보내기 매크로 · `final` · 기반은 뺀다)."""
+    flat = " ".join(head.split())
+    while re.search(r"<[^<>]*>", flat):
+        flat = re.sub(r"<[^<>]*>", "", flat)
+    m = CLASS_NAME.search(flat.split(";")[-1])
+    return m.group(2) if m else ""
+
+
+def classify_accessor(statement: str, owner: str) -> tuple[str, str]:
+    """인자 없는 선언 · 정의 머리 @p statement 가 단일체 창구면 (모양, 함수 이름), 아니면 빈 글 둘입니다. 모양은 own · own-const · keyed 입니다. @p owner 는 감싼 형식의 이름(이름공간이면 빈 글)."""
+    none = ("", "")
+    m = ACCESSOR_HEAD.match(re.sub(r"\[\[[^\[\]]*\]\]", " ", " ".join(statement.split())))
+    if m is None:
+        return none
+    name, returned = m.group("name"), " ".join(m.group("returned").split())
+    list_parameter: list[str] = []
+    template = ACCESSOR_TEMPLATE.match(returned)
+    if template is not None:
+        list_parameter = re.findall(r"\b(?:typename|class)\s+(\w+)", template.group("parameters"))
+        returned = template.group("rest")
+    if "=" in returned:
+        return none
+    is_static = re.search(r"\bstatic\b", returned) is not None
+    returned = re.sub(r"\b(?:static|inline|constexpr|[A-Z][A-Z0-9_]*_(?:API|INLINE))\b", " ", returned)
+    returned = re.sub(r"\s*([&*<>])\s*", r"\1", " ".join(returned.split()))
+    if owner != "" and not is_static:
+        return none
+    if FACTORY_NAME.search(name) is None and any(re.fullmatch(rf"(?:const )?{parameter}[&*]", returned) for parameter in list_parameter):
+        return "keyed", name
+    if owner == "":
+        return none
+    own = rf"(?:\w+::)*{owner}(?:<[^&*]*>)?"
+    if re.fullmatch(rf"{own}&", returned):
+        return "own", name
+    if re.fullmatch(rf"const {own}&", returned):
+        return ("own-const", name) if SINGLETON_NAME.search(name) else none
+    if re.fullmatch(rf"(?:const )?{own}\*|(?:\w+::)*(?:unique|shared|weak)_ptr<(?:const )?{own}>", returned) and FACTORY_NAME.search(name) is None:
+        if owner.endswith("Subsystem") or (SINGLETON_NAME.search(name) and POINTER_FIND_NAME.search(name) is None):
+            return "own", name
+    return none
+
+
+def find_static_accessors(code: str) -> list[tuple[int, str, str, str]]:
+    """단일체 창구인 정적 접근자를 (줄, 모양, `형식::함수`, 문장) 으로 돌려줍니다. 함수 몸 안은 보지 않습니다 — @p code 는 주석 · 문자열 · 전처리 줄을 지운 글입니다."""
+    stack: list[tuple[str, str]] = []   # (블록 종류, 형식 이름)
+    found: list[tuple[int, str, str, str]] = []
+    last = 0
+    for m in re.finditer(r"[{};]", code):
+        ch = m.group(0)
+        segment = code[last:m.start()]
+        last = m.end()
+        if ch == "}":
+            if stack:
+                stack.pop()
+            continue
+        if any(kind == "other" for kind, _ in stack):
+            if ch == "{":
+                stack.append(("other", ""))
+            continue
+        statement = re.sub(r"^\s*(?:(?:public|private|protected)\s*:\s*)+", "", segment).strip()
+        owner = stack[-1][1] if stack else ""
+        shape, name = classify_accessor(statement, owner)
+        if shape != "":
+            offset = m.start() - len(segment) + segment.rfind(name)
+            found.append((get_line_of(code, offset), shape, f"{owner}::{name}" if owner else name, " ".join(statement.split())[:160]))
+        if ch == "{":
+            if NAMESPACE_HEAD.search(statement):
+                stack.append(("namespace", ""))
+            elif CLASS_HEAD.search(statement) and not ENUM_HEAD.search(statement) and class_name_of(statement):
+                stack.append(("class", class_name_of(statement)))
+            else:
+                stack.append(("other", ""))
+    return found
+
+
 def find_macro_statics(text: str) -> list[int]:
     """매크로 본문이 함수 정적 가변 변수를 두는 줄."""
     return [get_line_of(text, m.start()) for m in re.finditer(r"(?m)^[ \t]*#\s*define\b(?:.*\\\n)*.*", text)
             if re.search(r"\bstatic\b(?!_assert|_cast)\s+(?!constexpr|const\b|inline\b)[\w:<>]+[^;\\]*\bs_\w+", m.group(0)) and "{" in m.group(0) and re.search(r"\)\s*\\?\s*\{", m.group(0))]
+
+
+def find_problems(found: Mapping[str, list[tuple[int, str, str, str]]], table: ExceptionTable, whole_repo: bool) -> list[str]:
+    """찾은 정적 저장소 · 접근자 가운데 예외 표에 없는 것과 낡은 예외 줄입니다."""
+    list_problem: list[str] = []
+    for path, list_static in found.items():
+        for line, where, name, statement in list_static:
+            if where == "macro":
+                list_problem.append(f"{path}:{line}: 매크로 본문의 함수 정적 가변 변수 — 정적 등록은 공통 틀 매크로(SW_DEFINE_REGISTRATION_LIST · SLOT · CHAIN)를 감싼다")
+            elif where == "accessor":
+                if not table.allows("_staticAccessors", f"{path}|{name}"):
+                    list_problem.append(f"{path}:{line}: 단일체 창구 `{statement}` — 값은 주인(패널 · 도구 · 서브시스템 · 컨텍스트)의 멤버로 두고 참조로 넘긴다. 범위가 소유한 서비스는 getSubsystem<T>() · "
+                                        f"findSubsystem<T>()(에디터 View 는 findInEditorScope<T>())로 찾는다. 정말 프로세스 바닥이면 {table.hint('_staticAccessors')}")
+            elif where in ("deferred", "dynamic") and not table.allows("_statics", f"{path}|{name}"):
+                when = "처음 부르는 스레드가" if where == "deferred" else "정적 초기화 차례(main 전, TU 순서 없음)에"
+                list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} `{statement}` — {when} 값을 읽는다(설정 파일이면 렌더 스레드 · 워커가 디스크를 읽고, 엔진을 다시 세워도 옛 값이 남는다). "
+                                    f"엔진 기본값은 EngineDefaultSettings, 기동 전 · 도구 값은 호스트의 초기화 단계가 읽어 주인(서비스 · 서브시스템)이 쥔다. 상수 표 · OS 함수 찾기면 {table.hint('_statics')}")
+            elif where not in ("deferred", "dynamic") and not table.allows("_statics", f"{path}|{name}"):
+                list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} 가변 변수 `{statement}` — 주인 객체(서비스 · 매니저 · 디바이스 · 레지스트리)의 멤버로, 정적 등록이면 SW_DEFINE_REGISTRATION_LIST · SLOT · CHAIN 으로, 정말 프로세스 바닥이면 {table.hint('_statics')}")
+    return list_problem + table.list_problems(whole_repo)
 
 
 class MutableStaticsPart(RulePart):
@@ -236,22 +349,13 @@ class MutableStaticsPart(RulePart):
 
     def inspect(self, file: SourceFile) -> list[tuple[int, str, str, str]]:
         list_macro = [] if file.path in MACRO_ALLOWED_FILES else find_macro_statics(file.text)
-        return find_mutable_statics(file.code) + [(line, "macro", "", "") for line in list_macro]
+        list_accessor = [(line, "accessor", name, statement) for line, shape, name, statement in find_static_accessors(file.code)
+                         if shape != "own-const" or file.path.endswith(HEADER_SUFFIXES)]  # `.cpp` 안의 const 표(이름 해시 묶음)는 그 파일 밖에서 보이지 않는다
+        return find_mutable_statics(file.code) + list_accessor + [(line, "macro", "", "") for line in list_macro]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[int, str, str, str]]]) -> list[str]:
-        table = self.load_exceptions("_statics")
-        list_problem: list[str] = []
-        for path, list_static in found.items():
-            for line, where, name, statement in list_static:
-                if where == "macro":
-                    list_problem.append(f"{path}:{line}: 매크로 본문의 함수 정적 가변 변수 — 정적 등록은 공통 틀 매크로(SW_DEFINE_REGISTRATION_LIST · SLOT · CHAIN)를 감싼다")
-                elif where in ("deferred", "dynamic") and not table.allows("_statics", f"{path}|{name}"):
-                    when = "처음 부르는 스레드가" if where == "deferred" else "정적 초기화 차례(main 전, TU 순서 없음)에"
-                    list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} `{statement}` — {when} 값을 읽는다(설정 파일이면 렌더 스레드 · 워커가 디스크를 읽고, 엔진을 다시 세워도 옛 값이 남는다). "
-                                        f"엔진 기본값은 EngineDefaultSettings, 기동 전 · 도구 값은 호스트의 초기화 단계가 읽어 주인(서비스 · 서브시스템)이 쥔다. 상수 표 · OS 함수 찾기면 {table.hint('_statics')}")
-                elif where not in ("deferred", "dynamic") and not table.allows("_statics", f"{path}|{name}"):
-                    list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} 가변 변수 `{statement}` — 주인 객체(서비스 · 매니저 · 디바이스 · 레지스트리)의 멤버로, 정적 등록이면 SW_DEFINE_REGISTRATION_LIST · SLOT · CHAIN 으로, 정말 프로세스 바닥이면 {table.hint('_statics')}")
-        return list_problem + table.list_problems(scope.whole_repo)
+        table = self.load_exceptions("_statics", "_staticAccessors")
+        return find_problems(found, table, scope.whole_repo)
 
     def self_check(self) -> None:
         def statics(code: str) -> list[str]:
@@ -317,3 +421,21 @@ class MutableStaticsPart(RulePart):
         assert scoped("namespace n { SW_DECLARE_THING( X ); thread_local int t_x; int& r = g(); }") == []
         assert scoped("namespace n { const char* s_name = nullptr; }") == [("namespace", "s_name")]
         assert scoped("namespace n { T s_table[] = { 1, 2 }; }") == [("namespace", "s_table")]
+        # 단일체 창구(정적 접근자)
+        def accessors(code: str) -> list[tuple[str, str]]:
+            return [(shape, name) for _, shape, name, _ in find_static_accessors(strip_code(code))]
+
+        assert accessors("namespace n { class SW_API A final : public B { public: static A& get(); }; }") == [("own", "A::get")]
+        assert accessors("struct A { [[nodiscard]] static A& anything() { return g(); } };") == [("own", "A::anything")]
+        assert accessors("template <typename T> class A { static A& instance(); static A<T>& shared() noexcept; };") == [("own", "A::instance"), ("own", "A::shared")]
+        assert accessors("class A { static const A& get(); static const A& getActive(); static const A& getDefault(); };") == [("own-const", "A::get"), ("own-const", "A::getActive")]
+        assert accessors("class A { static A* getInstance(); static unique_ptr<A> create(); static shared_ptr<A> shared(); static A* find(); static A* parse(); };") == [("own", "A::getInstance"), ("own", "A::shared")]
+        assert accessors("class ASubsystem { static ASubsystem* find(); static unique_ptr<ASubsystem> createNull(); };") == [("own", "ASubsystem::find")]
+        assert accessors("class A { A& get(); static A& at( int i ); static B& getB(); static List<const A>& getEntries(); A& operator=( const A& ) = delete; static A f(); };") == []
+        assert accessors("namespace n { template <typename TState> TState& getEditorState() { return g<TState>(); } }") == [("keyed", "getEditorState")]
+        assert accessors("struct W { template <typename T, bool bOpen = true> static const T* findPanel(); };") == [("keyed", "W::findPanel")]
+        assert accessors("struct L { template <class T> static T* find(); template <class T> T& get() const; template <class T> static T* create(); };") == [("keyed", "L::find")]
+        assert accessors("template <typename T, bool bOpen = true> T parse(); template <typename T> vector<T>& f( int a ); void g() { struct A { static A& get(); }; }") == []
+        table = ExceptionTable.make("code-patterns", _statics={}, _staticAccessors={"Source/A.h|A::get": "까닭"})
+        problems = find_problems({"Source/A.h": [(1, "accessor", "A::get", "static A& get()")], "Source/B.h": [(2, "accessor", "B::get", "static B& get()")]}, table, whole_repo=True)
+        assert len(problems) == 1 and problems[0].startswith("Source/B.h:2: 단일체 창구")

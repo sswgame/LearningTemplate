@@ -243,7 +243,7 @@ namespace sw
         _bStarted = SW_TRUE;          // 위 `setCharacterSpec` 은 시작 전이라 효과를 맞추지 않는다 — 빈 차림에 맞추면 불러온 장비 효과가 거둬진다
         (void)_restore.open( *this ); // 카탈로그가 선 뒤라야 칸을 id 로 찾는다
         handleEquipmentChanged();
-        if ( ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find() )
+        if ( ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>() )
         {
             _ratingSubscription = pRating->registerProfileChanged( SW_DELEGATE_METHOD( Delegate<void()>, &CharacterEquipmentComponent::handleRatingChanged, this ) );
             handleRatingChanged();

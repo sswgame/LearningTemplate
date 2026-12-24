@@ -19,7 +19,6 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -126,17 +125,6 @@ namespace sw::editor
             /** @brief 씬을 열 때 띄우는 오류 토스트가 머무는 시간(초)입니다. */
             static constexpr Duration kToast = Duration::fromSeconds( 6 );
 
-            /** @brief 상태줄 항목이 프레임 사이에 기억하는 값입니다. 패널이 닫혀도 상태줄은 그려지므로 패널 멤버가 아니라 에디터 범위의 상태 저장소가 소유한다. */
-            struct State
-            {
-                MapCheckCounts _statusCounts{};         ///< 상태줄 맵 검사 수 - 결과 번호가 바뀔 때만 다시 센다
-                uint64         _statusRevisionKey{ 0 }; ///< `makeRevisionKey` — 씬이 바뀌어도 다시 센다
-                bool           _bStatusCounted{ false };
-                uint64         _toastSceneGeneration{ 0 }; ///< 씬을 열었을 때 한 번 띄우는 "Map Check: N errors" 토스트의 기준 씬이다(이름이 바뀌면 새 씬이다)
-            };
-
-            static State& getState() { return getEditorState<State>(); }
-
             /** @brief 활성 씬의 검증 결과 표입니다(표는 월드마다 하나 — `SceneValidationIssuesSubsystem`). 씬이 없으면 nullptr 입니다. */
             static const SceneValidationIssuesSubsystem* findActiveIssueLog() { return findSceneSubsystem<SceneValidationIssuesSubsystem>( editor::getActiveObjectManager() ); }
 
@@ -155,20 +143,6 @@ namespace sw::editor
                 outListIssue.clear();
                 if ( pLog != nullptr )
                     pLog->collectIssues( outListIssue );
-            }
-
-            /** @brief 활성 씬이 바뀐 첫 프레임에 오류가 있으면 토스트를 한 번 띄웁니다. */
-            static void notifyOnSceneChange( const MapCheckCounts& counts )
-            {
-                const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
-                const uint64          generation   = sceneManager.getSceneGeneration();
-                if ( generation == getState()._toastSceneGeneration )
-                    return;
-                getState()._toastSceneGeneration = generation;
-                if ( counts._errorCount == 0 )
-                    return;
-                const string message = SW_LOCKEYFORMAT( "EditorMapCheck", "SceneIssuesToast", TextArgumentList().addInteger( "errorCount", counts._errorCount ).addInteger( "warningCount", counts._warningCount ) );
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { "Map Check", message.c_str(), NotificationKind::Warning, kToast } );
             }
         };
     } // namespace
@@ -207,13 +181,17 @@ namespace sw::editor
     MapCheckViewModel::MapCheckViewModel()
         : _listIssue{}
         , _counts{}
+        , _statusCounts{}
         , _search{}
         , _builtSearch{}
         , _builtRevisionKey{ 0 }
+        , _statusRevisionKey{ 0 }
+        , _toastSceneGeneration{ 0 }
         , _rowsGeneration{ 0 }
         , _bShowErrors{ SW_TRUE }
         , _bShowWarnings{ SW_TRUE }
         , _bRowsDirty{ SW_TRUE }
+        , _bStatusCounted{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
     }
@@ -236,6 +214,19 @@ namespace sw::editor
         _builtSearch      = _search;
         _bRowsDirty       = SW_FALSE;
         ++_rowsGeneration;
+    }
+
+    void MapCheckViewModel::notifyOnSceneChange()
+    {
+        const uint64 generation = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
+        if ( generation == _toastSceneGeneration )
+            return;
+        _toastSceneGeneration = generation;
+        if ( _statusCounts._errorCount == 0 )
+            return;
+        const string message = SW_LOCKEYFORMAT( "EditorMapCheck", "SceneIssuesToast",
+                                                TextArgumentList().addInteger( "errorCount", _statusCounts._errorCount ).addInteger( "warningCount", _statusCounts._warningCount ) );
+        editor::getSubsystem<EditorNotificationSubsystem>().push( { "Map Check", message.c_str(), NotificationKind::Warning, MapCheckViewModelInternal::kToast } );
     }
 
     void MapCheckViewModel::gather( MapCheckViewState& outState )
@@ -341,19 +332,18 @@ namespace sw::editor
 
     MapCheckCounts MapCheckViewModel::updateStatusCounts()
     {
-        MapCheckViewModelInternal::State&     state       = MapCheckViewModelInternal::getState();
         const SceneValidationIssuesSubsystem* pLog        = MapCheckViewModelInternal::findActiveIssueLog();
         const uint64                          revisionKey = MapCheckViewModelInternal::makeRevisionKey( pLog );
-        if ( state._bStatusCounted == false || revisionKey != state._statusRevisionKey )
+        if ( _bStatusCounted == SW_FALSE || revisionKey != _statusRevisionKey )
         {
             vector<ValidationIssue> listIssue;
             MapCheckViewModelInternal::collectActiveIssues( pLog, listIssue );
-            state._statusCounts      = MapCheckCounts::countIssues( listIssue );
-            state._statusRevisionKey = revisionKey;
-            state._bStatusCounted    = true;
+            _statusCounts      = MapCheckCounts::countIssues( listIssue );
+            _statusRevisionKey = revisionKey;
+            _bStatusCounted    = SW_TRUE;
         }
-        MapCheckViewModelInternal::notifyOnSceneChange( state._statusCounts );
-        return state._statusCounts;
+        notifyOnSceneChange();
+        return _statusCounts;
     }
 
     void MapCheckViewModel::requestOpenWindow( string_view panelID )

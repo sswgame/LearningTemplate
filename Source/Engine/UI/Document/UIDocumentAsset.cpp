@@ -38,7 +38,7 @@ namespace sw
             static constexpr utf8       kScreenDescElement[]     = "UIScreenDef";
             static constexpr utf8       kStyleSheetListElement[] = "_listStyleSheet";
             static constexpr utf8       kAnimationListElement[]  = "_listAnimation";
-            static constexpr utf8       kFragmentProperty[]      = "_document";
+            static constexpr utf8       kFragmentProperty[]      = "_document";                 ///< `UserWidget::_document` 의 이름이다. 값은 리플렉션이 읽고, 여기는 위젯을 만들기 전에 조각 목록을 모으려고 글만 미리 본다
             static constexpr ReadLimits kFragmentLimits          = ReadLimits::depthOnly( 16 ); ///< 조각 안의 조각 깊이 상한입니다(자기를 다시 부르는 연쇄는 그 전에 잡으므로 이것은 안전망입니다).
             /**
              * 문서 한 장의 상한입니다. 개수는 위젯 수(노드마다 속성 XML 사본을 만든다), 바이트는 펼친 글(가장 큰 엔진 문서는 8 KB), 깊이는 요소 중첩(루트 위젯이 1)이다.
@@ -496,25 +496,7 @@ namespace sw
 
         // 루트 속성은 버전 번호 하나뿐이다. 이전 형식 리더는 없다.
         ValidationContext issues;
-        bool              bVersioned{ false };
-        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-        {
-            if ( attribute.isNamed( sw::kSchemaVersionKey ) == false )
-            {
-                context.failFormat( issues, root, "UIDocument has unknown attribute '%#'", attribute.getName() );
-                continue;
-            }
-            int32 version{ 0 };
-            if ( StringUtil::parseInt( string( attribute.getValue() ), version ) == false || version != static_cast<int32>( UIDocumentAsset::kVersion ) )
-            {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "_schemaVersion '%#' is not supported (expected %#)", attribute.getValue(), UIDocumentAsset::kVersion );
-                context.fail( issues, root, textBuilder.view() );
-            }
-            bVersioned = true;
-        }
-        if ( bVersioned == false )
-            context.fail( issues, root, "UIDocument needs _schemaVersion" );
+        (void)context.validateSchemaVersion( issues, root, UIDocumentAsset::kVersion );
 
         // 위젯 원소는 이름이 위젯 형식 이름이라 이름 대신 받는 함수 줄로 고른다. 루트 위젯은 하나다.
         using Element                          = XMLElementRow<Internal::ParseContext>;
