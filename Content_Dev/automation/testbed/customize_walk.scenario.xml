@@ -20,7 +20,7 @@
 
 	<!-- ⑴ 기본 몸 — 걷는 클립 자체의 발 높이 오차(기준) -->
 	<WaitUntil watch="Rig.Output" target="Dancer" key="Feet.leg_lift" near="0" tolerance="0.005" timeoutFrames="30"/>
-	<AdvanceSimulation frames="130" render="true"/> <!-- 두 창(1 초씩)이 모두 걷는 기본 몸의 값으로 찬다 -->
+	<AdvanceSimulation frames="130"/> <!-- 두 창(1 초씩)이 모두 걷는 기본 몸의 값으로 찬다 -->
 	<!-- 기준: 걷기 클립은 두 발이 잠깐 함께 뜨는 순간(뒷발 발끝 떼기 · 앞발 뒤꿈치 닿기 사이)이 있어 틈의 최댓값이 0 이 아니다(dx12 4.6 cm) — 몸을 바꾼 뒤 이 값과 견준다 -->
 	<Store watch="Rig.Output" target="Dancer" key="Feet.sole_gap_peak" as="soleGapBase"/>
 
@@ -29,7 +29,7 @@
 	<WaitUntil watch="Appearance.Value" target="Dancer" key="LegLength" near="1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="Dancer" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Rig.Output" target="Dancer" key="Feet.leg_lift" atLeast="0.03" timeoutFrames="30"/>
-	<AdvanceSimulation frames="70" render="true"/>
+	<AdvanceSimulation frames="70"/>
 	<WaitUntil watch="Rig.Output" target="Dancer" key="Feet.sole_gap_peak" sameAs="soleGapBase" tolerance="0.015" timeoutFrames="120"/>
 
 	<!-- ⑶ 다리를 줄인다 — 골반이 내려가고(leg_lift < 0) 발이 뜨지 않는다 -->
@@ -37,14 +37,14 @@
 	<WaitUntil watch="Appearance.Value" target="Dancer" key="LegLength" near="-1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="Dancer" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Rig.Output" target="Dancer" key="Feet.leg_lift" atMost="-0.03" timeoutFrames="30"/>
-	<AdvanceSimulation frames="70" render="true"/>
+	<AdvanceSimulation frames="70"/>
 	<WaitUntil watch="Rig.Output" target="Dancer" key="Feet.sole_gap_peak" sameAs="soleGapBase" tolerance="0.015" timeoutFrames="120"/>
 
 	<!-- ⑷ 줄인 다리 + 높은 굽 — 발목이 땅 + 굽에 선다 -->
 	<DevCommand line="exec Dancer setSlotItem Feet heels_high"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Dancer" key="Feet" is="heels_high" timeoutFrames="10"/>
 	<WaitUntil watch="Rig.Output" target="Dancer" key="Feet.foot_lift" near="0.1" tolerance="0.001" timeoutFrames="60"/>
-	<AdvanceSimulation frames="70" render="true"/>
+	<AdvanceSimulation frames="70"/>
 	<WaitUntil watch="Rig.Output" target="Dancer" key="Feet.sole_gap_peak" sameAs="soleGapBase" tolerance="0.015" timeoutFrames="120"/>
 
 	<!-- ⑸ 늘인 다리 + 높은 굽 -->
@@ -52,7 +52,7 @@
 	<WaitUntil watch="Appearance.Value" target="Dancer" key="LegLength" near="1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="Dancer" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Rig.Output" target="Dancer" key="Feet.leg_lift" atLeast="0.03" timeoutFrames="30"/>
-	<AdvanceSimulation frames="70" render="true"/>
+	<AdvanceSimulation frames="70"/>
 	<WaitUntil watch="Rig.Output" target="Dancer" key="Feet.sole_gap_peak" sameAs="soleGapBase" tolerance="0.015" timeoutFrames="120"/>
 	<Expect watch="Rig.Output" target="Dancer" key="Feet.ground_hits" near="2" tolerance="0.01"/>
 	<Pass/>
