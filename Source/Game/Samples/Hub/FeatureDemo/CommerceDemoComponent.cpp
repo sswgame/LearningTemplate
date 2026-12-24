@@ -22,6 +22,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -42,6 +43,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShoppingBasket.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/StorageVault.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Samples/Hub/FeatureDemo/DeliveryCarrierComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -75,6 +78,7 @@ namespace sw
 
     CommerceDemoComponent::CommerceDemoComponent( GameObject& owner )
         : GameModeComponent{ owner }
+        , _pBoxLoot{}
         , _pShops{}
         , _shop{}
         , _bank{}
@@ -84,16 +88,16 @@ namespace sw
         , _stall{}
         , _auction{}
         , _guild{}
-        , _pBoxLoot{}
         , _contract{}
         , _basket{}
+        , _currency{}
+        , _lastResult{}
         , _listCounterRow{}
         , _listCounterCommand{}
         , _counterKind{}
         , _counterPlace{}
-        , _currency{}
-        , _lastResult{}
         , _bShelvesDirty{ SW_TRUE }
+        , _conditionContext{}
     {
     }
 
@@ -156,6 +160,7 @@ namespace sw
             outListRow.clear();
             return;
         }
+        refreshConditionContext(); // 진열 값이 점원 호감 할인을 읽는다
         const Inventory& bag = pCharacter->requireBag();
 
         StringBuilder<constant::buffer::kMax256> title;
@@ -409,7 +414,8 @@ namespace sw
         _boxesToday  = 0;
         _boxesOpened = 0;
         _shop        = makeShop();
-        if ( _shop.has_value() == false || _pShops->find( _shopID ) == nullptr )
+        // 카탈로그에 있어도 가게 관리자가 열지 않은 가게(되파는 값보다 싸게 파는 진열)는 상태가 없다
+        if ( _shop.has_value() == false || _shop->findRuntime( _shopID ) == nullptr )
         {
             SW_LOG_ERROR_ID( "CommerceDemo.NoItemsOrShop", "Commerce demo needs the item catalog (AppearanceDatabase) and the shop '%#' in %#", _shopID.c_str(), _shopsPath.c_str() );
             return false;
@@ -580,8 +586,14 @@ namespace sw
     void CommerceDemoComponent::run( const CommerceCommand& command, const AcceptedGameCommand& accepted )
     {
         _bShelvesDirty = SW_TRUE;
+        refreshConditionContext();
         switch ( command._op )
         {
+            case CommerceOp::Talk:
+            {
+                talkToShop();
+                break;
+            }
             case CommerceOp::Pick:
             {
                 _lastResult = hashed_string( _basket->pick( *_shop, command._name, command._first ) ? "Ok" : "Refused" );
@@ -720,6 +732,35 @@ namespace sw
         }
     }
 
+    void CommerceDemoComponent::refreshConditionContext()
+    {
+        _conditionContext                             = GameplayContext{};
+        GameObjectManager* const           pManager   = findMutableManager();
+        CharacterEquipmentComponent* const pCharacter = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
+        if ( pCharacter != nullptr )
+            PlayerConditions::fill( pCharacter->getOwner(), pManager, _conditionContext );
+        _shop->setConditionContext( &_conditionContext );
+    }
+
+    void CommerceDemoComponent::talkToShop()
+    {
+        GameObjectManager* const           pManager    = findMutableManager();
+        CharacterEquipmentComponent* const pCharacter  = pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
+        ReputationComponent* const         pReputation = pCharacter != nullptr ? pCharacter->getOwner().getComponent<ReputationComponent>() : nullptr;
+        if ( pReputation == nullptr || pReputation->isOpen() == false )
+        {
+            _lastResult = hashed_string( "NoReputation" );
+            return;
+        }
+        // 날은 가게가 지낸 날 수다(시계의 날 넘김과 `advanceDay` 명령이 함께 올린다)
+        setResult( pReputation->requireReputation().perform( _shopFaction, hashed_string{ "talk" }, _shop->findRuntime( _shopID )->_dayCount, hashed_string{} ) );
+    }
+
+    bool CommerceDemoComponent::talk()
+    {
+        return submit( CommerceOp::Talk, hashed_string{}, 0, 0, 0 );
+    }
+
     void CommerceDemoComponent::runWithBag( const CommerceCommand& command, Inventory& bag )
     {
         switch ( command._op )
@@ -795,6 +836,7 @@ namespace sw
             case CommerceOp::Transfer:
             case CommerceOp::MoveCargo:
             case CommerceOp::LoadCargo:
+            case CommerceOp::Talk:
             case CommerceOp::Count:
             {
                 break; // 가방이 필요 없는 명령은 `run` 이 처리한다
@@ -993,7 +1035,6 @@ namespace sw
 
     void CommerceDemoComponent::runDayAdvance()
     {
-        refreshConditionContext();
         _shop->advanceDay();
         _bank->advanceDay();
         _partnerBank->advanceDay();
@@ -1059,8 +1100,10 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         const ShopDef* const     pShop    = _pShops != nullptr ? _pShops->find( _shopID ) : nullptr;
         const bool               bNoScene = pManager == nullptr || pShop == nullptr;
-        if ( bNoScene || _basket.has_value() == false )
+        const bool               bNoShop  = _shop.has_value() == false || _basket.has_value() == false;
+        if ( bNoScene || bNoShop )
             return;
+        refreshConditionContext(); // 진열 잠금 조건을 읽는다(시계의 날 넘김은 `run` 을 지나지 않는다)
         for ( const ShopStockDef& stock : pShop->_listStock )
         {
             const int32 displayed = countDisplayed( stock._itemID.key() );

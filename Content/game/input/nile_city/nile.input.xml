@@ -33,6 +33,11 @@
 		<bind source="Key" code="R"/>
 	</action>
 
+	<!-- 이웃 거래를 하나씩 연다(모두 열려 있으면 닫는다). -->
+	<action name="Nile.Trade" layer="Nile" trigger="Pressed">
+		<bind source="Key" code="G"/>
+	</action>
+
 	<action name="Nile.ToggleAutoPlan" layer="Nile" trigger="Pressed">
 		<bind source="Key" code="T"/>
 	</action>

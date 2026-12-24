@@ -47,6 +47,8 @@ SW_TEST_CASE( LawCustodyTest, RegionLawAndDirectReport )
     SW_EXPECT_EQUAL( 0u, law.reportCrime( hashed_string{ "poaching" }, hashed_string{ "wild" } ) ); // 그 지역에서는 죄가 아니다
     SW_EXPECT_TRUE( law.reportCrime( hashed_string{ "poaching" }, hashed_string{ "keep" } ) != 0 );
     SW_EXPECT_EQUAL( 10, law.getBounty( hashed_string{ "keep" } ) );
+    SW_EXPECT_EQUAL( 0, law.getBounty( hashed_string{ "wild" } ) ); // 관할(진영 · 지역)마다 따로 쌓인다
+    SW_EXPECT_EQUAL( 0, law.getWantedLevel( hashed_string{ "wild" } ) );
     law.clearRecord( hashed_string{ "keep" } );
     SW_EXPECT_EQUAL( 0, law.getBounty( hashed_string{ "keep" } ) );
     SW_EXPECT_EQUAL( 0, law.getWantedLevel( hashed_string{ "keep" } ) );
@@ -80,6 +82,27 @@ SW_TEST_CASE( LawCustodyTest, SurrenderServeEscapeAndBail )
     SW_EXPECT_TRUE( custody.payBail( kPrisonerID, wallet ) == CustodyBailResult::Ok );
     SW_EXPECT_EQUAL( 25, static_cast<int32>( wallet.getBalance( catalog.getCurrency() ) ) );
     SW_EXPECT_TRUE( custody.findStage( kPrisonerID ) == CustodyStage::Free );
+}
+
+SW_TEST_CASE( LawCustodyTest, OnlySentLawmenWatch )
+{
+    LawCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LawCatalog currency="Dollar">
+  <Crime id="theft" bounty="60" wanted="1"/>
+  <Region id="keep"/>
+  <Pursuit name="guards" level="1" lawmen="1"/>
+</LawCatalog>)",
+                                                   "LawCustodyTest" ) );
+    const hashed_string region{ "keep" };
+    LawState            law{ catalog };
+    SW_REQUIRE_TRUE( law.reportCrime( hashed_string{ "theft" }, region ) != 0 );
+    vector<LawWitness> listWitness( 2 );
+    listWitness[1]._bLawman = SW_TRUE;
+    law.updateSeenByLaw( region, float3{}, listWitness, AlwaysSight{} );
+    SW_EXPECT_TRUE( law.isSeenByLaw( region ) );
+    listWitness[1]._bLawman = SW_FALSE;
+    law.updateSeenByLaw( region, float3{}, listWitness, AlwaysSight{} );
+    SW_EXPECT_FALSE( law.isSeenByLaw( region ) ); // 시민은 쫓지 않는다
 }
 
 SW_TEST_CASE( LawCustodyTest, IndefiniteCaptivity )

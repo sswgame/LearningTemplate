@@ -100,6 +100,8 @@ namespace sw
         const vector<ArenaUnitView>& getUnitViews() const { return _listUnitView; }
         /** @brief 유닛 몸 반지름입니다. 탄 맞음과 적끼리 밀기(`ArenaUnitComponent`)가 함께 쓴다. */
         float32 getUnitRadius() const { return _unitRadius; }
+        /** @brief 유닛이 적을 찾는 거리입니다. 적 AI 와 자동 전투 AI 가 같은 값을 씁니다. */
+        float32 getHostileSearchRadius() const { return _hostileSearchRadius; }
         /** @brief @p object 의 유닛 스냅샷을 반환합니다. 없으면 nullptr 입니다. */
         const ArenaUnitView* findUnitView( GameObjectHandle object ) const;
         /** @brief @p from 과 적대 관계이고 살아 있는 가장 가까운 유닛의 스냅샷을 반환합니다. @p maxRange 밖이면 nullptr 입니다. */
@@ -254,6 +256,8 @@ namespace sw
         void retireUnit( GameObjectManager& manager, ArenaUnit& inoutUnit );
         /** @brief 현재 스냅샷의 플레이어 폰을 반환합니다. 없으면 nullptr 입니다. */
         const PawnComponent* findPlayerPawn() const;
+        /** @brief 자동 전투 AI 가 플레이어 폰을 쥐어야 하면 true 입니다(자동 플레이 스위치나 플레이어의 자동 사냥). */
+        bool isAIDriving() const;
         /** @brief 쏜 탄을 시뮬레이션에 넣고 실은 스펙(`ProjectileCargo`)을 둡니다(틱 밖). 모습은 뷰가 세웁니다. */
         void spawnProjectile( const ProjectileRequest& request );
         void updateUnits( float32 deltaTime );

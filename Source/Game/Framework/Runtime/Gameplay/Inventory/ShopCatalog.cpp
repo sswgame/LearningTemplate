@@ -119,6 +119,13 @@ namespace sw
             read._bValid = stock._cost.readLines( stockNode, "Cost", context ) && read._bValid;
             return read;
         } ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Discount", def._listDiscount, [&]( const XMLNode& discountNode )
+        {
+            PropertyReadResult<ShopDiscountDef> read     = XMLFields::readProperties<ShopDiscountDef>( discountNode, context );
+            ShopDiscountDef&                    discount = read._value;
+            read._bValid                                 = read._bValid && ConditionExpr::compile( discount._requirement, context.getSourceLabel(), discount._condition, GameFlags::makeNameResolver() );
+            return read;
+        } ) && bValid;
         // 손님이 판 값이 산 값보다 크면 사고 되파는 것만으로 돈이 무한히 는다(감사 G-8). 읽기 끝에서 거절하고 쿠커도 같은 읽기를 돈다.
         if ( def._sellMultiplier > def._buyMultiplier )
         {
@@ -295,6 +302,27 @@ namespace sw
         if ( pOutPaid != nullptr )
             *pOutPaid = total;
         return ShopResult::Ok;
+    }
+
+    bool ShopManager::takeStock( const hashed_string& shopID, const ItemStackList& items )
+    {
+        const ShopDef* pShop    = _pShopCatalog->find( shopID );
+        ShopState*     pRuntime = findRuntimeMutable( shopID );
+        if ( pShop == nullptr || pRuntime == nullptr )
+            return false;
+        for ( const ItemStack& stack : items.getItems() )
+        {
+            const int32 stockCount = getStockCount( shopID, stack._itemID );
+            if ( ShopStockDef::isFiniteStock( stockCount ) && stockCount < stack._count )
+                return false;
+        }
+        for ( const ItemStack& stack : items.getItems() )
+        {
+            int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( findStockIndex( *pShop, stack._itemID ).value() )];
+            if ( ShopStockDef::isFiniteStock( stockCount ) )
+                stockCount -= stack._count;
+        }
+        return true;
     }
 
     bool ShopManager::isOnDisplay( const hashed_string& shopID, const hashed_string& itemID ) const
@@ -479,7 +507,19 @@ namespace sw
         const optional<int32> stockIndex = findStockIndex( *pShop, itemID );
         if ( stockIndex.has_value() == false )
             return nullopt;
-        return ShopInternal::computeBuyUnitPrice( computeBasePrice( pShop->_listStock[static_cast<size_t>( *stockIndex )] ), *pShop, pRuntime->_buyModifier );
+        return ShopInternal::computeBuyUnitPrice( computeBasePrice( pShop->_listStock[static_cast<size_t>( *stockIndex )] ), *pShop, pRuntime->_buyModifier * findDiscount( *pShop ) );
+    }
+
+    float32 ShopManager::findDiscount( const ShopDef& shop ) const
+    {
+        float32 multiplier = 1.0f;
+        for ( const ShopDiscountDef& discount : shop._listDiscount )
+        {
+            const bool bMet = _pConditionContext != nullptr && discount._condition.evaluate( *_pConditionContext );
+            if ( bMet )
+                multiplier = MathUtil::min( multiplier, discount._multiplier );
+        }
+        return multiplier;
     }
 
     int64 ShopManager::computeSellTotal( const hashed_string& shopID, const hashed_string& itemID, int32 count ) const
@@ -570,12 +610,17 @@ namespace sw
 
     const ShopStockDef* ShopManager::findArbitrageStock( const ShopDef& shop, float32 buyModifier, float32 sellModifier ) const
     {
+        float32 lowestDiscount = 1.0f; // 조건과 상관없이 가장 싼 할인으로 본다(조건은 실행 중에 바뀐다)
+        for ( const ShopDiscountDef& discount : shop._listDiscount )
+        {
+            lowestDiscount = MathUtil::min( lowestDiscount, discount._multiplier );
+        }
         for ( const ShopStockDef& stock : shop._listStock )
         {
             const ItemDef* pItem = _pItemCatalog->find( stock._itemID.key() );
             if ( pItem == nullptr || shop.isRefusedCategory( pItem->_category ) )
                 continue; // 되사지 않는 것은 되팔 수 없다
-            int64 buyPrice = ShopInternal::computeBuyUnitPrice( computeBasePrice( stock ), shop, buyModifier );
+            int64 buyPrice = ShopInternal::computeBuyUnitPrice( computeBasePrice( stock ), shop, buyModifier * lowestDiscount );
             // 재료로 치르는 몫은 그 재료를 이 가게에 팔았을 때 받는 돈이다(되사지 않는 분류는 0)
             for ( const ItemStack& cost : stock._cost.getItems() )
             {

@@ -2,18 +2,21 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 
+#include "Core/Algorithm/NearestTracker.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 
+#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -114,6 +117,36 @@ namespace sw
         pRoot->setWorldPosition( position );
         pPickup->setItem( item );
         return pObject;
+    }
+
+    bool PickupComponent::collectNearest( Blackboard& blackboard, GameObjectManager& manager, const GameObject& bagOwner, const PickupSearch& search, GameObjectHandle& inoutRefused )
+    {
+        NearestTracker<PickupComponent*, NearestTie::Last> nearest( search._radius );
+        for ( PickupComponent* pPickup : manager.getComponentRegistry().getAll<PickupComponent>() )
+        {
+            const GameObject&     object         = pPickup->getOwner();
+            const SceneComponent* pRoot          = object.getPrimarySceneComponent();
+            const bool            bNothingToTake = pRoot == nullptr || pPickup->getItem().isEmpty();
+            if ( bNothingToTake || object.getHandle() == inoutRefused )
+                continue;
+            nearest.offer( float3::getDistance( search._center, pRoot->getWorldPosition() ), pPickup );
+        }
+        if ( nearest.getBest().has_value() == false )
+            return true;
+        PickupComponent* const pTarget  = *nearest.getBest();
+        const float3           position = pTarget->getOwner().getPrimarySceneComponent()->getWorldPosition();
+        const float32          distance = float3::getDistance( search._bodyPosition, position );
+        if ( distance <= search._reach )
+        {
+            const GameObjectHandle handle = pTarget->getOwner().getHandle();
+            if ( pTarget->giveTo( bagOwner ) )
+                return true;
+            inoutRefused = handle;
+            return false;
+        }
+        blackboard.set( kPositionKey, position );
+        blackboard.set( kDistanceKey, distance );
+        return true;
     }
 
     bool PickupComponent::pickUp( Inventory& bag )

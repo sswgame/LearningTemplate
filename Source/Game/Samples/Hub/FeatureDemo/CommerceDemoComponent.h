@@ -12,6 +12,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
@@ -73,6 +74,7 @@ namespace sw
         Transfer,
         MoveCargo,
         LoadCargo,
+        Talk,
         Count ///< 명령 종류 수. 기록된 명령은 이 값보다 작아야 읽는다
     };
 
@@ -138,6 +140,8 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool guildTurnIn();
         /** @brief 확률 상자 하나를 게임 안 돈으로 삽니다. 하루 구매 제한이 있습니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openBox();
+        /** @brief 점원에게 말을 겁니다. 캐릭터의 평판에서 점원 호감이 올라(하루 상한은 호감 데이터) 단계 할인이 열립니다. */
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool talk();
 
         FUNCTION( Watch = "Commerce.BoxOdds", Tooltip = "Disclosed drop chance of the item key from the box, in percent" )
         float32 getBoxOdds( const hashed_string& itemID ) const;
@@ -233,6 +237,10 @@ namespace sw
         void refreshShelves();
         /** @brief 화물 상자와 실은 운반자 메시를 간 거리만큼 옮깁니다. */
         void placeCargo();
+        /** @brief 가게의 잠금 · 할인 조건이 읽을 문맥을 캐릭터의 평판 · 플래그로 다시 채웁니다. 가게를 읽기 전마다 부릅니다. */
+        void refreshConditionContext();
+        /** @brief `talk` 의 몸통입니다. */
+        void talkToShop();
 
         template <typename TResult>
         void setResult( TResult result )
@@ -255,6 +263,8 @@ namespace sw
         hashed_string _shopID{};
         PROPERTY( Category = "Scene", DisplayName = "Character", Tooltip = "Object with the CharacterEquipmentComponent whose bag is used" )
         hashed_string _characterName{};
+        PROPERTY( Category = "Data", DisplayName = "Shop Faction", Tooltip = "Reputation faction of the shop assistant that talk raises" )
+        hashed_string _shopFaction{};
         PROPERTY( Category = "Data", DisplayName = "Starting Gold", Min = 0 )
         int32 _startingGold{ 0 };
         PROPERTY( Category = "Bank", DisplayName = "Loan Limit", Min = 0 )
@@ -384,6 +394,8 @@ namespace sw
         hashed_string _counterPlace; ///< 마지막에 연 창구가 선 곳
         PROPERTY( Transient )
         uint8 _bShelvesDirty : 1;
+        PROPERTY( Transient )
+        GameplayContext _conditionContext{}; ///< 가게를 읽기 전마다 다시 채운다(안의 포인터는 그때의 것이다)
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<CommerceDemoComponent> _commandReceiverPort{ *this };
     };

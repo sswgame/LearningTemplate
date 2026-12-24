@@ -30,6 +30,10 @@
   <Good id="pottery" name="Pottery" price="20"/>
   <Good id="beer" name="Beer" price="24"/>
 
+  <!-- 이웃 도시 거래: 연 것만 달마다 움직인다. 첫 거래는 곡물 창고가 받는 무화과 수입이다 -->
+  <Trade id="delta_figs" neighbor="Reed Delta" good="figs" direction="Import" amount="6" price="12"/>
+  <Trade id="cataract_grain" neighbor="Stone Ford" good="grain" direction="Export" amount="10" price="9"/>
+
   <!-- 집 -->
   <Building id="house" name="Housing Plot" kind="House" size="1" cost="10" blockHeight="0.15" modelTint="1,1,1,1" blockColor="0.75,0.62,0.42,1"/>
 

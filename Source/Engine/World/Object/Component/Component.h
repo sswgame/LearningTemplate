@@ -24,6 +24,7 @@
 namespace sw
 {
 
+    struct AnimatedValue;
     struct ComponentPoolEntry;
 
     class GameObject;
@@ -399,6 +400,12 @@ namespace sw
         virtual void onStateApplied( bool /*bRestored*/ ) {}
         /** @brief 프로퍼티가 바뀌었을 때 불리는 콜백입니다. */
         virtual void onPropertyChanged( hashed_string propertyName );
+        /**
+         * @brief 시퀀서 · 트윈이 @p path 의 값을 읽습니다. 기본은 리플렉션 경로(`ReflectedAnimation`)라 형식 등록만으로 붙고, 파라미터 · 위젯처럼 칸이 아닌 값을 가진 컴포넌트가 재정의합니다.
+         */
+        [[nodiscard]] virtual bool readAnimatedValue( string_view path, AnimatedValue& outValue ) const;
+        /** @brief `readAnimatedValue` 의 짝입니다. 값이 바뀌었으면 `onPropertyChanged` 까지 알리고 true 입니다. 게임 스레드, 병렬 틱 밖에서 부릅니다. */
+        virtual bool writeAnimatedValue( string_view path, const AnimatedValue& value );
         /**
          * @brief 상태(저장된 PROPERTY)를 읽어 이 컴포넌트를 채운 직후에 불립니다. 씬과 프리팹 로드, 되돌리기, 복제, 핫 리로드에서 불립니다(언리얼의 `PostLoad`,
          *        유니티의 `OnAfterDeserialize`).

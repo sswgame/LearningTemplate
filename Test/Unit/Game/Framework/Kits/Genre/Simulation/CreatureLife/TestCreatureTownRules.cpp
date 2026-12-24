@@ -231,6 +231,39 @@ SW_TEST_CASE_F( CreatureTownRulesTest, DeliveryTakesOnlyWhatOneRequestCounts )
     SW_EXPECT_EQUAL( 2, inventory.getItemCount( deliveredItem ) );
 }
 
+/** @brief [CreatureTownRulesTest] 호감 단계를 적은 부탁(`level`)은 그 단계에 닿기 전에는 받지 못한다(친해져야 여는 전용 부탁). */
+SW_TEST_CASE( CreatureTownRulesTest, TierLockedRequestOpensAtThatFriendshipTier )
+{
+    constexpr const utf8* kTierCatalogXML = R"(<CreatureLifeCatalog>
+  <Rules houseObject="house" randomSeed="7100" blockingObjects="house,tree,rock"/>
+  <Habitat id="grove" name="Grove" capacity="1"><Key symbol="T" object="tree"/><Row cells="T"/></Habitat>
+  <Species id="sprout" name="Sprout" habitats="grove" chance="1" requests="keepsake"/>
+  <Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal>
+</CreatureLifeCatalog>)";
+    constexpr const utf8* kTierFriendshipXML = R"(<ReputationCatalog>
+  <Faction id="creature.sprout"><Tier name="Stranger" min="0"/><Tier name="Friend" min="50"/><Activity id="talk" points="5"/><Activity id="gift" points="10"/><Activity id="request" points="50"/></Faction>
+</ReputationCatalog>)";
+    sw::CreatureLifeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kTierCatalogXML, "CreatureTownRulesTest" ) );
+    sw::ReputationCatalog friendship;
+    SW_REQUIRE_TRUE( friendship.loadFromDetachedText( kTierFriendshipXML, "CreatureTownRulesTest" ) );
+    sw::QuestCatalog quests;
+    SW_REQUIRE_TRUE( quests.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="keepsake" level="1"><Stage id="talk" next="end"><Objective kind="Talk" target="sprout"/></Stage><Stage id="end" complete="true"/></Quest>
+</QuestCatalog>)",
+                                                  "CreatureTownRulesTest" ) );
+    sw::ReputationState reputation{ friendship };
+    sw::QuestLog        questLog{ quests };
+    sw::WorldClock      clock;
+    sw::CreatureTown    town = requireTown( catalog, reputation, questLog, clock );
+    SW_REQUIRE_TRUE( town.setObject( 0, 0, "tree" ) );
+    SW_REQUIRE_EQUAL( 1, town.attractVisitorsAt( 0, 8, sw::DayPhase::Day, "sunny" ) );
+
+    SW_EXPECT_TRUE( town.startRequest( kSprout, "keepsake" ) == sw::CreatureRequestResult::Unavailable );
+    SW_EXPECT_EQUAL( 50, reputation.changeValue( "creature.sprout", 50 ) );
+    SW_EXPECT_TRUE( town.startRequest( kSprout, "keepsake" ) == sw::CreatureRequestResult::Ok );
+}
+
 /**
  * @brief [CreatureTownRulesTest] 놓기 전 검사는 놓기와 같은 판정이다. 마을 밖 · 남의 땅은 받지 않고, 같은 오브젝트 · 비우기는 땅과 상관없이 받는다.
  *        디렉터의 업그레이드는 돈을 치르기 전에 이 검사로 거른다(남의 땅이면 치르지 않는다).

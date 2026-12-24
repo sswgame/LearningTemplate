@@ -42,6 +42,18 @@
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<InventoryComponent _localID="14102407417471272785" _openSlotCount="8" />
 					<TamingRosterComponent _localID="7315546122093884501" _catalogPath="dev/data/taming_demo.taming.xml" _capacity="2" />
+					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="Player0" _bLockMouse="false">
+						<_listButton>
+							<item>Attack</item>
+							<item>Taming.Tame</item>
+							<item>Taming.Feed</item>
+							<item>Taming.Order</item>
+							<item>Taming.Store</item>
+							<item>Taming.Summon</item>
+						</_listButton>
+						<_listAnalog />
+					</PawnComponent>
+					<TamerComponent _localID="7315546122093884502" _tameButton="Taming.Tame" _feedButton="Taming.Feed" _orderButton="Taming.Order" _storeButton="Taming.Store" _summonButton="Taming.Summon" />
 					<MeleeStrikeDemoComponent _localID="7315546122093884402" _button="Attack" />
 				</_listComponent>
 			</GameObject>

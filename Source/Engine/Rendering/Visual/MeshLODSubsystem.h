@@ -26,6 +26,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Base/FrameJob.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
@@ -90,7 +91,7 @@ namespace sw
         };
 
         explicit MeshLODSubsystem( GameObjectManager& manager );
-        ~MeshLODSubsystem() override                           = default;
+        ~MeshLODSubsystem() override;
         MeshLODSubsystem( const MeshLODSubsystem& )            = delete;
         MeshLODSubsystem& operator=( const MeshLODSubsystem& ) = delete;
 
@@ -192,6 +193,14 @@ namespace sw
         string explainLOD( const MeshComponent& component ) const;
 
     private:
+        /** @brief 임포스터 카드 · 머티리얼 한 벌입니다. (메시, 색)마다 하나를 나눠 써 같은 유닛이 한 배치로 묶인다. */
+        struct ImpostorDraw;
+
+        /** @brief `MeshImpostorComponent` 마다 화면 크기로 카드와 원래 메시를 고릅니다(게임 스레드). */
+        void updateImpostorLOD();
+        /** @brief (메시, 색)의 카드 · 머티리얼을 찾거나 만듭니다. 머티리얼이나 카드를 못 만들면 nullptr 입니다. */
+        const ImpostorDraw* findOrCreateImpostorDraw( const MeshComponent& component, const Mesh& mesh, const float4& tint );
+
         /** @brief `LODPick` 의 "단계를 건드리지 않는다" 입니다(구간 컴포넌트 · GPU 가 고르는 것 · 뷰 없음). */
         static constexpr uint32 kKeepLOD = constant::invalid_index::kUint32;
 
@@ -257,5 +266,6 @@ namespace sw
         uint8                                   _bGPUSelectionActive; ///< GPU 컬링이 단계를 고르는 중이다(`setGPUSelectionActive`)
         uint8                                   _bViewCutRequested;   ///< 다음 `update` 가 뷰 컷으로 고른다(`selectForViewCut`)
         SnapshotFrameJob<PickInput, PickOutput> _job;                 ///< 넘긴 고르기 일. 사본 · 고른 단계를 갖는다
+        vector<unique_ptr<ImpostorDraw>>        _listImpostorDraw;    ///< `findOrCreateImpostorDraw`
     };
 } // namespace sw

@@ -523,4 +523,30 @@ SW_TEST_CASE( MaterialInstanceTest, ParentReloadRefreshesInstanceCaches )
     SW_EXPECT_NEAR( 0.25f, roughness, 1e-6f );                                                // 덮은 칸은 인스턴스 값
 }
 
+/** @brief [MaterialInstanceTest] 실수 파라미터는 덮어쓰기 전에는 부모 값이고, 덮어쓴 뒤 지우면 부모 값으로 돌아온다(시퀀서 `material.<이름>` 트랙의 읽기 · 되돌리기) */
+SW_TEST_CASE( MaterialInstanceTest, FloatParameterReadsParentUntilOverridden )
+{
+    shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );
+    const hashed_string roughnessName( "_roughness" );
+
+    float4 parentValue{};
+    bool   bOverridden = true;
+    SW_REQUIRE_EQUAL( 1u, MaterialInstance::readFloatParameter( *material, nullptr, roughnessName, parentValue, bOverridden ) );
+    SW_EXPECT_FALSE( bOverridden );
+
+    shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
+    instance->writeFloatParameter( roughnessName, float4{ 0.125f, 0.0f, 0.0f, 0.0f }, 1 );
+    float4 value{};
+    SW_REQUIRE_EQUAL( 1u, MaterialInstance::readFloatParameter( *material, instance.get(), roughnessName, value, bOverridden ) );
+    SW_EXPECT_TRUE( bOverridden );
+    SW_EXPECT_NEAR( 0.125f, value._x, 1e-6f );
+
+    instance->clearParameter( roughnessName );
+    SW_REQUIRE_EQUAL( 1u, MaterialInstance::readFloatParameter( *material, instance.get(), roughnessName, value, bOverridden ) );
+    SW_EXPECT_FALSE( bOverridden );
+    SW_EXPECT_NEAR( parentValue._x, value._x, 1e-6f );
+    SW_EXPECT_EQUAL( 0u, MaterialInstance::readFloatParameter( *material, instance.get(), hashed_string( "_missing" ), value, bOverridden ) );
+}
+
 SW_TEST_FILE_END()

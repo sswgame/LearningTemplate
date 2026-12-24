@@ -292,4 +292,25 @@ SW_TEST_CASE( ActionEnemyBrainTest, ReadRejectsBadBytesAndKeepsState )
     SW_EXPECT_EQUAL( kAim, target.getStateID() );
 }
 
+/** @brief [ActionEnemyBrainTest] 체력 비율이 단계 문턱 아래로 내려가면 그 단계의 시작 상태로 가고, 같은 단계로는 다시 가지 않는다 */
+SW_TEST_CASE( ActionEnemyBrainTest, BossPhasesSwitchStateOncePerThreshold )
+{
+    sw::ActionPlatformerCatalog catalog;
+    SW_ASSERT_TRUE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
+  <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
+  <Grading><Grade id="S" min="90"/></Grading>
+  <Pattern id="boss" start="walk"><State id="walk"/><State id="rage"/><State id="last"/><Phase below="0.6" start="rage"/><Phase below="0.3" start="last"/></Pattern>
+</ActionPlatformer>)",
+                                                  "ActionEnemyBrainTest" ) );
+    sw::ActionEnemyBrain brain{ catalog };
+    SW_ASSERT_TRUE( brain.initialize( *catalog.findPattern( sw::hashed_string( "boss" ) ) ) );
+    SW_EXPECT_FALSE( brain.enterPhase( 0.8f ) );
+    SW_EXPECT_TRUE( brain.enterPhase( 0.5f ) );
+    SW_EXPECT_TRUE( brain.getStateID() == sw::hashed_string( "rage" ) );
+    SW_EXPECT_FALSE( brain.enterPhase( 0.4f ) );
+    SW_EXPECT_TRUE( brain.enterPhase( 0.1f ) );
+    SW_EXPECT_TRUE( brain.getStateID() == sw::hashed_string( "last" ) );
+    SW_EXPECT_EQ( 2, brain.getPhaseCount() );
+}
+
 SW_TEST_FILE_END()

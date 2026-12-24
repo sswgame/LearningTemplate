@@ -1,0 +1,86 @@
+<Scene formatVersion="0" name="HideSeek">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="Camera">
+			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="3,20,-20" _localRotation="0.7,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="150" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="GameChain">
+			<GameObject _schemaVersion="0" _name="GameChain" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,4" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,0.1,1" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _seekTime="6" _wrongPenalty="0" _roundCount="2" _intermission="0.2"><_playerTags><_listTag><item>HideSeek.Player</item></_listTag></_playerTags><_decoyTags><_listTag><item>HideSeek.Decoy</item></_listTag></_decoyTags></HideSeekComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="ChainA">
+			<GameObject _schemaVersion="0" _name="ChainA" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="4" name="ChainB">
+			<GameObject _schemaVersion="0" _name="ChainB" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="2,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="5" name="ChainC">
+			<GameObject _schemaVersion="0" _name="ChainC" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="4,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="6" name="GamePenalty">
+			<GameObject _schemaVersion="0" _name="GamePenalty" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="105,0,4" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,0.1,1" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _seekTime="6" _wrongPenalty="5" _roundCount="1" _intermission="0.2"><_playerTags><_listTag><item>HideSeek.Player</item></_listTag></_playerTags><_decoyTags><_listTag><item>HideSeek.Decoy</item></_listTag></_decoyTags></HideSeekComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="7" name="PenaltySeeker">
+			<GameObject _schemaVersion="0" _name="PenaltySeeker" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="100,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="8" name="PenaltyDecoy">
+			<GameObject _schemaVersion="0" _name="PenaltyDecoy" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="101,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Decoy</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="9" name="PenaltyHider">
+			<GameObject _schemaVersion="0" _name="PenaltyHider" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="110,1,0" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _attachOwner="None" _localScale="0.8,0.8,0.8" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>HideSeek.Player</item></_listTag></_tags></TagComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

@@ -99,6 +99,7 @@ namespace sw
         _remainingStoneCount = _stoneCount;
         _trainerWinCount     = 0;
         _tradeCount          = 0;
+        _eggCount            = 0;
         _pendingMove         = hashed_string{};
         return true;
     }
@@ -259,6 +260,27 @@ namespace sw
         requireRun()._storage.markCaught( targetID );
         getSoundQueue().queueEvent( _evolvedSound );
         SW_LOG_INFO_ID( "MonsterCollector.StoneEvolved", "[MonsterCollector] the lead evolved into '%#' with the stone '%#' (%# stones left)", targetID.c_str(), _stoneItem.c_str(), _remainingStoneCount );
+        return true;
+    }
+
+    bool MonsterCollectorGameModeComponent::submitBreed()
+    {
+        if ( isCampUsable() == false || _eggCount > 0 )
+            return false;
+        MonsterStorage& storage = requireRun()._storage;
+        if ( storage.getParty().size() < 2 )
+            return false;
+        const optional<MonsterInstance> egg = MonsterInstance::breed( *_pCatalog, storage.getParty()[0], storage.getParty()[1], _random );
+        if ( egg.has_value() == false )
+        {
+            SW_LOG_INFO_ID( "MonsterCollector.EggRefused", "[MonsterCollector] the first two party monsters cannot have an egg" );
+            return false;
+        }
+        const MonsterStoragePlace place = storage.add( *egg );
+        if ( place == MonsterStoragePlace::Full || place == MonsterStoragePlace::Refused )
+            return false;
+        ++_eggCount;
+        SW_LOG_INFO_ID( "MonsterCollector.EggHatched", "[MonsterCollector] an egg hatched into '%#'", egg->_speciesID.c_str() );
         return true;
     }
 

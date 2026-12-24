@@ -70,6 +70,8 @@ namespace sw
         optional<int32> findEnemyCount() const;
         FUNCTION( Watch = "Survivors.Deaths", Tooltip = "Deaths since the director started" )
         optional<int32> findDeathCount() const;
+        FUNCTION( Watch = "Survivors.Keepsake", Tooltip = "Rank of the equipped keepsake, 0 when none" )
+        optional<int32> findKeepsakeRank() const;
         FUNCTION( Watch = "Survivors.Choices", Tooltip = "Choices in the current phase" )
         optional<int32> findChoiceCount() const;
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  아레나 동료 호감도 — 세력 id 는 편성 일원 id 다(maps/ability_arena/arena.scene.xml 의 PartyComponent). 함께 싸운 웨이브마다 together 가 한 번 오른다.
+  Sworn(단계 1)이 되면 협동 기술(GE_SquireBond)과 veteran 영입이 열린다.
+-->
+<ReputationCatalog>
+  <Faction id="squire" min="0" max="100" start="0">
+    <Tier name="Stranger" min="0"/><Tier name="Sworn" min="10"/>
+    <Activity id="together" points="10" perDay="1"/>
+  </Faction>
+</ReputationCatalog>

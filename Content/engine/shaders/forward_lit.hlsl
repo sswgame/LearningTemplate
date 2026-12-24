@@ -5,7 +5,7 @@
  *          정점 변형 · 그림자 · 깊이 패스 · G버퍼 서명 · 보기 모드 · 반투명 알파는 뼈대가 한다.
  *          조명은 뼈대의 기본 PBR 이다(디퍼드 조명 패스와 같은 식).
  *          머티리얼 define: `MATERIAL_WORLD_UV`(월드 좌표 트라이플래너 UV — 블록아웃용) · `MATERIAL_BLEND_TRANSLUCENT`(반투명, 머티리얼 alphaMode="Blend" 와 짝).
- *          `MATERIAL_UV_OFFSET`(알베도 UV 이동 `_uvOffset` — 벨트. 값은 컴포넌트가 인스턴스로 준다).
+ *          `MATERIAL_UV_OFFSET`(알베도 UV 이동 `_uvOffset` — 벨트. 값은 컴포넌트가 인스턴스로 준다) · `MATERIAL_TEAM_MASK`(`_color` 를 팀 색 마스크에만).
  *          알파 컷오프는 이 셰이더에 없다(`MATERIAL_ALPHA_CUTOFF` 는 `#error`) — 컷오프 프로퍼티가 필요하면 머티리얼 구조체에 더하고 표면 훅이 채운다.
  */
 #include "lighting.hlsli"
@@ -26,6 +26,16 @@ SW_MATERIAL_BEGIN
     float2 _uvOffset;
     SW_MATERIAL_PADDING( 1 );
     SW_MATERIAL_PADDING( 2 );
+#endif
+#if defined( MATERIAL_TEAM_MASK )
+    // 팀 색 마스크(StarCraft · Age of Empires 의 팀 색 자리). `_color`(팀 색)는 마스크가 고른 곳을 덮고, 나머지는 정점 색 × lerp( `_neutralColor`, `_color`, `_teamBaseWeight` ) 다.
+    // 마스크 = `_teamMaskMap`(r, 없으면 1) × 정점 색이 `_teamKeyColor` 에서 `_teamKeyTolerance` 안(허용치 0 이면 1). UV 가 팀 색 자리를 못 나누는 모델은 강조 파트의 색으로 고른다.
+    float4 _neutralColor;
+    float4 _teamKeyColor;
+    uint   _teamMaskMap;
+    float  _teamKeyTolerance;
+    float  _teamBaseWeight;
+    SW_MATERIAL_PADDING( 3 );
 #endif
 }
 SW_MATERIAL_END
@@ -74,7 +84,15 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     // 자세한 이유는 binding.hlsli 의 MaterialTexture::sampleIndex 주석 참고.
     const float4    surfaceTexture = sampleSurfaceTexture( context );
     MaterialSurface surface;
-    surface._albedo    = context._color * context._material._color * surfaceTexture;
+#if defined( MATERIAL_TEAM_MASK )
+    const float  tolerance  = context._material._teamKeyTolerance;
+    const float  keyMatch   = ( tolerance > 0.0f ) ? step( distance( context._color.rgb, context._material._teamKeyColor.rgb ), tolerance ) : 1.0f;
+    const float  teamWeight = keyMatch * MaterialTexture::sampleIndex( context._material._teamMaskMap, context._uv ).r;
+    const float4 baseColor  = context._color * lerp( context._material._neutralColor, context._material._color, context._material._teamBaseWeight );
+    surface._albedo         = lerp( baseColor, context._material._color, teamWeight ) * surfaceTexture;
+#else
+    surface._albedo = context._color * context._material._color * surfaceTexture;
+#endif
     surface._normal    = context._normal;
     surface._roughness = context._material._roughness;
     surface._metallic  = context._material._metallic;

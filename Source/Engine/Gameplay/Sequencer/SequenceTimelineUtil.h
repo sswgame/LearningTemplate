@@ -27,6 +27,7 @@ namespace sw
 
     class AnimationClip;
     class Component;
+    struct AnimatedValue;
     class GameObject;
     class GameObjectManager;
     class SequenceAsset;
@@ -129,7 +130,8 @@ namespace sw
         uint32                 _sourceIndex;                        ///< 항목 또는 키 트랙 번호
         uint8                  _bFromTrack : 1;                     ///< 참이면 키 트랙, 거짓이면 항목
         uint8                  _bActive    : 1;                     ///< 항목: 재생 전 활성 상태
-        [[maybe_unused]] uint8 _reserved   : 6;
+        uint8                  _bUnset     : 1;                     ///< 키 트랙: 재생 전에 덮어쓰지 않던 값(머티리얼 · 이펙트 파라미터)
+        [[maybe_unused]] uint8 _reserved   : 5;
 
         SequenceRestoreEntry();
     };
@@ -232,11 +234,12 @@ namespace sw
          */
         static void collectUnboundBindings( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, vector<uint32>& outListBindingID );
         /**
-         * @brief 프로퍼티 트랙이 가리키는 컴포넌트와 숫자 프로퍼티를 찾습니다(`_propertyPath` = "컴포넌트 타입.프로퍼티"). 못 찾거나 숫자가 아니면 false 입니다.
-         * @details 숫자 여부와 값 읽기 · 쓰기는 칸의 수 읽기(`PropertyInfo::isNumber` · `readNumber` · `writeNumber`)가 한다. 정수 · 실수 · 성분이 하나인 압축 타입과, 칸 단위로 센 시간 길이다.
-         *          재생이 값을 쓰는 길과 에디터가 지금 값을 읽어 키로 찍는 길이 이 한 규칙을 쓴다(언리얼 `FTrackInstancePropertyBindings` 처럼 묶기는 런타임, 키 찍기는 편집기).
+         * @brief 프로퍼티 트랙의 `<컴포넌트>.<경로>` 를 대상에서 찾아 지금 값을 읽습니다(`Component::readAnimatedValue`).
+         * @param outPath 컴포넌트 이름 뒤의 경로입니다(트랙 글을 가리킨다).
          */
-        [[nodiscard]] static bool findTrackProperty( GameObject* pTarget, const SequenceKeyTrack& track, Component*& pOutComponent, const PropertyInfo*& pOutProperty );
+        [[nodiscard]] static bool readProperty( GameObject* pTarget, const SequenceKeyTrack& track, Component*& pOutComponent, string_view& outPath, AnimatedValue& outValue );
+        /** @brief 프로퍼티 트랙 대상의 덮어쓰기를 지웁니다(`AnimatedValue::_bUnset`). */
+        static void clearProperty( GameObject* pTarget, const SequenceKeyTrack& track );
         /**
          * @brief 키 트랙 대상의 지금 값을 채널 순서로 읽습니다(트랜스폼은 로컬 이동, 회전(라디안), 크기이고, 리그 슬롯은 가중치, 프로퍼티는 그 값, 렌즈는 화각 · 초점 · 조리개 · 시프트입니다).
          * @details 에디터의 키 찍기(지금 상태를 키로)와 재생 전 상태 기억(`captureRestoreState`)이 같은 읽기를 쓴다. 값은 float64 다 — 프로퍼티(int32 · int64 · float64)를

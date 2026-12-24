@@ -3,4 +3,7 @@
 -->
 <Flags>
 	<Flag name="court.lawSkill" />
+	<!-- 문지기 설득의 호감과 판(persuade.pick) -->
+	<Flag name="court.porterFavor" />
+	<Flag name="court.porterRound" />
 </Flags>

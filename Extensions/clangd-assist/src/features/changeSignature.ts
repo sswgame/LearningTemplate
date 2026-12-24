@@ -76,13 +76,8 @@ async function collect(session: Session, primary: Site): Promise<{ sites: Site[]
     for (let next = queue.pop(); next; next = queue.pop()) {
         const { uri } = next.document;
         const at = next.symbol.selectionRange.start;
-        const references = await session.locations('textDocument/references', uri, at, { context: { includeDeclaration: true } });
-        const limit = session.host.referenceLimit;
-        if (limit > 0 && references.length >= limit) {
-            throw new Error(`참조가 ${limit} 곳 이상이라 목록이 잘렸을 수 있습니다. clangd.arguments 에 --limit-references=0 을 넣고 clangd 를 다시 시작하세요.`);
-        }
         const related = [
-            ...references,
+            ...await session.references(uri, at, true),
             ...await session.locations('textDocument/implementation', uri, at),
             ...await session.locations('textDocument/declaration', uri, at),
             ...await session.locations('textDocument/definition', uri, at),

@@ -59,7 +59,8 @@
 			                          _bActive="true"
 			                          _health="30"
 			                          _radius="4"
-			                          _damage="80" />
+			                          _damage="80"
+			                          _blastWindSpeed="12" />
 		</_listComponent>
 	</GameObject>
 </Prefab>
