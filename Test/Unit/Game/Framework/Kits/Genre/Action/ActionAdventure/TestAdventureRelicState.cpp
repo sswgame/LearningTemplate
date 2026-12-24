@@ -21,6 +21,9 @@ namespace
         AdventureRelicState    _relicState;
         float2                 _position{ 0.0f, 0.0f };
         float2                 _forward{ 1.0f, 0.0f };
+        bool                   _bMetalGear{ false };
+        int32                  _struckPlayerCount{ 0 };
+        int32                  _struckGroundCount{ 0 };
 
         bool open()
         {
@@ -281,6 +284,25 @@ SW_TEST_CASE( AdventureRelicStateTest, ShieldSurfSpeedsUpThenWears )
         SW_EXPECT_NEAR( 1.0f, bench._relicState.computeSpeedScale( bench._rules ), 0.001f );
     }
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::ShieldWorn );
+}
+
+/** @brief [AdventureRelicStateTest] 지역의 `<Cell>` 을 읽고, 시간이 없는 달리기 발판은 표 전체를 거절한다 */
+SW_TEST_CASE( AdventureRelicStateTest, RegionReadsCellsAndRefusesRaceWithoutTime )
+{
+    test::declareTestFlags( { "adventureRelicTest.visited", "adventureRelicTest.plate" } );
+    AdventureRegionCatalog regions;
+    SW_REQUIRE_TRUE( regions.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                   "<Cell at=\"1.5,2.5\" material=\"Water\"/></Region></AdventureRegionCatalog>",
+                                                   "AdventureRelicStateTest" ) );
+    const AdventureRegionDef& region = regions.getAll().front();
+    SW_REQUIRE_TRUE( region._listCell.size() == 1 );
+    SW_EXPECT_TRUE( region._listCell.front()._material == AdventureMaterial::Water );
+    SW_EXPECT_NEAR( 2.5f, region._listCell.front()._position._y, 0.001f );
+    SW_EXPECT_LOG( "Adventure.RaceWithoutTime" );
+    AdventureRegionCatalog broken;
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                  "<Plate id=\"race\" at=\"0,0\" radius=\"1\" flag=\"adventureRelicTest.plate\" kind=\"Race\" end=\"2,0\"/></Region></AdventureRegionCatalog>",
+                                                  "AdventureRelicStateTest" ) );
 }
 
 SW_TEST_FILE_END()
