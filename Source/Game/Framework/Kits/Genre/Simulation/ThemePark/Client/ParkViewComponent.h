@@ -8,6 +8,7 @@
  *          세운 모습은 파생이라 상태에 들지 않는다(`SpawnLifetime::Derived`).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -28,8 +29,10 @@
 
 namespace sw
 {
+    class CameraDirectorComponent;
     class CoasterTrain;
     class GameModeInput;
+    class RunHUDViewModel;
     class GameObject;
     class GameObjectManager;
     class MaterialInstance;
@@ -60,6 +63,13 @@ namespace sw
         const shared_ptr<MaterialInstance>& getGuestLook( int32 bucket ) const;
         /** @brief 행복도에서 색 슬롯으로 바꿉니다. */
         static int32 computeHappinessBucket( float32 happiness );
+        /** @brief 틸트 시프트 볼륨을 끕니다(그림을 견주는 자동화 시나리오용). */
+        FUNCTION( DevCommand = "park.tiltshift.off", Tooltip = "Turns the tycoon tilt-shift look off in this park" )
+        bool disableTiltShift()
+        {
+            _bTiltShift = SW_FALSE;
+            return true;
+        }
 
     protected:
         /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
@@ -71,9 +81,21 @@ namespace sw
         void updateInput( const GameModeInput& input, ParkGameModeComponent& director );
         /** @brief 고른 배치를 다음 것으로 옮깁니다. */
         void selectNextRide( const ParkGameModeComponent& director );
-        /** @brief 타고 있으면 내립니다. 아니면 고른 코스터(고른 것이 코스터가 아니면 첫 코스터)에 탑니다. */
-        void        toggleCoasterRide( const ParkGameModeComponent& director );
-        static void logThoughts( const ParkGameModeComponent& director );
+        /** @brief 타고 있으면 내립니다. 아니면 고른 놀이기구(지었고 우리가 아니며 멈추지 않은 것)에, 없으면 첫 코스터에 탑니다. */
+        void toggleRide( const ParkGameModeComponent& director );
+        /** @brief 커서 자리에서 가장 가까운 손님을 고릅니다(닿는 손님이 없으면 고른 것을 풉니다). */
+        void pickGuest( const GameModeInput& input, const ParkGameModeComponent& director );
+        /** @brief 공원 안 손님을 번호 순서로 다음 것을 고릅니다. */
+        void selectNextGuest( const ParkGameModeComponent& director );
+        /** @brief 고른 손님의 상태 · 생각을 HUD 세 줄에 적습니다. 고른 손님이 없으면 비웁니다. */
+        void updateGuestHUD( const ParkGameModeComponent& director );
+        /** @brief 직원 · 쓰레기 · 동물의 모습을 시뮬레이션 자리에 맞춥니다. */
+        void                     syncMarkers( GameObjectManager& manager, const ParkGameModeComponent& director );
+        void                     placeMarkers( GameObjectManager& manager, vector<GameObjectHandle>& inoutListPool, const vector<float3>& listPosition, const AssetRef<PrefabAsset>& prefab, const float3& scale,
+                                               const SRGBColor& color, const utf8* pName );
+        CameraDirectorComponent* findCameraRig( GameObjectManager& manager ) const;
+        void                     updateTiltShift( GameObjectManager& manager ) const;
+        static void              logThoughts( const ParkGameModeComponent& director );
         /** @brief 공원이 바뀌었으면(`getParkRevision`) 모두 다시 세우고, 새로 지은 놀이기구를 세웁니다. */
         void syncViews( GameObjectManager& manager, const ParkGameModeComponent& director );
         void spawnGuestPool( GameObjectManager& manager, const ParkGameModeComponent& director );
@@ -82,7 +104,7 @@ namespace sw
         void spawnPath( GameObjectManager& manager, const float3& from, const float3& to );
         /** @brief 프리팹 하나를 세우고 걷을 목록에 넣습니다. 프리팹을 읽지 못하면 nullptr 입니다. */
         GameObject* spawnView( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName );
-        /** @brief 코스터 탑승 시점을 카메라 리그에 겁니다(내리면 풉니다). */
+        /** @brief 시승 시점을 카메라 리그에 겁니다. 타던 것이 멈추면(사고 · 고장 · 닫힘) 내립니다. */
         void updateCameraOverride( GameObjectManager& manager, const ParkGameModeComponent& director );
 
     private:
@@ -112,6 +134,30 @@ namespace sw
         SRGBColor _unhappyColor{};
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent the coaster ride view overrides" )
         GameObjectHandle _cameraRig{};
+        PROPERTY( Category = "Scene", DisplayName = "Tilt Shift Volume", Tooltip = "Post process volume with the tilt-shift look; off while riding" )
+        GameObjectHandle _tiltShiftVolume{};
+        PROPERTY( Required, Category = "Look", DisplayName = "Staff Colour" )
+        SRGBColor _staffColor{};
+        PROPERTY( Required, Category = "Look", DisplayName = "Litter Colour" )
+        SRGBColor _litterColor{};
+        PROPERTY( Required, Category = "Look", DisplayName = "Animal Colour" )
+        SRGBColor _animalColor{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Pick Action", Tooltip = "InputMap action that selects the guest under the cursor" )
+        hashed_string _pickAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Next Guest Action" )
+        hashed_string _nextGuestAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Hire Handyman Action" )
+        hashed_string _hireHandymanAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Hire Mechanic Action" )
+        hashed_string _hireMechanicAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Hire Entertainer Action" )
+        hashed_string _hireEntertainerAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Hire Zookeeper Action" )
+        hashed_string _hireZookeeperAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Build Exhibit Action" )
+        hashed_string _buildExhibitAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Improve Exhibit Action" )
+        hashed_string _improveExhibitAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Next Ride Action", Tooltip = "InputMap action that selects the next ride (all actions are required)" )
         hashed_string _nextRideAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Toggle Open Action", Tooltip = "InputMap action that opens or closes the selected ride" )
@@ -176,7 +222,19 @@ namespace sw
         shared_ptr<MaterialInstance> _arrGuestLook[3];
         PROPERTY( Transient )
         uint32 _shownRevision; ///< 모습을 세운 공원의 번호(0 이면 아직 — 열린 디렉터는 1 부터다)
+        PROPERTY( Transient, ReadOnly, Watch = "ThemePark.RidingPlacement" )
+        int32 _ridingPlacement{ constant::invalid_index::kInt32 }; ///< 0 이상이면 그 배치의 놀이기구에 타고 있다
+        PROPERTY( Transient, ReadOnly, Watch = "ThemePark.SelectedGuest" )
+        uint32 _selectedGuest{ 0 }; ///< 고른 손님 id(0 은 없음)
         PROPERTY( Transient )
-        int32 _ridingCoaster; ///< 0 이상이면 그 코스터에 타고 있다
+        uint8 _bTiltShift : 1;
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listStaffView{};
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listLitterView{};
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listAnimalView{};
+        PROPERTY( Transient )
+        unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유한다)
     };
 } // namespace sw

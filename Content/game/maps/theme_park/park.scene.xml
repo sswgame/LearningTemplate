@@ -666,7 +666,20 @@
 					                   _rideAction="Park.Ride"
 					                   _thoughtsAction="Park.Thoughts"
 					                   _statusAction="Park.Status"
+					                   _pickAction="Park.Pick"
+					                   _nextGuestAction="Park.NextGuest"
+					                   _hireHandymanAction="Park.HireHandyman"
+					                   _hireMechanicAction="Park.HireMechanic"
+					                   _hireEntertainerAction="Park.HireEntertainer"
+					                   _hireZookeeperAction="Park.HireZookeeper"
+					                   _buildExhibitAction="Park.BuildExhibit"
+					                   _improveExhibitAction="Park.ImproveExhibit"
+					                   _tiltShiftVolume="21"
+					                   _staffColor="0.25,0.45,0.95,1"
+					                   _litterColor="0.35,0.25,0.15,1"
+					                   _animalColor="0.6,0.4,0.2,1"
 					                   _selectSound="ParkSelect" />
+					<HUDControllerComponent _localID="6184027395518830418" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -699,6 +712,22 @@
 					                     _channels="Placement">
 						<_volume _kind="Sphere" _halfExtents="5,5,5" _radius="14" />
 					</MaskVolumeComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 타이쿤의 미니어처 모습(틸트 시프트). 시승 동안은 공원 뷰가 끈다. -->
+		<entity id="21" name="TiltShiftVolume">
+			<GameObject _schemaVersion="0" _name="TiltShiftVolume" _bActive="true">
+				<_listComponent>
+					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_values>
+							<_listBlendable>
+								<PostProcessBlendable _materialPath="guid:921e71b42d61dcccce29c60c2b79ef9e" _weight="1" _location="BeforeTonemap" />
+							</_listBlendable>
+						</_values>
+						<_overrides _bListBlendable="true" />
+					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -277,7 +277,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RefusesNegativeValues )
     SW_EXPECT_FALSE( read( customerPrice ) );
 
     RestaurantFixture waited;
-    waited._listCustomer[0]._waited = -1.0f;
+    waited._listCustomer[0]._wait._waited = -1.0f;
     SW_EXPECT_FALSE( read( waited ) );
 
     RestaurantFixture patience;

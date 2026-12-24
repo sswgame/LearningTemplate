@@ -385,4 +385,103 @@ SW_TEST_CASE( ThemeParkSimulationTest, RejectsZeroDivisorSettings )
     SW_EXPECT_TRUE( park.initialize( sw::ThemeParkTestRules::make(), wallet, walkGrid ) );
 }
 
+/** @brief [ThemeParkSimulationTest] 청소부는 내린 손님이 버린 쓰레기를 치우고, 정비공은 고장 난 놀이기구의 남은 수리 시간을 줄인다 */
+SW_TEST_CASE( ThemeParkSimulationTest, StaffCleanLitterAndShortenRepair )
+{
+    sw::ThemeParkRules settings   = sw::ThemeParkTestRules::make();
+    settings._litterChance        = 1.0f;
+    settings._rideBreakdownChance = 1.0f;
+    settings._rideRepairTime      = sw::Duration::fromSeconds( 1000 );
+    settings._mechanicRepairScale = 0.0f;
+    ThemeParkRun run;
+    run._wallet.add( settings._currency, 100000 );
+    SW_REQUIRE_TRUE( run._park.initialize( settings, run._wallet, run._walkGrid ) );
+    sw::ParkRide wheel;
+    wheel._id        = "wheel";
+    wheel._cycleTime = sw::Duration::fromSeconds( 2 );
+    wheel._entrance  = sw::float3{ 10.0f, 0.0f, 0.0f };
+    SW_REQUIRE_TRUE( run._park.buildRide( wheel, 0 ) == 0 );
+    SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Handyman ) );
+    SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Mechanic ) );
+    SW_REQUIRE_TRUE( run._park.admitGuest( 50, 0.0f, 10.0f, 1.0f ) );
+    for ( int32 step = 0; step < 200; ++step )
+    {
+        run._park.update( sw::GameSeconds{ 0.5f } );
+    }
+    SW_EXPECT_TRUE( run._park.getLitterCleanedCount() >= 1 );
+    SW_EXPECT_TRUE( run._park.getRides()[0]._breakdownCount >= 1 );
+    SW_EXPECT_FALSE( run._park.getRides()[0].isBroken() && run._park.getRides()[0]._bMechanicArrived == SW_FALSE );
+}
+
+/** @brief [ThemeParkSimulationTest] 점검 주기를 넘긴 놀이기구는 사고가 나고, 탄 손님은 돌아가며 공원 평가가 깎인다 */
+SW_TEST_CASE( ThemeParkSimulationTest, OverdueRideCrashes )
+{
+    sw::ThemeParkRules settings  = sw::ThemeParkTestRules::make();
+    settings._inspectionInterval = sw::Duration::fromSeconds( 1 );
+    settings._accidentChance     = 1.0f;
+    ThemeParkRun run;
+    run._wallet.add( settings._currency, 100000 );
+    SW_REQUIRE_TRUE( run._park.initialize( settings, run._wallet, run._walkGrid ) );
+    sw::ParkRide wheel;
+    wheel._id       = "wheel";
+    wheel._entrance = sw::float3{ 10.0f, 0.0f, 0.0f };
+    SW_REQUIRE_TRUE( run._park.buildRide( wheel, 0 ) == 0 );
+    SW_REQUIRE_TRUE( run._park.admitGuest( 50, 0.0f, 10.0f, 1.0f ) );
+    for ( int32 step = 0; step < 60 && run._park.getAccidentCount() == 0; ++step )
+    {
+        run._park.update( sw::GameSeconds{ 0.5f } );
+    }
+    SW_EXPECT_EQUAL( uint32( 1 ), run._park.getAccidentCount() );
+    SW_EXPECT_TRUE( run._park.getRides()[0].isBroken() );
+    SW_EXPECT_EQUAL( uint32( 1 ), run._park.countGuestsThinking( sw::ParkGuestThought::Accident ) );
+}
+
+/** @brief [ThemeParkSimulationTest] 좁고 어긋난 우리는 동물이 탈출하고, 돌아온다. 구성을 고치면 적합도가 오르며, 우리 · 직원이 든 상태는 왕복한다 */
+SW_TEST_CASE( ThemeParkSimulationTest, PoorExhibitEscapesAndHabitatImproves )
+{
+    sw::ThemeParkRules settings = sw::ThemeParkTestRules::make();
+    settings._welfareRate       = 1.0f;
+    settings._escapeTime        = sw::Duration::fromSeconds( 5 );
+    settings._escapeReturnTime  = sw::Duration::fromSeconds( 20 );
+    ThemeParkRun run;
+    run._wallet.add( settings._currency, 100000 );
+    SW_REQUIRE_TRUE( run._park.initialize( settings, run._wallet, run._walkGrid ) );
+    sw::ParkRide viewing;
+    viewing._id       = "pen";
+    viewing._entrance = sw::float3{ 10.0f, 0.0f, 0.0f };
+    sw::ParkExhibit pen;
+    pen._area              = 10.0f;
+    pen._spacePerAnimal    = 20.0f;
+    pen._animalCount       = 3;
+    pen._preferred._grass  = 1.0f;
+    pen._habitat._grass    = 0.0f;
+    SW_REQUIRE_TRUE( run._park.buildExhibit( viewing, pen, 0 ) == 0 );
+    const float32 poorWelfare = run._park.getExhibits()[0].computeWelfare();
+    SW_REQUIRE_TRUE( run._park.improveHabitat( 0 ) );
+    SW_EXPECT_TRUE( run._park.getExhibits()[0].computeWelfare() > poorWelfare );
+    SW_REQUIRE_TRUE( run._park.hireStaff( sw::ParkStaffRole::Entertainer ) );
+    for ( int32 step = 0; step < 16; ++step )
+    {
+        run._park.update( sw::GameSeconds{ 0.5f } );
+    }
+    SW_EXPECT_EQUAL( uint32( 1 ), run._park.getEscapeCount() );
+    SW_EXPECT_EQUAL( 2, run._park.getExhibits()[0]._animalCount );
+    SW_EXPECT_TRUE( run._park.getRides()[0].isStopped() );
+
+    sw::Archive written;
+    run._park.writeState( written );
+    sw::ThemeParkSimulation restored;
+    SW_REQUIRE_TRUE( restored.initialize( settings, run._wallet, run._walkGrid ) );
+    sw::Archive reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), restored.getExhibits().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), restored.getStaff().size() );
+
+    for ( int32 step = 0; step < 40; ++step )
+    {
+        run._park.update( sw::GameSeconds{ 0.5f } );
+    }
+    SW_EXPECT_EQUAL( 3, run._park.getExhibits()[0]._animalCount );
+}
+
 SW_TEST_FILE_END()

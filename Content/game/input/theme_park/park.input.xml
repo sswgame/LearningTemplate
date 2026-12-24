@@ -44,6 +44,38 @@
 		<bind source="Key" code="G"/>
 	</action>
 
+	<action name="Park.Pick" layer="ThemePark" trigger="Pressed">
+		<bind source="Mouse" code="Left"/>
+	</action>
+
+	<action name="Park.NextGuest" layer="ThemePark" trigger="Pressed">
+		<bind source="Key" code="N"/>
+	</action>
+
+	<action name="Park.HireHandyman" layer="ThemePark" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
+
+	<action name="Park.HireMechanic" layer="ThemePark" trigger="Pressed">
+		<bind source="Key" code="M"/>
+	</action>
+
+	<action name="Park.HireEntertainer" layer="ThemePark" trigger="Pressed">
+		<bind source="Key" code="J"/>
+	</action>
+
+	<action name="Park.HireZookeeper" layer="ThemePark" trigger="Pressed">
+		<bind source="Key" code="K"/>
+	</action>
+
+	<action name="Park.BuildExhibit" layer="ThemePark" trigger="Pressed">
+		<bind source="Key" code="X"/>
+	</action>
+
+	<action name="Park.ImproveExhibit" layer="ThemePark" trigger="Pressed">
+		<bind source="Key" code="I"/>
+	</action>
+
 	<!-- 현황은 공통 메뉴의 Status 가 아니라 공원 액션이다 — Hub 의 Status 는 Tab(농장)이라 다음 놀이기구와 겹친다. -->
 	<action name="Park.Status" layer="ThemePark" trigger="Pressed">
 		<bind source="Key" code="F1"/>
