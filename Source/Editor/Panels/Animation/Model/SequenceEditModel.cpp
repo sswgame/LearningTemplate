@@ -198,6 +198,8 @@ namespace sw::editor
     {
         if ( item.findFieldIssue() != SequenceItemFieldIssue::None )
             return false;
+        if ( item.isEaseWithinSpan() == false )
+            return false;
         return item._binding == kSequenceNoBinding || _asset.findBinding( item._binding ) != nullptr;
     }
 
@@ -271,6 +273,8 @@ namespace sw::editor
             SequenceTrackItem  candidate = item;
             candidate._name              = _itemEdit._name;
             candidate._binding           = _itemEdit._binding;
+            candidate._easeInFrames      = _itemEdit._easeInFrames;
+            candidate._easeOutFrames     = _itemEdit._easeOutFrames;
             // 글 칸은 종류 표의 칸 목록 그대로 옮긴다(칸을 하나 더해도 여기를 고치지 않는다).
             for ( const SequenceItemField field : EnumRange<SequenceItemField>{} )
             {
@@ -350,7 +354,7 @@ namespace sw::editor
                 }
                 // 이 프레임을 덮던 컷은 여기 앞에서 끝난다.
                 if ( frame <= cut._end )
-                    cut._end = frame - 1;
+                    cut.setSpan( cut._start, frame - 1 );
             }
             SequenceTrackItem item{};
             item._kind    = SequenceItemKind::CameraCut;
@@ -625,9 +629,9 @@ namespace sw::editor
                 if ( bHit == false )
                     continue;
                 SequenceTrackItem tail = cut;
-                tail._start            = frame;
-                tail._name             = SequenceEditModelInternal::makeNumberedName( _asset._listItem, "Cut" );
-                cut._end               = frame - 1;
+                tail.setSpan( frame, cut._end );
+                tail._name = SequenceEditModelInternal::makeNumberedName( _asset._listItem, "Cut" );
+                cut.setSpan( cut._start, frame - 1 );
                 _asset._listItem.push_back( std::move( tail ) );
                 _itemSelection.select( static_cast<int32>( _asset._listItem.size() ) - 1 );
                 return _itemSelection.get();
@@ -654,7 +658,7 @@ namespace sw::editor
             {
                 SequenceTrackItem& cut = _asset._listItem[static_cast<size_t>( cutIndex )];
                 if ( cutIndex != itemIndex && cut._end == removed._start - 1 )
-                    cut._end = removed._end;
+                    cut.setSpan( cut._start, removed._end );
             }
             return removeItem( itemIndex );
         } );
@@ -822,9 +826,8 @@ namespace sw::editor
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a spawn item cannot be pasted" } ); // 두 스폰이 한 바인딩을 채우면 파일이 읽히지 않는다(`duplicateItem` 과 같다)
             SequenceTrackItem pasted = _copiedItem;
             const int32       length = pasted._end - pasted._start;
-            pasted._start            = frame;
-            pasted._end              = MathUtil::min( frame + length, _asset._frameMax );
-            pasted._name             = SequenceEditModelInternal::makeCopyName( _asset._listItem, pasted._name );
+            pasted.setSpan( frame, MathUtil::min( frame + length, _asset._frameMax ) );
+            pasted._name = SequenceEditModelInternal::makeCopyName( _asset._listItem, pasted._name );
             if ( isItemAcceptable( pasted ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the copied item no longer fits the sequence" } ); // 복사한 뒤 바인딩을 지웠으면 대상이 없다
             _asset._listItem.push_back( std::move( pasted ) );

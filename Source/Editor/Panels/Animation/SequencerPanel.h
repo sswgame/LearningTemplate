@@ -35,7 +35,7 @@ namespace sw::editor
      *          바인딩 줄 `sequencer.binding.<n>`, `sequencer.bindSelection`, `sequencer.addBindingFromSelection`, 컷 차선 `sequencer.cutLane`, `sequencer.addCut`,
      *          쇼트 도구 `sequencer.splitCut` · `sequencer.deleteCut` · `sequencer.cutCamera` · 쇼트 목록 줄 `sequencer.shot.<n>`, 항목 복사 · 붙여넣기 `sequencer.copyItem` · `sequencer.pasteItem`,
      *          항목 더하기 · 지우기 · 사본 `sequencer.addItem` · `sequencer.deleteItem` · `sequencer.duplicateItem`, 항목 띠 `sequencer.itemStrip.<n>`(구간 안쪽을 끌면 옮기고 가장자리를 끌면 길이를 바꾼다),
-     *          항목 칸 `sequencer.item.name` · `.binding` · `.prefab` · `.preset` · `.scenario` · `.clip` · `.sound` · `.text`, 초안 단추 `sequencer.item.create` · `.cancel`.
+     *          항목 칸 `sequencer.item.name` · `.binding` · `.prefab` · `.preset` · `.scenario` · `.clip` · `.sound` · `.text` · `.easeIn` · `.easeOut`, 초안 단추 `sequencer.item.create` · `.cancel`.
      *          편집 조작은 언리얼 Sequencer(트랙 끌어 순서 바꾸기 · 키/섹션 복사 · Camera Cut 섹션 Split)와 유니티 Timeline(Ctrl+휠 확대)을 따른다 — 단추로 두는 것은 ImGui 표 줄 끌기가 키 띠 끌기와 겹치기 때문이다.
      */
     class SequencerPanel : public EditorDocumentPanel

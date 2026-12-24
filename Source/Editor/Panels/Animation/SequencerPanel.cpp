@@ -59,6 +59,8 @@ namespace sw::editor
             static constexpr float32 kCurveAreaLines = 12.0f; ///< 커브 영역 높이(글자 줄 수)
             /** @brief 컷 차선의 높이(글자 줄 수)입니다. */
             static constexpr float32 kCutLaneLines = 1.5f;
+            /** @brief 섞임 칸을 끌 때 픽셀당 프레임입니다(기본 1 은 짧은 구간에서 너무 빠르다). */
+            static constexpr float32 kEaseDragSpeed = 0.25f;
 
             /**
              * @brief 항목의 글 칸 하나입니다. 칸을 떠나며 고쳤거나 애셋을 끌어 놓았으면 true 입니다.
@@ -86,6 +88,18 @@ namespace sw::editor
                 EditorAutomationMarks::record( pMark );
                 if ( pTooltip != nullptr && pTooltip[0] != 0 ) // 툴팁이 없는 칸은 빈 글이다(`LocalizedText::findEnumTooltip`)
                     EditorWidgets::drawTooltip( pTooltip );
+                return bEdited;
+            }
+
+            /** @brief 섞임 길이 칸입니다(0..@p maxFrames). 끌기를 놓거나 친 값을 확정할 때 true 입니다(끌기 한 번이 되돌리기 한 단계). */
+            [[nodiscard]] static bool drawEaseField( const utf8* pLabel, int32& frames, int32 maxFrames, const utf8* pTooltip, const utf8* pMark )
+            {
+                (void)EditorWidgets::dragInt( pLabel, &frames, kEaseDragSpeed, 0, maxFrames );
+                const bool bEdited = ImGui::IsItemDeactivatedAfterEdit();
+                // 최소 = 최대 = 0 은 ImGui 가 "범위 없음" 으로 읽고, 친 값은 범위를 넘을 수 있다.
+                frames = MathUtil::clamp( frames, 0, MathUtil::max( maxFrames, 0 ) );
+                EditorAutomationMarks::record( pMark );
+                EditorWidgets::drawTooltip( pTooltip );
                 return bEdited;
             }
         };
@@ -234,17 +248,16 @@ namespace sw::editor
             const int32          shift = static_cast<int32>( MathUtil::round( delta ) );
             if ( target == EditorTimelineDragTarget::SectionBegin )
             {
-                item._start = MathUtil::clamp( item._start + shift, asset._frameMin, item._end );
+                item.setSpan( MathUtil::clamp( item._start + shift, asset._frameMin, item._end ), item._end );
             }
             else if ( target == EditorTimelineDragTarget::SectionEnd )
             {
-                item._end = MathUtil::clamp( item._end + shift, item._start, asset._frameMax );
+                item.setSpan( item._start, MathUtil::clamp( item._end + shift, item._start, asset._frameMax ) );
             }
             else
             {
                 const int32 clamped = MathUtil::clamp( shift, asset._frameMin - item._start, asset._frameMax - item._end );
-                item._start += clamped;
-                item._end += clamped;
+                item.setSpan( item._start + clamped, item._end + clamped );
             }
         }
 
@@ -666,7 +679,7 @@ namespace sw::editor
 
     void SequencerPanel::drawItemProperties()
     {
-        constexpr float32 kClipFieldRowCount = 4.0f; // 이름 · 바인딩 · 종류의 칸 · 안내(초안이면 만들기 단추)
+        constexpr float32 kClipFieldRowCount = 6.0f; // 이름 · 바인딩 · 종류의 칸 · 섞임 둘 · 안내(초안이면 만들기 단추)
         // 고른 항목의 편집 필드는 늘 같은 높이의 구역에 그린다 — 고를 때만 필드가 생기면 그만큼 타임라인이 밀려 내려간다.
         EditorSectionDesc clipDesc{};
         clipDesc._pID               = "##sequence_clip";
@@ -698,6 +711,16 @@ namespace sw::editor
                 if ( bCommitted || view._field != SequenceItemField::Prefab )
                     (void)edit.setFieldText( view._field, text );
                 bEdited = bCommitted || bEdited;
+            }
+            if ( pKindInfo->_bUsesEase )
+            {
+                const int32 maxFrames = edit.getMaxEaseFrames();
+                bEdited               = SequencerPanelInternal::drawEaseField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequencer", "EaseInLabel" ), "Ease In" ), edit._easeInFrames,
+                                                                               maxFrames, SW_LOCKEY( "EditorSequencer", "EaseInTip" ), "sequencer.item.easeIn" ) ||
+                          bEdited;
+                bEdited = SequencerPanelInternal::drawEaseField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequencer", "EaseOutLabel" ), "Ease Out" ), edit._easeOutFrames,
+                                                                 maxFrames, SW_LOCKEY( "EditorSequencer", "EaseOutTip" ), "sequencer.item.easeOut" ) ||
+                          bEdited;
             }
 
             if ( _document.isDraftingItem() )

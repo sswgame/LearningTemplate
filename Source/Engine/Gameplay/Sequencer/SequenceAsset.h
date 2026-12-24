@@ -96,6 +96,7 @@ namespace sw
         bool                       _bCutsCamera;        /**< 구간 동안 대상의 카메라를 게임 카메라로 고르는지입니다. */
         bool                       _bShakesCamera;      /**< 시작 프레임을 지날 때 대상 카메라에 흔들림 신호를 내는지입니다. */
         bool                       _bSpawns;            /**< 프리팹을 스폰해 구간 동안 켜는지입니다(`SequenceTimelineUtil::applySpawns`). 스폰한 오브젝트가 바인딩의 대상입니다. */
+        bool                       _bUsesEase;          /**< 섞임 길이(Ease In · Out)를 읽는 종류입니다. 에디터는 이 종류에만 칸을 그립니다. */
 
         /** @brief @p field 가 필수인지입니다. */
         bool needsField( SequenceItemField field ) const { return ( _requiredProperties & makeSequenceFieldBit( field ) ) != 0; }
@@ -260,6 +261,12 @@ namespace sw
          * @details 프레임 → 값이라 재생 방향과 상관없다(역재생도 같은 프레임에 같은 값). 구간 밖은 0 이다. 언리얼 `FMovieSceneEasingSettings` 의 가중치와 같다.
          */
         [[nodiscard]] float32 computeEaseWeight( int32 frame ) const;
+        /** @brief 섞임 길이의 상한(프레임)입니다. */
+        [[nodiscard]] int32 getMaxEaseFrames() const { return _end - _start; }
+        /** @brief 섞임 길이가 구간 안인지입니다. 파일 읽기와 에디터 편집이 같은 판정을 쓴다. */
+        [[nodiscard]] bool isEaseWithinSpan() const { return _easeInFrames <= getMaxEaseFrames() && _easeOutFrames <= getMaxEaseFrames(); }
+        /** @brief 구간을 바꾸고 섞임 길이를 새 구간 안으로 자릅니다. 편집기는 구간을 이것으로만 바꾼다(줄인 구간에 긴 섞임이 남으면 저장한 파일이 읽히지 않는다). */
+        void setSpan( int32 start, int32 end );
         /** @brief 칸 @p field 가 차 있는지입니다(바인딩은 0 이 아니면 찼다). */
         [[nodiscard]] bool hasField( SequenceItemField field ) const;
         /** @brief 칸 @p field 의 글입니다(에셋 칸은 경로). 바인딩 · 범위 밖이면 빈 글입니다(에디터가 칸을 표에서 그린다). */

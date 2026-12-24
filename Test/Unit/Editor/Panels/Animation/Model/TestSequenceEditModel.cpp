@@ -125,6 +125,33 @@ SW_TEST_CASE( SequenceEditModelTest, RestoreClampsTheSelection )
     SW_EXPECT_TRUE( document.findSelectedTrack() == nullptr );
 }
 
+// 칸이 고친 섞임 길이는 항목에 들어가고, 구간보다 길면 거절하며, 구간을 줄이면 함께 잘린다(안 자르면 저장한 파일이 읽히지 않는다).
+SW_TEST_CASE( SequenceEditModelTest, EaseFramesCommitAndStayInsideTheSpan )
+{
+    SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();
+    SW_EXPECT_TRUE( document.addCameraCut( 0 ).has_value() );
+    document.selectItem( 0 );
+    document.syncItemEdit();
+    const int32 maxFrames             = document._itemEdit.getMaxEaseFrames();
+    document._itemEdit._easeInFrames  = 6;
+    document._itemEdit._easeOutFrames = 4;
+    SW_EXPECT_TRUE( document.commitItemEdit() );
+    SW_EXPECT_EQUAL( 6, document._asset._listItem[0]._easeInFrames );
+    SW_EXPECT_EQUAL( 4, document._asset._listItem[0]._easeOutFrames );
+
+    document._itemEdit._easeInFrames = maxFrames + 1;
+    SW_EXPECT_FALSE( document.commitItemEdit() );
+    SW_EXPECT_EQUAL( 6, document._asset._listItem[0]._easeInFrames );
+    SW_EXPECT_EQUAL( 6, document._itemEdit._easeInFrames );
+
+    // 컷을 3 프레임에서 나누면 앞 컷은 0..2 라 섞임이 2 로 잘린다.
+    SW_EXPECT_TRUE( document.splitCameraCut( 3 ).has_value() );
+    SW_EXPECT_EQUAL( 2, document._asset._listItem[0]._easeInFrames );
+    SW_EXPECT_EQUAL( 2, document._asset._listItem[0]._easeOutFrames );
+    SequenceAsset reloaded;
+    SW_EXPECT_TRUE( reloaded.loadFromDetachedText( document._asset.toXML() ) );
+}
+
 SW_TEST_CASE( SequenceEditModelTest, ResetSelectionPicksTheFirstTrack )
 {
     SequenceEditModel document = SequenceEditModelTestUtil::makeDocument();

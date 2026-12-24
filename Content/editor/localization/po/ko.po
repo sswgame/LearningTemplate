@@ -8830,6 +8830,26 @@ msgid "Fill in the required fields to create the item."
 msgstr "필수 칸을 채우면 항목을 만들 수 있습니다."
 
 #: Source/Editor/Panels/Animation/SequencerPanel.cpp
+msgctxt "EditorSequencer.EaseInLabel"
+msgid "Ease in"
+msgstr "섞임 시작"
+
+#: Source/Editor/Panels/Animation/SequencerPanel.cpp
+msgctxt "EditorSequencer.EaseInTip"
+msgid "Frames at the head of the span over which the item blends in."
+msgstr "구간 머리에서 이 프레임 동안 서서히 들어옵니다."
+
+#: Source/Editor/Panels/Animation/SequencerPanel.cpp
+msgctxt "EditorSequencer.EaseOutLabel"
+msgid "Ease out"
+msgstr "섞임 끝"
+
+#: Source/Editor/Panels/Animation/SequencerPanel.cpp
+msgctxt "EditorSequencer.EaseOutTip"
+msgid "Frames at the tail of the span over which the item blends out."
+msgstr "구간 꼬리에서 이 프레임 동안 서서히 빠집니다."
+
+#: Source/Editor/Panels/Animation/SequencerPanel.cpp
 msgctxt "EditorSequencer.FitChannelsButton"
 msgid "Match channels"
 msgstr "채널 맞추기"

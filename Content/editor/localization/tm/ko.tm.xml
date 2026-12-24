@@ -713,6 +713,8 @@
 		<entry source="Duration {duration} s  Tracks {trackCount}  Curves {curvesCount}  Default loop {loopingByDefault}  Root motion {rootMotionTrack}  Notifies {findNotifyTrack}"
 		       text="길이 {duration}초  트랙 {trackCount}  커브 {curvesCount}  기본 반복 {loopingByDefault}  루트 모션 {rootMotionTrack}  알림 {findNotifyTrack}" />
 		<entry source="Earlier" text="앞으로" />
+		<entry source="Ease in" text="섞임 시작" />
+		<entry source="Ease out" text="섞임 끝" />
 		<entry source="Easing" text="이징" />
 		<entry source="Edge Warp Presets" text="가장자리 이동 프리셋" />
 		<entry source="Edit" text="편집" />
@@ -883,6 +885,10 @@
 		       text="프레임 {frame} ({frameMin} ~ {frameMax}), {state}" />
 		<entry source="Frames" text="프레임" />
 		<entry source="Frames (u,v,w,h,durationMs)" text="프레임(u,v,w,h,durationMs)" />
+		<entry source="Frames at the head of the span over which the item blends in."
+		       text="구간 머리에서 이 프레임 동안 서서히 들어옵니다." />
+		<entry source="Frames at the tail of the span over which the item blends out."
+		       text="구간 꼬리에서 이 프레임 동안 서서히 빠집니다." />
 		<entry source="Frames per second" text="초당 프레임" />
 		<entry source="Frames:" text="프레임:" />
 		<entry source="Free Aspect" text="자유 비율" />
