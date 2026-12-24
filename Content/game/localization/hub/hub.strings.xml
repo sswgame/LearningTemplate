@@ -19,6 +19,55 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="A cloth with a dried red mark, found under the stairs."
+		       source="A cloth with a dried red mark, found under the stairs."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="A cloth with a red mark lies under the stairs."
+		       source="A cloth with a red mark lies under the stairs."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="A reel of the fair, shot from the square."
+		       source="A reel of the fair, shot from the square."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="A small brass key left in the workshop drawer."
+		       source="A small brass key left in the workshop drawer."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="A smudged print on the bell rope, not yet read."
+		       source="A smudged print on the bell rope, not yet read."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="A wax cylinder that recorded the tower during the fair."
+		       source="A wax cylinder that recorded the tower during the fair."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="A wound spool sits in a box beside the lathe."
+		       source="A wound spool sits in a box beside the lathe."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Accuracy (%)" source="Accuracy (%)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/rhythm/hud.ui.xml</item>
@@ -74,6 +123,18 @@
 				<item>game/cinematics/wild_west/arrival.seq.xml</item>
 			</origins>
 		</entry>
+		<entry key="Ask anyone in the square." source="Ask anyone in the square." context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Ask what you like. My apprentice was asleep by nine."
+		       source="Ask what you like. My apprentice was asleep by nine."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Assault Rifle" source="Assault Rifle" context="Weapon name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -109,6 +170,16 @@
 		<entry key="Bandana" source="Bandana" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bell rope" source="Bell rope" context="InvestigationSpot._name">
+			<origins>
+				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Bell tower" source="Bell tower" context="InvestigationLocation._name">
+			<origins>
+				<item>game/maps/court/case.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Boast about your cases." source="Boast about your cases." context="Dialogue choice">
@@ -195,6 +266,24 @@
 				<item>game/data/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
+		<entry key="Claw marks on the window ledge. Someone leaned out from here."
+		       source="Claw marks on the window ledge. Someone leaned out from here."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Clockmaker" source="Clockmaker" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Clockmaker's workshop" source="Clockmaker's workshop" context="InvestigationLocation._name">
+			<origins>
+				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Clues" source="Clues" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
@@ -266,6 +355,11 @@
 				<item>game/ui/card_game/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Drawer" source="Drawer" context="InvestigationSpot._name">
+			<origins>
+				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Dubious Food" source="Dubious Food" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -274,6 +368,11 @@
 		<entry key="Dusk Moth" source="Dusk Moth" context="JRPG name">
 			<origins>
 				<item>game/data/classic_jrpg/classic_jrpg.jrpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Dust the rope for prints" source="Dust the rope for prints" context="ForensicTest._name">
+			<origins>
+				<item>game/maps/court/case.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Duster Coat" source="Duster Coat" context="Item name">
@@ -338,6 +437,20 @@
 				<item>game/ui/card_game/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Engraved on the back: the clockmaker's own mark. It opens the belfry."
+		       source="Engraved on the back: the clockmaker's own mark. It opens the belfry."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Enough guessing. The court cannot hear you any further."
+		       source="Enough guessing. The court cannot hear you any further."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Escaped" source="Escaped" context="TextWidget._text">
 			<origins>
 				<item>game/ui/asymmetric_horror/hud.ui.xml</item>
@@ -351,6 +464,11 @@
 		<entry key="Explored %" source="Explored %" context="TextWidget._text">
 			<origins>
 				<item>game/ui/metroidvania/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fair-day film" source="Fair-day film" context="Dialogue evidence name">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1)   Potion (2)   Brew (B)"
@@ -368,6 +486,11 @@
 		<entry key="Fernwarden" source="Fernwarden" context="Monster name">
 			<origins>
 				<item>game/data/monster_collector/glade.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Filter the wax cylinder" source="Filter the wax cylinder" context="ForensicTest._name">
+			<origins>
+				<item>game/maps/court/case.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Finish!" source="Finish!" context="TextWidget._text">
@@ -424,6 +547,11 @@
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Gotcha!" source="Gotcha!" context="Dialogue shout">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Green Herb" source="Green Herb" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -469,6 +597,18 @@
 		<entry key="High Heels" source="High Heels" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="His hand shook at the word evening. The bell will be searched for in the workshop."
+		       source="His hand shook at the word evening. The bell will be searched for in the workshop."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Hold it!" source="Hold it!" context="Dialogue shout">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Hollow Stag" source="Hollow Stag" context="JRPG name">
@@ -547,9 +687,30 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="I had no way into the belfry after the doors closed."
+		       source="I had no way into the belfry after the doors closed."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="I have never touched that rope in my life."
+		       source="I have never touched that rope in my life."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="I have said what I saw." source="I have said what I saw." context="Dialogue line">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="I heard the bell ring once at eleven. Then nothing."
+		       source="I heard the bell ring once at eleven. Then nothing."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="I locked the shop at nine and went home."
@@ -557,6 +718,13 @@
 		       context="Dialogue line">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="I mend clocks. I do not climb towers."
+		       source="I mend clocks. I do not climb towers."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="I never went back to the shop that night."
@@ -571,6 +739,13 @@
 		       context="Dialogue line">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="I spent the whole evening at the fair, watching the lanterns with my neighbours."
+		       source="I spent the whole evening at the fair, watching the lanterns with my neighbours."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
@@ -727,6 +902,11 @@
 				<item>game/ui/battle_royale/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Lathe" source="Lathe" context="InvestigationSpot._name">
+			<origins>
+				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Leaf Slap" source="Leaf Slap" context="Monster name">
 			<origins>
 				<item>game/data/monster_collector/glade.monstercollector.xml</item>
@@ -789,6 +969,11 @@
 		<entry key="MP" source="MP" context="TextWidget._text">
 			<origins>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Magistrate" source="Magistrate" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Masterwork Blade" source="Masterwork Blade" context="Item name">
@@ -875,6 +1060,18 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Objection sustained. One lock gives way."
+		       source="Objection sustained. One lock gives way."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Objection!" source="Objection!" context="Dialogue shout">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Objection! This receipt says otherwise."
 		       source="Objection! This receipt says otherwise."
 		       context="Dialogue line">
@@ -890,6 +1087,18 @@
 		<entry key="Oil receipt" source="Oil receipt" context="Dialogue evidence name">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Oiled hands" source="Oiled hands" context="Dialogue evidence name">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="One frame shows a long coat on the tower stairs at eleven."
+		       source="One frame shows a long coat on the tower stairs at eleven."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Only the defendant had a reason to be there."
@@ -966,6 +1175,11 @@
 		<entry key="Price" source="Price" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Print on the rope" source="Print on the rope" context="Dialogue evidence name">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Profit" source="Profit" context="TextWidget._text">
@@ -1120,6 +1334,12 @@
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Sexton" source="Sexton" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
 		<entry key="Shield" source="Shield" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -1158,6 +1378,11 @@
 		<entry key="Skill points" source="Skill points" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Small brass key" source="Small brass key" context="Dialogue evidence name">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Something fights back" source="Something fights back" context="TextWidget._text">
@@ -1210,9 +1435,19 @@
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Stained cloth" source="Stained cloth" context="Dialogue evidence name">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Stamina" source="Stamina" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Step through the film" source="Step through the film" context="ForensicTest._name">
+			<origins>
+				<item>game/maps/court/case.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Stock" source="Stock" context="TextWidget._text">
@@ -1279,6 +1514,16 @@
 				<item>game/dialogue/court/porter.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Test the stain with reagent" source="Test the stain with reagent" context="ForensicTest._name">
+			<origins>
+				<item>game/maps/court/case.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="That means nothing to me." source="That means nothing to me." context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="The beast fears the right oil" source="The beast fears the right oil" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
@@ -1323,6 +1568,18 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="The doors were shut. Everyone knows it."
+		       source="The doors were shut. Everyone knows it."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="The drawer holds a small brass key." source="The drawer holds a small brass key." context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="The ghosts won" source="The ghosts won" context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
@@ -1343,9 +1600,30 @@
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="The last lock opens. Take a breath, counsel."
+		       source="The last lock opens. Take a breath, counsel."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="The man who pulled the rope had clock oil on his hands."
+		       source="The man who pulled the rope had clock oil on his hands."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="The marsh is quiet again" source="The marsh is quiet again" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="The oil on the cloth and the print on the rope belong to the same hand."
+		       source="The oil on the cloth and the print on the rope belong to the same hand."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="The party has fainted" source="The party has fainted" context="TextWidget._text">
@@ -1358,11 +1636,39 @@
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="The print on the rope is the clockmaker's right thumb."
+		       source="The print on the rope is the clockmaker's right thumb."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="The reagent stays dark: the mark is red clock oil, not blood."
+		       source="The reagent stays dark: the mark is red clock oil, not blood."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="The rope is cut clean, and a print is left on the hemp."
+		       source="The rope is cut clean, and a print is left on the hemp."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="The shop window was still lit when I passed at eleven."
 		       source="The shop window was still lit when I passed at eleven."
 		       context="Dialogue line">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="The silver hand bell is gone. It was in the belfry at noon."
+		       source="The silver hand bell is gone. It was in the belfry at noon."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="The trail is safe again" source="The trail is safe again" context="TextWidget._text">
@@ -1378,6 +1684,11 @@
 		<entry key="The witness gives nothing away." source="The witness gives nothing away." context="Dialogue line">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="There!" source="There!" context="Dialogue shout">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Thorn Burst" source="Thorn Burst" context="Monster name">
@@ -1428,6 +1739,18 @@
 		<entry key="Turn" source="Turn" context="TextWidget._text">
 			<origins>
 				<item>game/ui/card_game/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Under the chimes a man counts aloud: ten, eleven."
+		       source="Under the chimes a man counts aloud: ten, eleven."
+		       context="Dialogue evidence description">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Under the stairs" source="Under the stairs" context="InvestigationSpot._name">
+			<origins>
+				<item>game/maps/court/case.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Use - jump off the plane" source="Use - jump off the plane" context="TextWidget._text">
@@ -1497,6 +1820,11 @@
 				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Wax cylinder" source="Wax cylinder" context="Dialogue evidence name">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="We need more time." source="We need more time." context="Dialogue choice">
 			<origins>
 				<item>game/dialogue/court/trial.dialogue.xml</item>
@@ -1517,6 +1845,11 @@
 				<item>game/dialogue/pixel_town/elder.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Why would I have such a thing?" source="Why would I have such a thing?" context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Wick Mage" source="Wick Mage" context="JRPG name">
 			<origins>
 				<item>game/data/classic_jrpg/classic_jrpg.jrpg.xml</item>
@@ -1535,6 +1868,11 @@
 		<entry key="Wild Herb" source="Wild Herb" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Window ledge" source="Window ledge" context="InvestigationSpot._name">
+			<origins>
+				<item>game/maps/court/case.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Witness" source="Witness" context="Dialogue speaker name">
@@ -1567,6 +1905,13 @@
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/battle_royale/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="You are welcome to look at my hands."
+		       source="You are welcome to look at my hands."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="You died" source="You died" context="TextWidget._text">

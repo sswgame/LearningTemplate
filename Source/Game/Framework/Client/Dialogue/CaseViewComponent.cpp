@@ -1,0 +1,532 @@
+#include "pch.h"
+
+#include "Game/Framework/Client/Dialogue/CaseViewComponent.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Math/Radians.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
+
+#include "Game/Framework/Client/HUD/HUDControllerComponent.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Deduction/ForensicComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Deduction/InvestigationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/TypeFqn.h"
+
+namespace sw
+{
+    namespace
+    {
+        /** @brief 메뉴 줄의 동작입니다(`PanelRow::_verb`, 0 은 누를 수 없는 줄). */
+        struct CaseViewComponentInternal
+        {
+            static constexpr int32   kLabel     = 0;
+            static constexpr int32   kPageShow  = 1;
+            static constexpr int32   kConfirm   = 2;
+            static constexpr int32   kChoose    = 3;
+            static constexpr int32   kPress     = 4;
+            static constexpr int32   kPresent   = 5;
+            static constexpr int32   kRewind    = 6;
+            static constexpr int32   kMark      = 7;
+            static constexpr int32   kContrast  = 8;
+            static constexpr int32   kPerceive  = 9;
+            static constexpr int32   kCatch     = 10;
+            static constexpr int32   kMove      = 11;
+            static constexpr int32   kExamine   = 12;
+            static constexpr int32   kShow      = 13;
+            static constexpr int32   kConnect   = 14;
+            static constexpr int32   kBeginTest = 15;
+            static constexpr int32   kApply     = 16;
+            static constexpr int32   kMatch     = 17;
+            static constexpr int32   kInspect   = 18;
+            static constexpr int32   kRotate    = 19;
+            static constexpr int32   kLook      = 20;
+            static constexpr int32   kMode      = 21;
+            static constexpr float32 kTurnStep  = 45.0f; ///< 살피는 증거를 한 번에 돌리는 각(도)
+
+            static string resolve( const string& text ) { return LocalizedText::resolveNow( text ); }
+
+            static void addRow( vector<PanelRow>& outListRow, string label, int32 verb, const hashed_string& id = hashed_string{}, int32 argument = 0 )
+            {
+                outListRow.push_back( PanelRow{ std::move( label ), id, verb, argument } );
+            }
+
+            static string join( string_view head, const string& tail )
+            {
+                StringBuilder<constant::buffer::kMax512> builder;
+                builder.appendFormat( "%#  %#", head, tail );
+                return string( builder.view() );
+            }
+
+            /** @brief 증거의 지금 개정 이름 · 설명입니다. */
+            static string evidenceName( const DialogueRunnerComponent& runner, const hashed_string& id )
+            {
+                const DialogueEvidence* pEvidence = runner.getGraph().findEvidence( id );
+                return pEvidence != nullptr ? resolve( pEvidence->_name ) : string( id.c_str() );
+            }
+        };
+    } // namespace
+
+    CaseViewComponent::CaseViewComponent( GameObject& owner )
+        : Component{ owner }
+        , _menu{}
+    {
+        setCanEverTick( true );
+    }
+
+    void CaseViewComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        context.deferPostTickOnComponent( *this, []( CaseViewComponent& view, GameObjectManager& manager )
+        { view.update( manager ); } );
+    }
+
+    void CaseViewComponent::onEndPlay()
+    {
+        _menu = UIOwnedScreen{};
+        Component::onEndPlay();
+    }
+
+    bool CaseViewComponent::showPage( string_view pageName )
+    {
+        const optional<CaseViewPage> page = tryParseEnum<CaseViewPage>( pageName );
+        if ( page.has_value() == false )
+            return false;
+        _page                            = *page;
+        DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
+        if ( _page == CaseViewPage::Log && pRunner != nullptr )
+            (void)pRunner->setPlaybackMode( "Manual" ); // 이력을 읽는 동안 자동 넘김이 지나가지 않는다
+        return true;
+    }
+
+    bool CaseViewComponent::pickRow( int32 row )
+    {
+        using Internal = CaseViewComponentInternal;
+        vector<PanelRow> listRow;
+        buildRows( listRow );
+        const bool bInRange = 0 <= row && row < static_cast<int32>( listRow.size() );
+        if ( bInRange == false )
+            return false;
+        const PanelRow&          picked  = listRow[static_cast<size_t>( row )];
+        DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
+        if ( picked._verb == Internal::kLabel || pRunner == nullptr )
+            return false;
+        InvestigationComponent*  pInvestigation = getOwner().getComponent<InvestigationComponent>();
+        ForensicComponent*       pForensic      = getOwner().getComponent<ForensicComponent>();
+        const string_view        id             = picked._id.view();
+        const vector<ClueEntry>& listClue       = pRunner->getRecord().getEvidence().getClues();
+        const bool               bClue          = 0 <= picked._argument && picked._argument < static_cast<int32>( listClue.size() );
+        switch ( picked._verb )
+        {
+            case Internal::kPageShow:
+            {
+                return showPage( id );
+            }
+            case Internal::kConfirm:
+            {
+                return pRunner->confirm();
+            }
+            case Internal::kChoose:
+            {
+                return pRunner->selectChoice( picked._argument );
+            }
+            case Internal::kMode:
+            {
+                return pRunner->setPlaybackMode( id );
+            }
+            case Internal::kPress:
+            {
+                return pRunner->press();
+            }
+            case Internal::kPresent:
+            {
+                return pRunner->present( id );
+            }
+            case Internal::kRewind:
+            {
+                return pRunner->rewind();
+            }
+            case Internal::kMark:
+            {
+                return pRunner->mark();
+            }
+            case Internal::kContrast:
+            {
+                return pRunner->contrast();
+            }
+            case Internal::kPerceive:
+            {
+                return pRunner->perceive();
+            }
+            case Internal::kCatch:
+            {
+                return pRunner->catchTic();
+            }
+            case Internal::kInspect:
+            {
+                return pRunner->inspect( id );
+            }
+            case Internal::kRotate:
+            {
+                const float32 step = Internal::kTurnStep;
+                return pRunner->rotateEvidence( picked._argument == 0 ? step : 0.0f, picked._argument == 1 ? step : 0.0f );
+            }
+            case Internal::kLook:
+            {
+                return pRunner->examineEvidence();
+            }
+            case Internal::kMove:
+            {
+                return pInvestigation != nullptr && pInvestigation->move( id );
+            }
+            case Internal::kExamine:
+            {
+                return pInvestigation != nullptr && pInvestigation->examine( id );
+            }
+            case Internal::kShow:
+            {
+                return pInvestigation != nullptr && bClue && pInvestigation->show( id, listClue[static_cast<size_t>( picked._argument )]._id.view() );
+            }
+            case Internal::kConnect:
+            {
+                return pInvestigation != nullptr && bClue && pInvestigation->connect( id, listClue[static_cast<size_t>( picked._argument )]._id.view() );
+            }
+            case Internal::kBeginTest:
+            {
+                return pForensic != nullptr && pForensic->begin( id );
+            }
+            case Internal::kApply:
+            {
+                const ForensicTest* pTest = pForensic != nullptr ? pForensic->findActive() : nullptr;
+                return pTest != nullptr && pForensic->apply( picked._argument % pTest->_width, picked._argument / pTest->_width );
+            }
+            case Internal::kMatch:
+            {
+                return pForensic != nullptr && pForensic->match( id );
+            }
+            default:
+            {
+                return false;
+            }
+        }
+    }
+
+    uint32 CaseViewComponent::countRows() const
+    {
+        vector<PanelRow>         listRow;
+        DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
+        if ( pRunner == nullptr )
+            return 0;
+        if ( _page == CaseViewPage::Actions )
+            buildActionRows( *pRunner, listRow );
+        else if ( _page == CaseViewPage::Record )
+            buildRecordRows( *pRunner, listRow );
+        else
+            return static_cast<uint32>( pRunner->getRecord().getBacklog().size() ) + 1;
+        return static_cast<uint32>( listRow.size() );
+    }
+
+    bool CaseViewComponent::isObjectOn( GameObjectHandle handle ) const
+    {
+        const GameObjectManager* pManager = getOwner().getManager();
+        const GameObject*        pObject  = pManager != nullptr && handle.isValid() ? pManager->resolveGameObject( handle ) : nullptr;
+        return pObject != nullptr && pObject->isActiveSelf();
+    }
+
+    bool CaseViewComponent::isModelShown() const
+    {
+        const DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
+        if ( pRunner == nullptr )
+            return false;
+        const CaseInspectModel* pModel = VectorUtil::findBy<&CaseInspectModel::_evidence>( _listModel, pRunner->getInspected() );
+        return pModel != nullptr && isObjectOn( pModel->_object );
+    }
+
+    void CaseViewComponent::update( GameObjectManager& manager )
+    {
+        const DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
+        if ( pRunner == nullptr )
+            return;
+        updateHUD( *pRunner );
+        updateStage( manager, *pRunner );
+        openMenu();
+    }
+
+    void CaseViewComponent::updateHUD( const DialogueRunnerComponent& runner ) const
+    {
+        const HUDControllerComponent* pHUD = getOwner().getComponent<HUDControllerComponent>();
+        if ( pHUD == nullptr )
+            return;
+        const auto set = [pHUD]( const utf8* pName, const string& text )
+        {
+            TextWidget* pText = pHUD->findWidget<TextWidget>( hashed_string( pName ) );
+            if ( pText != nullptr && pText->getText() != text )
+                pText->setText( text );
+        };
+        const DialogueRunnerState state    = runner.getState();
+        const bool                bWaiting = state == DialogueRunnerState::ShowingDialogue || state == DialogueRunnerState::WaitingForChoice;
+        set( "Speaker", bWaiting ? CaseViewComponentInternal::resolve( runner.getCurrentSpeaker() ) : string() );
+        set( "Line", bWaiting ? runner.getRevealedText() : string() );
+        set( "Shout", CaseViewComponentInternal::resolve( runner.getShoutText() ) );
+        StringBuilder<constant::buffer::kMax64> builder;
+        builder.appendFormat( "%#", runner.getTrust() );
+        set( "Trust", string( builder.view() ) );
+        builder.clear();
+        if ( runner.countLocks() > 0 )
+            builder.appendFormat( "%#", runner.countLocks() );
+        set( "Locks", string( builder.view() ) );
+    }
+
+    void CaseViewComponent::updateStage( GameObjectManager& manager, const DialogueRunnerComponent& runner )
+    {
+        const auto resolveObject = [&manager]( GameObjectHandle handle )
+        { return handle.isValid() ? manager.resolveGameObject( handle ) : nullptr; };
+
+        if ( GameObject* pLines = resolveObject( _speedLines ) )
+        {
+            if ( pLines->isActiveSelf() != runner.isShouting() )
+                pLines->setActive( runner.isShouting() );
+        }
+        for ( const CaseInspectModel& model : _listModel )
+        {
+            GameObject* pObject = resolveObject( model._object );
+            if ( pObject == nullptr )
+                continue;
+            const bool bShown = model._evidence == runner.getInspected();
+            if ( pObject->isActiveSelf() != bShown )
+                pObject->setActive( bShown );
+            SceneComponent* pRoot = bShown ? pObject->getPrimarySceneComponent() : nullptr;
+            if ( pRoot != nullptr )
+            {
+                const float32 pitch = Radians::fromDegrees( runner.getInspectPitch() ).radians();
+                const float32 yaw   = Radians::fromDegrees( runner.getInspectYaw() ).radians();
+                pRoot->setLocalRotation( float3( pitch, yaw, 0.0f ) );
+            }
+        }
+        GameObject*      pCameraObject = resolveObject( _camera );
+        CameraComponent* pCamera       = pCameraObject != nullptr ? pCameraObject->getComponent<CameraComponent>() : nullptr;
+        if ( pCamera == nullptr || runner.isPerceiving() == isZoomed() )
+            return;
+        if ( runner.isPerceiving() )
+        {
+            _baseOrthoHeight = pCamera->getOrthoHeight();
+            pCamera->setOrthoHeight( _baseOrthoHeight * _perceiveZoom );
+        }
+        else
+        {
+            pCamera->setOrthoHeight( _baseOrthoHeight );
+            _baseOrthoHeight = 0.0f;
+        }
+    }
+
+    void CaseViewComponent::openMenu()
+    {
+        UISubsystem* const pUI            = game::findSubsystem<UISubsystem>();
+        const bool         bNothingToOpen = _menuDocument.empty() || _bMenuFailed || _menu.find() != nullptr;
+        const bool         bNoUI          = pUI == nullptr || pUI->isInitialized() == false;
+        if ( bNoUI || bNothingToOpen )
+            return;
+        // 메뉴가 이 게임의 조작이라 닫혀도 다시 연다. 화면은 `_menu` 가 쥐고 이 컴포넌트와 함께 닫히므로 this 를 붙인다.
+        const RowPanelScreen::RowSource   source   = SW_DELEGATE_METHOD( RowPanelScreen::RowSource, &CaseViewComponent::buildRows, this );
+        const RowPanelScreen::RowAction   action   = SW_DELEGATE_METHOD( RowPanelScreen::RowAction, &CaseViewComponent::handleRow, this );
+        const RowPanelScreen::RowRevision revision = SW_DELEGATE_METHOD( RowPanelScreen::RowRevision, &CaseViewComponent::pollRevision, this );
+        _menu                                      = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _menuDocument.path(), source, action, revision ) );
+        _bMenuFailed                               = _menu.isHeld() == false; // 못 연 문서를 틱마다 다시 열지 않는다(오류는 연 쪽이 남겼다)
+    }
+
+    void CaseViewComponent::buildRows( vector<PanelRow>& outListRow )
+    {
+        using Internal = CaseViewComponentInternal;
+        outListRow.clear();
+        const DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
+        if ( pRunner == nullptr )
+            return;
+        if ( _page == CaseViewPage::Actions )
+        {
+            buildActionRows( *pRunner, outListRow );
+            return;
+        }
+        if ( _page == CaseViewPage::Record )
+        {
+            buildRecordRows( *pRunner, outListRow );
+            return;
+        }
+        Internal::addRow( outListRow, "< Back", Internal::kPageShow, hashed_string( "Actions" ) );
+        for ( const DialogueRunnerLine& line : pRunner->getRecord().getBacklog() )
+        {
+            Internal::addRow( outListRow, Internal::join( Internal::resolve( line._speaker ), Internal::resolve( line._text ) ), Internal::kLabel );
+        }
+    }
+
+    void CaseViewComponent::buildActionRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const
+    {
+        using Internal                     = CaseViewComponentInternal;
+        const DialogueRunnerState state    = runner.getState();
+        const vector<ClueEntry>&  listClue = runner.getRecord().getEvidence().getClues();
+        Internal::addRow( outListRow, "Court record", Internal::kPageShow, hashed_string( "Record" ) );
+        Internal::addRow( outListRow, "Log", Internal::kPageShow, hashed_string( "Log" ) );
+
+        if ( state == DialogueRunnerState::WaitingForChoice )
+        {
+            const vector<string>& listChoice = runner.getCurrentChoices();
+            for ( size_t index = 0; index < listChoice.size(); ++index )
+            {
+                Internal::addRow( outListRow, Internal::resolve( listChoice[index] ), Internal::kChoose, hashed_string{}, static_cast<int32>( index ) );
+            }
+            return;
+        }
+        if ( state == DialogueRunnerState::ShowingDialogue )
+        {
+            Internal::addRow( outListRow, "Next", Internal::kConfirm );
+            Internal::addRow( outListRow, "Auto", Internal::kMode, hashed_string( "Auto" ) );
+            Internal::addRow( outListRow, "Skip read lines", Internal::kMode, hashed_string( "Skip" ) );
+            const DialogueAssetNode* pNode = runner.getGraph().findNode( runner.getCurrentNodeID() );
+            if ( pNode == nullptr || pNode->_type != DialogueAssetNodeKind::Statement )
+                return;
+            Internal::addRow( outListRow, "Press", Internal::kPress );
+            Internal::addRow( outListRow, "Previous statement", Internal::kRewind );
+            Internal::addRow( outListRow, "Hold for comparison", Internal::kMark );
+            Internal::addRow( outListRow, "Compare", Internal::kContrast );
+            if ( pNode->_tellTo > pNode->_tellFrom )
+            {
+                Internal::addRow( outListRow, "Watch for a tic", Internal::kPerceive );
+                Internal::addRow( outListRow, "There!", Internal::kCatch );
+            }
+            for ( const ClueEntry& clue : listClue )
+            {
+                Internal::addRow( outListRow, Internal::join( "Present", Internal::evidenceName( runner, clue._id ) ), Internal::kPresent, clue._id );
+            }
+            return;
+        }
+
+        const ForensicComponent* pForensic = getOwner().getComponent<ForensicComponent>();
+        if ( const ForensicTest* pTest = pForensic != nullptr ? pForensic->findActive() : nullptr )
+        {
+            Internal::addRow( outListRow, Internal::resolve( pTest->_name ), Internal::kLabel );
+            for ( int32 cell = 0; cell < pTest->_width * pTest->_height; ++cell )
+            {
+                StringBuilder<constant::buffer::kMax64> builder;
+                const bool                              bShown = VectorUtil::contains( pForensic->getRevealed(), cell );
+                builder.appendFormat( "%# %#,%#%#", getEnumName( pTest->_kind ), cell % pTest->_width, cell / pTest->_width, bShown ? "  *" : "" );
+                Internal::addRow( outListRow, string( builder.view() ), Internal::kApply, hashed_string{}, cell );
+            }
+            for ( const hashed_string& candidate : pTest->_listCandidate )
+            {
+                Internal::addRow( outListRow, Internal::join( "Match", string( candidate.c_str() ) ), Internal::kMatch, candidate );
+            }
+        }
+        const InvestigationComponent* pInvestigation = getOwner().getComponent<InvestigationComponent>();
+        if ( pInvestigation != nullptr )
+        {
+            for ( const InvestigationLocation& location : pInvestigation->_listLocation )
+            {
+                if ( location._id != pInvestigation->getLocation() )
+                    Internal::addRow( outListRow, Internal::join( "Go to", Internal::resolve( location._name ) ), Internal::kMove, location._id );
+            }
+            vector<const InvestigationSpot*> listSpot;
+            pInvestigation->collectOpenSpots( listSpot );
+            for ( const InvestigationSpot* pSpot : listSpot )
+            {
+                const string name = Internal::resolve( pSpot->_name );
+                Internal::addRow( outListRow, Internal::join( pInvestigation->isExamined( pSpot->_id ) ? "Examine (done)" : "Examine", name ), Internal::kExamine, pSpot->_id );
+                const bool bPerson = VectorUtil::findBy<&InvestigationReaction::_spot>( pInvestigation->_listReaction, pSpot->_id ) != nullptr;
+                for ( size_t index = 0; bPerson && index < listClue.size(); ++index )
+                {
+                    const string label = Internal::join( name, Internal::evidenceName( runner, listClue[index]._id ) );
+                    Internal::addRow( outListRow, Internal::join( "Show", label ), Internal::kShow, pSpot->_id, static_cast<int32>( index ) );
+                }
+            }
+            for ( const InvestigationLogic& logic : pInvestigation->_listLogic )
+            {
+                const optional<size_t> second = VectorUtil::findIndexBy<&ClueEntry::_id>( listClue, logic._second );
+                if ( second.has_value() && runner.getRecord().getEvidence().hasClue( logic._first ) )
+                {
+                    const string label = Internal::join( Internal::evidenceName( runner, logic._first ), Internal::evidenceName( runner, logic._second ) );
+                    Internal::addRow( outListRow, Internal::join( "Connect", label ), Internal::kConnect, logic._first, static_cast<int32>( *second ) );
+                }
+            }
+        }
+        if ( pForensic != nullptr )
+        {
+            for ( const ForensicTest& test : pForensic->_listTest )
+            {
+                if ( pForensic->isSolved( test._id ) == false )
+                    Internal::addRow( outListRow, Internal::join( "Analyze", Internal::resolve( test._name ) ), Internal::kBeginTest, test._id );
+            }
+        }
+    }
+
+    void CaseViewComponent::buildRecordRows( const DialogueRunnerComponent& runner, vector<PanelRow>& outListRow ) const
+    {
+        using Internal = CaseViewComponentInternal;
+        Internal::addRow( outListRow, "< Back", Internal::kPageShow, hashed_string( "Actions" ) );
+        for ( const ClueEntry& clue : runner.getRecord().getEvidence().getClues() )
+        {
+            const DialogueEvidence* pEvidence = runner.getGraph().findEvidence( clue._id );
+            if ( pEvidence == nullptr )
+                continue;
+            Internal::addRow( outListRow, Internal::resolve( pEvidence->_name ), Internal::kLabel );
+            if ( static_cast<size_t>( clue._revision ) < pEvidence->_listDescription.size() )
+                Internal::addRow( outListRow, Internal::resolve( pEvidence->_listDescription[static_cast<size_t>( clue._revision )] ), Internal::kLabel );
+            const bool bModel = VectorUtil::findBy<&CaseInspectModel::_evidence>( _listModel, clue._id ) != nullptr;
+            if ( bModel == false )
+                continue;
+            Internal::addRow( outListRow, "    Examine in 3D", Internal::kInspect, clue._id );
+            if ( clue._id != runner.getInspected() )
+                continue;
+            Internal::addRow( outListRow, "    Turn sideways", Internal::kRotate, clue._id, 0 );
+            Internal::addRow( outListRow, "    Tilt", Internal::kRotate, clue._id, 1 );
+            Internal::addRow( outListRow, "    Look closer", Internal::kLook, clue._id );
+        }
+    }
+
+    void CaseViewComponent::handleRow( int32 row )
+    {
+        (void)pickRow( row ); // 거절된 까닭은 다시 만든 줄과 HUD 가 보여 준다
+    }
+
+    uint64 CaseViewComponent::pollRevision()
+    {
+        const DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
+        if ( pRunner == nullptr )
+            return 0;
+        Hasher     hasher;
+        const auto fold = [&hasher]( uint64 value )
+        { hasher.add( value ); };
+        fold( static_cast<uint64>( _page ) );
+        fold( static_cast<uint64>( pRunner->getState() ) );
+        fold( pRunner->getCurrentNodeID() );
+        fold( pRunner->getRecord().getBacklog().size() );
+        fold( pRunner->getInspected().empty() ? 0 : 1 );
+        for ( const ClueEntry& clue : pRunner->getRecord().getEvidence().getClues() )
+        {
+            fold( static_cast<uint64>( clue._revision ) + 1 );
+        }
+        if ( const InvestigationComponent* pInvestigation = getOwner().getComponent<InvestigationComponent>() )
+        {
+            fold( pInvestigation->countRemaining() );
+            for ( size_t index = 0; index < pInvestigation->_listLocation.size(); ++index )
+            {
+                fold( pInvestigation->_listLocation[index]._id == pInvestigation->getLocation() ? index + 1 : 0 );
+            }
+        }
+        if ( const ForensicComponent* pForensic = getOwner().getComponent<ForensicComponent>() )
+        {
+            fold( pForensic->countShown() );
+            fold( static_cast<uint64>( pForensic->getUses() ) );
+            fold( pForensic->findActive() != nullptr ? 1 : 0 );
+        }
+        return hasher.finish();
+    }
+} // namespace sw

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
@@ -30,6 +31,7 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
+#include <cmath>
 #include <utility>
 
 namespace sw
@@ -40,10 +42,16 @@ namespace sw
 
         struct DialogueRunnerComponentInternal
         {
-            static constexpr int32   kDieSides                = 20;
-            static constexpr float32 kNarrationCharsPerSecond = 30.0f; ///< 화자 없는 줄(해설)의 타자 속도
-            static constexpr uint32  kCharsPerTypeSound       = 2;
-            static constexpr uint32  kCheckSalt               = 0x0D1CE5u;
+            static constexpr int32    kDieSides                = 20;
+            static constexpr float32  kNarrationCharsPerSecond = 30.0f; ///< 화자 없는 줄(해설)의 타자 속도
+            static constexpr uint32   kCharsPerTypeSound       = 2;
+            static constexpr uint32   kCheckSalt               = 0x0D1CE5u;
+            static constexpr float32  kPerceiveSpeed           = 0.25f;                        ///< 집중 중 타자 속도 배율
+            static constexpr Duration kShoutTime               = Duration::fromSeconds( 1.2 ); ///< 외침 · 집중선이 남는 시간
+            static constexpr float32  kTurnDegrees             = 360.0f;
+
+            /** @brief 각도를 [-180, 180] 으로 접습니다. */
+            static float32 wrapDegrees( float32 degrees ) { return std::remainder( degrees, kTurnDegrees ); }
         };
     } // namespace
 
@@ -279,7 +287,10 @@ namespace sw
         _currentSpeaker.clear();
         _currentText.clear();
         _listCurrentChoice.clear();
-        _currentPose    = hashed_string{};
+        _currentPose = hashed_string{};
+        _bPerceiving = false;
+        _shoutTimer.clear();
+        _inspected      = hashed_string{};
         _revealTotal    = 0;
         _revealProgress = 0.0f;
         _choiceTimer.clear();
@@ -294,7 +305,7 @@ namespace sw
     void DialogueRunnerComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( isWaiting() == false )
+        if ( isWaiting() == false && _shoutTimer.isActive() == false )
             return;
         _tickDeltaSeconds = context.getDeltaTime().count(); // 틱 뒤 일은 값을 붙잡지 않는다(`TickContext::deferPostTickOnComponent`)
         context.deferPostTickOnComponent( *this, []( DialogueRunnerComponent& runner )
@@ -303,6 +314,7 @@ namespace sw
 
     void DialogueRunnerComponent::update( GameSeconds deltaTime )
     {
+        (void)_shoutTimer.update( deltaTime ); // 외침은 마지막 줄로 대화가 끝난 뒤에도 제 시간에 사라진다
         // 에디터 미리보기 줄(`previewLine`)은 노드가 없어 넘기지 않는다.
         if ( isWaiting() == false || _currentNodeID == 0 )
             return;
@@ -320,6 +332,11 @@ namespace sw
         if ( isRevealing() )
         {
             stepReveal( deltaTime );
+            return;
+        }
+        if ( _bPerceiving )
+        {
+            restartReveal(); // 놓쳤으면 다시 볼 수 있게 되풀이한다
             return;
         }
         if ( bLine )
@@ -420,6 +437,89 @@ namespace sw
         return true;
     }
 
+    bool DialogueRunnerComponent::grantEvidence( const hashed_string& evidenceID, int32 revision )
+    {
+        const DialogueEvidence* pEvidence = _graph.findEvidence( evidenceID );
+        const bool              bRevision = pEvidence != nullptr && 0 <= revision && static_cast<size_t>( revision ) < pEvidence->_listDescription.size();
+        if ( bRevision == false )
+            return false;
+        (void)_record.getEvidence().addClue( evidenceID, revision ); // 이미 가진 개정이면 그대로다
+        return true;
+    }
+
+    bool DialogueRunnerComponent::perceive()
+    {
+        const DialogueAssetNode* pNode = findCurrentStatement();
+        if ( pNode == nullptr || pNode->_tellTo <= pNode->_tellFrom )
+            return false;
+        _bPerceiving = _bPerceiving == false;
+        restartReveal();
+        return true;
+    }
+
+    bool DialogueRunnerComponent::catchTic()
+    {
+        const DialogueAssetNode* pNode     = findCurrentStatement();
+        const bool               bWatching = _bPerceiving && _revealTotal != 0;
+        if ( pNode == nullptr || bWatching == false )
+            return false;
+        const float32 shown = _revealProgress / static_cast<float32>( _revealTotal );
+        if ( pNode->_tellFrom <= shown && shown <= pNode->_tellTo )
+        {
+            DialogueStepInput input{};
+            input._bPresent = true;
+            executeNode( findNextNode( _currentNodeID, input ) );
+            return true;
+        }
+        _record.addWrongPresent( pNode->_penalty );
+        if ( getTrust() == 0 )
+            executeNode( _graph._gameOverNode );
+        return false;
+    }
+
+    const string& DialogueRunnerComponent::getShoutText() const
+    {
+        static const string s_empty{};
+        return isShouting() ? _shoutText : s_empty;
+    }
+
+    int32 DialogueRunnerComponent::countLocks() const
+    {
+        const DialogueAssetNode* pNode = isWaiting() ? _graph.findNode( _currentNodeID ) : nullptr;
+        return pNode != nullptr ? pNode->_locks : 0;
+    }
+
+    bool DialogueRunnerComponent::inspect( string_view evidenceID )
+    {
+        const hashed_string clueID( evidenceID );
+        if ( _record.getEvidence().hasClue( clueID ) == false )
+            return false;
+        _inspected    = clueID;
+        _inspectYaw   = 0.0f;
+        _inspectPitch = 0.0f;
+        return true;
+    }
+
+    bool DialogueRunnerComponent::rotateEvidence( float32 yawDelta, float32 pitchDelta )
+    {
+        if ( _inspected.empty() )
+            return false;
+        _inspectYaw   = DialogueRunnerComponentInternal::wrapDegrees( _inspectYaw + yawDelta );
+        _inspectPitch = DialogueRunnerComponentInternal::wrapDegrees( _inspectPitch + pitchDelta );
+        return true;
+    }
+
+    bool DialogueRunnerComponent::examineEvidence()
+    {
+        const DialogueEvidence* pEvidence = _inspected.empty() ? nullptr : _graph.findEvidence( _inspected );
+        if ( pEvidence == nullptr || pEvidence->_detailTolerance <= 0.0f )
+            return false;
+        const float32 yawOff   = DialogueRunnerComponentInternal::wrapDegrees( _inspectYaw - pEvidence->_detailYaw );
+        const float32 pitchOff = DialogueRunnerComponentInternal::wrapDegrees( _inspectPitch - pEvidence->_detailPitch );
+        const bool    bFacing  = MathUtil::abs( yawOff ) <= pEvidence->_detailTolerance && MathUtil::abs( pitchOff ) <= pEvidence->_detailTolerance;
+        return bFacing && grantEvidence( _inspected, pEvidence->_detailRevision );
+    }
+
     bool DialogueRunnerComponent::rewind()
     {
         if ( findCurrentStatement() == nullptr )
@@ -479,7 +579,7 @@ namespace sw
         const DialogueSpeaker* pSpeaker = _graph.findSpeaker( _currentSpeakerID );
         const float32          speed    = pSpeaker != nullptr ? pSpeaker->_charsPerSecond : Internal::kNarrationCharsPerSecond;
         const uint32           before   = static_cast<uint32>( _revealProgress );
-        _revealProgress += deltaTime.count() * speed;
+        _revealProgress += deltaTime.count() * speed * ( _bPerceiving ? Internal::kPerceiveSpeed : 1.0f );
         if ( isRevealing() == false )
             revealAll();
         const bool bTicked       = static_cast<uint32>( _revealProgress ) / Internal::kCharsPerTypeSound != before / Internal::kCharsPerTypeSound;
@@ -495,6 +595,12 @@ namespace sw
         _record.addLine( _graph.getSpeakerName( node._speaker ), node._text, node._id );
         if ( node._grant.empty() == false )
             (void)_record.getEvidence().addClue( node._grant, node._grantRevision ); // 이미 가진 개정이면 그대로다
+        _record.restoreTrust( node._trustRestore );
+        _shoutText = node._shout;
+        if ( node._shout.empty() )
+            _shoutTimer.clear();
+        else
+            _shoutTimer.start( DialogueRunnerComponentInternal::kShoutTime );
 
         if ( node._music.empty() == false )
             (void)GameSound::playMusic( node._music.id() );
@@ -790,6 +896,7 @@ namespace sw
         _currentPose      = node._pose;
         holdExpression( &node );
         _listCurrentChoice.clear();
+        _bPerceiving = false;
         restartReveal(); // 알림 전에 — 핸들러가 바로 넘길 수 있다
         if ( node._type == DialogueAssetNodeKind::Choice )
         {

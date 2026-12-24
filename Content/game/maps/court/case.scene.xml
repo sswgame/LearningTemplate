@@ -1,0 +1,139 @@
+<Scene formatVersion="0" name="Case">
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="CaseCamera">
+			<GameObject _schemaVersion="0" _name="CaseCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="5291000000000000001" _localPosition="0,0,-10"
+					                 _orthoHeight="10"
+					                 _role="Game"
+					                 _bOrthographic="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="CourtCase">
+			<GameObject _schemaVersion="0" _name="CourtCase" _bActive="true">
+				<_listComponent>
+					<GameStateComponent _localID="5291000000000000002" _bOpenAtBeginPlay="true" />
+					<DialogueRunnerComponent _localID="5291000000000000003" _graphPath="guid:a7c1e90b52d44f16b3e08a6d19c2f4b1" />
+					<InvestigationComponent _localID="5291000000000000004">
+						<_listLocation>
+							<InvestigationLocation _id="tower" _name="Bell tower" _object="3" />
+							<InvestigationLocation _id="workshop" _name="Clockmaker's workshop" _object="4" />
+						</_listLocation>
+						<_listSpot>
+							<InvestigationSpot _id="ledge" _location="tower" _name="Window ledge" _node="10" />
+							<InvestigationSpot _id="rope" _location="tower" _name="Bell rope" _node="11" />
+							<InvestigationSpot _id="stairs" _location="tower" _name="Under the stairs" _node="12" />
+							<InvestigationSpot _id="sexton" _location="tower" _name="Sexton" _node="13" />
+							<InvestigationSpot _id="lathe" _location="workshop" _name="Lathe" _node="16" />
+							<InvestigationSpot _id="drawer" _location="workshop" _name="Drawer" _node="17" _requires="print" />
+							<InvestigationSpot _id="clockmaker" _location="workshop" _name="Clockmaker" _node="18" />
+						</_listSpot>
+						<_listReaction>
+							<InvestigationReaction _spot="sexton" _evidence="print" _node="14" />
+							<InvestigationReaction _spot="sexton" _node="15" />
+							<InvestigationReaction _spot="clockmaker" _node="19" />
+						</_listReaction>
+						<_listLogic>
+							<InvestigationLogic _first="print" _second="cloth" _node="20" />
+						</_listLogic>
+					</InvestigationComponent>
+					<ForensicComponent _localID="5291000000000000005">
+						<_listTest>
+							<ForensicTest _id="rope_print" _name="Dust the rope for prints" _kind="Fingerprint" _width="4" _height="3" _evidence="print" _revision="1" _answer="clockmaker">
+								<_listTarget>
+									<item>5</item>
+									<item>6</item>
+								</_listTarget>
+								<_listCandidate>
+									<item>sexton</item>
+									<item>clockmaker</item>
+									<item>apprentice</item>
+								</_listCandidate>
+							</ForensicTest>
+							<ForensicTest _id="cloth_stain" _name="Test the stain with reagent" _kind="Bloodstain" _width="3" _height="3" _radius="1" _evidence="cloth" _revision="1">
+								<_listTarget>
+									<item>4</item>
+								</_listTarget>
+							</ForensicTest>
+							<ForensicTest _id="tower_voice" _name="Filter the wax cylinder" _kind="Voice" _width="8" _height="1" _tries="3" _evidence="cylinder" _revision="1" _answer="clockmaker">
+								<_listTarget>
+									<item>2</item>
+									<item>3</item>
+								</_listTarget>
+								<_listCandidate>
+									<item>sexton</item>
+									<item>clockmaker</item>
+								</_listCandidate>
+							</ForensicTest>
+							<ForensicTest _id="fair_film" _name="Step through the film" _kind="Video" _width="6" _height="1" _tries="2" _evidence="film" _revision="1">
+								<_listTarget>
+									<item>4</item>
+								</_listTarget>
+							</ForensicTest>
+						</_listTest>
+					</ForensicComponent>
+					<HUDControllerComponent _localID="5291000000000000006" _documentPath="guid:b8d2f01c63e54027c4f19b7e2ad305c2" />
+					<CaseViewComponent _localID="5291000000000000007" _menuDocument="guid:c9e30a2d74f65138d5028c8f3be416d3" _speedLines="7" _camera="1">
+						<_listModel>
+							<CaseInspectModel _evidence="key" _object="6" />
+						</_listModel>
+					</CaseViewComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="BellTower">
+			<GameObject _schemaVersion="0" _name="BellTower" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="5291000000000000008" _localPosition="-2,-3.5,1" _localRotation="0,0,0" _localScale="9,0.5,1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="4" name="Workshop">
+			<GameObject _schemaVersion="0" _name="Workshop" _bActive="false">
+				<_listComponent>
+					<MeshComponent _localID="5291000000000000009" _localPosition="-2,-2,1" _localRotation="0,0,0" _localScale="7,1.5,1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="5" name="Clockmaker">
+			<GameObject _schemaVersion="0" _name="Clockmaker" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="5291000000000000010" _localPosition="-2,0,0" _localRotation="0,0,0" _localScale="1.2,1.8,1.2" _attachOwner="None" _attachComponent="None" _meshID="Capsule" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="6" name="BrassKey">
+			<GameObject _schemaVersion="0" _name="BrassKey" _bActive="false">
+				<_listComponent>
+					<MeshComponent _localID="5291000000000000011" _localPosition="1,2,-1" _localRotation="0,0,0" _localScale="2,0.5,0.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="7" name="SpeedLines">
+			<GameObject _schemaVersion="0" _name="SpeedLines" _bActive="false">
+				<_listComponent>
+					<SceneComponent _localID="1152921504606846977" _localPosition="-2,0,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="5291000000000000012" _localPosition="4.5,0,0" _localRotation="0,0,0" _localScale="3,0.08,0.05" _attachOwner="None" _attachComponent="#1000000000000001" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="5291000000000000013" _localPosition="3.2,3.2,0" _localRotation="0,0,0.7854" _localScale="3,0.08,0.05" _attachOwner="None" _attachComponent="#1000000000000001" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="5291000000000000014" _localPosition="0,4.5,0" _localRotation="0,0,1.5708" _localScale="3,0.08,0.05" _attachOwner="None" _attachComponent="#1000000000000001" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="5291000000000000015" _localPosition="-3.2,3.2,0" _localRotation="0,0,2.3562" _localScale="3,0.08,0.05" _attachOwner="None" _attachComponent="#1000000000000001" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="5291000000000000016" _localPosition="-4.5,0,0" _localRotation="0,0,0" _localScale="3,0.08,0.05" _attachOwner="None" _attachComponent="#1000000000000001" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="5291000000000000017" _localPosition="-3.2,-3.2,0" _localRotation="0,0,0.7854" _localScale="3,0.08,0.05" _attachOwner="None" _attachComponent="#1000000000000001" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="5291000000000000018" _localPosition="0,-4.5,0" _localRotation="0,0,1.5708" _localScale="3,0.08,0.05" _attachOwner="None" _attachComponent="#1000000000000001" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="5291000000000000019" _localPosition="3.2,-3.2,0" _localRotation="0,0,2.3562" _localScale="3,0.08,0.05" _attachOwner="None" _attachComponent="#1000000000000001" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="8" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="5291000000000000020" _localPosition="0,0,0" _localRotation="0.6,-2.3,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.1" _ambient="0.45" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

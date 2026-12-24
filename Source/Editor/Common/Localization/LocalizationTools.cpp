@@ -659,6 +659,8 @@ namespace sw
             {
                 if ( node._text.empty() == false )
                     gatherer.addTextOrKey( node._text, "Dialogue line", origin );
+                if ( node._shout.empty() == false )
+                    gatherer.addTextOrKey( node._shout, "Dialogue shout", origin );
                 for ( const string& choice : node._listChoice )
                 {
                     if ( choice.empty() == false )
