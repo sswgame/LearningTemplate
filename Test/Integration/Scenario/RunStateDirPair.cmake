@@ -1,7 +1,7 @@
 # 두 번 기동 쌍 하나를 돈다 — 빈 상태 폴더(STATE_DIR)로 첫 시나리오를 돌려 끝낼 때 상태를 쓰게 하고, 같은 폴더로 둘째 시나리오를 띄워 돌아왔는지 본다.
 # 입력: APP · SCENARIO_ROOT(`Content_Dev` 폴더, id `dev/…` 의 뿌리) · SCENARIOS(에셋 id 둘을 쉼표로, 도는 차례. 스크립트도 이 칸으로 항목의 시나리오를 읽는다 — changed_tests.read_item_scenarios)
 #       · STATE_DIR · STATE_ARG(상태 자리를 가리키는 App 인자 — 편집기 `-gv_editorStateDir=…` · 게임 `-gv_userSettingsFile=…`)
-#       · USER_DATA_DIR(두 단계가 함께 쓰는 사용자 데이터 뿌리 — `<Bin>/Saved/Automation/UserData/` 아래여야 한다, App 이 밖이면 거절한다 `AutomationUserDataRoot`)
+#       · USER_DATA_DIR(두 단계가 함께 쓰는 사용자 데이터 뿌리 — `<Bin>/Automation/UserData/` 아래여야 한다, App 이 밖이면 거절한다 `AutomationUserDataRoot`)
 #       · EDITOR(ON 이면 `-EnableEditor`) · LOG_NAME · LOG_DIR · SKIP_CODE. 앞 단계가 지면(건너뜀 포함) 뒤는 돌지 않고 그 코드로 끝낸다.
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")

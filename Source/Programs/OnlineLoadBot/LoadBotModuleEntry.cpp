@@ -98,7 +98,7 @@ namespace sw
                 commandLine.addArgument( { kArgumentGame }, string{} );
                 commandLine.addArgument( { kArgumentLocalServer }, int32{ 0 } );
                 commandLine.addArgument( { kArgumentMaxErrorPercent }, int32{ 1 } );
-                commandLine.parse( argc, argv, *baseFolder, ProcessRoots::get()._saved );
+                commandLine.parse( argc, argv, *baseFolder, ProcessRoots::get()._output );
                 if ( commandLine.getParseErrors().empty() == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> usage;

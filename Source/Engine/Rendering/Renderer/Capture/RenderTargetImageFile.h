@@ -23,10 +23,8 @@ namespace sw
      */
     struct SW_API RenderTargetImageFile
     {
-        /** @brief 저장 폴더(`constant::path::kSavedFolder`) 아래 스크린샷 폴더 이름입니다. */
-        static constexpr const utf8* kScreenshotFolderName = "Screenshots";
 
-        /** @brief @p localTime 의 스크린샷 기본 경로 `Saved/Screenshots/<yyyyMMdd-HHmmss>.png` 입니다(언리얼 HighResShot, 유니티 Game view 스크린샷과 같은 PNG). */
+        /** @brief @p localTime 의 스크린샷 기본 경로 `Screenshots/<yyyyMMdd-HHmmss>.png` 입니다(언리얼 HighResShot, 유니티 Game view 스크린샷과 같은 PNG). */
         static AbsolutePath makeScreenshotPath( const LocalCalendarTime& localTime );
         /** @brief 지금 지역 시각의 스크린샷 기본 경로를 빈 파일로 잡아 돌려줍니다(같은 초면 `-2` …). 잡지 못하면 빈 글입니다(이유는 로그). */
         static AbsolutePath reserveScreenshotPath();

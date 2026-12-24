@@ -143,7 +143,7 @@ namespace sw
 
     AbsolutePath FileSession::makeRoot( const ProcessRoots& roots )
     {
-        return roots._localState.join( FileSessionInternal::kRootFolderName ); // 배포본의 쓰기 자리는 ProcessRoots 가 정한다(`findInstalledDataFolder`)
+        return roots._state.join( FileSessionInternal::kRootFolderName ); // 배포본의 쓰기 자리는 ProcessRoots 가 정한다(`findInstalledDataFolder`)
     }
 
     expected<void> FileSession::open( const AbsolutePath& root )

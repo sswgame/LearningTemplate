@@ -7,7 +7,7 @@
   4. 1 로 돌아가 어긋남이 없으면 끝(최대 --rounds 번). 새로 뜬 그림은 사람이 보고 커밋한다.
 
 `-scenario-update-golden`(모든 골든을 다시 씀)은 쓰지 않는다. 지지 않은 골든까지 흔들림만큼 바뀌어 리뷰할 diff 가 커진다.
-보고 · 로그는 `build/<프리셋>/Bin/Saved/RegenGoldens/<체인>/round<N>.<check|record>/` 에 남는다.
+보고 · 로그는 `build/<프리셋>/Bin/Automation/RegenGoldens/<체인>/round<N>.<check|record>/` 에 남는다.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ class RegenGoldensCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         build_dir = get_build_dir(args.preset)
         chain_command = app_arguments.find_chain_command(build_dir, args.chain)
-        output_root = build_dir / 'Bin' / 'Saved' / 'RegenGoldens' / args.chain
+        output_root = build_dir / 'Bin' / DIR_AUTOMATION / 'RegenGoldens' / args.chain
 
         def run_chain(round_number: int, record: bool) -> tuple[int, str]:
             folder = output_root / f'round{round_number}.{"record" if record else "check"}'

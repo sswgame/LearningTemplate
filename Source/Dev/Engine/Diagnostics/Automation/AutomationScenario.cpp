@@ -36,6 +36,19 @@ namespace sw
     {
         struct AutomationScenarioInternal
         {
+            /** @brief 값에 산출물 폴더 아래 경로(`Automation/…`)를 적었는지 봅니다. 폴더 이름만 있는 값(`is="Automation"` 같은 열거 글)은 경로가 아니다. */
+            static bool hasLiteralOutputPath( string_view value )
+            {
+                const string_view folder{ kAutomationOutputFolder };
+                for ( size_t at = value.find( folder ); at != string_view::npos; at = value.find( folder, at + 1 ) )
+                {
+                    const size_t end = at + folder.size();
+                    if ( end < value.size() && value[end] == '/' )
+                        return true;
+                }
+                return false;
+            }
+
             static constexpr uint32 kDefaultTimeoutFrames      = 3600;
             static constexpr uint32 kDefaultStartTimeoutFrames = 1200;
 
@@ -140,7 +153,7 @@ namespace sw
 {
     AbsolutePath makeAutomationOutputFolderPath()
     {
-        return ProcessRoots::get()._saved.join( "Automation" ); // `kAutomationOutputFolder` 의 디스크 자리 - 작업 폴더가 아니라 실행 산출물 루트다
+        return ProcessRoots::get()._output.join( config::kDirAutomation ); // `kAutomationOutputFolder` 의 디스크 자리 - 작업 폴더가 아니라 실행 산출물 루트다
     }
 
     AutomationRunResult::AutomationRunResult( AutomationResult result, AutomationFailureKind kind, string_view reason, string_view stepLocation, bool bSkippedByBuild )
@@ -758,7 +771,7 @@ namespace sw
         {
             for ( const AutomationAttribute& attribute : step._listAttribute )
             {
-                if ( attribute._value.find( kAutomationOutputFolder ) != string::npos ) // 시나리오 글 안의 직접 표기를 찾는다(폴더 자신도 직접 표기다)
+                if ( AutomationScenarioInternal::hasLiteralOutputPath( attribute._value ) ) // 시나리오 글 안의 직접 표기를 찾는다
                 {
                     return unexpected( Error{ ErrorKind::InvalidArgument,
                                               "write the run's output folder as {out} (kAutomationOutputToken) - a literal path has no process suffix, so runs side by side (one per backend) "

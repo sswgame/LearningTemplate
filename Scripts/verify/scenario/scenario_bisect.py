@@ -2,7 +2,7 @@
 
 체인을 처음부터 다시 돌리지 않고, 진 단계 앞의 단계들 중 뒤쪽 구간만 붙여 부분 체인을 돌려 가며 "어느 단계부터 붙이면 지는가" 를 찾는다.
 단계 목록 · 나머지 인자(편집기 체인의 `-EnableEditor` 등)는 `Scenario.<체인>` 의 ctest 명령에서 그대로 가져오고(`common/AppArguments`) `-scenario=` 만 바꾼다 —
-단계 이름은 시나리오 파일의 `name` 속성이고, 판정은 로그 문구가 아니라 실행마다 비운 보고 폴더(`build/<프리셋>/Bin/Saved/Culprit/run<N>` 에
+단계 이름은 시나리오 파일의 `name` 속성이고, 판정은 로그 문구가 아니라 실행마다 비운 보고 폴더(`build/<프리셋>/Bin/Automation/Culprit/run<N>` 에
 `-scenario-report=<폴더>/report.json` — 체인 단계마다 `report[.<백엔드>].<단계>.json`)의 JSON `result` 다. 보고가 없는 단계(크래시 · 행)는 짐이다.
 
   py -3 -m Scripts scenario-bisect empty surface_footprint                      # Ninja-Debug, dx12, 무인
@@ -43,9 +43,9 @@ class ScenarioBisectCommand(Command):
         parser.add_argument('--backend', default='dx12')
         parser.add_argument('--show', action='store_true', help='창을 띄워 돈다(-unattended 를 뺀다 — 판정은 같다)')
         parser.add_argument('--golden-margins', nargs='*', metavar='보고 폴더 · 파일',
-                            help='체인 대신: 시나리오 보고(goldenSamples[])를 모아 골든마다 실행 사이 최대 차이와 여유를 낸다(기본 build/<preset>/Bin/Saved/Automation)')
+                            help='체인 대신: 시나리오 보고(goldenSamples[])를 모아 골든마다 실행 사이 최대 차이와 여유를 낸다(기본 build/<preset>/Bin/Automation)')
         parser.add_argument('--rerun-failed', action='store_true',
-                            help='단계 대신: 마지막 체인 실행(Bin/Saved/Automation 의 per-backend 보고)에서 진 단계를 그 백엔드로 혼자 → 앞 단계를 붙여 → 이분 탐색으로 다시 돈다(보고 뒤에 코드가 바뀌었으면 혼자만)')
+                            help='단계 대신: 마지막 체인 실행(Bin/Automation 의 per-backend 보고)에서 진 단계를 그 백엔드로 혼자 → 앞 단계를 붙여 → 이분 탐색으로 다시 돈다(보고 뒤에 코드가 바뀌었으면 혼자만)')
         parser.add_argument('--from-stage', metavar='단계', help='단계 대신: 그 단계부터 체인 끝까지만 --backend 로 돌고 진 단계를 낸다')
         parser.add_argument('--determinism', action='store_true',
                             help='이분 탐색 대신: 그 단계를 혼자 · 앞 단계 하나 · 두 번 이어 --backend 로 돌려 찍은 사진이 바이트까지 같은지 본다(scenario_determinism)')
@@ -87,7 +87,7 @@ class ScenarioBisectCommand(Command):
 
         if args.rerun_failed:
             names = [read_scenario_name(path) for path in paths]
-            automation_dir = build_dir / 'Bin' / 'Saved' / 'Automation'
+            automation_dir = build_dir / 'Bin' / DIR_AUTOMATION
             folder = find_latest_per_backend_folder(automation_dir, set(names), log_dir / f'Scenario.{args.chain}.log')
             if folder is None:
                 self.parser.error(f'{args.chain} 의 체인 보고(부모 보고 {PARENT_REPORT_NAME})가 {automation_dir} 에 없다. 체인을 지금 앱으로 먼저 돌린다')
@@ -117,7 +117,7 @@ class ScenarioBisectCommand(Command):
         target_index, target_name = resolve_target({index: read_scenario_name(path) for index, path in enumerate(paths)}, args.stage)
         if args.determinism:
             runner = make_runner(command, target_name, args.backend, build_dir, build_dir / 'Bin')
-            verdict = find_determinism_problems(paths, target_index, target_name, build_dir / 'Bin' / 'Saved' / 'Automation', runner)
+            verdict = find_determinism_problems(paths, target_index, target_name, build_dir / 'Bin' / DIR_AUTOMATION, runner)
             for problem in verdict.problems:
                 print(f'{args.backend} {target_name}: {problem}')
             runs = '혼자 · 두 번 이어 · 앞 단계 하나' if len(paths) > 1 else '혼자 · 두 번 이어'

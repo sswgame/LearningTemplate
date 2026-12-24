@@ -30,7 +30,7 @@ namespace sw
     {
         struct ServerObservabilityInternal
         {
-            /** @brief 프레임 이력 덤프(`dumpFrameHistory`)가 놓이는 폴더 이름입니다. 로그 폴더(`Saved/Logs`) 옆에 둔다(`CrashReports` 묶음 폴더와 같은 자리). */
+            /** @brief 프레임 이력 덤프(`dumpFrameHistory`)가 놓이는 폴더 이름입니다. 로그 폴더(`Logs`) 옆에 둔다(`Crashes` 묶음 폴더와 같은 자리). */
             static constexpr const utf8* kServerReportsFolderName = "ServerReports";
         };
     } // namespace

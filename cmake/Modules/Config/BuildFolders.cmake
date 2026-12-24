@@ -3,7 +3,7 @@
 # @brief 빌드 폴더의 배치 — 경로 변수, 옛 배치 지우기, 맨 위에 둘 수 있는 이름 목록
 # ==============================================================================
 # 빌드 폴더 맨 위에는 `Bin/`(실행 파일 · DLL · PDB · 팩), `Intermediate/`(지우면 빌드가 다시 만드는 것 전부), CMake · Ninja · CTest 가 스스로 쓰는 것만 둔다
-# (언리얼 `Binaries` · `Intermediate` 의 나눔). 실행이 쓰는 것은 `Bin/Saved` 다. `Source/` · `Test/` · `ThirdParty/` 는 CMake 의 바이너리 미러라 옮기지 않는다.
+# (언리얼 `Binaries` · `Intermediate` 의 나눔). 실행이 쓰는 것은 `Bin` 다. `Source/` · `Test/` · `ThirdParty/` 는 CMake 의 바이너리 미러라 옮기지 않는다.
 # `Intermediate/` 아래:
 #   Generated/          include 루트 — `sw/`(configure 헤더) · `engineabi/` · `moduleidentity/` · `moduletarget/` · `Reflection/<묶음>/<타깃>`(생성 C++)
 #   Config/             configure 가 쓰는 CMake 표 · 입력 목록

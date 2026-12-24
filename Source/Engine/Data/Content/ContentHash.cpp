@@ -195,7 +195,7 @@ namespace sw
 
     AbsolutePath ContentHashCacheSubsystem::makeLocalCachePath()
     {
-        return ProcessRoots::get()._derivedData.join( "ContentHashCacheSubsystem.bin" );
+        return ProcessRoots::get()._cache.join( "ContentHashCacheSubsystem.bin" );
     }
 
     expected<void> ContentHashCacheSubsystem::load( const AbsolutePath& cachePath )

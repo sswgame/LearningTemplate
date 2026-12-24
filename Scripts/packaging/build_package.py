@@ -27,16 +27,16 @@ Web · Android 는 클라이언트뿐이고 백엔드가 프리셋에 묶여 있
 `THIRD_PARTY_NOTICES.txt`, 그리고 `Packs/` 가운데 공용 팩과 그 게임의 팩만 빌드 폴더 `Bin` 과 같은 배치로 베낀다
 (`Bin/Packs` 에는 모든 게임의 팩이 구워져 있다 — 이름은 `list_pack_name_of_game` 이 게임 프리셋의 `_packRoot` 로 정한다). 쿠킹은 빌드의 `CookAssets`
 타깃이 호스트 개발 빌드의 `--cook-all` 로 한다(DevTools 의 `PackCooker`, 팩 파일 이름 규칙 `PackCooker::makePackFileName`). 이름이 어긋나면 스테이징이 빠진 팩을 알리고 멈춘다.
-Dev 산출물(코드 이미지 밖의 `Modules/` · `Saved/` · `Symbols/`)과 다른 실행 파일(테스트 · 부하 봇)은 들이지 않는다. 서버는 `Config/Server/<게임>.json` 을 함께 둔다
+Dev 산출물(코드 이미지 밖의 `Modules/` · 실행 산출물 폴더 · `Symbols/`)과 다른 실행 파일(테스트 · 부하 봇)은 들이지 않는다. 서버는 `Config/Server/<게임>.json` 을 함께 둔다
 (서버는 Shipping 에서도 운영 설정을 디스크에서 읽는다). 검사 단계는 패키지의 파일이 모두 허용 목록(`is_allowed_package_file`) 안인지 본다 — 게임 데이터 · 설정은
 팩 안에만 있고 날 파일로 드러나지 않는다. `Packs/` 가 없는 Bin 은 실패다(팩 없는 배포본은 뜨지 못한다).
 모드 설치 폴더 `Mods/`(실행 파일 옆, `ModSession::getInstallFolder`)는 늘 만든다. `--mods a,b` 로 고른 모드는 묶은 배포 형태(`mod.xml` + `content.pack`)만 담는다 —
-배포 게임은 소스 모드(`content/`)를 읽지 않는다. 묶은 형태는 개발 빌드의 개발 명령 `mod.pack <id>` 가 `<Bin>/Saved/ModPacks/<id>/` 에 만든다(없으면 실패 — 짐작해 묶지 않는다).
+배포 게임은 소스 모드(`content/`)를 읽지 않는다. 묶은 형태는 개발 빌드의 개발 명령 `mod.pack <id>` 가 `<Bin>/ModPacks/<id>/` 에 만든다(없으면 실패 — 짐작해 묶지 않는다).
 서버 패키지에도 같은 모드를 담는다 — 서버와 클라이언트의 구성 해시가 같아야 핸드셰이크가 통한다.
 
 사용법:
     py -3 -m Scripts build-package --target Client
-    py -3 -m Scripts build-package --target Server --rhi DirectX12 --output build/DerivedData/Packages
+    py -3 -m Scripts build-package --target Server --rhi DirectX12 --output build/Cache/Packages
     py -3 -m Scripts build-package --platform Web --serve
     py -3 -m Scripts build-package --platform Android --skip-build                                         # build/Android-Shipping 을 APK 로 묶기만
     py -3 -m Scripts build-package --target Client --skip-build --skip-cook --bin-dir build/Ninja-Debug/Bin   # 스테이징만(창의 시나리오)
@@ -55,7 +55,7 @@ from common.project_paths import BIN_CODE_IMAGE_FOLDER, BIN_THIRD_PARTY_FOLDER, 
 from common.cmake_build import run_cmake  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.host_platform import executable_name, is_windows_host, HOST  # noqa: E402
-from common.project_constants import ANDROID_SHIPPING_PRESET, DIR_DERIVED_DATA, GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET  # noqa: E402
+from common.project_constants import ANDROID_SHIPPING_PRESET, DIR_CACHE, GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET  # noqa: E402
 from packaging.pack_files import BUILD_RECORD_FILE_NAME, CHUNK_FOLDER_NAME, LIST_DOMAIN_FOLDER_NAME, PACK_FOLDER_NAME, PackageError, select_staged_packs  # noqa: E402
 
 #: 단계 이름 — 창이 `[package] step k/n <이름>` 으로 읽는다. 순서가 진행 순서다.
@@ -84,8 +84,8 @@ LIST_COOK_ONLY_LIBRARY_STEM: tuple[str, ...] = ("dxcompiler", "dxil", "dxildll")
 NOTICE_FILE_NAME = "THIRD_PARTY_NOTICES.txt"
 #: 모드 설치 폴더(실행 파일 옆)와 배포 형태의 파일 — `ModSession` · `ModManifest::kFileName` · `ModPackBuilder::kPackFileName` 과 같은 이름.
 MOD_FOLDER_NAME = "Mods"
-#: 개발 명령 `mod.pack` 이 묶는 자리(Bin 기준) — 엔진 `ModSession` 의 내보내기 폴더(`kExportFolderName`)인 `<Bin>/Saved/ModPacks` 와 같다.
-MOD_EXPORT_FOLDER = Path("Saved") / "ModPacks"
+#: 개발 명령 `mod.pack` 이 묶는 자리(Bin 기준) — 엔진 `ModSession` 의 내보내기 폴더(`kExportFolderName`)인 `<Bin>/ModPacks` 와 같다.
+MOD_EXPORT_FOLDER = Path("ModPacks")
 LIST_MOD_FILE_NAME: tuple[str, ...] = ("mod.xml", "content.pack")
 #: 모드 id 의 형식(`ModManifest::isValidID` — 소문자 · 숫자 · `_`, 64 자까지). 경로를 id 로만 만들므로 형식부터 본다.
 MOD_ID_PATTERN = re.compile(r"^[a-z0-9_]{1,64}$")
@@ -361,11 +361,11 @@ class PackageCommand(Command):
         parser.add_argument("--platform", choices=list(MAP_PLATFORM_PRESET), default=DESKTOP_PLATFORM, help="패키지를 돌릴 플랫폼(Desktop 은 이 호스트)")
         parser.add_argument("--target", choices=sorted(MAP_TARGET_PRESET), default="Client", help="빌드 타깃(Client · Server)")
         parser.add_argument("--rhi", default="", help="Shipping 이 정적으로 링크할 백엔드(쿠킹 표 이름 — DirectX12 · DirectX11 · Vulkan · OpenGL)")
-        parser.add_argument("--output", default=f"{DIR_DERIVED_DATA}/Packages", help="산출 폴더(저장소 기준 상대 경로 가능). 패키지는 <산출 폴더>/<게임>-<타깃>")
+        parser.add_argument("--output", default=f"{DIR_CACHE}/Packages", help="산출 폴더(저장소 기준 상대 경로 가능). 패키지는 <산출 폴더>/<게임>-<타깃>")
         parser.add_argument("--bin-dir", default="", help="스테이징할 빌드의 Bin(기본: 타깃 프리셋의 build/<프리셋>/Bin)")
         parser.add_argument("--skip-build", action="store_true", help="구성 · 빌드를 건너뛴다(이미 빌드된 Bin 을 쓴다)")
         parser.add_argument("--skip-cook", action="store_true", help="쿠킹을 건너뛴다(Bin/Packs 를 그대로 쓴다). 빌드를 하면 빌드가 쿠킹한다")
-        parser.add_argument("--mods", default="", help="담을 모드 id(쉼표로 가른다). 개발 명령 `mod.pack <id>` 로 <Bin>/Saved/ModPacks/<id> 에 묶어 둔 것을 Mods/<id> 로 담는다")
+        parser.add_argument("--mods", default="", help="담을 모드 id(쉼표로 가른다). 개발 명령 `mod.pack <id>` 로 <Bin>/ModPacks/<id> 에 묶어 둔 것을 Mods/<id> 로 담는다")
         parser.add_argument("--serve", action="store_true", help="웹 패키지를 묶은 뒤 교차 출처 격리 헤더를 주는 로컬 서버로 띄운다(--platform Web 만)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:

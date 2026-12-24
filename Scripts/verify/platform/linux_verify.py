@@ -390,7 +390,7 @@ def read_linux_chains():
 def find_chain_parent_report(name, chain_command):
     """마지막 체인 실행의 부모 보고(`parent.json`) 경로. 못 찾으면 None. 고르는 함수는 rerun · Windows 와 같다(`find_latest_per_backend_folder`)."""
     names = [scenario_reports.read_scenario_name(path) for path in app_arguments.read_chain_stages(chain_command)]
-    folder = scenario_reports.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/Saved/Automation'), set(names), pathlib.Path(f'{LOGS}/Scenario.{name}.log'))
+    folder = scenario_reports.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/Automation'), set(names), pathlib.Path(f'{LOGS}/Scenario.{name}.log'))
     return None if folder is None else folder / history_store.PARENT_REPORT_NAME
 
 
@@ -558,7 +558,7 @@ def retry_failed(run, arguments):
     paths = app_arguments.read_chain_stages(command)
     names = [scenario_reports.read_scenario_name(path) for path in paths]
     log_dir = pathlib.Path(f'{RELEASE}/Testing/Logs')
-    folder = scenario_reports.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/Saved/Automation'), set(names), log_dir / f'Scenario.{pack}.log')
+    folder = scenario_reports.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/Automation'), set(names), log_dir / f'Scenario.{pack}.log')
     if folder is None:
         print(f'{pack} 의 체인 보고가 없다 - chain {pack} 을 먼저 돌린다')
         return 1
@@ -772,7 +772,7 @@ def evaluate_fuzz_log(text):
 
 
 def run_fuzz(run, names, seconds, sync=True):
-    """Linux-Fuzz 를 짓고 타깃마다 seconds 초 돌린다. 자라는 말뭉치는 빌드 폴더의 Bin/Saved/Fuzz/<이름>(커밋하지 않는다), 씨앗은 Test/Integration/Fuzz/Seeds/<이름>."""
+    """Linux-Fuzz 를 짓고 타깃마다 seconds 초 돌린다. 자라는 말뭉치는 빌드 폴더의 Bin/Fuzz/<이름>(커밋하지 않는다), 씨앗은 Test/Integration/Fuzz/Seeds/<이름>."""
     if sync:
         sync_clone()
     seeds_root = pathlib.Path(f'{CLONE}/Test/Integration/Fuzz/Seeds')
@@ -782,7 +782,7 @@ def run_fuzz(run, names, seconds, sync=True):
     build_dir = f'{CLONE}/build/Linux-Fuzz'
     failed = []
     for name in names:
-        corpus = f'{build_dir}/Bin/Saved/Fuzz/{name}'
+        corpus = f'{build_dir}/Bin/Fuzz/{name}'
         log = f'{VERIFY_LOGS}/lt.fuzz.{name}.log'
         os.makedirs(corpus, exist_ok=True)
         # 자라는 말뭉치를 앞에 둔다 — libFuzzer 는 첫 폴더에 새 입력을 쓴다(씨앗 폴더를 더럽히지 않는다).

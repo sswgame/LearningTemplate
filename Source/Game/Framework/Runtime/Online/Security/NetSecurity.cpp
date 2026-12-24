@@ -105,7 +105,7 @@ namespace sw
 
             [[nodiscard]] static expected<void> ensureDevCertificate( INetSecurityProvider& provider, AbsolutePath& outCertificateFile, AbsolutePath& outPrivateKeyFile )
             {
-                const AbsolutePath folder = ProcessRoots::get()._derivedData.join( NetSecurity::kDevCertificateFolder );
+                const AbsolutePath folder = ProcessRoots::get()._cache.join( NetSecurity::kDevCertificateFolder );
                 outCertificateFile        = folder.join( NetSecurity::kDevCertificateBundleFile );
                 outPrivateKeyFile         = outCertificateFile;
                 if ( FileUtil::isRegularFile( outCertificateFile ) )

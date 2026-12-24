@@ -93,7 +93,7 @@ namespace sw
         /** @brief 바이트를 사람용 MB 글(소수 셋째 자리, 1 MB = 1048576 바이트)로 씁니다. */
         static string formatMegabytes( float64 bytes );
 
-        /** @brief 내보내기 폴더의 뿌리입니다 — 혼자 뜬 실행은 `Saved/<_exportFolder>`, 부모가 실행 뿌리를 준 실행은 `<실행 뿌리>/<_exportFolder>`(BugReport 와 같은 규칙). */
+        /** @brief 내보내기 폴더의 뿌리입니다 — 혼자 뜬 실행은 `<_exportFolder>`, 부모가 실행 뿌리를 준 실행은 `<실행 뿌리>/<_exportFolder>`(BugReport 와 같은 규칙). */
         [[nodiscard]] static AbsolutePath getDefaultRoot( const MemorySnapshotPolicy& policy );
         /** @brief @p root 아래 지금 시각의 새 폴더를 잡습니다(같은 초는 `-2` …). 잡지 못하면 빈 글입니다(이유는 로그). */
         [[nodiscard]] static AbsolutePath reserveFolder( const AbsolutePath& root );

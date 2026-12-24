@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   에디터 흐름 시나리오 — 프리팹 편집이 씬의 다른 인스턴스에 퍼진다(유니티 Apply Overrides · 언리얼 블루프린트 컴파일 뒤 레벨 인스턴스 갱신).
-  ① 오브젝트를 만들고(Hierarchy "+ Create") 이름 · 점광을 달아 임시 프리팹(Saved/Automation)으로 만든다(prefab.create — 그 오브젝트가 첫 인스턴스가 된다).
+  ① 오브젝트를 만들고(Hierarchy "+ Create") 이름 · 점광을 달아 임시 프리팹(Automation)으로 만든다(prefab.create — 그 오브젝트가 첫 인스턴스가 된다).
   ② 같은 프리팹을 하나 더 스폰해 이름을 LanternB 로 바꾸고, 인스펙터로 세기(_intensity)를 3 으로 덮어쓴다(인스턴스 덮어쓰기).
   ③ 첫 인스턴스의 반경(_radius)을 인스펙터로 7 로 고치고 Apply Overrides(prefab.applyOverrides)로 프리팹에 쓴다.
   ④ LanternB 의 반경이 7 이 되고(퍼짐) 세기는 3 으로 남아야 한다(덮어쓴 값 유지). 되돌리기 한 번이면 LanternB 가 퍼지기 전 값으로 돌아온다.

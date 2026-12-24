@@ -27,19 +27,19 @@ SW_TEST_CASE( UserDataPathTest, GameFolderIsLowercaseAndRelativePathsResolveUnde
  */
 SW_TEST_CASE( UserDataPathTest, LocalStoreLocationKeepsTheChosenKind )
 {
-    const optional<LocalStoreLocation> saves = LocalStoreLocation::tryUnderUserData( "saves" );
+    const optional<LocalStoreLocation> saves = LocalStoreLocation::tryUnderUserData( "SaveGames" );
     SW_REQUIRE_TRUE( saves.has_value() );
     SW_EXPECT_TRUE( saves->getKind() == LocalStoreLocation::Kind::UnderUserData );
-    SW_EXPECT_TRUE( saves->resolveDiskPath( "Hub" ) == UserDataPath::getDataFolder( "Hub" ).join( "saves" ) );
+    SW_EXPECT_TRUE( saves->resolveDiskPath( "Hub" ) == UserDataPath::getDataFolder( "Hub" ).join( "SaveGames" ) );
 
     SW_EXPECT_FALSE( LocalStoreLocation::tryUnderUserData( "" ).has_value() );
     SW_EXPECT_FALSE( LocalStoreLocation::tryUnderUserData( "C:foo" ).has_value() );
     SW_EXPECT_FALSE( LocalStoreLocation::tryUnderUserData( "../escape" ).has_value() );
-    SW_EXPECT_FALSE( LocalStoreLocation::tryUnderUserData( "saves/../../escape" ).has_value() );
+    SW_EXPECT_FALSE( LocalStoreLocation::tryUnderUserData( "SaveGames/../../escape" ).has_value() );
     SW_EXPECT_FALSE( LocalStoreLocation::tryUnderUserData( FileUtil::getCurrentPath().str() ).has_value() );
-    SW_EXPECT_TRUE( LocalStoreLocation::tryUnderUserData( "saves/..hidden" ).has_value() ); // `..` 로 시작할 뿐인 이름은 마디 `..` 가 아니다
+    SW_EXPECT_TRUE( LocalStoreLocation::tryUnderUserData( "SaveGames/..hidden" ).has_value() ); // `..` 로 시작할 뿐인 이름은 마디 `..` 가 아니다
 
-    const AbsolutePath       absolutePath = test::makeScratchPath( "elsewhere/saves" );
+    const AbsolutePath       absolutePath = test::makeScratchPath( "elsewhere/SaveGames" );
     const LocalStoreLocation absolute     = LocalStoreLocation::absolute( absolutePath );
     SW_EXPECT_TRUE( absolute.getKind() == LocalStoreLocation::Kind::Absolute );
     SW_EXPECT_TRUE( absolute.resolveDiskPath( "Hub" ) == absolutePath );

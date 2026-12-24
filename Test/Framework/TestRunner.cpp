@@ -741,7 +741,7 @@ namespace sw::test
             reportFailure( message.view() );
             return result;
         }
-        // 자식의 로그 파일은 이 케이스의 쓰기 폴더에 둔다 — 자식마다 `Saved/Logs` 에 파일이 쌓이지 않게.
+        // 자식의 로그 파일은 이 케이스의 쓰기 폴더에 둔다 — 자식마다 `Logs` 에 파일이 쌓이지 않게.
         StringBuilder<constant::buffer::kMax256> roleArgument;
         roleArgument.appendFormat( "-test-child-role=%#", roleName );
         StringBuilder<constant::buffer::kMax256> logFileName;
@@ -1165,7 +1165,7 @@ namespace sw::test
         const uint32 baseSeed = Internal::pickSeed( params._seed );
         // 쓰기 폴더는 이 실행만의 이름이다(`<프로세스 id>-<시작 시각 ns>`) — Windows 가 프로세스 id 를 다시 써도 옛 실행의 폴더를 이어 쓰지 않는다.
         // 미리 만들지 않는다: 케이스가 처음 쓸 때 만든다(`makeScratchPath`). 그래서 쓰기 폴더를 안 쓰고 끝나는 실행(일부러 멈추는 자식 프로세스)이 빈 폴더를 남기지 않는다.
-        const optional<AbsolutePath> baseRoot = params._scratchRoot.empty() ? optional<AbsolutePath>{ ProcessRoots::get()._saved.join( "Test" ) } : AbsolutePath::tryMake( params._scratchRoot );
+        const optional<AbsolutePath> baseRoot = params._scratchRoot.empty() ? optional<AbsolutePath>{ ProcessRoots::get()._output.join( constant::path::kTestFolder ) } : AbsolutePath::tryMake( params._scratchRoot );
         if ( baseRoot.has_value() == false )
         {
             Internal::writeLine( "[  ERROR   ] the scratch folder cannot be made absolute - no case runs" );
@@ -1378,7 +1378,7 @@ namespace sw::test
             Internal::writeLine( arrBuffer );
         }
 
-        // 모두 통과한 실행의 쓰기 폴더는 지운다 — 남기면 실행마다 쌓였다(`Saved/Test` 아래 수백 개). 실패한 실행은 들여다보도록 남기고 보고도 그 안에 쓴다(언리얼 자동화의 실패 산출물).
+        // 모두 통과한 실행의 쓰기 폴더는 지운다 — 남기면 실행마다 쌓였다(`Test` 아래 수백 개). 실패한 실행은 들여다보도록 남기고 보고도 그 안에 쓴다(언리얼 자동화의 실패 산출물).
         // 보고 경로를 준 실행(`--test-report`)은 늘 그 경로에 쓴다.
         const bool bKeepScratch = failedCount > 0 || listUnmatched.empty() == false;
         if ( bKeepScratch == false && FileUtil::removeFolder( scratchRoot ).has_value() == false )

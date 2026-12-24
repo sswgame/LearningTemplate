@@ -63,7 +63,7 @@ namespace
             {       "_materialLayers",                                                                             "",       &readSection<sw::MaterialGraphLayerLimits>},
             {       "_memorySnapshot",                                                                             "",           &readSection<sw::MemorySnapshotPolicy>},
             {"_moduleRebuildVariants",                                                                             "",      &readSection<sw::ModuleRebuildVariantTable>},
-            {         "_savedCleanup",              "SavedCleanupSettingsTest (the type is private to its subsystem)",                                          nullptr},
+            {         "_outputCleanup",              "OutputCleanupSettingsTest (the type is private to its subsystem)",                                          nullptr},
             {          "_scenarioRun",                                                                             "",            &readSection<sw::AutomationRunPolicy>},
             {     "_shaderCookSample",                                                                             "",           &readSection<sw::ShaderCookSampleRule>},
             {        "_shaderWarning",                                                                             "",            &readSection<sw::ShaderWarningPolicy>},

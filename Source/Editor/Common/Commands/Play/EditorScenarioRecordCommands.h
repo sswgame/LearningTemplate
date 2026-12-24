@@ -25,7 +25,7 @@ namespace sw::editor
 {
     /**
      * @class EditorScenarioRecordSubsystem
-     * @brief 녹화 하나(녹화기와 쓸 경로)입니다. 출력 경로는 `Saved/Automation/` 아래의 상대 경로(`.scenario.xml`)다(`ScenarioRecorder::isAllowedOutputPath`).
+     * @brief 녹화 하나(녹화기와 쓸 경로)입니다. 출력 경로는 `Automation/` 아래의 상대 경로(`.scenario.xml`)다(`ScenarioRecorder::isAllowedOutputPath`).
      */
     class EditorScenarioRecordSubsystem final : public EditorSubsystem
     {
@@ -53,7 +53,7 @@ namespace sw::editor
         const string& getOutputPath() const { return _outputPath; }
 
         /**
-         * @brief 메뉴 커맨드가 쓰는 출력 경로 `Saved/Automation/Recorded/recorded-<번호>.scenario.xml` 입니다. 번호는 아직 파일이 없는 가장 작은 것이다.
+         * @brief 메뉴 커맨드가 쓰는 출력 경로 `Automation/Recorded/recorded-<번호>.scenario.xml` 입니다. 번호는 아직 파일이 없는 가장 작은 것이다.
          * @details 고정 이름이면 앞 녹화를 덮었다. 언리얼 스크린숏(`ScreenShot00000`)처럼 번호를 붙인다. 번호가 다 찼으면 빈 글이다.
          */
         [[nodiscard]] static string makeDefaultOutputPath();
@@ -63,6 +63,6 @@ namespace sw::editor
 
     private:
         unique_ptr<ScenarioRecorder> _pRecorder;
-        string                       _outputPath; ///< 녹화가 끝나면 쓸 경로(`Saved/Automation/…` 글)
+        string                       _outputPath; ///< 녹화가 끝나면 쓸 경로(`Automation/…` 글)
     };
 } // namespace sw::editor

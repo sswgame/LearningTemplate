@@ -139,7 +139,7 @@ namespace sw
                 const CSVTable table = DebugHUDSectionLines::makeTable( pSection->_pName, writer, filter );
 
                 const ProcessRoots&  roots  = ProcessRoots::get();
-                const AbsolutePath   folder = ( roots._bRunFromParent == 1 ? roots._run : roots._saved ).join( "DebugStats" );
+                const AbsolutePath   folder = ( roots._bRunFromParent == 1 ? roots._run : roots._output ).join( "DebugStats" );
                 const expected<void> ready  = FileUtil::ensureFolderExists( folder );
                 if ( ready.has_value() == false )
                     return DevCommandFailure::make( ready.error() );

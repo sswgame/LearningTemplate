@@ -66,7 +66,7 @@ namespace sw
         expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Cook );
         if ( derivedDataCache.has_value() == false )
             return unexpected( derivedDataCache.error() );
-        return CookCache{ ProcessRoots::get()._derivedData.join( "CookRecord" ), std::move( *derivedDataCache ) };
+        return CookCache{ ProcessRoots::get()._cache.join( "CookRecord" ), std::move( *derivedDataCache ) };
     }
 
     AbsolutePath CookCache::makeRecordPath( string_view outputID ) const

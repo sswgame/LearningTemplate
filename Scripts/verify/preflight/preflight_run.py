@@ -400,7 +400,7 @@ class StageContext:
                 self.record_failure(f"{preset} ctest {name}", "ctest", f"exit={code}", log=f"{folder}/{log}")
             if out_of_memory := count_out_of_memory(list_log):
                 self.write_line(f"{preset} ctest {name}: 메모리 부족 {out_of_memory} 줄 - 코드 결함이 아니라 겹친 일 탓일 수 있다(진 테스트만 혼자 다시 돌려 가른다)")
-        ingest = ["verify-history", "ingest", f"{folder}/Bin/Saved/Automation", "--commit", self.sha, "--kind", "verify", "--since", marker]
+        ingest = ["verify-history", "ingest", f"{folder}/Bin/Automation", "--commit", self.sha, "--kind", "verify", "--since", marker]
         if self.options.dry_run:
             self.write_line(f"[dry] {' '.join([*SCRIPTS, *ingest])}")
         elif self.run_script(ingest) != 0:
@@ -410,7 +410,7 @@ class StageContext:
 
     def _read_failed_reports(self, folder: str, marker: str, set_seen: set[Path]) -> list[VerifyFailure]:
         """표지 뒤에 쓰인 시나리오 보고 가운데 진 것(@p set_seen 에 든 것은 뺀다 — 적은 것을 더한다)."""
-        root = self.root / folder / "Bin/Saved/Automation"
+        root = self.root / folder / "Bin/Automation"
         try:
             started = (self.root / marker).stat().st_mtime
             list_path = [path for path in root.rglob("*.json") if path not in set_seen and path.stat().st_mtime >= started] if root.is_dir() else []

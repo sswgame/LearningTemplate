@@ -178,15 +178,15 @@ namespace sw
     // parse
     // 표준 C++ · Linux 의 UTF-8 argv 와 Windows(WinMain · wmain)의 UTF-16 argv 를 UTF-8 원본 인자로 모은 뒤 응답 파일을 펼쳐 파싱한다.
     // ============================================================================
-    void CommandLine::parse( const int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& savedFolder )
+    void CommandLine::parse( const int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder )
     {
-        _savedFolder = savedFolder;
+        _outputFolder = outputFolder;
         parseArgv( argc, pPpArgv, baseFolder );
     }
 
-    void CommandLine::parse( const int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& savedFolder )
+    void CommandLine::parse( const int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder )
     {
-        _savedFolder = savedFolder;
+        _outputFolder = outputFolder;
         parseArgv( argc, pPpArgv, baseFolder );
     }
 
@@ -380,7 +380,7 @@ namespace sw
         // 5단계: 타입별로 값을 넣는다. 값 없이 적은 것은 플래그이므로 true 로 켠다.
         if ( bHasValue )
         {
-            const expected<void> result = trySetValue( argument, valueString, baseFolder, _savedFolder );
+            const expected<void> result = trySetValue( argument, valueString, baseFolder, _outputFolder );
             if ( result.has_value() == false )
             {
                 CommandLineInternal::appendParseError( _listParseError, "%#: %#", cleanKey, result.error() );
@@ -476,7 +476,7 @@ namespace sw
      * StringUtil::parse* 로 임시 문자열을 할당하지 않고 바로 변환합니다. 변환에 실패하면 0 이 조용히 들어가지 않도록
      * 경고를 남깁니다. `-W=abc` 가 아무 말 없이 폭 0 이 되면 창이 왜 뜨지 않는지 알 길이 없기 때문입니다.
      */
-    expected<void> CommandLine::trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder, const AbsolutePath& savedFolder )
+    expected<void> CommandLine::trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder, const AbsolutePath& outputFolder )
     {
         if ( std::holds_alternative<bool>( argument._valueSample ) )
         {
@@ -514,11 +514,11 @@ namespace sw
         {
             if ( newValue.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the path is empty" } );
-            // 받는 자리에서 한 번 절대화한다(R5) - 기준은 기동 때 넘긴 폴더이고, 이름만 받은 출력은 `Saved/<폴더>` 다.
+            // 받는 자리에서 한 번 절대화한다(R5) - 기준은 기동 때 넘긴 폴더이고, 이름만 받은 출력은 `<폴더>` 다.
             const CommandLineDiskPath* pSample     = std::get_if<CommandLineDiskPath>( &argument._valueSample );
-            const bool                 bBareOutput = pSample != nullptr && pSample->_pOutputFolder != nullptr && savedFolder.empty() == false && newValue != "." && newValue != ".." &&
+            const bool                 bBareOutput = pSample != nullptr && pSample->_pOutputFolder != nullptr && outputFolder.empty() == false && newValue != "." && newValue != ".." &&
                                      newValue.find_first_of( "/\\:" ) == string_view::npos;
-            const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( newValue, bBareOutput ? savedFolder.join( pSample->_pOutputFolder ) : baseFolder );
+            const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( newValue, bBareOutput ? outputFolder.join( pSample->_pOutputFolder ) : baseFolder );
             if ( resolved.has_value() == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "neither absolute nor relative (drive-relative or rootless)", newValue } );
             CommandLineDiskPath diskPath;

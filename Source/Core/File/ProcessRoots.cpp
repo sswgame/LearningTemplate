@@ -48,7 +48,7 @@ namespace sw
 #endif
 
             /** @brief 실행 뿌리입니다. 부모가 준 폴더(`kRunRootVariable`)이고, 없으면 이 실행만의 이름(`<pid>-<시작 ns>`, Windows 가 pid 를 다시 써도 겹치지 않는다)이다. */
-            static AbsolutePath findRunRoot( const AbsolutePath& saved, bool& bOutFromParent )
+            static AbsolutePath findRunRoot( const AbsolutePath& output, bool& bOutFromParent )
             {
                 string run;
                 bOutFromParent = Process::tryReadEnvironmentNonEmpty( kRunRootVariable, run );
@@ -56,7 +56,7 @@ namespace sw
                     return requireAbsolute( run, "run" );
                 StringBuilder<constant::buffer::kMax64> runName;
                 runName.appendFormat( "%#-%#", Process::getCurrentProcessID(), MonotonicClock::now().count() );
-                return saved.join( "Automation/Runs" ).join( runName.view() );
+                return output.join( config::kDirAutomation ).join( "Runs" ).join( runName.view() );
             }
 
             /** @brief `declareToolSourceRoot` 가 적은 소스 트리입니다(빌드 도구). */
@@ -94,22 +94,21 @@ namespace sw
                                       constant::path::kPacksFolder );
                 }
 
-                // 쓰는 뿌리 셋(`Saved` · `DerivedData` · `LocalState`)을 소스 트리든 배포본이든 같은 규칙으로 정한다. 배포본은 설치 폴더(Program Files · /opt)가 읽기 전용일 수 있어
-                // 셋 모두 그 게임의 사용자 데이터 폴더 아래다. 소스 트리는 실행 산출물(`Saved`)만 구성의 `Bin` 아래이고, 빌드 구성이 함께 쓰는 둘은 빌드 폴더(`<프로젝트>/build`) 아래다.
+                // 쓰는 뿌리 셋(실행 산출물 · `Cache` · `State`)을 소스 트리든 배포본이든 같은 규칙으로 정한다. 배포본은 설치 폴더(Program Files · /opt)가 읽기 전용일 수 있어
+                // 셋 모두 그 게임의 사용자 데이터 폴더 아래다. 소스 트리는 실행 산출물만 구성의 `Bin` 아래이고, 빌드 구성이 함께 쓰는 둘은 빌드 폴더(`<프로젝트>/build`) 아래다.
                 const AbsolutePath installedData  = bSourceTree ? AbsolutePath{} : ProcessRoots::findInstalledDataFolder( binary, config::kGameName );
-                const AbsolutePath runBase        = bSourceTree ? binary : installedData;
+                const AbsolutePath output         = bSourceTree ? binary : installedData;
                 const AbsolutePath sharedBase     = bSourceTree ? project.join( config::kDirBuild ) : installedData;
-                const AbsolutePath saved          = runBase.join( constant::path::kSavedFolder );
                 bool               bRunFromParent = false;
-                const AbsolutePath run            = findRunRoot( saved, bRunFromParent );
+                const AbsolutePath run            = findRunRoot( output, bRunFromParent );
                 ProcessRoots       roots{
                     binary,
                     project,
                     project.join( constant::path::kContentFolder ),
                     binary.join( constant::path::kPacksFolder ),
-                    saved,
-                    sharedBase.join( config::kDirDerivedDataName ),
-                    sharedBase.join( config::kDirLocalStateName ),
+                    output,
+                    sharedBase.join( config::kDirCacheName ),
+                    sharedBase.join( config::kDirStateName ),
                     run,
                     static_cast<uint8>( bRunFromParent ? 1 : 0 ),
                     static_cast<uint8>( bSourceTree ? 1 : 0 ),
@@ -139,7 +138,7 @@ namespace sw
     AbsolutePath ProcessRoots::findInstalledDataFolder( [[maybe_unused]] const AbsolutePath& binary, [[maybe_unused]] string_view gameName )
     {
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
-        // 그 게임의 데이터 폴더(`<사용자 데이터 뿌리>/<게임>`)다 — 게임마다 로그 · 캐시가 갈린다(언리얼 `%LOCALAPPDATA%/<프로젝트>/Saved`).
+        // 그 게임의 데이터 폴더(`<사용자 데이터 뿌리>/<게임>`)다 — 게임마다 로그 · 캐시가 갈린다(언리얼 `%LOCALAPPDATA%/<프로젝트>/Saved` 자리).
         const AbsolutePath dataFolder = UserDataPath::findDataFolder( gameName );
         if ( dataFolder.empty() )
         {

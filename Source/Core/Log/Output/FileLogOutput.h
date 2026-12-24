@@ -1,6 +1,6 @@
 /**
  * @file FileLogOutput.h
- * @brief 파일 로그 장치입니다. `Saved/Logs` 폴더에 쓰고, 시간과 세션마다 파일을 바꿉니다. 경로를 받으면 그 파일 하나에 씁니다(`-log-file`).
+ * @brief 파일 로그 장치입니다. `Logs` 폴더에 쓰고, 시간과 세션마다 파일을 바꿉니다. 경로를 받으면 그 파일 하나에 씁니다(`-log-file`).
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    /** @brief 시간별 파일을 열 폴더입니다(`FileLogOutput` 의 기본 `Saved/Logs` 대신 — 테스트가 케이스 폴더에 연다). 고정 파일 경로와 형식으로 가른다. */
+    /** @brief 시간별 파일을 열 폴더입니다(`FileLogOutput` 의 기본 `Logs` 대신 — 테스트가 케이스 폴더에 연다). 고정 파일 경로와 형식으로 가른다. */
     struct FileLogOutputFolder
     {
         AbsolutePath _path;
@@ -21,7 +21,7 @@ namespace sw
 
     /**
      * @class FileLogOutput
-     * @brief 로그 한 줄을 `Saved/Logs/LOG_<날짜>_<세션>.txt` 에 씁니다.
+     * @brief 로그 한 줄을 `Logs/LOG_<날짜>_<세션>.txt` 에 씁니다.
      * @details 파일은 시간이 바뀔 때 새로 엽니다. 이름에 세션 ID 가 들어가므로 같은 시간에 여러 번 실행해도 섞이지
      *          않습니다. 배포본은 크래시 뒤 바로 다시 실행하는 일이 잦아서 이것이 기본 상황입니다. 크래시 덤프도 같은 세션
      *          ID 를 쓰므로 둘을 짝지을 수 있습니다.
@@ -31,9 +31,9 @@ namespace sw
     class SW_API FileLogOutput final : public ILogOutput
     {
     public:
-        /** @param fixedFilePath 비면 `Saved/Logs/LOG_<날짜>_<세션>.txt`, 아니면 이 파일 하나(명령줄의 상대 경로는 `CommandLineDiskPath` 가 절대로 올린다). */
+        /** @param fixedFilePath 비면 `Logs/LOG_<날짜>_<세션>.txt`, 아니면 이 파일 하나(명령줄의 상대 경로는 `CommandLineDiskPath` 가 절대로 올린다). */
         explicit FileLogOutput( AbsolutePath fixedFilePath = {} );
-        /** @param rollingFolder 시간별 파일(`LOG_<날짜>_<세션>.txt`)을 열 폴더입니다(`Saved/Logs` 대신). */
+        /** @param rollingFolder 시간별 파일(`LOG_<날짜>_<세션>.txt`)을 열 폴더입니다(`Logs` 대신). */
         explicit FileLogOutput( FileLogOutputFolder rollingFolder );
         ~FileLogOutput() override;
 
@@ -72,7 +72,7 @@ namespace sw
     private:
         mutex                                 _mutex;             ///< 이 장치 전용. 콘솔 출력과 락을 공유하지 않는다
         const AbsolutePath                    _fixedFilePath;     ///< 비면 날짜 · 세션 이름으로 시간마다 바꾼다
-        const AbsolutePath                    _rollingFolderPath; ///< 시간별 파일의 폴더(비면 `Saved/Logs`)
+        const AbsolutePath                    _rollingFolderPath; ///< 시간별 파일의 폴더(비면 `Logs`)
         AbsolutePath                          _logFolderPath;
         string _currentLogFileName            SW_GUARDED_BY( _mutex );
         std::FILE* _pFile                     SW_GUARDED_BY( _mutex );

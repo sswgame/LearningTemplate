@@ -49,9 +49,9 @@ namespace sw
     {
         struct ModSessionInternal
         {
-            static constexpr const utf8* kInstallFolderName       = "Mods";      ///< 패키지(실행 파일 폴더) 아래 모드 설치 폴더. Saved 아래 소스 모드를 묶은 팩 폴더 이름이기도 하다
+            static constexpr const utf8* kInstallFolderName       = "Mods";      ///< 패키지(실행 파일 폴더) 아래 모드 설치 폴더. 캐시 아래 소스 모드를 묶은 팩 폴더 이름이기도 하다
             static constexpr const utf8* kSourceTreeInstallFolder = "Test/Mods"; ///< 저장소의 설치 폴더(프로젝트 루트 기준). 시연 모드는 시나리오 · 테스트 자료다
-            static constexpr const utf8* kExportFolderName        = "ModPacks";  ///< Saved 아래 배포용 묶은 모드 폴더(`mod.pack`)
+            static constexpr const utf8* kExportFolderName        = "ModPacks";  ///< 산출물 폴더 아래 배포용 묶은 모드 폴더(`mod.pack`)
 
             /**
              * @brief 팩 안 색인 파일 @p fileName 을 읽어 `TIndex::parseText` 로 풉니다. 못 읽거나 깨졌으면 이유를 남기고 빈 값이다.
@@ -270,7 +270,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.ExportNoSource", "mod.pack: '%#' has no %#/ source folder to pack", string( id ), ModPackBuilder::kSourceFolderName );
             return false;
         }
-        const AbsolutePath exportFolder = ProcessRoots::get()._saved.join( ModSessionInternal::kExportFolderName ).join( id ); // `<Saved>/ModPacks/<id>` — 배포 패키지 스크립트(`Scripts/packaging/build_package.py --mods`)가 여기서 베낀다
+        const AbsolutePath exportFolder = ProcessRoots::get()._output.join( ModSessionInternal::kExportFolderName ).join( id ); // `<Bin>/ModPacks/<id>` — 배포 패키지 스크립트(`Scripts/packaging/build_package.py --mods`)가 여기서 베낀다
         const AbsolutePath packPath     = exportFolder.join( ModPackBuilder::kPackFileName );
         const AbsolutePath manifestPath = exportFolder.join( ModManifest::kFileName );
         const bool         bExported    = FileUtil::ensureFolderExists( exportFolder ).has_value() && ModSessionInternal::buildPack( sourceFolder, packPath, settings ) &&
@@ -297,7 +297,7 @@ namespace sw
         if ( ModSessionInternal::loadSettings( packRoot, settings ) == false )
             return false;
         request._installFolder = getInstallFolder();
-        request._buildFolder   = ProcessRoots::get()._saved.join( ModSessionInternal::kInstallFolderName );
+        request._buildFolder   = ProcessRoots::get()._cache.join( ModSessionInternal::kInstallFolderName );
         // 클라이언트 코드가 없는 빌드가 전용 서버다. 운영자가 설치 폴더에 둔 목록에 맞는 모드만 올린다.
         request._role = build::kWithClientCode ? ModSessionRole::Local : ModSessionRole::DedicatedServer;
         ModAllowList allowList;

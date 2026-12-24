@@ -185,7 +185,7 @@ namespace sw::editor
                 // 프로세스마다 따로 — 백엔드별 실행이 나란히 돌 때 같은 파일을 덮어쓰면 방금 저장한 레이아웃을 다른 실행의 것으로 읽는다.
                 fixed_string<constant::buffer::kMax64> folderName;
                 formatstring( folderName, "Test/editor_selftest_layouts_%#", Process::getCurrentProcessID() );
-                const AbsolutePath folder = ProcessRoots::get()._saved.join( folderName );
+                const AbsolutePath folder = ProcessRoots::get()._output.join( folderName );
 
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )

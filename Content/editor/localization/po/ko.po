@@ -229,9 +229,9 @@ msgstr "활성 씬의 선택한(없으면 모든) 반사 프로브를 GPU 로 �
 
 #. Context: Editor command tooltip
 #: editor/commands/editor.commands.xml
-msgctxt "Captures the next frame with RenderDoc (Saved/RenderDoc/)"
-msgid "Captures the next frame with RenderDoc (Saved/RenderDoc/)"
-msgstr "다음 프레임을 RenderDoc 으로 캡처합니다(Saved/RenderDoc/)"
+msgctxt "Captures the next frame with RenderDoc (RenderDoc/)"
+msgid "Captures the next frame with RenderDoc (RenderDoc/)"
+msgstr "다음 프레임을 RenderDoc 으로 캡처합니다(RenderDoc/)"
 
 #. Context: Editor command tooltip
 #: editor/commands/editor.commands.xml
@@ -284,9 +284,9 @@ msgstr "버그 보고 폴더를 모읍니다"
 
 #. Context: Editor command tooltip
 #: editor/commands/editor.commands.xml
-msgctxt "Collects a screenshot, logs, a scene copy, the camera spot and a repro command into Saved/BugReports/<time>/ (bugreport.goto returns to that spot)"
-msgid "Collects a screenshot, logs, a scene copy, the camera spot and a repro command into Saved/BugReports/<time>/ (bugreport.goto returns to that spot)"
-msgstr "스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 Saved/BugReports/<시각>/ 에 모읍니다(bugreport.goto 로 그 자리에 돌아간다)"
+msgctxt "Collects a screenshot, logs, a scene copy, the camera spot and a repro command into BugReports/<time>/ (bugreport.goto returns to that spot)"
+msgid "Collects a screenshot, logs, a scene copy, the camera spot and a repro command into BugReports/<time>/ (bugreport.goto returns to that spot)"
+msgstr "스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 BugReports/<시각>/ 에 모읍니다(bugreport.goto 로 그 자리에 돌아간다)"
 
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml
@@ -1465,8 +1465,8 @@ msgstr "최근에 연 문서"
 
 #: Source/Editor/Common/GUI/EditorPlayToolbar.cpp
 msgctxt "EdCommon.RenderDocCapture"
-msgid "Capture the next frame with RenderDoc (Saved/RenderDoc/, Ctrl+F12)"
-msgstr "다음 프레임을 RenderDoc 으로 캡처합니다 (Saved/RenderDoc/, Ctrl+F12)"
+msgid "Capture the next frame with RenderDoc (RenderDoc/, Ctrl+F12)"
+msgstr "다음 프레임을 RenderDoc 으로 캡처합니다 (RenderDoc/, Ctrl+F12)"
 
 #: Source/Editor/Common/GUI/EditorPlayToolbar.cpp
 msgctxt "EdCommon.RenderDocUnavailable"
@@ -1495,8 +1495,8 @@ msgstr "{path} 가 이미 있습니다. 편집하려면 그 파일을 열고, �
 
 #: Source/Editor/Common/GUI/EditorMenuBar.cpp
 msgctxt "EdCommon.SaveLayout"
-msgid "Save the current dock layout and panel visibility under this name (build/LocalState/Editor/Layouts; letters, digits, spaces, _ and - only)."
-msgstr "지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (build/LocalState/Editor/Layouts, 영숫자 · 공백 · _ · -)"
+msgid "Save the current dock layout and panel visibility under this name (build/State/Editor/Layouts; letters, digits, spaces, _ and - only)."
+msgstr "지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (build/State/Editor/Layouts, 영숫자 · 공백 · _ · -)"
 
 #: Source/Editor/Common/Asset/AssetWriter.cpp
 msgctxt "EdCommon.SaveRefusedTitle"
@@ -2336,8 +2336,8 @@ msgstr "선택한 오브젝트: {name}"
 
 #: Source/Editor/Panels/Animation/SpriteClipPanel.cpp
 msgctxt "EdFormat.SeparateFromAnimationGraph"
-msgid "{dirLocalStateEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)"
-msgstr "{dirLocalStateEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)"
+msgid "{dirStateEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)"
+msgstr "{dirStateEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)"
 
 #: Source/Editor/Panels/Multiplayer/MultiplayerInspectorTab.cpp
 msgctxt "EdFormat.SessionServerDebugChannel"
@@ -3523,8 +3523,8 @@ msgstr "{file} 를 읽었습니다(스레드 {threadCount} 개, 스코프 {scope
 
 #: Source/Editor/Panels/Profiler/Model/ProfilerTimelineViewModel.cpp
 msgctxt "EdStatus.TraceNotFound"
-msgid "No trace in Saved/Traces - press Save Trace first"
-msgstr "Saved/Traces 에 트레이스가 없습니다 — 먼저 Save Trace 를 누르세요"
+msgid "No trace in Traces - press Save Trace first"
+msgstr "Traces 에 트레이스가 없습니다 — 먼저 Save Trace 를 누르세요"
 
 #: Source/Editor/Panels/VFX/Model/VFXPreviewViewModel.cpp
 msgctxt "EdStatus.VFXAttachFailed"
@@ -6058,8 +6058,8 @@ msgstr "가장 새 사본을 저장하지 않은 씬으로 엽니다. 남기려�
 
 #: Source/Editor/Panels/BugReport/BugReportPanel.cpp
 msgctxt "EditorBugReport.Capture"
-msgid "Collect a screenshot, log, scene copy, camera position and repro command into Saved/BugReports/<time>/ with the note above"
-msgstr "스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 위 메모와 함께 Saved/BugReports/<시각>/ 에 모읍니다"
+msgid "Collect a screenshot, log, scene copy, camera position and repro command into BugReports/<time>/ with the note above"
+msgstr "스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 위 메모와 함께 BugReports/<시각>/ 에 모읍니다"
 
 #: Source/Editor/Panels/BugReport/BugReportPanel.cpp
 msgctxt "EditorBugReport.CopyPath"
@@ -6073,8 +6073,8 @@ msgstr "그 씬을 열고 카메라를 저장한 자리로 옮깁니다(bugrepor
 
 #: Source/Editor/Panels/BugReport/BugReportPanel.cpp
 msgctxt "EditorBugReport.NoReports"
-msgid "No bug reports yet. Collect Now saves one under Saved/BugReports."
-msgstr "아직 버그 리포트가 없습니다. Collect Now 가 Saved/BugReports 아래에 하나 모읍니다."
+msgid "No bug reports yet. Collect Now saves one under BugReports."
+msgstr "아직 버그 리포트가 없습니다. Collect Now 가 BugReports 아래에 하나 모읍니다."
 
 #: Source/Editor/Panels/BugReport/BugReportPanel.cpp
 msgctxt "EditorBugReport.NoteHint"
@@ -7606,8 +7606,8 @@ msgstr "표를 CSV 로 내보내기"
 
 #: Source/Editor/Panels/Memory/MemoryPanel.cpp
 msgctxt "EditorMemory.ExportTip"
-msgid "Write CSV files (UTF-8, opens in Excel) under Saved/MemorySnapshots/<time>/"
-msgstr "CSV 파일(UTF-8, Excel 에서 열린다)을 Saved/MemorySnapshots/<시각>/ 아래에 씁니다"
+msgid "Write CSV files (UTF-8, opens in Excel) under MemorySnapshots/<time>/"
+msgstr "CSV 파일(UTF-8, Excel 에서 열린다)을 MemorySnapshots/<시각>/ 아래에 씁니다"
 
 #: Source/Editor/Panels/Memory/Model/MemoryViewModel.cpp
 msgctxt "EditorMemory.ExportedStatus"
@@ -7786,8 +7786,8 @@ msgstr "고른 Net Mode 로 서버와 클라이언트를 시작합니다"
 
 #: Source/Editor/Panels/Multiplayer/MultiplayerSessionTab.cpp
 msgctxt "EditorMultiplayer.Preset"
-msgid "Saved multiplayer setups (build/LocalState/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
-msgstr "저장한 멀티플레이 구성입니다(build/LocalState/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다"
+msgid "Saved multiplayer setups (build/State/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
+msgstr "저장한 멀티플레이 구성입니다(build/State/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다"
 
 #: Source/Editor/Panels/Multiplayer/MultiplayerSessionTab.cpp
 msgctxt "EditorMultiplayer.PresetNameHint"
@@ -8016,13 +8016,13 @@ msgstr "기록은 계속하고 화면 갱신만 멈춥니다"
 
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
 msgctxt "EditorProfiler.LoadCapture"
-msgid "Open Saved/Profiler/ProfilerCapture.txt (pauses live capture)"
-msgstr "Saved/Profiler/ProfilerCapture.txt 를 엽니다(실시간 캡처를 멈춥니다)"
+msgid "Open Profiler/ProfilerCapture.txt (pauses live capture)"
+msgstr "Profiler/ProfilerCapture.txt 를 엽니다(실시간 캡처를 멈춥니다)"
 
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
 msgctxt "EditorProfiler.LoadTrace"
-msgid "Load the newest Saved/Traces/*.trace.json under the live threads (first times aligned) - a failing run next to a healthy one"
-msgstr "가장 최근 Saved/Traces/*.trace.json 을 실시간 스레드 아래에 불러옵니다(첫 시각 정렬) - 실패한 실행을 정상 실행 옆에 놓고 봅니다"
+msgid "Load the newest Traces/*.trace.json under the live threads (first times aligned) - a failing run next to a healthy one"
+msgstr "가장 최근 Traces/*.trace.json 을 실시간 스레드 아래에 불러옵니다(첫 시각 정렬) - 실패한 실행을 정상 실행 옆에 놓고 봅니다"
 
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
 msgctxt "EditorProfiler.MemoryProfilerInactive"
@@ -8066,13 +8066,13 @@ msgstr "캡처가 멈춰 있습니다(스파이크 또는 연 캡처) - 실시�
 
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
 msgctxt "EditorProfiler.SaveCapture"
-msgid "Save the captured window to Saved/Profiler/ProfilerCapture.txt (long captures: Tracy)"
-msgstr "캡처한 구간을 Saved/Profiler/ProfilerCapture.txt 로 저장합니다(긴 캡처는 Tracy)"
+msgid "Save the captured window to Profiler/ProfilerCapture.txt (long captures: Tracy)"
+msgstr "캡처한 구간을 Profiler/ProfilerCapture.txt 로 저장합니다(긴 캡처는 Tracy)"
 
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
 msgctxt "EditorProfiler.SaveTrace"
-msgid "Save the frames shown as Saved/Traces/trace_<time>.trace.json (Chrome Trace Event - open in Perfetto UI or chrome://tracing)"
-msgstr "보이는 프레임을 Saved/Traces/trace_<시각>.trace.json 으로 저장합니다(Chrome Trace Event - Perfetto UI 나 chrome://tracing 에서 엽니다)"
+msgid "Save the frames shown as Traces/trace_<time>.trace.json (Chrome Trace Event - open in Perfetto UI or chrome://tracing)"
+msgstr "보이는 프레임을 Traces/trace_<시각>.trace.json 으로 저장합니다(Chrome Trace Event - Perfetto UI 나 chrome://tracing 에서 엽니다)"
 
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
 msgctxt "EditorProfiler.SpikeThreshold"
@@ -8446,8 +8446,8 @@ msgstr "게임 뷰 화면 비율 — 자유(패널 전체) · 16:9(남는 쪽은
 
 #: Source/Editor/Panels/Scene/GameViewPanel.cpp
 msgctxt "EditorScene.GameViewScreenshot"
-msgid "Save the game view image to Saved/Screenshots/<time>.png (F9 - the focused view)"
-msgstr "게임 뷰 그림을 Saved/Screenshots/<시각>.png 로 저장합니다 (F9 — 포커스가 있는 뷰)"
+msgid "Save the game view image to Screenshots/<time>.png (F9 - the focused view)"
+msgstr "게임 뷰 그림을 Screenshots/<시각>.png 로 저장합니다 (F9 — 포커스가 있는 뷰)"
 
 #: Source/Editor/Panels/Scene/HierarchyPanel.cpp
 msgctxt "EditorScene.HiddenInEditor"
@@ -8576,8 +8576,8 @@ msgstr "Stop 할 때까지 씬 편집이 잠깁니다."
 
 #: Source/Editor/Panels/Scene/SceneViewPanel.cpp
 msgctxt "EditorScene.SceneViewScreenshot"
-msgid "Save the scene view image (editor camera) to Saved/Screenshots/<time>.png - the grid and gizmos are ImGui overlays and are not included"
-msgstr "씬 뷰 그림(에디터 카메라)을 Saved/Screenshots/<시각>.png 로 저장합니다 — 격자 · 기즈모는 ImGui 오버레이라 들지 않습니다"
+msgid "Save the scene view image (editor camera) to Screenshots/<time>.png - the grid and gizmos are ImGui overlays and are not included"
+msgstr "씬 뷰 그림(에디터 카메라)을 Screenshots/<시각>.png 로 저장합니다 — 격자 · 기즈모는 ImGui 오버레이라 들지 않습니다"
 
 #: Source/Editor/Panels/Scene/PrefabOverridesPanel.cpp
 msgctxt "EditorScene.ShowModifiedOnly"
@@ -11257,9 +11257,9 @@ msgstr "입력을 시나리오 파일로 녹화합니다"
 
 #. Context: Editor command tooltip
 #: editor/commands/editor.commands.xml
-msgctxt "Records input while running to Saved/Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
-msgid "Records input while running to Saved/Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
-msgstr "실행 중 입력을 Saved/Automation/Recorded/recorded.scenario.xml 로 녹화합니다. 한 번 더 누르면 멈추고 씁니다"
+msgctxt "Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
+msgid "Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
+msgstr "실행 중 입력을 Automation/Recorded/recorded.scenario.xml 로 녹화합니다. 한 번 더 누르면 멈추고 씁니다"
 
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml
@@ -11389,9 +11389,9 @@ msgstr "포커스된 에셋이나 활성 씬을 저장합니다"
 
 #. Context: Editor command palette detail
 #: editor/commands/editor.commands.xml
-msgctxt "Save the focused view as PNG under Saved/Screenshots"
-msgid "Save the focused view as PNG under Saved/Screenshots"
-msgstr "포커스된 뷰를 Saved/Screenshots 아래 PNG 로 저장합니다"
+msgctxt "Save the focused view as PNG under Screenshots"
+msgid "Save the focused view as PNG under Screenshots"
+msgstr "포커스된 뷰를 Screenshots 아래 PNG 로 저장합니다"
 
 #. Context: Editor command tooltip
 #: editor/commands/editor.commands.xml

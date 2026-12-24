@@ -44,7 +44,7 @@ class MultiProcessSessionTest(unittest.TestCase):
         self._folder.cleanup()
 
     def test_each_child_starts_with_its_own_empty_user_data(self) -> None:
-        stale = Path(self._folder.name) / "Bin" / "Saved" / "Automation" / "UserData" / "Run" / "child" / "slot0.info"
+        stale = Path(self._folder.name) / "Bin" / DIR_AUTOMATION / "UserData" / "Run" / "child" / "slot0.info"
         stale.parent.mkdir(parents=True)
         stale.write_text("old build", encoding="utf-8")   # 앞선 실행이 남긴 세이브
         printer = "import os\nprint(os.environ['SW_USER_DATA_ROOT'])\nprint(len(os.listdir(os.environ['SW_USER_DATA_ROOT'])))"
@@ -70,7 +70,7 @@ class MultiProcessSessionTest(unittest.TestCase):
             child.stop(timeout_seconds=30)
         self.assertEqual(child.return_code, 0)
         self.assertIn("[id:Child.Got] quit", child.text())
-        self.assertEqual(child.log, Path(self._folder.name) / "Bin" / "Saved" / "Run" / "child.log")
+        self.assertEqual(child.log, Path(self._folder.name) / "Bin" / "Run" / "child.log")
 
     def test_wait_for_stops_when_the_process_exits(self) -> None:
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:

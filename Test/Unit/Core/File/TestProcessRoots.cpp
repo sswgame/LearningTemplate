@@ -28,7 +28,7 @@ SW_TEST_CASE( ProcessRootsTest, SourceTreeIsReadOnlyFromTheBuildBinaryFolder )
 }
 
 /**
- * @brief [ProcessRootsTest] 데스크톱 배포본의 쓰기 폴더(`Saved` · `DerivedData` · `LocalState` 의 부모)는 바이너리 옆이 아니라 그 게임의 사용자 데이터 폴더(`SW_USER_DATA_ROOT/<게임>`)다
+ * @brief [ProcessRootsTest] 데스크톱 배포본의 쓰기 폴더(실행 산출물 · `Cache` · `State` 의 부모)는 바이너리 옆이 아니라 그 게임의 사용자 데이터 폴더(`SW_USER_DATA_ROOT/<게임>`)다
  * @details 변이: 배포본도 `<바이너리>` 옆을 쓰면 읽기 전용 설치(Program Files)에서 로그 · 파이프라인 캐시 · 스크린샷 쓰기가 진다.
  *          게임 이름을 버리고 뿌리 옆 폴더 하나로 모으면 두 게임의 로그 · 캐시가 섞여 두 번째 단언이 진다.
  */
@@ -54,13 +54,13 @@ SW_TEST_CASE( ProcessRootsTest, InstalledDataFolderIsUnderTheUserDataFolder )
 }
 
 /**
- * @brief [ProcessRootsTest] 쓰는 뿌리 셋(`Saved` · `DerivedData` · `LocalState`)은 서로 다르고 어느 것도 다른 것을 품지 않는다
- * @details 변이: 파생물 뿌리를 `Saved` 아래에 두거나 이름이 같으면 `SavedCleanup` 의 `Saved` 정리가 파생물 · 상태에 닿는다.
+ * @brief [ProcessRootsTest] 쓰는 뿌리 셋(실행 산출물 · `Cache` · `State`)은 서로 다르고 어느 것도 다른 것을 품지 않는다
+ * @details 변이: 파생물 뿌리를 산출물 폴더 아래에 두거나 이름이 같으면 `OutputCleanup` 의 정리가 파생물 · 상태에 닿는다.
  */
 SW_TEST_CASE( ProcessRootsTest, WriteRootsAreSeparate )
 {
     const ProcessRoots&  roots     = ProcessRoots::get();
-    const AbsolutePath   arrRoot[] = { roots._saved, roots._derivedData, roots._localState };
+    const AbsolutePath   arrRoot[] = { roots._output, roots._cache, roots._state };
     constexpr size_t     kRootCount = SW_COUNT_OF( arrRoot );
     for ( size_t outer = 0; outer < kRootCount; ++outer )
     {
@@ -73,8 +73,8 @@ SW_TEST_CASE( ProcessRootsTest, WriteRootsAreSeparate )
 }
 
 /**
- * @brief [ProcessRootsTest] 소스 트리의 `DerivedData` · `LocalState` 는 빌드 폴더(`<프로젝트>/build`) 아래이고 구성의 `Bin` 밖이며(구성이 함께 쓴다) 서로를 품지 않는다
- * @details 변이: 최상위에 두면 첫 단언, 구성별 `Bin` 아래에 두면 둘째, `LocalState` 를 `DerivedData` 아래에 두면(파생물 정리가 상태를 지운다) 셋째가 진다.
+ * @brief [ProcessRootsTest] 소스 트리의 `Cache` · `State` 는 빌드 폴더(`<프로젝트>/build`) 아래이고 구성의 `Bin` 밖이며(구성이 함께 쓴다) 서로를 품지 않는다
+ * @details 변이: 최상위에 두면 첫 단언, 구성별 `Bin` 아래에 두면 둘째, `State` 를 `Cache` 아래에 두면(파생물 정리가 상태를 지운다) 셋째가 진다.
  */
 SW_TEST_CASE( ProcessRootsTest, SourceTreeSharedRootsAreUnderTheBuildFolder )
 {
@@ -82,13 +82,13 @@ SW_TEST_CASE( ProcessRootsTest, SourceTreeSharedRootsAreUnderTheBuildFolder )
     if ( roots._bSourceTree == SW_FALSE )
         return;
     const AbsolutePath build = roots._project.join( "build" );
-    for ( const AbsolutePath* pRoot : { &roots._derivedData, &roots._localState } )
+    for ( const AbsolutePath* pRoot : { &roots._cache, &roots._state } )
     {
         SW_EXPECT_TRUE( PathText::isPathUnderRoot( build.str(), pRoot->str(), RootInclusion::ExcludeRoot ) );
         SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._binary.str(), pRoot->str(), RootInclusion::IncludeRoot ) );
     }
-    SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._derivedData.str(), roots._localState.str(), RootInclusion::IncludeRoot ) );
-    SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._localState.str(), roots._derivedData.str(), RootInclusion::IncludeRoot ) );
+    SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._cache.str(), roots._state.str(), RootInclusion::IncludeRoot ) );
+    SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._state.str(), roots._cache.str(), RootInclusion::IncludeRoot ) );
 }
 
 SW_TEST_FILE_END()

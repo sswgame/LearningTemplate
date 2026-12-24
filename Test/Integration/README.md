@@ -73,7 +73,7 @@ SW_TEST_CASE( LogTest, ConsoleReachesStdout, ._timeout = Duration::fromSeconds( 
 
 ## 판정 · 보고
 
-케이스는 단언 실패 · 단언 없음 · 적지 않은 Warning · Error 로그 · 적었는데 나오지 않은 로그 · 다른 스냅숏일 때 진다. 거르개에 맞는 케이스가 없으면 실행이 진다(샤드가 빈 것은 아니다). 보고 JSON 은 `Saved/Test/<프로세스>/report.json`, CTest 항목은 `<빌드>/Testing/Reports/<항목>.json`(`schemaVersion`, 케이스마다 이름 · 파일 · 줄 · 회차 · 격리 · 결과 · 시간 · 실패 글)에 남는다.
+케이스는 단언 실패 · 단언 없음 · 적지 않은 Warning · Error 로그 · 적었는데 나오지 않은 로그 · 다른 스냅숏일 때 진다. 거르개에 맞는 케이스가 없으면 실행이 진다(샤드가 빈 것은 아니다). 보고 JSON 은 `Test/<프로세스>/report.json`, CTest 항목은 `<빌드>/Testing/Reports/<항목>.json`(`schemaVersion`, 케이스마다 이름 · 파일 · 줄 · 회차 · 격리 · 결과 · 시간 · 실패 글)에 남는다.
 
 ## 실행
 

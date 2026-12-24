@@ -351,12 +351,12 @@
 		<entry source="Cannot move: {reason}" text="옮길 수 없습니다: {reason}" />
 		<entry source="Capture" text="캡처" />
 		<entry source="Capture the next frame with RenderDoc" text="다음 프레임을 RenderDoc 으로 캡처합니다" />
-		<entry source="Capture the next frame with RenderDoc (Saved/RenderDoc/, Ctrl+F12)"
-		       text="다음 프레임을 RenderDoc 으로 캡처합니다 (Saved/RenderDoc/, Ctrl+F12)" />
+		<entry source="Capture the next frame with RenderDoc (RenderDoc/, Ctrl+F12)"
+		       text="다음 프레임을 RenderDoc 으로 캡처합니다 (RenderDoc/, Ctrl+F12)" />
 		<entry source="Capture the selected (or every) reflection probe of the active scene on the GPU"
 		       text="활성 씬의 선택한(없으면 모든) 반사 프로브를 GPU 로 찍습니다" />
-		<entry source="Captures the next frame with RenderDoc (Saved/RenderDoc/)"
-		       text="다음 프레임을 RenderDoc 으로 캡처합니다(Saved/RenderDoc/)" />
+		<entry source="Captures the next frame with RenderDoc (RenderDoc/)"
+		       text="다음 프레임을 RenderDoc 으로 캡처합니다(RenderDoc/)" />
 		<entry source="Captures the selected (or every) reflection probe on the GPU (.reflprobe next to the scene)"
 		       text="선택한(없으면 모든) 반사 프로브를 GPU 로 찍어 굽습니다(씬 옆 .reflprobe)" />
 		<entry source="Capturing is paused (a spike or an opened capture) - resume live capture"
@@ -453,13 +453,13 @@
 		<entry source="Collect" text="모으기" />
 		<entry source="Collect Now" text="지금 모으기" />
 		<entry source="Collect a bug report folder" text="버그 보고 폴더를 모읍니다" />
-		<entry source="Collect a screenshot, log, scene copy, camera position and repro command into Saved/BugReports/&lt;time>/ with the note above"
-		       text="스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 위 메모와 함께 Saved/BugReports/&lt;시각>/ 에 모읍니다" />
+		<entry source="Collect a screenshot, log, scene copy, camera position and repro command into BugReports/&lt;time>/ with the note above"
+		       text="스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 위 메모와 함께 BugReports/&lt;시각>/ 에 모읍니다" />
 		<entry source="Collect the source text of this project from code and assets and update its tables"
 		       text="이 프로젝트의 원문을 코드와 에셋에서 모아 표를 고친다" />
 		<entry source="Collections" text="컬렉션" />
-		<entry source="Collects a screenshot, logs, a scene copy, the camera spot and a repro command into Saved/BugReports/&lt;time>/ (bugreport.goto returns to that spot)"
-		       text="스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 Saved/BugReports/&lt;시각>/ 에 모읍니다(bugreport.goto 로 그 자리에 돌아간다)" />
+		<entry source="Collects a screenshot, logs, a scene copy, the camera spot and a repro command into BugReports/&lt;time>/ (bugreport.goto returns to that spot)"
+		       text="스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 BugReports/&lt;시각>/ 에 모읍니다(bugreport.goto 로 그 자리에 돌아간다)" />
 		<entry source="Collision Responses" text="충돌 응답" />
 		<entry source="Color Palette Customization" text="색 팔레트 맞춤" />
 		<entry source="Color to paint into the cells' tint." text="칸의 틴트로 칠할 색입니다." />
@@ -1130,8 +1130,8 @@
 		       text="읽기 실패 - 파일을 덮어쓰지 않도록 저장을 막았습니다" />
 		<entry source="Load failed: {reason}" text="읽지 못했습니다: {reason}" />
 		<entry source="Load file" text="파일 불러오기" />
-		<entry source="Load the newest Saved/Traces/*.trace.json under the live threads (first times aligned) - a failing run next to a healthy one"
-		       text="가장 최근 Saved/Traces/*.trace.json 을 실시간 스레드 아래에 불러옵니다(첫 시각 정렬) - 실패한 실행을 정상 실행 옆에 놓고 봅니다" />
+		<entry source="Load the newest Traces/*.trace.json under the live threads (first times aligned) - a failing run next to a healthy one"
+		       text="가장 최근 Traces/*.trace.json 을 실시간 스레드 아래에 불러옵니다(첫 시각 정렬) - 실패한 실행을 정상 실행 옆에 놓고 봅니다" />
 		<entry source="Loaded" text="읽음" />
 		<entry source="Loaded {file} ({threadCount} threads, {scopeCount} scopes)"
 		       text="{file} 를 읽었습니다(스레드 {threadCount} 개, 스코프 {scopeCount} 개)" />
@@ -1340,8 +1340,8 @@
 		       text="본 마스크가 없습니다. 마스크는 레이어가 움직일 본과 그 세기를 고릅니다." />
 		<entry source="No brushes yet. Add a tile, then pick its cell in the atlas."
 		       text="브러시가 없습니다. 타일을 더한 뒤 아틀라스에서 셀을 고르세요." />
-		<entry source="No bug reports yet. Collect Now saves one under Saved/BugReports."
-		       text="아직 버그 리포트가 없습니다. Collect Now 가 Saved/BugReports 아래에 하나 모읍니다." />
+		<entry source="No bug reports yet. Collect Now saves one under BugReports."
+		       text="아직 버그 리포트가 없습니다. Collect Now 가 BugReports 아래에 하나 모읍니다." />
 		<entry source="No camera cuts. Select a camera binding and add a cut."
 		       text="카메라 컷이 없습니다. 카메라 바인딩을 선택하고 컷을 더하세요." />
 		<entry source="No catalog kinds are registered" text="등록된 카탈로그 종류가 없습니다" />
@@ -1433,8 +1433,8 @@
 		<entry source="No text asset names it." text="이 이름을 쓰는 글 에셋이 없습니다." />
 		<entry source="No text asset names this asset." text="이 에셋을 참조하는 텍스트 에셋이 없습니다." />
 		<entry source="No tile set loaded" text="읽어 들인 타일셋 없음" />
-		<entry source="No trace in Saved/Traces - press Save Trace first"
-		       text="Saved/Traces 에 트레이스가 없습니다 — 먼저 Save Trace 를 누르세요" />
+		<entry source="No trace in Traces - press Save Trace first"
+		       text="Traces 에 트레이스가 없습니다 — 먼저 Save Trace 를 누르세요" />
 		<entry source="No unsaved work to recover. Copies appear here when the editor did not close normally."
 		       text="복구할 저장 안 된 작업이 없습니다. 에디터가 정상적으로 닫히지 않으면 여기에 사본이 나타납니다." />
 		<entry source="No validation issues. Check Map validates every object of the active scene."
@@ -1512,8 +1512,8 @@
 		<entry source="Open Folder" text="폴더 열기" />
 		<entry source="Open Log File" text="로그 파일 열기" />
 		<entry source="Open Prefab Window" text="프리팹 창 열기" />
-		<entry source="Open Saved/Profiler/ProfilerCapture.txt (pauses live capture)"
-		       text="Saved/Profiler/ProfilerCapture.txt 를 엽니다(실시간 캡처를 멈춥니다)" />
+		<entry source="Open Profiler/ProfilerCapture.txt (pauses live capture)"
+		       text="Profiler/ProfilerCapture.txt 를 엽니다(실시간 캡처를 멈춥니다)" />
 		<entry source="Open Scene..." text="씬 열기..." />
 		<entry source="Open Sprite Clip Tool" text="스프라이트 클립 도구 열기" />
 		<entry source="Open Tracy" text="Tracy 열기" />
@@ -1911,8 +1911,8 @@
 		<entry source="Record while hidden" text="숨겨져도 기록" />
 		<entry source="Recording the whole frame ({eventCount} draws)"
 		       text="프레임 전체를 기록하는 중(드로우 {eventCount})" />
-		<entry source="Records input while running to Saved/Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
-		       text="실행 중 입력을 Saved/Automation/Recorded/recorded.scenario.xml 로 녹화합니다. 한 번 더 누르면 멈추고 씁니다" />
+		<entry source="Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
+		       text="실행 중 입력을 Automation/Recorded/recorded.scenario.xml 로 녹화합니다. 한 번 더 누르면 멈추고 씁니다" />
 		<entry source="Recovered Work" text="복구한 작업" />
 		<entry source="Redo" text="다시 실행" />
 		<entry source="Redo (Ctrl+Y)" text="다시 실행(Ctrl+Y)" />
@@ -2154,23 +2154,23 @@
 		       text="다른 파일을 열기 전에 이 파일을 저장하거나 되돌립니다." />
 		<entry source="Save preset" text="프리셋 저장" />
 		<entry source="Save refused" text="저장 거절" />
-		<entry source="Save the captured window to Saved/Profiler/ProfilerCapture.txt (long captures: Tracy)"
-		       text="캡처한 구간을 Saved/Profiler/ProfilerCapture.txt 로 저장합니다(긴 캡처는 Tracy)" />
-		<entry source="Save the current dock layout and panel visibility under this name (LocalState/Editor/Layouts; letters, digits, spaces, _ and - only)."
-		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (LocalState/Editor/Layouts, 영숫자 · 공백 · _ · -)" />
-		<entry source="Save the current dock layout and panel visibility under this name (Saved/Editor/Layouts; letters, digits, spaces, _ and - only)."
-		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (Saved/Editor/Layouts, 영숫자 · 공백 · _ · -)" />
-		<entry source="Save the current dock layout and panel visibility under this name (build/LocalState/Editor/Layouts; letters, digits, spaces, _ and - only)."
-		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (build/LocalState/Editor/Layouts, 영숫자 · 공백 · _ · -)" />
+		<entry source="Save the captured window to Profiler/ProfilerCapture.txt (long captures: Tracy)"
+		       text="캡처한 구간을 Profiler/ProfilerCapture.txt 로 저장합니다(긴 캡처는 Tracy)" />
+		<entry source="Save the current dock layout and panel visibility under this name (State/Editor/Layouts; letters, digits, spaces, _ and - only)."
+		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (State/Editor/Layouts, 영숫자 · 공백 · _ · -)" />
+		<entry source="Save the current dock layout and panel visibility under this name (Editor/Layouts; letters, digits, spaces, _ and - only)."
+		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (Editor/Layouts, 영숫자 · 공백 · _ · -)" />
+		<entry source="Save the current dock layout and panel visibility under this name (build/State/Editor/Layouts; letters, digits, spaces, _ and - only)."
+		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (build/State/Editor/Layouts, 영숫자 · 공백 · _ · -)" />
 		<entry source="Save the current values to the session file" text="지금 값을 세션 파일에 저장합니다" />
 		<entry source="Save the focused asset, or the active scene"
 		       text="포커스된 에셋이나 활성 씬을 저장합니다" />
-		<entry source="Save the focused view as PNG under Saved/Screenshots"
-		       text="포커스된 뷰를 Saved/Screenshots 아래 PNG 로 저장합니다" />
-		<entry source="Save the frames shown as Saved/Traces/trace_&lt;time>.trace.json (Chrome Trace Event - open in Perfetto UI or chrome://tracing)"
-		       text="보이는 프레임을 Saved/Traces/trace_&lt;시각>.trace.json 으로 저장합니다(Chrome Trace Event - Perfetto UI 나 chrome://tracing 에서 엽니다)" />
-		<entry source="Save the game view image to Saved/Screenshots/&lt;time>.png (F9 - the focused view)"
-		       text="게임 뷰 그림을 Saved/Screenshots/&lt;시각>.png 로 저장합니다 (F9 — 포커스가 있는 뷰)" />
+		<entry source="Save the focused view as PNG under Screenshots"
+		       text="포커스된 뷰를 Screenshots 아래 PNG 로 저장합니다" />
+		<entry source="Save the frames shown as Traces/trace_&lt;time>.trace.json (Chrome Trace Event - open in Perfetto UI or chrome://tracing)"
+		       text="보이는 프레임을 Traces/trace_&lt;시각>.trace.json 으로 저장합니다(Chrome Trace Event - Perfetto UI 나 chrome://tracing 에서 엽니다)" />
+		<entry source="Save the game view image to Screenshots/&lt;time>.png (F9 - the focused view)"
+		       text="게임 뷰 그림을 Screenshots/&lt;시각>.png 로 저장합니다 (F9 — 포커스가 있는 뷰)" />
 		<entry source="Save the graph if it compiles; the generated shader and material follow"
 		       text="컴파일되면 그래프를 저장합니다. 생성된 셰이더와 머티리얼이 뒤따릅니다" />
 		<entry source="Save the prefab and leave isolation mode"
@@ -2181,8 +2181,8 @@
 		       text="프리팹 격리를 열기 전에 씬을 저장하십시오" />
 		<entry source="Save the scene first. The new window opens the saved file."
 		       text="먼저 씬을 저장하십시오. 새 창은 저장된 파일을 엽니다." />
-		<entry source="Save the scene view image (editor camera) to Saved/Screenshots/&lt;time>.png - the grid and gizmos are ImGui overlays and are not included"
-		       text="씬 뷰 그림(에디터 카메라)을 Saved/Screenshots/&lt;시각>.png 로 저장합니다 — 격자 · 기즈모는 ImGui 오버레이라 들지 않습니다" />
+		<entry source="Save the scene view image (editor camera) to Screenshots/&lt;time>.png - the grid and gizmos are ImGui overlays and are not included"
+		       text="씬 뷰 그림(에디터 카메라)을 Screenshots/&lt;시각>.png 로 저장합니다 — 격자 · 기즈모는 ImGui 오버레이라 들지 않습니다" />
 		<entry source="Save the scene: changes to instance members are written to the anchor as differences; the included scene file stays as it is"
 		       text="씬을 저장합니다. 인스턴스 멤버의 변경은 앵커에 차이로 적히고, 넣은 씬 파일은 그대로입니다" />
 		<entry source="Save the setup below under the typed name (empty: overwrite the selected preset)"
@@ -2203,12 +2203,12 @@
 		<entry source="Saved Presets:" text="저장한 프리셋:" />
 		<entry source="Saved in the engine user settings (debug.hud, debug.hudSections, debug.hudCorner, debug.hudOpacity)"
 		       text="엔진 사용자 설정에 저장됩니다 (debug.hud, debug.hudSections, debug.hudCorner, debug.hudOpacity)" />
-		<entry source="Saved multiplayer setups (LocalState/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
-		       text="저장한 멀티플레이 구성입니다(LocalState/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다" />
-		<entry source="Saved multiplayer setups (Saved/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
-		       text="저장한 멀티플레이 구성입니다(Saved/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다" />
-		<entry source="Saved multiplayer setups (build/LocalState/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
-		       text="저장한 멀티플레이 구성입니다(build/LocalState/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다" />
+		<entry source="Saved multiplayer setups (State/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
+		       text="저장한 멀티플레이 구성입니다(State/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다" />
+		<entry source="Saved multiplayer setups (Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
+		       text="저장한 멀티플레이 구성입니다(Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다" />
+		<entry source="Saved multiplayer setups (build/State/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
+		       text="저장한 멀티플레이 구성입니다(build/State/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다" />
 		<entry source="Saved {path}" text="{path} 를 저장했습니다" />
 		<entry source="Saves the active scene to disk" text="현재 활성화된 씬을 디스크에 저장합니다" />
 		<entry source="Saves the focused asset or the active scene"
@@ -2991,8 +2991,8 @@
 		<entry source="World-space height of the visible area; the width follows the aspect ratio."
 		       text="보이는 영역의 월드 높이입니다. 너비는 화면 비율을 따라갑니다." />
 		<entry source="World: {worldX}, {worldY}, {worldZ}" text="월드: {worldX}, {worldY}, {worldZ}" />
-		<entry source="Write CSV files (UTF-8, opens in Excel) under Saved/MemorySnapshots/&lt;time>/"
-		       text="CSV 파일(UTF-8, Excel 에서 열린다)을 Saved/MemorySnapshots/&lt;시각>/ 아래에 씁니다" />
+		<entry source="Write CSV files (UTF-8, opens in Excel) under MemorySnapshots/&lt;time>/"
+		       text="CSV 파일(UTF-8, Excel 에서 열린다)을 MemorySnapshots/&lt;시각>/ 아래에 씁니다" />
 		<entry source="Write every override of this instance back to the prefab template"
 		       text="이 인스턴스의 모든 오버라이드를 프리팹 템플릿에 반영합니다" />
 		<entry source="Write instance overrides back to the prefab template"
@@ -3126,8 +3126,8 @@
 		       text="세지 않음 {count}(깊이 배경 · NaN · Inf)" />
 		<entry source="{count} outside the range" text="범위 밖 {count}" />
 		<entry source="{count} uses" text="{count}곳에서 사용" />
-		<entry source="{dirLocalStateEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)"
-		       text="{dirLocalStateEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)" />
+		<entry source="{dirStateEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)"
+		       text="{dirStateEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)" />
 		<entry source="{endNanos} us, depth {depth}" text="{endNanos} us, 깊이 {depth}" />
 		<entry source="{errorCount} error(s), {warningCount} warning(s). Open Map Check from the status bar."
 		       text="오류 {errorCount}개, 경고 {warningCount}개가 있습니다. 상태줄에서 Map Check 를 여세요." />

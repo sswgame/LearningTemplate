@@ -29,7 +29,7 @@ namespace
 
 /**
  * @brief [MountedDiskDomainTest] 붙인 디스크 도메인에 id 로 쓰는 경로는 이미 있는 폴더의 디스크 표기를 쓰고, 없는 폴더부터는 id 의 표기를 쓴다
- * @details 소문자 id 를 그대로 이으면 대소문자를 구분하는 파일 시스템(Linux)에서 `Saved/Automation` 옆에 `saved/automation` 이 새로 생긴다. Windows 는 소문자로 이어도 같은 폴더다.
+ * @details 소문자 id 를 그대로 이으면 대소문자를 구분하는 파일 시스템(Linux)에서 `Output/Automation` 옆에 `output/automation` 이 새로 생긴다. Windows 는 소문자로 이어도 같은 폴더다.
  */
 SW_TEST_CASE( MountedDiskDomainTest, WritePathKeepsTheDiskSpellingOfExistingFolders )
 {
@@ -37,10 +37,10 @@ SW_TEST_CASE( MountedDiskDomainTest, WritePathKeepsTheDiskSpellingOfExistingFold
     const AssetPaths&                        paths     = engine::getSubsystem<AssetPaths>();
     const AbsolutePath                       directory = domain.getFolder();
     StringBuilder<constant::buffer::kMax512> automationFolder;
-    automationFolder.appendFormat( "%#/Saved/Automation", directory.str() );
+    automationFolder.appendFormat( "%#/Output/Automation", directory.str() );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( FileUtil::toDiskPath( automationFolder.view() ) ).has_value() );
     StringBuilder<constant::buffer::kMax512> diskFileBuilder;
-    diskFileBuilder.appendFormat( "%#/Saved/Automation/Out.txt", directory.str() );
+    diskFileBuilder.appendFormat( "%#/Output/Automation/Out.txt", directory.str() );
     const AbsolutePath diskFile = FileUtil::toDiskPath( diskFileBuilder.view() );
     const string       diskID   = ScopedScratchDomain::toID( diskFile ).str();
     SW_REQUIRE_TRUE( diskID.empty() == false );
@@ -51,14 +51,14 @@ SW_TEST_CASE( MountedDiskDomainTest, WritePathKeepsTheDiskSpellingOfExistingFold
     SW_REQUIRE_TRUE( writePath.has_value() );
     // 기대 경로는 대소문자를 구분하는 표기로 적는다 — isSameDiskPath 는 Linux 에서 정확히 같아야, Windows 에서는 같은 파일이면 참이다.
     StringBuilder<constant::buffer::kMax512> expectedWritePath;
-    expectedWritePath.appendFormat( "%#/Saved/Automation/out.txt", directory.str() );
+    expectedWritePath.appendFormat( "%#/Output/Automation/out.txt", directory.str() );
     SW_EXPECT_TRUE( PathText::isSameDiskPath( expectedWritePath.view(), writePath->str() ) );
 
     // 없는 폴더부터는 id 의 표기를 쓴다 — 에셋 id 는 소문자로 접히므로(`normalizeAssetID`) 새 성분은 소문자다. Windows 는 대소문자를 가리지 않아 같은 폴더다.
-    const optional<DiskPath> freshPath = paths.toDiskPath( ScopedScratchDomain::makeID( "Saved/Fresh/Deep/New.txt" ).str() );
+    const optional<DiskPath> freshPath = paths.toDiskPath( ScopedScratchDomain::makeID( "Output/Fresh/Deep/New.txt" ).str() );
     SW_REQUIRE_TRUE( freshPath.has_value() );
     StringBuilder<constant::buffer::kMax512> expectedFreshPath;
-    expectedFreshPath.appendFormat( "%#/Saved/fresh/deep/new.txt", directory.str() );
+    expectedFreshPath.appendFormat( "%#/Output/fresh/deep/new.txt", directory.str() );
     SW_EXPECT_TRUE( PathText::isSameDiskPath( expectedFreshPath.view(), freshPath->str() ) );
 
     // 쓴 뒤에는 같은 id 를 대소문자만 다르게 물어도 같은 파일이다(둘째 쓰기가 옆 폴더를 만들지 않는다).

@@ -58,7 +58,7 @@ SW_TEST_CASE( GitChangeCommandsTest, RejectsUnknownStatusPairs )
 SW_TEST_CASE( GitChangeCommandsTest, SkipsWarningLinesAmongStatusLines )
 {
     vector<SourceControlChange> listChange;
-    const vector<string>        listLine = { "warning: could not open directory 'Saved/locked/': Permission denied", " M ok.txt", "hint: use --no-optional-locks", "?? new.txt" };
+    const vector<string>        listLine = { "warning: could not open directory 'locked/': Permission denied", " M ok.txt", "hint: use --no-optional-locks", "?? new.txt" };
     SW_REQUIRE_TRUE( GitChangeCommands::parseStatusOutput( listLine, listChange ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listChange.size() );
     SW_EXPECT_EQUAL( string( "ok.txt" ), listChange[0]._path );

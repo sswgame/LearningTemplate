@@ -45,7 +45,7 @@ namespace sw
         static constexpr MemoryTag kMemoryTag = MemoryTag::EngineMisc;
         /**
          * @brief 기본 출력 장치(콘솔 · 파일)를 하나씩 답니다. 전역 칸 등록은 장치를 연 뒤(`initialize`)에 한다.
-         * @param fixedLogFilePath 파일 장치가 쓸 파일 하나(`-log-file`). 비면 `Saved/Logs` 에 날짜 · 세션 이름으로 쓴다(`FileLogOutput`).
+         * @param fixedLogFilePath 파일 장치가 쓸 파일 하나(`-log-file`). 비면 `Logs` 에 날짜 · 세션 이름으로 쓴다(`FileLogOutput`).
          */
         explicit AsyncLogBackend( AbsolutePath fixedLogFilePath = {} );
         /** @brief 전역 백엔드가 자신이면 등록을 해제합니다. 출력 장치를 닫는 일은 shutdown 이 합니다. */

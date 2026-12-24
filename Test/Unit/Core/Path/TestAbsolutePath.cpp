@@ -15,7 +15,7 @@ using namespace sw;
 SW_TEST_CASE( AbsolutePathTest, RejectsRelativeAndHalfAbsolute )
 {
     SW_EXPECT_FALSE( AbsolutePath::isStrictAbsolute( "" ) );
-    SW_EXPECT_FALSE( AbsolutePath::isStrictAbsolute( "Saved/x" ) );
+    SW_EXPECT_FALSE( AbsolutePath::isStrictAbsolute( "x" ) );
     SW_EXPECT_FALSE( AbsolutePath::isStrictAbsolute( "./x" ) );
     SW_EXPECT_FALSE( AbsolutePath::isStrictAbsolute( "C:foo" ) );
     SW_EXPECT_FALSE( AbsolutePath::tryMake( "x/y" ).has_value() );

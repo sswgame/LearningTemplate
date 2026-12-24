@@ -55,7 +55,7 @@ namespace sw
 #endif
             }
 
-            /** @brief OS 사용자 폴더를 모를 때 멈춥니다 - 작업 폴더의 `Saved` 로 대신하면(옛 폴백) 세이브 · 설정이 띄운 자리마다 갈렸다. */
+            /** @brief OS 사용자 폴더를 모를 때 멈춥니다 - 작업 폴더로 대신하면(옛 폴백) 세이브 · 설정이 띄운 자리마다 갈렸다. */
             [[noreturn]] static void failUnknownUserFolder()
             {
                 reportFatalError( "The user data folder is unknown (no LOCALAPPDATA / XDG_*_HOME / HOME) - set %# to choose it", kUserDataRootVariable );

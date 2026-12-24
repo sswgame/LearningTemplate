@@ -976,13 +976,13 @@ SW_TEST_CASE( CommandLineTest, UsageTextBeforeInitializeHasNoArgumentLines )
 }
 
 /**
- * @brief [CommandLineTest] 출력 인자에 이름만 주면 `Saved/<폴더>` 아래이고, 폴더가 든 경로와 입력 인자는 기동 폴더 기준이다
- * @details 변이: 이름만 받은 값을 기동 폴더에 풀면 첫 단언, 폴더가 든 값까지 `Saved` 로 보내면 둘째, 입력 인자를 보내면 셋째가 진다.
+ * @brief [CommandLineTest] 출력 인자에 이름만 주면 `<폴더>` 아래이고, 폴더가 든 경로와 입력 인자는 기동 폴더 기준이다
+ * @details 변이: 이름만 받은 값을 기동 폴더에 풀면 첫 단언, 폴더가 든 값까지 산출물 폴더로 보내면 둘째, 입력 인자를 보내면 셋째가 진다.
  */
 SW_TEST_CASE( CommandLineTest, BareOutputNameGoesUnderSaved )
 {
     const sw::AbsolutePath base  = sw::test::makeScratchPath( "cwd" );
-    const sw::AbsolutePath saved = sw::test::makeScratchPath( "Saved" );
+    const sw::AbsolutePath saved = sw::test::makeScratchPath( "Output" );
 
     sw::CommandLine commandManager;
     commandManager.addArgument( { "out-bare" }, sw::CommandLineDiskPath::makeOutput( "Logs" ) );

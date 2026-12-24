@@ -222,7 +222,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 상대 경로면 시나리오 산출물 폴더(`Saved/Automation/<이름>/`) 아래에 둡니다. 스크린샷과 같은 위치입니다. */
+            /** @brief 상대 경로면 시나리오 산출물 폴더(`Automation/<이름>/`) 아래에 둡니다. 스크린샷과 같은 위치입니다. */
             static bool runLayoutDump( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 const string       file = step.readValidatedProperties<AutomationFileStepParams>()._file;

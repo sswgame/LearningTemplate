@@ -246,7 +246,7 @@ namespace sw
         PROPERTY()
         bool _bJSONLogs{ false };
         /**
-         * @brief 틱 본문이 이 시간(밀리초)을 넘으면 프레임 이력(`ServerFrameHistory`)을 `Saved/ServerReports/` 에 덤프합니다(서버 운영 O1). 0 이면 끔.
+         * @brief 틱 본문이 이 시간(밀리초)을 넘으면 프레임 이력(`ServerFrameHistory`)을 `ServerReports/` 에 덤프합니다(서버 운영 O1). 0 이면 끔.
          * @details 덤프는 틱 사이에 최소 10 초 간격을 두며 최근 `_frameHistoryTicks` 틱의 시간 · 접속 수 · 메시지 바이트가 든다. Dev 의 `-gv_traceSlowTickMs`(프로파일러 캡처)와는 따로다.
          */
         PROPERTY( Min = 0, Max = 60000, Units = ms )
@@ -255,7 +255,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 36000 )
         int32 _frameHistoryTicks{ 600 };
         /**
-         * @brief 크래시 보고 묶음(`Saved/CrashReports`)을 보낼지입니다(서버 운영 O1): `local` 기계 안에만(기본), `send` 묶자마자 보낼 줄에 세웁니다.
+         * @brief 크래시 보고 묶음(`Crashes`)을 보낼지입니다(서버 운영 O1): `local` 기계 안에만(기본), `send` 묶자마자 보낼 줄에 세웁니다.
          * @details 서버에는 "보낼까요?" 를 물을 사람이 없어 `ask` 는 받지 않는다(기동 오류). 모르는 값도 오류다 — 보내지 않는 쪽으로 조용히 바꾸지 않는다.
          *          언리얼 서버의 `-NoCrashReport` · 유니티 Cloud Diagnostics 의 서버 켜기 칸과 같은 자리이며 기본은 끔이다(운영자가 동의한 서버만 보낸다).
          */
@@ -275,7 +275,7 @@ namespace sw
         ServerAdminPolicy _admin{};
         /**
          * @brief 서비스 TLS 1.3 인증서(PEM, 체인 포함) 경로입니다 — 네트워크 보안 제공자의 서버 TLS 문맥에 그대로 넘깁니다.
-         * @details 둘 다 비면 Dev 에서만 `build/DerivedData/Certificates/` 의 개발용 자체 서명 인증서, Shipping 은 서비스 포트를 열 때 오류입니다.
+         * @details 둘 다 비면 Dev 에서만 `build/Cache/Certificates/` 의 개발용 자체 서명 인증서, Shipping 은 서비스 포트를 열 때 오류입니다.
          *          상대 경로는 이 설정 파일이 아니라 프로젝트 루트 기준(ConfigSubsystem 와 같다)입니다.
          */
         PROPERTY()

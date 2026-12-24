@@ -42,7 +42,7 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
     // 항목 표는 이름 → 값 구조체 본문이다(래핑 없음).
     sw::string json = "{ ";
     json += kPolicyJSON;
-    json += R"(, "_mapStore": { "accounts": { "_driver": "sqlite", "_connection": "Saved/accounts.db" } },
+    json += R"(, "_mapStore": { "accounts": { "_driver": "sqlite", "_connection": "accounts.db" } },
                  "_mapCache": { "presence": { "_driver": "resp", "_endpoint": "127.0.0.1:6379", "_secretEnvironment": "SW_CACHE_AUTH" } } })";
     sw::ConfigSubsystem manager;
     SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<sw::ServerConfig>( json, "inline" ) );

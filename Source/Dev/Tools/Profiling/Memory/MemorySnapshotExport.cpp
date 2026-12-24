@@ -214,7 +214,7 @@ namespace sw
     AbsolutePath MemorySnapshotExport::getDefaultRoot( const MemorySnapshotPolicy& policy )
     {
         const ProcessRoots& roots = ProcessRoots::get();
-        return ( roots._bRunFromParent == 1 ? roots._run : roots._saved ).join( policy._exportFolder );
+        return ( roots._bRunFromParent == 1 ? roots._run : roots._output ).join( policy._exportFolder );
     }
 
     AbsolutePath MemorySnapshotExport::reserveFolder( const AbsolutePath& root )

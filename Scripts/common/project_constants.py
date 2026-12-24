@@ -23,21 +23,23 @@ FILE_SEARCH_PATHS_DEFAULTS = "SearchPaths.defaults.json"
 FILE_RUNTIME_ENGINE_CONFIG = "Config/Engine/EngineConfig.json"
 # 렌더 품질 단계 표 — 단계 이름마다 `EngineConfig._render` 의 덮어쓰기(바탕 → 플랫폼 → 단계 순으로 합친다, `RenderQualityOverride`). 정적 구성은 configure 가 굽는다.
 FILE_RUNTIME_RENDER_QUALITY = "Config/Engine/RenderQuality.json"
-# 빌드 구성(Debug · Release)이 함께 쓰는 폴더 둘 — 엔진 `ProcessRoots::_derivedData` · `_localState`. 소스 트리에서는 빌드 폴더(`DIR_BUILD`, 프리셋 `binaryDir`
+# 빌드 구성(Debug · Release)이 함께 쓰는 폴더 둘 — 엔진 `ProcessRoots::_cache` · `_state`. 소스 트리에서는 빌드 폴더(`DIR_BUILD`, 프리셋 `binaryDir`
 # 의 뿌리) 아래라 `.gitignore` 의 빌드 폴더 줄이 함께 가린다. 배포본은 사용자 데이터 폴더 아래 같은 폴더 이름(`*_NAME`)이다.
-# 그래서 빌드를 새로 지을 때는 `build/` 를 통째로 지우지 말고 프리셋 폴더(`build/<프리셋>`)만 지운다 — `build/LocalState` 는 지우면 잃는다.
-# `Saved` 는 실행 산출물(`<Bin>/Saved`, `ProcessRoots::_saved`)만 뜻한다. 프로젝트 루트에는 `Saved` 를 두지 않는다(언리얼 Saved · DerivedDataCache 분리, 유니티 Library · UserSettings 분리).
+# 그래서 빌드를 새로 지을 때는 `build/` 를 통째로 지우지 말고 프리셋 폴더(`build/<프리셋>`)만 지운다 — `build/State` 는 지우면 잃는다.
+# 실행 산출물(`ProcessRoots::_output` — 개발은 `<Bin>`, 배포본은 사용자 데이터 폴더)은 종류별 폴더(Logs · Crashes · Screenshots · BugReports · Automation …)에 둔다. 그 이름은 언리얼 `Saved/` 아래 이름을 따르고
+# 엔진만 쓰는 것은 `Core/Base/Constants.h` 가, 스크립트도 쓰는 것은 여기가 정본이다.
 # 파생물: 지워도 다시 만들어진다(DDC · 쿠킹 기록 · 스캔 캐시 · 파이프라인 캐시 · 개발 인증서 · 린트 · tidy · 셰이더 구문 · 바이트코드 캐시 · 패키지 산출). 정리는 `clean-dev-caches`.
+DIR_AUTOMATION = "Automation"                                    # 자동화 실행 산출물(`<Bin>/Automation`)
 DIR_BUILD = "build"
 DIR_BUILD_ENV = DIR_BUILD + "/Environment"                     # configure 가 만드는 기계별 환경 파일
-DIR_DERIVED_DATA_NAME = "DerivedData"                          # 폴더 이름
-DIR_DERIVED_DATA = DIR_BUILD + "/" + DIR_DERIVED_DATA_NAME     # 소스 트리(프로젝트 루트 기준)
+DIR_CACHE_NAME = "Cache"                                       # 폴더 이름
+DIR_CACHE = DIR_BUILD + "/" + DIR_CACHE_NAME                   # 소스 트리(프로젝트 루트 기준)
 # 프로젝트 상태: 지우면 잃는다(에디터 상태 · 파일 세션 복구 기록 · 받은 원본 저장소 · 검증 이력). 에디터 상태는 도킹 · 레이아웃 · 캔버스 · 테마 · gv 프리셋이고 사람이 쓰는 설정(Config/)과 나눈다.
-DIR_LOCAL_STATE_NAME = "LocalState"
-DIR_LOCAL_STATE = DIR_BUILD + "/" + DIR_LOCAL_STATE_NAME
+DIR_STATE_NAME = "State"
+DIR_STATE = DIR_BUILD + "/" + DIR_STATE_NAME
 # 에디터가 쓰는 상태 폴더(프로젝트 루트 기준). 에디터는 소스 트리에서만 돈다.
 DIR_EDITOR_STATE = "Editor"
-DIR_LOCAL_STATE_EDITOR = DIR_LOCAL_STATE + "/" + DIR_EDITOR_STATE
+DIR_STATE_EDITOR = DIR_STATE + "/" + DIR_EDITOR_STATE
 # 게임 프리셋 폴더: 게임마다 `<게임>.json` 하나(팩 루트, 시작 씬은 팩의 gamesettings). 실행은 구운 게임 이름(`config::kGameName`)의 것을 쓴다.
 DIR_RUNTIME_GAME_PRESET = "Config/Game"
 # 하나뿐인 게임의 이름(Source/Game/Samples · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).
@@ -96,7 +98,7 @@ FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
 # 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/asset_reference_field_list.py 가 모은다
 FILE_ASSET_REFERENCE_FIELD_LIST = "AssetReferenceFields.list"
 # 그 목록을 주인별로 모은 경로 칸 표. 빌드가 만드는 생성물이라 커밋하지 않고, 구성들이 함께 쓰는 파생물 폴더에 둔다(워크트리는 메인 폴더 빌드의 것을 읽는다).
-FILE_ASSET_REFERENCE_FIELD_TABLE = DIR_DERIVED_DATA + "/AssetReferenceFields.generated.json"
+FILE_ASSET_REFERENCE_FIELD_TABLE = DIR_CACHE + "/AssetReferenceFields.generated.json"
 # 리플렉션 생성 계약: 파서(`sw::config`) · CMake(`SW_*`)가 이 표 하나를 쓴다(JSON `emit` · 파서 기본값 · CMake 글자에 나눠 두지 않는다).
 # 자리 표시자는 "스탬프 없음" 하나로 알아본다 — CMake 가 자리 표시자를 심을 때 스탬프(`<.gen.cpp><kExtReflectionManifest>`)를 지운다.
 EXT_REFLECTION_GEN_CPP = ".gen.cpp"

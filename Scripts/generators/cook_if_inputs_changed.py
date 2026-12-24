@@ -37,7 +37,7 @@ def is_cooker_binary(name: str) -> bool:
 
 def compute_inputs_digest(list_path: Sequence[Path], list_flat: Sequence[Path] = ()) -> str:
     """
-    경로들(폴더면 그 아래 모든 파일)과 바로 아래 파일만 볼 폴더들(`list_flat` — 실행 파일 폴더: 그 아래 `Saved/` 같은 실행 산출물 20 만 개를 훑지 않는다)의
+    경로들(폴더면 그 아래 모든 파일)과 바로 아래 파일만 볼 폴더들(`list_flat` — 실행 파일 폴더: 그 아래 실행 산출물 폴더의 20 만 개를 훑지 않는다)의
     (경로, 크기, 수정 시각) 목록 지문. 없는 경로도 '없음' 으로 들어간다(생기면 바뀐다).
     """
     digest = hashlib.sha256()

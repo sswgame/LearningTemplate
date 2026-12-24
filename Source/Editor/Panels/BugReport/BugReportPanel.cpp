@@ -1,6 +1,6 @@
 /**
  * @file BugReportPanel.cpp
- * @brief 버그 리포트 창입니다. 메모를 붙여 지금 상태를 `Saved/BugReports/<시각>/` 에 모으고, 지난 폴더를 열거나 경로를 복사하거나 그 위치로 돌아갑니다(언리얼 BugReport).
+ * @brief 버그 리포트 창입니다. 메모를 붙여 지금 상태를 `BugReports/<시각>/` 에 모으고, 지난 폴더를 열거나 경로를 복사하거나 그 위치로 돌아갑니다(언리얼 BugReport).
  * @details 모으기는 커맨드 `help.reportBug` 와 같은 `BugReport::makeInputs` → `BugReport::capture` 이고, 이 창은 메모 칸과 지난 폴더 목록만 더합니다.
  *          줄은 `BugReportViewModel::gather` 가 모으고 명령도 그쪽이 받는다. 이 패널은 메모 편집 버퍼 · 그리기 · 경로 복사만 한다(MVVM 계약).
  */

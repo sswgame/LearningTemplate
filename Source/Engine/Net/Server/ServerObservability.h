@@ -78,7 +78,7 @@ namespace sw
         static uint32 writeFrameCrashTail( void* pUser, utf8* pOutText, uint32 capacity );
         /** @brief 초마다 부릅니다 — 틱 사용률 지표 · 경고(O5)를 갱신합니다. */
         void updateLoad( MonotonicNanoseconds now );
-        /** @brief 프레임 이력과 메시지 종류별 누적 셈을 `Saved/ServerReports/frames_<세션>_<틱>_<까닭>.txt` 로 씁니다. 이력이 비었거나 폴더를 만들 수 없으면 경고만 남깁니다. */
+        /** @brief 프레임 이력과 메시지 종류별 누적 셈을 `ServerReports/frames_<세션>_<틱>_<까닭>.txt` 로 씁니다. 이력이 비었거나 폴더를 만들 수 없으면 경고만 남깁니다. */
         void dumpFrameHistory( const utf8* pReason, uint64 tickCount );
 
     private:

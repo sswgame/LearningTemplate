@@ -31,7 +31,7 @@ namespace sw
      * @details 기본은 거짓 — 자동화가 사람의 세이브 · 장치 키 · 에디터 상태를 바꾸거나 다른 실행과 한 폴더를 다투지 않게 한다(`AutomationUserDataRoot`). 일부러 실제 세이브로 재현할 때만 켠다.
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_automationAllowOutsideUserData, false,
-                             "자동화 실행이 자동화 폴더(Saved/Automation) 밖의 사용자 데이터 폴더와 사람의 상태 폴더를 쓰게 둡니다 (사람의 실제 세이브로 재현할 때만)" );
+                             "자동화 실행이 자동화 폴더(Automation) 밖의 사용자 데이터 폴더와 사람의 상태 폴더를 쓰게 둡니다 (사람의 실제 세이브로 재현할 때만)" );
 
     namespace
     {
@@ -83,7 +83,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( userDataIsolated, "UserData.Isolated", "1 while the user data root (SW_USER_DATA_ROOT) is under Saved/Automation - saves cannot touch the person's folder",
+    SW_AUTOMATION_WATCH( userDataIsolated, "UserData.Isolated", "1 while the user data root (SW_USER_DATA_ROOT) is under Automation - saves cannot touch the person's folder",
                          &AutomationUserDataRootInternal::readIsolated, Simulation );
     // 활동 수 없음: 바뀜은 OS 폴더 도장(항목 수 · 마지막 쓰기 시각)이 한 번 달라지는 사건이라 그 앞에 셀 중간 진척이 없다 — 시한만 본다.
     SW_AUTOMATION_WALL_WATCH( userDataPlatformFolderChanged, "UserData.PlatformFolderChanged",
@@ -92,7 +92,7 @@ namespace sw
 
     AbsolutePath AutomationUserDataRoot::getBaseFolder()
     {
-        return ProcessRoots::get()._saved.join( "Automation" );
+        return ProcessRoots::get()._output.join( config::kDirAutomation );
     }
 
     AbsolutePath AutomationUserDataRoot::makeRunUserDataRoot( const AbsolutePath& runRoot )
@@ -118,13 +118,13 @@ namespace sw
             bUnder                                 = target.has_value() && target->isUnder( *basePath, RootInclusion::ExcludeRoot );
         }
         if ( bUnder == false )
-            return unexpected( Error{ ErrorKind::Unsupported, "an automated run keeps user data under Saved/Automation (pass -gv_automationAllowOutsideUserData=true to use another folder on purpose)", root } );
+            return unexpected( Error{ ErrorKind::Unsupported, "an automated run keeps user data under Automation (pass -gv_automationAllowOutsideUserData=true to use another folder on purpose)", root } );
         return {};
     }
 
     vector<string> AutomationUserDataRoot::makePersonFolders()
     {
-        vector<string> listFolder{ ProcessRoots::get()._localState.join( config::kDirEditorState ).str() };
+        vector<string> listFolder{ ProcessRoots::get()._state.join( config::kDirEditorState ).str() };
         // 게임마다 폴더의 부모(`SWEngine` · `swengine`) — 모든 게임의 사람 세이브 · 설정이다. 모르면(샌드박스) 그 칸이 없다.
         const string listGameFolder[] = { UserDataPath::findPlatformDataFolder( "" ).str(), UserDataPath::findPlatformConfigFolder( "" ).str() };
         for ( const string& gameFolder : listGameFolder )
@@ -188,7 +188,7 @@ namespace sw
         }
         if ( bAllowOutside )
             return string{}; // 사람이 고른 OS 사용자 폴더 그대로
-        // 실행 뿌리는 실행마다 새 폴더다 — 옛 실행의 세이브가 없어 비울 것도, 거둘 형제도 없다(거두기는 `SavedCleanup`).
+        // 실행 뿌리는 실행마다 새 폴더다 — 옛 실행의 세이브가 없어 비울 것도, 거둘 형제도 없다(거두기는 `OutputCleanup`).
         root                                   = makeRunUserDataRoot( ProcessRoots::get()._run ).str();
         expected<void> validateUnderBaseResult = validateUnderBase( root, getBaseFolder().str() );
         if ( validateUnderBaseResult.has_value() == false )

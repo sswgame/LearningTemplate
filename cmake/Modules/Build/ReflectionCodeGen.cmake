@@ -613,7 +613,7 @@ endfunction()
 
 # ------------------------------------------------------------------------------
 # 4) sw_add_asset_reference_field_list — 파서가 쓴 경로 칸 목록을 경로 칸 표(`SW_FILE_ASSET_REFERENCE_FIELD_TABLE`)로 모은다
-# 표는 생성물이라 커밋하지 않는다. 구성들이 함께 쓰는 build/DerivedData 에 두고 빌드가 주인(이 구성이 짓는 대상)의 줄만 갈아 끼운다. 커밋 전 린트와 `move-asset` 은 마지막 빌드의 표를 읽는다.
+# 표는 생성물이라 커밋하지 않는다. 구성들이 함께 쓰는 build/Cache 에 두고 빌드가 주인(이 구성이 짓는 대상)의 줄만 갈아 끼운다. 커밋 전 린트와 `move-asset` 은 마지막 빌드의 표를 읽는다.
 # 낡음은 `App --check-asset-refs`(ToolCheckAssetRefs)가 리플렉션과 표를 대조해 잡는다.
 # ------------------------------------------------------------------------------
 function(sw_add_asset_reference_field_list)

@@ -16,6 +16,8 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
 
+#include "sw/config/ConfigConstants.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -23,13 +25,13 @@ namespace sw
     // 시나리오를 띄우는 쪽과 실행기가 나누는 글의 정본이다. 명령줄 철자(`-scenario` · `-unattended` …)는
     // 층마다의 인자 표(`Core/CommandLine/ArgumentList.xxx` · `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx`)가 정본이다.
     /** @brief 자동화 산출물(시나리오 보고 · 로그 · 사진 · 녹화)을 쓰는 폴더이며 작업 폴더 기준입니다(손 실행과 CTest 모두 `Bin`). 시나리오의 산출물은 그 아래 `<시나리오 name>/<프로세스>/` 에 쌓인다 — 병렬 실행이 겹치지 않는다. */
-    inline constexpr const utf8* kAutomationOutputFolder = "Saved/Automation";
+    inline constexpr const utf8* kAutomationOutputFolder = config::kDirAutomation;
     /** @brief `kAutomationOutputFolder` 의 절대 경로입니다(`ProcessRoots` 의 실행 산출물 루트 기준 - 작업 폴더를 보지 않는다). 디스크에 쓰는 경로는 이것에서 만든다 — 상대 경로는 에셋 id 입구에서 id 로 읽힌다. */
     SW_DEV_ENGINE_API AbsolutePath makeAutomationOutputFolderPath();
     /**
-     * @brief 단계 값 안에서 이 실행의 산출물 폴더(`Saved/Automation/<시나리오>/<프로세스>`)를 가리키는 자리 표시입니다(`{out}/temp.animgraph.xml`).
+     * @brief 단계 값 안에서 이 실행의 산출물 폴더(`Automation/<시나리오>/<프로세스>`)를 가리키는 자리 표시입니다(`{out}/temp.animgraph.xml`).
      * @details 실행기가 시작할 때 펼친다(`AutomationScenario::setOutputFolder`). 산출물 폴더를 글로 적으면 프로세스 꼬리가 빠져 나란히 도는 실행(백엔드 넷)이
-     *          같은 파일을 덮어썼다 — 읽기(`parse`)가 단계 값 안의 `Saved/Automation/` 직접 표기를 오류로 만든다.
+     *          같은 파일을 덮어썼다 — 읽기(`parse`)가 단계 값 안의 `Automation/` 직접 표기를 오류로 만든다.
      */
     inline constexpr const utf8* kAutomationOutputToken = "{out}";
     /**

@@ -612,7 +612,7 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::applySavedAsset( string_view assetID )
     {
-        // 문서 경로는 에셋 id 이거나 디스크 절대 경로(시나리오의 `Saved/Automation/` 임시 문서)다 — 디스크 경로를 에셋 id 변환에 넘기면 오류(`AssetPaths.WriteNotAssetID`)다.
+        // 문서 경로는 에셋 id 이거나 디스크 절대 경로(시나리오의 `Automation/` 임시 문서)다 — 디스크 경로를 에셋 id 변환에 넘기면 오류(`AssetPaths.WriteNotAssetID`)다.
         if ( AbsolutePath::isStrictAbsolute( assetID ) )
         {
             (void)reloadChangedAsset( AssetID{ assetID } );
@@ -622,7 +622,7 @@ namespace sw::editor
         const string             relativePath = diskPath.has_value() ? AssetHotReloadSubsystemInternal::makeTreePath( diskPath->str() ) : string{};
         if ( relativePath.empty() )
         {
-            // 트리(콘텐츠 루트 · 작업 도메인 · 원본 도메인) 밖(시나리오의 `Saved/Automation/` 임시 문서 · 그 밖의 붙인 디스크 도메인)은 감시도 색인도 없다 — 그 캐시만 다시 읽는다(예전 패널의 저장 뒤 리로드와 같다).
+            // 트리(콘텐츠 루트 · 작업 도메인 · 원본 도메인) 밖(시나리오의 `Automation/` 임시 문서 · 그 밖의 붙인 디스크 도메인)은 감시도 색인도 없다 — 그 캐시만 다시 읽는다(예전 패널의 저장 뒤 리로드와 같다).
             (void)reloadChangedAsset( AssetID{ assetID } );
             return;
         }

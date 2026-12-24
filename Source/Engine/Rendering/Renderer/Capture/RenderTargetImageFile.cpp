@@ -137,7 +137,7 @@ namespace sw
         localTime.writeFileNameText( arrFileName );
         StringBuilder<constant::buffer::kMax32> fileName;
         fileName.appendFormat( "%#.png", arrFileName );
-        return ProcessRoots::get()._saved.join( kScreenshotFolderName ).join( fileName.view() );
+        return ProcessRoots::get()._output.join( constant::path::kScreenshotsFolder ).join( fileName.view() );
     }
 
     AbsolutePath RenderTargetImageFile::reserveScreenshotPath()

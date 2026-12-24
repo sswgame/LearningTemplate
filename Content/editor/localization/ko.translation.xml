@@ -66,9 +66,9 @@
 		<entry key="Capture the selected (or every) reflection probe of the active scene on the GPU"
 		       text="활성 씬의 선택한(없으면 모든) 반사 프로브를 GPU 로 찍습니다"
 		       sourceHash="0c3a29da1f88a199" />
-		<entry key="Captures the next frame with RenderDoc (Saved/RenderDoc/)"
-		       text="다음 프레임을 RenderDoc 으로 캡처합니다(Saved/RenderDoc/)"
-		       sourceHash="f05f55ac2c884917" />
+		<entry key="Captures the next frame with RenderDoc (RenderDoc/)"
+		       text="다음 프레임을 RenderDoc 으로 캡처합니다(RenderDoc/)"
+		       sourceHash="310825bb5cab8fc7" />
 		<entry key="Captures the selected (or every) reflection probe on the GPU (.reflprobe next to the scene)"
 		       text="선택한(없으면 모든) 반사 프로브를 GPU 로 찍어 굽습니다(씬 옆 .reflprobe)"
 		       sourceHash="d501e3c769a8b3f1" />
@@ -81,9 +81,9 @@
 		       text="저장하지 않은 변경을 확인한 뒤 에디터를 닫습니다"
 		       sourceHash="c23aff8452f3047d" />
 		<entry key="Collect a bug report folder" text="버그 보고 폴더를 모읍니다" sourceHash="a07679db97fe23f6" />
-		<entry key="Collects a screenshot, logs, a scene copy, the camera spot and a repro command into Saved/BugReports/&lt;time>/ (bugreport.goto returns to that spot)"
-		       text="스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 Saved/BugReports/&lt;시각>/ 에 모읍니다(bugreport.goto 로 그 자리에 돌아간다)"
-		       sourceHash="cc8dfe5714f42e2c" />
+		<entry key="Collects a screenshot, logs, a scene copy, the camera spot and a repro command into BugReports/&lt;time>/ (bugreport.goto returns to that spot)"
+		       text="스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 BugReports/&lt;시각>/ 에 모읍니다(bugreport.goto 로 그 자리에 돌아간다)"
+		       sourceHash="c0196f4eec426ffc" />
 		<entry key="Collision Responses" text="충돌 응답" sourceHash="07cca4469480189f" />
 		<entry key="Command Palette" text="명령 팔레트" sourceHash="d2a0b848a15db111" />
 		<entry key="Command Palette..." text="명령 팔레트..." sourceHash="934d21eeab8a32d5" />
@@ -484,8 +484,8 @@
 		       sourceHash="51a7ab368734cf53" />
 		<entry key="EdCommon.RecentDocuments" text="최근에 연 문서" sourceHash="0bcb69880f1d1e0d" />
 		<entry key="EdCommon.RenderDocCapture"
-		       text="다음 프레임을 RenderDoc 으로 캡처합니다 (Saved/RenderDoc/, Ctrl+F12)"
-		       sourceHash="82df3d35b81e6e4b" />
+		       text="다음 프레임을 RenderDoc 으로 캡처합니다 (RenderDoc/, Ctrl+F12)"
+		       sourceHash="697a30e67a917fdf" />
 		<entry key="EdCommon.RenderDocUnavailable"
 		       text="RenderDoc 이 이 프로세스에 붙어 있지 않습니다. -renderdoc 으로 시작하거나 RenderDoc 에서 실행하십시오."
 		       sourceHash="979d523dfdc7f061" />
@@ -500,8 +500,8 @@
 		       text="{path} 가 이미 있습니다. 편집하려면 그 파일을 열고, 아니면 새 경로에 저장하세요"
 		       sourceHash="78b1a9160cf7bffb" />
 		<entry key="EdCommon.SaveLayout"
-		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (build/LocalState/Editor/Layouts, 영숫자 · 공백 · _ · -)"
-		       sourceHash="3558564bce1d630f" />
+		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (build/State/Editor/Layouts, 영숫자 · 공백 · _ · -)"
+		       sourceHash="6426de0ba66fe13a" />
 		<entry key="EdCommon.SaveRefusedTitle" text="저장 거절" sourceHash="e7a38c133e13c130" />
 		<entry key="EdCommon.ScaleSnap"
 		       text="크기 스냅: 크기가 오른쪽 값 단위로 바뀝니다."
@@ -789,8 +789,8 @@
 		       sourceHash="7d2a8ebe9d054944" />
 		<entry key="EdFormat.SelectedObject" text="선택한 오브젝트: {name}" sourceHash="bad78023c3a91cc8" />
 		<entry key="EdFormat.SeparateFromAnimationGraph"
-		       text="{dirLocalStateEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)"
-		       sourceHash="23f69ebd52dbbfa5" />
+		       text="{dirStateEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)"
+		       sourceHash="9e040adb13bd4a5c" />
 		<entry key="EdFormat.SessionServerDebugChannel"
 		       text="세션 서버 디버그 채널 127.0.0.1:{debugChannelPort}"
 		       sourceHash="bf9747278a303b84" />
@@ -1195,8 +1195,8 @@
 		       text="{file} 를 읽었습니다(스레드 {threadCount} 개, 스코프 {scopeCount} 개)"
 		       sourceHash="4594a34cea710d89" />
 		<entry key="EdStatus.TraceNotFound"
-		       text="Saved/Traces 에 트레이스가 없습니다 — 먼저 Save Trace 를 누르세요"
-		       sourceHash="b3a9373be026d156" />
+		       text="Traces 에 트레이스가 없습니다 — 먼저 Save Trace 를 누르세요"
+		       sourceHash="10a9db72fd63139e" />
 		<entry key="EdStatus.VFXAttachFailed"
 		       text="효과를 타깃에 붙이지 못했습니다"
 		       sourceHash="2ad1d7037daf68d9" />
@@ -2014,8 +2014,8 @@
 		       text="가장 새 사본을 저장하지 않은 씬으로 엽니다. 남기려면 저장하세요"
 		       sourceHash="dbe504d004f8aa66" />
 		<entry key="EditorBugReport.Capture"
-		       text="스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 위 메모와 함께 Saved/BugReports/&lt;시각>/ 에 모읍니다"
-		       sourceHash="e37d757ff11c6fb3" />
+		       text="스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 위 메모와 함께 BugReports/&lt;시각>/ 에 모읍니다"
+		       sourceHash="7cecfc78a8869a03" />
 		<entry key="EditorBugReport.CopyPath"
 		       text="폴더의 절대 경로를 복사합니다"
 		       sourceHash="75494fc09911e89f" />
@@ -2023,8 +2023,8 @@
 		       text="그 씬을 열고 카메라를 저장한 자리로 옮깁니다(bugreport.goto)"
 		       sourceHash="91e678883a053d56" />
 		<entry key="EditorBugReport.NoReports"
-		       text="아직 버그 리포트가 없습니다. Collect Now 가 Saved/BugReports 아래에 하나 모읍니다."
-		       sourceHash="9cb1e17831e772a6" />
+		       text="아직 버그 리포트가 없습니다. Collect Now 가 BugReports 아래에 하나 모읍니다."
+		       sourceHash="ae55d2de98d3f212" />
 		<entry key="EditorBugReport.NoteHint"
 		       text="붙일 메모(무엇을 했고 무엇이 잘못됐는지)"
 		       sourceHash="3915bb5df4e885fe" />
@@ -2761,8 +2761,8 @@
 		<entry key="EditorMemory.ExportSnapshot" text="스냅숏을 CSV 로 내보내기" sourceHash="b5b4124630b34f5f" />
 		<entry key="EditorMemory.ExportTable" text="표를 CSV 로 내보내기" sourceHash="bacb846adb64c6dd" />
 		<entry key="EditorMemory.ExportTip"
-		       text="CSV 파일(UTF-8, Excel 에서 열린다)을 Saved/MemorySnapshots/&lt;시각>/ 아래에 씁니다"
-		       sourceHash="1065453344492362" />
+		       text="CSV 파일(UTF-8, Excel 에서 열린다)을 MemorySnapshots/&lt;시각>/ 아래에 씁니다"
+		       sourceHash="c3104af6ffa7fa8e" />
 		<entry key="EditorMemory.ExportedStatus"
 		       text="파일 {fileCount} 개를 {folder} 에 내보냈습니다"
 		       sourceHash="74c94f566e4a89ca" />
@@ -2855,8 +2855,8 @@
 		       text="고른 Net Mode 로 서버와 클라이언트를 시작합니다"
 		       sourceHash="6a5be5838aced527" />
 		<entry key="EditorMultiplayer.Preset"
-		       text="저장한 멀티플레이 구성입니다(build/LocalState/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다"
-		       sourceHash="b0422cba3a6d6400" />
+		       text="저장한 멀티플레이 구성입니다(build/State/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다"
+		       sourceHash="fc97c0fd3e2d087b" />
 		<entry key="EditorMultiplayer.PresetNameHint" text="프리셋 이름" sourceHash="14edb97df7e47b21" />
 		<entry key="EditorMultiplayer.ProfilerClear" text="모은 기록을 지웁니다" sourceHash="e9fdfcfffd494bf0" />
 		<entry key="EditorMultiplayer.ProfilerKinds" text="받은 메시지 종류별 비중" sourceHash="31b3c1f16f666fbb" />
@@ -2979,11 +2979,11 @@
 		       text="기록은 계속하고 화면 갱신만 멈춥니다"
 		       sourceHash="6495de68f98ffae2" />
 		<entry key="EditorProfiler.LoadCapture"
-		       text="Saved/Profiler/ProfilerCapture.txt 를 엽니다(실시간 캡처를 멈춥니다)"
-		       sourceHash="6ad117cdfb1d190a" />
+		       text="Profiler/ProfilerCapture.txt 를 엽니다(실시간 캡처를 멈춥니다)"
+		       sourceHash="7c054680b6abc3aa" />
 		<entry key="EditorProfiler.LoadTrace"
-		       text="가장 최근 Saved/Traces/*.trace.json 을 실시간 스레드 아래에 불러옵니다(첫 시각 정렬) - 실패한 실행을 정상 실행 옆에 놓고 봅니다"
-		       sourceHash="c042b0e982b670aa" />
+		       text="가장 최근 Traces/*.trace.json 을 실시간 스레드 아래에 불러옵니다(첫 시각 정렬) - 실패한 실행을 정상 실행 옆에 놓고 봅니다"
+		       sourceHash="1d98580799942c56" />
 		<entry key="EditorProfiler.MemoryProfilerInactive"
 		       text="MemoryProfiler 가 동작하지 않습니다."
 		       sourceHash="e9eaba2de0f36838" />
@@ -3007,11 +3007,11 @@
 		       text="캡처가 멈춰 있습니다(스파이크 또는 연 캡처) - 실시간 캡처를 다시 시작합니다"
 		       sourceHash="75142a6d64409165" />
 		<entry key="EditorProfiler.SaveCapture"
-		       text="캡처한 구간을 Saved/Profiler/ProfilerCapture.txt 로 저장합니다(긴 캡처는 Tracy)"
-		       sourceHash="3263072d31de92f6" />
+		       text="캡처한 구간을 Profiler/ProfilerCapture.txt 로 저장합니다(긴 캡처는 Tracy)"
+		       sourceHash="e5e4de3530ad364e" />
 		<entry key="EditorProfiler.SaveTrace"
-		       text="보이는 프레임을 Saved/Traces/trace_&lt;시각>.trace.json 으로 저장합니다(Chrome Trace Event - Perfetto UI 나 chrome://tracing 에서 엽니다)"
-		       sourceHash="9d3bac3c21b98db3" />
+		       text="보이는 프레임을 Traces/trace_&lt;시각>.trace.json 으로 저장합니다(Chrome Trace Event - Perfetto UI 나 chrome://tracing 에서 엽니다)"
+		       sourceHash="d576dd69eed360fb" />
 		<entry key="EditorProfiler.SpikeThreshold"
 		       text="GT.Frame 이 이 값을 넘으면 그 프레임에서 캡처(와 실행 중인 플레이 세션)를 멈춥니다"
 		       sourceHash="f80566dcd66780d9" />
@@ -3181,8 +3181,8 @@
 		       text="게임 뷰 화면 비율 — 자유(패널 전체) · 16:9(남는 쪽은 레터박스)"
 		       sourceHash="91ad063d6a4d0540" />
 		<entry key="EditorScene.GameViewScreenshot"
-		       text="게임 뷰 그림을 Saved/Screenshots/&lt;시각>.png 로 저장합니다 (F9 — 포커스가 있는 뷰)"
-		       sourceHash="3d31b07da0eb97d4" />
+		       text="게임 뷰 그림을 Screenshots/&lt;시각>.png 로 저장합니다 (F9 — 포커스가 있는 뷰)"
+		       sourceHash="3710d34434de47ec" />
 		<entry key="EditorScene.HiddenInEditor"
 		       text="에디터에서 숨겨져 있습니다 - 클릭하면 보입니다"
 		       sourceHash="b9a5ddb967c9d069" />
@@ -3249,8 +3249,8 @@
 		       text="Stop 할 때까지 씬 편집이 잠깁니다."
 		       sourceHash="6354db9ae914a69a" />
 		<entry key="EditorScene.SceneViewScreenshot"
-		       text="씬 뷰 그림(에디터 카메라)을 Saved/Screenshots/&lt;시각>.png 로 저장합니다 — 격자 · 기즈모는 ImGui 오버레이라 들지 않습니다"
-		       sourceHash="e63df3ef3729c169" />
+		       text="씬 뷰 그림(에디터 카메라)을 Screenshots/&lt;시각>.png 로 저장합니다 — 격자 · 기즈모는 ImGui 오버레이라 들지 않습니다"
+		       sourceHash="8377effdc0bdd9fd" />
 		<entry key="EditorScene.ShowModifiedOnly"
 		       text="프리팹과 다른 프로퍼티만 보입니다"
 		       sourceHash="ec48b3de90601eba" />
@@ -4310,9 +4310,9 @@
 		<entry key="Record input into a scenario file"
 		       text="입력을 시나리오 파일로 녹화합니다"
 		       sourceHash="1674b4ac94690fc9" />
-		<entry key="Records input while running to Saved/Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
-		       text="실행 중 입력을 Saved/Automation/Recorded/recorded.scenario.xml 로 녹화합니다. 한 번 더 누르면 멈추고 씁니다"
-		       sourceHash="28a33328ee162805" />
+		<entry key="Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
+		       text="실행 중 입력을 Automation/Recorded/recorded.scenario.xml 로 녹화합니다. 한 번 더 누르면 멈추고 씁니다"
+		       sourceHash="1bd07b7d3c5b6251" />
 		<entry key="Recovered Work" text="복구한 작업" sourceHash="a38cd4c448efdb13" />
 		<entry key="Redo" text="다시 실행" sourceHash="7417792bbe720149" />
 		<entry key="Redo the last undone edit"
@@ -4346,9 +4346,9 @@
 		<entry key="Save the focused asset, or the active scene"
 		       text="포커스된 에셋이나 활성 씬을 저장합니다"
 		       sourceHash="5264bbd7b1dee3e2" />
-		<entry key="Save the focused view as PNG under Saved/Screenshots"
-		       text="포커스된 뷰를 Saved/Screenshots 아래 PNG 로 저장합니다"
-		       sourceHash="c422d3a9c18116d5" />
+		<entry key="Save the focused view as PNG under Screenshots"
+		       text="포커스된 뷰를 Screenshots 아래 PNG 로 저장합니다"
+		       sourceHash="f3029a5dccc3de49" />
 		<entry key="Saves the active scene to disk"
 		       text="현재 활성화된 씬을 디스크에 저장합니다"
 		       sourceHash="643452f0470ba18e" />

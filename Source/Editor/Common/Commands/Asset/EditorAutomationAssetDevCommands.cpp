@@ -1,7 +1,7 @@
 /**
  * @file EditorAutomationAssetDevCommands.cpp
  * @brief 시나리오가 저장소 에셋을 바꾸지 않고 에셋 편집 · 임포트 · 프리팹 만들기를 거치게 하는 콘솔 명령입니다(`asset.open` · `asset.import` · `prefab.create` …).
- * @details 쓰는 자리는 작업 폴더의 `Saved/Automation/`(콘텐츠 트리 밖)과 사본 도메인의 `scratch/import` 만 받는다 — 이 파일의 경로 검사가 그 문지기다.
+ * @details 쓰는 자리는 작업 폴더의 `Automation/`(콘텐츠 트리 밖)과 사본 도메인의 `scratch/import` 만 받는다 — 이 파일의 경로 검사가 그 문지기다.
  */
 #include "pch.h"
 
@@ -96,7 +96,7 @@ namespace sw::editor
                     return DevCommandFailure::makeFormat( "the temp asset path cannot be written: '%#' - %#", absolutePath->str(), target.error() );
                 // 자동화 폴더 안의 링크가 밖을 가리키면 글 판정은 지난다 — 실제 자리로도 가둔다.
                 if ( target->isUnder( makeAutomationOutputFolderPath(), RootInclusion::ExcludeRoot ) == false )
-                    return DevCommandFailure::makeFormat( "temp assets must be under Saved/Automation/: '%#'", absolutePath->str() );
+                    return DevCommandFailure::makeFormat( "temp assets must be under Automation/: '%#'", absolutePath->str() );
                 // 막는 판정도 실제 자리로 본다 — 콘텐츠 루트가 자동화 폴더 안에 정션으로 걸려 있어도 원본을 지우지 않는다.
                 const AbsolutePath& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath();
                 if ( contentRoot.empty() == false && target->canReach( contentRoot, RootInclusion::IncludeRoot ) )
@@ -298,7 +298,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 임시 폴더(`Saved/Automation/` 아래)를 만듭니다. 이미 있으면 성공입니다.
+             * @brief 임시 폴더(`Automation/` 아래)를 만듭니다. 이미 있으면 성공입니다.
              * @details 에디터 저장은 없는 폴더를 만들지 않고 오류로 멈춘다(`FileUtil::writeFile`). 패널이 문서를 열지 않고 쓸 곳을 먼저 마련해야 하는 시나리오(타일맵 저장 왕복)가 쓴다.
              */
             static DevCommandResult runMakeTempFolder( const vector<string>& listArgument )
@@ -411,7 +411,7 @@ namespace sw::editor
 
             /**
              * @brief 고른 오브젝트(주 선택)를 임시 프리팹 파일로 저장하고 그 오브젝트를 프리팹 인스턴스로 연결합니다(유니티의 "오브젝트를 Project 로 끌어 프리팹 만들기").
-             * @details 경로는 `asset.open` 과 같은 임시 에셋 규칙(작업 폴더의 `Saved/Automation/` 아래, 콘텐츠 트리 밖)이고 확장자(`.prefab.xml`)가
+             * @details 경로는 `asset.open` 과 같은 임시 에셋 규칙(작업 폴더의 `Automation/` 아래, 콘텐츠 트리 밖)이고 확장자(`.prefab.xml`)가
              *          형식을 정한다. 시나리오가 저장소 에셋을 바꾸지 않고 프리팹 만들기, 고치기, 적용을 거치는 경로다. 시나리오를 반복하므로 이미 있는 파일은 덮어쓴다.
              */
             static DevCommandResult runCreatePrefab( const vector<string>& listArgument )
@@ -436,7 +436,7 @@ namespace sw::editor
                 asset.setFromGameObject( pObject );
                 if ( asset.saveToFile( absolutePath ) == false )
                     return DevCommandFailure::makeFormat( "could not write the prefab '%#'", absolutePath.str() );
-                // 캐시 · 놓인 프리팹 표는 에셋 id 로 찾는다 — 작업 폴더의 `Saved/` 는 시나리오가 붙인 디스크 도메인이다.
+                // 캐시 · 놓인 프리팹 표는 에셋 id 로 찾는다 — 산출물 폴더의 `Automation/` 은 시나리오가 붙인 디스크 도메인이다.
                 const string prefabID = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
                 if ( prefabID.empty() )
                     return DevCommandFailure::makeFormat( "'%#' is not under a mounted disk domain - run it from a scenario", absolutePath.str() );
@@ -449,7 +449,7 @@ namespace sw::editor
 
             /**
              * @brief 프리팹 인스턴스 하나를 활성 씬 루트에 스폰하고 고릅니다. 콘텐츠 브라우저에서 끌어 놓기와 같은 경로이고 되돌리기를 하나 남깁니다.
-             * @details `Saved/` 로 시작하는 경로는 `prefab.create` 가 만든 임시 프리팹(작업 폴더 기준)이라 시나리오가 붙인 `saved` 도메인의 id 로 바꿔 스폰하고, 나머지는 에셋 id 다.
+             * @details `Automation/` 으로 시작하는 경로는 `prefab.create` 가 만든 임시 프리팹(작업 폴더 기준)이라 시나리오가 붙인 `automation` 도메인의 id 로 바꿔 스폰하고, 나머지는 에셋 id 다.
              */
             static DevCommandResult runSpawnPrefab( const vector<string>& listArgument )
             {
@@ -457,14 +457,14 @@ namespace sw::editor
                 if ( pManager == nullptr )
                     return DevCommandFailure::invalidArguments();
                 string path = listArgument[0];
-                // 인자는 에셋 경로이거나 절대 디스크 경로다 — 글자(`Saved/`)로 추측하지 않는다. 디스크 경로는 이 경계에서 한 번 에셋 경로로 바꾼다.
+                // 인자는 에셋 경로이거나 절대 디스크 경로다 — 글자(앞머리 폴더 이름)로 추측하지 않는다. 디스크 경로는 이 경계에서 한 번 에셋 경로로 바꾼다.
                 if ( PathText::isAbsolutePath( path ) )
                 {
                     const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                     if ( target.has_value() == false )
                         return DevCommandFailure::make( target.error() );
                     const AbsolutePath& absolutePath = target->getPath();
-                    path                             = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ); // 시나리오가 붙인 `saved` 도메인의 id
+                    path                             = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ); // 시나리오가 붙인 `automation` 도메인의 id
                     if ( path.empty() )
                         return DevCommandFailure::makeFormat( "'%#' is not under a mounted disk domain - run it from a scenario", absolutePath.str() );
                 }
@@ -477,7 +477,7 @@ namespace sw::editor
     } // namespace
 
     SW_DEV_COMMAND( OpenTempAsset, "asset.open", "asset.open <path>",
-                    "Open a new document at a temp path under Saved/Automation/ in its editor panel (an old file there is removed first)",
+                    "Open a new document at a temp path under Automation/ in its editor panel (an old file there is removed first)",
                     &EditorAutomationAssetCommandsInternal::runOpenTempAsset );
     SW_DEV_COMMAND( OpenScratchAsset, "asset.openScratch", "asset.openScratch <scratch/...asset id>",
                     "Open an asset of a scenario's <Scratch> copy in its editor panel by asset id (Quick Open matches by file name and can pick the original)",
@@ -504,9 +504,9 @@ namespace sw::editor
     SW_DEV_COMMAND( ExpectScratchMoveRefused, "asset.expectScratchMoveRefused", "asset.expectScratchMoveRefused <scratch/...source id> <scratch/...destination id> <word>",
                     "Fail unless planning that move is refused for a reason containing the word (nothing changes on disk)",
                     &EditorAutomationAssetCommandsInternal::runExpectScratchMoveRefused );
-    SW_DEV_COMMAND( MakeTempFolder, "asset.makeTempFolder", "asset.makeTempFolder <folder>", "Create a temp folder under Saved/Automation/ (editor saves do not create missing folders)",
+    SW_DEV_COMMAND( MakeTempFolder, "asset.makeTempFolder", "asset.makeTempFolder <folder>", "Create a temp folder under Automation/ (editor saves do not create missing folders)",
                     &EditorAutomationAssetCommandsInternal::runMakeTempFolder );
-    SW_DEV_COMMAND( RemoveTempAsset, "asset.removeTemp", "asset.removeTemp <path>", "Remove a temp asset file under Saved/Automation/",
+    SW_DEV_COMMAND( RemoveTempAsset, "asset.removeTemp", "asset.removeTemp <path>", "Remove a temp asset file under Automation/",
                     &EditorAutomationAssetCommandsInternal::runRemoveTempAsset );
     SW_DEV_COMMAND( ImportAsset, "asset.import", "asset.import <source file> <scratch/import/...folder>",
                     "Import a file into a temp asset folder the way Content Browser Import does, without the file dialog",
@@ -518,8 +518,8 @@ namespace sw::editor
                     "Remove a temp asset folder that asset.import filled", &EditorAutomationAssetCommandsInternal::runRemoveImportFolder );
     SW_AUTOMATION_WATCH( editorTempAssetExists, "Editor.TempAssetExists", "1 when the file of the last asset.open exists on disk",
                          &EditorAutomationAssetCommandsInternal::tryGetTempAssetExists, Simulation );
-    SW_DEV_COMMAND( CreatePrefab, "prefab.create", "prefab.create <Saved/Automation/...prefab.xml>",
-                    "Save the selected object as a temp prefab under Saved/Automation/ and link the object to it as an instance", &EditorAutomationAssetCommandsInternal::runCreatePrefab );
+    SW_DEV_COMMAND( CreatePrefab, "prefab.create", "prefab.create <Automation/...prefab.xml>",
+                    "Save the selected object as a temp prefab under Automation/ and link the object to it as an instance", &EditorAutomationAssetCommandsInternal::runCreatePrefab );
     SW_DEV_COMMAND( SpawnPrefab, "prefab.spawn", "prefab.spawn <path.prefab.xml>", "Spawn a prefab instance at the scene root and select it (one undo step)",
                     &EditorAutomationAssetCommandsInternal::runSpawnPrefab );
 } // namespace sw::editor

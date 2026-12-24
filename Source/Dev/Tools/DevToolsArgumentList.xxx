@@ -39,7 +39,7 @@ SW_REGISTER_ARGUMENT( ShaderRequestDir, CommandLineDiskPath{}, "shader-request-d
 SW_REGISTER_ARGUMENT( ShaderPlan, CommandLineDiskPath::makeOutput( "ShaderPlans" ), "shader-plan" )
 
 // `-cook-packs` · `-cook-all` 이 팩을 쓸 폴더
-SW_REGISTER_ARGUMENT( PackDir, CommandLineDiskPath::makeOutput( "Packs" ), "pack-dir" )
+SW_REGISTER_ARGUMENT( PackDir, CommandLineDiskPath::makeOutput( "CookedPacks" ), "pack-dir" )
 
 // `-cook-packs` · `-cook-all` 이 배포 빌드의 팩을 굽는다 — 자동화 시나리오를 담지 않는다. 쿠킹하는 App 이 개발 구성이어도(교차 빌드는 호스트 개발 App 이 굽는다) 팩은 대상 구성을 따른다
 SW_REGISTER_ARGUMENT( PackForShipping, false, "pack-for-shipping" )
@@ -85,7 +85,7 @@ SW_REGISTER_ARGUMENT( CheckModels, false, "check-models" )
 // 리타깃 베이크. 값은 `<프로필 *.retarget.xml>,<원본 .animclip>,<출력 .animclip>` 이다. 프로필의 두 스켈레톤으로 원본 클립을 옮겨 베이크하고 끝낸다(헤드리스).
 SW_REGISTER_ARGUMENT( BakeRetarget, "", "bake-retarget" )
 
-// 프리팹 초상화(썸네일)를 격리된 스튜디오에서 그려 DDS · PNG 로 쓰고 끝낸다 — 값은 쉼표로 나눈 프리팹 경로, 크기는 정사각 한 변(px), 폴더는 쓸 곳(기본 Saved/Portraits).
+// 프리팹 초상화(썸네일)를 격리된 스튜디오에서 그려 DDS · PNG 로 쓰고 끝낸다 — 값은 쉼표로 나눈 프리팹 경로, 크기는 정사각 한 변(px), 폴더는 쓸 곳(기본 Portraits).
 SW_REGISTER_ARGUMENT( RenderPortraits, "", "render-portraits" )
 // 범위: `PortraitStudio::kMinSize` · `kMaxSize` 이고 PortraitStudio.cpp 가 static_assert 로 맞춘다
 SW_REGISTER_ARGUMENT( PortraitSize, 256, "portrait-size", 16, 4096 )
@@ -163,7 +163,7 @@ SW_REGISTER_ARGUMENT( ScenarioBackendSplitOffset, -1, "scenario-backend-split-of
 SW_REGISTER_ARGUMENT( ScenarioBackendSlots, 0, "scenario-backend-slots", 0, std::numeric_limits<int32>::max() )
 // 시나리오 여럿(`-scenario=a,b,c`)에서 한 단계가 실패해도 다음 단계를 돌려 실패를 한꺼번에 모은다(기본은 첫 실패에서 멈춘다). 건너뜀(13)은 실패로 세지 않고 이어 간다.
 SW_REGISTER_ARGUMENT( ScenarioKeepGoing, false, "scenario-keep-going" )
-// 플레이를 시나리오로 녹화한다 — 값은 `Saved/Automation/` 아래의 `.scenario.xml`. 씬 플레이 첫 프레임부터 입력을 적고 끝날 때 쓴다(`-scenario` 와 함께면 그 가상 입력도 적는다).
+// 플레이를 시나리오로 녹화한다 — 값은 `Automation/` 아래의 `.scenario.xml`. 씬 플레이 첫 프레임부터 입력을 적고 끝날 때 쓴다(`-scenario` 와 함께면 그 가상 입력도 적는다).
 SW_REGISTER_ARGUMENT( ScenarioRecord, "", "scenario-record" )
 // 녹화 끝 프레임의 검사점 — 쉼표로 가른 `감시 값`, `감시 값@대상`, `감시 값@대상@키`. 값이 녹화 끝에 `<Expect>` 로 실린다.
 SW_REGISTER_ARGUMENT( ScenarioRecordProbes, "", "scenario-record-probes" )
