@@ -177,6 +177,16 @@ namespace sw
         _pPartyLobby->startLobby( context._accountID, request._id, call._callID );
     }
 
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyKick> call, const OnlineCallContext& context, const MatchmakingKickRequest& request )
+    {
+        _pPartyLobby->kickFromLobby( context._accountID, request._lobbyID, request._targetID, request._reason, call._callID );
+    }
+
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyVoteKick> call, const OnlineCallContext& context, const MatchmakingKickRequest& request )
+    {
+        _pPartyLobby->voteKickFromLobby( context._accountID, request._lobbyID, request._targetID, request._reason, call._callID );
+    }
+
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::QueueJoin> call, const OnlineCallContext& context, const MatchmakingModeRequest& request )
     {
         _pQueue->joinQueue( context._accountID, request._modeID, request._region, context._now, call._callID );
