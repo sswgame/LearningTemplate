@@ -223,7 +223,7 @@ SW_TEST_CASE( CaptureFieldTest, HomingShotPicksTheTargetAheadOfIt )
     shot._velocity   = float3{ 0.0f, 0.0f, 5.0f };
     shot._bReflected = SW_TRUE;
     float3 point{};
-    SW_ASSERT_TRUE( world.findTargetPoint( shot, point ) );
+    SW_REQUIRE_TRUE( world.findTargetPoint( shot, point ) );
     SW_EXPECT_NEAR( point._z, 10.0f, 1e-4f );
 }
 

@@ -3,6 +3,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/Mesh/LatticeDeform.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshDeformProgram.h"
@@ -12,6 +13,10 @@
 
 #include "binding/binding_slots.hlsli"
 #include "mesh/mesh_modifier_math.hlsli"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestLatticeDeform )
 
 namespace
 {
@@ -57,7 +62,7 @@ SW_TEST_CASE( LatticeDeformTest, ProgramPutsEveryFieldAtTheShaderOffset )
 
     const size_t paramBase = 1 + SW_MODIFIER_RECORD_FLOAT4;
     const size_t pointBase = paramBase + 6;
-    SW_ASSERT_TRUE( program.size() == pointBase + listPoint.size() );
+    SW_REQUIRE_TRUE( program.size() == pointBase + listPoint.size() );
     SW_EXPECT_NEAR( program[0]._x, 1.0f, kTolerance );
     SW_EXPECT_NEAR( program[1]._x, static_cast<float32>( SW_MODIFIER_LATTICE ), kTolerance );
     SW_EXPECT_NEAR( program[1]._y, static_cast<float32>( program.size() - paramBase ), kTolerance );
@@ -71,9 +76,9 @@ SW_TEST_CASE( LatticeDeformTest, SpringReturnsToRestAndTheBaseStays )
 {
     sw::GameObjectManager manager;
     sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "Jelly" ) );
-    SW_ASSERT_TRUE( pObject != nullptr );
+    SW_REQUIRE_TRUE( pObject != nullptr );
     sw::LatticeDeformComponent* pLattice = pObject->addComponent<sw::LatticeDeformComponent>();
-    SW_ASSERT_TRUE( pLattice != nullptr );
+    SW_REQUIRE_TRUE( pLattice != nullptr );
 
     pLattice->resetLattice();
     const sw::vector<sw::float3> listPush( 27, sw::float3{ 10.0f, 0.0f, 0.0f } );
@@ -102,3 +107,5 @@ SW_TEST_CASE( LatticeDeformTest, WorldVectorBecomesBoxRatioThroughRotationAndSca
     SW_EXPECT_NEAR( ratio._y, 0.0f, kTolerance );
     SW_EXPECT_NEAR( ratio._z, 0.0f, kTolerance );
 }
+
+SW_TEST_FILE_END()

@@ -11,6 +11,7 @@
 #include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
@@ -140,9 +141,9 @@ namespace sw
         {
             for ( uint32 column = 0; column < kColumnCount; ++column )
             {
-                const uint32 near                       = row * ( kColumnCount + 1 ) + column;
-                const uint32 far                        = near + kColumnCount + 1;
-                const uint32 arrIndex[kVerticesPerCell] = { near, far, near + 1, near + 1, far, far + 1, near, near + 1, far, near + 1, far + 1, far };
+                const uint32 nearIndex                  = row * ( kColumnCount + 1 ) + column;
+                const uint32 farIndex                   = nearIndex + kColumnCount + 1;
+                const uint32 arrIndex[kVerticesPerCell] = { nearIndex, farIndex, nearIndex + 1, nearIndex + 1, farIndex, farIndex + 1, nearIndex, nearIndex + 1, farIndex, nearIndex + 1, farIndex + 1, farIndex };
                 for ( uint32 corner = 0; corner < kVerticesPerCell; ++corner )
                 {
                     const float3& point = listPoint[row < rowCount ? arrIndex[corner] : 0u];
