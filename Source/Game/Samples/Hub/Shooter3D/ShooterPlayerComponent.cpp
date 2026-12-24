@@ -1161,6 +1161,7 @@ namespace sw
                     ShooterPlayerComponent* pVictim = bRewound ? rayHit.findMutableObject( manager )->getComponent<ShooterPlayerComponent>() : nullptr;
                     if ( pVictim != nullptr && strikePlayer( *pVictim, damage ) )
                     {
+                        pNetPawn->recordRewoundBulletHit();
                         ++_hitCount;
                         showEnemyHit();
                         raiseMarker( pVictim->isAlive() ? kMarkerHit : kMarkerKill );
@@ -1172,6 +1173,8 @@ namespace sw
                 CharacterRayHit::deliverHit( *rayHit.findMutableObject( manager ), hit );
                 if ( bAlive == false )
                     continue;
+                if ( bRewound )
+                    pNetPawn->recordRewoundBulletHit();
                 ++_hitCount;
                 showEnemyHit();
                 raiseMarker( pEnemy->isDead() ? kMarkerKill : ( hit._damageMultiplier > 1.0f ? kMarkerHead : kMarkerHit ) );

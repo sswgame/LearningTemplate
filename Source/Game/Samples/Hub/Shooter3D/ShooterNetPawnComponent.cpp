@@ -172,6 +172,7 @@ namespace sw
         , _pawnNetObjectID{ 0 }
         , _rewoundShotCount{ 0 }
         , _rewoundHitCount{ 0 }
+        , _rewoundBulletHitCount{ 0 }
         , _lastRewindTicks{ 0.0 }
         , _sentClaimCount{ 0 }
         , _confirmedClaimCount{ 0 }

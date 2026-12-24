@@ -257,6 +257,10 @@ namespace sw
         uint32 getRewoundShotCount() const { return _rewoundShotCount; }
         /** @brief 되감아 맞힌 광선 수입니다(서버). */
         uint32 getRewoundHitCount() const { return _rewoundHitCount; }
+        /** @brief 날아가는 탄이 되감은 몸에 맞았음을 셉니다(서버). */
+        void recordRewoundBulletHit() { ++_rewoundBulletHitCount; }
+        /** @brief 날아가는 탄이 되감은 몸에 맞은 수입니다(서버). */
+        uint32 getRewoundBulletHitCount() const { return _rewoundBulletHitCount; }
         /** @brief 마지막 판정이 되감은 서버 틱 수입니다(서버). 클라이언트의 보간 지연 + 왕복 지연만큼입니다. */
         float64 getLastRewindTicks() const { return _lastRewindTicks; }
 
@@ -411,6 +415,8 @@ namespace sw
         uint32 _rewoundShotCount; ///< 서버 — 랙 보정으로 판정한 광선 수
         PROPERTY( Transient )
         uint32 _rewoundHitCount; ///< 서버 — 되감아 맞힌 광선 수
+        PROPERTY( Transient )
+        uint32 _rewoundBulletHitCount; ///< 서버 — 날아가는 탄이 되감은 몸에 맞은 수
         PROPERTY( Transient )
         float64 _lastRewindTicks; ///< 서버 — 마지막 판정이 되감은 틱 수
         PROPERTY( Transient )
