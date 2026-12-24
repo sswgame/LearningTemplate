@@ -31,7 +31,8 @@ namespace
         map.bindMouseDelta( hashed_string( "Aim" ), 0.5f, hashed_string( "Gameplay" ) );
         map.bindMouseWheel( hashed_string( "Scroll" ), 2.0f, hashed_string( "Gameplay" ) );
         map.bindAnyKey( hashed_string( "Start" ), hashed_string( "Title" ) );
-        map.bindGamepadGyro( hashed_string( "GyroLook" ), 7.5f, 1.5f, GamepadButton::LeftShoulder, hashed_string( "Gameplay" ), 1 );
+        map.bind( hashed_string( "GyroHoldTest" ), InputSlot::fromTouch( 1 ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
+        map.bindGamepadGyro( hashed_string( "GyroLook" ), 7.5f, 1.5f, hashed_string( "GyroHoldTest" ), hashed_string( "Gameplay" ), 1 );
     }
 
     /** @brief 맵의 모든 액션을 `<action>` 원소로 쓴 글입니다. */

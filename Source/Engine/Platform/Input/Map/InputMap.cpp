@@ -274,7 +274,7 @@ namespace sw
         commitBinding( action, InputActionValueType::Axis2D, binding );
     }
 
-    void InputMap::bindGamepadGyro( const hashed_string& action, float32 scale, float32 deadzone, optional<GamepadButton> holdButton, const hashed_string& layer, uint8 padIndex )
+    void InputMap::bindGamepadGyro( const hashed_string& action, float32 scale, float32 deadzone, const hashed_string& holdAction, const hashed_string& layer, uint8 padIndex )
     {
         if ( action.empty() )
             return;
@@ -283,8 +283,7 @@ namespace sw
         binding._scale        = scale;
         binding._deadzone     = deadzone;
         binding._deviceIndex  = padIndex;
-        if ( holdButton.has_value() )
-            binding._arrSlot[0] = InputSlot::fromGamepadButton( *holdButton, padIndex );
+        binding._holdAction   = holdAction;
         commitBinding( action, InputActionValueType::Axis2D, binding );
     }
 
@@ -1160,13 +1159,33 @@ namespace sw
     {
         // 뒤 파일의 `virtualCursor` 는 앞 파일의 바인딩과도 겹칠 수 있고, 앞 파일끼리의 겹침은 뒤 파일이 풀 수 있다 — 검사는 다 읽은 맵에 한 번 한다.
         if ( bValid )
-            bValid = countVirtualCursorConflicts( sourceName ) == 0 && countAllSameLayerInputConflicts( sourceName ) == 0;
+            bValid = countVirtualCursorConflicts( sourceName ) == 0 && countAllSameLayerInputConflicts( sourceName ) == 0 && countUnknownHoldActions( sourceName ) == 0;
         if ( bValid == false )
         {
             SW_LOG_ERROR_ID( "InputMap.BundleRejected", "InputMap: the bundle ending in %# was rejected (listed above) - no actions are bound", sourceName );
             clear();
         }
         return bValid;
+    }
+
+    uint32 InputMap::countUnknownHoldActions( string_view sourceName ) const
+    {
+        uint32 count = 0;
+        for ( const hashed_string& actionName : _def._listActionName )
+        {
+            const ActionEntry* pEntry = findAction( actionName );
+            if ( pEntry == nullptr )
+                continue;
+            for ( const BindingEntry& entry : pEntry->_listBinding )
+            {
+                const hashed_string& holdAction = entry._binding._holdAction;
+                if ( holdAction.empty() || findAction( holdAction ) != nullptr )
+                    continue;
+                SW_LOG_ERROR_ID( "InputMap.HoldActionUnknown", "InputMap %#: 액션 '%#' 의 hold 액션 '%#' 이 없습니다", sourceName, actionName.c_str(), holdAction.c_str() );
+                ++count;
+            }
+        }
+        return count;
     }
 
     bool InputMap::loadFromDetachedText( string_view xmlText, string_view sourceAssetPath )
@@ -2211,27 +2230,25 @@ namespace sw
         const InputAccessibilitySettings& settings = getAccessibilitySettings();
         if ( settings._gyroMode == GyroAimMode::Off )
             return false;
-        const GamepadDevice* pPad          = findBindingPad( binding );
-        const InputSlot&     hold          = binding._arrSlot[0];
-        const bool           bHoldRequired = settings._gyroMode == GyroAimMode::WhileAiming && hold._deviceKind == InputDeviceKind::Gamepad;
-        // 조준 버튼은 패드 버튼이라 패드가 없으면 누를 수 없다 — 패드 없는 폰은 설정을 "늘" 로 두어야 기기 자이로가 돈다
+        const hashed_string& holdAction    = binding._holdAction;
+        const bool           bHoldRequired = settings._gyroMode == GyroAimMode::WhileAiming && holdAction.empty() == false;
         if ( bHoldRequired )
         {
-            // `_controlIndex` 는 게임패드 슬롯일 때만 버튼 번호라 여기 안에서 읽는다
-            const bool bHeld = pPad != nullptr && pPad->isButtonDown( static_cast<GamepadButton>( hold._controlIndex ) );
+            const bool bHeld = settings.isToggleAction( holdAction ) ? isActionToggled( holdAction ) : isActionDown( holdAction );
             if ( bHeld == false )
                 return false;
         }
 
-        // 기기 본체의 자이로(폰)는 패드 연결과 무관하게 0 번 칸에 실린다. 로컬 멀티의 사용자 맵에는 주지 않는다(누구의 기기인지 없다).
-        float3 rate = pPad != nullptr ? pPad->getGyro() : float3{};
-        if ( _userDevices.has_value() == false && binding._deviceIndex == 0 )
+        const GamepadDevice* pPad = findBindingPad( binding );
+        float3               rate = pPad != nullptr ? pPad->getGyro() : float3{};
+        // 기기 본체의 자이로(폰)는 패드 자이로가 없을 때만 읽는다 — 패드에 꽂은 폰이 같은 회전을 두 번 내지 않는다.
+        // 로컬 멀티의 사용자 맵에는 주지 않는다(누구의 기기인지 없다)
+        const bool bNoPadRate   = rate._x == 0.0f && rate._y == 0.0f && rate._z == 0.0f;
+        const bool bHostBinding = _userDevices.has_value() == false && binding._deviceIndex == 0;
+        if ( bNoPadRate && bHostBinding )
         {
             if ( const GamepadDevice* const pHostSlot = _pInput->getGamepad( 0 ) )
-            {
-                const float3 deviceRate = pHostSlot->getDeviceGyro();
-                rate                    = float3{ rate._x + deviceRate._x, rate._y + deviceRate._y, rate._z + deviceRate._z };
-            }
+                rate = pHostSlot->getDeviceGyro();
         }
 
         // 마우스 이동과 같은 부호로 낸다(x 오른쪽 +, y 아래 +). 데드존은 두 성분의 크기에 건다.

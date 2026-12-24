@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   기기 본체(폰)의 자이로 조준 — 패드 축 10(`DeviceGyroYaw`, 도/초)을 넣고 시선(`Pawn.ControlYaw`)을 본다. 패드 자이로(축 7)는 0 이라 시선은 기기 축만으로 돈다.
-  설정 `controls.gyroAim` 기본값(조준하는 동안)이라 왼쪽 범퍼를 누른 동안만 돈다.
+  설정 `controls.gyroAim` 기본값(조준하는 동안)이라 `GyroHold` 액션(왼쪽 범퍼, 패드 없는 폰은 화면에 댄 첫 손가락)을 누른 동안만 돈다.
   실행: App -scenario=dev/automation/testbed/shooter_3d_device_gyro.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.shooter_3d_device_gyro" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -14,6 +14,9 @@
 	<Press slot="Gamepad.LeftShoulder"/>
 	<WaitUntil watch="Pawn.ControlYaw" target="Player" atLeast="0.3" timeoutFrames="120"/>
 	<Release slot="Gamepad.LeftShoulder"/>
+	<Press slot="Touch.0"/>
+	<WaitUntil watch="Pawn.ControlYaw" target="Player" atLeast="0.6" timeoutFrames="120"/>
+	<Release slot="Touch.0"/>
 	<GamepadAxis axis="10" value="0"/>
 	<Pass/>
 </Scenario>

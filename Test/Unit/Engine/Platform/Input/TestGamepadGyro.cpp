@@ -462,7 +462,9 @@ SW_TEST_CASE( GamepadGyroTest, ActionFollowsAimButtonAndSetting )
     InputMap            map;
     const hashed_string look( "Look" );
     map.setInputManager( &input );
-    map.bindGamepadGyro( look, 2.0f, 1.0f, GamepadButton::LeftShoulder, hashed_string( "Gameplay" ) );
+    const hashed_string aim( "Hold" );
+    map.bind( aim, InputSlot::fromGamepadButton( GamepadButton::LeftShoulder ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
+    map.bindGamepadGyro( look, 2.0f, 1.0f, aim, hashed_string( "Gameplay" ) );
     constexpr float32 kFrameSeconds = 1.0f / 60.0f;
 
     pPad->setSensorGyro( float3{ 0.0f, -90.0f, 0.0f } ); // 오른쪽으로 90 도/초
@@ -492,7 +494,7 @@ SW_TEST_CASE( GamepadGyroTest, ActionFollowsAimButtonAndSetting )
     input.shutdown();
 }
 
-/** @brief [GamepadGyroTest] 기기 본체의 자이로는 패드 없이도 "늘" 설정에서 축을 낸다. 조준 버튼 설정은 패드가 없으면 누를 수 없어 내지 않는다 */
+/** @brief [GamepadGyroTest] 기기 본체의 자이로는 패드 없이도 돈다. "조준 중" 설정은 화면에 댄 손가락이 조준 액션을 누른다 */
 SW_TEST_CASE( GamepadGyroTest, DeviceGyroDrivesActionWithoutPad )
 {
     InputSubsystem input;
@@ -508,13 +510,25 @@ SW_TEST_CASE( GamepadGyroTest, DeviceGyroDrivesActionWithoutPad )
     InputMap            map;
     const hashed_string look( "Look" );
     map.setInputManager( &input );
-    map.bindGamepadGyro( look, 2.0f, 1.0f, GamepadButton::LeftShoulder, hashed_string( "Gameplay" ) );
+    const hashed_string aim( "Hold" );
+    map.bind( aim, InputSlot::fromTouch( 0 ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
+    map.bindGamepadGyro( look, 2.0f, 1.0f, aim, hashed_string( "Gameplay" ) );
     constexpr float32 kFrameSeconds = 1.0f / 60.0f;
 
     // 폰이 넣는 길 그대로다 — 연결되지 않은 칸에 원시 축 이벤트를 넣고 입력 프레임이 적용한다
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( GamepadDevice::Axis::DeviceGyroYaw ), 90.0f, 0 ) ) );
     input.beginFrame( RealSeconds{ kFrameSeconds } );
     SW_EXPECT_FALSE( pSlot->isConnected() );
+    map.update( kFrameSeconds );
+    SW_EXPECT_NEAR( 0.0f, map.getVector2D( look )._x, 1e-6f );
+
+    SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeTouch( RawInputEventKind::TouchDown, 0, 10, 10 ) ) );
+    input.beginFrame( RealSeconds{ kFrameSeconds } );
+    map.update( kFrameSeconds );
+    SW_EXPECT_NEAR( 3.0f, map.getVector2D( look )._x, 1e-4f );
+
+    SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeTouch( RawInputEventKind::TouchUp, 0, 10, 10 ) ) );
+    input.beginFrame( RealSeconds{ kFrameSeconds } );
     map.update( kFrameSeconds );
     SW_EXPECT_NEAR( 0.0f, map.getVector2D( look )._x, 1e-6f );
 

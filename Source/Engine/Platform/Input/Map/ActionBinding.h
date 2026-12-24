@@ -65,7 +65,7 @@ namespace sw
         AnyKey,            ///< 임의의 키/버튼 입력 ("Press Any Key")
         VirtualJoystick2D, ///< 마우스 드래그 기반 가상 조이스틱(온스크린 스틱 프로토타이핑/테스트용)
         MouseWheel1D,      ///< 마우스 휠 이번 프레임 이동량(한 칸 = 1, 위가 +)을 읽는 1D 축. 핫바 넘기기와 확대에 쓴다.
-        GamepadGyro2D,     ///< 패드 자이로가 이번 프레임에 돈 각(도). x = 오른쪽, y = 아래(마우스 이동과 같은 부호). `_arrSlot[0]` 이 패드 버튼이면 조준 중 판정에 씁니다.
+        GamepadGyro2D,     ///< 패드 자이로가 이번 프레임에 돈 각(도). x = 오른쪽, y = 아래(마우스 이동과 같은 부호). `_holdAction` 이 있으면 조준 중 판정에 씁니다.
         Count              ///< 종류 개수. 저장하지 않으며, `kArrBindingKindInfo` 의 크기를 컴파일 시점에 맞추는 데만 쓴다.
     };
 
@@ -266,6 +266,7 @@ namespace sw
         ActionTrigger    _trigger{ ActionTrigger::Pressed };
         uint8            _deviceIndex{ 0 };
         uint8            _modifierMask{ 0 }; /**< ModifierKey::Ctrl | Shift | Alt | Super */
+        hashed_string    _holdAction{};      /**< GamepadGyro2D: 조준 중을 판정할 액션 */
         InputSlot        _arrSlot[4]{};      /**< SingleSlot[0], Axis1D[0=Neg,1=Pos], Vector2D[0=Up,1=Down,2=Left,3=Right], Chord[0=Mod,1=Trig] */
         GamepadStick     _stick{ GamepadStick::Left };
         GamepadStickAxis _stickAxis{ GamepadStickAxis::Both }; /**< GamepadStick2D: 내는 성분. X · Y 면 그 성분이 1D 값(x)이다. */
@@ -312,7 +313,7 @@ namespace sw
             }
             bSame = bSame && _stick == other._stick && _stickAxis == other._stickAxis && _deadzone == other._deadzone && _stickDeadzone == other._stickDeadzone;
             bSame = bSame && _outerDeadzone == other._outerDeadzone && _responseExponent == other._responseExponent && _scale == other._scale && _axisScale == other._axisScale;
-            return bSame && _bScaleByDelta == other._bScaleByDelta && _bNegate == other._bNegate && _triggerTime == other._triggerTime && _tapCount == other._tapCount;
+            return bSame && _holdAction == other._holdAction && _bScaleByDelta == other._bScaleByDelta && _bNegate == other._bNegate && _triggerTime == other._triggerTime && _tapCount == other._tapCount;
         }
 
         /** @brief 누를 수 있는 슬롯 하나(키 · 마우스 단추 · 패드 단추)인 바인딩입니다. */

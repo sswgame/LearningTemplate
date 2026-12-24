@@ -26,6 +26,7 @@ namespace sw
         Key = 0, ///< 키보드
         Gamepad, ///< 게임패드(`pad` 번호)
         Mouse,   ///< 마우스 버튼
+        Touch,   ///< 손가락(`code` 는 닿은 순서 번호)
     };
 
     /**
@@ -106,7 +107,7 @@ namespace sw
         int32 _taps{ 2 };
         PROPERTY( Required )
         InputBindSource _source{ InputBindSource::Key };
-        /** @brief 키 이름(`Key`) · 패드 버튼 이름 · 마우스 버튼 이름(`MouseButton`) 중 `source` 의 것입니다. 패드의 `LeftStick` · `RightStick` 은 스틱 2D 다. */
+        /** @brief 키 이름(`Key`) · 패드 버튼 이름 · 마우스 버튼 이름(`MouseButton`) · 손가락 번호 중 `source` 의 것입니다. 패드의 `LeftStick` · `RightStick` 은 스틱 2D 다. */
         PROPERTY( Required )
         string _code{};
         /** @brief 단축키의 수정 키(`Ctrl+Shift`)입니다. */
@@ -245,9 +246,9 @@ namespace sw
         /** @brief 이 각속도(도/초)보다 느린 움직임은 버립니다. */
         PROPERTY( Min = 0.0 )
         float32 _deadzone{ 1.0f };
-        /** @brief 조준 중을 판정할 패드 버튼입니다. 적지 않으면 늘 읽습니다. */
+        /** @brief 조준 중을 판정할 액션입니다. 그 액션이 눌린(토글이면 켜진) 동안만 읽습니다. 적지 않으면 늘 읽습니다. */
         PROPERTY()
-        optional<GamepadButton> _hold{};
+        hashed_string _hold{};
         PROPERTY( Min = 0, Max = kMaxGamepadPadIndex )
         int32 _pad{ 0 };
         PROPERTY()
