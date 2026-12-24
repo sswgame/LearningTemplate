@@ -1,0 +1,196 @@
+/**
+ * @file SeaVoyageSim.h
+ * @brief 항해 한 판의 규칙입니다 — 선체 칸 피해 · 침수 · 침몰, 선원의 일 배정, 현측 함포, 승선 전투, 갑판 걷기, 해도 · 정박, 잠수, 항적.
+ * @details 배를 움직이지 않는다. 자세(위치 · 선수 방향 · 속력)는 물리 배(`BoatComponent`)에서 받고, 침수는 칸 번호 = 폰툰 번호로 돌려준다.
+ *          갑판 위의 사람은 **배 로컬 좌표**(x 우현 +, y 선수 +)로만 둔다 — 배가 돌고 흔들려도 같은 자리고, 저장 · 복제도 이 좌표를 싣는다
+ *          (언리얼 `MovementBase` 상대 좌표 복제 자리). 월드 자리는 `toWorld` 가 낼 뿐이다. 난수를 쓰지 않는다.
+ */
+#pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/Math.h"
+#include "Core/Time/Countdown.h"
+
+#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageCatalog.h"
+
+namespace sw
+{
+    /** @brief 배의 자세입니다(수평면, x · z). */
+    struct SeaPose
+    {
+        float2  _position{};
+        float2  _forward{ 0.0f, 1.0f };
+        float32 _speed{ 0.0f };
+    };
+
+    /** @brief 갑판 위의 사람입니다(배 로컬 좌표). */
+    struct SeaFighter
+    {
+        float2  _deck{};
+        float32 _health{ 0.0f };
+    };
+
+    /** @brief 선원이 지금 맡은 일의 인원입니다. */
+    struct SeaCrewTasks
+    {
+        int32 _repair{ 0 };
+        int32 _bail{ 0 };
+        int32 _gun{ 0 };
+        int32 _fight{ 0 };
+    };
+
+    /** @brief 날아가는 포탄입니다. 떨어질 때 겨눈 자리에 배가 있으면 맞는다(피할 수 있다). */
+    struct SeaBall
+    {
+        float2  _from{};
+        float2  _to{};
+        float32 _time{ 0.0f };
+        float32 _flightTime{ 0.0f };
+        float32 _damage{ 0.0f };
+        int32   _target{ 0 };
+        int32   _section{ 0 };
+    };
+
+    /** @brief 배가 지나간 자리입니다(항적 · 물거품). 나이가 수명을 넘으면 사라진다. */
+    struct SeaWakePoint
+    {
+        float2  _position{};
+        float32 _age{ 0.0f };
+    };
+
+    /** @brief 이번 걸음의 플레이어 명령입니다. */
+    struct SeaOrders
+    {
+        float2 _move;        ///< 갑판 로컬 걷기(길이 1 이하)
+        uint8  _bAttack : 1; ///< 이번 걸음에 칼을 휘두른다
+        uint8  _bFire   : 1; ///< 겨눠지는 현측을 쏜다
+        uint8  _bDock   : 1; ///< 항구에 정박한다
+        uint8  _bDive   : 1; ///< 잠수하거나 올라온다
+
+        SeaOrders()
+            : _move{}
+            , _bAttack{ SW_FALSE }
+            , _bFire{ SW_FALSE }
+            , _bDock{ SW_FALSE }
+            , _bDive{ SW_FALSE }
+        {
+        }
+    };
+
+    /** @brief 배 한 척의 판 상태입니다. */
+    struct SeaShip
+    {
+        static constexpr uint32 kSectionCount   = 6; ///< 선체 칸 = 폰툰: [선수 우, 선수 좌, 중앙 우, 중앙 좌, 선미 우, 선미 좌]
+        static constexpr uint32 kBroadsideCount = 2; ///< [우현, 좌현]
+
+        const SeaShipDef*    _pDef{ nullptr };
+        SeaPose              _pose{};
+        float32              _arrDamage[kSectionCount]{};
+        float32              _arrWater[kSectionCount]{};
+        float32              _arrReload[kBroadsideCount]{}; ///< 남은 재장전(0..1)
+        vector<SeaFighter>   _listCrew{};                   ///< 선원(쓰러지면 뺀다)
+        SeaCrewTasks         _tasks{};
+        vector<SeaWakePoint> _listWake{};
+        float32              _rudder{ 0.0f };   ///< 조타 AI 가 낸 키(-1..1)
+        float32              _throttle{ 0.0f }; ///< 조타 AI 가 낸 추력(-1..1)
+
+        float32 computeFlood() const;
+        float32 computeHull() const; ///< 남은 선체(1 = 온전)
+        bool    isSunk() const;
+    };
+
+    /**
+     * @class SeaVoyageSim
+     * @brief 파일 머리말 참고. 배 0 이 플레이어, 1 이 적이다.
+     */
+    class SW_KIT_API SeaVoyageSim
+    {
+    public:
+        static constexpr int32    kPlayerShip   = 0;
+        static constexpr int32    kEnemyShip    = 1;
+        static constexpr float32  kBoardRange   = 7.0f;  ///< 이 안이고 서로 느리면 갈고리를 건다(m)
+        static constexpr float32  kBoardSpeed   = 2.5f;  ///< 승선할 수 있는 두 배의 속력 차 상한(m/s)
+        static constexpr float32  kBroadsideCos = 0.82f; ///< 현측에서 약 35 도 안을 쏜다
+        static constexpr float32  kWalkSpeed    = 2.0f;  ///< 갑판 걷기(m/s)
+        static constexpr float32  kMeleeRange   = 1.0f;
+        static constexpr float32  kPlayerHealth = 100.0f;
+        static constexpr float32  kPlayerStrike = 12.0f; ///< 플레이어 칼질 한 번의 피해
+        static constexpr Duration kStrikeTime   = Duration::fromMilliseconds( 600 );
+        static constexpr float32  kRodeDepth    = 10.0f; ///< 닻줄이 닿는 수심(m)
+        static constexpr float32  kDockSpeed    = 0.8f;  ///< 정박 · 잠수할 수 있는 속력 상한(m/s)
+        static constexpr Duration kBreathTime   = Duration::fromSeconds( 20 );
+        static constexpr float32  kDiveSpeed    = 1.0f; ///< 내려가는 속력(m/s)
+        static constexpr float32  kWakeSpacing  = 1.5f;
+        static constexpr Duration kWakeLife     = Duration::fromSeconds( 6 );
+
+        static constexpr int32 kNone = -1; ///< 겨누는 현 · 지점이 없다
+
+        /** @brief 두 배와 해도를 놓습니다. 선원은 갑판에 고르게 선다. */
+        void initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const vector<SeaSiteDef>& listSite );
+        /** @brief 물리 배에서 읽은 자세를 넣습니다. */
+        void setPose( int32 ship, const SeaPose& pose ) { _arrShip[ship]._pose = pose; }
+        void setAnchorDown( bool bDown ) { _bAnchorDown = bDown ? SW_TRUE : SW_FALSE; }
+        /** @brief 규칙을 한 걸음 진행합니다. */
+        void step( const SeaOrders& orders, float32 deltaTime );
+
+        const SeaShip&            getShip( int32 ship ) const { return _arrShip[ship]; }
+        const vector<SeaBall>&    getBalls() const { return _listBall; }
+        const SeaFighter&         getPlayer() const { return _player; }
+        int32                     getPlayerDeck() const { return isBoarding() ? kEnemyShip : kPlayerShip; } ///< 플레이어가 선 갑판의 배(승선 중이면 적선)
+        const vector<SeaFighter>& getBoarders() const { return _listBoarder; }                              ///< 적선에 건너간 아군(적선 로컬)
+        bool                      isBoarding() const { return _bBoarding == SW_TRUE; }
+        bool                      isCaptured() const { return _bCaptured == SW_TRUE; }
+        bool                      isDiving() const { return _bDiving == SW_TRUE; }
+        float32                   getBreath() const { return _breath; }
+        float32                   getDiveDepth() const { return _diveDepth; }
+        int32                     getGold() const { return _gold; }
+        int32                     getHitCount() const { return _hitCount; }
+        int32                     getDockCount() const { return _dockCount; }
+        bool                      isCharted( size_t site ) const { return site < _listCharted.size() && _listCharted[site] != 0; }
+        int32                     getChartedCount() const;
+        const vector<SeaSiteDef>& getSites() const { return _listSite; }
+        /** @brief 플레이어 배에서 반경의 @p radiusScale 곱 안인 가장 가까운 지점입니다. 없으면 -1 입니다. */
+        int32 findSiteAround( float32 radiusScale ) const;
+
+        /** @brief @p shooter 의 어느 현측(0 우현, 1 좌현)이 @p target 을 겨눕니다. 사거리 밖이거나 각이 안 맞으면 -1 입니다. */
+        static int32 findBearingSide( const SeaPose& shooter, const SeaPose& target, float32 range );
+        /** @brief 조타 AI — 멀면 다가가고 사거리 안이면 현측을 돌립니다. @p outRudder 는 -1..1(+ 오른쪽)입니다. */
+        static void computeHelm( const SeaPose& self, const SeaPose& target, float32 range, float32& outRudder, float32& outThrottle );
+        /** @brief 배 로컬 갑판 좌표를 월드(x · z)로 옮깁니다. */
+        static float2 toWorld( const SeaPose& pose, const float2& deck );
+        static float2 toDeck( const SeaPose& pose, const float2& world );
+        static float2 computeRight( const float2& forward ) { return float2{ forward._y, -forward._x }; }
+        /** @brief 선원 @p crew 명에게 일을 나눕니다 — 구멍 막기, 물 푸기, 나머지는 포(승선 중이면 모두 싸운다). */
+        static SeaCrewTasks assignCrew( const SeaShip& ship, int32 crew, bool bBoarding );
+
+    private:
+        void stepShip( SeaShip& ship, float32 deltaTime );
+        void stepWake( SeaShip& ship, float32 deltaTime );
+        void fire( int32 shooter, int32 side );
+        void stepBalls( float32 deltaTime );
+        void stepBoarding( const SeaOrders& orders, float32 deltaTime );
+        void stepSites( const SeaOrders& orders, float32 deltaTime );
+        void walkPlayer( const float2& move, const SeaShipDef& deck, float32 deltaTime );
+
+    private:
+        SeaShip            _arrShip[2]{};
+        vector<SeaBall>    _listBall{};
+        vector<SeaFighter> _listBoarder{};
+        vector<SeaSiteDef> _listSite{};
+        vector<uint8>      _listCharted{};
+        vector<uint8>      _listLooted{};
+        SeaFighter         _player{};
+        Countdown          _strikeCooldown{};
+        float32            _breath{ 1.0f };
+        float32            _diveDepth{ 0.0f };
+        int32              _gold{ 0 };
+        int32              _hitCount{ 0 };
+        int32              _dockCount{ 0 };
+        uint8              _bBoarding{ SW_FALSE };
+        uint8              _bCaptured{ SW_FALSE };
+        uint8              _bDiving{ SW_FALSE };
+        uint8              _bAnchorDown{ SW_FALSE };
+    };
+} // namespace sw

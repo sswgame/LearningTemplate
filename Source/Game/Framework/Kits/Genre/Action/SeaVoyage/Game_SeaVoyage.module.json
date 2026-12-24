@@ -1,0 +1,20 @@
+{
+    "_name": "Game_SeaVoyage",
+    "_version": "1.0.0",
+    "_kind": "Kit",
+    "_description": "SeaVoyage 키트 — 카탈로그 · 컴포넌트",
+    "_listDependency": [
+        {
+            "_name": "GameFramework"
+        }
+    ],
+    "_listConfiguration": [
+        "Dev",
+        "Shipping"
+    ],
+    "_listTarget": [
+        "Client",
+        "Server"
+    ],
+    "_bEnabledByDefault": true
+}

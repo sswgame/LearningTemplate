@@ -464,6 +464,7 @@
 	<Cooked root="SpawnTable"/>
 	<Cooked root="StatCatalog"/>
 	<Cooked root="SurvivalHorrorCatalog"/>
+	<Cooked root="SeaVoyageCatalog"/>
 	<Cooked root="Taming"/>
 	<Cooked root="VoxelBlockCatalog"/>
 	<Cooked root="WeaponCatalog"/>

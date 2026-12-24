@@ -1,0 +1,118 @@
+/**
+ * @file SeaVoyageCatalog.h
+ * @brief 항해 키트의 배 · 지점(항구 · 난파선) 정의입니다. `seavoyage.xml` 에서 읽습니다.
+ */
+#pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
+
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /** @brief 배 한 종류입니다(선체 칸 피해 · 침수, 함포, 선원). */
+    REFLECT()
+    struct SeaShipDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Min = 0.0, Tooltip = "Water a fully broken hull section takes in per second (0..1 of the section)" )
+        float32 _leakRate{ 0.08f };
+        PROPERTY( Min = 0.0, Tooltip = "Water one crew member bails per second" )
+        float32 _bailRate{ 0.05f };
+        PROPERTY( Min = 0.0, Tooltip = "Section damage one crew member repairs per second" )
+        float32 _repairRate{ 0.08f };
+        PROPERTY( Min = 0.01, Max = 1.0, Tooltip = "Average section water at which the ship sinks" )
+        float32 _sinkRatio{ 0.6f };
+        PROPERTY( Min = 0 )
+        int32 _cannonsPerSide{ 2 };
+        PROPERTY( Min = 0.1, Units = s, Tooltip = "Time to reload one broadside with a full gun crew" )
+        Duration _reloadTime{ Duration::fromSeconds( 5 ) };
+        PROPERTY( Min = 0.0, Tooltip = "Section damage of one ball (1 = the section is broken)" )
+        float32 _cannonDamage{ 0.3f };
+        PROPERTY( Min = 1.0, Units = m )
+        float32 _cannonRange{ 40.0f };
+        PROPERTY( Min = 1.0, Meta = "Units=m/s" )
+        float32 _ballSpeed{ 30.0f };
+        PROPERTY( Min = 0 )
+        int32 _crewCount{ 4 };
+        PROPERTY( Min = 1.0 )
+        float32 _crewHealth{ 30.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Damage one fighter deals per second in a boarding fight" )
+        float32 _crewDamage{ 5.0f };
+        PROPERTY( Min = 0.1, Units = m, Tooltip = "Half width of the deck people walk on" )
+        float32 _deckHalfWidth{ 0.9f };
+        PROPERTY( Min = 0.1, Units = m, Tooltip = "Half length of the deck people walk on" )
+        float32 _deckHalfLength{ 2.8f };
+    };
+
+    /** @brief 해도의 한 지점입니다. 보물이 있으면 잠수하는 난파선, 없으면 항구입니다. */
+    REFLECT()
+    struct SeaSiteDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY()
+        float32 _x{ 0.0f };
+        PROPERTY()
+        float32 _z{ 0.0f };
+        PROPERTY( Min = 1.0, Units = m, Tooltip = "Radius the ship has to be in; the site is charted from six times as far" )
+        float32 _radius{ 12.0f };
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Sea depth there: the anchor holds only if the rode reaches, and a dive takes as long as it is deep" )
+        float32 _depth{ 6.0f };
+        PROPERTY( Min = 0, Tooltip = "Gold in the wreck (0: a port)" )
+        int32 _treasure{ 0 };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class SeaVoyageCatalog
+     * @brief `<SeaVoyageCatalog><Ship id=".." name=".."/><Site id=".." name=".." x=".."/></SeaVoyageCatalog>` 를 읽습니다.
+     */
+    class SW_KIT_API SeaVoyageCatalog : public XMLCatalog<SeaVoyageCatalog>
+    {
+        friend class XMLCatalog<SeaVoyageCatalog>;
+
+    public:
+        static constexpr const utf8* kDataKind = "seavoyage"; ///< 데이터 종류 이름(팩 데이터 경로 · 게임 기능 `registerCatalog`)
+        /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). 파일은 게임 팩 매니페스트의 `<Data kind="seavoyage" asset="<guid>"/>` 줄이 선언한다. */
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
+
+        SeaVoyageCatalog();
+
+        const SeaShipDef*         findShip( const hashed_string& id ) const { return _ships.find( CatalogKey<SeaShipDef>( id ) ); }
+        const vector<SeaSiteDef>& getSites() const { return _sites.getAll(); }
+
+    private:
+        static constexpr const utf8* kXMLRootName = "SeaVoyageCatalog"; ///< 루트 요소(`XMLCatalog`)
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+
+    private:
+        GameCatalog<SeaShipDef> _ships;
+        GameCatalog<SeaSiteDef> _sites;
+    };
+
+    /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<SeaVoyageCatalog>::acquire` 로 한 벌을 받습니다. */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, SeaVoyageCatalog );
+} // namespace sw
