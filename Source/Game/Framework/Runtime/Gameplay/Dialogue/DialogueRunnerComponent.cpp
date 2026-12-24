@@ -97,6 +97,8 @@ namespace sw
         if ( io.check( bNodeUsable ) == false || io.check( _record.isConsistent() ) == false )
             return;
         removePostedSubtitle();
+        playVoice( nullptr ); // 되돌리기 전 줄의 음성 · 표정은 남기지 않는다. 음성은 다시 내지 않고 표정은 `showNode` 가 건다
+        holdExpression( nullptr );
         _currentSpeakerID = kDialogueNoSpeaker;
         _currentSpeaker.clear();
         _currentText.clear();

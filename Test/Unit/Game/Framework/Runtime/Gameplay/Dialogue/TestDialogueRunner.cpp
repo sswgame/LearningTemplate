@@ -726,6 +726,15 @@ SW_TEST_CASE( DialogueRunnerTest, NarrationStopsWithItsLine )
     SW_EXPECT_EQUAL( size_t( 0 ), player.getStopped().size() );
     SW_REQUIRE_TRUE( pRunner->advance() );
     SW_EXPECT_EQUAL( size_t( 1 ), player.getStopped().size() );
+
+    SW_REQUIRE_TRUE( pRunner->startDialogue() );
+    Archive archive;
+    pRunner->writeState( archive );
+    vector<uint8> bytes;
+    archive.writeData( bytes );
+    ComponentStateCodec::restoreComponent( *pRunner, std::move( bytes ) ); // 복원은 음성을 멈추고 다시 내지 않는다
+    SW_EXPECT_EQUAL( 2ull, player.getPlayCount() );
+    SW_EXPECT_EQUAL( size_t( 2 ), player.getStopped().size() );
     manager.endPlay();
 }
 

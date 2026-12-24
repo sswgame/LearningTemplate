@@ -210,6 +210,7 @@ namespace sw
 
     void FacialAnimationComponent::onEndPlay()
     {
+        stopSpeaking(); // 얼굴이 사라진 뒤에는 음성을 멈출 길이 없다
         _phaseTaskLink.unlink();
         Component::onEndPlay();
     }
