@@ -181,7 +181,7 @@ namespace sw
         float32 getAdsBlend() const { return _handling.getAimBlend(); }
         FUNCTION( Watch = "Shooter.Breath", Tooltip = "Breath left for holding the sights steady (0..1)" )
         float32 getBreath() const { return _handling.getBreath(); }
-        FUNCTION( Watch = "Shooter.ZeroDistance", Units = m, Tooltip = "Zeroed distance of the current weapon (0 = no zeroing)" )
+        FUNCTION( Watch = "Shooter.ZeroDistance", Tooltip = "Zeroed distance of the current weapon in meters (0 = no zeroing)" )
         float32 getZeroDistance() const { return getCurrentWeapon().getZeroDistance(); }
         FUNCTION( Watch = "Shooter.BulletsInFlight", Tooltip = "Ballistic bullets and throwables in flight" )
         uint32 getFlyingCount() const { return static_cast<uint32>( _bullets.getProjectiles().size() ); }
@@ -457,7 +457,8 @@ namespace sw
         PROPERTY( RuntimeState )
         HealthStateMachine _healthMachine{};
         PROPERTY( RuntimeState )
-        WeaponHandling       _handling{};
+        WeaponHandling _handling{};
+        PROPERTY( CustomState )
         ProjectileSimulation _bullets; ///< 낙차 · 바람을 타는 탄과 투척물. 상태 바이트는 `serializeState` 가 함께 싣는다
         PROPERTY( Transient )
         Duration _bulletElapsed{}; ///< 아직 진행하지 않은 탄의 시간(틱 뒤에 쓴다)

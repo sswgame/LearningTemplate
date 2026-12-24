@@ -281,8 +281,9 @@ namespace sw
         PROPERTY( Transient )
         AbsolutePosition _shopPosition;
         PROPERTY( Transient )
-        AutoPlayPossession _autoPlay;       ///< 자동 농부 AI 조종자(켜 있는 동안 산다)와 농부 폰의 빙의
-        NeedCatalog        _staminaCatalog; ///< `_maxStamina` 로 판을 열 때 짓는다(싣지 않는다)
+        AutoPlayPossession _autoPlay; ///< 자동 농부 AI 조종자(켜 있는 동안 산다)와 농부 폰의 빙의
+        PROPERTY( Transient )
+        NeedCatalog _staminaCatalog; ///< `_maxStamina` 로 판을 열 때 짓는다(싣지 않는다)
         PROPERTY( RuntimeState )
         NeedSet _needs{};
         PROPERTY( RuntimeState )

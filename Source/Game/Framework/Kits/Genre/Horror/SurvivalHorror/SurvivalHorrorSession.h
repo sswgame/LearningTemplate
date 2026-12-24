@@ -248,7 +248,8 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bFlashlightOn{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8       _bHallucinating{ SW_FALSE };
+        uint8 _bHallucinating{ SW_FALSE };
+        PROPERTY( Transient )
         NeedCatalog _needCatalog{}; ///< 규칙 값으로 판을 열 때 짓는 욕구 표(정신력 하나, 시간 단위는 초). 싣지 않는다
         PROPERTY( RuntimeState )
         NeedSet _needs{};

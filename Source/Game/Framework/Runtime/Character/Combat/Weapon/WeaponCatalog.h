@@ -414,8 +414,9 @@ namespace sw
         PROPERTY( Transient )
         ResolvedShot _shot;
         PROPERTY( Transient )
-        ProjectileDef               _baseProjectile; ///< 부착물을 바꿀 때 조합을 다시 만드는 탄 정의
-        vector<WeaponAttachmentDef> _listAttachment;
+        ProjectileDef _baseProjectile; ///< 부착물을 바꿀 때 조합을 다시 만드는 탄 정의
+        PROPERTY( Transient )
+        vector<WeaponAttachmentDef> _listAttachment; ///< `_listAttachmentID` 로 다시 묶는 정의
         PROPERTY( RuntimeState )
         vector<hashed_string> _listAttachmentID{};
         PROPERTY( RuntimeState )
