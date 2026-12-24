@@ -68,13 +68,16 @@ namespace sw
         virtual ~IPhysicsStepFilter() = default;
         /** @brief 사용자 값(소유 오브젝트 id) @p userData 의 바디에 이번 걸음의 시간이 흐르는가입니다. */
         virtual bool isStepped( uint64 userData ) const = 0;
-        /** @brief 두 바디 쌍의 접촉이 이번 걸음에 갱신되는가입니다. 둘 다 흐르거나, 흐르는 쪽이 동적 바디(밀리는 쪽)일 때입니다. */
+        /** @brief 두 바디 쌍의 접촉이 이번 걸음에 갱신되는가입니다. 흐르는 쪽이 없거나, 흐르는 쪽은 동적이 아닌데 서 있는 쪽이 동적일 때만 빠집니다. */
         bool isPairStepped( uint64 userDataA, bool bDynamicA, uint64 userDataB, bool bDynamicB ) const
         {
             const bool bSteppedA = isStepped( userDataA );
             const bool bSteppedB = isStepped( userDataB );
             const bool bBoth     = bSteppedA && bSteppedB;
-            return bBoth || ( bSteppedA && bDynamicA ) || ( bSteppedB && bDynamicB );
+            // 동적이 아닌 쪽끼리도 갱신한다 — 빠른 캐릭터의 속 바디가 서 있는 트리거를 그 걸음에 밟는다.
+            const bool bDrivesA = bSteppedA && ( bDynamicA || bDynamicB == false );
+            const bool bDrivesB = bSteppedB && ( bDynamicB || bDynamicA == false );
+            return bBoth || bDrivesA || bDrivesB;
         }
     };
 

@@ -6,6 +6,7 @@
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/System/Launch/SteppedFrameEvents.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -25,6 +26,9 @@ SW_TEST_CASE( SteppedFrameEventsTest, EdgesAndElapsedTimeAreConsumedOncePerFrame
     SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     KeyboardDevice* pKeyboard = input.getKeyboard();
     SW_REQUIRE_TRUE( pKeyboard != nullptr );
+    InputMap&           map = input.getInputMap();
+    const hashed_string jump( "Jump" );
+    map.bind( jump, Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );
     input.beginFrame( RealSeconds{ 0.016f } );
     GameTimeScaleSubsystem timeScale;
@@ -35,10 +39,12 @@ SW_TEST_CASE( SteppedFrameEventsTest, EdgesAndElapsedTimeAreConsumedOncePerFrame
     events.consume( &input, timeScale ); // 둘째 걸음 뒤
     SW_EXPECT_FALSE( pKeyboard->wasKeyPressed( Key::A ) );
     SW_EXPECT_TRUE( pKeyboard->isKeyDown( Key::A ) );
+    SW_EXPECT_FALSE( map.wasActionTriggered( jump ) ); // 게임은 액션으로 읽는다
     SW_EXPECT_EQUAL( 0.0f, timeScale.getUnscaledDeltaTime().count() );
 
     events.restore( &input, timeScale, RealSeconds{ 0.016f } );
     SW_EXPECT_TRUE( pKeyboard->wasKeyPressed( Key::A ) );
+    SW_EXPECT_TRUE( map.wasActionTriggered( jump ) );
     SW_EXPECT_EQUAL( 0.016f, timeScale.getUnscaledDeltaTime().count() );
     events.restore( &input, timeScale, RealSeconds{ 0.016f } ); // 걸음이 없던 프레임 — 되돌릴 것이 없다
 

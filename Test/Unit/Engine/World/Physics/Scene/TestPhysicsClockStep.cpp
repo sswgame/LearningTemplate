@@ -1,11 +1,13 @@
 // PhysicsClockStepTest — 세계보다 빠른 객체 시계의 바디 · 캐릭터가 받는 나눈 고정 걸음: 흐르는 쪽은 1 배속 N 프레임과 같고, 서 있는 쪽은 그 걸음이 없던 것과 같다.
 #include "pch.h"
 
+#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -42,6 +44,51 @@ namespace sw
             if ( _pTarget != nullptr )
                 _pTarget->addForce( _force );
         }
+    };
+
+    /** @brief 겹침 칸을 듣는 열쇠를 여는 테스트 창구입니다. */
+    struct ClockStepOverlapAccess : private KeyIssuer<GameObjectEvents::OverlapListenKey>
+    {
+        static GameObjectEvents::OverlapEvent getOverlapEvent( bool bBegin ) { return GameObjectEvents::getOverlapEvent( issueKey(), bBegin ); }
+    };
+
+    /** @brief 트리거에 붙어 진입 · 이탈 때 `_pWalker` 가 어디였는지 적는 컴포넌트입니다. */
+    REFLECT( HideInMenu )
+    class ClockStepTriggerRecorderTestComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+
+        const CharacterControllerComponent* _pWalker{ nullptr };
+        vector<float32>                     _listBeginX{};
+        vector<float32>                     _listEndX{};
+
+        explicit ClockStepTriggerRecorderTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        void handleOverlapBegin( const OverlapInfo& /*overlap*/ ) { record( _listBeginX ); }
+        void handleOverlapEnd( const OverlapInfo& /*overlap*/ ) { record( _listEndX ); }
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override
+        {
+            Component::onRegister( manager );
+            _beginSubscription = GameObjectEvents::listen<&ClockStepTriggerRecorderTestComponent::handleOverlapBegin>( *this, ClockStepOverlapAccess::getOverlapEvent( true ) );
+            _endSubscription   = GameObjectEvents::listen<&ClockStepTriggerRecorderTestComponent::handleOverlapEnd>( *this, ClockStepOverlapAccess::getOverlapEvent( false ) );
+        }
+
+    private:
+        void record( vector<float32>& outListX )
+        {
+            if ( _pWalker != nullptr )
+                outListX.push_back( _pWalker->getSimulatedPosition()._x );
+        }
+
+    private:
+        Subscription _beginSubscription;
+        Subscription _endSubscription;
     };
 } // namespace sw
 
@@ -240,6 +287,60 @@ SW_TEST_CASE( PhysicsClockStepTest, FastClockBodiesEqualOneTimesFrames )
     Internal::expectSame( arrWalker[0]->getSimulatedPosition(), arrWalker[1]->getSimulatedPosition() );
     // 세계의 고정 스텝 수는 시계 배속과 무관하다.
     SW_EXPECT_TRUE( fastClock.getSubsystem<ScenePhysicsSubsystem>().getStepCount() < oneTimes.getSubsystem<ScenePhysicsSubsystem>().getStepCount() );
+}
+
+/**
+ * @brief [PhysicsClockStepTest] 4 배속 캐릭터는 서 있는 세계 시계의 얇은 트리거를 1 배속과 같은 걸음에 밟고 벗어난다
+ * @details 변이: 추가 걸음에서 동적이 아닌 쌍(캐릭터 속 바디 · 정적 트리거)을 빼면 진입 · 이탈이 다음 세계 걸음으로 밀려 적힌 자리가 갈린다.
+ */
+SW_TEST_CASE( PhysicsClockStepTest, FastClockWalkerCrossesStandingTriggerOnTheSameStep )
+{
+    using Internal                   = PhysicsClockStepTestInternal;
+    constexpr uint32 kFastFrameCount = 30;
+
+    GameObjectManager                      oneTimes;
+    GameObjectManager                      fastClock;
+    ClockStepTriggerRecorderTestComponent* arrRecorder[2]{};
+    GameObjectManager* const               arrManager[2] = { &oneTimes, &fastClock };
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        GameObjectManager& manager = *arrManager[index];
+        Internal::addFloor( manager );
+        GameObject* const         pTriggerObject = manager.createGameObject( hashed_string( "Trigger" ) );
+        RigidBodyComponent* const pTrigger       = pTriggerObject->addComponent<RigidBodyComponent>();
+        SW_REQUIRE_NOT_NULL( pTrigger );
+        PhysicsShapeDesc3D box;
+        box._type        = PhysicsShapeType3D::Box;
+        box._halfExtents = float3{ 0.025f, 1.0f, 1.0f };
+        pTrigger->setShape( box );
+        pTrigger->setBodyType( PhysicsBodyType::Static );
+        pTrigger->setTrigger( true );
+        pTrigger->setLayer( hashed_string( "Trigger" ) );
+        pTrigger->setLocalPosition( float3{ 1.5f, 1.0f, 0.0f } );
+        arrRecorder[index] = pTriggerObject->addComponent<ClockStepTriggerRecorderTestComponent>();
+        SW_REQUIRE_NOT_NULL( arrRecorder[index] );
+
+        GameObject* const                   pWalkerObject = manager.createGameObject( hashed_string( "Walker" ) );
+        CharacterControllerComponent* const pWalker       = pWalkerObject->addComponent<CharacterControllerComponent>();
+        SW_REQUIRE_NOT_NULL( pWalker );
+        pWalker->setLocalPosition( float3{ 0.0f, 0.05f, 0.0f } );
+        arrRecorder[index]->_pWalker = pWalker;
+        if ( index == 1 )
+            pWalkerObject->setTimeClock( Internal::addFastClock( manager ) );
+        manager.beginPlay();
+        pWalker->setMoveVelocity( float3{ 3.0f, 0.0f, 0.0f } );
+    }
+
+    Internal::update( oneTimes, kFastFrameCount * 4 );
+    Internal::update( fastClock, kFastFrameCount );
+
+    for ( ClockStepTriggerRecorderTestComponent* const pRecorder : arrRecorder )
+    {
+        SW_REQUIRE_EQUAL( size_t{ 1 }, pRecorder->_listBeginX.size() );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, pRecorder->_listEndX.size() );
+    }
+    SW_EXPECT_EQUAL( arrRecorder[0]->_listBeginX[0], arrRecorder[1]->_listBeginX[0] );
+    SW_EXPECT_EQUAL( arrRecorder[0]->_listEndX[0], arrRecorder[1]->_listEndX[0] );
 }
 
 /**
