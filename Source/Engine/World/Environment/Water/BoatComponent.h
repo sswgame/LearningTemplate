@@ -91,7 +91,7 @@ namespace sw
         void setWaterDrag( const float3& drag, float32 yawDrag );
         /** @brief 닻을 내리거나 올립니다. 내린 자리는 다음 물리 스텝의 닻줄 구멍(`_anchorPosition`) 아래입니다. */
         void setAnchorDown( bool bDown );
-        bool isAnchorDown() const { return _bAnchorDown; }
+        bool isAnchorDown() const { return _bAnchorDown == SW_TRUE; }
         void onWorldOriginShifted( const float3& delta ) override;
 
         /**

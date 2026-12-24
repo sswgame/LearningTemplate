@@ -28,9 +28,9 @@ namespace sw
     BoatComponent::BoatComponent( GameObject& owner )
         // 부력(`Joint`)이 이번 걸음에 센 잠긴 폰툰 수를 읽으므로 그 뒤 단계에 선다 — 같은 단계면 컴포넌트를 붙인 순서에 따라 지난 걸음 값을 읽는다.
         : PhysicsComponent{ owner, PhysicsComponentPhase::Character }
-        , _input{}
         , _bAnchorSet{ SW_FALSE }
         , _bAnchorDown{ SW_FALSE }
+        , _input{}
         , _state{}
         , _arrRollPeak{ 0.0f, 0.0f }
         , _arrPitchPeak{ 0.0f, 0.0f }
