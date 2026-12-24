@@ -117,6 +117,7 @@ namespace sw
         int32 _migrationCount{ 0 };
         PROPERTY( RuntimeState )
         vector<int32> _listFood{};
-        int32         _placedCount{ 0 }; ///< 자리를 옮겨 놓은 이동 횟수. 저장하지 않아 불러온 뒤에는 다시 놓는다
+        PROPERTY( Transient )
+        int32 _placedCount{ 0 }; ///< 자리를 옮겨 놓은 이동 횟수. 저장하지 않아 불러온 뒤에는 다시 놓는다
     };
 } // namespace sw
