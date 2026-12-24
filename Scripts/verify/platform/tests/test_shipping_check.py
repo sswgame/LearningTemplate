@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from common.project_constants import DEV_FOLDERS_FILE  # noqa: E402
-from verify.platform.shipping_check import AbsentNames, SmokeResult, collect_absent_names, find_names_left, evaluate_result  # noqa: E402
+from verify.platform.shipping_check import AbsentNames, SmokeResult, collect_absent_names, find_names_left, find_root_paths, evaluate_result  # noqa: E402
 
 SOURCE = """
 SW_DEV_COMMAND( spawnCrate, "dev.spawnCrate", "<count>", "Spawns crates", &spawn );
@@ -58,6 +58,11 @@ class CollectAbsentNamesTest(unittest.TestCase):
         # 번역 키(`Player` · `Health` → `Player.Health`)도 런타임 글이다. 에디터 소스의 같은 글은 런타임이 아니라 이름을 지우지 않는다.
         self.assertEqual(names.dev_registrations, ["RHI.Backend", "dev.spawnCrate"])
 
+    def test_names_runtime_code_uses_are_dropped(self) -> None:
+        names = self.collect({"Source/Dev/Tools/DevThings.cpp": 'SW_DEBUG_HUD_SECTION( movement, "movement", "Movement", 1, 0, &draw );',
+                              "Source/Engine/Board.h": "void setMovement( DeliveryMovement movement );"})
+        self.assertEqual(names.dev_registrations, [])
+
     def test_test_variables_come_from_cpp(self) -> None:
         names = self.collect({"Source/Engine/Thing.cpp": "SW_TEST_GLOBAL_VARIABLE( bool, gv_testThing, false, \"tip\" );\n"
                                                          "SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_testRanged, 1, \"tip\", 1, 4 );",
@@ -76,6 +81,18 @@ class FindNamesLeftTest(unittest.TestCase):
 
     def test_no_names_is_nothing_left(self) -> None:
         self.assertEqual(find_names_left(self.DATA, [], True), [])
+
+
+class FindRootPathsTest(unittest.TestCase):
+    ROOT = "D:\\Work\\Repo"
+
+    def test_both_separators_any_case_and_wide_text_are_found(self) -> None:
+        for data in (b"\x00D:/Work/Repo/Source/A.cpp\x00", b"d:\\work\\repo\\Source\\A.cpp\x00", b"D:\\\\Work\\\\Repo\\\\Tools\x00", b"D:/Work/Repo\x00",
+                     "D:\\Work\\Repo\\Source\\A.cpp".encode("utf-16-le")):
+            self.assertEqual(len(find_root_paths(data, self.ROOT)), 1, data)
+
+    def test_relative_and_sibling_paths_pass(self) -> None:
+        self.assertEqual(find_root_paths(b"Source\\A.cpp\x00D:/Work/Repo2/a\x00E:/Other/a\x00", self.ROOT), [])
 
 
 class EvaluateResultTest(unittest.TestCase):

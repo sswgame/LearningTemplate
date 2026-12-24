@@ -68,6 +68,9 @@ Scripts/lint/rules/code_patterns/hand_written_patterns.py
 16. 상태를 선언하고 코덱에 올리지 않은 컴포넌트: `SW_DECLARE_STATE_IO*` 를 둔 컴포넌트는 `StatefulComponentRegistrar` · `registerStatefulComponent` 로 올라야 세이브 · 핫 리로드 · 스트리밍에 실린다.
    빠지면 컴파일 · 로그 없이 상태만 사라진다. 저장소 전체 검사(`lint --all`)에서만 본다.
    형식으로 못 막는 까닭: 등록은 선언과 다른 번역 단위의 정적 객체라 컴파일러가 빠진 것을 모른다.
+17. 기계의 경로 글: 드라이브 문자 · `/home/` · `/Users/` 로 시작하는 문자열 리터럴. 그 기계에만 있는 경로이고 배포 바이너리에 남는다.
+   경로는 `ProcessRoots` · `UserDataPath` · 설정에서 얻는다.
+   형식으로 못 막는 까닭: 걸리는 것은 문자열의 내용이다.
 
 예외는 `Scripts/lint/rules/code_patterns/CodePatterns.json` 의 판정 칸(`_<판정>`)에 까닭과 함께 적는다. 까닭 빈 줄 · 낡은 예외(더는 없는 자리)는 표 형식(`rule_tables`)이 낸다.
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
@@ -87,7 +90,7 @@ from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
 
 SECTIONS = ("_enumNameSwitch", "_firstComponent", "_oneLineValidator", "_savedText", "_makeDelta", "_assetEntrance", "_engineChildCommand", "_nameHashKey",
-            "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead", "_dpiScale", "_imguiSize", "_widgetFloatSize", "_errorText")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
+            "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead", "_dpiScale", "_imguiSize", "_widgetFloatSize", "_errorText", "_localPathLiteral")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
 
 SWITCH_PATTERN = re.compile(r"\bswitch\s*\([^\n]*\)\s*\{")
 CASE_PATTERN = re.compile(r"\bcase\s+([\w:]+)\s*:\s*(?:\{\s*)?return\s+\"([^\"]*)\"")
@@ -128,6 +131,7 @@ CLEAR_SELF = re.compile(r"\*\s*this\s*=\s*(?:[\w:]+\s*)?\{\s*\}|(?<![\w.>:])(?:t
 CLEAR_MEMBER = re.compile(r"(?<![\w.>])(_\w+)\s*\.\s*clear\s*\(\s*\)")
 # 오류 글 펼치기: `message()`(감싼 `string( … )` · `messageText()` 포함) 바로 뒤 인자가 `detail()` 로 끝나는 꼴. `error-text` 명령도 이 판정으로 센다.
 ERROR_TEXT_PATTERN = re.compile(r"message(?:Text)?\s*\(\s*\)[\s)]*,[^,;]*?detail\s*\(\s*\)")
+LOCAL_PATH_PATTERN = re.compile(r'"(?:[A-Za-z]:(?:/|\\\\)|/home/|/Users/)')   # 따옴표로 여는 글이 기계의 경로다(주석만 지운 코드에 쓴다)
 STATE_FACTS = ("stateDeclared", "stateRegistered")
 STATE_CLASS = re.compile(r"^\s*class\s+(?:SW_\w+\s+)?(\w+Component)\b(?!\s*;)", re.M)
 STATE_DECLARE = re.compile(r"^\s*SW_DECLARE_(?:STATE_IO\w*|DEFERRED_STATE_RESTORE)\s*\(", re.M)
@@ -251,6 +255,8 @@ def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
         list_violation.append(("oneLineValidator", path, "스키마만 읽는 한 줄 검사 함수 — AutomationStep::validateProperties<TParams>"))
     if SAVED_TEXT_PATTERN.search(code):
         list_violation.append(("savedText", path, "저장 글 칸 — EditorDocumentState"))
+    if LOCAL_PATH_PATTERN.search(code):
+        list_violation.append(("localPathLiteral", path, "기계의 경로 글(드라이브 문자 · /home · /Users) — 배포 바이너리에 남는다. ProcessRoots · UserDataPath · 설정에서 얻는다"))
     if MAKE_DELTA_PATTERN.search(code):
         list_violation.append(("makeDelta", path, "부모 차이 손 저장 — AssetComposer::saveDelta"))
     for entrance in find_id_dropping_entrances(code):
@@ -414,6 +420,11 @@ class HandWrittenPart(RulePart):
         for folded in ('SW_LOG_ERROR_ID( "A.B", "x %#", e );', 'string text( error.message() );\nif ( error.detail().empty() == false ) {}',
                        'Error{ kind, pMessage, cause.message() }', '// "%# (%#)", e.message(), e.detail()', 'f( e.message(), "a, b", e.detail() );'):
             assert violations("Source/A/a.cpp", folded) == [], folded
+        # 기계의 경로 글
+        for local in ('f( "D:/Repo/a.txt" );', 'f( "c:\\\\temp\\\\a" );', 'f( L"/home/u/a" );', 'f( "/Users/u/a" );'):
+            assert [v[0] for v in violations("Source/A/a.cpp", local)] == ["localPathLiteral"], local
+        for portable in ('f( "https://example.com/a" );', 'f( "Source/A/a.cpp" );', '// "D:/Repo"', 'f( "%s:\\n" );', 'f( "/homepage" );'):
+            assert violations("Source/A/a.cpp", portable) == [], portable
         # 상태를 선언하고 코덱에 올리지 않은 컴포넌트
         declaring = "class SW_GAME_API ABComponent : public Component\n{\n    SW_DECLARE_STATE_IO_IN_PLACE();\n};\n"
         declared = find_state_facts("Source/A/a.h", declaring)
