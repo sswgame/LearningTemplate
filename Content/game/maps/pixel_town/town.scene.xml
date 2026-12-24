@@ -138,7 +138,7 @@
 		<entity id="8" name="Banner">
 			<GameObject _schemaVersion="0" _name="Banner" _bActive="true">
 				<_listComponent>
-					<SkeletalMeshComponent _localID="4470911365220184931" _localPosition="15,-6,-0.08" _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _customData0="0.8,0.2,0.2,1" />
+					<SkeletalMeshComponent _localID="4470911365220184931" _localPosition="15,-6,-0.08" _materialPath="guid:36ecd2126b372061c9df0fa34067153e" />
 					<SkeletalAnimatorComponent _localID="7741820035126630517" _bPlayOnBegin="false" />
 					<PlanarSkinComponent _localID="2906355114780912045" _size="1.2,2.5" _boneCount="5" _segmentsPerBone="3" _boneDelay="0.15">
 						<_listKey>
