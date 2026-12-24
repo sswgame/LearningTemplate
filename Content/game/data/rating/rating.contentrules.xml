@@ -51,7 +51,7 @@
 			<ContentAgeLimit _belowAge="19" _maxValue="70000" />
 		</_listAgeLimit>
 	</Rule>
-	<Rule _id="social.chat"_name="Chat" _category="Social" _minValue="0" _maxValue="1" _defaultValue="1" _bPlayerAge="true">
+	<Rule _id="social.chat" _name="Chat" _category="Social" _minValue="0" _maxValue="1" _defaultValue="1" _bPlayerAge="true">
 		<_listAgeLimit>
 			<ContentAgeLimit _belowAge="14" _maxValue="0" />
 		</_listAgeLimit>
