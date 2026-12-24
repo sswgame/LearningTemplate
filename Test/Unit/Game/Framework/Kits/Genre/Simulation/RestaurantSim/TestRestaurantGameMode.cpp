@@ -21,6 +21,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRestaurantGameMode )
 
@@ -127,13 +128,12 @@ SW_TEST_CASE( RestaurantGameModeTest, RestaurantWithoutShopsDoesNotOpen )
     GameObjectManager            manager;
     RestaurantGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<RestaurantGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    const TypeInfo* const pType                                                          = RestaurantGameModeComponent::StaticType(); // 가게 카탈로그만 빠진 디렉터 — 필수 소리 칸은 씬과 같은 값이다
-    *pType->findProperty( "_buySound" )->getValuePointer<hashed_string>( pGameMode )     = hashed_string( "RestaurantBuy" );
-    *pType->findProperty( "_stationSound" )->getValuePointer<hashed_string>( pGameMode ) = hashed_string( "RestaurantStation" );
-    *pType->findProperty( "_openSound" )->getValuePointer<hashed_string>( pGameMode )    = hashed_string( "RestaurantOpen" );
-    *pType->findProperty( "_closeSound" )->getValuePointer<hashed_string>( pGameMode )   = hashed_string( "RestaurantClose" );
-    *pType->findProperty( "_wonSound" )->getValuePointer<hashed_string>( pGameMode )  = hashed_string( "RestaurantWon" );
-    *pType->findProperty( "_lostSound" )->getValuePointer<hashed_string>( pGameMode ) = hashed_string( "RestaurantLost" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_buySound" )     = hashed_string( "RestaurantBuy" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_stationSound" ) = hashed_string( "RestaurantStation" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_openSound" )    = hashed_string( "RestaurantOpen" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_closeSound" )   = hashed_string( "RestaurantClose" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_wonSound" )  = hashed_string( "RestaurantWon" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_lostSound" ) = hashed_string( "RestaurantLost" );
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();

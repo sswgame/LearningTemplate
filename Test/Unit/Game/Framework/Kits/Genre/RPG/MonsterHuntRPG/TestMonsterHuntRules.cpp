@@ -159,11 +159,10 @@ namespace
             effect._remaining      = sw::Countdown( sw::Duration::fromSeconds( 5 ) );
             effect._lockedToxicity = lockedToxicity;
             sw::MonsterHuntAlchemy    reflected{ _catalog, _recipeCatalog, _itemCatalog };
-            const sw::TypeInfo* const pType = sw::MonsterHuntAlchemy::StaticType();
-            pType->findProperty( "_listCharge" )->getValuePointer<sw::vector<sw::MonsterHuntAlchemy::ChargeEntry>>( &reflected )->push_back( entry );
-            pType->findProperty( "_listEffect" )->getValuePointer<sw::vector<sw::MonsterHuntActiveEffect>>( &reflected )->push_back( effect );
-            *pType->findProperty( "_oilID" )->getValuePointer<sw::hashed_string>( &reflected ) = oilID;
-            *pType->findProperty( "_oilHits" )->getValuePointer<int32>( &reflected )           = oilHits;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntAlchemy::ChargeEntry>>( reflected, "_listCharge" ).push_back( entry );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntActiveEffect>>( reflected, "_listEffect" ).push_back( effect );
+            sw::test::ReflectedFieldRead::edit<sw::hashed_string>( reflected, "_oilID" ) = oilID;
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_oilHits" )           = oilHits;
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -198,10 +197,9 @@ namespace
             if ( made.has_value() == false )
                 return false;
             sw::MonsterHuntCombat&    reflected                                           = *made;
-            const sw::TypeInfo* const pType                                               = sw::MonsterHuntCombat::StaticType();
-            *pType->findProperty( "_adrenaline" )->getValuePointer<float32>( &reflected ) = adrenaline;
-            pType->findProperty( "_random" )->getValuePointer<sw::DeterministicRandom32>( &reflected )->setSeed( 7 );
-            *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _combat->getStamina();
+            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_adrenaline" ) = adrenaline;
+            sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" ).setSeed( 7 );
+            sw::test::ReflectedFieldRead::edit<sw::RegenGauge>( reflected, "_stamina" ) = _combat->getStamina();
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -229,10 +227,14 @@ namespace
             sw::optional<sw::MonsterHuntInvestigation> made = sw::MonsterHuntInvestigation::make( _catalog, "griffin", _questLog ); // 칸은 아래에서 덮는다
             if ( made.has_value() == false )
                 return false;
-            sw::MonsterHuntInvestigation& reflected                                                            = *made;
-            const sw::TypeInfo* const     pType                                                                = sw::MonsterHuntInvestigation::StaticType();
-            *pType->findProperty( "_listFound" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = listFound;
-            *pType->findProperty( "_stepIndex" )->getValuePointer<int32>( &reflected )                         = stepIndex;
+            sw::MonsterHuntInvestigation& reflected = *made;
+            sw::ClueBoard&                board     = sw::test::ReflectedFieldRead::edit<sw::ClueBoard>( reflected, "_clueBoard" );
+            board.clear();
+            for ( const sw::hashed_string& clueID : listFound )
+            {
+                (void)board.addClue( clueID ); // 겹친 단서를 넣는 사례는 없다
+            }
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_stepIndex" ) = stepIndex;
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -246,11 +248,10 @@ namespace
             if ( made.has_value() == false )
                 return false;
             sw::MonsterHuntHaggle&    reflected                                          = *made;
-            const sw::TypeInfo* const pType                                              = sw::MonsterHuntHaggle::StaticType();
-            *pType->findProperty( "_anger" )->getValuePointer<float32>( &reflected )     = anger;
-            *pType->findProperty( "_offer" )->getValuePointer<int32>( &reflected )       = offer;
-            *pType->findProperty( "_finalReward" )->getValuePointer<int32>( &reflected ) = finalReward;
-            *pType->findProperty( "_bClosed" )->getValuePointer<uint8>( &reflected )     = bClosed;
+            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_anger" )     = anger;
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_offer" )       = offer;
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_finalReward" ) = finalReward;
+            sw::test::ReflectedFieldRead::edit<uint8>( reflected, "_bClosed" )     = bClosed;
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -281,12 +282,11 @@ namespace
             sw::MonsterHuntMutagens::Group group1;
             group1._listSkill.push_back( slot10 );
             sw::MonsterHuntMutagens                     source{ _catalog, 3 };
-            const sw::TypeInfo* const                   pType     = sw::MonsterHuntMutagens::StaticType();
-            sw::vector<sw::MonsterHuntMutagens::Group>& listGroup = *pType->findProperty( "_listGroup" )->getValuePointer<sw::vector<sw::MonsterHuntMutagens::Group>>( &source );
+            sw::vector<sw::MonsterHuntMutagens::Group>& listGroup = sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntMutagens::Group>>( source, "_listGroup" );
             listGroup.clear(); // 카탈로그가 깐 빈 그룹을 비우고 고른 칸으로 채운다
             listGroup.push_back( group0 );
             listGroup.push_back( group1 );
-            *pType->findProperty( "_characterLevel" )->getValuePointer<int32>( &source ) = level;
+            sw::test::ReflectedFieldRead::edit<int32>( source, "_characterLevel" ) = level;
             sw::Archive written;
             source.writeState( written );
             return sw::StateBytesTestUtil::readFrom( written, *_mutagens );
@@ -614,7 +614,7 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, StateRoundTripsAndRefusesBadEntries )
         entry._knowledge = knowledge;
         entry._killCount = kills;
         sw::MonsterHuntBestiary source{ catalog, chart };
-        sw::MonsterHuntBestiary::StaticType()->findProperty( "_listEntry" )->getValuePointer<sw::vector<sw::MonsterHuntBestiary::Entry>>( &source )->push_back( entry );
+        sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterHuntBestiary::Entry>>( source, "_listEntry" ).push_back( entry );
         sw::Archive fixture;
         source.writeState( fixture );
         return sw::StateBytesTestUtil::readFrom( fixture, restored );

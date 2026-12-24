@@ -101,12 +101,11 @@ namespace
             }
             // 생물 · 집 · 열린 부탁 · 다음 서식지 번호 · 마지막 방문 굴림은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 구조체 배치를 베끼지 않게 마을 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::CreatureTown          reflected = inoutTown; // 빌린 카탈로그 · 공유 상태는 읽는 마을의 것을 쓰고 아래 칸만 바꾼다
-            const sw::TypeInfo* const pType                                                                         = sw::CreatureTown::StaticType();
-            *pType->findProperty( "_listCreature" )->getValuePointer<sw::vector<sw::TownCreature>>( &reflected )     = _listCreature;
-            *pType->findProperty( "_listHouse" )->getValuePointer<sw::vector<sw::CreatureHouse>>( &reflected )       = _listHouse;
-            *pType->findProperty( "_listOpenRequest" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = _listOpenRequest;
-            *pType->findProperty( "_nextHabitatID" )->getValuePointer<uint32>( &reflected )                          = _nextHabitatID;
-            *pType->findProperty( "_lastAttractKey" )->getValuePointer<int32>( &reflected )                          = _lastAttractKey;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::TownCreature>>( reflected, "_listCreature" )     = _listCreature;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::CreatureHouse>>( reflected, "_listHouse" )       = _listHouse;
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::hashed_string>>( reflected, "_listOpenRequest" ) = _listOpenRequest;
+            sw::test::ReflectedFieldRead::edit<uint32>( reflected, "_nextHabitatID" )                          = _nextHabitatID;
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_lastAttractKey" )                          = _lastAttractKey;
             sw::StateIO io( written );
             io.reflected( reflected );
             return sw::StateBytesTestUtil::readFrom( written, inoutTown );

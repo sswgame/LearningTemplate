@@ -1330,12 +1330,11 @@ SW_TEST_CASE( SRPGRunMapTest, ReadStateChecksCells )
         node._floor  = floor;
         node._column = column;
         sw::RunMap                source;
-        const sw::TypeInfo* const pType = sw::RunMap::StaticType();
-        pType->findProperty( "_listNode" )->getValuePointer<sw::vector<sw::RunNode>>( &source )->push_back( node );
-        pType->findProperty( "_listCell" )->getValuePointer<sw::vector<int32>>( &source )->push_back( cell );
-        *pType->findProperty( "_floorCount" )->getValuePointer<int32>( &source )  = 1;
-        *pType->findProperty( "_columnCount" )->getValuePointer<int32>( &source ) = 1;
-        *pType->findProperty( "_current" )->getValuePointer<int32>( &source )     = current;
+        sw::test::ReflectedFieldRead::edit<sw::vector<sw::RunNode>>( source, "_listNode" ).push_back( node );
+        sw::test::ReflectedFieldRead::edit<sw::vector<int32>>( source, "_listCell" ).push_back( cell );
+        sw::test::ReflectedFieldRead::edit<int32>( source, "_floorCount" )  = 1;
+        sw::test::ReflectedFieldRead::edit<int32>( source, "_columnCount" ) = 1;
+        sw::test::ReflectedFieldRead::edit<int32>( source, "_current" )     = current;
         sw::Archive fixture;
         source.writeState( fixture );
         return sw::StateBytesTestUtil::readFrom( fixture, restored );
@@ -1484,12 +1483,11 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignState )
     SW_EXPECT_EQUAL( 2, restored.getRoster()[0]._pilotLevel.getLevel() );
 
     // 깨진 상태는 캠페인 사본의 리플렉션 칸(임무 중 · 결과)을 바꿔 writeState 로 쓴다. 바이트 자리 · 폭(열거는 int64)을 테스트가 세지 않는다
-    const sw::TypeInfo* const pType       = sw::SRPGCampaign::StaticType();
     const auto                readFixture = [&]( uint8 bInMission, sw::MatchResult result )
     {
         sw::SRPGCampaign broken                                                        = campaign;
-        *pType->findProperty( "_bInMission" )->getValuePointer<uint8>( &broken )       = bInMission;
-        *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &broken ) = result;
+        sw::test::ReflectedFieldRead::edit<uint8>( broken, "_bInMission" )       = bInMission;
+        sw::test::ReflectedFieldRead::edit<sw::MatchResult>( broken, "_result" ) = result;
         sw::Archive writtenFixture;
         broken.writeState( writtenFixture );
         return sw::StateBytesTestUtil::readFrom( writtenFixture, restored );
