@@ -8,6 +8,7 @@
   <Data kind="autosave" asset="70b60a0f20789631bcbc0f534d22af0f"/>
   <Data kind="minigame" owner="cardtable" asset="8a4d650cc32c4ea58d520cfe08f6e2fd"/>
   <Data kind="minigame" owner="abilityarena" asset="6dabb0809e4d40539a82207002a3b3e1"/>
+  <Data kind="minigame" owner="areasurvival" asset="c7edf7a622654a72b73ac63b3130b293"/>
   <Data kind="MonsterCatalog" owner="abilityarena" asset="8fb6a2ad5ddb48888694c863a59ad8d0"/>
   <Data kind="AsymmetricHorrorRulesCatalog" owner="asymmetrichorror" asset="ea5780d3c44840f7861fa902cde7ca21"/>
   <Data kind="minigame" owner="asymmetrichorror" asset="b99cbb139c1d4f1f9f91b7a2500729ed"/>
@@ -52,6 +53,7 @@
   <Data kind="minigame" owner="kitdemo_respawn" asset="9ce338fb7f0b48db99f31d0f16b6431a"/>
   <Data kind="minigame" owner="kitdemo_rogue" asset="63b839da13ca583df47d87bc55d96d9e"/>
   <Data kind="minigame" owner="kitdemo_tactics" asset="1d265fa1386949848034b8a14484af53"/>
+  <Data kind="minigame" owner="lanebattle" asset="6f40f6fcb376443d99850446f3b333e7"/>
   <Data kind="ActionPlatformerCatalog" asset="21fb73da8f7ef2799860863c50eee37b"/>
   <Data kind="KartTrackCatalog" asset="a2b0fe3e1f234b3280bad759e5aa93d1"/>
   <Data kind="SRPGCatalog" asset="4f1f6edd7e6e281918eb8d1426f35d1c"/>

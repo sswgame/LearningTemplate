@@ -125,18 +125,7 @@ namespace sw
 
     bool FarmVillageGameModeComponent::talkToVillager( const float3& position )
     {
-        optional<int32> nearest;
-        float32         nearestDistance = _talkRadius;
-        for ( int32 npcIndex = 0; npcIndex < static_cast<int32>( _listPosition.size() ); ++npcIndex )
-        {
-            const float3  spot     = _listPosition[static_cast<size_t>( npcIndex )];
-            const float32 distance = float3{ spot._x - position._x, 0.0f, spot._z - position._z }.getLength();
-            if ( distance <= nearestDistance )
-            {
-                nearest         = npcIndex;
-                nearestDistance = distance;
-            }
-        }
+        const optional<int32> nearest = findNearestVillagerIndex( position );
         if ( nearest.has_value() == false || _schedule.pushInterruption( *nearest, hashed_string( "Talk" ) ) == false )
             return false;
         const hashed_string npcID = _schedule.getNPCID( *nearest );
@@ -278,6 +267,31 @@ namespace sw
             _listPosition[static_cast<size_t>( npcIndex )]  = _schedule.getNPCView( npcIndex )._location._position;
             _listBodySpeed[static_cast<size_t>( npcIndex )] = _schedule.getNPCDef( npcIndex )._unitsPerMinute * minutesPerSecond * _bodyCatchUpScale;
         }
+    }
+
+    optional<int32> FarmVillageGameModeComponent::findNearestVillagerIndex( const float3& position ) const
+    {
+        optional<int32> nearest;
+        float32         nearestDistance = _talkRadius;
+        for ( int32 npcIndex = 0; npcIndex < static_cast<int32>( _listPosition.size() ); ++npcIndex )
+        {
+            const float3  spot     = _listPosition[static_cast<size_t>( npcIndex )];
+            const float32 distance = float3{ spot._x - position._x, 0.0f, spot._z - position._z }.getLength();
+            if ( distance <= nearestDistance )
+            {
+                nearest         = npcIndex;
+                nearestDistance = distance;
+            }
+        }
+        return nearest;
+    }
+
+    optional<hashed_string> FarmVillageGameModeComponent::findVillagerNear( const float3& position ) const
+    {
+        const optional<int32> nearest = findNearestVillagerIndex( position );
+        if ( nearest.has_value() == false )
+            return nullopt;
+        return _schedule.getNPCID( *nearest );
     }
 
     void FarmVillageGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )

@@ -7,8 +7,12 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Component/SRPGGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGBattlefield.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCampaign.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
@@ -576,29 +580,43 @@ SW_TEST_CASE_F( SRPGRulesTest, MapAttack )
     _field->startBattle();
 
     sw::SRPGCombatResult result;
-    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::CannotAct, _field->executeMapAttack( closeFoe, 0, sw::int2{ 0, 0 }, result ) );
-    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidWeapon, _field->executeMapAttack( gm, 0, sw::int2{ 3, 2 }, result ) ); // 일반 무기
-    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, _field->executeMapAttack( gm, 3, sw::int2{ 2, 7 }, result ) ); // 아군만 있다
+    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::CannotAct, _field->executeMapAttack( closeFoe, 0, sw::int2{ 0, 0 }, false, result ) );
+    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidWeapon, _field->executeMapAttack( gm, 0, sw::int2{ 3, 2 }, false, result ) ); // 일반 무기
+    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, _field->executeMapAttack( gm, 3, sw::int2{ 2, 7 }, false, result ) ); // 아군만 있다
     SW_EXPECT_EQUAL( 100, unit( gm )._en );                                                                             // 쏘지 않았다
     SW_EXPECT_TRUE( unit( gm )._bAttacked == SW_FALSE );
 
-    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeMapAttack( gm, 3, sw::int2{ 7, 2 }, result ) );
+    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeMapAttack( gm, 3, sw::int2{ 7, 2 }, false, result ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), result._listStrike.size() );
     SW_EXPECT_EQUAL( sw::SRPGStrikeRole::Map, result._listStrike[0]._role );
     SW_EXPECT_EQUAL( 1500, unit( closeFoe )._hp );
     SW_EXPECT_EQUAL( 1500, unit( next )._hp );
     SW_EXPECT_EQUAL( 80, unit( gm )._en );
     SW_EXPECT_EQUAL( 3000, unit( gm )._hp ); // 반격이 없다
-    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::CannotAct, _field->executeMapAttack( gm, 3, sw::int2{ 7, 2 }, result ) );
+    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::CannotAct, _field->executeMapAttack( gm, 3, sw::int2{ 7, 2 }, false, result ) );
 
-    _settings._bMapFriendlyFire = true;
     sw::SRPGBattlefield friendly = makeField( 8, 8, "plain", _settings, 7 );
     const int32 shooter = friendly.addUnit( "gm", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 2, 2 } ).value();
     const int32 buddy   = friendly.addUnit( "dummy", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 2, 3 } ).value();
     friendly.startBattle();
-    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, friendly.executeMapAttack( shooter, 3, sw::int2{ 2, 7 }, result ) );
+    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, friendly.executeMapAttack( shooter, 3, sw::int2{ 2, 7 }, true, result ) );
     SW_EXPECT_EQUAL( 1500, friendly.findUnit( buddy )->_hp );
     SW_EXPECT_EQUAL( 3000, friendly.findUnit( shooter )->_hp );
+}
+
+/** @brief [SRPGRulesTest] 콘텐츠 규칙 friendly_fire 를 선언한 씬은 그 값이, 선언하지 않은 씬은 카탈로그 값이 아군 피해를 정한다 */
+SW_TEST_CASE_F( SRPGRulesTest, FriendlyFireRuleOverridesTheCatalog )
+{
+    sw::GameObjectManager manager;
+    _settings._bMapFriendlyFire = true;
+    SW_EXPECT_TRUE( sw::SRPGGameModeComponent::isMapFriendlyFire( &manager, _settings ) ); // 선언이 없다
+
+    sw::ContentRulesComponent* const pRules = manager.createGameObject( sw::hashed_string( "Rules" ) )->addComponent<sw::ContentRulesComponent>();
+    SW_REQUIRE_NOT_NULL( pRules );
+    sw::ContentRuleDef rule;
+    rule._id = sw::hashed_string( "friendly_fire" );
+    sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
+    SW_EXPECT_FALSE( sw::SRPGGameModeComponent::isMapFriendlyFire( &manager, _settings ) );
 }
 
 /**

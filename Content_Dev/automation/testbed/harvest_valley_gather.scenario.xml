@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  채집 · 낚시 · 마을 복구 · 광산 · 가공 — 덤불에서 따고, 연못에서 입질을 기다려 낚고, 다리 게시판에 재료를 내면 광산이 열린다. 용광로는 게임 60 분 뒤에 꺼낸다.
+  실행: App -scenario=dev/automation/testbed/harvest_valley_gather.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.harvest_valley_gather" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Object.Exists" target="Villager.pierre" equals="1" timeoutFrames="60"/>
+	<DevCommand line="cheat.weather sunny 200000"/>
+	<WaitUntil watch="Farm.Raining" equals="0" timeoutFrames="10"/>
+
+	<!-- 채집 -->
+	<DevCommand line="farm.goto FarmGameMode bush"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.Foraged" equals="1" timeoutFrames="10"/>
+
+	<!-- 낚시 (6 시대, 맑음) -->
+	<DevCommand line="farm.goto FarmGameMode pond"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.FishPhase" is="Bite" timeoutFrames="300"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.FishCaught" equals="1" timeoutFrames="10"/>
+
+	<!-- 마을 복구: 다리가 놓여야 광산이 열린다 -->
+	<DevCommand line="farm.goto FarmGameMode mine"/>
+	<Action name="Farm.Interact"/>
+	<AdvanceSimulation frames="10"/> <!-- 잠긴 광산에서 누른 것이 처리되는 시간 -->
+	<Expect watch="FarmLife.MineFloor" equals="0"/>
+	<DevCommand line="farm.give FarmGameMode wild_herb 2"/>
+	<DevCommand line="farm.give FarmGameMode sardine 1"/>
+	<DevCommand line="farm.goto FarmGameMode bridge"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ProjectsDone" equals="1" timeoutFrames="10"/>
+
+	<!-- 층 광산 -->
+	<DevCommand line="farm.goto FarmGameMode mine"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.MineFloor" equals="1" timeoutFrames="10"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="Farm.Stamina" equals="97" timeoutFrames="10"/>
+
+	<!-- 가공 장치 -->
+	<DevCommand line="farm.give FarmGameMode copper_ore 3"/>
+	<DevCommand line="farm.goto FarmGameMode furnace"/>
+	<!-- 광산에서 걸어 나가면 층을 벗어난다 -->
+	<WaitUntil watch="FarmLife.MineFloor" equals="0" timeoutFrames="10"/>
+	<Expect watch="FarmLife.MineDeepest" equals="1"/> <!-- 승강기가 쓰는 가장 깊은 층은 나가도 남는다 -->
+	<Action name="Farm.Interact"/>
+	<AdvanceGameTime hours="2"/>
+	<Action name="Farm.Interact"/>
+	<WaitUntil watch="FarmLife.ItemCount" target="copper_bar" equals="1" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

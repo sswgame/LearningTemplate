@@ -544,8 +544,14 @@ namespace sw
         , _listSetting{}
         , _listScalabilityGroup{}
         , _listOwner{}
+        , _listHiddenSetting{}
         , _mapSettingIndex{}
     {
+    }
+
+    bool UserSettingsSchema::isHidden( const hashed_string& id ) const
+    {
+        return VectorUtil::contains( _listHiddenSetting, id );
     }
 
     void UserSettingsSchema::clear()
@@ -554,6 +560,7 @@ namespace sw
         _listSetting.clear();
         _listScalabilityGroup.clear();
         _listOwner.clear();
+        _listHiddenSetting.clear();
         _mapSettingIndex.clear();
     }
 
@@ -574,6 +581,14 @@ namespace sw
         UserSettingsSchema overlay;
         auto [rootParams, bOk] = XMLFields::readProperties<UserSettingsSchemaRootParams>( root, context );
         UserSettingsSchemaOwner owner{ rootParams._owner, rootParams._version, {} };
+
+        // `<Override>` 는 앞서 읽은 설정을 고치므로 다 읽고 검사한 뒤에 적용한다.
+        struct PendingOverride
+        {
+            UserSettingOverrideDef _def;
+            bool                   _bRange{ false };
+        };
+        vector<PendingOverride> listOverride;
 
         const uint32 orderBase = static_cast<uint32>( _listSetting.size() );
         for ( const XMLNode child : root.children() )
@@ -604,6 +619,29 @@ namespace sw
                 auto [step, bStepOk] = Internal::readElement<UserSettingsUpgradeStep>( child, context, nullptr );
                 bOk                  = bStepOk && bOk;
                 owner._listUpgradeStep.push_back( std::move( step ) );
+            }
+            else if ( XMLNode::isSameName( pName, "Override" ) )
+            {
+                auto [def, bDefOk]              = Internal::readElement<UserSettingOverrideDef>( child, context, nullptr );
+                bOk                             = bDefOk && bOk;
+                const UserSettingDef* pDef      = findSetting( def._settingID );
+                const bool            bMin      = child.hasAttribute( "min" );
+                const bool            bMax      = child.hasAttribute( "max" );
+                const bool            bBadRange = pDef != nullptr && ( bMin != bMax || ( bMin && getTypeTraits( pDef->_type )._bNumeric == false ) );
+                if ( pDef == nullptr )
+                {
+                    context.addError( "UserSettingsSchema.OverrideUnknownSetting", "<Override> 의 설정 '%#' 이 앞서 읽은 스키마에 없다", def._settingID.c_str() );
+                    bOk = false;
+                }
+                else if ( bBadRange )
+                {
+                    context.addError( "UserSettingsSchema.OverrideBadRange", "<Override> '%#' 의 min · max 는 숫자 설정에 둘 다 적는다", def._settingID.c_str() );
+                    bOk = false;
+                }
+                else
+                {
+                    listOverride.push_back( PendingOverride{ std::move( def ), bMin } );
+                }
             }
             else
             {
@@ -653,6 +691,21 @@ namespace sw
         _listSetting.insert( _listSetting.end(), overlay._listSetting.begin(), overlay._listSetting.end() );
         _listScalabilityGroup.insert( _listScalabilityGroup.end(), overlay._listScalabilityGroup.begin(), overlay._listScalabilityGroup.end() );
         rebuildIndex();
+
+        for ( const PendingOverride& pending : listOverride )
+        {
+            UserSettingDef& def = _listSetting[_mapSettingIndex.find( pending._def._settingID )->second];
+            if ( pending._def._bHidden )
+                _listHiddenSetting.push_back( def._id );
+            if ( pending._bRange == false )
+                continue;
+            def._minValue = pending._def._minValue;
+            def._maxValue = pending._def._maxValue;
+            // 좁힌 범위 밖의 기본값은 끝값으로 옮긴다.
+            string normalized;
+            if ( normalizeValue( def, def._defaultValue, normalized ) != UserSettingSetResult::Rejected )
+                def._defaultValue = normalized;
+        }
         return true;
     }
 

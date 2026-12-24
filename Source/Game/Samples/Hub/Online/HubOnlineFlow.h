@@ -175,6 +175,13 @@ namespace sw
         /** @brief 친구 알림을 모델에 반영하고 거래의 답 · 알림을 꺼냅니다. */
         void updatePeople( OnlineSessionSubsystem& session );
         void onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result );
+        /** @brief 방 만들기의 걸음입니다 — 만들기 → 준비 → 시작. 배정은 대기열과 같은 알림(`pollMatches`)으로 온다. */
+        void onLobbyCreated( const OnlineResult<MatchmakingLobbyReply>& result );
+        void onLobbyReady( const OnlineResult<MatchmakingLobbyReply>& result );
+        void onLobbyStarted( const OnlineResult<MatchmakingLobbyReply>& result );
+        void failRoomMatch( const OnlineResult<MatchmakingLobbyReply>& result );
+        /** @brief 만든 방이 남아 있으면 나갑니다. */
+        void leaveRoomLobby( OnlineSessionSubsystem& session );
         /** @brief 매칭 클라이언트의 배정 알림을 꺼냅니다. 처음 부를 때 알림 표를 받습니다. */
         void pollMatches( OnlineSessionSubsystem& session );
         /** @brief 배정된 매치로 옮기기 시작합니다 — 지금 허브를 적어 두고 매치 서버의 티켓을 청합니다. */
@@ -217,6 +224,7 @@ namespace sw
         hashed_string                           _matchMinigame;       ///< 줄에 선 매치형 미니게임
         NetAddress                              _hubAddress;          ///< 매치로 옮기며 떠나온 허브 서버(혼자 하는 허브면 빈 주소)
         MonotonicNanoseconds                    _reconnectDeadline;   ///< 허브에 다시 붙기를 그만둘 시각(엔진 시계). 다시 붙는 중이 아니면 기준점(틱 0)
+        uint64                                  _roomLobbyID;         ///< 만든 방(로비). 0 이면 없다
         uint64                                  _shownFriendRevision; ///< 로그에 남긴 친구 목록의 판
         int32                                   _submittedScoreCount;
         int32                                   _refusedScoreCount;

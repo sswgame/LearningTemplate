@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 구역 생존 미니게임의 항구 지도. 판 좌표 x · y 0..80. 금지 구역은 지역 순서대로 닫히고 광장이 마지막이다. -->
+<AreaSurvivalCatalog teamCount="4" teamSize="2" health="300" attack="12" range="2" speed="6" attackInterval="1" restrictedGrace="15" experiencePerLevel="10" masteryBonus="0.1">
+	<Area id="pier" x="15" y="15" radius="12" chestCount="4" lootTable="pier_crate" gatherItem="salvage_scrap"/>
+	<Area id="market" x="65" y="15" radius="12" chestCount="4" lootTable="market_crate" gatherItem="salvage_cloth"/>
+	<Area id="grove" x="65" y="65" radius="12" chestCount="4" lootTable="grove_crate" gatherItem="salvage_wood"/>
+	<Area id="depot" x="15" y="65" radius="12" chestCount="4" lootTable="pier_crate" gatherItem="salvage_scrap"/>
+	<Area id="plaza" x="40" y="40" radius="14" chestCount="5" lootTable="market_crate" gatherItem="salvage_cloth"/>
+
+	<Wild id="stray_hound" area="grove" health="90" attack="10" range="2" attackInterval="1.2" respawn="40" experience="10" lootTable="hound_drop"/>
+	<Wild id="dock_boar" area="depot" health="160" attack="16" range="2" attackInterval="1.5" respawn="60" experience="20" lootTable="hound_drop"/>
+	<Wild id="iron_warden" area="plaza" health="600" attack="30" range="3" attackInterval="2" appear="60" respawn="120" experience="60" lootTable="warden_drop"/>
+
+	<Gear id="salvage_blade" slot="Weapon" weapon="Blade" attack="18"/>
+	<Gear id="salvage_spear" slot="Weapon" weapon="Spear" attack="14" range="3.5"/>
+	<Gear id="salvage_bow" slot="Weapon" weapon="Bow" attack="11" range="8"/>
+	<Gear id="salvage_vest" slot="Armor" health="120"/>
+	<Gear id="salvage_stew" slot="Food" heal="120"/>
+
+	<Restrict id="pier" at="50"/>
+	<Restrict id="market" at="80"/>
+	<Restrict id="depot" at="110"/>
+	<Restrict id="grove" at="140"/>
+	<Restrict id="plaza" at="200"/>
+</AreaSurvivalCatalog>

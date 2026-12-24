@@ -140,8 +140,11 @@ namespace sw
         virtual bool isAcceptingInput() const { return isStarted(); }
         /** @brief 플레이어 상태 오브젝트(`_playerState` — 조종자)입니다. 가리키는 것이 없으면 nullptr 입니다. */
         const GameObject* findPlayerState() const { return findGameObject( _playerState ); }
-        /** @brief 게임이 스스로 돌면 true 입니다(`_bAutoPlay`, 또는 개발 구성에서 게임의 `-gv_<게임>AutoPlay=1`). */
-        bool isAutoPlayOn() const;
+        /**
+         * @brief 게임이 스스로 돌면 true 입니다(`_bAutoPlay`, 개발 구성에서 게임의 `-gv_<게임>AutoPlay=1`, 또는 플레이어가 켠 자동 모드 @p bPlayerRequested).
+         * @details 콘텐츠 규칙 `auto_play` 가 끄면 어느 쪽이든 false 다. 자동 사냥 · 자동 계획 같은 자동 모드는 이 인자로 넘긴다(`isAutoPlayOn() ||` 로 이으면 규칙을 건너뛴다).
+         */
+        bool isAutoPlayOn( bool bPlayerRequested = false ) const;
 
         /**
          * @brief 핸들의 오브젝트에 붙은 @p TDirector 입니다. 없으면 nullptr 입니다.

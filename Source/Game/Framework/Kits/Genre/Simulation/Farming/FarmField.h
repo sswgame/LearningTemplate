@@ -22,6 +22,7 @@ namespace sw
     class Archive;
     class CropCatalog;
     class Inventory;
+    class ItemCatalog;
     class Wallet;
 
     /**
@@ -43,8 +44,8 @@ namespace sw
         /** @brief 가방을 거치지 않고 출하함에 넣습니다(밭에서 바로 거둔 것). 개수가 0 이하면 넣지 않는다. */
         void  addItem( const hashed_string& itemID, int32 count );
         int32 getShippedItemCount() const { return _bin.getTotalCount(); }
-        /** @brief 하루 끝에 정산합니다. 카탈로그 가격으로 팔아 @p inoutWallet 에 더하고 비운 뒤, 번 돈을 반환합니다(가격을 모르는 아이템은 0 으로 팝니다). */
-        int64 settleShipping( const CropCatalog& catalog, Wallet& inoutWallet );
+        /** @brief 하루 끝에 정산합니다. @p pGoods 에 있는 물건은 그 `value`, 나머지는 작물 카탈로그 가격으로 팔아 @p inoutWallet 에 더하고 비운 뒤, 번 돈을 반환합니다(가격을 모르는 아이템은 0 으로 팝니다). */
+        int64 settleShipping( const CropCatalog& catalog, Wallet& inoutWallet, const ItemCatalog* pGoods = nullptr );
 
         /** @brief 출하함에 든 것을 씁니다(핫 리로드와 세이브용). 통화는 설정이므로 저장하지 않습니다. */
         SW_DECLARE_STATE_IO();

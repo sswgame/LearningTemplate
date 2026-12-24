@@ -1,0 +1,351 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeState.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct FarmLifeInternal
+        {
+            static constexpr uint32   kForageSalt   = 0x1000u;
+            static constexpr uint32   kFishSalt     = 0x2000u;
+            static constexpr uint32   kOreSalt      = 0x3000u;
+            static constexpr uint32   kLadderSalt   = 0x4000u;
+            static constexpr Duration kMinBiteDelay = Duration::fromSeconds( 1.0 );
+            static constexpr Duration kMaxBiteDelay = Duration::fromSeconds( 3.0 );
+
+            static DeterministicRandom32 makeRandom( uint32 seed, uint32 salt, uint32 first, uint32 second )
+            {
+                return DeterministicRandom32{ DeterministicRandom32::deriveSeed( DeterministicRandom32::deriveSeed( seed, salt + first ), second ) };
+            }
+
+            static bool matchesSeason( const hashed_string& wanted, const hashed_string& season ) { return wanted.empty() || wanted == season; }
+
+            /** @brief 무게로 하나를 고릅니다. */
+            template <typename TDef>
+            static optional<hashed_string> pickItem( const vector<const TDef*>& listCandidate, DeterministicRandom32& random )
+            {
+                const optional<int32> index = random.pickWeightedIndex( listCandidate, []( const TDef* pDef )
+                { return pDef->_weight; } );
+                if ( index.has_value() == false )
+                    return nullopt;
+                return listCandidate[static_cast<size_t>( *index )]->_item.key();
+            }
+        };
+    } // namespace
+
+    optional<hashed_string> FarmLifeState::peekForage( const FarmLifeCatalog& catalog, const hashed_string& spot, int32 day, const hashed_string& season, uint32 seed ) const
+    {
+        const FarmSpotDay* pSpot = VectorUtil::findBy<&FarmSpotDay::_spot>( _listForaged, spot );
+        if ( pSpot != nullptr && pSpot->_day == day )
+            return nullopt;
+        vector<const FarmForageDef*> listCandidate;
+        for ( const FarmForageDef& forage : catalog.getForages() )
+        {
+            if ( FarmLifeInternal::matchesSeason( forage._season, season ) )
+                listCandidate.push_back( &forage );
+        }
+        DeterministicRandom32 random = FarmLifeInternal::makeRandom( seed, FarmLifeInternal::kForageSalt, static_cast<uint32>( spot.getHash() ), static_cast<uint32>( day ) );
+        return FarmLifeInternal::pickItem( listCandidate, random );
+    }
+
+    void FarmLifeState::markForaged( const hashed_string& spot, int32 day )
+    {
+        FarmSpotDay* pSpot = VectorUtil::findBy<&FarmSpotDay::_spot>( _listForaged, spot );
+        if ( pSpot != nullptr )
+            pSpot->_day = day;
+        else
+            _listForaged.push_back( FarmSpotDay{ spot, day } );
+        ++_foragedCount;
+    }
+
+    bool FarmLifeState::castLine( const FarmLifeCatalog& catalog, const hashed_string& season, int32 hour, bool bRain, uint32 seed )
+    {
+        vector<const FarmFishDef*> listCandidate;
+        for ( const FarmFishDef& fish : catalog.getFishes() )
+        {
+            const bool bHour    = fish._fromHour <= hour && hour < fish._toHour;
+            const bool bWeather = fish._bRainOnly == false || bRain;
+            const bool bNow     = bHour && bWeather;
+            if ( bNow && FarmLifeInternal::matchesSeason( fish._season, season ) )
+                listCandidate.push_back( &fish );
+        }
+        ++_castCount;
+        DeterministicRandom32         random = FarmLifeInternal::makeRandom( seed, FarmLifeInternal::kFishSalt, static_cast<uint32>( _castCount ), static_cast<uint32>( hour ) );
+        const optional<hashed_string> fish   = FarmLifeInternal::pickItem( listCandidate, random );
+        if ( fish.has_value() == false )
+            return false;
+        _fish      = *fish;
+        _fishPhase = FarmFishPhase::Waiting;
+        _fishTime  = random.nextRange( FarmLifeInternal::kMinBiteDelay.toSecondsFloat32(), FarmLifeInternal::kMaxBiteDelay.toSecondsFloat32() );
+        return true;
+    }
+
+    void FarmLifeState::updateFishing( float32 deltaTime )
+    {
+        if ( _fishPhase == FarmFishPhase::Idle )
+            return;
+        _fishTime -= deltaTime;
+        if ( _fishTime > 0.0f )
+            return;
+        if ( _fishPhase == FarmFishPhase::Waiting )
+        {
+            _fishPhase = FarmFishPhase::Bite;
+            _fishTime  = kBiteWindow.toSecondsFloat32();
+        }
+        else
+        {
+            cancelFishing();
+        }
+    }
+
+    optional<hashed_string> FarmLifeState::reelIn()
+    {
+        const bool          bBite = _fishPhase == FarmFishPhase::Bite;
+        const hashed_string fish  = _fish;
+        cancelFishing();
+        if ( bBite == false )
+            return nullopt;
+        ++_fishCaught;
+        return fish;
+    }
+
+    void FarmLifeState::cancelFishing()
+    {
+        _fishPhase = FarmFishPhase::Idle;
+        _fishTime  = 0.0f;
+        _fish      = hashed_string{};
+    }
+
+    void FarmLifeState::enterMine( const FarmMineDef& mine )
+    {
+        _mineFloor    = MathUtil::max( 1, _mineDeepest / mine._elevatorEvery * mine._elevatorEvery );
+        _mineDeepest  = MathUtil::max( _mineDeepest, _mineFloor );
+        _rocksBroken  = 0;
+        _bLadderFound = false;
+    }
+
+    bool FarmLifeState::descend( const FarmMineDef& mine )
+    {
+        const bool bCanDescend = _mineFloor > 0 && _bLadderFound && _mineFloor < mine._floors;
+        if ( bCanDescend == false )
+            return false;
+        ++_mineFloor;
+        _mineDeepest  = MathUtil::max( _mineDeepest, _mineFloor );
+        _rocksBroken  = 0;
+        _bLadderFound = false;
+        return true;
+    }
+
+    optional<FarmRockHit> FarmLifeState::hitRock( const FarmLifeCatalog& catalog, int32 day, uint32 seed )
+    {
+        const FarmMineDef& mine = catalog.getMine();
+        if ( _mineFloor <= 0 || _rocksBroken >= mine._rocksPerFloor )
+            return nullopt;
+        DeterministicRandom32 ladder     = FarmLifeInternal::makeRandom( seed, FarmLifeInternal::kLadderSalt, static_cast<uint32>( day ), static_cast<uint32>( _mineFloor ) );
+        const int32           ladderRock = ladder.nextInt( 0, mine._rocksPerFloor - 1 );
+
+        vector<const FarmOreDef*> listCandidate;
+        for ( const FarmOreDef& ore : catalog.getOres() )
+        {
+            if ( ore._minFloor <= _mineFloor )
+                listCandidate.push_back( &ore );
+        }
+        DeterministicRandom32 random = FarmLifeInternal::makeRandom( seed, FarmLifeInternal::kOreSalt + static_cast<uint32>( day ), static_cast<uint32>( _mineFloor ),
+                                                                     static_cast<uint32>( _rocksBroken ) );
+        FarmRockHit           hit;
+        hit._ore = FarmLifeInternal::pickItem( listCandidate, random ).value_or( hashed_string{} );
+        if ( _rocksBroken == ladderRock )
+        {
+            _bLadderFound     = true;
+            hit._bLadderFound = true;
+        }
+        ++_rocksBroken;
+        return hit;
+    }
+
+    const FarmMachineSlot* FarmLifeState::findMachine( const hashed_string& spot ) const
+    {
+        return VectorUtil::findBy<&FarmMachineSlot::_spot>( _listMachine, spot );
+    }
+
+    bool FarmLifeState::startMachine( const RecipeCatalog& recipes, const hashed_string& spot, Inventory& bag, int32 nowMinute )
+    {
+        if ( findMachine( spot ) != nullptr )
+            return false;
+        for ( const RecipeDef& recipe : recipes.getAll() )
+        {
+            if ( recipe._station != spot || bag.hasItems( recipe._inputs ) == false )
+                continue;
+            for ( const ItemStack& input : recipe._inputs.getItems() )
+            {
+                (void)bag.consumeItem( input._itemID, input._count ); // 위에서 hasItems 를 봤다
+            }
+            _listMachine.push_back( FarmMachineSlot{ spot, recipe._id, nowMinute + static_cast<int32>( recipe._time ) } );
+            return true;
+        }
+        return false;
+    }
+
+    bool FarmLifeState::collectMachine( const RecipeCatalog& recipes, const hashed_string& spot, Inventory& bag, int32 nowMinute )
+    {
+        const FarmMachineSlot* pSlot = findMachine( spot );
+        if ( pSlot == nullptr || nowMinute < pSlot->_readyMinute )
+            return false;
+        const RecipeDef* pRecipe = recipes.find( pSlot->_recipe );
+        if ( pRecipe == nullptr )
+            return false;
+        vector<InventorySlot> listOutput;
+        for ( const ItemStack& output : pRecipe->_outputs.getItems() )
+        {
+            InventorySlot stack;
+            stack._itemID = output._itemID;
+            stack._count  = output._count;
+            listOutput.push_back( stack );
+        }
+        if ( bag.addStacks( listOutput ) == false )
+            return false;
+        VectorUtil::removeIf( _listMachine, [&]( const FarmMachineSlot& slot )
+        { return slot._spot == spot; } );
+        return true;
+    }
+
+    const FarmAnimalState* FarmLifeState::findAnimalState( const hashed_string& animal ) const
+    {
+        return VectorUtil::findBy<&FarmAnimalState::_animal>( _listAnimal, animal );
+    }
+
+    FarmTendResult FarmLifeState::tendAnimal( const FarmAnimalDef& animal, ReputationState& reputation, Inventory& bag, int32 day )
+    {
+        if ( findAnimalState( animal._id ) == nullptr )
+            _listAnimal.push_back( FarmAnimalState{ animal._id } );
+        FarmAnimalState& state = *VectorUtil::findBy<&FarmAnimalState::_animal>( _listAnimal, animal._id );
+        if ( state._bProductReady )
+        {
+            const bool           bLarge  = reputation.getValue( animal._id ) >= animal._largeAffinity;
+            const hashed_string& product = bLarge ? animal._largeProduct.key() : animal._product.key();
+            if ( bag.hasRoomFor( product, 1 ) )
+            {
+                (void)bag.addItem( product, 1 ); // 위에서 자리를 봤다
+                state._bProductReady = false;
+                ++_productCount;
+                return FarmTendResult::Collected;
+            }
+        }
+        if ( reputation.perform( animal._id, hashed_string( "pet" ), day ) == BondResult::Ok )
+            return FarmTendResult::Petted;
+        if ( state._bFedToday || bag.consumeItem( animal._feed.key(), 1 ) == false )
+            return FarmTendResult::Nothing;
+        state._bFedToday = true;
+        (void)reputation.perform( animal._id, hashed_string( "feed" ), day ); // 상한에 닿아 점수가 없어도 먹은 것이다
+        return FarmTendResult::Fed;
+    }
+
+    void FarmLifeState::advanceAnimals( const FarmLifeCatalog& catalog )
+    {
+        for ( FarmAnimalState& state : _listAnimal )
+        {
+            const FarmAnimalDef* pAnimal = catalog.findAnimal( state._animal );
+            const bool           bGrows  = pAnimal != nullptr && state._bFedToday;
+            if ( bGrows && ++state._fedDays >= pAnimal->_produceDays )
+            {
+                state._bProductReady = true;
+                state._fedDays       = 0;
+            }
+            state._bFedToday = false;
+        }
+    }
+
+    bool FarmLifeState::donate( const FarmProjectDef& project, Inventory& bag )
+    {
+        bool bGiven = false;
+        for ( const ItemStack& need : project._needs.getItems() )
+        {
+            const int32 left  = need._count - getDonated( project._id, need._itemID );
+            const int32 count = MathUtil::min( left, bag.getItemCount( need._itemID ) );
+            if ( count <= 0 || bag.consumeItem( need._itemID, count ) == false )
+                continue;
+            FarmDonation* pDonation = VectorUtil::findIf( _listDonation, [&]( const FarmDonation& donation )
+            { return donation._project == project._id && donation._item == need._itemID; } );
+            if ( pDonation != nullptr )
+                pDonation->_count += count;
+            else
+                _listDonation.push_back( FarmDonation{ project._id, need._itemID, count } );
+            bGiven = true;
+        }
+        return bGiven;
+    }
+
+    bool FarmLifeState::isProjectDone( const FarmProjectDef& project ) const
+    {
+        for ( const ItemStack& need : project._needs.getItems() )
+        {
+            if ( getDonated( project._id, need._itemID ) < need._count )
+                return false;
+        }
+        return true;
+    }
+
+    int32 FarmLifeState::getDonated( const hashed_string& project, const hashed_string& item ) const
+    {
+        for ( const FarmDonation& donation : _listDonation )
+        {
+            if ( donation._project == project && donation._item == item )
+                return donation._count;
+        }
+        return 0;
+    }
+
+    FarmGiftResult FarmLifeState::give( const FarmFamilyDef& family, const hashed_string& npc, const hashed_string& item, ReputationState& reputation, Inventory& bag, int32 day )
+    {
+        if ( item.empty() || bag.getItemCount( item ) <= 0 )
+            return FarmGiftResult::Refused;
+        const int32    affinity = reputation.getValue( npc );
+        FarmGiftResult result   = FarmGiftResult::Refused;
+        if ( item == family._bouquet.key() )
+        {
+            // shortcut: 한 번에 한 사람과 사귄다, 여럿 사귀기 · 질투가 필요하면 목록으로 올린다
+            const bool bAccept = _spouse.empty() && _datingNPC != npc && affinity >= family._datingAffinity;
+            if ( bAccept )
+            {
+                _datingNPC = npc;
+                result     = FarmGiftResult::Dating;
+            }
+        }
+        else if ( item == family._ring.key() )
+        {
+            const bool bAccept = _spouse.empty() && _datingNPC == npc && affinity >= family._marriageAffinity;
+            if ( bAccept )
+            {
+                _spouse     = npc;
+                _weddingDay = day;
+                result      = FarmGiftResult::Married;
+            }
+        }
+        else if ( reputation.perform( npc, hashed_string( "gift" ), day, item ) == BondResult::Ok )
+        {
+            result = FarmGiftResult::Gifted;
+        }
+        if ( result != FarmGiftResult::Refused )
+            (void)bag.consumeItem( item, 1 ); // 위에서 개수를 봤다
+        return result;
+    }
+
+    void FarmLifeState::advanceFamily( const FarmFamilyDef& family, const ReputationState& reputation, int32 day )
+    {
+        const bool bNoChild  = _spouse.empty() == false && _childCount == 0;
+        const bool bChildDue = bNoChild && day - _weddingDay >= family._childDays;
+        if ( bChildDue && reputation.getValue( _spouse ) >= family._marriageAffinity )
+            _childCount = 1;
+    }
+} // namespace sw

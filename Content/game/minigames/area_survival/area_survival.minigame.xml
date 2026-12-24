@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  구역 생존 미니게임(4 팀 2 명, 플레이어 말고는 봇) — AreaSurvival 키트. 파밍 · 제작 · 야생 · 금지 구역 · 팀 순위.
+  시나리오 automation/area_survival/area_survival_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다.
+-->
+<Minigame name="areasurvival" map="guid:814c3f849378418180c37663e167765c" entry="SceneSwitch" portalSlot="45" saveAllowed="false" features="AreaSurvival" inputContexts="Movement,AreaSurvival"/>

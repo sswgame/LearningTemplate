@@ -57,6 +57,8 @@ namespace sw
         static void fillChunkMesh( const VoxelWorld& world, int32 chunkX, int32 chunkZ, VoxelChunkMesh& outMesh );
         /** @brief 면 하나의 밝기입니다. 위쪽은 1, 옆쪽은 0.85와 0.75, 아래쪽은 0.6입니다. 해가 없어도 블록 모서리가 보이게 합니다. */
         static float32 getFaceShade( VoxelFace face );
+        /** @brief 광량(0 ~ 15)의 밝기입니다. 15 는 1, 0 은 윤곽만 보이는 값입니다. */
+        static float32 getLightShade( int32 lightLevel );
         /** @brief 그늘 단계의 밝기입니다. 0이 가장 어둡고 3이 트인 상태입니다. */
         static float32 getOcclusionShade( int32 occlusionLevel );
     };

@@ -67,12 +67,15 @@ namespace sw
         Tool4,     ///< 손
         SeedPrevious,
         SeedNext,
-        Use,    ///< 바라보는 타일에 도구를 쓴다.
-        Ship,   ///< 출하함에 수확물을 모두 넣는다.
-        Buy,    ///< 가게에서 고른 씨앗을 하나 산다.
-        Sleep,  ///< 하루를 끝낸다.
-        Talk,   ///< 가까운 마을 사람에게 말을 건다(`FarmVillageGameModeComponent::talkToVillager`).
-        Status, ///< 상태 로그
+        Use,      ///< 바라보는 타일에 도구를 쓴다.
+        Ship,     ///< 출하함에 수확물을 모두 넣는다.
+        Buy,      ///< 가게에서 고른 씨앗을 하나 산다.
+        Sleep,    ///< 하루를 끝낸다.
+        Talk,     ///< 가까운 마을 사람에게 말을 건다(`FarmVillageGameModeComponent::talkToVillager`).
+        Status,   ///< 상태 로그
+        Interact, ///< 가까운 지점(채집 · 낚시 · 광산 · 장치 · 가축 · 복구 · 가판대)을 쓴다(`FarmLifeGameModeComponent`)
+        Gift,     ///< 가까운 마을 사람에게 든 것을 준다.
+        ItemNext, ///< 손에 든 것을 가방의 다음 것으로 바꾼다.
         Count
     };
 
@@ -156,6 +159,15 @@ namespace sw
         /** @brief 타일 중심(땅 높이)을 반환합니다. 밭은 원점에서 +X, +Z 방향으로 1m 타일입니다. */
         static AbsolutePosition computeTileCenter( int32 x, int32 y );
         void                    collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
+        /** @brief 핸들의 오브젝트 위치를 @p outPosition 에 담습니다. 대상을 찾지 못하면 false 이고 @p outPosition 은 그대로입니다. */
+        [[nodiscard]] bool tryGetObjectPosition( GameObjectHandle handle, AbsolutePosition& outPosition ) const;
+
+        // ---- 같은 오브젝트의 생활 디렉터(`FarmLifeGameModeComponent`)가 틱에서 부르는 것 ----
+        /** @brief 기력이 모자라면 false 이고 그대로입니다. */
+        [[nodiscard]] bool tryUseStamina( int32 cost );
+        /** @brief 심은 칸에 앞에서부터 @p count 개까지 물을 줍니다(배우자의 아침 일). */
+        void waterTiles( int32 count );
+        void setFarmerPosition( const float3& position ) { _playerPosition = position; }
 
     protected:
         /** @brief 작물 카탈로그를 읽고 밭과 출하함을 새로 만들며, 같은 오브젝트의 판 상태와 플레이어 상태(조종자)의 가방 · 지갑을 엽니다(새 판일 때만 시작 돈과 씨앗을 줍니다). */
@@ -197,14 +209,14 @@ namespace sw
         [[nodiscard]] const FarmField& requireField() const { return _field.value( SW_FUNCTION_SIGNATURE ); }
 
         const hashed_string& getSelectedSeed() const;
-        /** @brief 핸들의 오브젝트 위치를 @p outPosition 에 담습니다. 대상을 찾지 못하면 false 이고 @p outPosition 은 그대로입니다. */
-        [[nodiscard]] bool tryGetObjectPosition( GameObjectHandle handle, AbsolutePosition& outPosition ) const;
         /** @brief 도구를 한 번 쓸 때 드는 기력입니다(PROPERTY). */
         int32 getToolStaminaCost( FarmTool tool ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Crop Data", Tooltip = "Crop catalog XML" )
         AssetRef<CropCatalog> _cropDataPath;
+        PROPERTY( Category = "Data", DisplayName = "Goods Data", Tooltip = "Item catalog of the goods beside crops (forage, fish, ore, machine and animal products); empty means none" )
+        AssetRef<ItemCatalog> _goodsDataPath;
         PROPERTY( Category = "Field", DisplayName = "Field Width", Tooltip = "Field tiles along X", Min = 1 )
         int32 _fieldWidth{ 12 };
         PROPERTY( Category = "Field", DisplayName = "Field Height", Tooltip = "Field tiles along Z", Min = 1 )
@@ -263,8 +275,9 @@ namespace sw
         hashed_string _shipSound;
 
         BoundAssetRef<CropCatalog> _pCropCatalog;
+        BoundAssetRef<ItemCatalog> _pGoods; ///< `_goodsDataPath` 가 비었으면 빈 참조다
         PROPERTY( Transient )
-        ItemCatalog _itemCatalog; ///< 작물 카탈로그가 채운 씨앗과 수확물(공유 가방의 겹침 수).
+        ItemCatalog _itemCatalog; ///< 물건 카탈로그에 작물의 씨앗과 수확물을 더한 것(공유 가방의 겹침 수).
         PROPERTY( CustomState )
         optional<FarmField> _field; ///< 판을 열 때 짓고, 읽을 때는 같은 크기 · 카탈로그로 새로 지은 밭에 읽는다(`FarmField::serializeSection`)
         PROPERTY( CustomState )

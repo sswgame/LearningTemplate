@@ -44,6 +44,20 @@ namespace sw
     /** @brief 면의 개수입니다. */
     constexpr int32 kVoxelFaceCount = 6;
 
+    /** @brief 블록이 신호 회로(`VoxelSignal`)에서 맡는 일입니다. */
+    ENUM()
+    enum class VoxelSignalRole : uint8
+    {
+        None = 0,
+        LeverOff,
+        LeverOn,
+        Wire,
+        WireOn,
+        Piston,
+        PistonOn,
+        Sensor
+    };
+
     /** @brief 정수 블록 좌표입니다. 월드 단위이며 블록 하나가 1입니다. */
     struct VoxelCoord
     {
@@ -102,6 +116,10 @@ namespace sw
         bool _bFalls{ false }; ///< 아래가 비면(공기 · 물) 떨어진다(모래)
         PROPERTY( Name = "drop" )
         hashed_string _dropID{}; ///< 부수면 얻는 블록 id(`drop`). 비면 자기 자신이다. 같은 카탈로그의 블록이어야 한다(참조 표가 본다)
+        PROPERTY( Min = 0, Max = 15 )
+        int32 _light{ 0 }; ///< 블록이 내는 광량(`light`, 횃불 14)
+        PROPERTY()
+        VoxelSignalRole _signal{ VoxelSignalRole::None }; ///< 신호 회로에서 맡는 일(`signal`)
     };
 } // namespace sw
 

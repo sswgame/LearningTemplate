@@ -16,6 +16,15 @@
 		<bind source="Mouse" code="Right"/>
 	</action>
 
+	<!-- 설계도 복사 · 붙여넣기(창작 모드). -->
+	<action name="Voxel.Copy" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="C"/>
+	</action>
+
+	<action name="Voxel.Paste" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="V"/>
+	</action>
+
 	<!-- 핫바 넘기기 — 휠 위(+)가 앞 칸. 폰의 아날로그 칸이다. -->
 	<action name="Voxel.HotbarScroll" layer="Voxel">
 		<mouseWheel scale="1"/>

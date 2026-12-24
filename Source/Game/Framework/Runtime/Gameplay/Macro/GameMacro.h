@@ -87,6 +87,8 @@ namespace sw
         int32 _maxSteps{ 16 };
         PROPERTY( Min = 1 )
         int32 _maxMacros{ 16 };
+        PROPERTY()
+        hashed_string _stepAttribute{}; ///< 편집 화면이 단계 조건으로 거는 자원 속성(게임마다 이름이 다르다). 비면 자원 줄이 없다
     };
 
     /** @struct GameMacro @brief 이름 붙은 매크로 하나입니다. */

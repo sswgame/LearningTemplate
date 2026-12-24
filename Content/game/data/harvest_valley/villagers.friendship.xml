@@ -1,19 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  허브 농장 마을 사람 호감도 — 세력 id 는 일정의 NPC id 다(ai/harvest_valley/villagers.schedules.xml). 단계 번호가 일정의 minAffinity 로 들어간다.
-  말 걸기(Farm.Talk)는 하루 한 번만 오르고(15 지만 하루 상한 12 에서 잘린다), 말을 걸지 않은 날에는 1 씩 식는다.
+  허브 농장 마을 사람 · 가축 호감도 — 주민 세력 id 는 일정의 NPC id(ai/harvest_valley/villagers.schedules.xml), 가축은 farmlife 의 가축 id 다. 단계 번호가 일정의 minAffinity 로 들어간다.
+  말 걸기(Farm.Talk)와 선물(Farm.Gift)은 하루 한 번씩이고 합쳐 하루 상한 12 에서 잘린다. 아무것도 하지 않은 날에는 1 씩 식는다.
 -->
 <ReputationCatalog>
   <Faction id="pierre" min="0" max="100" start="0" decay="1" idleOnly="true" dailyCap="12">
     <Tier name="Stranger" min="0"/><Tier name="Friend" min="10"/>
     <Activity id="talk" points="15" perDay="1"/>
+    <Activity id="gift" points="8" perDay="1"/>
+    <Taste item="jam" points="12"/>
   </Faction>
   <Faction id="harvey" min="0" max="100" start="0" decay="1" idleOnly="true" dailyCap="12">
     <Tier name="Stranger" min="0"/><Tier name="Friend" min="10"/>
     <Activity id="talk" points="15" perDay="1"/>
+    <Activity id="gift" points="8" perDay="1"/>
+    <Taste item="mushroom" points="12"/>
   </Faction>
   <Faction id="linus" min="0" max="100" start="0" decay="1" idleOnly="true" dailyCap="12">
     <Tier name="Stranger" min="0"/><Tier name="Friend" min="10"/>
     <Activity id="talk" points="15" perDay="1"/>
+    <Activity id="gift" points="8" perDay="1"/>
+    <Taste item="sardine" points="12"/>
+  </Faction>
+  <Faction id="chicken" min="0" max="200" start="0" decay="1" idleOnly="true">
+    <Activity id="pet" points="10" perDay="1"/>
+    <Activity id="feed" points="5" perDay="1"/>
+  </Faction>
+  <Faction id="cow" min="0" max="200" start="0" decay="1" idleOnly="true">
+    <Activity id="pet" points="10" perDay="1"/>
+    <Activity id="feed" points="5" perDay="1"/>
   </Faction>
 </ReputationCatalog>

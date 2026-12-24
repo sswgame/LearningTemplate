@@ -17,6 +17,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimePoint.h"
 
@@ -49,15 +50,16 @@ namespace sw
     /** @brief 명단에서 읽은 계정 하나의 자리입니다. 나가면 이 자리를 채워 달라고 맡긴다(`MatchBackfillSink::submitPlayerLeft`). */
     struct MatchSeat
     {
-        string           _modeID{};
-        uint64           _matchID{ 0 };
-        uint64           _ticketID{ 0 }; ///< 이 자리를 준 티켓이다(로비 경기는 0). 같은 경기에 백필로 다시 들어온 사람은 티켓이 다르다
-        UnixMilliseconds _expires{};
-        UnixMilliseconds _placed{}; ///< 이 자리를 준 명단의 배정 시각(`MatchFormed::_placed`)이다. 버스와 기록은 순서 없이 온다 — 더 오래된 명단은 자리를 바꾸지 않는다
-        int32            _team{ 0 };
-        int32            _teamCount{ 0 };
-        int32            _averageRating{ 0 };
-        uint8            _bTaken{ SW_FALSE }; ///< 꺼냈다(`takeSeat`). 같은 명단이 버스와 기록으로 두 번 와도 다시 채우지 않는다
+        string               _modeID{};
+        uint64               _matchID{ 0 };
+        uint64               _ticketID{ 0 }; ///< 이 자리를 준 티켓이다(로비 경기는 0). 같은 경기에 백필로 다시 들어온 사람은 티켓이 다르다
+        UnixMilliseconds     _expires{};
+        UnixMilliseconds     _placed{}; ///< 이 자리를 준 명단의 배정 시각(`MatchFormed::_placed`)이다. 버스와 기록은 순서 없이 온다 — 더 오래된 명단은 자리를 바꾸지 않는다
+        int32                _team{ 0 };
+        int32                _teamCount{ 0 };
+        int32                _averageRating{ 0 };
+        uint8                _bTaken{ SW_FALSE }; ///< 꺼냈다(`takeSeat`). 같은 명단이 버스와 기록으로 두 번 와도 다시 채우지 않는다
+        vector<LobbySetting> _listSetting{};      ///< 로비 경기의 방 설정이다. 설정 없는 백필 명단은 같은 경기의 값을 두고 간다
     };
 } // namespace sw
 
@@ -105,6 +107,8 @@ namespace sw
         int32 getSeatCount( uint64 matchID ) const;
         /** @brief 계정 @p accountID 의 자리를 꺼냅니다(한 번만 — 같은 사람이 두 번 나가도 자리 하나). 꺼낸 뒤에는 그 계정을 받지 않습니다. 명단에 없거나 이미 꺼냈으면 false 입니다. 서버 루프에서 부릅니다. */
         [[nodiscard]] bool takeSeat( AccountID accountID, MatchSeat& outSeat );
+        /** @brief 계정 @p accountID 의 자리입니다. 명단에 없으면 nullptr 입니다. 서버 루프에서 부릅니다. */
+        const MatchSeat* findSeat( AccountID accountID ) const;
 
     private:
         void onListReply( const CacheReply& reply );

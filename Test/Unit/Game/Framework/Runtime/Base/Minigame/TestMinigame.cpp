@@ -556,9 +556,14 @@ SW_TEST_CASE( MinigameTest, EveryGameDefinitionFileIsDeclaredInThePack )
         const expected<string> assetID = ( *packs )->resolveKind( MinigameDefinition::kDataKind, owner );
         SW_REQUIRE_TRUE( assetID.has_value() );
         listDeclared.push_back( AssetPaths::joinContentPath( contentRoot, *assetID ) );
+        // 런타임이 읽는 길로 읽는다 — 깨진 XML · 모르는 속성 · 소유와 다른 이름도 여기서 진다
+        const SharedAssetRef<MinigameDefinition> pDefinition = SharedAssetCache<MinigameDefinition>::acquire( *assetID );
+        const bool                               bNamed      = pDefinition != nullptr && pDefinition->_name == hashed_string( owner );
+        SW_EXPECT_EQUAL( string(), bNamed ? string() : *assetID );
     }
     vector<AbsolutePath> listFile;
     SW_REQUIRE_TRUE( FileUtil::collectFiles( AssetPaths::joinContentPath( contentRoot, "game" ), ".minigame.xml", listFile, ScanDepth::Recursive ) );
+    SW_REQUIRE_TRUE( listFile.empty() == false ); // 하나도 못 모으면 아래 검사가 빈 채로 지나간다
     for ( const AbsolutePath& file : listFile )
     {
         if ( VectorUtil::contains( listDeclared, file ) == false )

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시네마틱 액션 시연(automation/action_adventure)의 현장 제작 · 작업대 개조. 물건은 공용 아이템 표다. -->
+<RecipeCatalog>
+	<Recipe id="field_tonic" time="0" level="1" known="true">
+		<In item="herb_wild" count="2"/>
+		<Out item="potion_health"/>
+	</Recipe>
+	<Recipe id="keen_edge" station="Workbench" time="0" level="1" known="true">
+		<In item="iron_shard" count="2"/>
+		<Out item="blade_rune"/>
+	</Recipe>
+</RecipeCatalog>

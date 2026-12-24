@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 구역 생존의 조합. 레시피 id 는 결과 아이템 id 다(장비 목록에서 바로 만든다). -->
+<RecipeCatalog>
+	<Recipe id="salvage_blade" known="true"><In item="salvage_scrap" count="2"/><In item="salvage_wood" count="1"/><Out item="salvage_blade"/></Recipe>
+	<Recipe id="salvage_spear" known="true"><In item="salvage_wood" count="2"/><In item="salvage_scrap" count="1"/><Out item="salvage_spear"/></Recipe>
+	<Recipe id="salvage_bow" known="true"><In item="salvage_wood" count="2"/><In item="salvage_cloth" count="2"/><Out item="salvage_bow"/></Recipe>
+	<Recipe id="salvage_vest" known="true"><In item="salvage_cloth" count="3"/><Out item="salvage_vest"/></Recipe>
+	<Recipe id="salvage_stew" known="true"><In item="salvage_meat" count="1"/><Out item="salvage_stew"/></Recipe>
+</RecipeCatalog>
