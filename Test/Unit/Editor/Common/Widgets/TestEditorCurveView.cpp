@@ -38,6 +38,20 @@ SW_TEST_CASE( EditorCurveViewTest, ValueRangeIncludesOvershoot )
     SW_EXPECT_FALSE( EditorCurveView::computeValueRange( empty, minValue, maxValue ) );
 }
 
+/** @brief [EditorCurveViewTest] 이징 미리보기는 (0,0)→(1,1) 이고 사이 모양은 그 곡선이며, 넘치는 곡선은 화면 범위에 담긴다 */
+SW_TEST_CASE( EditorCurveViewTest, EasingPreviewFollowsTheCurve )
+{
+    const FloatCurve easeIn = EditorCurveView::makeEasingPreview( BlendCurve::EaseIn );
+    SW_EXPECT_NEAR( 0.0f, *easeIn.evaluate( 0.0f ), TestEditorCurveViewInternal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, *easeIn.evaluate( 1.0f ), TestEditorCurveViewInternal::kTolerance );
+    SW_EXPECT_TRUE( *easeIn.evaluate( 0.5f ) < 0.5f );
+
+    float32 minValue{ 0.0f };
+    float32 maxValue{ 0.0f };
+    SW_REQUIRE_TRUE( EditorCurveView::computeValueRange( EditorCurveView::makeEasingPreview( BlendCurve::BackOut ), minValue, maxValue ) );
+    SW_EXPECT_TRUE( maxValue > 1.0f ); // BackOut 은 목표를 지나쳤다 돌아온다
+}
+
 // 키 시각은 이웃 키를 넘지 못한다.
 SW_TEST_CASE( EditorCurveViewTest, KeyTimeStaysBetweenNeighbours )
 {

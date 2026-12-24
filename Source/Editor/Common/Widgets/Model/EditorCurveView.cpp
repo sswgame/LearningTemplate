@@ -219,4 +219,13 @@ namespace sw::editor
         }
         return true;
     }
+
+    FloatCurve EditorCurveView::makeEasingPreview( BlendCurve easing )
+    {
+        FloatCurve curve;
+        (void)curve.addKey( 0.0f, 0.0f, CurveInterpolation::Eased );
+        (void)curve.addKey( 1.0f, 1.0f, CurveInterpolation::Eased );
+        curve._listKey.front()._easing = easing;
+        return curve;
+    }
 } // namespace sw::editor

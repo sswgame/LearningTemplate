@@ -8,6 +8,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Data/Curve/BlendCurve.h"
+
 namespace sw
 {
     struct FloatCurve;
@@ -65,5 +67,7 @@ namespace sw::editor
          * @details 화면 맞추기(`fitToCurve`)만 쓰는 계산이라 런타임 `FloatCurve` 가 아니라 여기 둔다(언리얼도 커브 화면 범위는 `FCurveEditor` 쪽이 센다).
          */
         [[nodiscard]] static bool computeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax );
+        /** @brief 이징 곡선 @p easing 을 (0,0)→(1,1) 두 키 Eased 커브로 만듭니다(미리보기용. `Back` · `Elastic` 의 넘침은 `fitToCurve` 가 담습니다). */
+        static FloatCurve makeEasingPreview( BlendCurve easing );
     };
 } // namespace sw::editor
