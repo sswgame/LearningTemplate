@@ -32,7 +32,6 @@ namespace sw
     class AbilitySystemComponent;
     struct AbilityEffectDef;
     class PlayerStats;
-    struct StatChange;
 
     /** @brief 점수를 쓸 수 있는 스탯 하나입니다. 걸 이펙트의 레벨이 `쓴 점수 + 1` 입니다(레벨 1 의 값은 0 으로 적는다). */
     REFLECT()
@@ -149,6 +148,13 @@ namespace sw
         /** @brief 어빌리티 숙련 경험치를 더합니다(사용 · 아이템). 숙련 대상(`_listProficiencyAbility`)이 아니면 false 입니다. */
         bool addAbilityExperience( const hashed_string& abilityID, int64 amount );
 
+        /**
+         * @brief 다른 캐릭터의 계정 기록을 읽어 연계 이펙트를 맞춥니다. `onBeginPlay`(캐릭터가 들어올 때)와 명시적인 명령에서만 부릅니다.
+         * @details 통계 서브시스템은 시뮬레이션 상태가 아니라(`presentation`) 플레이 중 변화를 따라가지 않는다. 걸린 이펙트는 어빌리티 상태가 싣는다.
+         */
+        FUNCTION( Category = "Growth", Exec )
+        void refreshLinks();
+
         FUNCTION( Watch = "Growth.Level", Tooltip = "Character level of the target" )
         int32 getLevel() const { return _state._level.getLevel(); }
         FUNCTION( Watch = "Growth.StatPoints", Tooltip = "Unspent stat points of the target" )
@@ -191,9 +197,8 @@ namespace sw
         void handleAbilityEnded( const Ability& ability, bool bWasCancelled );
         /** @brief 계정 통계입니다. 통계를 쓰지 않는 호스트면 nullptr 입니다. */
         PlayerStats* findStats() const;
-        /** @brief 내 레벨을 기록에 올리고, 다른 캐릭터의 기록만큼 연계 이펙트를 맞춥니다. */
-        void syncLinks();
-        void handleStatChanged( const StatChange& change );
+        /** @brief 내 레벨을 계정 기록(`_linkRecord`)에 올립니다. 최고 기록만 남습니다. */
+        void submitLinkRecord();
 
     private:
         PROPERTY( CustomState )
@@ -232,8 +237,6 @@ namespace sw
         Subscription _abilityEndedSubscription{};
         PROPERTY( Transient )
         PlayerStats* _pStatsOverride{ nullptr };
-        PROPERTY( Transient )
-        Subscription _statChangedSubscription{};
     };
 
     /** @brief `growth.addExperience` 의 칸입니다. */

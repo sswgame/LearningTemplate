@@ -300,7 +300,7 @@ SW_TEST_CASE( CharacterGrowthTest, SaveRoundTripGivesTheSameBytesAndAttributes )
     SW_EXPECT_TRUE( Rig::isSameBytes( growth, Rig::write( *pTargetGrowth ) ) );
 }
 
-/** @brief [CharacterGrowthTest] 한 캐릭터의 레벨이 계정 기록을 거쳐 다른 캐릭터의 연계 기술을 올린다. 같은 이펙트는 쌓이지 않고 상한에서 멈춘다 */
+/** @brief [CharacterGrowthTest] 한 캐릭터의 레벨이 계정 기록을 거쳐 다른 캐릭터의 연계 기술을 올린다. 받는 쪽은 들어올 때와 명령 때만 읽고, 이펙트는 쌓이지 않고 상한에서 멈춘다 */
 SW_TEST_CASE( CharacterGrowthTest, LinkSkillFollowsAnotherCharactersLevel )
 {
     StatCatalog catalog;
@@ -311,17 +311,19 @@ SW_TEST_CASE( CharacterGrowthTest, LinkSkillFollowsAnotherCharactersLevel )
     Rig                             rig;
     AbilitySystemComponent* const   pDonor       = rig.makeHero( "Donor" );
     CharacterGrowthComponent* const pDonorGrowth = rig.addGrowth( *pDonor, &stats, hashed_string( "link_donor" ), listLink );
-    AbilitySystemComponent* const   pReceiver    = rig.makeHero( "Receiver" );
-    (void)rig.addGrowth( *pReceiver, &stats, hashed_string{}, listLink );
-    const float32 baseAttack  = Rig::attack( *pReceiver );
-    const auto    effectCount = pReceiver->getActiveEffectCount();
-
     (void)pDonorGrowth->addExperience( 200 ); // 레벨 3 = 연계 1
+    AbilitySystemComponent* const   pReceiver   = rig.makeHero( "Receiver" );
+    const float32                   baseAttack  = Rig::attack( *pReceiver );
+    CharacterGrowthComponent* const pLinkGrowth = rig.addGrowth( *pReceiver, &stats, hashed_string{}, listLink );
     SW_EXPECT_NEAR( baseAttack + 2.0f, Rig::attack( *pReceiver ), 1.0e-4f );
+    const uint32 effectCount = static_cast<uint32>( pReceiver->getActiveEffectCount() );
+
     (void)pDonorGrowth->addExperience( 700 ); // 레벨 10 = 연계 3 → 상한 2
+    SW_EXPECT_NEAR( baseAttack + 2.0f, Rig::attack( *pReceiver ), 1.0e-4f ); // 플레이 중에는 따라가지 않는다
+    pLinkGrowth->refreshLinks();
     SW_EXPECT_NEAR( baseAttack + 4.0f, Rig::attack( *pReceiver ), 1.0e-4f );
-    SW_EXPECT_EQUAL( effectCount + 1u, pReceiver->getActiveEffectCount() ); // 연계 이펙트 하나
-    SW_EXPECT_NEAR( baseAttack, Rig::attack( *pDonor ), 1.0e-4f );          // 제 기록은 제게 걸지 않는다
+    SW_EXPECT_EQUAL( effectCount, static_cast<uint32>( pReceiver->getActiveEffectCount() ) );
+    SW_EXPECT_NEAR( baseAttack, Rig::attack( *pDonor ), 1.0e-4f ); // 제 기록은 제게 걸지 않는다
 }
 
 SW_TEST_FILE_END()

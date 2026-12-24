@@ -100,19 +100,13 @@ namespace sw
             return;
         }
         _abilityEndedSubscription = pAbility->registerAbilityEnded( SW_DELEGATE_METHOD( AbilitySystemComponent::AbilityEndedDelegate, &CharacterGrowthComponent::handleAbilityEnded, this ) );
-        PlayerStats* const pStats = findStats();
-        // shortcut: 다시 읽힌 통계 카탈로그는 새 `PlayerStats` 를 만들어 이 구독이 끊긴다. 개발 중 핫 리로드만 해당하고 다음 플레이에서 다시 잇는다.
-        const bool bLinked = pStats != nullptr && ( _linkRecord.empty() == false || _listLink.empty() == false );
-        if ( bLinked == false )
-            return;
-        _statChangedSubscription = pStats->registerChangeListener( SW_DELEGATE_METHOD( PlayerStats::ChangeDelegate, &CharacterGrowthComponent::handleStatChanged, this ) );
-        syncLinks();
+        submitLinkRecord();
+        refreshLinks();
     }
 
     void CharacterGrowthComponent::onEndPlay()
     {
         _abilityEndedSubscription = Subscription{};
-        _statChangedSubscription  = Subscription{};
         Component::onEndPlay();
     }
 
@@ -167,7 +161,7 @@ namespace sw
             _state._statPoints += gained * _statPointsPerLevel;
             _state._skillPoints += gained * _skillPointsPerLevel;
             syncAttributes();
-            syncLinks();
+            submitLinkRecord();
         }
         return gained;
     }
@@ -180,20 +174,19 @@ namespace sw
         return pSubsystem != nullptr && pSubsystem->isActive() ? &pSubsystem->requireStats() : nullptr;
     }
 
-    void CharacterGrowthComponent::handleStatChanged( const StatChange& change )
+    void CharacterGrowthComponent::submitLinkRecord()
     {
-        if ( VectorUtil::findBy<&GrowthLinkDef::_statID>( _listLink, change._id ) != nullptr )
-            syncLinks();
+        PlayerStats* const pStats = findStats();
+        if ( pStats != nullptr && _linkRecord.empty() == false )
+            (void)pStats->submit( _linkRecord, static_cast<float64>( getLevel() ) );
     }
 
-    void CharacterGrowthComponent::syncLinks()
+    void CharacterGrowthComponent::refreshLinks()
     {
-        PlayerStats* const            pStats   = findStats();
+        const PlayerStats* const      pStats   = findStats();
         AbilitySystemComponent* const pAbility = findAbilitySystem();
         if ( pStats == nullptr || pAbility == nullptr )
             return;
-        if ( _linkRecord.empty() == false )
-            (void)pStats->submit( _linkRecord, static_cast<float64>( getLevel() ) ); // 최고 기록만 남는다
         for ( const GrowthLinkDef& link : _listLink )
         {
             if ( link._statID == _linkRecord )
