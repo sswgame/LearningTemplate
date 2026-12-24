@@ -30,7 +30,7 @@ launch.json
 __pycache__/
 *.pyc
 
-# npm 으로 짓는 VS Code 확장(Extensions/) — 컴파일 결과 `out/` 은 위 빌드 절이 가린다
+# npm 으로 짓는 VS Code 확장(Tools/clangd-assist/) — 컴파일 결과 `out/` 은 위 빌드 절이 가린다
 node_modules/
 *.vsix
 
