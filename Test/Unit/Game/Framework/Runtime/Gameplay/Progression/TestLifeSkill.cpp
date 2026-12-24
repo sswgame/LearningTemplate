@@ -20,6 +20,9 @@ SW_TEST_CASE( LifeSkillTest, ExperienceLevelsAndEnergy )
     SW_EXPECT_EQUAL( 0, pLife->gain( LifeSkillKind::Gathering, 20 ) );
     SW_EXPECT_EQUAL( 1, pLife->gain( LifeSkillKind::Gathering, 10 ) );
     SW_EXPECT_EQUAL( 2, pLife->getLevel( LifeSkillKind::Gathering ) );
+    SW_EXPECT_EQUAL( 0, pLife->getYieldBonus( LifeSkillKind::Gathering ) );
+    SW_EXPECT_TRUE( pLife->gain( LifeSkillKind::Hunting, 100000 ) >= 10 );
+    SW_EXPECT_TRUE( pLife->getYieldBonus( LifeSkillKind::Hunting ) >= 1 );
     SW_EXPECT_EQUAL( 1, pLife->getLevel( LifeSkillKind::Fishing ) );
     SW_EXPECT_TRUE( pLife->findLevel( hashed_string( "Gathering" ) ) == optional<int32>{ 2 } );
     SW_EXPECT_FALSE( pLife->findLevel( hashed_string( "Sailing" ) ).has_value() );

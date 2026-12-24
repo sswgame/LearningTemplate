@@ -129,7 +129,7 @@ namespace sw
             case FarmSpotKind::Forage:
             {
                 const optional<hashed_string> item = _state.peekForage( *_pLife, spotID, day, season, _seed );
-                if ( item.has_value() == false || pBag->addItem( *item, 1 ) == 0 )
+                if ( item.has_value() == false || pBag->addItem( *item, computeYield( LifeSkillKind::Gathering ) ) == 0 )
                     return false;
                 _state.markForaged( spotID, day );
                 gainLifeXP( LifeSkillKind::Gathering );
@@ -144,7 +144,7 @@ namespace sw
                     return _state.castLine( *_pLife, season, clock.getHourInt(), pFarm != nullptr && pFarm->isRaining(), _seed );
                 }
                 const optional<hashed_string> fish = _state.reelIn();
-                if ( fish.has_value() == false || pBag->addItem( *fish, 1 ) == 0 )
+                if ( fish.has_value() == false || pBag->addItem( *fish, computeYield( LifeSkillKind::Fishing ) ) == 0 )
                     return false;
                 gainLifeXP( LifeSkillKind::Fishing );
                 SW_LOG_INFO_ID( "FarmLife.FishCaught", "[Farm] %# 을(를) 낚았다", fish->c_str() );
@@ -202,6 +202,12 @@ namespace sw
         return false;
     }
 
+    int32 FarmLifeGameModeComponent::computeYield( LifeSkillKind kind ) const
+    {
+        const LifeSkillComponent* const pLifeSkill = findOnPlayerState<LifeSkillComponent>();
+        return pLifeSkill != nullptr ? 1 + pLifeSkill->getYieldBonus( kind ) : 1;
+    }
+
     void FarmLifeGameModeComponent::gainLifeXP( LifeSkillKind kind )
     {
         LifeSkillComponent* const pLifeSkill = findOnPlayerState<LifeSkillComponent>();
@@ -235,7 +241,7 @@ namespace sw
         const optional<FarmRockHit> hit = _state.hitRock( *_pLife, day, _seed );
         if ( hit.has_value() == false )
             return false;
-        (void)bag.addItem( hit->_ore, 1 ); // 가방이 차면 광석은 남지 않는다
+        (void)bag.addItem( hit->_ore, computeYield( LifeSkillKind::Gathering ) ); // 가방이 차면 광석은 남지 않는다
         gainLifeXP( LifeSkillKind::Gathering );
         SW_LOG_INFO_ID( "FarmLife.RockBroken", "[Farm] %# 을(를) 캤다%#", hit->_ore.c_str(), hit->_bLadderFound ? " - 사다리를 찾았다" : "" );
         return true;

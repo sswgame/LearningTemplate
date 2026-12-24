@@ -63,6 +63,8 @@ namespace sw
         int32 gain( LifeSkillKind kind, int64 xp );
         int64 getTotalXP( LifeSkillKind kind ) const;
         int32 getLevel( LifeSkillKind kind ) const;
+        /** @brief @p kind 의 레벨이 채집 · 낚시 · 작업 산출에 더 얹는 개수입니다(`_levelsPerBonus` 레벨마다 하나). */
+        int32 getYieldBonus( LifeSkillKind kind ) const;
         /** @brief 기운 @p cost 를 씁니다. 모자라면 아무것도 쓰지 않고 false 입니다. */
         [[nodiscard]] bool trySpendEnergy( int32 cost );
         /** @brief 게임 시간 @p hours 만큼 기운이 찹니다. */
@@ -90,6 +92,8 @@ namespace sw
         int32 _energyPerHour{ 5 };
         PROPERTY( Min = 1, Tooltip = "Highest life-skill level" )
         int32 _maxLevel{ 50 };
+        PROPERTY( Min = 1, Tooltip = "Life-skill levels per one extra item produced" )
+        int32 _levelsPerBonus{ 10 };
         PROPERTY( Min = 1.0, Tooltip = "Experience needed from level 1 to 2; level L needs base * L^exponent" )
         float32 _baseXP{ 30.0f };
         PROPERTY( Min = 0.0, Tooltip = "Growth exponent of the experience curve" )

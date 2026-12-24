@@ -106,6 +106,8 @@ namespace sw
         bool                     eatHeld( Inventory& bag );
         /** @brief 플레이어 상태에 생활 레벨(`LifeSkillComponent`)이 있으면 @p kind 에 경험치를 더합니다. */
         void gainLifeXP( LifeSkillKind kind );
+        /** @brief 한 번 거둘 때 가방에 넣는 개수입니다(생활 레벨이 있으면 `getYieldBonus` 를 더한다). */
+        int32 computeYield( LifeSkillKind kind ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Life Data", Tooltip = "Farm life catalog XML (forage, fish, mine, animals, projects, stall, family)" )

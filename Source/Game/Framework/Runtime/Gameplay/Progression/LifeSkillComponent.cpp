@@ -60,6 +60,11 @@ namespace sw
         return buildCurve( curve ) ? curve.computeLevel( getTotalXP( kind ) ) : 1;
     }
 
+    int32 LifeSkillComponent::getYieldBonus( LifeSkillKind kind ) const
+    {
+        return ( getLevel( kind ) - 1 ) / MathUtil::max( 1, _levelsPerBonus );
+    }
+
     bool LifeSkillComponent::trySpendEnergy( int32 cost )
     {
         if ( cost < 0 || cost > getEnergy() )

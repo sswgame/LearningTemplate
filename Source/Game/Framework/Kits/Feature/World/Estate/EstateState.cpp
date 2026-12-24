@@ -303,9 +303,10 @@ namespace sw
             return EstateResult::Unknown;
         if ( bag.hasItems( pJob->_inputs ) == false )
             return EstateResult::NoItems;
+        const int32 bonus = lifeSkill.getYieldBonus( pJob->_params._skill );
         for ( const ItemStack& output : pJob->_outputs.getItems() )
         {
-            if ( bag.hasRoomFor( output._itemID, output._count ) == false )
+            if ( bag.hasRoomFor( output._itemID, output._count + bonus ) == false )
                 return EstateResult::NoRoom;
         }
         if ( lifeSkill.trySpendEnergy( pJob->_params._energy ) == false )
@@ -316,7 +317,7 @@ namespace sw
         }
         for ( const ItemStack& output : pJob->_outputs.getItems() )
         {
-            (void)bag.addItem( output._itemID, output._count );
+            (void)bag.addItem( output._itemID, output._count + bonus );
         }
         (void)lifeSkill.gain( pJob->_params._skill, pJob->_params._xp );
         return EstateResult::Ok;
