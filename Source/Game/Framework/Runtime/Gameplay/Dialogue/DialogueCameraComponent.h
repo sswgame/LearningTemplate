@@ -61,11 +61,11 @@ namespace sw
         PROPERTY( Category = "Shot", DisplayName = "Far Plane", Tooltip = "Far clip distance of the shot", Min = 1.0, Units = m )
         float32 _farPlane{ 200.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         float3 _side{}; ///< 180 도 규칙의 쪽. 대화가 끝나면 비운다
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         GameObjectHandle _currentSpeaker{}; ///< 지금 줄의 화자
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         GameObjectHandle _previousSpeaker{}; ///< 앞 화자(다음 줄의 상대)
         PROPERTY( Transient, ReadOnly, Watch = "DialogueCamera.Speaker", Tooltip = "Speaker id the dialogue camera frames, 0 while it leaves the view alone" )
         uint32 _framedSpeaker{ 0 };
