@@ -8,9 +8,9 @@
 	<Launch variable="gv_firstMinigame" value="starskirmish"/>
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Skirmish.PowerShortage" equals="0" timeoutFrames="120"/> <!-- 판이 열리면 값이 생긴다 -->
-	<Expect watch="Skirmish.ResearchCount" equals="0"/>
+	<Expect watch="Skirmish.ResearchCount" equals="1"/> <!-- 진영(earth) 시작 보너스 -->
 	<DevCommand line="skirmish.research infantry_weapons"/>
-	<WaitUntil watch="Skirmish.ResearchCount" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Skirmish.ResearchCount" equals="2" timeoutFrames="30"/>
 	<!-- 사일로(-60)만 있으면 전력이 모자라 충전하지 않고, 발전소(+100)를 더하면 넉넉해진다. -->
 	<DevCommand line="skirmish.spawn missile_silo 18 18"/>
 	<WaitUntil watch="Skirmish.PowerShortage" equals="60" timeoutFrames="30"/>

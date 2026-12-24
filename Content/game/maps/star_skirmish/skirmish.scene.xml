@@ -112,8 +112,8 @@
 						<_speedRange _minTimeScale="0.25" _maxTimeScale="8" _stepFactor="2" />
 						<_map _tileMapPath="guid:98c1076f7b3a88ee29dc8e392a310086">
 							<_listPlayerStart>
-								<SkirmishPlayerStart _team="0" _position="10,10" _aiRole="Rush" />
-								<SkirmishPlayerStart _team="1" _position="54,54" _aiRole="Macro" />
+								<SkirmishPlayerStart _team="0" _faction="earth" _position="10,10" _aiRole="Rush" />
+								<SkirmishPlayerStart _team="1" _faction="raider" _position="54,54" _aiRole="Macro" />
 							</_listPlayerStart>
 							<_listPlacement>
 								<SkirmishUnitPlacement _unitID="command_center" _owner="0" _cell="8,8" />

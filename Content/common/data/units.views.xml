@@ -33,6 +33,7 @@
   <View id="marine" mesh="guid:82a1c0f37a9b89561e6a56cf0de23d7b" width="2.1"/>
   <View id="firebat" mesh="guid:351d9d3fc1c6c4fc58ef8ac0dbc991c0" width="2.03"/>
   <View id="commander" mesh="guid:82a1c0f37a9b89561e6a56cf0de23d7b" width="1.6"/>
+  <View id="warlord" mesh="guid:351d9d3fc1c6c4fc58ef8ac0dbc991c0" width="1.6"/>
   <View id="vulture" mesh="guid:4f53d7513052a01df8e527a0abc6ed50" width="2.03"/>
   <View id="tank" mesh="guid:dc84bb83a197996158cce168eb5b0e93" width="2.45"/>
   <View id="goliath" mesh="guid:351d9d3fc1c6c4fc58ef8ac0dbc991c0" width="2.03"/>
