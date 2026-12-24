@@ -11,6 +11,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
 {
@@ -18,8 +20,9 @@ namespace sw
     {
         struct BeastHuntGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "BHNT" };
-            static constexpr float32    kPercent = 100.0f;
+            static constexpr FormatDesc  kStateFormat{ "BHNT" };
+            static constexpr float32     kPercent  = 100.0f;
+            static constexpr const utf8* kCampFile = "beasthunt.camp"; ///< 플랫폼 클라우드 저장의 파일 이름
 
             static int32 next( int32 value, int32 count ) { return count > 0 ? ( value + 1 ) % count : 0; }
         };
@@ -31,6 +34,7 @@ namespace sw
         , _pLoot{}
         , _encounter{}
         , _build{}
+        , _camp{}
         , _command{}
         , _bReady{ SW_FALSE }
         , _bPreparing{ SW_TRUE }
@@ -52,9 +56,10 @@ namespace sw
             SW_LOG_ERROR_ID( "BeastHunt.IncompleteData", "[BeastHunt] 괴물 '%#' 이나 무기 · 장비 · 식사가 데이터에 없어 판을 열지 않는다", _monster.c_str() );
             return false;
         }
-        _encounter  = BeastHuntEncounter{};
-        _build      = BeastHuntBuild{};
-        _command    = BeastHuntCommand{};
+        _encounter = BeastHuntEncounter{};
+        _build     = BeastHuntBuild{};
+        _command   = BeastHuntCommand{};
+        openCamp();
         _bPreparing = SW_TRUE;
         _bReady     = SW_TRUE;
         _autoPlayTimer.start( _autoPlayInterval );
@@ -97,6 +102,14 @@ namespace sw
     {
         if ( hasRun() == false || _bPreparing == SW_FALSE )
             return;
+        const BeastHuntMealDef& meal = _pCatalog->getMeals()[static_cast<size_t>( _build._meal )];
+        if ( _camp.isMealReady( meal ) == false )
+        {
+            SW_LOG_INFO_ID( "BeastHunt.MealNotCooked", "[BeastHunt] 식사 '%#' 를 요리하지 않아 출발하지 않는다", meal._id.c_str() );
+            return;
+        }
+        _build._season   = _camp.findSeasonIndex( *_pCatalog );
+        _build._mealTime = _camp.findMealTime( meal );
         if ( _encounter.start( *_pCatalog, *_pLoot, _monster, _build, _seed ) == false )
         {
             SW_LOG_ERROR_ID( "BeastHunt.HuntRefused", "[BeastHunt] 괴물 '%#' 사냥을 열지 못했다(데이터 확인)", _monster.c_str() );
@@ -105,6 +118,38 @@ namespace sw
         _bPreparing = SW_FALSE;
         _command    = BeastHuntCommand{};
         getSoundQueue().queueEvent( _roarSound );
+    }
+
+    void BeastHuntGameModeComponent::cookMeal()
+    {
+        if ( hasRun() == false || _bPreparing == SW_FALSE )
+            return;
+        const BeastHuntMealDef& meal = _pCatalog->getMeals()[static_cast<size_t>( _build._meal )];
+        if ( _camp.cook( meal ) == false )
+        {
+            SW_LOG_INFO_ID( "BeastHunt.CookRefused", "[BeastHunt] 식사 '%#' 는 요리할 것이 없거나 재료가 모자란다", meal._id.c_str() );
+            return;
+        }
+        saveCamp();
+        getSoundQueue().queueEvent( _chooseSound );
+    }
+
+    void BeastHuntGameModeComponent::openCamp()
+    {
+        _camp.reset( *_pCatalog );
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        vector<uint8>               bytes;
+        const bool                  bSaved = pStats != nullptr && pStats->readProgressFile( BeastHuntGameModeComponentInternal::kCampFile, bytes );
+        if ( bSaved && _camp.fromText( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) ) == false )
+            SW_LOG_ERROR_ID( "BeastHunt.CampSaveRefused", "[BeastHunt] 저장한 야영지 '%#' 를 읽지 못해 첫 야영지로 연다", BeastHuntGameModeComponentInternal::kCampFile );
+    }
+
+    void BeastHuntGameModeComponent::saveCamp() const
+    {
+        const string                text   = _camp.toText();
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats == nullptr || pStats->writeProgressFile( BeastHuntGameModeComponentInternal::kCampFile, vector<uint8>( text.begin(), text.end() ) ) == false )
+            SW_LOG_WARNING_ID( "BeastHunt.CampNotSaved", "[BeastHunt] 야영지를 저장하지 못했다 - 게임을 끝내면 사라진다" );
     }
 
     int32 BeastHuntGameModeComponent::countRoars() const
@@ -128,9 +173,11 @@ namespace sw
         const int32          roarCount    = countRoars();
         _encounter.update( frameTime, isAutoPlayOn() ? _encounter.makeAutoCommand() : _command );
         // 누름은 한 걸음에만 쓴다(이동은 다음 입력까지 유지)
-        const float2 move = _command._move;
-        _command          = BeastHuntCommand{};
-        _command._move    = move;
+        const float2 move   = _command._move;
+        const bool   bFocus = _command._bFocus;
+        _command            = BeastHuntCommand{};
+        _command._move      = move;
+        _command._bFocus    = bFocus;
         settle( before, quarryHealth, hunterHealth, roarCount );
     }
 
@@ -148,6 +195,8 @@ namespace sw
         const bool bWon = stage == BeastHuntStage::Slain || stage == BeastHuntStage::Captured;
         if ( bWon == false && stage != BeastHuntStage::Failed )
             return;
+        _camp.settleHunt( *_pCatalog, *_pLoot, _pCatalog->getMeals()[static_cast<size_t>( _build._meal )], _encounter.getMealTimeLeft(), _encounter.getHaul(), bWon, _seed );
+        saveCamp();
         SW_LOG_INFO_ID( "BeastHunt.Result", "[BeastHunt] 단계 %# · 전리품 %# · 쓰러짐 %#", static_cast<int32>( stage ), static_cast<int32>( _encounter.getHaul().size() ), _encounter.getFaints() );
         finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );
     }
@@ -313,6 +362,28 @@ namespace sw
     optional<int32> BeastHuntGameModeComponent::findHaulCount() const
     {
         return isHunting() ? optional<int32>{ static_cast<int32>( _encounter.getHaul().size() ) } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findFocusing() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.isFocusing() ? 1 : 0 } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findOpenWoundCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.countOpenWound() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findHuntCount() const
+    {
+        return hasRun() ? optional<int32>{ _camp.getHuntCount() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findMealReady() const
+    {
+        if ( hasRun() == false )
+            return nullopt;
+        return _camp.isMealReady( _pCatalog->getMeals()[static_cast<size_t>( _build._meal )] ) ? 1 : 0;
     }
 
     void BeastHuntGameModeComponent::serializeGameState( StateIO& io )

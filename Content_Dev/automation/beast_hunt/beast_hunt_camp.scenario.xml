@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  대형 괴물 수렵 — 야영 요리. 요리하지 않은 식사(훈제 늪고기)는 출발이 거절되고, 요리하면 효과를 받고 출발한다. 사냥을 마치고 다시 들어오면
+  야영지(마친 사냥 수 · 남은 식사 시간)가 남아 있다. 훈제 늪고기를 요리하는 시나리오는 이것 하나다(앞 시나리오의 사냥 수는 판정하지 않는다).
+-->
+<Scenario name="game.beast_hunt.beast_hunt_camp" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="beasthunt"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
+	<Action name="BeastHunt.Meal"/>
+	<WaitUntil watch="BeastHunt.Meal" equals="1" timeoutFrames="30"/>
+	<Action name="BeastHunt.Meal"/>
+	<WaitUntil watch="BeastHunt.Meal" equals="2" timeoutFrames="30"/>
+	<Action name="BeastHunt.Meal"/>
+	<WaitUntil watch="BeastHunt.Meal" equals="3" timeoutFrames="30"/>
+	<Expect watch="BeastHunt.MealReady" equals="0"/>
+	<Action name="BeastHunt.Start"/>
+	<AdvanceSimulation frames="10"/> <!-- 거절되는지 볼 시간(시간이 내용) -->
+	<Expect watch="BeastHunt.Preparing" equals="1"/>
+	<ExpectLog id="BeastHunt.MealNotCooked" count="1"/>
+	<Action name="BeastHunt.Cook"/>
+	<WaitUntil watch="BeastHunt.MealReady" equals="1" timeoutFrames="30"/>
+	<Action name="BeastHunt.Start"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
+	<DevCommand line="beasthunt.pacify Director 1"/>
+	<Expect watch="BeastHunt.AttackBonus" near="0.2" tolerance="0.001"/>
+	<!-- 약해진 괴물을 함정 + 마취로 잡아 사냥을 마친다 -->
+	<DevCommand line="beasthunt.weaken Director 10"/>
+	<DevCommand line="beasthunt.stance Director 0"/>
+	<Action name="BeastHunt.Trap"/>
+	<WaitUntil watch="BeastHunt.Mood" is="Trapped" timeoutFrames="30"/>
+	<Action name="BeastHunt.Tranq"/>
+	<AdvanceSimulation frames="10"/> <!-- 누름 사이(시간이 내용) -->
+	<Action name="BeastHunt.Tranq"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="900"/>
+	<AdvanceSimulation frames="2"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter beasthunt"/>
+	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutWall="60"/>
+	<Expect watch="BeastHunt.Hunts" atLeast="1"/>
+	<!-- 시간제 식사는 사냥에서 다 쓰지 않은 시간이 남아 다시 요리하지 않아도 된다 -->
+	<Action name="BeastHunt.Meal"/>
+	<WaitUntil watch="BeastHunt.Meal" equals="1" timeoutFrames="30"/>
+	<Action name="BeastHunt.Meal"/>
+	<WaitUntil watch="BeastHunt.Meal" equals="2" timeoutFrames="30"/>
+	<Action name="BeastHunt.Meal"/>
+	<WaitUntil watch="BeastHunt.Meal" equals="3" timeoutFrames="30"/>
+	<Expect watch="BeastHunt.MealReady" equals="1"/>
+	<Pass/>
+</Scenario>

@@ -62,4 +62,13 @@
 		<bind source="Key" code="F"/>
 		<bind source="Gamepad" code="Start"/>
 	</action>
+	<action name="BeastHunt.Cook" layer="BeastHunt" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<!-- 준비 화면에서는 공격을 읽지 않아 X 를 요리에 같이 쓴다 -->
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<!-- shortcut: 패드 버튼이 모두 차 있고 트리거는 버튼 바인딩이 없어 집중 모드는 키보드만, 트리거 바인딩이 생기면 LT 를 더한다 -->
+	<action name="BeastHunt.Focus" layer="BeastHunt" trigger="Down">
+		<bind source="Key" code="K"/>
+	</action>
 </InputMap>

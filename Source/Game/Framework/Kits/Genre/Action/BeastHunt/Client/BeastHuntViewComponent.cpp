@@ -42,6 +42,8 @@ namespace sw
         static constexpr float32 kMountLift   = 3.0f; ///< 올라탄 사냥꾼 높이(m)
         static constexpr float32 kDownScale   = 0.4f; ///< 쓰러진 괴물의 높이 비율
         static constexpr float32 kPercent     = 100.0f;
+        static constexpr float32 kWoundScale  = 0.5f;
+        static constexpr float32 kWoundLift   = 3.6f; ///< 상처 표시 높이(m, 몸 위)
 
     public:
         REFLECT_BODY();
@@ -91,6 +93,10 @@ namespace sw
         hashed_string _alliesAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Start Action" )
         hashed_string _startAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Cook Action", Tooltip = "Cooks the chosen meal at camp" )
+        hashed_string _cookAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Focus Action", Tooltip = "Held: focus mode, showing open wounds" )
+        hashed_string _focusAction{};
         PROPERTY( Category = "View", DisplayName = "Fighter Prefab", Required )
         AssetRef<PrefabAsset> _fighterPrefab{};
         PROPERTY( Category = "View", DisplayName = "Block Prefab", Required )
@@ -111,6 +117,8 @@ namespace sw
         SRGBColor _trapColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Nest Color" )
         SRGBColor _nestColor{};
+        PROPERTY( Required, Category = "View", DisplayName = "Wound Color" )
+        SRGBColor _woundColor{};
 
         PROPERTY( Transient )
         PrefabViewBatch _fighterViews;
@@ -158,6 +166,8 @@ namespace sw
                 director.cycleChoice( BeastHuntChoice::Meal );
             if ( input.wasActionTriggered( _alliesAction ) )
                 director.cycleChoice( BeastHuntChoice::Allies );
+            if ( input.wasActionTriggered( _cookAction ) )
+                director.cookMeal();
             if ( input.wasActionTriggered( _startAction ) )
                 director.startHunt();
             return;
@@ -173,6 +183,7 @@ namespace sw
         command._bTranq   = input.wasActionTriggered( _tranqAction );
         command._bCarve   = input.wasActionTriggered( _carveAction );
         command._bPotion  = input.wasActionTriggered( _potionAction );
+        command._bFocus   = input.isActionDown( _focusAction );
         director.setCommand( command );
     }
 
@@ -219,6 +230,20 @@ namespace sw
             showBlock( encounter.getTailPosition(), float3{ kMarkerScale, kFlatHeight, kMarkerScale }, _brokenColor );
         if ( encounter.isRivalPresent() )
             showBlock( encounter.getRivalPosition(), float3{ kRivalScale, kRivalScale, kRivalScale }, _rivalColor );
+        if ( encounter.isFocusing() == false )
+            return;
+        // 집중 모드: 열린 상처 위에 표시를 띄운다
+        const StrikeRules& strike = pDef->_strike;
+        for ( size_t index = 0; index < strike._listPart.size() && index < encounter.getStrike().getPartCount(); ++index )
+        {
+            const BodyPartState& part = encounter.getStrike().getPart( index );
+            if ( part._bWounded == SW_FALSE || part._bSevered == SW_TRUE )
+                continue;
+            const HitZone zone  = strike._listPart[index]._zone;
+            const float32 along = zone == HitZone::Front ? kBodyRadius : ( zone == HitZone::Back ? -kBodyRadius : 0.0f );
+            (void)_blockViews.show( manager, _blockPrefab, place( quarry + facing * along, kWoundLift ),
+                                    float3{ kWoundScale, kWoundScale, kWoundScale }, 0.0f, _woundColor );
+        }
     }
 
     void BeastHuntViewComponent::updateHUD( const BeastHuntGameModeComponent& director )
@@ -234,7 +259,14 @@ namespace sw
             StringBuilder party;
             party.append( "식사 " ).append( pCatalog->getMeals()[static_cast<size_t>( build._meal )]._name.c_str() );
             party.append( "  동행 " ).append( build._allies );
-            hud.setLines( string{ "출발 준비" }, gear.toString(), party.toString() );
+            const BeastHuntCamp& camp = director.getCamp();
+            if ( camp.isMealReady( pCatalog->getMeals()[static_cast<size_t>( build._meal )] ) == false )
+                party.append( "  (요리 필요)" );
+            StringBuilder title;
+            title.append( "출발 준비" );
+            if ( pCatalog->getSeasons().empty() == false )
+                title.append( "  " ).append( pCatalog->getSeasons()[static_cast<size_t>( camp.findSeasonIndex( *pCatalog ) )]._name.c_str() );
+            hud.setLines( title.toString(), gear.toString(), party.toString() );
             return;
         }
 

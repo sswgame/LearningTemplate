@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  늪지 대형 괴물 수렵(minigames/beast_hunt). 무기의 <Move> 는 적힌 순서가 연속 동작이고 bJump 는 점프 공격이다.
+  늪지 대형 괴물 수렵(minigames/beast_hunt). 무기의 <Move> 는 적힌 순서가 연속 동작이고 kind="Jump" 는 점프 공격, kind="Focus" 는 집중 모드에서 열린 상처를 겨누는 공격이다.
   육질(<Part damageScale>)이 지금 예리도 단계의 minHitzone 보다 낮으면 근접 무기가 튕긴다. 전리품 표는 fen.loot.xml 이다.
+  <Cost> 가 있는 <Meal> 은 야영지 재료로 요리해야 고를 수 있고, <Season> 은 사냥 한 번마다 다음으로 넘어간다.
 -->
-<BeastHuntCatalog faints="2" carveTime="30" hunterHealth="100" hunterSpeed="5" traps="1" tranqBombs="3" tranqNeeded="2" tranqRange="8" potions="3" potionHeal="50" maxAllies="3">
+<BeastHuntCatalog faints="2" carveTime="30" hunterHealth="100" hunterSpeed="5" focusMoveScale="0.4" traps="1" tranqBombs="3" tranqNeeded="2" tranqRange="8" potions="3" potionHeal="50" maxAllies="3">
 	<Weapon id="cleaver" name="톱날 대검" kind="Slash" reach="3" moveScale="0.4">
 		<Move id="slash" windup="0.2" recovery="0.2" damage="40" poise="10"/>
 		<Move id="backslash" windup="0.2" recovery="0.2" damage="40" poise="10"/>
 		<Move id="crush" windup="0.4" recovery="0.4" damage="60" poise="20" heavy="true"/>
-		<Move id="leap" windup="0.2" recovery="0.2" damage="30" poise="5" mount="20" jump="true"/>
+		<Move id="leap" windup="0.2" recovery="0.2" damage="30" poise="5" mount="20" kind="Jump"/>
+		<Move id="rend" windup="0.3" recovery="0.4" damage="70" poise="30" kind="Focus"/>
 		<Sharpness points="6" scale="1" minHitzone="0.2"/>
 		<Sharpness points="6" scale="0.85" minHitzone="1.1"/>
 		<Sharpness points="4" scale="0.6" minHitzone="1.5"/>
@@ -16,13 +18,15 @@
 	<Weapon id="maul" name="바위 망치" kind="Blunt" reach="3" moveScale="0.3">
 		<Move id="swing" windup="0.4" recovery="0.4" damage="55" poise="35"/>
 		<Move id="smash" windup="0.6" recovery="0.4" damage="80" poise="50" heavy="true"/>
-		<Move id="drop" windup="0.3" recovery="0.3" damage="40" poise="20" mount="15" jump="true"/>
+		<Move id="drop" windup="0.3" recovery="0.3" damage="40" poise="20" mount="15" kind="Jump"/>
+		<Move id="crater" windup="0.4" recovery="0.4" damage="90" poise="60" kind="Focus"/>
 		<Sharpness points="10" scale="1" minHitzone="0.2"/>
 		<Sharpness points="8" scale="0.85" minHitzone="0.9"/>
 	</Weapon>
 	<Weapon id="crossbow" name="갈대 쇠뇌" kind="Pierce" reach="14" moveScale="0.5" magazine="3" reserve="30" reload="1.5">
 		<Move id="bolt" windup="0.2" recovery="0.2" damage="30" poise="5"/>
-		<Move id="hopshot" windup="0.2" recovery="0.2" damage="20" mount="10" jump="true"/>
+		<Move id="hopshot" windup="0.2" recovery="0.2" damage="20" mount="10" kind="Jump"/>
+		<Move id="pinpoint" windup="0.3" recovery="0.3" damage="45" poise="10" kind="Focus"/>
 	</Weapon>
 
 	<Skill id="attack" perLevel="2" maxLevel="3" value="0.1"/>
@@ -47,6 +51,14 @@
 	<Meal id="bread" name="딱딱한 빵"/>
 	<Meal id="stew" name="늪 스튜"><Stats health="4"/></Meal>
 	<Meal id="roast" name="구운 고기"><Stats attack="2"/></Meal>
+	<Meal id="jerky" name="훈제 늪고기" duration="120"><Stats attack="4"/><Cost item="fen_meat" count="2"/></Meal>
+	<Meal id="hotpot" name="약초 전골"><Stats guard="4"/><Cost item="fen_herb" count="2"/><Cost item="fen_mushroom" count="1"/></Meal>
+	<Pantry><Item item="fen_meat" count="6"/><Item item="fen_herb" count="6"/><Item item="fen_mushroom" count="3"/></Pantry>
+
+	<!-- 계절: 사냥 한 번마다 다음 계절. 황폐 → 이상 기후(괴물이 거칠다) → 풍요(경쟁 상대가 일찍 온다, 채집이 많다) -->
+	<Season id="fallow" name="황폐기" gatherTable="fen_gather_fallow"/>
+	<Season id="inclemency" name="이상 기후" damageScale="1.3" gatherTable="fen_gather_inclemency"/>
+	<Season id="plenty" name="풍요기" rivalDelayScale="0.75" gatherTable="fen_gather_plenty"/>
 
 	<Party members="1" healthScale="1"/>
 	<Party members="2" healthScale="1.5"/>
@@ -58,7 +70,7 @@
 	         carveTable="fen_body" carveCount="2" captureTable="fen_capture" captureRolls="3">
 		<Health maxHealth="1500" poiseMax="200" poiseBreakDuration="3"/>
 		<Strike brokenDamageScale="1.2">
-			<Part name="head" zone="Front" breakHealth="100" woundHealth="60" woundDamageScale="1.5"/>
+			<Part name="head" zone="Front" breakHealth="100" woundHealth="60" woundDamageScale="1.5" woundTable="fen_wound"/>
 			<Part name="tail" zone="Back" damageScale="0.8" severHealth="60" carveTable="fen_tail" carveCount="1"/>
 			<Part name="back" zone="High" damageScale="0.6"/>
 		</Strike>

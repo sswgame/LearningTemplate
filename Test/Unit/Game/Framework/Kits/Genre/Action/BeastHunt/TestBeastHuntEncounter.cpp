@@ -3,6 +3,7 @@
 #include "Core/Container/string.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCamp.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntEncounter.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
@@ -21,6 +22,8 @@ namespace
         <Table id="body" rolls="1"><Entry item="hide" weight="1"/></Table>
         <Table id="tail" rolls="1"><Entry item="tail" weight="1"/></Table>
         <Table id="capture" rolls="1"><Entry item="scale" weight="1"/></Table>
+        <Table id="wound" rolls="1"><Entry item="fang" weight="1"/></Table>
+        <Table id="gather" rolls="1"><Entry item="herb" weight="1"/></Table>
     </LootCatalog>)";
 
     /** @brief 괴물 하나짜리 수렵 데이터입니다. @p rival 은 `<Rival>` 원소(없으면 빈 글)입니다. */
@@ -31,7 +34,8 @@ namespace
         xml.append( R"(
             <Weapon id="blade" kind="Slash" reach="3">
                 <Move id="cut" windup="0.1" recovery="0.1" damage="20"/>
-                <Move id="leap" windup="0.1" recovery="0.1" damage="10" mount="20" jump="true"/>
+                <Move id="leap" windup="0.1" recovery="0.1" damage="10" mount="20" kind="Jump"/>
+                <Move id="rend" windup="0.1" recovery="0.1" damage="40" kind="Focus"/>
                 <Sharpness points="10" scale="1" minHitzone="0.2"/>
                 <Sharpness points="10" scale="0.8" minHitzone="1.5"/>
             </Weapon>
@@ -47,6 +51,10 @@ namespace
             <Loadout id="mire"><Piece armor="cap"/><Piece armor="coat"/></Loadout>
             <Meal id="bread"/>
             <Meal id="stew"><Stats health="2"/></Meal>
+            <Meal id="jerky" duration="1"><Stats attack="4"/><Cost item="meat" count="2"/></Meal>
+            <Pantry><Item item="meat" count="3"/></Pantry>
+            <Season id="calm" gatherTable="gather"/>
+            <Season id="harsh" damageScale="2"/>
             <Party members="1" healthScale="1"/>
             <Party members="2" healthScale="1.5"/>
             <Party members="3" healthScale="2"/>
@@ -56,7 +64,7 @@ namespace
                      carveTable="body" carveCount="2" captureTable="capture" captureRolls="3">
                 <Health maxHealth="2000" poiseMax="50" poiseBreakDuration="2"/>
                 <Strike>
-                    <Part name="head" zone="Front" breakHealth="30"/>
+                    <Part name="head" zone="Front" breakHealth="30" woundHealth="30" woundDamageScale="1.5" woundTable="wound"/>
                     <Part name="tail" zone="Back" damageScale="0.8" severHealth="40" carveTable="tail" carveCount="1"/>
                     <Part name="back" zone="High" damageScale="0.5"/>
                 </Strike>)" );
@@ -284,6 +292,85 @@ SW_TEST_CASE( BeastHuntEncounterTest, FaintingPastTheLimitFailsTheHunt )
     { return encounter.getStage() == BeastHuntStage::Failed; } );
     SW_EXPECT_TRUE( encounter.getStage() == BeastHuntStage::Failed );
     SW_EXPECT_EQUAL( 1, encounter.getFaints() );
+}
+
+SW_TEST_CASE( BeastHuntEncounterTest, FocusStrikeBurstsTheWoundAndYieldsItsMaterial )
+{
+    Hunt hunt;
+    SW_REQUIRE_TRUE( hunt.open( BeastHuntBuild{} ) );
+    BeastHuntEncounter& encounter = hunt._encounter;
+    encounter.setPacified( true );
+    encounter.placeHunter( HitZone::Front );
+    BeastHuntCommand attack;
+    attack._bAttack = true;
+    hunt.run( 5.0f, attack, [&encounter]()
+    { return encounter.countOpenWound() == 1; } );
+    SW_REQUIRE_TRUE( encounter.countOpenWound() == 1 );
+    SW_EXPECT_EQUAL( 0, encounter.getWoundBursts() );
+
+    attack._bFocus = true;
+    hunt.run( 2.0f, attack, [&encounter]()
+    { return encounter.getWoundBursts() == 1; } );
+    SW_EXPECT_EQUAL( 1, encounter.getWoundBursts() );
+    SW_EXPECT_EQUAL( 0, encounter.countOpenWound() );
+    SW_REQUIRE_TRUE( encounter.getHaul().size() == 1 );
+    SW_EXPECT_TRUE( encounter.getHaul().front() == hashed_string( "fang" ) );
+}
+
+SW_TEST_CASE( BeastHuntEncounterTest, HarshSeasonHitsHarder )
+{
+    Hunt           hunt;
+    BeastHuntBuild build;
+    build._season = 1;
+    SW_REQUIRE_TRUE( hunt.open( build ) );
+    BeastHuntEncounter& encounter = hunt._encounter;
+    hunt.run( 10.0f, BeastHuntCommand{}, [&encounter]()
+    { return encounter.getHunterHealth().getHealth() < 100.0f; } );
+    SW_EXPECT_EQUAL( 70.0f, encounter.getHunterHealth().getHealth() );
+}
+
+SW_TEST_CASE( BeastHuntEncounterTest, TimedMealWearsOffDuringTheHunt )
+{
+    Hunt           hunt;
+    BeastHuntBuild build;
+    build._meal = 2;
+    SW_REQUIRE_TRUE( hunt.open( build ) );
+    BeastHuntEncounter& encounter = hunt._encounter;
+    encounter.setPacified( true );
+    SW_EXPECT_TRUE( encounter.getEffects()._attack > 0.19f );
+    hunt.wait( 2.0f );
+    SW_EXPECT_FALSE( encounter.isMealActive() );
+    SW_EXPECT_EQUAL( 0.0f, encounter.getEffects()._attack );
+    SW_EXPECT_TRUE( encounter.getMealTimeLeft() == Duration{} );
+}
+
+SW_TEST_CASE( BeastHuntEncounterTest, CampCooksFromThePantryAndMovesToTheNextSeason )
+{
+    Hunt hunt;
+    SW_REQUIRE_TRUE( hunt.open( BeastHuntBuild{} ) );
+    const BeastHuntMealDef& timedMeal = hunt._catalog.getMeals()[2];
+    BeastHuntCamp           camp;
+    camp.reset( hunt._catalog );
+    SW_EXPECT_FALSE( camp.isMealReady( timedMeal ) );
+    SW_REQUIRE_TRUE( camp.cook( timedMeal ) );
+    SW_EXPECT_TRUE( camp.isMealReady( timedMeal ) );
+    SW_EXPECT_EQUAL( 1, camp.getPantry().getItemCount( hashed_string( "meat" ) ) );
+    SW_EXPECT_FALSE( camp.cook( timedMeal ) );
+
+    BeastHuntCamp restored;
+    SW_REQUIRE_TRUE( restored.fromText( camp.toText() ) );
+    SW_EXPECT_TRUE( restored.isMealReady( timedMeal ) );
+    SW_EXPECT_TRUE( restored.findMealTime( timedMeal ) == Duration::fromSeconds( 1 ) );
+    SW_EXPECT_FALSE( restored.fromText( "hunts=1\nwhat=2\n" ) );
+    SW_EXPECT_FALSE( restored.fromText( "meal=jerky\n" ) );
+
+    const vector<hashed_string> haul{ hashed_string( "hide" ) };
+    restored.settleHunt( hunt._catalog, hunt._loot, timedMeal, Duration{}, haul, true, 7 );
+    SW_EXPECT_EQUAL( 1, restored.getHuntCount() );
+    SW_EXPECT_EQUAL( 1, restored.findSeasonIndex( hunt._catalog ) );
+    SW_EXPECT_EQUAL( 1, restored.getPantry().getItemCount( hashed_string( "hide" ) ) );
+    SW_EXPECT_EQUAL( 1, restored.getPantry().getItemCount( hashed_string( "herb" ) ) );
+    SW_EXPECT_FALSE( restored.isMealReady( timedMeal ) );
 }
 
 SW_TEST_FILE_END()
