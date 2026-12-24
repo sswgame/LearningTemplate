@@ -10,6 +10,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlueprint.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelMob.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
@@ -210,6 +211,13 @@ namespace
         /** @brief 씬 데이터(`island.scene.xml`)와 같은 크기 · 움직임의 몸입니다(코드에는 기본값이 없다). */
         static VoxelBody makeBody()
         {
+            VoxelBody body;
+            body.setSettings( makeSettings() );
+            return body;
+        }
+
+        static VoxelBodySettings makeSettings()
+        {
             VoxelBodySettings settings;
             settings._halfWidth          = 0.3f;
             settings._height             = 1.8f;
@@ -223,9 +231,7 @@ namespace
             settings._airAcceleration    = 10.0f;
             settings._swimSpeed          = 3.0f;
             settings._maxStep            = Duration::fromSeconds( 1.0 / 120.0 );
-            VoxelBody body;
-            body.setSettings( settings );
-            return body;
+            return settings;
         }
 
         static void run( VoxelBody& body, const VoxelWorld& world, const float3& wish, bool bJump, float32 seconds )
@@ -1204,6 +1210,56 @@ SW_TEST_CASE( VoxelBlueprintTest, CapturesSolidCellsRelativeToTheAnchor )
     SW_EXPECT_EQUAL( uint32( 2 ), blueprint.capture( rig._world, VoxelCoord{ 8, 1, 8 }, 2, 4 ) );
     SW_EXPECT_TRUE( blueprint.getCells()[0]._offset == ( VoxelCoord{ 0, 0, 0 } ) );
     SW_EXPECT_TRUE( blueprint.getCells()[1]._offset == ( VoxelCoord{ 1, 1, 0 } ) );
+}
+
+SW_TEST_CASE( VoxelMobTest, NightSpawnsMobsThatChaseStrikeAndBurnAtDawn )
+{
+    VoxelFixture rig;
+    rig.layFloor( 0 );
+    SpawnTable table;
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<SpawnTable pacing="Interval" minInterval="1" maxInterval="1" maxAlive="1"><Entry id="walker" weight="1"/></SpawnTable>)", "VoxelMobTest" ) );
+    VoxelMobRules rules;
+    rules._body             = VoxelBodyTestUtil::makeSettings();
+    rules._health           = 4;
+    rules._damage           = 2;
+    rules._attackInterval   = Duration::fromSeconds( 1.0 );
+    rules._attackRange      = 1.5f;
+    rules._spawnMinDistance = 4.0f;
+    rules._spawnMaxDistance = 6.0f;
+    rules._spawnMaxLight    = 7;
+    VoxelMobGroup mobs;
+    mobs.initialize( table, rules, 7u );
+    const float3 target{ 16.5f, 1.01f, 16.5f };
+    mobs.update( rig._world, target, true, VoxelLight::kMaxLevel, 1.5f );
+    SW_EXPECT_EQUAL( 0, mobs.getCount() ); // 낮의 트인 땅에는 생기지 않는다
+    for ( int32 step = 0; step < 600 && mobs.getDealtDamage() == 0; ++step )
+    {
+        mobs.update( rig._world, target, true, VoxelLight::kNightSkyLevel, 0.05f );
+    }
+    SW_REQUIRE_TRUE( mobs.getCount() == 1 );
+    SW_EXPECT_EQUAL( 2, mobs.getDealtDamage() ); // 다가와 때렸다
+
+    const float3  feet = mobs.getMobs()[0]._body.getPosition();
+    float32       distance{ 0.0f };
+    const uint32  spawnID = mobs.findHit( float3{ feet._x, feet._y + 1.0f, feet._z - 3.0f }, float3{ 0.0f, 0.0f, 1.0f }, 6.0f, distance );
+    SW_REQUIRE_TRUE( spawnID != 0 );
+    SW_EXPECT_NEAR( 3.0f - rules._body._halfWidth, distance, 0.01f );
+
+    Archive writing;
+    mobs.writeState( writing );
+    const vector<uint8> listSaved( writing.getData(), writing.getData() + writing.getSize() );
+    VoxelMobGroup       restored;
+    restored.initialize( table, rules, 7u );
+    Archive reading( listSaved.data(), listSaved.size() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( 1, restored.getCount() );
+
+    mobs.update( rig._world, target, true, VoxelLight::kMaxLevel, 0.05f );
+    SW_EXPECT_EQUAL( 0, mobs.getCount() ); // 해가 뜨면 탄다
+    SW_REQUIRE_TRUE( restored.hit( spawnID, 3 ) );
+    SW_EXPECT_EQUAL( 1, restored.getCount() );
+    SW_REQUIRE_TRUE( restored.hit( spawnID, 3 ) );
+    SW_EXPECT_EQUAL( 0, restored.getCount() );
 }
 
 SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )

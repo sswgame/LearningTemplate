@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  복셀 샌드박스의 허기 · 낮밤 · 침대 — 허기가 줄고, 가방의 사과를 먹으면 차고, 밤에 침대를 우클릭하면 아침이 된다.
+  복셀 샌드박스의 허기 · 낮밤 · 침대 — 허기가 줄고, 가방의 사과를 먹으면 차고, 밤에 침대를 우클릭하면 아침이 되고, 몹은 밤에 생겨 낮에 사라진다.
   B 를 n 번 누르면 첫 칸에 가방의 n 번째 것이 온다(처음 가방 순서: 곡괭이 · 화로 · … · 아홉째 사과 · … · 열두째 침대).
   실행: ctest -R Scenario.hub · App -scenario=dev/automation/testbed/voxel_craft_night.scenario.xml -unattended
 -->
-<Scenario name="game.testbed.voxel_craft_night" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.voxel_craft_night" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
@@ -39,5 +39,11 @@
 	<WaitUntil watch="Voxel.IsNight" equals="1" timeoutFrames="30"/>
 	<Tap slot="Mouse.Right" hold="1"/>
 	<WaitUntil watch="Voxel.IsNight" equals="0" timeoutFrames="30"/>
+
+	<!-- 다시 밤이 되면 어두운 지표에 몹이 생기고, 낮이 되면 타서 사라진다. -->
+	<AdvanceGameTime toHour="22"/>
+	<WaitUntil watch="Voxel.MobCount" atLeast="1" timeoutFrames="600"/>
+	<AdvanceGameTime toHour="8"/>
+	<WaitUntil watch="Voxel.MobCount" equals="0" timeoutFrames="60"/>
 	<Pass/>
 </Scenario>

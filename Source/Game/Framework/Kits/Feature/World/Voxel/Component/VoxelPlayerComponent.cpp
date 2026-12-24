@@ -38,9 +38,10 @@ namespace sw
         struct VoxelPlayerComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "PLYR" };
-            static constexpr float32    kCreativeBreakTime = 0.25f; ///< 창작 모드에서 블록 하나를 부수는 초(마인크래프트의 5 틱)
-            static constexpr int32      kBlueprintRadius   = 2;     ///< 설계도가 뜨는 상자의 옆 반경(5 x 5)
-            static constexpr int32      kBlueprintHeight   = 4;     ///< 겨눈 블록부터 위로 뜨는 칸 수
+            static constexpr float32    kCreativeBreakTime = 0.25f;                        ///< 창작 모드에서 블록 하나를 부수는 초(마인크래프트의 5 틱)
+            static constexpr int32      kBlueprintRadius   = 2;                            ///< 설계도가 뜨는 상자의 옆 반경(5 x 5)
+            static constexpr int32      kBlueprintHeight   = 4;                            ///< 겨눈 블록부터 위로 뜨는 칸 수
+            static constexpr Duration   kAttackInterval    = Duration::fromSeconds( 0.5 ); ///< 누르고 있을 때 다시 때리기까지
 
             /** @brief 폰에서 버튼 @p name 의 칸을 찾습니다. 없으면 오류를 적고 @p outResolved 를 false 로 둡니다(true 로 되돌리지는 않는다). */
             static optional<int32> resolveButton( const PawnComponent& pawn, const hashed_string& name, const utf8* pRole, bool& outResolved )
@@ -156,6 +157,8 @@ namespace sw
             return;
         // 앞 판에서 쌓은 편집을 플러시가 읽은 판에 쓰지 않게 한다. 다시 지은 인스턴스(처음 값)와 같다.
         _listPendingEdit.clear();
+        _pendingHit      = 0;
+        _seenMobDamage   = kResyncDamage;
         _bSleepRequested = SW_FALSE;
         _breakProgress   = 0.0f;
         _bHasTarget      = SW_FALSE;
@@ -177,7 +180,8 @@ namespace sw
         // 큰 값 · NaN 은 블록 좌표의 정수 변환을 깨뜨린다. 월드 밖이어도 안전한 값이면 받는다(떨어져 처음 위치로 돌아온다).
         if ( io.check( VoxelBody::isAcceptablePosition( position ) ) == false )
             return;
-        _survival = std::move( survival );
+        _survival      = std::move( survival );
+        _seenMobDamage = kResyncDamage;
         if ( bBodyPlaced != SW_FALSE )
         {
             // 몸을 놓기 전에 기록한 상태라면 처음 위치(다음 틱)에서 시작합니다.
@@ -224,7 +228,8 @@ namespace sw
         placeCameraEye( *pCamera );
 
         updateTarget( *pGameMode, *pCamera );
-        updateBreaking( step, *pCatalog, bBreak );
+        const bool bAttacked = updateAttack( step, *pGameMode, *pCamera, bBreak );
+        updateBreaking( step, *pCatalog, bBreak && bAttacked == false );
         updateCrafting( *pPawn, *pCatalog );
         _survival.update( step );
         updateNeeds( step, *pGameMode );
@@ -244,7 +249,8 @@ namespace sw
             placeBlock( *pGameMode, *pCatalog );
         updateBlueprint( *pPawn, *pGameMode );
         const bool bPendingChange = _listPendingEdit.empty() == false || _bSleepRequested == SW_TRUE;
-        if ( bPendingChange || _soundQueue.isEmpty() == false )
+        const bool bPendingOutput = _soundQueue.isEmpty() == false || _pendingHit != 0;
+        if ( bPendingChange || bPendingOutput )
             scheduleFlush();
     }
 
@@ -503,13 +509,40 @@ namespace sw
     void VoxelPlayerComponent::updateNeeds( float32 deltaTime, const VoxelGameModeComponent& gameMode )
     {
         if ( _bCreative )
+        {
+            _seenMobDamage = kResyncDamage;
             return;
+        }
+        const int32 dealtDamage = gameMode.getMobs().getDealtDamage();
+        if ( _seenMobDamage != kResyncDamage )
+            _survival.damage( static_cast<float32>( dealtDamage - _seenMobDamage ) );
+        _seenMobDamage = dealtDamage;
         _survival.advanceNeeds( deltaTime );
         if ( _survival.getHealth() > 0.0f )
             return;
         SW_LOG_INFO_ID( "VoxelPlayer.Died", "[Voxel] the player died and starts again" );
         _survival.revive();
         _body.setPosition( gameMode.findSpawnPosition()._value );
+    }
+
+    bool VoxelPlayerComponent::updateAttack( float32 deltaTime, const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera, bool bAttackHeld )
+    {
+        const GameSeconds step{ deltaTime };
+        if ( bAttackHeld == false )
+        {
+            (void)_attackWait.updateRepeat( step, VoxelPlayerComponentInternal::kAttackInterval, false );
+            return false;
+        }
+        const float32 reach = _bHasTarget == SW_TRUE ? _target._distance : _reachDistance;
+        float32       distance{ 0.0f };
+        const uint32  spawnID = gameMode.getMobs().findHit( _body.getEyePosition(), camera.getLook().getForward(), reach, distance );
+        if ( _attackWait.updateRepeat( step, VoxelPlayerComponentInternal::kAttackInterval, spawnID != 0 ) )
+        {
+            _pendingHit       = spawnID;
+            _pendingHitDamage = _survival.getAttackDamage();
+            _soundQueue.queueEvent( _breakSound );
+        }
+        return spawnID != 0;
     }
 
     int32 VoxelPlayerComponent::computeBodyLight() const
@@ -571,6 +604,9 @@ namespace sw
                 (void)pGameMode->applyBlockEdit( edit._coord, edit._block ); // 월드 밖의 좌표는 앞에서 이미 걸러졌습니다.
         }
         _listPendingEdit.clear();
+        if ( _pendingHit != 0 && pGameMode != nullptr )
+            pGameMode->applyMobHit( _pendingHit, _pendingHitDamage );
+        _pendingHit       = 0;
         const bool bSleep = _bSleepRequested == SW_TRUE && pGameMode != nullptr;
         if ( bSleep && pGameMode->sleepUntilMorning() == false )
             SW_LOG_INFO_ID( "VoxelPlayer.CannotSleep", "[Voxel] you can only sleep at night" );

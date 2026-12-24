@@ -121,6 +121,8 @@ namespace sw
         optional<PawnControllerKind> findControllerKind() const;
 
     private:
+        static constexpr int32 kResyncDamage = -1;
+
         /** @brief 바꿀 블록 하나입니다. 틱이 끝난 뒤 디렉터가 월드에 반영합니다. */
         struct BlockEdit
         {
@@ -164,6 +166,8 @@ namespace sw
         [[nodiscard]] bool useTargetOrFood( const VoxelBlockCatalog& catalog );
         /** @brief 허기를 흘리고, 체력이 다하면 처음 위치에서 다시 시작합니다. */
         void updateNeeds( float32 deltaTime, const VoxelGameModeComponent& gameMode );
+        /** @brief 바라보는 몹이 블록보다 가까우면 때리고 true 입니다(그때는 캐지 않는다). */
+        [[nodiscard]] bool updateAttack( float32 deltaTime, const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera, bool bAttackHeld );
         /** @brief 창작 모드에서 복사(겨눈 블록 둘레를 뜬다) · 붙여넣기(겨눈 면 앞에 놓는다)를 처리합니다. */
         void updateBlueprint( const PawnComponent& pawn, const VoxelGameModeComponent& gameMode );
         void scheduleFlush();
@@ -237,6 +241,14 @@ namespace sw
         shared_ptr<const RecipeCatalog> _pRecipes;
         PROPERTY( Transient )
         shared_ptr<const NeedCatalog> _pNeeds;
+        PROPERTY( Transient )
+        Countdown _attackWait; ///< 누르고 있을 때의 때리기 간격
+        PROPERTY( Transient )
+        uint32 _pendingHit{ 0 }; ///< 틱 뒤에 때릴 몹 번호(0 이면 없다)
+        PROPERTY( Transient )
+        int32 _pendingHitDamage{ 0 };
+        PROPERTY( Transient )
+        int32 _seenMobDamage{ kResyncDamage }; ///< 마지막으로 본 몹 피해 합. 읽기 · 창작 모드 뒤에는 다시 맞춘다
         PROPERTY( Transient )
         VoxelRayHit _target;
         PROPERTY( Transient )

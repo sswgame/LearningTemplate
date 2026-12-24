@@ -26,6 +26,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelLight.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelMob.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
@@ -69,6 +70,8 @@ namespace sw
          */
         [[nodiscard]] bool applyBlockEdit( const VoxelCoord& coord, VoxelBlockIndex block );
 
+        /** @brief 몹 하나를 때립니다. `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
+        void applyMobHit( uint32 spawnID, int32 damage ) { (void)_mobs.hit( spawnID, damage ); }
         /** @brief 잠을 잡니다. 밤이면 판 시계를 다음 아침 6 시로 넘깁니다. `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
         [[nodiscard]] bool sleepUntilMorning();
 
@@ -82,8 +85,11 @@ namespace sw
             return true;
         }
         FUNCTION( Watch = "Voxel.IsNight", Tooltip = "1 from 20:00 until 05:00 on the game clock" )
-        bool              isNight() const { return VoxelLight::computeSkyLevel( _hourOfDay ) < VoxelLight::kMaxLevel; }
-        const VoxelWorld& getWorld() const { return _world; }
+        bool                 isNight() const { return VoxelLight::computeSkyLevel( _hourOfDay ) < VoxelLight::kMaxLevel; }
+        const VoxelWorld&    getWorld() const { return _world; }
+        const VoxelMobGroup& getMobs() const { return _mobs; }
+        FUNCTION( Watch = "Voxel.MobCount", Tooltip = "Night mobs alive in the world" )
+        int32 getMobCount() const { return _mobs.getCount(); }
         /** @brief 상주 범위의 가운데 청크(몸이 든 청크)입니다. */
         int32 getCenterChunkX() const { return _centerChunkX; }
         int32 getCenterChunkZ() const { return _centerChunkZ; }
@@ -147,6 +153,14 @@ namespace sw
         VoxelSignal _signal;
         PROPERTY( Transient )
         Countdown _signalTimer;
+        PROPERTY( Required, Category = "Mobs", DisplayName = "Spawn Table", Tooltip = "Interval and cap of the night mobs (*.spawns.xml)" )
+        AssetRef<SpawnTable> _mobSpawns{};
+        PROPERTY( Required, Category = "Mobs", DisplayName = "Mob Rules", Tooltip = "Body, combat and spawn conditions; every value is required" )
+        VoxelMobRules _mobRules{};
+        PROPERTY( Transient )
+        shared_ptr<const SpawnTable> _pSpawnTable;
+        PROPERTY( CustomState )
+        VoxelMobGroup _mobs;
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
         Duration _statusLogInterval{ Duration::fromSeconds( 5 ) };
 

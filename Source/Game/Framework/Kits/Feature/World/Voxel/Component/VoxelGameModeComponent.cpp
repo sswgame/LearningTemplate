@@ -42,6 +42,8 @@ namespace sw
         , _fluidTimer{}
         , _signal{}
         , _signalTimer{}
+        , _pSpawnTable{}
+        , _mobs{}
         , _autoPlay{}
         , _centerChunkX{ 0 }
         , _centerChunkZ{ 0 }
@@ -68,6 +70,9 @@ namespace sw
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
         if ( pState != nullptr && pState->isInitialized() )
             _hourOfDay = pState->getClock().getHour();
+        const VoxelPlayerComponent* const pTarget = findOn<VoxelPlayerComponent>( _player );
+        if ( pTarget != nullptr && pTarget->isBodyPlaced() )
+            _mobs.update( _world, pTarget->getBody().getPosition(), pTarget->isCreative() == false, VoxelLight::computeSkyLevel( _hourOfDay ), frameTime.count() );
         if ( _fluidTimer.updateRepeat( frameTime, _fluidStep, true ) )
             (void)_fluid.step( _world );
         if ( _signalTimer.updateRepeat( frameTime, _fluidStep, true ) )
@@ -180,6 +185,7 @@ namespace sw
         io.value( _world );
         io.value( _fluid );
         io.value( _signal );
+        io.value( _mobs );
         io.end();
     }
 
@@ -229,6 +235,13 @@ namespace sw
         (void)_world.updateResidency( _centerChunkX, _centerChunkZ, _residentChunkRadius, _world.getChunkCountX() * _world.getChunkCountZ() );
         SW_LOG_INFO_ID( "VoxelGameMode.TerrainXXHeights", "[Voxel] terrain %# x %# x %# - %# chunks resident within %# of chunk (%#, %#)", _world.getSizeX(), _world.getSizeY(),
                         _world.getSizeZ(), _world.getResidentChunkCount(), _residentChunkRadius, _centerChunkX, _centerChunkZ );
+        _pSpawnTable = _mobSpawns.acquire().snapshot();
+        if ( _pSpawnTable == nullptr )
+        {
+            SW_LOG_ERROR_ID( "VoxelGameMode.MobSpawnTableNotLoaded", "[Voxel] mob spawn table '%#' did not load", _mobSpawns.path() );
+            return false;
+        }
+        _mobs.initialize( *_pSpawnTable, _mobRules, _terrain._seed );
         startStatusLog( _statusLogInterval );
         return true;
     }

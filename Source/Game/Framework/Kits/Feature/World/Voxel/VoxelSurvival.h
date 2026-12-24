@@ -66,6 +66,8 @@ namespace sw
         const ItemDef*       findHeldDef() const;
         int32                countItem( const hashed_string& itemID ) const;
 
+        /** @brief 지금 든 것으로 몹을 때리는 피해입니다. 아이템의 `attack` 값이고 최소 1(맨손)입니다. */
+        int32 getAttackDamage() const;
         /** @brief 지금 든 것으로 @p block 을 캐는 값입니다. */
         VoxelMining evaluateMining( const VoxelBlockDef& block ) const;
         /** @brief 캔 블록의 얻을 것을 넣고, 맞는 도구면 내구도를 1 깎습니다(창작 모드에서는 부르지 않는다). */

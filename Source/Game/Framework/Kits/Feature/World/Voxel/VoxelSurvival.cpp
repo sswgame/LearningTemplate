@@ -121,6 +121,13 @@ namespace sw
         return _bag.has_value() ? _bag->getItemCount( itemID ) : 0;
     }
 
+    int32 VoxelSurvival::getAttackDamage() const
+    {
+        const ItemDef* const pHeld  = findHeldDef();
+        const float32        attack = pHeld != nullptr ? pHeld->_stats.getValue( hashed_string( "attack" ) ) : 0.0f;
+        return MathUtil::max( 1, static_cast<int32>( attack ) );
+    }
+
     VoxelMining VoxelSurvival::evaluateMining( const VoxelBlockDef& block ) const
     {
         const ItemDef* const pHeld      = findHeldDef();
