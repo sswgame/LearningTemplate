@@ -11,13 +11,15 @@
 	<WaitUntil watch="Object.Exists" target="ArenaGrunt[1]" equals="1" timeoutFrames="6000"/>
 	<Expect watch="Party.MemberCount" target="ArenaPlayerState" equals="0"/>
 
-	<!-- 평판 조건이 거짓이라 거절 -->
+	<!-- 호감 단계 조건(squire 와 Sworn)이 거짓이라 거절 -->
 	<DevCommand line="party.recruit ArenaPlayerState veteran" expect="Failed"/>
 	<Expect watch="Party.MemberCount" target="ArenaPlayerState" equals="0"/>
 
 	<DevCommand line="party.recruit ArenaPlayerState squire"/>
 	<DevCommand line="party.invite ArenaPlayerState"/> <!-- 정의 차례에서 다음으로 들 수 있는 pup -->
 	<Expect watch="Party.ActiveCount" target="ArenaPlayerState" equals="2"/>
+	<!-- 함께 싸우기 전에는 협동 기술이 없다 -->
+	<Expect watch="Ability.Level" target="ArenaPlayer" key="GA_SquireGuard" equals="0"/>
 	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="1" timeoutFrames="600"/>
 	<WaitUntil watch="Object.Exists" target="ArenaPet" equals="1" timeoutFrames="600"/>
 
@@ -29,6 +31,11 @@
 	<WaitUntil watch="AI.State" target="ArenaCompanionAI" is="Strike" timeoutFrames="3600"/>
 	<!-- 플레이어는 아직 아무것도 누르지 않았으므로 처치는 동료의 공격이다 -->
 	<WaitUntil watch="Arena.KillCount" atLeast="1" timeoutFrames="3600"/>
+
+	<!-- 함께 싸워 Sworn 이 되면 협동 기술이 걸리고, 단계가 조건인 veteran 을 영입한다(칸이 차 대기) -->
+	<WaitUntil watch="Ability.Level" target="ArenaPlayer" key="GA_SquireGuard" equals="1" timeoutFrames="600"/>
+	<DevCommand line="party.recruit ArenaPlayerState veteran"/>
+	<Expect watch="Party.MemberCount" target="ArenaPlayerState" equals="3"/>
 
 	<!-- 명령 바꾸기: 따라와 → 공격 → 대기 -->
 	<DevCommand line="party.cycle ArenaPlayerState"/>
@@ -62,6 +69,8 @@
 	<DevCommand line="party.dismiss ArenaPlayerState squire"/>
 	<WaitUntil watch="Object.Exists" target="ArenaCompanion" equals="0" timeoutFrames="600"/>
 	<Expect watch="Party.ActiveCount" target="ArenaPlayerState" equals="1"/>
+	<!-- 동료가 빠지면 협동 기술이 거둬진다 -->
+	<WaitUntil watch="Ability.Level" target="ArenaPlayer" key="GA_SquireGuard" equals="0" timeoutFrames="600"/>
 
 	<Pass/>
 </Scenario>

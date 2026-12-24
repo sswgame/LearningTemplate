@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -39,10 +40,10 @@ namespace sw
     struct SW_GAME_API AreaShape
     {
         AreaShapeKind _kind{ AreaShapeKind::Circle };
-        float32       _radius{ 3.0f };      ///< 원 · 부채꼴의 반지름, 직선의 길이
-        float32       _innerRadius{ 0.0f }; ///< 원 · 부채꼴의 뚫린 안쪽(고리)
-        float32       _halfAngle{ 45.0f };  ///< 부채꼴의 반각(도)
-        float32       _width{ 1.0f };       ///< 직선의 폭
+        float32       _radius{ 3.0f };                             ///< 원 · 부채꼴의 반지름, 직선의 길이
+        float32       _innerRadius{ 0.0f };                        ///< 원 · 부채꼴의 뚫린 안쪽(고리)
+        Radians       _halfAngle{ Radians::fromDegrees( 45.0f ) }; ///< 부채꼴의 반각
+        float32       _width{ 1.0f };                              ///< 직선의 폭
 
         /** @brief 로컬 점 (@p x 오른쪽, @p z 앞)이 범위 안이면 true 입니다. */
         [[nodiscard]] bool contains( float32 x, float32 z ) const;
@@ -105,8 +106,8 @@ namespace sw
         float32 _radius{ 3.0f };
         PROPERTY( Category = "Area", DisplayName = "Inner Radius", Min = 0.0, Tooltip = "Hole of a ring", Units = m )
         float32 _innerRadius{ 0.0f };
-        PROPERTY( Category = "Area", DisplayName = "Half Angle", Min = 1.0, Max = 180.0, Tooltip = "Sector half angle in degrees" )
-        float32 _halfAngle{ 45.0f };
+        PROPERTY( Category = "Area", DisplayName = "Half Angle", Min = 1.0, Max = 180.0, Tooltip = "Sector half angle" )
+        Radians _halfAngle{ Radians::fromDegrees( 45.0f ) };
         PROPERTY( Category = "Area", DisplayName = "Width", Min = 0.1, Tooltip = "Line width", Units = m )
         float32 _width{ 1.0f };
         PROPERTY( Category = "Area", DisplayName = "Height", Min = 0.1, Tooltip = "Targets this far above or below the origin are hit, and the ground is searched this far", Units = m )

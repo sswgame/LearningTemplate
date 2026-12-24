@@ -157,8 +157,11 @@ namespace sw
 
     DeliveryContract::DeliveryContract()
         : _job{}
+        , _carrier{}
         , _condition{ 1.0f }
+        , _travelled{ 0.0f }
         , _daysLeft{ 0 }
+        , _movement{ DeliveryMovement::Stop }
         , _bActive{ SW_FALSE }
     {
     }
@@ -168,8 +171,11 @@ namespace sw
         if ( isActive() )
             return DeliveryResult::Busy;
         _job       = job;
+        _carrier   = DeliveryCarrierDef{};
         _condition = 1.0f;
         _daysLeft  = job._daysLimit;
+        _travelled = 0.0f;
+        _movement  = DeliveryMovement::Stop;
         _bActive   = SW_TRUE;
         return DeliveryResult::Ok;
     }
@@ -180,6 +186,47 @@ namespace sw
         if ( isActive() == false || bImpactValid == false )
             return;
         _condition = MathUtil::max( 0.0f, _condition - impact * _job._fragility );
+    }
+
+    DeliveryResult DeliveryContract::load( const DeliveryCarrierDef& carrier )
+    {
+        if ( isActive() == false )
+            return DeliveryResult::NoContract;
+        if ( isLoaded() )
+            return DeliveryResult::Busy;
+        if ( carrier._name.empty() )
+            return DeliveryResult::NotOwned;
+        _carrier = carrier;
+        return DeliveryResult::Ok;
+    }
+
+    void DeliveryContract::setMovement( DeliveryMovement movement )
+    {
+        if ( isLoaded() )
+            _movement = movement;
+    }
+
+    void DeliveryContract::advance( GameSeconds elapsed )
+    {
+        const float32 seconds    = elapsed.count();
+        const bool    bTimeValid = MathUtil::isFinite( seconds ) && seconds > 0.0f;
+        const bool    bMoving    = isLoaded() && _movement != DeliveryMovement::Stop && _condition > 0.0f;
+        if ( bTimeValid == false || bMoving == false )
+            return;
+        const float32 speed = _movement == DeliveryMovement::Run ? _carrier._runSpeed : _carrier._walkSpeed;
+        const float32 moved = MathUtil::min( speed * seconds, _job._distance - _travelled );
+        if ( moved <= 0.0f )
+            return;
+        _travelled += moved;
+        if ( _movement == DeliveryMovement::Run )
+            damage( moved * _carrier._runImpact );
+    }
+
+    float32 DeliveryContract::getProgress() const
+    {
+        if ( isActive() == false )
+            return 0.0f;
+        return _travelled >= _job._distance ? 1.0f : _travelled / _job._distance;
     }
 
     void DeliveryContract::advanceDay()
@@ -195,6 +242,9 @@ namespace sw
             return DeliveryResult::NoContract;
         if ( _job._destination != place )
             return DeliveryResult::NotHere;
+        const bool bStillCarrying = _daysLeft >= 0 && _condition > 0.0f && getProgress() < 1.0f;
+        if ( bStillCarrying )
+            return DeliveryResult::InTransit;
         _bActive = SW_FALSE;
         if ( _daysLeft < 0 )
             return DeliveryResult::Expired;
@@ -217,6 +267,16 @@ namespace sw
         io.value( _job._reward );
         io.value( _job._daysLimit );
         io.value( _job._fragility );
-        (void)io.check( MathUtil::isFinite( _condition ) && 0.0f <= _condition && _condition <= 1.0f && 0 <= _job._reward && MathUtil::isFinite( _job._fragility ) );
+        io.value( _job._distance );
+        io.value( _carrier._name );
+        io.value( _carrier._walkSpeed );
+        io.value( _carrier._runSpeed );
+        io.value( _carrier._runImpact );
+        io.value( _travelled );
+        io.value( _movement );
+        const bool bCargoValid = MathUtil::isFinite( _condition ) && 0.0f <= _condition && _condition <= 1.0f && 0 <= _job._reward && MathUtil::isFinite( _job._fragility );
+        const bool bRouteValid = MathUtil::isFinite( _job._distance ) && 0.0f <= _travelled && _travelled <= _job._distance && _movement < DeliveryMovement::Count;
+        const bool bSpeedValid = MathUtil::isFinite( _carrier._walkSpeed ) && MathUtil::isFinite( _carrier._runSpeed ) && MathUtil::isFinite( _carrier._runImpact );
+        (void)io.check( bCargoValid && bRouteValid && bSpeedValid );
     }
 } // namespace sw

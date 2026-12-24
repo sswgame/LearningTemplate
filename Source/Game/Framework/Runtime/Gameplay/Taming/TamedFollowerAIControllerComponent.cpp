@@ -37,14 +37,21 @@ namespace sw
     {
         using Internal = TamedFollowerAIControllerComponentInternal;
         FollowOwnerAIControllerComponent::updateBlackboard( context, pawn );
-        const GameObjectManager* const         pManager  = pawn.findManager();
-        const SceneComponent* const            pRoot     = pawn.findOwnerScene();
-        const TameableComponent* const         pTameable = pawn.getOwner().getComponent<TameableComponent>();
-        const AIStimulusSourceComponent* const pStimulus = pawn.getOwner().getComponent<AIStimulusSourceComponent>();
-        const AIPerceivedTarget*               pNearest  = nullptr;
-        const bool                             bCanSense = pManager != nullptr && pRoot != nullptr && pStimulus != nullptr;
-        const bool                             bObedient = pTameable != nullptr && pTameable->isObedient();
-        if ( bCanSense && bObedient )
+        const GameObjectManager* const         pManager    = pawn.findManager();
+        const SceneComponent* const            pRoot       = pawn.findOwnerScene();
+        const TameableComponent* const         pTameable   = pawn.getOwner().getComponent<TameableComponent>();
+        const AIStimulusSourceComponent* const pStimulus   = pawn.getOwner().getComponent<AIStimulusSourceComponent>();
+        const AIPerceivedTarget*               pNearest    = nullptr;
+        const bool                             bCanSense   = pManager != nullptr && pRoot != nullptr && pStimulus != nullptr;
+        const bool                             bObedient   = pTameable != nullptr && pTameable->isObedient();
+        const optional<float32>                healthRatio = pTameable != nullptr ? pTameable->findHealthRatio() : nullopt;
+        const bool                             bDowned     = healthRatio.has_value() && *healthRatio <= 0.0f;
+        const PartyOrder                       order       = pTameable != nullptr ? pTameable->getOrder() : PartyOrder::Attack;
+        const bool                             bStay       = bDowned || order == PartyOrder::Wait;
+        if ( bStay )
+            holdPosition( pawn );
+        const bool bHunt = bObedient && bStay == false;
+        if ( bCanSense && bHunt )
         {
             const float3  feet = pRoot->getWorldPosition();
             const float32 yaw  = pawn.getIntent()._controlYaw;
@@ -65,7 +72,9 @@ namespace sw
                 const bool    bAlive   = reading._bHasHealth == SW_TRUE && reading._bDead == SW_FALSE;
                 const float32 distance = float3::getHorizontalDistance( feet, target._lastKnownPosition );
                 const bool    bEnemy   = target._bSeen == SW_TRUE && bAlive;
-                if ( bEnemy == false || distance >= nearestDistance )
+                const bool    bTooFar  = order == PartyOrder::Follow && distance > _guardRadius;
+                const bool    bIgnored = bEnemy == false || bTooFar;
+                if ( bIgnored || distance >= nearestDistance )
                     continue;
                 nearestDistance = distance;
                 pNearest        = &target;

@@ -14,17 +14,13 @@
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayer.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
+#include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/DerivedKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
-
-#include "Foundation/Reflection/ReflectValueBinding.h"
-#include "Foundation/Reflection/ReflectedValue.h"
-#include "Foundation/Reflection/TypeInfo.h"
-#include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
@@ -109,24 +105,43 @@ namespace sw
                     pScene->setLocalScale( arrValue[2] );
             }
 
-            /** @brief 칸 값의 내장 타입 자리입니다. 프레임마다 트랙마다 불리므로 이름으로 찾지 않고 칸의 묶음에서 읽는다. */
-            static ReflectBuiltinIndex findPropertyBuiltinIndex( const PropertyInfo& property )
+            /** @brief 그 프레임의 채널 값입니다. 섞지 않는 값(bool · 열거)은 지난 마지막 키의 값을 쓴다(첫 키 앞은 첫 키). */
+            static optional<float32> evaluateChannel( const FloatCurve& channel, float32 frame, bool bStep )
             {
-                return property.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
+                if ( bStep == false || channel._listKey.empty() )
+                    return channel.evaluate( frame );
+                float32 value = channel._listKey.front()._value;
+                for ( const FloatCurveKey& key : channel._listKey )
+                {
+                    if ( key._time > frame + kSequenceKeyFrameTolerance )
+                        break;
+                    value = key._value;
+                }
+                return value;
             }
 
+            /** @brief 프로퍼티 트랙의 채널들을 대상 값의 성분에 씁니다. 키가 없는 채널은 지금 값을 둔다. */
             static void applyPropertyTrack( GameObject* pTarget, const SequenceKeyTrack& track, float32 frame )
             {
-                Component*          pComponent{ nullptr };
-                const PropertyInfo* pProperty{ nullptr };
-                const bool          bNoKeyData = track._listChannel.empty() || track._listChannel[0]._listKey.empty() || SequenceTimelineUtil::findTrackProperty( pTarget, track, pComponent, pProperty ) == false;
-                if ( bNoKeyData )
+                Component*    pComponent{ nullptr };
+                string_view   path;
+                AnimatedValue value{};
+                if ( SequenceTimelineUtil::readProperty( pTarget, track, pComponent, path, value ) == false )
                     return;
-                // 위에서 채널 0 에 키가 있음을 확인했다.
-                const float32 value = *track._listChannel[0].evaluate( frame );
-                // 그 타입이 담지 못하는 값(정수 범위 밖 · unorm 범위 밖)은 쓰지 않고 지금 값을 둔다.
-                // findTrackProperty 가 숫자 갈래(내장 타입)를 확인했다.
-                (void)pProperty->writeObjectNumber( findPropertyBuiltinIndex( *pProperty ), static_cast<void*>( pComponent ), static_cast<float64>( value ) );
+                const uint32 count = MathUtil::min( value._channelCount, static_cast<uint32>( track._listChannel.size() ) );
+                bool         bKeyed{ false };
+                for ( uint32 channelIndex = 0; channelIndex < count; ++channelIndex )
+                {
+                    const optional<float32> keyed = evaluateChannel( track._listChannel[channelIndex], frame, value._bStep );
+                    if ( keyed.has_value() == false )
+                        continue;
+                    value._arrChannel[channelIndex] = static_cast<float64>( *keyed );
+                    bKeyed                          = true;
+                }
+                if ( bKeyed == false )
+                    return;
+                value._bUnset = false;
+                (void)pComponent->writeAnimatedValue( path, value );
             }
 
             /** @brief 리그 슬롯 트랙의 가중치를 대상의 `PoseModifierComponent` 에 씁니다. 키나 슬롯 이름이 없으면 건드리지 않습니다. */
@@ -224,6 +239,7 @@ namespace sw
         , _sourceIndex{ 0 }
         , _bFromTrack{ SW_FALSE }
         , _bActive{ SW_FALSE }
+        , _bUnset{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -494,30 +510,21 @@ namespace sw
         }
     }
 
-    bool SequenceTimelineUtil::findTrackProperty( GameObject* pTarget, const SequenceKeyTrack& track, Component*& pOutComponent, const PropertyInfo*& pOutProperty )
+    bool SequenceTimelineUtil::readProperty( GameObject* pTarget, const SequenceKeyTrack& track, Component*& pOutComponent, string_view& outPath, AnimatedValue& outValue )
     {
-        pOutComponent    = nullptr;
-        pOutProperty     = nullptr;
-        const size_t dot = track._propertyPath.find( '.' );
-        if ( pTarget == nullptr || dot == string::npos )
-            return false;
-        const string_view path{ track._propertyPath }; // 프레임마다 트랙마다 불린다 — 잘라낸 사본 문자열을 만들지 않는다
-        Component*        pComponent = pTarget->findComponentByTypeName( hashed_string( path.substr( 0, dot ) ) );
-        if ( pComponent == nullptr || pComponent->getTypeInfo() == nullptr )
-            return false;
-        const PropertyInfo* pProperty = pComponent->getTypeInfo()->findProperty( hashed_string( path.substr( dot + 1 ) ) );
-        if ( pProperty == nullptr )
-            return false;
-        if ( pProperty->isNumber( SequenceTimelineUtilInternal::findPropertyBuiltinIndex( *pProperty ) ) == false ) // 시간 길이는 칸 단위로 센 수다
+        pOutComponent = nullptr;
+        string_view path; // 프레임마다 트랙마다 불린다 — 잘라낸 사본 문자열을 만들지 않는다
+        Component*  pComponent = pTarget != nullptr ? ReflectedAnimation::findComponent( *pTarget, track._propertyPath, path ) : nullptr;
+        if ( pComponent == nullptr || pComponent->readAnimatedValue( path, outValue ) == false )
             return false;
         pOutComponent = pComponent;
-        pOutProperty  = pProperty;
+        outPath       = path;
         return true;
     }
 
     bool SequenceTimelineUtil::readTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, float64* pOutArrValue, uint32 valueCapacity )
     {
-        const bool bInvalidSampleRequest = pTarget == nullptr || pOutArrValue == nullptr || valueCapacity < SequenceKeyTrack::getChannelCount( track._kind );
+        const bool bInvalidSampleRequest = pTarget == nullptr || pOutArrValue == nullptr || valueCapacity < track._listChannel.size();
         if ( bInvalidSampleRequest )
             return false;
         switch ( track._kind )
@@ -558,14 +565,15 @@ namespace sw
             }
             case SequenceTrackKind::Property:
             {
-                Component*          pComponent{ nullptr };
-                const PropertyInfo* pProperty{ nullptr };
-                if ( findTrackProperty( pTarget, track, pComponent, pProperty ) == false )
+                Component*    pComponent{ nullptr };
+                string_view   path;
+                AnimatedValue value{};
+                if ( readProperty( pTarget, track, pComponent, path, value ) == false )
                     return false;
-                float64 number{ 0.0 };
-                if ( pProperty->readObjectNumber( SequenceTimelineUtilInternal::findPropertyBuiltinIndex( *pProperty ), static_cast<const void*>( pComponent ), number ) == false ) // findTrackProperty 가 숫자 갈래를 확인했다
-                    return false;
-                pOutArrValue[0] = number;
+                for ( size_t channelIndex = 0; channelIndex < track._listChannel.size(); ++channelIndex )
+                {
+                    pOutArrValue[channelIndex] = channelIndex < value._channelCount ? value._arrChannel[channelIndex] : 0.0;
+                }
                 return true;
             }
             case SequenceTrackKind::Count:
@@ -610,13 +618,18 @@ namespace sw
             }
             case SequenceTrackKind::Property:
             {
-                Component*          pComponent{ nullptr };
-                const PropertyInfo* pProperty{ nullptr };
-                if ( findTrackProperty( pTarget, track, pComponent, pProperty ) )
+                Component*    pComponent{ nullptr };
+                string_view   path;
+                AnimatedValue value{};
+                if ( readProperty( pTarget, track, pComponent, path, value ) == false )
+                    return;
+                value._channelCount = MathUtil::min( value._channelCount, static_cast<uint32>( track._listChannel.size() ) );
+                for ( uint32 channelIndex = 0; channelIndex < value._channelCount; ++channelIndex )
                 {
-                    (void)pProperty->writeObjectNumber( SequenceTimelineUtilInternal::findPropertyBuiltinIndex( *pProperty ), static_cast<void*>( pComponent ),
-                                                        pArrValue[0] ); // findTrackProperty 가 숫자 갈래를 확인했다
+                    value._arrChannel[channelIndex] = pArrValue[channelIndex];
                 }
+                value._bUnset = false;
+                (void)pComponent->writeAnimatedValue( path, value );
                 return;
             }
             case SequenceTrackKind::Count:
@@ -624,6 +637,17 @@ namespace sw
                 return;
             }
         }
+    }
+
+    void SequenceTimelineUtil::clearProperty( GameObject* pTarget, const SequenceKeyTrack& track )
+    {
+        Component*    pComponent{ nullptr };
+        string_view   path;
+        AnimatedValue value{};
+        if ( readProperty( pTarget, track, pComponent, path, value ) == false )
+            return;
+        value._bUnset = true;
+        (void)pComponent->writeAnimatedValue( path, value );
     }
 
     float32 SequenceTimelineUtil::sampleRigSlotWeight( const SequenceKeyTrack& track, float32 frame )
@@ -725,9 +749,15 @@ namespace sw
         {
             const SequenceKeyTrack& track = asset._listTrack[trackIndex];
             SequenceRestoreEntry    entry;
-            entry._sourceIndex = trackIndex;
-            entry._bFromTrack  = SW_TRUE;
-            if ( readTrackValues( findTarget( pManager, bindings, track._binding ), track, entry._arrValue, kSequenceMaxChannelCount ) )
+            entry._sourceIndex    = trackIndex;
+            entry._bFromTrack     = SW_TRUE;
+            GameObject*   pTarget = findTarget( pManager, bindings, track._binding );
+            Component*    pComponent{ nullptr };
+            string_view   path;
+            AnimatedValue value{};
+            if ( track._kind == SequenceTrackKind::Property && readProperty( pTarget, track, pComponent, path, value ) )
+                entry._bUnset = value._bUnset ? SW_TRUE : SW_FALSE;
+            if ( readTrackValues( pTarget, track, entry._arrValue, kSequenceMaxChannelCount ) )
                 outListRestore.push_back( entry );
         }
     }
@@ -742,8 +772,12 @@ namespace sw
             {
                 if ( entry._sourceIndex < asset._listTrack.size() )
                 {
-                    const SequenceKeyTrack& track = asset._listTrack[entry._sourceIndex];
-                    writeTrackValues( findTarget( pManager, bindings, track._binding ), track, entry._arrValue );
+                    const SequenceKeyTrack& track   = asset._listTrack[entry._sourceIndex];
+                    GameObject*             pTarget = findTarget( pManager, bindings, track._binding );
+                    if ( entry._bUnset == SW_TRUE )
+                        clearProperty( pTarget, track ); // 재생 전에 덮어쓰지 않던 값은 덮어쓰기를 지운다
+                    else
+                        writeTrackValues( pTarget, track, entry._arrValue );
                 }
                 continue;
             }

@@ -15,6 +15,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewBatch.h"
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Component/ActionPlatformerGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -33,7 +34,9 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
+        static constexpr TickGroup kTickGroup      = TickGroup::PostUpdate;
+        static constexpr int32     kChainLinkCount = 6;
+        static constexpr int32     kChoiceCount    = 3;
 
         explicit ActionPlatformerAvatarComponent( GameObject& owner );
         ~ActionPlatformerAvatarComponent() override;
@@ -70,8 +73,18 @@ namespace sw
         hashed_string _parryAction{};
         PROPERTY( Category = "Input", DisplayName = "Switch Weapon Action", Tooltip = "InputMap action that swaps between the two combos; empty = no switch input" )
         hashed_string _switchAction{};
+        PROPERTY( Category = "Input", DisplayName = "Aim Action", Tooltip = "InputMap action held to slow time while aiming; empty = no aim input" )
+        hashed_string _aimAction{};
         PROPERTY( Category = "Input", DisplayName = "Fire Action", Tooltip = "InputMap action held to fire the gun; empty = no gun input" )
         hashed_string _fireAction{};
+        PROPERTY( Category = "Input", DisplayName = "Spell Action", Tooltip = "InputMap action that casts the run's spell; empty = no spell input" )
+        hashed_string _spellAction{};
+        PROPERTY( Category = "Input", DisplayName = "Choice 1 Action", Tooltip = "InputMap action that picks the first choice of a rogue run; empty = no choice input" )
+        hashed_string _choice1Action{};
+        PROPERTY( Category = "Input", DisplayName = "Choice 2 Action", Tooltip = "InputMap action that picks the second choice" )
+        hashed_string _choice2Action{};
+        PROPERTY( Category = "Input", DisplayName = "Choice 3 Action", Tooltip = "InputMap action that picks the third choice" )
+        hashed_string _choice3Action{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into the tiles, the player and the goal post" )
         AssetRef<PrefabAsset> _cubePrefab{};
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to a secret" )
@@ -86,6 +99,10 @@ namespace sw
         float3 _playerHalfExtent{ 0.35f, 0.45f, 0.35f };
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
         SRGBColor _playerColor{};
+        PROPERTY( Category = "View", DisplayName = "Cutscene Center", Tooltip = "World position of the middle of the cutscene pixel art", Units = m )
+        float2 _cutsceneCenter{ 12.0f, 7.0f };
+        PROPERTY( Category = "View", DisplayName = "Cutscene Pixel Size", Min = 0.05, Units = m )
+        float32 _cutscenePixel{ 0.3f };
         PROPERTY( Category = "View", DisplayName = "Goal Height", Min = 0.01, Units = m )
         float32 _goalHeight{ 4.0f };
         PROPERTY( Category = "View", DisplayName = "Goal Width", Min = 0.01, Units = m )
@@ -104,6 +121,8 @@ namespace sw
         SRGBColor _strikeColor{};
 
         PROPERTY( Transient )
+        unique_ptr<ActionPlatformerHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(갈림길 판에서만 만든다)
+        PROPERTY( Transient )
         PrefabViewBatch _cubeViews;
         PROPERTY( Transient )
         PrefabViewBatch _secretViews;
@@ -115,6 +134,7 @@ namespace sw
 
     ActionPlatformerAvatarComponent::ActionPlatformerAvatarComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ActionPlatformerAvatarComponent::updateAvatar, &ActionPlatformerAvatarComponent::submitInput>() )
+        , _hudViewModel{}
         , _cubeViews{}
         , _secretViews{}
         , _tileRevision{}
@@ -128,26 +148,37 @@ namespace sw
     {
         _cubeViews.destroyAll( manager );
         _secretViews.destroyAll( manager );
+        _hudViewModel.reset();
     }
 
     void ActionPlatformerAvatarComponent::updateAvatar( GameObjectManager& manager, ActionPlatformerGameModeComponent& director )
     {
         dispatchInput( manager, director );
         drawFrame( std::tie( _cubeViews, _secretViews ), manager, &ActionPlatformerAvatarComponent::showStage, director, manager );
+        if ( director.isRogue() )
+            ensureHUDViewModel( _hudViewModel ).show( director );
     }
 
     void ActionPlatformerAvatarComponent::submitInput( const GameModeInput& input, ActionPlatformerGameModeComponent& director )
     {
         ActionPlatformerPlayerCommand command;
-        command._moveX          = input.getVector2D( _moveAction )._x;
-        command._bJumpHeld      = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
-        command._bGlideHeld     = getHeld( input, _glideAction );
-        command._bGrappleHeld   = getHeld( input, _grappleAction );
-        command._bDrillHeld     = getHeld( input, _drillAction );
-        command._bFireHeld      = getHeld( input, _fireAction );
-        command._bAttackPressed = getTriggered( input, _attackAction );
-        command._bParryPressed  = getTriggered( input, _parryAction );
-        command._bSwitchPressed = getTriggered( input, _switchAction );
+        command._moveX                                           = input.getVector2D( _moveAction )._x;
+        command._bJumpHeld                                       = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        command._bGlideHeld                                      = getHeld( input, _glideAction );
+        command._bGrappleHeld                                    = getHeld( input, _grappleAction );
+        command._bDrillHeld                                      = getHeld( input, _drillAction );
+        command._bFireHeld                                       = getHeld( input, _fireAction );
+        command._bAttackPressed                                  = getTriggered( input, _attackAction );
+        command._bParryPressed                                   = getTriggered( input, _parryAction );
+        command._bSwitchPressed                                  = getTriggered( input, _switchAction );
+        command._bAimHeld                                        = getHeld( input, _aimAction );
+        command._bCastPressed                                    = getTriggered( input, _spellAction );
+        const hashed_string* const arrChoiceAction[kChoiceCount] = { &_choice1Action, &_choice2Action, &_choice3Action };
+        for ( int32 slot = 0; slot < kChoiceCount; ++slot )
+        {
+            if ( getTriggered( input, *arrChoiceAction[slot] ) == SW_TRUE )
+                command._choice = static_cast<uint8>( slot + 1 );
+        }
         // 판이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( command );
     }
@@ -201,12 +232,45 @@ namespace sw
         if ( pCombat != nullptr )
             bMoveActive = pCombat->getTimeline().isPlaying() && pCombat->getTimeline().getPhase() == MovePhase::Active;
         (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( position ) }, _playerHalfExtent * 2.0f, 0.0f, bMoveActive ? _strikeColor : _playerColor );
-        (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( goalX, _goalHeight * 0.5f, 0.0f ) }, float3( _goalWidth, _goalHeight, _goalWidth ), 0.0f, _goalColor );
+        if ( director.isRogue() == false ) // 갈림길의 방은 골 없이 적을 다 쓰러뜨려 지난다
+            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( goalX, _goalHeight * 0.5f, 0.0f ) }, float3( _goalWidth, _goalHeight, _goalWidth ), 0.0f, _goalColor );
         for ( const ActionPlatformerEnemy& enemy : director.getEnemies() )
         {
             if ( enemy._bAlive == SW_FALSE )
                 continue;
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( enemy._position ) }, _enemyHalfExtent * 2.0f, 0.0f, _enemyColor );
+        }
+
+        const ActionCutsceneDef* pCutscene = director.findCutscene();
+        const optional<int32>    panel     = director.findCutscenePanel();
+        if ( pCutscene != nullptr && panel.has_value() )
+        {
+            const vector<ActionRoomRowDef>& listRow = pCutscene->_listPanel[static_cast<size_t>( *panel )]._listRow;
+            for ( size_t row = 0; row < listRow.size(); ++row )
+            {
+                const string& pixels = listRow[row]._tiles;
+                for ( size_t column = 0; column < pixels.size(); ++column )
+                {
+                    const ActionCutsceneInkDef* pInk = pCutscene->findInk( pixels[column] );
+                    if ( pInk == nullptr )
+                        continue;
+                    const float32 x = _cutsceneCenter._x + ( static_cast<float32>( column ) - static_cast<float32>( pixels.size() ) * 0.5f ) * _cutscenePixel;
+                    const float32 y = _cutsceneCenter._y + ( static_cast<float32>( listRow.size() ) * 0.5f - static_cast<float32>( row ) ) * _cutscenePixel;
+                    (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( x, y, -1.0f ) }, float3{ _cutscenePixel }, 0.0f, pInk->_color );
+                }
+            }
+        }
+
+        const ActionHook& hook = director.getHook();
+        if ( hook.getTarget() != ActionHookTarget::None )
+        {
+            // 사슬은 고리 점 몇 개로 그린다(쥔 탄은 마지막 점이 그 자리다).
+            for ( int32 link = 1; link <= kChainLinkCount; ++link )
+            {
+                const float32 ratio = static_cast<float32>( link ) / static_cast<float32>( kChainLinkCount );
+                const float2  point = position + ( hook.getPosition() - position ) * ratio;
+                (void)_secretViews.show( manager, _spherePrefab, AbsolutePosition{ float3::fromPlanar( point ) }, float3{ _projectileRadius }, 0.0f, _projectileColor );
+            }
         }
 
         const ActionStageRun& run            = director.getRun();

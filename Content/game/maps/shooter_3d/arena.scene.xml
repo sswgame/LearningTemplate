@@ -529,7 +529,15 @@
 					               _boundsRadius="0.866"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<NavMeshModifierComponent _localID="7476001263293725082" _componentName="NavMeshModifierComponent"
+					<!-- 피격 때 렌즈에 피가 튄다(ShooterPlayerComponent::takeDamage 의 pulse) -->
+						<TagPostProcessComponent _localID="6300451122334455001" _fadeInTime="0" _fadeOutTime="1" _pulseHoldTime="0.6">
+							<_postProcess>
+								<_listBlendable>
+									<PostProcessBlendable _materialPath="guid:29c4d878a76be865b323447a3104d246" _weight="1" _location="BeforeTonemap" />
+								</_listBlendable>
+							</_postProcess>
+						</TagPostProcessComponent>
+						<NavMeshModifierComponent _localID="7476001263293725082" _componentName="NavMeshModifierComponent"
 					                          _bActive="true"
 					                          _areaName=""
 					                          _bIgnoreFromBuild="true" />
@@ -562,11 +570,16 @@
 							<item>Cover</item>
 							<item>LeanLeft</item>
 							<item>LeanRight</item>
+							<item>AimSwitch</item>
 						</_listButton>
 						<_listAnalog>
 							<item>SwitchWeapon</item>
+							<item>AimSwitch</item>
 						</_listAnalog>
 					</PawnComponent>
+					<!-- 조준 중 소프트 록온 · 대상 전환 · 패드 조준 보정. 이 컴포넌트가 없는 게임은 조준 보조가 없다. -->
+					<AimAssistComponent _localID="5205000000000000450" _componentName="AimAssistComponent"
+					                    _bActive="true" />
 					<ShooterBodyMovementComponent _localID="10555112802505069990" _componentName="ShooterBodyMovementComponent"
 					                              _bActive="true"
 					                              _sprintButton="Sprint"

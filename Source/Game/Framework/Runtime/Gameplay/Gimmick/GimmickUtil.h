@@ -63,7 +63,7 @@ namespace sw
         static void applyDamage( const GameObject& target, const GameObject* pSource, const hashed_string& kind, float32 amount );
         /**
          * @brief 폭발이 공기에 주는 것(반경 안의 방사형 힘장 충격, 연막 구멍)을 냅니다. 게임 스레드, 틱 밖에서 부릅니다.
-         * @param windSpeed 중심의 속도 변화(m/s)입니다. 0 이면 힘장은 게시하지 않고 연막만 걷습니다.
+         * @param windSpeed 중심의 바깥쪽 속도 변화(m/s, 음수면 흡인)입니다. 0 이면 힘장은 게시하지 않고 연막만 걷습니다.
          */
         static void publishBlast( GameObjectManager& manager, const float3& center, float32 radius, float32 windSpeed );
         /** @brief 파괴 컴포넌트를 그 경계 구 크기의 폭발로 중심에서 깹니다. 조각을 깎아 내거나 통째로 부술 때 씁니다(폭발 드럼통 · 부서지는 엄폐물). */

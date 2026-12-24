@@ -18,6 +18,12 @@
 	<action name="Traversal.Ride" layer="TraversalModes" trigger="Pressed">
 		<bind source="Key" code="V"/>
 	</action>
+	<action name="Traversal.Gear" layer="TraversalModes" trigger="Pressed">
+		<bind source="Key" code="G"/>
+	</action>
+	<action name="Traversal.Winch" layer="TraversalModes" trigger="Pressed">
+		<bind source="Key" code="H"/>
+	</action>
 	<!-- 관 들어가기 같은 아래 누름 — 관 볼륨(TeleportTriggerComponent _enterButton)이 읽는다. -->
 	<action name="Duck" layer="Traversal" trigger="Pressed">
 		<bind source="Key" code="C"/>

@@ -104,6 +104,8 @@ namespace sw
         hashed_string _slowerAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Status", Tooltip = "Logs the city status" )
         hashed_string _statusAction{};
+        PROPERTY( Category = "Input Actions", DisplayName = "Trade", Tooltip = "Opens the next neighbour trade deal, or closes all" )
+        hashed_string _tradeAction{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Select Sound" )
         hashed_string _selectSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )

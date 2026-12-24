@@ -72,6 +72,8 @@ namespace sw
         int32 _mp{ 0 };
         PROPERTY( Min = 0 )
         int32 _inner{ 0 }; ///< 내공 게이지(무협 옵션)
+        PROPERTY()
+        vector<NamedCount> _listPastClass{}; ///< 거쳐 온 직업마다 도달한 레벨(전직 요건)
 
         /** @brief 장비입니다. 파티 밖에서 만든 멤버처럼 아직 만들지 않았으면 오류를 남기고 멈춥니다. */
         const Equipment& requireEquipment() const { return _equipment.value( SW_FUNCTION_SIGNATURE ); }
@@ -97,7 +99,8 @@ namespace sw
         SameClass,
         LevelTooLow,
         MissingItem,
-        Dead
+        Dead,
+        MissingRequirement ///< 직업의 선행 직업 레벨이 모자란다
     };
 
     /** @brief 파티에서 일어난 일입니다. */

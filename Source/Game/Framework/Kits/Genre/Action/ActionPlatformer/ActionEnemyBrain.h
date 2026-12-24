@@ -58,7 +58,13 @@ namespace sw
         ActionEnemyAction advanceFrame( float32 playerDistance );
         /** @brief 맞았음을 알립니다. 지금 상태에 `onHit` 이 있으면 다음 프레임부터 그 상태로 갑니다. 상태가 바뀌었으면 true 를 반환합니다. */
         bool notifyHit();
-        void setFacing( int32 facing ) { _facing = facing < 0 ? -1 : 1; }
+        /**
+         * @brief 남은 체력 비율 @p healthRatio 로 보스 단계를 넘깁니다. 아직 들어서지 않은 단계 중 `below` 가 비율 이상인 가장 뒤 단계의 시작 상태로 갑니다.
+         *        들어선 단계로는 다시 가지 않습니다. 넘어갔으면 true 입니다.
+         */
+        bool  enterPhase( float32 healthRatio );
+        int32 getPhaseCount() const { return _phaseCount; }
+        void  setFacing( int32 facing ) { _facing = facing < 0 ? -1 : 1; }
 
         const hashed_string& getStateID() const;
         int32                getFacing() const { return _facing; }
@@ -78,6 +84,8 @@ namespace sw
         const ActionPlatformerCatalog* _pCatalog; ///< `readState` 가 패턴을 찾는 카탈로그(빌려 온 것)
         PROPERTY( CustomState )
         optional<int32> _stateIndex; ///< 패턴의 지금 상태(비면 상태가 없다). 상태는 id 로 저장한다(`serializeState`)
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _phaseCount{ 0 }; ///< 들어선 보스 단계 수
         PROPERTY( RuntimeState, Min = 0 )
         int32 _stateFrame{ 0 }; ///< 지금 상태에서 지난 프레임(들어선 프레임이 0)
         PROPERTY( RuntimeState, Min = -1, Max = 1 )

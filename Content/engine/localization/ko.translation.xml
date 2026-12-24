@@ -206,6 +206,7 @@
 		<entry key="settings.gameplay.cameraPreset" text="카메라 시점" sourceHash="66c7042fa9ddfce3" />
 		<entry key="settings.gameplay.cameraShake" text="카메라 흔들림" sourceHash="0d4412b117d8c5c4" />
 		<entry key="settings.gameplay.fieldOfView" text="시야각" sourceHash="cfc03af4e2ec2dd9" />
+		<entry key="settings.gameplay.gore" text="신체 훼손 표현" sourceHash="c453fc7e0d661d7a" />
 		<entry key="settings.gameplay.headBob" text="걸음 흔들림" sourceHash="6b009c84219aa0f8" />
 		<entry key="settings.gameplay.showTutorials" text="튜토리얼 표시" sourceHash="f7f7f982c0020167" />
 		<entry key="settings.graphics.antiAliasing" text="안티에일리어싱" sourceHash="c10147d24b9e334c" />

@@ -41,10 +41,6 @@ namespace sw
 
         int32 getOwnerTeam() const { return _ownerTeam; }
 
-        /** @brief @p center 에서 수평 거리 @p radius 안에서 @p tags 를 가진 켜진 오브젝트 수입니다(@p center 자신 제외). 게임 스레드, 틱 밖. */
-        static int32 countPresent( const GameObjectManager& manager, const TagContainer& tags, const GameObject& center, float32 radius,
-                                   vector<GameObject*>& inoutListTagged );
-
     private:
         void queueStep() { ++_pendingStepCount; }
         /** @brief 쌓인 걸음만큼 점령을 흘립니다. 게임 스레드, 틱 밖. */

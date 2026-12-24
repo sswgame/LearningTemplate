@@ -104,6 +104,8 @@ namespace sw
         string describeTraversalMode() const;
         FUNCTION( Watch = "Traversal.TrickCount", Tooltip = "Tricks landed since the gear was mounted" )
         int32 getTraversalTrickCount() const { return _traversal._trickCount; }
+        FUNCTION( Watch = "Traversal.Gear", Tooltip = "Index of the chosen ride gear (0 is the first)" )
+        int32 getTraversalGear() const { return _traversal._gearIndex; }
         FUNCTION( Watch = "Traversal.Speed", Tooltip = "Speed of the active traversal mode in m/s (0 while walking)" )
         float32 getTraversalSpeed() const { return _traversal._mode == TraversalMode::None ? 0.0f : _traversal._velocity.getLength(); }
         FUNCTION( Watch = "Traversal.HandContact", Tooltip = "Blend weight of the traversal hand IK target on this character's rig (0 without one)" )
@@ -203,6 +205,8 @@ namespace sw
         hashed_string _slideButton{};
         PROPERTY( Category = "Traversal", DisplayName = "Ride Button", Tooltip = "Intent button that mounts and dismounts the ride gear (empty: no gear)" )
         hashed_string _rideButton{};
+        PROPERTY( Category = "Traversal", DisplayName = "Gear Button", Tooltip = "Intent button that picks the next ride gear while not riding (empty: fixed gear)" )
+        hashed_string _gearButton{};
         PROPERTY( Category = "Traversal", DisplayName = "Traversal", Tooltip = "Parkour, parachute, glider, rope and ride gear values" )
         CharacterTraversalDef _traversalDef{};
 
@@ -227,6 +231,8 @@ namespace sw
         optional<int32> _slideIndex;
         PROPERTY( Transient )
         optional<int32> _rideIndex;
+        PROPERTY( Transient )
+        optional<int32> _gearIndex;
         PROPERTY( RuntimeState, Category = "Traversal", DisplayName = "Traversal State", Tooltip = "Runtime" )
         CharacterTraversalState _traversal{};
         PROPERTY( Transient )

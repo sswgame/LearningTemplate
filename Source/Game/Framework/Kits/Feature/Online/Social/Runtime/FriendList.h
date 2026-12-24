@@ -69,7 +69,8 @@ namespace sw
         SocialClient*              _pClient;
         OnlineLoadStatus           _status;
         uint32                     _pendingRequestCount;
-        uint8                      _bStale : 1;    ///< 목록을 다시 물어야 한다(친구가 바뀌었다는 알림을 받았다)
-        WeakRefSource              _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 모델을 돌려받지 않는다
+        uint32                     _accountRevision; ///< 마지막으로 본 `SocialClient::getAccountRevision`
+        uint8                      _bStale : 1;      ///< 목록을 다시 물어야 한다(친구가 바뀌었다는 알림을 받았다)
+        WeakRefSource              _weakRefSource;   ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 모델을 돌려받지 않는다
     };
 } // namespace sw

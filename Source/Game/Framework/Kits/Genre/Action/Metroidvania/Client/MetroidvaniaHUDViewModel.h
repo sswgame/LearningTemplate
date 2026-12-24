@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 
 #include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Interface/WidgetVisibility.h"
@@ -32,6 +33,10 @@ namespace sw
         void setProgress( int32 currency, float32 completionPercent );
         /** @brief 죽음 글을 보이거나 숨깁니다(죽어 되살아나기를 기다리는 동안). */
         void setHints( bool bDead );
+        /** @brief 낀 문장 이름, 남은 도구 수, 쉬는 곳에서 고른 부적입니다. */
+        void setKit( const utf8* pCrestName, int32 toolAmmo, const utf8* pCharmName );
+        /** @brief 나침반이 보이는 방 이름과 들은 속마음입니다. 빈 글이면 아무것도 보이지 않습니다. */
+        void setNotes( const utf8* pCompassRoom, const string& thought );
         /** @brief 판의 결과에 맞춰 승리 글을 보이거나 숨깁니다. */
         void setResult( MatchResult result );
 
@@ -46,6 +51,16 @@ namespace sw
         int32 _currency{ 0 };
         PROPERTY( DisplayName = "Completion Percent" )
         int32 _completion{ 0 };
+        PROPERTY( DisplayName = "Crest" )
+        string _crest{};
+        PROPERTY( DisplayName = "Tool Ammo" )
+        int32 _toolAmmo{ 0 };
+        PROPERTY( DisplayName = "Selected Charm" )
+        string _charm{};
+        PROPERTY( DisplayName = "Compass Room" )
+        string _compassRoom{};
+        PROPERTY( DisplayName = "Thought" )
+        string _thought{};
         PROPERTY( DisplayName = "Dead Visibility" )
         WidgetVisibility _deadVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Win Visibility" )

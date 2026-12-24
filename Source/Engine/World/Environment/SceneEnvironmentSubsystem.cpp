@@ -15,6 +15,7 @@
 #include "Engine/World/Environment/Rain/RainOcclusionComponent.h"
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Physics/Wind/WindComponent.h"
 
 namespace sw
 {
@@ -94,6 +95,9 @@ namespace sw
         }
         MaterialGlobals globals;
         globals._environment = _environment;
+        WindSettings wind;
+        if ( WindComponent::findWind( _manager, wind ) )
+            globals._wind = float4{ wind._direction._x, wind._direction._y, wind._speed, wind._strength };
         if ( _globalParameters != nullptr && _globalParameters->writeGlobals( globals ) == false )
             SW_LOG_ERROR_ONCE_ID( "SceneEnvironmentSubsystem.MaterialGlobalMissing", "The material globals collection (EngineDefaultAssets _materialGlobals) does not feed every MaterialGlobalSlot - the missing globals stay zero" );
         return globals;

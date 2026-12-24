@@ -93,12 +93,9 @@ namespace sw
         rules._columnCount = _columnCount;
         rules._pathCount   = _pathCount;
         rules._listRule    = _listNodeRule;
-        rules._listForcedFloor.assign( static_cast<size_t>( _floorCount ), hashed_string{} );
         for ( const RunForcedFloorDef& forced : _listForcedFloor )
         {
-            const int32 index = forced._index < 0 ? forced._index + _floorCount : forced._index;
-            if ( 0 <= index && index < _floorCount )
-                rules._listForcedFloor[static_cast<size_t>( index )] = forced._kind;
+            (void)rules.forceFloor( forced ); // 층 밖 번호는 읽을 때(`loadRun`) 거절했다
         }
         return rules;
     }
@@ -154,6 +151,15 @@ namespace sw
                 context.addError( "CardRun.UnknownElement", "run '%#' has an unknown element <%#>", def._id.c_str(), child.getName() );
                 bValid = false;
             }
+        }
+        RunMapRules mapRules;
+        mapRules._floorCount = def._floorCount;
+        for ( const RunForcedFloorDef& forced : def._listForcedFloor )
+        {
+            if ( mapRules.forceFloor( forced ) )
+                continue;
+            context.addError( "CardRun.FloorOutside", "run '%#' fixes floor %# outside its %# floors", def._id.c_str(), forced._index, def._floorCount );
+            bValid = false;
         }
         // 상대가 없는 노드 종류(오타 포함)는 판이 그 자리에서 멈추므로 읽을 때 거절한다.
         for ( const RunNodeRule& rule : def._listNodeRule )

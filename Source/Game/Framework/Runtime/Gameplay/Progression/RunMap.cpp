@@ -52,7 +52,6 @@ namespace sw
         auto [settings, bValid] = XMLFields::readProperties<RunMapRules>( root, context );
         if ( bValid == false )
             return false; // 범위 밖 층 수(음수)로 아래 표를 만들면 터무니없는 크기를 할당한다
-        settings._listForcedFloor.assign( static_cast<size_t>( settings._floorCount ), hashed_string{} );
         /** 설정은 끝까지 읽혀야 바깥으로 나가므로 지역 값을 든 읽는 쪽을 둔다. */
         struct RunMapElementReader
         {
@@ -64,14 +63,11 @@ namespace sw
                 auto [forced, bForcedRead] = XMLFields::readProperties<RunForcedFloorDef>( node, context );
                 if ( bForcedRead == false )
                     return false;
-                const int32 index        = forced._index < 0 ? forced._index + _settings._floorCount : forced._index; // −1 은 마지막 층이다
-                const bool  bInsideFloor = 0 <= index && index < _settings._floorCount;
-                if ( bInsideFloor == false )
+                if ( _settings.forceFloor( forced ) == false )
                 {
                     context.addError( "RunMap.FloorIndexOutsideFloors", "<Floor index=\"%#\"> is outside the %# floors", forced._index, _settings._floorCount );
                     return false;
                 }
-                _settings._listForcedFloor[static_cast<size_t>( index )] = forced._kind;
                 return true;
             }
         };

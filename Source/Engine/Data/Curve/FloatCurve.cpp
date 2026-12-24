@@ -34,7 +34,7 @@ namespace sw
             BlendCurveDef curveDef{};
             curveDef._curve    = _easing;
             curveDef._duration = Duration::fromSeconds( span );
-            return _value + ( next._value - _value ) * curveDef.evaluateWeight( t );
+            return _value + ( next._value - _value ) * curveDef.evaluateEasing( t );
         }
         // GPU 입자 커브(vfx_simulate.hlsl)와 같은 글을 컴파일한다.
         return shadermath::CurveMath::evaluateHermite( _value, _leaveTangent, next._value, next._arriveTangent, span, t );

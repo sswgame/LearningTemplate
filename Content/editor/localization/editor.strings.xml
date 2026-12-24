@@ -393,6 +393,11 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
+		<entry key="Debug Stats" source="Debug Stats" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Dialogue Graph" source="Dialogue Graph" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
@@ -6576,6 +6581,26 @@
 				<item>Source/Editor/Panels/Scene/DataLayersPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorDebugStats.FilterHint" source="Filter by line">
+			<origins>
+				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDebugStats.Line" source="Line">
+			<origins>
+				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDebugStats.NoRows" source="No lines to show">
+			<origins>
+				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorDebugStats.Value" source="Value">
+			<origins>
+				<item>Source/Editor/Panels/DebugStats/DebugStatsPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorDataTable.AddKeyTip"
 		       source="Add a string with the key typed on the left. Keys already in the table are ignored.">
 			<origins>
@@ -9110,6 +9135,16 @@
 				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorSequencer.FitChannelsButton" source="Match channels">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorSequencer.FitChannelsTip" source="Give the track one channel per component of the target value">
+			<origins>
+				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorSequencer.ItemBindingTip" source="Binding of the object this item acts on.">
 			<origins>
 				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
@@ -9244,12 +9279,12 @@
 			</origins>
 		</entry>
 		<entry key="EditorSequencer.PropertyPathTip"
-		       source="&lt;ComponentType>.&lt;Property> - a float32 or int32 property (for example CameraComponent._fov)">
+		       source="&lt;ComponentType>.&lt;Path> - a number, vector, color, bool or enum value (for example LightComponent._color, MeshComponent.material.tint)">
 			<origins>
 				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSequencer.PropertyTargetNotFound" source="Target or numeric property not found">
+		<entry key="EditorSequencer.PropertyTargetNotFound" source="Target or animatable value not found">
 			<origins>
 				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
 			</origins>

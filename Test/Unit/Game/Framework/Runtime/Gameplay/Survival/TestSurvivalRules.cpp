@@ -1,17 +1,34 @@
 #include "pch.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
+#include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
+#include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/RescueComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedStationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/Component/StealthObserverComponent.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/BarricadeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/HordeSpawnerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/SurvivorMeleeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/Component/TrapComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/ThreatComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -124,4 +141,439 @@ SW_TEST_CASE( SurvivalRulesTest, SensedPositionsSurviveRestoreAcrossOrigin )
     SW_EXPECT_NEAR( 20.0f, test::ReflectedFieldRead::edit<float3>( *pRestored, "_homePosition" )._x, 1.0e-3f );
     SW_EXPECT_NEAR( 30.0f, test::ReflectedFieldRead::edit<float3>( *pRestoredThreat, "_goal" )._x, 1.0e-3f );
 }
+/** @brief [SurvivalRulesTest] 다리가 부서지면 기고, 죽으면 더 맞지 않으며, 터지는 종류는 반경 안의 몸에만 폭발 행동을 건다 */
+SW_TEST_CASE( SurvivalRulesTest, DamageCripplesKillsAndBlasts )
+{
+    NeedCatalog catalog{};
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWoundXML, "BlastTest" ) );
+    GameObjectManager manager;
+    GameObject*       pThreatObject = manager.createGameObject( hashed_string( "Bloater" ) );
+    (void)pThreatObject->addComponent<SceneComponent>();
+    ThreatComponent* pThreat = pThreatObject->addComponent<ThreatComponent>();
+    test::ReflectedFieldRead::write( *pThreat, "_legHealth", 40.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_blastRadius", 3.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_blastAction", hashed_string( "bitten" ) );
+
+    NeedsComponent* arrNeeds[2]{};
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        GameObject*     pObject = manager.createGameObject( hashed_string( index == 0 ? "Near" : "Far" ) );
+        SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
+        pScene->setLocalPosition( float3{ index == 0 ? 2.0f : 10.0f, 0.0f, 0.0f } );
+        arrNeeds[index] = pObject->addComponent<NeedsComponent>();
+        arrNeeds[index]->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+    }
+
+    pThreat->damage( manager, 10.0f, 50.0f );
+    SW_EXPECT_TRUE( pThreat->isCrawling() );
+    SW_EXPECT_FALSE( pThreat->isDead() );
+    pThreat->damage( manager, 90.0f, 0.0f );
+    SW_EXPECT_TRUE( pThreat->isDead() );
+    pThreat->damage( manager, 90.0f, 0.0f ); // 두 번 터지지 않는다
+    const hashed_string wound( "wound" );
+    SW_EXPECT_NEAR( 0.7f, arrNeeds[0]->getRatio( wound ), kSurvivalTolerance );
+    SW_EXPECT_NEAR( 1.0f, arrNeeds[1]->getRatio( wound ), kSurvivalTolerance );
+}
+
+/** @brief [SurvivalRulesTest] 손이 모자라는 벽은 몰린 무리가 쌓인 만큼 넘고, 고치면 쌓인 것이 사라지며, 부서지면 막지 않는다 */
+SW_TEST_CASE( SurvivalRulesTest, HordePilesUpAndBarrierBreaks )
+{
+    GameObjectManager   manager;
+    GameObject*         pObject  = manager.createGameObject( hashed_string( "Wall" ) );
+    BarricadeComponent* pBarrier = pObject->addComponent<BarricadeComponent>();
+    test::ReflectedFieldRead::write( *pBarrier, "_height", 2.0f );
+    SW_EXPECT_FALSE( pBarrier->allowsClimb( 1.0f ) );
+    pBarrier->addPile( 0.5f );
+    SW_EXPECT_FALSE( pBarrier->allowsClimb( 1.0f ) );
+    pBarrier->addPile( 0.5f );
+    SW_EXPECT_TRUE( pBarrier->allowsClimb( 1.0f ) );
+    SW_EXPECT_FALSE( pBarrier->allowsClimb( 0.0f ) ); // 못 오르는 종류는 쌓여도 못 오른다
+    pBarrier->repair( 1.0f );
+    SW_EXPECT_FALSE( pBarrier->allowsClimb( 1.0f ) );
+    pBarrier->damage( 100.0f );
+    SW_EXPECT_FALSE( pBarrier->isStanding() );
+}
+
+/** @brief [SurvivalRulesTest] 빈 자리는 가방의 재료로 짓고, 상하면 재료를 내고 고치며, 재료가 모자라거나 할 일이 없으면 가방을 그대로 둔다 */
+SW_TEST_CASE( SurvivalRulesTest, BarricadeIsBuiltAndRepairedWithMaterials )
+{
+    SW_EXPECT_LOG( "Barricade.NoMaterial" );
+    ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="wood_log" name="Wood Log" category="Material" maxStack="20"/></ItemCatalog>)", "BuildTest" ) );
+    GameObjectManager   manager;
+    GameObject*         pWorker = manager.createGameObject( hashed_string( "Builder" ) );
+    InventoryComponent* pBag    = pWorker->addComponent<InventoryComponent>();
+    InventoryDesc       settings;
+    settings._slotCount = 4;
+    SW_REQUIRE_TRUE( pBag->initialize( catalog, settings ) != GameStateInitResult::Refused );
+    const hashed_string wood( "wood_log" );
+    SW_REQUIRE_EQUAL( 4, pBag->requireInventory().addItem( wood, 4 ) );
+
+    BarricadeComponent* pSite = manager.createGameObject( hashed_string( "Site" ) )->addComponent<BarricadeComponent>();
+    test::ReflectedFieldRead::write( *pSite, "_bStartsAsSite", true );
+    test::ReflectedFieldRead::write( *pSite, "_material", wood );
+    test::ReflectedFieldRead::write( *pSite, "_materialCount", 2 );
+    SW_EXPECT_FALSE( pSite->isStanding() );
+    SW_EXPECT_TRUE( pSite->buildOrRepair( *pWorker ) );
+    SW_EXPECT_TRUE( pSite->isStanding() );
+    SW_EXPECT_FALSE( pSite->buildOrRepair( *pWorker ) ); // 온전한 벽에는 재료를 쓰지 않는다
+    SW_EXPECT_EQUAL( 2, pBag->countItem( wood ) );
+    pSite->damage( 100.0f );
+    SW_EXPECT_TRUE( pSite->buildOrRepair( *pWorker ) );
+    SW_EXPECT_TRUE( pSite->isStanding() );
+    pSite->damage( 10.0f );
+    SW_EXPECT_FALSE( pSite->buildOrRepair( *pWorker ) ); // 재료가 다 떨어졌다
+    SW_EXPECT_EQUAL( 0, pBag->countItem( wood ) );
+
+    // 실제 플레이어는 폰이고 가방은 쥔 조종자에 있다
+    GameObject*    pPawnObject = manager.createGameObject( hashed_string( "Pawn" ) );
+    PawnComponent* pPawn       = pPawnObject->addComponent<PawnComponent>();
+    GameObject*    pHolder     = manager.createGameObject( hashed_string( "Holder" ) );
+    pHolder->addComponent<FollowOwnerAIControllerComponent>()->possess( *pPawn );
+    InventoryComponent* pHeld = pHolder->addComponent<InventoryComponent>();
+    SW_REQUIRE_TRUE( pHeld->initialize( catalog, settings ) != GameStateInitResult::Refused );
+    SW_REQUIRE_EQUAL( 2, pHeld->requireInventory().addItem( wood, 2 ) );
+    SW_EXPECT_TRUE( pSite->buildOrRepair( *pPawnObject ) );
+    SW_EXPECT_EQUAL( 0, pHeld->countItem( wood ) );
+}
+
+/** @brief [SurvivalRulesTest] 빈 함정 자리는 발동하지 않고, 재료를 내면 설치되며, 다 쓴 함정은 다시 채운다 */
+SW_TEST_CASE( SurvivalRulesTest, TrapIsSetAndRearmedWithMaterials )
+{
+    SW_EXPECT_LOG( "Trap.NoMaterial" );
+    ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="wood_log" name="Wood Log" category="Material" maxStack="20"/></ItemCatalog>)", "TrapTest" ) );
+    GameObjectManager   manager;
+    GameObject*         pWorker = manager.createGameObject( hashed_string( "Builder" ) );
+    InventoryComponent* pBag    = pWorker->addComponent<InventoryComponent>();
+    InventoryDesc       settings;
+    settings._slotCount = 4;
+    SW_REQUIRE_TRUE( pBag->initialize( catalog, settings ) != GameStateInitResult::Refused );
+    const hashed_string wood( "wood_log" );
+    SW_REQUIRE_EQUAL( 4, pBag->requireInventory().addItem( wood, 4 ) );
+
+    TrapComponent* pTrap = manager.createGameObject( hashed_string( "Trap" ) )->addComponent<TrapComponent>();
+    test::ReflectedFieldRead::write( *pTrap, "_bStartsAsSite", true );
+    test::ReflectedFieldRead::write( *pTrap, "_material", wood );
+    test::ReflectedFieldRead::write( *pTrap, "_materialCount", 2 );
+    test::ReflectedFieldRead::write( *pTrap, "_charges", 1 );
+    SW_EXPECT_FALSE( pTrap->trigger() );
+    SW_EXPECT_TRUE( pTrap->setOrRearm( *pWorker ) );
+    SW_EXPECT_FALSE( pTrap->setOrRearm( *pWorker ) ); // 가득 찬 함정에는 재료를 쓰지 않는다
+    SW_EXPECT_EQUAL( 2, pBag->countItem( wood ) );
+    SW_EXPECT_TRUE( pTrap->trigger() );
+    SW_EXPECT_FALSE( pTrap->isArmed() );
+    SW_EXPECT_TRUE( pTrap->setOrRearm( *pWorker ) );
+    SW_EXPECT_TRUE( pTrap->isArmed() );
+    SW_EXPECT_TRUE( pTrap->trigger() );
+    SW_EXPECT_FALSE( pTrap->setOrRearm( *pWorker ) ); // 재료가 다 떨어졌다
+    SW_EXPECT_FALSE( pTrap->isArmed() );
+}
+
+/** @brief [SurvivalRulesTest] 동료는 둘레의 감염체를 치운 뒤에만 구해지고, 구한 사람을 주인으로 따른다 */
+SW_TEST_CASE( SurvivalRulesTest, StrandedCompanionFollowsOnceTheAreaIsClear )
+{
+    GameObjectManager manager;
+    const auto        makeAt = [&manager]( const utf8* pName, float32 x ) -> GameObject*
+    {
+        GameObject*     pObject = manager.createGameObject( hashed_string( pName ) );
+        SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
+        pScene->setLocalPosition( float3{ x, 0.0f, 0.0f } );
+        return pObject;
+    };
+    GameObject*                       pCompanion  = makeAt( "Companion", 0.0f );
+    PawnComponent*                    pPawn       = pCompanion->addComponent<PawnComponent>();
+    RescueComponent*                  pRescue     = pCompanion->addComponent<RescueComponent>();
+    FollowOwnerAIControllerComponent* pController = manager.createGameObject( hashed_string( "Controller" ) )->addComponent<FollowOwnerAIControllerComponent>();
+    pController->possess( *pPawn );
+    ThreatComponent* pThreat  = makeAt( "Guard", 4.0f )->addComponent<ThreatComponent>();
+    GameObject*      pRescuer = makeAt( "Rescuer", -2.0f );
+
+    SW_EXPECT_FALSE( pRescue->rescue( *pRescuer ) );
+    SW_EXPECT_FALSE( pRescue->isFollowing() );
+    pThreat->damage( manager, 100.0f, 0.0f );
+    SW_EXPECT_TRUE( pRescue->rescue( *pRescuer ) );
+    SW_EXPECT_TRUE( pRescue->isFollowing() );
+    SW_EXPECT_TRUE( pController->getOwnerObject() == pRescuer->getHandle() );
+
+    // 조종자는 세이브에 없다. 되살린 동료는 새 조종자를 구한 사람에게 다시 맞춘다
+    const expected<string> state = ObjectStateSerializer::save( pCompanion, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
+    SW_REQUIRE_TRUE( state.has_value() );
+    GameObject* pRestored = manager.createGameObject( hashed_string( "Restored" ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRestored, *state, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Snapshot } ) );
+    PawnComponent*   pRestoredPawn   = pRestored->getComponent<PawnComponent>();
+    RescueComponent* pRestoredRescue = pRestored->getComponent<RescueComponent>();
+    SW_REQUIRE_TRUE( pRestoredPawn != nullptr && pRestoredRescue != nullptr );
+    FollowOwnerAIControllerComponent* pFresh = manager.createGameObject( hashed_string( "Fresh" ) )->addComponent<FollowOwnerAIControllerComponent>();
+    pFresh->possess( *pRestoredPawn );
+    SW_EXPECT_TRUE( ( test::ReflectedMethod<bool( const GameObjectManager& )>::call( *pRestoredRescue, "followRescuer", manager ) ) );
+    SW_EXPECT_TRUE( pFresh->getOwnerObject() == pRescuer->getHandle() );
+}
+
+/** @brief [SurvivalRulesTest] 둘레에 감염체가 몰리면 감독이 쉼 단계로 넘어가 세우기를 멈추고, 그 단계는 상태로 남는다 */
+SW_TEST_CASE( SurvivalRulesTest, HordePacingRestsWhenTensionIsHigh )
+{
+    shared_ptr<AIDirectorProfile> pProfile = make_shared<AIDirectorProfile>();
+    SW_REQUIRE_TRUE( pProfile->loadFromDetachedText( R"(<AIDirector startPhase="BuildUp">
+  <Intensity max="1" decayPerSecond="0">
+    <Signal id="enemiesNear" kind="Rate" scale="1" combat="true"/>
+  </Intensity>
+  <Phase id="BuildUp" spawnScale="1"><Exit to="Relax" intensityAbove="0.5"/></Phase>
+  <Phase id="Relax" spawnScale="0"><Exit to="BuildUp" minTime="100"/></Phase>
+</AIDirector>)",
+                                                      "PacingTest" ) );
+
+    GameObjectManager manager;
+    const auto        makeSpawner = [&manager, &pProfile]( const utf8* pName ) -> HordeSpawnerComponent*
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( pName ) );
+        (void)pObject->addComponent<SceneComponent>();
+        HordeSpawnerComponent* pSpawner = pObject->addComponent<HordeSpawnerComponent>();
+
+        test::ReflectedFieldRead::edit<shared_ptr<const AIDirectorProfile>>( *pSpawner, "_pProfile" ) = pProfile;
+        test::ReflectedFieldRead::write( *pSpawner, "_frameTime", 1.0f );
+        return pSpawner;
+    };
+    HordeSpawnerComponent* pSpawner = makeSpawner( "Shelter" );
+
+    pSpawner->advancePacing( manager );
+    SW_EXPECT_EQUAL( 5, pSpawner->computeBatch() );
+    GameObject* pThreatObject = manager.createGameObject( hashed_string( "Zombie" ) );
+    (void)pThreatObject->addComponent<SceneComponent>();
+    (void)pThreatObject->addComponent<ThreatComponent>();
+    pSpawner->advancePacing( manager );
+    SW_EXPECT_EQUAL( 0, pSpawner->computeBatch() );
+    SW_EXPECT_TRUE( pSpawner->describePhase() == "Relax" );
+
+    Archive archive;
+    pSpawner->writeState( archive );
+    vector<uint8> bytes;
+    archive.writeData( bytes );
+    HordeSpawnerComponent* pRestored = makeSpawner( "Restored" );
+    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
+    SW_EXPECT_TRUE( pRestored->describePhase() == "Relax" );
+}
+
+/** @brief [SurvivalRulesTest] 산성 웅덩이는 1 초마다 안의 몸에만 걸리고, 시간이 다 되면 멈추며, 뱉은 쪽이 죽어도 남는다 */
+SW_TEST_CASE( SurvivalRulesTest, AcidPoolPulsesUntilItDries )
+{
+    NeedCatalog catalog{};
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWoundXML, "PoolTest" ) );
+    GameObjectManager manager;
+    GameObject*       pThreatObject = manager.createGameObject( hashed_string( "Spitter" ) );
+    (void)pThreatObject->addComponent<SceneComponent>();
+    ThreatComponent* pThreat = pThreatObject->addComponent<ThreatComponent>();
+    test::ReflectedFieldRead::write( *pThreat, "_damageTaken", 100.0f ); // 죽은 몸
+    test::ReflectedFieldRead::write( *pThreat, "_frameTime", 1.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_poolLeft", 2.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_poolRadius", 3.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_poolAction", hashed_string( "bitten" ) );
+
+    NeedsComponent* arrNeeds[2]{};
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        GameObject*     pObject = manager.createGameObject( hashed_string( index == 0 ? "Near" : "Far" ) );
+        SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
+        pScene->setLocalPosition( float3{ index == 0 ? 2.0f : 10.0f, 0.0f, 0.0f } );
+        arrNeeds[index] = pObject->addComponent<NeedsComponent>();
+        arrNeeds[index]->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+    }
+    for ( int32 step = 0; step < 3; ++step )
+    {
+        pThreat->update( manager );
+    }
+
+    const hashed_string wound( "wound" );
+    SW_EXPECT_NEAR( 0.4f, arrNeeds[0]->getRatio( wound ), kSurvivalTolerance );
+    SW_EXPECT_NEAR( 1.0f, arrNeeds[1]->getRatio( wound ), kSurvivalTolerance );
+}
+
+/** @brief [SurvivalRulesTest] 아무것도 못 느끼면 켜진 등으로 가고, 끄면 그 자리에 선다 */
+SW_TEST_CASE( SurvivalRulesTest, LampLuresUntilSwitchedOff )
+{
+    GameObjectManager manager;
+    GameObject*       pLamp      = manager.createGameObject( hashed_string( "Lamp" ) );
+    SceneComponent*   pLampScene = pLamp->addComponent<SceneComponent>();
+    pLampScene->setLocalPosition( float3{ 0.0f, 0.0f, 8.0f } );
+    PointLightComponent* pLight = pLamp->addComponent<PointLightComponent>();
+    pLight->setWorldPosition( float3{ 0.0f, 0.0f, 8.0f } );
+    pLight->setIntensity( 2.0f );
+    pLight->setRadius( 6.0f );
+
+    GameObject*      pThreatObject = manager.createGameObject( hashed_string( "Zombie" ) );
+    SceneComponent*  pScene        = pThreatObject->addComponent<SceneComponent>();
+    ThreatComponent* pThreat       = pThreatObject->addComponent<ThreatComponent>();
+    test::ReflectedFieldRead::write( *pThreat, "_lightRange", 15.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_moveSpeed", 1.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_frameTime", 1.0f );
+
+    pThreat->update( manager );
+    SW_EXPECT_NEAR( 1.0f, pScene->getWorldPosition()._z, kSurvivalTolerance );
+    pLight->setIntensity( 0.0f );
+    pThreat->update( manager );
+    SW_EXPECT_NEAR( 1.0f, pScene->getWorldPosition()._z, kSurvivalTolerance );
+}
+
+/** @brief [SurvivalRulesTest] 살금살금은 조용하고, 빨리 움직이면 소리를 낸다 */
+SW_TEST_CASE( SurvivalRulesTest, FootstepsAreLoudOnlyWhenFast )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Runner" ) );
+    SceneComponent*   pScene  = pObject->addComponent<SceneComponent>();
+    (void)pObject->addComponent<AIStimulusSourceComponent>();
+    NoiseEmitterComponent* pNoise = pObject->addComponent<NoiseEmitterComponent>();
+    test::ReflectedFieldRead::write( *pNoise, "_radiusPerSpeed", 3.0f );
+    test::ReflectedFieldRead::write( *pNoise, "_silentSpeed", 1.5f );
+
+    const auto stride = [pNoise]()
+    {
+        for ( int32 step = 0; step < 30; ++step )
+        {
+            pNoise->stepOnce();
+        }
+    };
+    stride();
+    pScene->setLocalPosition( float3{ 0.2f, 0.0f, 0.0f } );
+    stride();
+    SW_EXPECT_EQ( 0, pNoise->getEmitCount() );
+    pScene->setLocalPosition( float3{ 3.2f, 0.0f, 0.0f } );
+    stride();
+    SW_EXPECT_EQ( 1, pNoise->getEmitCount() );
+}
+
+/** @brief [SurvivalRulesTest] 구급함은 쓴 몸에 행동을 걸고, 수치가 다 떨어진 감염자만 감염체로 일어나 팀을 옮긴다 */
+SW_TEST_CASE( SurvivalRulesTest, UntreatedBodyTurnsAndTreatedStaysHuman )
+{
+    NeedCatalog catalog{};
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWoundXML, "TurnTest" ) );
+    GameObjectManager manager;
+    GameObject*       pBody = manager.createGameObject( hashed_string( "Patient" ) );
+    (void)pBody->addComponent<SceneComponent>();
+    AIStimulusSourceComponent* pStimulus = pBody->addComponent<AIStimulusSourceComponent>();
+    NeedsComponent*            pNeeds    = pBody->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+    ThreatComponent* pThreat = pBody->addComponent<ThreatComponent>();
+    test::ReflectedFieldRead::write( *pThreat, "_turnNeed", hashed_string( "wound" ) );
+    test::ReflectedFieldRead::write( *pThreat, "_frameTime", 1.0f );
+
+    GameObject*           pShelf   = manager.createGameObject( hashed_string( "Shelf" ) );
+    NeedStationComponent* pStation = pShelf->addComponent<NeedStationComponent>();
+    test::ReflectedFieldRead::write( *pStation, "_action", hashed_string( "bandage" ) );
+
+    for ( int32 bite = 0; bite < 3; ++bite )
+    {
+        SW_REQUIRE_TRUE( pNeeds->applyAction( hashed_string( "bitten" ) ) );
+    }
+    SW_EXPECT_TRUE( pStation->applyTo( *pBody ) );
+    pThreat->update( manager );
+    SW_EXPECT_TRUE( pThreat->isDormant() );
+    SW_EXPECT_EQ( 0, static_cast<int32>( pStimulus->getTeam() ) );
+
+    for ( int32 bite = 0; bite < 4; ++bite )
+    {
+        SW_REQUIRE_TRUE( pNeeds->applyAction( hashed_string( "bitten" ) ) );
+    }
+    pThreat->update( manager );
+    SW_EXPECT_FALSE( pThreat->isDormant() );
+    SW_EXPECT_EQ( 1, static_cast<int32>( pStimulus->getTeam() ) );
+}
+
+/** @brief [SurvivalRulesTest] 습격은 생존자가 보지 않는 고리 위 자리에 선다 */
+SW_TEST_CASE( SurvivalRulesTest, HordeSpawnsOutOfView )
+{
+    GameObjectManager manager;
+    GameObject*       pShelter = manager.createGameObject( hashed_string( "Shelter" ) );
+    (void)pShelter->addComponent<SceneComponent>();
+    HordeSpawnerComponent* pSpawner = pShelter->addComponent<HordeSpawnerComponent>();
+    test::ReflectedFieldRead::write( *pSpawner, "_spawnRadius", 10.0f );
+
+    GameObject* pWatcher = manager.createGameObject( hashed_string( "Watcher" ) );
+    (void)pWatcher->addComponent<SceneComponent>(); // 원점에서 +z 를 본다
+    (void)pWatcher->addComponent<NeedsComponent>();
+
+    for ( int32 index = 0; index < 20; ++index )
+    {
+        const optional<float3> point = pSpawner->findSpawnPoint( manager, index );
+        SW_REQUIRE_TRUE( point.has_value() );
+        SW_EXPECT_NEAR( 10.0f, point->getLength(), kSurvivalTolerance );
+        SW_EXPECT_FALSE( ThreatComponent::isFacing( float3{}, float3{ 0.0f, 0.0f, 1.0f }, *point, Radians::fromDegrees( 70.0f ) ) );
+    }
+}
+
+/** @brief [SurvivalRulesTest] 근접 공격은 손이 닿는 가장 가까운 산 감염체를 맞히고, 다리 차기는 기어 오게 만들며, 쓰러뜨린 수를 센다 */
+SW_TEST_CASE( SurvivalRulesTest, MeleeHitsTheNearestThreatInReach )
+{
+    GameObjectManager manager;
+    const auto        makeAt = [&manager]( const utf8* pName, float32 z ) -> GameObject*
+    {
+        GameObject*     pObject = manager.createGameObject( hashed_string( pName ) );
+        SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
+        pScene->setLocalPosition( float3{ 0.0f, 0.0f, z } );
+        return pObject;
+    };
+    SurvivorMeleeComponent* pMelee = makeAt( "Survivor", 0.0f )->addComponent<SurvivorMeleeComponent>();
+    ThreatComponent*        pNear  = makeAt( "Near", 1.0f )->addComponent<ThreatComponent>();
+    ThreatComponent*        pFar   = makeAt( "Far", 5.0f )->addComponent<ThreatComponent>();
+    test::ReflectedFieldRead::write( *pNear, "_legHealth", 40.0f );
+
+    SW_EXPECT_TRUE( pMelee->strike( manager, true ) );
+    SW_EXPECT_TRUE( pNear->isCrawling() );
+    SW_EXPECT_FALSE( pMelee->strike( manager, false ) ); // 다음 공격까지의 시간
+    for ( int32 hit = 0; hit < 2; ++hit )
+    {
+        test::ReflectedFieldRead::write( *pMelee, "_cooldownLeft", 0.0f );
+        SW_EXPECT_TRUE( pMelee->strike( manager, false ) );
+    }
+    SW_EXPECT_TRUE( pNear->isDead() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *pMelee, "_killCount" ) );
+    test::ReflectedFieldRead::write( *pMelee, "_cooldownLeft", 0.0f );
+    SW_EXPECT_FALSE( pMelee->canStrike() ); // 남은 것은 손이 닿지 않는다
+    SW_EXPECT_FALSE( pMelee->strike( manager, false ) );
+    SW_EXPECT_FALSE( pFar->isDead() );
+}
+
+/** @brief [SurvivalRulesTest] 물결을 다 쓰러뜨리면 다음 물결로 넘어가고 마지막 물결 뒤에 끝나며, 생존자가 쓰러지면 감염체를 치우고 처음부터 한다 */
+SW_TEST_CASE( SurvivalRulesTest, HordeWavesAdvanceAndRestartWhenDown )
+{
+    NeedCatalog catalog{};
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<NeedCatalog>
+  <Need id="health" max="100"/>
+  <Action id="maul"><Change need="health" amount="-100"/></Action>
+  <Action id="recover"><Change need="health" amount="100"/></Action>
+</NeedCatalog>)",
+                                                 "WaveTest" ) );
+    GameObjectManager manager;
+    GameObject*       pShelter = manager.createGameObject( hashed_string( "Shelter" ) );
+    (void)pShelter->addComponent<SceneComponent>();
+    HordeSpawnerComponent* pSpawner = pShelter->addComponent<HordeSpawnerComponent>();
+    test::ReflectedFieldRead::write( *pSpawner, "_count", 0 ); // 세우지 않고 물결만 넘긴다
+    test::ReflectedFieldRead::write( *pSpawner, "_bNightOnly", false );
+    test::ReflectedFieldRead::write( *pSpawner, "_waveCount", 2 );
+    test::ReflectedFieldRead::write( *pSpawner, "_downNeed", hashed_string( "health" ) );
+    test::ReflectedFieldRead::write( *pSpawner, "_recoverAction", hashed_string( "recover" ) );
+
+    GameObject* pSurvivor = manager.createGameObject( hashed_string( "Survivor" ) );
+    (void)pSurvivor->addComponent<SceneComponent>();
+    NeedsComponent* pNeeds = pSurvivor->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+    GameObject* pEnemy = manager.createGameObject( hashed_string( "Enemy" ) );
+    (void)pEnemy->addComponent<SceneComponent>();
+    ThreatComponent* pThreat = pEnemy->addComponent<ThreatComponent>();
+
+    using Update = test::ReflectedMethod<void( GameObjectManager& )>;
+    Update::call( *pSpawner, "update", manager );
+    SW_EXPECT_EQUAL( 1, pSpawner->getWave() ); // 산 감염체가 있으면 넘어가지 않는다
+    pThreat->damage( manager, 100.0f, 0.0f );
+    Update::call( *pSpawner, "update", manager );
+    SW_EXPECT_EQUAL( 2, pSpawner->getWave() );
+    Update::call( *pSpawner, "update", manager );
+    SW_EXPECT_TRUE( pSpawner->isCleared() );
+
+    SW_REQUIRE_TRUE( pNeeds->applyAction( hashed_string( "maul" ) ) );
+    Update::call( *pSpawner, "update", manager );
+    SW_EXPECT_EQUAL( 1, pSpawner->getWave() );
+    SW_EXPECT_FALSE( pSpawner->isCleared() );
+    SW_EXPECT_NEAR( 1.0f, pNeeds->getRatio( hashed_string( "health" ) ), kSurvivalTolerance );
+}
+
 SW_TEST_FILE_END()

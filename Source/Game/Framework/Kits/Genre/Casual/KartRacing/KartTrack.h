@@ -195,6 +195,9 @@ namespace sw
         int32 _lapCount{ 3 };
         PROPERTY( Name = "samples", Min = 1 )
         int32 _samplesPerSegment{ 16 }; ///< 조절점 사이의 샘플 수
+        /** @brief 이어진 긴 코스의 녹아웃 투어입니다 — 탈락을 바퀴가 아니라 체크포인트마다 정하고, 출발할 때부터 켜져 있습니다. */
+        PROPERTY( Name = "checkpointKnockout" )
+        bool _bCheckpointKnockout{ false };
 
         /**
          * @brief 씬 길 @p pRoad 의 값을 싣습니다. 길이 있으면 폭은 길 단면 폭이고, 길 구간을 적은 표면 구간(`KartSurfaceZoneDef::_section`)은 거리 범위를 그 구간에서 읽습니다.
@@ -302,17 +305,17 @@ namespace sw
         /** @brief @p position 을 덮는 @p kind 구간입니다. 없으면 nullptr 입니다. */
         const KartSurfaceZoneDef* findZoneAt( const float3& position, KartZoneKind kind ) const;
 
-        bool    isValid() const { return _spline.isValid(); }
-        float32 getLength() const { return _spline.getLength(); }
-        float32 getWidth() const { return _def._width; }
-        int32   getLapCount() const { return _def._lapCount; }
-        /** @brief 체크포인트 수를 반환합니다(결승선은 뺍니다). */
+        bool                  isValid() const { return _spline.isValid(); }
+        float32               getLength() const { return _spline.getLength(); }
+        float32               getWidth() const { return _def._width; }
+        int32                 getLapCount() const { return _def._lapCount; }
         const vector<float3>& getCoinPositions() const { return _listCoinPosition; }
         /**
          * @brief @p position 이 새 코인에 닿았으면 수를 올리고 최고 속도 배율을 반환합니다. 코인은 차마다 지나갈 때 한 번 줍고, 다른 코인을 줍기 전에는 다시 주지 않습니다.
          * @details 경기와 고스트 재생이 같은 함수를 지나 같은 속도를 냅니다.
          */
-        optional<float32>     collectCoin( const float3& position, int32& inoutLastCoin, int32& inoutCoinCount ) const;
+        optional<float32> collectCoin( const float3& position, int32& inoutLastCoin, int32& inoutCoinCount ) const;
+        /** @brief 체크포인트 수를 반환합니다(결승선은 뺍니다). */
         int32                 getCheckpointCount() const { return static_cast<int32>( _listGate.size() ) - 1; }
         const KartTrackGate&  getGate( int32 gateIndex ) const { return _listGate[static_cast<size_t>( gateIndex )]; }
         const vector<float3>& getItemBoxPositions() const { return _listItemBoxPosition; }

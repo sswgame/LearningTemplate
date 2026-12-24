@@ -133,5 +133,37 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 비 오는 마당 — 렌즈에 맺히는 물방울. -->
+		<entity id="307" name="LensWater">
+			<GameObject _schemaVersion="0" _name="LensWater" _bActive="true">
+				<_listComponent>
+					<PostProcessVolumeComponent _localID="9120528315743371094" _blendRadius="0" _blendWeight="1" _priority="0">
+						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_values>
+							<_listBlendable>
+								<PostProcessBlendable _materialPath="guid:6e422487acb7775e9772b48ba917f848" _weight="0.6" _location="AfterTonemap" />
+							</_listBlendable>
+						</_values>
+						<_overrides _bListBlendable="true" />
+					</PostProcessVolumeComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 빗마당 동쪽 처마 — 그 아래에서는 물이 새는 유리 너머로 본다. -->
+		<entity id="308" name="LeakingPane">
+			<GameObject _schemaVersion="0" _name="LeakingPane" _bActive="true">
+				<_listComponent>
+					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="8,1.5,-16" _blendRadius="0" _blendWeight="1" _priority="0">
+						<_volume _kind="Box" _halfExtents="2,2.5,2" _radius="1" />
+						<_values>
+							<_listBlendable>
+								<PostProcessBlendable _materialPath="guid:2a2265f381344d3f6b832547c6b86116" _weight="1" _location="BeforeTonemap" />
+							</_listBlendable>
+						</_values>
+						<_overrides _bListBlendable="true" />
+					</PostProcessVolumeComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

@@ -173,6 +173,11 @@ namespace sw::editor
         void focusMainSelection();
         /** @brief 눈 토글 — 에디터에서만 숨긴다. 저장 · 되돌리기 · 게임 동작에 남지 않는다(언리얼 · 유니티와 같다). 활성 비트는 인스펙터의 Active 체크박스다. */
         void setHiddenInEditor( uint64 objectID, bool bHidden );
+        /**
+         * @brief 선택한 것만 보기를 켜고 끕니다(언리얼 `Show Only Selected` · 유니티 Isolation). 켜면 선택과 그 자손 밖을 숨기고, 끄면 그때 숨긴 것만 되돌린다.
+         * @details 이미 눈을 끈 오브젝트는 건드리지 않으므로 끈 뒤에도 숨은 채다. 선택이 없으면 켜지 않는다.
+         */
+        void toggleIsolateSelection();
         /** @brief 자물쇠 토글 — 뷰포트에서 선택하지 못하게 한다(계층에서는 고를 수 있다). 저장하지 않는다. */
         void setObjectLocked( uint64 objectID, bool bLocked );
 
@@ -241,6 +246,7 @@ namespace sw::editor
         uint64                                 _lastPrimaryID;         ///< 지난 gather 의 주 선택. 외부에서 바뀌었는지 구분하는 데 쓴다
         uint64                                 _pendingRenameID;       ///< 이름 바꾸기 명령이 고른 오브젝트. 다음 gather 가 입력 칸을 연다
         uint64                                 _renamingObjectID;      ///< 이름을 바꾸는 중인 오브젝트(0 이면 없음)
+        vector<uint64>                         _listIsolatedID;        ///< 선택한 것만 보기가 숨긴 오브젝트(비었으면 꺼짐)
         fixed_string<constant::buffer::kMax64> _addComponentSearch;    ///< "Add Component" 메뉴의 검색 칸 글(메뉴를 닫았다 열어도 남는다)
         uint8                                  _bClickedThisFrame : 1; ///< 이 창에서 고른 선택이다(따라가기 대상이 아니다)
     };
@@ -261,5 +267,7 @@ namespace sw::editor
         static bool hasSingleTargetObject( const EditorCommandTarget& target ) { return findTargetObjectID( target ) != 0; }
         /** @brief 이름 바꾸기를 요청합니다(맥락 메뉴 · F2 — `scene.object.rename`). 계층 창이 다음 프레임에 그 행의 입력 칸을 엽니다. */
         static void requestRename( const EditorCommandTarget& target );
+        /** @brief 선택한 것만 보기를 켜고 끕니다(`scene.view.isolateSelection`). */
+        static void toggleIsolateSelection( const EditorCommandTarget& target );
     };
 } // namespace sw::editor

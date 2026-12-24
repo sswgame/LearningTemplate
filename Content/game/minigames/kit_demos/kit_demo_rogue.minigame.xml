@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  장르 키트 시연 미니게임 — ActionPlatformer 키트의 사슬 팔(적 · 탄 끌어오기 · 던지기 · 돌진 처치 · 조준 감속 · 당겨 붙기). 허브 입구 없이 시나리오 automation/testbed/kit_demo_rogue.scenario.xml 이 gv_firstMinigame 로 들어간다.
+-->
+<Minigame name="kitdemo_rogue" map="guid:a441cbce18ccd01db16557aa524c1263" entry="SceneSwitch" features="ActionPlatformer" catalogs="ActionPlatformerCatalog"/>

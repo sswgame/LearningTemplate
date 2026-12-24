@@ -759,6 +759,19 @@ SW_TEST_CASE( ZoneTest, TagPostProcessFadesWithTag )
         pSystem->runFramePass( fixture._manager, step );
     }
     SW_EXPECT_NEAR( 0.0f, pScreen->getWeight(), 1.0e-6f );
+
+    // 피격 한 번(태그 없음) — 유지 시간(0.5 초) 동안 오르고 끝나면 내린다
+    pScreen->pulse();
+    for ( int32 index = 0; index < 5; ++index )
+    {
+        pSystem->runFramePass( fixture._manager, step );
+    }
+    SW_EXPECT_NEAR( 1.0f, pScreen->getWeight(), 1.0e-5f );
+    for ( int32 index = 0; index < 20; ++index )
+    {
+        pSystem->runFramePass( fixture._manager, step );
+    }
+    SW_EXPECT_NEAR( 0.0f, pScreen->getWeight(), 1.0e-6f );
 }
 
 // 인스펙터의 매개변수 덮어쓰기 · 되돌리기 — 물려받은 값을 고치면 합치기 항목이 생기고, 그 매개변수를 되돌려 항목이 비면 항목째 사라진다(빈 "바꿈" 줄을 남기지 않는다).

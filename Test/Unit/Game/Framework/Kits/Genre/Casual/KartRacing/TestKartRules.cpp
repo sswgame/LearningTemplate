@@ -524,7 +524,9 @@ SW_TEST_CASE_F( KartRaceTest, BalloonBattleRanksByBalloonsAndEndsWithOneLeft )
 {
     _settings._balloonCount = 2;
     _settings._battleTime   = sw::Duration::fromSeconds( 60 );
+    _settings._countdown    = sw::Duration::fromSeconds( 0.01 );
     open( KartTestUtil::makeRingDef( 3, {} ), 3 );
+    SW_EXPECT_FALSE( _race.setKnockoutPerCut( 1 ) ); // 출발 전이어도 배틀은 탈락 경주가 되지 않는다
     stepTimes( 2 );
     sw::KartItemFragment shell;
     shell._spinTime = sw::Duration::fromSeconds( 1 );
@@ -533,6 +535,8 @@ SW_TEST_CASE_F( KartRaceTest, BalloonBattleRanksByBalloonsAndEndsWithOneLeft )
     SW_EXPECT_EQUAL( 1, racer( 1 )._balloonCount );
     SW_EXPECT_TRUE( _race.applyHit( 1, 0, sw::hashed_string( "shell" ), shell ) );
     SW_EXPECT_EQUAL( 3, racer( 1 )._finishPlace );
+    SW_EXPECT_TRUE( racer( 1 )._bEliminated == SW_TRUE );
+    SW_EXPECT_EQUAL( 1, _race.getFinishedCount() );
     SW_EXPECT_FALSE( _race.applyHit( 1, 0, sw::hashed_string( "shell" ), shell ) ); // 빠진 차는 맞지 않는다
     SW_EXPECT_TRUE( _race.applyHit( 2, 0, sw::hashed_string( "shell" ), shell ) );
     SW_EXPECT_TRUE( _race.applyHit( 2, 0, sw::hashed_string( "shell" ), shell ) );
@@ -1349,6 +1353,56 @@ SW_TEST_CASE_F( KartRaceTest, PlacesAndFinishTimeout )
     stepTimes( 5 );
     SW_EXPECT_NEAR( endedAt, _race.getRaceTime(), kKartTolerance );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Kind::RaceEnded ) );
+}
+
+/**
+ * @brief [KartRaceTest] 탈락 경주는 남을 차만큼 바퀴를 마치면 뒤 차를 꼴찌 순위로 떨어뜨리고, 출발 뒤에는 켤 수 없다
+ */
+SW_TEST_CASE_F( KartRaceTest, KnockoutDropsTheLastCarEachLap )
+{
+    _settings._countdown = sw::Duration::fromSeconds( 0.01 ); // 카운트다운이 없으면 `start` 가 바로 출발해 켤 수 없다
+    open( KartTestUtil::makeRingDef( 2, {} ), 3 );
+    SW_EXPECT_TRUE( _race.setKnockoutPerCut( 1 ) );
+    _race.step();
+    SW_EXPECT_FALSE( _race.setKnockoutPerCut( 2 ) );
+
+    SW_REQUIRE_TRUE( drive( 2, 0.0f, true ) );
+    SW_REQUIRE_TRUE( drive( 2, 0.0f, true ) ); // 첫 바퀴 — 아직 둘이 남을 만큼 지나지 않았다
+    SW_EXPECT_EQUAL( 0, _race.getEliminatedCount() );
+    SW_REQUIRE_TRUE( drive( 1, 0.0f, true ) );
+    SW_REQUIRE_TRUE( drive( 1, 0.0f, true ) );
+    SW_EXPECT_EQUAL( 1, _race.getEliminatedCount() );
+    SW_EXPECT_TRUE( racer( 0 )._bEliminated == SW_TRUE );
+    SW_EXPECT_EQUAL( 3, racer( 0 )._finishPlace );
+    SW_EXPECT_FALSE( racer( 0 )._finishTime.has_value() );
+    SW_EXPECT_TRUE( _race.findRacerAtPlace( 3 ) == 0 );
+}
+
+/**
+ * @brief [KartRaceTest] 녹아웃 투어 코스는 한 바퀴 안의 체크포인트마다 뒤 차를 떨어뜨린다
+ */
+SW_TEST_CASE_F( KartRaceTest, CheckpointKnockoutCutsAtEveryGate )
+{
+    sw::KartTrackDef def    = KartTestUtil::makeRingDef( 1, { 0.25f, 0.5f, 0.75f } );
+    def._bCheckpointKnockout = true;
+    _settings._countdown     = sw::Duration::fromSeconds( 0.01 );
+    open( def, 4 );
+    SW_EXPECT_TRUE( _race.setKnockoutPerCut( 1 ) );
+    for ( int32 index = 3; index >= 1; --index )
+    {
+        SW_REQUIRE_TRUE( drive( index, 0.0f, true ) );
+    }
+    SW_EXPECT_EQUAL( 0, _race.getEliminatedCount() );
+    for ( int32 index = 3; index >= 1; --index )
+    {
+        SW_REQUIRE_TRUE( driveGate( index, 1, true ) );
+    }
+    SW_EXPECT_EQUAL( 1, _race.getEliminatedCount() );
+    SW_EXPECT_EQUAL( 4, racer( 0 )._finishPlace );
+    SW_REQUIRE_TRUE( driveGate( 3, 2, true ) );
+    SW_REQUIRE_TRUE( driveGate( 2, 2, true ) );
+    SW_EXPECT_EQUAL( 2, _race.getEliminatedCount() );
+    SW_EXPECT_EQUAL( 3, racer( 1 )._finishPlace );
 }
 
 /**

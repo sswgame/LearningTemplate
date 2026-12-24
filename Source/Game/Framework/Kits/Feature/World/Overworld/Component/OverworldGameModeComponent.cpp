@@ -10,6 +10,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Rendering/Visual/2D/SpriteFlashComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -172,6 +173,17 @@ namespace sw
                 continue;
             }
             _tileMap.setWalkable( tile._x, tile._y, false ); // 주민이 선 칸은 걸어 들어갈 수 없다
+            _listVillager.push_back( Villager{ tile, owner.getHandle() } );
+        }
+        // 때리는 표적(허수아비) — 대화 러너 없이 타격 번쩍임만 단 스프라이트도 상호작용 상대다.
+        for ( const SpriteFlashComponent* pFlash : manager.getComponentRegistry().getAll<SpriteFlashComponent>() )
+        {
+            const GameObject&     owner  = pFlash->getOwner();
+            const SceneComponent* pScene = owner.getPrimarySceneComponent();
+            if ( pScene == nullptr || owner.getComponent<DialogueRunnerComponent>() != nullptr )
+                continue;
+            const int2 tile = computeTile( pScene->getWorldPosition() );
+            _tileMap.setWalkable( tile._x, tile._y, false );
             _listVillager.push_back( Villager{ tile, owner.getHandle() } );
         }
         return bAllPlaced;
@@ -442,17 +454,24 @@ namespace sw
         const TalkRequest request = _pendingTalk;
         if ( request == TalkRequest::None || request == TalkRequest::Relink )
             return; // 다시 잇기는 규칙 걸음이 한다 — 복원 직후 플러시에서는 러너가 아직 상태를 받지 않았을 수 있다
-        _pendingTalk                     = TalkRequest::None;
-        const GameObjectHandle   target  = request == TalkRequest::Start ? _pendingTarget : _talkTarget;
-        GameObject*              pObject = manager.resolveGameObject( target );
-        DialogueRunnerComponent* pRunner = pObject != nullptr ? pObject->getComponent<DialogueRunnerComponent>() : nullptr;
-        _pendingTarget                   = GameObjectHandle{};
+        _pendingTalk                       = TalkRequest::None;
+        const GameObjectHandle   target    = request == TalkRequest::Start ? _pendingTarget : _talkTarget;
+        GameObject*              pObject   = manager.resolveGameObject( target );
+        DialogueRunnerComponent* pRunner   = pObject != nullptr ? pObject->getComponent<DialogueRunnerComponent>() : nullptr;
+        _pendingTarget                     = GameObjectHandle{};
+        SpriteFlashComponent* const pFlash = pRunner == nullptr && pObject != nullptr ? pObject->getComponent<SpriteFlashComponent>() : nullptr;
+        if ( pFlash != nullptr )
+        {
+            pFlash->flash(); // 말 상대가 아닌 표적을 친다
+            return;
+        }
         if ( pRunner == nullptr )
         {
             SW_LOG_ERROR_ID( "OverworldGameMode.VillagerTalkGoneTalk", "[Overworld] the villager to talk to is gone - the talk is closed" );
             _talkTarget = GameObjectHandle{};
             return;
         }
+        pRunner->setListener( _hero ); // 대화의 호감 조건 · 동작은 말을 거는 주인공의 것이다
         const bool bStepped = request == TalkRequest::Start ? pRunner->startDialogue() : pRunner->advance();
         if ( bStepped == false && request == TalkRequest::Start )
         {

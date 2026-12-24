@@ -111,6 +111,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Boast about your cases." source="Boast about your cases." context="Dialogue choice">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Bone Axe" source="Bone Axe" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -211,6 +216,11 @@
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Companions" source="Companions" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Cook level" source="Cook level" context="TextWidget._text">
 			<origins>
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
@@ -269,6 +279,13 @@
 		<entry key="Duster Coat" source="Duster Coat" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="E: gather, build, set traps, treat, rescue - J: swing - K: kick"
+		       source="E: gather, build, set traps, treat, rescue - J: swing - K: kick"
+		       context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Elder" source="Elder" context="Dialogue speaker name">
@@ -434,6 +451,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Health" source="Health" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Health Potion" source="Health Potion" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -544,11 +566,23 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="I saw no light in the shop after nine."
+		       source="I saw no light in the shop after nine."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
 		       source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       context="TextWidget._text">
 			<origins>
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Infection" source="Infection" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ink Ribbon" source="Ink Ribbon" context="Item name">
@@ -596,6 +630,16 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Juror baker" source="Juror baker" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Juror carter" source="Juror carter" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="K.O. - you lose the bout" source="K.O. - you lose the bout" context="TextWidget._text">
 			<origins>
 				<item>game/ui/fighting/hud.ui.xml</item>
@@ -619,6 +663,11 @@
 		<entry key="Keys" source="Keys" context="TextWidget._text">
 			<origins>
 				<item>game/ui/ghost_hunt/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Kills" source="Kills" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Knight Helmet" source="Knight Helmet" context="Item name">
@@ -794,6 +843,13 @@
 				<item>game/ui/asymmetric_horror/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Nobody reads the gate ledger. What do you want?"
+		       source="Nobody reads the gate ledger. What do you want?"
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Notched Blade" source="Notched Blade" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
@@ -876,6 +932,16 @@
 		<entry key="Population cap" source="Population cap" context="TextWidget._text">
 			<origins>
 				<item>game/ui/side_scroll_conquest/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Porter" source="Porter" context="Dialogue speaker name">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Praise his watch." source="Praise his watch." context="Dialogue choice">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
 			</origins>
 		</entry>
 		<entry key="Press J as the bar fills to block" source="Press J as the bar fills to block" context="TextWidget._text">
@@ -1208,6 +1274,11 @@
 				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
+		<entry key="Tell a joke." source="Tell a joke." context="Dialogue choice">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="The beast fears the right oil" source="The beast fears the right oil" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_hunt_rpg/hud.ui.xml</item>
@@ -1287,6 +1358,13 @@
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="The shop window was still lit when I passed at eleven."
+		       source="The shop window was still lit when I passed at eleven."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/trial.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="The trail is safe again" source="The trail is safe again" context="TextWidget._text">
 			<origins>
 				<item>game/ui/classic_jrpg/hud.ui.xml</item>
@@ -1312,6 +1390,11 @@
 				<item>game/ui/coop_scavenger/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Threaten him." source="Threaten him." context="Dialogue choice">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Time left" source="Time left" context="TextWidget._text">
 			<origins>
 				<item>game/ui/party_arena/hud.ui.xml</item>
@@ -1325,6 +1408,11 @@
 		<entry key="Trade with the collector (Y)" source="Trade with the collector (Y)" context="TextWidget._text">
 			<origins>
 				<item>game/ui/monster_collector/hud.ui.xml</item>
+			</origins>
+		</entry>
+		<entry key="Traps set" source="Traps set" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Travel Cape" source="Travel Cape" context="Item name">
@@ -1375,6 +1463,13 @@
 				<item>game/ui/survival_horror/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Very well. The witness left by the side gate at eleven."
+		       source="Very well. The witness left by the side gate at eleven."
+		       context="Dialogue line">
+			<origins>
+				<item>game/dialogue/court/porter.dialogue.xml</item>
+			</origins>
+		</entry>
 		<entry key="Walk the glade to meet wild monsters"
 		       source="Walk the glade to meet wild monsters"
 		       context="TextWidget._text">
@@ -1395,6 +1490,11 @@
 		<entry key="Warden Helm" source="Warden Helm" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wave" source="Wave" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="We need more time." source="We need more time." context="Dialogue choice">
@@ -1442,9 +1542,19 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
+		<entry key="Wood" source="Wood" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="Wood Log" source="Wood Log" context="Item name">
 			<origins>
 				<item>common/data/common.items.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wound" source="Wound" context="TextWidget._text">
+			<origins>
+				<item>game/ui/survival_horde/hud.ui.xml</item>
 			</origins>
 		</entry>
 		<entry key="Wrong way!" source="Wrong way!" context="TextWidget._text">

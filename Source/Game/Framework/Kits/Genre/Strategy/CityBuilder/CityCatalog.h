@@ -107,6 +107,34 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _price{ 10 }; ///< 무역과 표시에 쓰는 가격
     };
+
+    /** @brief 이웃 도시 거래의 방향입니다. */
+    ENUM()
+    enum class CityTradeDirection : uint8
+    {
+        Export = 0, ///< 창고의 재고를 팔고 돈을 받는다
+        Import      ///< 돈을 내고 창고에 받는다
+    };
+
+    /** @brief 이웃 도시와의 거래 하나입니다(심시티의 이웃 거래 · 파라오의 무역로). 연 거래만 달 결산에서 움직입니다. */
+    REFLECT()
+    struct CityTradeDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _neighbor{}; ///< 거래하는 이웃 도시의 이름
+        PROPERTY( Required )
+        hashed_string _good{};
+        PROPERTY( Required )
+        CityTradeDirection _direction{ CityTradeDirection::Export };
+        PROPERTY( Min = 1 )
+        int32 _amount{ 1 }; ///< 한 달에 옮기는 상한
+        PROPERTY( Min = 0 )
+        int32 _price{ 0 }; ///< 하나의 값(이웃마다 다르다)
+    };
 } // namespace sw
 
 namespace sw
@@ -280,6 +308,7 @@ namespace sw
         const vector<CityTerrainDef>&    getTerrainRows() const { return _terrainCatalog.getAll(); }
         const vector<CityServiceDef>&    getServiceRows() const { return _serviceCatalog.getAll(); }
         const vector<CityHouseLevelDef>& getHouseLevels() const { return _listHouseLevel; }
+        const vector<CityTradeDef>&      getTrades() const { return _tradeCatalog.getAll(); }
         int32                            getRoadCost() const { return _roadCost; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const CityRules& getRules() const { return _rules; }
@@ -290,12 +319,14 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadBuilding( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadHouseLevel( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadTrade( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<CityTerrainDef>  _terrainCatalog;
         GameCatalog<CityServiceDef>  _serviceCatalog;
         GameCatalog<CityBuildingDef> _buildingCatalog;
         GameCatalog<CityGoodDef>     _goodCatalog;
+        GameCatalog<CityTradeDef>    _tradeCatalog;
         vector<CityHouseLevelDef>    _listHouseLevel;
         int32                        _roadCost;
         CityRules                    _rules;

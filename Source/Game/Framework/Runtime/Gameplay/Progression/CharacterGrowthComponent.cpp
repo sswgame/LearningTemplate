@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
@@ -10,8 +11,10 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -97,6 +100,8 @@ namespace sw
             return;
         }
         _abilityEndedSubscription = pAbility->registerAbilityEnded( SW_DELEGATE_METHOD( AbilitySystemComponent::AbilityEndedDelegate, &CharacterGrowthComponent::handleAbilityEnded, this ) );
+        submitLinkRecord();
+        refreshLinks();
     }
 
     void CharacterGrowthComponent::onEndPlay()
@@ -156,8 +161,39 @@ namespace sw
             _state._statPoints += gained * _statPointsPerLevel;
             _state._skillPoints += gained * _skillPointsPerLevel;
             syncAttributes();
+            submitLinkRecord();
         }
         return gained;
+    }
+
+    PlayerStats* CharacterGrowthComponent::findStats() const
+    {
+        if ( _pStatsOverride != nullptr )
+            return _pStatsOverride;
+        PlayerStatsSubsystem* const pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
+        return pSubsystem != nullptr && pSubsystem->isActive() ? &pSubsystem->requireStats() : nullptr;
+    }
+
+    void CharacterGrowthComponent::submitLinkRecord()
+    {
+        PlayerStats* const pStats = findStats();
+        if ( pStats != nullptr && _linkRecord.empty() == false )
+            (void)pStats->submit( _linkRecord, static_cast<float64>( getLevel() ) );
+    }
+
+    void CharacterGrowthComponent::refreshLinks()
+    {
+        const PlayerStats* const      pStats   = findStats();
+        AbilitySystemComponent* const pAbility = findAbilitySystem();
+        if ( pStats == nullptr || pAbility == nullptr )
+            return;
+        for ( const GrowthLinkDef& link : _listLink )
+        {
+            if ( link._statID == _linkRecord )
+                continue; // 자기 기록은 연계가 아니다
+            const int64 linkLevel = MathUtil::min( pStats->getCount( link._statID ) / link._levelStep, static_cast<int64>( link._maxLevel ) );
+            syncEffect( *pAbility, link._effect.key(), static_cast<int32>( linkLevel ) + 1 );
+        }
     }
 
     bool CharacterGrowthComponent::allocateStat( const hashed_string& stat, int32 points )

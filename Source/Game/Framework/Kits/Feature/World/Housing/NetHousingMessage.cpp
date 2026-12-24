@@ -23,7 +23,7 @@ namespace sw
     {
         struct HousingReplicationInternal
         {
-            static constexpr int32  kOpBits           = 3;
+            static constexpr int32  kOpBits           = 4;
             static constexpr int32  kOwnerBits        = 2;
             static constexpr uint32 kMaxDeltaEntries  = NetHousingMessage::kMaxDeltaBytes; ///< 델타의 id · 배치 수 상한(하나가 적어도 1 바이트다)
             static constexpr int32  kChunkHeaderBytes = 64;                                ///< 조각 메시지의 머리(종류 · 해시 · 주인 · 잔액 · 크기 · 자리 · 길이)의 넉넉한 상한
@@ -77,7 +77,7 @@ namespace sw
 
             static bool isSamePlacement( const HousingPlacement& lhs, const HousingPlacement& rhs )
             {
-                return lhs._partID == rhs._partID && lhs._partVersion == rhs._partVersion && lhs._transform == rhs._transform;
+                return lhs._partID == rhs._partID && lhs._partVersion == rhs._partVersion && lhs._transform == rhs._transform && lhs._bSwitchedOn == rhs._bSwitchedOn;
             }
         };
     } // namespace
@@ -187,6 +187,10 @@ namespace sw
             case HousingEditOp::Claim:
             case HousingEditOp::Undo:
             case HousingEditOp::Redo:
+            case HousingEditOp::Expand:
+            case HousingEditOp::OpenVisit:
+            case HousingEditOp::CloseVisit:
+            case HousingEditOp::Visit:
             case HousingEditOp::Count:
             {
                 break;
@@ -245,6 +249,7 @@ namespace sw
                     continue;
                 *plot._pOwner = HousingOwnerID::kNone;
                 plot._pLayout->clearHistory();
+                plot._pLayout->setOpenToVisitors( false ); // 주인 없는 부지는 방문을 받지 않는다
             }
         }
         _listClosed.clear();
@@ -305,6 +310,7 @@ namespace sw
                 (void)StateIO::writeBytes( layout, bytes ); // 쓰기 실패는 빈 바이트로 남는다 — 레이아웃은 버전을 늘 싣는 값이라 `startTransfer` 가 빈 바이트를 실패로 거절한다
             return bytes;
         };
+        const bool bSendWhole = entry._bSent == SW_TRUE && entry._sentStateRevision != layout.getStateRevision();
         // 처음 받는 연결과 상태를 아직 받지 않은 부지는 조각 전송이다.
         for ( const int32 connectionID : _listConnected )
         {
@@ -340,9 +346,9 @@ namespace sw
             {
                 if ( VectorUtil::contains( listFresh, connectionID ) )
                     continue;
-                if ( hasTransfer( entry._plotHash, connectionID ) )
+                if ( bSendWhole || hasTransfer( entry._plotHash, connectionID ) )
                 {
-                    startTransfer( plot, entry._plotHash, connectionID, readBytes() ); // 보내던 상태는 낡았다 — 새 상태로 처음부터
+                    startTransfer( plot, entry._plotHash, connectionID, readBytes() ); // 델타에 없는 것이 바뀌었거나 보내던 상태가 낡았다 — 새 상태로 처음부터
                     continue;
                 }
                 BitWriter& writer = _writer.beginMessage<NetHousingMessage::Table, NetHousingMessage::PlotDelta>();
@@ -362,6 +368,7 @@ namespace sw
                     writer.writeVarUint( pPlacement->_placementID );
                     writer.writeVarUint( Internal::computeIDHash( pPlacement->_partID ) );
                     writer.writeVarInt( pPlacement->_partVersion );
+                    writer.writeBool( pPlacement->_bSwitchedOn );
                     if ( Internal::writeTransform( writer, pPlacement->_transform ) == false )
                         bTransformsWritten = false;
                 }
@@ -385,6 +392,7 @@ namespace sw
         }
         entry._bSent             = SW_TRUE;
         entry._sentRevision      = layout.getRevision();
+        entry._sentStateRevision = layout.getStateRevision();
         entry._sentFunds         = funds;
         entry._sentOwner         = owner;
         entry._listSentPlacement = listPlacement;
@@ -469,10 +477,15 @@ namespace sw
             { return *other._pOwner == callerOwner; } );
             if ( *plot._pOwner != HousingOwnerID::kNone || bOwnsAnother )
                 return HousingPlaceResult::NotOwner; // 남의 부지이거나 이 주체가 이미 다른 부지를 가졌다
+            const HousingPlaceResult bought = layout.buyPlot();
+            if ( bought != HousingPlaceResult::Ok )
+                return bought;
             *plot._pOwner = callerOwner;
             layout.clearHistory();
             return HousingPlaceResult::Ok;
         }
+        if ( edit._op == HousingEditOp::Visit )
+            return *plot._pOwner == callerOwner ? HousingPlaceResult::Ok : layout.visit( callerOwner ); // 제 부지는 세지 않는다
         if ( *plot._pOwner != callerOwner )
             return HousingPlaceResult::NotOwner;
         // 편집이 건드릴 자리를 모아 거리를 본다 — 스냅한 자리(놓기), 대상의 지금 자리와 닿을 자리(치우기 · 옮기기), 이력 칸의 자리(되돌리기 · 다시 하기).
@@ -515,6 +528,10 @@ namespace sw
                 break;
             }
             case HousingEditOp::Claim:
+            case HousingEditOp::Expand:
+            case HousingEditOp::OpenVisit:
+            case HousingEditOp::CloseVisit:
+            case HousingEditOp::Visit:
             case HousingEditOp::Count:
             {
                 break;
@@ -534,18 +551,41 @@ namespace sw
         switch ( _op )
         {
             case HousingEditOp::Place:
+            {
                 return layout.place( _candidate, outPlacementID );
+            }
             case HousingEditOp::Remove:
+            {
                 return layout.remove( _placementID );
+            }
             case HousingEditOp::Move:
+            {
                 return layout.move( _placementID, _candidate._transform, _candidate._mode );
+            }
             case HousingEditOp::Undo:
+            {
                 return layout.undo();
+            }
             case HousingEditOp::Redo:
+            {
                 return layout.redo();
+            }
+            case HousingEditOp::Expand:
+            {
+                return layout.expand();
+            }
+            case HousingEditOp::OpenVisit:
+            case HousingEditOp::CloseVisit:
+            {
+                layout.setOpenToVisitors( _op == HousingEditOp::OpenVisit );
+                return HousingPlaceResult::Ok;
+            }
+            case HousingEditOp::Visit:
             case HousingEditOp::Claim:
             case HousingEditOp::Count:
+            {
                 break;
+            }
         }
         return HousingPlaceResult::UnknownPlacement;
     }
@@ -764,6 +804,7 @@ namespace sw
             placement._placementID = body.readVarUint<uint32>();
             placement._partHash    = body.readVarUint();
             placement._partVersion = body.readVarInt<int32>();
+            placement._bSwitchedOn = body.readBool();
             if ( Internal::readTransform( body, placement._transform ) == false )
                 return NetHandleResult::Malformed;
             op._listUpsert.push_back( placement );
@@ -791,6 +832,7 @@ namespace sw
             placement._partID      = pPart->_id;
             placement._partVersion = received._partVersion;
             placement._transform   = received._transform;
+            placement._bSwitchedOn = received._bSwitchedOn;
             const size_t slot      = HousingLayout::computePlacementInsertIndex( listNext, placement._placementID );
             if ( slot < listNext.size() && listNext[slot]._placementID == placement._placementID )
                 listNext[slot] = placement;

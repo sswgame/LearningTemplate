@@ -27,7 +27,7 @@ namespace sw
     {
         struct KartGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KRGM", 2 };
+            static constexpr FormatDesc kStateFormat{ "KRGM", 3 }; ///< 3: 탈락 칸과 풍선 · 코인 · 뒤 바람 · 막기 칸을 함께 싣는다. 옛 판은 읽지 않는다
 
             static constexpr int32 kFirstPlace = 1;
 
@@ -115,6 +115,8 @@ namespace sw
         }
         if ( outRace.initialize( _raceSettings, _track, _pItemCatalog.get(), _pRankTableCatalog.get(), _pProjectileCatalog.get() ) == false )
             return false; // 까닭은 경기가 남겼다
+        if ( pDef->_bCheckpointKnockout && outRace.setKnockoutPerCut( _knockoutCount ) == false )
+            return false; // 녹아웃 투어 코스는 고르지 않아도 탈락 경주다
         const bool bAutoPlay = isAutoPlayOn();
         for ( int32 racer = 0; racer <= _botCount; ++racer )
         {
@@ -248,6 +250,19 @@ namespace sw
             return false;
         _race.setInput( player, input );
         return true;
+    }
+
+    bool KartGameModeComponent::chooseKnockout()
+    {
+        if ( _race.setKnockoutPerCut( _knockoutCount ) == false )
+            return false;
+        SW_LOG_INFO_ID( "KartRacing.Knockout", "[KartRacing] knockout race - %# karts drop out at each cut", _knockoutCount );
+        return true;
+    }
+
+    int32 KartGameModeComponent::getEliminatedCount() const
+    {
+        return _race.getEliminatedCount();
     }
 
     AbsolutePosition KartGameModeComponent::getRacerPosition( int32 racer ) const

@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Runtime/Gameplay/Party/CompanionAIControllerComponent.h"
 
-#include "Core/Algorithm/NearestTracker.h"
-
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -22,8 +20,8 @@ namespace sw
     CompanionAIControllerComponent::CompanionAIControllerComponent( GameObject& owner )
         : FollowOwnerAIControllerComponent{ owner }
     {
-        getBlackboard().declare( kOrderWaitKey, kOrderAttackKey, kPickupPositionKey, kPickupDistanceKey, kCoopPositionKey, kCoopDistanceKey, kPostPositionKey,
-                                 kPostDistanceKey );
+        getBlackboard().declare( kOrderWaitKey, kOrderAttackKey, PickupComponent::kPositionKey, PickupComponent::kDistanceKey, kCoopPositionKey, kCoopDistanceKey,
+                                 kPostPositionKey, kPostDistanceKey );
     }
 
     void CompanionAIControllerComponent::bind( const GameObjectHandle& party, const hashed_string& memberID )
@@ -39,8 +37,8 @@ namespace sw
         Blackboard& blackboard = getBlackboard();
         blackboard.clearValue( kOrderWaitKey );
         blackboard.clearValue( kOrderAttackKey );
-        blackboard.clearValue( kPickupPositionKey );
-        blackboard.clearValue( kPickupDistanceKey );
+        blackboard.clearValue( PickupComponent::kPositionKey );
+        blackboard.clearValue( PickupComponent::kDistanceKey );
         blackboard.clearValue( kCoopPositionKey );
         blackboard.clearValue( kCoopDistanceKey );
         blackboard.clearValue( kPostPositionKey );
@@ -63,7 +61,10 @@ namespace sw
         GameObject* pOwner = getOwnerObject().isValid() ? pManager->resolveGameObject( getOwnerObject() ) : nullptr;
         if ( pOwner == nullptr )
             return;
-        keepBuff( *pDef, *pOwner );
+        keepEffect( pDef->_buffEffect.key(), *pOwner );
+        // 협동 기술은 조건(호감 단계)이 참인 동안만 다시 건다 — 거짓이 되거나 몸이 걷히면 효과의 지속 시간 뒤에 거둬진다.
+        if ( pParty->isCoopReady( _memberID ) )
+            keepEffect( pDef->_coopEffect.key(), *pOwner );
         const SceneComponent* pPawnRoot  = pawn.findOwnerScene();
         const SceneComponent* pOwnerRoot = pOwner->getPrimarySceneComponent();
         const bool            bHasRoots  = pPawnRoot != nullptr && pOwnerRoot != nullptr;
@@ -74,7 +75,10 @@ namespace sw
             blackboard.set( kPostDistanceKey, float3::getHorizontalDistance( pPawnRoot->getWorldPosition(), post ) );
         }
         if ( pDef->_kind == PartyMemberKind::Pet && bHasRoots )
-            collectPickup( *pManager, *pPartyObject, pPawnRoot->getWorldPosition(), pOwnerRoot->getWorldPosition() );
+        {
+            const PickupSearch search{ pOwnerRoot->getWorldPosition(), pPawnRoot->getWorldPosition(), _fetchRadius, _pickupReach };
+            (void)PickupComponent::collectNearest( blackboard, *pManager, *pPartyObject, search, _refusedPickup ); // 받지 않은 것은 `_refusedPickup` 에 남아 건너뛴다
+        }
     }
 
     void CompanionAIControllerComponent::writeCoopSense( GameObjectManager& manager, const PawnComponent& pawn, bool bAssist )
@@ -99,44 +103,17 @@ namespace sw
         }
     }
 
-    void CompanionAIControllerComponent::keepBuff( const PartyMemberDef& def, GameObject& owner )
+    void CompanionAIControllerComponent::keepEffect( const hashed_string& effectID, GameObject& owner )
     {
-        if ( def._buffEffect.empty() )
+        if ( effectID.empty() )
             return;
         AbilitySystemComponent* pAbility = owner.getComponent<AbilitySystemComponent>();
         const AbilityCatalog*   pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
-        if ( pCatalog == nullptr || pAbility->countEffectStacks( def._buffEffect.key() ) > 0 )
+        if ( pCatalog == nullptr || pAbility->countEffectStacks( effectID ) > 0 )
             return;
-        const shared_ptr<const AbilityEffectDef> pEffect = pCatalog->findEffect( def._buffEffect.key() );
+        const shared_ptr<const AbilityEffectDef> pEffect = pCatalog->findEffect( effectID );
         if ( pEffect != nullptr )
             (void)pAbility->applyGameplayEffectSpecToSelf( pAbility->makeOutgoingSpec( pEffect ) ); // 주인 태그에 막히면 안 걸리는 것이 규칙이다
     }
 
-    void CompanionAIControllerComponent::collectPickup( GameObjectManager& manager, const GameObject& bagOwner, const float3& petPosition, const float3& ownerPosition )
-    {
-        NearestTracker<PickupComponent*, NearestTie::Last> nearest( _fetchRadius );
-        for ( PickupComponent* pPickup : manager.getComponentRegistry().getAll<PickupComponent>() )
-        {
-            const GameObject&     object         = pPickup->getOwner();
-            const SceneComponent* pRoot          = object.getPrimarySceneComponent();
-            const bool            bNothingToTake = pRoot == nullptr || pPickup->getItem().isEmpty();
-            if ( bNothingToTake || object.getHandle() == _refusedPickup )
-                continue;
-            nearest.offer( float3::getDistance( ownerPosition, pRoot->getWorldPosition() ), pPickup );
-        }
-        if ( nearest.getBest().has_value() == false )
-            return;
-        PickupComponent* const pTarget  = *nearest.getBest();
-        const float3           position = pTarget->getOwner().getPrimarySceneComponent()->getWorldPosition();
-        const float32          distance = float3::getDistance( petPosition, position );
-        if ( distance <= _pickupReach )
-        {
-            const GameObjectHandle handle = pTarget->getOwner().getHandle();
-            if ( pTarget->giveTo( bagOwner ) == false )
-                _refusedPickup = handle;
-            return;
-        }
-        getBlackboard().set( kPickupPositionKey, position );
-        getBlackboard().set( kPickupDistanceKey, distance );
-    }
 } // namespace sw

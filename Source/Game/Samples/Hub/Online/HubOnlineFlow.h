@@ -22,6 +22,7 @@
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
@@ -91,6 +92,33 @@ namespace sw
         int32 getTradeSettledCount() const { return _tradeSettledCount; }
         void  requestMailList( OnlineSessionSubsystem& session );
         void  requestClaimAll( OnlineSessionSubsystem& session );
+        /** @brief 표시 이름 @p recipientName 의 계정에 소프트 재화 @p amount 를 소포로 보냅니다. 요금 · 도착 · 분실은 서버가 정한다. */
+        void requestSendParcel( OnlineSessionSubsystem& session, string_view recipientName, int64 amount, bool bCashOnDelivery );
+        /** @brief 첫 우편 목록의 첫 소포를 받습니다(모두 받기가 건너뛰는 착불 소포는 이 길이다). 소포가 없으면 거절로 센다. */
+        void requestClaimParcel( OnlineSessionSubsystem& session );
+        /** @brief 첫 우편 목록의 첫 소포를 보낸 계정에 돌려보냅니다. 소포가 없으면 거절로 센다. */
+        void requestReturnParcel( OnlineSessionSubsystem& session );
+        /** @brief 우편 @p mailKey 의 소포를 받습니다(화면은 보이는 줄의 키를 넘깁니다). 소유 · 요금 · 도착은 서버가 판정합니다. */
+        void requestClaimParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind );
+        /** @brief 우편 @p mailKey 의 소포를 보낸 계정에 돌려보냅니다. */
+        void requestReturnParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind );
+        /** @brief 우편 · 소포 · 창고 요청의 답을 받을 때마다 커지는 수입니다. 화면이 다시 그릴지 판단합니다. */
+        uint64 computeReplyRevision() const;
+        int32  getParcelSentCount() const { return _parcelSentCount; }
+        int32  getParcelClaimedCount() const { return _parcelClaimedCount; }
+        int32  getParcelReturnedCount() const { return _parcelReturnedCount; }
+        /** @brief 서버가 거절했거나 대상 소포가 없던 소포 요청 수입니다. */
+        int32 getParcelRefusedCount() const { return _parcelRefusedCount; }
+        /** @brief 계정 공유 창고를 읽습니다. 창고 · 칸 수는 경제 클라이언트가 든다. */
+        void requestStash( OnlineSessionSubsystem& session );
+        /** @brief 소프트 재화 @p amount 를 창고에 넣거나(@p bDeposit) 뺍니다. 칸 · 잔액은 서버가 판정한다. */
+        void requestStashMove( OnlineSessionSubsystem& session, int64 amount, bool bDeposit );
+        /** @brief 창고 칸을 늘립니다. 값은 서버 설정이 정한다. */
+        void requestStashExpand( OnlineSessionSubsystem& session );
+        /** @brief 서버가 적용한 창고 요청 수입니다. */
+        int32 getStashDoneCount() const { return _stashDoneCount; }
+        /** @brief 서버가 거절한 창고 요청 수입니다. */
+        int32 getStashRefusedCount() const { return _stashRefusedCount; }
         /** @brief 허브 서버 @p address 에 접속 티켓(gamesettings `onlineHubServerID`)으로 붙습니다 — 티켓을 청하고 답이 오면 세션을 엽니다. 허브 이름이 없거나 매치 중이면 알리고 false 입니다. */
         [[nodiscard]] bool requestJoinHub( OnlineSessionSubsystem& session, const NetAddress& address );
         /** @brief gamesettings 의 온라인 칸 @p value(이름 @p pField)가 비었으면 오류(`Hub.OnlineSettingMissing`)를 남기고 false 입니다 — 빈 id 로 요청을 내지 않는다. */
@@ -129,12 +157,21 @@ namespace sw
         static bool shouldReconnectHub( NetDisconnectReason reason, const optional<GameShutdownNotification>& notification );
 
     private:
+        void onMailList( const OnlineResult<MailboxListReply>& result );
         void onClaimAll( const OnlineResult<MailboxClaimReply>& result );
-        void onScoreSubmitted( const OnlineResult<LeaderboardSubmitReply>& result );
-        void onTopKills( const OnlineResult<LeaderboardEntriesReply>& result );
-        void onFriendRequested( const OnlineResult<SocialLinkReply>& result );
-        void onFriendAnswered( const OnlineResult<SocialLinkReply>& result );
-        void onLinksToAccept( const OnlineResult<SocialLinksReply>& result );
+        void onParcelSent( const OnlineResult<MailboxParcelReply>& result );
+        void onParcelClaimed( const OnlineResult<MailboxClaimReply>& result );
+        void onParcelReturned( const OnlineResult<MailboxResultReply>& result );
+        void onStashReply( const OnlineResult<EconomyStashReply>& result );
+        /** @brief 새 우편 알림이 왔으면 첫 목록을 다시 읽습니다. 처음 부를 때 알림 표를 받습니다. */
+        void updateMail( OnlineSessionSubsystem& session );
+        /** @brief 첫 우편 목록의 받지 않은 첫 소포입니다. 없으면 거절로 세고 nullptr 입니다. */
+        const MailView* findCachedParcel( OnlineSessionSubsystem& session );
+        void            onScoreSubmitted( const OnlineResult<LeaderboardSubmitReply>& result );
+        void            onTopKills( const OnlineResult<LeaderboardEntriesReply>& result );
+        void            onFriendRequested( const OnlineResult<SocialLinkReply>& result );
+        void            onFriendAnswered( const OnlineResult<SocialLinkReply>& result );
+        void            onLinksToAccept( const OnlineResult<SocialLinksReply>& result );
         /** @brief 친구 알림을 모델에 반영하고 거래의 답 · 알림을 꺼냅니다. */
         void updatePeople( OnlineSessionSubsystem& session );
         void onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result );
@@ -172,6 +209,8 @@ namespace sw
         FriendList                              _friends;      ///< 친구 목록 모델(`update` 가 친구 클라이언트에 붙인다)
         vector<TradeClientReply>                _listTradeReplyScratch;
         vector<TradeClientUpdate>               _listTradeUpdateScratch;
+        vector<MailboxNewMail>                  _listNewMailScratch;
+        ConsumerLease                           _mailLease;           ///< 우편 클라이언트의 새 우편 알림 표
         ConsumerLease                           _matchLease;          ///< 매칭 클라이언트의 알림 표(세션의 클라이언트가 먼저 사라지면 게이트가 표를 놓는다)
         MatchAssignment                         _assignment;          ///< 받은 배정(`_matchID` 가 0 이면 없다)
         optional<NetGameTicket>                 _pendingTicket;       ///< 받은 접속 티켓 — 앞 세션의 처리기가 내려간 다음 프레임에 연다
@@ -184,6 +223,13 @@ namespace sw
         int32                                   _peopleRefusedCount;
         int32                                   _tradeSettledCount;
         int32                                   _selfMailSentCount;
+        int32                                   _parcelSentCount;
+        int32                                   _parcelClaimedCount;
+        int32                                   _parcelReturnedCount;
+        int32                                   _parcelRefusedCount;
+        int32                                   _stashDoneCount;
+        int32                                   _stashRefusedCount;
+        int32                                   _mailListCount; ///< 받은 우편 목록 답 수
         HubMatchState                           _matchState;
         TradeServiceResult                      _lastTradeRefusal;
         uint8                                   _bHubTicket    : 1; ///< 떠나온 허브에 접속 티켓으로 붙어 있었다

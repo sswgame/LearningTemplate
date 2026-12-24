@@ -71,6 +71,11 @@ namespace sw
         bool hasViewToMeasure() const { return _listView.empty() == false || _pendingView.has_value(); }
         /** @brief 모든 뷰에서 본 가장 큰 화면 크기(`LODView::computeScreenSize`)입니다. 어느 뷰에도 없으면 0 입니다. */
         float32 computeScreenSize( const float3& center, float32 radius ) const;
+        /**
+         * @brief 화면 밖의 물체가 그림자를 화면에 드리우면 그 거리의 화면 크기, 아니면 0 입니다.
+         * @details 물체 구(@p center · @p radius)와 그림자 끝 구(@p shadowEnd · @p endRadius — 지역 빛은 멀수록 넓어진다)를 감싸는 범위가 어느 뷰에 걸리는지 봅니다. 크기는 물체 자리의 거리로 잽니다(절두체 밖이라 투영 깊이를 못 쓴다).
+         */
+        float32 computeShadowScreenSize( const float3& center, float32 radius, const float3& shadowEnd, float32 endRadius ) const;
         /** @brief 모든 뷰에서 본 가장 작은 허용 오차(`LODView::computeAllowedError`)입니다. 어느 뷰에도 없으면 `MathUtil::kMaxFloat` 입니다. */
         float32 computeAllowedError( const float3& center, float32 radius, float32 errorNDC ) const;
     };

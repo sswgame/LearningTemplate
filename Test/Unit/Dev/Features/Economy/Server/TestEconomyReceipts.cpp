@@ -389,7 +389,7 @@ namespace
         EconomyReplySink         _sink;
         EconomyServiceResult     _lastServiceResult; ///< 마지막 `call` 의 결과이다
 
-        explicit EconomyServiceFixture( bool bAcceptSandbox = false, int32 redeemLimit = makeEconomyPolicy()._receiptRedeemLimit )
+        explicit EconomyServiceFixture( bool bAcceptSandbox = false, int32 redeemLimit = makeEconomyPolicy()._receiptRedeemLimit, const EconomyStashPolicy& stash = EconomyStashPolicy{} )
             : _data{}
             , _store{ &_data._database }
             , _scheduler{}
@@ -412,6 +412,7 @@ namespace
             settings._bAcceptSandboxReceipts        = bAcceptSandbox ? SW_TRUE : SW_FALSE;
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
             settings._receiptRedeemLimit            = redeemLimit;
+            settings._stash                         = stash;
             SW_EXPECT_TRUE( _service.initialize( _store, settings ) );
             _service.attachCache( _cache._router );
         }
@@ -1156,6 +1157,48 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRedeemsThroughTheValidator )
     (void)rig.call( EconomyMethod::GetWallet::kID, kInvalidAccountID );
     SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kUnauthenticated ) );
     SW_EXPECT_EQUAL( size_t( 2 ), rig.call( EconomyMethod::GetWallet::kID, kBuyer )._listBalance.size() );
+}
+
+/** @brief [EconomyReceiptsTest] 서비스: 창고를 바꾸는 요청은 멱등 키가 있어야 하고, 같은 키의 재시도는 한 번만 옮긴다. 로그인 전 요청은 거절한다 */
+SW_TEST_CASE( EconomyReceiptsTest, ServiceMovesTheStashOnce )
+{
+    EconomyStashPolicy stash;
+    stash._baseSlotCount     = 1;
+    stash._slotsPerExpansion = 1;
+    stash._maxExpansionCount = 1;
+    stash._expansionCurrency = "cur.gold";
+    stash._expansionPrice    = 100;
+    EconomyServiceFixture rig{ false, makeEconomyPolicy()._receiptRedeemLimit, stash };
+    SW_REQUIRE_TRUE( rig.redeem( kBuyer, "fake|com.x.gold5|tx1|ok" )._result == EconomyResult::Ok );
+
+    EconomyCall move{ kNow };
+    move._stashMove._assetID = LedgerAssetID::parseOrEmpty( "cur.gold" );
+    move._stashMove._amount  = 5;
+    for ( const uint16 method : { EconomyMethod::StashDeposit::kID, EconomyMethod::StashWithdraw::kID, EconomyMethod::StashExpand::kID } )
+    {
+        (void)rig.call( method, kBuyer, &move );
+        SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
+    }
+    (void)rig.call( EconomyMethod::GetStash::kID, kInvalidAccountID );
+    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kUnauthenticated ) );
+    SW_EXPECT_EQUAL( int64( 5 ), rig._data.getBalanceOf( kBuyer, "cur.gold" ) );
+
+    move._idempotencyKey = NetIdempotencyKey{ 1u, 1u };
+    SW_REQUIRE_TRUE( rig.call( EconomyMethod::StashDeposit::kID, kBuyer, &move )._result == EconomyResult::Ok );
+    SW_EXPECT_TRUE( rig.call( EconomyMethod::StashDeposit::kID, kBuyer, &move )._bReplayed == SW_TRUE );
+    SW_EXPECT_EQUAL( int64( 0 ), rig._data.getBalanceOf( kBuyer, "cur.gold" ) );
+    const EconomyCallReply held = rig.call( EconomyMethod::GetStash::kID, kBuyer );
+    SW_REQUIRE_EQUAL( size_t( 1 ), held._listStash.size() );
+    SW_EXPECT_EQUAL( int64( 5 ), held._listStash[0]._amount );
+    SW_EXPECT_EQUAL( 1, held._slotCount );
+
+    move._idempotencyKey = NetIdempotencyKey{ 1u, 2u };
+    SW_EXPECT_TRUE( rig.call( EconomyMethod::StashWithdraw::kID, kBuyer, &move )._listStash.empty() );
+    SW_EXPECT_EQUAL( int64( 5 ), rig._data.getBalanceOf( kBuyer, "cur.gold" ) );
+
+    move._idempotencyKey = NetIdempotencyKey{ 1u, 3u };
+    (void)rig.call( EconomyMethod::StashExpand::kID, kBuyer, &move );
+    SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kInsufficientFunds ) );
 }
 
 /** @brief [EconomyReceiptsTest] 서비스: 스토어가 보낸 환불 알림을 회수한다 */

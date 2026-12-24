@@ -40,6 +40,13 @@ namespace sw
         using OnlineProtocolClient::onCallSucceeded;
         void onCallSucceeded( LiveOpsMethod::GetLiveState, const LiveOpsStateRequest& request, const LiveOpsStateReply& reply );
         void onPush( LiveOpsMethod::LiveState, const OnlineNoBody& body );
+        // OnlineClientService
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override
+        {
+            _listEvent.clear(); // 이벤트 대상이 계정마다 다르다
+            _bRequested = SW_FALSE;
+            ++_revision;
+        }
 
     private:
         vector<LiveEventState> _listEvent;

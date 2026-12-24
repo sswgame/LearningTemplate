@@ -22,7 +22,7 @@
 		<entity id="3" name="Hand">
 			<GameObject _schemaVersion="0" _name="Hand" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0.5,-0.18,3" _localRotation="0,0,0" _localScale="0.6,0.04,0.45" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0.5,-0.18,3" _localRotation="0,0,0" _localScale="0.6,0.04,0.45" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:e423c05c32192b5afc2938f4959de2fb" _boundsRadius="0.866" />
 				</_listComponent>
 			</GameObject>
 		</entity>

@@ -10,24 +10,46 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Base/EngineConstants.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 블렌드 가중치 곡선입니다. 모두 0 에서 0, 1 에서 1 이고 단조 증가합니다(`Cut` 은 0 보다 크면 바로 1). */
+    /** @brief 블렌드 · 이징 곡선입니다. 모두 0 에서 0, 1 에서 1 입니다(`Cut` 은 0 보다 크면 바로 1). `Back*` · `Elastic*` 는 0..1 을 넘고 `Back*` · `Elastic*` · `Bounce*` 는 단조가 아닙니다. */
     ENUM()
     enum class BlendCurve : uint8
     {
-        Cut = 0,     ///< 바로 바꾼다.
-        Linear,      ///< t
-        EaseIn,      ///< t^지수이며 천천히 출발한다.
-        EaseOut,     ///< 1 - (1 - t)^지수이며 천천히 도착한다.
-        EaseInOut,   ///< 앞 절반은 EaseIn, 뒤 절반은 EaseOut(지수)이다.
-        SmoothStep,  ///< 3t² - 2t³(큐빅 에르미트, 끝 속도 0)이다.
-        Cubic,       ///< 세제곱 ease-in-out(4t³, 1 - (2 - 2t)³ / 2)이다.
-        Exponential, ///< (1 - e^(-지수·t)) / (1 - e^(-지수))이며 빨리 다가가 천천히 붙는다.
-        Spring,      ///< 임계 감쇠(넘치지 않는) 스프링이 1 로 다가가는 형태다. 길이(초)와 진동수로 정한다.
-        Custom,      ///< 키(시간, 값) 사이를 직선으로 보간한다.
+        Cut = 0,      ///< 바로 바꾼다.
+        Linear,       ///< t
+        EaseIn,       ///< t^지수이며 천천히 출발한다.
+        EaseOut,      ///< 1 - (1 - t)^지수이며 천천히 도착한다.
+        EaseInOut,    ///< 앞 절반은 EaseIn, 뒤 절반은 EaseOut(지수)이다.
+        SmoothStep,   ///< 3t² - 2t³(큐빅 에르미트, 끝 속도 0)이다.
+        Cubic,        ///< 세제곱 ease-in-out(4t³, 1 - (2 - 2t)³ / 2)이다.
+        Exponential,  ///< (1 - e^(-지수·t)) / (1 - e^(-지수))이며 빨리 다가가 천천히 붙는다.
+        Spring,       ///< 임계 감쇠(넘치지 않는) 스프링이 1 로 다가가는 형태다. 길이(초)와 진동수로 정한다.
+        CubicIn,      ///< t³
+        CubicOut,     ///< 1 - (1 - t)³
+        QuartIn,      ///< t⁴
+        QuartOut,     ///< 1 - (1 - t)⁴
+        QuartInOut,   ///< t⁴ 의 앞 · 뒤 절반
+        QuintIn,      ///< t⁵
+        QuintOut,     ///< 1 - (1 - t)⁵
+        QuintInOut,   ///< t⁵ 의 앞 · 뒤 절반
+        SineIn,       ///< 1 - cos(tπ/2)
+        SineOut,      ///< sin(tπ/2)
+        SineInOut,    ///< (1 - cos(tπ)) / 2
+        BackIn,       ///< 뒤로 당겼다 나간다(넘침 약 10%)
+        BackOut,      ///< 지나쳤다 돌아온다
+        BackInOut,    ///< 양 끝에서 넘친다
+        ElasticIn,    ///< 용수철처럼 흔들리며 출발한다
+        ElasticOut,   ///< 용수철처럼 흔들리며 도착한다
+        ElasticInOut, ///< 양 끝에서 흔들린다
+        BounceIn,     ///< 튀며 출발한다
+        BounceOut,    ///< 튀며 도착한다
+        BounceInOut,  ///< 양 끝에서 튄다
+        Custom,       ///< 키(시간, 값) 사이를 직선으로 보간한다.
     };
 } // namespace sw
 
@@ -71,14 +93,52 @@ namespace sw
         BlendCurve _curve{ BlendCurve::SmoothStep };
 
         /**
-         * @brief 블렌드 진행(@p normalizedTime, 0..1 로 제한)의 가중치를 반환합니다. 시간 외의 상태가 없습니다.
+         * @brief 블렌드 진행(@p normalizedTime, 0..1 로 제한)의 가중치(0..1)를 반환합니다. 시간 외의 상태가 없습니다. 넘치는 곡선은 0..1 로 자릅니다 — 섞기 가중치용이다.
          * @details `Spring` 은 초 단위 시간(진행 × 길이)으로 스프링을 풀고, 끝(길이)의 값으로 나눠 1 에서 1 이 되게 한다. 감쇠비는 1 이상으로 제한해
          *          넘치지 않게 한다. `Custom` 의 키가 없으면 `Linear` 와 같다.
          */
         [[nodiscard]] float32 evaluateWeight( float32 normalizedTime ) const;
+        /** @brief 값 보간(키 · UI · 트윈)의 비율입니다. `evaluateWeight` 와 같되 넘침(`Back` · `Elastic`)을 자르지 않습니다. */
+        [[nodiscard]] float32 evaluateEasing( float32 normalizedTime ) const;
         /** @brief 시작부터 @p elapsed 초가 지난 진행(0..1)입니다. 길이가 0 이면 1 입니다. */
         [[nodiscard]] float32 computeNormalizedTime( float32 elapsed ) const;
         /** @brief 바로 바꾸는 전환(곡선 `Cut` 이거나 길이 0)인지입니다. */
         bool isCut() const { return _curve == BlendCurve::Cut || _duration <= Duration::zero(); }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief `TweenTiming::sample` 의 결과입니다. */
+    struct TweenSample
+    {
+        float32 _progress{ 0.0f }; ///< 곡선 전의 진행(0..1, 왕복의 되돌아오는 바퀴는 거꾸로)
+        float32 _weight{ 0.0f };   ///< 값 보간 비율(`evaluateEasing`, 넘칠 수 있다)
+        bool    _bStarted{ false };
+        bool    _bFinished{ false };
+    };
+
+    /**
+     * @brief 트윈 하나의 시간표입니다(지연 · 길이 · 곡선 · 반복 · 왕복). UI 트윈(`UIAnimationPlayer`)과 `TweenComponent` 가 같은 계산을 쓴다.
+     * @details Godot `Tween` 의 `set_delay` · `set_loops` 와 되돌아오기(yoyo) 자리다. 일시정지와 배속은 흐른 시간을 주는 쪽의 시계가 정한다.
+     */
+    REFLECT()
+    struct SW_API TweenTiming
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0, Tooltip = "Wait before the first pass", Units = s )
+        Duration _delay{};
+        PROPERTY( Min = 0.0, Tooltip = "Length of one pass; 0 jumps to the end", Units = s )
+        Duration _duration{ Duration::fromSeconds( 0.5 ) };
+        PROPERTY( Min = 0, Tooltip = "Passes of Loop and PingPong; 0 repeats forever" )
+        uint32 _loopCount{ 0 };
+        PROPERTY()
+        BlendCurve _curve{ BlendCurve::EaseOut };
+        PROPERTY( Tooltip = "Once, restart each pass (Loop) or run every other pass backwards (PingPong)" )
+        LoopMode _loopMode{ LoopMode::Once };
+
+        /** @brief 시작부터 @p elapsedSeconds 가 지난 때의 상태입니다. */
+        [[nodiscard]] TweenSample sample( float32 elapsedSeconds ) const;
     };
 } // namespace sw

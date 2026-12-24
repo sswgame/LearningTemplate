@@ -87,6 +87,14 @@ namespace sw
         void onPush( TradeMethod::Invited, const TradeNotification& body );
         void onPush( TradeMethod::Update, const TradeNotification& body );
         void onPush( TradeMethod::Closed, const TradeNotification& body );
+        // OnlineClientService
+        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override
+        {
+            _replyBuffer.clear();
+            _updateBuffer.clear();
+            _snapshot  = TradeSnapshot{};
+            _accountID = kInvalidAccountID;
+        }
 
     private:
         /** @brief 메서드 @p TMethod 를 보냅니다. 응답은 `pollReplies` 로 꺼냅니다. 이 클래스의 `.cpp` 안에서만 부릅니다. */

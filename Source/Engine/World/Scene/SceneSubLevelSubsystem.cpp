@@ -9,6 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Task/TaskSubsystem.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -199,7 +200,10 @@ namespace sw
 
     void SceneSubLevelSubsystem::requestDocument( SubLevel& subLevel )
     {
-        subLevel._state                   = SubLevelState::Loading;
+        subLevel._state = SubLevelState::Loading;
+#if defined( SW_DO_CHECKS )
+        subLevel._loadStart = MonotonicClock::now();
+#endif
         subLevel._pRead                   = sw::make_shared<DocumentRead>();
         TaskArgs             args         = MakeTaskArgs( subLevel._pRead, subLevel._name, subLevel._scenePath, subLevel._anchorFileID );
         TaskSubsystem* const pTaskManager = engine::findSubsystem<TaskSubsystem>();
@@ -308,6 +312,9 @@ namespace sw
             if ( result == Scene::CellBuildResult::Done )
             {
                 subLevel._state = SubLevelState::Loaded;
+#if defined( SW_DO_CHECKS )
+                subLevel._loadDuration = MonotonicClock::now() - subLevel._loadStart;
+#endif
                 if ( subLevel._anchorObjectID == 0 )
                     subLevel._anchorObjectID = _pScene->findObjectIDByFileID( subLevel._anchorFileID ); // 떠 둔 상태로 지었다 — 앵커가 그 안에 있었다
                 rebuildObjectMap();
@@ -407,6 +414,14 @@ namespace sw
         outState = pSubLevel->_state;
         return true;
     }
+
+#if defined( SW_DO_CHECKS )
+    optional<Duration> SceneSubLevelSubsystem::findSubLevelLoadDuration( string_view name ) const
+    {
+        const SubLevel* const pSubLevel = findSubLevel( name );
+        return pSubLevel != nullptr ? pSubLevel->_loadDuration : optional<Duration>{};
+    }
+#endif
 
     void SceneSubLevelSubsystem::collectSubLevelNames( vector<string>& outListName ) const
     {

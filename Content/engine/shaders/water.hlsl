@@ -90,7 +90,7 @@ struct MaterialVaryings
     float3 _toView : TEXCOORD9;     // 표면에서 카메라 쪽(정규화 전)
     float4 _shading : TEXCOORD10;   // x = 거품, y = 파도 시간, z = 잔물결 세기, w = 깊이(m)
     float3 _skyColor : TEXCOORD11;
-    float3 _flow : TEXCOORD12;       // xy = 한 주기에 흐르는 거리(m), z = 파도 시간 / 흐름 주기
+    float4 _flow : TEXCOORD12;       // xy = 한 주기에 흐르는 거리(m), z = 파도 시간 / 흐름 주기, w = 옆 가장자리 흩어짐(0..1)
     float3 _waveNormal : TEXCOORD13; // 거스트너 파도의 노멀(정규화 전 — 메시 노멀이 아니다)
 };
 #include "material/material_functions.hlsli"
@@ -141,7 +141,8 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
     // 주기는 물 하나에 균일한 속력으로 정한다 — 픽셀마다의 흐름 크기로 정하면 시간 / 주기가 자리마다 벌어져 무늬가 찢어진다.
     const float flowSpeed = max( material._waveParams.y, length( material._waveParams.zw ) );
     const float flowCycle = kFlowCycleSeconds * kFlowReferenceSpeed / max( flowSpeed, kFlowReferenceSpeed );
-    varyings._flow        = float3( ( context._input._color.rg * material._waveParams.y + material._waveParams.zw ) * flowCycle, time / flowCycle );
+    varyings._flow        = float4( ( context._input._color.rg * material._waveParams.y + material._waveParams.zw ) * flowCycle, time / flowCycle,
+                                    saturate( context._input._color.b - 1.0f ) );
 
     // 카메라 쪽 방향: 이 정점의 화면 자리를 가까운 면과 먼 면으로 되돌려 그 차를 쓴다 — 원근 · 직교 모두 맞다. 화면 자리는 뼈대가 만든 최종 클립 위치다.
     const float2 ndc       = context._clipPosition.xy / max( context._clipPosition.w, 1e-5f );
@@ -372,6 +373,20 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     color = lerp( color, float3( 0.92f, 0.95f, 0.97f ), foam );
     alpha = max( alpha, foam );
 
+    // 폭포의 옆 가장자리는 흐르는 노이즈로 찢어 뒤가 비친다. 바깥일수록 남는 물이 적다.
+    float       cover      = 1.0f;
+    const float edgeAmount = context._user._flow.w;
+    SW_BRANCH if ( edgeAmount > 0.0f )
+    {
+        const float2            position = context._worldPosition.xz;
+        const float             time     = context._user._shading.y;
+        const float             amount   = 1.0f - 0.8f * edgeAmount;
+        const MaterialFlowPhase phase    = computeWaterFlowPhases( position, context._user._flow.z );
+        const float             coverA   = computeBrokenFoam( computeFlowedPosition( position, context._user._flow.xy, phase._phaseA ), time, amount );
+        const float             coverB   = computeBrokenFoam( computeFlowedPosition( position, context._user._flow.xy, phase._phaseB ), time, amount );
+        cover                            = lerp( coverA, coverB, phase._blend );
+    }
+
     // 굴절 · 화면 공간 두께 — 장면 색 사본이 걸린 파이프라인은 물 뒤의 장면을 파도 노멀로 비껴 읽어 물 색과 섞고, 그 픽셀을 불투명하게 덮는다(장면 색은 이미 이 섞기의 한 항이다).
     // 사본은 반투명 전체 앞에 떠 둔 것이라 물보다 먼저 그려진 다른 반투명은 이 픽셀에서 지워진다. 인덱스는 패스 상수라 분기가 고르다.
     SW_BRANCH if ( SceneRefraction::isAvailable() )
@@ -396,8 +411,12 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
             refractUv = saturate( screenUv + normal.xz * kRefractionStrength * saturate( thickness / kRefractionFullDepth ) );
         }
         const float3 refracted = SceneRefraction::sampleColor( refractUv, 0.0f );
-        color                  = lerp( refracted, color, alpha );
+        color                  = lerp( refracted, color, alpha * cover );
         alpha                  = 1.0f;
+    }
+    else
+    {
+        alpha *= cover;
     }
     // 마스크 볼륨(배 선체 안 등)이 물 표면을 끈 자리는 그리지 않는다(언리얼 Water Body Exclusion Volume · 유니티 HDRP Water Excluder 자리).
     // 버리지 않고 알파 0 의 검정을 낸다 — 블렌드가 뒤 장면을 그대로 두고, 이 뒤 storeSurface 의 미분 읽기가 버린 픽셀 없이 이웃과 맞는다(binding.hlsli 8-1 절).

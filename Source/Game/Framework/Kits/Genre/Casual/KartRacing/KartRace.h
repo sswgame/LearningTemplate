@@ -287,6 +287,7 @@ namespace sw
         uint8                    _bAI{ SW_FALSE };
         uint8                    _bFinished{ SW_FALSE };
         uint8                    _bWrongWay{ SW_FALSE };
+        uint8                    _bEliminated{ SW_FALSE }; ///< 탈락 경주 · 배틀에서 떨어졌다(`_bFinished` 도 켠다, 기록은 없다)
 
         /** @brief 러버밴딩 배율 `_speedScale` 을 기본 설정의 최고 속도에 걸어 모터에 넣습니다. */
         void applySpeedScale()
@@ -378,6 +379,13 @@ namespace sw
         void                          setRacerAI( int32 racer, const KartAIRules& settings );
         /** @brief 차를 출발 격자에 세우고 카운트다운을 시작합니다. 차가 없으면 아무것도 하지 않습니다. */
         void start();
+        /**
+         * @brief 탈락 경주(마리오 카트 월드 녹아웃 투어)를 켭니다. 선두 무리가 단계를 넘을 때마다 뒤의 @p countPerCut 대가 떨어지고 마지막 단계는 순위로 끝냅니다.
+         *        단계는 바퀴이고, 트랙이 `checkpointKnockout` 이면 체크포인트 사이 구간입니다.
+         * @details 출발 전(`Waiting` · `Warmup`)에만 바꾸고 아니면 false 입니다. 풍선 배틀에도 false 입니다. 0 은 끕니다. 남는 차는 한 대 아래로 줄지 않습니다.
+         */
+        [[nodiscard]] bool setKnockoutPerCut( int32 countPerCut );
+        int32              getEliminatedCount() const { return _eliminatedCount; }
 
         void setInput( int32 racer, const KartRacerInput& input );
         /** @brief 프레임 시간만큼 고정 걸음으로 진행하고, 진행한 걸음 수를 반환합니다. */
@@ -419,8 +427,8 @@ namespace sw
         int32   getRacerCount() const { return static_cast<int32>( _listRacer.size() ); }
         /** @brief 풍선 배틀이면 true 입니다(`KartRaceRules::_balloonCount`). */
         bool isBattle() const { return _settings._balloonCount > 0; }
-        /** @brief 순위가 확정된 차 수입니다(결승한 차와 시한에 끝낸 차). */
-        int32            getFinishedCount() const { return _finishedCount; }
+        /** @brief 순위가 확정된 차 수입니다(결승한 차, 시한에 끝낸 차, 탈락한 차). */
+        int32            getFinishedCount() const { return _finishedCount + _eliminatedCount; }
         const KartRacer* findRacer( int32 racer ) const;
         /** @brief 사람이 막기를 누른 채 뒤에 끌 수 있는 아이템(바나나 · 초록 껍질 · 빨간 껍질)을 들고 있으면 true 입니다. */
         bool isGuarding( const KartRacer& kart ) const;
@@ -451,7 +459,11 @@ namespace sw
         void updateProgress( int32 racer );
         void finishLap( int32 racer );
         void finishRacer( int32 racer );
-        /** @brief 풍선을 다 잃은 차를 남은 순위의 꼴찌로 빼냅니다(배틀). */
+        /** @brief 차가 마친 탈락 단계 수입니다(출발선을 넘기 전에는 0 보다 작다). */
+        int32 computeKnockoutStage( const KartRacer& kart ) const;
+        /** @brief 단계 @p completedStage 를 남을 차만큼 마쳤으면 뒤에 처진 차를 탈락시킵니다. */
+        void applyKnockout( int32 completedStage );
+        /** @brief 차를 남은 순위의 꼴찌로 빼냅니다(탈락 경주에서 처진 차 · 배틀에서 풍선을 다 잃은 차). */
         void    eliminateRacer( int32 racer );
         float32 computeProgress( const KartRacer& kart ) const;
         void    updateItemBoxes( StepSeconds step );
@@ -496,6 +508,12 @@ namespace sw
         KartStep _raceStep{}; ///< 출발 뒤 경기 중에 돈 걸음 수
         PROPERTY( RuntimeState, Min = 0 )
         int32 _finishedCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _eliminatedCount{ 0 }; ///< 탈락 순위는 꼴찌부터 채운다
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _knockoutPerCut{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _knockoutStage{ 0 }; ///< 탈락을 이미 정한 마지막 단계
         PROPERTY( RuntimeState, Min = 0 )
         optional<float32> _bestLapTime{}; ///< 아무도 바퀴를 마치지 않았으면 비어 있다
         PROPERTY( RuntimeState )

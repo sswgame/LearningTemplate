@@ -12,6 +12,8 @@ namespace sw
 {
     EconomyClient::EconomyClient()
         : _listBalance{}
+        , _listStash{}
+        , _stashSlotCount{ 0 }
         , _revision{ 0 }
     {
     }
@@ -19,6 +21,32 @@ namespace sw
     void EconomyClient::onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body )
     {
         applyBalances( body._listBalance, EconomyBalanceUpdate::Changed );
+    }
+
+    void EconomyClient::onClientAccountChanged( OnlineServiceClient& /*client*/ )
+    {
+        _listBalance.clear();
+        _listStash.clear();
+        _stashSlotCount = 0;
+        ++_revision;
+    }
+
+    int64 EconomyClient::getStashAmount( string_view assetID ) const
+    {
+        const LedgerBalance* pBalance = VectorUtil::findIf( _listStash, [assetID]( const LedgerBalance& balance )
+        { return balance._assetID.getText() == assetID; } );
+        return pBalance != nullptr ? pBalance->_amount : 0;
+    }
+
+    void EconomyClient::applyStash( const EconomyStashReply& reply )
+    {
+        if ( reply._result == EconomyResult::Ok )
+        {
+            _listStash      = reply._listStash;
+            _stashSlotCount = reply._slotCount;
+            ++_revision;
+        }
+        applyChangedBalances( reply._listBalance );
     }
 
     void EconomyClient::applyBalances( const vector<LedgerBalance>& listBalance, EconomyBalanceUpdate update )

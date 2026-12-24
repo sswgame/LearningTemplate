@@ -10,8 +10,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Gameplay/Match/CapturePointComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/ObjectiveRules.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TagProximity.h"
 
 namespace sw
 {
@@ -66,8 +66,10 @@ namespace sw
 
     void PayloadComponent::advance( GameObjectManager& manager )
     {
-        _pusherCount  = CapturePointComponent::countPresent( manager, _pusherTags, getOwner(), _radius, _listTagged );
-        _blockerCount = CapturePointComponent::countPresent( manager, _blockerTags, getOwner(), _radius, _listTagged );
+        TagProximity::collectWithin( manager, _pusherTags, getOwner(), _radius, _listTagged );
+        _pusherCount = static_cast<int32>( _listTagged.size() );
+        TagProximity::collectWithin( manager, _blockerTags, getOwner(), _radius, _listTagged );
+        _blockerCount = static_cast<int32>( _listTagged.size() );
 
         const float32 length  = computePathLength( _listPathPoint );
         const float32 seconds = kTickInterval.toSecondsFloat32();

@@ -60,6 +60,8 @@ namespace sw
         // ---- 명령(게임 스레드) ----
         /** @brief 사람 @p player(0 부터, 차 번호와 같다)의 이번 프레임 입력입니다(눌림은 다음 고정 걸음까지 남는다 — `KartRace::setInput`). 그 사람이 몰지 않거나 입력을 받지 않는 때면 false 입니다. */
         [[nodiscard]] bool submitDriverInput( int32 player, const KartRacerInput& input );
+        /** @brief 이 판을 탈락 경주로 바꿉니다(`KartRace::setKnockoutPerCut`). 출발 뒤이거나 배틀이면 false 입니다. */
+        [[nodiscard]] bool chooseKnockout();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 사람 수입니다(화면 분할이면 2). */
@@ -103,6 +105,8 @@ namespace sw
         int32 getUnderwaterCount() const { return countByZone( KartZoneKind::Water ); }
         FUNCTION( Watch = "KartRacing.BalloonLostCount", Tooltip = "Balloons popped so far in a battle" )
         int32 getBalloonLostCount() const;
+        FUNCTION( Watch = "KartRacing.EliminatedCount", Tooltip = "Karts knocked out of a knockout race or a battle" )
+        int32 getEliminatedCount() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -155,6 +159,8 @@ namespace sw
         int32 _botCount{ 3 };
         PROPERTY( Category = "Race", DisplayName = "Local Players", Tooltip = "Karts 0 to this minus one are driven by local players; the rest by the AI", Min = 1, Max = 2 )
         int32 _playerCount{ 1 };
+        PROPERTY( Category = "Race", DisplayName = "Knockout Count", Tooltip = "Karts dropped at each cut of a knockout race", Min = 1, Max = 7 )
+        int32 _knockoutCount{ 1 };
         PROPERTY( Required, Category = "Race", DisplayName = "Race", Tooltip = "Rules of the race and the karts the AI drives; every value is required" )
         KartRaceRules _raceSettings{};
         PROPERTY( Category = "Race", DisplayName = "First Reward", Tooltip = "Money for first place", Min = 0 )

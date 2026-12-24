@@ -30,6 +30,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySaveState.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
+#include "Game/Framework/Runtime/Gameplay/AutoHunt/AutoHuntComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CompanionAIControllerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 
@@ -262,7 +263,13 @@ namespace sw
     {
         // 빙의는 틱이 끝난 뒤에 한다. 자동 플레이 스위치와 플레이어 폰을 쥔 조종자가 어긋나면 플러시를 잡는다.
         const GameObjectManager* const pManager = findManager();
-        return _listPendingUnit.empty() == false || ( pManager != nullptr && _autoPlay.isStale( *pManager, findPlayerPawn(), isAutoPlayOn() ) );
+        return _listPendingUnit.empty() == false || ( pManager != nullptr && _autoPlay.isStale( *pManager, findPlayerPawn(), isAIDriving() ) );
+    }
+
+    bool ArenaGameModeComponent::isAIDriving() const
+    {
+        const AutoHuntComponent* const pHunt = getOwner().getComponent<AutoHuntComponent>();
+        return isAutoPlayOn() || ( pHunt != nullptr && pHunt->isOn() );
     }
 
     void ArenaGameModeComponent::onViewsDespawned()
@@ -462,8 +469,8 @@ namespace sw
         }
         _listPendingUnit.clear();
         PawnComponent* const pPawn = findOn<PawnComponent>( _playerObject );
-        if ( _autoPlay.isStale( manager, pPawn, isAutoPlayOn() ) )
-            (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), spawnAutoBattle );
+        if ( _autoPlay.isStale( manager, pPawn, isAIDriving() ) )
+            (void)_autoPlay.sync( manager, *pPawn, isAIDriving(), spawnAutoBattle );
     }
 
     void ArenaGameModeComponent::spawnRestoredUnit( GameObjectManager& manager, const RestoredUnit& restored )
@@ -789,6 +796,10 @@ namespace sw
                 {
                     ++_killCount;
                     getSoundQueue().queueEvent( _enemyFellSound );
+                    // 함께 싸운 웨이브 하나가 함께 지낸 하루다(하루 횟수는 데이터의 `together perDay`). 이 그룹에서는 디렉터만 돌아 바로 쓴다.
+                    PartyComponent* const pParty = findOnPlayerState<PartyComponent>();
+                    if ( pParty != nullptr )
+                        pParty->shareDay( static_cast<int32>( _wave ) );
                 }
             }
             if ( unit._death.has_value() )

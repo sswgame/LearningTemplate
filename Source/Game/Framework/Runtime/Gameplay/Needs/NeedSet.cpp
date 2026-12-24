@@ -113,7 +113,10 @@ namespace sw
             float32       loss       = baseRate < 0.0f ? -baseRate : 0.0f;
             for ( const NeedStressDef& stress : pDef->_listStress )
             {
-                loss += stress._rate * environment.get( stress._input );
+                float32 input = environment.get( stress._input );
+                if ( stress._reducedBy.empty() == false )
+                    input = MathUtil::max( 0.0f, input - environment.get( stress._reducedBy ) );
+                loss += stress._rate * input;
             }
             loss *= elapsed;
             if ( loss > 0.0f )

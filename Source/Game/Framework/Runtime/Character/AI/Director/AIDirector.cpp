@@ -227,12 +227,19 @@ namespace sw
     {
         if ( _pSpawnTable == nullptr )
             return;
+        _spawnDirector.setBudgetScale( getSpawnScale() );
+        (void)_spawnDirector.update( deltaTime );
+        pollSpawnEvents();
+    }
+
+    float32 AIDirector::getSpawnScale() const
+    {
+        if ( _pProfile == nullptr || _phaseIndex < 0 )
+            return 0.0f;
         const AIDirectorPhaseDef& phase = _pProfile->getPhases()[static_cast<size_t>( _phaseIndex )];
         // 단계 곡선이 없으면 단계의 배율만 쓴다(`AIDirectorPhaseDef::_spawnCurve` 의 계약 — 곡선은 배율에 곱하는 선택 항이다).
         const optional<float32> curveScale = phase._spawnCurve.evaluate( _phaseTime );
-        _spawnDirector.setBudgetScale( curveScale.has_value() ? phase._spawnScale * *curveScale : phase._spawnScale );
-        (void)_spawnDirector.update( deltaTime );
-        pollSpawnEvents();
+        return curveScale.has_value() ? phase._spawnScale * *curveScale : phase._spawnScale;
     }
 
     bool AIDirector::notifyDespawned( uint32 spawnID )

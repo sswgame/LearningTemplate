@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 진열대 상점 시연(maps/commerce_demo). 네 가지 가운데 셋을 날마다 바꿔 진열한다(첫날은 망토가 없고 다음 날은 투구가 없다). 투구는 돈 대신 포션 하나로 바꾼다. -->
 <ShopCatalog>
-  <Shop id="shelf" currency="Gold" buybackLimit="0" restockDays="1" rotationSize="3" rotationDays="1">
+  <!-- 되파는 배율 0.3: 호감 할인(0.5)과 길드 3등급 할인(0.7)이 겹친 값(0.35)보다 낮아야 길드 할인이 거절되지 않는다 -->
+  <Shop id="shelf" currency="Gold" buybackLimit="0" restockDays="1" rotationSize="3" rotationDays="1" sellMultiplier="0.3">
+    <!-- 점원과 친해지면(Regular) 반값이다 -->
+    <Discount requires="reputationTier(npc.merchant) >= 1" multiplier="0.5"/>
     <Stock item="potion_health" price="20" count="3" restock="3"/>
     <Stock item="boots_low" price="30" count="1"/>
     <Stock item="cape_rogue" price="10" count="1"/>

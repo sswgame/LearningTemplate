@@ -176,4 +176,25 @@ SW_TEST_CASE( PartyComponentTest, RecruitQuestAndSharedDays )
     SW_EXPECT_EQUAL( 4, pReputation->requireReputation().getValue( hashed_string( "a" ) ) );
 }
 
+/** @brief [PartyComponentTest] 협동 기술 조건은 호감 단계가 오를 때 참이 된다 */
+SW_TEST_CASE( PartyComponentTest, CoopSkillOpensAtTier )
+{
+    ReputationCatalog friendship;
+    SW_REQUIRE_TRUE( friendship.loadFromDetachedText( R"(<ReputationCatalog><Faction id="a"><Tier name="Stranger" min="0"/><Tier name="Sworn" min="10"/></Faction></ReputationCatalog>)",
+                                                      "PartyCoopTest" ) );
+    GameObjectManager manager;
+    PartyComponent*   pParty = manager.createGameObject( hashed_string( "Party" ) )->addComponent<PartyComponent>();
+    PartyMemberDef    def    = Util::makeDef( "a", PartyMemberKind::Companion );
+    def._coopWhen            = "reputationTier(a) >= 1";
+    test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, Util::kDefinitionField ).push_back( def );
+    ReputationComponent* pReputation = pParty->getOwner().addComponent<ReputationComponent>();
+    manager.beginPlay();
+    (void)pReputation->initialize( friendship );
+
+    SW_EXPECT_FALSE( pParty->isCoopReady( hashed_string( "a" ) ) );
+    (void)pReputation->requireReputation().changeValue( hashed_string( "a" ), 10 );
+    SW_EXPECT_TRUE( pParty->isCoopReady( hashed_string( "a" ) ) );
+    SW_EXPECT_FALSE( pParty->isCoopReady( hashed_string( "nobody" ) ) );
+}
+
 SW_TEST_FILE_END()

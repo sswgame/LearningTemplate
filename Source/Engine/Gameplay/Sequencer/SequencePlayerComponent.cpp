@@ -109,6 +109,7 @@ namespace sw
             entryIO.value( entry._sourceIndex );
             SW_STATE_BITFLAG( entryIO, entry._bFromTrack );
             SW_STATE_BITFLAG( entryIO, entry._bActive );
+            SW_STATE_BITFLAG( entryIO, entry._bUnset );
         } );
         io.value( _player );
         if ( io.isWriting() || io.isOk() == false )

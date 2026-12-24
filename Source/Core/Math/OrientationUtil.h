@@ -39,6 +39,9 @@ namespace sw
         /** @brief 방향 @p direction 의 요(라디안)입니다. 요 규칙 `atan2( x, z )`(+Z 가 0, +X 가 +π/2)은 이 한 곳에 둔다. 길이는 상관없고 XZ 성분이 0 이면 0 입니다. */
         [[nodiscard]] static float32 computeYaw( const float3& direction ) { return MathUtil::atan2( direction._x, direction._z ); }
 
+        /** @brief 방향 @p direction 의 피치(라디안, 위가 +)입니다. 길이는 상관없습니다. */
+        [[nodiscard]] static float32 computePitch( const float3& direction ) { return MathUtil::atan2( direction._y, MathUtil::sqrt( direction._x * direction._x + direction._z * direction._z ) ); }
+
         /** @brief 회전이 +Z 를 돌린 방향의 요(라디안)입니다. */
         [[nodiscard]] static float32 computeYawFromRotation( const quaternion& rotation ) { return computeYaw( rotation.getForwardVector() ); }
 
