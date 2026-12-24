@@ -25,5 +25,11 @@
 	<WaitUntil watch="Mark.Count" target="Player" equals="0" timeoutFrames="200"/>
 	<DevCommand line="exec Player markAhead Item"/>
 	<Expect watch="Mark.Kinds" target="Player" is="Item"/>
+
+	<!-- ⑸ 적 태그는 대상을 따라간다(여기서는 옮길 수 있는 Player 자신). -->
+	<AdvanceSimulation frames="20"/>
+	<DevCommand line="exec Player markObject Player"/>
+	<DevCommand line="object.place Player 3 1 0"/>
+	<WaitUntil watch="Mark.NewestX" target="Player" atLeast="2.5" timeoutFrames="30"/>
 	<Pass/>
 </Scenario>
