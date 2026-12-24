@@ -85,6 +85,7 @@
 							<item>Survival.Focus</item>
 							<item>Survival.Part</item>
 							<item>Survival.Phone</item>
+							<item>Survival.Radio</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
@@ -106,6 +107,13 @@
 					<SkillTreeComponent _localID="8802144070180031203" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _openButton="Survival.Perks" />
 					<PowerArmorComponent _localID="8802144070180031301" _wearButton="Survival.Suit" _suitItem="power_suit" _coreItem="power_core" />
 					<BodyPartAimComponent _localID="8802144070180031401" _focusButton="Survival.Focus" _partButton="Survival.Part" />
+					<AudioEmitterComponent _localID="8802144070180031601" _bOcclusion="false" />
+					<RadioComponent _localID="8802144070180031602" _dialButton="Survival.Radio">
+						<_listStation>
+							<item>Radio.Static</item>
+							<item>Radio.Beacon</item>
+						</_listStation>
+					</RadioComponent>
 					<PhoneComponent _localID="8802144070180031501" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _openButton="Survival.Phone">
 						<_listContact>
 							<PhoneContact _name="Dispatch" _actions="tutorial.hint(text=&quot;Dispatch: stay inside until the power is back.&quot;)" />

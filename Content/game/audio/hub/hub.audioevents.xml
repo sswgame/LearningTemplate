@@ -83,6 +83,16 @@
 				</AudioParameterMapping>
 			</_listParameterMap>
 		</AudioEventDef>
+		<AudioEventDef _name="Radio.Static" _bus="sfx" _priority="45" _fadeIn="0.2" _fadeOut="0.2" _maxInstances="1" _steal="Oldest" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:e77352058942432cb609fe6a01ceef96" />
+			</_listClip>
+		</AudioEventDef>
+		<AudioEventDef _name="Radio.Beacon" _bus="sfx" _priority="45" _fadeIn="0.2" _fadeOut="0.2" _maxInstances="1" _steal="Oldest" _loopMode="Loop">
+			<_listClip>
+				<AudioClipEntry _path="guid:0cec7bdb18e844138ed83f6725b7d035" />
+			</_listClip>
+		</AudioEventDef>
 		<AudioEventDef _name="CinematicCue" _bus="sfx" _priority="60" _cooldown="0" _maxInstances="1" _steal="Oldest">
 			<_listClip>
 				<AudioClipEntry _path="guid:a9cdbbc0d90e08595a54f70a3313eefe" />

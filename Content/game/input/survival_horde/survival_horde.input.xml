@@ -38,6 +38,10 @@
 		<bind source="Key" code="O"/>
 		<bind source="Gamepad" code="DPadRight"/>
 	</action>
+	<action name="Survival.Radio" layer="SurvivalHorde" trigger="Pressed">
+		<bind source="Key" code="T"/>
+		<bind source="Gamepad" code="DPadLeft"/>
+	</action>
 	<action name="Survival.Part" layer="SurvivalHorde" trigger="Pressed">
 		<bind source="Key" code="R"/>
 		<bind source="Gamepad" code="DPadUp"/>
