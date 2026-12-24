@@ -19,12 +19,17 @@ SW_TEST_CASE( ShooterXrayTest, OnlyAimedLongSoloKillsReplayAtOnce )
     SW_EXPECT_FALSE( ShooterPlayerComponent::isKillcamWorthy( true, 1.0f, 5.0f, 12.0f ) );   // 가까운 난전
 }
 
-/** @brief [ShooterXrayTest] 탄이 지난 자리 가까운 뼈만 부서지고, 기록한 뼈대는 월드 원점과 함께 옮겨진다 */
-SW_TEST_CASE( ShooterXrayTest, BonesNearTheHitBreakAndFollowTheOrigin )
+/** @brief [ShooterXrayTest] 탄이 지난 길 가까운 뼈만 부서지고, 기록한 뼈대는 월드 원점과 함께 옮겨진다 */
+SW_TEST_CASE( ShooterXrayTest, BonesNearTheBulletPathBreakAndFollowTheOrigin )
 {
     const float3 hit{ 0.0f, 1.5f, 10.0f };
-    SW_EXPECT_TRUE( ShooterXrayComponent::isBroken( hit, float3{ 0.0f, 1.0f, 10.0f }, float3{ 0.0f, 2.0f, 10.0f }, 0.1f ) );
-    SW_EXPECT_FALSE( ShooterXrayComponent::isBroken( hit, float3{ 0.5f, 1.0f, 10.0f }, float3{ 0.5f, 2.0f, 10.0f }, 0.1f ) );
+    const float3 exit{ 0.0f, 1.5f, 11.5f };
+    SW_EXPECT_TRUE( ShooterXrayComponent::isBroken( hit, exit, float3{ 0.0f, 1.0f, 10.0f }, float3{ 0.0f, 2.0f, 10.0f }, 0.1f ) );
+    SW_EXPECT_FALSE( ShooterXrayComponent::isBroken( hit, exit, float3{ 0.5f, 1.0f, 10.0f }, float3{ 0.5f, 2.0f, 10.0f }, 0.1f ) );
+    // 겉면에서 0.6 m 안쪽의 뼈(큰 몸의 몸통 뼈)도 탄이 지나면 부서진다. 탄이 닿기 전 · 지난 길 너머는 아니다
+    SW_EXPECT_TRUE( ShooterXrayComponent::isBroken( hit, exit, float3{ 0.0f, 1.0f, 10.6f }, float3{ 0.0f, 2.0f, 10.6f }, 0.1f ) );
+    SW_EXPECT_FALSE( ShooterXrayComponent::isBroken( hit, exit, float3{ 0.0f, 1.0f, 9.4f }, float3{ 0.0f, 2.0f, 9.4f }, 0.1f ) );
+    SW_EXPECT_FALSE( ShooterXrayComponent::isBroken( hit, exit, float3{ 0.0f, 1.0f, 12.0f }, float3{ 0.0f, 2.0f, 12.0f }, 0.1f ) );
 
     KillcamShot shot;
     shot.begin( float3{}, float3{ 0.0f, 0.0f, 1.0f }, 0.0 );

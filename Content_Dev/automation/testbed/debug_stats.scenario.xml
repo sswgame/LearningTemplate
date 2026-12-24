@@ -39,7 +39,6 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains=" draws, " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[renderstats] mesh " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[renderstats] material " atLeast="1"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[renderstats] break " atLeast="1"/>
 	<DevCommand line="hud.print tickcost"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[tickcost] tick " atLeast="1"/>
 	<DevCommand line="profile.trace off"/>
@@ -108,8 +107,11 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[tickcost] destroyed last frame: " atLeast="1"/>
 	<DevCommand line="profile.trace off"/>
 	<!-- 렌더 통계는 원한 뒤의 프레임부터 찬다 — 첫 `world` 출력 앞에서 원해 둔다 -->
+	<!-- 묶음이 끊긴 까닭은 배치가 둘 이상이어야 생긴다. 처음 무대는 메시 · 머티리얼이 하나라 배치가 하나여서 하위 레벨(Shop · Body)을 더한 뒤에 본다 -->
 	<DevCommand line="hud.print renderstats"/>
 	<AdvanceSimulation frames="5"/> <!-- 통계를 원한 뒤의 프레임이 내용 -->
+	<DevCommand line="hud.print renderstats"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[renderstats] break " atLeast="1"/>
 	<DevCommand line="hud.print world"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] shadow views: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] shadow views: 0" count="0"/>

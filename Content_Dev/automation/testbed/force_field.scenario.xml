@@ -29,6 +29,8 @@
 
 	<!-- ③ 회오리 -->
 	<WaitUntil watch="Object.Z" target="Tornado" atLeast="0.5" timeout="6"/>
+	<!-- 처음 놓인 상자는 ①② 를 보는 동안 회오리에 들렸다가 접선 방향으로 밖에 던져진다. 회오리 경로(x 10, z 0..2) 안에 다시 놓고 들리는지 본다. -->
+	<DevCommand line="object.place TornadoCrate 10 0.3 1"/>
 	<WaitUntil watch="Object.Y" target="TornadoCrate" atLeast="1.2" timeout="6"/>
 	<WaitUntil watch="Cloth.HorizontalOffset" target="FieldFlag" atLeast="0.2" timeout="6"/>
 	<Screenshot file="forcefield_clear.ppm"/>
