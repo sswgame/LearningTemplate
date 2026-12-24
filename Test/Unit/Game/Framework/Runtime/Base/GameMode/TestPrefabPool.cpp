@@ -26,7 +26,7 @@
 
 SW_TEST_FILE_BEGIN( TestPrefabPool )
 
-// PrefabPoolTest — 재사용 · 상한 · 미리 만들기 · 다시 내주기 · 조건 돌려받기 · 모두 지우기 · 풀 계약(되돌리기). 인스턴스는 프리팹 대신 코드로 만든 오브젝트다(nogpu, 에셋 없음).
+// PrefabPoolTest — 재사용 · 상한 · 미리 만들기 · 다시 내주기 · 조건 돌려받기 · 모두 지우기 · 풀 계약(되돌리기). 인스턴스는 대개 프리팹 대신 코드로 만든 오브젝트다(nogpu). 표시 검사 둘만 프리팹 파일을 읽는다.
 
 using namespace sw;
 
@@ -293,9 +293,11 @@ SW_TEST_CASE( PrefabPoolTest, EveryComponentOfAPooledContentPrefabCanReset )
     }
     SW_REQUIRE_TRUE( listPooled.empty() == false );
 
-    for ( const string& assetID : listPooled )
+    // 중첩 인스턴스의 원본은 표시가 없어도 풀이 계층째 되돌리므로 검사 목록에 뒤이어 더한다(도는 중에 늘어 색인으로 돈다).
+    for ( size_t index = 0; index < listPooled.size(); ++index )
     {
-        PrefabAsset prefab;
+        const string assetID = listPooled[index];
+        PrefabAsset  prefab;
         SW_REQUIRE_TRUE( prefab.loadFromSourceFile( AssetID{ assetID } ) );
         GameObjectManager manager( GameObjectManager::TransientTag{} ); // 컴포넌트만 짓는다(훅 · 에셋 해석 없음)
         PrefabPool        pool{ assetID, 1, SpawnLifetime::Persistent };
@@ -306,6 +308,11 @@ SW_TEST_CASE( PrefabPoolTest, EveryComponentOfAPooledContentPrefabCanReset )
         } ) );
         // 빠진 형식은 `PrefabPool.ComponentNotPoolable` 로그가 프리팹 · 컴포넌트 이름을 적는다
         SW_EXPECT_EQUAL( 1u, pool.prewarm( manager, 1, "Pooled" ) );
+        for ( const PrefabInstanceNode& node : prefab.getNestedInstances() )
+        {
+            if ( node._prefabPath.empty() == false )
+                listPooled.push_back( node._prefabPath );
+        }
     }
 }
 
