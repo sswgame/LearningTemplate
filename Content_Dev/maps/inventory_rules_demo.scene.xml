@@ -54,7 +54,15 @@
 							</SkillMacro>
 						</_listDefault>
 					</SkillMacroComponent>
-					<RadialWheelComponent _localID="7310146000000000003" _wheelDocument="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" />
+					<RadialWheelComponent _localID="7310146000000000003" _wheelDocument="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" _wheelButton="QuickSlot.Wheel" _pageAnalog="QuickSlot.Page" />
+					<PawnComponent _localID="7310146000000000005" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="Player0">
+						<_listButton>
+							<item>QuickSlot.Wheel</item>
+						</_listButton>
+						<_listAnalog>
+							<item>QuickSlot.Page</item>
+						</_listAnalog>
+					</PawnComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

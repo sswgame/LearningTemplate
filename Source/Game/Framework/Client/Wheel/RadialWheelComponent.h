@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Delegate/WeakRef.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -19,7 +18,7 @@ namespace sw
 {
     /**
      * @class RadialWheelComponent
-     * @brief 같은 오브젝트의 `QuickSlotComponent` 지금 쪽 8 칸을 휠로 보이고, 고른 칸을 씁니다.
+     * @brief 같은 오브젝트의 `QuickSlotComponent` 지금 쪽 8 칸을 휠로 보이고, 고른 칸을 씁니다. 폰 아날로그(마우스 휠)로 쪽을 넘깁니다.
      */
     REFLECT( Category = "UI", DisplayName = "Radial Wheel", Tooltip = "Opens the quick slot wheel of the character on this object" )
     class SW_GAME_API RadialWheelComponent : public Component
@@ -40,19 +39,18 @@ namespace sw
         /** @brief 열린 휠의 칸 @p index 를 고릅니다(휠 화면이 부른다). */
         void selectWheel( int32 index );
 
-        /** @brief 화면이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
-        WeakRefSource& getWeakRefSource() { return _weakRefSource; }
-
     private:
         PROPERTY( Category = "UI", DisplayName = "Wheel Document" )
         AssetRef<UIDocumentAsset> _wheelDocument{};
         PROPERTY( Category = "Input", DisplayName = "Wheel Button", Tooltip = "Pawn button that opens the quick slot wheel (empty: none)" )
         hashed_string _wheelButton{};
+        PROPERTY( Category = "Input", DisplayName = "Page Analog", Tooltip = "Pawn analog that cycles the quick slot page (empty: none)" )
+        hashed_string _pageAnalog{};
         PROPERTY( Transient )
         UIOwnedScreen _screen;
         PROPERTY( Transient )
         optional<int32> _wheelIndex;
         PROPERTY( Transient )
-        WeakRefSource _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫힌다
+        optional<int32> _pageIndex;
     };
 } // namespace sw

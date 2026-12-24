@@ -19,7 +19,7 @@ namespace sw
         : Component{ owner }
         , _screen{}
         , _wheelIndex{}
-        , _weakRefSource{}
+        , _pageIndex{}
     {
         setCanEverTick( true );
     }
@@ -31,7 +31,10 @@ namespace sw
         Component::onBeginPlay();
         if ( _wheelButton.empty() == false )
             _wheelIndex = PawnComponent::findOwnerButton( *this, _wheelButton );
-        setCanEverTick( _wheelIndex.has_value() );
+        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
+        if ( _pageAnalog.empty() == false && pPawn != nullptr )
+            _pageIndex = pPawn->findAnalog( _pageAnalog );
+        setCanEverTick( _wheelIndex.has_value() || _pageIndex.has_value() );
     }
 
     void RadialWheelComponent::onEndPlay()
@@ -44,8 +47,15 @@ namespace sw
     {
         Component::onTick( context );
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn != nullptr && pPawn->wasButtonTriggered( _wheelIndex ) )
+        if ( pPawn == nullptr )
+            return;
+        if ( pPawn->wasButtonTriggered( _wheelIndex ) )
             (void)openQuickWheel();
+        const float32             scroll     = _pageIndex.has_value() ? pPawn->getIntent()._arrAnalog[*_pageIndex] : 0.0f;
+        QuickSlotComponent* const pQuickSlot = getOwner().getComponent<QuickSlotComponent>();
+        // 휠을 위로 굴리면 앞 쪽이다(복셀 핫바의 휠 방향과 같다).
+        if ( scroll != 0.0f && pQuickSlot != nullptr )
+            pQuickSlot->cyclePage( scroll > 0.0f ? -1 : 1 );
     }
 
     bool RadialWheelComponent::openQuickWheel()
@@ -61,7 +71,10 @@ namespace sw
             const QuickSlotEntry entry = pQuickSlot->getBar().getEntry( pQuickSlot->getBar().toSlotIndex( local ) );
             listLabel.push_back( entry.isEmpty() ? string( "-" ) : string( entry._id.c_str() ) );
         }
-        _screen = UIOwnedScreen( *pUI, RadialMenuScreen::open( *pUI, _wheelDocument.path(), *this, listLabel ) );
+        // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
+        const RadialMenuScreen::SelectDelegate onSelect = SW_DELEGATE_METHOD( RadialMenuScreen::SelectDelegate, &RadialWheelComponent::selectWheel, this );
+
+        _screen = UIOwnedScreen( *pUI, RadialMenuScreen::open( *pUI, _wheelDocument.path(), listLabel, onSelect ) );
         return _screen.isHeld();
     }
 
