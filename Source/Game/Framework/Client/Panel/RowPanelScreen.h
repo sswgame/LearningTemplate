@@ -41,14 +41,19 @@ namespace sw
         using RowSource = Delegate<void( vector<PanelRow>& )>;
         /** @brief 누른 줄의 번호(줄 목록의 자리)를 받습니다. */
         using RowAction = Delegate<void( int32 )>;
+        /** @brief 줄의 원천이 바뀔 때마다 달라지는 수입니다. */
+        using RowRevision = Delegate<uint64()>;
 
         RowPanelScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~RowPanelScreen() override;
 
         /** @brief 문서 @p documentPath 로 화면을 엽니다. 열지 못하면 무효 핸들입니다. 두 함수의 주인은 화면보다 오래 살아야 합니다. */
         static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const RowSource& source, const RowAction& action );
+        /** @brief 줄이 누름 밖에서도 바뀌는 화면(비동기 답)입니다. @p revision 이 달라지면 다시 그립니다. */
+        static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const RowSource& source, const RowAction& action, const RowRevision& revision );
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
+        void onTick( float32 deltaSeconds ) override;
 
     private:
         [[nodiscard]] bool buildList();
@@ -57,6 +62,8 @@ namespace sw
     private:
         RowSource        _source;
         RowAction        _action;
+        RowRevision      _revision;
         vector<PanelRow> _listRow;
+        uint64           _shownRevision; ///< 마지막으로 그린 때의 `_revision`
     };
 } // namespace sw

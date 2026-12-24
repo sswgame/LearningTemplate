@@ -63,14 +63,6 @@ namespace sw
                     SW_LOG_WARNING_ID( "Hub.OnlineServiceStatusFailed", "[Hub] online service status failed (error %#)", result._errorCode );
                 }
             }
-
-            static void onMailList( const OnlineResult<MailboxListReply>& result )
-            {
-                if ( result.isOk() )
-                    SW_LOG_INFO_ID( "Hub.OnlineMailList", "[Hub] online mail list: %# mails", result._reply._listMail.size() );
-                else
-                    SW_LOG_WARNING_ID( "Hub.OnlineMailListFailed", "[Hub] online mail list failed (error %#)", result._errorCode );
-            }
         };
     } // namespace
 } // namespace sw
@@ -106,6 +98,7 @@ namespace sw
         , _parcelRefusedCount{ 0 }
         , _stashDoneCount{ 0 }
         , _stashRefusedCount{ 0 }
+        , _mailListCount{ 0 }
         , _matchState{ HubMatchState::None }
         , _lastTradeRefusal{ TradeResult::Ok }
         , _bHubTicket{ SW_FALSE }
@@ -662,7 +655,23 @@ namespace sw
 
     void HubOnlineFlow::requestMailList( OnlineSessionSubsystem& session )
     {
-        (void)session.get<MailboxClient>().call<MailboxMethod::List>( MailboxListRequest{}, SW_DELEGATE_FUNCTION( OnlineReplyDelegate<MailboxMethod::List>, &HubOnlineFlowInternal::onMailList ) );
+        (void)session.get<MailboxClient>().call<MailboxMethod::List>( MailboxListRequest{}, SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::List>, &HubOnlineFlow::onMailList, this ) );
+    }
+
+    void HubOnlineFlow::onMailList( const OnlineResult<MailboxListReply>& result )
+    {
+        ++_mailListCount;
+        if ( result.isOk() )
+            SW_LOG_INFO_ID( "Hub.OnlineMailList", "[Hub] online mail list: %# mails", result._reply._listMail.size() );
+        else
+            SW_LOG_WARNING_ID( "Hub.OnlineMailListFailed", "[Hub] online mail list failed (error %#)", result._errorCode );
+    }
+
+    uint64 HubOnlineFlow::computeReplyRevision() const
+    {
+        const int32 parcel = _parcelSentCount + _parcelClaimedCount + _parcelReturnedCount + _parcelRefusedCount;
+        const int32 other  = _stashDoneCount + _stashRefusedCount + _mailListCount;
+        return static_cast<uint64>( parcel ) + static_cast<uint64>( other );
     }
 
     void HubOnlineFlow::requestClaimAll( OnlineSessionSubsystem& session )
@@ -730,7 +739,12 @@ namespace sw
         const MailView* const pParcel = findCachedParcel( session );
         if ( pParcel == nullptr )
             return;
-        (void)session.get<MailboxClient>().call<MailboxMethod::Claim>( MailboxMailRequest{ pParcel->_mailKey, pParcel->_kind },
+        requestClaimParcel( session, pParcel->_mailKey, pParcel->_kind );
+    }
+
+    void HubOnlineFlow::requestClaimParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind )
+    {
+        (void)session.get<MailboxClient>().call<MailboxMethod::Claim>( MailboxMailRequest{ mailKey, kind },
                                                                        SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::Claim>, &HubOnlineFlow::onParcelClaimed, this ) );
     }
 
@@ -750,7 +764,12 @@ namespace sw
         const MailView* const pParcel = findCachedParcel( session );
         if ( pParcel == nullptr )
             return;
-        (void)session.get<MailboxClient>().call<MailboxMethod::ReturnParcel>( MailboxMailRequest{ pParcel->_mailKey, pParcel->_kind },
+        requestReturnParcel( session, pParcel->_mailKey, pParcel->_kind );
+    }
+
+    void HubOnlineFlow::requestReturnParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind )
+    {
+        (void)session.get<MailboxClient>().call<MailboxMethod::ReturnParcel>( MailboxMailRequest{ mailKey, kind },
                                                                               SW_DELEGATE_METHOD( OnlineReplyDelegate<MailboxMethod::ReturnParcel>, &HubOnlineFlow::onParcelReturned, this ) );
     }
 
@@ -759,6 +778,9 @@ namespace sw
         if ( result.isOk() && result._reply._result == MailboxResult::Ok )
         {
             ++_parcelReturnedCount;
+            // 반송은 클라이언트 목록 캐시를 고치지 않는다 — 다시 읽어 화면에서 뺀다
+            if ( OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>() )
+                requestMailList( *pSession );
             return;
         }
         ++_parcelRefusedCount;

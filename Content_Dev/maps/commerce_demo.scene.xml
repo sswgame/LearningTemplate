@@ -126,5 +126,27 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="33" name="OnlinePost">
+			<GameObject _schemaVersion="0" _name="OnlinePost" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-6,0.6,1.0" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<InteractableComponent _localID="10644522701805113603" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<HubOnlineCounterComponent _localID="9136475520817364033" _componentName="HubOnlineCounterComponent" _bActive="true" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _kind="Post" _amount="10">
+						<_listRecipient>
+							<item>hub_dev2</item>
+						</_listRecipient>
+					</HubOnlineCounterComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="34" name="OnlineStash">
+			<GameObject _schemaVersion="0" _name="OnlineStash" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-7,0.6,1.0" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<InteractableComponent _localID="10644522701805113604" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<HubOnlineCounterComponent _localID="9136475520817364034" _componentName="HubOnlineCounterComponent" _bActive="true" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _kind="Stash" _amount="10" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

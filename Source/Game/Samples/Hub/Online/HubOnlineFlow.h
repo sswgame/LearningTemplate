@@ -97,10 +97,16 @@ namespace sw
         /** @brief 첫 우편 목록의 첫 소포를 받습니다(모두 받기가 건너뛰는 착불 소포는 이 길이다). 소포가 없으면 거절로 센다. */
         void requestClaimParcel( OnlineSessionSubsystem& session );
         /** @brief 첫 우편 목록의 첫 소포를 보낸 계정에 돌려보냅니다. 소포가 없으면 거절로 센다. */
-        void  requestReturnParcel( OnlineSessionSubsystem& session );
-        int32 getParcelSentCount() const { return _parcelSentCount; }
-        int32 getParcelClaimedCount() const { return _parcelClaimedCount; }
-        int32 getParcelReturnedCount() const { return _parcelReturnedCount; }
+        void requestReturnParcel( OnlineSessionSubsystem& session );
+        /** @brief 우편 @p mailKey 의 소포를 받습니다(화면은 보이는 줄의 키를 넘깁니다). 소유 · 요금 · 도착은 서버가 판정합니다. */
+        void requestClaimParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind );
+        /** @brief 우편 @p mailKey 의 소포를 보낸 계정에 돌려보냅니다. */
+        void requestReturnParcel( OnlineSessionSubsystem& session, const string& mailKey, MailboxMailKind kind );
+        /** @brief 우편 · 소포 · 창고 요청의 답을 받을 때마다 커지는 수입니다. 화면이 다시 그릴지 판단합니다. */
+        uint64 computeReplyRevision() const;
+        int32  getParcelSentCount() const { return _parcelSentCount; }
+        int32  getParcelClaimedCount() const { return _parcelClaimedCount; }
+        int32  getParcelReturnedCount() const { return _parcelReturnedCount; }
         /** @brief 서버가 거절했거나 대상 소포가 없던 소포 요청 수입니다. */
         int32 getParcelRefusedCount() const { return _parcelRefusedCount; }
         /** @brief 계정 공유 창고를 읽습니다. 창고 · 칸 수는 경제 클라이언트가 든다. */
@@ -151,6 +157,7 @@ namespace sw
         static bool shouldReconnectHub( NetDisconnectReason reason, const optional<GameShutdownNotification>& notification );
 
     private:
+        void onMailList( const OnlineResult<MailboxListReply>& result );
         void onClaimAll( const OnlineResult<MailboxClaimReply>& result );
         void onParcelSent( const OnlineResult<MailboxParcelReply>& result );
         void onParcelClaimed( const OnlineResult<MailboxClaimReply>& result );
@@ -222,6 +229,7 @@ namespace sw
         int32                                   _parcelRefusedCount;
         int32                                   _stashDoneCount;
         int32                                   _stashRefusedCount;
+        int32                                   _mailListCount; ///< 받은 우편 목록 답 수
         HubMatchState                           _matchState;
         TradeServiceResult                      _lastTradeRefusal;
         uint8                                   _bHubTicket    : 1; ///< 떠나온 허브에 접속 티켓으로 붙어 있었다
