@@ -97,10 +97,11 @@ namespace sw
      */
     struct SW_GAME_API ControlIntent
     {
-        static constexpr int32   kButtonCount         = 32;
+        static constexpr int32   kButtonCount         = 32;  ///< 누름 비트 수(`_buttonDown`)
+        static constexpr int32   kTriggerIndexCount   = 128; ///< 발동 사건의 번호 수. 게임 모드 입력은 발동 액션마다 한 칸이라 비트 수보다 많이 쓴다(RTS 45)
         static constexpr int32   kAnalogCount         = 4;
         static constexpr int32   kMaxCommandBytes     = 512;                    ///< 한 틱의 게임 상태 명령 바이트 상한(`_listCommandByte`)
-        static constexpr int32   kMaxSerializedBytes  = 128 + kMaxCommandBytes; ///< `write` 가 쓰는 바이트 상한(입력 창이 한 틱에 싣는 슬롯의 크기). 커서 점 97 비트 · 명령 길이 가변 정수를 포함한다
+        static constexpr int32   kMaxSerializedBytes  = 144 + kMaxCommandBytes; ///< `write` 가 쓰는 바이트 상한(입력 창이 한 틱에 싣는 슬롯의 크기). 커서 점 97 비트 · 명령 길이 가변 정수를 포함한다
         static constexpr int32   kMaxTriggers         = 6;                      ///< 의도 하나가 선 · 파일에 싣는 발동 상한. 넘는 발동은 보내는 쪽이 다음 틱에 싣는다(받는 쪽은 깨진 것으로 본다)
         static constexpr float32 kAxisSteps           = 127.0f;                 ///< 축 1 의 정수 단계 수. 이동과 아날로그는 -127..127 정수로 싣는다(0 과 ±1 이 정확히 남는다)
         static constexpr float32 kAngleStepsPerRadian = 10000.0f;               ///< 한 라디안의 정수 단계 수. 조종 회전은 0.0001 rad 간격 정수로 싣는다
@@ -121,7 +122,7 @@ namespace sw
 
         /** @brief 버튼을 누르고 있는지입니다. 폰에 없는 버튼(비어 있음)이나 범위 밖이면 false 입니다. */
         bool isDown( optional<int32> buttonIndex ) const { return isInRange( buttonIndex ) && ( _buttonDown & ( 1u << *buttonIndex ) ) != 0; }
-        /** @brief 버튼이 이번 틱에 발동했는지입니다. 폰에 없는 버튼(비어 있음)이나 범위 밖이면 false 입니다. */
+        /** @brief 번호 @p buttonIndex(`kTriggerIndexCount` 안)가 이번 틱에 발동했는지입니다. 비어 있거나 범위 밖이면 false 입니다. */
         bool wasTriggered( optional<int32> buttonIndex ) const;
         /** @brief 버튼 @p buttonIndex 의 누름을 씁니다. 비었거나 범위 밖이면 할 일이 없습니다. */
         void setButton( optional<int32> buttonIndex, bool bDown );
@@ -152,6 +153,8 @@ namespace sw
         void clampViewTicks( float64 lowestTick, float64 presentTick );
         /** @brief 버튼 번호가 있고 비트 범위 안인지입니다. */
         static bool isInRange( optional<int32> buttonIndex ) { return buttonIndex.has_value() && 0 <= *buttonIndex && *buttonIndex < kButtonCount; }
+        /** @brief 발동 사건의 번호가 있고 범위 안인지입니다. */
+        static bool isTriggerInRange( optional<int32> buttonIndex ) { return buttonIndex.has_value() && 0 <= *buttonIndex && *buttonIndex < kTriggerIndexCount; }
         /**
          * @brief 축 값 @p axis 를 칸 이동 방향(-1 · 0 · 1)으로 바꿉니다. 절댓값이 @p threshold 를 넘어야 움직인다(스틱 떨림을 고르기 · 칸 이동으로 읽지 않게).
          * @details 유니티 `Input.GetAxisRaw` 에 데드존을 건 값, 언리얼 축 → 이산 입력 바인딩과 같은 자리다. 메뉴 커서 · 카드 고르기 · 칸 커서가 쓴다.
