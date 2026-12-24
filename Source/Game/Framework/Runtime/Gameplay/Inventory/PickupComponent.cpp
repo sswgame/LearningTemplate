@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -80,13 +81,21 @@ namespace sw
     {
         if ( _item.isEmpty() )
             return false;
-        IItemCollector* const pReceiver = IItemCollector::findForTarget( target );
+        // 협동 파티는 규칙(차례 · 굴림)에 따라 받는 사람을 바꾼다
+        GameObjectManager* const  pWorld = findMutableManager();
+        CoopGroupComponent* const pGroup = pWorld != nullptr ? CoopGroupComponent::find( *pWorld ) : nullptr;
+        if ( pGroup != nullptr && pGroup->canGrantLoot() == false )
+            return false; // 서버가 받는 사람을 정한다
+        const GameObject&     recipient = pGroup != nullptr ? pGroup->chooseLootRecipient( target ) : target;
+        IItemCollector* const pReceiver = IItemCollector::findForTarget( recipient );
         if ( pReceiver == nullptr || pReceiver->receiveStack( _item ) != ItemGrantResult::Granted )
         {
             SW_LOG_WARNING_ID( "Pickup.NotGranted", "'%#' could not pick up %# x%# (%#) - it stays", target.getName().c_str(), _item._itemID.c_str(), _item._count,
                                pReceiver == nullptr ? "no bag on it or its controller" : "its bag is full" );
             return false;
         }
+        if ( pGroup != nullptr )
+            pGroup->commitLootTurn();
         consume();
         return true;
     }

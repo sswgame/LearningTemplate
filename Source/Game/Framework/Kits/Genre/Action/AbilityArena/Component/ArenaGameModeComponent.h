@@ -26,6 +26,7 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -45,6 +46,7 @@
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
+#include "Game/Framework/Runtime/Gameplay/Party/LinkAttackTracker.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -53,6 +55,7 @@ namespace sw
 {
     class AbilitySystemComponent;
     struct AbilitySetDef;
+    struct DamageAppliedEvent;
     class Archive;
     class GameObject;
     class GameObjectManager;
@@ -175,6 +178,9 @@ namespace sw
         void               updateGame( GameSeconds frameTime ) override;
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
         void               onViewsDespawned() override;
+        /** @brief "game" 채널의 피해 알림을 구독합니다(연계 공격). */
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
         /** @brief 스폰할 유닛이 쌓였거나 플레이어 폰을 쥔 조종자가 자동 플레이 스위치와 어긋났으면 true 입니다. */
         bool hasPendingSpawn() const override;
         /** @brief 판의 진행(유닛 · 탄 · 짐 · 보기)을 씁니다 · 읽습니다. 읽은 유닛은 다음 플러시가 같은 유닛 번호로 다시 세웁니다. */
@@ -263,6 +269,12 @@ namespace sw
         void updateUnits( float32 deltaTime );
         void updateUnitViews();
         void updatePlayerRespawn( float32 deltaTime );
+        /** @brief 파티(플레이어 · 동료)가 적을 친 것을 연계 판정에 넣습니다. */
+        void handleDamageApplied( const DamageAppliedEvent& event );
+        /** @brief 연계가 선 대상에 `_linkEffect` 를 겁니다(디렉터만 도는 그룹). */
+        void applyLinkStrikes( float32 deltaTime );
+        /** @brief 적이 쓰러질 때 나와 있는 동료의 몸에 경험치를 줍니다(디렉터만 도는 그룹). */
+        void grantCompanionExperience( GameObjectManager& manager );
         /** @brief 이번 스냅샷으로 투사체를 한 걸음 돌리고, 맞은 유닛에 실은 스펙을 틱 뒤로 미뤄 겁니다. 끝난 탄의 짐을 지웁니다. */
         void stepProjectiles( float32 deltaTime );
         /** @brief 탄 @p projectileID 의 짐을 지웁니다. */
@@ -315,6 +327,14 @@ namespace sw
         Duration _statusLogInterval{ Duration::fromSeconds( 5.0 ) };
         PROPERTY( Category = "Combat", DisplayName = "Unit Radius", Tooltip = "Body radius of a unit: projectiles start outside it and hit within it plus their own radius", Min = 0.0, Units = m )
         float32 _unitRadius{ 0.5f };
+        PROPERTY( Category = "Party", DisplayName = "Companion Kill Experience", Tooltip = "Experience each companion that is out gets when an enemy falls", Min = 0 )
+        int32 _companionKillExperience{ 0 };
+        PROPERTY( Category = "Party", DisplayName = "Link Window", Tooltip = "Another party member hitting the same enemy within this time completes a link attack", Min = 0.0, Units = s )
+        Duration _linkWindow{ Duration::fromSeconds( 1.5 ) };
+        PROPERTY( Category = "Party", DisplayName = "Link Effect", Tooltip = "Effect put on the enemy when a link attack completes; empty turns link attacks off" )
+        CatalogKey<AbilityEffectDef> _linkEffect{};
+        PROPERTY( RuntimeState, Watch = "Arena.LinkCount", Tooltip = "Link attacks completed this game" )
+        uint32 _linkCount{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "Wave Sound" )
         hashed_string _waveSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Player Fell Sound" )
@@ -350,11 +370,22 @@ namespace sw
         uint32 _playerShotCount{ 0 };
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _unitIDs{}; ///< 유닛 번호. 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)
+        /** @brief 연계가 선 대상 · 마지막에 친 일원입니다. */
+        struct LinkStrike
+        {
+            GameObjectHandle _target{};
+            GameObjectHandle _attacker{};
+        };
+        LinkAttackTracker  _linkTracker;
+        vector<LinkStrike> _listLinkStrike; ///< 피해 알림에서 쌓고 다음 디렉터 틱이 건다
+        Subscription       _damageSubscription;
         PROPERTY( RuntimeState )
         uint8 _bUnitsRequested : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(새 판 · 복원 실패 뒤 정리하면 다음 틱이 다시 요청한다).
         PROPERTY( Transient )
-        uint8                  _bStateRestored : 1; ///< 상태를 읽었다 — 정리는 읽은 판을 지우지 않고 다음 플러시가 `_listRestoredUnit` 을 다시 세운다
-        [[maybe_unused]] uint8 _reserved       : 6;
+        uint8 _bStateRestored : 1; ///< 상태를 읽었다 — 정리는 읽은 판을 지우지 않고 다음 플러시가 `_listRestoredUnit` 을 다시 세운다
+        PROPERTY( Transient )
+        uint8                  _bApplyingLink : 1; ///< 연계 효과를 거는 중이다
+        [[maybe_unused]] uint8 _reserved      : 5;
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

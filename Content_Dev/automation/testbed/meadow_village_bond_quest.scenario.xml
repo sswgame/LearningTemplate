@@ -30,5 +30,10 @@
 	<Action name="CreatureTown.Talk"/>
 	<WaitUntil watch="Quest.Status" target="meadow_keepsake" is="Completed" timeoutFrames="20"/>
 	<Expect watch="Session.Flag" key="meadow.sproutKeepsake" equals="1"/>
+	<!-- 협동 파티 자리: 연결이 앉고 떠난다(떠나면 PlayerStandIn 이 폰을 맡는다) -->
+	<DevCommand line="coop.join VillageState 1"/>
+	<Expect watch="Coop.HumanCount" target="VillageState" equals="1"/>
+	<DevCommand line="coop.leave VillageState 1"/>
+	<Expect watch="Coop.HumanCount" target="VillageState" equals="0"/>
 	<Pass/>
 </Scenario>

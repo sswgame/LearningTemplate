@@ -52,6 +52,50 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 협동 자리를 대신 조종하는 AI — 평소에는 폰이 없다 -->
+		<entity id="12" name="PlayerStandIn">
+			<GameObject _schemaVersion="0" _name="PlayerStandIn" _bActive="true">
+				<_listComponent>
+					<CompanionAIControllerComponent _localID="7402215839506623503" _behaviorTree="guid:48850b20937d4df9a72fe0460452d5d5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="13" name="PlayerStandIn2">
+			<GameObject _schemaVersion="0" _name="PlayerStandIn2" _bActive="true">
+				<_listComponent>
+					<CompanionAIControllerComponent _localID="7402215839506623504" _behaviorTree="guid:48850b20937d4df9a72fe0460452d5d5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 협동 자리의 폰이 서는 자리 -->
+		<entity id="16" name="CoopSpawn">
+			<GameObject _schemaVersion="0" _name="CoopSpawn" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749354" _localPosition="-12,0,-6" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 주울 약초 둘 — 협동에서는 받는 사람을 CoopGroupComponent 의 규칙이 정한다. 부탁 meadow_forage 가 센다. -->
+		<entity id="14" name="HerbBundleA">
+			<GameObject _schemaVersion="0" _name="HerbBundleA" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749352" _localPosition="-12,0,-7" />
+					<MeshComponent _localID="163493842152903305" _localPosition="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="None" _meshID="guid:66a9e1db6dfcd54925f475adcb572cb2" _materialPath="guid:e837681008a7f34e9fbfa496776fa4fb" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113518" _interactionID="PickUpItem" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<PickupComponent _localID="6323976741138821868" _itemID="herb_wild" _count="1" _bPickUpOnTouch="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="15" name="HerbBundleB">
+			<GameObject _schemaVersion="0" _name="HerbBundleB" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749353" _localPosition="-12,0,-5" />
+					<MeshComponent _localID="163493842152903306" _localPosition="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachComponent="None" _meshID="guid:66a9e1db6dfcd54925f475adcb572cb2" _materialPath="guid:e837681008a7f34e9fbfa496776fa4fb" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113519" _interactionID="PickUpItem" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<PickupComponent _localID="6323976741138821869" _itemID="herb_wild" _count="1" _bPickUpOnTouch="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<!-- 플레이어 상태 — 조종자 오브젝트가 지갑을 쥔다(디렉터의 _playerState). -->
 		<entity id="9" name="PlayerController">
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
@@ -269,6 +313,20 @@
 						</_listAction>
 					</MeadowHomeInputComponent>
 					<HousingNetSessionComponent _localID="9837538470771312631" _componentName="HousingNetSessionComponent" _bActive="true" _maxRequestsPerTick="8" />
+					<!-- 협동 파티 — 자리의 연결이 떠나면 PlayerStandIn 이 폰을 맡는다. 둘째 자리의 플레이어는 앉을 때 프리팹으로 세운다. 편성은 서버가 정본이고 PartyNetSessionComponent 가 복제한다 -->
+					<CoopGroupComponent _localID="7402215839506623501" _componentName="CoopGroupComponent" _bActive="true" _questShareRange="40"
+					                    _playerPrefab="guid:c9a0fdce1bdd4f8a97e197ad01fb8c7d" _pawnPrefab="guid:efdb5ee28b9648cea43c2218cbfd2ac0" _lootRule="TakeTurns" _pawnStart="16">
+						<_listSeatDef>
+							<CoopSeatDef _player="9" _aiController="12" />
+							<CoopSeatDef _aiController="13" />
+						</_listSeatDef>
+						<_listSharedQuest>
+							<item>meadow_forage</item>
+						</_listSharedQuest>
+					</CoopGroupComponent>
+					<PartyNetSessionComponent _localID="7402215839506623502" _componentName="PartyNetSessionComponent" _bActive="true" />
+					<!-- 핑 — 걷는 캐릭터가 없어 입력 맵을 직접 읽는다. 협동이면 팀 표식을 여기서 그린다 -->
+					<MarkComponent _localID="7402215839506623505" _componentName="MarkComponent" _bActive="true" _wheelDocument="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" _wheelButton="CreatureTown.MarkWheel" _pingButton="CreatureTown.Ping" />
 					<!-- 마을 어른 새싹 — 육성 계승의 상대(raise.inherit) -->
 					<RaisingComponent _localID="6630914582207734519" _componentName="RaisingComponent" _bActive="true" />
 				</_listComponent>

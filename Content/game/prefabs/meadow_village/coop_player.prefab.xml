@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 씬에 플레이어 오브젝트가 없는 협동 자리의 플레이어 상태 — CoopGroupComponent 가 연결이 앉을 때 세운다. 일지 · 가방은 먼저 열린 자리를 따라 연다. -->
+<Prefab formatVersion="0" name="CoopPlayer">
+	<GameObject _schemaVersion="0" _name="CoopPlayer" _bActive="true">
+		<_listComponent>
+			<QuestLogComponent _localID="6142667033349566712" _componentName="QuestLogComponent" _bActive="true" />
+			<InventoryComponent _localID="5318702264519837113" _componentName="InventoryComponent" _bActive="true" />
+			<!-- 편성 정의는 meadow.scene.xml 의 PlayerController 와 같다 -->
+			<PartyComponent _localID="7402215839506623482" _componentName="PartyComponent" _bActive="true">
+				<_listDefinition>
+					<PartyMemberDef _id="creature.sprout" _kind="Pet" _recruitQuest="meadow_request" />
+					<PartyMemberDef _id="resident.willow" _kind="Companion" _recruitWhen="reputation(resident.willow) >= 20" />
+				</_listDefinition>
+			</PartyComponent>
+		</_listComponent>
+	</GameObject>
+</Prefab>
