@@ -674,7 +674,7 @@ namespace sw
             const MeshVertexFormat otherFormat = otherBatch._mesh != nullptr ? otherBatch._mesh->getVertexFormat() : MeshVertexFormat::Packed;
             return headBatch._shaderPermutation == otherBatch._shaderPermutation && headBatch._bReverseCulling == otherBatch._bReverseCulling && headFormat == otherFormat &&
                    headBatch._bStaticShadowCaster == otherBatch._bStaticShadowCaster && listBinding[head]._vertexBuffer == listBinding[other]._vertexBuffer &&
-                   GPUMeshBatchBinding::canShareMaterialBinding( listBinding[head], listBinding[other], false );
+                   GPUMeshBatchBinding::findMaterialBindingBreak( listBinding[head], listBinding[other], false ) == DrawGroupBreak::None;
         };
         uint32 head = 0;
         while ( head < batchCount )

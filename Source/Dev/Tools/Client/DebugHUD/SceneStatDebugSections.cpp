@@ -263,10 +263,26 @@ namespace sw
                 }
                 for ( size_t index = 0; index < stats._listMesh.size() && index < kMaxMeshes; ++index )
                 {
-                    const RenderMeshStats&                  mesh = stats._listMesh[index];
+                    const RenderBatchStats&                 mesh = stats._listMesh[index];
                     fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "mesh %#", mesh._meshName.c_str() );
+                    formatTruncated( label, "mesh %#", mesh._name.c_str() );
                     writer.addLineFormat( label.view(), "%# tris in %# batches", mesh._triangleCount, mesh._batchCount );
+                }
+                for ( size_t index = 0; index < stats._listMaterial.size() && index < kMaxMeshes; ++index )
+                {
+                    const RenderBatchStats&                 material = stats._listMaterial[index];
+                    fixed_string<constant::buffer::kMax256> label;
+                    formatTruncated( label, "material %#", material._name.c_str() );
+                    writer.addLineFormat( label.view(), "%# tris in %# batches", material._triangleCount, material._batchCount );
+                }
+                // 묶음이 끊긴 까닭(0 인 까닭은 적지 않는다)
+                for ( uint32 reason = 0; reason < static_cast<uint32>( DrawGroupBreak::Count ); ++reason )
+                {
+                    if ( stats._arrGroupBreak[reason] == 0 )
+                        continue;
+                    fixed_string<constant::buffer::kMax256> label;
+                    formatstring( label, "break %#", getEnumName( static_cast<DrawGroupBreak>( reason ) ) );
+                    writer.addLineFormat( label.view(), "%# draws", stats._arrGroupBreak[reason] );
                 }
             }
 

@@ -36,6 +36,8 @@
 	<DevCommand line="hud.print renderstats"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains=" draws, " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[renderstats] mesh " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[renderstats] material " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[renderstats] break " atLeast="1"/>
 	<DevCommand line="hud.print tickcost"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[tickcost] tick " atLeast="1"/>
 	<DevCommand line="profile.trace off"/>

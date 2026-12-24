@@ -105,6 +105,11 @@ namespace sw
             _frameSettings = settings;
             _mapPass.clear();
             _mapMesh.clear();
+            _mapMaterial.clear();
+            for ( uint32& count : _arrGroupBreak )
+            {
+                count = 0;
+            }
             _mapPSOBinding.clear();
             _listFrameEvent.clear();
             _frameDrawCount     = 0;
@@ -173,14 +178,27 @@ namespace sw
         return bAllowed;
     }
 
-    void RenderDebugRegistrySubsystem::recordMeshBatch( uint64 meshHash, string_view meshName, uint64 triangleCount )
+    void RenderDebugRegistrySubsystem::recordBatch( uint64 meshHash, string_view meshName, string_view materialName, uint64 triangleCount )
     {
         ScopedLock<mutex> lock{ _frameMutex };
-        RenderMeshStats&  mesh = _mapMesh[meshHash];
+        RenderBatchStats& mesh = _mapMesh[meshHash];
         if ( mesh._batchCount == 0 )
-            mesh._meshName = meshName.empty() ? string( "(generated)" ) : string( meshName );
+            mesh._name = meshName.empty() ? string( "(generated)" ) : string( meshName );
         ++mesh._batchCount;
         mesh._triangleCount += triangleCount;
+        RenderBatchStats& material = _mapMaterial[hashed_string( materialName )];
+        if ( material._batchCount == 0 )
+            material._name = string( materialName );
+        ++material._batchCount;
+        material._triangleCount += triangleCount;
+    }
+
+    void RenderDebugRegistrySubsystem::recordGroupBreak( DrawGroupBreak reason )
+    {
+        if ( reason == DrawGroupBreak::None )
+            return;
+        ScopedLock<mutex> lock{ _frameMutex };
+        ++_arrGroupBreak[static_cast<uint32>( reason )];
     }
 
     void RenderDebugRegistrySubsystem::endFrame()
@@ -209,6 +227,14 @@ namespace sw
             {
                 stats._listMesh.push_back( mesh );
             }
+            for ( const auto& [materialName, material] : _mapMaterial )
+            {
+                stats._listMaterial.push_back( material );
+            }
+            for ( uint32 reason = 0; reason < static_cast<uint32>( DrawGroupBreak::Count ); ++reason )
+            {
+                stats._arrGroupBreak[reason] = _arrGroupBreak[reason];
+            }
             bPublishEvents = _frameSettings._bEnabled != SW_FALSE;
             if ( bPublishEvents )
             {
@@ -221,8 +247,10 @@ namespace sw
         { return lhs._passOrder != rhs._passOrder ? lhs._passOrder < rhs._passOrder : lhs._drawIndex < rhs._drawIndex; } );
         VectorUtil::sort( stats._listPass, []( const RenderPassStats& lhs, const RenderPassStats& rhs )
         { return lhs._triangleCount != rhs._triangleCount ? lhs._triangleCount > rhs._triangleCount : lhs._passName < rhs._passName; } );
-        VectorUtil::sort( stats._listMesh, []( const RenderMeshStats& lhs, const RenderMeshStats& rhs )
-        { return lhs._triangleCount != rhs._triangleCount ? lhs._triangleCount > rhs._triangleCount : lhs._meshName < rhs._meshName; } );
+        const auto heavierFirst = []( const RenderBatchStats& lhs, const RenderBatchStats& rhs )
+        { return lhs._triangleCount != rhs._triangleCount ? lhs._triangleCount > rhs._triangleCount : lhs._name < rhs._name; };
+        VectorUtil::sort( stats._listMesh, heavierFirst );
+        VectorUtil::sort( stats._listMaterial, heavierFirst );
         {
             ScopedLock<mutex> lock{ _mutex };
             stats._serial = _stats._serial + 1;
