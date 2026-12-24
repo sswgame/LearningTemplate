@@ -35,7 +35,7 @@ namespace sw
     bool BarricadeComponent::buildOrRepair( const GameObject& worker )
     {
         const bool bBuilt = isBuilt();
-        if ( bBuilt && _damageTaken <= 0.0f )
+        if ( needsWork() == false )
             return false;
         if ( InventoryComponent::payFromUser( worker, _material, _materialCount ) == false )
         {

@@ -78,6 +78,8 @@
 							<item>Interact</item>
 							<item>Survival.Strike</item>
 							<item>Survival.Kick</item>
+							<item>Survival.Build</item>
+							<item>Survival.Sense</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
@@ -92,6 +94,8 @@
 					<HUDControllerComponent _localID="8802144070180031005" _documentPath="guid:f55d6e52d1a748ad95203c4e0f1ff1dd" />
 					<SurvivalHUDComponent _localID="8802144070180031006" _material="wood_log" />
 					<VisionConeComponent _localID="8802144070180031007" _range="25" _halfAngle="70" _nearRadius="1" />
+					<CombatBuildComponent _localID="8802144070180031101" _buildButton="Survival.Build" />
+					<ClueSenseComponent _localID="8802144070180031102" _senseButton="Survival.Sense" _radius="12" />
 				</_listComponent>
 			</GameObject>
 		</entity>
