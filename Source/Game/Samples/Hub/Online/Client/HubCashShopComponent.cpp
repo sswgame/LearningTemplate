@@ -5,17 +5,22 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
+#include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -27,6 +32,13 @@
 
 namespace sw
 {
+    /** @brief 거래 요청의 답이 남기는 상태입니다. 컴포넌트가 먼저 사라지면 답의 약한 참조가 끊깁니다. */
+    struct HubCashShopReplyState
+    {
+        string _resultName{};    ///< 마지막 거래 요청의 결과 이름(`Ok` · 업무 결과 · 공통 오류). 비면 아직 없다
+        uint32 _replyCount{ 0 }; ///< 답마다 올라 화면이 줄을 다시 만든다
+    };
+
     namespace
     {
         struct HubCashShopInternal
@@ -34,20 +46,42 @@ namespace sw
             static constexpr const utf8* kShopKind   = "Shop";
             static constexpr const utf8* kMarketKind = "Market";
 
-            /** @brief 로그인한 세션의 경제 클라이언트입니다. 없으면 nullptr 입니다. */
-            static EconomyClient* findEconomy()
+            /** @brief 로그인한 세션입니다. 없으면 nullptr 입니다. */
+            static OnlineSessionSubsystem* findSignedSession()
             {
                 OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 const AccountClient* const    pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
                 const bool                    bSigned  = pAccount != nullptr && pAccount->isLoggedIn();
-                return bSigned ? pSession->find<EconomyClient>() : nullptr;
+                return bSigned ? pSession : nullptr;
             }
 
-            /** @brief 답은 경제 클라이언트의 훅이 캐시에 넣는다. 화면은 갱신 번호를 보고 다시 그린다. */
-            template <typename TMethod>
-            static void send( EconomyClient& economy, const typename TMethod::Request& request )
+            static EconomyClient* findEconomy()
             {
-                (void)economy.call<TMethod>( request, OnlineReplyDelegate<TMethod>{}, NetIdempotencyKey{} );
+                OnlineSessionSubsystem* const pSession = findSignedSession();
+                return pSession != nullptr ? pSession->find<EconomyClient>() : nullptr;
+            }
+
+            template <typename TReply>
+            static void recordReply( const weak_ptr<HubCashShopReplyState>& weakState, const OnlineResult<TReply>& result )
+            {
+                const shared_ptr<HubCashShopReplyState> state = weakState.lock();
+                if ( state == nullptr )
+                    return;
+                if ( result._errorCode != OnlineError::kOk )
+                    state->_resultName = OnlineError::getName( result._errorCode );
+                else
+                    state->_resultName = getEnumName( result._reply._result );
+                ++state->_replyCount;
+            }
+
+            /** @brief 잔액 · 소유는 경제 클라이언트의 훅이 캐시에 넣는다. 거절 답은 훅에 오지 않아 결과 이름은 여기서 남긴다. */
+            template <typename TMethod>
+            static void send( EconomyClient& economy, const typename TMethod::Request& request, const shared_ptr<HubCashShopReplyState>& replyState )
+            {
+                const weak_ptr<HubCashShopReplyState> weak = replyState;
+                (void)economy.call<TMethod>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<TMethod>, [weak]( const OnlineResult<typename TMethod::Reply>& result )
+                { recordReply( weak, result ); } ),
+                                             NetIdempotencyKey{} );
             }
 
             /** @brief 캐시 상점에 진열하는 상품입니다: 분류가 있는 가상 재화 고정 상품(확률 상품은 확률을 공시하는 상점 화면이 판다). */
@@ -65,11 +99,13 @@ namespace sw
         , _listShownID{}
         , _screen{}
         , _offers{}
+        , _replyState{ make_shared<HubCashShopReplyState>() }
         , _baseline{}
         , _armedOffer{}
         , _notification{}
         , _usedSubscription{}
         , _pressCount{ 0 }
+        , _armedVerb{ Verb::None }
         , _bPreviewActive{ SW_FALSE }
         , _bMineOnly{ SW_FALSE }
     {
@@ -95,16 +131,23 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void HubCashShopComponent::onTick( float32 deltaSeconds )
+    void HubCashShopComponent::onTick( TickContext& context )
     {
-        Component::onTick( deltaSeconds );
-        if ( _screen.find() == nullptr )
-            endTryOn();
+        if ( _screen.find() != nullptr )
+            return;
+        // 마네킹은 남의 오브젝트라 틱 뒤에 되돌린다
+        context.deferPostTickOnComponent( *this, []( HubCashShopComponent& shop, GameObjectManager& )
+        { shop.endTryOn(); } );
     }
 
     bool HubCashShopComponent::isMarket() const
     {
         return _kind == hashed_string( HubCashShopInternal::kMarketKind );
+    }
+
+    string HubCashShopComponent::getLastReply() const
+    {
+        return _replyState->_resultName;
     }
 
     bool HubCashShopComponent::openPanel()
@@ -122,7 +165,9 @@ namespace sw
         if ( _offers == nullptr )
             return false;
         _armedOffer.clear();
+        _armedVerb = Verb::None;
         _notification.clear();
+        _replyState->_resultName.clear();
         requestRefresh( *pEconomy );
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
         const RowPanelScreen::RowSource   source   = SW_DELEGATE_METHOD( RowPanelScreen::RowSource, &HubCashShopComponent::buildRows, this );
@@ -182,7 +227,7 @@ namespace sw
     {
         const EconomyClient* const pEconomy = HubCashShopInternal::findEconomy();
         const uint64               revision = pEconomy != nullptr ? pEconomy->getRevision() + 1 : 0;
-        return revision + _pressCount;
+        return revision + _pressCount + _replyState->_replyCount;
     }
 
     void HubCashShopComponent::handleUsed( const GameObject& /*user*/ )
@@ -204,7 +249,7 @@ namespace sw
         const EconomyClient* const pEconomy = HubCashShopInternal::findEconomy();
         if ( pEconomy == nullptr || _offers == nullptr )
         {
-            addRow( "Not logged in", Verb::None );
+            addRow( SW_LOCKEY( "HubShop", "NotLoggedIn" ), Verb::None );
             outListRow = _listRow;
             return;
         }
@@ -214,14 +259,14 @@ namespace sw
             if ( balance._assetID.getKind() != LedgerAssetKind::Currency )
                 continue;
             line.clear();
-            line.appendFormat( "%#   %#", balance._assetID.getText(), balance._amount );
+            line.appendFormat( "%#   %#", balance._assetID.getText(), balance._amount ); // 자산 id 와 수라 문구가 아니다
             addRow( string( line.view() ), Verb::None );
         }
         if ( _notification.empty() == false )
             addRow( _notification, Verb::None );
-        else if ( pEconomy->getLastTradeResult().has_value() )
-            addRow( string( "Last request: " ).append( getEnumName( *pEconomy->getLastTradeResult() ) ), Verb::None );
-        addRow( "Refresh", Verb::Refresh );
+        else if ( _replyState->_resultName.empty() == false )
+            addRow( SW_LOCKEYFORMAT( "HubShop", "LastRequest", TextArgumentList().addText( "result", _replyState->_resultName ) ), Verb::None );
+        addRow( SW_LOCKEY( "HubShop", "Refresh" ), Verb::Refresh );
         if ( isMarket() )
             buildMarketRows( *pEconomy );
         else
@@ -231,7 +276,6 @@ namespace sw
 
     void HubCashShopComponent::buildShopRows( const EconomyClient& economy )
     {
-        StringBuilder<constant::buffer::kMax256> line;
         // 월 결제 한도 — 금액을 아직 못 받았으면 모른다고 적는다
         static const hashed_string    s_limitRule( "commerce.monthlyPayLimit" );
         ContentRatingSubsystem* const pRating   = ContentRatingSubsystem::find();
@@ -239,15 +283,16 @@ namespace sw
         const optional<int64>&        monthPaid = economy.getMonthPaid();
         if ( limit.has_value() && monthPaid.has_value() )
         {
-            line.appendFormat( "Paid this month %# / %# KRW (left %#)", *monthPaid, *limit, MathUtil::max( int64{ *limit } - *monthPaid, int64{ 0 } ) );
-            addRow( string( line.view() ), Verb::None );
+            const int64 left = MathUtil::max( int64{ *limit } - *monthPaid, int64{ 0 } );
+            addRow( SW_LOCKEYFORMAT( "HubShop", "MonthPaid", TextArgumentList().addInteger( "paid", *monthPaid ).addInteger( "limit", *limit ).addInteger( "left", left ) ), Verb::None );
         }
         else
         {
-            addRow( "Paid this month: unknown", Verb::None );
+            addRow( SW_LOCKEY( "HubShop", "MonthPaidUnknown" ), Verb::None );
         }
+        addRow( SW_LOCKEY( "HubShop", "ClaimMail" ), Verb::ClaimMail );
         if ( _bPreviewActive == SW_TRUE )
-            addRow( "Stop trying on", Verb::EndTryOn );
+            addRow( SW_LOCKEY( "HubShop", "StopTryOn" ), Verb::EndTryOn );
 
         vector<string> listCategory;
         for ( const OfferDef& offer : _offers->getOffers() )
@@ -262,57 +307,60 @@ namespace sw
             {
                 if ( HubCashShopInternal::isDisplayed( offer ) == false || offer._category != category )
                     continue;
-                line.clear();
-                line.appendFormat( "%# %#   %# %#", _armedOffer == offer._id ? "Confirm buying" : "Buy", offer._id, offer._listPrice[0]._amount, offer._listPrice[0]._assetID.getText() );
-                addRow( string( line.view() ), Verb::Buy, offer._id );
+                TextArgumentList arguments;
+                arguments.addText( "item", offer._id ).addInteger( "price", offer._listPrice[0]._amount ).addText( "currency", offer._listPrice[0]._assetID.getText() );
+                const bool bBuyArmed  = _armedVerb == Verb::Buy && _armedOffer == offer._id;
+                const bool bGiftArmed = _armedVerb == Verb::Gift && _armedOffer == offer._id;
+                addRow( bBuyArmed ? SW_LOCKEYFORMAT( "HubShop", "ConfirmBuy", arguments ) : SW_LOCKEYFORMAT( "HubShop", "Buy", arguments ), Verb::Buy, offer._id );
                 if ( offer._tryOnItem.empty() == false && findPreviewAppearance() != nullptr )
-                    addRow( string( "Try on " ).append( offer._id ), Verb::TryOn, offer._id );
+                    addRow( SW_LOCKEYFORMAT( "HubShop", "TryOn", arguments ), Verb::TryOn, offer._id );
                 if ( offer._bGiftable )
-                    addRow( string( "Gift " ).append( offer._id ).append( " to the typed name" ), Verb::Gift, offer._id );
+                    addRow( bGiftArmed ? SW_LOCKEYFORMAT( "HubShop", "ConfirmGift", arguments ) : SW_LOCKEYFORMAT( "HubShop", "Gift", arguments ), Verb::Gift, offer._id );
             }
         }
 
-        addRow( "Purchase history", Verb::None );
+        addRow( SW_LOCKEY( "HubShop", "History" ), Verb::None );
         for ( const EconomyHistoryEntry& entry : economy.getHistory() )
         {
             if ( entry._purchaseKey.empty() )
                 continue;
-            addRow( string( "Refund " ).append( entry._memo ), Verb::Refund, entry._purchaseKey );
+            addRow( SW_LOCKEYFORMAT( "HubShop", "Refund", TextArgumentList().addText( "item", entry._memo ) ), Verb::Refund, entry._purchaseKey );
         }
     }
 
     void HubCashShopComponent::buildMarketRows( const EconomyClient& economy )
     {
-        StringBuilder<constant::buffer::kMax256> line;
-        addRow( _bMineOnly == SW_TRUE ? "Show all listings" : "Show my listings", Verb::ToggleMine );
+        addRow( _bMineOnly == SW_TRUE ? SW_LOCKEY( "HubShop", "ShowAll" ) : SW_LOCKEY( "HubShop", "ShowMine" ), Verb::ToggleMine );
         for ( const EconomyListingView& listing : economy.getListings() )
         {
-            const bool bMine = listing._bMine == SW_TRUE;
-            line.clear();
-            line.appendFormat( "%# %# x%#   %# %#", bMine ? "Take back" : "Buy", listing._assetID.getText(), listing._amount, listing._price, listing._currencyID.getText() );
-            addRow( string( line.view() ), bMine ? Verb::CancelListing : Verb::BuyListing, listing._listingID );
+            const bool       bMine = listing._bMine == SW_TRUE;
+            TextArgumentList arguments;
+            arguments.addText( "item", listing._assetID.getText() ).addInteger( "amount", listing._amount ).addInteger( "price", listing._price ).addText( "currency", listing._currencyID.getText() );
+            addRow( bMine ? SW_LOCKEYFORMAT( "HubShop", "TakeBack", arguments ) : SW_LOCKEYFORMAT( "HubShop", "BuyListing", arguments ), bMine ? Verb::CancelListing : Verb::BuyListing,
+                    listing._listingID );
         }
         for ( const LedgerBalance& balance : economy.getBalances() )
         {
-            const string assetID = string( balance._assetID.getText() );
             if ( balance._assetID.getKind() != LedgerAssetKind::Item || balance._amount <= 0 )
                 continue;
-            line.clear();
-            line.appendFormat( "Sell one %# (have %#) at the typed price", assetID, balance._amount );
-            addRow( string( line.view() ), Verb::Sell, assetID );
+            const string assetID = string( balance._assetID.getText() );
+            addRow( SW_LOCKEYFORMAT( "HubShop", "Sell", TextArgumentList().addText( "item", assetID ).addInteger( "amount", balance._amount ) ), Verb::Sell, assetID );
         }
     }
 
     void HubCashShopComponent::handleRow( int32 row )
     {
-        EconomyClient* const pEconomy = HubCashShopInternal::findEconomy();
-        if ( pEconomy == nullptr || VectorUtil::isValidIndex( _listRow, row ) == false )
+        OnlineSessionSubsystem* const pSession = HubCashShopInternal::findSignedSession();
+        EconomyClient* const          pEconomy = HubCashShopInternal::findEconomy();
+        const bool                    bUsable  = pSession != nullptr && pEconomy != nullptr;
+        if ( bUsable == false || VectorUtil::isValidIndex( _listRow, row ) == false )
             return;
-        const PanelRow& panelRow = _listRow[static_cast<size_t>( row )];
-        const Verb      verb     = static_cast<Verb>( panelRow._verb );
-        const string    id       = _listShownID[static_cast<size_t>( panelRow._argument )];
-        const string    armed    = _armedOffer;
+        const PanelRow& panelRow   = _listRow[static_cast<size_t>( row )];
+        const Verb      verb       = static_cast<Verb>( panelRow._verb );
+        const string    id         = _listShownID[static_cast<size_t>( panelRow._argument )];
+        const bool      bConfirmed = _armedVerb == verb && _armedOffer == id; // 값을 치르는 줄(구매 · 선물)은 두 번 눌러야 낸다
         _armedOffer.clear();
+        _armedVerb = Verb::None;
         _notification.clear();
         ++_pressCount;
         switch ( verb )
@@ -328,14 +376,15 @@ namespace sw
             }
             case Verb::Buy:
             {
-                if ( armed != id )
+                if ( bConfirmed == false )
                 {
-                    _armedOffer = id; // 한 번 더 누르면 산다
+                    _armedOffer = id;
+                    _armedVerb  = verb;
                     break;
                 }
                 EconomyPurchaseRequest request;
                 request._offerID = id;
-                HubCashShopInternal::send<EconomyMethod::Purchase>( *pEconomy, request );
+                HubCashShopInternal::send<EconomyMethod::Purchase>( *pEconomy, request, _replyState );
                 break;
             }
             case Verb::TryOn:
@@ -355,16 +404,25 @@ namespace sw
                 request._offerID       = id;
                 request._recipientName = getTypedText();
                 if ( request._recipientName.empty() )
-                    _notification = "Type the name of the account to gift to";
+                {
+                    _notification = SW_LOCKEY( "HubShop", "NeedName" );
+                }
+                else if ( bConfirmed == false )
+                {
+                    _armedOffer = id;
+                    _armedVerb  = verb;
+                }
                 else
-                    HubCashShopInternal::send<EconomyMethod::GiftPurchase>( *pEconomy, request );
+                {
+                    HubCashShopInternal::send<EconomyMethod::GiftPurchase>( *pEconomy, request, _replyState );
+                }
                 break;
             }
             case Verb::Refund:
             {
                 EconomyRefundRequest request;
                 request._purchaseKey = id;
-                HubCashShopInternal::send<EconomyMethod::RefundPurchase>( *pEconomy, request );
+                HubCashShopInternal::send<EconomyMethod::RefundPurchase>( *pEconomy, request, _replyState );
                 break;
             }
             case Verb::ToggleMine:
@@ -380,27 +438,35 @@ namespace sw
                 const bool   bPrice = StringUtil::parseInt64( text, price ) && price > 0;
                 if ( bPrice == false )
                 {
-                    _notification = "Type a price";
+                    _notification = SW_LOCKEY( "HubShop", "NeedPrice" );
                     break;
                 }
                 EconomySellRequest request;
                 request._assetID = LedgerAssetID::parseOrEmpty( id );
+                request._amount  = 1; // 줄 하나가 한 개를 판다
                 request._price   = price;
-                HubCashShopInternal::send<EconomyMethod::SellOnMarket>( *pEconomy, request );
+                HubCashShopInternal::send<EconomyMethod::SellOnMarket>( *pEconomy, request, _replyState );
                 break;
             }
             case Verb::BuyListing:
             {
                 EconomyListingRequest request;
                 request._listingID = id;
-                HubCashShopInternal::send<EconomyMethod::BuyFromMarket>( *pEconomy, request );
+                HubCashShopInternal::send<EconomyMethod::BuyFromMarket>( *pEconomy, request, _replyState );
                 break;
             }
             case Verb::CancelListing:
             {
                 EconomyListingRequest request;
                 request._listingID = id;
-                HubCashShopInternal::send<EconomyMethod::CancelListing>( *pEconomy, request );
+                HubCashShopInternal::send<EconomyMethod::CancelListing>( *pEconomy, request, _replyState );
+                break;
+            }
+            case Verb::ClaimMail:
+            {
+                // 선물은 우편으로 온다. 받은 재화 · 물건은 서버의 잔액 알림이 지갑에 반영한다
+                if ( MailboxClient* const pMailbox = pSession->find<MailboxClient>() )
+                    (void)pMailbox->call<MailboxMethod::ClaimAll>( OnlineReplyDelegate<MailboxMethod::ClaimAll>{} );
                 break;
             }
         }

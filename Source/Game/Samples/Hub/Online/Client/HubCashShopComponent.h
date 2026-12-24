@@ -28,13 +28,14 @@ namespace sw
     class CharacterAppearanceComponent;
     class EconomyClient;
     class OfferCatalog;
+    struct HubCashShopReplyState;
     struct OfferDef;
 
     /**
      * @class HubCashShopComponent
      * @brief `_kind` 가 `Shop` 이면 캐시 상점, `Market` 이면 거래소 화면을 엽니다.
      */
-    REFLECT( Category = "FeatureDemo", DisplayName = "Hub Cash Shop", Tooltip = "Cash shop or player market counter" )
+    REFLECT( Category = "FeatureDemo", DisplayName = "Hub Cash Shop", Tooltip = "Cash shop or player market counter", TickMode = Main )
     class HubCashShopComponent : public Component
     {
     public:
@@ -46,7 +47,11 @@ namespace sw
         void onBeginPlay() override;
         void onEndPlay() override;
         /** @brief 입어 보는 동안만 돕니다. 화면이 닫히면 외형을 되돌립니다. */
-        void onTick( float32 deltaSeconds ) override;
+        void onTick( TickContext& context ) override;
+
+        /** @brief 마지막 거래 요청의 결과 이름입니다. 거절도 남습니다. 비면 아직 답이 없습니다. */
+        FUNCTION( Watch = "Hub.CashShopLastReply", Tooltip = "Outcome name of the last trade request of this counter" )
+        string getLastReply() const;
 
         /** @brief 화면을 열고 지갑 · 구매 내역(거래소는 목록)을 새로 청합니다. 로그인한 세션이 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openPanel();
@@ -69,7 +74,8 @@ namespace sw
             ToggleMine,
             Sell,
             BuyListing,
-            CancelListing
+            CancelListing,
+            ClaimMail
         };
 
     private:
@@ -100,14 +106,16 @@ namespace sw
         PROPERTY( Transient )
         vector<string> _listShownID; ///< 줄의 `_argument` 가 가리키는 상품 · 등록 · 내역 키 · 자산 id
         PROPERTY( Transient )
-        UIOwnedScreen                  _screen;
-        shared_ptr<const OfferCatalog> _offers;
-        AppearanceSelection            _baseline;     ///< 입어 보기 전의 외형
-        string                         _armedOffer;   ///< 한 번 눌러 확인을 기다리는 상품. 비면 없다
-        string                         _notification; ///< 요청을 내지 못한 까닭(가격 · 이름이 없다)
-        Subscription                   _usedSubscription;
-        uint32                         _pressCount; ///< 누를 때마다 올라 줄을 다시 만든다
-        uint8                          _bPreviewActive : 1;
-        uint8                          _bMineOnly      : 1;
+        UIOwnedScreen                     _screen;
+        shared_ptr<const OfferCatalog>    _offers;
+        shared_ptr<HubCashShopReplyState> _replyState;   ///< 요청 답이 약한 참조로 잡는다
+        AppearanceSelection               _baseline;     ///< 입어 보기 전의 외형
+        string                            _armedOffer;   ///< 한 번 눌러 확인을 기다리는 상품. 비면 없다
+        string                            _notification; ///< 요청을 내지 못한 까닭(가격 · 이름이 없다)
+        Subscription                      _usedSubscription;
+        uint32                            _pressCount; ///< 누를 때마다 올라 줄을 다시 만든다
+        Verb                              _armedVerb;  ///< `_armedOffer` 를 어느 줄에서 눌렀나
+        uint8                             _bPreviewActive : 1;
+        uint8                             _bMineOnly      : 1;
     };
 } // namespace sw

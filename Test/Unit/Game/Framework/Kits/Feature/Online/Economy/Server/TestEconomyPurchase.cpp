@@ -614,6 +614,18 @@ SW_TEST_CASE( EconomyPurchaseTest, MarketScopesAreSeparate )
     SW_EXPECT_EQUAL( countListings( fixture, global, kOtherAccount ), size_t( 0 ) );
     SW_EXPECT_TRUE( buyListing( fixture, channelTwo, kOtherAccount, "l1", 1 ) == EconomyResult::ListingGone );
     SW_EXPECT_FALSE( makeMarketPolicy( EconomyMarketScope::Channel, "alpha", "" ).makeScopeKey().has_value() );
+
+    // 서버 범위는 채널을 가리지 않고, 통합 범위는 서버(월드)도 가리지 않는다
+    ShopFixture serverFixture;
+    grant( serverFixture.database, "item.hat", 1 );
+    SW_REQUIRE_TRUE( sellHat( serverFixture, makeMarketPolicy( EconomyMarketScope::Server, "alpha", "1" ), "s1", 10, 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( countListings( serverFixture, makeMarketPolicy( EconomyMarketScope::Server, "alpha", "2" ), kOtherAccount ), size_t( 1 ) );
+    SW_EXPECT_EQUAL( countListings( serverFixture, makeMarketPolicy( EconomyMarketScope::Server, "beta", "1" ), kOtherAccount ), size_t( 0 ) );
+
+    ShopFixture globalFixture;
+    grant( globalFixture.database, "item.hat", 1 );
+    SW_REQUIRE_TRUE( sellHat( globalFixture, makeMarketPolicy( EconomyMarketScope::Global, "alpha", "1" ), "g1", 10, 1 ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( countListings( globalFixture, global, kOtherAccount ), size_t( 1 ) );
 }
 
 /** @brief [EconomyPurchaseTest] 거두면 자산이 돌아오고 등록 상한이 풀린다. 남의 등록은 거두지 못하고, 탈퇴하면 등록이 지워지고 맡긴 자산은 소각된다 */

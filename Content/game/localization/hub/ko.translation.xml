@@ -188,6 +188,27 @@
 		<entry key="HubCard.Wild" text="와일드" sourceHash="af640a4c86023ab6" />
 		<entry key="HubCard.WildDrawFour" text="와일드+4" sourceHash="73f24719e58ee4e9" />
 		<entry key="HubCard.Yellow" text="노랑" sourceHash="af64144c86024bb4" />
+		<entry key="HubShop.Buy" text="구매 {item}   {price} {currency}" sourceHash="d1842fd9140ec51a"/>
+		<entry key="HubShop.BuyListing" text="구매 {item} x{amount}   {price} {currency}" sourceHash="e7da42bfa71430e2"/>
+		<entry key="HubShop.ClaimMail" text="선물 · 우편 첨부 받기" sourceHash="b448c6b86234e1a9"/>
+		<entry key="HubShop.ConfirmBuy" text="구매 확인 {item}   {price} {currency}" sourceHash="655321deb35eb7f4"/>
+		<entry key="HubShop.ConfirmGift" text="선물 확인 {item}   {price} {currency}" sourceHash="de64714a4f33d5d0"/>
+		<entry key="HubShop.Gift" text="{item} 선물하기(입력한 이름에게)" sourceHash="99b3cfeca539c929"/>
+		<entry key="HubShop.History" text="구매 내역" sourceHash="edfb1c2e9a7c852e"/>
+		<entry key="HubShop.LastRequest" text="마지막 요청: {result}" sourceHash="fe4478e42fbddd91"/>
+		<entry key="HubShop.MonthPaid" text="이번 달 결제 {paid} / {limit} 원(남은 금액 {left})" sourceHash="9b27f4a90c51cd50"/>
+		<entry key="HubShop.MonthPaidUnknown" text="이번 달 결제: 알 수 없음" sourceHash="f7d4a386f506f189"/>
+		<entry key="HubShop.NeedName" text="선물 받을 계정 이름을 입력하세요" sourceHash="1004ead7682156c8"/>
+		<entry key="HubShop.NeedPrice" text="가격을 입력하세요" sourceHash="694df0858a97ad77"/>
+		<entry key="HubShop.NotLoggedIn" text="로그인하지 않았습니다" sourceHash="c693bc189d40907f"/>
+		<entry key="HubShop.Refresh" text="새로 고침" sourceHash="7b7163270e57e8b4"/>
+		<entry key="HubShop.Refund" text="{item} 환불" sourceHash="8c10e16f7cf45a8c"/>
+		<entry key="HubShop.Sell" text="{item} 하나 팔기(보유 {amount}, 입력한 가격)" sourceHash="dfcfb4475a66ac5a"/>
+		<entry key="HubShop.ShowAll" text="모든 등록 보기" sourceHash="e819926a6fa51cbc"/>
+		<entry key="HubShop.ShowMine" text="내 등록 보기" sourceHash="2f9da14a7ca9da03"/>
+		<entry key="HubShop.StopTryOn" text="입어 보기 끝내기" sourceHash="dc4b8aa6c76b1821"/>
+		<entry key="HubShop.TakeBack" text="회수 {item} x{amount}   {price} {currency}" sourceHash="fcd2e24d16bd9894"/>
+		<entry key="HubShop.TryOn" text="{item} 입어 보기" sourceHash="5c82f9112608c868"/>
 		<entry key="Hunting Rifle" text="사냥용 소총" sourceHash="315e66589691b962" />
 		<entry key="Husk Charm" text="껍질 부적" sourceHash="aa0e2570a0daa367" />
 		<entry key="I had no way into the belfry after the doors closed."

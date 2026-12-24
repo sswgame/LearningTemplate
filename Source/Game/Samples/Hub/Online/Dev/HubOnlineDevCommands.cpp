@@ -159,18 +159,6 @@ namespace sw
                 return total;
             }
 
-            [[nodiscard]] static bool readLastTrade( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
-            {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession == nullptr )
-                    return false;
-                const optional<EconomyResult>& result = pSession->get<EconomyClient>().getLastTradeResult();
-                if ( result.has_value() == false )
-                    return false;
-                outValue.setEnum( *result );
-                return true;
-            }
-
             static DevCommandResult runWallet( const vector<string>& /*listArgument*/ )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
@@ -447,7 +435,6 @@ namespace sw
     SW_AUTOMATION_WATCH( hubOnlineGuildGrantLimit, "Hub.OnlineGuildGrantLimit", "Remaining amount of the storage grants this account gave", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::getGrantRemaining>, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineGuildWars, "Hub.OnlineGuildWars", "Base wars the own guild takes part in", &HubOnlineDevCommandsInternal::readGuild<&HubGuildModel::countWars>, Simulation );
     SW_DEV_COMMAND( HubOnlineWallet, "hub.online.wallet", "hub.online.wallet", "Ask the economy kit for the wallet (balances and this month's paid amount)", &HubOnlineDevCommandsInternal::runWallet );
-    SW_AUTOMATION_QUERY_WATCH( hubEconomyLastTrade, "Hub.EconomyLastTrade", "EconomyResult name of the last trade reply", &HubOnlineDevCommandsInternal::readLastTrade, false, false, Simulation );
     SW_AUTOMATION_WATCH( hubEconomyMonthPaid, "Hub.EconomyMonthPaid", "Real money paid this month per the last wallet reply (-1 unknown)", &HubOnlineDevCommandsInternal::readEconomy<&HubOnlineDevCommandsInternal::readMonthPaid>, Simulation );
     SW_AUTOMATION_WATCH( hubEconomyListingCount, "Hub.EconomyListingCount", "Listings in the last market browse reply", &HubOnlineDevCommandsInternal::readEconomy<&HubOnlineDevCommandsInternal::countListings>, Simulation );
     SW_AUTOMATION_WATCH( hubEconomyHistoryCount, "Hub.EconomyHistoryCount", "Entries in the first purchase history page", &HubOnlineDevCommandsInternal::readEconomy<&HubOnlineDevCommandsInternal::countHistory>, Simulation );
