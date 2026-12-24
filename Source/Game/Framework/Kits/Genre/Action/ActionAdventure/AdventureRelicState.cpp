@@ -60,6 +60,8 @@ namespace sw
         _copyCount  = 0;
         _bBombSet   = SW_FALSE;
         _bHigh      = SW_FALSE;
+        _bAscending = SW_FALSE;
+        _altitude   = 0.0f;
     }
 
     void AdventureRelicState::reset( const AdventureRegionCatalog& regions, const AdventureRelicRules& rules )
@@ -401,8 +403,9 @@ namespace sw
             }
             case AdventurePower::Ascend:
             {
-                if ( _bHigh == SW_TRUE )
+                if ( _bAscending == SW_TRUE )
                 {
+                    _bAscending       = SW_FALSE;
                     _bHigh            = SW_FALSE;
                     useResult._result = AdventureRelicResult::Descended;
                     break;
@@ -412,7 +415,8 @@ namespace sw
                     const bool bAbove = prop._kind == AdventurePropKind::Ceiling && AdventureRelicStateInternal::isWithin( prop._position, position, rules._reach );
                     if ( bAbove == false )
                         continue;
-                    _bHigh = SW_TRUE;
+                    _bAscending   = SW_TRUE;
+                    _ascendAnchor = prop._position;
                     report( prop, AdventureRelicResult::Ascended );
                     break;
                 }
@@ -454,6 +458,13 @@ namespace sw
         AdventureRelicTick tick;
         (void)_surfRemaining.update( GameSeconds{ deltaTime } ); // 남았는지는 isActive 로 본다
         (void)_raceRemaining.update( GameSeconds{ deltaTime } );
+        if ( _bAscending == SW_TRUE && AdventureRelicStateInternal::isWithin( position, _ascendAnchor, rules._reach ) == false )
+            _bAscending = SW_FALSE; // 천장 밖으로 걸어 나가면 떨어진다
+        const float32 target = _bAscending == SW_TRUE ? rules._ascendHeight : 0.0f;
+        const float32 step   = rules._ascendSpeed * deltaTime;
+        _altitude            = MathUtil::clamp( target, _altitude - step, _altitude + step );
+        const bool bOnTop    = _bAscending == SW_TRUE && _altitude >= rules._ascendHeight;
+        _bHigh               = bOnTop ? SW_TRUE : SW_FALSE;
         if ( _frozenProp.empty() == false )
         {
             (void)_stasisRemaining.update( GameSeconds{ deltaTime } );

@@ -89,14 +89,26 @@
 	<WaitUntil watch="Adventure.Power" is="Mask" timeoutFrames="10"/>
 	<Action name="Velmora.PowerUse"/>
 	<WaitUntil watch="Adventure.Mask" is="Swift" timeoutFrames="10"/>
-	<!-- 천장 오르기: 아치(1,2) 위의 발판 -->
+	<!-- 막힌 길: 낫을 얻기 전에는 남쪽 가시덤불(y -6)에서 멈춘다 -->
+	<ActionAxis name="Move" y="-1" holdTime="1.5"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="-5.9" tolerance="0.15" timeout="3"/>
+	<Expect watch="Session.Flag" key="velmora.opened.south_bramble" equals="0"/>
+	<ActionAxis name="Move" y="1" holdTime="0.75"/>
+	<WaitUntil watch="Adventure.PlayerZ" atLeast="-1" timeout="3"/>
+	<!-- 천장 오르기: 아치(1,2) 위의 발판 — 올라가는 동안은 아직 High 가 아니다. 발판이 낫을 준다 -->
 	<Action name="Velmora.PowerNext"/>
 	<WaitUntil watch="Adventure.Power" is="Ascend" timeoutFrames="10"/>
 	<Action name="Velmora.PowerUse"/>
-	<WaitUntil watch="Adventure.High" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Adventure.High" equals="1" timeoutFrames="30"/>
 	<WaitUntil watch="Session.Money" equals="18" timeoutFrames="10"/>
+	<WaitUntil watch="Session.Flag" key="velmora.tool.billhook" atLeast="1" timeoutFrames="10"/>
 	<Action name="Velmora.PowerUse"/>
-	<WaitUntil watch="Adventure.High" equals="0" timeoutFrames="10"/>
+	<WaitUntil watch="Adventure.High" equals="0" timeoutFrames="30"/>
+	<!-- 낫으로 덤불을 지나 너머의 발판(0,-7.2)을 밟는다 -->
+	<ActionAxis name="Move" y="-1" holdTime="1.5"/>
+	<WaitUntil watch="Session.Flag" key="velmora.relic.bramble_plate" atLeast="1" timeout="3"/>
+	<Expect watch="Session.Flag" key="velmora.opened.south_bramble" atLeast="1"/>
+	<Expect watch="Session.Money" equals="30"/>
 	<!-- 방패 타기 -->
 	<Action name="Velmora.PowerNext"/>
 	<WaitUntil watch="Adventure.Power" is="ShieldSurf" timeoutFrames="10"/>

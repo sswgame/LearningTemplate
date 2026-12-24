@@ -140,6 +140,8 @@ namespace sw
         int32 _gold{ 0 };
         PROPERTY( Name = "high" )
         bool _bHigh{ false }; ///< 천장 위의 발판 — 오른 플레이어만 누른다
+        PROPERTY( Name = "tool" )
+        FlagName _toolFlag{}; ///< 풀면 얻는 도구의 플래그(`<Barrier needs>` 가 본다). 비면 도구가 없다
         PROPERTY()
         AdventurePlateKind _kind{ AdventurePlateKind::Weight };
         PROPERTY( Name = "end" )
@@ -200,6 +202,10 @@ namespace sw
         int32 _rockFuseBonus{ 14 };
         PROPERTY( Min = 0 )
         int32 _woodFuseBonus{ 8 };
+        PROPERTY( Min = 0.1, Units = m )
+        float32 _ascendHeight{ 2.5f }; ///< 천장 윗면의 높이
+        PROPERTY( Min = 0.1, Units = "m/s" )
+        float32 _ascendSpeed{ 10.0f }; ///< 천장을 뚫고 오르내리는 속도
     };
 
     /** @brief 판의 물체 하나입니다. 부서지거나 합쳐진 것은 `_bGone` 으로 남는다(되감기 · 저장이 순서를 잃지 않는다). */
@@ -296,8 +302,10 @@ namespace sw
         bool                              isStorming() const { return _bStorm == SW_TRUE; }
         bool                              isRiding() const { return _ridingProp.empty() == false; }
         bool                              isHigh() const { return _bHigh == SW_TRUE; }
-        bool                              isStowed() const { return _bStowed == SW_TRUE; }
-        bool                              isSparking() const { return _bSparking == SW_TRUE; }
+        /** @brief 땅에서 떠 있는 높이(m)입니다. 천장에 다 올라야 `isHigh` 다. */
+        float32 getAltitude() const { return _altitude; }
+        bool    isStowed() const { return _bStowed == SW_TRUE; }
+        bool    isSparking() const { return _bSparking == SW_TRUE; }
         /** @brief 주민 일정(`ScheduleSimulation`)에 줄 시각(0 일 0:00 부터 센 분)입니다. 날은 6:00 에 시작하고, 시간 순환을 지나도 줄지 않는다. */
         int32 computeScheduleMinute( const AdventureRelicRules& rules ) const;
 
@@ -380,7 +388,13 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bStorm{ SW_FALSE };
         PROPERTY( RuntimeState )
-        uint8 _bHigh{ SW_FALSE };
+        uint8 _bHigh{ SW_FALSE }; ///< 천장에 다 올랐다
+        PROPERTY( RuntimeState )
+        uint8 _bAscending{ SW_FALSE }; ///< 올라가려 한다(끄면 내려온다)
+        PROPERTY( RuntimeState )
+        float32 _altitude{ 0.0f };
+        PROPERTY( RuntimeState )
+        float2 _ascendAnchor{ 0.0f, 0.0f }; ///< 뚫고 오른 천장의 자리. 손 닿는 거리를 벗어나면 떨어진다
         PROPERTY( RuntimeState )
         uint8 _bStowed{ SW_FALSE };
         PROPERTY( RuntimeState )

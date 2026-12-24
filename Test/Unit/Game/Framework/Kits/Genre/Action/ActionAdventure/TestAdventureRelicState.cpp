@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
@@ -284,6 +285,54 @@ SW_TEST_CASE( AdventureRelicStateTest, ShieldSurfSpeedsUpThenWears )
         SW_EXPECT_NEAR( 1.0f, bench._relicState.computeSpeedScale( bench._rules ), 0.001f );
     }
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::ShieldWorn );
+}
+
+/** @brief [AdventureRelicStateTest] 천장 뚫기는 시간을 두고 오르내리고, 천장에서 멀어지면 떨어진다 */
+SW_TEST_CASE( AdventureRelicStateTest, AscendMovesUpOverTimeAndDropsOutsideTheCeiling )
+{
+    test::declareTestFlags( { "adventureRelicTest.visited" } );
+    RelicBench bench;
+    SW_REQUIRE_TRUE( bench._regions.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                          "<Prop id=\"arch\" at=\"0,0\" kind=\"Ceiling\"/></Region></AdventureRegionCatalog>",
+                                                          "AdventureRelicStateTest" ) );
+    bench._relicState.reset( bench._regions, bench._rules );
+    bench.select( AdventurePower::Ascend );
+    SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Ascended );
+    bench.run( RelicBench::kStep );
+    SW_EXPECT_FALSE( bench._relicState.isHigh() );
+    SW_EXPECT_TRUE( bench._relicState.getAltitude() > 0.0f );
+    bench.run( 0.5f );
+    SW_EXPECT_TRUE( bench._relicState.isHigh() );
+    SW_EXPECT_NEAR( bench._rules._ascendHeight, bench._relicState.getAltitude(), 0.001f );
+    bench._position = float2{ bench._rules._reach + 1.0f, 0.0f };
+    bench.run( 0.5f );
+    SW_EXPECT_FALSE( bench._relicState.isHigh() );
+    SW_EXPECT_NEAR( 0.0f, bench._relicState.getAltitude(), 0.001f );
+}
+
+/** @brief [AdventureRelicStateTest] 막힌 길은 열리기 전에 들어서는 걸음만 막고, 도구 없는 막힌 길 줄은 거절한다 */
+SW_TEST_CASE( AdventureRelicStateTest, BarrierBlocksEnteringUntilItsFlagIsSet )
+{
+    test::declareTestFlags( { "adventureRelicTest.visited", "adventureRelicTest.opened", "adventureRelicTest.tool" } );
+    AdventureRegionCatalog regions;
+    SW_REQUIRE_TRUE( regions.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                   "<Barrier id=\"b\" min=\"-10,-6\" max=\"10,-5\" flag=\"adventureRelicTest.opened\" needs=\"adventureRelicTest.tool\"/>"
+                                                   "</Region></AdventureRegionCatalog>",
+                                                   "AdventureRelicStateTest" ) );
+    GameFlags    flags;
+    const float2 outside{ 0.0f, -4.9f };
+    const float2 inside{ 0.0f, -5.1f };
+    const AdventureBarrierDef* const pBarrier = regions.findClosedBarrier( outside, inside, flags );
+    SW_REQUIRE_TRUE( pBarrier != nullptr );
+    SW_EXPECT_TRUE( regions.findClosedBarrier( inside, outside, flags ) == nullptr );
+    flags.setFlag( pBarrier->_flag );
+    SW_EXPECT_TRUE( regions.findClosedBarrier( outside, inside, flags ) == nullptr );
+
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    AdventureRegionCatalog broken;
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
+                                                  "<Barrier id=\"b\" min=\"0,0\" max=\"1,1\" flag=\"adventureRelicTest.opened\"/></Region></AdventureRegionCatalog>",
+                                                  "AdventureRelicStateTest" ) );
 }
 
 /** @brief [AdventureRelicStateTest] 지역의 `<Cell>` 을 읽고, 시간이 없는 달리기 발판은 표 전체를 거절한다 */

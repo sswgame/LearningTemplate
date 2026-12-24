@@ -56,6 +56,26 @@ namespace sw
         float2 _position{ 0.0f, 0.0f };
     };
 
+    /** @brief 도구로 여는 막힌 길 하나입니다(`<Barrier id min max flag needs/>`). `needs` 플래그(얻은 도구)가 있는 채로 닿으면 `flag` 를 켜고 열린다. */
+    REFLECT()
+    struct AdventureBarrierDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        float2 _min{ 0.0f, 0.0f };
+        PROPERTY( Required )
+        float2 _max{ 0.0f, 0.0f };
+        PROPERTY( Required )
+        FlagName _flag{}; ///< 열리면 켠다
+        PROPERTY( Required, Name = "needs" )
+        FlagName _toolFlag{};
+
+        bool contains( const float2& position ) const { return AABB2D{ _min, _max }.contains( position ); }
+    };
+
     /**
      * @brief 지역 하나입니다(`<Region id name min max respawn startQuest visitedFlag beaconFlag clearedFlag>`). 속성은 반사 칸이고 자식(야영지 · 봉화 · 전투)은 `loadRegion` 이 읽는다. 이름이 비면 id 를 쓴다.
      * @details 깃발은 판 상태에 남는 선언된 플래그다. 봉화가 있는 지역은 `beaconFlag`, 전투가 있는 지역은 `clearedFlag` 가 있어야 한다(`AdventureRegionCatalog::loadRegion`).
@@ -84,13 +104,14 @@ namespace sw
         PROPERTY()
         FlagName _clearedFlag{}; ///< 전투를 깨면 켠다(전투가 있는 지역만)
 
-        AdventureSiteDef          _camp{};   ///< 쉬면 체력을 채우고 체크포인트로 저장한다
-        AdventureSiteDef          _beacon{}; ///< 불을 켜면 지도에 드러난다(퀘스트 목표 `Light`)
-        vector<AdventureSpawnDef> _listHallSpawn{};
-        vector<AdventureSpawnDef> _listBossSpawn{};
-        vector<AdventurePropDef>  _listProp{};  ///< `<Prop>` — 유물 능력이 다루는 물체(`AdventureRelicState`)
-        vector<AdventurePlateDef> _listPlate{}; ///< `<Plate>` — 작은 퍼즐(무게 · 불 · 전기 · 달리기)
-        vector<AdventureCellDef>  _listCell{};  ///< `<Cell>` — 풀밭 격자의 금속 · 물 칸
+        AdventureSiteDef            _camp{};   ///< 쉬면 체력을 채우고 체크포인트로 저장한다
+        AdventureSiteDef            _beacon{}; ///< 불을 켜면 지도에 드러난다(퀘스트 목표 `Light`)
+        vector<AdventureSpawnDef>   _listHallSpawn{};
+        vector<AdventureSpawnDef>   _listBossSpawn{};
+        vector<AdventurePropDef>    _listProp{};    ///< `<Prop>` — 유물 능력이 다루는 물체(`AdventureRelicState`)
+        vector<AdventurePlateDef>   _listPlate{};   ///< `<Plate>` — 작은 퍼즐(무게 · 불 · 전기 · 달리기)
+        vector<AdventureCellDef>    _listCell{};    ///< `<Cell>` — 풀밭 격자의 금속 · 물 칸
+        vector<AdventureBarrierDef> _listBarrier{}; ///< `<Barrier>` — 도구로 여는 막힌 길
 
         bool contains( const float2& position ) const { return AABB2D{ _min, _max }.contains( position ); }
         bool hasEncounter() const { return _listHallSpawn.empty() == false || _listBossSpawn.empty() == false; }
@@ -119,6 +140,8 @@ namespace sw
 
         /** @brief @p position 을 품은 지역입니다. 없으면 nullptr 입니다(지역은 겹치지 않는다). */
         const AdventureRegionDef* findAt( const float2& position ) const;
+        /** @brief @p from 에서 @p to 로 가는 걸음이 들어서는 아직 닫힌 막힌 길입니다. 없으면 nullptr 입니다. */
+        const AdventureBarrierDef* findClosedBarrier( const float2& from, const float2& to, const GameFlags& flags ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "AdventureRegionCatalog";

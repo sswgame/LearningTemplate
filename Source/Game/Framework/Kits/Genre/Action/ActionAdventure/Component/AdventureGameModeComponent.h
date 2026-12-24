@@ -159,6 +159,7 @@ namespace sw
         int32 getFallCount() const { return _fallCount; }
         // ---- 유물 능력(클라이언트 모듈 · 전투를 도는 쪽 · 감시 값) ----
         const AdventureRelicState& getRelicState() const { return _relicState; }
+        const AdventureRelicRules& getRelicRules() const { return _relicRules; }
         /** @brief 주민 수와 지금 시각의 평면 자리입니다(일정 `*.schedules.xml` 의 NPC). */
         int32  getVillagerCount() const { return _villagers.getNPCCount(); }
         float2 computeVillagerPosition( int32 villagerIndex ) const
@@ -224,7 +225,7 @@ namespace sw
 
     private:
         /** @brief 받아 둔 이동 명령으로 걷습니다. 지역 밖(전투 중이면 그 지역 밖)으로는 가지 않는다. */
-        void movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions );
+        void movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state );
         /** @brief 지금 자리의 지역이 바뀌었으면 진입을 처리합니다. */
         void updateRegion( const AdventureRegionCatalog& regions, GameStateComponent& state, QuestLog& questLog );
         /** @brief 곁의 봉화를 켜거나 야영지에서 쉽니다. */
