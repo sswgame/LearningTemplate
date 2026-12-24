@@ -86,8 +86,8 @@ namespace sw
         // 모르는 이름은 문맥에 적고 오류 값을 돌려주기 전에 낸다.
         ValidationContext context( sourceName );
         const XMLNode     entries    = root.findChild( "entries" );
-        const bool        bRootRead  = XMLFields::readProperties<TranslationMemoryFileShape>( root, context )._bValid;
-        const bool        bValidRoot = bRootRead && XMLFields::hasOnlyFieldChildren<TranslationMemoryFileShape>( root, context ) && entries.isValid();
+        const auto        rootRead   = XMLFields::readProperties<TranslationMemoryFileShape>( root, context );
+        const bool        bValidRoot = rootRead._bValid && XMLFields::hasOnlyFieldChildren<TranslationMemoryFileShape>( root, context ) && entries.isValid();
         if ( bValidRoot == false )
         {
             (void)context.report();
@@ -98,7 +98,8 @@ namespace sw
         size_t             index{ 0 };
         for ( const XMLNode entry : entries.children() )
         {
-            const bool bEntryShape     = entry.isNamed( "entry" ) && XMLFields::readProperties<TranslationMemoryEntryShape>( entry, context )._bValid;
+            const auto entryRead       = XMLFields::readProperties<TranslationMemoryEntryShape>( entry, context );
+            const bool bEntryShape     = entry.isNamed( "entry" ) && entryRead._bValid;
             const bool bMalformedEntry = bEntryShape == false || XMLFields::hasOnlyFieldChildren<TranslationMemoryEntryShape>( entry, context ) == false;
             if ( bMalformedEntry )
             {
@@ -107,11 +108,11 @@ namespace sw
                 detail.appendFormat( "%#: entries[%#]", sourceName, static_cast<uint64>( index ) );
                 return unexpected( Error{ ErrorKind::InvalidArgument, "an entry needs exactly \"source\" and \"text\"", detail.view() } );
             }
-            const string_view source  = entry.getAttributeText( "source" );
-            mapPair[string{ source }] = Entry{ string{ entry.getAttributeText( "text" ) }, normalizeSource( source ) };
+            const string& source = entryRead._value._source;
+            mapPair[source]      = Entry{ entryRead._value._text, normalizeSource( source ) };
             ++index;
         }
-        _culture         = CultureTable::normalizeCode( root.getAttributeText( "culture" ) );
+        _culture         = CultureTable::normalizeCode( rootRead._value._culture );
         _mapSourceToText = std::move( mapPair );
         return {};
     }
