@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 툰 쇼케이스(toon_showcase.scene.xml)의 툰 구 — PBR 구와 같은 기본색, 칼같은 계단 · 푸른 그림자색 · 림 · 화면 기준 외곽선. -->
+<!-- 툰 쇼케이스(toon_showcase.scene.xml)의 툰 구 — PBR 구와 같은 기본색, 칼같은 계단 · 푸른 그림자색 · 림 · 화면 기준 외곽선.
+     SW_PSO_FALLBACK_PROBE 는 셰이더가 읽지 않는다. PSO 키는 셰이더 · define · 렌더 상태만 보므로, 외곽선이 셰이더 기능인 임포트 툰 머티리얼의 기본 변형과 키가 같아지면
+     pso_fallback 시나리오가 늦출 변형이 없다. 이 머티리얼(과 자식)의 조합을 따로 둔다. -->
 <MaterialDef formatVersion="0" name="ToonShowcaseToon" _base="guid:c53b70381487d19f77e50269c9f5bab2">
 	<_properties>
 		<item name="_baseColor" defaultValue="0.95 0.55 0.35 1.0" />
@@ -14,6 +16,9 @@
 		<item name="_outlineLightingMix" defaultValue="0.5" />
 	</_properties>
 	<_permutations>
+		<_alwaysDefines>
+			<item>SW_PSO_FALLBACK_PROBE</item>
+		</_alwaysDefines>
 		<_staticSwitches>
 			<item name="Outline" bEnabled="1"/>
 		</_staticSwitches>
