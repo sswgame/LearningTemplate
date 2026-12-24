@@ -103,6 +103,25 @@ SW_TEST_CASE( WeaponTest, FireRateIgnoresFrameRate )
 }
 
 /**
+ * @brief [WeaponTest] 끊은 재장전은 탄을 옮기지 않고, 시간이 지나도 차지 않는다(무기 교체 캔슬)
+ */
+SW_TEST_CASE( WeaponTest, CancelledReloadMovesNothing )
+{
+    WeaponState state;
+    SW_REQUIRE_TRUE( state.equip( WeaponTestUtil::makeRifle(), WeaponTestUtil::makeRound(), 7, WorldSeed::makeFixed( 1u ) ) );
+    const Ray  aim;
+    WeaponShot shot;
+    SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
+    SW_REQUIRE_TRUE( state.startReload() );
+    state.cancelReload();
+    SW_EXPECT_FALSE( state.isReloading() );
+    state.update( GameSeconds{ 2.0f } );
+    SW_EXPECT_EQUAL( 4, state.getMagazineAmmo() );
+    SW_EXPECT_EQUAL( 7, state.getReserveAmmo() );
+    SW_EXPECT_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
+}
+
+/**
  * @brief [WeaponTest] 빈 탄창으로 당기면 재장전을 시작하고, 끝나면 빈 만큼만 예비탄에서 옮긴다. 둘 다 비면 OutOfAmmo
  */
 SW_TEST_CASE( WeaponTest, ReloadMovesOnlyWhatIsMissing )

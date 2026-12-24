@@ -378,6 +378,8 @@ namespace sw
         WeaponFireResult pullTrigger( const Ray& aim, bool bTriggerJustPressed, WeaponShot& outShot, float32 spreadScale = 1.0f );
         /** @brief 재장전을 시작합니다. 이미 가득이거나 예비탄이 없거나 재장전 중이면 false 입니다. */
         [[nodiscard]] bool startReload();
+        /** @brief 재장전을 끊습니다. 탄은 옮기지 않아 처음부터 다시 해야 합니다. 총을 바꿔 드는 쪽이 넣는 총에 부릅니다(상용 FPS 의 교체 캔슬). */
+        void cancelReload() { _reload.clear(); }
         /** @brief 예비탄을 상한까지 더합니다. */
         void addReserveAmmo( int32 amount );
         /**

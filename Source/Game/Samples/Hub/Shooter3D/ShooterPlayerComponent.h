@@ -181,6 +181,8 @@ namespace sw
         float32 getAdsBlend() const { return _handling.getAimBlend(); }
         FUNCTION( Watch = "Shooter.Breath", Tooltip = "Breath left for holding the sights steady (0..1)" )
         float32 getBreath() const { return _handling.getBreath(); }
+        FUNCTION( Watch = "Shooter.Reloading", Tooltip = "1 while the held weapon is reloading" )
+        int32 getReloadingFlag() const { return getCurrentWeapon().isReloading() ? 1 : 0; }
         FUNCTION( Watch = "Shooter.ZeroDistance", Tooltip = "Zeroed distance of the current weapon in meters (0 = no zeroing)" )
         float32 getZeroDistance() const { return getCurrentWeapon().getZeroDistance(); }
         FUNCTION( Watch = "Shooter.BulletsInFlight", Tooltip = "Ballistic bullets and throwables in flight" )

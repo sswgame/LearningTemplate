@@ -1612,6 +1612,7 @@ namespace sw
         const bool bInvalidWeaponSwitch = weaponIndex == _weaponIndex || weaponIndex < 0 || weaponIndex >= kWeaponCount;
         if ( bInvalidWeaponSwitch )
             return;
+        _arrWeapon[_weaponIndex].cancelReload(); // 넣은 총은 뒤에서 장전되지 않는다. 새 총은 제 연사 간격만 따라 바로 쏜다
         _weaponIndex       = weaponIndex;
         _bWeaponModelDirty = SW_TRUE;
         SW_LOG_INFO_ID( "Shooter.WeaponEquipped", "[Shooter] %# - %#/%#", _arrWeapon[weaponIndex].getDef()._name.c_str(), _arrWeapon[weaponIndex].getMagazineAmmo(),
