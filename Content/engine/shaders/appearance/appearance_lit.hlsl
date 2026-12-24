@@ -347,6 +347,26 @@ void AppearanceSurface::applySurfaceState( PixelContext context )
     }
 }
 
+#if defined( MATERIAL_SPLIT_IRIS )
+/**
+ * @brief 거울로 겹친 UV 를 쓰는 두 눈에 따로 홍채 색을 칠합니다. 거울 눈은 화면의 위치 방향 대비 UV 방향이 뒤집혀 있어 그 부호가 좌우입니다.
+ * @details 홍채는 채도가 있는 픽셀이다(흰자는 무채색). `_layerColor` · `_secondaryColor` 의 알파가 칠하는 무게이고 0 이면 텍스처 그대로다.
+ */
+float3 applySplitIris( float3 albedo, PixelContext context )
+{
+    const float2 uvRight   = ddx( context._uv );
+    const float2 uvDown    = ddy( context._uv );
+    const float  facing    = dot( cross( ddx( context._worldPosition ), ddy( context._worldPosition ) ), context._normal );
+    const float  side      = facing * ( uvRight.x * uvDown.y - uvRight.y * uvDown.x );
+    const float4 tint      = side >= 0.0f ? context._material._layerColor : context._material._secondaryColor;
+    const float  brightest = max( albedo.r, max( albedo.g, albedo.b ) );
+    const float  darkest   = min( albedo.r, min( albedo.g, albedo.b ) );
+    const float  chroma    = ( brightest - darkest ) / max( brightest, 1e-4f );
+    const float  iris      = smoothstep( 0.25f, 0.5f, chroma ) * saturate( tint.a );
+    return lerp( albedo, tint.rgb * saturate( brightest * 3.0f ), iris );
+}
+#endif
+
 static AppearanceSurface AppearanceSurface::make( PixelContext context )
 {
     const MaterialData material = context._material;
@@ -358,6 +378,9 @@ static AppearanceSurface AppearanceSurface::make( PixelContext context )
 
     AppearanceSurface surface;
     surface._albedo = context._color * material._color * AppearanceSurface::sampleBaseTexture( context );
+#if defined( MATERIAL_SPLIT_IRIS )
+    surface._albedo.rgb = applySplitIris( surface._albedo.rgb, context );
+#endif
     surface._albedo.rgb *= lerp( 1.0f, orm.r, saturate( material._occlusionStrength ) );
     surface._normal    = context.computeMappedNormal( context._material._normalMap, context._material._normalScale, context._uv );
     surface._roughness = saturate( orm.g * material._roughness );

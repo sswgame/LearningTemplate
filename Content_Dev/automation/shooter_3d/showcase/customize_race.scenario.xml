@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  게임 중 꾸미기 — 종족 부위 · 오드아이 · 재질별 염색 · 목소리. 무대 maps/customization_showcase 의 Hero(Twin 은 대조).
+  ⑴ 뿔 · 귀 · 꼬리를 고르면 소켓 부품이 붙고, 투구를 쓰면 뿔 · 귀만 숨는다(HelmetHidesRaceHead), 꼬리는 남는다.
+  ⑵ 눈 색을 오드아이로 바꾸면 두 눈의 색 값이 따로다. ⑶ 옷 염색을 켜고 상의만 칠한다. ⑷ 목소리 고르기 값이 남는다.
+  실행: App -scenario=dev/automation/shooter_3d/showcase/customize_race.scenario.xml -unattended
+-->
+<Scenario name="game.shooter_3d.customize_race" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/maps/shooter_3d/customization_showcase.scene.xml"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
+	<Expect watch="Appearance.PartCount" target="Hero" key="Horns" equals="0"/>
+	<WaitRenderStable/>
+	<Screenshot file="race_base.ppm"/>
+
+	<!-- ⑴ 종족 부위 -->
+	<DevCommand line="exec Hero applyOptionValue Horns Straight"/>
+	<DevCommand line="exec Hero applyOptionValue Ears Pointed"/>
+	<DevCommand line="exec Hero applyOptionValue Tail Thin"/>
+	<WaitUntil watch="Appearance.PartCount" target="Hero" key="Horns" equals="2" timeoutFrames="60"/>
+	<WaitUntil watch="Appearance.PartCount" target="Hero" key="Ears" equals="2" timeoutFrames="60"/>
+	<WaitUntil watch="Appearance.PartCount" target="Hero" key="Tail" equals="1" timeoutFrames="60"/>
+	<Expect watch="Appearance.PartCount" target="Twin" key="Horns" equals="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
+	<WaitRenderStable/>
+	<Screenshot file="race_parts.ppm"/>
+	<ExpectImagesDiffer first="race_base.ppm" second="race_parts.ppm" minDiffering="0.0005"/>
+	<DevCommand line="exec Hero setSlotItem Head helmet_knight"/>
+	<WaitUntil watch="Appearance.HiddenBy" target="Hero" key="Horns.HornL" is="HelmetHidesRaceHead" timeoutFrames="60"/>
+	<Expect watch="Appearance.HiddenBy" target="Hero" key="Ears.EarR" is="HelmetHidesRaceHead"/>
+	<Expect watch="Appearance.HiddenBy" target="Hero" key="Tail.Tail" is="(visible)"/>
+	<DevCommand line="exec Hero setSlotItem Head"/>
+	<WaitUntil watch="Appearance.HiddenBy" target="Hero" key="Horns.HornL" is="(visible)" timeoutFrames="60"/>
+
+	<!-- ⑵ 오드아이 -->
+	<DevCommand line="exec Hero applyOptionValue EyeColor Heterochromia"/>
+	<DevCommand line='exec Hero applyColorValue IrisColor "0.9 0.1 0.1 1"'/>
+	<DevCommand line='exec Hero applyColorValue IrisColorRight "0.1 0.3 0.9 1"'/>
+	<WaitUntil watch="Appearance.Value" target="Hero" key="IrisColorRight.b" near="0.9" tolerance="0.01" timeoutFrames="10"/>
+	<Expect watch="Appearance.Value" target="Hero" key="IrisColor.r" near="0.9" tolerance="0.01"/>
+	<Expect watch="Appearance.Value" target="Hero" key="EyeColor" is="Heterochromia"/>
+
+	<!-- ⑶ 재질(조각)별 염색 -->
+	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
+	<WaitRenderStable/>
+	<Screenshot file="race_undyed.ppm"/>
+	<DevCommand line="exec Hero applyOptionValue Dyed On"/>
+	<DevCommand line='exec Hero applyColorValue DyeTop "0.9 0.05 0.05 1"'/>
+	<WaitUntil watch="Appearance.Value" target="Hero" key="Dyed" is="On" timeoutFrames="10"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
+	<WaitRenderStable/>
+	<Screenshot file="race_dyed.ppm"/>
+	<ExpectImagesDiffer first="race_undyed.ppm" second="race_dyed.ppm" minDiffering="0.001"/>
+
+	<!-- ⑷ 목소리 -->
+	<DevCommand line="exec Hero applyOptionValue Voice Deep"/>
+	<WaitUntil watch="Appearance.Value" target="Hero" key="Voice" is="Deep" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

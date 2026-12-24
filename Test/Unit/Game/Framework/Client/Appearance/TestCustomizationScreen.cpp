@@ -47,6 +47,7 @@ namespace
                   <Slider name="Height" min="0" max="2" default="1"/>
                   <Color name="Dye" default="1 0 0 1"/>
                   <Choice name="Style" default="Short"><Option name="Short"/><Option name="Long"/></Choice>
+                  <Choice name="Voice" default="Default"><Option name="Default"/><Option name="Deep" voiceSound="Voice.Deep"/></Choice>
                 </Schema>
             </CustomizationSchemaCatalog>)",
                                                                    "test" ) );
@@ -148,6 +149,10 @@ SW_TEST_CASE( CustomizationScreenTest, CancelRestoresAndApplyKeeps )
     pAppearance->captureSelection( edited );
     SW_REQUIRE_TRUE( edited._customization.findValue( hashed_string( "Style" ) ) != nullptr );
     SW_EXPECT_TRUE( edited._customization.findValue( hashed_string( "Style" ) )->_option == hashed_string( "Long" ) );
+    // 목소리: 기본 항목은 타자음이 없고, `voiceSound` 항목을 고르면 그 이벤트다
+    SW_EXPECT_TRUE( pAppearance->findVoiceSound().empty() );
+    SW_EXPECT_TRUE( pAppearance->applyOptionValue( hashed_string( "Voice" ), hashed_string( "Deep" ) ) );
+    SW_EXPECT_TRUE( pAppearance->findVoiceSound() == hashed_string( "Voice.Deep" ) );
     manager.endPlay();
 }
 

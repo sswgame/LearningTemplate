@@ -732,6 +732,28 @@ namespace sw
         CharacterAppearanceComponentInternal::applySlotOverrides( _listSlotOverride, outSelection._listSlot );
     }
 
+    hashed_string CharacterAppearanceComponent::findVoiceSound() const
+    {
+        AppearanceSelection selection;
+        captureSelection( selection );
+        const AppearanceDatabase*     pDatabase = findDatabase();
+        const CustomizationSchemaDef* pSchema   = pDatabase != nullptr ? pDatabase->getSchemas().findSchema( selection._schema ) : nullptr;
+        if ( pSchema == nullptr )
+            return hashed_string{};
+        CustomizationValueSet values;
+        if ( pSchema->normalize( selection._customization, values, nullptr ).has_value() == false )
+            return hashed_string{};
+        for ( const CustomizationParamDef& param : pSchema->_listParameter )
+        {
+            const CustomizationValue*     pValue  = values.findValue( param._name );
+            const CustomizationOptionDef* pOption = pValue != nullptr ? param.findOption( pValue->_option ) : nullptr;
+            const bool                    bVoiced = pOption != nullptr && pOption->_voiceSound.empty() == false;
+            if ( bVoiced && param.isActive( *pSchema, values ) )
+                return pOption->_voiceSound;
+        }
+        return hashed_string{};
+    }
+
     void CharacterAppearanceComponent::setSlotItem( const hashed_string& slot, const hashed_string& itemID )
     {
         const AppearanceSlotItem* pOverride = VectorUtil::findBy<&AppearanceSlotItem::_slot>( _listSlotOverride, slot );

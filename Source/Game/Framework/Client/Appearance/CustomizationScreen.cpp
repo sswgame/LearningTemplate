@@ -17,6 +17,7 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Game/Framework/Client/Appearance/WardrobeComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
@@ -213,6 +214,8 @@ namespace sw
         const bool bApplied = bOption ? pAppearance->applyOptionValue( pParam->_name, pParam->_listOption[selected]._name ) : pAppearance->applyColorValue( pParam->_name, pParam->_listSwatch[selected] );
         if ( bApplied )
             _bEdited = SW_TRUE;
+        if ( bApplied && bOption )
+            (void)GameSound::postEvent( pParam->_listOption[selected]._voiceSound ); // 목소리 미리 듣기(빈 이름은 소리 없음)
         refreshEnabled();
     }
 

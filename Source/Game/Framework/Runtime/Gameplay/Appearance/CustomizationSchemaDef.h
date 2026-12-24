@@ -155,6 +155,8 @@ namespace sw
         hashed_string _variant{};
         PROPERTY()
         hashed_string _materialVariant{};
+        PROPERTY()
+        hashed_string _voiceSound{};
         /** @brief 소켓에 붙일 프리팹입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`, 같은 이름의 다른 칸과 저장 꼴이 같다). */
         PROPERTY()
         AssetRef<PrefabAsset> _prefab;
@@ -195,6 +197,7 @@ namespace sw
         hashed_string _variant{};         ///< 고르기: 주인의 메시 변형 이름
         hashed_string _materialVariant{}; ///< 고르기: 주인의 머티리얼 변형 이름
         hashed_string _asset{};           ///< 부착: 프리팹(3D)이나 스프라이트(2D) 경로
+        hashed_string _voiceSound{};      ///< 고르기: 이 목소리로 말할 때의 타자음 오디오 이벤트
     };
 } // namespace sw
 
