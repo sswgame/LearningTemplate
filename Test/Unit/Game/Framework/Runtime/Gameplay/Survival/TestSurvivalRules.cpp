@@ -179,4 +179,38 @@ SW_TEST_CASE( SurvivalRulesTest, HordePilesUpAndBarrierBreaks )
     SW_EXPECT_FALSE( pBarrier->isStanding() );
 }
 
+/** @brief [SurvivalRulesTest] 산성 웅덩이는 1 초마다 안의 몸에만 걸리고, 시간이 다 되면 멈추며, 뱉은 쪽이 죽어도 남는다 */
+SW_TEST_CASE( SurvivalRulesTest, AcidPoolPulsesUntilItDries )
+{
+    NeedCatalog catalog{};
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWoundXML, "PoolTest" ) );
+    GameObjectManager manager;
+    GameObject*       pThreatObject = manager.createGameObject( hashed_string( "Spitter" ) );
+    (void)pThreatObject->addComponent<SceneComponent>();
+    ThreatComponent* pThreat = pThreatObject->addComponent<ThreatComponent>();
+    test::ReflectedFieldRead::write( *pThreat, "_damageTaken", 100.0f ); // 죽은 몸
+    test::ReflectedFieldRead::write( *pThreat, "_frameTime", 1.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_poolLeft", 2.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_poolRadius", 3.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_poolAction", hashed_string( "bitten" ) );
+
+    NeedsComponent* arrNeeds[2]{};
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        GameObject*     pObject = manager.createGameObject( hashed_string( index == 0 ? "Near" : "Far" ) );
+        SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
+        pScene->setLocalPosition( float3{ index == 0 ? 2.0f : 10.0f, 0.0f, 0.0f } );
+        arrNeeds[index] = pObject->addComponent<NeedsComponent>();
+        arrNeeds[index]->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+    }
+    for ( int32 step = 0; step < 3; ++step )
+    {
+        pThreat->update( manager );
+    }
+
+    const hashed_string wound( "wound" );
+    SW_EXPECT_NEAR( 0.4f, arrNeeds[0]->getRatio( wound ), kSurvivalTolerance );
+    SW_EXPECT_NEAR( 1.0f, arrNeeds[1]->getRatio( wound ), kSurvivalTolerance );
+}
+
 SW_TEST_FILE_END()

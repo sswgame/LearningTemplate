@@ -1,6 +1,6 @@
 <Scene formatVersion="0" name="SurvivalSiegeDemo">
 	<!-- 감염체의 벽 · 문 · 종류 규칙 시나리오(automation/testbed/survival_siege)의 무대. 감염체(팀 1)가 팀 0 의 표적을 쫓는다. 표적과 감염체는 60 m 씩 떨어진 줄에 선다.
-	     x=0 정적 충돌체를 가진 문, x=60 혼자서는 못 넘는 벽과 벽타기 둘, x=120 탱커와 바리케이드. -->
+	     x=0 정적 충돌체를 가진 문, x=60 혼자서는 못 넘는 벽과 벽타기 둘, x=120 탱커와 바리케이드, x=180 침 뱉는 종류. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -116,6 +116,25 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="120,0,7" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1.2,2.2,1.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<ThreatComponent _localID="8802144070180014007" _moveSpeed="1.5" _maxHealth="600" _biteAction="bitten" _barrierDamage="100" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- x=180: 침 뱉는 종류 — 다가오지 않고 산성 웅덩이를 깐다 -->
+		<entity id="13" name="SpitVictim">
+			<GameObject _schemaVersion="0" _name="SpitVictim" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="180,0,-3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
+					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="14" name="Spitter">
+			<GameObject _schemaVersion="0" _name="Spitter" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="180,0,7" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,1.8,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<ThreatComponent _localID="8802144070180014008" _moveSpeed="1.5" _spitRange="12" _poolRadius="2" _poolDuration="3" _poolAction="acid" _poolEffect="guid:33fcdf06a30b4593ad8c78e306cdc568" _attackCooldownDuration="5" />
 				</_listComponent>
 			</GameObject>
 		</entity>

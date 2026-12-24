@@ -37,6 +37,9 @@
 		<Change need="wound" amount="-30"/>
 		<Change need="infection" amount="-10"/>
 	</Action>
+	<Action id="acid">
+		<Change need="health" amount="-10"/>
+	</Action>
 	<Action id="bandage">
 		<Change need="wound" amount="100"/>
 	</Action>

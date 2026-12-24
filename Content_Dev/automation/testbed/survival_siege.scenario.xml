@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   감염체의 벽 · 문 · 종류 규칙(Gameplay/Survival) — 무대 maps/survival_siege_demo. 모든 줄이 0 프레임부터 움직이고 판정은 누적 상태라 차례에 기대지 않는다. 값으로 판정한다(골든 없음).
-  ① 문을 부순 뒤에야 문다 ② 벽타기: 둘이 몰려 쌓이면 넘는다 ③ 탱커는 한 번에 부수고 많이 버틴다.
+  ① 문을 부순 뒤에야 문다 ② 벽타기: 둘이 몰려 쌓이면 넘는다 ③ 탱커는 한 번에 부수고 많이 버틴다 ④ 침 뱉는 종류는 산성 웅덩이를 깐다.
   실행: App -scenario=dev/automation/testbed/survival_siege.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.survival_siege" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -23,5 +23,10 @@
 	<Expect watch="Object.Property" target="Tank" key="ThreatComponent._attackCount" atLeast="1"/>
 	<DevCommand line="survival.hit Tank 200 0"/>
 	<Expect watch="Object.Property" target="Tank" key="ThreatComponent._damageTaken" equals="200"/>
+
+	<!-- ④ 침: 물지 않고 웅덩이로 체력을 깎고, 다가오지 않는다 -->
+	<WaitUntil watch="Needs.LowestRatio" target="SpitVictim" atMost="0.75" timeoutFrames="900"/>
+	<Expect watch="Object.Property" target="Spitter" key="ThreatComponent._attackCount" atLeast="1"/>
+	<Expect watch="Object.Z" target="Spitter" atLeast="6.9"/>
 	<Pass/>
 </Scenario>

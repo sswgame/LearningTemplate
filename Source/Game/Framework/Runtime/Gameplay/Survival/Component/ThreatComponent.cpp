@@ -6,6 +6,8 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Rendering/VFX/VFXEffectDef.h"
+#include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -43,8 +45,24 @@ namespace sw
 
         struct ThreatComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "THRT", 1 };
-            static constexpr float32    kLandingMargin = 0.2f; ///< 벽 너머에 내릴 때 벽 반경에 더하는 여유(m)
+            static constexpr FormatDesc kStateFormat{ "THRT", 2 };
+            static constexpr float32    kLandingMargin   = 0.2f; ///< 벽 너머에 내릴 때 벽 반경에 더하는 여유(m)
+            static constexpr float32    kPoolPulsePeriod = 1.0f; ///< 웅덩이가 행동을 거는 간격(초)
+            static constexpr uint32     kPoolEffectCount = 4;    ///< 한꺼번에 트는 웅덩이 효과 수
+
+            /** @brief @p center 에서 수평 거리 @p radius 안의 몸 모두에 @p action 을 겁니다(폭발 · 산성 웅덩이). */
+            static void applyInRadius( GameObjectManager& manager, const float3& center, float32 radius, const hashed_string& action )
+            {
+                for ( NeedsComponent* pNeeds : manager.getComponentRegistry().getAll<NeedsComponent>() )
+                {
+                    const SceneComponent* pVictim = pNeeds->getOwner().getPrimarySceneComponent();
+                    if ( pVictim == nullptr )
+                        continue;
+                    const float3 position = pVictim->getWorldPosition();
+                    if ( float3{ position._x - center._x, 0.0f, position._z - center._z }.getLength() <= radius )
+                        (void)pNeeds->applyAction( action ); // 실패는 컴포넌트가 알린다
+                }
+            }
         };
     } // namespace
 
@@ -59,18 +77,21 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         if ( pManager == nullptr )
             return;
-        float3 goal    = pManager->getWorldOrigin().toAbsolute( _goal );
-        float3 climbTo = pManager->getWorldOrigin().toAbsolute( _climbTo );
+        float3 goal       = pManager->getWorldOrigin().toAbsolute( _goal );
+        float3 climbTo    = pManager->getWorldOrigin().toAbsolute( _climbTo );
+        float3 poolCenter = pManager->getWorldOrigin().toAbsolute( _poolCenter );
         io.header( ThreatComponentInternal::kStateFormat );
         io.value( goal );
         io.value( climbTo );
+        io.value( poolCenter );
         if ( io.isWriting() )
             return;
         io.end();
         if ( io.isOk() )
         {
-            _goal    = pManager->getWorldOrigin().toLocal( goal );
-            _climbTo = pManager->getWorldOrigin().toLocal( climbTo );
+            _goal       = pManager->getWorldOrigin().toLocal( goal );
+            _climbTo    = pManager->getWorldOrigin().toLocal( climbTo );
+            _poolCenter = pManager->getWorldOrigin().toLocal( poolCenter );
         }
     }
 
@@ -129,16 +150,7 @@ namespace sw
         const bool            bHasBlast = _blastRadius > 0.0f && _blastAction.empty() == false;
         if ( pScene == nullptr || bHasBlast == false )
             return;
-        const float3 center = pScene->getWorldPosition();
-        for ( NeedsComponent* pNeeds : manager.getComponentRegistry().getAll<NeedsComponent>() )
-        {
-            const SceneComponent* pVictim = pNeeds->getOwner().getPrimarySceneComponent();
-            if ( pVictim == nullptr )
-                continue;
-            const float3 position = pVictim->getWorldPosition();
-            if ( float3{ position._x - center._x, 0.0f, position._z - center._z }.getLength() <= _blastRadius )
-                (void)pNeeds->applyAction( _blastAction ); // 실패는 컴포넌트가 알린다
-        }
+        ThreatComponentInternal::applyInRadius( manager, pScene->getWorldPosition(), _blastRadius, _blastAction );
     }
 
     void ThreatComponent::stepOnTrap( GameObjectManager& manager, const float3& from, const float3& to )
@@ -161,8 +173,10 @@ namespace sw
     void ThreatComponent::update( GameObjectManager& manager )
     {
         SceneComponent* pScene = getOwner().getPrimarySceneComponent();
-        const bool      bIdle  = _frameTime <= 0.0f || isDead();
-        if ( pScene == nullptr || bIdle )
+        if ( pScene == nullptr || _frameTime <= 0.0f )
+            return;
+        updatePool( manager );
+        if ( isDead() )
             return;
         const float3 eye     = pScene->getWorldPosition();
         const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() );
@@ -186,6 +200,8 @@ namespace sw
                 bite( *pVictim );
             return;
         }
+        if ( trySpit( manager, *pScene, eye ) )
+            return;
         const float3  toGoal{ _goal._x - eye._x, 0.0f, _goal._z - eye._z };
         const float32 distance = toGoal.getLength();
         if ( distance <= _attackRange )
@@ -337,6 +353,53 @@ namespace sw
             _bOnPile = SW_FALSE; // 다음 벽에서 다시 디딤대가 된다
         }
         return true;
+    }
+
+    bool ThreatComponent::trySpit( GameObjectManager& manager, SceneComponent& scene, const float3& eye )
+    {
+        if ( _spitRange <= 0.0f )
+            return false;
+        for ( const AIPerceivedTarget& target : _perception.getTargets() )
+        {
+            const float3 toTarget{ target._lastKnownPosition._x - eye._x, 0.0f, target._lastKnownPosition._z - eye._z };
+            if ( target._bSeen == SW_FALSE || toTarget.getLength() > _spitRange )
+                continue;
+            const GameObject* pObject = manager.resolveGameObject( GameObjectHandle::fromValue( target._id ) );
+            const bool        bClear  = pObject != nullptr && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, target._lastKnownPosition,
+                                                                                                                  getOwner().getObjectID(), pObject->getObjectID() );
+            if ( bClear == false )
+                continue;
+            scene.setLocalRotation( float3{ 0.0f, MathUtil::atan2( toTarget._x, toTarget._z ), 0.0f } );
+            if ( _cooldownLeft <= 0.0f )
+            {
+                _poolCenter    = target._lastKnownPosition;
+                _poolLeft      = _poolDuration.toSecondsFloat32();
+                _poolPulseLeft = 0.0f;
+                _cooldownLeft  = _attackCooldownDuration.toSecondsFloat32();
+                ++_attackCount;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    void ThreatComponent::updatePool( GameObjectManager& manager )
+    {
+        if ( _poolLeft <= 0.0f )
+            return;
+        if ( _poolPulseLeft <= 0.0f )
+        {
+            _poolPulseLeft += ThreatComponentInternal::kPoolPulsePeriod;
+            if ( _poolAction.empty() == false )
+                ThreatComponentInternal::applyInRadius( manager, _poolCenter, _poolRadius, _poolAction );
+            if ( _poolEffect.empty() == false )
+            {
+                (void)manager.getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( _poolEffect.path().c_str() ), _poolCenter,
+                                                                           ThreatComponentInternal::kPoolEffectCount ); // 전용 서버는 틀지 않는다
+            }
+        }
+        _poolPulseLeft -= _frameTime;
+        _poolLeft = MathUtil::max( 0.0f, _poolLeft - _frameTime );
     }
 
     void ThreatComponent::bite( GameObject& victim )

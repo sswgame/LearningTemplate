@@ -12,6 +12,7 @@
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
@@ -23,6 +24,7 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
+    struct VFXEffectDef;
 
     /**
      * @class ThreatComponent
@@ -45,6 +47,7 @@ namespace sw
         {
             _goal += delta;
             _climbTo += delta;
+            _poolCenter += delta;
         }
 
         void onBeginPlay() override;
@@ -75,6 +78,10 @@ namespace sw
         bool attackBarrier( GameObjectManager& manager, const float3& position, const float3& next );
         /** @brief 기어오르는 중이면 벽 위에 머물다 시간이 다 되면 벽 너머에 내리고 true 를 반환합니다. */
         bool updateClimb( SceneComponent& scene );
+        /** @brief 침을 뱉는 종류가 사거리 안의 대상을 보고 있으면 그 자리에서 (대기 시간이 끝났으면 산성 웅덩이를 깔고) true 를 반환합니다. */
+        bool trySpit( GameObjectManager& manager, SceneComponent& scene, const float3& eye );
+        /** @brief 깔아 둔 웅덩이를 1 초마다 그 안의 몸에 겁니다. 뱉은 쪽이 죽어도 남습니다. */
+        void updatePool( GameObjectManager& manager );
         void bite( GameObject& victim );
         /** @brief 보지도 듣지도 못했을 때 냄새(`_smellNeed` 가 가득 차 있지 않은 몸 — 피 흘리는 상처)를 따라갑니다. 물 수 있으면 그 오브젝트입니다. */
         GameObject* pickSmell( GameObjectManager& manager, const float3& eye );
@@ -130,6 +137,16 @@ namespace sw
         float32 _pileStep{ 0.0f };
         PROPERTY( Category = "Move", DisplayName = "Climb Time", Min = 0.1, Units = s )
         Duration _climbDuration{ Duration::fromSeconds( 1 ) };
+        PROPERTY( Category = "Spit", DisplayName = "Spit Range", Min = 0.0, Units = m, Tooltip = "Spits an acid pool at a seen target this close; 0 does not spit" )
+        float32 _spitRange{ 0.0f };
+        PROPERTY( Category = "Spit", DisplayName = "Pool Radius", Min = 0.0, Units = m )
+        float32 _poolRadius{ 2.0f };
+        PROPERTY( Category = "Spit", DisplayName = "Pool Time", Min = 0.1, Units = s )
+        Duration _poolDuration{ Duration::fromSeconds( 4 ) };
+        PROPERTY( Category = "Spit", DisplayName = "Pool Action", Tooltip = "Needs action applied every second to everyone in the pool" )
+        hashed_string _poolAction{};
+        PROPERTY( Category = "Spit", DisplayName = "Pool Effect", Tooltip = "One-shot effect replayed at the pool; empty for none" )
+        AssetRef<VFXEffectDef> _poolEffect;
 
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _damageTaken{ 0.0f };
@@ -151,6 +168,12 @@ namespace sw
         uint8 _bOnPile{ SW_FALSE };
         PROPERTY( CustomState )
         float3 _climbTo{}; ///< 벽을 넘어 내릴 자리(기어오르는 중에만 뜻이 있다)
+        PROPERTY( RuntimeState, Min = 0.0 )
+        float32 _poolLeft{ 0.0f };
+        PROPERTY( RuntimeState )
+        float32 _poolPulseLeft{ 0.0f };
+        PROPERTY( CustomState )
+        float3 _poolCenter{}; ///< 웅덩이 자리(남아 있는 동안에만 뜻이 있다)
         PROPERTY( Transient )
         float32 _frameTime{ 0.0f };
         PROPERTY( Transient )
