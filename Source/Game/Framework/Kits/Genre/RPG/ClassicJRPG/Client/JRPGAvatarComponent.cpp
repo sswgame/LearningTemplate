@@ -116,6 +116,10 @@ namespace sw
         hashed_string _comboAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Defend Action", Tooltip = "InputMap action that defends this round (required)" )
         hashed_string _defendAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Dodge Action", Tooltip = "InputMap action that dodges an enemy combo hit (required)" )
+        hashed_string _dodgeAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Jump Action", Tooltip = "InputMap action that jumps over an enemy sweep (required)" )
+        hashed_string _jumpAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Flee Action", Tooltip = "InputMap action that flees the battle (required)" )
         hashed_string _fleeAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Rest Action", Tooltip = "InputMap action that rests at the inn (required)" )
@@ -191,11 +195,23 @@ namespace sw
     void JRPGAvatarComponent::submitInput( const GameModeInput& input, JRPGGameModeComponent& director )
     {
         if ( director.getPhase() == JRPGGamePhase::Explore )
+        {
             submitExploreInput( director, input );
+        }
         else if ( director.getPhase() == JRPGGamePhase::Battle )
+        {
             submitBattleInput( director, input );
-        else if ( director.getPhase() == JRPGGamePhase::Timing && input.wasActionTriggered( _attackAction ) )
-            (void)director.submitTiming(); // 타이밍 단계인 것은 위에서 보았다
+        }
+        else if ( director.getPhase() == JRPGGamePhase::Timing )
+        {
+            // 타이밍 단계인 것은 위에서 보았다. 공격 키는 타격 · 패리, 나머지 둘은 연속 공격을 받는다.
+            if ( input.wasActionTriggered( _attackAction ) )
+                (void)director.submitTiming( JRPGDefenseResponse::Parry );
+            else if ( input.wasActionTriggered( _dodgeAction ) )
+                (void)director.submitTiming( JRPGDefenseResponse::Dodge );
+            else if ( input.wasActionTriggered( _jumpAction ) )
+                (void)director.submitTiming( JRPGDefenseResponse::Jump );
+        }
     }
 
     void JRPGAvatarComponent::submitExploreInput( JRPGGameModeComponent& director, const GameModeInput& input )
@@ -295,7 +311,7 @@ namespace sw
         const JRPGParty& party = director.getParty();
         _hudViewModel->setPhase( director.getPhase(), director.getMatchResult() );
         _hudViewModel->setGold( director.getGold() );
-        _hudViewModel->setTiming( director.computeTimingRatio(), director.getTimingStep() == party.getMemberCount() );
+        _hudViewModel->setTiming( director.computeTimingRatio(), director.getTimingStep() >= party.getMemberCount() );
         _hudViewModel->setLeaderAttack( director.getLeaderAttack() );
         _hudViewModel->setRestShown( director.getPhase() == JRPGGamePhase::Explore && director.isNearRest() );
         const JRPGMember&   member = party.getMember( director.findCommandMember().value_or( 0 ) ); // 열린 판의 파티는 비지 않는다 — 걷는 동안은 맨 앞 멤버를 보인다

@@ -96,8 +96,11 @@ namespace sw
         [[nodiscard]] bool submitFlee();
         /** @brief 쉼터에서 쉽니다 — 쓰러진 멤버를 일으키고(멤버마다 교회 값) 모두 회복합니다(여관 값). 쉼터 밖이거나 돈이 모자라면 false 입니다. */
         [[nodiscard]] bool submitRest();
-        /** @brief 타이밍 단계의 지금 누를 때에 누릅니다. 공격 차례면 추가 타격, 막기 차례면 피해 줄이기를 노린다. 타이밍 단계가 아니면 false 입니다. */
-        [[nodiscard]] bool submitTiming();
+        /**
+         * @brief 타이밍 단계의 지금 누를 때에 누릅니다. 공격 차례면 추가 타격, 막기 차례면 피해 줄이기를 노린다. 타이밍 단계가 아니면 false 입니다.
+         * @param response 연속 공격 차례에 무엇으로 받는지입니다. 다른 차례는 보지 않는다.
+         */
+        [[nodiscard]] bool submitTiming( JRPGDefenseResponse response = JRPGDefenseResponse::Parry );
         /** @brief 걷는 동안 가방의 장비 하나를 그것을 받는 빈 칸이 있는 첫 멤버에게 낍니다. 낄 것이 없거나 걷는 단계가 아니면 false 입니다. */
         [[nodiscard]] bool submitEquip();
         /** @brief 쉼터에서 @p memberIndex 를 쉼터의 직업(`_restClass`)으로 바꿉니다. 쉼터 밖이거나 레벨 · 아이템이 모자라면 아무것도 바꾸지 않고 false 입니다. */
@@ -133,8 +136,8 @@ namespace sw
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
         FUNCTION( Watch = "JRPG.BattleRound", Tooltip = "Rounds resolved in the current or last battle" )
         optional<int32> findBattleRound() const { return _run.transformWith( *this, &JRPGGameModeComponent::getBattleRound ); }
-        /** @brief 타이밍 단계의 차례(멤버 번호, 멤버 수와 같으면 막기)입니다(감시 값). 타이밍 단계가 아니면 -1 입니다. */
-        FUNCTION( Watch = "JRPG.TimingStep", Tooltip = "Timed swing awaited (member index, member count = block, -1 = none)" )
+        /** @brief 타이밍 단계의 차례(멤버 번호, 멤버 수와 같으면 막기, 그 뒤는 연속 공격의 타)입니다(감시 값). 타이밍 단계가 아니면 -1 입니다. */
+        FUNCTION( Watch = "JRPG.TimingStep", Tooltip = "Timed swing awaited (member index, member count = block, above = enemy combo hit, -1 = none)" )
         int32 getTimingStep() const;
         /** @brief 누를 때까지의 비율입니다(1 이면 지금 누른다). */
         float32 computeTimingRatio() const;
@@ -191,8 +194,10 @@ namespace sw
         void updateAutoPlay();
         /** @brief 가방에서 지금 낄 수 있는 첫 장비(가방 칸)와 낄 멤버입니다. 없으면 false 입니다. */
         [[nodiscard]] bool findNextGear( int32& outMemberIndex, int32& outBagSlot ) const;
-        /** @brief 멤버의 이번 라운드 명령이 타이밍 공격이면 true 입니다. 멤버 수와 같은 차례(막기)는 늘 true 입니다. */
+        /** @brief 멤버의 이번 라운드 명령이 타이밍 공격이면 true 입니다. 멤버 수와 같은 차례(막기)와 연속 공격의 타는 늘 true 입니다. */
         bool isTimingStep( int32 step ) const;
+        /** @brief 타이밍 차례 수입니다(멤버마다의 공격 + 막기 + 산 적의 가장 긴 연속 공격). */
+        int32 computeTimingStepCount() const;
         /** @brief @p firstStep 부터 다음 누를 때로 갑니다. 남지 않았으면 라운드를 돌립니다. */
         void advanceTiming( int32 firstStep );
         void updateTiming( float32 deltaTime );
@@ -305,12 +310,16 @@ namespace sw
         vector<float32> _listTimingOffset{}; ///< 타이밍 차례마다 누른 시각 - 누를 때(초)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         vector<uint8> _listTimingPressed{}; ///< 그 차례에 눌렀다
+        PROPERTY( RuntimeState, Min = 0, Max = 2 )
+        vector<uint8> _listTimingResponse{}; ///< 그 차례에 누른 `JRPGDefenseResponse`
         PROPERTY( RuntimeState, Min = 0.0, Watch = "JRPG.TimingElapsed", Tooltip = "Seconds since the awaited swing started" )
         float32 _timingElapsed{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _timingStep{ 0 }; ///< 지금 차례(멤버 번호, 멤버 수와 같으면 막기)
         PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.TimedCount", Tooltip = "Timed hits and blocks landed in this run" )
         int32 _timedCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.CounterCount", Tooltip = "Counterattacks after answering a whole enemy combo in this run" )
+        int32 _counterCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.ClassChanges", Tooltip = "Class changes in this run" )
         int32 _classChangeCount{ 0 };
         PROPERTY( RuntimeState )
