@@ -166,7 +166,7 @@ namespace sw
         int32 _attackBufferFrames{ 0 };
         PROPERTY( RuntimeState )
         DefenseState _defense{};
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState )
         HitStopClock _hitStop{};
         PROPERTY( CustomState )
         uint8 _bGunEquipped; ///< 손 본문이 지금 값과 같은지만 본다(`equipGun` 이 정한다 — 읽어 덮지 않는다)

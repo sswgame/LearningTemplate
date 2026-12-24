@@ -37,7 +37,6 @@ namespace sw
         , _wind{}
         , _windTime{ 0.0f }
         , _bHasWind{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 

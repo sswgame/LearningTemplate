@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Survival/Component/RetryPointComponent.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

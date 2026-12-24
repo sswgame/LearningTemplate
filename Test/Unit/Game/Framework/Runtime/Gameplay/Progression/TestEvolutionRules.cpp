@@ -4,6 +4,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+SW_TEST_FILE_BEGIN( TestEvolutionRules )
+
 /**
  * @brief [EvolutionRulesTest] 조건은 모두 맞아야 하고 계기(성장 · 아이템 · 교환)는 서로 섞이지 않는다
  */
@@ -39,3 +41,5 @@ SW_TEST_CASE( EvolutionRulesTest, TriggersAndConditions )
     SW_EXPECT_TRUE( tradeOnly.isMet( context ) );
     SW_EXPECT_FALSE( tradeOnly.isMet( sw::EvolutionContext{} ) );
 }
+
+SW_TEST_FILE_END()

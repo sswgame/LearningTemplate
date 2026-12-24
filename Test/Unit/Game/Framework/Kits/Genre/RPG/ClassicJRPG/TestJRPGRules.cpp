@@ -365,7 +365,7 @@ SW_TEST_CASE_F( JRPGRulesTest, GearWidensTheGuardWindow )
     sw::vector<sw::InventorySlot> listRemoved;
     SW_REQUIRE_TRUE( _party.getMember( 0 ).requireEquipment().equip( "Armor", belt, listRemoved ) == sw::EquipResult::Ok );
     SW_EXPECT_EQUAL( 0, resolveAndMeasureHeroLoss() ); // 창 1.5 배(±0.15)
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_kind>( _listBattleEvent, sw::JRPGBattleEvent::Kind::Parried ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Parried ) );
 }
 
 /**

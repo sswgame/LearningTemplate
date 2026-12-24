@@ -52,7 +52,7 @@ namespace sw
         PROPERTY( Category = "Vehicle", DisplayName = "Rudder Analog", Tooltip = "Intent analog for the rudder or tail rotor (empty: none)" )
         hashed_string _rudderAnalog{};
 
-        PROPERTY( RuntimeState, Watch = "Aircraft.Throttle" )
+        PROPERTY( RuntimeState, Watch = "Aircraft.Throttle", Tooltip = "Fixed wing throttle 0..1" )
         float32 _throttle{ 0.0f }; ///< 고정익의 스로틀 0..1
         PROPERTY( Transient )
         optional<int32> _rudderIndex;

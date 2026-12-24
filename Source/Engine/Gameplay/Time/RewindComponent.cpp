@@ -9,6 +9,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -80,10 +81,10 @@ namespace sw
         const float32          rewound = clocks.getRewindDelta( getOwner().getTimeClock() ).count();
         if ( delta <= 0.0f && rewound <= 0.0f )
             return;
-        const Duration deltaTime  = Duration::fromSeconds( delta );
-        const Duration rewindTime = Duration::fromSeconds( rewound );
-        context.deferPostTickOnComponent( *this, [deltaTime, rewindTime]( RewindComponent& self )
-        { self.advance( deltaTime, rewindTime ); } );
+        _tickDelta   = Duration::fromSeconds( delta );
+        _tickRewound = Duration::fromSeconds( rewound );
+        context.deferPostTickOnComponent( *this, []( RewindComponent& self )
+        { self.advance( self._tickDelta, self._tickRewound ); } );
     }
 
     void RewindComponent::advance( Duration delta, Duration rewound )

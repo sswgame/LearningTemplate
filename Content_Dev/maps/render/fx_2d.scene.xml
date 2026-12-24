@@ -30,21 +30,21 @@
 		<entity id="2" name="Wall">
 			<GameObject _schemaVersion="0" _name="Wall" _bActive="true">
 				<_listComponent>
-					<SpriteComponent _localID="9079621422701466312" _localPosition="0,0,2" _localRotation="0,0,0" _localScale="20,12,1" _attachOwner="None" _attachComponent="None" _materialPath="guid:2d6b17dccbd87a37e0f38e354af67a31" _textureName="guid:3ef33cfa2122b8bed4be86682dbed8b2" _sortingLayer="Background" _orderInLayer="-10" />
+					<SpriteComponent _localID="9079621422701466312" _localPosition="0,0,2" _localRotation="0,0,0" _localScale="20,12,1" _attachOwner="None" _attachComponent="None" _materialPath="guid:2d6b17dccbd87a37e0f38e354af67a31" _textureName="guid:6e2be27eb232f43689a3ba977463b9bd" _sortingLayer="Background" _orderInLayer="-10" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="3" name="SharpSprite" layers="BlurOff">
 			<GameObject _schemaVersion="0" _name="SharpSprite" _bActive="true">
 				<_listComponent>
-					<SpriteComponent _localID="9079621422701466312" _localPosition="-4,0,0" _localRotation="0,0,0" _localScale="5,5,1" _attachOwner="None" _attachComponent="None" _materialPath="guid:2d6b17dccbd87a37e0f38e354af67a31" _textureName="guid:3ef33cfa2122b8bed4be86682dbed8b2" _tint="0.4,1,0.4,1" />
+					<SpriteComponent _localID="9079621422701466312" _localPosition="-4,0,0" _localRotation="0,0,0" _localScale="5,5,1" _attachOwner="None" _attachComponent="None" _materialPath="guid:2d6b17dccbd87a37e0f38e354af67a31" _textureName="guid:6e2be27eb232f43689a3ba977463b9bd" _tint="0.4,1,0.4,1" />
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="4" name="BlurSprite" layers="BlurOn">
 			<GameObject _schemaVersion="0" _name="BlurSprite" _bActive="true">
 				<_listComponent>
-					<SpriteComponent _localID="9079621422701466312" _localPosition="-4,0,0" _localRotation="0,0,0" _localScale="5,5,1" _attachOwner="None" _attachComponent="None" _materialPath="guid:434c9bfdc09103b7ac26212b9879e04e" _textureName="guid:3ef33cfa2122b8bed4be86682dbed8b2" _tint="0.4,1,0.4,1" />
+					<SpriteComponent _localID="9079621422701466312" _localPosition="-4,0,0" _localRotation="0,0,0" _localScale="5,5,1" _attachOwner="None" _attachComponent="None" _materialPath="guid:434c9bfdc09103b7ac26212b9879e04e" _textureName="guid:6e2be27eb232f43689a3ba977463b9bd" _tint="0.4,1,0.4,1" />
 				</_listComponent>
 			</GameObject>
 		</entity>

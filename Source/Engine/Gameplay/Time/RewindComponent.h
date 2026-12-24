@@ -42,6 +42,10 @@ namespace sw
         void onTick( TickContext& context ) override;
         void onStateApplied( bool bRestored ) override;
 
+        /** @brief 지금 되감을 수 있는 시간(초)입니다. */
+        FUNCTION( Watch = "Rewind.RecordedSeconds", Tooltip = "Seconds that can be rewound right now" )
+        float32 getElapsedRecordedSeconds() const { return _recordedTime.toSecondsFloat32(); }
+
     private:
         /** @brief 이번 프레임 몫을 기록하거나 되감습니다(틱 뒤, 게임 스레드). */
         void advance( Duration delta, Duration rewound );
@@ -66,8 +70,12 @@ namespace sw
         Duration _sinceRecord{}; ///< 마지막 기록 뒤에 흐른 시간
         PROPERTY( Transient )
         Duration _pendingRewind{}; ///< 아직 쓰지 않은 되감을 시간
-        PROPERTY( Transient, ReadOnly, Watch = "Rewind.RecordedSeconds", Tooltip = "Seconds that can be rewound right now", Units = s )
+        PROPERTY( Transient )
         Duration _recordedTime{};
+        PROPERTY( Transient )
+        Duration _tickDelta{}; ///< 이번 틱이 흐른 시간(틱 뒤 일이 읽는다)
+        PROPERTY( Transient )
+        Duration _tickRewound{}; ///< 이번 틱이 되감을 시간(틱 뒤 일이 읽는다)
         PROPERTY( Transient, ReadOnly, Watch = "Rewind.RestoredFrames", Tooltip = "Times a recorded frame was restored since play began" )
         int32 _restoredFrameCount{ 0 };
     };

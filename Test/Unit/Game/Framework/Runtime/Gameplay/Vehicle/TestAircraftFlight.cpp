@@ -12,16 +12,16 @@ SW_TEST_FILE_BEGIN( TestAircraftFlight )
 
 namespace
 {
-    constexpr sw::float32 kGravity = 9.81f;
-    constexpr sw::float32 kStep    = 1.0f / 60.0f;
+    constexpr float32 kGravity = 9.81f;
+    constexpr float32 kStep    = 1.0f / 60.0f;
 } // namespace
 
 SW_TEST_CASE( AircraftFlightTest, RotorcraftHoversWithoutInputAndClimbsWithCollective )
 {
     sw::AircraftFlightDef flight;
     flight._kind = sw::AircraftKind::Rotorcraft;
-    sw::float32              throttle = 0.0f;
-    const sw::AircraftStep   hover    = flight.step( sw::AircraftInput{}, sw::AircraftAxes{}, sw::float3{}, kGravity, kStep, throttle );
+    float32                  throttle = 0.0f;
+    const sw::AircraftStep   hover   = flight.step( sw::AircraftInput{}, sw::AircraftAxes{}, sw::float3{}, kGravity, kStep, throttle );
     SW_EXPECT_NEAR( kGravity, hover._acceleration._y, 0.001f );
     SW_EXPECT_NEAR( 0.0f, hover._angularVelocity.getLength(), 0.001f );
 
@@ -35,7 +35,7 @@ SW_TEST_CASE( AircraftFlightTest, FixedWingNeedsAirspeedForLiftAndControl )
 {
     sw::AircraftFlightDef flight;
     flight._aero._liftCoefficient = 0.025f;
-    sw::float32       throttle    = 0.0f;
+    float32           throttle    = 0.0f;
     sw::AircraftInput pull;
     pull._lift                    = 1.0f;
     pull._pitch                   = 1.0f;
@@ -54,7 +54,7 @@ SW_TEST_CASE( AircraftFlightTest, FixedWingNeedsAirspeedForLiftAndControl )
 SW_TEST_CASE( AircraftFlightTest, RollSignsAutoLevelAndBankTurn )
 {
     sw::AircraftFlightDef flight;
-    sw::float32           throttle = 0.0f;
+    float32               throttle = 0.0f;
     const sw::float3      fast{ 0.0f, 0.0f, 25.0f };
     sw::AircraftInput     right;
     right._roll = 1.0f;
@@ -74,7 +74,7 @@ SW_TEST_CASE( AircraftFlightTest, IntentMapsStickAndRudder )
     intent._move          = sw::float2{ 0.5f, 1.0f };
     intent._moveUp        = -1.0f;
     intent._arrAnalog[1]  = 0.75f;
-    const sw::AircraftInput input = sw::AircraftComponent::toAircraftInput( intent, sw::optional<sw::int32>{ 1 } );
+    const sw::AircraftInput input = sw::AircraftComponent::toAircraftInput( intent, sw::optional<int32>{ 1 } );
     SW_EXPECT_NEAR( -1.0f, input._pitch, 0.0001f ); // 앞으로 밀면 기수를 내린다
     SW_EXPECT_NEAR( 0.5f, input._roll, 0.0001f );
     SW_EXPECT_NEAR( -1.0f, input._lift, 0.0001f );
