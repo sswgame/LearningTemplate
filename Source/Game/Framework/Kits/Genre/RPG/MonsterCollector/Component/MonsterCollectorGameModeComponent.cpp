@@ -20,6 +20,7 @@ namespace sw
         struct MonsterCollectorGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "MCGM", 2 };
+            static constexpr uint32     kFieldMonsterStream = 0x46494c44u; ///< 들판 야생의 난수를 걸음 조우의 수열과 가른다
         };
     } // namespace
 
@@ -98,9 +99,12 @@ namespace sw
         _remainingBallCount  = _ballCount;
         _remainingStoneCount = _stoneCount;
         _trainerWinCount     = 0;
+        _twinWinCount        = 0;
+        _givenItemCount      = 0;
         _tradeCount          = 0;
         _eggCount            = 0;
         _pendingMove         = hashed_string{};
+        spawnFieldMonster();
         return true;
     }
 
@@ -189,6 +193,8 @@ namespace sw
         _remainingBallCount  = MathUtil::max( _remainingBallCount, _ballCount );
         _remainingStoneCount = MathUtil::max( _remainingStoneCount, _stoneCount );
         _encounterCounter.markEncounter();
+        if ( _fieldMonster._speciesID.empty() )
+            spawnFieldMonster();
         getSoundQueue().queueEvent( _restSound );
         SW_LOG_INFO_ID( "MonsterCollector.Rested", "[MonsterCollector] the party rested, %# balls", _remainingBallCount );
         return true;
@@ -369,6 +375,62 @@ namespace sw
         return true;
     }
 
+    void MonsterCollectorGameModeComponent::spawnFieldMonster()
+    {
+        _fieldMonster = MonsterInstance{};
+        if ( _throwRange <= 0.0f )
+            return;
+        DeterministicRandom32 random;
+        random.setSeed( DeterministicRandom32::deriveSeed( _seed, MonsterCollectorGameModeComponentInternal::kFieldMonsterStream + static_cast<uint32>( _battleCount ) ) );
+        hashed_string speciesID;
+        int32         level = 0;
+        if ( _pCatalog->rollEncounter( _area, _timeOfDay, random, speciesID, level ) )
+            _fieldMonster = MonsterInstance::createMonster( *_pCatalog, speciesID, level, random );
+    }
+
+    bool MonsterCollectorGameModeComponent::submitThrowBall()
+    {
+        const bool bInExplore = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore;
+        const bool bHasTarget = _fieldMonster._speciesID.empty() == false && _remainingBallCount > 0;
+        const bool bCanThrow  = bInExplore && bHasTarget;
+        if ( bCanThrow == false || requireRun()._storage.hasUsableMonster() == false )
+            return false;
+        if ( float2::getDistanceSquared( _playerPosition, _fieldMonsterPosition ) > _throwRange * _throwRange )
+            return false;
+        --_remainingBallCount;
+        const bool                     bBackHit   = ( _playerPosition - _fieldMonsterPosition ).dot( _fieldMonsterFacing ) < 0.0f;
+        const float32                  multiplier = bBackHit ? _ballMultiplier * _backHitMultiplier : _ballMultiplier;
+        const MonsterInstance          target     = _fieldMonster;
+        const MonsterSpeciesDef* const pSpecies   = _pCatalog->findSpecies( target._speciesID );
+        const int32                    catchRate  = pSpecies != nullptr ? pSpecies->_catchRate : 1;
+        const MonsterCaptureResult     result     = MonsterBattle::computeCapture( _pCatalog->getBattleRules(), target.getMaxHP(), target._hp, catchRate, multiplier, target._status, _random );
+        _fieldMonster                             = MonsterInstance{};
+        requireRun()._storage.markSeen( target._speciesID );
+        SW_LOG_INFO_ID( "MonsterCollector.Thrown", "[MonsterCollector] a ball at '%#' (from behind: %#, shakes %#)", target._speciesID.c_str(), bBackHit, result._shakes );
+        if ( result._bCaught )
+        {
+            getSoundQueue().queueEvent( _arrEventSound[MonsterBattleEventKind::Captured] );
+            acceptCapture( target );
+            return true;
+        }
+        getSoundQueue().queueEvent( _arrEventSound[MonsterBattleEventKind::BrokeFree] );
+        vector<MonsterInstance> listFoe;
+        listFoe.push_back( target );
+        startBattle( listFoe, true, 1 );
+        settleBattle();
+        return true;
+    }
+
+    void MonsterCollectorGameModeComponent::acceptCapture( const MonsterInstance& captured )
+    {
+        ++_captureCount;
+        if ( requireRun()._storage.add( captured ) == MonsterStoragePlace::Full )
+            SW_LOG_WARNING_ID( "MonsterCollector.StorageFull", "[MonsterCollector] the party and the box are full - '%#' goes free", captured._speciesID.c_str() );
+        SW_LOG_INFO_ID( "MonsterCollector.Captured", "[MonsterCollector] caught '%#' (%# of %#)", captured._speciesID.c_str(), _captureCount, _captureGoal );
+        if ( _captureGoal <= _captureCount )
+            finishGame( MatchResult::Win );
+    }
+
     void MonsterCollectorGameModeComponent::updateExplore( float32 deltaTime )
     {
         const StepEncounterRule rule{ StepEncounterMode::Chance, _encounterRate, _graceSteps };
@@ -534,14 +596,8 @@ namespace sw
             SW_LOG_INFO_ID( "MonsterCollector.TrainerBeaten", "[MonsterCollector] the trainer is beaten (%# wins)", _trainerWinCount + _twinWinCount );
             return;
         }
-        if ( run._battle.isCaptured() == false )
-            return;
-        ++_captureCount;
-        if ( run._storage.add( run._battle.getCaptured() ) == MonsterStoragePlace::Full )
-            SW_LOG_WARNING_ID( "MonsterCollector.StorageFull", "[MonsterCollector] the party and the box are full - '%#' goes free", run._battle.getCaptured()._speciesID.c_str() );
-        SW_LOG_INFO_ID( "MonsterCollector.Captured", "[MonsterCollector] caught '%#' (%# of %#)", run._battle.getCaptured()._speciesID.c_str(), _captureCount, _captureGoal );
-        if ( _captureGoal <= _captureCount )
-            finishGame( MatchResult::Win );
+        if ( run._battle.isCaptured() )
+            acceptCapture( run._battle.getCaptured() );
     }
 
     EvolutionContext MonsterCollectorGameModeComponent::makeEvolutionContext( const hashed_string& itemID ) const
@@ -633,6 +689,8 @@ namespace sw
         // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         const bool bInField      = AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition );
         const bool bPendingKnown = _pendingMove.empty() || _pendingMonster < static_cast<int32>( run._storage.getParty().size() );
-        io.check( run._storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && bInField && bPendingKnown );
+        const bool bFieldKnown   = _fieldMonster._speciesID.empty() || _fieldMonster.isKnownTo( *_pCatalog );
+        io.check( run._storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) );
+        io.check( bInField && bPendingKnown && bFieldKnown );
     }
 } // namespace sw

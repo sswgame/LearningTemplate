@@ -190,6 +190,8 @@ namespace sw
         const float2 move = input.getVector2D( _moveAction );
         _moveSlotEdge.hold( move._x, kMoveThreshold );
         (void)director.submitMove( move );
+        if ( input.wasActionTriggered( _ballAction ) )
+            (void)director.submitThrowBall();
         if ( input.wasActionTriggered( _restAction ) )
             (void)director.submitRest();
         if ( input.wasActionTriggered( _depositAction ) )
@@ -287,6 +289,8 @@ namespace sw
         _markers.showStanding( manager, _markerPrefab, director.getRestPosition(), kRestSize, _restColor );
         const AbsolutePosition player = director.getPlayerPosition();
         (void)_bodies.show( manager, _bodyPrefab, player, kPlayerScale, 0.0f, _playerColor ); // 실패는 배치가 한 번 알린다
+        if ( director.getPhase() == MonsterCollectorPhase::Explore && director.getFieldMonsterCount() > 0 )
+            (void)_bodies.show( manager, _bodyPrefab, director.getFieldMonsterPosition(), kMonsterScale, 0.0f, _foeColor );
         if ( director.getPhase() != MonsterCollectorPhase::Battle )
             return;
         const MonsterBattle& battle = director.getBattle();

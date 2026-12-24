@@ -108,6 +108,17 @@ namespace sw
         // 쌍둥이(2:2 트레이너)도 `submitChallenge` 가 연다. 싸울 수 있는 개체가 둘 있어야 받는다.
         /** @brief 진화석(`Stone Item`)을 파티 맨 앞 개체에 씁니다. 진화하지 않으면 돌을 쓰지 않고 false 입니다. */
         [[nodiscard]] bool submitUseStone();
+        /**
+         * @brief 걷는 중에 보이는 야생(`getFieldMonster`)에게 볼을 던집니다. 등 뒤에서 던지면 `Back Hit Multiplier` 가 곱해지고, 뿌리치면 그 개체와 전투가 열립니다.
+         *        보이는 야생이 없거나 `Throw Range` 밖이거나 볼 · 싸울 개체가 없으면 false 입니다.
+         */
+        [[nodiscard]] bool submitThrowBall();
+        /** @brief 들판에 보이는 야생입니다. 없으면 종 id 가 비어 있습니다. */
+        const MonsterInstance& getFieldMonster() const { return _fieldMonster; }
+        AbsolutePosition       getFieldMonsterPosition() const { return AbsolutePosition::fromGround( _fieldMonsterPosition ); }
+        /** @brief 감시 값: 들판에 보이는 야생의 수(0 · 1)입니다. */
+        FUNCTION( Watch = "MonsterCollector.FieldMonsters", Tooltip = "Wild monsters visible in the field" )
+        int32 getFieldMonsterCount() const { return _fieldMonster._speciesID.empty() ? 0 : 1; }
         /** @brief 쉼터에서 다음 지닌 물건(`Held Items`)을 파티 맨 앞 개체에 들립니다. 남은 것이 없거나 이미 들고 있으면 false 입니다. */
         [[nodiscard]] bool submitGiveItem();
         /** @brief 쉼터에서 파티 맨 앞 둘로 알을 받습니다(`MonsterInstance::breed`). 판마다 한 번이고, 종이 맞지 않거나 둘 곳이 없으면 false 입니다. */
@@ -207,6 +218,10 @@ namespace sw
         /** @brief 씬 데이터의 시작 개체로 보관함을 만듭니다. 모르는 종이거나 하나도 없으면 오류를 남기고 빈 값입니다. */
         [[nodiscard]] optional<MonsterStorage> makeStorage();
         void                                   updateExplore( float32 deltaTime );
+        /** @brief `Throw Range` 가 있으면 조우 표에서 뽑은 야생을 `Field Monster Position` 에 세웁니다. 걸음 조우의 난수 수열은 건드리지 않습니다. */
+        void spawnFieldMonster();
+        /** @brief 잡은 개체를 보관함에 넣고 목표를 셉니다. 전투의 볼과 던지기가 함께 씁니다. */
+        void acceptCapture( const MonsterInstance& captured );
         /** @brief 조우 표에서 야생 개체를 뽑아 전투를 엽니다. 맞는 조우가 없으면 걷기를 잇습니다. */
         void startWildBattle();
         /** @brief 파티와 @p listFoe 로 전투를 열고 전투 단계로 넘어갑니다(야생전 @p bWild 는 볼 · 도망을 쓰고, @p slotCount 2 는 2:2). */
@@ -261,6 +276,14 @@ namespace sw
         CatalogKey<ItemDef> _stoneItem{};
         PROPERTY( Category = "Capture", DisplayName = "Stones", Tooltip = "Evolution stones carried at the start and after a rest", Min = 0 )
         int32 _stoneCount{ 0 };
+        PROPERTY( Category = "Field Monster", DisplayName = "Throw Range", Tooltip = "Distance a ball reaches the visible wild monster; 0: none is placed", Min = 0.0, Units = m )
+        float32 _throwRange{ 0.0f };
+        PROPERTY( Category = "Field Monster", DisplayName = "Field Monster Position", Tooltip = "Absolute ground-plane position (X, Z) of the visible wild monster" )
+        float2 _fieldMonsterPosition{ 0.0f, 0.0f };
+        PROPERTY( Category = "Field Monster", DisplayName = "Field Monster Facing", Tooltip = "Ground-plane direction the visible wild monster looks in" )
+        float2 _fieldMonsterFacing{ 1.0f, 0.0f };
+        PROPERTY( Category = "Field Monster", DisplayName = "Back Hit Multiplier", Tooltip = "Extra ball multiplier for a throw from behind", Min = 1.0 )
+        float32 _backHitMultiplier{ 1.5f };
         PROPERTY( Category = "Capture", DisplayName = "Held Items", Tooltip = "Traits with item=true (catalog) handed to the lead at the camp, one per command in this order" )
         vector<CatalogKey<MonsterTraitDef>> _listHeldItem{};
         PROPERTY( Category = "Trainer", DisplayName = "Trainer Position", Tooltip = "Absolute ground-plane position (X, Z) of the trainer; challenged within Use Radius" )
@@ -313,6 +336,8 @@ namespace sw
         StepEncounterCounter _encounterCounter{}; ///< 두 셈의 범위는 안쪽 칸의 Min · Max(`restore` 와 같다)가 본다
         PROPERTY( Transient )
         vector<MonsterBattleEvent> _listBattleEvent;
+        PROPERTY( RuntimeState )
+        MonsterInstance _fieldMonster{}; ///< 들판에 보이는 야생(종 id 가 비면 없음)
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( Transient )
