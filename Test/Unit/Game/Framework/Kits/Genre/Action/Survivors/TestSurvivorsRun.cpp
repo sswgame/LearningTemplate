@@ -49,7 +49,7 @@ namespace
     }
 } // namespace
 
-SW_TEST_CASE( "SurvivorsRunTest.ThousandsOfEnemiesStepDeterministically" )
+SW_TEST_CASE( SurvivorsRunTest, ThousandsOfEnemiesStepDeterministically )
 {
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
@@ -74,7 +74,7 @@ SW_TEST_CASE( "SurvivorsRunTest.ThousandsOfEnemiesStepDeterministically" )
     SW_EXPECT_TRUE( first.getEnemies().back()._position._x == second.getEnemies().back()._position._x );
 }
 
-SW_TEST_CASE( "SurvivorsRunTest.GemsAreAbsorbedAndLevelUpOffersChoices" )
+SW_TEST_CASE( SurvivorsRunTest, GemsAreAbsorbedAndLevelUpOffersChoices )
 {
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
@@ -104,7 +104,7 @@ SW_TEST_CASE( "SurvivorsRunTest.GemsAreAbsorbedAndLevelUpOffersChoices" )
     SW_EXPECT_TRUE( restored.getPhase() == SurvivorsPhase::Playing );
 }
 
-SW_TEST_CASE( "SurvivorsRunTest.WoundDeathAndPermanentUpgrade" )
+SW_TEST_CASE( SurvivorsRunTest, WoundDeathAndPermanentUpgrade )
 {
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
@@ -142,7 +142,7 @@ SW_TEST_CASE( "SurvivorsRunTest.WoundDeathAndPermanentUpgrade" )
     SW_EXPECT_EQUAL( 130.0f, run.getPlayerHP() );
 }
 
-SW_TEST_CASE( "SurvivorsRunTest.PathsLeadToVictory" )
+SW_TEST_CASE( SurvivorsRunTest, PathsLeadToVictory )
 {
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kSurvivorsCatalogXML, "SurvivorsRunTest" ) );
@@ -165,7 +165,7 @@ SW_TEST_CASE( "SurvivorsRunTest.PathsLeadToVictory" )
     SW_EXPECT_TRUE( run.getPhase() == SurvivorsPhase::Victory );
 }
 
-SW_TEST_CASE( "SurvivorsRunTest.EvolutionReplacesWeaponAndBanishCannotStall" )
+SW_TEST_CASE( SurvivorsRunTest, EvolutionReplacesWeaponAndBanishCannotStall )
 {
     constexpr const utf8* kEvolutionXML = R"(<RunUpgradeCatalog>
         <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
