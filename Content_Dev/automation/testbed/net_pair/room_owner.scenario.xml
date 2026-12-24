@@ -3,7 +3,7 @@
   게임 서버의 방장 추방(`py -3 -m Scripts login-connect-session room`) 방장. 두 사람 로비(arena_room)를 만들고 시작해 매치 서버에 들어간 뒤 상대를 내보낸다.
   투표 하한은 2 라 표 하나로 나가는 것은 방장 경로뿐이다. KickReason: Abuse = 1.
 -->
-<Scenario name="game.testbed.netpair.room_owner" fixedDelta="0.0166667" realTime="true" timeoutFrames="60000" startAfter="ScenePlaying" startTimeoutFrames="900">
+<Scenario name="game.testbed.netpair.room_owner" fixedDelta="0.0166667" timeoutFrames="60000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_kick1 hub_kick1_pw_1"/>

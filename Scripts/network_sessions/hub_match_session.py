@@ -46,7 +46,8 @@ CTEST_ITEMS = tuple(_ITEM_OF.values())
 def _run(game: str, preset: str) -> int:
     item = _ITEM_OF[game]
     host_scenario, client_scenario = _HOST_OF[game], _CLIENT_SCENARIO_OF[game]
-    with MultiProcessSession("hub-match-session", preset, f"HubMatch_{game}", budget_seconds=item.session_seconds) as group:
+    with MultiProcessSession("hub-match-session", preset, f"HubMatch_{game}", budget_seconds=item.session_seconds,
+                             frame_barrier_paced=False) as group:
         list_exe = group.require("App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)

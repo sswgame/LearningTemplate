@@ -31,6 +31,7 @@
         "_sequenceCtestSeconds": 1200,
         "_sessionEventWaitSeconds": 60,
         "_sessionScenarioSeconds": 400,
+        "_sessionFrameStallSeconds": 180,
         "_destructionSessionSeconds": 180,
         "_lockstepSessionSeconds": 900,
         "_hotReloadDebugSeconds": 1800,

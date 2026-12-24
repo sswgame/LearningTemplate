@@ -32,6 +32,7 @@ from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS, count_id, problem_li
 from common.project_paths import get_bin_dir
 from common.run_process import kill_process_tree, spawn_process
 from common.stage_report import PASSED_RESULTS, read_stage_runs
+from network_sessions.frame_barrier import FrameBarrier
 
 NET_LISTENING_ID = "NetSessionSubsystem.NetSessionListeningUDP"  # 서버(리슨 호스트)가 게임 UDP 포트를 열었다
 DEFAULT_PRESET = RELEASE_PRESET  # 손으로 부를 때의 build/<프리셋>/Bin (ctest 는 제 빌드 폴더를 준다 — Test/Integration/Net)
@@ -39,6 +40,7 @@ PAIR_SCENARIO_FOLDER = "dev/automation/testbed/net_pair"  # 서버 · 클라이�
 MATCH_MINIGAME = "shooter3d_match"  # 매치 서버의 첫 씬이자 클라이언트가 줄을 서는 매치형 미니게임
 SESSION_EVENT_SECONDS = read_script_time_limit("_sessionEventWaitSeconds")  # 서버 기동 · 로그 사건을 기다리는 최대 초
 SESSION_SCENARIO_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초
+_FRAME_STALL_SECONDS = read_script_time_limit("_sessionFrameStallSeconds")     # 프레임 장벽에서 한 참가자가 남을 세워 둘 수 있는 최대 초(첫 참가는 씬 로드를 안는다)
 _POLL_SECONDS = 0.25  # 로그 줄을 다시 읽는 간격
 _UNHANDLED_LOG_SHOWN = 5  # 진 시나리오 보고에서 판정 출력에 옮길 처리 안 된 경고 · 오류 줄 수
 
@@ -180,10 +182,13 @@ class MultiProcessSession:
     - `preset`   : 실행 파일을 찾는 빌드 프리셋(`build/<프리셋>/Bin`).
     - `out_name` : 로그 · 설정을 쓰는 폴더(`<Bin>/Saved/<out_name>`). `clean` 이면 비우고 시작한다.
     - `budget_seconds` : 묶음 전체의 마감(초, 보통 그 ctest 항목의 `CtestItem.session_seconds`). 기다림마다 시한을 따로 두면 합이 ctest TIMEOUT 을 넘었다.
+    - `frame_barrier_paced` : 주면 띄우는 프로세스(`App` · `Server`)가 모두 고정 프레임 시간으로 프레임 장벽에 맞춰 돈다(`frame_barrier.py`). 참이면 해제를 벽시계 속도
+                  이하로 묶는다 — 전용 서버가 있는 묶음(저장소 · 캐시 · 해시 워커는 장벽에 들 수 없고 벽시계로 끝난다). None 이면 장벽 없이 띄운다.
     """
 
-    def __init__(self, tag: str, preset: str, out_name: str, *, budget_seconds: float, clean: bool = False) -> None:
+    def __init__(self, tag: str, preset: str, out_name: str, *, budget_seconds: float, clean: bool = False, frame_barrier_paced: bool | None = None) -> None:
         self.tag = tag
+        self.barrier = None if frame_barrier_paced is None else FrameBarrier(stall_seconds=_FRAME_STALL_SECONDS, paced=frame_barrier_paced)
         self.deadline = time.monotonic() + budget_seconds
         self.preset = preset
         self.bin_dir = get_bin_dir(preset)
@@ -202,6 +207,8 @@ class MultiProcessSession:
             child.stop(quit_line=False, timeout_seconds=10)
         for log_file in self._list_log_file:
             log_file.close()
+        if self.barrier is not None:
+            self.barrier.close()
 
     def require(self, *stems: str) -> list[Path] | None:
         """실행 파일들(`Server` · `App`)의 경로. 하나라도 없으면 까닭을 찍고 None."""
@@ -237,12 +244,19 @@ class MultiProcessSession:
             user_data_root.mkdir(parents=True)
             environment[ENV_SW_USER_DATA_ROOT] = str(user_data_root)
         list_argument = [str(part) for part in command]
+        if self.barrier is not None:
+            list_argument += app_arguments.variables({"gv_frameBarrierAddress": self.barrier.address, "gv_frameBarrierName": name})
         print(f"[{self.tag}] {name}: {' '.join(list_argument)}")
         log = self.out_dir / f"{name}.log"
         log_file = log.open("wb")
         self._list_log_file.append(log_file)
+        if self.barrier is not None:
+            # 띄우기 전에 적는다 — 붙기 전에 상대가 앞서 가지 않게. 띄운 뒤에는 죽음을 프로세스로 본다.
+            self.barrier.expect(name)
         process = spawn_process(list_argument, cwd=self.bin_dir, environment={**os.environ, **environment},
                                 stdin=subprocess.PIPE if stdin else None, stdout=log_file, stderr=subprocess.STDOUT)
+        if self.barrier is not None:
+            self.barrier.watch(name, lambda: process.poll() is None)
         child = ChildProcess(name, process, log, report_path, self._list_process, scenario, self.deadline)
         self._list_process.append(child)
         return child

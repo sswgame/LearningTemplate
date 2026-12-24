@@ -2,7 +2,7 @@
 <!--
   로비 대상 — `lobby_owner` 의 짝. 세 번째로 들어와 투표로 내보내지고, 사유를 보고 다시 들어가려다 거절된다.
 -->
-<Scenario name="game.testbed.netpair.lobby_target" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+<Scenario name="game.testbed.netpair.lobby_target" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_lobby3 hub_lobby3_pw_1"/>

@@ -3,7 +3,7 @@
   허브 세션 투표 추방의 대상. 두 투표자 뒤에 들어와 내보내진 사유를 보고, 서버의 허브를 떠난 뒤 다시 들어가려다 같은 사유로 거절된다(방 단위 재입장 차단).
   KickReason: Abuse = 1.
 -->
-<Scenario name="game.testbed.netpair.session_target" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+<Scenario name="game.testbed.netpair.session_target" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login hub_kick3 hub_kick3_pw_1"/>

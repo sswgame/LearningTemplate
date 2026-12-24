@@ -3,6 +3,7 @@
  * @brief 사람이 실행 인자 · 콘솔 · 시나리오 `<Variable>` 로 주는 결정적 실행 스위치를 정책(`DeterministicRunPolicy`)에 옮기는 개발 서브시스템입니다.
  * @details - `-gv_environmentAnimate=0` : 바람 · 파도 시간을 0 에 멈춘다(`setFreezeEnvironmentTime`). 백엔드끼리 사진을 견주는 시나리오가 쓴다(벽시계 시간이 실행마다 달라 같은 프레임도 다른 그림이 된다)
  *          - `-gv_fixedFrameDelta=<초>` : 프레임마다 그 시간을 흘린다(`setFixedFrameDelta`)
+ *          - `-gv_frameBarrierAddress` · `-gv_frameBarrierName` : 여러 프로세스가 프레임을 맞추는 장벽에 붙는다(`setFrameBarrier`)
  *          개발 도구 소스다(DevTools, 배포 구성이 짓지 않는다. 언리얼 Developer 모듈 자리). 런타임은 이 파일을 모르고 정책만 읽는다.
  *          자동화 실행기 · 시나리오 재생기는 이 변수를 거치지 않고 정책에 직접 넣는다. 기동 때 지금 값을 옮기고, 그 뒤의 변경은 변수마다의 변경 콜백으로 받는다.
  */
@@ -10,7 +11,10 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
+
+#include "Dev/Tools/Diagnostics/FrameBarrierClient.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
@@ -25,6 +29,11 @@ namespace sw
      * @details 고정 스텝(물리, fixedUpdate)도 이 시간으로 나뉩니다. 1/60 이면 프레임마다 정확히 한 스텝입니다.
      */
     SW_TEST_GLOBAL_VARIABLE( float32, gv_fixedFrameDelta, 0.0f, "프레임마다 흘릴 고정 시간(초, 0=실시간) — 결정적 실행" );
+
+    /** @brief `-gv_frameBarrierAddress=<주소:포트>`: 프레임 장벽 조정자 주소입니다. 여러 프로세스 세션 스크립트가 줍니다. 비면 장벽 없이 돕니다. */
+    SW_TEST_GLOBAL_VARIABLE( GlobalString, gv_frameBarrierAddress, "", "프레임 장벽 조정자 주소 (주소:포트, 비면 장벽 없음) — 여러 프로세스 실행" );
+    /** @brief `-gv_frameBarrierName=<이름>`: 조정자가 이 프로세스를 부르는 이름입니다. */
+    SW_TEST_GLOBAL_VARIABLE( GlobalString, gv_frameBarrierName, "", "프레임 장벽의 참가자 이름" );
 
     /** @class DeterministicRunSwitchSubsystem @brief 스위치 변수마다 변경 콜백을 걸고, 기동 때 지금 값(실행 인자)을 정책에 옮깁니다. */
     class DeterministicRunSwitchSubsystem final : public Subsystem
@@ -41,16 +50,48 @@ namespace sw
             applyEnvironmentFreeze();
             if ( gv_fixedFrameDelta > 0.0f )
                 applyFixedFrameDelta(); // 사람이 준 값만 옮긴다. 0 이면 정책(자동화가 넣었을 수 있다)을 덮지 않는다
-            return SubsystemInitResult::Succeeded;
+            return joinFrameBarrier();
         }
 
         void shutdownSubsystem() override
         {
             _environmentSubscription.reset();
             _fixedDeltaSubscription.reset();
+            if ( _barrier != nullptr )
+            {
+                setFrameBarrier( nullptr );
+                _barrier.reset();
+            }
         }
 
     private:
+        /** @brief `gv_frameBarrierAddress` 가 있으면 조정자에 붙어 장벽을 겁니다. 못 붙으면 벽시계로 대신 돌지 않고 실패합니다. */
+        [[nodiscard]] SubsystemInitResult joinFrameBarrier()
+        {
+            const string address = gv_frameBarrierAddress.get();
+            if ( address.empty() )
+                return SubsystemInitResult::Succeeded;
+            const string name = gv_frameBarrierName.get();
+            _barrier          = make_unique<FrameBarrierClient>();
+            if ( _barrier->initialize( address, name ) == false )
+            {
+                SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.FrameBarrierUnreachable", "프레임 장벽 조정자 '%#' 에 '%#' 이름으로 붙지 못했습니다", address.c_str(), name.c_str() );
+                _barrier.reset();
+                return SubsystemInitResult::Failed;
+            }
+            setFrameBarrier( _barrier.get() );
+            return SubsystemInitResult::Succeeded;
+        }
+
+        /** @brief 정책의 장벽 칸을 바꿉니다. */
+        static void setFrameBarrier( IFrameBarrier* pBarrier )
+        {
+            DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
+            DeterministicRunPolicy     policy = run.getPolicy();
+            policy.setFrameBarrier( pBarrier );
+            run.setPolicy( policy );
+        }
+
         /** @brief `gv_environmentAnimate` 의 지금 값을 정책에 옮깁니다. */
         static void applyEnvironmentFreeze()
         {
@@ -93,8 +134,9 @@ namespace sw
         }
 
     private:
-        Subscription _environmentSubscription; ///< `gv_environmentAnimate` 변경 콜백의 구독(변수가 먼저 사라져도 무효가 될 뿐이다)
-        Subscription _fixedDeltaSubscription;  ///< `gv_fixedFrameDelta` 변경 콜백의 구독
+        unique_ptr<FrameBarrierClient> _barrier;                 ///< 정책에 건 장벽(없으면 nullptr)
+        Subscription                   _environmentSubscription; ///< `gv_environmentAnimate` 변경 콜백의 구독(변수가 먼저 사라져도 무효가 될 뿐이다)
+        Subscription                   _fixedDeltaSubscription;  ///< `gv_fixedFrameDelta` 변경 콜백의 구독
     };
 
     // 기동 단계. 서비스 단계 초기화 중에는 엔진 서비스(GlobalVariableManager 조회)가 아직 묶이지 않았다(--test 가 시작 중 멈췄다).

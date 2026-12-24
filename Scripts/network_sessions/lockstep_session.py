@@ -29,7 +29,8 @@ CTEST_ITEMS = (_RUN_ITEM,)
 
 
 def _run(preset: str) -> int:
-    with MultiProcessSession("lockstep-session", preset, "LockstepPairRun", budget_seconds=_RUN_ITEM.session_seconds) as group:
+    with MultiProcessSession("lockstep-session", preset, "LockstepPairRun", budget_seconds=_RUN_ITEM.session_seconds,
+                             frame_barrier_paced=False) as group:
         list_exe = group.require("App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)

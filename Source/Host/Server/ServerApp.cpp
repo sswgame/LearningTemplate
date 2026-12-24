@@ -40,6 +40,7 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
+#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
@@ -561,6 +562,15 @@ namespace sw
         const StepSeconds    tickStep{ 1.0f / static_cast<float32>( _pServerConfig->_tickRateHz ) };
         const Duration       maxBehind = _tickInterval * static_cast<int64>( _pServerConfig->_maxCatchUpTicks );
         MonotonicNanoseconds deadline  = MonotonicClock::now();
+        // 프레임 장벽(여러 프로세스 실행, 개발 도구가 건다)이 있으면 틱 하나가 고정 시간 하나이고, 벽시계 마감 대신 장벽이 틱을 연다.
+        const bool bFrameBarrier = engine::getRunPolicy().getFrameBarrier() != nullptr;
+        if ( bFrameBarrier )
+        {
+            DeterministicRunSubsystem& deterministicRun = engine::getSubsystem<DeterministicRunSubsystem>();
+            DeterministicRunPolicy     policy           = deterministicRun.getPolicy();
+            policy.setFixedFrameDelta( _tickInterval );
+            deterministicRun.setPolicy( policy );
+        }
         while ( true )
         {
             if ( _console.poll( SW_DELEGATE_METHOD( StandardInputCommandDelegate, &ServerApp::executeCommand, this ) ) )
@@ -597,6 +607,16 @@ namespace sw
                 continue;
             }
 
+            if ( bFrameBarrier )
+            {
+                engine::getSubsystem<NetSessionSubsystem>().pollTransport();
+                if ( engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock() == false )
+                {
+                    _observability.markAlive( MonotonicClock::now() ); // 남을 기다리는 중이다 — 위의 콘솔 · 서비스 갱신은 계속 돈다
+                    continue;
+                }
+            }
+
             // 씬을 연 틱은 세대(`applyScene` 이 활성화마다 올린다)로 안다. 활성 씬 포인터 비교는 옛 씬이 풀린 자리에 새 씬이 앉으면 놓치고, 틱마다 서브시스템을 두 번 찾았다.
             const SceneSubsystem&      sceneSubsystem        = engine::getSubsystem<SceneSubsystem>();
             const uint64               sceneGenerationBefore = sceneSubsystem.getSceneGeneration();
@@ -614,6 +634,9 @@ namespace sw
             _observability.recordTick( tickTime, _tickCount, getServiceConnectionCount(), _droppedTickCount, MonotonicClock::now() );
             if ( _pDebugControl != nullptr )
                 _pDebugControl->onTickFinished(); // 틱 상한 종료(`-gv_serverExitAfterTicks`)도 개발 조종이 건다
+
+            if ( bFrameBarrier )
+                continue; // 따라잡기 · 잠들기가 없다 — 다음 틱은 장벽이 연다
 
             deadline += _tickInterval;
             const MonotonicNanoseconds now = MonotonicClock::now();

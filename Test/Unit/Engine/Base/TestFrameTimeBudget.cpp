@@ -73,16 +73,13 @@ SW_TEST_CASE( DeterministicRunPolicyTest, FinishAssetJobsFollowsPolicyAndDefault
 SW_TEST_CASE( DeterministicRunPolicyTest, FrameTimeFollowsPolicyAndDefaultIsWallClock )
 {
     SW_EXPECT_TRUE( DeterministicRunPolicy{}.getFixedFrameDelta() == Duration::zero() );
-    SW_EXPECT_EQUAL( DeterministicRunPolicy{}.getRealTimeFrameRate(), 0 );
     DeterministicRunPolicy policy;
     const uint64           defaultHash = policy.makeHash();
     policy.setFixedFrameDelta( Duration::fromSeconds( -1 ) ); // 0 이하는 벽시계
     SW_EXPECT_TRUE( policy.getFixedFrameDelta() == Duration::zero() );
     SW_EXPECT_EQUAL( policy.makeHash(), defaultHash );
     policy.setFixedFrameDelta( Duration::fromMilliseconds( 500 ) );
-    policy.setRealTimeFrameRate( 30 );
     SW_EXPECT_TRUE( policy.getFixedFrameDelta() == Duration::fromMilliseconds( 500 ) );
-    SW_EXPECT_EQUAL( policy.getRealTimeFrameRate(), 30 );
     SW_EXPECT_TRUE( policy.makeHash() != defaultHash );
 
     SW_EXPECT_FALSE( DeterministicRunPolicy{}.shouldSkipLoadingScreenMinimum() );

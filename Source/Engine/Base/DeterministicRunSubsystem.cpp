@@ -14,8 +14,8 @@ namespace sw
         , _bWaitForAnimationClips{ SW_FALSE }
         , _bFreezeEnvironmentTime{ SW_FALSE }
         , _bSkipLoadingScreenMinimum{ SW_FALSE }
-        , _realTimeFrameRate{ 0 }
         , _fixedFrameDelta{}
+        , _pFrameBarrier{ nullptr }
         , _pClock{ &SystemMonotonicClock::get() }
     {
     }
@@ -23,9 +23,9 @@ namespace sw
     uint64 DeterministicRunPolicy::makeHash() const
     {
         const uint64 flags = uint64{ _bFinishAssetJobsEachFrame } | ( uint64{ _bWaitForAnimationClips } << 1 ) | ( uint64{ _bFreezeEnvironmentTime } << 2 ) |
-                             ( uint64{ _bSkipLoadingScreenMinimum } << 3 ) | ( static_cast<uint64>( static_cast<uint32>( _realTimeFrameRate ) ) << 8 );
-        return Hash::compute<HashAlgorithm::Local>( flags, Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta.toNanoseconds() ),
-                                                    Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( _pClock ) ) );
+                             ( uint64{ _bSkipLoadingScreenMinimum } << 3 );
+        const uint64 pointers = Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( _pClock ), reinterpret_cast<uintptr_t>( _pFrameBarrier ) );
+        return Hash::compute<HashAlgorithm::Local>( flags, Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta.toNanoseconds() ), pointers );
     }
 
     const DeterministicRunPolicy& engine::getRunPolicy() noexcept
@@ -37,17 +37,34 @@ namespace sw
     DeterministicRunSubsystem::DeterministicRunSubsystem()
         : _policy{}
         , _fixedStepClock{ MonotonicMilliseconds{ 0 } }
+        , _pendingDelta{}
+        , _bFrameReported{ SW_FALSE }
     {
     }
 
-    void DeterministicRunSubsystem::advanceFrameClock()
+    bool DeterministicRunSubsystem::advanceFrameClock()
     {
-        const IClock& systemClock = SystemMonotonicClock::get();
-        if ( _policy._fixedFrameDelta <= Duration::zero() )
+        const IClock&  systemClock = SystemMonotonicClock::get();
+        const Duration delta       = _policy.getFixedFrameDelta();
+        if ( delta <= Duration::zero() )
         {
             if ( _policy._pClock == &_fixedStepClock )
                 _policy.setClock( systemClock );
-            return;
+            return true;
+        }
+        if ( IFrameBarrier* const pBarrier = _policy._pFrameBarrier )
+        {
+            // 창 · 콘솔을 처리하러 돌아갈 만큼만 잠든다. 남을 기다리는 시한은 조정자가 잰다.
+            constexpr Duration kReleaseWait = Duration::fromMilliseconds( 20 );
+            if ( _bFrameReported == SW_FALSE )
+            {
+                pBarrier->reportFrame( _pendingDelta );
+                _bFrameReported = SW_TRUE;
+            }
+            if ( pBarrier->tryWaitForRelease( kReleaseWait ) == false )
+                return false;
+            _bFrameReported = SW_FALSE;
+            _pendingDelta   = delta;
         }
         if ( _policy._pClock == &systemClock )
         {
@@ -56,7 +73,8 @@ namespace sw
             _policy.setClock( _fixedStepClock );
         }
         if ( _policy._pClock == &_fixedStepClock )
-            _fixedStepClock.advance( _policy._fixedFrameDelta );
+            _fixedStepClock.advance( delta );
+        return true;
     }
 } // namespace sw
 
