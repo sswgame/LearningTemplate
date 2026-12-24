@@ -15,6 +15,7 @@
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Gameplay/Mark/MarkBoard.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -58,6 +59,10 @@ namespace sw
         string describeKinds() const;
         FUNCTION( Watch = "Mark.NewestX", Tooltip = "World X of the newest mark of the target (0 when none)" )
         float32 getNewestPositionX() const { return _board.getMarks().empty() ? 0.0f : _board.getMarks().back()._position._x; }
+        FUNCTION( Watch = "Mark.Team", Tooltip = "Team marks of the co-op group drawn by the target" )
+        int32 countTeamMarks() const { return static_cast<int32>( _listTeamMark.size() ); }
+        FUNCTION( Watch = "Mark.Outlined", Tooltip = "Tagged targets outlined through walls by the target" )
+        int32 countOutlined() const { return static_cast<int32>( _listOutlined.size() ); }
 
     private:
         /** @brief 이번 틱의 버튼 입력을 적용합니다(틱 뒤). */
@@ -73,6 +78,13 @@ namespace sw
         void syncMarkers();
         void rebuildMarkers( GameObjectManager& manager );
         void destroyMarkers( GameObjectManager& manager );
+        /** @brief 표식에 대상이 있으면 그 메시에 가려진 부분의 윤곽(`OccludedOutline`)을 겁니다. */
+        void outlineTarget( GameObjectManager& manager, const Mark& mark );
+        void createMarker( GameObjectManager& manager, MarkKind kind, const float3& position );
+        /** @brief 협동 파티의 보이는 표식이 바뀌었으면 표시를 다시 둡니다(틱 뒤). */
+        void refreshTeamMarks( GameObjectManager& manager );
+        /** @brief 폰이 있으면 그 버튼, 없으면 입력 맵의 같은 이름 액션이 이번 틱에 눌렸는지입니다. */
+        [[nodiscard]] bool wasPressed( optional<int32> button, const hashed_string& action ) const;
 
     private:
         PROPERTY( Category = "Mark", DisplayName = "Rules" )
@@ -102,5 +114,9 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8                  _bSpotting : 1; ///< 지난번에 쌍안경을 들었다 — 내릴 때 화각을 되돌린다
         [[maybe_unused]] uint8 _reserved  : 7;
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listOutlined;
+        PROPERTY( Transient )
+        vector<CoopMark> _listTeamMark; ///< 지금 그린 팀 표식
     };
 } // namespace sw

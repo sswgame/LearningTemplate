@@ -256,6 +256,7 @@
 		       text="한 장면에 열한 시의 종탑 계단을 오르는 긴 외투가 찍혔다." />
 		<entry source="Only the defendant had a reason to be there."
 		       text="거기 갈 이유가 있는 사람은 피고인뿐이었어요." />
+		<entry source="Open combat" text="자유 전투" />
 		<entry source="People left" text="남은 인원" />
 		<entry source="Pistol" text="권총" />
 		<entry source="Place" text="순위" />
@@ -388,6 +389,7 @@
 		<entry source="Threat in this weather (%)" text="이 날씨의 위협(%)" />
 		<entry source="Threaten him." text="을러댄다." />
 		<entry source="Time left" text="남은 시간" />
+		<entry source="Town square" text="광장" />
 		<entry source="Toxicity" text="독성" />
 		<entry source="Trade with the collector (Y)" text="수집가와 교환 (Y)" />
 		<entry source="Traps set" text="설치한 함정" />
@@ -410,6 +412,7 @@
 		<entry source="V" text="리버스" />
 		<entry source="Very well. The witness left by the side gate at eleven."
 		       text="좋소. 증인은 열한 시에 옆문으로 나갔소." />
+		<entry source="Veterans" text="숙련자" />
 		<entry source="W" text="와일드" />
 		<entry source="W+4" text="와일드+4" />
 		<entry source="Walk the glade to meet wild monsters" text="풀밭을 걸어 야생 몬스터를 만나세요" />

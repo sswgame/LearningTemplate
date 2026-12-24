@@ -8,6 +8,7 @@
 		<entry source="Asset id" text="アセット id" />
 		<entry source="Audit log" text="監査ログ" />
 		<entry source="Back to the in-memory provider" text="メモリ内プロバイダーに戻りました" />
+		<entry source="Channel number" text="チャンネル番号" />
 		<entry source="Closed reports" text="閉じた通報" />
 		<entry source="Connecting to the GM port..." text="GM ポートに接続しています..." />
 		<entry source="Disconnect" text="切断" />
@@ -30,6 +31,7 @@
 		<entry source="Lookup" text="検索" />
 		<entry source="Maintenance / Notice" text="メンテナンス / お知らせ" />
 		<entry source="Maintenance seconds (0 = until cleared)" text="メンテナンス秒(0 = 解除まで)" />
+		<entry source="Make channel operator" text="チャンネル運営者に指定" />
 		<entry source="Memo (ticket)" text="メモ(チケット)" />
 		<entry source="Message key" text="メッセージキー" />
 		<entry source="No login handler is bound: GM commands are refused as not logged in"
@@ -44,13 +46,16 @@
 		<entry source="Put live event" text="ライブイベントを登録" />
 		<entry source="Reason code" text="理由コード" />
 		<entry source="Refund revoke (may leave a debt)" text="返金回収(負債が残る場合がある)" />
+		<entry source="Remove channel operator" text="チャンネル運営者を解除" />
 		<entry source="Remove live event" text="ライブイベントを削除" />
 		<entry source="Remove notice" text="お知らせを削除" />
 		<entry source="Reports" text="通報" />
 		<entry source="Resolve" text="処理" />
 		<entry source="Revoke" text="回収" />
 		<entry source="Sanction" text="制裁" />
+		<entry source="Sanction scope (empty = global)" text="制裁の範囲(空なら全体)" />
 		<entry source="Scope (all or server kind)" text="範囲(all またはサーバー種別)" />
+		<entry source="Scoped kind" text="範囲制裁の種類" />
 		<entry source="Seconds" text="秒" />
 		<entry source="Start maintenance" text="メンテナンス開始" />
 		<entry source="Subject prefix" text="サブジェクト接頭辞" />

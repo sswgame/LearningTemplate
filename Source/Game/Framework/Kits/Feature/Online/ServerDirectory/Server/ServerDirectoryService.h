@@ -8,18 +8,45 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryProtocol.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ChannelLogic.h"
 
 namespace sw
 {
+    class IAccountStatSource;
+    class IGroupChannelMembership;
+    class ILiveEventQuery;
+    class IPartyQuery;
+    class IStaffDirectory;
     class MetricRegistry;
+    struct PartyQueryAnswer;
+    class ServiceStore;
     struct OnlineCallContext;
     class OnlineServiceHost;
     class ServerDirectoryLogic;
+    class ServerBus;
 
+    /** @brief 채널이 쓰는 바깥입니다. 저장소 말고는 없으면 그 몫만 빠집니다. */
+    struct ChannelDependencies
+    {
+        ServiceStore*            _pStore{ nullptr };  ///< 제재 · 운영자 지정 · 감사. 채널이 있으면 필수
+        IAccountStatSource*      _pStats{ nullptr };  ///< 입장 조건. 조건 있는 채널은 이것이 없으면 아무도 못 들어온다
+        IGroupChannelMembership* _pChat{ nullptr };   ///< 채널 대화방
+        IPartyQuery*             _pParty{ nullptr };  ///< 파티 따라가기
+        const IStaffDirectory*   _pStaff{ nullptr };  ///< 운영자 조치의 GM 대상 거절
+        const ILiveEventQuery*   _pEvents{ nullptr }; ///< 채널 경험치 이벤트의 일정
+        uint64                   _serverID{ 0 };
+        ServerBus*               _pBus{ nullptr }; ///< 채팅 금지 뒤에 제재 변경을 알린다. 없으면 채팅은 캐시 시한이 지난 뒤에 본다(GM 제재와 같다)
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @class ServerDirectoryService
      * @brief 서버 디렉터리 바인딩입니다. 호스트 `tick` 스레드에서 씁니다.
@@ -29,8 +56,14 @@ namespace sw
     public:
         ServerDirectoryService();
 
+        /** @brief 앉은 채널의 경험치 배율이다. 채널에 없으면 100 이다. */
+        int32 getExperiencePercent( AccountID accountID ) const;
+
         /** @brief @p pService 는 빌려 씁니다. 첫 서비스 틱 전에 지정합니다. */
         void initialize( ServerDirectoryLogic* pService, MetricRegistry& metricRegistry );
+        /** @brief 채널 설정을 받습니다. 설정이 틀리면 오류입니다. */
+        [[nodiscard]] expected<void> initializeChannels( const ChannelPolicy& policy, const ChannelDependencies& dependencies );
+        const ChannelLogic&          getChannelLogic() const { return _channels; }
         /** @brief 버스 구독을 해제합니다. 로직은 호출하는 쪽이 종료합니다. */
         void shutdown();
 
@@ -39,11 +72,42 @@ namespace sw
         void handleCall( OnlineServerCall<ServerDirectoryMethod::AssignServer> call, const OnlineCallContext& context, const ServerAssignmentRequest& request );
         void handleCall( OnlineServerCall<ServerDirectoryMethod::ListServers> call, const OnlineCallContext& context, const ServerListRequest& request );
 
+        void handleCall( OnlineServerCall<ServerDirectoryMethod::ListChannels> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<ServerDirectoryMethod::EnterChannel> call, const OnlineCallContext& context, const ChannelRequest& request );
+        void handleCall( OnlineServerCall<ServerDirectoryMethod::LeaveChannel> call, const OnlineCallContext& context, const OnlineNoBody& request );
+        void handleCall( OnlineServerCall<ServerDirectoryMethod::ModerateChannel> call, const OnlineCallContext& context, const ChannelModerateRequest& request );
+
         // IOnlineServerService
+        void onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override;
 
     private:
+        /** @brief 파티 조회 · 제재 읽기를 기다리는 입장 요청입니다. */
+        struct PendingEnter
+        {
+            OnlineServerCall<ServerDirectoryMethod::EnterChannel> _call{};
+            AccountID                                             _accountID{ 0 };
+            uint32                                                _number{ 0 };
+        };
+
+        void onPartyFound( uint64 tag, const PartyQueryAnswer& answer );
+        /** @brief 제재를 읽고 조건을 본 뒤 앉힙니다. */
+        void submitEnter( const PendingEnter& pending, vector<AccountID> listMember );
+        bool isQualified( AccountID accountID, const ChannelDef& def ) const;
+        void updateChannels( UnixMilliseconds now );
+        /** @brief 쌓인 이동을 대화방과 클라이언트에 알립니다. */
+        void applyMoves();
+
+    private:
+        ChannelLogic                        _channels;
+        ChannelDependencies                 _channelDependencies;
+        unordered_map<uint64, PendingEnter> _mapTagToEnter;
+        vector<ChannelMove>                 _listMoveScratch;
+        uint64                              _nextTag;
+        UnixMilliseconds                    _now;
+        UnixMilliseconds                    _nextRecheck;
+
         ServerDirectoryLogic* _pService;
     };
 } // namespace sw

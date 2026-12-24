@@ -100,6 +100,32 @@ namespace sw
         bool _bPosted{ false }; ///< `Wait` 명령에 갈 자리가 있다(`sendTo`)
         PROPERTY()
         float3 _post{}; ///< 갈 자리(절대 좌표 — 월드 원점이 옮겨져도 같은 곳)
+        PROPERTY()
+        vector<uint8> _growthState{}; ///< 몸을 걷을 때 받아 둔 성장(`CharacterGrowthComponent` 상태 바이트). 다시 세운 몸에 입힌다
+        PROPERTY()
+        vector<uint8> _equipmentState{}; ///< 몸을 걷을 때 받아 둔 장비(`CharacterEquipmentComponent` 상태 바이트)
+    };
+
+    /** @brief 편성을 바꾸는 요청의 종류입니다. */
+    ENUM()
+    enum class PartyCommandKind : uint8
+    {
+        Recruit = 0, ///< `_memberID` 영입
+        RecruitNext, ///< 정의 차례에서 첫 영입 가능 일원
+        Dismiss,     ///< `_memberID` 내보내기
+        SetActive,   ///< `_memberID` 를 편성에 넣거나(`_bValue`) 뺀다
+        CycleOrder,  ///< `_memberID`(비면 모두)의 명령을 다음 것으로
+        SendTo,      ///< `_memberID`(비면 모두)를 `_point` 로
+        Count
+    };
+
+    /** @brief 편성 요청 하나입니다. 입력 · 넷 메시지가 같은 값을 만들어 `PartyComponent::submit` · `execute` 로 넘긴다. 누구의 편성인지는 싣지 않는다(받는 쪽이 요청자에서 정한다). */
+    struct PartyCommand
+    {
+        PartyCommandKind _kind{ PartyCommandKind::Count };
+        bool             _bValue{ false };
+        hashed_string    _memberID{};
+        float3           _point{}; ///< 절대 좌표(`SendTo`)
     };
 
     /**
@@ -119,6 +145,10 @@ namespace sw
         static constexpr bool kStateBytesRoot = true;
         /** @brief 평판이 날짜 감쇠를 한 뒤(`PostPhysics`)에 함께 지낸 호감을 더합니다. */
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics;
+        /** @brief `SendTo` 가 받는 절대 좌표 성분의 한계(m). 벗어나거나 유한하지 않으면 거절합니다. */
+        static constexpr float32 kMaxPointCoordinate = 100000.0f;
+        /** @brief 보내지 못하고 쌓아 두는 요청 수의 한계(클라이언트 월드). */
+        static constexpr uint32 kMaxOutgoingCommand = 32;
 
         explicit PartyComponent( GameObject& owner );
         ~PartyComponent() override = default;
@@ -143,8 +173,31 @@ namespace sw
         /** @brief 모두의 명령을 다음 것(따라와 → 공격 → 대기)으로 바꿉니다. 첫 일원의 명령이 기준이다. */
         FUNCTION( DevCommand = "party.cycle", Tooltip = "Cycle the order of the members: follow, attack, wait" )
         void cycleOrder();
-        /** @brief 모두를 절대 좌표 @p point 로 보냅니다(하프라이프 2 의 분대 이동 명령). 명령은 대기이고, 가서 기다립니다. `cycleOrder` 가 거둡니다. */
-        void sendTo( const float3& point );
+        /** @brief 일원 @p id 의 명령만 다음 것으로 바꿉니다. 일원이 아니면 false. */
+        FUNCTION( DevCommand = "party.cyclemember", Tooltip = "Cycle the order of one member" )
+        bool cycleMemberOrder( const hashed_string& id );
+        /** @brief @p id(비면 모두)를 절대 좌표 @p point 로 보냅니다(하프라이프 2 의 분대 이동 명령). 명령은 대기이고, 가서 기다립니다. `cycleOrder` 가 거둡니다. */
+        void sendTo( const float3& point, const hashed_string& id = hashed_string{} );
+        /** @brief 요청 하나를 검증하고 편성에 적용합니다. 권위가 있는 쪽이 부른다. 모르는 종류 · 일원, 유한하지 않은 좌표는 거절합니다. */
+        [[nodiscard]] bool execute( const PartyCommand& command );
+        /**
+         * @brief 플레이어가 낸 요청의 입구입니다. 이 월드가 정하면(`GameplayAuthority::Server`) 바로 `execute` 하고, 넷 클라이언트면 보낼 목록에 쌓습니다.
+         * @return 적용했거나 쌓았으면 true 입니다.
+         */
+        bool submit( const PartyCommand& command );
+        /** @brief `submit` 이 쌓은 요청을 @p outListCommand 뒤에 옮기고 비웁니다(넷 세션). */
+        void takeOutgoingCommands( vector<PartyCommand>& outListCommand );
+        /** @brief 서버가 보낸 일원 목록으로 바꿉니다. 정의에 없는 id 는 버립니다(넷 세션). */
+        void applyReplicatedMembers( const vector<PartyMember>& listMember );
+        /** @brief 이름이 @p name 인 일원 정의입니다. 받은 글을 `hashed_string` 으로 만들지 않고 견줍니다(이름 표가 바깥 입력으로 늘지 않게). */
+        const PartyMemberDef* findDefinitionByName( string_view name ) const;
+        /** @brief 편성에 든 일원 @p id 인지입니다. */
+        FUNCTION( Watch = "Party.Active", Tooltip = "Whether the member named by key is out" )
+        bool isMemberActive( const hashed_string& id ) const;
+        /** @brief 걷는 몸 @p body 의 성장 · 장비를 일원 @p id 에 받아 둡니다. */
+        void storeBody( const hashed_string& id, const GameObject& body );
+        /** @brief 일원 @p id 가 받아 둔 성장 · 장비를 새 몸 @p body 에 입힙니다(시작 전에 부른다). */
+        void restoreBody( const hashed_string& id, GameObject& body ) const;
         /** @brief 정의 차례에서 첫 번째로 영입할 수 있는 일원을 영입합니다. 없으면 false. */
         FUNCTION( DevCommand = "party.invite", Tooltip = "Recruit the first member definition whose condition holds" )
         bool recruitNext();
@@ -192,13 +245,18 @@ namespace sw
         /** @brief @p expr 를 이 플레이어의 문맥(플래그 · 평판 · 퀘스트)으로 평가합니다. */
         bool  evaluateRule( const ConditionExpr& expr ) const;
         bool  isLeaving( const PartyMember& member ) const;
-        int32 countActiveCompanion() const;
+        int32 countActiveKind( PartyMemberKind kind ) const;
+        bool  hasAuthority() const;
 
     private:
         PROPERTY( Category = "Party", DisplayName = "Members", Tooltip = "Companions and pets this player can recruit" )
         vector<PartyMemberDef> _listDefinition{};
         PROPERTY( Category = "Party", DisplayName = "Max Active Companions", Tooltip = "Companions that can be out at once (pets are not counted)", Min = 0 )
         int32 _maxActive{ 2 };
+        PROPERTY( Category = "Party", DisplayName = "Max Active Pets", Tooltip = "Pets that can be summoned at once; summoning another one sends the first one back", Min = 0 )
+        int32 _maxActivePet{ 1 };
+        PROPERTY( Transient )
+        vector<PartyCommand> _listOutgoing{}; ///< 넷 클라이언트가 보낼 요청
         PROPERTY( RuntimeState )
         vector<PartyMember> _listMember{};
         PROPERTY( Transient )

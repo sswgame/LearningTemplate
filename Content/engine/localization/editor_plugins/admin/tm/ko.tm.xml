@@ -8,6 +8,7 @@
 		<entry source="Asset id" text="에셋 id" />
 		<entry source="Audit log" text="감사 기록" />
 		<entry source="Back to the in-memory provider" text="메모리 제공자로 돌아왔습니다" />
+		<entry source="Channel number" text="채널 번호" />
 		<entry source="Closed reports" text="닫은 신고" />
 		<entry source="Connecting to the GM port..." text="GM 포트에 연결하는 중..." />
 		<entry source="Disconnect" text="연결 끊기" />
@@ -30,6 +31,7 @@
 		<entry source="Lookup" text="찾기" />
 		<entry source="Maintenance / Notice" text="점검 / 공지" />
 		<entry source="Maintenance seconds (0 = until cleared)" text="점검 초(0 = 풀 때까지)" />
+		<entry source="Make channel operator" text="채널 운영자 지정" />
 		<entry source="Memo (ticket)" text="메모(티켓)" />
 		<entry source="Message key" text="메시지 키" />
 		<entry source="No login handler is bound: GM commands are refused as not logged in"
@@ -44,13 +46,16 @@
 		<entry source="Put live event" text="라이브 이벤트 넣기" />
 		<entry source="Reason code" text="사유 코드" />
 		<entry source="Refund revoke (may leave a debt)" text="환불 회수(빚이 남을 수 있다)" />
+		<entry source="Remove channel operator" text="채널 운영자 해제" />
 		<entry source="Remove live event" text="라이브 이벤트 지우기" />
 		<entry source="Remove notice" text="공지 지우기" />
 		<entry source="Reports" text="신고" />
 		<entry source="Resolve" text="처리" />
 		<entry source="Revoke" text="회수" />
 		<entry source="Sanction" text="제재" />
+		<entry source="Sanction scope (empty = global)" text="제재 범위(비면 전체)" />
 		<entry source="Scope (all or server kind)" text="범위(all 또는 서버 종류)" />
+		<entry source="Scoped kind" text="범위 제재 종류" />
 		<entry source="Seconds" text="초" />
 		<entry source="Start maintenance" text="점검 시작" />
 		<entry source="Subject prefix" text="주체 접두어" />

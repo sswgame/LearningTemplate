@@ -61,6 +61,7 @@
 					<item>Arena.Invite</item>
 					<item>Arena.Assist</item>
 					<item>Arena.Send</item>
+					<item>Arena.Select</item>
 				</_listButton>
 				<_listAnalog />
 			</PawnComponent>

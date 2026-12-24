@@ -12,6 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
@@ -415,6 +416,16 @@ namespace sw
         if ( ServerRecord::isValidName( region ) == false ) // 와이어에서 온 값이다. 서버 지역 이름이 될 수 없는 값은 어떤 서버에도 배정되지 않아 시한까지 기다리기만 한다
         {
             _completionBuffer.push( MatchQueueCompletion{ requestTag, 0, MatchmakingServiceResult::fail( OnlineError::kInvalidRequest ) } );
+            return;
+        }
+        const MatchModeDef* const pMode      = findMode( modeID );
+        const ILiveEventQuery*    pEvents    = _dependencies._pLiveEvents;
+        const bool                bScheduled = pMode->_liveEvent.empty() == false;
+        const bool                bHasSource = pEvents != nullptr;
+        const bool                bEventOpen = bHasSource && pEvents->isLiveEventOpen( pMode->_liveEvent, accountID, now );
+        if ( bScheduled && bEventOpen == false )
+        {
+            _completionBuffer.push( MatchQueueCompletion{ requestTag, 0, MatchmakingResult::ModeClosed } );
             return;
         }
         if ( _mapAccountToTicket.count( accountID ) != 0 || isJoinPending( accountID ) )
@@ -857,8 +868,9 @@ namespace sw
             match._listTeam[team]._listMember.push_back( MatchMember{ member._accountID, lobbyRating } ); // 로비 경기는 실력으로 고르지 않는다
         }
         ServerStatus picked;
-        bool         bPlaced = false;
-        if ( pState != nullptr && pMode != nullptr )
+        bool         bPlaced     = false;
+        const bool   bAlwaysOpen = pMode != nullptr && pMode->_liveEvent.empty();
+        if ( pState != nullptr && bAlwaysOpen ) // 일정 모드는 줄로만 연다 — 로비 경기로 일정을 지나지 못한다
         {
             const MatchModeDef&  mode = *pMode;
             ServerSelectionQuery query;

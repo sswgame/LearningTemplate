@@ -1559,7 +1559,7 @@ namespace sw
                     killcamHit._distance = hitDistance;
                     if ( pVictim != nullptr )
                     {
-                        const bool bHitLanded = strikePlayer( *pVictim, damage );
+                        const bool bHitLanded = strikePlayer( *pNetPawn, *pVictim, damage );
                         bAnyHit               = bAnyHit || bHitLanded;
                         killcamHit._bKilled   = bHitLanded && pVictim->isAlive() == false ? SW_TRUE : SW_FALSE;
                     }
@@ -1723,7 +1723,7 @@ namespace sw
                     ShooterPlayerComponent* pVictim = pTarget != nullptr ? pTarget->getComponent<ShooterPlayerComponent>() : nullptr;
                     if ( pVictim == nullptr || VectorUtil::addUnique( _listMeleeHitTarget, target ) == false )
                         continue;
-                    bHitLanded = strikePlayer( *pVictim, _meleeDamage ) || bHitLanded;
+                    bHitLanded = strikePlayer( *pNetPawn, *pVictim, _meleeDamage ) || bHitLanded;
                 }
             }
             if ( bHitLanded )
@@ -1733,9 +1733,9 @@ namespace sw
         _listPendingSwing.clear();
     }
 
-    bool ShooterPlayerComponent::strikePlayer( ShooterPlayerComponent& inoutVictim, float32 damage )
+    bool ShooterPlayerComponent::strikePlayer( const ShooterNetPawnComponent& netPawn, ShooterPlayerComponent& inoutVictim, float32 damage )
     {
-        if ( inoutVictim.isAlive() == false )
+        if ( inoutVictim.isAlive() == false || netPawn.isPlayerDamageAllowed( getOwner(), inoutVictim.getOwner() ) == false )
             return false;
         inoutVictim.takeDamage( damage );
         if ( inoutVictim.isAlive() == false )

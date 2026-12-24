@@ -82,6 +82,10 @@ namespace sw::editor
         void requestAdjust( AccountID accountID, string_view assetID, int64 amount, bool bRefund, string_view memo );
         /** @brief 제재를 겁니다. @p durationSeconds 가 0 이면 해제입니다. 영구 정지(`Ban`)는 양수 길이면 영구입니다. 음수이거나 끝 시각이 넘치면 보내지 않고 `InvalidRequest` 입니다. */
         void requestSanction( AccountID accountID, ServiceSanctionKind kind, int64 durationSeconds, string_view reasonCode, string_view memo );
+        /** @brief 범위(`server.<16진>` · `channel.<16진>` · 대화방 id) 제재를 겁니다. 기간 규칙은 `requestSanction` 과 같습니다. */
+        void requestScopedSanction( AccountID accountID, string_view scope, ServiceScopedSanctionKind kind, int64 durationSeconds, string_view reasonCode, string_view memo );
+        /** @brief 채널 운영자를 지정하거나 해제합니다(서버가 Super 만 받습니다). */
+        void requestChannelOperator( AccountID accountID, uint32 channelNumber, bool bAssign, string_view memo );
         /** @brief 감사 기록을 열람합니다. @p subjectPrefix 가 비면 전부입니다. */
         void requestAudit( string_view subjectPrefix );
         /** @brief 열린 신고(@p bOpen) 또는 처리한 신고를 최근 것부터 읽습니다. 성공하면 `getReports` 가 채워집니다. */

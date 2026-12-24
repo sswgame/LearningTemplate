@@ -31,17 +31,27 @@ namespace sw
             return nullptr;
         }
         GameObject*                pObject = manager.createGameObject( objectName );
-        RemoteControllerComponent* pRemote = pObject != nullptr ? pObject->addComponent<RemoteControllerComponent>() : nullptr;
+        RemoteControllerComponent* pRemote = pObject != nullptr ? attachForConnection( *pObject, connectionID ) : nullptr;
         if ( pRemote == nullptr )
         {
-            SW_LOG_ERROR_ID( "RemoteController.SpawnFailed", "Remote controller '%#' could not be created", objectName.c_str() );
             if ( pObject != nullptr )
                 manager.destroyGameObject( pObject );
             return nullptr;
         }
         pObject->setTransient( true ); // 존재는 연결이 정한다 — 세이브 · 핫 리로드 스냅샷에 실으면 주인 없는 조종자가 남는다
-        pRemote->setInputConnection( connectionID );
         pRemote->possess( pawn );
+        return pRemote;
+    }
+
+    RemoteControllerComponent* RemoteControllerComponent::attachForConnection( GameObject& object, int32 connectionID )
+    {
+        RemoteControllerComponent* const pRemote = connectionID < 0 ? nullptr : object.addComponent<RemoteControllerComponent>();
+        if ( pRemote == nullptr )
+        {
+            SW_LOG_ERROR_ID( "RemoteController.SpawnFailed", "Remote controller on '%#' could not be created for connection %#", object.getName().c_str(), connectionID );
+            return nullptr;
+        }
+        pRemote->setInputConnection( connectionID );
         return pRemote;
     }
 

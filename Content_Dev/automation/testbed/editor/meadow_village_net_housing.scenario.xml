@@ -27,6 +27,7 @@
 	<!-- ① 클라이언트 1 이 부지를 차지한다 -->
 	<WaitUntil watch="Editor.NetSimValue" target="1" key="Owned" equals="1" timeoutFrames="600"/>
 	<Expect watch="Editor.NetSimValue" target="0" key="Owned" equals="0"/> <!-- 서버 월드에는 플레이어가 없다 -->
+	<WaitUntil watch="Editor.NetSimValue" target="0" key="CoopHumans" equals="1" timeoutFrames="600"/> <!-- 들어온 연결이 협동 파티 자리에 앉는다 -->
 	<!-- ② 서버가 판정한 배치가 두 월드에 같다 -->
 	<WaitUntil watch="Editor.NetSimValue" target="0" key="PlacementCount" equals="9" timeoutFrames="2400"/>
 	<WaitUntil watch="Editor.NetSimValue" target="1" key="PlacementCount" equals="9" timeoutFrames="120"/>
@@ -40,6 +41,7 @@
 	<WaitUntil watch="Editor.NetSimWorldCount" equals="3" timeoutFrames="60"/>
 	<WaitUntil watch="Editor.NetSimValue" target="2" key="PlacementCount" equals="9" timeoutFrames="600"/>
 	<Expect watch="Editor.NetSimValue" target="2" key="Funds" equals="1410"/>
+	<WaitUntil watch="Editor.NetSimValue" target="0" key="CoopHumans" equals="2" timeoutFrames="120"/> <!-- 둘째 연결은 둘째 자리에 앉고 서버가 플레이어 · 폰을 세운다 -->
 	<WaitUntil watch="Editor.NetSimValue" target="2" key="ViewCount" equals="9" timeoutFrames="60"/>
 	<!-- ④ 남의 부지의 차지는 거절된다 -->
 	<WaitUntil watch="Editor.NetSimValue" target="2" key="LastResult" is="NotOwner" timeoutFrames="600"/>

@@ -57,6 +57,8 @@
             "_suspendRole": "Operator",
             "_banRole": "Super",
             "_matchBanRole": "Operator",
+            "_scopedEntryBanRole": "Support",
+            "_scopedChatMuteRole": "Support",
             "_operatorMaxGrantAmount": 10000,
             "_superMaxGrantAmount": 1000000
         },
@@ -76,6 +78,20 @@
         },
         "directory": {
             "_refresh": { "_reloadPeriod": 30000, "_registryRefreshPeriod": 2000, "_stale": 15000 },
+            "_channel": {
+                "_busyPercent": 50,
+                "_crowdedPercent": 80,
+                "_queueCapacity": 100,
+                "_queueTimeout": 300000,
+                "_operatorMaxMute": 600000,
+                "_kickBanDuration": 600000,
+                "_sanctionRecheck": 30000,
+                "_listChannel": [
+                    { "_number": 1, "_nameKey": "Hub.ChannelNormal", "_capacity": 100, "_experiencePercent": 100 },
+                    { "_number": 2, "_nameKey": "Hub.ChannelPvp", "_capacity": 100, "_experiencePercent": 150, "_bPlayerKill": true, "_experienceEvent": "channel_bonus", "_eventExperiencePercent": 200 },
+                    { "_number": 3, "_nameKey": "Hub.ChannelVeteran", "_capacity": 50, "_experiencePercent": 100, "_requiredStat": "arena_kills", "_requiredStatValue": 100 }
+                ]
+            },
             "_endedAnnouncementTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }
         },
         "economy": {

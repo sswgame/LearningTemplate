@@ -49,6 +49,7 @@ namespace sw
         ListLiveEvents,
         SetLiveEvent,
         RemoveLiveEvent,
+        SetChannelOperator,
         Count,
     };
 } // namespace sw
@@ -112,6 +113,8 @@ namespace sw
         LedgerAssetID _assetID{}; ///< 자산 명령만 쓴다. 규칙 밖 글은 와이어 읽기가 거절한다(`LedgerAssetID::validateRead`)
         PROPERTY( MaxCount = ServiceSanctionState::kMaxReasonCodeSize )
         string _reasonCode{}; ///< 제재 표시 사유이며 로컬라이제이션 키이다
+        PROPERTY( MaxCount = ServiceScopedSanction::kMaxScopeSize )
+        string _sanctionScope{}; ///< SetSanction 의 범위(`server.<16진>` · `channel.<16진>` · 대화방 id). 비면 전체 범위(`_sanctionKind`)이다
         PROPERTY( MaxCount = AdminProtocol::kMaxMemoSize )
         string _memo{}; ///< 티켓이나 사유이다. 상태를 바꾸는 명령에는 필수이며 1 KB 이하이다
         PROPERTY( MaxCount = ServiceMailConstant::kMaxTitleSize )
@@ -147,6 +150,10 @@ namespace sw
         PROPERTY()
         ServiceSanctionKind _sanctionKind{ ServiceSanctionKind::ChatMute };
         PROPERTY()
+        ServiceScopedSanctionKind _scopedKind{ ServiceScopedSanctionKind::EntryBan }; ///< `_sanctionScope` 가 있을 때의 종류
+        PROPERTY()
+        uint32 _channelNumber{ 0 }; ///< SetChannelOperator 의 채널 번호이다
+        PROPERTY()
         uint64 _announcementID{ 0 }; ///< PostAnnouncement, RemoveAnnouncement 의 공지 id 이다
         PROPERTY()
         int32 _priority{ 0 }; ///< PostAnnouncement 의 우선순위이며 큰 것이 위에 온다
@@ -158,6 +165,8 @@ namespace sw
         uint8 _bRefund{ SW_FALSE }; ///< AdjustAsset 회수에서 환불이나 결제 취소로 회수하는 경우이다. 잔액이 모자라면 빚으로 남기며 사유는 "refund.revoke" 이다
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bLiteralText{ SW_FALSE }; ///< PostAnnouncement 의 `_body` 가 GM 이 쓴 문구면 1, 로컬라이제이션 키면 0 이다
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bAssign{ SW_FALSE }; ///< SetChannelOperator 에서 1 이면 지정, 0 이면 해제
     };
 } // namespace sw
 
@@ -256,6 +265,7 @@ namespace sw
         using ListLiveEvents     = Method<MethodName::ListLiveEvents, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;                   ///< 라이브 이벤트 정의를 JSON 글로 돌려준다(`_listLiveEvent`)
         using SetLiveEvent       = Method<MethodName::SetLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< `_eventJSON` 정의 하나를 올리거나 덮어쓴다
         using RemoveLiveEvent    = Method<MethodName::RemoveLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;    ///< 이벤트 `_eventID` 를 지운다
+        using SetChannelOperator = Method<MethodName::SetChannelOperator, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 계정 `_accountID` 를 채널 `_channelNumber` 운영자로 지정 · 해제한다(Super)
 
         /** @brief 서버 디렉터리 키트(`IServerDirectoryControl`)가 효과를 쓰는 명령이면 true 입니다. GM 키트는 등급만 확인하고 넘깁니다. */
         static constexpr bool isDirectoryMethod( uint16 method )
@@ -273,6 +283,8 @@ namespace sw
 {
     /** @brief 제재 종류마다 그 제재를 걸거나 풀 수 있는 가장 낮은 등급입니다. 서버는 키트 설정에서 채웁니다. */
     using AdminSanctionRoleTable = EnumArray<ServiceSanctionKind, AdminRole>;
+    /** @brief 범위 제재 종류마다 그 제재를 걸거나 풀 수 있는 가장 낮은 등급입니다. */
+    using AdminScopedRoleTable = EnumArray<ServiceScopedSanctionKind, AdminRole>;
 
     /**
      * @struct AdminProtocol
@@ -280,7 +292,7 @@ namespace sw
      */
     struct SW_KIT_API AdminProtocol
     {
-        using Table        = OnlineProtocolTable<AdminMethod, OnlineMethodList<AdminMethod::LookupAccount, AdminMethod::AdjustAsset, AdminMethod::SetSanction, AdminMethod::SendMail, AdminMethod::BulkMail, AdminMethod::CreateCampaign, AdminMethod::ListAudit, AdminMethod::SetRole, AdminMethod::ListReports, AdminMethod::ResolveReport, AdminMethod::SetMaintenance, AdminMethod::ClearMaintenance, AdminMethod::PostAnnouncement, AdminMethod::RemoveAnnouncement, AdminMethod::ListLiveEvents, AdminMethod::SetLiveEvent, AdminMethod::RemoveLiveEvent>, OnlinePushList<>>;
+        using Table        = OnlineProtocolTable<AdminMethod, OnlineMethodList<AdminMethod::LookupAccount, AdminMethod::AdjustAsset, AdminMethod::SetSanction, AdminMethod::SendMail, AdminMethod::BulkMail, AdminMethod::CreateCampaign, AdminMethod::ListAudit, AdminMethod::SetRole, AdminMethod::ListReports, AdminMethod::ResolveReport, AdminMethod::SetMaintenance, AdminMethod::ClearMaintenance, AdminMethod::PostAnnouncement, AdminMethod::RemoveAnnouncement, AdminMethod::ListLiveEvents, AdminMethod::SetLiveEvent, AdminMethod::RemoveLiveEvent, AdminMethod::SetChannelOperator>, OnlinePushList<>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = AdminResult;
 
