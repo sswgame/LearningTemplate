@@ -56,7 +56,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "CEQP", 3 }; ///< 3: 가방 슬롯에 부옵션. 옛 판은 읽지 않는다
+        static constexpr FormatDesc kStateFormat{ "CEQP", 4 }; ///< 4: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
 
         explicit CharacterEquipmentComponent( GameObject& owner );
         ~CharacterEquipmentComponent() override;
@@ -128,6 +128,9 @@ namespace sw
         /** @brief 가방 칸 @p bagSlot 에 든 것의 강화 단계입니다. 빈 칸이거나 가방 밖이면 값이 없습니다. */
         FUNCTION( Watch = "Equipment.BagEnhanceLevel", Tooltip = "Enhancement level of the item in the equipment bag slot key (no value when empty)" )
         optional<int32> findBagEnhanceLevel( int32 bagSlot ) const;
+        /** @brief 가방 칸 @p bagSlot 장비의 다음 강화 성공 확률(%)입니다. 강화할 단계가 없으면 값이 없습니다. */
+        FUNCTION( Watch = "Equipment.BagEnhanceChance", Tooltip = "Success chance in percent of the next enhancement of the bag slot key, including the failure bonus" )
+        optional<float32> findBagEnhanceChance( int32 bagSlot ) const;
         /** @brief 장비 칸 @p slot 에 낀 것의 어빌리티 칸 내용을 칸 번호 순서로 쉼표로 이어 씁니다(빈 칸은 `-`). 어빌리티 칸이 없으면 `(none)` 입니다. */
         FUNCTION( Watch = "Equipment.Sockets", Tooltip = "Socketed items of the slot named by key, comma separated ('-' for an empty socket, '(none)' without sockets)" )
         string describeWornSockets( const hashed_string& slot ) const;

@@ -125,6 +125,7 @@
 		       sourceHash="649398f90dfd46ac" />
 		<entry key="Inventory.DisassembleTitle" text="アイテムを分解しますか?" sourceHash="63bd45a14ee71a73" />
 		<entry key="Inventory.DropTitle" text="いくつ捨てますか?" sourceHash="5851b629b00886c2" />
+		<entry key="Inventory.EnhanceChance" text="強化成功率: {percent}%" sourceHash="7360901011b40101" />
 		<entry key="Inventory.EquipLine" text="{slot}: {item}" sourceHash="49a515e2a7dc7316" />
 		<entry key="Inventory.ItemCount" text="{item} x{count}" sourceHash="35b4cb38ae71afeb" />
 		<entry key="Inventory.Picked" text="置く場所を選んでください。" sourceHash="76033ca89d70f4b0" />

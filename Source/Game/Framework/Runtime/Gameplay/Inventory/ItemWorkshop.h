@@ -58,6 +58,8 @@ namespace sw
         [[nodiscard]] static InventoryCommandResult evaluateEnhance( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot );
         /** @brief 대상의 다음 강화 단계 줄입니다. 강화할 수 없으면 nullptr 입니다. */
         static const EnhanceLevelDef* findNextEnhanceLevel( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot );
+        /** @brief 다음 강화의 성공 확률(%, 실패 누적 포함)입니다. 강화할 단계가 없으면 없음입니다. */
+        static optional<float32> findEnhanceChancePercent( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot );
         /**
          * @brief 재료를 쓰고 @p random 을 한 번 굴려 강화합니다. 파괴되면 끼운 것은 가방(자리가 없으면 넘침 목록)으로 돌아옵니다.
          * @param outResult 성공했을 때(`Ok` 를 돌려줄 때)만 씁니다.

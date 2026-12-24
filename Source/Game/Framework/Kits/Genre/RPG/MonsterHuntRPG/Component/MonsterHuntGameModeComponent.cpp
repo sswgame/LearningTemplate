@@ -22,7 +22,7 @@ namespace sw
     {
         struct MonsterHuntGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MHGM", 3 }; ///< 3: 가방 슬롯에 부옵션. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "MHGM", 4 }; ///< 4: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
 
             static constexpr float32 kPercent = 100.0f;
         };

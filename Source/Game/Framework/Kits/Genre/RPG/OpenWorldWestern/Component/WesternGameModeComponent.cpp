@@ -295,6 +295,12 @@ namespace sw
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
             { gameMode.careForHorse(); } );
         }
+        const bool bBreed = pControlledPawn != nullptr && pControlledPawn->wasButtonTriggered( pControlledPawn->findButton( _breedButton ) );
+        if ( bBreed )
+        {
+            pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
+            { gameMode.breedHorse(); } );
+        }
         const bool bUse = pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _useButton ) );
         if ( bUse )
         {
@@ -543,6 +549,28 @@ namespace sw
                 SW_LOG_INFO_ID( "WesternGameMode.HorseFed", "[Western] 말 '%#' 에게 먹이를 주었다", pHorse->getOwner().getName().c_str() );
                 break;
         }
+    }
+
+    void WesternGameModeComponent::breedHorse()
+    {
+        WesternHorseComponent* pHorse = findMountedHorse();
+        if ( pHorse == nullptr )
+            pHorse = findNearestHorse();
+        GameObjectManager*          pManager    = findMutableManager();
+        const SceneComponent* const pHorseScene = pHorse != nullptr ? pHorse->findOwnerScene() : nullptr;
+        if ( pManager == nullptr || pHorseScene == nullptr )
+            return;
+        NearestReachPicker<WesternHorseComponent> picker;
+        for ( WesternHorseComponent* pOther : pManager->getComponentRegistry().getAll<WesternHorseComponent>() )
+        {
+            const SceneComponent* pOtherScene = pOther->findOwnerScene();
+            if ( pOther == pHorse || pOtherScene == nullptr )
+                continue;
+            picker.add( *pOther, pOtherScene->getWorldPosition(), pOther->getOwner().getObjectID(), _careRange );
+        }
+        WesternHorseComponent* const pPartner   = picker.pick( pHorseScene->getWorldPosition() );
+        const bool                   bSucceeded = pPartner != nullptr && pHorse->breedWith( *pPartner );
+        SW_LOG_INFO_ID( "WesternGameMode.HorseBred", "[Western] 말 '%#' 교배: %#", pHorse->getOwner().getName().c_str(), bSucceeded ? "새끼를 얻었다" : "조건이 맞지 않는다" );
     }
 
     WesternHorseComponent* WesternGameModeComponent::findNearestHorse()

@@ -53,6 +53,10 @@
 		<bind source="Key" code="R"/>
 	</action>
 
+	<action name="Estate.Open" layer="Farming" trigger="Pressed">
+		<bind source="Key" code="N"/>
+	</action>
+
 	<action name="Farm.Interact" layer="Farming" trigger="Pressed">
 		<bind source="Key" code="G"/>
 	</action>

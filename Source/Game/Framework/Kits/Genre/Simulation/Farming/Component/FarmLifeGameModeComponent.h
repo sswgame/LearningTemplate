@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
@@ -27,6 +28,7 @@ namespace sw
 {
     class FarmGameModeComponent;
     class FarmSpotComponent;
+    enum class LifeSkillKind : uint8;
     class Inventory;
 
     /**
@@ -38,6 +40,8 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+
+        static constexpr FormatDesc kStateFormat{ "FLIF" };
 
         explicit FarmLifeGameModeComponent( GameObject& owner );
         ~FarmLifeGameModeComponent() override;
@@ -90,6 +94,7 @@ namespace sw
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateGame( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief @p position 에서 `_spotReach` 안의 가장 가까운 지점입니다. */
@@ -99,6 +104,10 @@ namespace sw
         bool                     useMine( const hashed_string& spotID, int32 day, Inventory& bag );
         bool                     buyFromStall( const hashed_string& itemID, Inventory& bag );
         bool                     eatHeld( Inventory& bag );
+        /** @brief 플레이어 상태에 생활 레벨(`LifeSkillComponent`)이 있으면 @p kind 에 경험치를 더합니다. */
+        void gainLifeXP( LifeSkillKind kind );
+        /** @brief 한 번 거둘 때 가방에 넣는 개수입니다(생활 레벨이 있으면 `getYieldBonus` 를 더한다). */
+        int32 computeYield( LifeSkillKind kind ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Life Data", Tooltip = "Farm life catalog XML (forage, fish, mine, animals, projects, stall, family)" )
@@ -113,6 +122,8 @@ namespace sw
         uint32 _seed{ 20261224 };
         PROPERTY( Category = "Life", DisplayName = "Sharp Pickaxe Flag", Tooltip = "Game flag of the upgraded pickaxe, which halves the mine stamina cost; empty means no upgrade" )
         FlagName _sharpPickaxeFlag{};
+        PROPERTY( Category = "Life", DisplayName = "Life XP", Tooltip = "Life-skill experience per successful action", Min = 0 )
+        int32 _lifeXPPerAction{ 10 };
 
         BoundAssetRef<FarmLifeCatalog> _pLife;
         BoundAssetRef<RecipeCatalog>   _pRecipes;
