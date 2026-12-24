@@ -48,7 +48,7 @@ namespace sw
                 // UV 가 xz 그대로라 평평한 수면(호수)의 탄젠트는 +x, 손잡이 +1 이다(`Mesh::computeTangents` 가 구하는 값). 강은 높이가 변해 다시 구한다.
                 vertex.setTangent( float3{ 1.0f, 0.0f, 0.0f } );
                 vertex._arrTangent[3] = 1.0f;
-                // 색: rg 는 흐름 방향 × 급류 배율(강), b 는 거친 정도(0..1), a 는 물 깊이(m)다. water.hlsl 이 읽는다.
+                // 색: rg 는 흐름 방향 × 급류 배율(강), b 는 거친 정도(0..1, 띠의 옆 가장자리는 두 배 — 1 을 넘는 몫이 흩어지는 정도), a 는 물 깊이(m)다. water.hlsl 이 읽는다.
                 vertex._arrColor[0] = flow._x;
                 vertex._arrColor[1] = flow._y;
                 vertex._arrColor[2] = turbulence;
@@ -190,7 +190,11 @@ namespace sw
                         WaterFlowSample flow{};
                         const bool      bCovered   = water.findRiverFlow( local._x, local._z, flow );
                         const float32   turbulence = bCovered ? MathUtil::max( rapid, flow._turbulence ) : rapid;
-                        listGrid.push_back( makeVertex( local, sample._tangent * speedScale, turbulence, depth ) );
+                        // 거친 띠(폭포)의 옆 가장자리는 b 를 두 배로 적는다 — 셰이더가 1 을 넘는 몫만큼 물을 찢어 비치게 한다(언리얼 폭포 메시의 가장자리 마스크 자리).
+                        // 폭이 한 칸이면 두 가장자리가 전부라 띠 전체가 비치므로 두지 않는다.
+                        const bool    bSideEdge = acrossCells > 1 && ( across == 0 || across == acrossCells );
+                        const float32 encoded   = bSideEdge ? turbulence * 2.0f : turbulence;
+                        listGrid.push_back( makeVertex( local, sample._tangent * speedScale, encoded, depth ) );
                     }
                 }
                 for ( size_t sampleIndex = 0; sampleIndex + 1 < listSample.size(); ++sampleIndex )
