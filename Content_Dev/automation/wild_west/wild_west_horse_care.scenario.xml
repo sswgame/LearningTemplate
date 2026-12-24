@@ -43,8 +43,8 @@
 	<!-- 교배: 두 말의 유대가 2 단계(40) 이상이면 곁의 말과 교배해 탄 말이 새끼(2 세대)가 되고 상대의 교배 횟수가 는다 -->
 	<Expect watch="Western.HorseGeneration" target="Bessie" equals="1"/>
 	<DevCommand line="western.bond Shadow 40"/>
-	<DevCommand line="teleport Shadow 60 0 13"/>
-	<WaitUntil watch="Object.Z" target="Shadow" near="13" tolerance="1.5" timeoutFrames="10"/>
+	<DevCommand line="teleport Shadow 61.5 0 12"/> <!-- 탄 말 옆(겹치지 않게) -->
+	<WaitUntil watch="Object.Z" target="Shadow" near="12" tolerance="1.5" timeoutFrames="10"/>
 	<Tap slot="Key.Z" hold="1"/>
 	<WaitUntil watch="Western.HorseGeneration" target="Bessie" equals="2" timeoutFrames="30"/>
 	<Expect watch="Western.HorseBreedCount" target="Shadow" equals="1"/>

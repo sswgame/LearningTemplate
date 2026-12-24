@@ -130,7 +130,7 @@
 	<WaitUntil watch="Hub.OnlineGuildAnnouncementSize" equals="11" timeoutWall="30"/>
 	<DevCommand line="exec OnlineGuild typeText hub_dev2"/>
 	<DevCommand line="exec OnlineGuild pickAction GuildInvite 0"/>
-	<WaitUntil watch="Hub.OnlineGuildDone" equals="20" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineGuildDone" equals="21" timeoutWall="30"/>
 	<!-- GuildDeposit 0 은 금화, 1 은 결제 젬 -->
 	<DevCommand line="exec OnlineGuild pickAction GuildDeposit 1"/>
 	<WaitUntil watch="Hub.OnlinePaidGem" equals="140" timeoutWall="30"/>
