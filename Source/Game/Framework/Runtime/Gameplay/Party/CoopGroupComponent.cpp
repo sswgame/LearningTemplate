@@ -166,6 +166,8 @@ namespace sw
     {
         if ( _listSeat.size() != getSeatCount() )
             _listSeat.resize( getSeatCount() );
+        if ( _listSeatSave.size() != getSeatCount() ) // 세이브에서 온 목록은 자리 수가 다를 수 있다
+            _listSeatSave.resize( getSeatCount() );
     }
 
     void CoopGroupComponent::ensureSeeded()
@@ -192,10 +194,12 @@ namespace sw
             const Seat& seat = _listSeat[index];
             if ( seat._connectionID != kNoConnection )
                 continue;
-            const bool bOwnSeat = principal != 0 && seat._principal == principal;
+            const uint64 owner    = _listSeatSave[index]._principal;
+            const bool   bOwnSeat = principal != 0 && owner == principal;
+            const bool   bUnused  = seat._bClaimed == false && owner == 0;
             if ( bOwnSeat && own.has_value() == false )
                 own = index;
-            if ( seat._bClaimed == false && fresh.has_value() == false )
+            if ( bUnused && fresh.has_value() == false )
                 fresh = index;
             if ( open.has_value() == false )
                 open = index;
@@ -205,8 +209,8 @@ namespace sw
             return nullopt;
         Seat& seat                          = _listSeat[*chosen];
         seat._connectionID                  = connectionID;
-        seat._principal                     = principal;
         seat._bClaimed                      = true;
+        _listSeatSave[*chosen]._principal   = principal;
         GameObjectManager* const pManager   = findMutableManager();
         const bool               bAuthority = pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager );
         if ( bAuthority )
@@ -302,7 +306,7 @@ namespace sw
             return GameObjectHandle{};
         if ( _listSeatDef[seat]._player.isValid() )
             return _listSeatDef[seat]._player;
-        return seat < _listSeat.size() ? _listSeat[seat]._spawnedPlayer : GameObjectHandle{};
+        return seat < _listSeatSave.size() ? _listSeatSave[seat]._spawnedPlayer : GameObjectHandle{};
     }
 
     GameObjectHandle CoopGroupComponent::findControllerOf( uint32 seat ) const
@@ -326,10 +330,10 @@ namespace sw
                 SW_LOG_ERROR_ID( "Coop.PlayerNotSpawned", "협동 파티 자리 %#의 플레이어 프리팹 '%#' 을 세우지 못했습니다", seat, _playerPrefab.path().c_str() );
                 return;
             }
-            pPlayer->setTransient( true ); // 존재는 연결이 정한다(세이브 · 스냅샷에 싣지 않는다)
-            _listSeat[seat]._spawnedPlayer = pPlayer->getHandle();
-            openPlayerState( manager, *pPlayer );
+            _listSeatSave[seat]._spawnedPlayer = pPlayer->getHandle();
         }
+        if ( _listSeatDef[seat]._player.isValid() == false )
+            openPlayerState( manager, *pPlayer ); // 되살린 플레이어의 보관 중인 세이브 바이트도 여기서 적용된다
         RemoteControllerComponent* const pRemote = pPlayer->getComponent<RemoteControllerComponent>();
         if ( pRemote != nullptr )
         {

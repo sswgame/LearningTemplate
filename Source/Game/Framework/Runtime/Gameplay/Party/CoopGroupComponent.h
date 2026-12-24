@@ -65,6 +65,18 @@ namespace sw
         GameObjectHandle _aiController{};
     };
 
+    /** @brief 세이브에 남는 자리 하나의 기록입니다. 접속은 되살리지 않으므로 사람 쪽 사실만 든다. */
+    REFLECT()
+    struct SW_GAME_API CoopSeatSave
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        GameObjectHandle _spawnedPlayer{}; ///< 씬에 플레이어 오브젝트가 없는 자리에 접속이 세운 것
+        PROPERTY( RuntimeState )
+        uint64 _principal{ 0 }; ///< 마지막에 앉은 주체(0 은 이름 없는 접속)
+    };
+
     /**
      * @class CoopGroupComponent
      * @brief 협동 파티 자리의 정본입니다. 서버(권위)만 바꿉니다.
@@ -118,7 +130,8 @@ namespace sw
 
         /**
          * @brief 연결 @p connectionID 를 자리에 앉힙니다. 이미 앉았으면 그 자리입니다.
-         * @details 같은 주체(0 이 아닌 @p principal)가 앉았던 빈 자리를 먼저 되찾고, 없으면 아무도 앉은 적 없는 자리, 그것도 없으면 빈 자리입니다. AI 가 맡던 폰은 돌려받는다.
+         * @details 같은 주체(0 이 아닌 @p principal)가 앉았던 빈 자리를 먼저 되찾고, 없으면 아무도 앉은 적 없는 자리(세이브에 주체가 남은 자리는 뺀다), 그것도 없으면 빈 자리입니다.
+         *          빈 자리의 플레이어 오브젝트(가방 · 일지 · 편성)는 다음에 앉는 사람이 이어받는다 — 호스트 세이브의 협동처럼 자리에 속한다. AI 가 맡던 폰은 돌려받는다.
          * @return 자리 번호입니다. 빈 자리가 없거나 연결 번호가 음수면 비어 있습니다.
          */
         [[nodiscard]] optional<uint32> join( int32 connectionID, uint64 principal );
@@ -167,11 +180,9 @@ namespace sw
     private:
         struct Seat
         {
-            MarkBoard        _marks{};
-            GameObjectHandle _spawnedPlayer{}; ///< 씬에 플레이어 오브젝트가 없는 자리에 접속이 세운 것
-            uint64           _principal{ 0 };
-            int32            _connectionID{ kNoConnection };
-            bool             _bClaimed{ false }; ///< 누가 앉은 적이 있다
+            MarkBoard _marks{};
+            int32     _connectionID{ kNoConnection };
+            bool      _bClaimed{ false }; ///< 이 실행에서 누가 앉은 적이 있다
         };
 
         void ensureSeats();
@@ -185,7 +196,7 @@ namespace sw
         void preparePlayer( GameObjectManager& manager, uint32 seat, int32 connectionID );
         /** @brief 사람이 둘 이상이면 `_listSharedQuest` 를 앉은 자리의 일지마다 받게 합니다. 한 자리에 진행이 있으면 그 퀘스트의 진행만 가져옵니다. */
         void shareQuests( const GameObjectManager& manager ) const;
-        /** @brief 새로 세운 플레이어 오브젝트의 일지 · 가방을 먼저 열린 자리의 것과 같은 정의로 엽니다(진행 · 내용은 비어 있다). */
+        /** @brief 접속이 세운 플레이어 오브젝트의 일지 · 가방을 먼저 열린 자리의 것과 같은 정의로 엽니다. 새것은 비어 있고, 세이브에서 되살린 것은 보관하던 진행 · 내용이 적용된다. */
         void openPlayerState( const GameObjectManager& manager, const GameObject& player ) const;
         /** @brief 자리의 조종자가 폰이 없고 AI 도 쥔 폰이 없으면 `_pawnPrefab` 을 세워 쥐게 합니다. */
         void ensurePawn( GameObjectManager& manager, uint32 seat );
@@ -209,9 +220,11 @@ namespace sw
         CoopLootRule _lootRule{ CoopLootRule::Collector };
         PROPERTY( Category = "Co-op", DisplayName = "Loot Seed", Tooltip = "Seed of the server's loot rolls", Min = 1 )
         uint32 _lootSeed{ 1 };
-        // 자리는 지금 붙어 있는 접속이다. 상태를 되살려도 접속은 되돌아오지 않아 싣지 않는다.
+        // 접속에 딸린 것이라 싣지 않는다. 상태를 되살려도 접속은 되돌아오지 않는다.
         PROPERTY( Transient )
         vector<Seat> _listSeat{}; ///< `_listSeatDef` 와 같은 차례, 접속마다 다시 채운다
+        PROPERTY( RuntimeState )
+        vector<CoopSeatSave> _listSeatSave{}; ///< `_listSeatDef` 와 같은 차례
         // 보낼 요청과 서버에서 받은 표식은 연결에 딸려 있어 싣지 않는다.
         PROPERTY( Transient )
         vector<CoopMark> _listOutgoingMark{};
