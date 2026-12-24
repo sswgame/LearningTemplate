@@ -106,6 +106,31 @@ SW_TEST_CASE( ItemWorkshopTest, EnhanceLevelAndSocketsAreInstanceState )
     SW_EXPECT_TRUE( copied.isSameContent( piece ) );
 }
 
+/** @brief [ItemWorkshopTest] 화면이 고르는 끼우기 칸은 첫 빈 칸이고 빼기 칸은 마지막으로 채운 칸이다 */
+SW_TEST_CASE( ItemWorkshopTest, ScreenPicksFirstFreeAndLastFilledSocket )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
+    Inventory bag{ items, 4 };
+    Equipment equipment{ items, "MainHand", nullptr, nullptr };
+    SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "blade" ) ) );
+    SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "gem" ) ) );
+    SW_REQUIRE_TRUE( bag.addStack( ItemWorkshopTestUtil::makePiece( "rune" ) ) );
+    const int32 blade = ItemWorkshopTestUtil::findSlot( bag, "blade" );
+    const int32 mismatched = ItemWorkshopTestUtil::findSlot( bag, "rune" );
+    const int32 gem        = ItemWorkshopTestUtil::findSlot( bag, "gem" );
+
+    SW_EXPECT_FALSE( ItemWorkshop::findLastFilledSocket( bag, equipment, hashed_string{}, blade ).has_value() );
+    SW_EXPECT_FALSE( ItemWorkshop::findFreeSocket( bag, equipment, hashed_string{}, blade, mismatched ).has_value() ); // 종류가 다르다
+    const optional<int32> free = ItemWorkshop::findFreeSocket( bag, equipment, hashed_string{}, blade, gem );
+    SW_REQUIRE_TRUE( free.has_value() );
+    SW_EXPECT_EQUAL( 0, *free );
+    SW_REQUIRE_TRUE( ItemWorkshop::socket( bag, equipment, hashed_string{}, blade, gem, *free ) == InventoryCommandResult::Ok );
+    const optional<int32> filled = ItemWorkshop::findLastFilledSocket( bag, equipment, hashed_string{}, blade );
+    SW_REQUIRE_TRUE( filled.has_value() );
+    SW_EXPECT_EQUAL( 0, *filled );
+}
+
 /** @brief [ItemWorkshopTest] 강화는 단계 표대로 오르고, 실패하면 하락 · 파괴(끼운 것은 돌아온다)하며, 재료가 모자라거나 마지막 단계면 거절한다 */
 SW_TEST_CASE( ItemWorkshopTest, EnhanceFollowsTheLevelTable )
 {

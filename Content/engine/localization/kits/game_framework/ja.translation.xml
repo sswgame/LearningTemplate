@@ -25,6 +25,15 @@
 		<entry key="Customization.Param.ShoulderWidth" text="肩幅" sourceHash="b07ce10ab469c549" />
 		<entry key="Customization.Swatch" text="色 {index} / {count}" sourceHash="ad4622f48fd7ec08" />
 		<entry key="Customization.Title" text="ワードローブ" sourceHash="f4205e28703caee5" />
+		<entry key="Enum.EnhanceResult.Destroyed" text="装備が壊れました。" sourceHash="b6b85422a005ae61" />
+		<entry key="Enum.EnhanceResult.Downgraded"
+		       text="強化に失敗し、段階が下がりました。"
+		       sourceHash="d1395029f0bad096" />
+		<entry key="Enum.EnhanceResult.Kept"
+		       text="強化に失敗しました。段階はそのままです。"
+		       sourceHash="25e6fccce85d11f8" />
+		<entry key="Enum.EnhanceResult.None" text="まだ強化していません。" sourceHash="5f2e05dab794c0e8" />
+		<entry key="Enum.EnhanceResult.Success" text="強化に成功しました。" sourceHash="de612b5bd2a0f0b2" />
 		<entry key="Enum.InventoryCommandResult.EmptySlot" text="空きスロットです。" sourceHash="b56cc9d513099dfd" />
 		<entry key="Enum.InventoryCommandResult.InvalidCount"
 		       text="その数量は指定できません。"
@@ -68,6 +77,12 @@
 		<entry key="Enum.ShopPurchaseStatus.Unverified"
 		       text="購入の応答が一致しなかったため、ウォレットを更新しました。"
 		       sourceHash="ccfce3ecd112ddfe" />
+		<entry key="Inventory.DisassembleAccept" text="分解する" sourceHash="5599ca84202a31af" />
+		<entry key="Inventory.DisassembleCancel" text="やめる" sourceHash="d60a7dde73859828" />
+		<entry key="Inventory.DisassembleMessage"
+		       text="アイテムは素材になります。元に戻せません。"
+		       sourceHash="649398f90dfd46ac" />
+		<entry key="Inventory.DisassembleTitle" text="アイテムを分解しますか?" sourceHash="63bd45a14ee71a73" />
 		<entry key="Inventory.DropTitle" text="いくつ捨てますか?" sourceHash="5851b629b00886c2" />
 		<entry key="Inventory.EquipLine" text="{slot}: {item}" sourceHash="49a515e2a7dc7316" />
 		<entry key="Inventory.ItemCount" text="{item} x{count}" sourceHash="35b4cb38ae71afeb" />

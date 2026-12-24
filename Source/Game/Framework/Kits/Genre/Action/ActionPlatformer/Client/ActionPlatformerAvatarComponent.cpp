@@ -68,6 +68,8 @@ namespace sw
         hashed_string _attackAction{};
         PROPERTY( Category = "Input", DisplayName = "Parry Action", Tooltip = "InputMap action that opens the parry window; empty = no parry input" )
         hashed_string _parryAction{};
+        PROPERTY( Category = "Input", DisplayName = "Switch Weapon Action", Tooltip = "InputMap action that swaps between the two combos; empty = no switch input" )
+        hashed_string _switchAction{};
         PROPERTY( Category = "Input", DisplayName = "Fire Action", Tooltip = "InputMap action held to fire the gun; empty = no gun input" )
         hashed_string _fireAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into the tiles, the player and the goal post" )
@@ -145,6 +147,7 @@ namespace sw
         command._bFireHeld      = getHeld( input, _fireAction );
         command._bAttackPressed = getTriggered( input, _attackAction );
         command._bParryPressed  = getTriggered( input, _parryAction );
+        command._bSwitchPressed = getTriggered( input, _switchAction );
         // 판이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( command );
     }
