@@ -103,9 +103,18 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 표면 구간의 종류입니다. XML 에는 열거자 이름 그대로 적습니다. */
+    ENUM()
+    enum class KartZoneKind : uint8
+    {
+        Surface = 0, ///< 바닥 성질만 바꾼다(모래 · 빙판 · 눈)
+        AntiGravity, ///< 차가 바닥에서 뜨고, 서로 부딪히면 둘 다 가속한다
+        Water,       ///< 수중 — 낙하가 느리다
+    };
+
     /**
-     * @brief 표면 구간입니다. 거리 `_from`..`_to`(비율이며 결승선을 넘어 감겨도 됩니다)와 옆 비킴 범위 안의 표면(속도 배율 · 구름 저항 · 그립 배율)을 정합니다.
-     * @details 모래 · 잔디 · 물웅덩이(속도 배율), 빙판(낮은 구름 저항 · 그립), 눈(높은 구름 저항)이 같은 원소다. 겹치면 속도 배율 · 그립은 작은 쪽, 구름 저항은 뒤의 구간이 이긴다.
+     * @brief 표면 구간입니다. 거리 `_from`..`_to`(비율이며 결승선을 넘어 감겨도 됩니다)와 옆 비킴 범위 안의 표면(속도 배율 · 구름 저항 · 그립 배율 · 낙하 중력 배율)을 정합니다.
+     * @details 모래 · 잔디 · 물웅덩이(속도 배율), 빙판(낮은 구름 저항 · 그립), 눈(높은 구름 저항)이 같은 원소다. 겹치면 속도 배율 · 그립 · 중력 배율은 작은 쪽, 구름 저항은 뒤의 구간이 이긴다.
      */
     REFLECT()
     struct KartSurfaceZoneDef
@@ -129,6 +138,12 @@ namespace sw
         float32 _rollingResistance{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Side grip scale in the zone (ice below 1)" )
         float32 _gripScale{ 1.0f };
+        PROPERTY( Name = "kind", Tooltip = "Surface, AntiGravity or Water" )
+        KartZoneKind _kind{ KartZoneKind::Surface };
+        PROPERTY( Name = "gravity", Min = 0.05, Tooltip = "Fall gravity scale in the zone (water below 1)" )
+        float32 _gravityScale{ 1.0f };
+        PROPERTY( Min = 0.0, Units = s, Tooltip = "Boost both karts get when they touch inside an anti-gravity zone (0 = none)" )
+        Duration _spinBoost{ Duration::zero() };
     };
 } // namespace sw
 
@@ -265,6 +280,8 @@ namespace sw
 
         float32        sampleHeight( float32 x, float32 z ) const override;
         VehicleSurface sampleSurface( float32 x, float32 z ) const override;
+        /** @brief @p position 을 덮는 @p kind 구간입니다. 없으면 nullptr 입니다. */
+        const KartSurfaceZoneDef* findZoneAt( const float3& position, KartZoneKind kind ) const;
 
         bool    isValid() const { return _spline.isValid(); }
         float32 getLength() const { return _spline.getLength(); }
@@ -286,6 +303,7 @@ namespace sw
         KartTrackGate      makeGate( float32 distance ) const;
         /** @brief @p distance 가 [@p fromDistance, @p toDistance] 안에 있는지 반환합니다(감김을 허용합니다). */
         bool isWithinSpan( float32 distance, float32 fromDistance, float32 toDistance ) const;
+        bool isInZone( const KartSurfaceZoneDef& zone, const KartTrackProjection& projection ) const;
 
     private:
         KartTrackDef          _def;

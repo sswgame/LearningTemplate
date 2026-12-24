@@ -263,6 +263,18 @@ namespace sw
         return count;
     }
 
+    int32 KartGameModeComponent::countByZone( KartZoneKind kind ) const
+    {
+        int32 count = 0;
+        for ( int32 racer = 0; racer < _race.getRacerCount(); ++racer )
+        {
+            const KartRacer* const pRacer = _race.findRacer( racer );
+            if ( pRacer != nullptr && _track.findZoneAt( pRacer->_motor.getPosition(), kind ) != nullptr )
+                ++count;
+        }
+        return count;
+    }
+
     bool KartGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( getRacerPosition( kPlayerRacer )._value, outFocusObject, outFocusPosition );

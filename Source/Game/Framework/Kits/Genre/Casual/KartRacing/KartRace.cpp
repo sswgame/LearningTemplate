@@ -353,7 +353,9 @@ namespace sw
             updateProgress( racer );
         }
 
-        // 2) 상자, 아이템, 순위, 종료 순서로 처리한다.
+        // 2) 맞닿음, 상자, 아이템, 순위, 종료 순서로 처리한다.
+        // shortcut: 맞닿음 부스트는 고스트(혼자 달린다)에 없다 — 고스트가 길을 벗어나면 기록에 효과를 싣는 것으로 올린다
+        updateSpinBoost();
         updateItemBoxes( step );
         updateProjectiles( deltaTime );
         updatePlaces();
@@ -585,6 +587,29 @@ namespace sw
         const float32 upper = kart._nextCheckpoint >= checkpointCount ? length : _pTrack->getGate( kart._nextCheckpoint + 1 )._distance;
         const float32 along = MathUtil::clamp( kart._distance, lower, upper );
         return static_cast<float32>( kart._lap - 1 ) * length + along;
+    }
+
+    void KartRace::updateSpinBoost()
+    {
+        const float32 reach = _settings._kartRadius * 2.0f;
+        for ( size_t first = 0; first < _listRacer.size(); ++first )
+        {
+            for ( size_t second = first + 1; second < _listRacer.size(); ++second )
+            {
+                KartRacer& left  = _listRacer[first];
+                KartRacer& right = _listRacer[second];
+                if ( left._bFinished == SW_TRUE || right._bFinished == SW_TRUE )
+                    continue;
+                if ( float3::getDistance( left._motor.getPosition(), right._motor.getPosition() ) > reach )
+                    continue;
+                for ( KartRacer* const pKart : { &left, &right } )
+                {
+                    const KartSurfaceZoneDef* const pZone = _pTrack->findZoneAt( pKart->_motor.getPosition(), KartZoneKind::AntiGravity );
+                    if ( pZone != nullptr && pKart->_motor.isBoosting() == false )
+                        pKart->_motor.startBoost( pZone->_spinBoost );
+                }
+            }
+        }
     }
 
     void KartRace::updateItemBoxes( StepSeconds step )

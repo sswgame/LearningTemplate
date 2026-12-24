@@ -449,6 +449,74 @@ SW_TEST_CASE( KartTrackTest, SpeedScaleZones )
 }
 
 /**
+ * @brief [KartTrackTest] 구간 종류는 자리로 찾고, 수중 구간은 낙하 중력을 줄여 같은 점프가 더 오래 뜬다
+ */
+SW_TEST_CASE( KartTrackTest, ZoneKindsAndWaterFall )
+{
+    sw::KartSurfaceZoneDef water;
+    water._from         = 0.4f;
+    water._to           = 0.6f;
+    water._kind         = sw::KartZoneKind::Water;
+    water._gravityScale = 0.35f;
+    sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
+    def._listSurfaceZone.push_back( water );
+    sw::KartTrack track;
+    SW_REQUIRE_TRUE( track.initialize( def ) );
+    const sw::float3 wet = KartTestUtil::makeOffsetPoint( track, track.getLength() * 0.5f, 0.0f );
+    const sw::float3 dry = KartTestUtil::makeOffsetPoint( track, 0.0f, 0.0f );
+    SW_EXPECT_NOT_NULL( track.findZoneAt( wet, sw::KartZoneKind::Water ) );
+    SW_EXPECT_NULL( track.findZoneAt( wet, sw::KartZoneKind::AntiGravity ) );
+    SW_EXPECT_NULL( track.findZoneAt( dry, sw::KartZoneKind::Water ) );
+    SW_EXPECT_NEAR( 0.35f, track.sampleSurface( wet._x, wet._z )._gravityScale, kKartTolerance );
+    SW_EXPECT_NEAR( 1.0f, track.sampleSurface( dry._x, dry._z )._gravityScale, kKartTolerance );
+
+    const auto countAirSteps = [&track]( const sw::float3& start )
+    {
+        sw::KinematicVehicleMotor motor;
+        motor.setGround( &track );
+        motor.reset( start, 0.0f );
+        sw::KinematicVehicleInput jump;
+        jump._bJumpPressed = SW_TRUE;
+        motor.update( jump, sw::StepSeconds{ 1.0f / 60.0f } );
+        int32 steps = 0;
+        for ( ; steps < 600 && motor.isAirborne(); ++steps )
+        {
+            motor.update( sw::KinematicVehicleInput{}, sw::StepSeconds{ 1.0f / 60.0f } );
+        }
+        return steps;
+    };
+    const int32 drySteps = countAirSteps( dry );
+    SW_EXPECT_TRUE( drySteps > 0 );
+    SW_EXPECT_TRUE( countAirSteps( wet ) > drySteps * 2 );
+}
+
+/**
+ * @brief [KartRaceTest] 반중력 구간에서 맞닿은 두 차는 함께 가속한다(구간 밖이나 떨어져 있으면 아니다)
+ */
+SW_TEST_CASE_F( KartRaceTest, AntiGravityContactBoostsBoth )
+{
+    sw::KartSurfaceZoneDef anti;
+    anti._from      = 0.4f;
+    anti._to        = 0.6f;
+    anti._kind      = sw::KartZoneKind::AntiGravity;
+    anti._spinBoost = sw::Duration::fromSeconds( 1 );
+    sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
+    def._listSurfaceZone.push_back( anti );
+    open( def, 2 );
+    const sw::float3 outside = KartTestUtil::makeOffsetPoint( _track, _track.getLength() * 0.2f, 0.0f );
+    _race.placeRacer( 0, outside, 0.0f );
+    _race.placeRacer( 1, outside, 0.0f );
+    stepTimes( 2 ); // 첫 걸음은 카운트다운을 끝낸다
+    SW_EXPECT_FALSE( racer( 0 )._motor.isBoosting() );
+    const sw::float3 inside = KartTestUtil::makeOffsetPoint( _track, _track.getLength() * 0.5f, 0.0f );
+    _race.placeRacer( 0, inside, 0.0f );
+    _race.placeRacer( 1, inside, 0.0f );
+    stepTimes( 1 );
+    SW_EXPECT_TRUE( racer( 0 )._motor.isBoosting() );
+    SW_EXPECT_TRUE( racer( 1 )._motor.isBoosting() );
+}
+
+/**
  * @brief [KartTrackTest] 관성 이동: 같은 페달로 1 초 — 내리막 트랙이 평지보다 빠르고, 눈 구간(높은 구름 저항)이 빙판 구간보다 느리며, 빙판은 옆으로 더 미끄러진다
  */
 SW_TEST_CASE( KartTrackTest, SlopeAndSurfaceZonesChangeTheKart )

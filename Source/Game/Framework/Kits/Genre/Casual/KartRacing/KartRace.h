@@ -410,7 +410,9 @@ namespace sw
         void    finishRacer( int32 racer );
         float32 computeProgress( const KartRacer& kart ) const;
         void    updateItemBoxes( StepSeconds step );
-        void    updateProjectiles( float32 deltaTime );
+        /** @brief 반중력 구간에서 맞닿은 두 차에 부스트를 겁니다(구간의 `_spinBoost`). 부스트 중인 차는 건너뛰어 맞닿아 있어도 한 번만 겁니다. */
+        void updateSpinBoost();
+        void updateProjectiles( float32 deltaTime );
         /** @brief 1등 공격이 터집니다. 범위는 탄의 폭발 반지름(`ProjectileState::_blastRadius`)이고 맞은 차의 반응은 @p item 입니다. */
         void explode( const ProjectileState& projectile, const KartItemFragment& item );
         /** @brief 빨간 등껍질이 쫓을 차입니다. 원뿔 안에 없으면 비어 있습니다(곧게 나간다). */

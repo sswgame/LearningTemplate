@@ -251,16 +251,34 @@ namespace sw
             surface._speedScale = _def._offroadScale;
         for ( const KartSurfaceZoneDef& zone : _def._listSurfaceZone )
         {
-            const bool bAlong = isWithinSpan( projection._distance, zone._from * getLength(), zone._to * getLength() );
-            const bool bSide  = zone._minOffset <= projection._offset && projection._offset <= zone._maxOffset;
-            if ( bAlong && bSide )
+            if ( isInZone( zone, projection ) )
             {
                 surface._speedScale        = MathUtil::min( surface._speedScale, zone._speedScale );
                 surface._gripScale         = MathUtil::min( surface._gripScale, zone._gripScale );
+                surface._gravityScale      = MathUtil::min( surface._gravityScale, zone._gravityScale );
                 surface._rollingResistance = zone._rollingResistance;
             }
         }
         return surface;
+    }
+
+    bool KartTrack::isInZone( const KartSurfaceZoneDef& zone, const KartTrackProjection& projection ) const
+    {
+        const bool bAlong = isWithinSpan( projection._distance, zone._from * getLength(), zone._to * getLength() );
+        return bAlong && zone._minOffset <= projection._offset && projection._offset <= zone._maxOffset;
+    }
+
+    const KartSurfaceZoneDef* KartTrack::findZoneAt( const float3& position, KartZoneKind kind ) const
+    {
+        if ( isValid() == false )
+            return nullptr;
+        const KartTrackProjection projection = project( position );
+        for ( const KartSurfaceZoneDef& zone : _def._listSurfaceZone )
+        {
+            if ( zone._kind == kind && isInZone( zone, projection ) )
+                return &zone;
+        }
+        return nullptr;
     }
 
     KartTrackGate KartTrack::makeGate( float32 distance ) const

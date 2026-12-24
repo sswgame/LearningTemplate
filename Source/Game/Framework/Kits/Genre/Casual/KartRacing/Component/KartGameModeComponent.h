@@ -84,6 +84,10 @@ namespace sw
         int32 getAirborneCount() const;
         FUNCTION( Watch = "KartRacing.GhostRunning", Tooltip = "1 while this race runs the saved best run as a ghost" )
         int32 getGhostRunning() const { return findGhostMotor() != nullptr ? 1 : 0; }
+        FUNCTION( Watch = "KartRacing.AntiGravityCount", Tooltip = "Karts in an anti-gravity zone right now" )
+        int32 getAntiGravityCount() const { return countByZone( KartZoneKind::AntiGravity ); }
+        FUNCTION( Watch = "KartRacing.UnderwaterCount", Tooltip = "Karts in an underwater zone right now" )
+        int32 getUnderwaterCount() const { return countByZone( KartZoneKind::Water ); }
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -92,6 +96,7 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        int32 countByZone( KartZoneKind kind ) const;
         /** @brief 지금 카탈로그로 트랙을 풀고 @p outRace 를 열어 차를 모두 세웁니다(출발은 하지 않는다). 열지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initializeRace( KartRace& outRace );
         /** @brief 정의 @p def 로 트랙을 풉니다. 스플라인 중심선을 켰으면 같은 오브젝트의 스플라인을 절대 자리로 옮겨 씁니다. 풀지 못하면 false 입니다. */
