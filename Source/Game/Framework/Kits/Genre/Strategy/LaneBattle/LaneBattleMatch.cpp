@@ -303,12 +303,13 @@ namespace sw
         }
         if ( _phase == LanePhase::Draft )
         {
+            const int32 seat = command._champion % _pCatalog->getRules()._teamSize;
+            // 자리 바꾸기는 자기 자리에서만 시작한다(남의 두 자리를 바꿀 수 없다).
             if ( command._kind == LaneCommandKind::DraftSwap )
-                return _draft.swapSeats( champion._team, command._slot, command._value );
+                return command._slot == seat && _draft.swapSeats( champion._team, command._slot, command._value );
             // 차례는 팀 안 한 자리의 것이다. 블라인드(차례 없음)는 누구나 고른다.
-            const int32 seat     = command._champion % _pCatalog->getRules()._teamSize;
-            const bool  bMySeat  = _draft.findTurn() == nullptr || _draft.findTurnSeat() == seat;
-            const bool  bAllowed = command._kind == LaneCommandKind::Draft && bMySeat;
+            const bool bMySeat  = _draft.findTurn() == nullptr || _draft.findTurnSeat() == seat;
+            const bool bAllowed = command._kind == LaneCommandKind::Draft && bMySeat;
             return bAllowed && _draft.submit( champion._team, command._id ) == DraftResult::Ok;
         }
 
@@ -322,7 +323,8 @@ namespace sw
             {
                 if ( bAlive == false )
                     return false;
-                champion._destination = command._point;
+                const float32 mapSize = _pCatalog->getRules()._mapSize; // 판 밖 목적지는 가장자리까지다
+                champion._destination = float2{ MathUtil::clamp( command._point._x, 0.0f, mapSize ), MathUtil::clamp( command._point._y, 0.0f, mapSize ) };
                 champion._bMoving     = true;
                 champion._recall      = 0.0f;
                 unit._target          = kNoLaneIndex;

@@ -28,11 +28,13 @@ _FIGHTING_HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/hub_match_fighting_host.scena
 
 #: 게임(= 허브 미니게임 이름) → 클라이언트 시나리오.
 _CLIENT_SCENARIO_OF = {game: f"{PAIR_SCENARIO_FOLDER}/hub_match_{file_name}_client.scenario.xml" for game, file_name in (
-    ("mecharena", "mech_arena"), ("asymmetrichorror", "asymmetric_horror"), ("battleroyale", "battle_royale"), ("fighting", "fighting"))}
+    ("mecharena", "mech_arena"), ("asymmetrichorror", "asymmetric_horror"), ("battleroyale", "battle_royale"), ("fighting", "fighting"),
+    ("lanebattle", "lane_battle"))}
 
 
-#: 게임 → 호스트 시나리오. 세 상태 알림은 호스트 하나를 같이 쓰고, 격투는 롤백 걸음을 보는 호스트가 따로 있다.
-_HOST_OF = {"mecharena": _HOST_SCENARIO, "asymmetrichorror": _HOST_SCENARIO, "battleroyale": _HOST_SCENARIO, "fighting": _FIGHTING_HOST_SCENARIO}
+#: 게임 → 호스트 시나리오. 세 상태 알림은 호스트 하나를 같이 쓰고, 격투(롤백 걸음)와 공격로 대전(원격 명령)은 보는 값이 달라 호스트가 따로 있다.
+_HOST_OF = {"mecharena": _HOST_SCENARIO, "asymmetrichorror": _HOST_SCENARIO, "battleroyale": _HOST_SCENARIO, "fighting": _FIGHTING_HOST_SCENARIO,
+            "lanebattle": f"{PAIR_SCENARIO_FOLDER}/hub_match_lane_battle_host.scenario.xml"}
 #: 항목의 시나리오는 ctest 등록 몫이라 같은 호스트 시나리오는 그것을 쓰는 첫 게임 항목에만 적는다(시험 목록에서 시나리오는 한 번만 나온다). 띄우기는 `_HOST_OF` 를 본다.
 _FIRST_GAME_OF_HOST = {host: game for game, host in reversed(list(_HOST_OF.items()))}
 _ITEM_OF = {
@@ -63,7 +65,7 @@ def _run(game: str, preset: str) -> int:
 
 class HubMatchSessionCommand(Command):
     name = "hub-match-session"
-    help = "허브 판 넷 2 프로세스 — 호스트 · 클라이언트를 띄워 배틀로얄 자기장 · 메카 아레나 · 비대칭 호러 스냅샷 · 격투 롤백이 건너가는지 본다"
+    help = "허브 판 넷 2 프로세스 — 호스트 · 클라이언트를 띄워 배틀로얄 자기장 · 메카 아레나 · 비대칭 호러 스냅샷 · 격투 롤백 · 공격로 대전 명령이 건너가는지 본다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("game", choices=tuple(_ITEM_OF), help="돌릴 허브 미니게임")

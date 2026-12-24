@@ -66,6 +66,28 @@ SW_TEST_CASE( LaneBattleTest, ValidatesCommands )
     SW_EXPECT_FALSE( match.submit( cast ) ); // 쿨다운
 }
 
+/** @brief [LaneBattleTest] 자리 바꾸기는 자기 자리에서만 시작하고, 판 밖 목적지는 가장자리까지다(클라이언트 값은 믿지 않는다) */
+SW_TEST_CASE( LaneBattleTest, ClampsUntrustedValues )
+{
+    sw::LaneBattleCatalog catalog;
+    SW_EXPECT_TRUE( loadSmallCatalog( catalog ) );
+    sw::LaneBattleMatch match;
+    SW_EXPECT_TRUE( match.initialize( catalog, 3 ) );
+    sw::LaneCommand swap;
+    swap._kind  = sw::LaneCommandKind::DraftSwap;
+    swap._slot  = 1; // 1 인 팀의 챔피언 0 은 자리 0 이다
+    swap._value = 0;
+    SW_EXPECT_FALSE( match.submit( swap ) );
+    stepUntilBattle( match );
+
+    sw::LaneCommand move;
+    move._kind  = sw::LaneCommandKind::Move;
+    move._point = sw::float2{ -500.0f, 500.0f };
+    SW_EXPECT_TRUE( match.submit( move ) );
+    SW_EXPECT_NEAR( 0.0f, match.getChampions()[0]._destination._x, 0.001f );
+    SW_EXPECT_NEAR( 60.0f, match.getChampions()[0]._destination._y, 0.001f );
+}
+
 /** @brief [LaneBattleTest] 봇끼리 흘린 판은 명령 기록을 다시 흘리면 같은 상태가 된다(리플레이) */
 SW_TEST_CASE( LaneBattleTest, ReplayReachesTheSameState )
 {
