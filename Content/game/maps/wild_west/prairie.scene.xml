@@ -1902,11 +1902,11 @@
 					               _boundsRadius="1.501" _gpuSpinSeed="0" _bVisible="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="PickGoods" _goods="stetson" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
-					<MeshComponent _localID="710000000000000001" _componentName="stetson_1" _bActive="true" _localPosition="-0.28,1.05,0" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					<MeshComponent _localID="710000000000000001" _componentName="stetson_1" _bActive="true" _localPosition="-0.28,1.05,0" _localRotation="0,0,0" _localScale="0.4,0.4,0.4"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:431bdb466ad97446f148566580747a12" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<MeshComponent _localID="710000000000000002" _componentName="stetson_2" _bActive="true" _localPosition="0.28,1.05,0" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
+					<MeshComponent _localID="710000000000000002" _componentName="stetson_2" _bActive="true" _localPosition="0.28,1.05,0" _localRotation="0,0,0" _localScale="0.4,0.4,0.4"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:431bdb466ad97446f148566580747a12" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
@@ -2027,9 +2027,9 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,20" _localRotation="0,0,0" _localScale="1,1,1"
 					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="0.8,1.8,0.8"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Capsule" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
-					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="1.8,1.8,1.8"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:72168e686dbb6a3d54029a9d19d54f27" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.63" _gpuSpinSeed="0" _bVisible="true" />
 					<TriggerComponent _localID="9754248446264375363" _componentName="TriggerComponent" _bActive="true" _activator="4" _radius="2" _bOnce="true" _onEnter="flag.set(wildwest.fedTraveler)" />
 				</_listComponent>
 			</GameObject>
@@ -2039,7 +2039,7 @@
 			<GameObject _schemaVersion="0" _name="JerkySack" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,30" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.4,0.4,0.4" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.1,0" _localRotation="0,0,0" _localScale="1.9,1.9,1.9" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:01c26442cafbe0c8e261d2a2b8f6b42c" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.261" _gpuSpinSeed="0" _bVisible="true" />
 					<PickupComponent _localID="6323976741138821867" _componentName="PickupComponent" _bActive="true" _activator="4" _radius="1.5" _itemID="jerky" _count="8" _bPickUpOnTouch="true" />
 				</_listComponent>
 			</GameObject>
@@ -2048,7 +2048,7 @@
 			<GameObject _schemaVersion="0" _name="CampStore" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,36" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="1.2,0.6,0.8" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.67,0.67,0.67" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:e40ab2f62fdcaa897bee6c2236a4f4e1" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="1.513" _gpuSpinSeed="0" _bVisible="true" />
 					<CampSupplyComponent _localID="7812340559001220040" _componentName="CampSupplyComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _item="jerky" _supplyPerItem="1" _dailyUse="2" _goodDays="3" />
 				</_listComponent>
 			</GameObject>
@@ -2066,7 +2066,7 @@
 			<GameObject _schemaVersion="0" _name="HeistPlan" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.6,0.3" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:b3fe38b2d3ca339230132664c9124877" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="2.062" _gpuSpinSeed="0" _bVisible="true" />
 					<TriggerComponent _localID="9754248446264375363" _componentName="TriggerComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _onEnter="flag.set(wildwest.heistQuiet)" />
 				</_listComponent>
 			</GameObject>
@@ -2075,7 +2075,7 @@
 			<GameObject _schemaVersion="0" _name="HeistScout" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.9,0.9,0.9" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:2246b2737e3c00aee471875cce5963ad" _materialPath="guid:e5d1f198c53b359e15bf4f83fbe191a3" _boundsRadius="1.03" _gpuSpinSeed="0" _bVisible="true" />
 					<TriggerComponent _localID="9754248446264375363" _componentName="TriggerComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _onEnter="flag.set(wildwest.heistScouted)" />
 				</_listComponent>
 			</GameObject>
@@ -2084,7 +2084,7 @@
 			<GameObject _schemaVersion="0" _name="HeistVault" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-30,0,-22" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:0cebed4a9b5f306e0c2bc84e21c9ee6b" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc" _boundsRadius="1.723" _gpuSpinSeed="0" _bVisible="true" />
 					<HeistTargetComponent _localID="7812340559001220042" _componentName="HeistTargetComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="true" _progressFlag="wildwest.heistDone" _currency="Dollar" _take="200" _maxCrewSharePercent="50">
 						<_listApproach>
 							<HeistApproach _flag="wildwest.heistQuiet" _difficulty="2" _successActions="tutorial.hint(text=&quot;The quiet way worked.&quot;)" _failActions="tutorial.hint(text=&quot;Scout the place and hire help first.&quot;)" />
@@ -2106,7 +2106,7 @@
 			<GameObject _schemaVersion="0" _name="HeistHireSafecracker" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-26,0,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.8,0" _localRotation="0,0,0" _localScale="1.6,1.6,1.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:72168e686dbb6a3d54029a9d19d54f27" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.63" _gpuSpinSeed="0" _bVisible="true" />
 					<HeistHireComponent _localID="7812340559001220043" _componentName="HeistHireComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _target="218" _member="wildwest.crewSafecracker" />
 				</_listComponent>
 			</GameObject>
@@ -2115,7 +2115,7 @@
 			<GameObject _schemaVersion="0" _name="HeistHireApprentice" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-26,0,-16" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.8,0" _localRotation="0,0,0" _localScale="1.6,1.6,1.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:0187ecefc43d54ab92bc03d49a0d18d0" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.637" _gpuSpinSeed="0" _bVisible="true" />
 					<HeistHireComponent _localID="7812340559001220044" _componentName="HeistHireComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _target="218" _member="wildwest.crewApprentice" />
 				</_listComponent>
 			</GameObject>
@@ -2124,7 +2124,7 @@
 			<GameObject _schemaVersion="0" _name="HeistHireLookout" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-26,0,-22" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="0.6,0.6,0.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.8,0" _localRotation="0,0,0" _localScale="1.6,1.6,1.6" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:72168e686dbb6a3d54029a9d19d54f27" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.63" _gpuSpinSeed="0" _bVisible="true" />
 					<HeistHireComponent _localID="7812340559001220045" _componentName="HeistHireComponent" _bActive="true" _activator="4" _radius="1.5" _bOnce="false" _target="218" _member="wildwest.crewLookout" />
 				</_listComponent>
 			</GameObject>

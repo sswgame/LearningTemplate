@@ -287,7 +287,7 @@
 			<GameObject _schemaVersion="0" _name="Campfire" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-6,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.65,0" _localRotation="0,0,0" _localScale="0.7,0.3,0.7" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.45,0" _localRotation="0,0,0" _localScale="0.7,0.7,0.7" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:06322ff40c220356f72204206965bcb4" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.838" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<NeedStationComponent _localID="8802144070180019004" _action="rest" />
 				</_listComponent>
@@ -297,7 +297,7 @@
 			<GameObject _schemaVersion="0" _name="Bed" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="6,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="1.8,0.4,0.9" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,0" _localRotation="0,1.5708,0" _localScale="0.29,0.5,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:58b527f71acae0a48549dd81d5da8a26" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="2.377" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<NeedStationComponent _localID="8802144070180019005" _action="sleep" />
 				</_listComponent>
@@ -308,7 +308,7 @@
 			<GameObject _schemaVersion="0" _name="SupplyCrate" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-8,0.8,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="3.81,3.81,3.81" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.261" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<ItemBoxComponent _localID="8802144070180032001" _openBy="Use" _maxOpenCount="1" _bHideWhenOpened="false">
 						<_listChoice>
@@ -359,7 +359,7 @@
 			<GameObject _schemaVersion="0" _name="SupplyDoor" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-9,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0.2,0" _localRotation="0,0,0" _localScale="1.2,2,0.2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="-0.6,-0.8,0" _localRotation="0,0,0" _localScale="0.75,0.714,0.26" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:65518f4f3edc25160392107e8f6069c5" _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05" _boundsRadius="3.248" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<LockpickComponent _localID="8802144070180031009" _sweetAngle="-20" _tolerance="8" _pickItem="lockpick" _pickDurability="4" _rewardItem="wood_log" _rewardCount="6" />
 				</_listComponent>
@@ -370,7 +370,7 @@
 			<GameObject _schemaVersion="0" _name="Jukebox" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="6,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.2,0" _localRotation="0,0,0" _localScale="0.8,1.2,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="0.4,1.2,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="1.5" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<NeedStationComponent _localID="8802144070180031010" _action="cheer" />
 				</_listComponent>
@@ -390,7 +390,7 @@
 			<GameObject _schemaVersion="0" _name="PorchLamp" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,2.5,-9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.23,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:2246b2737e3c00aee471875cce5963ad" _materialPath="guid:e5d1f198c53b359e15bf4f83fbe191a3" _boundsRadius="1.03" />
 					<PointLightComponent _localID="8802144070180031012" _localPosition="0,-0.3,0" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _color="1,0.85,0.6,1" _intensity="6" _radius="6" />
 				</_listComponent>
 			</GameObject>
@@ -399,7 +399,7 @@
 			<GameObject _schemaVersion="0" _name="SuitCrate" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="4,0.8,-9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="3.81,3.81,3.81" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.261" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<PickupComponent _localID="6323976741138821867" _itemID="power_suit" _count="1" _bPickUpOnTouch="false" />
 				</_listComponent>
@@ -409,7 +409,7 @@
 			<GameObject _schemaVersion="0" _name="CoreCrate" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="7,0.8,-9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.55,0" _localRotation="0,0,0" _localScale="1.43,1.43,1.43" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:01c26442cafbe0c8e261d2a2b8f6b42c" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.261" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<PickupComponent _localID="6323976741138821867" _itemID="power_core" _count="2" _bPickUpOnTouch="false" />
 				</_listComponent>
