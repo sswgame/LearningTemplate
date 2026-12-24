@@ -8,6 +8,7 @@
 	<Launch variable="gv_firstMinigame" value="battlefield"/>
 	<WaitUntil watch="Minigame.Active" is="battlefield" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.Property" target="ForceCrate" key="MeshComponent._meshID" isAsset="guid:276e6d2c0f3c31ac0780b75026feb5db"/>
 	<!-- 에너지 검: 탄을 맞다가 가드를 올리면 되받아치고, 휘두르는 검끼리 맞부딪친다 -->
 	<WaitUntil watch="Blade.Health" target="DuelistA" atMost="96" timeoutFrames="300"/>
 	<ActionPress name="BladeGuard"/> <!-- 누르고 있는 동안 가드 -->

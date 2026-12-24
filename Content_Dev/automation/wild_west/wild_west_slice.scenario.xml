@@ -10,6 +10,8 @@
 	<Expect watch="Western.OutlawStatus" target="Ranch" is=""/>
 	<Expect watch="Western.Honor" target="Ranch" equals="0"/>
 	<Expect watch="Western.Money" target="Ranch" equals="20"/>
+	<Expect watch="Object.Property" target="SupplyCrate" key="MeshComponent._meshID" isAsset="guid:276e6d2c0f3c31ac0780b75026feb5db"/>
+	<Expect watch="Object.Property" target="Strongbox" key="MeshComponent._meshID" isAsset="guid:0cebed4a9b5f306e0c2bc84e21c9ee6b"/>
 	<!-- 절도: 점원이 금고 쪽을 보고 있다 -->
 	<DevCommand line="teleport Player 44 0.05 1.5"/>
 	<WaitUntil watch="Object.X" target="Player" near="44" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->

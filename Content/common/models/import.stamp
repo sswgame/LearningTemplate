@@ -2,8 +2,20 @@ SWMODELIMPORT 0
 < raw/common/models
 6ac378a9d892ddf5 fd33771ea6ec67d0 kaykit/dungeon/chest.glb
 @ raw/common/models/kaykit/dungeon/chest.clips.json
+72687a1de7bf94ba fd2e5f6a696e1103 kaykit/dungeon/floor_tile_grate.glb
+@ raw/common/models/kaykit/dungeon/floor_tile_grate.clips.json
+38632615744cc0e9 b478d97ebd7ba4b7 kaykit/dungeon/floor_tile_small.glb
+@ raw/common/models/kaykit/dungeon/floor_tile_small.clips.json
+603db064f3b2dd2e bb936816234b0adc kaykit/dungeon/floor_tile_small_broken_a.glb
+@ raw/common/models/kaykit/dungeon/floor_tile_small_broken_a.clips.json
 bcc36d3c289bfe68 1ebb53032279a474 kaykit/dungeon/floor_wood_large.glb
 @ raw/common/models/kaykit/dungeon/floor_wood_large.clips.json
+d19323615bc16563 4dc3fc05919e6607 kaykit/dungeon/floor_wood_small.glb
+@ raw/common/models/kaykit/dungeon/floor_wood_small.clips.json
+0f4012a01b38dd21 74d600bbd79e5bc2 kaykit/dungeon/torch_lit.glb
+@ raw/common/models/kaykit/dungeon/torch_lit.clips.json
+33d6b90907f2cf62 87bbf072ba85ab86 kaykit/dungeon/wall_gated.glb
+@ raw/common/models/kaykit/dungeon/wall_gated.clips.json
 b2cefbfa9b6cc497 daf907ec11db6934 kaykit/furniture/bed_double_a.gltf
 @ raw/common/models/kaykit/furniture/bed_double_a.bin
 @ raw/common/models/kaykit/furniture/bed_double_a.clips.json
@@ -32,6 +44,12 @@ a1b8b2d0cbd79a5a 54f3539e049b7846 kaykit/knight/knight.glb
 @ raw/common/models/kaykit/knight/knight_merge_shield_round.clips.json
 a6f1d9331b115c32 8a1ba5ac747f8000 kaykit/knight/knight_merge_sword.glb
 @ raw/common/models/kaykit/knight/knight_merge_sword.clips.json
+0dba255afada93ab 2800ff17764f53e1 kaykit/medieval/crate_a_big.gltf
+@ raw/common/models/kaykit/medieval/crate_a_big.bin
+@ raw/common/models/kaykit/medieval/crate_a_big.clips.json
+322ed3bb5eb86849 32aabcf555da4021 kaykit/medieval/crate_b_big.gltf
+@ raw/common/models/kaykit/medieval/crate_b_big.bin
+@ raw/common/models/kaykit/medieval/crate_b_big.clips.json
 5995e70d1431865b f6646f91fd5ed618 kaykit/restaurant/door_a.gltf
 @ raw/common/models/kaykit/restaurant/door_a.bin
 @ raw/common/models/kaykit/restaurant/door_a.clips.json

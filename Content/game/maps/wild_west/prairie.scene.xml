@@ -52,15 +52,15 @@
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="0,0,0"
+					               _localPosition="0,-0.25,0"
 					               _localRotation="0,0,0"
-					               _localScale="0.5,0.5,0.5"
+					               _localScale="2.381,2.381,2.381"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
 					               _attachComponent="#63e709ac676dd304"
-					               _meshID="Cube"
-					               _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
-					               _boundsRadius="0.45"
+					               _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="0.257"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<TagComponent _localID="5249839963692551013">
@@ -1022,15 +1022,15 @@
 					                _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="0,0.9,0"
+					               _localPosition="0,0,-0.011"
 					               _localRotation="0,0,0"
-					               _localScale="0.8,1.8,0.8"
+					               _localScale="0.471,0.471,0.471"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
 					               _attachComponent="#ae80bcb72e918025"
-					               _meshID="Cube"
-					               _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
-					               _boundsRadius="0.866"
+					               _meshID="guid:0cebed4a9b5f306e0c2bc84e21c9ee6b"
+					               _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
+					               _boundsRadius="1.723"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
@@ -1397,15 +1397,15 @@
 					                _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="0,0.9,0"
+					               _localPosition="0,0,-0.011"
 					               _localRotation="0,0,0"
-					               _localScale="0.8,1.8,0.8"
+					               _localScale="0.471,0.471,0.471"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
 					               _attachComponent="#ae80bcb72e918025"
-					               _meshID="Cube"
-					               _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
-					               _boundsRadius="0.866"
+					               _meshID="guid:0cebed4a9b5f306e0c2bc84e21c9ee6b"
+					               _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
+					               _boundsRadius="1.723"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
@@ -1550,15 +1550,15 @@
 					                _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
 					               _bActive="true"
-					               _localPosition="0,0.4,0"
+					               _localPosition="0,0,-0.011"
 					               _localRotation="0,0,0"
-					               _localScale="0.8,0.8,0.8"
+					               _localScale="0.471,0.471,0.471"
 					               _attachOwner="None"
 					               _attachOwnerID="0"
 					               _attachComponent="#ae80bcb72e918025"
-					               _meshID="Cube"
-					               _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
-					               _boundsRadius="0.866"
+					               _meshID="guid:0cebed4a9b5f306e0c2bc84e21c9ee6b"
+					               _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
+					               _boundsRadius="1.723"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent"
@@ -2052,9 +2052,9 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="-40,0,10" _localRotation="0,0,0" _localScale="1,1,1"
 					                _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="0.8,1,0.6"
-					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
-					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0.01" _localRotation="0,0,0" _localScale="0.415,0.415,0.415"
+					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:0cebed4a9b5f306e0c2bc84e21c9ee6b" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
+					               _boundsRadius="1.723" _gpuSpinSeed="0" _bVisible="true" />
 					<WesternDeedComponent _localID="13701282418047745045" _componentName="WesternDeedComponent" _bActive="true" _kind="Crime" _crime="theft" _reach="1.5" _bOnce="true" _bAlarm="true" />
 				</_listComponent>
 			</GameObject>

@@ -276,7 +276,7 @@
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-15.5,1,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _mass="10" _gravityFactor="0">
 						<_listShape><PhysicsShapeDesc3D _type="Box" _halfExtents="0.4,0.4,0.4" /></_listShape>
 					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="3.81,3.81,3.81" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.257" />
 					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Capture.Body</item></_listTag></_tags></TagComponent>
 				</_listComponent>
 			</GameObject>
