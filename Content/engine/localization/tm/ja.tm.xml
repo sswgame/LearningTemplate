@@ -280,6 +280,8 @@
 		<entry source="LOD Level" text="LOD レベル" />
 		<entry source="Language" text="言語" />
 		<entry source="Leave Minigame" text="ミニゲームをやめる" />
+		<entry source="Let the game listen for breath input. Sound is not saved or sent."
+		       text="ゲームが息の入力を聞き取ることを許可します。音声は保存も送信もしません。" />
 		<entry source="Lift sanction" text="制裁を解除" />
 		<entry source="Light Complexity" text="ライトの複雑さ" />
 		<entry source="Light at the eye" text="目に届く光" />
@@ -330,6 +332,7 @@
 		<entry source="Message was blocked by the word filter"
 		       text="メッセージは単語フィルターでブロックされました" />
 		<entry source="Metallic" text="メタリック" />
+		<entry source="Microphone Input" text="マイク入力" />
 		<entry source="Mipmaps" text="ミップマップ" />
 		<entry source="Mirror" text="ミラー" />
 		<entry source="Mirror bone" text="ボーンをミラー" />

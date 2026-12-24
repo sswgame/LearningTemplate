@@ -1261,6 +1261,19 @@ msgstr "자동으로 보내기"
 #. Context: Options menu label
 #. Max length: 32
 #: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.microphone"
+msgid "Microphone Input"
+msgstr "마이크 입력"
+
+#. Context: Options menu description
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.microphone.description"
+msgid "Let the game listen for breath input. Sound is not saved or sent."
+msgstr "게임이 입김 입력을 듣도록 허용합니다. 소리는 저장하거나 보내지 않습니다."
+
+#. Context: Options menu label
+#. Max length: 32
+#: engine/settings/engine.settings.xml
 msgctxt "settings.privacy.telemetry"
 msgid "Share Usage Data"
 msgstr "사용 데이터 공유"

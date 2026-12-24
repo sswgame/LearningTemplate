@@ -1085,6 +1085,18 @@
 				<item>engine/settings/engine.settings.xml</item>
 			</origins>
 		</entry>
+		<entry key="settings.privacy.microphone" source="Microphone Input" context="Options menu label" maxLength="32">
+			<origins>
+				<item>engine/settings/engine.settings.xml</item>
+			</origins>
+		</entry>
+		<entry key="settings.privacy.microphone.description"
+		       source="Let the game listen for breath input. Sound is not saved or sent."
+		       context="Options menu description">
+			<origins>
+				<item>engine/settings/engine.settings.xml</item>
+			</origins>
+		</entry>
 		<entry key="settings.privacy.telemetry" source="Share Usage Data" context="Options menu label" maxLength="32">
 			<origins>
 				<item>engine/settings/engine.settings.xml</item>

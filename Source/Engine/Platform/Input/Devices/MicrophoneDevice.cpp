@@ -2,6 +2,7 @@
 
 #include "Engine/Platform/Input/Devices/MicrophoneDevice.h"
 
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Module/DynamicLibrary.h"
 
@@ -10,6 +11,9 @@
 #if defined( SW_PLATFORM_WINDOWS )
     #include <mmsystem.h>
 #endif
+
+// 녹음 동의는 플레이어가 직접 켠다(기본 꺼짐). 장치가 이 값을 보므로 부르는 쪽이 확인을 빠뜨려도 열리지 않는다.
+SW_GLOBAL_VARIABLE( bool, gv_microphoneConsent, false, "마이크 사용 동의 (사용자 설정 privacy.microphone)" );
 
 namespace sw
 {
@@ -313,8 +317,18 @@ namespace sw
         _impl->close();
     }
 
+    bool MicrophoneDevice::hasConsent()
+    {
+        return gv_microphoneConsent;
+    }
+
     bool MicrophoneDevice::open()
     {
+        if ( hasConsent() == false )
+        {
+            _impl->close();
+            return false;
+        }
         return _impl->isOpen() || _impl->open();
     }
 
@@ -330,6 +344,9 @@ namespace sw
 
     float32 MicrophoneDevice::pollLevel()
     {
+        // 열린 뒤에 설정에서 동의를 거두면 그 자리에서 닫는다.
+        if ( hasConsent() == false )
+            _impl->close();
         _impl->poll();
         return _impl->_level;
     }

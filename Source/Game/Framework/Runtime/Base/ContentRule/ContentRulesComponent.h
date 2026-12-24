@@ -53,6 +53,8 @@ namespace sw
         static bool isRuleOn( const GameObjectManager* pManager, const hashed_string& id );
         /** @brief 혈흔(`content.blood`)을 그려도 되는지입니다. 피 데칼 · 몸의 피 칠 · 절단면의 피가 읽습니다. */
         static bool isBloodShown( const GameObjectManager* pManager );
+        /** @brief 마이크(`content.microphone`)를 써도 되는 연령인지입니다. 녹음이라 선언하지 않은 게임은 안 됩니다. 플레이어 동의(`MicrophoneDevice::hasConsent`)는 따로 봅니다. */
+        static bool isMicrophoneAllowed( const GameObjectManager* pManager );
         /** @brief 규칙 `difficulty` 의 값으로 @p listScale 에서 고른 배율입니다(범위 밖 값은 끝 항목). 선언이 없거나 표가 비면 1 입니다. */
         static float32 computeDifficultyScale( const GameObjectManager* pManager, const vector<float32>& listScale );
 

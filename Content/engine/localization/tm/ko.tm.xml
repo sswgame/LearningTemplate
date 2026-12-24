@@ -289,6 +289,8 @@
 		<entry source="LOD Level" text="LOD 단계" />
 		<entry source="Language" text="언어" />
 		<entry source="Leave Minigame" text="미니게임 나가기" />
+		<entry source="Let the game listen for breath input. Sound is not saved or sent."
+		       text="게임이 입김 입력을 듣도록 허용합니다. 소리는 저장하거나 보내지 않습니다." />
 		<entry source="Lift sanction" text="제재 풀기" />
 		<entry source="Light Complexity" text="조명 복잡도" />
 		<entry source="Light at the eye" text="눈에 닿는 빛" />
@@ -339,6 +341,7 @@
 		<entry source="Message was blocked by the word filter"
 		       text="단어 거르기에 걸려 메시지를 보내지 못했습니다" />
 		<entry source="Metallic" text="금속성" />
+		<entry source="Microphone Input" text="마이크 입력" />
 		<entry source="Mipmaps" text="밉맵" />
 		<entry source="Mirror" text="대칭" />
 		<entry source="Mirror bone" text="뼈 대칭" />

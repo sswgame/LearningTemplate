@@ -262,4 +262,6 @@
 		<Option value="ask" text="settings.privacy.crashReports.ask"/>
 		<Option value="send" text="settings.privacy.crashReports.send"/>
 	</Setting>
+	<!-- 마이크 — 동의해야 녹음 장치를 연다(MicrophoneDevice). 소리의 세기만 읽고 저장 · 전송하지 않는다. 연령 제한은 게임의 콘텐츠 규칙 content.microphone 이 더 건다. -->
+	<Setting id="privacy.microphone" category="privacy" type="Bool" default="false" target="gv:gv_microphoneConsent" text="settings.privacy.microphone" description="settings.privacy.microphone.description"/>
 </UserSettingsSchema>

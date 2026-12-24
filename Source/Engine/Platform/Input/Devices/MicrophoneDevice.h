@@ -1,7 +1,8 @@
 /**
  * @file MicrophoneDevice.h
  * @brief 마이크 입력의 세기를 읽는 장치와, 그 세기에서 입김을 가려내는 판정입니다.
- * @details 입력은 게임이 켜 달라고 할 때만 연다(개인 정보 — 상용 콘솔도 마이크는 명시적으로 켠다). 소리는 세기만 내고 저장 · 전송하지 않는다.
+ * @details 입력은 플레이어가 설정에서 동의했고 게임이 켜 달라고 할 때만 연다(개인 정보 — 상용 콘솔도 마이크는 명시적으로 켠다). 소리는 세기만 내고 저장 · 전송하지 않는다.
+ *          연령 제한은 게임 층의 콘텐츠 규칙(`ContentRulesComponent::isMicrophoneAllowed`)이 더 건다.
  *          Windows(waveIn)와 Linux(ALSA)만 구현한다. Android · 웹은 권한 요청 창구가 없어 `open` 이 false 다.
  */
 #pragma once
@@ -59,7 +60,10 @@ namespace sw
         MicrophoneDevice( const MicrophoneDevice& )            = delete;
         MicrophoneDevice& operator=( const MicrophoneDevice& ) = delete;
 
-        /** @brief 기본 녹음 장치를 16 kHz 모노로 엽니다. 장치 · 권한 · 구현이 없으면 false 입니다. 이미 열려 있으면 true 입니다. */
+        /** @brief 플레이어가 녹음에 동의했는지(`privacy.microphone`, 기본 꺼짐)입니다. */
+        static bool hasConsent();
+
+        /** @brief 기본 녹음 장치를 16 kHz 모노로 엽니다. 동의 · 장치 · OS 권한 · 구현이 없으면 false 입니다. 이미 열려 있으면 true 입니다. */
         [[nodiscard]] bool open();
         void               close();
         bool               isOpen() const;
