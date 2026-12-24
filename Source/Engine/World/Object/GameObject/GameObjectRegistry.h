@@ -426,4 +426,8 @@ namespace sw
         ComponentBeginPlayQueue _beginPlayQueue;
         atomic<uint64>          _structureGeneration; ///< 구조 세대(`getStructureGeneration`)
     };
+
+    // 정의 · 명시적 인스턴스는 GameObjectRegistry.cpp 다 — 부르는 TU 는 GameObjectManager.cpp
+    extern template void GameObjectRegistry::findGameObjectsByBaseName<GameObject>( hashed_string, vector<GameObject*>& ) const;
+    extern template void GameObjectRegistry::findGameObjectsByBaseName<const GameObject>( hashed_string, vector<const GameObject*>& ) const;
 } // namespace sw
