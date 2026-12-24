@@ -118,7 +118,7 @@ namespace sw
         const bool bAutoPlay = isAutoPlayOn();
         for ( int32 racer = 0; racer <= _botCount; ++racer )
         {
-            const expected<int32> added = outRace.addRacer( *_pVehicle, racer != kPlayerRacer || bAutoPlay );
+            const expected<int32> added = outRace.addRacer( *_pVehicle, racer >= _playerCount || bAutoPlay );
             if ( added.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "KartRacing.RacerRefused", "Kart race game mode: kart %# could not enter the race - %#", racer, added.error() );
@@ -216,17 +216,27 @@ namespace sw
                         _race.getRacerCount() );
     }
 
-    bool KartGameModeComponent::isAcceptingInput() const
+    bool KartGameModeComponent::isDriving( int32 player ) const
     {
-        const KartRacer* const pPlayer = _race.findRacer( kPlayerRacer );
+        const KartRacer* const pPlayer = player < _playerCount ? _race.findRacer( player ) : nullptr;
         return isStarted() && pPlayer != nullptr && pPlayer->_bAI == SW_FALSE && pPlayer->_finishPlace == 0;
     }
 
-    bool KartGameModeComponent::submitDriverInput( const KartRacerInput& input )
+    bool KartGameModeComponent::isAcceptingInput() const
     {
-        if ( isAcceptingInput() == false )
+        for ( int32 player = 0; player < _playerCount; ++player )
+        {
+            if ( isDriving( player ) )
+                return true;
+        }
+        return false;
+    }
+
+    bool KartGameModeComponent::submitDriverInput( int32 player, const KartRacerInput& input )
+    {
+        if ( isDriving( player ) == false )
             return false;
-        _race.setInput( kPlayerRacer, input );
+        _race.setInput( player, input );
         return true;
     }
 

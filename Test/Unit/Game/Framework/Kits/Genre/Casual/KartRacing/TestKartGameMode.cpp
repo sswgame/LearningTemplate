@@ -125,7 +125,7 @@ SW_TEST_CASE( KartGameModeTest, CommandsBeforeTheRaceOpensAreRefused )
     KartGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<KartGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
-    SW_EXPECT_FALSE( pGameMode->submitDriverInput( KartRacerInput{} ) );
+    SW_EXPECT_FALSE( pGameMode->submitDriverInput( 0, KartRacerInput{} ) );
     SW_EXPECT_NULL( pGameMode->getRace().findRacer( KartGameModeComponent::kPlayerRacer ) );
     SW_EXPECT_EQUAL( 0, pGameMode->getFinishedCount() );
 }
@@ -161,7 +161,8 @@ SW_TEST_CASE_F( KartGameModeTest, DriverCommandsMoveTheKartAndTheStateRoundTrips
     input._vehicle._throttle = 1.0f;
     for ( int32 frame = 0; frame < 60; ++frame )
     {
-        SW_EXPECT_TRUE( _pGameMode->submitDriverInput( input ) );
+        SW_EXPECT_TRUE( _pGameMode->submitDriverInput( 0, input ) );
+        SW_EXPECT_FALSE( _pGameMode->submitDriverInput( 1, input ) ); // 사람이 하나인 판
         advance( 1 );
     }
     const float3 driven = _pGameMode->getRacerPosition( KartGameModeComponent::kPlayerRacer )._value;
@@ -175,6 +176,25 @@ SW_TEST_CASE_F( KartGameModeTest, DriverCommandsMoveTheKartAndTheStateRoundTrips
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_NEAR( 0.0f, float3::getDistance( driven, _pGameMode->getRacerPosition( KartGameModeComponent::kPlayerRacer )._value ), 1.0e-4f );
     SW_EXPECT_EQUAL( place, _pGameMode->getRace().findRacer( KartGameModeComponent::kPlayerRacer )->_place );
+    _manager.endPlay();
+}
+
+/** @brief [KartGameModeTest] 화면 분할 판은 사람 둘이 각자 차를 몬다(AI 가 아니다) */
+SW_TEST_CASE_F( KartGameModeTest, SplitScreenDrivesTwoPlayerKarts )
+{
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_playerCount", "2" ) );
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->isStarted() );
+    const float3   start = _pGameMode->getRacerPosition( 1 )._value;
+    KartRacerInput input;
+    input._vehicle._throttle = 1.0f;
+    for ( int32 frame = 0; frame < 60; ++frame )
+    {
+        SW_EXPECT_TRUE( _pGameMode->submitDriverInput( 1, input ) );
+        SW_EXPECT_FALSE( _pGameMode->submitDriverInput( 2, input ) );
+        advance( 1 );
+    }
+    SW_EXPECT_TRUE( float3::getDistance( start, _pGameMode->getRacerPosition( 1 )._value ) > 2.0f );
     _manager.endPlay();
 }
 

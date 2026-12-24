@@ -124,7 +124,7 @@ namespace sw
     };
 
     KartRaceViewComponent::KartRaceViewComponent( GameObject& owner )
-        : GameModeViewComponent( owner, GameModeViewBinding::of<&KartRaceViewComponent::updateView, &KartRaceViewComponent::submitInput>() )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&KartRaceViewComponent::updateView, &KartRaceViewComponent::submitInput>( GameModeInputUser::EachLocal ) )
         , _trackViews{}
         , _kartViews{}
         , _itemViews{}
@@ -163,7 +163,7 @@ namespace sw
         driver._vehicle._bBoostPressed = input.wasActionTriggered( _boostAction ) ? SW_TRUE : SW_FALSE;
         driver._vehicle._bJumpPressed  = input.wasActionTriggered( _jumpAction ) ? SW_TRUE : SW_FALSE;
         driver._bUseItem               = input.wasActionTriggered( _itemAction ) ? SW_TRUE : SW_FALSE;
-        (void)director.submitDriverInput( driver ); // 받는지는 부른 쪽이 보았다
+        (void)director.submitDriverInput( static_cast<int32>( input.getLocalUser() ), driver ); // 몰지 않는 사용자(사람 수 밖)는 거절된다
     }
 
     void KartRaceViewComponent::showTrack( GameObjectManager& manager, const KartGameModeComponent& director )

@@ -58,11 +58,14 @@ namespace sw
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
 
         // ---- 명령(게임 스레드) ----
-        /** @brief 사람 차의 이번 프레임 입력입니다(눌림은 다음 고정 걸음까지 남는다 — `KartRace::setInput`). 입력을 받지 않는 때(`isAcceptingInput`)면 false 입니다. */
-        [[nodiscard]] bool submitDriverInput( const KartRacerInput& input );
+        /** @brief 사람 @p player(0 부터, 차 번호와 같다)의 이번 프레임 입력입니다(눌림은 다음 고정 걸음까지 남는다 — `KartRace::setInput`). 그 사람이 몰지 않거나 입력을 받지 않는 때면 false 입니다. */
+        [[nodiscard]] bool submitDriverInput( int32 player, const KartRacerInput& input );
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        /** @brief 경기가 열렸고 사람이 모는 차가 결승 전이면 true 입니다(자동 플레이면 false). */
+        /** @brief 이 판의 사람 수입니다(화면 분할이면 2). */
+        FUNCTION( Watch = "KartRacing.PlayerCount", Tooltip = "Local players in this race (2 is split screen)" )
+        int32 getPlayerCount() const { return _playerCount; }
+        /** @brief 경기가 열렸고 사람이 모는 차가 하나라도 결승 전이면 true 입니다(자동 플레이면 false). */
         bool             isAcceptingInput() const override;
         const KartRace&  getRace() const { return _race; }
         const KartTrack& getTrack() const { return _track; }
@@ -99,6 +102,7 @@ namespace sw
 
     private:
         int32 countByZone( KartZoneKind kind ) const;
+        bool  isDriving( int32 player ) const;
         /** @brief 지금 카탈로그로 트랙을 풀고 @p outRace 를 열어 차를 모두 세웁니다(출발은 하지 않는다). 열지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initializeRace( KartRace& outRace );
         /** @brief 정의 @p def 로 트랙을 풉니다. 스플라인 중심선을 켰으면 같은 오브젝트의 스플라인을 절대 자리로 옮겨 씁니다. 풀지 못하면 false 입니다. */
@@ -137,6 +141,8 @@ namespace sw
         AssetRef<KinematicVehicleSettings> _vehicleSettings;
         PROPERTY( Category = "Race", DisplayName = "Bots", Tooltip = "Karts driven by the AI", Min = 1, Max = 7 )
         int32 _botCount{ 3 };
+        PROPERTY( Category = "Race", DisplayName = "Local Players", Tooltip = "Karts 0 to this minus one are driven by local players; the rest by the AI", Min = 1, Max = 2 )
+        int32 _playerCount{ 1 };
         PROPERTY( Required, Category = "Race", DisplayName = "Race", Tooltip = "Rules of the race and the karts the AI drives; every value is required" )
         KartRaceRules _raceSettings{};
         PROPERTY( Category = "Race", DisplayName = "First Reward", Tooltip = "Money for first place", Min = 0 )
