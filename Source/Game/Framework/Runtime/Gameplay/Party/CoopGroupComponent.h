@@ -26,6 +26,8 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class PartyComponent;
+    class PawnComponent;
+    class RemoteControllerComponent;
     struct PartyCommand;
 
     /** @brief 전리품을 누가 받는지입니다. */
@@ -82,6 +84,8 @@ namespace sw
 
         /** @brief 씬의 협동 파티입니다. 없으면 nullptr 이고, 여럿이면 먼저 등록한 것입니다. */
         [[nodiscard]] static CoopGroupComponent* find( const GameObjectManager& manager );
+        /** @brief 협동 자리 @p seat 의 폰 오브젝트 이름(`CoopPawn<자리>`)입니다. 서버의 폰과 클라이언트의 몸이 같은 이름을 씁니다. */
+        [[nodiscard]] static hashed_string makePawnName( uint32 seat );
 
         /** @brief 난수 씨앗을 두고, 자리 수가 상한을 넘으면 오류를 남깁니다. */
         void onBeginPlay() override;
@@ -122,6 +126,12 @@ namespace sw
         void leave( int32 connectionID );
 
         [[nodiscard]] optional<uint32> findSeatOf( int32 connectionID ) const;
+        /** @brief 자리 @p seat 의 폰입니다(사람이면 플레이어, 아니면 AI, 대신 조종할 것이 없는 빈 자리면 원격 조종자가 남긴 것). 없으면 nullptr 입니다. */
+        [[nodiscard]] PawnComponent* findPawn( uint32 seat ) const;
+        /** @brief 자리 @p seat 의 플레이어 오브젝트의 원격 조종자입니다. 연결이 앉은 적이 없으면 nullptr 입니다. */
+        [[nodiscard]] RemoteControllerComponent* findRemoteController( uint32 seat ) const;
+        /** @brief 자리의 폰을 세우는 프리팹입니다. 클라이언트가 같은 몸을 세운다. */
+        const AssetRef<PrefabAsset>& getPawnPrefab() const { return _pawnPrefab; }
         /** @brief 자리 @p seat 의 편성입니다. 자리 · 오브젝트 · 컴포넌트가 없으면 nullptr 입니다. */
         [[nodiscard]] PartyComponent* findParty( uint32 seat ) const;
         /** @brief 연결 @p connectionID 가 자기 자리의 편성에 낸 요청입니다. 자리가 없으면 거절합니다. */
@@ -150,7 +160,7 @@ namespace sw
         bool joinByNumber( int32 connectionID ) { return join( connectionID, 0 ).has_value(); }
         FUNCTION( DevCommand = "coop.leave", Tooltip = "Free the seat of a connection" )
         void leaveByNumber( int32 connectionID ) { leave( connectionID ); }
-        /** @brief 개발 명령 `coop.use <object> <connection> <target>` — 그 연결의 폰이 @p targetName 의 상호작용을 끝냅니다. 입력을 서버로 보내는 길 없이 둘째 사람의 행동을 시나리오가 만든다. */
+        /** @brief 개발 명령 `coop.use <object> <connection> <target>` — 그 연결의 폰이 @p targetName 의 상호작용을 끝냅니다. 한 프로세스 시나리오가 클라이언트 입력 없이 둘째 사람의 행동을 만든다. */
         FUNCTION( DevCommand = "coop.use", Tooltip = "Make the pawn of a connection finish the interaction of the named object" )
         bool useByConnection( int32 connectionID, const hashed_string& targetName );
 

@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
@@ -34,10 +35,19 @@ namespace sw
     {
         struct CoopGroupComponentInternal
         {
+            static constexpr float32 kPawnSpacing = 0.8f; ///< 자리마다 폰을 x 로 비켜 세운다(m, 캡슐이 겹치지 않는 폭)
+
+            /** @brief @p object 의 조종자입니다. 원격 조종자가 있으면 그것입니다 — 씬의 플레이어 오브젝트는 로컬 조종자와 함께 든다. */
+            static ControllerComponent* findController( const GameObject& object )
+            {
+                RemoteControllerComponent* const pRemote = object.getComponent<RemoteControllerComponent>();
+                return pRemote != nullptr ? static_cast<ControllerComponent*>( pRemote ) : object.getComponent<ControllerComponent>();
+            }
+
             static PawnComponent* findPawnOf( const GameObjectManager& manager, const GameObjectHandle& controllerObject )
             {
                 const GameObject* const          pObject     = manager.resolveGameObject( controllerObject );
-                const ControllerComponent* const pController = pObject != nullptr ? pObject->getComponent<ControllerComponent>() : nullptr;
+                const ControllerComponent* const pController = pObject != nullptr ? findController( *pObject ) : nullptr;
                 return pController != nullptr ? pController->findPawn() : nullptr;
             }
         };
@@ -138,6 +148,13 @@ namespace sw
         return nullptr;
     }
 
+    hashed_string CoopGroupComponent::makePawnName( uint32 seat )
+    {
+        fixed_string<constant::buffer::kMax32> name;
+        formatstring( name, "CoopPawn%#", seat );
+        return hashed_string( name.c_str() );
+    }
+
     void CoopGroupComponent::onBeginPlay()
     {
         Component::onBeginPlay();
@@ -233,7 +250,7 @@ namespace sw
         const GameObject* const pNext  = pManager->resolveGameObject( target );
         if ( pPawn == nullptr || pNext == nullptr )
             return; // 폰이 없거나 대신 조종할 것이 없는 자리(가방 · 일지만 있다)
-        ControllerComponent* const pController = pNext->getComponent<ControllerComponent>();
+        ControllerComponent* const pController = CoopGroupComponentInternal::findController( *pNext );
         if ( pController == nullptr )
             return;
         pController->possess( *pPawn );
@@ -315,9 +332,38 @@ namespace sw
         }
         RemoteControllerComponent* const pRemote = pPlayer->getComponent<RemoteControllerComponent>();
         if ( pRemote != nullptr )
+        {
             pRemote->transferToConnection( connectionID ); // 돌아온 사람 또는 새 연결이 맡는다
-        else if ( pPlayer->getComponent<ControllerComponent>() == nullptr )
-            (void)RemoteControllerComponent::attachForConnection( *pPlayer, connectionID ); // 거절하면 까닭을 남긴다
+            return;
+        }
+        // 넷 서버에서는 씬의 플레이어 오브젝트(로컬 조종자가 든)에도 원격 조종자를 단다 — 없으면 그 자리 연결의 입력이 폰에 닿지 않는다.
+        const SceneNetLinkSubsystem& link       = manager.getSubsystem<SceneNetLinkSubsystem>();
+        const bool                   bNetServer = link.isBound() && link.get()._role == NetPeerRole::Server;
+        if ( pPlayer->getComponent<ControllerComponent>() != nullptr && bNetServer == false )
+            return;
+        RemoteControllerComponent* const pAttached = RemoteControllerComponent::attachForConnection( *pPlayer, connectionID ); // 거절하면 까닭을 남긴다
+        if ( pAttached != nullptr )
+            pAttached->setTransient( true ); // 연결이 정하는 것이라 저장하지 않는다
+    }
+
+    PawnComponent* CoopGroupComponent::findPawn( uint32 seat ) const
+    {
+        const GameObjectManager* const pManager = findManager();
+        if ( pManager == nullptr || seat >= getSeatCount() )
+            return nullptr;
+        PawnComponent* const pPawn = CoopGroupComponentInternal::findPawnOf( *pManager, findControllerOf( seat ) );
+        if ( pPawn != nullptr )
+            return pPawn;
+        // 대신 조종할 것이 없는 빈 자리의 폰은 떠난 연결의 원격 조종자가 계속 쥔다(서버에 서 있으니 클라이언트에도 보인다)
+        const RemoteControllerComponent* const pRemote = findRemoteController( seat );
+        return pRemote != nullptr ? pRemote->findPawn() : nullptr;
+    }
+
+    RemoteControllerComponent* CoopGroupComponent::findRemoteController( uint32 seat ) const
+    {
+        const GameObjectManager* const pManager = findManager();
+        const GameObject* const        pPlayer  = pManager != nullptr ? pManager->resolveGameObject( findPlayerHandle( seat ) ) : nullptr;
+        return pPlayer != nullptr ? pPlayer->getComponent<RemoteControllerComponent>() : nullptr;
     }
 
     void CoopGroupComponent::openPlayerState( const GameObjectManager& manager, const GameObject& player ) const
@@ -385,13 +431,11 @@ namespace sw
     void CoopGroupComponent::ensurePawn( GameObjectManager& manager, uint32 seat )
     {
         const GameObject* const    pPlayer     = manager.resolveGameObject( findPlayerHandle( seat ) );
-        ControllerComponent* const pController = pPlayer != nullptr ? pPlayer->getComponent<ControllerComponent>() : nullptr;
+        ControllerComponent* const pController = pPlayer != nullptr ? CoopGroupComponentInternal::findController( *pPlayer ) : nullptr;
         const bool                 bNeedsPawn  = pController != nullptr && pController->findPawn() == nullptr;
         if ( bNeedsPawn == false || _pawnPrefab.path().empty() )
             return;
-        fixed_string<constant::buffer::kMax32> name;
-        formatstring( name, "CoopPawn%#", seat );
-        GameObject* const    pObject = PrefabCache::spawnInScene( manager, _pawnPrefab.path(), SpawnLifetime::Persistent, name.c_str() );
+        GameObject* const    pObject = PrefabCache::spawnInScene( manager, _pawnPrefab.path(), SpawnLifetime::Persistent, makePawnName( seat ).c_str() );
         PawnComponent* const pPawn   = pObject != nullptr ? pObject->getComponent<PawnComponent>() : nullptr;
         if ( pPawn == nullptr )
         {
@@ -405,7 +449,7 @@ namespace sw
         const GameObject* const     pStartObject = manager.resolveGameObject( _pawnStart );
         const SceneComponent* const pStart       = ( pStartObject != nullptr ? *pStartObject : getOwner() ).getPrimarySceneComponent();
         if ( pRoot != nullptr && pStart != nullptr )
-            pRoot->setWorldPosition( pStart->getWorldPosition() );
+            pRoot->teleportTo( pStart->getWorldPosition() + float3{ CoopGroupComponentInternal::kPawnSpacing * static_cast<float32>( seat ), 0.0f, 0.0f } );
         pController->possess( *pPawn );
     }
 
@@ -414,7 +458,7 @@ namespace sw
         GameObjectManager* const         pManager    = findMutableManager();
         const optional<uint32>           seat        = findSeatOf( connectionID );
         const GameObject* const          pPlayer     = pManager != nullptr && seat.has_value() ? pManager->resolveGameObject( findPlayerHandle( *seat ) ) : nullptr;
-        const ControllerComponent* const pController = pPlayer != nullptr ? pPlayer->getComponent<ControllerComponent>() : nullptr;
+        const ControllerComponent* const pController = pPlayer != nullptr ? CoopGroupComponentInternal::findController( *pPlayer ) : nullptr;
         const PawnComponent* const       pPawn       = pController != nullptr ? pController->findPawn() : nullptr;
         const GameObject* const          pTarget     = pPawn != nullptr ? pManager->findGameObjectByName( targetName ) : nullptr;
         InteractableComponent* const     pUsable     = pTarget != nullptr ? pTarget->getComponent<InteractableComponent>() : nullptr;

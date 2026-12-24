@@ -59,10 +59,21 @@ namespace sw
 
             /**
              * @brief 이 월드의 열린 하우징 부지(월드에 하나) 값입니다. `PlacementCount` · `ViewCount` · `Funds` · `Owned`(이 월드의 플레이어가 주인이면 1) · `PendingRequests` ·
-             *        `LastResult`(`HousingPlaceResult` 이름)입니다. 열린 부지가 없으면 값이 없다. `CoopHumans` 는 협동 파티 자리에 앉은 연결 수입니다.
+             *        `LastResult`(`HousingPlaceResult` 이름)입니다. 열린 부지가 없으면 값이 없다. `CoopHumans` 는 협동 파티 자리에 앉은 연결 수,
+             *        `CoopPawns` 는 이 월드에 선 협동 자리의 폰(클라이언트는 몸) 수입니다.
              */
             bool readValue( string_view key, AutomationWatchValue& outValue ) const override
             {
+                if ( key == "CoopPawns" )
+                {
+                    uint32 count = 0;
+                    for ( uint32 seat = 0; seat < CoopGroupComponent::kMaxSeat; ++seat )
+                    {
+                        count += _pManager->findGameObjectByName( CoopGroupComponent::makePawnName( seat ) ) != nullptr ? 1u : 0u;
+                    }
+                    outValue.setNumber( count );
+                    return true;
+                }
                 if ( key == "CoopHumans" )
                 {
                     const CoopGroupComponent* const pGroup = CoopGroupComponent::find( *_pManager );
