@@ -14,7 +14,6 @@
     "Source/Core/String/Name/hashed_string.h": {"try-out": 1},
     "Source/Core/String/NamedValue.h": {"try-out": 1},
     "Source/Core/Task/TaskSubsystem.h": {"mutable-query": 3},
-    "Source/Dev/Engine/Diagnostics/Automation/AutomationScenario.h": {"failing-require": 1},
     "Source/Dev/Game/Character/AI/Schedule/ScheduleWatches.cpp": {"try-out": 1},
     "Source/Dev/Tools/Automation/Watches/NavigationWatches.cpp": {"try-out": 1},
     "Source/Dev/Tools/Client/Capture/BugReport.h": {"try-out": 1},

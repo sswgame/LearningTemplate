@@ -78,6 +78,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( reloadRebuildModule, "RebuildModule", &ModuleRebuildAutomationStepsInternal::runRebuildModule, &AutomationStep::validateProperties<AutomationRebuildModuleParams>,
+    SW_AUTOMATION_STEP( reloadRebuildModule, "RebuildModule", &ModuleRebuildAutomationStepsInternal::runRebuildModule, AutomationStepSchema::of<AutomationRebuildModuleParams>(),
                         AutomationStepDesc{}, Simulation );
 } // namespace sw

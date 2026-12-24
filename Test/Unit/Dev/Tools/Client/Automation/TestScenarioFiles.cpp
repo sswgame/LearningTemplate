@@ -4,6 +4,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
@@ -260,9 +261,9 @@ namespace ScenarioFilesTestUtil
         if ( parsed.has_value() == false )
             return parsed;
         const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( "WaitUntil" );
-        if ( pRegistration == nullptr || pRegistration->_pValidate == nullptr )
+        if ( pRegistration == nullptr )
             return sw::unexpected( Error{ ErrorKind::NotFound, "WaitUntil has no validator in this process" } );
-        return pRegistration->_pValidate( outScenario.getSteps()[0] );
+        return pRegistration->_schema.validate( outScenario.getSteps()[0] );
     }
 } // namespace ScenarioFilesTestUtil
 
@@ -281,20 +282,21 @@ SW_TEST_CASE( ScenarioFilesTest, IncreaseComparisonCountsFromTheStoredValue )
 {
     AutomationScenario scenario;
     SW_REQUIRE_TRUE( ScenarioFilesTestUtil::validateWaitUntil( "increaseFrom=\"before\" increaseBy=\"60\"", scenario ).has_value() );
-    const AutomationStep& step = scenario.getSteps()[0];
+    const expected<AutomationExpectParams> params = scenario.getSteps()[0].readPart<AutomationExpectParams>();
+    SW_REQUIRE_TRUE( params.has_value() );
 
-    SW_EXPECT_FALSE( AutomationStepArgsUtil::matchesIncrease( step, 200.0, nullptr ).has_value() ); // 그 이름으로 Store 한 적이 없다
+    SW_EXPECT_FALSE( AutomationStepArgsUtil::matchesIncrease( *params, 200.0, nullptr ).has_value() ); // 그 이름으로 Store 한 적이 없다
     const string notNumber = "text";
-    SW_EXPECT_FALSE( AutomationStepArgsUtil::matchesIncrease( step, 200.0, &notNumber ).has_value() );
+    SW_EXPECT_FALSE( AutomationStepArgsUtil::matchesIncrease( *params, 200.0, &notNumber ).has_value() );
 
     const string         stored = "100";
-    const expected<bool> below  = AutomationStepArgsUtil::matchesIncrease( step, 159.0, &stored );
+    const expected<bool> below  = AutomationStepArgsUtil::matchesIncrease( *params, 159.0, &stored );
     SW_REQUIRE_TRUE( below.has_value() );
     SW_EXPECT_FALSE( *below );
-    const expected<bool> exact = AutomationStepArgsUtil::matchesIncrease( step, 160.0, &stored );
+    const expected<bool> exact = AutomationStepArgsUtil::matchesIncrease( *params, 160.0, &stored );
     SW_REQUIRE_TRUE( exact.has_value() );
     SW_EXPECT_TRUE( *exact );
-    const expected<bool> above = AutomationStepArgsUtil::matchesIncrease( step, 500.0, &stored );
+    const expected<bool> above = AutomationStepArgsUtil::matchesIncrease( *params, 500.0, &stored );
     SW_REQUIRE_TRUE( above.has_value() );
     SW_EXPECT_TRUE( *above );
 }
@@ -342,22 +344,22 @@ SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
 
     AutomationStep shot;
     shot._kind = "Screenshot";
-    shot._listAttribute.push_back( { "file", "a.ppm" } );
+    shot.setAttribute( "file", "a.ppm" );
     SW_EXPECT_TRUE( find( "Screenshot" )->needsRenderStable( shot ) ); // 적지 않은 stability 는 Render 다
-    shot._listAttribute.push_back( { "stability", "None" } );
+    shot.setAttribute( "stability", "None" );
     SW_EXPECT_FALSE( find( "Screenshot" )->needsRenderStable( shot ) );
     SW_EXPECT_TRUE( find( "WaitRenderStable" )->needsRenderStable( AutomationStep{} ) );
 
     SW_REQUIRE_TRUE( find( "ExpectLog" ) != nullptr && find( "ExpectLog" )->_pDeclaredLog != nullptr );
     AutomationStep expectLog;
     expectLog._kind = "ExpectLog";
-    expectLog._listAttribute.push_back( { "id", "Test.Declared" } );
-    expectLog._listAttribute.push_back( { "count", "0" } );
-    SW_EXPECT_TRUE( find( "ExpectLog" )->_pDeclaredLog( expectLog ) == nullptr ); // count="0" 은 선언이 아니다
-    expectLog._listAttribute.back()._value = "1";
-    const string* pID                      = find( "ExpectLog" )->_pDeclaredLog( expectLog );
-    SW_REQUIRE_TRUE( pID != nullptr );
-    SW_EXPECT_EQUAL( string( "Test.Declared" ), *pID );
+    expectLog.setAttribute( "id", "Test.Declared" );
+    expectLog.setAttribute( "count", "0" );
+    SW_EXPECT_FALSE( find( "ExpectLog" )->_pDeclaredLog( expectLog ).has_value() ); // count="0" 은 선언이 아니다
+    expectLog.setAttribute( "count", "1" );
+    const optional<string> declared = find( "ExpectLog" )->_pDeclaredLog( expectLog );
+    SW_REQUIRE_TRUE( declared.has_value() );
+    SW_EXPECT_EQUAL( string( "Test.Declared" ), *declared );
 
     // 정착 감시 값 · 정착 개발 명령은 그 등록이 말한다.
     const AutomationWatchRegistration* pAssets = AutomationWatchRegistry::find( "Assets.Pending" );
@@ -412,6 +414,18 @@ SW_TEST_CASE( ScenarioFilesTest, DeclarationElementsReadTheirSchema )
     SW_REQUIRE_EQUAL( size_t{ 1 }, scenario.getTestParams()._listAllowedLog.size() );
     SW_EXPECT_EQUAL( string( "r" ), scenario.getTestParams()._listAllowedLog[0]._value );
     SW_EXPECT_EQUAL( string( "-gv_a=1" ), scenario.getTestParams().makeLaunchArguments() );
+}
+
+// 루트 `needsModule` 은 쉼표로 나눈 모듈 이름이다 - 적고 비우면 거절이고, 적지 않으면 목록이 비어 있다.
+SW_TEST_CASE( ScenarioFilesTest, RequiredModulesAreCommaSeparated )
+{
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.module\"><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_TRUE( scenario.getTestParams()._listRequiredModule.empty() );
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.module\" needsModule=\"A, B\"><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, scenario.getTestParams()._listRequiredModule.size() );
+    SW_EXPECT_EQUAL( string( "B" ), scenario.getTestParams()._listRequiredModule[1] );
+    SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.module\" needsModule=\"\"><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
 }
 
 SW_TEST_FILE_END()

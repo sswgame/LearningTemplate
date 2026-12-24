@@ -2,6 +2,7 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 
@@ -78,9 +79,10 @@ SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonReadsTheExpectedValueAsDou
     {
         AutomationStep step{};
         step._kind = "Expect";
-        step._listAttribute.push_back( AutomationAttribute{ "watch", "Test.Value" } );
-        step._listAttribute.push_back( AutomationAttribute{ pRule, "0.1" } );
-        const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( step, 0.0f );
+        step.setAttribute( "watch", "Test.Value" );
+        step.setAttribute( pRule, "0.1" );
+        const AutomationExpectParams                             params     = step.readValidatedProperties<AutomationExpectParams>();
+        const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( params, 0.0f );
         return comparison.has_value() && AutomationStepArgsUtil::matchesNumber( *comparison, value );
     };
     SW_EXPECT_TRUE( matches( "equals", 0.1 ) );
@@ -104,12 +106,13 @@ SW_TEST_CASE( AutomationStepArgsTest, WatchComparisonIsExactlyOneTableAttribute 
     {
         AutomationStep step{};
         step._kind = "Expect";
-        step._listAttribute.push_back( AutomationAttribute{ "watch", "Test.Value" } );
+        step.setAttribute( "watch", "Test.Value" );
         for ( const AutomationAttribute& attribute : listRule )
         {
-            step._listAttribute.push_back( attribute );
+            step.setAttribute( attribute._name, attribute._value );
         }
-        const expected<AutomationStepArgsUtil::WatchComparison> found = AutomationStepArgsUtil::findWatchComparison( step );
+        const AutomationExpectParams                            params = step.readValidatedProperties<AutomationExpectParams>();
+        const expected<AutomationStepArgsUtil::WatchComparison> found  = AutomationStepArgsUtil::findWatchComparison( params );
         return found.has_value() ? optional<pair<Rule, string>>{
                                        pair<Rule, string>{ found->_rule, *found->_pOperand }
         }

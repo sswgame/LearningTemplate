@@ -35,6 +35,9 @@ namespace sw
     {
         struct SceneAutomationStepsInternal
         {
+            static constexpr uint32 kDefaultLoadTimeoutFrames     = 600;
+            static constexpr uint32 kDefaultSequenceTimeoutFrames = 3600;
+
             /** @brief `LoadScene` 이 요청한 씬 로드의 답입니다 — 이번 실행의 붙잡은 단계 상태라 실행기가 소유하고, 단계가 놓이거나 실행이 끝나면 지운다. */
             struct PendingLoad final : IAutomationStepState
             {
@@ -80,7 +83,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax1024> waitingFor;
                 if ( context.isWaitingForDue() ) // 대기 까닭 글은 실행기가 글을 쓸 차례에만 짓는다 — 나머지 프레임은 앞 글이 남는다
                     waitingFor.appendFormat( "the scene '%#%#", params._path.get(), pPending->_future.isReady() ? "' to become active" : "' to load" );
-                const AutomationStepHold hold = context.holdUntilReady( step, input, bLoaded, params._timeoutFrames, waitingFor.view() );
+                const AutomationStepHold hold = context.holdUntilReady( step, input, bLoaded, params._timeoutFrames.value_or( kDefaultLoadTimeoutFrames ), waitingFor.view() );
                 if ( hold == AutomationStepHold::Run && bLoaded == false )
                     context.recordFailure( step, "the scene did not become active in time" );
                 return hold;
@@ -153,7 +156,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> waitingFor;
                 if ( context.isWaitingForDue() ) // 대기 까닭 글은 실행기가 글을 쓸 차례에만 짓는다 — 나머지 프레임은 앞 글이 남는다
                     waitingFor.appendFormat( "the sequence on '%#' to finish playing", params._object );
-                const AutomationStepHold hold = context.holdUntilReady( step, input, bDone, params._timeoutFrames, waitingFor.view() );
+                const AutomationStepHold hold = context.holdUntilReady( step, input, bDone, params._timeoutFrames.value_or( kDefaultSequenceTimeoutFrames ), waitingFor.view() );
                 if ( hold == AutomationStepHold::Run && sequence.has_value() == false )
                     context.recordFailure( step, toString( sequence.error() ) );
                 else if ( hold == AutomationStepHold::Run && bDone == false )
@@ -163,10 +166,10 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( sceneLoadScene, "LoadScene", &SceneAutomationStepsInternal::runNothing, &AutomationStep::validateProperties<AutomationLoadSceneParams>, AutomationStepDesc{}.withHold( &SceneAutomationStepsInternal::holdLoadScene ), Simulation );
+    SW_AUTOMATION_STEP( sceneLoadScene, "LoadScene", &SceneAutomationStepsInternal::runNothing, AutomationStepSchema::of<AutomationLoadSceneParams>(), AutomationStepDesc{}.withHold( &SceneAutomationStepsInternal::holdLoadScene ).withDeclaredWait( &readDeclaredFrameWait<AutomationLoadSceneParams> ), Simulation );
     SW_AUTOMATION_QUERY_WATCH( sceneActivePath, "Scene.ActivePath", "Asset path the active scene was loaded from (compare it with isAsset)", &SceneAutomationStepsInternal::readActivePath, false,
                                false, Simulation );
-    SW_AUTOMATION_STEP( scenePlaySequence, "PlaySequence", &SceneAutomationStepsInternal::runPlaySequence, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( sceneSkipSequence, "SkipSequence", &SceneAutomationStepsInternal::runSkipSequence, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( sceneWaitSequence, "WaitSequence", &SceneAutomationStepsInternal::runNothing, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepDesc{}.withHold( &SceneAutomationStepsInternal::holdWaitSequence ), Simulation );
+    SW_AUTOMATION_STEP( scenePlaySequence, "PlaySequence", &SceneAutomationStepsInternal::runPlaySequence, AutomationStepSchema::of<AutomationSequenceStepParams>(), AutomationStepDesc{}.withDeclaredWait( &readDeclaredFrameWait<AutomationSequenceStepParams> ), Simulation );
+    SW_AUTOMATION_STEP( sceneSkipSequence, "SkipSequence", &SceneAutomationStepsInternal::runSkipSequence, AutomationStepSchema::of<AutomationSequenceStepParams>(), AutomationStepDesc{}.withDeclaredWait( &readDeclaredFrameWait<AutomationSequenceStepParams> ), Simulation );
+    SW_AUTOMATION_STEP( sceneWaitSequence, "WaitSequence", &SceneAutomationStepsInternal::runNothing, AutomationStepSchema::of<AutomationSequenceStepParams>(), AutomationStepDesc{}.withHold( &SceneAutomationStepsInternal::holdWaitSequence ).withDeclaredWait( &readDeclaredFrameWait<AutomationSequenceStepParams> ), Simulation );
 } // namespace sw

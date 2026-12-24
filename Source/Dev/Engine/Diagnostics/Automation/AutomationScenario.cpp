@@ -13,6 +13,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
@@ -290,10 +291,35 @@ namespace sw
         return result;
     }
 
-    const string* AutomationStep::findAttribute( string_view name ) const
+    void AutomationStep::setAttribute( string_view name, string_view value )
     {
-        const AutomationAttribute* pAttribute = VectorUtil::findBy<&AutomationAttribute::_name>( _listAttribute, name );
-        return pAttribute != nullptr ? &pAttribute->_value : nullptr;
+        for ( AutomationAttribute& attribute : _listAttribute )
+        {
+            if ( string_view{ attribute._name } == name )
+            {
+                attribute._value = string( value );
+                return;
+            }
+        }
+        _listAttribute.push_back( AutomationAttribute{ string( name ), string( value ) } );
+    }
+
+    void AutomationStep::expandToken( string_view token, string_view text )
+    {
+        for ( AutomationAttribute& attribute : _listAttribute )
+        {
+            attribute._value = StringUtil::replace( attribute._value, token, text );
+        }
+    }
+
+    bool AutomationStep::hasValueContaining( string_view text ) const
+    {
+        for ( const AutomationAttribute& attribute : _listAttribute )
+        {
+            if ( string_view{ attribute._value }.find( text ) != string_view::npos )
+                return true;
+        }
+        return false;
     }
 
     string AutomationStep::describe() const
@@ -310,13 +336,20 @@ namespace sw
         return resultBuilder.toString();
     }
 
-    expected<void> AutomationStep::readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo ) const
+    expected<void> AutomationStep::readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo, AttributeScope scope ) const
     {
         // 속성은 파일을 읽을 때 글로 풀어 뒀다 — 원소 하나를 다시 지어 XML 칸 읽기(`XMLFields`)와 같은 규칙으로 읽는다.
         XMLDocument   document;
         const XMLNode node = document.appendRoot( _kind.c_str() );
         for ( const AutomationAttribute& attribute : _listAttribute )
         {
+            if ( XMLFields::isFieldName( typeInfo, attribute._name.c_str() ) == false )
+            {
+                if ( scope == AttributeScope::DeclaredOnly )
+                    continue;
+                // `XMLFields` 는 공용 머리(`id` · `kind` · 판 · 부모)를 칸이 아니어도 넘긴다. 단계에는 머리가 없으니 여기서 거절한다.
+                return unexpected( Error{ ErrorKind::InvalidArgument, "unknown attribute", attribute._name } );
+            }
             node.setAttribute( attribute._name.c_str(), string_view{ attribute._value } );
         }
         // 단계 위치는 `describeError` 가 붙이므로 결과 글 앞에 짧은 출처 이름만 단다.
@@ -324,24 +357,6 @@ namespace sw
         if ( XMLFields::readProperties( node, pParams, pDefaults, typeInfo, issues ) )
             return {};
         return unexpected( AutomationScenarioInternal::makeFieldReadError( "attributes do not fit the step", issues ) );
-    }
-
-    expected<void> AutomationStep::validateAllowedAttributes( std::initializer_list<string_view> listAllowed ) const
-    {
-        for ( const AutomationAttribute& attribute : _listAttribute )
-        {
-            if ( VectorUtil::contains( listAllowed, string_view{ attribute._name } ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "unknown attribute", attribute._name } );
-        }
-        return {};
-    }
-
-    expected<const string*> AutomationStep::requireAttribute( string_view name ) const
-    {
-        const string* pValue = findAttribute( name );
-        if ( pValue == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "needs the attribute", name } );
-        return pValue;
     }
 
     AutomationScenario::AutomationScenario()
@@ -407,10 +422,7 @@ namespace sw
     {
         for ( AutomationStep& step : _listStep )
         {
-            for ( AutomationAttribute& attribute : step._listAttribute )
-            {
-                attribute._value = StringUtil::replace( attribute._value, kAutomationOutputToken, outputFolder );
-            }
+            step.expandToken( kAutomationOutputToken, outputFolder );
         }
     }
 
@@ -471,16 +483,16 @@ namespace sw
         _testParams._bRequiresEditor      = attributes._bRequiresEditor.value_or( _testParams._bRequiresEditor );
         _testParams._bPresents            = attributes._bPresents.value_or( _testParams._bPresents );
         _testParams._bKeepsPresentCapture = attributes._bKeepsPresentCapture.value_or( _testParams._bKeepsPresentCapture );
-        if ( root.findAttribute( XMLFields::getFieldAttributeName( attributes, attributes._listRequiredModule ).c_str() ) != nullptr )
+        if ( attributes._requiredModules.has_value() )
         {
-            if ( attributes._listRequiredModule.empty() )
+            _testParams._listRequiredModule = StringUtil::splitToStrings( *attributes._requiredModules, ",", StringUtil::kSplitTrimDropEmpty );
+            if ( _testParams._listRequiredModule.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "needsModule needs at least one module name (comma separated)" } );
-            _testParams._listRequiredModule = attributes._listRequiredModule;
         }
         return {};
     }
 
-    expected<void> AutomationScenario::parseStepNode( const XMLNode& stepNode, uint32 frameIndex, uint32& inoutOrderInFile )
+    expected<AutomationStep> AutomationScenario::parseStepNode( const XMLNode& stepNode ) const
     {
         const string_view kind = stepNode.getName();
         if ( kind.empty() )
@@ -488,18 +500,12 @@ namespace sw
         if ( stepNode.findChild().isValid() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a step has child elements - steps are flat, written in the order they run", kind } );
         AutomationStep step{};
-        step._kind        = string( kind );
-        step._frameIndex  = frameIndex;
-        step._orderInFile = inoutOrderInFile++;
+        step._kind = string( kind );
         for ( XMLAttribute attribute = stepNode.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
-            AutomationAttribute value{};
-            value._name  = attribute.getName();
-            value._value = attribute.getValue();
-            step._listAttribute.push_back( std::move( value ) );
+            step.setAttribute( attribute.getName(), attribute.getValue() );
         }
-        _listStep.push_back( std::move( step ) );
-        return {};
+        return step;
     }
 
     expected<void> AutomationScenario::parseChildren( const XMLNode& root )
@@ -512,16 +518,16 @@ namespace sw
         /// 짧은 `<Tap>` 이 누른 슬롯과 떼는 프레임 — 같은 슬롯의 다음 입력은 그 뒤에 든다
         struct TappedSlot
         {
-            string_view _key{}; ///< 슬롯 글. `<Action>` 은 액션 이름
-            uint32      _releaseFrame{ 0 };
+            string _key{}; ///< 슬롯 글. `<Action>` 은 액션 이름
+            uint32 _releaseFrame{ 0 };
         };
         vector<TappedSlot> listTappedSlot;
         /// 폰을 모는 단계(`<Intent>`)가 도는 프레임과 끝난 뒤 프레임
         struct DrivenPawn
         {
-            string_view _pawn{};
-            uint32      _startFrame{ 0 };
-            uint32      _endFrame{ 0 };
+            string _pawn{};
+            uint32 _startFrame{ 0 };
+            uint32 _endFrame{ 0 };
         };
         vector<DrivenPawn> listDrivenPawn;
         for ( const XMLNode atNode : root.children() )
@@ -620,16 +626,38 @@ namespace sw
                 bFrameEndAtCursor = false;
             }
             // 떼기 전(또는 떼는 프레임)의 같은 슬롯 누름은 눌린 채로 합쳐져 새 누름이 되지 않는다 — 떼는 프레임 다음으로 넘긴다. 다른 슬롯은 한 프레임에 함께 든다(조합 키).
-            const bool        bPressesAction = pRegistration != nullptr && pRegistration->_bPressesAction;
-            const string_view pressKey       = atNode.getAttributeText( bPressesAction ? "name" : "slot" );
-            // 프레임 · 횟수 속성이다. 틀린 값은 단계의 시작 검사가 거절하므로 여기서는 @p fallback 으로 센다.
-            const auto readCount = [&atNode]( const utf8* attribute, uint32 fallback )
+            expected<AutomationStep> stepRead = parseStepNode( atNode );
+            if ( stepRead.has_value() == false )
+                return unexpected( std::move( stepRead ).error() );
+            AutomationStep& step = *stepRead;
+            // 여기서 못 읽은 값은 단계의 시작 검사가 거절하므로 기본값으로 센다.
+            const bool             bPressesAction = pRegistration != nullptr && pRegistration->_bPressesAction;
+            const bool             bPressDuration = pRegistration != nullptr && pRegistration->_bPressDuration;
+            AutomationActionParams action{};
+            uint32                 tapHold = 1;
+            string                 pressKey;
+            if ( bPressesAction )
             {
-                const string_view text  = atNode.getAttributeText( attribute );
-                int32             value = 0;
-                const bool        bRead = text.empty() == false && StringUtil::parseInt( text, value ) && value > 0;
-                return bRead ? static_cast<uint32>( value ) : fallback;
-            };
+                const expected<AutomationActionParams> read = step.readPart<AutomationActionParams>();
+                if ( read.has_value() )
+                    action = *read;
+                pressKey = action._name;
+            }
+            else if ( bPressDuration )
+            {
+                const expected<AutomationSlotStepParams> read = step.readPart<AutomationSlotStepParams>();
+                if ( read.has_value() )
+                {
+                    pressKey = read->_slot;
+                    tapHold  = read->_hold;
+                }
+            }
+            else
+            {
+                const expected<AutomationSlotParams> read = step.readPart<AutomationSlotParams>();
+                if ( read.has_value() )
+                    pressKey = read->_slot;
+            }
             for ( const TappedSlot& tapped : listTappedSlot )
             {
                 if ( tapped._key != pressKey || tapped._releaseFrame < frameCursor )
@@ -642,43 +670,43 @@ namespace sw
                 bFrameEndAtCursor = false;
             }
             // 같은 폰의 `<Intent>` 둘이 한 프레임에 들면 뒤 것이 앞 트랙을 덮어 앞 것이 한 틱도 돌지 않는다 — 앞 것이 끝난 프레임으로 넘긴다.
-            const bool        bDrivesPawn = pRegistration != nullptr && pRegistration->_bDrivesPawn;
-            const string_view pawnText    = atNode.getAttributeText( "pawn" );
+            const bool                bDrivesPawn = pRegistration != nullptr && pRegistration->_bDrivesPawn;
+            AutomationPawnDriveParams drive{};
             if ( bDrivesPawn )
             {
+                const expected<AutomationPawnDriveParams> read = step.readPart<AutomationPawnDriveParams>();
+                if ( read.has_value() )
+                    drive = *read;
                 for ( const DrivenPawn& driven : listDrivenPawn )
                 {
-                    if ( driven._pawn != pawnText || driven._startFrame != frameCursor )
+                    if ( driven._pawn != drive._pawn || driven._startFrame != frameCursor )
                         continue;
                     frameCursor       = driven._endFrame;
                     bCursorFrameUsed  = false;
                     bFrameEndAtCursor = false;
                 }
             }
-            expected<void> parsed = parseStepNode( atNode, frameCursor, orderInFile );
-            if ( parsed.has_value() == false )
-                return parsed;
+            step._frameIndex  = frameCursor;
+            step._orderInFile = orderInFile++;
+            _listStep.push_back( std::move( step ) );
             if ( bDrivesPawn )
             {
-                const expected<uint32> endFrame = Internal::advanceCursor( frameCursor, readCount( "frames", 1 ) );
+                const expected<uint32> endFrame = Internal::advanceCursor( frameCursor, drive._frames );
                 if ( endFrame.has_value() == false )
                     return unexpected( endFrame.error() );
-                listDrivenPawn.push_back( DrivenPawn{ pawnText, frameCursor, *endFrame } );
+                listDrivenPawn.push_back( DrivenPawn{ drive._pawn, frameCursor, *endFrame } );
             }
             bCursorFrameUsed  = true;
             bFrameEndAtCursor = bFrameEndAtCursor || ( pRegistration != nullptr && bWaitUntil == false && bRunsAtFrameStart == false );
             // `<Tap hold="N">`(누르는 길이를 받는 단계, `_bPressDuration`)은 누른 프레임부터 N 프레임 뒤에 뗀다 — 뒤 단계를 떼는 프레임으로 넘긴다. 안 넘기면 뒤 단계가
             // 누르는 동안에 돌고, 같은 슬롯의 다음 `<Tap>` 은 아직 눌린 키를 다시 눌러 새 누름이 되지 않았다(일시정지 메뉴의 둘째 Esc 가 닫지 못함 — cutscene_trigger).
             // hold 1 은 다른 단계를 밀지 않고, 같은 슬롯만 위에서 넘긴다(연달은 `<Tap slot="Key.B">` 아홉 번이 한 번으로 합쳐졌다).
-            if ( pRegistration != nullptr && pRegistration->_bPressDuration )
+            if ( bPressDuration )
             {
-                const string_view holdText  = atNode.getAttributeText( "hold" );
-                int32             hold      = 1;
-                const bool        bLongHold = holdText.empty() == false && StringUtil::parseInt( holdText, hold ) && hold > 1;
-                if ( bLongHold )
+                if ( tapHold > 1 )
                 {
                     // 떼는 프레임(+hold)의 다음 — 같은 프레임의 떼기 · 누르기는 장치가 눌린 채로 끝난다
-                    const expected<uint32> releasedFrame = Internal::advanceCursor( frameCursor, static_cast<uint64>( hold ) + 1u );
+                    const expected<uint32> releasedFrame = Internal::advanceCursor( frameCursor, static_cast<uint64>( tapHold ) + 1u );
                     if ( releasedFrame.has_value() == false )
                         return unexpected( releasedFrame.error() );
                     frameCursor       = *releasedFrame;
@@ -697,8 +725,9 @@ namespace sw
             // shortcut: `holdTime` · `intervalTime`(초)은 세지 않는다. 그 뒤에 같은 액션을 바로 누르는 시나리오가 생기면 프레임으로 바꿔 센다.
             if ( bPressesAction )
             {
-                const uint32           hold         = readCount( "hold", 1 );
-                const uint64           repeatFrames = static_cast<uint64>( readCount( "count", 1 ) - 1u ) * readCount( "interval", hold + 1u );
+                const uint32           hold         = MathUtil::max( action._hold.value_or( 1u ), 1u );
+                const uint32           interval     = action._interval.value_or( 0u );
+                const uint64           repeatFrames = static_cast<uint64>( MathUtil::max( action._count, 1u ) - 1u ) * ( interval > 0 ? interval : hold + 1u );
                 const expected<uint32> releaseFrame = Internal::advanceCursor( frameCursor, repeatFrames + hold );
                 if ( releaseFrame.has_value() == false )
                     return unexpected( releaseFrame.error() );
@@ -756,15 +785,12 @@ namespace sw
         // 부하 시나리오는 측정 창이 끝낸다 — `<Pass/>` 가 있으면 창이 닫히기 전에 프로세스가 끝나 보고가 없다.
         for ( const AutomationStep& step : _listStep )
         {
-            for ( const AutomationAttribute& attribute : step._listAttribute )
+            if ( step.hasValueContaining( kAutomationOutputFolder ) ) // 시나리오 글 안의 직접 표기를 찾는다(폴더 자신도 직접 표기다)
             {
-                if ( attribute._value.find( kAutomationOutputFolder ) != string::npos ) // 시나리오 글 안의 직접 표기를 찾는다(폴더 자신도 직접 표기다)
-                {
-                    return unexpected( Error{ ErrorKind::InvalidArgument,
-                                              "write the run's output folder as {out} (kAutomationOutputToken) - a literal path has no process suffix, so runs side by side (one per backend) "
-                                              "overwrite each other's files",
-                                              step.describe() } );
-                }
+                return unexpected( Error{ ErrorKind::InvalidArgument,
+                                          "write the run's output folder as {out} (kAutomationOutputToken) - a literal path has no process suffix, so runs side by side (one per backend) "
+                                          "overwrite each other's files",
+                                          step.describe() } );
             }
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
             if ( pRegistration == nullptr )

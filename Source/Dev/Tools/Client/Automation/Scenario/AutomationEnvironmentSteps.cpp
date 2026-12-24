@@ -167,9 +167,9 @@ namespace sw
         return pWindowHost == nullptr || pWindowHost->consumePendingClientSize(); // 창 주인이 없으면 요청도 없다
     }
 
-    SW_AUTOMATION_STEP( devCommand, "DevCommand", &AutomationEnvironmentStepsInternal::runDevCommand, &AutomationEnvironmentStepsInternal::validateDevCommand,
+    SW_AUTOMATION_STEP( devCommand, "DevCommand", &AutomationEnvironmentStepsInternal::runDevCommand, AutomationStepSchema::of<AutomationDevCommandParams>( &AutomationEnvironmentStepsInternal::validateDevCommand ),
                         AutomationStepDesc{}.withReference( AutomationStepReference::DevCommandLine ), Simulation );
-    SW_AUTOMATION_STEP( resizeWindow, "ResizeWindow", &AutomationEnvironmentStepsInternal::runResize, &AutomationStep::validateProperties<AutomationResizeWindowParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( minimizeWindow, "MinimizeWindow", &AutomationEnvironmentStepsInternal::runMinimize, &AutomationStep::validateProperties<AutomationNoParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( restoreWindow, "RestoreWindow", &AutomationEnvironmentStepsInternal::runRestore, &AutomationStep::validateProperties<AutomationNoParams>, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( resizeWindow, "ResizeWindow", &AutomationEnvironmentStepsInternal::runResize, AutomationStepSchema::of<AutomationResizeWindowParams>(), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( minimizeWindow, "MinimizeWindow", &AutomationEnvironmentStepsInternal::runMinimize, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( restoreWindow, "RestoreWindow", &AutomationEnvironmentStepsInternal::runRestore, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}, Simulation );
 } // namespace sw

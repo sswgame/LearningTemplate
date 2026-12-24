@@ -110,13 +110,16 @@ namespace sw
     /** @struct AutomationStep @brief 한 프레임에 할 일 하나입니다(엘리먼트 이름 + 속성). */
     struct SW_DEV_ENGINE_API AutomationStep
     {
-        vector<AutomationAttribute> _listAttribute{};
-        string                      _kind{}; ///< 요소 이름입니다(`Tap`, `Expect` 등).
-        uint32                      _frameIndex{ 0 };
-        uint32                      _orderInFile{ 0 }; ///< 파일에서 몇 번째 단계인지입니다(0 부터이며, 오류와 실패 보고에 적습니다).
+        string _kind{}; ///< 요소 이름입니다(`Tap`, `Expect` 등).
+        uint32 _frameIndex{ 0 };
+        uint32 _orderInFile{ 0 }; ///< 파일에서 몇 번째 단계인지입니다(0 부터이며, 오류와 실패 보고에 적습니다).
 
-        /** @brief 속성 글입니다. 없으면 nullptr 입니다. */
-        const string* findAttribute( string_view name ) const;
+        /** @brief 속성 글을 적습니다(같은 이름이 있으면 바꿉니다). 속성 글을 꺼내는 함수는 없다 — 읽기는 `PROPERTY` 구조체(`readProperties` · `readPart`)뿐이다. */
+        void setAttribute( string_view name, string_view value );
+        /** @brief 모든 속성 글 안의 @p token 을 @p text 로 바꿉니다(`{out}` 펼치기). */
+        void expandToken( string_view token, string_view text );
+        /** @brief 어느 속성 글이든 @p text 를 담고 있으면 true 입니다(산출물 폴더의 직접 표기 찾기). */
+        [[nodiscard]] bool hasValueContaining( string_view text ) const;
         /** @brief 보고에 적는 위치(`frame 40 <Expect> #7`)입니다. */
         string describe() const;
         /**
@@ -124,28 +127,24 @@ namespace sw
          * @details 단계 함수의 오류는 위치를 담지 않는다(`sw::Error` 는 고정 문장 + 대상) — 어느 단계인지는 이 글을 짓는 쪽이 붙인다.
          */
         [[nodiscard]] string describeError( const Error& error ) const;
-        /** @brief 속성 이름이 모두 @p listAllowed 안에 있는지 봅니다. 아니면 모르는 속성 이름이 대상인 오류입니다. */
-        [[nodiscard]] expected<void> validateAllowedAttributes( std::initializer_list<string_view> listAllowed ) const;
         /**
          * @brief 속성을 새 스키마 구조체 `TParams{}` 에 읽어 돌려줍니다(`XMLFields::readProperties` 와 같은 규칙 — 모르는 이름 · 필수 · 범위가 `PROPERTY` 에서 나온다). 틀리면 그 글이 대상인 오류입니다.
          * @details 출력 인자를 받지 않으므로 값을 먼저 넣고 부르는 모양이 없다(`XMLFields::readProperties<TDef>` 와 같은 계약).
-         *          적었는지가 뜻인 속성은 `optional<T>` 칸, 글 그대로 읽는 속성은 `PROPERTY( HandRead )` 칸이다.
+         *          적었는지가 뜻인 속성은 `optional<T>` 칸이다.
          */
         template <typename TParams>
         [[nodiscard]] expected<TParams> readProperties() const
         {
-            TParams        params{};
-            const TParams  defaults{};
-            expected<void> read = readPropertiesOf( &params, &defaults, *TParams::StaticType() );
-            if ( read.has_value() == false )
-                return unexpected( std::move( read ).error() );
-            return params;
+            return readInto<TParams>( AttributeScope::Every );
         }
-        /** @brief 스키마 구조체를 읽을 수 있는지만 보는 검사 함수입니다(`AutomationStepValidateFunction`). 의미 검사가 없는 단계의 등록이 이 함수를 가리킵니다. */
-        template <typename TParams>
-        [[nodiscard]] static expected<void> validateProperties( const AutomationStep& step )
+        /**
+         * @brief `TPart` 의 칸에 해당하는 속성만 읽습니다(나머지 속성은 보지 않는다). `TPart` 의 필수 칸이 없거나 값이 틀리면 오류입니다.
+         * @details 단계 종류를 가리지 않는 읽기(감시 값 · 슬롯 · 파일 이름 — 실행기 · 시작 검사 · 시나리오 읽기)가 쓴다. 모르는 속성의 거절은 등록의 스키마(`AutomationStepSchema`)가 한다.
+         */
+        template <typename TPart>
+        [[nodiscard]] expected<TPart> readPart() const
         {
-            return step.readProperties<TParams>().transform( []( const TParams& ) {} );
+            return readInto<TPart>( AttributeScope::DeclaredOnly );
         }
         /** @brief 검사를 지난 단계의 스키마 구조체입니다(실행 함수가 읽는다). 시작 때 검사한 값이라 실패하면 계약 위반이므로 멈춥니다(빈 값으로 이어 가지 않는다). 프레임마다 도는 대기 함수는 `readHeldProperties` 를 쓴다. */
         template <typename TParams>
@@ -156,10 +155,29 @@ namespace sw
                 reportFatalError( "검사를 지난 단계 속성을 다시 읽지 못했다: %#", describeError( read.error() ) );
             return std::move( *read );
         }
-        /** @brief `readProperties` 의 몸통입니다. */
-        [[nodiscard]] expected<void> readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo ) const;
-        /** @brief 꼭 있어야 하는 속성입니다. 없으면 그 이름이 대상인 `NotFound` 오류입니다(값은 nullptr 이 아니다). */
-        [[nodiscard]] expected<const string*> requireAttribute( string_view name ) const;
+
+    private:
+        /** @brief 읽을 속성의 범위입니다. */
+        enum class AttributeScope : uint8
+        {
+            Every,        ///< 모든 속성 — 스키마에 없는 이름은 오류
+            DeclaredOnly, ///< 스키마의 칸에 해당하는 속성만
+        };
+
+        template <typename TParams>
+        [[nodiscard]] expected<TParams> readInto( AttributeScope scope ) const
+        {
+            TParams        params{};
+            const TParams  defaults{};
+            expected<void> read = readPropertiesOf( &params, &defaults, *TParams::StaticType(), scope );
+            if ( read.has_value() == false )
+                return unexpected( std::move( read ).error() );
+            return params;
+        }
+        [[nodiscard]] expected<void> readPropertiesOf( void* pParams, const void* pDefaults, const TypeInfo& typeInfo, AttributeScope scope ) const;
+
+    private:
+        vector<AutomationAttribute> _listAttribute{};
     };
 
     /** @brief `readHeldProperties` 가 붙잡은 단계의 상태로 맡기는 스키마 구조체입니다. */
@@ -255,7 +273,7 @@ namespace sw
         PROPERTY( Name = "presentCapture", Tooltip = "Keeps the Present capture on during the scenario (default true)" )
         optional<bool> _bKeepsPresentCapture{};
         PROPERTY( Name = "needsModule", Tooltip = "Modules that must all be enabled, comma separated" )
-        vector<string> _listRequiredModule{};
+        optional<string> _requiredModules{}; ///< 적었는지가 뜻이다(적고 비우면 오류)
     };
 } // namespace sw
 
@@ -365,8 +383,8 @@ namespace sw
         [[nodiscard]] expected<void> parseRoot( const XMLNode& root );
         /** @brief `<Scenario>` 의 자식(`<Load>` `<Scratch>` `<Launch>` `<AdvanceSimulation>` 와 단계)을 차례로 읽습니다. 틀리면 그 이유입니다. */
         [[nodiscard]] expected<void> parseChildren( const XMLNode& root );
-        /** @brief 단계 하나를 지금 프레임(앞의 `<AdvanceSimulation>` 들이 흘린 합)으로 `_listStep` 에 더합니다. 단계 번호를 이어 갱신합니다. */
-        [[nodiscard]] expected<void> parseStepNode( const XMLNode& stepNode, uint32 frameIndex, uint32& inoutOrderInFile );
+        /** @brief 단계 요소 하나를 읽습니다(프레임 · 순번은 부르는 쪽이 정한다). */
+        [[nodiscard]] expected<AutomationStep> parseStepNode( const XMLNode& stepNode ) const;
 
     private:
         /** @brief `<AdvanceSimulation>` 하나가 흘리는 프레임 구간입니다([첫 프레임, 첫 프레임 + 수)). */

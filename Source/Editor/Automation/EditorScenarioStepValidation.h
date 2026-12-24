@@ -16,6 +16,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -87,9 +89,9 @@ namespace sw::editor
         PROPERTY()
         string _toMark{};
         PROPERTY()
-        float32 _dx{ 0.0f };
+        optional<float32> _dx{}; ///< 적었는지가 뜻이다(`toMark` 와 함께 적을 수 없다)
         PROPERTY()
-        float32 _dy{ 0.0f };
+        optional<float32> _dy{};
         PROPERTY( Min = 0, Max = 4 )
         int32 _button{ 0 };
         PROPERTY()
@@ -173,7 +175,7 @@ namespace sw::editor
 
     /** @brief `CaptureEditorUI` 의 인자입니다. */
     REFLECT()
-    struct SW_EDITOR_API EditorCaptureParams
+    struct SW_EDITOR_API EditorCaptureParams : public AutomationEveryBackendParams
     {
         REFLECT_BODY();
 
@@ -183,9 +185,16 @@ namespace sw::editor
         float32 _maxMagentaFraction{ kEditorCaptureNoLimit };
         PROPERTY( Min = 0 )
         float32 _maxClippedWindows{ kEditorCaptureNoLimit };
-        /// 찍은 그림이 렌더러에서 나온다(미리보기 · 썸네일 · 씬 뷰 겹쳐 그리기) — 백엔드 나누기에서도 모든 백엔드가 이 시나리오를 돈다(`AutomationPerBackend`). 패널 · 글자만 찍은 캡처는 적지 않는다.
-        PROPERTY()
-        bool _bEveryBackend{ false };
+    };
+
+    /** @brief `EditorWheel` 의 인자입니다. */
+    REFLECT()
+    struct SW_EDITOR_API EditorWheelParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        float32 _dy{ 0.0f }; ///< 휠 눈금. 양수가 위
     };
 
     /** @brief 인자가 없는 에디터 단계의 스키마입니다. */

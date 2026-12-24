@@ -74,7 +74,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 1 )
-        uint32 _timeoutFrames{ 1800 };
+        optional<uint32> _timeoutFrames{}; ///< 비우면 `kDefaultPlaybackTimeoutFrames`
     };
 
     /** @brief `ExpectReplayHashes` 의 인자입니다. */
@@ -93,6 +93,8 @@ namespace sw
     {
         struct ReplayAutomationStepsInternal
         {
+            static constexpr uint32 kDefaultPlaybackTimeoutFrames = 1800;
+
             static bool runNothing( IAutomationStepContext& /*context*/, const AutomationStep& /*step*/ )
             {
                 return true; // 일은 붙잡기 함수가 했다
@@ -175,8 +177,9 @@ namespace sw
                 ReplaySubsystem* const pReplay = findReplay( context, step );
                 if ( pReplay == nullptr )
                     return AutomationStepHold::Run;
-                const bool               bReady = pReplay->isPlaying() == false;
-                const AutomationStepHold hold   = context.holdUntilReady( step, input, bReady, readHeldProperties<ReplayFinishedStepParams>( context, step )._timeoutFrames, "the replay to play to its end" );
+                const bool               bReady        = pReplay->isPlaying() == false;
+                const uint32             timeoutFrames = readHeldProperties<ReplayFinishedStepParams>( context, step )._timeoutFrames.value_or( kDefaultPlaybackTimeoutFrames );
+                const AutomationStepHold hold          = context.holdUntilReady( step, input, bReady, timeoutFrames, "the replay to play to its end" );
                 if ( hold == AutomationStepHold::Skip )
                     pReplay->stopPlayback();
                 if ( hold != AutomationStepHold::Run )
@@ -237,15 +240,15 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( replayStartRecording, "ReplayStartRecording", &ReplayAutomationStepsInternal::runStartRecording, &AutomationStep::validateProperties<ReplayStartRecordingStepParams>,
+    SW_AUTOMATION_STEP( replayStartRecording, "ReplayStartRecording", &ReplayAutomationStepsInternal::runStartRecording, AutomationStepSchema::of<ReplayStartRecordingStepParams>(),
                         AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( replayStopRecording, "ReplayStopRecording", &ReplayAutomationStepsInternal::runStopRecording, &AutomationStep::validateProperties<ReplayStopRecordingStepParams>,
+    SW_AUTOMATION_STEP( replayStopRecording, "ReplayStopRecording", &ReplayAutomationStepsInternal::runStopRecording, AutomationStepSchema::of<ReplayStopRecordingStepParams>(),
                         AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( replayStartPlayback, "ReplayStartPlayback", &ReplayAutomationStepsInternal::runStartPlayback, &AutomationStep::validateProperties<ReplayStartPlaybackStepParams>,
+    SW_AUTOMATION_STEP( replayStartPlayback, "ReplayStartPlayback", &ReplayAutomationStepsInternal::runStartPlayback, AutomationStepSchema::of<ReplayStartPlaybackStepParams>(),
                         AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( replayExpectFinished, "ExpectReplayFinished", &ReplayAutomationStepsInternal::runNothing, &AutomationStep::validateProperties<ReplayFinishedStepParams>,
-                        AutomationStepDesc{}.withHold( &ReplayAutomationStepsInternal::holdUntilPlaybackEnds ), Simulation );
-    SW_AUTOMATION_STEP( replayExpectHashes, "ExpectReplayHashes", &ReplayAutomationStepsInternal::runExpectHashes, &AutomationStep::validateProperties<ReplayHashesStepParams>,
+    SW_AUTOMATION_STEP( replayExpectFinished, "ExpectReplayFinished", &ReplayAutomationStepsInternal::runNothing, AutomationStepSchema::of<ReplayFinishedStepParams>(),
+                        AutomationStepDesc{}.withHold( &ReplayAutomationStepsInternal::holdUntilPlaybackEnds ).withDeclaredWait( &readDeclaredFrameWait<ReplayFinishedStepParams> ), Simulation );
+    SW_AUTOMATION_STEP( replayExpectHashes, "ExpectReplayHashes", &ReplayAutomationStepsInternal::runExpectHashes, AutomationStepSchema::of<ReplayHashesStepParams>(),
                         AutomationStepDesc{}, Simulation );
 } // namespace sw
 

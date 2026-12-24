@@ -8,12 +8,12 @@
 #include "pch.h"
 
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 
+#include "Editor/Automation/EditorScenarioStepValidation.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 
 namespace sw::editor
@@ -22,28 +22,6 @@ namespace sw::editor
     {
         struct EditorWheelStepInternal
         {
-            [[nodiscard]] static expected<float64> parseNotches( const AutomationStep& step )
-            {
-                const expected<const string*> value = step.requireAttribute( "dy" );
-                if ( value.has_value() == false )
-                    return unexpected( value.error() );
-                float64 notches = 0.0;
-                if ( StringUtil::parseDouble( string_view{ **value }, notches ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "dy must be a number", **value } );
-                return notches;
-            }
-
-            static expected<void> validate( const AutomationStep& step )
-            {
-                const expected<void> allowed = step.validateAllowedAttributes( { "dy" } );
-                if ( allowed.has_value() == false )
-                    return allowed;
-                const expected<float64> notches = parseNotches( step );
-                if ( notches.has_value() == false )
-                    return unexpected( notches.error() );
-                return {};
-            }
-
             /** @brief 입력 큐가 에디터 범위에 있으므로 에디터가 없는 실행은 오류로 멈춘다. */
             [[nodiscard]] static expected<void> prepare( IAutomationStepContext& /*runner*/, const AutomationStep& /*step*/ )
             {
@@ -54,17 +32,11 @@ namespace sw::editor
 
             static bool run( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                const expected<float64> notches = parseNotches( step );
-                if ( notches.has_value() == false )
-                {
-                    runner.recordFailure( step, toString( notches.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
-                    return true;
-                }
-                EditorAutomationInput::scrollMouseWheel( static_cast<float32>( *notches ) );
+                EditorAutomationInput::scrollMouseWheel( step.readValidatedProperties<EditorWheelParams>()._dy );
                 return true;
             }
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( editorWheel, "EditorWheel", &EditorWheelStepInternal::run, &EditorWheelStepInternal::validate, AutomationStepDesc{}.withPrepare( &EditorWheelStepInternal::prepare ), Render );
+    SW_AUTOMATION_STEP( editorWheel, "EditorWheel", &EditorWheelStepInternal::run, AutomationStepSchema::of<EditorWheelParams>(), AutomationStepDesc{}.withPrepare( &EditorWheelStepInternal::prepare ), Render );
 } // namespace sw::editor

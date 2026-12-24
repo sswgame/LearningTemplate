@@ -114,9 +114,10 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, RebuildModuleNeedsAName )
                                      "test.scenario.xml" )
                          .has_value() );
     SW_REQUIRE_TRUE( scenario.getSteps().size() >= 3u );
-    SW_EXPECT_FALSE( AutomationStep::validateProperties<AutomationRebuildModuleParams>( scenario.getSteps()[0] ).has_value() );
-    SW_EXPECT_TRUE( AutomationStep::validateProperties<AutomationRebuildModuleParams>( scenario.getSteps()[1] ).has_value() );
-    SW_EXPECT_TRUE( AutomationStep::validateProperties<AutomationRebuildModuleParams>( scenario.getSteps()[2] ).has_value() );
+    const AutomationStepSchema schema = AutomationStepSchema::of<AutomationRebuildModuleParams>();
+    SW_EXPECT_FALSE( schema.validate( scenario.getSteps()[0] ).has_value() );
+    SW_EXPECT_TRUE( schema.validate( scenario.getSteps()[1] ).has_value() );
+    SW_EXPECT_TRUE( schema.validate( scenario.getSteps()[2] ).has_value() );
 }
 
 SW_TEST_FILE_END()

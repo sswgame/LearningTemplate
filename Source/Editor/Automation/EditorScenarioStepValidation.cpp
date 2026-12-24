@@ -95,7 +95,7 @@ namespace sw::editor
         if ( read.has_value() == false )
             return unexpected( read.error() );
         const EditorDragParams& params    = *read;
-        const bool              bHasDelta = step.findAttribute( "dx" ) != nullptr || step.findAttribute( "dy" ) != nullptr;
+        const bool              bHasDelta = params._dx.has_value() || params._dy.has_value();
         if ( params._toMark.empty() == false && bHasDelta )
             return unexpected( Error{ ErrorKind::InvalidArgument, "give either toMark or dx/dy, not both" } );
         return Internal::validateAnchor( params._anchor ).and_then( [&]()

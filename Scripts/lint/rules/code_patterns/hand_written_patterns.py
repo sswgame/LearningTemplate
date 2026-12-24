@@ -10,7 +10,7 @@ Scripts/lint/rules/code_patterns/hand_written_patterns.py
    형식으로 못 막는 까닭: switch 의 case 가 돌려주는 글의 내용이다.
 2. 첫 컴포넌트 손 찾기: `if ( pFound == nullptr ) pFound = …` 람다. `AutomationComponentWatch::findFirst` 가 맡는다.
    형식으로 못 막는 까닭: `forEachComponentOfType` 은 모든 순회가 쓰는 공개 함수이고, 걸리는 것은 람다 본문의 모양이다.
-3. 스키마만 읽는 한 줄 검사 함수: `AutomationStep::validateProperties<TParams>` 가 맡는다.
+3. 스키마만 읽는 한 줄 검사 함수: `AutomationStepSchema::of<TParams>()` 가 맡는다.
    형식으로 못 막는 까닭: `readProperties` 는 실행 함수도 쓰는 공개 함수이고, 걸리는 것은 "그것만 하는 함수" 라는 본문 모양이다.
 4. 저장 글 칸 · 부모 차이 손 저장: `string _savedText` 는 `EditorDocumentState`, `DataInheritance::makeDelta` 는 `AssetComposer::saveDelta` 가 맡는다.
    형식으로 못 막는 까닭: 칸 이름이고, `makeDelta` 의 정당한 사용처(카탈로그 · 머티리얼 · 오디오 · 에디터 임포트)가 엔진과 에디터 층에 걸쳐 friend 로 묶으면 엔진이 에디터를 안다.
@@ -248,7 +248,7 @@ def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     if FIRST_COMPONENT_PATTERN.search(code):
         list_violation.append(("firstComponent", path, "첫 컴포넌트 손 찾기 — AutomationComponentWatch::findFirst"))
     if ONE_LINE_VALIDATOR_PATTERN.search(code):
-        list_violation.append(("oneLineValidator", path, "스키마만 읽는 한 줄 검사 함수 — AutomationStep::validateProperties<TParams>"))
+        list_violation.append(("oneLineValidator", path, "스키마만 읽는 한 줄 검사 함수 — AutomationStepSchema::of<TParams>()"))
     if SAVED_TEXT_PATTERN.search(code):
         list_violation.append(("savedText", path, "저장 글 칸 — EditorDocumentState"))
     if MAKE_DELTA_PATTERN.search(code):
