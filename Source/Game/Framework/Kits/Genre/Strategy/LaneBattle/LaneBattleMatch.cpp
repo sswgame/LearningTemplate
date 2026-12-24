@@ -31,6 +31,7 @@ namespace sw
             static constexpr float32  kSpawnHealRate     = 0.15f; ///< 초마다 최대 체력의 비율
             static constexpr float32  kArriveDistance    = 0.01f;
             static constexpr float32  kAimMinLength      = 0.001f;
+            static constexpr float32  kClampInside       = 0.999f; ///< 당긴 지점이 반올림으로 사거리를 넘지 않게 두는 안쪽 비율
             static constexpr float32  kCampRespawn       = 30.0f;
             static constexpr float32  kBotLowHealth      = 0.3f;
             static constexpr float32  kBotDangerRange    = 10.0f;
@@ -72,6 +73,7 @@ namespace sw
         draft._seatsPerTeam = rules._teamSize;
         draft._turnDuration = Duration::fromSeconds( rules._draftTime );
         draft._bBlind       = rules._bBlind != 0;
+        draft._swapDuration = Duration::fromSeconds( rules._swapTime );
         if ( draft._bBlind == false && draft.parseTurns( string_view( rules._draft.c_str(), rules._draft.size() ) ) == false )
             return false;
         vector<hashed_string> listPool;
@@ -239,6 +241,29 @@ namespace sw
         return _pCatalog->getAbilities().find( *arrSkill[slot] );
     }
 
+    LaneAreaFootprint LaneBattleMatch::makeFootprint( const LaneAbilityDef& ability, const float2& origin, const float2& point )
+    {
+        LaneAreaFootprint footprint;
+        const bool        bAtPoint = ability._aim == LaneAimKind::Point;
+        footprint._center          = bAtPoint ? point : origin;
+        const float32 length       = Internal::computeDistance( origin, point );
+        if ( length > Internal::kAimMinLength && bAtPoint == false )
+            footprint._forward = float2{ ( point._x - origin._x ) / length, ( point._y - origin._y ) / length };
+        footprint._shape._kind   = ability._shape;
+        footprint._shape._radius = ability._shape == AreaShapeKind::Line ? ability._range : ability._radius;
+        footprint._shape._width  = ability._width;
+        return footprint;
+    }
+
+    float2 LaneBattleMatch::clampCastPoint( const LaneAbilityDef& ability, const float2& origin, const float2& point )
+    {
+        const float32 length = Internal::computeDistance( origin, point );
+        if ( ability._aim != LaneAimKind::Point || length <= ability._range )
+            return point;
+        const float32 ratio = ability._range * Internal::kClampInside / length;
+        return float2{ origin._x + ( point._x - origin._x ) * ratio, origin._y + ( point._y - origin._y ) * ratio };
+    }
+
     int32 LaneBattleMatch::computePrice( int32 champion, const hashed_string& item ) const
     {
         const LaneItemDef* pItem     = _pCatalog->getItems().find( item );
@@ -280,7 +305,11 @@ namespace sw
         {
             if ( command._kind == LaneCommandKind::DraftSwap )
                 return _draft.swapSeats( champion._team, command._slot, command._value );
-            return command._kind == LaneCommandKind::Draft && _draft.submit( champion._team, command._id ) == DraftResult::Ok;
+            // 차례는 팀 안 한 자리의 것이다. 블라인드(차례 없음)는 누구나 고른다.
+            const int32 seat     = command._champion % _pCatalog->getRules()._teamSize;
+            const bool  bMySeat  = _draft.findTurn() == nullptr || _draft.findTurnSeat() == seat;
+            const bool  bAllowed = command._kind == LaneCommandKind::Draft && bMySeat;
+            return bAllowed && _draft.submit( champion._team, command._id ) == DraftResult::Ok;
         }
 
         LaneUnit&  unit    = _listUnit[static_cast<size_t>( champion._unit )];
@@ -393,7 +422,6 @@ namespace sw
         const float32 amount = pAbility->_amount + pAbility->_amountPerRank * static_cast<float32>( bSkill ? champion._rank[slot] - 1 : 0 );
         const int32   self   = champion._unit;
         const float2  origin = _listUnit[static_cast<size_t>( self )]._position;
-        const float2  offset{ command._point._x - origin._x, command._point._y - origin._y };
         const float32 length = Internal::computeDistance( origin, command._point );
 
         if ( pAbility->_aim == LaneAimKind::Unit )
@@ -432,25 +460,18 @@ namespace sw
             }
             else
             {
-                // 범위 판정은 바닥 범위 표시와 같은 모양(`AreaShape`, 앞 +Z)이다.
-                const bool   bAtPoint = pAbility->_aim == LaneAimKind::Point;
-                const float2 center   = bAtPoint ? command._point : origin;
-                float2       forward{ 0.0f, 1.0f };
-                if ( length > Internal::kAimMinLength && bAtPoint == false )
-                    forward = float2{ offset._x / length, offset._y / length };
-                AreaShape shape;
-                shape._kind       = pAbility->_shape;
-                shape._radius     = pAbility->_shape == AreaShapeKind::Line ? pAbility->_range : pAbility->_radius;
-                shape._width      = pAbility->_width;
-                const int32 count = static_cast<int32>( _listUnit.size() );
+                // 범위 판정은 바닥 범위 표시와 같은 모양(`makeFootprint`, 앞 +Z)이다.
+                const LaneAreaFootprint footprint = makeFootprint( *pAbility, origin, command._point );
+                const float2            forward   = footprint._forward;
+                const int32             count     = static_cast<int32>( _listUnit.size() );
                 for ( int32 target = 0; target < count; ++target )
                 {
                     if ( canDamage( champion._team, target ) == false )
                         continue;
                     const float2  position = _listUnit[static_cast<size_t>( target )]._position;
-                    const float32 dx       = position._x - center._x;
-                    const float32 dy       = position._y - center._y;
-                    if ( shape.contains( dx * forward._y - dy * forward._x, dx * forward._x + dy * forward._y ) )
+                    const float32 dx       = position._x - footprint._center._x;
+                    const float32 dy       = position._y - footprint._center._y;
+                    if ( footprint._shape.contains( dx * forward._y - dy * forward._x, dx * forward._x + dy * forward._y ) )
                         damage( target, amount, self );
                 }
             }
@@ -958,13 +979,16 @@ namespace sw
     void LaneBattleMatch::stepDraft()
     {
         // 봇 차례는 1 초 기다린 뒤 고른다. 블라인드는 봇이 매초 한 자리씩 채운다.
-        if ( _stepCount % static_cast<uint32>( 1.0f / kStep ) == 0 )
+        if ( _stepCount % static_cast<uint32>( 1.0f / kStep ) == 0 && _draft.isPicked() == false )
         {
-            const DraftTurn* pTurn = _draft.findTurn();
-            for ( const LaneChampion& champion : _listChampion )
+            const DraftTurn* pTurn    = _draft.findTurn();
+            const int32      turnSeat = _draft.findTurnSeat();
+            const int32      teamSize = _pCatalog->getRules()._teamSize;
+            for ( int32 index = 0; index < static_cast<int32>( _listChampion.size() ); ++index )
             {
-                const bool bOtherTeam = pTurn != nullptr && champion._team != pTurn->_team;
-                if ( champion._bBot == false || bOtherTeam )
+                const LaneChampion& champion   = _listChampion[static_cast<size_t>( index )];
+                const bool          bOtherSeat = pTurn != nullptr && ( champion._team != pTurn->_team || index % teamSize != turnSeat );
+                if ( champion._bBot == false || bOtherSeat )
                     continue;
                 const vector<LaneChampionDef>& listDef = _pCatalog->getChampions().getAll();
                 const int32                    count   = static_cast<int32>( listDef.size() );

@@ -9257,6 +9257,7 @@
     "SkillMacroSink": "GameMacroSink — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
     "openMacroEditor": "openGameMacroEditor — 게임의 스킬·아이템 매크로임이 이름에 드러나게(C++ 매크로 SW_* 와 구분)",
     "RTSVisibility": "FogVisibility — 안개는 RTS 와 MOBA 가 함께 쓴다",
+    "findCursorPoint": "tryFindCursorPoint — bool 과 출력 인자로 답하는 조회는 try* 로 시작한다(naming-contracts)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

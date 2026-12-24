@@ -49,6 +49,33 @@ SW_TEST_CASE( DraftStateTest, TimeoutIsDeterministic )
     SW_EXPECT_FALSE( first.findPick( 0, 0, 0 ) == first.findPick( 1, 1, 0 ) );
 }
 
+/** @brief [DraftStateTest] 차례의 자리는 팀 안에서 돌아가고, 고르기 뒤 바꾸기 시간이 지나야 끝난다 */
+SW_TEST_CASE( DraftStateTest, TurnSeatsAndSwapTime )
+{
+    sw::DraftRules rules;
+    rules._seatsPerTeam = 2;
+    rules._swapDuration = Duration::fromSeconds( 2 );
+    SW_EXPECT_TRUE( rules.parseTurns( "b0 b1 p0 p1 p1 p0" ) );
+    const sw::vector<sw::hashed_string> listPool{ "a", "b", "c", "d", "e", "f" };
+    sw::DraftState                      draft;
+    SW_EXPECT_TRUE( draft.start( rules, listPool, 1 ) );
+    const int32 arrSeat[] = { 0, 0, 0, 0, 1, 1 };
+    const int32 arrTeam[] = { 0, 1, 0, 1, 1, 0 };
+    for ( int32 turn = 0; turn < 6; ++turn )
+    {
+        SW_EXPECT_EQUAL( arrSeat[turn], draft.findTurnSeat() );
+        SW_EXPECT_TRUE( draft.submit( arrTeam[turn], listPool[static_cast<size_t>( turn )] ) == sw::DraftResult::Ok );
+    }
+    SW_EXPECT_EQUAL( sw::DraftState::kNoSeat, draft.findTurnSeat() );
+    SW_EXPECT_TRUE( draft.isPicked() );
+    SW_EXPECT_FALSE( draft.isFinished() );
+    SW_EXPECT_TRUE( draft.swapSeats( 0, 0, 1 ) );
+    draft.update( 1.0f );
+    SW_EXPECT_FALSE( draft.isFinished() );
+    draft.update( 1.0f );
+    SW_EXPECT_TRUE( draft.isFinished() );
+}
+
 /** @brief [DraftStateTest] 블라인드는 상대의 선택을 끝날 때까지 숨기고 상대와 겹쳐도 된다 */
 SW_TEST_CASE( DraftStateTest, BlindHidesOpponent )
 {

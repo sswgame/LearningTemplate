@@ -135,6 +135,23 @@ SW_TEST_CASE( LaneBattleTest, ShutdownPaysBounty )
     SW_EXPECT_EQUAL( 0, match.getChampions()[0]._streak );
 }
 
+/** @brief [LaneBattleTest] 지점 겨눔은 사거리 안으로 자르고, 직선 범위는 겨눈 방향으로 놓는다(미리보기와 판이 같은 모양을 쓴다) */
+SW_TEST_CASE( LaneBattleTest, CastPointAndFootprint )
+{
+    sw::LaneBattleCatalog catalog;
+    SW_EXPECT_TRUE( loadSmallCatalog( catalog ) );
+    const sw::LaneAbilityDef* const pBlink = catalog.getAbilities().find( "blink" );
+    const sw::LaneAbilityDef* const pBolt  = catalog.getAbilities().find( "bolt" );
+    SW_REQUIRE_NOT_NULL( pBlink );
+    SW_REQUIRE_NOT_NULL( pBolt );
+
+    const sw::float2 point = sw::LaneBattleMatch::clampCastPoint( *pBlink, sw::float2{ 30.0f, 4.0f }, sw::float2{ 30.0f, 60.0f } );
+    SW_EXPECT_TRUE( 9.9f < point._y && point._y <= 10.0f );
+
+    const sw::LaneAreaFootprint footprint = sw::LaneBattleMatch::makeFootprint( *pBolt, sw::float2{ 30.0f, 4.0f }, sw::float2{ 50.0f, 4.0f } );
+    SW_EXPECT_TRUE( footprint._forward._x > 0.99f );
+}
+
 /** @brief [LaneBattleTest] 수풀 · 안개 밖의 적 본진 쪽 챔피언은 보이지 않는다 */
 SW_TEST_CASE( LaneBattleTest, FogHidesDistantEnemies )
 {

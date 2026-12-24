@@ -1,14 +1,22 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
+#include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Strategy/LaneBattle/Component/LaneBattleGameModeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/AreaIndicatorComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -17,11 +25,12 @@ namespace sw
 {
     /**
      * @class LaneBattleViewComponent
-     * @brief 공격로 대전의 클라이언트 몫 — 입력 맵 액션을 플레이어 명령으로 바꾸고, 씬의 표지 오브젝트를 챔피언 · 건물 · 그 밖의 유닛 자리에 놓습니다.
-     * @details 겨눔은 가장 가까운 보이는 적이다(지점 · 방향 · 대상 모두). 밴픽은 Q 를 누를 때마다 남은 첫 챔피언을 고르거나 금지한다.
-     *          shortcut: 마우스 지점 겨눔 · 상점 화면 · HUD 는 없다. 조작이 늘 때 벨모라 전투 뷰처럼 커서 지점과 HUD 뷰모델을 붙인다.
+     * @brief 공격로 대전의 클라이언트 몫 — 입력 맵 액션을 플레이어 명령으로 바꾸고, 씬의 표지 오브젝트를 챔피언 · 건물 · 그 밖의 유닛 자리에 놓고, 겨눔 범위와 HUD 를 보입니다.
+     * @details 겨눔은 마우스가 가리키는 땅이다(카메라가 없으면 가장 가까운 보이는 적). 대상 겨눔은 그 지점에서 가장 가까운 보이는 적이다.
+     *          어빌리티 키를 누르고 있으면 범위를 보이고 떼면 쓴다(LoL 의 표시 뒤 빠른 시전). 밴픽에서는 Q 가 남은 첫 챔피언을 금지하거나 고르고, W 가 내 자리와 다음 자리를 바꾼다.
+     *          shortcut: 게임패드 겨눔은 없다(마우스 자리를 읽는다). 패드 조작을 다듬을 때 오른쪽 스틱 겨눔을 더한다.
      */
-    REFLECT( Category = "LaneBattle", DisplayName = "Lane Battle View", Tooltip = "Client side of a lane battle: sends input commands to the Lane Battle Game Mode on the same object and places marker objects on the units" )
+    REFLECT( Category = "LaneBattle", DisplayName = "Lane Battle View", Tooltip = "Client side of a lane battle: aims and sends input commands to the Lane Battle Game Mode, places unit markers, draws the range preview and the HUD" )
     class LaneBattleViewComponent : public GameModeViewComponent
     {
     public:
@@ -32,9 +41,29 @@ namespace sw
         explicit LaneBattleViewComponent( GameObject& owner );
         ~LaneBattleViewComponent() override = default;
 
+        FUNCTION( Watch = "LaneBattle.AimSlot", Tooltip = "Cast slot held for the range preview, -1 while none is held" )
+        int32 getAimSlot() const { return _aimSlot; }
+        FUNCTION( Watch = "LaneBattle.CursorAim", Tooltip = "1 while the aim comes from the pointer" )
+        int32 getCursorAim() const { return _bCursorAim; }
+        FUNCTION( Watch = "LaneBattle.Preview", Tooltip = "1 while the range preview is drawn on the preview object" )
+        int32 getPreviewShown() const { return _bPreviewShown; }
+        FUNCTION( Watch = "LaneBattle.HUD", Tooltip = "1 once the HUD lines are written" )
+        int32 getHUDShown() const { return _hudViewModel != nullptr ? 1 : 0; }
+
+    protected:
+        void destroyViews( GameObjectManager& manager ) override;
+
     private:
         void updateView( GameObjectManager& manager, LaneBattleGameModeComponent& director );
-        void submitInput( const GameModeInput& input, LaneBattleGameModeComponent& director ) const;
+        void submitInput( const GameModeInput& input, LaneBattleGameModeComponent& director );
+        void submitDraftInput( const GameModeInput& input, LaneBattleGameModeComponent& director ) const;
+        void placeMarkers( GameObjectManager& manager, const LaneBattleMatch& match, int32 team );
+        void placePreview( GameObjectManager& manager, const LaneBattleMatch& match, int32 player );
+        void updateHUD( const LaneBattleMatch& match, int32 player );
+
+        static bool submitCommand( LaneBattleGameModeComponent& director, LaneCommandKind kind, int32 slot, int32 value, const float2& point, const hashed_string& id );
+        /** @brief @p point 에 가장 가까운, @p team 이 보는 적입니다. @p origin 에서 겨눔 거리 밖은 보지 않습니다. */
+        static int32 findAimTarget( const LaneBattleMatch& match, int32 team, const float2& origin, const float2& point );
 
     private:
         static constexpr float32 kHiddenHeight   = -10.0f; ///< 남는 표지를 두는 바닥 아래 높이
@@ -48,7 +77,10 @@ namespace sw
         static constexpr float32 kHiddenSize     = 0.1f;
         static constexpr float32 kMoveLead       = 3.0f;  ///< 이동 입력 방향 앞에 목적지를 둘 거리(m)
         static constexpr float32 kAimRange       = 20.0f; ///< 이 안의 보이는 적을 겨눈다(m)
-        static constexpr float32 kAimForward     = 4.0f;  ///< 적이 없을 때 겨누는 앞쪽 거리(m)
+        static constexpr float32 kAimForward     = 4.0f;  ///< 겨눌 것이 없을 때 겨누는 앞쪽 거리(m)
+        static constexpr float32 kPreviewHeight  = 0.05f;
+        static constexpr float32 kPreviewPoint   = 1.0f; ///< 피해 범위가 없는 지점 · 자기 어빌리티의 표시 반지름(m)
+        static constexpr int32   kNoSlot         = -1;
 
         PROPERTY( Category = "Input", DisplayName = "Move Action" )
         hashed_string _moveAction{ CommonInputActions::kMove };
@@ -72,6 +104,21 @@ namespace sw
         vector<GameObjectHandle> _listChampionMarker{};
         PROPERTY( Category = "Scene", DisplayName = "Unit Markers", Tooltip = "Objects shown as the other living units; units beyond the count are not shown" )
         vector<GameObjectHandle> _listUnitMarker{};
+        PROPERTY( Category = "Scene", DisplayName = "Camera", Tooltip = "Fixed camera the pointer aim is read through" )
+        GameObjectHandle _cameraObject{};
+        PROPERTY( Category = "Scene", DisplayName = "Range Preview", Tooltip = "Object with an Area Indicator that shows the range of the held ability" )
+        GameObjectHandle _previewObject{};
+
+        PROPERTY( Transient )
+        unique_ptr<RunHUDViewModel> _hudViewModel{}; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
+        PROPERTY( Transient )
+        float2 _aimPoint{}; ///< 마지막 입력의 겨눔 지점(판 좌표)
+        PROPERTY( Transient )
+        int32 _aimSlot{ kNoSlot };
+        PROPERTY( Transient )
+        int32 _bCursorAim{ 0 };
+        PROPERTY( Transient )
+        int32 _bPreviewShown{ 0 };
     };
 
     LaneBattleViewComponent::LaneBattleViewComponent( GameObject& owner )
@@ -79,25 +126,43 @@ namespace sw
     {
     }
 
+    void LaneBattleViewComponent::destroyViews( GameObjectManager& /*manager*/ )
+    {
+        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
+    }
+
     void LaneBattleViewComponent::updateView( GameObjectManager& manager, LaneBattleGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        const LaneBattleMatch& match    = director.getMatch();
-        size_t                 champion = 0;
+        const LaneBattleMatch& match = director.getMatch();
+        if ( match.getCatalog() == nullptr || match.getChampions().empty() )
+            return;
+        const int32 player = director.getLocalPlayer();
+        placeMarkers( manager, match, match.getChampions()[static_cast<size_t>( player )]._team );
+        placePreview( manager, match, player );
+        updateHUD( match, player );
+    }
+
+    void LaneBattleViewComponent::placeMarkers( GameObjectManager& manager, const LaneBattleMatch& match, int32 team )
+    {
+        size_t champion = 0;
         for ( const LaneChampion& entry : match.getChampions() )
         {
             if ( champion >= _listChampionMarker.size() || entry._unit == kNoLaneIndex )
                 break;
             const LaneUnit& unit   = match.getUnits()[static_cast<size_t>( entry._unit )];
-            const float32   height = unit.isAlive() ? kChampionHeight : kHiddenHeight;
+            const bool      bShown = unit.isAlive() && match.isVisible( team, entry._unit );
+            const float32   height = bShown ? kChampionHeight : kHiddenHeight;
             placeRoot( manager, _listChampionMarker[champion++], AbsolutePosition::fromGround( unit._position, height ), float3( kChampionWidth, kChampionTall, kChampionWidth ) );
         }
         size_t marker = 0;
-        for ( const LaneUnit& unit : match.getUnits() )
+        for ( int32 index = 0; index < static_cast<int32>( match.getUnits().size() ); ++index )
         {
             if ( marker >= _listUnitMarker.size() )
                 break;
-            if ( unit.isAlive() == false || unit._kind == LaneUnitKind::Champion )
+            const LaneUnit& unit   = match.getUnits()[static_cast<size_t>( index )];
+            const bool      bOther = unit.isAlive() && unit._kind != LaneUnitKind::Champion;
+            if ( bOther == false || match.isVisible( team, index ) == false )
                 continue;
             const bool    bBuilding = unit._kind == LaneUnitKind::Turret || unit._kind == LaneUnitKind::Nexus;
             const float32 height    = bBuilding ? kBuildingTall : kUnitTall;
@@ -110,78 +175,240 @@ namespace sw
         }
     }
 
-    void LaneBattleViewComponent::submitInput( const GameModeInput& input, LaneBattleGameModeComponent& director ) const
+    void LaneBattleViewComponent::placePreview( GameObjectManager& manager, const LaneBattleMatch& match, int32 player )
     {
-        const LaneBattleMatch&   match    = director.getMatch();
-        const LaneBattleCatalog* pCatalog = match.getCatalog();
-        if ( pCatalog == nullptr )
+        _bPreviewShown                           = 0;
+        GameObject* const             pObject    = _previewObject.isValid() ? manager.resolveGameObject( _previewObject ) : nullptr;
+        AreaIndicatorComponent* const pIndicator = pObject != nullptr ? pObject->getComponent<AreaIndicatorComponent>() : nullptr;
+        if ( pIndicator == nullptr )
             return;
-        // 판이 거절하는 명령(쿨다운 · 차례 아님 · 돈 부족)은 false 다. 차례로 내 보는 자리는 첫 성공에서 멈춘다.
-        const auto send = [&director]( LaneCommandKind kind, int32 slot, int32 value, const float2& point, const hashed_string& id )
+        const bool                  bPreview = match.getPhase() == LanePhase::Battle && _aimSlot != kNoSlot;
+        const LaneAbilityDef* const pAbility = bPreview ? match.findAbility( player, _aimSlot ) : nullptr;
+        const int32                 self     = match.getChampions()[static_cast<size_t>( player )]._unit;
+        if ( pAbility == nullptr || match.getUnits()[static_cast<size_t>( self )].isAlive() == false )
         {
-            LaneCommand command;
-            command._kind  = kind;
-            command._slot  = slot;
-            command._value = value;
-            command._point = point;
-            command._id    = id;
-            return director.submitPlayerCommand( command );
-        };
-        if ( match.getPhase() == LanePhase::Draft )
-        {
-            if ( input.wasActionTriggered( _qAction ) )
-            {
-                for ( const LaneChampionDef& choice : pCatalog->getChampions().getAll() )
-                {
-                    if ( send( LaneCommandKind::Draft, 0, 0, float2{}, choice._id ) )
-                        break;
-                }
-            }
+            pIndicator->hidePreview( manager );
             return;
         }
-        const LaneChampion& champion = match.getChampions()[LaneBattleGameModeComponent::kPlayer];
+        const float2      origin    = match.getUnits()[static_cast<size_t>( self )]._position;
+        const float2      point     = LaneBattleMatch::clampCastPoint( *pAbility, origin, _aimPoint );
+        LaneAreaFootprint footprint = LaneBattleMatch::makeFootprint( *pAbility, origin, point );
+        // 대상 겨눔은 사거리를, 피해 범위가 없는 것(이동 · 회복 · 와드)은 닿는 자리를 보인다.
+        const bool bUnitAim = pAbility->_aim == LaneAimKind::Unit;
+        if ( bUnitAim || pAbility->_effect != LaneAbilityEffect::Damage )
+        {
+            footprint._center        = pAbility->_aim == LaneAimKind::Point ? point : origin;
+            footprint._shape         = AreaShape{};
+            footprint._shape._radius = bUnitAim ? pAbility->_range : kPreviewPoint;
+        }
+        placeRoot( manager, _previewObject, AbsolutePosition::fromGround( footprint._center, kPreviewHeight ), float3( 1.0f, 1.0f, 1.0f ) );
+        SceneComponent* const pRoot = pObject->getPrimarySceneComponent();
+        if ( pRoot != nullptr )
+            pRoot->setLocalRotation( float3( 0.0f, MathUtil::atan2( footprint._forward._x, footprint._forward._y ), 0.0f ) );
+        pIndicator->showPreview( manager, footprint._shape );
+        _bPreviewShown = 1;
+    }
+
+    void LaneBattleViewComponent::updateHUD( const LaneBattleMatch& match, int32 player )
+    {
+        const LaneBattleCatalog&                 catalog  = *match.getCatalog();
+        const LaneChampion&                      champion = match.getChampions()[static_cast<size_t>( player )];
+        StringBuilder<constant::buffer::kMax512> status;
+        StringBuilder<constant::buffer::kMax512> choice;
+        StringBuilder<constant::buffer::kMax512> info;
+        if ( match.getPhase() == LanePhase::Draft )
+        {
+            const DraftState&      draft = match.getDraft();
+            const DraftTurn* const pTurn = draft.findTurn();
+            if ( draft.isPicked() )
+                status.appendFormat( "Swap seats (W) %#s", static_cast<int32>( draft.getRemainingSeconds() ) );
+            else if ( pTurn != nullptr )
+                status.appendFormat( "Team %# %# %#s (Q)", pTurn->_team, pTurn->_bBan ? "bans" : "picks", static_cast<int32>( draft.getRemainingSeconds() ) );
+            else
+                status.appendFormat( "Blind pick %#s (Q)", static_cast<int32>( draft.getRemainingSeconds() ) );
+            choice.append( "Bans:" );
+            for ( const hashed_string& ban : draft.getBans() )
+            {
+                choice.appendFormat( " %#", ban.c_str() );
+            }
+            for ( int32 team = 0; team < LaneBattleMatch::kTeamCount; ++team )
+            {
+                info.appendFormat( "  Team %#:", team );
+                for ( int32 seat = 0; seat < catalog.getRules()._teamSize; ++seat )
+                {
+                    const hashed_string pick = draft.findPick( champion._team, team, seat );
+                    info.appendFormat( " %#", pick.empty() ? "?" : pick.c_str() );
+                }
+            }
+        }
+        else
+        {
+            const LaneUnit& self = match.getUnits()[static_cast<size_t>( champion._unit )];
+            status.appendFormat( "Lv %#  HP %#/%#  Gold %#  K/D/A %#/%#/%#  Bag:", champion._level, static_cast<int32>( self._health ), static_cast<int32>( self._maxHealth ),
+                                 static_cast<int32>( champion._gold ), champion._kills, champion._deaths, champion._assists );
+            for ( const ItemStack& item : champion._items.getItems() )
+            {
+                status.appendFormat( " %#", item._itemID.c_str() );
+            }
+            const utf8* const arrKey[] = { "Q", "F", "E", "R", "G", "T" };
+            for ( int32 slot = 0; slot <= LaneBattleMatch::kCastWard; ++slot )
+            {
+                const LaneAbilityDef* const pAbility = match.findAbility( player, slot );
+                if ( pAbility == nullptr )
+                    continue;
+                choice.appendFormat( "%# %#", arrKey[slot], pAbility->_id.c_str() );
+                if ( slot < LaneChampion::kSkillSlots )
+                    choice.appendFormat( " r%#", champion._rank[slot] );
+                if ( champion._cooldown[slot] > Duration::zero() )
+                    choice.appendFormat( " (%#s)", static_cast<int32>( champion._cooldown[slot].toSecondsFloat32() ) + 1 );
+                choice.append( "  " );
+            }
+            // 상점: 아직 없는 첫 아이템과 지금 치를 값(가진 재료만큼 싸다).
+            for ( const LaneItemDef& item : catalog.getItems().getAll() )
+            {
+                if ( champion._items.hasItem( item._id ) )
+                    continue;
+                info.appendFormat( "V buy %# %#g", item._id.c_str(), match.computePrice( player, item._id ) );
+                break;
+            }
+            // 지도: 팀마다 남은 포탑과 본진 체력.
+            for ( int32 team = 0; team < LaneBattleMatch::kTeamCount; ++team )
+            {
+                int32 turretCount = 0;
+                int32 nexus       = 0;
+                for ( const LaneUnit& unit : match.getUnits() )
+                {
+                    if ( unit._team != team || unit.isAlive() == false )
+                        continue;
+                    turretCount += unit._kind == LaneUnitKind::Turret ? 1 : 0;
+                    nexus += unit._kind == LaneUnitKind::Nexus ? static_cast<int32>( unit._health ) : 0;
+                }
+                info.appendFormat( "  Team %#: turrets %# nexus %#", team, turretCount, nexus );
+            }
+        }
+        ensureHUDViewModel( _hudViewModel ).setLines( status.toString(), choice.toString(), info.toString() );
+    }
+
+    bool LaneBattleViewComponent::submitCommand( LaneBattleGameModeComponent& director, LaneCommandKind kind, int32 slot, int32 value, const float2& point, const hashed_string& id )
+    {
+        LaneCommand command;
+        command._kind  = kind;
+        command._slot  = slot;
+        command._value = value;
+        command._point = point;
+        command._id    = id;
+        return director.submitPlayerCommand( command );
+    }
+
+    void LaneBattleViewComponent::submitDraftInput( const GameModeInput& input, LaneBattleGameModeComponent& director ) const
+    {
+        const LaneBattleMatch& match = director.getMatch();
+        if ( input.wasActionTriggered( _qAction ) )
+        {
+            // 판이 거절하는 것(차례 아님 · 이미 고름)은 false 다. 남은 첫 성공에서 멈춘다.
+            for ( const LaneChampionDef& choice : match.getCatalog()->getChampions().getAll() )
+            {
+                if ( submitCommand( director, LaneCommandKind::Draft, 0, 0, float2{}, choice._id ) )
+                    break;
+            }
+        }
+        if ( input.wasActionTriggered( _wAction ) )
+        {
+            const int32 teamSize = match.getCatalog()->getRules()._teamSize;
+            const int32 seat     = director.getLocalPlayer() % teamSize;
+            (void)submitCommand( director, LaneCommandKind::DraftSwap, seat, ( seat + 1 ) % teamSize, float2{}, hashed_string{} );
+        }
+    }
+
+    int32 LaneBattleViewComponent::findAimTarget( const LaneBattleMatch& match, int32 team, const float2& origin, const float2& point )
+    {
+        int32   target = kNoLaneIndex;
+        float32 best   = MathUtil::kMaxFloat;
+        for ( int32 index = 0; index < static_cast<int32>( match.getUnits().size() ); ++index )
+        {
+            const LaneUnit& unit    = match.getUnits()[static_cast<size_t>( index )];
+            const float32   fromX   = unit._position._x - origin._x;
+            const float32   fromY   = unit._position._y - origin._y;
+            const bool      bReach  = fromX * fromX + fromY * fromY <= kAimRange * kAimRange;
+            const bool      bEnemy  = unit.isAlive() && unit._team != team;
+            const bool      bTarget = bEnemy && bReach;
+            if ( bTarget == false || match.isVisible( team, index ) == false )
+                continue;
+            const float32 dx       = unit._position._x - point._x;
+            const float32 dy       = unit._position._y - point._y;
+            const float32 distance = dx * dx + dy * dy;
+            if ( distance >= best )
+                continue;
+            target = index;
+            best   = distance;
+        }
+        return target;
+    }
+
+    void LaneBattleViewComponent::submitInput( const GameModeInput& input, LaneBattleGameModeComponent& director )
+    {
+        const LaneBattleMatch& match = director.getMatch();
+        if ( match.getCatalog() == nullptr )
+            return;
+        if ( match.getPhase() == LanePhase::Draft )
+        {
+            _aimSlot = kNoSlot;
+            submitDraftInput( input, director );
+            return;
+        }
+        const int32         player   = director.getLocalPlayer();
+        const LaneChampion& champion = match.getChampions()[static_cast<size_t>( player )];
         const LaneUnit&     self     = match.getUnits()[static_cast<size_t>( champion._unit )];
         const float2        move     = input.getVector2D( _moveAction );
         if ( move._x != 0.0f || move._y != 0.0f )
         {
             const float2 goal{ self._position._x + move._x * kMoveLead, self._position._y + move._y * kMoveLead };
-            (void)send( LaneCommandKind::Move, 0, 0, goal, hashed_string{} );
+            (void)submitCommand( director, LaneCommandKind::Move, 0, 0, goal, hashed_string{} );
         }
 
-        int32   target = kNoLaneIndex;
-        float32 best   = kAimRange * kAimRange;
-        for ( int32 index = 0; index < static_cast<int32>( match.getUnits().size() ); ++index )
+        GameObject* const            pCameraObject = _cameraObject.isValid() ? input.getManager().resolveGameObject( _cameraObject ) : nullptr;
+        const CameraComponent* const pCamera       = pCameraObject != nullptr ? pCameraObject->getComponent<CameraComponent>() : nullptr;
+        float3                       cursor{};
+        _bCursorAim  = pCamera != nullptr && input.tryFindCursorPoint( *pCamera, cursor ) ? 1 : 0;
+        int32 target = kNoLaneIndex;
+        if ( _bCursorAim != 0 )
         {
-            const LaneUnit& unit     = match.getUnits()[static_cast<size_t>( index )];
-            const float32   dx       = unit._position._x - self._position._x;
-            const float32   dy       = unit._position._y - self._position._y;
-            const float32   distance = dx * dx + dy * dy;
-            const bool      bEnemy   = unit.isAlive() && unit._team != champion._team;
-            const bool      bCloser  = bEnemy && distance <= best;
-            if ( bCloser == false || match.isVisible( champion._team, index ) == false )
-                continue;
-            target = index;
-            best   = distance;
+            _aimPoint = float2{ cursor._x, cursor._z }; // 판 좌표 x · y 가 씬의 x · z 다
+            target    = findAimTarget( match, champion._team, self._position, _aimPoint );
         }
-        const bool   bTarget = target != kNoLaneIndex;
-        const float2 aim     = bTarget ? match.getUnits()[static_cast<size_t>( target )]._position : float2{ self._position._x, self._position._y + kAimForward };
+        else
+        {
+            target    = findAimTarget( match, champion._team, self._position, self._position );
+            _aimPoint = target != kNoLaneIndex ? match.getUnits()[static_cast<size_t>( target )]._position : float2{ self._position._x, self._position._y + kAimForward };
+        }
 
         const hashed_string* const arrCast[] = { &_qAction, &_wAction, &_eAction, &_rAction, &_spellAction, &_wardAction };
+        int32                      held      = kNoSlot;
         for ( int32 slot = 0; slot <= LaneBattleMatch::kCastWard; ++slot )
         {
-            if ( input.wasActionTriggered( *arrCast[slot] ) == false )
-                continue;
-            if ( slot < LaneChampion::kSkillSlots )
-                (void)send( LaneCommandKind::LearnSkill, slot, 0, float2{}, hashed_string{} );
-            (void)send( LaneCommandKind::Cast, slot, target, aim, hashed_string{} );
+            if ( input.isActionDown( *arrCast[slot] ) && held == kNoSlot )
+                held = slot;
+        }
+        const int32 released = held == kNoSlot ? _aimSlot : kNoSlot;
+        _aimSlot             = held;
+        if ( released != kNoSlot )
+        {
+            if ( released < LaneChampion::kSkillSlots )
+                (void)submitCommand( director, LaneCommandKind::LearnSkill, released, 0, float2{}, hashed_string{} );
+            const LaneAbilityDef* const pAbility = match.findAbility( player, released );
+            if ( pAbility != nullptr )
+            {
+                const float2 point = LaneBattleMatch::clampCastPoint( *pAbility, self._position, _aimPoint );
+                (void)submitCommand( director, LaneCommandKind::Cast, released, target, point, hashed_string{} );
+            }
         }
         if ( input.wasActionTriggered( _recallAction ) )
-            (void)send( LaneCommandKind::Recall, 0, 0, float2{}, hashed_string{} );
+            (void)submitCommand( director, LaneCommandKind::Recall, 0, 0, float2{}, hashed_string{} );
         if ( input.wasActionTriggered( _buyAction ) )
         {
-            for ( const LaneItemDef& item : pCatalog->getItems().getAll() )
+            for ( const LaneItemDef& item : match.getCatalog()->getItems().getAll() )
             {
-                if ( send( LaneCommandKind::Buy, 0, 0, float2{}, item._id ) )
+                if ( submitCommand( director, LaneCommandKind::Buy, 0, 0, float2{}, item._id ) )
                     break;
             }
         }
