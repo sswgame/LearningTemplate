@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  복셀 월드의 몸 상태 표다. 시간 단위는 1 초. health · hunger 는 마인크래프트처럼 20 이 가득이다.
+  허기가 다 떨어지면 체력이 깎인다(Drift 가 저절로 차는 속도보다 커야 깎인다). 행동 id 는 먹을 수 있는 아이템 id 다.
+-->
+<NeedCatalog>
+	<Need id="health" max="20" rate="0.25" recoveryDelayUnits="8"/>
+	<Need id="hunger" max="20" rate="-0.05">
+		<Stage id="starving" from="0" to="0.01">
+			<Drift need="health" rate="-1"/>
+		</Stage>
+	</Need>
+
+	<Action id="apple">
+		<Change need="hunger" amount="4"/>
+	</Action>
+	<Action id="baked_apple">
+		<Change need="hunger" amount="8"/>
+	</Action>
+	<Action id="healing_potion">
+		<Change need="health" amount="10"/>
+	</Action>
+</NeedCatalog>

@@ -27,6 +27,7 @@ namespace sw
         struct VoxelGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "VOXL" };
+            static constexpr float32    kWakeHour = 6.0f; ///< 침대에서 일어나는 시각
         };
     } // namespace
 } // namespace sw
@@ -41,6 +42,9 @@ namespace sw
         , _fluidTimer{}
         , _signal{}
         , _signalTimer{}
+        , _pSpawnTable{}
+        , _mobs{}
+        , _cart{}
         , _autoPlay{}
         , _centerChunkX{ 0 }
         , _centerChunkZ{ 0 }
@@ -64,6 +68,13 @@ namespace sw
     {
         // 상주 갱신은 몸 자리만 본다
         updateResidency();
+        const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
+        if ( pState != nullptr && pState->isInitialized() )
+            _hourOfDay = pState->getClock().getHour();
+        const VoxelPlayerComponent* const pTarget = findOn<VoxelPlayerComponent>( _player );
+        if ( pTarget != nullptr && pTarget->isBodyPlaced() )
+            _mobs.update( _world, pTarget->getBody().getPosition(), pTarget->isCreative() == false, VoxelLight::computeSkyLevel( _hourOfDay ), frameTime.count() );
+        _cart.update( _world, _railIndex, pTarget != nullptr ? pTarget->getCartDrive() : float3{}, frameTime.count() );
         if ( _fluidTimer.updateRepeat( frameTime, _fluidStep, true ) )
             (void)_fluid.step( _world );
         if ( _signalTimer.updateRepeat( frameTime, _fluidStep, true ) )
@@ -124,6 +135,17 @@ namespace sw
         return true;
     }
 
+    bool VoxelGameModeComponent::sleepUntilMorning()
+    {
+        GameStateComponent* const pState    = GameStateComponent::findOnOwner( *this );
+        const bool                bHasClock = pState != nullptr && pState->isInitialized();
+        if ( bHasClock == false || isNight() == false )
+            return false;
+        pState->getClock().advanceToHour( VoxelGameModeComponentInternal::kWakeHour );
+        _hourOfDay = pState->getClock().getHour();
+        return true;
+    }
+
     AbsolutePosition VoxelGameModeComponent::findSpawnPosition() const
     {
         // 가운데에서 시작해 나선으로 찾은, 위가 공기인 첫 땅입니다(물 아래 땅은 위가 물이라 빠진다).
@@ -165,6 +187,8 @@ namespace sw
         io.value( _world );
         io.value( _fluid );
         io.value( _signal );
+        io.value( _mobs );
+        io.value( _cart );
         io.end();
     }
 
@@ -204,6 +228,14 @@ namespace sw
         }
         if ( resolveFluidBlocks() == false )
             return false;
+        const optional<VoxelBlockIndex> rail = _pCatalog->findBlockIndex( _railBlock.key() );
+        if ( rail.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "VoxelGameMode.RailBlockNotInCatalog", "[Voxel] rail block '%#' is not in the block catalog", _railBlock.c_str() );
+            return false;
+        }
+        _railIndex = *rail;
+        _cart.initialize( _cartRules );
         _fluid.clear();
         _signal.clear();
         _signal.setBlocks( *_pCatalog );
@@ -214,6 +246,13 @@ namespace sw
         (void)_world.updateResidency( _centerChunkX, _centerChunkZ, _residentChunkRadius, _world.getChunkCountX() * _world.getChunkCountZ() );
         SW_LOG_INFO_ID( "VoxelGameMode.TerrainXXHeights", "[Voxel] terrain %# x %# x %# - %# chunks resident within %# of chunk (%#, %#)", _world.getSizeX(), _world.getSizeY(),
                         _world.getSizeZ(), _world.getResidentChunkCount(), _residentChunkRadius, _centerChunkX, _centerChunkZ );
+        _pSpawnTable = _mobSpawns.acquire().snapshot();
+        if ( _pSpawnTable == nullptr )
+        {
+            SW_LOG_ERROR_ID( "VoxelGameMode.MobSpawnTableNotLoaded", "[Voxel] mob spawn table '%#' did not load", _mobSpawns.path() );
+            return false;
+        }
+        _mobs.initialize( *_pSpawnTable, _mobRules, _terrain._seed );
         startStatusLog( _statusLogInterval );
         return true;
     }
@@ -250,9 +289,10 @@ namespace sw
         const VoxelPlayerComponent* pPlayer = findOn<VoxelPlayerComponent>( _player );
         if ( pPlayer == nullptr )
             return;
-        const VoxelBody& body = pPlayer->getBody();
+        const VoxelBody&     body = pPlayer->getBody();
+        const InventorySlot& hand = pPlayer->getSurvival().getSelectedSlot();
         SW_LOG_INFO_ID( "VoxelGameMode.BrokenPlacedHandX", "[Voxel] at (%#, %#, %#)%#%# · broken %# · placed %# · hand %# x%#", static_cast<int32>( body.getPosition()._x ), static_cast<int32>( body.getPosition()._y ),
                         static_cast<int32>( body.getPosition()._z ), body.isOnGround() ? " on ground" : "", body.isInWater() ? " swimming" : "", pPlayer->getBrokenCount(),
-                        pPlayer->getPlacedCount(), _world.getCatalog()->getBlockLogName( pPlayer->getHotbar().getSelectedSlot()._block ), pPlayer->getHotbar().getSelectedSlot()._count );
+                        pPlayer->getPlacedCount(), hand._itemID.c_str(), hand._count );
     }
 } // namespace sw

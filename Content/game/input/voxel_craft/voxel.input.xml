@@ -25,6 +25,23 @@
 		<bind source="Key" code="V"/>
 	</action>
 
+	<!-- 겨눈 작업대의 레시피 넘기기 · 만들기(강화 작업대에서는 강화) · 가방의 다음 것을 고른 칸과 맞바꾸기 · 창작 / 생존 전환. -->
+	<action name="Voxel.Recipe" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="R"/>
+	</action>
+
+	<action name="Voxel.Craft" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="E"/>
+	</action>
+
+	<action name="Voxel.Bag" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="B"/>
+	</action>
+
+	<action name="Voxel.Mode" layer="Voxel" trigger="Pressed">
+		<bind source="Key" code="M"/>
+	</action>
+
 	<!-- 핫바 넘기기 — 휠 위(+)가 앞 칸. 폰의 아날로그 칸이다. -->
 	<action name="Voxel.HotbarScroll" layer="Voxel">
 		<mouseWheel scale="1"/>
