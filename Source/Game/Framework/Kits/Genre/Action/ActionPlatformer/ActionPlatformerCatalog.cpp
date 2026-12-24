@@ -21,10 +21,38 @@ namespace sw
         return VectorUtil::findIndexBy<&ActionPatternStateDef::_id, int32>( _listState, stateID );
     }
 
+    RunMapRules ActionRogueDef::buildMapRules() const
+    {
+        RunMapRules rules;
+        rules._floorCount  = _floorCount;
+        rules._columnCount = _columnCount;
+        rules._pathCount   = _pathCount;
+        rules._listRule    = _listNodeRule;
+        for ( const RunForcedFloorDef& forced : _listForcedFloor )
+        {
+            (void)rules.forceFloor( forced ); // 층 밖 번호는 읽을 때(`loadRogue`) 거절했다
+        }
+        return rules;
+    }
+
+    const ActionRoomDef* ActionPlatformerCatalog::findRoom( const hashed_string& kind, int32 variant ) const
+    {
+        vector<const ActionRoomDef*> listRoom;
+        for ( const ActionRoomDef& room : _roomCatalog.getAll() )
+        {
+            if ( room._kind == kind )
+                listRoom.push_back( &room );
+        }
+        return listRoom.empty() ? nullptr : listRoom[static_cast<size_t>( variant ) % listRoom.size()];
+    }
+
     ActionPlatformerCatalog::ActionPlatformerCatalog()
         : _stageCatalog{}
         , _comboCatalog{}
         , _patternCatalog{}
+        , _roomCatalog{}
+        , _spellCatalog{}
+        , _rogueCatalog{}
         , _grading{}
         , _bodySettings{}
         , _hook{}
@@ -47,6 +75,9 @@ namespace sw
             Element::of<&ActionPlatformerCatalog::loadDefense>( "Defense" ),
             Element::of<&ActionPlatformerCatalog::loadMotor>( "Motor" ),
             Element::of<&ActionPlatformerCatalog::loadHook>( "Hook" ),
+            Element::of<&ActionPlatformerCatalog::loadRoom>( "Room" ),
+            Element::of<&ActionPlatformerCatalog::loadSpell>( "Spell" ),
+            Element::of<&ActionPlatformerCatalog::loadRogue>( "Rogue" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 등급표는 점수를 등급으로 바꾸는 유일한 근거다 — 코드가 대신 정한 표를 쓰지 않는다.
@@ -61,6 +92,8 @@ namespace sw
             context.addError( "ActionPlatformerCatalog.MotorMissing", "needs one <Motor .../> line (every movement rule value is data)" );
             return XMLElementReadResult::makeFailed();
         }
+        if ( validateRogues( context ) == false )
+            return XMLElementReadResult::makeFailed();
         return result;
     }
 
@@ -80,6 +113,87 @@ namespace sw
             return false;
         _hook = hook;
         return true;
+    }
+
+    bool ActionPlatformerCatalog::loadRoom( const XMLNode& node, ValidationContext& context )
+    {
+        PropertyReadResult<ActionRoomDef> read   = XMLFields::readProperties<ActionRoomDef>( node, context );
+        ActionRoomDef&                    room   = read._value;
+        bool                              bValid = read._bValid;
+        bValid                                   = GameDataXML::readChildrenInto( node, "Row", context, room._listRow ) && bValid;
+        bValid                                   = GameDataXML::readChildrenInto( node, "Enemy", context, room._listEnemy ) && bValid;
+        if ( room._listRow.empty() || room._listEnemy.empty() )
+        {
+            context.addError( "ActionPlatformerCatalog.RoomIncomplete", "<Room id=\"%#\"> needs <Row> and <Enemy>", room._id.c_str() );
+            bValid = false;
+        }
+        return bValid && GameDataXML::addUnique( room, context, _roomCatalog );
+    }
+
+    bool ActionPlatformerCatalog::loadSpell( const XMLNode& node, ValidationContext& context )
+    {
+        auto [spell, bSpellRead] = XMLFields::readProperties<ActionSpellDef>( node, context );
+        return bSpellRead && GameDataXML::addUnique( spell, context, _spellCatalog );
+    }
+
+    bool ActionPlatformerCatalog::loadRogue( const XMLNode& node, ValidationContext& context )
+    {
+        PropertyReadResult<ActionRogueDef> read   = XMLFields::readProperties<ActionRogueDef>( node, context );
+        ActionRogueDef&                    rogue  = read._value;
+        bool                               bValid = read._bValid;
+        bValid                                    = GameDataXML::readChildrenInto( node, "Node", context, rogue._listNodeRule ) && bValid;
+        bValid                                    = GameDataXML::readChildrenInto( node, "Floor", context, rogue._listForcedFloor ) && bValid;
+        const bool bPools                         = rogue._listCombo.empty() == false && rogue._listSpell.empty() == false;
+        if ( bPools == false || rogue._listNodeRule.empty() )
+        {
+            context.addError( "ActionPlatformerCatalog.RogueIncomplete", "<Rogue id=\"%#\"> needs combos, spells and <Node>", rogue._id.c_str() );
+            bValid = false;
+        }
+        RunMapRules mapRules;
+        mapRules._floorCount = rogue._floorCount;
+        for ( const RunForcedFloorDef& forced : rogue._listForcedFloor )
+        {
+            if ( mapRules.forceFloor( forced ) )
+                continue;
+            context.addError( "ActionPlatformerCatalog.RogueFloorOutside", "<Rogue id=\"%#\"> fixes floor %# outside its %# floors", rogue._id.c_str(), forced._index, rogue._floorCount );
+            bValid = false;
+        }
+        return bValid && GameDataXML::addUnique( rogue, context, _rogueCatalog );
+    }
+
+    bool ActionPlatformerCatalog::validateRogues( ValidationContext& context ) const
+    {
+        bool bValid = true;
+        for ( const ActionRogueDef& rogue : _rogueCatalog.getAll() )
+        {
+            vector<hashed_string> listMissing;
+            for ( const hashed_string& comboID : rogue._listCombo )
+            {
+                if ( _comboCatalog.find( comboID ) == nullptr )
+                    listMissing.push_back( comboID );
+            }
+            for ( const hashed_string& spellID : rogue._listSpell )
+            {
+                if ( _spellCatalog.find( spellID ) == nullptr )
+                    listMissing.push_back( spellID );
+            }
+            for ( const RunNodeRule& rule : rogue._listNodeRule )
+            {
+                if ( findRoom( rule._kind, 0 ) == nullptr )
+                    listMissing.push_back( rule._kind );
+            }
+            for ( const RunForcedFloorDef& forced : rogue._listForcedFloor )
+            {
+                if ( findRoom( forced._kind, 0 ) == nullptr )
+                    listMissing.push_back( forced._kind );
+            }
+            for ( const hashed_string& missing : listMissing )
+            {
+                context.addError( "ActionPlatformerCatalog.RogueUnknownName", "<Rogue id=\"%#\"> names '%#' that no <Combo>, <Spell> or <Room> declares", rogue._id.c_str(), missing.c_str() );
+                bValid = false;
+            }
+        }
+        return bValid;
     }
 
     bool ActionPlatformerCatalog::loadMotor( const XMLNode& node, ValidationContext& context )

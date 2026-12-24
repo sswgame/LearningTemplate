@@ -61,4 +61,17 @@
 		<bind source="Key" code="I"/>
 		<bind source="Gamepad" code="Start"/>
 	</action>
+	<!-- 액션 플랫포머 갈림길 판: 주문, 선택지 셋 -->
+	<action name="KitDemo.Spell" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="U"/>
+	</action>
+	<action name="KitDemo.Choice1" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="Digit1"/>
+	</action>
+	<action name="KitDemo.Choice2" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="Digit2"/>
+	</action>
+	<action name="KitDemo.Choice3" layer="Gameplay" trigger="Pressed">
+		<bind source="Key" code="Digit3"/>
+	</action>
 </InputMap>

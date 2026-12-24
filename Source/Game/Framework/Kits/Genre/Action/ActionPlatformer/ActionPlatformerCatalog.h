@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/GradeThreshold.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RunMap.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnRules.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -234,6 +235,117 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 방의 지형 한 줄(`<Row tiles="##..O.."/>`)입니다. 글자 뜻은 씬의 지형 줄과 같습니다. */
+    REFLECT()
+    struct ActionRoomRowDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _tiles{};
+    };
+
+    /** @brief 방의 적 하나(`<Enemy pattern="dummy" x="6" y="1.45" health="2"/>`)입니다. */
+    REFLECT()
+    struct ActionRoomEnemyDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "pattern", Required )
+        hashed_string _patternID{};
+        PROPERTY( Required )
+        float32 _x{ 0.0f };
+        PROPERTY( Required )
+        float32 _y{ 0.0f };
+        PROPERTY( Min = 1 )
+        int32 _health{ 2 };
+    };
+
+    /** @brief 갈림길의 방 하나(`<Room id kind startX startY>`)입니다. 적을 모두 쓰러뜨리면 지난다. */
+    REFLECT()
+    struct ActionRoomDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        hashed_string _kind{}; ///< 갈림길 노드 종류
+        PROPERTY( Required )
+        float32 _startX{ 0.0f };
+        PROPERTY( Required )
+        float32                    _startY{ 0.0f };
+        vector<ActionRoomRowDef>   _listRow{};   ///< 자식 `<Row>`, 위 줄부터
+        vector<ActionRoomEnemyDef> _listEnemy{}; ///< 자식 `<Enemy>`
+    };
+
+    /** @brief 주문의 맞는 범위입니다. */
+    ENUM()
+    enum class ActionSpellKind : uint8
+    {
+        Bolt = 0, ///< 눈앞의 가장 가까운 적 하나
+        Nova      ///< 범위 안의 적 모두
+    };
+
+    /** @brief 주문 하나(`<Spell>`)입니다. 마나를 내고 그 자리에서 맞힙니다. */
+    REFLECT()
+    struct ActionSpellDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Required )
+        ActionSpellKind _kind{ ActionSpellKind::Bolt };
+        PROPERTY( Required, Min = 1 )
+        int32 _damage{ 1 };
+        PROPERTY( Required, Min = 0 )
+        int32 _mana{ 1 };
+        PROPERTY( Required, Min = 0.5 )
+        float32 _range{ 6.0f };
+    };
+
+    /**
+     * @brief 방 갈림길을 도는 판(`<Rogue>`)의 규칙입니다. 자식 `<Node>` · `<Floor>` 는 `RunMap` 의 것이다.
+     * @details 판마다 `combos` · `spells` 에서 하나씩 뽑는다(Have a Nice Death 의 망토 무기 · 주문 조합).
+     */
+    REFLECT()
+    struct SW_KIT_API ActionRogueDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Name = "combos" )
+        vector<hashed_string> _listCombo{};
+        PROPERTY( Name = "spells" )
+        vector<hashed_string> _listSpell{};
+        PROPERTY( Required, Min = 1 )
+        int32 _health{ 1 };
+        PROPERTY( Required, Min = 0 )
+        int32 _mana{ 0 };
+        PROPERTY( Name = "manaPerKill", Min = 0 )
+        int32 _manaPerKill{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _gold{ 0 }; ///< 방 하나를 지날 때마다 받는 금화(영구 강화의 값)
+        PROPERTY( Name = "floors", Min = 2 )
+        int32 _floorCount{ 2 };
+        PROPERTY( Name = "columns", Min = 1 )
+        int32 _columnCount{ 1 };
+        PROPERTY( Name = "paths", Min = 1 )
+        int32                     _pathCount{ 1 };
+        vector<RunNodeRule>       _listNodeRule{};
+        vector<RunForcedFloorDef> _listForcedFloor{};
+
+        /** @brief 이 판의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */
+        RunMapRules buildMapRules() const;
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @class ActionPlatformerCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<ActionPlatformer><Grading time="1" hits="1" collect="1"><Grade id="S" min="90"/></Grading><Body glideFallSpeed="2" .../>
@@ -262,9 +374,13 @@ namespace sw
 
         ActionPlatformerCatalog();
 
-        const ActionStageDef*     findStage( const hashed_string& id ) const { return _stageCatalog.find( id ); }
-        const ActionComboDef*     findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
-        const ActionPatternDef*   findPattern( const hashed_string& id ) const { return _patternCatalog.find( id ); }
+        const ActionStageDef*   findStage( const hashed_string& id ) const { return _stageCatalog.find( id ); }
+        const ActionComboDef*   findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
+        const ActionPatternDef* findPattern( const hashed_string& id ) const { return _patternCatalog.find( id ); }
+        const ActionSpellDef*   findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
+        const ActionRogueDef*   findRogue( const hashed_string& id ) const { return _rogueCatalog.find( id ); }
+        /** @brief 종류 @p kind 의 방 중 @p variant 번째(방 수로 돌린다)입니다. 그 종류의 방이 없으면 nullptr 입니다. */
+        const ActionRoomDef*      findRoom( const hashed_string& kind, int32 variant ) const;
         const ActionGradingRules& getGrading() const { return _grading; }
         const ActionBodyDef&      getBodySettings() const { return _bodySettings; }
         const ActionHookDef&      getHookSettings() const { return _hook; }
@@ -282,6 +398,11 @@ namespace sw
         [[nodiscard]] bool           loadPattern( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadDefense( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadHook( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadRoom( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSpell( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadRogue( const XMLNode& node, ValidationContext& context );
+        /** @brief `<Rogue>` 가 적은 콤보 · 주문 · 방 종류가 모두 있는지 봅니다(파일 순서와 상관없이 다 읽은 뒤에). */
+        [[nodiscard]] bool validateRogues( ValidationContext& context ) const;
         /** @brief `<Motor>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
         [[nodiscard]] bool loadMotor( const XMLNode& node, ValidationContext& context );
 
@@ -289,6 +410,9 @@ namespace sw
         GameCatalog<ActionStageDef>   _stageCatalog;
         GameCatalog<ActionComboDef>   _comboCatalog;
         GameCatalog<ActionPatternDef> _patternCatalog;
+        GameCatalog<ActionRoomDef>    _roomCatalog;
+        GameCatalog<ActionSpellDef>   _spellCatalog;
+        GameCatalog<ActionRogueDef>   _rogueCatalog;
         ActionGradingRules            _grading;
         ActionBodyDef                 _bodySettings;
         ActionHookDef                 _hook;

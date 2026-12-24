@@ -25,9 +25,11 @@ namespace sw
     {
         struct ActionPlatformerGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KDAP", 4 }; ///< 4: 던져진 적의 속도 · 남은 거리. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "KDAP", 5 }; ///< 5: 갈림길 판. 옛 판은 읽지 않는다
 
             static constexpr const utf8* kStartPointID = "start";
+            static constexpr const utf8* kStatMelee    = "melee";
+            static constexpr const utf8* kStatSpell    = "spell";
 
             /** @brief 칸 한 변(m)과 원점입니다. 씬의 자리(체크포인트 X · 비밀 · 골)가 이 격자의 월드 좌표다. */
             static constexpr float32 kTileSize = 1.0f;
@@ -41,6 +43,7 @@ namespace sw
     ActionPlatformerGameModeComponent::ActionPlatformerGameModeComponent( GameObject& owner )
         : MatchGameModeComponent{ owner }
         , _pCatalog{}
+        , _pUpgrades{}
         , _pMoves{}
         , _pWeapons{}
         , _pProjectiles{}
@@ -63,14 +66,14 @@ namespace sw
 
     ActionPlatformerGameModeComponent::~ActionPlatformerGameModeComponent() = default;
 
-    bool ActionPlatformerGameModeComponent::populateTerrain()
+    bool ActionPlatformerGameModeComponent::populateTerrain( const vector<string>& listRow )
     {
-        if ( _listTerrainRow.empty() )
+        if ( listRow.empty() )
         {
             SW_LOG_ERROR_ID( "ActionPlatformer.NoTerrain", "Action platformer game mode: the scene has no terrain rows - the stage does not open" );
             return false;
         }
-        string text = StringUtil::join( _listTerrainRow, "\n" );
+        string text = StringUtil::join( listRow, "\n" );
         text += '\n'; // 줄마다 줄바꿈으로 끝난다
         // 키트 격자가 칸 지형도 함께 칠한다('D' 흙은 지형에서 벽, 'O' 는 빈 칸 가운데의 갈고리 지점).
         if ( _terrain.loadFromDetachedText( text, ActionPlatformerGameModeComponentInternal::kTileSize, float2{ 0.0f, 0.0f }, _map ) == false )
@@ -109,7 +112,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ActionPlatformer.UnknownStage", "Action platformer game mode: stage '%#' is not in the catalog - the stage does not open", _stageID.c_str() );
             return false;
         }
-        if ( validateMarkers( *run.getStage() ) == false || populateTerrain() == false )
+        if ( validateMarkers( *run.getStage() ) == false || populateTerrain( _listTerrainRow ) == false )
             return false;
         // 부활 규칙은 스테이지 데이터다 — 적지 않은 스테이지는 대신 정한 규칙으로 돌지 않고 열리지 않는다.
         if ( _respawn.initialize( run.getStage()->_respawn ) == false )
@@ -130,10 +133,23 @@ namespace sw
         _listEnemy.clear();
         if ( acquireCombatData() == false )
             return false;
+        _rogue = ActionRogueRun{};
+        if ( isRogue() )
+        {
+            const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
+            if ( pRogue == nullptr || _comboID.empty() )
+            {
+                SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRogue", "Action platformer game mode: rogue '%#' is not in the catalog or the scene writes no Combo - the stage does not open", _rogueID.c_str() );
+                return false;
+            }
+            if ( acquireRequired( _upgradeDataPath, _pUpgrades ) == false )
+                return false;
+            _rogue.initialize( *pRogue, *_pUpgrades, _rogueSeed );
+        }
         if ( _comboID.empty() == false )
         {
             optional<ActionPlatformerCombatSimulation> combat = makeCombat();
-            if ( combat.has_value() == false || populateEnemies() == false )
+            if ( combat.has_value() == false || populateAreaEnemies() == false )
                 return false;
             _combat.emplace( std::move( *combat ) );
         }
@@ -163,9 +179,10 @@ namespace sw
     {
         optional<ActionPlatformerCombatSimulation> combat;
         combat.emplace( *_pCatalog, *_pMoves );
-        if ( combat->initialize( _comboID ) == false )
+        if ( combat->initialize( getActiveComboID() ) == false )
         {
-            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownCombo", "Action platformer game mode: combo '%#' is not in the catalog or lists a move the move table lacks - the stage does not open", _comboID.c_str() );
+            SW_LOG_ERROR_ID( "ActionPlatformer.UnknownCombo", "Action platformer game mode: combo '%#' is not in the catalog or lists a move the move table lacks - the stage does not open",
+                             getActiveComboID().c_str() );
             return nullopt;
         }
         if ( _switchComboID.empty() == false && combat->canPlayCombo( _switchComboID ) == false )
@@ -187,10 +204,150 @@ namespace sw
         return combat;
     }
 
-    bool ActionPlatformerGameModeComponent::populateEnemies()
+    const hashed_string& ActionPlatformerGameModeComponent::getActiveComboID() const
+    {
+        return isRogue() && _rogue.getComboID().empty() == false ? _rogue.getComboID() : _comboID;
+    }
+
+    const ActionRoomDef* ActionPlatformerGameModeComponent::findActiveRoom() const
+    {
+        return isRogue() && _rogue.isInDungeon() ? _pCatalog->findRoom( _rogue.getRoomKind(), _rogue.getRoomVariant() ) : nullptr;
+    }
+
+    bool ActionPlatformerGameModeComponent::populateAreaTerrain()
+    {
+        const ActionRoomDef* pRoom = findActiveRoom();
+        if ( pRoom == nullptr )
+            return populateTerrain( _listTerrainRow );
+        vector<string> listRow;
+        for ( const ActionRoomRowDef& row : pRoom->_listRow )
+        {
+            listRow.push_back( row._tiles );
+        }
+        return populateTerrain( listRow );
+    }
+
+    bool ActionPlatformerGameModeComponent::populateAreaEnemies()
+    {
+        const ActionRoomDef* pRoom = findActiveRoom();
+        if ( pRoom == nullptr )
+            return populateEnemies( _listEnemyPlacement );
+        vector<ActionPlatformerEnemyPlacement> listPlacement;
+        for ( const ActionRoomEnemyDef& enemy : pRoom->_listEnemy )
+        {
+            ActionPlatformerEnemyPlacement placement;
+            placement._patternID = enemy._patternID;
+            placement._position  = float2{ enemy._x, enemy._y };
+            placement._health    = enemy._health;
+            listPlacement.push_back( placement );
+        }
+        return populateEnemies( listPlacement );
+    }
+
+    bool ActionPlatformerGameModeComponent::openArea()
+    {
+        const ActionRoomDef* pRoom = findActiveRoom();
+        if ( populateAreaTerrain() == false || populateAreaEnemies() == false )
+            return false;
+        placeBody( pRoom != nullptr ? float2{ pRoom->_startX, pRoom->_startY } : _startPosition );
+        _playerFacing = ActionPlatformerGameModeComponentInternal::kFacingRight;
+        _hook.reset( _pCatalog->getHookSettings() );
+        _combatTimer                                      = FixedStepTimer{ ActionPlatformerCombatSimulation::kFrameTime, constant::time::kDefaultMaxFrameSeconds };
+        optional<ActionPlatformerCombatSimulation> combat = makeCombat();
+        _combat.reset();
+        if ( combat.has_value() == false )
+            return false;
+        _combat.emplace( std::move( *combat ) );
+        return true;
+    }
+
+    void ActionPlatformerGameModeComponent::describeRogueChoices( vector<string>& outListText ) const
+    {
+        outListText.clear();
+        if ( isRogue() && _pUpgrades != nullptr )
+            _rogue.describeChoices( *_pUpgrades, outListText );
+    }
+
+    void ActionPlatformerGameModeComponent::updateRogueChoice()
+    {
+        const int32 slot                = static_cast<int32>( _command._choice ) - 1;
+        _command._choice                = 0;
+        _command._bAttackPressed        = SW_FALSE; // 싸우지 않는 단계의 누름은 방까지 남기지 않는다
+        _command._bParryPressed         = SW_FALSE;
+        _command._bSwitchPressed        = SW_FALSE;
+        _command._bCastPressed          = SW_FALSE;
+        const ActionRogueDef*  pRogue   = _pCatalog->findRogue( _rogueID );
+        const ActionRoguePhase before   = _rogue.getPhase();
+        const bool             bPressed = slot >= 0 && pRogue != nullptr;
+        if ( bPressed == false || _rogue.choose( *pRogue, *_pUpgrades, slot ) == false )
+            return;
+        const ActionRoguePhase after = _rogue.getPhase();
+        if ( before == ActionRoguePhase::Prepare && after == ActionRoguePhase::Path )
+        {
+            SW_LOG_INFO_ID( "ActionPlatformer.RogueRunStarted", "[ActionPlatformer] run %# with combo '%#' and spell '%#'", _rogue.getRunCount(), _rogue.getComboID().c_str(), _rogue.getSpellID().c_str() );
+        }
+        else if ( before == ActionRoguePhase::Prepare )
+        {
+            SW_LOG_INFO_ID( "ActionPlatformer.RogueBought", "[ActionPlatformer] bought a permanent upgrade - %# gold left", _rogue.getGold() );
+        }
+        else if ( before == ActionRoguePhase::Boon )
+        {
+            SW_LOG_INFO_ID( "ActionPlatformer.RogueBoon", "[ActionPlatformer] took a boon - %# cursed", getCurseCount() );
+        }
+        else if ( after == ActionRoguePhase::Room )
+        {
+            if ( openArea() == false )
+            {
+                finishMatch( MatchResult::Lose ); // 까닭은 여는 쪽이 남겼다
+                return;
+            }
+            SW_LOG_INFO_ID( "ActionPlatformer.RogueRoomEntered", "[ActionPlatformer] entered a '%#' room", _rogue.getRoomKind().c_str() );
+        }
+    }
+
+    void ActionPlatformerGameModeComponent::castSpell()
+    {
+        const ActionSpellDef* pSpell = _pCatalog->findSpell( _rogue.getSpellID() );
+        if ( pSpell == nullptr || _combat.has_value() == false )
+            return;
+        vector<float2> listPosition;
+        vector<size_t> listEnemyIndex;
+        for ( size_t index = 0; index < _listEnemy.size(); ++index )
+        {
+            if ( _listEnemy[index]._bAlive == SW_FALSE )
+                continue;
+            listPosition.push_back( _listEnemy[index]._position );
+            listEnemyIndex.push_back( index );
+        }
+        vector<int32> listTarget;
+        ActionRogueRun::findSpellTargets( *pSpell, _body.getPosition(), _playerFacing, _enemyRadius + _playerRadius, listPosition, listTarget );
+        if ( listTarget.empty() || _rogue.spendMana( pSpell->_mana ) == false )
+            return;
+        SW_LOG_INFO_ID( "ActionPlatformer.SpellCast", "[ActionPlatformer] cast '%#' at %# enemies", pSpell->_id.c_str(), listTarget.size() );
+        const int32 damage = pSpell->_damage + _rogue.getBonus( *_pUpgrades, hashed_string( ActionPlatformerGameModeComponentInternal::kStatSpell ) );
+        for ( const int32 target : listTarget )
+        {
+            hurtEnemy( _listEnemy[listEnemyIndex[static_cast<size_t>( target )]], damage );
+        }
+    }
+
+    void ActionPlatformerGameModeComponent::clearRogueRoom()
+    {
+        const ActionRogueDef* pRogue = _pCatalog->findRogue( _rogueID );
+        if ( pRogue == nullptr )
+            return;
+        _rogue.clearRoom( *pRogue, *_pUpgrades );
+        SW_LOG_INFO_ID( "ActionPlatformer.RogueRoomCleared", "[ActionPlatformer] room cleared - %# gold", _rogue.getGold() );
+        if ( _rogue.getPhase() != ActionRoguePhase::Won || requireRun().clearStage() == false )
+            return;
+        SW_LOG_INFO_ID( "ActionPlatformer.RogueWon", "[ActionPlatformer] the run beat the last room" );
+        finishMatch( MatchResult::Win );
+    }
+
+    bool ActionPlatformerGameModeComponent::populateEnemies( const vector<ActionPlatformerEnemyPlacement>& listPlacement )
     {
         _listEnemy.clear();
-        for ( const ActionPlatformerEnemyPlacement& placement : _listEnemyPlacement )
+        for ( const ActionPlatformerEnemyPlacement& placement : listPlacement )
         {
             const ActionPatternDef* pPattern = _pCatalog->findPattern( placement._patternID );
             ActionEnemyBrain        brain{ *_pCatalog };
@@ -231,6 +388,14 @@ namespace sw
         ActionStageRun&       run      = requireRun();
         const ActionStageDef& stage    = *run.getStage();
         const float2          position = _body.getPosition();
+        if ( isRogue() )
+        {
+            if ( position._y < _fallY || _rogue.getHealth() <= 0 )
+                (void)killPlayer();
+            else if ( findEnemiesAlive().value() == 0 )
+                clearRogueRoom();
+            return;
+        }
         // 체크포인트는 순서대로만 지난다(키트가 앞쪽으로 되돌아가지 않게 막는다) — 지금 지난 다음 것만 본다.
         const size_t nextCheckpoint = static_cast<size_t>( run.getCheckpointIndex() ) + 1;
         // 체크포인트의 부활 자리는 그 X 와 시작 높이다(내려앉는다).
@@ -280,6 +445,16 @@ namespace sw
         ActionStageRun& run = requireRun();
         if ( run.getState() != ActionStageState::Playing || _respawn.isDead() )
             return false;
+        if ( isRogue() )
+        {
+            if ( _rogue.getPhase() != ActionRoguePhase::Room )
+                return false;
+            _rogue.fail( *_pUpgrades );
+            SW_LOG_INFO_ID( "ActionPlatformer.RogueDied", "[ActionPlatformer] the run ended - %# gold kept", _rogue.getGold() );
+            if ( openArea() == false )
+                finishMatch( MatchResult::Lose ); // 까닭은 여는 쪽이 남겼다
+            return true;
+        }
         const float2        position   = _body.getPosition();
         const hashed_string checkpoint = run.die();
         if ( run.getResult() == MatchResult::Lose )
@@ -320,6 +495,18 @@ namespace sw
         ActionStageRun& run       = requireRun();
         if ( run.getState() != ActionStageState::Playing )
             return;
+        if ( isRogue() && _rogue.getPhase() != ActionRoguePhase::Room )
+        {
+            updateRogueChoice(); // 고르는 동안 세상은 멈춘다
+            return;
+        }
+        _command._choice = 0;
+        if ( _command._bCastPressed == SW_TRUE )
+        {
+            _command._bCastPressed = SW_FALSE;
+            if ( isRogue() )
+                castSpell();
+        }
         // 죽어 있는 동안 몸은 멈춘다 — 흐름이 다시 세울 때까지 입력 · 몸을 진행하지 않는다.
         if ( _respawn.isDead() )
         {
@@ -374,6 +561,8 @@ namespace sw
     void ActionPlatformerGameModeComponent::hurtPlayer()
     {
         requireRun().registerHit();
+        if ( isRogue() )
+            _rogue.hurt( *_pUpgrades, 1 ); // 쓰러짐은 걸음이 끝난 뒤 `applyMarkers` 가 본다(적을 도는 중에 방을 바꾸지 않는다)
         SW_LOG_INFO_ID( "ActionPlatformer.PlayerHit", "[ActionPlatformer] the player was hit - %# hits", requireRun().computeResult()._hitCount );
     }
 
@@ -389,7 +578,10 @@ namespace sw
                 (void)enemy._brain.notifyHit(); // 맞은 상태가 없는 패턴은 그대로 걷는다
             return;
         }
-        enemy._bAlive = SW_FALSE;
+        enemy._bAlive                = SW_FALSE;
+        const ActionRogueDef* pRogue = isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        if ( pRogue != nullptr )
+            _rogue.gainMana( *pRogue, *_pUpgrades );
         SW_LOG_INFO_ID( "ActionPlatformer.EnemyDefeated", "[ActionPlatformer] enemy at (%#, %#) defeated - %# left", enemy._position._x, enemy._position._y, findEnemiesAlive().value() );
     }
 
@@ -413,7 +605,8 @@ namespace sw
             if ( bTarget == false )
                 continue;
             combat.registerMeleeContact( false );
-            hurtEnemy( enemy );
+            const int32 bonus = isRogue() ? _rogue.getBonus( *_pUpgrades, hashed_string( ActionPlatformerGameModeComponentInternal::kStatMelee ) ) : 0;
+            hurtEnemy( enemy, 1 + bonus );
             return;
         }
     }
@@ -586,7 +779,7 @@ namespace sw
         const float2                      playerPosition = _body.getPosition();
         const bool                        bSwitch        = _command._bSwitchPressed == SW_TRUE && _switchComboID.empty() == false;
         if ( bSwitch )
-            (void)combat.switchCombo( combat.getComboID() == _switchComboID ? _comboID : _switchComboID ); // 창이 닫혔거나 쿨다운이면 누름을 버린다
+            (void)combat.switchCombo( combat.getComboID() == _switchComboID ? getActiveComboID() : _switchComboID ); // 창이 닫혔거나 쿨다운이면 누름을 버린다
         _command._bSwitchPressed = SW_FALSE;
         if ( _command._bAttackPressed == SW_TRUE )
             combat.pressAttack();
@@ -692,13 +885,20 @@ namespace sw
         { return requireRun().getStage() != nullptr && respawn.initialize( requireRun().getStage()->_respawn ); } ); // 점프 키 깃발 · 부활 셈은 상태 칸이다(`GameModeComponent::serializeState`)
         if ( bRead == false )
             return;
+        if ( isRogue() )
+        {
+            // 콤보 · 방이 갈림길 상태에서 나오므로 싸움 · 적보다 먼저 읽는다.
+            io.value( _rogue );
+            if ( io.isReading() && io.check( populateAreaTerrain() ) == false )
+                return;
+        }
         if ( _comboID.empty() == false )
         {
             // 싸움은 같은 콤보 · 총으로 새로 세워 읽고, 적은 씬 배치로 다시 세운 뒤 두뇌 · 자리 · 체력을 덮는다(수는 배치가 정한다).
             if ( io.valueMade( _combat, [this]()
             { return makeCombat(); } ) == false )
                 return;
-            if ( io.isReading() && io.check( populateEnemies() ) == false )
+            if ( io.isReading() && io.check( populateAreaEnemies() ) == false )
                 return;
             io.expect( static_cast<uint32>( _listEnemy.size() ) );
             for ( ActionPlatformerEnemy& enemy : _listEnemy )

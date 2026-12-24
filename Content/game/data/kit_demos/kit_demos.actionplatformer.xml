@@ -67,4 +67,41 @@
 			<Policy kind="NearestSpawnPoint"/>
 		</Respawn>
 	</Stage>
+	<!-- 갈림길 판: 방 셋(전투 · 정예 · 보스), 판마다 콤보 · 주문 하나씩, 방마다 금화 -->
+	<Stage id="rogue-1" name="Descent" parTime="120" lives="1" hitTolerance="10">
+		<Respawn>
+			<Policy kind="LastCheckpoint"/>
+		</Respawn>
+	</Stage>
+	<Spell id="bolt" name="Spark Bolt" kind="Bolt" damage="2" mana="1" range="24"/>
+	<Spell id="nova" name="Ring Burst" kind="Nova" damage="2" mana="1" range="24"/>
+	<Room id="hall" kind="Battle" startX="1.5" startY="1.6">
+		<Row tiles="........................"/>
+		<Row tiles="#......................#"/>
+		<Row tiles="#......................#"/>
+		<Row tiles="########################"/>
+		<Enemy pattern="dummy" x="8" y="1.45" health="2"/>
+		<Enemy pattern="dummy" x="12" y="1.45" health="2"/>
+	</Room>
+	<Room id="vault" kind="Elite" startX="1.5" startY="1.6">
+		<Row tiles="........................"/>
+		<Row tiles="#.........----.........#"/>
+		<Row tiles="#......................#"/>
+		<Row tiles="########################"/>
+		<Enemy pattern="dummy" x="9" y="1.45" health="4"/>
+		<Enemy pattern="dummy" x="14" y="1.45" health="2"/>
+	</Room>
+	<Room id="throne" kind="Boss" startX="1.5" startY="1.6">
+		<Row tiles="........................"/>
+		<Row tiles="#......................#"/>
+		<Row tiles="#......................#"/>
+		<Row tiles="########################"/>
+		<Enemy pattern="warden" x="18" y="1.45" health="6"/>
+	</Room>
+	<Rogue id="descent" combos="slash,spear" spells="bolt,nova" health="12" mana="10" manaPerKill="1" gold="10" floors="3" columns="3" paths="3">
+		<Node kind="Battle" weight="2"/>
+		<Node kind="Elite" weight="1" minFloor="1"/>
+		<Floor index="0" kind="Battle"/>
+		<Floor index="-1" kind="Boss"/>
+	</Rogue>
 </ActionPlatformer>

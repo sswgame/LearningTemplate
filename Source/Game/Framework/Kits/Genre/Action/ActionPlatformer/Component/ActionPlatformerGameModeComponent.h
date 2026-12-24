@@ -29,6 +29,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerBody.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCombatSimulation.h"
+#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionStageRun.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
@@ -83,6 +84,10 @@ namespace sw
         uint8 _bSwitchPressed{ SW_FALSE };
         PROPERTY()
         uint8 _bAimHeld{ SW_FALSE };
+        PROPERTY()
+        uint8 _bCastPressed{ SW_FALSE };
+        PROPERTY()
+        uint8 _choice{ 0 }; ///< 갈림길 판의 고르기 누름(칸 번호 + 1, 0 은 없음)
 
         /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 든 상태는 이 입력이 이긴다). */
         void mergeQueuedPresses( const ActionPlatformerPlayerCommand& queued )
@@ -90,6 +95,8 @@ namespace sw
             _bAttackPressed = static_cast<uint8>( _bAttackPressed | queued._bAttackPressed );
             _bParryPressed  = static_cast<uint8>( _bParryPressed | queued._bParryPressed );
             _bSwitchPressed = static_cast<uint8>( _bSwitchPressed | queued._bSwitchPressed );
+            _bCastPressed   = static_cast<uint8>( _bCastPressed | queued._bCastPressed );
+            _choice         = _choice != 0 ? _choice : queued._choice;
         }
     };
 
@@ -180,6 +187,23 @@ namespace sw
         FUNCTION( Watch = "ActionPlatformer.Hooked", Tooltip = "ActionHookTarget name of what the chain holds (None, Enemy, Shot)" )
         ActionHookTarget  getHookTarget() const { return _hook.getTarget(); }
         const ActionHook& getHook() const { return _hook; }
+        /** @brief 방 갈림길을 도는 판(`Rogue` 를 적은 판)이면 true 입니다. */
+        bool                  isRogue() const { return _rogueID.empty() == false; }
+        const ActionRogueRun& getRogue() const { return _rogue; }
+        /** @brief 갈림길 판의 지금 선택지 글입니다(칸 순서). 갈림길 판이 아니면 비웁니다. */
+        void describeRogueChoices( vector<string>& outListText ) const;
+        FUNCTION( Watch = "ActionPlatformer.RoguePhase", Tooltip = "ActionRoguePhase name of the rogue run" )
+        ActionRoguePhase getRoguePhase() const { return _rogue.getPhase(); }
+        FUNCTION( Watch = "ActionPlatformer.Gold", Tooltip = "Gold of the rogue run (kept across runs)" )
+        int32 getRogueGold() const { return _rogue.getGold(); }
+        FUNCTION( Watch = "ActionPlatformer.Health", Tooltip = "Health of the rogue run" )
+        int32 getRogueHealth() const { return _rogue.getHealth(); }
+        FUNCTION( Watch = "ActionPlatformer.Mana", Tooltip = "Spell mana of the rogue run" )
+        int32 getRogueMana() const { return _rogue.getMana(); }
+        FUNCTION( Watch = "ActionPlatformer.Curses", Tooltip = "Boons still in their cursed rooms" )
+        int32 getCurseCount() const { return static_cast<int32>( _rogue.getBuild()._listCurse.size() ); }
+        FUNCTION( Watch = "ActionPlatformer.Upgrades", Tooltip = "Permanent upgrades owned" )
+        int32 getUpgradeCount() const { return static_cast<int32>( _rogue.getPermanent()._listRank.size() ); }
         /** @brief 눈앞에 걸 수 있는 적 탄이 있으면 1 입니다. */
         FUNCTION( Watch = "ActionPlatformer.ShotInReach", Tooltip = "1 while the chain could catch an enemy shot" )
         int32 getShotInReach() const { return findShotInReach().has_value() ? 1 : 0; }
@@ -216,8 +240,24 @@ namespace sw
         /** @brief 열린 판의 진행입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
         const ActionStageRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
         ActionStageRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
-        /** @brief 씬의 지형 줄로 칸 지형과 키트 격자를 칠합니다. 줄이 없거나 읽지 못하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool populateTerrain();
+        /** @brief 지형 줄 @p listRow 로 칸 지형과 키트 격자를 칠합니다. 줄이 없거나 읽지 못하면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool populateTerrain( const vector<string>& listRow );
+        /** @brief 지금 서 있는 곳이 갈림길의 방이면 그 정의, 아니면(씬의 자리) nullptr 입니다. */
+        const ActionRoomDef* findActiveRoom() const;
+        /** @brief 지금 곳(방 또는 씬)의 지형을 칠합니다. */
+        [[nodiscard]] bool populateAreaTerrain();
+        /** @brief 지금 곳(방 또는 씬)의 적을 세웁니다. */
+        [[nodiscard]] bool populateAreaEnemies();
+        /** @brief 지금 곳을 새로 엽니다 — 지형, 몸, 적, 싸움, 사슬. */
+        [[nodiscard]] bool openArea();
+        /** @brief 지금 쓰는 콤보입니다(갈림길 판은 판마다 뽑은 것). */
+        const hashed_string& getActiveComboID() const;
+        /** @brief 싸우지 않는 단계(준비 · 갈림길 · 축복)의 고르기 누름을 처리합니다. 방에 들어서면 그 방을 엽니다. */
+        void updateRogueChoice();
+        /** @brief 이번 판의 주문을 씁니다. 맞힐 적이 없거나 마나가 모자라면 아무것도 하지 않습니다. */
+        void castSpell();
+        /** @brief 방의 적을 다 쓰러뜨렸습니다. 마지막 방이면 판을 이깁니다. */
+        void clearRogueRoom();
         /** @brief 씬의 체크포인트 · 비밀 자리 수가 스테이지 정의의 id 수와 같은지 봅니다. 다르면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateMarkers( const ActionStageDef& stage ) const;
         /** @brief 몸을 @p position 에 멈춰 세웁니다(시작 · 되살아남). */
@@ -230,8 +270,8 @@ namespace sw
         [[nodiscard]] bool acquireCombatData();
         /** @brief 콤보를 정하고 총을 장비한 싸움 시뮬레이션을 만듭니다(판을 열 때와 읽을 때가 같은 순서로 부른다). 모르는 콤보 · 총이면 오류를 남기고 비어 있습니다. */
         [[nodiscard]] optional<ActionPlatformerCombatSimulation> makeCombat() const;
-        /** @brief 씬 배치로 적을 세웁니다. 모르는 패턴이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool populateEnemies();
+        /** @brief 배치 @p listPlacement 로 적을 세웁니다. 모르는 패턴이면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool populateEnemies( const vector<ActionPlatformerEnemyPlacement>& listPlacement );
         /** @brief 규칙 걸음(60 Hz) 하나만큼 싸움을 진행합니다 — 입력, 근접, 탄, 적 두뇌, 맞음. */
         /** @brief 사슬로 걸기 · 끌어오기 · 던지기 · 돌진 처치를 처리합니다. 사슬이 쥐면 @p input 의 갈고리 입력을 몸에 주지 않는다. */
         void updateHook( ActionBodyInput& input, float32 deltaTime );
@@ -299,7 +339,15 @@ namespace sw
         PROPERTY( Category = "Combat", DisplayName = "Muzzle Offset", Tooltip = "Distance in front of the player where its shots start", Min = 0.0, Units = m )
         float32 _muzzleOffset{ 0.6f };
 
+        PROPERTY( Category = "Rogue", DisplayName = "Rogue", Tooltip = "<Rogue> id in the catalog; empty = a single fixed stage" )
+        hashed_string _rogueID{};
+        PROPERTY( Category = "Rogue", DisplayName = "Upgrade Data", Tooltip = "Boons and permanent upgrades of the rogue run (required with Rogue)" )
+        AssetRef<RunUpgradeCatalog> _upgradeDataPath;
+        PROPERTY( Category = "Rogue", DisplayName = "Rogue Seed", Tooltip = "Seed of the branching map, the boons and the loadout (not 0)", Min = 1 )
+        uint32 _rogueSeed{ 1 };
+
         BoundAssetRef<ActionPlatformerCatalog> _pCatalog;
+        BoundAssetRef<RunUpgradeCatalog>       _pUpgrades;
         BoundAssetRef<MoveCatalog>             _pMoves;
         BoundAssetRef<WeaponCatalog>           _pWeapons;
         BoundAssetRef<ProjectileCatalog>       _pProjectiles;
@@ -333,6 +381,8 @@ namespace sw
         int32 _playerFacing{ 1 };
         PROPERTY( RuntimeState )
         ActionHook _hook{}; ///< 사슬이 쥔 것과 조준 감속의 남은 양
+        PROPERTY( CustomState )
+        ActionRogueRun _rogue{}; ///< 갈림길 판(`_rogueID`)에서만 쓴다. 읽는 쪽이 방을 다시 열기 전에 필요해 손 본문이 싣는다
         PROPERTY( Transient, ReadOnly, Watch = "ActionPlatformer.TimeScale", Tooltip = "World time scale of the last tick (aim slow motion)" )
         float32 _timeScale{ 1.0f };
         PROPERTY( Transient )
