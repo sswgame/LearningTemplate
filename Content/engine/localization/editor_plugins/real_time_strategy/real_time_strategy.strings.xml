@@ -1,0 +1,44 @@
+<SourceStringTable culture="en">
+	<entries>
+		<entry key="EdPluginRTSMap.NoMapHint" source="Open a skirmish scene with a tile map to edit its placements">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/RTSMapPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginRTSMap.Owner" source="Player">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/RTSMapPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginRTSMap.Reload" source="Reload">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/RTSMapPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginRTSMap.Tool" source="Tool">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/RTSMapPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginRTSMap.ToolErase" source="Erase">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/RTSMapPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginRTSMap.ToolPlace" source="Place">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/RTSMapPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginRTSMap.ToolStart" source="Start point">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/RTSMapPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPluginRTSMap.Unit" source="Unit">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/RTSMapPanel.cpp</item>
+			</origins>
+		</entry>
+	</entries>
+</SourceStringTable>

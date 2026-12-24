@@ -298,12 +298,7 @@ namespace sw
 
     bool RTSSimulation::hasRequiredCoast( const hashed_string& buildingID, const int2& cell, int32 footprint ) const
     {
-        bool bNeedsCoast = false;
-        for ( const RTSUnitDef& def : _pCatalog->getAll() )
-        {
-            bNeedsCoast |= def._bNaval && def._producedBy == buildingID;
-        }
-        if ( bNeedsCoast == false )
+        if ( _pCatalog->needsCoast( buildingID ) == false )
             return true;
         for ( int32 y = cell._y - 1; y <= cell._y + footprint; ++y )
         {

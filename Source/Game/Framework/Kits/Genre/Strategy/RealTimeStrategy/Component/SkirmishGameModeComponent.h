@@ -126,6 +126,8 @@ namespace sw
          * @details 유닛 id(슬롯 · 세대)는 판마다 처음부터 다시 나가 다른 판의 id 와 겹친다. 락스텝 체크섬(판 상태)에는 들지 않는다 — 두 프로세스가 저마다 뽑는다.
          */
         uint64 getMatchID() const { return _matchID; }
+        /** @brief 씬이 적은 지도를 고치는 창구입니다(RTS Map 창). 다음 판을 열 때 읽는다. */
+        SkirmishMap& editMap() { return _map; }
 
         // ---- 명령(판이 열려 끝나기 전까지만 받는다, 게임 스레드) ----
         /**

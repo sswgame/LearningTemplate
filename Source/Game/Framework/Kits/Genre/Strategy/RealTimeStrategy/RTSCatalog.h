@@ -284,6 +284,17 @@ namespace sw
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const RTSRules& getRules() const { return _rules; }
 
+        /** @brief @p buildingID 가 해상 유닛을 뽑는 건물이면 true 입니다 — 물가에만 놓는다(판 · 지도 편집이 같은 규칙). */
+        [[nodiscard]] bool needsCoast( const hashed_string& buildingID ) const
+        {
+            for ( const RTSUnitDef& def : getAll() )
+            {
+                if ( def._bNaval && def._producedBy == buildingID )
+                    return true;
+            }
+            return false;
+        }
+
     private:
         static constexpr const utf8* kXMLRootName = "RTSCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );

@@ -46,6 +46,8 @@ namespace sw
         virtual int32 getLocalPlayer() const { return 0; }
         /** @brief 이 화면의 플레이어를 사람이 맡았으면 true 입니다 — 안개가 남의 유닛을 가리고 명령을 낼 수 있다. 구경(모두 컴퓨터)이면 false 입니다. */
         virtual bool isLocalPlayerHuman() const { return true; }
+        /** @brief 씬이 적은 유닛 카탈로그 경로입니다. 판을 열지 않은 지도 편집 도구가 읽는다. */
+        const utf8* getUnitDataPath() const { return _unitDataPath.c_str(); }
 
     protected:
         /** @brief 씬이 적은 유닛 카탈로그를 받습니다. 비었거나 읽지 못하면 오류를 남기고 false 입니다(판을 열지 않는다). */
