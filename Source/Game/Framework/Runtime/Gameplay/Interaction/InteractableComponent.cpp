@@ -25,6 +25,7 @@ namespace sw
     InteractableComponent::InteractableComponent( GameObject& owner )
         : Component{ owner }
         , _bEnabled{ SW_TRUE }
+        , _bCooldownCatchUp{ SW_TRUE }
         , _pDef{}
         , _catalogReload{}
         , _appliedHighlight{}
@@ -152,6 +153,12 @@ namespace sw
             resolveDefinition();
         (void)_cooldownLeft.update( context.getDeltaTime() ); // 끝난 걸음에 할 일이 없다 — 남았는지는 `findBlockReason` 이 본다
         applyHighlightToMeshes();
+    }
+
+    void InteractableComponent::catchUpTime( GameSeconds away )
+    {
+        if ( _bCooldownCatchUp )
+            (void)_cooldownLeft.update( away );
     }
 
     void InteractableComponent::applyHighlightToMeshes()

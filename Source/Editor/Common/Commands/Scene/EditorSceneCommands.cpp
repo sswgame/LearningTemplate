@@ -17,6 +17,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Scene/EditorObjectRemoval.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/ObjectClipboardSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
@@ -136,7 +137,7 @@ namespace sw::editor
 
             /**
              * @brief `collectSubtreeChildFirst` 로 모은 서브트리 [@p first, @p last) 의 삭제를 한 배치로 기록하고 그 루트(마지막 칸)를 지웁니다.
-             * @details 삭제는 자식까지 지운다(`destroyGameObject` 기본). 그래서 기록도 서브트리 전체를 남긴다. 루트 하나의 스냅샷만 남기면 되돌릴 때 부모만
+             * @details 삭제는 자식까지 지운다(`removeGameObject` 기본). 그래서 기록도 서브트리 전체를 남긴다. 루트 하나의 스냅샷만 남기면 되돌릴 때 부모만
              *          돌아오고 자식은 영영 사라진다. 자식부터 기록하므로 배치의 되돌리기(역순)는 부모를 원래 id 로 먼저 복원하고 자식이 그 id 로 다시 붙는다.
              */
             static void recordAndDestroySubtree( EditorTransaction& transaction, GameObjectManager& manager, const vector<GameObject*>& listPendingDestroy, size_t first, size_t last )
@@ -148,7 +149,7 @@ namespace sw::editor
                         transaction.recordDestruction( listPendingDestroy[index], "Destroy GameObject" );
                     }
                 }
-                manager.destroyGameObject( listPendingDestroy[last - 1] );
+                EditorObjectRemoval::remove( manager, listPendingDestroy[last - 1] );
             }
         };
     } // namespace

@@ -58,4 +58,28 @@ SW_TEST_CASE( InteractionBlockReasonTest, EffectPropertiesReadFromData )
     SW_EXPECT_TRUE( pKeep->_bEndStartEffect == SW_FALSE );
 }
 
+/** @brief [InteractionBlockReasonTest] 내려가 있던 시간은 따라잡기 인터페이스로 쿨다운에서 흘러간다 — 인터페이스를 내보내지 않으면 첫 단언이 진다 */
+SW_TEST_CASE( InteractionBlockReasonTest, CatchUpDrainsTheCooldown )
+{
+    GameObjectManager      manager;
+    GameObject&            lever  = *manager.createGameObject( hashed_string( "Lever" ) );
+    GameObject&            player = *manager.createGameObject( hashed_string( "Player" ) );
+    InteractableComponent* pUse   = lever.addComponent<InteractableComponent>();
+    InteractionDef         def;
+    def._id       = hashed_string( "pull" );
+    def._cooldown = Duration::fromSeconds( 5 );
+    pUse->setDefinition( def );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+    pUse->completeInteraction( player );
+
+    vector<ITimeCatchUp*> listTarget;
+    lever.findInterfaces<ITimeCatchUp>( listTarget );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listTarget.size() );
+    listTarget[0]->catchUpTime( GameSeconds{ 3.0f } );
+    SW_EXPECT_NEAR( 2.0f, pUse->getCooldownRemaining(), 1e-4f );
+    listTarget[0]->catchUpTime( GameSeconds{ 3.0f } );
+    SW_EXPECT_TRUE( pUse->findBlockReason( player ) == InteractionBlockReason::None );
+}
+
 SW_TEST_FILE_END()

@@ -367,6 +367,8 @@ namespace sw
 
     bool TameableComponent::evolveIfReady( GameObjectManager& manager )
     {
+        if ( getOwner().isDestroyed() )
+            return false; // 이미 진화 · 보관돼 되감기가 꺼 두었다
         if ( isRidden() )
             return false; // 내린 뒤의 틱이 다시 본다
         _checkedLevel   = getGrowthLevel();

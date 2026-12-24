@@ -12,6 +12,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
+#include "Editor/Common/Workspace/Scene/EditorObjectRemoval.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
@@ -130,7 +131,7 @@ namespace sw::editor
                 }
                 for ( GameObject* pSceneObject : listToDestroy )
                 {
-                    objects.destroyGameObject( pSceneObject );
+                    EditorObjectRemoval::remove( objects, pSceneObject );
                 }
             }
 

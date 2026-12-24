@@ -638,7 +638,7 @@ namespace sw
         command._emitterID = emitterID;
         command._position  = position;
         command._velocity  = velocity;
-        command._value     = MathUtil::max( playbackRate, 0.0f );
+        command._value     = MathUtil::isFinite( playbackRate ) ? playbackRate : 0.0f; // NaN 은 보이스의 재생 위치를 깨뜨린다
         pushCommand( std::move( command ) );
     }
 
@@ -1199,18 +1199,13 @@ namespace sw
         float32           lowPassHz = AudioMath::kFilterOpenHz;
         slot._distance              = 0.0f;
 
-        // 에미터 오브젝트의 시간 배율은 공간화 여부와 무관하다. 0(멈춤 · 되감기)이면 음을 내지 않는다.
+        // 에미터 오브젝트의 시간 배율은 공간화 여부와 무관하다. 0 이면 음을 내지 않고 자리를 지키며, 음수(되감기)는 거꾸로 읽는다.
+        float32 timeRate = 1.0f;
         if ( slot._emitterID.isValid() )
         {
             const auto itRate = _mapEmitter.find( slot._emitterID );
             if ( itRate != _mapEmitter.end() )
-            {
-                const float32 rate = itRate->second._state._playbackRate;
-                if ( rate > 0.0f )
-                    pitch *= rate;
-                else
-                    volume = 0.0f;
-            }
+                timeRate = itRate->second._state._playbackRate;
         }
 
         const bool bSpatial = slot._attenuationIndex.has_value() && slot._emitterID.isValid();
@@ -1277,8 +1272,14 @@ namespace sw
         }
 
         const AudioClipData* pClip = slot._voice.getClip();
+        // shortcut: 스트리밍 · 그래프 클립은 거꾸로 읽지 못해 되감는 동안 그 자리에 멈춰 있다, 역재생이 필요한 긴 소리가 생기면 스트림 창에 뒤로 읽기를 더한다.
+        const bool bForwardOnly = pClip != nullptr && ( pClip->isStreamed() || pClip->isGraph() );
+        if ( bForwardOnly )
+            timeRate = MathUtil::max( timeRate, 0.0f );
+        if ( timeRate == 0.0f )
+            volume = 0.0f;
         if ( pClip != nullptr )
-            slot._voice.setPlaybackRate( static_cast<float64>( pClip->_sampleRate ) / static_cast<float64>( AudioBlockView::kSampleRate ) * static_cast<float64>( pitch ) );
+            slot._voice.setPlaybackRate( static_cast<float64>( pClip->_sampleRate ) / static_cast<float64>( AudioBlockView::kSampleRate ) * static_cast<float64>( pitch * timeRate ) );
         // 소리 그래프의 노드 값은 이 에미터에서 본 게임 파라미터를 블록마다 받는다(이벤트 RTPC 와 같은 값, `AudioGraphDef.h`).
         const bool bGraphClip = pClip != nullptr && pClip->isGraph();
         if ( bGraphClip )

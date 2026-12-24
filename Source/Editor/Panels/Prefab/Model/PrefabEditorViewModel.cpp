@@ -11,6 +11,7 @@
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Common/Workspace/Scene/EditorObjectRemoval.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
@@ -147,7 +148,7 @@ namespace sw::editor
         selection.clearObjectSelection();
         _pIsolation->clear();
         if ( pOldRoot != nullptr )
-            pManager->destroyGameObject( pOldRoot );
+            EditorObjectRemoval::remove( *pManager, pOldRoot );
         _bRootSpawned = SW_TRUE;
 
         const string path{ documentPath };
@@ -237,7 +238,7 @@ namespace sw::editor
         if ( bDiscardSpawnedRoot )
         {
             selection.selectObject( pRoot, SelectionMode::Remove );
-            pManager->destroyGameObject( pRoot );
+            EditorObjectRemoval::remove( *pManager, pRoot );
         }
         selection.selectObject( pManager->findGameObjectByID( _pIsolation->getRootObjectID() ) );
         return PrefabFrameExit::PoppedNested;

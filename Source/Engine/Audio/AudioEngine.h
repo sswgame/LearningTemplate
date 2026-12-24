@@ -231,7 +231,10 @@ namespace sw
          * @param listenerIndex `kMaxListenerCount` 보다 작아야 합니다. `_bActive` 가 false 면 그 리스너를 끕니다.
          */
         void setListener( uint32 listenerIndex, const AudioListenerState& state );
-        /** @brief 에미터의 위치 · 속도 · 시간 배율을 정합니다. 처음이면 에미터를 만듭니다. @p playbackRate 가 0 이면(멈춤 · 되감기) 들리지 않습니다. */
+        /**
+         * @brief 에미터의 위치 · 속도 · 시간 배율을 정합니다. 처음이면 에미터를 만듭니다.
+         * @details @p playbackRate 가 0 이면 소리는 그 자리에 멈추고 들리지 않으며, 음수면(되감기) 거꾸로 재생합니다. 한 번 소리는 처음까지 되감으면 끝납니다.
+         */
         void setEmitter( AudioEmitterID emitterID, const float3& position, const float3& velocity, float32 playbackRate = 1.0f );
         /**
          * @brief 에미터까지 소리가 오는 길(가림 0..1, 회절 0..1, 문을 돌아 오는 겉보기 위치)을 정합니다. 가림 · 회절은 엔진이 `AudioOcclusionDef::_smoothing` 로 따라갑니다.

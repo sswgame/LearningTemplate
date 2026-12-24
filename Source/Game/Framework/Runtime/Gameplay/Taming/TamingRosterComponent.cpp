@@ -43,7 +43,8 @@ namespace sw
     {
         GameObjectManager* const      pManager  = findMutableManager();
         TameableComponent* const      pTameable = hasAuthority() ? creature.getComponent<TameableComponent>() : nullptr;
-        const bool                    bMine     = pTameable != nullptr && pTameable->isTamed() && pTameable->getTamer() == getOwner().getHandle();
+        const bool                    bOwned    = pTameable != nullptr && pTameable->isTamed() && pTameable->getTamer() == getOwner().getHandle();
+        const bool                    bMine     = bOwned && creature.isDestroyed() == false; // 되감기가 꺼 둔 생물을 다시 담지 않는다
         const auto                    pCatalog  = _catalogPath.acquire();
         const TamingSpeciesDef* const pSpecies  = bMine && pCatalog != nullptr ? pCatalog->findSpecies( pTameable->getSpeciesID() ) : nullptr;
         const optional<float32>       ratio     = pSpecies != nullptr ? pTameable->findHealthRatio() : nullopt;

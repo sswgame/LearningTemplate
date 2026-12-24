@@ -8,6 +8,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
+#include "Engine/World/Object/Component/IDestroyHandler.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -182,6 +183,12 @@ namespace sw
         if ( _pOwnerManager == nullptr )
             return;
         _pOwnerManager->destroyGameObject( this );
+    }
+
+    bool GameObject::isDestroyed() const
+    {
+        const IDestroyHandler* pHandler = findTickSafeInterface<IDestroyHandler>();
+        return isPendingDestroy() || ( pHandler != nullptr && pHandler->isDestroyHeld() );
     }
 
     bool GameObject::tryMarkPendingDestroy()

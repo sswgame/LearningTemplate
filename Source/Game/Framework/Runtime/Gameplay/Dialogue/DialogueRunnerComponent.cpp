@@ -684,7 +684,7 @@ namespace sw
         }
         ISoundPlayer* const pSound = game::findSubsystem<ISoundPlayer>(); // 얼굴 없는 화자(내레이션)는 소리만
         if ( pSound != nullptr )
-            _narrationPlayingID = pSound->play( pNode->_voice.id(), hashed_string{} );
+            _narrationPlayingID = pSound->play( pNode->_voice.id(), hashed_string{}, &getOwner() );
     }
 
     void DialogueRunnerComponent::holdExpression( const DialogueAssetNode* pNode )

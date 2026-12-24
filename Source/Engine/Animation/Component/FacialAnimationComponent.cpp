@@ -369,7 +369,7 @@ namespace sw
         // 소리는 이 오브젝트가 속한 씬이 받은 엔진 범위의 소리 창구로 낸다(`SceneEngineSubsystems::_pEngineSubsystems` — 전역 표를 다시 찾지 않는다).
         ISoundPlayer* pSound = findSoundPlayer();
         if ( pSound != nullptr )
-            _voicePlayingID = pSound->play( assetID, hashed_string{} );
+            _voicePlayingID = pSound->play( assetID, hashed_string{}, &getOwner() );
         return true;
     }
 

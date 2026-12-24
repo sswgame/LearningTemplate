@@ -25,6 +25,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Character/Hit/IHittable.h"
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
+#include "Engine/World/Object/Component/ITimeCatchUp.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
@@ -204,6 +205,11 @@ namespace sw
         // --------------------------------------------------------------------------
         /** @brief 시간을 @p deltaTime 만큼 진행합니다. 주기 이펙트 실행, 지속 이펙트 만료, 어빌리티와 작업의 틱을 처리합니다. 0 이하이면 아무것도 하지 않습니다. */
         void advanceTime( GameSeconds frameTime );
+        /**
+         * @brief 스트리밍으로 내려가 있던 세계 시간만큼 지속 · 주기 이펙트(쿨다운 포함)를 한 번에 흘립니다(`_bTimeCatchUp` 일 때).
+         * @details 저장 상태는 `onBeginPlay` 가 여므로 그 전에 받은 시간은 들고 있다가 연 뒤에 흘립니다.
+         */
+        void catchUpTime( GameSeconds away );
         /** @brief 이 컴포넌트가 지금까지 진행한 시간입니다. 시간으로 움직일 것이 없는 동안은 틱이 꺼져 멈춥니다. */
         float32 getTime() const { return _time; }
         /** @brief true 면 주 틱을 늘 끄고 게임이 `advanceTime` 으로 시간을 넣습니다(턴제). false(기본)면 시간으로 움직일 것이 있을 때만 틱합니다. */
@@ -698,8 +704,14 @@ namespace sw
         float3 _damageNumberOffset{ 0.0f, 0.6f, 0.0f };
         PROPERTY( Category = "Feedback", DisplayName = "Show Damage Numbers", Tooltip = "Spawn a floating number whenever health goes down" )
         uint8 _bShowDamageNumbers : 1;
+        PROPERTY( Category = "Ability System", DisplayName = "Time Catch Up", Tooltip = "Effects and cooldowns keep running while the object is streamed out (applied when it comes back)" )
+        uint8 _bTimeCatchUp : 1;
+        PROPERTY( Transient )
+        GameSeconds _pendingCatchUp{}; ///< 플레이 시작 전에 받은 따라잡을 시간 — 들고 있는 상태를 연 뒤에 흘린다
 
     private:
+        PROPERTY( Interface = ITimeCatchUp )
+        TimeCatchUpPort<AbilitySystemComponent> _catchUpPort{ *this };
         PROPERTY( Interface = IHealthSource )
         HealthSourcePort<AbilitySystemComponent> _healthSourcePort{ *this };
         PROPERTY( Interface = IHittable )

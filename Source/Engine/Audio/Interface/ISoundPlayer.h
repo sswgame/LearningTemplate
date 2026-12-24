@@ -38,6 +38,8 @@ namespace sw
         optional<float3> _position{}; ///< 월드 위치 하나에서 내는 원샷(따라 움직이지 않는다)
         /** @brief 이 오브젝트의 에미터(`AudioEmitterComponent`)에서 내 오브젝트를 따라 움직입니다. 에미터가 없으면 데이터 결함이라 오류를 남기고 0 입니다. */
         GameObject* _pTarget{ nullptr };
+        /** @brief `_position` 의 원샷이 이 오브젝트의 시계(배속 · 정지 · 되감기)를 따릅니다. 자리가 없거나(2D) `_pTarget` 이면 보지 않습니다. */
+        const GameObject* _pClockSource{ nullptr };
     };
 
     /** @class ISoundPlayer @brief 소리를 오디오 엔진에 넘기는 쪽입니다. 게임 스레드에서 부릅니다. */
@@ -49,8 +51,11 @@ namespace sw
 
         virtual ~ISoundPlayer() = default;
 
-        /** @brief 클립 · 소리 그래프 하나를 비동기로 냅니다. 버스가 비면 sfx 입니다. 돌려준 번호로 `stop` 합니다. 경로가 비었거나 에셋이 없으면 0 입니다. */
-        virtual SoundPlayingID play( const AssetID& assetID, const hashed_string& bus ) = 0;
+        /**
+         * @brief 클립 · 소리 그래프 하나를 비동기로 냅니다. 버스가 비면 sfx 입니다. 돌려준 번호로 `stop` 합니다. 경로가 비었거나 에셋이 없으면 0 입니다.
+         * @param pClockSource 소리를 내는 오브젝트입니다. 그 시계(배속 · 정지 · 되감기)를 따릅니다. UI · 내레이션처럼 주인이 없으면 nullptr 입니다.
+         */
+        virtual SoundPlayingID play( const AssetID& assetID, const hashed_string& bus, const GameObject* pClockSource ) = 0;
         /** @brief 배경 음악을 바꿉니다(같은 곡이면 다시 시작하지 않는다). */
         virtual bool playMusic( const AssetID& assetID ) = 0;
         /** @brief 적응형 음악(`*.music.xml`)을 시작 구간부터 냅니다. 같은 음악이 나고 있으면 그대로 둡니다. 못 읽거나 검사를 통과하지 못하면 false 입니다. */
