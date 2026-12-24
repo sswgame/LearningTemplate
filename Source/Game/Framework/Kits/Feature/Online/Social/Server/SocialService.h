@@ -72,6 +72,7 @@ namespace sw
         void handleCall( OnlineServerCall<SocialMethod::GuildDonate> call, const OnlineCallContext& context, const GuildDonateRequest& request );
         void handleCall( OnlineServerCall<SocialMethod::GuildActivateBuff> call, const OnlineCallContext& context, const GuildNamedRequest& request );
         void handleCall( OnlineServerCall<SocialMethod::GuildClaimBase> call, const OnlineCallContext& context, const GuildNamedRequest& request );
+        void handleCall( OnlineServerCall<SocialMethod::GuildInviteByName> call, const OnlineCallContext& context, const SocialTextRequest& request );
 
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;

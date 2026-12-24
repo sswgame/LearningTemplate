@@ -3,4 +3,6 @@
 <CurrencyCatalog>
   <Currency id="cur.gold" cap="999999"/>
   <Currency id="cur.gem"/>
+  <!-- 결제로 산 젬 — 계정 사이로 옮기지 못해 길드 창고에서는 맡긴 사람의 몫에 든다(꺼내기 허용 대상) -->
+  <Currency id="cur.gem_paid" paid="true"/>
 </CurrencyCatalog>
