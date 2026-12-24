@@ -17,6 +17,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/World/Significance/SignificanceSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
@@ -79,7 +80,7 @@ namespace
             const string otherScene = test::makeSceneObjectsXML(
                 "Annex", { makeObject( "1", "Exit", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,0\" />" ),
                            makeObject( "2", "Back", "<SceneLinkComponent _localID=\"1\" _localPosition=\"0,0,1\" _exitName=\"Home\" />" ),
-                           makeObject( "3", "Crate", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,2\" />" ) } );
+                           makeObject( "3", "Crate", "<SceneComponent _localID=\"1\" _localPosition=\"0,0,2\" /><SignificanceComponent _localID=\"2\" _tag=\"Crate\" />" ) } );
             const string host = test::makeSceneObjectsXML(
                 "Host", { makeObject( "1", "Door", door.view() ),
                           makeObject( "2", "Viewer", "<SceneComponent _localID=\"1\" _localPosition=\"100,0,0\" /><SignificanceSourceComponent _localID=\"2\" />" ),
@@ -181,6 +182,42 @@ SW_TEST_CASE( SceneLinkSubsystemTest, WorldFollowsSourceDistanceAndOccupancy )
     SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
     SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
     SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Closed );
+}
+
+/** @brief [SceneLinkSubsystemTest] 열린 링크 너머의 중요도는 문까지 간 거리로 재고, 그 원천은 한 번만 쓴다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, SignificanceReachesThroughOpenLink )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Seamless" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&     objects      = *scene.getObjectManager();
+    SignificanceSubsystem& significance = objects.getSubsystem<SignificanceSubsystem>();
+    SignificancePolicy     policy;
+    policy._tag = hashed_string( "Crate" );
+    policy._table._listTier.push_back( SignificanceTier{} );
+    policy._table._listTier.push_back( SignificanceTier{} );
+    policy._table._listTier[0]._maxDistance = 20.0f;
+    const Subscription subscription         = significance.registerPolicy( policy );
+
+    Util::moveTo( objects, "Viewer", float3{ 3.0f, 0.0f, 0.0f } );
+    for ( uint32 frame = 0; frame < 3; ++frame )
+    {
+        Util::step( scene );
+    }
+    const GameObject* pCrate = objects.findGameObjectByName( hashed_string( "Annex/Crate" ) );
+    SW_REQUIRE_TRUE( pCrate != nullptr );
+    const SignificanceComponent* pSignificance = pCrate->getComponent<SignificanceComponent>();
+    SW_REQUIRE_NOT_NULL( pSignificance );
+
+    objects.getTimeClocks().beginFrame( GameSeconds{ 0.1f } );
+    significance.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_EQUAL( 0u, pSignificance->getTier() ); // 곧장은 200 m, 문 너머로는 5 m 안
+    significance.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_EQUAL( 1u, pSignificance->getTier() ); // 링크가 다시 넣지 않으면 곧장 잰 거리다
 }
 
 /** @brief [SceneLinkSubsystemTest] 링크 밖에서 선 세계(세이브 복원)를 이어받아 멀어지면 놓는다 */

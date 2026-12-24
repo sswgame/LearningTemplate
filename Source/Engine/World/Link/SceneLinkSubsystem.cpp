@@ -27,6 +27,7 @@
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 #include "Engine/World/Significance/Component/SignificanceSourceComponent.h"
+#include "Engine/World/Significance/SignificanceSubsystem.h"
 
 namespace sw
 {
@@ -106,6 +107,28 @@ namespace sw
         applyWorldClocks();
         applyWorldEnvironment();
         applyViews();
+        applySignificance();
+    }
+
+    void SceneLinkSubsystem::applySignificance()
+    {
+        SignificanceSubsystem& significance = _manager.getSubsystem<SignificanceSubsystem>();
+        for ( const LinkFrame& frame : _listLink )
+        {
+            const SceneLinkComponent& link = *frame._pLink;
+            if ( link._state != SceneLinkState::Open )
+                continue;
+            const optional<SceneLinkTransform> through = link.computeTransform();
+            if ( through.has_value() == false )
+                continue;
+            // 건너편의 거리는 문까지 가서 문 너머로 잰다 — 곧장 재면 공간에 떨어뜨려 놓은 세계가 모두 가장 낮은 단계다
+            const string world = findWorld( link.getOwner() );
+            for ( const Source& source : _listSource )
+            {
+                if ( source._world == world )
+                    significance.addFrameSource( through->mapPoint( source._position ) );
+            }
+        }
     }
 
     void SceneLinkSubsystem::applyViews()

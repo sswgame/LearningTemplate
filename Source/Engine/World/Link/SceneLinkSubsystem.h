@@ -7,6 +7,7 @@
  * - 누가 든 세계(원천 · `SceneWorldMemberComponent`)는 거리와 상관없이 놓지 않는다. 함께 드는 세계 수는 `gv_linkWorldBudget` 이고 넘으면 점수(거리)가 큰 것부터 놓는다.
  * - 세계 트리: 세계는 공간에 평평하게 놓고, 중첩은 돌아가는 링크(`_worldScene` 없이 `_worldName` 만)로 둔다. 남는 세계의 돌아가는 링크가 가리키는 세계도 남긴다.
  * - 세계마다 시계(`SceneLinkComponent::_worldTimeScale`, 링크가 선 세계의 시계 아래)와 환경(`SceneWorldEnvironmentComponent` — 보는 자의 세계 것만 켠다)을 둔다.
+ * - 열린 링크 너머의 중요도는 문까지 간 거리로 잰다(`SignificanceSubsystem::addFrameSource`).
  * - 에셋은 `SceneSubsystem::preloadScene` 이 앞당겨 읽는다. 스트리밍하는 씬에서는 출구 둘레 셀을 `SceneStreamingSubsystem::setLinkSources` 로 올리고, 셀이 올라야 열린다.
  * - 로딩 전환(`SceneLinkTransition::Loading`)은 넘은 몸이 생긴 뒤에 건너편을 짓고 옮긴다. 떠난 세계는 지금 세계가 아니게 되어 다음 갱신에 놓인다.
  */
@@ -87,6 +88,8 @@ namespace sw
         void applyWorldEnvironment();
         /** @brief 링크 너머 화면(`SceneLinkViewComponent`)은 링크가 열린 동안만 켠다. */
         void applyViews();
+        /** @brief 열린 링크 너머를 중요도 원천으로 넣는다(원천이 선 세계의 링크만). */
+        void applySignificance();
         void releaseCrossedObjects( Scene& scene );
         void holdExistingWorlds();
         void collectSources();

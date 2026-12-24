@@ -24,6 +24,7 @@ namespace sw
         : _manager{ manager }
         , _listPolicy{}
         , _listSource{}
+        , _listFrameSource{}
         , _listEntry{}
         , _listTierCount{}
         , _nextPolicyID{ 0 }
@@ -62,10 +63,11 @@ namespace sw
     {
         const ComponentRegistry& registry = _manager.getComponentRegistry();
         const auto               listItem = registry.getAll<SignificanceComponent>();
+        _listSource.clear();
+        _listSource.swap( _listFrameSource ); // 한 번 쓴 프레임 원천은 남지 않는다
         if ( listItem.empty() )
             return;
 
-        _listSource.clear();
         for ( const SignificanceSourceComponent* pSource : registry.getAll<SignificanceSourceComponent>() )
         {
             const SceneComponent* pRoot = pSource->getOwner().getPrimarySceneComponent();
@@ -168,6 +170,7 @@ namespace sw
     {
         // 정책은 건 쪽(게임 모드)의 구독이 푼다
         _listSource.clear();
+        _listFrameSource.clear();
         _listEntry.clear();
         _listTierCount.clear();
     }
