@@ -48,17 +48,16 @@ namespace sw::editor
                 drawState._sweep.update( selection, EditorPlaySessionSubsystem::getUIState().isPlaying() );
                 // 주황(유니티 선택 외곽선 색) — 테마 강조색은 파랑 계열이라 격자 · 카메라 프러스텀과 섞인다.
                 EditorVisualizerLine selected{};
-                selected._thickness                  = 2.0f;
-                selected._colorRole                  = EditorVisualizerColorRole::SelectionOutline;
-                GameObjectManager* pSelectionManager = selection.findObjectManager(); // 선택의 씬(미리보기 창이면 그 씬)
-                for ( const GameObjectHandle handle : drawState._sweep.getDrawnHandles() )
+                selected._thickness                               = 2.0f;
+                selected._colorRole                               = EditorVisualizerColorRole::SelectionOutline;
+                GameObjectManager*              pSelectionManager = selection.findObjectManager(); // 선택의 씬(미리보기 창이면 그 씬)
+                const vector<GameObjectHandle>& listDrawn         = drawState._sweep.getDrawnHandles();
+                for ( size_t index = 0; index < listDrawn.size(); ++index )
                 {
-                    const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pSelectionManager, handle );
-                    AABB              box{};
-                    const bool        bNoObjectBox = pObject == nullptr || pObject->isRenderHidden() || pObject->getWorldBox( box ) == false;
-                    if ( bNoObjectBox )
+                    const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pSelectionManager, listDrawn[index] );
+                    if ( pObject == nullptr || pObject->isRenderHidden() )
                         continue;
-                    outDrawList.addBox( box, selected );
+                    outDrawList.addBox( drawState._sweep.getDrawnBoxes()[index], selected );
                     ++drawState._drawnBoxCount;
                 }
                 const AABB* const pRestBox = drawState._sweep.findRestBox();
@@ -99,9 +98,10 @@ namespace sw::editor
             _transformGeneration = transformGeneration;
             restart();
         }
-        const size_t count = listHandle.size();
-        const uint32 limit = FrameCountLimit::fromCount( kObjectsPerUpdate ).getMaxCount();
-        const size_t end   = bChanged ? count : _cursor + MathUtil::min<size_t>( count - _cursor, limit );
+        const size_t count        = listHandle.size();
+        const size_t updateCursor = _cursor;
+        const uint32 limit        = FrameCountLimit::fromCount( kObjectsPerUpdate ).getMaxCount();
+        const size_t end          = bChanged ? count : _cursor + MathUtil::min<size_t>( count - _cursor, limit );
         for ( ; _cursor < end; ++_cursor )
         {
             const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, listHandle[_cursor] );
@@ -112,22 +112,41 @@ namespace sw::editor
             if ( _listPending.size() < EditorVisualizerDrawList::kMaxDrawnSelectionCount )
             {
                 _listPending.push_back( listHandle[_cursor] );
+                _listPendingBox.push_back( box );
                 continue;
             }
             _pendingRestBox  = _bPendingHasRest ? _pendingRestBox.unionWith( box ) : box;
             _bPendingHasRest = true;
         }
-        if ( _cursor < count )
-            return;
-        _listDrawn.swap( _listPending );
-        _restBox  = _pendingRestBox;
-        _bHasRest = _bPendingHasRest;
-        restart();
+        const bool bRoundDone = _cursor >= count;
+        const bool bOneUpdate = bRoundDone && updateCursor == 0;
+        if ( bRoundDone )
+        {
+            _listDrawn.swap( _listPending );
+            _listDrawnBox.swap( _listPendingBox );
+            _restBox  = _pendingRestBox;
+            _bHasRest = _bPendingHasRest;
+            restart();
+        }
+        // 플레이 중의 상자는 앞 갱신에서 모은 값이면 늦다. 이번 갱신 하나로 한 바퀴를 돌았으면 방금 읽은 값이다.
+        if ( bScenePlaying && bOneUpdate == false )
+            refreshDrawnBoxes( pManager );
+    }
+
+    void SelectionBoundsSweep::refreshDrawnBoxes( GameObjectManager* pManager )
+    {
+        for ( size_t index = 0; index < _listDrawn.size(); ++index )
+        {
+            const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, _listDrawn[index] );
+            if ( pObject != nullptr )
+                (void)pObject->getWorldBox( _listDrawnBox[index] ); // 상자를 잃으면 앞 값을 두고 다음 바퀴가 목록에서 뺀다
+        }
     }
 
     void SelectionBoundsSweep::restart()
     {
         _listPending.clear();
+        _listPendingBox.clear();
         _cursor          = 0;
         _bPendingHasRest = false;
     }

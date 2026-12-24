@@ -10,6 +10,11 @@
 
 #include "Foundation/Object/GameObjectHandle.h"
 
+namespace sw
+{
+    class GameObjectManager;
+} // namespace sw
+
 namespace sw::editor
 {
     class EditorSelectionSubsystem;
@@ -18,9 +23,10 @@ namespace sw::editor
      * @class SelectionBoundsSweep
      * @brief 선택에서 상자를 하나씩 그릴 대상과 나머지를 감싸는 상자를 모읍니다. 선택 · 구조(편집 중이면 트랜스폼도)가 그대로인 프레임의 비용은 선택 수와 무관합니다.
      * @details 선택 · 구조 · 되돌리기 기록이 바뀌거나 편집 중(플레이 아님)에 트랜스폼이 바뀌면 바로 전부 모은다. 그 밖에는 `kObjectsPerUpdate` 개씩(결정적 실행이면 전부, `FrameCountLimit`)
-     *          돌며 다시 봐 한 바퀴가 끝날 때 바꿔 싣는다(숨김 · 메시 도착은 알림이 없다). 플레이 중에는 트랜스폼이 매 프레임 바뀌므로 감싸는 상자만 몇 프레임 늦고,
-     *          하나씩 그리는 상자는 창이 매 프레임 오브젝트에서 읽는다. 급하지 않은 에디터 값은 프레임보다 느리게 갱신해도 된다(유니티 `EditorWindow.OnInspectorUpdate`).
-     *          늦는 것은 감싸는 상자뿐이고, 최악은 도는 바퀴와 다음 바퀴를 합친 `2 × 선택 수 / kObjectsPerUpdate` 프레임이다(8000 개면 약 63 프레임).
+     *          돌며 다시 봐 한 바퀴가 끝날 때 바꿔 싣는다(메시 도착은 알림이 없다). 하나씩 그리는 상자도 바퀴가 모은 값이라 창은 상자를 다시 세지 않는다(숨김만 그릴 때 본다).
+     *          플레이 중에는 트랜스폼이 매 프레임 바뀌므로 하나씩 그리는 상자는 갱신마다 다시 읽고 감싸는 상자만 몇 프레임 늦는다.
+     *          급하지 않은 에디터 값은 프레임보다 느리게 갱신해도 된다(유니티 `EditorWindow.OnInspectorUpdate`).
+     *          알림 없는 변화의 최악은 도는 바퀴와 다음 바퀴를 합친 `2 × 선택 수 / kObjectsPerUpdate` 프레임이다(8000 개면 약 63 프레임).
      */
     class SW_EDITOR_API SelectionBoundsSweep
     {
@@ -31,16 +37,22 @@ namespace sw::editor
         void update( const EditorSelectionSubsystem& selection, bool bScenePlaying = false );
         /** @brief 상자를 하나씩 그릴 대상(`EditorVisualizerDrawList::kMaxDrawnSelectionCount` 까지)입니다. */
         const vector<GameObjectHandle>& getDrawnHandles() const { return _listDrawn; }
+        /** @brief `getDrawnHandles` 와 같은 차례의 월드 상자입니다. */
+        const vector<AABB>& getDrawnBoxes() const { return _listDrawnBox; }
         /** @brief 상한을 넘은 선택을 감싸는 상자입니다. 없으면 nullptr 입니다. */
         const AABB* findRestBox() const { return _bHasRest ? &_restBox : nullptr; }
 
     private:
         /** @brief 돌던 바퀴를 버리고 처음부터 돕니다. */
         void restart();
+        /** @brief 하나씩 그리는 상자를 지금 오브젝트에서 다시 읽습니다. */
+        void refreshDrawnBoxes( GameObjectManager* pManager );
 
     private:
         vector<GameObjectHandle> _listDrawn{};
         vector<GameObjectHandle> _listPending{}; ///< 이번 바퀴가 모으는 `_listDrawn`
+        vector<AABB>             _listDrawnBox{};
+        vector<AABB>             _listPendingBox{}; ///< 이번 바퀴가 모으는 `_listDrawnBox`
         AABB                     _restBox{};
         AABB                     _pendingRestBox{};
         uint64                   _membershipDigest{ 0 };    ///< 선택 차례 · 구조 세대

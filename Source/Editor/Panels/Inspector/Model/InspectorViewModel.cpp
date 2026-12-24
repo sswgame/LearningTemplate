@@ -56,6 +56,8 @@ namespace sw::editor
         uint64                               _historyGeneration;   ///< 마지막으로 본 되돌리기 내역 세대 — 되돌리기 · 다시 하기가 바꾼 값을 바로 다시 견준다
         InspectorMixedScan                   _activeScan;          ///< 활성 칸의 혼합 판정
         InspectorMultiSelection::ActiveState _activeState;         ///< 활성 칸
+        uint32                               _mixedCallCount;      ///< 이번 gather 뒤 `updateMixed` 를 부른 수
+        uint32                               _mixedValuesPerStep;  ///< 이번 프레임의 `updateMixed` 하나가 견줄 값 수
         uint8                                _bShown : 1;          ///< 이번 gather 가 여럿을 보인다 — 아니면 명령은 하나의 대상에 간다
 
         MultiEdit()
@@ -67,6 +69,8 @@ namespace sw::editor
             , _historyGeneration{ 0 }
             , _activeScan{}
             , _activeState{}
+            , _mixedCallCount{ 0 }
+            , _mixedValuesPerStep{ 0 }
             , _bShown{ SW_FALSE }
         {
         }
@@ -74,7 +78,7 @@ namespace sw::editor
         /**
          * @brief 선택 · 씬 구조가 바뀌었을 때만 다시 모읍니다 — 선택 수 × 컴포넌트 수라 매 프레임 모으면 큰 선택(Ctrl+A)에서 프레임마다 든다
          *        (언리얼 디테일 패널은 `SetObjects` 때, 유니티 인스펙터는 선택이 바뀔 때 한 번 모은다). 컴포넌트 붙이기 · 떼기 · 파괴는 구조 세대가 올린다.
-         *        값의 혼합 판정은 프레임당 비용이 선택 수와 무관하다(`InspectorMixedScan`).
+         *        값의 혼합 판정은 프레임당 비교 수를 선택 수 · 프로퍼티 수와 무관하게 묶는다(`InspectorMixedScan`).
          */
         void refresh( const EditorSelectionSubsystem& selection )
         {
@@ -99,14 +103,17 @@ namespace sw::editor
                 _listMixedScan.resize( _listCommon.size() );
                 _activeScan.reset();
             }
-            _activeState = _activeScan.updateActiveState( _listObject );
+            _activeState        = _activeScan.updateActiveState( _listObject );
+            _mixedValuesPerStep = InspectorMixedScan::computeValuesPerStep( _mixedCallCount ); // 지난 프레임에 부른 수로 나눈다
+            _mixedCallCount     = 0;
         }
 
         /** @brief 공통 컴포넌트 @p index 의 @p prop 이 혼합이면 true 입니다. */
         bool updateMixed( size_t index, const PropertyInfo& prop )
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.inspector.mixed" );
-            return _listMixedScan[index][&prop].updateMixedValues( prop, _listCommon[index]._listComponent );
+            ++_mixedCallCount;
+            return _listMixedScan[index][&prop].updateMixedValues( prop, _listCommon[index]._listComponent, _mixedValuesPerStep );
         }
     };
 

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // `ScopedDeterministicRunPolicy` 가 엔진 서비스를 직접 쓴다
+
 #include "Editor/Common/Commands/Scene/EditorMultiEditGroup.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -16,6 +18,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestInspectorMultiSelection )
 
@@ -215,13 +218,14 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedValuesCompareTheComponentsProper
 
     const sw::vector<sw::Component*> listComponent{ pFirstCamera, pSecondCamera };
     sw::editor::InspectorMixedScan scan;
-    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent ) );
+    constexpr uint32 kStep = sw::editor::InspectorMixedScan::kMinValuesPerStep;
+    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent, kStep ) );
     pSecondCamera->setPriority( pFirstCamera->getPriority() + 1 );
-    SW_EXPECT_TRUE( scan.updateMixedValues( *pPriority, listComponent ) );
+    SW_EXPECT_TRUE( scan.updateMixedValues( *pPriority, listComponent, kStep ) );
     pSecondCamera->setPriority( pFirstCamera->getPriority() );
-    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent ) );
+    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent, kStep ) );
     sw::editor::InspectorMixedScan single;
-    SW_EXPECT_FALSE( single.updateMixedValues( *pPriority, { pFirstCamera } ) );
+    SW_EXPECT_FALSE( single.updateMixedValues( *pPriority, { pFirstCamera }, kStep ) );
 }
 
 /**
@@ -229,28 +233,54 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedValuesCompareTheComponentsProper
  */
 SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanFindsALaterChangeWithinOneRound )
 {
-    constexpr uint32  kCount = sw::editor::InspectorMixedScan::kValuesPerStep * 4;
+    constexpr uint32  kStep  = 64;
+    constexpr uint32  kCount = kStep * 4;
     sw::vector<int32> listValue( kCount, 0 );
     const auto        isDifferent = [&listValue]( uint32 index )
     { return listValue[index] != listValue[0]; };
 
     sw::editor::InspectorMixedScan scan;
-    SW_EXPECT_FALSE( scan.step( kCount, isDifferent ) );
+    SW_EXPECT_FALSE( scan.step( kCount, kStep, isDifferent ) );
 
     listValue[kCount - 1] = 1;
     bool bMixed{ false };
     for ( uint32 stepIndex = 0; stepIndex < 4 && bMixed == false; ++stepIndex )
     {
-        bMixed = scan.step( kCount, isDifferent );
+        bMixed = scan.step( kCount, kStep, isDifferent );
     }
     SW_EXPECT_TRUE( bMixed );
 
     // 달랐던 값이 같아져도 다른 값이 남아 있으면 혼합이다
     listValue[1]          = 1;
     listValue[kCount - 1] = 0;
-    SW_EXPECT_TRUE( scan.step( kCount, isDifferent ) );
+    SW_EXPECT_TRUE( scan.step( kCount, kStep, isDifferent ) );
     listValue[1] = 0;
-    SW_EXPECT_FALSE( scan.step( kCount, isDifferent ) );
+    SW_EXPECT_FALSE( scan.step( kCount, kStep, isDifferent ) );
+}
+
+/**
+ * @brief [InspectorMultiSelectionTest] 프레임의 비교 수는 프로퍼티 수로 나눠 갖고, 결정적 실행은 한 step 에 전부 견준다
+ */
+SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanSharesTheFrameBudgetUnlessDeterministic )
+{
+    using Scan = sw::editor::InspectorMixedScan;
+    {
+        const sw::test::ScopedDeterministicRunPolicy budgeted{ false };
+        SW_EXPECT_EQUAL( Scan::kValuesPerFrame, Scan::computeValuesPerStep( 0 ) );
+        SW_EXPECT_EQUAL( Scan::kValuesPerFrame / 8, Scan::computeValuesPerStep( 8 ) );
+        SW_EXPECT_EQUAL( Scan::kMinValuesPerStep, Scan::computeValuesPerStep( Scan::kValuesPerFrame ) );
+    }
+
+    const sw::test::ScopedDeterministicRunPolicy deterministic{ true };
+    constexpr uint32                             kCount = Scan::kValuesPerFrame * 4;
+    sw::vector<int32>                            listValue( kCount, 0 );
+    const auto                                   isDifferent = [&listValue]( uint32 index )
+    { return listValue[index] != listValue[0]; };
+
+    Scan scan;
+    SW_EXPECT_FALSE( scan.step( kCount, Scan::computeValuesPerStep( 8 ), isDifferent ) );
+    listValue[kCount - 1] = 1;
+    SW_EXPECT_TRUE( scan.step( kCount, Scan::computeValuesPerStep( 8 ), isDifferent ) );
 }
 
 SW_TEST_FILE_END()

@@ -72,6 +72,10 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
         SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == listObject[0]->getHandle() ); // 바퀴가 끝나기 전에는 지난 결과다
         sweep.update( selection );
         SW_EXPECT_TRUE( sweep.getDrawnHandles().front() == listObject[1]->getHandle() );
+        // 모아 둔 상자는 오브젝트에서 바로 읽은 것과 같다
+        SW_REQUIRE_EQUAL( sweep.getDrawnHandles().size(), sweep.getDrawnBoxes().size() );
+        SW_EXPECT_EQUAL( 1.5f, sweep.getDrawnBoxes().front()._max._x );
+        SW_EXPECT_EQUAL( 256.5f, sweep.getDrawnBoxes().back()._max._x );
 
         // 플레이 중의 이동은 처음부터 돌지 않고 나눠 돈다 — 감싸는 상자는 바퀴가 끝나야 따라간다
         pLastMesh->setLocalPosition( sw::float3{ 2000.0f, 0.0f, 0.0f } );
@@ -89,6 +93,14 @@ SW_TEST_CASE( SelectionBoundsSweepTest, ReflectsMovesAtOnceAndHidingWithinOneRou
             sweep.update( selection, true );
             SW_EXPECT_EQUAL( 3000.5f, sweep.findRestBox()->_max._x );
         }
+
+        // 플레이 중의 하나씩 그리는 상자는 바퀴를 기다리지 않는다
+        sw::MeshComponent* pDrawnMesh = listObject[1]->getComponent<sw::MeshComponent>();
+        SW_REQUIRE_NOT_NULL( pDrawnMesh );
+        pDrawnMesh->setLocalPosition( sw::float3{ -50.0f, 0.0f, 0.0f } );
+        manager.flushSceneTransforms();
+        sweep.update( selection, true );
+        SW_EXPECT_EQUAL( -49.5f, sweep.getDrawnBoxes().front()._max._x );
     }
     SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
 }
