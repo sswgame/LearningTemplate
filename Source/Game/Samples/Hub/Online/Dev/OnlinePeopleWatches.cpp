@@ -12,6 +12,9 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
+#include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatLog.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Samples/Hub/Online/Dev/HubOnlineDevParts.h"
@@ -20,8 +23,60 @@ namespace sw
 {
     namespace
     {
+        /** @brief 스토어 화면을 여는 데까지만 세는 다리입니다(실제 결제 없음). */
+        class CountingBillingBridge final : public IStoreBillingBridge
+        {
+        public:
+            int32 _openedCount{ 0 };
+
+            const utf8* getStoreName() const override { return "dev"; }
+            bool        beginPurchase( const StoreBillingRequest& /*request*/ ) override
+            {
+                ++_openedCount;
+                return true;
+            }
+            void pollResults( vector<StoreBillingResult>& /*outListResult*/ ) override {}
+            void finishPurchase( string_view /*receiptPayload*/ ) override {}
+        };
+
         struct OnlinePeopleInternal
         {
+            static inline CountingBillingBridge s_billing{};
+            static inline uint16                s_chatErrorCode{ OnlineError::kOk };
+
+            static DevCommandResult runStorePurchase( const vector<string>& listArgument )
+            {
+                OnlineSessionSubsystem* pSession = nullptr;
+                HubOnlineFlow*          pFlow    = nullptr;
+                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
+                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
+                StorePurchaseFlow purchase( s_billing, pSession->get<EconomyClient>(), StorePurchaseFlow::ReportDelegate{} );
+                if ( purchase.begin( pSession->get<AccountClient>().getIdentity()._accountID, listArgument[0] ) == false )
+                    return DevCommandFailure::make( "hub.online.storepurchase: refused" );
+                return DevCommandReply::ok( "hub.online.storepurchase: opened" );
+            }
+
+            /** @brief 서버에 붙지 않은 채팅 기록으로 보내 봅니다. 연령 규칙이 막으면 `Forbidden`, 아니면 클라이언트가 없어 `Unavailable` 입니다. */
+            static DevCommandResult runChat( const vector<string>& listArgument )
+            {
+                ChatLog log;
+                (void)log.send( "world", listArgument[0] );
+                s_chatErrorCode = log.getLastResult()._errorCode;
+                return DevCommandReply::ok( "hub.online.chat: tried" );
+            }
+
+            [[nodiscard]] static bool tryGetStorePurchaseOpened( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                outValue = static_cast<float64>( s_billing._openedCount );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetChatRefusal( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                outValue.setText( OnlineError::getName( s_chatErrorCode ) );
+                return true;
+            }
+
             static DevCommandResult runFriend( const vector<string>& listArgument )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
@@ -188,6 +243,13 @@ namespace sw
                     &OnlinePeopleInternal::runFriend );
     SW_DEV_COMMAND( HubOnlineTrade, "hub.online.trade", "hub.online.trade invite <display name> | accept | offer <gold> | lock | confirm | cancel", "Run one step of a gold trade with a player who is online",
                     &OnlinePeopleInternal::runTrade );
+
+    SW_DEV_COMMAND( HubOnlineStorePurchase, "hub.online.storepurchase", "hub.online.storepurchase <product>", "Start a store purchase through StorePurchaseFlow with a counting bridge (no real payment)",
+                    &OnlinePeopleInternal::runStorePurchase );
+    SW_DEV_COMMAND( HubOnlineChat, "hub.online.chat", "hub.online.chat <text>", "Send one chat line through a ChatLog that has no server, to see the age rule",
+                    &OnlinePeopleInternal::runChat );
+    SW_AUTOMATION_WATCH( hubStorePurchaseOpened, "Hub.StorePurchaseOpened", "Store purchases that reached the billing bridge", &OnlinePeopleInternal::tryGetStorePurchaseOpened, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubChatRefusal, "Hub.ChatRefusal", "OnlineError name of the last dev chat send", &OnlinePeopleInternal::tryGetChatRefusal, false, false, Simulation );
 
     SW_AUTOMATION_WATCH( hubFriendCount, "Hub.FriendCount", "Friends in the friend list model", &OnlinePeopleInternal::tryGetFriendCount, Simulation );
     SW_AUTOMATION_WATCH( hubFriendPendingCount, "Hub.FriendPendingCount", "Incoming friend requests in the friend list model", &OnlinePeopleInternal::tryGetFriendPendingCount, Simulation );

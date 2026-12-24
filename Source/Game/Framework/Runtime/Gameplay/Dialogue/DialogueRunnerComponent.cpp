@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
@@ -601,7 +602,9 @@ namespace sw
     {
         _bSeenBefore = _record.hasSeen( node._id );
         _record.markSeen( node._id );
-        _record.addLine( _graph.getSpeakerName( node._speaker ), node._text, node._id );
+        string     shown   = node._text;
+        const bool bMasked = maskLine( shown );
+        _record.addLine( _graph.getSpeakerName( node._speaker ), shown, node._id );
         if ( node._grant.empty() == false )
             (void)_record.getEvidence().addClue( node._grant, node._grantRevision ); // 이미 가진 개정이면 그대로다
         _record.restoreTrust( node._trustRestore );
@@ -616,7 +619,7 @@ namespace sw
             (void)GameSound::playMusic( node._music.id() );
         if ( node._shoutSound.empty() == false )
             (void)GameSound::play( node._shoutSound.id() );
-        playVoice( &node );
+        playVoice( bMasked ? nullptr : &node ); // 가린 줄은 음성도 내지 않는다(입모양은 멈춘다)
         GameObjectManager* pManager = findMutableManager();
         if ( node._shake > 0.0f && pManager != nullptr )
         {
@@ -624,6 +627,18 @@ namespace sw
             request._amplitude = node._shake;
             pManager->getCameraRegistry().getShakeChannel().broadcast( request );
         }
+    }
+
+    bool DialogueRunnerComponent::maskLine( string& inoutText )
+    {
+        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
+        if ( pRating == nullptr )
+            return false;
+        string shown = LocalizedText::resolveNow( inoutText );
+        if ( pRating->maskProfanity( shown ) == false )
+            return false;
+        inoutText = std::move( shown );
+        return true;
     }
 
     FacialAnimationComponent* DialogueRunnerComponent::findFace( GameObjectHandle object ) const
@@ -718,6 +733,7 @@ namespace sw
         _currentSpeakerID = speakerID;
         _currentSpeaker   = _graph.getSpeakerName( speakerID );
         _currentText      = std::move( text );
+        (void)maskLine( _currentText );
         _listCurrentChoice.clear();
         notifyLine();
         const GameObject* pSpeaker = findSpeakerObject( speakerID );
@@ -903,7 +919,8 @@ namespace sw
         _currentSpeakerID = node._speaker;
         _currentSpeaker   = _graph.getSpeakerName( node._speaker );
         _currentText      = node._text;
-        _currentPose      = node._pose;
+        (void)maskLine( _currentText );
+        _currentPose = node._pose;
         holdExpression( &node );
         _listCurrentChoice.clear();
         _bPerceiving = false;
@@ -911,6 +928,10 @@ namespace sw
         if ( node._type == DialogueAssetNodeKind::Choice )
         {
             _listCurrentChoice = node._listChoice;
+            for ( string& choice : _listCurrentChoice )
+            {
+                (void)maskLine( choice );
+            }
             notifyChoices();
             return;
         }

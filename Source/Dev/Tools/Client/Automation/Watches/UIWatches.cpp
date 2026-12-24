@@ -306,6 +306,18 @@ namespace sw
                 return true;
             }
 
+            /** @brief 감시 값 `UI.SubtitleMasked` 입니다 — 가장 최근 줄의 푼 글에 가린 글자(`*`)가 있으면 1. 문화권과 무관하게 욕설 가리기를 본다. */
+            [[nodiscard]] static bool tryGetSubtitleMasked( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const UISubtitleSubsystem* pSubtitles = findSubtitles( outValue );
+                if ( pSubtitles == nullptr )
+                    return false;
+                const uint32 count   = pSubtitles->getActiveLineCount();
+                const bool   bMasked = count > 0 && LocalizedText::resolveNow( pSubtitles->getActiveLine( count - 1 )._text ).find( '*' ) != string::npos;
+                outValue.setNumber( bMasked );
+                return true;
+            }
+
             /** @brief 감시 값 `UI.SubtitleLineCount` 입니다 — 지금 보이는(시간이 흐르는) 자막 줄 수. 설정으로 화면을 꺼도 센다. */
             [[nodiscard]] static bool tryGetSubtitleLineCount( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
@@ -402,6 +414,7 @@ namespace sw
                                &UIWatchesInternal::tryGetWidgetMarkerVisible, true, false, Render );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleSpeaker, "UI.SubtitleSpeaker", "Speaker of the newest visible subtitle line (none: no line is shown)", &UIWatchesInternal::tryGetSubtitleSpeaker, false, false,
                                Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiSubtitleMasked, "UI.SubtitleMasked", "1 when the newest visible subtitle text has masked characters", &UIWatchesInternal::tryGetSubtitleMasked, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleLineCount, "UI.SubtitleLineCount", "Subtitle lines on screen whose time runs (counted even while the subtitles setting is off)",
                                &UIWatchesInternal::tryGetSubtitleLineCount, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleShown, "UI.SubtitleShown", "1 while the subtitle screen is open (0 when the subtitles setting is off, even with lines)", &UIWatchesInternal::tryGetSubtitleShown,

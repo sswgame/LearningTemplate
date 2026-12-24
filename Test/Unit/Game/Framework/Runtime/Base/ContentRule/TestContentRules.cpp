@@ -2,10 +2,14 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/CalendarDate.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentAgeProfile.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleDef.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 SW_TEST_FILE_BEGIN( TestContentRules )
 
@@ -43,6 +47,91 @@ SW_TEST_CASE( ContentRulesTest, AllowedAgeIsTheStrictest )
     SW_EXPECT_EQUAL( 13, ContentRegionRating::computeAllowedAge( listRating, hashed_string( "us" ), 13, kNone ) );
     SW_EXPECT_EQUAL( 12, ContentRegionRating::computeAllowedAge( listRating, hashed_string( "us" ), 30, 12 ) );
     SW_EXPECT_EQUAL( MathUtil::kMaxInt32, ContentRegionRating::computeAllowedAge( {}, hashed_string( "kr" ), kNone, kNone ) );
+}
+
+/** @brief [ContentRulesTest] 만 나이는 생월이 지나야 늘고, 미래 · 틀린 달은 모름이다. 구간은 나이 이하의 가장 큰 시작 나이다 */
+SW_TEST_CASE( ContentRulesTest, AgeAndBand )
+{
+    CalendarDate today{};
+    today._year  = 2026;
+    today._month = 6;
+    today._day   = 1;
+    SW_EXPECT_EQUAL( 11, ContentAgeProfile::computeAge( 2015, 1, today ) );
+    SW_EXPECT_EQUAL( 10, ContentAgeProfile::computeAge( 2015, 7, today ) );
+    SW_EXPECT_EQUAL( ContentAgeProfile::kUnknown, ContentAgeProfile::computeAge( 2027, 1, today ) );
+    SW_EXPECT_EQUAL( ContentAgeProfile::kUnknown, ContentAgeProfile::computeAge( 2000, 13, today ) );
+
+    vector<ContentAgeBand> listBand;
+    listBand.resize( 3 );
+    listBand[0]._minAge = 0;
+    listBand[1]._minAge = 7;
+    listBand[2]._minAge = 19;
+    SW_EXPECT_EQUAL( 7, ContentAgeProfile::findBand( listBand, 11 ) );
+    SW_EXPECT_EQUAL( 19, ContentAgeProfile::findBand( listBand, 40 ) );
+
+    ContentAgeProfile profile;
+    SW_EXPECT_TRUE( profile.answerBirth( 2015, 1, today, listBand ) );
+    SW_EXPECT_EQUAL( 7, profile.getPlayerAge() );
+    SW_EXPECT_TRUE( profile.answerBirth( 1990, 1, today, listBand ) == false ); // 한 번만 답한다
+}
+
+/** @brief [ContentRulesTest] PIN 은 자리수가 맞아야 만들고, 정책 횟수만큼 틀리면 잠기며, 아동 구간에서 만든 PIN 은 신뢰하지 않는다. 기록은 글로 오간다 */
+SW_TEST_CASE( ContentRulesTest, PinAndRecord )
+{
+    test::FakeNetSecurityProvider provider;
+    provider._bRandomOk = SW_TRUE;
+    provider._bHashOk   = SW_TRUE;
+    ContentRatingPolicy policy;
+    policy._pinDigits         = 4;
+    policy._maxPinAttempts    = 2;
+    policy._pinLockoutSeconds = 100;
+
+    ContentAgeProfile child;
+    child._band = 7;
+    SW_EXPECT_TRUE( child.setPin( provider, "", "12", policy, 0 ) == false );
+    SW_EXPECT_TRUE( child.setPin( provider, "", "1234", policy, 0 ) );
+    SW_EXPECT_TRUE( child._bTrustedPin == false );
+    SW_EXPECT_TRUE( child.verifyPin( provider, "0000", policy, 10 ) == false );
+    SW_EXPECT_TRUE( child.verifyPin( provider, "0000", policy, 10 ) == false );
+    SW_EXPECT_TRUE( child.verifyPin( provider, "1234", policy, 50 ) == false ); // 잠김
+    SW_EXPECT_TRUE( child.verifyPin( provider, "1234", policy, 111 ) );
+
+    child.addPlaySeconds( 3, 40 );
+    child.addPlaySeconds( 3, 20 );
+    SW_EXPECT_EQUAL( 60, child._playSeconds );
+    child.addPlaySeconds( 4, 5 );
+    SW_EXPECT_EQUAL( 5, child._playSeconds );
+
+    ContentAgeProfile read;
+    SW_EXPECT_TRUE( read.deserialize( child.serialize() ) );
+    SW_EXPECT_EQUAL( 7, read._band );
+    SW_EXPECT_TRUE( read.verifyPin( provider, "1234", policy, 200 ) );
+    SW_EXPECT_TRUE( read.deserialize( "band=abc;" ) == false );
+    SW_EXPECT_EQUAL( ContentAgeProfile::kUnknown, read._band );
+
+    ContentAgeProfile blank;
+    SW_EXPECT_TRUE( blank.deserialize( ContentAgeProfile{}.serialize() ) ); // PIN 없는 기록
+}
+
+/** @brief [ContentRulesTest] 가릴 말은 글자마다 `*` 가 되고, ASCII 낱말은 다른 낱말 속에서는 남으며, 한국어는 조사가 붙어도 가린다 */
+SW_TEST_CASE( ContentRulesTest, MaskWords )
+{
+    vector<ContentProfanityWord> listWord;
+    listWord.resize( 2 );
+    listWord[0]._word = "hell";
+    listWord[1]._word = "젠장";
+
+    string text{ "Hello, HELL!" };
+    SW_EXPECT_TRUE( ContentRatingSubsystem::maskWords( text, listWord ) );
+    SW_EXPECT_TRUE( text == "Hello, ****!" );
+
+    string korean{ "젠장맞을 등불" };
+    SW_EXPECT_TRUE( ContentRatingSubsystem::maskWords( korean, listWord ) );
+    SW_EXPECT_TRUE( korean == "**맞을 등불" );
+
+    string clean{ "shell" };
+    SW_EXPECT_TRUE( ContentRatingSubsystem::maskWords( clean, listWord ) == false );
+    SW_EXPECT_TRUE( clean == "shell" );
 }
 
 SW_TEST_FILE_END()

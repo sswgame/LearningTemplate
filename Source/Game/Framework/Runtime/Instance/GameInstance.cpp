@@ -20,6 +20,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 #include "Game/Framework/Runtime/Base/Flow/IGame.h"
@@ -118,7 +119,10 @@ namespace sw
         // 씬 흐름은 이 인스턴스의 gamesettings(`_gamePack` — 범위보다 먼저 선 멤버)와 두 형제를 빌려 든다.
         const GameSceneSubsystem& sceneFlow = _gameScope.emplaceSubsystem<GameSceneSubsystem>( _gamePack._data, screenTransition, pLoadingScreen, _saveLock );
         // 로컬 저장소(세이브 슬롯)는 게임 범위 하나다 - 게임 상태 세이브 · 자동 저장 · 계정 장치 비밀이 함께 쓴다.
-        (void)_gameScope.addSubsystem( std::move( localStore ) );
+        LocalStoreSubsystem& store = _gameScope.addSubsystem( std::move( localStore ) );
+        // 연령 등급 · 기기 연령 기록 — 저장소 위에 선다. 기기 주인의 설정이라 전용 서버에는 없다(있으면 서버 기기의 "나이 모름"이 모든 접속자를 막는다).
+        if ( pClientHook != nullptr )
+            _gameScope.emplaceSubsystem<ContentRatingSubsystem>( store );
         // 게임 상태 세이브 슬롯(저장 · 불러오기 · 깨진 복원의 세이브 막기)은 저장소 · 씬 흐름 위에 선다.
         _gameScope.emplaceSubsystem<SaveGameSubsystem>( *_pStateHost, _gameScope, _gamePack._data, _saveLock );
         // 온라인 세션은 키트 클라이언트를 묶을 뿐 연결은 게임이 연다 - 온라인을 쓰지 않는 게임에는 비용이 없다.
@@ -552,6 +556,9 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Game.update.services" );
             getSubsystem<LocalStoreSubsystem>().update(); // 끝난 세이브 · 자동 저장 요청의 콜백(세이브 이벤트)
             // 받은 이벤트와 메시지를 게임 프레임 앞에서 처리기에 나눠 준다. 세션을 열지 않았으면 바로 돌아온다. 필수 서비스라 없으면 멈춘다.
+            ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find(); // 전용 서버에는 없다
+            if ( pRating != nullptr )
+                pRating->update(); // 연령 기록 읽기 · 이용 시간
             game::getSubsystem<NetSessionSubsystem>().update();
             updateNetSaveBlock();
             getSubsystem<OnlineSessionSubsystem>().update(); // 키트 응답 · 알림을 게임 프레임 앞에서 처리기에 넘긴다

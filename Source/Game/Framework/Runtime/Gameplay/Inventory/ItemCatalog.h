@@ -201,6 +201,8 @@ namespace sw
         int32 _value{ 0 }; ///< 팔 때 값
         PROPERTY()
         int32 _rarity{ 0 };
+        PROPERTY( Name = "contentRule" )
+        hashed_string _contentRule{}; ///< 연령 등급 규칙 id(`content.alcoholTobacco`). 규칙이 꺼진 기기는 사기 · 쓰기 · 끼기를 거절한다
         PROPERTY()
         EquipBreakPolicy _breakPolicy{ EquipBreakPolicy::UnequipTogether }; ///< 조건이 깨질 때
         PROPERTY( Name = "wornEffects" )

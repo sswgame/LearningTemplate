@@ -29,6 +29,24 @@
 	<WaitUntil watch="UI.FocusedWidget" is="Close" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<!-- ④ 연령 규칙: 결제는 나이를 확인하지 않으면 막히고 성인은 스토어 화면까지 간다(가짜 다리 — 실제 결제 없음). 채팅은 미상이면 켜져 있고(서버 없는 기록이라 Unavailable),
+	     14 세 미만(2020 년생)으로 답하면 채팅 · 거래가 Forbidden 으로 끝난다. -->
+	<DevCommand line="rating.reset"/>
+	<DevCommand line="hub.online.storepurchase gem_pack" expect="Failed"/>
+	<Expect watch="Hub.StorePurchaseOpened" equals="0"/>
+	<DevCommand line="hub.online.chat hello"/>
+	<Expect watch="Hub.ChatRefusal" is="Unavailable"/>
+	<DevCommand line="rating.answer 1990 1"/>
+	<DevCommand line="hub.online.storepurchase gem_pack"/>
+	<Expect watch="Hub.StorePurchaseOpened" equals="1"/>
+	<DevCommand line="rating.reset"/>
+	<DevCommand line="rating.answer 2020 1"/>
+	<DevCommand line="hub.online.chat hello"/>
+	<Expect watch="Hub.ChatRefusal" is="Forbidden"/>
+	<DevCommand line="hub.online.trade invite hub_dev2"/>
+	<WaitUntil watch="Hub.PeopleRefusedCount" equals="3" timeout="10"/>
+	<Expect watch="Hub.TradeRefusal" is="Forbidden"/>
+	<DevCommand line="rating.reset"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

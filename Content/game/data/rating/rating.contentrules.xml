@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 연령 등급의 공용 선언(ContentRatingSubsystem 이 읽는다). 씬이 같은 id 를 선언하면 씬의 값이 이 줄보다 먼저다.
+     content.* 는 게임의 지역 등급과 플레이어 나이 가운데 작은 쪽, _bPlayerAge 규칙은 플레이어 나이만 본다.
+     값은 상용 서비스 기준의 기본값이다: 채팅 · 거래 · 결제 14 세(개인정보 보호법의 아동 동의 나이), 확률형 19 세(청소년 사행성 제한),
+     이용 시간 13 세 미만 60 분 · 19 세 미만 180 분. 본인 인증 · 아동 정보 수집 같은 법정 값은 서비스를 열기 전에 정한다. -->
+<ContentRuleCatalog>
+	<Rule _id="content.blood" _name="Blood" _category="Content" _minValue="0" _maxValue="2" _defaultValue="2">
+		<_listChoice>
+			<item>Off</item>
+			<item>Reduced</item>
+			<item>Full</item>
+		</_listChoice>
+		<_listAgeLimit>
+			<ContentAgeLimit _belowAge="18" _maxValue="1" />
+			<ContentAgeLimit _belowAge="12" _maxValue="0" />
+		</_listAgeLimit>
+	</Rule>
+	<Rule _id="content.dismemberment" _name="Dismemberment" _category="Content" _minValue="0" _maxValue="1" _defaultValue="1">
+		<_listAgeLimit>
+			<ContentAgeLimit _belowAge="15" _maxValue="0" />
+		</_listAgeLimit>
+	</Rule>
+	<Rule _id="content.exposure" _name="Revealing outfits" _category="Content" _minValue="0" _maxValue="1" _defaultValue="1">
+		<_listAgeLimit>
+			<ContentAgeLimit _belowAge="15" _maxValue="0" />
+		</_listAgeLimit>
+	</Rule>
+	<Rule _id="content.profanity" _name="Strong language" _category="Content" _minValue="0" _maxValue="1" _defaultValue="1">
+		<_listAgeLimit>
+			<ContentAgeLimit _belowAge="15" _maxValue="0" />
+		</_listAgeLimit>
+	</Rule>
+	<Rule _id="content.alcoholTobacco" _name="Alcohol and tobacco" _category="Content" _minValue="0" _maxValue="1" _defaultValue="1">
+		<_listAgeLimit>
+			<ContentAgeLimit _belowAge="15" _maxValue="0" />
+		</_listAgeLimit>
+	</Rule>
+	<Rule _id="commerce.lootbox" _name="Random item boxes" _category="Commerce" _minValue="0" _maxValue="1" _defaultValue="1" _bPlayerAge="true" _ageWhenUnknown="0">
+		<_listAgeLimit>
+			<ContentAgeLimit _belowAge="19" _maxValue="0" />
+		</_listAgeLimit>
+	</Rule>
+	<Rule _id="commerce.purchase" _name="Paid purchases" _category="Commerce" _minValue="0" _maxValue="1" _defaultValue="1" _bPlayerAge="true" _ageWhenUnknown="0">
+		<_listAgeLimit>
+			<ContentAgeLimit _belowAge="14" _maxValue="0" />
+		</_listAgeLimit>
+	</Rule>
+	<Rule _id="social.chat" _name="Chat" _category="Social" _minValue="0" _maxValue="1" _defaultValue="1" _bPlayerAge="true">
+		<_listAgeLimit>
+			<ContentAgeLimit _belowAge="14" _maxValue="0" />
+		</_listAgeLimit>
+	</Rule>
+	<Rule _id="social.trade" _name="Trading" _category="Social" _minValue="0" _maxValue="1" _defaultValue="1" _bPlayerAge="true">
+		<_listAgeLimit>
+			<ContentAgeLimit _belowAge="14" _maxValue="0" />
+		</_listAgeLimit>
+	</Rule>
+	<Rule _id="play.minutesPerDay" _name="Play time per day (minutes)" _category="Play" _minValue="0" _maxValue="1440" _defaultValue="1440" _bPlayerAge="true">
+		<_listAgeLimit>
+			<ContentAgeLimit _belowAge="19" _maxValue="180" />
+			<ContentAgeLimit _belowAge="13" _maxValue="60" />
+		</_listAgeLimit>
+	</Rule>
+
+	<Rating _region="kr" _label="GRAC 15" _age="15" />
+	<Rating _region="us" _label="ESRB M" _age="17" />
+	<Rating _region="eu" _label="PEGI 16" _age="16" />
+
+	<Band _minAge="0" />
+	<Band _minAge="7" />
+	<Band _minAge="12" />
+	<Band _minAge="13" />
+	<Band _minAge="14" />
+	<Band _minAge="15" />
+	<Band _minAge="16" />
+	<Band _minAge="18" />
+	<Band _minAge="19" />
+
+	<Policy _defaultRegion="kr" _pinDigits="4" _maxPinAttempts="5" _pinLockoutSeconds="900" _playTimeExtensionMinutes="30" _parentalLimitHigh="15" _parentalLimitLow="12" />
+
+	<Profanity _word="damn" />
+	<Profanity _word="hell" />
+	<Profanity _word="bastard" />
+	<Profanity _word="젠장" />
+	<Profanity _word="빌어먹을" />
+</ContentRuleCatalog>

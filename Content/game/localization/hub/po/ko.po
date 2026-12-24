@@ -110,6 +110,12 @@ msgctxt "Amberwing"
 msgid "Amberwing"
 msgstr "호박날개"
 
+#. Context: Item description
+#: common/data/common.items.xml
+msgctxt "An alcoholic drink."
+msgid "An alcoholic drink."
+msgstr "술이 든 음료입니다."
+
 #. Context: TextWidget._text
 #: game/ui/party_arena/hud.ui.xml
 msgctxt "Another player wins"
@@ -266,6 +272,12 @@ msgstr "사기 (J)   가격 올리기 (K)   가격 내리기 (L)   스테이션 
 msgctxt "Buy more while open (J)"
 msgid "Buy more while open (J)"
 msgstr "영업 중에도 살 수 있습니다 (J)"
+
+#. Context: Item name
+#: common/data/common.items.xml
+msgctxt "Can of Beer"
+msgid "Can of Beer"
+msgstr "캔 맥주"
 
 #. Context: TextWidget._text
 #: game/ui/card_game/hud.ui.xml
@@ -1411,6 +1423,12 @@ msgctxt "Rest at the inn (E)   Change class (F)"
 msgid "Rest at the inn (E)   Change class (F)"
 msgstr "여관에서 쉬기 (E)   전직 (F)"
 
+#. Context: Item name
+#: common/data/common.items.xml
+msgctxt "Revealing Heels"
+msgid "Revealing Heels"
+msgstr "노출 구두"
+
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "Reward"
@@ -1675,6 +1693,12 @@ msgstr "튼튼한 약초"
 msgctxt "Sturdy Stew"
 msgid "Sturdy Stew"
 msgstr "든든한 스튜"
+
+#. Context: Subtitle line with a word the age filter masks
+#: game/audio/hub/hub.audioevents.xml
+msgctxt "Subtitle.CurseLine"
+msgid "Watch out, the damn lantern is broken!"
+msgstr "조심해요, 저 젠장맞을 등불이 깨졌어요!"
 
 #. Context: Subtitle speaker (audio event SubtitleGuideLine)
 #: game/audio/hub/hub.audioevents.xml
