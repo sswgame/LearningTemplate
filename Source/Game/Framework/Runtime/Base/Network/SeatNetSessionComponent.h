@@ -34,8 +34,6 @@ namespace sw
         bool isReplica() const { return isStarted() && isServer() == false; }
         /** @brief 내 자리입니다. 클라이언트가 아직 자리를 모르면 `SeatSessionMessage::kNoSeat` 입니다. */
         int32 getLocalSeat() const { return isReplica() ? _client.getSeat() : kHostSeat; }
-        /** @brief 클라이언트의 전송 세션입니다(자리를 받은 연결). 클라이언트가 아니면 nullptr 입니다. */
-        SeatSessionClient* findReplicaSession() { return isReplica() ? &_client : nullptr; }
 
         /** @brief 내 마이크의 µ-law 블록 하나를 내보냅니다. */
         void submitVoice( const vector<uint8>& block );

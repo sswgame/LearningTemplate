@@ -24,6 +24,9 @@
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekNetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekState.h"
 
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw
 {
     /** @brief 숨바꼭질의 한 프로세스 재생 게임입니다. 파일 머리말 참고. */
@@ -99,21 +102,25 @@ namespace sw
                 _bDone = SW_TRUE;
             }
 
-            /** @brief 술래 수는 클라이언트에서 받은 상태로만 차므로, 0 이 아니면 자리도 받은 뒤입니다. */
+            /** @brief 첫 상태(술래 수는 받은 값으로만 찬다)와 자리를 받은 뒤 자세 · 복제를 한 번 보냅니다. */
             void sendHiderActions( const HideSeekComponent& game )
             {
-                HideSeekNetSessionComponent* pNet       = findComponent<HideSeekNetSessionComponent>( "GamePaint" );
-                const PawnComponent*         pPawn      = findComponent<PawnComponent>( "PaintHider" );
-                SeatSessionClient*           pSeat      = pNet != nullptr ? pNet->findReplicaSession() : nullptr;
-                const bool                   bNotSeated = pSeat == nullptr || pPawn == nullptr;
-                if ( game.getSeekerCount() == 0 || bNotSeated )
+                SeatNetSessionComponent* pNet       = findComponent<HideSeekNetSessionComponent>( "GamePaint" );
+                const PawnComponent*     pPawn      = findComponent<PawnComponent>( "PaintHider" );
+                const bool               bNotLoaded = pNet == nullptr || pPawn == nullptr;
+                if ( game.getSeekerCount() == 0 || bNotLoaded )
+                    return;
+                // 컴포넌트가 자리를 받은 세션이다. 상태(비신뢰)가 자리 알림(신뢰)보다 먼저 올 수 있고, 자리가 없으면 `sendAction` 은 버린다.
+                const PropertyInfo& property = SeatNetSessionComponent::StaticType()->requireCodeProperty( hashed_string( "_client" ) );
+                SeatSessionClient&  client   = *property.getValuePointer<SeatSessionClient>( static_cast<void*>( pNet ) );
+                if ( client.getSeat() == SeatSessionMessage::kNoSeat )
                     return;
                 // 자세를 먼저 처리해야 복제가 자세의 크기를 따른다(`HideSeekComponent` 의 버튼 차례).
                 for ( const utf8* pButton : { "HS.Pose", "HS.Clone" } )
                 {
                     const optional<int32> button = pPawn->findButton( hashed_string( pButton ) );
                     if ( button.has_value() )
-                        pSeat->sendAction( static_cast<uint32>( *button ), 0 );
+                        client.sendAction( static_cast<uint32>( *button ), 0 );
                 }
                 _bDone = SW_TRUE;
             }

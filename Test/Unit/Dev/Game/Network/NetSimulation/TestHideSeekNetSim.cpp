@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 namespace sw
 {
@@ -111,11 +112,13 @@ SW_TEST_CASE( HideSeekNetSimTest, RemoteBrushReachesItsSeatAfterAPlayerLeaves, .
     // 자리를 받은 컴포넌트의 세션으로 보낸다. 따로 만든 세션은 자리를 몰라 아무것도 보내지 않는다.
     GameObject* pMatch = pClient->getObjectManager().findGameObjectByName( hashed_string( "Match" ) );
     SW_REQUIRE_NOT_NULL( pMatch );
-    SeatSessionClient* pSender = pMatch->getComponent<HideSeekNetSessionComponent>()->findReplicaSession();
-    SW_REQUIRE_NOT_NULL( pSender );
+    SeatNetSessionComponent* pNet = pMatch->getComponent<HideSeekNetSessionComponent>();
+    SW_REQUIRE_NOT_NULL( pNet );
+    SeatSessionClient& sender = test::ReflectedFieldRead::edit<SeatSessionClient>( *pNet, "_client" );
+    SW_REQUIRE_TRUE( sender.getSeat() != SeatSessionMessage::kNoSeat );
     SeatInput input;
     input._buttonMask = 1u; // HS.Brush 를 누르고 있다
-    pSender->sendInput( input );
+    sender.sendInput( input );
 
     SW_EXPECT_TRUE( harness.stepUntil( &HideSeekNetSimGame::hasRemoteStroke, &worldIndex, kPaintTickLimit ).has_value() );
     SW_EXPECT_EQUAL( size_t{ 1 }, HideSeekNetSimGame::countStrokes( *pClient, 1 ) );
