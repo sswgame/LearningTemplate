@@ -3,6 +3,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 
+#include "Engine/Platform/Input/RawInputEvent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -120,7 +121,7 @@ SW_TEST_CASE( HierarchyViewModelTest, IsolateSelectionRestoresOnlyWhatItHid, ._t
 
     sw::editor::HierarchyViewModel viewModel;
     viewModel.setHiddenInEditor( pHidden->getObjectID(), true );
-    viewModel.clickRow( pKept->getObjectID(), sw::editor::SelectionMode::Replace );
+    viewModel.clickRow( pKept->getObjectID(), sw::SelectionMode::Replace );
     viewModel.toggleIsolateSelection();
     SW_EXPECT_FALSE( pKept->isRenderHidden() );
     SW_EXPECT_TRUE( pOther->isRenderHidden() );

@@ -36,7 +36,7 @@ namespace sw
             static constexpr int32   kComponentSectionOrder = 42;
             static constexpr int32   kRenderSectionOrder    = 43;
             static constexpr int32   kLabelSectionOrder     = 225;
-            static constexpr size_t  kMaxComponentTypes     = 12;
+            static constexpr size_t  kMaxComponentTypes     = 40; ///< 캐릭터 · 조종자 · 라이트 · 파티클 타입이 잘리지 않을 만큼
             static constexpr size_t  kMaxPasses             = 12;
             static constexpr float32 kLabelHeight           = 2.0f; ///< 대상 자리 위(m)에 글을 띄운다
             static constexpr float32 kLabelBlue             = 0.3f; ///< 노란 글자의 파랑 성분
