@@ -23,6 +23,13 @@
 	<Expect watch="Inventory.ItemCount" target="PlayerController" key="herb_wild" equals="1"/>
 	<WaitUntil watch="QuestLog.Status" target="PlayerController" key="meadow_forage" is="Completed" timeoutFrames="10"/>
 	<WaitUntil watch="QuestLog.Status" target="CoopPlayer1" key="meadow_forage" is="Completed" timeoutFrames="10"/>
+	<!-- 팀 표식: 둘째 사람이 약초 자리를 가리키면 서버가 자리에 세운다. 첫 사람의 Move 핑은 그 동료를 보낸다 -->
+	<DevCommand line="party.recruit PlayerController creature.sprout"/>
+	<DevCommand line="coop.mark VillageState 1 Move CoopSpawn"/>
+	<WaitUntil watch="Coop.MarkCount" target="VillageState" equals="1" timeoutFrames="10"/>
+	<Expect watch="Party.Order" target="PlayerController" key="creature.sprout" is="Wait"/>
+	<DevCommand line="coop.mark VillageState 2 Danger CoopSpawn"/>
+	<Expect watch="Coop.MarkCount" target="VillageState" equals="2"/>
 	<DevCommand line="coop.leave VillageState 2"/>
 	<DevCommand line="coop.leave VillageState 1"/>
 	<Expect watch="Coop.HumanCount" target="VillageState" equals="0"/>

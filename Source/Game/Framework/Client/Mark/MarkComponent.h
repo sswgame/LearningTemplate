@@ -69,6 +69,8 @@ namespace sw
         void syncMarkers();
         void rebuildMarkers( GameObjectManager& manager );
         void destroyMarkers( GameObjectManager& manager );
+        /** @brief 표식에 대상이 있으면 그 메시에 가려진 부분의 윤곽(`OccludedOutline`)을 겁니다. */
+        void outlineTarget( GameObjectManager& manager, const Mark& mark );
 
     private:
         PROPERTY( Category = "Mark", DisplayName = "Rules" )
@@ -89,5 +91,7 @@ namespace sw
         MarkBoard _board;
         PROPERTY( Transient )
         vector<GameObjectHandle> _listMarker;
+        PROPERTY( Transient )
+        vector<GameObjectHandle> _listOutlined;
     };
 } // namespace sw

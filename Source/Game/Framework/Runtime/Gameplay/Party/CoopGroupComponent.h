@@ -16,6 +16,8 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
+#include "Game/Framework/Runtime/Gameplay/Mark/MarkBoard.h"
+
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -34,6 +36,19 @@ namespace sw
         TakeTurns,     ///< 사람이 앉은 자리를 차례로
         Roll,          ///< 사람이 앉은 자리 가운데 서버가 굴려서
         Count
+    };
+
+    /** @brief 팀이 함께 보는 표식 하나입니다(월드 핸들은 싣지 않는다). */
+    struct CoopMark
+    {
+        float3   _position{};
+        MarkKind _kind{ MarkKind::Move };
+
+        bool operator==( const CoopMark& other ) const
+        {
+            const bool bSamePlace = _position._x == other._position._x && _position._y == other._position._y && _position._z == other._position._z;
+            return bSamePlace && _kind == other._kind;
+        }
     };
 
     /** @brief 협동 파티 자리 하나의 씬 데이터입니다. */
@@ -70,6 +85,28 @@ namespace sw
 
         /** @brief 난수 씨앗을 두고, 자리 수가 상한을 넘으면 오류를 남깁니다. */
         void onBeginPlay() override;
+        /** @brief 자리마다의 표식 수명 · 도배 제한을 흘립니다. */
+        void onTick( TickContext& context ) override;
+
+        /**
+         * @brief 연결 @p connectionID 의 표식을 서버가 판정해 자기 자리에 세웁니다(같은 자리면 거둔다). `Move` · `Item` 이면 그 자리의 동료를 그곳으로 보냅니다.
+         * @details 권위 월드만, 자리가 있고 폰이 있고 자리가 `MarkRules::_aimDistance` 안이고 좌표가 유한해야 한다. 도배 제한 · 개수 상한은 `MarkBoard` 가 건다.
+         */
+        [[nodiscard]] bool placeMark( int32 connectionID, MarkKind kind, const float3& position );
+        /** @brief 클라이언트 월드의 표식 요청입니다. `PartyReplicationClient` 가 서버에 보냅니다. */
+        void submitMark( MarkKind kind, const float3& position ) { _listOutgoingMark.push_back( CoopMark{ position, kind } ); }
+        void takeOutgoingMarks( vector<CoopMark>& outListMark );
+        /** @brief 권위 월드에서 모든 자리의 표식입니다(자리 · 세운 차례). */
+        [[nodiscard]] vector<CoopMark> gatherMarks() const;
+        /** @brief 서버가 보낸 팀의 표식입니다(클라이언트 월드). */
+        const vector<CoopMark>& getReplicatedMarks() const { return _listReplicatedMark; }
+        void                    setReplicatedMarks( const vector<CoopMark>& listMark ) { _listReplicatedMark = listMark; }
+        /** @brief 이 월드의 표식 수입니다(권위면 자리의 것, 클라이언트면 받은 것). */
+        FUNCTION( Watch = "Coop.MarkCount", Tooltip = "Team marks known in this world" )
+        int32 countMarks() const;
+        /** @brief 개발 명령 `coop.mark <object> <connection> <kind> <target>` — 그 연결이 @p targetName 의 자리에 @p kindName(`MarkKind`) 표식을 세웁니다. */
+        FUNCTION( DevCommand = "coop.mark", Tooltip = "Place a team mark for a connection at the named object" )
+        bool markByName( int32 connectionID, const hashed_string& kindName, const hashed_string& targetName );
 
         /**
          * @brief 연결 @p connectionID 를 자리에 앉힙니다. 이미 앉았으면 그 자리입니다.
@@ -116,6 +153,7 @@ namespace sw
     private:
         struct Seat
         {
+            MarkBoard        _marks{};
             GameObjectHandle _spawnedPlayer{}; ///< 씬에 플레이어 오브젝트가 없는 자리에 접속이 세운 것
             uint64           _principal{ 0 };
             int32            _connectionID{ kNoConnection };
@@ -149,11 +187,15 @@ namespace sw
         vector<hashed_string> _listSharedQuest{};
         PROPERTY( Category = "Co-op", DisplayName = "Quest Share Range", Tooltip = "A seat shares the progress of another seat's pawn within this distance; 0 is any distance", Min = 0.0, Units = m )
         float32 _questShareRange{ 0.0f };
+        PROPERTY( Category = "Co-op", DisplayName = "Mark Rules", Tooltip = "Rules of the team marks (lifetime, spam limit, marks per seat, reach)" )
+        MarkRules _markRules{};
         PROPERTY( Category = "Co-op", DisplayName = "Loot Rule" )
         CoopLootRule _lootRule{ CoopLootRule::Collector };
         PROPERTY( Category = "Co-op", DisplayName = "Loot Seed", Tooltip = "Seed of the server's loot rolls", Min = 1 )
         uint32                _lootSeed{ 1 };
         vector<Seat>          _listSeat{}; ///< `_listSeatDef` 와 같은 차례, 실행 중에만 있다
+        vector<CoopMark>      _listOutgoingMark{};
+        vector<CoopMark>      _listReplicatedMark{};
         DeterministicRandom32 _random{};
         uint32                _lootCursor{ 0 };
     };

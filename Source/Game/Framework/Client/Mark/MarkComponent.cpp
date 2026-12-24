@@ -3,8 +3,11 @@
 #include "Game/Framework/Client/Mark/MarkComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/Color.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/Component/OcclusionSilhouetteComponent.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -75,6 +78,7 @@ namespace sw
         , _pingIndex{}
         , _board{}
         , _listMarker{}
+        , _listOutlined{}
     {
         setCanEverTick( true );
     }
@@ -256,6 +260,18 @@ namespace sw
 
     void MarkComponent::destroyMarkers( GameObjectManager& manager )
     {
+        for ( const GameObjectHandle handle : _listOutlined )
+        {
+            const GameObject* const pTarget = manager.resolveGameObject( handle );
+            if ( pTarget == nullptr )
+                continue;
+            // 대상이 제 실루엣을 가졌으면 그 값으로 돌려놓는다
+            const OcclusionSilhouetteComponent* const pOwn     = pTarget->getComponent<OcclusionSilhouetteComponent>();
+            const InstanceHighlight                   restored = pOwn != nullptr ? pOwn->makeHighlight() : InstanceHighlight{};
+            pTarget->forEachComponentOfType<MeshComponent>( [&restored]( MeshComponent* pMesh )
+            { pMesh->setSilhouette( restored ); } );
+        }
+        _listOutlined.clear();
         for ( const GameObjectHandle handle : _listMarker )
         {
             manager.destroyGameObject( handle );
@@ -287,6 +303,23 @@ namespace sw
                 pLabel->setLabel( getEnumName( mark._kind ) );
             }
             _listMarker.push_back( pObject->getHandle() );
+            outlineTarget( manager, mark );
         }
+    }
+
+    void MarkComponent::outlineTarget( GameObjectManager& manager, const Mark& mark )
+    {
+        const GameObject* const pTarget = mark._target.isValid() ? manager.resolveGameObject( mark._target ) : nullptr;
+        if ( pTarget == nullptr )
+            return;
+        // 태그한 대상은 벽 너머에서도 윤곽이 보인다(에이펙스 · 배틀필드의 스팟). shortcut: 태그 뒤에 붙는 메시는 다음 표식 변화 때 받는다
+        const float4      color = MarkComponentInternal::getColor( mark._kind );
+        InstanceHighlight highlight{};
+        highlight._style   = InstanceHighlightStyle::OccludedOutline;
+        highlight._color   = Color::decodeSRGB( float3{ color._x, color._y, color._z } );
+        highlight._opacity = color._w;
+        pTarget->forEachComponentOfType<MeshComponent>( [&highlight]( MeshComponent* pMesh )
+        { pMesh->setSilhouette( highlight ); } );
+        _listOutlined.push_back( mark._target );
     }
 } // namespace sw

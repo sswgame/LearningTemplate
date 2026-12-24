@@ -1,10 +1,12 @@
 // CoopGroupComponentTest — 협동 파티 자리 · 요청 권한 · 전리품 · 진행 나눔 · 대신 조종 · 연계 판정 · 편성 메시지(nogpu, 에셋 없음).
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -55,7 +57,8 @@ namespace
                 seats._arrPlayer[index]  = manager.createGameObject( hashed_string( index == 0 ? "Player0" : "Player1" ) );
                 seats._arrStandIn[index] = manager.createGameObject( hashed_string( index == 0 ? "StandIn0" : "StandIn1" ) );
                 GameObject* const pBody  = manager.createGameObject( hashed_string( index == 0 ? "Body0" : "Body1" ) );
-                seats._arrPawn[index]    = pBody->addComponent<PawnComponent>();
+                pBody->addComponent<SceneComponent>(); // 표식 요청이 폰 자리에서 거리를 잰다
+                seats._arrPawn[index] = pBody->addComponent<PawnComponent>();
                 PartyMemberDef def;
                 def._id                      = hashed_string( "a" );
                 PartyComponent* const pParty = seats._arrPlayer[index]->addComponent<PartyComponent>();
@@ -209,6 +212,39 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
     BitReader           reader( bytes.data(), static_cast<int32>( bytes.size() ) );
     PartyNetCommand     read;
     SW_EXPECT_FALSE( PartyNetCommand::read( reader, read ) );
+}
+
+/** @brief [CoopGroupComponentTest] 표식은 서버가 판정해 자리에 세우고 자리에 앉은 연결에만 보낸다(셋째 연결은 받지 못한다). 닿지 않는 자리의 요청은 버리고, Move 는 그 자리의 동료를 보낸다 */
+SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
+{
+    CoopNetRig rig;
+    rig._clientID = 1;
+    rig.enter( 1, 100 );
+    rig.enter( 2, 200 );
+    rig.enter( 3, 300 ); // 자리가 둘뿐이다
+    (void)rig.updateServer();
+    PartyCommand recruit;
+    recruit._kind     = PartyCommandKind::Recruit;
+    recruit._memberID = hashed_string( "a" );
+    SW_REQUIRE_TRUE( rig._serverSeats._pGroup->executeFrom( 1, recruit ) );
+    (void)rig.updateServer();
+
+    rig._clientSeats._pGroup->submitMark( MarkKind::Move, float3{ 2.0f, 0.0f, 0.0f } );
+    rig._client.update( *rig._clientSeats._pGroup );
+    rig.deliverCommands( 1 );
+    (void)rig.updateServer();
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->gatherMarks().size() == 1 );
+    SW_EXPECT_TRUE( rig._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 0 )->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
+
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placeMark( 3, MarkKind::Danger, float3{} ) );
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Danger, float3{ 1000.0f, 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Danger, float3{} ) );
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Help, float3{} ) ); // 도배 제한
+
+    // 편성은 그대로라 이번에 나가는 것은 표식뿐이고, 자리 없는 셋째 연결은 받지 않는다
+    const vector<int32> listTarget = rig.updateServer();
+    SW_EXPECT_TRUE( listTarget.size() == 2 && VectorUtil::contains( listTarget, 3 ) == false );
 }
 
 /** @brief [CoopGroupComponentTest] 요청은 보낸 연결의 자리에만 적용하고, 자리가 없는 연결은 거절한다. 떠난 주체는 같은 자리를 되찾는다 */

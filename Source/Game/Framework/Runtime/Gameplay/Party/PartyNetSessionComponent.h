@@ -14,6 +14,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
@@ -24,7 +25,6 @@
 
 namespace sw
 {
-    class CoopGroupComponent;
     class INetPeers;
 
     /** @brief 받은 편성 요청입니다. 일원 id 는 아직 글이다. */
@@ -69,8 +69,12 @@ namespace sw
         static constexpr uint8 kRangeBase = NetMessageRange::kRuntime - NetMessageRange::kSize;
         using Command                     = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
         using State                       = NetMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
-        using Table                       = NetWorldMessageTable<kRangeBase, Command, State>;
+        using MarkRequest                 = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
+        using MarkState                   = NetMessageDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>; ///< 자리에 앉은 연결에만 보낸다(팀만 본다)
+        using Table                       = NetWorldMessageTable<kRangeBase, Command, State, MarkRequest, MarkState>;
 
+        static constexpr uint32 kMaxMark       = 64; ///< 상태 하나에 싣는 표식 수
+        static constexpr int32  kMarkKindBits  = 3;
         static constexpr uint32 kMaxMember     = 32;
         static constexpr int32  kMaxNameLength = 64;
         static constexpr int32  kKindBits      = 3;
@@ -78,7 +82,7 @@ namespace sw
     };
 
     /** @brief 서버 쪽 — 들어오고 나간 연결과 요청을 쌓고, `update` 가 협동 파티에 적용하고 상태를 보냅니다. */
-    class SW_GAME_API PartyReplicationServer : public NetTableHandler<PartyReplicationServer, PartyNetMessage::Table, PartyNetMessage::Command>
+    class SW_GAME_API PartyReplicationServer : public NetTableHandler<PartyReplicationServer, PartyNetMessage::Table, PartyNetMessage::Command, PartyNetMessage::MarkRequest>
     {
     public:
         static constexpr uint32 kMaxQueuedCommand = 256;
@@ -90,6 +94,7 @@ namespace sw
         void update( CoopGroupComponent& group );
 
         NetHandleResult receive( PartyNetMessage::Command, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( PartyNetMessage::MarkRequest, const NetMessageContext& context, BitReader& body );
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
@@ -98,11 +103,13 @@ namespace sw
         {
             Entered = 0,
             Left,
-            Command
+            Command,
+            Mark
         };
 
         struct Event
         {
+            CoopMark        _mark{};
             PartyNetCommand _command{};
             int32           _connectionID{ 0 };
             EventKind       _kind{ EventKind::Command };
@@ -114,12 +121,13 @@ namespace sw
         vector<Event>        _listEvent;
         vector<PartyNetSeat> _listSent; ///< 마지막으로 보낸 상태
         vector<int32>        _listJoining;
+        vector<CoopMark>     _listSentMark;
         NetMessageWriter     _writer;
         INetPeers*           _pPeers;
     };
 
     /** @brief 클라이언트 쪽 — 받은 상태를 쥐고, 요청을 서버(연결 0)에 보냅니다. */
-    class SW_GAME_API PartyReplicationClient : public NetTableHandler<PartyReplicationClient, PartyNetMessage::Table, PartyNetMessage::State>
+    class SW_GAME_API PartyReplicationClient : public NetTableHandler<PartyReplicationClient, PartyNetMessage::Table, PartyNetMessage::State, PartyNetMessage::MarkState>
     {
     public:
         PartyReplicationClient();
@@ -129,15 +137,19 @@ namespace sw
         void update( CoopGroupComponent& group );
 
         NetHandleResult receive( PartyNetMessage::State, const NetMessageContext& context, BitReader& body );
+        NetHandleResult receive( PartyNetMessage::MarkState, const NetMessageContext& context, BitReader& body );
         void            onWorldOpened( uint32 generation ) override;
 
     private:
         vector<PartyNetSeat> _listSeat;
         vector<PartyCommand> _listCommand;
+        vector<CoopMark>     _listMark;
+        vector<CoopMark>     _listOutgoingMark;
         NetMessageWriter     _writer;
         INetPeers*           _pPeers;
         uint32               _ownSeat;
         uint8                _bFresh;
+        uint8                _bFreshMark;
     };
 
     /**
