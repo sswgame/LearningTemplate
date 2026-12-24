@@ -72,7 +72,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 
 `Scripts/` 의 린트 · 검사는 도는 때로 폴더를 나눈다: `lint/`(커밋 훅 · 묶음 `--all`, 규칙마다 `rules/<규칙>/` 에 규칙 · 그 규칙만 쓰는 도우미 · 표) · `commit_msg/`(commit-msg 훅) · `build_checks/`(빌드 중 CMake 가 부른다) · `verify/`(묶음 끝: `preflight/` · `tidy/` 등). 린트만 읽는 표(예외 · 기준선)는 그 규칙 폴더에 두고, 린트 밖에서도 읽는 표(`ContentFolders` · `NamingWords` · `NamingWordsBannedNames` · `FolderLayout` — 코드 생성 · 도구 정책 훅 · 개명 도구)만 `Config/Rules/Lint/`, 층 표는 `Config/Rules/Layers/` 에 둔다. 옮긴 표는 `Config/Dev/Verify.json` 의 `_nonInputPaths` 에 파일로 올린다(검증 없이 push).
 
-빌드 폴더(`build/<프리셋>/`) 맨 위에는 `Bin/`(실행 파일 · DLL · PDB · 팩, 실행이 쓰는 것은 `Bin`), `Intermediate/`(빌드가 다시 만드는 것), CMake · Ninja · CTest 가 스스로 쓰는 것만 둔다(언리얼 `Binaries` · `Intermediate`). 경로 변수와 허용 이름의 정본은 `cmake/Modules/Config/BuildFolders.cmake` 이고 CTest `Build.Layout` · shipping-check 가 본다. `Intermediate/` 안의 자리를 옮기면 `SW_INTERMEDIATE_LAYOUT_VERSION` 을 올린다.
+빌드 폴더(`build/<프리셋>/`) 맨 위에는 `Bin/`(실행 파일 · DLL · PDB · 팩, 실행 산출물 `Logs` · `Automation` 등), `Intermediate/`(빌드가 다시 만드는 것), CMake · Ninja · CTest 가 스스로 쓰는 것만 둔다(언리얼 `Binaries` · `Intermediate`). 경로 변수와 허용 이름의 정본은 `cmake/Modules/Config/BuildFolders.cmake` 이고 CTest `Build.Layout` · shipping-check 가 본다. `Intermediate/` 안의 자리를 옮기면 `SW_INTERMEDIATE_LAYOUT_VERSION` 을 올린다.
 
 테스트 경로의 정본은 이 절 하나다(다른 문서는 여기를 가리킨다).
 

@@ -19,6 +19,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from network_sessions import process_session  # noqa: E402
+from common.project_constants import DIR_AUTOMATION  # noqa: E402
 from common.automation_report_keys import make_scenario_report  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.log_lines import count_id, payloads, problem_lines  # noqa: E402

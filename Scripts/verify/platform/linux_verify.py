@@ -36,6 +36,7 @@ import subprocess
 import sys
 import time
 
+from common.project_constants import DIR_AUTOMATION  # noqa: E402
 from common.automation_report_keys import ReportKey, ReportKind, StaleReportError, read_test_report  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.condition_wait import wait_until  # noqa: E402
@@ -390,7 +391,7 @@ def read_linux_chains():
 def find_chain_parent_report(name, chain_command):
     """마지막 체인 실행의 부모 보고(`parent.json`) 경로. 못 찾으면 None. 고르는 함수는 rerun · Windows 와 같다(`find_latest_per_backend_folder`)."""
     names = [scenario_reports.read_scenario_name(path) for path in app_arguments.read_chain_stages(chain_command)]
-    folder = scenario_reports.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/Automation'), set(names), pathlib.Path(f'{LOGS}/Scenario.{name}.log'))
+    folder = scenario_reports.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/{DIR_AUTOMATION}'), set(names), pathlib.Path(f'{LOGS}/Scenario.{name}.log'))
     return None if folder is None else folder / history_store.PARENT_REPORT_NAME
 
 
@@ -558,7 +559,7 @@ def retry_failed(run, arguments):
     paths = app_arguments.read_chain_stages(command)
     names = [scenario_reports.read_scenario_name(path) for path in paths]
     log_dir = pathlib.Path(f'{RELEASE}/Testing/Logs')
-    folder = scenario_reports.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/Automation'), set(names), log_dir / f'Scenario.{pack}.log')
+    folder = scenario_reports.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/{DIR_AUTOMATION}'), set(names), log_dir / f'Scenario.{pack}.log')
     if folder is None:
         print(f'{pack} 의 체인 보고가 없다 - chain {pack} 을 먼저 돌린다')
         return 1

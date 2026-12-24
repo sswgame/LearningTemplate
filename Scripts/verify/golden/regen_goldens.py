@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Callable
 
 from common import app_arguments
-from common.project_constants import RELEASE_PRESET
+from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
 from common.script_command import Command, ScriptContext
 from common.golden_names import GOLDEN_ROOT, IMAGE_SUFFIX, make_golden_path, parse_mismatched_goldens, parse_recorded_goldens
 from common.project_paths import get_build_dir

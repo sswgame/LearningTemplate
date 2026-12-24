@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import AbstractSet, Callable, Mapping, Sequence
 
+from common.project_constants import DIR_AUTOMATION
 from common.config_file import require_table
 from common.golden_names import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path
 from common.app_arguments import flag, make_stage_run_command, read_dash, read_value, replace_value, without

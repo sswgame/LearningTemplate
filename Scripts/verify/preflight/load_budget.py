@@ -26,7 +26,7 @@ from typing import Any, Mapping, Sequence
 from common.config_file import ConfigError, require_config, require_table, require_value
 from common.exit_code import ExitCode
 from common.golden_names import make_scenario_path, read_scenario_name_text
-from common.project_constants import RELEASE_PRESET
+from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
 from common.project_paths import get_bin_dir, get_build_dir
 from common.run_process import run_process
 from common.script_command import Command, CommandError, ScriptContext

@@ -194,7 +194,7 @@ function(sw_add_state_dir_pairs_internal test_prefix)
 		sw_register_scenarios("${pair_path}.1.scenario.xml" "${pair_path}.2.scenario.xml")
 		sw_add_test(${pair_test_name} LABEL hostgpu TIMEOUT 600
 			COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> -DSCENARIO_ROOT=${scenario_root} "-DSCENARIOS=${pair_path}.1.scenario.xml,${pair_path}.2.scenario.xml" -DSTATE_DIR=${state_dir} "-DSTATE_ARG=${state_arg}"
-				-DUSER_DATA_DIR=$<TARGET_FILE_DIR:App>/Automation/UserData/${ARG_USER_DATA_PREFIX}${pair_name} ${list_editor_define}
+				-DUSER_DATA_DIR=$<TARGET_FILE_DIR:App>/${SW_DIR_AUTOMATION}/UserData/${ARG_USER_DATA_PREFIX}${pair_name} ${list_editor_define}
 				-DLOG_NAME=${pair_test_name} -DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs -DSKIP_CODE=${SW_EXIT_CODE_Skipped} -P ${CMAKE_CURRENT_SOURCE_DIR}/RunStateDirPair.cmake
 			PROPERTIES SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped})
 	endforeach()

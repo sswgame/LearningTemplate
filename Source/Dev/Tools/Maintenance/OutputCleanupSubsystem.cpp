@@ -50,6 +50,8 @@ namespace sw
                 if ( relative.empty() || PathText::isAbsolutePath( relative ) )
                     return nullopt;
                 const AbsolutePath joined = output.join( relative );
+                if ( FileUtil::isPathUnderFolder( output, joined ) == false ) // 종류 폴더 자신이 밖을 가리키는 링크일 때도 막는다
+                    return nullopt;
                 for ( const utf8* pName : kListOutputFolder )
                 {
                     const AbsolutePath folder = output.join( pName );

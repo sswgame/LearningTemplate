@@ -13,7 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 
-from common.project_constants import DEBUG_PRESET, DIR_SOURCE_GAMES, GAME_NAME, TARGET_GAME_MODULE
+from common.project_constants import DEBUG_PRESET, DIR_AUTOMATION, DIR_SOURCE_GAMES, GAME_NAME, TARGET_GAME_MODULE
 from common.script_command import Command, CommandError, ScriptContext
 from common import app_arguments
 from common.project_paths import get_bin_dir, get_build_dir, get_project_root

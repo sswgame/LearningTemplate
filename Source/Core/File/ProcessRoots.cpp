@@ -48,7 +48,7 @@ namespace sw
 #endif
 
             /** @brief 실행 뿌리입니다. 부모가 준 폴더(`kRunRootVariable`)이고, 없으면 이 실행만의 이름(`<pid>-<시작 ns>`, Windows 가 pid 를 다시 써도 겹치지 않는다)이다. */
-            static AbsolutePath findRunRoot( const AbsolutePath& output, bool& bOutFromParent )
+            static AbsolutePath findRunRoot( const AbsolutePath& runParent, bool& bOutFromParent )
             {
                 string run;
                 bOutFromParent = Process::tryReadEnvironmentNonEmpty( kRunRootVariable, run );
@@ -56,7 +56,7 @@ namespace sw
                     return requireAbsolute( run, "run" );
                 StringBuilder<constant::buffer::kMax64> runName;
                 runName.appendFormat( "%#-%#", Process::getCurrentProcessID(), MonotonicClock::now().count() );
-                return output.join( config::kDirAutomation ).join( "Runs" ).join( runName.view() );
+                return runParent.join( "Runs" ).join( runName.view() );
             }
 
             /** @brief `declareToolSourceRoot` 가 적은 소스 트리입니다(빌드 도구). */
@@ -100,7 +100,8 @@ namespace sw
                 const AbsolutePath output         = bSourceTree ? binary : installedData;
                 const AbsolutePath sharedBase     = bSourceTree ? project.join( config::kDirBuild ) : installedData;
                 bool               bRunFromParent = false;
-                const AbsolutePath run            = findRunRoot( output, bRunFromParent );
+                // 배포본의 무인 실행도 실행 뿌리를 쓴다. 사용자 데이터 폴더에는 개발 산출물 폴더(`Automation`)를 만들지 않고 지워도 되는 `Cache` 아래에 둔다.
+                const AbsolutePath run = findRunRoot( bSourceTree ? output.join( config::kDirAutomation ) : sharedBase.join( config::kDirCacheName ), bRunFromParent );
                 ProcessRoots       roots{
                     binary,
                     project,

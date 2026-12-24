@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from common import app_arguments
-from common.project_constants import ENV_SW_USER_DATA_ROOT, RELEASE_PRESET
+from common.project_constants import DIR_AUTOMATION, ENV_SW_USER_DATA_ROOT, RELEASE_PRESET
 from common.time_limits import read_script_time_limit
 from common.automation_report_keys import ReportKey
 from common.condition_wait import wait_until

@@ -13,6 +13,7 @@ import sys
 import pathlib
 from typing import Callable, Sequence
 
+from common.project_constants import DIR_AUTOMATION
 from common.config_file import read_json
 from common.automation_report_keys import ReportKey
 from common.git import list_changed_files, read_head_commit

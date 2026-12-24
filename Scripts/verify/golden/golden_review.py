@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from common.project_constants import RELEASE_PRESET
+from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
 from common.script_command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
 from common.png import write_rgb_png

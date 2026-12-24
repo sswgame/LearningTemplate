@@ -7823,8 +7823,7 @@
 				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorMemory.ExportTip"
-		       source="Write CSV files (UTF-8, opens in Excel) under MemorySnapshots/&lt;time>/">
+		<entry key="EditorMemory.ExportTip" source="Write CSV files (UTF-8, opens in Excel) under MemorySnapshots/&lt;time>/">
 			<origins>
 				<item>Source/Editor/Panels/Memory/MemoryPanel.cpp</item>
 			</origins>

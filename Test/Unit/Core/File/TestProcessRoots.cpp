@@ -54,12 +54,14 @@ SW_TEST_CASE( ProcessRootsTest, InstalledDataFolderIsUnderTheUserDataFolder )
 }
 
 /**
- * @brief [ProcessRootsTest] 쓰는 뿌리 셋(실행 산출물 · `Cache` · `State`)은 서로 다르고 어느 것도 다른 것을 품지 않는다
+ * @brief [ProcessRootsTest] 쓰는 뿌리 셋(실행 산출물 · `Cache` · `State`)은 소스 트리에서 서로 다르고 어느 것도 다른 것을 품지 않는다(배포본은 산출물 뿌리가 데이터 폴더라 `Cache` · `State` 를 품는다)
  * @details 변이: 파생물 뿌리를 산출물 폴더 아래에 두거나 이름이 같으면 `OutputCleanup` 의 정리가 파생물 · 상태에 닿는다.
  */
 SW_TEST_CASE( ProcessRootsTest, WriteRootsAreSeparate )
 {
     const ProcessRoots&  roots     = ProcessRoots::get();
+    if ( roots._bSourceTree == SW_FALSE )
+        return;
     const AbsolutePath   arrRoot[] = { roots._output, roots._cache, roots._state };
     constexpr size_t     kRootCount = SW_COUNT_OF( arrRoot );
     for ( size_t outer = 0; outer < kRootCount; ++outer )

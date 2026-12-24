@@ -22,7 +22,7 @@ import argparse
 import pathlib
 
 from common import app_arguments  # noqa: E402
-from common.project_constants import DEBUG_PRESET  # noqa: E402
+from common.project_constants import DEBUG_PRESET, DIR_AUTOMATION  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
 from common.project_paths import get_build_dir  # noqa: E402

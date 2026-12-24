@@ -25,7 +25,7 @@ from common import app_arguments
 from common.exit_code import ExitCode
 from common.http_server import QuietRequestHandler, make_server, read_request_body, serve_in_background
 from common.log_lines import count_id, payloads, problem_lines, read_log
-from common.project_constants import ENV_SW_USER_DATA_ROOT
+from common.project_constants import DIR_AUTOMATION, ENV_SW_USER_DATA_ROOT
 from network_sessions.process_session import DEFAULT_PRESET, SESSION_EVENT_SECONDS, MultiProcessSession, report
 from network_sessions.network_test_items import CtestItem
 
