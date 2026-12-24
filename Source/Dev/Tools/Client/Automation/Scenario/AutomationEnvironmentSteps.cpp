@@ -37,16 +37,23 @@ namespace sw
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
                 // 인자에는 비밀이 들 수 있다 — 명령 이름(0 번)만 남기고 줄 사본과 낱말을 지운다.
-                vector<string> listToken   = StringUtil::splitQuotedTokens( read->_line );
-                const bool     bEmpty      = listToken.empty();
-                const string   commandName = bEmpty ? string{} : listToken[0];
+                vector<string> listToken     = StringUtil::splitQuotedTokens( read->_line );
+                const bool     bEmpty        = listToken.empty();
+                const string   commandName   = bEmpty ? string{} : listToken[0];
+                const size_t   argumentCount = bEmpty ? 0 : listToken.size() - 1;
+                // `{gv_…}` 는 펼친 값에 따라 낱말 수가 달라질 수 있고, 실패를 기대하는 줄은 일부러 틀린 개수를 넣는다.
+                const bool bCountChecked = read->_expect != AutomationDevCommandResult::Failed && read->_line.find( "{gv_" ) == string::npos;
                 StringUtil::wipeSecret( listToken );
                 StringUtil::wipeSecret( read->_line );
                 if ( bEmpty )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "line is empty" } );
                 // 단계 종류 검사와 같은 때(시작 조건이 참인 프레임)라 게임과 에디터 모듈의 명령이 이미 등록되어 있다.
-                if ( engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( commandName ) == nullptr )
+                const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( commandName );
+                if ( pCommand == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "unknown dev command", commandName } );
+                // 컴포넌트 명령에서 오브젝트 이름을 빼먹은 줄이 실행에서야 졌다 - 사용법 글의 개수는 실행과 같은 판정이다.
+                if ( bCountChecked && pCommand->_argumentCounts.hasCount( argumentCount ) == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "dev command argument count does not match its usage", pCommand->_pUsage } );
                 return {};
             }
 

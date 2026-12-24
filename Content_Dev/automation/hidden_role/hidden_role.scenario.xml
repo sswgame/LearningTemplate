@@ -12,14 +12,14 @@
 	<WaitUntil watch="HiddenRole.SelectedSlot" equals="1" timeoutFrames="30"/>
 	<Action name="Role.Use"/>
 	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
-	<DevCommand line="hiddenrole.freeze 1"/>
+	<DevCommand line="hiddenrole.freeze Director 1"/>
 	<Expect watch="HiddenRole.Alive" equals="6"/>
-	<DevCommand line="hiddenrole.speak"/>
+	<DevCommand line="hiddenrole.speak Director"/>
 	<Expect watch="HiddenRole.Listeners" equals="5"/>
 	<!-- 근접 음성: 옆자리의 시험음은 들리고, 내 목소리는 나에게 돌아오지 않는다 -->
-	<DevCommand line="seat.voicetone 1"/>
+	<DevCommand line="seat.voicetone Director 1"/>
 	<Expect watch="Seat.VoiceHeard" equals="1"/>
-	<DevCommand line="seat.voicetone 0"/>
+	<DevCommand line="seat.voicetone Director 0"/>
 	<Expect watch="Seat.VoiceHeard" equals="1"/>
 	<!-- 긴급 버튼은 시작 자리 곁이다 -->
 	<Action name="Role.Use"/>
@@ -32,13 +32,13 @@
 	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
 	<Expect watch="HiddenRole.Alive" equals="6"/>
 	<!-- 임무 -->
-	<DevCommand line="hiddenrole.gototask"/>
+	<DevCommand line="hiddenrole.gototask Director"/>
 	<Action name="Role.Use"/>
 	<WaitUntil watch="HiddenRole.TasksDone" equals="1" timeoutFrames="300"/>
 	<!-- 시신 신고 -->
-	<DevCommand line="hiddenrole.downcrew"/>
+	<DevCommand line="hiddenrole.downcrew Director"/>
 	<Expect watch="HiddenRole.Alive" equals="5"/>
-	<DevCommand line="hiddenrole.gotobody"/>
+	<DevCommand line="hiddenrole.gotobody Director"/>
 	<Action name="Role.Use"/>
 	<WaitUntil watch="HiddenRole.Phase" is="Meeting" timeoutFrames="30"/>
 	<Expect watch="HiddenRole.Meetings" equals="2"/>
@@ -48,12 +48,12 @@
 	<WaitUntil watch="HiddenRole.Phase" is="Playing" timeoutFrames="30"/>
 	<Expect watch="HiddenRole.Alive" equals="5"/>
 	<!-- 유령 -->
-	<DevCommand line="hiddenrole.downself"/>
+	<DevCommand line="hiddenrole.downself Director"/>
 	<Expect watch="HiddenRole.Ghost" equals="1"/>
 	<AdvanceSimulation frames="90"/>
-	<DevCommand line="hiddenrole.speak"/>
+	<DevCommand line="hiddenrole.speak Director"/>
 	<Expect watch="HiddenRole.Listeners" equals="0"/>
-	<DevCommand line="hiddenrole.gototask"/>
+	<DevCommand line="hiddenrole.gototask Director"/>
 	<Action name="Role.Use"/>
 	<WaitUntil watch="HiddenRole.TasksDone" equals="2" timeoutFrames="300"/>
 	<Pass/>
