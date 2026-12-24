@@ -1233,7 +1233,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 조립(게임 스레드, 틱 밖)
     // ------------------------------------------------------------------------------
-    void CharacterAppearanceComponent::setRuntimeBodyChannel( const hashed_string& channel, float32 value )
+    void CharacterAppearanceComponent::setRuntimeBodyChannel( const hashed_string& channel, float32 value, TickContext* pContext )
     {
         BodyShapeValue* pValue = VectorUtil::findBy<&BodyShapeValue::_axis>( _listRuntimeChannel, channel );
         if ( pValue == nullptr )
@@ -1242,7 +1242,11 @@ namespace sw
             pValue->_value = value;
         else
             return;
-        if ( _bStarted == SW_TRUE )
+        if ( _bStarted == SW_FALSE )
+            return;
+        if ( pContext != nullptr )
+            requestAssemble( *pContext );
+        else
             requestAssemble();
     }
 

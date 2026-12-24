@@ -291,9 +291,9 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "surface.set", Tooltip = "Set a body surface channel (Wet, Dirt, Blood...) of an object's appearance in every region" ) bool setSurfaceChannel( const hashed_string& channel, float32 value );
         /**
          * @brief 플레이 중에 바뀌는 몸 상태(체중 등)의 체형 축 값 하나를 둡니다. 프리셋 · 선택이 정한 값에 더합니다. 값이 바뀌었으면 다시 조립합니다.
-         * @details 저장하지 않습니다 — 값을 정하는 쪽(`NeedsComponent`)이 제 상태에서 다시 넘깁니다.
+         * @details 저장하지 않습니다 — 값을 정하는 쪽(`NeedsComponent`)이 제 상태에서 다시 넘깁니다. 틱 안에서 부르면 @p pContext 를 줍니다(조립을 틱 뒤로 미룬다).
          */
-        void setRuntimeBodyChannel( const hashed_string& channel, float32 value );
+        void setRuntimeBodyChannel( const hashed_string& channel, float32 value, TickContext* pContext = nullptr );
         /** @brief `setRuntimeBodyChannel` 로 둔 값입니다. 둔 적이 없으면 빈 값입니다. */
         FUNCTION( Watch = "Appearance.BodyChannel", Tooltip = "Runtime body shape value of the channel named key (weight...)" )
         optional<float32> findRuntimeBodyChannel( string_view channel ) const;

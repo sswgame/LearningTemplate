@@ -109,7 +109,7 @@ namespace sw
                 (void)applyAction( pAction->_id );
         }
         refreshStageEffects( *pCatalog );
-        pushBodyChannels( *pCatalog );
+        pushBodyChannels( *pCatalog, &context );
     }
 
     bool NeedsComponent::setNeedRatio( const hashed_string& needID, float32 ratio )
@@ -119,11 +119,11 @@ namespace sw
         if ( pDef == nullptr )
             return false;
         _needs.setValue( *pCatalog, needID, pDef->_max * ratio );
-        pushBodyChannels( *pCatalog );
+        pushBodyChannels( *pCatalog, nullptr );
         return true;
     }
 
-    void NeedsComponent::pushBodyChannels( const NeedCatalog& catalog )
+    void NeedsComponent::pushBodyChannels( const NeedCatalog& catalog, TickContext* pContext )
     {
         if ( catalog.getBodyChannels().empty() )
             return;
@@ -132,7 +132,7 @@ namespace sw
             return;
         for ( const NeedBodyChannelDef& channel : catalog.getBodyChannels() )
         {
-            pAppearance->setRuntimeBodyChannel( channel._channel, channel.computeValue( _needs.getRatio( catalog, channel._need ) ) );
+            pAppearance->setRuntimeBodyChannel( channel._channel, channel.computeValue( _needs.getRatio( catalog, channel._need ) ), pContext );
         }
     }
 

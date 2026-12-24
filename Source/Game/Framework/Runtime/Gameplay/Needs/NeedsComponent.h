@@ -70,7 +70,7 @@ namespace sw
         /** @brief 지금 켜진 단계의 이펙트만 걸려 있게 맞춥니다. */
         void refreshStageEffects( const NeedCatalog& catalog );
         /** @brief 표의 `<BodyChannel>` 값을 같은 오브젝트의 `CharacterAppearanceComponent` 에 넘깁니다(없으면 아무것도 하지 않는다). */
-        void pushBodyChannels( const NeedCatalog& catalog );
+        void pushBodyChannels( const NeedCatalog& catalog, TickContext* pContext );
 
     private:
         PROPERTY( Category = "Needs", DisplayName = "Catalog", Tooltip = "Need definitions (*.needs.xml)" )

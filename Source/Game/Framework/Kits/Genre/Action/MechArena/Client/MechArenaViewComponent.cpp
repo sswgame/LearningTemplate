@@ -109,7 +109,8 @@ namespace sw
         PROPERTY( Transient )
         GameObjectHandle _decalView{}; ///< 플레이어 기체의 도색 데칼
         PROPERTY( Transient )
-        string            _decalPath; ///< `_decalView` 를 세운 프리팹 — 도색이 바뀌면 다시 세운다
+        string _decalPath; ///< `_decalView` 를 세운 프리팹 — 도색이 바뀌면 다시 세운다
+        PROPERTY( Transient )
         MaterialTintCache _tintCache;
     };
 
@@ -229,7 +230,7 @@ namespace sw
             return;
         // 윗면에 둔다 — 뒤 위에서 보는 카메라에 보이고, 상자가 얕아 바닥에 번지지 않는다.
         const float3 top = pBody->getWorldPosition() + float3( 0.0f, height * 0.5f, 0.0f );
-        pRoot->setWorldTransform( DecalComponent::computeSurfaceWorld( top, float3( 0.0f, 1.0f, 0.0f ), pBody->getLocalRotation()._y, kDecalSize, kDecalDepth ) );
+        pRoot->setWorldTransform( DecalComponent::computeSurfaceWorld( top, float3( 0.0f, 1.0f, 0.0f ), -pBody->getLocalRotation()._y - MathUtil::kHalfPi, kDecalSize, kDecalDepth ) );
     }
 
     void MechArenaViewComponent::syncProjectiles( GameObjectManager& manager, const MechArenaGameModeComponent& director )
