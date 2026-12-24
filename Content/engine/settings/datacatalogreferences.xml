@@ -310,6 +310,8 @@
 	<Element type="ItemDef" catalog="ItemCatalog" path="Item"/>
 	<Field owner="ItemDef" field="_useEffect" tag="AbilityEffectDef"/>
 	<Field owner="ItemDef" field="wornEffects" tag="AbilityEffectDef"/>
+	<Element type="EquipmentSetBonusDef" catalog="EquipmentSetCatalog" path="Set/Bonus"/>
+	<Field owner="EquipmentSetBonusDef" field="effects" tag="AbilityEffectDef"/>
 	<Element type="ItemStackParams" catalog="ItemCatalog" path="Item/Salvage"/>
 	<Element type="ItemStackParams" catalog="ItemCatalog" path="EnhanceTable/Level/Material"/>
 	<Element type="ItemStackParams" catalog="ItemCatalog" path="EnhanceTable/Level/Salvage"/>
