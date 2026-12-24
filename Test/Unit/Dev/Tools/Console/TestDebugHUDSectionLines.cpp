@@ -81,9 +81,13 @@ SW_TEST_CASE( DebugStats, CountTableKeepsKeyOrder )
     table.add( "zeta" );
     table.add( "alpha" );
     table.add( "zeta", 2 );
-    SW_EXPECT_EQUAL( 3u, table.getCount( "zeta" ) );
-    SW_EXPECT_EQUAL( 1u, table.getCount( "alpha" ) );
-    SW_EXPECT_EQUAL( 0u, table.getCount( "beta" ) );
+    DebugHUDSectionWriter writer{ SceneIterationTestAccess::getKey() };
+    table.write( writer, "kind" );
+    SW_REQUIRE_EQUAL( 2u, writer.getLineCount() );
+    SW_EXPECT_EQUAL( string( "kind alpha" ), writer.getLineAt( 0 )._label );
+    SW_EXPECT_EQUAL( string( "1" ), writer.getLineAt( 0 )._value );
+    SW_EXPECT_EQUAL( string( "kind zeta" ), writer.getLineAt( 1 )._label );
+    SW_EXPECT_EQUAL( string( "3" ), writer.getLineAt( 1 )._value );
 }
 
 /** @brief [DebugStats] 데이터 예산(`_debugHUDBudget`)을 읽어 걸면 넘은 값만 경고다 */

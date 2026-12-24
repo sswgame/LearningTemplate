@@ -4,8 +4,8 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/map.h"
 #include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 
 #include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 
@@ -19,48 +19,21 @@ namespace sw
     {
     public:
         /** @brief 키 하나를 @p count 만큼 셉니다. */
-        void add( string_view key, uint32 count = 1 )
-        {
-            size_t index = 0;
-            while ( index < _listEntry.size() && string_view( _listEntry[index]._key ) < key )
-            {
-                ++index;
-            }
-            if ( index == _listEntry.size() || string_view( _listEntry[index]._key ) != key )
-                _listEntry.insert( _listEntry.begin() + index, Entry{ string{ key }, 0 } );
-            _listEntry[index]._count += count;
-        }
-
-        /** @brief 센 수입니다. 센 적 없으면 0 입니다. */
-        uint32 getCount( string_view key ) const
-        {
-            for ( const Entry& entry : _listEntry )
-            {
-                if ( string_view( entry._key ) == key )
-                    return entry._count;
-            }
-            return 0;
-        }
+        void add( string_view key, uint32 count = 1 ) { _mapCount[string{ key }] += count; }
 
         /** @brief 키마다 `<@p prefix> <키>` 줄 하나를 적습니다. */
         void write( DebugHUDSectionWriter& writer, string_view prefix ) const
         {
-            for ( const Entry& entry : _listEntry )
+            for ( const auto& [key, count] : _mapCount )
             {
                 string label{ prefix };
                 label += " ";
-                label += entry._key;
-                writer.addLineFormat( label, "%#", entry._count );
+                label += key;
+                writer.addLineFormat( label, "%#", count );
             }
         }
 
     private:
-        struct Entry
-        {
-            string _key;
-            uint32 _count;
-        };
-
-        vector<Entry> _listEntry;
+        map<string, uint32> _mapCount;
     };
 } // namespace sw
