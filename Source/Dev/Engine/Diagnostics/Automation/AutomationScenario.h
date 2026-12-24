@@ -350,8 +350,14 @@ namespace sw
          */
         bool hasFrameStartJobAt( size_t firstStepIndex, uint32 frameIndex ) const;
         /**
+         * @brief 단계 순번 @p firstStepIndex 부터의 단계 가운데 그린 결과를 읽는 것(`AutomationReadSource::Render` 인 감시 값 · 단계, 사진 · 렌더 정착 포함)이 있으면 true 입니다.
+         * @details 진행 구간의 그리는 끝 프레임(`AutomationRunner::advanceSimulation`)과 `render="true"` 읽기 검사가 본다. 진행 구간은 렌더 정착 뒤의 읽기도 센다 —
+         *          깊이 충돌 GPU 입자는 따라잡는 프레임에 앞 깊이가 없고, 정착 대기는 게임 시간을 멈춰 끝 프레임의 충돌을 대신하지 못한다.
+         */
+        [[nodiscard]] bool hasDrawnResultReaderFrom( size_t firstStepIndex ) const;
+        /**
          * @brief 단계 순번 @p firstStepIndex 부터의 단계가 그 앞 프레임의 렌더 기록(TAA · 노출 · 렌더 감시 값)을 읽으면 true 입니다. 그 앞 프레임은 그려야 한다.
-         * @details 그리지 않는 대기(`AutomationRunner::canWaitWithoutDrawing`)와 진행 구간의 그리는 끝 프레임(`AutomationRunner::advanceSimulation`)이 함께 본다.
+         * @details 그리지 않는 대기(`AutomationRunner::canWaitWithoutDrawing`)가 본다.
          *          렌더를 읽는 것은 `AutomationReadSource::Render` 인 감시 값 · 단계다. 사이에 렌더 정착(`WaitRenderStable` · `Screenshot stability="Render"`)이 있으면 그 정착이 기록을 새로 쌓으므로
          *          뒤의 읽기는 앞 프레임과 상관없다. 측정 구간 · 값 이력(`_bReadsFrameHistory`)은 정착 뒤에 있어도 앞 프레임을 담는다.
          *          정착 감시 값(`_bRenderStableOrder`, `Assets.Pending`)을 기다리는 `<WaitUntil>` 은 제 프레임을 그려 가며 따라잡기까지 세므로 앞 프레임을 읽지 않는다.

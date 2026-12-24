@@ -410,6 +410,16 @@ namespace sw
         return false;
     }
 
+    bool AutomationScenario::hasDrawnResultReaderFrom( size_t firstStepIndex ) const
+    {
+        for ( size_t stepIndex = firstStepIndex; stepIndex < _listStep.size(); ++stepIndex )
+        {
+            if ( AutomationScenarioInternal::mayReadDrawnResult( _listStep[stepIndex] ) )
+                return true;
+        }
+        return false;
+    }
+
     bool AutomationScenario::needsDrawnFramesFrom( size_t firstStepIndex ) const
     {
         bool bStable = false; // 앞선 렌더 정착 단계가 기록을 새로 쌓는다 — 뒤의 렌더 읽기는 그 앞 프레임과 상관없다
@@ -685,20 +695,13 @@ namespace sw
             }
         }
         // `<Load>` 측정 창은 그린 프레임의 시간이 내용이다. 그 밖에는 그린 결과를 읽는 단계가 뒤에 있어야 한다.
-        if ( renderedAdvanceEnd.has_value() && _testParams._load.has_value() == false )
+        const bool bRenderedUnread = renderedAdvanceEnd.has_value() && hasDrawnResultReaderFrom( *renderedAdvanceEnd ) == false;
+        if ( bRenderedUnread && _testParams._load.has_value() == false )
         {
-            bool bRead = false;
-            for ( size_t stepIndex = *renderedAdvanceEnd; stepIndex < _listStep.size() && bRead == false; ++stepIndex )
-            {
-                bRead = Internal::mayReadDrawnResult( _listStep[stepIndex] );
-            }
-            if ( bRead == false )
-            {
-                return unexpected( Error{ ErrorKind::InvalidArgument,
-                                          "<AdvanceSimulation render=\"true\"> draws frames nothing reads - drop render=\"true\", read the drawn result afterwards (a Render watch or step), "
-                                          "or declare <Load> when frame time is the test",
-                                          _sourcePath } );
-            }
+            return unexpected( Error{ ErrorKind::InvalidArgument,
+                                      "<AdvanceSimulation render=\"true\"> draws frames nothing reads - drop render=\"true\", read the drawn result afterwards (a Render watch or step), "
+                                      "or declare <Load> when frame time is the test",
+                                      _sourcePath } );
         }
         return {};
     }

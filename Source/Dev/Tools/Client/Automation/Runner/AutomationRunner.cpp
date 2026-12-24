@@ -650,7 +650,7 @@ namespace sw
     void AutomationRunner::advanceSimulation( uint32 frameCount )
     {
         // 그리지 않고 고정 걸음만 진행한다 — 결과(게임 상태)는 그리며 진행한 것과 같아야 한다(`game.testbed.advance_simulation` 이 두 길의 변환 해시를 견준다).
-        // 마지막 몇 프레임은 뒤 단계가 렌더 기록을 읽을 때만 그린다 — 렌더 프레임에 묶인 기록(TAA · 노출 적응 · GPU 입자)이 그 전에 자리 잡게. 수는 정책 파일의 칸이고 없으면 멈춘다(기본값이 없다).
+        // 마지막 몇 프레임은 뒤 단계가 그린 결과를 읽을 때만 그린다 — 렌더 프레임에 묶인 기록(TAA · 노출 적응 · GPU 입자)이 그 전에 자리 잡게. 수는 정책 파일의 칸이고 없으면 멈춘다(기본값이 없다).
         const expected<AutomationGoldenPolicy>& policy = _evaluator.getGoldenPolicy();
         if ( policy.has_value() == false )
         {
@@ -658,7 +658,7 @@ namespace sw
             return;
         }
         // 부하 시나리오는 그린 프레임의 시간을 재므로 끝 프레임을 늘 그린다.
-        const bool   bNeedsDrawnTail = _scenario.getTestParams()._load.has_value() || _scenario.needsDrawnFramesFrom( _run._nextStepIndex );
+        const bool   bNeedsDrawnTail = _scenario.getTestParams()._load.has_value() || _scenario.hasDrawnResultReaderFrom( _run._nextStepIndex );
         const uint32 drawnFrameCount = bNeedsDrawnTail ? policy->_advanceDrawnFrames : 0;
         if ( frameCount <= drawnFrameCount )
             return; // 모두 그린다

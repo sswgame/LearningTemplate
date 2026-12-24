@@ -250,6 +250,11 @@ SW_TEST_CASE( ScenarioFilesTest, SkippedFramesFollowTheLaterRenderReaders )
     SW_EXPECT_TRUE( needsDrawn( "<Screenshot file=\"a.ppm\" stability=\"None\"/>" ) );
     SW_EXPECT_FALSE( needsDrawn( "<Screenshot file=\"a.ppm\"/><Expect watch=\"Assets.Pending\" equals=\"0\"/>" ) );
     SW_EXPECT_TRUE( needsDrawn( "<Screenshot file=\"a.ppm\"/><EndFrameStats file=\"frames.json\"/>" ) );
+    // 진행 구간의 끝 프레임은 정착 사진만 뒤에 있어도 그린다(깊이 충돌 GPU 입자).
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.drawn\"><Screenshot file=\"a.ppm\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    SW_EXPECT_TRUE( scenario.hasDrawnResultReaderFrom( 0 ) );
+    SW_EXPECT_FALSE( scenario.hasDrawnResultReaderFrom( 1 ) );
 }
 
 namespace ScenarioFilesTestUtil
