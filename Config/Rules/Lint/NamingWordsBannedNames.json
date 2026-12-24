@@ -1,6 +1,12 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "setTimeDilation": "SceneTimeClocks::setScale( kWorldClock ) — 배속은 씬 시계 트리 한 곳에서 정한다(2026-12-24)",
+    "_timeDilation": "SceneTimeClocks 의 세계 시계 배속",
+    "applyHitstop": "HitStopClock::request — 히트스톱 카운터는 HitStopClock 하나다(2026-12-24)",
+    "getHitstopRemaining": "HitStopClock::getRemaining",
+    "_hitstopRemaining": "HitStopClock _hitStop",
+    "_hitstopFrames": "HitStopClock _hitStop",
     "onUpdateAfterPaint": "UISubsystem::onUpdateAfterLayout — 이 칸은 화면 그리기를 띄우기 전에 돈다(2026-12-23)",
     "updateAfterPaint": "UIWidgetComponentSubsystem::updateAfterLayout — 그리기 앞 칸이다(2026-12-23)",
     "findPropertyInHierarchy": "TypeInfo::findProperty — 기본 조회가 기반까지 본다. 자기 선언만은 findOwnProperty",
