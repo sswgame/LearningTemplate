@@ -110,10 +110,11 @@
 			<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _bLockMouse="false">
 				<_listButton>
 					<item>Interact</item>
+					<item>Jump</item>
 				</_listButton>
 				<_listAnalog />
 			</PawnComponent>
-			<BoatHelmComponent _localID="16042771949554270337" />
+			<BoatHelmComponent _localID="16042771949554270337" _anchorButton="Jump" />
 			<VehicleSeatComponent _localID="9451712765012233414" _socketName="None"
 			                      _riderPoseParameter="None"
 			                      _seatOffset="0,0.35,-2.7"

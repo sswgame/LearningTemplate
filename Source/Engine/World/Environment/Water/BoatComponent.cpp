@@ -17,10 +17,20 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct BoatComponentInternal
+        {
+            static constexpr float32 kAnchorFrequency = 2.0f; ///< 닻줄 스프링의 고유 진동수(rad/s), 임계 감쇠
+        };
+    } // namespace
+
     BoatComponent::BoatComponent( GameObject& owner )
         // 부력(`Joint`)이 이번 걸음에 센 잠긴 폰툰 수를 읽으므로 그 뒤 단계에 선다 — 같은 단계면 컴포넌트를 붙인 순서에 따라 지난 걸음 값을 읽는다.
         : PhysicsComponent{ owner, PhysicsComponentPhase::Character }
         , _input{}
+        , _bAnchorSet{ SW_FALSE }
+        , _bAnchorDown{ SW_FALSE }
         , _state{}
         , _arrRollPeak{ 0.0f, 0.0f }
         , _arrPitchPeak{ 0.0f, 0.0f }
@@ -58,6 +68,45 @@ namespace sw
     {
         _waterDrag = drag;
         _yawDrag   = yawDrag;
+    }
+
+    void BoatComponent::setAnchorDown( bool bDown )
+    {
+        _bAnchorDown = bDown ? SW_TRUE : SW_FALSE;
+        _bAnchorSet  = SW_FALSE;
+    }
+
+    void BoatComponent::onWorldOriginShifted( const float3& delta )
+    {
+        PhysicsComponent::onWorldOriginShifted( delta );
+        _anchorPoint += delta;
+    }
+
+    void BoatComponent::pullAnchor( IPhysicsScene3D& scene, const PhysicsBodyHandle& body, const float3& bow, float32 fixedDeltaTime )
+    {
+        if ( _bAnchorSet == SW_FALSE )
+        {
+            _anchorPoint = bow;
+            _bAnchorSet  = SW_TRUE;
+        }
+        const float3  offset{ bow._x - _anchorPoint._x, 0.0f, bow._z - _anchorPoint._z };
+        const float32 distance = offset.getLength();
+        float32       excess   = distance - _anchorLength;
+        if ( excess <= 0.0f || distance <= MathUtil::kEpsilon )
+            return;
+        const float3  away      = offset * ( 1.0f / distance );
+        const float32 frequency = BoatComponentInternal::kAnchorFrequency;
+        const float32 mass      = scene.getBodyMass( body );
+        const float32 stiffness = frequency * frequency * mass;
+        const float32 maxExcess = stiffness > 0.0f ? _anchorHoldForce / stiffness : excess;
+        if ( excess > maxExcess )
+        {
+            _anchorPoint += away * ( excess - maxExcess ); // 끌리는 닻
+            excess = maxExcess;
+        }
+        const float32 outwardSpeed = MathUtil::max( scene.getLinearVelocity( body ).dot( away ), 0.0f );
+        const float32 force        = MathUtil::min( stiffness * excess + 2.0f * frequency * mass * outwardSpeed, _anchorHoldForce );
+        scene.addImpulseAtPoint( body, away * ( -force * fixedDeltaTime ), bow );
     }
 
     float32 BoatComponent::computeRudderForce( float32 forceRate, float32 forwardWaterSpeed, float32 rudderAngle )
@@ -128,6 +177,8 @@ namespace sw
         _state._roll                 = MathUtil::asin( MathUtil::clamp( right._y, -1.0f, 1.0f ) );
         _state._pitch                = MathUtil::asin( MathUtil::clamp( forward._y, -1.0f, 1.0f ) );
         recordTilt( _state._roll, _state._pitch, context.getFixedDeltaTime() );
+        if ( _bAnchorDown )
+            pullAnchor( *pScene, body, bodyPosition + float3::transform( _anchorPosition, bodyRotation ), fixedDeltaTime );
 
         // 잠긴 비율은 같은 오브젝트의 폰툰이 정한다(뜨기의 정본). 물 밖이면 키 · 노 · 저항이 없다.
         const BuoyancyComponent* pFloat       = getOwner().getComponent<BuoyancyComponent>();

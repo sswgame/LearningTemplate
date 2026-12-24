@@ -59,6 +59,9 @@
 	<Expect watch="Boat.ForwardSpeed" target="Drifter" near="1.5" tolerance="0.25"/>
 	<Expect watch="Object.X" target="Drifter" atLeast="-68"/>
 	<Expect watch="Object.Z" target="Drifter" near="130" tolerance="3"/>
+	<!-- 닻: 같은 흐름에서 30 초 넘게 지나도 내린 자리 곁이다 -->
+	<Expect watch="Object.X" target="Anchored" near="-40" tolerance="6"/>
+	<Expect watch="Boat.ForwardSpeed" target="Anchored" near="0" tolerance="0.5"/>
 	<AdvanceSimulation frames="200"/>
 
 	<!-- 폭풍 -->

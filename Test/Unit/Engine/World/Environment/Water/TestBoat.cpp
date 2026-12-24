@@ -192,6 +192,25 @@ SW_TEST_CASE( BoatTest, CurrentPushesTheBoatDownstream )
     SW_EXPECT_NEAR( 0.0f, position._z, 1.0f );
 }
 
+/** @brief [BoatTest] 닻을 내린 배는 흐르는 물에서 닻줄 길이 곁에 머물고, 올리면 떠내려간다 */
+SW_TEST_CASE( BoatTest, AnchorHoldsTheBoatInACurrent )
+{
+    using Internal = TestBoatInternal;
+    GameObjectManager manager;
+    SW_REQUIRE_NOT_NULL( Internal::spawnWater( manager, true, 1.5f ) );
+    BoatComponent* pBoat = Internal::spawnBoat( manager, "Anchored", float3{ -100.0f, 0.3f, 0.0f }, 0.5f * MathUtil::kPi );
+    SW_REQUIRE_NOT_NULL( pBoat );
+    pBoat->setAnchorDown( true );
+    manager.beginPlay();
+    Internal::step( manager, 600 );
+    const float3 anchored = pBoat->getOwner().getPrimarySceneComponent()->getWorldPosition();
+    SW_EXPECT_NEAR( -100.0f, anchored._x, 5.0f );
+
+    pBoat->setAnchorDown( false );
+    Internal::step( manager, 600 );
+    SW_EXPECT_TRUE( pBoat->getOwner().getPrimarySceneComponent()->getWorldPosition()._x > anchored._x + 8.0f );
+}
+
 /**
  * @brief [BoatTest] +x 로 부는 바람(10 m/s) — 바람을 등진 배(선수 +x)는 돛으로 나아가고, 바람을 마주한 배(선수 −x)는 거의 서 있다
  */

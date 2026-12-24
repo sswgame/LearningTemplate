@@ -11,6 +11,7 @@
 #include "Core/Math/Radians.h"
 #include "Core/Time/Countdown.h"
 
+#include "Engine/Base/PhysicsHandle.h"
 #include "Engine/Data/Curve/FloatCurve.h"
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
 
@@ -39,6 +40,8 @@ namespace sw
 
 namespace sw
 {
+    class IPhysicsScene3D;
+
     /**
      * @class BoatComponent
      * @brief 같은 오브젝트의 동적 강체(선체)에 키 · 추진 · 방향별 물 저항을 줍니다. 뜨기와 파도 피칭 · 롤링은 같은 오브젝트의 `BuoyancyComponent`(폰툰 여럿)가 맡습니다.
@@ -86,6 +89,10 @@ namespace sw
         void setSail( float32 area, const FloatCurve& efficiency );
         void setRudder( float32 maxAngle, float32 force, const float3& localPosition );
         void setWaterDrag( const float3& drag, float32 yawDrag );
+        /** @brief 닻을 내리거나 올립니다. 내린 자리는 다음 물리 스텝의 닻줄 구멍(`_anchorPosition`) 아래입니다. */
+        void setAnchorDown( bool bDown );
+        bool isAnchorDown() const { return _bAnchorDown; }
+        void onWorldOriginShifted( const float3& delta ) override;
 
         /**
          * @brief 키가 선미에 주는 옆 힘(N)입니다. 물에 대한 앞 속도 @p forwardWaterSpeed 와 조타 각 @p rudderAngle 의 사인에 비례합니다.
@@ -109,6 +116,8 @@ namespace sw
     private:
         /** @brief 기울기 최댓값 창을 넘기고 지금 값을 더합니다. */
         void recordTilt( float32 roll, float32 pitch, GameSeconds deltaTime );
+        /** @brief 닻줄 길이를 넘은 만큼 닻줄 구멍 @p bow 를 닻 쪽으로 당깁니다. 닻의 파지력을 넘으면 닻이 끌려 옵니다. */
+        void pullAnchor( IPhysicsScene3D& scene, const PhysicsBodyHandle& body, const float3& bow, float32 fixedDeltaTime );
 
     private:
         PROPERTY( Category = "Rudder", DisplayName = "Max Rudder Angle", Min = 0.0, Max = 85.9, Tooltip = "Rudder angle at full helm" )
@@ -127,6 +136,19 @@ namespace sw
         float3 _waterDrag{ 3000.0f, 3000.0f, 150.0f };
         PROPERTY( Category = "Water", DisplayName = "Yaw Drag", Min = 0.0, Meta = "Units=N*m*s/rad", Tooltip = "Turning drag per rad/s about the up axis while in the water" )
         float32 _yawDrag{ 2000.0f };
+        PROPERTY( Category = "Anchor", DisplayName = "Rode Length", Min = 0.0, Units = m, Tooltip = "Horizontal distance the bow can swing from the dropped anchor before the rode pulls" )
+        float32 _anchorLength{ 3.0f };
+        PROPERTY( Category = "Anchor", DisplayName = "Holding Force", Min = 0.0, Units = N, Tooltip = "Largest pull the anchor holds; beyond it the anchor drags" )
+        float32 _anchorHoldForce{ 20000.0f };
+        PROPERTY( Category = "Anchor", DisplayName = "Rode Position", Units = m, Tooltip = "Where the rode leaves the hull, body local (the bow: positive z)" )
+        float3 _anchorPosition{ 0.0f, 0.0f, 2.8f };
+
+        PROPERTY( RuntimeState )
+        float3 _anchorPoint{};
+        PROPERTY( RuntimeState )
+        uint8 _bAnchorSet : 1;
+        PROPERTY( Category = "Anchor", DisplayName = "Anchor Down", Tooltip = "Moored: the anchor is down (starts where the bow first is)" )
+        uint8 _bAnchorDown : 1;
 
         PROPERTY( Transient )
         BoatHelmInput _input;
