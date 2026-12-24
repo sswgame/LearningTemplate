@@ -45,6 +45,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterWardComponent.h"
 
 namespace sw
 {
@@ -94,6 +95,8 @@ namespace sw
         getStateSnapshot().registerStatefulComponent<ShooterEnemyComponent>();
         // 사격장 플레이어의 무기 · 체력 상태다. 시작에서 첫 값을 둔 뒤 이 바이트를 연다.
         getStateSnapshot().registerStatefulComponent<ShooterPlayerComponent>();
+        // 병동 규칙 상태다(체력 · 단말 · 경직 — 올리지 않으면 game.load 가 병동 판을 새로 연다).
+        getStateSnapshot().registerStatefulComponent<ShooterWardComponent>();
     }
 
     HubGame::~HubGame() = default;
