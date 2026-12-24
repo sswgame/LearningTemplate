@@ -313,6 +313,8 @@ namespace sw
         _attackCooldown.clear();
         _dodge.clear();
         _monsterAttack.clear();
+        _enrage.clear();
+        _enrageMeter = 0;
         _statusRemaining.clear();
         _statusTick.clear();
         _monsterStatus   = hashed_string{};
@@ -594,10 +596,26 @@ namespace sw
     void MonsterHuntGameModeComponent::hurtMonster( int32 damage )
     {
         if ( DepletingValue::take( _monsterHP, damage )._bDepleted == SW_FALSE )
+        {
+            buildRage( damage );
             return;
+        }
         (void)requireRun()._bestiary.recordKill( _monster.key() ); // 지식이 오르지 않아도 처치다
         reportEvents();
         finishGame( MatchResult::Win );
+    }
+
+    void MonsterHuntGameModeComponent::buildRage( int32 damage )
+    {
+        if ( _enrageDamage <= 0 || _enrage.isActive() )
+            return;
+        _enrageMeter += damage;
+        if ( _enrageMeter < _enrageDamage )
+            return;
+        _enrageMeter = 0;
+        _enrage.start( _enrageDuration );
+        getSoundQueue().queueEvent( _monsterSound );
+        SW_LOG_INFO_ID( "MonsterHunt.Enraged", "[MonsterHunt] '%#' flies into a rage", _monster.c_str() );
     }
 
     void MonsterHuntGameModeComponent::applyStatus( const hashed_string& statusID )
@@ -696,7 +714,9 @@ namespace sw
             _healProgress.add( _potionHealPerSecond * deltaTime );
             _playerHP = MathUtil::min( _playerMaxHP, _playerHP + _healProgress.takeWhole() );
         }
-        const float32 speedScale = updateStatus( frameTime );
+        (void)_enrage.update( frameTime ); // 끝났는지는 `isActive` 로 본다
+        const bool    bEnraged   = _enrage.isActive();
+        const float32 speedScale = updateStatus( frameTime ) * ( bEnraged ? _enrageSpeedScale : 1.0f );
         if ( isMatchEnded() )
             return; // 상태이상 피해로 괴물이 쓰러졌다
         const float32 distance = computeMonsterDistance();
@@ -711,7 +731,8 @@ namespace sw
             return;
         run._combat.registerHitTaken();
         getSoundQueue().queueEvent( _hurtSound );
-        if ( DepletingValue::take( _playerHP, _monsterDamage )._bDepleted == SW_TRUE )
+        const int32 strikeDamage = bEnraged ? MathUtil::roundToIntClamped<int32>( static_cast<float32>( _monsterDamage ) * _enrageDamageScale ) : _monsterDamage;
+        if ( DepletingValue::take( _playerHP, strikeDamage )._bDepleted == SW_TRUE )
             finishGame( MatchResult::Lose );
     }
 

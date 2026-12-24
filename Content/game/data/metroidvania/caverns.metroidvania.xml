@@ -5,7 +5,7 @@
 -->
 <Metroidvania currency="geo">
 	<BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
-	<Rules flaskCharges="2" flaskMaxCharges="3" flaskHeal="40" flaskHealPerUpgrade="10" attackStamina="12" dodgeStamina="20" corpseRadius="1.5" charmNotches="3" soulMax="99" soulPerHit="17" focusCost="33" focusHeal="30" focusTime="0.9" pogoSpeed="11"/>
+	<Rules flaskCharges="2" flaskMaxCharges="3" flaskHeal="40" flaskHealPerUpgrade="10" attackStamina="12" heavyAttackStamina="24" dodgeStamina="20" corpseRadius="1.5" charmNotches="3" soulMax="99" soulPerHit="17" focusCost="33" focusHeal="30" focusTime="0.9" pogoSpeed="11"/>
 	<Health maxHealth="100" poiseMax="40" poiseRegenDelay="2" poiseRegenRate="20" poiseBreakDuration="1.2"/>
 	<Stamina max="100" regenRate="30" regenDelay="0.6"/>
 	<!-- 방어 규칙(공용 DefenseState): 가드 게이지는 스태미나다(막은 피해 1 당 4). 누름 0.2 초 앞까지 패리, 0.35 초 앞까지 저스트 가드, 정면 180 도만 받는다. -->
@@ -31,7 +31,7 @@
 	<!-- 허물의 타격 규칙(공용 StrikeState): 준비 동작의 마지막 0.2 초에 정면에서 치면 카운터(게이지 4 배), 게이지가 무너지면 다음 공격이 일격 처치.
 	     머리는 위에서, 꼬리는 등 뒤에서 맞는다. 꼬리는 베어 자르거나 시체에서 갈무리한다(E). -->
 	<Enemy id="husk" currency="5" loot="husk">
-		<Strike backDamageScale="1.5" backPoiseScale="2" brokenDamageScale="1.5" counterWindow="0.2" counterPoiseScale="4" hitstop="0.08" executionMarks="1">
+		<Strike backDamageScale="1.5" backPoiseScale="2" brokenDamageScale="1.5" counterWindow="0.2" counterPoiseScale="4" hitstop="0.08" executionMarks="1" breakNeedsHeavy="true">
 			<Part name="head" zone="High" damageScale="1.3" poiseScale="2" breakHealth="40" woundHealth="30" woundDamageScale="1.5"/>
 			<Part name="tail" zone="Back" severHealth="30" carveTable="husk_tail" carveCount="1"/>
 		</Strike>

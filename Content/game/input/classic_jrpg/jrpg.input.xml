@@ -23,6 +23,14 @@
 		<bind source="Key" code="L"/>
 		<bind source="Gamepad" code="LeftShoulder"/>
 	</action>
+	<action name="JRPG.Dodge" layer="JRPG" trigger="Pressed">
+		<bind source="Key" code="Space"/>
+		<bind source="Gamepad" code="RightThumb"/>
+	</action>
+	<action name="JRPG.Jump" layer="JRPG" trigger="Pressed">
+		<bind source="Key" code="H"/>
+		<bind source="Gamepad" code="LeftThumb"/>
+	</action>
 	<action name="JRPG.Flee" layer="JRPG" trigger="Pressed">
 		<bind source="Key" code="R"/>
 		<bind source="Gamepad" code="RightShoulder"/>

@@ -70,6 +70,7 @@ namespace
   <Enemy id="brittle" name="Brittle" hp="1000" str="0" agi="1" vit="0" weak="Sword"/>
   <Enemy id="ogre" name="Ogre" hp="1000" str="80" agi="1" vit="0"/>
   <Enemy id="giant" name="Giant" hp="1000" str="400" agi="1" vit="0"/>
+  <Enemy id="fencer" name="Fencer" hp="1000" str="80" agi="1" vit="0"><Hit kind="Strike" scale="0.5"/><Hit kind="Sweep" scale="0.5"/></Enemy>
   <Enemy id="frail" name="Frail" hp="1" str="0" agi="1" vit="0" exp="31" gold="7"/>
   <Enemy id="boss" name="Boss" hp="1000" str="0" agi="1" vit="0" boss="true"/>
   <Enemy id="wyrd" name="Wyrd" hp="1000" str="0" agi="1" vit="0" intellect="0" cast="flare" castTurns="2" castEvery="1" locks="Sword,Fire"/>
@@ -83,6 +84,7 @@ namespace
   <Item id="sagebook" category="Material" maxStack="1" weight="1"/>
   <Item id="blade" category="Weapon" slot="Weapon" maxStack="1" weight="1"><Stats attack="12"/></Item>
   <Item id="mail" category="Armor" slot="Armor" maxStack="1" weight="1"><Stats defense="4"/></Item>
+  <Item id="sash" category="Armor" slot="Armor" maxStack="1" weight="1"><Stats guardWindow="0.5"/></Item>
 </ItemCatalog>)";
 
     /** @brief 타이밍 입력을 정해 둡니다. 0 이면 판정 창 안, 5 면 창 밖입니다. */
@@ -90,10 +92,21 @@ namespace
     {
         float32 _attackOffset{ 5.0f };
         float32 _blockOffset{ 5.0f };
+        float32 _hitOffset{ 5.0f };
+        /** @brief 연속 공격의 첫 타 · 둘째 타를 받는 방법입니다. */
+        sw::JRPGDefenseResponse _firstResponse{ sw::JRPGDefenseResponse::Parry };
+        sw::JRPGDefenseResponse _secondResponse{ sw::JRPGDefenseResponse::Jump };
 
         bool findPressOffset( sw::JRPGTimingKind kind, int32, float32& outOffset ) const override
         {
             outOffset = kind == sw::JRPGTimingKind::Attack ? _attackOffset : _blockOffset;
+            return true;
+        }
+
+        bool findHitResponse( int32 hitIndex, sw::JRPGDefenseResponse& outResponse, float32& outOffset ) const override
+        {
+            outResponse = hitIndex == 0 ? _firstResponse : _secondResponse;
+            outOffset   = _hitOffset;
             return true;
         }
     };
@@ -299,6 +312,60 @@ SW_TEST_CASE_F( JRPGRulesTest, DefendAndTimedBlockReduceDamage )
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeDefend() ) );
     const int32 both = resolveAndMeasureHeroLoss();
     SW_EXPECT_TRUE( 8 <= both && both <= 10 );
+}
+
+/**
+ * @brief [JRPGRulesTest] 연속 공격: 타마다 받는다. 치기는 패리 · 회피, 바닥 쓸기는 점프만. 패리 · 점프로 다 받으면 반격하고, 회피가 섞이면 반격은 없다.
+ *        회피 창은 패리 창(±0.1)의 1.6 배다.
+ */
+SW_TEST_CASE_F( JRPGRulesTest, EnemyComboIsAnsweredHitByHit )
+{
+    SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero" ) == 0 );
+    SW_REQUIRE_TRUE( startBattle( "fencer" ) );
+
+    SW_EXPECT_TRUE( resolveAndMeasureHeroLoss() > 0 ); // 창 밖 — 두 타를 다 맞는다
+    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Kind::CounterAttack ) );
+    _listBattleEvent.clear();
+
+    _timing._hitOffset = 0.0f;
+    SW_EXPECT_EQUAL( 0, resolveAndMeasureHeroLoss() );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::CounterAttack ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_kind>( _listBattleEvent, sw::JRPGBattleEvent::Kind::Parried ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_kind>( _listBattleEvent, sw::JRPGBattleEvent::Kind::Jumped ) );
+    SW_EXPECT_TRUE( _battle.getEnemies()[0]._hp < 1000 );
+    _listBattleEvent.clear();
+
+    _timing._firstResponse = sw::JRPGDefenseResponse::Dodge;
+    _timing._hitOffset     = 0.13f; // 패리 창 밖, 회피 창 안 — 둘째 타의 점프는 창 밖이라 맞는다
+    SW_EXPECT_TRUE( resolveAndMeasureHeroLoss() > 0 );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Dodged ) );
+    SW_EXPECT_EQUAL( 0, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_kind>( _listBattleEvent, sw::JRPGBattleEvent::Kind::CounterAttack ) );
+    _listBattleEvent.clear();
+
+    _timing._firstResponse  = sw::JRPGDefenseResponse::Jump;  // 치기를 점프로는 받지 못한다
+    _timing._secondResponse = sw::JRPGDefenseResponse::Parry; // 바닥 쓸기는 패리할 수 없다
+    _timing._hitOffset      = 0.0f;
+    SW_EXPECT_TRUE( resolveAndMeasureHeroLoss() > 0 );
+    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Kind::Parried ) );
+}
+
+/** @brief [JRPGRulesTest] 장비의 guardWindow 는 누르는 창을 넓힌다 — 창(±0.1) 밖 0.13 초의 패리가 띠를 두르면 받힌다 */
+SW_TEST_CASE_F( JRPGRulesTest, GearWidensTheGuardWindow )
+{
+    SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero" ) == 0 );
+    SW_REQUIRE_TRUE( startBattle( "fencer" ) );
+    _timing._hitOffset = 0.13f;
+    SW_EXPECT_TRUE( resolveAndMeasureHeroLoss() > 0 );
+    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Kind::Parried ) );
+    _listBattleEvent.clear();
+
+    sw::InventorySlot belt;
+    belt._itemID = "sash";
+    belt._count  = 1;
+    sw::vector<sw::InventorySlot> listRemoved;
+    SW_REQUIRE_TRUE( _party.getMember( 0 ).requireEquipment().equip( "Armor", belt, listRemoved ) == sw::EquipResult::Ok );
+    SW_EXPECT_EQUAL( 0, resolveAndMeasureHeroLoss() ); // 창 1.5 배(±0.15)
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_kind>( _listBattleEvent, sw::JRPGBattleEvent::Kind::Parried ) );
 }
 
 /**

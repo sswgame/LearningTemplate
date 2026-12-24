@@ -213,10 +213,13 @@ namespace sw
         _counterCount    = 0;
         _executionCount  = 0;
         _carveCount      = 0;
-        _soul            = 0;
-        _focusedDuration = Duration::zero();
-        _focusCount      = 0;
-        _pogoCount       = 0;
+        _heavyCharge.clear();
+        _bChargingHeavy    = SW_FALSE;
+        _chargedSwingCount = 0;
+        _soul              = 0;
+        _focusedDuration   = Duration::zero();
+        _focusCount        = 0;
+        _pogoCount         = 0;
         stepMarkers();
         return true;
     }
@@ -277,7 +280,7 @@ namespace sw
             (void)run._player.tryDodge();
     }
 
-    void MetroidvaniaGameModeComponent::hitEnemy( MetroidvaniaEnemy& enemy )
+    void MetroidvaniaGameModeComponent::hitEnemy( MetroidvaniaEnemy& enemy, const MetroidvaniaSwing& strength )
     {
         MetroidvaniaRun& run = requireRun();
         StatBlock        stats;
@@ -296,8 +299,9 @@ namespace sw
 
         const float2 offset = _motor.getPosition() - enemy._position;
         StrikeAttack attack;
-        attack._damage      = run._player.applyRiposteMultiplier( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist );
-        attack._poiseDamage = _playerPoiseDamage;
+        attack._damage      = run._player.applyRiposteMultiplier( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist ) * strength._damageScale;
+        attack._poiseDamage = _playerPoiseDamage * strength._poiseScale;
+        attack._bHeavy      = strength._bHeavy;
         attack._kind        = StrikeKind::Slash;
         attack._bBack       = offset._x * enemy._facing < 0.0f ? SW_TRUE : SW_FALSE;
         attack._zone        = offset._y > MetroidvaniaGameModeComponentInternal::kHighZoneHeight ? HitZone::High : ( attack._bBack == SW_TRUE ? HitZone::Back : HitZone::Front );
@@ -385,7 +389,7 @@ namespace sw
             requireRun()._loadout.toggleAll(); // shortcut: 부적 고르기 UI 가 없어 한 키로 전부 끼고 벗는다
     }
 
-    void MetroidvaniaGameModeComponent::swing()
+    void MetroidvaniaGameModeComponent::swing( const MetroidvaniaSwing& strength )
     {
         const MetroidvaniaRun& run      = requireRun();
         const float2           position = _motor.getPosition();
@@ -400,7 +404,7 @@ namespace sw
             const bool   bTarget = run._deathRest.isSpawnAlive( enemy._spawnID ) && bInArc;
             if ( bTarget && offset.getLengthSquared() <= _playerReach * _playerReach )
             {
-                hitEnemy( enemy );
+                hitEnemy( enemy, strength );
                 bBounced = bDownSlash;
             }
         }
@@ -420,13 +424,15 @@ namespace sw
             run._player.pressGuard();
         run._player.update( step );
         (void)_attackCooldown.update( step ); // 끝났는지는 아래 isActive 로 본다
-        const bool bCanSwing = _command._bAttackPressed == SW_TRUE && _attackCooldown.isActive() == false && run._player.tryAttack();
+        const bool bWantsLight = _command._bAttackPressed == SW_TRUE && _bChargingHeavy == SW_FALSE;
+        const bool bCanSwing   = bWantsLight && _attackCooldown.isActive() == false && run._player.tryAttack();
         if ( bCanSwing )
         {
             _attackCooldown.start( _playerAttackInterval );
             getSoundQueue().queueEvent( _swingSound );
-            swing();
+            swing( MetroidvaniaSwing{} );
         }
+        stepHeavyAttack( step );
         if ( _command._bFlaskPressed == SW_TRUE )
             (void)run._deathRest.drinkFlask( run._player.getHealthMachine() ); // 충전이 없으면 할 일이 없다
         const MetroidvaniaRules& rules     = _pCatalog->getRules();
@@ -436,6 +442,36 @@ namespace sw
             ++_focusCount;
             (void)run._player.getHealthMachine().heal( rules._focusHeal ); // 가득 차 있으면 영혼만 쓴다(할로우 나이트)
         }
+    }
+
+    void MetroidvaniaGameModeComponent::stepHeavyAttack( StepSeconds step )
+    {
+        (void)_heavyCharge.update( step ); // 다 모았는지는 아래 isActive 로 본다
+        if ( _command._bHeavyHeld == SW_TRUE )
+        {
+            const bool bCanStart = _bChargingHeavy == SW_FALSE && _attackCooldown.isActive() == false;
+            if ( bCanStart )
+            {
+                _bChargingHeavy = SW_TRUE;
+                _heavyCharge.start( _heavyChargeDuration );
+            }
+            return;
+        }
+        if ( _bChargingHeavy == SW_FALSE )
+            return;
+        _bChargingHeavy    = SW_FALSE;
+        const bool bFull   = _heavyCharge.isActive() == false;
+        const bool bCanHit = requireRun()._player.tryHeavyAttack();
+        if ( bCanHit == false )
+            return;
+        MetroidvaniaSwing strength;
+        strength._damageScale = _heavyDamageScale * ( bFull ? _fullChargeScale : 1.0f );
+        strength._poiseScale  = _heavyPoiseScale * ( bFull ? _fullChargeScale : 1.0f );
+        strength._bHeavy      = SW_TRUE;
+        _chargedSwingCount += bFull ? 1 : 0;
+        _attackCooldown.start( _playerAttackInterval );
+        getSoundQueue().queueEvent( _swingSound );
+        swing( strength );
     }
 
     void MetroidvaniaGameModeComponent::stepEnemies( StepSeconds step )
@@ -617,6 +653,8 @@ namespace sw
         (void)populateEnemies( _listEnemy ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
         _phase = MetroidvaniaPhase::Dead;
         _respawnDelay.start( _respawnDelayDuration );
+        _heavyCharge.clear();
+        _bChargingHeavy = SW_FALSE; // 모으던 강공은 부활 뒤에 나가지 않는다
     }
 
     void MetroidvaniaGameModeComponent::respawnPlayer()
@@ -689,6 +727,7 @@ namespace sw
             held._move       = _command._move;
             held._bJumpHeld  = _command._bJumpHeld;
             held._bGuardHeld = _command._bGuardHeld;
+            held._bHeavyHeld = _command._bHeavyHeld;
             held._bFocusHeld = _command._bFocusHeld;
             _command         = held;
         }

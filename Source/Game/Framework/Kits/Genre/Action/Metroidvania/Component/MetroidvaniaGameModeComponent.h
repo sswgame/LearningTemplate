@@ -102,6 +102,8 @@ namespace sw
         PROPERTY()
         uint8 _bGuardHeld{ SW_FALSE };
         PROPERTY()
+        uint8 _bHeavyHeld{ SW_FALSE }; ///< 누르는 동안 강공을 모으고 떼면 친다
+        PROPERTY()
         uint8 _bJumpPressed{ SW_FALSE };
         PROPERTY()
         uint8 _bDashPressed{ SW_FALSE };
@@ -129,6 +131,14 @@ namespace sw
             _bFlaskPressed  = static_cast<uint8>( _bFlaskPressed | queued._bFlaskPressed );
             _bCharmPressed  = static_cast<uint8>( _bCharmPressed | queued._bCharmPressed );
         }
+    };
+
+    /** @brief 휘두르기 한 번의 세기입니다. 기본값이 약공입니다. */
+    struct MetroidvaniaSwing
+    {
+        float32 _damageScale{ 1.0f };
+        float32 _poiseScale{ 1.0f };
+        uint8   _bHeavy{ SW_FALSE };
     };
 
     /** @brief 씬에 놓인 적 하나입니다. 전투원(`MetroidvaniaDuelist::make`)을 받아 세운다. */
@@ -285,6 +295,8 @@ namespace sw
         }
         FUNCTION( Watch = "Metroidvania.Counters", Tooltip = "Attacks that countered an enemy wind-up" )
         int32 getCounterCount() const { return _counterCount; }
+        FUNCTION( Watch = "Metroidvania.ChargedSwings", Tooltip = "Heavy attacks released at full charge" )
+        int32 getChargedSwingCount() const { return _chargedSwingCount; }
         FUNCTION( Watch = "Metroidvania.Executions", Tooltip = "Finishing blows on posture-broken enemies" )
         int32 getExecutionCount() const { return _executionCount; }
         FUNCTION( Watch = "Metroidvania.Carves", Tooltip = "Materials carved from enemy parts" )
@@ -321,14 +333,16 @@ namespace sw
         void               stepExplore( StepSeconds step );
         void               stepMovement( StepSeconds step );
         void               stepPlayerCombat( StepSeconds step );
-        void               stepEnemies( StepSeconds step );
+        /** @brief 강공을 누르는 동안 모으고, 떼면 스태미나를 쓰고 칩니다. */
+        void stepHeavyAttack( StepSeconds step );
+        void stepEnemies( StepSeconds step );
         /** @brief 방어 결과의 연출(소리 · VFX · 카메라 흔들림 · 히트스톱)을 `<Defense>` 의 `<Cue>` 대로 냅니다. @p pSoundOverride 가 있으면 큐 소리 대신 냅니다. */
         void presentDefense( DefenseKind kind, const float2& position, const hashed_string* pSoundOverride );
         /** @brief 지금 자리의 방 · 줍는 것 · 시체를 봅니다. */
         void stepMarkers();
         /** @brief 바라보는 쪽 사거리 안의 적을 모두 칩니다. */
-        void swing();
-        void hitEnemy( MetroidvaniaEnemy& enemy );
+        void swing( const MetroidvaniaSwing& strength );
+        void hitEnemy( MetroidvaniaEnemy& enemy, const MetroidvaniaSwing& strength );
         /** @brief 쓰러진 적의 전리품을 주고 처치를 기록합니다. */
         void settleKill( const MetroidvaniaEnemy& enemy );
         /** @brief 곁의 적(잘린 부위 · 시체)에서 갈무리합니다. 갈무리했으면 true 입니다. */
@@ -379,6 +393,14 @@ namespace sw
         float32 _playerReach{ 2.0f };
         PROPERTY( Category = "Player", DisplayName = "Attack Interval", Min = 0.05, Units = s )
         Duration _playerAttackInterval{ Duration::fromMilliseconds( 350 ) };
+        PROPERTY( Category = "Player", DisplayName = "Heavy Damage Scale", Min = 1.0 )
+        float32 _heavyDamageScale{ 1.4f };
+        PROPERTY( Category = "Player", DisplayName = "Heavy Poise Scale", Min = 1.0 )
+        float32 _heavyPoiseScale{ 2.0f };
+        PROPERTY( Category = "Player", DisplayName = "Heavy Charge Time", Min = 0.05, Units = s )
+        Duration _heavyChargeDuration{ Duration::fromMilliseconds( 600 ) };
+        PROPERTY( Category = "Player", DisplayName = "Full Charge Scale", Tooltip = "Damage and poise multiplier of a heavy attack held for the whole charge time", Min = 1.0 )
+        float32 _fullChargeScale{ 1.5f };
         PROPERTY( Category = "Enemy", DisplayName = "Damage", Min = 0.0 )
         float32 _enemyDamage{ 10.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Boss Damage", Min = 0.0 )
@@ -428,6 +450,12 @@ namespace sw
         FixedStepTimer _timer{};
         PROPERTY( RuntimeState )
         Countdown _attackCooldown{};
+        PROPERTY( RuntimeState )
+        Countdown _heavyCharge{}; ///< 남아 있으면 아직 다 모으지 못했다
+        PROPERTY( RuntimeState )
+        uint8 _bChargingHeavy{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        int32 _chargedSwingCount{ 0 };
         PROPERTY( RuntimeState )
         Countdown _respawnDelay{};
         PROPERTY( RuntimeState )

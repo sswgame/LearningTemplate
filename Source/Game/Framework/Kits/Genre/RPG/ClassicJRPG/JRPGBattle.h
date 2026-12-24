@@ -107,6 +107,14 @@ namespace sw
         Block       ///< 멤버가 맞을 때이며, 맞으면 피해가 줄어든다
     };
 
+    /** @brief 연속 공격 한 타를 받는 방법입니다. */
+    enum class JRPGDefenseResponse : uint8
+    {
+        Parry = 0, ///< 좁은 창, 맞으면 피해가 없고 반격 조건이 된다
+        Dodge,     ///< 넓은 창(`_dodgeWindowScale`), 피해만 없다
+        Jump       ///< 바닥을 쓰는 공격을 넘는다(반격 조건)
+    };
+
     /**
      * @class IJRPGTimingInput
      * @brief 전투가 타이밍 순간마다 "목표 시각에서 얼마나 어긋나게 눌렀는가"를 묻는 인터페이스입니다. 실제 게임은 연출을 멈추고 입력을 기다린 결과를 반환하고, 테스트와 AI 는 정해 둔 값을 반환합니다.
@@ -122,6 +130,8 @@ namespace sw
 
         /** @brief 눌렀으면 어긋난 시간(초, 음수면 일찍 누른 것)을 @p outOffset 에 두고 true 를 반환하며, 누르지 않았으면 false 를 반환합니다. */
         [[nodiscard]] virtual bool findPressOffset( JRPGTimingKind kind, int32 memberIndex, float32& outOffset ) const = 0;
+        /** @brief 연속 공격의 @p hitIndex 번째 타를 무엇으로 언제 받았는지입니다. 받지 않았으면 false(기본). */
+        [[nodiscard]] virtual bool findHitResponse( int32 /*hitIndex*/, JRPGDefenseResponse& /*outResponse*/, float32& /*outOffset*/ ) const { return false; }
     };
 } // namespace sw
 
@@ -137,6 +147,10 @@ namespace sw
         float32 _timedHitBonus{ 0.5f }; ///< 타이밍 공격에서 추가 타격이 주는 피해 비율
         PROPERTY( Min = 0.0, Max = 1.0, Units = ratio )
         float32 _timedBlockReduction{ 0.5f }; ///< 타이밍 방어에서 받는 피해에서 빼는 비율
+        PROPERTY( Min = 1.0 )
+        float32 _dodgeWindowScale{ 1.6f }; ///< 연속 공격 회피 창은 패리 창의 이 배다
+        PROPERTY( Min = 0.0 )
+        float32 _counterMultiplier{ 1.5f }; ///< 연속 공격을 다 받아낸 반격의 피해 배율
         PROPERTY( Min = 0.0, Max = 1.0, Units = ratio )
         float32 _defendReduction{ 0.5f }; ///< 방어 명령에서 받는 피해에서 빼는 비율
         PROPERTY( Min = 0.0 )
@@ -224,7 +238,11 @@ namespace sw
         ProficiencyGained,
         Defeated,
         FleeFailed,
-        Fled, ///< 승부(승리 · 패배)는 `getResult` 가 말한다
+        Fled,          ///< 승부(승리 · 패배)는 `getResult` 가 말한다
+        Parried,       ///< 연속 공격 한 타를 패리했다
+        Dodged,        ///< 연속 공격 한 타를 피했다
+        Jumped,        ///< 바닥 공격을 뛰어넘었다
+        CounterAttack, ///< 다 받아낸 멤버가 반격한다(다음 Damage 가 반격 피해)
         Count
     };
 
@@ -321,10 +339,17 @@ namespace sw
         void hitTargets( int32 memberIndex, JRPGTargetKind targetKind, int32 preferred, int32 base, const vector<hashed_string>& listDamageType );
         /** @brief 합동기 참여자의 멤버 번호를 모읍니다. 없거나 쓰러진 참여자가 있으면 false 입니다. */
         [[nodiscard]] bool collectLivingParticipants( const JRPGComboDef& combo, vector<int32>& outListParticipant ) const;
-        void               hitMember( int32 enemyIndex, int32 memberIndex, int32 damage );
-        void               addComboPoints( int32 amount );
-        void               addInner( int32 memberIndex, int32 amount );
-        bool               isTimed( JRPGTimingKind kind, int32 memberIndex ) const;
+        /** @brief @p bAllowTimedBlock 이 false 면 막기 타이밍 누름을 보지 않습니다(연속 공격은 타마다 따로 받는다). */
+        void hitMember( int32 enemyIndex, int32 memberIndex, int32 damage, bool bAllowTimedBlock = true );
+        /** @brief 연속 공격을 타마다 받고, 모두 패리 · 점프했으면 반격합니다. */
+        void executeEnemyCombo( int32 enemyIndex, int32 memberIndex, const JRPGEnemyDef& enemy );
+        /** @brief @p hit 를 이번 누름이 받아냈으면 그 알림 종류입니다. */
+        [[nodiscard]] optional<JRPGBattleEventKind> findHitDefense( int32 memberIndex, const JRPGEnemyHit& hit, int32 hitIndex ) const;
+        /** @brief 멤버의 기본 공격 피해 유형을 @p outListType 에 담고 @p enemyIndex 번 적에게 줄 피해를 굴립니다. */
+        int32 rollAttackDamage( int32 memberIndex, int32 enemyIndex, vector<hashed_string>& outListType );
+        void  addComboPoints( int32 amount );
+        void  addInner( int32 memberIndex, int32 amount );
+        bool  isTimed( JRPGTimingKind kind, int32 memberIndex ) const;
         /** @brief @p preferred 가 살아 있으면 그것, 아니면 살아 있는 첫 적입니다. 모두 쓰러졌으면 비어 있습니다. */
         optional<int32> findLivingEnemy( int32 preferred ) const;
         void            finishIfDecided();

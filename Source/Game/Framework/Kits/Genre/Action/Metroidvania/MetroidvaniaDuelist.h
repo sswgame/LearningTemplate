@@ -58,6 +58,8 @@ namespace sw
 
         /** @brief 공격합니다. 스태미나가 모자라면 false 를 반환합니다(공격하지 못합니다). */
         [[nodiscard]] bool tryAttack();
+        /** @brief 강공합니다. 비용만 다르고 조건은 `tryAttack` 과 같습니다. */
+        [[nodiscard]] bool tryHeavyAttack();
         /** @brief 구르기와 회피를 합니다. 스태미나가 모자라면 false 를 반환합니다. */
         [[nodiscard]] bool tryDodge();
         /** @brief 지금 `tryDodge` 가 성공할지입니다. 회피가 몸의 대시로 일어나는 게임은 이것으로 누름을 거르고, 대시가 실제로 난 뒤에 `tryDodge` 로 씁니다. */
