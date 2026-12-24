@@ -16,9 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.exit_code import ExitCode  # noqa: E402
 from common.host_platform import HOST  # noqa: E402
-from common.project_paths import BIN_CODE_IMAGE_FOLDER, BIN_MODULE_FOLDER, BIN_THIRD_PARTY_FOLDER  # noqa: E402
+from common.project_paths import BIN_MODULE_FOLDER, BIN_THIRD_PARTY_FOLDER  # noqa: E402
 from packaging.build_package import (  # noqa: E402
-    ANDROID_PLATFORM, DESKTOP_PLATFORM, MAP_TARGET_CODE_IMAGE, MAP_TARGET_EXECUTABLE, NOTICE_FILE_NAME, WEB_PLATFORM, PackageCommand, PackageError, PackageRequest,
+    ANDROID_PLATFORM, DESKTOP_PLATFORM, MAP_TARGET_EXECUTABLE, NOTICE_FILE_NAME, WEB_PLATFORM, PackageCommand, PackageError, PackageRequest,
     find_preset, make_server_config_path, make_staging_dir, select_staged_entries, stage_package, verify_package,
 )
 
@@ -79,21 +79,22 @@ class PackagePlatformTest(unittest.TestCase):
         """데스크톱 패키지는 허용 목록 밖의 파일(팩 밖 JSON · 설정 · 다른 타깃 실행 파일 · 쿠킹 전용 라이브러리 · 소스 모드)을 담으면 실패한다."""
         server_config = make_server_config_path().as_posix()
         library = HOST.shared_library_suffix
-        # Windows 실행 파일은 부트스트랩이라 코드 이미지(`Modules/Engine/AppMain.dll`)가 있어야 한다. 다른 플랫폼은 표가 비어 있다.
-        list_client_code = [f"{BIN_CODE_IMAGE_FOLDER}/{MAP_TARGET_CODE_IMAGE['Client']}"] if "Client" in MAP_TARGET_CODE_IMAGE else []
-        list_server_code = [f"{BIN_CODE_IMAGE_FOLDER}/{MAP_TARGET_CODE_IMAGE['Server']}"] if "Server" in MAP_TARGET_CODE_IMAGE else []
+        # Windows 배포는 실행 파일 하나라 `ThirdParty/` 의 DLL 도 허용 밖이다.
+        zlib_library = f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}"
+        list_third_party = [] if library == ".dll" else [zlib_library]
+        list_leaked_third_party = [zlib_library] if library == ".dll" else []
         map_case = {
-            "Client": ([MAP_TARGET_EXECUTABLE["Client"], *list_client_code, NOTICE_FILE_NAME, f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}", "Packs/engine/engine.pack",
+            "Client": ([MAP_TARGET_EXECUTABLE["Client"], NOTICE_FILE_NAME, *list_third_party, "Packs/engine/engine.pack",
                         "Packs/game/game.0.pack", "Packs/chunks/game.map_a.0.pack", "Packs/base.packbuild", "Mods/demo_lantern/mod.xml",
                         "Mods/demo_lantern/content.pack"],
                        ["Config/Engine/EngineConfig.json", "ClientOnlyTypes.json", server_config, MAP_TARGET_EXECUTABLE["Server"], f"{BIN_THIRD_PARTY_FOLDER}/dxcompiler{library}",
-                        f"zlib1{library}", f"{BIN_CODE_IMAGE_FOLDER}/Engine{library}", f"{BIN_CODE_IMAGE_FOLDER}/ServerMain{library}",
+                        f"zlib1{library}", *list_leaked_third_party, f"{BIN_MODULE_FOLDER}/Engine/Engine{library}", f"{BIN_MODULE_FOLDER}/Engine/ServerMain{library}",
                         f"{BIN_MODULE_FOLDER}/AppMain{library}",
                         "Mods/demo_lantern/content/lantern.prefab.xml", "Packs/base.packbuild.xml", "Packs/engine.pack", "Packs/engine.packchunks", "Packs/other/a.pack",
                         "Packs/chunks/game.packchunks", "Packs/patch_2.packpatch",
                         "Content/game/data/hub/hub.gamesettings.xml"]),
-            "Server": ([MAP_TARGET_EXECUTABLE["Server"], *list_server_code, server_config, "Packs/engine/engine.pack"],
-                       ["Config/Server/Online/Hub.online.json", MAP_TARGET_EXECUTABLE["Client"], f"{BIN_CODE_IMAGE_FOLDER}/AppMain{library}"]),
+            "Server": ([MAP_TARGET_EXECUTABLE["Server"], server_config, "Packs/engine/engine.pack"],
+                       ["Config/Server/Online/Hub.online.json", MAP_TARGET_EXECUTABLE["Client"], f"{BIN_MODULE_FOLDER}/Engine/AppMain{library}"]),
         }
         for target, (list_allowed, list_leaked) in map_case.items():
             with tempfile.TemporaryDirectory() as folder:
@@ -109,16 +110,16 @@ class PackagePlatformTest(unittest.TestCase):
                         (staging / leaked).unlink()
 
     def test_staged_entries_keep_the_bin_layout(self) -> None:
-        """스테이징은 실행 파일 · 그 타깃의 코드 이미지 · 쿠킹 전용이 아닌 `ThirdParty/` 라이브러리만 고르고, 다른 모듈 · 맨 위 DLL(옛 배치)은 고르지 않는다."""
+        """스테이징은 실행 파일 · (Windows 밖) 쿠킹 전용이 아닌 `ThirdParty/` 라이브러리만 고르고, 모듈 · 맨 위 DLL(옛 배치)은 고르지 않는다."""
         library = HOST.shared_library_suffix
         with tempfile.TemporaryDirectory() as folder:
             bin_dir = Path(folder)
-            list_code = [f"{BIN_CODE_IMAGE_FOLDER}/{MAP_TARGET_CODE_IMAGE['Client']}"] if "Client" in MAP_TARGET_CODE_IMAGE else []
-            write_files(bin_dir, [MAP_TARGET_EXECUTABLE["Client"], *list_code, f"{BIN_CODE_IMAGE_FOLDER}/Engine{library}",
+            write_files(bin_dir, [MAP_TARGET_EXECUTABLE["Client"], f"{BIN_MODULE_FOLDER}/Engine/Engine{library}",
                                   f"{BIN_MODULE_FOLDER}/Game/Game_Voxel{library}", f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}",
                                   f"{BIN_THIRD_PARTY_FOLDER}/dxcompiler{library}", f"stale{library}", NOTICE_FILE_NAME])
             list_relative = [path.relative_to(bin_dir).as_posix() for path in select_staged_entries(bin_dir, "Client")]
-            self.assertEqual([MAP_TARGET_EXECUTABLE["Client"], *list_code, f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}", NOTICE_FILE_NAME], list_relative)
+            list_third_party = [] if library == ".dll" else [f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}"]
+            self.assertEqual([MAP_TARGET_EXECUTABLE["Client"], *list_third_party, NOTICE_FILE_NAME], list_relative)
 
     def test_stage_without_packs_fails_before_touching_the_package(self) -> None:
         """팩 폴더가 없는 Bin 은 옛 패키지를 지우기 전에 멈춘다(팩 없는 배포본은 뜨지 못한다)."""

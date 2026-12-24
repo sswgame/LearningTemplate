@@ -34,7 +34,26 @@ if(NOT EXISTS "${SW_HOST_BUILD_DIR}/CMakeCache.txt")
 endif()
 unset(default_host_preset)
 
-# 배포 빌드(교차 아님)의 ReflectionParser · 쿠커 도구 판은 이 빌드의 것이다 — 쿠커 실행 파일만 호스트 빌드에서 빌린다(CookTargets.cmake).
+# 쿠커 도구 판(셰이더 컴파일러)은 쿠킹하는 호스트의 vcpkg 기록이 답이다 — 대상(arm64-android · wasm32)에는 dxc 가 없고, 배포도 호스트가 굽는다.
+file(STRINGS "${SW_HOST_BUILD_DIR}/CMakeCache.txt" host_installed_line REGEX "^VCPKG_INSTALLED_DIR:")
+string(REGEX REPLACE "^VCPKG_INSTALLED_DIR:[A-Z]+=" "" host_installed_dir "${host_installed_line}")
+if(NOT host_installed_dir OR NOT EXISTS "${host_installed_dir}/vcpkg/status")
+	sw_log(Build FATAL_ERROR "HostTools: host build '${SW_HOST_BUILD_DIR}' has no vcpkg install record (VCPKG_INSTALLED_DIR='${host_installed_dir}')")
+endif()
+set(SW_HOST_VCPKG_STATUS "${host_installed_dir}/vcpkg/status" CACHE INTERNAL "Host vcpkg install record (cook tool versions)")
+# 설치 기록은 트리플릿 여럿을 한 파일에 담는다 — 호스트 트리플릿의 줄만 쿠커 도구 판이다.
+file(STRINGS "${SW_HOST_BUILD_DIR}/CMakeCache.txt" host_triplet_line REGEX "^VCPKG_TARGET_TRIPLET:")
+string(REGEX REPLACE "^VCPKG_TARGET_TRIPLET:[A-Z]+=" "" host_triplet "${host_triplet_line}")
+if(NOT host_triplet)
+	sw_log(Build FATAL_ERROR "HostTools: host build '${SW_HOST_BUILD_DIR}' has no VCPKG_TARGET_TRIPLET in its cache")
+endif()
+set(SW_HOST_VCPKG_TRIPLET "${host_triplet}" CACHE INTERNAL "Host vcpkg triplet (cook tool versions)")
+unset(host_installed_line)
+unset(host_installed_dir)
+unset(host_triplet_line)
+unset(host_triplet)
+
+# 배포 빌드(교차 아님)의 ReflectionParser 는 이 빌드의 것이다.
 if(NOT CMAKE_CROSSCOMPILING)
 	unset(host_exe_suffix)
 	return()
@@ -50,25 +69,6 @@ add_custom_target(SwHostReflectionParser
 add_executable(ReflectionParser IMPORTED GLOBAL)
 set_target_properties(ReflectionParser PROPERTIES IMPORTED_LOCATION "${host_reflection_parser}")
 
-# 쿠커 도구 판(셰이더 컴파일러)은 쿠킹하는 호스트의 vcpkg 기록이 답이다 — 대상(arm64-android · wasm32)에는 dxc 가 없다.
-file(STRINGS "${SW_HOST_BUILD_DIR}/CMakeCache.txt" host_installed_line REGEX "^VCPKG_INSTALLED_DIR:")
-string(REGEX REPLACE "^VCPKG_INSTALLED_DIR:[A-Z]+=" "" host_installed_dir "${host_installed_line}")
-if(NOT host_installed_dir OR NOT EXISTS "${host_installed_dir}/vcpkg/status")
-	sw_log(Build FATAL_ERROR "HostTools: host build '${SW_HOST_BUILD_DIR}' has no vcpkg install record (VCPKG_INSTALLED_DIR='${host_installed_dir}')")
-endif()
-set(SW_HOST_VCPKG_STATUS "${host_installed_dir}/vcpkg/status" CACHE INTERNAL "Host vcpkg install record (cook tool versions)")
-# 설치 기록은 트리플릿 여럿을 한 파일에 담는다 — 호스트 트리플릿의 줄만 쿠커 도구 판이다.
-file(STRINGS "${SW_HOST_BUILD_DIR}/CMakeCache.txt" host_triplet_line REGEX "^VCPKG_TARGET_TRIPLET:")
-string(REGEX REPLACE "^VCPKG_TARGET_TRIPLET:[A-Z]+=" "" host_triplet "${host_triplet_line}")
-if(NOT host_triplet)
-	sw_log(Build FATAL_ERROR "HostTools: host build '${SW_HOST_BUILD_DIR}' has no VCPKG_TARGET_TRIPLET in its cache")
-endif()
-set(SW_HOST_VCPKG_TRIPLET "${host_triplet}" CACHE INTERNAL "Host vcpkg triplet (cook tool versions)")
-
 sw_log(Build STATUS "HostTools: ReflectionParser: ${host_reflection_parser} (rebuilt by SwHostReflectionParser)")
 unset(host_reflection_parser)
 unset(host_exe_suffix)
-unset(host_installed_line)
-unset(host_installed_dir)
-unset(host_triplet_line)
-unset(host_triplet)

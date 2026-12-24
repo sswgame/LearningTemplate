@@ -206,7 +206,9 @@ foreach(cross_env IN ITEMS EMSDK ANDROID_NDK_HOME)
     endif()
 endforeach()
 
-if(NOT DEFINED VCPKG_TARGET_TRIPLET OR VCPKG_TARGET_TRIPLET STREQUAL "")
+# Windows 배포는 서드파티를 정적으로 링크해 실행 파일 하나를 낸다(언리얼 · 유니티의 monolithic shipping). CRT 는 동적이다(`<arch>-windows-static-md`).
+# 옛 구성이 캐시에 남긴 동적 triplet 도 다시 고른다.
+if(NOT DEFINED VCPKG_TARGET_TRIPLET OR VCPKG_TARGET_TRIPLET STREQUAL "" OR (SW_SHIPPING_BUILD AND VCPKG_TARGET_TRIPLET MATCHES "-windows$"))
     # 이 파일은 project() **앞**에서 include 되므로 CMAKE_SYSTEM_PROCESSOR 가 아직 비어 있다.
     # 그 상태로 매치를 돌리면 언제나 마지막 else() 로 떨어져 **호스트가 무엇이든 x64** 가 됐다 —
     # 아키텍처는 project() 없이도 물을 수 있으니(OS_PLATFORM: AMD64 · x86_64 · arm64 · aarch64)
@@ -242,8 +244,11 @@ if(NOT DEFINED VCPKG_TARGET_TRIPLET OR VCPKG_TARGET_TRIPLET STREQUAL "")
         sw_log(ThirdParty FATAL_ERROR "vcpkg: no default triplet for target '${SW_VCPKG_TARGET_SYSTEM}' (host '${CMAKE_HOST_SYSTEM_NAME}') - set VCPKG_TARGET_TRIPLET in the preset (arm64-android, wasm32-emscripten-pthread)")
     endif()
 
-    set(VCPKG_TARGET_TRIPLET "${SW_VCPKG_TRIPLET}" CACHE STRING "" FORCE)
     set(VCPKG_HOST_TRIPLET "${SW_VCPKG_TRIPLET}" CACHE STRING "" FORCE)
+    if(SW_SHIPPING_BUILD AND SW_VCPKG_TRIPLET MATCHES "-windows$")
+        string(APPEND SW_VCPKG_TRIPLET "-static-md")
+    endif()
+    set(VCPKG_TARGET_TRIPLET "${SW_VCPKG_TRIPLET}" CACHE STRING "" FORCE)
 endif()
 
 set(src_dir "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -254,6 +259,16 @@ endif()
 
 if(NOT DEFINED VCPKG_INSTALLED_DIR OR VCPKG_INSTALLED_DIR STREQUAL "")
     set(VCPKG_INSTALLED_DIR "${src_dir}/build/vcpkg_installed" CACHE PATH "vcpkg 설치 디렉터리" FORCE)
+endif()
+
+if(VCPKG_TARGET_TRIPLET MATCHES "-windows-static-md$")
+    # 정적 트리는 따로 둔다. 매니페스트 설치는 설치 폴더에서 계획 밖 triplet 의 포트를 지우므로 개발 트리를 나눠 쓸 수 없다.
+    # 프리셋이 아니라 여기서 옮긴다: ninja 의 재구성은 캐시의 옛 폴더를 들고 온다.
+    if(VCPKG_INSTALLED_DIR MATCHES "/build/vcpkg_installed$")
+        set(VCPKG_INSTALLED_DIR "${VCPKG_INSTALLED_DIR}_static" CACHE PATH "vcpkg 설치 디렉터리" FORCE)
+    endif()
+    # 옆에 복사할 DLL 이 없다. 동적으로만 지어지는 vulkan-1.dll 은 GPU 드라이버가 System32 에 둔 로더를 쓴다.
+    set(VCPKG_APPLOCAL_DEPS OFF CACHE BOOL "vcpkg applocal" FORCE)
 endif()
 
 # 패키지 트리(설치 폴더/triplet)가 지난 구성과 다르면 옛 트리를 가리키는 캐시 항목(find_package · find_path 결과 — ZLIB_INCLUDE_DIR · PNG_LIBRARY · *_DIR …)을

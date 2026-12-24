@@ -14,7 +14,7 @@ endif()
 # 서버 개발 조종(`Engine/Base/Module/IServerDebugControl` —구현은 DevTools 의 `Host/`)과 개발 계층은 `ServerApp` 이 `build::kShipping` 이 아닐 때만 만든다.
 sw_filter_configuration_sources(SERVER_SOURCES)
 
-# Windows 는 실행 파일 Server.exe(부트스트랩)와 코드 이미지 `Bin/Modules/ServerMain.dll`(server_code)로 나뉜다. 다른 플랫폼은 server_code 가 Server 자신이다(`sw_add_host_executable`).
+# Windows 개발은 실행 파일 Server.exe(부트스트랩)와 코드 이미지 `Bin/Modules/ServerMain.dll`(server_code)로 나뉜다. Windows 배포와 다른 플랫폼은 server_code 가 Server 자신이다(`sw_add_host_executable`).
 sw_add_host_executable(Server server_code ${SERVER_SOURCES})
 set_target_properties(Server ${server_code} PROPERTIES FOLDER "Source/Host/Server")
 

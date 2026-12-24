@@ -85,14 +85,20 @@ function(sw_write_vcpkg_overlay_triplets OUT_DIR)
 	if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
 		sw_resolve_vcpkg_windows_port_tools_internal(tools)
 		# 포트를 clang-cl · lld-link · llvm-lib · llvm-rc 로 짓는다(본 프로젝트와 같은 키트 — ABI 를 맞춘다).
-		sw_write_vcpkg_file_if_changed_internal("${dir}/x64-windows.cmake"
-			"set(VCPKG_TARGET_ARCHITECTURE x64)"
-			"set(VCPKG_CRT_LINKAGE dynamic)"
-			"set(VCPKG_LIBRARY_LINKAGE dynamic)"
-			"set(GLAD_PROFILE core)"
-			"set(VCPKG_CHAINLOAD_TOOLCHAIN_FILE \"\${CMAKE_CURRENT_LIST_DIR}/x64-windows.toolchain.cmake\")"
-			"set(VCPKG_HASH_ADDITIONAL_FILES \"\${CMAKE_CURRENT_LIST_DIR}/x64-windows.rules.cmake\")"
-		)
+		# 개발은 동적, 배포(`-static-md`)는 정적 라이브러리 + 동적 CRT. 도구 사슬과 규칙 파일은 같다.
+		foreach(variant IN ITEMS "x64-windows=dynamic" "x64-windows-static-md=static")
+			string(REPLACE "=" ";" variant "${variant}")
+			list(GET variant 0 triplet_name)
+			list(GET variant 1 library_linkage)
+			sw_write_vcpkg_file_if_changed_internal("${dir}/${triplet_name}.cmake"
+				"set(VCPKG_TARGET_ARCHITECTURE x64)"
+				"set(VCPKG_CRT_LINKAGE dynamic)"
+				"set(VCPKG_LIBRARY_LINKAGE ${library_linkage})"
+				"set(GLAD_PROFILE core)"
+				"set(VCPKG_CHAINLOAD_TOOLCHAIN_FILE \"\${CMAKE_CURRENT_LIST_DIR}/x64-windows.toolchain.cmake\")"
+				"set(VCPKG_HASH_ADDITIONAL_FILES \"\${CMAKE_CURRENT_LIST_DIR}/x64-windows.rules.cmake\")"
+			)
+		endforeach()
 		sw_write_vcpkg_file_if_changed_internal("${dir}/x64-windows.toolchain.cmake"
 			"set(CMAKE_C_COMPILER \"${tools_LLVM_BIN}/clang-cl.exe\" CACHE STRING \"\" FORCE)"
 			"set(CMAKE_CXX_COMPILER \"${tools_LLVM_BIN}/clang-cl.exe\" CACHE STRING \"\" FORCE)"

@@ -19,7 +19,7 @@ endif()
 
 set(app_dir "${CMAKE_CURRENT_SOURCE_DIR}")
 
-# Windows 는 실행 파일 App.exe(부트스트랩)와 코드 이미지 `Bin/Modules/AppMain.dll`(app_code)로 나뉜다. 다른 플랫폼은 app_code 가 App 자신이다(`sw_add_host_executable`).
+# Windows 개발은 실행 파일 App.exe(부트스트랩)와 코드 이미지 `Bin/Modules/AppMain.dll`(app_code)로 나뉜다. Windows 배포와 다른 플랫폼은 app_code 가 App 자신이다(`sw_add_host_executable`).
 sw_add_host_executable(App app_code PREFER_DISCRETE_GPU ${APP_SOURCES})
 if(WIN32)
 	# 실행 파일 아이콘(.rc). 셸은 실행 파일의 리소스만 보므로 부트스트랩(App)에 넣는다. RC 컴파일러는 DetectToolchain 이 llvm-rc 로 정해 둔다. 리눅스에는 RC 가 없어 WIN32 안에서만 켠다.
