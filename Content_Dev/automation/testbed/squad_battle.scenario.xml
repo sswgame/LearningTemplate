@@ -96,7 +96,7 @@
 	<Intent pawn="Player" buttons="Squad.Touch" frames="2"/>
 	<WaitUntil watch="Dialogue.State" target="Iris" is="WaitingForChoice" timeoutFrames="30"/>
 	<Intent pawn="Player" buttons="Squad.Pick1" frames="2"/>
-	<WaitUntil watch="Reputation.Value" target="Player" key="squad.iris" equals="10" timeoutFrames="30"/>
+	<WaitUntil watch="Reputation.Value" target="squad.iris" equals="10" timeoutFrames="30"/>
 	<Intent pawn="Player" buttons="Squad.Touch" frames="2"/>
 	<WaitUntil watch="Dialogue.State" target="Iris" is="Finished" timeoutFrames="30"/>
 	<Intent pawn="Player" buttons="Squad.Touch" frames="2"/>
@@ -105,7 +105,7 @@
 	<WaitUntil watch="Dialogue.State" target="Iris" is="WaitingForChoice" timeoutFrames="30"/>
 	<Intent pawn="Player" buttons="Squad.Pick1" frames="2"/>
 	<WaitUntil watch="Dialogue.State" target="Iris" is="ShowingDialogue" timeoutFrames="30"/>
-	<Expect watch="Reputation.Value" target="Player" key="squad.iris" equals="10"/>
+	<Expect watch="Reputation.Value" target="squad.iris" equals="10"/>
 
 	<!-- 부옵션 장비: 조준 장치를 끼고 재설정하면 다음 판의 배율이 오른다. 값이 고정(min = max)이라 씨앗과 무관하다 -->
 	<DevCommand line="equipment.give Player squad_targeting_core"/>
