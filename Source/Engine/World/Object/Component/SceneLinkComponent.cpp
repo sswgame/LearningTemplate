@@ -38,6 +38,7 @@ namespace sw
 {
     SceneLinkComponent::SceneLinkComponent( GameObject& owner )
         : SceneComponent{ owner }
+        , _bPreloadSignal{ SW_FALSE }
     {
     }
 

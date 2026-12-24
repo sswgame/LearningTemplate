@@ -3,7 +3,7 @@
  * @brief 링크 너머 세계를 언제 읽고 놓는지와 링크의 상태(닫힘 → 읽는 중 → 준비 → 열림)를 정하는 씬 서브시스템입니다.
  * @details
  * - 원하는 세계: 지금 세계(원천이 든 세계)의 링크 가운데 원천(`SignificanceSourceComponent` — 중요도와 같은 게임 입력, 카메라 아님)이 `_preloadDistance` 안에 든 것의
- *   건너편이다. 원천이 하나도 없으면 판단할 수 없으니 모두 원한다. `_openDistance` 안이면 짓는다(`SceneSubLevelSubsystem::releaseBuild`). `_releaseDistance` 밖이면 놓는다(이력 구간).
+ *   건너편과, 게임 신호(`SceneLinkComponent::setPreloadSignal`)를 켠 링크의 건너편이다. 원천이 하나도 없으면 판단할 수 없으니 모두 원한다. `_openDistance` 안이면 짓는다(`SceneSubLevelSubsystem::releaseBuild`). `_releaseDistance` 밖이면 놓는다(이력 구간).
  * - 누가 든 세계(원천 · `SceneWorldMemberComponent`)는 거리와 상관없이 놓지 않는다. 함께 드는 세계 수는 `gv_linkWorldBudget` 이고 넘으면 점수(거리)가 큰 것부터 놓는다.
  * - 세계 트리: 세계는 공간에 평평하게 놓고, 중첩은 돌아가는 링크(`_worldScene` 없이 `_worldName` 만)로 둔다. 남는 세계의 돌아가는 링크가 가리키는 세계도 남긴다.
  * - 세계마다 시계(`SceneLinkComponent::_worldTimeScale`, 링크가 선 세계의 시계 아래)와 환경(`SceneWorldEnvironmentComponent` — 보는 자의 세계 것만 켠다)을 둔다.
@@ -64,7 +64,8 @@ namespace sw
             const SceneLinkComponent* _pLink{ nullptr }; ///< 세계를 올릴 데이터. 누가 들어 있어 남기기만 하면 nullptr
             float32                   _score{ 0.0f };    ///< 가장 가까운 원천까지의 거리(m). 작을수록 먼저
             bool                      _bBuild{ false };
-            bool                      _bKeep{ false }; ///< 누가 들어 있거나 기다린다 — 상한과 상관없이 남긴다
+            bool                      _bKeep{ false };      ///< 누가 들어 있거나 기다린다 — 상한과 상관없이 남긴다
+            bool                      _bRequested{ false }; ///< 게임 신호로 원한다 — 상한 안에서 거리보다 먼저
         };
 
         /** @brief 링크 하나의 이번 프레임 판정입니다. */

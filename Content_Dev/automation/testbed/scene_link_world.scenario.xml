@@ -15,6 +15,13 @@
 	<Expect watch="Scene.SubLevelCount" equals="0"/>
 	<Expect watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Closed"/>
 
+	<!-- 게임 신호는 거리와 상관없이 읽되 짓지 않는다 -->
+	<DevCommand line="link.preload Door true"/>
+	<WaitUntil watch="Object.Property" target="Door" key="SceneLinkComponent._state" equals="Ready" timeoutFrames="180"/>
+	<Expect watch="Scene.SubLevelCount" equals="1"/>
+	<DevCommand line="link.preload Door false"/>
+	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="60"/>
+
 	<!-- ② -->
 	<Press slot="Key.W"/>
 	<WaitUntil watch="Object.Z" target="Player" atLeast="1.4" timeoutFrames="120"/>

@@ -212,9 +212,10 @@ namespace sw
                 continue;
             if ( existing._pLink == nullptr )
                 existing._pLink = request._pLink;
-            existing._score  = MathUtil::min( existing._score, request._score );
-            existing._bBuild = existing._bBuild || request._bBuild;
-            existing._bKeep  = existing._bKeep || request._bKeep;
+            existing._score      = MathUtil::min( existing._score, request._score );
+            existing._bBuild     = existing._bBuild || request._bBuild;
+            existing._bKeep      = existing._bKeep || request._bKeep;
+            existing._bRequested = existing._bRequested || request._bRequested;
             return;
         }
         _listRequest.push_back( request );
@@ -245,8 +246,9 @@ namespace sw
             const bool bPending = link._listPending.empty() == false;
             const bool bHeld    = link.isWorldLink() ? isHeld( link._worldName ) : link._state != SceneLinkState::Closed;
             const bool bNear    = bCurrent && score <= ( bHeld ? link._releaseDistance : link._preloadDistance );
-            // 로딩 전환은 미리 읽지 않는다 — 넘은 몸이 있을 때만 원한다
-            frame._bWanted = link._transition == SceneLinkTransition::Loading ? bPending : bNear;
+            // 로딩 전환은 거리로 미리 읽지 않는다 — 넘은 몸이 있거나 게임 신호가 있을 때만 원한다
+            const bool bRequested = link._bPreloadSignal == SW_TRUE;
+            frame._bWanted        = bRequested || ( link._transition == SceneLinkTransition::Loading ? bPending : bNear );
             if ( frame._bWanted == false || link.isWorldLink() == false )
                 continue;
             if ( link._worldName.empty() )
@@ -255,11 +257,12 @@ namespace sw
                 continue;
             }
             WorldRequest request{};
-            request._name   = link._worldName;
-            request._pLink  = &link;
-            request._score  = score;
-            request._bBuild = bPending || score <= link._openDistance;
-            request._bKeep  = bPending;
+            request._name       = link._worldName;
+            request._pLink      = &link;
+            request._score      = score;
+            request._bBuild     = bPending || score <= link._openDistance;
+            request._bKeep      = bPending;
+            request._bRequested = bRequested;
             addRequest( request );
         }
 
@@ -280,6 +283,8 @@ namespace sw
         {
             if ( left._bKeep != right._bKeep )
                 return left._bKeep;
+            if ( left._bRequested != right._bRequested )
+                return left._bRequested;
             if ( left._score != right._score )
                 return left._score < right._score;
             return left._name < right._name;

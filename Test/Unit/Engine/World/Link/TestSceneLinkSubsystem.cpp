@@ -184,6 +184,37 @@ SW_TEST_CASE( SceneLinkSubsystemTest, WorldFollowsSourceDistanceAndOccupancy )
     SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Closed );
 }
 
+/** @brief [SceneLinkSubsystemTest] 게임 신호를 켠 링크는 원천이 멀어도 읽고(짓지 않고), 끄면 놓는다 */
+SW_TEST_CASE( SceneLinkSubsystemTest, PreloadSignalReadsAheadOfDistance )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    Util::writeScenes( domain, "Seamless" );
+    SceneDocument host{};
+    SW_REQUIRE_TRUE( host.load( test::ScopedScratchDomain::makeID( "host.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Host" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneLinkSubsystem&     links     = objects.getSubsystem<SceneLinkSubsystem>();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SceneLinkComponent*     pDoor     = Util::findLink( objects, "Door" );
+    SW_REQUIRE_NOT_NULL( pDoor );
+
+    Util::step( scene ); // 보는 자는 100 m — 원하지 않는다
+    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+
+    pDoor->setPreloadSignal( true );
+    Util::step( scene );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 1u, links.getHeldWorldCount() );
+    SW_EXPECT_TRUE( subLevels.isBuildHeld( "Annex" ) );
+    SW_EXPECT_TRUE( pDoor->getState() == SceneLinkState::Ready );
+
+    pDoor->setPreloadSignal( false );
+    Util::step( scene );
+    SW_EXPECT_EQUAL( 0u, links.getHeldWorldCount() );
+}
+
 /** @brief [SceneLinkSubsystemTest] 열린 링크 너머의 중요도는 문까지 간 거리로 재고, 그 원천은 한 번만 쓴다 */
 SW_TEST_CASE( SceneLinkSubsystemTest, SignificanceReachesThroughOpenLink )
 {
