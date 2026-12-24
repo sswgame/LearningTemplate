@@ -408,6 +408,13 @@ SW_TEST_CASE( EconomyClientStateTest, InventoryFollowsTheLedger )
                                                               true, inventory ) ); // 돌을 먼저 빼야 슬롯이 빈다
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( stone ) );
     SW_EXPECT_EQUAL( 3, inventory.getItemCount( arrow ) );
+
+    // 장비 개체는 상태가 있어 개수 인벤토리에 비추지 않는다
+    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( {
+                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone-0000000000000001" ), 1 }
+    },
+                                                              false, inventory ) );
+    SW_EXPECT_EQUAL( 0, inventory.getItemCount( stone ) );
 }
 
 /** @brief [StorePurchaseFlowTest] 월 결제 한도: 딱 한도까지는 열고 1 원이라도 넘으면 막는다. 이번 달 금액을 모르면 막고, 한도가 없으면 언제나 연다 */

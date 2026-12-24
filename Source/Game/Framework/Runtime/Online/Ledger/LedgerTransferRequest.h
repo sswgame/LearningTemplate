@@ -342,7 +342,8 @@ namespace sw
         uint64                _instigatorID;
         LedgerInstigatorKind  _instigatorKind;
         uint8                 _bAllowDebt;
-        vector<LedgerItem>    _listMintItem; ///< 발행(Mint)에서 나가는 인스턴스 아이템 다리마다 그 상태 하나. 상태 없는 발행은 원장이 `Invalid` 로 거절한다
+        uint8                 _bOwnerStorage; ///< 보낸 계정 본인의 보관함(개인 창고)에 맡기는 이동이다. 귀속 장비도 맡김(Escrow)으로 간다(WoW 은행). 창고 맡기기만 켠다
+        vector<LedgerItem>    _listMintItem;  ///< 발행(Mint)에서 나가는 인스턴스 아이템 다리마다 그 상태 하나. 상태 없는 발행은 원장이 `Invalid` 로 거절한다
 
         /** @brief @p policy 로 계정 상한을 보는 요청을 만듭니다. */
         explicit LedgerTransferRequest( const ILedgerPolicy& policy );

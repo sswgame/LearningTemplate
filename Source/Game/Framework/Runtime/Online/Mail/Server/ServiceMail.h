@@ -202,7 +202,12 @@ namespace sw
         [[nodiscard]] static bool decodeRecord( const ServiceRecord& raw, ServiceMailRecord& outRecord );
         /** @brief 보낼 수 있는 우편이면 true 입니다. 글자, 개수, 길이, 재원 규칙을 봅니다. */
         static bool isValidMessage( const ServiceMailMessage& message );
-        /** @brief 제목 · 본문 · 보낸이 길이와 첨부(수 상한 · 빈 자산 · 양)가 규칙 안이면 true 입니다. 우편(`isValidMessage`)과 캠페인(`ServiceMailCampaign::stageCreate`)이 같은 규칙을 쓴다. */
-        [[nodiscard]] static bool isValidContent( string_view titleKey, string_view body, string_view senderName, const vector<LedgerAssetAmount>& listAttachment );
+        /**
+         * @brief 제목 · 본문 · 보낸이 길이와 첨부(수 상한 · 빈 자산 · 양)가 규칙 안이면 true 입니다. 우편(`isValidMessage`)과 캠페인(`ServiceMailCampaign::stageCreate`)이 같은 규칙을 쓴다.
+         * @details 재원 @p fundingHolder 가 발행이면 장비 개체(`LedgerAssetKind::ItemInstance`) 첨부는 false 다. 개체는 상태를 적는 발행(`LedgerTransferRequest::_listMintItem`)으로만
+         *          생기므로 상태 없는 첨부는 수령 때 원장이 거절해 받지 못하는 우편이 남는다.
+         */
+        [[nodiscard]] static bool isValidContent( string_view titleKey, string_view body, string_view senderName, const vector<LedgerAssetAmount>& listAttachment,
+                                                  const LedgerHolder& fundingHolder );
     };
 } // namespace sw

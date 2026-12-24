@@ -362,6 +362,7 @@ namespace sw
         , _instigatorID{ 0 }
         , _instigatorKind{ LedgerInstigatorKind::System }
         , _bAllowDebt{ SW_FALSE }
+        , _bOwnerStorage{ SW_FALSE }
         , _listMintItem{}
         , _pPolicy{ pPolicy }
     {

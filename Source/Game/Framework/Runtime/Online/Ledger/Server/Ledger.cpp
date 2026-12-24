@@ -80,6 +80,7 @@ namespace sw
                 BitWriter writer;
                 ServiceKeyUtil::writeString( writer, request._reason );
                 writer.writeBool( request._bAllowDebt == SW_TRUE );
+                writer.writeBool( request._bOwnerStorage == SW_TRUE );
                 writer.writeVarUint( request._listPosting.size() );
                 for ( const LedgerPosting& posting : request._listPosting )
                 {
@@ -408,7 +409,9 @@ namespace sw
                         return LedgerResult::Unavailable;
                     if ( bHandOver )
                     {
-                        if ( read == ServiceStoreResult::NotFound || state._bBound == SW_TRUE )
+                        const bool bOwnStorage = request._bOwnerStorage == SW_TRUE && posting._to._kind == LedgerHolderKind::Escrow;
+                        const bool bStuck      = state._bBound == SW_TRUE && bOwnStorage == false;
+                        if ( read == ServiceStoreResult::NotFound || bStuck )
                             return LedgerResult::Invalid;
                         continue;
                     }

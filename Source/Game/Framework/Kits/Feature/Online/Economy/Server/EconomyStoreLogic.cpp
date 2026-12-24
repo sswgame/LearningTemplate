@@ -932,9 +932,10 @@ namespace sw
         memo.appendFormat( "%#:%#", input._assetID.getText(), input._amount );
 
         LedgerTransferRequest probe{ ledgerPolicy };
-        probe._journalKey = input._journalKey;
-        probe._reason     = bDeposit ? "stash.deposit" : "stash.withdraw";
-        probe._memo       = memo.toString();
+        probe._journalKey    = input._journalKey;
+        probe._reason        = bDeposit ? "stash.deposit" : "stash.withdraw";
+        probe._memo          = memo.toString();
+        probe._bOwnerStorage = input._bDeposit; // 귀속 장비도 본인 창고에는 맡긴다
         // 재시도는 칸 · 잔액 판정보다 먼저 지난 결과를 확인한다(첫 시도가 창고를 채웠을 수 있다)
         if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( connection, probe, input._accountID, outReply ) )
             return EconomyStoreLogicInternal::finishStashReplay( connection, policy, input._accountID, *replayed, outReply );
