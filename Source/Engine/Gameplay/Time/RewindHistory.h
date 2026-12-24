@@ -40,6 +40,8 @@ namespace sw
         size_t getByteCount() const { return _newest.size() + _olderByteCount; }
         /** @brief 모두 버립니다. */
         void clear();
+        /** @brief 한도를 넘어 첫 기록을 버린 적이 있으면 true 입니다(가장 오래된 프레임이 처음이 아니다). */
+        bool hasDroppedFrames() const { return _bDropped == SW_TRUE; }
 
     private:
         /** @brief 앞 프레임 = 뒤 프레임의 앞 `_prefix` 바이트 + `_middle` + 뒤 프레임의 끝 `_suffix` 바이트입니다. */
@@ -61,5 +63,6 @@ namespace sw
         Duration      _length{};
         Duration      _maxLength{};
         uint8         _bHasNewest{ SW_FALSE };
+        uint8         _bDropped{ SW_FALSE };
     };
 } // namespace sw

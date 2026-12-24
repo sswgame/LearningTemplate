@@ -8,6 +8,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
+#include "Engine/World/Object/Component/IDestroyHandler.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -180,6 +181,9 @@ namespace sw
     void GameObject::destroy()
     {
         if ( _pOwnerManager == nullptr )
+            return;
+        const IDestroyHandler* pHandler = findTickSafeInterface<IDestroyHandler>();
+        if ( pHandler != nullptr && pHandler->handleDestroy() )
             return;
         _pOwnerManager->destroyGameObject( this );
     }

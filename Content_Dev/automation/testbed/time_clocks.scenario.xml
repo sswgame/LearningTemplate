@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  시계 마당(maps/time_clocks) — 객체별 배속 · 자식 상속 · 시간 정지 · 되감기(장애물 대기 · 파티클 역재생 포함)를 값으로 본다.
+  시계 마당(maps/time_clocks) — 객체별 배속 · 자식 상속 · 시간 정지 · 되감기(장애물 대기 · 파티클 역재생 · 파괴 되돌리기 포함)를 값으로 본다.
   값: Slow 의 배속은 0.25 이고 흐른 초가 Hero 보다 적으며 SlowChild 가 물려받는다. 둘 다 8 m 에서 떨어지는 Slow 는 Crate 가 닿을 때 아직 7 m 위이고,
       Hero 가 시간을 멈춘 2 초 동안 더 떨어지지 않는다. Crate 는 배속 -1 이면 기록을 거슬러 올라가며, 1 로 돌리면 다시 떨어진다.
       멈춘 동안 Slow 와 Crate 의 배속은 0 이고 Hero 만 1 이다. Lamp 의 트윈은 이어 달리고(intro → ramp) 시간 정지 동안 밝기가 멈춘다.
@@ -55,5 +55,11 @@
 	<WaitUntil watch="VFX.ParticlesInBox" target="Motes" key="3 0 -3 9 9 3" atMost="0" timeoutFrames="240"/>
 	<DevCommand line="time.scale Motes 1"/>
 	<WaitUntil watch="VFX.ParticlesInBox" target="Motes" key="3 0 -3 9 9 3" atLeast="5" timeoutFrames="240"/>
+
+	<!-- 파괴: 지운 Crate 는 꺼 둔 채 남고, 거꾸로 돌리면 돌아온다 -->
+	<DevCommand line="object.destroy Crate"/>
+	<WaitUntil watch="Rewind.Retired" target="Crate" equals="1" timeoutFrames="60"/>
+	<DevCommand line="time.scale Crate -1"/>
+	<WaitUntil watch="Rewind.Retired" target="Crate" equals="0" timeoutFrames="240"/>
 	<Pass/>
 </Scenario>

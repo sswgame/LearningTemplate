@@ -195,11 +195,10 @@ namespace sw
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
-                GameObject* const        pObject  = *found;
-                GameObjectManager* const pManager = pObject->getMutableManager();
-                if ( pManager == nullptr )
+                GameObject* const pObject = *found;
+                if ( pObject->getMutableManager() == nullptr )
                     return DevCommandFailure::makeFormat( "'%#' has no manager", listArgument[0] );
-                pManager->destroyGameObject( pObject );
+                pObject->destroy(); // 게임플레이의 파괴와 같은 길(되감기가 받을 수 있다)
                 return DevCommandReply::okFormat( "destroyed %#", listArgument[0] );
             }
         };

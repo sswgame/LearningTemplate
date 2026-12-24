@@ -71,7 +71,7 @@
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
 					<TimeClockComponent _localID="4611686018427387907" />
-					<RewindComponent _localID="4611686018427387908" _blockRule="Wait" />
+					<RewindComponent _localID="4611686018427387908" _blockRule="Wait" _bUndoDestroy="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>

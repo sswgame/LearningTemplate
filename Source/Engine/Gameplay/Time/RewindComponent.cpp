@@ -2,9 +2,11 @@
 
 #include "Engine/Gameplay/Time/RewindComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Gameplay/Time/TimeClockComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -37,7 +39,65 @@ namespace sw
 
     RewindComponent::RewindComponent( GameObject& owner )
         : Component{ owner }
+        , _bUndoDestroy{ SW_FALSE }
+        , _bUndoSpawn{ SW_FALSE }
+        , _bRetired{ SW_FALSE }
     {
+    }
+
+    bool RewindComponent::handleDestroy() const
+    {
+        if ( _bUndoDestroy == SW_FALSE || _pManager == nullptr )
+            return false;
+        // 권한이 없는 월드는 되감지 않으므로 평소대로 지운다
+        if ( _pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
+            return false;
+        _bDestroyRequested.store( true, std::memory_order_release );
+        return true;
+    }
+
+    void RewindComponent::retire()
+    {
+        _bRetired    = SW_TRUE;
+        _retiredTime = Duration::zero();
+        _listRetiredComponent.clear();
+        _listRetiredChild.clear();
+        GameObject& owner = getOwner();
+        owner.forEachComponent( [this]( Component* pComponent )
+        {
+            // 시계가 꺼지면 되감을 배속을 잃는다
+            const bool bKeepsRunning = pComponent == this || castTo<TimeClockComponent>( pComponent ) != nullptr;
+            if ( bKeepsRunning == false && pComponent->isActiveSelf() )
+            {
+                _listRetiredComponent.push_back( pComponent->getComponentID() );
+                pComponent->setActive( false );
+            }
+        } );
+        vector<GameObject*> listChild;
+        owner.getChildren( listChild );
+        for ( GameObject* pChild : listChild )
+        {
+            if ( pChild->isKeptWhenParentDestroyed() || pChild->isActiveSelf() == false )
+                continue;
+            _listRetiredChild.push_back( pChild->getObjectID() );
+            pChild->setActive( false );
+        }
+    }
+
+    void RewindComponent::revive()
+    {
+        _bRetired = SW_FALSE;
+        getOwner().forEachComponent( [this]( Component* pComponent )
+        {
+            if ( VectorUtil::contains( _listRetiredComponent, pComponent->getComponentID() ) )
+                pComponent->setActive( true );
+        } );
+        for ( const uint64 childID : _listRetiredChild )
+        {
+            GameObject* pChild = _pManager->findGameObjectByID( childID );
+            if ( pChild != nullptr )
+                pChild->setActive( true );
+        }
     }
 
     void RewindComponent::onRegister( GameObjectManager& manager )
@@ -81,7 +141,8 @@ namespace sw
         const SceneTimeClocks& clocks  = static_cast<const GameObjectManager*>( _pManager )->getTimeClocks();
         const float32          delta   = context.getDeltaTime().count();
         const float32          rewound = clocks.getRewindDelta( getOwner().getTimeClock() ).count();
-        if ( delta <= 0.0f && rewound <= 0.0f )
+        const bool             bNoTime = delta <= 0.0f && rewound <= 0.0f;
+        if ( bNoTime && _bDestroyRequested.load( std::memory_order_acquire ) == false ) // 멈춘 시간에도 파괴는 보인다
             return;
         _tickDelta   = Duration::fromSeconds( delta );
         _tickRewound = Duration::fromSeconds( rewound );
@@ -93,6 +154,31 @@ namespace sw
     {
         const size_t maxByteCount = static_cast<size_t>( MathUtil::max( _maxKilobytes, 1 ) ) * RewindComponentInternal::kBytesPerKilobyte;
         _history.setLimits( _historyLength, maxByteCount );
+
+        if ( _bDestroyRequested.exchange( false, std::memory_order_acq_rel ) && _bRetired == SW_FALSE )
+        {
+            retire();
+            return;
+        }
+        if ( _bRetired == SW_TRUE )
+        {
+            if ( rewound <= Duration::zero() )
+            {
+                _retiredTime += delta;
+                if ( _retiredTime >= _historyLength || _history.getFrameCount() == 0 )
+                    _pManager->destroyGameObject( &getOwner() ); // 되감을 수 있는 시간이 지났다
+                return;
+            }
+            if ( _pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
+                return;
+            if ( rewound < _retiredTime )
+            {
+                _retiredTime -= rewound;
+                return;
+            }
+            rewound -= _retiredTime;
+            revive();
+        }
 
         if ( rewound <= Duration::zero() )
         {
@@ -151,6 +237,15 @@ namespace sw
             bRestore = true;
         }
         const bool bAtOldest = bAtRecord && _history.getFrameCount() == 1; // 기록이 끝났다 — 가장 오래된 자리에 머문다
+        // shortcut: 첫 기록을 태어난 때로 본다. 세이브 · 스트리밍으로 되살린 오브젝트는 되살린 때가 첫 기록이다.
+        const bool bAtBirth     = bAtOldest && _history.hasDroppedFrames() == false;
+        const bool bBeforeSpawn = bAtBirth && bRestore == false;
+        const bool bMayDestroy  = _bUndoSpawn == SW_TRUE && rewound > Duration::zero(); // 예산이 바닥나면 지우지 않는다
+        if ( bBeforeSpawn && bMayDestroy )
+        {
+            _pManager->destroyGameObject( &getOwner() );
+            return;
+        }
         if ( bBlocked )
             ++_blockedCount;
         if ( bBlocked || bAtOldest )
@@ -252,5 +347,7 @@ namespace sw
         _pendingRewind = Duration::zero();
         _recordedTime  = Duration::zero();
         _spentBudget   = Duration::zero();
+        _retiredTime   = Duration::zero();
+        _bDestroyRequested.store( false, std::memory_order_release );
     }
 } // namespace sw

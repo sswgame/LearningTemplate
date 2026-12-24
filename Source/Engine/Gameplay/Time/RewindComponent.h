@@ -3,7 +3,8 @@
  * @brief 이 오브젝트의 지난 상태를 기록해 두고, 시계 배속이 음수면 거슬러 읽는 컴포넌트입니다.
  * @details 브레이드 · 프린스 오브 페르시아의 되감기 자리입니다. 시뮬레이션을 거꾸로 계산하지 않고 기록을 되살립니다.
  *          기록하는 것은 이 컴포넌트를 붙인 오브젝트의 루트 트랜스폼과, 상태 코덱이 있는 컴포넌트(애니메이터 · 시퀀서 · 강체 …)의 상태입니다.
- *          붙이지 않은 것(플레이어 · 아이템 · 보상)은 되감기지 않고, 그동안 생기거나 없어진 오브젝트도 되돌리지 않습니다.
+ *          붙이지 않은 것(플레이어 · 아이템 · 보상)은 되감기지 않습니다. 생성 · 파괴는 데이터로 켠 오브젝트만 되돌립니다: `_bUndoDestroy` 는 `GameObject::destroy`
+ *          를 받아 기록 길이만큼 꺼 둔 채 남기고, `_bUndoSpawn` 은 태어난 때보다 앞으로 되감으면 지웁니다.
  *          파티클은 앞 단계를 다시 만들어 거슬러 가고(`VFXEmitterClock::rewind`) 소리는 거꾸로 재생됩니다. 네트워크에서는 권한을 가진 쪽(서버)만 되감습니다.
  */
 #pragma once
@@ -13,6 +14,7 @@
 
 #include "Engine/Gameplay/Time/RewindHistory.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/IDestroyHandler.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -58,6 +60,16 @@ namespace sw
         void setBlockRule( RewindBlockRule rule ) { _blockRule = rule; }
         /** @brief 되감기 예산(객체 시계)을 정합니다. 0 이면 한도가 없습니다. */
         void setRewindBudget( Duration budget ) { _rewindBudget = budget; }
+        /** @brief 파괴 · 생성 되돌리기를 켭니다. */
+        void setUndoLifetime( bool bUndoDestroy, bool bUndoSpawn )
+        {
+            _bUndoDestroy = bUndoDestroy ? SW_TRUE : SW_FALSE;
+            _bUndoSpawn   = bUndoSpawn ? SW_TRUE : SW_FALSE;
+        }
+        /** @brief 파괴를 받아 꺼 둔 채 남아 있으면 true 입니다. */
+        bool isRetired() const { return _bRetired == SW_TRUE; }
+        /** @brief `_bUndoDestroy` 면 파괴를 맡습니다(다음 틱 뒤에 꺼 둔다). 병렬 틱에서 불려도 됩니다. */
+        [[nodiscard]] bool handleDestroy() const;
 
     private:
         /** @brief 이번 프레임 몫을 기록하거나 되감습니다(틱 뒤, 게임 스레드). */
@@ -69,6 +81,10 @@ namespace sw
         void clearHistory();
         /** @brief 막힘 규칙이 `Wait` 이고 @p frame 의 자리를 되감기지 않는 물체가 차지하고 있으면 true 입니다. */
         bool isBlocked( const vector<uint8>& frame ) const;
+        /** @brief 이 컴포넌트와 시계를 뺀 컴포넌트와 자식 오브젝트를 끕니다(파괴된 것처럼 보이게). */
+        void retire();
+        /** @brief `retire` 가 끈 것을 다시 켭니다. */
+        void revive();
 
     private:
         PROPERTY( Category = "Rewind", Min = 0, Tooltip = "Length of history kept (object clock)", Units = s )
@@ -82,6 +98,24 @@ namespace sw
         PROPERTY( Category = "Rewind", Min = 0, Tooltip = "Rewind time that can be spent, refilled by playing forward; 0 means unlimited", Units = s )
         Duration _rewindBudget{}; ///< 프린스 오브 페르시아의 모래 탱크
 
+        // shortcut: 꺼 둔 오브젝트는 이름 · 핸들로 여전히 찾힌다. 게임 규칙이 세는 대상에 켜면 `isRetired` 를 보게 한다.
+        PROPERTY( Category = "Rewind", Tooltip = "Destroying this object keeps it switched off for the history length so rewinding brings it back" )
+        uint8 _bUndoDestroy : 1;
+        PROPERTY( Category = "Rewind", Tooltip = "Rewinding past the moment this object appeared destroys it (objects spawned during play)" )
+        uint8 _bUndoSpawn : 1;
+        PROPERTY( RuntimeState, ReadOnly, Watch = "Rewind.Retired", Tooltip = "Destroyed but still rewindable" )
+        uint8 _bRetired : 1;
+
+        PROPERTY( Interface = IDestroyHandler )
+        DestroyHandlerPort<RewindComponent> _destroyPort{ *this };
+        PROPERTY( Transient )
+        mutable atomic<bool> _bDestroyRequested{ false }; ///< 병렬 틱의 `destroy` 가 세워 원자값이다
+        PROPERTY( Transient )
+        Duration _retiredTime{}; ///< 꺼 둔 뒤 앞으로 흐른 시간
+        PROPERTY( Transient )
+        vector<uint64> _listRetiredComponent{};
+        PROPERTY( Transient )
+        vector<uint64> _listRetiredChild{};
         PROPERTY( Transient )
         Duration _spentBudget{};
         PROPERTY( Transient )

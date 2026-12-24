@@ -131,4 +131,58 @@ SW_TEST_CASE( RewindComponentTest, BudgetLimitsHowFarItRewinds )
     SW_EXPECT_NEAR( 6.0f, pRoot->getLocalPosition()._x, 1.001f );
 }
 
+/** @brief [RewindComponentTest] 파괴는 꺼 둔 채 남아 되감으면 돌아오고, 기록 길이가 지나면 정말 지워집니다. */
+SW_TEST_CASE( RewindComponentTest, DestroyedObjectComesBackUntilHistoryExpires )
+{
+    GameObjectManager   manager;
+    GameObject*         pObject = manager.createGameObject( hashed_string( "Crate" ) );
+    SceneComponent*     pRoot   = pObject->addComponent<SceneComponent>();
+    TimeClockComponent* pClock  = pObject->addComponent<TimeClockComponent>();
+    RewindComponent*    pRewind = pObject->addComponent<RewindComponent>();
+    pRewind->setUndoLifetime( true, false );
+    const uint64 objectID = pObject->getObjectID();
+    manager.beginPlay();
+    manager.update( GameSeconds{ 0.1f } );
+
+    pObject->destroy();
+    manager.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_TRUE( pRewind->isRetired() );
+    SW_EXPECT_TRUE( pRoot->isActiveSelf() == false );
+
+    SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+    manager.update( GameSeconds{ 0.2f } );
+    SW_EXPECT_TRUE( pRewind->isRetired() == false );
+    SW_EXPECT_TRUE( pRoot->isActiveSelf() );
+
+    SW_EXPECT_TRUE( pClock->setTimeScale( 1.0f ) );
+    pObject->destroy();
+    for ( int32 index = 0; index < 13; ++index )
+    {
+        manager.update( GameSeconds{ 1.0f } ); // 기록 길이(10 초)를 넘긴다
+    }
+    SW_EXPECT_TRUE( manager.findGameObjectByID( objectID ) == nullptr );
+}
+
+/** @brief [RewindComponentTest] `_bUndoSpawn` 은 태어난 때보다 앞으로 되감으면 지웁니다. */
+SW_TEST_CASE( RewindComponentTest, RewindingPastSpawnRemovesTheObject )
+{
+    GameObjectManager manager;
+    manager.beginPlay();
+    GameObject* pObject = manager.createGameObject( hashed_string( "Bolt" ) );
+    pObject->addComponent<SceneComponent>();
+    TimeClockComponent* pClock = pObject->addComponent<TimeClockComponent>();
+    pObject->addComponent<RewindComponent>()->setUndoLifetime( false, true );
+    const uint64 objectID = pObject->getObjectID();
+    for ( int32 index = 0; index < 3; ++index )
+    {
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
+    for ( int32 index = 0; index < 8; ++index )
+    {
+        manager.update( GameSeconds{ 0.1f } );
+    }
+    SW_EXPECT_TRUE( manager.findGameObjectByID( objectID ) == nullptr );
+}
+
 SW_TEST_FILE_END()

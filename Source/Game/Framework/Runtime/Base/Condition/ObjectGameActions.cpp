@@ -85,7 +85,7 @@ namespace sw
                 GameObjectManager* pManager = nullptr;
                 if ( findTarget( context, pTarget, pManager ) == false )
                     return ActionResult::Failed;
-                pManager->destroyGameObject( pTarget );
+                pTarget->destroy(); // 게임플레이의 파괴라 되감기가 받을 수 있다
                 return ActionResult::Succeeded;
             }
 

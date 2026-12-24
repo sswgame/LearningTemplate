@@ -80,6 +80,7 @@ namespace sw
         _olderByteCount = 0;
         _length         = Duration::zero();
         _bHasNewest     = SW_FALSE;
+        _bDropped       = SW_FALSE;
     }
 
     void RewindHistory::trim()
@@ -94,6 +95,7 @@ namespace sw
             _olderByteCount -= oldest._middle.size() + sizeof( Older );
             _length -= oldest._gap;
             _listOlder.pop_front();
+            _bDropped = SW_TRUE;
         }
     }
 } // namespace sw
