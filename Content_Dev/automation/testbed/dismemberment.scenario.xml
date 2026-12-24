@@ -15,6 +15,13 @@
 	<AdvanceSimulation frames="2"/> <!-- 엉덩이 치명타로는 두 프레임 안에 잘리지 않는다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="SkeletalDismemberment.SeveredCount" target="Skeleton" equals="0"/>
 
+	<!-- 콘텐츠 규칙: 절단을 끄면 같은 치명타에도 팔이 붙어 있다 -->
+	<DevCommand line="exec Rules setRule content.dismemberment 0"/>
+	<DevCommand line="combat.fatalhit Skeleton upperarm.l"/>
+	<AdvanceSimulation frames="2"/> <!-- 일어나지 않음 — 시간이 내용 -->
+	<Expect watch="SkeletalDismemberment.SeveredCount" target="Skeleton" equals="0"/>
+	<DevCommand line="exec Rules setRule content.dismemberment 1"/>
+
 	<DevCommand line="combat.fatalhit Skeleton upperarm.l"/>
 	<WaitUntil watch="SkeletalDismemberment.SeveredCount" target="Skeleton" equals="1" timeoutFrames="5"/>
 	<Expect watch="Object.Exists" target="Skeleton_Arm_L" equals="1"/>

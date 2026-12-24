@@ -15,4 +15,38 @@
 		<bind source="Key" code="E"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
+	<!-- 엎드리기 · 좌우 기울여 보기(누른 채) · 1/3 인칭 · 투척 · 소모품 · 차 자리 · 핑 -->
+	<action name="BattleRoyale.Prone" layer="BattleRoyale" trigger="Pressed">
+		<bind source="Key" code="C"/>
+		<bind source="Gamepad" code="B"/>
+	</action>
+	<action name="BattleRoyale.LeanLeft" layer="BattleRoyale" trigger="Down">
+		<bind source="Key" code="Q"/>
+		<bind source="Gamepad" code="DPadLeft"/>
+	</action>
+	<action name="BattleRoyale.LeanRight" layer="BattleRoyale" trigger="Down">
+		<bind source="Key" code="R"/>
+		<bind source="Gamepad" code="DPadRight"/>
+	</action>
+	<action name="BattleRoyale.View" layer="BattleRoyale" trigger="Pressed">
+		<bind source="Key" code="V"/>
+		<bind source="Gamepad" code="DPadUp"/>
+	</action>
+	<action name="BattleRoyale.Throw" layer="BattleRoyale" trigger="Pressed">
+		<bind source="Key" code="G"/>
+		<bind source="Gamepad" code="LeftShoulder"/>
+	</action>
+	<action name="BattleRoyale.Item" layer="BattleRoyale" trigger="Pressed">
+		<bind source="Key" code="H"/>
+		<bind source="Gamepad" code="Y"/>
+	</action>
+	<action name="BattleRoyale.Seat" layer="BattleRoyale" trigger="Pressed">
+		<bind source="Key" code="X"/>
+		<bind source="Gamepad" code="X"/>
+	</action>
+	<action name="BattleRoyale.Ping" layer="BattleRoyale" trigger="Pressed">
+		<bind source="Key" code="Z"/>
+		<bind source="Gamepad" code="DPadDown"/>
+	</action>
 </InputMap>
+

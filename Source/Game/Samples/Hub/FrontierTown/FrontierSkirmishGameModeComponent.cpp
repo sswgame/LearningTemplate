@@ -23,7 +23,7 @@ namespace sw
      * @class FrontierSkirmishGameModeComponent
      * @brief RTS 한 판입니다. 앞에 붙은 도시 디렉터(`CityGameModeComponent`)가 연 공유 상태를 빌리고, 새 판이면 시작 광물 · 일꾼 · 해병을 놓습니다.
      * @details RTS 는 공유 땅을 빌린다(`RTSSimulation::claimLand`, 원점 (0, 0)) — 도시가 지은 칸은 막혀 짓지 못하고 경로가 돌아간다. 돈은 공유 지갑(플레이어 0)이다.
-     *          둘째 틱에 일꾼에게 `_barracksX`, `_barracksY` 에 병영 짓기를, 해병에게 두 지점(`_patrol*`) 사이 이동을 준다. 해병은 도착할 때마다 반대쪽으로 다시 간다.
+     *          둘째 틱에 일꾼에게 `_barracksX`, `_barracksY` 에 병영 짓기를, 해병에게 두 지점(`_patrol*`) 사이 순찰(`issuePatrol`)을 준다.
      *          이 디렉터는 입력과 시계를 만지지 않는다(도시 디렉터가 민다). 모습은 키트 클라이언트 뷰가 세운다.
      */
     REFLECT( Category = "Frontier", DisplayName = "Frontier Skirmish Game Mode", Tooltip = "Runs the RTS kit on the shared land and wallet" )
@@ -32,7 +32,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "FTSK", 1 };
+        static constexpr FormatDesc kStateFormat{ "FTSK", 7 };
 
         explicit FrontierSkirmishGameModeComponent( GameObject& owner );
         ~FrontierSkirmishGameModeComponent() override;
@@ -51,10 +51,8 @@ namespace sw
         [[nodiscard]] bool   openWorld( GameStateComponent& state, WalletComponent& wallet );
         const RTSSimulation& requireWorld() const;
         RTSSimulation&       requireWorld();
-        /** @brief 둘째 틱의 명령 — 병영 짓기와 첫 순찰 이동입니다. 거절되면 이유를 남긴다(데이터 오류). */
+        /** @brief 둘째 틱의 명령 — 병영 짓기와 순찰입니다. 거절되면 이유를 남긴다(데이터 오류). */
         void issueOpeningOrders();
-        /** @brief 해병이 멈췄으면 순찰의 다른 끝으로 보냅니다. */
-        void continuePatrol();
 
     private:
         PROPERTY( Category = "Units", DisplayName = "Worker", Tooltip = "RTS catalog id of the starting worker" )
@@ -84,16 +82,11 @@ namespace sw
         RTSUnitID _soldier{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _tickCount{ 0 };
-        PROPERTY( RuntimeState )
-        uint8                  _bPatrolToB : 1; ///< 해병이 지금 B 쪽으로 간다
-        [[maybe_unused]] uint8 _reserved   : 7;
     };
 
     FrontierSkirmishGameModeComponent::FrontierSkirmishGameModeComponent( GameObject& owner )
         : RTSGameModeComponent{ owner }
         , _world{}
-        , _bPatrolToB{ SW_TRUE }
-        , _reserved{ 0 }
     {
     }
 
@@ -166,43 +159,32 @@ namespace sw
             return false;
         }
         if ( pWallet->isFreshGame() )
-            pWallet->getWallet().add( findCatalog()->getRules()._mineralCurrency, getStartMinerals() );
+            pWallet->getWallet().add( findCatalog()->getRules()._listResource.front(), getStartMinerals() );
         if ( pState->isFreshGame() )
         {
             _worker  = _world->spawnUnit( _workerUnit.key(), 0, _workerStart );
             _soldier = _world->spawnUnit( _soldierUnit.key(), 0, _patrolA );
         }
-        _tickCount  = 0;
-        _bPatrolToB = SW_TRUE;
+        _tickCount = 0;
         return true;
     }
 
     void FrontierSkirmishGameModeComponent::issueOpeningOrders()
     {
+        // 순찰은 키트 명령이다 — 해병이 `_patrolA` 와 `_patrolB` 를 스스로 오간다.
         // 도시가 첫 틱에 땅을 칠한 뒤다 — 병영 자리가 도시 땅이면 RTS 가 거절한다(Occupied 계열). 그러면 씬 배치를 고친다.
         const RTSCommandResult buildResult = requireWorld().issueBuild( _worker, _barracksUnit.key(), int2{ _barracksX, _barracksY } );
         if ( buildResult != RTSCommandResult::Ok )
             SW_LOG_ERROR_ID( "FrontierSkirmish.WorkerCannotBuildCheck", "[Frontier] the worker cannot build '%#' at (%#, %#) (%#) - check the scene layout", _barracksUnit.c_str(), _barracksX, _barracksY, static_cast<int32>( buildResult ) );
-        const RTSCommandResult moveResult = requireWorld().issueMove( _soldier, _patrolB );
-        if ( moveResult != RTSCommandResult::Ok )
-            SW_LOG_ERROR_ID( "FrontierSkirmish.SoldierCannotStartPatrol", "[Frontier] the soldier cannot start its patrol (%#)", static_cast<int32>( moveResult ) );
-    }
-
-    void FrontierSkirmishGameModeComponent::continuePatrol()
-    {
-        const RTSUnit* pSoldier = requireWorld().findUnit( _soldier );
-        if ( pSoldier == nullptr || pSoldier->isIdle() == false )
-            return;
-        _bPatrolToB = _bPatrolToB == SW_TRUE ? SW_FALSE : SW_TRUE;
-        (void)requireWorld().issueMove( _soldier, _bPatrolToB == SW_TRUE ? _patrolB : _patrolA ); // 경로가 막혀 거절되면 다음 틱에 반대쪽으로 다시 해 본다
+        const RTSCommandResult patrolResult = requireWorld().issuePatrol( _soldier, _patrolB );
+        if ( patrolResult != RTSCommandResult::Ok )
+            SW_LOG_ERROR_ID( "FrontierSkirmish.SoldierCannotStartPatrol", "[Frontier] the soldier cannot start its patrol (%#)", static_cast<int32>( patrolResult ) );
     }
 
     void FrontierSkirmishGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         if ( ++_tickCount == 2 )
             issueOpeningOrders();
-        else if ( _tickCount > 2 )
-            continuePatrol();
         (void)requireWorld().update( frameTime, 1.0f ); // 배속 없는 시연 — 진행한 시간은 쓰지 않는다
     }
 } // namespace sw

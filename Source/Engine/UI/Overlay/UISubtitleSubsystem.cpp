@@ -136,6 +136,12 @@ namespace sw
         line._text     = string{ text };
         line._duration = durationSeconds > Duration::zero() ? durationSeconds : computeReadingSeconds( LocalizedText::resolveNow( text ) ); // 읽는 시간은 보이는 글의 길이다
         line._remaining.start( line._duration );
+        if ( _textFilter.isBound() )
+        {
+            string shown = LocalizedText::resolveNow( text );
+            if ( _textFilter( shown ) )
+                line._text = std::move( shown ); // 가린 글은 푼 글이라 언어를 바꿔도 그대로다
+        }
         line._id = _lineIDAllocator.allocate();
         _listQueued.push_back( std::move( line ) );
         return _listQueued.back()._id;

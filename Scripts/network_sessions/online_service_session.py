@@ -1,15 +1,18 @@
 """
-온라인 로컬 실행(ctest `Net.onlineService.run` · `Net.onlineService.people`) — 전용 서버와 게임 클라이언트를 여러 프로세스로 띄워 TLS 서비스 연결 · 공지(로그인 전) · 로그인 · 라이브 이벤트 · 우편함 호출 · 매칭 배정 · 순위표 제출과 조회를 끝까지 돌린다(온라인 조사 단계 1, K4).
+온라인 로컬 실행(ctest `Net.onlineService.run` · `Net.onlineService.people` · `Net.onlineService.lobby` · `Net.onlineService.appeal` · `Net.onlineService.room`) —전용 서버와 게임 클라이언트를 여러 프로세스로 띄워 TLS 서비스 연결 · 공지(로그인 전) · 로그인 · 라이브 이벤트 · 우편함 호출 · 매칭 배정 · 순위표 제출과 조회를 끝까지 돌린다(온라인 조사 단계 1, K4).
 
   py -3 -m Scripts online-service-session run                                   # 기본: Hub, 메모리 저장소
   py -3 -m Scripts online-service-session run --server-config <서버 설정 경로>   # 저장소 · 캐시 · 키트 · 제공자를 그 설정이 고른다(sqlite · postgres · resp 도 같은 길)
   py -3 -m Scripts online-service-session people                                 # 서버 하나 · 클라이언트 둘: 친구 신청 → 수락, 금화 거래 정산 → 모자란 거래는 잠글 때 거절
+  py -3 -m Scripts online-service-session lobby                                  # 서버 하나 · 클라이언트 셋: 로비 만들기 → 투표 추방 → 방장 추방 → 재입장 거절 · 사유 표시
+  py -3 -m Scripts online-service-session appeal                                 # 서버 하나 · 클라이언트 하나: 로그인 → 정지 → 재접속 거절 → 제재 조회 · 이의 신청 상한
+  py -3 -m Scripts online-service-session room                                   # 서버 하나 · 클라이언트 하나: 허브의 방 설정 초안 → 방 만들기 → 매치 서버가 설정을 적용
 
 설정은 코드가 만들지 않고 파일을 쓴다(`Config/Server/Online/<게임>.json` 과 옆 `.online.json`) — 포트만 빈 것으로 바꾼 사본을 출력 폴더에 쓴다. 저장 키트(`Game_Server_SQLStore` · `Game_Server_CacheStore`)는 Hub 매니페스트가 켠다(`_listModuleOverride`).
 `Config/Server/Online/Hub.external.json` 이 Postgres · RESP · 영수증 · 푸시를 모두 고른 견본이다 - 끝점과 환경 변수의 값은 운영자가 준다. 없으면 서버가 까닭을 남기고 기동하지 못한다.
 서버는 매치 서버다(`gv_firstMinigame` 이 매치 맵을 첫 씬으로 띄운다). 매칭은 허브에서 매치형 미니게임(`shooter3d_match`)으로 들어가 선다 - 혼자 서는 모드(`arena_solo`)라 줄을 서면 바로 이 서버
 (`_publicAddress` 로 디렉터리에 등록한 게임 서버)로 배정되고, 접속 티켓으로 그 게임 포트(암호화 UDP)에 붙은 뒤 매치에 들어간다. 나오면 서버가 순위표 `arena_kills` 에 점수를 내고, 클라이언트가 내는 점수는 거절된다.
-판정: 값은 클라이언트 시나리오(`net_pair/online_run` · `people_first` · `people_second`)가 감시 값으로 본다. 여기는 종료 코드, 서버가 점수를 내고 저장한 사건(로그 id), 허용 밖 Error · Warning 줄을 본다.
+판정: 값은 클라이언트 시나리오(`net_pair/online_run` · `people_first` · `people_second` · `lobby_owner` · `lobby_voter` · `lobby_target` · `appeal` · `online_room`)가 감시 값으로 본다. 여기는 종료 코드, 서버가 점수를 내고 저장한 사건(로그 id), 허용 밖 Error · Warning 줄을 본다.
 허용: 개발 티켓 키 경고(기본 설정은 주 키를 두지 않고 개발 키로 티켓을 만든다).
 """
 
@@ -34,27 +37,48 @@ from network_sessions.network_test_items import CtestItem
 _DEFAULT_CONFIG = "Config/Server/Online/Hub.json"
 _RUN_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/online_run.scenario.xml"
 _PEOPLE_SCENARIOS = (f"{PAIR_SCENARIO_FOLDER}/people_first.scenario.xml", f"{PAIR_SCENARIO_FOLDER}/people_second.scenario.xml")
+# 로비의 세 계정(방장 · 투표자 · 대상, 비밀번호는 `<계정>_pw_1`) — 실행기가 서버 설정 사본의 개발 계정 시드에만 더한다. 저장소 설정에는 넣지 않는다.
+_LOBBY_ACCOUNTS = ("hub_lobby1", "hub_lobby2", "hub_lobby3")
+_LOBBY_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/lobby_{role}.scenario.xml" for role in ("owner", "voter", "target"))
+_LOBBY_ENTERED_ID = "Hub.LobbyEntered"
+_APPEAL_ACCOUNT = "hub_appeal1"
+_APPEAL_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/appeal.scenario.xml"
+_ROOM_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/online_room.scenario.xml"
 _ALLOWED_IDS = frozenset({"LoginTicketKey.AccountKitNoTicketKeySecretEnvironment"}) | SERVER_ON_SHARED_HOST_LOG_IDS
 
 _RUN_ITEM = CtestItem(("online-service-session", "run"), 900, (_RUN_SCENARIO,))
 _PEOPLE_ITEM = CtestItem(("online-service-session", "people"), 900, _PEOPLE_SCENARIOS)
-CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM)
+_LOBBY_ITEM = CtestItem(("online-service-session", "lobby"), 900, _LOBBY_SCENARIOS)
+_APPEAL_ITEM = CtestItem(("online-service-session", "appeal"), 900, (_APPEAL_SCENARIO,))
+_ROOM_ITEM = CtestItem(("online-service-session", "room"), 900, (_ROOM_SCENARIO,))
+CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM)
 
 
-def write_server_config(out_dir: Path, server_config: Path) -> tuple[Path, int]:
-    """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 포트를 빈 것으로 바꾼다. (사본 경로, 서비스 포트)."""
+def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0) -> tuple[Path, int]:
+    """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. @p request_burst 가 0 이 아니면 사본의 로그인 전 요청 · 로그인 시도 버스트를 그 값으로 올린다. (사본 경로, 서비스 포트)."""
     config = require_config(server_config)
     config["_gamePort"] = free_port(socket.SOCK_DGRAM)
     config["_servicePort"] = free_port(socket.SOCK_STREAM)
+    if config.get("_adminServicePort", 0) > 0:
+        config["_adminServicePort"] = free_port(socket.SOCK_STREAM)
     copied = out_dir / server_config.name
     copied.write_text(json.dumps(config, indent=4), encoding="utf-8")
     online = server_config.with_suffix(".online.json")
-    (out_dir / online.name).write_bytes(online.read_bytes())
+    if extra_accounts:
+        kits = require_config(online)
+        kits["_mapKit"]["account"]["_listSeedTestAccount"].extend({"_loginName": name, "_password": f"{name}_pw_1"} for name in extra_accounts)
+        if request_burst:
+            kits["_requestBurstPerRemote"] = request_burst
+            kits["_mapKit"]["account"]["_login"]["_attemptBurst"] = request_burst
+        (out_dir / online.name).write_text(json.dumps(kits, indent=4), encoding="utf-8")
+    else:
+        (out_dir / online.name).write_bytes(online.read_bytes())
     return copied, config["_servicePort"]
 
 
-def _start_server(group: MultiProcessSession, server_exe: Path, server_config: str, *extra: str) -> tuple[ChildProcess, int] | None:
-    copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve())
+def _start_server(group: MultiProcessSession, server_exe: Path, server_config: str, *extra: str, extra_accounts: tuple[str, ...] = (),
+                  request_burst: int = 0) -> tuple[ChildProcess, int] | None:
+    copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve(), extra_accounts, request_burst)
     server = group.start("server", [server_exe, app_arguments.option("server-config", copied), *extra])
     if not server.wait_for_log("OnlineServerRuntime.OnlineServicesListeningPort", SESSION_EVENT_SECONDS):
         group.fail(f"the server never opened its service port (log: {server.log})")
@@ -116,14 +140,88 @@ def _run_people(argument: argparse.Namespace) -> int:
     return _finish(server, [first, second], problems, "friend request -> accept -> list, gold trade settled, short trade refused, no unexpected errors or warnings")
 
 
+def _run_lobby(argument: argparse.Namespace) -> int:
+    problems: list[str] = []
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/lobby", budget_seconds=_LOBBY_ITEM.session_seconds) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        started = _start_server(group, list_exe[0], argument.server_config, extra_accounts=_LOBBY_ACCOUNTS)
+        if started is None:
+            return int(ExitCode.FAILURE)
+        server, service_port = started
+        variables = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}
+        # 멤버 번호(방장 0, 투표자 1, 대상 2)는 들어온 차례다 — 앞 사람이 로비에 든 것을 보고 다음을 띄운다.
+        list_client: list[ChildProcess] = []
+        for index, scenario in enumerate(_LOBBY_SCENARIOS):
+            client = group.start_scenario(f"client{index + 1}", list_exe[1], scenario, variables, stdin=index == 0)
+            list_client.append(client)
+            if index + 1 < len(_LOBBY_SCENARIOS) and not client.wait_for_log(_LOBBY_ENTERED_ID, SESSION_SCENARIO_SECONDS):
+                problems.append(f"{client.name} never entered the lobby")
+                break
+        if not problems:
+            for client in list_client[1:]:
+                client.wait(SESSION_SCENARIO_SECONDS)
+            list_client[0].send_if_running("hub.online.lobby leave")  # 재입장 거절을 본 뒤에야 방장이 로비를 닫는다
+        list_client[0].wait(SESSION_SCENARIO_SECONDS)
+        server.stop()
+    return _finish(server, list_client, problems, "lobby create -> join -> vote kick -> owner kick -> rejoin refused with the reason shown, no unexpected errors or warnings")
+
+
+def _run_appeal(argument: argparse.Namespace) -> int:
+    problems: list[str] = []
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/appeal", budget_seconds=_APPEAL_ITEM.session_seconds) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        # 한 주소에서 로그인 · 재접속 · 조회 · 신청 넷을 몇 초에 보낸다. 운영 창(버스트의 절반)을 넘으므로 이 실행의 사본만 올린다.
+        started = _start_server(group, list_exe[0], argument.server_config, extra_accounts=(_APPEAL_ACCOUNT,), request_burst=40)
+        if started is None:
+            return int(ExitCode.FAILURE)
+        server, service_port = started
+        client = group.start_scenario("client", list_exe[1], _APPEAL_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}, stdin=True)
+        # 정지는 로그인한 뒤에 건다(그때는 시드 계정이 확실히 있다). 저장된 것을 보고 다시 접속시키면 자동 재접속이 거절된다.
+        if client.wait_for_log("Hub.OnlineLoggedIn", SESSION_SCENARIO_SECONDS):
+            server.send_if_running(f"hub.online.suspend {_APPEAL_ACCOUNT}")
+            if server.wait_for_log("Hub.OnlineSuspended", SESSION_EVENT_SECONDS):
+                client.send_if_running("online.connect")
+            else:
+                problems.append("the server did not store the suspension")
+        client.wait(SESSION_SCENARIO_SECONDS)
+        server.stop()
+    return _finish(server, [client], problems, "login -> suspended -> resume refused -> sanction read -> appeals up to the cap, no unexpected errors or warnings")
+
+
+def _run_room(argument: argparse.Namespace) -> int:
+    problems: list[str] = []
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/room", budget_seconds=_ROOM_ITEM.session_seconds) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", MATCH_MINIGAME))
+        if started is None:
+            return int(ExitCode.FAILURE)
+        server, service_port = started
+        client = group.start_scenario("client", list_exe[1], _ROOM_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"})
+        client.wait(SESSION_SCENARIO_SECONDS)
+        server.stop()
+    if server.count_log("Shooter.RoomRuleApplied") == 0:
+        problems.append("the match server did not apply the room settings of the lobby")
+    if server.count_log("Shooter.MatchScoreReported") != 0:
+        problems.append("the match server ranked the score of a room that changed the rules")
+    return _finish(server, [client], problems, "room draft -> lobby -> match server applies the room rules with no unexpected errors or warnings")
+
+
 class OnlineServiceSessionCommand(Command):
     name = "online-service-session"
-    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · people)"
+    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · people · lobby · appeal · room)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("mode", choices=("run", "people"), help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래")
+        parser.add_argument("mode", choices=("run", "people", "lobby", "appeal", "room"),
+                            help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래, lobby: 클라이언트 셋의 로비 추방, appeal: 정지 계정의 이의 신청, room: 방 설정으로 방을 만들어 매치 서버가 적용")
         parser.add_argument("--server-config", default=_DEFAULT_CONFIG, help="서버 설정(옆 .online.json 과 함께) — 저장소 · 키트 · 제공자를 고른다(people 은 시드 계정 둘이 있어야 한다)")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 Server · App 을 쓴다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        return _run_people(args) if args.mode == "people" else _run(args)
+        run_mode = {"run": _run, "people": _run_people, "lobby": _run_lobby, "appeal": _run_appeal, "room": _run_room}
+        return run_mode[args.mode](args)

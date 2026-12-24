@@ -82,6 +82,23 @@ SW_TEST_CASE( UserSettingsScalabilityTest, GameDefaultPresetMovesBundledDefaults
 }
 
 /**
+ * @brief [UserSettingsScalabilityTest] 커밋된 허브 스키마는 엔진 스키마 위에 얹히고 `<Override>` 로 화각 상한을 좁힌다
+ */
+SW_TEST_CASE( UserSettingsScalabilityTest, HubSchemaOverridesEngineFieldOfView )
+{
+    string engineText;
+    string hubText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/engine/settings/engine.settings.xml" ), engineText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Content/game/settings/hub/hub.settings.xml" ), hubText ).has_value() );
+    UserSettingsSchema schema;
+    SW_REQUIRE_TRUE( schema.loadFromDetachedText( engineText, "engine.settings.xml" ) );
+    SW_REQUIRE_TRUE( schema.loadFromDetachedText( hubText, "hub.settings.xml" ) );
+    const UserSettingDef* pFieldOfView = schema.findSetting( hashed_string( "gameplay.fieldOfView" ) );
+    SW_REQUIRE_NOT_NULL( pFieldOfView );
+    SW_EXPECT_EQUAL( 100.0, pFieldOfView->_maxValue );
+}
+
+/**
  * @brief [UserSettingsScalabilityTest] 이름은 한 벌이다 — 옵션 `graphics.renderQuality` 의 선택지 = 커밋된 단계 표의 단계 = 품질 프리셋 이름이고, 프리셋마다 같은 이름의 단계를 고른다
  * @details 두 벌이면(옵션 low · 단계 Low) 옵션이 넣은 이름을 단계 표가 찾지 못해 로드 오류가 된다. 옵션은 `gv_renderQuality` 에 선택지 이름 그대로 넣는다.
  */

@@ -90,6 +90,16 @@ namespace sw
         /** @brief 유예가 끝난 계정 @p accountID 를 찾은 답입니다. 어느 서버에도 돌아오지 않았으면 파티 · 로비에서 뺀다. 서비스가 내려가 취소되면 유예를 지금 끝낸다. */
         void handleGracePresenceResult( AccountID accountID, const AccountPresenceResult& result, PendingRequestEnd end );
         void onPartyFound( uint64 lookupTag, MatchmakingServiceResult result, const PartySnapshot& party );
+        /** @brief 매칭 제한 확인을 기다리는 로비 만들기 · 들어가기입니다. */
+        struct LobbyEntry
+        {
+            LobbySnapshot    _lobby{};      ///< 만들기의 요청이다
+            uint64           _lobbyID{ 0 }; ///< 들어가기의 대상이다. 0 이면 만들기다
+            AccountID        _accountID{ kInvalidAccountID };
+            UnixMilliseconds _now{};
+        };
+        void requestLobbyEntry( uint64 callID, LobbyEntry entry );
+        void onLobbyEntryBanRead( uint64 callID, MatchmakingServiceResult result );
         /** @brief 이 서버 계정 @p recipientID 가 받은 파티 스냅숏으로 파티 채널 멤버를 맞춥니다. 멤버가 비었으면 빠진 것이다. */
         void syncPartyChannel( AccountID recipientID, const PartySnapshot& party );
         /**
@@ -111,6 +121,7 @@ namespace sw
         PartyLobbyLogic*                           _pPartyLobby;
         MatchQueueLogic*                           _pQueue;
         MatchServerAgent*                          _pAgent;
+        unordered_map<uint64, LobbyEntry>          _mapCallToLobbyEntry;  ///< 호출 번호 → 제한 확인을 기다리는 로비 요청
         unordered_map<AccountID, UnixMilliseconds> _mapAccountToGraceEnd; ///< 떠났지만 파티와 로비에 남겨 둔 계정과 유예 끝 시각이다
         AccountPresenceTracker                     _presenceFinds;        ///< 유예가 끝나 접속 상태를 묻는 계정 · 다른 서버로의 중계(서버 여러 대일 때만 묶인다)
         IGroupChannelMembership*                   _pGroupChannels;

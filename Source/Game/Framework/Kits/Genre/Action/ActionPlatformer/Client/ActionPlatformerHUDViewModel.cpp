@@ -35,7 +35,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax128> line;
             if ( index < listChoice.size() )
                 line.appendFormat( "%#. %#", index + 1, listChoice[index].c_str() );
-            (void)setField( *arrField[index], line.view(), arrFieldName[index] );
+            (void)setField( *arrField[index], line.view(), hashed_string( arrFieldName[index] ) );
         }
     }
 } // namespace sw

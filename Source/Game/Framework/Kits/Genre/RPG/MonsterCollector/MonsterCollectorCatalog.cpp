@@ -200,7 +200,7 @@ namespace sw
         const bool bPropertiesRead = XMLFields::overlayProperties( node, rules, context );
         if ( GameDataXML::readChildrenInto( node, "Activity", context, rules._listActivity ) == false || bPropertiesRead == false )
             return false;
-        if ( rules.findActivity( kLevelUpActivity ) == nullptr )
+        if ( rules.findActivity( hashed_string( kLevelUpActivity ) ) == nullptr )
         {
             context.addError( "MonsterCollectorCatalog.FriendshipNeedsLevelUp", "<Friendship> needs <Activity id=\"levelUp\">" );
             return false;
@@ -263,7 +263,7 @@ namespace sw
             }
             case MonsterTraitEffect::EnterStatChange:
             {
-                bComplete = def._stages != 0 && def._stat != MonsterStat::HP;
+                bComplete = def._stages != 0 && def._changedStat != MonsterStat::HP;
                 break;
             }
             case MonsterTraitEffect::EndOfRoundHeal:
@@ -303,6 +303,16 @@ namespace sw
             Element::of<&MonsterSpeciesDef::_listEvolution>( "Evolve" ),
         };
         bValid = XMLElementReadResult::readChildren( def, node, context, kArrElement, XMLSourceText{} ).isClean() && bValid;
+        // 이 키트에는 가방이 없어 재료를 뺄 곳이 없다.
+        constexpr uint32 kSupported = EvolutionDef::kItem | EvolutionDef::kLevel | EvolutionDef::kFriendship | EvolutionDef::kTime | EvolutionDef::kPlace | EvolutionDef::kTrade;
+        for ( const EvolutionDef& evolution : def._listEvolution )
+        {
+            const utf8* const pUnsupported = evolution.findUnsupportedCondition( kSupported );
+            if ( pUnsupported == nullptr )
+                continue;
+            context.addError( "MonsterCollectorCatalog.EvolutionConditionUnsupported", "species '%#' cannot evolve by '%#' - monsters have no such condition", def._id.c_str(), pUnsupported );
+            bValid = false;
+        }
         if ( bValid == false )
             return false;
         // 레벨 순서가 흐트러져 있어도 "그 레벨까지 배운 마지막 네 개"가 맞게 나오도록 정렬한다. 같은 레벨은 적힌 순서를 지킨다.

@@ -36,6 +36,7 @@ namespace sw
                 {           BindingKind::AnyKey, { 0, 0 }},
                 {BindingKind::VirtualJoystick2D, { 0, 0 }},
                 {     BindingKind::MouseWheel1D, { 0, 0 }},
+                {    BindingKind::GamepadGyro2D, { 0, 0 }},
             } );
 
             static bool isSlotDown( const InputSubsystem& input, const InputSlot& slot )

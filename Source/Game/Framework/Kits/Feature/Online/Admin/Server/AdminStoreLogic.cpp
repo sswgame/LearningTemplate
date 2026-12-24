@@ -94,7 +94,7 @@ namespace sw
             static string formatSanction( const ServiceSanctionState& state )
             {
                 StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "mute=%# suspend=%# ban=%# reason=%#", state._arrUntil[ServiceSanctionKind::ChatMute].count(), state._arrUntil[ServiceSanctionKind::Suspend].count(), state._arrUntil[ServiceSanctionKind::Ban].count(),
+                text.appendFormat( "mute=%# suspend=%# ban=%# match=%# reason=%#", state._arrUntil[ServiceSanctionKind::ChatMute].count(), state._arrUntil[ServiceSanctionKind::Suspend].count(), state._arrUntil[ServiceSanctionKind::Ban].count(), state._arrUntil[ServiceSanctionKind::MatchBan].count(),
                                    state._reasonCode );
                 return text.toString();
             }
@@ -175,6 +175,13 @@ namespace sw
                 return AdminResult::Ok;
             }
 
+            /** @brief 제재 요청이 저장할 끝 시각입니다. 영구 정지(`Ban`)는 0 이 아니면 `kPermanent` 입니다. */
+            static UnixMilliseconds getStoredUntil( const AdminRequest& request )
+            {
+                const bool bBan = request._sanctionKind == ServiceSanctionKind::Ban && request._until != UnixMilliseconds{};
+                return bBan ? ServiceSanctionState::kPermanent : request._until;
+            }
+
             /**
              * @brief 제재를 붙입니다. 대상의 GM 등급이 @p instigatorRole 과 같거나 높으면 거절 감사 줄을 남기고 Forbidden 이다(관리자 위계 — Operator 가 Super 를, 같은 등급끼리 서로를 정지시키지 못한다).
              * @details 위계 판정은 `validateTargetRole` 하나가 한다(회수와 같은 규칙).
@@ -189,9 +196,14 @@ namespace sw
                 ServiceSanctionState state;
                 if ( ServiceSanction::readState( connection, request._accountID, state ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
-                inoutAudit._before                     = formatSanction( state );
-                const bool bBan                        = request._sanctionKind == ServiceSanctionKind::Ban && request._until != UnixMilliseconds{};
-                state._arrUntil[request._sanctionKind] = bBan ? ServiceSanctionState::kPermanent : request._until;
+                inoutAudit._before = formatSanction( state );
+                // 자기 상한보다 긴 제재는 풀거나 줄이지도 못한다(Operator 가 Super 의 장기 제재를 덮어쓰지 않는다)
+                if ( instigatorRole < AdminRole::Super && state._arrUntil[request._sanctionKind] > command._now + command._roleLimit.getMaxSanction( instigatorRole, request._sanctionKind ) )
+                    return rejectForRole( connection, command, "role-limit", outReply );
+                // 풀렸거나 끝난 종류를 새로 거는 것은 새 제재라 이의 신청 횟수를 다시 센다. 걸린 채 늘리거나 줄이면 같은 제재다.
+                if ( ServiceSanction::isActive( state, request._sanctionKind, command._now ) == false )
+                    state._arrAppealCount[request._sanctionKind] = 0;
+                state._arrUntil[request._sanctionKind] = getStoredUntil( request );
                 if ( request._reasonCode.empty() == false )
                     state._reasonCode = request._reasonCode;
                 ServiceSanction::stageWrite( inoutTransaction, request._accountID, state );
@@ -199,7 +211,8 @@ namespace sw
                 inoutAudit._after  = formatSanction( state );
                 outReply._sanction = state;
                 // 저장한 값으로 본다 - 영구 정지는 요청의 시각이 지났어도 영구로 남는다
-                const bool bLocksAccount  = request._sanctionKind != ServiceSanctionKind::ChatMute && ServiceSanction::isActive( state, request._sanctionKind, command._now );
+                const bool bLoginKind     = request._sanctionKind == ServiceSanctionKind::Suspend || request._sanctionKind == ServiceSanctionKind::Ban;
+                const bool bLocksAccount  = bLoginKind && ServiceSanction::isActive( state, request._sanctionKind, command._now );
                 outReply._bRevokeSessions = bLocksAccount ? SW_TRUE : SW_FALSE;
                 return AdminResult::Ok;
             }
@@ -274,13 +287,14 @@ namespace sw
                 return AdminResult::Ok;
             }
 
-            /** @brief @p role 이 거는 제재가 등급의 최대 길이 안이면 true 입니다. 풀기(지난 시각 · 0)는 늘 된다. */
+            /** @brief @p role 이 거는 제재가 등급의 최대 길이 안이면 true 입니다. 풀기(지난 시각 · 0)는 늘 된다. 저장할 값으로 본다(영구 정지는 요청 시각이 지났어도 영구다). */
             static bool isSanctionWithinLimit( const AdminCommand& command, AdminRole role )
             {
-                if ( role >= AdminRole::Super || command._request._until <= command._now )
+                const UnixMilliseconds until = getStoredUntil( command._request );
+                if ( role >= AdminRole::Super || until <= command._now )
                     return true;
-                const Duration maxLength = role == AdminRole::Support ? command._roleLimit._supportMaxSanction : command._roleLimit._operatorMaxSanction;
-                return command._request._until <= command._now + maxLength; // 상한이 없으면(0) 어떤 기한도 넘는다 — 설정이 빠진 조립은 기한 있는 제재를 걸지 못한다
+                const Duration maxLength = command._roleLimit.getMaxSanction( role, command._request._sanctionKind );
+                return until <= command._now + maxLength; // 상한이 없으면(0) 어떤 기한도 넘는다 — 설정이 빠진 조립은 기한 있는 제재를 걸지 못한다
             }
 
             /**
@@ -653,7 +667,7 @@ namespace sw
         uint64    version = 0;
         if ( readRole( connection, command._adminID, role, version ) != ServiceStoreResult::Ok )
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
-        const AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind );
+        const AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind, command._roleLimit._sanctionRole );
         if ( AdminProtocol::isRoleAllowed( role, required ) == false )
             return AdminStoreLogicInternal::rejectForRole( connection, command, "role", outReply );
         if ( AdminStoreLogicInternal::isWellFormed( command ) == false )

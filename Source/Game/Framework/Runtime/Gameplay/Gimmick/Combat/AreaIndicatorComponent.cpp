@@ -11,6 +11,7 @@
 #include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
@@ -128,6 +129,41 @@ namespace sw
     AreaShape AreaIndicatorComponent::makeShape() const
     {
         return AreaShape{ _shapeKind, _radius, _innerRadius, _halfAngle, _width };
+    }
+
+    void AreaIndicatorComponent::showPreview( GameObjectManager& manager, const AreaShape& shape )
+    {
+        const SceneComponent* pRoot = getOwner().getPrimarySceneComponent();
+        if ( _bActive == SW_TRUE || pRoot == nullptr )
+            return;
+        const float4x4 world      = pRoot->getWorldMatrix();
+        const float3   origin     = float3::transform( float3{}, world );
+        const float3   ahead      = float3::transform( float3{ 0.0f, 0.0f, 1.0f }, world );
+        const bool     bSameShape = shape._kind == _shapeKind && shape._radius == _radius && shape._innerRadius == _innerRadius && shape._width == _width;
+        const bool     bSamePlace = float3::getDistance( origin, _previewOrigin ) < MathUtil::kCoarseEpsilon && float3::getDistance( ahead, _previewAhead ) < MathUtil::kCoarseEpsilon;
+        const bool     bSameAngle = shape._halfAngle.radians() == _halfAngle.radians();
+        const bool     bSameLook  = bSameShape && bSameAngle;
+        const bool     bBuilt     = bSamePlace && _listPoint.empty() == false;
+        if ( bSameLook && bBuilt )
+            return;
+        _shapeKind     = shape._kind;
+        _radius        = shape._radius;
+        _innerRadius   = shape._innerRadius;
+        _halfAngle     = shape._halfAngle;
+        _width         = shape._width;
+        _previewOrigin = origin;
+        _previewAhead  = ahead;
+        _listPoint.clear();
+        computeGroundPoints( manager );
+        showLayer( manager, _baseObject, kRowCount, kBaseAlpha );
+    }
+
+    void AreaIndicatorComponent::hidePreview( GameObjectManager& manager )
+    {
+        if ( _bActive == SW_TRUE || _listPoint.empty() )
+            return;
+        _listPoint.clear();
+        showLayer( manager, _baseObject, 0, 0.0f );
     }
 
     void AreaIndicatorComponent::buildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex )

@@ -131,7 +131,7 @@ namespace sw
                 }
                 for ( const RTSCommand& command : _listDecoded )
                 {
-                    _arrAppliedCount[player] += match.getWorld().applyCommand( player, command ) > 0 ? 1 : 0;
+                    _arrAppliedCount[player] += match.applyCommand( player, command ) > 0 ? 1 : 0;
                 }
             }
             match.update( StepSeconds{ step }, 1.0f ); // 락스텝 한 걸음

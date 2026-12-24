@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  내보낸 사람이 거절된 뒤에 들어오는 다른 계정. 차단이 그 계정에만 걸리는 것을 본다(`session_voter1` · `session_voter2` 는 이 사람이 들어오면 나간다).
+-->
+<Scenario name="game.testbed.netpair.session_late" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login hub_kick4 hub_kick4_pw_1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
+	<Expect watch="Hub.RemovedCount" equals="0"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

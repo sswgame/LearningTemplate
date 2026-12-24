@@ -6,6 +6,16 @@
      배틀로얄 미니게임(*.battleroyale.xml)의 방어구 · 가방 수치는 <BattleRoyaleArmor> · <BattleRoyaleBackpack> 조각이다. -->
 
 <ItemCatalog>
+  <!-- 구역 생존 미니게임의 재료 · 장비. 전투 수치는 *.areasurvival.xml 의 Gear 다. -->
+  <Item id="salvage_scrap" name="Scrap Metal" category="Material" maxStack="50"/>
+  <Item id="salvage_cloth" name="Sail Cloth" category="Material" maxStack="50"/>
+  <Item id="salvage_wood" name="Driftwood" category="Material" maxStack="50"/>
+  <Item id="salvage_meat" name="Game Meat" category="Material" maxStack="50"/>
+  <Item id="salvage_blade" name="Salvage Blade" category="Weapon"/>
+  <Item id="salvage_spear" name="Salvage Spear" category="Weapon"/>
+  <Item id="salvage_bow" name="Salvage Bow" category="Weapon"/>
+  <Item id="salvage_vest" name="Padded Vest" category="Armor"/>
+  <Item id="salvage_stew" name="Harbor Stew" category="Food" maxStack="10"/>
   <!-- 벨모라 골짜기의 시작 무기. 휘두를 때마다 닳아(durability 40 번) 부서진다(AdventureWeaponWear). 부서진 채 다음 싸움에 들어서면 새로 받는다. -->
   <Item id="sword_iron" name="Iron Sword" category="Weapon" durability="40" tags="Metal"/>
   <Item id="helmet_knight" name="Knight Helmet" category="Armor" slot="Head" visual="helmet_knight" tags="Armor.Heavy,Set.Knight"><Stats armor="3"/><BattleRoyaleArmor slot="Helmet" tier="1" reduction="0.3" durability="60"/></Item>
@@ -34,10 +44,25 @@
   <Item id="helmet_knight_tinted" _base="helmet_knight" name="Knight Helmet (Tintable)" visual="helmet_knight_tinted"/>
   <!-- 겹치는 소모품 — 인벤토리 · 상점 시연(gamemaps/inventory_demo)의 겹치기 · 나누기 · 사용. 외형이 없다(장비가 아니다). -->
   <Item id="potion_health" name="Health Potion" description="Restores a little health." category="Consumable" maxStack="10" weight="0.5" value="20" useEffect="GE_Heal"/>
+  <!-- 연령 규칙이 걸린 물건(contentRule): 꺼진 기기는 사기 · 쓰기 · 끼기를 거절한다. 시연 inventory_rules. -->
+  <Item id="beer_can" name="Can of Beer" description="An alcoholic drink." category="Consumable" maxStack="10" weight="0.1" value="5" useEffect="GE_Heal" contentRule="content.alcoholTobacco"/>
+  <Item id="boots_revealing" _base="heels_high" name="Revealing Heels" contentRule="content.exposure"/>
   <!-- 탄 — 무기 표(*.weapons.xml)의 ammo 가 가리킨다(배틀로얄 미니게임의 바닥 · 보급 상자). 외형이 없다. -->
   <Item id="ammo_light" name="Light Ammo" category="Ammo" maxStack="60" weight="0.1"/>
   <Item id="ammo_shell" name="Shotgun Shells" category="Ammo" maxStack="30" weight="0.2"/>
   <Item id="ammo_rifle" name="Rifle Ammo" category="Ammo" maxStack="90" weight="0.1"/>
+  <!-- 배틀로얄의 투척물 · 부착물 · 소모품 — 쓰임은 data/battle_royale/island.battleroyale.xml 과 *.weapons.xml 의 같은 id 다. 외형이 없다. -->
+  <Item id="br_frag" name="Frag Grenade" category="Tool" maxStack="3" weight="0.5"/>
+  <Item id="br_smoke" name="Smoke Grenade" category="Tool" maxStack="3" weight="0.5"/>
+  <Item id="br_flash" name="Flash Grenade" category="Tool" maxStack="3" weight="0.5"/>
+  <Item id="br_molotov" name="Fire Bottle" category="Tool" maxStack="3" weight="0.7"/>
+  <Item id="br_suppressor" name="Suppressor" category="Tool" weight="0.3"/>
+  <Item id="br_scope" name="Rifle Scope" category="Tool" weight="0.4"/>
+  <Item id="br_extmag" name="Extended Magazine" category="Tool" weight="0.3"/>
+  <Item id="br_flare" name="Flare Gun" category="Tool" weight="1"/>
+  <Item id="br_energy" name="Energy Drink" category="Consumable" maxStack="5" weight="0.3"/>
+  <Item id="br_fuel" name="Fuel Can" category="Tool" maxStack="2" weight="3"/>
+
   <!-- 잠긴 문을 여는 도구(gameminigames/coop_scavenger 의 터미널). 외형이 없다. -->
   <Item id="lockpick" name="Lockpick" category="Tool" weight="0.2" value="10"/>
   <!-- 채집 · 낚시가 주는 재료(gamemaps/outdoors). 외형이 없다. -->
@@ -67,6 +92,7 @@
   <Item id="herbMix" name="Mixed Herbs" category="Consumable"><SurvivalHorrorItem kind="Heal" heal="60"/></Item>
   <Item id="ribbon" name="Ink Ribbon" category="Consumable"><SurvivalHorrorItem kind="SaveItem"/></Item>
   <Item id="bullet" name="Handgun Bullets" category="Ammo" maxStack="10"><SurvivalHorrorItem kind="Ammo"/></Item>
+  <Item id="hipPouch" name="Hip Pouch" category="Consumable"><SurvivalHorrorItem bagRows="1"/></Item>
   <!-- 서부 평원 미니게임(*.western.xml)의 말 먹이 · 음식 · 옷 · 사냥 무기. 쓰임은 <WesternFood> · <WesternClothing> · <WesternHuntWeapon> 조각이다. 외형이 없다. -->
   <Item id="oats" name="Oats" category="Food" maxStack="10"><WesternFood stamina="100" staminaCore="10"/></Item>
   <Item id="jerky" name="Jerky" category="Food" maxStack="10"><WesternFood healthCore="25" staminaCore="25" health="20"/></Item>
@@ -95,7 +121,13 @@
   <Item id="compass" name="Wayward Compass" category="Trinket"><MetroidvaniaTrinket cost="1" compass="true"/></Item>
   <!-- 파수꾼 장비(시연 maps/equipment_demo) — 낀 동안의 효과(wornEffects) · 어빌리티 칸(sockets) · 강화(enhance) · 분해(<Salvage>) · 귀속(bound).
        투구와 장화는 세트 Warden 이다(appearance.equipmentsets.xml). -->
-  <Item id="helm_warden" name="Warden Helm" category="Armor" slot="Head" visual="helmet_knight_gilded" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="3"/><Salvage item="iron_shard" count="1"/></Item>
+  <Item id="helm_warden" name="Warden Helm" category="Armor" slot="Head" visual="helmet_knight_gilded" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="3"/><Salvage item="iron_shard" count="1"/>
+    <!-- 진화 — 두 단계 강화한 투구는 조각 하나로 정예 투구(되돌릴 수 있다), 수호 보석을 쓰면 현자 투구(되돌릴 수 없다). -->
+    <Evolve to="helm_warden_elite" level="2" material="iron_shard" revertible="true"/>
+    <Evolve to="helm_warden_sage" item="gem_ward"/>
+  </Item>
+  <Item id="helm_warden_elite" name="Elite Warden Helm" category="Armor" slot="Head" visual="helmet_skeleton" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem" enhance="ForgeArmor"><Stats armor="6"/><Salvage item="iron_shard" count="2"/></Item>
+  <Item id="helm_warden_sage" name="Sage Warden Helm" category="Armor" slot="Head" visual="helmet_knight" tags="Armor.Heavy" wornEffects="GE_WardenVigor" sockets="Gem,Gem" enhance="ForgeArmor"><Stats armor="4"/><Salvage item="iron_shard" count="2"/></Item>
   <Item id="boots_warden" name="Warden Boots" category="Armor" slot="Feet" visual="boots_low" tags="Cloth" wornEffects="GE_WardenStride"><Stats armor="1"/></Item>
   <Item id="blade_rune" name="Runed Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" sockets="Gem,Gem" enhance="ForgeWeapon"><Stats attack="6"/><Salvage item="iron_shard" count="2"/></Item>
   <Item id="blade_master" name="Masterwork Blade" category="Weapon" slot="Weapon" visual="blade_skeleton" sockets="Gem,Gem" enhance="ForgeWeapon"><Stats attack="10"/><Salvage item="iron_shard" count="3"/></Item>
@@ -128,4 +160,21 @@
   <!-- 테이밍(*.taming.xml 의 food · tool)의 먹이와 도구. 외형이 없다. -->
   <Item id="taming_meat" name="Raw Meat" category="Food" maxStack="10" weight="0.5"/>
   <Item id="taming_rope" name="Taming Rope" category="Tool" weight="1"/>
+  <!-- 사실주의 중세 RPG(maps/medieval, MedievalDemoComponent). 겹 갑옷(ArmorLayer)의 피해 감소는 덮는 부위마다 곱한다. 외형이 없다. -->
+  <Item id="med_gambeson" name="Quilted Aketon" category="Armor" slot="Gambeson" tags="Cloth"><ArmorLayer parts="Torso,Arm" blunt="0.4" slash="0.2" pierce="0.1"/></Item>
+  <Item id="med_hauberk" name="Riveted Hauberk" category="Armor" slot="Mail" tags="Armor.Heavy"><ArmorLayer parts="Torso,Arm" blunt="0.1" slash="0.6" pierce="0.3"/></Item>
+  <Item id="med_breastplate" name="Smith's Breastplate" category="Armor" slot="Plate" tags="Armor.Heavy"><ArmorLayer parts="Torso" blunt="0.2" slash="0.5" pierce="0.5"/></Item>
+  <Item id="med_surcoat" name="Heraldic Surcoat" category="Armor" slot="Coat" tags="Cloth"><Stats presence="8"/></Item>
+  <Item id="med_sword" name="Arming Sword" category="Weapon" durability="40" tags="Metal"/>
+  <Item id="med_primer" name="Herbwife's Primer" category="Tool"><Readable level="1" text="Crush the marigold boil it in ale and stir" recipe="med_marigold_tonic"/></Item>
+  <Item id="med_mortar" name="Stone Mortar" category="Tool"><HandCraft actions="Grind,Boil,Stir" times="1,1,1" perfectWindow="0.1" goodWindow="0.6" goodRecipe="med_marigold_tonic" perfectRecipe="med_marigold_tonic"/></Item>
+  <Item id="med_anvil" name="Field Anvil" category="Tool"><HandCraft actions="Heat,Hammer,Hammer" times="1,1,1" perfectWindow="0.1" goodWindow="0.6" goodRecipe="med_forge_knife" perfectRecipe="med_forge_knife"/></Item>
+  <Item id="med_whetstone" name="Grinding Wheel" category="Tool"><HandCraft actions="Stroke,Stroke" times="1,1" perfectWindow="0.1" goodWindow="0.6" goodRestore="10" perfectRestore="20"/></Item>
+  <Item id="med_marigold" name="Marigold" category="Material" maxStack="10"/>
+  <Item id="med_ale" name="Small Ale" category="Material" maxStack="10"/>
+  <Item id="med_iron" name="Iron Bar" category="Material" maxStack="10"/>
+  <Item id="med_tonic" name="Marigold Tonic" category="Consumable" maxStack="10"/>
+  <Item id="med_knife" name="Forged Knife" category="Weapon"/>
+  <!-- 마시면 저장하는 술(저장 아이템) -->
+  <Item id="med_cordial" name="Wayfarer's Cordial" category="Consumable" maxStack="5"/>
 </ItemCatalog>

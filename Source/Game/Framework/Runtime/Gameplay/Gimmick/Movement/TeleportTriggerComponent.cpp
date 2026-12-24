@@ -11,6 +11,7 @@
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
@@ -52,6 +53,8 @@ namespace sw
         {
             if ( const SceneLinkComponent* const pLink = getOwner().getComponent<SceneLinkComponent>() )
                 updateLinkCrossing( context, *pLink );
+            else
+                updateButtonEntry( context );
         }
         if ( _listArrival.empty() )
             return;
@@ -103,6 +106,24 @@ namespace sw
             approach._previousPosition = origin.toAbsolute( position );
             ++index;
         }
+        deferCrossed( context );
+    }
+
+    void TeleportTriggerComponent::updateButtonEntry( TickContext& context )
+    {
+        const GameObjectManager& manager = context.getManager();
+        for ( const LinkApproach& approach : _listApproach )
+        {
+            const GameObject* const    pObject = manager.resolveGameObject( approach._object );
+            const PawnComponent* const pPawn   = pObject != nullptr ? pObject->getComponent<PawnComponent>() : nullptr;
+            if ( pPawn != nullptr && pPawn->wasButtonTriggered( pPawn->findButton( _enterButton ) ) )
+                _listCrossed.push_back( approach._object );
+        }
+        deferCrossed( context );
+    }
+
+    void TeleportTriggerComponent::deferCrossed( TickContext& context )
+    {
         if ( _listCrossed.empty() )
             return;
         // 옮기기는 남의 오브젝트에 쓰므로 틱 뒤다.
@@ -141,7 +162,8 @@ namespace sw
 
     void TeleportTriggerComponent::onBodyEntered( const GameObject& other )
     {
-        if ( getOwner().getComponent<SceneLinkComponent>() == nullptr )
+        const bool bLink = getOwner().getComponent<SceneLinkComponent>() != nullptr;
+        if ( bLink == false && _enterButton.empty() )
         {
             TriggerComponent::onBodyEntered( other );
             return;
@@ -207,7 +229,9 @@ namespace sw
             if ( PawnComponent* const pPawn = pTarget->getComponent<PawnComponent>() )
                 pPawn->requestControlRotation( yaw, pPawn->getIntent()._controlPitch );
         }
-        if ( TeleportTriggerComponent* const pPair = pDestination->getComponent<TeleportTriggerComponent>() )
+        // 버튼으로 드나드는 짝은 다시 누를 때만 옮기므로 도착한 것의 진입을 막아 둘 것이 없다.
+        TeleportTriggerComponent* const pPair = pDestination->getComponent<TeleportTriggerComponent>();
+        if ( pPair != nullptr && pPair->_enterButton.empty() )
             pPair->expectArrival( handle );
         return true;
     }

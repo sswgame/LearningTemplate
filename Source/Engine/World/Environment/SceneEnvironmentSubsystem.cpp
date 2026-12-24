@@ -14,6 +14,7 @@
 #include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Environment/Rain/RainOcclusionComponent.h"
 #include "Engine/World/Environment/Sky/SkyComponent.h"
+#include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Physics/Wind/WindComponent.h"
 
@@ -42,7 +43,10 @@ namespace sw
             _environment._w += deltaTime.count();
         float3 viewPosition{};
         if ( EnvironmentUtil::findViewPosition( _manager, viewPosition ) )
+        {
             _environment = float4{ viewPosition._x, viewPosition._y, viewPosition._z, _environment._w };
+            WaterBodyComponent::followView( _manager, viewPosition ); // 끝없는 바다의 LOD 격자가 시점 밑으로 따라온다
+        }
     }
 
     void SceneEnvironmentSubsystem::onSceneCleared()

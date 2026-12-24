@@ -77,6 +77,10 @@ SW_TEST_CASE( MatchMakerTest, OutOfRangeModeIsRefused )
     MatchModeDef instant = makeMode( 2, 1 );
     instant._maxWait     = Duration::zero();
     SW_EXPECT_FALSE( maker.initialize( instant ) );
+    SW_EXPECT_LOG( "MatchMaker.StartMinimumExceedsCapacity" );
+    MatchModeDef oversized         = makeMode( 2, 1 );
+    oversized._minStartMemberCount = 3; // 정원 2 를 넘는 시작 인원의 방은 시작하지 못한다
+    SW_EXPECT_FALSE( maker.initialize( oversized ) );
     SW_EXPECT_TRUE( maker.initialize( makeMode( 2, 1 ) ) );
 }
 

@@ -146,6 +146,13 @@ namespace sw
         owner.appendFormat( "MatchMaker mode '%#'", definition._modeID );
         if ( ConfigRangeUtil::acceptRanges( definition, owner.c_str() ) == false )
             return false;
+        // 정원보다 큰 시작 인원의 방은 영영 시작하지 못한다. 정원이 로비 하한보다 작은 혼자 모드는 로비가 없어 기본값을 둔다
+        const int32 capacity = MathUtil::max( definition._teamCount * definition._teamSize, PartyLobbyLimit::kMinLobbySize );
+        if ( definition._minStartMemberCount > capacity )
+        {
+            SW_LOG_ERROR_ID( "MatchMaker.StartMinimumExceedsCapacity", "%#: 시작 인원(minStartMemberCount) %# 이 정원 %# 보다 큽니다", owner.c_str(), definition._minStartMemberCount, capacity );
+            return false;
+        }
         _definition = definition;
         _listTicket.clear();
         _listBackfill.clear();

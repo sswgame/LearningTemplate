@@ -45,7 +45,12 @@
 
 	<!-- ⑤ 물속에서 숨이 줄고 나오면 찬다 -->
 	<Expect watch="Needs.LowestRatio" target="Diver" equals="1"/>
+	<!-- 콘텐츠 규칙: 생존 수치를 끄면 물속에서도 숨이 줄지 않는다 -->
+	<DevCommand line="exec Rules setRule survival.needs 0"/>
 	<DevCommand line="object.place Diver 240 0.5 8"/>
+	<AdvanceSimulation frames="180"/> <!-- 일어나지 않음 — 시간이 내용 -->
+	<Expect watch="Needs.LowestRatio" target="Diver" equals="1"/>
+	<DevCommand line="exec Rules setRule survival.needs 1"/>
 	<WaitUntil watch="Needs.LowestRatio" target="Diver" atMost="0.8" timeoutFrames="600"/>
 	<DevCommand line="object.place Diver 240 0.5 0"/>
 	<WaitUntil watch="Needs.LowestRatio" target="Diver" equals="1" timeoutFrames="600"/>

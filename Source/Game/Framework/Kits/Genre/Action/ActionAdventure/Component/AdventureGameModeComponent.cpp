@@ -171,7 +171,7 @@ namespace sw
     void AdventureGameModeComponent::movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions )
     {
         FacingDirectionInfo::turnByAxisX( _facing, move._x );
-        const float2 next = _playerPosition + move * ( _moveSpeed * _relicState.computeSpeedScale( _relicRules ) ) * deltaTime;
+        const float2 next = _playerPosition + move * ( _moveSpeed * _moveSpeedScale * _relicState.computeSpeedScale( _relicRules ) ) * deltaTime;
         if ( _relicState.isBlocked( _playerPosition, next ) )
             return; // 바위 · 얼음 기둥
         if ( _encounterRegion.empty() == false )

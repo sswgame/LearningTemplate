@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Match/BombMissionGameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/BombRoundState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
+#include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestBombRoundState )
 

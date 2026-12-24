@@ -63,6 +63,25 @@ namespace sw
         showReaction();
     }
 
+    float32 SocialResponseComponent::computeAppearanceScore( float32 dirt, float32 blood, float32 presence ) const
+    {
+        return presence - dirt * _dirtWeight - blood * _bloodWeight;
+    }
+
+    void SocialResponseComponent::respondToAppearance( float32 dirt, float32 blood, float32 presence )
+    {
+        const float32 score = computeAppearanceScore( dirt, blood, presence );
+        if ( score >= _welcomeScore )
+            respond( SocialVerb::Greet );
+        else if ( score <= _provokeScore )
+            respond( SocialVerb::Provoke );
+    }
+
+    bool SocialResponseComponent::tryPersuade( float32 speech, float32 appearanceScore ) const
+    {
+        return getMoodState() != SocialMood::Angry && speech + appearanceScore >= _persuadeDifficulty;
+    }
+
     int32 SocialResponseComponent::computeMood( int32 mood, SocialVerb verb, int32 change )
     {
         const bool bBadMood = mood < 0;

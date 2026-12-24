@@ -41,6 +41,7 @@
 						</_listDefault>
 					</QuickSlotComponent>
 					<GameMacroComponent _localID="7310146000000000004">
+						<_policy _stepAttribute="Mana" />
 						<_listDefault>
 							<GameMacro _name="combo" _mode="Sequence" _repeat="1">
 								<_listStep>
@@ -59,6 +60,26 @@
 					<MarkComponent _localID="7310146000000000007" _wheelDocument="guid:9cd6cc7b3ae8bac9e1883bca4ab91e9f" _wheelButton="Mark.Wheel" _pingButton="Mark.Ping">
 						<_rules _lifetime="3" _cooldown="0.2" _maxMarks="2" _toggleRadius="1.5" _reach="6" />
 					</MarkComponent>
+					<!-- 콘텐츠 규칙 · 연령 등급. 화면 줄은 선언 순서(0 매크로, 1 무게 제한, 2 혈흔) 뒤에 연령 확인(3) · PIN(4) · 보호자 상한(5) · 연장(6) 이다.
+					     지역 등급(GRAC 15)은 rating.contentrules.xml 이 정한다 — 혈흔은 "줄임"(1) 까지다. -->
+					<ContentRulesComponent _localID="7310146000000000008">
+						<_listRule>
+							<ContentRuleDef _id="macro.allowed" _name="Skill macros" _category="Rules" _minValue="0" _maxValue="1" _defaultValue="1" />
+							<ContentRuleDef _id="inventory.weightLimit" _name="Weight limit" _category="Rules" _minValue="0" _maxValue="1" _defaultValue="1" />
+							<ContentRuleDef _id="content.blood" _name="Blood" _category="Content" _minValue="0" _maxValue="2" _defaultValue="2">
+								<_listChoice>
+									<item>Off</item>
+									<item>Reduced</item>
+									<item>Full</item>
+								</_listChoice>
+								<_listAgeLimit>
+									<ContentAgeLimit _belowAge="18" _maxValue="1" />
+									<ContentAgeLimit _belowAge="12" _maxValue="0" />
+								</_listAgeLimit>
+							</ContentRuleDef>
+						</_listRule>
+					</ContentRulesComponent>
+					<ContentRulesScreenComponent _localID="7310146000000000009" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" />
 					<PawnComponent _localID="7310146000000000005" _moveAction="None" _lookAction="None" _upAction="None" _autoPossess="Player0">
 						<_listButton>
 							<item>QuickSlot.Wheel</item>
@@ -69,6 +90,19 @@
 							<item>QuickSlot.Page</item>
 						</_listAnalog>
 					</PawnComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 조준선(ViewCamera 앞)의 전투원 — 표식의 적 태그 대상. -->
+		<entity id="4" name="MarkTarget">
+			<GameObject _schemaVersion="0" _name="MarkTarget" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7310146000000000011" _localPosition="0,1.1,4" _localRotation="0,0,0" _bodyType="Static">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
+						</_listShape>
+					</RigidBodyComponent>
+					<AbilitySystemComponent _localID="7310146000000000012" _abilitySetID="InventoryWalker" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _bShowDamageNumbers="false" />
 				</_listComponent>
 			</GameObject>
 		</entity>

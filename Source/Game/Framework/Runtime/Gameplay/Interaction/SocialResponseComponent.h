@@ -60,6 +60,12 @@ namespace sw
 
         /** @brief 행동을 받아 기분을 바꾸고 반응을 보입니다. */
         void respond( SocialVerb verb );
+        /** @brief 차림새 점수입니다. 차림의 격(`presence` 능력치 합)에서 때 · 피(표면 상태 값)를 뺍니다. */
+        float32 computeAppearanceScore( float32 dirt, float32 blood, float32 presence ) const;
+        /** @brief 다가온 사람의 차림새에 반응합니다. 점수가 좋으면 인사를, 나쁘면 도발을 받은 것처럼 기분이 바뀝니다. */
+        void respondToAppearance( float32 dirt, float32 blood, float32 presence );
+        /** @brief 설득 한 번입니다. 말솜씨 @p speech 에 차림새 점수를 더해 난이도를 넘어야 하고, 화난 상대는 듣지 않습니다. 기분은 바뀌지 않습니다. */
+        bool tryPersuade( float32 speech, float32 appearanceScore ) const;
 
         float32    getReach() const { return _reach; }
         int32      getMood() const { return _mood; }
@@ -85,6 +91,16 @@ namespace sw
         int32 _calmChange{ 30 };
         PROPERTY( Category = "Social", DisplayName = "Provoke Change", Tooltip = "Mood change of being provoked" )
         int32 _provokeChange{ -40 };
+        PROPERTY( Category = "Social", DisplayName = "Dirt Weight", Min = 0.0, Tooltip = "Appearance score lost per unit of dirt on the approacher" )
+        float32 _dirtWeight{ 10.0f };
+        PROPERTY( Category = "Social", DisplayName = "Blood Weight", Min = 0.0, Tooltip = "Appearance score lost per unit of blood on the approacher" )
+        float32 _bloodWeight{ 20.0f };
+        PROPERTY( Category = "Social", DisplayName = "Welcome Score", Tooltip = "At or above this appearance score the person greets the approacher" )
+        float32 _welcomeScore{ 5.0f };
+        PROPERTY( Category = "Social", DisplayName = "Provoke Score", Tooltip = "At or below this appearance score the person takes offence" )
+        float32 _provokeScore{ -5.0f };
+        PROPERTY( Category = "Social", DisplayName = "Persuade Difficulty", Tooltip = "Speech plus appearance score needed to persuade this person" )
+        float32 _persuadeDifficulty{ 10.0f };
         PROPERTY( RuntimeState, Watch = "Social.Mood", Tooltip = "Mood (-100..100) of the SocialResponseComponent on target" )
         int32 _mood{ 0 };
     };

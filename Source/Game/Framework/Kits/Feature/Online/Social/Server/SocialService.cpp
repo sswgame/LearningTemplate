@@ -104,6 +104,13 @@ namespace sw
         submitGuild( call._callID, context, GuildOperation::Invite, guildRequest );
     }
 
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildInviteByName> call, const OnlineCallContext& context, const SocialTextRequest& request )
+    {
+        GuildRequest guildRequest;
+        guildRequest._text = request._text;
+        submitGuild( call._callID, context, GuildOperation::Invite, guildRequest );
+    }
+
     void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildAccept> call, const OnlineCallContext& context, const GuildIDRequest& request )
     {
         GuildRequest guildRequest;
@@ -222,6 +229,45 @@ namespace sw
         submitGuild( call._callID, context, GuildOperation::RevokeWithdrawal, guildRequest );
     }
 
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildBrowse> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    {
+        GuildRequest guildRequest;
+        submitGuild( call._callID, context, GuildOperation::Browse, guildRequest );
+    }
+
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildActivity> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    {
+        GuildRequest guildRequest;
+        submitGuild( call._callID, context, GuildOperation::ViewActivity, guildRequest );
+    }
+
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildCheckIn> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
+    {
+        GuildRequest guildRequest;
+        submitGuild( call._callID, context, GuildOperation::CheckIn, guildRequest );
+    }
+
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildDonate> call, const OnlineCallContext& context, const GuildDonateRequest& request )
+    {
+        GuildRequest guildRequest;
+        guildRequest._amount = request._amount;
+        submitGuild( call._callID, context, GuildOperation::Donate, guildRequest );
+    }
+
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildActivateBuff> call, const OnlineCallContext& context, const GuildNamedRequest& request )
+    {
+        GuildRequest guildRequest;
+        guildRequest._text = request._id;
+        submitGuild( call._callID, context, GuildOperation::ActivateBuff, guildRequest );
+    }
+
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildClaimBase> call, const OnlineCallContext& context, const GuildNamedRequest& request )
+    {
+        GuildRequest guildRequest;
+        guildRequest._text = request._id;
+        submitGuild( call._callID, context, GuildOperation::ClaimBase, guildRequest );
+    }
+
     void SocialService::submitGuild( uint64 callID, const OnlineCallContext& context, GuildOperation operation, GuildRequest& inoutRequest )
     {
         inoutRequest._accountID      = context._accountID;
@@ -291,6 +337,7 @@ namespace sw
     {
         reply._listStorage = std::move( completion._listStorage );
         reply._nextCursor  = std::move( completion._storageNextCursor );
+        reply._listGrant   = std::move( completion._listGrant );
         reply._result      = completion._result._result;
     }
 
@@ -298,6 +345,18 @@ namespace sw
     {
         reply._listApplication = std::move( completion._listApplication );
         reply._result          = completion._result._result;
+    }
+
+    void SocialService::fillReply( GuildActivityReply& reply, GuildCompletion& completion )
+    {
+        reply._activity = std::move( completion._activity );
+        reply._result   = completion._result._result;
+    }
+
+    void SocialService::fillReply( GuildBrowseReply& reply, GuildCompletion& completion )
+    {
+        reply._browse = std::move( completion._browse );
+        reply._result = completion._result._result;
     }
 
     void SocialService::onAccountJoined( OnlineServiceHost& /*host*/, AccountID accountID )

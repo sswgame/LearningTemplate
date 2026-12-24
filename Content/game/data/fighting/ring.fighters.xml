@@ -17,4 +17,16 @@
 		<Move id="low" command="3"/>
 		<Move id="clinch" command="4" breakButtons="4"/>
 	</Fighter>
+	<Fighter id="kickboxer" name="Kickboxer" health="110" walkSpeed="0.042" sidestep="u" sidestepDown="d,n" jump="u/f">
+		<Move id="straight" command="1"/>
+		<Move id="hook" command="2"/>
+		<Move id="low" command="3"/>
+		<Move id="clinch" command="4" breakButtons="4"/>
+	</Fighter>
+	<Fighter id="judoka" name="Judoka" health="150" walkSpeed="0.03" sidestep="u" sidestepDown="d,n" jump="u/f">
+		<Move id="straight" command="1"/>
+		<Move id="uppercut" command="2"/>
+		<Move id="low" command="3"/>
+		<Move id="clinch" command="4" breakButtons="4"/>
+	</Fighter>
 </FighterCatalog>

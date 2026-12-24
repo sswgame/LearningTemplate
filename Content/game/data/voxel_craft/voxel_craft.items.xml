@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 복셀 광산의 아이템. 블록 아이템의 id 는 voxel_craft.voxelblocks.xml 의 블록 id 와 같다(부수면 그 id 를 얻고, 들고 놓으면 그 블록이 된다).
+     도구는 Stats 의 tier(얻을 수 있는 블록 등급) · speed(캐는 속도 배수)를 읽고, 강화 표의 speed 는 그 단계가 더하는 속도다. -->
+<ItemCatalog>
+  <Item id="grass" name="Grass Block" category="Block" maxStack="64"/>
+  <Item id="dirt" name="Dirt" category="Block" maxStack="64"/>
+  <Item id="stone" name="Stone" category="Block" maxStack="64"/>
+  <Item id="sand" name="Sand" category="Block" maxStack="64"/>
+  <Item id="water" name="Water Bucket" category="Block" maxStack="64"/>
+  <Item id="bedrock" name="Bedrock" category="Block" maxStack="64"/>
+  <Item id="log" name="Oak Log" category="Block" maxStack="64"/>
+  <Item id="leaves" name="Leaves" category="Block" maxStack="64"/>
+  <Item id="planks" name="Planks" category="Block" maxStack="64"/>
+  <Item id="cobblestone" name="Cobblestone" category="Block" maxStack="64"/>
+  <Item id="brick" name="Bricks" category="Block" maxStack="64"/>
+  <Item id="snow" name="Snow" category="Block" maxStack="64"/>
+  <Item id="coal_ore" name="Coal Ore" category="Block" maxStack="64"/>
+  <Item id="iron_ore" name="Iron Ore" category="Block" maxStack="64"/>
+  <Item id="lava" name="Lava Bucket" category="Block" maxStack="64"/>
+  <Item id="torch" name="Torch" category="Block" maxStack="64"/>
+  <Item id="lever" name="Lever" category="Block" maxStack="64"/>
+  <Item id="signal_wire" name="Signal Wire" category="Block" maxStack="64"/>
+  <Item id="piston" name="Sticky Piston" category="Block" maxStack="64"/>
+  <Item id="sensor" name="Pressure Sensor" category="Block" maxStack="64"/>
+  <Item id="crafting_table" name="Crafting Table" category="Block" maxStack="64"/>
+  <Item id="furnace" name="Furnace" category="Block" maxStack="64"/>
+  <Item id="brewing_stand" name="Brewing Stand" category="Block" maxStack="64"/>
+  <Item id="enchant_table" name="Enchanting Table" category="Block" maxStack="64"/>
+  <Item id="bed" name="Bed" category="Block" maxStack="64"/>
+  <Item id="rail" name="Rail" category="Block" maxStack="64"/>
+  <Item id="wood_pickaxe" name="Wooden Pickaxe" category="Pickaxe" slot="Tool" durability="60" maxStack="1" enhance="voxel_tool"><Stats tier="1" attack="3" speed="2"/></Item>
+  <Item id="stone_pickaxe" name="Stone Pickaxe" category="Pickaxe" slot="Tool" durability="132" maxStack="1" enhance="voxel_tool"><Stats tier="2" attack="4" speed="4"/></Item>
+  <Item id="iron_pickaxe" name="Iron Pickaxe" category="Pickaxe" slot="Tool" durability="250" maxStack="1" enhance="voxel_tool"><Stats tier="3" attack="5" speed="6"/></Item>
+  <Item id="stick" name="Stick" category="Material" maxStack="64"/>
+  <Item id="coal" name="Coal" category="Material" maxStack="64"/>
+  <Item id="iron_ingot" name="Iron Ingot" category="Material" maxStack="64"/>
+  <Item id="apple" name="Apple" category="Food" maxStack="64"/>
+  <Item id="baked_apple" name="Baked Apple" category="Food" maxStack="64"/>
+  <Item id="healing_potion" name="Healing Potion" category="Food" maxStack="16"/>
+  <Item id="rail_cart" name="Rail Cart" category="Vehicle" maxStack="1"/>
+  <EnhanceTable id="voxel_tool">
+    <Level success="1"><Stats speed="2"/><Material item="iron_ingot" count="1"/></Level>
+    <Level success="1"><Stats speed="4"/><Material item="iron_ingot" count="2"/></Level>
+  </EnhanceTable>
+</ItemCatalog>

@@ -54,6 +54,69 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="6" name="EyeCamera">
+			<GameObject _schemaVersion="0" _name="EyeCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="50,1.2,50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="70" _nearZ="0.1" _farZ="400" _orthoHeight="10" _priority="-1" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="50" name="Vehicle0">
+			<GameObject _schemaVersion="0" _name="Vehicle0" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="34,0.6,44" _localRotation="0,0,0" _localScale="2,1.2,3.5" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="51" name="Vehicle1">
+			<GameObject _schemaVersion="0" _name="Vehicle1" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="62,0.6,62" _localRotation="0,0,0" _localScale="2,1.2,3.5" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="60" name="Hazard0">
+			<GameObject _schemaVersion="0" _name="Hazard0" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="61" name="Hazard1">
+			<GameObject _schemaVersion="0" _name="Hazard1" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="62" name="Hazard2">
+			<GameObject _schemaVersion="0" _name="Hazard2" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="63" name="Hazard3">
+			<GameObject _schemaVersion="0" _name="Hazard3" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="64" name="Hazard4">
+			<GameObject _schemaVersion="0" _name="Hazard4" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="65" name="Hazard5">
+			<GameObject _schemaVersion="0" _name="Hazard5" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="None" _meshID="Cylinder" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="20" name="Person0">
 			<GameObject _schemaVersion="0" _name="Person0" _bActive="true">
 				<_listComponent>
@@ -218,7 +281,11 @@
 		<entity id="10" name="BattleRoyaleGameMode">
 			<GameObject _schemaVersion="0" _name="BattleRoyaleGameMode" _bActive="true">
 				<_listComponent>
-					<NetBattleRoyaleGameModeComponent _localID="3374221220806048208" _squadCount="3" _squadSize="2" _seed="7" _playerSpeed="5" _botSpeed="4" _bodyRadius="0.35" _eyeHeight="1.2" _botRouteInterval="0.5" _startReserveAmmo="24" _playerHitChance="0.75" _botHitChance="0.3" _headChance="0.2" _limbChance="0.25" _pickupRadius="1.5" _reviveRange="1.5" _botRescueRange="20" _botLootRange="40" _lootDataPath="guid:cff2a95cb23b4e2d97cd246c4db605a1" _lootSpotKind="crate" _resultHold="3" _winReward="60" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
+					<NetBattleRoyaleGameModeComponent _localID="3374221220806048208" _squadCount="3" _squadSize="2" _seed="7" _playerSpeed="5" _botSpeed="4" _bodyRadius="0.35" _eyeHeight="1.2" _botRouteInterval="0.5" _startReserveAmmo="24" _playerHitChance="0.75" _botHitChance="0.3" _headChance="0.2" _limbChance="0.25" _pickupRadius="1.5" _reviveRange="1.5" _botRescueRange="20" _botLootRange="40" _lootDataPath="guid:cff2a95cb23b4e2d97cd246c4db605a1" _lootSpotKind="crate" _resultHold="3" _winReward="60" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost" _blastSound="GimmickExplosion" _farShotSound="WeaponRifleFire" _viewPolicy="Any" _deathcamTime="4">
+						<_listVehiclePosition>
+							<item>34,44</item>
+							<item>62,62</item>
+						</_listVehiclePosition>
 						<_arrEventSound>
 							<entry key="PlayerDowned">BattleRoyaleDowned</entry>
 							<entry key="PlayerKilled">BattleRoyaleKilled</entry>
@@ -248,7 +315,7 @@
 							<item>62,48</item>
 						</_listLootPosition>
 					</NetBattleRoyaleGameModeComponent>
-					<BattleRoyaleViewComponent _localID="3398962045018356957" _moveAction="Move" _fireAction="BattleRoyale.Fire" _useAction="BattleRoyale.Use" _zoneDisc="4" _nextZoneDisc="5" _personHeight="1.8" _personWidth="0.8" _itemPrefab="guid:289d5620c20d4c35a8627ce623aa2501" _itemPoolSize="24">
+					<BattleRoyaleViewComponent _localID="3398962045018356957" _moveAction="Move" _fireAction="BattleRoyale.Fire" _useAction="BattleRoyale.Use" _proneAction="BattleRoyale.Prone" _leanLeftAction="BattleRoyale.LeanLeft" _leanRightAction="BattleRoyale.LeanRight" _viewAction="BattleRoyale.View" _throwAction="BattleRoyale.Throw" _itemAction="BattleRoyale.Item" _seatAction="BattleRoyale.Seat" _pingAction="BattleRoyale.Ping" _eyeCamera="6" _zoneDisc="4" _nextZoneDisc="5" _personHeight="1.8" _personWidth="0.8" _itemPrefab="guid:289d5620c20d4c35a8627ce623aa2501" _itemPoolSize="24">
 						<_listPersonBody>
 							<item>20</item>
 							<item>21</item>
@@ -257,8 +324,23 @@
 							<item>24</item>
 							<item>25</item>
 						</_listPersonBody>
+						<_listVehicleBody>
+							<item>50</item>
+							<item>51</item>
+						</_listVehicleBody>
+						<_listHazardBody>
+							<item>60</item>
+							<item>61</item>
+							<item>62</item>
+							<item>63</item>
+							<item>64</item>
+							<item>65</item>
+						</_listHazardBody>
 					</BattleRoyaleViewComponent>
 					<HUDControllerComponent _localID="17122754535480611078" _documentPath="guid:6198e66065af4f138ad6d205e66cd744" />
+					<SceneComponent _localID="12574257654564749349" _localPosition="50,0,50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MinimapComponent _localID="6011223344556677001" _panelName="Minimap" _range="71" />
+					<MarkComponent _localID="6011223344556677002" />
 				</_listComponent>
 			</GameObject>
 		</entity>

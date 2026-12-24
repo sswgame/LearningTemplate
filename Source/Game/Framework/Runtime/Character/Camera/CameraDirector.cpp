@@ -58,6 +58,7 @@ namespace sw
         , _emptyState{}
         , _outputPose{}
         , _userSettings{}
+        , _oneTakeBlend{}
         , _pProbe{ nullptr }
         , _bHasPose{ SW_FALSE }
         , _bCutQueued{ SW_FALSE }
@@ -90,8 +91,13 @@ namespace sw
         layer._def    = def;
         layer._blend  = blend;
         layer._bFresh = SW_TRUE;
+        if ( blend.isCut() && _oneTakeBlend > Duration::zero() )
+        {
+            layer._blend._curve    = BlendCurve::SmoothStep;
+            layer._blend._duration = _oneTakeBlend;
+        }
         // 낸 포즈가 없으면(처음) 섞을 화면이 없다 — 컷과 같이 바로 붙는다. 컷은 스택을 비운다.
-        const bool bCut = _bHasPose == SW_FALSE || blend.isCut();
+        const bool bCut = _bHasPose == SW_FALSE || layer._blend.isCut();
         if ( bCut )
         {
             if ( _bHasPose == SW_TRUE )

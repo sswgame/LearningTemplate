@@ -7,5 +7,6 @@
 	<Flag name="cellstate.gateSeen" />
 	<Flag name="reported" />
 	<Flag name="showcase.flip" />
+	<Flag name="showcase.rule" />
 	<Flag name="visits" />
 </Flags>

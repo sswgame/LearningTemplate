@@ -8,12 +8,14 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/EvolutionDef.h"
 
 namespace sw
 {
@@ -36,25 +38,27 @@ namespace sw
         vector<hashed_string> _listSocketed{};     ///< 어빌리티 칸에 끼운 아이템 id(칸 번호 순서, 빈 칸은 빈 이름). 뒤의 빈 이름은 지운다(`setSocketed`)
         hashed_string         _itemID{};
         int32                 _count{ 0 };
+        EvolutionRecord       _evolution{};        ///< 진화를 되돌릴 앞 아이템 id. 뗀 채로는 겹치지 않는다
         int32                 _enhanceLevel{ 0 };  ///< 강화 단계(0 은 강화 전)
         float32               _durability{ 0.0f }; ///< 닳는 아이템에만 쓴다(겹치지 않음)
         float32               _damage{ 0.0f };     ///< 맞아서 입은 외형 피해(0..1). 내구도와 별개로 쌓으며, 외형 피해 단계는 둘 중 큰 쪽을 따른다
 
         bool isEmpty() const { return _count <= 0; }
         /** @brief 겹치면 잃게 되는 인스턴스 상태가 있으면 true 입니다. */
-        bool hasInstanceState() const { return _customization.isEmpty() == false || _listDetachedPart.empty() == false || _listSocketed.empty() == false || _enhanceLevel > 0 || _damage > 0.0f; }
+        bool hasInstanceState() const { return _customization.isEmpty() == false || _listDetachedPart.empty() == false || _listSocketed.empty() == false || _enhanceLevel > 0 || _damage > 0.0f || _evolution.canRevert(); }
         /** @brief id · 개수 · 개체 상태가 모두 같으면 true 입니다. 칸을 더하면 이것과 `copyInstanceState` 를 함께 고친다(바깥에서 칸을 나열하지 않는다). */
         bool isSameContent( const InventorySlot& other ) const
         {
             return _itemID == other._itemID && _count == other._count && _enhanceLevel == other._enhanceLevel && _durability == other._durability && _damage == other._damage &&
-                   _listDetachedPart == other._listDetachedPart && _listSocketed == other._listSocketed && _customization.isEquivalent( other._customization );
+                   _evolution._listPastForm == other._evolution._listPastForm && _listDetachedPart == other._listDetachedPart && _listSocketed == other._listSocketed && _customization.isEquivalent( other._customization );
         }
-        /** @brief id · 개수는 두고 개체 상태(내구도 · 피해 · 뗀 부품 · 끼운 것 · 강화 · 꾸미기)만 @p source 에서 옮깁니다. */
+        /** @brief id · 개수는 두고 개체 상태(내구도 · 피해 · 뗀 부품 · 끼운 것 · 강화 · 진화 기록 · 꾸미기)만 @p source 에서 옮깁니다. */
         void copyInstanceState( const InventorySlot& source )
         {
             _listDetachedPart = source._listDetachedPart;
             _listSocketed     = source._listSocketed;
             _enhanceLevel     = source._enhanceLevel;
+            _evolution        = source._evolution;
             _durability       = source._durability;
             _damage           = source._damage;
             _customization    = source._customization; // 슬롯이 지킨 값이라 판이 찍혀 있다
@@ -112,7 +116,7 @@ namespace sw
     class SW_GAME_API Inventory
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "INVT", 1 }; ///< 1: 슬롯에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
+        static constexpr FormatDesc kStateFormat{ "INVT", 2 }; ///< 2: 슬롯에 진화 기록. 옛 판은 읽지 않는다
 
         /**
          * @brief 빈 슬롯 @p slotCount 개의 가방을 만듭니다. 카탈로그는 빌리므로 가방보다 오래 살아야 한다 — 아이템 정의가 없는 판은 줄 없는 카탈로그를 준다(겹침 수 1).
@@ -157,6 +161,11 @@ namespace sw
          * @details 되돌릴 수 있는 거래(제작 대기열의 취소)는 이 조각을 `addStack` 으로 그대로 돌려준다 — id 로 다시 넣으면 닳은 장비가 새것이 된다(Lyra 는 아이템 인스턴스를 옮긴다).
          */
         [[nodiscard]] bool takeItem( const hashed_string& itemID, int32 count, vector<InventorySlot>& outListTaken );
+        /**
+         * @brief @p itemID 하나를 먼저 쓰고 @p action 을 부릅니다. @p action 이 false 면 돌려놓습니다. 아이템이 없으면 부르지 않습니다.
+         * @details 아이템을 써야 하는 저장(킹덤 컴의 구원의 슈납스, 잉크 리본): 저장 내용에 이미 빠진 상태가 실려야 하므로 먼저 쓴다.
+         */
+        [[nodiscard]] bool consumeForAction( const hashed_string& itemID, const Delegate<bool()>& action );
         /** @brief 슬롯에서 @p count 개까지 빼고 뺀 것을 반환합니다. */
         InventorySlot takeFromSlot( int32 slot, int32 count );
         /** @brief 슬롯을 옮깁니다. 같은 아이템이면 합치고(넘치면 남김), 다른 아이템이면 서로 바꿉니다. */
@@ -167,6 +176,8 @@ namespace sw
         void sortSlots();
         /** @brief 슬롯의 내구도를 깎습니다. 0 이 되어 부서졌으면 true 이고, 그 슬롯은 비워집니다. */
         bool reduceSlotDurability( int32 slot, float32 amount );
+        /** @brief 슬롯의 내구도를 아이템의 최대(`ItemDef::_maxDurability`)까지 채웁니다(숫돌 · 수리). 늘었으면 true 입니다. */
+        bool restoreSlotDurability( int32 slot, float32 amount );
         /** @brief 슬롯과 넘침 목록을 비웁니다. */
         void clear();
 
@@ -211,7 +222,7 @@ namespace sw
          */
         static void serializeSlot( StateIO& io, InventorySlot& inoutSlot );
         /** @brief `serializeSlot` 하나의 최소 바이트입니다 — 이름(4) + 개수 · 내구도 · 피해(12) + 꾸미기 판(4) + 꾸미기 수 · 부품 수(8) + 강화 단계(4) + 어빌리티 칸 수(4). 담은 개수를 읽을 때 남은 바이트로 거르는 데 쓴다. */
-        static constexpr uint32 kSlotStateMinBytes = 36;
+        static constexpr uint32 kSlotStateMinBytes = 40;
 
     private:
         /** @brief 사본 · 대입마다 새 토큰을 받는 정체성입니다(옮김은 토큰을 가져간다). */

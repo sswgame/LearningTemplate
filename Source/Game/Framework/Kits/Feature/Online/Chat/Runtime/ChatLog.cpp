@@ -2,8 +2,22 @@
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatLog.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
+
 namespace sw
 {
+    namespace
+    {
+        struct ChatLogInternal
+        {
+            static bool isChatAllowed()
+            {
+                static const hashed_string s_chatRule( "social.chat" );
+                return ContentRatingSubsystem::isAllowed( s_chatRule );
+            }
+        };
+    } // namespace
+
     ChatLog::ChatLog()
         : _listLine{}
         , _listPolled{}
@@ -40,8 +54,13 @@ namespace sw
         }
         _listPolled.clear();
         _pClient->acquireMessagePoller().moveAllTo( _consumerLease, _listPolled );
+        if ( ChatLogInternal::isChatAllowed() == false )
+            return; // 꺼내고 버린다 — 채팅이 막힌 기기는 받은 글도 보지 않는다
+        ContentRatingSubsystem* const pRating = ContentRatingSubsystem::find();
         for ( ChatMessage& message : _listPolled )
         {
+            if ( pRating != nullptr )
+                (void)pRating->maskProfanity( message._text );
             appendMessage( std::move( message ) ); // 본문(최대 512 바이트)을 복사하지 않고 줄 목록으로 옮긴다
         }
     }
@@ -52,6 +71,12 @@ namespace sw
         if ( text.empty() )
         {
             _lastResult = ChatServiceResult::fail( OnlineError::kInvalidRequest );
+            ++_revision;
+            return false;
+        }
+        if ( ChatLogInternal::isChatAllowed() == false )
+        {
+            _lastResult = ChatServiceResult::fail( OnlineError::kForbidden );
             ++_revision;
             return false;
         }

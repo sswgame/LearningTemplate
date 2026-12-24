@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaSoulRule.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
@@ -480,7 +481,8 @@ namespace sw
     void MetroidvaniaGameModeComponent::stepPlayerCombat( StepSeconds step )
     {
         MetroidvaniaRun& run = requireRun();
-        run._player.setDamageTakenScale( run._loadout.computeDamageTakenScale() ); // 넘겨 낀 부적의 대가(아니면 1)
+        // 넘겨 낀 부적의 대가(아니면 1) x 난이도
+        run._player.setDamageTakenScale( run._loadout.computeDamageTakenScale() * ContentRulesComponent::computeDifficultyScale( getOwner().getManager(), _listDifficultyScale ) );
         run._player.setGuarding( _command._bGuardHeld == SW_TRUE );
         if ( _command._bParryPressed == SW_TRUE )
             run._player.pressGuard();
@@ -883,11 +885,16 @@ namespace sw
             listen();
     }
 
-    void MetroidvaniaGameModeComponent::killPlayer()
+    bool MetroidvaniaGameModeComponent::killPlayer()
     {
+        const bool bInExplorePhase = isStarted() && _phase == MetroidvaniaPhase::Explore; // 콘솔 exec 는 판 밖에서도 부른다
+        if ( bInExplorePhase == false )
+            return false;
         // 죽음은 시체 · 되살아날 곳 · 물약 · 적 부활을 한 번에 정하고 체력을 되살린다(키트 계약) — 몸은 기다린 뒤 세운다.
-        MetroidvaniaRun& run = requireRun();
-        (void)run._deathRest.die( _area, _motor.getPosition(), run._player.getHealthMachine() );
+        MetroidvaniaRun&           run = requireRun();
+        static const hashed_string s_deathPenaltyRule( "death_penalty" );
+        const bool                 bDropCurrency = ContentRulesComponent::isRuleOn( getOwner().getManager(), s_deathPenaltyRule );
+        (void)run._deathRest.die( _area, _motor.getPosition(), run._player.getHealthMachine(), bDropCurrency );
         (void)populateEnemies( _listEnemy ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
         refillTool();
         _rush       = hashed_string{}; // 연속 도전은 죽으면 진다
@@ -897,6 +904,7 @@ namespace sw
         _respawnDelay.start( _respawnDelayDuration );
         _heavyCharge.clear();
         _bChargingHeavy = SW_FALSE; // 모으던 강공은 부활 뒤에 나가지 않는다
+        return true;
     }
 
     void MetroidvaniaGameModeComponent::respawnPlayer()
@@ -919,7 +927,7 @@ namespace sw
             run._player.getHealthMachine().kill();
         if ( run._player.getHealthMachine().isAlive() == false )
         {
-            killPlayer();
+            (void)killPlayer();
             return;
         }
         run._player.getHealthMachine().discardEvents();

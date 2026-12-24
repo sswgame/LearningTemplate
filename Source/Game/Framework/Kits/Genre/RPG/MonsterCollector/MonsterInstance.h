@@ -84,6 +84,8 @@ namespace sw
         int32 _statusTurns{ 0 }; ///< 수면의 남은 턴, 맹독의 n
         PROPERTY( RuntimeState )
         MonsterStatus _status{ MonsterStatus::None };
+        PROPERTY( RuntimeState )
+        EvolutionRecord _evolution{}; ///< 되돌리기 기록과 거절한 레벨
 
         int32 getMaxHP() const { return _arrStat[static_cast<size_t>( MonsterStat::HP )]; }
         int32 getStat( MonsterStat stat ) const { return _arrStat[static_cast<size_t>( stat )]; }
@@ -138,7 +140,7 @@ namespace sw
          * @param context 계기(아이템 · 교환 · 없으면 성장)와 시간대 · 장소. 레벨 · 친밀도는 개체의 값을 씁니다(`EvolutionDef`).
          */
         static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context );
-        /** @brief 종을 바꾸고 능력치를 다시 계산합니다(개체값, 노력치, 성격, 기술, 경험치는 그대로 둡니다). */
+        /** @brief 종을 바꾸고 능력치를 다시 계산하며 새 종이 지금 레벨에 배우는 기술을 배웁니다(개체값, 노력치, 성격, 경험치는 그대로 둡니다). shortcut: 슬롯이 차 있으면 그 기술은 버린다, 잊을 칸을 묻는 흐름(`submitReplaceMove`)을 진화에도 열 때 올린다 */
         [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID );
         /** @brief HP, PP, 상태이상을 모두 회복합니다(포켓몬 센터). */
         static void restore( MonsterInstance& inoutMonster );

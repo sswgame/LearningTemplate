@@ -30,6 +30,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
@@ -158,8 +159,12 @@ namespace sw
         static const hashed_string s_blood( "Blood" );
         static const hashed_string s_tear( "Tear" );
         CharacterSurfaceState&     surface = appearance.getSurfaceState();
-        const auto                 paint   = [this, &surface]( const CharacterAppearanceComponent::SurfaceSpot& spot, const hashed_string& channel )
-        { (void)surface.paintHit( spot._part, CharacterGeometryConstant::kNoGroup, channel, spot._uv, _hitPaintRadius, 1.0f ); };
+        const bool                 bBlood  = ContentRulesComponent::isBloodShown( getOwner().getManager() );
+        const auto                 paint   = [this, &surface, bBlood]( const CharacterAppearanceComponent::SurfaceSpot& spot, const hashed_string& channel )
+        {
+            if ( bBlood || channel != s_blood )
+                (void)surface.paintHit( spot._part, CharacterGeometryConstant::kNoGroup, channel, spot._uv, _hitPaintRadius, 1.0f );
+        };
         for ( const PendingHit& hit : _listPendingHit )
         {
             const float3  origin = hit._point - hit._direction * Internal::kHitPaintReach;

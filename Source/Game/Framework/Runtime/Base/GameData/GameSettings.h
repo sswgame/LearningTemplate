@@ -93,6 +93,14 @@ namespace sw
         PROPERTY( Units = s )
         Duration _onlineHubReconnect{ Duration::zero() }; ///< 허브 서버에 다시 붙기를 기다리는 최대 초(잃은 허브 · 매치에서 돌아오는 길). 넘으면 서버의 월드를 떠난다. 0 이면 다시 붙지 않는다
 
+        /** @brief 게임 서버 세션의 투표 추방 최소 표 수입니다(1 은 2 로 올린다 — `KickBallot::kMinVoteFloor`). 0 이면 세션 추방 · 차단을 쓰지 않는다 */
+        PROPERTY( Min = 0, Max = 32 )
+        int32 _minSessionKickVote{ 0 };
+
+        /** @brief 세션 하나가 드는 재입장 차단 계정의 상한입니다. 차면 오래된 것부터 지운다 */
+        PROPERTY( Min = 1, Max = 64 )
+        int32 _maxSessionKickBan{ 64 };
+
         PROPERTY()
         DataPath _onlineTrustFile; ///< 온라인 서버 인증서를 믿을 PEM 에셋(팩 안에서 읽는다 — `NetSecurity::createClientTLSContextFromAsset`). 비면 개발 구성만 개발 인증서를 못 박아 믿고 배포 구성은 연결 오류다
 

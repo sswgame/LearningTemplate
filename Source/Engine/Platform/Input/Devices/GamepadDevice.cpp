@@ -42,6 +42,7 @@ namespace sw
         , _rightStick{}
         , _leftTrigger{ 0.0f }
         , _rightTrigger{ 0.0f }
+        , _gyro{}
         , _previousLeftTrigger{ 0.0f }
         , _previousRightTrigger{ 0.0f }
         , _leftMotorSpeed{ 0.0f }
@@ -95,6 +96,7 @@ namespace sw
             _rightStick   = float2{};
             _leftTrigger  = 0.0f;
             _rightTrigger = 0.0f;
+            _gyro         = float3{};
         }
         if ( bWasConnected != bConnected && _onConnectionChanged.isBound() )
             _onConnectionChanged( _deviceIndex, bConnected );
@@ -157,6 +159,7 @@ namespace sw
         _rightStick._y        = 0.0f;
         _leftTrigger          = 0.0f;
         _rightTrigger         = 0.0f;
+        _gyro                 = float3{};
         _previousLeftTrigger  = 0.0f;
         _previousRightTrigger = 0.0f;
         _bSuppressEdgeOnce    = SW_TRUE;
@@ -274,7 +277,29 @@ namespace sw
                 _rightTrigger = value < _triggerDeadzone ? 0.0f : value;
                 break;
             }
+            case Axis::GyroPitch:
+            {
+                _gyro._x = value;
+                break;
+            }
+            case Axis::GyroYaw:
+            {
+                _gyro._y = value;
+                break;
+            }
+            case Axis::GyroRoll:
+            {
+                _gyro._z = value;
+                break;
+            }
         }
+    }
+
+    void GamepadDevice::setSensorGyro( const float3& sensorRate )
+    {
+        setAxis( Axis::GyroPitch, sensorRate._x );
+        setAxis( Axis::GyroYaw, -sensorRate._y );
+        setAxis( Axis::GyroRoll, sensorRate._z );
     }
 
     GamepadButton PlatformGamepadLayout::mapStandardButton( uint32 index )

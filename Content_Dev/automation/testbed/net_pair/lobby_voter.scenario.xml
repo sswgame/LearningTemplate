@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  로비 투표자 — `lobby_owner` 의 짝. 두 번째로 들어와 대상(번호 2)에게 표를 더해 통과시키고, 방장에게 내보내진 뒤 사유를 보고 다시 들어가려다 거절된다.
+-->
+<Scenario name="game.testbed.netpair.lobby_voter" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login hub_lobby2 hub_lobby2_pw_1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="hub.online.lobby join arena_squad"/>
+	<WaitUntil watch="Hub.LobbyMemberCount" equals="3" timeoutWall="90"/>
+	<DevCommand line="hub.online.lobby vote 2 Idle"/>
+	<WaitUntil watch="Hub.LobbyMemberCount" equals="0" timeoutWall="60"/>
+	<Expect watch="Hub.LobbyRemovedReason" is="Abuse"/>
+	<DevCommand line="hub.online.lobby join arena_squad"/>
+	<WaitUntil watch="Hub.LobbyResult" is="BannedFromLobby" timeoutWall="30"/>
+	<Expect watch="Hub.LobbyMemberCount" equals="0"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

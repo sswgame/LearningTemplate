@@ -223,7 +223,7 @@ namespace sw
         const int32            target          = curve.computeLevel( inoutMonster._exp );
         int32                  gained          = 0;
         const BondRules&       friendshipRules = catalog.getFriendshipRules();
-        const BondActivityDef* pLevelUp        = friendshipRules.findActivity( MonsterCollectorCatalog::kLevelUpActivity );
+        const BondActivityDef* pLevelUp        = friendshipRules.findActivity( hashed_string( MonsterCollectorCatalog::kLevelUpActivity ) );
         while ( inoutMonster._level < target )
         {
             ++inoutMonster._level;
@@ -293,6 +293,8 @@ namespace sw
             inoutMonster._nickname = pTo->_name;
         inoutMonster._speciesID = targetSpeciesID;
         computeStats( catalog, inoutMonster );
+        vector<MonsterGrowthEvent> listEvent; // 배운 알림은 쓰는 곳이 없다
+        learnLevelMoves( catalog, *pTo, inoutMonster, inoutMonster._level, listEvent );
         return true;
     }
 

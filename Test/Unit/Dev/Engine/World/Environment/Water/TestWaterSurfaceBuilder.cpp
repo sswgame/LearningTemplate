@@ -1,6 +1,7 @@
 #include "pch.h"
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 
+#include "Core/Container/map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -270,6 +271,46 @@ SW_TEST_CASE( WaterSurfaceCookTest, FallSideEdgesAreMarkedForBreakup )
     for ( const MeshVertex& vertex : flatSurface._listVertex )
     {
         SW_EXPECT_TRUE( vertex._arrColor[2] <= 1.0f );
+    }
+}
+
+/**
+ * @brief [WaterSurfaceCookTest] 바다 LOD 격자에는 틈(T 접합)이 없다 — 삼각형 하나만 쓰는 변은 바깥 테두리뿐이다
+ * @details 변이: 단 경계의 중점 잇기를 빼면 안쪽 단의 반 변에 한쪽만 쓰는 변이 생긴다. 위에서 본 감는 방향이 뒤집히면 넓이 부호 단언이 진다.
+ */
+SW_TEST_CASE( WaterSurfaceCookTest, OceanLevelsAreWatertight )
+{
+    GameObject         owner;
+    WaterBodyComponent ocean{ owner };
+    ocean.setShape( WaterBodyShape::Ocean );
+    ocean.setSize( float2{ 128.0f, 128.0f } ); // 반 폭 64 m = 2 단(안쪽 32 m 셀 1, 바깥 64 m 셀 2)
+    MeshAssetData surface{};
+    SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( ocean, float3{}, nullptr, surface ) );
+
+    map<uint64, uint32> mapEdgeUse;
+    for ( size_t index = 0; index + 2 < surface._listIndex.size(); index += 3 )
+    {
+        const uint32 arrCorner[3] = { surface._listIndex[index], surface._listIndex[index + 1], surface._listIndex[index + 2] };
+        const float32* pA         = surface._listVertex[arrCorner[0]]._arrPosition;
+        const float32* pB         = surface._listVertex[arrCorner[1]]._arrPosition;
+        const float32* pC         = surface._listVertex[arrCorner[2]]._arrPosition;
+        SW_EXPECT_TRUE( ( pB[2] - pA[2] ) * ( pC[0] - pA[0] ) - ( pB[0] - pA[0] ) * ( pC[2] - pA[2] ) > 0.0f ); // 위를 본다
+        for ( uint32 edge = 0; edge < 3; ++edge )
+        {
+            const uint32 from = arrCorner[edge];
+            const uint32 to   = arrCorner[( edge + 1 ) % 3];
+            mapEdgeUse[( static_cast<uint64>( MathUtil::min( from, to ) ) << 32 ) | MathUtil::max( from, to )] += 1;
+        }
+    }
+    for ( const auto& [key, useCount] : mapEdgeUse )
+    {
+        if ( useCount != 1 )
+            continue;
+        const float32* pFrom = surface._listVertex[static_cast<uint32>( key >> 32 )]._arrPosition;
+        const float32* pTo   = surface._listVertex[static_cast<uint32>( key )]._arrPosition;
+        const bool     bOuterX = MathUtil::abs( pFrom[0] - pTo[0] ) < 1.0e-3f && MathUtil::abs( MathUtil::abs( pFrom[0] ) - 64.0f ) < 1.0e-3f;
+        const bool     bOuterZ = MathUtil::abs( pFrom[2] - pTo[2] ) < 1.0e-3f && MathUtil::abs( MathUtil::abs( pFrom[2] ) - 64.0f ) < 1.0e-3f;
+        SW_EXPECT_TRUE( bOuterX || bOuterZ );
     }
 }
 

@@ -4,6 +4,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 
 namespace sw
 {
@@ -19,6 +20,13 @@ namespace sw
         if ( accountID == 0 || productID.empty() )
         {
             SW_LOG_WARNING_ID( "StorePurchaseFlow.CannotBegin", "A store purchase needs a signed-in account and a product - without the account token the store takes the money and the server refuses the grant" );
+            return false;
+        }
+        // 유료 결제는 나이를 확인한 기기만(14 세 이상). 클라이언트 쪽 막기다 — 서버 강제는 본인 인증을 붙일 때 계정에 둔다
+        static const hashed_string s_purchaseRule( "commerce.purchase" );
+        if ( ContentRatingSubsystem::isAllowed( s_purchaseRule ) == false )
+        {
+            SW_LOG_WARNING_ID( "StorePurchaseFlow.AgeRestricted", "연령 규칙이 유료 결제를 막았다" );
             return false;
         }
         StoreBillingRequest request;

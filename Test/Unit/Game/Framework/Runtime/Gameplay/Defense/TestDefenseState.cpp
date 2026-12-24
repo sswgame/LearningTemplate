@@ -167,4 +167,26 @@ SW_TEST_CASE( DefenseStateTest, TimedGuardWithoutStanceAndUnknownElement )
     SW_EXPECT_EQUAL( uint32{ 1 }, ValidationContextTestAccess::countWithLogID( context, "Defense.UnknownElement" ) );
 }
 
+/** @brief [DefenseStateTest] 방향 방어는 가드 방향이 다르면 패리 · 저스트 가드 · 가드가 모두 안 되고, 방향 없는 공격은 그대로 받는다 */
+SW_TEST_CASE( DefenseStateTest, DirectionalGuardNeedsTheSameSide )
+{
+    DefenseRules rules;
+    SW_REQUIRE_TRUE( loadDefense( rules, R"(<Defense directionalGuard="true" guardChip="0.25"><Parry><Window grade="Perfect" early="0.125" late="0"/></Parry></Defense>)" ) );
+    DefenseState defense;
+    defense.setStance( DefenseStance::Standing );
+    defense.setGuardDirection( AttackDirection::Left );
+
+    DefenseAttack attack = makeAttack( 4.0f );
+    attack._direction    = AttackDirection::Right;
+    defense.pressGuard( rules );
+    SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._kind == DefenseKind::Hit );
+
+    attack._direction = AttackDirection::Left;
+    defense.pressGuard( rules );
+    SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._kind == DefenseKind::Parried );
+    SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._kind == DefenseKind::Blocked );
+    attack._direction = AttackDirection::None;
+    SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._kind == DefenseKind::Blocked );
+}
+
 SW_TEST_FILE_END()

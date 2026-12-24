@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/Component/SurvivalHorrorGameModeComponent.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
@@ -14,6 +13,8 @@
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
+#include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -21,7 +22,7 @@ namespace sw
     {
         struct SurvivalHorrorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SHGM", 1 }; ///< 1: 가방 슬롯에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "SHGM", 2 }; ///< 2: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
         };
     } // namespace
 
@@ -158,12 +159,8 @@ namespace sw
         {
             case SurvivalHorrorSpotKind::Pickup:
             {
-                // 다 들어가야 줍는다. 일부만 넣고 자리를 쓰면 넘친 만큼이 사라진다(가방을 통째로 되돌리는 것은 `combineItems` 와 같다).
-                GridInventory&                bag = requireSession().getInventory();
-                ScopedRollback<GridInventory> rollback{ bag };
-                if ( bag.addItem( spot._item.key(), spot._count ) < spot._count )
+                if ( requireSession().pickUp( spot._item.key(), spot._count ) == false )
                     break;
-                rollback.commit();
                 _listUsedSpot[spotIndex] = SW_TRUE;
                 getSoundQueue().queueEvent( _pickupSound );
                 break;
@@ -194,7 +191,12 @@ namespace sw
             }
             case SurvivalHorrorSpotKind::SavePoint:
             {
-                (void)requireSession().trySave(); // 되면 Saved 이벤트가 온다
+                // 저장이 막힌 때에는 저장 아이템을 쓰지 않는다
+                SaveGameSubsystem* const pSave = game::findSubsystem<SaveGameSubsystem>();
+                if ( pSave == nullptr || pSave->isSaveBlocked() )
+                    break;
+                if ( requireSession().trySave() == SurvivalHorrorSaveResult::Ok && pSave->save() == false )
+                    SW_LOG_ERROR_ID( "SurvivalHorror.SaveFailed", "[SurvivalHorror] the save item was used but the save slot was not written" );
                 break;
             }
             case SurvivalHorrorSpotKind::ItemBox:

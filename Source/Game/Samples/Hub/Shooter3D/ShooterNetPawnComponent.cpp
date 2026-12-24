@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Base/Module/IServerKitLocator.h"
@@ -24,6 +25,8 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/ILeaderboardScoreSink.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/IMatchBackfillSink.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -58,6 +61,34 @@ namespace sw
             {
                 const optional<ShooterServerKits> kits = ShooterServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
                 return kits.has_value() ? kits->find<IMatchBackfillSink>() : nullptr;
+            }
+
+            /**
+             * @brief 빈 아레나에 첫 사람 @p accountID 가 앉을 때 그 경기의 방 설정을 콘텐츠 규칙에 적용합니다. 설정 없는 경기면 앞 경기의 값을 선언 기본값으로 되돌립니다.
+             * @details 값은 매치 서버가 검사해 명단 기록에 실은 것이다(클라이언트가 게임 서버에 보낸 값이 아니다). 명단에 없는 접속(개발 접속)은 아무것도 바꾸지 않는다.
+             * @return 지금 규칙이 방 설정으로 바뀐 것이면 true 입니다. 아무것도 바꾸지 않았으면 @p bCustomRoom 그대로입니다.
+             */
+            static bool applyRoomRules( GameObjectManager& manager, uint64 accountID, bool bCustomRoom )
+            {
+                const IMatchBackfillSink* const pBackfill = findBackfillSink();
+                if ( pBackfill == nullptr )
+                    return bCustomRoom;
+                const optional<vector<LobbySetting>> listSetting = pBackfill->findSeatSettings( static_cast<AccountID>( accountID ) );
+                if ( listSetting.has_value() == false )
+                    return bCustomRoom;
+                for ( ContentRulesComponent* const pRules : manager.getComponentRegistry().getAll<ContentRulesComponent>() )
+                {
+                    pRules->resetRules();
+                    for ( const LobbySetting& setting : listSetting.value() )
+                    {
+                        int32 value = 0;
+                        if ( StringUtil::parseInt( setting._value, value ) && pRules->setRule( hashed_string( setting._key ), value ) )
+                            SW_LOG_INFO_ID( "Shooter.RoomRuleApplied", "[Shooter] room rule applied: %# = %#", setting._key.c_str(), value );
+                        else
+                            SW_LOG_WARNING_ID( "Shooter.RoomRuleRejected", "[Shooter] the arena does not declare room rule '%#' = '%#'", setting._key.c_str(), setting._value.c_str() );
+                    }
+                }
+                return listSetting.value().empty() == false;
             }
 
             /**
@@ -149,7 +180,9 @@ namespace sw
         , _floorTickOffset{}
         , _pendingStepCount{ 0 }
         , _bSeatsReported{ SW_FALSE }
+        , _bCustomRoom{ SW_FALSE }
         , _reserved{ 0 }
+        , _sessionKick{}
     {
     }
 
@@ -225,6 +258,7 @@ namespace sw
     {
         const bool bServer = _session.isServer();
         _session.stop();
+        _sessionKick.close();
         GameObjectManager* const pManager = findMutableManager(); // 아래에서 원격 폰을 지우므로 어차피 쓰기 매니저가 필요하다
         if ( bServer && pManager != nullptr )
             MeleeSweepHistory::release( *pManager );
@@ -298,6 +332,7 @@ namespace sw
         {
             _bSeatsReported = SW_TRUE;
             reportSeatCapacity();
+            openSessionKick( *pLink->_pPeers, *pLink->_pRouter );
         }
         // 월드의 서버 시계가 지난 이 컴포넌트의 틱을 차례로 돈다 — 번호를 따로 세지 않는다(시계가 한 프레임에 흐르는 상한을 갖는다).
         const uint32 presentTick = pLink->_pRouter->getWorldClock().getWholeTick( _stride );
@@ -316,7 +351,7 @@ namespace sw
     void ShooterNetPawnComponent::stepServer( GameObjectManager& manager, INetPeers& peers, const ShooterGameModeComponent& gameMode )
     {
         _session.getServer().beginTick( _tick ); // 입력을 꺼내기 전에 — 보던 틱은 서버의 지금 틱으로 자른다
-        assignSeats( peers );
+        assignSeats( manager, peers );
         for ( ServerPawn& pawn : _listServerPawn )
         {
             stepServerPawn( manager, pawn, gameMode );
@@ -330,7 +365,7 @@ namespace sw
         _session.getServer().sendSnapshots();
     }
 
-    void ShooterNetPawnComponent::assignSeats( INetPeers& peers )
+    void ShooterNetPawnComponent::assignSeats( GameObjectManager& manager, INetPeers& peers )
     {
         bool bFreeSeat = false;
         for ( ServerPawn& pawn : _listServerPawn )
@@ -342,6 +377,7 @@ namespace sw
             {
                 // 나감 처리(점수 · 빈 자리)는 이 프레임의 걸음 뒤다 — 끊긴 연결의 주체는 이미 0 이라 앉을 때 적어 둔 계정을 쓴다
                 _session.getInterest().removeObserver( pawn._connectionID );
+                _sessionKick.leave( pawn._connectionID );
                 pawn._leftAccountID = pawn._accountID;
                 pawn._accountID     = 0;
                 pawn._connectionID  = constant::invalid_index::kInt32;
@@ -358,18 +394,33 @@ namespace sw
         // 주체는 접속 티켓이 정한 계정이며 클라이언트가 보낸 값이 아니다. 매칭이 배정한 서버에서는 주체 없는 연결(티켓 없이 들어온 것)에 몸을 맡기지 않는다 —
         // 세션 역할만 보면 티켓을 요구하지 않는 설정의 매치 서버가 아무 연결에나 배정받은 사람의 몸을 넘긴다. 매칭 없는 서버(개발 접속 · 한 프로세스 재생)는 붙은 차례다.
         const bool bAccountRequired = ShooterNetPawnComponentInternal::findBackfillSink() != nullptr;
+        bool       bArenaEmpty      = VectorUtil::findIf( _listServerPawn, []( const ServerPawn& pawn )
+                   { return pawn._connectionID >= 0; } ) == nullptr;
         _listConnectionScratch.clear();
         peers.collectInWorld( _listConnectionScratch ); // 씬을 읽는 중인 연결의 몸은 아직 세우지 않는다 — 조종할 사람이 없다
         for ( const int32 connectionID : _listConnectionScratch )
         {
             const uint64 accountID       = peers.getConnectionPrincipal( connectionID );
             const bool   bAccountMissing = bAccountRequired && accountID == 0;
-            if ( bAccountMissing || VectorUtil::findBy<&ServerPawn::_connectionID>( _listServerPawn, connectionID ) != nullptr )
+            const bool   bClosing        = peers.getConnectionState( connectionID ) != NetConnectionState::Connected; // 내보낸 연결이 사유를 비우는 중
+            const bool   bSeated         = VectorUtil::findBy<&ServerPawn::_connectionID>( _listServerPawn, connectionID ) != nullptr;
+            const bool   bRefused        = bAccountMissing || bClosing;
+            if ( bRefused || bSeated )
                 continue;
             ServerPawn* const pFree = VectorUtil::findIf( _listServerPawn, []( const ServerPawn& pawn )
             { return pawn.isFreeSeat(); } );
             if ( pFree == nullptr )
                 return;
+            if ( _sessionKick.accept( connectionID, static_cast<AccountID>( accountID ) ) == false )
+            {
+                // 내보낸 사람이 백필로 다시 배정됐다 — 받지 않고 그 자리를 다시 맡긴다(두면 자리가 시한까지 잡힌다)
+                ShooterNetPawnComponentInternal::reportPlayerLeft( accountID );
+                continue;
+            }
+            // 받은 사람만 방 규칙을 정한다 — 거절한 접속의 명단은 적용하지 않는다
+            if ( bArenaEmpty )
+                _bCustomRoom = ShooterNetPawnComponentInternal::applyRoomRules( manager, accountID, _bCustomRoom == SW_TRUE ) ? SW_TRUE : SW_FALSE;
+            bArenaEmpty                        = false;
             pFree->_connectionID               = connectionID;
             pFree->_accountID                  = accountID;
             pFree->_nextInputTick              = kInputTickUnknown;
@@ -887,7 +938,13 @@ namespace sw
         const optional<int64> score = pFlow->findMatchScore();
         if ( score.has_value() == false )
             return;
-        pawn._bScoreReported                      = SW_TRUE;
+        pawn._bScoreReported = SW_TRUE;
+        if ( _bCustomRoom == SW_TRUE )
+        {
+            // 방장이 고른 설정(난이도)은 점수를 쉽게 만들 수 있다 — 사용자 설정 방은 순위에 들지 않는다.
+            SW_LOG_INFO_ID( "Shooter.MatchScoreUnranked", "[Shooter] match score of account %# is not ranked - the room changed the rules", accountID );
+            return;
+        }
         const optional<ShooterServerKits> kits    = ShooterServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
         ILeaderboardScoreSink* const      pSender = kits.has_value() ? kits->find<ILeaderboardScoreSink>() : nullptr;
         if ( pSender == nullptr )
@@ -922,6 +979,20 @@ namespace sw
         IMatchBackfillSink* const pSender = ShooterNetPawnComponentInternal::findBackfillSink();
         if ( pSender != nullptr )
             pSender->setSeatCapacity( static_cast<int32>( _listServerPawn.size() ) ); // 관전 · 공동 조종이 없다 — 자리 수가 정원이다
+    }
+
+    void ShooterNetPawnComponent::openSessionKick( INetPeers& peers, NetMessageRouter& router )
+    {
+        const GameSettings* const pSettings = game::findSubsystem<GameSettings>();
+        if ( pSettings == nullptr || _sessionKick.open( peers, router, pSettings->_minSessionKickVote, pSettings->_maxSessionKickBan ) == false )
+            return;
+        _sessionKick.setOwnerCheck( SW_DELEGATE_METHOD( Delegate<bool( AccountID, AccountID )>, &ShooterNetPawnComponent::isSessionOwner, this ) );
+    }
+
+    bool ShooterNetPawnComponent::isSessionOwner( AccountID callerID, AccountID targetID ) const
+    {
+        const IMatchBackfillSink* const pSink = ShooterNetPawnComponentInternal::findBackfillSink();
+        return pSink != nullptr && pSink->isMatchOwner( callerID, targetID );
     }
 
     void ShooterNetPawnComponent::resolveClaims( GameObjectManager& manager, ServerPawn& pawn )

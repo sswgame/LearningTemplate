@@ -33,8 +33,23 @@ namespace sw
 
     bool PrefabViewBatch::show( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, const float3& scale, float32 yaw, const SRGBColor& tint )
     {
-        if ( _bRefused == SW_TRUE )
+        MeshComponent* const pMesh = placeNext( manager, prefab, position, scale, yaw );
+        if ( pMesh == nullptr )
             return false;
+        (void)_tintCache.apply( *pMesh, tint ); // 머티리얼이 아직 없으면 다음 프레임에 다시 건다(같은 색은 메시가 거른다)
+        return true;
+    }
+
+    GameObject* PrefabViewBatch::showBody( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, float32 yaw )
+    {
+        MeshComponent* const pMesh = placeNext( manager, prefab, position, float3{ 1.0f, 1.0f, 1.0f }, yaw );
+        return pMesh != nullptr ? &pMesh->getOwner() : nullptr;
+    }
+
+    MeshComponent* PrefabViewBatch::placeNext( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, const float3& scale, float32 yaw )
+    {
+        if ( _bRefused == SW_TRUE )
+            return nullptr;
         if ( _shownCount >= _listSlot.size() )
             _listSlot.emplace_back();
         Slot&          slot    = _listSlot[_shownCount];
@@ -50,7 +65,7 @@ namespace sw
                 if ( pObject != nullptr )
                     manager.destroyGameObject( pObject );
                 _bRefused = SW_TRUE;
-                return false;
+                return nullptr;
             }
             slot._object       = pObject->getHandle();
             slot._prefabOffset = pMesh->getLocalPosition();
@@ -62,16 +77,15 @@ namespace sw
             if ( pObject->isActiveSelf() )
                 pObject->setActive( false );
             ++_shownCount;
-            return false;
+            return nullptr;
         }
         if ( pObject->isActiveSelf() == false )
             pObject->setActive( true );
         pMesh->setLocalPosition( manager.getWorldOrigin().toLocal( position + slot._prefabOffset ) );
         pMesh->setLocalRotation( float3{ 0.0f, yaw, 0.0f } );
         pMesh->setLocalScale( float3{ slot._prefabScale._x * scale._x, slot._prefabScale._y * scale._y, slot._prefabScale._z * scale._z } );
-        (void)_tintCache.apply( *pMesh, tint ); // 머티리얼이 아직 없으면 다음 프레임에 다시 건다(같은 색은 메시가 거른다)
         ++_shownCount;
-        return true;
+        return pMesh;
     }
 
     void PrefabViewBatch::showStanding( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& foot, const float3& size, const SRGBColor& tint )

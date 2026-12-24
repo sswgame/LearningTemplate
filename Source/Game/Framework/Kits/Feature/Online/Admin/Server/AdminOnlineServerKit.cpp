@@ -25,9 +25,8 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 // GM 키트의 서버 조립 — GM 서비스를 만든다. 표시 이름 · 접속 여부와 세션 끊기는 계정 키트, 지급 상한은 경제 키트의 원장 정책(필수 의존), 제재 알림은 버스를 쓴다.
-// GM 포트는 플레이어 포트와 따로 사설망에 둔다 — 서버 설정 `_adminServicePort` · `_adminListenAddress` 를 주면 GM 서비스는 그 리슨의 연결만 받는다(`AdminService::getExposure`).
-// 0 이면 서비스 포트 하나가 GM 서비스도 받는다. 그때 격리하려면 GM 키트와 경제 키트만 적은 온라인 설정으로 서버를 하나 더 띄운다.
-// 설정은 `AdminKitConfig` 이다.
+// GM 포트는 플레이어 포트와 따로 사설망에 둔다 — GM 서비스는 서버 설정 `_adminServicePort` · `_adminListenAddress` 의 리슨으로 들어온 연결만 받는다(`AdminService::getExposure`).
+// 0 이면 GM 리슨이 없어 이 키트를 켠 서버가 기동을 멈춘다(`OnlineServiceHost` 의 노출 검사). 설정은 `AdminKitConfig` 이다.
 
 namespace sw
 {
@@ -55,6 +54,18 @@ namespace sw
         /** @brief Operator 가 걸 수 있는 채팅 금지 · 정지의 최대 일수입니다. 영구 정지와 그보다 긴 제재는 Super 의 일이다. */
         PROPERTY( Required, Min = 1, Max = 3650 )
         int32 _operatorMaxSanctionDays{ 0 };
+        /** @brief Operator 가 걸 수 있는 매칭 제한의 최대 시간입니다. 그보다 긴 제한은 Super 의 일이다. */
+        PROPERTY( Required, Min = 1, Max = 87600 )
+        int32 _operatorMaxMatchBanHours{ 0 };
+        /** @brief 제재 종류별로 걸거나 풀 수 있는 가장 낮은 등급입니다(Support 이상). */
+        PROPERTY( Required )
+        AdminRole _chatMuteRole{ AdminRole::None };
+        PROPERTY( Required )
+        AdminRole _suspendRole{ AdminRole::None };
+        PROPERTY( Required )
+        AdminRole _banRole{ AdminRole::None };
+        PROPERTY( Required )
+        AdminRole _matchBanRole{ AdminRole::None };
         /** @brief Operator 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양입니다(지급, GM 우편은 같은 자산의 첨부 합). 넘는 명령은 거절 감사 줄을 남긴다. */
         PROPERTY( Required, Min = 1, Max = 1000000000 )
         int64 _operatorMaxGrantAmount{ 0 };
@@ -96,6 +107,13 @@ namespace sw
                 _listSeed                                  = std::move( kitConfig._listSeedAdmin );
                 _roleLimit._supportMaxSanction             = Duration::fromDays( kitConfig._supportMaxSanctionDays );
                 _roleLimit._operatorMaxSanction            = Duration::fromDays( kitConfig._operatorMaxSanctionDays );
+                _roleLimit._operatorMaxMatchBan            = Duration::fromHours( kitConfig._operatorMaxMatchBanHours );
+                _roleLimit._sanctionRole                   = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
+                    {ServiceSanctionKind::ChatMute, kitConfig._chatMuteRole},
+                    { ServiceSanctionKind::Suspend,  kitConfig._suspendRole},
+                    {     ServiceSanctionKind::Ban,      kitConfig._banRole},
+                    {ServiceSanctionKind::MatchBan, kitConfig._matchBanRole},
+                } );
                 _roleLimit._operatorMaxGrant               = kitConfig._operatorMaxGrantAmount;
                 _roleLimit._superMaxGrant                  = kitConfig._superMaxGrantAmount;
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );

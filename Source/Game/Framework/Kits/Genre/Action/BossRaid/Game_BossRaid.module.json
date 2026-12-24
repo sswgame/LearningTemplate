@@ -1,0 +1,20 @@
+{
+    "_name": "Game_BossRaid",
+    "_version": "1.0.0",
+    "_kind": "Kit",
+    "_description": "쿼터뷰 레이드 키트 — 무력화 · 머리/등 타격 · 카운터 · 부위 파괴 · 장판과 단계 기믹 · 광폭화 · 직업 게이지 · 스킬 갈래 · 각인 · 보석 · 관문 · 주간 보상 · 기여 순위",
+    "_listDependency": [
+        {
+            "_name": "GameFramework"
+        }
+    ],
+    "_listConfiguration": [
+        "Dev",
+        "Shipping"
+    ],
+    "_listTarget": [
+        "Client",
+        "Server"
+    ],
+    "_bEnabledByDefault": true
+}

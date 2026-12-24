@@ -18,6 +18,9 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/FlashbangComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
 namespace sw
 {
@@ -25,18 +28,28 @@ namespace sw
     {
         struct BattleRoyaleGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "BRGM", 1 }; ///< 1: 가방 슬롯에 강화 단계 · 어빌리티 칸. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "BRGM", 3 }; ///< 3: 부착물 · 자세 · 섬광 · 음료 칸, 가방 슬롯의 진화 기록. 옛 판은 읽지 않는다
 
             // 한 씨앗에서 갈래마다 다른 수열을 뽑는 소금이다.
             static constexpr uint32 kFlightSalt = 1;
             static constexpr uint32 kPersonSalt = 2;
             static constexpr uint32 kLootSalt   = 3;
+            // 4 는 위험 지대 · 차 난수다(`kFieldSalt`).
 
             static constexpr uint32 kMinPersonBytes = 30; ///< 사람 하나(무기 상태 · 남은 시간을 뺀 최소): 시각(4) + 깃발(1) + 자리(12) + 땅 높이(4) + 단계(1) + 총(4) + 길 점 수(4)
 
             static constexpr float32 kAttackRangeRatio = 0.8f; ///< 컴퓨터는 사거리의 이 비율까지 다가간다(사거리 끝에서 멈칫거리지 않게)
             static constexpr float32 kMinDirection     = 1.0e-3f;
             static constexpr float32 kRouteReach       = 0.3f; ///< 길의 점에 닿았다고 보는 거리(m)
+
+            static constexpr uint32  kFieldSalt        = 4;     ///< 디렉터 씨앗의 갈래 소금(비행 1 · 사람 2 · 전리품 3 다음)
+            static constexpr float32 kBlastFalloff     = 0.5f;  ///< 파편 · 폭격 피해는 가장자리에서 이만큼 준다
+            static constexpr float32 kHeardHold        = 1.5f;  ///< 방향 표시가 남는 시간(초)
+            static constexpr float32 kProneEyeHeight   = 0.4f;  ///< 엎드린 눈높이(m)
+            static constexpr float32 kPingRange        = 30.0f; ///< 핑이 적 · 이동 지점을 고르는 거리(m)
+            static constexpr float32 kLongShotDistance = 60.0f; ///< 상태 줄의 조준 배율을 재는 거리(m)
+            static constexpr float32 kPercent          = 100.0f;
+            static constexpr float32 kItemPingRange    = 6.0f;
 
             /** @brief @p from 에서 @p to 쪽 방향(길이 1, 같은 자리면 0)입니다. */
             static float2 makeDirection( const float2& from, const float2& to ) { return ( to - from ).normalizeOr( float2{ 0.0f, 0.0f }, kMinDirection ); }
@@ -57,11 +70,10 @@ namespace sw
         , _listEvent{}
         , _listZoneEvent{}
         , _groundItemRevision{ 0 }
-        , _commandMove{ 0.0f, 0.0f }
-        , _bFireHeld{ SW_FALSE }
-        , _bUseHeld{ SW_FALSE }
-        , _bUseQueued{ SW_FALSE }
+        , _command{}
         , _bFireQueued{ SW_FALSE }
+        , _bFirstPerson{ SW_FALSE }
+        , _bHeardShot{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -154,11 +166,9 @@ namespace sw
         if ( prepareDrop() == false )
             return false;
         _timer.reset();
-        _commandMove = float2{ 0.0f, 0.0f };
-        _bFireHeld   = SW_FALSE;
-        _bUseHeld    = SW_FALSE;
-        _bUseQueued  = SW_FALSE;
+        _command     = BattleRoyaleCommand{};
         _bFireQueued = SW_FALSE;
+        resetField();
         return true;
     }
 
@@ -168,25 +178,29 @@ namespace sw
                         _squadSize, _listGroundItem.size() );
     }
 
-    bool BattleRoyaleGameModeComponent::submitPlayerInput( const float2& move, bool bFireHeld, bool bUseHeld, bool bUsePressed )
+    bool BattleRoyaleGameModeComponent::submitPlayerInput( const BattleRoyaleCommand& command )
     {
         if ( isAcceptingInput() == false )
             return false;
-        if ( bFireHeld && _bFireHeld == SW_FALSE )
+        if ( command._bFireHeld && _command._bFireHeld == false )
             _bFireQueued = SW_TRUE;
         const BattleRoyalePlayer* const pPlayer = requireMatch().findPlayer( kPlayer );
         const bool                      bDead   = pPlayer != nullptr && pPlayer->isDead();
-        if ( bUsePressed && bDead )
+        if ( command._bUsePressed && bDead )
         {
             const optional<int32> next = requireMatch().findSpectatorTarget( kPlayer, getCameraPerson() );
             if ( next.has_value() )
                 _spectatorTarget = *next;
         }
-        _commandMove = move;
-        _bFireHeld   = bFireHeld ? SW_TRUE : SW_FALSE;
-        _bUseHeld    = bUseHeld ? SW_TRUE : SW_FALSE;
-        if ( bUsePressed )
-            _bUseQueued = SW_TRUE;
+        if ( command._bViewPressed && _viewPolicy == BattleRoyaleViewPolicy::Any )
+            _bFirstPerson = _bFirstPerson == SW_TRUE ? SW_FALSE : SW_TRUE;
+        const BattleRoyaleCommand previous = _command;
+        _command                           = command;
+        _command._bUsePressed |= previous._bUsePressed;
+        _command._bPronePressed |= previous._bPronePressed;
+        _command._bThrowPressed |= previous._bThrowPressed;
+        _command._bItemPressed |= previous._bItemPressed;
+        _command._bSeatPressed |= previous._bSeatPressed;
         return true;
     }
 
@@ -241,6 +255,9 @@ namespace sw
         const BattleRoyalePlayer* const pPlayer = requireMatch().findPlayer( kPlayer );
         if ( pPlayer == nullptr || pPlayer->isDead() == false )
             return kPlayer;
+        const optional<int32> killer = findDeathcamTarget();
+        if ( killer.has_value() )
+            return *killer;
         const BattleRoyalePlayer* const pTarget = requireMatch().findPlayer( _spectatorTarget );
         if ( pTarget != nullptr && pTarget->isDead() == false )
             return _spectatorTarget;
@@ -272,7 +289,7 @@ namespace sw
             const bool bHuman = person == kPlayer && bAutoPlay == false;
             if ( entry._bJumped == SW_FALSE )
             {
-                const bool bWants    = bHuman ? _bUseQueued == SW_TRUE : _flightTime >= entry._jumpTime;
+                const bool bWants    = bHuman ? _command._bUsePressed : _flightTime >= entry._jumpTime;
                 const bool bJumpsNow = bWants && bJumpOpen;
                 if ( bForced == false && bJumpsNow == false )
                     continue;
@@ -290,7 +307,7 @@ namespace sw
             }
             const float3            position = entry._skydiver.getPosition();
             const BattleRoyaleZone& zone     = requireMatch().getZone();
-            float2                  steer    = bHuman ? _commandMove : Internal::makeDirection( float2{ position._x, position._z }, zone.getNextCenter() );
+            float2                  steer    = bHuman ? _command._move : Internal::makeDirection( float2{ position._x, position._z }, zone.getNextCenter() );
             if ( bHuman == false )
             {
                 // 지금 조종대로 내리면 다음 구역 안이라는 예측이 나오면 더 흘러가지 않게 조종을 놓는다(낙하 속도 · 낙하산 고도는 그대로다).
@@ -299,7 +316,7 @@ namespace sw
                     steer = float2{ 0.0f, 0.0f };
             }
             const SkydiveStage stageBefore = entry._skydiver.getStage();
-            if ( bHuman && _bUseQueued == SW_TRUE )
+            if ( bHuman && _command._bUsePressed )
                 (void)entry._skydiver.tryOpenParachute(); // 이미 폈으면 할 일이 없다
             entry._skydiver.update( deltaTime, steer );
             const bool bOpened = stageBefore != SkydiveStage::Parachute && entry._skydiver.getStage() == SkydiveStage::Parachute;
@@ -308,8 +325,8 @@ namespace sw
             if ( entry._skydiver.isLanded() )
                 landPerson( person );
         }
-        _bUseQueued  = SW_FALSE;
-        _bFireQueued = SW_FALSE;
+        _command._bUsePressed = false;
+        _bFireQueued          = SW_FALSE;
         if ( landedCount < personCount )
             return;
         _phase = BattleRoyalePhase::Battle;
@@ -343,10 +360,22 @@ namespace sw
     optional<int32> BattleRoyaleGameModeComponent::findVisibleEnemy( int32 person, float32 range ) const
     {
         const BattleRoyalePlayer& self = *requireMatch().findPlayer( person );
-        return findNearestPerson( person, range, [this, &self]( const BattleRoyalePlayer& other )
+        optional<int32>           found{};
+        float32                   bestSquared = range * range;
+        for ( int32 other = 0; other < requireMatch().getPlayerCount(); ++other )
         {
-            return other._team != self._team && other.isAlive() && _terrain.hasLineOfSight( self._position, other._position );
-        } );
+            const BattleRoyalePlayer& candidate       = *requireMatch().findPlayer( other );
+            const float32             distanceSquared = float2::getDistanceSquared( self._position, candidate._position );
+            const bool                bCloser         = other != person && distanceSquared <= bestSquared;
+            const bool                bStandingEnemy  = candidate._team != self._team && candidate.isAlive();
+            if ( bCloser == false || bStandingEnemy == false )
+                continue;
+            if ( canSee( person, self._position, candidate, other ) == false )
+                continue;
+            bestSquared = distanceSquared;
+            found       = other;
+        }
+        return found;
     }
 
     optional<int32> BattleRoyaleGameModeComponent::findDownedMate( int32 person, float32 range ) const
@@ -385,6 +414,7 @@ namespace sw
         const float2  step     = direction * ( speed * deltaTime ); // 길이 1 이하다 — 사람은 입력 경계(`GameModeInput`)가 양자화하고 컴퓨터는 `makeDirection` 이 정규화한다
         const float2  position = _terrain.walk( requireMatch().findPlayer( person )->_position, step );
         requireMatch().setPlayerPosition( person, float2{ MathUtil::clamp( position._x, 0.0f, mapSize ), MathUtil::clamp( position._y, 0.0f, mapSize ) } );
+        reportStepNoise( person );
     }
 
     bool BattleRoyaleGameModeComponent::validateWeapons() const
@@ -417,6 +447,12 @@ namespace sw
         if ( pProjectile == nullptr || inoutPerson._weapon.equip( *pWeapon, *pProjectile, 0, WorldSeed::makeForWorld( *this, 1u ) ) == false )
             return false;
         inoutPerson._weaponIndex = weaponIndex;
+        for ( const hashed_string& attachmentID : inoutPerson._listAttachmentID )
+        {
+            const WeaponAttachmentDef* const pAttachment = _pWeaponCatalog->findAttachment( attachmentID );
+            if ( pAttachment != nullptr )
+                (void)inoutPerson._weapon.attach( *pAttachment ); // 새 총에 맞지 않는 부착물은 들고만 있는다
+        }
         return true;
     }
 
@@ -464,9 +500,14 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::fire( int32 person, bool bTriggerJustPressed, float32 hitChance )
     {
-        WeaponState& weapon = _listPerson[static_cast<size_t>( person )]._weapon;
-        if ( weapon.isCoolingDown() || weapon.isReloading() )
+        Person&      entry       = _listPerson[static_cast<size_t>( person )];
+        WeaponState& weapon      = entry._weapon;
+        const bool   bWeaponBusy = weapon.isCoolingDown() || weapon.isReloading();
+        if ( bWeaponBusy || entry._blind > 0.0f )
             return;
+        const optional<int32> vehicle = findVehicleOf( person );
+        if ( vehicle.has_value() && _listVehicle[static_cast<size_t>( *vehicle )]._driver == person )
+            return; // 운전석에서는 쏘지 못한다
         const optional<int32> target = findVisibleEnemy( person, weapon.getShot()._range );
         if ( target.has_value() == false )
             return;
@@ -480,10 +521,19 @@ namespace sw
         WeaponShot shot;
         if ( weapon.pullTrigger( ray, bTriggerJustPressed, shot ) != WeaponFireResult::Fired )
             return;
+        entry._yaw = BattleRoyaleField::computeYaw( aim );
+        reportShotNoise( person );
+        const float32         scaledChance  = hitChance * computeHitScale( person, *target, distance );
+        const optional<int32> targetVehicle = findVehicleOf( *target );
         for ( size_t pellet = 0; pellet < shot._listRay.size() && requireMatch().findPlayer( *target )->isAlive(); ++pellet )
         {
-            if ( _random.nextChance( hitChance ) == false )
+            if ( _random.nextChance( scaledChance ) == false )
                 continue;
+            if ( targetVehicle.has_value() && _fieldRandom.nextChance( _pCatalog->getVehicleSettings()._coverChance ) )
+            {
+                _listVehicle[static_cast<size_t>( *targetVehicle )].applyHit( _pCatalog->getVehicleSettings(), weapon.getShot().computeDamage( distance, false ), _fieldRandom );
+                continue;
+            }
             BattleRoyaleHitZone hitZone = BattleRoyaleHitZone::Body;
             if ( _random.nextChance( _headChance ) )
                 hitZone = BattleRoyaleHitZone::Head;
@@ -527,6 +577,7 @@ namespace sw
             if ( *weaponIndex <= entry._weaponIndex )
                 return false;
             // 놓는 총의 탄은 챙긴다(자리가 모자라면 그만큼 버린다).
+            // 새 총도 같은 부착물을 달아 본다(`equipWeapon`).
             const hashed_string oldAmmoID = entry._weapon.getDef()._ammoID.key();
             const int32         oldAmmo   = entry._weapon.getMagazineAmmo() + entry._weapon.getReserveAmmo();
             if ( equipWeapon( entry, *weaponIndex ) == false )
@@ -543,12 +594,21 @@ namespace sw
                 (void)player._inventory.addItem( item._itemID, item._count ); // 자리를 봤다
             return bRoom;
         }
+        if ( _pWeaponCatalog->findAttachment( item._itemID ) != nullptr )
+            return attachItem( entry, item._itemID );
+        if ( _pCatalog->findThrowable( item._itemID ) != nullptr || _pCatalog->findConsumable( item._itemID ) != nullptr )
+        {
+            const bool bRoom = player._inventory.hasRoomFor( item._itemID, item._count );
+            if ( bRoom )
+                (void)player._inventory.addItem( item._itemID, item._count );
+            return bRoom;
+        }
         // 같은 슬롯을 이미 채웠으면 남겨 둔다 — 뒤에 오는 사람이 줍는다.
         const BattleRoyaleArmorFragment* const pArmor = _pItemCatalog->findFragment<BattleRoyaleArmorFragment>( item._itemID );
         if ( pArmor == nullptr )
             return player._loadout.getBackpackID().empty() && player._loadout.tryEquipBackpack( item._itemID, player._inventory );
         const BattleRoyaleArmorSlot& slot = pArmor->_kind == BattleRoyaleArmorKind::Helmet ? player._loadout.getHelmet() : player._loadout.getVest();
-        return slot.isEmpty() && player._loadout.tryEquipArmor( item._itemID );
+        return slot.isEmpty() && player._loadout.tryEquipArmor( item._itemID, item._durability );
     }
 
     void BattleRoyaleGameModeComponent::pickUpItems( int32 person )
@@ -569,10 +629,11 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::stepPlayer( float32 deltaTime )
     {
-        const bool bReviving        = requireMatch().findPlayer( kPlayer )->_revivingTarget >= 0;
-        const bool bMoving          = _commandMove.getLength() >= BattleRoyaleGameModeComponentInternal::kMinDirection;
-        const bool bReviveBroken    = bMoving || _bUseHeld == SW_FALSE;
-        const bool bReviveRequested = _bUseHeld == SW_TRUE && bMoving == false;
+        const float2 direction        = updateStance( deltaTime );
+        const bool   bReviving        = requireMatch().findPlayer( kPlayer )->_revivingTarget >= 0;
+        const bool   bMoving          = direction.getLength() >= BattleRoyaleGameModeComponentInternal::kMinDirection;
+        const bool   bReviveBroken    = bMoving || _command._bUseHeld == false;
+        const bool   bReviveRequested = _command._bUseHeld && bMoving == false;
         if ( bReviving && bReviveBroken )
         {
             requireMatch().endRevive( kPlayer );
@@ -583,8 +644,13 @@ namespace sw
             if ( mate.has_value() )
                 (void)requireMatch().beginRevive( kPlayer, *mate ); // 자리가 찼으면 다음 걸음에 다시 본다
         }
-        movePerson( kPlayer, _commandMove, _playerSpeed, deltaTime );
-        if ( _bFireHeld == SW_TRUE )
+        handlePlayerActions();
+        const optional<int32> vehicle = findVehicleOf( kPlayer );
+        if ( vehicle.has_value() == false )
+            movePerson( kPlayer, direction, computeMoveSpeed( kPlayer, _playerSpeed ), deltaTime );
+        else if ( _listVehicle[static_cast<size_t>( *vehicle )]._driver == kPlayer )
+            driveVehicle( *vehicle, direction, deltaTime );
+        if ( _command._bFireHeld )
             fire( kPlayer, _bFireQueued == SW_TRUE, _playerHitChance );
     }
 
@@ -604,6 +670,22 @@ namespace sw
             if ( enemyInRange.has_value() == false )
                 return; // 살리는 동안 서 있는다
             requireMatch().endRevive( person );
+        }
+        // 플레이어가 모는 차가 곁에 있으면 분대원이 타고, 플레이어가 내리면 따라 내린다.
+        const optional<int32> playerVehicle = self._team == kPlayerSquad ? findVehicleOf( kPlayer ) : nullopt;
+        const optional<int32> ownVehicle    = findVehicleOf( person );
+        // 운전석에서는 쏘지 못하고 컴퓨터는 몰지 않는다. 빈 운전석의 차에 타면 플레이어의 자리를 뺏는다.
+        const bool bDriven   = playerVehicle.has_value() && _listVehicle[static_cast<size_t>( *playerVehicle )]._driver != constant::invalid_index::kInt32;
+        const bool bCanBoard = ownVehicle.has_value() == false && bDriven;
+        if ( ownVehicle.has_value() && ownVehicle != playerVehicle )
+            (void)_listVehicle[static_cast<size_t>( *ownVehicle )].leave( person );
+        else if ( bCanBoard && findNearbyVehicle( self._position ) == playerVehicle )
+            (void)_listVehicle[static_cast<size_t>( *playerVehicle )].board( person, _pCatalog->getVehicleSettings() ); // 자리가 없으면 걷는다
+        if ( findVehicleOf( person ).has_value() )
+        {
+            if ( canShoot( person ) )
+                fire( person, true, _botHitChance );
+            return;
         }
         if ( bOutside || bMustMoveOn )
         {
@@ -646,8 +728,13 @@ namespace sw
             pickUpItems( person );
             queueWeaponSound( person );
         }
-        _bUseQueued  = SW_FALSE;
-        _bFireQueued = SW_FALSE;
+        _command._bUsePressed   = false;
+        _command._bPronePressed = false;
+        _command._bThrowPressed = false;
+        _command._bItemPressed  = false;
+        _command._bSeatPressed  = false;
+        _bFireQueued            = SW_FALSE;
+        stepField( step );
         requireMatch().update( step );
     }
 
@@ -657,6 +744,7 @@ namespace sw
             return;
         _phase          = BattleRoyalePhase::Ended;
         const bool bWon = requireMatch().getMatchState().getWinningTeam() == kPlayerSquad;
+        recordSeason( bWon );
         finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );
         SW_LOG_INFO_ID( "BattleRoyale.Ended", "[BattleRoyale] the match ends for squad %# - winning team %# (-1 = still fought or draw), %# people left", kPlayerSquad,
                         requireMatch().getMatchState().getWinningTeam().value_or( constant::invalid_index::kInt32 ), requireMatch().countRemainingPlayers() );
@@ -683,7 +771,16 @@ namespace sw
         {
             if ( event._player.has_value() )
                 queuePersonSound( _arrEventSound[event._kind], *event._player );
-            if ( event._kind == BattleRoyaleEvent::Kind::PlayerDowned )
+            if ( event._kind == BattleRoyaleEvent::Kind::PlayerKilled )
+            {
+                dropCrate( event._player.value() );
+                if ( event._player == kPlayer )
+                {
+                    _killer = event._other.value_or( constant::invalid_index::kInt32 );
+                    _deathcam.start( _deathcamTime );
+                }
+            }
+            else if ( event._kind == BattleRoyaleEvent::Kind::PlayerDowned )
             {
                 SW_LOG_INFO_ID( "BattleRoyale.Downed", "[BattleRoyale] person %# is down", event._player.value() );
             }
@@ -774,7 +871,14 @@ namespace sw
                 person._skydiver.initialize( _pCatalog->getFallSettings(), float3{}, _groundHeight );
             person._skydiver.serializeState( io );
             io.value( person._weaponIndex );
+            io.reflected( person._handling );
+            io.list( person._listAttachmentID );
+            io.value( person._yaw );
+            io.value( person._blind );
+            io.value( person._boost );
+            io.flag( person._bProne );
             // 총의 정의 · 탄은 표의 것이다 — 같은 총을 먼저 든 뒤 상태를 읽는다(무기 상태의 계약).
+
             if ( io.isReading() && io.check( equipWeapon( person, person._weaponIndex ) ) == false )
                 return;
             io.value( person._weapon );
@@ -786,5 +890,606 @@ namespace sw
         io.end();
         if ( io.isReading() && io.isOk() )
             ++_groundItemRevision;
+    }
+
+    void BattleRoyaleGameModeComponent::resetField()
+    {
+        _listHazard.clear();
+        _listVehicle.clear();
+        for ( const float2& position : _listVehiclePosition )
+        {
+            _listVehicle.push_back( BattleRoyaleVehicle::makeAt( _pCatalog->getVehicleSettings(), position ) );
+        }
+        _fieldRandom  = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFieldSalt ) );
+        _bombingIndex = 0;
+        _bFirstPerson = _viewPolicy == BattleRoyaleViewPolicy::FirstOnly ? SW_TRUE : SW_FALSE;
+        _killer       = constant::invalid_index::kInt32;
+        _deathcam     = Countdown{};
+        _heardHold    = Countdown{};
+        _shotsHeard   = 0;
+        _stepsHeard   = 0;
+        _seasonXP     = 0;
+    }
+
+    float2 BattleRoyaleGameModeComponent::updateStance( float32 deltaTime )
+    {
+        using Internal                      = BattleRoyaleGameModeComponentInternal;
+        Person&                      entry  = _listPerson[kPlayer];
+        const BattleRoyaleStanceDef& stance = _pCatalog->getStanceSettings();
+        if ( _command._bPronePressed && findVehicleOf( kPlayer ).has_value() == false )
+            entry._bProne = entry._bProne == SW_TRUE ? SW_FALSE : SW_TRUE;
+        WeaponHandlingInput handlingInput;
+        handlingInput._bMoving    = _command._move.getLength() >= Internal::kMinDirection;
+        handlingInput._bLeanLeft  = _command._bLeanLeftHeld;
+        handlingInput._bLeanRight = _command._bLeanRightHeld;
+        entry._handling.update( GameSeconds{ deltaTime }, entry._weapon.getDef(), handlingInput );
+        if ( _bFirstPerson == SW_FALSE )
+        {
+            if ( handlingInput._bMoving )
+                entry._yaw = BattleRoyaleField::computeYaw( _command._move );
+            return _command._move;
+        }
+        // 1인칭: 좌우 축이 돌고 앞뒤 축이 보는 쪽으로 걷는다.
+        entry._yaw += _command._move._x * stance._turnRate * deltaTime;
+        return BattleRoyaleField::computeForward( entry._yaw ) * _command._move._y;
+    }
+
+    float32 BattleRoyaleGameModeComponent::computeMoveSpeed( int32 person, float32 baseSpeed ) const
+    {
+        const Person& entry = _listPerson[static_cast<size_t>( person )];
+        if ( entry._bProne == SW_TRUE )
+            return _pCatalog->getStanceSettings()._proneSpeed;
+        if ( entry._boost <= 0.0f )
+            return baseSpeed;
+        for ( const BattleRoyaleConsumableDef& consumable : _pCatalog->getConsumables() )
+        {
+            if ( consumable._kind == BattleRoyaleConsumableKind::Boost )
+                return baseSpeed * consumable._speedScale;
+        }
+        return baseSpeed;
+    }
+
+    float32 BattleRoyaleGameModeComponent::computeHitScale( int32 shooter, int32 target, float32 distance ) const
+    {
+        const Person&      shooterEntry = _listPerson[static_cast<size_t>( shooter )];
+        const WeaponState& weapon       = shooterEntry._weapon;
+        const bool         bProne       = _listPerson[static_cast<size_t>( target )]._bProne == SW_TRUE;
+        const float32      zeroStep     = weapon.getDef()._zeroStep;
+        float32            zero         = weapon.getZeroDistance();
+        for ( const hashed_string& attachmentID : shooterEntry._listAttachmentID )
+        {
+            // 조준경은 거리에 맞춰 영점을 잡는다(총에 영점 눈금이 있을 때).
+            const WeaponAttachmentDef* const pAttachment = _pWeaponCatalog->findAttachment( attachmentID );
+            const bool                       bSightSlot  = pAttachment != nullptr && pAttachment->_slot == hashed_string( "Optic" );
+            if ( bSightSlot && zeroStep > 0.0f )
+                zero = MathUtil::min( weapon.getDef()._zeroMax, MathUtil::floor( distance / zeroStep + 0.5f ) * zeroStep );
+        }
+        float32 scale = BattleRoyaleField::computeBallisticScale( distance, weapon.getShot()._speed, weapon.getShot()._gravityScale, zero, bProne );
+        if ( bProne )
+            scale *= _pCatalog->getStanceSettings()._proneHitScale;
+        if ( findVehicleOf( shooter ).has_value() )
+            scale *= _pCatalog->getVehicleSettings()._seatHitScale;
+        return scale;
+    }
+
+    bool BattleRoyaleGameModeComponent::canSee( int32 viewer, const float2& from, const BattleRoyalePlayer& other, int32 otherIndex ) const
+    {
+        const bool bHiddenProne = _listPerson[static_cast<size_t>( otherIndex )]._bProne == SW_TRUE &&
+                                  float2::getDistance( from, other._position ) > _pCatalog->getStanceSettings()._proneSightRange;
+        if ( bHiddenProne || _listPerson[static_cast<size_t>( viewer )]._blind > 0.0f )
+            return false;
+        return BattleRoyaleField::isSightBlocked( _listHazard, from, other._position ) == false && _terrain.hasLineOfSight( from, other._position );
+    }
+
+    void BattleRoyaleGameModeComponent::handlePlayerActions()
+    {
+        if ( _command._bThrowPressed )
+            throwItem( kPlayer );
+        if ( _command._bItemPressed )
+            useConsumable( kPlayer );
+        if ( _command._bUsePressed && findDownedMate( kPlayer, _reviveRange ).has_value() == false )
+            boardOrLeave( kPlayer );
+        const optional<int32> vehicle = findVehicleOf( kPlayer );
+        if ( _command._bSeatPressed && vehicle.has_value() )
+            (void)_listVehicle[static_cast<size_t>( *vehicle )].switchSeat( kPlayer ); // 운전석이 차 있으면 그대로다
+    }
+
+    void BattleRoyaleGameModeComponent::throwItem( int32 person )
+    {
+        BattleRoyalePlayer& player = *requireMatch().findPlayerMutable( person );
+        for ( const BattleRoyaleThrowableDef& throwable : _pCatalog->getThrowables() )
+        {
+            if ( player._inventory.consumeItem( throwable._id, 1 ) == false )
+                continue;
+            const optional<int32> enemy  = findVisibleEnemy( person, throwable._range );
+            const float2          ahead  = player._position + BattleRoyaleField::computeForward( _listPerson[static_cast<size_t>( person )]._yaw ) * throwable._range;
+            const float2          target = enemy.has_value() ? requireMatch().findPlayer( *enemy )->_position : ahead;
+            _listHazard.push_back( BattleRoyaleField::makeThrown( throwable, target, person ) );
+            SW_LOG_INFO_ID( "BattleRoyale.Thrown", "[BattleRoyale] %# 번이 '%#' 를 던진다", person, throwable._id.c_str() );
+            return;
+        }
+    }
+
+    void BattleRoyaleGameModeComponent::useConsumable( int32 person )
+    {
+        BattleRoyalePlayer& player = *requireMatch().findPlayerMutable( person );
+        for ( const BattleRoyaleConsumableDef& consumable : _pCatalog->getConsumables() )
+        {
+            if ( player._inventory.getItemCount( consumable._id ) <= 0 )
+                continue;
+            if ( consumable._kind == BattleRoyaleConsumableKind::Flare )
+            {
+                if ( requireMatch().callSupplyDrop( player._position ) == false )
+                    continue;
+            }
+            else if ( consumable._kind == BattleRoyaleConsumableKind::Boost )
+            {
+                _listPerson[static_cast<size_t>( person )]._boost = consumable._amount;
+            }
+            else
+            {
+                optional<int32> vehicle = findVehicleOf( person );
+                if ( vehicle.has_value() == false )
+                    vehicle = findNearbyVehicle( player._position );
+                if ( vehicle.has_value() == false )
+                    continue; // 넣을 차가 없으면 연료통은 남긴다
+                _listVehicle[static_cast<size_t>( *vehicle )].addFuel( _pCatalog->getVehicleSettings(), consumable._amount );
+            }
+            (void)player._inventory.consumeItem( consumable._id, 1 ); // 개수를 위에서 봤다
+            SW_LOG_INFO_ID( "BattleRoyale.ItemUsed", "[BattleRoyale] %# 번이 '%#' 를 쓴다", person, consumable._id.c_str() );
+            return;
+        }
+    }
+
+    void BattleRoyaleGameModeComponent::boardOrLeave( int32 person )
+    {
+        const optional<int32> current = findVehicleOf( person );
+        if ( current.has_value() )
+        {
+            (void)_listVehicle[static_cast<size_t>( *current )].leave( person );
+            return;
+        }
+        const optional<int32> nearby = findNearbyVehicle( requireMatch().findPlayer( person )->_position );
+        if ( nearby.has_value() && _listVehicle[static_cast<size_t>( *nearby )].board( person, _pCatalog->getVehicleSettings() ) )
+        {
+            _listPerson[static_cast<size_t>( person )]._bProne = SW_FALSE;
+            SW_LOG_INFO_ID( "BattleRoyale.Boarded", "[BattleRoyale] %# 번이 차 %# 에 탄다", person, *nearby );
+        }
+    }
+
+    optional<int32> BattleRoyaleGameModeComponent::findVehicleOf( int32 person ) const
+    {
+        for ( size_t index = 0; index < _listVehicle.size(); ++index )
+        {
+            if ( _listVehicle[index].isOccupant( person ) )
+                return static_cast<int32>( index );
+        }
+        return nullopt;
+    }
+
+    optional<int32> BattleRoyaleGameModeComponent::findNearbyVehicle( const float2& position ) const
+    {
+        const float32                            range = _pCatalog->getVehicleSettings()._enterRange;
+        NearestTracker<int32, NearestTie::First> nearest( range * range );
+        for ( size_t index = 0; index < _listVehicle.size(); ++index )
+        {
+            nearest.offer( float2::getDistanceSquared( position, _listVehicle[index]._position ), static_cast<int32>( index ) );
+        }
+        return nearest.getBest();
+    }
+
+    void BattleRoyaleGameModeComponent::driveVehicle( int32 vehicleIndex, const float2& direction, float32 deltaTime )
+    {
+        BattleRoyaleVehicle&          vehicle = _listVehicle[static_cast<size_t>( vehicleIndex )];
+        const BattleRoyaleVehicleDef& def     = _pCatalog->getVehicleSettings();
+        const float32                 speed   = vehicle.computeSpeed( def );
+        if ( speed <= 0.0f || direction.getLength() < BattleRoyaleGameModeComponentInternal::kMinDirection )
+            return;
+        const float32 mapSize = _pCatalog->getMapSize();
+        float2        moved   = _terrain.walk( vehicle._position, direction * ( speed * deltaTime ) );
+        moved                 = float2{ MathUtil::clamp( moved._x, 0.0f, mapSize ), MathUtil::clamp( moved._y, 0.0f, mapSize ) };
+        vehicle.consumeFuel( def, float2::getDistance( vehicle._position, moved ) );
+        vehicle._position = moved;
+        reportStepNoise( vehicle._driver );
+    }
+
+    void BattleRoyaleGameModeComponent::stepField( StepSeconds step )
+    {
+        const float32 deltaTime = step.count();
+        (void)_deathcam.update( step );
+        (void)_heardHold.update( step );
+
+        // 사람마다의 시간: 섬광 · 음료
+        for ( int32 person = 0; person < getPersonCount(); ++person )
+        {
+            Person& entry = _listPerson[static_cast<size_t>( person )];
+            entry._blind  = MathUtil::max( 0.0f, entry._blind - deltaTime );
+            if ( entry._boost <= 0.0f )
+                continue;
+            entry._boost -= deltaTime;
+            for ( const BattleRoyaleConsumableDef& consumable : _pCatalog->getConsumables() )
+            {
+                if ( consumable._kind == BattleRoyaleConsumableKind::Boost )
+                    (void)requireMatch().healPlayer( person, consumable._healPerSecond * deltaTime );
+            }
+        }
+
+        const BattleRoyaleBombingDef& bombing = _pCatalog->getBombingSettings();
+        if ( static_cast<size_t>( _bombingIndex ) < bombing._listTime.size() && requireMatch().getTime() >= bombing._listTime[static_cast<size_t>( _bombingIndex )] )
+        {
+            ++_bombingIndex;
+            float2 center{};
+            if ( requireMatch().getZone().pickPointInside( _fieldRandom, center ) )
+                (void)startBombing( center._x, center._y );
+        }
+
+        vector<BattleRoyaleBlast> listBlast;
+        BattleRoyaleField::step( _listHazard, deltaTime, _fieldRandom, listBlast );
+        for ( const BattleRoyaleBlast& blast : listBlast )
+        {
+            applyRadialDamage( blast );
+        }
+
+        const BattleRoyaleVehicleDef& vehicleDef = _pCatalog->getVehicleSettings();
+        for ( BattleRoyaleVehicle& vehicle : _listVehicle )
+        {
+            if ( requireMatch().getZone().isInside( vehicle._position ) == false )
+                vehicle.applyZoneDamage( vehicleDef, deltaTime, _fieldRandom );
+            for ( int32 person = 0; person < getPersonCount(); ++person )
+            {
+                if ( vehicle.isOccupant( person ) == false )
+                    continue;
+                if ( requireMatch().findPlayer( person )->isAlive() == false )
+                    (void)vehicle.leave( person );
+                else
+                    requireMatch().setPlayerPosition( person, vehicle._position );
+            }
+        }
+    }
+
+    void BattleRoyaleGameModeComponent::applyRadialDamage( const BattleRoyaleBlast& blast )
+    {
+        using Internal         = BattleRoyaleGameModeComponentInternal;
+        const bool bBurst      = blast._kind == BattleRoyaleHazardKind::Frag || blast._kind == BattleRoyaleHazardKind::Bombing;
+        const bool bHitsHealth = blast._kind != BattleRoyaleHazardKind::Flash;
+        if ( bBurst )
+        {
+            if ( const GameObjectManager* const pManager = findManager() )
+                getSoundQueue().queueEvent( _blastSound, pManager->getWorldOrigin().toLocal( toAbsolute( blast._position ) ) );
+        }
+        for ( int32 person = 0; person < getPersonCount(); ++person )
+        {
+            const BattleRoyalePlayer& player   = *requireMatch().findPlayer( person );
+            const float32             distance = float2::getDistance( player._position, blast._position );
+            if ( player.isDead() || distance > blast._radius )
+                continue;
+            if ( bHitsHealth )
+            {
+                const float32 falloff = bBurst ? 1.0f - Internal::kBlastFalloff * distance / blast._radius : 1.0f;
+                (void)requireMatch().applyDamage( person, blast._owner, blast._damage * falloff, BattleRoyaleHitZone::Body );
+                continue;
+            }
+            Person&       entry     = _listPerson[static_cast<size_t>( person )];
+            const float2  forward   = BattleRoyaleField::computeForward( entry._yaw );
+            const float2  toBlast   = ( blast._position - player._position ).normalizeOr( forward, Internal::kMinDirection );
+            const float32 cosine    = forward._x * toBlast._x + forward._y * toBlast._y;
+            const bool    bHidden   = _terrain.hasLineOfSight( blast._position, player._position ) == false;
+            const float32 intensity = FlashbangComponent::computeScreenIntensity( distance, cosine, bHidden, 1.0f, blast._radius * 0.5f, blast._radius );
+            entry._blind            = MathUtil::max( entry._blind, blast._duration.toSecondsFloat32() * intensity );
+        }
+        if ( bHitsHealth == false )
+            return;
+        for ( BattleRoyaleVehicle& vehicle : _listVehicle )
+        {
+            if ( float2::getDistance( vehicle._position, blast._position ) <= blast._radius )
+                vehicle.applyHit( _pCatalog->getVehicleSettings(), blast._damage, _fieldRandom );
+        }
+    }
+
+    void BattleRoyaleGameModeComponent::reportShotNoise( int32 shooter )
+    {
+        const BattleRoyalePlayer* const pListener = requireMatch().findPlayer( kPlayer );
+        if ( shooter == kPlayer || pListener->isDead() )
+            return;
+        const float2  from     = requireMatch().findPlayer( shooter )->_position;
+        const float32 distance = float2::getDistance( pListener->_position, from );
+        if ( distance > _listPerson[static_cast<size_t>( shooter )]._weapon.getDef()._noiseRadius )
+            return; // 소음기를 단 총은 반지름이 줄어 있다
+        ++_shotsHeard;
+        _bHeardShot    = SW_TRUE;
+        _heardPosition = from;
+        _heardHold.start( Duration::fromSeconds( BattleRoyaleGameModeComponentInternal::kHeardHold ) );
+        if ( distance <= _pCatalog->getSenseSettings()._farShot )
+            return;
+        if ( const GameObjectManager* const pManager = findManager() )
+            getSoundQueue().queueEvent( _farShotSound, pManager->getWorldOrigin().toLocal( toAbsolute( from ) ) );
+    }
+
+    void BattleRoyaleGameModeComponent::reportStepNoise( int32 walker )
+    {
+        const BattleRoyalePlayer* const pListener    = requireMatch().findPlayer( kPlayer );
+        const bool                      bOtherWalker = walker != kPlayer && walker >= 0;
+        if ( bOtherWalker == false || pListener->isDead() )
+            return;
+        const BattleRoyaleSenseDef& sense  = _pCatalog->getSenseSettings();
+        const bool                  bProne = _listPerson[static_cast<size_t>( walker )]._bProne == SW_TRUE;
+        const float32               radius = sense._footstepRadius * ( bProne ? sense._proneNoiseScale : 1.0f );
+        const float2                from   = requireMatch().findPlayer( walker )->_position;
+        if ( float2::getDistance( pListener->_position, from ) > radius )
+            return;
+        ++_stepsHeard;
+        if ( _heardHold.isActive() && _bHeardShot == SW_TRUE )
+            return; // 총성 표시가 남아 있으면 발소리로 덮지 않는다
+        _bHeardShot    = SW_FALSE;
+        _heardPosition = from;
+        _heardHold.start( Duration::fromSeconds( BattleRoyaleGameModeComponentInternal::kHeardHold ) );
+    }
+
+    void BattleRoyaleGameModeComponent::formatHeard( fixed_string<constant::buffer::kMax64>& outText ) const
+    {
+        outText.clear();
+        if ( _heardHold.isActive() == false || _match.has_value() == false )
+            return;
+        const float2 listener = requireMatch().findPlayer( kPlayer )->_position;
+        formatTruncated( outText, "%# %# %#m", _bHeardShot == SW_TRUE ? "SHOT" : "STEPS", BattleRoyaleField::computeCompass( listener, _heardPosition ),
+                         static_cast<int32>( float2::getDistance( listener, _heardPosition ) ) );
+    }
+
+    void BattleRoyaleGameModeComponent::formatStatus( fixed_string<constant::buffer::kMax128>& outText ) const
+    {
+        outText.clear();
+        if ( _match.has_value() == false || _listPerson.empty() )
+            return;
+        const BattleRoyalePlayer& player     = *requireMatch().findPlayer( kPlayer );
+        int32                     throwables = 0;
+        int32                     items      = 0;
+        for ( const BattleRoyaleThrowableDef& throwable : _pCatalog->getThrowables() )
+        {
+            throwables += player._inventory.getItemCount( throwable._id );
+        }
+        for ( const BattleRoyaleConsumableDef& consumable : _pCatalog->getConsumables() )
+        {
+            items += player._inventory.getItemCount( consumable._id );
+        }
+        const optional<int32> vehicle     = findVehicleOf( kPlayer );
+        const int32           fuel        = vehicle.has_value() ? static_cast<int32>( _listVehicle[static_cast<size_t>( *vehicle )]._fuel ) : 0;
+        const int32           brokenTires = vehicle.has_value() ? _listVehicle[static_cast<size_t>( *vehicle )].countBrokenTires( _pCatalog->getVehicleSettings() ) : 0;
+        const int32           aim         = static_cast<int32>( getLongShotScale() * BattleRoyaleGameModeComponentInternal::kPercent );
+        formatstring( outText, "%# %# G:%# H:%# FUEL:%# TIRE-:%# AIM60:%#", isFirstPerson() ? "FPP" : "TPP", _listPerson[kPlayer]._bProne == SW_TRUE ? "PRONE" : "STAND", throwables, items, fuel,
+                      brokenTires, aim );
+    }
+
+    optional<int32> BattleRoyaleGameModeComponent::findDeathcamTarget() const
+    {
+        const bool bDeathcamRunning = _deathcam.isActive() && _match.has_value();
+        if ( bDeathcamRunning == false )
+            return nullopt;
+        if ( _killer == kPlayer || requireMatch().findPlayer( _killer ) == nullptr )
+            return nullopt;
+        return _killer;
+    }
+
+    bool BattleRoyaleGameModeComponent::isPersonProne( int32 person ) const
+    {
+        const bool bValidPerson = 0 <= person && person < getPersonCount();
+        return bValidPerson && _listPerson[static_cast<size_t>( person )]._bProne == SW_TRUE;
+    }
+
+    float32 BattleRoyaleGameModeComponent::computeBlindRatio( int32 person ) const
+    {
+        const bool bValidPerson = 0 <= person && person < getPersonCount();
+        return bValidPerson ? MathUtil::saturate( _listPerson[static_cast<size_t>( person )]._blind ) : 0.0f;
+    }
+
+    AbsolutePosition BattleRoyaleGameModeComponent::getEyePosition( int32 person, float32& outYaw ) const
+    {
+        outYaw = 0.0f;
+        if ( person < 0 || person >= getPersonCount() )
+            return AbsolutePosition{};
+        const Person& entry = _listPerson[static_cast<size_t>( person )];
+        outYaw              = entry._yaw;
+        const float2 side   = BattleRoyaleField::computeRight( entry._yaw ) * ( entry._handling.getLeanBlend() * _pCatalog->getStanceSettings()._leanOffset );
+        float3       eye    = getPersonPosition( person )._value;
+        eye._x += side._x;
+        eye._y += entry._bProne == SW_TRUE ? BattleRoyaleGameModeComponentInternal::kProneEyeHeight : _eyeHeight;
+        eye._z += side._y;
+        return AbsolutePosition{ eye };
+    }
+
+    int32 BattleRoyaleGameModeComponent::getDrivingWatch() const
+    {
+        const optional<int32> vehicle = findVehicleOf( kPlayer );
+        return vehicle.has_value() && _listVehicle[static_cast<size_t>( *vehicle )]._driver == kPlayer ? 1 : 0;
+    }
+
+    int32 BattleRoyaleGameModeComponent::countCrateItems() const
+    {
+        int32 count = 0;
+        for ( const BattleRoyaleGroundItem& item : _listGroundItem )
+        {
+            count += item._crate >= 0 ? 1 : 0;
+        }
+        return count;
+    }
+
+    void BattleRoyaleGameModeComponent::describePing( MarkKind& outKind, float3& outPosition ) const
+    {
+        using Internal      = BattleRoyaleGameModeComponentInternal;
+        const float2 origin = requireMatch().findPlayer( kPlayer )->_position;
+        float2       target = origin + BattleRoyaleField::computeForward( _listPerson[kPlayer]._yaw ) * Internal::kPingRange;
+        outKind             = MarkKind::Move;
+
+        const optional<int32> enemy = findVisibleEnemy( kPlayer, Internal::kPingRange );
+        if ( enemy.has_value() )
+        {
+            outKind = MarkKind::Enemy;
+            target  = requireMatch().findPlayer( *enemy )->_position;
+        }
+        else
+        {
+            for ( const BattleRoyaleGroundItem& item : _listGroundItem )
+            {
+                if ( float2::getDistance( origin, item._position ) > Internal::kItemPingRange )
+                    continue;
+                outKind = MarkKind::Item;
+                target  = item._position;
+                break;
+            }
+            for ( const BattleRoyaleHazard& hazard : _listHazard )
+            {
+                if ( hazard._kind != BattleRoyaleHazardKind::Bombing )
+                    continue;
+                outKind = MarkKind::Danger;
+                target  = hazard._position;
+            }
+        }
+        outPosition = float3{ target._x, _groundHeight, target._y };
+    }
+
+    void BattleRoyaleGameModeComponent::dropCrate( int32 person )
+    {
+        BattleRoyalePlayer& player = *requireMatch().findPlayerMutable( person );
+        Person&             entry  = _listPerson[static_cast<size_t>( person )];
+        const float2        spot   = player._position;
+        const auto          drop   = [this, spot, person]( const hashed_string& itemID, int32 count, float32 durability )
+        {
+            if ( itemID.empty() || count <= 0 )
+                return;
+            BattleRoyaleGroundItem item;
+            item._position   = spot;
+            item._itemID     = itemID;
+            item._count      = count;
+            item._durability = durability;
+            item._crate      = person;
+            _listGroundItem.push_back( item );
+        };
+        const WeaponDef& weapon = entry._weapon.getDef();
+        drop( weapon._itemID.key(), 1, -1.0f );
+        drop( weapon._ammoID.key(), entry._weapon.getMagazineAmmo() + entry._weapon.getReserveAmmo(), -1.0f );
+        for ( const hashed_string& attachmentID : entry._listAttachmentID )
+        {
+            drop( attachmentID, 1, -1.0f );
+        }
+        for ( int32 slot = 0; slot < player._inventory.getSlotCount(); ++slot )
+        {
+            const InventorySlot& stack = player._inventory.getSlot( slot );
+            if ( stack.isEmpty() == false )
+                drop( stack._itemID, stack._count, -1.0f );
+        }
+        player._inventory.clear();
+        for ( const BattleRoyaleArmorSlot* pSlot : { &player._loadout.getHelmet(), &player._loadout.getVest() } )
+        {
+            if ( pSlot->isEmpty() == false )
+                drop( pSlot->_itemID, 1, pSlot->_durability );
+        }
+        drop( player._loadout.getBackpackID(), 1, -1.0f );
+        entry._listAttachmentID.clear();
+        ++_groundItemRevision;
+        SW_LOG_INFO_ID( "BattleRoyale.Crate", "[BattleRoyale] %# 번의 상자가 남는다", person );
+    }
+
+    void BattleRoyaleGameModeComponent::recordSeason( bool bWon )
+    {
+        const int32                  kills  = requireMatch().findPlayer( kPlayer )->_kills;
+        const BattleRoyaleSeasonDef& season = _pCatalog->getSeasonSettings();
+        _seasonXP                           = static_cast<int32>( season.computeMatchXP( kills, bWon ) );
+        PlayerStatsSubsystem* const pStats  = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats == nullptr || pStats->isActive() == false )
+            return; // 통계를 두지 않는 호스트(전용 서버 · 테스트)
+        PlayerStats& stats = pStats->requireStats();
+        (void)stats.increment( hashed_string( "br_matches" ), 1 );
+        (void)stats.increment( hashed_string( "br_wins" ), bWon ? 1 : 0 );
+        (void)stats.increment( hashed_string( "br_kills" ), kills );
+        (void)stats.increment( hashed_string( "br_season_xp" ), _seasonXP );
+        SW_LOG_INFO_ID( "BattleRoyale.Season", "[BattleRoyale] 시즌 경험치 +%#, 단계 %#", _seasonXP,
+                        season.computeTier( static_cast<int64>( stats.getValue( hashed_string( "br_season_xp" ) ) ) ) );
+    }
+
+    bool BattleRoyaleGameModeComponent::attachItem( Person& inoutPerson, const hashed_string& itemID ) const
+    {
+        const WeaponAttachmentDef* const pAttachment    = _pWeaponCatalog->findAttachment( itemID );
+        const bool                       bNewAttachment = pAttachment != nullptr && VectorUtil::contains( inoutPerson._listAttachmentID, itemID ) == false;
+        if ( bNewAttachment == false || inoutPerson._weapon.attach( *pAttachment ) == false )
+            return false;
+        // 같은 자리의 앞 부착물은 밀려난다.
+        (void)VectorUtil::removeIf( inoutPerson._listAttachmentID, [this, pAttachment]( const hashed_string& other )
+        {
+            const WeaponAttachmentDef* const pOther = _pWeaponCatalog->findAttachment( other );
+            return pOther != nullptr && pOther->_slot == pAttachment->_slot;
+        } );
+        inoutPerson._listAttachmentID.push_back( itemID );
+        return true;
+    }
+
+    bool BattleRoyaleGameModeComponent::giveItem( const hashed_string& itemID, int32 count )
+    {
+        const bool bAccepted = isAcceptingInput() && count > 0;
+        if ( bAccepted == false || _pItemCatalog->find( itemID ) == nullptr )
+            return false;
+        if ( _pWeaponCatalog->findAttachment( itemID ) != nullptr )
+            return attachItem( _listPerson[kPlayer], itemID );
+        const optional<int32> weaponIndex = findWeaponIndex( itemID );
+        if ( weaponIndex.has_value() )
+            return equipWeapon( _listPerson[kPlayer], *weaponIndex );
+        BattleRoyalePlayer& player = *requireMatch().findPlayerMutable( kPlayer );
+        if ( player._inventory.hasRoomFor( itemID, count ) == false )
+            return false;
+        (void)player._inventory.addItem( itemID, count );
+        return true;
+    }
+
+    bool BattleRoyaleGameModeComponent::placePerson( int32 person, float32 x, float32 y )
+    {
+        const bool bValidPerson = 0 <= person && person < getPersonCount();
+        if ( _phase != BattleRoyalePhase::Battle || bValidPerson == false )
+            return false;
+        requireMatch().setPlayerPosition( person, float2{ x, y } );
+        return true;
+    }
+
+    bool BattleRoyaleGameModeComponent::hurtPerson( int32 victim, int32 attacker, float32 damage )
+    {
+        const BattleRoyalePlayer* const pVictim = _match.has_value() ? requireMatch().findPlayer( victim ) : nullptr;
+        if ( pVictim == nullptr )
+            return false;
+        // 이미 죽었으면 바라는 상태다. 시나리오는 기절 · 사망을 가리지 않고 두 번 때린다.
+        if ( pVictim->isDead() )
+            return true;
+        return isAcceptingInput() && requireMatch().applyDamage( victim, attacker, damage, BattleRoyaleHitZone::Body ) > 0.0f;
+    }
+
+    bool BattleRoyaleGameModeComponent::parkVehicle( int32 vehicle, float32 x, float32 y )
+    {
+        if ( VectorUtil::isValidIndex( _listVehicle, vehicle ) == false )
+            return false;
+        _listVehicle[static_cast<size_t>( vehicle )]._position = float2{ x, y };
+        return true;
+    }
+
+    float32 BattleRoyaleGameModeComponent::getFirstVehicleDamage() const
+    {
+        if ( _listVehicle.empty() )
+            return 0.0f;
+        float32 damage = _listVehicle.front()._engineDamage;
+        for ( const float32 tireDamage : _listVehicle.front()._listTireDamage )
+        {
+            damage += tireDamage;
+        }
+        return damage;
+    }
+
+    float32 BattleRoyaleGameModeComponent::getLongShotScale() const
+    {
+        // 첫 적(분대 0 다음 번호)을 표적으로 삼는다. 거리를 고정해 위치와 무관하게 총 · 조준경 · 자리를 견준다.
+        return getPersonCount() > _squadSize ? computeHitScale( kPlayer, _squadSize, BattleRoyaleGameModeComponentInternal::kLongShotDistance ) : 0.0f;
+    }
+
+    bool BattleRoyaleGameModeComponent::startBombing( float32 x, float32 y )
+    {
+        if ( _phase != BattleRoyalePhase::Battle )
+            return false;
+        _listHazard.push_back( BattleRoyaleField::makeBombing( _pCatalog->getBombingSettings(), float2{ x, y } ) );
+        SW_LOG_INFO_ID( "BattleRoyale.Bombing", "[BattleRoyale] 폭격 구역이 (%#, %#) 에 잡힌다", x, y );
+        return true;
     }
 } // namespace sw

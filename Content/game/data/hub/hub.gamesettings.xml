@@ -25,6 +25,8 @@
   </Engine>
   <startMap>guid:57d6125ff94a46bfb947271e54e65b52</startMap>
   <autosaveSettings>guid:70b60a0f20789631bcbc0f534d22af0f</autosaveSettings>
+  <!-- 저장 아이템(서바이벌 호러의 잉크 리본 · 중세 RPG 의 저장 음료)과 game.save 가 쓰는 슬롯 -->
+  <defaultSaveSlot>save/slot0</defaultSaveSlot>
   <!-- 게임 범위 기능 — 첫 씬 전에 켜 인스턴스 내내 둔다. 지역 효과 시연 · 마을의 어빌리티 카탈로그(common/data/common.abilities.xml) · 클래스와 미니게임이 나눠 쓰는 탄 표(common/data/common.projectiles.xml)를 HubAbilities 가, 사격장의 무기 표(common/data/common.weapons.xml)를 Shooter3D 가 건다(무기가 탄을 보므로 이 순서). -->
   <gameFeatures>
     <item>HubAbilities</item>
@@ -59,6 +61,8 @@
   <!-- RTS 매치 미니게임(minigames/star_skirmish) — 확대 · 이동 · 속도는 공통, 고르기 · 명령 · 부대는 Skirmish 레이어(미니게임이 켜고, 켜진 동안 패드 가상 커서도 켜진다). -->
   <inputMap path="guid:7c0b760a7298e015942786e642d03eaa"/>
   <inputMap path="guid:81403123e7b7787d7f8e69b8ec08209c"/>
+  <!-- 항해 미니게임(minigames/sea_voyage) — 조타 · 포격 · 닻 · 잠수는 꺼진 레이어 SeaVoyage(미니게임이 켠다) -->
+  <inputMap path="guid:c2b8d15e7a9f4c61b3e40d2a9f65817b"/>
   <inputMap path="guid:c8fd0b4facf3656e888ac4df13a1c625"/>
   <inputMap path="guid:3edf4481128b17ccbe8e542bbaae84d9"/>
   <!-- 나일 도시 미니게임(minigames/nile_city)의 짓기 · 도구 · 자동 계획 — 꺼진 레이어 Nile(미니게임이 켜고, 켜진 동안 패드 가상 커서도 켜진다). 확대 · 이동 · 현황 · 속도는 위 RTS 매치와 같은 공통 파일. -->
@@ -78,6 +82,8 @@
   <inputMap path="guid:55135b13066d49b9a4d05a40fd908339"/>
   <!-- 배틀로얄 미니게임(minigames/battle_royale)의 입력 — 꺼진 레이어(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:40265e9564804dfaae65f2cec96b5da7"/>
+  <!-- 공격로 대전 미니게임(minigames/lane_battle)의 입력 — 꺼진 레이어(미니게임이 켠다). -->
+  <inputMap path="guid:97c15ebbd79b43b3aa292c76943c5d2b"/>
   <!-- 격투 미니게임(minigames/fighting)의 입력 — 꺼진 레이어(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:a532fcce7ad94928aa79c69800493497"/>
   <!-- 비대칭 공포 미니게임(minigames/asymmetric_horror)의 쓰기 — 꺼진 레이어 AsymmetricHorror(미니게임이 켠다). 로컬 사용자 둘이 같은 액션을 자기 장치로 읽는다. -->
@@ -98,6 +104,8 @@
   <inputMap path="guid:c40a9d6e1f7b4852a3e9b05c8d2f6a17"/>
   <!-- 좀비 물결 생존 미니게임(minigames/survival_horde)의 휘두르기 · 발차기 — 꺼진 레이어 SurvivalHorde(미니게임이 켠다). 걷기 · 상호작용은 공통. -->
   <inputMap path="guid:30db7f5e06da4313bc9649323618f5ea"/>
+  <!-- 잿불 성채 레이드 미니게임(minigames/ember_keep)의 준비 확인 · 스킬 · 직업 · 소환 · 전투 물품 — 꺼진 레이어 BossRaid(미니게임이 켠다). 걷기는 공통. -->
+  <inputMap path="guid:b83e5f17c2a94d0e9f6a4c1d7e25b098"/>
   <!-- 등불 길 미니게임(minigames/classic_jrpg)의 공격 · 주문 · 방어 · 도망 · 쉬기 — 꺼진 레이어 JRPG(미니게임이 켠다). -->
   <inputMap path="guid:ba657f7694adfc4d129184809dde6004"/>
   <!-- 풀밭 수집 미니게임(minigames/monster_collector)의 기술 · 볼 · 교체 · 도망 · 쉬기 — 꺼진 레이어 MonsterCollector(미니게임이 켠다). -->
@@ -110,14 +118,25 @@
   <inputMap path="guid:7f2b91c04d5e4a86b3c19a5d60e8f417"/>
   <!-- 테이밍(maps/taming_demo · taming_growth 의 TamerComponent) -->
   <inputMap path="guid:5e0a7c93d1b84f26a3c9e4b17f6d02a8"/>
+  <!-- 분대전(maps/squad_battle) — 꺼진 레이어 Squad(폰의 입력 레이어가 켠다) -->
+  <inputMap path="guid:a3f81c6d92b74e0f8d15b6c27e94a5f1"/>
   <!-- 표식(핑) 휠 · 이동 표식 -->
   <inputMap path="guid:c9a35e1d7b2f4068a4d9136e8f50b2a3"/>
+  <!-- 업적 목록 · 보상 화면(AchievementScreenComponent) -->
+  <inputMap path="guid:e3a1c4b7d5f24c0e9a62b8140d7f3c51"/>
+  <!-- 구역 생존 미니게임(minigames/area_survival)의 입력 — 꺼진 레이어(미니게임이 켠다). -->
+  <inputMap path="guid:d18917eeabae49beabdff16d4c16b36c"/>
+  <!-- 중세 RPG 시연(maps/medieval) -->
+  <inputMap path="guid:c4e7a92b1d634a08bf5e3c19d720a6f5"/>
   <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Hub.json.
        onlineHubServerID 는 매치(minigames/shooter3d_match)를 마친 클라이언트가 돌아올 허브 서버의 접속 티켓 이름이다.
        onlineHubReconnect 는 잃은 허브(서버 재시작)에 다시 붙기를 기다리는 최대 초다 — 넘으면 접속 전 자리로 돌아간다 -->
   <onlineServerAddress>127.0.0.1:17793</onlineServerAddress>
   <onlineHubServerID>hub_server</onlineHubServerID>
   <onlineHubReconnect>30</onlineHubReconnect>
+  <!-- 게임 서버 세션의 추방: 투표 추방은 대상을 뺀 멤버의 과반이면서 이 표 수 이상이어야 한다(로비의 _minKickVote 와 같은 규칙). -->
+  <minSessionKickVote>2</minSessionKickVote>
+  <maxSessionKickBan>64</maxSessionKickBan>
   <onlineRegion>local</onlineRegion>
   <onlineOfferCatalog>guid:759168d3d4fb5cdd2b8b822bf095eaf9</onlineOfferCatalog>
   <onlineShopDocument>guid:31d3621cede3fdd40788ddaf304c9288</onlineShopDocument>

@@ -21,6 +21,7 @@ namespace sw
     /**
      * @class SkillTreeComponent
      * @brief 트리의 스킬마다 올리기 줄과(랭크가 있으면) 내리기 줄을 보입니다. 올릴 수 없는 줄은 까닭(`SkillResult`)을 적고 끕니다.
+     * @details 진화 분기 · 되돌리기 줄은 프리셋 줄 뒤에 붙습니다. 분기를 고르는 것이 확인이고 화면을 닫으면 취소입니다.
      */
     REFLECT( Category = "UI", DisplayName = "Skill Tree", Tooltip = "Opens the skill tree screen of the character on this object" )
     class SW_GAME_API SkillTreeComponent : public Component
@@ -29,9 +30,14 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( SkillTreeComponent );
 
-        static constexpr int32 kRankUp   = 1;
-        static constexpr int32 kRankDown = 2;
-        static constexpr int32 kReset    = 3;
+        static constexpr int32 kRankUp          = 1;
+        static constexpr int32 kRankDown        = 2;
+        static constexpr int32 kReset           = 3;
+        static constexpr int32 kSavePreset      = 4;
+        static constexpr int32 kLoadPreset      = 5;
+        static constexpr int32 kPresetSlotCount = 2;
+        static constexpr int32 kEvolve          = 6;
+        static constexpr int32 kDevolve         = 7;
 
         explicit SkillTreeComponent( GameObject& owner );
         ~SkillTreeComponent() override;

@@ -241,6 +241,19 @@ namespace sw
         return taken == count && added == taken;
     }
 
+    bool SurvivalHorrorSession::pickUp( const hashed_string& itemID, int32 count )
+    {
+        const SurvivalHorrorItemFragment* const pDef = _pItemBox->getCatalog().findFragment<SurvivalHorrorItemFragment>( itemID );
+        if ( pDef != nullptr && pDef->_bagRows > 0 )
+            return _pInventory->resize( _pInventory->getWidth(), _pInventory->getHeight() + pDef->_bagRows * count );
+        // 일부만 넣고 자리를 쓰면 넘친 만큼이 사라진다(가방을 통째로 되돌리는 것은 `combineItems` 와 같다).
+        ScopedRollback<GridInventory> rollback{ *_pInventory };
+        if ( _pInventory->addItem( itemID, count ) < count )
+            return false;
+        rollback.commit();
+        return true;
+    }
+
     int32 SurvivalHorrorSession::takeFromBox( const hashed_string& itemID, int32 count )
     {
         const int32 wanted = MathUtil::min( count, _pItemBox->getItemCount( itemID ) );

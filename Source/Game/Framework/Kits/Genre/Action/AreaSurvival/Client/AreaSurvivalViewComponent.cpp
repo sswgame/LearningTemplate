@@ -1,0 +1,233 @@
+#include "pch.h"
+
+#include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Engine/Base/WorldOrigin.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Client/View/GameModeViewComponent.h"
+#include "Game/Framework/Client/View/RunHUDViewModel.h"
+#include "Game/Framework/Kits/Genre/Action/AreaSurvival/Component/AreaSurvivalGameModeComponent.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /**
+     * @class AreaSurvivalViewComponent
+     * @brief 구역 생존의 클라이언트 몫 — 입력 맵 액션을 플레이어 명령으로 바꾸고, 씬의 표지 오브젝트를 생존자 · 야생 동물 자리에 놓습니다.
+     * @details 공격은 가장 가까운 적 · 야생, 상호 작용은 손 닿는 상자(없으면 채집), 제작은 지금 만들 수 있는 첫 장비(만들면 장착), 사용은 첫 음식이다.
+     *          HUD 세 줄은 상태, 가방 · 지금 만들 수 있는 장비, 지역 지도(금지 `!`, 내 지역 `>`)다.
+     */
+    REFLECT( Category = "AreaSurvival", DisplayName = "Area Survival View", Tooltip = "Client side of an area survival match: sends input commands to the Area Survival Game Mode on the same object and places marker objects on the units" )
+    class AreaSurvivalViewComponent : public GameModeViewComponent
+    {
+    public:
+        REFLECT_BODY();
+
+        static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
+
+        explicit AreaSurvivalViewComponent( GameObject& owner );
+        ~AreaSurvivalViewComponent() override = default;
+
+        FUNCTION( Watch = "AreaSurvival.HUD", Tooltip = "1 once the HUD lines are written" )
+        int32 getHUDShown() const { return _hudViewModel != nullptr ? 1 : 0; }
+
+    protected:
+        void destroyViews( GameObjectManager& manager ) override;
+
+    private:
+        void updateView( GameObjectManager& manager, AreaSurvivalGameModeComponent& director );
+        void submitInput( const GameModeInput& input, AreaSurvivalGameModeComponent& director ) const;
+        void updateHUD( const AreaSurvivalMatch& match );
+
+    private:
+        static constexpr float32 kHiddenHeight   = -10.0f; ///< 죽은 것의 표지를 두는 바닥 아래 높이
+        static constexpr float32 kSurvivorHeight = 1.0f;
+        static constexpr float32 kWildHeight     = 0.6f;
+        static constexpr float32 kWildSize       = 1.2f;
+        static constexpr float32 kMoveLead       = 3.0f;  ///< 이동 입력 방향 앞에 목적지를 둘 거리(m)
+        static constexpr float32 kAimRange       = 12.0f; ///< 이 안의 가장 가까운 상대를 친다(m)
+
+        PROPERTY( Category = "Input", DisplayName = "Move Action" )
+        hashed_string _moveAction{ CommonInputActions::kMove };
+        PROPERTY( Required, Category = "Input", DisplayName = "Attack Action" )
+        hashed_string _attackAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Interact Action" )
+        hashed_string _interactAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Craft Action" )
+        hashed_string _craftAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Use Action" )
+        hashed_string _useAction{};
+        PROPERTY( Category = "Scene", DisplayName = "Survivor Markers", Tooltip = "Objects shown as the survivors, in survivor order" )
+        vector<GameObjectHandle> _listSurvivorMarker{};
+        PROPERTY( Category = "Scene", DisplayName = "Wild Markers", Tooltip = "Objects shown as the wild animals, in data order" )
+        vector<GameObjectHandle> _listWildMarker{};
+
+        PROPERTY( Transient )
+        unique_ptr<RunHUDViewModel> _hudViewModel{}; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
+    };
+
+    AreaSurvivalViewComponent::AreaSurvivalViewComponent( GameObject& owner )
+        : GameModeViewComponent( owner, GameModeViewBinding::of<&AreaSurvivalViewComponent::updateView, &AreaSurvivalViewComponent::submitInput>() )
+    {
+    }
+
+    void AreaSurvivalViewComponent::destroyViews( GameObjectManager& /*manager*/ )
+    {
+        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
+    }
+
+    void AreaSurvivalViewComponent::updateHUD( const AreaSurvivalMatch& match )
+    {
+        const AreaSurvivalCatalog&               catalog  = *match.getCatalog();
+        const Survivor&                          self     = match.getSurvivors()[AreaSurvivalGameModeComponent::kPlayer];
+        const vector<SurvivalAreaDef>&           listArea = catalog.getAreas().getAll();
+        StringBuilder<constant::buffer::kMax512> status;
+        StringBuilder<constant::buffer::kMax512> bag;
+        StringBuilder<constant::buffer::kMax512> map;
+        status.appendFormat( "HP %#/%#  Alive %#  Closed %#/%#", static_cast<int32>( self._health ), static_cast<int32>( self._maxHealth ), match.countLiving(),
+                             match.countRestricted(), static_cast<int32>( listArea.size() ) );
+        const int32 rank = match.getTeamRank( self._team );
+        if ( rank > 0 )
+            status.appendFormat( "  Rank %#", rank );
+        status.appendFormat( "  Weapon %#  Armor %#", self._weapon.empty() ? "-" : self._weapon.c_str(), self._armor.empty() ? "-" : self._armor.c_str() );
+
+        bag.append( "Bag:" );
+        for ( const ItemStack& item : self._bag.getItems() )
+        {
+            bag.appendFormat( " %#x%#", item._itemID.c_str(), item._count );
+        }
+        bag.append( "  Craft:" );
+        for ( const SurvivalGearDef& gear : catalog.getGears().getAll() )
+        {
+            ItemStackList crafted = self._bag;
+            if ( match.tryCraft( crafted, gear._id ) )
+                bag.appendFormat( " %#", gear._id.c_str() );
+        }
+
+        const int32 here = match.findArea( self._position );
+        map.append( "Map:" );
+        for ( int32 area = 0; area < static_cast<int32>( listArea.size() ); ++area )
+        {
+            map.appendFormat( " %#%#%#", area == here ? ">" : "", listArea[static_cast<size_t>( area )]._id.c_str(), match.isAreaRestricted( area ) ? "!" : "" );
+        }
+        ensureHUDViewModel( _hudViewModel ).setLines( status.toString(), bag.toString(), map.toString() );
+    }
+
+    void AreaSurvivalViewComponent::updateView( GameObjectManager& manager, AreaSurvivalGameModeComponent& director )
+    {
+        dispatchInput( manager, director );
+        const AreaSurvivalMatch& match = director.getMatch();
+        if ( match.getCatalog() == nullptr || match.getSurvivors().empty() )
+            return;
+        updateHUD( match );
+        for ( size_t index = 0; index < match.getSurvivors().size() && index < _listSurvivorMarker.size(); ++index )
+        {
+            const Survivor& survivor = match.getSurvivors()[index];
+            const float32   height   = survivor.isAlive() ? kSurvivorHeight : kHiddenHeight;
+            placeRoot( manager, _listSurvivorMarker[index], AbsolutePosition::fromGround( survivor._position, height ), float3( 1.0f, 2.0f, 1.0f ) );
+        }
+        for ( size_t index = 0; index < match.getWilds().size() && index < _listWildMarker.size(); ++index )
+        {
+            const SurvivalWild& wild   = match.getWilds()[index];
+            const float32       height = wild.isAlive() ? kWildHeight : kHiddenHeight;
+            placeRoot( manager, _listWildMarker[index], AbsolutePosition::fromGround( wild._position, height ), float3( kWildSize, kWildSize, kWildSize ) );
+        }
+    }
+
+    void AreaSurvivalViewComponent::submitInput( const GameModeInput& input, AreaSurvivalGameModeComponent& director ) const
+    {
+        const AreaSurvivalMatch&   match    = director.getMatch();
+        const AreaSurvivalCatalog* pCatalog = match.getCatalog();
+        if ( pCatalog == nullptr )
+            return;
+        // 판이 거절하는 명령(재료 부족 · 거리 · 쿨다운)은 false 다. 차례로 내 보는 자리는 첫 성공에서 멈춘다.
+        const auto send = [&director]( SurvivalCommandKind kind, int32 value, const float2& point, const hashed_string& id )
+        {
+            SurvivalCommand command;
+            command._kind  = kind;
+            command._value = value;
+            command._point = point;
+            command._id    = id;
+            return director.submitPlayerCommand( command );
+        };
+        const Survivor& self = match.getSurvivors()[AreaSurvivalGameModeComponent::kPlayer];
+        const float2    move = input.getVector2D( _moveAction );
+        if ( move._x != 0.0f || move._y != 0.0f )
+        {
+            const float2 goal{ self._position._x + move._x * kMoveLead, self._position._y + move._y * kMoveLead };
+            (void)send( SurvivalCommandKind::Move, 0, goal, hashed_string{} );
+        }
+
+        const auto computeDistanceSquared = [&self]( const float2& point )
+        {
+            const float32 dx = point._x - self._position._x;
+            const float32 dy = point._y - self._position._y;
+            return dx * dx + dy * dy;
+        };
+        if ( input.wasActionTriggered( _attackAction ) )
+        {
+            SurvivalCommandKind kind   = SurvivalCommandKind::Attack;
+            int32               target = kNoSurvivalIndex;
+            float32             best   = kAimRange * kAimRange;
+            for ( int32 index = 0; index < static_cast<int32>( match.getSurvivors().size() ); ++index )
+            {
+                const Survivor& enemy    = match.getSurvivors()[static_cast<size_t>( index )];
+                const float32   distance = computeDistanceSquared( enemy._position );
+                const bool      bEnemy   = enemy.isAlive() && enemy._team != self._team;
+                if ( bEnemy == false || distance > best )
+                    continue;
+                target = index;
+                best   = distance;
+            }
+            for ( int32 index = 0; index < static_cast<int32>( match.getWilds().size() ); ++index )
+            {
+                const SurvivalWild& wild     = match.getWilds()[static_cast<size_t>( index )];
+                const float32       distance = computeDistanceSquared( wild._position );
+                if ( wild.isAlive() == false || distance > best )
+                    continue;
+                kind   = SurvivalCommandKind::Hunt;
+                target = index;
+                best   = distance;
+            }
+            if ( target != kNoSurvivalIndex )
+                (void)send( kind, target, float2{}, hashed_string{} );
+        }
+        if ( input.wasActionTriggered( _interactAction ) )
+        {
+            bool bOpened = false;
+            for ( int32 index = 0; index < static_cast<int32>( match.getChests().size() ) && bOpened == false; ++index )
+            {
+                bOpened = send( SurvivalCommandKind::Open, index, float2{}, hashed_string{} );
+            }
+            if ( bOpened == false )
+                (void)send( SurvivalCommandKind::Gather, 0, float2{}, hashed_string{} );
+        }
+        if ( input.wasActionTriggered( _craftAction ) )
+        {
+            for ( const SurvivalGearDef& gear : pCatalog->getGears().getAll() )
+            {
+                const bool bOwned = self._bag.hasItem( gear._id ) && gear._slot != SurvivalGearSlot::Food;
+                if ( bOwned || send( SurvivalCommandKind::Craft, 0, float2{}, gear._id ) == false )
+                    continue;
+                (void)send( SurvivalCommandKind::Equip, 0, float2{}, gear._id );
+                break;
+            }
+        }
+        if ( input.wasActionTriggered( _useAction ) )
+        {
+            for ( const SurvivalGearDef& gear : pCatalog->getGears().getAll() )
+            {
+                if ( send( SurvivalCommandKind::Use, 0, float2{}, gear._id ) )
+                    break;
+            }
+        }
+    }
+} // namespace sw
+
+#include "AreaSurvivalViewComponent.cpp.gen.inl"

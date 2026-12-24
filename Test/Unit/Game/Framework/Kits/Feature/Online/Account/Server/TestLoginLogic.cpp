@@ -46,6 +46,8 @@ namespace
         settings._maxConcurrentPasswordHashes = 2;
         settings._maxQueuedPasswordHashes     = 64;
         settings._loginNonceLifetime          = Duration::fromMilliseconds( 60000 ); // 키트 설정의 필수 칸(`_loginNonceLifetime`) — 0 이면 nonce 를 내지 못한다
+        settings._maxAppealCount              = 2;
+        settings._appealSessionLifetime       = Duration::fromMilliseconds( 600000 );
         settings._attemptBurst                = 20;                                  // 주소마다 짧은 창은 10 번 · 20 초다. 시계를 밀지 않으니 테스트 하나의 예산이다
         settings._sharedAttemptLimit          = 1000;
         settings._sharedAttemptSpan           = Duration::fromSeconds( 60 );

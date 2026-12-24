@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Client/Mark/MarkComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/UI/UISubsystem.h"
@@ -17,6 +18,7 @@
 #include "Game/Framework/Client/Wheel/RadialMenuScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -102,6 +104,13 @@ namespace sw
         Component::onTick( context );
         if ( _board.advance( context.getDeltaTime() ) )
             syncMarkers();
+        if ( VectorUtil::findIf( _board.getMarks(), []( const Mark& mark )
+        { return mark._target.isValid(); } ) != nullptr )
+        {
+            // 남의 오브젝트를 읽고 마커를 옮기는 일은 틱 뒤에서 한다.
+            context.deferPostTickOnComponent( *this, []( MarkComponent& component, GameObjectManager& manager )
+            { component.followTargets( manager ); } );
+        }
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return;
@@ -134,11 +143,38 @@ namespace sw
 
     bool MarkComponent::placeAhead( MarkKind kind )
     {
-        const optional<float3> position = findAimPoint();
-        return position.has_value() && markAt( kind, *position );
+        GameObjectHandle       target;
+        const optional<float3> position = findAimPoint( target );
+        const GameObjectHandle tagged   = kind == MarkKind::Enemy ? target : GameObjectHandle{};
+        return position.has_value() && markAt( kind, *position, tagged );
     }
 
-    optional<float3> MarkComponent::findAimPoint() const
+    void MarkComponent::followTargets( GameObjectManager& manager )
+    {
+        bool bRemoved = false;
+        for ( size_t index = _board.getMarks().size(); index > 0; --index )
+        {
+            const GameObjectHandle target = _board.getMarks()[index - 1]._target;
+            if ( target.isValid() == false )
+                continue;
+            const GameObject* const     pTarget  = manager.resolveGameObject( target );
+            const SceneComponent* const pRoot    = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+            const optional<float3>      position = pRoot != nullptr ? optional<float3>{ pRoot->getWorldPosition() } : nullopt;
+            if ( _board.updateTargetPosition( index - 1, position ) )
+            {
+                bRemoved = true;
+                continue;
+            }
+            GameObject* const     pMarker = index - 1 < _listMarker.size() ? manager.resolveGameObject( _listMarker[index - 1] ) : nullptr;
+            SceneComponent* const pScene  = pMarker != nullptr ? pMarker->getPrimarySceneComponent() : nullptr;
+            if ( pScene != nullptr )
+                pScene->setWorldPosition( *position );
+        }
+        if ( bRemoved )
+            rebuildMarkers( manager );
+    }
+
+    optional<float3> MarkComponent::findAimPoint( GameObjectHandle& outTarget ) const
     {
         const GameObjectManager* const pManager = findManager();
         const SceneComponent* const    pScene   = findOwnerScene();
@@ -153,7 +189,12 @@ namespace sw
             const ScenePhysicsRaycastQuery query{ *pManager };
             WorldRayHit                    hit;
             if ( query.raycast( eye, eye + pCamera->getCameraForward() * _rules._aimDistance, getOwner().getObjectID(), hit ) )
+            {
+                const GameObject* const pHit = pManager->findGameObjectByID( hit._objectID );
+                if ( pHit != nullptr && pHit->getComponent<AbilitySystemComponent>() != nullptr )
+                    outTarget = pHit->getHandle();
                 return hit._point;
+            }
         }
         const float4x4 world   = pScene->getWorldMatrix();
         const float3   forward = float3::transformVector( float3::Forward, world );
@@ -162,9 +203,9 @@ namespace sw
         return world.getTranslation() + direction * _rules._reach;
     }
 
-    bool MarkComponent::markAt( MarkKind kind, const float3& position )
+    bool MarkComponent::markAt( MarkKind kind, const float3& position, const GameObjectHandle& target )
     {
-        const MarkResult result = _board.place( kind, position, _rules );
+        const MarkResult result = _board.place( kind, position, _rules, target );
         if ( result == MarkResult::TooSoon )
             return false;
         syncMarkers();

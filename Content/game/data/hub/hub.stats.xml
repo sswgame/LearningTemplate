@@ -1,12 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Hub 플레이어 통계 · 업적(StatCatalog) — gamesettings 의 statCatalog 가 가리킨다. PlayerStatsSubsystem 이 통계 → 업적 → 플랫폼 서비스를 잇는다.
-     ShooterGameModeComponent 가 올린다: 적이 쓰러질 때 enemies_killed, 새 웨이브에 들어설 때 best_wave(기록). 업적은 통계 하나가 문턱에 닿으면 풀린다. -->
+     ShooterGameModeComponent 가 올린다: 적이 쓰러질 때 enemies_killed, 새 웨이브에 들어설 때 best_wave(기록). 업적은 조건 통계가 모두 문턱에 닿으면 풀리고,
+     previous 가 있으면 앞 단계가 풀린 뒤에 풀린다. 그림은 shooter_3d 의 조준점 · 명중 표시 텍스처다. -->
 <StatCatalog>
 	<Stat id="enemies_killed" kind="Counter" name="Enemies Killed" max="1000000"/>
 	<Stat id="best_wave" kind="Max" name="Best Wave"/>
 	<!-- 캐릭터 성장의 연계 기술이 읽는 계정 기록(CharacterGrowthComponent._linkRecord) -->
 	<Stat id="link_walker" kind="Max" name="Walker Level"/>
-	<Achievement id="first_blood" name="First Blood" statID="enemies_killed" threshold="1"/>
-	<Achievement id="bone_collector" name="Bone Collector" statID="enemies_killed" threshold="25"/>
-	<Achievement id="third_wave" name="Holding the Line" statID="best_wave" threshold="3"/>
+	<!-- 모험 도감 — 수집품(CollectibleComponent)마다 카운터 하나, 지역의 모은 수는 최대 통계 하나. 지역 업적의 문턱은 그 지역에 놓은 수집품 수다. -->
+	<Stat id="tome_seed_well" kind="Counter" name="Seed by the Well" max="1"/>
+	<Stat id="tome_seed_fence" kind="Counter" name="Seed under the Fence" max="1"/>
+	<Stat id="tome_seed_hill" kind="Counter" name="Seed on the Hill" max="1"/>
+	<Stat id="tome_village" kind="Max" name="Village Seeds"/>
+	<Achievement id="village_seeds" name="Village Explorer">
+		<Condition statID="tome_village" threshold="3"/>
+	</Achievement>
+	<Achievement id="first_blood" name="First Blood" description="Defeat one enemy" icon="guid:d6d9d61d89b628e65cb1da67c0252987" rewardItem="potion_health">
+		<Condition statID="enemies_killed" threshold="1"/>
+	</Achievement>
+	<Achievement id="bone_collector" name="Bone Collector" description="Defeat 25 enemies" icon="guid:27d3457fb0c5d9c6278ffec6e7b5ecbd" previous="first_blood" rewardItem="potion_health" rewardCount="3">
+		<Condition statID="enemies_killed" threshold="25"/>
+	</Achievement>
+	<Achievement id="third_wave" name="Holding the Line" description="Reach wave 3" icon="guid:27d3457fb0c5d9c6278ffec6e7b5ecbd">
+		<Condition statID="best_wave" threshold="3"/>
+	</Achievement>
+	<Achievement id="veteran" name="Veteran" description="Reach wave 3 with 25 enemies defeated" hidden="true">
+		<Condition statID="enemies_killed" threshold="25"/>
+		<Condition statID="best_wave" threshold="3"/>
+	</Achievement>
+	<!-- 배틀로얄 전적 · 시즌(배틀 패스) 경험치 — 판이 끝날 때 BattleRoyaleGameModeComponent 가 올린다. -->
+	<Stat id="br_matches" kind="Counter" name="Royale Matches"/>
+	<Stat id="br_wins" kind="Counter" name="Royale Wins"/>
+	<Stat id="br_kills" kind="Counter" name="Royale Kills"/>
+	<Stat id="br_season_xp" kind="Counter" name="Season XP"/>
+	<Achievement id="royale_winner" name="Winner Winner">
+		<Condition statID="br_wins" threshold="1"/>
+	</Achievement>
+	<Achievement id="season_tier_ten" name="Season Tier 10">
+		<Condition statID="br_season_xp" threshold="2000"/>
+	</Achievement>
 </StatCatalog>

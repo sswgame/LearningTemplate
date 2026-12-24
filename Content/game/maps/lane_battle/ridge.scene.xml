@@ -1,0 +1,300 @@
+<Scene formatVersion="0" name="LaneBattleRidge">
+	<!-- 공격로 대전 미니게임 판(minigames/lane_battle) — 판 좌표 x · y 0..80 이 씬의 x · z 다. 챔피언 · 유닛 표지는 LaneBattleViewComponent 가 옮긴다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="Camera">
+			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="40,72,-6" _localRotation="0.9380474,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="50" _nearZ="0.1" _farZ="400" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.9,-2.1,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,0.95,0.85,1" _intensity="1.4" _ambient="0.35" _shadowExtent="24" _shadowDistance="60" _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="40,-0.1,40" _localRotation="0,0,0" _localScale="80,0.2,80" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="4" name="RangePreview">
+			<GameObject _schemaVersion="0" _name="RangePreview" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="5113020150877000004" _localPosition="40,0.05,40" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<AreaIndicatorComponent _localID="5113020150877000005" _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _bHostile="false">
+						<_targetTags><_listTag><item>LaneBattle.Preview</item></_listTag></_targetTags>
+					</AreaIndicatorComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="10" name="LaneBattleGameMode">
+			<GameObject _schemaVersion="0" _name="LaneBattleGameMode" _bActive="true">
+				<_listComponent>
+					<NetLaneBattleGameModeComponent _localID="5113020150877000001" _resultHold="3" _winReward="60" _dataPath="guid:f9cecdaae14140bfad9baabefd8dd4c8" _seed="7" />
+					<LaneBattleViewComponent _localID="5113020150877000002" _moveAction="Move" _qAction="LaneBattle.Q" _wAction="LaneBattle.W" _eAction="LaneBattle.E" _rAction="LaneBattle.R" _spellAction="LaneBattle.Spell" _wardAction="LaneBattle.Ward" _recallAction="LaneBattle.Recall" _buyAction="LaneBattle.Buy" _cameraObject="1" _previewObject="4"><_listChampionMarker><item>20</item><item>21</item><item>22</item><item>23</item></_listChampionMarker><_listUnitMarker><item>100</item><item>101</item><item>102</item><item>103</item><item>104</item><item>105</item><item>106</item><item>107</item><item>108</item><item>109</item><item>110</item><item>111</item><item>112</item><item>113</item><item>114</item><item>115</item><item>116</item><item>117</item><item>118</item><item>119</item><item>120</item><item>121</item><item>122</item><item>123</item><item>124</item><item>125</item><item>126</item><item>127</item><item>128</item><item>129</item><item>130</item><item>131</item></_listUnitMarker></LaneBattleViewComponent>
+					<HUDControllerComponent _localID="5113020150877000003" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="20" name="Champion0">
+			<GameObject _schemaVersion="0" _name="Champion0" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="40,-10,0" _localRotation="0,0,0" _localScale="1.2,2,1.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="21" name="Champion1">
+			<GameObject _schemaVersion="0" _name="Champion1" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="40,-10,0" _localRotation="0,0,0" _localScale="1.2,2,1.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="22" name="Champion2">
+			<GameObject _schemaVersion="0" _name="Champion2" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="40,-10,0" _localRotation="0,0,0" _localScale="1.2,2,1.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="23" name="Champion3">
+			<GameObject _schemaVersion="0" _name="Champion3" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="40,-10,0" _localRotation="0,0,0" _localScale="1.2,2,1.2" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="100" name="Unit0">
+			<GameObject _schemaVersion="0" _name="Unit0" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="101" name="Unit1">
+			<GameObject _schemaVersion="0" _name="Unit1" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="102" name="Unit2">
+			<GameObject _schemaVersion="0" _name="Unit2" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="103" name="Unit3">
+			<GameObject _schemaVersion="0" _name="Unit3" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="104" name="Unit4">
+			<GameObject _schemaVersion="0" _name="Unit4" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="105" name="Unit5">
+			<GameObject _schemaVersion="0" _name="Unit5" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="106" name="Unit6">
+			<GameObject _schemaVersion="0" _name="Unit6" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="107" name="Unit7">
+			<GameObject _schemaVersion="0" _name="Unit7" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="108" name="Unit8">
+			<GameObject _schemaVersion="0" _name="Unit8" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="109" name="Unit9">
+			<GameObject _schemaVersion="0" _name="Unit9" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="110" name="Unit10">
+			<GameObject _schemaVersion="0" _name="Unit10" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="111" name="Unit11">
+			<GameObject _schemaVersion="0" _name="Unit11" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="112" name="Unit12">
+			<GameObject _schemaVersion="0" _name="Unit12" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="113" name="Unit13">
+			<GameObject _schemaVersion="0" _name="Unit13" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="114" name="Unit14">
+			<GameObject _schemaVersion="0" _name="Unit14" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="115" name="Unit15">
+			<GameObject _schemaVersion="0" _name="Unit15" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="116" name="Unit16">
+			<GameObject _schemaVersion="0" _name="Unit16" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="117" name="Unit17">
+			<GameObject _schemaVersion="0" _name="Unit17" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="118" name="Unit18">
+			<GameObject _schemaVersion="0" _name="Unit18" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="119" name="Unit19">
+			<GameObject _schemaVersion="0" _name="Unit19" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="120" name="Unit20">
+			<GameObject _schemaVersion="0" _name="Unit20" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="121" name="Unit21">
+			<GameObject _schemaVersion="0" _name="Unit21" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="122" name="Unit22">
+			<GameObject _schemaVersion="0" _name="Unit22" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="123" name="Unit23">
+			<GameObject _schemaVersion="0" _name="Unit23" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="124" name="Unit24">
+			<GameObject _schemaVersion="0" _name="Unit24" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="125" name="Unit25">
+			<GameObject _schemaVersion="0" _name="Unit25" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="126" name="Unit26">
+			<GameObject _schemaVersion="0" _name="Unit26" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="127" name="Unit27">
+			<GameObject _schemaVersion="0" _name="Unit27" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="128" name="Unit28">
+			<GameObject _schemaVersion="0" _name="Unit28" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="129" name="Unit29">
+			<GameObject _schemaVersion="0" _name="Unit29" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="130" name="Unit30">
+			<GameObject _schemaVersion="0" _name="Unit30" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="131" name="Unit31">
+			<GameObject _schemaVersion="0" _name="Unit31" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-10,0" _localRotation="0,0,0" _localScale="0.1,0.1,0.1" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

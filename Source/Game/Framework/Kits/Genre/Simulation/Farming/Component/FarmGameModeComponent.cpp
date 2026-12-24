@@ -425,6 +425,11 @@ namespace sw
         return true;
     }
 
+    void FarmGameModeComponent::restoreStamina( int32 amount )
+    {
+        (void)_needs.change( _staminaCatalog, FarmGameModeComponentInternal::getStaminaName(), static_cast<float32>( amount ) );
+    }
+
     void FarmGameModeComponent::waterTiles( int32 count )
     {
         FarmField& field = requireField();
@@ -486,7 +491,17 @@ namespace sw
             }
             case FarmTool::WateringCan:
             {
-                result = requireField().water( x, y );
+                result           = requireField().water( x, y );
+                const bool bWide = pState != nullptr && _wideWateringFlag.isValid() && pState->getFlags().hasFlag( _wideWateringFlag );
+                if ( bWide )
+                {
+                    // 강화한 물뿌리개는 가로 세 칸이다. 옆 칸에만 물이 닿아도 한 번 쓴 것으로 센다.
+                    for ( const int32 side : { x - 1, x + 1 } )
+                    {
+                        if ( requireField().water( side, y ) == FarmActionResult::Done )
+                            result = FarmActionResult::Done;
+                    }
+                }
                 break;
             }
             case FarmTool::Seeds:

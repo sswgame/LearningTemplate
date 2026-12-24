@@ -20,7 +20,7 @@ namespace sw
     {
         struct JRPGGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "JRGM", 2 }; ///< 2: 브레이크 · 부스트 · 게이지 · 거쳐 온 직업 칸. 옛 판은 읽지 않는다
+            static constexpr FormatDesc kStateFormat{ "JRGM", 3 }; ///< 3: 가방 슬롯의 진화 기록과 브레이크 · 부스트 · 게이지 · 거쳐 온 직업 칸. 옛 판은 읽지 않는다
         };
     } // namespace
 

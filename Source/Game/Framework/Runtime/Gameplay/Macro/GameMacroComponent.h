@@ -32,6 +32,8 @@ namespace sw
         SW_REGISTERED_COMPONENT( GameMacroComponent );
 
         static constexpr bool kStateBytesRoot = true;
+        /** @brief 콘텐츠 규칙이 이 id 를 0 으로 정하면 매크로를 걸 수 없습니다(대전 방 규칙). */
+        static constexpr const utf8* kAllowedOption = "macro.allowed";
 
         explicit GameMacroComponent( GameObject& owner );
         ~GameMacroComponent() override;
@@ -59,6 +61,9 @@ namespace sw
         /** @brief 빈 이름이 아니면 더하거나 덮습니다. */
         [[nodiscard]] bool store( const GameMacro& macro );
 
+        /** @brief 모든 매크로의 어빌리티 @p fromID 단계를 @p toID 로 바꿉니다. 도는 매크로는 그대로 이어 갑니다. */
+        void replaceAbility( const hashed_string& fromID, const hashed_string& toID );
+
         // 편집: 도는 매크로를 고치면 멈춘다.
         /** @brief 퀵슬롯 전체 번호 @p slot 에 올린 것을 끝 단계로 붙입니다. */
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool addStepFromSlot( const hashed_string& name, int32 slot );
@@ -68,6 +73,12 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool toggleMode( const hashed_string& name );
         /** @brief 반복 수를 1 → 2 → 3 → 0(멈출 때까지) 순으로 돌립니다. */
         [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleRepeat( const hashed_string& name );
+        /** @brief 단계의 "체력이 이 비율 이하일 때" 조건을 1(끔) → 0.75 → 0.5 → 0.25 순으로 돌립니다. */
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleStepHealth( const hashed_string& name, int32 index );
+        /** @brief 매크로의 "체력이 이 비율 아래면 중단" 값을 0(끔) → 0.25 → 0.5 순으로 돌립니다. */
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleStopHealth( const hashed_string& name );
+        /** @brief 단계의 자원 조건(`GameMacroPolicy::_stepAttribute`)을 없음 → 25 → 50 → 75 순으로 돌립니다. 정책에 속성이 없으면 false 입니다. */
+        [[nodiscard]] FUNCTION( Category = "Macro", Exec ) bool cycleStepAttribute( const hashed_string& name, int32 index );
 
         /** @brief 화면이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }

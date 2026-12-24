@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 항해 키트의 배 · 해도. 지점의 treasure 가 있으면 잠수하는 난파선, 없으면 항구다. -->
+<SeaVoyageCatalog>
+	<Ship id="brig" name="Brig" cannonsPerSide="3" crewCount="5" leakRate="0.05" repairRate="0.08" bailRate="0.05" cannonDamage="0.35" reloadTime="4"/>
+	<Ship id="raider" name="Raider" cannonsPerSide="1" crewCount="3" leakRate="0.09" repairRate="0.02" bailRate="0.01" cannonDamage="0.2" reloadTime="6" closeInDelay="60"/>
+	<!-- 항구에서 적은 순서대로 하나씩 산다(골드는 난파선에서 건진다). -->
+	<Upgrade id="guns" name="Heavy Guns" cost="80" cannonDamage="0.1"/>
+	<Upgrade id="planks" name="Oak Planking" cost="60" leakScale="0.6"/>
+	<Upgrade id="hands" name="Extra Hands" cost="100" crew="2"/>
+	<Site id="harbor" name="Harbor" x="0" z="40" radius="12"/>
+	<Site id="wreck" name="Old Wreck" x="-6" z="-4" radius="10" treasure="120"/>
+	<!-- 서쪽 섬이 시작 자리(수심 8 m)와 난파선(약 5 m)의 바닥을, 북쪽 섬이 항구(약 3 m)의 바닥을 만든다. -->
+	<Island id="west" x="-30" z="0" radius="14" slope="0.5"/>
+	<Island id="north" x="0" z="62" radius="14" slope="0.4"/>
+</SeaVoyageCatalog>

@@ -29,15 +29,17 @@ namespace sw
     /** @brief 끝난 요청 하나입니다. 전송 오류나 공통 범주이면 `_errorCode`(`OnlineError`)가 0이 아니며 `_result` 도 그 범주입니다(`LoginServiceResult`). */
     struct AccountClientReply
     {
-        LoginGrant         _grant{}; ///< 공통 범주면 그 자세한 몸만 담긴다(`kRateLimited` 의 `_retryAfter`, `kUpdateRequired` 의 `_storeURL`)
-        NetGameTicket      _ticket{};
-        AccountLinkSummary _linkSummary{};
-        string             _loginNonce{}; ///< IssueLoginNonce — 제공자에 넘겨 ID 토큰에 싣고, 티켓 `토큰|nonce` 로 한 번 쓴다
-        uint64             _requestID{ 0 };
-        uint16             _errorCode{ 0 };
-        LoginServiceResult _result{ LoginResult::Ok };
-        AccountMethodName  _operation{ AccountMethodName::Login };
-        uint8              _bAutomatic{ SW_FALSE }; ///< 다시 연결된 뒤 이 객체가 스스로 보낸 재접속이다
+        LoginGrant                  _grant{}; ///< 공통 범주면 그 자세한 몸만 담긴다(`kRateLimited` 의 `_retryAfter`, `kUpdateRequired` 의 `_storeURL`)
+        NetGameTicket               _ticket{};
+        AccountLinkSummary          _linkSummary{};
+        string                      _loginNonce{}; ///< IssueLoginNonce — 제공자에 넘겨 ID 토큰에 싣고, 티켓 `토큰|nonce` 로 한 번 쓴다
+        uint64                      _requestID{ 0 };
+        uint16                      _errorCode{ 0 };
+        LoginServiceResult          _result{ LoginResult::Ok };
+        vector<AccountSanctionView> _listSanction{}; ///< SubmitAppeal, ReadSanctions
+        int32                       _maxAppealCount{ 0 };
+        AccountMethodName           _operation{ AccountMethodName::Login };
+        uint8                       _bAutomatic{ SW_FALSE }; ///< 다시 연결된 뒤 이 객체가 스스로 보낸 재접속이다
 
         bool isOk() const { return _errorCode == 0 && _result == LoginResult::Ok; }
         /** @brief 실패의 짧은 글("error 7, result 3")입니다. 로그 · 오류 상세에 쓴다(비밀 값은 싣지 않는다). */
@@ -78,6 +80,10 @@ namespace sw
         uint64 cancelDeletion();
         /** @brief 외부 로그인(OIDC)에 쓸 서버 발급 nonce 를 받습니다. 답의 `_loginNonce` 를 제공자 인증 요청에 싣고, 받은 ID 토큰과 함께 `토큰|nonce` 티켓으로 `platformLogin` 합니다. */
         uint64 issueLoginNonce();
+        /** @brief 걸린 제재에 이의를 냅니다. 정지로 로그인을 거절당한 연결에서도 보낼 수 있습니다. */
+        uint64 submitAppeal( ServiceSanctionKind kind, string_view text );
+        /** @brief 걸린 제재를 조회합니다. */
+        uint64 readSanctions();
 
         int32 pollReplies( vector<AccountClientReply>& outListReply );
         int32 pollEvents( vector<AccountRevokedPush>& outListEvent );
@@ -104,6 +110,7 @@ namespace sw
         void   onTicketReply( const OnlineResult<AccountTicketReply>& result );
         void   onLinkReply( const OnlineResult<AccountLinkReply>& result );
         void   onNonceReply( const OnlineResult<AccountNonceReply>& result );
+        void   onSanctionReply( const OnlineResult<AccountSanctionReply>& result );
         /** @brief 응답의 공통 부분(번호, 종류, 결과, 공통 오류의 자세한 몸)을 채웁니다. */
         template <typename TReply>
         static AccountClientReply makeReply( const OnlineResult<TReply>& result );

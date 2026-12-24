@@ -274,6 +274,20 @@ namespace sw
         commitBinding( action, InputActionValueType::Axis2D, binding );
     }
 
+    void InputMap::bindGamepadGyro( const hashed_string& action, float32 scale, float32 deadzone, optional<GamepadButton> holdButton, const hashed_string& layer, uint8 padIndex )
+    {
+        if ( action.empty() )
+            return;
+
+        ActionBinding binding = beginBinding( action, BindingKind::GamepadGyro2D, ActionTrigger::Down, layer );
+        binding._scale        = scale;
+        binding._deadzone     = deadzone;
+        binding._deviceIndex  = padIndex;
+        if ( holdButton.has_value() )
+            binding._arrSlot[0] = InputSlot::fromGamepadButton( *holdButton, padIndex );
+        commitBinding( action, InputActionValueType::Axis2D, binding );
+    }
+
     void InputMap::bindMouseWheel( const hashed_string& action, float32 scale, const hashed_string& layer )
     {
         if ( action.empty() )
@@ -2173,13 +2187,44 @@ namespace sw
         return false;
     }
 
-    bool InputMap::evaluateGamepadStick( const ActionBinding& binding, float2& outValue ) const
+    GamepadDevice* InputMap::findBindingPad( const ActionBinding& binding ) const
     {
         const bool           bUserPad = _userDevices.has_value();
         GamepadDevice* const pPad     = bUserPad == false                   ? _pInput->getGamepad( binding._deviceIndex )
                                       : _userDevices->_padIndex.has_value() ? _pInput->getGamepad( *_userDevices->_padIndex )
                                                                             : nullptr;
-        if ( pPad == nullptr || pPad->isConnected() == false )
+        return pPad != nullptr && pPad->isConnected() ? pPad : nullptr;
+    }
+
+    bool InputMap::evaluateGamepadGyro( const ActionBinding& binding, float2& outValue ) const
+    {
+        const InputAccessibilitySettings& settings = getAccessibilitySettings();
+        if ( settings._gyroMode == GyroAimMode::Off )
+            return false;
+        const GamepadDevice* pPad = findBindingPad( binding );
+        if ( pPad == nullptr )
+            return false;
+        const InputSlot& hold          = binding._arrSlot[0];
+        const bool       bHoldRequired = settings._gyroMode == GyroAimMode::WhileAiming && hold._deviceKind == InputDeviceKind::Gamepad;
+        if ( bHoldRequired && pPad->isButtonDown( static_cast<GamepadButton>( hold._controlIndex ) ) == false )
+            return false;
+
+        // 마우스 이동과 같은 부호로 낸다(x 오른쪽 +, y 아래 +). 데드존은 두 성분의 크기에 건다.
+        const float3  rate = pPad->getGyro();
+        const float2  turnRate{ rate._y, -rate._x };
+        const float32 speed = MathUtil::sqrt( turnRate._x * turnRate._x + turnRate._y * turnRate._y );
+        if ( speed <= binding._deadzone )
+            return false;
+
+        const float32 scale = _lastDeltaSeconds * binding._scale * settings._gyroSensitivity;
+        outValue            = float2{ turnRate._x * scale * ( settings._bInvertX ? -1.0f : 1.0f ), turnRate._y * scale * ( settings._bInvertY ? -1.0f : 1.0f ) };
+        return true;
+    }
+
+    bool InputMap::evaluateGamepadStick( const ActionBinding& binding, float2& outValue ) const
+    {
+        const GamepadDevice* pPad = findBindingPad( binding );
+        if ( pPad == nullptr )
             return false;
         const float2 stick = ( binding._stick == GamepadStick::Left ) ? pPad->getLeftStick() : pPad->getRightStick();
         // 한 성분만 내는 바인딩은 다른 성분을 읽지 않는다 — 원형 데드존이 두 성분을 함께 정규화하면 다른 성분이 1D 값에 섞인다.
@@ -2276,7 +2321,8 @@ namespace sw
         if ( _pInput == nullptr )
             return false;
         // 이동량과 "아무 키" 신호는 눌려 있는 상태가 없어 이어 갈 장치 눌림이 없다. 있는 척하면 다음 신호가 새 누름이 아닌 것으로 읽힌다.
-        const bool bHasNoDownState = binding._kind == BindingKind::MouseDelta2D || binding._kind == BindingKind::MouseWheel1D || binding._kind == BindingKind::AnyKey;
+        const bool bPointerMotion  = binding._kind == BindingKind::MouseDelta2D || binding._kind == BindingKind::GamepadGyro2D;
+        const bool bHasNoDownState = bPointerMotion || binding._kind == BindingKind::MouseWheel1D || binding._kind == BindingKind::AnyKey;
         if ( read == SlotRead::Device && bHasNoDownState )
             return false;
 
@@ -2354,6 +2400,10 @@ namespace sw
             case BindingKind::VirtualJoystick2D:
             {
                 return evaluateVirtualJoystick( binding, outValue, read );
+            }
+            case BindingKind::GamepadGyro2D:
+            {
+                return evaluateGamepadGyro( binding, outValue );
             }
             case BindingKind::Shortcut:
             {
@@ -2583,8 +2633,10 @@ namespace sw
         : _mouseSensitivity{ 1.0f, 1.0f }
         , _gamepadSensitivity{ 1.0f, 1.0f }
         , _stickDeadzoneOverride{ -1.0f }
+        , _gyroSensitivity{ 1.0f }
         , _deadzoneShape{ DeadzoneShape::Radial }
         , _digitalNormalization{ DigitalNormalization::Circular }
+        , _gyroMode{ GyroAimMode::WhileAiming }
         , _bInvertX{ SW_FALSE }
         , _bInvertY{ SW_FALSE }
         , _listToggleAction{}

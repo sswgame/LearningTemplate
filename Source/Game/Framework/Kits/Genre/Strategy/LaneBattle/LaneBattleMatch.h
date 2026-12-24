@@ -1,0 +1,220 @@
+/**
+ * @file LaneBattleMatch.h
+ * @brief 공격로 대전(MOBA) 한 판의 규칙입니다. 밴픽 → 전투(웨이브 · 포탑 · 정글 · 본진), 챔피언 성장 · 상점 · 시야 · 부활 · 귀환 · 봇을 고정 걸음으로 흘립니다.
+ * @details 입력은 `LaneCommand` 하나뿐이고 판이 검사합니다(서버 정본). 받은 명령은 걸음 번호와 함께 기록하므로, 같은 씨앗 · 같은 기록을 다시 흘리면
+ *          같은 판이 됩니다(결정적 시뮬레이션 · 리플레이 · 상태 저장). 화면과 몸은 게임이 맡습니다.
+ */
+#pragma once
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/Math.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Match/DraftState.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
+#include "Game/Framework/Runtime/Gameplay/Vision/FogOfWar.h"
+
+namespace sw
+{
+    /** @brief 유닛의 종류입니다. */
+    enum class LaneUnitKind : uint8
+    {
+        Champion = 0,
+        Minion,
+        Turret,
+        Nexus,
+        Monster,
+        Ward
+    };
+
+    /** @brief 명령의 종류입니다. */
+    enum class LaneCommandKind : uint8
+    {
+        Draft = 0, ///< `_id` 를 금지하거나 고른다
+        DraftSwap, ///< 같은 팀 자리 `_slot` 과 `_value` 를 바꾼다
+        Move,      ///< `_point` 로 걷는다
+        Attack,    ///< 유닛 `_value` 를 친다
+        Cast,      ///< 어빌리티 `_slot`(0~3 QWER, 4 소환 주문, 5 와드)을 `_point` · 유닛 `_value` 에 쓴다
+        LearnSkill,
+        Buy, ///< 아이템 `_id`
+        Sell,
+        Recall,
+        SetBot ///< `_value` 1 이면 이 챔피언을 봇이 몬다
+    };
+
+    /** @brief 챔피언 하나가 내는 명령입니다. */
+    struct LaneCommand
+    {
+        LaneCommandKind _kind{ LaneCommandKind::Move };
+        int32           _champion{ 0 }; ///< 챔피언 번호(팀 0 이 앞)
+        int32           _slot{ 0 };
+        int32           _value{ 0 };
+        float2          _point{};
+        hashed_string   _id{};
+        uint32          _step{ 0 }; ///< 판이 받으며 적는다
+    };
+
+    /** @brief "없음"을 뜻하는 유닛 · 챔피언 · 배치 번호입니다. */
+    inline constexpr int32 kNoLaneIndex = -1;
+
+    /** @brief 판 위의 유닛 하나입니다. */
+    struct LaneUnit
+    {
+        float2       _position{};
+        float2       _home{}; ///< 몬스터의 자리
+        float32      _health{ 0.0f };
+        float32      _maxHealth{ 0.0f };
+        Duration     _attackCooldown{};
+        float32      _lifetime{ 0.0f };       ///< 와드의 남은 시간
+        int32        _team{ 0 };              ///< 0 · 1, 몬스터는 2
+        int32        _target{ kNoLaneIndex }; ///< 치는 유닛
+        int32        _place{ kNoLaneIndex };  ///< 배치 줄(포탑 · 본진 · 캠프)
+        int32        _pathIndex{ 0 };         ///< 미니언이 가는 공격로 점
+        int32        _champion{ kNoLaneIndex };
+        LaneUnitKind _kind{ LaneUnitKind::Minion };
+
+        bool isAlive() const { return _health > 0.0f; }
+    };
+
+    /** @brief 챔피언의 성장 · 지갑 · 입력 상태입니다. 몸은 `getUnit( _unit )` 입니다. */
+    struct LaneChampion
+    {
+        static constexpr int32   kCooldownSlots = 6;  ///< QWER · 소환 주문 · 와드
+        static constexpr int32   kSkillSlots    = 4;  ///< QWER
+        static constexpr int32   kMaxChampions  = 10; ///< 팀 5 명까지(`teamSize` 의 상한)
+        static constexpr float32 kNeverTime     = -100.0f;
+
+        const LaneChampionDef* _pDef{ nullptr };
+        ItemStackList          _items{};
+        float2                 _destination{};
+        Duration               _cooldown[kCooldownSlots]{};
+        float32                _respawn{ 0.0f };
+        float32                _recall{ 0.0f }; ///< 귀환까지 남은 시간(0 이면 귀환 중이 아니다)
+        float32                _gold{ 0.0f };
+        float32                _lastDamaged[kMaxChampions]{}; ///< 챔피언마다 마지막으로 피해를 받은 시각(도움 판정)
+        float32                _aggro{ kNeverTime };          ///< 마지막으로 적 챔피언을 친 시각(포탑 어그로)
+        int32                  _rank[kSkillSlots]{};
+        int32                  _unit{ kNoLaneIndex };
+        int32                  _team{ 0 };
+        LevelProgress          _progress{};
+        int32                  _kills{ 0 };
+        int32                  _deaths{ 0 };
+        int32                  _assists{ 0 };
+        int32                  _lastHits{ 0 };
+        int32                  _streak{ 0 }; ///< 죽지 않고 이어 간 처치 수(현상금)
+        bool                   _bMoving{ false };
+        bool                   _bBot{ true };
+    };
+
+    /** @brief 판의 단계입니다. */
+    enum class LanePhase : uint8
+    {
+        Draft = 0,
+        Battle,
+        Ended
+    };
+
+    /** @brief 어빌리티가 바닥에 닿는 자리입니다. 판정과 범위 표시가 같은 값을 씁니다. */
+    struct LaneAreaFootprint
+    {
+        AreaShape _shape{};
+        float2    _center{};
+        float2    _forward{ 0.0f, 1.0f }; ///< 모양의 앞(+Z)이 향하는 쪽
+    };
+
+    /**
+     * @class LaneBattleMatch
+     * @brief 판 하나입니다. 카탈로그는 빌려 쓰며 판보다 오래 살아야 합니다.
+     */
+    class SW_KIT_API LaneBattleMatch
+    {
+    public:
+        static constexpr float32 kStep      = 0.05f;
+        static constexpr float32 kCellSize  = 2.0f; ///< 안개 격자 한 칸(m)
+        static constexpr int32   kMaxSkill  = 5;
+        static constexpr int32   kMaxItems  = 6;
+        static constexpr int32   kNoWinner  = -1;
+        static constexpr int32   kTeamCount = 2;
+        static constexpr int32   kCastSpell = 4;
+        static constexpr int32   kCastWard  = 5;
+
+        /** @brief 카탈로그와 씨앗으로 밴픽부터 엽니다. 밴픽 규칙이 틀리면 false 입니다. */
+        [[nodiscard]] bool initialize( const LaneBattleCatalog& catalog, uint32 seed );
+        /** @brief 고정 걸음 하나를 흘립니다. */
+        void step();
+        /** @brief 같은 씨앗으로 다시 열어 기록한 명령을 그 걸음에 넣으며 @p stepCount 걸음까지 흘립니다(리플레이 · 상태 읽기). 명령이 거절되면 false 입니다. */
+        [[nodiscard]] bool replay( const LaneBattleCatalog& catalog, uint32 seed, const vector<LaneCommand>& listCommand, uint32 stepCount );
+        /** @brief 명령을 검사해 적용하고, 받았으면 기록합니다. 지금 할 수 없는 명령이면 false 입니다. */
+        [[nodiscard]] bool submit( const LaneCommand& command );
+
+        const LaneBattleCatalog*    getCatalog() const { return _pCatalog; }
+        LanePhase                   getPhase() const { return _phase; }
+        const DraftState&           getDraft() const { return _draft; }
+        int32                       getWinner() const { return _winner; }
+        uint32                      getStepCount() const { return _stepCount; }
+        float32                     getTime() const { return static_cast<float32>( _stepCount ) * kStep; }
+        uint32                      getSeed() const { return _seed; }
+        const vector<LaneUnit>&     getUnits() const { return _listUnit; }
+        const vector<LaneChampion>& getChampions() const { return _listChampion; }
+        const vector<LaneCommand>&  getCommandLog() const { return _listLog; }
+        /** @brief 어빌리티 @p ability 를 @p origin 에서 @p point 로 겨눌 때의 바닥 모양입니다(피해 판정 · 범위 표시 공용). */
+        static LaneAreaFootprint makeFootprint( const LaneAbilityDef& ability, const float2& origin, const float2& point );
+        /** @brief 지점 겨눔이 사거리 밖이면 같은 방향의 사거리 끝으로 당깁니다. 판은 사거리 밖의 지점을 거절하므로 조작 쪽이 먼저 당깁니다. */
+        static float2 clampCastPoint( const LaneAbilityDef& ability, const float2& origin, const float2& point );
+        /** @brief 팀 @p team 이 유닛 @p unit 을 보고 있으면 true 입니다(안개 · 수풀 · 와드). */
+        bool isVisible( int32 team, int32 unit ) const;
+        /** @brief 챔피언 @p champion 이 아이템 @p item 을 살 때 치를 값입니다(가진 재료만큼 싸다). 없는 아이템이면 -1 입니다. */
+        int32 computePrice( int32 champion, const hashed_string& item ) const;
+        /** @brief 판 상태의 해시입니다. 리플레이가 같은 판인지 견줍니다. */
+        uint64 computeStateHash() const;
+        /** @brief 챔피언 @p champion 의 어빌리티 칸 @p slot 의 정의입니다. 없으면 nullptr 입니다. */
+        const LaneAbilityDef* findAbility( int32 champion, int32 slot ) const;
+
+    private:
+        [[nodiscard]] bool apply( const LaneCommand& command );
+        [[nodiscard]] bool applyCast( LaneChampion& champion, const LaneCommand& command );
+        void               startBattle();
+        int32              addUnit( const LaneUnit& unit );
+        int32              spawnUnit( LaneUnitKind kind, const hashed_string& def, int32 team, const float2& position );
+        float2             findSpawn( int32 team ) const;
+        const LaneUnitDef& findUnitDef( const LaneUnit& unit ) const;
+        float32            computeAttack( const LaneUnit& unit ) const;
+        float32            computeMaxHealth( const LaneChampion& champion ) const;
+        void               stepDraft();
+        void               stepChampion( int32 index );
+        void               stepBot( int32 index );
+        void               stepUnit( int32 index );
+        void               stepWaves();
+        void               moveToward( LaneUnit& unit, const float2& goal, float32 speed );
+        /** @brief 사거리 안이면 때리고, 아니면 @p bChase 일 때 다가갑니다. */
+        void  attackOrChase( int32 attacker, int32 target, bool bChase );
+        void  damage( int32 target, float32 amount, int32 attacker );
+        void  kill( int32 target, int32 attacker );
+        void  addExperience( LaneChampion& champion, int32 amount );
+        int32 findNearestEnemy( int32 unit, float32 range, bool bNeedSight ) const;
+        bool  canDamage( int32 attackerTeam, int32 target ) const;
+        void  repaintVision();
+        int2  computeCell( const float2& position ) const;
+        int32 findBrush( const float2& position ) const;
+
+    private:
+        vector<LaneUnit>         _listUnit{};
+        vector<LaneChampion>     _listChampion{};
+        vector<LaneCommand>      _listLog{};
+        vector<float32>          _listCampTimer{}; ///< 배치 줄마다 몬스터가 다시 나오기까지
+        DraftState               _draft{};
+        ExperienceCurve          _experienceCurve{};
+        FogOfWar                 _vision{};
+        DeterministicRandom32    _random{};
+        const LaneBattleCatalog* _pCatalog{ nullptr };
+        float32                  _waveTimer{ 0.0f };
+        uint32                   _seed{ 1 };
+        uint32                   _stepCount{ 0 };
+        int32                    _winner{ kNoWinner };
+        LanePhase                _phase{ LanePhase::Draft };
+    };
+} // namespace sw

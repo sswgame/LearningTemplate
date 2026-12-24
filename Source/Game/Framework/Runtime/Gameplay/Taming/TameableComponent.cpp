@@ -8,6 +8,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
@@ -163,6 +164,7 @@ namespace sw
         _pendingExperience  = record._experience;
         _pendingHealthRatio = record._healthRatio;
         _bPendingHealth     = SW_TRUE;
+        _evolution          = record._evolution;
     }
 
     TamedCreatureRecord TameableComponent::makeRecord( float32 healthRatio ) const
@@ -175,6 +177,8 @@ namespace sw
         record._affinity    = _affinity;
         record._loyalty     = _loyalty;
         record._order       = _order;
+        record._level       = getGrowthLevel();
+        record._evolution   = _evolution;
         return record;
     }
 
@@ -365,8 +369,10 @@ namespace sw
     {
         if ( isRidden() )
             return false; // 내린 뒤의 틱이 다시 본다
-        _checkedLevel                            = getGrowthLevel();
-        _checkedLoyalty                          = _loyalty;
+        _checkedLevel   = getGrowthLevel();
+        _checkedLoyalty = _loyalty;
+        if ( _evolution.isDeclined( _checkedLevel ) )
+            return false;
         const auto                    pCatalog   = _catalogPath.acquire();
         const TamingSpeciesDef* const pSpecies   = pCatalog != nullptr ? pCatalog->findSpecies( _speciesID ) : nullptr;
         const EvolutionDef* const     pEvolution = pSpecies != nullptr ? pSpecies->findEvolution( _checkedLevel, _checkedLoyalty ) : nullptr;
@@ -376,7 +382,9 @@ namespace sw
         const bool                    bReady     = pEvolution != nullptr && bAlive;
         if ( bReady == false || pRoot == nullptr )
             return false;
-        TamedCreatureRecord record            = makeRecord( *ratio );
+        TamedCreatureRecord record = makeRecord( *ratio );
+        if ( record._evolution.commit( *pEvolution, _speciesID, nullptr, false ) == false )
+            return false;
         record._speciesID                     = pEvolution->_targetID;
         const TamingSpeciesDef* const pTarget = pCatalog->findSpecies( record._speciesID ); // 로드가 대상 종을 보장한다
         if ( spawnFromRecord( manager, *pTarget, record, _tamer, pRoot->getWorldPosition(), "Evolved" ) == nullptr )

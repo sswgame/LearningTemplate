@@ -74,10 +74,10 @@ namespace sw
 
         void onWorldOriginShifted( const float3& delta ) override;
 
-        SW_DECLARE_REFLECTED_STATE_IO();
+        SW_DECLARE_STATE_IO_OR_REVERT() { io.reflected( *this ); }
 
     private:
-        PROPERTY( Category = "Auto Hunt", DisplayName = "Toggle Action", Tooltip = "Input action that switches auto hunt on and off" )
+        PROPERTY( DefaultName, Category = "Auto Hunt", DisplayName = "Toggle Action", Tooltip = "Input action that switches auto hunt on and off" )
         hashed_string _toggleAction{ "AutoHunt.Toggle" };
         PROPERTY( Category = "Auto Hunt", DisplayName = "Leash Radius", Tooltip = "Hunting and looting stay this close to where auto hunt started; leaving it stops", Min = 1.0, Units = m )
         float32 _leashRadius{ 12.0f };

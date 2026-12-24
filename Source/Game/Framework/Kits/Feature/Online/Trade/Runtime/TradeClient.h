@@ -100,6 +100,10 @@ namespace sw
         /** @brief 메서드 @p TMethod 를 보냅니다. 응답은 `pollReplies` 로 꺼냅니다. 이 클래스의 `.cpp` 안에서만 부릅니다. */
         template <typename TMethod>
         uint64 send( const typename TMethod::Request& request, const NetIdempotencyKey& key );
+        /** @brief 기기의 연령 규칙(`social.trade`)이 거래를 허용하는지입니다. */
+        static bool isTradeAllowed();
+        /** @brief 보내지 않고 `kForbidden` 응답을 남깁니다(요청 id 0). */
+        uint64 refuse( uint16 method );
         void   onReply( const OnlineResult<TradeReply>& result );
         void   recordUpdate( uint16 kind, const TradeNotification& body );
         void   observe( const TradeSnapshot& snapshot );

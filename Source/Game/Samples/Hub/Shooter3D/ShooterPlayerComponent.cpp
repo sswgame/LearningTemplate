@@ -11,7 +11,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Diagnostics/Telemetry/TelemetryEvent.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"
@@ -40,6 +39,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
@@ -536,7 +536,7 @@ namespace sw
         if ( bSwitchRequired )
             frame._switchDirection = intent._arrAnalog[*analogIndex] > 0.0f ? 1 : -1;
 
-        const InputSubsystem* pInput = engine::findSubsystem<InputSubsystem>();
+        const InputSubsystem* pInput = game::findSubsystem<InputSubsystem>();
         frame._bGamepad              = pInput != nullptr && pInput->getActiveGlyphStyle() != InputGlyphStyle::KeyboardMouse;
 
         vector<LockOnCandidate> listCandidate;
@@ -633,9 +633,11 @@ namespace sw
     {
         if ( _bRoundJustRestarted == SW_TRUE || _healthMachine.isAlive() == false )
             return;
-        const HealthDamageResult  result    = _healthMachine.applyDamage( amount );
         const GameObjectManager*  pManager  = findManager();
         ShooterGameModeComponent* pGameMode = pManager != nullptr ? findMutableGameMode<ShooterGameModeComponent>( *pManager ) : nullptr;
+        if ( pGameMode != nullptr )
+            amount *= ContentRulesComponent::computeDifficultyScale( pManager, pGameMode->getDifficultyScales() ); // 방 설정 `difficulty` — 체력은 서버가 정본이다
+        const HealthDamageResult result = _healthMachine.applyDamage( amount );
         if ( result._bIgnored == SW_TRUE )
             return;
         ++_hitReactionCount;

@@ -25,6 +25,7 @@
 #include "Engine/World/Physics/Asset/PhysicsAsset.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
@@ -555,10 +556,13 @@ namespace sw
         }
         const bool bCannotSever = pManager == nullptr || pUnit == nullptr || pUnit->getMesh() == nullptr || pUnit->getMesh()->hasSkin() == false;
         // 연령 설정은 모습만 막는다 — 다리 부서짐 · 죽음 같은 규칙은 부르는 쪽이 그대로 정한다.
-        if ( bCannotSever || static_cast<bool>( gv_gore ) == false )
+        if ( bCannotSever || GameplayUserSettingVariables::isGoreEnabled() == false )
             return false;
         if ( VectorUtil::contains( _listSeveredRegion, region ) )
             return false;
+        static const hashed_string s_dismembermentRule( "content.dismemberment" );
+        if ( ContentRulesComponent::isRuleOn( pManager, s_dismembermentRule ) == false )
+            return false; // 연출만 끈다 — 치명 판정과 래그돌은 그대로다
 
         // 1 · 2) 몸 메시에서 영역을 빼고 남은 몸으로 바꾼다.
         const shared_ptr<Mesh> mesh = pUnit->getMesh();
@@ -609,7 +613,7 @@ namespace sw
                              "'%#': no appearance surface state with the %# regions of '%#' - give the appearance _surfaceChannelsPath and the body the same fitTables (the blood of '%#' is not shown)",
                              owner.getName().c_str(), static_cast<uint32>( getRegions().size() ), _regionTablePath.c_str(), region.c_str() );
         }
-        else
+        else if ( ContentRulesComponent::isBloodShown( getOwner().getManager() ) )
         {
             (void)pSurface->setRegionValue( regionIndex, _severedSurfaceChannel, 1.0f );
         }

@@ -7,6 +7,18 @@
 		<entry source="A brass lantern found beside the well." text="우물 옆에서 발견한 황동 랜턴." />
 		<entry source="A brass lantern. The soot on its glass is fresh."
 		       text="황동 랜턴. 유리에 묻은 그을음이 아직 새것이다." />
+		<entry source="A cloth with a dried red mark, found under the stairs."
+		       text="계단 밑에서 찾은, 붉은 자국이 마른 천." />
+		<entry source="A cloth with a red mark lies under the stairs."
+		       text="계단 밑에 붉은 자국이 묻은 천이 놓여 있다." />
+		<entry source="A reel of the fair, shot from the square." text="광장에서 찍은 장터 필름." />
+		<entry source="A small brass key left in the workshop drawer." text="공방 서랍에 남은 작은 놋쇠 열쇠." />
+		<entry source="A smudged print on the bell rope, not yet read."
+		       text="종 밧줄에 남은 흐릿한 지문. 아직 판독하지 못했다." />
+		<entry source="A wax cylinder that recorded the tower during the fair."
+		       text="장터가 열리는 동안 종탑 소리를 담은 밀랍 원통." />
+		<entry source="A wound spool sits in a box beside the lathe."
+		       text="선반 옆 상자에 감긴 필름 릴이 있다." />
 		<entry source="Accuracy (%)" text="정확도(%)" />
 		<entry source="Actor" text="배우" />
 		<entry source="All sites" text="모든 거점" />
@@ -15,10 +27,14 @@
 		<entry source="Amber Tonic" text="호박빛 토닉" />
 		<entry source="Ambermite" text="호박벌레" />
 		<entry source="Amberwing" text="호박날개" />
+		<entry source="An alcoholic drink." text="술이 든 음료입니다." />
 		<entry source="Another player wins" text="다른 사람이 우승했다" />
 		<entry source="Anvil" text="모루" />
 		<entry source="ArrivalCutA" text="도착 컷 A" />
 		<entry source="ArrivalCutB" text="도착 컷 B" />
+		<entry source="Ask anyone in the square." text="광장에 있던 누구에게든 물어보시오." />
+		<entry source="Ask what you like. My apprentice was asleep by nine."
+		       text="무엇이든 물으시오. 내 견습생은 아홉 시에 잠들었소." />
 		<entry source="Assault Rifle" text="돌격 소총" />
 		<entry source="Attack (J)   Spell (K)   Defend (L)   Flee (R)"
 		       text="공격 (J)   주문 (K)   방어 (L)   도망 (R)" />
@@ -28,6 +44,8 @@
 		<entry source="Balm" text="연고" />
 		<entry source="Banana" text="바나나" />
 		<entry source="Bandana" text="반다나" />
+		<entry source="Bell rope" text="종 밧줄" />
+		<entry source="Bell tower" text="종탑" />
 		<entry source="Boast about your cases." text="맡았던 사건을 자랑한다." />
 		<entry source="Bone Axe" text="뼈 도끼" />
 		<entry source="Bone Shield" text="뼈 방패" />
@@ -40,17 +58,24 @@
 		<entry source="Buy (J)   Price up (K)   Price down (L)   Add station (F)   Open (Enter)"
 		       text="사기 (J)   가격 올리기 (K)   가격 내리기 (L)   스테이션 들이기 (F)   열기 (Enter)" />
 		<entry source="Buy more while open (J)" text="영업 중에도 살 수 있습니다 (J)" />
+		<entry source="Can of Beer" text="캔 맥주" />
 		<entry source="Card cost" text="카드 비용" />
 		<entry source="Caught" text="포획" />
 		<entry source="Charred Fish" text="구운 생선" />
 		<entry source="Choose who steps in (L)" text="나설 몬스터를 고르세요 (L)" />
 		<entry source="Cinder Wave" text="재의 물결" />
+		<entry source="Claw marks on the window ledge. Someone leaned out from here."
+		       text="창턱에 긁힌 자국이 있다. 누군가 여기서 몸을 내밀었다." />
+		<entry source="Clockmaker" text="시계공" />
+		<entry source="Clockmaker's workshop" text="시계공의 공방" />
 		<entry source="Clues" text="단서" />
 		<entry source="Coins" text="동전" />
 		<entry source="Combat Helmet" text="전투 헬멧" />
 		<entry source="Combo" text="콤보" />
+		<entry source="Come back later" text="나중에 다시 온다" />
 		<entry source="Commander" text="지휘관" />
 		<entry source="Companions" text="동료" />
+		<entry source="Confront the clockmaker" text="시계공을 추궁한다" />
 		<entry source="Cook level" text="요리사 레벨" />
 		<entry source="Credits" text="크레딧" />
 		<entry source="Cursed Blade" text="저주받은 검" />
@@ -63,8 +88,10 @@
 		<entry source="Dex" text="도감" />
 		<entry source="Double K.O. - the bout is a draw" text="더블 K.O. 시합이 무승부입니다" />
 		<entry source="Draw pile" text="뽑을 더미" />
+		<entry source="Drawer" text="서랍" />
 		<entry source="Dubious Food" text="수상한 음식" />
 		<entry source="Dusk Moth" text="땅거미 나방" />
+		<entry source="Dust the rope for prints" text="밧줄에서 지문 채취" />
 		<entry source="Duster Coat" text="더스터 코트" />
 		<entry source="E: gather, build, set traps, treat, rescue - J: swing - K: kick"
 		       text="E: 줍기 · 짓기 · 함정 · 치료 · 구출 - J: 휘두르기 - K: 발차기" />
@@ -78,9 +105,14 @@
 		<entry source="Enemy strength" text="적군 전력" />
 		<entry source="Enemy strength broken - you win" text="적군 전력이 바닥났습니다 - 승리" />
 		<entry source="Energy" text="에너지" />
+		<entry source="Engraved on the back: the clockmaker's own mark. It opens the belfry."
+		       text="뒷면에 시계공의 표식이 새겨져 있다. 종루를 여는 열쇠다." />
+		<entry source="Enough guessing. The court cannot hear you any further."
+		       text="어림짐작은 그만하시오. 더는 들을 수 없소." />
 		<entry source="Escaped" text="탈출했습니다" />
 		<entry source="Every room is lit" text="모든 방에 불을 켰습니다" />
 		<entry source="Explored %" text="탐색 %" />
+		<entry source="Fair-day film" text="장터 날의 필름" />
 		<entry source="Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1)   Potion (2)"
 		       text="빠르게 (J)   강하게 (K)   회피 (Shift)   표식 (Q)   쌍표식 (R)   오일 (1)   물약 (2)" />
 		<entry source="Fast (J)   Strong (K)   Dodge (Shift)   Sign (Q)   Twin sign (R)   Oil (1)   Potion (2)   Brew (B)"
@@ -89,6 +121,7 @@
 		<entry source="Fernling" text="고사리돌이" />
 		<entry source="Fernwarden" text="고사리지기" />
 		<entry source="Field Pack" text="야전 배낭" />
+		<entry source="Filter the wax cylinder" text="밀랍 원통 음성 분석" />
 		<entry source="Finish!" text="결승!" />
 		<entry source="Flasks" text="물약" />
 		<entry source="Follow the lantern path to the old bridge." text="등불 길을 따라 옛 다리로 가세요." />
@@ -103,6 +136,7 @@
 		<entry source="Glintbug" text="반짝벌레" />
 		<entry source="Gloom" text="어스름" />
 		<entry source="Gold" text="금" />
+		<entry source="Gotcha!" text="잡았다!" />
 		<entry source="Green Herb" text="녹색 허브" />
 		<entry source="Green Shell" text="초록 껍데기" />
 		<entry source="Guide" text="안내인" />
@@ -113,18 +147,30 @@
 		<entry source="Health Potion" text="체력 물약" />
 		<entry source="Heraldic Cape" text="문장 망토" />
 		<entry source="High Heels" text="하이힐" />
+		<entry source="His hand shook at the word evening. The bell will be searched for in the workshop."
+		       text="'저녁'이라는 말에 그의 손이 떨렸소. 공방에서 종을 찾겠소." />
+		<entry source="Hold it!" text="잠깐!" />
 		<entry source="Hollow Stag" text="텅 빈 수사슴" />
 		<entry source="Hour" text="시각" />
 		<entry source="Howler Oil" text="하울러 오일" />
 		<entry source="Hunting Rifle" text="사냥용 소총" />
 		<entry source="Husk Charm" text="껍질 부적" />
+		<entry source="I had no way into the belfry after the doors closed."
+		       text="문이 닫힌 뒤에는 종루에 들어갈 길이 없었소." />
+		<entry source="I have never touched that rope in my life." text="나는 평생 그 밧줄에 손댄 적이 없소." />
 		<entry source="I have said what I saw." text="본 대로 말했습니다." />
+		<entry source="I heard the bell ring once at eleven. Then nothing."
+		       text="열한 시에 종이 한 번 울리는 걸 들었소. 그러고는 조용했지." />
 		<entry source="I locked the shop at nine and went home."
 		       text="아홉 시에 가게를 잠그고 집에 갔습니다." />
+		<entry source="I mend clocks. I do not climb towers."
+		       text="나는 시계를 고칠 뿐이오. 탑에는 오르지 않소." />
 		<entry source="I never went back to the shop that night."
 		       text="그날 밤에는 가게에 다시 가지 않았습니다." />
 		<entry source="I saw no light in the shop after nine."
 		       text="아홉 시 뒤에 가게에 불빛은 없었습니다." />
+		<entry source="I spent the whole evening at the fair, watching the lanterns with my neighbours."
+		       text="나는 저녁 내내 장터에서 이웃들과 등불을 구경했소." />
 		<entry source="In orbit - Move and Use buy from the terminal, the lever lands"
 		       text="궤도 - 이동으로 고르고 사용으로 구매, 레버로 착륙" />
 		<entry source="In orbit - pull the lever to land" text="궤도 - 레버를 당겨 착륙하세요" />
@@ -144,6 +190,7 @@
 		<entry source="K.O. - you win the bout" text="K.O. 시합에서 이겼습니다" />
 		<entry source="Karts" text="달리는 차" />
 		<entry source="Keen Edge" text="예리한 칼날" />
+		<entry source="Keep pressing" text="계속 추궁한다" />
 		<entry source="Keys" text="열쇠" />
 		<entry source="Kills" text="처치" />
 		<entry source="Knight Helmet" text="기사 투구" />
@@ -157,6 +204,7 @@
 		<entry source="Lap" text="바퀴" />
 		<entry source="Laps to race" text="모두 몇 바퀴" />
 		<entry source="Last squad standing - you win" text="마지막 분대 - 승리했습니다" />
+		<entry source="Lathe" text="선반" />
 		<entry source="Leaf Slap" text="잎 치기" />
 		<entry source="Leaf Stone" text="리프 스톤" />
 		<entry source="Learn (3)   Mutagen (4)" text="배우기 (3)   변이원 (4)" />
@@ -172,6 +220,7 @@
 		<entry source="M4 Rifle" text="M4 소총" />
 		<entry source="M9 Pistol" text="M9 권총" />
 		<entry source="MP" text="마력" />
+		<entry source="Magistrate" text="치안판사" />
 		<entry source="Masterwork Blade" text="명장의 검" />
 		<entry source="Mech destroyed - special picks the next mech"
 		       text="기체 격추 - 특수기로 다음 기체를 고릅니다" />
@@ -192,10 +241,16 @@
 		<entry source="Nudge" text="툭 치기" />
 		<entry source="Oath Sigil" text="맹세의 인장" />
 		<entry source="Oats" text="귀리" />
+		<entry source="Objection sustained. One lock gives way."
+		       text="이의를 인정합니다. 자물쇠 하나가 풀립니다." />
+		<entry source="Objection!" text="이의 있소!" />
 		<entry source="Objection! This receipt says otherwise."
 		       text="이의 있음! 이 영수증은 다른 말을 합니다." />
 		<entry source="Oil" text="오일" />
 		<entry source="Oil receipt" text="기름 영수증" />
+		<entry source="Oiled hands" text="기름 묻은 손" />
+		<entry source="One frame shows a long coat on the tower stairs at eleven."
+		       text="한 장면에 열한 시의 종탑 계단을 오르는 긴 외투가 찍혔다." />
 		<entry source="Only the defendant had a reason to be there."
 		       text="거기 갈 이유가 있는 사람은 피고인뿐이었어요." />
 		<entry source="People left" text="남은 인원" />
@@ -212,6 +267,7 @@
 		<entry source="Press [action=Farm.Use] to work the soil with your tool"
 		       text="[action=Farm.Use] 을(를) 눌러 도구로 흙을 일구세요" />
 		<entry source="Price" text="가격" />
+		<entry source="Print on the rope" text="밧줄의 지문" />
 		<entry source="Profit" text="이익" />
 		<entry source="Prosecutor" text="검사" />
 		<entry source="Pump Shotgun" text="펌프 산탄총" />
@@ -229,6 +285,7 @@
 		<entry source="Reputation" text="평판" />
 		<entry source="Rest at the camp (E)" text="야영지에서 쉬기 (E)" />
 		<entry source="Rest at the inn (E)   Change class (F)" text="여관에서 쉬기 (E)   전직 (F)" />
+		<entry source="Revealing Heels" text="노출 구두" />
 		<entry source="Reward" text="보상" />
 		<entry source="Rifle Ammo" text="소총 탄약" />
 		<entry source="Ripplet" text="물결이" />
@@ -250,6 +307,7 @@
 		<entry source="Seated" text="착석" />
 		<entry source="Seconds to start" text="출발까지(초)" />
 		<entry source="Served" text="계산" />
+		<entry source="Sexton" text="종지기" />
 		<entry source="Shield" text="방패" />
 		<entry source="Shop lantern" text="가게 랜턴" />
 		<entry source="Shotgun Shells" text="산탄" />
@@ -258,6 +316,7 @@
 		<entry source="Sites held" text="내 거점" />
 		<entry source="Skill check - press Use" text="스킬 체크 - 쓰기를 누르세요" />
 		<entry source="Skill points" text="스킬 점수" />
+		<entry source="Small brass key" text="작은 놋쇠 열쇠" />
 		<entry source="Something fights back" text="무언가가 맞서 싸웁니다" />
 		<entry source="Something is here (E)" text="무언가 있습니다 (E)" />
 		<entry source="Something is not real" text="무언가가 진짜가 아닙니다" />
@@ -268,7 +327,9 @@
 		<entry source="Splash Jab" text="물보라 찌르기" />
 		<entry source="Spring" text="스프링" />
 		<entry source="Squad" text="부대" />
+		<entry source="Stained cloth" text="얼룩진 천" />
 		<entry source="Stamina" text="기력" />
+		<entry source="Step through the film" text="필름 프레임 분석" />
 		<entry source="Stock" text="재고" />
 		<entry source="Sturdy Herb" text="튼튼한 약초" />
 		<entry source="Sturdy Stew" text="든든한 스튜" />
@@ -276,6 +337,8 @@
 		<entry source="Target" text="대상" />
 		<entry source="Tattered Cape" text="해진 망토" />
 		<entry source="Tell a joke." text="농담을 건넨다." />
+		<entry source="Test the stain with reagent" text="얼룩에 시약 반응" />
+		<entry source="That means nothing to me." text="그건 내겐 아무 뜻도 없소." />
 		<entry source="The beast fears the right oil" text="괴물은 맞는 오일을 두려워합니다" />
 		<entry source="The books do not balance" text="장부가 맞지 않습니다" />
 		<entry source="The charge does not stand. Court is adjourned."
@@ -286,21 +349,38 @@
 		<entry source="The day is done" text="하루가 끝났습니다" />
 		<entry source="The defendant took the shop lantern at midnight."
 		       text="피고인은 자정에 가게 랜턴을 가져갔습니다." />
+		<entry source="The doors were shut. Everyone knows it." text="문은 잠겨 있었소. 누구나 아는 일이오." />
+		<entry source="The drawer holds a small brass key." text="서랍에 작은 놋쇠 열쇠가 들어 있다." />
 		<entry source="The ford is gone after the storm; take the long road past the mill and wait for the bell."
 		       text="폭풍 뒤로 여울이 사라졌습니다. 방앗간을 지나는 먼 길로 가서 종소리를 기다리세요." />
 		<entry source="The ghosts won" text="유령에게 졌습니다" />
 		<entry source="The harbor loves this place" text="항구가 이 식당을 사랑합니다" />
 		<entry source="The hunter has fallen" text="사냥꾼이 쓰러졌습니다" />
 		<entry source="The land is yours!" text="모든 거점을 얻었다!" />
+		<entry source="The last lock opens. Take a breath, counsel."
+		       text="마지막 자물쇠가 열립니다. 변호인, 숨을 돌리시오." />
+		<entry source="The man who pulled the rope had clock oil on his hands."
+		       text="밧줄을 당긴 사람의 손에는 시계 기름이 묻어 있었다." />
 		<entry source="The marsh is quiet again" text="늪지가 다시 조용해졌습니다" />
+		<entry source="The oil on the cloth and the print on the rope belong to the same hand."
+		       text="천의 기름과 밧줄의 지문은 같은 손의 것이다." />
 		<entry source="The party has fainted" text="파티가 모두 쓰러졌습니다" />
 		<entry source="The party has fallen" text="일행이 쓰러졌습니다" />
+		<entry source="The print on the rope is the clockmaker's right thumb."
+		       text="밧줄의 지문은 시계공의 오른손 엄지다." />
+		<entry source="The reagent stays dark: the mark is red clock oil, not blood."
+		       text="시약이 빛나지 않는다. 자국은 피가 아니라 붉은 시계 기름이다." />
+		<entry source="The rope is cut clean, and a print is left on the hemp."
+		       text="밧줄이 깔끔하게 잘렸고, 삼실에 지문이 남아 있다." />
 		<entry source="The shop window was still lit when I passed at eleven."
 		       text="열한 시에 지나갈 때 가게 창에 아직 불이 켜져 있었습니다." />
+		<entry source="The silver hand bell is gone. It was in the belfry at noon."
+		       text="은 손종이 사라졌소. 정오에는 종루에 있었는데." />
 		<entry source="The trail is safe again" text="길이 다시 안전해졌습니다" />
 		<entry source="The warden has fallen" text="파수꾼이 쓰러졌습니다" />
 		<entry source="The warrior wakes." text="전사가 깨어난다." />
 		<entry source="The witness gives nothing away." text="증인은 아무 빈틈도 보이지 않는다." />
+		<entry source="There!" text="거기!" />
 		<entry source="Thorn Burst" text="가시 폭발" />
 		<entry source="Threat in this weather (%)" text="이 날씨의 위협(%)" />
 		<entry source="Threaten him." text="을러댄다." />
@@ -311,6 +391,9 @@
 		<entry source="Travel Cape" text="여행 망토" />
 		<entry source="Trout" text="송어" />
 		<entry source="Turn" text="턴" />
+		<entry source="Under the chimes a man counts aloud: ten, eleven."
+		       text="종소리 밑에서 한 남자가 소리 내어 센다. 열, 열하나." />
+		<entry source="Under the stairs" text="계단 밑" />
 		<entry source="Use - jump off the plane" text="쓰기 - 비행기에서 뛰어내리기" />
 		<entry source="Use move (J)   Ball (K)   Switch (L)   Run (R)"
 		       text="기술 (J)   볼 (K)   교체 (L)   도망 (R)" />
@@ -329,15 +412,20 @@
 		<entry source="Ward Gem" text="수호 보석" />
 		<entry source="Warden Boots" text="파수꾼 장화" />
 		<entry source="Warden Helm" text="파수꾼 투구" />
+		<entry source="Watch out, the damn lantern is broken!"
+		       text="조심해요, 저 젠장맞을 등불이 깨졌어요!" />
 		<entry source="Wave" text="물결" />
+		<entry source="Wax cylinder" text="밀랍 원통" />
 		<entry source="We need more time." text="시간이 더 필요합니다." />
 		<entry source="Wear gear (Q)" text="장비 끼기 (Q)" />
 		<entry source="Welcome to Dry Gulch." text="드라이 걸치에 온 것을 환영하네." />
 		<entry source="Welcome to Pixel Town, traveller." text="픽셀 마을에 온 것을 환영하네, 여행자여." />
+		<entry source="Why would I have such a thing?" text="내가 왜 그런 걸 갖고 있겠소?" />
 		<entry source="Wick Mage" text="심지술사" />
 		<entry source="Wick Robe" text="심지 옷" />
 		<entry source="Wild" text="야생" />
 		<entry source="Wild Herb" text="들풀" />
+		<entry source="Window ledge" text="창턱" />
 		<entry source="Witness" text="증인" />
 		<entry source="Wood" text="나무" />
 		<entry source="Wood Log" text="통나무" />
@@ -345,12 +433,20 @@
 		<entry source="Wrong way!" text="역주행!" />
 		<entry source="Y" text="노랑" />
 		<entry source="You are down - wait for your squad" text="기절했습니다 - 동료를 기다리세요" />
+		<entry source="You are welcome to look at my hands." text="내 손을 얼마든지 보시오." />
 		<entry source="You died" text="죽었습니다" />
 		<entry source="You fell - your geo lies where you died"
 		       text="쓰러졌습니다 - 지오는 죽은 자리에 남습니다" />
 		<entry source="You got out" text="빠져나왔습니다" />
 		<entry source="You notice the witness avoiding your eyes." text="증인이 눈을 피하는 것이 보인다." />
 		<entry source="You were defeated" text="쓰러졌다" />
+		<entry source="You were removed from the room for abusive behavior."
+		       text="욕설 · 괴롭힘으로 방에서 내보내졌습니다." />
+		<entry source="You were removed from the room for being idle."
+		       text="자리를 비워 방에서 내보내졌습니다." />
+		<entry source="You were removed from the room for cheating."
+		       text="부정 행위로 방에서 내보내졌습니다." />
+		<entry source="You were removed from the room." text="방에서 내보내졌습니다." />
 		<entry source="You win the battle!" text="전투에서 이겼다!" />
 		<entry source="You win the party!" text="우승했다!" />
 		<entry source="Your block" text="내 방어" />

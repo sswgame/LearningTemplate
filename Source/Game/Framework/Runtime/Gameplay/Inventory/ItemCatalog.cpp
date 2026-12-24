@@ -92,6 +92,9 @@ namespace sw
              */
             static constexpr const utf8* kArrDeclaredFragment[] = {
                 "GridShape",            // GameFramework(ItemGridShape)
+                "ArmorLayer",           // GameFramework(ArmorLayerFragment)
+                "HandCraft",            // GameFramework(HandCraftFragment)
+                "Readable",             // GameFramework(ReadableFragment)
                 "AdventureIngredient",  // Game_ActionAdventure
                 "BattleRoyaleArmor",    // Game_BattleRoyale
                 "BattleRoyaleBackpack", // Game_BattleRoyale
@@ -160,13 +163,29 @@ namespace sw
                 return bValid;
             }
 
+            /** @brief `<Evolve>` 분기의 검사입니다. 장비만 진화하고, 아이템에는 호감 · 시간대 · 장소 · 교환을 주는 곳이 없다. */
+            [[nodiscard]] static bool validateEvolution( const ItemDef& def, const EvolutionDef& evolution, ValidationContext& context )
+            {
+                if ( def.isEquipment() == false || def._maxStack > 1 )
+                {
+                    context.addError( "ItemCatalog.EvolutionNeedsEquipment", "item '%#' has <Evolve> - only equipment with maxStack 1 evolves", def._id.c_str() );
+                    return false;
+                }
+                constexpr uint32  kSupported   = EvolutionDef::kItem | EvolutionDef::kLevel | EvolutionDef::kMaterial;
+                const utf8* const pUnsupported = evolution.findUnsupportedCondition( kSupported );
+                if ( pUnsupported == nullptr )
+                    return true;
+                context.addError( "ItemCatalog.EvolutionConditionUnsupported", "item '%#' cannot evolve by '%#' - items have no such condition", def._id.c_str(), pUnsupported );
+                return false;
+            }
+
             /**
-             * @brief `Stats` · `Requires` · `Salvage` 밖의 자식 원소를 조각으로 읽어 @p outDef 에 붙입니다. 선언했지만 등록되지 않은 조각은 원문으로 맡습니다.
+             * @brief `Stats` · `Requires` · `Salvage` · `Evolve` 밖의 자식 원소를 조각으로 읽어 @p outDef 에 붙입니다. 선언했지만 등록되지 않은 조각은 원문으로 맡습니다.
              * @details 선언 표에 없는 원소, 같은 조각 둘, 틀린 조각, 선언 표에 없는 등록 조각은 오류를 남기고 false 입니다(끝까지 읽는다).
              */
             [[nodiscard]] static bool readFragmentList( const XMLNode& node, ItemDef& outDef, ValidationContext& context )
             {
-                static constexpr const utf8* kArrBuiltInChild[] = { "Stats", "Requires", "Salvage" };
+                static constexpr const utf8* kArrBuiltInChild[] = { "Stats", "Requires", "Salvage", "Evolve" };
                 bool                         bValid             = true;
                 for ( const XMLNode child : node.children() )
                 {
@@ -371,6 +390,11 @@ namespace sw
             return ItemCatalogInternal::readRequires( needsNode, outCondition, context, pID );
         } ) && bValid;
         bValid = def._salvage.readLines( node, "Salvage", context ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Evolve", context, def._listEvolution ) && bValid;
+        for ( const EvolutionDef& evolution : def._listEvolution )
+        {
+            bValid = ItemCatalogInternal::validateEvolution( def, evolution, context ) && bValid;
+        }
         bValid = ItemCatalogInternal::validateEquipmentParams( def, context ) && bValid;
         bValid = ItemCatalogInternal::readFragmentList( node, def, context ) && bValid;
         if ( bValid == false )

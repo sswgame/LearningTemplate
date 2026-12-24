@@ -81,6 +81,7 @@ namespace
   <Item id="keySpare"><SurvivalHorrorItem kind="Key"/></Item>
   <Item id="ribbon" maxStack="3"><SurvivalHorrorItem kind="SaveItem"/></Item>
   <Item id="mix"><SurvivalHorrorItem kind="Heal" heal="60"/></Item>
+  <Item id="pouch"><SurvivalHorrorItem bagRows="2"/></Item>
   <Item id="big"><GridShape w="3" h="2"/></Item>
   <Item id="board"><GridShape w="2" h="2"/></Item>
 </ItemCatalog>)";
@@ -771,6 +772,20 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeadCannotUseItems )
     SW_EXPECT_FALSE( _session->tryUseItem( herb ) );
     SW_EXPECT_TRUE( _session->isDead() );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "herb" ) );
+}
+
+/**
+ * @brief [SurvivalHorrorRulesTest] 가방 확장은 주우면 줄이 늘고 가방에 남지 않는다. 다 안 들어가는 줍기는 아무것도 바꾸지 않는다
+ */
+SW_TEST_CASE_F( SurvivalHorrorRulesTest, PickUpExpandsBag )
+{
+    const int32 height = _grid.getHeight();
+    SW_EXPECT_TRUE( _session->pickUp( "pouch", 1 ) );
+    SW_EXPECT_EQUAL( height + 2, _grid.getHeight() );
+    SW_EXPECT_EQUAL( 0, _grid.getItemCount( "pouch" ) );
+    const int32 freeCells = _grid.countFreeCells();
+    SW_EXPECT_FALSE( _session->pickUp( "ammo", ( freeCells + 1 ) * 10 ) ); // 칸마다 10 발
+    SW_EXPECT_EQUAL( 0, _grid.getItemCount( "ammo" ) );
 }
 
 /**

@@ -353,4 +353,30 @@ SW_TEST_CASE( AdminStoreLogicTest, OperatorCannotGrantToItself )
     SW_EXPECT_EQUAL( 1, test::AdminTestAudit::countDenied( fixture.database, kOperator ) );
 }
 
+/** @brief [AdminStoreLogicTest] 설정이 영구 정지를 Operator 에게 열어도 상한이 있는 등급은 영구 정지를 걸지 못한다(저장할 값으로 상한을 본다). 제재 등급이 Support 미만이면 상한이 갖춰지지 않은 것이다 */
+SW_TEST_CASE( AdminStoreLogicTest, PermanentBanIsHeldToTheRoleCap )
+{
+    Fixture      fixture;
+    AdminReply   reply;
+    AdminCommand command                    = makeAdjust( kOperator, 0, 31 );
+    command._method                         = AdminMethod::SetSanction::kID;
+    command._request._sanctionKind          = ServiceSanctionKind::Ban;
+    command._request._until                 = UnixMilliseconds{ 1 };
+    command._roleLimit._supportMaxSanction  = Duration::fromDays( 1 );
+    command._roleLimit._operatorMaxSanction = Duration::fromDays( 30 );
+    command._roleLimit._operatorMaxMatchBan = Duration::fromDays( 1 );
+    command._roleLimit._sanctionRole        = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
+        {ServiceSanctionKind::ChatMute,  AdminRole::Support},
+        { ServiceSanctionKind::Suspend, AdminRole::Operator},
+        {     ServiceSanctionKind::Ban, AdminRole::Operator},
+        {ServiceSanctionKind::MatchBan,  AdminRole::Support},
+    } );
+    SW_EXPECT_TRUE( command._roleLimit.isSet() );
+    SW_EXPECT_TRUE( command._roleLimit.getMaxSanction( AdminRole::Support, ServiceSanctionKind::MatchBan ) == Duration::fromDays( 1 ) );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, command, reply ).hasError( OnlineError::kForbidden ) );
+
+    command._roleLimit._sanctionRole[ServiceSanctionKind::ChatMute] = AdminRole::Viewer;
+    SW_EXPECT_FALSE( command._roleLimit.isSet() );
+}
+
 SW_TEST_FILE_END()

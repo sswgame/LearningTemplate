@@ -74,7 +74,7 @@ namespace sw
     class SW_GAME_API DeliveryBoard
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "DLVB" };
+        static constexpr FormatDesc kStateFormat{ "DLVB", 1 }; ///< 1: 가방 슬롯에 진화 기록. 옛 판은 읽지 않는다
 
         explicit DeliveryBoard( const DeliveryRates& rates );
 
@@ -139,7 +139,7 @@ namespace sw
     class SW_GAME_API DeliveryContract
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "DLVJ", 1 };
+        static constexpr FormatDesc kStateFormat{ "DLVJ", 2 }; ///< 2: 운반자 · 이동 · 간 거리 칸. 옛 판은 읽지 않는다
 
         DeliveryContract();
 

@@ -3,10 +3,13 @@
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSink.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchSanctionSource.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
@@ -17,7 +20,9 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Directory/Server/ServerRegistration.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
+#include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingTestPolicy.h"
@@ -111,6 +116,27 @@ namespace
         ICacheStore* _pInner;
     };
 
+    /** @brief 제한된 계정을 손으로 넣는 확인 창입니다. `_bHold` 면 답하지 않는다(확인을 기다리는 동안). */
+    class FakeSanctionSource final : public IMatchSanctionSource
+    {
+    public:
+        vector<AccountID> _listBanned{};
+        uint8             _bHold{ SW_FALSE };
+
+        void requestMatchBan( uint64 checkTag, const vector<AccountID>& listAccount, UnixMilliseconds /*now*/, const ReadDelegate& onRead ) override
+        {
+            if ( _bHold != SW_FALSE )
+                return;
+            MatchmakingServiceResult result{ MatchmakingResult::Ok };
+            for ( const AccountID accountID : listAccount )
+            {
+                if ( VectorUtil::contains( _listBanned, accountID ) )
+                    result = MatchmakingResult::MatchBanned;
+            }
+            onRead( checkTag, result );
+        }
+    };
+
     /** @brief 서버 하나입니다. 캐시 데이터와 버스 허브는 빌립니다. @p pHub 가 없으면 서버 한 대(항상 권한)입니다. */
     struct QueueServer
     {
@@ -121,6 +147,7 @@ namespace
         CacheStoreRouter           _router;
         unique_ptr<LocalServerBus> _transport;
         unique_ptr<ServerBus>      _bus;
+        FakeSanctionSource      _matchSanction;
         MatchQueueLogic            _queue;
 
         QueueServer( MemoryCacheDatabase& cacheData, LocalServerBusHub* pHub, uint64 serverID )
@@ -129,6 +156,7 @@ namespace
             , _router{}
             , _transport{}
             , _bus{}
+            , _matchSanction{}
             , _queue{}
             , _serverID{ serverID }
         {
@@ -149,6 +177,7 @@ namespace
         MatchQueueDependencies makeDependencies()
         {
             MatchQueueDependencies dependencies;
+            dependencies._pMatchSanction       = &_matchSanction;
             dependencies._pRouter            = &_router;
             dependencies._seatReservationTTL = Duration::fromMilliseconds( 30000 );
             dependencies._cancelConfirmWait  = Duration::fromMilliseconds( 3000 );
@@ -377,6 +406,26 @@ SW_TEST_CASE( MatchQueueLogicTest, UnknownModeIsRefusedWithoutRegistering )
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok ); // 등록한 모드는 그대로 받는다
 }
 
+/** @brief [MatchQueueLogicTest] 매칭 제한: 제한된 계정의 줄 서기는 MatchBanned 이고 티켓이 없다. 확인을 기다리는 동안은 AlreadyQueued, 떠나면 NotQueued 다 */
+SW_TEST_CASE( MatchQueueLogicTest, BannedAccountCannotQueue )
+{
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    MatchQueueLogic& queue = world._server._queue;
+    world._server._matchSanction._listBanned.push_back( kAlice );
+
+    SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::MatchBanned );
+    SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
+    SW_EXPECT_TRUE( world._server.join( kBob )._result == MatchmakingResult::Ok );
+
+    world._server._matchSanction._bHold = SW_TRUE;
+    queue.joinQueue( kCarol, "duel", "kr", kNow, 7 );
+    queue.joinQueue( kCarol, "duel", "kr", kNow, 8 );
+    SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::AlreadyQueued );
+    queue.removeAccount( kCarol );
+    SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::NotQueued );
+}
+
 /** @brief [MatchQueueLogicTest] 로비 만들기는 등록된 모드만, 정원은 모드의 팀 수 × 팀 인원까지 받는다. 아무 모드 id 나 받으면 그 id 마다 로비 목록 캐시 키가 생기고 시작은 늘 실패한다 */
 SW_TEST_CASE( MatchQueueLogicTest, LobbyNeedsARegisteredModeAndFittingCapacity )
 {
@@ -390,6 +439,55 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyNeedsARegisteredModeAndFittingCapacity )
     lobby._modeID = "duel";
     SW_EXPECT_TRUE( queue.validateLobby( lobby ) == MatchmakingResult::Ok );
     lobby._maxMemberCount = 3;
+    SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
+}
+
+/** @brief [MatchQueueLogicTest] 시작 인원은 모드 데이터가 정한다 — 클라이언트가 보낸 값은 버린다 */
+SW_TEST_CASE( MatchQueueLogicTest, LobbyStartMinimumComesFromTheMode )
+{
+    MatchModeDef solo         = MatchQueueTestUtil::makeMode( "solo", 1 );
+    solo._minStartMemberCount = 1;
+
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ solo, MatchQueueTestUtil::makeMode( "duel", 1 ) } );
+    const MatchQueueLogic& queue = world._server._queue;
+    LobbySnapshot          lobby;
+    lobby._modeID              = "solo";
+    lobby._minStartMemberCount = PartyLobbyLimit::kMaxLobbySize;
+    queue.applyModeRules( lobby );
+    SW_EXPECT_EQUAL( 1, lobby._minStartMemberCount );
+    lobby._modeID = "duel";
+    queue.applyModeRules( lobby );
+    SW_EXPECT_EQUAL( PartyLobbyLimit::kMinLobbySize, lobby._minStartMemberCount );
+}
+
+/** @brief [MatchQueueLogicTest] 방 설정은 모드가 선언한 규칙의 범위 안 정수만 받는다 — 선언이 없는 모드 · 모르는 키 · 겹친 키 · 정수가 아닌 값 · 범위 밖 값은 거절한다 */
+SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsMustMatchTheDeclaredRoomRules )
+{
+    ContentRuleDef rule;
+    rule._id           = hashed_string( "difficulty" );
+    rule._maxValue     = 2;
+    rule._defaultValue = 1;
+    MatchModeDef room  = MatchQueueTestUtil::makeMode( "room", 1 );
+    room._listRoomRule = vector<ContentRuleDef>{ rule };
+
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ room, MatchQueueTestUtil::makeMode( "duel", 1 ) } );
+    const MatchQueueLogic& queue = world._server._queue;
+    LobbySnapshot          lobby;
+    lobby._maxMemberCount = 2;
+    lobby._modeID         = "room";
+    lobby._listSetting    = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
+    SW_EXPECT_TRUE( queue.validateLobby( lobby ) == MatchmakingResult::Ok );
+    for ( const LobbySetting& rejected : { LobbySetting{ "difficulty", "3" }, LobbySetting{ "difficulty", "-1" }, LobbySetting{ "difficulty", "hard" }, LobbySetting{ "map", "1" } } )
+    {
+        lobby._listSetting = vector<LobbySetting>{ rejected };
+        SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
+    }
+    lobby._listSetting = vector<LobbySetting>{ LobbySetting{ "difficulty", "0" }, LobbySetting{ "difficulty", "2" } };
+    SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
+    lobby._modeID      = "duel";
+    lobby._listSetting = vector<LobbySetting>{ LobbySetting{ "difficulty", "1" } };
     SW_EXPECT_TRUE( queue.validateLobby( lobby ).hasError( OnlineError::kInvalidRequest ) );
 }
 
@@ -728,6 +826,33 @@ SW_TEST_CASE( MatchQueueLogicTest, MatchRecordWriteFailureEndsAsNoServer )
     agent.shutdown();
 }
 
+/** @brief [MatchQueueLogicTest] 로비 경기의 방 설정은 명단 기록을 따라 게임 서버의 자리에 닿는다 */
+SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsReachTheGameServerSeat )
+{
+    SoloWorld world;
+    world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1 ) } );
+    MatchServerAgent agent;
+    agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
+    agent.startReading( &world._server._router );
+
+    LobbySnapshot lobby;
+    lobby._lobbyID = 9;
+    lobby._modeID  = "duel";
+    lobby._listMember.push_back( LobbyMember{ kAlice, 0, SW_TRUE } );
+    lobby._listMember.push_back( LobbyMember{ kBob, 1, SW_TRUE } );
+    lobby._listSetting = vector<LobbySetting>{ LobbySetting{ "difficulty", "2" } };
+    world._server._queue.placeLobby( lobby, kNow );
+    world._server.poll( kNow );
+    agent.update( kNow + Duration::fromMilliseconds( 1 ) );
+    world._server.poll( kNow + Duration::fromMilliseconds( 1 ) );
+
+    const MatchSeat* const pSeat = agent.findSeat( kAlice );
+    SW_REQUIRE_NOT_NULL( pSeat );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pSeat->_listSetting.size() );
+    SW_EXPECT_TRUE( pSeat->_listSetting[0]._value == "2" );
+    agent.shutdown();
+}
+
 /** @brief [MatchQueueLogicTest] 명단에 없는 계정이 접속을 시도하면 게임 서버가 1 초 주기를 기다리지 않고 다음 틱에 목록을 읽는다 — 버스를 잃은 첫 접속의 재시도가 바로 받아들여진다(감사 O-6) */
 SW_TEST_CASE( MatchQueueLogicTest, RefusedConnectReadsMatchListAtOnce )
 {
@@ -989,6 +1114,64 @@ SW_TEST_CASE( MatchQueueLogicTest, PartyLeaderQueuesWholeParty )
     SW_EXPECT_EQUAL( 0, party._world._server._queue.getLocalTicketCount() );
     party.poll();
     SW_EXPECT_TRUE( party.joinAndWait( kAlice )._result == MatchmakingResult::Ok ); // 파티 기록의 티켓도 지워졌다
+}
+
+/** @brief [MatchQueueLogicTest] 파티원 하나가 매칭 제한이면 파티장의 줄 서기가 MatchBanned 이고 티켓이 없다 */
+SW_TEST_CASE( MatchQueueLogicTest, BannedPartyMemberBlocksLeader )
+{
+    PartyQueueWorld party( 2 );
+    (void)party.makeParty( kAlice, kBob );
+    party._world._server._matchSanction._listBanned.push_back( kBob );
+
+    SW_EXPECT_TRUE( party.joinAndWait( kAlice )._result == MatchmakingResult::MatchBanned );
+    SW_EXPECT_EQUAL( 0, party._world._server._queue.getLocalTicketCount() );
+}
+
+namespace
+{
+    struct MatchSanctionSink
+    {
+        MatchmakingServiceResult _result{ MatchmakingResult::Ok };
+        uint64                   _checkTag{ 0 };
+
+        void onRead( uint64 checkTag, MatchmakingServiceResult result )
+        {
+            _checkTag = checkTag;
+            _result   = result;
+        }
+    };
+} // namespace
+
+/** @brief [MatchQueueLogicTest] 저장소 확인: 살아 있는 매칭 제한은 MatchBanned, 지난 것은 Ok, 저장소가 없으면 Unavailable(통과시키지 않는다) */
+SW_TEST_CASE( MatchQueueLogicTest, StoreSanctionSourceReadsActiveBan )
+{
+    MemoryServiceDatabase database;
+    MemoryServiceStore    store( &database );
+    ServiceSanctionState  state;
+    state._arrUntil[ServiceSanctionKind::MatchBan] = kNow + Duration::fromMilliseconds( 100 );
+    ServiceTransaction transaction;
+    ServiceSanction::stageWrite( transaction, kBob, state );
+    SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
+
+    MatchSanctionSink   sink;
+    MatchSanctionSource source;
+    const auto          onRead = SW_DELEGATE_METHOD( IMatchSanctionSource::ReadDelegate, &MatchSanctionSink::onRead, &sink );
+    source.requestMatchBan( 1, vector<AccountID>{ kAlice }, kNow, onRead );
+    SW_EXPECT_TRUE( sink._result.hasError( OnlineError::kUnavailable ) );
+
+    source.linkStore( &store );
+    source.requestMatchBan( 2, vector<AccountID>{ kAlice, kBob }, kNow, onRead );
+    while ( store.pollCompletions() > 0 )
+    {
+    }
+    SW_EXPECT_EQUAL( uint64( 2 ), sink._checkTag );
+    SW_EXPECT_TRUE( sink._result == MatchmakingResult::MatchBanned );
+    source.requestMatchBan( 3, vector<AccountID>{ kBob }, kNow + Duration::fromMilliseconds( 100 ), onRead );
+    while ( store.pollCompletions() > 0 )
+    {
+    }
+    SW_EXPECT_TRUE( sink._result == MatchmakingResult::Ok );
+    source.shutdown();
 }
 
 /** @brief [MatchQueueLogicTest] 줄 선 바로 뒤(파티 기록에 쓰는 동안) 빠져도 기록에 없는 티켓이 남지 않아 다시 설 수 있다(결함: 지우기가 쓰기보다 먼저 읽어 아무것도 하지 않았고, 뒤에 닿은 쓰기가 파티를 "줄 섬" 에 가뒀다) */
@@ -1371,6 +1554,47 @@ SW_TEST_CASE( MatchQueueLogicTest, LeftPlayerSeatIsBackfilledOnce )
     SW_EXPECT_TRUE( listFilled[0]._assignment._result == MatchQueueResult::Found );
     SW_EXPECT_EQUAL( aliceFound._matchID, listFilled[0]._assignment._matchID );
     SW_EXPECT_EQUAL( aliceFound._team, listFilled[0]._assignment._team );
+    agent.shutdown();
+}
+
+/** @brief [MatchQueueLogicTest] 게임 서버의 방장 판정: 로비 경기의 명단은 방장을 싣고, 방장은 자기 경기의 사람에게만 방장이다. 방장이 자리를 내놓으면 방장이 아니다 */
+SW_TEST_CASE( MatchQueueLogicTest, LobbyOwnerIsOwnerOnlyInItsOwnMatch )
+{
+    SoloWorld world;
+    world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    MatchServerAgent agent;
+    agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
+    agent.startReading( &world._server._router );
+    ServerDescriptor descriptor;
+    descriptor._serverID  = kGameID;
+    descriptor._kind      = "game";
+    descriptor._region    = "kr";
+    descriptor._address   = "10.0.0.9";
+    descriptor._port      = 7000;
+    descriptor._portCount = 1;
+    MatchBackfillSink sender;
+    sender.initialize( &world._server._queue, &agent, descriptor );
+
+    LobbySnapshot first;
+    first._modeID     = MatchQueueTestUtil::makeMode()._modeID;
+    first._lobbyID    = 1;
+    first._listMember = { LobbyMember{ kAlice, 0 }, LobbyMember{ kBob, 1 } };
+    LobbySnapshot second = first;
+    second._lobbyID      = 2;
+    second._listMember   = { LobbyMember{ kCarol, 0 }, LobbyMember{ kDave, 1 } };
+    world._server._queue.placeLobby( first, kNow );
+    world._server._queue.placeLobby( second, kNow );
+    world._server.update( kNow );
+    agent.update( kNow + Duration::fromMilliseconds( 1 ) ); // 명단 기록을 읽는다
+    world._server.poll( kNow + Duration::fromMilliseconds( 1 ) );
+
+    SW_EXPECT_TRUE( sender.isMatchOwner( kAlice, kBob ) );
+    SW_EXPECT_FALSE( sender.isMatchOwner( kBob, kAlice ) );
+    SW_EXPECT_FALSE( sender.isMatchOwner( kAlice, kDave ) ); // 다른 경기의 사람
+    SW_EXPECT_TRUE( sender.isMatchOwner( kCarol, kDave ) );
+    MatchSeat seat;
+    SW_REQUIRE_TRUE( agent.takeSeat( kAlice, seat ) );
+    SW_EXPECT_FALSE( sender.isMatchOwner( kAlice, kBob ) );
     agent.shutdown();
 }
 

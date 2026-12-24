@@ -124,6 +124,7 @@ namespace sw
         : _userIndex{ userIndex }
         , _fdJoystick{ constant::invalid_index::kInt32 }
         , _fdForceFeedback{ constant::invalid_index::kInt32 }
+        , _fdMotion{ constant::invalid_index::kInt32 }
         , _ffEffectID{ constant::invalid_index::kInt16 }
         , _ffStrongMagnitude{ 0 }
         , _ffWeakMagnitude{ 0 }
@@ -147,6 +148,7 @@ namespace sw
 
     LinuxGamepadBackend::~LinuxGamepadBackend()
     {
+        closeMotionSensor();
         closeForceFeedback();
         closeJoystick();
     }
@@ -174,6 +176,84 @@ namespace sw
 
         _fdJoystick = fd;
         tryOpenForceFeedback();
+        tryOpenMotionSensor();
+    }
+
+    void LinuxGamepadBackend::tryOpenMotionSensor()
+    {
+        // 모션 센서는 패드와 같은 HID 장치 아래의 다른 입력 장치다(hid-playstation · hid-nintendo).
+        StringBuilder<constant::file::kMaxPathSize> inputPathBuilder;
+        inputPathBuilder.appendFormat( "/sys/class/input/js%#/device/device/input", _userIndex );
+
+        DIR* pInputDir = opendir( inputPathBuilder.c_str() );
+        if ( pInputDir == nullptr )
+            return;
+        while ( _fdMotion < 0 )
+        {
+            const dirent* pInput = readdir( pInputDir );
+            if ( pInput == nullptr )
+                break;
+            if ( StringUtil::startsWith( pInput->d_name, "input" ) == false )
+                continue;
+
+            StringBuilder<constant::file::kMaxPathSize> nodePathBuilder;
+            nodePathBuilder.appendFormat( "%#/%#", inputPathBuilder.c_str(), pInput->d_name );
+            DIR* pNodeDir = opendir( nodePathBuilder.c_str() );
+            if ( pNodeDir == nullptr )
+                continue;
+            while ( const dirent* pNode = readdir( pNodeDir ) )
+            {
+                if ( StringUtil::startsWith( pNode->d_name, "event" ) == false )
+                    continue;
+                const AbsolutePath eventPath = FileUtil::toDiskPath( "/dev/input" ).join( pNode->d_name );
+                const int32        fd        = open( eventPath.c_str(), O_RDONLY | O_NONBLOCK );
+                if ( fd < 0 )
+                    continue;
+                // INPUT_PROP_ACCELEROMETER 인 노드의 ABS_RX · RY · RZ 가 자이로다.
+                // 출처: https://www.kernel.org/doc/html/latest/input/event-codes.html
+                uintptr_t  arrPropertyBits[( INPUT_PROP_MAX + 1 ) / ( sizeof( uintptr_t ) * 8 ) + 1]{};
+                const bool bMotion = ioctl( fd, EVIOCGPROP( sizeof( arrPropertyBits ) ), arrPropertyBits ) >= 0 &&
+                                     LinuxGamepadBackendInternal::testFeatureBit( arrPropertyBits, INPUT_PROP_ACCELEROMETER );
+                if ( bMotion )
+                {
+                    _fdMotion = fd;
+                    break;
+                }
+                close( fd );
+            }
+            closedir( pNodeDir );
+        }
+        closedir( pInputDir );
+    }
+
+    void LinuxGamepadBackend::closeMotionSensor()
+    {
+        if ( _fdMotion >= 0 )
+        {
+            close( _fdMotion );
+            _fdMotion = constant::invalid_index::kInt32;
+        }
+    }
+
+    void LinuxGamepadBackend::pollMotionSensor( GamepadDevice& pad )
+    {
+        if ( _fdMotion < 0 )
+            return;
+        // 회전 축의 resolution 은 도/초당 단위 수다(input_absinfo, https://github.com/torvalds/linux/blob/master/include/uapi/linux/input.h).
+        // shortcut: 축 순서를 hid-playstation(피치 · 요 · 롤)으로 본다. Nintendo 패드는 순서가 달라 실기에서 확인하면 표를 둔다.
+        float32 arrRate[3]{};
+        for ( uint32 axisIndex = 0; axisIndex < 3; ++axisIndex )
+        {
+            input_absinfo info{};
+            if ( ioctl( _fdMotion, EVIOCGABS( ABS_RX + axisIndex ), &info ) < 0 || info.resolution <= 0 )
+            {
+                closeMotionSensor();
+                pad.setSensorGyro( float3{} );
+                return;
+            }
+            arrRate[axisIndex] = static_cast<float32>( info.value ) / static_cast<float32>( info.resolution );
+        }
+        pad.setSensorGyro( float3{ arrRate[0], arrRate[1], arrRate[2] } );
     }
 
     void LinuxGamepadBackend::closeJoystick()
@@ -268,6 +348,7 @@ namespace sw
         }
 
         pollJoystickEvents( pad );
+        pollMotionSensor( pad );
     }
 
     void LinuxGamepadBackend::pollJoystickEvents( GamepadDevice& pad )
@@ -285,6 +366,7 @@ namespace sw
                 break;
             if ( result == JoystickReadResult::Disconnected )
             {
+                closeMotionSensor();
                 closeForceFeedback();
                 closeJoystick();
                 _reconnectTimer.start( Duration::fromSeconds( kReconnectIntervalSeconds ) ); // 한 간격 뒤에 다시 열어 본다

@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/EquipmentCondition.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/EvolutionDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -200,6 +201,8 @@ namespace sw
         int32 _value{ 0 }; ///< 팔 때 값
         PROPERTY()
         int32 _rarity{ 0 };
+        PROPERTY( Name = "contentRule" )
+        hashed_string _contentRule{}; ///< 연령 등급 규칙 id(`content.alcoholTobacco`). 규칙이 꺼진 기기는 사기 · 쓰기 · 끼기를 거절한다
         PROPERTY()
         EquipBreakPolicy _breakPolicy{ EquipBreakPolicy::UnequipTogether }; ///< 조건이 깨질 때
         PROPERTY( Name = "wornEffects" )
@@ -212,6 +215,7 @@ namespace sw
         hashed_string _enhanceTableID{}; ///< 강화 표(`<EnhanceTable>`). 비면 강화할 수 없다
         PROPERTY( Name = "bound" )
         bool                       _bBound{ false };      ///< 귀속. 버리거나 거래할 수 없다
+        vector<EvolutionDef>       _listEvolution{};      ///< 진화 분기(`<Evolve>`). 레벨 조건은 강화 단계다
         ItemStackList              _salvage{};            ///< 분해하면 나오는 재료(`<Salvage item count/>`). 없으면 분해할 수 없다
         vector<ItemFragmentSlot>   _listFragment{};       ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
         vector<ItemOpaqueFragment> _listOpaqueFragment{}; ///< 키트가 올라오지 않아 읽지 못한 조각의 원문

@@ -1,0 +1,359 @@
+#include "pch.h"
+
+#include "Game/Samples/Hub/FeatureDemo/SquadBattleDemoComponent.h"
+
+#include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Time/WallClock.h"
+
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct SquadBattleDemoComponentInternal
+        {
+            static constexpr FormatDesc kStateFormat{ "FDSQ" };
+            static constexpr int32      kChoiceCount         = 3;
+            static constexpr float32    kCoverHeight         = 0.55f; ///< 엄폐(뒷모습 웅크림) 때 모형 높이 배율
+            static constexpr float32    kSpringStiffness     = 180.0f;
+            static constexpr float32    kSpringDamping       = 12.0f;
+            static constexpr float32    kShotKick            = 0.6f; ///< 발사 한 번의 반동 속도(m/s)
+            static constexpr float32    kTouchKick           = 1.5f;
+            static constexpr float32    kMillimetersPerMeter = 1000.0f;
+            static constexpr int32      kNoPart              = -1; ///< 감시 값이 "없는 부위" 를 알리는 수
+
+            static const hashed_string& getGuildAllowanceID()
+            {
+                static const hashed_string s_id{ "GuildBoss" };
+                return s_id;
+            }
+        };
+    } // namespace
+
+    SquadBattleDemoComponent::SquadBattleDemoComponent( GameObject& owner )
+        : GameModeComponent{ owner }
+    {
+    }
+
+    SquadBattleDemoComponent::~SquadBattleDemoComponent() = default;
+
+    bool SquadBattleDemoComponent::startGame()
+    {
+        if ( acquireRequired( _weaponPath, _pWeapons ) == false || acquireRequired( _projectilePath, _pProjectiles ) == false )
+            return false;
+        if ( acquireRequired( _elementPath, _pElements ) == false || acquireRequired( _boonPath, _pBoons ) == false )
+            return false;
+
+        _boonRandom.setSeed( _seed );
+        _listBasePosition.clear();
+        _listBaseScale.clear();
+        for ( const GameObjectHandle handle : _listMemberObject )
+        {
+            const MeshComponent* const pMesh = findOn<MeshComponent>( handle );
+            if ( pMesh == nullptr )
+            {
+                SW_LOG_ERROR_ID( "SquadBattleDemo.MemberModelMissing", "분대원 모형 오브젝트에 MeshComponent 가 없다" );
+                return false;
+            }
+            _listBasePosition.push_back( pMesh->getLocalPosition() );
+            _listBaseScale.push_back( pMesh->getLocalScale() );
+        }
+        const SkeletalMeshComponent* const pPortrait = findOn<SkeletalMeshComponent>( _portraitObject );
+        if ( pPortrait == nullptr )
+        {
+            SW_LOG_ERROR_ID( "SquadBattleDemo.PortraitMissing", "일러스트 오브젝트에 SkeletalMeshComponent 가 없다" );
+            return false;
+        }
+        _listBasePosition.push_back( pPortrait->getLocalPosition() );
+        _listBaseScale.push_back( pPortrait->getLocalScale() );
+        _listSpringOffset.assign( _listBasePosition.size(), 0.0f );
+        _listSpringSpeed.assign( _listBasePosition.size(), 0.0f );
+        _listLastAmmo.assign( _listMemberObject.size(), 0 );
+        _bRunning = false; // 판은 Start 버튼이 연다(입장 횟수를 쓰지 않고 판이 열리는 길이 없다)
+        return true;
+    }
+
+    void SquadBattleDemoComponent::updateGame( GameSeconds frameTime )
+    {
+        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
+        if ( pPawn == nullptr )
+            return;
+        static const hashed_string s_modeButton{ "Squad.Mode" };
+        static const hashed_string s_startButton{ "Squad.Start" };
+        static const hashed_string s_pick1Button{ "Squad.Pick1" };
+        static const hashed_string s_pick2Button{ "Squad.Pick2" };
+        static const hashed_string s_pick3Button{ "Squad.Pick3" };
+        static const hashed_string s_touchButton{ "Squad.Touch" };
+        static const hashed_string s_switchButton{ "Squad.Switch" };
+        static const hashed_string s_aimModeButton{ "Squad.AimMode" };
+        static const hashed_string s_aimNextButton{ "Squad.AimNext" };
+        static const hashed_string s_burstButton{ "Squad.Burst" };
+        static const hashed_string s_reloadButton{ "Squad.Reload" };
+        static const hashed_string s_fireButton{ "Squad.Fire" };
+
+        const auto isPressed = [this, pPawn]( const hashed_string& name )
+        { return pPawn->wasButtonTriggered( PawnComponent::findOwnerButton( *this, name ) ); };
+
+        if ( isPressed( s_modeButton ) )
+            changeMode();
+        if ( isPressed( s_startButton ) )
+            startRound();
+        if ( isPressed( s_pick1Button ) )
+            pick( 0 );
+        if ( isPressed( s_pick2Button ) )
+            pick( 1 );
+        if ( isPressed( s_pick3Button ) )
+            pick( 2 );
+        if ( isPressed( s_touchButton ) )
+            touchPortrait();
+
+        if ( _bRunning )
+        {
+            if ( isPressed( s_switchButton ) )
+                _battle.switchControlled();
+            if ( isPressed( s_aimModeButton ) )
+                _battle.toggleAimMode();
+            if ( isPressed( s_aimNextButton ) )
+                _battle.cycleAim( _setup );
+            if ( isPressed( s_burstButton ) )
+                (void)_battle.burst( _setup ); // 맡은 분대원이 없으면 아무 일도 없다
+            if ( isPressed( s_reloadButton ) )
+                _battle.reload();
+
+            const bool bFire = pPawn->isButtonDown( PawnComponent::findOwnerButton( *this, s_fireButton ) );
+            _battle.update( _setup, _pElements.get(), bFire, frameTime );
+            _elapsed += frameTime.count();
+            const bool bTimeOver = _mode == SquadMode::GuildBoss && _elapsed >= _guildTimeLimit.toSecondsFloat32();
+            if ( _battle.getResult() != SquadResult::Ongoing || bTimeOver )
+                finishRound();
+        }
+        updateViews( frameTime );
+    }
+
+    void SquadBattleDemoComponent::startRound()
+    {
+        if ( _bRunning || _listChoice.empty() == false ) // 축복을 고르기 전에는 다음 방이 없다
+            return;
+        if ( _mode == SquadMode::GuildBoss )
+        {
+            // 상용 서비스처럼 벽시계의 하루 경계(`_resetHour`)에서 입장 횟수가 다시 찬다
+            _guild.advanceDay( _guildRules, LiveProgress::computeDay( WallClock::nowUnixMilliseconds().toSeconds(), _guildRules._resetHour ) );
+            if ( _guild.trySpend( _guildRules, SquadBattleDemoComponentInternal::getGuildAllowanceID(), 1 ) == false )
+                return;
+        }
+
+        SquadModifiers modifiers{};
+        if ( _mode == SquadMode::Tower )
+        {
+            if ( _bCleared )
+                ++_floor;
+            if ( _listTowerScale.empty() == false )
+                modifiers._bossHPScale = _listTowerScale[static_cast<size_t>( MathUtil::min( _floor, static_cast<int32>( _listTowerScale.size() ) ) - 1 )];
+        }
+        else if ( _mode == SquadMode::Dungeon )
+        {
+            if ( _bCleared )
+                ++_room;
+            StatBlock stats;
+            _build.computeStats( *_pBoons, stats );
+            modifiers._damageScale        = 1.0f + stats.getValue( hashed_string( "damage" ) );
+            modifiers._coverScale         = 1.0f + stats.getValue( hashed_string( "cover" ) );
+            modifiers._burstDurationScale = 1.0f + stats.getValue( hashed_string( "burst" ) );
+        }
+        else if ( _mode == SquadMode::GuildBoss )
+        {
+            modifiers._bossHPScale = _guildBossScale;
+        }
+
+        _bCleared = false;
+        _elapsed  = 0.0f;
+        _bRunning = _battle.start( _setup, *_pWeapons, *_pProjectiles, modifiers, _seed );
+        if ( _bRunning == false )
+        {
+            SW_LOG_ERROR_ID( "SquadBattleDemo.StartFailed", "분대전을 열지 못했다. 분대 · 부위 · 무기 표를 확인한다" );
+            return;
+        }
+        for ( size_t member = 0; member < _listLastAmmo.size(); ++member )
+        {
+            const SquadMemberState* const pState = _battle.findMember( static_cast<int32>( member ) );
+            _listLastAmmo[member]                = pState != nullptr ? pState->_weapon.getMagazineAmmo() : 0;
+        }
+    }
+
+    void SquadBattleDemoComponent::finishRound()
+    {
+        _bRunning       = false;
+        const bool bWin = _battle.getResult() == SquadResult::Win;
+        _bCleared       = bWin;
+        if ( _mode == SquadMode::Tower && bWin )
+        {
+            _highestFloor = MathUtil::max( _highestFloor, _floor );
+        }
+        else if ( _mode == SquadMode::Dungeon && bWin )
+        {
+            _build.roll( *_pBoons, RunBuild::makeMask( RunUpgradeKind::Boon ), SquadBattleDemoComponentInternal::kChoiceCount, _boonRandom, _listChoice );
+        }
+        else if ( _mode == SquadMode::Dungeon )
+        {
+            _build.clear();
+            _boonCount = 0;
+            _room      = 1;
+        }
+        else if ( _mode == SquadMode::GuildBoss )
+        {
+            _guildBest = MathUtil::max( _guildBest, _battle.getTotalDamage() );
+        }
+    }
+
+    void SquadBattleDemoComponent::changeMode()
+    {
+        _mode     = _mode == SquadMode::GuildBoss ? SquadMode::Boss : static_cast<SquadMode>( static_cast<uint8>( _mode ) + 1 );
+        _bRunning = false;
+        _bCleared = false;
+        _listChoice.clear();
+    }
+
+    void SquadBattleDemoComponent::pick( int32 index )
+    {
+        if ( _listChoice.empty() == false )
+        {
+            if ( index < static_cast<int32>( _listChoice.size() ) && _build.take( *_pBoons, _listChoice[static_cast<size_t>( index )] ) )
+            {
+                ++_boonCount;
+                _listChoice.clear();
+            }
+            return;
+        }
+        DialogueRunnerComponent* const pRunner = findOn<DialogueRunnerComponent>( _portraitObject );
+        if ( pRunner != nullptr )
+            (void)pRunner->selectChoice( index ); // 선택을 기다리는 때만 듣는다
+    }
+
+    void SquadBattleDemoComponent::touchPortrait()
+    {
+        DialogueRunnerComponent* const pRunner = findOn<DialogueRunnerComponent>( _portraitObject );
+        if ( pRunner == nullptr || pRunner->getState() == DialogueRunnerState::WaitingForChoice )
+            return;
+        if ( _listSpringSpeed.empty() == false )
+            _listSpringSpeed.back() += SquadBattleDemoComponentInternal::kTouchKick;
+        if ( pRunner->getState() == DialogueRunnerState::ShowingDialogue )
+        {
+            (void)pRunner->advance();
+            return;
+        }
+        pRunner->setListener( getOwner().getHandle() );
+        if ( pRunner->startDialogue() )
+            ++_touches;
+    }
+
+    void SquadBattleDemoComponent::updateViews( GameSeconds frameTime )
+    {
+        const float32 step = frameTime.count();
+        for ( size_t index = 0; index < _listSpringOffset.size(); ++index )
+        {
+            float32& speed  = _listSpringSpeed[index];
+            float32& offset = _listSpringOffset[index];
+            speed += ( -SquadBattleDemoComponentInternal::kSpringStiffness * offset - SquadBattleDemoComponentInternal::kSpringDamping * speed ) * step;
+            offset += speed * step;
+        }
+        for ( size_t member = 0; member < _listMemberObject.size(); ++member )
+        {
+            MeshComponent* const          pMesh  = findOn<MeshComponent>( _listMemberObject[member] );
+            const SquadMemberState* const pState = _battle.findMember( static_cast<int32>( member ) );
+            if ( pMesh == nullptr || pState == nullptr )
+                continue;
+            const int32 ammo = pState->_weapon.getMagazineAmmo();
+            if ( ammo < _listLastAmmo[member] )
+                _listSpringSpeed[member] += SquadBattleDemoComponentInternal::kShotKick;
+            _listLastAmmo[member] = ammo;
+
+            const float32 height = pState->_cover._bFiring ? 1.0f : SquadBattleDemoComponentInternal::kCoverHeight;
+            float3        scale  = _listBaseScale[member];
+            scale._y *= height;
+            float3 position = _listBasePosition[member];
+            position._x += _listSpringOffset[member];
+            position._y *= height;
+            pMesh->setLocalScale( scale );
+            pMesh->setLocalPosition( position );
+        }
+        SkeletalMeshComponent* const pPortrait = findOn<SkeletalMeshComponent>( _portraitObject );
+        if ( pPortrait != nullptr && _listBasePosition.empty() == false )
+        {
+            float3 position = _listBasePosition.back();
+            position._x += _listSpringOffset.back();
+            pPortrait->setLocalPosition( position );
+        }
+    }
+
+    int32 SquadBattleDemoComponent::getPartHP( const hashed_string& partID ) const
+    {
+        for ( size_t part = 0; part < _setup._listPart.size(); ++part )
+        {
+            if ( _setup._listPart[part]._id == partID )
+                return _battle.getPartHP( static_cast<int32>( part ) );
+        }
+        return SquadBattleDemoComponentInternal::kNoPart;
+    }
+
+    int32 SquadBattleDemoComponent::getAimedPart() const
+    {
+        const optional<int32> part = _battle.findAimedPart( _setup );
+        return part.has_value() ? *part : SquadBattleDemoComponentInternal::kNoPart;
+    }
+
+    int32 SquadBattleDemoComponent::getAmmo() const
+    {
+        const SquadMemberState* const pState = _battle.findMember( _battle.getControlled() );
+        return pState != nullptr ? pState->_weapon.getMagazineAmmo() : 0;
+    }
+
+    int32 SquadBattleDemoComponent::getPosture() const
+    {
+        const SquadMemberState* const pState = _battle.findMember( _battle.getControlled() );
+        return pState != nullptr && pState->_cover._bFiring ? 1 : 0;
+    }
+
+    int32 SquadBattleDemoComponent::getSway() const
+    {
+        float32 largest = 0.0f;
+        for ( const float32 offset : _listSpringOffset )
+        {
+            largest = MathUtil::max( largest, MathUtil::abs( offset ) );
+        }
+        return MathUtil::roundToIntClamped<int32>( largest * SquadBattleDemoComponentInternal::kMillimetersPerMeter );
+    }
+
+    int32 SquadBattleDemoComponent::getGuildTries() const
+    {
+        return _guild.getRemaining( _guildRules, SquadBattleDemoComponentInternal::getGuildAllowanceID() );
+    }
+
+    int32 SquadBattleDemoComponent::getGuildRank() const
+    {
+        if ( _guildBest <= 0 )
+            return 0;
+        int32 rank = 1;
+        for ( const int32 damage : _listGuildDamage )
+        {
+            if ( damage > _guildBest )
+                ++rank;
+        }
+        return rank;
+    }
+
+    void SquadBattleDemoComponent::serializeGameState( StateIO& io )
+    {
+        io.header( SquadBattleDemoComponentInternal::kStateFormat ); // 진행은 상태 칸이라 `reflectedAs` 가 싣는다
+    }
+} // namespace sw

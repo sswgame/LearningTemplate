@@ -295,6 +295,13 @@ namespace sw
                             context._map.bindAnyKey( context._action, context.resolveLayer( params._layer ) );
                         break;
                     }
+                    case BindingKind::GamepadGyro2D:
+                    {
+                        auto [params, bParamsRead] = readLeaf<InputMapGyroParams>( element, context );
+                        if ( bParamsRead )
+                            context._map.bindGamepadGyro( context._action, params._scale, params._deadzone, params._hold, context.resolveLayer( params._layer ), static_cast<uint8>( params._pad ) );
+                        break;
+                    }
                     case BindingKind::Count:
                     {
                         break; // 모르는 원소는 readAction 이 오류로 적었다
@@ -420,6 +427,18 @@ namespace sw
                         XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
                         return true;
                     }
+                    case BindingKind::GamepadGyro2D:
+                    {
+                        InputMapGyroParams params;
+                        params._scale    = binding._scale;
+                        params._deadzone = binding._deadzone;
+                        params._pad      = static_cast<int32>( binding._deviceIndex );
+                        params._layer    = binding._layer;
+                        if ( binding._arrSlot[0]._deviceKind == InputDeviceKind::Gamepad )
+                            params._hold = static_cast<GamepadButton>( binding._arrSlot[0]._controlIndex );
+                        XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
+                        return true;
+                    }
                     case BindingKind::Count:
                     {
                         break;
@@ -534,7 +553,7 @@ namespace sw
     void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid )
     {
         using Internal                                           = InputRemapSerializerInternal;
-        const EnumArray<BindingKind, const utf8*> arrElementName = Internal::makeElementNames(); // 포인터 열 개 — 액션마다 만들어도 싸다
+        const EnumArray<BindingKind, const utf8*> arrElementName = Internal::makeElementNames(); // 포인터 몇 개 — 액션마다 만들어도 싸다
         auto [params, bProperties]                               = XMLFields::readProperties<InputMapActionParams>( actionNode, context );
         const bool bChildren                                     = actionNode.reportUnknownChildren( arrElementName.data(), static_cast<uint32>( arrElementName.size() ), context );
         if ( bProperties == false || bChildren == false )
@@ -566,7 +585,7 @@ namespace sw
 
         // 연속 값 바인딩(`InputMap::bind…` 이 Down 으로 고정하는 종류)은 매 프레임 읽는 값이다. 다른 trigger 는 조용히 버리지 않고 경고한다.
         static constexpr BindingKind kArrContinuousKind[] = { BindingKind::Vector2DComposite, BindingKind::GamepadStick2D, BindingKind::MouseDelta2D, BindingKind::MouseWheel1D,
-                                                              BindingKind::VirtualJoystick2D };
+                                                              BindingKind::VirtualJoystick2D, BindingKind::GamepadGyro2D };
         bool                         bContinuous          = false;
         for ( const BindingKind kind : kArrContinuousKind )
         {
@@ -576,7 +595,7 @@ namespace sw
         if ( bOtherTrigger && bContinuous )
         {
             SW_LOG_WARNING_ID( "Input.ContinuousTriggerIgnored",
-                               "Action '%#' sets trigger '%#', but its vector2d/stick/mouseDelta/mouseWheel/virtualJoystick bindings are continuous values read every frame - the trigger is ignored for them",
+                               "Action '%#' sets trigger '%#', but its vector2d/stick/mouseDelta/mouseWheel/virtualJoystick/gyro bindings are continuous values read every frame - the trigger is ignored for them",
                                params._name.c_str(), getEnumName( params._trigger ) );
         }
 

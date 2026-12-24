@@ -9,8 +9,10 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCombatResult.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
@@ -244,10 +246,11 @@ namespace sw
             // 무기를 쓸 수 있는지(EN · 탄 · 사거리)는 executeAttack · executeMapAttack 의 예보 한 곳이 가른다. 거절은 상태를 바꾸지 않아 다음 무기로 넘어간다.
             // 단일 대상 무기가 닿지 않을 때 MAP 병기(범위 · 맞을 적이 있어야 쏜다)가 이어 받는다.
             SRPGCombatResult       result;
-            const SRPGWeaponDef*   pWeapon = requireField().findWeapon( *pUnit, weaponIndex );
-            const bool             bMap    = pWeapon != nullptr && pWeapon->isMap();
-            const SRPGWeaponStatus status  = bMap ? requireField().executeMapAttack( _selectedUnit, weaponIndex, pTarget->_cell, result )
-                                                  : requireField().executeAttack( _selectedUnit, weaponIndex, targetIndex, result );
+            const SRPGWeaponDef*   pWeapon   = requireField().findWeapon( *pUnit, weaponIndex );
+            const bool             bMap      = pWeapon != nullptr && pWeapon->isMap();
+            const bool             bFriendly = bMap && isMapFriendlyFire( getOwner().getManager(), requireField().getSettings() );
+            const SRPGWeaponStatus status    = bMap ? requireField().executeMapAttack( _selectedUnit, weaponIndex, pTarget->_cell, bFriendly, result )
+                                                    : requireField().executeAttack( _selectedUnit, weaponIndex, targetIndex, result );
             if ( status != SRPGWeaponStatus::Ok )
                 continue;
             requireField().endUnitAction( _selectedUnit );
@@ -255,6 +258,13 @@ namespace sw
             return true;
         }
         return false;
+    }
+
+    bool SRPGGameModeComponent::isMapFriendlyFire( const GameObjectManager* pManager, const SRPGRules& rules )
+    {
+        static const hashed_string s_friendlyFireRule( "friendly_fire" );
+        const optional<int32>      declared = ContentRulesComponent::readRule( pManager, s_friendlyFireRule );
+        return declared.has_value() ? *declared != 0 : rules._bMapFriendlyFire;
     }
 
     bool SRPGGameModeComponent::confirmCell( int2 cell )

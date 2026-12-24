@@ -343,9 +343,8 @@ namespace sw
                 lobby._lobbyID = _request._lobbyID;
                 lobby._state   = LobbyState::Open;
                 lobby._listMember.clear();
-                lobby._listKickVote.clear(); // 만들기 요청이 적어 온 서버 칸은 버린다
-                lobby._listBannedID.clear();
-                lobby._removedReason = LobbyKickReason::None;
+                lobby._kickBallot    = KickBallot{}; // 만들기 요청이 적어 온 서버 칸은 버린다
+                lobby._removedReason = KickReason::None;
                 lobby._listMember.push_back( LobbyMember{ _request._instigatorID, 0, SW_FALSE } );
                 _snapshot = lobby;
                 return PartyLobbyLogicInternal::encodeSnapshot( lobby, outNewValue );
@@ -399,9 +398,9 @@ namespace sw
                         return MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
                     if ( lobby.hasMember( targetID ) == false )
                         return MatchmakingResult::NotInLobby;
-                    if ( bVote && lobby.castKickVote( _request._instigatorID, targetID ) == false )
+                    if ( bVote && lobby.castKickVote( _request._instigatorID, targetID, _pService->getPolicy()._minKickVote ) == false )
                         break; // 표만 남긴다
-                    if ( lobby.kickMember( targetID ) == false )
+                    if ( lobby.kickMember( targetID, _pService->getPolicy()._maxLobbyBan ) == false )
                         return MatchmakingResult::NotInLobby;
                     _removedID = targetID;
                     break;
@@ -726,7 +725,7 @@ namespace sw
         startLobbyMutation( request );
     }
 
-    void PartyLobbyLogic::kickFromLobby( AccountID ownerID, uint64 lobbyID, AccountID targetID, LobbyKickReason reason, uint64 requestTag )
+    void PartyLobbyLogic::kickFromLobby( AccountID ownerID, uint64 lobbyID, AccountID targetID, KickReason reason, uint64 requestTag )
     {
         Request request     = PartyLobbyLogicInternal::makeRequest( PartyLobbyOperation::LobbyKick, ownerID, requestTag );
         request._lobbyID    = lobbyID;
@@ -735,7 +734,7 @@ namespace sw
         startLobbyMutation( request );
     }
 
-    void PartyLobbyLogic::voteKickFromLobby( AccountID voterID, uint64 lobbyID, AccountID targetID, LobbyKickReason reason, uint64 requestTag )
+    void PartyLobbyLogic::voteKickFromLobby( AccountID voterID, uint64 lobbyID, AccountID targetID, KickReason reason, uint64 requestTag )
     {
         Request request     = PartyLobbyLogicInternal::makeRequest( PartyLobbyOperation::LobbyVoteKick, voterID, requestTag );
         request._lobbyID    = lobbyID;
@@ -1116,7 +1115,7 @@ namespace sw
                 case PartyLobbyOperation::LobbyKick:
                 case PartyLobbyOperation::LobbyVoteKick:
                 {
-                    notifyLobby( lobby, removedID, removedID != kInvalidAccountID ? request._kickReason : LobbyKickReason::None );
+                    notifyLobby( lobby, removedID, removedID != kInvalidAccountID ? request._kickReason : KickReason::None );
                     break;
                 }
                 case PartyLobbyOperation::LobbyStart:
@@ -1163,7 +1162,7 @@ namespace sw
         PartyLobbyLogicInternal::pushNotifications<&PartyLobbyNotification::_party>( _notificationBuffer, MatchmakingPushName::Party, party, party._listMemberID, removedID, removed );
     }
 
-    void PartyLobbyLogic::notifyLobby( const LobbySnapshot& lobby, AccountID removedID, LobbyKickReason removedReason )
+    void PartyLobbyLogic::notifyLobby( const LobbySnapshot& lobby, AccountID removedID, KickReason removedReason )
     {
         vector<AccountID> listRecipientID;
         listRecipientID.reserve( lobby._listMember.size() );

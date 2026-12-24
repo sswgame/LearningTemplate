@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 항해 미니게임의 날씨 — wind 는 WeatherWaveComponent 가 폭풍 세기(0 잔잔 .. 1 폭풍)로 읽어 파도 진폭을 키운다. 잔잔한 날이 길고 가끔 폭풍이 온다. -->
+<WeatherCatalog transition="10">
+	<Weather id="calm" weight="3" minDuration="120" maxDuration="240">
+		<Values wind="0"/>
+	</Weather>
+	<Weather id="storm" weight="1" minDuration="60" maxDuration="120">
+		<Values wind="1"/>
+	</Weather>
+</WeatherCatalog>

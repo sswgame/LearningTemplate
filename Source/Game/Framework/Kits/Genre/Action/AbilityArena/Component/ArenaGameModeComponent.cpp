@@ -269,7 +269,7 @@ namespace sw
     bool ArenaGameModeComponent::isAIDriving() const
     {
         const AutoHuntComponent* const pHunt = getOwner().getComponent<AutoHuntComponent>();
-        return isAutoPlayOn() || ( pHunt != nullptr && pHunt->isOn() );
+        return isAutoPlayOn( pHunt != nullptr && pHunt->isOn() );
     }
 
     void ArenaGameModeComponent::onViewsDespawned()

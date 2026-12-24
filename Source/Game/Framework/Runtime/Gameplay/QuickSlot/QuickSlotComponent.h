@@ -65,6 +65,9 @@ namespace sw
         FUNCTION( Category = "QuickSlot", Exec )
         void cyclePage( int32 direction ) { _bar.cyclePage( direction ); }
 
+        /** @brief 어빌리티 @p fromID 를 올린 칸을 @p toID 로 바꿉니다. */
+        void replaceAbility( const hashed_string& fromID, const hashed_string& toID ) { _bar.replaceAbility( fromID, toID ); }
+
         const QuickSlotBar& getBar() const { return _bar; }
         /** @brief 화면이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }

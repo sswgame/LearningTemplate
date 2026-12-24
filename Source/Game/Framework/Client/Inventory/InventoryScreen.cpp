@@ -90,6 +90,7 @@ namespace sw
         , _heldSlot{ kNoSlot }
         , _menuSlot{ kNoSlot }
         , _gemSlot{ kNoSlot }
+        , _formChoice{ 0 }
         , _shownBagRevision{ 0 }
         , _shownEquipmentRevision{ 0 }
         , _commandCount{}
@@ -337,9 +338,10 @@ namespace sw
         Widget* pActions = getTree().findWidgetByName( hashed_string( kActionsName ) );
         if ( pActions == nullptr )
             return;
-        _menuSlot = bagSlot;
-        _gemSlot  = _heldSlot != bagSlot ? _heldSlot : kNoSlot;
-        _heldSlot = kNoSlot;
+        _menuSlot   = bagSlot;
+        _formChoice = 0;
+        _gemSlot    = _heldSlot != bagSlot ? _heldSlot : kNoSlot;
+        _heldSlot   = kNoSlot;
         pActions->setVisibility( WidgetVisibility::Visible );
         enableWorkshopActions();
         // 나누기는 둘 이상일 때만 켠다.
@@ -358,14 +360,17 @@ namespace sw
         const CharacterEquipmentComponent* const pCharacter = _character.get();
         if ( pCharacter == nullptr || _menuSlot == kNoSlot )
             return;
-        const Inventory&    bag       = pCharacter->requireBag();
-        const Equipment&    equipment = pCharacter->requireEquipment();
-        const hashed_string onBag{};
-        const bool          bSocket      = _gemSlot != kNoSlot && ItemWorkshop::findFreeSocket( bag, equipment, onBag, _menuSlot, _gemSlot ).has_value();
-        const bool          bUnsocket    = ItemWorkshop::findLastFilledSocket( bag, equipment, onBag, _menuSlot ).has_value();
-        const bool          bEnhance     = ItemWorkshop::evaluateEnhance( bag, equipment, onBag, _menuSlot ) == InventoryCommandResult::Ok;
-        const bool          bDisassemble = ItemWorkshop::evaluateDisassemble( bag, _menuSlot ) == InventoryCommandResult::Ok;
-        const auto          enable       = [this]( const InventoryScreenCommand name, bool bEnabled )
+        const Inventory&      bag       = pCharacter->requireBag();
+        const Equipment&      equipment = pCharacter->requireEquipment();
+        const hashed_string   onBag{};
+        const bool            bSocket      = _gemSlot != kNoSlot && ItemWorkshop::findFreeSocket( bag, equipment, onBag, _menuSlot, _gemSlot ).has_value();
+        const bool            bUnsocket    = ItemWorkshop::findLastFilledSocket( bag, equipment, onBag, _menuSlot ).has_value();
+        const bool            bEnhance     = ItemWorkshop::evaluateEnhance( bag, equipment, onBag, _menuSlot ) == InventoryCommandResult::Ok;
+        const bool            bDisassemble = ItemWorkshop::evaluateDisassemble( bag, _menuSlot ) == InventoryCommandResult::Ok;
+        const bool            bDevolve     = ItemWorkshop::evaluateDevolve( bag, equipment, onBag, _menuSlot ) == InventoryCommandResult::Ok;
+        vector<hashed_string> listForm;
+        ItemWorkshop::collectEvolveTargets( bag, equipment, onBag, _menuSlot, listForm );
+        const auto enable = [this]( const InventoryScreenCommand name, bool bEnabled )
         {
             Widget* pButton = getTree().findWidgetByName( hashed_string( getEnumName( name ) ) );
             if ( pButton != nullptr )
@@ -375,6 +380,19 @@ namespace sw
         enable( InventoryScreenCommand::ActUnsocket, bUnsocket );
         enable( InventoryScreenCommand::ActEnhance, bEnhance );
         enable( InventoryScreenCommand::ActDisassemble, bDisassemble );
+        enable( InventoryScreenCommand::ActNextForm, listForm.size() > 1 );
+        enable( InventoryScreenCommand::ActEvolve, listForm.empty() == false );
+        enable( InventoryScreenCommand::ActDevolve, bDevolve );
+    }
+
+    hashed_string InventoryScreen::findChosenForm() const
+    {
+        const CharacterEquipmentComponent* const pCharacter = _character.get();
+        if ( pCharacter == nullptr || _menuSlot == kNoSlot )
+            return hashed_string{};
+        vector<hashed_string> listForm;
+        ItemWorkshop::collectEvolveTargets( pCharacter->requireBag(), pCharacter->requireEquipment(), hashed_string{}, _menuSlot, listForm );
+        return listForm.empty() ? hashed_string{} : listForm[static_cast<size_t>( _formChoice ) % listForm.size()];
     }
 
     void InventoryScreen::onConfirmed( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result )
@@ -473,6 +491,14 @@ namespace sw
                 closeActions();
                 return true;
             }
+            case InventoryScreenCommand::ActNextForm:
+            {
+                ++_formChoice;
+                const ItemDef* const pForm = pCharacter != nullptr ? pCharacter->requireBag().getCatalog().find( findChosenForm() ) : nullptr;
+                if ( pForm != nullptr )
+                    setStatus( InventoryScreenInternal::makeItemLabel( *pForm, 1 ) );
+                return true;
+            }
             case InventoryScreenCommand::ActUse:
             case InventoryScreenCommand::ActEquip:
             case InventoryScreenCommand::ActSplit:
@@ -481,12 +507,15 @@ namespace sw
             case InventoryScreenCommand::ActUnsocket:
             case InventoryScreenCommand::ActEnhance:
             case InventoryScreenCommand::ActDisassemble:
+            case InventoryScreenCommand::ActEvolve:
+            case InventoryScreenCommand::ActDevolve:
             {
                 break; // 동작 메뉴는 아래에서 함께 다룬다
             }
         }
-        const int32 slot    = _menuSlot;
-        const int32 gemSlot = _gemSlot;
+        const int32         slot    = _menuSlot;
+        const int32         gemSlot = _gemSlot;
+        const hashed_string formID  = findChosenForm();
         closeActions();
         if ( pCharacter == nullptr || slot == kNoSlot )
             return true;
@@ -510,6 +539,13 @@ namespace sw
         else if ( *parsed == InventoryScreenCommand::ActEnhance )
         {
             action._kind     = InventoryCommandKind::Enhance;
+            action._toSlot   = slot;
+            action._fromSlot = kNoSlot;
+        }
+        else if ( *parsed == InventoryScreenCommand::ActEvolve || *parsed == InventoryScreenCommand::ActDevolve )
+        {
+            action._kind     = *parsed == InventoryScreenCommand::ActEvolve ? InventoryCommandKind::Evolve : InventoryCommandKind::Devolve;
+            action._itemID   = action._kind == InventoryCommandKind::Evolve ? formID : hashed_string{};
             action._toSlot   = slot;
             action._fromSlot = kNoSlot;
         }

@@ -45,6 +45,7 @@ namespace sw
     {
         Lake = 0, ///< 오너 위치를 중심으로 한 사각 수면이다(`_size`).
         River,    ///< `_listRiverPoint` 를 이은 띠다(폭 `_riverWidth`). 점마다 수면 높이가 다르다.
+        Ocean,    ///< 끝없는 바다다. 어디든 덮고(호수 · 강이 겹치면 그쪽이 이긴다), 그리는 LOD 격자가 시점을 따라간다. `_size` 는 그리는 폭이다.
     };
 
     /** @brief 물 한 자리의 흐름입니다(강 · 호수의 질의, 수면 메시 굽기). */
@@ -112,6 +113,12 @@ namespace sw
         SW_REGISTERED_COMPONENT( WaterBodyComponent );
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
+        /** @brief 바다 LOD 격자 가장 안쪽 단의 반 변 셀 수입니다(짝수). 단마다 셀 크기와 반 변이 두 배가 된다. */
+        static constexpr uint32 kOceanInnerHalfCells = 32;
+        /** @brief 바다 LOD 단 수의 상한입니다(반 변 = 32 × 셀 × 128). */
+        static constexpr uint32 kOceanMaxLevelCount = 8;
+        /** @brief 물가 원의 상한입니다(머티리얼 칸 `_shore0` ~ `_shore3`). */
+        static constexpr uint32 kMaxShoreCircleCount = 4;
 
         explicit WaterBodyComponent( GameObject& owner );
         ~WaterBodyComponent() override;
@@ -182,12 +189,20 @@ namespace sw
          * @details 저장하지 않는 런타임 값이다. 화면(머티리얼)과 질의(부력)가 같은 `getWaveVectors` 를 지나 같은 수면을 본다. 바운드는 다음 틱에 고친다.
          */
         void setWaveAmplitudeScale( float32 scale );
+        FUNCTION( Watch = "Water.WaveScale", Tooltip = "Runtime multiplier on the wave amplitude of the target's water body" )
+        float32 getWaveAmplitudeScale() const { return _waveAmplitudeScale; }
 
         /**
          * @brief @p manager 의 물 가운데 @p viewPosition 을 물속에 둔 첫 물의 안개를 @p outSettings 에 채웁니다. 물속 안개를 켠 물만 봅니다. 없으면 false 이고 @p outSettings 는 그대로입니다.
          * @details 높이 감쇠 0 의 균일 안개이고 라이트 산란 · 볼륨은 없다(나머지 칸은 `FogSettings` 기본값). `FogComponent::findFog` 가 이 값으로 컴포넌트의 안개를 덮는다.
          */
         [[nodiscard]] static bool findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings );
+        /** @brief 바다 격자가 @p halfExtent 를 덮는 데 드는 LOD 단 수입니다(1 .. `kOceanMaxLevelCount`). */
+        static uint32 computeOceanLevelCount( float32 halfExtent, float32 cellSize );
+        /** @brief 시점 @p viewPosition 을 따라 바다 격자를 옮길 자리입니다 — 가장 거친 셀 크기의 배수라 옮겨도 정점이 물 위에서 미끄러지지 않는다. y 는 수면 원점 높이입니다. */
+        float3 computeOceanCenter( const float3& viewPosition ) const;
+        /** @brief @p manager 의 바다 격자를 시점 @p viewPosition 아래로 옮깁니다(그리기만, 질의는 그대로). 게임 스레드, 틱 밖에서 부릅니다. */
+        static void followView( const GameObjectManager& manager, const float3& viewPosition );
         /** @brief @p manager 의 물 가운데 월드 (x, z) 를 덮는 첫 물입니다. 빌린 포인터입니다. */
         static WaterBodyComponent* findWaterAt( const GameObjectManager& manager, float32 worldX, float32 worldZ );
         /**
@@ -204,6 +219,14 @@ namespace sw
         /** @brief 흐름을 정하고 머티리얼에 바로 싣습니다. @p direction 은 호수만 읽습니다(라디안, +x 에서 +z 쪽으로). */
         void setFlow( float32 speed, float32 direction );
         void setRiverPath( const vector<float3>& listPoint, float32 width );
+        /**
+         * @brief 지형 없이 놓인 물가(섬 · 암초)를 원으로 알립니다. 항목은 (월드 x, 월드 z, 반지름, 물가에서 1 m 멀어질 때의 깊이)이고 `kMaxShoreCircleCount` 를 넘는 항목은 오류를 남기고 버립니다.
+         * @details 그리기만 바꾼다(얕은 색 · 물가 거품). 깊이는 원 밖 거리 × 기울기와 정점에 구운 지형 깊이 중 작은 값이다. 저장하지 않는 값이라 쓰는 쪽이 판을 열 때마다 넣는다.
+         */
+        void setShoreCircle( const vector<float4>& listCircle );
+        /** @brief 물가 원을 모두 지웁니다. 시나리오가 원이 그림에 닿는지 견줄 때 씁니다. */
+        FUNCTION( DevCommand = "water.clearShore", Tooltip = "Remove the shore circles of the target's water body" )
+        void clearShoreCircle() { setShoreCircle( {} ); }
         /**
          * @brief 강 경로를 다른 곳(스플라인 어댑터, GameFramework `SplineRiverPathComponent`)이 정한 값으로 덮고 수면을 다시 만듭니다.
          * @details 경로의 정본이 그 어댑터 하나가 되도록 `_bRiverPathDriven` 을 켠다 — 직렬화된 점 목록 `_listRiverPoint` 는 인스펙터가 막고 어댑터가 읽을 때마다 덮는다.
@@ -254,6 +277,8 @@ namespace sw
         void writeMaterialValues();
         /** @brief 지금 진폭 배율의 파도를 더한 수면 바운드 반지름입니다(파도가 메시를 위아래와 옆으로 민다). */
         float32 computeBoundsRadius() const;
+        /** @brief 켜진 첫 바다입니다. 없으면 nullptr 입니다. */
+        static WaterBodyComponent* findOcean( const GameObjectManager& manager );
         /**
          * @brief 켜진 첫 물만 일한다(물이 여럿이어도 바디 하나에 한 번). 부력 컴포넌트가 없는 깨어 있는 동적 강체에 셰이프 폰툰으로 부력 · 저항을 준다.
          * @details 트리거, 바퀴 차(`WheeledVehicleComponent` 가 침수를 정한다), 구역 유체 필드 안의 바디, 물속을 끈 마스크 볼륨(배 선체) 안의 바디는 뺀다.
@@ -315,6 +340,8 @@ namespace sw
         PrimitiveRegistry*            _pPrimitiveRegistry; ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
         PROPERTY( Transient )
         float3 _surfaceOrigin; ///< 메시를 만들 때의 오너 월드 위치다.
+        PROPERTY( Transient )
+        float3 _drawCenter; ///< 그리는 메시의 지금 자리(바다만 시점을 따라 옮긴다, 나머지는 `_surfaceOrigin`)
         PROPERTY( RuntimeState )
         float32 _waveTime{ 0.0f };
         PROPERTY( Transient )
@@ -323,6 +350,10 @@ namespace sw
         float32 _boundsWaveScale; ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
         PROPERTY( Transient )
         float32 _surfaceBoundsRadius; ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
+        PROPERTY( Transient )
+        float4 _arrShoreCircle[kMaxShoreCircleCount]; ///< 물가 원(x, z, 반지름, 기울기). 반지름 0 은 빈 칸(`setShoreCircle`)
+        PROPERTY( Transient, ReadOnly, Watch = "Water.ShoreCircleCount", Tooltip = "Shore circles the target's water body draws foam around" )
+        uint32 _shoreCircleCount{ 0 };
         PROPERTY( Transient )
         SlotHandle _spatialEntry; ///< 위치 질의 색인 항목(`findWaterAt` · `findUnderwaterFog`, 등록 ~ 해제)
         PROPERTY( Transient )

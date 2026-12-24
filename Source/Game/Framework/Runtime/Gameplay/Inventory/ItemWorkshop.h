@@ -1,12 +1,13 @@
 /**
  * @file ItemWorkshop.h
- * @brief 장비 개체를 손보는 일 — 어빌리티 칸에 끼우기 · 빼기, 강화, 분해입니다. 가방 명령(`InventoryCommand`)과 서버가 같은 검사를 거칩니다.
+ * @brief 장비 개체를 손보는 일 — 어빌리티 칸에 끼우기 · 빼기, 강화, 분해, 진화 · 되돌리기입니다. 가방 명령(`InventoryCommand`)과 서버가 같은 검사를 거칩니다.
  * @details 대상은 장비 칸 이름이 있으면 낀 장비, 없으면 가방 칸입니다(언리얼 Lyra 의 인벤토리 아이템 인스턴스처럼 상태는 그 개체가 든다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
@@ -62,6 +63,19 @@ namespace sw
          * @param outResult 성공했을 때(`Ok` 를 돌려줄 때)만 씁니다.
          */
         [[nodiscard]] static InventoryCommandResult enhance( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, DeterministicRandom32& random, EnhanceResult& outResult );
+
+        /** @brief 대상이 지금 진화할 수 있는 아이템 id 입니다(적힌 순서, 화면의 분기 선택). 조건 · 재료 · 새 형태를 받을 수 있는지까지 봅니다. */
+        static void collectEvolveTargets( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, vector<hashed_string>& outListTarget );
+        /**
+         * @brief 대상을 @p targetID 아이템으로 바꿀 수 있는지입니다. 조건(강화 단계 · 아이템 · 재료)이 안 맞으면 `NotUsable`,
+         *        새 아이템이 지금 상태(칸 종류 · 끼운 것 · 강화 단계 · 장착 조건)를 받지 못하면 `Refused` 입니다.
+         */
+        [[nodiscard]] static InventoryCommandResult evaluateEvolve( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, const hashed_string& targetID );
+        /** @brief 아이템 · 재료를 가방에서 빼고 대상을 바꿉니다. 끼운 것 · 강화 단계는 남고, 외형 상태(뗀 부품 · 피해 · 꾸미기)와 내구도는 새 아이템의 것이 됩니다. */
+        [[nodiscard]] static InventoryCommandResult evolve( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, const hashed_string& targetID );
+        [[nodiscard]] static InventoryCommandResult evaluateDevolve( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot );
+        /** @brief 앞 아이템으로 되돌립니다(되돌릴 수 있는 분기를 지난 것만). 재료는 돌려주지 않습니다. */
+        [[nodiscard]] static InventoryCommandResult devolve( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot );
 
         [[nodiscard]] static InventoryCommandResult evaluateDisassemble( const Inventory& bag, int32 bagSlot );
         /** @brief 가방 칸의 아이템 하나를 재료로 바꿉니다(`<Salvage>` + 강화 단계의 `<Salvage>`). 끼운 것은 돌려받습니다. */

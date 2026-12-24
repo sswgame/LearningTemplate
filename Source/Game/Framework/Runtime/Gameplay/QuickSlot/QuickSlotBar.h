@@ -65,6 +65,16 @@ namespace sw
             return true;
         }
 
+        /** @brief 어빌리티 @p fromID 를 올린 칸을 모두 @p toID 로 바꿉니다(스킬 진화 · 되돌리기). */
+        void replaceAbility( const hashed_string& fromID, const hashed_string& toID )
+        {
+            for ( QuickSlotEntry& entry : _listEntry )
+            {
+                if ( entry._kind == QuickSlotKind::Ability && entry._entryID == fromID )
+                    entry._entryID = toID;
+            }
+        }
+
         /** @brief 두 칸을 맞바꿉니다. */
         [[nodiscard]] bool swapSlots( int32 first, int32 second )
         {

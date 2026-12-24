@@ -73,13 +73,16 @@ namespace
         bool  isTransferable( string_view /*assetID*/ ) const override { return false; }
     };
 
-    /** @brief `kGhost` 만 없는 계정으로 답하는 이름 색인입니다(초대 대상 확인). */
+    /** @brief 초대 대상 확인용 이름 색인입니다. id 로는 `kGhost` 만 없고, 표시 이름은 "officer" · "outside" 만 있습니다. */
     class GuildTestNameIndex final : public IAccountNameIndex
     {
     public:
-        ServiceStoreResult readIdentityByDisplayName( IServiceStoreConnection& /*connection*/, string_view /*displayName*/, AccountIdentity& /*outIdentity*/ ) const override
+        ServiceStoreResult readIdentityByDisplayName( IServiceStoreConnection& /*connection*/, string_view displayName, AccountIdentity& outIdentity ) const override
         {
-            return ServiceStoreResult::NotFound;
+            if ( displayName != "officer" && displayName != "outside" )
+                return ServiceStoreResult::NotFound;
+            outIdentity._accountID = displayName == "officer" ? kOfficer : kOutside;
+            return ServiceStoreResult::Ok;
         }
         ServiceStoreResult readIdentity( IServiceStoreConnection& /*connection*/, AccountID accountID, AccountIdentity& outIdentity ) const override
         {
@@ -120,14 +123,14 @@ namespace
         uint64                _nextTag{ 1 };
 
         /** @param ledgerPolicy 원장 정책이다. 기본은 모든 자산이 이전 가능인 정책이다(공용 창고만 쓰는 케이스). */
-        explicit GuildFixture( const ILedgerPolicy& ledgerPolicy = getAllTransferablePolicy() )
+        explicit GuildFixture( const ILedgerPolicy& ledgerPolicy = getAllTransferablePolicy(), const GuildPolicy& policy = test::SocialTestPolicy::makeGuild() )
             : _database{}
             , _store{ &_database }
             , _service{}
             , _sink{}
             , _eventSubscription{}
         {
-            _service.initialize( &_store, test::SocialTestPolicy::makeGuild(), ledgerPolicy, &getGuildTestNameIndex() );
+            _service.initialize( &_store, policy, ledgerPolicy, &getGuildTestNameIndex() );
             _eventSubscription = _service.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &GuildEventSink::onEvent, &_sink ) );
         }
 
@@ -237,6 +240,33 @@ namespace
                 SW_EXPECT_TRUE( run( GuildOperation::Accept, accountID, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
             }
             SW_EXPECT_TRUE( setRole( kMaster, kOfficer, GuildRole::Officer ) == SocialResult::Ok );
+            clearSignals();
+            return guildID;
+        }
+
+        /** @brief 활동 요청(조회 · 출석 · 납품 · 버프 · 거점)입니다. 납품은 @p journalKey 가 멱등 키입니다. */
+        GuildCompletion act( GuildOperation operation, AccountID accountID, string_view id = "", UnixMilliseconds now = kNow, int64 amount = 0, string_view journalKey = "" )
+        {
+            GuildRequest request;
+            request._operation  = operation;
+            request._accountID  = accountID;
+            request._text       = string( id );
+            request._amount     = amount;
+            request._journalKey = string( journalKey );
+            request._now        = now;
+            return runRequest( request );
+        }
+
+        GuildCompletion donate( AccountID accountID, int64 amount, string_view journalKey, UnixMilliseconds now = kNow )
+        {
+            return act( GuildOperation::Donate, accountID, "", now, amount, journalKey );
+        }
+
+        /** @brief 임원 · 길드장이 거점을 걸 수 있게 만든 둘째 길드입니다. 길드장은 `kOutside` 입니다. */
+        uint64 makeOtherGuild()
+        {
+            const uint64 guildID = run( GuildOperation::Create, kOutside, kInvalidAccountID, "Other" )._info._guildID;
+            SW_EXPECT_TRUE( guildID != 0 );
             clearSignals();
             return guildID;
         }
@@ -439,6 +469,55 @@ SW_TEST_CASE( GuildLogicTest, InviteHonorsTheBlockList )
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kMaster, kOutside )._result == SocialResult::Ok ); // 바깥 사람이 막지 않은 길드장의 초대는 들어간다
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( GuildLogic::getInviteTable().getName() ) );
+}
+
+/** @brief [GuildLogicTest] 이름으로 초대: id 초대와 같은 판정이다. 없는 이름은 NotFound, 빈 이름 · 자기 이름은 Invalid, 나를 막은 사람에게는 Ok 로 답하고 아무것도 쓰지 않는다 */
+SW_TEST_CASE( GuildLogicTest, InviteByDisplayName )
+{
+    GuildFixture rig;
+    const uint64 guildID = rig.makeGuild();
+
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kInvalidAccountID, "nobody" )._result.hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kInvalidAccountID, "" )._result.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kInvalidAccountID, "officer" )._result.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kMember, kInvalidAccountID, "outside" )._result == SocialResult::NotAllowed );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getInviteTable().getName() ) );
+
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kInvalidAccountID, "outside" )._result == SocialResult::Ok );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
+
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Leave, kOutside )._result == SocialResult::Ok );
+    putBlock( rig._database, kOutside, kOfficer );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kInvalidAccountID, "outside" )._result == SocialResult::Ok );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getInviteTable().getName() ) );
+}
+
+/** @brief [GuildLogicTest] 모집 · 공지 · 꺼내기의 최소 역할은 운영 값을 따른다. 활동 응답의 표시도 같다 */
+SW_TEST_CASE( GuildLogicTest, RoleThresholdsFollowThePolicy )
+{
+    for ( const GuildRole minRole : { GuildRole::Master, GuildRole::Member } )
+    {
+        GuildPolicy policy          = test::SocialTestPolicy::makeGuild();
+        policy._minRecruitRole      = minRole;
+        policy._minAnnouncementRole = minRole;
+        policy._minStorageRole      = minRole;
+        GuildFixture rig{ getAllTransferablePolicy(), policy };
+        (void)rig.makeGuild();
+        rig.grant( kMember, 10 );
+        SW_REQUIRE_TRUE( rig.transfer( GuildOperation::Deposit, kMember, 10, "test/role.dep" )._result == SocialResult::Ok );
+
+        const bool         bAllowed = minRole == GuildRole::Member;
+        const SocialResult expected = bAllowed ? SocialResult::Ok : SocialResult::NotAllowed;
+        const AccountID    caller   = bAllowed ? kMember : kOfficer;
+        SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, caller, kOutside )._result == expected );
+        SW_EXPECT_TRUE( rig.run( GuildOperation::SetAnnouncement, caller, kInvalidAccountID, "hi" )._result == expected );
+        SW_EXPECT_TRUE( rig.setOpen( caller, true ) == expected );
+        SW_EXPECT_TRUE( rig.run( GuildOperation::ListApplications, caller )._result == expected );
+        SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, caller, 1, "test/role.wd" )._result == expected );
+        const GuildActivityInfo activity = rig.act( GuildOperation::ViewActivity, caller )._activity;
+        SW_EXPECT_TRUE( activity._bMayRecruit == ( bAllowed ? SW_TRUE : SW_FALSE ) );
+        SW_EXPECT_TRUE( activity._bMayAnnounce == ( bAllowed ? SW_TRUE : SW_FALSE ) );
+    }
 }
 
 /** @brief [GuildLogicTest] 정원: 100 명이면 초대받은 사람도 들어오지 못한다(GuildFull). 한 명이 나가면 들어온다 */
@@ -804,6 +883,11 @@ SW_TEST_CASE( GuildLogicTest, NonTransferableShareNeedsDepositorGrant )
     SW_EXPECT_EQUAL( int64( 6 ), rig.getBalanceOf( kOfficer, "cur.gem" ) );
     SW_EXPECT_TRUE( rig.setGrant( GuildOperation::GrantWithdrawal, kMember, kOfficer, 10, 1 ) == SocialResult::Ok );
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, kOfficer, 5, "test/gem.wd5", "cur.gem", kMember )._result == SocialResult::NotAllowed ); // 남은 한도 4
+    const GuildCompletion ownGrants = rig.listStorage( kMember );                                                                                    // 준 사람의 목록에만 남은 한도가 실린다
+    SW_REQUIRE_EQUAL( size_t( 1 ), ownGrants._listGrant.size() );
+    SW_EXPECT_EQUAL( kOfficer, ownGrants._listGrant[0]._otherID );
+    SW_EXPECT_EQUAL( int64( 4 ), ownGrants._listGrant[0]._remaining );
+    SW_EXPECT_TRUE( rig.listStorage( kOfficer )._listGrant.empty() );
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, kOfficer, 4, "test/gem.wd6", "cur.gem", kMember )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, kOfficer, 4, "test/gem.wd6", "cur.gem", kMember )._result == SocialResult::Ok ); // 한도를 다 쓴 뒤 다시 온 같은 요청
     SW_EXPECT_EQUAL( int64( 10 ), rig.getBalanceOf( kOfficer, "cur.gem" ) );
@@ -1459,6 +1543,155 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionBurnsEveryShareRecordPastOnePage )
     vector<LedgerBalance> listShare;
     SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", token ), listShare ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listShare.empty() );
+}
+
+/**
+ * @brief [GuildLogicTest] 납품: 재화를 태워 자금 · 경험치 · 퀘스트를 올린다. 같은 분개 키는 한 번만 적용되고, 잔액 부족 · 하루 상한 · 길드 밖은 아무것도 바꾸지 않는다
+ * @details 변이: 재전송 검사를 빼면 자금이 두 번 늘고, 하루 상한 검사를 빼면 셋째 납품이 지나간다.
+ */
+SW_TEST_CASE( GuildLogicTest, DonationRaisesGuildOnceWithinDailyLimit )
+{
+    GuildFixture rig;
+    rig.makeGuild();
+    rig.grant( kMember, 100 );
+
+    const GuildCompletion donated = rig.donate( kMember, 60, "test/donate.1" );
+    SW_REQUIRE_TRUE( donated._result == SocialResult::Ok );
+    SW_EXPECT_EQUAL( int64( 90 ), donated._activity._funds );       // 납품 60 + 퀘스트 30
+    SW_EXPECT_EQUAL( int64( 110 ), donated._activity._experience ); // 납품 60 + 퀘스트 50
+    SW_EXPECT_EQUAL( int64( 60 ), donated._activity._donatedToday );
+    SW_EXPECT_EQUAL( int64( 40 ), rig.getBalanceOf( kMember ) );
+
+    const GuildCompletion again = rig.donate( kMember, 60, "test/donate.1" );
+    SW_EXPECT_TRUE( again._result == SocialResult::Ok );
+    SW_EXPECT_EQUAL( int64( 90 ), again._activity._funds );
+    SW_EXPECT_EQUAL( int64( 40 ), rig.getBalanceOf( kMember ) );
+
+    SW_EXPECT_TRUE( rig.donate( kMember, 100, "test/donate.2" )._result != SocialResult::Ok ); // 잔액 부족
+    SW_EXPECT_EQUAL( int64( 40 ), rig.getBalanceOf( kMember ) );
+
+    rig.grant( kMember, 2000 );
+    SW_EXPECT_TRUE( rig.donate( kMember, 1000, "test/donate.3" )._result == SocialResult::DailyLimit );
+    SW_EXPECT_EQUAL( int64( 2040 ), rig.getBalanceOf( kMember ) );
+    SW_EXPECT_TRUE( rig.donate( kMember, 1000, "test/donate.4", kNow + Duration::fromDays( 1 ) )._result == SocialResult::Ok );
+
+    SW_EXPECT_TRUE( rig.donate( kOutside, 10, "test/donate.5" )._result == SocialResult::NotInGuild );
+}
+
+/** @brief [GuildLogicTest] 출석은 하루 한 번이고, 버프는 임원 이상만 길드 자금 · 레벨 · 동시 수 안에서 켠다. 끝난 버프는 다시 켤 수 있다 */
+SW_TEST_CASE( GuildLogicTest, CheckInDailyAndBuffsNeedRoleAndFunds )
+{
+    GuildFixture rig;
+    rig.makeGuild();
+    const GuildCompletion checked = rig.act( GuildOperation::CheckIn, kMember );
+    SW_REQUIRE_TRUE( checked._result == SocialResult::Ok );
+    SW_EXPECT_EQUAL( int64( 20 ), checked._activity._funds );
+    SW_EXPECT_TRUE( rig.act( GuildOperation::CheckIn, kMember )._result == SocialResult::AlreadyCheckedIn );
+    SW_EXPECT_TRUE( rig.act( GuildOperation::CheckIn, kMember, "", kNow + Duration::fromDays( 1 ) )._result == SocialResult::Ok );
+
+    SW_EXPECT_TRUE( rig.act( GuildOperation::ActivateBuff, kOfficer, "xp_boost" )._result == SocialResult::NotEnoughGuildFunds );
+    SW_REQUIRE_TRUE( rig.act( GuildOperation::CheckIn, kOfficer )._result == SocialResult::Ok );
+    SW_EXPECT_TRUE( rig.act( GuildOperation::ActivateBuff, kMember, "xp_boost" )._result == SocialResult::NotAllowed );
+    SW_EXPECT_TRUE( rig.act( GuildOperation::ActivateBuff, kOutside, "xp_boost" )._result == SocialResult::NotInGuild );
+    const GuildCompletion activated = rig.act( GuildOperation::ActivateBuff, kOfficer, "xp_boost" );
+    SW_REQUIRE_TRUE( activated._result == SocialResult::Ok );
+    SW_EXPECT_EQUAL( int64( 110 ), activated._activity._funds ); // 출석 20 x 3 + 셋째 출석의 퀘스트 100 - 버프 50
+    SW_EXPECT_TRUE( rig.act( GuildOperation::ActivateBuff, kOfficer, "xp_boost" )._result == SocialResult::BuffActive );
+    SW_EXPECT_TRUE( rig.act( GuildOperation::ActivateBuff, kOfficer, "funds_boost" )._result == SocialResult::GuildLevelTooLow );
+    SW_EXPECT_TRUE( rig.act( GuildOperation::ActivateBuff, kOfficer, "no_such" )._result != SocialResult::Ok );
+
+    const UnixMilliseconds expired = kNow + Duration::fromDays( 2 );
+    for ( const AccountID accountID : { kMaster, kOfficer, kMember } )
+    {
+        SW_REQUIRE_TRUE( rig.act( GuildOperation::CheckIn, accountID, "", expired )._result == SocialResult::Ok );
+    }
+    SW_EXPECT_TRUE( rig.act( GuildOperation::ActivateBuff, kOfficer, "xp_boost", expired )._result == SocialResult::Ok );
+}
+
+/**
+ * @brief [GuildLogicTest] 거점: 빈 거점은 점령하고, 남의 거점은 선전포고해 납품 점수가 많은 쪽이 갖는다. 끝난 뒤 보호 기간이 있고 동점은 방어 승이다
+ * @details 변이: 점수를 빼면 방어가 이기고, 보호 기간을 빼면 뺏긴 길드가 곧바로 다시 선전포고한다.
+ */
+SW_TEST_CASE( GuildLogicTest, BaseWarGoesToTheHigherScoreThenIsProtected )
+{
+    GuildFixture rig;
+    const uint64 guildID = rig.makeGuild();
+    const uint64 otherID = rig.makeOtherGuild();
+    rig.grant( kMaster, 200 );
+    rig.grant( kOutside, 300 );
+    SW_REQUIRE_TRUE( rig.donate( kMaster, 60, "test/war.a1" )._result == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.donate( kOutside, 60, "test/war.b1" )._result == SocialResult::Ok );
+
+    SW_EXPECT_TRUE( rig.act( GuildOperation::ClaimBase, kMember, "harbor" )._result == SocialResult::NotAllowed );
+    SW_REQUIRE_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "harbor" )._result == SocialResult::Ok );
+    SW_EXPECT_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "harbor" )._result == SocialResult::AlreadyHoldsBase );
+    const GuildCompletion declared = rig.act( GuildOperation::ClaimBase, kOutside, "harbor" );
+    SW_REQUIRE_TRUE( declared._result == SocialResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 2 ), declared._activity._listBase.size() );
+    SW_EXPECT_EQUAL( guildID, declared._activity._listBase[0]._ownerGuildID );
+    SW_EXPECT_EQUAL( otherID, declared._activity._listBase[0]._attackerGuildID );
+
+    SW_REQUIRE_TRUE( rig.donate( kOutside, 100, "test/war.b2" )._result == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.donate( kMaster, 50, "test/war.a2" )._result == SocialResult::Ok );
+
+    const UnixMilliseconds ended = kNow + Duration::fromSeconds( 11 );
+    const GuildCompletion  after = rig.act( GuildOperation::ViewActivity, kMaster, "", ended );
+    SW_REQUIRE_TRUE( after._result == SocialResult::Ok );
+    SW_EXPECT_EQUAL( otherID, after._activity._listBase[0]._ownerGuildID );
+    SW_EXPECT_EQUAL( uint64( 0 ), after._activity._listBase[0]._attackerGuildID );
+    SW_EXPECT_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "harbor", ended )._result == SocialResult::BaseProtected );
+
+    const UnixMilliseconds later = ended + Duration::fromHours( 2 );
+    SW_REQUIRE_TRUE( rig.act( GuildOperation::ClaimBase, kMaster, "harbor", later )._result == SocialResult::Ok );
+    const GuildCompletion tied = rig.act( GuildOperation::ViewActivity, kMaster, "", later + Duration::fromSeconds( 11 ) );
+    SW_EXPECT_EQUAL( otherID, tied._activity._listBase[0]._ownerGuildID ); // 아무도 점수를 못 냈다
+}
+
+/** @brief [GuildLogicTest] 해산한 길드의 거점은 빈 거점이 된다 */
+SW_TEST_CASE( GuildLogicTest, DissolvedGuildFreesItsBase )
+{
+    GuildFixture rig;
+    rig.makeGuild();
+    rig.makeOtherGuild();
+    rig.grant( kOutside, 100 );
+    rig.grant( kMaster, 100 );
+    SW_REQUIRE_TRUE( rig.donate( kOutside, 60, "test/free.b" )._result == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.donate( kMaster, 60, "test/free.a" )._result == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.act( GuildOperation::ClaimBase, kOutside, "harbor" )._result == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.run( GuildOperation::Leave, kOutside )._result == SocialResult::Ok );
+
+    const GuildCompletion claimed = rig.act( GuildOperation::ClaimBase, kMaster, "harbor" );
+    SW_REQUIRE_TRUE( claimed._result == SocialResult::Ok );
+    SW_EXPECT_EQUAL( uint64( 0 ), claimed._activity._listBase[0]._attackerGuildID ); // 전쟁 없이 점령했다
+}
+
+/** @brief [GuildLogicTest] 찾기는 가입을 받는 길드와 살아 있는 초대를 길드 없는 계정에 준다 */
+SW_TEST_CASE( GuildLogicTest, BrowseListsOpenGuildsAndInvites )
+{
+    GuildFixture rig;
+    const uint64 guildID = rig.makeGuild();
+    SW_EXPECT_TRUE( rig.act( GuildOperation::Browse, kOutside )._browse._listOpen.empty() );
+    SW_REQUIRE_TRUE( rig.setOpen( kOfficer, true ) == SocialResult::Ok );
+    SW_REQUIRE_TRUE( rig.run( GuildOperation::Invite, kMaster, kOutside )._result == SocialResult::Ok );
+
+    const GuildCompletion listed = rig.act( GuildOperation::Browse, kOutside );
+    SW_REQUIRE_TRUE( listed._result == SocialResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listed._browse._listOpen.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listed._browse._listInvite.size() );
+    SW_EXPECT_EQUAL( guildID, listed._browse._listInvite[0]._guildID );
+    SW_EXPECT_EQUAL( uint64( 0 ), listed._browse._myGuildID );
+}
+
+/** @brief [GuildLogicTest] 활동 설정은 겹치는 id 와 화폐가 아닌 납품 자산을 거절한다 */
+SW_TEST_CASE( GuildLogicTest, ActivityPolicyRejectsBadData )
+{
+    GuildActivityPolicy policy = test::SocialTestPolicy::makeActivity();
+    SW_EXPECT_TRUE( policy.validate().has_value() );
+    policy._listBase[1]._id = "harbor";
+    SW_EXPECT_TRUE( policy.validate().has_value() == false );
+    policy           = test::SocialTestPolicy::makeActivity();
+    policy._currency = "item.ore";
+    SW_EXPECT_TRUE( policy.validate().has_value() == false );
 }
 
 SW_TEST_FILE_END()

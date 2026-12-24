@@ -20,6 +20,7 @@ namespace sw
         , _remoteZone{}
         , _remoteMech{}
         , _remoteHorror{}
+        , _remoteSea{}
         , _sinceSend{ 0.0f }
         , _bZoneReceived{ SW_FALSE }
     {
@@ -51,6 +52,7 @@ namespace sw
         _bZoneReceived = SW_FALSE;
         _remoteMech.reset();
         _remoteHorror.reset();
+        _remoteSea.reset();
     }
 
     bool HubMatchNetSession::canSend() const
@@ -98,6 +100,18 @@ namespace sw
             (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), NetSendMode::failOnFull() );
     }
 
+    void HubMatchNetSession::sendSea( const SeaVoyageSnapshot& snapshot )
+    {
+        if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Sea>( snapshot ) )
+            (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), NetSendMode::failOnFull() );
+    }
+
+    NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Sea, const NetMessageContext& /*context*/, const SeaVoyageSnapshot& body )
+    {
+        _remoteSea = body;
+        return NetHandleResult::Handled;
+    }
+
     NetHandleResult HubMatchNetSession::receive( HubMatchNetMessage::Zone, const NetMessageContext& /*context*/, BitReader& body )
     {
         // 서버 → 클라이언트 한 방향이라 보낸 쪽은 서버 하나뿐이다
@@ -128,6 +142,7 @@ namespace sw
         _bZoneReceived = SW_FALSE;
         _remoteMech.reset();
         _remoteHorror.reset();
+        _remoteSea.reset();
     }
 
     void HubMatchNetSession::onPeerLeftWorld( int32 connectionID )

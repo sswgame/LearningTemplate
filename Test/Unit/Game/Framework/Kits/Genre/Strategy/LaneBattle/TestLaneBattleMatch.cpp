@@ -1,0 +1,215 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleMatch.h"
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestLaneBattleMatch )
+
+/** @brief 챔피언 둘 · 포탑 · 본진이 있는 작은 카탈로그를 읽습니다. */
+bool loadSmallCatalog( sw::LaneBattleCatalog& outCatalog )
+{
+    const sw::string_view text =
+        "<LaneBattleCatalog teamSize=\"1\" mapSize=\"60\" draft=\"p0 p1\" draftTime=\"1\" firstWave=\"1\" spell=\"blink\" trinket=\"totem\">"
+        "<Champion id=\"a\" q=\"bolt\" w=\"bolt\" e=\"bolt\" r=\"bolt\"/><Champion id=\"b\" q=\"bolt\" w=\"bolt\" e=\"bolt\" r=\"bolt\"/>"
+        "<Ability id=\"bolt\" shape=\"Line\" range=\"10\" amount=\"50\"/><Ability id=\"blink\" aim=\"Point\" effect=\"Blink\" range=\"6\"/>"
+        "<Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
+        "<Item id=\"blade\" cost=\"300\" attack=\"10\"/><Item id=\"cleaver\" cost=\"1000\" from=\"blade\" attack=\"40\"/>"
+        "<Unit id=\"minion\" gold=\"20\" experience=\"40\"/><Unit id=\"turret\" health=\"500\"/><Unit id=\"nexus\" health=\"500\"/><Unit id=\"ward\" health=\"1\"/>"
+        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"30\" y=\"4\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"30\" y=\"56\"/>"
+        "<Place id=\"m0\" kind=\"LanePoint\" lane=\"mid\" x=\"30\" y=\"8\"/><Place id=\"m1\" kind=\"LanePoint\" lane=\"mid\" x=\"30\" y=\"52\"/>"
+        "<Place id=\"t0\" kind=\"Turret\" team=\"0\" x=\"30\" y=\"18\"/><Place id=\"t1\" kind=\"Turret\" team=\"1\" x=\"30\" y=\"42\"/>"
+        "<Place id=\"n0\" kind=\"Nexus\" team=\"0\" x=\"30\" y=\"10\"/><Place id=\"n1\" kind=\"Nexus\" team=\"1\" x=\"30\" y=\"50\"/>"
+        "</LaneBattleCatalog>";
+    return outCatalog.loadFromDetachedText( text );
+}
+
+/** @brief 밴픽을 시간 초과로 넘겨 전투를 엽니다. */
+void stepUntilBattle( sw::LaneBattleMatch& match )
+{
+    for ( int32 step = 0; step < 200 && match.getPhase() == sw::LanePhase::Draft; ++step )
+    {
+        match.step();
+    }
+}
+
+/** @brief [LaneBattleTest] 차례가 아닌 밴픽과 죽지 않은 판의 틀린 명령은 거절하고, 상점 · 조합 값 · 스킬 점수를 판이 검사한다 */
+SW_TEST_CASE( LaneBattleTest, ValidatesCommands )
+{
+    sw::LaneBattleCatalog catalog;
+    SW_EXPECT_TRUE( loadSmallCatalog( catalog ) );
+    sw::LaneBattleMatch match;
+    SW_EXPECT_TRUE( match.initialize( catalog, 3 ) );
+    sw::LaneCommand pick;
+    pick._kind     = sw::LaneCommandKind::Draft;
+    pick._champion = 1;
+    pick._id       = "a";
+    SW_EXPECT_FALSE( match.submit( pick ) );
+    stepUntilBattle( match );
+    SW_EXPECT_TRUE( match.getPhase() == sw::LanePhase::Battle );
+
+    sw::LaneCommand buy;
+    buy._kind = sw::LaneCommandKind::Buy;
+    buy._id   = "blade";
+    SW_EXPECT_TRUE( match.submit( buy ) );
+    SW_EXPECT_EQUAL( 700, match.computePrice( 0, "cleaver" ) );
+
+    sw::LaneCommand cast;
+    cast._kind  = sw::LaneCommandKind::Cast;
+    cast._point = sw::float2{ 30.0f, 12.0f };
+    SW_EXPECT_FALSE( match.submit( cast ) ); // 배우지 않은 스킬
+    sw::LaneCommand learn;
+    learn._kind = sw::LaneCommandKind::LearnSkill;
+    SW_EXPECT_TRUE( match.submit( learn ) );
+    SW_EXPECT_FALSE( match.submit( learn ) ); // 레벨 1 은 점수 하나
+    learn._slot = 3;
+    SW_EXPECT_FALSE( match.submit( learn ) );
+    SW_EXPECT_TRUE( match.submit( cast ) );
+    SW_EXPECT_FALSE( match.submit( cast ) ); // 쿨다운
+}
+
+/** @brief [LaneBattleTest] 자리 바꾸기는 자기 자리에서만 시작하고, 판 밖 목적지는 가장자리까지다(클라이언트 값은 믿지 않는다) */
+SW_TEST_CASE( LaneBattleTest, ClampsUntrustedValues )
+{
+    const sw::string_view pairText =
+        "<LaneBattleCatalog teamSize=\"2\" mapSize=\"60\" draft=\"p0 p1 p0 p1\" draftTime=\"1\" swapTime=\"5\" spell=\"blink\" trinket=\"totem\">"
+        "<Champion id=\"a\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/><Champion id=\"b\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/>"
+        "<Champion id=\"c\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/><Champion id=\"d\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/>"
+        "<Ability id=\"blink\" aim=\"Point\" effect=\"Blink\" range=\"6\"/><Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
+        "<Unit id=\"minion\"/><Unit id=\"turret\"/><Unit id=\"nexus\"/><Unit id=\"ward\"/>"
+        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"30\" y=\"4\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"30\" y=\"56\"/>"
+        "</LaneBattleCatalog>";
+    sw::LaneBattleCatalog pair;
+    SW_EXPECT_TRUE( pair.loadFromDetachedText( pairText ) );
+    sw::LaneBattleMatch drafting;
+    SW_EXPECT_TRUE( drafting.initialize( pair, 3 ) );
+    for ( int32 step = 0; step < 200 && drafting.getDraft().isPicked() == false; ++step )
+    {
+        drafting.step();
+    }
+    sw::LaneCommand swap;
+    swap._kind  = sw::LaneCommandKind::DraftSwap;
+    swap._slot  = 1; // 챔피언 0 은 자리 0 이다
+    swap._value = 0;
+    SW_EXPECT_FALSE( drafting.submit( swap ) );
+    swap._slot  = 0;
+    swap._value = 1;
+    SW_EXPECT_TRUE( drafting.submit( swap ) );
+
+    sw::LaneBattleCatalog catalog;
+    SW_EXPECT_TRUE( loadSmallCatalog( catalog ) );
+    sw::LaneBattleMatch match;
+    SW_EXPECT_TRUE( match.initialize( catalog, 3 ) );
+    stepUntilBattle( match );
+
+    sw::LaneCommand move;
+    move._kind  = sw::LaneCommandKind::Move;
+    move._point = sw::float2{ -500.0f, 500.0f };
+    SW_EXPECT_TRUE( match.submit( move ) );
+    SW_EXPECT_NEAR( 0.0f, match.getChampions()[0]._destination._x, 0.001f );
+    SW_EXPECT_NEAR( 60.0f, match.getChampions()[0]._destination._y, 0.001f );
+}
+
+/** @brief [LaneBattleTest] 봇끼리 흘린 판은 명령 기록을 다시 흘리면 같은 상태가 된다(리플레이) */
+SW_TEST_CASE( LaneBattleTest, ReplayReachesTheSameState )
+{
+    sw::LaneBattleCatalog catalog;
+    SW_EXPECT_TRUE( loadSmallCatalog( catalog ) );
+    sw::LaneBattleMatch match;
+    SW_EXPECT_TRUE( match.initialize( catalog, 5 ) );
+    stepUntilBattle( match );
+    sw::LaneCommand move;
+    move._kind  = sw::LaneCommandKind::SetBot;
+    move._value = 0;
+    SW_EXPECT_TRUE( match.submit( move ) );
+    move._kind  = sw::LaneCommandKind::Move;
+    move._point = sw::float2{ 30.0f, 20.0f };
+    SW_EXPECT_TRUE( match.submit( move ) );
+    for ( int32 step = 0; step < 1200; ++step )
+    {
+        match.step();
+    }
+    sw::LaneBattleMatch replayed;
+    SW_EXPECT_TRUE( replayed.replay( catalog, 5, match.getCommandLog(), match.getStepCount() ) );
+    SW_EXPECT_EQUAL( match.computeStateHash(), replayed.computeStateHash() );
+}
+
+/** @brief [LaneBattleTest] 연속 처치 중인 챔피언을 끊으면 처치 골드에 현상금이 더해진다 */
+SW_TEST_CASE( LaneBattleTest, ShutdownPaysBounty )
+{
+    // 포탑 · 미니언이 범위에 들지 않게 부활 자리를 공격로 밖에 두고 첫 웨이브를 늦춘다. 긴 직선 한 방이 상대를 처치한다.
+    const sw::string_view text =
+        "<LaneBattleCatalog teamSize=\"1\" mapSize=\"60\" draft=\"p0 p1\" draftTime=\"1\" firstWave=\"1000\" killGold=\"300\" bountyGold=\"100\" spell=\"blink\" trinket=\"totem\">"
+        "<Champion id=\"a\" q=\"bolt\" w=\"bolt\" e=\"bolt\" r=\"bolt\"/><Champion id=\"b\" q=\"bolt\" w=\"bolt\" e=\"bolt\" r=\"bolt\"/>"
+        "<Ability id=\"bolt\" shape=\"Line\" range=\"60\" amount=\"10000\"/><Ability id=\"blink\" aim=\"Point\" effect=\"Blink\" range=\"6\"/>"
+        "<Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
+        "<Unit id=\"minion\"/><Unit id=\"turret\" health=\"500\"/><Unit id=\"nexus\" health=\"500\"/><Unit id=\"ward\" health=\"1\"/>"
+        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"10\" y=\"4\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"10\" y=\"56\"/>"
+        "</LaneBattleCatalog>";
+    sw::LaneBattleCatalog catalog;
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( text ) );
+    sw::LaneBattleMatch match;
+    SW_EXPECT_TRUE( match.initialize( catalog, 3 ) );
+    stepUntilBattle( match );
+
+    sw::LaneCommand command;
+    for ( int32 champion = 0; champion < 2; ++champion )
+    {
+        command           = sw::LaneCommand{};
+        command._champion = champion;
+        command._kind     = sw::LaneCommandKind::SetBot;
+        SW_EXPECT_TRUE( match.submit( command ) );
+        command._kind = sw::LaneCommandKind::LearnSkill;
+        SW_EXPECT_TRUE( match.submit( command ) );
+    }
+    command        = sw::LaneCommand{};
+    command._kind  = sw::LaneCommandKind::Cast;
+    command._point = sw::float2{ 1.0e30f, 1.0e30f };
+    SW_EXPECT_FALSE( match.submit( command ) ); // 판의 몇 배를 넘는 겨눔은 거절한다(방향이 0 이 되면 모두가 맞는다)
+    const float32 opening = match.getChampions()[0]._gold;
+    command._point        = sw::float2{ 10.0f, 56.0f };
+    SW_EXPECT_TRUE( match.submit( command ) );
+    SW_EXPECT_EQUAL( opening + 400.0f, match.getChampions()[0]._gold ); // 처치 300 + 첫 처치 100
+    SW_EXPECT_EQUAL( 1, match.getChampions()[0]._streak );
+    for ( int32 step = 0; step < 600; ++step )
+    {
+        match.step();
+    }
+    const float32 before = match.getChampions()[1]._gold;
+    command._champion    = 1;
+    command._point       = sw::float2{ 10.0f, 4.0f };
+    SW_EXPECT_TRUE( match.submit( command ) );
+    SW_EXPECT_EQUAL( before + 400.0f, match.getChampions()[1]._gold );
+    SW_EXPECT_EQUAL( 0, match.getChampions()[0]._streak );
+}
+
+/** @brief [LaneBattleTest] 지점 겨눔은 사거리 안으로 자르고, 직선 범위는 겨눈 방향으로 놓는다(미리보기와 판이 같은 모양을 쓴다) */
+SW_TEST_CASE( LaneBattleTest, CastPointAndFootprint )
+{
+    sw::LaneBattleCatalog catalog;
+    SW_EXPECT_TRUE( loadSmallCatalog( catalog ) );
+    const sw::LaneAbilityDef* const pBlink = catalog.getAbilities().find( "blink" );
+    const sw::LaneAbilityDef* const pBolt  = catalog.getAbilities().find( "bolt" );
+    SW_REQUIRE_NOT_NULL( pBlink );
+    SW_REQUIRE_NOT_NULL( pBolt );
+
+    const sw::float2 point = sw::LaneBattleMatch::clampCastPoint( *pBlink, sw::float2{ 30.0f, 4.0f }, sw::float2{ 30.0f, 60.0f } );
+    SW_EXPECT_TRUE( 9.9f < point._y && point._y <= 10.0f );
+
+    const sw::LaneAreaFootprint footprint = sw::LaneBattleMatch::makeFootprint( *pBolt, sw::float2{ 30.0f, 4.0f }, sw::float2{ 50.0f, 4.0f } );
+    SW_EXPECT_TRUE( footprint._forward._x > 0.99f );
+}
+
+/** @brief [LaneBattleTest] 수풀 · 안개 밖의 적 본진 쪽 챔피언은 보이지 않는다 */
+SW_TEST_CASE( LaneBattleTest, FogHidesDistantEnemies )
+{
+    sw::LaneBattleCatalog catalog;
+    SW_EXPECT_TRUE( loadSmallCatalog( catalog ) );
+    sw::LaneBattleMatch match;
+    SW_EXPECT_TRUE( match.initialize( catalog, 1 ) );
+    stepUntilBattle( match );
+    const int32 enemyUnit = match.getChampions()[1]._unit;
+    SW_EXPECT_FALSE( match.isVisible( 0, enemyUnit ) );
+    SW_EXPECT_TRUE( match.isVisible( 1, enemyUnit ) );
+}
+
+SW_TEST_FILE_END()

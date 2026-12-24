@@ -140,7 +140,7 @@ namespace sw
         return true;
     }
 
-    uint32 WaterForceStep::applyPontoons( const BuoyancyPontoon* pPontoon, size_t count, float32 waterDensity, float32 linearDrag ) const
+    uint32 WaterForceStep::applyPontoons( const BuoyancyPontoon* pPontoon, size_t count, float32 waterDensity, float32 linearDrag, const float32* pFlood ) const
     {
         const float3 linearVelocity  = _pScene->getLinearVelocity( _body );
         const float3 angularVelocity = _pScene->getAngularVelocity( _body );
@@ -158,7 +158,8 @@ namespace sw
             if ( fraction <= 0.0f )
                 continue;
             ++submergedCount;
-            const float32 buoyantForce  = pontoon.computeBuoyantForce( fraction, waterDensity, _gravityMagnitude );
+            const float32 lost          = pFlood != nullptr ? pFlood[index] : 0.0f;
+            const float32 buoyantForce  = pontoon.computeBuoyantForce( fraction, waterDensity, _gravityMagnitude ) * ( 1.0f - lost );
             const float3  pointVelocity = linearVelocity + angularVelocity.cross( offset ) - flowVelocity;
             const float32 dragRate      = MathUtil::min( linearDrag * fraction * _fixedDeltaTime, _dragLimit );
             _pScene->addImpulseAtPoint( _body, _up * ( buoyantForce * _fixedDeltaTime ) - pointVelocity * dragRate, center );
@@ -206,7 +207,16 @@ namespace sw
         step._fixedDeltaTime = fixedDeltaTime;
         if ( step.setup( physics, 1.0f, _listPontoon.size() ) == false )
             return;
-        _submergedPontoonCount = step.applyPontoons( _listPontoon.data(), _listPontoon.size(), _waterDensity, _linearDrag );
+        const float32* pFlood  = _listFlood.size() == _listPontoon.size() ? _listFlood.data() : nullptr;
+        _submergedPontoonCount = step.applyPontoons( _listPontoon.data(), _listPontoon.size(), _waterDensity, _linearDrag, pFlood );
+    }
+
+    void BuoyancyComponent::setPontoonFlood( uint32 index, float32 ratio )
+    {
+        if ( index >= _listPontoon.size() )
+            return;
+        _listFlood.resize( _listPontoon.size(), 0.0f );
+        _listFlood[index] = MathUtil::saturate( ratio );
     }
 
     void BuoyancyComponent::releasePhysics( ScenePhysicsSubsystem& /*physics*/ )
