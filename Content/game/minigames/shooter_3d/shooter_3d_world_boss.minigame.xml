@@ -4,4 +4,4 @@
   허브 입구는 없다. `py -3 -m Scripts online-service-session world_boss` 가 일정의 열림 · 닫힘을 본다(automation/testbed/net_pair/world_boss_schedule).
   shortcut: 아레나와 적은 통합 레이드와 같다, 전용 보스 맵이 생기면 map 만 바꾼다.
 -->
-<Minigame name="shooter3d_world_boss" map="guid:12d39350b79eb1e5903098fceef6374f" entry="SceneSwitch" saveAllowed="false" matchMode="world_boss" matchBoard="world_boss_kills" matchScore="kills" inputContexts="Movement,Traversal,Look,Camera,CameraOrbit,Shooter"/>
+<Minigame name="shooter3d_world_boss" map="guid:12d39350b79eb1e5903098fceef6374f" entry="SceneSwitch" saveAllowed="false" matchMode="world_boss" matchBoard="world_boss_kills" matchScore="kills" inputContexts="Movement,Traversal,Look,Camera,CameraOrbit,Shooter,Achievements"/>
