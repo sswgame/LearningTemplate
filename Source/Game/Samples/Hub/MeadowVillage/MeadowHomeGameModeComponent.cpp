@@ -46,6 +46,7 @@ namespace sw
      * @brief 집 한 채입니다. 같은 오브젝트의 `HousingPlotComponent` 를 쓰며, 자동 플레이일 때만 `_stepInterval` 마다 다음 단계를 놓는다.
      * @details 상태는 다음 단계 번호 하나다(배치 · 지갑은 부지가 싣는다). 네트워크 클라이언트면 먼저 부지를 차지하고(서버가 판정), 답이 오기 전에는 다음 단계를 보내지 않는다.
      *          차지가 거절되면(남의 부지) 짓지 않는다. 서버 월드는 짓지 않는다(사람이 없다 — 짓는 쪽은 클라이언트다).
+     *          다 지은 주인은 방문을 열고, 남의 부지를 받은 쪽은 열려 있으면 한 번 방문한다(둘 다 한 간격 뒤에 한 번).
      */
     REFLECT( Category = "Meadow", DisplayName = "Meadow Home Game Mode", Tooltip = "Builds the house on this object's housing plot during autoplay, one step at a time through the plot API" )
     class MeadowHomeGameModeComponent : public GameModeComponent
@@ -81,8 +82,10 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bClaimSent : 1; ///< 네트워크 클라이언트 — 차지 요청을 보냈다(실행 동안만)
         PROPERTY( Transient )
-        uint8                  _bGaveUp  : 1; ///< 차지가 거절됐다 — 짓지 않는다
-        [[maybe_unused]] uint8 _reserved : 6;
+        uint8 _bGaveUp : 1; ///< 차지가 거절됐다 — 짓지 않는다
+        PROPERTY( Transient )
+        uint8                  _bVisitSent : 1; ///< 방문 열기(주인) · 방문(손님)을 보냈다(실행 동안만)
+        [[maybe_unused]] uint8 _reserved   : 5;
     };
 
     MeadowHomeGameModeComponent::MeadowHomeGameModeComponent( GameObject& owner )
@@ -91,6 +94,7 @@ namespace sw
         , _stepTimer{}
         , _bClaimSent{ SW_FALSE }
         , _bGaveUp{ SW_FALSE }
+        , _bVisitSent{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -118,17 +122,27 @@ namespace sw
         _stepTimer.start( _stepInterval ); // 첫 단계도 한 간격 뒤다
         _bClaimSent = SW_FALSE;
         _bGaveUp    = SW_FALSE;
+        _bVisitSent = SW_FALSE;
         return true;
     }
 
     void MeadowHomeGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        HousingPlotComponent* pPlot     = findPlot();
-        const bool            bSkipped  = isAutoPlayOn() == false || pPlot == nullptr || pPlot->isStarted() == false || pPlot->getNetRole() == HousingNetRole::Server;
-        const bool            bFinished = _bGaveUp == SW_TRUE || _nextStep >= static_cast<int32>( _listStep.size() );
-        const bool            bNoStep   = bSkipped || bFinished;
-        if ( bNoStep || pPlot->getPendingRequestCount() > 0 )
+        HousingPlotComponent* pPlot    = findPlot();
+        const bool            bSkipped = isAutoPlayOn() == false || pPlot == nullptr || pPlot->isStarted() == false || pPlot->getNetRole() == HousingNetRole::Server;
+        if ( bSkipped || pPlot->getPendingRequestCount() > 0 )
             return; // 서버의 답을 기다리는 동안은 다음 단계를 보내지 않는다(받침 · 값이 앞 단계에 기댄다)
+        const bool bGuest = _bGaveUp == SW_TRUE;
+        if ( bGuest || _nextStep >= static_cast<int32>( _listStep.size() ) )
+        {
+            const bool bWanted = bGuest == pPlot->isOpenToVisitors(); // 손님은 열린 부지를, 주인은 닫힌 부지를 본다
+            const bool bIdle   = bWanted == false || _bVisitSent == SW_TRUE;
+            if ( bIdle || _stepTimer.updateRepeat( frameTime, _stepInterval, true ) == false )
+                return;
+            _bVisitSent = SW_TRUE;
+            (void)( bGuest ? pPlot->visit() : pPlot->openVisit() );
+            return;
+        }
         if ( pPlot->getNetRole() == HousingNetRole::Standalone && pPlot->getOwnerID() == HousingOwnerID::kNone )
             (void)pPlot->claim(); // 혼자 하는 게임도 로컬 주체로 차지해 세이브에 주인을 싣는다
         if ( pPlot->isOwnedLocally() == false )

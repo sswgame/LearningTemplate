@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -20,7 +21,12 @@
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingNetSessionComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -39,6 +45,9 @@ namespace sw
     HousingPlotComponent::HousingPlotComponent( GameObject& owner )
         : GameModeComponent{ owner }
         , _pCatalog{}
+        , _pRecipes{}
+        , _furnitureState{}
+        , _lastUse{ HousingUseResult::Ok }
         , _layout{}
         , _partViews{}
         , _ghostCandidate{}
@@ -72,6 +81,11 @@ namespace sw
             SW_LOG_ERROR_ID( "HousingPlot.GhostPrefabMissing", "Housing plot '%#': both ghost prefabs are required - the plot cannot open", _settings._plotID.c_str() );
             return false;
         }
+        if ( _settings.isExpansionOrdered() == false )
+        {
+            SW_LOG_ERROR_ID( "HousingPlot.ExpansionNotGrowing", "Housing plot '%#': every expansion step must be larger than the one before it", _settings._plotID.c_str() );
+            return false;
+        }
         if ( acquireRequired( _partCatalog.path(), _pCatalog ) == false )
             return false;
         // 네트워크 월드면 같은 씬의 세션이 요청 · 방송을 맡는다 — 없으면 클라이언트 편집이 어디에도 가지 않고 서버 편집이 방송되지 않는다(조용히 혼자 돌지 않는다).
@@ -91,7 +105,11 @@ namespace sw
         _outgoingEditBuffer.clear();
         _pendingRequestCount = 0;
         _replicatedOwner     = HousingPlotOwner::None;
+        if ( _recipeCatalog.empty() == false && acquireRequired( _recipeCatalog.path(), _pRecipes ) == false )
+            return false;
         _layout.initialize( _settings, *_pCatalog, _wallet );
+        _furnitureState.clear();
+        _lastUse = HousingUseResult::Ok;
         // 판 상태(같은 오브젝트의 GameStateComponent)가 있으면 그 공유 땅에서 부지를 차지한다 — 밭 · 도시 · 전장 키트와 한 맵의 칸을 나눈다.
         // 판 상태가 없는 씬은 단독 부지다(땅이 없는 게임 — 선택 연동이지 빠진 필수 값이 아니다).
         GameStateComponent* pState = GameStateComponent::findOnOwner( *this );
@@ -133,6 +151,9 @@ namespace sw
         uint64 owner = _ownerID;
         io.value( owner );
         io.value( _layout ); // 지갑은 상태 칸이라 `reflectedAs` 가 먼저 읽었다
+        if ( io.isOk() == false )
+            return;
+        _furnitureState.serializeFurniture( io, _layout, game::findSubsystem<const ItemCatalog>() );
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 세션 주체(계정 없는 연결)는 그 세션에만 뜻이 있다 — 지금 주인이 아니면 잇지 않는다(불러온 판에서 아무도 열지 못하는 부지가 된다).
@@ -154,6 +175,176 @@ namespace sw
                 ++count;
         }
         return count;
+    }
+
+    uint32 HousingPlotComponent::getRoomCount() const
+    {
+        vector<HousingRoom> listRoom;
+        _layout.computeRooms( listRoom );
+        return static_cast<uint32>( listRoom.size() );
+    }
+
+    uint32 HousingPlotComponent::getBedroomCount() const
+    {
+        vector<HousingRoom> listRoom;
+        _layout.computeRooms( listRoom );
+        return static_cast<uint32>( ContainerUtil::countIf( listRoom, []( const HousingRoom& room )
+        { return room.hasFunction( HousingFurnitureFunction::Bed ); } ) );
+    }
+
+    int32 HousingPlotComponent::getBestRoomDecor() const
+    {
+        vector<HousingRoom> listRoom;
+        _layout.computeRooms( listRoom );
+        int32 best = 0;
+        for ( const HousingRoom& room : listRoom )
+        {
+            best = MathUtil::max( best, room._decor );
+        }
+        return best;
+    }
+
+    // ------------------------------------------------------------------------------
+    // 가구
+    // ------------------------------------------------------------------------------
+    optional<int32> HousingPlotComponent::findToday() const
+    {
+        const GameStateComponent* pState = GameStateComponent::findOnOwner( *this );
+        if ( pState == nullptr || pState->isInitialized() == false )
+            return nullopt;
+        return pState->getClock().getDay();
+    }
+
+    HousingUseResult HousingPlotComponent::finishUse( HousingUseResult result )
+    {
+        _lastUse = result;
+        scheduleFlush();
+        return result;
+    }
+
+    HousingUseResult HousingPlotComponent::use( uint32 placementID )
+    {
+        if ( _netRole == HousingNetRole::Client )
+            return finishUse( HousingUseResult::ServerOnly );
+        const optional<int32> today = findToday();
+        if ( today.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "HousingPlot.UseNeedsSessionState", "Housing plot '%#': using furniture needs an open session state on this object - its clock dates the rest bonus",
+                             _settings._plotID.c_str() );
+            return finishUse( HousingUseResult::Refused );
+        }
+        return finishUse( _furnitureState.use( _layout, placementID, *today ) );
+    }
+
+    void HousingPlotComponent::computeResidents( vector<const HousingResidentDef*>& outListResident ) const
+    {
+        vector<hashed_string> listPetID;
+        const PartyComponent* pParty = findOnPlayerState<PartyComponent>();
+        if ( pParty != nullptr )
+        {
+            for ( const PartyMember& member : pParty->getMembers() )
+            {
+                listPetID.push_back( member._id );
+            }
+        }
+        _layout.computeResidents( listPetID, outListResident );
+    }
+
+    HousingUseResult HousingPlotComponent::visitResident( const hashed_string& residentID, const hashed_string& activityID, const hashed_string& giftItemID )
+    {
+        if ( _netRole == HousingNetRole::Client )
+            return finishUse( HousingUseResult::ServerOnly );
+        vector<const HousingResidentDef*> listResident;
+        computeResidents( listResident );
+        const HousingResidentDef* pResident = nullptr;
+        for ( const HousingResidentDef* pLiving : listResident )
+        {
+            if ( pLiving->_id == residentID )
+                pResident = pLiving;
+        }
+        if ( pResident == nullptr )
+            return finishUse( HousingUseResult::NotResident );
+        ReputationComponent*  pReputation = findOnPlayerState<ReputationComponent>();
+        const optional<int32> today       = findToday();
+        const bool            bOpen       = pReputation != nullptr && pReputation->isOpen();
+        if ( bOpen == false || today.has_value() == false )
+            return finishUse( HousingUseResult::Refused );
+        ReputationState& reputation = pReputation->requireReputation();
+        if ( reputation.canPerform( residentID, activityID, *today ) != BondResult::Ok )
+            return finishUse( HousingUseResult::Refused );
+        if ( giftItemID.empty() == false )
+        {
+            Inventory* const pBag = findMaterialBag();
+            if ( pBag == nullptr || pBag->consumeItem( giftItemID, 1 ) == false )
+                return finishUse( HousingUseResult::Refused );
+        }
+        (void)reputation.perform( residentID, activityID, *today, giftItemID ); // 위에서 Ok 를 확인했다
+        const int32 restBonus = getRestedDays() > 0 ? _pCatalog->getRoot()._restAffinity : 0;
+        if ( restBonus != 0 )
+            (void)reputation.changeValue( residentID, restBonus ); // 범위에 잘린 양은 쓰지 않는다
+        PartyComponent* pParty    = findOnPlayerState<PartyComponent>();
+        const bool      bJoinable = pResident->_bCompanion && pParty != nullptr;
+        if ( bJoinable && pParty->findMember( residentID ) == nullptr )
+            (void)pParty->recruit( residentID ); // 호감이 모자라면 거절이 정상이다
+        return finishUse( HousingUseResult::Ok );
+    }
+
+    uint32 HousingPlotComponent::getResidentCount() const
+    {
+        vector<const HousingResidentDef*> listResident;
+        computeResidents( listResident );
+        return static_cast<uint32>( listResident.size() );
+    }
+
+    HousingUseResult HousingPlotComponent::deposit( uint32 placementID, const hashed_string& itemID, int32 count )
+    {
+        if ( _netRole == HousingNetRole::Client )
+            return finishUse( HousingUseResult::ServerOnly );
+        Inventory* const         pBag   = findMaterialBag();
+        const ItemCatalog* const pItems = game::findSubsystem<const ItemCatalog>();
+        if ( pBag == nullptr || pItems == nullptr )
+            return finishUse( HousingUseResult::Refused );
+        return finishUse( _furnitureState.deposit( _layout, *pItems, placementID, *pBag, itemID, count ) );
+    }
+
+    HousingUseResult HousingPlotComponent::withdraw( uint32 placementID, const hashed_string& itemID, int32 count )
+    {
+        if ( _netRole == HousingNetRole::Client )
+            return finishUse( HousingUseResult::ServerOnly );
+        Inventory* const pBag = findMaterialBag();
+        if ( pBag == nullptr )
+            return finishUse( HousingUseResult::Refused );
+        return finishUse( _furnitureState.withdraw( _layout, placementID, *pBag, itemID, count ) );
+    }
+
+    HousingUseResult HousingPlotComponent::craft( uint32 placementID, const hashed_string& recipeID )
+    {
+        if ( _netRole == HousingNetRole::Client )
+            return finishUse( HousingUseResult::ServerOnly );
+        const HousingPlacement* pPlacement = _layout.findPlacement( placementID );
+        if ( pPlacement == nullptr )
+            return finishUse( HousingUseResult::UnknownPlacement );
+        const HousingPartDef* pPart = _pCatalog->findPart( pPlacement->_partID );
+        if ( pPart == nullptr || pPart->_function != HousingFurnitureFunction::Workbench )
+            return finishUse( HousingUseResult::NotFurniture );
+        Inventory* const pBag = findMaterialBag();
+        if ( pBag == nullptr || _pRecipes == nullptr )
+            return finishUse( HousingUseResult::Refused );
+        // 작업대에는 제작 숙련이 없다 — 숙련을 요구하는 레시피는 여기서 만들지 못한다.
+        const CraftResult result = Crafter{ *_pRecipes }.craft( recipeID, *pBag, pPart->_station, 0, 1 );
+        return finishUse( result == CraftResult::Ok ? HousingUseResult::Ok : HousingUseResult::Refused );
+    }
+
+    uint32 HousingPlotComponent::getLitCount() const
+    {
+        return static_cast<uint32>( ContainerUtil::countIf( _layout.getPlacements(), []( const HousingPlacement& placement )
+        { return placement._bSwitchedOn; } ) );
+    }
+
+    int32 HousingPlotComponent::getRestedDays() const
+    {
+        const optional<int32> today = findToday();
+        return today.has_value() ? _furnitureState.getRestedDays( *today ) : 0;
     }
 
     float3 HousingPlotComponent::getPlotOrigin() const
@@ -187,6 +378,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     HousingPlaceCheck HousingPlotComponent::previewPlacement( const HousingCandidate& candidate )
     {
+        _layout.bindMaterialBag( findMaterialBag() );
         const HousingPlaceCheck check = _layout.evaluate( candidate );
         // 고스트 뷰는 부품 · 스냅한 변환 · 놓을 수 있는지만 쓴다. 조준이 같은 칸에 머무는 프레임마다 지우고 다시 세우지 않는다.
         const bool bSameView = _bGhostShown == SW_TRUE && _ghostCandidate._partID == candidate._partID && _ghostCheck._transform == check._transform && ( _ghostCheck._result == HousingPlaceResult::Ok ) == ( check._result == HousingPlaceResult::Ok );
@@ -231,12 +423,51 @@ namespace sw
             _lastResult = HousingPlaceResult::Pending;
             return _lastResult;
         }
+        _layout.bindMaterialBag( findMaterialBag() );
+        if ( request._op == HousingEditOp::Visit )
+            return finishEdit( HousingPlaceResult::NotOwner ); // 남의 부지를 찾아가는 것은 네트워크 클라이언트뿐이다
         if ( request._op != HousingEditOp::Claim )
-            return finishEdit( request.applyTo( _layout, outPlacementID ) );
-        if ( _netRole == HousingNetRole::Standalone )
+        {
+            const bool bNotBought = _netRole == HousingNetRole::Standalone && isOwnedLocally() == false;
+            return finishEdit( bNotBought ? HousingPlaceResult::NotOwner : request.applyTo( _layout, outPlacementID ) );
+        }
+        if ( _netRole != HousingNetRole::Standalone )
+            return finishEdit( HousingPlaceResult::NotOwner );
+        const HousingPlaceResult result = _ownerID == HousingOwnerID::kNone ? _layout.buyPlot() : HousingPlaceResult::Ok;
+        if ( result == HousingPlaceResult::Ok )
             _ownerID = HousingOwnerID::kLocal; // 로컬 주체 — 세이브에 실린다
-        _lastResult = _netRole == HousingNetRole::Standalone ? HousingPlaceResult::Ok : HousingPlaceResult::NotOwner;
-        return _lastResult;
+        return finishEdit( result );
+    }
+
+    HousingPlaceResult HousingPlotComponent::openVisit()
+    {
+        uint32 unusedID = 0;
+        return applyEdit( HousingEditRequest{ HousingEditOp::OpenVisit, {}, 0 }, unusedID );
+    }
+
+    HousingPlaceResult HousingPlotComponent::closeVisit()
+    {
+        uint32 unusedID = 0;
+        return applyEdit( HousingEditRequest{ HousingEditOp::CloseVisit, {}, 0 }, unusedID );
+    }
+
+    HousingPlaceResult HousingPlotComponent::visit()
+    {
+        uint32 unusedID = 0;
+        return applyEdit( HousingEditRequest{ HousingEditOp::Visit, {}, 0 }, unusedID );
+    }
+
+    HousingPlaceResult HousingPlotComponent::receiveGuest( uint64 guestID )
+    {
+        if ( _netRole == HousingNetRole::Client )
+            return finishEdit( HousingPlaceResult::NotOwner ); // 방문은 서버가 센다
+        return finishEdit( guestID == _ownerID ? HousingPlaceResult::Ok : _layout.visit( guestID ) );
+    }
+
+    HousingPlaceResult HousingPlotComponent::expand()
+    {
+        uint32 unusedID = 0;
+        return applyEdit( HousingEditRequest{ HousingEditOp::Expand, {}, 0 }, unusedID );
     }
 
     HousingPlaceResult HousingPlotComponent::place( const HousingCandidate& candidate, uint32& outPlacementID )
@@ -290,7 +521,7 @@ namespace sw
         switch ( _netRole )
         {
             case HousingNetRole::Standalone:
-                return true;
+                return _settings._price == 0 || _ownerID != HousingOwnerID::kNone; // 값이 있는 부지는 산 뒤에 짓는다
             case HousingNetRole::Client:
                 return _replicatedOwner == HousingPlotOwner::Self;
             case HousingNetRole::Server:
@@ -304,12 +535,19 @@ namespace sw
     // ------------------------------------------------------------------------------
     HousingNetPlotRef HousingPlotComponent::makeNetPlot()
     {
+        _layout.bindMaterialBag( findMaterialBag() ); // 서버의 판정 · 방송은 이 월드의 가방을 쓴다
         HousingNetPlotRef plot;
         plot._pLayout = &_layout;
         plot._pWallet = &_wallet;
         plot._pOwner  = &_ownerID;
         plot._origin  = AbsolutePosition{ getOwner().getManager()->getWorldOrigin().toAbsolute( getPlotOrigin() ) };
         return plot;
+    }
+
+    Inventory* HousingPlotComponent::findMaterialBag()
+    {
+        InventoryComponent* pInventory = findOnPlayerState<InventoryComponent>();
+        return pInventory != nullptr && pInventory->isOpen() ? &pInventory->requireInventory() : nullptr;
     }
 
     void HousingPlotComponent::takeOutgoingEdits( vector<HousingEditRequest>& outListRequest )
@@ -360,7 +598,7 @@ namespace sw
         _partViews.beginCollect();
         for ( const HousingPlacement& placement : _layout.getPlacements() )
         {
-            _partViews.show( placement._placementID, PartLook{ placement._partID, placement._transform } );
+            _partViews.show( placement._placementID, PartLook{ placement._partID, placement._transform, placement._bSwitchedOn } );
         }
         _partViews.endCollect();
         _partViews.flush( [&manager]( GameObjectHandle& inoutHandle )
@@ -385,7 +623,13 @@ namespace sw
         nameBuilder.appendFormat( "%#_Part%#", getOwner().getName().c_str(), placementID );
         const string     name     = nameBuilder.toString();
         const DerivedKey orderKey = DerivedKey::make( 0, placementID ); // 배치 id 는 다시 쓰지 않는 안정 정체다
-        GameObject*      pObject  = pPart != nullptr ? spawnPrefab( manager, pPart->_prefabPath.path(), orderKey, name.c_str() ) : nullptr;
+        GameObject*      pObject  = nullptr;
+        if ( pPart != nullptr )
+        {
+            const bool                   bLit   = look._bSwitchedOn && pPart->_switchedOnPrefabPath.empty() == false;
+            const AssetRef<PrefabAsset>& prefab = bLit ? pPart->_switchedOnPrefabPath : pPart->_prefabPath;
+            pObject                             = spawnPrefab( manager, prefab.path(), orderKey, name.c_str() );
+        }
         if ( pObject == nullptr )
         {
             SW_LOG_ERROR_ID( "HousingPlot.PartPrefabNotSpawned", "Housing plot '%#': placement %# of part '%#' could not spawn its prefab", _settings._plotID.c_str(), placementID, look._partID.c_str() );

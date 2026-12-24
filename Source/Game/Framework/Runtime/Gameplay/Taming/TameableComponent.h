@@ -15,6 +15,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
 
+#include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
 
 #include "Foundation/Object/ComponentHandle.h"
@@ -46,7 +47,11 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "taming.feed", Tooltip = "Feed this tamed creature from the owner's bag to raise loyalty" ) bool feed( const hashed_string& tamerName );
 
         /** @brief 보관에서 다시 세운 생물에 길든 상태를 입힙니다(시작 전에 불러도 된다). 체력 비율은 어트리뷰트가 열린 뒤에 적용합니다. */
-        void restoreTamed( const GameObjectHandle& owner, int32 affinity, int32 loyalty, float32 healthRatio );
+        void restoreTamed( const GameObjectHandle& owner, int32 affinity, int32 loyalty, float32 healthRatio, PartyOrder order );
+        /** @brief 명령을 다음 것(따라와 → 공격 → 대기)으로 바꿉니다. 길든 생물이 말을 듣지 않으면(`isObedient` 거짓) false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "taming.cycleOrder", Tooltip = "Cycle the order of the tamed creature: follow, attack, wait" ) bool cycleOrder();
+        FUNCTION( Watch = "Taming.Order", Tooltip = "PartyOrder of the tamed creature on target" )
+        PartyOrder getOrder() const { return _order; }
         /** @brief 이 생물을 쥐도록 세운 조종자 오브젝트를 지웁니다(보관 직전). */
         void releaseControl( GameObjectManager& manager );
 
@@ -94,6 +99,8 @@ namespace sw
         int32 _affinity{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _loyalty{ 0 };
+        PROPERTY( RuntimeState )
+        PartyOrder _order{ PartyOrder::Attack }; ///< 길들인 직후는 거리와 상관없이 적을 친다
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )

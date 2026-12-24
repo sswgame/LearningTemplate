@@ -7,6 +7,7 @@
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -93,6 +94,15 @@ SW_TEST_CASE( TamingTest, OwnerChangeMovesFollowIndex )
     pFollower->setOwnerObject( ownerB );
     SW_EXPECT_TRUE( FollowOwnerAIControllerComponent::recallFollowers( manager, ownerA ) == 0 );
     SW_EXPECT_TRUE( FollowOwnerAIControllerComponent::recallFollowers( manager, ownerB ) == 1 );
+}
+
+/** @brief [TamingTest] 길들지 않은 생물은 명령을 듣지 않는다 */
+SW_TEST_CASE( TamingTest, WildCreatureRefusesOrder )
+{
+    GameObjectManager        manager;
+    TameableComponent* const pTameable = manager.createGameObject( hashed_string( "Wolf" ) )->addComponent<TameableComponent>();
+    SW_EXPECT_FALSE( pTameable->cycleOrder() );
+    SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Attack );
 }
 
 SW_TEST_FILE_END()

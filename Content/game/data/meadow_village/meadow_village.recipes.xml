@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 초원 마을 작업대(하우징 부품 workbench, station="Carpentry") 레시피(RecipeCatalog) — 마을 부지 컴포넌트가 읽는다. -->
+<RecipeCatalog>
+	<Recipe id="wood_plank" station="Carpentry" known="true"><In item="wood_log"/><Out item="wood_plank" count="2"/></Recipe>
+</RecipeCatalog>

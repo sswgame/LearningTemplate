@@ -105,6 +105,8 @@ namespace sw
         hashed_string _replaceMoveAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Trade Action", Tooltip = "InputMap action that trades the lead with the trading partner (required)" )
         hashed_string _tradeAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Breed Action", Tooltip = "InputMap action that asks the first two party monsters for an egg at the camp (required)" )
+        hashed_string _breedAction{};
 
         PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
         AssetRef<PrefabAsset> _bodyPrefab{};
@@ -191,6 +193,8 @@ namespace sw
             (void)director.submitUseStone();
         if ( input.wasActionTriggered( _tradeAction ) )
             (void)director.submitTrade();
+        if ( input.wasActionTriggered( _breedAction ) )
+            (void)director.submitBreed();
         if ( input.wasActionTriggered( _replaceMoveAction ) )
             (void)director.submitReplaceMove( _moveSlot );
     }

@@ -63,6 +63,8 @@ namespace sw
         int32 _perDay{ 0 }; ///< 하루 횟수(0 은 제한 없음)
         PROPERTY( Name = "perWeek", Min = 0 )
         int32 _perWeek{ 0 }; ///< 주 횟수(0 은 제한 없음). 스타듀의 선물 주 2 회
+        PROPERTY( Name = "firstBonus", Min = 0 )
+        int32 _firstBonus{ 0 }; ///< 그 상대에게 그 활동을 처음 했을 때 더 주는 점수(첫 선물 보상)
     };
 } // namespace sw
 
@@ -149,6 +151,12 @@ namespace sw
         int32 _dailyCap{ 0 }; ///< 활동으로 하루에 오를 수 있는 양(0 은 제한 없음)
         PROPERTY( Name = "idleOnly" )
         bool _bDecayWhenIdle{ false }; ///< 그날 활동이 없었을 때만 식는다
+        PROPERTY( Name = "birthday", Min = 0 )
+        int32 _birthday{ 0 }; ///< `_yearDays` 안의 날(날 번호를 나눈 나머지). 배율이 1 이면 쓰지 않는다
+        PROPERTY( Name = "birthdayScale", Min = 1 )
+        int32 _birthdayScale{ 1 }; ///< 생일의 선물 점수 배율(스타듀 밸리는 8)
+        PROPERTY( Name = "yearDays", Min = 1 )
+        int32 _yearDays{ 112 }; ///< 한 해의 날 수(네 계절 × 28)
 
         const BondActivityDef* findActivity( const hashed_string& activityID ) const;
         /** @brief 값 이하인 마지막 단계입니다. 그런 단계가 없으면 0(가장 낮은 단계)이고, 단계가 아예 없으면 없음입니다. */

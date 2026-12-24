@@ -43,6 +43,8 @@ namespace sw
 
     protected:
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;
+        /** @brief 이번 판단에서는 지금 자리에 머뭅니다(기다리라는 명령 · 쓰러짐). 부름도 지웁니다. */
+        void holdPosition( const PawnComponent& pawn );
         void onRegister( GameObjectManager& manager ) override;
         /** @brief 주인 쪽 색인에서 이 조종자를 뺍니다. */
         void onUnregister( GameObjectManager& manager ) override;

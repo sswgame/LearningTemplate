@@ -106,8 +106,18 @@ namespace sw
         return result == TamingResult::Tamed || result == TamingResult::Fed;
     }
 
-    void TameableComponent::restoreTamed( const GameObjectHandle& owner, int32 affinity, int32 loyalty, float32 healthRatio )
+    bool TameableComponent::cycleOrder()
     {
+        if ( isObedient() == false )
+            return false;
+        _order = static_cast<PartyOrder>( ( static_cast<uint32>( _order ) + 1 ) % static_cast<uint32>( PartyOrder::Count ) );
+        SW_LOG_INFO_ID( "Taming.OrderChanged", "'%#' 명령 %#", getOwner().getName().c_str(), getEnumName( _order ) );
+        return true;
+    }
+
+    void TameableComponent::restoreTamed( const GameObjectHandle& owner, int32 affinity, int32 loyalty, float32 healthRatio, PartyOrder order )
+    {
+        _order              = order;
         _bTamed             = SW_TRUE;
         _tamer              = owner;
         _affinity           = affinity;

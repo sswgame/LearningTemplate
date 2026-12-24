@@ -42,6 +42,7 @@
   <Item id="lockpick" name="Lockpick" category="Tool" weight="0.2" value="10"/>
   <!-- 채집 · 낚시가 주는 재료(gamemaps/outdoors). 외형이 없다. -->
   <Item id="wood_log" name="Wood Log" category="Material" maxStack="20" weight="2"/>
+  <Item id="wood_plank" name="Wood Plank" category="Material" maxStack="40" weight="1"/>
   <Item id="herb_wild" name="Wild Herb" category="Material" maxStack="20" weight="0.1"/>
   <Item id="fish_trout" name="Trout" category="Material" maxStack="10" weight="1"/>
   <!-- 등불 길 미니게임(gameclassicjrpg)의 장비(JRPG 파티의 attack · defense)와 전직에 쓰는 책. 외형이 없다. -->

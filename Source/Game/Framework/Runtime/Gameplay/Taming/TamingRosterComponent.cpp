@@ -45,6 +45,7 @@ namespace sw
         record._healthRatio = *ratio;
         record._affinity    = pTameable->getAffinity();
         record._loyalty     = pTameable->getLoyalty();
+        record._order       = pTameable->getOrder();
         _listRecord.push_back( record );
         pTameable->releaseControl( *pManager );
         pManager->destroyGameObject( pCreature );
@@ -77,7 +78,7 @@ namespace sw
             position._x += TamingRosterComponentInternal::kSummonOffset;
             pRoot->setLocalPosition( position );
         }
-        pTameable->restoreTamed( getOwner().getHandle(), record._affinity, record._loyalty, record._healthRatio );
+        pTameable->restoreTamed( getOwner().getHandle(), record._affinity, record._loyalty, record._healthRatio, record._order );
         _listRecord.erase( _listRecord.begin() + index );
         return true;
     }

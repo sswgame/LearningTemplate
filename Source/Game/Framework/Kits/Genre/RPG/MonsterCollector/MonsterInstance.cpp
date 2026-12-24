@@ -296,6 +296,61 @@ namespace sw
         }
     }
 
+    optional<MonsterInstance> MonsterInstance::breed( const MonsterCollectorCatalog& catalog, const MonsterInstance& first, const MonsterInstance& second,
+                                                      DeterministicRandom32& random )
+    {
+        const MonsterSpeciesDef* pFirst  = catalog.findSpecies( first._speciesID );
+        const MonsterSpeciesDef* pSecond = catalog.findSpecies( second._speciesID );
+        if ( pFirst == nullptr || pSecond == nullptr )
+            return nullopt;
+        bool bSharedGroup = false;
+        for ( const hashed_string& group : pFirst->_listEggGroup )
+        {
+            bSharedGroup = bSharedGroup || VectorUtil::contains( pSecond->_listEggGroup, group );
+        }
+        if ( bSharedGroup == false )
+            return nullopt;
+
+        // 진화 전 형태를 거슬러 간다. 종 수만큼만 돌아 순환 데이터에서도 멈춘다.
+        hashed_string baseID = first._speciesID;
+        for ( size_t step = 0; step < catalog.getSpecies().size(); ++step )
+        {
+            const hashed_string previous = baseID;
+            for ( const MonsterSpeciesDef& species : catalog.getSpecies() )
+            {
+                for ( const EvolutionDef& evolution : species._listEvolution )
+                {
+                    if ( evolution._targetID == previous )
+                        baseID = species._id;
+                }
+            }
+            if ( baseID == previous )
+                break;
+        }
+
+        MonsterInstance child = createMonster( catalog, baseID, 1, random );
+        if ( child._speciesID.empty() )
+            return nullopt;
+        int32 arrStatIndex[kMonsterStatCount];
+        for ( int32 index = 0; index < kMonsterStatCount; ++index )
+        {
+            arrStatIndex[index] = index;
+        }
+        for ( int32 pick = 0; pick < kInheritedIvCount; ++pick )
+        {
+            const int32 swapWith          = random.nextInt( pick, kMonsterStatCount - 1 );
+            const int32 stat              = arrStatIndex[swapWith];
+            arrStatIndex[swapWith]        = arrStatIndex[pick];
+            const MonsterInstance& parent = random.nextInt( 0, 1 ) == 0 ? first : second;
+            child._arrIv[stat]            = parent._arrIv[stat];
+        }
+        child._natureID = random.nextInt( 0, 1 ) == 0 ? first._natureID : second._natureID;
+        child._hp       = 1;
+        computeStats( catalog, child );
+        child._hp = child.getMaxHP();
+        return child;
+    }
+
     MonsterStorage::MonsterStorage( const MonsterCollectorCatalog& catalog, int32 boxCapacity )
         : _pCatalog{ &catalog }
         , _boxCapacity{ boxCapacity }

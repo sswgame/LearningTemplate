@@ -236,6 +236,37 @@ SW_TEST_CASE( HousingReplicationTest, ClientKnowsItsServerIsLost )
 }
 
 /**
+ * @brief [HousingReplicationTest] 방문은 주인이 연 부지만 받고 손님마다 한 번 센다. 열림 · 방문 수는 클라이언트에 간다
+ */
+SW_TEST_CASE( HousingReplicationTest, VisitsAreCountedOncePerGuestAndReplicated )
+{
+    HousingNetRig rig( 100 );
+    rig.connect();
+    rig.connect();
+    rig.send( 0, HousingNetRig::makeOp( HousingEditOp::Claim ) );
+    rig.update();
+    rig.send( 1, HousingNetRig::makeOp( HousingEditOp::Visit ) );
+    rig.update();
+    SW_EXPECT_TRUE( rig.lastReply( 1 ) == HousingPlaceResult::NotOpen );
+    rig.send( 1, HousingNetRig::makeOp( HousingEditOp::OpenVisit ) );
+    rig.update();
+    SW_EXPECT_TRUE( rig.lastReply( 1 ) == HousingPlaceResult::NotOwner );
+    rig.send( 0, HousingNetRig::makeOp( HousingEditOp::OpenVisit ) );
+    rig.update();
+    rig.send( 1, HousingNetRig::makeOp( HousingEditOp::Visit ) );
+    rig.send( 1, HousingNetRig::makeOp( HousingEditOp::Visit ) );
+    rig.send( 0, HousingNetRig::makeOp( HousingEditOp::Visit ) ); // 제 부지는 세지 않는다
+    rig.update();
+    rig.update();
+    SW_EXPECT_EQUAL( 1, rig._pServerPlot->_layout.getVisitCount() );
+    SW_EXPECT_TRUE( rig._listClient[1]->_pPlot->_layout.isOpenToVisitors() );
+    SW_EXPECT_EQUAL( 1, rig._listClient[1]->_pPlot->_layout.getVisitCount() );
+    rig.disconnect( 0 ); // 세션 주인이 나가면 닫힌다
+    rig.update();
+    SW_EXPECT_FALSE( rig._pServerPlot->_layout.isOpenToVisitors() );
+}
+
+/**
  * @brief [HousingReplicationTest] 서버는 남의 부지 · 겹침 · 예산 초과 요청을 자기 레이아웃 · 지갑으로 거절한다 — 클라이언트의 큰 지갑은 판정에 들지 않는다
  */
 SW_TEST_CASE( HousingReplicationTest, ServerRefusesOthersPlotOverlapAndBudget )
@@ -357,7 +388,7 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         body.writeBits( 0, 8 ); // 월드 세대
         body.writeVarUint( 1u );
         body.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
-        body.writeBits( static_cast<uint32>( HousingEditOp::Place ), 3 );
+        body.writeBits( static_cast<uint32>( HousingEditOp::Place ), 4 );
         body.writeVarUint( static_cast<uint64>( hashed_string( "floor" ).getHash() ) );
         body.writeFloat( 1.0e9f );
         body.writeFloat( 0.5f );
@@ -369,7 +400,7 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         badOp.writeBits( 0, 8 ); // 월드 세대
         badOp.writeVarUint( 2u );
         badOp.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
-        badOp.writeBits( 7u, 3 );
+        badOp.writeBits( 15u, 4 );
         SW_EXPECT_TRUE( rig._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
         SW_EXPECT_EQUAL( uint64{ 0 }, getStats( rig._server )._editCount );
     }
@@ -662,7 +693,7 @@ SW_TEST_CASE( HousingReplicationTest, HandBodiesRejectTrailingTailsAndUnknownOwn
         claim.writeBits( 0, 8 ); // 월드 세대
         claim.writeVarUint( 1u );
         claim.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
-        claim.writeBits( static_cast<uint32>( HousingEditOp::Claim ), 3 );
+        claim.writeBits( static_cast<uint32>( HousingEditOp::Claim ), 4 );
         claim.writeVarUint( 99u ); // 차지에는 꼬리가 없다
         SW_EXPECT_TRUE( rig._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
         SW_EXPECT_EQUAL( uint64{ 0 }, getStats( rig._server )._editCount );

@@ -104,6 +104,8 @@ namespace sw
         [[nodiscard]] bool submitChallenge();
         /** @brief 진화석(`Stone Item`)을 파티 맨 앞 개체에 씁니다. 진화하지 않으면 돌을 쓰지 않고 false 입니다. */
         [[nodiscard]] bool submitUseStone();
+        /** @brief 쉼터에서 파티 맨 앞 둘로 알을 받습니다(`MonsterInstance::breed`). 판마다 한 번이고, 종이 맞지 않거나 둘 곳이 없으면 false 입니다. */
+        [[nodiscard]] bool submitBreed();
         /** @brief 교환 상대 곁에서 파티 맨 앞(`Trade Want`)을 `Trade Give` 종(같은 레벨)과 바꿉니다. 받은 개체는 교환 진화 조건을 봅니다. 판마다 한 번이고, 바꿀 수 없으면 false 입니다. */
         [[nodiscard]] bool submitTrade();
         /** @brief 지금 교환할 수 있으면 true 입니다(거리 · 앞선 개체의 종 · 아직 안 함). */
@@ -294,6 +296,8 @@ namespace sw
         int32 _trainerWinCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.Trades", Tooltip = "Trades done in this outing" )
         int32 _tradeCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.Eggs", Tooltip = "Eggs hatched in this outing" )
+        int32 _eggCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.CaptureCount", Tooltip = "Monsters captured in this outing" )
         int32 _captureCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.BattleCount", Tooltip = "Battles opened in this outing" )
