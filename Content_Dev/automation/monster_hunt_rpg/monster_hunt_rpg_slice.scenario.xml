@@ -14,6 +14,7 @@
 	<WaitUntil watch="MonsterHunt.Reward" equals="100" timeoutFrames="120"/>
 	<Expect watch="MonsterHunt.Phase" is="Haggle"/>
 	<Expect watch="Object.Property" target="LairRockNorth" key="MeshComponent._meshID" isAsset="common/models/quaternius/nature/rock_medium_1.mesh"/>
+	<Expect watch="Object.Property" target="MireStump" key="MeshComponent._meshID" isAsset="game/models/harvest_valley/stump_round.mesh"/>
 	<Action name="MonsterHunt.Strong"/>
 	<WaitUntil watch="MonsterHunt.Phase" is="Investigate" timeoutFrames="30"/>
 	<Expect watch="MonsterHunt.Reward" equals="130"/>

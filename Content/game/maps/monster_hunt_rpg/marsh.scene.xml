@@ -68,9 +68,7 @@
 		<entity id="6" name="MireStump">
 			<GameObject _schemaVersion="0" _name="MireStump" _bActive="true">
 				<_listComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="-1.5,0.4,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="None"
-					               _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" _bVisible="true" />
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="#0244d8c8807cd288"
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-1.5,0.4,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachOwnerID="0" _attachComponent="None"
 					                    _bodyType="Static" _layer="Static" _material="None" _mass="0">
 						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
@@ -79,6 +77,8 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="3,4,2.75" _attachOwner="None" _attachComponent="#63e709ac676dd304"
+					               _meshID="game/models/harvest_valley/stump_round.mesh" _materialPath="game/materials/nile_city/nature.material" _boundsRadius="0.3" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>

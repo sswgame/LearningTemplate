@@ -108,7 +108,7 @@
 			<GameObject _schemaVersion="0" _name="WoodPile" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-0.5,0.8,1.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="0.8,0.4,0.4" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,0" _localRotation="0,1.5708,0" _localScale="1.7,2.3,1.13" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="game/models/harvest_valley/log.mesh" _materialPath="game/materials/nile_city/nature.material" _boundsRadius="0.38" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<PickupComponent _localID="6323976741138821867" _itemID="wood_log" _count="6" _bPickUpOnTouch="false" />
 				</_listComponent>
