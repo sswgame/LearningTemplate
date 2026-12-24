@@ -12,6 +12,9 @@
 	<Tap slot="Key.H" hold="1"/>
 	<WaitUntil watch="AutoHunt.On" equals="1" timeoutFrames="30"/>
 	<WaitUntil watch="Arena.PlayerControllerKind" is="AI" timeoutFrames="30"/>
+	<!-- 자동 사냥의 스킬 우선순위는 폰의 매크로(Priority)다: 켜지면 걸리고 행동이 센다. -->
+	<WaitUntil watch="Macro.Running" target="ArenaPlayer" is="autobattle" timeoutFrames="60"/>
+	<WaitUntil watch="Macro.Actions" target="ArenaPlayer" atLeast="1" timeoutFrames="900"/>
 	<WaitUntil watch="Inventory.ItemCount" target="ArenaPlayerState" key="sword_iron" equals="1" timeoutFrames="1500"/>
 	<Expect watch="AutoHunt.On" equals="1"/>
 	<!-- 이동 입력이 들어오면 자동 사냥이 꺼지고 플레이어 조종자가 되찾는다. -->
@@ -20,5 +23,6 @@
 	<Release slot="Key.D"/>
 	<Expect watch="AutoHunt.StopReason" is="Manual"/>
 	<WaitUntil watch="Arena.PlayerControllerKind" is="Player" timeoutFrames="60"/>
+	<Expect watch="Macro.Running" target="ArenaPlayer" is="-"/>
 	<Pass/>
 </Scenario>

@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/RaisingComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
@@ -144,6 +145,28 @@ namespace sw
         {
             pMovement->setGallopAllowed( true );
         }
+    }
+
+    hashed_string WesternHorseComponent::care( const hashed_string& foodID )
+    {
+        if ( _horse.has_value() == false )
+            return {};
+        RaisingComponent* const pRaising = getOwner().getComponent<RaisingComponent>();
+        if ( pRaising == nullptr )
+        {
+            SW_LOG_ERROR_ID( "WesternHorse.NoRaising", "[Western] 말 '%#' 에 RaisingComponent 가 없어 돌볼 수 없다", getOwner().getName().c_str() );
+            return {};
+        }
+        for ( const RaisingActivityDef& activity : pRaising->getActivities() )
+        {
+            if ( _horse->canCare( activity._id, foodID ) == false )
+                continue;
+            if ( pRaising->perform( activity._id ) != RaisingResult::Done )
+                continue;
+            const bool bApplied = _horse->applyCare( activity._id, foodID );
+            return bApplied ? activity._id : hashed_string{};
+        }
+        return {};
     }
 
     bool WesternHorseComponent::grantBond( int32 experience )

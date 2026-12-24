@@ -82,6 +82,8 @@ namespace sw
 
         PROPERTY( Category = "Fight", DisplayName = "Combo", Tooltip = "Command 1 is Med.Jab, 2 is Med.Heavy" )
         vector<CommandMoveDef> _listCombo{};
+        PROPERTY( Required, Category = "Fight", DisplayName = "Move Data", Tooltip = "Move table holding the frames and cancel windows of the combo moves" )
+        AssetRef<MoveCatalog> _moveDataPath;
         PROPERTY( Category = "Fight", DisplayName = "Stamina" )
         RegenGaugeRules _staminaRules{};
         PROPERTY( Category = "Fight", DisplayName = "Attack Stamina", Min = 0.0 )
@@ -124,6 +126,7 @@ namespace sw
         hashed_string _saveItem{};
 
         BoundAssetRef<RecipeCatalog> _pRecipes{};
+        BoundAssetRef<MoveCatalog>   _pMoves{};
         PROPERTY( CustomState )
         optional<Crafter> _crafter{};
         // 아래 넷은 싣지 않는다 — `startGame` 이 PROPERTY 에서 다시 채우거나 비운다(진행 중인 기술도 저장하지 않는다).

@@ -26,6 +26,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -152,12 +154,9 @@ namespace sw
         int32 _targetRideIndex{ constant::invalid_index::kInt32 }; ///< 걷거나 줄 선 놀이기구이다(없으면 -1)
         PROPERTY()
         uint32 _rideCount{ 0 };
-        PROPERTY( Min = 0, Max = 1 )
-        float32 _happiness{ 0.7f }; ///< 0..1 범위
-        PROPERTY( Min = 0, Max = 1 )
-        float32 _nausea{ 0.0f }; ///< 0..1 범위
-        PROPERTY( Min = 0, Max = 1 )
-        float32 _energy{ 1.0f }; ///< 0..1 범위이며 다 떨어지면 집에 간다
+        /** @brief 기분 · 멀미 · 기력(모두 0..1)입니다. 정의 표는 시뮬레이션이 설정에서 세우며, 기력이 다 떨어지면 집에 간다. */
+        PROPERTY()
+        NeedSet _needs{};
         PROPERTY()
         float32 _minIntensity{ 1.0f }; ///< 이보다 약하면 시시하다고 느낀다
         PROPERTY( Min = "_minIntensity" )
@@ -174,6 +173,25 @@ namespace sw
         ParkGuestState _state{ ParkGuestState::Walking };
         PROPERTY()
         ParkGuestThought _thought{ ParkGuestThought::None };
+
+        static const hashed_string& getHappinessName()
+        {
+            static const hashed_string kName( "happiness" );
+            return kName;
+        }
+        static const hashed_string& getNauseaName()
+        {
+            static const hashed_string kName( "nausea" );
+            return kName;
+        }
+        static const hashed_string& getEnergyName()
+        {
+            static const hashed_string kName( "energy" );
+            return kName;
+        }
+        float32 getHappiness() const { return _needs.getValue( getHappinessName() ); }
+        float32 getNausea() const { return _needs.getValue( getNauseaName() ); }
+        float32 getEnergy() const { return _needs.getValue( getEnergyName() ); }
     };
 } // namespace sw
 
@@ -413,6 +431,8 @@ namespace sw
     private:
         PROPERTY( CustomState )
         ThemeParkRules _settings; ///< `initialize` 가 넣는 설정이다. 손 본문은 바꿀 수 있는 입장료 칸 하나만 싣는다
+        PROPERTY( Transient )
+        NeedCatalog _needCatalog; ///< 손님 수치 정의. `initialize` 가 설정에서 세운다
         PROPERTY( RuntimeState )
         vector<ParkRide> _listRide{};
         PROPERTY( RuntimeState )

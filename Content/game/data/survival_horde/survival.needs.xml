@@ -31,11 +31,18 @@
 		</Stage>
 		<Stress input="underwater" rate="10"/>
 	</Need>
+	<!-- 물린 뒤부터 지쳐 간다. 모닥불 · 침대에서 쉬어 채운다 -->
+	<Need id="fatigue" max="100" rate="-0.2" progressOnceHurt="true">
+		<Stage id="tired" from="0" to="0.3">
+			<Modifier name="moveSpeed" value="0.8"/>
+		</Stage>
+	</Need>
 
 	<Action id="bitten">
 		<Change need="health" amount="-10"/>
 		<Change need="wound" amount="-30"/>
 		<Change need="infection" amount="-10"/>
+		<Change need="fatigue" amount="-20"/>
 	</Action>
 	<Action id="acid">
 		<Change need="health" amount="-10"/>
@@ -46,10 +53,19 @@
 	<Action id="antibiotic">
 		<Change need="infection" amount="100"/>
 	</Action>
+	<!-- 거점의 휴식: 모닥불은 잠깐 쉬고, 침대는 푹 자며 몸도 낫는다 -->
+	<Action id="rest">
+		<Change need="fatigue" amount="30"/>
+	</Action>
+	<Action id="sleep">
+		<Change need="fatigue" amount="100"/>
+		<Change need="health" amount="40"/>
+	</Action>
 	<!-- 쓰러진 뒤 다시 시작할 때 몸을 되돌린다 -->
 	<Action id="recover">
 		<Change need="health" amount="100"/>
 		<Change need="wound" amount="100"/>
 		<Change need="infection" amount="100"/>
+		<Change need="fatigue" amount="100"/>
 	</Action>
 </NeedCatalog>

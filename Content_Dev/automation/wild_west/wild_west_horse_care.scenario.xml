@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  서부극 말 돌보기 시나리오 — 걷는 기수가 곁의 말(Bessie)에게 돌봄 버튼(H)을 눌러 솔질하고, 사슴 사냥 총소리에 겁먹은 말을 달랜다. 입력 → 디렉터 → WesternHorse → 유대 경험치까지 본다.
+  서부극 말 돌보기 시나리오 — 걷는 기수가 곁의 말(Bessie)에게 돌봄 버튼(H)을 눌러 솔질하고, 사슴 사냥 총소리에 겁먹은 말을 달랜다. 입력 → 디렉터 → 말의 RaisingComponent 활동 → WesternHorse → 유대 경험치까지 본다.
   솔질(+15) → 손질 대기 중에 다시 누르면 아무 일이 없다(경험치를 모을 수 없다) → 사냥으로 겁(용기 0.6 의 말이라 0.24) → 달래기(+5) → 게임 시간 5 시간 뒤 먹이(+10) → 올라탄 채로 5 시간 뒤 먹이(+10, 탄 채로는 솔질하지 않는다).
   먹이 한 몫(귀리 코어 +10)이 낭비 없이 들어가려면 코어가 5 시간치(시간당 2) 줄어야 한다. 말은 월드 시계(디렉터가 넘긴다)로 살므로 `AdvanceGameTime` 이 말의 코어에도 닿고, 손질 대기(6 시간)는 5 시간이라 남아 솔질이 아니라 먹이가 된다.
   그림 판정은 없다. 실행: ctest -R Scenario.hub · App -scenario=dev/automation/wild_west/wild_west_horse_care.scenario.xml -unattended
@@ -18,6 +18,7 @@
 	<Tap slot="Key.H" hold="1"/>
 	<AdvanceSimulation frames="5"/>
 	<Expect watch="Western.HorseBond" target="Bessie" near="15" tolerance="0.01"/>
+	<Expect watch="Raising.Stat" target="Bessie" key="care" equals="1"/> <!-- 솔질 한 번만 활동으로 셌다 -->
 	<!-- 사냥터로 가 사슴을 쏜다. 총소리(겁 0.6, 범위 30 m)가 곁에 세운 말을 놀라게 한다. 겁은 초당 0.25 로 식으니 곧바로 달랜다 -->
 	<DevCommand line="teleport Player 60 0.05 11"/>
 	<WaitUntil watch="Object.Z" target="Player" near="11" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->

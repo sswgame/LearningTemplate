@@ -31,6 +31,7 @@ namespace sw
         {
             static constexpr float32 kMinDivisor         = 1.0e-3f; ///< 걷는 시간 · 줄 방향 길이를 나눌 때 0 나누기를 막는 하한
             static constexpr int32   kWanderSearchRadius = 8;       ///< 둘러볼 자리가 막혔으면 이 칸 수 안의 걸을 칸을 찾는다
+            static constexpr float32 kStartHappiness     = 0.7f;    ///< 들어온 손님의 기분(0..1)
 
             /**
              * @brief 줄 또는 탑승자 목록 하나가 손님과 맞는지 봅니다. 모든 id 는 그 놀이기구를 고른 손님이고, 그 상태이며, 다른 목록에 또 있지 않아야 합니다.
@@ -89,6 +90,25 @@ namespace sw
                 }
                 return true;
             }
+
+            /** @brief 손님 수치 표입니다. 기분은 저절로 바뀌지 않고, 멀미는 0 에서 시작해 가라앉으며, 기력은 가득 차서 시작해 줄어듭니다. */
+            [[nodiscard]] static bool buildNeedCatalog( const ThemeParkRules& rules, NeedCatalog& outCatalog )
+            {
+                NeedDef happiness{};
+                happiness._id         = ParkGuest::getHappinessName();
+                happiness._max        = 1.0f;
+                happiness._startRatio = kStartHappiness;
+                NeedDef nausea{};
+                nausea._id         = ParkGuest::getNauseaName();
+                nausea._max        = 1.0f;
+                nausea._startRatio = 0.0f;
+                nausea._rate       = -rules._nauseaRecoveryPerSecond;
+                NeedDef energy{};
+                energy._id   = ParkGuest::getEnergyName();
+                energy._max  = 1.0f;
+                energy._rate = -rules._energyDrainPerSecond;
+                return outCatalog.addNeed( happiness ) && outCatalog.addNeed( nausea ) && outCatalog.addNeed( energy );
+            }
         };
     } // namespace
 } // namespace sw
@@ -97,6 +117,7 @@ namespace sw
 {
     ThemeParkSimulation::ThemeParkSimulation()
         : _settings{}
+        , _needCatalog{}
         , _arrival{}
         , _pWallet{ nullptr }
         , _pLand{ nullptr }
@@ -117,9 +138,13 @@ namespace sw
             SW_LOG_ERROR_ID( "ThemePark.RefusedSettings", "ThemeParkSimulation: refused settings - a minimum is above its maximum (guest cash, intensity or nausea tolerance)" );
             return false;
         }
-        _settings  = settings;
-        _pWallet   = &wallet;
-        _pWalkGrid = &walkGrid;
+        NeedCatalog needCatalog;
+        if ( ThemeParkInternal::buildNeedCatalog( settings, needCatalog ) == false )
+            return false;
+        _needCatalog = std::move( needCatalog );
+        _settings    = settings;
+        _pWallet     = &wallet;
+        _pWalkGrid   = &walkGrid;
         _listRide.clear();
         _listGuest.clear();
         _arrival.reset();
@@ -222,6 +247,7 @@ namespace sw
         guest._nauseaTolerance = nauseaTolerance;
         guest._state           = ParkGuestState::Walking;
         guest._walkTimer.clear(); // 다음 갱신에 바로 고른다
+        guest._needs.reset( _needCatalog );
         _pWallet->add( _settings._currency, _settings._entryFee );
         ++_totalVisitorCount;
         _listGuest.push_back( guest );
@@ -262,7 +288,7 @@ namespace sw
         {
             if ( guest._state == ParkGuestState::Left )
                 continue;
-            total += guest._happiness;
+            total += guest.getHappiness();
             ++guestCount;
         }
         return guestCount > 0 ? total / static_cast<float32>( guestCount ) : 0.0f;
@@ -353,14 +379,14 @@ namespace sw
                         fun *= _settings._tameRideFunScale;
                         pGuest->_thought = ParkGuestThought::TooTame;
                     }
-                    pGuest->_nausea = MathUtil::min( 1.0f, pGuest->_nausea + ride._nausea * _settings._nauseaPerRating );
-                    if ( pGuest->_nausea > pGuest->_nauseaTolerance )
+                    (void)pGuest->_needs.change( _needCatalog, ParkGuest::getNauseaName(), ride._nausea * _settings._nauseaPerRating );
+                    if ( pGuest->getNausea() > pGuest->_nauseaTolerance )
                     {
                         fun -= _settings._sickFunPenalty;
                         pGuest->_thought = ParkGuestThought::Sick;
                     }
-                    pGuest->_happiness = MathUtil::clamp( pGuest->_happiness + fun, 0.0f, 1.0f );
-                    pGuest->_energy    = MathUtil::max( 0.0f, pGuest->_energy - _settings._rideEnergyCost );
+                    (void)pGuest->_needs.change( _needCatalog, ParkGuest::getHappinessName(), fun );
+                    (void)pGuest->_needs.change( _needCatalog, ParkGuest::getEnergyName(), -_settings._rideEnergyCost );
                     ++pGuest->_rideCount;
                     pGuest->_position = ride._entrance;
                     pGuest->_state    = ParkGuestState::Walking;
@@ -408,12 +434,12 @@ namespace sw
 
     void ThemeParkSimulation::updateGuests( float32 deltaTime )
     {
+        const NeedEnvironment environment{};
         for ( ParkGuest& guest : _listGuest )
         {
             if ( guest._state == ParkGuestState::Left )
                 continue;
-            guest._energy = MathUtil::max( 0.0f, guest._energy - _settings._energyDrainPerSecond * deltaTime );
-            guest._nausea = MathUtil::max( 0.0f, guest._nausea - _settings._nauseaRecoveryPerSecond * deltaTime );
+            guest._needs.advance( _needCatalog, deltaTime, environment ); // 멀미가 가라앉고 기력이 준다
 
             switch ( guest._state )
             {
@@ -455,12 +481,12 @@ namespace sw
                 case ParkGuestState::Queuing:
                 {
                     guest._queueTime += deltaTime;
-                    guest._happiness = MathUtil::max( 0.0f, guest._happiness - _settings._queueUnhappinessPerSecond * deltaTime );
+                    (void)guest._needs.change( _needCatalog, ParkGuest::getHappinessName(), -_settings._queueUnhappinessPerSecond * deltaTime );
                     if ( guest._queueTime > _settings._queuePatience )
                     {
                         leaveQueue( guest );
-                        guest._thought   = ParkGuestThought::QueueTooLong;
-                        guest._happiness = MathUtil::max( 0.0f, guest._happiness - _settings._queueGiveUpUnhappiness );
+                        guest._thought = ParkGuestThought::QueueTooLong;
+                        (void)guest._needs.change( _needCatalog, ParkGuest::getHappinessName(), -_settings._queueGiveUpUnhappiness );
                         chooseNextRide( guest );
                         break;
                     }
@@ -491,17 +517,17 @@ namespace sw
     void ThemeParkSimulation::chooseNextRide( ParkGuest& guest )
     {
         // 떠날 때인지 판단한다. 지쳤거나, 기분이 바닥이거나, 멀미가 심하거나, 돈이 바닥이면 떠난다.
-        if ( guest._energy < _settings._leaveEnergy )
+        if ( guest.getEnergy() < _settings._leaveEnergy )
         {
             sendHome( guest, ParkGuestThought::Tired );
             return;
         }
-        if ( guest._happiness < _settings._leaveHappiness )
+        if ( guest.getHappiness() < _settings._leaveHappiness )
         {
             sendHome( guest, guest._thought );
             return;
         }
-        if ( guest._nausea > _settings._leaveNausea )
+        if ( guest.getNausea() > _settings._leaveNausea )
         {
             sendHome( guest, ParkGuestThought::Sick );
             return;
@@ -521,7 +547,7 @@ namespace sw
                 lastReject = ParkGuestThought::TooIntense;
                 continue;
             }
-            if ( guest._nausea + ride._nausea * _settings._nauseaPerRating > guest._nauseaTolerance )
+            if ( guest.getNausea() + ride._nausea * _settings._nauseaPerRating > guest._nauseaTolerance )
             {
                 lastReject = ParkGuestThought::Sick;
                 continue;
@@ -558,7 +584,7 @@ namespace sw
         if ( bestRide < 0 )
         {
             // 탈 것이 없으면 기분이 조금 상하고 둘러본다.
-            guest._happiness       = MathUtil::max( 0.0f, guest._happiness - _settings._nothingToRideUnhappiness );
+            (void)guest._needs.change( _needCatalog, ParkGuest::getHappinessName(), -_settings._nothingToRideUnhappiness );
             guest._thought         = lastReject == ParkGuestThought::None ? ParkGuestThought::NothingToRide : lastReject;
             guest._targetRideIndex = constant::invalid_index::kInt32;
             if ( lastReject == ParkGuestThought::OutOfCash )
@@ -664,8 +690,8 @@ namespace sw
             if ( guest._state == ParkGuestState::Left )
                 continue;
             ++guestCount;
-            totalNausea += guest._nausea;
-            totalHappiness += guest._happiness;
+            totalNausea += guest.getNausea();
+            totalHappiness += guest.getHappiness();
             if ( guest._thought == ParkGuestThought::QueueTooLong )
                 ++complaintCount;
         }
@@ -713,7 +739,7 @@ namespace sw
         }
         for ( const ParkGuest& guest : _listGuest )
         {
-            io.check( guest._targetRideIndex < rideCount );
+            io.check( guest._targetRideIndex < rideCount && guest._needs.isMatching( _needCatalog ) );
         }
         const uint32 guestCount = static_cast<uint32>( _listGuest.size() );
         // 운영비는 정수 부분을 걸음마다 빼 가 1 아래이다. 도착 누적은 공원이 차면 1 위로 쌓일 수 있다(`admitGuest` 가 정원에서 멈춘다).

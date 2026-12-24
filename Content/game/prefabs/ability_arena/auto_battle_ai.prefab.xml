@@ -7,7 +7,8 @@
 			                            _turnRate="20"
 			                            _arriveDistance="0.3"
 			                            _behaviorTree="guid:b2db1cb08ff54a76b4270be400736dac"
-			                            _crowdRadius="2.5" />
+			                            _crowdRadius="2.5"
+                            _skillMacro="autobattle" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

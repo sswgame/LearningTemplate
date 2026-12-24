@@ -1,6 +1,10 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "ActionComboDef": "MoveComboDef — 콤보 정의는 기술 표(MoveCatalog)의 <Combo> 하나다(2026-12-24)",
+    "findPlayableCombo": "MoveCatalog::findCombo — 콤보의 기술 이름은 기술 표 읽기가 본다(2026-12-24)",
+    "canPlayCombo": "MoveCatalog::findCombo",
+    "_listCancelInto": "MoveCatalog 의 <Cancel moves> — 커맨드 기술의 프레임 · 캔슬 창은 기술 표에 적는다(2026-12-24)",
     "kMaxFriendship": "MonsterCollectorCatalog::getFriendshipRules()._maxValue — 친밀도 규칙은 BondRules 데이터(<Friendship>)다(2026-12-24)",
     "kStartFriendship": "getFriendshipRules()._startValue",
     "kFriendshipPerLevel": "<Friendship> 의 <Activity id=\"levelUp\">",
@@ -9262,6 +9266,7 @@
     "LobbyKickVote": "KickVote — 로비와 게임 세션이 함께 쓰는 투표 추방의 표",
     "RTSVisibility": "FogVisibility — 안개는 RTS 와 MOBA 가 함께 쓴다",
     "findCursorPoint": "tryFindCursorPoint — bool 과 출력 인자로 답하는 조회는 try* 로 시작한다(naming-contracts)",
+    "WesternHorseCare": "RaisingActivityDef — 말 돌봄 종류는 말 오브젝트 RaisingComponent 의 활동 id",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

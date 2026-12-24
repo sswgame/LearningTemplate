@@ -152,12 +152,38 @@ namespace sw
 namespace sw
 {
     /**
+     * @brief 콤보 하나입니다. 같은 `MoveCatalog` 의 기술 id 를 순서대로 연결하며, 다음 기술로 가려면 그 기술의 캔슬 창이 열려 있어야 합니다.
+     * @details 키트마다 콤보 형식을 따로 두지 않는다. 액션 플랫포머의 무기 콤보와 메카의 근접 콤보가 이 표를 읽는다.
+     *          대전 키트는 이 줄을 장비로 읽는다 — `moves` 는 순서 없이 그 장비를 들었을 때만 나가는 기술이고 `buffer` 는 쓰지 않는다(`FighterDef::_listWeapon`).
+     */
+    REFLECT()
+    struct SW_GAME_API MoveComboDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Name = "moves" )
+        vector<hashed_string> _listMove{}; ///< 속성 `moves`(하나 이상, 모두 이 카탈로그의 기술)
+        PROPERTY( Name = "buffer", Min = 0 )
+        int32 _attackBufferFrames{ 8 }; ///< 공격 버튼을 이 프레임 수만큼 기억한다(콤보를 미리 누를 수 있다)
+        PROPERTY( Name = "switchMove" )
+        hashed_string _switchMove{}; ///< 기술 중 이 콤보로 전환할 때 내는 진입 공격. 비면 쉬는 중에만 전환한다
+        PROPERTY( Name = "switchCooldown", Min = 0 )
+        int32 _switchCooldownFrames{ 0 }; ///< 이 콤보로 전환한 뒤 다시 전환하지 못하는 프레임 수
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
      * @class MoveCatalog
-     * @brief 기술의 프레임 데이터 표(`<MoveCatalog>`)를 읽습니다.
+     * @brief 기술의 프레임 데이터와 콤보 표(`<MoveCatalog>`)를 읽습니다.
      * @code
      *     <MoveCatalog><Move id=".." startSound=".." hitSound=".." blockSound=".." startup="10" active="2" recovery="15" damage="12" chip="2" hitstun="20" blockstun="12" hitstop="8"
      *         height="Mid" launcher="false" knockdown="false" wallSplat="false" unblockable="false">
-     *         <Hitbox from="10" to="11" x=".." y=".." w=".." h=".." shape="Box"/><Cancel from="12" to="20" moves="a,b" onHit="true"/></Move></MoveCatalog>
+     *         <Hitbox from="10" to="11" x=".." y=".." w=".." h=".." shape="Box"/><Cancel from="12" to="20" moves="a,b" onHit="true"/></Move>
+     *         <Combo id="sword" moves="a,b" buffer="8" switchMove="a" switchCooldown="30"/></MoveCatalog>
      * @endcode
      */
     class SW_GAME_API MoveCatalog : public GameCatalog<MoveFrameData, XMLCatalog<MoveCatalog>>
@@ -174,10 +200,17 @@ namespace sw
 
         MoveCatalog();
 
+        /** @brief 콤보입니다. 없으면 nullptr 입니다. 있는 콤보의 기술은 모두 이 카탈로그에 있습니다(읽을 때 봅니다). */
+        const MoveComboDef* findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
+
     private:
         static constexpr const utf8* kXMLRootName = "MoveCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadMove( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadCombo( const XMLNode& node, ValidationContext& context );
+
+    private:
+        GameCatalog<MoveComboDef> _comboCatalog;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MoveCatalog>::acquire` 로 한 벌을 받습니다. */

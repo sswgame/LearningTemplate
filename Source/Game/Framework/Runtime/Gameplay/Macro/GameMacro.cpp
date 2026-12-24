@@ -77,6 +77,10 @@ namespace sw
                         step._minHealthRatio = number;
                     else if ( bNumber && key == "maxhp" )
                         step._maxHealthRatio = number;
+                    else if ( bNumber && key == "mindist" )
+                        step._minTargetDistance = number;
+                    else if ( bNumber && key == "maxdist" )
+                        step._maxTargetDistance = number;
                     else
                         bValid = false;
                 } );
@@ -103,7 +107,13 @@ namespace sw
             if ( value.has_value() == false || *value < _minAttribute )
                 return false;
         }
-        return _bNeedsTarget == false || sink.hasTarget();
+        const bool bDistanceCondition = _minTargetDistance > 0.0f || _maxTargetDistance > 0.0f;
+        if ( bDistanceCondition == false && _bNeedsTarget == false )
+            return true;
+        const optional<float32> distance = sink.getTargetDistance();
+        if ( distance.has_value() == false || *distance < _minTargetDistance )
+            return false;
+        return _maxTargetDistance <= 0.0f || *distance <= _maxTargetDistance;
     }
 
     bool GameMacro::isValid( const GameMacroPolicy& policy ) const
@@ -180,6 +190,10 @@ namespace sw
                 builder.appendFormat( ",res=%#:%#", step._attribute.c_str(), step._minAttribute );
             if ( step._bNeedsTarget )
                 builder.append( ",target" );
+            if ( step._minTargetDistance > 0.0f )
+                builder.appendFormat( ",mindist=%#", step._minTargetDistance );
+            if ( step._maxTargetDistance > 0.0f )
+                builder.appendFormat( ",maxdist=%#", step._maxTargetDistance );
             text.append( builder.view() );
         }
         return text;

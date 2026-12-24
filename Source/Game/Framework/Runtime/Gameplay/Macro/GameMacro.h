@@ -31,7 +31,8 @@ namespace sw
         virtual optional<float32> getHealthRatio() const = 0;
         /** @brief 자원 어트리뷰트의 지금 값입니다. */
         virtual optional<float32> getAttribute( const hashed_string& attribute ) const = 0;
-        virtual bool              hasTarget() const                                    = 0;
+        /** @brief 노리는 대상까지의 거리(m)입니다. 대상이 없으면 빈 값입니다. */
+        virtual optional<float32> getTargetDistance() const = 0;
         /** @brief 쿨다운 · 비용 · 소지까지 보고 지금 낼 수 있으면 true 입니다. */
         virtual bool canPerform( const QuickSlotEntry& action ) const = 0;
         /** @brief 행동을 냅니다. 받아들여졌으면 true 입니다. */
@@ -66,8 +67,12 @@ namespace sw
         float32 _minAttribute{ 0.0f };
         PROPERTY()
         bool _bNeedsTarget{ false };
+        PROPERTY( Min = 0, Units = m )
+        float32 _minTargetDistance{ 0.0f }; ///< 대상이 이 거리 이상일 때만(원거리 기술). 0 이면 끔
+        PROPERTY( Min = 0, Units = m )
+        float32 _maxTargetDistance{ 0.0f }; ///< 대상이 이 거리 이하일 때만(근접 기술). 0 이면 끔
 
-        /** @brief 체력 · 자원 · 대상 조건이 모두 맞으면 true 입니다(쿨다운 · 비용은 `canPerform` 이 본다). */
+        /** @brief 체력 · 자원 · 대상 · 거리 조건이 모두 맞으면 true 입니다(쿨다운 · 비용은 `canPerform` 이 본다). 거리 조건은 대상을 요구합니다. */
         bool isMet( const IGameMacroActionSink& sink ) const;
     };
 

@@ -77,7 +77,7 @@ namespace sw
 
     bool ActionPlatformerCombatSimulation::initialize( const hashed_string& comboID )
     {
-        _pCombo = findPlayableCombo( comboID );
+        _pCombo = _pMoves->findCombo( comboID );
         _timeline.cancel();
         _projectiles.clear();
         _eventBuffer.clear();
@@ -90,36 +90,14 @@ namespace sw
         return _pCombo != nullptr;
     }
 
-    const ActionComboDef* ActionPlatformerCombatSimulation::findPlayableCombo( const hashed_string& comboID ) const
-    {
-        const ActionComboDef* const pCombo = _pCatalog->findCombo( comboID );
-        if ( pCombo == nullptr )
-            return nullptr;
-        // 기술 표에 없는 기술을 든 콤보는 받지 않는다. 받으면 그 차례의 공격이 말없이 사라진다.
-        const auto isKnown = [this, &comboID]( const hashed_string& moveID )
-        {
-            if ( _pMoves->find( moveID ) != nullptr )
-                return true;
-            SW_LOG_ERROR_ID( "ActionPlatformerCombatSimulation.ComboMoveUnknown", "ActionPlatformerCombatSimulation: combo '%#' names an unknown move '%#'", comboID.c_str(), moveID.c_str() );
-            return false;
-        };
-        for ( const hashed_string& moveID : pCombo->_listMove )
-        {
-            if ( isKnown( moveID ) == false )
-                return nullptr;
-        }
-        const bool bSwitchKnown = pCombo->_switchMove.empty() || isKnown( pCombo->_switchMove );
-        return bSwitchKnown ? pCombo : nullptr;
-    }
-
     bool ActionPlatformerCombatSimulation::switchCombo( const hashed_string& comboID )
     {
-        const ActionComboDef* const pNext     = findPlayableCombo( comboID );
-        const bool                  bUnusable = pNext == nullptr || pNext == _pCombo;
+        const MoveComboDef* const pNext     = _pMoves->findCombo( comboID );
+        const bool                bUnusable = pNext == nullptr || pNext == _pCombo;
         if ( bUnusable || _switchCooldownFrames > 0 )
             return false;
-        const ActionComboDef* const pPrevious = _pCombo;
-        _pCombo                               = pNext;
+        const MoveComboDef* const pPrevious = _pCombo;
+        _pCombo                             = pNext;
         if ( _timeline.isPlaying() )
         {
             const bool bCanEnter = pNext->_switchMove.empty() == false && _timeline.canCancelInto( pNext->_switchMove ) &&
@@ -334,7 +312,7 @@ namespace sw
     {
         io.reflected( *this ); // 투사체 · 총 · 콤보 인덱스 · 버퍼 · 패리 · 히트스톱 — 바닥은 칸의 `PROPERTY( Min )`, 탄 수치 · id 는 시뮬레이션의 값 코덱이 본다
         io.reference( _pCombo, [this]( const hashed_string& comboID )
-        { return _pCatalog->findCombo( comboID ); } );
+        { return _pMoves->findCombo( comboID ); } );
         _timeline.serializeState( io, _pMoves );
         io.expect( _bGunEquipped );
         const int32 comboMoveCount = _pCombo != nullptr ? static_cast<int32>( _pCombo->_listMove.size() ) : 0;

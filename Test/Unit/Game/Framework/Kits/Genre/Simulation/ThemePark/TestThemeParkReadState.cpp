@@ -58,6 +58,12 @@ namespace
             queuing._cash            = 10;
             queuing._targetRideIndex = 0;
             queuing._state           = sw::ParkGuestState::Queuing;
+            queuing._needs._listValue.resize( 3 );
+            queuing._needs._listValue[0]._id    = sw::ParkGuest::getHappinessName();
+            queuing._needs._listValue[0]._value = 0.7f;
+            queuing._needs._listValue[1]._id    = sw::ParkGuest::getNauseaName();
+            queuing._needs._listValue[2]._id    = sw::ParkGuest::getEnergyName();
+            queuing._needs._listValue[2]._value = 1.0f;
             _listGuest.push_back( queuing );
 
             sw::ParkGuest riding = queuing;
@@ -325,16 +331,20 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RefusesOutOfRangeValues )
     SW_EXPECT_FALSE( cashNegative.readInto( _park ) );
 
     ThemeParkFixture happinessOver;
-    happinessOver._listGuest[0]._happiness = 1.5f;
+    happinessOver._listGuest[0]._needs._listValue[0]._value = 1.5f;
     SW_EXPECT_FALSE( happinessOver.readInto( _park ) );
 
     ThemeParkFixture nauseaNegative;
-    nauseaNegative._listGuest[0]._nausea = -0.5f;
+    nauseaNegative._listGuest[0]._needs._listValue[1]._value = -0.5f;
     SW_EXPECT_FALSE( nauseaNegative.readInto( _park ) );
 
     ThemeParkFixture energyOver;
-    energyOver._listGuest[0]._energy = 1.5f;
+    energyOver._listGuest[0]._needs._listValue[2]._value = 1.5f;
     SW_EXPECT_FALSE( energyOver.readInto( _park ) );
+
+    ThemeParkFixture needMissing;
+    needMissing._listGuest[0]._needs._listValue.pop_back();
+    SW_EXPECT_FALSE( needMissing.readInto( _park ) );
 
     ThemeParkFixture intensityFlipped;
     intensityFlipped._listGuest[0]._minIntensity = 7.0f;

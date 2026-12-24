@@ -230,5 +230,56 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<!-- 거점의 휴식 자리(E): 모닥불은 잠깐, 침대는 푹. -->
+		<entity id="18" name="Campfire">
+			<GameObject _schemaVersion="0" _name="Campfire" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-6,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.65,0" _localRotation="0,0,0" _localScale="0.7,0.3,0.7" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<NeedStationComponent _localID="8802144070180019004" _action="rest" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="19" name="Bed">
+			<GameObject _schemaVersion="0" _name="Bed" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="6,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0,0" _localScale="1.8,0.4,0.9" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<NeedStationComponent _localID="8802144070180019005" _action="sleep" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 수색(E): 보급 상자는 한 번 뒤지면 빈다. -->
+		<entity id="20" name="SupplyCrate">
+			<GameObject _schemaVersion="0" _name="SupplyCrate" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-8,0.8,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.4,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<ItemBoxComponent _localID="8802144070180032001" _openBy="Use" _maxOpenCount="1" _bHideWhenOpened="false">
+						<_listChoice>
+							<ItemBoxChoice _item="wood_log" _weight="1" _count="3" />
+						</_listChoice>
+					</ItemBoxComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<!-- 채집(E): 잔가지 더미는 세 번 줍고 30 초 뒤 다시 찬다. -->
+		<entity id="21" name="BrushPile">
+			<GameObject _schemaVersion="0" _name="BrushPile" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="8,0.8,-4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,0" _localRotation="0,0.7,0" _localScale="1,0.4,0.6" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<ItemBoxComponent _localID="8802144070180032002" _openBy="Use" _openCountPerRespawn="3" _respawnDelay="30">
+						<_listChoice>
+							<ItemBoxChoice _item="wood_log" _weight="1" _count="1" />
+						</_listChoice>
+					</ItemBoxComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
 	</entities>
 </Scene>

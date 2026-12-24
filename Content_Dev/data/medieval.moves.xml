@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  중세 시연(maps/medieval)의 연속기 프레임(60 Hz). 커맨드 · 피해 배율은 씬의 Combo 목록이 같은 id 로 적는다.
+-->
+<MoveCatalog>
+	<Move id="jab" startup="2" active="2" recovery="40"><Cancel moves="heavy"/></Move>
+	<Move id="heavy" startup="4" active="2" recovery="20"/>
+</MoveCatalog>

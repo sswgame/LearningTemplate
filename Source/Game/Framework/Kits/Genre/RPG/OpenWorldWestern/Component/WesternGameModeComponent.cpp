@@ -534,21 +534,11 @@ namespace sw
             pHorse = findNearestHorse();
         if ( pHorse == nullptr )
             return;
-        switch ( pHorse->care( _horseFood.key() ) )
-        {
-            case WesternHorseCare::None:
-                SW_LOG_INFO_ID( "WesternGameMode.HorseCareNothing", "[Western] 말 '%#' 에게 지금 해 줄 것이 없다", pHorse->getOwner().getName().c_str() );
-                break;
-            case WesternHorseCare::Calm:
-                SW_LOG_INFO_ID( "WesternGameMode.HorseCalmed", "[Western] 말 '%#' 을 달랬다", pHorse->getOwner().getName().c_str() );
-                break;
-            case WesternHorseCare::Brush:
-                SW_LOG_INFO_ID( "WesternGameMode.HorseBrushed", "[Western] 말 '%#' 을 솔질했다", pHorse->getOwner().getName().c_str() );
-                break;
-            case WesternHorseCare::Feed:
-                SW_LOG_INFO_ID( "WesternGameMode.HorseFed", "[Western] 말 '%#' 에게 먹이를 주었다", pHorse->getOwner().getName().c_str() );
-                break;
-        }
+        const hashed_string done = pHorse->care( _horseFood.key() );
+        if ( done.empty() )
+            SW_LOG_INFO_ID( "WesternGameMode.HorseCareNothing", "[Western] 말 '%#' 에게 지금 해 줄 것이 없다", pHorse->getOwner().getName().c_str() );
+        else
+            SW_LOG_INFO_ID( "WesternGameMode.HorseCared", "[Western] 말 '%#' 돌봄: %#", pHorse->getOwner().getName().c_str(), done.c_str() );
     }
 
     void WesternGameModeComponent::breedHorse()

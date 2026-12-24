@@ -143,8 +143,9 @@ namespace sw
         HeatActivated,
         Knockout,
         TimeOut,
-        RoundEnd, ///< `_value` 는 이긴 쪽(`FightingMatch::kDraw` 면 무승부)
-        MatchEnd, ///< `_value` 는 이긴 쪽
+        RoundEnd,       ///< `_value` 는 이긴 쪽(`FightingMatch::kDraw` 면 무승부)
+        MatchEnd,       ///< `_value` 는 이긴 쪽
+        WeaponSwitched, ///< `_value` 는 새 장비 인덱스, `_moveID` 는 장비 콤보 id
         Count
     };
 
@@ -218,6 +219,10 @@ namespace sw
         int32 _airHits{ 0 }; ///< 떠서 맞은 횟수(띄우기 포함, 피해 감쇠에 쓴다)
         PROPERTY( Min = 0 )
         int32 _heatFrames{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _weaponIndex{ 0 }; ///< 지금 든 장비(`_pDef->_listWeapon` 인덱스). 장비가 없는 캐릭터는 0
+        PROPERTY( Min = 0 )
+        int32 _switchCooldownFrames{ 0 }; ///< 다시 장비를 바꿀 수 있을 때까지 남은 프레임
         PROPERTY( Min = -1, Max = 1 )
         int32 _sidestepSign{ 0 }; ///< +1은 안쪽, −1은 바깥쪽
         PROPERTY( Min = -1, Max = 1 )

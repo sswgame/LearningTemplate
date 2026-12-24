@@ -14,6 +14,39 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct AdventureVitalsInternal
+        {
+            static const hashed_string& getMagicID()
+            {
+                static const hashed_string kID{ "magic" };
+                return kID;
+            }
+
+            static const hashed_string& getStaminaID()
+            {
+                static const hashed_string kID{ "stamina" };
+                return kID;
+            }
+
+            /** @brief 설정 값으로 마력 · 지구력 표를 만듭니다. 마력은 저절로 차지 않는다(항아리나 물약으로 채운다). 시간 단위는 초입니다. */
+            static bool buildNeedCatalog( const AdventureVitalsRules& settings, NeedCatalog& outCatalog )
+            {
+                NeedDef magic{};
+                magic._id  = getMagicID();
+                magic._max = settings._magicMax;
+                NeedDef stamina{};
+                stamina._id                 = getStaminaID();
+                stamina._max                = settings._staminaMax;
+                stamina._rate               = settings._staminaRegenRate;
+                stamina._recoveryDelayUnits = settings._staminaRegenDelay.toSecondsFloat32();
+                stamina._exhaustRecover     = settings._staminaRecoverLevel;
+                return outCatalog.addNeed( magic ) && outCatalog.addNeed( stamina );
+            }
+        };
+    } // namespace
+
     AdventureVitals::AdventureVitals()
         : _settings{}
     {
@@ -30,22 +63,11 @@ namespace sw
         // 따로 만들어 모두 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
         HealthRules healthSettings;
         healthSettings._maxHealth = static_cast<float32>( settings._startHeartCount * kQuartersPerHeart );
-        RegenGaugeRules magicSettings;
-        magicSettings._max       = settings._magicMax;
-        magicSettings._regenRate = 0.0f; // 마법은 저절로 차지 않는다(항아리나 물약으로 채운다)
-        RegenGaugeRules staminaSettings;
-        staminaSettings._max              = settings._staminaMax;
-        staminaSettings._regenRate        = settings._staminaRegenRate;
-        staminaSettings._regenDelay       = settings._staminaRegenDelay;
-        staminaSettings._exhaustThreshold = settings._staminaRecoverLevel;
         HealthStateMachine health;
-        RegenGauge         magic;
-        RegenGauge         stamina;
-        const bool         bHealthAccepted  = health.initialize( healthSettings );
-        const bool         bMagicAccepted   = magic.initialize( magicSettings );
-        const bool         bStaminaAccepted = stamina.initialize( staminaSettings );
-        const bool         bAllAccepted     = bHealthAccepted && bMagicAccepted && bStaminaAccepted;
-        if ( bAllAccepted == false )
+        NeedCatalog        needCatalog;
+        const bool         bHealthAccepted = health.initialize( healthSettings );
+        const bool         bNeedsAccepted  = AdventureVitalsInternal::buildNeedCatalog( settings, needCatalog );
+        if ( bHealthAccepted == false || bNeedsAccepted == false )
             return false;
 
         _settings        = settings;
@@ -53,8 +75,8 @@ namespace sw
         _heartPieceCount = 0;
         _bMagicUpgraded  = SW_FALSE;
         _health          = health;
-        _magic           = magic;
-        _stamina         = stamina;
+        _needCatalog     = needCatalog;
+        _needs.reset( _needCatalog );
         return true;
     }
 
@@ -105,7 +127,7 @@ namespace sw
         if ( _bMagicUpgraded == SW_TRUE )
             return false;
         _bMagicUpgraded = SW_TRUE;
-        _magic.setMaxBonus( _settings._magicUpgrade );
+        _needs.setMaxBonus( _needCatalog, AdventureVitalsInternal::getMagicID(), _settings._magicUpgrade );
         return true;
     }
 
@@ -117,7 +139,7 @@ namespace sw
         {
             case AdventureStaminaAction::Idle:
             {
-                _stamina.update( frameTime );
+                _needs.advance( _needCatalog, deltaTime, NeedEnvironment{} );
                 return AdventureStaminaResult::Continue;
             }
             case AdventureStaminaAction::Climb:
@@ -141,7 +163,11 @@ namespace sw
                 break;
             }
         }
-        if ( _stamina.drain( rate, deltaTime ) )
+        const hashed_string& staminaID = AdventureVitalsInternal::getStaminaID();
+        // 탈진한 동안은 깎지 않는다(회복 지연도 다시 세지 않는다).
+        if ( _needs.isExhausted( staminaID ) == false )
+            (void)_needs.change( _needCatalog, staminaID, -MathUtil::max( 0.0f, rate ) * MathUtil::max( 0.0f, deltaTime ) );
+        if ( _needs.isExhausted( staminaID ) == false )
             return AdventureStaminaResult::Continue;
         switch ( action )
         {
@@ -153,7 +179,7 @@ namespace sw
             case AdventureStaminaAction::Swim:
             {
                 (void)applyDamage( _settings._drownDamage ); // 죽었는지는 체력이 판단한다. 여기서는 빠졌다는 결과만 알린다
-                _stamina.refill();                           // 물가로 돌아가면 다시 헤엄칠 수 있다
+                _needs.refill( _needCatalog, staminaID );    // 물가로 돌아가면 다시 헤엄칠 수 있다
                 return AdventureStaminaResult::Drown;
             }
             default:
@@ -165,10 +191,13 @@ namespace sw
 
     bool AdventureVitals::addStaminaVessel()
     {
-        const float32 bonus = _stamina.getMaxBonus();
-        if ( bonus + _settings._staminaVessel > _settings._staminaVesselMax + MathUtil::kLooseEpsilon )
+        const hashed_string& staminaID = AdventureVitalsInternal::getStaminaID();
+        const NeedValue*     pStamina  = _needs.find( staminaID );
+        SW_ASSERT( pStamina != nullptr );
+        const float32 bonus = pStamina->_maxBonus + _settings._staminaVessel;
+        if ( bonus > _settings._staminaVesselMax + MathUtil::kLooseEpsilon )
             return false;
-        _stamina.setMaxBonus( bonus + _settings._staminaVessel );
+        _needs.setMaxBonus( _needCatalog, staminaID, bonus );
         return true;
     }
 
@@ -179,11 +208,17 @@ namespace sw
 
     void AdventureVitals::validateRead( ValidationContext& context ) const
     {
-        // 값은 하트 수와 그릇이 정한 최대를 넘지 못하고, 두 배 마법을 받지 않았으면 마법 보너스가 없다(게이지는 보너스 상한을 보지 않는다).
+        // 값은 하트 수와 그릇이 정한 최대를 넘지 못하고, 두 배 마법을 받지 않았으면 마법 보너스가 없다(수치 묶음은 보너스 상한을 보지 않는다).
         const bool bWithinSettings = _heartCount <= _settings._maxHeartCount && _heartPieceCount < _settings._piecesPerHeart;
-        const bool bWithinMax      = _health.getHealth() <= static_cast<float32>( getMaxHealthQuarters() ) && _magic.getValue() <= _magic.getMax() && _stamina.getValue() <= _stamina.getMax();
-        const bool bBonusValid     = 0.0f <= _magic.getMaxBonus() && 0.0f <= _stamina.getMaxBonus() && _stamina.getMaxBonus() <= _settings._staminaVesselMax + MathUtil::kLooseEpsilon &&
-                                 ( _bMagicUpgraded == SW_TRUE || _magic.getMaxBonus() <= 0.0f );
+        const bool bWithinMax      = _health.getHealth() <= static_cast<float32>( getMaxHealthQuarters() ) && _needs.isMatching( _needCatalog );
+        bool       bBonusValid     = false;
+        if ( bWithinMax )
+        {
+            const float32 magicBonus   = _needs.find( AdventureVitalsInternal::getMagicID() )->_maxBonus;
+            const float32 staminaBonus = _needs.find( AdventureVitalsInternal::getStaminaID() )->_maxBonus;
+            const bool    bMagicValid  = 0.0f <= magicBonus && magicBonus <= ( _bMagicUpgraded == SW_TRUE ? _settings._magicUpgrade : 0.0f );
+            bBonusValid                = bMagicValid && 0.0f <= staminaBonus && staminaBonus <= _settings._staminaVesselMax + MathUtil::kLooseEpsilon;
+        }
         const bool bVitalsValid = bWithinSettings && bWithinMax && bBonusValid;
         if ( bVitalsValid == false )
             context.addError( "adventure vitals are outside their settings" );

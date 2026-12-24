@@ -111,11 +111,6 @@ namespace sw
         return WesternCatalogInternal::findHighestAtOrBelow( _listBondLevel, level );
     }
 
-    float32 WesternSurvivalDef::clampCore( float32 value )
-    {
-        return MathUtil::clamp( value, 0.0f, WesternSurvival::kCoreMax );
-    }
-
     float32 WesternSurvivalDef::computeRegenScale( float32 core ) const
     {
         return MathUtil::lerp( _minRegenScale, 1.0f, MathUtil::saturate( core / WesternSurvival::kCoreMax ) );

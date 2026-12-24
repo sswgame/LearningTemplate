@@ -52,6 +52,8 @@ namespace sw
         const bool bRange = def._max > 0.0f && 0.0f <= def._startRatio && def._startRatio <= 1.0f && def._recoveryDelayUnits >= 0.0f && def._bufferMax >= 0.0f;
         if ( bRange == false )
             return "max must be above 0, startRatio 0..1, recoveryDelayUnits and bufferMax not negative";
+        if ( ( 0.0f <= def._exhaustRecover && def._exhaustRecover <= def._max ) == false )
+            return "exhaustRecover must be 0..max";
         for ( const NeedStageDef& stage : def._listStage )
         {
             if ( stage._from > stage._to )

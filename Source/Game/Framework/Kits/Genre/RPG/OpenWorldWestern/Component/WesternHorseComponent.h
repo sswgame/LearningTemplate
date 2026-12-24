@@ -70,8 +70,11 @@ namespace sw
         optional<float32> findFear() const { return _horse.transform( &WesternHorse::getFear ); }
         FUNCTION( Watch = "Western.HorseBond", Tooltip = "Bond experience of the western horse on target" )
         optional<float32> findBondExperience() const { return _horse.transform( &WesternHorse::getBondExperience ); }
-        /** @brief 곁에서 돌봅니다(`WesternHorse::care` — 달래기 · 솔질 · 먹이). 말을 열지 않았으면 None 입니다. 디렉터의 돌봄 버튼이 부른다. */
-        WesternHorseCare care( const hashed_string& foodID ) { return _horse.has_value() ? _horse->care( foodID ) : WesternHorseCare::None; }
+        /**
+         * @brief 곁에서 돌봅니다. 같은 오브젝트 `RaisingComponent` 의 활동을 적힌 차례로 훑어, 말에게 지금 되는 첫 활동 하나를 합니다. 디렉터의 돌봄 버튼이 부른다.
+         * @return 한 활동 id. 할 것이 없거나 말을 열지 않았으면 빈 id 입니다.
+         */
+        hashed_string care( const hashed_string& foodID );
         FUNCTION( Watch = "Western.HorseGeneration", Tooltip = "Generation grade of the western horse on target" )
         optional<int32> findGeneration() const { return _horse.transform( &WesternHorse::getGeneration ); }
         FUNCTION( Watch = "Western.HorseBreedCount", Tooltip = "Times the western horse on target was used as a breeding partner" )

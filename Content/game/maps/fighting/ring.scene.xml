@@ -68,6 +68,7 @@
 							<entry key="TimeOut">FightingRoundEnd</entry>
 							<entry key="RoundEnd"></entry>
 							<entry key="MatchEnd"></entry>
+								<entry key="WeaponSwitched">FightingSpecial</entry>
 						</_arrEventSound>
 						<_rules _roundFrames="1200" _roundsToWin="2" _roundOverFrames="90" _stageHalfSize="4" _startDistance="2.4" />
 					</RollbackFightingGameModeComponent>

@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  아레나 미니게임의 자동 전투 · 자동 사냥(플레이어 유닛)의 판단 — 체력이 절반 아래면 회복, 가까운 적이 없으면 줍기, 적 셋 이상에 둘러싸이면 반대쪽으로 4 m 물러나며 대시,
-  대시 중이면 걸어 둔 목적지를 그대로 두고, 2 m 밖이면 다가가며 화염구, 안이면 멈춰 근접 공격한다.
-  감각은 ArenaAutoBattleAIComponent(SelfPosition · TargetPosition · TargetDistance · HealthRatio · NearbyEnemyCount · Dashing).
+  아레나 미니게임의 자동 전투 · 자동 사냥(플레이어 유닛)의 이동 판단 — 가까운 적이 없으면 줍기, 적 셋 이상에 둘러싸이면 반대쪽으로 4 m 물러나며 대시,
+  대시 중이면 걸어 둔 목적지를 그대로 두고, 2 m 밖이면 다가가고 안이면 멈춘다. 스킬(회복 · 화염구 · 근접)은 플레이어 폰의 매크로 autobattle(Priority)이 낸다.
+  감각은 ArenaAutoBattleAIComponent(SelfPosition · TargetPosition · TargetDistance · NearbyEnemyCount · Dashing).
   둘러싸임은 같은 틱에 물러나는 쪽으로 걸어 유닛이 그쪽을 바라본 뒤 대시가 그 쪽으로 미끄러진다.
 -->
 <BehaviorTree>
 	<Selector id="root" name="AutoBattle">
 		<Sequence id="battle" name="Battle">
 			<Condition test="hasBlackboard(SelfPosition)"/>
-			<ForceSuccess>
-				<Sequence id="heal" name="Heal">
-					<Condition test="blackboard(HealthRatio) &lt; 0.5"/>
-					<Action name="Heal" task="ai.press" button="Arena.Heal"/>
-				</Sequence>
-			</ForceSuccess>
 			<Selector id="engage" name="Engage">
 				<!-- 자동 사냥의 줍기: 적이 없거나 4 m 밖일 때만 줍는 것 쪽으로 간다 -->
 				<Sequence id="loot" name="Loot">
@@ -38,12 +32,8 @@
 				<Sequence id="ranged" name="Ranged">
 					<Condition test="blackboard(TargetDistance) > 2"/>
 					<Action task="ai.moveTo" key="TargetPosition"/>
-					<Action name="Fireball" task="ai.press" button="Arena.Fireball"/>
 				</Sequence>
-				<Sequence id="melee" name="Melee">
-					<Action task="ai.stop"/>
-					<Action name="Melee" task="ai.press" button="Arena.Melee"/>
-				</Sequence>
+				<Action id="melee" name="Melee" task="ai.stop"/>
 			</Selector>
 		</Sequence>
 		<Action id="outOfBattle" name="OutOfBattle" task="ai.stop"/>

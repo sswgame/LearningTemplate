@@ -14,6 +14,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/BondRules.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -32,15 +34,6 @@ namespace sw
         Calm = 0, ///< 버텼다
         Rearing,  ///< 뒷발로 섰다(잠깐 움직일 수 없다)
         Bucked    ///< 탄 사람을 떨어뜨렸다
-    };
-
-    /** @brief 곁에서 돌본 결과입니다(`WesternHorse::care`). */
-    enum class WesternHorseCare : uint8
-    {
-        None = 0, ///< 해 줄 것이 없었다(겁이 없고, 손질 대기 중이고, 먹이가 필요 없다)
-        Calm,     ///< 겁을 달랬다
-        Brush,    ///< 솔질했다
-        Feed      ///< 먹였다
     };
 
     /** @brief 말에 생긴 일입니다. */
@@ -103,11 +96,19 @@ namespace sw
         int32              getGeneration() const { return _generation; }
         int32              getBreedCount() const { return _breedCount; }
         /**
-         * @brief 곁에서 돌봅니다. 겁먹었으면 달래고, 아니면 (타지 않았고) 손질 대기가 지났을 때 솔질하고, 아니면 @p foodID 한 몫이 낭비 없이 들어갈 만큼 코어 · 게이지가 비었을 때 먹입니다.
-         *        셋 다 아니면 None 입니다(계속 눌러 유대 경험치를 모을 수 없다). 먹이 id 가 모르는 먹이면 먹이지 않습니다.
+         * @brief 곁에서 하는 돌봄 활동 id 입니다. 어느 것을 어떤 차례로 할지는 말 오브젝트의 `RaisingComponent` 활동 목록이 정하고, 말은 지금 되는지와 효과만 압니다.
          */
-        WesternHorseCare care( const hashed_string& foodID );
-        void             addBondXP( float32 amount );
+        static constexpr const utf8* kCalmActivity  = "calm";
+        static constexpr const utf8* kBrushActivity = "brush";
+        static constexpr const utf8* kFeedActivity  = "feed";
+        /**
+         * @brief @p activityID 돌봄이 지금 할 일이 있으면 true 입니다. 달래기는 겁먹었을 때, 솔질은 타지 않았고 손질 대기가 지났을 때, 먹이는 @p foodID 한 몫이 낭비 없이 들어갈 만큼 코어 · 게이지가
+         *        비었을 때입니다(계속 눌러 유대 경험치를 모을 수 없다). 모르는 활동은 false 입니다.
+         */
+        [[nodiscard]] bool canCare( const hashed_string& activityID, const hashed_string& foodID ) const;
+        /** @brief `canCare` 가 참이면 그 돌봄을 하고 true 입니다. */
+        [[nodiscard]] bool applyCare( const hashed_string& activityID, const hashed_string& foodID );
+        void               addBondXP( float32 amount );
         /**
          * @brief 총상을 입습니다(쏘는 추적의 총알). 탄 사람이 있는데 체력 게이지가 바닥나면 말이 쓰러지며 그 사람을 떨어뜨리고(`Bucked`, 이벤트 `ThrewRider`) 아니면 `Calm` 입니다.
          * @details 겁(`frighten`)과 달리 난수를 쓰지 않는다 — 총에 맞은 말은 확률이 아니라 체력으로 쓰러진다.
@@ -117,9 +118,12 @@ namespace sw
         /** @brief 지금 유대 단계를 반환합니다(카탈로그의 `level`). */
         int32 getBondLevel() const;
         /** @brief 모은 유대 경험치를 반환합니다(정수 경험치에 아직 1이 안 된 소수를 더한 값). */
-        float32           getBondExperience() const { return static_cast<float32>( _bond._value ) + _bondXPCarry; }
-        bool              hasAbility( const hashed_string& abilityID ) const;
-        float32           getFear() const { return _fear; }
+        float32 getBondExperience() const { return static_cast<float32>( _bond._value ) + _bondXPCarry; }
+        bool    hasAbility( const hashed_string& abilityID ) const;
+        float32 getFear() const { return _fear; }
+        /** @brief 체력 · 스태미나 코어(0..`kCoreMax`)입니다. 게이지 회복 배율을 정하고 게임 시간으로 줍니다. */
+        float32           getHealthCore() const;
+        float32           getStaminaCore() const;
         const RegenGauge& getStamina() const { return _stamina; }
         void              pollEvents( vector<WesternHorseEvent>& outListEvent );
         /**
@@ -129,7 +133,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        WesternHorse( const WesternCatalog& catalog, const ItemCatalog& items, const WesternHorseDef& def, const RegenGauge& health, const RegenGauge& stamina, uint32 seed );
+        WesternHorse( const WesternCatalog& catalog, const ItemCatalog& items, const WesternHorseDef& def, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, uint32 seed );
 
         void    applyBondLevel( int32 level );
         float32 computeFearResist() const;
@@ -148,11 +152,10 @@ namespace sw
         const WesternCatalog* _pCatalog;
         const ItemCatalog*    _pItemCatalog; ///< 먹이 조각
         PROPERTY( Transient )
-        const WesternHorseDef* _pDef; ///< 개발 구성의 칸은 테스트가 읽는다
-        PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
-        float32 _healthCore{ kCoreMax };
-        PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
-        float32 _staminaCore{ kCoreMax };
+        const WesternHorseDef* _pDef;      ///< 개발 구성의 칸은 테스트가 읽는다
+        NeedCatalog            _coreNeeds; ///< 코어 둘의 수치 표(품종의 감소 속도로 만든다)
+        PROPERTY( RuntimeState )
+        NeedSet _needs{}; ///< 코어 값
         PROPERTY( RuntimeState )
         BondValue _bond{}; ///< 값은 누적 유대 경험치다. 레벨은 `WesternCatalog::getBondCurve` 의 역이고 레벨 L 은 카탈로그 단계의 L − 1 번째다
         PROPERTY( RuntimeState, Min = 0 )

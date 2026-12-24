@@ -149,27 +149,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 근접 콤보 하나입니다. 기반 `MoveCatalog` 기술 id 를 순서대로 연결한 것이며, 다음 기술로 가려면 그 기술의 캔슬 창이 열려 있어야 합니다. */
-    REFLECT()
-    struct ActionComboDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Name = "moves" )
-        vector<hashed_string> _listMove{}; ///< 속성 `moves`(하나 이상)
-        PROPERTY( Name = "buffer", Min = 0 )
-        int32 _attackBufferFrames{ 8 }; ///< 공격 버튼을 이 프레임 수만큼 기억한다(콤보를 미리 누를 수 있다)
-        PROPERTY( Name = "switchMove" )
-        hashed_string _switchMove{}; ///< 기술 중 이 콤보로 전환할 때 내는 진입 공격. 비면 쉬는 중에만 전환한다
-        PROPERTY( Name = "switchCooldown", Min = 0 )
-        int32 _switchCooldownFrames{ 0 }; ///< 이 콤보로 전환한 뒤 다시 전환하지 못하는 프레임 수
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 적 패턴의 상태 하나입니다. 이어지는 상태 이름은 같은 패턴 안에 있어야 합니다. */
     REFLECT()
     struct ActionPatternStateDef
@@ -396,7 +375,6 @@ namespace sw
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<ActionPlatformer><Grading time="1" hits="1" collect="1"><Grade id="S" min="90"/></Grading><Body glideFallSpeed="2" .../>
      *        <Defense reflectRadius="1.5" reflectSpeed="1.5" reflectDamage="2" reflectTime="0.133"><Cue kind="Parried" hitstop="0.1"/></Defense>
      *        <Stage id="1-1" name="Rooftops" parTime="90" lives="3" hitTolerance="5" checkpoints="cp1,cp2" secrets="gem1,gem2"><Respawn><Policy kind="LastCheckpoint"/></Respawn></Stage>
-     *        <Combo id="sword" moves="slash1,slash2,slash3"/>
      *        <Pattern id="gunner" start="patrol"><State id="patrol" frames="90" next="aim" onNear="aim" near="5" moveX="1"/>
      *        <State id="aim" frames="20" next="shoot"/><State id="shoot" frames="1" next="patrol" fire="true" fireSpeed="9"/></Pattern></ActionPlatformer>`
      * @details `<Grading>` 과 등급 하나 이상, 몸의 움직임 규칙 `<Motor runSpeed="7" .../>`(모든 칸 필수, 감사 K-4)는 반드시 적는다(없으면 읽기 실패다). 스키마를 어긴 원소는 넣지 않고 오류로 남긴다.
@@ -420,7 +398,6 @@ namespace sw
         ActionPlatformerCatalog();
 
         const ActionStageDef*    findStage( const hashed_string& id ) const { return _stageCatalog.find( id ); }
-        const ActionComboDef*    findCombo( const hashed_string& id ) const { return _comboCatalog.find( id ); }
         const ActionPatternDef*  findPattern( const hashed_string& id ) const { return _patternCatalog.find( id ); }
         const ActionCutsceneDef* findCutscene( const hashed_string& id ) const { return _cutsceneCatalog.find( id ); }
         const ActionSpellDef*    findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
@@ -440,7 +417,6 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadGrading( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadStage( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadCombo( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadPattern( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadDefense( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadHook( const XMLNode& node, ValidationContext& context );
@@ -448,14 +424,13 @@ namespace sw
         [[nodiscard]] bool           loadSpell( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadCutscene( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRogue( const XMLNode& node, ValidationContext& context );
-        /** @brief `<Rogue>` 가 적은 콤보 · 주문 · 방 종류가 모두 있는지 봅니다(파일 순서와 상관없이 다 읽은 뒤에). */
+        /** @brief `<Rogue>` 가 적은 주문 · 방 종류가 모두 있는지 봅니다(파일 순서와 상관없이 다 읽은 뒤에). 콤보는 기술 카탈로그의 것이라 판을 여는 컴포넌트가 봅니다. */
         [[nodiscard]] bool validateRogues( ValidationContext& context ) const;
         /** @brief `<Motor>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
         [[nodiscard]] bool loadMotor( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<ActionStageDef>    _stageCatalog;
-        GameCatalog<ActionComboDef>    _comboCatalog;
         GameCatalog<ActionPatternDef>  _patternCatalog;
         GameCatalog<ActionRoomDef>     _roomCatalog;
         GameCatalog<ActionSpellDef>    _spellCatalog;

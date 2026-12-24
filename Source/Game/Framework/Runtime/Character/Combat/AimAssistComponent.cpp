@@ -46,7 +46,8 @@ namespace sw
         const LockOnCandidate* pTarget = VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, _selector.getTarget() );
         if ( pTarget == nullptr )
             return float2{ 0.0f, 0.0f };
-        const float3  toTarget   = pTarget->_position - frame._eye;
+        const float3 toTarget    = pTarget->_position - frame._eye;
+        _targetDistance          = float3::getDistance( frame._eye, pTarget->_position );
         const float32 deltaYaw   = MathUtil::wrapAngle( OrientationUtil::computeYaw( toTarget ) - frame._yaw );
         const float32 deltaPitch = OrientationUtil::computePitch( toTarget ) - frame._pitch;
         _aimError                = MathUtil::sqrt( deltaYaw * deltaYaw + deltaPitch * deltaPitch );
