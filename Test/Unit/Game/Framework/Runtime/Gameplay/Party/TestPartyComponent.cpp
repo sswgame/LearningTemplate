@@ -6,6 +6,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
@@ -14,6 +16,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+#include <limits>
 
 SW_TEST_FILE_BEGIN( TestPartyComponent )
 
@@ -43,7 +47,7 @@ namespace
             vector<PartyMemberDef> listDefinition{ makeDef( "a", PartyMemberKind::Companion ), makeDef( "b", PartyMemberKind::Companion ),
                                                          makeDef( "pet", PartyMemberKind::Pet ), makeDef( "guild", PartyMemberKind::Companion, "reputation(town) >= 1" ),
                                                          makeDef( "scholar", PartyMemberKind::Companion, "questDone(intro)" ),
-                                                         makeDef( "rival", PartyMemberKind::Companion, "", "reputation(town) >= 5" ) };
+                                                         makeDef( "rival", PartyMemberKind::Companion, "", "reputation(town) >= 5" ), makeDef( "pet2", PartyMemberKind::Pet ) };
             test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, kDefinitionField ) = std::move( listDefinition ); // 정의에는 operator== 가 없어 setValue 대신 자리를 바꾼다
             test::ReflectedFieldRead::write( *pParty, kMaxActiveField, int32{ 1 } );
             manager.beginPlay();
@@ -108,6 +112,59 @@ SW_TEST_CASE( PartyComponentTest, SendToPostsUntilTheNextCycle )
 
     pParty->cycleOrder();
     SW_EXPECT_FALSE( pParty->findMember( hashed_string( "a" ) )->_bPosted );
+}
+
+/** @brief [PartyComponentTest] 펫 소환 칸(기본 하나)이 차면 새 펫은 대기로 들고, 소환하면 먼저 나온 펫이 돌아간다 */
+SW_TEST_CASE( PartyComponentTest, SummoningAnotherPetSwapsIt )
+{
+    GameObjectManager manager;
+    PartyComponent*   pParty = Util::spawnParty( manager );
+    SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "pet" ) ) == PartyResult::Joined );
+    SW_EXPECT_TRUE( pParty->recruit( hashed_string( "pet2" ) ) == PartyResult::Reserved );
+    SW_EXPECT_TRUE( pParty->setMemberActive( hashed_string( "pet2" ), true ) );
+    SW_EXPECT_FALSE( pParty->isMemberActive( hashed_string( "pet" ) ) );
+    SW_EXPECT_TRUE( pParty->isMemberActive( hashed_string( "pet2" ) ) );
+}
+
+/** @brief [PartyComponentTest] 요청은 모르는 일원 · 종류 · 유한하지 않은 좌표를 거절하고, 일원을 지정하면 그 일원의 명령만 바꾼다 */
+SW_TEST_CASE( PartyComponentTest, CommandsValidateAndTargetOneMember )
+{
+    GameObjectManager manager;
+    PartyComponent*   pParty = Util::spawnParty( manager );
+    SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
+    SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "pet" ) ) == PartyResult::Joined );
+
+    SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandKind::Dismiss, false, hashed_string( "nobody" ), float3{} } ) );
+    SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandKind::Count, false, hashed_string( "a" ), float3{} } ) );
+    SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandKind::SendTo, false, hashed_string{}, float3{ PartyComponent::kMaxPointCoordinate * 2.0f, 0.0f, 0.0f } } ) );
+    SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandKind::SendTo, false, hashed_string{}, float3{ std::numeric_limits<float32>::infinity(), 0.0f, 0.0f } } ) );
+    SW_EXPECT_TRUE( pParty->submit( PartyCommand{ PartyCommandKind::CycleOrder, false, hashed_string( "a" ), float3{} } ) );
+    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Attack ) );
+    SW_EXPECT_TRUE( pParty->findOrder( hashed_string( "pet" ) ) == optional<PartyOrder>( PartyOrder::Follow ) );
+}
+
+/** @brief [PartyComponentTest] 걷은 몸의 성장을 받아 두었다가 새 몸에 입힌다 */
+SW_TEST_CASE( PartyComponentTest, BodyGrowthSurvivesRespawn )
+{
+    GameObjectManager manager;
+    PartyComponent*   pParty = Util::spawnParty( manager );
+    SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "a" ) ) == PartyResult::Joined );
+    ExperienceCurveParams curve;
+    curve._linear   = 10.0f;
+    curve._maxLevel = 10;
+
+    GameObject*               pFirst  = manager.createGameObject( hashed_string( "First" ) );
+    CharacterGrowthComponent* pGrowth = pFirst->addComponent<CharacterGrowthComponent>();
+    pGrowth->setRules( curve, 1, 1, hashed_string{}, {} );
+    SW_REQUIRE_TRUE( pGrowth->addExperience( 40 ) > 0 );
+    const int32 level = pGrowth->getLevel();
+    pParty->storeBody( hashed_string( "a" ), *pFirst );
+
+    GameObject*               pSecond   = manager.createGameObject( hashed_string( "Second" ) );
+    CharacterGrowthComponent* pRestored = pSecond->addComponent<CharacterGrowthComponent>();
+    pRestored->setRules( curve, 1, 1, hashed_string{}, {} );
+    pParty->restoreBody( hashed_string( "a" ), *pSecond );
+    SW_EXPECT_EQUAL( level, pRestored->getLevel() );
 }
 
 /** @brief [PartyComponentTest] 평판 · 퀘스트 조건은 거짓일 때 거절하고 참이 되면 받으며, 이탈 조건이 참인 일원은 나간다 */

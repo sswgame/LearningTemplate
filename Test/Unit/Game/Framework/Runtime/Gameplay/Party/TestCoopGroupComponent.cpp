@@ -1,0 +1,427 @@
+// CoopGroupComponentTest — 협동 파티 자리 · 요청 권한 · 전리품 · 진행 나눔 · 대신 조종 · 연계 판정 · 편성 메시지(nogpu, 에셋 없음).
+#include "pch.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
+#include "Core/Serialization/BitWriter.h"
+#include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+
+#include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/LinkAttackTracker.h"
+#include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Party/PartyNetSessionComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+
+SW_TEST_FILE_BEGIN( TestCoopGroupComponent )
+
+using namespace sw;
+
+namespace
+{
+    struct CoopTestUtil
+    {
+        struct Seats
+        {
+            CoopGroupComponent* _pGroup{ nullptr };
+            GameObject*         _arrPlayer[2]{};
+            GameObject*         _arrStandIn[2]{};
+            PawnComponent*      _arrPawn[2]{};
+        };
+
+        /** @brief 플레이어 조종자가 폰을 쥔 자리 둘입니다. 편성에는 동료 "a" 의 정의가 있습니다. */
+        static Seats spawn( GameObjectManager& manager )
+        {
+            Seats seats;
+            seats._pGroup = manager.createGameObject( hashed_string( "Group" ) )->addComponent<CoopGroupComponent>();
+            vector<CoopSeatDef> listSeat( 2 );
+            for ( uint32 index = 0; index < 2; ++index )
+            {
+                seats._arrPlayer[index]  = manager.createGameObject( hashed_string( index == 0 ? "Player0" : "Player1" ) );
+                seats._arrStandIn[index] = manager.createGameObject( hashed_string( index == 0 ? "StandIn0" : "StandIn1" ) );
+                GameObject* const pBody  = manager.createGameObject( hashed_string( index == 0 ? "Body0" : "Body1" ) );
+                pBody->addComponent<SceneComponent>(); // 표식 요청이 폰 자리에서 거리를 잰다
+                seats._arrPawn[index] = pBody->addComponent<PawnComponent>();
+                PartyMemberDef def;
+                def._id                      = hashed_string( "a" );
+                PartyComponent* const pParty = seats._arrPlayer[index]->addComponent<PartyComponent>();
+                test::ReflectedFieldRead::edit<vector<PartyMemberDef>>( *pParty, "_listDefinition" ).push_back( def );
+                seats._arrPlayer[index]->addComponent<PlayerControllerComponent>();
+                seats._arrStandIn[index]->addComponent<PlayerControllerComponent>();
+                listSeat[index]._player       = seats._arrPlayer[index]->getHandle();
+                listSeat[index]._aiController = seats._arrStandIn[index]->getHandle();
+            }
+            test::ReflectedFieldRead::edit<vector<CoopSeatDef>>( *seats._pGroup, "_listSeatDef" ) = std::move( listSeat );
+            manager.beginPlay();
+            for ( uint32 index = 0; index < 2; ++index )
+            {
+                seats._arrPlayer[index]->getComponent<PlayerControllerComponent>()->possess( *seats._arrPawn[index] );
+            }
+            return seats;
+        }
+    };
+    using Util = CoopTestUtil;
+
+    /** @brief 서버 월드 하나와 클라이언트 월드 하나를 가짜 상대로 잇습니다. 클라이언트는 서버의 연결 `_clientID` 입니다. */
+    struct CoopNetRig
+    {
+        static constexpr uint8 kGeneration = 1;
+
+        GameObjectManager       _serverManager{};
+        GameObjectManager       _clientManager{};
+        Util::Seats             _serverSeats;
+        Util::Seats             _clientSeats;
+        SceneNetLinkTestBinding _clientLink;
+        test::FakeNetPeers      _serverPeers{ NetPeerRole::Server };
+        test::FakeNetPeers      _clientPeers{ NetPeerRole::Client };
+        PartyReplicationServer  _server{};
+        PartyReplicationClient  _client{};
+        int32                   _clientID{ 0 };
+
+        CoopNetRig()
+            : _serverSeats{ Util::spawn( _serverManager ) }
+            , _clientSeats{ Util::spawn( _clientManager ) }
+            , _clientLink{ _clientManager, NetPeerRole::Client }
+        {
+            _serverPeers.setWorldGeneration( kGeneration );
+            _clientPeers.setWorldGeneration( kGeneration );
+            _clientPeers.connect( 0 );
+            _server.initialize( &_serverPeers );
+            _client.initialize( &_clientPeers );
+        }
+
+        void enter( int32 connectionID, uint64 principal )
+        {
+            _serverPeers.connectInWorld( connectionID, principal );
+            _server.onPeerEnteredWorld( connectionID );
+        }
+
+        /** @brief 서버가 한 번 돌고 클라이언트 몫의 상태를 넘깁니다. 서버가 보낸 연결 번호들을 돌려줍니다. */
+        vector<int32> updateServer()
+        {
+            _server.update( *_serverSeats._pGroup );
+            vector<int32> listTarget;
+            for ( const test::FakeNetPeers::Sent& sent : _serverPeers.takeSent() )
+            {
+                listTarget.push_back( sent._connectionID );
+                if ( sent._connectionID == _clientID )
+                    SW_EXPECT_TRUE( _client.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+            }
+            _client.update( *_clientSeats._pGroup );
+            return listTarget;
+        }
+
+        /** @brief 클라이언트가 보낸 요청을 연결 @p connectionID 의 것으로 서버에 넘깁니다. */
+        void deliverCommands( int32 connectionID )
+        {
+            for ( const test::FakeNetPeers::Sent& sent : _clientPeers.takeSent() )
+            {
+                (void)_server.handleMessage( connectionID, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelKind::ReliableOrdered );
+            }
+        }
+
+        void submitRecruit( const utf8* pMemberName )
+        {
+            PartyCommand command;
+            command._kind     = PartyCommandKind::Recruit;
+            command._memberID = hashed_string( pMemberName );
+            SW_EXPECT_TRUE( _clientSeats._pGroup->findParty( 0 )->submit( command ) );
+            _client.update( *_clientSeats._pGroup );
+        }
+    };
+} // namespace
+
+/** @brief [CoopGroupComponentTest] 클라이언트의 요청은 서버가 그 연결의 자리에 적용하고, 돌아온 상태는 그 자리를 클라이언트의 자리 0 에 입힌다 */
+SW_TEST_CASE( CoopGroupComponentTest, ReplicatesOwnSeatToClient )
+{
+    CoopNetRig rig;
+    rig._clientID = 2;
+    rig.enter( 1, 100 );
+    rig.enter( 2, 200 );
+    SW_EXPECT_TRUE( rig.updateServer().size() == 2 );
+
+    rig.submitRecruit( "a" );
+    SW_EXPECT_TRUE( rig._clientSeats._pGroup->findParty( 0 )->getMemberCount() == 0 ); // 클라이언트는 스스로 바꾸지 않는다
+    rig.deliverCommands( 2 );
+    SW_EXPECT_TRUE( rig.updateServer().size() == 2 );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 1 )->getMemberCount() == 1 );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 0 )->getMemberCount() == 0 );
+    SW_EXPECT_TRUE( rig._clientSeats._pGroup->findParty( 0 )->getMemberCount() == 1 );
+    SW_EXPECT_TRUE( rig._clientSeats._pGroup->findParty( 1 )->getMemberCount() == 0 );
+}
+
+/** @brief [CoopGroupComponentTest] 도중에 들어온 연결은 바뀐 것이 없어도 상태를 받는다. 자리 없는 연결의 요청과 정의에 없는 이름은 버린다 */
+SW_TEST_CASE( CoopGroupComponentTest, LateJoinerGetsStateAndStrangersAreRejected )
+{
+    CoopNetRig rig;
+    rig.enter( 1, 100 );
+    SW_EXPECT_TRUE( rig.updateServer().size() == 1 );
+    SW_EXPECT_TRUE( rig.updateServer().empty() );
+    rig.enter( 2, 200 );
+    const vector<int32> listTarget = rig.updateServer();
+    SW_EXPECT_TRUE( listTarget.size() == 1 && listTarget[0] == 2 );
+
+    rig.enter( 3, 300 ); // 자리가 둘뿐이다
+    (void)rig.updateServer();
+    rig.submitRecruit( "a" );
+    rig.deliverCommands( 3 );
+    (void)rig.updateServer();
+    rig.submitRecruit( "ghost" );
+    rig.deliverCommands( 1 );
+    (void)rig.updateServer();
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 0 )->getMemberCount() == 0 );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 1 )->getMemberCount() == 0 );
+}
+
+/** @brief [CoopGroupComponentTest] 상한을 넘는 일원 수 · 이름 길이는 상태 · 요청 본문에서 거절한다 */
+SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
+{
+    BitWriter state;
+    state.writeVarUint( 0 );
+    state.writeVarUint( 1 );
+    state.writeVarUint( PartyNetMessage::kMaxMember + 1 );
+    const vector<uint8>  stateBytes = state.releaseBytes();
+    BitReader            stateReader( stateBytes.data(), static_cast<int32>( stateBytes.size() ) );
+    uint32               ownSeat = 0;
+    vector<PartyNetSeat> listSeat;
+    SW_EXPECT_FALSE( PartyNetSeat::read( stateReader, ownSeat, listSeat ) );
+
+    PartyCommand command;
+    command._kind     = PartyCommandKind::Recruit;
+    command._memberID = hashed_string( "0123456789012345678901234567890123456789012345678901234567890123456789" ); // 70 바이트
+    BitWriter writer;
+    PartyNetCommand::write( writer, command );
+    const vector<uint8> bytes = writer.releaseBytes();
+    BitReader           reader( bytes.data(), static_cast<int32>( bytes.size() ) );
+    PartyNetCommand     read;
+    SW_EXPECT_FALSE( PartyNetCommand::read( reader, read ) );
+}
+
+/** @brief [CoopGroupComponentTest] 표식은 서버가 판정해 자리에 세우고 자리에 앉은 연결에만 보낸다(셋째 연결은 받지 못한다). 닿지 않는 자리의 요청은 버리고, Move 는 그 자리의 동료를 보낸다 */
+SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
+{
+    CoopNetRig rig;
+    rig._clientID = 1;
+    rig.enter( 1, 100 );
+    rig.enter( 2, 200 );
+    rig.enter( 3, 300 ); // 자리가 둘뿐이다
+    (void)rig.updateServer();
+    PartyCommand recruit;
+    recruit._kind     = PartyCommandKind::Recruit;
+    recruit._memberID = hashed_string( "a" );
+    SW_REQUIRE_TRUE( rig._serverSeats._pGroup->executeFrom( 1, recruit ) );
+    (void)rig.updateServer();
+
+    rig._clientSeats._pGroup->submitMark( MarkKind::Move, float3{ 2.0f, 0.0f, 0.0f } );
+    rig._client.update( *rig._clientSeats._pGroup );
+    rig.deliverCommands( 1 );
+    (void)rig.updateServer();
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->gatherMarks().size() == 1 );
+    SW_EXPECT_TRUE( rig._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 0 )->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
+
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placeMark( 3, MarkKind::Danger, float3{} ) );
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Danger, float3{ 1000.0f, 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Danger, float3{} ) );
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placeMark( 2, MarkKind::Help, float3{} ) ); // 도배 제한
+
+    // 편성은 그대로라 이번에 나가는 것은 표식뿐이고, 자리 없는 셋째 연결은 받지 않는다
+    const vector<int32> listTarget = rig.updateServer();
+    SW_EXPECT_TRUE( listTarget.size() == 2 && VectorUtil::contains( listTarget, 3 ) == false );
+}
+
+/** @brief [CoopGroupComponentTest] 요청은 보낸 연결의 자리에만 적용하고, 자리가 없는 연결은 거절한다. 떠난 주체는 같은 자리를 되찾는다 */
+SW_TEST_CASE( CoopGroupComponentTest, SeatsAuthorizeAndRejoin )
+{
+    GameObjectManager manager;
+    Util::Seats       seats = Util::spawn( manager );
+    SW_EXPECT_TRUE( seats._pGroup->join( 3, 100 ) == optional<uint32>( 0u ) );
+    SW_EXPECT_TRUE( seats._pGroup->join( 4, 200 ) == optional<uint32>( 1u ) );
+    SW_EXPECT_FALSE( seats._pGroup->join( 5, 300 ).has_value() );
+    SW_EXPECT_FALSE( seats._pGroup->join( -1, 100 ).has_value() );
+
+    PartyCommand command;
+    command._kind     = PartyCommandKind::Recruit;
+    command._memberID = hashed_string( "a" );
+    SW_EXPECT_FALSE( seats._pGroup->executeFrom( 5, command ) );
+    SW_EXPECT_TRUE( seats._pGroup->executeFrom( 4, command ) );
+    SW_EXPECT_TRUE( seats._pGroup->findParty( 1 )->getMemberCount() == 1 );
+    SW_EXPECT_TRUE( seats._pGroup->findParty( 0 )->getMemberCount() == 0 );
+
+    seats._pGroup->leave( 4 );
+    seats._pGroup->leave( 3 );
+    SW_EXPECT_TRUE( seats._pGroup->getHumanCount() == 0 );
+    SW_EXPECT_TRUE( seats._pGroup->join( 7, 200 ) == optional<uint32>( 1u ) );
+}
+
+/** @brief [CoopGroupComponentTest] 자리가 비면 AI 조종자가 폰을 맡고, 돌아오면 플레이어가 되찾는다 */
+SW_TEST_CASE( CoopGroupComponentTest, StandInTakesThePawnWhileSeatIsVacant )
+{
+    GameObjectManager manager;
+    Util::Seats       seats = Util::spawn( manager );
+    SW_REQUIRE_TRUE( seats._pGroup->join( 1, 100 ).has_value() );
+    seats._pGroup->leave( 1 );
+    SW_EXPECT_TRUE( PawnComponent::findControllerObject( manager, seats._arrPawn[0]->getOwner() ) == seats._arrStandIn[0] );
+    SW_REQUIRE_TRUE( seats._pGroup->join( 2, 100 ).has_value() );
+    SW_EXPECT_TRUE( PawnComponent::findControllerObject( manager, seats._arrPawn[0]->getOwner() ) == seats._arrPlayer[0] );
+}
+
+/** @brief [CoopGroupComponentTest] 다른 자리의 폰이 한 일은 나누고 자기 폰은 나누지 않는다. 전리품은 차례 규칙이면 사람 자리를 돌아가며 받는다 */
+SW_TEST_CASE( CoopGroupComponentTest, SharesCreditAndRotatesLoot )
+{
+    GameObjectManager manager;
+    Util::Seats       seats = Util::spawn( manager );
+    SW_EXPECT_FALSE( seats._pGroup->isSharedCredit( *seats._arrPlayer[0], seats._arrPawn[1]->getOwner() ) ); // 빈 자리는 AI 조종자가 쥐어야 센다
+    SW_REQUIRE_TRUE( seats._pGroup->join( 1, 0 ).has_value() );
+    SW_REQUIRE_TRUE( seats._pGroup->join( 2, 0 ).has_value() );
+    SW_EXPECT_TRUE( seats._pGroup->isSharedCredit( *seats._arrPlayer[0], seats._arrPawn[1]->getOwner() ) );
+    SW_EXPECT_FALSE( seats._pGroup->isSharedCredit( *seats._arrPlayer[0], seats._arrPawn[0]->getOwner() ) );
+
+    const GameObject& collector = seats._arrPawn[0]->getOwner();
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == &collector ); // 기본 규칙은 주운 사람
+    test::ReflectedFieldRead::write( *seats._pGroup, "_lootRule", CoopLootRule::TakeTurns );
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] ); // 넣지 못한 줍기는 차례를 쓰지 않는다
+    seats._pGroup->commitLootTurn();
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[1] );
+    seats._pGroup->leave( 2 );
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == &collector );
+}
+
+/** @brief [CoopGroupComponentTest] 둘째 자리 폰의 상호작용은 두 일지가 함께 세고, 줍기(`PickupComponent::giveTo`)는 차례대로 자리의 가방에 들어간다. 가득 찬 가방은 차례를 넘기지 않는다 */
+SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
+{
+    SW_EXPECT_LOG( "Pickup.NotGranted" );
+    SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
+    EventDispatcherSubsystem dispatcher;
+    SubsystemCollection      scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
+    game::ScopedGameScope scopedScope( scope );
+
+    QuestCatalog quests;
+    SW_REQUIRE_TRUE( quests.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="forage"><Stage id="gather" next="done"><Objective kind="Interact" target="PickUpItem" count="2"/></Stage><Stage id="done" complete="true"/></Quest>
+  <Quest id="solo"><Stage id="wait" next="done" time="10"><Objective kind="Interact" target="pray"/></Stage><Stage id="done" complete="true"/></Quest>
+</QuestCatalog>)",
+                                                  "CoopGroupComponentTest" ) );
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="gem" name="Gem" category="Loot" maxStack="1" value="1"/></ItemCatalog>)", "CoopGroupComponentTest" ) );
+
+    GameObjectManager manager;
+    Util::Seats       seats = Util::spawn( manager );
+    test::ReflectedFieldRead::write( *seats._pGroup, "_lootRule", CoopLootRule::TakeTurns );
+    test::ReflectedFieldRead::write( *seats._pGroup, "_questShareRange", 0.0f );
+    QuestLogComponent*  arrLog[2]{};
+    InventoryComponent* arrBag[2]{};
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        arrLog[index] = seats._arrPlayer[index]->addComponent<QuestLogComponent>();
+        arrBag[index] = seats._arrPlayer[index]->addComponent<InventoryComponent>();
+    }
+    InventoryDesc bagDesc;
+    bagDesc._slotCount = 1;
+    SW_REQUIRE_TRUE( arrLog[0]->initialize( quests ) == GameStateInitResult::Fresh );
+    SW_REQUIRE_TRUE( arrBag[0]->initialize( items, bagDesc ) == GameStateInitResult::Fresh );
+    SW_REQUIRE_TRUE( arrLog[0]->requireQuestLog().start( hashed_string( "solo" ), 1 ) == QuestStartResult::Ok );
+    SW_REQUIRE_TRUE( arrLog[1]->initializeLike( *arrLog[0] ) == GameStateInitResult::Fresh );
+    SW_REQUIRE_TRUE( arrBag[1]->initializeLike( *arrBag[0] ) == GameStateInitResult::Fresh );
+    test::ReflectedFieldRead::edit<vector<hashed_string>>( *seats._pGroup, "_listSharedQuest" ).push_back( hashed_string( "forage" ) );
+    SW_REQUIRE_TRUE( seats._pGroup->join( 1, 100 ).has_value() );
+    SW_EXPECT_TRUE( arrLog[0]->requireQuestLog().getStatus( hashed_string( "forage" ) ) == QuestStatus::NotStarted ); // 혼자서는 받지 않는다
+    SW_REQUIRE_TRUE( seats._pGroup->join( 2, 200 ).has_value() );
+    SW_EXPECT_TRUE( arrLog[1]->requireQuestLog().getStatus( hashed_string( "forage" ) ) == QuestStatus::Active );
+    SW_EXPECT_TRUE( arrLog[1]->requireQuestLog().getStatus( hashed_string( "solo" ) ) == QuestStatus::NotStarted ); // 함께 하지 않는 퀘스트는 옮기지 않는다
+
+    InteractionCompletedEvent completed;
+    completed._request._interactor  = seats._arrPawn[1]->getOwner().getHandle();
+    completed._request._interaction = hashed_string( "PickUpItem" );
+    GameEventUtil::send( completed );
+    GameEventUtil::send( completed );
+    SW_EXPECT_TRUE( arrLog[0]->requireQuestLog().getStatus( hashed_string( "forage" ) ) == QuestStatus::Completed );
+    SW_EXPECT_TRUE( arrLog[1]->requireQuestLog().getStatus( hashed_string( "forage" ) ) == QuestStatus::Completed );
+
+    const hashed_string gem( "gem" );
+    const auto          spawnPickup = [&manager, &gem]( const utf8* pName )
+    {
+        PickupComponent* const pPickup = manager.createGameObject( hashed_string( pName ) )->addComponent<PickupComponent>();
+        InventorySlot          item;
+        item._itemID = gem;
+        item._count  = 1;
+        pPickup->setItem( item );
+        return pPickup;
+    };
+    const GameObject& collector = seats._arrPawn[1]->getOwner();
+    SW_EXPECT_TRUE( spawnPickup( "GemA" )->giveTo( collector ) );
+    SW_EXPECT_TRUE( arrBag[0]->countItem( gem ) == 1 && arrBag[1]->countItem( gem ) == 0 );
+    SW_EXPECT_TRUE( spawnPickup( "GemB" )->giveTo( collector ) );
+    SW_EXPECT_TRUE( arrBag[1]->countItem( gem ) == 1 );
+    SW_EXPECT_FALSE( spawnPickup( "GemC" )->giveTo( collector ) ); // 첫 자리 차례인데 가방이 가득 찼다
+    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+
+    const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
+    SW_EXPECT_FALSE( spawnPickup( "GemD" )->giveTo( collector ) ); // 서버가 아닌 월드는 받는 사람을 정하지 않는다
+}
+
+/** @brief [CoopGroupComponentTest] 다른 일원이 시간 안에 치면 연계가 한 번 서고, 같은 일원 · 늦은 타격은 서지 않는다 */
+SW_TEST_CASE( CoopGroupComponentTest, LinkNeedsAnotherAttackerInTime )
+{
+    GameObjectManager      manager;
+    const GameObjectHandle first  = manager.createGameObject( hashed_string( "First" ) )->getHandle();
+    const GameObjectHandle second = manager.createGameObject( hashed_string( "Second" ) )->getHandle();
+    const GameObjectHandle target = manager.createGameObject( hashed_string( "Target" ) )->getHandle();
+    LinkAttackTracker      tracker;
+    SW_EXPECT_FALSE( tracker.record( target, first ) );
+    SW_EXPECT_FALSE( tracker.record( target, first ) );
+    SW_EXPECT_TRUE( tracker.record( target, second ) );
+    SW_EXPECT_FALSE( tracker.record( target, first ) );
+    tracker.advance( 2.0f, 1.5f );
+    SW_EXPECT_FALSE( tracker.record( target, second ) );
+}
+
+/** @brief [CoopGroupComponentTest] 편성 요청 본문은 왕복하고, 잘린 본문 · 모르는 종류는 거절한다 */
+SW_TEST_CASE( CoopGroupComponentTest, CommandBodyRejectsMalformed )
+{
+    PartyCommand command;
+    command._kind     = PartyCommandKind::SendTo;
+    command._memberID = hashed_string( "a" );
+    command._point    = float3{ 1.0f, 2.0f, 3.0f };
+    BitWriter writer;
+    PartyNetCommand::write( writer, command );
+    const vector<uint8> bytes = writer.releaseBytes();
+
+    PartyNetCommand read;
+    BitReader       whole( bytes.data(), static_cast<int32>( bytes.size() ) );
+    SW_REQUIRE_TRUE( PartyNetCommand::read( whole, read ) );
+    SW_EXPECT_TRUE( read._kind == PartyCommandKind::SendTo && read._memberName == "a" && read._point._z == 3.0f );
+
+    BitReader truncated( bytes.data(), static_cast<int32>( bytes.size() ) - 4 );
+    SW_EXPECT_FALSE( PartyNetCommand::read( truncated, read ) );
+
+    BitWriter badKind;
+    badKind.writeBits( static_cast<uint32>( PartyCommandKind::Count ), PartyNetMessage::kKindBits );
+    badKind.writeBool( false );
+    badKind.writeVarUint( 0 );
+    badKind.writeFloat3( float3{} );
+    const vector<uint8> badBytes = badKind.releaseBytes();
+    BitReader           bad( badBytes.data(), static_cast<int32>( badBytes.size() ) );
+    SW_EXPECT_FALSE( PartyNetCommand::read( bad, read ) );
+}
+
+SW_TEST_FILE_END()

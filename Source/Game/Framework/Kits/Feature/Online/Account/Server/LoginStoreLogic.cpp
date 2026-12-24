@@ -1478,7 +1478,7 @@ namespace sw
         ServiceSanctionState state;
         if ( ServiceSanction::readState( _connection, accountID, state ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        const UnixMilliseconds blockedUntil = ServiceSanction::getLoginBlockedUntil( state, now );
+        const UnixMilliseconds blockedUntil = ServiceSanction::getLoginBlockedUntil( state, now, _settings._serverScope );
         if ( blockedUntil == UnixMilliseconds{} )
             return LoginResult::Ok;
         _result._suspendedAccountID  = accountID;

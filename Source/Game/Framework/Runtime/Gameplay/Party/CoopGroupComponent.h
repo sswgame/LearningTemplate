@@ -1,0 +1,204 @@
+/**
+ * @file CoopGroupComponent.h
+ * @brief 협동 파티(여러 플레이어)의 자리입니다. 자리마다 편성(`PartyComponent`)과 가방 · 일지를 든 플레이어 오브젝트가 있고, 비면 AI 조종자가 폰을 맡습니다.
+ * @details 누가 요청했는지는 연결에서만 정한다(메시지의 번호 · 이름을 믿지 않는다). 연결은 인증 주체(`INetPeers::getConnectionPrincipal`)로 앞 자리를 되찾는다.
+ *          자리에 붙는 규칙 셋(퀘스트 진행 나눔 · 전리품 분배 · 대신 조종)이 여기 있다. 씬에 하나 둔다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
+
+#include "Game/Framework/Runtime/Gameplay/Mark/MarkBoard.h"
+
+#include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class GameObject;
+    class GameObjectManager;
+    class PartyComponent;
+    struct PartyCommand;
+
+    /** @brief 전리품을 누가 받는지입니다. */
+    ENUM()
+    enum class CoopLootRule : uint8
+    {
+        Collector = 0, ///< 주운 사람(개인 전리품)
+        TakeTurns,     ///< 사람이 앉은 자리를 차례로
+        Roll,          ///< 사람이 앉은 자리 가운데 서버가 굴려서
+        Count
+    };
+
+    /** @brief 팀이 함께 보는 표식 하나입니다(월드 핸들은 싣지 않는다). */
+    struct CoopMark
+    {
+        float3   _position{};
+        MarkKind _kind{ MarkKind::Move };
+
+        bool operator==( const CoopMark& other ) const
+        {
+            const bool bSamePlace = _position._x == other._position._x && _position._y == other._position._y && _position._z == other._position._z;
+            return bSamePlace && _kind == other._kind;
+        }
+    };
+
+    /** @brief 협동 파티 자리 하나의 씬 데이터입니다. */
+    REFLECT()
+    struct SW_GAME_API CoopSeatDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Object holding the seat's party, bag and quest log (empty: spawned from the group's Player Prefab when a connection joins); a controller object here hands its pawn to the AI" )
+        GameObjectHandle _player{};
+        PROPERTY( Tooltip = "AI controller that takes the seat's pawn while no player holds the seat" )
+        GameObjectHandle _aiController{};
+    };
+
+    /**
+     * @class CoopGroupComponent
+     * @brief 협동 파티 자리의 정본입니다. 서버(권위)만 바꿉니다.
+     */
+    REFLECT( Category = "Framework", DisplayName = "Co-op Group", Tooltip = "Seats of the co-op party: join, leave, AI takeover, shared quest credit and loot rule" )
+    class SW_GAME_API CoopGroupComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( CoopGroupComponent );
+
+        static constexpr int32  kNoConnection = -1;
+        static constexpr uint32 kMaxSeat      = 8;
+
+        explicit CoopGroupComponent( GameObject& owner );
+        ~CoopGroupComponent() override = default;
+
+        /** @brief 씬의 협동 파티입니다. 없으면 nullptr 이고, 여럿이면 먼저 등록한 것입니다. */
+        [[nodiscard]] static CoopGroupComponent* find( const GameObjectManager& manager );
+
+        /** @brief 난수 씨앗을 두고, 자리 수가 상한을 넘으면 오류를 남깁니다. */
+        void onBeginPlay() override;
+        /** @brief 자리마다의 표식 수명 · 도배 제한을 흘립니다. */
+        void onTick( TickContext& context ) override;
+
+        /**
+         * @brief 연결 @p connectionID 의 표식을 서버가 판정해 자기 자리에 세웁니다(같은 자리면 거둔다). `Move` · `Item` 이면 그 자리의 동료를 그곳으로 보냅니다.
+         * @details 권위 월드만, 자리가 있고 폰이 있고 자리가 `MarkRules::_aimDistance` 안이고 좌표가 유한해야 한다. 도배 제한 · 개수 상한은 `MarkBoard` 가 건다.
+         */
+        [[nodiscard]] bool placeMark( int32 connectionID, MarkKind kind, const float3& position );
+        /** @brief 클라이언트 월드의 표식 요청입니다. `PartyReplicationClient` 가 서버에 보냅니다. */
+        void submitMark( MarkKind kind, const float3& position ) { _listOutgoingMark.push_back( CoopMark{ position, kind } ); }
+        void takeOutgoingMarks( vector<CoopMark>& outListMark );
+        /** @brief 권위 월드에서 모든 자리의 표식입니다(자리 · 세운 차례). */
+        [[nodiscard]] vector<CoopMark> gatherMarks() const;
+        /** @brief 이 월드에서 보이는 팀 표식입니다(권위면 자리의 것, 클라이언트면 받은 것). */
+        [[nodiscard]] vector<CoopMark> gatherVisibleMarks() const;
+        /** @brief 서버가 보낸 팀의 표식입니다(클라이언트 월드). */
+        const vector<CoopMark>& getReplicatedMarks() const { return _listReplicatedMark; }
+        void                    setReplicatedMarks( const vector<CoopMark>& listMark ) { _listReplicatedMark = listMark; }
+        /** @brief 이 월드의 표식 수입니다(권위면 자리의 것, 클라이언트면 받은 것). */
+        FUNCTION( Watch = "Coop.MarkCount", Tooltip = "Team marks known in this world" )
+        int32 countMarks() const;
+        /** @brief 개발 명령 `coop.mark <object> <connection> <kind> <target>` — 그 연결이 @p targetName 의 자리에 @p kindName(`MarkKind`) 표식을 세웁니다. */
+        FUNCTION( DevCommand = "coop.mark", Tooltip = "Place a team mark for a connection at the named object" )
+        bool markByName( int32 connectionID, const hashed_string& kindName, const hashed_string& targetName );
+
+        /**
+         * @brief 연결 @p connectionID 를 자리에 앉힙니다. 이미 앉았으면 그 자리입니다.
+         * @details 같은 주체(0 이 아닌 @p principal)가 앉았던 빈 자리를 먼저 되찾고, 없으면 아무도 앉은 적 없는 자리, 그것도 없으면 빈 자리입니다. AI 가 맡던 폰은 돌려받는다.
+         * @return 자리 번호입니다. 빈 자리가 없거나 연결 번호가 음수면 비어 있습니다.
+         */
+        [[nodiscard]] optional<uint32> join( int32 connectionID, uint64 principal );
+        /** @brief 연결이 떠났습니다. 자리는 주체를 기억한 채 비고, 폰은 AI 조종자가 맡습니다. */
+        void leave( int32 connectionID );
+
+        [[nodiscard]] optional<uint32> findSeatOf( int32 connectionID ) const;
+        /** @brief 자리 @p seat 의 편성입니다. 자리 · 오브젝트 · 컴포넌트가 없으면 nullptr 입니다. */
+        [[nodiscard]] PartyComponent* findParty( uint32 seat ) const;
+        /** @brief 연결 @p connectionID 가 자기 자리의 편성에 낸 요청입니다. 자리가 없으면 거절합니다. */
+        [[nodiscard]] bool executeFrom( int32 connectionID, const PartyCommand& command );
+
+        /**
+         * @brief @p pawnObject 가 한 일을 @p logOwner(자리의 플레이어 오브젝트)의 일지도 세면 true 입니다.
+         * @details 쥔 조종자가 다른 자리의 것이고, `_questShareRange` 가 0 이거나 그 거리 안이어야 한다. 일지마다 따로 세므로 다시 나누는 일은 없다.
+         */
+        [[nodiscard]] bool isSharedCredit( const GameObject& logOwner, const GameObject& pawnObject ) const;
+        /** @brief @p collector 가 주운 전리품을 받을 오브젝트입니다. 자리가 아니거나 사람이 둘보다 적으면 @p collector 입니다(게임 스레드). 차례는 `commitLootTurn` 이 넘긴다. */
+        [[nodiscard]] const GameObject& chooseLootRecipient( const GameObject& collector );
+        /** @brief 지급에 성공했을 때 차례를 넘깁니다(`TakeTurns`). 가방이 차서 못 받으면 차례가 그대로다. */
+        void commitLootTurn() { ++_lootCursor; }
+        /** @brief 이 월드가 전리품을 지급해도 되는지입니다. 규칙이 받는 사람을 바꾸는 협동 파티의 넷 월드는 권위만 지급합니다(클라이언트가 자기에게 주면 서버와 갈린다). */
+        [[nodiscard]] bool canGrantLoot() const;
+        /** @brief 자리 @p seat 의 플레이어 오브젝트입니다. 씬에 적은 것, 없으면 접속이 세운 것입니다(둘 다 없으면 무효 핸들). */
+        [[nodiscard]] GameObjectHandle findPlayerHandle( uint32 seat ) const;
+
+        uint32 getSeatCount() const { return static_cast<uint32>( _listSeatDef.size() < kMaxSeat ? _listSeatDef.size() : kMaxSeat ); }
+
+        FUNCTION( Watch = "Coop.HumanCount", Tooltip = "Seats held by a connected player" )
+        int32 getHumanCount() const;
+        /** @brief 개발 명령 `coop.join <object> <connection>` — 연결 번호로 자리에 앉힙니다. */
+        FUNCTION( DevCommand = "coop.join", Tooltip = "Seat a connection in the co-op group" )
+        bool joinByNumber( int32 connectionID ) { return join( connectionID, 0 ).has_value(); }
+        FUNCTION( DevCommand = "coop.leave", Tooltip = "Free the seat of a connection" )
+        void leaveByNumber( int32 connectionID ) { leave( connectionID ); }
+        /** @brief 개발 명령 `coop.use <object> <connection> <target>` — 그 연결의 폰이 @p targetName 의 상호작용을 끝냅니다. 입력을 서버로 보내는 길 없이 둘째 사람의 행동을 시나리오가 만든다. */
+        FUNCTION( DevCommand = "coop.use", Tooltip = "Make the pawn of a connection finish the interaction of the named object" )
+        bool useByConnection( int32 connectionID, const hashed_string& targetName );
+
+    private:
+        struct Seat
+        {
+            MarkBoard        _marks{};
+            GameObjectHandle _spawnedPlayer{}; ///< 씬에 플레이어 오브젝트가 없는 자리에 접속이 세운 것
+            uint64           _principal{ 0 };
+            int32            _connectionID{ kNoConnection };
+            bool             _bClaimed{ false }; ///< 누가 앉은 적이 있다
+        };
+
+        void ensureSeats();
+        /** @brief 자리 @p seat 를 지금 쥔 조종자(사람이면 플레이어, 아니면 AI)의 오브젝트입니다. */
+        GameObjectHandle findControllerOf( uint32 seat ) const;
+        void             handOver( uint32 seat, bool bToPlayer );
+        optional<uint32> findSeatOfController( const GameObject& object ) const;
+        /** @brief 권위 월드에서 자리의 플레이어 오브젝트(상태)와 원격 조종자를 세웁니다. */
+        void preparePlayer( GameObjectManager& manager, uint32 seat, int32 connectionID );
+        /** @brief 사람이 둘 이상이면 `_listSharedQuest` 를 앉은 자리의 일지마다 받게 합니다. 한 자리에 진행이 있으면 그 퀘스트의 진행만 가져옵니다. */
+        void shareQuests( const GameObjectManager& manager ) const;
+        /** @brief 새로 세운 플레이어 오브젝트의 일지 · 가방을 먼저 열린 자리의 것과 같은 정의로 엽니다(진행 · 내용은 비어 있다). */
+        void openPlayerState( const GameObjectManager& manager, const GameObject& player ) const;
+        /** @brief 자리의 조종자가 폰이 없고 AI 도 쥔 폰이 없으면 `_pawnPrefab` 을 세워 쥐게 합니다. */
+        void ensurePawn( GameObjectManager& manager, uint32 seat );
+
+    private:
+        PROPERTY( Category = "Co-op", DisplayName = "Seats" )
+        vector<CoopSeatDef> _listSeatDef{};
+        PROPERTY( Category = "Co-op", DisplayName = "Player Prefab", Tooltip = "Player state object (bag, quest log, party) spawned for a seat that has no player object in the scene" )
+        AssetRef<PrefabAsset> _playerPrefab{};
+        PROPERTY( Category = "Co-op", DisplayName = "Pawn Prefab", Tooltip = "Body spawned for a joined seat whose controller and AI stand-in hold no pawn (empty: none)" )
+        AssetRef<PrefabAsset> _pawnPrefab{};
+        PROPERTY( Category = "Co-op", DisplayName = "Pawn Start", Tooltip = "Where Pawn Prefab bodies are placed (empty: this object)" )
+        GameObjectHandle _pawnStart{};
+        PROPERTY( Category = "Co-op", DisplayName = "Shared Quests", Tooltip = "Quests every seated player receives once two or more players are seated" )
+        vector<hashed_string> _listSharedQuest{};
+        PROPERTY( Category = "Co-op", DisplayName = "Quest Share Range", Tooltip = "A seat shares the progress of another seat's pawn within this distance; 0 is any distance", Min = 0.0, Units = m )
+        float32 _questShareRange{ 0.0f };
+        PROPERTY( Category = "Co-op", DisplayName = "Mark Rules", Tooltip = "Rules of the team marks (lifetime, spam limit, marks per seat, reach)" )
+        MarkRules _markRules{};
+        PROPERTY( Category = "Co-op", DisplayName = "Loot Rule" )
+        CoopLootRule _lootRule{ CoopLootRule::Collector };
+        PROPERTY( Category = "Co-op", DisplayName = "Loot Seed", Tooltip = "Seed of the server's loot rolls", Min = 1 )
+        uint32                _lootSeed{ 1 };
+        vector<Seat>          _listSeat{}; ///< `_listSeatDef` 와 같은 차례, 실행 중에만 있다
+        vector<CoopMark>      _listOutgoingMark{};
+        vector<CoopMark>      _listReplicatedMark{};
+        DeterministicRandom32 _random{};
+        uint32                _lootCursor{ 0 };
+    };
+} // namespace sw

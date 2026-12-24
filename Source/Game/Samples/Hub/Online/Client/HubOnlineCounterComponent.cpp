@@ -7,12 +7,14 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
+#include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -28,9 +30,15 @@ namespace sw
     {
         struct HubOnlineCounterInternal
         {
-            static constexpr const utf8* kPostKind  = "Post";
-            static constexpr const utf8* kStashKind = "Stash";
-            static constexpr const utf8* kGuildKind = "Guild";
+            static constexpr const utf8* kPostKind     = "Post";
+            static constexpr const utf8* kStashKind    = "Stash";
+            static constexpr const utf8* kGuildKind    = "Guild";
+            static constexpr const utf8* kChannelKind  = "Channel";
+            static constexpr const utf8* kLevelNames[] = { "smooth", "normal", "crowded" }; ///< `ChannelEntry::_level` 차례
+            static_assert( std::size( kLevelNames ) == ChannelEntry::kCrowdedLevel + 1 );
+            /** @brief 서버 설정(`Hub.online.json`)의 `_nameKey` 가 가리키는 채널 이름입니다. 글 수집이 이 자리로 원문 표에 남깁니다. */
+            static constexpr const utf8* kChannelNameKeys[] = { SW_LOCKEYREF( "Hub", "ChannelNormal" ), SW_LOCKEYREF( "Hub", "ChannelPvp" ),
+                                                                SW_LOCKEYREF( "Hub", "ChannelVeteran" ) };
 
             static const utf8* getRoleName( GuildRole role )
             {
@@ -65,8 +73,9 @@ namespace sw
         Component::onBeginPlay();
         _usedSubscription       = InteractableComponent::listenCompleted<&HubOnlineCounterComponent::handleUsed>( *this );
         const bool bAccountKind = _kind == hashed_string( HubOnlineCounterInternal::kStashKind ) || _kind == hashed_string( HubOnlineCounterInternal::kGuildKind );
-        if ( isPost() == false && bAccountKind == false )
-            SW_LOG_ERROR_ID( "HubOnlineCounter.UnknownKind", "Online counter '%#' has the unknown kind '%#' (Post, Stash or Guild)", getOwnerName().c_str(), _kind.c_str() );
+        const bool bSingleKind  = isPost() || isChannelDesk();
+        if ( bSingleKind == false && bAccountKind == false )
+            SW_LOG_ERROR_ID( "HubOnlineCounter.UnknownKind", "Online counter '%#' has the unknown kind '%#' (Post, Stash, Guild or Channel)", getOwnerName().c_str(), _kind.c_str() );
     }
 
     void HubOnlineCounterComponent::onEndPlay()
@@ -79,6 +88,11 @@ namespace sw
     bool HubOnlineCounterComponent::isPost() const
     {
         return _kind == hashed_string( HubOnlineCounterInternal::kPostKind );
+    }
+
+    bool HubOnlineCounterComponent::isChannelDesk() const
+    {
+        return _kind == hashed_string( HubOnlineCounterInternal::kChannelKind );
     }
 
     bool HubOnlineCounterComponent::openPanel()
@@ -105,6 +119,8 @@ namespace sw
             return;
         if ( isPost() )
             flow.requestMailList( session );
+        else if ( isChannelDesk() )
+            (void)session.get<ServerDirectoryClient>().call<ServerDirectoryMethod::ListChannels>( OnlineReplyDelegate<ServerDirectoryMethod::ListChannels>{} );
         else if ( _kind == hashed_string( HubOnlineCounterInternal::kGuildKind ) )
             flow.getGuildModel().refresh( session );
         else
@@ -161,6 +177,8 @@ namespace sw
         uint64                              revision = pFlow != nullptr ? pFlow->computeReplyRevision() : 0;
         if ( pEconomy != nullptr )
             revision += pEconomy->getRevision();
+        if ( const ServerDirectoryClient* const pDirectory = pSession != nullptr ? pSession->find<ServerDirectoryClient>() : nullptr )
+            revision += pDirectory->getChannelRevision();
         return revision + ( HubOnlineCounterInternal::isLoggedIn( pSession ) ? 1 : 0 );
     }
 
@@ -188,6 +206,8 @@ namespace sw
             addRow( "Not logged in", Verb::None, 0 );
         else if ( isPost() )
             buildPostRows( *pSession );
+        else if ( isChannelDesk() )
+            buildChannelRows( *pSession );
         else if ( _kind == hashed_string( HubOnlineCounterInternal::kGuildKind ) )
             buildGuildRows( *pSession, pFlow->getGuildModel() );
         else
@@ -445,6 +465,7 @@ namespace sw
             }
             case Verb::None:
             case Verb::Refresh:
+            case Verb::ChannelMove:
             case Verb::ClaimParcel:
             case Verb::ReturnParcel:
             case Verb::Send:
@@ -502,6 +523,29 @@ namespace sw
         }
     }
 
+    void HubOnlineCounterComponent::buildChannelRows( OnlineSessionSubsystem& session )
+    {
+        addRow( "Refresh channels", Verb::Refresh, 0 );
+        const ServerDirectoryClient* const pDirectory = session.find<ServerDirectoryClient>();
+        if ( pDirectory == nullptr )
+            return;
+        // 판정(가득 참 · 입장 조건 · 밴)은 서버가 한다. 화면은 마지막으로 받은 목록을 보이고 옮기기를 청할 뿐이다
+        const uint32 current = pDirectory->getChannelNumber();
+        for ( const ChannelEntry& entry : pDirectory->getChannelList()._listChannel )
+        {
+            const uint8                              level = entry._level <= ChannelEntry::kCrowdedLevel ? entry._level : ChannelEntry::kCrowdedLevel;
+            StringBuilder<constant::buffer::kMax256> line;
+            line.appendFormat( "Channel %# %#   %#   experience %#%%", entry._number, LocalizedText::find( entry._nameKey.c_str(), entry._nameKey.c_str() ), HubOnlineCounterInternal::kLevelNames[level], entry._experiencePercent );
+            if ( entry._bPlayerKill == SW_TRUE )
+                line.appendFormat( "   player kill" );
+            if ( entry._bOpen == SW_FALSE )
+                line.appendFormat( "   closed" );
+            if ( entry._number == current )
+                line.appendFormat( "   (here)" );
+            addRow( string( line.view() ), entry.canEnterFrom( current ) ? Verb::ChannelMove : Verb::None, static_cast<int32>( entry._number ) );
+        }
+    }
+
     void HubOnlineCounterComponent::buildStashRows( OnlineSessionSubsystem& session )
     {
         const EconomyClient* const pEconomy = session.find<EconomyClient>();
@@ -535,6 +579,13 @@ namespace sw
             case Verb::Refresh:
             {
                 requestRefresh( *pSession, *pFlow );
+                break;
+            }
+            case Verb::ChannelMove:
+            {
+                ChannelRequest request;
+                request._number = static_cast<uint32>( argument );
+                (void)pSession->get<ServerDirectoryClient>().call<ServerDirectoryMethod::EnterChannel>( request, OnlineReplyDelegate<ServerDirectoryMethod::EnterChannel>{} );
                 break;
             }
             case Verb::ClaimParcel:

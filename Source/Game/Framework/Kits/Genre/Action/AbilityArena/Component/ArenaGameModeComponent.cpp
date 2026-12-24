@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/NearestTracker.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 
@@ -19,6 +20,7 @@
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/ArenaProjectileQuery.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaUnitComponent.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
+#include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
@@ -27,12 +29,14 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySaveState.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "Game/Framework/Runtime/Gameplay/AutoHunt/AutoHuntComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CompanionAIControllerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/CharacterGrowthComponent.h"
 
 namespace sw
 {
@@ -121,8 +125,12 @@ namespace sw
         , _listRestoredUnit{}
         , _playerObject{}
         , _autoPlay{}
+        , _linkTracker{}
+        , _listLinkStrike{}
+        , _damageSubscription{}
         , _bUnitsRequested{ SW_FALSE }
         , _bStateRestored{ SW_FALSE }
+        , _bApplyingLink{ SW_FALSE }
         , _reserved{ 0 }
     {
         _projectiles.setPlaneNormal( float3{ 0.0f, 1.0f, 0.0f } ); // 탄은 아레나 바닥 위 발 높이 평면에서 난다
@@ -249,6 +257,7 @@ namespace sw
         }
         if ( deltaTime > 0.0f )
         {
+            applyLinkStrikes( deltaTime );
             updateUnits( deltaTime );
             updatePlayerRespawn( deltaTime );
         }
@@ -276,6 +285,8 @@ namespace sw
     {
         _listUnit.clear();
         _listUnitView.clear();
+        _linkTracker.clear();
+        _listLinkStrike.clear();
         _playerObject = GameObjectHandle{};
         _autoPlay.reset();
         if ( _bStateRestored == SW_TRUE )
@@ -570,6 +581,9 @@ namespace sw
             (void)pAbilitySystem->setAttributeBaseValue( CombatAttributes::attackPower(), *attackPower * levelScale );
         }
 
+        const PartyComponent* const pParty = request._memberID.empty() ? nullptr : findParty();
+        if ( pParty != nullptr )
+            pParty->restoreBody( request._memberID, *pObject ); // 복원한 유닛이면 뒤에 입히는 짝 열쇠 상태가 덮는다
         pMesh->setZeroOriginPosition( request._position );
         // 다시 세운 몸이면 읽은 상태(바라보는 쪽 포함)를 이 꾸미기 뒤, 다음 시작 단계 앞에 입힌다(`GameObjectManager::restoreDerivedStates`).
         pUnitComponent->assignGameMode( getOwner().getHandle(), ( float3{ 0.0f, 0.0f, 0.0f } - request._position ).getHorizontal().normalizeOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kLooseEpsilon ) );
@@ -622,9 +636,8 @@ namespace sw
 
     bool ArenaGameModeComponent::isMemberOut( const hashed_string& memberID ) const
     {
-        const PartyComponent* pParty  = findParty();
-        const PartyMember*    pMember = pParty != nullptr ? pParty->findMember( memberID ) : nullptr;
-        return pMember != nullptr && pMember->_bActive;
+        const PartyComponent* pParty = findParty();
+        return pParty != nullptr && pParty->isMemberActive( memberID );
     }
 
     const string& ArenaGameModeComponent::findUnitPrefabPath( ArenaUnitKind kind, const hashed_string& memberID ) const
@@ -672,6 +685,10 @@ namespace sw
 
     void ArenaGameModeComponent::retireUnit( GameObjectManager& manager, ArenaUnit& inoutUnit )
     {
+        PartyComponent* const pParty = inoutUnit._memberID.empty() ? nullptr : findOnPlayerState<PartyComponent>();
+        GameObject* const     pBody  = pParty != nullptr ? manager.resolveGameObject( inoutUnit._object ) : nullptr;
+        if ( pBody != nullptr )
+            pParty->storeBody( inoutUnit._memberID, *pBody ); // 쓰러졌거나 편성에서 뺀 일원의 성장 · 장비는 다음 몸이 잇는다
         // 조종자를 먼저 돌려준다 — 되돌리기가 몸을 놓은 뒤 몸의 폰이 비어 돌아간다.
         if ( inoutUnit._kind != ArenaUnitKind::Player )
             releaseSpawned( manager, findAIPrefabPath( inoutUnit._kind, inoutUnit._memberID ), inoutUnit._controller );
@@ -800,6 +817,7 @@ namespace sw
                     PartyComponent* const pParty = findOnPlayerState<PartyComponent>();
                     if ( pParty != nullptr )
                         pParty->shareDay( static_cast<int32>( _wave ) );
+                    grantCompanionExperience( *pManager );
                 }
             }
             if ( unit._death.has_value() )
@@ -824,6 +842,78 @@ namespace sw
         const bool bWaveCleared = aliveEnemyCount == 0 && bAnyEnemyLingering == false && _listPendingUnit.empty();
         if ( bWaveCleared )
             requestWave( true );
+    }
+
+    void ArenaGameModeComponent::onRegister( GameObjectManager& manager )
+    {
+        GameModeComponent::onRegister( manager );
+        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
+        if ( pDispatcher != nullptr )
+            _damageSubscription = pDispatcher->subscribe<DamageAppliedEvent, &ArenaGameModeComponent::handleDamageApplied>( gameEventChannel(), this );
+    }
+
+    void ArenaGameModeComponent::onUnregister( GameObjectManager& manager )
+    {
+        _damageSubscription = Subscription{};
+        GameModeComponent::onUnregister( manager );
+    }
+
+    void ArenaGameModeComponent::handleDamageApplied( const DamageAppliedEvent& event )
+    {
+        // 연계가 건 피해는 다시 연계를 열지 않는다
+        const bool bIgnored = _bApplyingLink == SW_TRUE || _linkEffect.empty() || event._bKilled == SW_TRUE;
+        if ( bIgnored )
+            return;
+        const ArenaUnit* const pAttacker  = VectorUtil::findBy<&ArenaUnit::_object>( _listUnit, event._instigator );
+        const ArenaUnit* const pTarget    = VectorUtil::findBy<&ArenaUnit::_object>( _listUnit, event._target );
+        const bool             bBothUnits = pAttacker != nullptr && pTarget != nullptr;
+        if ( bBothUnits == false || isArenaEnemyKind( pTarget->_kind ) == false )
+            return;
+        const bool bPartySide = pAttacker->_kind == ArenaUnitKind::Player || pAttacker->_kind == ArenaUnitKind::Companion;
+        if ( bPartySide && _linkTracker.record( event._target, event._instigator ) )
+            _listLinkStrike.push_back( LinkStrike{ event._target, event._instigator } );
+    }
+
+    void ArenaGameModeComponent::applyLinkStrikes( float32 deltaTime )
+    {
+        _linkTracker.advance( deltaTime, _linkWindow.toSecondsFloat32() );
+        GameObjectManager* const pManager = findMutableManager();
+        if ( pManager == nullptr || _listLinkStrike.empty() )
+            return;
+        for ( const LinkStrike& strike : _listLinkStrike )
+        {
+            GameObject* const             pAttacker       = pManager->resolveGameObject( strike._attacker );
+            GameObject* const             pTarget         = pManager->resolveGameObject( strike._target );
+            AbilitySystemComponent* const pAttackerSystem = pAttacker != nullptr ? pAttacker->getComponent<AbilitySystemComponent>() : nullptr;
+            AbilitySystemComponent* const pTargetSystem   = pTarget != nullptr ? pTarget->getComponent<AbilitySystemComponent>() : nullptr;
+            const AbilityCatalog* const   pCatalog        = pAttackerSystem != nullptr ? pAttackerSystem->findCatalog() : nullptr;
+            const bool                    bReady          = pTargetSystem != nullptr && pCatalog != nullptr;
+            if ( bReady == false )
+                continue;
+            const shared_ptr<const AbilityEffectDef> pEffect = pCatalog->findEffect( _linkEffect.key() );
+            if ( pEffect == nullptr )
+                continue;
+            _bApplyingLink = SW_TRUE;
+            (void)pTargetSystem->applyGameplayEffectSpecToSelf( pAttackerSystem->makeOutgoingSpec( pEffect ) );
+            _bApplyingLink = SW_FALSE;
+            ++_linkCount;
+        }
+        _listLinkStrike.clear();
+    }
+
+    void ArenaGameModeComponent::grantCompanionExperience( GameObjectManager& manager )
+    {
+        if ( _companionKillExperience <= 0 )
+            return;
+        for ( const ArenaUnit& unit : _listUnit )
+        {
+            if ( unit._kind != ArenaUnitKind::Companion || unit._death.has_value() )
+                continue;
+            GameObject* const               pBody   = manager.resolveGameObject( unit._object );
+            CharacterGrowthComponent* const pGrowth = pBody != nullptr ? pBody->getComponent<CharacterGrowthComponent>() : nullptr;
+            if ( pGrowth != nullptr )
+                (void)pGrowth->addExperience( _companionKillExperience ); // 오른 레벨 수는 쓰지 않는다
+        }
     }
 
     void ArenaGameModeComponent::updateUnitViews()

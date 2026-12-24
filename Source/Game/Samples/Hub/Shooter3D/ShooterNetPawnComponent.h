@@ -212,6 +212,8 @@ namespace sw
         void reportMatchScore( const GameObject& pawnObject );
         /** @brief 매치 서버의 판이면 true 입니다(활성 미니게임이 매치이고 이 월드가 서버다). */
         bool isMatchServer() const;
+        /** @brief 사람끼리의 피해를 받아도 되면 true 입니다(서버). 매치 서버가 아니면 채널의 PK 규칙을 봅니다. */
+        bool isPlayerDamageAllowed( const GameObject& attacker, const GameObject& victim ) const;
         /** @brief 몸 @p pawnObject 를 조종하는 연결이 있으면 true 입니다(서버). */
         bool hasController( const GameObject& pawnObject ) const;
         /** @brief 판을 두는 몸을 모읍니다 — 서버는 연결이 조종하는 몸들(하나도 없으면 씬의 몸), 그 밖에는 씬의 몸 하나입니다. */

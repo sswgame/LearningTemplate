@@ -281,7 +281,8 @@ namespace sw
         UnixMilliseconds   _now{ 0 };
         GuildRole          _role{ GuildRole::Member };
         GuildOperation     _operation{ GuildOperation::Get };
-        uint8              _bOpen{ SW_FALSE }; ///< SetJoinPolicy 의 값이다
+        uint8              _bOpen{ SW_FALSE };        ///< SetJoinPolicy 의 값이다
+        int32              _experiencePercent{ 100 }; ///< 요청한 사람의 경험치 배율(%, `IExperienceRate`). CheckIn · Donate 가 쓴다
     };
 } // namespace sw
 
