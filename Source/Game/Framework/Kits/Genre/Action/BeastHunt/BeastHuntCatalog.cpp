@@ -1,0 +1,190 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
+
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/System/Module/ModuleSharedAssetCache.h"
+
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct BeastHuntCatalogInternal
+        {
+            /** @brief `<Stats>` 자식이 있으면 속성을 스킬 포인트로 읽습니다. */
+            static bool readPoints( const XMLNode& node, StatBlock& outPoints, ValidationContext& context )
+            {
+                const XMLNode stats = node.findChild( "Stats" );
+                return stats.isValid() == false || outPoints.readAttributes( stats, context );
+            }
+        };
+    } // namespace
+
+    BeastHuntCatalog::BeastHuntCatalog()
+        : _rules{}
+        , _catalogWeapon{}
+        , _catalogArmor{}
+        , _catalogSkill{}
+        , _catalogLoadout{}
+        , _catalogMeal{}
+        , _catalogMonster{}
+        , _listSetBonus{}
+        , _listParty{}
+    {
+    }
+
+    optional<float32> BeastHuntCatalog::findHealthScale( int32 members ) const
+    {
+        for ( const BeastHuntPartyDef& party : _listParty )
+        {
+            if ( party._members == members )
+                return party._healthScale;
+        }
+        return nullopt;
+    }
+
+    XMLElementReadResult BeastHuntCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
+    {
+        auto [rules, bRulesRead] = root.readProperties<BeastHuntRules>( context );
+        if ( bRulesRead == false )
+            return XMLElementReadResult::makeFailed();
+        _rules = rules;
+
+        using Element                          = XMLCatalogElement<BeastHuntCatalog>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&BeastHuntCatalog::loadWeapon>( "Weapon" ),
+            Element::of<&BeastHuntCatalog::loadArmor>( "Armor" ),
+            Element::of<&BeastHuntCatalog::loadSkill>( "Skill" ),
+            Element::of<&BeastHuntCatalog::loadSetBonus>( "SetBonus" ),
+            Element::of<&BeastHuntCatalog::loadLoadout>( "Loadout" ),
+            Element::of<&BeastHuntCatalog::loadMeal>( "Meal" ),
+            Element::of<&BeastHuntCatalog::loadParty>( "Party" ),
+            Element::of<&BeastHuntCatalog::loadMonster>( "Monster" ),
+        };
+        const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        for ( int32 members = 1; members <= _rules._maxAllies + 1; ++members )
+        {
+            if ( findHealthScale( members ).has_value() == false )
+            {
+                context.addError( "BeastHunt.PartyTableIncomplete", "<Party members=\"%#\"> is missing", members );
+                return XMLElementReadResult::makeFailed();
+            }
+        }
+        return result;
+    }
+
+    bool BeastHuntCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntWeaponDef>( node, context );
+        bValid             = GameDataXML::readChildrenInto( node, "Move", context, def._listMove ) && bValid;
+        bValid             = GameDataXML::readChildrenInto( node, "Sharpness", context, def._listSharpness ) && bValid;
+        bool bCombo        = false;
+        for ( const BeastHuntMoveDef& move : def._listMove )
+        {
+            bCombo = bCombo || move._bJump == false;
+        }
+        // 근접은 예리도, 원거리는 탄창이 있어야 한다
+        const bool bAmmoValid = def.isRanged() || def._listSharpness.empty() == false;
+        if ( bCombo == false || bAmmoValid == false )
+        {
+            context.addError( "BeastHunt.WeaponIncomplete", "<Weapon id=\"%#\"> needs a ground <Move> and either <Sharpness> or a magazine", def._id.c_str() );
+            bValid = false;
+        }
+        return bValid && GameDataXML::addUnique( def, context, _catalogWeapon );
+    }
+
+    bool BeastHuntCatalog::loadArmor( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntArmorDef>( node, context );
+        bValid             = BeastHuntCatalogInternal::readPoints( node, def._points, context ) && bValid;
+        return bValid && GameDataXML::addUnique( def, context, _catalogArmor );
+    }
+
+    bool BeastHuntCatalog::loadSkill( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntSkillDef>( node, context );
+        return bValid && GameDataXML::addUnique( def, context, _catalogSkill );
+    }
+
+    bool BeastHuntCatalog::loadSetBonus( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntSetBonusDef>( node, context );
+        bValid             = BeastHuntCatalogInternal::readPoints( node, def._points, context ) && bValid;
+        if ( bValid )
+            _listSetBonus.push_back( def );
+        return bValid;
+    }
+
+    bool BeastHuntCatalog::loadLoadout( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntLoadoutDef>( node, context );
+        for ( const XMLNode armorNode : node.children( "Piece" ) )
+        {
+            const hashed_string armorID( armorNode.getAttributeText( "armor" ) );
+            if ( _catalogArmor.find( armorID ) == nullptr )
+            {
+                context.addError( "BeastHunt.UnknownArmor", "<Loadout id=\"%#\"> wears unknown armor '%#' (write <Armor> first)", def._id.c_str(), armorID.c_str() );
+                bValid = false;
+            }
+            def._listArmor.push_back( armorID );
+        }
+        return bValid && GameDataXML::addUnique( def, context, _catalogLoadout );
+    }
+
+    bool BeastHuntCatalog::loadMeal( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntMealDef>( node, context );
+        bValid             = BeastHuntCatalogInternal::readPoints( node, def._points, context ) && bValid;
+        return bValid && GameDataXML::addUnique( def, context, _catalogMeal );
+    }
+
+    bool BeastHuntCatalog::loadParty( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntPartyDef>( node, context );
+        if ( bValid )
+            _listParty.push_back( def );
+        return bValid;
+    }
+
+    bool BeastHuntCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
+    {
+        auto [def, bValid]       = XMLFields::readProperties<BeastHuntMonsterDef>( node, context );
+        const XMLNode healthNode = node.findChild( "Health" );
+        const XMLNode strikeNode = node.findChild( "Strike" );
+        if ( healthNode && strikeNode )
+        {
+            bValid = XMLFields::overlayProperties( healthNode, def._health, context ) && bValid;
+            bValid = def._strike.load( strikeNode, context ) && bValid;
+        }
+        else
+        {
+            context.addError( "BeastHunt.MonsterWithoutBody", "<Monster id=\"%#\"> needs <Health> and <Strike>", def._id.c_str() );
+            bValid = false;
+        }
+        const XMLNode rageNode = node.findChild( "Rage" );
+        if ( rageNode )
+            bValid = XMLFields::overlayProperties( rageNode, def._rage, context ) && bValid;
+        const XMLNode rivalNode = node.findChild( "Rival" );
+        if ( rivalNode )
+            bValid = XMLFields::overlayProperties( rivalNode, def._rival, context ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Attack", context, def._listAttack ) && bValid;
+        if ( def._listAttack.empty() )
+        {
+            context.addError( "BeastHunt.MonsterWithoutAttack", "<Monster id=\"%#\"> needs at least one <Attack>", def._id.c_str() );
+            bValid = false;
+        }
+        return bValid && GameDataXML::addUnique( def, context, _catalogMonster );
+    }
+} // namespace sw
+
+namespace sw
+{
+    SW_MODULE_SHARED_ASSET_CACHE( BeastHuntCatalog, BeastHuntCatalog, SW_KIT_API, BeastHuntCatalog::kAssetType.withLoader( AssetTypeLoader::of<BeastHuntCatalog>( MemoryTag::Game ) ) );
+} // namespace sw

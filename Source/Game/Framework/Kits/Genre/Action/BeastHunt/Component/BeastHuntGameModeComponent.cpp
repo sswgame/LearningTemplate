@@ -1,0 +1,346 @@
+#include "pch.h"
+
+#include "Game/Framework/Kits/Genre/Action/BeastHunt/Component/BeastHuntGameModeComponent.h"
+
+#include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+
+#include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct BeastHuntGameModeComponentInternal
+        {
+            static constexpr FormatDesc kStateFormat{ "BHNT" };
+            static constexpr float32    kPercent = 100.0f;
+
+            static int32 next( int32 value, int32 count ) { return count > 0 ? ( value + 1 ) % count : 0; }
+        };
+    } // namespace
+
+    BeastHuntGameModeComponent::BeastHuntGameModeComponent( GameObject& owner )
+        : MatchGameModeComponent{ owner }
+        , _pCatalog{}
+        , _pLoot{}
+        , _encounter{}
+        , _build{}
+        , _command{}
+        , _bReady{ SW_FALSE }
+        , _bPreparing{ SW_TRUE }
+        , _reserved{ 0 }
+    {
+    }
+
+    BeastHuntGameModeComponent::~BeastHuntGameModeComponent() = default;
+
+    bool BeastHuntGameModeComponent::startGame()
+    {
+        _bReady = SW_FALSE;
+        if ( acquireBoundCatalog( _pCatalog ) == false || acquireRequired( _lootPath.path(), _pLoot ) == false )
+            return false;
+        const bool bComplete = _pCatalog->findMonster( _monster ) != nullptr && _pCatalog->getWeapons().empty() == false && _pCatalog->getLoadouts().empty() == false &&
+                               _pCatalog->getMeals().empty() == false;
+        if ( bComplete == false )
+        {
+            SW_LOG_ERROR_ID( "BeastHunt.IncompleteData", "[BeastHunt] 괴물 '%#' 이나 무기 · 장비 · 식사가 데이터에 없어 판을 열지 않는다", _monster.c_str() );
+            return false;
+        }
+        _encounter  = BeastHuntEncounter{};
+        _build      = BeastHuntBuild{};
+        _command    = BeastHuntCommand{};
+        _bPreparing = SW_TRUE;
+        _bReady     = SW_TRUE;
+        _autoPlayTimer.start( _autoPlayInterval );
+        return true;
+    }
+
+    void BeastHuntGameModeComponent::cycleChoice( BeastHuntChoice choice )
+    {
+        using Internal = BeastHuntGameModeComponentInternal;
+
+        if ( hasRun() == false || _bPreparing == SW_FALSE )
+            return;
+        switch ( choice )
+        {
+            case BeastHuntChoice::Weapon:
+            {
+                _build._weapon = Internal::next( _build._weapon, static_cast<int32>( _pCatalog->getWeapons().size() ) );
+                break;
+            }
+            case BeastHuntChoice::Loadout:
+            {
+                _build._loadout = Internal::next( _build._loadout, static_cast<int32>( _pCatalog->getLoadouts().size() ) );
+                break;
+            }
+            case BeastHuntChoice::Meal:
+            {
+                _build._meal = Internal::next( _build._meal, static_cast<int32>( _pCatalog->getMeals().size() ) );
+                break;
+            }
+            case BeastHuntChoice::Allies:
+            {
+                _build._allies = Internal::next( _build._allies, _pCatalog->getRules()._maxAllies + 1 );
+                break;
+            }
+        }
+        getSoundQueue().queueEvent( _chooseSound );
+    }
+
+    void BeastHuntGameModeComponent::startHunt()
+    {
+        if ( hasRun() == false || _bPreparing == SW_FALSE )
+            return;
+        if ( _encounter.start( *_pCatalog, *_pLoot, _monster, _build, _seed ) == false )
+        {
+            SW_LOG_ERROR_ID( "BeastHunt.HuntRefused", "[BeastHunt] 괴물 '%#' 사냥을 열지 못했다(데이터 확인)", _monster.c_str() );
+            return;
+        }
+        _bPreparing = SW_FALSE;
+        _command    = BeastHuntCommand{};
+        getSoundQueue().queueEvent( _roarSound );
+    }
+
+    int32 BeastHuntGameModeComponent::countRoars() const
+    {
+        return _encounter.getRageCount() + _encounter.getFlees() + _encounter.getTurfWars();
+    }
+
+    void BeastHuntGameModeComponent::updateMatch( GameSeconds frameTime )
+    {
+        if ( hasRun() == false )
+            return;
+        if ( _bPreparing == SW_TRUE )
+        {
+            if ( isAutoPlayOn() && _autoPlayTimer.update( frameTime ) )
+                startHunt();
+            return;
+        }
+        const BeastHuntStage before       = _encounter.getStage();
+        const float32        quarryHealth = _encounter.getQuarryHealth().getHealth();
+        const float32        hunterHealth = _encounter.getHunterHealth().getHealth();
+        const int32          roarCount    = countRoars();
+        _encounter.update( frameTime, isAutoPlayOn() ? _encounter.makeAutoCommand() : _command );
+        // 누름은 한 걸음에만 쓴다(이동은 다음 입력까지 유지)
+        const float2 move = _command._move;
+        _command          = BeastHuntCommand{};
+        _command._move    = move;
+        settle( before, quarryHealth, hunterHealth, roarCount );
+    }
+
+    void BeastHuntGameModeComponent::settle( BeastHuntStage before, float32 quarryHealth, float32 hunterHealth, int32 roarCount )
+    {
+        const BeastHuntStage stage = _encounter.getStage();
+        if ( _encounter.getQuarryHealth().getHealth() < quarryHealth )
+            getSoundQueue().queueEvent( _hitSound );
+        if ( _encounter.getHunterHealth().getHealth() < hunterHealth )
+            getSoundQueue().queueEvent( _hurtSound );
+        if ( countRoars() > roarCount )
+            getSoundQueue().queueEvent( _roarSound );
+        if ( stage == before )
+            return;
+        const bool bWon = stage == BeastHuntStage::Slain || stage == BeastHuntStage::Captured;
+        if ( bWon == false && stage != BeastHuntStage::Failed )
+            return;
+        SW_LOG_INFO_ID( "BeastHunt.Result", "[BeastHunt] 단계 %# · 전리품 %# · 쓰러짐 %#", static_cast<int32>( stage ), static_cast<int32>( _encounter.getHaul().size() ), _encounter.getFaints() );
+        finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );
+    }
+
+    void BeastHuntGameModeComponent::placeHunterByBeast( int32 bBehind )
+    {
+        if ( isHunting() )
+            _encounter.placeHunter( bBehind != 0 ? HitZone::Back : HitZone::Front );
+    }
+
+    void BeastHuntGameModeComponent::setBeastPacified( int32 bPacified )
+    {
+        if ( isHunting() )
+            _encounter.setPacified( bPacified != 0 );
+    }
+
+    void BeastHuntGameModeComponent::weakenBeast( int32 percent )
+    {
+        if ( isHunting() )
+            _encounter.weaken( static_cast<float32>( percent ) / BeastHuntGameModeComponentInternal::kPercent );
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findPreparing() const
+    {
+        return hasRun() ? optional<int32>{ _bPreparing == SW_TRUE ? 1 : 0 } : nullopt;
+    }
+
+    optional<BeastHuntStage> BeastHuntGameModeComponent::findStage() const
+    {
+        return isHunting() ? optional<BeastHuntStage>{ _encounter.getStage() } : nullopt;
+    }
+
+    optional<BeastHuntMood> BeastHuntGameModeComponent::findMood() const
+    {
+        return isHunting() ? optional<BeastHuntMood>{ _encounter.getMood() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findWeaponIndex() const
+    {
+        return hasRun() ? optional<int32>{ _build._weapon } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findLoadoutIndex() const
+    {
+        return hasRun() ? optional<int32>{ _build._loadout } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findMealIndex() const
+    {
+        return hasRun() ? optional<int32>{ _build._meal } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findMembers() const
+    {
+        return hasRun() ? optional<int32>{ _build._allies + 1 } : nullopt;
+    }
+
+    optional<float32> BeastHuntGameModeComponent::findQuarryMaxHealth() const
+    {
+        return isHunting() ? optional<float32>{ _encounter.getQuarryHealth().getSettings()._maxHealth } : nullopt;
+    }
+
+    optional<float32> BeastHuntGameModeComponent::findQuarryHealth() const
+    {
+        return isHunting() ? optional<float32>{ _encounter.getQuarryHealth().getHealthRatio() } : nullopt;
+    }
+
+    optional<float32> BeastHuntGameModeComponent::findHunterMaxHealth() const
+    {
+        return isHunting() ? optional<float32>{ _encounter.getHunterHealth().getSettings()._maxHealth } : nullopt;
+    }
+
+    optional<float32> BeastHuntGameModeComponent::findHunterHealth() const
+    {
+        return isHunting() ? optional<float32>{ _encounter.getHunterHealth().getHealthRatio() } : nullopt;
+    }
+
+    optional<float32> BeastHuntGameModeComponent::findAttackBonus() const
+    {
+        return isHunting() ? optional<float32>{ _encounter.getEffects()._attack } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findSharpness() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getSharpness() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findAmmo() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getAmmo() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findReloadCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getReloadCount() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findSharpenCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getSharpenCount() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findBounceCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getBounces() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findBrokenCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.countBrokenParts() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findSeveredCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.countSeveredParts() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findWoundBurstCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getWoundBursts() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findToppleCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getTopples() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findTrapCatchCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getTrapCatches() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findTurfWarCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getTurfWars() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findFleeCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getFlees() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findSleepCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getSleeps() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findRageCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getRageCount() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findFaintCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getFaints() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findCarveCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.getCarveCount() } : nullopt;
+    }
+
+    optional<int32> BeastHuntGameModeComponent::findHaulCount() const
+    {
+        return isHunting() ? optional<int32>{ static_cast<int32>( _encounter.getHaul().size() ) } : nullopt;
+    }
+
+    void BeastHuntGameModeComponent::serializeGameState( StateIO& io )
+    {
+        io.header( BeastHuntGameModeComponentInternal::kStateFormat );
+        if ( io.isOk() == false )
+            return;
+        // 사본에 읽고 끝까지 맞을 때만 갈아 끼운다.
+        BeastHuntEncounter encounter  = _encounter;
+        BeastHuntBuild     build      = _build;
+        bool               bPreparing = _bPreparing == SW_TRUE;
+        io.reflected( encounter );
+        io.value( build._weapon );
+        io.value( build._loadout );
+        io.value( build._meal );
+        io.value( build._allies );
+        io.value( bPreparing );
+        io.end();
+        const bool bLoaded = io.isReading() && io.isOk();
+        if ( bLoaded == false || hasRun() == false )
+            return;
+        if ( bPreparing == false && encounter.bind( *_pCatalog, *_pLoot ) == false )
+        {
+            SW_LOG_ERROR_ID( "BeastHunt.StateRejected", "[BeastHunt] 저장한 판이 지금 데이터와 맞지 않아 버린다" );
+            return;
+        }
+        _encounter  = std::move( encounter );
+        _build      = build;
+        _bPreparing = bPreparing ? SW_TRUE : SW_FALSE;
+    }
+} // namespace sw
