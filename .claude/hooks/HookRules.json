@@ -200,7 +200,7 @@
         "Write"
       ],
       "_comment": "폴더는 Source 와 Test/Unit 거울 모두에 걸리게 앞에 Source/ 를 붙이지 않는다. 파일 이름 낱말은 대소문자를 가려 낱말 머리에서만 본다: 대소문자 없이 글자 조각으로 보던 때 CatalogInheritance(login) · AutoPlayPossession(session) · RenderPassInputSignature · MarkupToken · TestAuthoredColorBoundary 같은 거짓 양성이 수백 개였다. 넓히거나 좁히면 git ls-files 전체에 패턴을 돌려 새로 걸린 것 · 빠진 것을 본다.",
-      "path": "(?i:/(Kits/Feature/Online|Runtime/Online|Kits/Feature/Storage/\\w+/Server|Samples/\\w+/(Online|Server)|Dev/Game/Online|Dev/Engine/Network|Host/Server|Engine/(Network|Server|Config/Server)|Foundation/Network|Programs/OnlineLoadBot|Integration/Fuzz|Config/Server)/)|/(Source|Test|Mods|Scripts|Config)/(.*/)?[^/]*(Auth(?!or)|Login|Oidc|Pkce|Credential|Secret|Password|Receipt|Purchase|Crypto|Cipher|TLS|Tls|SSL|Ssl|HTTP|Http|RateLimit|Throttl|(?<![A-Za-z])(auth(?!or)|oauth|login|credential|secret|password|receipt|purchase|crypto|cipher|tls|ssl|https?|rate_?limit|throttl))[^/]*$",
+      "path": "(?i:/(Kits/Feature/Online|Runtime/Online|Kits/Feature/Storage/\\w+/Server|Samples/\\w+/(Online|Server)|Dev/Game/Online|Dev/Engine/Net/Network|Host/Server|Engine/(Net/(Network|Server)|System/Config/Server)|Foundation/Network|Programs/OnlineLoadBot|Integration/Fuzz|Config/Server)/)|/(Source|Test|Mods|Scripts|Config)/(.*/)?[^/]*(Auth(?!or)|Login|Oidc|Pkce|Credential|Secret|Password|Receipt|Purchase|Crypto|Cipher|TLS|Tls|SSL|Ssl|HTTP|Http|RateLimit|Throttl|(?<![A-Za-z])(auth(?!or)|oauth|login|credential|secret|password|receipt|purchase|crypto|cipher|tls|ssl|https?|rate_?limit|throttl))[^/]*$",
       "requiresAny": [
         "skill:security-and-hardening"
       ],
@@ -212,7 +212,7 @@
         "Edit",
         "Write"
       ],
-      "path": "/Source/Engine/(Graphics/RHI/(Vulkan|DX11|DX12|OpenGL|WebGPU)|Platform/(Android|Web))/",
+      "path": "/Source/Engine/(Rendering/Graphics/RHI/(Vulkan|DX11|DX12|OpenGL|WebGPU)|Platform/([^/]+/)*(Android|Web))/",
       "requiresAny": [
         "skill:source-driven-development"
       ],
@@ -264,7 +264,7 @@
         "Write",
         "NotebookEdit"
       ],
-      "path": "/Source/Engine/(Graphics|Renderer)/|\\.hlsli?$",
+      "path": "/Source/Engine/Rendering/(Graphics|Renderer)/|\\.hlsli?$",
       "requiresAny": [
         "doc:Rendering"
       ],
@@ -277,7 +277,7 @@
         "Write",
         "NotebookEdit"
       ],
-      "path": "/Source/Engine/Platform/(Android|Web)/",
+      "path": "/Source/Engine/Platform/([^/]+/)*(Android|Web)/",
       "requiresAny": [
         "doc:Platform"
       ],
@@ -397,7 +397,7 @@
       "requiresAny": [
         "never"
       ],
-      "hint": "preflight.sh 와 `py -3 -m Scripts preflight` 를 파이프(`preflight.sh … | tail`)나 셸 백그라운드(`preflight.sh … &`, `( … preflight.sh … ) &`)로 띄우지 않는다. 파이프는 백그라운드 작업을 멈추면 끝만 죽어 preflight 본체와 자식 App.exe 가 남고, `&` 는 셸이 먼저 끝나 완료 알림이 오지 않은 채 본체가 고아로 남는다. 출력은 `bash Scripts/verify/preflight.sh --no-linux > <파일> 2>&1` 처럼 리다이렉트로 받고 도구의 run_in_background 로 띄운다."
+      "hint": "preflight.sh 와 `py -3 -m Scripts preflight` 를 파이프(`preflight.sh … | tail`)나 셸 백그라운드(`preflight.sh … &`, `( … preflight.sh … ) &`)로 띄우지 않는다. 파이프는 백그라운드 작업을 멈추면 끝만 죽어 preflight 본체와 자식 App.exe 가 남고, `&` 는 셸이 먼저 끝나 완료 알림이 오지 않은 채 본체가 고아로 남는다. 출력은 `bash Scripts/verify/preflight/preflight.sh --no-linux > <파일> 2>&1` 처럼 리다이렉트로 받고 도구의 run_in_background 로 띄운다."
     },
     {
       "name": "review-before-integrating-worker",
@@ -545,7 +545,7 @@
       "requiresAny": [
         "never"
       ],
-      "hint": "루트에 `_generated` 칸이 있는 JSON 은 생성물이다 — 그 칸의 생성기가 다시 쓴다. AssetReferenceFields.generated.json 은 빌드의 리플렉션 생성(Scripts/generators/asset_reference_field_list.py)이 쓰니 칸은 구조체의 AssetRef<T> · DataPath 형식으로 고친다."
+      "hint": "루트에 `_generated` 칸이 있는 JSON 은 생성물이다 — 그 칸의 생성기가 다시 쓴다. build/ 의 AssetReferenceFields.generated.json 은 빌드의 리플렉션 생성(Scripts/generators/asset_reference_field_list.py)이 쓰니 칸은 구조체의 AssetRef<T> · DataPath 형식으로 고친다."
     },
     {
       "name": "no-hand-edit-lint-baseline",
@@ -553,7 +553,7 @@
         "Edit",
         "Write"
       ],
-      "path": "/Config/Rules/Lint/\\w+Baseline\\.json$",
+      "path": "/(Config/Rules/Lint|Scripts/lint/rules/\\w+)/\\w+Baseline\\.json$",
       "requiresAny": [
         "never"
       ],
@@ -582,7 +582,7 @@
       "tools": [
         "Write"
       ],
-      "path": "/Source/(?!Core/Base/Constants\\.h$|Core/ReflectionSchema/ReflectionConstants\\.h$|Engine/Graphics/Shader/Reflection/SPIRVConstants\\.h$).*Constants\\.h$",
+      "path": "/Source/(?!Core/Base/Constants\\.h$|Core/ReflectionSchema/ReflectionConstants\\.h$|Engine/Rendering/Graphics/Shader/Reflection/SPIRVConstants\\.h$).*Constants\\.h$",
       "requiresAny": [
         "never"
       ],
