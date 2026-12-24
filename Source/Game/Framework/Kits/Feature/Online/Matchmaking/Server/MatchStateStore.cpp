@@ -53,7 +53,8 @@ namespace sw
                 void complete() override
                 {
                     ScopedLock<mutex> lock{ _pShared->_mutex };
-                    _pShared->_loaded         = std::move( _payload );
+                    if ( _pShared->_bLoaded == false )
+                        _pShared->_loaded = std::move( _payload ); // 읽는 사이에 맡긴 쓰기가 있으면 그것이 더 새 값이다
                     _pShared->_loadedSequence = _sequence;
                     _pShared->_bLoaded        = true;
                     --_pShared->_pendingCount;
@@ -233,7 +234,9 @@ namespace sw
         uint64 loadedSequence = 0;
         {
             ScopedLock<mutex> lock{ _pShared->_mutex };
-            loadedSequence = _pShared->_loadedSequence;
+            loadedSequence     = _pShared->_loadedSequence;
+            _pShared->_loaded  = bytes; // 같은 프로세스에서 월드를 다시 열면 기동 때 읽은 값이 아니라 지금 저장한 값을 본다
+            _pShared->_bLoaded = true;
             ++_pShared->_pendingCount;
         }
         // 순번은 쓴 시각이되 늘 앞의 것보다 크다(같은 밀리초의 두 번 · 뒤로 간 시계)

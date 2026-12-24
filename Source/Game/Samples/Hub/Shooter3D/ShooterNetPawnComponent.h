@@ -320,9 +320,12 @@ namespace sw
         void takeMatchRestore( ServerPawn& pawn, uint64 accountID );
         /** @brief 저장할 때가 됐으면 저장합니다(주기 · 점수 제출 · 사람이 나감). */
         void updateMatchSave( const GameObjectManager& manager );
-        /** @brief 앉은 사람과 아직 돌아오지 않은 사람의 기록을 저장합니다. 앉은 사람이 없으면 지난 저장을 그대로 둡니다(수명이 새로 늘지 않는다). */
-        void saveMatchState( const GameObjectManager& manager );
-        /** @brief 서버 키트가 내려가기 직전의 마지막 저장입니다. 그 뒤의 나감 처리는 저장을 건드리지 않습니다. */
+        /**
+         * @brief 앉은 사람과, 같은 경기에서 아직 돌아오지 않은 사람의 기록을 저장합니다. 남길 사람이 없으면 저장을 지웁니다.
+         * @param leftMatchID 사람이 나가서 부르는 저장이면 그 사람의 경기입니다. 없으면(주기 · 종료 저장) 앉은 사람이 없을 때 지난 저장을 그대로 둡니다(수명이 새로 늘지 않는다).
+         */
+        void saveMatchState( const GameObjectManager& manager, optional<uint64> leftMatchID = nullopt );
+        /** @brief 서버 키트가 내려가기 직전의 마지막 저장입니다(그 뒤에는 저장 창구가 없다). */
         void saveMatchBeforeWithdraw();
         void stepServerPawn( GameObjectManager& manager, ServerPawn& pawn, const ShooterGameModeComponent& gameMode );
         /** @brief 몸의 복제 객체 · 관심 자리를 싣습니다(`endTick` 앞). 판을 두지 않는 몸은 싣지 않습니다. */

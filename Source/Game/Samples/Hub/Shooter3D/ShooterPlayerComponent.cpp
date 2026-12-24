@@ -1827,7 +1827,7 @@ namespace sw
         _healthMachine.respawn();
         const float32 lost = _healthMachine.getHealth() - health;
         if ( lost > 0.0f )
-            (void)_healthMachine.applyDamage( lost );
+            (void)_healthMachine.applyDamage( lost + _healthMachine.getShield() ); // 실드가 먼저 깎인다
         _downTimer                                    = 0.0f;
         ShooterBodyMovementComponent* const pMovement = findMovement();
         if ( pMovement != nullptr )

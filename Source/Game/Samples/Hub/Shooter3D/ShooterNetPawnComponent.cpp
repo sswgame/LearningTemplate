@@ -413,13 +413,14 @@ namespace sw
         saveMatchState( manager );
     }
 
-    void ShooterNetPawnComponent::saveMatchState( const GameObjectManager& manager )
+    void ShooterNetPawnComponent::saveMatchState( const GameObjectManager& manager, optional<uint64> leftMatchID )
     {
         IMatchStateStore* const pStore    = ShooterNetPawnComponentInternal::findMatchStateStore();
-        const bool              bWritable = pStore != nullptr && _matchSave._bLoaded == SW_TRUE && _matchSave._bClosed == SW_FALSE;
-        if ( bWritable == false || hasConnectedPlayer() == false )
+        const bool              bWritable = pStore != nullptr && _matchSave._bLoaded == SW_TRUE;
+        const bool              bNobody   = hasConnectedPlayer() == false && leftMatchID.has_value() == false;
+        if ( bWritable == false || bNobody )
             return;
-        ShooterMatchState state = _matchSave._pending;
+        ShooterMatchState state;
         for ( const ServerPawn& pawn : _listServerPawn )
         {
             if ( pawn._accountID == 0 )
@@ -443,6 +444,22 @@ namespace sw
             seat._bScoreReported   = pawn._bScoreReported;
             seat._bOut             = pPlayer->isOut() ? SW_TRUE : SW_FALSE;
         }
+        // 돌아오지 않은 사람은 지금 경기의 것만 남긴다 — 앞 경기의 기록이 저장할 때마다 수명을 새로 받지 않게
+        vector<ShooterMatchSeat> listWaiting;
+        for ( const ShooterMatchSeat& waiting : _matchSave._pending._listSeat )
+        {
+            const bool bSeatedMatch = VectorUtil::findBy<&ShooterMatchSeat::_matchID>( state._listSeat, waiting._matchID ) != nullptr;
+            const bool bLeftMatch   = leftMatchID.has_value() && *leftMatchID == waiting._matchID;
+            if ( bSeatedMatch || bLeftMatch )
+                listWaiting.push_back( waiting );
+        }
+        _matchSave._pending._listSeat = listWaiting;
+        state._listSeat.insert( state._listSeat.end(), listWaiting.begin(), listWaiting.end() );
+        if ( state._listSeat.empty() )
+        {
+            pStore->remove( WallClock::nowUnixMilliseconds() ); // 남은 사람도 돌아올 사람도 없다 — 경기가 끝났다
+            return;
+        }
         vector<uint8> bytes;
         state.encode( bytes );
         pStore->save( bytes, WallClock::nowUnixMilliseconds() );
@@ -456,7 +473,6 @@ namespace sw
             return;
         saveMatchState( *pManager );
         pStore->flush();
-        _matchSave._bClosed = SW_TRUE;
     }
 
     void ShooterNetPawnComponent::stepServer( GameObjectManager& manager, INetPeers& peers, const ShooterGameModeComponent& gameMode )
@@ -757,13 +773,9 @@ namespace sw
             reportMatchScore( pawn, *pPlayer, accountID );
         if ( accountID != 0 )
             ShooterNetPawnComponentInternal::reportPlayerLeft( accountID );
-        // 남은 사람이 있으면 나간 사람을 뺀 상태를 바로 저장한다. 아무도 남지 않았고 돌아올 사람도 없으면 경기가 끝난 것이라 저장을 지운다
-        IMatchStateStore* const pStore  = ShooterNetPawnComponentInternal::findMatchStateStore();
-        const bool              bClosed = pStore == nullptr || _matchSave._bClosed == SW_TRUE || accountID == 0;
-        const bool              bEnded  = hasConnectedPlayer() == false && _matchSave._pending._listSeat.empty();
-        if ( bClosed == false && bEnded )
-            pStore->remove( WallClock::nowUnixMilliseconds() );
-        _matchSave._bSaveRequested = SW_TRUE;
+        const IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findMatchStateStore();
+        if ( pStore != nullptr && accountID != 0 )
+            saveMatchState( manager, pStore->findMatchID( static_cast<AccountID>( accountID ) ) ); // 나간 사람을 뺀 상태
         if ( seatIndex != 0 )
         {
             pawn.destroyObjects( manager );

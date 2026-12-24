@@ -61,10 +61,33 @@ SW_TEST_CASE( MatchStateStoreTest, SaveLoadExpireRemove )
     state.save( vector<uint8>( 65, uint8{ 9 } ), kNow );
     SW_EXPECT_TRUE( loadAt( store, kNow ) == second );
 
+    // 같은 인스턴스는 기동 때 읽은 값이 아니라 마지막에 맡긴 값을 돌려준다
+    vector<uint8> current;
+    SW_EXPECT_TRUE( state.tryGetLoaded( current ) );
+    SW_EXPECT_TRUE( current == second );
+
     state.remove( kNow );
+    SW_EXPECT_TRUE( state.tryGetLoaded( current ) );
+    SW_EXPECT_TRUE( current.empty() );
     (void)store.pollCompletions();
     SW_EXPECT_TRUE( loadAt( store, kNow ).empty() );
     SW_EXPECT_EQUAL( 0, state.getPendingCount() );
+}
+
+/** @brief [MatchStateStoreTest] 더 이른 순번의 쓰기는 저장된 더 늦은 상태를 덮지 않는다 */
+SW_TEST_CASE( MatchStateStoreTest, OlderSequenceDoesNotOverwrite )
+{
+    MemoryServiceDatabase database;
+    MemoryServiceStore    store( &database );
+    MatchStateStore       newer;
+    MatchStateStore       older;
+    newer.initialize( &store, 1, makePolicy(), nullptr );
+    older.initialize( &store, 1, makePolicy(), nullptr );
+    const vector<uint8> kept{ 1 };
+    newer.save( kept, UnixMilliseconds{ kNow.count() + 1000 } );
+    older.save( vector<uint8>{ 2 }, kNow );
+    (void)store.pollCompletions();
+    SW_EXPECT_TRUE( loadAt( store, kNow ) == kept );
 }
 
 SW_TEST_FILE_END()

@@ -50,7 +50,6 @@ namespace sw
         Subscription      _withdrawSubscription{}; ///< 서버 키트가 내려가기 직전의 마지막 저장
         uint32            _lastSaveTick{ 0 };
         uint8             _bLoaded{ SW_FALSE };        ///< 지난 상태를 읽었다
-        uint8             _bSaveRequested{ SW_FALSE }; ///< 주기를 기다리지 않고 저장한다(점수 제출 · 사람이 나감)
-        uint8             _bClosed{ SW_FALSE };        ///< 마지막 저장 뒤다. 더 쓰지 않는다
+        uint8             _bSaveRequested{ SW_FALSE }; ///< 주기를 기다리지 않고 저장한다(점수 제출)
     };
 } // namespace sw

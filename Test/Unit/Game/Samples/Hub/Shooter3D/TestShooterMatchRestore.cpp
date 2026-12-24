@@ -148,4 +148,48 @@ SW_TEST_CASE( ShooterMatchRestoreTest, RestartedServerContinuesTheSameAccount )
     SW_EXPECT_TRUE( store._bytes.empty() );
 }
 
+/** @brief [ShooterMatchRestoreTest] 다른 경기에 배정받은 사람은 잇지 않고, 돌아온 사람이 떠나면 저장에는 아직 돌아오지 않은 같은 경기 사람만 남는다 */
+SW_TEST_CASE( ShooterMatchRestoreTest, OtherMatchStartsFreshAndLeaverIsDropped )
+{
+    expectNoAssetLogs();
+    ShooterMatchState state;
+    for ( const uint64 accountID : { uint64{ 11 }, uint64{ 22 } } )
+    {
+        ShooterMatchSeat& seat = state._listSeat.emplace_back();
+        seat._accountID        = accountID;
+        seat._matchID          = 7;
+        seat._killCount        = 4;
+        seat._health           = 50.0f;
+    }
+    FakeMatchStateStore store;
+    state.encode( store._bytes );
+    {
+        KitFixture             kit{ store };
+        ShooterServerTestWorld world{ ShooterServerTestWorld::WeaponTable::Absent };
+        kit.attach( world );
+        game::ScopedGameScope scopedScope( world._scope );
+        world._manager.beginPlay();
+        world._peers.connectInWorld( 3, 11 );
+        world.advance();
+        world._peers.drop( 3 );
+        world.advance();
+    }
+    ShooterMatchState saved;
+    SW_REQUIRE_TRUE( saved.decode( store._bytes, 4 ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, saved._listSeat.size() );
+    SW_EXPECT_TRUE( saved._listSeat[0]._accountID == 22 );
+
+    store._matchID = 8;
+    KitFixture             kit{ store };
+    ShooterServerTestWorld world{ ShooterServerTestWorld::WeaponTable::Absent };
+    kit.attach( world );
+    game::ScopedGameScope scopedScope( world._scope );
+    world._manager.beginPlay();
+    world._peers.connectInWorld( 5, 22 );
+    world.advance();
+    ShooterPlayerComponent* pPlayer = world.findPlayer( 0 );
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    SW_EXPECT_EQUAL( uint32{ 0 }, pPlayer->getKillCount() );
+}
+
 SW_TEST_FILE_END()
