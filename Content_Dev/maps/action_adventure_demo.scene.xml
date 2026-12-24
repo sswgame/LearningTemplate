@@ -174,7 +174,7 @@
 		<entity id="15" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="80,1,80" _attachOwner="None" _attachComponent="None" _bodyType="Static">
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.51,0" _localRotation="0,0,0" _localScale="80,1,80" _attachOwner="None" _attachComponent="None" _bodyType="Static">
 						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,0.5,0.5" />
 						</_listShape>
