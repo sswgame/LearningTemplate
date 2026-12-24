@@ -275,8 +275,7 @@ namespace sw
         float32         nearestDistance = _talkRadius;
         for ( int32 npcIndex = 0; npcIndex < static_cast<int32>( _listPosition.size() ); ++npcIndex )
         {
-            const float3  spot     = _listPosition[static_cast<size_t>( npcIndex )];
-            const float32 distance = float3{ spot._x - position._x, 0.0f, spot._z - position._z }.getLength();
+            const float32 distance = float3::getHorizontalDistance( position, _listPosition[static_cast<size_t>( npcIndex )] );
             if ( distance <= nearestDistance )
             {
                 nearest         = npcIndex;

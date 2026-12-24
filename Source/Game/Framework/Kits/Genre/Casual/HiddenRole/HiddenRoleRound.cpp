@@ -48,7 +48,7 @@ namespace sw
             /** @brief 두 점 사이를 벽이 가리지 않으면 true 입니다. */
             static bool isClear( const HiddenRoleRules& rules, const float2& from, const float2& to )
             {
-                const float32 distance = computeDistance( from, to );
+                const float32 distance = float2::getDistance( from, to );
                 if ( distance < MathUtil::kLooseEpsilon )
                     return true;
                 Ray ray;
