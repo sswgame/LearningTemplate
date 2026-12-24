@@ -5,9 +5,9 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
-#include "Game/Framework/Runtime/Gameplay/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
 
 #include "Foundation/Reflection/TypeFqn.h"

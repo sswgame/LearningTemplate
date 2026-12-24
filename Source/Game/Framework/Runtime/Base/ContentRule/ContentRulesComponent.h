@@ -14,7 +14,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
-#include "Game/Framework/Runtime/Gameplay/ContentRule/ContentRuleDef.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRuleDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -45,6 +45,8 @@ namespace sw
 
         /** @brief 씬에서 규칙 @p id 를 선언한 컴포넌트의 적용 값입니다. 선언한 게임이 없으면 비어 있고, 읽는 쪽은 자기 설정을 그대로 씁니다. */
         static optional<int32> readRule( const GameObjectManager* pManager, const hashed_string& id );
+        /** @brief 혈흔(`content.blood`)을 그려도 되는지입니다. 규칙 값 0(끔)만 false 입니다. 피 데칼 · 몸의 피 칠이 읽습니다. */
+        static bool isBloodShown( const GameObjectManager* pManager );
 
         const vector<ContentRuleDef>& getRules() const { return _listRule; }
         const ContentRuleDef*         findRule( const hashed_string& id ) const;

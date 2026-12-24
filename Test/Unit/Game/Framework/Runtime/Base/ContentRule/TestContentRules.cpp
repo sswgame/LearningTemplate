@@ -3,7 +3,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/Gameplay/ContentRule/ContentRuleDef.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRuleDef.h"
 
 #include "Framework/TestCaseRegistration.h"
 

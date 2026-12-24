@@ -29,9 +29,16 @@
 	<Screenshot file="weathergarden_clear.ppm"/>
 
 	<!-- ② 풀베기 · 피 데칼 -->
+	<!-- 혈흔 규칙을 끄고 한 번 휘두르면 데칼이 없고, 켜고 다시 휘두르면 선다 -->
+	<DevCommand line="exec Rules setRule content.blood 0"/>
 	<DevCommand line="exec Fighter play 1H_Melee_Attack_Slice_Horizontal"/>
 	<WaitUntil watch="WeaponTrail.SampleCount" atLeast="3" timeout="4"/>
 	<WaitUntil watch="Foliage.CutCount" atLeast="3" timeout="4"/>
+	<DevCommand line="exec Fighter play Walking_A"/>
+	<WaitUntil watch="Foliage.CutCount" equals="0" timeout="8"/>
+	<Expect watch="Hit.DecalCount" target="Target" equals="0"/>
+	<DevCommand line="exec Rules setRule content.blood 1"/>
+	<DevCommand line="exec Fighter play 1H_Melee_Attack_Slice_Horizontal"/>
 	<WaitUntil watch="Hit.DecalCount" target="Target" atLeast="1" timeout="4"/>
 	<DevCommand line="exec Fighter play Walking_A"/>
 	<WaitUntil watch="Foliage.CutCount" equals="0" timeout="8"/>

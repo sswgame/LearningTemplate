@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/ContentRule/ContentRulesComponent.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -57,6 +57,13 @@ namespace sw
                 return pRules->getEffectiveValue( *pDef );
         }
         return nullopt;
+    }
+
+    bool ContentRulesComponent::isBloodShown( const GameObjectManager* pManager )
+    {
+        static const hashed_string s_bloodRule( "content.blood" );
+        const optional<int32>      value = readRule( pManager, s_bloodRule );
+        return value.has_value() == false || *value != 0;
     }
 
     const ContentRuleDef* ContentRulesComponent::findRule( const hashed_string& id ) const
