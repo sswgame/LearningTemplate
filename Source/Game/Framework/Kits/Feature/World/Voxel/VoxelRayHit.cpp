@@ -33,7 +33,14 @@ namespace sw
             {
                 if ( block == kVoxelAirBlock )
                     return false;
-                return bHitNonSolid || world.getCatalog() == nullptr || world.getCatalog()->isSolid( block );
+                if ( bHitNonSolid || world.getCatalog() == nullptr )
+                    return true;
+                const VoxelBlockDef* const pBlock = world.getCatalog()->findBlock( block );
+                if ( pBlock == nullptr )
+                    return false;
+                // 몸은 지나가도 손으로 겨누는 블록(횃불 · 스위치 · 전선)에서 멈춘다. 물 · 용암은 부수지 못해 지나간다.
+                const bool bHandled = pBlock->_signal != VoxelSignalRole::None || pBlock->_light > 0;
+                return pBlock->_bSolid || ( pBlock->_bBreakable && bHandled );
             }
         };
     } // namespace

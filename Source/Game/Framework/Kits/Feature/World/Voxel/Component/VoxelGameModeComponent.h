@@ -17,12 +17,15 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelFluid.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelSignal.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -74,6 +77,10 @@ namespace sw
         /** @brief 가운데에서 시작해 나선으로 찾은 첫 땅(물이 아닌 곳)의 위쪽 위치입니다. */
         AbsolutePosition findSpawnPosition() const;
         void             logStatus() const override;
+        FUNCTION( Watch = "Voxel.FlowingCells", Tooltip = "Cells of flowing water or lava (sources are not counted)" )
+        uint32 getFlowingCellCount() const { return _fluid.getFlowingCellCount(); }
+        FUNCTION( Watch = "Voxel.PoweredCells", Tooltip = "Switched-on levers, sensors, wires and pistons" )
+        uint32 getPoweredCellCount() const { return _signal.getPoweredCount(); }
 
     protected:
         /** @brief 시드로 지형을 생성합니다. 블록 카탈로그가 없거나 블록 이름 PROPERTY 가 카탈로그에 없으면 오류를 남기고 false 를 반환합니다. */
@@ -93,6 +100,9 @@ namespace sw
         /** @brief 몸(놓기 전이면 월드 가운데) 둘레의 청크만 월드에 올립니다. */
         void updateResidency();
 
+        /** @brief 유체 블록을 카탈로그 번호로 풀어 `_fluid` 에 넣습니다. 없는 블록이면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool resolveFluidBlocks();
+
     private:
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Auto Play Controller", Tooltip = "AI controller (with its behavior tree) that takes the player pawn while auto play is on" )
         AssetRef<PrefabAsset> _autoPlayPrefab;
@@ -108,6 +118,20 @@ namespace sw
         int32 _residentChunkRadius{ 0 };
         PROPERTY( Required, Category = "World", DisplayName = "Chunk Loads Per Frame", Tooltip = "Missing chunks loaded (generated or read back) each frame, nearest to the body first", Min = 1 )
         int32 _chunkLoadsPerFrame{ 0 };
+        PROPERTY( Category = "Fluid", DisplayName = "Lava Block", Tooltip = "Flowing lava block; empty means the world has no lava" )
+        CatalogKey<VoxelBlockDef> _lavaBlock{};
+        PROPERTY( Category = "Fluid", DisplayName = "Lava Solid Block", Tooltip = "Block lava turns into when it touches water" )
+        CatalogKey<VoxelBlockDef> _lavaSolidBlock{};
+        PROPERTY( Category = "Fluid", DisplayName = "Fluid Step", Tooltip = "Seconds between water flow steps", Min = 0.05, Units = s )
+        Duration _fluidStep{ Duration::fromSeconds( 0.25 ) };
+        PROPERTY( CustomState )
+        VoxelFluid _fluid;
+        PROPERTY( Transient )
+        Countdown _fluidTimer;
+        PROPERTY( CustomState )
+        VoxelSignal _signal;
+        PROPERTY( Transient )
+        Countdown _signalTimer;
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
         Duration _statusLogInterval{ Duration::fromSeconds( 5 ) };
 
