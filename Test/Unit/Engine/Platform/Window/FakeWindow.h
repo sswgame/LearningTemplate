@@ -72,6 +72,7 @@ namespace sw
         void* getNativeHandle() const override { return nullptr; }
         void  applyTextInputWanted( bool /*bWanted*/ ) override {}
         void  applyTextInputArea( const WindowTextInputArea& /*area*/ ) override {}
+        void  applyMotionSensorWanted( bool /*bWanted*/ ) override {}
 
     private:
         NativeSurfaceKind _surfaceKind;

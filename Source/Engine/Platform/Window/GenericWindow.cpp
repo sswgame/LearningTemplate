@@ -37,7 +37,7 @@ namespace sw
         , _bFocused{ SW_FALSE }
         , _bSurfaceLost{ SW_FALSE }
         , _bAppSuspended{ SW_FALSE }
-        , _reserved{ 0 }
+        , _bMotionSensorWanted{ SW_FALSE }
         , _displayMode{ WindowDisplayMode::Windowed }
         , _textInputClientMask{ 0 }
         , _arrReserved{}
@@ -146,6 +146,14 @@ namespace sw
         _textInputClientMask   = bWanted ? static_cast<uint8>( _textInputClientMask | clientBit ) : static_cast<uint8>( _textInputClientMask & ~clientBit );
         if ( isTextInputWanted() != bWasWanted )
             applyTextInputWanted( isTextInputWanted() );
+    }
+
+    void GenericWindow::requestMotionSensor( bool bWanted )
+    {
+        if ( isMotionSensorWanted() == bWanted )
+            return;
+        _bMotionSensorWanted = bWanted ? SW_TRUE : SW_FALSE;
+        applyMotionSensorWanted( bWanted );
     }
 
     void GenericWindow::setTextInputArea( const WindowTextInputArea& area )

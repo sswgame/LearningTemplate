@@ -43,6 +43,7 @@ namespace sw
         , _leftTrigger{ 0.0f }
         , _rightTrigger{ 0.0f }
         , _gyro{}
+        , _deviceGyro{}
         , _previousLeftTrigger{ 0.0f }
         , _previousRightTrigger{ 0.0f }
         , _leftMotorSpeed{ 0.0f }
@@ -160,6 +161,7 @@ namespace sw
         _leftTrigger          = 0.0f;
         _rightTrigger         = 0.0f;
         _gyro                 = float3{};
+        _deviceGyro           = float3{};
         _previousLeftTrigger  = 0.0f;
         _previousRightTrigger = 0.0f;
         _bSuppressEdgeOnce    = SW_TRUE;
@@ -292,14 +294,46 @@ namespace sw
                 _gyro._z = value;
                 break;
             }
+            case Axis::DeviceGyroPitch:
+            {
+                _deviceGyro._x = value;
+                break;
+            }
+            case Axis::DeviceGyroYaw:
+            {
+                _deviceGyro._y = value;
+                break;
+            }
+            case Axis::DeviceGyroRoll:
+            {
+                _deviceGyro._z = value;
+                break;
+            }
         }
     }
 
     void GamepadDevice::setSensorGyro( const float3& sensorRate )
     {
-        setAxis( Axis::GyroPitch, sensorRate._x );
-        setAxis( Axis::GyroYaw, -sensorRate._y );
-        setAxis( Axis::GyroRoll, sensorRate._z );
+        const float3 rate = toEngineGyro( sensorRate );
+        setAxis( Axis::GyroPitch, rate._x );
+        setAxis( Axis::GyroYaw, rate._y );
+        setAxis( Axis::GyroRoll, rate._z );
+    }
+
+    float3 PlatformGamepadLayout::toScreenGyro( const float3& deviceRate, uint32 quarterTurns )
+    {
+        // ROTATION_90 은 기기를 반시계로 눕혀 위가 왼쪽이다 — 화면 오른쪽은 기기 -Y, 화면 위는 기기 +X.
+        switch ( quarterTurns % 4 )
+        {
+            case 1:
+                return float3{ -deviceRate._y, deviceRate._x, deviceRate._z };
+            case 2:
+                return float3{ -deviceRate._x, -deviceRate._y, deviceRate._z };
+            case 3:
+                return float3{ deviceRate._y, -deviceRate._x, deviceRate._z };
+            default:
+                return deviceRate;
+        }
     }
 
     GamepadButton PlatformGamepadLayout::mapStandardButton( uint32 index )

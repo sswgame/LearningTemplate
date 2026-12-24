@@ -91,13 +91,32 @@ namespace sw
                 return ( codepoint & kCombiningAccent ) != 0 ? 0 : codepoint;
             }
 
+            /** @brief 지금 화면 회전(`Display.getRotation`, 0 ~ 3)입니다. 못 읽으면 비어 있습니다. */
+            static optional<int32> readDisplayRotation()
+            {
+                const AndroidJNIScope       jni;
+                const AndroidJNIClassTable& table   = AndroidJNIScope::getClassTable();
+                const jobject               manager = jni.getSystemService( "window" );
+                const jobject               display = jni.callObject( manager, table._windowManagerGetDefaultDisplay );
+                return jni.callInt( display, table._displayGetRotation );
+            }
+
             /** @brief ALooper 를 한 번 비웁니다. @p timeoutMs 가 0 이면 기다리지 않는다. 끝내라고 하면 false 입니다. */
             static bool pollLooper( int32 timeoutMs )
             {
                 int32                events  = 0;
                 android_poll_source* pSource = nullptr;
-                while ( ALooper_pollOnce( timeoutMs, nullptr, &events, reinterpret_cast<void**>( &pSource ) ) >= 0 )
+                for ( ;; )
                 {
+                    pSource            = nullptr;
+                    const int32 result = ALooper_pollOnce( timeoutMs, nullptr, &events, reinterpret_cast<void**>( &pSource ) );
+                    if ( result == ALOOPER_POLL_CALLBACK )
+                    {
+                        timeoutMs = 0; // 콜백(자이로)이 이미 처리했다 — 남은 것을 마저 비운다
+                        continue;
+                    }
+                    if ( result < 0 )
+                        break;
                     if ( pSource != nullptr )
                         pSource->process( s_pApp, pSource );
                     if ( s_pApp->destroyRequested != 0 )
@@ -124,6 +143,8 @@ namespace sw
         , _arrGamepadDeviceID{}
         , _gamepadScanCountdown{ 0 }
         , _pInputView{}
+        , _gyroSensor{}
+        , _displayQuarterTurns{ 0 }
     {
         for ( int32& deviceId : _arrGamepadDeviceID )
         {
@@ -206,11 +227,27 @@ namespace sw
         syncSurfaceMetrics();
         applyTextInputWanted( isTextInputWanted() );
         applyPlatformFocus( true );
+        applyMotionSensorWanted( isMotionSensorWanted() );
         return true;
+    }
+
+    void AndroidWindow::queueDeviceGyro()
+    {
+        float3 deviceRate;
+        if ( _gyroSensor.takeAverage( deviceRate ) == false )
+            return;
+        PlatformInputEvent input{};
+        input._kind      = PlatformInputKind::DeviceGyro;
+        input._button    = static_cast<uint8>( _displayQuarterTurns );
+        input._relativeX = MathUtil::toDegree( deviceRate._x );
+        input._relativeY = MathUtil::toDegree( deviceRate._y );
+        input._wheel     = MathUtil::toDegree( deviceRate._z );
+        queueInput( input );
     }
 
     void AndroidWindow::destroy()
     {
+        _gyroSensor.setEnabled( false );
         _pInputView.reset(); // Java 뷰를 떼고 파이프를 닫는다 — 아래에서 콜백을 풀기 전에
         android_app* const pApp = AndroidWindowInternal::s_pApp;
         if ( pApp != nullptr && AndroidWindowInternal::s_pWindow == this )
@@ -231,9 +268,12 @@ namespace sw
         if ( _gamepadScanCountdown == 0 )
         {
             syncGamepadDevices();
+            // 화면 회전(가로 뒤집기)은 구성 변경 없이도 일어나 주기적으로 읽는다
+            _displayQuarterTurns  = AndroidWindowInternal::readDisplayRotation().value_or( _displayQuarterTurns );
             _gamepadScanCountdown = AndroidWindowInternal::kGamepadScanInterval;
         }
         --_gamepadScanCountdown;
+        queueDeviceGyro();
         return CallbackInputWindow::processMessages();
     }
 
@@ -340,6 +380,11 @@ namespace sw
             _pInputView->setSoftInputVisible( bWanted ); // 창이 서기 전의 요청은 initializeWindow 가 다시 낸다
     }
 
+    void AndroidWindow::applyMotionSensorWanted( bool bWanted )
+    {
+        _gyroSensor.setEnabled( bWanted && hasFocus() ); // 안 보는 동안에는 센서를 끈다(전력)
+    }
+
     void AndroidWindow::pollInputView()
     {
         if ( _pInputView == nullptr )
@@ -441,6 +486,7 @@ namespace sw
             case APP_CMD_LOST_FOCUS:
             {
                 pWindow->applyPlatformFocus( command == APP_CMD_GAINED_FOCUS );
+                pWindow->applyMotionSensorWanted( pWindow->isMotionSensorWanted() ); // 포커스를 따라 켜고 끈다
                 break;
             }
             case APP_CMD_DESTROY:
