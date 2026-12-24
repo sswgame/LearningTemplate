@@ -94,4 +94,10 @@ namespace sw
         int32                     _doneCount;
         int32                     _refusedCount;
     };
+
+    // `send` 가 부르는 답 형식이다. 정의 · 명시적 인스턴스화는 HubGuildModel.cpp 에 있다
+    extern template void HubGuildModel::onAction<GuildInfoReply>( const OnlineResult<GuildInfoReply>& result );
+    extern template void HubGuildModel::onAction<SocialResultReply>( const OnlineResult<SocialResultReply>& result );
+    extern template void HubGuildModel::onAction<GuildStorageReply>( const OnlineResult<GuildStorageReply>& result );
+    extern template void HubGuildModel::onAction<GuildActivityReply>( const OnlineResult<GuildActivityReply>& result );
 } // namespace sw

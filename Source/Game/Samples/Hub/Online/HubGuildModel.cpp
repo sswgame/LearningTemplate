@@ -205,7 +205,7 @@ namespace sw
         _listGrant   = result._reply._listGrant;
     }
 
-    // `send` 가 부르는 답 형식이다
+    // 헤더의 `extern template` 와 같은 목록이다
     template void HubGuildModel::onAction<GuildInfoReply>( const OnlineResult<GuildInfoReply>& result );
     template void HubGuildModel::onAction<SocialResultReply>( const OnlineResult<SocialResultReply>& result );
     template void HubGuildModel::onAction<GuildStorageReply>( const OnlineResult<GuildStorageReply>& result );

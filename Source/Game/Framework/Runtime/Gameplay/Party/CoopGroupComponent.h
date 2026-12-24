@@ -194,11 +194,16 @@ namespace sw
         PROPERTY( Category = "Co-op", DisplayName = "Loot Rule" )
         CoopLootRule _lootRule{ CoopLootRule::Collector };
         PROPERTY( Category = "Co-op", DisplayName = "Loot Seed", Tooltip = "Seed of the server's loot rolls", Min = 1 )
-        uint32                _lootSeed{ 1 };
-        vector<Seat>          _listSeat{}; ///< `_listSeatDef` 와 같은 차례, 실행 중에만 있다
-        vector<CoopMark>      _listOutgoingMark{};
-        vector<CoopMark>      _listReplicatedMark{};
+        uint32 _lootSeed{ 1 };
+        PROPERTY( Transient )
+        vector<Seat> _listSeat{}; ///< `_listSeatDef` 와 같은 차례, 접속마다 다시 채운다
+        PROPERTY( Transient )
+        vector<CoopMark> _listOutgoingMark{};
+        PROPERTY( Transient )
+        vector<CoopMark> _listReplicatedMark{};
+        PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
-        uint32                _lootCursor{ 0 };
+        PROPERTY( RuntimeState )
+        uint32 _lootCursor{ 0 };
     };
 } // namespace sw

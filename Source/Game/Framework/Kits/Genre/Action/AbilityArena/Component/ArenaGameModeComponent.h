@@ -376,8 +376,10 @@ namespace sw
             GameObjectHandle _target{};
             GameObjectHandle _attacker{};
         };
-        LinkAttackTracker  _linkTracker;
-        vector<LinkStrike> _listLinkStrike; ///< 피해 알림에서 쌓고 다음 디렉터 틱이 건다
+        PROPERTY( Transient )
+        LinkAttackTracker _linkTracker; ///< 되돌리면 1.5 초 연계 창만 잃는다
+        PROPERTY( Transient )
+        vector<LinkStrike> _listLinkStrike; ///< 피해 알림에서 쌓고 다음 디렉터 틱이 건다(되돌리면 그 한 틱의 연계를 잃는다)
         Subscription       _damageSubscription;
         PROPERTY( RuntimeState )
         uint8 _bUnitsRequested : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(새 판 · 복원 실패 뒤 정리하면 다음 틱이 다시 요청한다).
