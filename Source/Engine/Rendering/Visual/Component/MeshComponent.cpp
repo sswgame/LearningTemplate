@@ -30,6 +30,9 @@ namespace sw
         , _meshLoad{}
         , _pMaterial{ nullptr }
         , _materialInstance{}
+        , _proxyMesh{}
+        , _pProxyMaterial{ nullptr }
+        , _proxyInstance{}
         , _materialLease{}
         , _requestedMaterialPath{}
         , _resolvedMeshID{}
@@ -502,6 +505,16 @@ namespace sw
         if ( _materialInstance == instance )
             return; // 같은 인스턴스다 — 뷰는 무엇을 걸었는지 따로 적지 않고 프레임마다 다시 걸어도 된다
         _materialInstance = std::move( instance );
+        markRenderStateDirty();
+    }
+
+    void MeshComponent::setDrawProxy( shared_ptr<Mesh> mesh, Material* pMaterial, shared_ptr<MaterialInstance> instance )
+    {
+        if ( _proxyMesh == mesh && _proxyInstance == instance )
+            return;
+        _proxyMesh      = std::move( mesh );
+        _pProxyMaterial = pMaterial;
+        _proxyInstance  = std::move( instance );
         markRenderStateDirty();
     }
 

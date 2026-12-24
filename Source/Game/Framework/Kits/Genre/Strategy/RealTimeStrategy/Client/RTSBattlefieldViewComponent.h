@@ -61,6 +61,8 @@ namespace sw
 
         /** @brief 유닛 주인(또는 자원 종류)과 선택 여부의 색 인스턴스입니다. 아직 없으면 비어 있습니다. */
         const shared_ptr<MaterialInstance>& findUnitLook( const RTSUnit& unit, bool bSelected ) const;
+        /** @brief `findUnitLook` 이 곱하는 색입니다(임포스터 카드의 색 — 머티리얼 인스턴스가 카드 셰이더와 다르다). */
+        SRGBColor computeUnitTint( const RTSUnit& unit, bool bSelected ) const;
 
     protected:
         /** @brief 플레이가 끝날 때 세운 모습을 걷고 유닛 모델 표를 놓습니다. */
@@ -78,6 +80,8 @@ namespace sw
         GameObjectHandle spawnUnit( GameObjectManager& manager, const RTSSimulation& world, RTSUnitID unitID );
         /** @brief 유닛 모습 인스턴스(팀 또는 자원과 선택 여부 조합)를 만듭니다(유닛 뷰가 워커에서 고릅니다). */
         void prepareUnitLooks( Material* pMaterial );
+        /** @brief 모습 종류(팀 0 · 1 · 중립 · 광물 · 가스)의 색입니다. 선택하면 흰색 쪽으로 절반 섞습니다. */
+        SRGBColor computeCategoryTint( int32 category, bool bSelected ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Unit Models", Tooltip = "Unit model table XML (unit id -> kit model and width); every unit of the unit catalog needs a row" )

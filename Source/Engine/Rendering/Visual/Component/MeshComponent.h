@@ -124,6 +124,18 @@ namespace sw
         MaterialInstance* getRawMaterialInstance() const { return _materialInstance.get(); }
 
         /**
+         * @brief 그릴 때만 메시 · 머티리얼을 대신합니다(임포스터 · HLOD 의 대리 그림). 빈 메시면 원래대로입니다.
+         * @details 게임이 매 프레임 쓰는 값(자리 · 보임 · 머티리얼 인스턴스)과 따로 들어 서로 덮지 않는다. 경계 · 내비 · 픽킹은 원래 메시를 본다. 렌더 수집(`GPUSceneBuilder`)만 읽는다.
+         */
+        void setDrawProxy( shared_ptr<Mesh> mesh, Material* pMaterial, shared_ptr<MaterialInstance> instance );
+        /** @brief 렌더 수집이 그릴 메시입니다. */
+        const shared_ptr<Mesh>& getDrawMesh() const { return _proxyMesh != nullptr ? _proxyMesh : _mesh; }
+        /** @brief 렌더 수집이 쓸 머티리얼입니다. */
+        Material* getDrawMaterial() const { return _proxyMesh != nullptr ? _pProxyMaterial : _pMaterial; }
+        /** @brief 렌더 수집이 쓸 머티리얼 인스턴스입니다. */
+        const shared_ptr<MaterialInstance>& getDrawMaterialInstance() const { return _proxyMesh != nullptr ? _proxyInstance : _materialInstance; }
+
+        /**
          * @brief GPU 회전 애니메이션 시드를 설정합니다(0 이면 애니메이션 없음).
          * @details 0 이 아니면 GPUScene 인스턴스에 실려 `instance_animation.hlsl` 이 이 값을 해시해
          *          인스턴스마다 다른 각속도로 회전을 적용한다. CPU 는 매 프레임 트랜스폼을 다시 쓰지 않아도
@@ -375,6 +387,11 @@ namespace sw
         Material*        _pMaterial;
         PROPERTY( Transient )
         shared_ptr<MaterialInstance> _materialInstance;
+        PROPERTY( Transient )
+        shared_ptr<Mesh> _proxyMesh; ///< 대리 그림(`setDrawProxy`). 비면 원래 메시를 그린다
+        Material*        _pProxyMaterial;
+        PROPERTY( Transient )
+        shared_ptr<MaterialInstance> _proxyInstance;
         /** @brief 저장되는 메시 id 입니다(`.mesh` 경로나 내장 도형 이름 — 메시 종류의 `MeshAssetFormat::kArrBuiltinName`). */
         PROPERTY( Category = "Rendering", DisplayName = "Mesh Asset", Tooltip = "Mesh asset path or built-in shape name" )
         AssetRef<MeshAssetFormat> _meshID;

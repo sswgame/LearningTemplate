@@ -12,13 +12,19 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialCache.h"
+#include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/Component/MeshImpostorComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
 #include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
@@ -28,6 +34,15 @@
 
 namespace sw
 {
+    struct MeshLODSubsystem::ImpostorDraw
+    {
+        IdentityToken                _meshID{};
+        float4                       _tint{};
+        MaterialCache::Lease         _lease{};
+        shared_ptr<Mesh>             _card{};
+        shared_ptr<MaterialInstance> _instance{}; ///< 빌린 머티리얼보다 먼저 놓는다(선언이 뒤라 먼저 소멸)
+    };
+
     namespace
     {
         struct MeshLODSubsystemInternal
@@ -92,7 +107,54 @@ namespace sw
         , _bGPUSelectionActive{ SW_FALSE }
         , _bViewCutRequested{ SW_FALSE }
         , _job{ "MeshLODSubsystem", &MeshLODSubsystem::runPickJob }
+        , _listImpostorDraw{}
     {
+    }
+
+    MeshLODSubsystem::~MeshLODSubsystem() = default;
+
+    void MeshLODSubsystem::updateImpostorLOD()
+    {
+        const float32 hysteresis = MeshLODSettings::getDefault()._refineHysteresis;
+        for ( MeshImpostorComponent* const pImpostor : _manager.getComponentRegistry().getAll<MeshImpostorComponent>() )
+        {
+            MeshComponent* const pComponent = pImpostor->getOwner().getComponent<MeshComponent>();
+            if ( pComponent == nullptr )
+                continue;
+            const Mesh* const pMesh        = pComponent->getRawMesh();
+            const bool        bHasImpostor = pImpostor->isActiveInHierarchy() && pMesh != nullptr && pMesh->hasImpostor();
+            const bool        bWholeStatic = pComponent->getSkinSlot() == constant::invalid_index::kUint32 && pComponent->getSectionName().empty();
+            const bool        bShow        = bHasImpostor && bWholeStatic &&
+                               MeshImpostor::selectByScreenSize( pImpostor->isShowingImpostor(), computeScreenSize( *pComponent ), pImpostor->getScreenSize(), hysteresis );
+            const ImpostorDraw* const pDraw = bShow ? findOrCreateImpostorDraw( *pComponent, *pMesh, pImpostor->getTint() ) : nullptr;
+            if ( pDraw != nullptr )
+                pComponent->setDrawProxy( pDraw->_card, pDraw->_lease.get(), pDraw->_instance );
+            else
+                pComponent->setDrawProxy( nullptr, nullptr, nullptr );
+            pImpostor->setShowingImpostor( pDraw != nullptr );
+        }
+    }
+
+    const MeshLODSubsystem::ImpostorDraw* MeshLODSubsystem::findOrCreateImpostorDraw( const MeshComponent& component, const Mesh& mesh, const float4& tint )
+    {
+        for ( const unique_ptr<ImpostorDraw>& pDraw : _listImpostorDraw )
+        {
+            if ( pDraw->_meshID == mesh.getContentID() && Memory::compare( &pDraw->_tint, &tint, sizeof( float4 ) ) == 0 )
+                return pDraw.get();
+        }
+        if ( engine::isEveryEngineSubsystemBound() == false )
+            return nullptr;
+        unique_ptr<ImpostorDraw> pCreated = sw::make_unique<ImpostorDraw>();
+        pCreated->_meshID                 = mesh.getContentID();
+        pCreated->_tint                   = tint;
+        pCreated->_lease                  = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( engine::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get() );
+        pCreated->_card                   = mesh.getImpostor().createCard();
+        if ( pCreated->_lease.get() == nullptr || pCreated->_card == nullptr )
+            return nullptr;
+        pCreated->_instance = MaterialInstance::create( pCreated->_lease.get() );
+        mesh.getImpostor().applyMaterialParameters( *pCreated->_instance, component.getMeshID(), tint );
+        _listImpostorDraw.push_back( std::move( pCreated ) );
+        return _listImpostorDraw.back().get();
     }
 
     void MeshLODSubsystem::setViews( const vector<LODView>& listView )
@@ -217,6 +279,7 @@ namespace sw
         }
         // 사본이 읽는 월드 캐시는 펼친 뒤여야 한다(`FlushEnd` 본문이 펼친다).
         SW_ASSERT( _manager.hasDirtySceneTransforms() == false );
+        updateImpostorLOD();
         // GPU 컬링이 인스턴스마다 단계를 고르는 프레임은 그것이 고르는 컴포넌트의 단계를 건드리지 않는다(고정 단계 · 대기 뷰가 생기면 빌더가 다음 빌드에 CPU 로 돌려 놓는다).
         const uint8 bGPUPicks = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false ? SW_TRUE : SW_FALSE;
         _job.launch( [this, bGPUPicks]( PickInput& inoutInput, PickOutput& inoutOutput )

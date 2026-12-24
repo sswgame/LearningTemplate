@@ -15,6 +15,7 @@
 			               _gpuSpinSeed="0"
 			               _bVisible="false" />
 			<RTSUnitViewComponent _localID="8443431745142671201" _componentName="RTSUnitViewComponent" _bActive="true" _gameMode="0" _airHeight="2.5" />
+			<MeshImpostorComponent _localID="8443431745142671202" _componentName="MeshImpostorComponent" _bActive="true" _screenSize="0.03" />
 		</_listComponent>
 	</GameObject>
 </Prefab>
