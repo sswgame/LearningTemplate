@@ -35,6 +35,7 @@
                 "dev/automation/testbed/shooter_3d_projectile_combo.scenario.xml",
                 "dev/automation/testbed/shooter_3d_rainyard.scenario.xml",
                 "dev/automation/testbed/shooter_3d_rebind.scenario.xml",
+                "dev/automation/testbed/shooter_3d_shoes.scenario.xml",
                 "dev/automation/testbed/shooter_3d_slice.scenario.xml",
                 "dev/automation/testbed/shooter_3d_spatial_audio.scenario.xml",
                 "dev/automation/testbed/shooter_3d_stride_warping.scenario.xml",
