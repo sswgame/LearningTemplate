@@ -346,172 +346,173 @@ namespace sw
             {
                 showBlock( float2{ waypoint._x, waypoint._z }, float3{ kMarkerScale, kFlatHeight, kMarkerScale }, _rivalColor );
             }
-            if ( encounter.isFocusing() == false )
-                return;
-            // 집중 모드: 열린 상처 위에 표시를 띄운다
-            const StrikeRules& strike = pDef->_strike;
-            for ( size_t index = 0; index < strike._listPart.size() && index < encounter.getStrike().getPartCount(); ++index )
-            {
-                const BodyPartState& part = encounter.getStrike().getPart( index );
-                if ( part._bWounded == SW_FALSE || part._bSevered == SW_TRUE )
-                    continue;
-                const HitZone zone  = strike._listPart[index]._zone;
-                const float32 along = zone == HitZone::Front ? kBodyRadius : ( zone == HitZone::Back ? -kBodyRadius : 0.0f );
-                (void)_blockViews.show( manager, _blockPrefab, place( quarry + facing * along, kWoundLift ),
-                                        float3{ kWoundScale, kWoundScale, kWoundScale }, 0.0f, _woundColor );
-            }
         }
-
-        void BeastHuntViewComponent::updateHUD( const BeastHuntGameModeComponent& director )
+        if ( encounter.isFocusing() == false )
+            return;
+        // 집중 모드: 열린 상처 위에 표시를 띄운다
+        const StrikeRules& strike = pDef->_strike;
+        for ( size_t index = 0; index < strike._listPart.size() && index < encounter.getStrike().getPartCount(); ++index )
         {
-            const BeastHuntCatalog* const pCatalog = director.findCatalog();
-            RunHUDViewModel&              hud      = ensureHUDViewModel( _hudViewModel );
-            if ( director.isBoardOpen() )
-            {
-                const BeastHuntBoard& board = director.getBoard();
-                StringBuilder         score;
-                score.append( "나 " ).append( board.getPoints( BeastHuntBoardSide::Hunter ) ).append( " : 괴물 " ).append( board.getPoints( BeastHuntBoardSide::Beast ) );
-                score.append( "  (먼저 " ).append( pCatalog->getBoard()._victory ).append( "점)" );
-                const utf8* pState = "공격: 고르기 · 두기  회피: 차례 넘기기  회복약: 덮기";
-                if ( board.getResult() == BeastHuntBoardResult::Won )
-                    pState = "이겼다";
-                else if ( board.getResult() == BeastHuntBoardResult::Lost )
-                    pState = "졌다";
-                hud.setLines( string{ "말판 놀이" }, score.toString(), string{ pState } );
-                return;
-            }
-            if ( director.isPreparing() )
-            {
-                const BeastHuntBuild& build = director.getBuild();
-                StringBuilder         gear;
-                gear.append( "무기 " ).append( pCatalog->getWeapons()[static_cast<size_t>( build._weapon )]._name.c_str() );
-                gear.append( "  방어구 " ).append( pCatalog->getLoadouts()[static_cast<size_t>( build._loadout )]._name.c_str() );
-                StringBuilder party;
-                party.append( "식사 " ).append( pCatalog->getMeals()[static_cast<size_t>( build._meal )]._name.c_str() );
-                party.append( "  동행 " ).append( build._allies );
-                const BeastHuntCamp& camp = director.getCamp();
-                if ( camp.isMealReady( pCatalog->getMeals()[static_cast<size_t>( build._meal )] ) == false )
-                    party.append( "  (요리 필요)" );
-                StringBuilder title;
-                title.append( "출발 준비 (회복약 버튼: 말판 놀이)" );
-                if ( pCatalog->getSeasons().empty() == false )
-                    title.append( "  " ).append( pCatalog->getSeasons()[static_cast<size_t>( camp.findSeasonIndex( *pCatalog ) )]._name.c_str() );
-                hud.setLines( title.toString(), gear.toString(), party.toString() );
-                return;
-            }
-
-            const BeastHuntEncounter& encounter = director.getEncounter();
-            StringBuilder             status;
-            status.append( encounter.findMonster()->_name.c_str() ).append( ' ' ).append( static_cast<int32>( encounter.getQuarryHealth().getHealthRatio() * kPercent ) ).append( '%' );
-            status.append( "  HP " ).append( static_cast<int32>( encounter.getHunterHealth().getHealth() ) );
-            status.append( "  쓰러짐 " ).append( encounter.getFaints() ).append( '/' ).append( pCatalog->getRules()._faints );
-
-            if ( encounter.getStunRemaining() > 0.0f )
-                status.append( "  기절 " ).append( static_cast<int32>( encounter.getStunRemaining() ) + 1 );
-
-            StringBuilder                    supply;
-            const BeastHuntElementDef* const pElement = encounter.findElement();
-            if ( encounter.getHeavyAmmo() > 0 )
-            {
-                supply.append( encounter.findMonster()->_heavy._name.c_str() ).append( ' ' ).append( encounter.getHeavyAmmo() );
-            }
-            else if ( pElement != nullptr )
-            {
-                supply.append( pElement->_name.c_str() ).append( "탄 " ).append( encounter.getAmmo() ).append( '/' ).append( encounter.getElementAmmo() );
-                supply.append( " 누적 " ).append( static_cast<int32>( encounter.getElementGauge() ) ).append( '/' ).append( static_cast<int32>( encounter.getElementThreshold() ) );
-            }
-            else if ( encounter.findWeapon()->isRanged() )
-            {
-                supply.append( "탄 " ).append( encounter.getAmmo() ).append( '/' ).append( encounter.getReserve() );
-            }
-            else
-            {
-                supply.append( "예리도 " ).append( encounter.getSharpness() );
-            }
-            supply.append( "  함정 " ).append( encounter.getTraps() ).append( "  마취 " ).append( encounter.getTranqBombs() ).append( "  회복약 " ).append( encounter.getPotions() );
-            supply.append( "  인계선 " ).append( encounter.getWires() );
-            supply.append( "  전리품 " ).append( static_cast<int32>( encounter.getHaul().size() ) );
-
-            const utf8* pPrompt = "";
-            switch ( encounter.getStage() )
-            {
-                case BeastHuntStage::Carve:
-                {
-                    pPrompt = "갈무리하라";
-                    break;
-                }
-                case BeastHuntStage::Slain:
-                {
-                    pPrompt = "토벌 성공";
-                    break;
-                }
-                case BeastHuntStage::Captured:
-                {
-                    pPrompt = "포획 성공";
-                    break;
-                }
-                case BeastHuntStage::Failed:
-                {
-                    pPrompt = "사냥 실패";
-                    break;
-                }
-                case BeastHuntStage::Hunt:
-                {
-                    switch ( encounter.getMood() )
-                    {
-                        case BeastHuntMood::Fight:
-                        {
-                            pPrompt = encounter.isWindingUp() ? "공격이 온다" : ( encounter.isEnraged() ? "분노" : "" );
-                            break;
-                        }
-                        case BeastHuntMood::Flee:
-                        {
-                            pPrompt = "절뚝이며 둥지로 달아난다";
-                            break;
-                        }
-                        case BeastHuntMood::Sleep:
-                        {
-                            pPrompt = "자는 중: 첫 타격이 크다";
-                            break;
-                        }
-                        case BeastHuntMood::Trapped:
-                        {
-                            pPrompt = "함정에 걸렸다";
-                            break;
-                        }
-                        case BeastHuntMood::Mounted:
-                        {
-                            pPrompt = "올라탔다: 때리고, 흔들 때 버텨라";
-                            break;
-                        }
-                        case BeastHuntMood::TurfWar:
-                        {
-                            pPrompt = "영역 다툼";
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
-            // 탐지 장치를 켠 동안 안내 줄은 약점을 읽어 준다(부위 육질 · 속성 · 뗄 수 있는 부위)
-            StringBuilder weakness;
-            if ( encounter.isScanning() )
-            {
-                const BeastHuntMonsterDef& def = *encounter.findMonster();
-                weakness.append( "약점" );
-                for ( const BodyPartDef& part : def._strike._listPart )
-                {
-                    weakness.append( ' ' ).append( part._name.c_str() ).append( ' ' ).append( static_cast<int32>( part._damageScale * kPercent ) ).append( part._severHealth > 0.0f ? "(절단)" : "" );
-                }
-                for ( const BeastHuntWeaknessDef& element : def._listWeakness )
-                {
-                    weakness.append( "  " ).append( element._element.c_str() ).append( ' ' ).append( static_cast<int32>( element._scale * kPercent ) );
-                }
-            }
-            if ( encounter.isDiving() )
-                status.append( "  숨 " ).append( static_cast<int32>( encounter.getBreath() ) );
-            hud.setLines( status.toString(), supply.toString(), encounter.isScanning() ? weakness.toString() : string{ pPrompt } );
+            const BodyPartState& part = encounter.getStrike().getPart( index );
+            if ( part._bWounded == SW_FALSE || part._bSevered == SW_TRUE )
+                continue;
+            const HitZone zone  = strike._listPart[index]._zone;
+            const float32 along = zone == HitZone::Front ? kBodyRadius : ( zone == HitZone::Back ? -kBodyRadius : 0.0f );
+            (void)_blockViews.show( manager, _blockPrefab, place( quarry + facing * along, kWoundLift ),
+                                    float3{ kWoundScale, kWoundScale, kWoundScale }, 0.0f, _woundColor );
         }
-    } // namespace sw
+    }
+
+    void BeastHuntViewComponent::updateHUD( const BeastHuntGameModeComponent& director )
+    {
+        const BeastHuntCatalog* const pCatalog = director.findCatalog();
+        RunHUDViewModel&              hud      = ensureHUDViewModel( _hudViewModel );
+        if ( director.isBoardOpen() )
+        {
+            const BeastHuntBoard& board = director.getBoard();
+            StringBuilder         score;
+            score.append( "나 " ).append( board.getPoints( BeastHuntBoardSide::Hunter ) ).append( " : 괴물 " ).append( board.getPoints( BeastHuntBoardSide::Beast ) );
+            score.append( "  (먼저 " ).append( pCatalog->getBoard()._victory ).append( "점)" );
+            const utf8* pState = "공격: 고르기 · 두기  회피: 차례 넘기기  회복약: 덮기";
+            if ( board.getResult() == BeastHuntBoardResult::Won )
+                pState = "이겼다";
+            else if ( board.getResult() == BeastHuntBoardResult::Lost )
+                pState = "졌다";
+            hud.setLines( string{ "말판 놀이" }, score.toString(), string{ pState } );
+            return;
+        }
+        if ( director.isPreparing() )
+        {
+            const BeastHuntBuild& build = director.getBuild();
+            StringBuilder         gear;
+            gear.append( "무기 " ).append( pCatalog->getWeapons()[static_cast<size_t>( build._weapon )]._name.c_str() );
+            gear.append( "  방어구 " ).append( pCatalog->getLoadouts()[static_cast<size_t>( build._loadout )]._name.c_str() );
+            StringBuilder party;
+            party.append( "식사 " ).append( pCatalog->getMeals()[static_cast<size_t>( build._meal )]._name.c_str() );
+            party.append( "  동행 " ).append( build._allies );
+            const BeastHuntCamp& camp = director.getCamp();
+            if ( camp.isMealReady( pCatalog->getMeals()[static_cast<size_t>( build._meal )] ) == false )
+                party.append( "  (요리 필요)" );
+            StringBuilder title;
+            title.append( "출발 준비 (회복약 버튼: 말판 놀이)" );
+            if ( pCatalog->getSeasons().empty() == false )
+                title.append( "  " ).append( pCatalog->getSeasons()[static_cast<size_t>( camp.findSeasonIndex( *pCatalog ) )]._name.c_str() );
+            hud.setLines( title.toString(), gear.toString(), party.toString() );
+            return;
+        }
+
+        const BeastHuntEncounter& encounter = director.getEncounter();
+        StringBuilder             status;
+        status.append( encounter.findMonster()->_name.c_str() ).append( ' ' ).append( static_cast<int32>( encounter.getQuarryHealth().getHealthRatio() * kPercent ) ).append( '%' );
+        status.append( "  HP " ).append( static_cast<int32>( encounter.getHunterHealth().getHealth() ) );
+        status.append( "  쓰러짐 " ).append( encounter.getFaints() ).append( '/' ).append( pCatalog->getRules()._faints );
+
+        if ( encounter.getStunRemaining() > 0.0f )
+            status.append( "  기절 " ).append( static_cast<int32>( encounter.getStunRemaining() ) + 1 );
+
+        StringBuilder                    supply;
+        const BeastHuntElementDef* const pElement = encounter.findElement();
+        if ( encounter.getHeavyAmmo() > 0 )
+        {
+            supply.append( encounter.findMonster()->_heavy._name.c_str() ).append( ' ' ).append( encounter.getHeavyAmmo() );
+        }
+        else if ( pElement != nullptr )
+        {
+            supply.append( pElement->_name.c_str() ).append( "탄 " ).append( encounter.getAmmo() ).append( '/' ).append( encounter.getElementAmmo() );
+            supply.append( " 누적 " ).append( static_cast<int32>( encounter.getElementGauge() ) ).append( '/' ).append( static_cast<int32>( encounter.getElementThreshold() ) );
+        }
+        else if ( encounter.findWeapon()->isRanged() )
+        {
+            supply.append( "탄 " ).append( encounter.getAmmo() ).append( '/' ).append( encounter.getReserve() );
+        }
+        else
+        {
+            supply.append( "예리도 " ).append( encounter.getSharpness() );
+        }
+        supply.append( "  함정 " ).append( encounter.getTraps() ).append( "  마취 " ).append( encounter.getTranqBombs() ).append( "  회복약 " ).append( encounter.getPotions() );
+        supply.append( "  인계선 " ).append( encounter.getWires() );
+        supply.append( "  전리품 " ).append( static_cast<int32>( encounter.getHaul().size() ) );
+
+        const utf8* pPrompt = "";
+        switch ( encounter.getStage() )
+        {
+            case BeastHuntStage::Carve:
+            {
+                pPrompt = "갈무리하라";
+                break;
+            }
+            case BeastHuntStage::Slain:
+            {
+                pPrompt = "토벌 성공";
+                break;
+            }
+            case BeastHuntStage::Captured:
+            {
+                pPrompt = "포획 성공";
+                break;
+            }
+            case BeastHuntStage::Failed:
+            {
+                pPrompt = "사냥 실패";
+                break;
+            }
+            case BeastHuntStage::Hunt:
+            {
+                switch ( encounter.getMood() )
+                {
+                    case BeastHuntMood::Fight:
+                    {
+                        pPrompt = encounter.isWindingUp() ? "공격이 온다" : ( encounter.isEnraged() ? "분노" : "" );
+                        break;
+                    }
+                    case BeastHuntMood::Flee:
+                    {
+                        pPrompt = "절뚝이며 둥지로 달아난다";
+                        break;
+                    }
+                    case BeastHuntMood::Sleep:
+                    {
+                        pPrompt = "자는 중: 첫 타격이 크다";
+                        break;
+                    }
+                    case BeastHuntMood::Trapped:
+                    {
+                        pPrompt = "함정에 걸렸다";
+                        break;
+                    }
+                    case BeastHuntMood::Mounted:
+                    {
+                        pPrompt = "올라탔다: 때리고, 흔들 때 버텨라";
+                        break;
+                    }
+                    case BeastHuntMood::TurfWar:
+                    {
+                        pPrompt = "영역 다툼";
+                        break;
+                    }
+                }
+                break;
+            }
+        }
+        // 탐지 장치를 켠 동안 안내 줄은 약점을 읽어 준다(부위 육질 · 속성 · 뗄 수 있는 부위)
+        StringBuilder weakness;
+        if ( encounter.isScanning() )
+        {
+            const BeastHuntMonsterDef& def = *encounter.findMonster();
+            weakness.append( "약점" );
+            for ( const BodyPartDef& part : def._strike._listPart )
+            {
+                weakness.append( ' ' ).append( part._name.c_str() ).append( ' ' ).append( static_cast<int32>( part._damageScale * kPercent ) ).append( part._severHealth > 0.0f ? "(절단)" : "" );
+            }
+            for ( const BeastHuntWeaknessDef& element : def._listWeakness )
+            {
+                weakness.append( "  " ).append( element._element.c_str() ).append( ' ' ).append( static_cast<int32>( element._scale * kPercent ) );
+            }
+        }
+        if ( encounter.isDiving() )
+            status.append( "  숨 " ).append( static_cast<int32>( encounter.getBreath() ) );
+        hud.setLines( status.toString(), supply.toString(), encounter.isScanning() ? weakness.toString() : string{ pPrompt } );
+    }
+} // namespace sw
 
 #include "BeastHuntViewComponent.cpp.gen.inl"

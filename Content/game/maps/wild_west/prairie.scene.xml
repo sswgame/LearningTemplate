@@ -2179,6 +2179,9 @@
 			<GameObject _schemaVersion="0" _name="WolfHerd" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<WesternWildlifeComponent _localID="7812340559001220047" _componentName="WesternWildlifeComponent" _bActive="true" _animal="wolf" _regrowDays="30" _minLiving="0" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<!-- 둘째 주인공. 시작 화면(골든) 밖인 마을 쪽에 서 있고, T 로 바꾸기 전에는 아무도 조종하지 않는다. -->
 		<entity id="227" name="John">
 			<GameObject _schemaVersion="0" _name="John" _bActive="true" _bAlwaysLoaded="true">

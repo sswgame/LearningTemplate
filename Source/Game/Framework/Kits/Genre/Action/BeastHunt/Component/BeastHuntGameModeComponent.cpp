@@ -474,73 +474,75 @@ namespace sw
     optional<int32> BeastHuntGameModeComponent::findBoardTurnCount() const
     {
         return isBoardOpen() ? optional<int32>{ _board.getTurnCount() } : nullopt;
-        optional<int32> BeastHuntGameModeComponent::findFocusing() const
-        {
-            return isHunting() ? optional<int32>{ _encounter.isFocusing() ? 1 : 0 } : nullopt;
-        }
+    }
 
-        optional<int32> BeastHuntGameModeComponent::findOpenWoundCount() const
-        {
-            return isHunting() ? optional<int32>{ _encounter.countOpenWound() } : nullopt;
-        }
+    optional<int32> BeastHuntGameModeComponent::findFocusing() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.isFocusing() ? 1 : 0 } : nullopt;
+    }
 
-        optional<int32> BeastHuntGameModeComponent::findHuntCount() const
-        {
-            return hasRun() ? optional<int32>{ _camp.getHuntCount() } : nullopt;
-        }
+    optional<int32> BeastHuntGameModeComponent::findOpenWoundCount() const
+    {
+        return isHunting() ? optional<int32>{ _encounter.countOpenWound() } : nullopt;
+    }
 
-        optional<int32> BeastHuntGameModeComponent::findMealReady() const
-        {
-            if ( hasRun() == false )
-                return nullopt;
-            return _camp.isMealReady( _pCatalog->getMeals()[static_cast<size_t>( _build._meal )] ) ? 1 : 0;
-        }
+    optional<int32> BeastHuntGameModeComponent::findHuntCount() const
+    {
+        return hasRun() ? optional<int32>{ _camp.getHuntCount() } : nullopt;
+    }
 
-        void BeastHuntGameModeComponent::serializeGameState( StateIO & io )
+    optional<int32> BeastHuntGameModeComponent::findMealReady() const
+    {
+        if ( hasRun() == false )
+            return nullopt;
+        return _camp.isMealReady( _pCatalog->getMeals()[static_cast<size_t>( _build._meal )] ) ? 1 : 0;
+    }
+
+    void BeastHuntGameModeComponent::serializeGameState( StateIO& io )
+    {
+        io.header( BeastHuntGameModeComponentInternal::kStateFormat );
+        if ( io.isOk() == false )
+            return;
+        // 사본에 읽고 끝까지 맞을 때만 갈아 끼운다.
+        BeastHuntEncounter encounter  = _encounter;
+        BeastHuntBuild     build      = _build;
+        BeastHuntBoard     board      = _board;
+        bool               bBoard     = _bBoard == SW_TRUE;
+        bool               bPreparing = _bPreparing == SW_TRUE;
+        io.reflected( encounter );
+        io.value( build._weapon );
+        io.value( build._loadout );
+        io.value( build._meal );
+        io.value( build._allies );
+        io.value( bPreparing );
+        io.reflected( board );
+        io.value( bBoard );
+        io.end();
+        const bool bLoaded = io.isReading() && io.isOk();
+        if ( bLoaded == false || hasRun() == false )
+            return;
+        const auto isInside = []( int32 index, size_t count )
+        { return 0 <= index && static_cast<size_t>( index ) < count; };
+        const bool bGear = isInside( build._weapon, _pCatalog->getWeapons().size() ) && isInside( build._loadout, _pCatalog->getLoadouts().size() );
+        if ( bGear == false || isInside( build._meal, _pCatalog->getMeals().size() ) == false )
         {
-            io.header( BeastHuntGameModeComponentInternal::kStateFormat );
-            if ( io.isOk() == false )
-                return;
-            // 사본에 읽고 끝까지 맞을 때만 갈아 끼운다.
-            BeastHuntEncounter encounter  = _encounter;
-            BeastHuntBuild     build      = _build;
-            BeastHuntBoard     board      = _board;
-            bool               bBoard     = _bBoard == SW_TRUE;
-            bool               bPreparing = _bPreparing == SW_TRUE;
-            io.reflected( encounter );
-            io.value( build._weapon );
-            io.value( build._loadout );
-            io.value( build._meal );
-            io.value( build._allies );
-            io.value( bPreparing );
-            io.reflected( board );
-            io.value( bBoard );
-            io.end();
-            const bool bLoaded = io.isReading() && io.isOk();
-            if ( bLoaded == false || hasRun() == false )
-                return;
-            const auto isInside = []( int32 index, size_t count )
-            { return 0 <= index && static_cast<size_t>( index ) < count; };
-            const bool bGear = isInside( build._weapon, _pCatalog->getWeapons().size() ) && isInside( build._loadout, _pCatalog->getLoadouts().size() );
-            if ( bGear == false || isInside( build._meal, _pCatalog->getMeals().size() ) == false )
-            {
-                SW_LOG_ERROR_ID( "BeastHunt.BuildRejected", "[BeastHunt] 저장한 준비가 지금 데이터와 맞지 않아 버린다" );
-                return;
-            }
-            if ( bPreparing == false && encounter.bind( *_pCatalog, *_pLoot ) == false )
-            {
-                SW_LOG_ERROR_ID( "BeastHunt.StateRejected", "[BeastHunt] 저장한 판이 지금 데이터와 맞지 않아 버린다" );
-                return;
-            }
-            if ( bBoard && board.bind( _pCatalog->getBoard() ) == false )
-            {
-                SW_LOG_ERROR_ID( "BeastHunt.BoardRejected", "[BeastHunt] 저장한 말판이 지금 데이터와 맞지 않아 버린다" );
-                return;
-            }
-            _board      = std::move( board );
-            _bBoard     = bBoard ? SW_TRUE : SW_FALSE;
-            _encounter  = std::move( encounter );
-            _build      = build;
-            _bPreparing = bPreparing ? SW_TRUE : SW_FALSE;
+            SW_LOG_ERROR_ID( "BeastHunt.BuildRejected", "[BeastHunt] 저장한 준비가 지금 데이터와 맞지 않아 버린다" );
+            return;
         }
-    } // namespace sw
+        if ( bPreparing == false && encounter.bind( *_pCatalog, *_pLoot ) == false )
+        {
+            SW_LOG_ERROR_ID( "BeastHunt.StateRejected", "[BeastHunt] 저장한 판이 지금 데이터와 맞지 않아 버린다" );
+            return;
+        }
+        if ( bBoard && board.bind( _pCatalog->getBoard() ) == false )
+        {
+            SW_LOG_ERROR_ID( "BeastHunt.BoardRejected", "[BeastHunt] 저장한 말판이 지금 데이터와 맞지 않아 버린다" );
+            return;
+        }
+        _board      = std::move( board );
+        _bBoard     = bBoard ? SW_TRUE : SW_FALSE;
+        _encounter  = std::move( encounter );
+        _build      = build;
+        _bPreparing = bPreparing ? SW_TRUE : SW_FALSE;
+    }
+} // namespace sw

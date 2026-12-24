@@ -47,7 +47,7 @@
 			<TextWidget _name="ThreatValue" _text="{bind:_threatPercent}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
 				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="496,320" _offsetMax="640,356" />
 			</TextWidget>
-			<TextWidget _name="DeadView"_text="You died - watching crew member" _styleClass="hud" _visibility="{bind:_deadViewVisibility}">
+			<TextWidget _name="DeadView" _text="You died - watching crew member" _styleClass="hud" _visibility="{bind:_deadViewVisibility}">
 				<_slot _anchorMin="1,0" _anchorMax="1,0" _offsetMin="-640,40" _offsetMax="-112,76" />
 			</TextWidget>
 			<TextWidget _name="Guide" _text="Ship monitor - crew member" _styleClass="hud" _visibility="{bind:_guideVisibility}">

@@ -496,6 +496,7 @@ SW_TEST_CASE( BeastHuntBoardTest, PiecesMoveStrikeAndScore )
     board.confirm(); // 제자리에서 친다: 2 + 1 = 3, 남은 체력 3 을 부순다
     SW_EXPECT_EQUAL( 1, board.getPoints( BeastHuntBoardSide::Hunter ) );
     SW_EXPECT_TRUE( board.getResult() == BeastHuntBoardResult::Won );
+}
 
 SW_TEST_CASE( BeastHuntEncounterTest, FocusStrikeBurstsTheWoundAndYieldsItsMaterial )
 {

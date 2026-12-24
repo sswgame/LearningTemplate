@@ -197,7 +197,7 @@
 							<_clock _dayLength="600" _startHour="9" />
 						</_openSettings>
 					</GameStateComponent>
-					<VoxelGameModeComponent _localID="6698898816640166858" _saveIslandButton="Voxel.SaveIsland" _loadIslandButton="Voxel.LoadIsland" _nextIslandSlotButton="Voxel.IslandSlot"_componentName="VoxelGameModeComponent"
+					<VoxelGameModeComponent _localID="6698898816640166858" _saveIslandButton="Voxel.SaveIsland" _loadIslandButton="Voxel.LoadIsland" _nextIslandSlotButton="Voxel.IslandSlot" _componentName="VoxelGameModeComponent"
 					                        _bActive="true"
 					                        _autoPlayPrefab="guid:9916123fb7af96865ecf507801d4e0da"
 					                        _player="3"

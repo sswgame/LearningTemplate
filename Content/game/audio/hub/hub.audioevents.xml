@@ -99,7 +99,7 @@
 				<AudioClipEntry _path="guid:18bc7341023544348bdd22e2568a6fdb" />
 			</_listClip>
 		</AudioEventDef>
-		<AudioEventDef _name="Radio.Beacon"_bus="sfx" _priority="45" _fadeIn="0.2" _fadeOut="0.2" _maxInstances="1" _steal="Oldest" _loopMode="Loop">
+		<AudioEventDef _name="Radio.Beacon" _bus="sfx" _priority="45" _fadeIn="0.2" _fadeOut="0.2" _maxInstances="1" _steal="Oldest" _loopMode="Loop">
 			<_listClip>
 				<AudioClipEntry _path="guid:0cec7bdb18e844138ed83f6725b7d035" />
 			</_listClip>

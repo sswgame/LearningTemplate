@@ -15,6 +15,7 @@
 	</Table>
 	<Table id="fen_water" rolls="1">
 		<Entry item="fen_scale" weight="1"/>
+	</Table>
 	<!-- 겨눠 터뜨린 상처의 보상 -->
 	<Table id="fen_wound" rolls="1">
 		<Entry item="fen_scale" weight="1"/>
