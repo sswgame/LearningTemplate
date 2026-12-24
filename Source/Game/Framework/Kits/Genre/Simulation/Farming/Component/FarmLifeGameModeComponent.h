@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
@@ -39,6 +40,8 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+
+        static constexpr FormatDesc kStateFormat{ "FLIF" };
 
         explicit FarmLifeGameModeComponent( GameObject& owner );
         ~FarmLifeGameModeComponent() override;
@@ -91,6 +94,7 @@ namespace sw
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateGame( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
 
     private:
         /** @brief @p position 에서 `_spotReach` 안의 가장 가까운 지점입니다. */

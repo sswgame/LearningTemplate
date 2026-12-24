@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
@@ -55,6 +56,14 @@ namespace sw
             return false;
         _state = FarmLifeState{};
         return true;
+    }
+
+    void FarmLifeGameModeComponent::serializeGameState( StateIO& io )
+    {
+        io.header( kStateFormat ); // 진행은 상태 칸 `_state` 가 싣는다
+        if ( io.isOk() == false )
+            return;
+        io.end();
     }
 
     void FarmLifeGameModeComponent::updateGame( GameSeconds frameTime )
