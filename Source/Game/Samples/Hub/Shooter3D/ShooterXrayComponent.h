@@ -80,16 +80,16 @@ namespace sw
         PROPERTY( Category = "X-Ray", DisplayName = "Organs", Tooltip = "Organ drawn at a hit in a zone (zones without one show bones only)" )
         vector<ShooterXrayOrgan> _listOrgan{};
 
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         GameObjectHandle _hiddenBody{};
         /** @brief 보일 명중이 없다는 `_wantedHit` 값입니다. */
         static constexpr int32 kNoHit = -1;
 
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         int32 _wantedHit{ kNoHit }; ///< 보여야 하는 명중 번호
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         int32 _boneCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         int32 _brokenCount{ 0 };
     };
 } // namespace sw

@@ -121,7 +121,7 @@ namespace sw
         vector<GameObjectHandle> _listOutlined;
         PROPERTY( Transient )
         vector<CoopMark> _listTeamMark; ///< 지금 그린 팀 표식
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         uint8                  _bSpotting : 1; ///< 지난번에 쌍안경을 들었다 — 내릴 때 화각을 되돌린다
         [[maybe_unused]] uint8 _reserved  : 7;
     };

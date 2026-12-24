@@ -94,7 +94,7 @@
 	</action>
 	<!-- 누르고 있는 동안 쌍안경(`MarkComponent`) — 확대하고 시선에 든 적에 표식을 단다. -->
 	<action name="Spot" layer="Shooter" trigger="Down">
-		<bind source="Key" code="T"/>
+		<bind source="Key" code="M"/>
 	</action>
 	<action name="Weapon1" layer="Shooter" trigger="Pressed">
 		<bind source="Key" code="Digit1"/>

@@ -51,7 +51,7 @@ namespace sw
         GameComponent::onTick( context );
         const KillcamComponent* pKillcam  = getOwner().getComponent<KillcamComponent>();
         const bool              bHolding  = pKillcam != nullptr && pKillcam->isPlaying() && pKillcam->getPose()._phase == KillcamPhase::HitHold;
-        const bool              bShowGore = static_cast<bool>( gv_gore );
+        const bool              bShowGore = GameplayUserSettingVariables::isGoreEnabled();
         const int32             wanted    = bHolding && bShowGore ? pKillcam->getPose()._hitIndex : kNoHit;
         if ( wanted == _wantedHit )
             return;

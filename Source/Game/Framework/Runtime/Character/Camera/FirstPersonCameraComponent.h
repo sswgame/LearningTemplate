@@ -173,7 +173,7 @@ namespace sw
         CameraModeState _modeState{}; ///< 머리 흔들림의 위상 · 크기
         PROPERTY( Transient )
         float32 _pendingDeltaTime; ///< 틱이 흘린 시간. 다음 `applyToCamera` 가 머리 흔들림에 쓰고 비운다
-        PROPERTY( Transient )
+        PROPERTY( RuntimeState )
         float32 _magnification{ 1.0f };
     };
 } // namespace sw
