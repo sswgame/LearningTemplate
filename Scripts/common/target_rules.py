@@ -27,7 +27,7 @@ from common.include_closure import ANY_INCLUDE_PATTERN
 from common.layer_boundary import IMGUI_HEADER_NODE, IMGUI_INCLUDE, LayerBoundaryRules, find_owner
 from common.module_manifest import ModuleManifest, collect_dependency_closure, read_module_manifests
 from common.project_constants import CPP_HEADER_SUFFIXES
-from common.project_paths import SOURCE_ROOT, is_test_path, list_files_under, to_source_form
+from common.project_paths import CODE_ROOTS, SOURCE_ROOT, is_test_path, list_files_under, to_source_form
 
 TARGET_LAYERS_FILE = "Config/Rules/Layers/TargetLayers.toml"
 TARGET_FOLDER_FILE = "Config/Rules/Build/TargetFolders.json"
@@ -37,8 +37,6 @@ NO_GUARD_NAME = "none"
 MODULE_GUARD_GROUP = "module"
 TEST_FRAMEWORK_ROOT = "Test/Framework/"   # 개발 구성의 Core 가 함께 짓는 테스트 틀(Source/Core/CMakeLists.txt)
 TEST_FRAMEWORK_FOLDER = "Core"
-UNIT_TEST_ROOT = "Test/Unit/"
-CHECKED_ROOTS = (SOURCE_ROOT, UNIT_TEST_ROOT, TEST_FRAMEWORK_ROOT)   # 모듈 타깃이 짓는 자리
 PCH_ENTRY = "pch.h"   # `sw_add_pch_entry_folder` 가 타깃의 `Engine/pch.h` 나 `Core/pch.h` 로 넘긴다
 ENGINE_PCH = "Engine/pch.h"
 INTERFACE_FOLDER = "Interface"   # 서버가 보는 창구 폴더(FolderLayout 4 절)
@@ -322,7 +320,7 @@ def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: Target
     map_layer_name: dict[str, tuple[str, ...]] = {}
     for path in sorted(map_include):
         b_shared_header = path.startswith(TEST_FRAMEWORK_ROOT) and path.endswith(CPP_HEADER_SUFFIXES)   # 테스트 틀 헤더는 include 하는 TU 의 타깃이 판정한다
-        if path.startswith(CHECKED_ROOTS) and not b_shared_header:
+        if path.startswith(CODE_ROOTS) and not b_shared_header:   # CODE_ROOTS 는 모듈 타깃이 짓는 자리이기도 하다
             denied = rules.find_denied(path)
             if denied is None:
                 list_problem.append(f"{path}: {TARGET_LAYERS_FILE} 의 [target] 에 없는 폴더다 — 받을 가드를 적는다(막는 것이 없으면 {NO_GUARD_NAME})")

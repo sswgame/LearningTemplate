@@ -99,7 +99,7 @@ def read_enum_names(header_text: str, enum_name: str) -> list[str]:
 
 
 def read_module_words(source_dir: Path) -> dict[str, list[str]]:
-    """매니페스트 낱말 표 — 키는 `ENUM_NAMES` 의 키(`KINDS` · `PLATFORMS` · `CONFIGURATIONS` · `TARGETS`)."""
+    """매니페스트 낱말 표 — 키는 `ENUM_NAMES` 의 키(`KINDS` · `TARGETS`)와 `PLATFORMS` · `CONFIGURATIONS`."""
     header_text = (source_dir / CATALOG_HEADER).read_text(encoding="utf-8")
     words = {key: read_enum_names(header_text, enum_name) for key, enum_name in ENUM_NAMES.items()}
     words["PLATFORMS"], words["CONFIGURATIONS"] = list(PLATFORM_NAMES), list(CONFIGURATION_NAMES)
