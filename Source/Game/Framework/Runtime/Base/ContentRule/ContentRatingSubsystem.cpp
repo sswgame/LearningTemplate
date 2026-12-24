@@ -36,7 +36,7 @@ namespace sw
             static constexpr const utf8* kVoiceMuteParameter  = "ContentVoiceMute"; ///< 욕설 음성 이벤트가 볼륨 곡선을 잇는 오디오 파라미터
 
             static int64 getUnixSeconds() { return WallClock::nowUnixMilliseconds().toSeconds(); }
-            static bool  isASCIIWord( utf8 c ) { return ( 'a' <= c && c <= 'z' ) || ( '0' <= c && c <= '9' ); }
+            static bool  isASCIIWord( utf8 c ) { return CharUtil::isLower( c ) || CharUtil::isDigit( c ); }
         };
     } // namespace
 

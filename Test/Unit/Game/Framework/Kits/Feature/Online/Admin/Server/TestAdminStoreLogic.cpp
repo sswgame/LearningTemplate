@@ -32,6 +32,10 @@ namespace
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr int64            kOperatorMaxGrant = 1000; ///< 등급별 지급 최대 양(키트 설정 값)
     constexpr int64            kSuperMaxGrant    = 100000;
+    constexpr AdminScopedRoleTable kScopedRole = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
+        {ServiceScopedSanctionKind::EntryBan, AdminRole::Support},
+        { ServiceScopedSanctionKind::ChatMute, AdminRole::Support},
+    } );
 
     /** @brief kPlayer 와 운영자 계정이 있는 계정 이름 색인입니다(대상 계정 확인). 운영자 자기 대상 명령이 계정 확인 전에 막히는지 보려고 운영자도 둔다. */
     class StoreLogicNameIndex final : public IAccountNameIndex
@@ -396,10 +400,7 @@ SW_TEST_CASE( AdminStoreLogicTest, PermanentBanIsHeldToTheRoleCap )
         {     ServiceSanctionKind::Ban, AdminRole::Operator},
         {ServiceSanctionKind::MatchBan,  AdminRole::Support},
     } );
-    command._roleLimit._scopedRole          = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
-        {ServiceScopedSanctionKind::EntryBan, AdminRole::Support},
-        { ServiceScopedSanctionKind::ChatMute, AdminRole::Support},
-    } );
+    command._roleLimit._scopedRole          = kScopedRole;
     SW_EXPECT_TRUE( command._roleLimit.isSet() );
     SW_EXPECT_TRUE( command._roleLimit.getMaxSanction( AdminRole::Support, ServiceSanctionKind::MatchBan ) == Duration::fromDays( 1 ) );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, command, reply ).hasError( OnlineError::kForbidden ) );
@@ -436,10 +437,7 @@ SW_TEST_CASE( AdminStoreLogicTest, ChannelOperatorNeedsSuperAndScopedSanctionKee
     ban._request._sanctionScope   = "channel.1";
     ban._request._scopedKind      = ServiceScopedSanctionKind::EntryBan;
     ban._request._until           = kNow + Duration::fromDays( 3650 );
-    ban._roleLimit._scopedRole    = makeKeyedEnumTable<ServiceScopedSanctionKind, AdminRole>( {
-        {ServiceScopedSanctionKind::EntryBan, AdminRole::Support},
-        { ServiceScopedSanctionKind::ChatMute, AdminRole::Support},
-    } );
+    ban._roleLimit._scopedRole    = kScopedRole;
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, ban, reply ) == AdminResult::Ok );
     AdminCommand lift          = ban;
     lift._adminID              = kOperator;
