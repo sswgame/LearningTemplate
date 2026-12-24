@@ -182,9 +182,8 @@ namespace
             sw::optional<sw::ConquestSimulation> made = sw::ConquestSimulation::make( catalog );
             SW_REQUIRE_TRUE( made.has_value() );
             sw::ConquestSimulation&   reflected = *made;
-            const sw::TypeInfo* const pType     = sw::ConquestSimulation::StaticType();
-            pType->findProperty( "_resource" )->getValuePointer<sw::StatBlock>( &reflected )->setValue( "gold", _gold );
-            sw::ConquestCommander& commander = *pType->findProperty( "_commander" )->getValuePointer<sw::ConquestCommander>( &reflected );
+            sw::test::ReflectedFieldRead::edit<sw::StatBlock>( reflected, "_resource" ).setValue( "gold", _gold );
+            sw::ConquestCommander& commander = sw::test::ReflectedFieldRead::edit<sw::ConquestCommander>( reflected, "_commander" );
             commander._health                = _commanderHealth;
             commander._moveAxis              = _moveAxis;
             commander._facing                = _facing;
@@ -194,11 +193,11 @@ namespace
             respawnRules._listPolicy.push_back( sw::RespawnPolicyEntry{} );
             respawnRules._listPolicy[0]._kind = sw::RespawnPolicyKind::TeamBase;
             (void)commander._respawn.initialize( respawnRules );
-            *pType->findProperty( "_elapsed" )->getValuePointer<float32>( &reflected )                      = _elapsed;
-            pType->findProperty( "_incomeTimer" )->getValuePointer<sw::Countdown>( &reflected )->_remaining = _incomeTimer;
-            pType->findProperty( "_waveTimer" )->getValuePointer<sw::Countdown>( &reflected )->_remaining   = _waveTimer;
-            *pType->findProperty( "_nextUnitID" )->getValuePointer<uint32>( &reflected )                    = _nextUnitID;
-            *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &reflected )               = _result;
+            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_elapsed" )                      = _elapsed;
+            sw::test::ReflectedFieldRead::edit<sw::Countdown>( reflected, "_incomeTimer" )._remaining = _incomeTimer;
+            sw::test::ReflectedFieldRead::edit<sw::Countdown>( reflected, "_waveTimer" )._remaining   = _waveTimer;
+            sw::test::ReflectedFieldRead::edit<uint32>( reflected, "_nextUnitID" )                    = _nextUnitID;
+            sw::test::ReflectedFieldRead::edit<sw::MatchResult>( reflected, "_result" )               = _result;
             sw::Archive block;
             sw::StateIO io( block );
             io.reflected( reflected );

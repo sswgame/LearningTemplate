@@ -197,8 +197,7 @@ namespace
             record._bounty                = bounty;
             record._wantedLevel           = wantedLevel;
             sw::LawState                            reflected{ _catalog.getLawCatalog() };
-            const sw::TypeInfo* const                      pType      = sw::LawState::StaticType();
-            sw::vector<sw::LawState::RegionRecord>& listRecord = *pType->findProperty( "_listRecord" )->getValuePointer<sw::vector<sw::LawState::RegionRecord>>( &reflected );
+            sw::vector<sw::LawState::RegionRecord>& listRecord = sw::test::ReflectedFieldRead::edit<sw::vector<sw::LawState::RegionRecord>>( reflected, "_listRecord" );
             for ( int32 index = 0; index < ( bTwice ? 2 : 1 ); ++index )
             {
                 listRecord.push_back( record );
@@ -212,16 +211,15 @@ namespace
         bool readFixturePending( uint32 incidentID, uint32 nextIncidentID )
         {
             sw::LawState       reflected{ _catalog.getLawCatalog() };
-            const sw::TypeInfo* const pType = sw::LawState::StaticType();
             // 다음 사건 번호는 칸의 값 그대로 싣는다(`IDAllocator::restore` 는 0 을 거절해서 0 을 못 싣는다)
-            *pType->findProperty( "_incidentIDAllocator" )->getValuePointer<uint32>( &reflected ) = nextIncidentID;
+            sw::test::ReflectedFieldRead::edit<uint32>( reflected, "_incidentIDAllocator" ) = nextIncidentID;
             sw::LawState::PendingReport report;
             report._crimeID    = "theft";
             report._regionID   = _region;
             report._witnessID  = 77;
             report._incidentID = incidentID;
             report._remaining  = sw::Countdown( sw::Duration::fromSeconds( 3 ) );
-            pType->findProperty( "_listPending" )->getValuePointer<sw::vector<sw::LawState::PendingReport>>( &reflected )->push_back( report );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::LawState::PendingReport>>( reflected, "_listPending" ).push_back( report );
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -249,17 +247,16 @@ namespace
         {
             // 품종 id(손) 뒤에 리플렉션 상태 칸(능력, 코어 둘, 유대, 나머지 수, 난수)은 말 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternHorse          reflected = requireHorse( _catalog, _items, "steady", 7 );
-            const sw::TypeInfo* const pType     = sw::WesternHorse::StaticType();
-            pType->findProperty( "_random" )->getValuePointer<sw::DeterministicRandom32>( &reflected )->setSeed( 7 );
-            *pType->findProperty( "_listAbility" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = listAbility;
-            *pType->findProperty( "_healthCore" )->getValuePointer<float32>( &reflected )                        = healthCore;
-            *pType->findProperty( "_staminaCore" )->getValuePointer<float32>( &reflected )                       = staminaCore;
-            *pType->findProperty( "_hoursSinceBrush" )->getValuePointer<float32>( &reflected )                   = hoursSinceBrush;
+            sw::test::ReflectedFieldRead::edit<sw::DeterministicRandom32>( reflected, "_random" ).setSeed( 7 );
+            sw::test::ReflectedFieldRead::edit<sw::vector<sw::hashed_string>>( reflected, "_listAbility" ) = listAbility;
+            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_healthCore" )                        = healthCore;
+            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_staminaCore" )                       = staminaCore;
+            sw::test::ReflectedFieldRead::edit<float32>( reflected, "_hoursSinceBrush" )                   = hoursSinceBrush;
             sw::BondValue bond;
             bond._value                                                                      = static_cast<int32>( _catalog.getBondCurve().computeTotalXP( bondLevel ) );
-            *pType->findProperty( "_bond" )->getValuePointer<sw::BondValue>( &reflected )    = bond;
-            *pType->findProperty( "_health" )->getValuePointer<sw::RegenGauge>( &reflected )  = WesternHorseTestAccess::getHealth( _horse );
-            *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _horse.getStamina();
+            sw::test::ReflectedFieldRead::edit<sw::BondValue>( reflected, "_bond" )    = bond;
+            sw::test::ReflectedFieldRead::edit<sw::RegenGauge>( reflected, "_health" )  = WesternHorseTestAccess::getHealth( _horse );
+            sw::test::ReflectedFieldRead::edit<sw::RegenGauge>( reflected, "_stamina" ) = _horse.getStamina();
             sw::Archive written;
             sw::StateIO::writeName( written, horseID );
             sw::StateIO io( written );
@@ -276,12 +273,11 @@ namespace
         {
             // 판 수 칸(옷, 표시, 코어, 단계, 켜짐)은 생존 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternSurvival       reflected                                                    = requireSurvival( _catalog, _items );
-            const sw::TypeInfo* const pType                                                        = sw::WesternSurvival::StaticType();
-            *pType->findProperty( "_listMark" )->getValuePointer<sw::vector<uint64>>( &reflected ) = listMark;
-            pType->findProperty( "_needs" )->getValuePointer<sw::NeedSet>( &reflected )->_listValue.front()._value = healthCore; // 첫 수치가 체력 코어다
-            *pType->findProperty( "_deadEyeLevel" )->getValuePointer<int32>( &reflected )          = deadEyeLevel;
-            *pType->findProperty( "_bDeadEyeActive" )->getValuePointer<uint8>( &reflected )        = bDeadEyeActive;
-            sw::RegenGauge* const pGauge                                                           = pType->findProperty( "_arrGauge" )->getValuePointer<sw::RegenGauge>( &reflected ); // 고정 배열의 첫 칸
+            sw::test::ReflectedFieldRead::edit<sw::vector<uint64>>( reflected, "_listMark" ) = listMark;
+            sw::test::ReflectedFieldRead::edit<sw::NeedSet>( reflected, "_needs" )._listValue.front()._value = healthCore; // 첫 수치가 체력 코어다
+            sw::test::ReflectedFieldRead::edit<int32>( reflected, "_deadEyeLevel" )          = deadEyeLevel;
+            sw::test::ReflectedFieldRead::edit<uint8>( reflected, "_bDeadEyeActive" )        = bDeadEyeActive;
+            sw::RegenGauge* const pGauge                                                           = &sw::test::ReflectedFieldRead::edit<sw::RegenGauge>( reflected, "_arrGauge" ); // 고정 배열의 첫 칸
             for ( const sw::WesternCore core : { sw::WesternCore::Health, sw::WesternCore::Stamina, sw::WesternCore::DeadEye } )
             {
                 pGauge[static_cast<size_t>( core )] = _survival.getGauge( core );

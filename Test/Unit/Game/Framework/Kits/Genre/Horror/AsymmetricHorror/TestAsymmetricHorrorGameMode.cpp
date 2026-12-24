@@ -20,6 +20,7 @@
 #include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAsymmetricHorrorGameMode )
 
@@ -64,16 +65,15 @@ namespace
             AsymmetricHorrorGameModeComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<AsymmetricHorrorGameModeComponent>();
             if ( pDirector == nullptr )
                 return nullptr;
-            const TypeInfo* const pType                                                                            = AsymmetricHorrorGameModeComponent::StaticType();
-            *pType->findProperty( "_stage" )->getValuePointer<AsymmetricHorrorStage>( pDirector )                  = stage;
-            *pType->findProperty( "_killer" )->getValuePointer<CatalogKey<AsymmetricHorrorKillerDef>>( pDirector ) = CatalogKey<AsymmetricHorrorKillerDef>( hashed_string( "trapper" ) );
-            *pType->findProperty( "_killerReleaseDuration" )->getValuePointer<Duration>( pDirector )               = killerReleaseSeconds;
-            *pType->findProperty( "_resultHold" )->getValuePointer<Duration>( pDirector )               = Duration::fromSeconds( 1000 ); // 미니게임 흐름이 없는 테스트다 — 끝내기를 부르지 않는다
-            *pType->findProperty( "_escapeReward" )->getValuePointer<int32>( pDirector )                           = 10;
-            *pType->findProperty( "_checkPassedSound" )->getValuePointer<hashed_string>( pDirector )               = hashed_string( "AsymmetricHorrorSkillCheckPassed" );
-            *pType->findProperty( "_checkFailedSound" )->getValuePointer<hashed_string>( pDirector )               = hashed_string( "AsymmetricHorrorSkillCheckFailed" );
-            *pType->findProperty( "_wonSound" )->getValuePointer<hashed_string>( pDirector )            = hashed_string( "AsymmetricHorrorWon" );
-            *pType->findProperty( "_lostSound" )->getValuePointer<hashed_string>( pDirector )           = hashed_string( "AsymmetricHorrorLost" );
+            sw::test::ReflectedFieldRead::edit<AsymmetricHorrorStage>( *pDirector, "_stage" )                  = stage;
+            sw::test::ReflectedFieldRead::edit<CatalogKey<AsymmetricHorrorKillerDef>>( *pDirector, "_killer" ) = CatalogKey<AsymmetricHorrorKillerDef>( hashed_string( "trapper" ) );
+            sw::test::ReflectedFieldRead::edit<Duration>( *pDirector, "_killerReleaseDuration" )               = killerReleaseSeconds;
+            sw::test::ReflectedFieldRead::edit<Duration>( *pDirector, "_resultHold" )               = Duration::fromSeconds( 1000 ); // 미니게임 흐름이 없는 테스트다 — 끝내기를 부르지 않는다
+            sw::test::ReflectedFieldRead::edit<int32>( *pDirector, "_escapeReward" )                           = 10;
+            sw::test::ReflectedFieldRead::edit<hashed_string>( *pDirector, "_checkPassedSound" )               = hashed_string( "AsymmetricHorrorSkillCheckPassed" );
+            sw::test::ReflectedFieldRead::edit<hashed_string>( *pDirector, "_checkFailedSound" )               = hashed_string( "AsymmetricHorrorSkillCheckFailed" );
+            sw::test::ReflectedFieldRead::edit<hashed_string>( *pDirector, "_wonSound" )            = hashed_string( "AsymmetricHorrorWon" );
+            sw::test::ReflectedFieldRead::edit<hashed_string>( *pDirector, "_lostSound" )           = hashed_string( "AsymmetricHorrorLost" );
             return pDirector;
         }
 

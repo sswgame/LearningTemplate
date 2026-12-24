@@ -172,6 +172,7 @@ SW_TEST_CASE( DialogueGraphTest, NodeTypeNameRoundTripsForEveryValue )
         node._type = static_cast<DialogueAssetNodeKind>( typeIndex );
         source._listNode.push_back( node );
     }
+    source._gameOverNode               = 1; // 증언(Statement) 노드가 있는 그래프는 패배 노드가 있어야 읽힌다
     const string       written = source.toXML();
     DialogueGraphAsset reread;
     SW_REQUIRE_TRUE( reread.loadFromDetachedText( written ) );

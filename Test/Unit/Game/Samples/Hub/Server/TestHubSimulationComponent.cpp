@@ -14,6 +14,7 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestHubSimulationComponent )
 
@@ -69,7 +70,7 @@ namespace
         GameObjectManager       manager;
         SceneNetLinkTestBinding link( manager, NetPeerRole::Server, bTicketRequired );
         HubSimulationComponent* pHub                                                                       = manager.createGameObject( hashed_string( "HubServer" ) )->addComponent<HubSimulationComponent>();
-        *HubSimulationComponent::StaticType()->findProperty( "_rules" )->getValuePointer<HubRules>( pHub ) = rules;
+        sw::test::ReflectedFieldRead::edit<HubRules>( *pHub, "_rules" ) = rules;
         manager.beginPlay();
         manager.update( GameSeconds{ 1.0f / 60.0f } );
         SW_EXPECT_EQUAL( 1, pHub->getRulesValid() );

@@ -138,12 +138,11 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, OutingWithoutElementChartDoesNotOpen
     GameObjectManager                  manager;
     MonsterCollectorGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterCollectorGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    const TypeInfo* const pType                                                            = MonsterCollectorGameModeComponent::StaticType(); // 상성표만 빠진 디렉터 — 필수 소리 칸은 씬과 같은 값이다
-    *pType->findProperty( "_encounterSound" )->getValuePointer<hashed_string>( pGameMode ) = hashed_string( "MonsterCollectorEncounter" );
-    *pType->findProperty( "_evolvedSound" )->getValuePointer<hashed_string>( pGameMode )   = hashed_string( "MonsterCollectorEvolved" );
-    *pType->findProperty( "_restSound" )->getValuePointer<hashed_string>( pGameMode )      = hashed_string( "MonsterCollectorRest" );
-    *pType->findProperty( "_wonSound" )->getValuePointer<hashed_string>( pGameMode )  = hashed_string( "MonsterCollectorWon" );
-    *pType->findProperty( "_lostSound" )->getValuePointer<hashed_string>( pGameMode ) = hashed_string( "MonsterCollectorLost" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_encounterSound" ) = hashed_string( "MonsterCollectorEncounter" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_evolvedSound" )   = hashed_string( "MonsterCollectorEvolved" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_restSound" )      = hashed_string( "MonsterCollectorRest" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_wonSound" )  = hashed_string( "MonsterCollectorWon" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_lostSound" ) = hashed_string( "MonsterCollectorLost" );
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();
@@ -229,7 +228,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, ReplaceMoveForgetsTheChosenSlot )
     SW_EXPECT_FALSE( fixture._pGameMode->hasPendingMove() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitReplaceMove( 2 ) ); // 기다리는 기술이 없다
 
-    *MonsterCollectorGameModeComponent::StaticType()->findProperty( "_pendingMove" )->getValuePointer<hashed_string>( fixture._pGameMode ) = hashed_string( "m5" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *fixture._pGameMode, "_pendingMove" ) = hashed_string( "m5" );
     SW_EXPECT_TRUE( fixture._pGameMode->hasPendingMove() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitReplaceMove( MonsterInstance::kMoveSlotCount ) ); // 슬롯 밖은 거절하고 기다림은 그대로다
     SW_EXPECT_TRUE( fixture._pGameMode->hasPendingMove() );
@@ -283,7 +282,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, ForgedStrideIsRefused )
     (void)source._pGameMode->submitMove( float2{ 1.0f, 0.0f } );
     source._manager.update( GameSeconds{ kCollectorFrame } );
     SW_REQUIRE_TRUE( source._pGameMode->getPlayerX() > 0.0f );
-    MonsterCollectorGameModeComponent::StaticType()->findProperty( "_stride" )->getValuePointer<RateAccumulator>( source._pGameMode )->_fraction = 1.0e9f;
+    sw::test::ReflectedFieldRead::edit<RateAccumulator>( *source._pGameMode, "_stride" )._fraction = 1.0e9f;
     Archive state;
     source._pGameMode->writeState( state );
     vector<uint8> bytes( state.getData(), state.getData() + state.getSize() );
