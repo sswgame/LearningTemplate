@@ -16,6 +16,7 @@
   <Item id="copper_bar" name="Copper Bar" category="Artisan" maxStack="99" value="60"/>
   <Item id="jam" name="Jam" category="Artisan" maxStack="99" value="55"/>
   <Item id="mayonnaise" name="Mayonnaise" category="Artisan" maxStack="99" value="80"/>
+  <Item id="fish_stew" name="Fish Stew" category="Artisan" maxStack="99" value="90"/>
   <Item id="egg" name="Egg" category="Animal" maxStack="99" value="30"/>
   <Item id="large_egg" name="Large Egg" category="Animal" maxStack="99" value="55"/>
   <Item id="milk" name="Milk" category="Animal" maxStack="99" value="70"/>

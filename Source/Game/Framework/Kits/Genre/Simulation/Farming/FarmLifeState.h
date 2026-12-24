@@ -200,8 +200,10 @@ namespace sw
 
         /** @brief 가방에서 사업에 모자란 재료를 냅니다. 낸 것이 있으면 true 입니다. */
         [[nodiscard]] bool donate( const FarmProjectDef& project, Inventory& bag );
-        bool               isProjectDone( const FarmProjectDef& project ) const;
-        int32              getDonated( const hashed_string& project, const hashed_string& item ) const;
+        /** @brief 음식이면 하나 먹고 차는 기력을 돌려줍니다. 음식이 아니거나 가방에 없으면 빈 값입니다. */
+        [[nodiscard]] static optional<int32> eat( const FarmLifeCatalog& catalog, const hashed_string& item, Inventory& bag );
+        bool                                 isProjectDone( const FarmProjectDef& project ) const;
+        int32                                getDonated( const hashed_string& project, const hashed_string& item ) const;
 
         /** @brief 꽃다발은 사귀기, 반지는 결혼, 그 밖은 호감도 선물입니다. 받지 않으면 아이템을 남깁니다. */
         [[nodiscard]] FarmGiftResult give( const FarmFamilyDef& family, const hashed_string& npc, const hashed_string& item, ReputationState& reputation, Inventory& bag, int32 day );

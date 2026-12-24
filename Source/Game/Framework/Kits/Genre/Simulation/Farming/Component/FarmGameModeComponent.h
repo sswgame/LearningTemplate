@@ -21,6 +21,7 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Gameplay/Behavior/FlagName.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
@@ -167,6 +168,8 @@ namespace sw
         [[nodiscard]] bool tryUseStamina( int32 cost );
         /** @brief 심은 칸에 앞에서부터 @p count 개까지 물을 줍니다(배우자의 아침 일). */
         void waterTiles( int32 count );
+        /** @brief 기력을 @p amount 만큼 채웁니다(최대를 넘지 않는다). */
+        void restoreStamina( int32 amount );
         void setFarmerPosition( const float3& position ) { _playerPosition = position; }
 
     protected:
@@ -265,6 +268,8 @@ namespace sw
         int32 _startingSeedCount{ 10 };
         PROPERTY( Category = "Economy", DisplayName = "Item Stack Size", Tooltip = "Most seeds or produce one bag slot holds", Min = 1 )
         int32 _itemStackSize{ 99 };
+        PROPERTY( Category = "Farmer", DisplayName = "Wide Watering Flag", Tooltip = "Game flag of the upgraded watering can, which waters three tiles in a row; empty means no upgrade" )
+        FlagName _wideWateringFlag{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Tool Select Sound" )
         hashed_string _toolSelectSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Plant Sound" )

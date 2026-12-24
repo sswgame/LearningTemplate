@@ -11,6 +11,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
@@ -27,12 +28,15 @@
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
+#include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmLifeGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/CropCatalog.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmField.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -132,6 +136,8 @@ namespace sw
         GameObject* spawnTile( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName );
         /** @brief 흙과 작물 모습 인스턴스, 작물 메시를 미리 로드합니다(뷰가 워커에서 파일을 읽지 않게 합니다). */
         void prepareLooks( const FarmGameModeComponent& director, Material* pSoilMaterial, Material* pCropMaterial );
+        /** @brief 날 · 시각 · 기력 · 도구, 손에 든 것, 낚시 · 광산 상태를 HUD 세 줄에 넣습니다. */
+        void updateHUD( const FarmGameModeComponent& director );
         /** @brief 카메라 리그의 초점을 밭 중심과 농부 사이에 넣습니다. */
         void updateCameraFocus( GameObjectManager& manager, const FarmGameModeComponent& director ) const;
 
@@ -169,6 +175,8 @@ namespace sw
         float32 _soilTop{ 0.08f };
 
         PROPERTY( Transient )
+        unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
+        PROPERTY( Transient )
         vector<GameObjectHandle> _listTileObject; ///< 세운 칸 오브젝트(흙 · 작물) — 걷을 목록
         PROPERTY( Transient )
         vector<TileView> _listTileView; ///< 칸 번호(`GridTopology::toIndex`) 차례
@@ -195,6 +203,7 @@ namespace sw
 
     FarmFieldViewComponent::FarmFieldViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&FarmFieldViewComponent::updateView>() )
+        , _hudViewModel{}
         , _listTileObject{}
         , _listTileView{}
         , _tintCache{}
@@ -214,6 +223,7 @@ namespace sw
 
     void FarmFieldViewComponent::destroyViews( GameObjectManager& manager )
     {
+        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
         manager.destroyGameObjects( _listTileObject );
         _listTileObject.clear();
         _listTileView.clear();
@@ -254,6 +264,7 @@ namespace sw
     void FarmFieldViewComponent::updateView( GameObjectManager& manager, const FarmGameModeComponent& director )
     {
         updateCameraFocus( manager, director );
+        updateHUD( director );
         if ( _bRejected == SW_TRUE )
             return;
         if ( _bSpawned == SW_FALSE )
@@ -271,6 +282,34 @@ namespace sw
             return;
         if ( syncTiles( manager, director ) )
             _shownRevision = director.getFieldRevision();
+    }
+
+    void FarmFieldViewComponent::updateHUD( const FarmGameModeComponent& director )
+    {
+        RunHUDViewModel&                hud    = ensureHUDViewModel( _hudViewModel );
+        const GameStateComponent* const pState = GameStateComponent::findOnOwner( director );
+        StringBuilder                   status;
+        if ( pState != nullptr )
+            status.append( "DAY " ).append( pState->getClock().getDay() + 1 ).append( "  " ).append( pState->getClock().getHourInt() ).append( ":00  " );
+        status.append( "STAMINA " ).append( director.getStamina() ).append( "  " ).append( getEnumName( director.getTool() ) );
+
+        StringBuilder                          choice;
+        StringBuilder                          dialogue;
+        const FarmLifeGameModeComponent* const pLife = director.getOwner().getComponent<FarmLifeGameModeComponent>();
+        if ( pLife != nullptr )
+        {
+            const hashed_string held = pLife->getHeldItem();
+            if ( held.empty() == false )
+                choice.append( "HELD " ).append( held.c_str() ).append( " x" ).append( pLife->findItemCount( held ) );
+            // 입질은 1.5 초라 화면에 뜨지 않으면 챌 수 없다
+            if ( pLife->getFishPhase() == FarmFishPhase::Bite )
+                dialogue.append( "BITE!  (G)" );
+            else if ( pLife->getFishPhase() == FarmFishPhase::Waiting )
+                dialogue.append( "FISHING..." );
+            else if ( pLife->getMineFloor() > 0 )
+                dialogue.append( "MINE B" ).append( pLife->getMineFloor() ).append( "F" );
+        }
+        hud.setLines( status.toString(), choice.toString(), dialogue.toString() );
     }
 
     bool FarmFieldViewComponent::syncTiles( GameObjectManager& manager, const FarmGameModeComponent& director )

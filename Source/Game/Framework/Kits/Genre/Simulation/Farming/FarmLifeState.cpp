@@ -306,6 +306,19 @@ namespace sw
         return 0;
     }
 
+    optional<int32> FarmLifeState::eat( const FarmLifeCatalog& catalog, const hashed_string& item, Inventory& bag )
+    {
+        for ( const FarmFoodDef& food : catalog.getFoods() )
+        {
+            if ( food._item.key() != item )
+                continue;
+            if ( bag.consumeItem( item, 1 ) == false )
+                return nullopt;
+            return food._stamina;
+        }
+        return nullopt;
+    }
+
     FarmGiftResult FarmLifeState::give( const FarmFamilyDef& family, const hashed_string& npc, const hashed_string& item, ReputationState& reputation, Inventory& bag, int32 day )
     {
         if ( item.empty() || bag.getItemCount( item ) <= 0 )
