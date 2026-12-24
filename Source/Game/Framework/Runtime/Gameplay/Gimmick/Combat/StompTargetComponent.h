@@ -5,6 +5,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Math/Math.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
@@ -24,6 +26,9 @@ namespace sw
 
         explicit StompTargetComponent( GameObject& owner );
         ~StompTargetComponent() override = default;
+
+        /** @brief @p incoming 속도로 내려온 몸이 튕겨 나갈 속도입니다. 내려오는 중이 아니면 밟기가 아니라 비어 있습니다. */
+        [[nodiscard]] static optional<float3> computeBounce( const float3& incoming, float32 bounceSpeed );
 
     protected:
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
