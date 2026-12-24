@@ -246,8 +246,8 @@
 		<entry key="settings.privacy.crashReports.send" text="자동으로 보내기" sourceHash="9fa9bb8c8057dbfa" />
 		<entry key="settings.privacy.microphone" text="마이크 입력" sourceHash="19064f90163a0779" />
 		<entry key="settings.privacy.microphone.description"
-		       text="게임이 입김 입력을 듣도록 허용합니다. 소리는 저장하거나 보내지 않습니다."
-		       sourceHash="e6132d74a29d15ef" />
+		       text="게임이 마이크를 입김 입력과 음성 대화에 쓰도록 허용합니다. 음성 대화는 다른 플레이어에게 전송되며 저장하지 않습니다."
+		       sourceHash="9f68b8f1292e89ba" />
 		<entry key="settings.privacy.telemetry" text="사용 데이터 공유" sourceHash="35369209785d4d0d" />
 		<entry key="settings.privacy.telemetry.description"
 		       text="게임 개선에 쓰도록 사용 데이터를 보냅니다."

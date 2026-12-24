@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
@@ -22,6 +23,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekAvatarComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeekNetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TagProximity.h"
 
@@ -54,6 +56,9 @@ namespace sw
 
             static constexpr const utf8* kArrButtonName[kActionCount] = { "HS.Pick", "HS.Paint", "HS.Pose", "HS.Clone",
                                                                           "HS.Whistle", "HS.Place", "HS.SaveMap", "HS.LoadMap" };
+            static constexpr float32     kNoYaw                       = 0.0f;
+            static constexpr float32     kBrushSpacing                = 0.5f;       ///< 앞 자국에서 반지름의 이 비율 안이면 더하지 않는다
+            static constexpr const utf8* kBrushButton                 = "HS.Brush"; ///< 누르고 있는 동안 보는 쪽 몸 면을 붓칠한다
 
             static constexpr const utf8*    kUserMapSlot = "hideseek/usermap";
             static constexpr LocalStoreSeal kUserMapSeal = LocalStoreSeal::None; ///< 읽을 때 `HideSeekUserMap` 이 개수 · 범위를 검사한다
@@ -91,6 +96,28 @@ namespace sw
                     manager.destroyGameObject( manager.findGameObjectByID( id ) );
                 }
                 inoutListID.clear();
+            }
+
+            /** @brief 누르는 동안의 붓질입니다. 같은 자리에 같은 색을 겹쳐 쌓지 않습니다. */
+            static void brush( const GameObject& player, const PawnComponent& pawn, PaintColorComponent& paint, const float3& color, float32 radius )
+            {
+                const SceneComponent* pScene  = player.getPrimarySceneComponent();
+                const float32         bodyYaw = pScene != nullptr ? OrientationUtil::computeYawFromWorld( pScene->getWorldMatrix() ) : kNoYaw;
+                PaintStroke           stroke{};
+                stroke._uv     = PaintStroke::computeAimUV( pawn.getControlYaw() - bodyYaw, pawn.getControlPitch() );
+                stroke._radius = radius;
+                stroke._color  = color;
+                if ( paint.getStrokes().empty() == false )
+                {
+                    const PaintStroke& last  = paint.getStrokes().back();
+                    const float32      du    = stroke._uv._x - last._uv._x;
+                    const float32      dv    = stroke._uv._y - last._uv._y;
+                    const float32      gap   = radius * kBrushSpacing;
+                    const bool         bNear = du * du + dv * dv < gap * gap;
+                    if ( bNear && last._color == color )
+                        return;
+                }
+                paint.addStroke( stroke );
             }
 
             static void paint( GameObject& object )
@@ -229,6 +256,8 @@ namespace sw
         MeshComponent*       pCloneBody = pClone->getComponent<MeshComponent>();
         if ( pBody != nullptr && pCloneBody != nullptr )
             pCloneBody->setLocalScale( pBody->getLocalScale() );
+        if ( PaintColorComponent* pClonePaint = pClone->getComponent<PaintColorComponent>() )
+            pClonePaint->setPaint( pPaint->getBaseColor(), pPaint->getStrokes() );
         avatar._listClone.push_back( pClone->getObjectID() );
         avatar._cloneCooldownLeft = _cloneCooldown.toSecondsFloat32();
     }
@@ -357,6 +386,10 @@ namespace sw
                 if ( pPawn->wasButtonTriggered( pPawn->findButton( hashed_string( HideSeekComponentInternal::kArrButtonName[action] ) ) ) )
                     pAvatar->_pendingActions |= 1u << action;
             }
+            PaintColorComponent* pPaint    = pPlayer->getComponent<PaintColorComponent>();
+            const bool           bCanPaint = pPaint != nullptr && _winner == kNoTeam && isSeeker( pPlayer->getObjectID() ) == false;
+            if ( bCanPaint && pPawn->getIntent().isDown( pPawn->findButton( hashed_string( HideSeekComponentInternal::kBrushButton ) ) ) )
+                HideSeekComponentInternal::brush( *pPlayer, *pPawn, *pPaint, pAvatar->_brush, _brushRadius );
         }
     }
 
@@ -543,6 +576,14 @@ namespace sw
         // 술래 차례는 오브젝트 번호 차례다.
         VectorUtil::sort( _listPlayer, []( const GameObject* pLeft, const GameObject* pRight )
         { return pLeft->getObjectID() < pRight->getObjectID(); } );
+        // 서버가 따로 있는 클라이언트는 규칙을 돌리지 않고 받은 상태를 화면에만 맞춘다.
+        const HideSeekNetSessionComponent* pSession = getOwner().getComponent<HideSeekNetSessionComponent>();
+        if ( pSession != nullptr && pSession->isReplica() )
+        {
+            _pendingStepCount = 0;
+            applyLooks( manager );
+            return;
+        }
         // 술래 하나와 숨는 사람 하나가 있어야 판이 선다.
         if ( _listPlayer.size() < 2 )
         {

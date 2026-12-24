@@ -6,7 +6,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-// HiddenRoleRound — 희망 역할, 근접 음성(거리 · 벽 · 유령), 처치 · 목격 · 신고, 투표 집계, 임무 승리, 상태 왕복.
+// HiddenRoleRound — 희망 역할, 근접 음성(거리 · 벽 · 유령 · 감쇠), 처치 · 목격 · 신고, 투표 집계, 임무 승리, 상태 왕복, 자리별로 가린 판, 접속한 사람의 자리.
 SW_TEST_FILE_BEGIN( TestHiddenRoleRound )
 
 using namespace sw;
@@ -78,7 +78,7 @@ SW_TEST_CASE( HiddenRoleTest, WitnessTellsOthersAndVoteEjectsTheImpostor )
     SW_REQUIRE_TRUE( round.vote( rules, 0, HiddenRolePlayer::kSkip ) );
     SW_EXPECT_TRUE( round.getPhase() == HiddenRolePhase::Finished );
     SW_EXPECT_TRUE( round.getWinner() == HiddenRoleWinner::Crew );
-    SW_EXPECT_FALSE( round.isLocalWinner() );
+    SW_EXPECT_FALSE( round.isWinner( HiddenRoleRound::kLocalPlayer ) );
 }
 
 SW_TEST_CASE( HiddenRoleTest, GhostsFinishTasksForTheCrew )
@@ -111,6 +111,42 @@ SW_TEST_CASE( HiddenRoleTest, StateRoundTrip )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.getPhase() == HiddenRolePhase::Playing );
     SW_EXPECT_EQUAL( 4, restored.getAliveCount() );
+}
+
+SW_TEST_CASE( HiddenRoleTest, SeatViewHidesOthersAndStillLoads )
+{
+    const HiddenRoleRules rules = makeRules();
+    HiddenRoleRound       round;
+    SW_REQUIRE_TRUE( round.start( rules, HiddenRoleRole::Impostor, 3 ) );
+    round.placePlayer( 1, float2{ 0.0f, -3.0f } );
+    round.placePlayer( 0, float2{ -11.0f, -11.0f } ); // 시야 밖
+    const HiddenRoleRound view = round.makeSeatView( rules, 1 );
+    SW_EXPECT_TRUE( view.getPlayers()[0]._role == HiddenRoleRole::Crew ); // 살인자인 것이 새지 않는다
+    SW_EXPECT_EQUAL( uint32{ 0 }, view.getPlayers()[0]._taskMask );
+    SW_EXPECT_EQUAL( HiddenRoleRound::kUnseenCoordinate, view.getPlayers()[0]._position._x );
+    SW_EXPECT_EQUAL( round.getTaskTotalCount(), view.getTaskTotalCount() );
+    Archive written;
+    view.writeState( written );
+    Archive         reading( written.getData(), written.getSize() );
+    HiddenRoleRound restored;
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( view.getTaskTotalCount(), restored.getTaskTotalCount() );
+}
+
+SW_TEST_CASE( HiddenRoleTest, HumanSeatsAreNotBotsAndVoiceFadesWithDistance )
+{
+    const HiddenRoleRules rules = makeRules();
+    HiddenRoleRound       round;
+    SW_REQUIRE_TRUE( round.start( rules, HiddenRoleRole::Crew, 3 ) );
+    round.placePlayer( 0, float2{ 0.0f, -3.0f } );
+    round.placePlayer( 1, float2{ 1.0f, -3.0f } );
+    round.placePlayer( 2, float2{ 4.0f, -3.0f } );
+    SW_EXPECT_TRUE( round.computeVoiceGain( rules, 1, 0 ) > round.computeVoiceGain( rules, 2, 0 ) );
+    SW_EXPECT_TRUE( round.computeVoiceGain( rules, 2, 0 ) > 0.0f );
+    round.setHumanMask( 0b1110 );
+    const float2 before = round.getPlayers()[1]._position;
+    round.update( rules, kStep, false );
+    SW_EXPECT_TRUE( round.getPlayers()[1]._position == before );
 }
 
 SW_TEST_FILE_END()

@@ -291,6 +291,8 @@
 		<entry source="Leave Minigame" text="미니게임 나가기" />
 		<entry source="Let the game listen for breath input. Sound is not saved or sent."
 		       text="게임이 입김 입력을 듣도록 허용합니다. 소리는 저장하거나 보내지 않습니다." />
+		<entry source="Let the game use the microphone for breath input and voice chat. Voice chat is sent to other players and is never saved."
+		       text="게임이 마이크를 입김 입력과 음성 대화에 쓰도록 허용합니다. 음성 대화는 다른 플레이어에게 전송되며 저장하지 않습니다." />
 		<entry source="Lift sanction" text="제재 풀기" />
 		<entry source="Light Complexity" text="조명 복잡도" />
 		<entry source="Light at the eye" text="눈에 닿는 빛" />

@@ -77,6 +77,7 @@
 							</_listWall>
 						</_rules>
 					</HiddenRoleGameModeComponent>
+					<HiddenRoleNetSessionComponent _localID="6201883340977115021" _componentName="HiddenRoleNetSessionComponent" _bActive="true" />
 					<HUDControllerComponent _localID="6107735492880164528" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 					<HiddenRoleViewComponent _localID="11780346215907643377" _componentName="HiddenRoleViewComponent" _bActive="true"

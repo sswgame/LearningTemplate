@@ -1,0 +1,155 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Base/Network/SeatNetSessionComponent.h"
+
+#include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+
+#include "Game/Framework/Runtime/Base/Network/VoiceCodec.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct SeatNetSessionComponentInternal
+        {
+            static constexpr Duration kStateInterval = Duration::fromMilliseconds( 66 ); ///< 상태를 보내는 간격
+            static constexpr float32  kMaxStepTime   = 1.0f;                             ///< 멈췄다 돌아온 뒤의 한 번이 세는 상한(초)
+            static constexpr float32  kToneHertz     = 440.0f;
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    SeatNetSessionComponent::SeatNetSessionComponent( GameObject& owner )
+        : NetSessionComponent{ owner }
+    {
+    }
+
+    SeatNetSessionComponent::~SeatNetSessionComponent() = default;
+
+    void SeatNetSessionComponent::onEndPlay()
+    {
+        _listHeard.clear();
+        NetSessionComponent::onEndPlay();
+    }
+
+    void SeatNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& /*manager*/, const SceneIterationKey& /*key*/ )
+    {
+        _listHeard.clear();
+        _sendElapsed    = 0.0f;
+        _lastUpdateTime = MonotonicClock::now();
+        if ( isServer() )
+        {
+            _server.initialize( link._pPeers, getSeatCount(), kHostSeat + 1 );
+            startSession( link, _server, "Seat server" );
+        }
+        else
+        {
+            _client.initialize( link._pPeers );
+            startSession( link, _client, "Seat client" );
+        }
+    }
+
+    void SeatNetSessionComponent::updateNetSession( GameObjectManager& manager )
+    {
+        using Internal                 = SeatNetSessionComponentInternal;
+        const MonotonicNanoseconds now = MonotonicClock::now();
+        const float32              dt  = MathUtil::min( ( now - _lastUpdateTime ).toSecondsFloat32(), Internal::kMaxStepTime );
+        _lastUpdateTime                = now;
+        if ( isServer() == false )
+        {
+            updateClientGame( manager, _client );
+            for ( SeatVoiceBlock& block : _client.takeHeard() )
+            {
+                pushHeard( std::move( block ) );
+            }
+            return;
+        }
+        _server.flush( dt );
+        updateServerGame( manager, _server );
+        for ( const SeatVoiceBlock& block : _server.takeVoice() )
+        {
+            routeVoice( manager, block._seat, block._bytes );
+        }
+        _sendElapsed += dt;
+        if ( _sendElapsed < Internal::kStateInterval.toSecondsFloat32() )
+            return;
+        _sendElapsed      = 0.0f;
+        const uint32 mask = _server.getRemoteMask();
+        for ( int32 seat = kHostSeat + 1; seat < getSeatCount(); ++seat )
+        {
+            if ( ( mask & ( 1u << seat ) ) == 0 )
+                continue;
+            vector<uint8> bytes;
+            writeSeatState( manager, seat, bytes );
+            if ( _server.sendState( seat, bytes ) == false )
+                SW_LOG_ERROR_ID( "SeatSession.StateTooLarge", "자리 %# 의 상태 %# 바이트가 상한을 넘어 보내지 못했습니다", seat, bytes.size() );
+        }
+    }
+
+    void SeatNetSessionComponent::submitVoice( const vector<uint8>& block )
+    {
+        if ( block.size() != SeatSessionMessage::kVoiceBlockSamples )
+            return;
+        if ( isReplica() )
+        {
+            _client.sendVoice( block );
+            return;
+        }
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager != nullptr )
+            routeVoice( *pManager, kHostSeat, block );
+    }
+
+    vector<SeatVoiceBlock> SeatNetSessionComponent::takeHeard()
+    {
+        vector<SeatVoiceBlock> listHeard = std::move( _listHeard );
+        _listHeard.clear();
+        return listHeard;
+    }
+
+    bool SeatNetSessionComponent::feedVoiceTone( float32 speakerSeat )
+    {
+        const int32        seat      = static_cast<int32>( speakerSeat );
+        const bool         bInRange  = 0 <= seat && seat < getSeatCount();
+        GameObjectManager* pManager  = findMutableManager();
+        const bool         bCanRoute = bInRange && isReplica() == false;
+        if ( bCanRoute == false || pManager == nullptr )
+            return false;
+        routeVoice( *pManager, seat, VoiceCodec::makeToneBlock( SeatNetSessionComponentInternal::kToneHertz ) );
+        return true;
+    }
+
+    void SeatNetSessionComponent::routeVoice( GameObjectManager& manager, int32 speaker, const vector<uint8>& block )
+    {
+        onVoiceReceived( manager, speaker );
+        const uint32 mask = isStarted() ? _server.getRemoteMask() : 0u;
+        for ( int32 listener = 0; listener < getSeatCount(); ++listener )
+        {
+            const bool bPerson = listener == kHostSeat || ( mask & ( 1u << listener ) ) != 0;
+            if ( listener == speaker || bPerson == false )
+                continue;
+            const float32 gain = computeVoiceGain( speaker, listener );
+            if ( gain <= 0.0f )
+                continue;
+            if ( listener == kHostSeat )
+                pushHeard( SeatVoiceBlock{ block, gain, speaker } );
+            else
+                _server.sendHeard( listener, speaker, gain, block );
+        }
+    }
+
+    void SeatNetSessionComponent::pushHeard( SeatVoiceBlock&& block )
+    {
+        ++_heardCount;
+        if ( _listHeard.size() >= SeatSessionMessage::kMaxQueuedVoice )
+            _listHeard.erase( _listHeard.begin() ); // 재생하는 쪽이 없으면(전용 서버) 낡은 것부터 버린다
+        _listHeard.push_back( std::move( block ) );
+    }
+} // namespace sw

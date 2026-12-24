@@ -13,7 +13,7 @@
 #endif
 
 // 녹음 동의는 플레이어가 직접 켠다(기본 꺼짐). 장치가 이 값을 보므로 부르는 쪽이 확인을 빠뜨려도 열리지 않는다.
-SW_GLOBAL_VARIABLE( bool, gv_microphoneConsent, false, "마이크 사용 동의 (사용자 설정 privacy.microphone)" );
+SW_GLOBAL_VARIABLE( bool, gv_microphoneConsent, false, "마이크 사용 동의 — 입김 입력과 음성 대화(다른 플레이어에게 전송) (사용자 설정 privacy.microphone)" );
 
 namespace sw
 {
@@ -101,6 +101,7 @@ namespace sw
         MicrophoneDeviceInternal::PFN_Reset     _pfnReset{ nullptr };
         MicrophoneDeviceInternal::PFN_Close     _pfnClose{ nullptr };
         HWAVEIN                                 _handle{ nullptr };
+        uint32                                  _nextBlock{ 0 }; ///< 다음에 채워져 나올 버퍼(넣은 순서)
         WAVEHDR                                 _arrHeader[MicrophoneDeviceInternal::kBlockCount]{};
         int16                                   _arrSample[MicrophoneDeviceInternal::kBlockCount][MicrophoneDeviceInternal::kBlockSamples]{};
 #elif defined( SW_PLATFORM_LINUX )
@@ -123,7 +124,7 @@ namespace sw
         bool open();
         void close();
         bool isOpen() const;
-        void poll();
+        void poll( vector<int16>* pOutSamples );
     };
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -171,6 +172,7 @@ namespace sw
                 return false;
             }
         }
+        _nextBlock = 0;
         if ( _pfnStart( _handle ) != MMSYSERR_NOERROR )
         {
             close();
@@ -204,20 +206,27 @@ namespace sw
         return _handle != nullptr;
     }
 
-    void MicrophoneDeviceImpl::poll()
+    void MicrophoneDeviceImpl::poll( vector<int16>* pOutSamples )
     {
         if ( _handle == nullptr )
             return;
         float32 sum   = 0.0f;
         uint32  count = 0;
-        for ( WAVEHDR& header : _arrHeader )
+        // 버퍼는 넣은 순서대로 채워진다고 보고 그 순서로 비운다(배열 차례로 돌면 한 바퀴를 넘긴 뒤 소리가 뒤바뀐다).
+        // 미확인: waveInAddBuffer 문서(https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-waveinaddbuffer)는 채우는 순서를 적지 않는다.
+        for ( uint32 step = 0; step < MicrophoneDeviceInternal::kBlockCount; ++step )
         {
+            WAVEHDR& header = _arrHeader[_nextBlock];
             if ( ( header.dwFlags & WHDR_DONE ) == 0 )
-                continue;
+                break;
             const uint32 sampleCount = header.dwBytesRecorded / sizeof( int16 );
-            sum += MicrophoneDeviceInternal::computeSquareSum( reinterpret_cast<const int16*>( header.lpData ), sampleCount );
+            const int16* pSample     = reinterpret_cast<const int16*>( header.lpData );
+            sum += MicrophoneDeviceInternal::computeSquareSum( pSample, sampleCount );
             count += sampleCount;
+            if ( pOutSamples != nullptr )
+                pOutSamples->insert( pOutSamples->end(), pSample, pSample + sampleCount );
             (void)_pfnAddBuffer( _handle, &header, sizeof( header ) ); // 실패하면 그 블록이 빠질 뿐이다
+            _nextBlock = ( _nextBlock + 1 ) % MicrophoneDeviceInternal::kBlockCount;
         }
         if ( count > 0 )
             _level = MathUtil::sqrt( sum / static_cast<float32>( count ) );
@@ -270,7 +279,7 @@ namespace sw
         return _pPCM != nullptr;
     }
 
-    void MicrophoneDeviceImpl::poll()
+    void MicrophoneDeviceImpl::poll( vector<int16>* pOutSamples )
     {
         if ( _pPCM == nullptr )
             return;
@@ -290,6 +299,8 @@ namespace sw
             }
             sum += MicrophoneDeviceInternal::computeSquareSum( _arrSample, static_cast<uint32>( read ) );
             count += static_cast<uint32>( read );
+            if ( pOutSamples != nullptr )
+                pOutSamples->insert( pOutSamples->end(), _arrSample, _arrSample + read );
         }
         if ( count > 0 )
             _level = MathUtil::sqrt( sum / static_cast<float32>( count ) );
@@ -309,7 +320,7 @@ namespace sw
         return false;
     }
 
-    void MicrophoneDeviceImpl::poll()
+    void MicrophoneDeviceImpl::poll( vector<int16>* /*pOutSamples*/ )
     {
     }
 #else
@@ -351,12 +362,12 @@ namespace sw
         return _impl->isOpen();
     }
 
-    float32 MicrophoneDevice::pollLevel()
+    float32 MicrophoneDevice::pollLevel( vector<int16>* pOutSamples )
     {
         // 열린 뒤에 설정에서 동의를 거두면 그 자리에서 닫는다.
         if ( hasConsent() == false )
             _impl->close();
-        _impl->poll();
+        _impl->poll( pOutSamples );
         return _impl->_level;
     }
 } // namespace sw

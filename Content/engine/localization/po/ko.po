@@ -1268,8 +1268,8 @@ msgstr "마이크 입력"
 #. Context: Options menu description
 #: engine/settings/engine.settings.xml
 msgctxt "settings.privacy.microphone.description"
-msgid "Let the game listen for breath input. Sound is not saved or sent."
-msgstr "게임이 입김 입력을 듣도록 허용합니다. 소리는 저장하거나 보내지 않습니다."
+msgid "Let the game use the microphone for breath input and voice chat. Voice chat is sent to other players and is never saved."
+msgstr "게임이 마이크를 입김 입력과 음성 대화에 쓰도록 허용합니다. 음성 대화는 다른 플레이어에게 전송되며 저장하지 않습니다."
 
 #. Context: Options menu label
 #. Max length: 32

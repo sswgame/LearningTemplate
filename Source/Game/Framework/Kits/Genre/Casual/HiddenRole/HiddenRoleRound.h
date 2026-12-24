@@ -2,8 +2,8 @@
  * @file HiddenRoleRound.h
  * @brief 숨은 역할 한 판의 상태와 규칙입니다. 임무 · 처치 · 시신 신고 · 긴급 회의 · 투표 · 유령 · 조명 파괴 · 환풍구 · 근접 음성과 봇.
  * @details Among Us · Goose Goose Duck 의 규칙(보안관, 시신을 먹는 독수리 포함)을 한 화면 크기로 줄인 것이다. 평면(x, z)에서 돌고 벽은 축 정렬 상자다.
- *          플레이어 0 은 로컬 사람이고 나머지는 봇이다. 근접 음성은 소리를 보내지 않고 "말했다" 는 사건만 다룬다 — 거리와 벽이 누가 듣는지를 정하고,
- *          들은 사람은 말한 이가 아는 범인을 함께 안다.
+ *          플레이어 0 은 호스트이고, 접속한 사람의 자리(`setHumanMask`)를 뺀 나머지는 봇이다. 근접 음성은 거리와 벽이 누가 듣는지를 정하고(소리는 `SeatNetSessionComponent` 가 나른다),
+ *          들은 사람은 말한 이가 아는 범인을 함께 안다. 접속한 사람에게는 `makeSeatView` 로 가린 판만 보낸다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -188,9 +188,11 @@ namespace sw
 
         static constexpr int32 kLocalPlayer = 0;
         static constexpr int32 kNoPlayer    = -1;
+        /** @brief 가린 판에서 안 보이는 사람을 놓는 자리입니다(어느 시야 거리보다 멀다). */
+        static constexpr float32 kUnseenCoordinate = 100000.0f;
 
-        /** @brief 역할 · 임무를 나눠 판을 엽니다. 플레이어 0 은 @p preferred 역할을 받습니다(그 역할이 판에 없으면 아무 역할). */
-        [[nodiscard]] bool start( const HiddenRoleRules& rules, HiddenRoleRole preferred, uint32 seed );
+        /** @brief 역할 · 임무를 나눠 판을 엽니다. 플레이어 @p preferredSeat 는 @p preferred 역할을 받습니다(그 역할이 판에 없으면 아무 역할). */
+        [[nodiscard]] bool start( const HiddenRoleRules& rules, HiddenRoleRole preferred, uint32 seed, int32 preferredSeat = kLocalPlayer );
         /** @brief @p deltaTime 만큼 봇 · 시계를 돌립니다. @p bControlLocal 이면 플레이어 0 도 봇이 몹니다. */
         void update( const HiddenRoleRules& rules, GameSeconds deltaTime, bool bControlLocal );
         /** @brief 사람의 걸음입니다(길이 1 이하). */
@@ -210,6 +212,12 @@ namespace sw
         /** @brief 개발 명령 · 시나리오가 사람을 놓는 자리입니다. */
         void placePlayer( int32 playerIndex, const float2& position );
         void setBotsFrozen( bool bFrozen ) { _bBotsFrozen = bFrozen; }
+        /** @brief 접속한 사람이 쥔 자리의 비트 마스크입니다. 그 자리는 봇이 몰지 않습니다. */
+        void setHumanMask( uint32 mask ) { _humanMask = mask; }
+        /** @brief 자리 @p seat 가 알 수 있는 것만 남긴 사본입니다. 남의 역할 · 임무 · 투표와 안 보이는 위치 · 죽음을 지웁니다(끝난 판은 모두 공개). */
+        HiddenRoleRound makeSeatView( const HiddenRoleRules& rules, int32 seat ) const;
+        /** @brief @p listenerIndex 에게 @p speakerIndex 의 목소리가 들리는 세기([0, 1])입니다. 회의는 1, 그 밖은 거리에 따라 줄어듭니다. */
+        float32 computeVoiceGain( const HiddenRoleRules& rules, int32 listenerIndex, int32 speakerIndex ) const;
 
         bool canSee( const HiddenRoleRules& rules, int32 viewerIndex, const float2& point ) const;
         bool canHear( const HiddenRoleRules& rules, int32 listenerIndex, int32 speakerIndex ) const;
@@ -231,8 +239,8 @@ namespace sw
         int32                           getMeetingCount() const { return _meetingCount; }
         bool                            isVotingOpen() const { return _phase == HiddenRolePhase::Meeting && _discussionTimer.isActive() == false; }
         bool                            isLightsOut() const { return _bLightsOut; }
-        /** @brief 로컬 사람의 편이 이겼으면 true 입니다(`Finished` 에서). */
-        bool isLocalWinner() const;
+        /** @brief @p seat 의 편이 이겼으면 true 입니다(`Finished` 에서). */
+        bool isWinner( int32 seat ) const;
 
         SW_DECLARE_STATE_IO();
         void validateRead( ValidationContext& context ) const;
@@ -275,5 +283,10 @@ namespace sw
         bool _bLightsOut{ false };
         PROPERTY( RuntimeState )
         bool _bBotsFrozen{ false };
+        PROPERTY( RuntimeState )
+        int32 _hiddenTaskDone{ 0 }; ///< 가린 판에서 지운 사람들의 끝낸 임무 수
+        PROPERTY( RuntimeState )
+        int32  _hiddenTaskTotal{ 0 };
+        uint32 _humanMask{ 0 }; ///< 접속에서 매 프레임 다시 정한다(저장 상태 아님)
     };
 } // namespace sw

@@ -56,8 +56,15 @@ namespace sw
         int32 getPlacedCount() const { return static_cast<int32>( _listPlaced.size() ); }
         FUNCTION( Watch = "HideSeek.Saved", Tooltip = "Props written by the last finished user map save of the match on target" )
         int32 getSavedCount() const { return _savedCount; }
+        /** @brief 잡혀 술래가 된 사람을 포함한 술래 수입니다. */
+        int32 getSeekerCount() const { return _seekerCount; }
+        /** @brief 이긴 편(`HideSeekState::kSeekerTeam` · `kHiderTeam`)입니다. 판이 안 끝났으면 `kNoTeam` 입니다. */
+        int32 getWinner() const { return _winner; }
 
     private:
+        friend class HideSeekNetSessionComponent;
+        friend struct HideSeekTestAccess;
+
         void queueStep() { ++_pendingStepCount; }
         bool isSeeker( uint64 objectID ) const;
         /** @brief 술래 편 누군가의 @p radius 안이면 true 입니다. */
@@ -109,6 +116,8 @@ namespace sw
         float32 _pickRadius{ 4.0f };
         PROPERTY( Category = "Hide And Seek", DisplayName = "Color Tolerance", Min = 0.0, Max = 1.0, Tooltip = "Largest channel difference that still blends in" )
         float32 _matchTolerance{ 0.1f };
+        PROPERTY( Category = "Hide And Seek", DisplayName = "Brush Radius", Min = 0.01, Max = 0.5, Tooltip = "Brush size on the body in canvas units" )
+        float32 _brushRadius{ 0.12f };
         PROPERTY( Category = "Hide And Seek", DisplayName = "Blend Scale", Min = 0.0, Max = 1.0, Tooltip = "Catch radius multiplier of a blended hider or clone" )
         float32 _blendScale{ 0.4f };
         PROPERTY( Category = "Hide And Seek", DisplayName = "Hide Time", Min = 0.0, Units = s, Tooltip = "Head start of the hiders; no catching and no seek time" )

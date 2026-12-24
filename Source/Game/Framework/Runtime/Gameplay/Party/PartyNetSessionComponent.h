@@ -63,10 +63,10 @@ namespace sw
         [[nodiscard]] static bool read( BitReader& reader, uint32& outOwnSeat, vector<PartyNetSeat>& outListSeat );
     };
 
-    /** @brief 편성 복제의 메시지 표 · 본문입니다. 영역은 런타임 영역 바로 아래 한 칸입니다(`NetKitMessageRange.h` 가 겹침을 막는다). */
+    /** @brief 편성 복제의 메시지 표 · 본문입니다. */
     struct PartyNetMessage
     {
-        static constexpr uint8 kRangeBase = NetMessageRange::kRuntime - NetMessageRange::kSize;
+        static constexpr uint8 kRangeBase = NetMessageRange::kParty;
         using Command                     = NetLimitedMessageDesc<NetMessageDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
         using State                       = NetMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
         using MarkRequest                 = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered>, NetRequestLimit::kCommand>;
