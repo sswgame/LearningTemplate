@@ -29,6 +29,7 @@ namespace sw
         Duration          _turnDuration{ Duration::fromSeconds( 30 ) }; ///< 차례(블라인드는 전체) 제한 시간
         int32             _teamCount{ 2 };
         int32             _seatsPerTeam{ 1 };
+        Duration          _swapDuration{}; ///< 고르기가 끝난 뒤 자리를 바꾸는 시간(LoL 확정 단계). 0 이면 고르자마자 끝난다
         bool              _bBlind{ false };
 
         /** @brief 빈칸으로 나눈 차례 글("b0 p1")을 읽습니다. 틀린 낱말이 있으면 false 이고 `_listTurn` 은 비어 있습니다. */
@@ -50,6 +51,8 @@ namespace sw
     class SW_GAME_API DraftState
     {
     public:
+        static constexpr int32 kNoSeat = -1;
+
         /**
          * @brief 후보 @p listPool 로 처음부터 시작합니다. 차례의 고르기 수가 팀마다 자리 수와 같지 않거나 후보가 모자라면 false 입니다.
          * @details 블라인드는 팀끼리 같은 것을 고를 수 있어 후보가 자리 수만큼이면 된다.
@@ -62,11 +65,20 @@ namespace sw
         /** @brief 같은 팀의 두 자리를 바꿉니다. 고른 자리끼리만 바꿉니다. */
         [[nodiscard]] bool swapSeats( int32 team, int32 seatA, int32 seatB );
 
-        bool isFinished() const;
-        /** @brief 지금 차례입니다. 블라인드이거나 끝났으면 nullptr 입니다. */
-        const DraftTurn*             findTurn() const;
-        int32                        getTurnIndex() const { return _turnIndex; }
-        float32                      getRemainingSeconds() const { return _remaining.toSecondsFloat32(); }
+        /** @brief 금지 · 고르기가 모두 끝났으면 true 입니다. 자리 바꾸기 시간이 남아 있을 수 있다. */
+        bool isPicked() const;
+        /** @brief 고르기와 자리 바꾸기 시간이 모두 끝났으면 true 입니다. */
+        bool isFinished() const { return isPicked() && _swapRemaining <= Duration::zero(); }
+        /** @brief 지금 차례입니다. 블라인드이거나 고르기가 끝났으면 nullptr 입니다. */
+        const DraftTurn* findTurn() const;
+        /**
+         * @brief 지금 차례를 가진 팀 안 자리입니다. 차례가 없으면 `kNoSeat` 입니다.
+         * @details 고르기는 고른 순서가 자리 순서고, 금지는 팀의 금지 차례를 자리가 돌아가며 맡습니다(LoL 의 개인 차례). 봇이 사람 차례를 대신하지 않게 게임이 이 자리만 받습니다.
+         */
+        int32 findTurnSeat() const;
+        int32 getTurnIndex() const { return _turnIndex; }
+        /** @brief 지금 차례(블라인드는 전체)의 남은 시간입니다. 고르기가 끝났으면 자리 바꾸기의 남은 시간입니다. */
+        float32                      getRemainingSeconds() const { return ( isPicked() ? _swapRemaining : _remaining ).toSecondsFloat32(); }
         const vector<hashed_string>& getBans() const { return _listBan; }
         /** @brief 팀 @p team 의 자리 @p seat 이 고른 것입니다. 아직이거나 블라인드에서 남의 팀이 보려 하면 비어 있습니다. */
         hashed_string findPick( int32 viewerTeam, int32 team, int32 seat ) const;
@@ -88,6 +100,7 @@ namespace sw
         vector<vector<hashed_string>> _listTeamPick{}; ///< 팀 → 자리(빈 이름은 아직)
         DeterministicRandom32         _random{};
         Duration                      _remaining{};
+        Duration                      _swapRemaining{};
         int32                         _turnIndex{ 0 };
     };
 } // namespace sw

@@ -29,6 +29,7 @@ namespace
 
     constexpr const utf8* kFightingDirectorCatalogXML = R"(<FighterCatalog buttons="1,2,3,4">
   <Fighter id="basic" name="Basic" health="10" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3"/></Fighter>
+  <Fighter id="other" name="Other" health="20" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3"/></Fighter>
 </FighterCatalog>)";
 
     // 상대는 닿는 거리가 짧아 걸어오기만 한다(가드하지 않는다) — 난수와 상관없이 하단 한 방에 진다.
@@ -175,6 +176,30 @@ SW_TEST_CASE( FightingGameModeTest, PlayerLowWinsTheMatchAndReportsTheMoney )
     Archive rewritten;
     test._pGameMode->writeState( rewritten );
     SW_EXPECT_EQUAL( written.getSize(), rewritten.getSize() );
+    test._manager.endPlay();
+}
+
+/** @brief [FightingGameModeTest] 밴픽 중에는 싸우는 입력을 받지 않고, 컴퓨터가 제 차례를 고른 뒤 고른 캐릭터로 대전을 연다 */
+SW_TEST_CASE( FightingGameModeTest, DraftPicksTheFighters )
+{
+    FightingDirectorTest test;
+    string               directorXML( kFightingDirectorXML );
+    const string         kRoot( "<FightingGameModeComponent " );
+    directorXML.insert( kRoot.size(), "_draftTurns=\"p0 p1\" " );
+    SW_REQUIRE_TRUE( test.open( directorXML.c_str() ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getDrafting() );
+    SW_EXPECT_FALSE( test._pGameMode->submitPlayerInput( kFightingGameModeNeutral, kFightingGameModeLowButton ) );
+    SW_EXPECT_TRUE( test._pGameMode->submitPlayerDraft( "other" ) );
+    SW_EXPECT_FALSE( test._pGameMode->submitPlayerDraft( "basic" ) ); // 컴퓨터 차례
+    for ( int32 frame = 0; frame < kFightingGameModeFrameLimit * 4 && test._pGameMode->getDrafting() != 0; ++frame )
+    {
+        test._manager.update( GameSeconds{ kFightingGameModeFrame } );
+    }
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getDrafting() );
+    SW_EXPECT_EQUAL( 10, test._pGameMode->findOpponentHealth().value() );
     test._manager.endPlay();
 }
 

@@ -43,14 +43,24 @@ namespace sw
             return false;
         }
         _timer.reset();
-        SurvivalCommand bot;
-        bot._kind  = SurvivalCommandKind::SetBot;
-        bot._value = isAutoPlayOn( _bPlayerBot != 0 ) ? 1 : 0;
-        return _match.submit( bot );
+        return applyPlayerBot();
+    }
+
+    bool AreaSurvivalGameModeComponent::applyPlayerBot()
+    {
+        const bool bWanted = isAutoPlayOn( _bPlayerBot != 0 );
+        if ( bWanted == _match.getSurvivors()[kPlayer]._bBot )
+            return true;
+        SurvivalCommand command;
+        command._survivor = kPlayer;
+        command._kind     = SurvivalCommandKind::SetBot;
+        command._value    = bWanted ? 1 : 0;
+        return _match.submit( command );
     }
 
     void AreaSurvivalGameModeComponent::updateMatch( GameSeconds frameTime )
     {
+        (void)applyPlayerBot(); // 자동 플레이는 판 도중에도 켜고 끈다. 끝난 판만 거절하고 그때는 이 함수가 오지 않는다
         const int32 stepCount = _timer.consume( frameTime );
         const int32 before    = _match.countRestricted();
         for ( int32 step = 0; step < stepCount; ++step )

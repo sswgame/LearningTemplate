@@ -158,7 +158,7 @@ namespace sw
         void trainFromPrimary( SkirmishGameModeComponent& director, int32 productIndex );
         /** @brief 고른 건물(첫 유닛)의 생산 대기열 마지막 한 줄을 취소합니다(비용은 돌려받는다). 명령 값(`RTSCommandKind::CancelTrain`)으로 낸다 — 락스텝도 같은 길이다. */
         void cancelTrainFromPrimary( SkirmishGameModeComponent& director );
-        /** @brief 포인터가 가리키는 땅(y = 0) 위치를 반환합니다(`GameModeInput::findCursorPoint`, 기록 · 재생되는 답). 맵 밖이면 false 입니다. */
+        /** @brief 포인터가 가리키는 땅(y = 0) 위치를 반환합니다(`GameModeInput::tryFindCursorPoint`, 기록 · 재생되는 답). 맵 밖이면 false 입니다. */
         [[nodiscard]] bool       findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const;
         CameraDirectorComponent* findCameraRig( GameObjectManager& manager ) const;
 
