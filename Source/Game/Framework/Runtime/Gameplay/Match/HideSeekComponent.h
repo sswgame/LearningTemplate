@@ -58,6 +58,8 @@ namespace sw
         int32 getSavedCount() const { return _savedCount; }
 
     private:
+        friend class HideSeekNetSessionComponent;
+
         void queueStep() { ++_pendingStepCount; }
         bool isSeeker( uint64 objectID ) const;
         /** @brief 술래 편 누군가의 @p radius 안이면 true 입니다. */

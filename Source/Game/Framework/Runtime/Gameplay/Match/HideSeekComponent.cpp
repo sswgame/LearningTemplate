@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekAvatarComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeekNetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TagProximity.h"
 
@@ -575,6 +576,14 @@ namespace sw
         // 술래 차례는 오브젝트 번호 차례다.
         VectorUtil::sort( _listPlayer, []( const GameObject* pLeft, const GameObject* pRight )
         { return pLeft->getObjectID() < pRight->getObjectID(); } );
+        // 서버가 따로 있는 클라이언트는 규칙을 돌리지 않고 받은 상태를 화면에만 맞춘다.
+        const HideSeekNetSessionComponent* pSession = getOwner().getComponent<HideSeekNetSessionComponent>();
+        if ( pSession != nullptr && pSession->isReplica() )
+        {
+            _pendingStepCount = 0;
+            applyLooks( manager );
+            return;
+        }
         // 술래 하나와 숨는 사람 하나가 있어야 판이 선다.
         if ( _listPlayer.size() < 2 )
         {

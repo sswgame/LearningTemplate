@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeekNetState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeekUserMap.h"
 
@@ -78,6 +79,40 @@ SW_TEST_CASE( HideSeekTest, UserMapRoundTripAndRejection )
     sw::vector<uint8> badBytes;
     SW_EXPECT_TRUE( sw::StateIO::writeBytes( map, badBytes ) );
     SW_EXPECT_FALSE( sw::StateIO::readBytes( badBytes.data(), badBytes.size(), read ) );
+}
+
+/** @brief [HideSeekTest] 서버가 보낸 판 상태와 붓칠 레코드는 쓴 대로 읽히고, 범위 밖 값 · 상한을 넘는 수는 거절한다 */
+SW_TEST_CASE( HideSeekTest, NetStateRoundTripAndRejection )
+{
+    sw::HideSeekNetState state;
+    sw::HideSeekNetBody  body;
+    body._position = sw::float3{ 1.0f, 0.0f, -2.0f };
+    body._bSeeker  = SW_TRUE;
+    state._listPlayer.push_back( body );
+    state._round = 2;
+    sw::vector<uint8> bytes;
+    SW_EXPECT_TRUE( sw::StateIO::writeBytes( state, bytes ) );
+
+    sw::HideSeekNetState read;
+    SW_EXPECT_TRUE( sw::StateIO::readBytes( bytes.data(), bytes.size(), read ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, read._listPlayer.size() );
+    SW_EXPECT_EQUAL( 2, read._round );
+    SW_EXPECT_FALSE( sw::StateIO::readBytes( bytes.data(), bytes.size() - 1, read ) );
+
+    state._listPlayer.resize( sw::HideSeekNetState::kMaxPlayers + 1, body );
+    SW_EXPECT_TRUE( sw::StateIO::writeBytes( state, bytes ) );
+    SW_EXPECT_FALSE( sw::StateIO::readBytes( bytes.data(), bytes.size(), read ) );
+
+    sw::HideSeekNetPaint paint;
+    paint._listStroke.push_back( sw::PaintStroke{} );
+    paint._listStroke[0]._radius = 0.2f;
+    SW_EXPECT_TRUE( sw::StateIO::writeBytes( paint, bytes ) );
+    sw::HideSeekNetPaint readPaint;
+    SW_EXPECT_TRUE( sw::StateIO::readBytes( bytes.data(), bytes.size(), readPaint ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, readPaint._listStroke.size() );
+    paint._base._x = 2.0f;
+    SW_EXPECT_TRUE( sw::StateIO::writeBytes( paint, bytes ) );
+    SW_EXPECT_FALSE( sw::StateIO::readBytes( bytes.data(), bytes.size(), readPaint ) );
 }
 
 SW_TEST_FILE_END()

@@ -142,6 +142,7 @@
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-100" _localRotation="0,0,0" _attachOwner="None" _localScale="1,1,1" _attachComponent="None" />
 					<HideSeekComponent _localID="7301592846105370002" _arenaRadius="20" _catchRadius="2.5" _hideTime="6" _seekTime="30" _wrongPenalty="0" _roundCount="1" _clonePrefab="guid:b41d7e0c9a2f4f6b8c35d1a7e9046b52"><_playerTags><_listTag><item>HideSeek.Player</item></_listTag></_playerTags><_surfaceTags><_listTag><item>HideSeek.Surface</item></_listTag></_surfaceTags></HideSeekComponent>
+					<HideSeekNetSessionComponent _localID="5011000000000000003" />
 				</_listComponent>
 			</GameObject>
 		</entity>

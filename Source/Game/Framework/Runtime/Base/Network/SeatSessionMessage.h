@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/optional.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
@@ -102,6 +103,8 @@ namespace sw
 
         /** @brief 접속한 사람이 쥔 자리의 비트 마스크입니다. */
         uint32 getRemoteMask() const;
+        /** @brief 자리 @p seat 을 쥔 연결입니다. 접속한 사람이 없으면 비어 있습니다. */
+        optional<int32> findConnection( int32 seat ) const;
         /** @brief 자리 @p seat 의 마지막 입력입니다. 접속한 사람이 없으면 nullptr 입니다. */
         const SeatInput*       findInput( int32 seat ) const;
         vector<SeatAction>     takeActions();

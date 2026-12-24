@@ -144,8 +144,11 @@ namespace sw
         PROPERTY( Transient )
         float2 _move;
 
-        vector<float2>                 _listRemoteMove{}; ///< 자리마다 접속한 사람의 걸음
+        PROPERTY( Transient )
+        vector<float2> _listRemoteMove{}; ///< 자리마다 접속한 사람의 걸음
+        PROPERTY( Transient )
         vector<HiddenRoleCommandEntry> _listPendingCommand{};
-        uint32                         _remoteMask{ 0 };
+        PROPERTY( Transient )
+        uint32 _remoteMask{ 0 };
     };
 } // namespace sw

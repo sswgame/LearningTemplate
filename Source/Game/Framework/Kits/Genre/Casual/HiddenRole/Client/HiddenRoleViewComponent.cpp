@@ -96,11 +96,15 @@ namespace sw
         PROPERTY( Transient )
         HiddenRolePhase _shownPhase{ HiddenRolePhase::Lobby };
         PROPERTY( Transient )
-        AxisStepEdge     _pickEdge;
+        AxisStepEdge _pickEdge;
+        PROPERTY( Transient )
         MicrophoneDevice _microphone;
-        VoicePlayback    _voicePlayback;
-        vector<int16>    _listMicrophoneSample; ///< 블록이 차기 전의 표본(닫으면 비운다)
-        uint32           _holdBlockLeft;
+        PROPERTY( Transient )
+        VoicePlayback _voicePlayback;
+        PROPERTY( Transient )
+        vector<int16> _listMicrophoneSample; ///< 블록이 차기 전의 표본(닫으면 비운다)
+        PROPERTY( Transient )
+        uint32 _holdBlockLeft;
     };
 
     HiddenRoleViewComponent::HiddenRoleViewComponent( GameObject& owner )

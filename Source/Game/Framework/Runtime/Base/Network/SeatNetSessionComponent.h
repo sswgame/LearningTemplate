@@ -65,11 +65,16 @@ namespace sw
         void pushHeard( SeatVoiceBlock&& block );
 
     private:
-        SeatSessionServer      _server{};
-        SeatSessionClient      _client{};
+        PROPERTY( Transient )
+        SeatSessionServer _server{};
+        PROPERTY( Transient )
+        SeatSessionClient _client{};
+        PROPERTY( Transient )
         vector<SeatVoiceBlock> _listHeard{};
-        MonotonicNanoseconds   _lastUpdateTime{};
-        float32                _sendElapsed{ 0.0f };
+        PROPERTY( Transient )
+        MonotonicNanoseconds _lastUpdateTime{};
+        PROPERTY( Transient )
+        float32 _sendElapsed{ 0.0f };
         PROPERTY( Transient, ReadOnly, Watch = "Seat.VoiceHeard", Tooltip = "Voice blocks the local player has heard" )
         int32 _heardCount{ 0 };
     };

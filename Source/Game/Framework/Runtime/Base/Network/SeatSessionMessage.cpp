@@ -180,6 +180,14 @@ namespace sw
         return mask;
     }
 
+    optional<int32> SeatSessionServer::findConnection( int32 seat ) const
+    {
+        const Peer* pPeer = findPeerBySeat( seat );
+        if ( pPeer == nullptr )
+            return nullopt;
+        return pPeer->_connectionID;
+    }
+
     const SeatInput* SeatSessionServer::findInput( int32 seat ) const
     {
         const Peer* pPeer = findPeerBySeat( seat );
