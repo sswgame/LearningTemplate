@@ -171,12 +171,12 @@ namespace sw
 
     float2 ActionPlatformerBody::getPosition() const
     {
-        return _mode == ActionMoveMode::Grapple || _mode == ActionMoveMode::Drill ? _position : _motor.getPosition();
+        return _mode == ActionMoveMode::Normal || _mode == ActionMoveMode::Glide ? _motor.getPosition() : _position;
     }
 
     float2 ActionPlatformerBody::getVelocity() const
     {
-        return _mode == ActionMoveMode::Grapple || _mode == ActionMoveMode::Drill ? _velocity : _motor.getVelocity();
+        return _mode == ActionMoveMode::Normal || _mode == ActionMoveMode::Glide ? _motor.getVelocity() : _velocity;
     }
 
     void ActionPlatformerBody::update( const PlatformTileMap& map, const ActionTerrainGrid& terrain, const ActionBodyInput& input, GameSeconds frameTime )
@@ -196,6 +196,9 @@ namespace sw
             return;
         }
 
+        if ( _mode == ActionMoveMode::WallRun && updateWallRun( map, input, frameTime ) )
+            return;
+
         // 일반 모드와 활공 모드는 갈고리, 드릴, 활공 순서로 확인한다.
         if ( input._bGrapplePressed == SW_TRUE && tryAttachGrapple( map, terrain, input._motor._move._x ) )
         {
@@ -212,7 +215,58 @@ namespace sw
             setGlide( bWantGlide );
         _motor.update( map, input._motor, frameTime );
         if ( _motor.isGrounded() )
+        {
             leaveGlide();
+            _bWallRunSpent = SW_FALSE;
+            return;
+        }
+        tryStartWallRun( map, input );
+    }
+
+    void ActionPlatformerBody::tryStartWallRun( const PlatformTileMap& map, const ActionBodyInput& input )
+    {
+        const float32 push      = input._motor._move._x;
+        const bool    bWants    = _mode == ActionMoveMode::Normal && _settings._wallRunSpeed > 0.0f && _bWallRunSpent == SW_FALSE;
+        const bool    bHolding  = input._motor._bJumpHeld == SW_TRUE && input._motor._bJumpPressed == SW_FALSE;
+        const bool    bMoveHeld = MathUtil::abs( push ) > _motorSettings._moveDeadzone;
+        const bool    bAtApex   = _motor.getVelocity()._y <= _settings._wallRunSpeed; // 점프의 오름이 다했다
+        if ( bWants == false || bHolding == false )
+            return;
+        if ( bMoveHeld == false || bAtApex == false )
+            return;
+        const float2 probe = _motor.getPosition() + float2{ push > 0.0f ? ActionPlatformerBodyInternal::kProbeExtra : -ActionPlatformerBodyInternal::kProbeExtra, 0.0f };
+        if ( ActionPlatformerBodyInternal::isBoxBlocked( map, probe, _motorSettings._halfExtents ) == false )
+            return;
+        _position      = _motor.getPosition();
+        _velocity      = float2{ 0.0f, _settings._wallRunSpeed };
+        _bWallRunSpent = SW_TRUE;
+        _wallRunTimer.start( _settings._wallRunTime );
+        _mode = ActionMoveMode::WallRun;
+        _events |= ActionBodyEvent::kWallRunStarted;
+    }
+
+    bool ActionPlatformerBody::updateWallRun( const PlatformTileMap& map, const ActionBodyInput& input, GameSeconds frameTime )
+    {
+        const float32 push  = input._motor._move._x;
+        const float32 side  = push > 0.0f ? 1.0f : -1.0f;
+        const bool    bHeld = input._motor._bJumpHeld == SW_TRUE && MathUtil::abs( push ) > _motorSettings._moveDeadzone;
+        if ( bHeld == false || input._motor._bJumpPressed == SW_TRUE )
+        {
+            returnToMotor( float2{ 0.0f, 0.0f } );
+            return false;
+        }
+        _wallRunTimer.update( frameTime );
+        const float2 next = _position + _velocity * frameTime.count();
+        if ( _wallRunTimer.isActive() == false || ActionPlatformerBodyInternal::isBoxBlocked( map, next, _motorSettings._halfExtents ) )
+        {
+            returnToMotor( float2{ 0.0f, 0.0f } );
+            return true;
+        }
+        _position = next;
+        // 벽 끝을 넘었으면 벽 위로 올라서게 벽 쪽으로 밀어 준다.
+        if ( ActionPlatformerBodyInternal::isBoxBlocked( map, next + float2{ side * ActionPlatformerBodyInternal::kProbeExtra, 0.0f }, _motorSettings._halfExtents ) == false )
+            returnToMotor( float2{ side * _motorSettings._runSpeed * 0.5f, _settings._wallRunSpeed } );
+        return true;
     }
 
     PlatformerSettings ActionPlatformerBody::makeMotorSettings( bool bGlide ) const

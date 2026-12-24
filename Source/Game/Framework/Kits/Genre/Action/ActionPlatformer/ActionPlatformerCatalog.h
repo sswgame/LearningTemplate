@@ -96,6 +96,10 @@ namespace sw
         PROPERTY()
         bool _bGrappleAnySurface{ false }; ///< 갈고리 지점이 없으면 겨눈 쪽(입력 좌우 + 위)의 벽 타일 겉면에 건다
         PROPERTY( Min = 0.0 )
+        float32 _wallRunSpeed{ 0.0f }; ///< 벽을 타고 달려 오르는 속도(0 은 끔)
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _wallRunTime{ Duration::fromSeconds( 0.6 ) };
+        PROPERTY( Min = 0.0 )
         float32 _grappleReelSpeed{ 0.0f }; ///< 걸린 채 점프를 누르고 있으면 이 속도로 줄을 감아 당겨 붙는다(0 은 끔)
         PROPERTY( Min = 0.1 )
         float32 _drillSpeed{ 11.0f }; ///< 흙 속에서 굴착하는 속도

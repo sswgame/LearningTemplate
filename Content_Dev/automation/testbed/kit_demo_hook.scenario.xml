@@ -46,6 +46,15 @@
 	<WaitUntil watch="ActionPlatformer.PlayerY" atLeast="3.5" timeoutFrames="120"/>
 	<Release slot="Key.Space"/>
 	<Release slot="Key.F"/>
+	<!-- 벽 달리기: 오른쪽 끝 벽을 향해 달리며 점프를 누르고 있으면 점프 끝에서 벽을 타고 오른다 -->
+	<WaitUntil watch="ActionPlatformer.PlayerY" near="1.45" tolerance="0.05" timeoutFrames="180"/>
+	<Press slot="Key.D"/>
+	<WaitUntil watch="ActionPlatformer.PlayerX" atLeast="30.5" timeoutFrames="400"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="ActionPlatformer.MoveMode" is="WallRun" timeoutFrames="90"/>
+	<WaitUntil watch="ActionPlatformer.PlayerY" atLeast="4.8" timeoutFrames="90"/>
+	<Release slot="Key.Space"/>
+	<Release slot="Key.D"/>
 	<ExpectLog id="ActionPlatformer.HookDash" count="1"/>
 	<ExpectLog id="ActionPlatformer.Hooked" count="2"/>
 	<ExpectLog id="ActionPlatformer.HookedShot" count="1"/>

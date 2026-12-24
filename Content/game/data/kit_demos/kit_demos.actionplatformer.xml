@@ -7,7 +7,7 @@
   <!-- 몸의 움직임 규칙(PlatformerSettings) — 모든 칸이 필수다. 시간은 초, 거리는 타일 -->
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <!-- 갈고리 지점이 없어도 벽 타일 겉면에 건다(지점이 있으면 지점이 먼저다) -->
-  <Body grappleAnySurface="true" grappleReelSpeed="9"/>
+  <Body grappleAnySurface="true" grappleReelSpeed="9" wallRunSpeed="7" wallRunTime="0.6"/>
   <!-- 사슬 팔(maps/kitdemo_hook): 눈앞 7 m 의 적 · 적 탄에 걸어 끌어오고, 놓으면 던진다. 건 채 공격은 돌진 베기, 쥔 동안 · V 를 누른 동안 세상이 느려진다 -->
   <Hook range="7" pullSpeed="18" holdDistance="0.9" throwSpeed="18" throwRange="8" throwDamage="1" dashDamage="3" aimScale="0.35" aimTime="1.5" aimRecover="0.5"/>
 	<Grading time="1" hits="1" collect="1">

@@ -649,4 +649,39 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GrappleReelPullsTowardTheAnchor )
     SW_EXPECT_NEAR( catalog.getBodySettings()._grappleMinLength, ActionPlatformerBodyTestUtil::getRopeLength( body ), kBodyTolerance );
 }
 
+/** @brief [ActionPlatformerBodyTest] 벽 쪽을 누른 채 점프를 누르고 있으면 점프 끝에서 벽을 더 달려 오른다. 손을 떼면 기반 몸으로 돌아간다 */
+SW_TEST_CASE( ActionPlatformerBodyTest, WallRunClimbsAfterTheJump )
+{
+    sw::string xml = kBodyCatalogXML;
+    xml.insert( xml.find( "  <Grading>" ), "  <Body wallRunSpeed=\"6\" wallRunTime=\"0.6\"/>\n" );
+    sw::ActionPlatformerCatalog catalog;
+    SW_ASSERT_TRUE( catalog.loadFromDetachedText( xml, "ActionPlatformerBodyTest" ) );
+    sw::PlatformTileMap   map;
+    sw::ActionTerrainGrid terrain;
+    SW_ASSERT_TRUE( terrain.loadFromDetachedText( kOpenRoom, 1.0f, sw::float2{ 0.0f, 0.0f }, map ) );
+    sw::ActionPlatformerBody body;
+    body.initialize( catalog );
+    body.setPosition( sw::float2{ 10.6f, 1.46f } ); // 오른쪽 벽(x 11) 바로 앞
+    sw::ActionBodyInput input;
+    body.update( map, terrain, input, sw::GameSeconds{ kBodyStep } ); // 바닥에 선다(서지 않으면 첫 점프가 벽 점프가 된다)
+    input._motor._move         = sw::float2{ 1.0f, 0.0f };
+    input._motor._bJumpHeld    = SW_TRUE;
+    input._motor._bJumpPressed = SW_TRUE;
+    body.update( map, terrain, input, sw::GameSeconds{ kBodyStep } );
+    input._motor._bJumpPressed = SW_FALSE;
+    bool    bRan               = false;
+    float32 highest            = 0.0f;
+    for ( int32 step = 0; step < 90; ++step )
+    {
+        body.update( map, terrain, input, sw::GameSeconds{ kBodyStep } );
+        bRan    = bRan || body.getMode() == sw::ActionMoveMode::WallRun;
+        highest = sw::MathUtil::max( highest, body.getPosition()._y );
+    }
+    SW_EXPECT_TRUE( bRan );
+    SW_EXPECT_TRUE( highest > 6.0f ); // 점프 높이 3.2 만으로는 닿지 않는다
+    input._motor._bJumpHeld = SW_FALSE;
+    body.update( map, terrain, input, sw::GameSeconds{ kBodyStep } );
+    SW_EXPECT_TRUE( body.getMode() == sw::ActionMoveMode::Normal );
+}
+
 SW_TEST_FILE_END()
