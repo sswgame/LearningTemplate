@@ -8,6 +8,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Rendering/Visual/2D/SpriteComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
@@ -40,8 +41,6 @@ namespace sw
         // 모습의 크기(m)와 입력 문턱입니다.
         static constexpr float3  kGoalSize        = float3( 1.0f, 1.6f, 1.0f );
         static constexpr float3  kRestSize        = float3( 1.2f, 0.3f, 1.2f );
-        static constexpr float3  kNPCSize         = float3( 0.4f, 1.4f, 0.4f );
-        static constexpr float3  kBodyScale       = float3( 1.2f, 1.2f, 1.2f );
         static constexpr float32 kRowSpacing      = 1.0f; ///< 한 줄에 선 몸 사이
         static constexpr float32 kBattleDistance  = 3.0f; ///< 전투 중 파티와 적 줄 사이
         static constexpr float32 kTargetThreshold = 0.5f; ///< 축이 이보다 기울어야 고른 적을 옮긴다(스틱 떨림을 고르기로 읽지 않게)
@@ -105,6 +104,8 @@ namespace sw
         void updateHUD( const JRPGGameModeComponent& director );
         /** @brief 길 · 파티 · 적을 그립니다. */
         void draw( const JRPGGameModeComponent& director, GameObjectManager& manager );
+        /** @brief 도트 스프라이트 몸 하나를 @p foot 에 @p tint 로 세웁니다. */
+        void showSprite( GameObjectManager& manager, const AbsolutePosition& foot, const SRGBColor& tint );
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action that walks the party and cycles the battle target (required)" )
@@ -152,7 +153,7 @@ namespace sw
         PROPERTY( Category = "Input", DisplayName = "Class Change Member", Tooltip = "Party member whose class the action changes", Min = 0 )
         int32 _classChangeMember{ 0 };
 
-        PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with one mesh, feet at its origin and one metre tall, spawned for every body the view shows" )
+        PROPERTY( Required, Category = "View", DisplayName = "Body Prefab", Tooltip = "Prefab with a sprite on its root, feet at its origin, spawned for every body the view shows" )
         AssetRef<PrefabAsset> _bodyPrefab{};
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
         AssetRef<PrefabAsset> _markerPrefab{};
@@ -411,7 +412,7 @@ namespace sw
         for ( const JRPGFieldNPCDef& npc : director.getNPCList() )
         {
             if ( director.isNPCDone( npc._id ) == false )
-                _markers.showStanding( manager, _markerPrefab, AbsolutePosition::fromGround( npc._position ), kNPCSize, _npcColor );
+                showSprite( manager, AbsolutePosition::fromGround( npc._position ), _npcColor );
         }
         const AbsolutePosition player      = director.getPlayerPosition();
         const JRPGParty&       party       = director.getParty();
@@ -420,7 +421,7 @@ namespace sw
         {
             const bool   bAlive = party.getMember( static_cast<int32>( memberIndex ) ).isAlive();
             const float3 offset( 0.0f, 0.0f, computeRowOffset( memberIndex, memberCount ) );
-            (void)_bodies.show( manager, _bodyPrefab, player + offset, kBodyScale, 0.0f, bAlive ? _partyColor : _fallenColor ); // 실패는 배치가 한 번 알린다
+            showSprite( manager, player + offset, bAlive ? _partyColor : _fallenColor );
         }
         if ( director.isInBattle() == false )
             return;
@@ -430,8 +431,19 @@ namespace sw
             if ( listEnemy[enemyIndex].isAlive() == false )
                 continue;
             const float3 offset( kBattleDistance, 0.0f, computeRowOffset( enemyIndex, listEnemy.size() ) );
-            (void)_bodies.show( manager, _bodyPrefab, player + offset, kBodyScale, 0.0f, static_cast<int32>( enemyIndex ) == _target ? _targetColor : _enemyColor );
+            showSprite( manager, player + offset, static_cast<int32>( enemyIndex ) == _target ? _targetColor : _enemyColor );
         }
+    }
+
+    void JRPGAvatarComponent::showSprite( GameObjectManager& manager, const AbsolutePosition& foot, const SRGBColor& tint )
+    {
+        // 색은 머티리얼 인스턴스가 아니라 스프라이트에 건다 — 인스턴스를 바꾸면 도트 텍스처가 빠진다. 실패는 배치가 한 번 알린다.
+        GameObject* const pBody = _bodies.showBody( manager, _bodyPrefab, foot, 0.0f );
+        if ( pBody == nullptr )
+            return;
+        SpriteComponent* const pSprite = pBody->getComponent<SpriteComponent>();
+        if ( pSprite != nullptr )
+            pSprite->setTint( tint );
     }
 } // namespace sw
 
