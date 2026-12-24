@@ -81,7 +81,7 @@ namespace sw
         ~ShooterEnemyComponent() override = default;
 
         /** @brief @p handle 오브젝트의 적 컴포넌트입니다. 오브젝트나 컴포넌트가 없으면 nullptr 입니다. */
-        static ShooterEnemyComponent* findOn( GameObjectManager& manager, GameObjectHandle handle );
+        static ShooterEnemyComponent* findOn( const GameObjectManager& manager, GameObjectHandle handle );
 
         void onTick( TickContext& context ) override;
         /**

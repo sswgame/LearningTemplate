@@ -13,7 +13,6 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -448,12 +447,7 @@ namespace sw
 
     Inventory* CharacterGrowthComponent::acquireBag()
     {
-        // 가방은 조종자 오브젝트의 것이다(`WalletComponent::findForObject` 와 같은 자리). 없으면 이 오브젝트의 것.
-        GameObjectManager* const pManager    = findMutableManager();
-        GameObject* const        pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
-        InventoryComponent*      pBag        = pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
-        if ( pBag == nullptr )
-            pBag = getOwner().getComponent<InventoryComponent>();
+        InventoryComponent* const pBag = InventoryComponent::findForUser( getOwner() );
         return pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;
     }
 

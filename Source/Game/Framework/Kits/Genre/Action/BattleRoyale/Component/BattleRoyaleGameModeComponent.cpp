@@ -938,12 +938,8 @@ namespace sw
             return _pCatalog->getStanceSettings()._proneSpeed;
         if ( entry._boost <= 0.0f )
             return baseSpeed;
-        for ( const BattleRoyaleConsumableDef& consumable : _pCatalog->getConsumables() )
-        {
-            if ( consumable._kind == BattleRoyaleConsumableKind::Boost )
-                return baseSpeed * consumable._speedScale;
-        }
-        return baseSpeed;
+        const BattleRoyaleConsumableDef* const pBoost = VectorUtil::findBy<&BattleRoyaleConsumableDef::_kind>( _pCatalog->getConsumables(), BattleRoyaleConsumableKind::Boost );
+        return pBoost != nullptr ? baseSpeed * pBoost->_speedScale : baseSpeed;
     }
 
     float32 BattleRoyaleGameModeComponent::computeHitScale( int32 shooter, int32 target, float32 distance ) const
@@ -1097,6 +1093,7 @@ namespace sw
         (void)_heardHold.update( step );
 
         // 사람마다의 시간: 섬광 · 음료
+        const BattleRoyaleConsumableDef* const pBoost = VectorUtil::findBy<&BattleRoyaleConsumableDef::_kind>( _pCatalog->getConsumables(), BattleRoyaleConsumableKind::Boost );
         for ( int32 person = 0; person < getPersonCount(); ++person )
         {
             Person& entry = _listPerson[static_cast<size_t>( person )];
@@ -1104,11 +1101,8 @@ namespace sw
             if ( entry._boost <= 0.0f )
                 continue;
             entry._boost -= deltaTime;
-            for ( const BattleRoyaleConsumableDef& consumable : _pCatalog->getConsumables() )
-            {
-                if ( consumable._kind == BattleRoyaleConsumableKind::Boost )
-                    (void)requireMatch().healPlayer( person, consumable._healPerSecond * deltaTime );
-            }
+            if ( pBoost != nullptr )
+                (void)requireMatch().healPlayer( person, pBoost->_healPerSecond * deltaTime );
         }
 
         const BattleRoyaleBombingDef& bombing = _pCatalog->getBombingSettings();

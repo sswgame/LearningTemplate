@@ -1015,15 +1015,15 @@ namespace sw
             for ( const ShooterEnemyView& listed : pGameMode->getEnemyViews() )
             {
                 // 감독의 목록은 이번 프레임 앞의 자리다 — 누가 있는지만 쓰고 자리 · 자세는 물리가 끝난 지금 읽는다. 복제 상태와 되감기 기록이 같은 한 시점이다.
-                const GameObject*            pObject = manager.resolveGameObject( listed._object );
-                const ShooterEnemyComponent* pEnemy  = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
+                const ShooterEnemyComponent* pEnemy = ShooterEnemyComponent::findOn( manager, listed._object );
                 if ( pEnemy == nullptr || pEnemy->isAlive() == false )
                     continue; // 이 프레임의 앞 걸음에서 쓰러졌다
-                ShooterEnemyView view                          = listed;
+                const GameObject& enemyObject                  = pEnemy->getOwner();
+                ShooterEnemyView  view                         = listed;
                 view._position                                 = pEnemy->getPosition();
                 view._yaw                                      = pEnemy->getYaw();
                 view._phase                                    = pEnemy->getPhase();
-                const ShooterBodyMovementComponent* pEnemyBody = pObject->getComponent<ShooterBodyMovementComponent>();
+                const ShooterBodyMovementComponent* pEnemyBody = enemyObject.getComponent<ShooterBodyMovementComponent>();
                 view._teleportCount                            = pEnemyBody != nullptr ? pEnemyBody->getTeleportCount() : uint8{ 0 };
                 LagRecord& record                              = _listLagScratch.emplace_back();
                 record._position                               = view._position._value;
@@ -1031,7 +1031,7 @@ namespace sw
                 record._height                                 = view._height;
                 record._netObjectID                            = view._netObjectID;
                 record._teleportCount                          = view._teleportCount;
-                collectBodyPoses( manager, *pObject, record._listBody );
+                collectBodyPoses( manager, enemyObject, record._listBody );
                 if ( ShooterNetPawnComponentInternal::writeEnemy( view, _bytesScratch ) )
                 {
                     _session.getServer().setNetObject( view._netObjectID, kEnemyTypeID, _bytesScratch );

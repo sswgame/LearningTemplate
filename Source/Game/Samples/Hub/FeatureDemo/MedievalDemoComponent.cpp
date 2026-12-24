@@ -35,11 +35,6 @@ namespace sw
             static constexpr uint16     kHeavyButton = 2; ///< 커맨드 "2"
             static constexpr int32      kRightFacing = 1;
 
-            static bool isPressed( const PawnComponent& pawn, const Component& component, const hashed_string& name )
-            {
-                return pawn.wasButtonTriggered( PawnComponent::findOwnerButton( component, name ) );
-            }
-
             static const hashed_string& getDirtSurface()
             {
                 static const hashed_string s_channel{ "Dirt" };
@@ -114,7 +109,7 @@ namespace sw
         updateCraft( *pPawn, bag, frameTime );
 
         static const hashed_string s_saveButton{ "Med.Save" };
-        if ( MedievalDemoComponentInternal::isPressed( *pPawn, *this, s_saveButton ) )
+        if ( pPawn->wasNamedButtonTriggered( s_saveButton ) )
         {
             const Delegate<bool()> save = SW_DELEGATE_METHOD( Delegate<bool()>, &MedievalDemoComponent::writeSave, this );
             if ( bag.consumeForAction( _saveItem, save ) )
@@ -139,8 +134,6 @@ namespace sw
         static const hashed_string s_torsoPart{ "Torso" };
         static const hashed_string s_headPart{ "Head" };
 
-        const auto isPressed = [this, &pawn]( const hashed_string& name )
-        { return MedievalDemoComponentInternal::isPressed( pawn, *this, name ); };
         const auto raiseGuard = [this]( AttackDirection direction )
         {
             _defense.setStance( DefenseStance::Standing );
@@ -150,23 +143,23 @@ namespace sw
         _defense.update( _defenseRules, frameTime );
         _stamina.update( frameTime );
 
-        if ( isPressed( s_guardUpButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_guardUpButton ) )
             raiseGuard( AttackDirection::Up );
-        if ( isPressed( s_guardLeftButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_guardLeftButton ) )
             raiseGuard( AttackDirection::Left );
-        if ( isPressed( s_guardRightButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_guardRightButton ) )
             raiseGuard( AttackDirection::Right );
-        if ( isPressed( s_parryButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_parryButton ) )
             _defense.pressGuard( _defenseRules );
-        if ( isPressed( s_foeLeftButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_foeLeftButton ) )
             receiveStrike( bag, s_torsoPart, AttackDirection::Left );
-        if ( isPressed( s_foeRightButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_foeRightButton ) )
             receiveStrike( bag, s_headPart, AttackDirection::Right );
 
         const bool bHasStamina = _stamina.canSpend( _attackStaminaCost );
-        if ( isPressed( s_punchButton ) && bHasStamina )
+        if ( pawn.wasNamedButtonTriggered( s_punchButton ) && bHasStamina )
             _pendingButtons = static_cast<uint16>( _pendingButtons | MedievalDemoComponentInternal::kPunchButton );
-        if ( isPressed( s_heavyButton ) && bHasStamina )
+        if ( pawn.wasNamedButtonTriggered( s_heavyButton ) && bHasStamina )
             _pendingButtons = static_cast<uint16>( _pendingButtons | MedievalDemoComponentInternal::kHeavyButton );
         const int32 stepCount = _moveTimer.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
@@ -189,10 +182,7 @@ namespace sw
         static const hashed_string s_persuadeButton{ "Med.Persuade" };
         static const hashed_string s_presenceStat{ "presence" };
 
-        const auto isPressed = [this, &pawn]( const hashed_string& name )
-        { return MedievalDemoComponentInternal::isPressed( pawn, *this, name ); };
-
-        if ( isPressed( s_equipButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_equipButton ) )
         {
             for ( const hashed_string& itemID : _listOutfit )
             {
@@ -201,16 +191,16 @@ namespace sw
                     _listWorn.push_back( itemID );
             }
         }
-        if ( isPressed( s_dirtButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_dirtButton ) )
             addSurface( MedievalDemoComponentInternal::getDirtSurface(), 1.0f );
-        if ( isPressed( s_washButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_washButton ) )
         {
             addSurface( MedievalDemoComponentInternal::getDirtSurface(), -findSurface( MedievalDemoComponentInternal::getDirtSurface() ) );
             addSurface( MedievalDemoComponentInternal::getBloodSurface(), -findSurface( MedievalDemoComponentInternal::getBloodSurface() ) );
         }
 
-        const bool bApproach = isPressed( s_approachButton );
-        const bool bPersuade = isPressed( s_persuadeButton );
+        const bool bApproach = pawn.wasNamedButtonTriggered( s_approachButton );
+        const bool bPersuade = pawn.wasNamedButtonTriggered( s_persuadeButton );
         if ( bApproach == false && bPersuade == false )
             return;
         SocialResponseComponent* const pNPC = findOn<SocialResponseComponent>( _npcObject );
@@ -245,13 +235,10 @@ namespace sw
         static const hashed_string s_strokeButton{ "Med.Stroke" };
         static const hashed_string s_strokeAction{ "Stroke" };
 
-        const auto isPressed = [this, &pawn]( const hashed_string& name )
-        { return MedievalDemoComponentInternal::isPressed( pawn, *this, name ); };
-
         _handCraft.update( frameTime );
-        if ( isPressed( s_learnButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_learnButton ) )
             ++_readingLevel; // 필경사에게 배운다
-        if ( isPressed( s_readButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_readButton ) )
         {
             const ReadableFragment* const pBook = bag.getCatalog().findFragment<ReadableFragment>( _bookItem );
             if ( pBook != nullptr && bag.hasItem( _bookItem ) )
@@ -263,16 +250,16 @@ namespace sw
                     _crafter->learnRecipe( pBook->_recipeID );
             }
         }
-        if ( isPressed( s_alchemyButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_alchemyButton ) )
             startHandCraft( bag, _alchemyTool );
-        if ( isPressed( s_forgeButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_forgeButton ) )
             startHandCraft( bag, _forgeTool );
-        if ( isPressed( s_sharpenButton ) )
+        if ( pawn.wasNamedButtonTriggered( s_sharpenButton ) )
             startHandCraft( bag, _sharpenTool );
 
-        const auto actIfPressed = [this, &bag, &isPressed]( const hashed_string& button, const hashed_string& action )
+        const auto actIfPressed = [this, &pawn, &bag]( const hashed_string& button, const hashed_string& action )
         {
-            if ( isPressed( button ) )
+            if ( pawn.wasNamedButtonTriggered( button ) )
                 actHandCraft( bag, action );
         };
         actIfPressed( s_grindButton, s_grindAction );

@@ -30,10 +30,8 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/AuctionHouse.h"
@@ -82,6 +80,7 @@ namespace sw
         : GameModeComponent{ owner }
         , _pBoxLoot{}
         , _pShops{}
+        , _pItemCatalog{}
         , _shop{}
         , _bank{}
         , _partnerBank{}
@@ -403,9 +402,9 @@ namespace sw
 
     bool CommerceDemoComponent::startGame()
     {
-        if ( acquireRequired( _shopsPath, _pShops ) == false )
-            return false;
-        if ( acquireRequired( _boxLootPath, _pBoxLoot ) == false )
+        _shop.reset(); // 시작이 실패하면 가게가 없는 채로 둔다
+        const bool bCatalogsBound = acquireRequired( _shopsPath, _pShops ) && acquireBoundCatalog( _pItemCatalog ) && acquireRequired( _boxLootPath, _pBoxLoot );
+        if ( bCatalogsBound == false )
             return false;
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
         if ( pState == nullptr || pState->isInitialized() == false )
@@ -415,11 +414,11 @@ namespace sw
         }
         _boxesToday  = 0;
         _boxesOpened = 0;
-        _shop        = makeShop();
+        _shop.emplace( *_pShops, *_pItemCatalog );
         // 카탈로그에 있어도 가게 관리자가 열지 않은 가게(되파는 값보다 싸게 파는 진열)는 상태가 없다
-        if ( _shop.has_value() == false || _shop->findRuntime( _shopID ) == nullptr )
+        if ( _shop->findRuntime( _shopID ) == nullptr )
         {
-            SW_LOG_ERROR_ID( "CommerceDemo.NoItemsOrShop", "Commerce demo needs the item catalog (AppearanceDatabase) and the shop '%#' in %#", _shopID.c_str(), _shopsPath.c_str() );
+            SW_LOG_ERROR_ID( "CommerceDemo.NoShop", "Commerce demo needs the shop '%#' in %#", _shopID.c_str(), _shopsPath.c_str() );
             return false;
         }
         _currency    = _shop->getCurrency( _shopID ); // 창고 · 노점 · 계좌 · 택배가 이 통화를 쓴다
@@ -441,45 +440,28 @@ namespace sw
         return true;
     }
 
-    optional<ShopManager> CommerceDemoComponent::makeShop() const
+    StorageVault CommerceDemoComponent::makeVault() const
     {
-        const AppearanceDatabase* const pDatabase = game::findSubsystem<AppearanceDatabase>();
-        if ( _pShops == nullptr || pDatabase == nullptr )
-            return nullopt;
-        return ShopManager{ *_pShops, pDatabase->requireItemCatalog() };
-    }
-
-    optional<StorageVault> CommerceDemoComponent::makeVault() const
-    {
-        const AppearanceDatabase* const pDatabase = game::findSubsystem<AppearanceDatabase>();
-        if ( pDatabase == nullptr )
-            return nullopt;
         StorageVaultDesc desc{};
         desc._currency    = _currency;
         desc._tabPrice    = _tabPrice;
         desc._slotsPerTab = _slotsPerTab;
         desc._maxTabs     = _maxTabs;
-        return StorageVault{ pDatabase->requireItemCatalog(), desc };
+        return StorageVault{ *_pItemCatalog, desc };
     }
 
-    optional<PlayerStall> CommerceDemoComponent::makeStall() const
+    PlayerStall CommerceDemoComponent::makeStall() const
     {
-        const AppearanceDatabase* const pDatabase = game::findSubsystem<AppearanceDatabase>();
-        if ( pDatabase == nullptr )
-            return nullopt;
         StallDesc desc{};
         desc._currency          = _currency;
         desc._maxListings       = _maxListings;
         desc._commissionPercent = _commissionPercent;
         desc._expiryDays        = _expiryDays;
-        return PlayerStall{ pDatabase->requireItemCatalog(), desc };
+        return PlayerStall{ *_pItemCatalog, desc };
     }
 
-    optional<AuctionHouse> CommerceDemoComponent::makeAuction() const
+    AuctionHouse CommerceDemoComponent::makeAuction() const
     {
-        const AppearanceDatabase* const pDatabase = game::findSubsystem<AppearanceDatabase>();
-        if ( pDatabase == nullptr )
-            return nullopt;
         AuctionRules rules{};
         rules._currency             = _currency;
         rules._maxListingsPerSeller = CommerceDemoInternal::kMaxAuctionListings;
@@ -487,7 +469,7 @@ namespace sw
         rules._depositPercent       = _auctionDepositPercent;
         rules._commissionPercent    = _auctionCommissionPercent;
         rules._historyLimit         = CommerceDemoInternal::kAuctionHistory;
-        return AuctionHouse{ pDatabase->requireItemCatalog(), rules };
+        return AuctionHouse{ *_pItemCatalog, rules };
     }
 
     NPCGuild CommerceDemoComponent::makeGuild() const
@@ -1138,8 +1120,12 @@ namespace sw
     void CommerceDemoComponent::serializeGameState( StateIO& io )
     {
         io.header( CommerceDemoInternal::kStateFormat ); // 지갑은 상태 칸이라 `reflectedAs` 가 싣는다
+        if ( io.validateFilled( _shop ) == false )       // 열린 판만 카탈로그를 쥔다
+            return;
         const bool bShopRead = io.valueMade( _shop, [this]()
-        { return makeShop(); } );
+        { return optional<ShopManager>{
+              ShopManager{ *_pShops, *_pItemCatalog }
+ }; } );
         if ( bShopRead == false )
             return;
         const bool bBankRead = io.valueMade( _bank, [this]()
@@ -1151,7 +1137,7 @@ namespace sw
         if ( bPartnerRead == false )
             return;
         const bool bVaultRead = io.valueMade( _vault, [this]()
-        { return makeVault(); } );
+        { return optional<StorageVault>{ makeVault() }; } );
         if ( bVaultRead == false )
             return;
         const bool bBoardRead = io.valueMade( _board, [this]()
@@ -1159,11 +1145,11 @@ namespace sw
         if ( bBoardRead == false )
             return;
         const bool bStallRead = io.valueMade( _stall, [this]()
-        { return makeStall(); } );
+        { return optional<PlayerStall>{ makeStall() }; } );
         if ( bStallRead == false )
             return;
         const bool bAuctionRead = io.valueMade( _auction, [this]()
-        { return makeAuction(); } );
+        { return optional<AuctionHouse>{ makeAuction() }; } );
         if ( bAuctionRead == false )
             return;
         const bool bGuildRead = io.valueMade( _guild, [this]()

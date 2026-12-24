@@ -148,7 +148,7 @@ namespace sw
 
         const GameObjectManager* const  pManager    = findManager();
         const GameObject* const         pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
-        const InventoryComponent* const pBag        = pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
+        const InventoryComponent* const pBag        = InventoryComponent::findForUser( getOwner() );
         const LifeSkillComponent* const pLifeSkill  = pController != nullptr ? pController->getComponent<LifeSkillComponent>() : nullptr;
         for ( int32 index = 0; index < static_cast<int32>( listNode.size() ); ++index )
         {
@@ -266,9 +266,7 @@ namespace sw
             }
             case kRowDeposit:
             {
-                const GameObjectManager* const  pManager    = findManager();
-                const GameObject* const         pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, getOwner() ) : nullptr;
-                const InventoryComponent* const pBag        = pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
+                const InventoryComponent* const pBag = InventoryComponent::findForUser( getOwner() );
                 return pBag != nullptr && pDirector->depositGoods( nodeAt( panelRow._argument ), panelRow._id, pBag->countItem( panelRow._id ) );
             }
             case kRowJob:

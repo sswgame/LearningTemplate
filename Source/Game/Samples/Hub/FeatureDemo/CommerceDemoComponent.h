@@ -33,6 +33,7 @@
 namespace sw
 {
     class CharacterEquipmentComponent;
+    class ItemCatalog;
 
     /** @brief 창구 화면의 한 줄입니다. */
     struct CommerceCounterRow
@@ -248,13 +249,12 @@ namespace sw
             _lastResult = hashed_string( getEnumName( result ) );
         }
 
-        [[nodiscard]] optional<ShopManager>  makeShop() const;
-        [[nodiscard]] optional<StorageVault> makeVault() const;
-        [[nodiscard]] optional<PlayerStall>  makeStall() const;
-        [[nodiscard]] optional<AuctionHouse> makeAuction() const;
-        [[nodiscard]] BankAccount            makeBank() const;
-        [[nodiscard]] DeliveryBoard          makeBoard() const;
-        [[nodiscard]] NPCGuild               makeGuild() const;
+        [[nodiscard]] StorageVault  makeVault() const;
+        [[nodiscard]] PlayerStall   makeStall() const;
+        [[nodiscard]] AuctionHouse  makeAuction() const;
+        [[nodiscard]] BankAccount   makeBank() const;
+        [[nodiscard]] DeliveryBoard makeBoard() const;
+        [[nodiscard]] NPCGuild      makeGuild() const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Shops", Tooltip = "Shop catalog of the shelf shop" )
@@ -356,6 +356,8 @@ namespace sw
         int32 _boxesOpened{ 0 }; ///< 난수 회차
         PROPERTY( Transient )
         BoundAssetRef<ShopCatalog> _pShops;
+        PROPERTY( Transient )
+        BoundAssetRef<ItemCatalog> _pItemCatalog; ///< 게임 범위의 아이템 카탈로그. 가게 · 창고 · 노점 · 거래소가 빌린다
         PROPERTY( CustomState )
         optional<ShopManager> _shop;
         PROPERTY( CustomState )

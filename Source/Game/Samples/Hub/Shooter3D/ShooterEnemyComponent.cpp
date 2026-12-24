@@ -77,9 +77,9 @@ namespace sw
     {
     }
 
-    ShooterEnemyComponent* ShooterEnemyComponent::findOn( GameObjectManager& manager, GameObjectHandle handle )
+    ShooterEnemyComponent* ShooterEnemyComponent::findOn( const GameObjectManager& manager, GameObjectHandle handle )
     {
-        GameObject* const pObject = manager.resolveGameObject( handle );
+        const GameObject* const pObject = manager.resolveGameObject( handle );
         return pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
     }
 
