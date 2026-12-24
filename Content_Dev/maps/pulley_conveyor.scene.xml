@@ -173,6 +173,30 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
+		<entity id="16" name="RopeA">
+			<GameObject _schemaVersion="0" _name="RopeA" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="Pulley" _attachOwnerID="7" _attachComponent="#0000000000000bb9" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1" />
+					<RopeLineComponent _localID="3020" _loadIndex="0" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="17" name="RopeB">
+			<GameObject _schemaVersion="0" _name="RopeB" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="Pulley" _attachOwnerID="7" _attachComponent="#0000000000000bb9" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1" />
+					<RopeLineComponent _localID="3021" _loadIndex="1" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="18" name="WinchRope">
+			<GameObject _schemaVersion="0" _name="WinchRope" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="Winch" _attachOwnerID="12" _attachComponent="#0000000000000bba" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1" />
+					<RopeLineComponent _localID="3022" />
+				</_listComponent>
+			</GameObject>
+		</entity>
 		<entity id="15" name="ChainTrack">
 			<GameObject _schemaVersion="0" _name="ChainTrack" _bActive="true">
 				<_listComponent>

@@ -297,4 +297,17 @@ SW_TEST_CASE( CharacterTraversalTest, FreeFallOpensTheCanopyAndGlideRunsOutOfSta
     SW_EXPECT_TRUE( glideRig._state._mode == sw::TraversalMode::None );
 }
 
+// 타는 발은 땅 경사를 따라 앞뒤로 벌어지고(오른발이 앞), 인라인 · 빙상 스케이트는 좌우로도 벌어진다.
+SW_TEST_CASE( CharacterTraversalTest, RideStanceFollowsTheSlopeAndSpreadsSideways )
+{
+    TraversalTestRig rig;
+    rig._tuning._rideGear._stanceWidth = 0.1f;
+    rig._state._mode                   = sw::TraversalMode::Ride;
+    rig._state._normal                 = sw::float3{ 0.0f, 0.8f, -0.6f }; // +Z 로 오르는 비탈
+    const sw::TraversalContacts contacts = rig._tuning.computeContacts( rig._state, sw::float3{}, 0.0f );
+    SW_EXPECT_TRUE( contacts._bFeet );
+    SW_EXPECT_TRUE( contacts._rightFoot._y > contacts._leftFoot._y );
+    SW_EXPECT_NEAR( 0.2f, contacts._rightFoot._x - contacts._leftFoot._x, 0.001f );
+}
+
 SW_TEST_FILE_END()

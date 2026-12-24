@@ -19,6 +19,7 @@
 namespace sw
 {
     class ITraversalWorld;
+    class PoseModifierComponent;
     struct CharacterTraversalState;
     struct TraversalBody;
     struct TraversalContacts;
@@ -64,6 +65,8 @@ namespace sw
 
         /** @brief 상대 속도 @p airVelocity 에서 중력 · 양력 · 항력의 합입니다. @p liftScale 은 조작(숙이기 < 1 < 들기)입니다. */
         float3 computeAcceleration( const float3& airVelocity, float32 liftScale, float32 gravity ) const;
+        /** @brief 속력 @p speed 의 양력 가속 크기입니다. 실속 속력 아래에서 줄고 중력의 몇 배를 넘지 않습니다. */
+        float32 computeLiftAcceleration( float32 speed, float32 liftScale, float32 gravity ) const;
     };
 } // namespace sw
 
@@ -115,6 +118,10 @@ namespace sw
         float32 _landingTolerance{ 0.6f }; ///< 착지 때 보드가 진행 방향에서 벗어나도 되는 각(rad)
         PROPERTY( Name = "fallImpact", Min = 0.0 )
         float32 _fallImpactSpeed{ 11.0f }; ///< 이보다 세게 내리거나 벽에 박으면 넘어진다
+        PROPERTY( Name = "stanceLength", Min = 0.0, Units = m )
+        float32 _stanceLength{ 0.25f }; ///< 두 발의 앞뒤 간격 절반(보드). 왼발이 뒤다
+        PROPERTY( Name = "stanceWidth", Min = 0.0, Units = m )
+        float32 _stanceWidth{ 0.0f }; ///< 두 발의 좌우 간격 절반(인라인 · 아이스 스케이트)
         PROPERTY( Name = "grind" )
         bool _bCanGrind{ true };
         PROPERTY( Name = "surfaces" )
@@ -215,7 +222,7 @@ namespace sw
         PROPERTY( Replicated, Min = -1000000, Max = 1000000 )
         float3 _anchor{}; ///< 로프 고정점 · 난간 모서리 · 올라서기 목표
         PROPERTY( Replicated, Min = -1, Max = 1 )
-        float3 _normal{}; ///< 잡은 벽의 법선
+        float3 _normal{}; ///< 잡은 벽의 법선. 보드 · 스케이트를 타는 동안은 딛은 땅의 법선(발 접점이 경사를 따른다)
         PROPERTY( Replicated, Min = -10000, Max = 10000 )
         float3 _velocity{}; ///< 이 방식의 속도(수직 포함)
         PROPERTY( Replicated, Min = 0, Max = 100000 )
@@ -303,8 +310,8 @@ namespace sw
         bool    _bConsumedJump{ false }; ///< 이 걸음의 점프 누름을 썼다(걷기 점프를 막는다)
     };
 
-    /** @brief 상태별 손 · 발이 닿아야 하는 점입니다(월드). 표시용이라 복제하지 않고 상태에서 다시 냅니다. */
-    struct TraversalContacts
+    /** @brief 상태별 손 · 발이 닿아야 하는 점입니다(월드). 표시용이라 복제하지 않고 상태에서 다시 냅니다. 좌석도 핸들 · 발판을 같은 형식으로 냅니다. */
+    struct SW_GAME_API TraversalContacts
     {
         float3 _leftHand{};
         float3 _rightHand{};
@@ -312,6 +319,11 @@ namespace sw
         float3 _rightFoot{};
         bool   _bHands{ false };
         bool   _bFeet{ false };
+
+        /** @brief 왼손 접점을 받는 리그의 점 대상 이름입니다(`knight_traversal.rig.xml`). 넣는 쪽과 감시 값이 같이 읽습니다. */
+        static const hashed_string& getLeftHandTarget();
+        /** @brief 네 접점을 리그의 점 대상에 넣습니다. 없는 쪽은 끕니다. */
+        void applyTo( PoseModifierComponent& modifier ) const;
     };
 
 } // namespace sw

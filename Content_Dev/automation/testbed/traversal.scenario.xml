@@ -49,6 +49,7 @@
 	<WaitUntil watch="Object.Z" target="Player" atLeast="5" timeoutFrames="180"/>
 	<Expect watch="Traversal.Speed" target="Player" atLeast="3"/>
 	<Expect watch="Traversal.HandContact" target="Player" atLeast="0.9"/>
+	<Expect watch="Rope.Length" target="PlayerRope" atLeast="3"/> <!-- 손에서 들보까지 로프를 그린다 -->
 	<Release slot="Key.Q"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="10"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="240"/>
@@ -92,5 +93,11 @@
 	<Tap slot="Key.Space" hold="2"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="Parachute" timeoutFrames="10"/>
 	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="900"/>
+
+	<!-- ⑧ 탈것 좌석 — 손 · 발을 좌석의 손잡이 · 발판 자리에 IK 로 붙인다(이동 방식이 없을 때도) -->
+	<DevCommand line="object.place Player 28 0.05 -8"/>
+	<Mount rider="Player" vehicle="Cart"/>
+	<WaitUntil watch="Traversal.HandContact" target="Player" atLeast="0.9" timeoutFrames="60"/>
+	<Dismount rider="Player"/>
 	<Pass/>
 </Scenario>
