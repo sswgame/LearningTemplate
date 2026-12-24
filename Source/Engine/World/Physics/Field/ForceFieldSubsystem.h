@@ -102,6 +102,5 @@ namespace sw
         WindSettings           _wind;
         float32                _windTime; ///< 돌풍 위상의 시간(게임 초)
         uint8                  _bHasWind : 1;
-        uint8                  _reserved : 7;
     };
 } // namespace sw

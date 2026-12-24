@@ -222,8 +222,8 @@ namespace sw
         , _listShotTarget{}
         , _projectiles{}
         , _targetTeleport{}
-        , _previousTargetPosition{}
         , _bFireForward{ SW_FALSE }
+        , _previousTargetPosition{}
     {
     }
 
