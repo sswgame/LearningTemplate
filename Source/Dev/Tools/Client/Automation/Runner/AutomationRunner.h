@@ -194,9 +194,10 @@ namespace sw
 
         /**
          * @brief 시나리오 파일(에셋 경로 또는 절대 경로)을 읽고 실행을 엽니다. 읽지 못하면 결과가 LoadError 이고 다음 `onFrameEnd` 에서 끝납니다.
+         * @param loadRequest 부하 시나리오의 규모 · 프레임 수 · 재지 않고 돌리기(`AutomationLoadRequest`)
          * @details 이 구성에 없는 단계(Shipping 의 `DevCommand`)가 들었으면 결과는 Skipped 입니다.
          */
-        void startFromPath( const AssetID& assetID, const AbsolutePath& reportPath );
+        void startFromPath( const AssetID& assetID, const AbsolutePath& reportPath, const AutomationLoadRequest& loadRequest = {} );
 
         /**
          * @brief 시작 조건을 보기 전에 @p scenePath 가 활성 씬이기를 기다립니다 — 게임이 기동하며 그 씬을 열고(`gv_firstScene`), 다른 씬이 서면 이것이 엽니다.
@@ -284,7 +285,7 @@ namespace sw
         /** @brief 활성 씬의 오브젝트 매니저입니다(없으면 nullptr). */
         GameObjectManager*    findActiveObjectManager() const override;
         AutomationFrameStats& getFrameStats() override { return _frameStats; }
-        /** @brief 측정 창을 엽니다(창 길이는 벽시계 상한 `computeWallLimit` 에 든다). 시작 프레임이나 `<BeginLoadWindow/>` 가 부릅니다. */
+        /** @brief 측정 창을 엽니다(창 길이는 벽시계 상한 `computeWallLimit` 에 든다). `<BeginLoadWindow/>` 가 부릅니다. 재지 않는 실행(`_bCheckOnly`)은 프레임만 셉니다. */
         void startLoadWindow() override;
         /** @brief 입력 단계가 이벤트를 넣는 가상 입력 원천입니다. 다른 모듈의 입력 단계(액션 단계)도 준비 함수에서 씁니다. */
         VirtualInputScript& getInputScript() override { return _inputScript; }
@@ -412,6 +413,8 @@ namespace sw
          * @details 부하 시나리오도 본다 — 측정 창 길이는 상한(`computeWallLimit`)에 든다. 스레드는 `endRun` 이 내린다.
          */
         void startHangWatchdog();
+        /** @brief 부하 측정 창이 닫혔으면 true 입니다 — 측정 세션이 보고를 냈거나, 재지 않는 실행이 창을 연 뒤 `<Load frames>` 만큼 돌았다. 부하 시나리오가 아니면 false 입니다. */
+        [[nodiscard]] bool isLoadWindowClosed() const;
         /** @brief 쓰기 입구 게이트를 쥡니다(이미 쥐었으면 아무것도 하지 않습니다). 시나리오가 `scratch/` 밖의 에셋 원본에 쓰면 거절된다. */
         void acquireWriteFilter();
         /** @brief 쥔 쓰기 입구 게이트를 놓습니다. 쥐지 않았으면 아무것도 하지 않습니다. */
@@ -462,6 +465,8 @@ namespace sw
         AutomationFrameStats                     _frameStats{};    ///< 벤치마크 구간의 프레임 시간(`BeginFrameStats` … `EndFrameStats`)
         /// 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`: 정지 시한 · 정착 조건의 문턱). 렌더 정착 · 활동 수가 있는 벽시계 감시 값을 처음 기다릴 때 읽으므로(`loadRunPolicy`) 둘을 기다리지 않는 재생(데모)은 그 파일이 없어도 돈다
         optional<AutomationRunPolicy> _runPolicy{};
+        AutomationLoadRequest         _loadRequest{};         ///< 띄운 쪽이 정한 부하 실행(`startFromPath`)
+        optional<uint32>              _loadCheckStartFrame{}; ///< 재지 않는 부하 실행이 창을 연 때의 `_run._seenFrameCount`(열기 전이면 비어 있다)
         /// 단계가 덮어쓰기 전에 맡긴 (절대 경로, 원본 글) — 끝(`endRun` · 소멸자)이나 `<RestoreOverwrites/>` 가 되돌린다(`restoreFileAtEnd`)
         vector<std::pair<AbsolutePath, string>> _listFileRestore{};
     };

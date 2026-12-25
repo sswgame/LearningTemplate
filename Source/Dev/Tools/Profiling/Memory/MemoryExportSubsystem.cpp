@@ -3,12 +3,15 @@
 #include "Dev/Tools/Profiling/Memory/MemoryExportSubsystem.h"
 
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Log/Logger.h"
+#include "Core/Memory/MemoryTag.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
@@ -41,6 +44,28 @@ namespace sw
                 return true;
             }
 
+            /**
+             * @brief 감시 값 `Memory.LiveBytes` — 태그 `key`(`getMemoryTagName` 의 이름)의 살아 있는 바이트입니다. 할당 추적이 꺼져 있으면 값이 없다(0 으로 읽으면 샌 것을 못 본다).
+             * @details 단계 앞뒤의 증가를 본다(`<Store watch="Memory.LiveBytes" key="Scene" as="before"/>`). 추적은 `-memory-tracking` 으로 기동부터 켠다.
+             */
+            [[nodiscard]] static bool tryGetLiveBytes( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                MemoryTag tag = MemoryTag::Unknown;
+                if ( tryGetMemoryTagByName( query._key, tag ) == false )
+                {
+                    outValue.setText( "no such memory tag" );
+                    return false;
+                }
+                const MemoryProfiler* const pMemory = MemoryProfiler::getActive();
+                if ( pMemory == nullptr || pMemory->isTrackingEnabled() == false )
+                {
+                    outValue.setText( "memory tracking is off (-memory-tracking)" );
+                    return false;
+                }
+                outValue.setNumber( static_cast<float64>( pMemory->getStats( tag )._currentAllocatedBytes ) );
+                return true;
+            }
+
             /** @brief 감시 값 `Memory.ExportPendingWrites` — 워커에서 쓰는 중인 메모리 내보내기 수입니다. */
             [[nodiscard]] static bool tryGetPendingWriteCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
@@ -57,6 +82,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( memoryTagCount, "Memory.TagCount", "Memory tags this build counts (the rows of a Tags sheet)", &MemoryExportSubsystemInternal::tryGetTagCount, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( memoryLiveBytes, "Memory.LiveBytes", "Live bytes of the memory tag key (needs -memory-tracking)", &MemoryExportSubsystemInternal::tryGetLiveBytes, false, true, Simulation );
     SW_AUTOMATION_BLOCKER( memoryExportWrites, "MemoryExportWrites", &MemoryExportSubsystemInternal::getPendingWriteReadiness, Finish );
     SW_AUTOMATION_WATCH( memoryExportPendingWrites, "Memory.ExportPendingWrites", "Memory snapshot CSV exports still being written on a worker",
                          &MemoryExportSubsystemInternal::tryGetPendingWriteCount, Simulation );

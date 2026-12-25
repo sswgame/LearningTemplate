@@ -201,6 +201,13 @@ class VerifyHistoryTest(unittest.TestCase):
                  "stages": [{"path": "p/p.scenario.xml", "name": "p"}]}])), encoding="utf-8")
             [passed_run] = read_parent_report(passed_parent)
             assert passed_run.stages[0].report is not None and passed_run.stages[0].report["result"] == "Passed", passed_run
+            # 단계 보고는 통과인데 자식이 종료 중에 졌다(종료 중 Error → 15). 단계 표도 진 것으로 세야 한다.
+            passed_parent.write_text(json.dumps(_make_parent("p/p.scenario.xml", 15, [
+                {"name": "vk", "result": "unhandledLog", "exitCode": 15, "log": "", "report": str(child_path), "startedAtUnixMs": 79,
+                 "stages": [{"path": "p/p.scenario.xml", "name": "p"}]}])), encoding="utf-8")
+            [shutdown_run] = read_parent_report(passed_parent)
+            assert shutdown_run.stages[0].report is not None and shutdown_run.stages[0].report["result"] == "Crash", shutdown_run
+            assert "종료 중에 졌다(unhandledLog, 종료 코드 15)" in shutdown_run.stages[0].report["reason"], shutdown_run
         # dx11 만 건너뜀 보고를 내고 나머지가 보고 없이 죽으면 NotRun 이 아니라 백엔드마다 Crash 다(pass_visibility · vfx_gpu_mesh_slots).
         # 백엔드 · 단계 목록은 부모 보고에서 읽는다(read_parent_report) — changed · 이력 쌓기 · 다시 돌기가 같은 함수다.
         with tempfile.TemporaryDirectory() as folder:
