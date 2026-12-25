@@ -243,6 +243,7 @@ namespace sw
         _listLoadedByte.clear();
         if ( bRead == false )
         {
+            ++_islandRejectCount;
             SW_LOG_WARNING_ID( "VoxelGameMode.IslandRejected", "[Voxel] 저장한 섬이 이 지도(시드 · 크기 · 블록)와 맞지 않아 그대로 둔다" );
             return;
         }

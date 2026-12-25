@@ -135,10 +135,19 @@ namespace sw
         int32 getIslandSaveCount() const { return _islandSaveCount; }
         FUNCTION( Watch = "Voxel.IslandLoads", Tooltip = "Saved islands applied to the world" )
         int32 getIslandLoadCount() const { return _islandLoadCount; }
+        /** @brief 이 지도와 맞지 않아 버린 섬 바이트의 수입니다. */
+        int32 getIslandRejectCount() const { return _islandRejectCount; }
         /** @brief 섬 바이트(시드 + 월드 상태)를 @p outBytes 에 씁니다. */
         static void writeIsland( const VoxelWorld& world, uint32 seed, vector<uint8>& outBytes );
         /** @brief 섬 바이트를 읽습니다. 시드가 다르거나 바이트가 맞지 않으면 false 이고 월드는 그대로입니다. */
         [[nodiscard]] static bool readIsland( const vector<uint8>& bytes, uint32 seed, VoxelWorld& inoutWorld );
+        /** @brief 지금 섬의 바이트입니다(온라인 공유가 올린다). `applyBlockEdit` 처럼 틱이 끝난 뒤에만 부릅니다. */
+        void captureIsland( vector<uint8>& outBytes ) const { writeIsland( _world, _terrain._seed, outBytes ); }
+        /**
+         * @brief 밖에서 받은 섬 바이트(온라인 공유)를 맡깁니다. 로컬 칸 읽기와 같은 길로 다음 걸음에 검사해 적용하고, 이 지도와 맞지 않으면 버립니다(`Voxel.IslandRejects`).
+         * @details 남이 만든 바이트라 믿지 않는다 — 팔레트 · 청크 범위 · 구간 길이는 `VoxelWorld::readState` 가 검사하고 거절하면 월드는 그대로다. 틱이 끝난 뒤에만 부릅니다.
+         */
+        void applyIslandBytes( vector<uint8> bytes ) { _listLoadedByte = std::move( bytes ); }
 
     protected:
         /** @brief 시드로 지형을 생성합니다. 블록 카탈로그가 없거나 블록 이름 PROPERTY 가 카탈로그에 없으면 오류를 남기고 false 를 반환합니다. */
@@ -241,7 +250,9 @@ namespace sw
         PROPERTY( Transient )
         int32 _islandSaveCount{ 0 };
         PROPERTY( Transient )
-        int32        _islandLoadCount{ 0 };
+        int32 _islandLoadCount{ 0 };
+        PROPERTY( Transient, ReadOnly, Watch = "Voxel.IslandRejects", Tooltip = "Island bytes refused because they do not fit this map" )
+        int32        _islandRejectCount{ 0 };
         Subscription _islandReadRequest{};
         Subscription _islandWriteRequest{};
     };

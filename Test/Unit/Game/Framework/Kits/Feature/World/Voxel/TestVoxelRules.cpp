@@ -420,6 +420,41 @@ SW_TEST_CASE( VoxelWorldTest, IslandBytesLoadOnlyOnTheSameSeed )
     SW_EXPECT_TRUE( restored._world.getBlock( 20, 9, 20 ) == restored._glass );
 }
 
+// 온라인으로 받은 섬은 남이 만든 바이트다. 어느 길이에서 잘렸든, 시드 뒤가 다른 형식의 바이트든 거절하고 월드를 그대로 둔다(구간 · 팔레트 · 청크 좌표는 `CraftedStateLeavesTheWorldAlone`).
+SW_TEST_CASE( VoxelWorldTest, BrokenIslandBytesAreRefused )
+{
+    constexpr uint32 kSeed = 7;
+    VoxelFixture     rig;
+    rig.layFloor( 2 );
+    SW_REQUIRE_TRUE( rig._world.setBlock( 20, 9, 20, rig._glass ) );
+    vector<uint8> bytes;
+    VoxelGameModeComponent::writeIsland( rig._world, kSeed, bytes );
+
+    VoxelFixture target;
+    SW_REQUIRE_TRUE( target._world.setBlock( 2, 2, 2, target._stone ) );
+    const vector<uint8> listBefore = VoxelFixture::save( target._world );
+    for ( size_t size = 0; size < bytes.size(); ++size )
+    {
+        const vector<uint8> listTruncated( bytes.begin(), bytes.begin() + static_cast<ptrdiff_t>( size ) );
+        SW_EXPECT_FALSE( VoxelGameModeComponent::readIsland( listTruncated, kSeed, target._world ) );
+    }
+
+    // 멀쩡한 섬 뒤에 다른 바이트를 붙였다
+    vector<uint8> listTrailing = bytes;
+    listTrailing.push_back( uint8( 0 ) );
+    SW_EXPECT_FALSE( VoxelGameModeComponent::readIsland( listTrailing, kSeed, target._world ) );
+
+    // 시드는 맞지만 그 뒤가 섬 상태가 아니다(다른 파일을 올렸다)
+    SW_EXPECT_LOG( "StateIO.HeaderTagMismatch" );
+    vector<uint8> listForeign( bytes.size(), uint8( 0xA5 ) );
+    std::memcpy( listForeign.data(), bytes.data(), sizeof( uint32 ) );
+    SW_EXPECT_FALSE( VoxelGameModeComponent::readIsland( listForeign, kSeed, target._world ) );
+
+    SW_EXPECT_TRUE( VoxelFixture::save( target._world ) == listBefore ); // 거절은 월드를 바꾸지 않는다
+    SW_REQUIRE_TRUE( VoxelGameModeComponent::readIsland( bytes, kSeed, target._world ) );
+    SW_EXPECT_TRUE( target._world.getBlock( 20, 9, 20 ) == target._glass );
+}
+
 SW_TEST_CASE( VoxelWorldTest, IslandSlotsCycleBackToTheFirst )
 {
     SW_EXPECT_EQUAL( VoxelGameModeComponent::computeNextIslandSlot( 0 ), 1 );
