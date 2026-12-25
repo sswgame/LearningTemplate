@@ -74,8 +74,8 @@ namespace
         CameraContextVolumeComponent* addMeasuredVolume( const utf8* pName )
         {
             CameraContextVolumeComponent* const pVolume = addVolume( pName );
-            SW_REQUIRE_TRUE( PropertyTestUtil::write( *pVolume, "_activator", _pTarget->getHandle() ) );
-            SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *pVolume, "_radius", 2.0f ) );
+            SW_EXPECT_TRUE( PropertyTestUtil::write( *pVolume, "_activator", _pTarget->getHandle() ) );
+            SW_EXPECT_TRUE( PropertyTestUtil::writeAndNotify( *pVolume, "_radius", 2.0f ) );
             _pTarget->getPrimarySceneComponent()->setWorldPosition( float3{ 10.0f, 0.0f, 0.0f } );
             return pVolume;
         }
