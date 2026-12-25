@@ -216,6 +216,8 @@ namespace sw::editor
         [[nodiscard]] bool tryGetPointX( float32& outValue ) const;
         /** @brief 고른 트랙의 중심선 · 문 · 조절점을 씬 뷰 도형으로 @p outDrawList 에 더합니다(시각화 `kartracing.track`). 고른 트랙이 없거나 길이 서지 않았으면 아무것도 더하지 않는다. */
         void appendViewportShapes( EditorVisualizerDrawList& outDrawList ) const;
+        /** @brief 고른 트랙을 씬 뷰에 겹쳐 그리는 선분 수입니다(감시 값 `Editor.KartTrackViewportLines` — 중심선 꺾은선 + 문 + 조절점 기둥). 그릴 것이 없으면 0 입니다. */
+        uint32 getViewportLineCount() const;
 
     protected:
         CatalogDomainEditModel&       editDomainModel() override { return _model; }
@@ -276,6 +278,8 @@ namespace sw::editor
                                    &KartTrackPanel::tryGetSelectedAt, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorKartTrackPointX, "Editor.KartTrackPointX", "World X of the control point selected in the Kart Track Editor window", KartTrackPanel,
                                    &KartTrackPanel::tryGetPointX, Simulation );
+    SW_AUTOMATION_ANY_PANEL_WATCH( editorKartTrackViewportLines, "Editor.KartTrackViewportLines", "Scene view line segments the kartracing.track visualizer draws for the track selected in the Kart Track Editor window",
+                                   KartTrackPanel, &KartTrackPanel::getViewportLineCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorKartTrackValidation, "Editor.KartTrackValidation", "CatalogValidationState name of the last game-loader check of the Kart Track Editor window", KartTrackPanel,
                                    &KartTrackPanel::getValidationState, Simulation );
 
@@ -335,6 +339,14 @@ namespace sw::editor
             return false;
         outValue = listPoint[_selectedPoint]._x;
         return true;
+    }
+
+    uint32 KartTrackPanel::getViewportLineCount() const
+    {
+        // 시각화가 모으는 그 함수로 센다 — 감시 값을 읽을 때만 돈다
+        EditorVisualizerDrawList drawList;
+        appendViewportShapes( drawList );
+        return static_cast<uint32>( drawList._listLine.size() );
     }
 
     void KartTrackPanel::appendViewportShapes( EditorVisualizerDrawList& outDrawList ) const

@@ -26,6 +26,8 @@
 	<Expect watch="Editor.KartTrackPointX" near="20" tolerance="0.01"/>
 	<Expect watch="Editor.KartTrackLength" near="172" tolerance="12"/>
 	<Expect watch="Editor.KartTrackMarkerCount" equals="2"/>
+	<!-- 씬 뷰 겹쳐 그리기(kartracing.track)가 모으는 선분: 중심선 꺾은선(조절점 넷 × 구간마다 표본 8 = 32 이상) + 문 둘(결승선 · 체크포인트) + 조절점 기둥 넷 -->
+	<Expect watch="Editor.KartTrackViewportLines" atLeast="38"/>
 
 	<!-- ① 조절점 끌기 -->
 	<EditorDrag mark="kartTrack.point.0" toMark="kartTrack.map.grid.7_7"/>
