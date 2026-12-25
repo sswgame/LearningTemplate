@@ -11,6 +11,15 @@
 		<bind source="Key" code="J"/>
 		<bind source="Gamepad" code="RightShoulder"/>
 	</action>
+	<!-- 정조준(누른 채) · 정조준하는 동안의 숨 참기(누른 채) -->
+	<action name="BattleRoyale.Aim" layer="BattleRoyale" trigger="Down">
+		<bind source="Mouse" code="Right"/>
+		<bind source="Gamepad" code="LeftTrigger"/>
+	</action>
+	<action name="BattleRoyale.HoldBreath" layer="BattleRoyale" trigger="Down">
+		<bind source="Key" code="LeftShift"/>
+		<bind source="Gamepad" code="LeftThumb"/>
+	</action>
 	<action name="BattleRoyale.Use" layer="BattleRoyale" trigger="Pressed">
 		<bind source="Key" code="E"/>
 		<bind source="Gamepad" code="A"/>

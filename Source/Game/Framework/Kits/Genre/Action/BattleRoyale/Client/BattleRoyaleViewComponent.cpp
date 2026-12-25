@@ -3,12 +3,15 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Math/Radians.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Rendering/Graphics/View/CameraFieldOfView.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -79,7 +82,7 @@ namespace sw
         void updatePeople( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const;
         void updateZone( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const;
         void updateField( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const;
-        /** @brief 1인칭이면 눈 카메라를 플레이어 눈에 놓고 켭니다. 죽은 뒤와 3인칭은 따라가기 카메라입니다. */
+        /** @brief 1인칭이면 눈 카메라를 플레이어 눈에 놓고 켭니다. 정조준한 만큼 시야각을 좁히고 조준선의 흔들림을 얹습니다. 죽은 뒤와 3인칭은 따라가기 카메라입니다. */
         void updateEyeCamera( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const;
         /** @brief 데스캠이 시작하면 기록 중인 리플레이로 죽는 장면을 다시 보입니다(킬캠). */
         void updateDeathcam( const BattleRoyaleGameModeComponent& director );
@@ -100,6 +103,10 @@ namespace sw
         hashed_string _leanLeftAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Lean Right Action" )
         hashed_string _leanRightAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Aim Action", Tooltip = "InputMap action held to aim down the sights" )
+        hashed_string _aimAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Hold Breath Action", Tooltip = "InputMap action held to steady the aim while aiming" )
+        hashed_string _holdBreathAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "View Action", Tooltip = "Switches first and third person when the server allows it" )
         hashed_string _viewAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Throw Action" )
@@ -116,6 +123,10 @@ namespace sw
         vector<GameObjectHandle> _listHazardBody{};
         PROPERTY( Category = "Scene", DisplayName = "Eye Camera", Tooltip = "Camera of the first person view" )
         GameObjectHandle _eyeCamera{};
+        PROPERTY( Category = "Look", DisplayName = "Eye Field Of View", Tooltip = "Vertical field of view of the first person camera (written over the eye camera every frame)", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
+        Radians _eyeFieldOfView{ Radians::fromDegrees( 70.0f ) };
+        PROPERTY( Category = "Look", DisplayName = "Aim Field Of View", Tooltip = "Vertical field of view of the first person camera when fully aimed down the sights", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
+        Radians _aimFieldOfView{ Radians::fromDegrees( 45.0f ) };
         PROPERTY( Category = "Scene", DisplayName = "People", Tooltip = "Objects shown as the people, in person order" )
         vector<GameObjectHandle> _listPersonBody{};
         PROPERTY( Category = "Scene", DisplayName = "Zone Disc", Tooltip = "Unit-diameter object scaled to the safe zone" )
@@ -181,17 +192,19 @@ namespace sw
     void BattleRoyaleViewComponent::submitInput( const GameModeInput& input, BattleRoyaleGameModeComponent& director )
     {
         BattleRoyaleCommand command;
-        command._move           = input.getVector2D( _moveAction );
-        command._bFireHeld      = input.isActionDown( _fireAction );
-        command._bUseHeld       = input.isActionDown( _useAction );
-        command._bLeanLeftHeld  = input.isActionDown( _leanLeftAction );
-        command._bLeanRightHeld = input.isActionDown( _leanRightAction );
-        command._bUsePressed    = input.wasActionTriggered( _useAction );
-        command._bPronePressed  = input.wasActionTriggered( _proneAction );
-        command._bViewPressed   = input.wasActionTriggered( _viewAction );
-        command._bThrowPressed  = input.wasActionTriggered( _throwAction );
-        command._bItemPressed   = input.wasActionTriggered( _itemAction );
-        command._bSeatPressed   = input.wasActionTriggered( _seatAction );
+        command._move            = input.getVector2D( _moveAction );
+        command._bFireHeld       = input.isActionDown( _fireAction );
+        command._bUseHeld        = input.isActionDown( _useAction );
+        command._bLeanLeftHeld   = input.isActionDown( _leanLeftAction );
+        command._bLeanRightHeld  = input.isActionDown( _leanRightAction );
+        command._bAimHeld        = input.isActionDown( _aimAction );
+        command._bHoldBreathHeld = input.isActionDown( _holdBreathAction );
+        command._bUsePressed     = input.wasActionTriggered( _useAction );
+        command._bPronePressed   = input.wasActionTriggered( _proneAction );
+        command._bViewPressed    = input.wasActionTriggered( _viewAction );
+        command._bThrowPressed   = input.wasActionTriggered( _throwAction );
+        command._bItemPressed    = input.wasActionTriggered( _itemAction );
+        command._bSeatPressed    = input.wasActionTriggered( _seatAction );
         // 판이 끝났으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         if ( director.submitPlayerInput( command ) == false || input.wasActionTriggered( _pingAction ) == false )
             return;
@@ -246,7 +259,9 @@ namespace sw
         float32                yaw = 0.0f;
         const AbsolutePosition eye = director.getEyePosition( BattleRoyaleGameModeComponent::kPlayer, yaw );
         pCamera->setWorldPosition( manager.getWorldOrigin().toLocal( eye ) );
-        pCamera->setLocalRotation( float3{ 0.0f, yaw, 0.0f } );
+        const float2 sway = director.computeAimSway( BattleRoyaleGameModeComponent::kPlayer );
+        pCamera->setLocalRotation( float3{ -sway._y, yaw + sway._x, 0.0f } ); // 피치는 아래가 +다
+        pCamera->setFieldOfViewY( MathUtil::lerp( _eyeFieldOfView.radians(), _aimFieldOfView.radians(), director.getAimBlend() ) );
     }
 
     void BattleRoyaleViewComponent::updateDeathcam( const BattleRoyaleGameModeComponent& director )

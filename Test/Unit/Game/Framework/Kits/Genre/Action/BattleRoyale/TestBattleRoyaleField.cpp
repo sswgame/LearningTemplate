@@ -3,6 +3,7 @@
 
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/Radians.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
@@ -70,16 +71,28 @@ SW_TEST_CASE( BattleRoyaleFieldTest, SmokeBlocksSightAfterTheFuse )
 /** @brief [BattleRoyaleFieldTest] 히트스캔은 배율 1 이고, 낙차는 엎드린 표적 · 먼 거리에서 배율을 줄이며 영점이 되돌린다 */
 SW_TEST_CASE( BattleRoyaleFieldTest, BallisticsAndCompass )
 {
-    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 100.0f, 0.0f, 1.0f, 0.0f, true ) );
-    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 22.0f, 70.0f, 1.0f, 0.0f, false ) );
-    SW_EXPECT_TRUE( BattleRoyaleField::computeBallisticScale( 22.0f, 70.0f, 1.0f, 0.0f, true ) < 1.0f );
-    SW_EXPECT_TRUE( BattleRoyaleField::computeBallisticScale( 60.0f, 70.0f, 1.0f, 0.0f, false ) < 1.0f );
-    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 60.0f, 70.0f, 1.0f, 60.0f, false ) );
+    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 100.0f, 0.0f, 1.0f, 0.0f, Radians{}, true ) );
+    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 22.0f, 70.0f, 1.0f, 0.0f, Radians{}, false ) );
+    SW_EXPECT_TRUE( BattleRoyaleField::computeBallisticScale( 22.0f, 70.0f, 1.0f, 0.0f, Radians{}, true ) < 1.0f );
+    SW_EXPECT_TRUE( BattleRoyaleField::computeBallisticScale( 60.0f, 70.0f, 1.0f, 0.0f, Radians{}, false ) < 1.0f );
+    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 60.0f, 70.0f, 1.0f, 60.0f, Radians{}, false ) );
 
     const float2 origin{ 0.0f, 0.0f };
     SW_EXPECT_TRUE( string_view( BattleRoyaleField::computeCompass( origin, float2{ 0.0f, 5.0f } ) ) == "N" );
     SW_EXPECT_TRUE( string_view( BattleRoyaleField::computeCompass( origin, float2{ -5.0f, 0.0f } ) ) == "W" );
     SW_EXPECT_TRUE( string_view( BattleRoyaleField::computeCompass( origin, float2{ 5.0f, -5.0f } ) ) == "SE" );
+}
+
+/** @brief [BattleRoyaleFieldTest] 조준 오차는 거리만큼 벌어져 표적보다 크면 배율을 줄이고, 낙차와 합쳐진다. 결함: 퍼짐 · 흔들림이 명중에 들지 않았다 */
+SW_TEST_CASE( BattleRoyaleFieldTest, AimErrorLowersTheHitScale )
+{
+    const Radians aimError = Radians::fromDegrees( 2.0f );
+    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 0.0f, 0.0f, 1.0f, 0.0f, aimError, false ) );
+    SW_EXPECT_EQUAL( 1.0f, BattleRoyaleField::computeBallisticScale( 10.0f, 0.0f, 1.0f, 0.0f, aimError, false ) ); // 0.35 m — 선 표적 안이다
+    SW_EXPECT_TRUE( BattleRoyaleField::computeBallisticScale( 10.0f, 0.0f, 1.0f, 0.0f, aimError, true ) < 1.0f );
+    SW_EXPECT_NEAR( 0.4773f, BattleRoyaleField::computeBallisticScale( 30.0f, 0.0f, 1.0f, 0.0f, aimError, false ), 1.0e-3f ); // 0.5 m / 1.048 m
+    const float32 dropOnly = BattleRoyaleField::computeBallisticScale( 60.0f, 70.0f, 1.0f, 0.0f, Radians{}, false );
+    SW_EXPECT_TRUE( BattleRoyaleField::computeBallisticScale( 60.0f, 70.0f, 1.0f, 0.0f, aimError, false ) < dropOnly );
 }
 
 /** @brief [BattleRoyaleFieldTest] 첫 사람이 운전석에 타고, 연료가 떨어지거나 구역 밖에 오래 두면 달리지 못한다 */

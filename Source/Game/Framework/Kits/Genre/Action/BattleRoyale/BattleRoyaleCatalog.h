@@ -186,7 +186,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = "m/s" )
         float32 _proneSpeed{ 1.5f };
         PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _proneHitScale{ 0.5f }; ///< 엎드린 사람이 맞을 확률의 배율
+        float32 _proneHitScale{ 0.5f }; ///< 엎드린 사람이 맞을 확률 배율의 상한(조준이 정확해도 이만큼만 맞는다)
         PROPERTY( Min = 0.0, Units = m )
         float32 _proneSightRange{ 20.0f }; ///< 이 거리 밖의 엎드린 사람은 보이지 않는다
         PROPERTY( Min = 0.0, Units = m )

@@ -57,7 +57,7 @@
 		<node id="6" name="EyeCamera">
 			<GameObject _schemaVersion="0" _name="EyeCamera" _bActive="true">
 				<_listComponent>
-					<CameraComponent _localID="17709685451340727998" _localPosition="50,1.2,50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="70" _nearZ="0.1" _farZ="400" _orthoHeight="10" _priority="-1" _role="Game" _bOrthographic="false" />
+					<CameraComponent _localID="17709685451340727998" _localPosition="50,1.2,50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _nearZ="0.1" _farZ="400" _orthoHeight="10" _priority="-1" _role="Game" _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -315,7 +315,7 @@
 							<item>62,48</item>
 						</_listLootPosition>
 					</NetBattleRoyaleGameModeComponent>
-					<BattleRoyaleViewComponent _localID="3398962045018356957" _moveAction="Move" _fireAction="BattleRoyale.Fire" _useAction="BattleRoyale.Use" _proneAction="BattleRoyale.Prone" _leanLeftAction="BattleRoyale.LeanLeft" _leanRightAction="BattleRoyale.LeanRight" _viewAction="BattleRoyale.View" _throwAction="BattleRoyale.Throw" _itemAction="BattleRoyale.Item" _seatAction="BattleRoyale.Seat" _pingAction="BattleRoyale.Ping" _eyeCamera="6" _zoneDisc="4" _nextZoneDisc="5" _personHeight="1.8" _personWidth="0.8" _itemPrefab="guid:289d5620c20d4c35a8627ce623aa2501" _itemPoolSize="24">
+					<BattleRoyaleViewComponent _localID="3398962045018356957" _moveAction="Move" _fireAction="BattleRoyale.Fire" _useAction="BattleRoyale.Use" _proneAction="BattleRoyale.Prone" _leanLeftAction="BattleRoyale.LeanLeft" _leanRightAction="BattleRoyale.LeanRight" _aimAction="BattleRoyale.Aim" _holdBreathAction="BattleRoyale.HoldBreath" _viewAction="BattleRoyale.View" _throwAction="BattleRoyale.Throw" _itemAction="BattleRoyale.Item" _seatAction="BattleRoyale.Seat" _pingAction="BattleRoyale.Ping" _eyeCamera="6" _eyeFieldOfView="70" _aimFieldOfView="45" _zoneDisc="4" _nextZoneDisc="5" _personHeight="1.8" _personWidth="0.8" _itemPrefab="guid:289d5620c20d4c35a8627ce623aa2501" _itemPoolSize="24">
 						<_listPersonBody>
 							<item>20</item>
 							<item>21</item>

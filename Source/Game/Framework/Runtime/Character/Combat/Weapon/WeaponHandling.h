@@ -21,7 +21,7 @@ namespace sw
         bool _bAim{ false };        ///< 정조준 버튼
         bool _bHoldBreath{ false }; ///< 숨 참기 버튼
         bool _bMoving{ false };     ///< 걷고 있다(흔들림이 커진다)
-        bool _bRested{ false };     ///< 총을 엄폐물에 올려 뒀다(거치)
+        bool _bRested{ false };     ///< 총을 엄폐물이나 땅에 받쳤다(거치)
         bool _bLeanLeft{ false };   ///< 왼쪽 기울이기 버튼
         bool _bLeanRight{ false };  ///< 오른쪽 기울이기 버튼
     };
