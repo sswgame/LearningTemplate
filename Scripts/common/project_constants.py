@@ -54,11 +54,15 @@ RELEASE_SERVER_PRESET = "Ninja-Release-Server"
 SHIPPING_CLIENT_PRESET = "Ninja-Shipping"
 SHIPPING_SERVER_PRESET = "Ninja-Shipping-Server"
 SHIPPING_PRESETS: tuple[str, ...] = (SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET)
+# Linux 장비(x64 · ARM64)의 전용 서버 쌍 — 위 Windows 쌍의 짝이다(ARM64 Linux 는 이 타깃만 짓는다). Windows 쌍은 clang-cl · 유니티 빌드를 물려받아(`base-windows`)
+# Linux 에서는 검증한 적 없는 구성이 된다. 이 호스트의 것을 고르는 자리는 build_package.py(패키지) · linux_verify.py(장비 검증) · HostTools.cmake(쿠킹하는 호스트 빌드) 셋이다.
+LINUX_RELEASE_SERVER_PRESET = "Linux-Release-Server"
+LINUX_SHIPPING_SERVER_PRESET = "Linux-Shipping-Server"
 WEB_SHIPPING_PRESET = "Web-Shipping"
 WEB_RELEASE_PRESET = "Web-Release"   # 웹 개발 구성(실행기 · 시나리오 팩이 든다)
 ANDROID_SHIPPING_PRESET = "Android-Shipping"
 ANDROID_RELEASE_PRESET = "Android-Release"
-ALL_PRESETS: tuple[str, ...] = (DEBUG_PRESET, RELEASE_PRESET, SANITIZER_PRESET, RELEASE_SERVER_PRESET, *SHIPPING_PRESETS,
+ALL_PRESETS: tuple[str, ...] = (DEBUG_PRESET, RELEASE_PRESET, SANITIZER_PRESET, RELEASE_SERVER_PRESET, *SHIPPING_PRESETS, LINUX_RELEASE_SERVER_PRESET, LINUX_SHIPPING_SERVER_PRESET,
                                 WEB_SHIPPING_PRESET, WEB_RELEASE_PRESET, ANDROID_SHIPPING_PRESET, ANDROID_RELEASE_PRESET)
 # 호스트 설정의 플랫폼 덮어쓰기 폴더 — `<플랫폼>/EngineConfig.json`(플랫폼 이름은 SW_PLATFORM_NAME: Windows · Linux · Android · Web). 없으면 덮어쓰기가 없다.
 # 언리얼의 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini` 가 DefaultEngine.ini 를 덮는다)과 같은 자리. 정적 구성은 configure 가 굽는다.

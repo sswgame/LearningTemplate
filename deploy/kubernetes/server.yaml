@@ -1,5 +1,5 @@
 # 전용 서버 쿠버네티스 매니페스트 예시 (서버 운영 O6). 이미지 이름 · 포트 · 비밀 이름은 자기 환경에 맞게 바꾼다.
-# 종료 신호 → 드레인 → 정상 종료와 `/readyz` 준비 확인이 이 파일의 핵심이다(`deploy/README.md` "종료 · 드레인").
+# 종료 신호 → 드레인 → 정상 종료와 `/readyz` 준비 확인이 이 파일의 핵심이다(시간 값의 뜻은 `Source/Engine/System/Config/ServerConfig.h` 의 `_drainWait` · `_shutdownGrace`).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -49,6 +49,11 @@ spec:
     spec:
       # 종료 신호 뒤 서버가 드레인(`_drainWaitSeconds`)하고 저장(`_shutdownGraceSeconds`)하는 시간보다 크게 잡는다. 모자라면 SIGKILL 이 드레인을 끊는다.
       terminationGracePeriodSeconds: 90
+      # 이미지는 CPU 하나의 것이다(`server-image --image` 가 패키지 바이너리에서 플랫폼을 정한다). x64 · ARM64 노드가 섞인 클러스터가 다른 CPU 의 노드에 올리면
+      # 컨테이너가 `exec format error` 로 뜨지 못하므로 이미지와 같은 CPU 의 노드만 고른다(ARM64 이미지면 arm64). 값은 kubelet 이 붙이는 Go 아키텍처 이름이다.
+      # https://kubernetes.io/docs/reference/labels-annotations-taints/#kubernetes-io-arch
+      nodeSelector:
+        kubernetes.io/arch: amd64
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
