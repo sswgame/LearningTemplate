@@ -17,6 +17,9 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
   configure 와 같은 생성기로 표를 쓰고 include 하면 백엔드마다 모듈 · 소스 폴더 · 명령줄 이름이 서고 기본 백엔드가 표에 있다. 명령줄 이름(dx12)은 구성을 세운다.
   표 규칙이 어긋나면(기본 백엔드가 표에 없다 · 명령줄 이름이 겹친다) 생성기가 멈춘다.
 - `Scripts/generators/project_constants_cmake.py`(ConfigVars.cmake): 파이썬 상수를 CMake 가 같은 값으로 읽는다. 따옴표 · 역슬래시와 리스트(`;` 로 이은 칸)도 그대로 돌아온다.
+- 배포 빌드의 굽기 끄기(`SW_COOK_PACKS` — cmake/Modules/Build/HostTools.cmake · CookTargets.cmake): 끄면 호스트 개발 빌드 없이 지나가고 굽기 타깃을 만들지 않는다. 교차 빌드는 끌 수 없다.
+  배포 프리셋은 켠 값을 적는다 — `build-package --packs` 가 끈 캐시를 다음 `cmake --preset` 이 되돌린다.
+- arm64 의 `char` 부호(cmake/Toolchain/Architecture.cmake): GNU 드라이버에 `-fsigned-char` 를 주고, 반사 파서도 같은 옵션을 libclang 에 넘긴다(Config/Environment/ParserConfig.json).
 - `sw_find_dev_kind_links_internal`(cmake/Modules/Build/ShippingLinkCheck.cmake): 배포 링크 폐쇄 검사. 가짜 그래프에 Dev · Editor 종류 타깃(DevFolders.json)을 넣으면 찾고,
   런타임만 있으면 비어 있다. 생성기 식 `$<LINK_ONLY:X>` 를 따라가고 가져온 타깃 · 시스템 라이브러리는 건너뛴다.
 
@@ -180,6 +183,58 @@ class LinuxTripletTest(unittest.TestCase):
         self.assertEqual(x64, b"set(VCPKG_CMAKE_SYSTEM_NAME Linux)\nset(VCPKG_TARGET_ARCHITECTURE x64)\nset(VCPKG_CRT_LINKAGE dynamic)\nset(VCPKG_LIBRARY_LINKAGE static)\n"
                               b"set(VCPKG_C_FLAGS " + flags + b")\nset(VCPKG_CXX_FLAGS " + flags + b")\n")
         self.assertEqual(arm64, x64.replace(b"ARCHITECTURE x64", b"ARCHITECTURE arm64").replace(b'/="', b'/= -ffp-contract=off"'))
+
+
+def _include_with_cook_packs(module: str, cook_packs: str, cross: str = "OFF") -> None:
+    """배포 서버 구성의 값으로 `cmake/Modules/Build/<module>` 을 include 한다. 호스트 개발 빌드는 없는 폴더다. 구성이 서면 AssertionError 다."""
+    _run_cmake_script("\n".join([
+        "cmake_minimum_required(VERSION 3.24)",
+        f'set(CMAKE_SOURCE_DIR "{PROJECT_ROOT.as_posix()}")',
+        f'include("{(PROJECT_ROOT / "cmake/Modules/Config/AutoOption.cmake").as_posix()}")',
+        "set(SW_SHIPPING_BUILD ON)", "set(SW_STATIC_MODULES ON)", "set(SW_TARGET_TYPE Server)", 'set(SW_HOST_BUILD_DIR "NoSuchHostBuild" CACHE STRING "")',
+        f"set(SW_COOK_PACKS {cook_packs})", f"set(CMAKE_CROSSCOMPILING {cross})",
+        f'include("{(PROJECT_ROOT / "cmake/Modules/Build" / module).as_posix()}")',
+    ]) + "\n")
+
+
+class CookPacksOptionTest(unittest.TestCase):
+    def test_shipping_build_without_cooking_needs_no_host_build(self) -> None:
+        _include_with_cook_packs("HostTools.cmake", "OFF")
+        _include_with_cook_packs("CookTargets.cmake", "OFF")   # 스크립트 모드는 add_custom_target 을 받지 않는다 — 지나가면 굽기 타깃을 만들지 않은 것이다
+        with self.assertRaises(AssertionError) as context:
+            _include_with_cook_packs("HostTools.cmake", "ON")
+        self.assertIn("need a configured host development build", " ".join(str(context.exception).split()))
+
+    def test_cross_build_cannot_turn_cooking_off(self) -> None:
+        with self.assertRaises(AssertionError) as context:
+            _include_with_cook_packs("HostTools.cmake", "OFF", cross="ON")
+        self.assertIn("SW_COOK_PACKS cannot be OFF", str(context.exception))
+
+    def test_shipping_presets_turn_cooking_back_on(self) -> None:
+        """프리셋의 값은 `cmake --preset` 마다 캐시를 되돌린다 — 적지 않으면 앞선 `build-package --packs` 의 OFF 가 남아 `shipping-check` 가 `Bin/Packs` 의 옛 팩으로 통과한다."""
+        presets = json.loads((PROJECT_ROOT / "CMakePresets.json").read_text(encoding="utf-8"))["configurePresets"]
+        list_shipping = [preset["cacheVariables"] for preset in presets if preset.get("cacheVariables", {}).get("SW_SHIPPING_BUILD") == "ON"]
+        self.assertTrue(list_shipping)
+        self.assertEqual({"ON"}, {variables.get("SW_COOK_PACKS") for variables in list_shipping})
+
+
+class SignedCharTest(unittest.TestCase):
+    def test_arm64_char_is_signed_and_the_parser_passes_it_on(self) -> None:
+        """타깃 함수는 스크립트 모드에서 부를 수 없어 가짜 함수가 받은 인자를 찍는다."""
+        for architecture, msvc, expected in (("aarch64", "OFF", "sw_architecture_arm64;INTERFACE;-fsigned-char"), ("ARM64", "ON", "")):
+            with self.subTest(architecture=architecture):
+                values = _run_cmake_script("\n".join([
+                    "cmake_minimum_required(VERSION 3.24)",
+                    'set(options "")',
+                    "function(add_library)", "endfunction()", "function(target_compile_definitions)", "endfunction()",
+                    "function(target_compile_options)", '\tset(options "${ARGV}" PARENT_SCOPE)', "endfunction()",
+                    f"set(CMAKE_CXX_COMPILER_ARCHITECTURE_ID {architecture})", f"set(MSVC {msvc})",
+                    f'include("{(PROJECT_ROOT / "cmake/Toolchain/Architecture.cmake").as_posix()}")',
+                    'message(NOTICE "options=[${options}]")',
+                ]) + "\n")
+                self.assertEqual(expected, values["options"])
+        parser_config = json.loads((PROJECT_ROOT / "Config/Environment/ParserConfig.json").read_text(encoding="utf-8"))
+        self.assertIn("-fsigned-char", parser_config["target_option_pass_prefixes"])
 
 
 def _link_job_counts(cases: list[tuple[int, bool]]) -> dict[str, str]:

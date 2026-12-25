@@ -113,7 +113,7 @@ namespace sw
     LocalStoreCompletion LocalPlatformServices::readSlot( string_view slot )
     {
         const uint64                 requestID = _store->submitRead( slot, LocalStoreSeal::None );
-        const Deadline               deadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kReadTimeoutMs ) );
+        const Deadline               deadline  = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( kReadTimeoutMs ) );
         vector<LocalStoreCompletion> listCompletion;
         while ( true )
         {

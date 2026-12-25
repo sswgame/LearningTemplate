@@ -75,14 +75,14 @@ namespace sw
             /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
             struct Names
             {
-                hashed_string _melee{ "melee" };
-                hashed_string _shot{ "shot" };
-                hashed_string _down{ "down" };
-                hashed_string _attack{ "attack" };
-                hashed_string _defense{ "defense" };
-                hashed_string _downResist{ "downResist" };
-                hashed_string _boostRegen{ "boostRegen" };
-                hashed_string _speed{ "speed" };
+                hashed_string _melee{ MechModifierName::kMelee };
+                hashed_string _shot{ MechModifierName::kShot };
+                hashed_string _down{ MechModifierName::kDown };
+                hashed_string _attack{ MechModifierName::kAttack };
+                hashed_string _defense{ MechModifierName::kDefense };
+                hashed_string _downResist{ MechModifierName::kDownResist };
+                hashed_string _boostRegen{ MechModifierName::kBoostRegen };
+                hashed_string _speed{ MechModifierName::kSpeed };
 
                 static const Names& get()
                 {

@@ -22,7 +22,7 @@
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
-					<CinematicActionDemoComponent _localID="8802144070180012001" _recipePath="guid:b1f1faca8fba4819a9a785236365cd03" _playerName="Hero" _companionName="Pal" _weaponName="Hatchet" _leverName="Lever" _workbenchName="Bench" _barrelName="Barrel" _cameraName="GameCamera" _upgradeTime="1">
+					<CinematicActionDemoComponent _localID="8802144070180012001" _recipePath="guid:b1f1faca8fba4819a9a785236365cd03" _playerName="Hero" _companionName="Pal" _weaponName="Hatchet" _leverName="Lever" _workbenchName="Bench" _workbenchStation="Workbench" _barrelName="Barrel" _cameraName="GameCamera" _upgradeTime="1">
 						<_listSurfaceHaptic>
 							<CinematicSurfaceHaptic _surface="flesh" _effect="guid:cef00114765742e28d1503fcbdaf8e5a" />
 							<CinematicSurfaceHaptic _surface="metal" _effect="guid:ed02818e27644e26ac204462a6403172" />

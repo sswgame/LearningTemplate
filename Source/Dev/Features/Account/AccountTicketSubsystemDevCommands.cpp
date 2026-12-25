@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
@@ -48,18 +49,8 @@ namespace sw
                 request._serverID     = listArgument[3];
                 request._gameBuild    = listArgument.size() >= 6 ? listArgument[5] : "1.0.0";
                 request._tlsTrustFile = listArgument.size() == 7 ? listArgument[6] : "";
-#if defined( SW_PLATFORM_WINDOWS )
-                request._platform = "windows";
-#elif defined( SW_PLATFORM_LINUX )
-                request._platform = "linux";
-#elif defined( SW_PLATFORM_ANDROID )
-                request._platform = "android";
-#elif defined( SW_PLATFORM_WEB )
-                request._platform = "web";
-#else
-    #error "Unsupported platform"
-#endif
-                request._timeout = kTimeout;
+                request._platform     = build::kPlatformID;
+                request._timeout      = kTimeout;
                 NetConnectCredentials credentials;
                 // 티켓이 계정 세션에 묶여 있어 로그인 연결을 쥔 도우미는 키트의 모듈 서브시스템이다(엔진 범위 — 명령은 한 번에 하나만 성공한다).
                 AccountTicketSubsystem& connector = game::getSubsystem<AccountTicketSubsystem>();

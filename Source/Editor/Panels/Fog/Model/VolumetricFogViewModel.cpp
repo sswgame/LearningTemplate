@@ -2,12 +2,10 @@
 
 #include "Editor/Panels/Fog/Model/VolumetricFogViewModel.h"
 
-#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/Client/Render/RenderDiagnosticsVariables.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -20,28 +18,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct VolumetricFogViewModelInternal
-        {
-            static constexpr const utf8* kViewVariable  = "gv_fogDebugView";  ///< 안개 패스의 진단 보기(개발 도구 `RenderDiagnosticsVariables.cpp` 가 진단 정책으로 넘긴다)
-            static constexpr const utf8* kSliceVariable = "gv_fogDebugSlice"; ///< 진단 단면의 거리 조각
-
-            /** @brief 전역 변수의 지금 글입니다. 등록되지 않았으면(Shipping 이 아닌데 없으면 결함) 빈 글입니다. */
-            static string getVariableText( const utf8* pName )
-            {
-                const GlobalVariableInfo* pInfo = editor::getSubsystem<GlobalVariableManager>().findVariable( pName );
-                return pInfo != nullptr ? pInfo->getValueAsString() : string{};
-            }
-
-            static void writeVariable( const utf8* pName, string_view value )
-            {
-                if ( editor::getSubsystem<GlobalVariableManager>().setValueFromString( pName, value ) == false )
-                    SW_LOG_WARNING_ID( "VolumetricFogPanel.VariableNotSet", "The fog debug variable '%#' did not take '%#'", pName, value );
-            }
-        };
-    } // namespace
-
     VolumetricFogSeverity VolumetricFogViewModel::getSeverity( FogVolumeState state )
     {
         switch ( state )
@@ -62,11 +38,9 @@ namespace sw::editor
 
     void VolumetricFogViewModel::gather( VolumetricFogViewState& outState ) const
     {
-        using Internal        = VolumetricFogViewModelInternal;
         outState._volumeState = FrameFog::getLastMainVolumeState();
-        outState._debugView   = Internal::getVariableText( Internal::kViewVariable );
-        outState._slice       = 0;
-        (void)StringUtil::parseInt( string_view( Internal::getVariableText( Internal::kSliceVariable ) ), outState._slice ); // 등록한 int 변수의 글이다
+        outState._debugView   = getEnumName( static_cast<FogDebugView>( gv_fogDebugView ) );
+        outState._slice       = gv_fogDebugSlice;
         outState._fogObjectID = 0;
         outState._fogObjectName.clear();
 
@@ -88,14 +62,13 @@ namespace sw::editor
 
     void VolumetricFogViewModel::setDebugView( FogDebugView view )
     {
-        using Internal = VolumetricFogViewModelInternal;
-        Internal::writeVariable( Internal::kViewVariable, getEnumName( view ) );
+        gv_fogDebugView = view;
     }
 
     void VolumetricFogViewModel::setSlice( int32 slice )
     {
-        using Internal = VolumetricFogViewModelInternal;
-        Internal::writeVariable( Internal::kSliceVariable, to_string( slice ) );
+        if ( gv_fogDebugSlice.trySet( slice ) == false )
+            SW_LOG_WARNING_ID( "VolumetricFogPanel.VariableNotSet", "The fog debug slice did not take %#", slice );
     }
 
     void VolumetricFogViewModel::selectFogObject( uint64 objectID )

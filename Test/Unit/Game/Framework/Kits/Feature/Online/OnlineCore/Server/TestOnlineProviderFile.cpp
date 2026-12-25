@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 형식 왕복 도우미(`FormatRoundTripTestUtil`)가 엔진 서비스(`TypeRegistry`)를 직접 쓴다
+
 #include "Core/File/FileUtil.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"

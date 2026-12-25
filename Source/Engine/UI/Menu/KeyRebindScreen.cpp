@@ -37,13 +37,13 @@ namespace sw
             screen._pSettings = &settings;
             screen._settingID = settingID;
             screen._openFrame = ui.getInputSubsystem() != nullptr ? ui.getInputSubsystem()->getBeginFrameCount() : 0;
-            return true;
+            return screen.validateWidgets();
         } );
     }
 
     bool KeyRebindScreen::onCommand( const hashed_string& command, Widget& source )
     {
-        if ( command == hashed_string( "Swap" ) )
+        if ( command == hashed_string( kSwapCommand ) )
         {
             if ( _pSettings != nullptr && _capturedSlotText.empty() == false )
                 (void)_pSettings->setPendingBinding( _settingID, _capturedSlotText, UserSettingBindingPolicy::Swap );
@@ -62,6 +62,26 @@ namespace sw
     {
         close();
         return true;
+    }
+
+    bool KeyRebindScreen::validateWidgets() const
+    {
+        const WidgetTree& tree    = getTree();
+        bool              bFound  = true;
+        const auto        require = [this, &bFound]( const Widget* pWidget, const utf8* pName )
+        {
+            if ( pWidget != nullptr )
+                return;
+            SW_LOG_ERROR_ID( "KeyRebindScreen.DocumentWidgetMissing", "[UI] 키 바인딩 창 문서 %# 에 위젯 '%#' 이 없다", getDocumentPath().c_str(), pName );
+            bFound = false;
+        };
+        require( tree.findWidgetByName( hashed_string( kPromptName ) ), kPromptName );
+        require( tree.findWidgetByName( hashed_string( kConflictRowName ) ), kConflictRowName );
+        require( tree.findWidget<TextWidget>( hashed_string( kConflictTargetName ) ), kConflictTargetName );
+        require( tree.findWidgetByName( hashed_string( kConflictButtonsName ) ), kConflictButtonsName );
+        require( tree.findWidgetByName( hashed_string( kSwapCommand ) ), kSwapCommand );
+        require( tree.findWidgetByName( hashed_string( ConfirmDialogScreen::kCancelCommand ) ), ConfirmDialogScreen::kCancelCommand );
+        return bFound;
     }
 
     void KeyRebindScreen::onTick( float32 deltaSeconds )
@@ -124,24 +144,22 @@ namespace sw
 
     void KeyRebindScreen::showConflict( const hashed_string& otherSettingID, const hashed_string& otherAction )
     {
+        // 연 뒤에 문서를 다시 읽어 위젯이 빠졌으면 겹침을 물을 수 없다. 묻지 못한 채 바인딩하지 않고 취소한다.
+        if ( validateWidgets() == false )
+        {
+            close();
+            return;
+        }
         WidgetTree& tree = getTree();
         // 상대 이름: 설정이면 그 메뉴 이름(텍스트 키이며 텍스트 위젯이 해석한다), 스키마 밖이면 액션 이름이다.
-        const UserSettingDef* pOther  = otherSettingID.empty() ? nullptr : _pSettings->findSetting( otherSettingID );
-        TextWidget*           pTarget = tree.findWidget<TextWidget>( "ConflictTarget" );
-        if ( pTarget != nullptr )
-            pTarget->setText( pOther != nullptr && pOther->_textKey.empty() == false ? string_view( pOther->_textKey ) : string_view( otherAction.c_str() ) );
-        Widget* pRow = tree.findWidgetByName( "ConflictRow" );
-        if ( pRow != nullptr )
-            pRow->setVisibility( WidgetVisibility::Visible );
-        Widget* pButtons = tree.findWidgetByName( "ConflictButtons" );
-        if ( pButtons != nullptr )
-            pButtons->setVisibility( WidgetVisibility::Visible );
-        Widget* pPrompt = tree.findWidgetByName( "Prompt" );
-        if ( pPrompt != nullptr )
-            pPrompt->setVisibility( WidgetVisibility::Collapsed );
+        const UserSettingDef* pOther = otherSettingID.empty() ? nullptr : _pSettings->findSetting( otherSettingID );
+        tree.findWidget<TextWidget>( hashed_string( kConflictTargetName ) )->setText( pOther != nullptr && pOther->_textKey.empty() == false ? string_view( pOther->_textKey ) : string_view( otherAction.c_str() ) );
+        tree.findWidgetByName( hashed_string( kConflictRowName ) )->setVisibility( WidgetVisibility::Visible );
+        tree.findWidgetByName( hashed_string( kConflictButtonsName ) )->setVisibility( WidgetVisibility::Visible );
+        tree.findWidgetByName( hashed_string( kPromptName ) )->setVisibility( WidgetVisibility::Collapsed );
         // 스키마 밖 액션과 겹치면 맞바꿀 상대가 없다. 바꾸기를 숨기고 취소만 남긴다.
-        Widget* pSwap = tree.findWidgetByName( "Swap" );
-        if ( pSwap != nullptr && pOther == nullptr )
+        Widget* pSwap = tree.findWidgetByName( hashed_string( kSwapCommand ) );
+        if ( pOther == nullptr )
             pSwap->setVisibility( WidgetVisibility::Collapsed );
         UISubsystem* pUI = getUISubsystem();
         if ( pUI == nullptr )

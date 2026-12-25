@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
@@ -66,6 +67,18 @@ namespace
   <Item id="br_scope" name="Scope" weight="0"/>
   <Item id="br_frag" name="Frag" weight="0"/>
 </ItemCatalog>)";
+
+    // 60 m 에서 낙차가 보이는 느린 탄과 영점 눈금이 있는 총. 조준경의 자리 이름은 규칙과 상관없다.
+    constexpr const utf8* kBattleRoyaleDropProjectileXML = R"(<ProjectileCatalog>
+  <Projectile id="light" tags="Ammo.RoyaleLight" damage="10" range="100" speed="50"/>
+</ProjectileCatalog>)";
+
+    constexpr const utf8* kBattleRoyaleZeroedWeaponXML = R"xml(<WeaponCatalog>
+  <Attachment id="br_suppressor" slot="Optic"/>
+  <Attachment id="br_scope" slot="Rail" autoZero="true"/>
+  <Weapon id="first" item="pistol" ammo="ammo_light" projectile="light" accepts="tag(Ammo.RoyaleLight)" zeroStep="5" zeroMax="60" minSpread="0" maxSpread="0"/>
+  <Weapon id="better" item="scifi_rifle" ammo="ammo_light" projectile="light" accepts="tag(Ammo.RoyaleLight)"/>
+</WeaponCatalog>)xml";
 
     constexpr const utf8* kBattleRoyaleGameModeXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
   <_arrEventSound>
@@ -203,6 +216,26 @@ namespace
     }
 
     constexpr int32 kBattleRoyaleAimFrames = 90; ///< 정조준이 다 되고(0.5 초) 흔들림이 한 번 넘게 벌어지는 시간
+
+    /** @brief 새 판에서 1인칭으로 소총을 정조준한 채 @p move 를 밀었을 때 조준선이 가장 많이 흔들린 각(라디안)입니다. 판을 열지 못하면 0 입니다. */
+    float32 measureFirstPersonSway( const float2& move )
+    {
+        BattleRoyaleDirectorTest test;
+        if ( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) == false )
+            return 0.0f;
+        game::ScopedGameScope scopedScope( test._scope );
+        test._manager.beginPlay();
+        BattleRoyaleCommand command;
+        command._bViewPressed = true;
+        const bool bReady     = runToSkirmish( test ) && test._pGameMode->giveItem( hashed_string( "scifi_rifle" ), 1 ) && press( test, command );
+        SW_EXPECT_TRUE( bReady && test._pGameMode->isFirstPerson() );
+        command._bViewPressed = false;
+        command._bAimHeld     = true;
+        command._move         = move;
+        const float32 maxSway = bReady ? holdAim( test, command, kBattleRoyaleAimFrames ) : 0.0f;
+        test._manager.endPlay();
+        return maxSway;
+    }
 } // namespace
 
 /** @brief [BattleRoyaleGameModeTest] 엎드리기 · 시점 전환 · 부착물이 상태로 왕복한다 */
@@ -299,6 +332,44 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, ScopeSlowsTheAim )
     test._manager.endPlay();
 }
 
+/** @brief [BattleRoyaleGameModeTest] 1인칭에서 제자리로 도는 것은 걷기가 아니라 흔들림을 키우지 않는다. 결함: 이동 축의 길이를 걷기로 봐 조준을 돌리기만 해도 흔들림이 두 배가 됐다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, TurningInFirstPersonKeepsTheAimSteady )
+{
+    const float32 standing = measureFirstPersonSway( float2{ 0.0f, 0.0f } );
+    SW_EXPECT_TRUE( standing > 0.0f );
+    SW_EXPECT_NEAR( standing, measureFirstPersonSway( float2{ 1.0f, 0.0f } ), 1.0e-6f );
+    SW_EXPECT_TRUE( measureFirstPersonSway( float2{ 0.0f, 1.0f } ) > standing * 1.5f );
+}
+
+/** @brief [BattleRoyaleGameModeTest] 정조준 버튼을 누른 채라도 자동 플레이가 몰거나 기절하면 정조준이 풀린다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, AimIsReleasedWhenThePlayerLosesControl )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    test::ReflectedFieldRead::edit<int32>( *test._pGameMode, "_squadSize" ) = 2; // 동료가 살아 있어야 죽지 않고 기절한다
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    test._pGameMode->holdBots( 1 );
+    BattleRoyaleCommand command;
+    command._bAimHeld = true;
+    (void)holdAim( test, command, kBattleRoyaleAimFrames );
+    SW_EXPECT_EQUAL( 1.0f, test._pGameMode->getAimBlend() );
+
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *test._pGameMode, "_bAutoPlay", "true" ) );
+    (void)holdAim( test, command, kBattleRoyaleAimFrames );
+    SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getAimBlend() );
+
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *test._pGameMode, "_bAutoPlay", "false" ) );
+    (void)holdAim( test, command, kBattleRoyaleAimFrames );
+    SW_EXPECT_EQUAL( 1.0f, test._pGameMode->getAimBlend() );
+    SW_REQUIRE_TRUE( test._pGameMode->hurtPerson( BattleRoyaleGameModeComponent::kPlayer, 2, 1000.0f ) );
+    (void)holdAim( test, command, kBattleRoyaleAimFrames );
+    SW_EXPECT_TRUE( test._pGameMode->isPlayerDowned() );
+    SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getAimBlend() );
+    test._manager.endPlay();
+}
+
 /** @brief [BattleRoyaleGameModeTest] 유한하지 않은 이동 축은 명령째 거절하고, 길이가 1 을 넘는 이동 축은 잘라 빨리 걷지 못한다 */
 SW_TEST_CASE( BattleRoyaleGameModeTest, UntrustedMoveIsRefusedOrClamped )
 {
@@ -320,6 +391,26 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, UntrustedMoveIsRefusedOrClamped )
     const float32 walked = float3::getDistance( before, test._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value );
     SW_EXPECT_TRUE( walked > 0.0f );
     SW_EXPECT_TRUE( walked < 1.0f ); // 초속 5 m 로 0.13 초
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 먼 사격의 영점은 부착물의 autoZero 가 정하고 자리 이름은 보지 않는다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, AutoZeroAttachmentZeroesTheLongShot )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleGameModeXML, kBattleRoyaleActionCatalogXML ) );
+    SW_REQUIRE_TRUE( test._projectiles.loadFromDetachedText( kBattleRoyaleDropProjectileXML, "BattleRoyaleGameModeTest" ) );
+    SW_REQUIRE_TRUE( test._weapons.loadFromDetachedText( kBattleRoyaleZeroedWeaponXML, "BattleRoyaleGameModeTest" ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( runToSkirmish( test ) );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "pistol" ), 1 ) );
+    const float32 ironSight = test._pGameMode->getLongShotScale();
+    SW_EXPECT_TRUE( ironSight < 1.0f );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_suppressor" ), 1 ) );
+    SW_EXPECT_NEAR( ironSight, test._pGameMode->getLongShotScale(), 1.0e-4f );
+    SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_scope" ), 1 ) );
+    SW_EXPECT_NEAR( 1.0f, test._pGameMode->getLongShotScale(), 1.0e-4f );
     test._manager.endPlay();
 }
 

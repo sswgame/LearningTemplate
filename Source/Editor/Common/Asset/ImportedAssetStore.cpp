@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Asset/ImportedAssetStore.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
@@ -19,12 +20,13 @@
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/PathRemovalKind.h"
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -38,10 +40,13 @@ namespace sw::editor
         /** @brief 공유 저장소의 TU 로컬 상태 · 도우미입니다. */
         struct ImportedAssetStoreInternal
         {
+            /** @brief 저장소가 있는 형식 폴더입니다(`<도메인>/<형식 폴더>/imported`). `makeStorePath` 의 kind 는 이 가운데 하나다. */
+            static constexpr string_view kArrStoreKind[] = { ModelImportUtil::kClipFolder, ModelImportUtil::kMaterialFolder, ModelImportUtil::kSkeletonFolder };
+
             /** @brief 공유 머티리얼 글 @p text 의 텍스처(`"….dds"`) 가운데 모델이 꺼낸 이미지(원본 후보가 `raw/<x>/textures/extracted/…`)의 원본이 하나라도 없으면 false 입니다. */
             static bool hasExtractedImages( const AbsolutePath& contentRoot, string_view text )
             {
-                const AssetIdentityRules&               rules = AssetIdentityProjectRules::get();
+                const AssetIdentityRules&               rules = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
                 StringBuilder<constant::buffer::kMax32> endingBuilder;
                 endingBuilder.appendFormat( "%#\"", TextureImporter::kImportedExtension );
                 const string_view           ending = endingBuilder.view();
@@ -208,7 +213,7 @@ namespace sw::editor
         for ( const string& domain : listDomain )
         {
             const AbsolutePath folder = AssetPaths::joinContentPath( contentRoot, domain );
-            const bool         bStore = ContainerUtil::containsIf( kArrStoreKind, [&folder]( const string_view kind )
+            const bool         bStore = ContainerUtil::containsIf( ImportedAssetStoreInternal::kArrStoreKind, [&folder]( const string_view kind )
             { return FileUtil::isFolder( folder.join( kind ).join( kStoreFolderName ) ); } );
             if ( bStore )
                 listDomainFolder.push_back( folder );
@@ -225,7 +230,7 @@ namespace sw::editor
             vector<AbsolutePath> listResult;
             vector<AbsolutePath> listStored;
             vector<AbsolutePath> listStore;
-            for ( const string_view kind : kArrStoreKind )
+            for ( const string_view kind : ImportedAssetStoreInternal::kArrStoreKind )
             {
                 AbsolutePath store = domainFolder.join( kind ).join( kStoreFolderName );
                 if ( FileUtil::isFolder( store ) )

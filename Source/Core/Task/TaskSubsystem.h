@@ -51,7 +51,7 @@ namespace sw
 
         Split         _split;
         uint32        _serialThreshold; ///< `BelowCount` 의 경계
-        const IClock* _pClock;          ///< `ByCost` 의 시계(빌려 쓴다). nullptr 은 운영 시계(`SystemMonotonicClock::get`)이고, .cpp 에서 고른다. 시계를 받는 다른 객체와 같은 계약이라 테스트는 제 IClock 을 넣는다
+        const IClock* _pClock;          ///< `ByCost` 의 시계(빌려 쓴다). nullptr 은 운영 시계(`SystemMonotonicClock`)이고, .cpp 에서 고른다. 시계를 받는 다른 객체와 같은 계약이라 테스트는 제 IClock 을 넣는다
 
         /** @brief 일의 수가 @p serialThreshold 보다 적으면 나누지 않습니다. */
         static constexpr ParallelSchedule serialBelow( uint32 serialThreshold ) { return ParallelSchedule{ Split::BelowCount, serialThreshold, nullptr }; }

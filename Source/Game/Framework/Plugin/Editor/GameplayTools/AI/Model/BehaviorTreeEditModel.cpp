@@ -561,10 +561,17 @@ namespace sw::editor
         { return addNodeWithoutNotify( parentID, type ); } );
     }
 
-    bool BehaviorTreeEditModel::removeNode( uint32 id )
+    bool BehaviorTreeEditModel::removeNodes( const vector<uint32>& listID )
     {
         return getEditRecorder().edit( "Delete Behavior Node", [&]
-        { return removeNodeWithoutNotify( id ); } );
+        {
+            bool bRemoved = false;
+            for ( const uint32 id : listID )
+            {
+                bRemoved = removeNodeWithoutNotify( id ) || bRemoved;
+            }
+            return bRemoved;
+        } );
     }
 
     bool BehaviorTreeEditModel::moveChild( uint32 id, int32 delta )

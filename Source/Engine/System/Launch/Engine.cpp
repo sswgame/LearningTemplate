@@ -17,7 +17,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
@@ -126,6 +125,7 @@ namespace sw
         , _steppedDeltaTime{}
         , _pQuitRequest{ nullptr }
         , _pMemoryBudget{ nullptr }
+        , _registrationList{ make_unique<engine::EngineRegistrationList>( engine::EngineSubsystemSlotRegistration::getChain(), engine::EngineSubsystemRegistration::getChain() ) }
         , _startup{}
         , _pEngineRenderer{ nullptr }
         , _pRHI{ nullptr }
@@ -165,7 +165,7 @@ namespace sw
         _pCommandLineSubsystem            = &commandLine;
         _coreScope.emplaceSubsystem<LoggerSubsystem>( commandLine );
         CrashHandlerSubsystem& crashHandler = _coreScope.emplaceSubsystem<CrashHandlerSubsystem>( &commandLine );
-        ContentRootSubsystem&  contentRoot  = _coreScope.emplaceSubsystem<ContentRootSubsystem>( crashHandler );
+        ContentRootSubsystem&  contentRoot  = _coreScope.emplaceSubsystem<ContentRootSubsystem>( crashHandler, findSubsystemFrom<const IContentFileSource>( pHostScope ) );
         _pMemoryBudget                      = &_coreScope.emplaceSubsystem<MemoryBudgetSubsystem>( crashHandler );
         // 서브시스템 안의 객체도 서브시스템 칸이다 — 그 타입으로 건다(새 범위라 겹치지 않는다).
         (void)_coreScope.exposeMember( commandLine, commandLine.getCommandLine() );      // 명령줄 — 주인은 명령줄 서브시스템이다(초기화 중 조회는 그 의존을 선언해야 한다)
@@ -213,10 +213,10 @@ namespace sw
         // 에셋 조건의 쿠킹 축(`AssetTags`) — 쿠커와 런타임이 같은 자리에서 같은 값을 넣는다. 그래서 쿠킹본에 남은 쿠킹 축 조건도 런타임이 쿠커와 같은 답을 낸다.
         // 서브시스템 칸 표가 서기 전이라 태그의 주인(코어 범위의 콘텐츠 루트)에게 직접 건넨다.
         AssetTags& assetTags       = contentRoot.getAssetTags();
-        const bool bPlatformTagged = assetTags.setAxisValue( "platform", StringUtil::toLower( build::kPlatformName ) );
-        const bool bTargetTagged   = assetTags.setAxisValue( "target", bDedicatedServer ? "server" : "client" );
+        const bool bPlatformTagged = assetTags.setAxisValue( AssetTags::kPlatformAxis, build::kPlatformID );
+        const bool bTargetTagged   = assetTags.setAxisValue( AssetTags::kTargetAxis, bDedicatedServer ? AssetTags::kServerTarget : AssetTags::kClientTarget );
         if ( bPlatformTagged == false || bTargetTagged == false )
-            return false; // 플랫폼 이름이 축의 값 목록에 없다(`AssetTagsInternal::kArrPlatformValue` 에 한 줄 — 오류는 위에서 남겼다)
+            return false; // 까닭은 `setAxisValue` 가 남겼다
         // 외부 프로파일러(공용 범위의 `ProfilerBackend`)의 스레드 이름 — 공용 범위가 서기 전에 둔다.
         ThreadName::setCurrentThreadName( "GameThread" );
 
@@ -226,7 +226,7 @@ namespace sw
             _sharedScope.setParentScope( &_coreScope );
             // 무엇을 만드는지와 만드는 법은 서브시스템마다 제 .cpp 의 등록 줄이다(중앙 목록이 없다). 만드는 순서는 공장이 받는 타입(`get<T>`)이 정한다. 호스트가 직접 쓰는 것은 범위에서 타입으로 찾는다.
             engine::EngineSubsystemFactoryContext serviceBuild{ hostMask };
-            engine::EngineRegistrationList::getGlobal().createSubsystems( engine::EngineSubsystemPhase::Shared, _sharedScope, serviceBuild );
+            _registrationList->createSubsystems( engine::EngineSubsystemPhase::Shared, _sharedScope, serviceBuild );
             _pEventDispatcher = _sharedScope.find<EventDispatcherSubsystem>();
             _pDebugKeyActions = _sharedScope.find<DebugKeyActionsSubsystem>(); // 셸 디버그 키 맵 — 엔진 종료가 입력 매니저보다 먼저 맵을 놓는다
             // 모듈 서브시스템의 자식 범위를 매다는 자리 — 기동 단계(모듈을 올리고 내리는 단계)보다 오래 살아야 해 공용 범위에 둔다. 프로세스 범위는 범위 사슬의
@@ -249,7 +249,7 @@ namespace sw
             engine::EngineStartupContext          startupContext{ _headlessState, CommandletRegistration::isAnyRequested( commandLine.getCommandLine() ), commandLine.getCommandLine().isArgumentProvided( EngineDevArguments::kScenario ) };
             engine::EngineSubsystemFactoryContext startupBuild{ hostMask };
             startupBuild._pStartupContext = &startupContext;
-            engine::EngineRegistrationList::getGlobal().createSubsystems( engine::EngineSubsystemPhase::Startup, _startup, startupBuild );
+            _registrationList->createSubsystems( engine::EngineSubsystemPhase::Startup, _startup, startupBuild );
             // 호스트가 건 확장(개발 도구 `DevTools` 의 셰이더 · 설정 리로드 · 디버그 HUD)이 같은 범위에 더한다 — 엔진은 무엇인지 모른다.
             if ( _startupExtension.isBound() )
                 _startupExtension( _startup );
@@ -266,7 +266,7 @@ namespace sw
         }
         // 서브시스템 칸 표는 엔진 범위(부모 범위까지)에서 행마다 한 번 찾아 둔다. 필수 행이 비면 서지 않는다 — 넣지 않은 서브시스템이다.
         // 칸은 타입마다 프로세스에 하나다 — 이미 엔진이 묶였으면 서지 않는다(프로세스당 엔진 하나가 계약이다).
-        const engine::EngineSubsystemLinkResult linkResult = engine::linkEngineSubsystems( _startup );
+        const engine::EngineSubsystemLinkResult linkResult = engine::linkEngineSubsystems( *_registrationList, _startup );
         if ( linkResult._kind == engine::EngineSubsystemLinkKind::AlreadyLinked )
         {
             SW_LOG_ERROR_ID( "Engine.SecondEngineInProcess", "Another Engine already bound the engine services in this process - one Engine per process is the contract" );
@@ -379,7 +379,7 @@ namespace sw
         _sharedScope.destroyAll();
         _pEventDispatcher = nullptr;
         _pDebugKeyActions = nullptr;
-        engine::unlinkEngineSubsystems( _startup );
+        engine::unlinkEngineSubsystems( *_registrationList, _startup );
         // 호스트 범위는 엔진 범위가 사라진 뒤(모듈 라이브러리 창구는 위 기동 단계 종료가 마지막으로 썼다), 종료 누수 창을 닫는 코어보다 먼저 비운다.
         hostScope.destroyAll();
         // 남은 렌더 리소스는 누수다(레지스트리 저장소는 마지막 리소스가 사라질 때 스스로 돌아간다 — 남았으면 돌아가지 않은 채로 보고에 보인다).

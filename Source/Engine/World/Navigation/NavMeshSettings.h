@@ -23,6 +23,7 @@
 namespace sw
 {
     struct NavQueryFilter;
+    class EngineDefaultAssetsSubsystem;
     class ValidationContext;
     /** @brief 움직이는 장애물(`NavMeshObstacleComponent`)이 내비메시를 바꾸는 방식입니다. */
     ENUM()
@@ -160,6 +161,6 @@ namespace sw
         /** @brief 에이전트 종류 하나를 베이크하는 값의 해시입니다(쿠킹본이 낡았는지 본다). */
         static uint64 computeAgentTypeHash( const NavAgentTypeDef& agentType );
         /** @brief 기동이 읽어 둔 엔진 기본 표(`EngineDefaultAssets::_navMeshSettings`)입니다. 어느 스레드에서도 부른다. 못 읽으면 기동이 멈춘다(`EngineDefaultSettings`). */
-        static const NavMeshSettings& getDefault();
+        static const NavMeshSettings& getLoaded( const EngineDefaultAssetsSubsystem& startup );
     };
 } // namespace sw

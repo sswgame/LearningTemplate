@@ -29,6 +29,9 @@ LIST_DOMAIN_FOLDER_NAME: tuple[str, ...] = _LAYOUT.reference_domains
 BUILD_RECORD_FILE_NAME = "base.packbuild"
 #: 서드파티 라이선스 고지. 빌드가 `Bin` 에 만들고(cmake/Modules/Build/CookTargets.cmake) 모든 플랫폼의 패키지가 담는다.
 NOTICE_FILE_NAME = "THIRD_PARTY_NOTICES.txt"
+#: 서버 패키지의 팩을 어디서 구웠고 무엇이 들었는지 적은 기록 — 첫 줄 `<커밋> <플랫폼>`, 이어 파일마다 `<팩 폴더 기준 경로> <바이트> <sha256>`.
+#: 다른 기계가 그 팩을 받을 때(`build-package --packs`) 제 체크아웃과 받은 파일에서 다시 만들어 견준다. 런타임은 읽지 않는다.
+COOK_RECORD_FILE_NAME = "cook.record"
 
 
 #: 런타임이 늘 올리는 공용 팩. 게임 팩은 `game/game.pack` 이다(파일 이름은 `PackCooker::makePackFileName`). 팩 이름은 팩 폴더 기준 상대 경로(`/` 구분)다.

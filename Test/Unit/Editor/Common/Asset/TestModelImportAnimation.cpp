@@ -1,6 +1,8 @@
 // ModelImportAnimation — 채널 키 시각 검사(유한 · 순증가 · 상한), 표본 구간 상한, 모프 가중치 곡선 읽기, 클립 곁 데이터(`.clips.json`)의 형식 오류.
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 형식 왕복 도우미(`FormatRoundTripTestUtil`)가 엔진 서비스(`TypeRegistry`)를 직접 쓴다
+
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 

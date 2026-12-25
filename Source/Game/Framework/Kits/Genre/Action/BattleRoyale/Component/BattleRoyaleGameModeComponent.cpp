@@ -29,7 +29,6 @@ namespace sw
         struct BattleRoyaleGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "BRGM" };
-            static constexpr const utf8*     kSeasonXPStat = "br_season_xp"; ///< 시즌 경험치 통계. 이 경험치에서 나온 보상의 받기 이름이기도 하다
 
             // 한 씨앗에서 갈래마다 다른 수열을 뽑는 소금이다.
             static constexpr uint32 kFlightSalt = 1;
@@ -410,7 +409,7 @@ namespace sw
         if ( length < BattleRoyaleGameModeComponentInternal::kMinDirection )
             return;
         const float32 mapSize  = _pCatalog->getMapSize();
-        const float2  step     = direction * ( speed * deltaTime ); // 길이 1 이하다 — 사람은 입력 경계(`GameModeInput`)가 양자화하고 컴퓨터는 `makeDirection` 이 정규화한다
+        const float2  step     = direction * ( speed * deltaTime ); // 길이 1 이하다 — 사람은 `submitPlayerInput` 이 자르고 컴퓨터는 `makeDirection` 이 정규화한다
         const float2  position = _terrain.walk( requireMatch().findPlayer( person )->_position, step );
         requireMatch().setPlayerPosition( person, float2{ MathUtil::clamp( position._x, 0.0f, mapSize ), MathUtil::clamp( position._y, 0.0f, mapSize ) } );
         reportStepNoise( person );
@@ -504,8 +503,7 @@ namespace sw
         const bool   bWeaponBusy = weapon.isCoolingDown() || weapon.isReloading();
         if ( bWeaponBusy || entry._blind > 0.0f )
             return;
-        const optional<int32> vehicle = findVehicleOf( person );
-        if ( vehicle.has_value() && _listVehicle[static_cast<size_t>( *vehicle )]._driver == person )
+        if ( isDriver( person ) )
             return; // 운전석에서는 쏘지 못한다
         const optional<int32> target = findVisibleEnemy( person, weapon.getShot()._range );
         if ( target.has_value() == false )
@@ -647,7 +645,7 @@ namespace sw
         const optional<int32> vehicle = findVehicleOf( kPlayer );
         if ( vehicle.has_value() == false )
             movePerson( kPlayer, direction, computeMoveSpeed( kPlayer, _playerSpeed ), deltaTime );
-        else if ( _listVehicle[static_cast<size_t>( *vehicle )]._driver == kPlayer )
+        else if ( isDriver( kPlayer ) )
             driveVehicle( *vehicle, direction, deltaTime );
         if ( _command._bFireHeld )
             fire( kPlayer, _bFireQueued == SW_TRUE, _playerHitChance );
@@ -719,9 +717,9 @@ namespace sw
         {
             const bool bAlive      = requireMatch().findPlayer( person )->isAlive();
             const bool bControlled = person == kPlayer && bAutoPlay == false && bAlive;
-            if ( bControlled == false ) // 입력이 닿지 않는 사람(컴퓨터 · 기절 · 자동 플레이)은 정조준을 푼다
+            if ( person == kPlayer && bControlled == false ) // 입력이 닿지 않는 동안(기절 · 자동 플레이)은 정조준을 푼다
             {
-                Person& entry = _listPerson[static_cast<size_t>( person )];
+                Person& entry = _listPerson[kPlayer];
                 entry._handling.update( GameSeconds{ deltaTime }, entry._weapon.getDef(), WeaponHandlingInput{} );
             }
             if ( bAlive == false )
@@ -927,17 +925,19 @@ namespace sw
         const BattleRoyaleStanceDef& stance = _pCatalog->getStanceSettings();
         if ( _command._bPronePressed && findVehicleOf( kPlayer ).has_value() == false )
             entry._bProne = entry._bProne == SW_TRUE ? SW_FALSE : SW_TRUE;
+        const float32       moveLength = _command._move.getLength();
+        const float32       walkLength = _bFirstPerson == SW_TRUE ? MathUtil::abs( _command._move._y ) : moveLength; // 1인칭의 좌우 축은 제자리에서 돈다
         WeaponHandlingInput handlingInput;
-        handlingInput._bAim        = _command._bAimHeld && getDrivingWatch() == 0; // 운전석에서는 쏘지 못하므로 겨누지도 못한다
+        handlingInput._bAim        = _command._bAimHeld && isDriver( kPlayer ) == false; // 운전석에서는 쏘지 못하므로 겨누지도 못한다
         handlingInput._bHoldBreath = _command._bHoldBreathHeld;
-        handlingInput._bMoving     = _command._move.getLength() >= Internal::kMinDirection;
+        handlingInput._bMoving     = findVehicleOf( kPlayer ).has_value() == false && walkLength >= Internal::kMinDirection;
         handlingInput._bRested     = entry._bProne == SW_TRUE; // 엎드리면 땅에 받친다
         handlingInput._bLeanLeft   = _command._bLeanLeftHeld;
         handlingInput._bLeanRight  = _command._bLeanRightHeld;
         entry._handling.update( GameSeconds{ deltaTime }, entry._weapon.getDef(), handlingInput );
         if ( _bFirstPerson == SW_FALSE )
         {
-            if ( handlingInput._bMoving )
+            if ( moveLength >= Internal::kMinDirection ) // 차 안에서도 요는 돈다
                 entry._yaw = BattleRoyaleField::computeYaw( _command._move );
             return _command._move;
         }
@@ -968,15 +968,15 @@ namespace sw
         {
             // 조준경은 거리에 맞춰 영점을 잡는다(총에 영점 눈금이 있을 때).
             const WeaponAttachmentDef* const pAttachment = _pWeaponCatalog->findAttachment( attachmentID );
-            const bool                       bSightSlot  = pAttachment != nullptr && pAttachment->_slot == hashed_string( "Optic" );
-            if ( bSightSlot && zeroStep > 0.0f )
+            const bool                       bAutoZero   = pAttachment != nullptr && pAttachment->_bAutoZero == SW_TRUE;
+            if ( bAutoZero && zeroStep > 0.0f )
                 zero = MathUtil::min( weapon.getDef()._zeroMax, MathUtil::floor( distance / zeroStep + 0.5f ) * zeroStep );
         }
         const float32 spread   = weapon.getCurrentSpread().radians() * shooterEntry._handling.getSpreadScale( weapon.getDef() );
         const Radians aimError = Radians::fromRadians( float2{ spread, computeAimSway( shooter ).getLength() }.getLength() );
         float32       scale    = BattleRoyaleField::computeBallisticScale( distance, weapon.getShot()._speed, weapon.getShot()._gravityScale, zero, aimError, bProne );
-        if ( bProne )
-            scale *= _pCatalog->getStanceSettings()._proneHitScale;
+        if ( bProne ) // 작은 몸은 위의 허용 폭이 이미 셈했다. 곱하면 두 번 깎이므로 정확한 조준에도 남는 상한으로 쓴다
+            scale = MathUtil::min( scale, _pCatalog->getStanceSettings()._proneHitScale );
         if ( findVehicleOf( shooter ).has_value() )
             scale *= _pCatalog->getVehicleSettings()._seatHitScale;
         return scale;
@@ -1312,10 +1312,10 @@ namespace sw
         return entry._handling.computeSway( entry._weapon.getDef() );
     }
 
-    int32 BattleRoyaleGameModeComponent::getDrivingWatch() const
+    bool BattleRoyaleGameModeComponent::isDriver( int32 person ) const
     {
-        const optional<int32> vehicle = findVehicleOf( kPlayer );
-        return vehicle.has_value() && _listVehicle[static_cast<size_t>( *vehicle )]._driver == kPlayer ? 1 : 0;
+        const optional<int32> vehicle = findVehicleOf( person );
+        return vehicle.has_value() && _listVehicle[static_cast<size_t>( *vehicle )]._driver == person;
     }
 
     int32 BattleRoyaleGameModeComponent::countCrateItems() const
@@ -1409,39 +1409,42 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::recordSeason( bool bWon )
     {
-        const int32                  kills  = requireMatch().findPlayer( kPlayer )->_kills;
-        const BattleRoyaleSeasonDef& season = _pCatalog->getSeasonSettings();
-        _seasonXP                           = static_cast<int32>( season.computeMatchXP( kills, bWon ) );
-        PlayerStatsSubsystem* const pStats  = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->isActive() == false )
-            return; // 통계를 두지 않는 호스트(전용 서버 · 테스트)
+        const int32                  kills     = requireMatch().findPlayer( kPlayer )->_kills;
+        const BattleRoyaleSeasonDef& season    = _pCatalog->getSeasonSettings();
+        _seasonXP                              = static_cast<int32>( season.computeMatchXP( kills, bWon ) );
+        PlayerStatsSubsystem* const pStats     = game::findSubsystem<PlayerStatsSubsystem>();
+        const bool                  bStatsOpen = pStats != nullptr && pStats->isActive();
+        if ( season.isDeclared() == false || bStatsOpen == false )
+            return; // 시즌이 없는 카탈로그이거나 통계를 두지 않는 호스트(전용 서버 · 테스트)
         PlayerStats& stats = pStats->requireStats();
-        (void)stats.increment( hashed_string( "br_matches" ), 1 );
-        (void)stats.increment( hashed_string( "br_wins" ), bWon ? 1 : 0 );
-        (void)stats.increment( hashed_string( "br_kills" ), kills );
-        (void)stats.increment( hashed_string( BattleRoyaleGameModeComponentInternal::kSeasonXPStat ), _seasonXP );
+        (void)stats.increment( season._matchesStat, 1 );
+        (void)stats.increment( season._winsStat, bWon ? 1 : 0 );
+        (void)stats.increment( season._killsStat, kills );
+        (void)stats.increment( season._xpStat, _seasonXP );
         syncSeasonTier();
         SW_LOG_INFO_ID( "BattleRoyale.Season", "[BattleRoyale] 시즌 경험치 +%#, 단계 %#", _seasonXP, _seasonTier );
     }
 
     void BattleRoyaleGameModeComponent::syncSeasonTier()
     {
-        _seasonTier                        = 0;
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->isActive() == false )
-            return; // 통계를 두지 않는 호스트(전용 서버 · 테스트)
+        _seasonTier                             = 0;
+        const BattleRoyaleSeasonDef& season     = _pCatalog->getSeasonSettings();
+        PlayerStatsSubsystem* const  pStats     = game::findSubsystem<PlayerStatsSubsystem>();
+        const bool                   bStatsOpen = pStats != nullptr && pStats->isActive();
+        if ( season.isDeclared() == false || bStatsOpen == false )
+            return; // 시즌이 없는 카탈로그이거나 통계를 두지 않는 호스트(전용 서버 · 테스트)
         PlayerStats& stats = pStats->requireStats();
-        _seasonTier        = _pCatalog->getSeasonSettings().computeTier( stats.getCount( hashed_string( BattleRoyaleGameModeComponentInternal::kSeasonXPStat ) ) );
+        _seasonTier        = season.computeTier( stats.getCount( season._xpStat ) );
         if ( _seasonTier > 0 )
-            (void)stats.submit( hashed_string( "br_season_tier" ), static_cast<float64>( _seasonTier ) ); // 오르지 않았으면 그대로다
+            (void)stats.submit( season._tierStat, static_cast<float64>( _seasonTier ) ); // 오르지 않았으면 그대로다
     }
 
     void BattleRoyaleGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        const hashed_string claimKey( BattleRoyaleGameModeComponentInternal::kSeasonXPStat ); // 보상은 이 경험치에서 나온다
-        for ( const BattleRoyaleSeasonRewardDef& reward : _pCatalog->getSeasonSettings()._listReward )
+        const BattleRoyaleSeasonDef& season = _pCatalog->getSeasonSettings();
+        for ( const BattleRoyaleSeasonRewardDef& reward : season._listReward )
         {
-            MinigameResultValue::addCumulative( outListValue, claimKey, reward._value, reward.computeTotalAmount( _seasonTier ) );
+            MinigameResultValue::addCumulative( outListValue, season._xpStat, reward._value, reward.computeTotalAmount( _seasonTier ) );
         }
     }
 

@@ -3,7 +3,7 @@
   허브 농장의 거점 경영 — 기여도 거점망 · 일꾼 · 무역품 · 생산 작업 · 지식 대화. 거점의 town 이 자기 id 면 마을이다(늘 이어져 있고 창고를 둔다).
   x · y · perKm 의 단위는 km, jobHours · 운송 · 회복의 단위는 게임 시간이다.
 -->
-<EstateCatalog contribution="4" transportSpeed="5" trader="pierre" affinityBonus="0.01" tradeXP="10" tradeBonus="0.05">
+<EstateCatalog currency="Gold" contribution="4" transportSpeed="5" trader="pierre" affinityBonus="0.01" tradeXP="10" tradeBonus="0.05">
 	<Node id="village" town="village" x="0" y="0"/>
 	<Node id="harbor" town="harbor" x="10" y="0"/>
 	<Node id="herb_field" town="village" cost="1" x="0" y="2" product="wild_herb" amount="2" jobHours="4" knowledge="herbs"/>

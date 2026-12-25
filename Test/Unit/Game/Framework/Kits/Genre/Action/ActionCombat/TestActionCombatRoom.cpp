@@ -3,6 +3,8 @@
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -999,6 +1001,34 @@ SW_TEST_CASE( MonsterCatalogTest, ReadingNothingFails )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="one" name="o"/></MonsterCatalog>)", "one" ) );
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog/>)", "empty" ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "one" ) ) != nullptr );
+}
+
+/** @brief [MonsterCatalogTest] 허수아비에 주는 어빌리티 세트는 표의 `<Combatant>` 가 정한다. 적지 않은 표는 nullptr 이라 게임 기능이 켜지지 않고, 세트를 비우면 파일째 거절한다 */
+SW_TEST_CASE( MonsterCatalogTest, CombatantAbilitySetComesFromTheTable )
+{
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+
+    sw::MonsterCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Combatant abilitySet="Dummy"/><Monster id="one" name="o"/></MonsterCatalog>)", "combatant" ) );
+    SW_REQUIRE_NOT_NULL( catalog.findCombatant() );
+    SW_EXPECT_TRUE( catalog.findCombatant()->_abilitySet.key() == sw::hashed_string( "Dummy" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Combatant/><Monster id="one" name="o"/></MonsterCatalog>)", "unset" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="one" name="o"/></MonsterCatalog>)", "plain" ) );
+    SW_EXPECT_NULL( catalog.findCombatant() );
+}
+
+/** @brief [MonsterCatalogTest] 게임 기능 ActionCombat 를 켜는 두 미니게임의 표는 `<Combatant>` 를 적었고, 그 세트는 공용 어빌리티 카탈로그에 있다 */
+SW_TEST_CASE( MonsterCatalogTest, ShippedTablesNameAnExistingCombatantSet )
+{
+    const sw::shared_ptr<const sw::AbilityCatalog> pAbilities = sw::SharedAssetCache<sw::AbilityCatalog>::acquire( "common/data/common.abilities.xml" ).snapshot();
+    SW_REQUIRE_TRUE( pAbilities != nullptr );
+    for ( const utf8* const pPath : { "game/data/kit_demos/kit_demos.monsters.xml", "game/data/velmora/velmora.monsters.xml" } )
+    {
+        const sw::shared_ptr<const sw::MonsterCatalog> pMonsters = sw::SharedAssetCache<sw::MonsterCatalog>::acquire( pPath ).snapshot();
+        SW_REQUIRE_TRUE( pMonsters != nullptr );
+        SW_REQUIRE_NOT_NULL( pMonsters->findCombatant() );
+        SW_EXPECT_TRUE( pAbilities->findAbilitySet( pMonsters->findCombatant()->_abilitySet.key() ) != nullptr );
+    }
 }
 
 /** @brief [MonsterCatalogTest] 결함: 순찰 · 감지 · 공격 거리를 읽고 액션 룸이 버렸다. 칸을 지웠으므로 적으면 파일째 거절한다 - 적은 값이 말없이 버려지지 않는다 */

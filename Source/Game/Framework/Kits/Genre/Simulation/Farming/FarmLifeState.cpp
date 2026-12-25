@@ -237,12 +237,12 @@ namespace sw
                 return FarmTendResult::Collected;
             }
         }
-        if ( reputation.perform( animal._id, hashed_string( "pet" ), day ) == BondResult::Ok )
+        if ( reputation.performRequired( animal._id, BondRules::kPetActivity, day ) == BondResult::Ok )
             return FarmTendResult::Petted;
         if ( state._bFedToday || bag.consumeItem( animal._feed.key(), 1 ) == false )
             return FarmTendResult::Nothing;
         state._bFedToday = true;
-        (void)reputation.perform( animal._id, hashed_string( "feed" ), day ); // 상한에 닿아 점수가 없어도 먹은 것이다
+        (void)reputation.performRequired( animal._id, BondRules::kFeedActivity, day ); // 상한에 닿아 점수가 없어도 먹은 것이다
         return FarmTendResult::Fed;
     }
 
@@ -340,7 +340,7 @@ namespace sw
                 result      = FarmGiftResult::Married;
             }
         }
-        else if ( reputation.perform( npc, hashed_string( "gift" ), day, item ) == BondResult::Ok )
+        else if ( reputation.performRequired( npc, BondRules::kGiftActivity, day, item ) == BondResult::Ok )
         {
             result = FarmGiftResult::Gifted;
         }

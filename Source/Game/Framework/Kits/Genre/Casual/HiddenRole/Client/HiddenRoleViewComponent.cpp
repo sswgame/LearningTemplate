@@ -238,11 +238,12 @@ namespace sw
             const bool              bPicked = bSlot && bSelf == false;
             if ( bSeen && bShown )
             {
-                SRGBColor color = bSelf ? _localColor : _otherColor;
+                const float2 position = director.computeShownPosition( index );
+                SRGBColor    color    = bSelf ? _localColor : _otherColor;
                 if ( bPicked )
                     color = _pickedColor;
                 (void)_playerViews.show( manager, _playerPrefab, AbsolutePosition{
-                                                                     float3{ player._position._x, 0.0f, player._position._y }
+                                                                     float3{ position._x, 0.0f, position._y }
                 },
                                          float3{ 1.0f, 1.0f, 1.0f }, 0.0f, color );
             }

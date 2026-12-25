@@ -117,7 +117,7 @@ namespace sw
         LocalStoreSubsystem& store = _gameScope.addSubsystem( std::move( localStore ) );
         // 연령 등급 · 기기 연령 기록 — 저장소 위에 선다. 기기 주인의 설정이라 전용 서버에는 없다(있으면 서버 기기의 "나이 모름"이 모든 접속자를 막는다).
         if ( pClientHook != nullptr )
-            _gameScope.emplaceSubsystem<ContentRatingSubsystem>( store );
+            _gameScope.emplaceSubsystem<ContentRatingSubsystem>( store, _gamePack._data );
         // 게임 상태 세이브 슬롯(저장 · 불러오기 · 깨진 복원의 세이브 막기)은 저장소 · 씬 흐름 위에 선다.
         _gameScope.emplaceSubsystem<SaveGameSubsystem>( *_pStateHost, _gameScope, _gamePack._data, _saveBlockList );
         // 온라인 세션은 키트 클라이언트를 묶을 뿐 연결은 게임이 연다 - 온라인을 쓰지 않는 게임에는 비용이 없다.

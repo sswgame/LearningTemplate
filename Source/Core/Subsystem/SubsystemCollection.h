@@ -118,11 +118,23 @@ namespace sw
         return nullptr;
     }
 
-    /** @brief 범위 @p scope 부터 찾은, 반드시 있어야 하는 @p T 입니다. 없으면 그 실행의 잘못이라 모든 구성에서 멈춥니다. */
+    /**
+     * @brief 지금 범위 @p pCurrent(와 그 상위)에서 먼저 찾고, 없으면 호스트 창구 @p pHost(와 그 상위)에서 @p T 를 찾습니다. 없으면 nullptr 이고 받는 쪽이 확인합니다.
+     * @details `game::` · `editor::` 의 `findSubsystem<T>()` · `getSubsystem<T>()` 가 쓴다. 상태(지금 범위 · 호스트 창구)는 그 창구를 가진 모듈의 .cpp 가 든다 — 헤더의 정적 칸은
+     *          모듈 이미지마다 따로 생긴다. 핫 패스는 엔진 칸(`SubsystemSlot`)을 쓴다.
+     */
     template <typename T>
-    T& getSubsystemFrom( const ISubsystemLocator& scope )
+    T* findSubsystemFrom( const ISubsystemLocator* pCurrent, const ISubsystemLocator* pHost )
     {
-        return ::sw::internal::requireNonNull( findSubsystemFrom<T>( &scope ), SW_FUNCTION_SIGNATURE );
+        T* const pFound = findSubsystemFrom<T>( pCurrent );
+        return pFound != nullptr ? pFound : findSubsystemFrom<T>( pHost );
+    }
+
+    /** @brief 범위 @p pScope 부터 찾은, 반드시 있어야 하는 @p T 입니다. 없거나 범위가 nullptr(묶기 전 · 푼 뒤)이면 그 실행의 잘못이라 모든 구성에서 형식 이름을 대고 멈춥니다. */
+    template <typename T>
+    T& getSubsystemFrom( const ISubsystemLocator* pScope )
+    {
+        return ::sw::internal::requireNonNull( findSubsystemFrom<T>( pScope ), SW_FUNCTION_SIGNATURE );
     }
 
     /**
@@ -518,52 +530,30 @@ namespace sw
     };
 
     /**
-     * @brief 수명 하나(엔진 · 게임 · 에디터)의 서브시스템 찾기입니다. 지금 컬렉션(과 그 상위)에서 먼저 찾고, 없으면 호스트 창구(와 그 상위)를 봅니다.
-     * @details `engine::` · `game::` · `editor::` 의 `findSubsystem<T>()` · `getSubsystem<T>()` 가 이 한 벌을 쓴다. 파생 @p TLookup 이 정적 함수
-     *          `findCurrent()`(지금 컬렉션, 없으면 nullptr)와 `findHost()`(그 뒤에 볼 창구, 없으면 nullptr)를 둔다. 지금 컬렉션을 갈아 끼우는
-     *          `ScopedSubsystemCollection` 을 쓰려면 `setCurrent( SubsystemCollection* )` 도 둔다. 상태(지금 컬렉션 · 호스트 창구)는 그 창구를 가진 모듈의 .cpp 가 든다.
-     *          헤더의 정적 칸은 모듈 이미지마다 따로 생기기 때문이다. 찾기 비용은 `findSubsystemFrom` 두 번이고, 핫 패스는 엔진 칸(`SubsystemSlot`)을 쓴다.
-     */
-    template <class TLookup>
-    struct SubsystemLookup
-    {
-        /** @brief @p T 를 찾습니다. 없으면 nullptr 이고 받는 쪽이 확인한다(멈추지 않는다 — Debug 에서만 멈추는 계약이 되지 않게). */
-        template <class T>
-        static T* find()
-        {
-            T* const pFound = findSubsystemFrom<T>( TLookup::findCurrent() );
-            return pFound != nullptr ? pFound : findSubsystemFrom<T>( TLookup::findHost() );
-        }
-
-        /** @brief 반드시 있어야 하는 @p T 입니다(`find` 와 같은 순서). 없으면 부른 쪽의 잘못이라 모든 구성에서 오류를 남기고 멈춥니다. */
-        template <class T>
-        static T& get()
-        {
-            return ::sw::internal::requireNonNull( find<T>(), SW_FUNCTION_SIGNATURE );
-        }
-    };
-
-    /**
      * @class ScopedSubsystemCollection
-     * @brief 이 객체가 사는 동안 @p collection 을 @p TLookup 의 지금 컬렉션으로 겁니다. 앞 컬렉션을 상위로 이어, 거기 없는 것은 앞 컬렉션에서 찾습니다.
-     * @details 게임 인스턴스 · 에디터 범위 없이 도는 테스트가 서브시스템을 잠시 걸 때 쓴다(`game::ScopedGameScope` · `editor::ScopedEditorScope`). 소멸이 앞 컬렉션을 되돌린다. 중첩해도 된다.
+     * @brief 이 객체가 사는 동안 @p collection 을 지금 컬렉션으로 겁니다. 앞 컬렉션 @p pPrevious 를 상위로 이어, 거기 없는 것은 앞 컬렉션에서 찾습니다.
+     * @details 게임 인스턴스 · 에디터 범위 없이 도는 테스트가 서브시스템을 잠시 걸 때 쓴다(`game::ScopedGameScope` · `editor::ScopedEditorScope` 가 자기 수명의 걸기 함수를 넘긴다).
+     *          소멸이 앞 컬렉션을 되돌린다. 중첩해도 된다.
      */
-    template <class TLookup>
     class ScopedSubsystemCollection
     {
     public:
-        explicit ScopedSubsystemCollection( SubsystemCollection& collection )
-            : _pPrevious{ TLookup::findCurrent() }
+        using SetCurrentFunction = void ( * )( SubsystemCollection* pCollection );
+
+        ScopedSubsystemCollection( SubsystemCollection& collection, SubsystemCollection* pPrevious, SetCurrentFunction pSetCurrent )
+            : _pPrevious{ pPrevious }
+            , _pSetCurrent{ pSetCurrent }
         {
             collection.setParentScope( _pPrevious );
-            TLookup::setCurrent( &collection );
+            _pSetCurrent( &collection );
         }
-        ~ScopedSubsystemCollection() { TLookup::setCurrent( _pPrevious ); }
+        ~ScopedSubsystemCollection() { _pSetCurrent( _pPrevious ); }
 
         ScopedSubsystemCollection( const ScopedSubsystemCollection& )            = delete;
         ScopedSubsystemCollection& operator=( const ScopedSubsystemCollection& ) = delete;
 
     private:
-        SubsystemCollection* _pPrevious; ///< 걸기 전의 지금 컬렉션
+        SubsystemCollection* _pPrevious;   ///< 걸기 전의 지금 컬렉션
+        SetCurrentFunction   _pSetCurrent; ///< 그 수명의 지금 컬렉션을 거는 함수
     };
 } // namespace sw

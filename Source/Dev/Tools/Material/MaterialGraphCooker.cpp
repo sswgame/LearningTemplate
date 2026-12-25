@@ -22,6 +22,7 @@
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -52,7 +53,7 @@ namespace sw
                 }
                 bool              bWritten   = false;
                 const string_view identityID = StringUtil::endsWith( assetID, kShaderSuffix ) ? string_view{} : assetID;
-                if ( AssetIdentityProjectRules::get().writeAssetText( *diskPath, identityID, text, &bWritten ) == false )
+                if ( engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().writeAssetText( *diskPath, identityID, text, &bWritten ) == false )
                     return false; // 까닭은 쓰기가 남겼다
                 if ( bWritten && pOutWrittenCount != nullptr )
                     ++*pOutWrittenCount;

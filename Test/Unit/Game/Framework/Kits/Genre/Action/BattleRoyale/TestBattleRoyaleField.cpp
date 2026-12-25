@@ -5,9 +5,13 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleField.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleVehicle.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -138,7 +142,7 @@ SW_TEST_CASE( BattleRoyaleFieldTest, SeasonRewardTotalsTheTiersReached )
     BattleRoyaleCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog mapSize="50">
   <Zone><Phase wait="1" shrink="1" ratio="0.5" damage="1"/></Zone>
-  <Season xpPerTier="100" maxTier="5">
+  <Season matchesStat="matches" winsStat="wins" killsStat="kills" xpStat="xp" tierStat="tier" xpPerTier="100" maxTier="5">
     <Reward firstTier="1" lastTier="5" value="money" amount="10"/>
     <Reward firstTier="3" lastTier="3" value="honor" amount="2"/>
   </Season>
@@ -156,6 +160,35 @@ SW_TEST_CASE( BattleRoyaleFieldTest, SeasonRewardTotalsTheTiersReached )
     SW_EXPECT_EQUAL( int64{ 2 }, singleTier.computeTotalAmount( 3 ) );
     SW_EXPECT_EQUAL( int64{ 2 }, singleTier.computeTotalAmount( 5 ) );
     SW_EXPECT_EQUAL( int64{ 50 }, everyTier.computeTotalAmount( 9 ) ); // 줄의 범위 밖은 세지 않는다
+}
+
+/** @brief [BattleRoyaleFieldTest] 시즌 통계 이름은 카탈로그가 정한다 — 하나라도 빠진 `<Season>` 은 파일째 거절하고, 시즌이 없는 카탈로그는 적지 않은 것이다 */
+SW_TEST_CASE( BattleRoyaleFieldTest, SeasonStatNamesAreRequired )
+{
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    BattleRoyaleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog mapSize="50"><Zone><Phase wait="1" shrink="1" ratio="0.5" damage="1"/></Zone></BattleRoyaleCatalog>)", "plain" ) );
+    SW_EXPECT_FALSE( catalog.getSeasonSettings().isDeclared() );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog mapSize="50">
+  <Zone><Phase wait="1" shrink="1" ratio="0.5" damage="1"/></Zone>
+  <Season matchesStat="matches" winsStat="wins" killsStat="kills" xpStat="xp"/>
+</BattleRoyaleCatalog>)",
+                                                   "missing" ) );
+}
+
+/** @brief [BattleRoyaleFieldTest] 출하 섬의 시즌 통계 다섯은 허브 통계 표의 행이다 — 표에서 이름을 바꾸면 여기서 진다 */
+SW_TEST_CASE( BattleRoyaleFieldTest, ShippedSeasonStatsAreRowsOfTheHubStatTable )
+{
+    const shared_ptr<const BattleRoyaleCatalog> pCatalog = SharedAssetCache<BattleRoyaleCatalog>::acquire( "game/data/battle_royale/island.battleroyale.xml" ).snapshot();
+    const shared_ptr<const StatCatalog>         pStats   = SharedAssetCache<StatCatalog>::acquire( "game/data/hub/hub.stats.xml" ).snapshot();
+    SW_REQUIRE_TRUE( pCatalog != nullptr );
+    SW_REQUIRE_TRUE( pStats != nullptr );
+    const BattleRoyaleSeasonDef& season = pCatalog->getSeasonSettings();
+    SW_REQUIRE_TRUE( season.isDeclared() );
+    for ( const hashed_string* const pStat : { &season._matchesStat, &season._winsStat, &season._killsStat, &season._xpStat, &season._tierStat } )
+    {
+        SW_EXPECT_TRUE( pStats->findStat( *pStat ) != nullptr );
+    }
 }
 
 SW_TEST_FILE_END()

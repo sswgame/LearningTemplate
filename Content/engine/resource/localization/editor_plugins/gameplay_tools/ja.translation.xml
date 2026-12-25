@@ -66,6 +66,24 @@
 		<entry key="EdAbilityDebug.SectionEffects" text="有効なエフェクト" sourceHash="6991d93fa865e70d" />
 		<entry key="EdAbilityDebug.SectionLog" text="最近のエフェクト" sourceHash="562c325175e2853c" />
 		<entry key="EdAbilityDebug.SectionTags" text="所有タグ" sourceHash="35d4aac5d07d7ce3" />
+		<entry key="EdAreaGraph.AddArea" text="部屋を追加" sourceHash="d06e95e0d589becd" />
+		<entry key="EdAreaGraph.LinkTo" text="つなぐ..." sourceHash="b6b5d5af564a1c24" />
+		<entry key="EdAreaGraph.LinkToHint"
+		       text="マップかリストでつなぐ部屋をクリックしてください。この部屋をクリックするとやめます。"
+		       sourceHash="6ca3a6722157de32" />
+		<entry key="EdAreaGraph.Links" text="つながり" sourceHash="7859e0b546108aae" />
+		<entry key="EdAreaGraph.NoFileHint"
+		       text="Open... でエリアグラフ(*.areas.xml)を開くと部屋とドアを配置できます。"
+		       sourceHash="c1e207b8f25f3e71" />
+		<entry key="EdAreaGraph.NoLinkHint"
+		       text="この部屋につながりはありません。"
+		       sourceHash="9ff6710635c1a65a" />
+		<entry key="EdAreaGraph.NotTouchingHint"
+		       text="二つの部屋が辺を共有していないため、このつながりは歩いて通れません。"
+		       sourceHash="f73482e7a527f9f8" />
+		<entry key="EdAreaGraph.PickAreaHint"
+		       text="マップの部屋をクリックすると編集できます。"
+		       sourceHash="c9c15bb1333ffb8f" />
 		<entry key="EdButton.ZoneRevert" text="元に戻す" sourceHash="d89a2e529b31ef43" />
 		<entry key="EdLabel.ZoneCondition" text="条件" sourceHash="c683c10250a1b719" />
 		<entry key="EdMoveCatalog.Active" text="持続" sourceHash="a45a194b58837e4f" />
@@ -197,6 +215,21 @@
 		<entry key="EdPluginWidget.Problems" text="問題" sourceHash="0e6bbd9fe1101fbd" />
 		<entry key="EdPluginWidget.To" text="宛先" sourceHash="09353907b5c79284" />
 		<entry key="EdPluginWidget.Wires" text="ワイヤー" sourceHash="b1344bf526482d11" />
+		<entry key="EdQuestFlow.AddChoice" text="選択肢を追加..." sourceHash="c03227fbbe006eb3" />
+		<entry key="EdQuestFlow.AddStage" text="ステージを追加" sourceHash="92421d849c42c1da" />
+		<entry key="EdQuestFlow.Choices" text="選択肢" sourceHash="97dc2365368a965f" />
+		<entry key="EdQuestFlow.NewChoice" text="新しい選択肢" sourceHash="8c29479d6d082950" />
+		<entry key="EdQuestFlow.NoFileHint"
+		       text="Open... でクエストファイル(*.quests.xml)を開くとステージを編集できます。"
+		       sourceHash="24c64e9684181abf" />
+		<entry key="EdQuestFlow.PickNextHint"
+		       text="リストかグラフで次のステージをクリックしてください。リストでこのステージをクリックするとやめます。"
+		       sourceHash="f0dfc171e0a05a0b" />
+		<entry key="EdQuestFlow.PickStageHint"
+		       text="リストかグラフのステージをクリックすると編集できます。"
+		       sourceHash="3c04da1db5225302" />
+		<entry key="EdQuestFlow.SetNext" text="次のステージ..." sourceHash="c101c9d1dccbdde4" />
+		<entry key="EdQuestFlow.Unreachable" text="到達不可" sourceHash="1bcc5e8c08fdb451" />
 		<entry key="EdSchedule.ColumnActivity" text="行動" sourceHash="6c76b294d740446c" />
 		<entry key="EdSchedule.ColumnPlace" text="場所" sourceHash="13b3f5afa0862d1c" />
 		<entry key="EdSchedule.ColumnSource" text="出典" sourceHash="5f43af3669b1e098" />
@@ -233,6 +266,21 @@
 		<entry key="EdScheduleCatalog.Places" text="場所" sourceHash="00f7e86dc3ff339d" />
 		<entry key="EdScheduleCatalog.RemoveBlock" text="ブロックを削除" sourceHash="98d21e29b4ea5238" />
 		<entry key="EdSection.ZoneBehaviors" text="ゾーンモジュール" sourceHash="643c9a42b27e108a" />
+		<entry key="EdSkillTree.AddRequirement" text="前提を追加..." sourceHash="e0525355e0d4de68" />
+		<entry key="EdSkillTree.AddRequirementHint"
+		       text="リストかグラフで前提スキルをクリックしてください。リストでこのスキルをクリックするとやめます。"
+		       sourceHash="7feb628957f4de31" />
+		<entry key="EdSkillTree.AddSkill" text="スキルを追加" sourceHash="df50aeeff4f85851" />
+		<entry key="EdSkillTree.NoFileHint"
+		       text="Open... でスキルツリーファイル(*.skilltrees.xml)を開くとスキルと前提を編集できます。"
+		       sourceHash="0055984cd579c448" />
+		<entry key="EdSkillTree.NoRequirementHint"
+		       text="このスキルに前提はありません。"
+		       sourceHash="0e90aecccb8e71c7" />
+		<entry key="EdSkillTree.PickSkillHint"
+		       text="リストかグラフのスキルをクリックすると編集できます。"
+		       sourceHash="8125936b19e6804b" />
+		<entry key="EdSkillTree.Requirements" text="前提スキル" sourceHash="b5f486d606728940" />
 		<entry key="EdUndo.ZoneOverrideParam" text="ゾーンパラメーターを上書き" sourceHash="27a7315229ee3fbe" />
 		<entry key="EdUndo.ZoneRevertModule" text="ゾーンモジュールを元に戻す" sourceHash="bdcc597ed31c7231" />
 		<entry key="EdUndo.ZoneRevertParam" text="ゾーンパラメーターを元に戻す" sourceHash="ee424136ab42d00c" />

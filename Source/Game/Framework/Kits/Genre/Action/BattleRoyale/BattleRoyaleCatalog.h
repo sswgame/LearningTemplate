@@ -186,7 +186,7 @@ namespace sw
         PROPERTY( Min = 0.0, Units = "m/s" )
         float32 _proneSpeed{ 1.5f };
         PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _proneHitScale{ 0.5f }; ///< 엎드린 사람이 맞을 확률의 배율
+        float32 _proneHitScale{ 0.5f }; ///< 엎드린 사람이 맞을 확률 배율의 상한(조준이 정확해도 이만큼만 맞는다)
         PROPERTY( Min = 0.0, Units = m )
         float32 _proneSightRange{ 20.0f }; ///< 이 거리 밖의 엎드린 사람은 보이지 않는다
         PROPERTY( Min = 0.0, Units = m )
@@ -349,6 +349,16 @@ namespace sw
         REFLECT_BODY();
 
         vector<BattleRoyaleSeasonRewardDef> _listReward{};
+        PROPERTY( Required )
+        hashed_string _matchesStat{}; ///< 마친 판을 세는 통계 id(`StatCatalog`)
+        PROPERTY( Required )
+        hashed_string _winsStat{};
+        PROPERTY( Required )
+        hashed_string _killsStat{};
+        PROPERTY( Required )
+        hashed_string _xpStat{}; ///< 시즌 경험치 통계. 이 경험치에서 나온 보상의 받기 이름이기도 하다
+        PROPERTY( Required )
+        hashed_string _tierStat{}; ///< 가장 높이 오른 단계를 적는 통계
         PROPERTY( Min = 0 )
         int32 _xpPerMatch{ 100 };
         PROPERTY( Min = 0 )
@@ -360,6 +370,8 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _maxTier{ 50 };
 
+        /** @brief 카탈로그가 `<Season>` 을 적었으면 true 입니다. 적지 않은 판은 시즌 통계를 남기지 않는다. */
+        bool isDeclared() const { return _xpStat.empty() == false; }
         /** @brief 누적 경험치 @p xp 의 시즌 단계(0.._maxTier)입니다. */
         int32 computeTier( int64 xp ) const
         {

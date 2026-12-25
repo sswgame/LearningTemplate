@@ -16,9 +16,11 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
@@ -172,7 +174,7 @@ namespace sw
             {
                 unique_ptr<EnvironmentMaterial> pMaterial = sw::make_unique<EnvironmentMaterial>();
                 (void)pMaterial->acquire( path );
-                pMaterial->setVector( hashed_string( "_tint" ), tint.toLinear() );
+                pMaterial->setVector( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Tint ), tint.toLinear() );
                 return pMaterial;
             }
 
@@ -363,7 +365,7 @@ namespace sw
                 return false;
         }
         // 페이드 · 바람 반응 · 휘는 세기는 `updateView` 가 틱마다 레이어에서 읽는다. 색만 여기서 싣는다. 메시를 기다리는 중이면 다시 짓기가 새 값을 읽는다.
-        const hashed_string tintName( "_tint" );
+        const hashed_string tintName = MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Tint );
         for ( size_t layerIndex = 0; layerIndex < MathUtil::min( _listLayer.size(), _listLayerMaterial.size() ); ++layerIndex )
         {
             const float4    tint      = _listLayer[layerIndex]._tint.toLinear();
@@ -1118,7 +1120,7 @@ namespace sw
     {
         using Internal = FoliageComponentInternal;
         // 메시 → 임포스터로 가는 쪽은 바로, 돌아오는 쪽은 메시 LOD 와 같은 여유를 두고 바꾼다 — 경계에 선 카메라가 셀을 프레임마다 바꾸지 않게.
-        const float32 hysteresis = bKeepHysteresis ? MeshLODSettings::getDefault()._refineHysteresis : 0.0f;
+        const float32 hysteresis = bKeepHysteresis ? MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis : 0.0f;
         for ( Cell& cell : _listCell )
         {
             const FoliageLayer& layer    = _listLayer[cell._layerIndex];

@@ -28,13 +28,13 @@ SW_TEST_CASE( MonotonicClockTest, ClockStopwatchAndDeadlineFollowRealTime )
     SW_EXPECT_TRUE( sw::MonotonicClock::getCountsPerSecond() > 0 );
 
     // 아직 지나지 않은 기한은 부하로 선점돼도 지나지 않을 만큼 먼 것으로 본다 — 20 ms 기한을 곧바로 "아직" 이라 단언하면 그 사이 선점이 20 ms 를 넘을 때 진다.
-    const sw::Deadline farDeadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( 600'000 ) );
+    const sw::Deadline farDeadline = sw::Deadline::after( sw::ClockReference::realTime(), sw::Duration::fromMilliseconds( 600'000 ) );
     SW_EXPECT_FALSE( farDeadline.isExpired() );
     SW_EXPECT_TRUE( farDeadline.getRemaining().toMilliseconds() > 0 && farDeadline.getRemaining().toMilliseconds() <= 600'000 );
 
     // 지난 쪽은 하한만 본다 — 잠은 적어도 30 ms 이고, 부하는 경과를 늘리기만 한다.
     const sw::Stopwatch stopwatch;
-    const sw::Deadline  deadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), sw::Duration::fromMilliseconds( 20 ) );
+    const sw::Deadline  deadline = sw::Deadline::after( sw::ClockReference::realTime(), sw::Duration::fromMilliseconds( 20 ) );
     sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 30 ) );
     const int64 elapsedMilli = stopwatch.getElapsed().toMilliseconds(); // 밀리초를 먼저 읽는다 — 뒤에 읽은 마이크로초는 그보다 작을 수 없다
     const int64 elapsedMicro = stopwatch.getElapsed().toMicroseconds();

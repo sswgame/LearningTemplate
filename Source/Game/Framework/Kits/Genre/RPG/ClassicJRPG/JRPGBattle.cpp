@@ -398,7 +398,7 @@ namespace sw
         const bool          bAimed  = isTimed( JRPGTimingKind::Aim, memberIndex );
         if ( bAimed && pEnemy != nullptr )
             damage = static_cast<int32>( static_cast<float32>( damage ) * pEnemy->_weakSpotMultiplier );
-        hitEnemy( memberIndex, *target, damage, vector<hashed_string>{ hashed_string{ "Shot" } } );
+        hitEnemy( memberIndex, *target, damage, vector<hashed_string>{ _settings._shotDamageType } );
     }
 
     bool JRPGBattle::useUltimate( int32 memberIndex, int32 enemyIndex )

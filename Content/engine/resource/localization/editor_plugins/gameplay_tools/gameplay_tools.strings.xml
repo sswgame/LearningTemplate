@@ -224,6 +224,49 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdAreaGraph.AddArea" source="Add area">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.LinkTo" source="Link to...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.LinkToHint"
+		       source="Click the other area on the map or in the list. Click this area to cancel.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.Links" source="Links">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.NoFileHint"
+		       source="Open an area graph (*.areas.xml) with Open... to place its areas and doors.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.NoLinkHint" source="No link touches this area.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.NotTouchingHint"
+		       source="These two areas do not share an edge, so nobody can walk through this link.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdAreaGraph.PickAreaHint" source="Click an area on the map to edit it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdButton.ZoneRevert" source="Revert">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
@@ -599,6 +642,52 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdQuestFlow.AddChoice" source="Add choice...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.AddStage" source="Add stage">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.Choices" source="Choices">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.NewChoice" source="new choice">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.NoFileHint" source="Open a quest file (*.quests.xml) with Open... to edit its stages.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.PickNextHint"
+		       source="Click the stage to go to in the list or the graph. Click this stage in the list to cancel.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.PickStageHint" source="Click a stage in the list or the graph to edit it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.SetNext" source="Next stage...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdQuestFlow.Unreachable" source="unreachable">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdSchedule.ColumnActivity" source="Activity">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
@@ -718,6 +807,43 @@
 		<entry key="EdSection.ZoneBehaviors" source="Zone modules">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.AddRequirement" source="Add prerequisite...">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.AddRequirementHint"
+		       source="Click the prerequisite skill in the list or the graph. Click this skill in the list to cancel.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.AddSkill" source="Add skill">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.NoFileHint"
+		       source="Open a skill tree file (*.skilltrees.xml) with Open... to edit its skills and prerequisites.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.NoRequirementHint" source="This skill has no prerequisite.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.PickSkillHint" source="Click a skill in the list or the graph to edit it.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdSkillTree.Requirements" source="Prerequisites">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdUndo.ZoneOverrideParam" source="Override zone parameter">

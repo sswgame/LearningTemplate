@@ -69,6 +69,8 @@ namespace sw::editor
         void drawMaskHierarchy( AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit );
         /** @brief 칸의 검증 스켈레톤 경로를 읽습니다(칸을 떠날 때 한 번 — 치는 글자마다 읽으면 반쪽 경로마다 읽기 오류가 남는다). 읽지 못하면 스켈레톤을 비웁니다. */
         void applySkeletonPath();
+        /** @brief 고른 검증 스켈레톤의 루트 본 이름입니다(새 마스크의 첫 항목). 스켈레톤이 없으면 빈 이름입니다. */
+        hashed_string getRootBoneName() const;
         /** @brief 본 줄 하나(들여쓰기 · 가중치 막대 · 이름)를 그립니다. 누르면 그 본을 고릅니다. */
         void drawBoneRow( const BoneMaskBoneRow& row, uint32 rowIndex );
 

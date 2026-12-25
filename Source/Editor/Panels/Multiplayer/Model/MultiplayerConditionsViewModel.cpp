@@ -150,7 +150,7 @@ namespace sw::editor
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
-                const Deadline deadline      = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( seconds ) );
+                const Deadline deadline      = Deadline::after( ClockReference::realTime(), Duration::fromSeconds( seconds ) );
                 int32          askedCount    = 0;
                 int32          answeredCount = 0;
                 bool           bReached      = false;

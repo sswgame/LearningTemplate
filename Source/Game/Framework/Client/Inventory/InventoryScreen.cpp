@@ -352,10 +352,10 @@ namespace sw
         pActions->setVisibility( WidgetVisibility::Visible );
         enableWorkshopActions();
         // 나누기는 둘 이상일 때만 켠다.
-        Widget* pSplit = getTree().findWidgetByName( hashed_string( "ActSplit" ) );
+        Widget* pSplit = getTree().findWidgetByName( hashed_string( getEnumName( InventoryScreenCommand::ActSplit ) ) );
         if ( pSplit != nullptr )
             pSplit->setEnabled( pCharacter->requireBag().getSlot( bagSlot )._count > 1 );
-        Widget*      pFirst = getTree().findWidgetByName( hashed_string( "ActUse" ) );
+        Widget*      pFirst = getTree().findWidgetByName( hashed_string( getEnumName( InventoryScreenCommand::ActUse ) ) );
         UISubsystem* pUI    = getUISubsystem();
         if ( pFirst != nullptr && pUI != nullptr )
             (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), pFirst->getID() );

@@ -273,7 +273,7 @@ namespace sw::editor
                     (void)FileUtil::tryRemoveFile( *snapshotPath ); // 메타 없는 사본은 복구할 수 없다
                     return false;
                 }
-                pruneGenerations( slotFolder, getPreferences<EditorAutosavePreferences>()._keepGenerations );
+                pruneGenerations( slotFolder, getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>()._keepGenerations );
                 ++state._writtenCount;
                 state._snapshotEditSerial = editor::getSubsystem<EditorWorkspaceSubsystem>().getSceneEditSerial();
                 SW_LOG_INFO_ID( "EditorAutosaveCommands.Written", "Autosave: wrote copy %# of '%#'", generation, bUntitled ? slotName : sourceID );
@@ -436,7 +436,7 @@ namespace sw::editor
         EditorAutosaveCommandsInternal::finishPendingRestore();
         EditorAutosaveCommandsInternal::runRequestedRestore();
 
-        const EditorAutosavePreferences& preferences  = getPreferences<EditorAutosavePreferences>();
+        const EditorAutosavePreferences& preferences  = getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>();
         const EditorWorkspaceSubsystem&  workspace    = editor::getSubsystem<EditorWorkspaceSubsystem>();
         const bool                       bChanged     = workspace.isSceneUnsaved() && workspace.getSceneEditSerial() != state._snapshotEditSerial;
         const bool                       bDue         = state._sinceSnapshot.getElapsed() >= preferences._interval;

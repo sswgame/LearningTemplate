@@ -13,6 +13,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
+#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Scene/Scene.h"
@@ -29,7 +30,6 @@ namespace sw
         struct SceneHLODMeshCookerInternal
         {
             static constexpr string_view kMeshSuffix = ".hlod.mesh";
-            static constexpr const utf8* kPartsName  = "_listPart"; ///< 합친 대리만 가진 칸(`InstancedMeshComponent::isMerged`)
 
             /** @brief 조각의 HLOD 대리 파일 id 들입니다. */
             static unordered_set<uint64> collectProxyFileIDs( const SceneDocument& doc )
@@ -88,7 +88,7 @@ namespace sw
         for ( size_t nodeIndex = 0; nodeIndex < inoutDoc._listGameObjectNode.size(); ++nodeIndex )
         {
             const SceneDocument::GameObjectNode& node = inoutDoc._listGameObjectNode[nodeIndex];
-            if ( uniqueProxyID.count( node._fileID ) == 0 || node._embeddedXML.find( Internal::kPartsName ) == string::npos )
+            if ( uniqueProxyID.count( node._fileID ) == 0 || node._embeddedXML.find( SceneMeshKeys::kPartList ) == string::npos ) // 부품은 합친 대리만 가진다(`InstancedMeshComponent::isMerged`)
                 continue;
             XMLDocument state;
             if ( state.parse( node._embeddedXML ) == false )
@@ -96,21 +96,21 @@ namespace sw
                 SW_LOG_ERROR_ID( "SceneHLODMeshCooker.ProxyUnreadable", "Scene HLOD mesh cook: the state of proxy '%#' could not be read back", node._name );
                 return nullopt;
             }
-            const XMLNode listComponent = state.getRoot().findChild( "_listComponent" );
+            const XMLNode listComponent = state.getRoot().findChild( GameObject::kComponentListKey );
             for ( const XMLNode component : listComponent.children( SceneMeshTypeNames::kInstancedMesh ) )
             {
-                const XMLNode listPart = component.findChild( Internal::kPartsName );
+                const XMLNode listPart = component.findChild( SceneMeshKeys::kPartList );
                 if ( listPart.isValid() == false )
                     continue; // 인스턴스로 둔 묶음이다
                 ValidationContext context( node._name );
                 optional<uint32>  localID;
-                if ( component.readAttribute( "_localID", Requirement::Required, localID, context ) == false )
+                if ( component.readAttribute( Component::kLocalIDKey, Requirement::Required, localID, context ) == false )
                 {
                     (void)context.report();
                     return nullopt;
                 }
-                component.setAttribute( "_meshID", meshID );
-                component.setAttribute( "_sectionName", makeSectionName( node._fileID, *localID ).view() );
+                component.setAttribute( SceneMeshKeys::kMeshID, meshID );
+                component.setAttribute( SceneMeshKeys::kSectionName, makeSectionName( node._fileID, *localID ).view() );
                 (void)component.removeChild( listPart );
                 ++replacedCount;
             }

@@ -117,6 +117,8 @@ namespace sw
         bool _bWritesImage{ false };
         /// `first` · `second` 속성의 두 사진을 견준다 — 두 사진이 렌더 정착 뒤 같은 차례로 찍히는지 시작 검사가 본다
         bool _bImageComparison{ false };
+        /// 판정이 백엔드에 달렸다(그린 화소 · 백엔드 사이에 견주는 기록). 이 단계가 있는 시나리오는 나눠도 모든 백엔드에서 돈다(`AutomationPerBackend::assignScenarios`)
+        bool _bBackendEvaluation{ false };
 
         /** @brief 검사를 지난 단계를 시작할 때 준비합니다(`AutomationStepRegistration::_pPrepare`). */
         [[nodiscard]] constexpr AutomationStepDesc withPrepare( AutomationStepPrepareFunction pPrepare ) const { return withField( &AutomationStepDesc::_pPrepare, pPrepare ); }
@@ -152,6 +154,8 @@ namespace sw
         [[nodiscard]] constexpr AutomationStepDesc withImageOutput() const { return withField( &AutomationStepDesc::_bWritesImage, true ); }
         /** @brief `first` · `second` 속성의 두 사진을 견줍니다(`AutomationStepRegistration::_bImageComparison`). */
         [[nodiscard]] constexpr AutomationStepDesc withImageComparison() const { return withField( &AutomationStepDesc::_bImageComparison, true ); }
+        /** @brief 판정이 백엔드에 달린 단계입니다(`AutomationStepRegistration::_bBackendEvaluation`). */
+        [[nodiscard]] constexpr AutomationStepDesc withBackendEvaluation() const { return withField( &AutomationStepDesc::_bBackendEvaluation, true ); }
 
     private:
         /** @brief 칸 하나만 바꾼 사본입니다. 잇는 함수들의 몸통입니다. */
@@ -283,6 +287,8 @@ namespace sw
         AutomationConditionConfigureFunction _pConfigure{ nullptr }; ///< 문턱을 받는 함수(없으면 문턱이 없는 조건)
 
         static constexpr const utf8* kEntryKind = "Automation blocker";
+        /// 남은 캡처 일(`countPendingCaptureJobs`)을 내는 감시 값의 이름. 실패 문구가 시나리오에 적을 수 있는 이름을 대게 한다(등록은 `CaptureWatches.cpp`)
+        static constexpr const utf8* kPendingCaptureWatch = "Assets.Pending";
 
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pReadiness != nullptr; }

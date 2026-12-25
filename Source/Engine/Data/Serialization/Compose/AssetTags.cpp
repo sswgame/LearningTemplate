@@ -3,6 +3,7 @@
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/Logger.h"
@@ -20,23 +21,22 @@ namespace sw
     {
         struct AssetTagsInternal
         {
-            static constexpr const utf8* kArrPlatformValue[]    = { "windows", "linux", "android", "web" }; ///< `build::kPlatformName` 을 소문자로(플랫폼을 더하면 한 줄 — 빠지면 `Engine` 기동이 멈춘다)
-            static constexpr const utf8* kArrScreenValue[]      = { "regular", "compact" };                 ///< UI 뷰포트 너비가 `UIScaleSettings::_compactMaxWidth` 보다 좁으면 compact(`UISubsystem::syncScreenTags`)
-            static constexpr const utf8* kArrOrientationValue[] = { "landscape", "portrait" };              ///< UI 뷰포트가 세로로 길면 portrait
-            static constexpr const utf8* kArrTargetValue[]      = { "client", "server" };                   ///< 팩 쿠킹 대상(`PackCookParams::_buildTarget`)과 같은 둘
+            static constexpr const utf8* kArrScreenValue[]      = { AssetTags::kRegularScreen, AssetTags::kCompactScreen };              ///< UI 뷰포트 너비가 `UIScaleSettings::_compactMaxWidth` 보다 좁으면 compact(`UISubsystem::syncScreenTags`)
+            static constexpr const utf8* kArrOrientationValue[] = { AssetTags::kLandscapeOrientation, AssetTags::kPortraitOrientation }; ///< UI 뷰포트가 세로로 길면 portrait
+            static constexpr const utf8* kArrTargetValue[]      = { AssetTags::kClientTarget, AssetTags::kServerTarget };                ///< 팩 쿠킹 대상(`PackCookParams::_buildTarget`)과 같은 둘
 
             /** @brief 축 표입니다. 순서는 오류 문장 · 편집기 목록의 순서입니다. */
             static constexpr AssetTagAxis kArrAxis[] = {
-                {   "platform", AssetTagTiming::Cook, AssetTagArity::Single,    kArrPlatformValue,    static_cast<uint32>( SW_COUNT_OF( kArrPlatformValue ) ),    AssetTagScope::Shared},
-                {     "target", AssetTagTiming::Cook, AssetTagArity::Single,      kArrTargetValue,      static_cast<uint32>( SW_COUNT_OF( kArrTargetValue ) ),    AssetTagScope::Shared},
-                {    "quality", AssetTagTiming::Load, AssetTagArity::Single,              nullptr,                                                          0, AssetTagScope::PerClient}, ///< 사용자 설정 `graphics.quality`(핸들러 `asset.tag`)
-                {     "locale", AssetTagTiming::Load, AssetTagArity::Single,              nullptr,                                                          0, AssetTagScope::PerClient}, ///< 현지화의 지금 언어
-                {     "region", AssetTagTiming::Load, AssetTagArity::Single,              nullptr,                                                          0,    AssetTagScope::Shared}, ///< 출시 지역(게임 코드가 넣는다)
-                {      "layer", AssetTagTiming::Load,  AssetTagArity::Multi,              nullptr,                                                          0,    AssetTagScope::Shared}, ///< 켜진 씬 데이터 레이어(`SceneDataLayerSubsystem`)
-                {    "feature", AssetTagTiming::Load,  AssetTagArity::Multi,              nullptr,                                                          0,    AssetTagScope::Shared}, ///< 게임이 켜는 기능 태그(행사 · 계절)
-                {       "flag", AssetTagTiming::Load,  AssetTagArity::Multi,              nullptr,                                                          0,    AssetTagScope::Shared}, ///< 게임 플래그를 에셋에 비추는 태그(게임 코드가 켠다)
-                {     "screen", AssetTagTiming::Load, AssetTagArity::Single,      kArrScreenValue,      static_cast<uint32>( SW_COUNT_OF( kArrScreenValue ) ), AssetTagScope::PerClient}, ///< 좁은 화면 재배치(UI 문서의 `_when="screen.compact"`)
-                {"orientation", AssetTagTiming::Load, AssetTagArity::Single, kArrOrientationValue, static_cast<uint32>( SW_COUNT_OF( kArrOrientationValue ) ), AssetTagScope::PerClient}, ///< 가로 · 세로 배치
+                {   AssetTags::kPlatformAxis, AssetTagTiming::Cook, AssetTagArity::Single, build::kArrPlatformID, static_cast<uint32>( SW_COUNT_OF( build::kArrPlatformID ) ),    AssetTagScope::Shared},
+                {     AssetTags::kTargetAxis, AssetTagTiming::Cook, AssetTagArity::Single,       kArrTargetValue,       static_cast<uint32>( SW_COUNT_OF( kArrTargetValue ) ),    AssetTagScope::Shared},
+                {                  "quality", AssetTagTiming::Load, AssetTagArity::Single,               nullptr,                                                           0, AssetTagScope::PerClient}, ///< 사용자 설정 `graphics.quality`(핸들러 `asset.tag`)
+                {     AssetTags::kLocaleAxis, AssetTagTiming::Load, AssetTagArity::Single,               nullptr,                                                           0, AssetTagScope::PerClient}, ///< 현지화의 지금 언어
+                {                   "region", AssetTagTiming::Load, AssetTagArity::Single,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 출시 지역(게임 코드가 넣는다)
+                {      AssetTags::kLayerAxis, AssetTagTiming::Load,  AssetTagArity::Multi,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 켜진 씬 데이터 레이어(`SceneDataLayerSubsystem`)
+                {                  "feature", AssetTagTiming::Load,  AssetTagArity::Multi,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 게임이 켜는 기능 태그(행사 · 계절)
+                {                     "flag", AssetTagTiming::Load,  AssetTagArity::Multi,               nullptr,                                                           0,    AssetTagScope::Shared}, ///< 게임 플래그를 에셋에 비추는 태그(게임 코드가 켠다)
+                {     AssetTags::kScreenAxis, AssetTagTiming::Load, AssetTagArity::Single,       kArrScreenValue,       static_cast<uint32>( SW_COUNT_OF( kArrScreenValue ) ), AssetTagScope::PerClient}, ///< 좁은 화면 재배치(UI 문서의 `_when="screen.compact"`)
+                {AssetTags::kOrientationAxis, AssetTagTiming::Load, AssetTagArity::Single,  kArrOrientationValue,  static_cast<uint32>( SW_COUNT_OF( kArrOrientationValue ) ), AssetTagScope::PerClient}, ///< 가로 · 세로 배치
             };
 
             /** @brief 태그 조건입니다. 문맥의 태그 칸이 없으면 "모름" 이라 거짓입니다. */
@@ -144,12 +144,22 @@ namespace sw
         { return existing == tag; } );
     }
 
+    bool AssetTagSet::contains( string_view axisName, string_view value ) const
+    {
+        return contains( AssetTagsInternal::makeTag( axisName, value ) );
+    }
+
     void AssetTagSet::add( string_view tag )
     {
         if ( contains( tag ) )
             return;
         _listTag.emplace_back( tag );
         VectorUtil::sort( _listTag );
+    }
+
+    void AssetTagSet::add( string_view axisName, string_view value )
+    {
+        add( AssetTagsInternal::makeTag( axisName, value ) );
     }
 
     void AssetTagSet::remove( string_view tag )

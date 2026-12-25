@@ -106,16 +106,19 @@ namespace
         MemoryServiceDatabase _database;
         CurrencyCatalog       _currencies;
         OfferCatalog          _offers;
+        ItemCatalog           _items; ///< 상품 `blade` 가 주는 장비의 정의. 서비스는 이것과 대조해 상품 카탈로그를 받는다
         EconomyServiceResult  _lastServiceResult{}; ///< 마지막 `redeem` · `withdraw` 의 결과이다. 공통 범주면 응답은 뜻이 없다
 
         ReceiptFixture()
             : _database{}
             , _currencies{}
             , _offers{}
+            , _items{}
             , _lastServiceResult{}
         {
             SW_EXPECT_TRUE( _currencies.loadFromDetachedText( kCurrencyXML, "test" ) );
             SW_EXPECT_TRUE( _offers.loadFromDetachedText( kOfferXML, "test" ) );
+            SW_EXPECT_TRUE( _items.loadFromDetachedText( R"(<ItemCatalog><Item id="blade" category="Weapon" slot="MainHand" durability="40"/></ItemCatalog>)", "test" ) );
         }
 
         EconomyRedeemReply redeem( AccountID accountID, string_view transactionID = "tx1", ReceiptStatus status = ReceiptStatus::Valid, string_view productID = "com.x.gem100", bool bSandbox = false, bool bAcceptSandbox = false )
@@ -440,6 +443,7 @@ namespace
             settings._pScheduler                    = &_scheduler;
             settings._pCurrencyCatalog              = &_data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &_data._offers );
+            settings._pItemCatalog                  = &_data._items;
             settings._pReceiptRegistry              = &_registry;
             settings._bAcceptSandboxReceipts        = bAcceptSandbox ? SW_TRUE : SW_FALSE;
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
@@ -519,6 +523,7 @@ namespace
             settings._pScheduler                    = &_scheduler;
             settings._pCurrencyCatalog              = &data._currencies;
             settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+            settings._pItemCatalog                  = &data._items;
             settings._pReceiptRegistry              = &_registry;
             settings._deliveryScanInterval          = Duration::fromMilliseconds( 1000 );
             settings._deliveryAlarmMargin           = Duration::fromMilliseconds( 100 );
@@ -833,6 +838,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRefusesLinkedBindingWithoutThePort )
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pItemCatalog                  = &data._items;
     settings._pReceiptRegistry              = &registry;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     MetricRegistry metricRegistry;
@@ -1056,10 +1062,6 @@ namespace
     /** @brief 현금으로 산 장비 `blade` 를 다루는 묶음입니다. */
     struct EquipmentReceiptFixture : ReceiptFixture
     {
-        ItemCatalog _items{};
-
-        EquipmentReceiptFixture() { SW_EXPECT_TRUE( _items.loadFromDetachedText( R"(<ItemCatalog><Item id="blade" category="Weapon" slot="MainHand" durability="40"/></ItemCatalog>)", "test" ) ); }
-
         EconomyRedeemReply redeemBlade( int64 quantity, uint64 randomRoll )
         {
             EconomyRedeemInput input;
@@ -1629,6 +1631,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
         settings._pScheduler                    = &scheduler;
         settings._pCurrencyCatalog              = &data._currencies;
         settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+        settings._pItemCatalog                  = &data._items;
         settings._pReceiptRegistry              = &registry;
         settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
         return settings;
@@ -1687,6 +1690,7 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pItemCatalog                  = &data._items;
     settings._pReceiptRegistry              = &registry;
     settings._refundCursorRetry             = Duration::fromMilliseconds( 1000 );
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
@@ -1746,6 +1750,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsDependencies )
     static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pItemCatalog                  = &data._items;
     SW_EXPECT_FALSE( service.initialize( store, settings ) ); // 회수 정책은 코드 기본값이 없다 — 설정 `_refundRecovery` 가 고른다
 }
 
@@ -1759,6 +1764,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsScheduler )
     static_cast<EconomySettings&>( settings ) = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pItemCatalog                  = &data._items;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     MetricRegistry metricRegistry;
     EconomyService service{ metricRegistry };
@@ -1839,6 +1845,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
     settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pItemCatalog                  = &data._items;
     settings._pReceiptRegistry              = &registry;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     MetricRegistry       metricRegistry;

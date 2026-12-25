@@ -8,6 +8,6 @@
 <Scenario name="editor.self_tests" fixedDelta="0.0166667" timeoutFrames="30000" startAfter="Immediately" input="exclusive">
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<EditorSelfTest filter="[editorApp]"/>
+	<EditorSelfTest filter="[editorApp]" everyBackend="true"/>
 	<Pass/>
 </Scenario>

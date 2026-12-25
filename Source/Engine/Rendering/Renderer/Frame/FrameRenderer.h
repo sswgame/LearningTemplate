@@ -376,7 +376,7 @@ namespace sw
         uint32 getPublishedStrandHairStrands() const { return _publishedStrandHairStrands.load(); }
         /** @brief 마지막 프레임에 가닥 머리카락을 그린 그림자 타일 수입니다(감시 값 `Render.StrandHairShadowDraws`). */
         uint32 getPublishedStrandHairShadowDraws() const { return _publishedStrandHairShadowDraws.load(); }
-        /** @brief 마지막 프레임에 물을 누른 항적 원천 수입니다(감시 값 `Render.WaterRippleSources`). 끄거나 네이티브 bindless 가 없으면 0 입니다. */
+        /** @brief 마지막 프레임에 물을 누른 항적 원천 수입니다(감시 값 `Render.WaterRippleSources`). 끄거나 장치에 컴퓨트가 없으면 0 입니다. */
         uint32 getPublishedWaterRippleSources() const { return _publishedWaterRippleSources.load(); }
         /** @brief 이번 게임 인스턴스에서 디스패치한 물 잔물결 걸음 수입니다(감시 값 `Render.WaterRippleSteps`). */
         const DevCounter& getWaterRippleSteps() const { return _state._waterRipple.getStepCount(); }

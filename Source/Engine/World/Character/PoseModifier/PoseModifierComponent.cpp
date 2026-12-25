@@ -11,6 +11,7 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Rig/RigAsset.h"
+#include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/Socket/ResolvedSocketTable.h"
@@ -790,9 +791,9 @@ namespace sw
         const LocomotionWarpingComponent* pWarping = getOwner().getComponent<LocomotionWarpingComponent>();
         if ( pWarping != nullptr )
         {
-            static const hashed_string kStrideScale( "stride_scale" );
-            static const hashed_string kDirectionX( "direction_x" );
-            static const hashed_string kDirectionZ( "direction_z" );
+            static const hashed_string kStrideScale( RigStrideWarpingParams::kStrideScaleControl );
+            static const hashed_string kDirectionX( RigStrideWarpingParams::kDirectionXControl );
+            static const hashed_string kDirectionZ( RigStrideWarpingParams::kDirectionZControl );
             const float3               direction = float3::transformVector( pWarping->getMeasuredVelocity(), _worldFromModel.inverseAffine() );
             for ( uint32 nodeIndex = 0; nodeIndex < _instance.getNodeCount(); ++nodeIndex )
             {

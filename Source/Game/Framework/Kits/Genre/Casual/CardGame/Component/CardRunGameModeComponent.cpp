@@ -130,6 +130,13 @@ namespace sw
         return _run->getMap().findNode( listChoice[static_cast<size_t>( slot )] )->_kind;
     }
 
+    optional<CardRunPhase> CardRunGameModeComponent::findSlotPhase( int32 slot ) const
+    {
+        const hashed_string     kind = findSlotKind( slot );
+        const CardRunDef* const pDef = kind.empty() ? nullptr : _pCatalog->findRun( _runID );
+        return pDef != nullptr ? optional<CardRunPhase>{ CardRun::getNodePhase( *pDef, kind ) } : nullopt;
+    }
+
     string CardRunGameModeComponent::findSlotLabel( int32 slot ) const
     {
         const bool bInRow = 0 <= slot && slot < getSlotCount();

@@ -29,14 +29,14 @@ namespace sw::editor
             static void waitForRenderThread( TryOnce&& tryOnce, const utf8* pWait )
             {
                 const Duration limit    = Duration::fromSeconds( static_cast<float32>( kRenderStallLimitSeconds ) );
-                Deadline       deadline = Deadline::after( SystemMonotonicClock::get(), limit );
+                Deadline       deadline = Deadline::after( ClockReference::realTime(), limit );
                 while ( tryOnce() == false )
                 {
                     if ( deadline.isExpired() )
                     {
                         if ( Process::isDebuggerPresent() == false )
                             reportFatalError( "The render thread did not answer the editor draw snapshot handoff (%#) for %# s - it is hung or skipped endRender", pWait, kRenderStallLimitSeconds );
-                        deadline = Deadline::after( SystemMonotonicClock::get(), limit );
+                        deadline = Deadline::after( ClockReference::realTime(), limit );
                     }
                     ThreadUtil::yield();
                 }

@@ -37,6 +37,9 @@ namespace sw::editor
      */
     struct AnimationGraphEditModel
     {
+        /** @brief 새 상태의 이름입니다(유니티 Animator 의 New State 자리). 상태 이름이 곧 클립이라 실제 클립 이름을 지어내지 않고, 인스펙터에서 고쳐 쓴다. */
+        static constexpr const utf8* kNewStateName = "State";
+
         // ------------------------------------------------------------------------------
         // 편집 명령: 고친 뒤 이 명령이 정한 되돌리기 이름으로 @p recorder 에 알린다(감사 E-16, 창은 알림 · 이름을 모른다)
         // ------------------------------------------------------------------------------
@@ -61,6 +64,8 @@ namespace sw::editor
          * @details 빈 그래프에 처음 더한 노드, 진입 노드를 지운 뒤, 복사 조각이 여기를 지난다. 저장 · 되돌리기 글이 진입 검사(`AnimationGraphAsset::validateEntryNode`)를 지나게 한다.
          */
         static void fitEntryNode( AnimationGraphAsset& inoutGraph );
+        /** @brief 노드가 없는 그래프에 진입 상태 하나(`kNewStateName`)를 넣습니다. 노드가 있으면 그대로 둡니다. */
+        static void ensureDefaultState( AnimationGraphAsset& inoutGraph );
         /**
          * @brief 상태 @p stateName 을 그래프의 진입 노드(`entry`)로 정하고 "Set Entry Animation State" 로 알립니다(유니티 Animator 의 Set as Layer Default State).
          * @details 그래프에 없는 이름이거나 이미 진입 노드면 아무것도 하지 않고 false 입니다 — 저장한 글이 진입 검사를 지나는 값만 들인다.

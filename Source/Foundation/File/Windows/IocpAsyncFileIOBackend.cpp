@@ -128,7 +128,7 @@ namespace sw
                 const HANDLE             hFile      = reinterpret_cast<HANDLE>( static_cast<intptr_t>( pOperation->_pRequest->_pFile->_handle ) );
                 (void)CancelIoEx( hFile, &pOperation->_overlapped ); // 이미 끝났으면 ERROR_NOT_FOUND 다. 아래 확인이 같게 다룬다
             }
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kFailureReap );
+            const Deadline deadline = Deadline::after( ClockReference::realTime(), kFailureReap );
             while ( _listOperation.empty() == false && deadline.isExpired() == false )
             {
                 for ( size_t index = _listOperation.size(); index-- > 0; )

@@ -1,6 +1,8 @@
 // 임포트 규칙 JSON 이 `PROPERTY` 스키마(`JSONFields`)로 읽히는지 본다 — 적은 키만 읽기(텍스처 쓰임 값 · 서술 예외), 모르는 키 · 값 · 범위 거절.
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 기동 설정(`EngineDefaultAssetsSubsystem`)을 엔진 범위에서 직접 읽는다
+
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
@@ -11,7 +13,8 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
@@ -131,7 +134,7 @@ SW_TEST_CASE( ImportConfigReadTest, EveryCommittedTextureSourceDeclaresAKind )
         SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( sw::AssetPaths::joinContentPath( contentRoot, domain ), "", listDomainFile, sw::ScanDepth::Recursive ) );
         listFile.insert( listFile.end(), listDomainFile.begin(), listDomainFile.end() );
     }
-    const sw::AssetIdentityRules& rules = sw::AssetIdentityProjectRules::get();
+    const sw::AssetIdentityRules& rules = sw::engine::getSubsystem<sw::EngineDefaultAssetsSubsystem>().getIdentityRules();
     uint32                        count{ 0 };
     for ( const sw::AbsolutePath& path : listFile )
     {

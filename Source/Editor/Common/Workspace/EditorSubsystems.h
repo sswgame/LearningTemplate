@@ -18,6 +18,7 @@ namespace sw
     class CommandStack;
     class Component;
     class ComponentHandle;
+    class EngineDefaultAssetsSubsystem;
     class GameObject;
     class GameObjectHandle;
     class GameObjectManager;
@@ -31,14 +32,14 @@ namespace sw::editor
 
     class EditorSelectionSubsystem;
 
-    namespace internal
-    {
-        /** @brief App 이 넘긴 호스트 서브시스템 범위입니다(`linkEditorSubsystems`). 없으면 nullptr 입니다. */
-        SW_EDITOR_API const ISubsystemLocator* findHostSubsystems();
-    } // namespace internal
+    /**
+     * @brief App 이 넘긴 호스트(엔진) 서브시스템 범위입니다(`linkEditorSubsystems`). 없으면 nullptr 입니다. 어느 스레드에서도 부릅니다.
+     * @details 에디터 범위를 보지 않으므로 워커가 호스트 서비스를 찾는 길이다(`getSubsystemFrom<T>( findHostSubsystems() )`). `editor::getSubsystem<T>()` 은 에디터 범위를 먼저 봐 에디터 스레드에서만 부른다.
+     */
+    SW_EDITOR_API const ISubsystemLocator* findHostSubsystems();
 
     /**
-     * @brief 타입으로 찾지 못하게 막은 서브시스템이면 true 입니다. 클래스에 `static constexpr bool kAccessorOnly = true;` 를 적어 막습니다.
+     * @brief 에디터 범위에서 타입으로 찾지 못하게 막은 서브시스템이면 true 입니다. 클래스에 `static constexpr bool kAccessorOnly = true;` 를 적어 막습니다(엔진 형식은 아래 특수화).
      * @details 선택처럼 인스턴스가 여럿인 서브시스템이 있다. 메인 씬의 선택과 미리보기 창마다의 선택이 따로 있어 "어느 것" 인지가 중요하다.
      *          타입 조회(`findSubsystem<T>`, `editor::getSubsystem<T>`)는 늘 메인 것을 돌려주므로, 창이 대상인데 메인을 고치는 결함이
      *          새 호출부마다 다시 생긴다. 그래서 조회를 컴파일 단계에서 막고, 의도가 드러나는 접근자(`getMainSceneSelection`, `getFocusedSelection`,
@@ -53,20 +54,17 @@ namespace sw::editor
     struct IsAccessorOnlySubsystem<T, std::void_t<decltype( T::kAccessorOnly )>> : std::bool_constant<T::kAccessorOnly>
     {
     };
+    /** @brief 임포터 · 색인 · 종류 판정이 워커에서 읽는 기동 설정입니다. 에디터 범위로 찾으면 워커에서 멈추므로 `getSubsystemFrom<T>( findHostSubsystems() )` 만 남긴다. */
+    template <>
+    struct IsAccessorOnlySubsystem<EngineDefaultAssetsSubsystem> : std::true_type
+    {
+    };
     template <typename T>
     inline constexpr bool kIsAccessorOnlySubsystem = IsAccessorOnlySubsystem<std::remove_cv_t<T>>::value;
 
     /** @brief App 이 넘긴 호스트 서브시스템 범위를 연결합니다. 범위는 `unlinkEditorSubsystems` 까지 살아 있어야 합니다(호스트가 소유). */
     void linkEditorSubsystems( const ISubsystemLocator& hostServices );
     void unlinkEditorSubsystems();
-
-    /** @brief 에디터 수명의 찾기입니다. 지금 에디터 범위(그 상위까지)에서 먼저 찾고, 없으면 호스트 서브시스템 범위를 본다(`SubsystemLookup`). */
-    struct EditorSubsystemLookup : SubsystemLookup<EditorSubsystemLookup>
-    {
-        static SubsystemCollection*     findCurrent() { return findEditorScope(); }
-        static void                     setCurrent( SubsystemCollection* pCollection ) { setEditorScope( pCollection ); }
-        static const ISubsystemLocator* findHost() { return internal::findHostSubsystems(); }
-    };
 
     /**
      * @brief 에디터 서비스를 찾습니다. 없으면 nullptr 이므로 받는 쪽이 확인해야 합니다.
@@ -76,8 +74,8 @@ namespace sw::editor
     template <typename T>
     [[nodiscard]] T* findSubsystem()
     {
-        static_assert( kIsAccessorOnlySubsystem<T> == false, "this subsystem has several instances - use its named accessor (e.g. getMainSceneSelection / getFocusedSelection)" );
-        return EditorSubsystemLookup::find<T>();
+        static_assert( kIsAccessorOnlySubsystem<T> == false, "use the named accessor (getMainSceneSelection / getFocusedSelection), or getSubsystemFrom<T>( findHostSubsystems() ) for host settings that workers read" );
+        return findSubsystemFrom<T>( findEditorScope(), findHostSubsystems() );
     }
 
     /**
@@ -88,12 +86,18 @@ namespace sw::editor
     template <typename T>
     T& getSubsystem()
     {
-        static_assert( kIsAccessorOnlySubsystem<T> == false, "this subsystem has several instances - use its named accessor (e.g. getMainSceneSelection / getFocusedSelection)" );
-        return EditorSubsystemLookup::get<T>();
+        return ::sw::internal::requireNonNull( editor::findSubsystem<T>(), SW_FUNCTION_SIGNATURE );
     }
 
     /** @brief 이 객체가 사는 동안 범위를 "지금 에디터 범위" 로 등록합니다. 셸 없이 도는 테스트가 쓴다(`ScopedSubsystemCollection`). */
-    using ScopedEditorScope = ScopedSubsystemCollection<EditorSubsystemLookup>;
+    class ScopedEditorScope : public ScopedSubsystemCollection
+    {
+    public:
+        explicit ScopedEditorScope( SubsystemCollection& scope )
+            : ScopedSubsystemCollection{ scope, findEditorScope(), &setEditorScope }
+        {
+        }
+    };
 
     // ------------------------------------------------------------------------------
     // 활성 씬 바로가기

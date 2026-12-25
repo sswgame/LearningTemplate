@@ -21,6 +21,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/World/Replay/ReplayRawInputTrack.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -187,14 +188,14 @@ namespace sw
                 const bool bValid     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( BugReport::kMaxInputFrameCount ), frameCount );
                 if ( bValid == false )
                     return DevCommandFailure::makeFormat( "bugreport.input.start <frames 1..%#>", BugReport::kMaxInputFrameCount );
-                engine::EngineSubsystemLookup::get<DevToolsHostSubsystem>().startSessionInputRecording( static_cast<uint32>( frameCount ) );
+                getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() ).startSessionInputRecording( static_cast<uint32>( frameCount ) );
                 return DevCommandReply::okFormat( "bugreport.input.start -> recording up to %# frames", frameCount );
             }
 
             /** @brief `bugreport.input.stop` — 세션 입력 기록을 멈춘다. 담은 프레임은 다음 bugreport 가 담는다. */
             static DevCommandResult runInputStop( const vector<string>& /*listArgument*/ )
             {
-                DevToolsHostSubsystem& host = engine::EngineSubsystemLookup::get<DevToolsHostSubsystem>();
+                DevToolsHostSubsystem& host = getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() );
                 host.stopSessionInputRecording();
                 return DevCommandReply::okFormat( "bugreport.input.stop -> %# frames", host.getSessionInput().getFrameCount() );
             }
@@ -205,7 +206,7 @@ namespace sw
              */
             static DevCommandResult runReplay( const vector<string>& listArgument )
             {
-                DevToolsHostSubsystem& host   = engine::EngineSubsystemLookup::get<DevToolsHostSubsystem>();
+                DevToolsHostSubsystem& host   = getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() );
                 const AbsolutePath     folder = listArgument.empty() ? BugReport::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
                 BugReport              recorded;
                 if ( folder.empty() || BugReport::readInfo( folder, recorded ) == false )
@@ -459,7 +460,7 @@ namespace sw
             repro.appendFormat( " -%#", inputs._backendFlag );
         if ( inputs._bEditor )
             repro.append( " -EnableEditor" );
-        repro.appendFormat( " -gv_devConsoleExec=\"bugreport.goto \\\"%#\\\"\"\n", directory.str() );
+        repro.appendFormat( " -%#=\"bugreport.goto \\\"%#\\\"\"\n", SW_GLOBAL_VARIABLE_NAME( gv_devConsoleExec ), directory.str() );
         if ( FileUtil::writeFile( directory.join( kReproFileName ), repro.view() ).has_value() == false )
             SW_LOG_WARNING_ID( "BugReport.BugreportCouldNotWrite2", "bugreport: could not write the repro command" );
 

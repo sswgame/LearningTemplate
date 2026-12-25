@@ -1,4 +1,4 @@
-// 붙인 디스크 도메인(`AssetPaths::mountDiskDomain`) — 쓰기 자리의 디스크 표기, 경로 캐시의 낡은 답, 에셋 입구의 OS 경로 거절, 떼기(nogpu).
+// `AssetPaths` 의 콘텐츠 소스 칸과 붙인 디스크 도메인(`AssetPaths::mountDiskDomain`) — 쓰기 자리의 디스크 표기, 경로 캐시의 낡은 답, 에셋 입구의 OS 경로 거절, 떼기(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -10,6 +10,7 @@
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 
+#include "Foundation/File/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedContentSource.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -247,6 +248,22 @@ SW_TEST_CASE( MountedDiskDomainTest, BareDomainIDResolvesToTheMountedFolder )
     const optional<DiskPath> writePath = engine::getSubsystem<AssetPaths>().toDiskPath( ScopedScratchDomain::kDomain );
     SW_REQUIRE_TRUE( writePath.has_value() );
     SW_EXPECT_TRUE( writePath->str() == domain.getFolder().str() );
+}
+
+/** @brief [AssetPathsTest] 건 콘텐츠 소스가 읽기 소스이고, 구독이 사라지면 칸이 비어 다른 소스를 걸 수 있다 */
+SW_TEST_CASE( AssetPathsTest, FileSourceBindingIsReleasedWithTheSubscription )
+{
+    AssetPaths                    paths;
+    const MemoryContentFileSource first;
+    const MemoryContentFileSource second;
+    {
+        const AssetPaths::FileSourceSubscription binding = paths.setFileSource( &first );
+        SW_REQUIRE_TRUE( binding.isActive() );
+        SW_EXPECT_TRUE( &paths.getFileSource() == &first );
+    }
+    const AssetPaths::FileSourceSubscription binding = paths.setFileSource( &second );
+    SW_REQUIRE_TRUE( binding.isActive() );
+    SW_EXPECT_TRUE( &paths.getFileSource() == &second );
 }
 
 SW_TEST_FILE_END()

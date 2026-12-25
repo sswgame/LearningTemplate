@@ -77,7 +77,7 @@ namespace sw
         return length;
     }
 
-    const LogContext& LogContext::getCurrent()
+    LogContext LogContext::getCurrent()
     {
         return t_logContext;
     }
@@ -107,7 +107,7 @@ namespace sw
         metadata._sequence  = s_logSequenceIDs.allocate();
         metadata._time      = WallClock::nowUnixMilliseconds();
         metadata._bHasClock = Logger::getClockNumber( metadata._clock, metadata._clockNumber );
-        metadata._context   = LogContext::getCurrent();
+        metadata._context   = t_logContext;
         metadata._threadID  = t_logThreadID;
         return metadata;
     }

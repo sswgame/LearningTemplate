@@ -29,6 +29,16 @@ namespace sw
     {
     }
 
+    int32 CoopPawnNetSessionComponent::getHiddenPickupCount() const
+    {
+        int32 count = 0;
+        for ( const ScenePickup& pickup : _listPickup )
+        {
+            count += pickup._bHidden == SW_TRUE ? 1 : 0;
+        }
+        return count;
+    }
+
     int32 CoopPawnNetSessionComponent::getSeatCount() const
     {
         // 넷 자리 0 은 호스트 몫이라 협동 자리보다 하나 많다
@@ -101,7 +111,7 @@ namespace sw
                 CoopPickupNetState pickups;
                 bRead = StateIO::readBytes( record._bytes.data(), record._bytes.size(), pickups );
                 if ( bRead )
-                    removePickups( manager, pickups );
+                    applyPickups( manager, pickups );
             }
             else if ( slot < CoopDroppedPickupNetState::kMaxDropped )
             {
@@ -113,6 +123,7 @@ namespace sw
             if ( bRead == false )
                 SW_LOG_WARNING_ID( "Coop.PickupStateRejected", "협동 파티 픽업 상태(레코드 %#) %# 바이트가 검사를 지나지 못해 버렸습니다", record._key, record._bytes.size() );
         }
+        hideGonePickups( manager );
         vector<uint8> bytes;
         if ( client.takeState( bytes ) )
         {
@@ -140,7 +151,7 @@ namespace sw
 
     void CoopPawnNetSessionComponent::applyState( GameObjectManager& manager, const CoopGroupComponent& group, const CoopPawnNetState& state )
     {
-        _replica.observeState( manager, state._serverTick );
+        _replica.observeState( state._serverTick );
         _ownSeat               = state._ownSeat;
         const string_view path = group.getPawnPrefab().path();
         _listBodyID.resize( MathUtil::min( static_cast<size_t>( group.getSeatCount() ), state._listBody.size() ), 0u );
@@ -171,7 +182,7 @@ namespace sw
             if ( seat == _ownSeat )
                 _replica.reconcileLocal( *pBody, served._position, state._inputAck );
             else
-                _replica.observeRemote( seat, state._serverTick, served._position, served._yaw );
+                _replica.observeRemote( seat, served._position, served._yaw );
         }
     }
 
@@ -191,43 +202,60 @@ namespace sw
             if ( pPickup->getSpawnPrefab().empty() == false )
                 continue; // 세이브에서 되살린 떨군 것 — 클라이언트의 씬에는 없다
             const GameObject& object = pPickup->getOwner();
-            _listPickupID.push_back( NetObjectTableSubsystem::computeSceneID( object ) );
-            _listPickupObjectID.push_back( object.getObjectID() );
+            ScenePickup       pickup;
+            pickup._sceneID  = NetObjectTableSubsystem::computeSceneID( object );
+            pickup._objectID = object.getObjectID();
+            _listPickup.push_back( pickup );
         }
-        if ( _listPickupID.size() > CoopPickupNetState::kMaxPickups )
-            SW_LOG_ERROR_ID( "Coop.TooManyPickups", "씬 픽업 %# 개가 상한 %# 를 넘어 픽업 소멸을 복제하지 않습니다", _listPickupID.size(), CoopPickupNetState::kMaxPickups );
+        if ( _listPickup.size() > CoopPickupNetState::kMaxPickups )
+            SW_LOG_ERROR_ID( "Coop.TooManyPickups", "씬 픽업 %# 개가 상한 %# 를 넘어 픽업 소멸을 복제하지 않습니다", _listPickup.size(), CoopPickupNetState::kMaxPickups );
     }
 
-    GameObject* CoopPawnNetSessionComponent::findPickup( GameObjectManager& manager, size_t index ) const
+    GameObject* CoopPawnNetSessionComponent::findPickup( GameObjectManager& manager, const ScenePickup& pickup )
     {
-        GameObject* const pObject = manager.findGameObjectByID( _listPickupObjectID[index] );
-        const bool        bAlive  = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->getComponent<PickupComponent>() != nullptr;
+        GameObject* const pObject = manager.findGameObjectByID( pickup._objectID );
+        const bool        bAlive  = pObject != nullptr && pObject->isDestroyed() == false && pObject->getComponent<PickupComponent>() != nullptr;
         return bAlive ? pObject : nullptr;
     }
 
     void CoopPawnNetSessionComponent::publishPickups( GameObjectManager& manager, SeatSessionServer& server ) const
     {
-        // 상한을 넘으면 잘라 보내지 않는다 — 빠진 픽업을 클라이언트가 지운다
-        if ( _listPickupID.size() > CoopPickupNetState::kMaxPickups )
+        // 상한을 넘으면 잘라 보내지 않는다 — 빠진 픽업을 클라이언트가 감춘다
+        if ( _listPickup.size() > CoopPickupNetState::kMaxPickups )
             return;
         CoopPickupNetState state;
-        for ( size_t index = 0; index < _listPickupID.size(); ++index )
+        for ( const ScenePickup& pickup : _listPickup )
         {
-            if ( findPickup( manager, index ) != nullptr )
-                state._listAliveID.push_back( _listPickupID[index] );
+            if ( findPickup( manager, pickup ) != nullptr )
+                state._listAliveID.push_back( pickup._sceneID );
         }
         vector<uint8> bytes;
         if ( StateIO::writeBytes( state, bytes ) )
             server.publishRecord( CoopPickupNetState::kRecordKey, bytes );
     }
 
-    void CoopPawnNetSessionComponent::removePickups( GameObjectManager& manager, const CoopPickupNetState& state ) const
+    void CoopPawnNetSessionComponent::applyPickups( GameObjectManager& manager, const CoopPickupNetState& state )
     {
-        for ( size_t index = 0; index < _listPickupID.size(); ++index )
+        for ( ScenePickup& pickup : _listPickup )
         {
-            GameObject* const pObject = findPickup( manager, index );
-            if ( pObject != nullptr && VectorUtil::contains( state._listAliveID, _listPickupID[index] ) == false )
-                manager.destroyGameObject( pObject );
+            pickup._bGone = VectorUtil::contains( state._listAliveID, pickup._sceneID ) ? SW_FALSE : SW_TRUE;
+            if ( pickup._bGone == SW_TRUE || pickup._bHidden == SW_FALSE )
+                continue;
+            pickup._bHidden = SW_FALSE;
+            if ( GameObject* const pObject = findPickup( manager, pickup ) )
+                pObject->setActive( true );
+        }
+    }
+
+    void CoopPawnNetSessionComponent::hideGonePickups( GameObjectManager& manager )
+    {
+        for ( ScenePickup& pickup : _listPickup )
+        {
+            GameObject* const pObject = pickup._bGone == SW_TRUE ? findPickup( manager, pickup ) : nullptr;
+            if ( pObject == nullptr || pObject->isActiveSelf() == false )
+                continue;
+            pObject->setActive( false );
+            pickup._bHidden = SW_TRUE;
         }
     }
 
@@ -244,7 +272,7 @@ namespace sw
         {
             uint64&                 objectID = _listDropped[slot]._serverObjectID;
             const GameObject* const pObject  = objectID != 0 ? manager.findGameObjectByID( objectID ) : nullptr;
-            const bool              bGone    = pObject == nullptr || pObject->isPendingDestroy();
+            const bool              bGone    = pObject == nullptr || pObject->isDestroyed();
             if ( objectID == 0 || bGone == false )
                 continue;
             objectID = 0;
@@ -256,7 +284,7 @@ namespace sw
             const bool        bDropped = pPickup->getSpawnPrefab().empty() == false && pPickup->getItem().isEmpty() == false;
             const bool        bKnown   = VectorUtil::findBy<&DroppedSlot::_serverObjectID>( _listDropped, object.getObjectID() ) != nullptr;
             const bool        bNew     = bDropped && bKnown == false;
-            if ( bNew == false || object.isPendingDestroy() )
+            if ( bNew == false || object.isDestroyed() )
                 continue;
             size_t slot = 0;
             while ( slot < _listDropped.size() && _listDropped[slot]._serverObjectID != 0 )

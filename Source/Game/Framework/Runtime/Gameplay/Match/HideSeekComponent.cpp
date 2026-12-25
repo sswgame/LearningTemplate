@@ -52,14 +52,13 @@ namespace sw
             static constexpr uint32 kActionCount = 8;
 
             static constexpr const utf8* kArrButtonName[kActionCount] = { "HS.Pick", "HS.Paint", "HS.Pose", "HS.Clone",
-                                                                          "HS.Whistle", "HS.Place", "HS.SaveMap", "HS.LoadMap" };
+                                                                          "HS.Whistle", "HS.Place", HideSeekComponent::kSaveMapButton, HideSeekComponent::kLoadMapButton };
             static constexpr float32     kNoYaw                       = 0.0f;
             static constexpr float32     kBrushSpacing                = 0.5f;       ///< 앞 자국에서 반지름의 이 비율 안이면 더하지 않는다
             static constexpr const utf8* kBrushButton                 = "HS.Brush"; ///< 누르고 있는 동안 보는 쪽 몸 면을 붓칠한다
 
             static constexpr const utf8*    kUserMapSlot = "hideseek/usermap";
             static constexpr LocalStoreSeal kUserMapSeal = LocalStoreSeal::None; ///< 읽을 때 `HideSeekUserMap` 이 개수 · 범위를 검사한다
-            static constexpr const utf8*    kCloneName   = "HideSeekClone";
             static constexpr const utf8*    kPropName    = "HideSeekProp";
             static constexpr float3         kRevealColor{ 1.0f, 0.6f, 0.0f }; ///< 드러난 참가자의 테두리 색
 
@@ -236,7 +235,7 @@ namespace sw
         const PaintColorComponent* pPaint   = hider.getComponent<PaintColorComponent>();
         if ( position.has_value() == false || pPaint == nullptr )
             return;
-        GameObject* pClone = HideSeekComponentInternal::spawnPainted( manager, _clonePrefab, HideSeekComponentInternal::kCloneName, *position, pPaint->getColor() );
+        GameObject* pClone = HideSeekComponentInternal::spawnPainted( manager, _clonePrefab, kCloneObjectName, *position, pPaint->getColor() );
         if ( pClone == nullptr )
             return;
         const MeshComponent* pBody      = hider.getComponent<MeshComponent>();

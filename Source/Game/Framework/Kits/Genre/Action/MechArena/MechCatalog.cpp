@@ -113,7 +113,7 @@ namespace sw
     bool MechCatalog::loadClass( const XMLNode& node, ValidationContext& context )
     {
         const auto [def, bDefRead] = XMLFields::readProperties<MechClassDef>( node, context );
-        if ( bDefRead == false )
+        if ( bDefRead == false || def._modifier.validateNames( MechModifierName::kArrClassName, "Class", context ) == false )
             return false;
         _arrClassModifier[def._rangeClass] = def._modifier;
         return true;
@@ -170,9 +170,11 @@ namespace sw
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode && skill._modifier.readAttributes( statNode, context ) == false )
             return false;
+        if ( skill._modifier.validateNames( MechModifierName::kArrSkillName, skill._id.c_str(), context ) == false )
+            return false;
         return GameDataXML::addUnique( skill, context, _catalogSkill );
     }
 
-    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MechCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
+    /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MechCatalog>::acquire`). */
     SW_MODULE_SHARED_ASSET_CACHE( MechCatalog, MechCatalog, SW_KIT_API, MechCatalog::kAssetType.withLoader( AssetTypeLoader::of<MechCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

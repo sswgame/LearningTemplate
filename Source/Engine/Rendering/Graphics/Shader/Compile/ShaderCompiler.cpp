@@ -17,6 +17,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/CookCodeDigest.h"
@@ -112,13 +113,13 @@ namespace sw
             /** @brief 기동이 열어 둔 DDC 입니다(컴파일 워커에서 부른다). */
             static const expected<DerivedDataCache>& getDerivedDataCache()
             {
-                return EngineStartupSettings<expected<DerivedDataCache>, &ShaderCompilerInternal::openDerivedDataCache>::get();
+                return engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineStartupSettings<expected<DerivedDataCache>, &ShaderCompilerInternal::openDerivedDataCache>>();
             }
 
             /** @brief 기동이 읽어 둔 경고 목록입니다(컴파일 워커에서 부른다). */
             static const expected<ShaderWarningPolicy>& getWarningPolicy()
             {
-                return EngineStartupSettings<expected<ShaderWarningPolicy>, &ShaderCompilerInternal::readWarningPolicy>::get();
+                return engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineStartupSettings<expected<ShaderWarningPolicy>, &ShaderCompilerInternal::readWarningPolicy>>();
             }
 
             /** @brief 컴파일 한 건의 동작 — 작업 키의 쿠커 쪽 값과 기록을 찾는 동작 키입니다. */

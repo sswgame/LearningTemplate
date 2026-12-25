@@ -338,9 +338,19 @@ namespace sw
         int32 _graceSteps{ 0 }; ///< 조우한 뒤 이 걸음 수 동안은 조우하지 않는다
     };
 
+    /** @brief `<JRPGCatalog>` 루트의 속성입니다. */
+    REFLECT()
+    struct JRPGCatalogRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _currency{}; ///< 전투 보상 · 여관 · 교회 · 필드 금화의 통화
+    };
+
     /**
      * @class JRPGCatalog
-     * @brief 다음 구조의 XML 을 읽는 카탈로그입니다. `<JRPGCatalog><ExperienceCurve .../><Class/><Spell/><Combo/><Manual><Stage/></Manual><Enemy/><Area><Group/></Area></JRPGCatalog>`
+     * @brief 다음 구조의 XML 을 읽는 카탈로그입니다. `<JRPGCatalog currency="Gold"><ExperienceCurve .../><Class/><Spell/><Combo/><Manual><Stage/></Manual><Enemy/><Area><Group/></Area></JRPGCatalog>`
      * @details 칸은 각 Def 의 `PROPERTY` 가 스키마다(기본값 = 초기값, 범위 = Min · Max, 이름 `name` 은 필수). 능력치(`JRPGStats`, `hp` ~ `luck`)는
      *          0 이상의 정수이고 적지 않으면 Def 의 초기값이다. 직업의 성장치는 같은 이름으로 `<Growth>` 자식에 적는다. 예시는 다음과 같다.
      *          `<Class id="mage" name="Mage" hp="18" mp="12" str="4" intellect="14" attackType="Blunt" requires=""><Growth mp="4"/><Learn level="1" spell="frizz"/></Class>`
@@ -380,6 +390,8 @@ namespace sw
         const JRPGPassiveDef*       findPassive( const hashed_string& id ) const { return _passiveCatalog.find( id ); }
         /** @brief 패시브의 비용 · 숙련 표입니다(적힌 차례). 비용 상한 `_budget` 은 판이 정한다. */
         const PassiveRules& getPassiveRules() const { return _passiveRules; }
+        /** @brief 이 판의 돈이 쓰는 통화입니다(루트 `currency`). */
+        const hashed_string& getCurrency() const { return _currency; }
 
     private:
         static constexpr const utf8* kXMLRootName = "JRPGCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -401,6 +413,7 @@ namespace sw
         ExperienceCurve               _curve;
         GameCatalog<JRPGPassiveDef>   _passiveCatalog;
         PassiveRules                  _passiveRules;
+        hashed_string                 _currency;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<JRPGCatalog>::acquire` 로 한 벌을 받습니다. */

@@ -365,6 +365,9 @@ namespace sw
     class SW_API UserSettingsSchema
     {
     public:
+        /** @brief 키 바인딩 설정이 대상을 적지 않았을 때 쓰는 핸들러입니다(입력 맵 리바인딩). */
+        static constexpr utf8 kKeyBindingHandler[] = "input.keyBinding";
+
         UserSettingsSchema();
 
         /** @brief 모든 정의를 비웁니다. */

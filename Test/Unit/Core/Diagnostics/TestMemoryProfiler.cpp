@@ -14,6 +14,7 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Diagnostics/MemoryProfilerTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMemoryProfiler )
 
@@ -157,7 +158,7 @@ SW_TEST_CASE( MemoryProfilerTest, FreeAfterDetailedTrackingTurnedOffClearsTheSta
  */
 SW_TEST_CASE( MemoryProfilerTest, TopCallStackQueryDoesNotDriftLiveCounters )
 {
-    MemoryProfiler* pProfiler = MemoryProfiler::getActive(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
+    MemoryProfiler* pProfiler = MemoryProfilerTestAccess::findActive(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
     SW_REQUIRE_NOT_NULL( pProfiler );
 
     const bool bWasTracking = pProfiler->isTrackingEnabled();
@@ -197,7 +198,7 @@ SW_TEST_CASE( MemoryProfilerTest, TopCallStackQueryDoesNotDriftLiveCounters )
  */
 SW_TEST_CASE( MemoryProfilerTest, ScopedTagAttributesAllocationsAndRestores )
 {
-    MemoryProfiler* pProfiler = MemoryProfiler::getActive(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
+    MemoryProfiler* pProfiler = MemoryProfilerTestAccess::findActive(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
     SW_REQUIRE_NOT_NULL( pProfiler );
     const bool bWasTracking = pProfiler->isTrackingEnabled();
     pProfiler->setTrackingEnabled( true );
@@ -386,7 +387,7 @@ SW_TEST_CASE( MemoryProfilerTest, DisabledTrackingRecordsNothing )
 SW_TEST_CASE( MemoryProfilerTest, FreeCountsOnlyBlocksTheTrackerCounted )
 {
     // 할당기가 기록기에 넘기는 것은 블록 헤더가 있는 구성뿐이다(배포본은 헤더도 태그 스코프도 없다 — `Memory::getAllocationHeaderSize` 가 0).
-    MemoryProfiler* pProfiler = MemoryProfiler::getActive(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
+    MemoryProfiler* pProfiler = MemoryProfilerTestAccess::findActive(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
     SW_REQUIRE_NOT_NULL( pProfiler );
     const bool          bWasTracking = pProfiler->isTrackingEnabled();
     constexpr size_t    kBlockBytes  = 4096;
@@ -693,7 +694,7 @@ SW_TEST_CASE( MemoryProfilerTest, FindsTagsByName )
  */
 SW_TEST_CASE( MemoryProfilerTest, TagsFollowTheBlockAcrossThreads )
 {
-    MemoryProfiler* pProfiler = MemoryProfiler::getActive(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
+    MemoryProfiler* pProfiler = MemoryProfilerTestAccess::findActive(); // 테스트를 짓는 구성(배포본 밖)은 늘 엔진 프로파일러를 세운다(DiagnosticsSubsystem)
     SW_REQUIRE_NOT_NULL( pProfiler );
     const bool bWasTracking = pProfiler->isTrackingEnabled();
     pProfiler->setTrackingEnabled( true );

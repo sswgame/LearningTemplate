@@ -17,9 +17,18 @@ namespace sw
     {
     }
 
-    bool WaterWakeComponent::isNearSurface( float32 height, float32 surfaceHeight ) const
+    optional<float3> WaterWakeComponent::findSurfacePosition() const
     {
-        return MathUtil::abs( height - surfaceHeight ) <= _surfaceReach;
+        const GameObjectManager* const pManager = findManager();
+        const SceneComponent* const    pScene   = findOwnerScene();
+        const bool                     bHidden  = pManager == nullptr || pScene == nullptr || isPendingDestroy();
+        if ( bHidden || isActiveInHierarchy() == false )
+            return nullopt;
+        const float3 position = pScene->getWorldPosition();
+        float32      surfaceHeight{ 0.0f };
+        float3       flowVelocity{};
+        const bool   bOnWater = WaterBodyComponent::findSurfaceAt( *pManager, position._x, position._z, surfaceHeight, flowVelocity ) != nullptr;
+        return bOnWater && MathUtil::abs( position._y - surfaceHeight ) <= _surfaceReach ? optional<float3>{ position } : nullopt;
     }
 
     void WaterWakeComponent::collectDrawData( const GameObjectManager& manager, vector<WaterWakeDrawData>& outList )
@@ -27,19 +36,12 @@ namespace sw
         outList.clear();
         for ( const WaterWakeComponent* pWake : manager.getComponentRegistry().getAll<WaterWakeComponent>() )
         {
-            const SceneComponent* pScene  = pWake != nullptr ? pWake->getOwner().getPrimarySceneComponent() : nullptr;
-            const bool            bHidden = pScene == nullptr || pWake->isPendingDestroy();
-            if ( bHidden || pWake->isActiveInHierarchy() == false )
-                continue;
-            const float3 position = pScene->getWorldPosition();
-            float32      surfaceHeight{ 0.0f };
-            float3       flowVelocity{};
-            const bool   bOnWater = WaterBodyComponent::findSurfaceAt( manager, position._x, position._z, surfaceHeight, flowVelocity ) != nullptr;
-            if ( bOnWater == false || pWake->isNearSurface( position._y, surfaceHeight ) == false )
+            const optional<float3> position = pWake != nullptr ? pWake->findSurfacePosition() : nullopt;
+            if ( position.has_value() == false )
                 continue;
             WaterWakeDrawData& data = outList.emplace_back();
             data._key               = pWake->getComponentID();
-            data._position          = position;
+            data._position          = *position;
             data._radius            = pWake->_radius;
             data._depth             = pWake->_depth;
             data._foam              = pWake->_foam;

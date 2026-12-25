@@ -77,7 +77,7 @@ namespace sw
         {
             const AssetReadRemapHook* const pHook = engine::findSubsystem<AssetReadRemapHook>();
             string                          remapped;
-            const bool                      bRemapActive = pHook != nullptr && CookJob::findCurrent() == nullptr;
+            const bool                      bRemapActive = pHook != nullptr && CookJob::isInsideJob() == false;
             if ( bRemapActive && pHook->tryResolve( relativePath, remapped ) )
             {
                 storage = std::move( remapped );
@@ -117,7 +117,7 @@ namespace sw
                 }
                 const optional<DiskPath> looseFile     = engine::getSubsystem<AssetPaths>().findLooseFile( relativePath );
                 const bool               bHasLoosePath = looseFile.has_value() && looseFile->empty() == false;
-                if ( bHasLoosePath && IContentFileSource::getCurrent().isFile( *looseFile ) )
+                if ( bHasLoosePath && engine::getSubsystem<AssetPaths>().getFileSource().isFile( *looseFile ) )
                 {
                     if ( pOutOrigin != nullptr )
                         *pOutOrigin = AssetReadOrigin::makeLooseFile( *looseFile );
@@ -141,7 +141,7 @@ namespace sw
 
     bool AssetIO::usesSource()
     {
-        return getContentSource() == ContentSource::Source || CookJob::findCurrent() != nullptr;
+        return getContentSource() == ContentSource::Source || CookJob::isInsideJob();
     }
 
     bool AssetIO::readTextAsset( const AssetID& id, string& outText, AssetReadOrigin* pOutOrigin, uint64* pOutContentHash )
@@ -151,7 +151,7 @@ namespace sw
         const bool        bRead = readAssetCommon(
             relativePath, pOutOrigin,
             [&bytes]( const DiskPath& absPath )
-        { return IContentFileSource::getCurrent().readFile( absPath, ByteRange::whole(), bytes ); },
+        { return engine::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, ByteRange::whole(), bytes ); },
             [&bytes]( const PackManager& packManager, string_view key, AssetReadOrigin* pOutPackOrigin )
         { return packManager.readFile( key, ByteRange::whole(), bytes, pOutPackOrigin ); } );
         // 쿠킹 작업 안의 읽기는 그 작업의 입력이다. 쿠킹 세션 안인데 작업 밖이면 기록이 빠지므로 읽기가 실패한다(`CookJob`).
@@ -192,7 +192,7 @@ namespace sw
     bool AssetIO::readBinaryAsset( const AssetID& id, ByteRange range, vector<uint8>& outBytes )
     {
         const bool bWhole = range.isWhole();
-        if ( bWhole == false && CookJob::findCurrent() != nullptr )
+        if ( bWhole == false && CookJob::isInsideJob() )
         {
             SW_LOG_ERROR_ID( "AssetIO.RangeReadDuringCooking", "'%#' was read by range during cooking - a range cannot be recorded as a cook input; cookers read whole files", id.view() );
             outBytes.clear();
@@ -201,7 +201,7 @@ namespace sw
         const bool bRead = readAssetCommon(
             id.view(), nullptr,
             [&outBytes, range]( const DiskPath& absPath )
-        { return IContentFileSource::getCurrent().readFile( absPath, range, outBytes ); },
+        { return engine::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, range, outBytes ); },
             [&outBytes, range]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         { return packManager.readFile( key, range, outBytes ); } );
         if ( bRead == false )
@@ -246,8 +246,8 @@ namespace sw
             [&io, &handle, range, priority, &onComplete]( const DiskPath& absPath )
         {
             // 받은 완료(델리게이트 64 B)는 캡처에 담지 못해 요청과 같이 사는 공유 칸에 둔다(요청마다 한 번, 요청이 이미 할당한다).
-            handle = IContentFileSource::getCurrent().readAsync( io, absPath, range, priority,
-                                                                 SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [pOnComplete = make_shared<const AssetReadCompleteDelegate>( onComplete )]( AsyncReadResult& result )
+            handle = engine::getSubsystem<AssetPaths>().getFileSource().readAsync( io, absPath, range, priority,
+                                                                                   SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [pOnComplete = make_shared<const AssetReadCompleteDelegate>( onComplete )]( AsyncReadResult& result )
             {
                 if ( pOnComplete->isBound() )
                     ( *pOnComplete )( result.hasSucceeded(), result._bytes );
@@ -269,7 +269,7 @@ namespace sw
             id.view(), nullptr,
             [&size]( const DiskPath& absPath )
         {
-            const AsyncFileHandle file = IContentFileSource::getCurrent().open( absPath );
+            const AsyncFileHandle file = engine::getSubsystem<AssetPaths>().getFileSource().open( absPath );
             if ( file.isValid() == false )
                 return false;
             size = file.getSize();
@@ -320,7 +320,7 @@ namespace sw
             for ( const DiskPath& diskFolder : listDiskFolder )
             {
                 vector<DiskPath> listDiskFile;
-                if ( IContentFileSource::getCurrent().collectFiles( diskFolder, listDiskFile ) == false )
+                if ( engine::getSubsystem<AssetPaths>().getFileSource().collectFiles( diskFolder, listDiskFile ) == false )
                 {
                     SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder2", "Cannot list the asset folder '%#' (%#)", folder, diskFolder.str() );
                     return AssetFolderListing::Failed;

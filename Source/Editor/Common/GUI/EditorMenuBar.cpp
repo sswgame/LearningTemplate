@@ -178,7 +178,7 @@ namespace sw::editor
             else
             {
                 if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Hammer" ), SW_LOCKEY( "EdButton", "Compile" ), "Compile" ) } ) )
-                    pCompiler->compileModule( "SWGame" );
+                    pCompiler->compileModule( IModuleCompiler::kGameModuleName );
 
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CompileGame" ) );
             }

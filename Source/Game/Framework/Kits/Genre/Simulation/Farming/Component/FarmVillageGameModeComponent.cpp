@@ -123,7 +123,7 @@ namespace sw
     bool FarmVillageGameModeComponent::talkToVillager( const float3& position )
     {
         const optional<int32> nearest = findNearestVillagerIndex( position );
-        if ( nearest.has_value() == false || _schedule.pushInterruption( *nearest, hashed_string( "Talk" ) ) == false )
+        if ( nearest.has_value() == false || _schedule.pushInterruption( *nearest, _talkInterrupt ) == false )
             return false;
         const hashed_string npcID = _schedule.getNPCID( *nearest );
         SW_LOG_INFO_ID( "FarmVillageGameMode.Talk", "[Village] %# 에게 말을 걸었다", npcID.c_str() );
@@ -133,7 +133,7 @@ namespace sw
         const bool                      bHasReputation = pReputation != nullptr && pReputation->isOpen();
         if ( pState != nullptr && bHasReputation )
         {
-            const BondResult result = pReputation->requireReputation().perform( npcID, hashed_string{ "talk" }, pState->getClock().getDay() );
+            const BondResult result = pReputation->requireReputation().performRequired( npcID, BondRules::kTalkActivity, pState->getClock().getDay() );
             SW_LOG_INFO_ID( "FarmVillageGameMode.TalkBond", "[Village] %# 호감 대화: %#", npcID.c_str(), getEnumName( result ) );
         }
         return true;
@@ -142,7 +142,7 @@ namespace sw
     void FarmVillageGameModeComponent::registerSignificancePolicy( GameObjectManager& manager )
     {
         SignificancePolicy policy{};
-        policy._tag         = hashed_string( "villager" );
+        policy._tag         = _villagerTag;
         policy._table       = _villagerSignificance;
         policy._score       = SW_DELEGATE_METHOD( Delegate<float32( const SignificanceScoreInput& )>, &FarmVillageGameModeComponent::computeVillagerScore, this );
         policy._onAssigned  = SW_DELEGATE_METHOD( Delegate<void( SignificanceComponent& )>, &FarmVillageGameModeComponent::applyVillagerSignificance, this );
@@ -179,6 +179,15 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "FarmVillageGameMode.ReadButListsNo", "[Village] %# was read but lists no villager - the villagers stay home", _scheduleDataPath.c_str() );
             return false;
+        }
+        const ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
+        if ( pReputation != nullptr && pReputation->isOpen() )
+        {
+            for ( const NPCScheduleDef& npc : _pCatalog->getNPCs() )
+            {
+                if ( pReputation->requireReputation().hasRequiredActivities( npc._id, { BondRules::kTalkActivity, BondRules::kGiftActivity } ) == false )
+                    return false; // 선물은 `FarmLifeGameModeComponent` 가 같은 주민에게 한다
+            }
         }
         if ( rebuildNavGrid() == false )
             return false;

@@ -30,8 +30,10 @@ namespace sw
     struct SW_GAME_API WorldClockRules
     {
         REFLECT_BODY();
+        static constexpr utf8 kNoSeasonName[] = "Default"; ///< 계절을 쓰지 않는 시계의 계절 이름
+
         PROPERTY()
-        vector<hashed_string> _listSeason{}; ///< 비면 계절 하나("Default")다. 빈 목록은 틀린 값이 아니라 "계절을 쓰지 않는 게임" 이라는 계약이고, 계절 번호와 이름 계산이 늘 항목 하나 이상을 보게 한다
+        vector<hashed_string> _listSeason{}; ///< 비면 계절 하나(`kNoSeasonName`)다. 빈 목록은 틀린 값이 아니라 "계절을 쓰지 않는 게임" 이라는 계약이고, 계절 번호와 이름 계산이 늘 항목 하나 이상을 보게 한다
         PROPERTY( Min = 1, Units = s )
         Duration _dayLength{ Duration::fromSeconds( 1440 ) }; ///< 하루의 실제 길이. 기본은 24 분이다
         PROPERTY( Min = 0, Max = 23.99 )

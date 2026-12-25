@@ -206,11 +206,13 @@ namespace sw
         _hostLoop.reset();
     }
 
-    void HostLaunch::shutdownEngine()
+    ProcessExitCode HostLaunch::shutdownEngine()
     {
         if ( _pDevToolsModule != nullptr )
             _pDevToolsModule->detach(); // 개발 도구는 엔진 서비스를 빌려 쓴다 — 엔진보다 먼저 뗀다
+        const ProcessExitCode exitCode = _engine.getExitCode();
         _engine.shutdown( _host );
         _pModuleLoader = nullptr;
+        return exitCode;
     }
 } // namespace sw

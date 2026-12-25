@@ -61,7 +61,7 @@ namespace
             SW_EXPECT_TRUE( _pageSubscription.isActive() );
         }
 
-        static void onChanged() { ++s_changedCount; }
+        static void onChanged( const EditorPreferencesRegistration& /*registration*/ ) { ++s_changedCount; }
         static void drawPage() {}
 
         static bool contains( const vector<const EditorPreferencesRegistration*>& listSection, const EditorPreferencesRegistration& section )

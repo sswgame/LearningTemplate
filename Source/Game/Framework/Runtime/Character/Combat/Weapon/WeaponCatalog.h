@@ -90,6 +90,8 @@ namespace sw
         float32 _restedSwayScale{ 1.0f }; ///< 거치(엄폐물에 기댐) 때의 흔들림 배율에 곱한다(양각대)
         PROPERTY( Min = 0.0 )
         float32 _restedRecoilScale{ 1.0f }; ///< 거치 때의 반동 배율에 곱한다
+        PROPERTY()
+        uint8 _bAutoZero : 1; ///< 표적 거리에 맞춰 영점을 잡는다(조준경). 총에 영점 눈금(`WeaponDef::_zeroStep`)이 있을 때만 듣는다
 
         ConditionExpr           _fitsExpr;
         vector<ShotModifierDef> _listModifier;

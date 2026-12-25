@@ -733,7 +733,7 @@ namespace sw
             }
             // 정착을 기다리는 프레임마다 도는 길이라 글을 복사하지 않는다 — 모두 정적 글이다(`condition._pName` 은 차단 조건 등록의 이름).
             const string_view conditionName = cover.isWaiting() || ( bRestartPending == false && condition.isWaiting() ) ? string_view{ condition._pName }
-                                                                                                                         : string_view{ bRestartPending ? "ViewHistoryRestart" : "Assets.Pending" };
+                                                                                                                         : string_view{ bRestartPending ? "ViewHistoryRestart" : AutomationBlocker::kPendingCaptureWatch };
             if ( run._stabilityStallClock.getUnchangedCount() >= pPolicy->_stallFrames )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -845,8 +845,8 @@ namespace sw
                 if ( cover.isWaiting() )
                     formatTruncated( reason, "the screen did not settle before the screenshot was due (still covered by %#)", cover._pName );
                 else
-                    formatstring( reason, "assets were still loading when the screenshot was due (Assets.Pending never reached 0)" );
-                runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, cover.isWaiting() ? cover._pName : "Assets.Pending", reason.view() );
+                    formatTruncated( reason, "assets were still loading when the screenshot was due (%# never reached 0)", AutomationBlocker::kPendingCaptureWatch );
+                runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, cover.isWaiting() ? cover._pName : AutomationBlocker::kPendingCaptureWatch, reason.view() );
                 return AutomationStepReadiness::Skip;
             }
             run.clearScreenshotStability();
@@ -881,7 +881,7 @@ namespace sw
     SW_AUTOMATION_STEP( runnerWaitUntil, "WaitUntil", nullptr, AutomationStepSchema::of<AutomationWaitUntilParams>( &AutomationRunnerEngineSteps::validateWaitUntil ),
                         AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withStepReadiness( &AutomationRunnerEngineSteps::holdWaitUntil ).withDeclaredWait( &AutomationRunnerEngineSteps::findDeclaredWait ), Simulation );
     SW_AUTOMATION_STEP( runnerExpectVisited, "ExpectVisited", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpectVisited>, AutomationStepSchema::of<AutomationExpectVisitedParams>( &AutomationRunnerEngineSteps::validateExpectVisited ), AutomationStepDesc{}.withFrameHistory(), Simulation );
-    SW_AUTOMATION_STEP( runnerRecord, "Record", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runRecord>, AutomationStepSchema::of<AutomationRecordParams>( &AutomationRunnerEngineSteps::validateRecord ), AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( runnerRecord, "Record", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runRecord>, AutomationStepSchema::of<AutomationRecordParams>( &AutomationRunnerEngineSteps::validateRecord ), AutomationStepDesc{}.withBackendEvaluation(), Simulation );
     SW_AUTOMATION_STEP( runnerStore, "Store", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runStore>, AutomationStepSchema::of<AutomationStoreParams>( &AutomationRunnerEngineSteps::validateStore ), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerExpectLog, "ExpectLog", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::runExpectLog>, AutomationStepSchema::of<AutomationExpectLogParams>( &AutomationRunnerEngineSteps::validateExpectLog ),
                         AutomationStepDesc{}.withLogDeclaration( &AutomationRunnerEngineSteps::findDeclaredLog ), Simulation );
@@ -889,8 +889,8 @@ namespace sw
                         AutomationStepDesc{}.withStepReadiness( &AutomationRunnerEngineSteps::holdScreenshot ).withRenderStableWait( &AutomationRunnerEngineSteps::needsRenderStableForScreenshot ).withImageOutput(), Render );
     SW_AUTOMATION_STEP( runnerWaitRenderStable, "WaitRenderStable", nullptr, AutomationStepSchema::of<AutomationNoParams>(),
                         AutomationStepDesc{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withStepReadiness( &AutomationRunnerEngineSteps::holdWaitRenderStable ).withRenderStableWait( &AutomationRunnerEngineSteps::needsRenderStableAlways ), Render );
-    SW_AUTOMATION_STEP( runnerExpectImage, "ExpectImage", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::deferExpectImage>, AutomationStepSchema::of<AutomationExpectImageParams>( &AutomationRunnerEngineSteps::validateExpectImage ), AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( runnerExpectImagesDiffer, "ExpectImagesDiffer", &AutomationRunnerEngineSteps::runExpectImagesDiffer, AutomationStepSchema::of<AutomationExpectImagesDifferParams>( &AutomationRunnerEngineSteps::validateExpectImagesDiffer ), AutomationStepDesc{}.withImageComparison(), Simulation );
+    SW_AUTOMATION_STEP( runnerExpectImage, "ExpectImage", &AutomationRunnerEngineSteps::runEvaluator<&AutomationEvaluator::deferExpectImage>, AutomationStepSchema::of<AutomationExpectImageParams>( &AutomationRunnerEngineSteps::validateExpectImage ), AutomationStepDesc{}.withBackendEvaluation(), Simulation );
+    SW_AUTOMATION_STEP( runnerExpectImagesDiffer, "ExpectImagesDiffer", &AutomationRunnerEngineSteps::runExpectImagesDiffer, AutomationStepSchema::of<AutomationExpectImagesDifferParams>( &AutomationRunnerEngineSteps::validateExpectImagesDiffer ), AutomationStepDesc{}.withImageComparison().withBackendEvaluation(), Simulation );
     SW_AUTOMATION_STEP( runnerCloseWindow, "CloseWindow", &AutomationRunnerEngineSteps::runCloseWindow, AutomationStepSchema::of<AutomationCloseWindowParams>(), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerExpectExitWithin, "ExpectExitWithin", &AutomationRunnerEngineSteps::runExpectExitWithin, AutomationStepSchema::of<AutomationExpectExitWithinParams>(), AutomationStepDesc{}.withPassEnd(), Simulation );
     SW_AUTOMATION_STEP( runnerPass, "Pass", &AutomationRunnerEngineSteps::runPass, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}.withStepReadiness( &AutomationRunnerEngineSteps::holdPass ).withPassEnd(), Simulation );

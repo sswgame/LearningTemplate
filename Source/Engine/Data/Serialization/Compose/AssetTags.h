@@ -74,8 +74,12 @@ namespace sw
 
         /** @brief @p tag 가 켜져 있으면 true 입니다. */
         [[nodiscard]] bool contains( string_view tag ) const;
+        /** @brief 축 @p axisName 의 값 @p value 가 켜져 있으면 true 입니다. */
+        [[nodiscard]] bool contains( string_view axisName, string_view value ) const;
         /** @brief @p tag 를 켭니다. 이미 있으면 그대로입니다. */
         void add( string_view tag );
+        /** @brief 축 @p axisName 의 값 @p value 를 켭니다. 이미 있으면 그대로입니다. */
+        void add( string_view axisName, string_view value );
         /** @brief @p tag 를 끕니다. */
         void remove( string_view tag );
         /** @brief 축 @p axisName 의 태그를 모두 끕니다. */
@@ -176,6 +180,20 @@ namespace sw
     public:
         static constexpr const utf8* kConditionName = "assetTag"; ///< 그냥 이름을 받는 조건. 축 · 값은 인자 칸(`AssetTagName`)이 읽을 때 대조한다
         static constexpr utf8        kSeparator     = '.';        ///< 축과 값을 가른다
+
+        // 코드가 값을 넣거나 묻는 축과 그 닫힌 값이다. 데이터만 쓰는 축(`region` · `flag` …)의 이름은 축 표에만 있다.
+        static constexpr const utf8* kPlatformAxis         = "platform";    ///< 값은 `build::kArrPlatformID`
+        static constexpr const utf8* kTargetAxis           = "target";      ///< 값은 `kClientTarget` · `kServerTarget`
+        static constexpr const utf8* kLocaleAxis           = "locale";      ///< 값은 현지화의 지금 언어
+        static constexpr const utf8* kLayerAxis            = "layer";       ///< 값은 켜진 씬 데이터 레이어
+        static constexpr const utf8* kScreenAxis           = "screen";      ///< 값은 `kRegularScreen` · `kCompactScreen`
+        static constexpr const utf8* kOrientationAxis      = "orientation"; ///< 값은 `kLandscapeOrientation` · `kPortraitOrientation`
+        static constexpr const utf8* kClientTarget         = "client";
+        static constexpr const utf8* kServerTarget         = "server";
+        static constexpr const utf8* kRegularScreen        = "regular";
+        static constexpr const utf8* kCompactScreen        = "compact";
+        static constexpr const utf8* kLandscapeOrientation = "landscape";
+        static constexpr const utf8* kPortraitOrientation  = "portrait";
 
         /** @brief @p composition 은 같은 주인(콘텐츠 루트)이 든 다시 읽기 기록이다(이것보다 먼저 서고 나중에 사라진다). */
         explicit AssetTags( AssetComposition& composition );

@@ -1,6 +1,8 @@
 // BuiltinAssetTypesTest: 코어 애셋 종류의 등록 줄: 경로 → 종류 판정, 끌어 놓기 · 미리보기 동작, 다시 읽는 길, 새 에셋 틀이 자기 종류로 돌아오는지(썸네일 그리기는 뷰라 뺀다, nogpu).
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 기동 설정(`EngineDefaultAssetsSubsystem`)을 엔진 범위에서 직접 읽는다
+
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -10,7 +12,8 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 
@@ -195,7 +198,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, MaterialGraphInputsRegenerateOnChange )
  */
 SW_TEST_CASE( BuiltinAssetTypesTest, ImportSourcesFollowTheIdentityRules )
 {
-    const AssetIdentityRules& rules = AssetIdentityProjectRules::get();
+    const AssetIdentityRules& rules = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules();
     for ( const AssetImportedFolder& imported : rules._listImportedFolder )
     {
         // 원본 도메인 줄의 원본은 `raw/common/<폴더>/…`, 팩에 담기는 원본(음성)은 콘텐츠 트리의 `common/voice/…` 다.

@@ -1,5 +1,10 @@
-// EditorMapCheckTest — 맵 검사 등록점: 등록된 검사의 결과가 검사 id 출처로 표에 남고, 다시 돌리면 그 검사의 결과만 바뀌며, 오브젝트 결과와 섞이지 않는다.
+// EditorMapCheckTest — 맵 검사 등록점: 등록된 검사의 결과가 검사 id 출처로 표에 남고, 다시 돌리면 그 검사의 결과만 바뀌며, 오브젝트 결과와 섞이지 않는다. 검사할 목록은 팩 전체에서 모은다.
 #include "pch.h"
+
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/FileUtil.h"
 
 #include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
@@ -9,6 +14,7 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestEditorMapCheck )
 
@@ -69,6 +75,23 @@ SW_TEST_CASE( EditorMapCheckTest, CheckSourceIsNotAnObject )
     SW_EXPECT_TRUE( EditorMapCheck::isCheckSource( EditorMapCheck::makeSourceID( "catalog.files" ) ) );
     SW_EXPECT_FALSE( EditorMapCheck::isCheckSource( 17u ) );
     SW_EXPECT_TRUE( EditorMapCheck::makeSourceID( "catalog.files" ) != EditorMapCheck::makeSourceID( "housing.partPrefabs" ) );
+}
+
+// 데이터 폴더 밖의 카탈로그(입력 · 애니메이션 폴더)도 모이고, 시나리오가 일부러 깨 둔 자동화 폴더의 파일은 빠진다.
+SW_TEST_CASE( EditorMapCheckTest, PackAssetsComeFromEveryFolderButAutomation )
+{
+    const test::ScopedScratchDomain domain;
+    (void)domain.makeDiskFolder( "input" );
+    (void)domain.makeDiskFolder( "data" );
+    (void)domain.makeDiskFolder( "automation" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "input/a.haptic.xml" ), "<HapticEffect/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/b.xml" ), "<Data/>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "automation/broken.shops.xml" ), "<ShopCatalog>" ).has_value() );
+
+    const vector<string> listAsset = EditorMapCheck::collectPackAssets( { test::ScopedScratchDomain::kDomain } );
+    SW_EXPECT_EQUAL( size_t( 2 ), listAsset.size() );
+    SW_EXPECT_TRUE( VectorUtil::contains( listAsset, string_view{ "testproject/input/a.haptic.xml" } ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listAsset, string_view{ "testproject/data/b.xml" } ) );
 }
 
 SW_TEST_FILE_END()

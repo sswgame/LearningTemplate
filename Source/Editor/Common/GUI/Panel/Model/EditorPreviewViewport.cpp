@@ -13,6 +13,7 @@
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Viewport/Model/EditorOrbitMath.h"
 
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
@@ -425,7 +426,7 @@ namespace sw::editor
             MeshComponent* pFloor       = pFloorObject != nullptr ? pFloorObject->addComponent<MeshComponent>() : nullptr;
             if ( pFloor != nullptr )
             {
-                pFloor->setMeshID( "Plane" );
+                pFloor->setMeshID( MeshAssetFormat::kBuiltinPlane );
                 pFloor->setLocalPosition( float3{ 0.0f, environment._floorHeight, 0.0f } );
                 pFloor->setLocalScale( float3{ environment._floorSize, 1.0f, environment._floorSize } );
                 _floor = pFloorObject->getHandle();

@@ -23,6 +23,7 @@
 #include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/CookJob.h"
+#include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -758,7 +759,7 @@ namespace sw
         constexpr uint32             kRotation                  = 7;
         constexpr uint32             kScale                     = 8;
         constexpr uint32             kMeshKeyCount              = 9;
-        static constexpr const utf8* kArrMeshKey[kMeshKeyCount] = { "_meshID", "_materialPath", "_sectionName", "_bStatic", "_customData0", "_customData1", "_localPosition", "_localRotation", "_localScale" };
+        static constexpr const utf8* kArrMeshKey[kMeshKeyCount] = { SceneMeshKeys::kMeshID, SceneMeshKeys::kMaterialPath, SceneMeshKeys::kSectionName, SceneMeshKeys::kStatic, SceneMeshKeys::kCustomData0, SceneMeshKeys::kCustomData1, SceneMeshKeys::kLocalPosition, SceneMeshKeys::kLocalRotation, SceneMeshKeys::kLocalScale };
         const PropertyInfo*          arrMeshProp[kMeshKeyCount] = {};
         bool                         bPropertiesKnown           = true;
         for ( uint32 keyIndex = 0; keyIndex < kMeshKeyCount; ++keyIndex )
@@ -767,7 +768,7 @@ namespace sw
             bPropertiesKnown      = bPropertiesKnown && arrMeshProp[keyIndex] != nullptr;
         }
         // 패스 · 레이어 값은 형식(`PrimitiveRenderFlags`, 코어 층)으로 읽어 묶음 키에 넣고 인스턴스 메시에 그대로 옮긴다. 빠뜨리면 그림자를 끈 정적 메시가 묶인 뒤 그림자를 드리운다.
-        const PropertyInfo* const pRenderFlagsProp = pMeshType->findProperty( hashed_string( "_renderFlags" ) );
+        const PropertyInfo* const pRenderFlagsProp = pMeshType->findProperty( hashed_string( SceneMeshKeys::kRenderFlags ) );
         const TypeInfo* const     pRenderFlagsType = PrimitiveRenderFlags::StaticType();
         bPropertiesKnown                           = bPropertiesKnown && pRenderFlagsProp != nullptr && pRenderFlagsType != nullptr && services._pTypeRegistry->findType( pRenderFlagsProp->_typeName ) == pRenderFlagsType;
         if ( bPropertiesKnown == false )
@@ -884,21 +885,21 @@ namespace sw
 
             XMLDocument state;
             XMLNode     root = state.appendRoot( "GameObject" );
-            root.setAttribute( "_schemaVersion", "0" );
-            root.setAttribute( "_name", string_view( node._name ) );
-            root.setAttribute( "_bActive", "true" );
-            XMLNode component = root.appendChild( "_listComponent" ).appendChild( SceneMeshTypeNames::kInstancedMesh );
-            component.setAttribute( "_meshID", string_view( group._meshText ) );
-            component.setAttribute( "_materialPath", string_view( group._materialText ) );
-            component.setAttribute( "_sectionName", string_view( group._sectionText ) );
+            root.setAttribute( kSchemaVersionKey, kObjectReflectedSchemaVersion );
+            root.setAttribute( GameObject::kNameKey, string_view( node._name ) );
+            root.setAttribute( GameObject::kActiveKey, "true" );
+            XMLNode component = root.appendChild( GameObject::kComponentListKey ).appendChild( SceneMeshTypeNames::kInstancedMesh );
+            component.setAttribute( SceneMeshKeys::kMeshID, string_view( group._meshText ) );
+            component.setAttribute( SceneMeshKeys::kMaterialPath, string_view( group._materialText ) );
+            component.setAttribute( SceneMeshKeys::kSectionName, string_view( group._sectionText ) );
             SceneCellSplitter::appendRenderFlags( component, group._renderFlags );
-            const XMLNode listInstance = component.appendChild( "_listInstance" );
+            const XMLNode listInstance = component.appendChild( SceneMeshKeys::kInstanceList );
             for ( size_t textIndex = 0; textIndex + 2 < group._listTransformText.size(); textIndex += 3 )
             {
                 const XMLNode instance = listInstance.appendChild( SceneMeshTypeNames::kInstanceTransform );
-                instance.setAttribute( "_position", string_view( group._listTransformText[textIndex] ) );
-                instance.setAttribute( "_rotation", string_view( group._listTransformText[textIndex + 1] ) );
-                instance.setAttribute( "_scale", string_view( group._listTransformText[textIndex + 2] ) );
+                instance.setAttribute( SceneMeshKeys::kPosition, string_view( group._listTransformText[textIndex] ) );
+                instance.setAttribute( SceneMeshKeys::kRotation, string_view( group._listTransformText[textIndex + 1] ) );
+                instance.setAttribute( SceneMeshKeys::kScale, string_view( group._listTransformText[textIndex + 2] ) );
             }
             node._embeddedXML = root.toString();
             listPacked.push_back( std::move( node ) );

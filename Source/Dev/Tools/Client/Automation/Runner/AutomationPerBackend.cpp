@@ -23,6 +23,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
@@ -135,25 +136,6 @@ namespace sw
             }
 
             /**
-             * @brief 판정이 백엔드에 달린 단계(종류 · `everyBackend` 를 적어야 하는지) — 이것이 있는 시나리오는 백엔드마다 결과가 다를 수 있어 나눌 때도 모든 백엔드에서 돈다.
-             *        그린 화소를 보는 단계와, GPU 수명 결함을 백엔드 검증 레이어(Vulkan)의 로그로만 드러내는 에디터 자체 테스트(`EditorSelfTest`)와,
-             *        백엔드 사이에 같아야 하는 값을 남기는 `Record`(부모가 자식 보고의 `records[]` 를 견준다 — `findRecordMismatches`, 한 백엔드에서만 돌면 견줄 것이 없다)다.
-             */
-            struct BackendEvaluationStep
-            {
-                string_view _kind;
-                bool        _bNeedsEveryBackend; ///< `everyBackend` 를 적은 단계만(`AutomationEveryBackendParams`)
-            };
-            // `CaptureEditorUI` 는 그림이 렌더러에서 나온다고 적은 것(`everyBackend`)만이다 — 마젠타는 문턱을 적지 않아도 늘 0 으로 보고, 패널 · 글자 화면은 백엔드 하나에서 보면 된다
-            // (UI 렌더러는 백엔드가 같이 쓰는 하나이고 `ui_capture` 가 모든 백엔드에서 본다). 예전에는 마젠타 문턱을 적은 캡처가 이 뜻을 겸해, 기본값과 같은 "0" 을 베껴 적은 화면 40 개가 네 번씩 돌았다.
-            static constexpr BackendEvaluationStep kArrBackendEvaluationStep[] = {
-                {       "ExpectImage", false},
-                {"ExpectImagesDiffer", false},
-                {   "CaptureEditorUI",  true},
-                {    "EditorSelfTest", false},
-                {            "Record", false}
-            };
-            /**
              * @brief 값이 렌더러 · 백엔드에서 나오는 감시 값의 이름 묶음입니다(`<묶음>.<값>`) — 그 값을 보는 단계(`Expect` · `WaitUntil` · `SkipUnless` …)가 있는 시나리오도 백엔드마다 다를 수 있다.
              *        렌더 품질 단(`RenderQuality.*`)은 설정 파일에서 온 값이라 들지 않는다.
              *        게임 · 물리 · UI 값은 CPU 에서만 정해지므로 백엔드 하나에서 보면 된다(같아야 하는 값은 `Record` 로 남긴다).
@@ -173,12 +155,18 @@ namespace sw
                 return parentPath.empty() ? defaultFolder.join( backend ).appendSuffix( pDefaultSuffix ) : AutomationPerBackend::insertBackendSuffix( parentPath, backend );
             }
 
+            /**
+             * @brief 단계 @p step 의 판정이 백엔드에 달렸는지입니다. 이런 단계가 있는 시나리오는 백엔드마다 결과가 다를 수 있어 나눌 때도 모든 백엔드에서 돈다.
+             * @details 종류 전체가 그러면 등록이 말한다(`AutomationStepDesc::_bBackendEvaluation`). 에디터 단계는 이 프로세스(에디터 모듈을 올리지 않는 부모)에 등록이 없어 데이터의 `everyBackend` 로만 안다 —
+             *          렌더러가 만든 그림의 캡처(`CaptureEditorUI`)와, GPU 수명 결함이 검증 레이어 로그로만 드러나는 자체 테스트(`EditorSelfTest`)가 적는다.
+             */
             static bool isEvaluatedPerBackend( const AutomationStep& step )
             {
-                const expected<AutomationEveryBackendParams> every         = step.readPart<AutomationEveryBackendParams>();
-                const bool                                   bEveryBackend = every.has_value() == false || every->_bEveryBackend.has_value(); // 틀린 값도 적은 것이다
-                if ( ContainerUtil::containsIf( kArrBackendEvaluationStep, [&step, bEveryBackend]( const BackendEvaluationStep& evaluation )
-                { return step._kind == evaluation._kind && ( evaluation._bNeedsEveryBackend == false || bEveryBackend ); } ) )
+                const expected<AutomationEveryBackendParams> every = step.readPart<AutomationEveryBackendParams>();
+                if ( every.has_value() == false || every->_bEveryBackend.value_or( false ) ) // 읽지 못한 값은 모든 백엔드로 본다
+                    return true;
+                const AutomationStepRegistration* const pStep = AutomationStepRegistry::find( step._kind );
+                if ( pStep != nullptr && pStep->_bBackendEvaluation )
                     return true;
                 const expected<AutomationRecordParams> watched = step.readPart<AutomationRecordParams>();
                 if ( watched.has_value() == false )
@@ -204,12 +192,12 @@ namespace sw
                 Duration        _killTimeout{}; ///< 이 자식이 맡은 단계로 잰 프로세스 시한(`computeProcessKillTimeout`)
                 Process         _process{};
                 thread          _flushThread{};
-                Deadline        _killDeadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) ); ///< 띄운 때부터 센 프로세스 시한(띄울 때 다시 정한다)
-                Deadline        _stallDeadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) ); ///< 로그가 마지막으로 자란 때부터 센 정지 시한(로그가 자랄 때마다 다시 정한다)
-                uint64          _observedLogBytes{ 0 };                                                                           ///< 정지 감시가 마지막으로 본 자식 로그 크기
-                optional<int32> _exitCode{};                                                                                      ///< 자식의 결과 — 끝났거나 · 띄우지 못했거나(Failed) · 맡은 시나리오가 없을 때(Skipped) 적는다. 아직 돌면 없다
-                int64           _startedAtUnixMs{ 0 };                                                                            ///< 띄운 시각. 보고 없이 끝난 단계도 이 값으로 이력 열쇠(이름 · 백엔드 · 시각)를 갖는다
-                int64           _finishedAtUnixMs{ 0 };                                                                           ///< 거둔 시각(부모 보고 항목의 `milliseconds`). 거두기 전에는 0
+                Deadline        _killDeadline  = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 0 ) ); ///< 띄운 때부터 센 프로세스 시한(띄울 때 다시 정한다)
+                Deadline        _stallDeadline = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 0 ) ); ///< 로그가 마지막으로 자란 때부터 센 정지 시한(로그가 자랄 때마다 다시 정한다)
+                uint64          _observedLogBytes{ 0 };                                                                          ///< 정지 감시가 마지막으로 본 자식 로그 크기
+                optional<int32> _exitCode{};                                                                                     ///< 자식의 결과 — 끝났거나 · 띄우지 못했거나(Failed) · 맡은 시나리오가 없을 때(Skipped) 적는다. 아직 돌면 없다
+                int64           _startedAtUnixMs{ 0 };                                                                           ///< 띄운 시각. 보고 없이 끝난 단계도 이 값으로 이력 열쇠(이름 · 백엔드 · 시각)를 갖는다
+                int64           _finishedAtUnixMs{ 0 };                                                                          ///< 거둔 시각(부모 보고 항목의 `milliseconds`). 거두기 전에는 0
                 bool            _bLaunched{ false };
                 bool            _bPending{ false }; ///< 아직 띄우지 않았다(맡은 시나리오가 있다)
             };
@@ -221,7 +209,7 @@ namespace sw
                 if ( FileUtil::getFileStat( inoutChild._logPath, logStat ) == false || logStat._sizeBytes == inoutChild._observedLogBytes )
                     return;
                 inoutChild._observedLogBytes = logStat._sizeBytes;
-                inoutChild._stallDeadline    = Deadline::after( SystemMonotonicClock::get(), AutomationTimeLimits::kProcessStall );
+                inoutChild._stallDeadline    = Deadline::after( ClockReference::realTime(), AutomationTimeLimits::kProcessStall );
             }
 
             /** @brief 자식 종료 코드의 결과 이름입니다(보고 · 요약 줄). */
@@ -767,8 +755,8 @@ namespace sw
         const auto   launchChild = [&]( Internal::Child& child )
         {
             child._bPending         = false;
-            child._killDeadline     = Deadline::after( SystemMonotonicClock::get(), child._killTimeout );
-            child._stallDeadline    = Deadline::after( SystemMonotonicClock::get(), AutomationTimeLimits::kProcessStall );
+            child._killDeadline     = Deadline::after( ClockReference::realTime(), child._killTimeout );
+            child._stallDeadline    = Deadline::after( ClockReference::realTime(), AutomationTimeLimits::kProcessStall );
             child._observedLogBytes = 0;
             child._startedAtUnixMs  = WallClock::nowUnixMilliseconds().count();
             child._bLaunched        = child._process.launch( child._command, child._params );

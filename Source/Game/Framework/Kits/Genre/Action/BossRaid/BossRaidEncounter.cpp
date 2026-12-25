@@ -18,7 +18,6 @@ namespace sw
             static constexpr float32  kZoneCosine        = 0.7071f; ///< 앞 · 뒤 90 도
             static constexpr float32  kArriveDistance    = 0.3f;
             static constexpr float32  kBossReach         = 4.0f; ///< 대상이 이보다 멀면 보스가 다가간다
-            static constexpr float32  kBossSpeed         = 2.0f;
             static constexpr float32  kBossRoam          = 4.0f; ///< 보스가 가운데에서 벗어나는 한계
             static constexpr float32  kItemRange         = 6.0f;
             static constexpr Duration kReviveDelay       = Duration::fromSeconds( 3 );
@@ -86,8 +85,8 @@ namespace sw
                     engraving.merge( catalog.getEngravings()[static_cast<size_t>( slot )]._statsPerLevel, static_cast<float32>( build.getEngravingLevel( slot ) ) );
                 }
             }
-            member._backScale = engraving.getValue( hashed_string( "back" ) );
-            member._maxHealth = classDef._maxHealth * ( 1.0f + engraving.getValue( hashed_string( "health" ) ) );
+            member._backScale = engraving.getValue( hashed_string( BossRaidStat::kBack ) );
+            member._maxHealth = classDef._maxHealth * ( 1.0f + engraving.getValue( hashed_string( BossRaidStat::kHealth ) ) );
 
             HealthRules rules;
             rules._maxHealth = member._maxHealth;
@@ -112,15 +111,15 @@ namespace sw
                 }
                 const float32 gemDamage   = gem == BossRaidGemKind::Damage ? 1.0f + catalog.getRules()._gemDamage : 1.0f;
                 const float32 gemCooldown = gem == BossRaidGemKind::Cooldown ? 1.0f - catalog.getRules()._gemCooldownCut : 1.0f;
-                const float32 cooldown    = MathUtil::max( Internal::kMinCooldownScale, 1.0f + stats.getValue( hashed_string( "cooldown" ) ) );
+                const float32 cooldown    = MathUtil::max( Internal::kMinCooldownScale, 1.0f + stats.getValue( hashed_string( BossRaidStat::kCooldown ) ) );
 
                 BossRaidSkillStats value;
-                value._damage      = skill._damage * ( 1.0f + stats.getValue( hashed_string( "damage" ) ) ) * gemDamage;
-                value._stagger     = skill._stagger * ( 1.0f + stats.getValue( hashed_string( "stagger" ) ) );
-                value._range       = skill._range + stats.getValue( hashed_string( "range" ) );
+                value._damage      = skill._damage * ( 1.0f + stats.getValue( hashed_string( BossRaidStat::kDamage ) ) ) * gemDamage;
+                value._stagger     = skill._stagger * ( 1.0f + stats.getValue( hashed_string( BossRaidStat::kStagger ) ) );
+                value._range       = skill._range + stats.getValue( hashed_string( BossRaidStat::kRange ) );
                 value._cooldown    = skill._cooldown.scaledBy( cooldown * gemCooldown );
-                value._destruction = skill._destruction + stats.getValue( hashed_string( "destruction" ) );
-                value._bCounter    = skill._bCounter || stats.getValue( hashed_string( "counter" ) ) > 0.0f;
+                value._destruction = skill._destruction + stats.getValue( hashed_string( BossRaidStat::kDestruction ) );
+                value._bCounter    = skill._bCounter || stats.getValue( hashed_string( BossRaidStat::kCounter ) ) > 0.0f;
                 member._listSkill.push_back( value );
             }
             member._listCooldown.resize( member._listSkill.size() );
@@ -597,7 +596,7 @@ namespace sw
         const float2 turned   = _bossFacing + ( wanted - _bossFacing ) * MathUtil::min( 1.0f, gate._turnRate * deltaTime );
         _bossFacing           = turned.normalizedOr( wanted, MathUtil::kLooseEpsilon );
         if ( toTarget.getLength() > Internal::kBossReach )
-            _bossPosition = Internal::clampToRadius( _bossPosition + wanted * ( Internal::kBossSpeed * deltaTime ), Internal::kBossRoam );
+            _bossPosition = Internal::clampToRadius( _bossPosition + wanted * ( kBossSpeed * deltaTime ), Internal::kBossRoam );
 
         (void)_interval.update( frameTime );
         if ( _interval.isActive() == false )

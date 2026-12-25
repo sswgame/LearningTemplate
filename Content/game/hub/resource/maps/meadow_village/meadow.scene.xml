@@ -116,7 +116,7 @@
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
 				<_listComponent>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
-					<WalletComponent _localID="7280284032837436068" _componentName="WalletComponent" _bActive="true" />
+					<WalletComponent _localID="7280284032837436068" _componentName="WalletComponent" _bActive="true" _currency="Gold" />
 					<QuestLogComponent _localID="6142667033349566711" _componentName="QuestLogComponent" _bActive="true" />
 					<ReputationComponent _localID="7241694008514979400" _componentName="ReputationComponent" _bActive="true" />
 					<InventoryComponent _localID="5318702264519837112" _componentName="InventoryComponent" _bActive="true" />

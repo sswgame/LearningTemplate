@@ -7,10 +7,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Config/EditorAppearanceConfig.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Config/EditorThemeConfig.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -28,14 +26,13 @@ namespace sw::editor
         struct EditorFontSetupInternal
         {
             /**
-             * @brief 글꼴 크기와 아이콘 비율을 설정한 테마 토큰(`Typography.*`)에서 읽습니다. 테마 서브시스템보다 먼저 불리므로 파일을 직접 읽는다.
+             * @brief 글꼴 크기와 아이콘 비율을 테마 @p themeName 의 토큰(`Typography.*`)에서 읽습니다. 테마 서브시스템보다 먼저 불리므로 파일을 직접 읽는다.
              * @details 아이콘은 24 격자의 가운데 20 칸에 그려져 있어 em 의 5/6 을 차지합니다. 비율 0.8 이면 아이콘 높이가 본문 크기의 2/3 쯤입니다.
              * @return 토큰을 읽었으면 true. 못 읽으면 이유를 오류로 남기고 false 다(다른 벌이나 ImGui 기본 크기로 대신하지 않는다).
              */
-            [[nodiscard]] static bool readTypography( float32& outFontSize, float32& outIconScale )
+            [[nodiscard]] static bool readTypography( const string& themeName, float32& outFontSize, float32& outIconScale )
             {
-                const string&                     themeName = getPreferences<EditorAppearanceConfig>()._themeName;
-                const expected<EditorThemeConfig> loaded    = EditorThemeTokens::loadTheme( themeName );
+                const expected<EditorThemeConfig> loaded = EditorThemeTokens::loadTheme( themeName );
                 if ( loaded.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "EditorFontSetup.EditorFontSizeNeeds", "Editor font size needs the theme '%#' tokens: %#", themeName.c_str(), loaded.error() );
@@ -50,7 +47,7 @@ namespace sw::editor
         };
     } // namespace
 
-    bool EditorFontSetup::apply( const EditorIconGlyphTable& iconTable, FontSubsystem& fonts )
+    bool EditorFontSetup::apply( const EditorIconGlyphTable& iconTable, FontSubsystem& fonts, const string& themeName )
     {
         ImGuiIO& io = ImGui::GetIO();
         io.Fonts->Clear();
@@ -61,7 +58,7 @@ namespace sw::editor
 
         float32 fontSize{ 0.0f };
         float32 iconScale{ 0.0f };
-        if ( EditorFontSetupInternal::readTypography( fontSize, iconScale ) == false )
+        if ( EditorFontSetupInternal::readTypography( themeName, fontSize, iconScale ) == false )
             return false;
         // 후보는 `SystemFontCandidates` 의 표다. 하나도 없으면 ImGui 기본 글꼴로 대신하지 않고 멈춘다 — 대신하면 한글 · 아이콘이 빈 상자로 그려져도 원인이 로그 한 줄에 묻힌다.
         const string_view arrIconNames[] = { EditorPaths::kIconFontFileName };
@@ -83,7 +80,6 @@ namespace sw::editor
         const bool bFontMissing = basePath.empty() || monoPath.empty() || koreanPath.empty() || kanaPath.empty() || iconPath.empty();
         if ( bFontMissing )
             return false;
-        ImGui::GetIO().UserData = this; // 이 컨텍스트의 글꼴 구성 — 패널의 고정폭 글꼴 · 테마의 크기 바꾸기가 찾는다
         if ( readEmRatio( fonts, basePath, _baseEmRatio ) == false || readEmRatio( fonts, monoPath, _monoEmRatio ) == false )
             return false;
         const float32 baseSize = fontSize * _baseEmRatio;
@@ -167,32 +163,17 @@ namespace sw::editor
     {
     }
 
-    EditorFontSetup::~EditorFontSetup()
+    float32 EditorFontSetup::toBaseFontSize( float32 emSize ) const
     {
-        if ( ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().UserData == this )
-            ImGui::GetIO().UserData = nullptr;
+        SW_ASSERT( _baseEmRatio > 0.0f ); // EditorFontSetup::apply 가 먼저 돈다(에디터 기동이 글꼴 → 테마 순)
+        return emSize * _baseEmRatio;
     }
 
-    const EditorFontSetup& EditorFontSetup::getActive()
+    EditorStyleFont EditorFontSetup::getMonoFont() const
     {
-        const EditorFontSetup* const pActive = static_cast<const EditorFontSetup*>( ImGui::GetIO().UserData );
-        SW_ASSERT( pActive != nullptr ); // EditorFontSetup::apply 가 먼저 돈다(에디터 기동이 글꼴 → 테마 순)
-        return *pActive;
-    }
-
-    float32 EditorFontSetup::toBaseFontSize( float32 emSize )
-    {
-        const float32 ratio = getActive()._baseEmRatio;
-        SW_ASSERT( ratio > 0.0f ); // EditorFontSetup::apply 가 먼저 돈다(에디터 기동이 글꼴 → 테마 순)
-        return emSize * ratio;
-    }
-
-    EditorStyleFont EditorFontSetup::getMonoFont()
-    {
-        const EditorFontSetup& fontState = getActive();
-        SW_ASSERT( fontState._monoEmRatio > 0.0f ); // EditorFontSetup::apply 가 먼저 돈다
+        SW_ASSERT( _monoEmRatio > 0.0f ); // EditorFontSetup::apply 가 먼저 돈다
         // 지금 크기(본문 글꼴 단위)를 em 으로 되돌려 고정폭 글꼴 단위로 다시 곱한다 — 두 글꼴의 em 이 같아진다.
-        return EditorStyleFont{ ImGui::GetIO().Fonts->Fonts[fontState._monoFontIndex], ImGui::GetStyle().FontSizeBase / fontState._baseEmRatio * fontState._monoEmRatio };
+        return EditorStyleFont{ ImGui::GetIO().Fonts->Fonts[_monoFontIndex], ImGui::GetStyle().FontSizeBase / _baseEmRatio * _monoEmRatio };
     }
 
     DiskPath EditorFontSetup::findFontFile( FontSubsystem& fonts, vector_reference<const string_view> listFileName )

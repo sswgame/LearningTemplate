@@ -5,6 +5,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/AssetLoadProfilerSubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 #include "Dev/Tools/Profiling/Tracy/TracyProfilerBackend.h"

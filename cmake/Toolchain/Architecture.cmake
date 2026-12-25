@@ -64,6 +64,12 @@ elseif(SW_TARGET_ARCHITECTURE STREQUAL "arm64")
 	add_library(sw_architecture_arm64 INTERFACE)
 	target_compile_definitions(sw_architecture_arm64 INTERFACE SW_ARM64)
 	list(APPEND SW_FLAG_LIBRARIES sw_architecture_arm64)
+	# `char`(utf8)의 부호를 x64 · wasm32 와 같게 한다 — AArch64 Linux · Android ABI 의 기본은 부호 없음이라, 0x80 이상 바이트의 비교 · 넓히기가 이 대상에서만 달라진다
+	# (Clang ClangCommandLineReference · GCC C Dialect Options 의 -fsigned-char). `char` 는 어느 쪽이든 따로 된 형식이라 맹글링 · 호출 규약이 같아 vcpkg 포트는 다시 짓지 않는다.
+	# Windows ARM64(MSVC 드라이버)는 기본이 부호 있음이라 줄 것이 없다. 빠지면 TargetMacroCheck.h 가 빌드를 세운다.
+	if(NOT MSVC)
+		target_compile_options(sw_architecture_arm64 INTERFACE -fsigned-char)
+	endif()
 else()
 	add_library(sw_architecture_wasm32 INTERFACE)
 	target_compile_definitions(sw_architecture_wasm32 INTERFACE SW_WASM32)

@@ -64,7 +64,7 @@ namespace sw::editor
     void MeshModifierRegistration::attach( const ISubsystemLocator& scope )
     {
         _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 항목이라 빈 구독을 받는다
-        _subscription = getSubsystemFrom<MeshModifierRegistrySubsystem>( scope )._listRegistration.subscribe( this, "Mesh modifier id", _pID );
+        _subscription = getSubsystemFrom<MeshModifierRegistrySubsystem>( &scope )._listRegistration.subscribe( this, "Mesh modifier id", _pID );
     }
 
     void MeshModifierRegistration::detach( const ISubsystemLocator& /*scope*/ )

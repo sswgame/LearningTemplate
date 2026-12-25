@@ -6,7 +6,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 - `Component` · `SceneComponent` 의 가상 함수에는 장르 · 기믹 · 키트 전용 개념(전투 · 장비 · 생존 · 카드 등)을 넣지 않는다(이름 · 인자 · 반환 형식 모두). 모든 컴포넌트가 지는 계약이라 수명 · 틱 · 로드 · 트랜스폼처럼 장르와 무관한 것만 둔다. 장르 동작은 인터페이스 포트(`PROPERTY( Interface = I )`) · 이벤트 구독(`GameObjectEvents`) · 그 기능의 컴포넌트에 둔다(사용자 결정 2026-12-24).
 - C++17 만(`concept` · `consteval` · 20 모듈 금지). 다중 상속 · 가변 정적(숨은 싱글턴) 금지(`enable_shared_from_this` 도 기반이라 센다 — 자기 참조는 `weak_ptr` 멤버, 빈 객체 압축은 `SW_NO_UNIQUE_ADDRESS` 멤버). 예외는 Windows COM 인터페이스 구현 하나다: `QueryInterface` 가 한 객체에서 인터페이스 포인터 여럿을 내야 해 순수 인터페이스 다중 구현을 피할 수 없다(`UIAAccessibilityBridge.cpp` 의 `Element`, 린트 표 `_multipleBase`). 기반이 둘 필요해 보이면 상속하지 않고 조합으로 푼다(멤버 객체가 인터페이스 하나를 구현한다. 예: `*Port`). 데이터 없는 인터페이스도 같다(사용자 결정 2026-12-23).
-- 숨은 싱글턴에는 정적 접근자도 든다. 어디서나 부르는 `static get()` · `find()` · `getEditorState()` 를 두지 않고, 주인(서브시스템 · 호출자)이 참조를 넘긴다. 린트가 새 접근자를 막는다. 표에 남은 `_staticAccessors` 예외는 없애는 중이고 새 줄을 더하지 않는다(사용자 결정 2026-12-25).
+- 숨은 싱글턴에는 정적 접근자도 든다. 어디서나 부르는 `static get()` · `find()` · `getEditorState()` 를 두지 않고, 주인(서브시스템 · 호출자)이 참조를 넘긴다. 린트가 새 접근자를 막는다(남의 형식을 돌려주는 것 · 이름이 다른 const 참조 포함). 표에 남은 `_staticAccessors` 예외는 없애는 중이고 새 줄을 더하지 않는다(사용자 결정 2026-12-25). 지금 남은 줄은 서비스 찾기 창구의 정의와, 엔진 범위보다 먼저 돌거나 문맥 인자가 없는 자리다(까닭은 줄마다 있다).
 - 결함은 형식 · API · 접근 제어(`private` · `= delete` · `static_assert`)로 막고, 린트는 형식으로 못 막는 틈에만 둔다. 성능을 떨어뜨리지 않는다.
 - 한 층에 규칙 · 모델이 둘이면 범위가 커도 하나로 통일한다. 측정을 쓰는 자리는 "리팩토링 · 성능 판단" 을 본다.
 - 앞으로의 규모(에셋 수십만 · DLC · 모드)로 고른다. 언리얼 · 유니티 · Godot 을 영역마다 견줘 나은 쪽만 빌린다. "X 와 같다" 는 근거가 아니다.
@@ -130,7 +130,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 ### Locks, services, memory
 
 - 잠금은 `sw::mutex` · `sw::shared_mutex` · `SpinLock` 과 `ScopedLock.h` 가드, `std::` 잠금 금지. 계약은 `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` · `SW_EXCLUDES_LOCK`, "이 스레드 전용" 은 `ThreadRole`. 잎 잠금을 쥔 채 로그를 남기거나 바깥을 부르지 않는다. `SpinLock` 은 다른 잠금을 잡지 않는 잎 잠금에만. 새 락프리 구조를 만들지 않고, 고정 용량 큐를 무한 목록 대신 쓰지 않는다.
-- 서비스는 `engine::` · `game::` · `editor::` 의 `getSubsystem<T>()` / `findSubsystem<T>()`. 이름 붙은 접근자 · `getInstance()` 금지. 프로세스마다 Engine 하나 · GameInstance 하나.
+- 서비스는 `engine::` · `game::` · `editor::` 의 `getSubsystem<T>()` / `findSubsystem<T>()`. 이름 붙은 접근자 · `getInstance()` 금지. `editor::` 의 둘은 에디터 스레드에서만 부르고, 워커가 읽는 호스트 서비스는 `getSubsystemFrom<T>( editor::findHostSubsystems() )` 로 찾는다. 프로세스마다 Engine 하나 · GameInstance 하나.
 - 새 엔진 서비스는 형식에 `SW_SUBSYSTEM_SLOT( T, 필수, 노출 )` 을 선언하고 .cpp 에 `SW_ENGINE_SUBSYSTEM( T, 단계, 공장 )` · `SW_ENGINE_SUBSYSTEM_SLOT( T )` 을 둔다. 수명 · 노출은 형식이 말하고, 공장이 받은 서브시스템(`scope.get<T>()`)이 만드는 순서와 수명 의존이다 — 같은 의존을 `getSubsystemDependencies` 에 또 적지 않는다. 동적 모듈은 `SW_MODULE_SUBSYSTEM`. 테스트는 스코프(`game::ScopedGameScope`)로 주입.
 - 온라인 프로토콜은 `OnlineProtocolService` 위에. 배치 생성은 `sw_placement_new`, 힙 할당은 주인 형식을 거친다.
 - **빌리면 포인터, 들면 핸들**: 소유하지 않은 `GameObject*` / `Component*` 는 현재 호출 안에서만 유효하다. 오래 들려면 `GameObjectHandle` / `ComponentHandle`. 저장 상태는 다른 객체를 이름이 아니라 id 로 가리킨다.

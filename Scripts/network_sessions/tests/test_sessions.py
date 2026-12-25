@@ -1,7 +1,7 @@
 """
-여러 프로세스 실행기의 판정 회귀 검사 — 파괴 해시 로그(JSON 본문) 맞대기, 바닥 위 자리 견주기(보고 records), 서버 설정 사본의 빈 포트, ctest 항목 모으기.
+여러 프로세스 실행기의 판정 회귀 검사 — 파괴 해시 로그(JSON 본문) 맞대기, 바닥 위 자리 견주기(보고 records), 서버 설정 사본의 빈 포트, 서버 리플레이의 종료 코드 판정, ctest 항목 모으기.
 
-실행: python -X utf8 Scripts/network_sessions/tests/test_sessions.py (CTest `Scripts.Sessions`). 프로세스를 띄우지 않는다.
+실행: python -X utf8 Scripts/network_sessions/tests/test_sessions.py (CTest `Scripts.Sessions`). 게임 프로세스는 띄우지 않고 파이썬으로 흉내 낸다.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ sys.path.insert(0, str(SCRIPTS_ROOT))
 from common.config_file import CONFIG_BASE_KEY  # noqa: E402
 from common.golden_names import make_scenario_path  # noqa: E402
 from common.script_read_keys import CrashReportManifestKey, DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember  # noqa: E402
-from network_sessions import destruction_session, local_store_session, login_connect_session, paired_animation_session, process_session, telemetry_session  # noqa: E402
+from network_sessions import destruction_session, local_store_session, login_connect_session, paired_animation_session, process_session, replay_session, telemetry_session  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402
 from network_sessions.online_service_session import find_external_store_problems, write_server_config  # noqa: E402
@@ -36,6 +36,35 @@ def _hash_line(side: str, events: int, value: str) -> str:
 def _paired_line(event: str, session: int, anchor: float = 0.0, distance: float = 1.5) -> str:
     body = {PairedAnimationEventLineKey.session: session, PairedAnimationEventLineKey.anchor: anchor, PairedAnimationEventLineKey.distance: distance}
     return f"[t] [Game] [Info] [tick=3] - [id:PairedAnimationReplication.{event}] {json.dumps(body, separators=(',', ':'))}\n"
+
+
+#: 서버의 명령줄 리플레이를 흉내 낸다. 첫 인자는 어긋나게 할 실행이다(`late` 는 종료 코드를 게임이 내려가기 전에 읽던 결함).
+_FAKE_REPLAY_SERVER = '''
+import sys
+from pathlib import Path
+broken, *arguments = sys.argv[1:]
+option = dict(argument.lstrip("-").partition("=")[::2] for argument in arguments)
+def log(name):
+    print(f"[t] [Game] [Info] [tick=3] - [id:ReplaySubsystem.{name}] x", flush=True)
+if "replay" in option:
+    data = Path(option["replay"]).read_bytes()
+    if data != b"replay-bytes" and broken != "reads-cut":
+        log("LaunchPlayRefused")
+        sys.exit(11)
+    sys.exit(10 if broken == "diverges" else 0)
+if "replayRecordTicks" not in option:
+    log("LaunchRecordStarted")
+    sys.stdin.readline()
+    if broken == "fails-at-quit":
+        sys.exit(10)
+try:
+    if broken != "no-file":
+        Path(option["replayRecord"]).write_bytes(b"replay-bytes")
+    log("LaunchRecordWritten")
+except OSError:
+    log("LaunchRecordNotWritten")
+    sys.exit(0 if broken == "late" else 10)
+'''
 
 
 class NetChecks(unittest.TestCase):
@@ -194,6 +223,20 @@ class NetChecks(unittest.TestCase):
             problems: list[str] = []
             self.assertEqual(telemetry_session.find_refused_report(old, {**old, **after}, problems), session)
             self.assertEqual(len(problems), problem_count, problems)
+
+    def test_replay_session_reads_every_exit_code(self) -> None:
+        for broken, expected in (("none", ""), ("no-file", "was not written"), ("diverges", "play exited with code 10, expected 0"), ("reads-cut", "cut exited with code 0, expected 11"),
+                                 ("fails-at-quit", "quit exited with code 10, expected 0"), ("late", "unwritable exited with code 0, expected 10")):
+            with self.subTest(broken=broken), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / "Bin").mkdir()
+                fake_server = root / "server.py"
+                fake_server.write_text(_FAKE_REPLAY_SERVER, encoding="utf-8")
+                with mock.patch.object(process_session, "get_bin_dir", return_value=root / "Bin"):
+                    with process_session.MultiProcessSession("test", "Preset", "Run", budget_seconds=120) as group:
+                        problems = replay_session.find_replay_problems(group, [sys.executable, fake_server, broken])
+                self.assertEqual(problems == [], expected == "", problems)
+                self.assertIn(expected, "\n".join(problems))
 
     def test_every_item_session_ends_before_its_ctest_timeout(self) -> None:
         for item in read_items():

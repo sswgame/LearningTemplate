@@ -12,7 +12,6 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
-#include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -36,16 +35,13 @@ namespace sw
      * @details 다른 파일이 이름을 부르지 않아 헤더 없이 이 .cpp 에 둔다. 사람은 배 틀에 얹은 스켈레탈 몸이라 발 디딤 IK(`PoseModifier` 의 `Feet`)가 흔들리는 갑판을 딛는다.
      *          걷는 속도는 갑판 로컬 속도를 애니메이터에 넣는다 — 월드 속도(`MoveAnimationComponent`)면 배가 달릴 때 서 있는 사람이 뛴다.
      */
-    REFLECT( Category = "SeaVoyage", DisplayName = "Sea Voyage View", Tooltip = "Client side of a sea voyage: sends input to the director, shows deck crew, cannon balls, wake, chart sites and the HUD, and carries the camera on the ship" )
+    REFLECT( Category = "SeaVoyage", DisplayName = "Sea Voyage View", Tooltip = "Client side of a sea voyage: sends input to the director, shows deck crew, cannon balls, chart sites and the HUD, and carries the camera on the ship" )
     class SeaVoyageViewComponent : public GameModeViewComponent
     {
     private:
         static constexpr float32 kDeckHeight       = 0.35f; ///< 선체 원점에서 갑판까지(m)
         static constexpr float32 kBallSize         = 0.3f;
         static constexpr float32 kBallArc          = 4.0f; ///< 포물선 꼭대기 높이(m)
-        static constexpr float32 kFoamWidth        = 0.8f;
-        static constexpr float32 kFoamSpread       = 1.6f; ///< 수명 끝까지 넓어지는 폭(m)
-        static constexpr float32 kFoamHeight       = 0.08f;
         static constexpr float32 kMarkerHeight     = 3.0f;
         static constexpr float32 kMarkerWidth      = 0.6f;
         static constexpr float32 kCameraBack       = 16.0f;
@@ -107,7 +103,7 @@ namespace sw
         hashed_string _upgradeAction{};
         PROPERTY( Required, Category = "Scene", DisplayName = "Camera", Tooltip = "Camera object carried by the ship" )
         GameObjectHandle _camera{};
-        PROPERTY( Required, Category = "View", DisplayName = "Box Prefab", Tooltip = "Unit cube used for balls, foam and markers" )
+        PROPERTY( Required, Category = "View", DisplayName = "Box Prefab", Tooltip = "Unit cube used for balls, islands and markers" )
         AssetRef<PrefabAsset> _boxPrefab;
         PROPERTY( Required, Category = "View", DisplayName = "Player Body", Tooltip = "Skeletal character with foot IK shown for the player" )
         AssetRef<PrefabAsset> _playerBody;
@@ -117,14 +113,18 @@ namespace sw
         AssetRef<PrefabAsset> _enemyBody;
         PROPERTY( Required, Category = "View", DisplayName = "Ball Color" )
         SRGBColor _ballColor{};
-        PROPERTY( Required, Category = "View", DisplayName = "Foam Color" )
-        SRGBColor _foamColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Port Color" )
         SRGBColor _portColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Wreck Color" )
         SRGBColor _wreckColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Island Color" )
         SRGBColor _islandColor{};
+        PROPERTY( DefaultName, Category = "Bodies", DisplayName = "Feet Node", Tooltip = "Foot IK node of the player body's rig" )
+        hashed_string _feetNode{ "Feet" };
+        PROPERTY( DefaultName, Category = "Bodies", DisplayName = "Ground Hits Output", Tooltip = "Output of the foot IK node that counts the feet standing on the deck" )
+        hashed_string _groundHitsOutput{ "ground_hits" };
+        PROPERTY( DefaultName, Category = "Bodies", DisplayName = "Speed Parameter", Tooltip = "Animator parameter that takes the walking speed of a body" )
+        hashed_string _speedParameter{ "Speed" };
 
         PROPERTY( Transient )
         PrefabViewPool _boxViews;
@@ -167,7 +167,7 @@ namespace sw
         const GameObject* const            pObject   = pManager != nullptr ? pManager->resolveGameObject( _playerObject ) : nullptr;
         const PoseModifierComponent* const pModifier = pObject != nullptr ? pObject->getComponent<PoseModifierComponent>() : nullptr;
         float32                            hits      = 0.0f;
-        const bool                         bRead     = pModifier != nullptr && pModifier->tryGetNodeOutputValue( hashed_string( "Feet" ), hashed_string( "ground_hits" ), hits );
+        const bool                         bRead     = pModifier != nullptr && pModifier->tryGetNodeOutputValue( _feetNode, _groundHitsOutput, hits );
         return bRead ? optional<int32>{ static_cast<int32>( hits ) } : nullopt;
     }
 
@@ -211,7 +211,7 @@ namespace sw
         if ( pObject == nullptr )
             return nullptr;
         if ( SkeletalAnimatorComponent* const pAnimator = pObject->getComponent<SkeletalAnimatorComponent>() )
-            (void)pAnimator->getParameters().setNumberByName( hashed_string( "Speed" ), fighter._velocity.getLength() );
+            (void)pAnimator->getParameters().setNumberByName( _speedParameter, fighter._velocity.getLength() );
         return pObject;
     }
 
@@ -227,40 +227,27 @@ namespace sw
             const bool                   bShown = frame.has_value() && bAway == false;
             if ( bShown )
             {
-                for ( const SeaFighter& crew : state._listCrew )
+                for ( size_t index = 0; index < state._listCrew.size(); ++index )
                 {
-                    (void)showPerson( manager, bOwn ? _crewViews : _enemyViews, bOwn ? _crewBody : _enemyBody, *frame, crew );
+                    (void)showPerson( manager, bOwn ? _crewViews : _enemyViews, bOwn ? _crewBody : _enemyBody, *frame, director.makeShownCrew( ship, index ) );
                 }
-            }
-            for ( const SeaWakePoint& point : state._listWake )
-            {
-                const float32 width = kFoamWidth + kFoamSpread * point._age / SeaVoyageSimulation::kWakeLife.toSecondsFloat32();
-                // 거품은 지금 파도의 수면에 얹는다(폭풍에 잠기지 않게).
-                float3  local = manager.getWorldOrigin().toLocal( AbsolutePosition{
-                    float3{ point._position._x, 0.0f, point._position._y }
-                } );
-                float32 surface{};
-                float3  flow;
-                if ( WaterBodyComponent::findSurfaceAt( manager, local._x, local._z, surface, flow ) != nullptr )
-                    local._y = surface;
-                (void)_boxViews.show( manager, _boxPrefab, AbsolutePosition{ manager.getWorldOrigin().toAbsolute( local ) }, float3{ width, kFoamHeight, width }, 0.0f, _foamColor );
             }
         }
         const optional<SeaShipFrame> deckFrame = director.findShipFrame( manager, sim.getPlayerDeck() );
         _playerObject                          = GameObjectHandle{};
         if ( deckFrame.has_value() && sim.isDiving() == false )
         {
-            if ( GameObject* const pPlayer = showPerson( manager, _playerViews, _playerBody, *deckFrame, sim.getPlayer() ) )
+            if ( GameObject* const pPlayer = showPerson( manager, _playerViews, _playerBody, *deckFrame, director.makeShownPlayer() ) )
                 _playerObject = pPlayer->getHandle();
-            for ( const SeaFighter& boarder : sim.getBoarders() )
+            for ( size_t index = 0; index < sim.getBoarders().size(); ++index )
             {
                 if ( sim.isBoarding() )
-                    (void)showPerson( manager, sim.isRaided() ? _enemyViews : _crewViews, sim.isRaided() ? _enemyBody : _crewBody, *deckFrame, boarder );
+                    (void)showPerson( manager, sim.isRaided() ? _enemyViews : _crewViews, sim.isRaided() ? _enemyBody : _crewBody, *deckFrame, director.makeShownBoarder( index ) );
             }
         }
         for ( const SeaBall& ball : sim.getBalls() )
         {
-            const float32 ratio = MathUtil::saturate( ball._time / ball._flightTime );
+            const float32 ratio = MathUtil::saturate( director.computeShownBallTime( ball ) / ball._flightTime );
             const float3  position{ ball._from._x + ( ball._to._x - ball._from._x ) * ratio, kBallBaseHeight + kBallArc * 4 * ratio * ( 1.0f - ratio ), ball._from._y + ( ball._to._y - ball._from._y ) * ratio };
             (void)_boxViews.show( manager, _boxPrefab, AbsolutePosition{ position }, float3{ kBallSize, kBallSize, kBallSize }, 0.0f, _ballColor );
         }
@@ -298,7 +285,7 @@ namespace sw
         if ( director.getSimulation().isDiving() )
         {
             // 물 아래로 내려가면 바다의 물속 안개(`WaterBodyComponent`)가 시야를 만든다.
-            position = frame->_origin + float3{ 0.0f, -kDiveHeadroom - director.getSimulation().getDiveDepth(), 0.0f };
+            position = frame->_origin + float3{ 0.0f, -kDiveHeadroom - director.computeShownDiveDepth(), 0.0f };
             pitch    = 0.0f;
         }
         else

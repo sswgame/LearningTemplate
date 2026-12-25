@@ -21,9 +21,9 @@
 
 namespace sw
 {
-    const NavMeshSettings& NavMeshSettings::getDefault()
+    const NavMeshSettings& NavMeshSettings::getLoaded( const EngineDefaultAssetsSubsystem& startup )
     {
-        return EngineDefaultSettings<NavMeshSettings, &EngineDefaultAssets::_navMeshSettings>::get();
+        return startup.getSettings<EngineDefaultSettings<NavMeshSettings, &EngineDefaultAssets::_navMeshSettings>>();
     }
 
     void NavMeshSettings::validate( ValidationContext& context ) const

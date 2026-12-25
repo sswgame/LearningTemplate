@@ -1,6 +1,8 @@
 // AssetImportPipeline — 원본이 사라진 스탬프 줄의 결과(파일 · 옆 폴더)를 지우는지, 어긋난 원본을 DDC 에서 받는지. 가짜 임포터가 원본 하나를 결과 파일과 옆 폴더 하나로 쓴다.
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 기동 설정(`EngineDefaultAssetsSubsystem`)을 엔진 범위에서 직접 읽는다
+
 #include "Core/Concurrency/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
@@ -10,8 +12,9 @@
 #include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/LipSyncImporter.h"
 
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -721,7 +724,7 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
  */
 SW_TEST_CASE( AssetImportDigestTest, VoiceRuleExtensionsMatchTheDecodableSoundSuffixes )
 {
-    SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( AssetIdentityProjectRules::get() ) );
+    SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules() ) );
     AssetIdentityRules rules;
     rules._listImportedFolder = { AssetImportedFolder{ "voice", { ".ogg", ".wav" }, { ".visemes.xml" }, false, true } };
     SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( rules ) );

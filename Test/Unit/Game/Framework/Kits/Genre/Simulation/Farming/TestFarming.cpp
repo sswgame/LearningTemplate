@@ -23,7 +23,7 @@ SW_TEST_FILE_BEGIN( TestFarming )
 
 namespace
 {
-    constexpr const utf8* kCropXML = R"(<CropCatalog>
+    constexpr const utf8* kCropXML = R"(<CropCatalog currency="Copper">
   <Crop id="turnip" name="Turnip" seed="turnip_seed" produce="turnip" days="2" seasons="Spring" seedPrice="20" sellPrice="60"/>
   <Crop id="tomato" name="Tomato" seed="tomato_seed" produce="tomato" days="3" regrow="2" seasons="Spring,Summer" seedPrice="30" sellPrice="40" harvest="2"/>
 </CropCatalog>)";
@@ -291,7 +291,7 @@ SW_TEST_CASE( FarmingTest, ShippingBinSellsAtCatalogPrices )
 
     sw::Wallet wallet;
     SW_EXPECT_EQUAL( int64( 3 * 60 + 2 * 10 ), bin.settleShipping( catalog, wallet ) );
-    SW_EXPECT_EQUAL( int64( 200 ), wallet.getBalance( sw::Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( int64( 200 ), wallet.getBalance( sw::hashed_string( "Copper" ) ) );
     SW_EXPECT_EQUAL( 0, bin.getShippedItemCount() );
     SW_EXPECT_EQUAL( int64( 0 ), bin.settleShipping( catalog, wallet ) );
     SW_EXPECT_EQUAL( 0, catalog.findSellPrice( sw::hashed_string( "rock" ) ) );
@@ -353,7 +353,7 @@ SW_TEST_CASE( FarmingTest, ShippingBinStateRefusesRepeatedItemsAndSettlesLargeCo
     sw::Wallet  wallet;
     const int64 expected = int64( 0x7FFFFFFF ) * 60;
     SW_EXPECT_EQUAL( expected, bin.settleShipping( catalog, wallet ) );
-    SW_EXPECT_EQUAL( expected, wallet.getBalance( sw::Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( expected, wallet.getBalance( sw::hashed_string( "Copper" ) ) );
 }
 
 /**

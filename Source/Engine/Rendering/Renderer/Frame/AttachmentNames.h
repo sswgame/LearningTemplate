@@ -23,15 +23,12 @@ namespace sw
      */
     struct AttachmentNames
     {
-        /// 첨부 이름 리터럴입니다(파이프라인 XML 의 첨부 `_name`). 장면 깊이 · G버퍼 알베도는 이름과 역할이 같은지 로드가 본다(`validateEngineNamedAttachment`).
+        /// 첨부 이름 리터럴입니다(파이프라인 XML 의 첨부 `_name`). 장면 깊이는 이름과 역할이 같은지 로드가 본다(`validateEngineNamedAttachment`).
         /// 역할이 셰이더 칸을 정하는 첨부(그림자 맵 · G버퍼 노멀 …)는 여기 두지 않고 `EngineTextureRole` 로 받는다(`FrameResourceRegistry::getTexture`).
-        static constexpr const utf8* kSwapchain     = "Swapchain";
-        static constexpr const utf8* kSceneDepth    = "SceneDepth";
-        static constexpr const utf8* kGBufferAlbedo = "GBufferAlbedo";
+        /// 백버퍼 출력 이름은 `kSwapchainOutputName`, G버퍼 첨부 이름은 `GBufferLayout` 이 갖는다.
+        static constexpr const utf8* kSceneDepth = "SceneDepth";
 
-        hashed_string _swapchain{ AttachmentNames::kSwapchain };
         hashed_string _sceneDepth{ AttachmentNames::kSceneDepth };
-        hashed_string _gbufferAlbedo{ AttachmentNames::kGBufferAlbedo };
     };
 
     /**

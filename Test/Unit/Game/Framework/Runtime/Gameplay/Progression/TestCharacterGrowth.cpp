@@ -23,6 +23,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestCharacterGrowth )
@@ -391,6 +392,7 @@ SW_TEST_CASE( CharacterGrowthTest, ExtraTreeResetCostAndPresets )
     CharacterGrowthComponent* const pGrowth = rig.addGrowth( *pHero );
     pGrowth->addExtraSkillTreeID( hashed_string( "scout" ) );
     WalletComponent* const pWallet = pHero->getOwner().addComponent<WalletComponent>();
+    test::ReflectedFieldRead::edit<hashed_string>( *pWallet, "_currency" ) = hashed_string( "Gold" );
     (void)pGrowth->addExperience( 300 );
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "sprint" ) ) == SkillResult::Ok );
     SW_REQUIRE_TRUE( pGrowth->rankUpSkill( hashed_string( "dash" ) ) == SkillResult::Ok );
@@ -399,10 +401,10 @@ SW_TEST_CASE( CharacterGrowthTest, ExtraTreeResetCostAndPresets )
 
     SW_EXPECT_FALSE( pGrowth->resetSkills( 1 ) ); // 지갑이 비었다
     SW_EXPECT_EQUAL( 1, pGrowth->findSkillRank( hashed_string( "dash" ) ) );
-    pWallet->getWallet().setBalance( Wallet::getDefaultCurrency(), 50 );
+    pWallet->getWallet().setBalance( pWallet->getCurrency(), 50 );
     SW_REQUIRE_TRUE( pGrowth->resetSkills( 1 ) );
     SW_EXPECT_EQUAL( 0, pGrowth->findSkillRank( hashed_string( "sprint" ) ) );
-    SW_EXPECT_EQUAL( 20, static_cast<int32>( pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() ) ) );
+    SW_EXPECT_EQUAL( 20, static_cast<int32>( pWallet->getWallet().getBalance( pWallet->getCurrency() ) ) );
 
     SW_REQUIRE_TRUE( pGrowth->applySkillPreset( 0 ) ); // 올리기만 하면 거저다
     SW_EXPECT_EQUAL( 1, pGrowth->findSkillRank( hashed_string( "dash" ) ) );

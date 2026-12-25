@@ -474,7 +474,7 @@ namespace sw
     optional<int32> SRPGBattlefield::findBurningStatus() const
     {
         // 이름의 글자 해시는 한 번만 한다 — 타일을 그리는 쪽이 프레임마다 칸마다 묻는다.
-        static const hashed_string kBurning( SRPGCatalog::kBurningStatus );
+        static const hashed_string kBurning( ElementRuleCatalog::kBurningStatus );
         return _surfaces.has_value() ? _surfaces->getTable().findStatus( kBurning ) : nullopt;
     }
 

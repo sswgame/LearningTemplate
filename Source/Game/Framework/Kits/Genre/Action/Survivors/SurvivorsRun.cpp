@@ -48,6 +48,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Survivors.StartWeaponMissing", "Survivors: the catalog has no start weapon '%#'", rules._startWeaponID.c_str() );
             return false;
         }
+        if ( catalog.validateStatNames( SurvivorsStat::kArrName ) == false )
+            return false;
         *this   = SurvivorsRun{};
         _random = DeterministicRandom32{ seed };
         makePrepareChoices( catalog );
@@ -303,7 +305,7 @@ namespace sw
         SurvivorsEnemy enemy;
         enemy._position = position;
         enemy._bElite   = bElite;
-        enemy._hp       = rules._enemyHP * ( 1.0f + _stats.getValue( hashed_string( "enemyHealth" ) ) ) * ( bElite ? rules._eliteScale : 1.0f );
+        enemy._hp       = rules._enemyHP * ( 1.0f + _stats.getValue( hashed_string( SurvivorsStat::kEnemyHealth ) ) ) * ( bElite ? rules._eliteScale : 1.0f );
         _listEnemy.push_back( enemy );
         return true;
     }
@@ -313,7 +315,7 @@ namespace sw
         _stats.clear();
         _permanent.computeStats( catalog, _stats );
         _build.computeStats( catalog, _stats );
-        const float32 maxHP = MathUtil::max( 1.0f, rules._playerHP + _stats.getValue( hashed_string( "maxHP" ) ) - _wound );
+        const float32 maxHP = MathUtil::max( 1.0f, rules._playerHP + _stats.getValue( hashed_string( SurvivorsStat::kMaxHP ) ) - _wound );
         // 최대 체력이 늘면 그만큼 채운다.
         if ( maxHP > _playerMaxHP && _playerMaxHP > 0.0f )
             _playerHP += maxHP - _playerMaxHP;
@@ -336,7 +338,7 @@ namespace sw
 
     void SurvivorsRun::step( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const float2& move )
     {
-        const float32 speed = rules._playerSpeed * ( 1.0f + _stats.getValue( hashed_string( "speed" ) ) );
+        const float32 speed = rules._playerSpeed * ( 1.0f + _stats.getValue( hashed_string( SurvivorsStat::kSpeed ) ) );
         const float32 limit = rules._arenaHalfExtent;
         _playerPosition._x  = MathUtil::clamp( _playerPosition._x + move._x * speed * kStepSeconds, -limit, limit );
         _playerPosition._y  = MathUtil::clamp( _playerPosition._y + move._y * speed * kStepSeconds, -limit, limit );
@@ -369,7 +371,7 @@ namespace sw
 
     void SurvivorsRun::spawnWave( const SurvivorsRules& rules )
     {
-        const float32 rate = ( rules._spawnPerSecond + rules._spawnGrowthPerSecond * _runElapsed ) * _segmentSpawnScale * ( 1.0f + _stats.getValue( hashed_string( "spawnRate" ) ) );
+        const float32 rate = ( rules._spawnPerSecond + rules._spawnGrowthPerSecond * _runElapsed ) * _segmentSpawnScale * ( 1.0f + _stats.getValue( hashed_string( SurvivorsStat::kSpawnRate ) ) );
         _spawnRemainder += rate * kStepSeconds;
         while ( _spawnRemainder >= 1.0f )
         {
@@ -383,7 +385,7 @@ namespace sw
 
     void SurvivorsRun::moveEnemies( const SurvivorsRules& rules )
     {
-        const float32 speed         = rules._enemySpeed * ( 1.0f + _stats.getValue( hashed_string( "enemySpeed" ) ) );
+        const float32 speed         = rules._enemySpeed * ( 1.0f + _stats.getValue( hashed_string( SurvivorsStat::kEnemySpeed ) ) );
         const float32 contactSquare = rules._contactRadius * rules._contactRadius;
         int32         contactCount  = 0;
         // shortcut: 한 스레드 반복. 적이 만 단위가 되면 자리 갱신을 `engine::parallelFor` 로 나눈다(쓰는 것은 제 칸뿐).
@@ -395,7 +397,7 @@ namespace sw
         }
         if ( contactCount == 0 )
             return;
-        const float32 damage = static_cast<float32>( contactCount ) * rules._enemyDamagePerSecond * ( 1.0f + _stats.getValue( hashed_string( "enemyDamage" ) ) ) * kStepSeconds;
+        const float32 damage = static_cast<float32>( contactCount ) * rules._enemyDamagePerSecond * ( 1.0f + _stats.getValue( hashed_string( SurvivorsStat::kEnemyDamage ) ) ) * kStepSeconds;
         const float32 wound  = damage * rules._woundRatio;
         _wound += wound;
         _playerMaxHP = MathUtil::max( 1.0f, _playerMaxHP - wound );
@@ -404,8 +406,8 @@ namespace sw
 
     void SurvivorsRun::attack( const RunUpgradeCatalog& catalog )
     {
-        const float32           might         = 1.0f + _stats.getValue( hashed_string( "might" ) );
-        const float32           cooldownScale = MathUtil::max( SurvivorsRunInternal::kMinCooldownScale, 1.0f - _stats.getValue( hashed_string( "haste" ) ) );
+        const float32           might         = 1.0f + _stats.getValue( hashed_string( SurvivorsStat::kMight ) );
+        const float32           cooldownScale = MathUtil::max( SurvivorsRunInternal::kMinCooldownScale, 1.0f - _stats.getValue( hashed_string( SurvivorsStat::kHaste ) ) );
         vector<SurvivorsEnemy*> listHit; // 이번 걸음의 무기들이 함께 쓴다
         for ( const SkillRank& rank : _build._listRank )
         {
@@ -425,9 +427,9 @@ namespace sw
                 continue;
             StatBlock weapon;
             pDef->addStats( rank._rank, weapon );
-            pTimer->_remaining        = weapon.getValue( hashed_string( "cooldown" ) ) * cooldownScale;
-            const float32 damage      = weapon.getValue( hashed_string( "damage" ) ) * might;
-            const float32 range       = weapon.getValue( hashed_string( "range" ) );
+            pTimer->_remaining        = weapon.getValue( hashed_string( SurvivorsStat::kCooldown ) ) * cooldownScale;
+            const float32 damage      = weapon.getValue( hashed_string( SurvivorsStat::kDamage ) ) * might;
+            const float32 range       = weapon.getValue( hashed_string( SurvivorsStat::kRange ) );
             const float32 rangeSquare = range * range;
             if ( pDef->_behavior == hashed_string( SurvivorsRunInternal::kArea ) )
             {
@@ -440,7 +442,7 @@ namespace sw
             }
             // 가까운 적부터 `count` 를 친다. 적을 한 번만 훑으며 가까운 순서의 짧은 줄을 채운다(발사 수만큼 다시 훑지 않는다).
             listHit.clear();
-            const size_t count = static_cast<size_t>( MathUtil::max( 0, static_cast<int32>( weapon.getValue( hashed_string( "count" ) ) ) ) );
+            const size_t count = static_cast<size_t>( MathUtil::max( 0, static_cast<int32>( weapon.getValue( hashed_string( SurvivorsStat::kCount ) ) ) ) );
             for ( SurvivorsEnemy& enemy : _listEnemy )
             {
                 const float32 distance = float2::getDistanceSquared( enemy._position, _playerPosition );
@@ -489,7 +491,7 @@ namespace sw
 
     void SurvivorsRun::collectGems( const SurvivorsRules& rules )
     {
-        const float32 magnet       = rules._magnetRadius * ( 1.0f + _stats.getValue( hashed_string( "magnet" ) ) );
+        const float32 magnet       = rules._magnetRadius * ( 1.0f + _stats.getValue( hashed_string( SurvivorsStat::kMagnet ) ) );
         const float32 magnetSquare = magnet * magnet;
         const float32 pickupSquare = rules._pickupRadius * rules._pickupRadius;
         int64         gainedXP     = 0;
@@ -568,7 +570,7 @@ namespace sw
 
     void SurvivorsRun::settleRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
     {
-        const float32 bonus = 1.0f + rules._heatGoldBonus * static_cast<float32>( getHeat( catalog ) ) + _stats.getValue( hashed_string( "greed" ) );
+        const float32 bonus = 1.0f + rules._heatGoldBonus * static_cast<float32>( getHeat( catalog ) ) + _stats.getValue( hashed_string( SurvivorsStat::kGoldBonus ) );
         _gold += static_cast<int32>( static_cast<float32>( _killCount / rules._killsPerGold ) * bonus );
         if ( _keepsakeID.empty() == false )
             (void)_bondBuild.take( catalog, _keepsakeID ); // 최대 랭크면 그대로다

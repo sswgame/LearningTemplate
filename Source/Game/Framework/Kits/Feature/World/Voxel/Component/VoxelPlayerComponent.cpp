@@ -343,8 +343,8 @@ namespace sw
             SW_LOG_ERROR_ID( "VoxelPlayer.ItemCatalogNotLoaded", "[Voxel] item catalog '%#', recipe catalog '%#' or need catalog '%#' did not load", _itemCatalog.path(), _recipeCatalog.path(), _needCatalog.path() );
             return false;
         }
-        bool bKnown = true;
-        for ( const hashed_string needID : { hashed_string( "health" ), hashed_string( "hunger" ) } )
+        bool bKnown = _pItems->validateStatNames( VoxelItemStat::kArrName );
+        for ( const hashed_string needID : { hashed_string( VoxelSurvivalState::kHealthNeed ), hashed_string( VoxelSurvivalState::kHungerNeed ) } )
         {
             if ( _pNeeds->findNeed( needID ) == nullptr )
             {

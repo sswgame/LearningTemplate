@@ -20,7 +20,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kEstateXML = R"(<EstateCatalog contribution="3" transportSpeed="5" trader="pierre" affinityBonus="0" tradeXP="1" tradeBonus="0.5">
+    constexpr const utf8* kEstateXML = R"(<EstateCatalog currency="Silver" contribution="3" transportSpeed="5" trader="pierre" affinityBonus="0" tradeXP="1" tradeBonus="0.5">
         <Node id="village" town="village" x="0" y="0"/>
         <Node id="harbor" town="harbor" x="10" y="0"/>
         <Node id="herb_field" town="village" cost="1" x="0" y="2" product="wild_herb" amount="2" jobHours="4" knowledge="herbs"/>
@@ -72,7 +72,7 @@ SW_TEST_CASE( EstateStateTest, WorkerShipmentAndDistanceTrade )
     Wallet      wallet;
     SW_REQUIRE_TRUE( state.connect( catalog, kHerbField ) == EstateResult::Ok );
     SW_EXPECT_TRUE( state.hire( catalog, kWorker, kHerbField, wallet ) == EstateResult::NoMoney );
-    SW_REQUIRE_TRUE( wallet.add( Wallet::getDefaultCurrency(), 100 ) );
+    SW_REQUIRE_TRUE( wallet.add( hashed_string( "Silver" ), 100 ) );
     SW_REQUIRE_TRUE( state.hire( catalog, kWorker, kHerbField, wallet ) == EstateResult::Ok );
 
     state.advanceHours( catalog, 4 );
@@ -85,7 +85,7 @@ SW_TEST_CASE( EstateStateTest, WorkerShipmentAndDistanceTrade )
 
     SW_EXPECT_EQUAL( 20, state.computePrice( catalog, kHarbor, kHerb, nullptr ) );
     SW_REQUIRE_TRUE( state.sell( catalog, kHarbor, kHerb, 2, wallet, nullptr ) == EstateResult::Ok );
-    SW_EXPECT_EQUAL( int64( 38 ), wallet.getBalance( Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( int64( 38 ), wallet.getBalance( hashed_string( "Silver" ) ) );
 }
 
 /** @brief [EstateStateTest] 무역 생활 산출 보너스는 파는 값을 올린다 */
@@ -107,7 +107,7 @@ SW_TEST_CASE( EstateStateTest, TradeLevelRaisesSalePrice )
     const int32 expected = 20 + 10 * bonus;
     SW_EXPECT_EQUAL( expected, state.computePrice( catalog, kHarbor, kHerb, pLife ) );
     SW_REQUIRE_TRUE( state.sell( catalog, kHarbor, kHerb, 1, wallet, pLife ) == EstateResult::Ok );
-    SW_EXPECT_EQUAL( int64( expected ), wallet.getBalance( Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( int64( expected ), wallet.getBalance( hashed_string( "Silver" ) ) );
 }
 
 /** @brief [EstateStateTest] 결함: 산출이 둘인 작업은 하나만 담을 자리가 있어도 돌아 나머지가 사라졌다. 모두 담지 못하면 재료 · 기운을 쓰지 않는다 */
@@ -115,7 +115,7 @@ SW_TEST_CASE( EstateStateTest, JobWithTwoOutputsNeedsRoomForBoth )
 {
     EstateCatalog catalog;
     ItemCatalog   items;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<EstateCatalog contribution="3" transportSpeed="5" affinityBonus="0" tradeXP="1" tradeBonus="0.5">
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<EstateCatalog currency="Silver" contribution="3" transportSpeed="5" affinityBonus="0" tradeXP="1" tradeBonus="0.5">
         <Node id="village" town="village" x="0" y="0"/>
         <Job id="saw" skill="Processing" energy="1" xp="1"><In item="wood" count="1"/><Out item="board"/><Out item="stone"/></Job>
     </EstateCatalog>)",
@@ -194,7 +194,7 @@ SW_TEST_CASE( EstateStateTest, RefusedSaleKeepsStockAndDemand )
     EstateState state;
     Wallet      wallet;
     state._listStock.push_back( EstateStock{ kHarbor, kHerb, 2 } );
-    wallet.setBalance( Wallet::getDefaultCurrency(), MathUtil::kMaxInt64 );
+    wallet.setBalance( hashed_string( "Silver" ), MathUtil::kMaxInt64 );
     SW_EXPECT_LOG( "Wallet.BalanceOverflow" );
     SW_EXPECT_TRUE( state.sell( catalog, kHarbor, kHerb, 2, wallet, nullptr ) == EstateResult::NoRoom );
     SW_EXPECT_EQUAL( 2, state.getStock( kHarbor, kHerb ) );
@@ -215,7 +215,7 @@ SW_TEST_CASE( EstateStateTest, StateRoundTrip )
 
     EstateState& state = test::ReflectedFieldRead::edit<EstateState>( *pFrom, "_state" );
     Wallet       wallet;
-    SW_REQUIRE_TRUE( wallet.add( Wallet::getDefaultCurrency(), 100 ) );
+    SW_REQUIRE_TRUE( wallet.add( hashed_string( "Silver" ), 100 ) );
     SW_REQUIRE_TRUE( state.connect( catalog, kHerbField ) == EstateResult::Ok );
     SW_REQUIRE_TRUE( state.hire( catalog, kWorker, kHerbField, wallet ) == EstateResult::Ok );
     state.advanceHours( catalog, 4 );

@@ -17,8 +17,11 @@
 #include "Dev/Tools/Cook/PackDependencySet.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
+#include "Engine/Base/EngineConstants.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/PackConfig.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
@@ -489,11 +492,16 @@ SW_TEST_CASE( PackReachabilityTest, UnfollowedPropertiesAreNotFollowed )
     SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "common/props/crate.mesh" ) ) );
 }
 
-/** @brief [PackReachabilityTest] 코드가 상수로 읽는 에셋(`SW_ASSET_COOK_ROOT`)은 뿌리이고 그 참조도 따라간다. 어디에도 없으면 빠진 참조와 같은 오류다. 엔진 기본 에셋 표가 등록돼 있다 */
+/** @brief [PackReachabilityTest] 코드가 상수로 읽는 에셋(`SW_ASSET_COOK_ROOT`)은 뿌리이고 그 참조도 따라간다. 어디에도 없으면 빠진 참조와 같은 오류다. 엔진 기본 에셋 표가 등록돼 있고, 엔진 설정은 상수 뿌리가 아니라 그 표의 칸으로 닿는다 */
 SW_TEST_CASE( PackReachabilityTest, CodeRootsAreRoots )
 {
-    SW_EXPECT_TRUE( AssetCookRoot::hasRoot( "engine/data/engine.defaultassets.xml" ) );
-    SW_EXPECT_TRUE( AssetCookRoot::hasRoot( "engine/physics/physicssettings.xml" ) );
+    SW_EXPECT_TRUE( AssetCookRoot::hasRoot( constant::path::kEngineDefaultAssets ) );
+    const EngineDefaultAssets& defaultAssets = engine::getSubsystem<EngineDefaultAssets>();
+    for ( const DataPath* const pSettings : { &defaultAssets._audioMixer, &defaultAssets._physicsSettings, &defaultAssets._render2DSettings, &defaultAssets._blendPresets } )
+    {
+        SW_REQUIRE_TRUE( pSettings->isSet() );
+        SW_EXPECT_FALSE_MSG( AssetCookRoot::hasRoot( pSettings->get() ), pSettings->c_str() );
+    }
 
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );

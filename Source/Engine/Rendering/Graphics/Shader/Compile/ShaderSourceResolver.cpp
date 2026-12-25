@@ -235,8 +235,7 @@ namespace sw
     optional<DiskPath> ShaderIncludeResolver::readInclude( const DiskPath& candidate, vector<uint8>& outBytes ) const
     {
         outBytes.clear();
-        CookJob* const pJob = CookJob::findCurrent();
-        if ( pJob == nullptr )
+        if ( CookJob::isInsideJob() == false )
         {
             // 작업 밖(엔진 범위 없는 도구 · 테스트)은 입력 값을 짓지 않는다. 쿠킹 세션 안이면 `recordDiskReadInput` 이 읽기를 거절한다.
             if ( FileUtil::isRegularFile( candidate ) == false || FileUtil::readFile( candidate, outBytes ).has_value() == false )
@@ -246,7 +245,7 @@ namespace sw
         const shared_ptr<const ShaderIncludeCache::File> pFile = _pCache != nullptr ? _pCache->read( candidate )
                                                                                     : shared_ptr<const ShaderIncludeCache::File>( sw::make_shared<ShaderIncludeCache::File>( ShaderIncludeCache::readFromDisk( candidate ) ) );
         if ( pFile->_input.has_value() )
-            pJob->recordInput( *pFile->_input );
+            CookJob::replayInputs( span<const CookInput>( &*pFile->_input, 1 ) );
         if ( pFile->_bReadable == SW_FALSE )
             return nullopt;
         outBytes = pFile->_bytes;

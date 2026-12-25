@@ -62,8 +62,8 @@ namespace sw
         /** @brief AUTH 답에 다는 단계 번호입니다. 요청의 단계 번호와 겹치지 않습니다. */
         static constexpr uint32 kAuthStep = 0xFFFFFFFFu;
 
-        /** @param clock 물러섬을 재는 시계입니다. 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
-        RESPConnection( bool bPushMode, const IClock& clock );
+        /** @param clock 물러섬을 재는 시계입니다. */
+        RESPConnection( bool bPushMode, ClockReference clock );
         ~RESPConnection();
 
         RESPConnection( const RESPConnection& )            = delete;
@@ -105,7 +105,7 @@ namespace sw
         void holdReconnect();
 
     private:
-        const IClock&                _clock;
+        ClockReference               _clock;
         RESPParser                   _parser;
         deque<RESPCommandTag>        _listAwaitTag;
         EventBuffer<RESPReplyRecord> _replyRecordBuffer;

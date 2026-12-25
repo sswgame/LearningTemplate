@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
+#include "Dev/Tools/DevToolsVariables.h"
 
 #include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
@@ -66,7 +67,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, CaseOnlyDifferenceFollowsTheOSRule )
 
 /**
  * @brief [AutomationUserDataRootTest] 상태 자리 변수가 사람의 폴더 자신이거나 그 아래면 거절하고, 자동화 폴더 · 이름만 겹치는 옆 폴더는 받는다. 백엔드별 부모는 상태 자리 인자를 찾아낸다
- * @details 변이: 폴더 자신 판정을 빼면 `State/Editor` 그대로가, 인자 이름 비교를 앞머리로 하면 `-gv_editorStateDirX` 가 걸려 이 시험이 진다.
+ * @details 변이: 폴더 자신 판정을 빼면 `State/Editor` 그대로가, 인자 이름 비교를 앞머리로 하면 이름 뒤에 글자가 더 붙은 인자가 걸려 이 시험이 진다.
  */
 SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolders )
 {
@@ -75,22 +76,36 @@ SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolder
     path.appendFormat( "%#/PersonEditor", sw::PathText::getFolderPart( base ) );
     const sw::string             person( path.view() );
     const sw::vector<sw::string> listPerson{ person };
-    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( "gv_editorStateDir", person, listPerson ).has_value() );
+    using sw::gv_editorStateDir;
+    using sw::gv_userSettingsFile;
+    const sw::string_view editorStateDir   = SW_GLOBAL_VARIABLE_NAME( gv_editorStateDir );
+    const sw::string_view userSettingsFile = SW_GLOBAL_VARIABLE_NAME( gv_userSettingsFile );
+    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, person, listPerson ).has_value() );
     path.clear();
     path.appendFormat( "%#/usersettings.json", person );
-    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( "gv_userSettingsFile", path.view(), listPerson ).has_value() );
+    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( userSettingsFile, path.view(), listPerson ).has_value() );
     path.clear();
     path.appendFormat( "%#2", person );
-    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( "gv_editorStateDir", path.view(), listPerson ).has_value() );
+    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, path.view(), listPerson ).has_value() );
     path.clear();
     path.appendFormat( "%#/statedir.layout", base );
-    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( "gv_editorStateDir", path.view(), listPerson ).has_value() );
+    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateStatePath( editorStateDir, path.view(), listPerson ).has_value() );
     SW_EXPECT_FALSE( sw::AutomationUserDataRoot::makePersonFolders().empty() ); // 적어도 `State/Editor`
 
-    const sw::optional<sw::string> shared = sw::AutomationUserDataRoot::findSharedStateArgument( { "-unattended", "-gv_editorStateDir=C:/x", "-gv_firstScene=a" } );
-    SW_EXPECT_TRUE( shared.has_value() && *shared == "-gv_editorStateDir=C:/x" );
-    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::findSharedStateArgument( { "-unattended", "-gv_editorStateDirX=C:/x", "-gv_userSettingsFileName" } ).has_value() );
-    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::findSharedStateArgument( { "-gv_userSettingsFile=a.json" } ).has_value() );
+    sw::vector<sw::string> listShared{ "-unattended" };
+    sw::StringBuilder<>::emplaceFormatTo( listShared, "-%#=C:/x", editorStateDir );
+    listShared.push_back( "-gv_firstScene=a" );
+    const sw::optional<sw::string> shared = sw::AutomationUserDataRoot::findSharedStateArgument( listShared );
+    SW_EXPECT_TRUE( shared.has_value() && *shared == listShared[1] );
+
+    sw::vector<sw::string> listLongerName{ "-unattended" };
+    sw::StringBuilder<>::emplaceFormatTo( listLongerName, "-%#X=C:/x", editorStateDir );
+    sw::StringBuilder<>::emplaceFormatTo( listLongerName, "-%#Name", userSettingsFile );
+    SW_EXPECT_FALSE( sw::AutomationUserDataRoot::findSharedStateArgument( listLongerName ).has_value() );
+
+    sw::vector<sw::string> listSettings;
+    sw::StringBuilder<>::emplaceFormatTo( listSettings, "-%#=a.json", userSettingsFile );
+    SW_EXPECT_TRUE( sw::AutomationUserDataRoot::findSharedStateArgument( listSettings ).has_value() );
 }
 
 /**

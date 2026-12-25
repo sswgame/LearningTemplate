@@ -3,6 +3,7 @@
 #include "Editor/Panels/Scene/Model/GameViewModel.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
 
@@ -91,11 +92,12 @@ namespace sw::editor
     void GameViewModel::setDebugDrawShown( bool bShown )
     {
         DebugDrawCanvasOverlay::setGameViewOverlayEnabled( bShown );
-        const utf8*                    pCommand = bShown ? "gv_debugDrawGameView 1" : "gv_debugDrawGameView 0";
-        EditorNetPlaySessionSubsystem& session  = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
+        StringBuilder<constant::buffer::kMax64> command;
+        command.appendFormat( "%# %#", SW_GLOBAL_VARIABLE_NAME( gv_debugDrawGameView ), bShown ? 1 : 0 );
+        EditorNetPlaySessionSubsystem& session = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
         for ( int32 processIndex = 0; processIndex < session.getProcessCount(); ++processIndex )
         {
-            (void)session.sendProcessCommand( processIndex, pCommand ); // 끝난 프로세스는 false — 받을 쪽이 없다
+            (void)session.sendProcessCommand( processIndex, command.view() ); // 끝난 프로세스는 false — 받을 쪽이 없다
         }
     }
 

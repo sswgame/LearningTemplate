@@ -2,8 +2,12 @@
 
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleNetSessionComponent.h"
 
+#include "Core/Base/Duration.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Kits/Genre/Casual/HiddenRole/Component/HiddenRoleGameModeComponent.h"
 
@@ -48,17 +52,18 @@ namespace sw
         }
     }
 
-    void HiddenRoleNetSessionComponent::writeSeatState( GameObjectManager& /*manager*/, int32 seat, vector<uint8>& outBytes )
+    void HiddenRoleNetSessionComponent::writeSeatState( GameObjectManager& manager, int32 seat, vector<uint8>& outBytes )
     {
         const HiddenRoleGameModeComponent* pDirector = findDirector();
         if ( pDirector == nullptr )
             return;
         Archive archive;
+        archive << manager.getSubsystem<SceneNetContextSubsystem>().getServerTick();
         pDirector->getRound().makeSeatView( pDirector->getRules(), seat ).writeState( archive );
         outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
     }
 
-    void HiddenRoleNetSessionComponent::updateClientGame( GameObjectManager& /*manager*/, SeatSessionClient& client )
+    void HiddenRoleNetSessionComponent::updateClientGame( GameObjectManager& manager, SeatSessionClient& client )
     {
         HiddenRoleGameModeComponent* pDirector = findDirector();
         if ( pDirector == nullptr || pDirector->isStarted() == false )
@@ -67,14 +72,19 @@ namespace sw
         if ( client.takeState( bytes ) && bytes.empty() == false )
         {
             Archive         archive( bytes.data(), bytes.size() );
+            uint32          serverTick = 0;
             HiddenRoleRound round;
-            const bool      bRead = round.readState( archive );
-            const size_t    count = round.getPlayers().size();
+            archive >> serverTick;
+            const bool   bRead = round.readState( archive );
+            const size_t count = round.getPlayers().size();
             // 판은 비었거나(대기) 지도 데이터의 인원 그대로다 — 내 자리로 인덱싱한다
             const bool bFits = count == 0 || count == static_cast<size_t>( pDirector->getRules()._playerCount );
             if ( bRead && bFits )
-                pDirector->applyReplica( round );
+                pDirector->applyReplica( round, serverTick, Duration::fromSeconds( static_cast<float64>( kStateStride ) * NetClock::kTickStep ) );
         }
+        SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
+        if ( link.isBound() )
+            pDirector->followServerClock( link.getServerClock() );
         SeatInput input;
         input._move = pDirector->getMoveInput();
         client.sendInput( input );

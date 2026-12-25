@@ -148,7 +148,7 @@
     "Source/Editor/Common/Workspace/View/EditorCamera.h": {"float": 3},
     "Source/Editor/EditorFrameSteps.cpp": {"integer": 1},
     "Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp": {"minus-one": 1, "float": 3},
-    "Source/Editor/Panels/Animation/AnimationGraphPanel.cpp": {"float": 13, "integer": 1},
+    "Source/Editor/Panels/Animation/AnimationGraphPanel.cpp": {"float": 9},
     "Source/Editor/Panels/Animation/AnimationRewindPanel.cpp": {"float": 5},
     "Source/Editor/Panels/Animation/BoneHierarchyPopup.cpp": {"integer": 1},
     "Source/Editor/Panels/Animation/SequenceDebuggerPanel.cpp": {"float": 1},

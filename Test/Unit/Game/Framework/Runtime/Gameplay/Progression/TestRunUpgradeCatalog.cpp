@@ -97,4 +97,24 @@ SW_TEST_CASE( RunUpgradeCatalogTest, CursedBoonTurnsIntoBlessingAfterRooms )
     SW_EXPECT_EQUAL( 7.0f, blessed.getValue( hashed_string( "damage" ) ) );
 }
 
+/** @brief [RunUpgradeCatalogTest] 랭크 1 · 랭크마다 · 저주의 능력치 이름을 모두 본다 */
+SW_TEST_CASE( RunUpgradeCatalogTest, EveryStatBlockIsCheckedForUnknownNames )
+{
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog>
+        <Upgrade id="whip" maxRank="2" curseRooms="1"><Stats damage="10"/><PerRank speed="3"/><Curse health="-1"/></Upgrade>
+    </RunUpgradeCatalog>)",
+                                                   "RunUpgradeCatalogTest" ) );
+    static constexpr const utf8* kArrAll[] = { "damage", "speed", "health" };
+    SW_EXPECT_TRUE( catalog.validateStatNames( kArrAll ) );
+
+    SW_EXPECT_LOG( "StatBlock.UnknownName" );
+    static constexpr const utf8* kArrNoBase[]  = { "speed", "health" };
+    static constexpr const utf8* kArrNoRank[]  = { "damage", "health" };
+    static constexpr const utf8* kArrNoCurse[] = { "damage", "speed" };
+    SW_EXPECT_FALSE( catalog.validateStatNames( kArrNoBase ) );
+    SW_EXPECT_FALSE( catalog.validateStatNames( kArrNoRank ) );
+    SW_EXPECT_FALSE( catalog.validateStatNames( kArrNoCurse ) );
+}
+
 SW_TEST_FILE_END()

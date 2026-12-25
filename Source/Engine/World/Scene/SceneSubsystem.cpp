@@ -35,6 +35,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneDocument.h"
+#include "Engine/World/Scene/SceneLaunchVariables.h"
 #include "Engine/World/Scene/ScenePlaySnapshot.h"
 #include "Engine/World/Scene/ScenePreloadList.h"
 
@@ -51,6 +52,13 @@ namespace sw
         constexpr int32 kMaxPreloadAheadCount           = 64;
     } // namespace
 
+    /**
+     * @brief `"-gv_firstScene=<guid:… 나 에셋 경로>"` 인자입니다. 팩 설정(gamesettings)의 시작 씬 대신 이 씬을 처음 엽니다(읽는 곳은 게임 프레임워크의 `GameSceneSubsystem`).
+     * @details 배포 전용 서버가 띄울 맵을 고르는 길이라 배포에도 있다(언리얼 `Server.exe <맵>` · 실행 인자 URL 의 맵 자리, `gv_netConnectAddress` 와 같은 일반 변수).
+     *          에디터 새 창 플레이 · 멀티 프로세스 재생 · 시나리오(`<Launch>`)도 이것으로 시작 씬을 준다 — 게임 모듈을 링크하지 않는 쪽도 쓰므로 엔진에 둔다.
+     * @note PowerShell 은 점이 든 인자를 쪼개므로 따옴표로 감싸야 한다.
+     */
+    SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_firstScene, "", "팩 설정의 시작 씬 대신 처음 열 씬 (guid: 참조나 에셋 경로, 비우면 사용 안 함)" );
     SW_GLOBAL_VARIABLE( bool, gv_scenePreload, true, "씬 로드 요청 때 쿠킹이 구운 프리로드 목록(<씬>.preload.json)의 파일을 미리 읽는다 (끄면 씬이 에셋을 잡을 때 읽는다)" );
     SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadInFlight, 8, "씬 프리로드가 한 번에 걸어 두는 읽기 요청 수 (프레임에 IO 를 몰지 않는 예산)", 1, MathUtil::kMaxInt32 );
     SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadPinMegabytes, 256, "씬 프리로드가 캐시에 붙드는 에셋 바이트 합의 상한 (MB, 넘으면 오래 안 쓴 것부터 놓는다)", 0, MathUtil::kMaxInt32 );

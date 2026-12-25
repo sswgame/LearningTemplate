@@ -15,6 +15,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -31,9 +32,9 @@ namespace sw
         {
             using ComponentListWriteFunction = Delegate<void( XMLNode, const XMLNode& )>;
 
-            static constexpr const utf8* kComponentList = "_listComponent";
-            static constexpr const utf8* kComponentName = "_componentName";
-            static constexpr const utf8* kObjectName    = "_name";
+            static constexpr const utf8* kComponentList = GameObject::kComponentListKey;
+            static constexpr const utf8* kComponentName = Component::kComponentNameKey;
+            static constexpr const utf8* kObjectName    = GameObject::kNameKey;
             static constexpr const utf8* kObject        = "Object";
             static constexpr const utf8* kRemove        = "Remove";
             static constexpr const utf8* kOverride      = "Override";
@@ -44,7 +45,7 @@ namespace sw
             static constexpr const utf8* kPath          = "path";
             static constexpr const utf8* kBaseName      = "PrefabBase";
 
-            static constexpr const utf8* kLocalID = "_localID";
+            static constexpr const utf8* kLocalID = Component::kLocalIDKey;
 
             /** @brief 컴포넌트 원소 하나와 그 키(지역 id 키 `#<16진>`, `ComponentStableKey`)입니다. */
             struct KeyedComponentNode

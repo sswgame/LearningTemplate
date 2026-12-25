@@ -34,11 +34,16 @@ namespace sw
     class IModuleCompiler
     {
     public:
+        /** @brief 게임 모듈의 이름입니다(산출물 `Bin/Modules/SWGame`). 구현이 지금 고른 게임의 빌드 대상으로 바꾼다. */
+        static constexpr const utf8* kGameModuleName = "SWGame";
+        /** @brief `EditorModule` 과 확장 모듈을 함께 짓는 CMake 대상입니다. */
+        static constexpr const utf8* kEditorTargetName = "EditorAll";
+
         virtual ~IModuleCompiler() = default;
 
         /**
-         * @brief 지정된 타겟 모듈(예: "SWGame", "EditorModule")을 비동기로 컴파일합니다.
-         * @param targetName 빌드할 CMake 타겟 이름
+         * @brief 지정된 타겟 모듈을 비동기로 컴파일합니다.
+         * @param targetName 빌드할 이름(`kGameModuleName` · `kEditorTargetName` · CMake 타겟 이름)
          * @return 이미 컴파일 중이면 false, 성공적으로 작업을 시작하면 true
          */
         virtual bool compileModule( string_view targetName ) = 0;

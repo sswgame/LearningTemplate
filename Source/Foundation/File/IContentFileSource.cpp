@@ -5,15 +5,11 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Log/Logger.h"
 
 namespace sw
 {
     namespace
     {
-        /** @brief 지금 소스 칸입니다. 읽기 스레드가 압축 · 팩 읽기 중에 읽어 원자 칸이다(`CompressionCodecRegistrySubsystem` 의 활성 칸과 같은 형식). */
-        ObserverSlot<const IContentFileSource> s_currentSourceSlot{};
-
         struct IContentFileSourceInternal
         {
             /** @brief 메모리 소스의 폴더 키입니다(끝 구분자를 떼고 `/` 로 맞춘다). */
@@ -118,26 +114,5 @@ namespace sw
     AsyncReadHandle MemoryContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const
     {
         return io.read( open( path ), range, priority, std::move( onComplete ) ); // 메모리 핸들의 구간 복사
-    }
-
-    const IContentFileSource& IContentFileSource::getCurrent()
-    {
-        const IContentFileSource* const pSource = s_currentSourceSlot.get();
-        if ( pSource != nullptr )
-            return *pSource;
-#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
-        static const DiskContentFileSource s_diskSource;
-        return s_diskSource;
-#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-        // 파일 경로로 열리지 않는 플랫폼이다 — 기동이 소스(AAsset · 내려받은 메모리)를 걸어야 한다. 디스크로 조용히 가지 않는다.
-        reportFatalError( "No content file source is bound on this platform" );
-#else
-    #error "Unsupported platform"
-#endif
-    }
-
-    IContentFileSource::CurrentSubscription IContentFileSource::setCurrent( const IContentFileSource* pSource )
-    {
-        return s_currentSourceSlot.bind( pSource );
     }
 } // namespace sw

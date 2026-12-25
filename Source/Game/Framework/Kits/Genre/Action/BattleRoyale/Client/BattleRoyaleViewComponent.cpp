@@ -11,6 +11,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Rendering/Graphics/View/CameraFieldOfView.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -122,9 +123,9 @@ namespace sw
         vector<GameObjectHandle> _listHazardBody{};
         PROPERTY( Category = "Scene", DisplayName = "Eye Camera", Tooltip = "Camera of the first person view" )
         GameObjectHandle _eyeCamera{};
-        PROPERTY( Category = "Look", DisplayName = "Eye Field Of View", Tooltip = "Vertical field of view of the first person camera", Min = 5.7 )
+        PROPERTY( Category = "Look", DisplayName = "Eye Field Of View", Tooltip = "Vertical field of view of the first person camera (written over the eye camera every frame)", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
         Radians _eyeFieldOfView{ Radians::fromDegrees( 70.0f ) };
-        PROPERTY( Category = "Look", DisplayName = "Aim Field Of View", Tooltip = "Vertical field of view of the first person camera when fully aimed down the sights", Min = 5.7 )
+        PROPERTY( Category = "Look", DisplayName = "Aim Field Of View", Tooltip = "Vertical field of view of the first person camera when fully aimed down the sights", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
         Radians _aimFieldOfView{ Radians::fromDegrees( 45.0f ) };
         PROPERTY( Category = "Scene", DisplayName = "People", Tooltip = "Objects shown as the people, in person order" )
         vector<GameObjectHandle> _listPersonBody{};

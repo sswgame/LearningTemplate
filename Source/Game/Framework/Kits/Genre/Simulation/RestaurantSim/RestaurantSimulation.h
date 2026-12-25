@@ -22,7 +22,6 @@
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/IngredientStock.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/VisitorPatience.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 
@@ -48,6 +47,7 @@ namespace sw
 
         PROPERTY( DefaultName )
         hashed_string _reputationFaction{ "restaurant.guests" }; ///< 빌린 평판의 세력 id 이다(키트 접두어를 붙인 `<키트>.<이름>` 형식)
+        hashed_string _currency{};                               ///< 손님이 내고 재료 · 품삯 · 조리대 값을 치르는 통화. 데이터 칸이 아니다 — 디렉터가 재료 가게의 통화(`ShopDef::_currency`)를 넣는다
         PROPERTY( Min = 0.0 )
         float32 _serveMinutes{ 2.0f }; ///< 서버가 요리 하나를 나르는 시간(분)
         PROPERTY( Min = 0.0 )
@@ -342,7 +342,7 @@ namespace sw
         const RestaurantDaySummary&       getToday() const { return _today; }
         const IngredientStock&            getStock() const { return _stock; }
         const ShopManager&                getMarket() const { return _market; }
-        hashed_string                     getCurrency() const { return Wallet::getDefaultCurrency(); }
+        hashed_string                     getCurrency() const { return _settings._currency; }
         bool                              isOpen() const { return _bOpen != SW_FALSE; }
 
         /** @brief 조리 스테이션 종류 하나의 수입니다(리플렉션 상태 칸의 원소). */

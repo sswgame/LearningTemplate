@@ -6,7 +6,6 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Time/WallClock.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
@@ -31,7 +30,7 @@ namespace sw
             {
                 OnlineSessionDesc desc;
                 desc._gameBuild = settings._onlineGameBuild;
-                desc._platform  = StringUtil::toLower( build::kPlatformName ); // 에셋 태그 `platform` 축과 같은 글(`Engine`)
+                desc._platform  = build::kPlatformID;
                 return desc;
             }
 

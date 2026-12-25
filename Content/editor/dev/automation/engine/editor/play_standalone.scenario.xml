@@ -19,13 +19,13 @@
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+A"/>
 	<EditorWaitStable/>
-	<EditorText value="-scenario=guid:450c84e72705804ba8e0216d5a87e8fb -scenario-report={out}/standalone.json"/>
+	<EditorText value="-scenario=guid:72e1df8833df0b971975e5b9bd46b146 -scenario-report={out}/standalone.json"/>
 	<EditorWaitStable/>
 	<EditorKey key="Enter"/>
 	<WaitUntil watch="Editor.PreferencesSavedKeyCount" equals="1" timeoutWall="10"/>
 	<DevCommand line="editor play.standalone"/>
 	<WaitUntil watch="Editor.StandaloneGameRunning" equals="1" timeoutWall="10"/>
-	<ExpectLog id="EditorPlay.StandaloneGameLaunched" contains="pack_setting_default" count="1"/>
+	<ExpectLog id="EditorPlay.StandaloneGameLaunched" contains="scene_ready" count="1"/>
 	<WaitUntil watch="Editor.StandaloneGameRunning" equals="0" timeoutWall="180"/>
 	<DevCommand line="scenario.expectpassed {out}/standalone.json"/>
 	<EditorKey key="Ctrl+Z"/>

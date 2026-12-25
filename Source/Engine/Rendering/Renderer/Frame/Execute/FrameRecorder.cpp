@@ -1401,7 +1401,7 @@ namespace sw
             if ( bAttachmentWrite )
             {
                 // 스왑체인은 전용 핸들(`kRHIBackBufferTexture`)이다. 이름으로는 트랜지언트에서 찾을 수 없다.
-                if ( barrier._resource == getAttachmentNames()._swapchain )
+                if ( barrier._resource == getSwapchainOutputName() )
                 {
                     listTransition.push_back( RHITextureTransition{ kRHIBackBufferTexture, RHITextureState::RenderTarget } );
                     continue;
@@ -2119,6 +2119,12 @@ namespace sw
             return;
         const Texture2D* pDeform = _state._surfaceDeform._texture.getOperation()->getTexture();
         context._resourceRegistry.registerTexture( EngineTextureRole::SurfaceDeform, pDeform->getHandle(), pDeform->getSRV() );
+    }
+
+    void FrameRecorder::registerWaterRippleLayer( FramePassContext& context ) const
+    {
+        if ( const RHIStructuredBuffer* const pRipple = _state._waterRipple.findStateBuffer() )
+            context._resourceRegistry.registerBuffer( EngineStructuredBuffer::WaterRipple, *pRipple );
     }
 
     void FrameRecorder::registerInstanceBuffer( FramePassContext& context )
@@ -3033,6 +3039,7 @@ namespace sw
         // 그래서 인스턴스 버퍼(지오메트리 패스 전용)와 달리 여기서 모든 패스에 바인딩한다.
         registerLightBuffer( context );
         registerSurfaceDeformLayer( context );
+        registerWaterRippleLayer( context );
         registerRainOcclusion( context );
     }
 

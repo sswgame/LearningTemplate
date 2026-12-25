@@ -506,7 +506,7 @@ namespace sw
                     }
                     else
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendPresetUnknown", "[%#] pass '%#': _blendPreset '%#' is not in %#", sourcePath, pass._name, pass._blendPreset, RenderBlendPresetTable::kAssetPath );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendPresetUnknown", "[%#] pass '%#': _blendPreset '%#' is not in the blend preset table (EngineDefaultAssets _blendPresets)", sourcePath, pass._name, pass._blendPreset );
                         ++issueCount;
                     }
                 }

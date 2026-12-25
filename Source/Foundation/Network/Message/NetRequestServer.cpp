@@ -47,12 +47,12 @@ namespace sw
     }
 
     NetRequestServer::NetRequestServer()
-        : NetRequestServer{ SystemMonotonicClock::get() }
+        : NetRequestServer{ ClockReference::realTime() }
     {
     }
 
-    NetRequestServer::NetRequestServer( const IClock& clock )
-        : _pClock{ &clock }
+    NetRequestServer::NetRequestServer( ClockReference clock )
+        : _clock{ clock }
         , _scopeHashKey{ SecureRandom::nextUint64(), SecureRandom::nextUint64() }
         , _mutex{}
         , _mapHandler{}
@@ -213,7 +213,7 @@ namespace sw
         admission._function                       = handlerFound->second;
         const auto                 principalFound = _mapPrincipal.find( handle.getPacked() );
         const uint64               principalID    = principalFound != _mapPrincipal.end() ? principalFound->second : 0;
-        const MonotonicNanoseconds now            = _pClock->now();
+        const MonotonicNanoseconds now            = _clock.now();
         InFlight                   inFlight;
         inFlight._token    = NetRequestToken{ handle, header._requestID, _serialAllocator.allocate(), header._method };
         inFlight._deadline = now + header._timeout;
@@ -339,7 +339,7 @@ namespace sw
             }
             else if ( bRemembered )
             {
-                const MonotonicNanoseconds now   = _pClock->now();
+                const MonotonicNanoseconds now   = _clock.now();
                 IdempotencyEntry&          entry = foundEntry->second;
                 OwnerUsage&                usage = _mapOwnerUsage[makeOwnerKey( inFlight._scope )];
                 const int64                delta = static_cast<int64>( bodySize > 0 ? bodySize : 0 ) - static_cast<int64>( entry._body.size() );
@@ -386,7 +386,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             if ( _settings.isSet() == false )
                 return;
-            const MonotonicNanoseconds now = _pClock->now();
+            const MonotonicNanoseconds now = _clock.now();
             // 처리 중 기록은 연결 × `_maxInFlightPerConnection` 개로 묶여 매 틱 훑어도 된다(클라이언트의 `update` 와 같은 모양).
             for ( auto iterator = _mapInFlight.begin(); iterator != _mapInFlight.end(); )
             {

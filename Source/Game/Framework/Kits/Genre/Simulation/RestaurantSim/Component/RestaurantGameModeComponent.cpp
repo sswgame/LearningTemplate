@@ -47,9 +47,11 @@ namespace sw
 
     RestaurantGameModeComponent::~RestaurantGameModeComponent() = default;
 
-    RestaurantSimulation RestaurantGameModeComponent::makeSimulation()
+    RestaurantSimulation RestaurantGameModeComponent::makeSimulation( const hashed_string& currency )
     {
-        return RestaurantSimulation{ *_pCatalog, *_pRecipes, *_pItemCatalog, *_pShops, _wallet, *_reputation, _clock, *_pantry, _settings };
+        RestaurantRules rules = _settings;
+        rules._currency       = currency;
+        return RestaurantSimulation{ *_pCatalog, *_pRecipes, *_pItemCatalog, *_pShops, _wallet, *_reputation, _clock, *_pantry, rules };
     }
 
     bool RestaurantGameModeComponent::startGame()
@@ -58,8 +60,9 @@ namespace sw
         const bool bCatalogsBound = acquireBoundCatalog( _pCatalog ) && acquireBoundCatalog( _pRecipes ) && acquireBoundCatalog( _pItemCatalog );
         if ( bCatalogsBound == false || acquireRequired( _shops.path(), _pShops ) == false )
             return false;
-        const bool bShopReady = _listIngredient.empty() == false && _pShops->find( _shop ) != nullptr;
-        if ( bShopReady == false || _pCatalog->getDishes().empty() )
+        const ShopDef* const pShop    = _pShops->find( _shop );
+        const bool           bHasMenu = _listIngredient.empty() == false && _pCatalog->getDishes().empty() == false;
+        if ( pShop == nullptr || bHasMenu == false )
         {
             SW_LOG_ERROR_ID( "Restaurant.SetupIncomplete", "Restaurant game mode: ingredients (%#), dishes (%#) and a known shop ('%#') are all required - the restaurant does not open", _listIngredient.size(),
                              _pCatalog->getDishes().size(), _shop.c_str() );
@@ -73,9 +76,9 @@ namespace sw
         if ( _reputationCatalog.empty() == false && acquireRequired( _reputationCatalog.path(), _pReputationCatalog ) == false )
             return false;
         _reputation.emplace( RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) );
+        RestaurantSimulation& simulation = _simulation.emplace( makeSimulation( pShop->_currency ) );
         if ( _startGold > 0 )
-            _wallet.add( Wallet::getDefaultCurrency(), _startGold );
-        RestaurantSimulation& simulation = _simulation.emplace( makeSimulation() );
+            _wallet.add( simulation.getCurrency(), _startGold );
         for ( const hashed_string& station : _listStation )
         {
             simulation.setStationCount( station, simulation.countStations( station ) + 1 );
@@ -98,7 +101,7 @@ namespace sw
 
     int32 RestaurantGameModeComponent::getGold() const
     {
-        return static_cast<int32>( _wallet.getBalance( Wallet::getDefaultCurrency() ) );
+        return _simulation.has_value() ? static_cast<int32>( _wallet.getBalance( _simulation->getCurrency() ) ) : 0;
     }
 
     hashed_string RestaurantGameModeComponent::findDishStation( int32 dishIndex ) const
@@ -119,7 +122,7 @@ namespace sw
     {
         const hashed_string station = findDishStation( dishIndex );
         const bool          bCanAdd = _phase == RestaurantPhase::Prepare && station.empty() == false;
-        const bool          bPaid   = bCanAdd && ( _stationPrice <= 0 || _wallet.trySpend( Wallet::getDefaultCurrency(), _stationPrice ) );
+        const bool          bPaid   = bCanAdd && ( _stationPrice <= 0 || _wallet.trySpend( requireSimulation().getCurrency(), _stationPrice ) );
         if ( bPaid == false )
             return false;
         RestaurantSimulation& simulation = requireSimulation();
@@ -365,7 +368,7 @@ namespace sw
         }
         else
         {
-            RestaurantSimulation read = makeSimulation(); // 새로 지은 식당에 읽고 다 읽었을 때만 바꾼다
+            RestaurantSimulation read = makeSimulation( _simulation->getCurrency() ); // 새로 지은 식당에 읽고 다 읽었을 때만 바꾼다
             io.value( read );
             if ( io.isOk() == false )
                 return;

@@ -4,6 +4,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
 
 #include "Engine/Base/CommandletRegistration.h"
@@ -167,6 +168,28 @@ SW_TEST_CASE( AutomationPerBackendTest, IndependentSplitKeepsRendererWatchesOnEv
     const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params, sw::AutomationPerBackend::loadScenarios( params._scenarioPath ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
     SW_EXPECT_EQUAL( sw::string( "dev/engine/automation/engine/window_present.scenario.xml" ), listAssigned[0] );
+    SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[1] );
+}
+
+/**
+ * @brief [AutomationPerBackendTest] 그림 · 기록을 판정하는 단계는 등록이 백엔드 판정이라고 말하고, 이 프로세스에 등록이 없는 에디터 단계는 데이터의 `everyBackend` 로 모두에게 간다
+ */
+SW_TEST_CASE( AutomationPerBackendTest, BackendEvaluationComesFromTheStepNotAKindTable )
+{
+    for ( const sw::string_view kind : { "ExpectImage", "ExpectImagesDiffer", "Record" } )
+    {
+        const sw::AutomationStepRegistration* pStep = sw::AutomationStepRegistry::find( kind );
+        SW_REQUIRE_TRUE( pStep != nullptr );
+        SW_EXPECT_TRUE( pStep->_bBackendEvaluation );
+    }
+    sw::AutomationPerBackendParams params;
+    params._listBackend                       = { "dx11", "dx12" };
+    params._scenarioPath                      = "dev/editor/automation/engine/editor/self_tests.scenario.xml";
+    params._split                             = sw::AutomationBackendSplit::Independent;
+    params._splitOffset                       = 0;
+    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params, sw::AutomationPerBackend::loadScenarios( params._scenarioPath ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
+    SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[0] );
     SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[1] );
 }
 

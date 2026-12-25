@@ -34,7 +34,7 @@ namespace sw
             static constexpr uint32 kPropKey             = kCloneKeyBase + kCloneKeyBase * kClonePerPlayerCount; ///< 놓은 소품 목록(`HideSeekUserMap`)
             static_assert( kPropKey < SeatSessionMessage::kMaxRecordKeys );
             static constexpr float32     kCloneTolerance      = 0.05f; ///< 놓인 복제(m)
-            static constexpr const utf8* kArrHostOnlyButton[] = { "HS.SaveMap", "HS.LoadMap" };
+            static constexpr const utf8* kArrHostOnlyButton[] = { HideSeekComponent::kSaveMapButton, HideSeekComponent::kLoadMapButton };
 
             static bool isHostOnlyButton( const hashed_string& name )
             {
@@ -361,7 +361,7 @@ namespace sw
         game._winner         = state._winner;
         game._wrongPickCount = state._wrongPickCount;
         game._listSeeker.clear();
-        _replica.observeState( manager, state._serverTick );
+        _replica.observeState( state._serverTick );
         const size_t playerCount = MathUtil::min( state._listPlayer.size(), _listRoster.size() );
         for ( size_t index = 0; index < playerCount; ++index )
         {
@@ -373,7 +373,7 @@ namespace sw
             if ( static_cast<int32>( index ) == localSeat )
                 _replica.reconcileLocal( player, body._position, state._inputAck );
             else
-                _replica.observeRemote( index, state._serverTick, body._position, body._yaw );
+                _replica.observeRemote( index, body._position, body._yaw );
             if ( body._bSeeker == SW_TRUE )
                 game._listSeeker.push_back( player.getObjectID() );
             HideSeekViewComponent* pAvatar = player.getComponent<HideSeekViewComponent>();
@@ -389,7 +389,7 @@ namespace sw
                 if ( clone._owner == index )
                     listClone.push_back( clone );
             }
-            Internal::syncObjects( manager, game._clonePrefab, "HideSeekClone", listClone, pAvatar->_listClone );
+            Internal::syncObjects( manager, game._clonePrefab, HideSeekComponent::kCloneObjectName, listClone, pAvatar->_listClone );
         }
         game._seekerCount = static_cast<int32>( game._listSeeker.size() );
     }

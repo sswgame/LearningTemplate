@@ -12,6 +12,8 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
     void RunUpgradeDef::addStats( int32 rank, StatBlock& outStats ) const
@@ -33,6 +35,19 @@ namespace sw
             return nullptr;
         const size_t index = MathUtil::min( static_cast<size_t>( deathCount ), _listDeathLine.size() ) - 1;
         return &_listDeathLine[index];
+    }
+
+    bool RunUpgradeCatalog::validateStatNames( vector_reference<const utf8* const> listName ) const
+    {
+        ValidationContext context( kXMLRootName );
+        for ( const RunUpgradeDef& def : getAll() )
+        {
+            for ( const StatBlock* pStats : { &def._baseStats, &def._rankStats, &def._curseStats } )
+            {
+                (void)pStats->validateNames( listName, def._id.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
+            }
+        }
+        return context.report();
     }
 
     XMLElementReadResult RunUpgradeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

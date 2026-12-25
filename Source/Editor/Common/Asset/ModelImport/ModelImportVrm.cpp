@@ -19,6 +19,8 @@
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/ModelImport/VrmAvatarDef.h"
 
+#include "Engine/Animation/Component/FacialAnimationComponent.h"
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Facial/FacialRig.h"
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -28,9 +30,15 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
+#include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
+
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {
@@ -50,14 +58,20 @@ namespace sw::editor
              * @brief 프리팹 `_listComponent` 에 컴포넌트 원소 하나(`_componentName` · 고정 지역 id `_localID` · `_bActive` 까지)를 더합니다.
              * @details 지역 id 는 목록 순번 + 1 이다 — 다시 임포트해도 같은 바이트이고, 부착 키(`ComponentStableKey::formatKey`)가 이 값을 가리킨다.
              */
-            static XMLNode appendComponent( const XMLNode& listComponent, const utf8* pTypeName )
+            static XMLNode appendComponent( const XMLNode& listComponent, const TypeInfo& type )
             {
                 const uint64  localID   = uint64{ listComponent.children().count() } + 1;
-                const XMLNode component = listComponent.appendChild( pTypeName );
-                component.setAttribute( "_componentName", pTypeName );
-                component.setAttribute( "_localID", string_view{ to_string( localID ) } );
-                component.setAttribute( "_bActive", "true" );
+                const XMLNode component = listComponent.appendChild( type._name.c_str() );
+                component.setAttribute( Component::kComponentNameKey, type._name.c_str() );
+                component.setAttribute( Component::kLocalIDKey, string_view{ to_string( localID ) } );
+                component.setAttribute( Component::kActiveKey, "true" );
                 return component;
+            }
+
+            /** @brief 컴포넌트 원소에 형식 @p type 의 칸 @p pProperty 를 씁니다. 형식에 없는 칸이면 치명 오류다(`TypeInfo::requireCodeProperty`) — 이름이 바뀐 칸을 옛 이름으로 쓰지 않는다. */
+            static void setProperty( const XMLNode& component, const TypeInfo& type, const utf8* pProperty, string_view value )
+            {
+                component.setAttribute( type.requireCodeProperty( hashed_string( pProperty ) )._name.c_str(), value );
             }
         };
     } // namespace
@@ -246,32 +260,39 @@ namespace sw::editor
         XMLFields::writeProperties( prefab, PrefabRootParams{ string( stem ) } );
         const XMLNode gameObject = prefab.appendChild( "GameObject" );
         gameObject.setAttribute( kSchemaVersionKey, kObjectReflectedSchemaVersion );
-        gameObject.setAttribute( "_name", stem );
-        gameObject.setAttribute( "_bActive", "true" );
-        const XMLNode listComponent = gameObject.appendChild( "_listComponent" );
+        gameObject.setAttribute( GameObject::kNameKey, stem );
+        gameObject.setAttribute( GameObject::kActiveKey, "true" );
+        const XMLNode listComponent = gameObject.appendChild( GameObject::kComponentListKey );
 
         // 주 컴포넌트(스킨드는 스켈레탈 메시, 아니면 메시)가 첫 구간을 그리고, 나머지 구간은 같은 메시 객체를 빌려 그린다(MeshSectionComponent). 구간 컴포넌트는 주 컴포넌트에 붙어 따라 움직인다.
-        const utf8*               pMainType = bSkinned ? "SkeletalMeshComponent" : "MeshComponent";
-        const string              mainRef   = ComponentStableKey::formatKey( 1 ); // 주 컴포넌트는 목록의 첫 원소다(`appendComponent` 의 지역 id)
-        const ModelImportSection& first     = result._listSection.front();
-        const XMLNode             mainMesh  = Internal::appendComponent( listComponent, pMainType );
-        mainMesh.setAttribute( "_meshID", string_view{ meshID } );
-        mainMesh.setAttribute( "_materialPath", string_view{ getMaterialOf( first ) } );
-        mainMesh.setAttribute( "_sectionName", string_view{ first._sectionName } );
+        const TypeInfo&           mainType = bSkinned ? *SkeletalMeshComponent::StaticType() : *MeshComponent::StaticType();
+        const string              mainRef  = ComponentStableKey::formatKey( 1 ); // 주 컴포넌트는 목록의 첫 원소다(`appendComponent` 의 지역 id)
+        const ModelImportSection& first    = result._listSection.front();
+        const XMLNode             mainMesh = Internal::appendComponent( listComponent, mainType );
+        Internal::setProperty( mainMesh, mainType, "_meshID", string_view{ meshID } );
+        Internal::setProperty( mainMesh, mainType, "_materialPath", string_view{ getMaterialOf( first ) } );
+        Internal::setProperty( mainMesh, mainType, "_sectionName", string_view{ first._sectionName } );
         if ( bSkinned )
-            mainMesh.setAttribute( "_skeletonPath", string_view{ skeletonPath } );
+            Internal::setProperty( mainMesh, mainType, "_skeletonPath", string_view{ skeletonPath } );
+        const TypeInfo& sectionType = *MeshSectionComponent::StaticType();
         for ( size_t index = 1; index < result._listSection.size(); ++index )
         {
             const ModelImportSection& section     = result._listSection[index];
-            const XMLNode             meshSection = Internal::appendComponent( listComponent, "MeshSectionComponent" );
-            meshSection.setAttribute( "_attachComponent", string_view{ mainRef } );
-            meshSection.setAttribute( "_materialPath", string_view{ getMaterialOf( section ) } );
-            meshSection.setAttribute( "_sectionName", string_view{ section._sectionName } );
+            const XMLNode             meshSection = Internal::appendComponent( listComponent, sectionType );
+            meshSection.setAttribute( SceneComponent::kAttachComponentKey, string_view{ mainRef } );
+            Internal::setProperty( meshSection, sectionType, "_materialPath", string_view{ getMaterialOf( section ) } );
+            Internal::setProperty( meshSection, sectionType, "_sectionName", string_view{ section._sectionName } );
         }
         if ( writesFacialRig( result ) )
-            Internal::appendComponent( listComponent, "FacialAnimationComponent" ).setAttribute( "_facialRigPath", string_view{ getAssetPathOf( FacialRig::kExtension ) } );
+        {
+            const TypeInfo& facialType = *FacialAnimationComponent::StaticType();
+            Internal::setProperty( Internal::appendComponent( listComponent, facialType ), facialType, "_facialRigPath", string_view{ getAssetPathOf( FacialRig::kExtension ) } );
+        }
         if ( writesSpringRig( result ) )
-            Internal::appendComponent( listComponent, "PoseModifierComponent" ).setAttribute( "_rigPath", string_view{ getAssetPathOf( RigAsset::kExtension ) } );
+        {
+            const TypeInfo& modifierType = *PoseModifierComponent::StaticType();
+            Internal::setProperty( Internal::appendComponent( listComponent, modifierType ), modifierType, "_rigPath", string_view{ getAssetPathOf( RigAsset::kExtension ) } );
+        }
 
         if ( bMissingMaterial )
         {

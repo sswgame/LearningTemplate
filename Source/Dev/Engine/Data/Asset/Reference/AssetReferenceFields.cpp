@@ -21,6 +21,7 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
@@ -214,9 +215,9 @@ namespace sw
         return loadGeneratedProperties( projectRoot );
     }
 
-    const AssetReferenceFields& AssetReferenceFields::getProjectRules()
+    const AssetReferenceFields& AssetReferenceFields::getLoaded( const EngineDefaultAssetsSubsystem& startup )
     {
-        return ProjectDevSettings<AssetReferenceFields>::get();
+        return startup.getSettings<ProjectDevSettings<AssetReferenceFields>>();
     }
 
     bool AssetReferenceFields::loadGeneratedProperties( const AbsolutePath& projectRoot )

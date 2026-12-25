@@ -2,8 +2,11 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -24,12 +27,13 @@ namespace sw
         };
     } // namespace
 
-    WesternStore::WesternStore( const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog, const hashed_string& shopID, Wallet& wallet, Inventory& inventory )
+    WesternStore::WesternStore( const WesternStoreDef& rules, const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog, const hashed_string& shopID, Wallet& wallet, Inventory& inventory )
         : _shop{ shopCatalog, itemCatalog }
         , _basket{ shopID }
         , _carried{}
         , _loaded{}
         , _styles{}
+        , _pRules{ &rules }
         , _pShopCatalog{ &shopCatalog }
         , _pItemCatalog{ &itemCatalog }
         , _pWallet{ &wallet }
@@ -39,9 +43,10 @@ namespace sw
     {
     }
 
-    void WesternStore::relink( const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog )
+    void WesternStore::relink( const WesternStoreDef& rules, const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog )
     {
         _shop         = ShopManager{ shopCatalog, itemCatalog };
+        _pRules       = &rules;
         _pShopCatalog = &shopCatalog;
         _pItemCatalog = &itemCatalog;
     }
@@ -82,7 +87,7 @@ namespace sw
     bool WesternStore::isStyle( const hashed_string& itemID ) const
     {
         const ItemDef* pDef = _pItemCatalog->find( itemID );
-        return pDef != nullptr && ( pDef->_category == hashed_string( "Hair" ) || pDef->_category == hashed_string( "Tattoo" ) );
+        return pDef != nullptr && VectorUtil::contains( _pRules->_listStyleCategory, pDef->_category );
     }
 
     void WesternStore::dropSameStyle( const hashed_string& itemID, ItemStackList& inoutItems ) const
@@ -203,7 +208,7 @@ namespace sw
     {
         outItems = _carried;
         if ( _carried.isEmpty() == false )
-            (void)outItems.addItem( hashed_string( "paper_bag" ), 1 );
+            (void)outItems.addItem( _pRules->_bagItem, 1 );
         ItemStackList styles = _styles;
         for ( const ItemStack& stack : _basket.getItems().getItems() )
         {

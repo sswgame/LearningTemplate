@@ -19,13 +19,13 @@
 #include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class IClock;
     struct PackChunkPackFile;
     class PackManager;
 
@@ -65,9 +65,9 @@ namespace sw
 
         /**
          * @param packs 청크 목록 · 팩 폴더를 받은(`mountPackFolder`) 관리자 — 이것보다 오래 산다
-         * @param clock 받기 시한 · 다시 걸기 간격을 재는 단조 시계(운영은 `SystemMonotonicClock::get()`, 테스트는 `ManualClock`) — 이것보다 오래 산다
+         * @param clock 받기 시한 · 다시 걸기 간격을 재는 단조 시계(운영은 `ClockReference::realTime()`, 테스트는 `ManualClock`) — 이것보다 오래 산다
          */
-        PackChunkLoader( PackManager& packs, unique_ptr<IPackChunkSource> pSource, const IClock& clock );
+        PackChunkLoader( PackManager& packs, unique_ptr<IPackChunkSource> pSource, ClockReference clock );
 
         /**
          * @brief 씬 @p sceneID 가 쓰는 미룬 청크를 준비합니다(게임 스레드). 받은 팩 가운데 이번에 마운트할 것을 @p outListToMount 에 담는다 — 부르는 쪽이 `mountPacks` 로 마운트한다.
@@ -106,7 +106,7 @@ namespace sw
 
         PackManager&                 _packs;
         unique_ptr<IPackChunkSource> _pSource;
-        const IClock&                _clock;
+        ClockReference               _clock;
         shared_ptr<SharedState>      _pShared;
     };
 } // namespace sw

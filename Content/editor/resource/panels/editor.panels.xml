@@ -6,6 +6,7 @@
 		<EditorPanelTitles _title="Ability Debugger" _label="Ability Debugger" _icon="Bug" />
 		<EditorPanelTitles _title="Animation Graph" _label="Animation Graph" _icon="AnimationGraph" />
 		<EditorPanelTitles _title="Animation Rewind" _label="Animation Rewind" _icon="History" />
+		<EditorPanelTitles _title="Area Graph Editor" _label="Area Graph Editor" _icon="Map" />
 		<EditorPanelTitles _title="Audio Events" _label="Audio Events" _icon="Audio" />
 		<EditorPanelTitles _title="Audio Graph" _label="Audio Graph" _icon="AudioEmitter" />
 		<EditorPanelTitles _title="Audio Mixer" _label="Audio Mixer" _icon="Faders" />
@@ -57,6 +58,7 @@
 		<EditorPanelTitles _title="Preferences" _label="Preferences" _icon="Settings" />
 		<EditorPanelTitles _title="Profiler" _label="Profiler" _icon="Gauge" />
 		<EditorPanelTitles _title="Project Settings" _label="Project Settings" _icon="Settings" />
+		<EditorPanelTitles _title="Quest Flow Editor" _label="Quest Flow Editor" _icon="ListChecks" />
 		<EditorPanelTitles _title="Quick Open" _label="Quick Open" _icon="Search" />
 		<EditorPanelTitles _title="Ragdoll Preview" _label="Ragdoll Preview" _icon="Rig" />
 		<EditorPanelTitles _title="Recovered Work" _label="Recovered Work" _icon="Save" />
@@ -68,6 +70,7 @@
 		<EditorPanelTitles _title="Rig Debug" _label="Rig Debug" _icon="Rig" />
 		<EditorPanelTitles _title="Scene" _label="Scene" _icon="Scene" />
 		<EditorPanelTitles _title="Sequencer" _label="Sequencer" _icon="Sequence" />
+		<EditorPanelTitles _title="Skill Tree Editor" _label="Skill Tree Editor" _icon="Hierarchy" />
 		<EditorPanelTitles _title="Sprite Clip" _label="Sprite Clip" _icon="Sprite" />
 		<EditorPanelTitles _title="Streaming Cells" _label="Streaming Cells" _icon="Grid" />
 		<EditorPanelTitles _title="Test Runner" _label="Test Runner" _icon="Flask" />

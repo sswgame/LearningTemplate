@@ -23,6 +23,7 @@
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -795,7 +796,7 @@ namespace sw
              */
             [[nodiscard]] static bool collectReferencedShaderRequests( const AbsolutePath& rootDir, RequestList& outListRequest )
             {
-                const AssetReferenceFields& rules = AssetReferenceFields::getProjectRules();
+                const AssetReferenceFields& rules = AssetReferenceFields::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() );
                 unordered_set<string>       uniqueRequestedShader; // 1) ~ 5) 가 요청한 원본만 — 여기서 더한 원본도 다른 글 에셋의 출처를 받는다
                 for ( const ShaderCookRequest& request : outListRequest._list )
                 {

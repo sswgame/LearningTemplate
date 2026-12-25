@@ -49,7 +49,7 @@ namespace sw
             ~LoadBotApp()
             {
                 _launch.stopHostSubsystems();
-                _launch.shutdownEngine();
+                (void)_launch.shutdownEngine(); // 봇은 자기 결과로 끝난다(`runBot`)
             }
 
             LoadBotApp( const LoadBotApp& )            = delete;

@@ -31,12 +31,12 @@
 		<Move id="pinpoint" windup="0.3" recovery="0.3" damage="45" poise="10" kind="Focus"/>
 	</Weapon>
 
-	<Skill id="attack" perLevel="2" maxLevel="3" value="0.1"/>
-	<Skill id="guard" perLevel="2" maxLevel="3" value="0.1"/>
-	<Skill id="sharpness" perLevel="2" maxLevel="3" value="0.2"/>
-	<Skill id="trapper" perLevel="2" maxLevel="3" value="0.25"/>
-	<Skill id="health" perLevel="2" maxLevel="3" value="25"/>
-	<Skill id="carve" perLevel="3" maxLevel="1" value="1"/>
+	<Skill id="attack" effect="Attack" perLevel="2" maxLevel="3" value="0.1"/>
+	<Skill id="guard" effect="Guard" perLevel="2" maxLevel="3" value="0.1"/>
+	<Skill id="sharpness" effect="Sharpness" perLevel="2" maxLevel="3" value="0.2"/>
+	<Skill id="trapper" effect="Trapper" perLevel="2" maxLevel="3" value="0.25"/>
+	<Skill id="health" effect="Health" perLevel="2" maxLevel="3" value="25"/>
+	<Skill id="carve" effect="Carve" perLevel="3" maxLevel="1" value="1"/>
 
 	<Armor id="mire_helm" name="늪가죽 투구" set="mire"><Stats attack="1" carve="1"/></Armor>
 	<Armor id="mire_mail" name="늪가죽 갑옷" set="mire"><Stats attack="1" carve="1"/></Armor>

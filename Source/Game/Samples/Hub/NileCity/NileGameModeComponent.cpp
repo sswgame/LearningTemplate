@@ -75,6 +75,8 @@ namespace sw
         DataPath _autoPlanPath{};
         PROPERTY( Category = "City", DisplayName = "Seconds Per Month", Tooltip = "Real seconds in one city month before the time scale", Min = 1.0, Units = s )
         Duration _monthLength{ Duration::fromSeconds( 20 ) };
+        PROPERTY( Category = "City", DisplayName = "Months", Tooltip = "Months of the city calendar in order (each is one day of the world clock); required" )
+        vector<hashed_string> _listMonth{};
 
         PROPERTY( Category = "Map", DisplayName = "Tile Map", Tooltip = "Tile map of the land: the city size and the data layer 'terrain' whose values are numbers of Terrains; required" )
         AssetRef<TileMapData> _tileMapPath;
@@ -86,7 +88,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 도시 금고. 키트 하나만 쓰는 게임이라 디렉터가 보관하고 빌려 준다(읽기는 제자리 대입이라 빌린 주소가 그대로다).
         PROPERTY( CustomState )
-        WorldClock _clock; ///< 달력. 하루가 한 달이다(계절 열둘 x 하루). 디렉터가 보관하고 시간을 흘린다.
+        WorldClock _clock; ///< 달력. 하루가 한 달이다(계절 이름은 `_listMonth`). 디렉터가 보관하고 시간을 흘린다.
         PROPERTY( CustomState )
         NileCityPlanner _planner;
         PROPERTY( Transient )
@@ -166,6 +168,11 @@ namespace sw
     {
         if ( acquireCatalog() == false )
             return false;
+        if ( _listMonth.empty() )
+        {
+            SW_LOG_ERROR_ID( "NileGameMode.MonthsMissing", "[Nile] the game mode needs the months of its calendar (_listMonth) - the city cannot start" );
+            return false;
+        }
         if ( _clock.initialize( makeClockSettings() ) == false )
             return false; // 범위 밖(달 길이 `_monthLength` 등)은 시계가 오류를 남겼다
         _wallet.clear();
@@ -194,10 +201,7 @@ namespace sw
     WorldClockRules NileGameModeComponent::makeClockSettings() const
     {
         WorldClockRules settings;
-        for ( const utf8* pMonth : { "Akhet1", "Akhet2", "Akhet3", "Akhet4", "Peret1", "Peret2", "Peret3", "Peret4", "Shemu1", "Shemu2", "Shemu3", "Shemu4" } )
-        {
-            settings._listSeason.push_back( hashed_string( pMonth ) );
-        }
+        settings._listSeason    = _listMonth;
         settings._daysPerSeason = 1;
         settings._startHour     = 0.0f; // 첫 달도 꼭 한 달
         settings._dayLength     = _monthLength;

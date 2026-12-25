@@ -691,7 +691,7 @@ namespace
     /** @brief 콘텐츠의 활동 차례(달래기 · 솔질 · 먹이)대로 되는 첫 돌봄 하나를 합니다. 한 것이 없으면 빈 id 입니다. */
     sw::hashed_string careOnce( sw::WesternHorse& horse, const utf8* pFoodID )
     {
-        for ( const utf8* pActivity : { sw::WesternHorse::kCalmActivity, sw::WesternHorse::kBrushActivity, sw::WesternHorse::kFeedActivity } )
+        for ( const utf8* pActivity : sw::WesternHorse::kArrCareActivity )
         {
             if ( horse.applyCare( sw::hashed_string( pActivity ), sw::hashed_string( pFoodID ) ) )
                 return sw::hashed_string( pActivity );
@@ -730,6 +730,17 @@ SW_TEST_CASE_F( WesternHorseTest, CareDoesOneThingAndCannotBeFarmed )
     SW_EXPECT_NEAR( 5.0f, spooked.getBondExperience(), kWesternTolerance );
     SW_EXPECT_TRUE( careOnce( spooked, "apple" ) == sw::hashed_string( sw::WesternHorse::kBrushActivity ) );
     SW_EXPECT_NEAR( 20.0f, spooked.getBondExperience(), kWesternTolerance );
+}
+
+/** @brief [WesternHorseTest] 말은 표의 돌봄만 안다 — 씬이 잘못 적은 활동 id 를 가려낸다 */
+SW_TEST_CASE_F( WesternHorseTest, OnlyListedCareActivitiesAreKnown )
+{
+    for ( const utf8* pActivity : sw::WesternHorse::kArrCareActivity )
+    {
+        SW_EXPECT_TRUE( sw::WesternHorse::isCareActivity( sw::hashed_string( pActivity ) ) );
+    }
+    SW_EXPECT_FALSE( sw::WesternHorse::isCareActivity( "brsuh" ) );
+    SW_EXPECT_FALSE( _horse.canCare( "brsuh", "apple" ) );
 }
 
 /**

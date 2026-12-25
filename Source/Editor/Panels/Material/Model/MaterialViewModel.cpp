@@ -13,6 +13,7 @@
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -26,7 +27,7 @@ namespace sw::editor
         , _name{}
         , _shaderPath{}
         , _previewMaterialPath{}
-        , _previewModel{ "Sphere" }
+        , _previewModel{ MeshAssetFormat::kBuiltinSphere }
         , _previewSubject{}
         , _previewRedMinusBlue{ 0.0f }
         , _bPreviewDrawn{ SW_FALSE }

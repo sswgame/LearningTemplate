@@ -556,7 +556,7 @@ SW_TEST_CASE( CoopGroupComponentTest, StandInTakesThePawnWhileSeatIsVacant )
     SW_EXPECT_TRUE( PawnComponent::findControllerObject( manager, seats._arrPawn[0]->getOwner() ) == seats._arrPlayer[0] );
 }
 
-/** @brief [CoopGroupComponentTest] 다른 자리의 폰이 한 일은 나누고 자기 폰은 나누지 않는다. 전리품은 차례 규칙이면 사람 자리를 돌아가며 받는다 */
+/** @brief [CoopGroupComponentTest] 다른 자리의 폰이 한 일은 나누고 자기 폰은 나누지 않는다. 전리품은 차례 규칙이면 가방을 가진 사람 자리를 돌아가며 받는다 */
 SW_TEST_CASE( CoopGroupComponentTest, SharesCreditAndRotatesLoot )
 {
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다
@@ -569,19 +569,23 @@ SW_TEST_CASE( CoopGroupComponentTest, SharesCreditAndRotatesLoot )
     SW_EXPECT_FALSE( seats._pGroup->isSharedCredit( *seats._arrPlayer[0], seats._arrPawn[0]->getOwner() ) );
 
     const GameObject& collector = seats._arrPawn[0]->getOwner();
-    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == &collector ); // 기본 규칙은 주운 사람
+    SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == nullptr ); // 기본 규칙은 주운 사람
     test::ReflectedFieldRead::write( *seats._pGroup, "_lootRule", CoopLootRule::TakeTurns );
-    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
-    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] ); // 넣지 못한 줍기는 차례를 쓰지 않는다
+    SW_REQUIRE_NOT_NULL( seats._arrPlayer[1]->addComponent<InventoryComponent>() );
+    SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == nullptr ); // 첫 자리는 받을 가방이 없어 차례에 들지 않는다
+    SW_REQUIRE_NOT_NULL( seats._arrPlayer[0]->addComponent<InventoryComponent>() );
+    SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( *manager.createGameObject( hashed_string( "Visitor" ) ) ) == nullptr ); // 파티 밖
+    SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+    SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] ); // 넣지 못한 줍기는 차례를 쓰지 않는다
     seats._pGroup->commitLootTurn();
-    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[1] );
+    SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[1] );
     seats._pGroup->revertLootTurn(); // 주운 것의 파괴를 되감았다 — 차례가 돌아온다
-    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+    SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
     seats._pGroup->revertLootTurn(); // 넘긴 차례가 없으면 그대로다
-    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+    SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
     seats._pGroup->commitLootTurn();
     seats._pGroup->leave( 2 );
-    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == &collector );
+    SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == nullptr );
 }
 
 /** @brief [CoopGroupComponentTest] 둘째 자리 폰의 상호작용은 두 일지가 함께 세고, 줍기(`PickupComponent::giveTo`)는 차례대로 자리의 가방에 들어간다. 가득 찬 가방은 차례를 넘기지 않는다 */
@@ -652,7 +656,28 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
     SW_EXPECT_TRUE( spawnPickup( "GemB" )->giveTo( collector ) );
     SW_EXPECT_TRUE( arrBag[1]->countItem( gem ) == 1 );
     SW_EXPECT_FALSE( spawnPickup( "GemC" )->giveTo( collector ) ); // 첫 자리 차례인데 가방이 가득 찼다
-    SW_EXPECT_TRUE( &seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+    SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+
+    // 가방 명령(PickUp)으로 주워도 같은 규칙이다 — 둘째가 주워도 첫 자리 차례면 첫 가방에 들어가고 차례가 넘어간다
+    Inventory& secondBag = arrBag[1]->requireInventory();
+    SW_REQUIRE_TRUE( secondBag.consumeItem( gem, 1 ) );
+    PickupComponent* const pForSecond = spawnPickup( "GemF" );
+    SW_EXPECT_TRUE( pForSecond->pickUp( secondBag, *seats._arrPlayer[1] ) == InventoryCommandResult::NoRoom ); // 첫 가방이 가득 찼다
+    SW_EXPECT_TRUE( pForSecond->getItem().isEmpty() == false && secondBag.getItemCount( gem ) == 0 );
+    SW_REQUIRE_TRUE( arrBag[0]->requireInventory().consumeItem( gem, 1 ) );
+    SW_EXPECT_TRUE( pForSecond->pickUp( secondBag, *seats._arrPlayer[1] ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( arrBag[0]->countItem( gem ) == 1 && secondBag.getItemCount( gem ) == 0 );
+    SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[1] );
+    SW_EXPECT_TRUE( spawnPickup( "GemG" )->pickUp( secondBag, *seats._arrPlayer[1] ) == InventoryCommandResult::Ok );
+    SW_EXPECT_TRUE( secondBag.getItemCount( gem ) == 1 );
+
+    // 파티 밖의 가방이 주우면 그 가방에 들어가고 파티의 차례는 그대로다
+    InventoryComponent* const pOtherBag = manager.createGameObject( hashed_string( "Visitor" ) )->addComponent<InventoryComponent>();
+    SW_REQUIRE_TRUE( pOtherBag->initialize( items, bagDesc ) == GameStateInitResult::Fresh );
+    SW_REQUIRE_TRUE( seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
+    SW_EXPECT_TRUE( spawnPickup( "GemH" )->giveTo( pOtherBag->getOwner() ) );
+    SW_EXPECT_EQUAL( 1, pOtherBag->countItem( gem ) );
+    SW_EXPECT_TRUE( seats._pGroup->chooseLootRecipient( collector ) == seats._arrPlayer[0] );
 
     const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
     SW_EXPECT_FALSE( spawnPickup( "GemD" )->giveTo( collector ) ); // 서버가 아닌 월드는 받는 사람을 정하지 않는다

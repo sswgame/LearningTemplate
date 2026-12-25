@@ -51,6 +51,7 @@ namespace sw
 {
     class GameStateComponent;
     class QuestCatalog;
+    class WalletComponent;
 
     /** @brief 플레이어 입력 한 걸음치입니다(이동 축 + 이번 프레임에 누른 행동). */
     struct AdventurePlayerCommand
@@ -312,7 +313,7 @@ namespace sw
         /** @brief 전투를 깬(또는 전투 없는) 지역에서 같은 id 의 던전의 닫힌 상자를 하나 엽니다. */
         void searchRuins( const AdventureRegionDef& region, GameStateComponent& state );
         /** @brief 쌓인 퀘스트 알림을 보상으로 바꿉니다. */
-        void applyQuestEvents( QuestLog& questLog, Wallet& wallet );
+        void applyQuestEvents( QuestLog& questLog, WalletComponent& wallet );
         /** @brief 쓰러졌습니다. 전투를 닫고 일어설 지역의 자리에서 일어섭니다. */
         void handlePlayerDowned( const AdventureRegionCatalog& regions );
         /** @brief 불러온 판이 지금 표에 없는 지역을 가리키면 일어설 자리로 옮깁니다. */
@@ -341,8 +342,8 @@ namespace sw
         float2 _grassMax{};
         PROPERTY( Category = "Elements", DisplayName = "Cell Size", Min = 0.1, Units = m )
         float32 _elementCellSize{ 1.0f };
-        PROPERTY( Category = "Elements", DisplayName = "Element Rules" )
-        AdventureElementRules _elementRules{};
+        PROPERTY( Required, Category = "Elements", DisplayName = "Element Table", Tooltip = "Element rules of the grass patch (*.elements.xml): burn and spread steps, melting and conduction" )
+        AssetRef<ElementRuleCatalog> _elementTablePath;
         PROPERTY( Category = "Elements", DisplayName = "Wind X", Tooltip = "Fire spreads toward this side of the grid (-1, 0, 1); 0 on both axes means no wind", Min = -1, Max = 1 )
         int32 _windX{ 0 };
         PROPERTY( Category = "Elements", DisplayName = "Wind Z", Min = -1, Max = 1 )
@@ -379,6 +380,7 @@ namespace sw
         BoundAssetRef<AdventureWorldMap>       _pWorldMap; ///< 탑 · 사당 정의(진행은 `_worldMap` 사본이 가진다)
         BoundAssetRef<AdventureDungeonCatalog> _pDungeonCatalog;
         BoundAssetRef<ScheduleCatalog>         _pVillagerCatalog;
+        BoundAssetRef<ElementRuleCatalog>      _pElementTable;
         PROPERTY( Transient )
         ScheduleSimulation _villagers; ///< `_pVillagerCatalog` 를 빌린다 — 그 뒤에 선언한다. 상태는 유물 시각에서 다시 세우므로 저장하지 않는다
         PROPERTY( CustomState )

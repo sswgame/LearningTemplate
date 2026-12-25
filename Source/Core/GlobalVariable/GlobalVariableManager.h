@@ -434,6 +434,13 @@ namespace sw
             return static_cast<TData*>( &variable );
     }
 
+    /** @brief `SW_GLOBAL_VARIABLE_NAME` 의 몸통입니다. @p TStorage 가 전역 변수의 칸 형식이 아니면 컴파일되지 않습니다. */
+    template <typename TStorage, typename = typename std::remove_const_t<TStorage>::Storage>
+    [[nodiscard]] constexpr const utf8* getGlobalVariableName( const utf8* pName )
+    {
+        return pName;
+    }
+
     /** @brief 칸이 선언한 범위입니다. 범위 변수(`GlobalRangedValue`)만 범위가 있고 나머지는 끝이 없다. 등록이 이것으로 읽어 범위는 칸 한 곳에만 있다. */
     template <typename TStorage>
     GlobalVariableRange getGlobalVariableRange( const TStorage& /*variable*/ )
@@ -823,6 +830,7 @@ namespace sw
 //                                   등록되지 않아** 기본값으로만 읽힌다(실행 인자로도 에디터로도 못 바꾼다).
 // `SW_EXTERN_GLOBAL_VARIABLE`       다른 TU 에서 참조한다. 종류와 상관없이 같다. 타입이 정의와 어긋나면 안 된다.
 // `SW_GLOBAL_VARIABLE_RANGE`        범위가 있는 int32 · float32(`GlobalRangedValue`). 참조는 `SW_EXTERN_GLOBAL_VARIABLE_RANGE`, 쓰기는 `trySet` 하나다.
+// `SW_GLOBAL_VARIABLE_NAME`         변수의 등록 이름 글이다(명령줄 인자 · 콘솔 줄을 지을 때). 이름을 리터럴로 다시 적지 않는다.
 //
 //     SW_GLOBAL_VARIABLE( int32, gv_viewMode, 0, "…" );
 //     SW_GLOBAL_VARIABLE( RHIBackend, gv_rhiBackend, RHIBackend::DirectX12, "…" );   // enum — `#type` 이 리플렉션 enum 이름이다
@@ -921,6 +929,13 @@ namespace sw
 #endif
 
 // NOLINTEND(bugprone-macro-parentheses)
+
+/**
+ * @brief 전역 변수의 등록 이름(`"gv_…"`)입니다: `( variable )`. 명령줄 인자 · 콘솔 줄처럼 이름 글이 필요한 자리에서 리터럴 대신 씁니다.
+ * @details 변수의 선언이 보이지 않거나 이름이 바뀌면 컴파일이 멈춘다. `decltype` 만 보므로 변수를 링크하지 않는다. 값이나 정보가 필요하면 변수를 직접 읽거나
+ *          `findVariableOf` 로 찾는다. 이름공간을 붙인 이름(`sw::gv_x`)은 넘기지 않는다 — 적은 글이 그대로 이름이 된다.
+ */
+#define SW_GLOBAL_VARIABLE_NAME( variable ) ::sw::getGlobalVariableName<decltype( variable )>( #variable )
 
 /** @brief 다른 TU 에서 일반 전역 변수(`SW_GLOBAL_VARIABLE`)를 참조합니다: `( type, name )`. 테스트용 변수는 `SW_EXTERN_TEST_GLOBAL_VARIABLE` 로 참조합니다. */
 #define SW_EXTERN_GLOBAL_VARIABLE( type, name ) extern ::sw::GlobalVariableStorage<type> name

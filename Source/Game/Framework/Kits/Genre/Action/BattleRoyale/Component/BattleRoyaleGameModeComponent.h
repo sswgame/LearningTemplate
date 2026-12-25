@@ -186,7 +186,7 @@ namespace sw
         FUNCTION( Watch = "BattleRoyale.Vehicle", Tooltip = "Vehicle index the player sits in, -1 on foot" )
         int32 getPlayerVehicle() const { return findVehicleOf( kPlayer ).value_or( constant::invalid_index::kInt32 ); }
         FUNCTION( Watch = "BattleRoyale.Driving", Tooltip = "1 while the player is the driver" )
-        int32 getDrivingWatch() const;
+        int32 getDrivingWatch() const { return isDriver( kPlayer ) ? 1 : 0; }
         FUNCTION( Watch = "BattleRoyale.Fuel", Tooltip = "Fuel of the first vehicle" )
         float32 getFirstVehicleFuel() const { return _listVehicle.empty() ? 0.0f : _listVehicle.front()._fuel; }
         FUNCTION( Watch = "BattleRoyale.VehicleDamage", Tooltip = "Engine and tire damage of the first vehicle" )
@@ -368,6 +368,7 @@ namespace sw
         /** @brief 계정 통계의 경험치로 시즌 단계를 다시 셈해 단계 통계(업적 `season_tier_ten` 이 본다)에 올립니다. 판을 열 때도 불러, 단계 규칙이 바뀐 뒤의 기록이 다음 판의 끝을 기다리지 않게 한다. */
         void               syncSeasonTier();
         optional<int32>    findVehicleOf( int32 person ) const;
+        bool               isDriver( int32 person ) const;
         optional<int32>    findNearbyVehicle( const float2& position ) const;
         [[nodiscard]] bool attachItem( Person& inoutPerson, const hashed_string& itemID ) const;
 

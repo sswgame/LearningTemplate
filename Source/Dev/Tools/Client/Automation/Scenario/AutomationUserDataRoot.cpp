@@ -2,7 +2,6 @@
 
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -16,6 +15,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Tools/DevToolsVariables.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
@@ -37,30 +37,21 @@ namespace sw
     {
         struct AutomationUserDataRootInternal
         {
+            /** @brief 상태 자리 변수 하나입니다. */
+            struct StateVariable
+            {
+                const utf8*           _pName;
+                const GlobalDiskPath* _pVariable;
+            };
             /**
              * @brief 실행마다 따로 써야 하는 상태 자리를 가리키는 전역 변수입니다 — 값을 주면 자동 자리(사용자 데이터 뿌리 · 프로세스별 폴더) 대신 그 자리를 읽고 쓴다.
              * @details `gv_editorStateDir`(에디터 상태 폴더, `EditorPaths`), `gv_userSettingsFile`(사용자 설정 파일, `DevToolsHostSubsystem`). 산출물 경로(`gv_screenshot` · 트레이스 · 보고)는
              *          쓰기만 하고 다음 실행이 읽지 않아 여기 넣지 않는다. 새 상태 자리 변수를 만들면 여기에 더한다.
              */
-            static constexpr string_view kArrStateVariable[] = { "gv_editorStateDir", "gv_userSettingsFile" };
-
-            /**
-             * @brief 상태 자리 변수 @p name 의 값(절대 경로)입니다. 주지 않았으면 빈 글. 상대 경로를 풀 수 없으면 오류입니다.
-             * @details 에디터 변수는 기동 단계에 아직 등록 전이라(에디터 모듈이 뒤에 선다) 명령줄의 보류 값으로 읽고 작업 폴더 기준으로 푼다(`GlobalDiskPath` 와 같은 규칙).
-             */
-            static expected<string> readStateVariable( const CommandLine& commandLine, string_view name )
-            {
-                if ( const GlobalVariableInfo* pVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( name ) )
-                    return pVariable->getValueAsString(); // 등록된 디스크 경로 변수는 받을 때 이미 절대로 풀었다
-                string text;
-                if ( commandLine.findPendingGlobalValue( name, text ) == false || text.empty() )
-                    return string{};
-                const optional<AbsolutePath> workingFolder = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
-                const optional<AbsolutePath> resolved      = workingFolder.has_value() ? AbsolutePath::tryResolve( text, *workingFolder ) : optional<AbsolutePath>{};
-                if ( resolved.has_value() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a state path variable is not a usable path", text } );
-                return resolved->str();
-            }
+            static constexpr StateVariable kArrStateVariable[] = {
+                {  SW_GLOBAL_VARIABLE_NAME( gv_editorStateDir ),   &gv_editorStateDir},
+                {SW_GLOBAL_VARIABLE_NAME( gv_userSettingsFile ), &gv_userSettingsFile},
+            };
 
             /** @brief 감시 값 `UserData.Isolated` — 사용자 데이터 뿌리가 자동화 폴더 아래면 1, 아니면 0 입니다. */
             [[nodiscard]] static bool tryGetIsolated( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -168,8 +159,11 @@ namespace sw
         for ( const string& argument : listArgument )
         {
             const string_view name = CommandLine::getArgumentName( argument );
-            if ( VectorUtil::contains( Internal::kArrStateVariable, name ) )
-                return argument;
+            for ( const Internal::StateVariable& variable : Internal::kArrStateVariable )
+            {
+                if ( name == variable._pName )
+                    return argument;
+            }
         }
         return {};
     }
@@ -239,14 +233,12 @@ namespace sw
         if ( bAllowOutside == false )
         {
             const vector<string> listPersonFolder = AutomationUserDataRoot::makePersonFolders();
-            for ( const string_view name : Internal::kArrStateVariable )
+            for ( const Internal::StateVariable& variable : Internal::kArrStateVariable )
             {
-                const expected<string> path = Internal::readStateVariable( commandLine, name );
-                if ( path.has_value() == false )
-                    return reject( path.error() );
-                if ( path->empty() )
+                const string path = variable._pVariable->get(); // 디스크 경로 변수는 받을 때 이미 절대로 풀었다
+                if ( path.empty() )
                     continue;
-                expected<void> allowed = AutomationUserDataRoot::validateStatePath( name, *path, listPersonFolder );
+                expected<void> allowed = AutomationUserDataRoot::validateStatePath( variable._pName, path, listPersonFolder );
                 if ( allowed.has_value() == false )
                     return reject( allowed.error() );
             }
@@ -260,7 +252,7 @@ namespace sw
         if ( _nextPlatformStat.has_value() == false || _nextPlatformStat->isExpired() )
         {
             _bPlatformFolderChanged = UserDataFolderStat::take( _platformFolder ) != _platformStartStat;
-            _nextPlatformStat       = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 1 ) );
+            _nextPlatformStat       = Deadline::after( ClockReference::realTime(), Duration::fromSeconds( 1 ) );
         }
         return _bPlatformFolderChanged;
     }

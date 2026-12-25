@@ -590,6 +590,8 @@ namespace sw
             void onTreeRebuilt() override { _seenRevision = constant::invalid_index::kUint64; }
 
         private:
+            static constexpr utf8 kSectionsName[] = "Sections"; ///< 섹션 체크 상자를 담는 문서의 패널
+
             void rebuildCheckBoxes()
             {
                 const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
@@ -597,9 +599,12 @@ namespace sw
                 _listSectionName.clear();
                 _listCheckBox.clear();
                 _listLastChecked.clear();
-                PanelWidget* pSections = getTree().findWidget<PanelWidget>( hashed_string( "Sections" ) );
+                PanelWidget* pSections = getTree().findWidget<PanelWidget>( hashed_string( kSectionsName ) );
                 if ( pSections == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "DebugHUDSubsystem.WindowDocumentNoSections", "[UI] 디버그 HUD 창 문서 %# 에 패널 '%#' 이 없다", getDocumentPath().c_str(), kSectionsName );
                     return;
+                }
                 pSections->clearChildren();
                 for ( const DebugHUDSectionRegistration* pRegistration : registry.getSections() )
                 {

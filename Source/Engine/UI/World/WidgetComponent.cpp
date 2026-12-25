@@ -12,6 +12,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Visual/2D/SpriteRenderUtil.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -639,7 +640,7 @@ namespace sw
             pAssetManager->getAssetCache<TextureCache>().getRenderTargetDeclarationSink().declareRenderTarget( getRenderTargetPath(), static_cast<uint32>( textureSize._x ),
                                                                                                                static_cast<uint32>( textureSize._y ), RenderTargetColorSpace::DisplaySignal );
         }
-        pMesh->setMeshID( "Sprite" );
+        pMesh->setMeshID( MeshAssetFormat::kBuiltinSprite );
         pMesh->setMaterialPath( SpriteRenderUtil::getSpriteMaterialPath().c_str() );
         pMesh->setLocalScale( getWorldQuadScale() );
         if ( pMesh->getMaterial() != nullptr )

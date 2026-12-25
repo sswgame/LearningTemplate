@@ -35,12 +35,13 @@ namespace sw
         }
     } // namespace
 
-    ContentRootSubsystem::ContentRootSubsystem( CrashHandlerSubsystem& crashHandler )
+    ContentRootSubsystem::ContentRootSubsystem( CrashHandlerSubsystem& crashHandler, const IContentFileSource* pFileSource )
         : _crashHandler{ crashHandler }
         , _assetComposition{}
         , _assetPaths{}
         , _assetTags{ _assetComposition }
         , _domainUnmountedSubscription{ _assetPaths.onDiskDomainUnmounted().add( SW_DELEGATE_METHOD( Delegate<void( string_view )>, &AssetComposition::removeDomain, &_assetComposition ) ) }
+        , _fileSourceSubscription{ _assetPaths.setFileSource( pFileSource ) }
     {
     }
 

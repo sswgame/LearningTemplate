@@ -9,6 +9,8 @@
 
 #include "Dev/Engine/Data/Reflection/PropertyNameSource.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
 #include "Engine/World/Navigation/NavPath.h"
 
@@ -20,7 +22,7 @@ namespace sw
         {
             static void collectNames( vector<hashed_string>& outListName )
             {
-                PropertyNameSource::collectDefNames( NavMeshSettings::getDefault()._listArea, outListName, NavigationConstant::kMaxAreaCount );
+                PropertyNameSource::collectDefNames( NavMeshSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listArea, outListName, NavigationConstant::kMaxAreaCount );
             }
         };
     } // namespace

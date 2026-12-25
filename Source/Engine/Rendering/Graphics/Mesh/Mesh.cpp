@@ -1718,7 +1718,7 @@ namespace sw
 
     void MeshImpostor::applyMaterialParameters( MaterialInstance& material, string_view meshPath, const float4& linearTint ) const
     {
-        material.setVectorParameter( hashed_string( "_tint" ), linearTint );
+        material.setVectorParameter( MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::Tint ), linearTint );
         material.setVectorParameter( hashed_string( "_impostorSphere" ), float4{ _center._x, _center._y, _center._z, _radius } );
         material.setVectorParameter( hashed_string( "_impostorGrid" ),
                                      float4{ static_cast<float32>( _framesPerAxis ), MathUtil::log2( static_cast<float32>( _frameResolution ) ), 0.0f, 0.0f } );

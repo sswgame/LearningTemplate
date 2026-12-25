@@ -30,12 +30,6 @@ namespace sw
     SW_API const EnumeratorEditorMetadata& findEnumValueEditorMetadata( const EnumInfo* pInfo, int64 value );
 
     /**
-     * @brief `tryParseEnum` 이 열거형 정보를 찾지 못했을 때 오류(id `Reflection.EnumInfoMissing`)를 남깁니다. 까닭(엔진 서비스가 없다 · `ENUM()` 이 없다)을 함께 적는다.
-     * @details 글 읽기는 TypeRegistry 가 묶인 호스트에서만 된다. 묶지 않은 도구가 데이터를 읽으면 모든 값이 "모르는 이름" 으로 지는데, 그 알림만으로는 데이터 탓으로 보인다.
-     */
-    SW_API void reportEnumInfoMissing( const hashed_string& enumTypeFqn );
-
-    /**
      * @brief 열거형 하나의 `findEnumByTypeFqn` 결과를 타입 테이블 세대와 함께 기록해 두는 캐시입니다.
      * @details `EnumInfo` 의 주소는 레지스트리 안에서 고정이지만(묘비), 모듈 해제는 FQN 조회를 nullptr 로 바꾸고 레지스트리 파괴는 객체를 지웁니다.
      *          둘 다 세대(`TypeRegistry::getGeneration`)를 올리므로, 세대가 그대로일 때만 기록한 답을 씁니다. 답과 세대는 한 쌍으로 기록합니다
@@ -49,6 +43,11 @@ namespace sw
 
         /** @brief @p enumTypeFqn 의 EnumInfo 입니다. 엔진 서비스가 없거나 등록되지 않았으면 nullptr 입니다. */
         const EnumInfo* find( const hashed_string& enumTypeFqn ) const;
+        /**
+         * @brief `tryParseEnum` 이 열거형 정보를 찾지 못했을 때 오류(id `Reflection.EnumInfoMissing`)를 남깁니다. 까닭(엔진 서비스가 없다 · `ENUM()` 이 없다)을 함께 적는다.
+         * @details 글 읽기는 TypeRegistry 가 묶인 호스트에서만 된다. 묶지 않은 도구가 데이터를 읽으면 모든 값이 "모르는 이름" 으로 지는데, 그 알림만으로는 데이터 탓으로 보인다.
+         */
+        static void reportMissing( const hashed_string& enumTypeFqn );
     };
 
     /** @brief 열거형 @p E 의 EnumInfo 입니다. `ENUM()` 이 없거나 엔진 서비스가 없으면 nullptr 입니다. 캐시는 열거형마다 이 함수에 하나이고 아래 템플릿이 함께 쓴다. */
@@ -77,7 +76,7 @@ namespace sw
     }
 
     /**
-     * @brief 열거자 이름 글(철자 그대로, 비트플래그는 `A|B`)을 값으로 읽습니다. 모르는 이름 · 표식 열거자(`Invalid` · `Count`) · 등록되지 않은 열거형이면 빈 값입니다(마지막은 `reportEnumInfoMissing` 오류도 남긴다).
+     * @brief 열거자 이름 글(철자 그대로, 비트플래그는 `A|B`)을 값으로 읽습니다. 모르는 이름 · 표식 열거자(`Invalid` · `Count`) · 등록되지 않은 열거형이면 빈 값입니다(마지막은 `EnumNameCache::reportMissing` 오류도 남긴다).
      * @details 예전 `TypeRegistry` 의 문자열 → 열거자 함수는 실패하면 Invalid(없으면 0)를 채워 돌려줘, 결과를 버린 자리가 모르는 이름을 조용히 첫 열거자로 읽었다.
      */
     template <typename E>
@@ -87,7 +86,7 @@ namespace sw
         int64           value{ 0 };
         if ( pInfo == nullptr )
         {
-            reportEnumInfoMissing( typeFqn<E>() ); // 데이터 글이 틀린 것이 아니라 호스트 · 코드의 결함이다 — 부르는 쪽의 "모르는 이름" 알림과 가른다
+            EnumNameCache::reportMissing( typeFqn<E>() ); // 데이터 글이 틀린 것이 아니라 호스트 · 코드의 결함이다 — 부르는 쪽의 "모르는 이름" 알림과 가른다
             return nullopt;
         }
         if ( pInfo->tryParse( text, value ) == false )

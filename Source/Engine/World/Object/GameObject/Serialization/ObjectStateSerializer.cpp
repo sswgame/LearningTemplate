@@ -11,6 +11,7 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
@@ -78,7 +79,7 @@ namespace sw
                         return listMissing;
                     const JSONValue root = document.getRoot();
                     JSONSerializer::collectMissingRequired( root, typeInfo, listMissing );
-                    const JSONValue name = root.get( "_name" );
+                    const JSONValue name = root.get( GameObject::kNameKey );
                     outObjectName        = name.isValid() && name.isString() ? name.asString() : string{};
                 }
                 else
@@ -88,7 +89,7 @@ namespace sw
                         return listMissing;
                     const XMLNode root = document.getRoot();
                     XMLSerializer::collectMissingRequired( root, typeInfo, listMissing );
-                    const utf8* const pName = root.findAttribute( "_name" );
+                    const utf8* const pName = root.findAttribute( GameObject::kNameKey );
                     outObjectName           = pName != nullptr ? string( pName ) : string{};
                 }
                 return listMissing;
@@ -607,7 +608,7 @@ namespace sw
                 if constexpr ( build::kWithClientCode == false )
                     return true;
                 else
-                    return engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetTags>().capture().contains( "target.server" );
+                    return engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget );
             }
 
             /** @brief 표가 쓰이는 프로세스입니다 — 서버 코드를 지은 구성이 전용 서버로 섰을 때다. */
@@ -1272,7 +1273,7 @@ namespace sw
         {
             if ( ObjectStateSerializerInternal::isServerHost() == false )
                 return false; // 클라이언트 호스트는 그 모듈을 올렸다 — 모르면 진짜 모르는 형식이다
-            const unordered_set<string>& uniqueName = ClientOnlyTypeNames::get();
+            const unordered_set<string>& uniqueName = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<ClientOnlyTypeNames>();
             return ContainerUtil::contains( uniqueName, typeName );
         }
     }

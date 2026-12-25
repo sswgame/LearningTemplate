@@ -56,7 +56,7 @@ namespace sw
                     outValue.setText( "no such memory tag" );
                     return false;
                 }
-                const MemoryProfiler* const pMemory = MemoryProfiler::getActive();
+                const MemoryProfiler* const pMemory = engine::findSubsystem<MemoryProfiler>();
                 if ( pMemory == nullptr || pMemory->isTrackingEnabled() == false )
                 {
                     outValue.setText( "memory tracking is off (-memory-tracking)" );

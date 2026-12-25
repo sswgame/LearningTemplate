@@ -72,15 +72,14 @@ namespace sw
         void shutdown();
 
         /**
-         * @brief 지정한 타깃 모듈(예: "SWGame", "EditorModule")을 비동기로 컴파일합니다.
+         * @brief 지정한 타깃 모듈을 비동기로 컴파일합니다.
          * @param targetName 빌드할 CMake 타깃 이름
          * @return 이미 컴파일 중이면 false, 작업을 시작했으면 true
          */
         [[nodiscard]] bool compileModule( string_view moduleName ) override;
 
         /** @brief 게임 모듈 이름(`SWGame`)을 지금 고른 게임의 빌드 대상(`SWGame_<게임>`)으로 바꿉니다. 그 밖의 이름(`EditorAll` · `EditorModule` · 빈 글 = 전체)은 그대로입니다. */
-        [[nodiscard]] static string  resolveBuildTarget( string_view moduleName );
-        static constexpr const utf8* kGameModuleName = "SWGame"; ///< 게임 모듈의 모듈 이름(산출물 `Bin/Modules/SWGame`)
+        [[nodiscard]] static string resolveBuildTarget( string_view moduleName );
         /**
          * @brief 빌드 트리 @p buildDir 에서 @p targetName 을 짓는 `cmake` 인자입니다. 비면 전체 빌드입니다.
          * @details 대상 하나를 청해도 스탬프 대상(`config::kTargetModuleBuildMarker`)을 함께 지어 동적 모듈을 모두 맞춘다. 대상만 지으면 ninja 는 그것이 링크하는 쪽만 다시 짓고

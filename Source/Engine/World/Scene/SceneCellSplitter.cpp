@@ -265,7 +265,7 @@ namespace sw
                                      SceneMeshTypeNames::kInstancedMesh );
                     return false;
                 }
-                static constexpr const utf8* kArrMeshKey[HLODMeshTypes::kKeyCount]      = { "_meshID", "_materialPath", "_sectionName", "_bStatic", "_bVisible" };
+                static constexpr const utf8* kArrMeshKey[HLODMeshTypes::kKeyCount]      = { SceneMeshKeys::kMeshID, SceneMeshKeys::kMaterialPath, SceneMeshKeys::kSectionName, SceneMeshKeys::kStatic, SceneMeshKeys::kVisible };
                 bool                         bPropertiesKnown                           = true;
                 const TypeInfo* const        arrSourceType[HLODMeshTypes::kSourceCount] = { pMeshType, pInstancedType }; // 인스턴스 메시가 `kInstancedSource` 자리다
                 for ( uint32 sourceIndex = 0; sourceIndex < HLODMeshTypes::kSourceCount; ++sourceIndex )
@@ -279,12 +279,12 @@ namespace sw
                         bPropertiesKnown          = bPropertiesKnown && source._arrProp[keyIndex] != nullptr;
                     }
                     // 패스 · 레이어 값은 형식으로 읽어 묶음 키에 넣는다. 빠뜨리면 그림자를 끈 메시가 대리에서 그림자를 드리운다.
-                    source._pRenderFlagsProp = source._pType->findProperty( hashed_string( "_renderFlags" ) );
+                    source._pRenderFlagsProp = source._pType->findProperty( hashed_string( SceneMeshKeys::kRenderFlags ) );
                     bPropertiesKnown         = bPropertiesKnown && source._pRenderFlagsProp != nullptr && PrimitiveRenderFlags::StaticType() != nullptr &&
                                                services._pTypeRegistry->findType( source._pRenderFlagsProp->_typeName ) == PrimitiveRenderFlags::StaticType();
                 }
-                const PropertyInfo* pPositionProp = pMeshType->findProperty( hashed_string( "_localPosition" ) );
-                outTypes._pMergedPartsProp        = pInstancedType->findProperty( hashed_string( "_listPart" ) );
+                const PropertyInfo* pPositionProp = pMeshType->findProperty( hashed_string( SceneMeshKeys::kLocalPosition ) );
+                outTypes._pMergedPartsProp        = pInstancedType->findProperty( hashed_string( SceneMeshKeys::kPartList ) );
                 const bool bPartsKnown            = outTypes._pMergedPartsProp != nullptr && outTypes._pMergedPartsProp->findFlatSequence() != nullptr;
                 const bool bPlacementKnown        = bPropertiesKnown && pPositionProp != nullptr;
                 if ( bPlacementKnown == false || bPartsKnown == false )
@@ -444,11 +444,11 @@ namespace sw
                     const float3          center     = bucket._sum * ( 1.0f / static_cast<float32>( bucket._partCount ) );
                     const vector<size_t>& listMember = bucket._listMember;
                     XMLNode               component  = appendComponent( SceneMeshTypeNames::kInstancedMesh );
-                    component.setAttribute( "_materialPath", string_view( listGroup[firstIndex]._materialText ) );
+                    component.setAttribute( SceneMeshKeys::kMaterialPath, string_view( listGroup[firstIndex]._materialText ) );
                     SceneCellSplitter::appendRenderFlags( component, listGroup[firstIndex]._renderFlags );
-                    const XMLNode instance = component.appendChild( "_listInstance" ).appendChild( SceneMeshTypeNames::kInstanceTransform );
-                    instance.setAttribute( "_position", string_view( ValueSerializer::formatValueText( ValueAddress{ &center }, types._vectorTypeName, context ) ) );
-                    const XMLNode listPart = component.appendChild( "_listPart" );
+                    const XMLNode instance = component.appendChild( SceneMeshKeys::kInstanceList ).appendChild( SceneMeshTypeNames::kInstanceTransform );
+                    instance.setAttribute( SceneMeshKeys::kPosition, string_view( ValueSerializer::formatValueText( ValueAddress{ &center }, types._vectorTypeName, context ) ) );
+                    const XMLNode listPart = component.appendChild( SceneMeshKeys::kPartList );
                     for ( const size_t groupIndex : listMember )
                     {
                         const HLODGroup& group = listGroup[groupIndex];
@@ -457,11 +457,11 @@ namespace sw
                         {
                             const float3  relative = group._listPosition[instanceIndex] - center;
                             const XMLNode part     = listPart.appendChild( SceneMeshTypeNames::kHLODMeshPart );
-                            part.setAttribute( "_meshID", string_view( group._meshText ) );
-                            part.setAttribute( "_sectionName", string_view( group._sectionText ) );
-                            part.setAttribute( "_position", string_view( ValueSerializer::formatValueText( ValueAddress{ &relative }, types._vectorTypeName, context ) ) );
-                            part.setAttribute( "_rotation", string_view( group._listTransformText[instanceIndex * 3 + 1] ) );
-                            part.setAttribute( "_scale", string_view( group._listTransformText[instanceIndex * 3 + 2] ) );
+                            part.setAttribute( SceneMeshKeys::kMeshID, string_view( group._meshText ) );
+                            part.setAttribute( SceneMeshKeys::kSectionName, string_view( group._sectionText ) );
+                            part.setAttribute( SceneMeshKeys::kPosition, string_view( ValueSerializer::formatValueText( ValueAddress{ &relative }, types._vectorTypeName, context ) ) );
+                            part.setAttribute( SceneMeshKeys::kRotation, string_view( group._listTransformText[instanceIndex * 3 + 1] ) );
+                            part.setAttribute( SceneMeshKeys::kScale, string_view( group._listTransformText[instanceIndex * 3 + 2] ) );
                         }
                     }
                 }
@@ -518,22 +518,22 @@ namespace sw
                     XMLDocument state;
                     XMLNode     root = state.appendRoot( "GameObject" );
                     root.setAttribute( kSchemaVersionKey, kObjectReflectedSchemaVersion );
-                    root.setAttribute( "_name", string_view( proxy._name ) );
-                    root.setAttribute( "_bActive", "true" );
-                    root.setAttribute( "_bAlwaysLoaded", "true" ); // 셀에 들지 않는다 — 원점 자리라 런타임 스폰으로 셀에 넣지 않게(`SceneStreamingSubsystem::regroupObjects`)
+                    root.setAttribute( GameObject::kNameKey, string_view( proxy._name ) );
+                    root.setAttribute( GameObject::kActiveKey, "true" );
+                    root.setAttribute( GameObject::kAlwaysLoadedKey, "true" ); // 셀에 들지 않는다 — 원점 자리라 런타임 스폰으로 셀에 넣지 않게(`SceneStreamingSubsystem::regroupObjects`)
                     // 지역 id 를 적는다 — 루트 씬 컴포넌트는 1, 묶음 컴포넌트는 2 부터. 부착은 루트의 id 키다(`ComponentStableKey`).
                     constexpr uint32 kRootLocalID  = 1;
                     uint32           nextLocalID   = kRootLocalID + 1;
                     const string     rootKey       = ComponentStableKey::formatKey( kRootLocalID );
-                    XMLNode          listComponent = root.appendChild( "_listComponent" );
+                    XMLNode          listComponent = root.appendChild( GameObject::kComponentListKey );
                     XMLNode          rootComponent = listComponent.appendChild( "SceneComponent" );
-                    rootComponent.setAttribute( "_localID", kRootLocalID );
+                    rootComponent.setAttribute( Component::kLocalIDKey, kRootLocalID );
                     const auto appendComponent = [&listComponent, &nextLocalID, &rootKey]( const utf8* pTypeName )
                     {
                         XMLNode component = listComponent.appendChild( pTypeName );
-                        component.setAttribute( "_localID", nextLocalID++ );
-                        component.setAttribute( "_attachOwner", "None" );
-                        component.setAttribute( "_attachComponent", string_view( rootKey ) );
+                        component.setAttribute( Component::kLocalIDKey, nextLocalID++ );
+                        component.setAttribute( SceneComponent::kAttachOwnerKey, "None" );
+                        component.setAttribute( SceneComponent::kAttachComponentKey, string_view( rootKey ) );
                         return component;
                     };
                     const vector<uint8> listMerged = appendMergedGroups( listGroup, inoutDoc._sceneSettings._hlodMergeMaxInstanceCount, types, appendComponent );
@@ -543,17 +543,17 @@ namespace sw
                             continue;
                         const HLODGroup& group     = listGroup[groupIndex];
                         XMLNode          component = appendComponent( SceneMeshTypeNames::kInstancedMesh );
-                        component.setAttribute( "_meshID", string_view( group._meshText ) );
-                        component.setAttribute( "_materialPath", string_view( group._materialText ) );
-                        component.setAttribute( "_sectionName", string_view( group._sectionText ) );
+                        component.setAttribute( SceneMeshKeys::kMeshID, string_view( group._meshText ) );
+                        component.setAttribute( SceneMeshKeys::kMaterialPath, string_view( group._materialText ) );
+                        component.setAttribute( SceneMeshKeys::kSectionName, string_view( group._sectionText ) );
                         SceneCellSplitter::appendRenderFlags( component, group._renderFlags );
-                        const XMLNode listInstance = component.appendChild( "_listInstance" );
+                        const XMLNode listInstance = component.appendChild( SceneMeshKeys::kInstanceList );
                         for ( size_t textIndex = 0; textIndex + 2 < group._listTransformText.size(); textIndex += 3 )
                         {
                             const XMLNode instance = listInstance.appendChild( SceneMeshTypeNames::kInstanceTransform );
-                            instance.setAttribute( "_position", string_view( group._listTransformText[textIndex] ) );
-                            instance.setAttribute( "_rotation", string_view( group._listTransformText[textIndex + 1] ) );
-                            instance.setAttribute( "_scale", string_view( group._listTransformText[textIndex + 2] ) );
+                            instance.setAttribute( SceneMeshKeys::kPosition, string_view( group._listTransformText[textIndex] ) );
+                            instance.setAttribute( SceneMeshKeys::kRotation, string_view( group._listTransformText[textIndex + 1] ) );
+                            instance.setAttribute( SceneMeshKeys::kScale, string_view( group._listTransformText[textIndex + 2] ) );
                         }
                     }
                     proxy._embeddedXML = root.toString();
@@ -644,7 +644,7 @@ namespace sw
     void SceneCellSplitter::appendRenderFlags( const XMLNode& component, const PrimitiveRenderFlags& renderFlags )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-        const XMLNode           node    = component.appendChild( "_renderFlags" );
+        const XMLNode           node    = component.appendChild( SceneMeshKeys::kRenderFlags );
         for ( const PropertyInfo& flagProp : PrimitiveRenderFlags::StaticType()->getProperties() )
         {
             node.setAttribute( flagProp._name.c_str(), string_view( PropertySerializer::formatPropertyText( flagProp, ObjectAddress{ &renderFlags }, context ) ) );

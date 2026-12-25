@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   초원 마을 협동의 클라이언트 — `hub_match_meadow_village_host` 의 짝. 넷 자리 1 을 받고 협동 자리도 1 이다(자리 0 은 호스트 몫).
-  두 자리의 폰이 이쪽 월드에 서고, 호스트가 플레이 중에 떨군 픽업(이름 Pickup)이 떨군 자리에 선 것을 본 뒤 나간다.
+  두 자리의 폰이 이쪽 월드에 서고, 호스트가 플레이 중에 떨군 픽업(이름 Pickup)이 떨군 자리에 선 것과 호스트가 주운 씬 약초 하나가 감춰진 것을 본 뒤 나간다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_meadow_village_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<WaitUntil watch="Seat.Local" equals="1" timeoutWall="180"/>
@@ -13,5 +13,6 @@
 	<Expect watch="Object.X" target="Pickup" atMost="-3.99"/>
 	<Expect watch="Object.Z" target="Pickup" atLeast="-4.01"/>
 	<Expect watch="Object.Z" target="Pickup" atMost="-3.99"/>
+	<WaitUntil watch="Coop.HiddenPickupCount" target="VillageState" equals="1" timeoutWall="60"/> <!-- 약초 둘 가운데 호스트가 주운 하나만 -->
 	<Pass/>
 </Scenario>

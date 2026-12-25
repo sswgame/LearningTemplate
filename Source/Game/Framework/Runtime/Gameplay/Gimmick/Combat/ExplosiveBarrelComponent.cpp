@@ -27,7 +27,7 @@ namespace sw
             /** @brief 폭발 신호 · 맞음 출처 이름입니다. 터질 때마다 intern 표를 찾지 않게 한 번만 만든다. */
             static const hashed_string& getBlastKind()
             {
-                static const hashed_string s_name( "Explosion" );
+                static const hashed_string s_name( ExplosiveBarrelComponent::kBlastKind );
                 return s_name;
             }
         };

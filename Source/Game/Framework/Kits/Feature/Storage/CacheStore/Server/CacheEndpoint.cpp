@@ -143,7 +143,7 @@ namespace sw
         if ( transport == nullptr )
             return unexpected( Error{ ErrorKind::Unsupported, "cache driver resp: this platform has no stream transport" } );
         if ( bDelayLink )
-            transport = make_unique<DelayedStreamTransport>( std::move( transport ), linkDelay, SystemMonotonicClock::get() ); // 서버 버스(`CacheServerBus`)도 이 링크를 지난다
+            transport = make_unique<DelayedStreamTransport>( std::move( transport ), linkDelay, ClockReference::realTime() ); // 서버 버스(`CacheServerBus`)도 이 링크를 지난다
         RESPCacheStoreDesc settings;
         settings._endpoint = std::move( parsed );
         settings._password = SecretText( secret ); // 비밀은 통째로 비밀번호다. 쪼개면 `:` 가 든 비밀번호가 사용자 이름으로 갈린다
@@ -151,7 +151,7 @@ namespace sw
         transportSettings._ioThreadCount       = 1;
         transportSettings._maxConnections      = 4;
         transportSettings._idleTimeout         = Duration::zero(); // 캐시 연결은 조용해도 유지한다. 구독 연결이 그렇다
-        unique_ptr<RESPCacheStore> store       = make_unique<RESPCacheStore>( SystemMonotonicClock::get() );
+        unique_ptr<RESPCacheStore> store       = make_unique<RESPCacheStore>( ClockReference::realTime() );
         const expected<void>       initialized = store->initialize( std::move( transport ), transportSettings, settings, std::move( tlsContext ) );
         settings._password.secureZero(); // 다시 이을 때 쓰는 사본은 저장소가 지닌다
         if ( initialized.has_value() == false )

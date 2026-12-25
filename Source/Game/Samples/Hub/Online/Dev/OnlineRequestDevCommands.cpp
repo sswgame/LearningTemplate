@@ -8,7 +8,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Event/ConsumerLock.h"
+#include "Core/Event/EventBuffer.h"
 #include "Core/Math/SecureRandom.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"

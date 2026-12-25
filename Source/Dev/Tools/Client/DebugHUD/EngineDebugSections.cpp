@@ -167,7 +167,7 @@ namespace sw
 
             static void writeMemory( DebugHUDSectionWriter& writer )
             {
-                const MemoryProfiler* pProfiler = MemoryProfiler::getActive();
+                const MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
                 if ( pProfiler == nullptr || pProfiler->isTrackingEnabled() == false )
                 {
                     // 태그 집계(Debug 의 MemoryProfiler)가 없는 구성이다. C 런타임 힙만 본다.

@@ -142,9 +142,8 @@ namespace sw::test
         template <typename FixtureType>
         static void runCompressionRoundTrips( FixtureType& fixture )
         {
-            const CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();
-            const bool                               bZstd     = pRegistry != nullptr && pRegistry->getCodec( CompressionCodecKind::Zstd ) != nullptr;
-            LocalStoreWriteParams                    params;
+            const bool            bZstd = CompressionCodecRegistrySubsystem::findCodec( CompressionCodecKind::Zstd ) != nullptr;
+            LocalStoreWriteParams params;
             params._compressionCodec = bZstd ? CompressionCodecKind::Zstd : CompressionCodecKind::RLE;
             vector<uint8> repetitiveBytes( 20000, 'x' );
             SW_EXPECT_TRUE( write( fixture.getStore(), "packed", repetitiveBytes, params ) == LocalStoreResult::Ok );

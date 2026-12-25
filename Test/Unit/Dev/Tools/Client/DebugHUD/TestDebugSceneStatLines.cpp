@@ -210,7 +210,7 @@ SW_TEST_CASE( DebugStats, TickCostLines )
     SW_EXPECT_EQUAL( sw::string( "off (profile.trace on)" ), readValue( writer, "profiler" ) );
 
     profiler.enableForProcess();
-    profiler.addCount( profiler.registerScope( "Scene.ObjectsSpawned" ), 3 );
+    profiler.addCount( profiler.registerScope( sw::ProfileKey::kObjectsSpawned.c_str() ), 3 );
     profiler.addSample( profiler.registerScope( "GT.Scene.tickBatch.FastType" ), 500000 );
     profiler.addSample( profiler.registerScope( "GT.Scene.tickBatch.SlowType" ), 2000000 );
     profiler.endFrame();

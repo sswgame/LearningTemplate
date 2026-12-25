@@ -115,7 +115,7 @@ namespace sw::editor
     void PreferencesViewModel::recordEdited( string_view label )
     {
         if ( _pSelected != nullptr && _pSelected->_pfnOnChanged != nullptr )
-            _pSelected->_pfnOnChanged();
+            _pSelected->_pfnOnChanged( *_pSelected );
         _pHistory->getEditRecorder().notifyEdited( label );
         requestSave();
     }
@@ -157,7 +157,7 @@ namespace sw::editor
         if ( pSection == nullptr || JSONSerializer::deserialize( pSection->_pInstance, *pSection->_pfnGetType(), text, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed )
             return false;
         if ( pSection->_pfnOnChanged != nullptr )
-            pSection->_pfnOnChanged();
+            pSection->_pfnOnChanged( *pSection );
         requestSave();
         return true;
     }

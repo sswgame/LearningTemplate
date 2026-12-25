@@ -25,6 +25,8 @@ namespace sw
 
         PROPERTY()
         uint32 _tick{ 0 }; ///< 호스트가 보낸 차례(1 부터)
+        PROPERTY()
+        uint32 _serverTick{ 0 }; ///< 보낸 때의 월드 서버 틱(`SceneNetContextSubsystem::getServerTick`). 받은 쪽이 이 시각으로 공격대 · 보스 자리를 잇는다
         PROPERTY( Min = 0, Max = 4 )
         int32 _localMember{ kNoMember }; ///< 받는 연결이 맡은 공격대원 번호. 0 은 호스트라 원격은 1 부터 받는다
         PROPERTY( MaxCount = kMaxStateBytes, Min = 0, Max = 255 )

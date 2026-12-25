@@ -55,6 +55,10 @@ namespace sw
     class TaskSubsystem;
     class TypeRegistry;
     class IEngineUI;
+    namespace engine
+    {
+        class EngineRegistrationList;
+    } // namespace engine
     enum class GameStepFlow : uint8; // Core/Time/FrameClock.h
 
     /** @brief 이번 프레임에 활성 씬의 GameObject 를 틱하는지입니다(`Engine::update`). 맨 bool 인자는 부르는 자리에서 뜻이 안 보인다. */
@@ -141,7 +145,7 @@ namespace sw
          * @details 창 수명은 App 이 쥐고 있으므로 여기서는 의사만 알립니다.
          */
         bool isQuitRequested() const { return _pQuitRequest != nullptr && _pQuitRequest->isRequested(); }
-        /** @brief App 이 돌려줄 종료 코드입니다(요청이 없었으면 `Passed`). `shutdown` 전에 읽는다 — 요청 서브시스템이 함께 사라진다. */
+        /** @brief 호스트가 돌려줄 종료 코드입니다(요청이 없었으면 `Passed`). `shutdown` 직전에 읽는다(`HostLaunch::shutdownEngine`) — 요청 서브시스템이 함께 사라진다. */
         ProcessExitCode getExitCode() const { return _pQuitRequest != nullptr ? _pQuitRequest->getExitCode() : ProcessExitCode::Passed; }
         /**
          * @brief 창이 닫혀 루프가 끝났다고 알립니다(App 이 루프 뒤에 부른다). 프레임 관찰자가 종료 코드를 내면 그 코드로 정합니다
@@ -244,6 +248,8 @@ namespace sw
 
         /** @brief 코어 범위의 메모리 태그 예산 감시입니다(`_coreScope` 소유 — 프레임 끝마다 부른다. 배포본에서는 아무 일도 하지 않는다). */
         MemoryBudgetSubsystem* _pMemoryBudget;
+        /** @brief 엔진 이미지의 서브시스템 등록 목록입니다 — 단계의 공장을 돌리고, 묶은 칸의 범위를 든다(`engine::linkEngineSubsystems`). `_startup` 보다 먼저 선언해 늦게 사라진다. */
+        unique_ptr<engine::EngineRegistrationList> _registrationList;
         /** @brief 엔진 범위(기동 단계)입니다 — 선언된 의존으로 위상 정렬해 초기화하고 역순으로 종료 · 소멸합니다. 부모는 `_sharedScope`. 서브시스템 객체를 소유합니다. */
         SubsystemCollection _startup;
         /** @brief 렌더러 창구입니다(`_startup` 소유 — 빌려 쓴다). 렌더러를 짓지 않는 구성과 렌더러를 두지 않은 기동은 nullptr 이고, 루프는 그것을 보고 건너뜁니다. */

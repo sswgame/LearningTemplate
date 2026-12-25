@@ -253,7 +253,7 @@ namespace sw
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedStrandHairStrands>, Render );
     SW_AUTOMATION_WATCH( renderStrandHairShadowDraws, "Render.StrandHairShadowDraws", "Shadow tiles the hair strands were drawn into last frame (0 = no shadow-casting light, no groom or gv_strandHair off)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedStrandHairShadowDraws>, Render );
-    SW_AUTOMATION_WATCH( renderWaterRippleSources, "Render.WaterRippleSources", "Water wake sources that pressed the ripple layer last frame (0 = nothing moving on water, gv_waterRipple off or no native bindless)",
+    SW_AUTOMATION_WATCH( renderWaterRippleSources, "Render.WaterRippleSources", "Water wake sources that pressed the ripple layer last frame (0 = nothing moving on water, gv_waterRipple off or no compute)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedWaterRippleSources>, Render );
     SW_AUTOMATION_WATCH( renderWaterRippleSteps, "Render.WaterRippleSteps", "Water ripple simulation steps dispatched since start (cumulative)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getWaterRippleSteps>, Render );

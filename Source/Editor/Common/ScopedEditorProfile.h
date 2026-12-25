@@ -41,7 +41,7 @@ namespace sw::editor
 
     private:
         /** @brief 프로파일러는 호스트 서비스라 호스트 범위만 봅니다 — 렌더 스레드의 구간도 등록한다(`findSubsystem` 은 에디터 스레드 전용이다). */
-        static FrameProfilerSubsystem* findProfiler() { return findSubsystemFrom<FrameProfilerSubsystem>( internal::findHostSubsystems() ); }
+        static FrameProfilerSubsystem* findProfiler() { return findSubsystemFrom<FrameProfilerSubsystem>( findHostSubsystems() ); }
 
         static ProfileScopeID makeEmptyScope()
         {

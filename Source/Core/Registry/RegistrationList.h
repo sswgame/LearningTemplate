@@ -632,6 +632,8 @@ namespace sw
         uint32 getCount() const override { return static_cast<uint32>( _listItem.size() ); }
         /** @brief 순서대로 index 번째 항목입니다. */
         T* getAt( uint32 index ) const { return _listItem[index]; }
+        /** @brief 순서의 마지막 항목입니다(없으면 nullptr). 나중에 오른 것이 이기는 표가 쓴다. */
+        T* findLast() const { return _listItem.empty() ? nullptr : _listItem.back(); }
         /** @brief index 번째 항목을 올릴 때 복사한 이름입니다(없으면 빈 글). */
         const string& getNameAt( uint32 index ) const override { return _listKey[index]._name; }
         /** @brief 올라 있는 이름을 순서대로 @p outListName 뒤에 붙입니다. 원소는 `string_view` 로 만드는 이름 형식이다(`string` · `hashed_string`). */

@@ -200,7 +200,7 @@ namespace sw
         void syncEquipmentEffects();
         /** @brief 착용 효과를 맞추고 남길 핸들을 @p inoutListKept 에 더합니다. 카탈로그에 없거나 무한 · 쌓지 않는 이펙트가 아니면 알리고 건너뜁니다. */
         void syncWornEffects( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
-        /** @brief 낀 장비의 능력치를 어트리뷰트 모디파이어 하나(`GE_EquipmentStats`)로 맞춥니다. 값이 같으면 그대로 둡니다. */
+        /** @brief 낀 장비의 능력치를 어트리뷰트 모디파이어 하나(`_statEffectID`)로 맞춥니다. 값이 같으면 그대로 둡니다. */
         void syncStatEffect( AbilitySystemComponent& ability, vector<ActiveEffectHandle>& inoutListKept );
         /** @brief 걸어 둔 효과가 거둬졌습니다(세이브 불러오기 · 태그로 지우기) — 다음 틱에 다시 건다. */
         void handleEffectRemoved( const ActiveEffect& effect );
@@ -212,7 +212,7 @@ namespace sw
         [[nodiscard]] InventoryCommandResult enhanceItem( const InventoryCommand& command );
         /** @brief `Reroll` 명령의 적용입니다. 돈이 모자라면 `Refused` 이고 아무것도 바뀌지 않습니다. */
         [[nodiscard]] InventoryCommandResult rerollItem( const InventoryCommand& command );
-        /** @brief 기본 화폐 @p gold 를 냅니다(0 이하면 늘 true). 지갑이 없거나 모자라면 false 입니다. */
+        /** @brief 플레이어 지갑의 통화로 @p gold 를 냅니다(0 이하면 늘 true). 지갑이 없거나 모자라면 false 입니다. */
         [[nodiscard]] bool trySpendGold( int32 gold );
         /** @brief 오브젝트의 태그가 바뀌었습니다(`GameObjectEvents::_tagsChanged`). */
         void handleTagsChanged( const TagContainer& tags );
@@ -247,6 +247,8 @@ namespace sw
         int32 _bagSlotCount{ 16 };
         PROPERTY( Category = "Equipment", DisplayName = "Bag Max Weight", Min = 0.0, Tooltip = "Most weight the bag carries (0: no limit)" )
         float32 _bagMaxWeight{ 0.0f };
+        PROPERTY( DefaultName, Category = "Equipment", DisplayName = "Stat Effect", Tooltip = "Infinite, non-stacking AbilityCatalog effect that carries the worn stat modifiers" )
+        hashed_string _statEffectID{ "GE_EquipmentStats" }; ///< 저장한 이펙트는 카탈로그 id 로만 되살아나므로 코드에서 만든 정의를 쓰지 않는다
         PROPERTY( Category = "Equipment", DisplayName = "Pickup Prefab", Tooltip = "Prefab a dropped item is spawned as (needs a PickupComponent; give it an interaction so it can be picked up again)" )
         AssetRef<PrefabAsset> _pickupPrefab;
         PROPERTY( Transient )

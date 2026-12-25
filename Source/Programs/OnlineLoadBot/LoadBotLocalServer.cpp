@@ -54,7 +54,7 @@ namespace sw
                 // 대기 한 번은 완료가 깨우거나 `kStopDrain` 에서 끝난다.
                 while ( tracker.isIdle() == false )
                 {
-                    (void)store.waitCompletions( Deadline::after( SystemMonotonicClock::get(), ServiceStore::kStopDrain ) );
+                    (void)store.waitCompletions( Deadline::after( ClockReference::realTime(), ServiceStore::kStopDrain ) );
                 }
             }
 
@@ -199,7 +199,7 @@ namespace sw
     expected<LedgerAuditReport> LoadBotLocalServer::runLedgerAudit( ServiceStore& store )
     {
         // 봇이 멈춘 뒤 남은 일(정산 · 수령의 완료)을 먼저 거둔다 — 그 완료가 새 일을 맡기면 그것도 거둔다(시한은 저장소 종료 대기와 같다)
-        (void)store.drain( Deadline::after( SystemMonotonicClock::get(), ServiceStore::kShutdownWait ) );
+        (void)store.drain( Deadline::after( ClockReference::realTime(), ServiceStore::kShutdownWait ) );
         ServiceStoreRead<LedgerAuditReport> audit;
         // 한 시점에서 읽는다 — PostgreSQL 에서 쪽마다 다른 시점이면 그사이 서버 예약 작업(만료 반환 · 정산)이 끼어 거짓 불균형을 본다
         LoadBotLocalServerInternal::runStoreJob(

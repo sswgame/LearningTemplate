@@ -58,6 +58,7 @@ namespace
   <PeltGrade scales="0,0.3,0.6,1"/>
   <SlowAim level="1" timeScale="0.5" marks="2"/>
   <WeaponCare foulPerShot="25" dirtyAt="100" starPenalty="1" cleanCost="3"/>
+  <Store bagItem="paper_bag" styleCategories="Hair"/>
   <Business id="saloon" price="10" income="4" periodDays="2" owner="john"/>
 </WesternCatalog>)";
 
@@ -239,7 +240,8 @@ SW_TEST_CASE( WesternOutlawTest, SurrenderServeBailAndEscape )
     OutlawRig   rig;
     ShopCatalog shops;
     SW_REQUIRE_TRUE( shops.loadFromDetachedText( kOutlawShopXML, "WesternOutlawTestShop" ) );
-    WesternStore store{ shops, rig._items, hashed_string( "general" ), rig._wallet, rig._bag };
+    SW_REQUIRE_NOT_NULL( rig._catalog.findStore() );
+    WesternStore store{ *rig._catalog.findStore(), shops, rig._items, hashed_string( "general" ), rig._wallet, rig._bag };
     WesternInteraction  pick;
     pick._kind                 = WesternInteractionKind::PickGoods;
     pick._id                   = hashed_string( "jerky" );

@@ -26,5 +26,5 @@ namespace sw
         }
     }
 
-    SW_SHARED_ASSET_CACHE( LensFlareAsset, LensFlareAsset, LensFlareAsset::kAssetType.withLoader( AssetTypeLoader::of<LensFlareAsset>( MemoryTag::RenderCPU ) ) );
+    SW_SHARED_ASSET_CACHE( LensFlareAsset, LensFlareAsset, LensFlareAsset::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<LensFlareAsset>( MemoryTag::RenderCPU ) ) );
 } // namespace sw

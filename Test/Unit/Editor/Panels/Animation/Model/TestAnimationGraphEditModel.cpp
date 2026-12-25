@@ -196,4 +196,18 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
     SW_EXPECT_TRUE( graph.findParameter( hashed_string( "NewTrigger2" ) ) == nullptr );
 }
 
+// 새 문서는 실제 클립 이름을 지어내지 않고 상태 하나로 시작한다. 이미 노드가 있는 문서는 건드리지 않는다.
+SW_TEST_CASE( AnimationGraphEditModelTest, DefaultStateIsTheEntryOfAnEmptyGraph )
+{
+    AnimationGraphAsset graph;
+    AnimationGraphEditModel::ensureDefaultState( graph );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listNode.size() );
+    SW_EXPECT_TRUE( graph.findEntryNode() == &graph._listNode[0] );
+    graph._listNode[0]._name = "Run";
+    graph._entryNode         = "Run";
+    AnimationGraphEditModel::ensureDefaultState( graph );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, graph._listNode.size() );
+    SW_EXPECT_TRUE( graph._listNode[0]._name == "Run" );
+}
+
 SW_TEST_FILE_END()

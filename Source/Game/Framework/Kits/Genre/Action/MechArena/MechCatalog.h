@@ -36,6 +36,22 @@ namespace sw
     struct ProjectileDef;
     struct WeaponDef;
 
+    /** @brief 판이 읽는 보정(배율)의 이름입니다. 분류와 스킬이 읽는 이름이 다르고, 그 밖의 이름은 카탈로그가 거절한다. */
+    struct MechModifierName
+    {
+        static constexpr utf8 kMelee[]      = "melee"; ///< 여기부터 셋은 거리 분류의 보정
+        static constexpr utf8 kShot[]       = "shot";
+        static constexpr utf8 kDown[]       = "down";   ///< 받는 다운치
+        static constexpr utf8 kAttack[]     = "attack"; ///< 여기부터는 스킬의 보정
+        static constexpr utf8 kDefense[]    = "defense";
+        static constexpr utf8 kDownResist[] = "downResist";
+        static constexpr utf8 kBoostRegen[] = "boostRegen";
+        static constexpr utf8 kSpeed[]      = "speed";
+
+        static constexpr const utf8* kArrClassName[] = { kMelee, kShot, kDown };
+        static constexpr const utf8* kArrSkillName[] = { kAttack, kDefense, kDownResist, kBoostRegen, kSpeed };
+    };
+
     /** @brief 기체의 거리 분류입니다(캡슐파이터의 근거리, 중거리, 원거리). 분류마다 보정(`MechCatalog::getClassModifier`)이 붙습니다. */
     ENUM()
     enum class MechRangeClass : uint8
@@ -189,7 +205,7 @@ namespace sw
         const MechWeaponSlotDef* findSlot( int32 slotIndex ) const;
     };
 
-    /** @brief 스킬 하나입니다. `_modifier` 는 `<Stats attack="1.2"/>` 처럼 "attack", "defense", "speed", "boostRegen", "downResist" 같은 이름과 배율(곱)을 짝지은 것입니다. */
+    /** @brief 스킬 하나입니다. `_modifier` 는 `<Stats attack="1.2"/>` 처럼 이름(`MechModifierName::kArrSkillName`)과 배율(곱)을 짝지은 것입니다. */
     REFLECT()
     struct MechSkillDef
     {
@@ -226,7 +242,7 @@ namespace sw
         AssetRef<PrefabAsset> _decalPrefab{}; ///< 몸 위에 올리는 데칼 프리팹. 비면 데칼이 없다
     };
 
-    /** @brief 거리 분류 하나의 보정입니다(`<Class id="Near" modifier="melee:1.2 shot:0.9"/>`). 이름은 "melee", "shot", "down"(받는 다운치 배율)이다. */
+    /** @brief 거리 분류 하나의 보정입니다(`<Class id="Near" modifier="melee:1.2 shot:0.9"/>`). 이름은 `MechModifierName::kArrClassName` 이다. */
     REFLECT()
     struct MechClassDef
     {

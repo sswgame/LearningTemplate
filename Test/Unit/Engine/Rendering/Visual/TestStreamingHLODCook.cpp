@@ -7,6 +7,7 @@
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -18,6 +19,9 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
+
+#include "Foundation/Reflection/PropertyInfo.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 SW_TEST_FILE_BEGIN( TestStreamingHLODCook )
 
@@ -85,6 +89,33 @@ namespace
     };
     using Util = StreamingHLODCookTestUtil;
 } // namespace
+
+/** @brief [StreamingHLODCookTest] 씬 쿠킹이 글로 아는 칸 이름(`SceneMeshKeys`)이 메시 형식의 실제 칸이다 — 멤버 이름을 바꾸면 여기서 진다 */
+SW_TEST_CASE( StreamingHLODCookTest, CookKeysArePropertiesOfTheMeshTypes )
+{
+    struct TypeKeys
+    {
+        const TypeInfo*     _pType;
+        vector<const utf8*> _listKey;
+    };
+    const TypeKeys arrTypeKeys[] = {
+        { MeshComponent::StaticType(),
+          { SceneMeshKeys::kMeshID, SceneMeshKeys::kMaterialPath, SceneMeshKeys::kSectionName, SceneMeshKeys::kRenderFlags, SceneMeshKeys::kStatic, SceneMeshKeys::kVisible, SceneMeshKeys::kCustomData0,
+            SceneMeshKeys::kCustomData1, SceneMeshKeys::kLocalPosition, SceneMeshKeys::kLocalRotation, SceneMeshKeys::kLocalScale } },
+        { InstancedMeshComponent::StaticType(),
+          { SceneMeshKeys::kMeshID, SceneMeshKeys::kMaterialPath, SceneMeshKeys::kSectionName, SceneMeshKeys::kRenderFlags, SceneMeshKeys::kInstanceList, SceneMeshKeys::kPartList } },
+        { InstancedMeshTransform::StaticType(), { SceneMeshKeys::kPosition, SceneMeshKeys::kRotation, SceneMeshKeys::kScale } },
+        { HLODMeshPart::StaticType(), { SceneMeshKeys::kMeshID, SceneMeshKeys::kSectionName, SceneMeshKeys::kPosition, SceneMeshKeys::kRotation, SceneMeshKeys::kScale } },
+    };
+    for ( const TypeKeys& typeKeys : arrTypeKeys )
+    {
+        SW_REQUIRE_NOT_NULL( typeKeys._pType );
+        for ( const utf8* pKey : typeKeys._listKey )
+        {
+            SW_EXPECT_TRUE_MSG( typeKeys._pType->findProperty( hashed_string( pKey ) ) != nullptr, pKey );
+        }
+    }
+}
 
 /** @brief [StreamingHLODCookTest] 정적 메시가 있는 조각만 대리를 받고, 대리는 늘 올라 있는 기본 씬 오브젝트이며 조각이 그 파일 id 를 가리킨다 */
 SW_TEST_CASE( StreamingHLODCookTest, SplitBuildsProxyPerFragmentWithStaticMeshes )

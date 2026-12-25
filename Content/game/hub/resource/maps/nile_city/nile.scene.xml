@@ -97,6 +97,20 @@
 							<item>Sand</item>
 							<item>Rock</item>
 						</_listTerrain>
+						<_listMonth>
+							<item>Akhet1</item>
+							<item>Akhet2</item>
+							<item>Akhet3</item>
+							<item>Akhet4</item>
+							<item>Peret1</item>
+							<item>Peret2</item>
+							<item>Peret3</item>
+							<item>Peret4</item>
+							<item>Shemu1</item>
+							<item>Shemu2</item>
+							<item>Shemu3</item>
+							<item>Shemu4</item>
+						</_listMonth>
 					</NileGameModeComponent>
 					<CityBuildInputComponent _localID="8074901273520097621" _componentName="CityBuildInputComponent"
 					                         _bActive="true"

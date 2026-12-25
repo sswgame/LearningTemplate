@@ -265,7 +265,7 @@ namespace sw
         if ( pDrill->_cost > 0 )
         {
             const WalletComponent* const pWallet = WalletComponent::findForObject( findManager(), getOwner() );
-            const bool                   bAfford = pWallet != nullptr && pWallet->getWallet().canAfford( Wallet::getDefaultCurrency(), pDrill->_cost );
+            const bool                   bAfford = pWallet != nullptr && pWallet->getWallet().canAfford( pWallet->getCurrency(), pDrill->_cost );
             if ( bAfford == false )
                 return TrainingResult::NotEnoughMoney;
         }
@@ -281,7 +281,7 @@ namespace sw
         if ( pDrill->_cost > 0 )
         {
             WalletComponent* const pWallet = WalletComponent::findForObject( findManager(), getOwner() );
-            if ( pWallet->getWallet().trySpend( Wallet::getDefaultCurrency(), pDrill->_cost ) == false )
+            if ( pWallet->getWallet().trySpend( pWallet->getCurrency(), pDrill->_cost ) == false )
                 return TrainingResult::NotEnoughMoney;
         }
         TrainingDummyComponent* const pDummy = findTrialDummy( *pDrill );

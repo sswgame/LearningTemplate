@@ -137,7 +137,6 @@ namespace sw
         FarmField&          field  = requireField();
         field.advanceDay( season, false );
         FarmShippingBin harvest; // 거둔 것은 출하함과 같은 정산(64 비트 합, 카탈로그 가격)으로 판다
-        harvest.setCurrency( _pCropCatalog->getCurrency() );
         for ( int32 y = 0; y < _fieldHeight; ++y )
         {
             for ( int32 x = 0; x < _fieldWidth; ++x )

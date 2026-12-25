@@ -20,7 +20,7 @@ Linux 검증은 사용자가 요청할 때만 돌린다. 아래는 요청받았�
 
 ## 서버 장비(Linux ARM64 · GPU 없음)
 
-`python3 Scripts linux-verify server` 를 그 장비의 체크아웃에서 돌린다(설치 → 서버 빌드 → 단위 → 기동, 끝 줄 `SERVER_OK=<sha>`). WSL 클론 · Xvfb 를 쓰지 않는다. 요구 판 · 꾸러미는 docs/agents/Platform.md.
+`python3 Scripts linux-verify server` 를 그 장비의 체크아웃에서 돌린다(설치 → 서버 빌드 → 단위 → 기동, 끝 줄 `SERVER_OK=<sha>`). WSL 클론 · Xvfb 를 쓰지 않는다. x64 에서 구운 팩으로 배포본을 짓는 법과 x64 기록 리플레이 대조, 요구 판 · 꾸러미는 docs/agents/Platform.md.
 
 ## 지킬 것
 
