@@ -14,6 +14,7 @@
 		<entry source="Add ability" text="アビリティを追加" />
 		<entry source="Add area" text="部屋を追加" />
 		<entry source="Add block" text="ブロックを追加" />
+		<entry source="Add choice..." text="選択肢を追加..." />
 		<entry source="Add effect" text="エフェクトを追加" />
 		<entry source="Add hitbox" text="ヒットボックスを追加" />
 		<entry source="Add move" text="技を追加" />
@@ -21,6 +22,7 @@
 		<entry source="Add prerequisite..." text="前提を追加..." />
 		<entry source="Add set" text="セットを追加" />
 		<entry source="Add skill" text="スキルを追加" />
+		<entry source="Add stage" text="ステージを追加" />
 		<entry source="An entry other entries use is not removed. Change those references first."
 		       text="他の項目が使う項目は削除しません。先にその参照を変えてください。" />
 		<entry source="Attributes" text="アトリビュート" />
@@ -29,18 +31,23 @@
 		<entry source="Bounds of zones, post-process volumes and reverb zones (blend radius included)"
 		       text="ゾーン・ポストプロセス・リバーブの各ボリュームの境界ボックス（ブレンド半径を含む）" />
 		<entry source="Cancel" text="キャンセル" />
+		<entry source="Choices" text="選択肢" />
 		<entry source="Clear target" text="ターゲットを解除" />
 		<entry source="Click a block on the timeline to edit it."
 		       text="タイムラインのブロックをクリックすると編集できます。" />
 		<entry source="Click a node to edit it" text="ノードをクリックして編集" />
 		<entry source="Click a skill in the list or the graph to edit it."
 		       text="リストかグラフのスキルをクリックすると編集できます。" />
+		<entry source="Click a stage in the list or the graph to edit it."
+		       text="リストかグラフのステージをクリックすると編集できます。" />
 		<entry source="Click an area on the map to edit it."
 		       text="マップの部屋をクリックすると編集できます。" />
 		<entry source="Click the other area on the map or in the list. Click this area to cancel."
 		       text="マップかリストでつなぐ部屋をクリックしてください。この部屋をクリックするとやめます。" />
-		<entry source="Click the prerequisite skill in the list or the graph. Click this skill to cancel."
-		       text="リストかグラフで前提スキルをクリックしてください。このスキルをクリックするとやめます。" />
+		<entry source="Click the prerequisite skill in the list or the graph. Click this skill in the list to cancel."
+		       text="リストかグラフで前提スキルをクリックしてください。リストでこのスキルをクリックするとやめます。" />
+		<entry source="Click the stage to go to in the list or the graph. Click this stage in the list to cancel."
+		       text="リストかグラフで次のステージをクリックしてください。リストでこのステージをクリックするとやめます。" />
 		<entry source="Connect" text="接続" />
 		<entry source="Cooldown" text="クールダウン" />
 		<entry source="Could not read ''{path}''" text="''{path}'' を読み込めませんでした" />
@@ -83,6 +90,7 @@
 		<entry source="Loaded" text="読み込み済み" />
 		<entry source="NPCs" text="NPC" />
 		<entry source="Name" text="名前" />
+		<entry source="Next stage..." text="次のステージ..." />
 		<entry source="No AbilitySystemComponent in the active scene"
 		       text="アクティブなシーンに AbilitySystemComponent がありません" />
 		<entry source="No effect applied, rejected or removed yet."
@@ -101,6 +109,8 @@
 		       text="Open... でビヘイビアツリーファイル(*.bt.xml)を開きます" />
 		<entry source="Open a move catalog (*.moves.xml) with Open... to edit its frame data."
 		       text="Open... で技カタログ(*.moves.xml)を開くとフレームデータを編集できます。" />
+		<entry source="Open a quest file (*.quests.xml) with Open... to edit its stages."
+		       text="Open... でクエストファイル(*.quests.xml)を開くとステージを編集できます。" />
 		<entry source="Open a schedule catalog (*.schedules.xml) with Open... to edit its day blocks and places."
 		       text="Open... でスケジュールカタログ(*.schedules.xml)を開くと一日のブロックと場所を編集できます。" />
 		<entry source="Open a skill tree file (*.skilltrees.xml) with Open... to edit its skills and prerequisites."
@@ -206,8 +216,10 @@
 		<entry source="added here" text="ここで追加" />
 		<entry source="changed here" text="ここで変更" />
 		<entry source="inherited" text="継承" />
+		<entry source="new choice" text="新しい選択肢" />
 		<entry source="removed here" text="ここで削除" />
 		<entry source="replaced here" text="ここで置換" />
+		<entry source="unreachable" text="到達不可" />
 		<entry source="{issueCount, plural, one {# problem} other {# problems}}" text="問題 {issueCount} 個" />
 		<entry source="{kind} ''{id}'' is listed twice" text="{kind} ''{id}'' が二度あります" />
 		<entry source="{kind} ''{id}'' {label} ''{target}'' is not an {targetKind} in this file"

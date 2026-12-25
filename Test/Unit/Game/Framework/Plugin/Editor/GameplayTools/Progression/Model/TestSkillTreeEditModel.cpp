@@ -40,7 +40,7 @@ namespace
     constexpr uint32 kBurst  = 3;
 } // namespace
 
-// 행은 런타임이 읽은 값이다: 적지 않은 칸의 기본값, 뒤에 적힌 선행의 번호와 랭크, 깊이와 같은 깊이 안의 차례.
+// 행은 런타임이 읽은 값이다: 적지 않은 칸의 기본값, 뒤에 적힌 선행의 번호와 랭크, 깊이.
 SW_TEST_CASE( SkillTreeEditModelTest, RowsComeFromTheRuntime )
 {
     CommandStack       modelStack{ kTestLimit };
@@ -66,8 +66,6 @@ SW_TEST_CASE( SkillTreeEditModelTest, RowsComeFromTheRuntime )
 
     SW_EXPECT_EQUAL( 1, pPower->_depth );
     SW_EXPECT_EQUAL( 2, model.findSkill( kCombat, kBurst )->_depth );
-    SW_EXPECT_EQUAL( 0u, model.findSkill( kCombat, kBasic )->_slot );
-    SW_EXPECT_EQUAL( 1u, model.findSkill( kCombat, kStance )->_slot );
     SW_EXPECT_TRUE( model.findSkill( kCombat, 9 ) == nullptr );
     SW_EXPECT_TRUE( model.findSkill( 9, 0 ) == nullptr );
 }
@@ -82,8 +80,8 @@ SW_TEST_CASE( SkillTreeEditModelTest, RequirementsRoundTrip )
     SW_EXPECT_FALSE( model.addRequirement( kCombat, kPower, kBasic ) );
     SW_EXPECT_FALSE( model.addRequirement( kCombat, kPower, kPower ) );
     SW_REQUIRE_TRUE( model.addRequirement( kCombat, kBurst, kBasic ) );
-    SW_REQUIRE_TRUE( model.setRequirementRank( kCombat, kBurst, 1, 3 ) );
-    SW_EXPECT_FALSE( model.setRequirementRank( kCombat, kBurst, 1, 3 ) );
+    SW_REQUIRE_TRUE( model.setRequirementRank( kCombat, kBurst, kBasic, 3 ) );
+    SW_EXPECT_FALSE( model.setRequirementRank( kCombat, kBurst, kBasic, 3 ) );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "requires=\"power,basic:3\"" ) != string::npos );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<!-- 기본기 -->" ) != string::npos );
 
@@ -96,9 +94,9 @@ SW_TEST_CASE( SkillTreeEditModelTest, RequirementsRoundTrip )
     SW_REQUIRE_EQUAL( size_t( 2 ), pBurst->_listRequirement.size() );
     SW_EXPECT_EQUAL( 3, pBurst->_listRequirement[1]._rank );
 
-    SW_REQUIRE_TRUE( model.removeRequirement( kCombat, kBurst, 0 ) );
+    SW_REQUIRE_TRUE( model.removeRequirement( kCombat, kBurst, kPower ) );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "requires=\"basic:3\"" ) != string::npos );
-    SW_REQUIRE_TRUE( model.removeRequirement( kCombat, kBurst, 0 ) );
+    SW_REQUIRE_TRUE( model.removeRequirement( kCombat, kBurst, kBasic ) );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<Skill id=\"burst\"/>" ) != string::npos ); // 선행이 없으면 칸을 남기지 않는다
 
     for ( int32 step = 0; step < 4; ++step )
@@ -119,7 +117,7 @@ SW_TEST_CASE( SkillTreeEditModelTest, UnlearnableEditsAreRefused )
     SW_EXPECT_LOG( "SkillTree.SkillNeverLearnable" ); // 틀린 후보를 로더가 읽어 보며 내는 오류가 이 테스트가 보려는 판정이다
     SW_EXPECT_FALSE( model.addRequirement( kCombat, kBasic, kBurst ) );
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );
-    SW_EXPECT_FALSE( model.setRequirementRank( kCombat, kPower, 0, 4 ) );
+    SW_EXPECT_FALSE( model.setRequirementRank( kCombat, kPower, kBasic, 4 ) );
     SW_EXPECT_FALSE( model.setSkillInteger( kCombat, kBasic, SkillTreeEditModel::kMaxRankAttribute, 1 ) ); // power 가 랭크 2 를 요구한다
     SW_EXPECT_EQUAL( string( kSkillXML ), model.getDocument().getText() );
     SW_REQUIRE_NOT_NULL( model.findSkill( kCombat, kBasic ) );

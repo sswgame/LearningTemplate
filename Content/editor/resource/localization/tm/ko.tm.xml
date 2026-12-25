@@ -1829,6 +1829,7 @@
 		       text="이 액션의 바인딩을 읽어 들였을 때의 것으로 되돌립니다." />
 		<entry source="Put this file back to HEAD (staged and unsaved edits are lost)"
 		       text="이 파일을 HEAD 로 되돌립니다(스테이징한 편집과 저장하지 않은 편집을 잃습니다)" />
+		<entry source="Quest Flow Editor" text="퀘스트 흐름 편집기" />
 		<entry source="Quick Open" text="빠르게 열기" />
 		<entry source="Quick Open..." text="빠르게 열기..." />
 		<entry source="Quickly searches for and opens assets, scenes and scripts"

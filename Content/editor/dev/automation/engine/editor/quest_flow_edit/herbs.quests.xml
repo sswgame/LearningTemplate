@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 퀘스트 흐름 편집 창 시나리오(editor/quest_flow_edit)가 사본을 떠 고치는 테스트 퀘스트 — 앞 퀘스트는 단계 셋(talk → bring → done), 뒤 퀘스트는 둘. -->
+<QuestCatalog>
+	<Quest id="herbs">
+		<!-- 첫 단계 -->
+		<Stage id="talk" next="bring"><Objective kind="Talk" target="sprout"/></Stage>
+		<Stage id="bring" next="done"><Objective kind="Reach" target="garden"/></Stage>
+		<Stage id="done" complete="true"/>
+	</Quest>
+	<Quest id="weeds">
+		<Stage id="weed" next="done"><Objective kind="Reach" target="field"/></Stage>
+		<Stage id="done" complete="true"/>
+	</Quest>
+</QuestCatalog>

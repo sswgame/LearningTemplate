@@ -5028,6 +5028,7 @@
 			<origins>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp</item>
 				<item>Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp</item>
+				<item>Source/Editor/Panels/Catalog/CatalogGraphPanel.cpp</item>
 				<item>Source/Editor/Panels/Catalog/CatalogTableEditor.cpp</item>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
@@ -11646,6 +11647,11 @@
 		<entry key="Project Settings..." source="Project Settings..." context="Editor command name">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
+			</origins>
+		</entry>
+		<entry key="Quest Flow Editor" source="Quest Flow Editor" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Quick Open" source="Quick Open" context="EditorPanelTitles._label">

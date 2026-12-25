@@ -4959,6 +4959,7 @@ msgstr "다시 읽기"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 #: Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp
+#: Source/Editor/Panels/Catalog/CatalogGraphPanel.cpp
 #: Source/Editor/Panels/Catalog/CatalogTableEditor.cpp
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
 #: Source/Editor/Panels/InputMap/InputMapPanel.cpp
@@ -11283,6 +11284,12 @@ msgstr "프로젝트 설정"
 msgctxt "Project Settings..."
 msgid "Project Settings..."
 msgstr "프로젝트 설정..."
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Quest Flow Editor"
+msgid "Quest Flow Editor"
+msgstr "퀘스트 흐름 편집기"
 
 #. Context: EditorPanelTitles._label
 #: editor/panels/editor.panels.xml

@@ -215,6 +215,21 @@
 		<entry key="EdPluginWidget.Problems" text="問題" sourceHash="0e6bbd9fe1101fbd" />
 		<entry key="EdPluginWidget.To" text="宛先" sourceHash="09353907b5c79284" />
 		<entry key="EdPluginWidget.Wires" text="ワイヤー" sourceHash="b1344bf526482d11" />
+		<entry key="EdQuestFlow.AddChoice" text="選択肢を追加..." sourceHash="c03227fbbe006eb3" />
+		<entry key="EdQuestFlow.AddStage" text="ステージを追加" sourceHash="92421d849c42c1da" />
+		<entry key="EdQuestFlow.Choices" text="選択肢" sourceHash="97dc2365368a965f" />
+		<entry key="EdQuestFlow.NewChoice" text="新しい選択肢" sourceHash="8c29479d6d082950" />
+		<entry key="EdQuestFlow.NoFileHint"
+		       text="Open... でクエストファイル(*.quests.xml)を開くとステージを編集できます。"
+		       sourceHash="24c64e9684181abf" />
+		<entry key="EdQuestFlow.PickNextHint"
+		       text="リストかグラフで次のステージをクリックしてください。リストでこのステージをクリックするとやめます。"
+		       sourceHash="f0dfc171e0a05a0b" />
+		<entry key="EdQuestFlow.PickStageHint"
+		       text="リストかグラフのステージをクリックすると編集できます。"
+		       sourceHash="3c04da1db5225302" />
+		<entry key="EdQuestFlow.SetNext" text="次のステージ..." sourceHash="c101c9d1dccbdde4" />
+		<entry key="EdQuestFlow.Unreachable" text="到達不可" sourceHash="1bcc5e8c08fdb451" />
 		<entry key="EdSchedule.ColumnActivity" text="行動" sourceHash="6c76b294d740446c" />
 		<entry key="EdSchedule.ColumnPlace" text="場所" sourceHash="13b3f5afa0862d1c" />
 		<entry key="EdSchedule.ColumnSource" text="出典" sourceHash="5f43af3669b1e098" />
@@ -253,7 +268,7 @@
 		<entry key="EdSection.ZoneBehaviors" text="ゾーンモジュール" sourceHash="643c9a42b27e108a" />
 		<entry key="EdSkillTree.AddRequirement" text="前提を追加..." sourceHash="e0525355e0d4de68" />
 		<entry key="EdSkillTree.AddRequirementHint"
-		       text="リストかグラフで前提スキルをクリックしてください。このスキルをクリックするとやめます。"
+		       text="リストかグラフで前提スキルをクリックしてください。リストでこのスキルをクリックするとやめます。"
 		       sourceHash="7feb628957f4de31" />
 		<entry key="EdSkillTree.AddSkill" text="スキルを追加" sourceHash="df50aeeff4f85851" />
 		<entry key="EdSkillTree.NoFileHint"

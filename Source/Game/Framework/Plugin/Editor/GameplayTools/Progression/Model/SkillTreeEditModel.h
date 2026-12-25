@@ -36,8 +36,10 @@ namespace sw::editor
         int32                       _requiredLevel{ 0 };
         int32                       _requiredSpent{ 0 };
         int32                       _depth{ 0 }; ///< 선행 사슬의 가장 긴 깊이(`SkillTreeDef::computeDepth`) — 그래프의 열
-        uint32                      _slot{ 0 };  ///< 같은 깊이 안의 차례(문서 순서) — 그래프의 줄
         int32                       _element{ 0 };
+
+        /** @brief 선행 스킬이 @p required 인 조건의 번호입니다. 없으면 비어 있습니다. */
+        [[nodiscard]] optional<uint32> findRequirement( uint32 required ) const;
     };
 
     /** @brief 트리 하나입니다. */
@@ -76,10 +78,10 @@ namespace sw::editor
         [[nodiscard]] bool removeSkill( uint32 tree, uint32 skill );
         /** @brief 스킬이 @p required 의 랭크 1 을 요구하게 합니다. 자기 자신 · 이미 있는 선행이면 false 이고, 순환이면 로더가 거절합니다. */
         [[nodiscard]] bool addRequirement( uint32 tree, uint32 skill, uint32 required );
-        /** @brief 스킬의 @p requirement 번째 선행 조건을 뺍니다. */
-        [[nodiscard]] bool removeRequirement( uint32 tree, uint32 skill, uint32 requirement );
-        /** @brief 선행 조건의 랭크를 적습니다. 그 스킬의 최대 랭크보다 높으면 로더가 거절합니다. */
-        [[nodiscard]] bool setRequirementRank( uint32 tree, uint32 skill, uint32 requirement, int32 rank );
+        /** @brief 스킬이 @p required 를 요구하지 않게 합니다. 그런 선행이 없으면 false 입니다. */
+        [[nodiscard]] bool removeRequirement( uint32 tree, uint32 skill, uint32 required );
+        /** @brief 선행 @p required 에 요구하는 랭크를 적습니다. 그 스킬의 최대 랭크보다 높으면 로더가 거절합니다. */
+        [[nodiscard]] bool setRequirementRank( uint32 tree, uint32 skill, uint32 required, int32 rank );
         /** @brief 스킬의 글 칸(`name` · `group` · `ability`)을 적습니다. 빈 글이면 칸을 뺀다. */
         [[nodiscard]] bool setSkillText( uint32 tree, uint32 skill, string_view attribute, string_view value );
         /** @brief 스킬의 수 칸(`maxRank` · `cost` · `level` · `spent`)을 적습니다. 범위는 로더가 가린다. */

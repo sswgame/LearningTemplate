@@ -58,6 +58,7 @@
 		<EditorPanelTitles _title="Preferences" _label="Preferences" _icon="Settings" />
 		<EditorPanelTitles _title="Profiler" _label="Profiler" _icon="Gauge" />
 		<EditorPanelTitles _title="Project Settings" _label="Project Settings" _icon="Settings" />
+		<EditorPanelTitles _title="Quest Flow Editor" _label="Quest Flow Editor" _icon="ListChecks" />
 		<EditorPanelTitles _title="Quick Open" _label="Quick Open" _icon="Search" />
 		<EditorPanelTitles _title="Ragdoll Preview" _label="Ragdoll Preview" _icon="Rig" />
 		<EditorPanelTitles _title="Recovered Work" _label="Recovered Work" _icon="Save" />

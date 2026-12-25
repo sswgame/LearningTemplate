@@ -24,20 +24,20 @@
 	<!-- ① 그래프 · 고르기 -->
 	<WaitUntil watch="Editor.GraphNodeCount" equals="3" timeoutFrames="90"/>
 	<EditorWaitStable/>
-	<EditorClick mark="skillTree.skill.power"/>
+	<EditorClick mark="skillTree.node.power"/>
 	<WaitUntil watch="Editor.SkillTreeRequirementCount" equals="1" timeoutFrames="60"/>
 	<Expect watch="Editor.SkillTreeDepth" equals="1"/>
 
 	<!-- ② 더하기 · 잇기 -->
 	<EditorWaitStable/>
-	<EditorClick mark="skillTree.addSkill"/>
+	<EditorClick mark="skillTree.addNode"/>
 	<WaitUntil watch="Editor.SkillTreeSkillCount" equals="4" timeoutFrames="60"/>
 	<Expect watch="Editor.SkillTreeDepth" equals="0"/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
 	<EditorWaitStable/>
 	<EditorClick mark="skillTree.addRequirement"/>
 	<EditorWaitStable/>
-	<EditorClick mark="skillTree.skill.power"/>
+	<EditorClick mark="skillTree.node.power"/>
 	<WaitUntil watch="Editor.SkillTreeDepth" equals="2" timeoutFrames="60"/>
 	<Expect watch="Editor.SkillTreeRequirementCount" equals="1"/>
 	<EditorClick mark="skillTree.undo"/>
@@ -58,25 +58,25 @@
 
 	<!-- ④ 스킬 빼기 — 그것을 요구하던 선행까지 한 단계 -->
 	<EditorWaitStable/>
-	<EditorClick mark="skillTree.skill.basic"/>
+	<EditorClick mark="skillTree.node.basic"/>
 	<WaitUntil watch="Editor.SkillTreeMaxRank" equals="3" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<EditorClick mark="skillTree.removeSkill"/>
+	<EditorClick mark="skillTree.removeNode"/>
 	<WaitUntil watch="Editor.SkillTreeSkillCount" equals="3" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<EditorClick mark="skillTree.skill.power"/>
+	<EditorClick mark="skillTree.node.power"/>
 	<WaitUntil watch="Editor.SkillTreeRequirementCount" equals="0" timeoutFrames="60"/>
 	<EditorClick mark="skillTree.undo"/>
 	<WaitUntil watch="Editor.SkillTreeSkillCount" equals="4" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<EditorClick mark="skillTree.skill.power"/>
+	<EditorClick mark="skillTree.node.power"/>
 	<WaitUntil watch="Editor.SkillTreeRequirementCount" equals="1" timeoutFrames="60"/>
 
 	<!-- ⑤ 트리 바꾸기 -->
 	<EditorWaitStable/>
-	<EditorClick mark="skillTree.tree"/>
+	<EditorClick mark="skillTree.entry"/>
 	<EditorWaitStable/>
-	<EditorClick mark="skillTree.tree.craft"/>
+	<EditorClick mark="skillTree.entry.craft"/>
 	<WaitUntil watch="Editor.SkillTreeSkillCount" equals="1" timeoutFrames="60"/>
 	<WaitUntil watch="Editor.GraphNodeCount" equals="1" timeoutFrames="60"/>
 

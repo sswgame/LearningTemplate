@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Progression/Model/SkillTreeEditModel.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -22,15 +22,16 @@ namespace sw::editor
             /** @brief 트리에서 id 가 @p id 인 스킬의 번호입니다. 없으면 비어 있습니다. */
             static optional<uint32> findSkillIndex( const SkillTreeRow& tree, string_view id )
             {
-                for ( uint32 skill = 0; skill < static_cast<uint32>( tree._listSkill.size() ); ++skill )
-                {
-                    if ( string_view( tree._listSkill[skill]._id ) == id )
-                        return skill;
-                }
-                return nullopt;
+                return VectorUtil::findIndexIf<uint32>( tree._listSkill, [id]( const SkillRow& skill )
+                { return string_view( skill._id ) == id; } );
             }
         };
     } // namespace
+
+    optional<uint32> SkillRow::findRequirement( uint32 required ) const
+    {
+        return VectorUtil::findIndexBy<&SkillRequirementRow::_skill, uint32>( _listRequirement, required );
+    }
 
     SkillTreeEditModel::SkillTreeEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
         : CatalogDomainEditModel{ stack, SkillTreeCatalog::kAssetType, std::move( readInteraction ) }
@@ -83,11 +84,6 @@ namespace sw::editor
                 row._requiredSpent = pSkill->_requiredSpent;
                 row._depth         = pTree->computeDepth( pSkill->_id );
                 row._element       = skillElement;
-                for ( const SkillRow& before : tree._listSkill )
-                {
-                    if ( before._depth == row._depth )
-                        ++row._slot;
-                }
                 tree._listSkill.push_back( std::move( row ) );
             }
             // 선행은 뒤에 적힌 스킬도 가리킨다 — 스킬을 다 모은 뒤 번호로 푼다
@@ -186,34 +182,32 @@ namespace sw::editor
         const SkillRow* pSkill = findSkill( tree, skill );
         if ( pSkill == nullptr || findSkill( tree, required ) == nullptr )
             return false;
-        const bool bAlreadyRequired = ContainerUtil::containsIf( pSkill->_listRequirement, [required]( const SkillRequirementRow& requirement )
-        { return requirement._skill == required; } );
-        if ( bAlreadyRequired || skill == required )
+        if ( skill == required || pSkill->findRequirement( required ).has_value() )
             return false;
         vector<SkillRequirementRow> listRequirement = pSkill->_listRequirement;
         listRequirement.push_back( SkillRequirementRow{ required, 1 } );
         return setRequirements( tree, skill, listRequirement );
     }
 
-    bool SkillTreeEditModel::removeRequirement( uint32 tree, uint32 skill, uint32 requirement )
+    bool SkillTreeEditModel::removeRequirement( uint32 tree, uint32 skill, uint32 required )
     {
-        const SkillRow* pSkill = findSkill( tree, skill );
-        if ( pSkill == nullptr || requirement >= pSkill->_listRequirement.size() )
+        const SkillRow*        pSkill = findSkill( tree, skill );
+        const optional<uint32> index  = pSkill != nullptr ? pSkill->findRequirement( required ) : nullopt;
+        if ( index.has_value() == false )
             return false;
         vector<SkillRequirementRow> listRequirement = pSkill->_listRequirement;
-        listRequirement.erase( listRequirement.begin() + requirement );
+        listRequirement.erase( listRequirement.begin() + *index );
         return setRequirements( tree, skill, listRequirement );
     }
 
-    bool SkillTreeEditModel::setRequirementRank( uint32 tree, uint32 skill, uint32 requirement, int32 rank )
+    bool SkillTreeEditModel::setRequirementRank( uint32 tree, uint32 skill, uint32 required, int32 rank )
     {
-        const SkillRow* pSkill = findSkill( tree, skill );
-        if ( pSkill == nullptr || requirement >= pSkill->_listRequirement.size() )
-            return false;
-        if ( pSkill->_listRequirement[requirement]._rank == rank )
+        const SkillRow*        pSkill = findSkill( tree, skill );
+        const optional<uint32> index  = pSkill != nullptr ? pSkill->findRequirement( required ) : nullopt;
+        if ( index.has_value() == false || pSkill->_listRequirement[*index]._rank == rank )
             return false;
         vector<SkillRequirementRow> listRequirement = pSkill->_listRequirement;
-        listRequirement[requirement]._rank          = rank;
+        listRequirement[*index]._rank               = rank;
         return setRequirements( tree, skill, listRequirement );
     }
 

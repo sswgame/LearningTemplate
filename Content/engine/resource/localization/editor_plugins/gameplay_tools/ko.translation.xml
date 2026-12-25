@@ -209,6 +209,21 @@
 		<entry key="EdPluginWidget.Problems" text="문제" sourceHash="0e6bbd9fe1101fbd" />
 		<entry key="EdPluginWidget.To" text="받는 곳" sourceHash="09353907b5c79284" />
 		<entry key="EdPluginWidget.Wires" text="선" sourceHash="b1344bf526482d11" />
+		<entry key="EdQuestFlow.AddChoice" text="선택지 더하기..." sourceHash="c03227fbbe006eb3" />
+		<entry key="EdQuestFlow.AddStage" text="단계 더하기" sourceHash="92421d849c42c1da" />
+		<entry key="EdQuestFlow.Choices" text="선택지" sourceHash="97dc2365368a965f" />
+		<entry key="EdQuestFlow.NewChoice" text="새 선택지" sourceHash="8c29479d6d082950" />
+		<entry key="EdQuestFlow.NoFileHint"
+		       text="Open... 으로 퀘스트 파일(*.quests.xml)을 열면 단계를 고칠 수 있습니다."
+		       sourceHash="24c64e9684181abf" />
+		<entry key="EdQuestFlow.PickNextHint"
+		       text="목록이나 그래프에서 넘어갈 단계를 누르세요. 목록에서 이 단계를 다시 누르면 그만둡니다."
+		       sourceHash="f0dfc171e0a05a0b" />
+		<entry key="EdQuestFlow.PickStageHint"
+		       text="목록이나 그래프에서 단계를 누르면 고칠 수 있습니다."
+		       sourceHash="3c04da1db5225302" />
+		<entry key="EdQuestFlow.SetNext" text="다음 단계..." sourceHash="c101c9d1dccbdde4" />
+		<entry key="EdQuestFlow.Unreachable" text="닿지 못함" sourceHash="1bcc5e8c08fdb451" />
 		<entry key="EdSchedule.ColumnActivity" text="행동" sourceHash="6c76b294d740446c" />
 		<entry key="EdSchedule.ColumnPlace" text="장소" sourceHash="13b3f5afa0862d1c" />
 		<entry key="EdSchedule.ColumnSource" text="출처" sourceHash="5f43af3669b1e098" />
@@ -247,7 +262,7 @@
 		<entry key="EdSection.ZoneBehaviors" text="지역 모듈" sourceHash="643c9a42b27e108a" />
 		<entry key="EdSkillTree.AddRequirement" text="선행 더하기..." sourceHash="e0525355e0d4de68" />
 		<entry key="EdSkillTree.AddRequirementHint"
-		       text="목록이나 그래프에서 선행 스킬을 누르세요. 이 스킬을 다시 누르면 그만둡니다."
+		       text="목록이나 그래프에서 선행 스킬을 누르세요. 목록에서 이 스킬을 다시 누르면 그만둡니다."
 		       sourceHash="7feb628957f4de31" />
 		<entry key="EdSkillTree.AddSkill" text="스킬 더하기" sourceHash="df50aeeff4f85851" />
 		<entry key="EdSkillTree.NoFileHint"

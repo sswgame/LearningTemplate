@@ -3,6 +3,7 @@
 #include "Game/Framework/Plugin/Editor/GameplayTools/Land/Model/AreaGraphEditModel.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -98,12 +99,8 @@ namespace sw::editor
 
     optional<uint32> AreaGraphEditModel::findArea( string_view id ) const
     {
-        for ( uint32 area = 0; area < static_cast<uint32>( _listArea.size() ); ++area )
-        {
-            if ( string_view( _listArea[area]._id ) == id )
-                return area;
-        }
-        return nullopt;
+        return VectorUtil::findIndexIf<uint32>( _listArea, [id]( const AreaRow& area )
+        { return string_view( area._id ) == id; } );
     }
 
     bool AreaGraphEditModel::isTouching( const AreaLinkRow& link ) const
