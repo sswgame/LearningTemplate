@@ -1,6 +1,8 @@
 <!-- 사격장 플레이어(Quaternius 기본 캐릭터 UBC · UAL1 클립) — adventurer.animgraph.xml(KayKit)과 같은 상태 · 전이 · 층(같은 Move · Dead · Hit · AimWeight · ShootWeight)을
      UAL1 클립으로 든다. UAL1 에 없는 뒷걸음 · 옆 달리기는 셋(ubc_shooter.animset.xml)이 KayKit 기사에게서 리타깃한 클립이다.
-     선 자세는 idle_loop 다 — pistol_idle_loop 는 총을 머리 옆으로 들어 소총이 머리 위로 간다. -->
+     선 자세는 idle_loop 다 — pistol_idle_loop 는 총을 머리 옆으로 들어 소총이 머리 위로 간다.
+     상체 층 Aim · Shoot 는 권총과 두 손 무기가 함께 쓴다(코드가 넘기는 값은 층 가중치뿐이다). 척추 · 오른팔은 UAL1 권총 클립, 왼팔 · 왼손가락은 총열을 아래에서 받치는 소총 자세이고,
+     두 손의 자리는 무기마다 리그(ubc_player_body.rig.xml)가 IK 로 맞춘다. -->
 <AnimationGraphAsset entry="idle_loop">
 	<parameters>
 		<parameter name="Move" kind="Float" />
@@ -202,14 +204,14 @@
 	</bone_masks>
 	<layers>
 		<layer name="Aim"
-		       clip="pistol_aim_neutral"
+		       clip="rifle_aim"
 		       mask="UpperBody"
 		       weight="0.0"
 		       blend="Override"
 		       loopMode="Once"
 		       weight_param="AimWeight" />
 		<layer name="Shoot"
-		       clip="pistol_shoot"
+		       clip="rifle_shoot"
 		       mask="UpperBody"
 		       weight="0.0"
 		       blend="Override"
