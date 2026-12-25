@@ -32,7 +32,7 @@ namespace sw
         DialLock,     ///< 다이얼 자물쇠 `_id` — 단서 `_clue` 가 있어야 번호를 안다
         Deduction,    ///< 추리 `_id` 를 `_answer` 로 낸다(가진 단서는 이어 준다)
         SavePoint,    ///< 세이브한다
-        ItemBox,      ///< 비었으면 가방의 첫 물건을 넣고, 들었으면 첫 물건을 꺼낸다
+        ItemBox,      ///< 가방의 물건을 모두 넣고, 넣을 것이 없으면 모두 꺼낸다
         Monster,      ///< 괴물 `_id` — 방에 들면 목격하고 쓰면 싸운다
         Count
     };
