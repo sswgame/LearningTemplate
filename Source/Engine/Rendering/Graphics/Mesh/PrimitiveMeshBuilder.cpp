@@ -26,7 +26,7 @@ namespace sw
         {
             // 축마다 다른 밝기를 주어 곡면이 단색 덩어리로 보이지 않게 한다(큐브의 면별 색과 같은 목적).
             const float32 shade =
-                0.45f + 0.55f * MathUtil::max( 0.0f, source._normal.dot( float3{ 0.35f, 0.85f, 0.40f }.normalize() ) );
+                0.45f + 0.55f * MathUtil::max( 0.0f, source._normal.dot( float3{ 0.35f, 0.85f, 0.40f }.normalized() ) );
             const float4 color{ shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._x ) ), shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._y ) ),
                                 shade * ( 0.55f + 0.45f * MathUtil::abs( source._normal._z ) ), 1.0f };
             return MeshVertex::make( source._position, source._normal, source._uv, color );
@@ -131,8 +131,8 @@ namespace sw
         /** @brief 옆면 조각을 두 삼각형으로 냅니다. 노멀은 축을 뺀 방사 방향입니다. 위치를 그대로 정규화하면 위아래로 기웁니다. */
         void appendRevolvedSide( vector<MeshVertex>& outList, const RevolvedQuad& quad, uint32 slice, uint32 sliceCount, float32 vUpper, float32 vLower )
         {
-            const float3          side0 = float3{ quad._lower0._x, 0.0f, quad._lower0._z }.normalize();
-            const float3          side1 = float3{ quad._lower1._x, 0.0f, quad._lower1._z }.normalize();
+            const float3          side0 = float3{ quad._lower0._x, 0.0f, quad._lower0._z }.normalized();
+            const float3          side1 = float3{ quad._lower1._x, 0.0f, quad._lower1._z }.normalized();
             const MeshBuildVertex sideLower0{ quad._lower0, side0, revolvedUV( slice, sliceCount, vLower ) };
             const MeshBuildVertex sideLower1{ quad._lower1, side1, revolvedUV( slice + 1, sliceCount, vLower ) };
             const MeshBuildVertex sideUpper0{ quad._upper0, side0, revolvedUV( slice, sliceCount, vUpper ) };
@@ -189,7 +189,7 @@ namespace sw
          */
         float3 coneSideNormal( const float3& basePoint, float32 height, float32 radius )
         {
-            return float3{ height * basePoint._x / radius, radius, height * basePoint._z / radius }.normalize();
+            return float3{ height * basePoint._x / radius, radius, height * basePoint._z / radius }.normalized();
         }
 
         /** @brief 사각형 메시(XY 평면)의 꼭짓점입니다. 노멀은 +Z(이 감김의 면 노멀), UV 는 좌하단 (0,0) → 우상단 (1,1) 입니다. */
@@ -404,7 +404,7 @@ namespace sw
                 const float3      sideNormal0 = coneSideNormal( base0, kHeight, kRadius );
                 const float3      sideNormal1 = coneSideNormal( base1, kHeight, kRadius );
                 // 꼭짓점의 노멀은 정의되지 않는다. 양옆 노멀의 평균을 쓴다(관례). UV 도 같은 이유로 중간이다.
-                const float3  apexNormal = ( sideNormal0 + sideNormal1 ).normalize();
+                const float3  apexNormal = ( sideNormal0 + sideNormal1 ).normalized();
                 const float32 apexU      = ( static_cast<float32>( slice ) + 0.5f ) / static_cast<float32>( sliceCount );
                 appendTriangle( listVert, MeshBuildVertex{
                                               base0, sideNormal0, revolvedUV( slice, sliceCount, 1.0f )
@@ -533,7 +533,7 @@ namespace sw
                 const float3  root{ MathUtil::cos( angle ) * radius, 0.0f, MathUtil::sin( angle ) * radius };
                 const float3  across{ MathUtil::cos( facing ), 0.0f, MathUtil::sin( facing ) };
                 const float3  outward{ -across._z, 0.0f, across._x };
-                const float3  normal = ( outward * 0.35f + float3::Up ).normalize();
+                const float3  normal = ( outward * 0.35f + float3::Up ).normalized();
                 // 잎은 위로 갈수록 가늘어지고 outward 쪽으로 휜다(포물선). 마디마다 (왼쪽, 오른쪽) 두 점.
                 float3 arrLeft[kSegmentCount + 1];
                 float3 arrRight[kSegmentCount + 1];

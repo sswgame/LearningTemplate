@@ -22,7 +22,7 @@ namespace sw
             float3         scale{};
             RigidTransform pose{};
             static_cast<void>( matrix.decomposeLossy( scale, pose._rotation, pose._position ) ); // 실패해도 자리는 채우고 회전은 항등이다
-            pose._rotation = pose._rotation.normalize();
+            pose._rotation = pose._rotation.normalized();
             return pose;
         }
 
@@ -33,13 +33,13 @@ namespace sw
         [[nodiscard]] RigidTransform makeRelative( const RigidTransform& child ) const
         {
             const quaternion inverse = _rotation.inverse();
-            return RigidTransform{ float3::transform( child._position - _position, inverse ), ( inverse * child._rotation ).normalize() };
+            return RigidTransform{ float3::transform( child._position - _position, inverse ), ( inverse * child._rotation ).normalized() };
         }
 
         /** @brief 상대 자세 @p relative 를 이 자세 위에 얹습니다(`makeRelative` 의 짝). */
         [[nodiscard]] RigidTransform compose( const RigidTransform& relative ) const
         {
-            return RigidTransform{ _position + float3::transform( relative._position, _rotation ), ( _rotation * relative._rotation ).normalize() };
+            return RigidTransform{ _position + float3::transform( relative._position, _rotation ), ( _rotation * relative._rotation ).normalized() };
         }
     };
 } // namespace sw

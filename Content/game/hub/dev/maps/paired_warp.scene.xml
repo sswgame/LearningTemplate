@@ -5,29 +5,29 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,3,-6" _localRotation="0.3,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="45.836624" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.356582,-2.338715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.2" _ambient="0.5" _shadowExtent="8" _shadowDistance="20" _bCastShadow="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Floor">
+		</node>
+		<node id="3" name="Floor">
 			<GameObject _schemaVersion="0" _name="Floor" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="20,1,20" _attachOwner="None" _attachComponent="None" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="15" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="Lead">
+		</node>
+		<node id="4" name="Lead">
 			<GameObject _schemaVersion="0" _name="Lead" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:0a55fa69f6f749e88ca135bc3d803483" _materialPath="guid:0b440989e7fbcb53768a75149e9b6bdb" _boundsRadius="2" _skeletonPath="guid:03273c012fee9c977aa7fb87663429b1" />
@@ -35,8 +35,8 @@
 					<PairedAnimationComponent _localID="4756347524451515510" _pairedAnimationPath="guid:15953126deba7fcfd6bdd3f98fa38785" _role="Lead" _bStartOnPlay="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Partner">
+		</node>
+		<node id="5" name="Partner">
 			<GameObject _schemaVersion="0" _name="Partner" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0.8,0,2.6" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="guid:0a55fa69f6f749e88ca135bc3d803483" _materialPath="guid:0b440989e7fbcb53768a75149e9b6bdb" _boundsRadius="2" _skeletonPath="guid:03273c012fee9c977aa7fb87663429b1" />
@@ -48,15 +48,15 @@
 					</LocomotionWarpingComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="LeadFront">
+		</node>
+		<node id="6" name="LeadFront">
 			<GameObject _schemaVersion="0" _name="LeadFront" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,1.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="Mimic">
+		</node>
+		<node id="7" name="Mimic">
 			<GameObject _schemaVersion="0" _name="Mimic" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="-1.5,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="Lead" _attachOwnerID="4" _attachComponent="#d1f150ab12997489" _meshID="" _materialPath="" _boundsRadius="2" _skeletonPath="" _bFollowParentPose="false" />
@@ -64,6 +64,6 @@
 					<PoseRetargetComponent _localID="8222920885469673764" _profilePath="guid:f0fb61b143f7a3dac4bb00114b544906" _bSourceFromParent="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

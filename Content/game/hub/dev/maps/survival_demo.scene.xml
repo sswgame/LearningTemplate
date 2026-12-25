@@ -5,9 +5,9 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
+	<gameObjects>
 		<!-- 콘텐츠 규칙: 생존 수치(0 끔) -->
-		<entity id="90" name="Rules">
+		<node id="90" name="Rules">
 			<GameObject _schemaVersion="0" _name="Rules" _bActive="true">
 				<_listComponent>
 					<ContentRulesComponent _localID="7310147000000000002">
@@ -17,22 +17,22 @@
 					</ContentRulesComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="1" name="GameCamera">
+		</node>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="60,60,-60" _localRotation="0.7,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="400" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.356582,-2.338715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.2" _ambient="0.5" _shadowExtent="8" _shadowDistance="20" _bCastShadow="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Survivor">
+		</node>
+		<node id="3" name="Survivor">
 			<GameObject _schemaVersion="0" _name="Survivor" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,-100" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -42,8 +42,8 @@
 					<CheckpointRetryComponent _localID="8802144070180012002" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="Zombie">
+		</node>
+		<node id="4" name="Zombie">
 			<GameObject _schemaVersion="0" _name="Zombie" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -51,8 +51,8 @@
 					<InfectedComponent _localID="8802144070180012003" _moveSpeed="2" _biteAction="bitten" _barrierDamage="10" _attackCooldownDuration="0.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Barricade">
+		</node>
+		<node id="5" name="Barricade">
 			<GameObject _schemaVersion="0" _name="Barricade" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -60,8 +60,8 @@
 					<BarricadeComponent _localID="8802144070180012004" _maxHealth="30" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="WatchedStatue">
+		</node>
+		<node id="6" name="WatchedStatue">
 			<GameObject _schemaVersion="0" _name="WatchedStatue" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="60,0,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -69,8 +69,8 @@
 					<InfectedComponent _localID="8802144070180012005" _moveSpeed="6" _bFreezeWhenWatched="1" _bSendsBack="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="BehindStatue">
+		</node>
+		<node id="7" name="BehindStatue">
 			<GameObject _schemaVersion="0" _name="BehindStatue" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="60,0,8" _localRotation="0,3.14159,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -78,8 +78,8 @@
 					<InfectedComponent _localID="8802144070180012006" _moveSpeed="6" _bFreezeWhenWatched="1" _bSendsBack="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="Shade">
+		</node>
+		<node id="8" name="Shade">
 			<GameObject _schemaVersion="0" _name="Shade" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="120,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -87,8 +87,8 @@
 					<InfectedComponent _localID="8802144070180012007" _moveSpeed="4" _freezeLight="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="BlindHunter">
+		</node>
+		<node id="9" name="BlindHunter">
 			<GameObject _schemaVersion="0" _name="BlindHunter" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="180,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -98,17 +98,17 @@
 					</InfectedComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="Alarm">
+		</node>
+		<node id="10" name="Alarm">
 			<GameObject _schemaVersion="0" _name="Alarm" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="180,0,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
+		</node>
 		<!-- 물속 — 지역은 물리 몸을 든 대상만 고르므로(움직이는 강체) 잠수부는 정적 바닥 위의 상자다 -->
-		<entity id="11" name="DiveFloor">
+		<node id="11" name="DiveFloor">
 			<GameObject _schemaVersion="0" _name="DiveFloor" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="240,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
@@ -121,8 +121,8 @@
 					</RigidBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="Diver">
+		</node>
+		<node id="12" name="Diver">
 			<GameObject _schemaVersion="0" _name="Diver" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="240,0.5,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="70">
@@ -136,16 +136,16 @@
 					<NeedsComponent _localID="8802144070180012009" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="Water">
+		</node>
+		<node id="13" name="Water">
 			<GameObject _schemaVersion="0" _name="Water" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="240,0,8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<ZoneVolumeComponent _localID="4170813354090212695" _zoneProfile="guid:7d2a4c91e5b84f06a3c1d9e8b2f45a17" _shape="Box" _halfExtents="3,2,3" _pullCenterOffset="0,0,0" _lifetime="0" _growthRate="0" _maxGrowth="0" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="Crawler">
+		</node>
+		<node id="14" name="Crawler">
 			<GameObject _schemaVersion="0" _name="Crawler" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="300,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -153,24 +153,24 @@
 					<InfectedComponent _localID="8802144070180013101" _moveSpeed="3" _legHealth="40" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="Snare">
+		</node>
+		<node id="15" name="Snare">
 			<GameObject _schemaVersion="0" _name="Snare" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="300,0,3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<TrapComponent _localID="8802144070180013102" _legDamage="40" _charges="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="16" name="Bait">
+		</node>
+		<node id="16" name="Bait">
 			<GameObject _schemaVersion="0" _name="Bait" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="300,0,12" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="17" name="Bloater">
+		</node>
+		<node id="17" name="Bloater">
 			<GameObject _schemaVersion="0" _name="Bloater" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="360,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -178,16 +178,16 @@
 					<InfectedComponent _localID="8802144070180013103" _moveSpeed="0" _blastRadius="4" _blastAction="bitten" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="18" name="Bystander">
+		</node>
+		<node id="18" name="Bystander">
 			<GameObject _schemaVersion="0" _name="Bystander" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="362,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<NeedsComponent _localID="8802144070180012002" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="19" name="Hound">
+		</node>
+		<node id="19" name="Hound">
 			<GameObject _schemaVersion="0" _name="Hound" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="420,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -197,14 +197,14 @@
 					</InfectedComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="20" name="Bleeder">
+		</node>
+		<node id="20" name="Bleeder">
 			<GameObject _schemaVersion="0" _name="Bleeder" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="420,0,15" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<NeedsComponent _localID="8802144070180012002" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

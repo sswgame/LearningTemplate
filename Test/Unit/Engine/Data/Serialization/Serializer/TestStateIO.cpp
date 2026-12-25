@@ -21,7 +21,7 @@
 SW_TEST_FILE_BEGIN( TestStateIO )
 using namespace sw;
 
-// StateIOTest — 상태 구간: 기대한 표의 구간만 읽히고(옛 판은 판 올림 사슬로 올리고, 단계가 없거나 새 판이면 거절), 표로 갈라 읽는 쪽은 아무 구간이나 받는다.
+// StateIOTest — 상태 구간: 기대한 표의 구간만 읽히고(옛 판은 판 올림 사슬로 올리고, 단계가 실패하거나 새 판이면 거절), 표로 갈라 읽는 쪽은 아무 구간이나 받는다.
 // 머리(`header`)의 판 올림: 옛 판 바이트 → 단계를 차례로 → 새 판 값, 바깥 형식의 남은 칸은 그대로(감사 A-6).
 // 누적기: 음수와 터무니없는 값을 거절한다(1e30 은 빼도 줄지 않아 소비 고리가 끝나지 않는다)(nogpu).
 
@@ -286,12 +286,22 @@ SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
 
 namespace
 {
+    /** @brief 부르면 지는 단계입니다. 상태 형식의 판은 단계 수라, 0 이 아닌 판이 필요한 테스트가 이것으로 판을 만든다. */
+    bool refuseUpgrade( sw::Archive&, sw::Archive& )
+    {
+        return false;
+    }
+    constexpr sw::FormatDescUpgradeFunction kArrOneStep[] = { &refuseUpgrade };
+    constexpr sw::FormatDescUpgradeFunction kArrTwoStep[] = { &refuseUpgrade, &refuseUpgrade };
+
+    /** @brief 임의의 판 @p version 을 적은 구간입니다. 상태 형식에는 숫자 판을 줄 수 없어 머리와 본문을 나눠 쓴다. */
     sw::Archive makeSection( uint32 version, int32 value )
     {
         sw::Archive body;
         body << value;
         sw::Archive outer;
-        sw::StateIO::writeSection( outer, sw::FormatDesc{ "TEST", version }, body );
+        outer.writeFormatHeader( sw::FormatDesc{ "TEST", version } );
+        outer.writeSection( body.getData(), body.getSize() );
         return outer;
     }
 } // namespace
@@ -305,7 +315,7 @@ SW_TEST_CASE( StateIOTest, ExpectedSectionRejectsOtherVersionOrTag )
 
     sw::Archive same( written.getData(), written.getSize() );
     sw::Archive body;
-    SW_REQUIRE_TRUE( sw::StateIO::readExpectedSection( same, sw::FormatDesc{ "TEST", 2 }, body ) );
+    SW_REQUIRE_TRUE( sw::StateIO::readExpectedSection( same, sw::StateFormatDesc{ "TEST", kArrTwoStep }, body ) );
     int32 value = 0;
     body >> value;
     SW_EXPECT_EQUAL( 42, value );
@@ -313,9 +323,9 @@ SW_TEST_CASE( StateIOTest, ExpectedSectionRejectsOtherVersionOrTag )
 
     SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
     sw::Archive readAsOld( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( readAsOld, sw::FormatDesc{ "TEST", 1 }, body ) ); // 새 판을 옛 판으로 읽지 않는다
+    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( readAsOld, sw::StateFormatDesc{ "TEST", kArrOneStep }, body ) ); // 새 판을 옛 판으로 읽지 않는다
     sw::Archive otherTag( written.getData(), written.getSize() );
-    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( otherTag, sw::FormatDesc{ "OTHR", 2 }, body ) );
+    SW_EXPECT_FALSE( sw::StateIO::readExpectedSection( otherTag, sw::StateFormatDesc{ "OTHR", kArrTwoStep }, body ) );
 
     sw::Archive                              any( written.getData(), written.getSize() );
     const sw::optional<sw::StateIO::Section> section = sw::StateIO::readSection( any );
@@ -495,8 +505,8 @@ SW_TEST_CASE( StateIOTest, RejectedReadLeavesStateUntouched )
  */
 SW_TEST_CASE( StateIOTest, SectionChecksTagVersionAndConsumption )
 {
-    constexpr sw::FormatDesc kFormat{ "TEST", 1 };
-    sw::Archive              outer;
+    constexpr sw::StateFormatDesc kFormat{ "TEST" };
+    sw::Archive                   outer;
     {
         sw::StateIO io( outer );
         int32       value = 42;
@@ -513,11 +523,11 @@ SW_TEST_CASE( StateIOTest, SectionChecksTagVersionAndConsumption )
         SW_EXPECT_EQUAL( 42, value );
     }
     {
-        SW_EXPECT_LOG( "FormatUpgrade.StepMissing" );
+        SW_EXPECT_LOG( "FormatUpgrade.StepFailed" );
         sw::Archive reading( outer.getData(), outer.getSize() );
         sw::StateIO io( reading );
-        io.section( sw::FormatDesc{ "TEST", 2 }, []( sw::StateIO& ) {} );
-        SW_EXPECT_FALSE( io.isOk() ); // 다른 판 — 올릴 단계가 없다
+        io.section( sw::StateFormatDesc{ "TEST", kArrOneStep }, []( sw::StateIO& ) {} );
+        SW_EXPECT_FALSE( io.isOk() ); // 다른 판 — 올리는 단계가 실패했다
     }
     {
         sw::Archive reading( outer.getData(), outer.getSize() );
@@ -556,7 +566,7 @@ namespace
     struct StateUpgradeTestState
     {
         static constexpr FormatDescUpgradeFunction kArrStep[] = { &StateUpgradeTestSteps::convertHealthToInt32, &StateUpgradeTestSteps::addSpeed };
-        static constexpr FormatDesc kStateFormat{ "TUPG", kArrStep };
+        static constexpr StateFormatDesc kStateFormat{ "TUPG", kArrStep };
 
         SW_DECLARE_STATE_IO();
 
@@ -618,9 +628,9 @@ SW_TEST_CASE( StateIOTest, HeaderUpgradesOldVersionThroughTheChain )
 }
 
 /**
- * @brief [StateIOTest] 올릴 단계가 없는 형식의 옛 판과 새 판(3)은 거절하고 상태는 그대로다 — 옛 판을 그대로 읽는 폴백은 없다
+ * @brief [StateIOTest] 이 빌드보다 새 판(3)은 거절하고 상태는 그대로다. 지금 판(2)은 읽는다(단계가 빠진 상태 형식은 선언할 수 없다)
  */
-SW_TEST_CASE( StateIOTest, HeaderRefusesVersionWithoutChain )
+SW_TEST_CASE( StateIOTest, HeaderRefusesNewerVersion )
 {
     const auto readVersion = []( uint32 version, StateUpgradeTestState& inoutState )
     {
@@ -631,11 +641,6 @@ SW_TEST_CASE( StateIOTest, HeaderRefusesVersionWithoutChain )
     };
     StateUpgradeTestState state;
     state._health = 11;
-    SW_EXPECT_LOG( "FormatUpgrade.StepMissing" );
-    sw::Archive body;
-    body << int32{ 3 } << 2.0f;
-    body.setReadModeAndResetPosition( true );
-    SW_EXPECT_FALSE( sw::StateIO::upgradeSectionBody( sw::FormatDesc{ "TUPG", 3 }, 2, body ) ); // 단계 없는 형식은 옛 판을 읽지 않는다
     SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
     SW_EXPECT_FALSE( readVersion( 3, state ) );
     SW_EXPECT_EQUAL( 11, state._health );
@@ -651,7 +656,7 @@ SW_TEST_CASE( StateIOTest, SectionUpgradesOldVersionThroughTheChain )
     sw::Archive body;
     body << int16{ 21 };
     sw::Archive outer;
-    sw::StateIO::writeSection( outer, sw::FormatDesc{ "TUPG" }, body );
+    sw::StateIO::writeSection( outer, sw::StateFormatDesc{ "TUPG" }, body );
 
     sw::Archive reading( outer.getData(), outer.getSize() );
     sw::StateIO io( reading );

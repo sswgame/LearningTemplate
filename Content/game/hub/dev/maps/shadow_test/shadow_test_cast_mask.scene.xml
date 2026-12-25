@@ -3,8 +3,8 @@
 	     상자는 렌더 레이어 1 · 조명 채널 1 에 두며(_renderFlags _renderLayerMask 2 · _lightingChannels 2) 카메라는 레이어 0 만 보고 해는 채널 0 만 비춘다(_renderOutput _renderLayerMask 1).
 	     그래서 기둥은 보이지 않고 그림자만 지고, 상자는 몸도 그림자도 없다.
 	     씬 상속은 `<GameObject>` 를 통째로 바꾼다. -->
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,3,-7"
@@ -23,8 +23,8 @@
 					</CameraComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Pillar">
+		</node>
+		<node id="5" name="Pillar">
 			<GameObject _schemaVersion="0" _name="Pillar" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-1.5,1.5,2"
@@ -39,8 +39,8 @@
 					</MeshComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Crate">
+		</node>
+		<node id="6" name="Crate">
 			<GameObject _schemaVersion="0" _name="Crate" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="1.2,0.5,2.6"
@@ -55,6 +55,6 @@
 					</MeshComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

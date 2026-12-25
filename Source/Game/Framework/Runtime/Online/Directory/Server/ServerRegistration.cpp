@@ -12,7 +12,7 @@ namespace sw
     // 휘발 저장소는 서버 전용(Cache/Server/)이라 기록 값을 짓고 읽는 정의는 공용 ServerRecord.cpp 가 아닌 서버 TU 에 둔다(클라이언트 빌드 게이트).
     bool ServerRecord::tryMakeValue( const ServerStatus& status, CacheValue& outValue )
     {
-        return CacheRecordTable<ServerStatus>{}.makeValue( status, outValue );
+        return CacheRecordTable<ServerStatus>{}.tryMakeValue( status, outValue );
     }
 
     bool ServerRecord::decode( const CacheReply& reply, ServerStatus& outStatus )

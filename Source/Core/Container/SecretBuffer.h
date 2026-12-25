@@ -23,7 +23,7 @@ namespace sw
     {
     public:
         SecretBuffer() = default;
-        ~SecretBuffer() { secureClear(); }
+        ~SecretBuffer() { secureZero(); }
 
         SecretBuffer( const SecretBuffer& )            = delete;
         SecretBuffer& operator=( const SecretBuffer& ) = delete;
@@ -37,7 +37,7 @@ namespace sw
         {
             if ( this != &other )
             {
-                secureClear();
+                secureZero();
                 _bytes = std::move( other._bytes );
                 other._bytes.clear();
             }
@@ -71,7 +71,7 @@ namespace sw
                 truncate( size );
                 return;
             }
-            secureClear();
+            secureZero();
             append( pData, size );
         }
 
@@ -94,7 +94,7 @@ namespace sw
          */
         uint8* resetForWrite( size_t size )
         {
-            secureClear();
+            secureZero();
             reserve( size );
             _bytes.resize( size );
             return _bytes.data();
@@ -106,7 +106,7 @@ namespace sw
          */
         uint8* beginWrite( size_t maxSize )
         {
-            secureClear();
+            secureZero();
             reserve( maxSize );
             VectorUtil::resizeForOverwrite( _bytes, maxSize );
             return _bytes.data();
@@ -124,7 +124,7 @@ namespace sw
         }
         /**
          * @brief `beginWrite` 뒤 바깥이 쓴 앞 @p writtenSize 바이트만 남깁니다. 크기보다 크면 아무것도 하지 않습니다.
-         * @details 뒤는 아무도 쓰지 않은 자리라 지우지 않는다. 바깥이 뒤까지 썼을 수 있으면(실패한 받기 · 잘린 데이터그램) `secureClear` 로 버린다.
+         * @details 뒤는 아무도 쓰지 않은 자리라 지우지 않는다. 바깥이 뒤까지 썼을 수 있으면(실패한 받기 · 잘린 데이터그램) `secureZero` 로 버린다.
          */
         void commitWrite( size_t writtenSize )
         {
@@ -150,7 +150,7 @@ namespace sw
         void swap( SecretBuffer& other ) noexcept { _bytes.swap( other._bytes ); }
 
         /** @brief 담긴 바이트를 지우고 비웁니다(용량은 둔다). */
-        void secureClear()
+        void secureZero()
         {
             if ( _bytes.empty() == false )
                 Memory::secureZero( _bytes.data(), _bytes.size() );

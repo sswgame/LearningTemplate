@@ -88,9 +88,9 @@ SW_TEST_CASE( HairShadingTest, WhiteHairLobesIntegrateNearOne )
     const float3 arrView[] = {
         float3{0.0f,  0.0f, 1.0f},
         float3{0.0f,  0.5f, 1.0f}
-            .normalize(),
+            .normalized(),
         float3{0.3f, -0.4f, 1.0f}
-            .normalize()
+            .normalized()
     };
     for ( const float3& toView : arrView )
     {
@@ -133,7 +133,7 @@ SW_TEST_CASE( HairShadingTest, BacklightTransmitsMoreThanFrontLight )
     const float3 baseColor{ 0.8f, 0.6f, 0.4f };
     const float3 toView{ 0.0f, 0.0f, 1.0f };
     const float3 behind = HairTestUtil::computeColor( HairTestUtil::computeLobes( toView, float3{ 0.0f, 0.0f, -1.0f }, 0.3f, 0.035f ), baseColor );
-    const float3 front  = HairTestUtil::computeColor( HairTestUtil::computeLobes( toView, float3{ 0.05f, 0.0f, 1.0f }.normalize(), 0.3f, 0.035f ), baseColor );
+    const float3 front  = HairTestUtil::computeColor( HairTestUtil::computeLobes( toView, float3{ 0.05f, 0.0f, 1.0f }.normalized(), 0.3f, 0.035f ), baseColor );
     SW_EXPECT_TRUE( behind._x > front._x * 2.0f );
     SW_EXPECT_TRUE( behind._x > behind._z ); // 투과 빛은 흡수 색으로 물든다
 }

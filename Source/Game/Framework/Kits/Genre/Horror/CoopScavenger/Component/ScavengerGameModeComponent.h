@@ -111,6 +111,8 @@ namespace sw
         [[nodiscard]] bool submitCrewCommand( int32 player, const ScavengerCommand& command );
         /** @brief 승무원 @p player 가 받아 둔 명령을 꺼내고 비웁니다(클라이언트가 서버로 보낸다). 없는 승무원이면 빈 명령입니다. */
         ScavengerCommand takeCrewCommand( int32 player );
+        /** @brief 승무원 @p player 를 잡던 로컬 사용자가 떠났습니다(패드가 끊겼다). 받아 둔 명령을 버리고 봇이 이어받습니다. 승무원 0 과 접속한 사람이 잡은 승무원은 그대로다. */
+        void releaseCrew( int32 player );
         /** @brief 접속한 사람이 잡은 승무원의 비트입니다. 빠진 자리는 다시 봇이 잡습니다. */
         void setRemoteSeats( uint32 mask );
 
@@ -237,9 +239,7 @@ namespace sw
         void emitNoise( const hashed_string& areaID, int32 reach );
         /** @brief 사람이 없는 승무원의 명령입니다. */
         ScavengerCommand makeBotCommand( int32 player ) const;
-        /** @brief @p player 에서 @p targetID 로 가는 길의 다음 칸입니다. 길이 없거나 이미 그곳이면 빈 이름입니다. */
-        hashed_string findStepToward( int32 player, const hashed_string& targetID ) const;
-        void          updateThreats( float32 deltaTime );
+        void             updateThreats( float32 deltaTime );
         /** @brief 이벤트를 위협 · 로그 · 결과로 옮깁니다. */
         void settle();
 

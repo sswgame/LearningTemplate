@@ -84,7 +84,7 @@ namespace sw
         return abilitySystem.getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( kDashingTag ) );
     }
 
-    void ArenaUnitComponent::linkGameMode( GameObjectHandle gameMode, const float3& facing )
+    void ArenaUnitComponent::initializeUnit( GameObjectHandle gameMode, const float3& facing )
     {
         linkGameMode( gameMode );
         _facing = facing;

@@ -31,7 +31,7 @@ namespace sw
     {
         struct MetroidvaniaGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "MVGM", 1 }; ///< 1: 결투자의 방어 상태, 적의 패리 경직. 옛 판은 읽지 않는다
+            static constexpr StateFormatDesc kStateFormat{ "MVGM" };
 
             static constexpr const utf8* kDamageStat = "damage"; ///< 부적 능력치 이름 — 플레이어 공격력에 더한다(부적 아이템의 `<Stats damage>`)
 
@@ -347,7 +347,7 @@ namespace sw
 
     bool MetroidvaniaGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return tryGetCameraFocus( toAbsolute( _motor.getPosition() )._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( toAbsolute( _motor.getPosition() )._value, outFocusObject, outFocusPosition );
     }
 
     optional<int32> MetroidvaniaGameModeComponent::findSiteInReach() const

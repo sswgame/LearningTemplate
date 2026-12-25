@@ -3,6 +3,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRateSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
@@ -78,7 +79,7 @@ namespace sw
          * @brief 친구 키트의 서버 조립입니다.
          */
         // 원장 정책은 필수다 — 길드 창고가 이전 불가 자산을 가르는 기준이라 경제 키트 없이 서면 유료 재화가 공용 창고로 간다.
-        class SocialOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy>, OnlineKitOptional<const IAccountNameIndex, AccountPresence>, OnlineKitUnordered<IGroupChannelMembership, const IExperienceRateSource>>
+        class SocialOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy>, OnlineKitOptional<const IAccountNameIndex, AccountPresence, IBalanceChangedListener>, OnlineKitUnordered<IGroupChannelMembership, const IExperienceRateSource>>
         {
         public:
             SocialOnlineServerKit()
@@ -145,6 +146,7 @@ namespace sw
                     _guildEventSubscription = _guildLogic.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &SocialOnlineServerKit::onGuildEvent, this ) );
                 _socialService.initialize( &_socialLogic, &_guildLogic, interfaces.find<AccountPresence>(), context._metricRegistry );
                 _socialService.setExperienceRate( unordered.find<const IExperienceRateSource>() );
+                _socialService.setBalanceNotification( interfaces.find<IBalanceChangedListener>() ); // 경제 키트(길드 창고 · 납품의 잔액 변경 알림)
                 // 다른 키트의 초대 알림(파티 초대)도 받는 계정의 차단을 지키게 호스트에 건다. 알림을 낸 키트는 받는 계정의 관계를 모르므로 받는 계정이 붙은 서버가 거른다.
                 _pHost = context._pHost;
                 if ( _pHost != nullptr )

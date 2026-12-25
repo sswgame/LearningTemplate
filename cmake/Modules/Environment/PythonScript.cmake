@@ -16,69 +16,29 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/HostPath.cmake")
 
 # ------------------------------------------------------------------------------
-# 1) sw_run_scripts_command — `py -3 -m Scripts <명령>` 과 같은 입구를 작업 폴더와 무관하게(`<python> <저장소>/Scripts <명령>`) 부른다
-# ARGS / OUTPUT_VARIABLE / RESULT_VARIABLE / WORKING_DIRECTORY
-# WARN|REQUIRED|QUIET. COMMAND_NAME 은 명령 이름(`run-generators` — 파일 줄기의 `_` 를 `-` 로)
+# sw_run_scripts_command(<명령> [ARGS <인자>...]) — `py -3 -m Scripts <명령>` 과 같은 입구를 작업 폴더와 무관하게(`<python> <저장소>/Scripts <명령>`) 부른다
+#   명령은 파일 줄기의 `_` 를 `-` 로 바꾼 이름이다(`run-generators`). 파이썬이 없거나 명령이 지면 구성을 세운다 — 모두 뒤 단계가 읽는 파일을 쓰는 명령이다.
 # ------------------------------------------------------------------------------
 function(sw_run_scripts_command COMMAND_NAME)
-	set(options WARN REQUIRED QUIET)
-	set(one_value_args OUTPUT_VARIABLE RESULT_VARIABLE WORKING_DIRECTORY)
-	set(multi_value_args ARGS)
-	cmake_parse_arguments(ARG "${options}" "${one_value_args}" "${multi_value_args}" ${ARGN})
-
+	cmake_parse_arguments(ARG "" "" "ARGS" ${ARGN})
 	if(NOT Python3_Interpreter_FOUND)
-		if(ARG_REQUIRED)
-			sw_log(Toolchain FATAL_ERROR "Python: Python3 interpreter required for ${COMMAND_NAME}")
-		endif()
-
-		if(NOT ARG_QUIET)
-			sw_log(Toolchain WARNING "Python: Python3 not found; skipping ${COMMAND_NAME}")
-		endif()
-
-		if(ARG_RESULT_VARIABLE)
-			set(${ARG_RESULT_VARIABLE} 127 PARENT_SCOPE)
-		endif()
-		return()
+		sw_log(Toolchain FATAL_ERROR "Python: Python3 interpreter required for ${COMMAND_NAME}")
 	endif()
 
-	# 호출 측 listfile이 아니라 이 함수가 정의된 cmake/Modules/Environment 기준(세 단계 위) → 저장소 루트
-	get_filename_component(sw_root_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../.." ABSOLUTE)
-	set(script "${sw_root_dir}/Scripts")
-
-	set(work_dir "${sw_root_dir}")
-
-	if(ARG_WORKING_DIRECTORY)
-		set(work_dir "${ARG_WORKING_DIRECTORY}")
-	endif()
-
+	# 부르는 쪽 파일이 아니라 이 함수가 있는 파일(cmake/Modules/Environment)에서 세 단계 위가 저장소 뿌리다.
+	get_filename_component(root_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../.." ABSOLUTE)
 	# 출력은 UTF-8 로 쓰고(파이썬 UTF-8 모드) UTF-8 로 읽는다 — Windows 의 execute_process 는 기본이 ANSI 코드 페이지(cp949)라 생성기의 한글 오류가 깨져 찍혔다.
-	set(cmd "${Python3_EXECUTABLE}" -X utf8 "${script}" ${COMMAND_NAME} ${ARG_ARGS})
 	execute_process(
-		COMMAND ${cmd}
-		WORKING_DIRECTORY "${work_dir}"
+		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${root_dir}/Scripts" ${COMMAND_NAME} ${ARG_ARGS}
+		WORKING_DIRECTORY "${root_dir}"
 		ENCODING UTF-8
-		RESULT_VARIABLE res
-		OUTPUT_VARIABLE out
-		ERROR_VARIABLE err
+		RESULT_VARIABLE result
+		OUTPUT_VARIABLE output
+		ERROR_VARIABLE error
 		OUTPUT_STRIP_TRAILING_WHITESPACE
 		ERROR_STRIP_TRAILING_WHITESPACE
 	)
-
-	if(ARG_OUTPUT_VARIABLE)
-		set(${ARG_OUTPUT_VARIABLE} "${out}" PARENT_SCOPE)
-	endif()
-
-	if(ARG_RESULT_VARIABLE)
-		set(${ARG_RESULT_VARIABLE} ${res} PARENT_SCOPE)
-	endif()
-
-	if(NOT res EQUAL 0)
-		if(ARG_REQUIRED)
-			sw_log(Toolchain FATAL_ERROR "Python: ${COMMAND_NAME} failed (${res}):\n${out}\n${err}")
-		elseif(ARG_WARN)
-			sw_log(Toolchain WARNING "Python: ${COMMAND_NAME} exited with ${res}:\n${out}\n${err}")
-		elseif(NOT ARG_QUIET)
-			sw_log(Toolchain STATUS "Python: ${COMMAND_NAME} (${res}): ${err}")
-		endif()
+	if(NOT result EQUAL 0)
+		sw_log(Toolchain FATAL_ERROR "Python: ${COMMAND_NAME} failed (${result}):\n${output}\n${error}")
 	endif()
 endfunction()

@@ -78,7 +78,7 @@ namespace sw
         virtual ~INavCrowd() = default;
 
         /**
-         * @brief 에이전트를 추가합니다. 위치는 가장 가까운 내비메시 위로 붙습니다. 슬롯이 다 찼으면 없음(`NavCrowdAgentID{}`)을 반환합니다.
+         * @brief 에이전트를 추가합니다. 위치는 가장 가까운 내비메시 위로 붙습니다. 상한(`getMaxAgentCount`)까지 찼으면 없음(`NavCrowdAgentID{}`)을 반환합니다.
          * @param slot 없음이면 빈 첫 슬롯에 넣는다. 아니면 그 슬롯에 넣고, 범위 밖이거나 찼으면 없음이다.
          *             리플레이 키 복원이 기록 쪽 슬롯을 준다. 군중은 슬롯 차례로 돌며 동률을 가르고 빈 슬롯은 뒤에 든 에이전트가 채우므로, 빈 자리까지 같아야 이어지는 갱신이 같다.
          */
@@ -118,7 +118,7 @@ namespace sw
         virtual void setQueryFilter( const NavQueryFilter& filter ) = 0;
         /** @brief 쓰는 중인 에이전트 수입니다. */
         virtual uint32 getActiveAgentCount() const = 0;
-        /** @brief 담을 수 있는 에이전트 수입니다. */
+        /** @brief 담을 수 있는 에이전트 수의 상한입니다(칸은 필요한 만큼만 잡는다). */
         virtual uint32 getMaxAgentCount() const = 0;
         /** @brief 에이전트의 경로(모퉁이)와 속도를 선으로 내보냅니다. */
         virtual void drawDebug( IPhysicsDebugRenderer& renderer, bool bPath, bool bVelocity ) const = 0;

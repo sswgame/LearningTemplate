@@ -135,7 +135,7 @@ namespace sw
     {
         struct InventoryShopDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "IVSD" };
+            static constexpr StateFormatDesc kStateFormat{ "IVSD" };
         };
     } // namespace
 

@@ -65,7 +65,7 @@ namespace sw
             if ( getJointType() == PhysicsJointType::Distance && pBodyB != nullptr )
                 desc._anchorB = float2{ pBodyB->getWorldPosition()._x, pBodyB->getWorldPosition()._y };
             const float3 axis = float3::transform( float3::fromPlanar( _axis ), rotation );
-            desc._axis        = float2{ axis._x, axis._y }.normalize();
+            desc._axis        = float2{ axis._x, axis._y }.normalized();
             return desc;
         } );
     }

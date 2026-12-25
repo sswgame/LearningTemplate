@@ -43,7 +43,7 @@ namespace sw
      *          재생 중인 기록의 그 틱 의도다. 디렉터 명령은 이 답으로만 만들어지므로 의도를 리플레이 `Intent` 덩이에 실으면 재생이 같은 틱에 같은 명령을 낸다
      *          (언리얼 데모는 입력 RPC 를, 락스텝 게임은 틱에 묶은 명령 큐를 싣는다. 여기는 뷰마다 명령 형식이 달라 그 앞의 답을 싣는다).
      *          의도 칸은 한 번의 입력 함수 안에서 처음 읽은 차례로 정한다: 같은 상태 · 같은 앞선 답이면 뷰 코드가 같은 차례로 읽으므로 기록과 재생이 같은 칸을 고른다.
-     *          칸 수: 발동(`wasActionTriggered` · `wasActionPressed`) `ControlIntent::kTriggerIndexCount`, 누름(`isActionDown`) 32, 2D 축은 첫째가 이동 칸 나머지가 값 칸 둘, 1D 축은 값 칸 하나(값 칸 5).
+     *          칸 수: 발동(`wasActionTriggered` · `wasActionPressed`) `ControlIntent::kTriggerIndexCount`, 누름(`isActionDown` · `isUserPresent`) 32, 2D 축은 첫째가 이동 칸 나머지가 값 칸 둘, 1D 축은 값 칸 하나(값 칸 5).
      *          한 틱에 참인 발동은 `ControlIntent::kMaxTriggers` 까지다. 넘는 칸 · 발동은 누르지 않은 것으로 답한다(실제 플레이와 재생이 같은 답).
      *          포인터도 같은 길이다(`tryGetCursorPoint`). 뷰는 장치를 받지 않으므로 재생 중에 실제 마우스를 읽을 길이 없다.
      */
@@ -60,6 +60,11 @@ namespace sw
         bool    isActionDown( const hashed_string& action ) const;
         float32 getAxis1D( const hashed_string& action ) const;
         float2  getVector2D( const hashed_string& action ) const;
+        /**
+         * @brief 이 사용자가 입력을 낼 장치를 쥐었으면 true 입니다(`InputSubsystem::isLocalUserConnected`). 패드가 끊긴 사람의 자리를 봇에게 넘기는 뷰가 읽습니다.
+         * @details 액션 답처럼 의도(누름 칸 하나)에 적고 거기서 읽어, 재생도 같은 틱에 자리를 넘긴다.
+         */
+        bool isUserPresent() const;
 
         /**
          * @brief 일시정지 · 빠르게 · 느리게 액션이 발동했으면 디렉터의 `submitTimeInput` 으로 넘깁니다(읽는 차례는 이 순서로 고정이라 기록과 재생이 같은 칸을 읽는다). 거절은 디렉터가 알린다.
@@ -96,6 +101,7 @@ namespace sw
             Down,
             Axis1D,
             Vector2D,
+            Present, ///< 사용자가 장치를 쥐었나(액션 없음)
         };
         /** @brief 이번 입력 함수에서 읽은 질의 하나가 앉은 의도 칸입니다. */
         struct Slot
@@ -112,7 +118,7 @@ namespace sw
         const Slot* getOrAssignSlot( const hashed_string& action, Query query ) const;
         /** @brief `tryGetCursorPoint` 두 가지의 몸통입니다. @p findGround 는 화면 점(0..1)이 가리키는 땅을 씬 로컬 점으로 답합니다. */
         template <typename FN>
-        bool tryGetCursorPoint( const FN& findGround, float3& outPoint ) const;
+        bool tryProjectCursor( const FN& findGround, float3& outPoint ) const;
         /** @brief 값 칸 @p index(0 은 위아래, 1~ 는 아날로그)입니다. */
         static float32& findValueSlot( ControlIntent& intent, uint8 index );
         static float32  readValueSlot( const ControlIntent& intent, uint8 index );
@@ -121,7 +127,7 @@ namespace sw
         const GameInputView*  _pLive;     ///< 실제 입력(재생이면 nullptr)
         const ControlIntent*  _pRecorded; ///< 재생할 의도(실제 입력이면 nullptr)
         ControlIntent&        _outIntent; ///< 답을 적는 의도(기록에 넣을 값)
-        const InputSubsystem* _pDevices;  ///< 포인터를 읽는 실제 장치(재생 · 테스트면 쓰지 않는다)
+        const InputSubsystem* _pDevices;  ///< 포인터 · 장치 연결을 읽는 실제 장치(재생 · 테스트면 쓰지 않는다)
         GameObjectManager&    _manager;
         uint32                _localUser;
         // 질의 함수가 const 라(뷰의 입력 함수가 const 참조로 받는다) 답을 적는 칸은 mutable 이다. 값은 이 입력 함수 한 번 동안만 산다.

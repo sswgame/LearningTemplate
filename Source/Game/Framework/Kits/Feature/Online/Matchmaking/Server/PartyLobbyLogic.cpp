@@ -113,7 +113,7 @@ namespace sw
             template <typename TSnapshot>
             static MatchmakingServiceResult encodeSnapshot( const TSnapshot& snapshot, CacheValue& outValue )
             {
-                return CacheRecordTable<TSnapshot>{}.makeValue( snapshot, outValue ) ? MatchmakingResult::Ok : MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
+                return CacheRecordTable<TSnapshot>{}.tryMakeValue( snapshot, outValue ) ? MatchmakingResult::Ok : MatchmakingServiceResult::fail( OnlineError::kInvalidRequest );
             }
 
             /** @brief 성공해 마지막에 쓴 값이 있으면 그 값을, 아니면 @p fallback 을 스냅샷으로 씁니다. */

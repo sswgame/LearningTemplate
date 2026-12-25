@@ -16,7 +16,7 @@ namespace
     /** @brief 데칼 상자가 면 @p normal 에 붙었는지 봅니다 — 위 축 = 법선 × 깊이, 가로 · 세로는 법선 · 서로에 수직이고 길이가 크기다. */
     void expectBoxOnSurface( const float3& point, const float3& normal, float32 angle, float32 size, float32 depth )
     {
-        const float3   unit  = float3{ normal }.normalize();
+        const float3   unit  = float3{ normal }.normalized();
         const float4x4 world = DecalComponent::computeSurfaceWorld( point, normal, angle, size, depth );
         const float3   right{ world._11, world._12, world._13 };
         const float3   up{ world._21, world._22, world._23 };

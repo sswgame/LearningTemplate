@@ -377,7 +377,7 @@ namespace sw
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer&   pose      = *context._pPose;
-                const quaternion current   = ( _driverReference.inverse() * pose.getLocalRotation( _driver ) ).normalize();
+                const quaternion current   = ( _driverReference.inverse() * pose.getLocalRotation( _driver ) ).normalized();
                 const uint32     poseCount = static_cast<uint32>( _listPose.size() );
                 for ( uint32 index = 0; index < poseCount; ++index )
                 {
@@ -406,7 +406,7 @@ namespace sw
                     for ( const CorrectiveBone& corrective : driverPose._listBone )
                     {
                         BoneTransform local = pose.getLocal( corrective._bone );
-                        local._rotation     = ( local._rotation * quaternion::slerp( quaternion::Identity, corrective._rotation, weight ) ).normalize();
+                        local._rotation     = ( local._rotation * quaternion::slerp( quaternion::Identity, corrective._rotation, weight ) ).normalized();
                         local._translation  = local._translation + corrective._translation * weight;
                         pose.setLocal( corrective._bone, local );
                     }
@@ -493,7 +493,7 @@ namespace sw
                     namedLimit._limit._twistLimit = params._twistLimit.radians();
                     namedLimit._limit._minAngle   = params._minAngle.radians();
                     namedLimit._limit._maxAngle   = params._maxAngle.radians();
-                    namedLimit._limit._hingeAxis  = params._axis.normalize();
+                    namedLimit._limit._hingeAxis  = params._axis.normalized();
                     if ( namedLimit._limit._hingeAxis.getLengthSquared() < 0.5f )
                         namedLimit._limit._hingeAxis = float3::UnitX;
                     outListNamedLimit.push_back( namedLimit );
@@ -873,14 +873,14 @@ namespace sw
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer&   pose  = *context._pPose;
-                const quaternion delta = ( _reference.inverse() * pose.getLocalRotation( _bone ) ).normalize();
+                const quaternion delta = ( _reference.inverse() * pose.getLocalRotation( _bone ) ).normalized();
                 const float3     euler = delta.getEulerAngles();
                 const float3     low   = _params._min.radians();
                 const float3     high  = _params._max.radians();
                 const float3     clamped{ MathUtil::clamp( euler._x, low._x, high._x ), MathUtil::clamp( euler._y, low._y, high._y ), MathUtil::clamp( euler._z, low._z, high._z ) };
                 if ( clamped == euler )
                     return;
-                pose.setLocalRotation( _bone, ( _reference * quaternion::makeFromYawPitchRoll( clamped ) ).normalize() );
+                pose.setLocalRotation( _bone, ( _reference * quaternion::makeFromYawPitchRoll( clamped ) ).normalized() );
             }
 
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override { inoutListBone.push_back( _bone ); }
@@ -947,7 +947,7 @@ namespace sw
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer&   pose  = *context._pPose;
-                const quaternion delta = ( _sourceReference.inverse() * pose.getLocalRotation( _source ) ).normalize();
+                const quaternion delta = ( _sourceReference.inverse() * pose.getLocalRotation( _source ) ).normalized();
                 quaternion       swing{};
                 quaternion       twist{};
                 delta.toSwingTwist( _axis, swing, twist );
@@ -955,11 +955,11 @@ namespace sw
                 for ( const TwistBone& entry : _listTwist )
                 {
                     const quaternion share = quaternion::makeFromAxisAngle( _axis, angle * entry._weight );
-                    pose.setLocalRotation( entry._bone, ( pose.getLocalRotation( entry._bone ) * share ).normalize() );
+                    pose.setLocalRotation( entry._bone, ( pose.getLocalRotation( entry._bone ) * share ).normalized() );
                 }
                 // 조상이 더 돈 만큼 소스의 로컬 앞(부모 쪽)에서 되돌린다. 손의 모델 방향이 그대로 남는다.
                 const quaternion ancestorShare = quaternion::makeFromAxisAngle( _axis, -angle * _ancestorWeight );
-                pose.setLocalRotation( _source, ( ancestorShare * pose.getLocalRotation( _source ) ).normalize() );
+                pose.setLocalRotation( _source, ( ancestorShare * pose.getLocalRotation( _source ) ).normalized() );
             }
 
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override
@@ -1249,7 +1249,7 @@ namespace sw
                 {
                     // 모델 공간 축을 레퍼런스 포즈의 본 로컬 축으로 바꾼다. 원형(`_params`)의 축은 그대로 두어 다시 묶어도 같은 값이다.
                     const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
-                    _aimAxis                              = float3::transform( _params._aimAxis.normalized(), listReference[_bone].getRotationLossy().inverse() ).normalize();
+                    _aimAxis                              = float3::transform( _params._aimAxis.normalized(), listReference[_bone].getRotationLossy().inverse() ).normalized();
                 }
                 for ( ChainEntry& entry : _listChain )
                 {
@@ -1468,7 +1468,7 @@ namespace sw
                     if ( _params._bAlignToNormal && foot._bHit == SW_TRUE )
                     {
                         const quaternion tilt = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( float3::UnitY, foot._normalModel ), _maxAlignAngle );
-                        aligned               = ( tilt * footRotation ).normalize();
+                        aligned               = ( tilt * footRotation ).normalized();
                     }
                     pose.setModelRotation( foot._end, aligned );
                 }

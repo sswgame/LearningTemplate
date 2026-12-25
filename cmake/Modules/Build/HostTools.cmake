@@ -20,14 +20,6 @@ endif()
 sw_resolve_auto_option(SW_HOST_BUILD_DIR "${CMAKE_SOURCE_DIR}/build/${default_host_preset}"
 	"Host development build folder (absolute path) that cooks shipping packs (and whose ReflectionParser and vcpkg record cross builds use): auto | path")
 
-if(CMAKE_HOST_WIN32)
-	set(host_exe_suffix ".exe")
-elseif(CMAKE_HOST_UNIX)
-	set(host_exe_suffix "")
-else()
-	sw_log(Build FATAL_ERROR "HostTools: unsupported host (Windows or Unix)")
-endif()
-
 if(NOT EXISTS "${SW_HOST_BUILD_DIR}/CMakeCache.txt")
 	sw_log(Build FATAL_ERROR "HostTools: cross and shipping builds need a configured host development build at '${SW_HOST_BUILD_DIR}'.\n"
 		"  Configure it first: cmake --preset ${default_host_preset}   (or set SW_HOST_BUILD_DIR to another host build folder)")
@@ -55,11 +47,10 @@ unset(host_triplet)
 
 # 배포 빌드(교차 아님)의 ReflectionParser 는 이 빌드의 것이다.
 if(NOT CMAKE_CROSSCOMPILING)
-	unset(host_exe_suffix)
 	return()
 endif()
 
-set(host_reflection_parser "${SW_HOST_BUILD_DIR}/${SW_BUILD_TOOL_SUBDIR}/ReflectionParser${host_exe_suffix}")
+set(host_reflection_parser "${SW_HOST_BUILD_DIR}/${SW_BUILD_TOOL_SUBDIR}/ReflectionParser${CMAKE_HOST_EXECUTABLE_SUFFIX}")
 add_custom_target(SwHostReflectionParser
 	COMMAND "${CMAKE_COMMAND}" --build "${SW_HOST_BUILD_DIR}" --target ReflectionParser
 	BYPRODUCTS "${host_reflection_parser}"
@@ -71,4 +62,3 @@ set_target_properties(ReflectionParser PROPERTIES IMPORTED_LOCATION "${host_refl
 
 sw_log(Build STATUS "HostTools: ReflectionParser: ${host_reflection_parser} (rebuilt by SwHostReflectionParser)")
 unset(host_reflection_parser)
-unset(host_exe_suffix)

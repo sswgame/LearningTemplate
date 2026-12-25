@@ -109,8 +109,10 @@
 	<WaitUntil watch="VelmoraHero.Weapon" is="Held" timeoutFrames="90"/>
 
 	<!-- 골짜기 끝의 수집품 -->
-	<ActionAxis name="Move" y="1" holdTime="2.3333"/>
-	<WaitUntil watch="VelmoraHero.Collected" equals="2" timeout="3.5"/>
+	<ActionAxis name="Move" y="1" holdTime="2.1667"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="26" tolerance="0.15" timeout="3"/>
+	<ActionAxis name="Move" x="-1" holdTime="0.3333"/>
+	<WaitUntil watch="VelmoraHero.Collected" equals="2" timeout="1"/>
 	<WaitUntil watch="Session.Money" equals="45" timeoutFrames="10"/> <!-- 모두 모은 보상 30 -->
 	<Pass/>
 </Scenario>

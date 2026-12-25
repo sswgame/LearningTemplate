@@ -26,7 +26,7 @@ namespace sw
     {
         struct CraftingDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDCR" };
+            static constexpr StateFormatDesc kStateFormat{ "FDCR" };
         };
     } // namespace
 

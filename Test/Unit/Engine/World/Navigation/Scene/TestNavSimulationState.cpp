@@ -109,6 +109,7 @@ namespace
         unique_ptr<INavGeometrySource> _pFloor;
         Subscription                   _floorSubscription;
         vector<NavMeshAgentComponent*> _listAgent;
+        uint32                         _maxCrowdAgentCount{ NavAgentTypeDef{}._maxCrowdAgentCount }; ///< `prepare` 앞에서 바꾼다
 
         static SceneDocument makeDocument()
         {
@@ -142,7 +143,8 @@ namespace
             else
                 _pFloor = make_unique<WalledFloorSource>( pGround );
             _floorSubscription             = getNavigation().registerGeometrySource( _pFloor.get() );
-            const NavMeshSettings settings = makeSettings( pathSearchIterationsPerUpdate, obstacleMode, maxConcurrentTileBakeCount );
+            NavMeshSettings settings = makeSettings( pathSearchIterationsPerUpdate, obstacleMode, maxConcurrentTileBakeCount );
+            settings._listAgentType[0]._maxCrowdAgentCount = _maxCrowdAgentCount;
             getNavigation().setSettings( settings );
             return getNavigation().ensureNavMesh( settings._defaultAgentType ) != nullptr;
         }
@@ -748,14 +750,15 @@ SW_TEST_CASE( NavSimulationStateTest, RebakeQueueFinishesOnFirstUpdateAfterKey )
 }
 
 /**
- * @brief [NavSimulationStateTest] 군중 회피 속도 계획을 작업 풀이 나눠 돌아도 같은 입력의 군중 둘은 모든 에이전트의 상태가 비트까지 같다
- * @details 청크는 에이전트 32 명마다 하나라 96 명이면 셋이다. 벽 양쪽의 두 무리가 서로의 자리로 걸어 회피가 모두 돈다.
+ * @brief [NavSimulationStateTest] 군중 갱신의 단계(경로 확인 · 조향 · 회피 · 적분 · 밀어내기 · 이동)를 작업 풀이 나눠 돌아도 같은 입력의 군중은 모든 에이전트의 상태가 비트까지 같다.
+ *        칸을 미리 늘린 군중도 같다(이웃 격자의 크기가 결과에 닿지 않는다)
+ * @details 탐색 · 회피 단계의 청크는 에이전트 32 명마다 하나라 96 명이면 셋이다. 벽 양쪽의 두 무리가 서로의 자리로 걸어 회피가 모두 돈다.
  *          청크 경계가 어긋나 빠진 에이전트는 두 실행이 똑같이 빠지므로, 속도가 한 번도 나지 않은 에이전트가 있으면 따로 진다(빠진 에이전트는 회피 속도가 0 에 남는다).
  *          shortcut: 워커 수를 테스트가 정하지 못해 직렬 결과와는 견주지 않는다(청크끼리 상태를 나눠 쓰면 실행마다 갈려 걸린다). 청크 수를 설정으로 빼면 직렬과 견준다.
  */
-SW_TEST_CASE( NavSimulationStateTest, ParallelAvoidanceIsRepeatable )
+SW_TEST_CASE( NavSimulationStateTest, ParallelCrowdUpdateIsRepeatable )
 {
-    const auto simulate = []( vector<vector<uint8>>& outListState )
+    const auto simulate = []( bool bGrowFirst, vector<vector<uint8>>& outListState )
     {
         constexpr uint32 kSideAgentCount = 48;
         constexpr uint32 kColumnCount    = 6;
@@ -766,6 +769,13 @@ SW_TEST_CASE( NavSimulationStateTest, ParallelAvoidanceIsRepeatable )
         INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
         if ( pCrowd == nullptr )
             return false;
+        if ( bGrowFirst )
+        {
+            const NavCrowdAgentID lastSlot{ static_cast<int32>( pCrowd->getMaxAgentCount() ) - 1 };
+            if ( pCrowd->addAgent( float3{ 6.0f, 0.5f, 0.0f }, NavCrowdAgentParams{}, lastSlot ) != lastSlot )
+                return false;
+            pCrowd->removeAgent( lastSlot );
+        }
         vector<NavCrowdAgentID> listAgentID;
         for ( uint32 index = 0; index < kSideAgentCount * 2; ++index )
         {
@@ -807,13 +817,83 @@ SW_TEST_CASE( NavSimulationStateTest, ParallelAvoidanceIsRepeatable )
 
     vector<vector<uint8>> listFirst;
     vector<vector<uint8>> listSecond;
-    SW_REQUIRE_TRUE( simulate( listFirst ) );
-    SW_REQUIRE_TRUE( simulate( listSecond ) );
+    vector<vector<uint8>> listGrown;
+    SW_REQUIRE_TRUE( simulate( false, listFirst ) );
+    SW_REQUIRE_TRUE( simulate( false, listSecond ) );
+    SW_REQUIRE_TRUE( simulate( true, listGrown ) );
     SW_REQUIRE_EQUAL( listFirst.size(), listSecond.size() );
+    SW_REQUIRE_EQUAL( listFirst.size(), listGrown.size() );
     for ( size_t index = 0; index < listFirst.size(); ++index )
     {
         SW_EXPECT_TRUE( listFirst[index] == listSecond[index] );
+        SW_EXPECT_TRUE( listFirst[index] == listGrown[index] );
     }
+}
+
+/**
+ * @brief [NavSimulationStateTest] 결함: 군중 칸을 처음에 정한 수만큼만 잡아 1024 를 넘은 에이전트가 서 있었다 — 군중은 데이터의 상한까지 자라고, 자라도 걷던 에이전트의
+ *        번호와 상태가 그대로이며, 상한을 넘은 에이전트만 거절한다
+ */
+SW_TEST_CASE( NavSimulationStateTest, CrowdGrowsToDataLimitAndKeepsSlots )
+{
+    constexpr uint32 kMaxAgentCount    = 1100;
+    constexpr uint32 kMovingCount      = 100;
+    constexpr uint32 kColumnCount      = 34;
+    const auto       makeStartPosition = []( uint32 index )
+    {
+        return float3{ -15.0f + 0.9f * static_cast<float32>( index % kColumnCount ), 0.5f, -15.0f + 0.9f * static_cast<float32>( index / kColumnCount ) };
+    };
+
+    NavRestoreWorld world;
+    world._maxCrowdAgentCount = kMaxAgentCount;
+    SW_REQUIRE_TRUE( world.prepare( NavRestoreFloor::PillarField ) );
+    INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
+    SW_REQUIRE_NOT_NULL( pCrowd );
+    SW_EXPECT_EQUAL( pCrowd->getMaxAgentCount(), kMaxAgentCount );
+
+    for ( uint32 index = 0; index < kMovingCount; ++index )
+    {
+        const NavCrowdAgentID id = pCrowd->addAgent( makeStartPosition( index ), NavCrowdAgentParams{}, NavCrowdAgentID{} );
+        SW_REQUIRE_EQUAL( id.getValue(), static_cast<int32>( index ) );
+        SW_REQUIRE_TRUE( pCrowd->requestMoveTarget( id, float3{ 0.0f, 0.5f, 14.0f } ) );
+    }
+    for ( uint32 tick = 0; tick < 10; ++tick )
+    {
+        pCrowd->update( NavRestoreWorld::kDeltaTime );
+    }
+    vector<vector<uint8>> listBefore( kMovingCount );
+    for ( uint32 index = 0; index < kMovingCount; ++index )
+    {
+        SW_REQUIRE_TRUE( pCrowd->writeAgentState( NavCrowdAgentID{ static_cast<int32>( index ) }, listBefore[index] ) );
+    }
+
+    for ( uint32 index = kMovingCount; index < kMaxAgentCount; ++index )
+    {
+        const NavCrowdAgentID id = pCrowd->addAgent( makeStartPosition( index ), NavCrowdAgentParams{}, NavCrowdAgentID{} );
+        SW_REQUIRE_EQUAL( id.getValue(), static_cast<int32>( index ) );
+    }
+    SW_EXPECT_EQUAL( pCrowd->getActiveAgentCount(), kMaxAgentCount );
+    SW_EXPECT_TRUE( pCrowd->addAgent( float3{}, NavCrowdAgentParams{}, NavCrowdAgentID{} ) == NavCrowdAgentID{} );
+    SW_EXPECT_TRUE( pCrowd->addAgent( float3{}, NavCrowdAgentParams{}, NavCrowdAgentID{ static_cast<int32>( kMaxAgentCount ) } ) == NavCrowdAgentID{} );
+    for ( uint32 index = 0; index < kMovingCount; ++index )
+    {
+        vector<uint8> after;
+        SW_REQUIRE_TRUE( pCrowd->writeAgentState( NavCrowdAgentID{ static_cast<int32>( index ) }, after ) );
+        SW_EXPECT_TRUE( after == listBefore[index] );
+    }
+
+    // 빠진 칸은 낮은 번호부터 다시 쓰고, 번호를 준 요청은 그 칸에 든다.
+    pCrowd->removeAgent( NavCrowdAgentID{ 1050 } );
+    pCrowd->removeAgent( NavCrowdAgentID{ 7 } );
+    pCrowd->removeAgent( NavCrowdAgentID{ 300 } );
+    SW_EXPECT_EQUAL( pCrowd->addAgent( float3{}, NavCrowdAgentParams{}, NavCrowdAgentID{ 300 } ).getValue(), 300 );
+    SW_EXPECT_EQUAL( pCrowd->addAgent( float3{}, NavCrowdAgentParams{}, NavCrowdAgentID{} ).getValue(), 7 );
+    SW_EXPECT_EQUAL( pCrowd->addAgent( float3{}, NavCrowdAgentParams{}, NavCrowdAgentID{} ).getValue(), 1050 );
+
+    pCrowd->update( NavRestoreWorld::kDeltaTime );
+    NavCrowdAgentState lastState{};
+    SW_REQUIRE_TRUE( pCrowd->tryGetAgentState( NavCrowdAgentID{ static_cast<int32>( kMaxAgentCount ) - 1 }, lastState ) );
+    SW_EXPECT_TRUE( lastState._bOnNavMesh );
 }
 
 SW_TEST_FILE_END()

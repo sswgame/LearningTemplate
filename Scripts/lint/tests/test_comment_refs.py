@@ -18,7 +18,7 @@ CODE = "class Widget { void draw(); int _count; }; enum class Mode { Fast };\nco
 LIST_REPO = ["Source/Engine/Data/Widget.h", "Content/game/hub/dev/automation/testbed/a.scenario.xml", "Scripts/tool.py"]
 
 
-def missing_names(comment: str, path: str = "Source/Engine/Data/Widget.h") -> list[str]:
+def _missing_names(comment: str, path: str = "Source/Engine/Data/Widget.h") -> list[str]:
     facts = extract_facts(path, CODE + comment + "\n")
     return sorted(f"{owner}::{name}" if owner else name for _, _, _, owner, name in find_missing(fold_tokens(path, facts), LIST_REPO))
 
@@ -26,21 +26,21 @@ def missing_names(comment: str, path: str = "Source/Engine/Data/Widget.h") -> li
 class CommentRefsTest(unittest.TestCase):
     def test_gone_repository_names(self) -> None:
         comment = "// `_oldName` · `kGone` · `gv_gone` · `SW_GONE` · `Widget::paint` · `Mode::Slow` · `Engine/Gone/Widget.h`"
-        self.assertEqual(missing_names(comment), ["Engine/Gone/Widget.h", "Mode::Slow", "SW_GONE", "Widget::paint", "_oldName", "gv_gone", "kGone"])
+        self.assertEqual(_missing_names(comment), ["Engine/Gone/Widget.h", "Mode::Slow", "SW_GONE", "Widget::paint", "_oldName", "gv_gone", "kGone"])
 
     def test_existing_names_and_paths(self) -> None:
         comment = ("// `_count` · `kLimit` · `Widget::draw` · `Mode::Fast` · `Engine/Data` · `Engine/Data/Widget` · "
                    "`Source/Engine/Data/Widget.h:3` · `dev/game/automation/testbed/a.scenario.xml` · `Content/game/hub/dev/automation`")
-        self.assertEqual(missing_names(comment), [])
+        self.assertEqual(_missing_names(comment), [])
 
     def test_outside_names_and_placeholders(self) -> None:
         comment = ("// `vkCreateDevice` · `UWorld::Tick` · `std::move` · `PascalOnly` · `SW_GONE_*` · `_layer<N>Rule` · `gv_<이름>` · "
                    "`Source/<폴더>/<이름>.h` · `Widget::with<칸>`")
-        self.assertEqual(missing_names(comment), [])
+        self.assertEqual(_missing_names(comment), [])
 
     def test_keep_marker_and_code_strings(self) -> None:
-        self.assertEqual(missing_names("// 옛 `_oldName` keep-old-name"), [])
-        self.assertEqual(missing_names('const char* p = "_dataKey";\n// `_dataKey`'), [])
+        self.assertEqual(_missing_names("// 옛 `_oldName` keep-old-name"), [])
+        self.assertEqual(_missing_names('const char* p = "_dataKey";\n// `_dataKey`'), [])
 
     def test_python_doc_is_a_comment(self) -> None:
         facts = extract_facts("Scripts/tool.py", 'def f():\n    """`_oldName` 을 읽는다."""\n')

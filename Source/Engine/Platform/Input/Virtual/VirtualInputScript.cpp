@@ -10,6 +10,8 @@ namespace sw
 {
     VirtualInputScript::VirtualInputScript()
         : _listEntry{}
+        , _listDelayedPress{}
+        , _delayedPressFrameIndex{ 0 }
         , _cursor{ 0 }
     {
     }
@@ -191,9 +193,36 @@ namespace sw
         return false;
     }
 
+    const VirtualInputScriptEntry* VirtualInputScript::findSpanEnd( size_t startIndex ) const
+    {
+        const VirtualInputScriptEntry& start = _listEntry[startIndex];
+        if ( start._pressFrameIndex != VirtualInputScriptEntry::kNoPress || start._event._type == RawInputEventKind::TouchMove )
+            return nullptr;
+        for ( size_t index = startIndex + 1; index < _listEntry.size(); ++index )
+        {
+            const VirtualInputScriptEntry& later = _listEntry[index];
+            if ( later._pressFrameIndex == start._frameIndex && later._event.isSameControl( start._event ) )
+                return &later;
+        }
+        return nullptr;
+    }
+
+    const VirtualInputScriptEntry* VirtualInputScript::findEarlierHold( size_t startIndex ) const
+    {
+        const VirtualInputScriptEntry& start = _listEntry[startIndex];
+        for ( size_t index = startIndex + 1; index < _listEntry.size(); ++index )
+        {
+            const VirtualInputScriptEntry& later = _listEntry[index];
+            if ( later._pressFrameIndex < start._frameIndex && later._event.isSameControl( start._event ) )
+                return &later;
+        }
+        return nullptr;
+    }
+
     void VirtualInputScript::clear()
     {
         _listEntry.clear();
+        _listDelayedPress.clear();
         _cursor = 0;
     }
 
@@ -207,10 +236,25 @@ namespace sw
         {
             ++_cursor;
         }
+        if ( _delayedPressFrameIndex == frameIndex ) // 다른 원천에 덮여 그 프레임을 건너뛰었으면 그때의 누름도 버린다
+            outListEvent.insert( outListEvent.end(), _listDelayedPress.begin(), _listDelayedPress.end() );
+        _listDelayedPress.clear();
         while ( _cursor < _listEntry.size() && _listEntry[_cursor]._frameIndex == frameIndex )
         {
-            if ( isHeldByLaterSpan( _cursor ) == false )
-                outListEvent.push_back( _listEntry[_cursor]._event );
+            const VirtualInputScriptEntry& entry = _listEntry[_cursor];
+            const VirtualInputScriptEntry* pEnd  = findSpanEnd( _cursor );
+            const VirtualInputScriptEntry* pHeld = pEnd != nullptr ? findEarlierHold( _cursor ) : nullptr;
+            if ( pHeld != nullptr )
+                outListEvent.push_back( pHeld->_event );
+            if ( pHeld != nullptr && frameIndex + 1 < pEnd->_frameIndex )
+            {
+                _listDelayedPress.push_back( entry._event );
+                _delayedPressFrameIndex = frameIndex + 1;
+            }
+            else if ( isHeldByLaterSpan( _cursor ) == false ) // 한 프레임 안에 끝나는 탭은 떼자마자 누른다
+            {
+                outListEvent.push_back( entry._event );
+            }
             ++_cursor;
         }
     }

@@ -33,7 +33,7 @@ namespace sw
      * @brief 입력 계층 QA 녹화입니다(키 바인딩과 포커스까지 재현). 게임플레이 리플레이와 네트워크가 싣는 것은 의도(`ReplayTrack::Intent`)이고 이 트랙은 선택입니다.
      * @details 재생은 `InputSubsystem::attachVirtualInput( track )` 로 붙여서 한다. 녹화한 n 번째 프레임의 이벤트를 붙인 뒤 n 번째 `beginFrame` 에 낸다
      *          (벽시계와 프레임 속도에는 영향받지 않는다). 일시정지는 떼는 것이고, 탐색은 `seekTo` 이다.
-     *          파일에는 프레임마다 덩이 하나(틱 = 프레임 번호, 바이트 = `dt f32 · 이벤트 수 u32 · RawInputEvent` 그대로)를 쓴다. `RawInputEvent` 배치가 바뀌면 `ReplayFile` 판을 올린다.
+     *          파일에는 프레임마다 덩이 하나(틱 = 프레임 번호, 바이트 = `dt f32 · 이벤트 수 u32 · RawInputEvent` 그대로)를 쓴다. 배치가 다른 빌드의 녹화는 `ReplayFile` 의 빌드 id 가 거절한다.
      *          언리얼에는 같은 자리가 없다(Gauntlet 은 자동화 스크립트, DemoNetDriver 는 패킷). 유니티 Input System 의 `InputEventTrace` 가 같은 일을 한다.
      */
     class SW_DEV_ENGINE_API ReplayRawInputTrack final : public IVirtualInputSource

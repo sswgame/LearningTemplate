@@ -189,7 +189,7 @@ namespace sw
 
         /**
          * @brief 정규화한 사본을 반환합니다. 길이가 0 이면(NaN 도) 0 벡터입니다.
-         * @details 제자리 판을 두지 않는다. const 아닌 값에서 같은 이름의 제자리 판이 골라져 원본을 몰래 바꿨다(제자리로 쓸 때는 `v = v.normalize()` 로 대입을 드러낸다).
+         * @details 제자리 판을 두지 않는다. const 아닌 값에서 같은 이름의 제자리 판이 골라져 원본을 몰래 바꿨다(제자리로 쓸 때는 `v = v.normalized()` 로 대입을 드러낸다).
          *          언리얼 `FVector::GetSafeNormal` · 유니티 `Vector3.normalized` 처럼 값만 돌려준다.
          */
         [[nodiscard]] TVector normalized() const noexcept

@@ -23,6 +23,9 @@ Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저
   sanitize [address|thread]  새니타이저 Debug(프리셋 Linux-Debug-ASan · Linux-Debug-TSan)로 App 을 짓고 단위 테스트를 돈다. address 는 끝에 퍼저를 타깃마다 30 초. 끝 줄 SANITIZE_OK=<종류>
   fuzz [이름…] [--minutes N]  퍼저(프리셋 Linux-Fuzz, Test/Integration/Fuzz)를 짓고 타깃마다 N 분(기본 0.5) 돌린다. 이름이 없으면 Test/Integration/Fuzz/Seeds 의 모든 타깃. 끝 줄 FUZZ_OK
 """
+
+from __future__ import annotations
+
 import argparse
 import contextlib
 import dataclasses
@@ -37,9 +40,10 @@ import socket
 import subprocess
 import sys
 import time
+from typing import Any, Callable, Sequence
 
 from common.project_constants import DIR_AUTOMATION  # noqa: E402
-from common.automation_report_keys import ReportKey, ReportKind, StaleReportError, read_test_report  # noqa: E402
+from common.automation_report_keys import ReportKey, ReportKind, read_test_report  # noqa: E402
 from common.cmake_build import run_cmake  # noqa: E402
 from common.project_constants import RELEASE_SERVER_PRESET  # noqa: E402
 from common.script_command import Command, ScriptContext  # noqa: E402
@@ -53,6 +57,7 @@ from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import run_process, spawn_process  # noqa: E402
 from common.time_limits import read_script_time_limit  # noqa: E402
 from common.tool_download import DOWNLOAD_STALL_TIMEOUT_SECONDS  # noqa: E402
+from common.verify_lines import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION  # noqa: E402
 from common.wsl_path import to_wsl_path  # noqa: E402
 from common import app_arguments  # noqa: E402
 from common.stage_report import PASSED_RESULTS  # noqa: E402
@@ -82,8 +87,6 @@ LINUX_CHAIN_LABEL = 'linux-chain'
 CHAIN_TEST_PREFIX = 'Scenario.'  # 체인 이름은 ctest 이름의 이 뒤다(`app_arguments.find_chain_command` 와 같은 규칙)
 IMPORT_LABEL = 'import'          # 임포트 대조 항목(Test/Integration/CMakeLists.txt)
 UNIT_PART, SERVER_PART = 'unit', 'server'  # all 의 CPU 일 두 갈래 이름(LINUX_FAILED_TESTS · --only 에 체인 이름과 함께 쓴다)
-LINUX_FAILED_TESTS = 'LINUX_FAILED_TESTS='  # all 이 빌드 뒤 지면 찍는 줄 — 통과하지 못한 일 · 체인 이름(공백으로 잇는다). preflight 의 linux 칸이 읽는다
-LINUX_ONLY_OPTION = '--only='  # all 이 빌드 뒤 이 일 · 체인만 돈다(쉼표로 잇는다, preflight 의 이어 돌기)
 PARALLEL_CHAINS = 4  # --gpu software(lavapipe)는 코어를 나눠 쓰므로 많이 띄우면 벽시계 시한을 넘긴다
 WALL_SCALE = '4'  # 소프트웨어 렌더링이라 벽시계 시한을 늘린다(gv_scenarioWallScale)
 # Windows PATH 가 끼면 Windows 도구를 잡는다. 끝의 폴더는 setup 이 sudo 없이 푼 도구(git-lfs — 클론의 reset 이 부르는 필터)다.
@@ -111,28 +114,28 @@ class LinuxRun:
     rerun: str = 'py -3 -m Scripts linux-verify'
 
     @classmethod
-    def for_action(cls, gpu, action, arguments):
+    def for_action(cls, gpu: str, action: str, arguments: Sequence[str]) -> LinuxRun:
         words = _make_linux_words(gpu, action, *arguments)
         return cls(gpu, PREFLIGHT_STAGE_BY_ACTION.get(action, f'linux-verify {action}'), words)
 
-    def make_command(self, *words):
+    def make_command(self, *words: str) -> str:
         """Windows 저장소 루트에서 그대로 돌리는 linux-verify 명령(실패 요약의 다시 돌릴 명령)."""
         return _make_linux_words(self.gpu, *words)
 
-    def failure(self, item, kind, reason, log='', rerun=''):
+    def failure(self, item: str, kind: str, reason: str, log: str = '', rerun: str = '') -> VerifyFailure:
         return VerifyFailure(self.failure_stage, item, kind, reason, log=log, rerun=rerun or self.rerun)
 
 
-def _make_linux_words(gpu, *words):
+def _make_linux_words(gpu: str, *words: str) -> str:
     return ' '.join(['py -3 -m Scripts linux-verify', *(['--gpu', gpu] if gpu != DEFAULT_GPU else []), *words])
 
 
-def _make_wsl_command(command):
+def _make_wsl_command(command: str) -> str:
     """WSL 클론에서 돌 셸 명령을 Windows 에서 띄우는 꼴."""
     return f"wsl -d {DISTRO} -- bash -c '{command}'"
 
 
-def _record_failures(list_failure):
+def record_failures(list_failure: list[VerifyFailure]) -> None:
     """
     실패를 묶음 검증의 실패 요약(build/Verify/failures.*)에 곧바로 덧붙인다. 파일은 메인 작업 폴더의 것이다 — Windows 에서 띄웠으면 공통 git 폴더(.git)의 부모,
     WSL 에서 바로 불렀으면 이 체크아웃. 묶음 검증 밖의 단독 실행도 같은 파일에 덧붙는다(changed 단독 실행과 같다).
@@ -141,15 +144,15 @@ def _record_failures(list_failure):
     append_failures(source.parent if source.name == '.git' else REPO, list_failure)
 
 
-def _record_failure(run, item, kind, reason, log='', rerun=''):
-    _record_failures([run.failure(item, kind, reason, log, rerun)])
+def _record_failure(run: LinuxRun, item: str, kind: str, reason: str, log: str = '', rerun: str = '') -> None:
+    record_failures([run.failure(item, kind, reason, log, rerun)])
 
 
-def _read_log(path):
+def _read_log(path: str) -> str:
     return pathlib.Path(path).read_text(encoding='utf-8', errors='replace') if pathlib.Path(path).exists() else ''
 
 
-def record_unit_failures(run, title, log, rerun_case):
+def record_unit_failures(run: LinuxRun, title: str, log: str, rerun_case: str) -> None:
     """
     진 단위 실행 하나를 적는다. 보고(`--test-report`, 로그 옆의 .json)의 진 케이스마다 한 줄이고 그 케이스 하나만 도는 명령을 붙인다. 보고가 없으면
     (새니타이저 halt_on_error · 크래시로 끝까지 못 감) 로그의 첫 문제 줄로 한 줄이다.
@@ -166,7 +169,7 @@ def record_unit_failures(run, title, log, rerun_case):
     if not list_failure:
         first = next((line for line in _read_log(log).splitlines() if UNIT_PROBLEM.search(line)), f'보고 · 문제 줄 없이 졌다 - {log}')
         list_failure = [run.failure(title, 'Exit', first, log)]
-    _record_failures(list_failure)
+    record_failures(list_failure)
 
 
 def _run_in_wsl(gpu: str, action: str, arguments: list[str]) -> int:
@@ -187,14 +190,14 @@ def _run_in_wsl(gpu: str, action: str, arguments: list[str]) -> int:
     return result.return_code
 
 
-def run_in_shell(command, **kwargs):
+def run_in_shell(command: str, **kwargs: Any) -> subprocess.CompletedProcess:
     """셸 줄(파이프 · `&&` · 리디렉션)을 bash 로 돌린다. run_process 는 셸 줄 · `check=True` 예외를 받지 않아 여기는 subprocess 를 그대로 쓴다.
     이 파일의 셸 줄 입구다(`env` 를 주지 않으면 리눅스 PATH 만 바꾼 환경)."""
     kwargs.setdefault('env', dict(os.environ, PATH=PATH_LINUX))
     return subprocess.run(make_shell_line(command), shell=True, executable='/bin/bash', **kwargs)
 
 
-def make_shell_line(command):
+def make_shell_line(command: str) -> str:
     """`set -o pipefail` 을 앞에 붙인 셸 줄 — 없으면 `ctest … | tail -n 1` 의 종료 코드가 tail 것이라 진 ctest 가 통과로 읽혔다."""
     return f'set -o pipefail; {command}'
 
@@ -212,7 +215,7 @@ DZN_MESON_OPTIONS = ('-Dvulkan-drivers=microsoft-experimental -Dgallium-drivers=
                      '-Dbuild-tests=false -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled -Dlibdir=lib -Dbuildtype=release')
 
 
-def _scenario_env(run, display):
+def _scenario_env(run: LinuxRun, display: int) -> dict[str, str]:
     # 검증 층(VK_LAYER_KHRONOS_validation)은 드라이버와 상관없이 같은 sudo 없는 사본을 쓴다 — 한쪽에만 주면 다른 쪽 체인이 "검증 층 없음" 경고로 진다.
     layer_libs = f'{HOME}/lt-deps/vl/usr/lib/x86_64-linux-gnu'
     env = dict(os.environ, PATH=PATH_LINUX, DISPLAY=f':{display}', VK_ADD_LAYER_PATH=f'{HOME}/lt-deps/vl/usr/share/vulkan/explicit_layer.d')
@@ -227,7 +230,7 @@ def _scenario_env(run, display):
     return env
 
 
-def _is_x_display_listening(display):
+def _is_x_display_listening(display: int) -> bool:
     """X 소켓이 연결을 받으면 참 — X 서버가 클라이언트를 받을 준비가 됐다(xdpyinfo 가 하는 연결과 같은 첫걸음).
 
     추상 소켓을 먼저 본다. WSLg 는 `/tmp/.X11-unix` 를 읽기 전용으로 올려 파일 소켓이 생기지 않고, Xlib · xcb 도 추상 소켓부터 붙는다.
@@ -245,10 +248,10 @@ def _is_x_display_listening(display):
 class Xvfb:
     """체인 동안 화면을 띄운다. 실행 파일에 박힌 xkbcomp 경로를 /tmp/xkb 로 고친 사본을 쓴다(setup)."""
 
-    def __init__(self, display=99):
+    def __init__(self, display: int = 99) -> None:
         self.display = display
 
-    def __enter__(self):
+    def __enter__(self) -> Xvfb:
         if not pathlib.Path(f'{XVFB_ROOT}/usr/bin/Xvfb.p').exists():
             sys.exit('Xvfb 가 없다 - setup 을 먼저 돌린다')
         if not pathlib.Path(f'{FONT_DIR}/{FONT_FILE}').exists():
@@ -268,7 +271,7 @@ class Xvfb:
             sys.exit(f'Xvfb 가 뜨지 못했다 - /tmp/xvfb{self.display}.log')
         return self
 
-    def __exit__(self, *_):
+    def __exit__(self, *_: object) -> None:
         self.process.kill()
         self.process.wait()
 
@@ -277,7 +280,7 @@ class Xvfb:
 APT_DOWNLOAD = f'apt-get -o Acquire::http::Timeout={DOWNLOAD_STALL_TIMEOUT_SECONDS} -o Acquire::https::Timeout={DOWNLOAD_STALL_TIMEOUT_SECONDS} download'
 
 
-def _install_dependencies():
+def _install_dependencies() -> int:
     os.makedirs(f'{HOME}/lt-deps/xvfb', exist_ok=True)
     for package in XVFB_DEBS:
         if run_in_shell(f'cd ~/lt-deps/xvfb && {APT_DOWNLOAD} {package}', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
@@ -297,7 +300,7 @@ def _install_dependencies():
     return 0
 
 
-def _sync_clone():
+def sync_clone() -> None:
     """클론을 refs/linux-verify 로 옮긴다. 옮기지 못하면 옛 빌드를 돌리지 않고 멈춘다."""
     # WSL 안에서 바로 부르면 이 체크아웃이 곧 원본이다(워크트리는 Windows 에서 불러야 공통 git 폴더를 안다 — _run_in_wsl).
     source = os.environ.get(GIT_SOURCE_ENV) or WSL_REPO
@@ -310,7 +313,7 @@ def _sync_clone():
     print('클론:', run_git_or_raise(['log', '-1', '--format=%h'], cwd=clone).strip())
 
 
-def _require_current_build():
+def _require_current_build() -> None:
     """
     chain · stages · bisect 앞: Release 바이너리가 지금 커밋으로 지어졌는지 본다. 아니면 돌리지 않고 멈춘다 — 옛 바이너리가 돌면 고친 테스트가 다시 진다
     (preflight.sh --from 과 같은 틈). 어긋나는 경우: 커밋한 뒤 build 없이 chain, sanitize 가 클론만 새 커밋으로 옮김, 지다 만 build_clone(ninja -k 0 이 일부만 다시 지음).
@@ -323,7 +326,7 @@ def _require_current_build():
         sys.exit(f'Release 바이너리가 지금 커밋이 아니다 (지은 커밋 {built[:10]} · 클론 {clone_head[:10]} · HEAD {head[:10]}) - build 를 먼저 돌린다(기록한 골든은 그 전에 _goldens 로 옮긴다)')
 
 
-def _ensure_vcpkg_manifest(installed_dir):
+def _ensure_vcpkg_manifest(installed_dir: str) -> bool:
     """
     공유 설치본(Linux-Debug 의 vcpkg_installed)이 지금 매니페스트로 깔렸는지 본다. 매니페스트(vcpkg.json)가 바뀌었으면 Linux-Debug 를
     -DSW_VCPKG_FORCE_INSTALL=ON 으로 한 번 다시 구성해 새 포트를 깐다(클론은 혼자 쓰므로 공유 설치본 보호 장치를 넘는다 — linux-verify 스킬 "클론 환경").
@@ -343,13 +346,13 @@ def _ensure_vcpkg_manifest(installed_dir):
     return True
 
 
-def _read_debug_cache(key):
+def _read_debug_cache(key: str) -> str:
     """Linux-Debug 캐시의 값 — 다른 구성이 컴파일러 · 툴체인 · 설치본의 절대 경로를 여기서 가져온다(상대 경로면 컴파일러 확인에서 진다)."""
     cache = pathlib.Path(f'{CLONE}/build/Linux-Debug/CMakeCache.txt').read_text(encoding='utf-8', errors='replace')
     return re.search(rf'^{key}:[^=]*=(.*)$', cache, re.M).group(1)
 
 
-def _make_configure_command(preset, build_dir, definitions='', installed_dir=None):
+def make_configure_command(preset: str, build_dir: str, definitions: str = '', installed_dir: str | None = None) -> str:
     """
     프리셋을 Linux-Debug 캐시의 컴파일러 · 툴체인 절대 경로로 build_dir 에 구성하는 명령. 구성은 모두 프리셋으로 한다 — 프리셋 없이 다시 구성하면
     프리셋이 되돌리는 값(유도 옵션의 auto, cmake/Modules/Config/AutoOption.cmake)이 옛 캐시에 묶인다.
@@ -359,14 +362,14 @@ def _make_configure_command(preset, build_dir, definitions='', installed_dir=Non
             f'-DCMAKE_TOOLCHAIN_FILE="{_read_debug_cache("CMAKE_TOOLCHAIN_FILE")}" -DVCPKG_INSTALLED_DIR="{installed_dir or _read_debug_cache("VCPKG_INSTALLED_DIR")}"')
 
 
-def build_clone(run):
-    _sync_clone()
+def build_clone(run: LinuxRun) -> int:
+    sync_clone()
     rerun = run.make_command('build')
     if _ensure_vcpkg_manifest(_read_debug_cache('VCPKG_INSTALLED_DIR')) is False:
         _record_failure(run, 'Linux vcpkg', 'Build', 'vcpkg 설치 실패', f'{CLONE}/build/Linux-Debug.vcpkg.log', rerun)
         return 1
     # 유니티 빌드는 끈다 - TU 하나씩 지어 빠진 include 를 잡는다(유니티 Release 는 Windows 가 짓는다).
-    configure = _make_configure_command('Linux-Release', RELEASE, '-DSW_ENABLE_UNITY_BUILD=OFF')
+    configure = make_configure_command('Linux-Release', RELEASE, '-DSW_ENABLE_UNITY_BUILD=OFF')
     if run_in_shell(f'cd {CLONE} && {configure} > {RELEASE}.configure.log 2>&1').returncode != 0:
         print(f'구성 실패 - {RELEASE}.configure.log')
         _record_failure(run, 'Linux-Release configure', 'Build', '구성이 졌다', f'{RELEASE}.configure.log', rerun)
@@ -385,7 +388,7 @@ def build_clone(run):
     return run_in_shell(f"cd {RELEASE} && ctest -L '^{IMPORT_LABEL}$' 2>&1 | tail -n 1").returncode
 
 
-def read_linux_chains():
+def read_linux_chains() -> tuple[str, ...]:
     """Release 빌드의 ctest 에서 라벨 linux-chain 인 체인 이름(`Scenario.<체인>` 의 <체인>, ctest 차례). 읽지 못하거나 하나도 없거나 이름 꼴이 다르면 멈춘다."""
     shown = run_in_shell(f"cd {RELEASE} && ctest --show-only=json-v1 -L '^{LINUX_CHAIN_LABEL}$'", capture_output=True, text=True)
     if shown.returncode != 0:
@@ -397,14 +400,14 @@ def read_linux_chains():
     return tuple(name[len(CHAIN_TEST_PREFIX):] for name in names)
 
 
-def _find_chain_parent_report(name, chain_command):
+def _find_chain_parent_report(name: str, chain_command: Sequence[str]) -> pathlib.Path | None:
     """마지막 체인 실행의 부모 보고(`parent.json`) 경로. 못 찾으면 None. 고르는 함수는 rerun · Windows 와 같다(`find_latest_per_backend_folder`)."""
     names = [scenario_reports.read_scenario_name(path) for path in app_arguments.read_chain_stages(chain_command)]
     folder = scenario_reports.find_latest_per_backend_folder(pathlib.Path(f'{RELEASE}/Bin/{DIR_AUTOMATION}'), set(names), pathlib.Path(f'{LOGS}/Scenario.{name}.log'))
     return None if folder is None else folder / history_store.PARENT_REPORT_NAME
 
 
-def print_chain_failures(parent_path):
+def print_chain_failures(parent_path: pathlib.Path | None) -> int:
     """
     부모 보고(JSON) 하나로 진 단계와 까닭(실행기의 판정 값 한 줄)을 내고, 진 단계가 있거나 보고가 없으면 1. 판정은 Windows 와 같은 함수(`read_chain_failures`)다.
     로그 글을 정규식으로 읽으면 문구가 바뀌었을 때 진 단계를 못 세고 통과했다. 그 밖의 경고 · 오류 분류는 로그를 직접 읽는다.
@@ -419,7 +422,7 @@ def print_chain_failures(parent_path):
     return 1 if failed else 0
 
 
-def _print_failure_report(name, chain_command):
+def _print_failure_report(name: str, chain_command: Sequence[str]) -> int:
     """체인 하나의 진 단계를 낸다. 부모 로그가 있으면 끝 줄(SCENARIO_RESULT=)도 찍는다(판정에는 쓰지 않는다)."""
     parent_log = f'{LOGS}/Scenario.{name}.log'
     if pathlib.Path(parent_log).exists():
@@ -429,12 +432,12 @@ def _print_failure_report(name, chain_command):
     return print_chain_failures(_find_chain_parent_report(name, chain_command))
 
 
-def _window_arguments():
+def _window_arguments() -> list[str]:
     """Xvfb 화면 왼쪽 위에 창을 두고, 소프트웨어 렌더링만큼 벽시계 시한을 늘린다."""
     return [app_arguments.option('WinX', 0), app_arguments.option('WinY', 0), app_arguments.variable('gv_scenarioWallScale', WALL_SCALE)]
 
 
-def _run_chain(run, name, record, display):
+def _run_chain(run: LinuxRun, name: str, record: bool, display: int) -> tuple[str, int, str]:
     """체인 하나를 자기 Xvfb 에서 돌리고 (이름, 코드, 보고 글)을 돌려줍니다."""
     with Xvfb(display):
         env = _scenario_env(run, display)
@@ -462,11 +465,11 @@ def _run_chain(run, name, record, display):
             tail = f'  콘솔 끝 ({console_path}):\n' + ''.join(f'    {line[:240]}\n' for line in lines[-8:])
         state = ' 시간 초과' if result.timed_out else ''
         if result.return_code or reported:
-            _record_failures(collect_chain_failures(run, name, chain_command, f'rc={result.return_code}{state}{f" · {lines[-1]}" if lines else ""}', console_path))
+            record_failures(collect_chain_failures(run, name, chain_command, f'rc={result.return_code}{state}{f" · {lines[-1]}" if lines else ""}', console_path))
         return name, result.return_code or reported, f'{name} rc={result.return_code}{state} {int(time.time() - started)}초\n{output.getvalue()}{tail}'
 
 
-def collect_chain_failures(run, name, chain_command, exit_text, console_path):
+def collect_chain_failures(run: LinuxRun, name: str, chain_command: Sequence[str], exit_text: str, console_path: str) -> list[VerifyFailure]:
     """
     진 체인 하나의 실패 줄 — 마지막 부모 보고(`_find_chain_parent_report`)에서 진 단계마다 한 줄이다. 보고 없이 끝난 단계는
     부모 보고가 지은 `Crash` 보고로 한 줄이다. 보고 폴더를 못 찾으면 체인을 종료 코드 · 콘솔 끝 줄로 한 줄. 다시 돌릴 명령은 진 단계를 혼자 → 앞을 붙여 → 이분 탐색으로
@@ -482,7 +485,7 @@ def collect_chain_failures(run, name, chain_command, exit_text, console_path):
     return list_failure or [run.failure(f'Scenario.{name}', 'Exit', exit_text, console_path, rerun)]
 
 
-def _run_chain_action(run, arguments):
+def run_chain_action(run: LinuxRun, arguments: list[str]) -> int:
     record = '--record' in arguments
     names = [a for a in arguments if a != '--record']
     if not names:
@@ -490,7 +493,7 @@ def _run_chain_action(run, arguments):
     return 1 if run_chains(run, names, record) else 0
 
 
-def run_chains(run, names, record):
+def run_chains(run: LinuxRun, names: Sequence[str], record: bool) -> list[str]:
     """체인들을 병렬로 돌리고 진 체인 이름을 돌려준다."""
     _require_current_build()
     failed = []
@@ -502,7 +505,7 @@ def run_chains(run, names, record):
     return failed
 
 
-def run_stage_set(names, env, log_name, record=False, extra=(), report=None):
+def run_stage_set(names: Sequence[str], env: dict[str, str], log_name: str, record: bool = False, extra: Sequence[str] = (), report: pathlib.Path | None = None) -> int:
     """단계 이름 묶음을 부분 체인으로 돌린다. 건너뜀 · 실패가 있어도 끝까지 간다 - 없으면 뒤 단계가 돌지 않아 통과로 착각한다."""
     # 이름은 에디터 단계, `/` 가 든 것은 에셋 경로 그대로(게임 단계 — 예: dev/game/automation/testbed/gpu_messages.scenario.xml). 에디터는 에디터 단계만 있을 때 켠다.
     stage_paths = [n if '/' in n else find_editor_stage_id(REPO, n) for n in names]
@@ -511,13 +514,13 @@ def run_stage_set(names, env, log_name, record=False, extra=(), report=None):
     return _run_stage_command([*command, *([app_arguments.flag('scenario-update-golden')] if record else []), *extra], env, log_name)
 
 
-def _run_stage_command(command, env, log_name):
+def _run_stage_command(command: Sequence[str], env: dict[str, str], log_name: str) -> int:
     """단계 묶음 명령 하나를 Xvfb 창 인자와 함께 돌린다. 판정은 앱 로그 · 보고라 콘솔 출력은 VERIFY_LOGS 에 남기기만 한다."""
     return run_process([*command, *_window_arguments()], cwd=pathlib.Path(f'{RELEASE}/Bin'), environment=env, log=pathlib.Path(f'{VERIFY_LOGS}/lt.{log_name}.out'),
                        timeout_seconds=read_script_time_limit('_linuxStageSetSeconds')).return_code
 
 
-def _run_stage_action(run, arguments):
+def _run_stage_action(run: LinuxRun, arguments: list[str]) -> int:
     record = '--record' in arguments  # 체인 전체가 못 도는 구간(앞 단계가 멈춤)의 골든을 기록할 때
     # 전역 변수(`-gv_이름=값`)와 테스트 거르개(`-test-filter=…`, 에디터 자체 테스트 하나만)는 앱으로 그대로 넘긴다. 시나리오 사본 없이 좁힐 때 쓴다
     passthrough = ('-gv_', '-test-filter=')
@@ -536,7 +539,7 @@ def _run_stage_action(run, arguments):
     return code
 
 
-def bisect(run, arguments):
+def _bisect(run: LinuxRun, arguments: list[str]) -> int:
     """이분 탐색 · 단독 쌍 · 최소 묶음은 scenario_reports.bisect_stages(Windows 와 같은 함수). 여기는 Xvfb · 드라이버(_scenario_env) 실행기와 ctest 목록만 댄다."""
     target = arguments[0]
     pack = arguments[1] if len(arguments) > 1 else 'editor'
@@ -549,7 +552,7 @@ def bisect(run, arguments):
         target_index, target_name = scenario_reports.resolve_target({index: scenario_reports.read_scenario_name(path) for index, path in enumerate(paths)}, target)
         run_counter = [0]
 
-        def fails(prefix):
+        def fails(prefix: list[str]) -> bool:
             run_counter[0] += 1
             run_dir = scenario_reports.make_run_report_folder(pathlib.Path(RELEASE), run_counter[0])
             _run_stage_command(app_arguments.make_stage_run_command(command, prefix + [paths[target_index]], 'vk', report=run_dir / 'report.json', log_file='x_bisect.log'), env, 'x_bisect')
@@ -560,7 +563,7 @@ def bisect(run, arguments):
         return scenario_reports.bisect_stages(paths[:target_index], fails)
 
 
-def _retry_failed(run, arguments):
+def _retry_failed(run: LinuxRun, arguments: list[str]) -> int:
     """마지막 체인 실행에서 진 단계를 다시 돈다 — scenario_reports.retry_failed_stages(Windows 와 같은 함수)에 Xvfb · 드라이버 실행기를 댄다."""
     pack = arguments[0] if arguments else 'editor'
     _require_current_build()
@@ -579,7 +582,7 @@ def _retry_failed(run, arguments):
         env = _scenario_env(run, 99)
         run_counter = [0]
 
-        def run_stage(stage_paths, target_name, backend):
+        def run_stage(stage_paths: list[str], target_name: str, backend: str) -> bool:
             run_counter[0] += 1
             run_dir = scenario_reports.make_run_report_folder(pathlib.Path(RELEASE), run_counter[0])
             _run_stage_command(app_arguments.make_stage_run_command(command, stage_paths, backend, report=run_dir / 'report.json', log_file='x_retry.log'), env, 'x_retry')
@@ -590,7 +593,7 @@ def _retry_failed(run, arguments):
         return scenario_reports.retry_failed_stages(paths, failed, run_stage, code_change)
 
 
-def _read_ppm_colors(path):
+def _read_ppm_colors(path: str) -> tuple[int, int, int]:
     """P6 사진의 크기와 표본 색 수입니다."""
     data = pathlib.Path(path).read_bytes()
     tokens, offset = [], 0
@@ -604,7 +607,7 @@ def _read_ppm_colors(path):
     return int(tokens[1]), int(tokens[2]), len({pixels[i:i + 3] for i in range(0, len(pixels), 21)})
 
 
-def _goldens():
+def _goldens() -> int:
     count = 0
     flat = []
     for root, _, files in os.walk(f'{CLONE}/{GOLDEN_ROOT}'):
@@ -626,7 +629,7 @@ def _goldens():
     return 0
 
 
-def run_job(run, steps):
+def run_job(run: LinuxRun, steps: Sequence[tuple[str, str, str, str]]) -> int:
     """
     (제목, 셸 명령, 로그, 단위 케이스 재실행 앞부분 — 단위 실행이 아니면 빈 글) 묶음을 차례로 돌리고 첫 실패 코드를 돌려준다(뒤 단계는 앞 단계를 기다린다 — 서버 기동은 서버 빌드 뒤다).
     출력은 단계마다 한 덩어리로 찍는다. 끝 줄은 셸 grep 이 아니라 `common.log_lines` 가 고른다. 진 단계는 실패 요약에 적는다(단위는 케이스마다).
@@ -647,7 +650,7 @@ def run_job(run, steps):
     return 0
 
 
-def _finish_with_result_line(run, failure, action, arguments):
+def _finish_with_result_line(run: LinuxRun, failure: str, action: Callable[[LinuxRun, list[str]], tuple[int, str]], arguments: list[str]) -> int:
     """끝 줄이 있는 명령을 돌린다 — action 은 (종료 코드, 끝 줄)을 돌려주므로 끝 줄 없이 지는 길이 없다. 예외(클론 동기화 실패 · sys.exit)로 끝나면 failure 를 찍는다."""
     try:
         code, line = action(run, arguments)
@@ -659,7 +662,7 @@ def _finish_with_result_line(run, failure, action, arguments):
     return code
 
 
-def split_only_option(arguments, chains):
+def split_only_option(arguments: list[str], chains: Sequence[str]) -> tuple[list[str], tuple[str, ...]]:
     """(--only= 를 뺀 인자, 돌 이름). 없으면 모든 이름(unit · server · @p chains — `read_linux_chains`)이다. 모르는 이름은 멈춘다 — 빠뜨린 채 통과로 보지 않게."""
     every = (UNIT_PART, SERVER_PART, *chains)
     values = [a[len(LINUX_ONLY_OPTION):] for a in arguments if a.startswith(LINUX_ONLY_OPTION)]
@@ -673,13 +676,13 @@ def split_only_option(arguments, chains):
     return rest, tuple(name for name in every if name in names)
 
 
-def _format_failed_line(failed_parts, failed_chains, selected):
+def _format_failed_line(failed_parts: Sequence[str], failed_chains: Sequence[str], selected: Sequence[str]) -> str:
     """통과하지 못한 이름 줄. CPU 일이 지면 체인은 돌지 않았으니 고른 체인을 모두 넣는다(다음 --only 가 돌지 않은 체인을 빠뜨리지 않게)."""
     chains = [name for name in selected if name not in (UNIT_PART, SERVER_PART)] if failed_parts else failed_chains
     return LINUX_FAILED_TESTS + ' '.join([*failed_parts, *chains])
 
 
-def _verify_all(run, arguments):
+def _verify_all(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
     """묶음 끝 Linux 검증 한 번. Debug 클라이언트는 짓지 않는다 - Release 단위가 키트까지 덮고 단언은 Windows Debug 가 본다. 서버 구성은 렌더러를 빼 여기서만 드러나는 층 위반이 있어 남긴다."""
     code = build_clone(run)
     if code != 0:
@@ -694,7 +697,7 @@ def _verify_all(run, arguments):
     jobs = [[('Release 단위', f'rm -f {unit}.json; cd {RELEASE} && ./Bin/App --test -unattended --test-report={unit}.json > {unit}.log 2>&1; rc=$?; '
                              f'grep -E "case run|FAILED" {unit}.log | tail -n 6 | cut -c1-160; exit $rc',
               f'{unit}.log', f'cd {RELEASE} && ./Bin/App --test -unattended')],
-             [('서버 구성', f'cd {CLONE} && {_make_configure_command("Linux-Debug", server_dir, "-DSW_TARGET_TYPE=Server")} > {VERIFY_LOGS}/srv.configure.log 2>&1',
+             [('서버 구성', f'cd {CLONE} && {make_configure_command("Linux-Debug", server_dir, "-DSW_TARGET_TYPE=Server")} > {VERIFY_LOGS}/srv.configure.log 2>&1',
                f'{VERIFY_LOGS}/srv.configure.log', ''),
               ('서버 빌드', f'cmake --build {server_dir} -j8 > {VERIFY_LOGS}/srv.build.log 2>&1; rc=$?; grep -E "error:|FAILED:|undefined reference" {VERIFY_LOGS}/srv.build.log | head -n 20 | cut -c1-220; exit $rc',
                f'{VERIFY_LOGS}/srv.build.log', ''),
@@ -720,7 +723,7 @@ def _verify_all(run, arguments):
     return 0, f'LINUX_OK={head}'
 
 
-def _verify_server(run, arguments):
+def _verify_server(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
     """
     `server` — 전용 서버 장비(ARM64 포함, GPU · 화면 없음)에서 이 체크아웃 그대로 setup → 서버 구성 → 빌드 → 단위 → 기동. 클론 · WSL · Xvfb 를 쓰지 않고 첫 실패에서 멈춘다.
     메모리가 적은 장비는 환경 변수 CMAKE_BUILD_PARALLEL_LEVEL 로 동시 컴파일 수를 줄인다.
@@ -745,15 +748,15 @@ def _verify_server(run, arguments):
     return 0, f'SERVER_OK={read_head_commit(REPO)}'
 
 
-def sanitize(run, arguments):
+def sanitize(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
     """새니타이저 Debug 로 단위 테스트를 돈다(감사 P-8). ASan 은 묶음마다 한 번, TSan 은 주기로 — 수명 · 경쟁 결함의 자동 그물이다."""
     kind = arguments[0] if arguments else 'address'
     if kind not in ('address', 'thread'):
         return 2, f'sanitize 는 address 또는 thread 다: {kind}'
-    _sync_clone()
+    sync_clone()
     preset = 'Linux-Debug-ASan' if kind == 'address' else 'Linux-Debug-TSan'
     build_dir = f'{CLONE}/build/{preset}'
-    if _configure_and_build(run, preset, ['App'], tsan=kind == 'thread') != 0:
+    if configure_and_build(run, preset, ['App'], tsan=kind == 'thread') != 0:
         return 1, f'SANITIZE_FAILED={kind}'
     # 누수는 처음에는 끈다 — 기준선을 만든 뒤 켠다(감사 P-8 "detect_leaks=0 으로 시작"). 첫 오류에서 멈춰 보고를 읽게 한다.
     options = ('ASAN_OPTIONS=detect_leaks=0:halt_on_error=1:abort_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1' if kind == 'address'
@@ -765,19 +768,19 @@ def sanitize(run, arguments):
         record_unit_failures(run, f'sanitize {kind}', f'{log}.log', f'cd {build_dir} && {options} ./Bin/App --test -unattended')
         return rc, f'SANITIZE_FAILED={kind} - {log}.log'
     # 퍼저는 ASan 묶음 끝에 타깃마다 30 초 — 클론은 위에서 이미 옮겼다.
-    if kind == 'address' and _finish_with_result_line(run, 'FUZZ_FAILED', lambda fuzz_run, names: _run_fuzz(fuzz_run, names, FUZZ_SMOKE_SECONDS, sync=False), []) != 0:
+    if kind == 'address' and _finish_with_result_line(run, 'FUZZ_FAILED', lambda fuzz_run, names: run_fuzz(fuzz_run, names, FUZZ_SMOKE_SECONDS, sync=False), []) != 0:
         return 1, 'SANITIZE_FAILED=fuzz'
     return 0, f'SANITIZE_OK={kind}'
 
 
-def _configure_and_build(run, preset, targets, tsan=False):
+def configure_and_build(run: LinuxRun, preset: str, targets: Sequence[str], tsan: bool = False) -> int:
     """Debug 계열 프리셋을 Linux-Debug 캐시의 컴파일러 · 툴체인 절대 경로로 구성하고 targets 를 짓는다(sanitize · fuzz 가 함께 쓴다). 실패면 1."""
     build_dir = f'{CLONE}/build/{preset}'
     # TSan 은 계측한 포트 트리플릿을 따로 깐다.
     if tsan:
-        configure = _make_configure_command(preset, build_dir, '-DVCPKG_TARGET_TRIPLET=x64-linux-tsan', f'{build_dir}/vcpkg_installed')
+        configure = make_configure_command(preset, build_dir, '-DVCPKG_TARGET_TRIPLET=x64-linux-tsan', f'{build_dir}/vcpkg_installed')
     else:
-        configure = _make_configure_command(preset, build_dir)
+        configure = make_configure_command(preset, build_dir)
     if run_in_shell(f'cd {CLONE} && {configure} > {build_dir}.configure.log 2>&1').returncode != 0:
         print(f'구성 실패 - {build_dir}.configure.log')
         _record_failure(run, f'{preset} configure', 'Build', '구성이 졌다', f'{build_dir}.configure.log')
@@ -795,7 +798,7 @@ FUZZ_FAILURE = re.compile(r'ERROR: (AddressSanitizer|LeakSanitizer|libFuzzer)|ru
 FUZZ_MODULES = re.compile(r'Loaded (\d+) modules')
 
 
-def evaluate_fuzz_log(text):
+def evaluate_fuzz_log(text: str) -> str | None:
     """퍼저 로그 하나의 판정입니다. 크래시 · 새니타이저 보고면 그 줄, 커버리지가 실행 파일에만 닿으면(Loaded 모듈 < 2 — 심볼 숨김 결함) 그 까닭, 아니면 None."""
     failure = FUZZ_FAILURE.search(text)
     if failure:
@@ -806,13 +809,13 @@ def evaluate_fuzz_log(text):
     return None
 
 
-def _run_fuzz(run, names, seconds, sync=True):
+def run_fuzz(run: LinuxRun, names: list[str], seconds: int, sync: bool = True) -> tuple[int, str]:
     """Linux-Fuzz 를 짓고 타깃마다 seconds 초 돌린다. 자라는 말뭉치는 빌드 폴더의 Bin/Fuzz/<이름>(커밋하지 않는다), 씨앗은 Test/Integration/Fuzz/Seeds/<이름>."""
     if sync:
-        _sync_clone()
+        sync_clone()
     seeds_root = pathlib.Path(f'{CLONE}/Test/Integration/Fuzz/Seeds')
     names = names or sorted(path.name for path in seeds_root.iterdir() if path.is_dir())
-    if _configure_and_build(run, 'Linux-Fuzz', [f'Fuzz_{name}' for name in names]) != 0:
+    if configure_and_build(run, 'Linux-Fuzz', [f'Fuzz_{name}' for name in names]) != 0:
         return 1, 'FUZZ_FAILED'
     build_dir = f'{CLONE}/build/Linux-Fuzz'
     failed = []
@@ -834,23 +837,23 @@ def _run_fuzz(run, names, seconds, sync=True):
     return 0, 'FUZZ_OK'
 
 
-def fuzz(run, arguments):
+def fuzz(run: LinuxRun, arguments: list[str]) -> tuple[int, str]:
     """fuzz [이름…] [--minutes N] — 밤새 도는 러너가 없을 때 손으로 오래 돌리는 입구다(러너는 사용자 결정)."""
     minutes = 0.5
     if '--minutes' in arguments:
         index = arguments.index('--minutes')
         minutes = float(arguments[index + 1])
         arguments = arguments[:index] + arguments[index + 2:]
-    return _run_fuzz(run, arguments, max(1, int(minutes * 60)))
+    return run_fuzz(run, arguments, max(1, int(minutes * 60)))
 
 
-def is_run_command(command):
+def is_run_command(command: str) -> bool:
     """명령줄(`/proc/<pid>/cmdline` 의 \\0 을 빈칸으로 바꾼 것)이 이 도구가 띄운 실행인가. 조율자는 `python3 <저장소>/Scripts linux-verify …` 라 파일 이름(linux_verify.py)이 없다."""
     return ('linux_verify.py' in command or ' linux-verify ' in f' {command} ' or 'Xvfb.p' in command or f'{RELEASE}/Bin/' in command
             or re.match(r'\./(App|Server) ', command) is not None)
 
 
-def _list_own_parents():
+def _list_own_parents() -> set[int]:
     """이 프로세스와 그 조상의 pid — stop 을 띄운 셸 · 조율자 줄을 품은 부모를 끝내지 않게 뺀다."""
     own = set()
     pid = os.getpid()
@@ -863,7 +866,7 @@ def _list_own_parents():
     return own
 
 
-def _find_run_processes():
+def _find_run_processes() -> list[int]:
     """이 도구가 띄운 프로세스의 pid 입니다. 명령줄을 직접 읽는다 - `pkill -f` 는 그 문구를 품은 자기 셸까지 끝낸다."""
     own = _list_own_parents()
     found = []
@@ -879,7 +882,7 @@ def _find_run_processes():
     return found
 
 
-def _stop_runs():
+def _stop_runs() -> int:
     """돌고 있는 실행을 끝낸다. SIGTERM 을 받은 실행은 Xvfb 를 닫지 못하므로 함께 끝낸다."""
     for sig in (signal.SIGTERM, signal.SIGKILL):
         for pid in _find_run_processes():
@@ -895,7 +898,7 @@ def _stop_runs():
     return 1 if left else 0
 
 
-def _setup_dzn():
+def _setup_dzn() -> int:
     """dzn(Mesa microsoft-experimental Vulkan)을 sudo 없이 짓는다: 빌드 의존 deb 를 풀고 Mesa 소스를 받아 meson 으로 ~/lt-deps/dzn/install 에 설치한다."""
     os.makedirs(f'{DZN}/deb', exist_ok=True)
     for package in DZN_DEBS:
@@ -916,7 +919,7 @@ def _setup_dzn():
     return 0
 
 
-def _report_chain(name):
+def _report_chain(name: str) -> int:
     return _print_failure_report(name, app_arguments.find_chain_command(pathlib.Path(RELEASE), name))
 
 
@@ -925,9 +928,9 @@ ACTIONS = {
     'setup': lambda run, arguments: _install_dependencies(),
     'setup-dzn': lambda run, arguments: _setup_dzn(),
     'build': lambda run, arguments: build_clone(run),
-    'chain': _run_chain_action,
+    'chain': run_chain_action,
     'stages': _run_stage_action,
-    'bisect': bisect,
+    'bisect': _bisect,
     'report': lambda run, arguments: _report_chain(arguments[0] if arguments else 'editor'),
     'rerun': _retry_failed,
     'goldens': lambda run, arguments: _goldens(),

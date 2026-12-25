@@ -39,6 +39,7 @@
 	<DevCommand line="minigame.enter beasthunt"/>
 	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutWall="60"/>
 	<Expect watch="BeastHunt.Hunts" atLeast="1"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
 	<!-- 시간제 식사는 사냥에서 다 쓰지 않은 시간이 남아 다시 요리하지 않아도 된다 -->
 	<Action name="BeastHunt.Meal"/>
 	<WaitUntil watch="BeastHunt.Meal" equals="1" timeoutFrames="30"/>

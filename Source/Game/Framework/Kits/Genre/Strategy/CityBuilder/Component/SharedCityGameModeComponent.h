@@ -37,7 +37,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "FTCT" };
+        static constexpr StateFormatDesc kStateFormat{ "FTCT" };
 
         explicit SharedCityGameModeComponent( GameObject& owner );
         ~SharedCityGameModeComponent() override;

@@ -243,7 +243,7 @@ namespace sw
         }
         if ( session.readPlaintext( connection._plainScratch ) == false )
         {
-            connection._plainScratch.secureClear();
+            connection._plainScratch.secureZero();
             SW_LOG_WARNING_ID( "Stream.TLSFailed", "TLS record rejected on stream %#: %#", connection._remote.toString().c_str(), session.getFailureText() );
             closeForError( connection, StreamCloseReason::SecurityFailure ); // 변조된 레코드(bad record mac).
             return false;
@@ -253,7 +253,7 @@ namespace sw
             _pTransport->close( connection._handle, StreamCloseMode::Graceful ); // 상대의 close_notify.
         const bool bDecoded = connection._plainScratch.empty() ||
                               decodeFramesLocked( connection, connection._plainScratch.data(), static_cast<int32>( connection._plainScratch.size() ) );
-        connection._plainScratch.secureClear(); // 디코더가 프레임을 옮겼다 — 받을 때마다 비어 있다
+        connection._plainScratch.secureZero(); // 디코더가 프레임을 옮겼다 — 받을 때마다 비어 있다
         return bDecoded;
     }
 
@@ -282,10 +282,10 @@ namespace sw
                         closeForError( connection, StreamCloseReason::ProtocolError );
                         return false;
                     }
-                    connection._frameScratch.secureClear();
+                    connection._frameScratch.secureZero();
                     if ( StreamFrameView::appendFrame( connection._frameScratch, StreamFrameKind::Pong, 0, frame._pBody, frame._bodySize, _settings->_maxFrameBodySize ) )
                         (void)writeOutgoingLocked( connection, connection._frameScratch ); // Pong 전송이 실패하면 writeOutgoingLocked 가 연결을 닫고 알린다.
-                    connection._frameScratch.secureClear();
+                    connection._frameScratch.secureZero();
                     break;
                 }
                 case StreamFrameKind::Pong:
@@ -316,7 +316,7 @@ namespace sw
                     }
                     connection._pendingBytes.fetch_add( frameBodySize + StreamMessageEndpointInternal::kFrameOverheadBytes, std::memory_order_relaxed );
                     pushEvent( Event{ {}, connection._handle, 0, 0, StreamCloseReason::None, frame._kind, EndpointEventKind::Frame }, pFrameBody, frameBodySize );
-                    connection._decompressScratch.secureClear(); // 사건이 몸을 옮겼다(빈 버퍼면 할 일이 없다)
+                    connection._decompressScratch.secureZero(); // 사건이 몸을 옮겼다(빈 버퍼면 할 일이 없다)
                     break;
                 }
                 case StreamFrameKind::Count:
@@ -384,7 +384,7 @@ namespace sw
         ScopedLock<mutex>       lock{ connection->_mutex };
         if ( connection->_bDetached == SW_TRUE )
             return StreamSendResult::Closed; // `shutdown` 이 뗐다 — 설정 · 전송을 이미 놓았을 수 있다
-        connection->_frameScratch.secureClear();
+        connection->_frameScratch.secureZero();
         // 압축한 뒤 (TLS 면) 암호화하는 순서다. 줄어들지 않으면 원문을 보낸다. 상한은 원문 크기로 판단한다(받는 쪽도 푼 크기로 판단한다).
         const uint8* pFrameBody    = pBody;
         int32        frameBodySize = bodySize;
@@ -399,12 +399,12 @@ namespace sw
              StreamFrameView::appendFrame( connection->_frameScratch, kind, flags, pFrameBody, frameBodySize, _settings->_maxFrameBodySize ) == false )
         {
             SW_LOG_ERROR_ID( "Stream.FrameTooLarge", "Stream frame of %# bytes exceeds the limit of %# bytes - not sent", bodySize, _settings->_maxFrameBodySize );
-            connection->_compressScratch.secureClear();
+            connection->_compressScratch.secureZero();
             return StreamSendResult::TooLarge; // 보내지 않았고 연결은 그대로다 — 줄이 찬 것(QueueFull)과 가른다
         }
         const StreamSendResult result = writeOutgoingLocked( *connection, connection->_frameScratch );
-        connection->_frameScratch.secureClear(); // 세션 · 전송이 바이트를 옮겼다
-        connection->_compressScratch.secureClear();
+        connection->_frameScratch.secureZero(); // 세션 · 전송이 바이트를 옮겼다
+        connection->_compressScratch.secureZero();
         return result;
     }
 
@@ -467,7 +467,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _inboxMutex };
             _listPolling.clear();
-            _pollingBytes.secureClear();
+            _pollingBytes.secureZero();
             _listPolling.swap( _listInbox );
             _pollingBytes.swap( _inboxBytes );
         }
@@ -577,7 +577,7 @@ namespace sw
     bool NetCompressionDesc::compressEnvelope( const NetCompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
                                                CompressionCodecRegistrySubsystem* pRegistry )
     {
-        outBytes.secureClear();
+        outBytes.secureZero();
         const bool bCompressionSkipped = settings._codec == CompressionCodecKind::None || size < settings._minInputBytes || size <= 0;
         if ( bCompressionSkipped )
             return false;
@@ -593,7 +593,7 @@ namespace sw
         if ( pCodec->compress( pData, static_cast<size_t>( size ), pOut + headerSize, outBytes.size() - headerSize, compressedSize, settings._level ) == false ||
              static_cast<int64>( compressedSize + headerSize ) >= static_cast<int64>( size ) )
         {
-            outBytes.secureClear();
+            outBytes.secureZero();
             return false; // 줄지 않았다 — 원문을 보낸다
         }
         outBytes.truncate( headerSize + compressedSize );
@@ -602,7 +602,7 @@ namespace sw
 
     bool NetCompressionDesc::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes, CompressionCodecRegistrySubsystem* pRegistry )
     {
-        outBytes.secureClear();
+        outBytes.secureZero();
         const bool bHasEnvelope = pData != nullptr && size >= 2;
         if ( bHasEnvelope == false || maxRatio < 1 )
             return false;
@@ -628,7 +628,7 @@ namespace sw
         const int32  headerSize = 1 + sizeBytes;
         if ( pCodec->decompress( pData + headerSize, static_cast<size_t>( size - headerSize ), pOut, outBytes.size(), written ) == false || written != rawSize )
         {
-            outBytes.secureClear();
+            outBytes.secureZero();
             return false;
         }
         return true;

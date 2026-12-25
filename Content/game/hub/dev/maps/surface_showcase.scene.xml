@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -23,8 +23,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -43,8 +43,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -62,8 +62,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="BaseSphere">
+		</node>
+		<node id="4" name="BaseSphere">
 			<GameObject _schemaVersion="0" _name="BaseSphere" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -81,8 +81,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="WetSphere">
+		</node>
+		<node id="5" name="WetSphere">
 			<GameObject _schemaVersion="0" _name="WetSphere" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -100,8 +100,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="DirtSphere">
+		</node>
+		<node id="6" name="DirtSphere">
 			<GameObject _schemaVersion="0" _name="DirtSphere" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -119,8 +119,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="BloodSphere">
+		</node>
+		<node id="7" name="BloodSphere">
 			<GameObject _schemaVersion="0" _name="BloodSphere" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -138,8 +138,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="TearSphere">
+		</node>
+		<node id="8" name="TearSphere">
 			<GameObject _schemaVersion="0" _name="TearSphere" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -157,8 +157,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="PlainSkinSphere">
+		</node>
+		<node id="9" name="PlainSkinSphere">
 			<GameObject _schemaVersion="0" _name="PlainSkinSphere" _bActive="false">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -176,8 +176,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="FlushSkinSphere">
+		</node>
+		<node id="10" name="FlushSkinSphere">
 			<GameObject _schemaVersion="0" _name="FlushSkinSphere" _bActive="false">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -195,6 +195,6 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

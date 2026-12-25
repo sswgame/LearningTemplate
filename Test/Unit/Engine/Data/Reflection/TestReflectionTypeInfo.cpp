@@ -1287,8 +1287,8 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyMatchesMergedList )
 /**
  * @brief [ReflectionTypeInfoTest] 병합 목록이 선형 임계(4)를 넘는 타입은 맵으로 답한다 — 이름 · 별칭 · 파생 우선 · 실패
  * @details 위 테스트의 픽스처는 병합 목록이 작아 선형 경로만 지난다. 여기서는 손으로 만든 사슬(기반 3 · 파생 3, 파생이
- *          기반 이름 하나를 다시 적는다)로 맵 경로를 지나게 한다. 파생이 다시 적은 이름은 파생의 항목(오프셋이 다르다)이
- *          나와야 한다 — 병합 규칙과 같다.
+ *          기반 이름 하나를 다시 적는다)로 맵 경로를 지나게 한다. 파생이 다시 적은 이름은 등록이 오류를 남기고, 찾기는
+ *          파생의 항목(오프셋이 다르다)으로 답한다 — 병합 규칙과 같다.
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyUsesMergedMapWhenLarge )
 {
@@ -1314,6 +1314,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyUsesMergedMapWhenLa
     typeLeaf._listProperty.emplace_back( sw::hashed_string( "_epsilon" ), sw::hashed_string( "int32" ), size_t{ 20 } );
 
     registry.registerClass( typeRoot );
+    SW_EXPECT_LOG( "Reflection.PropertyHidesBase" );
     registry.registerClass( typeLeaf );
     sw::TypeRegistryTestAccess::populateLookupCaches( registry );
 

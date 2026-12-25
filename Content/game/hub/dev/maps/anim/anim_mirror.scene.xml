@@ -3,8 +3,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.0,-3.4"
@@ -21,8 +21,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
@@ -38,8 +38,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="KnightAim">
+		</node>
+		<node id="3" name="KnightAim">
 			<GameObject _schemaVersion="0" _name="KnightAim" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
@@ -72,8 +72,8 @@
 					                           _bPlayOnBegin="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="KnightMirrored">
+		</node>
+		<node id="4" name="KnightMirrored">
 			<GameObject _schemaVersion="0" _name="KnightMirrored" _bActive="true">
 				<_listComponent>
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
@@ -106,6 +106,6 @@
 					                           _bPlayOnBegin="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

@@ -69,15 +69,15 @@ SW_TEST_CASE( ServerKitDependenciesTest, ProviderKitNamesComeFromTheTypeList )
 SW_TEST_CASE( ServerKitDependenciesTest, MissingRequiredInterfaceFailsStartup )
 {
     TestKitLocator locator;
-    SW_EXPECT_TRUE( TestServerKits::verify( &locator ).has_value() ); // 온라인 조립이 서기 전(설정 없음 · 리로드 중)
+    SW_EXPECT_TRUE( TestServerKits::validateRequiredKits( &locator ).has_value() ); // 온라인 조립이 서기 전(설정 없음 · 리로드 중)
     SW_EXPECT_FALSE( TestServerKits::resolve( &locator ).has_value() );
-    SW_EXPECT_TRUE( TestServerKits::verify( nullptr ).has_value() ); // 클라이언트 — 창구가 없다
+    SW_EXPECT_TRUE( TestServerKits::validateRequiredKits( nullptr ).has_value() ); // 클라이언트 — 창구가 없다
 
     SubsystemCollection kits;
     TestBackfill        backfill;
     SW_REQUIRE_TRUE( kits.registerBorrowed<ITestBackfill>( &backfill ) );
     locator._pScope               = &kits;
-    const expected<void> verified = TestServerKits::verify( &locator );
+    const expected<void> verified = TestServerKits::validateRequiredKits( &locator );
     SW_REQUIRE_FALSE( verified.has_value() );
     SW_EXPECT_TRUE( verified.error().kind() == ErrorKind::NotFound );
     SW_EXPECT_EQUAL( verified.error().detail(), string_view( "test.base" ) );
@@ -92,7 +92,7 @@ SW_TEST_CASE( ServerKitDependenciesTest, MissingOptionalInterfaceIsNull )
     SW_REQUIRE_TRUE( kits.registerBorrowed<ITestStore>( &store ) );
     TestKitLocator locator;
     locator._pScope = &kits;
-    SW_EXPECT_TRUE( TestServerKits::verify( &locator ).has_value() );
+    SW_EXPECT_TRUE( TestServerKits::validateRequiredKits( &locator ).has_value() );
     const optional<TestServerKits> withoutBackfill = TestServerKits::resolve( &locator );
     SW_REQUIRE_TRUE( withoutBackfill.has_value() );
     SW_EXPECT_TRUE( &withoutBackfill->get<ITestStore>() == &store );

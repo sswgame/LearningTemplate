@@ -52,14 +52,14 @@ namespace sw
                     outValue.setText( pPhysics == nullptr ? "the scene has no 3D physics" : "the decal has no up axis" );
                     return false;
                 }
-                const float3     upUnit = float3{ up }.normalize();
+                const float3     upUnit = float3{ up }.normalized();
                 PhysicsCastHit3D hit;
                 if ( pPhysics->raycast( origin + upUnit * kProbeLength, upUnit * -1.0f, kProbeLength * 2.0f, PhysicsQueryFilter{}, hit ) == false )
                 {
                     outValue.setText( "no surface under the last decal" );
                     return false;
                 }
-                outValue.setNumber( MathUtil::toDegree( MathUtil::acos( upUnit.dot( float3{ hit._normal }.normalize() ) ) ) );
+                outValue.setNumber( MathUtil::toDegree( MathUtil::acos( upUnit.dot( float3{ hit._normal }.normalized() ) ) ) );
                 return true;
             }
 

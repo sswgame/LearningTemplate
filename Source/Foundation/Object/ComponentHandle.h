@@ -107,7 +107,7 @@ namespace sw
         /** @brief 소유 GameObject 의 ID 를 반환합니다. */
         [[nodiscard]] constexpr uint64 objectID() const noexcept { return _handle.objectID(); }
         /** @brief 컴포넌트 인스턴스의 ID 를 반환합니다. */
-        [[nodiscard]] constexpr uint64 getObjectID() const noexcept { return _handle.getComponentID(); }
+        [[nodiscard]] constexpr uint64 getComponentID() const noexcept { return _handle.getComponentID(); }
         /** @brief objectID 와 componentID 가 모두 있으면 true 입니다. 대상이 살아 있는지는 매니저로 조회해 봐야 압니다. */
         [[nodiscard]] constexpr bool     isValid() const noexcept { return _handle.isValid(); }
         [[nodiscard]] constexpr explicit operator bool() const noexcept { return isValid(); }

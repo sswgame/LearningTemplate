@@ -48,7 +48,7 @@ namespace sw
             return true;
         }
         const float3 incoming = pBody != nullptr ? pBody->getLinearVelocity() : pCharacter->getVelocity();
-        const float3 velocity = computeVelocity( _kind, incoming, float3{ _normal }.normalize(), _speed );
+        const float3 velocity = computeVelocity( _kind, incoming, float3{ _normal }.normalized(), _speed );
         if ( pBody != nullptr )
             pBody->setLinearVelocity( velocity );
         else
@@ -77,7 +77,7 @@ namespace sw
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        const float3 normal = float3{ _normal }.normalize();
+        const float3 normal = float3{ _normal }.normalized();
         for ( const GameObjectHandle& rider : _listRider )
         {
             GameObject* const                   pRider     = pManager->resolveGameObject( rider );

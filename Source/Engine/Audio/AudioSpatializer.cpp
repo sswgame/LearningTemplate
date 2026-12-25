@@ -69,7 +69,7 @@ namespace sw
     {
         const float3 offset = emitterPosition - listener._position;
         // 왼손 좌표(+X 오른쪽, +Y 위, +Z 앞)에서 오른쪽 = 위 × 앞이다.
-        const float3 right = listener._up.cross( listener._forward ).normalize();
+        const float3 right = listener._up.cross( listener._forward ).normalized();
         if ( listener._mode == AudioSpatialMode::Screen2D )
         {
             // 화면 가로 거리 / 화면 반폭이다. 화면 세로(고도)는 팬에 쓰지 않고, 앞 두 채널에만 낸다.

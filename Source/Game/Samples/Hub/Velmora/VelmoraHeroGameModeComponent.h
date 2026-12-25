@@ -76,7 +76,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "VLHR" };
+        static constexpr StateFormatDesc kStateFormat{ "VLHR" };
 
         explicit VelmoraHeroGameModeComponent( GameObject& owner );
         ~VelmoraHeroGameModeComponent() override;

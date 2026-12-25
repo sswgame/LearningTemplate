@@ -9,7 +9,6 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-import os
 import sys
 import tempfile
 import threading
@@ -35,18 +34,18 @@ from verify.preflight.preflight_run import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, Job, PreflightParams, PreflightRun, StageContext, Stage, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
 )
 from verify.preflight.preflight_stages import (  # noqa: E402
-    COOKED_PACKS, AppStartup, AssetReferenceLint, ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
+    COOKED_PACKS, AppStartup, AssetReferenceLint, ChangedStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
     DebugBuildJob, ShippingBuildJob, TidyStage, TreeStage, list_stages,
 )
 from verify.preflight.gpu_scope import GpuPlan  # noqa: E402
 from common.project_constants import FILE_ASSET_REFERENCE_FIELD_TABLE  # noqa: E402
 from verify.preflight.verify_record import VERIFY_FOLDER, read_failures, reset_failures  # noqa: E402
 
-def wait_process_exit(pid: int, timeout_seconds: float) -> bool:
+def _wait_process_exit(pid: int, timeout_seconds: float) -> bool:
     return wait_until(lambda: is_process_alive(pid) is False, timeout_seconds)
 
 
-def make_limit(seconds: float) -> TimeLimit:
+def _make_limit(seconds: float) -> TimeLimit:
     return TimeLimit("_testSeconds", seconds, time.monotonic() + seconds)
 
 
@@ -73,7 +72,7 @@ class FakeShell(StageContext):
         self.on_spawn: Callable[[], None] = lambda: None        # 자식이 뜬 직후
         self.after_output: Callable[[], None] = lambda: None    # 줄을 다 쓴 뒤 끝나기 전
         self.stage_records: dict[str, str] = {}                 # read_stage_record 가 돌려줄 통과 기록
-        self.use_time_limit(make_limit(3600))                   # 단계 · 갈래를 실행기 없이 바로 부르는 테스트의 시한
+        self.use_time_limit(_make_limit(3600))                   # 단계 · 갈래를 실행기 없이 바로 부르는 테스트의 시한
 
     def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None,
               cancellation: CancellationToken | None = None) -> int:
@@ -179,7 +178,7 @@ class StageTest(PreflightTest):
         shell.on_spawn = barrier.wait
 
         def build(preset: str) -> None:
-            shell.use_time_limit(make_limit(60))
+            shell.use_time_limit(_make_limit(60))
             shell.build(preset)
 
         with mock.patch("verify.preflight.preflight_run.os.cpu_count", return_value=16), ThreadPoolExecutor(3) as pool:
@@ -306,7 +305,7 @@ class StageTest(PreflightTest):
                  f"written = pathlib.Path({str(marker.with_suffix('.tmp'))!r})\nwritten.write_text('x')\nos.replace(written, {str(marker)!r})")
         shell.launch_detached([sys.executable, "-c", child])
         self.assertFalse(marker.exists(), "띄우고 곧바로 돌아온다")
-        go.write_text("go")
+        go.write_text("go", encoding="utf-8")
         self.assertTrue(wait_until(marker.exists, 30), "떼어 낸 자식이 끝까지 돌았다")
         dry = self.shell(dry_run=True)
         StageContext.launch_detached(dry, ["a", "b"])
@@ -531,7 +530,7 @@ class StageTest(PreflightTest):
 
     def test_real_child_streams_lines_and_lines_carry_time_and_stage(self) -> None:
         shell = StageContext(self.root, SHA, PreflightParams("build", 1), "")
-        shell.use_time_limit(make_limit(3600))
+        shell.use_time_limit(_make_limit(3600))
         seen: list[str] = []
         code = shell.run([sys.executable, "-c", "print('a'); print('한글 —')"], "out.log", utf8=True, on_line=seen.append)
         self.assertEqual((code, seen), (0, ["a", "한글 —"]))
@@ -558,7 +557,7 @@ class StageTest(PreflightTest):
         self.assertTrue(result.cancelled)
         self.assertLess(time.monotonic() - started, 30)
         self.assertEqual(len(list_pid), 1)
-        self.assertTrue(wait_process_exit(list_pid[0], 30), "손자가 살아남았다")
+        self.assertTrue(_wait_process_exit(list_pid[0], 30), "손자가 살아남았다")
         late = run_process([sys.executable, "-c", "import time; time.sleep(60)"], log=self.root / "late.log", cancellation=cancellation)
         self.assertTrue(late.cancelled, "끊은 뒤 띄운 자식은 뜨자마자 끊는다")
 
@@ -573,7 +572,7 @@ class StageTest(PreflightTest):
             self.assertLess(time.monotonic() - started, 60, "시한이 지켜지지 않았다(손자가 쥔 파이프를 끝까지 읽었다)")
             text = result.stdout if log is None else log.read_text(encoding="utf-8")
             pid = int(text.split()[0])
-            self.assertTrue(wait_process_exit(pid, 30), "손자가 살아남았다")
+            self.assertTrue(_wait_process_exit(pid, 30), "손자가 살아남았다")
 
     def test_results_keep_failed_lines_only(self) -> None:
         (self.root / "a.log").write_text("[2026-11-18 10:00:00] [Info] [Scenario] per-backend failure: game.vfxsort: GoldenMismatch dx11,dx12,vk,gl - differs\n"
@@ -891,7 +890,7 @@ class TimeLimitTest(PreflightTest):
         child = f"import subprocess, sys, time; print(subprocess.Popen([sys.executable, '-c', {grandchild!r}]).pid, flush=True); time.sleep(600)"
         shell = StageContext(self.root, SHA, PreflightParams("build", 1), "")
         shell.enter_stage("cpu", "단계 1/1 cpu")
-        shell.use_time_limit(make_limit(5))
+        shell.use_time_limit(_make_limit(5))
         list_pid: list[int] = []
         started = time.monotonic()
         with contextlib.redirect_stdout(io.StringIO()):
@@ -899,7 +898,7 @@ class TimeLimitTest(PreflightTest):
         self.assertNotEqual(code, 0)
         self.assertLess(time.monotonic() - started, 120)
         self.assertEqual(len(list_pid), 1)
-        self.assertTrue(wait_process_exit(list_pid[0], 30), "손자가 살아남았다")
+        self.assertTrue(_wait_process_exit(list_pid[0], 30), "손자가 살아남았다")
         self.assertEqual([(failure.stage, failure.kind, failure.log) for failure in read_failures(self.root)], [("cpu", "Timeout", "child.log")])
         self.assertIn("시한 5 초(_testSeconds)를 넘겨 자식 프로세스 트리를 끝냈다", (self.root / "child.log").read_text(encoding="utf-8"))
 
@@ -918,7 +917,7 @@ class TimeLimitTest(PreflightTest):
     def test_expired_limit_fails_a_fake_child_too(self) -> None:
         """시한이 이미 지났으면 돌려받은 종료 코드가 0 이어도 진 것이다."""
         shell = self.shell()
-        shell.use_time_limit(make_limit(0))
+        shell.use_time_limit(_make_limit(0))
         shell.after_output = lambda: time.sleep(0.2)
         self.assertNotEqual(shell.run(["x"], "x.log"), 0)
 
@@ -948,7 +947,7 @@ class MemoryJobsTest(unittest.TestCase):
             self.assertIsNotNone(second._try_take(), "놓은 토큰은 다른 인스턴스가 쥔다")
 
     def count(self, config: dict, available_megabytes: int, cpu_limit: int = 16) -> int:
-        (self.root / "Config/Verify/Verify.json").write_text(json.dumps({"_comment": "시험 표", **config}), encoding="utf-8")
+        (self.root / "Config/Verify/Verify.json").write_text(json.dumps({"_comment": "테스트 표", **config}), encoding="utf-8")
         with mock.patch.object(verify_config, "read_available_commit_bytes", return_value=available_megabytes * verify_config.MEGABYTE):
             return verify_config.count_memory_jobs("tidy", cpu_limit, self.root)
 
@@ -971,7 +970,7 @@ class MemoryJobsTest(unittest.TestCase):
         self.assertFalse(decide([0.0] * 3, 30.0, 100000, 1000, 2000, 20, 3), "코어 상한")
 
     def test_admission_runs_every_job_within_cpu_limit(self) -> None:
-        (self.root / "Config/Verify/Verify.json").write_text(json.dumps({"_comment": "시험 표", "_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000, "_jobWarmupSeconds": 0}), encoding="utf-8")
+        (self.root / "Config/Verify/Verify.json").write_text(json.dumps({"_comment": "테스트 표", "_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000, "_jobWarmupSeconds": 0}), encoding="utf-8")
         admission = verify_config.MemoryAdmission("tidy", 3, self.root, cpu_slots=self.slots)
         running: list[int] = []
         lock = threading.Lock()
@@ -989,7 +988,7 @@ class MemoryJobsTest(unittest.TestCase):
             self.assertEqual(list(pool.map(lambda value: admission.run(job, value), range(20))), [value * 2 for value in range(20)])
         self.assertTrue(1 <= admission.peak <= 3, admission.peak)
         with self.assertRaises(SystemExit):
-            (self.root / "Config/Verify/Verify.json").write_text(json.dumps({"_comment": "시험 표", "_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000}), encoding="utf-8")
+            (self.root / "Config/Verify/Verify.json").write_text(json.dumps({"_comment": "테스트 표", "_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000}), encoding="utf-8")
             verify_config.MemoryAdmission("tidy", 3, self.root)
 
     def test_real_query_and_config(self) -> None:

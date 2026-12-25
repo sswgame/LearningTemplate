@@ -41,7 +41,6 @@ from __future__ import annotations
 
 import argparse
 import bisect
-import datetime
 import hashlib
 import io
 import json
@@ -53,7 +52,7 @@ from pathlib import Path
 from typing import Sequence
 
 from common.config_file import read_json, require_table
-from common.script_command import Command, ScriptContext
+from common.script_command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
 from common.project_constants import SHADER_SOURCE_EXTENSIONS
 from common.project_paths import CODE_ROOTS
@@ -69,7 +68,7 @@ from refactor.serialized_rename import (
     MigrationResult, DataMigration, Rename, find_data_name_problems, group_places, is_data_path, make_field_rename, make_serialized_pattern, migrate_texts, replace_serialized_name,
 )
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of
-from lint.rules.naming_words.naming_words import get_banned_new_name
+from lint.banned_names import get_banned_new_name
 
 TAG = "[rename-symbol]"
 #: 데이터 · 설정의 글 형식 가운데 소스 이동(`move-source`)이 보지 않는 것 — 머티리얼 칸 이름 · 설정 키에 식별자가 든다.
@@ -146,7 +145,7 @@ def _split_name_users(schema: Schema, rename: Rename, owner: str) -> tuple[set[s
 
 
 def _rename_owned_in_code(path: Path, relative: str, text: str, schema: Schema, rename: Rename, owner: str, name_users: tuple[set[str], set[str]],
-                         include_strings: bool, in_paths: bool) -> tuple[str, int]:
+                          include_strings: bool, in_paths: bool) -> tuple[str, int]:
     """
     `형식.칸` · `열거형.값` 개명의 코드 · 문서. 선언 본문, `형식::칸`, 그 형식만 아는 파일(같은 이름의 칸을 가진 다른 형식을 적지 않은 C 계열),
     짝 .cpp 의 이름만 적은 자리, `paths` 아래를 고친다. (바꾼 글, 형식을 적은 파일에 남긴 자리 수).
@@ -441,12 +440,11 @@ def _find_shader_code_lines(path: Path, text: str, old: str) -> list[int]:
 
 
 def _find_files_named(list_file: Sequence[Path], root: Path, stem: str) -> list[Path]:
-    """파일 줄기가 @p stem 인 `Source/` 파일(형식 이름 = 파일 이름) — 테스트 파일 `Test<stem>.cpp` 와 모듈 매니페스트 `<stem>.module.json`(파일 이름이 `_name` 과 같아야 한다)도."""
-    source = root / "Source"
-    return [path for path in list_file if path.is_relative_to(source) and (path.stem in (stem, f"Test{stem}") or path.name == f"{stem}{MANIFEST_SUFFIX}")]
+    """파일 줄기가 @p stem 인 코드 뿌리(`CODE_ROOTS`) 파일(형식 이름 = 파일 이름) — 테스트 파일 `Test<stem>.cpp` 와 모듈 매니페스트 `<stem>.module.json`(파일 이름이 `_name` 과 같아야 한다)도."""
+    return [path for path in list_file if path.relative_to(root).as_posix().startswith(CODE_ROOTS) and (path.stem in (stem, f"Test{stem}") or path.name == f"{stem}{MANIFEST_SUFFIX}")]
 
 
-def _format_changed(root: Path, list_path: list[Path]) -> int:
+def format_changed(root: Path, list_path: list[Path]) -> int:
     """이름 길이가 바뀌면 clang-format 의 정렬 칸이 어긋난다 — 바꾼 C++ 파일만 다시 포맷한다."""
     from lint.format_files import filter_cpp_format_targets, run_clang_format_batch
 
@@ -455,7 +453,7 @@ def _format_changed(root: Path, list_path: list[Path]) -> int:
 
 
 def _validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, str], options: argparse.Namespace,
-                   external: dict[str, str], schema: Schema) -> tuple[int, dict[str, Rename]]:
+                    external: dict[str, str], schema: Schema) -> tuple[int, dict[str, Rename]]:
     """쌍마다 안전 규칙을 본다. (문제 수, 쌍의 old → 데이터 이전). 리플렉션 칸 · 열거형 값의 개명만 이전이 있다."""
     problems = 0
     banned: dict[str, str] = require_table(root / BANNED_NAMES_PATH)["_bannedNames"]
@@ -550,7 +548,7 @@ def _find_pair_shape_problem(list_pair: object) -> str | None:
 
 
 def _apply_plan(root: Path, list_move: Sequence[tuple[Path, Path]], map_write: dict[Path, str], map_origin: dict[Path, Path], map_original: dict[Path, str],
-               naming_path: Path, naming_table: dict | None) -> int:
+                naming_path: Path, naming_table: dict | None) -> int:
     """
     계획을 디스크에 옮긴다(파일 옮기기 → 글 쓰기 → 금지 이름 표). 중간에 실패하면 옮긴 파일을 거꾸로 되돌리고 바꾼 글을 원래대로 쓴다.
     @p map_origin 은 옮긴 뒤 경로 → 원래 경로, @p map_original 은 원래 경로 → 원래 글이다.
@@ -724,7 +722,7 @@ def _rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespa
         return ExitCode.PASSED
     if (result := _apply_plan(root, list_move, map_write, map_origin, map_original, naming_path, naming_table)) != ExitCode.PASSED:
         return result
-    return _format_changed(root, sorted(set_changed))
+    return format_changed(root, sorted(set_changed))
 
 
 class RenameSymbolCommand(Command):
@@ -772,7 +770,7 @@ def _read_pair_table(path: Path, list_repository: Sequence[Path]) -> list[dict]:
     """저장소 밖의 쌍 표. 저장소 안 경로면 멈춘다 — 끝난 개명의 쌍이 Config 에 기록처럼 쌓였다(2026-11-28). 저장소에 남는 것은 금지 이름 표의 줄이다."""
     resolved = path.resolve()
     if any(resolved.is_relative_to(root.resolve()) for root in list_repository):
-        raise SystemExit(f"{TAG} 쌍 표 {path} 는 저장소 안이다 — scratchpad · 임시 폴더에 두고 다시 준다(적용한 쌍은 도구가 금지 이름 표에 올린다)")
+        raise CommandError(f"쌍 표 {path} 는 저장소 안이다 — scratchpad · 임시 폴더에 두고 다시 준다(적용한 쌍은 도구가 금지 이름 표에 올린다)")
     return read_json(resolved)
 
 

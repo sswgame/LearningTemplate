@@ -78,6 +78,12 @@ namespace sw
         /** @brief Super 의 같은 상한입니다. Super 도 상한을 둬 오타 · 털린 계정 하나의 피해를 묶는다. */
         PROPERTY( Required, Min = 1, Max = 1000000000 )
         int64 _superMaxGrantAmount{ 0 };
+        /** @brief Operator 가 명령 하나로 계정 하나에 발행할 수 있는 장비 개체 수입니다(지급 수량, GM 우편은 장비 첨부의 합). 원장 한 이동의 다리 수(16)를 넘지 못한다. */
+        PROPERTY( Required, Min = 1, Max = 16 )
+        int64 _operatorMaxEquipmentGrant{ 0 };
+        /** @brief Super 의 같은 상한입니다. */
+        PROPERTY( Required, Min = 1, Max = 16 )
+        int64 _superMaxEquipmentGrant{ 0 };
         /** @brief 운영 롤백(원장 분개 거꾸로 적기)의 가장 낮은 등급입니다. Operator 아래면 기동이 실패합니다. */
         PROPERTY( Required )
         AdminRole _rollbackRole{ AdminRole::None };
@@ -97,7 +103,7 @@ namespace sw
                 AdminRole                role    = AdminRole::None;
                 uint64                   version = 0;
                 const ServiceStoreResult read    = AdminStoreLogic::readRole( connection, accountID, role, version );
-                outStaff                         = role != AdminRole::None;
+                outbStaff                        = role != AdminRole::None;
                 return read;
             }
         };
@@ -147,6 +153,8 @@ namespace sw
                 } );
                 _roleLimit._operatorMaxGrant               = kitConfig._operatorMaxGrantAmount;
                 _roleLimit._superMaxGrant                  = kitConfig._superMaxGrantAmount;
+                _roleLimit._operatorMaxEquipmentGrant      = kitConfig._operatorMaxEquipmentGrant;
+                _roleLimit._superMaxEquipmentGrant         = kitConfig._superMaxEquipmentGrant;
                 _roleLimit._rollbackRole                   = kitConfig._rollbackRole;
                 _roleLimit._rollbackMaxSpan                = Duration::fromDays( kitConfig._rollbackMaxDays );
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );

@@ -19,17 +19,17 @@ namespace sw
     {
         struct LockpickComponentInternal
         {
-            static constexpr float32 kTurnRange = 180.0f; ///< 이 각도만큼 어긋나면 전혀 돌지 않는다
+            static constexpr Radians kTurnRange = Radians::fromDegrees( 180.0f ); ///< 이 각도만큼 어긋나면 전혀 돌지 않는다
         };
     } // namespace
 
-    float32 LockpickState::computeTurnRatio( float32 angle, float32 sweetAngle, float32 tolerance )
+    float32 LockpickState::computeTurnRatio( Radians angle, Radians sweetAngle, Radians tolerance )
     {
-        const float32 miss = MathUtil::max( 0.0f, MathUtil::abs( angle - sweetAngle ) - tolerance );
-        return MathUtil::clamp( 1.0f - miss / LockpickComponentInternal::kTurnRange, 0.0f, 1.0f );
+        const float32 miss = MathUtil::max( 0.0f, MathUtil::abs( ( angle - sweetAngle ).radians() ) - tolerance.radians() );
+        return MathUtil::clamp( 1.0f - miss / LockpickComponentInternal::kTurnRange.radians(), 0.0f, 1.0f );
     }
 
-    bool LockpickState::attempt( float32 sweetAngle, float32 tolerance, int32 pickDurability )
+    bool LockpickState::attempt( Radians sweetAngle, Radians tolerance, int32 pickDurability )
     {
         if ( _bOpen == SW_TRUE )
             return false;
@@ -47,7 +47,7 @@ namespace sw
             _step      = MathUtil::max( tolerance, _step * 0.5f ); // 창(폭 2·tolerance)을 건너뛰지 않는 걸음까지만 줄인다
         }
         _lastRatio = ratio;
-        _angle     = MathUtil::clamp( _angle + _direction * _step, -kAngleLimit, kAngleLimit );
+        _angle     = Radians::fromRadians( MathUtil::clamp( ( _angle + _direction * _step ).radians(), -kAngleLimit.radians(), kAngleLimit.radians() ) );
         ++_wear;
         if ( _wear < pickDurability )
             return false;

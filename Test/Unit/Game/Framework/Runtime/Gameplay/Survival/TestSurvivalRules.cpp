@@ -469,6 +469,64 @@ SW_TEST_CASE( SurvivalRulesTest, LampLuresUntilSwitchedOff )
     SW_EXPECT_NEAR( 1.0f, pScene->getWorldPosition()._z, kSurvivalTolerance );
 }
 
+/** @brief [SurvivalRulesTest] 등이 여럿이면 가장 가까운 것으로 가고, 거리가 같으면 나중에 놓인 것으로 간다 */
+SW_TEST_CASE( SurvivalRulesTest, NearestLampLuresAndTheLaterOneWinsATie )
+{
+    GameObjectManager manager;
+    const auto        addLamp = [&manager]( const utf8* pName, const float3& position ) -> PointLightComponent*
+    {
+        PointLightComponent* pLight = manager.createGameObject( hashed_string( pName ) )->addComponent<PointLightComponent>();
+        pLight->setWorldPosition( position );
+        pLight->setIntensity( 2.0f );
+        pLight->setRadius( 6.0f );
+        return pLight;
+    };
+    (void)addLamp( "Front", float3{ 0.0f, 0.0f, 8.0f } );
+    (void)addLamp( "Back", float3{ 0.0f, 0.0f, -8.0f } );
+    PointLightComponent* pSide = addLamp( "Side", float3{ 6.0f, 0.0f, 0.0f } );
+
+    GameObject*        pThreatObject = manager.createGameObject( hashed_string( "Zombie" ) );
+    SceneComponent*    pScene        = pThreatObject->addComponent<SceneComponent>();
+    InfectedComponent* pThreat       = pThreatObject->addComponent<InfectedComponent>();
+    test::ReflectedFieldRead::write( *pThreat, "_lightRange", 15.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_moveSpeed", 1.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_frameTime", 1.0f );
+
+    pThreat->update( manager );
+    SW_EXPECT_NEAR( 1.0f, pScene->getWorldPosition()._x, kSurvivalTolerance );
+    pSide->setIntensity( 0.0f );
+    pScene->setWorldPosition( float3{} );
+    pThreat->update( manager );
+    SW_EXPECT_NEAR( -1.0f, pScene->getWorldPosition()._z, kSurvivalTolerance );
+}
+
+/** @brief [SurvivalRulesTest] 감염체는 닿은 산 이웃에게서만 물러난다 — 이웃이 색인에 오른 뒤 다가왔어도 지금 자리로 재고, 죽은 몸 · 먼 몸은 밀지 않는다 */
+SW_TEST_CASE( SurvivalRulesTest, InfectedKeepsApartFromLivingNeighboursOnly )
+{
+    GameObjectManager manager;
+    const auto        addInfected = [&manager]( const utf8* pName, const float3& position ) -> InfectedComponent*
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( pName ) );
+        pObject->addComponent<SceneComponent>()->setWorldPosition( position );
+        return pObject->addComponent<InfectedComponent>();
+    };
+    InfectedComponent* pMover     = addInfected( "Mover", float3{} );
+    InfectedComponent* pNeighbour = addInfected( "Neighbour", float3{ 2.0f, 0.0f, 1.0f } );
+    InfectedComponent* pCorpse    = addInfected( "Corpse", float3{ -0.5f, 0.0f, 1.0f } );
+    (void)addInfected( "Far", float3{ 0.0f, 0.0f, 40.0f } );
+    test::ReflectedFieldRead::write( *pCorpse, "_damageTaken", 100.0f );
+    test::ReflectedFieldRead::write( *pMover, "_spacing", 1.0f );
+    test::ReflectedFieldRead::write( *pMover, "_moveSpeed", 1.0f );
+    test::ReflectedFieldRead::write( *pMover, "_frameTime", 1.0f );
+    pMover->setGoal( float3{ 0.0f, 0.0f, 20.0f } );
+
+    pNeighbour->getOwner().getComponent<SceneComponent>()->setWorldPosition( float3{ 0.5f, 0.0f, 1.0f } );
+    pMover->update( manager );
+    const float3 moved = pMover->getOwner().getComponent<SceneComponent>()->getWorldPosition();
+    SW_EXPECT_NEAR( -0.25f, moved._x, kSurvivalTolerance ); // 모자란 0.5 m 의 절반
+    SW_EXPECT_NEAR( 1.0f, moved._z, kSurvivalTolerance );
+}
+
 /** @brief [SurvivalRulesTest] 살금살금은 조용하고, 빨리 움직이면 소리를 낸다 */
 SW_TEST_CASE( SurvivalRulesTest, FootstepsAreLoudOnlyWhenFast )
 {

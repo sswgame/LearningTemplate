@@ -28,7 +28,7 @@ namespace sw
     {
         struct RagdollComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RAGD" };
+            static constexpr StateFormatDesc kStateFormat{ "RAGD" };
             /** @brief 기상 클립이 끝나 나갈 상태로 넘어가는 섞기 길이입니다. */
             static constexpr Duration kGetUpExitBlendSeconds = Duration::fromMilliseconds( 200 );
 

@@ -7,6 +7,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Math/Radians.h"
 
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -18,18 +19,18 @@ namespace sw
     class GameObject;
     struct ItemDef;
 
-    /** @brief 자물쇠 하나를 따는 상태입니다. 각도는 도 단위, -90 ~ 90 입니다. */
+    /** @brief 자물쇠 하나를 따는 상태입니다. 각도는 -90 ~ 90 도입니다. */
     REFLECT()
     struct SW_GAME_API LockpickState
     {
         REFLECT_BODY();
 
-        static constexpr float32 kAngleLimit = 90.0f;
+        static constexpr Radians kAngleLimit = Radians::fromDegrees( 90.0f );
 
         PROPERTY( RuntimeState )
-        float32 _angle{ 0.0f }; ///< 지금 따개 각도
+        Radians _angle{}; ///< 지금 따개 각도
         PROPERTY( RuntimeState )
-        float32 _step{ 40.0f }; ///< 다음에 옮길 각
+        Radians _step{ Radians::fromDegrees( 40.0f ) }; ///< 다음에 옮길 각
         PROPERTY( RuntimeState )
         float32 _direction{ 1.0f };
         PROPERTY( RuntimeState )
@@ -42,13 +43,13 @@ namespace sw
         uint8 _bRewarded{ SW_FALSE }; ///< 안에 든 보상을 내줬다
 
         /** @brief 각도 @p angle 에서 자물쇠가 도는 비율(0 ~ 1)입니다. 1 이면 열립니다. */
-        [[nodiscard]] static float32 computeTurnRatio( float32 angle, float32 sweetAngle, float32 tolerance );
+        [[nodiscard]] static float32 computeTurnRatio( Radians angle, Radians sweetAngle, Radians tolerance );
 
         /**
          * @brief 한 번 돌려 봅니다. 열리면 `_bOpen`, 아니면 따개가 닳고 다음 각도를 고릅니다(앞 시도보다 덜 돌았으면 방향을 바꾸고 걸음을 반으로).
          * @return 따개가 이번에 부러졌으면 true 입니다(`_wear` 는 0 으로 돌아간다).
          */
-        bool attempt( float32 sweetAngle, float32 tolerance, int32 pickDurability );
+        bool attempt( Radians sweetAngle, Radians tolerance, int32 pickDurability );
     };
 
     /**
@@ -84,9 +85,9 @@ namespace sw
     private:
         Subscription _usedSubscription;
         PROPERTY( Category = "Lock", DisplayName = "Sweet Angle", Min = -90.0, Max = 90.0 )
-        float32 _sweetAngle{ 30.0f };
-        PROPERTY( Category = "Lock", DisplayName = "Tolerance", Min = 1.0, Max = 45.0, Tooltip = "Degrees around the sweet angle that open the lock" )
-        float32 _tolerance{ 8.0f };
+        Radians _sweetAngle{ Radians::fromDegrees( 30.0f ) };
+        PROPERTY( Category = "Lock", DisplayName = "Tolerance", Min = 1.0, Max = 45.0, Tooltip = "Angle around the sweet angle that opens the lock" )
+        Radians _tolerance{ Radians::fromDegrees( 8.0f ) };
         PROPERTY( Category = "Lock", DisplayName = "Pick Item" )
         CatalogKey<ItemDef> _pickItem{};
         PROPERTY( Category = "Lock", DisplayName = "Pick Durability", Min = 1, Tooltip = "Failed attempts one pick survives" )

@@ -284,17 +284,13 @@ namespace sw
     bool WesternOutlaw::commitCrime( const WesternInteraction& deed, const vector<LawWitness>& listCandidate )
     {
         const bool   bAlarm     = deed._bAlarm == SW_TRUE;
-        const uint32 incidentID = bAlarm ? _law.reportCrime( deed._id, _regionID ) : _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, _survival.isMasked() );
+        bool         bKnown     = bAlarm;
+        const uint32 incidentID = bAlarm ? _law.reportCrime( deed._id, _regionID ) : _law.commitCrime( deed._id, _regionID, deed._position, listCandidate, _sight, _survival.isMasked(), &bKnown );
         if ( incidentID == 0 )
             return false;
-        if ( bAlarm )
-            _sighting = deed._position;
+        if ( bKnown )
+            _sighting = deed._position;      // 아무도 못 본 범죄는 자리를 남기지 않는다
         (void)_honor.applyCrime( deed._id ); // 명예는 목격과 상관없이 바뀐다(양심의 문제다)
-        for ( const LawWitness& witness : listCandidate )
-        {
-            if ( _sight.canWitnessSee( witness, deed._position ) )
-                _sighting = deed._position; // 아무도 못 본 범죄는 자리를 남기지 않는다
-        }
         return true;
     }
 

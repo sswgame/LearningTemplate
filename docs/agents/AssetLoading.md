@@ -34,6 +34,11 @@
 - **다른 에셋을 가리키는 칸은 `AssetRef<T>`**: 스스로 읽지 않고, 접미사가 다르면 로드 오류, 칸이 만들어지는 곳에서 `T` 는 완전해야 한다. 종류 없는 파일 · 폴더는 `DataPath`. 한 칸이 두 종류를 가리키면 칸을 나눈다(글 칸에 `AssetPath` · `AssetType` 을 다는 것은 파서 오류). 경로 칸은 리플렉션 선언에서만 온다(생성 목록 `build/Cache/AssetReferenceFields.generated.json`, 빌드가 만들고 커밋하지 않는다. 낡음은 `--check-asset-refs`).
 - **쿠킹은 닿는 것만 담는다**(`PackReachability`). 코드가 경로를 조립해 읽는 파일은 뿌리(`_cookRules` · `<RequiredData>` · `SW_ASSET_COOK_ROOT`)나 곁 파일(`SW_ASSET_COMPANION`)로 선언한다. 안 하면 배포에서 빠진다.
 - 에셋 정체성은 GUID(글 칸은 `guid:`), 내용 변경은 내용 해시이고 한 값에 두지 않는다. 형식 판 올림으로 GUID 를 넣지 않는다(`asset-ids --fix` 가 쓴다). 사람은 `.meta` 를 만지지 않는다. 글 에셋 · 원본 · 생성물의 GUID 는 모두 곁 `<파일>.meta` 하나에 있어 파일을 다시 써도 남고, 새 파일에 GUID 를 주는 쓰기 입구는 `AssetIdentityRules::writeAssetText` 다. 옮기기 · 지우기는 [FolderLayout](FolderLayout.md) "콘텐츠".
+- **곁 `.meta` 가 있는 에셋은 `guid:<32자>` 로만 가리킨다**(경로 칸 `AssetRef` · `DataPath`, 린트 `assets` 강제). 경로로 적는 예외는 넷이다.
+  - 임포트 산출물(곁 `.meta` 없음, `AssetIdentity.json` 의 `_listOutputSuffix`): 정본은 원본 GUID 와 산출물 이름에서 나오는 결정적 id(원본 `.meta` 의 `_listOutput` 줄)다. 에디터는 그 id 를 `guid:` 로 저장하고, 손 데이터는 경로로 적어도 된다. 끊어진 경로는 린트가 막는다.
+  - 글 칸(`AssetReferenceFields.json` 의 `_listTagAttribute` — 시나리오 `Launch.value` · `DevCommand.line` · `ExpectLog.contains`, 지역 `_value` · `_do`)과 CMake 인자: 값이 전역 변수 · 명령 · 로그 글 그대로이고, 참조 검사 · 쿠킹도 글 칸의 `guid:` 를 따라가지 않는다.
+  - 엔진 설정(`Config/Engine` · `Config/Platform`): 에셋 색인보다 먼저 읽는다.
+  - 폴더, 작업 사본(`scratch/…`), 쓰는 자리 칸(`PROPERTY( WriteTarget )`): 정체성이 없다.
 
 - **배포 팩 폴더에 평문 메타 파일을 두지 않는다**(사용자 결정 2026-12-18). 팩 폴더는 `engine/` · `common/` · `game/` · `dlc/` · `dev/`(도메인 첫 마디. `dev/` 는 자동화 전용이라 배포 패키지에 넣지 않는다)와 `chunks/`(씬을 열 때 올리는 팩)로 나눈다(`PackFolderLayout`). 패키지에는 `.pack` 과 빌드 기록 `base.packbuild` 만 담고, 청크 목록과 그 분리 서명은 도메인 기본 팩 안의 항목이다. 패치 목록(`.packpatch`)과 빌드 기록은 팩 밖 바이너리다(패치 목록은 그 팩의 서명을 담고, 빌드 기록은 모든 기본 팩에서 나온다).
 

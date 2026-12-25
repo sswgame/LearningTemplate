@@ -28,7 +28,7 @@ from verify.scenario.scenario_reports import (  # noqa: E402
 )
 
 
-def write_chain(folder: Path, stages_by_backend: dict[str, list[tuple[str, str | None]]], mtime: float, results: dict[str, str] | None = None) -> None:
+def _write_chain(folder: Path, stages_by_backend: dict[str, list[tuple[str, str | None]]], mtime: float, results: dict[str, str] | None = None) -> None:
     """per-backend 폴더 하나: 부모 보고(`parent.json`)와 백엔드마다 단계 보고(결과가 None 인 단계는 보고를 쓰지 않는다 — 죽은 자식)."""
     folder.mkdir(parents=True)
     list_backend = []
@@ -44,8 +44,8 @@ def write_chain(folder: Path, stages_by_backend: dict[str, list[tuple[str, str |
     os.utime(folder, (mtime, mtime))
 
 
-def write_reports(folder: Path, names: list[str], mtime: float) -> None:
-    write_chain(folder, {'dx12': [(name, 'Passed') for name in names]}, mtime)
+def _write_reports(folder: Path, names: list[str], mtime: float) -> None:
+    _write_chain(folder, {'dx12': [(name, 'Passed') for name in names]}, mtime)
 
 
 class FindLatestPerBackendFolderTest(unittest.TestCase):
@@ -53,15 +53,15 @@ class FindLatestPerBackendFolderTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             now = time.time()
-            write_reports(root / 'kitmodulereload' / 'per-backend-1', ['editor.bug_report', 'kitmodulereload'], now - 100)
-            write_reports(root / 'kitmodulereload' / 'per-backend-2', ['game.testbed.boat', 'kitmodulereload'], now)
+            _write_reports(root / 'kitmodulereload' / 'per-backend-1', ['editor.bug_report', 'kitmodulereload'], now - 100)
+            _write_reports(root / 'kitmodulereload' / 'per-backend-2', ['game.testbed.boat', 'kitmodulereload'], now)
             chosen = find_latest_per_backend_folder(root, {'editor.bug_report', 'kitmodulereload'}, root / 'no-chain.log')
             self.assertEqual(chosen, root / 'kitmodulereload' / 'per-backend-1')
 
     def test_no_matching_folder_is_none(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            write_reports(root / 'x' / 'per-backend-1', ['game.testbed.boat'], time.time())
+            _write_reports(root / 'x' / 'per-backend-1', ['game.testbed.boat'], time.time())
             self.assertIsNone(find_latest_per_backend_folder(root, {'editor.bug_report'}, root / 'no-chain.log'))
 
 
@@ -197,10 +197,10 @@ class ScenarioRunsTest(unittest.TestCase):
             root = Path(temp)
             now = time.time()
             chain_folder = root / 'a' / 'per-backend-1'
-            write_chain(chain_folder, {'dx12': [('a', 'Passed'), ('b', 'Passed')], 'vk': [('a', 'Passed'), ('b', None)], 'gl': [('a', None), ('b', None)],
-                                       'dx11': [('a', None), ('b', None)]}, now - 100, {'vk': 'crashed', 'gl': 'crashed', 'dx11': 'backendUnavailable'})
-            write_chain(root / 'a' / 'per-backend-2', {'dx12': [('a', 'Passed')]}, now)
-            write_chain(root / 'b' / 'per-backend-3', {'dx12': [('b', 'Passed')]}, now - 200)
+            _write_chain(chain_folder, {'dx12': [('a', 'Passed'), ('b', 'Passed')], 'vk': [('a', 'Passed'), ('b', None)], 'gl': [('a', None), ('b', None)],
+                                        'dx11': [('a', None), ('b', None)]}, now - 100, {'vk': 'crashed', 'gl': 'crashed', 'dx11': 'backendUnavailable'})
+            _write_chain(root / 'a' / 'per-backend-2', {'dx12': [('a', 'Passed')]}, now)
+            _write_chain(root / 'b' / 'per-backend-3', {'dx12': [('b', 'Passed')]}, now - 200)
             old_folder = root / 'a' / 'per-backend-0'   # 부모 보고가 없는 옛 앱의 폴더는 고르지 않는다
             old_folder.mkdir(parents=True)
             (old_folder / 'dx12.json').write_text(json.dumps({'name': 'a', 'result': 'Failed', 'startedAtUnixMs': 1}), encoding='utf-8')

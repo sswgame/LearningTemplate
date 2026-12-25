@@ -3,8 +3,8 @@
 	     판 그림자는 바닥에도 지지만 견주는 두 씬(fogvolumetricshadow_off 는 안개의 Volumetric Shadows 만 끈다)이 같으므로 차이는 안개뿐이다.
 	     산란 배율은 6 이고 점광(FogLamp)은 끈다. 물려받은 배율 30 과 점광이면 안개가 흰색으로 포화해 판 아래 그림자가 톤 매핑 뒤 색 거리 12 를 넘지 못한다(켬 · 끔 0 % 다름).
 	     판은 카메라 앞 10 m · 높이 5 m 다. 판 그림자가 드는 부피가 견주는 영역의 시선을 길게 지나야 차이가 문턱 5 % 를 넉넉히 넘는다(24 m · 9 m 에서는 먼 띠 하나였다). -->
-	<entities>
-		<entity id="2" name="Sun">
+	<gameObjects>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
@@ -20,8 +20,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Fog">
+		</node>
+		<node id="6" name="Fog">
 			<GameObject _schemaVersion="0" _name="Fog" _bActive="true">
 				<_listComponent>
 					<FogComponent _localID="10756143758068416081" _color="0.75,0.82,0.9,1" _inscatterColor="1,0.9,0.7,1">
@@ -29,8 +29,8 @@
 					</FogComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="FogLamp">
+		</node>
+		<node id="7" name="FogLamp">
 			<GameObject _schemaVersion="0" _name="FogLamp" _bActive="false">
 				<_listComponent>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="0,3,10"
@@ -43,8 +43,8 @@
 					                     _radius="12" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="Canopy">
+		</node>
+		<node id="8" name="Canopy">
 			<GameObject _schemaVersion="0" _name="Canopy" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,5,10"
@@ -57,6 +57,6 @@
 					               _boundsRadius="18" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

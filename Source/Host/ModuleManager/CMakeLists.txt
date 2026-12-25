@@ -11,25 +11,14 @@
 # 링크하지 않는다(`DynamicGameModuleLoader` · `EditorHostModule`). 부팅 열이 `IDevToolsModule` 로 받아 루프에 끼운다(언리얼 Core 의 ModuleManager 와 Developer 모듈 HotReload 자리).
 # 배포는 정적이다 — 모듈이 정적 링크라 갈아 끼울 것이 없고 DevTools 도 짓지 않는다. 개발 전용 폴더(`Dev/`)는 없다(테스트는 `Test/Unit/Host/ModuleManager` 라 배포가 훑지 않는다).
 # ------------------------------------------------------------------------------
-sw_glob_source_tree(list_module_host_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
-sw_filter_configuration_sources(list_module_host_source)
+sw_glob_source_tree(list_module_manager_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
+sw_filter_configuration_sources(list_module_manager_source)
 # 정적 모듈 구성(배포 · 웹 · Android 개발)은 정적이다 — 호스트와 DevTools 가 한 실행 파일이라 등록 · 상태가 한 벌이다.
-if(SW_STATIC_MODULES)
-	set(module_manager_lib_type STATIC)
-else()
-	set(module_manager_lib_type SHARED)
-endif()
-
-sw_add_bin_library(ModuleManager ${module_manager_lib_type} ${list_module_host_source})
-sw_set_module_bin_output(ModuleManager ModuleManager) # `Bin/Modules`(ModuleOutputs.cmake)
-set_target_properties(ModuleManager PROPERTIES FOLDER "Source/Host/ModuleManager")
-target_link_libraries(ModuleManager
-	PUBLIC
-		Engine
-	PRIVATE
-		sw_global_options
+sw_add_engine_library(ModuleManager
+	EXPORTS MODULEMANAGER
+	FOLDER "Source/Host/ModuleManager"
+	LOG_TAG Engine
+	SOURCES ${list_module_manager_source}
+	LINK_PUBLIC Engine
+	DEFINITIONS SW_APP_INTERNAL
 )
-sw_set_target_identity(ModuleManager LOG_TAG Engine)
-target_compile_definitions(ModuleManager PRIVATE SW_APP_INTERNAL)
-sw_configure_dll_exports(ModuleManager ${module_manager_lib_type} MODULEMANAGER)
-sw_configure_pch(ModuleManager "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")

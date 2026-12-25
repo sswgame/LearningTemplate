@@ -61,7 +61,7 @@ namespace sw
         : Component{ owner }
         , _bHostile{ SW_TRUE }
         , _bActivateOnBeginPlay{ SW_FALSE }
-        , _bActive{ SW_FALSE }
+        , _bPlaying{ SW_FALSE }
         , _reserved{ 0 }
         , _listPoint{}
         , _baseObject{}
@@ -105,14 +105,15 @@ namespace sw
             pManager->destroyGameObject( _fillObject );
         }
         _listPoint.clear();
-        _bActive = SW_FALSE;
+        _bPlaying     = SW_FALSE;
+        _shownFillRow = kNotShown;
         Component::onEndPlay();
     }
 
     void AreaIndicatorComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _bActive == SW_FALSE )
+        if ( _bPlaying == SW_FALSE )
             return;
         context.forEachStep( *this, &AreaIndicatorComponent::stepOnce );
         // 바닥 광선 · 띠 메시 · 피해는 남의 오브젝트를 읽고 쓰므로 틱 뒤에 한다.
@@ -127,8 +128,9 @@ namespace sw
 
     void AreaIndicatorComponent::activate()
     {
-        _elapsed = 0.0f;
-        _bActive = SW_TRUE;
+        _elapsed      = 0.0f;
+        _bPlaying     = SW_TRUE;
+        _shownFillRow = kNotShown;
         _listPoint.clear();
     }
 
@@ -156,7 +158,7 @@ namespace sw
         float3 right{};
         float3 up{};
         float3 forward{};
-        if ( _bActive == SW_TRUE || tryComputeShapeAxes( origin, right, up, forward ) == false )
+        if ( _bPlaying == SW_TRUE || tryComputeShapeAxes( origin, right, up, forward ) == false )
             return;
         const float3 ahead      = origin + forward;
         const bool   bSameShape = shape._kind == _shapeKind && shape._radius == _radius && shape._innerRadius == _innerRadius && shape._width == _width;
@@ -180,7 +182,7 @@ namespace sw
 
     void AreaIndicatorComponent::hidePreview( GameObjectManager& manager )
     {
-        if ( _bActive == SW_TRUE || _listPoint.empty() )
+        if ( _bPlaying == SW_TRUE || _listPoint.empty() )
             return;
         _listPoint.clear();
         showLayer( manager, _baseObject, 0, 0.0f );
@@ -259,7 +261,7 @@ namespace sw
 
     void AreaIndicatorComponent::applyProgress( GameObjectManager& manager )
     {
-        if ( _bActive == SW_FALSE )
+        if ( _bPlaying == SW_FALSE )
             return;
         if ( _listPoint.empty() )
             computeGroundPoints( manager );
@@ -267,14 +269,21 @@ namespace sw
         const float32 fill     = fillTime > 0.0f ? MathUtil::saturate( _elapsed / fillTime ) : 1.0f;
         if ( fill >= 1.0f )
         {
-            _bActive = SW_FALSE;
+            _bPlaying     = SW_FALSE;
+            _shownFillRow = kNotShown;
             applyHits( manager );
             showLayer( manager, _baseObject, 0, 0.0f );
             showLayer( manager, _fillObject, 0, 0.0f );
             return;
         }
-        showLayer( manager, _baseObject, kRowCount, kBaseAlpha );
-        showLayer( manager, _fillObject, static_cast<uint32>( MathUtil::ceil( fill * kRowCount ) ), 1.0f );
+        // 띠는 행 단위로 차므로 행 수가 바뀐 때만 다시 만든다(프레임마다 정점 수천 개를 올리지 않는다).
+        const uint32 fillRow = static_cast<uint32>( MathUtil::ceil( fill * kRowCount ) );
+        if ( fillRow == _shownFillRow )
+            return;
+        if ( _shownFillRow == kNotShown )
+            showLayer( manager, _baseObject, kRowCount, kBaseAlpha );
+        _shownFillRow = fillRow;
+        showLayer( manager, _fillObject, fillRow, 1.0f );
     }
 
     void AreaIndicatorComponent::applyHits( GameObjectManager& manager )

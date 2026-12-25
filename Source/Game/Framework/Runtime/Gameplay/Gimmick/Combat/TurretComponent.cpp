@@ -41,7 +41,7 @@ namespace sw
     {
         struct TurretComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "TURT", 1 };
+            static constexpr StateFormatDesc kStateFormat{ "TURT" };
 
             /** @brief 맞음의 출처 이름입니다. 맞을 때마다 intern 표를 찾지 않게 한 번만 만든다. */
             static const hashed_string& getDamageKind()
@@ -94,12 +94,12 @@ namespace sw
         // 유도하는 탄(붙잡는 힘장이 되돌려 보낸 것)만 묻는다. 대상 번호를 들지 않고 걸음마다 진행 방향에 가장 가까운 앞쪽 대상을 고른다 — 목록이 바뀌어도 어긋나지 않는다.
         if ( projectile._bReflected == SW_FALSE )
             return false; // 포탑이 쏜 탄은 유도하지 않는다
-        const float3 heading = float3{ projectile._velocity }.normalize();
+        const float3 heading = float3{ projectile._velocity }.normalized();
         float32      best    = 0.0f;
         bool         bFound  = false;
         for ( const TurretShotTarget& target : _listTarget )
         {
-            const float32 ahead = heading.dot( ( target._position - projectile._position ).normalize() );
+            const float32 ahead = heading.dot( ( target._position - projectile._position ).normalized() );
             if ( ahead > best )
             {
                 best     = ahead;
@@ -472,7 +472,7 @@ namespace sw
                 return;
             _cooldownSteps = TickSchedule::computeIntervalCount( kTickInterval, _fireInterval, 1 );
             ++_shotCount;
-            launchShot( origin, float3{ viewer._forward }.normalize() );
+            launchShot( origin, float3{ viewer._forward }.normalized() );
             return;
         }
         // 후보는 태그 색인에서만 모은다(씬을 훑지 않는다). 대상 태그가 비면 색인이 아무것도 돌려주지 않는다.
@@ -484,14 +484,17 @@ namespace sw
             const SceneComponent* pOther = pObject->getPrimarySceneComponent();
             if ( pOther == nullptr || TargetFilter::isSelectable( *pObject ) == false )
                 continue;
-            // 연막에 가린 대상은 겨누지 못한다(총알 · 폭발이 낸 구멍으로는 보인다).
-            if ( SmokeCloudComponent::computeTransmittance( *pManager, origin, pOther->getWorldPosition() ) < SmokeCloudComponent::kBlockingTransmittance )
-                continue;
             InteractionCandidate candidate;
             candidate._position    = pOther->getWorldPosition();
             candidate._objectID    = pObject->getObjectID();
             candidate._maxDistance = _range;
             candidate._maxAngle    = _viewAngle.radians();
+            float32 distance{ 0.0f };
+            if ( InteractionView::isInReach( viewer, candidate, distance ) == false )
+                continue;
+            // 연막에 가린 대상은 겨누지 못한다(총알 · 폭발이 낸 구멍으로는 보인다). 연막을 도는 값이 커서 사거리 · 각 안의 것만 잰다.
+            if ( SmokeCloudComponent::computeTransmittance( *pManager, origin, candidate._position ) < SmokeCloudComponent::kBlockingTransmittance )
+                continue;
             listCandidate.push_back( candidate );
         }
         const optional<int32>   pick    = InteractionView::selectBest( viewer, listCandidate, pManager );

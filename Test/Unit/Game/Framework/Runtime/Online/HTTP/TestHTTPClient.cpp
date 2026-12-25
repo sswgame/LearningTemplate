@@ -276,14 +276,14 @@ SW_TEST_CASE( HTTPClientTest, ControlFrameFloodFailsTheConnection )
     }
     SW_REQUIRE_TRUE( connection.feed( inBytes.data(), inBytes.size(), start, outBytes ).has_value() ); // SETTINGS 하나 + PING 셋 = 상한
 
-    inBytes.secureClear();
+    inBytes.secureZero();
     for ( int32 index = 0; index < 4; ++index )
     {
         SW_REQUIRE_TRUE( HTTP2FrameHeader::writePing( arrOpaque, false, inBytes ) );
     }
     SW_REQUIRE_TRUE( connection.feed( inBytes.data(), inBytes.size(), start + sw::Duration::fromSeconds( 1 ), outBytes ).has_value() ); // 새 창
 
-    inBytes.secureClear();
+    inBytes.secureZero();
     SW_REQUIRE_TRUE( HTTP2FrameHeader::writeSettings( {}, false, inBytes ) );
     SW_EXPECT_FALSE( connection.feed( inBytes.data(), inBytes.size(), start + sw::Duration::fromMilliseconds( 1500 ), outBytes ).has_value() );
     SW_EXPECT_FALSE( connection.isUsable() );

@@ -224,7 +224,7 @@ SW_TEST_CASE( SceneVoxelGridTest, TraceRayHitsWallAndInsideStart )
     sw::test::SceneVoxelReference grid( makeFourMeterGrid() );
     voxelizeWallX( grid, 3.5f, 4.0f ); // 칸 열 x = 3 (3 .. 4 m)
 
-    const sw::float3        direction = sw::float3{ 1.0f, 0.3f, 0.2f }.normalize();
+    const sw::float3        direction = sw::float3{ 1.0f, 0.3f, 0.2f }.normalized();
     sw::test::SceneVoxelHit hit;
     SW_REQUIRE_TRUE( grid.traceRay( sw::float3{ 0.5f, 0.5f, 0.5f }, direction, 100.0f, hit ) );
     SW_EXPECT_NEAR( 2.5f / direction._x, hit._distance, 1.0e-3f );

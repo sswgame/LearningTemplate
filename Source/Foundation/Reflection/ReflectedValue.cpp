@@ -110,7 +110,7 @@ namespace sw
                                                             isInterpLayout( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon )._layout ),                    \
                                                         "ReflectBuiltins.xxx: Interp needs a num, f32 or angle layout" );                                                \
         static_assert( ReflectBuiltinTraitTable::isStateCarried( ReflectBuiltinIndex::k##Canon ),                                                                        \
-                       "ReflectBuiltins.xxx: a State row needs a num, f32 or i32 layout or a hand handler (ReflectBuiltinTraitTable::hasStateHandHandler)" );            \
+                       "ReflectBuiltins.xxx: a State row needs a num, f32, i32 or angle layout or a hand handler (ReflectBuiltinTraitTable::hasStateHandHandler)" );     \
     };
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
@@ -511,7 +511,7 @@ namespace sw
                 }
                 else if constexpr ( std::is_same_v<T, ComponentHandle> )
                 {
-                    formatstring( textBuffer, "%#/%#", value.objectID(), value.componentID() );
+                    formatstring( textBuffer, "%#/%#", value.objectID(), value.getComponentID() );
                 }
                 else if constexpr ( std::is_same_v<T, GameObjectHandle> )
                 {

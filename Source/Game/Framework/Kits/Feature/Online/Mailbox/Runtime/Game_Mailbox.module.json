@@ -1,6 +1,5 @@
 {
     "_name": "Game_Mailbox",
-    "_version": "1.0.0",
     "_kind": "Kit",
     "_description": "우편함 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트(목록 캐시 · 안 읽은 수) (온라인 게임)",
     "_listDependency": [
@@ -15,6 +14,5 @@
     "_listTarget": [
         "Client",
         "Server"
-    ],
-    "_bEnabledByDefault": true
+    ]
 }

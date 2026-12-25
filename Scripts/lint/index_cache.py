@@ -9,7 +9,7 @@ Scripts/lint/index_cache.py
 
 저장은 메인 작업 폴더의 `build/Cache/Lint/<이름>/<판>/` 한 폴더이고 워크트리들이 함께 쓴다(`get_cache_root`). 워크트리마다 따로 두면 새 워크트리의 첫 커밋이
 저장소 전체를 다시 뽑아 층 규칙 하나가 수백 초를 썼다. 커밋 훅이 스테이지 파일 수에 비례해 읽게 나눈다:
-- `manifest-<작업 폴더 해시>.marshal`(`get_manifest_name`): 조각마다 (경로, 내용 키) 목록의 해시 · 요약(`contribute` 토큰의 수). 늘 읽는다.
+- `manifest-<작업 폴더 해시>.marshal`(`_get_manifest_name`): 조각마다 (경로, 내용 키) 목록의 해시 · 요약(`contribute` 토큰의 수). 늘 읽는다.
   요약이 큰 규칙(header-include-limits 5.3 MB)은 JSON 이면 커밋 훅마다 읽고 쓰는 데 약 110 ms, marshal 이면 약 35 ms 다. 지금 키로 낸
   조각 해시와 다른 조각만 연다. 작업 폴더마다 하나라 다른 워크트리의 커밋 훅이 내 manifest 를 제 트리로 덮지 않는다(하나를 함께 쓰면 데운 뒤에도
   트리가 다른 파일 수천 개를 다시 뽑아 커밋 훅의 모양 검사 `lint-shape` 가 졌다). 제 manifest 가 없는 새 워크트리는 가장 최근의 다른 manifest 에서
@@ -67,7 +67,7 @@ def get_cache_root(project_root: Path) -> Path:
 
 
 @functools.cache
-def get_manifest_name(project_root: Path) -> str:
+def _get_manifest_name(project_root: Path) -> str:
     """이 작업 폴더의 manifest 파일 이름. 워크트리마다 다르다(Windows 경로라 대소문자를 접는다)."""
     return f"manifest-{hashlib.sha1(str(project_root.resolve()).lower().encode('utf-8')).hexdigest()[:12]}{MANIFEST_SUFFIX}"
 
@@ -177,7 +177,7 @@ class CacheBrokenError(Exception):
 
 
 @functools.cache   # 커밋 훅 하나에 색인 규칙 여럿이 같은 저장소 경로 약 1.7 만 개의 sha1 을 저마다 냈다
-def get_shard_name(key: str) -> str:
+def _get_shard_name(key: str) -> str:
     return "shard-" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:2]
 
 
@@ -186,10 +186,10 @@ def _get_shard_file(shard_name: str, digest: str) -> str:
 
 
 def write_json(path: Path, value: Any) -> bool:
-    return write_bytes(path, json.dumps(value, ensure_ascii=False).encode("utf-8"))
+    return _write_bytes(path, json.dumps(value, ensure_ascii=False).encode("utf-8"))
 
 
-def write_bytes(path: Path, data: bytes) -> bool:
+def _write_bytes(path: Path, data: bytes) -> bool:
     """반쯤 쓴 파일을 읽지 않게 임시 파일에 쓰고 바꿔 단다. 다른 프로세스가 그 파일을 열고 있어 바꿔 달지 못하면(Windows) 거짓 — 캐시 갱신 한 번만 건너뛴다."""
     temporary = path.with_suffix(f".{os.getpid()}.tmp")
     temporary.write_bytes(data)
@@ -227,7 +227,7 @@ def _read_manifest(folder: Path, own_name: str) -> tuple[dict[str, str], collect
     return None
 
 
-def remove_stale_files(folder: Path, own_name: str, set_own: set[str]) -> None:
+def _remove_stale_files(folder: Path, own_name: str, set_own: set[str]) -> None:
     """
     판 폴더에서 어느 manifest 도 가리키지 않고 오래된 조각 · 남은 임시 파일과, 오래 쓰지 않은 남의 manifest 를 지운다. @p set_own 은 제 manifest 의 조각 파일이다.
     읽지 못한 manifest 가 있으면 그것이 가리키는 조각을 모르므로 조각은 지우지 않는다. 다른 프로세스가 지금 여는 파일은 건너뛴다.
@@ -305,7 +305,7 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
     read = read_texts if read_texts is not None else functools.partial(_read_working_tree, project_root, errors=errors)
     version = compute_version(list_version_file)
     folder = get_cache_root(project_root) / name / version
-    manifest_name = get_manifest_name(project_root)
+    manifest_name = _get_manifest_name(project_root)
     map_old_digest: dict[str, str] = {}
     summary: collections.Counter[str] = collections.Counter()
     fresh = True   # 쓸 수 있는 manifest 가 없다(처음 · 판이 바뀜 · 깨짐) — 모두 다시 뽑는다
@@ -315,7 +315,7 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
     # 지금 조각마다의 경로 — 키를 모르는 파일(git 밖)이 든 조각은 늘 바뀐 것으로 본다(매번 다시 뽑는다).
     map_current_path: dict[str, list[str]] = {}
     for relative in list_relative:
-        map_current_path.setdefault(get_shard_name(shard_of(relative)), []).append(relative)
+        map_current_path.setdefault(_get_shard_name(shard_of(relative)), []).append(relative)
     map_current_digest = {shard_name: _digest_shard((path, keys[path]) for path in list_path) if all(path in keys for path in list_path) else ""
                         for shard_name, list_path in map_current_path.items()}
     set_changed = {shard_name for shard_name in set(map_current_digest) | set(map_old_digest)
@@ -353,7 +353,7 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
         list_stale += [path for path in map_current_path.get(shard_name, ()) if path not in keys or shard.get(path, [None])[0] != keys[path]]
     if list_stale:
         for relative, text in read(list_stale).items():
-            shard = get_shard(get_shard_name(shard_of(relative)))
+            shard = get_shard(_get_shard_name(shard_of(relative)))
             if relative in shard:
                 add_tokens(relative, shard.pop(relative)[1], -1)
             if text is None:
@@ -362,7 +362,7 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
             shard[relative] = [keys.get(relative, ""), fact]
             add_tokens(relative, fact, 1)
     map_fact = {relative: entry[1] for relative in list_relative if relative in set_want
-               and (entry := get_shard(get_shard_name(shard_of(relative))).get(relative)) is not None}
+               and (entry := get_shard(_get_shard_name(shard_of(relative))).get(relative)) is not None}
 
     if set_changed or fresh:
         folder.mkdir(parents=True, exist_ok=True)
@@ -377,8 +377,8 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
                     write_json(shard_path, shard)
                     has_new_file = True
                 map_new_digest[shard_name] = digest
-        if write_bytes(folder / manifest_name, marshal.dumps({"shards": dict(sorted(map_new_digest.items())), "summary": dict(summary)})) and has_new_file:
-            remove_stale_files(folder, manifest_name, {_get_shard_file(shard_name, digest) for shard_name, digest in map_new_digest.items()})
+        if _write_bytes(folder / manifest_name, marshal.dumps({"shards": dict(sorted(map_new_digest.items())), "summary": dict(summary)})) and has_new_file:
+            _remove_stale_files(folder, manifest_name, {_get_shard_file(shard_name, digest) for shard_name, digest in map_new_digest.items()})
         if fresh:
             _remove_stale_versions(folder.parent, version)
     return Facts(map_fact, summary)
@@ -421,7 +421,7 @@ class ResultStore:
         if self.map_new == self.map_old and self.path.is_file():
             os.utime(self.path)
             return
-        write_bytes(self.path, pickle.dumps(self.map_new, protocol=pickle.HIGHEST_PROTOCOL))
+        _write_bytes(self.path, pickle.dumps(self.map_new, protocol=pickle.HIGHEST_PROTOCOL))
         limit = time.time() - STALE_VERSION_SECONDS
         for entry in os.scandir(self.path.parent):
             try:

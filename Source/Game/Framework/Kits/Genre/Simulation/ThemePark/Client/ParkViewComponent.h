@@ -100,7 +100,8 @@ namespace sw
         static void              logThoughts( const ParkGameModeComponent& director );
         /** @brief 공원이 바뀌었으면(`getParkRevision`) 모두 다시 세우고, 새로 지은 놀이기구를 세웁니다. */
         void syncViews( GameObjectManager& manager, const ParkGameModeComponent& director );
-        void spawnGuestPool( GameObjectManager& manager, const ParkGameModeComponent& director );
+        /** @brief 손님 풀이 최대 손님 수에 닿을 때까지 프레임마다 몇 개씩 채웁니다. */
+        void growGuestPool( GameObjectManager& manager, const ParkGameModeComponent& director );
         void spawnRideView( GameObjectManager& manager, const ParkGameModeComponent& director, int32 placementIndex );
         void spawnCoasterView( GameObjectManager& manager, const CoasterTrain& train, int32 coasterIndex, float32 groundHeight );
         void spawnPath( GameObjectManager& manager, const float3& from, const float3& to );
@@ -242,6 +243,10 @@ namespace sw
         vector<GameObjectHandle> _listLitterView{};
         PROPERTY( Transient )
         vector<GameObjectHandle> _listAnimalView{};
+        PROPERTY( Transient )
+        vector<float3> _listMarkerPosition{}; ///< `syncMarkers` 가 프레임마다 다시 채우는 그릇(할당을 되쓴다)
+        PROPERTY( Transient )
+        int32 _guestPoolCount{ 0 }; ///< 지금까지 스폰한 손님 뷰 수
         PROPERTY( Transient )
         unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유한다)
     };

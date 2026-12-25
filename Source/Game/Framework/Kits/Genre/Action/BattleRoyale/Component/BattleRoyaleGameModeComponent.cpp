@@ -28,7 +28,7 @@ namespace sw
     {
         struct BattleRoyaleGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "BRGM", 5 }; ///< 5: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
+            static constexpr StateFormatDesc kStateFormat{ "BRGM" };
 
             // 한 씨앗에서 갈래마다 다른 수열을 뽑는 소금이다.
             static constexpr uint32 kFlightSalt = 1;
@@ -245,7 +245,7 @@ namespace sw
 
     bool BattleRoyaleGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return tryGetCameraFocus( getPersonPosition( getCameraPerson() )._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( getPersonPosition( getCameraPerson() )._value, outFocusObject, outFocusPosition );
     }
 
     int32 BattleRoyaleGameModeComponent::getCameraPerson() const

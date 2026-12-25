@@ -25,7 +25,7 @@ NAME = "ZzGuildHall"
 INCLUDE_PATH = f"Game/Framework/Kits/Feature/Online/{NAME}"
 
 
-def read_repository_text(relative: str) -> str:
+def _read_repository_text(relative: str) -> str:
     return (get_project_root() / relative).read_bytes().decode("utf-8")
 
 
@@ -35,8 +35,8 @@ class NewOnlineKitTest(unittest.TestCase):
 
     def test_the_file_list(self) -> None:
         self.assertEqual(sorted(self._files), sorted([
-            f"Runtime/Game_{NAME}.module.json", "Runtime/CMakeLists.txt", f"Runtime/{NAME}Protocol.h", f"Runtime/{NAME}Protocol.cpp", f"Runtime/{NAME}Client.h",
-            f"Server/Game_Server_{NAME}.module.json", "Server/CMakeLists.txt", f"Server/{NAME}Service.h", f"Server/{NAME}Service.cpp",
+            f"Runtime/Game_{NAME}.module.json", f"Runtime/{NAME}Protocol.h", f"Runtime/{NAME}Protocol.cpp", f"Runtime/{NAME}Client.h",
+            f"Server/Game_Server_{NAME}.module.json", f"Server/{NAME}Service.h", f"Server/{NAME}Service.cpp",
             f"Server/{NAME}OnlineServerKit.cpp", f"Server/Tests/Test{NAME}Service.cpp"]))
 
     def test_manifests_split_the_shared_module_from_the_server_module(self) -> None:
@@ -45,13 +45,11 @@ class NewOnlineKitTest(unittest.TestCase):
         self.assertEqual((shared["_name"], shared["_kind"], shared["_listTarget"]), (f"Game_{NAME}", "Kit", ["Client", "Server"]))
         self.assertEqual((server["_name"], server["_kind"], server["_listTarget"]), (f"Game_Server_{NAME}", "Kit", ["Server"]))
         self.assertEqual([row["_name"] for row in server["_listDependency"]], ["GameFramework", "Game_Server_OnlineCore", f"Game_{NAME}"])
-        self.assertIn("sw_add_game_framework_kit()", self._files["Runtime/CMakeLists.txt"])
-        self.assertIn("sw_add_game_framework_kit()", self._files["Server/CMakeLists.txt"])
 
     def test_manifest_columns_match_the_existing_online_kit(self) -> None:
         for relative, existing in ((f"Runtime/Game_{NAME}.module.json", "LiveOps/Runtime/Game_LiveOps.module.json"),
                                    (f"Server/Game_Server_{NAME}.module.json", "LiveOps/Server/Game_Server_LiveOps.module.json")):
-            self.assertEqual(list(json.loads(self._files[relative])), list(json.loads(read_repository_text(f"{KIT_ROOT}/{existing}"))), relative)
+            self.assertEqual(list(json.loads(self._files[relative])), list(json.loads(_read_repository_text(f"{KIT_ROOT}/{existing}"))), relative)
 
     def test_includes_stay_inside_the_manifest_dependencies(self) -> None:
         for relative, text in self._files.items():
@@ -76,7 +74,7 @@ class NewOnlineKitTest(unittest.TestCase):
             self.assertEqual(text.count("{"), text.count("}"), relative)
 
     def test_the_central_tables_get_one_free_row_each(self) -> None:
-        ranges = read_repository_text(RANGE_HEADER)
+        ranges = _read_repository_text(RANGE_HEADER)
         added = add_method_range(ranges, NAME)
         row = re.search(rf"static constexpr uint16 k{NAME} = (0x[0-9A-F]{{4}});\s*static constexpr uint16 kGame\b", added)
         self.assertIsNotNone(row)
@@ -85,7 +83,7 @@ class NewOnlineKitTest(unittest.TestCase):
         self.assertNotIn(row.group(1), ranges)
         self.assertEqual(add_method_range(added, NAME), added)
 
-        names = read_repository_text(KIT_NAME_HEADER)
+        names = _read_repository_text(KIT_NAME_HEADER)
         added = add_kit_name(names, NAME)
         self.assertIn(f'static constexpr const utf8* k{NAME} = "zzGuildHall";', added)
         self.assertEqual(add_kit_name(added, NAME), added)

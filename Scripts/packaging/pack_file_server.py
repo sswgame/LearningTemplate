@@ -41,7 +41,7 @@ _WINDOWS_DEVICE_NAMES = frozenset({"CON", "PRN", "AUX", "NUL", *(f"COM{n}" for n
 class FileServerError(Exception):
     """요청을 거절하는 까닭(HTTP 상태와 짧은 글)."""
 
-    def __init__(self, status: int, text: str):
+    def __init__(self, status: int, text: str) -> None:
         super().__init__(text)
         self.status = status
         self.text = text

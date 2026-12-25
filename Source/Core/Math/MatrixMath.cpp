@@ -152,7 +152,7 @@ namespace sw
         if ( dotValue < 0.f )
             q2 = -to;
 
-        return ( ( 1.f - t ) * from + t * q2 ).normalize();
+        return ( ( 1.f - t ) * from + t * q2 ).normalized();
     }
 
     quaternion quaternion::slerp( const quaternion& from, const quaternion& to, float32 t ) noexcept
@@ -173,7 +173,7 @@ namespace sw
         const float32 scale1   = MathUtil::sin( ( 1.f - t ) * theta ) / sinTheta;
         const float32 scale2   = MathUtil::sin( t * theta ) / sinTheta;
 
-        return ( ( scale1 * from ) + ( scale2 * q2 ) ).normalize();
+        return ( ( scale1 * from ) + ( scale2 * q2 ) ).normalized();
     }
 
     quaternion quaternion::concatenate( const quaternion& q1, const quaternion& q2 ) noexcept
@@ -196,7 +196,7 @@ namespace sw
         }
 
         const float3 c = f.cross( t );
-        return quaternion{ c._x, c._y, c._z, 1.f + d }.normalize();
+        return quaternion{ c._x, c._y, c._z, 1.f + d }.normalized();
     }
 
     quaternion quaternion::lookRotation( const float3& direction, const float3& up ) noexcept
@@ -226,7 +226,7 @@ namespace sw
         return ( _x * _x ) + ( _y * _y ) + ( _z * _z ) + ( _w * _w );
     }
 
-    quaternion quaternion::normalize() const noexcept
+    quaternion quaternion::normalized() const noexcept
     {
         const float32 invNorm = MathUtil::invSqrt( normSquared() );
         if ( invNorm > 0.f )
@@ -259,8 +259,8 @@ namespace sw
             outSwing = *this;
             return;
         }
-        outTwist = twist.normalize();
-        outSwing = ( *this * outTwist.inverse() ).normalize();
+        outTwist = twist.normalized();
+        outSwing = ( *this * outTwist.inverse() ).normalized();
     }
 
     float32 quaternion::getTwistAngle( const float3& twistAxis ) const noexcept
@@ -777,7 +777,7 @@ namespace sw
         if ( yAxis.getLengthSquared() < MatrixMathInternal::kDegenerateAxisLengthSquared ) // 2 행이 0 이거나 1 행과 나란하다 — 1 행에 수직인 축을 고른다
         {
             const float3 helper = MathUtil::abs( xAxis._y ) < MatrixMathInternal::kHelperAxisParallelLimit ? float3::Up : float3::Forward;
-            yAxis               = ( helper - xAxis * xAxis.dot( helper ) ).normalize();
+            yAxis               = ( helper - xAxis * xAxis.dot( helper ) ).normalized();
         }
         float3 zAxis = xAxis.cross( yAxis );
         if ( zAxis.dot( row3 ) < 0.0f )

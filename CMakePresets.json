@@ -207,14 +207,14 @@
         "base-shipping"
       ],
       "cacheVariables": {
-        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/Tools/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
         "VCPKG_TARGET_TRIPLET": "wasm32-emscripten-pthread",
         "VCPKG_INSTALLED_DIR": "${sourceDir}/build/vcpkg_installed_${presetName}"
       },
       "environment": {
         "EMSDK": "${sourceDir}/Tools/emsdk",
-        "EMSCRIPTEN_ROOT": "${sourceDir}/Tools/emsdk/upstream/emscripten",
-        "EM_CONFIG": "${sourceDir}/Tools/emsdk/.emscripten"
+        "EMSCRIPTEN_ROOT": "$env{EMSDK}/upstream/emscripten",
+        "EM_CONFIG": "$env{EMSDK}/.emscripten"
       }
     },
     {
@@ -229,7 +229,7 @@
         "ANDROID_NDK_HOME": "${sourceDir}/Tools/Android/ndk/30.0.16248370"
       },
       "cacheVariables": {
-        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/Tools/Android/ndk/30.0.16248370/build/cmake/android.toolchain.cmake",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake",
         "VCPKG_TARGET_TRIPLET": "arm64-android",
         "VCPKG_INSTALLED_DIR": "${sourceDir}/build/vcpkg_installed_${presetName}",
         "ANDROID_ABI": "arm64-v8a",

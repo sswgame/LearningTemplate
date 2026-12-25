@@ -45,6 +45,18 @@ namespace sw
         Battle       ///< 야생 전투 명령을 기다린다
     };
 
+    /** @brief 슬롯이 차 못 배운 기술 하나입니다(디렉터의 상태 칸). */
+    REFLECT()
+    struct MonsterPendingMove
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _moveID{};
+        PROPERTY( Min = 0 )
+        int32 _member{ 0 }; ///< 배울 파티 개체의 순서
+    };
+
     /**
      * @brief 판이 열린 동안의 규칙 상태 둘(보관함 · 전투)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
      * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 둘은 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
@@ -132,7 +144,9 @@ namespace sw
         /** @brief 슬롯이 가득 차 못 배운 기술(전투 알림 `MoveLearnBlocked`)을 파티의 그 개체가 @p moveSlot 칸을 잊고 배우게 합니다. 걷는 단계가 아니거나 기다리는 기술이 없거나 슬롯이 범위 밖이면 false 입니다. */
         [[nodiscard]] bool submitReplaceMove( int32 moveSlot );
         /** @brief 못 배워 `submitReplaceMove` 를 기다리는 기술이 있으면 true 입니다. */
-        bool hasPendingMove() const { return _pendingMove.empty() == false; }
+        bool hasPendingMove() const { return _listPendingMove.empty() == false; }
+        /** @brief 기다리는 맨 앞 기술을 배우지 않고 버립니다(포켓몬의 "배우지 않는다"). 다음 기술이 있으면 그것이 앞으로 옵니다. 걷는 단계가 아니거나 기다리는 기술이 없으면 false 입니다. */
+        [[nodiscard]] bool submitSkipMove();
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
@@ -250,6 +264,12 @@ namespace sw
         [[nodiscard]] bool startEvolution( int32 member, const EvolutionContext& context );
         /** @brief 기다리는 진화를 @p targetID 로 확인합니다. 이제 조건이 안 맞으면 취소하고 false 입니다. */
         bool completeEvolution( const hashed_string& targetID );
+        /** @brief 파티의 @p member 를 @p speciesID 로 바꾸고 슬롯이 차 막힌 기술을 기다림에 더합니다. */
+        [[nodiscard]] bool evolveMember( int32 member, const hashed_string& speciesID );
+        /** @brief 못 배운 기술을 기다림에 더합니다. 이미 기다리면 그대로입니다. */
+        void addPendingMove( int32 member, const hashed_string& moveID );
+        /** @brief 파티의 @p member 가 기다리던 기술을 모두 지웁니다(파티를 떠날 때). */
+        void removePendingMoves( int32 member );
         /** @brief 이 판의 시간대 · 지역에서 @p monster 가 @p itemID(없으면 비어 있다) · 교환 계기로 보는 진화 조건입니다. */
         EvolutionContext makeEvolutionContext( const MonsterInstance& monster, const hashed_string& itemID, bool bTrade ) const;
         /** @brief 판을 @p result(`Win` · `Lose`)로 끝내고 결과를 보여 주는 시간을 셉니다. */
@@ -373,9 +393,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Watch = "MonsterCollector.BattleCount", Tooltip = "Battles opened in this outing" )
         int32 _battleCount{ 0 }; ///< 연 전투 수 — 전투마다의 난수 시드가 된다(저장을 거쳐도 같은 전투가 나온다)
         PROPERTY( RuntimeState )
-        hashed_string _pendingMove{}; ///< 슬롯이 차 못 배운 기술(없으면 비어 있다) — 마지막 한 건만 기다린다. shortcut: 한 레벨업에 둘이 막히면 앞의 것을 잃는다, 레벨 기술이 한 레벨에 둘 넘게 몰리는 데이터가 생기면 목록으로 올린다
-        PROPERTY( RuntimeState, Min = 0 )
-        int32 _pendingMonster{ 0 }; ///< `_pendingMove` 를 배울 파티 개체의 순서(파티 순서가 바뀌면 기다림을 버린다)
+        vector<MonsterPendingMove> _listPendingMove{}; ///< 슬롯이 차 못 배운 기술(막힌 순서). 파티 순서가 바뀌면 개체를 따라가고, 떠난 개체의 것은 지운다
         PROPERTY( RuntimeState )
         PendingEvolution _pendingEvolution{};
         PROPERTY( RuntimeState, Min = 0 )

@@ -23,7 +23,7 @@ from packaging.build_package import (  # noqa: E402
 )
 
 
-def write_files(staging: Path, list_relative: list[str]) -> None:
+def _write_files(staging: Path, list_relative: list[str]) -> None:
     """패키지 폴더 @p staging 에 빈 파일들을 만든다."""
     for relative in list_relative:
         path = staging / relative
@@ -31,7 +31,7 @@ def write_files(staging: Path, list_relative: list[str]) -> None:
         path.write_bytes(b"x")
 
 
-def make_request(platform: str, target: str = "Client", rhi: str = "") -> PackageRequest:
+def _make_request(platform: str, target: str = "Client", rhi: str = "") -> PackageRequest:
     return PackageRequest(target=target, rhi=rhi, output_root=Path("out"), platform=platform)
 
 
@@ -41,24 +41,24 @@ class PackagePlatformTest(unittest.TestCase):
 
     def test_preset_and_folder_of_each_platform(self) -> None:
         root = Path("out")
-        self.assertEqual("Ninja-Shipping-Server", find_preset(make_request(DESKTOP_PLATFORM, "Server")))
-        self.assertEqual(root / "Hub-Server", make_staging_dir(make_request(DESKTOP_PLATFORM, "Server"), root))
-        self.assertEqual("Web-Shipping", find_preset(make_request(WEB_PLATFORM)))
-        self.assertEqual(root / "Hub-Web", make_staging_dir(make_request(WEB_PLATFORM), root))
-        self.assertEqual("Android-Shipping", find_preset(make_request(ANDROID_PLATFORM)))
-        self.assertEqual(root / "Hub-Android", make_staging_dir(make_request(ANDROID_PLATFORM), root))
+        self.assertEqual("Ninja-Shipping-Server", find_preset(_make_request(DESKTOP_PLATFORM, "Server")))
+        self.assertEqual(root / "Hub-Server", make_staging_dir(_make_request(DESKTOP_PLATFORM, "Server"), root))
+        self.assertEqual("Web-Shipping", find_preset(_make_request(WEB_PLATFORM)))
+        self.assertEqual(root / "Hub-Web", make_staging_dir(_make_request(WEB_PLATFORM), root))
+        self.assertEqual("Android-Shipping", find_preset(_make_request(ANDROID_PLATFORM)))
+        self.assertEqual(root / "Hub-Android", make_staging_dir(_make_request(ANDROID_PLATFORM), root))
 
     def test_unsupported_target_or_backend_stops(self) -> None:
         for platform in (WEB_PLATFORM, ANDROID_PLATFORM):
             with self.assertRaises(PackageError):
-                find_preset(make_request(platform, "Server"))
+                find_preset(_make_request(platform, "Server"))
             with self.assertRaises(PackageError):
-                find_preset(make_request(platform, rhi="Vulkan"))
+                find_preset(_make_request(platform, rhi="Vulkan"))
 
     def test_platform_tool_failure_is_a_package_error(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            request = make_request(WEB_PLATFORM)
+            request = _make_request(WEB_PLATFORM)
             with self.assertRaises(PackageError) as context:
                 stage_package(request, root, root / "build" / "Bin", root / "out")
             self.assertIn("App.js", str(context.exception))
@@ -67,13 +67,13 @@ class PackagePlatformTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             staging = Path(folder)
             with self.assertRaises(PackageError):
-                verify_package(make_request(WEB_PLATFORM), staging)
+                verify_package(_make_request(WEB_PLATFORM), staging)
             (staging / "index.html").write_text("<html/>", encoding="utf-8")
-            verify_package(make_request(WEB_PLATFORM), staging)
+            verify_package(_make_request(WEB_PLATFORM), staging)
             with self.assertRaises(PackageError):
-                verify_package(make_request(ANDROID_PLATFORM), staging)
+                verify_package(_make_request(ANDROID_PLATFORM), staging)
             (staging / "hub.apk").write_bytes(b"apk")
-            verify_package(make_request(ANDROID_PLATFORM), staging)
+            verify_package(_make_request(ANDROID_PLATFORM), staging)
 
     def test_desktop_package_holds_only_listed_files(self) -> None:
         """데스크톱 패키지는 허용 목록 밖의 파일(팩 밖 JSON · 설정 · 다른 타깃 실행 파일 · 쿠킹 전용 라이브러리 · 소스 모드)을 담으면 실패한다."""
@@ -99,13 +99,13 @@ class PackagePlatformTest(unittest.TestCase):
         for target, (list_allowed, list_leaked) in map_case.items():
             with tempfile.TemporaryDirectory() as folder:
                 staging = Path(folder)
-                write_files(staging, list_allowed)
-                verify_package(make_request(DESKTOP_PLATFORM, target), staging)
+                _write_files(staging, list_allowed)
+                verify_package(_make_request(DESKTOP_PLATFORM, target), staging)
                 for leaked in list_leaked:
                     with self.subTest(target=target, leaked=leaked):
-                        write_files(staging, [leaked])
+                        _write_files(staging, [leaked])
                         with self.assertRaises(PackageError) as context:
-                            verify_package(make_request(DESKTOP_PLATFORM, target), staging)
+                            verify_package(_make_request(DESKTOP_PLATFORM, target), staging)
                         self.assertIn(leaked, str(context.exception))
                         (staging / leaked).unlink()
 
@@ -114,9 +114,9 @@ class PackagePlatformTest(unittest.TestCase):
         library = HOST.shared_library_suffix
         with tempfile.TemporaryDirectory() as folder:
             bin_dir = Path(folder)
-            write_files(bin_dir, [MAP_TARGET_EXECUTABLE["Client"], f"{BIN_MODULE_FOLDER}/Engine/Engine{library}",
-                                  f"{BIN_MODULE_FOLDER}/Game/Game_Voxel{library}", f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}",
-                                  f"{BIN_THIRD_PARTY_FOLDER}/dxcompiler{library}", f"stale{library}", NOTICE_FILE_NAME])
+            _write_files(bin_dir, [MAP_TARGET_EXECUTABLE["Client"], f"{BIN_MODULE_FOLDER}/Engine/Engine{library}",
+                                   f"{BIN_MODULE_FOLDER}/Game/Game_Voxel{library}", f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}",
+                                   f"{BIN_THIRD_PARTY_FOLDER}/dxcompiler{library}", f"stale{library}", NOTICE_FILE_NAME])
             list_relative = [path.relative_to(bin_dir).as_posix() for path in select_staged_entries(bin_dir, "Client")]
             list_third_party = [] if library == ".dll" else [f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}"]
             self.assertEqual([MAP_TARGET_EXECUTABLE["Client"], *list_third_party, NOTICE_FILE_NAME], list_relative)
@@ -128,9 +128,9 @@ class PackagePlatformTest(unittest.TestCase):
             bin_dir = root / "Bin"
             bin_dir.mkdir()
             staging = root / "Out" / "Hub-Client"
-            write_files(staging, ["previous.txt"])
+            _write_files(staging, ["previous.txt"])
             with self.assertRaises(PackageError) as context:
-                stage_package(make_request(DESKTOP_PLATFORM), root, bin_dir, staging)
+                stage_package(_make_request(DESKTOP_PLATFORM), root, bin_dir, staging)
             self.assertIn("Packs", str(context.exception))
             self.assertTrue((staging / "previous.txt").is_file())
 

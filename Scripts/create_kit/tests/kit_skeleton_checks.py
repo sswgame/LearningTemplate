@@ -28,7 +28,7 @@ DLL_API_RULES = "cmake/Modules/Build/TargetCompileRules.cmake"
 DLL_API_MACRO_LIST = re.compile(r"set\(list_macro ([^)]*)\)")
 
 
-def read_dll_api_macros() -> frozenset[str]:
+def _read_dll_api_macros() -> frozenset[str]:
     """내보내기 매크로(`SW_KIT_API` · `…_EXTERN_TEMPLATE`) 이름. 값은 CMake 가 컴파일 정의로 주어 어느 헤더에도 정의가 없다(`sw_get_dll_api_macros`)."""
     text = (get_project_root() / DLL_API_RULES).read_text(encoding="utf-8")
     names = frozenset(name for group in DLL_API_MACRO_LIST.findall(text) for name in CPP_IDENTIFIER.findall(group))
@@ -37,28 +37,28 @@ def read_dll_api_macros() -> frozenset[str]:
     return names
 
 
-def scan_text(text: str) -> tuple[frozenset[str], tuple[str, ...]]:
+def _scan_text(text: str) -> tuple[frozenset[str], tuple[str, ...]]:
     """글 하나의 (낱말, 따옴표 include)."""
     return frozenset(CPP_IDENTIFIER.findall(text)), tuple(QUOTED_INCLUDE.findall(text))
 
 
 @functools.cache
-def scan_repository_include(include: str) -> tuple[frozenset[str], tuple[str, ...]] | None:
-    """저장소의 include 뿌리(`Source/` · 개발 구성의 `Test/`)에 있는 헤더의 `scan_text`. 없으면 None.
+def _scan_repository_include(include: str) -> tuple[frozenset[str], tuple[str, ...]] | None:
+    """저장소의 include 뿌리(`Source/` · 개발 구성의 `Test/`)에 있는 헤더의 `_scan_text`. 없으면 None.
     뼈대 파일마다 같은 엔진 헤더 닫힘(pch 아래 수백 개)을 다시 읽고 훑지 않게 프로세스에 한 번만 본다(테스트 하나 안에서 저장소는 바뀌지 않는다)."""
     for root in ("Source", "Test"):
         path = get_project_root() / root / include
         if path.is_file():
-            return scan_text(path.read_text(encoding="utf-8", errors="replace"))
+            return _scan_text(path.read_text(encoding="utf-8", errors="replace"))
     return None
 
 
-def scan_included_file(include: str, include_path: str, map_file: dict[str, str]) -> tuple[frozenset[str], tuple[str, ...]] | None:
-    """include 의 `scan_text`. 뼈대 안의 파일(`include_path` 머리)이면 뼈대에서, 아니면 저장소에서 읽는다. 없으면 None."""
+def _scan_included_file(include: str, include_path: str, map_file: dict[str, str]) -> tuple[frozenset[str], tuple[str, ...]] | None:
+    """include 의 `_scan_text`. 뼈대 안의 파일(`include_path` 머리)이면 뼈대에서, 아니면 저장소에서 읽는다. 없으면 None."""
     if include.startswith(include_path + "/"):
         text = map_file.get(include[len(include_path) + 1:])
-        return None if text is None else scan_text(text)
-    return scan_repository_include(include)
+        return None if text is None else _scan_text(text)
+    return _scan_repository_include(include)
 
 
 def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own: set[str]) -> list[str]:
@@ -67,7 +67,7 @@ def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own
     `set_own` 은 키트 이름이 들지 않은 뼈대 자신의 이름이다.
     """
     list_problem: list[str] = []
-    set_dll_api_macro = read_dll_api_macros()
+    set_dll_api_macro = _read_dll_api_macros()
     for relative, text in map_file.items():
         if not relative.endswith(CPP_PAIR_SUFFIXES):
             continue
@@ -75,7 +75,7 @@ def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own
         set_seen: set[str] = set()
         list_pending = QUOTED_INCLUDE.findall(text)
         for include in list_pending:
-            if scan_included_file(PCH if include == "pch.h" else include, include_path, map_file) is None:
+            if _scan_included_file(PCH if include == "pch.h" else include, include_path, map_file) is None:
                 list_problem.append(f"{relative}: include '{include}' 가 없다")
         while list_pending:
             include = list_pending.pop()
@@ -83,7 +83,7 @@ def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own
             if include in set_seen:
                 continue
             set_seen.add(include)
-            scanned = scan_included_file(include, include_path, map_file)
+            scanned = _scan_included_file(include, include_path, map_file)
             if scanned is None:
                 continue   # 생성 헤더 · 외부 헤더 — 뼈대가 직접 적은 것은 위에서 봤다
             set_known.update(scanned[0])

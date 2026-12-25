@@ -31,6 +31,7 @@
 	<Expect watch="Ability.Attribute" target="Player" key="MoveSpeedScale" near="1.5" tolerance="0.001"/>
 	<Expect watch="Ability.Attribute" target="Dummy" key="Health" near="10" tolerance="0.001"/>
 
+	<WaitUntil watch="Interaction.CooldownRemaining" target="Altar" atMost="0" timeoutFrames="60"/>
 	<Tap slot="Key.E" hold="2"/>
 	<WaitUntil watch="Dialogue.State" target="Altar" is="WaitingForChoice" timeoutFrames="60"/>
 	<DevCommand line="dialogue.choose Altar 5"/>

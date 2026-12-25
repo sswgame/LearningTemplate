@@ -27,7 +27,7 @@ from verify.preflight.affected_unit_tests import Reach  # noqa: E402
 from verify.preflight.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
 
 
-def make_parent(scenario: str, exit_code: int, list_entry: list[dict]) -> dict:
+def _make_parent(scenario: str, exit_code: int, list_entry: list[dict]) -> dict:
     """부모 보고(종류 ScenarioParent) — 항목은 백엔드 자식(이름 = 백엔드)."""
     return make_test_report(ReportKind.ScenarioParent, {"scenario": scenario, "exitCode": exit_code, "recordMismatches": [], "stageFailures": []}, list_entry)
 
@@ -196,7 +196,7 @@ class VerifyHistoryTest(unittest.TestCase):
             child_path = Path(folder) / "p.vk.json"
             child_path.write_text(json.dumps(make_scenario_report({"name": "p", "backend": "Vulkan", "result": "Passed", "startedAtUnixMs": 80})), encoding="utf-8")
             passed_parent = Path(folder) / "p.json"
-            passed_parent.write_text(json.dumps(make_parent("p/p.scenario.xml", 0, [
+            passed_parent.write_text(json.dumps(_make_parent("p/p.scenario.xml", 0, [
                 {"name": "vk", "result": "passed", "exitCode": 0, "log": "", "report": str(child_path), "startedAtUnixMs": 79,
                  "stages": [{"path": "p/p.scenario.xml", "name": "p"}]}])), encoding="utf-8")
             [passed_run] = read_parent_report(passed_parent)
@@ -213,7 +213,7 @@ class VerifyHistoryTest(unittest.TestCase):
                 return {"name": backend, "result": result, "exitCode": exit_code, "log": log, "report": str(root / f"s.{backend}.json"), "startedAtUnixMs": 40,
                         "stages": [{"path": f"p/{name}.scenario.xml", "name": name} for name in stages]}
             parent_path = root / "s.json"
-            parent_path.write_text(json.dumps(make_parent("p/s.scenario.xml", 1, [
+            parent_path.write_text(json.dumps(_make_parent("p/s.scenario.xml", 1, [
                 make_entry("dx11", "skipped", 13), make_entry("dx12", "crashed", -1073741819, str(crash_log)), make_entry("vk", "crashed", -1073741819, str(root / "none.log")),
                 make_entry("gl", "backendUnavailable", 77)])), encoding="utf-8")
             by_backend = {run.backend: run.stages[0].report for run in read_parent_report(parent_path) if run.stages[0].report is not None}
@@ -230,7 +230,7 @@ class VerifyHistoryTest(unittest.TestCase):
             (root / "halt" / "h.vk.1.json").write_text(json.dumps(make_scenario_report({"name": "h1", "backend": "vk", "result": "Failed", "startedAtUnixMs": 70})), encoding="utf-8")
             halted = make_entry("vk", "failed", 10, stages=("h1", "h2"))
             halted["report"] = str(root / "halt" / "h.vk.json")
-            (root / "halt" / "h.json").write_text(json.dumps(make_parent("p/h1.scenario.xml,p/h2.scenario.xml", 10, [halted])), encoding="utf-8")
+            (root / "halt" / "h.json").write_text(json.dumps(_make_parent("p/h1.scenario.xml,p/h2.scenario.xml", 10, [halted])), encoding="utf-8")
             list_report = read_reports([root])
             assert sorted((report["name"], report["backend"], report["result"]) for report in list_report) == [
                 ("h1", "vk", "Failed"), ("r", "dx12", "Passed"), ("s", "dx11", "Skipped"), ("s", "dx12", "Crash"), ("s", "vk", "Crash")], list_report
@@ -305,7 +305,7 @@ class VerifyHistoryTest(unittest.TestCase):
                 return {"name": backend, "result": result, "exitCode": exit_code, "log": "", "report": str(report_folder / f"report.{backend}.json"), "startedAtUnixMs": 1,
                         "stages": [{"path": f"p/{name}.scenario.xml", "name": name} for name in names]}
 
-            write_fixture_json(folder / "report.json", make_parent("p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", 1, [
+            write_fixture_json(folder / "report.json", _make_parent("p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", 1, [
                 entry("dx12", "crashed", -1073741819, folder, "abc"), entry("vk", "passed", 0, folder, "abc")]))
             write_fixture_json(folder / "report.dx12.1.json", stage("a", "DirectX12"))
             for index, name in enumerate("abc"):
@@ -313,7 +313,7 @@ class VerifyHistoryTest(unittest.TestCase):
             batch.result = ProcessResult(return_code=1)
             [retry] = make_retry_batches(batch)
             assert read_value(retry.command, "scenario") == "p/c.scenario.xml" and read_value(retry.command, "scenario-backends") == "dx12", "죽은 단계 다음부터 그 백엔드만"
-            write_fixture_json(retry.folder / "report.json", make_parent("p/c.scenario.xml", 0, [entry("dx12", "passed", 0, retry.folder, "c")]))
+            write_fixture_json(retry.folder / "report.json", _make_parent("p/c.scenario.xml", 0, [entry("dx12", "passed", 0, retry.folder, "c")]))
             write_fixture_json(retry.folder / "report.dx12.json", stage("c", "DirectX12"))
             retry.result = ProcessResult(return_code=0)
             assert make_retry_batches(retry) == []

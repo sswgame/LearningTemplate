@@ -58,7 +58,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "WWDR", 1 }; ///< 1: 가게 상태
+        static constexpr StateFormatDesc kStateFormat{ "WWDR" };
 
         explicit WesternGameModeComponent( GameObject& owner );
         ~WesternGameModeComponent() override;
@@ -193,6 +193,8 @@ namespace sw
         void applyOutlawToWorld();
         /** @brief 보안관(`LawResponderComponent`)을 걷게 합니다. 수배가 있을 때만 마지막 확인 위치를 넘깁니다(목격 · 신고가 있어야 움직인다). */
         void moveLawmen();
+        /** @brief 법이 방금 확인한 자리를 절대 자리로 적습니다. 범죄 · 시야 판정 바로 뒤에 부른다 - 다음 프레임으로 미루면 그 사이의 저장이 자리를 잃는다. */
+        void recordSighting( const GameObjectManager& manager );
         /** @brief 사냥 수가 데드아이 다음 단계를 열었으면 단계를 올립니다(내리지 않는다). */
         void raiseSlowAimLevel();
         /** @brief 쓴 행동 자리의 총소리 · 소동이 닿는 거리 안의 말을 놀라게 합니다(세기 0 이면 아무것도 하지 않는다). */
@@ -279,7 +281,7 @@ namespace sw
         PROPERTY( Transient )
         vector<LawWitness> _listWitness; ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
         PROPERTY( Transient )
-        optional<SocialVerb> _requestedVerb; ///< 이번 프레임에 누른 말 걸기(틱 뒤에 쓴다)
+        vector<SocialVerb> _listRequestedVerb; ///< 이번 프레임에 누른 말 걸기 모두(틱 뒤에 차례로 쓴다)
         PROPERTY( RuntimeState )
         float3 _lastKnownPosition{}; ///< 법이 마지막으로 확인한 자리(절대 자리)
         PROPERTY( RuntimeState )

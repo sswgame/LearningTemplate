@@ -67,7 +67,7 @@ namespace
             const float32 exitY       = computeAxisExit( worldPosition._y, reflectDirection._y, boxCenter._y, boxHalfExtent._y );
             const float32 exitZ       = computeAxisExit( worldPosition._z, reflectDirection._z, boxCenter._z, boxHalfExtent._z );
             const float32 hitDistance = MathUtil::min( exitX, MathUtil::min( exitY, exitZ ) );
-            return ( worldPosition + reflectDirection * hitDistance - capturePosition ).normalize();
+            return ( worldPosition + reflectDirection * hitDistance - capturePosition ).normalized();
         }
 
         /** @brief 잘못된 바이트를 읽으면 false · 이유이고, 앞서 든 내용이 그대로 남아야 합니다(새 값에 읽고 성공할 때만 옮긴다). */
@@ -130,7 +130,7 @@ namespace
         /** @brief 바탕 0.2 + 위 반구(y) + 해 쪽 엽(폭 @p lobeWidth — 1 − cos 단위, 세기 @p lobeIntensity)입니다. */
         static float32 evaluateEnvironment( const float3& direction, float32 lobeWidth, float32 lobeIntensity )
         {
-            const float3 toSun = float3{ 0.8f, 0.5f, 0.3f }.normalize();
+            const float3 toSun = float3{ 0.8f, 0.5f, 0.3f }.normalized();
             return 0.2f + MathUtil::max( direction._y, 0.0f ) + lobeIntensity * MathUtil::exp( ( direction.dot( toSun ) - 1.0f ) / lobeWidth );
         }
 
@@ -170,7 +170,7 @@ namespace
                     const float32 normalDotLight = normal.dot( direction );
                     if ( normalDotLight <= 0.0f )
                         continue;
-                    const float3  halfway      = ( normal + direction ).normalize();
+                    const float3  halfway      = ( normal + direction ).normalized();
                     const float32 cosine       = normal.dot( halfway );
                     const float32 denominator  = cosine * cosine * ( alphaSquared - 1.0f ) + 1.0f;
                     const float32 distribution = alphaSquared / ( MathUtil::kPi * denominator * denominator );
@@ -219,7 +219,7 @@ namespace
     };
 } // namespace
 
-/** @brief [ReflectionProbeAssetTest] 쓴 바이트를 그대로 읽고, 길이는 머리말 + 텍셀마다 12 바이트이며, 파일 앞은 글자 그대로 SWRP 다 */
+/** @brief [ReflectionProbeAssetTest] 쓴 바이트를 그대로 읽고, 길이는 머리말 + 텍셀마다 12 바이트이며, 파일 앞은 글자 그대로 SWEP 다 */
 SW_TEST_CASE( ReflectionProbeAssetTest, BytesRoundTrip )
 {
     const ReflectionProbeAsset source   = Util::makeAsset();
@@ -386,21 +386,21 @@ SW_TEST_CASE( ReflectionProbeAssetTest, OctahedralRoundTrip )
         float3{ 0.0f,  0.0f,  1.0f},
         float3{ 0.0f,  0.0f, -1.0f},
         float3{ 1.0f,  1.0f,  1.0f}
-            .normalize(),
+            .normalized(),
         float3{-1.0f,  1.0f, -1.0f}
-            .normalize(),
+            .normalized(),
         float3{ 1.0f, -1.0f,  1.0f}
-            .normalize(),
+            .normalized(),
         float3{-1.0f, -1.0f,  1.0f}
-            .normalize(),
+            .normalized(),
         float3{ 1.0f, -1.0f, -1.0f}
-            .normalize(),
+            .normalized(),
         float3{-1.0f, -1.0f, -1.0f}
-            .normalize(),
+            .normalized(),
         float3{ 0.3f, -0.9f,  0.0f}
-            .normalize(),
+            .normalized(),
         float3{ 0.0f, -0.9f, -0.3f}
-            .normalize(),
+            .normalized(),
     };
     for ( const float3& direction : arrDirection )
     {
@@ -597,7 +597,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, ParallaxDirectionPointsAtTheBoxHit )
     SW_EXPECT_TRUE( Util::isNear( up, TestUtil::computeParallaxDirection( center, up, center, half, center ), 0.0001f ) );
 
     // (4, 0, 0) 에서 위로 쏘면 (4, 5, 0) 에 닿는다 — 가운데에서 보면 위가 아니라 비스듬하다.
-    const float3 expected = float3{ 4.0f, 5.0f, 0.0f }.normalize();
+    const float3 expected = float3{ 4.0f, 5.0f, 0.0f }.normalized();
     SW_EXPECT_TRUE( Util::isNear( expected, TestUtil::computeParallaxDirection( float3{ 4.0f, 0.0f, 0.0f }, up, center, half, center ), 0.0001f ) );
 }
 
@@ -654,7 +654,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, RadianceMapSampleBlendsBetweenMips )
     SW_REQUIRE_TRUE( map.assignBase( 8, vector<float3>( 64, float3{ 1.0f, 1.0f, 1.0f } ) ) );
     SW_REQUIRE_TRUE( map.buildMips( 2 ) );
     map._listMip[1]._listTexel.assign( 16, float3{ 3.0f, 3.0f, 3.0f } );
-    const float3 direction = float3{ 0.3f, 0.8f, -0.2f }.normalize();
+    const float3 direction = float3{ 0.3f, 0.8f, -0.2f }.normalized();
     SW_EXPECT_NEAR( 1.0f, map.sample( direction, -1.0f )._x, 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, map.sample( direction, 0.0f )._x, 1.0e-5f );
     SW_EXPECT_NEAR( 2.0f, map.sample( direction, 0.5f )._x, 1.0e-5f );

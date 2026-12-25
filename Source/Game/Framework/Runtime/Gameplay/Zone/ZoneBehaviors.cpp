@@ -221,7 +221,7 @@ namespace sw
                 field._friction     = MathUtil::saturate( module.evaluateNumber( Friction, world ) );
                 field._immersion    = context._pSample->_immersion;
                 if ( module.getEnum<ZoneGravityUp>( Up ) == ZoneGravityUp::FromCenter )
-                    field._gravityUp = ( context._pSample->_position - context._pSample->_center ).normalize(); // 중심에 있으면 0 = 장면 중력
+                    field._gravityUp = ( context._pSample->_position - context._pSample->_center ).normalized(); // 중심에 있으면 0 = 장면 중력
                 if ( CharacterControllerComponent* pController = context._pTarget->getComponent<CharacterControllerComponent>() )
                     pController->applyPhysicsField( field );
                 if ( RigidBodyComponent* pBody = context._pTarget->getComponent<RigidBodyComponent>() )

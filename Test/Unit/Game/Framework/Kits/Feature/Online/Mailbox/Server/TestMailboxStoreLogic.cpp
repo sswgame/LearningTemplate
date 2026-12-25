@@ -132,7 +132,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, CapExceededLeavesTheMail )
     (void)sendReward( batch, "batch.b", "gold", 90 );
     (void)sendReward( batch, "batch.c", "gems", 3 );
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( batch, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 16, 500, policy, reply ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( batch, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 1, 16, 500, policy, reply ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( reply._claimedCount, 2 ); // 금 하나 + 보석, 남은 금 우편은 상한에 걸린다
     SW_EXPECT_TRUE( test::LedgerTestUtil::readAccountBalance( batch, kRecipient, "gold" ) <= 100 );
     SW_EXPECT_EQUAL( test::LedgerTestUtil::readAccountBalance( batch, kRecipient, "gems" ), int64( 3 ) );
@@ -310,7 +310,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, NonTransferablePlayerMailIsNotClaimed )
     const uint64           hashBefore = database.computeContentHash();
     SW_EXPECT_TRUE( claim( database, kRecipient, playerMail, policy ).hasError( OnlineError::kInvalidRequest ) );
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 16, 500, policy, reply ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 1, 16, 500, policy, reply ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( 0, reply._claimedCount );
     SW_EXPECT_EQUAL( database.computeContentHash(), hashBefore );
     SW_EXPECT_EQUAL( int64( 0 ), test::LedgerTestUtil::readAccountBalance( database, kRecipient, "gold" ) );
@@ -343,7 +343,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllReachesPastTheFirstPage )
         (void)sendReward( database, key.view(), "gold", 0, UnixMilliseconds{}, kNow + Duration::fromMilliseconds( index ) ); // 첨부 없는 최근 알림
     }
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 16, 500, policy, reply ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 1, 16, 500, policy, reply ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( 3, reply._claimedCount );
     SW_EXPECT_FALSE( reply._bMoreRemaining );
     SW_EXPECT_EQUAL( test::LedgerTestUtil::readAccountBalance( database, kRecipient, "gold" ), int64( 30 ) );
@@ -570,7 +570,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelCashOnDeliveryIsPaidAtClaim )
     SW_EXPECT_EQUAL( int64( 6 ), listArrived[0]._feeDue._amount );
 
     MailboxClaimReply reply;
-    (void)MailboxStoreLogic::claimAll( rig._database, kRecipient, kArrived, kClaimed, 16, 500, rig._ledgerPolicy, reply );
+    (void)MailboxStoreLogic::claimAll( rig._database, kRecipient, kArrived, kClaimed, 1, 16, 500, rig._ledgerPolicy, reply );
     SW_EXPECT_EQUAL( 0, reply._claimedCount );
     const uint64 hashBefore = rig._database.computeContentHash();
     SW_EXPECT_TRUE( rig.claimAt( kRecipient, listArrived[0]._mailKey, kArrived ) == MailboxResult::NotEnoughFunds ); // 받는 금화 3 만으로는 요금 6 을 못 낸다
@@ -630,9 +630,128 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllCountComesFromSettings )
     (void)sendReward( database, "one.a", "gems", 1 );
     (void)sendReward( database, "one.b", "gems", 1 );
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 1, 500, policy, reply ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 1, 1, 500, policy, reply ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( reply._claimedCount, 1 );
     SW_EXPECT_TRUE( reply._bMoreRemaining == SW_TRUE );
+}
+
+namespace
+{
+    constexpr const utf8* kEquipment = test::OpenLedgerPolicy::kInstanceOnlyAsset;
+
+    MailboxClaimInput makeEquipmentClaim( const string& mailKey, MailboxMailKind kind, uint64 issueSeed )
+    {
+        MailboxClaimInput input;
+        input._mailKey          = mailKey;
+        input._kind             = kind;
+        input._accountID        = kRecipient;
+        input._now              = kNow + Duration::fromMilliseconds( 1000 );
+        input._claimedRetention = kClaimed;
+        input._issueSeed        = issueSeed;
+        return input;
+    }
+
+    MailboxServiceResult claimEquipment( IServiceStoreConnection& connection, const MailboxClaimInput& input )
+    {
+        MailboxClaimReply reply;
+        return MailboxStoreLogic::claim( connection, input, test::OpenLedgerPolicy::get(), reply );
+    }
+
+    string createEquipmentCampaign( MemoryServiceDatabase& database )
+    {
+        ServiceMailCampaign campaign = makeCampaign( kNow + Duration::fromMilliseconds( 100000 ) );
+        campaign._listAttachment     = { LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( kEquipment ), 2 } };
+        ServiceTransaction create;
+        SW_EXPECT_TRUE( ServiceMailCampaign::stageCreate( campaign, create ) );
+        SW_EXPECT_TRUE( database.commit( create ) == ServiceStoreResult::Ok );
+        return MailboxCampaignMailKey{ kCampaignID }.str();
+    }
+
+    /** @brief 첫 커밋 바로 앞에 같은 우편의 다른 받기 요청(다른 난수)을 끝까지 끼워 넣는 연결입니다. */
+    class RivalClaimConnection final : public IServiceStoreConnection
+    {
+    public:
+        RivalClaimConnection( MemoryServiceDatabase& database, MailboxClaimInput rival )
+            : _database{ database }
+            , _rival{ std::move( rival ) }
+        {
+        }
+
+        ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _database.readRecord( table, key, outRecord ); }
+
+    protected:
+        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
+        {
+            return ServiceStoreTestAccess::listRecords( _database, table, query, outListRecord );
+        }
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override
+        {
+            if ( _cutCount == 0 )
+            {
+                ++_cutCount;
+                SW_EXPECT_TRUE( claimEquipment( _database, _rival ) == MailboxResult::Ok );
+            }
+            return ServiceCommitRunner::commitOnce( _database, transaction, pOutInfo );
+        }
+
+    private:
+        MemoryServiceDatabase& _database;
+        MailboxClaimInput      _rival;
+        int32                  _cutCount{ 0 };
+    };
+} // namespace
+
+/** @brief [MailboxStoreLogicTest] 장비 첨부는 받을 때 개체로 발행된다. 난수 없이는 받지 못하고, 새 난수를 뽑은 재시도는 AlreadyClaimed 이며 개체가 늘지 않는다(우편 · 캠페인) */
+SW_TEST_CASE( MailboxStoreLogicTest, EquipmentMailIssuesInstancesOnce )
+{
+    MemoryServiceDatabase mail;
+    const string          mailKey    = sendReward( mail, "reward.equip", kEquipment, 2 );
+    const uint64          hashBefore = mail.computeContentHash();
+    SW_EXPECT_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 0 ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_EQUAL( hashBefore, mail.computeContentHash() );
+    SW_REQUIRE_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 5 ) ) == MailboxResult::Ok );
+    SW_EXPECT_EQUAL( 2, test::LedgerTestUtil::countAccountItems( mail, kRecipient ) );
+    SW_EXPECT_EQUAL( int64( 0 ), test::LedgerTestUtil::readAccountBalance( mail, kRecipient, kEquipment ) ); // 수량으로는 들어가지 않는다
+    const uint64 hashClaimed = mail.computeContentHash();
+    SW_EXPECT_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 6 ) ) == MailboxResult::AlreadyClaimed );
+    SW_EXPECT_EQUAL( hashClaimed, mail.computeContentHash() );
+
+    MemoryServiceDatabase campaign;
+    const string          campaignKey = createEquipmentCampaign( campaign );
+    SW_REQUIRE_TRUE( claimEquipment( campaign, makeEquipmentClaim( campaignKey, MailboxMailKind::Campaign, 5 ) ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( claimEquipment( campaign, makeEquipmentClaim( campaignKey, MailboxMailKind::Campaign, 6 ) ) == MailboxResult::AlreadyClaimed );
+    SW_EXPECT_EQUAL( 2, test::LedgerTestUtil::countAccountItems( campaign, kRecipient ) );
+}
+
+/**
+ * @brief [MailboxStoreLogicTest] 같은 장비 우편을 두 요청이 함께 받으면 하나만 발행하고 늦은 쪽은 AlreadyClaimed 다
+ * @details 요청마다 난수가 달라 늦은 쪽의 분개는 재생이 아니라 다른 내용이다. 변이: 그 답을 그대로 돌려주면 이미 받은 우편이 잘못된 요청으로 보인다.
+ */
+SW_TEST_CASE( MailboxStoreLogicTest, RivalEquipmentClaimsIssueOnce )
+{
+    MemoryServiceDatabase mail;
+    const string          mailKey = sendReward( mail, "reward.rival", kEquipment, 2 );
+    RivalClaimConnection  mailConnection( mail, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 5 ) );
+    SW_EXPECT_TRUE( claimEquipment( mailConnection, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 6 ) ) == MailboxResult::AlreadyClaimed );
+    SW_EXPECT_EQUAL( 2, test::LedgerTestUtil::countAccountItems( mail, kRecipient ) );
+
+    MemoryServiceDatabase campaign;
+    const string          campaignKey = createEquipmentCampaign( campaign );
+    RivalClaimConnection  campaignConnection( campaign, makeEquipmentClaim( campaignKey, MailboxMailKind::Campaign, 5 ) );
+    SW_EXPECT_TRUE( claimEquipment( campaignConnection, makeEquipmentClaim( campaignKey, MailboxMailKind::Campaign, 6 ) ) == MailboxResult::AlreadyClaimed );
+    SW_EXPECT_EQUAL( 2, test::LedgerTestUtil::countAccountItems( campaign, kRecipient ) );
+}
+
+/** @brief [MailboxStoreLogicTest] 모두 받기는 난수 하나로 우편마다 다른 개체를 낸다. 같은 난수를 그대로 쓰면 둘째 우편의 id 가 겹쳐 원장이 거절한다 */
+SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllIssuesDistinctEquipment )
+{
+    MemoryServiceDatabase database;
+    (void)sendReward( database, "equip.a", kEquipment, 1 );
+    (void)sendReward( database, "equip.b", kEquipment, 1 );
+    MailboxClaimReply reply;
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 5, 16, 500, test::OpenLedgerPolicy::get(), reply ) == MailboxResult::Ok );
+    SW_EXPECT_EQUAL( 2, reply._claimedCount );
+    SW_EXPECT_EQUAL( 2, test::LedgerTestUtil::countAccountItems( database, kRecipient ) );
 }
 
 SW_TEST_FILE_END()

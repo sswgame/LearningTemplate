@@ -19,7 +19,7 @@ ECONOMY_FOLDER = "Game/Framework/Kits/Feature/Online/Economy/Server"
 FEATURE_FOLDER = "Dev/Features/Economy/Server"
 
 
-def make_modules(feature_dependency: list[str]) -> list:
+def _make_modules(feature_dependency: list[str]) -> list:
     return [make_manifest(f"Source/{CORE_FOLDER}/Game_Server_OnlineCore.module.json", "Game_Server_OnlineCore", "Kit", []),
             make_manifest(f"Source/{ECONOMY_FOLDER}/Game_Server_Economy.module.json", "Game_Server_Economy", "Kit", []),
             make_manifest(f"Source/{FEATURE_FOLDER}/DevFeature_Server_Economy.module.json", "DevFeature_Server_Economy", "DevFeature", feature_dependency)]
@@ -29,22 +29,22 @@ class ModuleDependencyTest(unittest.TestCase):
     includes = {f"Source/{FEATURE_FOLDER}/FakeReceipt.cpp": [[3, f"{CORE_FOLDER}/OnlineCore.h"], [4, f"{ECONOMY_FOLDER}/Economy.h"]]}
 
     def test_include_of_module_missing_from_dependency_is_reported(self) -> None:
-        list_problem = find_dependency_problems(self.includes, make_modules(["Game_Server_Economy"]))
+        list_problem = find_dependency_problems(self.includes, _make_modules(["Game_Server_Economy"]))
         self.assertEqual(len(list_problem), 1, list_problem)
         self.assertIn("FakeReceipt.cpp:3:", list_problem[0])
         self.assertIn("Game_Server_OnlineCore", list_problem[0])
 
     def test_listed_dependency_passes(self) -> None:
-        self.assertEqual(find_dependency_problems(self.includes, make_modules(["Game_Server_Economy", "Game_Server_OnlineCore"])), [])
+        self.assertEqual(find_dependency_problems(self.includes, _make_modules(["Game_Server_Economy", "Game_Server_OnlineCore"])), [])
 
     def test_dependency_of_dependency_is_not_enough(self) -> None:
         """의존이 의존하는 모듈의 헤더를 직접 include 하면 그 DLL 이 직접 import 한다 — 직접 목록에 적어야 한다."""
-        list_module = make_modules(["Game_Server_Economy"])
+        list_module = _make_modules(["Game_Server_Economy"])
         list_module[1] = make_manifest(f"Source/{ECONOMY_FOLDER}/Game_Server_Economy.module.json", "Game_Server_Economy", "Kit", ["Game_Server_OnlineCore"])
         self.assertEqual(len(find_dependency_problems(self.includes, list_module)), 1)
 
     def test_file_outside_modules_is_not_checked(self) -> None:
-        self.assertEqual(find_dependency_problems({"Source/Engine/X.cpp": [[1, f"{CORE_FOLDER}/OnlineCore.h"]]}, make_modules([])), [])
+        self.assertEqual(find_dependency_problems({"Source/Engine/X.cpp": [[1, f"{CORE_FOLDER}/OnlineCore.h"]]}, _make_modules([])), [])
 
     def test_find_includes_keeps_only_quoted_paths_with_folder(self) -> None:
         self.assertEqual(find_includes('#include "A/B.h"\n#include <vector>\n#include "Local.h"\n// #include "C/D.h"\n'), [[1, "A/B.h"]])

@@ -27,7 +27,7 @@ namespace sw
     {
         struct KartGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "KRGM", 3 }; ///< 3: 탈락 칸과 풍선 · 코인 · 뒤 바람 · 막기 칸을 함께 싣는다. 옛 판은 읽지 않는다
+            static constexpr StateFormatDesc kStateFormat{ "KRGM" };
 
             static constexpr int32 kFirstPlace = 1;
 
@@ -335,7 +335,7 @@ namespace sw
 
     bool KartGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return tryGetCameraFocus( getRacerPosition( kPlayerRacer )._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( getRacerPosition( kPlayerRacer )._value, outFocusObject, outFocusPosition );
     }
 
     void KartGameModeComponent::queuePlayerSound( const KartRaceEvent& event )

@@ -390,7 +390,7 @@ namespace sw
 
             if ( ActionCombatRoomInternal::shouldChasePlayer( def._archetype ) )
             {
-                const float2 toPlayer = float2{ playerX - combatant._position._x, playerY - combatant._position._y }.normalize();
+                const float2 toPlayer = float2{ playerX - combatant._position._x, playerY - combatant._position._y }.normalized();
                 combatant._position._x += toPlayer._x * def._stats._speed * deltaTime;
                 combatant._position._y += toPlayer._y * def._stats._speed * deltaTime;
             }
@@ -402,7 +402,7 @@ namespace sw
             ++outResult._enemyVolleyCount;
 
             // 탄은 정의의 줄마다 한 발이다. 겨냥 방향을 `_angle` 만큼 돌린 쪽으로 난다(0은 겨냥 방향, π/2 는 (−y, x) 방향). 수치는 그 줄의 탄 정의다.
-            const float2                aim      = float2{ playerX - combatant._position._x, playerY - combatant._position._y }.normalize();
+            const float2                aim      = float2{ playerX - combatant._position._x, playerY - combatant._position._y }.normalized();
             const vector<ResolvedShot>& listShot = _listMonsterShot[combatant._defIndex];
             for ( size_t shotIndex = 0; shotIndex < def._listShot.size(); ++shotIndex )
             {

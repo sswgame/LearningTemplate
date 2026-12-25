@@ -193,11 +193,11 @@ namespace sw
                 const bool bSameMesh = string_view( main.getMeshID() ) == part._asset.view();
                 // 이미 같은 메시 · 구간 · 머티리얼이면 그대로 둔다 — 조립은 자주(로드를 기다리는 동안 프레임마다) 다시 불리고, 새로 만들면 머티리얼을 매번 다시 잡는다.
                 bool bSame = bSameMesh && part._listSection.empty() == false && inoutListSection.size() + 1 == part._listSection.size() &&
-                             main.getSectionName() == part._listSection.front()._name && main.getMaterialPath() == part._listSection.front()._material.key();
+                             main.getSectionName() == part._listSection.front()._name && main.getMaterialPath() == part._listSection.front()._material.getKey();
                 for ( size_t index = 0; bSame && index < inoutListSection.size(); ++index )
                 {
                     const MeshSectionComponent* pSection = manager.resolveComponent( inoutListSection[index] );
-                    bSame                                = pSection != nullptr && pSection->getSectionName() == part._listSection[index + 1]._name && pSection->getMaterialPath() == part._listSection[index + 1]._material.key();
+                    bSame                                = pSection != nullptr && pSection->getSectionName() == part._listSection[index + 1]._name && pSection->getMaterialPath() == part._listSection[index + 1]._material.getKey();
                 }
                 if ( bSame )
                     return;

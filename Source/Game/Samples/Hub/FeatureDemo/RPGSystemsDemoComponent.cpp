@@ -13,7 +13,7 @@ namespace sw
     {
         struct RPGSystemsDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDRS" };
+            static constexpr StateFormatDesc kStateFormat{ "FDRS" };
         };
     } // namespace
 

@@ -8,6 +8,7 @@
 #include "Engine/Rendering/VFX/VFXEmitterClock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
 
 SW_TEST_FILE_BEGIN( TestVFXEmitterClock )
 
@@ -32,6 +33,7 @@ namespace
             burst._time  = 0.25f;
             burst._count = 5;
             pDef->_listBurst.push_back( burst );
+            test::VFXTestCurve::setOverLife( *pDef, test::VFXTestCurve::make( 1.0f, 0.0f ) );
             return pDef;
         }
     };

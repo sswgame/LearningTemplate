@@ -1,7 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Build/RuntimeDependencies.cmake
-# @brief project() 이후: vcpkg include/bin 경로 조회 + 런타임 DLL 복사 헬퍼 · 실행 파일 폴더 아래 배치(sw_deploy_runtime_dependencies)
-# @note OutputLayout.cmake 의 sw_queue_runtime_copy 이후에 include 할 것
+# @brief project() 이후: vcpkg include/bin 경로 조회 + 런타임 파일 복사 큐 · 런타임 DLL 복사 헬퍼 · 실행 파일 폴더 아래 배치(sw_deploy_runtime_dependencies)
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
@@ -102,6 +101,74 @@ function(sw_copy_tracy_runtime TARGET_NAME)
 		sw_log(Build FATAL_ERROR "sw_copy_tracy_runtime: Tracy::TracyClient has no IMPORTED_LOCATION for ${CMAKE_BUILD_TYPE}")
 	endif()
 	sw_queue_runtime_copy(${TARGET_NAME} "${tracy_dll}" "${SW_THIRD_PARTY_FOLDER_NAME}")
+endfunction()
+
+# ------------------------------------------------------------------------------
+# 런타임 파일 복사 큐 — POST_BUILD는 sw_apply_runtime_copies 가 한 번에 붙인다
+# ------------------------------------------------------------------------------
+# 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(검증 레이어의 `VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
+function(sw_queue_runtime_copy TARGET_NAME SRC_FILE SUBDIR)
+	if(NOT TARGET ${TARGET_NAME})
+		sw_log(Build FATAL_ERROR "sw_queue_runtime_copy: target '${TARGET_NAME}' does not exist")
+	endif()
+
+	# 없는 파일은 구성 오류 — 조용히 넘기면 실행 때(검증 레이어 LAYER_NOT_PRESENT · DLL 없음)에야 드러난다. 선택 파일은 부르는 쪽이 거른다.
+	if(NOT SRC_FILE OR NOT EXISTS "${SRC_FILE}")
+		sw_log(Build FATAL_ERROR "sw_queue_runtime_copy: '${SRC_FILE}' for ${TARGET_NAME} does not exist")
+	endif()
+
+	set_property(TARGET ${TARGET_NAME} APPEND PROPERTY SW_RUNTIME_COPY_FILES "${SUBDIR}|${SRC_FILE}")
+endfunction()
+
+function(sw_apply_runtime_copies TARGET_NAME)
+	if(NOT TARGET ${TARGET_NAME})
+		sw_log(Build FATAL_ERROR "sw_apply_runtime_copies: target '${TARGET_NAME}' does not exist")
+	endif()
+
+	get_property(already TARGET ${TARGET_NAME} PROPERTY SW_RUNTIME_COPIES_EMITTED)
+
+	if(already)
+		return()
+	endif()
+
+	get_property(files TARGET ${TARGET_NAME} PROPERTY SW_RUNTIME_COPY_FILES)
+
+	if(NOT files)
+		return()
+	endif()
+
+	list(REMOVE_DUPLICATES files)
+	set(names "")
+	set(commands "")
+
+	foreach(entry IN LISTS files)
+		string(FIND "${entry}" "|" separator)
+		string(SUBSTRING "${entry}" 0 ${separator} subdir)
+		math(EXPR source_start "${separator} + 1")
+		string(SUBSTRING "${entry}" ${source_start} -1 source)
+		get_filename_component(name "${source}" NAME)
+		set(destination_dir "$<TARGET_FILE_DIR:${TARGET_NAME}>")
+		if(subdir)
+			set(destination_dir "${destination_dir}/${subdir}")
+			list(APPEND names "${subdir}/${name}")
+			list(APPEND commands COMMAND ${CMAKE_COMMAND} -E make_directory "${destination_dir}")
+		else()
+			list(APPEND names "${name}")
+		endif()
+		list(APPEND commands
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			"${source}"
+			"${destination_dir}/${name}"
+		)
+	endforeach()
+
+	list(JOIN names ", " summary)
+	add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
+		${commands}
+		COMMENT "[${TARGET_NAME}] Runtime deps: ${summary}"
+		VERBATIM
+	)
+	set_property(TARGET ${TARGET_NAME} PROPERTY SW_RUNTIME_COPIES_EMITTED TRUE)
 endfunction()
 
 # ------------------------------------------------------------------------------

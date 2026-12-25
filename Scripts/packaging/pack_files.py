@@ -6,12 +6,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from common.project_constants import DIR_RUNTIME_GAME_PRESET
 from common.config_file import ConfigError, require_config, require_value
 from common.content_roots import get_content_layout
 from common.project_paths import get_project_root
 from common.script_read_keys import ScriptMember
+
+if TYPE_CHECKING:
+    import xml.etree.ElementTree as ElementTree
 
 #: Bin 에서 베끼는 폴더 · 파일.
 PACK_FOLDER_NAME = "Packs"
@@ -69,7 +73,7 @@ def make_manifest_path(project_root: Path, pack_root: str) -> Path:
     return project_root / _LAYOUT.make_content_path(root) / f"{root.rsplit('/', 1)[-1]}.pack.xml"
 
 
-def _read_flag(manifest_path: Path, element, name: str) -> bool:
+def _read_flag(manifest_path: Path, element: ElementTree.Element, name: str) -> bool:
     value = element.get(name, "false")
     if value not in ("true", "false"):
         raise ConfigError(manifest_path, f'{name} 는 "true" · "false" 다("{value}")')

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  빗마당(maps/shooter_3d/rainyard) 동쪽 처마의 물 새는 유리(LeakingPane 상자 볼륨). 플레이어를 상자 안으로 옮기고 볼륨을 켜고 끈 두 장을 견준다.
+  빗마당(maps/shooter_3d/rainyard) 동쪽 처마의 물 새는 유리(LeakingPane 상자 볼륨). 플레이어가 상자 안으로 걸어 들어가 볼륨을 켜고 끈 두 장을 견준다.
   시작 자리(상자 밖)에서는 볼륨을 꺼도 화면이 같다.
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_leaking_pane.scenario.xml -unattended
 -->
@@ -18,9 +18,9 @@
 	<DevCommand line="object.active LeakingPane 1"/>
 	<Variable name="gv_timeScale" value="1"/>
 
-	<DevCommand line="object.place Player 8 1 -16"/>
-	<!-- 옮긴 Player 자리는 바로 읽혀 프레임이 가지 않는다. 그리는 카메라(PlayerCamera)가 따라온 것을 기다린다 -->
-	<WaitUntil watch="Object.X" target="PlayerCamera" near="8" tolerance="0.2" timeoutFrames="60"/>
+	<!-- 슈터의 몸은 바깥 순간이동을 받지 않으므로 걸어 들어간다. 그리는 카메라(PlayerCamera)가 따라온 것을 기다린다 -->
+	<ActionAxis name="Move" x="1" holdTime="1.4545"/>
+	<WaitUntil watch="Object.X" target="PlayerCamera" near="8" tolerance="1" timeout="3"/>
 	<Variable name="gv_timeScale" value="0"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="pane_inside.ppm"/>

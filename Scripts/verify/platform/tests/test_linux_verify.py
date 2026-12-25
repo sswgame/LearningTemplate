@@ -28,7 +28,7 @@ from verify.platform.linux_verify import ACTIONS, LinuxRun, evaluate_fuzz_log  #
 CHAINS = ("editor", "hub", "hub.shooter3d")   # 가짜 빌드의 라벨 linux-chain 항목(read_linux_chains)
 
 
-def write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> Path:
+def _write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> Path:
     """vk 백엔드 하나의 부모 보고와 단계 보고(결과가 None 이면 보고 없음 — 크래시)를 적고 부모 보고 경로를 돌려준다."""
     folder.mkdir(parents=True, exist_ok=True)
     stages = [{"path": f"{name}.xml", "name": name} for name in stage_results]
@@ -62,8 +62,8 @@ class LinuxVerifyTest(unittest.TestCase):
 
     def run_action(self, action: str, arguments: list[str], **fakes: object) -> tuple[int | str, str]:
         """(종료 코드 — 예외면 그 이름, 마지막 줄). 자식 · 클론은 가짜다."""
-        defaults = {"build_clone": 0, "run_job": 0, "_run_chain_action": 0, "run_chains": [[]], "_configure_and_build": 0, "run_in_shell": subprocess.CompletedProcess("", 0), "_sync_clone": None, "_make_configure_command": "",
-                    "read_head_commit": "abc", "_record_failures": None, "read_linux_chains": CHAINS}
+        defaults = {"build_clone": 0, "run_job": 0, "run_chain_action": 0, "run_chains": [[]], "configure_and_build": 0, "run_in_shell": subprocess.CompletedProcess("", 0), "sync_clone": None, "make_configure_command": "",
+                    "read_head_commit": "abc", "record_failures": None, "read_linux_chains": CHAINS}
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
             for name, value in {**defaults, **fakes}.items():
@@ -85,14 +85,14 @@ class LinuxVerifyTest(unittest.TestCase):
             ("all", [], {"build_clone": RuntimeError("git")}, ("RuntimeError", "LINUX_FAILED")),
             ("all", [], {"run_chains": SystemExit("no build")}, ("SystemExit", "LINUX_FAILED")),
             ("sanitize", ["thread"], {}, (0, "SANITIZE_OK=thread")),
-            ("sanitize", [], {"_run_fuzz": (0, "FUZZ_OK")}, (0, "SANITIZE_OK=address")),
-            ("sanitize", [], {"_run_fuzz": (1, "FUZZ_FAILED=A")}, (1, "SANITIZE_FAILED=fuzz")),
-            ("sanitize", [], {"_configure_and_build": 1}, (1, "SANITIZE_FAILED=address")),
+            ("sanitize", [], {"run_fuzz": (0, "FUZZ_OK")}, (0, "SANITIZE_OK=address")),
+            ("sanitize", [], {"run_fuzz": (1, "FUZZ_FAILED=A")}, (1, "SANITIZE_FAILED=fuzz")),
+            ("sanitize", [], {"configure_and_build": 1}, (1, "SANITIZE_FAILED=address")),
             ("sanitize", ["thread"], {"run_in_shell": failed}, (5, f"SANITIZE_FAILED=thread - {linux_verify.VERIFY_LOGS}/lt.sanitize.log")),
             ("sanitize", ["memory"], {}, (2, "sanitize 는 address 또는 thread 다: memory")),
-            ("sanitize", [], {"_sync_clone": RuntimeError("git")}, ("RuntimeError", "SANITIZE_FAILED")),
-            ("fuzz", ["A"], {"_configure_and_build": 1}, (1, "FUZZ_FAILED")),
-            ("fuzz", ["A"], {"_sync_clone": RuntimeError("git")}, ("RuntimeError", "FUZZ_FAILED")),
+            ("sanitize", [], {"sync_clone": RuntimeError("git")}, ("RuntimeError", "SANITIZE_FAILED")),
+            ("fuzz", ["A"], {"configure_and_build": 1}, (1, "FUZZ_FAILED")),
+            ("fuzz", ["A"], {"sync_clone": RuntimeError("git")}, ("RuntimeError", "FUZZ_FAILED")),
             ("server", [], {"run_process": ProcessResult(return_code=0), "run_cmake": ProcessResult(return_code=0)}, (0, "SERVER_OK=abc")),
             ("server", [], {"run_process": ProcessResult(return_code=0), "run_cmake": ProcessResult(return_code=3)}, (3, "SERVER_FAILED")),
         ):
@@ -130,7 +130,7 @@ class LinuxVerifyTest(unittest.TestCase):
 
     def lines(self, action: str, arguments: list[str], **fakes: object) -> list[str]:
         """run_action 과 같되 모든 출력 줄."""
-        defaults = {"build_clone": 0, "run_job": 0, "run_chains": [[]], "_sync_clone": None, "_make_configure_command": "", "read_head_commit": "abc", "_record_failures": None,
+        defaults = {"build_clone": 0, "run_job": 0, "run_chains": [[]], "sync_clone": None, "make_configure_command": "", "read_head_commit": "abc", "record_failures": None,
                     "read_linux_chains": CHAINS}
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
@@ -197,9 +197,9 @@ class LinuxVerifyTest(unittest.TestCase):
         """체인 · 단계 묶음의 판정은 부모 보고(JSON) 하나다. 로그 문구와 무관하게 진 단계 · 보고 없는 단계(크래시)는 지고, 보고가 없으면 진다."""
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
             root = Path(folder)
-            self.assertEqual(linux_verify.print_chain_failures(write_parent_report(root / "pass", {"a": "Passed", "b": "Skipped"})), 0)
-            self.assertEqual(linux_verify.print_chain_failures(write_parent_report(root / "fail", {"a": "Passed", "b": "Failed"})), 1)
-            self.assertEqual(linux_verify.print_chain_failures(write_parent_report(root / "crash", {"a": "Passed", "b": None})), 1)
+            self.assertEqual(linux_verify.print_chain_failures(_write_parent_report(root / "pass", {"a": "Passed", "b": "Skipped"})), 0)
+            self.assertEqual(linux_verify.print_chain_failures(_write_parent_report(root / "fail", {"a": "Passed", "b": "Failed"})), 1)
+            self.assertEqual(linux_verify.print_chain_failures(_write_parent_report(root / "crash", {"a": "Passed", "b": None})), 1)
             self.assertEqual(linux_verify.print_chain_failures(root / "none" / "parent.json"), 1)
             self.assertEqual(linux_verify.print_chain_failures(None), 1)
         self.assertIn("vk b: GoldenMismatch - differs", output.getvalue())

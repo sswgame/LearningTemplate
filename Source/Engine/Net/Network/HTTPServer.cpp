@@ -159,14 +159,14 @@ namespace sw
             StreamParseResult state    = StreamParseResult::Failed;
             if ( bExpired == false )
             {
-                peer._plainBytes.secureClear();
+                peer._plainBytes.secureZero();
                 if ( peer._link->readReceived( *_transport.get(), pData, size, peer._plainBytes ) == false )
                 {
                     _transport->close( handle, StreamCloseMode::Abort );
                     return;
                 }
                 state = peer._parser.append( peer._plainBytes.data(), peer._plainBytes.size() );
-                peer._plainBytes.secureClear();
+                peer._plainBytes.secureZero();
                 if ( state == StreamParseResult::NeedMore )
                     return;
             }

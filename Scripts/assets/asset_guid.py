@@ -33,6 +33,7 @@ from common.content_roots import get_content_layout
 from common.git import read_blobs, run_git_bytes_or_raise, run_git_in_hook_repository
 from common.project_paths import get_project_root
 from common.script_read_keys import ScriptMember
+from common.xml_text import escape_xml, wrap_long_line
 from lint.index_cache import Facts, decode_text, get_dirty_files, get_index_keys, open_facts, read_index_blobs
 from lint.lint_scope import LintScope, read_checkout_changes, read_index_keys, read_text
 
@@ -339,8 +340,6 @@ def _split_source(source: str) -> tuple[str, str] | None:
 
 def make_meta_text(source_id: str, guid: str, overrides: Overrides = (), old_source: str = "", outputs: Outputs = (), remaps: Remaps = ()) -> str:
     """C++ `AssetMeta::toXML`(리플렉션 직렬화)과 같은 글. 빈 목록은 칸을 쓰지 않는다(`SkipIfEmpty`). `old_source` 를 주면 그 내용 주소를 지키고 이름만 바꾼다(C++ `renameSource`)."""
-    from assets.rewrite_localization import escape_xml, wrap_long_line   # 쓸 때만 — 린트 assets 규칙의 import 를 키우지 않는다
-
     def quote_attribute(value: str) -> str:
         return f'"{escape_xml(value, True)}"'   # C++ 처럼 늘 큰따옴표다(`saxutils.quoteattr` 는 값에 `"` 가 있으면 작은따옴표를 써 바이트가 갈렸다)
 
@@ -547,7 +546,7 @@ def _pair_of(asset_id: str, rules: Rules) -> str | None:
     return None
 
 
-def open_index_identities(project_root: Path, rules: Rules, *, every_fact: bool = False, list_want: list[str] | None = None) -> Facts:
+def _open_index_identities(project_root: Path, rules: Rules, *, every_fact: bool = False, list_want: list[str] | None = None) -> Facts:
     """
     인덱스의 `.meta` 글 색인(`index_cache`). 사실은 `.meta` 글(커밋 훅이 스테이지 밖 짝을 파일 대신 여기서 읽는다), 요약은 GUID → 그 GUID 를 정체성으로 든 파일 수다.
     GUID 글로 찾으면(`git grep`) 그 에셋을 `guid:` 로 가리키는 참조 파일(씬 · 프리팹)까지 걸려 그 파일들을 읽어야 한다. 요약은 manifest 만 읽는다.
@@ -607,12 +606,12 @@ def _find_guid_owners(project_root: Path, list_guid: list[str], set_own: set[str
     인덱스에서 GUID 들을 정체성으로 든 파일: GUID → 에셋 id 목록. @p set_own 은 이 커밋의 파일이 든 GUID 다(색인에 한 번씩 들어 있다).
     색인 요약으로 그보다 많은 GUID 가 없으면 조각을 읽지 않는다.
     """
-    summary = open_index_identities(project_root, rules).summary
+    summary = _open_index_identities(project_root, rules).summary
     if not any(summary[guid] > (guid in set_own) for guid in list_guid):
         return {}
     set_wanted = set(list_guid)
     map_holder: dict[str, list[str]] = {}
-    for path, text in open_index_identities(project_root, rules, every_fact=True).map_fact.items():
+    for path, text in _open_index_identities(project_root, rules, every_fact=True).map_fact.items():
         meta = parse_meta(text)
         if meta is not None and (guid := meta[0]) in set_wanted:
             asset_id = find_asset_id(path) or ""
@@ -657,7 +656,7 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
     set_scope = set(scope.list_file) if scope is not None else set()
     list_outside = [asset_id for asset_id in list_carrier if make_source_disk_path(asset_id) not in set_scope]
     list_outside_meta = [make_source_disk_path(asset_id) for asset_id in list_outside if classify(asset_id, rules) == SIDECAR]
-    map_meta = open_index_identities(project_root, rules, list_want=list_outside_meta).map_fact if list_outside_meta else {}
+    map_meta = _open_index_identities(project_root, rules, list_want=list_outside_meta).map_fact if list_outside_meta else {}
     map_blob = read_blobs(project_root, [f":{make_source_disk_path(asset_id)}" for asset_id in list_outside if classify(asset_id, rules) != SIDECAR])
     map_text: dict[str, str | None] = {asset_id: "" for asset_id in set_local}
     for asset_id in list_carrier:

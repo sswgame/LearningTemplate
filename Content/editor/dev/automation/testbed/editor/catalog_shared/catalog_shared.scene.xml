@@ -3,8 +3,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0" _bEditorOnly="true">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Left">
+	<gameObjects>
+		<node id="1" name="Left">
 			<GameObject _schemaVersion="0" _name="Left" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-1.5,0.5,1"
@@ -23,8 +23,8 @@
 					                       _bEnabled="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Right">
+		</node>
+		<node id="2" name="Right">
 			<GameObject _schemaVersion="0" _name="Right" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="1.5,0.5,1"
@@ -43,6 +43,6 @@
 					                       _bEnabled="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

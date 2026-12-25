@@ -107,7 +107,7 @@ def make_runner(chain_command: Sequence[str], target_name: str, backend: str, bu
 def find_determinism_problems(list_path: Sequence[str], target_index: int, scenario_name: str, automation_dir: Path, run: SequenceRunner) -> DeterminismResult:
     """
     시나리오 하나의 판정. 진 실행은 문제다. 대상 단계가 모두 건너뛰었으면(이 기기 · 백엔드가 받지 않는다) 견줄 것이 없어 통과로 두고 까닭을 남긴다.
-    돌았는데 사진이 하나도 없으면 문제다 — 사진 단계가 있는 시나리오만 여기 오므로(`run_new_scenario_determinism`) 사진이 빠진 것은 거짓 통과다.
+    돌았는데 사진이 하나도 없으면 문제다 — 사진 단계가 있는 시나리오만 여기 오므로(`_run_new_scenario_determinism`) 사진이 빠진 것은 거짓 통과다.
     """
     list_stage, list_name = make_stage_runs(list_path, target_index)
     before = _list_output_folders(automation_dir, scenario_name)

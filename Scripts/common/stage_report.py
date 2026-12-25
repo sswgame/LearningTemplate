@@ -71,7 +71,7 @@ def find_dump_path(log_path: str) -> str:
     return list_dump[-1] if list_dump else ""
 
 
-def make_crash_report(name: str, backend: str, entry: dict) -> dict:
+def _make_crash_report(name: str, backend: str, entry: dict) -> dict:
     """보고 없이 끝난 단계의 보고. 자식의 종료 결과 · 덤프 · 로그를 까닭에 적는다."""
     log = str(entry.get(ReportKey.log, ""))
     exit_code = entry.get(ReportKey.exitCode)
@@ -97,6 +97,6 @@ def read_stage_runs(entry: dict) -> list[StageRun]:
         if report is None and not is_ended:
             is_ended = True
             is_halted = result == AppExitLabel.Failed and any(previous.report is not None and previous.report.get(ReportKey.result) not in PASSED_RESULTS for previous in list_stage)
-            report = None if is_halted else make_crash_report(str(stage[ReportKey.name]), backend, entry)
+            report = None if is_halted else _make_crash_report(str(stage[ReportKey.name]), backend, entry)
         list_stage.append(StageRun(str(stage[ReportKey.path]), str(stage[ReportKey.name]), report_path, report))
     return list_stage

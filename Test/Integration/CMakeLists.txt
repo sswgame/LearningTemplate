@@ -63,6 +63,7 @@ endforeach()
 
 # 편집기 자체 테스트(`SW_EDITOR_SELF_TEST`)는 따로 된 항목이 없다 — 시나리오 단계 `<EditorSelfTest>`(`dev/editor/automation/engine/editor/self_tests.scenario.xml`)로
 # `Scenario.editor` 체인 안에서 돌아 백엔드 넷과 로그 게이트를 함께 받는다(예전 EditorTests 는 기본 백엔드에서 케이스 성패만 봐 로그로만 드러나는 결함을 놓쳤다).
+set(list_portrait_test "")
 if(TARGET EditorModule)
 	# 에디터 단위 테스트 — 창 · GPU 없이 에디터 인스턴스를 세워 `/Editor/` 소스의 케이스를 한 번 돈다(예전에는 편집기 체인이 백엔드 넷에서 되풀이했다).
 	# 에디터 화면이 필요한 케이스(태그 `editorApp`)는 빠지고 편집기 체인의 `<EditorSelfTest>` 가 자체 테스트와 함께 돈다.
@@ -88,7 +89,9 @@ if(TARGET EditorModule)
 	# 초상화 굽기 — 스튜디오 씬 → 패킷(게임 스레드)과 그리기 · 읽기(렌더 스레드 명령 `RenderThread::executeAndWait`)를 한 번 지난다.
 	# 예전에는 게임 스레드가 렌더 스레드를 세우고 직접 그렸고, 그 길을 도는 테스트가 없었다. 창 · GPU 가 필요해 hostgpu 다.
 	# 백엔드마다 돈다 — 기본 백엔드(DX12)만 돌 때 DX11 에서 머티리얼 PSO 가 만드는 중인 프레임을 읽어 빈 사진이 되던 결함이 숨었다.
-	foreach(backend DirectX11 DirectX12 Vulkan OpenGL)
+	# 백엔드 목록은 시나리오 체인과 같은 표(`Config/Build/CookContract.json` 의 scenario_backends)다.
+	foreach(backend IN LISTS SW_RHI_SCENARIO_BACKENDS_${SW_PLATFORM_NAME})
+		list(APPEND list_portrait_test Bake.Portraits.${backend})
 		sw_add_app_test(Bake.Portraits.${backend} LABEL hostgpu TIMEOUT 300
 			ARGS --render-portraits=common/prefabs/quaternius/scifi/gun_pistol.prefab.xml -portrait-size=64 -portrait-dir=${CMAKE_BINARY_DIR}/Testing/Portraits/${backend}
 				-gv_rhiBackend=${backend})
@@ -169,7 +172,7 @@ if(TARGET OnlineLoadBot)
 	get_property(list_load_bot_kit GLOBAL PROPERTY SW_LOADBOT_KITS)
 	set(list_online_kit_test_folder "")
 	foreach(kit IN LISTS list_load_bot_kit)
-		get_target_property(kit_folder ${kit} SOURCE_DIR)
+		get_property(kit_folder GLOBAL PROPERTY SW_MODULE_${kit}_DIR)
 		sw_glob_tests_under(list_online_kit_test "${kit_folder}")
 		list(FILTER list_online_kit_test EXCLUDE REGEX "/Editor/")
 		if(list_online_kit_test)
@@ -194,12 +197,14 @@ endif()
 # CPU 를 다 쓰는 굽기라 시간 판정이 있는 항목(hostgpu · load)은 이것 뒤에 돈다(`SW_CPU_HEAVY_TEST` → DEPENDS, 아래 · Scenario/) — 다른 nogpu 항목과는 함께 돈다(예전 RUN_SERIAL 은 그것까지 막았다).
 set(SW_CPU_HEAVY_TEST "")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR SW_ENABLE_SANITIZER)
-	# 굽는 형식은 이 호스트가 굽는 것 모두다 — DXBC 는 FXC(d3dcompiler, Windows 전용)만 낸다.
-	# 쉼표로 넘긴다(테스트 명령의 `;` 는 인자를 나눈다).
-	set(shader_rebuild_formats "dx12,vk,gl,wgpu")
-	if(WIN32)
-		string(APPEND shader_rebuild_formats ",dx11")
-	endif()
+	# 굽는 형식은 이 호스트가 굽는 것 모두다(`Config/Build/CookContract.json` 의 백엔드 표) — DXBC 는 FXC(d3dcompiler, Windows 전용)만 낸다.
+	set(list_shader_rebuild_format "")
+	foreach(backend IN LISTS SW_RHI_BACKEND_NAMES)
+		if(WIN32 OR NOT backend STREQUAL "DirectX11")
+			list(APPEND list_shader_rebuild_format ${SW_RHI_BACKEND_${backend}_COMMAND_LINE_NAME})
+		endif()
+	endforeach()
+	list(JOIN list_shader_rebuild_format "," shader_rebuild_formats) # 쉼표로 넘긴다(테스트 명령의 `;` 는 인자를 나눈다)
 	sw_add_test(ShaderCacheSubsystem.RebuildFromEmpty LABEL nogpu TIMEOUT 3600
 		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DFORMATS=${shader_rebuild_formats}" "-DDDC_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCacheSubsystem/DDC"
 			"-DCOOKED_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCacheSubsystem/Cooked" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
@@ -310,8 +315,8 @@ foreach(test_name IN LISTS all_test)
 	endif()
 endforeach()
 set_tests_properties(${list_imported_user_test} PROPERTIES FIXTURES_REQUIRED ImportedAssets)
-if(SW_CPU_HEAVY_TEST AND TARGET EditorModule)
-	set_tests_properties(Bake.Portraits.DirectX11 Bake.Portraits.DirectX12 Bake.Portraits.Vulkan Bake.Portraits.OpenGL PROPERTIES DEPENDS ${SW_CPU_HEAVY_TEST})
+if(SW_CPU_HEAVY_TEST AND list_portrait_test)
+	set_tests_properties(${list_portrait_test} PROPERTIES DEPENDS ${SW_CPU_HEAVY_TEST})
 endif()
 
 # ctest 항목이 띄우는 시나리오(에셋 id)를 적는다 — 항목을 만드는 자리마다 부른다. Scenario/ 의 끝이 어느 항목도 띄우지 않는 시나리오를 찾아 구성을 세운다.

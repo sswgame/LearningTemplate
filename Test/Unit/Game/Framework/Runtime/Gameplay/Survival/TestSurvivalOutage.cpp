@@ -30,7 +30,7 @@ SW_TEST_CASE( SurvivalOutageTest, LockOpensAfterSearchingAndBreaksAPickOnTheFour
     while ( state._bOpen == SW_FALSE && attempts < 32 )
     {
         ++attempts;
-        if ( state.attempt( -20.0f, 8.0f, 4 ) )
+        if ( state.attempt( Radians::fromDegrees( -20.0f ), Radians::fromDegrees( 8.0f ), 4 ) )
             ++broken;
     }
     SW_EXPECT_EQUAL( 5, attempts );
@@ -44,7 +44,7 @@ SW_TEST_CASE( SurvivalOutageTest, LockSearchReachesEverySweetAngle )
         LockpickState state;
         for ( int32 attempt = 0; attempt < 64 && state._bOpen == SW_FALSE; ++attempt )
         {
-            (void)state.attempt( static_cast<float32>( sweet ), 8.0f, 4 );
+            (void)state.attempt( Radians::fromDegrees( static_cast<float32>( sweet ) ), Radians::fromDegrees( 8.0f ), 4 );
         }
         SW_EXPECT_TRUE( state._bOpen == SW_TRUE );
     }
@@ -54,11 +54,11 @@ SW_TEST_CASE( SurvivalOutageTest, ViewConeHidesBehindButNotNearby )
 {
     const float3 eye{ 0.0f, 0.0f, 0.0f };
     const float3 forward{ 0.0f, 0.0f, 1.0f };
-    SW_EXPECT_TRUE( VisionConeComponent::isVisible( eye, forward, float3{ 0.0f, 0.0f, 5.0f }, 25.0f, 70.0f, 1.0f ) );
-    SW_EXPECT_TRUE( VisionConeComponent::isVisible( eye, forward, float3{ 0.0f, 0.0f, -0.8f }, 25.0f, 70.0f, 1.0f ) );
-    SW_EXPECT_FALSE( VisionConeComponent::isVisible( eye, forward, float3{ 0.0f, 0.0f, -1.7f }, 25.0f, 70.0f, 1.0f ) );
-    SW_EXPECT_FALSE( VisionConeComponent::isVisible( eye, forward, float3{ 5.0f, 0.0f, 0.0f }, 25.0f, 70.0f, 1.0f ) );
-    SW_EXPECT_FALSE( VisionConeComponent::isVisible( eye, forward, float3{ 0.0f, 0.0f, 30.0f }, 25.0f, 70.0f, 1.0f ) );
+    SW_EXPECT_TRUE( VisionConeComponent::isVisible( eye, forward, float3{ 0.0f, 0.0f, 5.0f }, 25.0f, Radians::fromDegrees( 70.0f ), 1.0f ) );
+    SW_EXPECT_TRUE( VisionConeComponent::isVisible( eye, forward, float3{ 0.0f, 0.0f, -0.8f }, 25.0f, Radians::fromDegrees( 70.0f ), 1.0f ) );
+    SW_EXPECT_FALSE( VisionConeComponent::isVisible( eye, forward, float3{ 0.0f, 0.0f, -1.7f }, 25.0f, Radians::fromDegrees( 70.0f ), 1.0f ) );
+    SW_EXPECT_FALSE( VisionConeComponent::isVisible( eye, forward, float3{ 5.0f, 0.0f, 0.0f }, 25.0f, Radians::fromDegrees( 70.0f ), 1.0f ) );
+    SW_EXPECT_FALSE( VisionConeComponent::isVisible( eye, forward, float3{ 0.0f, 0.0f, 30.0f }, 25.0f, Radians::fromDegrees( 70.0f ), 1.0f ) );
 }
 
 SW_TEST_CASE( SurvivalOutageTest, UtilityShutoffDayIsSeededInsideItsRange )

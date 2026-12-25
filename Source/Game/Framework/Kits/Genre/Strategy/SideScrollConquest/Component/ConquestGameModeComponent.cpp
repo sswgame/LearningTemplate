@@ -19,7 +19,7 @@ namespace sw
     {
         struct ConquestGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "CQGM" };
+            static constexpr StateFormatDesc kStateFormat{ "CQGM" };
 
             static constexpr int32   kStartBuilding = 0;    ///< 시작 건물의 번호 — 판을 열며 처음 짓는다
             static constexpr float32 kAutoPlayAxis  = 1.0f; ///< 자동 플레이의 지휘관 이동 축(오른쪽 — 적 쪽)
@@ -171,7 +171,7 @@ namespace sw
     {
         if ( _simulation.has_value() == false )
             return false; // 열리기 전에는 비출 곳이 없다
-        return tryGetCameraFocus( makePosition( getCommanderX() )._value, outFocusObject, outFocusPosition );
+        return tryMakeCameraFocus( makePosition( getCommanderX() )._value, outFocusObject, outFocusPosition );
     }
 
     void ConquestGameModeComponent::stepAutoPlay()

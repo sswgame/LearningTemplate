@@ -65,7 +65,7 @@ def _report_failures(stdout: str) -> None:
     print("\n".join(line for line in stdout.splitlines() if "FAILED" in line or "error:" in line)[:2000])
 
 
-def _remove_merged_worktree(root, branch: str) -> None:
+def _remove_merged_worktree(root: Path, branch: str) -> None:
     """합친 갈래의 워크트리와 브랜치를 지운다. 브랜치는 `-d`(main 에 들어간 것만 지워지는 안전한 삭제)라 합치지 않은 커밋은 잃지 않는다.
     지우지 않으면 갈래마다 저장소 사본(수 GB)이 남아 디스크가 찬다(2026-12-05 워크트리 78 개)."""
     path = None

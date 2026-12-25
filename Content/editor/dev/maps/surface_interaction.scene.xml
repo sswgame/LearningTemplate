@@ -10,30 +10,30 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="2,6,-12" _localRotation="0.42,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="51.5662" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.356582,-2.338715,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1,1" _intensity="1.2" _ambient="0.5" _shadowExtent="12" _shadowDistance="30" _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Weather">
+		</node>
+		<node id="3" name="Weather">
 			<GameObject _schemaVersion="0" _name="Weather" _bActive="true">
 				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" />
 					<WeatherComponent _localID="3377167033740769073" _weatherDataPath="guid:09240464dab6a318d55a75c045afab6e" _startWeather="clear" _seed="7" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="StonePad">
+		</node>
+		<node id="4" name="StonePad">
 			<GameObject _schemaVersion="0" _name="StonePad" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-4,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
@@ -47,8 +47,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="SnowPad">
+		</node>
+		<node id="5" name="SnowPad">
 			<GameObject _schemaVersion="0" _name="SnowPad" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Snow" _mass="0">
@@ -62,8 +62,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.04,0" _localRotation="0,0,0" _localScale="4,0.42,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="PoolShallow">
+		</node>
+		<node id="6" name="PoolShallow">
 			<GameObject _schemaVersion="0" _name="PoolShallow" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="3,-0.55,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
@@ -77,8 +77,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="2,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="PoolDeep">
+		</node>
+		<node id="7" name="PoolDeep">
 			<GameObject _schemaVersion="0" _name="PoolDeep" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="5,-1.75,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
@@ -92,8 +92,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="2,0.5,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="SandPad">
+		</node>
+		<node id="8" name="SandPad">
 			<GameObject _schemaVersion="0" _name="SandPad" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="8,-0.25,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Sand" _mass="0">
@@ -107,8 +107,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.08,0" _localRotation="0,0,0" _localScale="4,0.34,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="Roof">
+		</node>
+		<node id="9" name="Roof">
 			<GameObject _schemaVersion="0" _name="Roof" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-5,3,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Wood" _mass="0">
@@ -122,15 +122,15 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="2,0.2,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="Pool">
+		</node>
+		<node id="10" name="Pool">
 			<GameObject _schemaVersion="0" _name="Pool" _bActive="true">
 				<_listComponent>
 					<WaterBodyComponent _localID="5729965392566960456" _localPosition="4,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _shape="Lake" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _size="4,6" _cellSize="0.5" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="Quicksand">
+		</node>
+		<node id="11" name="Quicksand">
 			<GameObject _schemaVersion="0" _name="Quicksand" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -150,8 +150,8 @@
 					</ZoneVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="Walker">
+		</node>
+		<node id="12" name="Walker">
 			<GameObject _schemaVersion="0" _name="Walker" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="-3,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
@@ -167,22 +167,22 @@
 					<RemoveStacksOnJumpComponent _localID="5849550536987586871" _effect="GE_Sink" _stacksPerJump="3" _blockedTag="State.Engulfed" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="SnowGround">
+		</node>
+		<node id="13" name="SnowGround">
 			<GameObject _schemaVersion="0" _name="SnowGround" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="4,1,6" _attachOwner="None" _attachComponent="None" _meshID="PlaneDense" _materialPath="guid:0fe6cdf32280d0d845dab15c2b9ed478" _boundsRadius="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="SandGround">
+		</node>
+		<node id="14" name="SandGround">
 			<GameObject _schemaVersion="0" _name="SandGround" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="8,0,0" _localRotation="0,0,0" _localScale="4,1,6" _attachOwner="None" _attachComponent="None" _meshID="PlaneDense" _materialPath="guid:5897ace58e4dc0fde236a56ef05a47b7" _boundsRadius="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="Whirl">
+		</node>
+		<node id="15" name="Whirl">
 			<GameObject _schemaVersion="0" _name="Whirl" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="8.6,0,1.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -191,8 +191,8 @@
 					</SurfaceStampComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="16" name="Dragger">
+		</node>
+		<node id="16" name="Dragger">
 			<GameObject _schemaVersion="0" _name="Dragger" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="6.6,0,-2.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
@@ -201,6 +201,6 @@
 					</SurfaceStampComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

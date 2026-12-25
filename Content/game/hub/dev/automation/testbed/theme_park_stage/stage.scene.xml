@@ -4,8 +4,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Sun">
+	<gameObjects>
+		<node id="1" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -27,8 +27,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="StageCamera">
+		</node>
+		<node id="2" name="StageCamera">
 			<GameObject _schemaVersion="0" _name="StageCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -46,8 +46,8 @@
 					                 _role="Game" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="ParkEntrance">
+		</node>
+		<node id="3" name="ParkEntrance">
 			<GameObject _schemaVersion="0" _name="ParkEntrance" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -60,8 +60,8 @@
 					                _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="FarEntrance">
+		</node>
+		<node id="4" name="FarEntrance">
 			<GameObject _schemaVersion="0" _name="FarEntrance" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -74,6 +74,6 @@
 					                _attachComponent="None" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

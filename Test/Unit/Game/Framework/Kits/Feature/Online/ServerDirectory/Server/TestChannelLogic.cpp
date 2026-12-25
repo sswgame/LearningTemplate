@@ -49,7 +49,7 @@ namespace
 
         sw::ServiceStoreResult readIsStaff( sw::IServiceStoreConnection& /*connection*/, sw::AccountID accountID, bool& outbStaff ) const override
         {
-            outStaff = accountID == _staffID;
+            outbStaff = accountID == _staffID;
             return sw::ServiceStoreResult::Ok;
         }
 

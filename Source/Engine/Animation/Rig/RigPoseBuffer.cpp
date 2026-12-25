@@ -131,7 +131,7 @@ namespace sw
             const quaternion& parentRotation = _listModelRotation[parent];
             const float3      scaled         = float3::multiply( _listLocalTranslation[boneIndex], _listModelScale[parent] );
             _listModelPosition[boneIndex]    = _listModelPosition[parent] + float3::transform( scaled, parentRotation );
-            _listModelRotation[boneIndex]    = ( parentRotation * _listLocalRotation[boneIndex] ).normalize();
+            _listModelRotation[boneIndex]    = ( parentRotation * _listLocalRotation[boneIndex] ).normalized();
             _listModelScale[boneIndex]       = float3::multiply( _listLocalScale[boneIndex], _listModelScale[parent] );
         }
         for ( uint32 boneIndex = _firstDirty; boneIndex < boneCount; ++boneIndex )
@@ -170,11 +170,11 @@ namespace sw
         const int32 parentIndex = _listParent[boneIndex];
         if ( parentIndex < 0 )
         {
-            setLocalRotation( boneIndex, rotation.normalize() );
+            setLocalRotation( boneIndex, rotation.normalized() );
             return;
         }
         const quaternion parentRotation = getModelRotation( static_cast<uint32>( parentIndex ) );
-        setLocalRotation( boneIndex, ( parentRotation.inverse() * rotation ).normalize() );
+        setLocalRotation( boneIndex, ( parentRotation.inverse() * rotation ).normalized() );
     }
 
     void RigPoseBuffer::setModelPosition( uint32 boneIndex, const float3& position )

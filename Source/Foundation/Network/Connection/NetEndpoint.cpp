@@ -948,7 +948,7 @@ namespace sw
                 {
                     handleOpenedPacket( now, sealed );
                 }
-                _openedBytes.secureClear(); // 연결이 메시지를 제 버퍼로 옮겼다 — 평문을 다음 update 까지 들고 있지 않는다
+                _openedBytes.secureZero(); // 연결이 메시지를 제 버퍼로 옮겼다 — 평문을 다음 update 까지 들고 있지 않는다
             }
             vector<NetAddress> listHandshakeComplete;
             {

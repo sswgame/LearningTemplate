@@ -47,7 +47,7 @@ def extract_imports_ast(text: str) -> list[str]:
 
 
 @functools.cache
-def list_direct_imports(module_name: str) -> tuple[str, ...] | None:
+def _list_direct_imports(module_name: str) -> tuple[str, ...] | None:
     """Scripts 안 모듈 하나가 바로 import 하는 이름들(Scripts 밖 모듈이면 None) — 파일마다 한 번만 읽는다(규칙 스물 몇 개가 같은 도우미를 거친다)."""
     base = SCRIPTS_DIR / module_name.replace(".", "/")
     path = base.with_suffix(".py") if base.with_suffix(".py").is_file() else base / "__init__.py"
@@ -68,7 +68,7 @@ def list_imported_module_files(module_name: str, set_leaf: frozenset[str] = froz
         name = list_pending.pop()
         if name in set_seen:
             continue
-        list_direct = list_direct_imports(name)
+        list_direct = _list_direct_imports(name)
         if list_direct is None:
             continue   # 표준 · 외부 모듈
         set_seen.add(name)

@@ -30,8 +30,8 @@
 			<SceneDataLayerDef _name="ToneTony" _bInitiallyActive="false" />
 		</_listDataLayer>
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.6,-6"
@@ -48,8 +48,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
@@ -65,8 +65,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,2"
@@ -79,8 +79,8 @@
 					               _boundsRadius="12" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="LeftCube">
+		</node>
+		<node id="4" name="LeftCube">
 			<GameObject _schemaVersion="0" _name="LeftCube" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="-2.6,0.75,1.5"
@@ -93,8 +93,8 @@
 					               _boundsRadius="1.3" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="RightCube">
+		</node>
+		<node id="5" name="RightCube">
 			<GameObject _schemaVersion="0" _name="RightCube" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="2.6,1,3"
@@ -107,8 +107,8 @@
 					               _boundsRadius="1.8" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="DitherCube">
+		</node>
+		<node id="6" name="DitherCube">
 			<GameObject _schemaVersion="0" _name="DitherCube" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1,0"
@@ -121,8 +121,8 @@
 					               _boundsRadius="1.8" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="GrayBox" layers="Volume">
+		</node>
+		<node id="7" name="GrayBox" layers="Volume">
 			<GameObject _schemaVersion="0" _name="GrayBox" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,1.6,-6"
@@ -139,8 +139,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="VividWorld" layers="Volume">
+		</node>
+		<node id="8" name="VividWorld" layers="Volume">
 			<GameObject _schemaVersion="0" _name="VividWorld" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -157,8 +157,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="GradingWorld" layers="Grading">
+		</node>
+		<node id="9" name="GradingWorld" layers="Grading">
 			<GameObject _schemaVersion="0" _name="GradingWorld" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -183,8 +183,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="LensDistortionWorld" layers="LensDistortion">
+		</node>
+		<node id="10" name="LensDistortionWorld" layers="LensDistortion">
 			<GameObject _schemaVersion="0" _name="LensDistortionWorld" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -201,8 +201,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="ChromaticAberrationWorld" layers="ChromaticAberration">
+		</node>
+		<node id="11" name="ChromaticAberrationWorld" layers="ChromaticAberration">
 			<GameObject _schemaVersion="0" _name="ChromaticAberrationWorld" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -219,8 +219,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="SharpenWorld" layers="Sharpen">
+		</node>
+		<node id="12" name="SharpenWorld" layers="Sharpen">
 			<GameObject _schemaVersion="0" _name="SharpenWorld" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -237,8 +237,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="FilmGrainWorld" layers="FilmGrain">
+		</node>
+		<node id="13" name="FilmGrainWorld" layers="FilmGrain">
 			<GameObject _schemaVersion="0" _name="FilmGrainWorld" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -255,8 +255,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="14" name="BloomLamp" layers="BloomLamp">
+		</node>
+		<node id="14" name="BloomLamp" layers="BloomLamp">
 			<GameObject _schemaVersion="0" _name="BloomLamp" _bActive="true">
 				<_listComponent>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="0.6,2.4,-1.2"
@@ -269,8 +269,8 @@
 					                     _radius="6" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="15" name="BloomDirtWorld" layers="BloomDirt">
+		</node>
+		<node id="15" name="BloomDirtWorld" layers="BloomDirt">
 			<GameObject _schemaVersion="0" _name="BloomDirtWorld" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -287,8 +287,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="16" name="LensFlareWorld" layers="LensFlare">
+		</node>
+		<node id="16" name="LensFlareWorld" layers="LensFlare">
 			<GameObject _schemaVersion="0" _name="LensFlareWorld" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -305,8 +305,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="17" name="ReflectionWorld" layers="SSR">
+		</node>
+		<node id="17" name="ReflectionWorld" layers="SSR">
 			<GameObject _schemaVersion="0" _name="ReflectionWorld" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -323,8 +323,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="18" name="PostMaterialBeforeVolume" layers="PostMaterialBefore">
+		</node>
+		<node id="18" name="PostMaterialBeforeVolume" layers="PostMaterialBefore">
 			<GameObject _schemaVersion="0" _name="PostMaterialBeforeVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -345,8 +345,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="19" name="PostMaterialAfterVolume" layers="PostMaterialAfter">
+		</node>
+		<node id="19" name="PostMaterialAfterVolume" layers="PostMaterialAfter">
 			<GameObject _schemaVersion="0" _name="PostMaterialAfterVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -367,8 +367,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="20" name="PostMaterialReplaceVolume" layers="PostMaterialReplace">
+		</node>
+		<node id="20" name="PostMaterialReplaceVolume" layers="PostMaterialReplace">
 			<GameObject _schemaVersion="0" _name="PostMaterialReplaceVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -389,8 +389,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="21" name="ToneACESWorld" layers="ToneACES">
+		</node>
+		<node id="21" name="ToneACESWorld" layers="ToneACES">
 			<GameObject _schemaVersion="0" _name="ToneACESWorld" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -407,8 +407,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="22" name="ToneAgxWorld" layers="ToneAgx">
+		</node>
+		<node id="22" name="ToneAgxWorld" layers="ToneAgx">
 			<GameObject _schemaVersion="0" _name="ToneAgxWorld" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -425,8 +425,8 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="23" name="ToneTonyWorld" layers="ToneTony">
+		</node>
+		<node id="23" name="ToneTonyWorld" layers="ToneTony">
 			<GameObject _schemaVersion="0" _name="ToneTonyWorld" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0"
@@ -443,6 +443,6 @@
 					</PostProcessVolumeComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

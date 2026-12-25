@@ -78,7 +78,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.5,0" _localRotation="0,0,0" _localScale="3,4,2.75" _attachOwner="None" _attachComponent="#63e709ac676dd304"
-					               _meshID="game/models/harvest_valley/stump_round.mesh" _materialPath="game/materials/nile_city/nature.material" _boundsRadius="0.3" _bVisible="true" />
+					               _meshID="game/models/harvest_valley/stump_round.mesh" _materialPath="guid:8b4c93815b75d42e37170b030d0e0776" _boundsRadius="0.3" _bVisible="true" />
 				</_listComponent>
 			</GameObject>
 		</node>

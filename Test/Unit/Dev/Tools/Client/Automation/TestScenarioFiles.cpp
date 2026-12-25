@@ -227,7 +227,7 @@ SW_TEST_CASE( ScenarioFilesTest, RenderedAdvanceKeepsEveryFrameAndWaitIsGone )
 {
     AutomationScenario scenario;
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"3\" render=\"true\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_EXPECT_TRUE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><Load duration=\"1\"/><AdvanceSimulation frames=\"3\" render=\"true\"/><Pass/></Scenario>", "test.scenario.xml" )
+    SW_EXPECT_TRUE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><Load duration=\"1\"/><AdvanceSimulation frames=\"3\" render=\"true\"/></Scenario>", "test.scenario.xml" )
                         .has_value() );
     SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><Expect watch=\"Scene.Transitioning\" equals=\"0\"/><AdvanceSimulation frames=\"3\" render=\"true\"/>"
                                      "<Expect watch=\"Assets.Pending\" equals=\"0\"/><Pass/></Scenario>",

@@ -65,7 +65,7 @@
 
 	<!-- 수색: 보급 상자에서 나무 3 개(한 번뿐). 채집: 잔가지 더미에서 1 개 -->
 	<DevCommand line="object.place Player -8 0.05 3.2"/>
-	<DevCommand line="object.turn Player 180"/>
+	<DevCommand line="object.turn Player -90"/>
 	<WaitUntil watch="Interaction.Focus" target="Player" is="SupplyCrate" timeoutFrames="60"/>
 	<Tap slot="Key.E" hold="1"/>
 	<WaitUntil watch="Inventory.ItemCount" target="Player" key="wood_log" equals="6" timeoutFrames="30"/>
@@ -77,7 +77,7 @@
 
 	<!-- ④ 동료 구출: E 뒤에 물러나면 따라온다 -->
 	<DevCommand line="object.place Player 9 0.05 7.8"/>
-	<DevCommand line="object.turn Player 90"/>
+	<DevCommand line="object.turn Player 180"/>
 	<WaitUntil watch="Interaction.Focus" target="Player" is="Stranded" timeoutFrames="60"/>
 	<Tap slot="Key.E" hold="1"/>
 	<WaitUntil watch="Rescue.Following" target="Stranded" equals="1" timeoutFrames="30"/>

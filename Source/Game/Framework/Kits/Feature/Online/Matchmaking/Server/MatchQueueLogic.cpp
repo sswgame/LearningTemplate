@@ -79,7 +79,7 @@ namespace sw
         const MatchModeDef* pMode = findMode( placement._match._modeID );
         SW_ASSERT( pMode != nullptr ); // 배정은 등록한 모드만 한다(로비 · 백필도 모드 상태를 찾은 뒤에 온다)
         CacheValue value;
-        if ( pMode == nullptr || CacheRecordTable<MatchFormed>{}.makeValue( placement._match, value ) == false )
+        if ( pMode == nullptr || CacheRecordTable<MatchFormed>{}.tryMakeValue( placement._match, value ) == false )
         {
             failPlacement( placement ); // encode 가 오류 로그를 남겼다
             return;

@@ -114,7 +114,7 @@ namespace sw
                     arrCorner[end * 2 + 1]          = sample._tip;
                 }
             }
-            const float3 normal        = ( arrCorner[1] - arrCorner[0] ).cross( arrCorner[2] - arrCorner[0] ).normalize();
+            const float3 normal        = ( arrCorner[1] - arrCorner[0] ).cross( arrCorner[2] - arrCorner[0] ).normalized();
             const uint32 arrFace[2][6] = {
                 {0, 1, 2, 2, 1, 3},
                 {0, 2, 1, 2, 3, 1}

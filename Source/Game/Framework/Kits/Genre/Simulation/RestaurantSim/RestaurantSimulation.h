@@ -337,7 +337,7 @@ namespace sw
         /** @brief 요리사 가운데 가장 높은 레벨입니다(요리사가 없으면 0). */
         int32                             findBestCookLevel() const;
         const vector<StaffMember>&        getStaff() const { return _listStaff; }
-        const vector<RestaurantCustomer>& getCustomers() const { return _listCustomer; }
+        const vector<RestaurantCustomer>& getCustomers() const { return _listCustomer; } ///< 안에 있는 손님입니다(나간 손님은 그 걸음 끝에 빠진다)
         const deque<KitchenOrder>&        getOrders() const { return _listOrder; }
         const RestaurantDaySummary&       getToday() const { return _today; }
         const IngredientStock&            getStock() const { return _stock; }

@@ -40,7 +40,7 @@ namespace sw
         _bAnswered  = SW_FALSE;
         _parser.reset();
         _listAwaitTag.clear();
-        _pendingSendBytes.secureClear();
+        _pendingSendBytes.secureZero();
         _peer.reset();
         _state                              = RESPConnectionState::Closed;
         const StreamConnectionHandle handle = transport.connect( address );
@@ -72,10 +72,10 @@ namespace sw
             command.appendTo( _pendingSendBytes );
             return true;
         }
-        _plainBytes.secureClear();
+        _plainBytes.secureZero();
         command.appendTo( _plainBytes );
         const bool bWritten = _peer->writePlain( transport, _plainBytes.data(), _plainBytes.size() );
-        _plainBytes.secureClear(); // TLS 세션 · 전송이 바이트를 옮겼다
+        _plainBytes.secureZero(); // TLS 세션 · 전송이 바이트를 옮겼다
         if ( bWritten == false )
         {
             abort( transport, "send failed" );
@@ -120,14 +120,14 @@ namespace sw
     {
         if ( handle != getHandle() || _state != RESPConnectionState::Open )
             return handle == getHandle();
-        _receivedPlainBytes.secureClear();
+        _receivedPlainBytes.secureZero();
         if ( _peer->readReceived( transport, pData, size, _receivedPlainBytes ) == false )
         {
             abort( transport, _peer->getFailureText() );
             return true;
         }
         _parser.append( _receivedPlainBytes.data(), _receivedPlainBytes.size() );
-        _receivedPlainBytes.secureClear();
+        _receivedPlainBytes.secureZero();
         if ( pollParsedValues() == false )
             abort( transport, _parser.hasFailed() ? _parser.getFailureText() : "unexpected reply" );
         else if ( _bAuthRejected == SW_TRUE )
@@ -227,7 +227,7 @@ namespace sw
             record._bFailed         = SW_TRUE;
         }
         _listAwaitTag.clear();
-        _pendingSendBytes.secureClear();
+        _pendingSendBytes.secureZero();
         _peer.reset();
     }
 } // namespace sw

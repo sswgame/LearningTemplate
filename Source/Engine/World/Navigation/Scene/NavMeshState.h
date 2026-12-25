@@ -49,7 +49,7 @@ namespace sw
         friend class SceneNavigationSubsystem;
 
     private:
-        explicit NavMeshWriteAccess( const PathRequestQueue<NavPathSolver>::Fence& /*fence*/ ) {}
+        explicit NavMeshWriteAccess( const PathRequestQueue<NavPathSolver>::IdleToken& /*fence*/ ) {}
     };
 
     /** @brief 타일 하나를 워커에서 다시 베이크하는 일입니다. 입력은 공유 사본이라 그 사이 게임 스레드가 새 입력을 만들어도 이 일은 옛 것을 끝까지 읽는다. */

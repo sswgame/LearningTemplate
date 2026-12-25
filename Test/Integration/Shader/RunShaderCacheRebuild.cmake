@@ -12,20 +12,15 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
-sw_require_script_args(SCRIPT RunShaderCacheRebuild NON_EMPTY FORMATS)
+include("${CMAKE_CURRENT_LIST_DIR}/../AppStep.cmake")
+sw_require_script_args(SCRIPT RunShaderCacheRebuild NON_EMPTY APP DDC_DIR COOKED_DIR LOG_DIR FORMATS)
 string(REPLACE "," ";" FORMATS "${FORMATS}")
 list(TRANSFORM FORMATS PREPEND "-" OUTPUT_VARIABLE list_backend_argument)
 file(REMOVE_RECURSE "${DDC_DIR}" "${COOKED_DIR}")
 set(stage_argument_cook -cook-shaders-sample)
 set(stage_argument_verify "")
 foreach(stage cook verify)
-	set(log_file "${LOG_DIR}/ShaderCacheSubsystem.${stage}.log")
-	execute_process(
-		COMMAND "${APP}" --${stage}-shaders ${stage_argument_${stage}} ${list_backend_argument} "--cooked-dir=${COOKED_DIR}" "-ddc-dir=${DDC_DIR}" -unattended "-log-file=${log_file}"
-		RESULT_VARIABLE exit_code)
-	if(NOT exit_code EQUAL 0)
-		sw_log(Test FATAL_ERROR "--${stage}-shaders ${list_backend_argument} exited ${exit_code} after both shader caches were removed - see ${log_file}")
-	endif()
+	sw_run_app_step(ShaderCacheSubsystem.${stage} ARGS --${stage}-shaders ${stage_argument_${stage}} ${list_backend_argument} "--cooked-dir=${COOKED_DIR}" "-ddc-dir=${DDC_DIR}")
 endforeach()
 foreach(cache_dir IN ITEMS "${COOKED_DIR}" "${DDC_DIR}")
 	file(GLOB_RECURSE list_file "${cache_dir}/*")

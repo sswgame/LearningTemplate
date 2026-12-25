@@ -5,6 +5,9 @@
 숨긴 창은 검증(`preflight.sh`)이 맡고, 이 명령은 눈으로 볼 때 쓴다. 입력은 시나리오가 잡으므로(input="exclusive") 마우스를 움직여도 판정이 바뀌지 않는다.
 돌리기 전에 프리셋을 증분 빌드한다(고친 코드 대신 옛 바이너리가 뜨지 않게). 기본: Ninja-Release, dx12, editor. --stages 는 편집기 체인(automation/engine/editor)의 단계 이름 묶음이다.
 """
+
+from __future__ import annotations
+
 import argparse
 
 from common.golden_names import find_editor_stage_id
@@ -13,8 +16,7 @@ from common.script_command import Command, ScriptContext
 from common.run_process import run_process
 from common import app_arguments
 from common.project_paths import get_build_dir
-from common.cmake_build import build_preset_or_exit
-
+from common.cmake_build import require_preset_build
 
 
 class WatchScenariosCommand(Command):
@@ -31,7 +33,7 @@ class WatchScenariosCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         if args.speed < 1:
             self.parser.error('--speed 는 1 이상이다')
-        build_preset_or_exit(args.preset, cwd=context.root)   # 옛 바이너리를 눈으로 보지 않게
+        require_preset_build(args.preset, cwd=context.root)   # 옛 바이너리를 눈으로 보지 않게
         build_dir = get_build_dir(args.preset)
         code = 0
         for chain in args.chains if args.stages is None else ['editor']:

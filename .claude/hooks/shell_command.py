@@ -3,6 +3,8 @@
 글을 통째로 정규식에 걸면 인자 · 히어독 본문 · 커밋 메시지에 적힌 낱말이 명령으로 잡힌다(기록의 거절에서 `git stash list`, 히어독 속 파이썬, 다른 폴더의 로그 경로가 그랬다).
 shortcut: 돌려 봐야 아는 글(큰따옴표 안의 `$(…)` · 배열 · 글롭 · 셸이 받는 히어독 본문)은 풀지 못한다, 그 모양의 사고가 실제로 나오면 그때 푼다."""
 
+from __future__ import annotations
+
 SEPARATORS = ";|&\n"
 # 뒤에 명령이 오는 낱말. 제 줄에 적어 되풀이문 꼴을 규칙이 볼 수 있게 한다.
 KEYWORDS = frozenset(("if", "then", "elif", "else", "while", "until", "do", "time", "!", "{", "command", "exec", "builtin", "nohup"))

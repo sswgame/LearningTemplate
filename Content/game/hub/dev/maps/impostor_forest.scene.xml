@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="5307711964126315547" _componentName="CameraComponent"
@@ -23,8 +23,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="9122340118390546071" _componentName="DirectionalLightComponent"
@@ -47,15 +47,15 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="2211843077342518934" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="640,1,640" _attachOwner="None" _attachComponent="None" _meshID="Plane" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="460" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="ForestMesh">
+		</node>
+		<node id="4" name="ForestMesh">
 			<GameObject _schemaVersion="0" _name="ForestMesh" _bActive="true">
 				<_listComponent>
 					<FoliageComponent _localID="7458102236654981137" _componentName="FoliageComponent"
@@ -106,8 +106,8 @@
 					</FoliageComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="ForestImpostor">
+		</node>
+		<node id="5" name="ForestImpostor">
 			<GameObject _schemaVersion="0" _name="ForestImpostor" _bActive="false">
 				<_listComponent>
 					<FoliageComponent _localID="12780436519941752063" _componentName="FoliageComponent"
@@ -158,6 +158,6 @@
 					</FoliageComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

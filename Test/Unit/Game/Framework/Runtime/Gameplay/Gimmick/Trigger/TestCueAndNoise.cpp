@@ -11,11 +11,11 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/Interface/IAbilityCueSink.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/Interface/IAbilityCueSink.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickCueEvent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
@@ -54,8 +54,8 @@ namespace
  */
 SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
 {
-    AbilityCatalog         catalog;
-    AbilityCueDef blastCue;
+    AbilityCatalog catalog;
+    AbilityCueDef  blastCue;
     blastCue._cueTag = "Explosion"_tag;
     blastCue._offset = float3{ 0.0f, 1.0f, 0.0f };
     SW_REQUIRE_TRUE( catalog.addCue( blastCue ).has_value() );
@@ -68,7 +68,8 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
     game::ScopedGameScope scopedScope( scope );
 
     int32              eventCount   = 0;
-    const Subscription subscription = dispatcher.subscribe<GimmickCueEvent>( getGameEventChannel(), [&eventCount]( const GimmickCueEvent& ) { ++eventCount; } );
+    const Subscription subscription = dispatcher.subscribe<GimmickCueEvent>( getGameEventChannel(), [&eventCount]( const GimmickCueEvent& )
+    { ++eventCount; } );
 
     GameObjectManager manager;
     GameObject*       pBarrel = manager.createGameObject( hashed_string( "Barrel" ) );
@@ -115,10 +116,10 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     SW_REQUIRE_NOT_NULL( pEmitter );
     manager.beginPlay();
 
-    vector<AIStimulus>     listStimulus;
-    vector<Component*>     listKey;
-    AbilityCatalog         catalog;
-    AbilityCueDef noiseCue;
+    vector<AIStimulus> listStimulus;
+    vector<Component*> listKey;
+    AbilityCatalog     catalog;
+    AbilityCueDef      noiseCue;
     noiseCue._cueTag = "Noise"_tag;
     SW_REQUIRE_TRUE( catalog.addCue( noiseCue ).has_value() );
     RecordingCueSink    sink;
@@ -157,14 +158,16 @@ SW_TEST_CASE( GimmickSignalTest, OneShotNoiseFromATickReachesAFrameSystemListene
     pScene->setLocalPosition( float3{ 100.0f, 0.0f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pListener->addComponent<InfectedComponent>() );
 
-    AbilityCatalog         catalog;
-    AbilityCueDef noiseCue;
+    AbilityCatalog catalog;
+    AbilityCueDef  noiseCue;
     noiseCue._cueTag = "Noise"_tag;
     SW_REQUIRE_TRUE( catalog.addCue( noiseCue ).has_value() );
-    RecordingCueSink    sink;
-    SubsystemCollection scope;
+    RecordingCueSink         sink;
+    EventDispatcherSubsystem dispatcher;
+    SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<const AbilityCatalog>( &catalog ) );
     SW_REQUIRE_TRUE( scope.registerBorrowed<IAbilityCueSink>( &sink ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
     manager.beginPlay();
 

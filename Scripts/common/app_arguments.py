@@ -44,7 +44,7 @@ class AppArgumentError(RuntimeError):
 
 
 @functools.cache
-def read_argument_lines() -> tuple[tuple[str, bool, str], ...]:
+def _read_argument_lines() -> tuple[tuple[str, bool, str], ...]:
     """표마다 철자마다 (철자, 값을 받는가, 받는 범위). 한 줄의 철자 여럿(백엔드 별칭)은 모두 같은 모양이다."""
     root = get_project_root()
     rhi_command_line_names = [backend.command_line_name for backend in CookContractConfig.load(root).list_backend]
@@ -76,12 +76,12 @@ def parse_argument_lines(text: str, rhi_command_line_names: Sequence[str], scope
 @functools.cache
 def read_argument_table() -> dict[str, bool]:
     """명령줄 철자 → 값을 받는가."""
-    return {spelling: takes_value for spelling, takes_value, _ in read_argument_lines()}
+    return {spelling: takes_value for spelling, takes_value, _ in _read_argument_lines()}
 
 
 def read_shipping_rejected_arguments() -> list[str]:
     """배포 구성이 받지 않는 인자(개발 구성의 표 — EngineDev · DevTools)를 그 모양대로 적은 글(`-name` · `-name=x`)."""
-    return [f'-{spelling}=x' if takes_value else f'-{spelling}' for spelling, takes_value, scope in read_argument_lines() if scope in SHIPPING_REJECTED_SCOPE_SET]
+    return [f'-{spelling}=x' if takes_value else f'-{spelling}' for spelling, takes_value, scope in _read_argument_lines() if scope in SHIPPING_REJECTED_SCOPE_SET]
 
 
 @functools.cache

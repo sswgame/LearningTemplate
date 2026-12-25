@@ -483,7 +483,7 @@ namespace sw
         _compactThreshold = MathUtil::max( GameModeComponentInternal::kMinCompactThreshold, static_cast<uint32>( _listSpawned.size() * 2 ) );
     }
 
-    bool GameModeComponent::tryGetCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+    bool GameModeComponent::tryMakeCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         outFocusObject                          = GameObjectHandle{};
         const GameObjectManager* const pManager = findManager();

@@ -40,7 +40,7 @@ PACK_DATA_NAME = "packs.data"
 PACK_LOADER_NAME = "packs.js"
 FILE_PACKAGER_PATH = Path("Tools") / "emsdk" / "upstream" / "emscripten" / "tools" / "file_packager.py"
 DEFAULT_PORT = 8080
-#: WebAssembly SIMD 확인 모듈 — `() -> v128` 함수 하나(i32.const 0 · i8x16.splat · i8x16.popcnt). 빌드가 `-msimd128` 이라(Architecture/WASM32.cmake)
+#: WebAssembly SIMD 확인 모듈 — `() -> v128` 함수 하나(i32.const 0 · i8x16.splat · i8x16.popcnt). 빌드가 `-msimd128` 이라(Architecture.cmake)
 #: SIMD 가 없는 브라우저는 App.wasm 을 컴파일하지 못하고 빈 화면이 된다 — 띄우기 전에 이것을 검증해 안내를 보인다(wasm-feature-detect 의 simd 검사와 같은 바이트).
 SIMD_PROBE_BYTES = "0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11"
 #: 페이지 틀. `reporter` 는 배포 페이지에서 비고, 확인 페이지(`web-package-check` 의 check.html)만 보고 스크립트를 넣는다 — Module 을 만든 뒤 · App.js 앞.

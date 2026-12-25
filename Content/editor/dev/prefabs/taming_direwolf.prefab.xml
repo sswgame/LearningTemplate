@@ -16,7 +16,7 @@
 			<VehicleSeatComponent _localID="7315546122093884404" _seatOffset="0,1.6,0" _exitOffset="-1.5,0,0" _enterDistance="3" />
 			<VehicleExitComponent _localID="7315546122093884405" _exitButton="Interact" />
 			<CharacterGrowthComponent _localID="7315546122093884403" />
-			<TameableComponent _localID="7315546122093884401" _catalogPath="dev/editor/data/taming_demo.taming.xml" _speciesID="direwolf" _seed="7" />
+			<TameableComponent _localID="7315546122093884401" _catalogPath="guid:ba4e73021de596710751d58a453f9413" _speciesID="direwolf" _seed="7" />
 			<MeleeStrikeDemoComponent _localID="7315546122093884402" _button="Attack" />
 		</_listComponent>
 	</GameObject>

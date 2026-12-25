@@ -26,7 +26,7 @@ REPO = get_project_root()
 # 확인 컴포넌트는 헤더 없이 .cpp 하나다(8dcefee8c2 가 헤더를 접었다). 클래스 · 생성자 · 판 상수가 모두 이 파일에 있다.
 PROBE = REPO / DIR_SOURCE_GAMES / GAME_NAME / 'Dev/ScenarioTest/HotReloadTestComponent.cpp'
 FUNCTION = 'sw::HotReloadTestComponent::computeVersion'
-GAME_TARGET = f'{TARGET_GAME_MODULE}_{GAME_NAME}'   # 게임 모듈 타깃은 `SWGame_<게임>`, 산출물은 `SWGame`(ModuleTargets.cmake)
+GAME_TARGET = f'{TARGET_GAME_MODULE}_{GAME_NAME}'   # 게임 모듈 타깃은 `SWGame_<게임>`, 산출물은 `SWGame`(ModuleKinds.cmake)
 RESULT_PREFIX = 'HOTRELOAD_RESULT '
 
 #: 변형마다 (표지, 바꾼 글). 표지는 파일에 꼭 한 번 있어야 한다.

@@ -154,6 +154,6 @@
 	<Expect watch="Goods.Shown" target="ShelfJerky" key="jerky" equals="2"/>
 	<!-- 신고가 들어왔으니 보안관보가 온다(3 m/s) -->
 	<WaitUntil watch="Law.Responding" target="Deputy" equals="1" timeoutFrames="10"/>
-	<WaitUntil watch="Object.X" target="Deputy" atMost="-46" timeout="10"/>
+	<WaitUntil watch="Object.X" target="Deputy" atMost="-44" timeout="3"/>
 	<Pass/>
 </Scenario>

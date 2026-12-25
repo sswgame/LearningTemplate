@@ -318,6 +318,14 @@ namespace sw
         int32 _captureRollRange{ 65536 }; ///< 흔들림마다 0 부터 이 값 미만을 굴린다
         PROPERTY( Min = 1 )
         int32 _captureShakeCount{ 4 }; ///< 모두 넘어야 잡힌다(화면에는 하나 적게 흔들린다)
+        PROPERTY( Min = 1 )
+        int32 _strugglePower{ 50 }; ///< 쓸 수 있는 기술이 하나도 없을 때 나가는 발버둥의 위력(타입 없음 · 반드시 맞음)
+        PROPERTY( Min = 1 )
+        int32 _struggleRecoilDivisor{ 4 }; ///< 발버둥을 맞히면 쓴 쪽이 최대 HP 를 이 값으로 나눈 만큼 잃는다
+
+        static constexpr const utf8* kStruggleMoveID = "struggle"; ///< 전투 사건에 적는 발버둥의 이름(카탈로그의 기술이 아니다)
+        /** @brief 발버둥을 기술 정의로 만듭니다. */
+        MonsterMoveDef makeStruggleMove() const;
     };
 
     /** @brief 조우 슬롯 하나입니다. */

@@ -88,7 +88,7 @@ def split_commands(list_argument: Sequence[str]) -> list[list[str]]:
 
 
 def _run(stamp: Path, list_input: Sequence[Path], list_binary: Sequence[Path], list_output: Sequence[Path],
-        list_command: Sequence[Sequence[str]]) -> int:
+         list_command: Sequence[Sequence[str]]) -> int:
     list_watched = [*list_input, *list_output]
     before = compute_inputs_digest(list_watched, list_binary)
     if stamp.is_file() and stamp.read_text(encoding="utf-8").strip() == before:

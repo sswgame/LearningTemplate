@@ -11,6 +11,7 @@ clangd 가 읽는 컴파일 DB(`build/compile_commands.json`, `.clangd` 의 `Com
 원본이 DB 에 없는 헤더는 clangd 가 같은 이름의 .cpp 에서 명령을 고른다.
 
 VS Code 는 CMake Tools 의 `cmake.postConfigureTask` 가 구성이 끝날 때마다 고른 프리셋으로 부른다(.vscode/settings.json · tasks.json).
+명령줄 구성은 Ninja-Debug 의 전체 빌드가 DB 가 바뀐 때만 부른다(cmake/Modules/Build/ClangdDatabase.cmake).
 CMake Tools 의 `cmake.copyCompileCommands` 는 묶음 DB 를 그대로 복사해 쓰지 않는다.
 
 워크트리는 구성하지 않아 DB 가 없고, 그 안의 `.clangd` 가 `build` 를 가리켜 clangd 가 기본 명령으로 읽다 오류를 쏟았다.
@@ -60,7 +61,7 @@ def write_worktree_database(main_root: Path, list_entry: list[dict], list_tree_r
     # 명령 고쳐 쓰기는 트리마다 같으므로 자리표 트리로 한 번만 하고 트리마다 경로만 바꾼다 — 트리마다 고치면 트리 하나에 십수 초가 든다.
     placeholder = Path("__SW_TREE_ROOT__")
     template = _format_database([{**entry, "file": rewrite_command(entry["file"], main_root, placeholder),
-                                 "command": rewrite_command(expand_pch_headers(entry["command"]), main_root, placeholder)} for entry in list_entry])
+                                  "command": rewrite_command(expand_pch_headers(entry["command"]), main_root, placeholder)} for entry in list_entry])
     count = 0
     for tree_root in (path.resolve() for path in list_tree_root):
         # 부모가 본 트리의 조상이면 그 부모의 설정이 본 트리의 색인까지 끄므로, 그런 자리의 워크트리는 쓰지 않는다.

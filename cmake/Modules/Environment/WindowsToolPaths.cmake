@@ -30,7 +30,7 @@ endfunction()
 # 2) sw_bind_clang_cl_windows_tools — project() 직후 clang-cl + Ninja 정적 아카이버 재바인딩
 # ------------------------------------------------------------------------------
 function(sw_bind_clang_cl_windows_tools)
-	if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+	if(WIN32)
 		# 이미 설정된 `CMAKE_AR` 을 보지 않는다. 그 값은 바로 위 `project()` 가 다시 채워 넣은 MSVC lib.exe 다(DetectToolchain 이 llvm-lib 으로
 		# FORCE 해 두어도 덮인다). 그러면 LTO 가 꺼진다.
 		sw_find_windows_archive_and_mt(ar_tool found_mt)

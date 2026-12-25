@@ -16,13 +16,15 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.module_manifest import ModuleManifest, find_folder_problem, read_module_manifests  # noqa: E402
+from common.config_file import ConfigError  # noqa: E402
+from common.module_manifest import DEFAULT_VERSION, ModuleManifest, find_folder_problem, read_module_manifest, read_module_manifests  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 from generators.resolve_modules import BuildModuleContext, apply_toggle, make_cmake_text, make_header_text, make_table_lines, resolve_build_modules  # noqa: E402
@@ -30,18 +32,18 @@ from generators.resolve_modules import BuildModuleContext, apply_toggle, make_cm
 DEV_CLIENT = BuildModuleContext("Windows", "Dev", "Client", "Hub")
 
 
-def make(name: str, kind: str, dependencies: tuple[str, ...] = (), targets: tuple[str, ...] = ("Client",), overrides: tuple[tuple[str, bool], ...] = (),
-         configurations: tuple[str, ...] = ("Dev", "Shipping")) -> ModuleManifest:
+def _make(name: str, kind: str, dependencies: tuple[str, ...] = (), targets: tuple[str, ...] = ("Client",), overrides: tuple[tuple[str, bool], ...] = (),
+          configurations: tuple[str, ...] = ("Dev", "Shipping")) -> ModuleManifest:
     return ModuleManifest(Path(f"Source/{name}/{name}.module.json"), name, kind, name, "1.0.0", ("Windows", "Linux"), configurations, targets, True,
                           dependencies, tuple("0.0.0" for _ in dependencies), overrides)
 
 
-def project(*dependencies: str, overrides: tuple[tuple[str, bool], ...] = ()) -> ModuleManifest:
-    return make("SWGame", "Game", dependencies, targets=("Client", "Server"), overrides=overrides)
+def _project(*dependencies: str, overrides: tuple[tuple[str, bool], ...] = ()) -> ModuleManifest:
+    return _make("SWGame", "Game", dependencies, targets=("Client", "Server"), overrides=overrides)
 
 
 class StaticRHIActivationTest(unittest.TestCase):
-    MANIFESTS = [project(), make("RHI_Vulkan", "RHI"), make("RHI_DX12", "RHI"), make("Game_Kit", "Kit")]
+    MANIFESTS = [_project(), _make("RHI_Vulkan", "RHI"), _make("RHI_DX12", "RHI"), _make("Game_Kit", "Kit")]
 
     def test_static_keeps_only_the_linked_backend(self) -> None:
         context = BuildModuleContext("Windows", "Shipping", "Client", "Hub", "Vulkan", "RHI_Vulkan")
@@ -73,8 +75,8 @@ class ClientKitModuleTest(unittest.TestCase):
 
     def test_dedicated_server_skips_the_tactics_client_module(self) -> None:
         targets = self.targets
-        list_manifest = [project(), make("Game_Shared", "Kit", targets=targets(self.KIT / "Game_TacticsSRPG.module.json")),
-                         make("Game_Client_Shared", "Kit", targets=targets(self.KIT / "Client/Game_Client_TacticsSRPG.module.json"))]
+        list_manifest = [_project(), _make("Game_Shared", "Kit", targets=targets(self.KIT / "Game_TacticsSRPG.module.json")),
+                         _make("Game_Client_Shared", "Kit", targets=targets(self.KIT / "Client/Game_Client_TacticsSRPG.module.json"))]
         server = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Server", "Hub"))
         self.assertEqual((server.map_reason.get("Game_Shared"), server.map_reason.get("Game_Client_Shared")), (None, "not built for the Server target"))
         self.assertLessEqual({"Game_Shared", "Game_Client_Shared"}, set(resolve_build_modules(list_manifest, DEV_CLIENT).list_active))
@@ -84,17 +86,17 @@ class UsedKitPairTest(unittest.TestCase):
     PRUNE = BuildModuleContext("Windows", "Dev", "Game", "Hub", prune_unused_kits=True)
 
     def test_shared_kit_dependency_keeps_its_pair_modules(self) -> None:
-        list_manifest = [project("Game_Tactics"), make("Game_Tactics", "Kit"), make("Game_Client_Tactics", "Kit"), make("Game_Server_Tactics", "Kit", targets=("Server",))]
+        list_manifest = [_project("Game_Tactics"), _make("Game_Tactics", "Kit"), _make("Game_Client_Tactics", "Kit"), _make("Game_Server_Tactics", "Kit", targets=("Server",))]
         self.assertEqual(resolve_build_modules(list_manifest, self.PRUNE).list_unused, [])
 
     def test_unused_kit_takes_its_pair_and_extension_out_of_the_catalog(self) -> None:
         # Game_Solo 는 짝 매니페스트가 없다. Game_Idle 은 쓰지 않으니 짝 · 에디터 확장(그 확장에 기대는 확장까지)도 쓰지 않는다.
         # 클라이언트 구성에서 대상이 맞지 않아 꺼진 Game_Server_Idle 은 뺀 키트에 기대므로 카탈로그에서 빠진다.
-        list_manifest = [project("Game_Solo"), make("Game_Solo", "Kit"), make("Game_Idle", "Kit"), make("Game_Client_Idle", "Kit"), make("EditorModule", "Editor", configurations=("Dev",)),
-                         make("Game_EditorPlugin_Idle", "EditorExtension", ("EditorModule", "Game_Idle"), configurations=("Dev",)),
-                         make("Game_EditorPlugin_IdleMore", "EditorExtension", ("EditorModule", "Game_EditorPlugin_Idle"), configurations=("Dev",)),
-                         make("Game_Server_Idle", "Kit", ("Game_Idle",), targets=("Server",)),
-                         make("DevFeature_Idle", "DevFeature", ("Game_Idle",), configurations=("Dev",))]
+        list_manifest = [_project("Game_Solo"), _make("Game_Solo", "Kit"), _make("Game_Idle", "Kit"), _make("Game_Client_Idle", "Kit"), _make("EditorModule", "Editor", configurations=("Dev",)),
+                         _make("Game_EditorPlugin_Idle", "EditorExtension", ("EditorModule", "Game_Idle"), configurations=("Dev",)),
+                         _make("Game_EditorPlugin_IdleMore", "EditorExtension", ("EditorModule", "Game_EditorPlugin_Idle"), configurations=("Dev",)),
+                         _make("Game_Server_Idle", "Kit", ("Game_Idle",), targets=("Server",)),
+                         _make("DevFeature_Idle", "DevFeature", ("Game_Idle",), configurations=("Dev",))]
         resolution = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Client", "Hub", prune_unused_kits=True))
         # 개발 기능도 확장처럼 쓰는 쪽이 아니다 — 키트를 살리지 않고 따라 빠진다.
         self.assertEqual(resolution.list_unused, ["Game_Client_Idle", "Game_Idle", "Game_EditorPlugin_Idle", "Game_EditorPlugin_IdleMore", "DevFeature_Idle"])
@@ -106,10 +108,10 @@ class UsedKitPairTest(unittest.TestCase):
 
 class BrokenGraphTest(unittest.TestCase):
     def test_missing_inactive_dependency_and_cycle_stop_configure(self) -> None:
-        cases = {"no manifest": [project("Game_Gone")],
-                 "is disabled by the project": [project("Game_Off", overrides=(("Game_Off", False),)), make("Game_Off", "Kit")],
-                 "cycle": [project(), make("Game_A", "Kit", ("Game_B",)), make("Game_B", "Kit", ("Game_A",))],
-                 "unknown module": [project(overrides=(("Game_Nowhere", True),))]}
+        cases = {"no manifest": [_project("Game_Gone")],
+                 "is disabled by the project": [_project("Game_Off", overrides=(("Game_Off", False),)), _make("Game_Off", "Kit")],
+                 "cycle": [_project(), _make("Game_A", "Kit", ("Game_B",)), _make("Game_B", "Kit", ("Game_A",))],
+                 "unknown module": [_project(overrides=(("Game_Nowhere", True),))]}
         for expected, list_manifest in cases.items():
             with self.subTest(case=expected), self.assertRaises(GeneratorError) as context:
                 resolve_build_modules(list_manifest, DEV_CLIENT)
@@ -118,35 +120,35 @@ class BrokenGraphTest(unittest.TestCase):
 
 class ActivationReasonTest(unittest.TestCase):
     def test_default_project_platform_configuration_and_target(self) -> None:
-        linux_only = replace(make("LinuxOnly", "Kit"), list_platform=("Linux",))
-        list_manifest = [replace(project(overrides=(("Asked", False), ("Extra", True))), enabled_by_default=False), linux_only,
-                         make("ShipOnly", "Kit", configurations=("Shipping",)), make("ServerOnly", "Kit", targets=("Server",)),
-                         replace(make("DefaultOff", "Kit"), enabled_by_default=False), make("Asked", "Kit"), replace(make("Extra", "Kit"), enabled_by_default=False)]
+        linux_only = replace(_make("LinuxOnly", "Kit"), list_platform=("Linux",))
+        list_manifest = [replace(_project(overrides=(("Asked", False), ("Extra", True))), enabled_by_default=False), linux_only,
+                         _make("ShipOnly", "Kit", configurations=("Shipping",)), _make("ServerOnly", "Kit", targets=("Server",)),
+                         replace(_make("DefaultOff", "Kit"), enabled_by_default=False), _make("Asked", "Kit"), replace(_make("Extra", "Kit"), enabled_by_default=False)]
         resolution = resolve_build_modules(list_manifest, DEV_CLIENT)
         self.assertEqual(sorted(resolution.list_active), ["Extra", "SWGame"])   # 프로젝트는 늘 켜지고, 덮어쓰기가 기본을 이긴다
         self.assertEqual(resolution.map_reason, {"LinuxOnly": "not available on Windows", "ShipOnly": "not built for Dev", "ServerOnly": "not built for the Client target",
                                                  "DefaultOff": "disabled by default", "Asked": "disabled by the project"})
 
     def test_followers_turn_off_with_their_dependency_in_any_order(self) -> None:
-        list_manifest = [project(), make("ExtFirst", "EditorExtension", ("ExtSecond",)), make("ExtSecond", "EditorExtension", ("KitOff",)),
-                         make("DevFeature_Kit", "DevFeature", ("KitOff",)), replace(make("KitOff", "Kit"), enabled_by_default=False)]
+        list_manifest = [_project(), _make("ExtFirst", "EditorExtension", ("ExtSecond",)), _make("ExtSecond", "EditorExtension", ("KitOff",)),
+                         _make("DevFeature_Kit", "DevFeature", ("KitOff",)), replace(_make("KitOff", "Kit"), enabled_by_default=False)]
         resolution = resolve_build_modules(list_manifest, DEV_CLIENT)
         self.assertEqual(resolution.list_active, ["SWGame"])
         for name in ("ExtFirst", "ExtSecond", "DevFeature_Kit"):
             self.assertTrue(resolution.map_reason[name].startswith("needs "), resolution.map_reason)
 
     def test_dev_only_shared_module_and_old_dependency(self) -> None:
-        list_manifest = [project(), make("GameFramework", "GameFramework"), make("GameFrameworkDev", "GameFramework", ("GameFramework",), configurations=("Dev",))]
+        list_manifest = [_project(), _make("GameFramework", "GameFramework"), _make("GameFrameworkDev", "GameFramework", ("GameFramework",), configurations=("Dev",))]
         self.assertIn("GameFrameworkDev", resolve_build_modules(list_manifest, DEV_CLIENT).list_load_order)
         shipping = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Shipping", "Client", "Hub"))
         self.assertEqual(shipping.map_reason["GameFrameworkDev"], "not built for Shipping")
-        old = [project(), replace(make("A", "Kit", ("B",)), list_dependency_min_version=("2.0.0",)), make("B", "Kit")]
+        old = [_project(), replace(_make("A", "Kit", ("B",)), list_dependency_min_version=("2.0.0",)), _make("B", "Kit")]
         with self.assertRaisesRegex(GeneratorError, "2.0.0 or later"):
             resolve_build_modules(old, DEV_CLIENT)
 
 
 class ModuleTableTest(unittest.TestCase):
-    MANIFESTS = [project("Base"), make("Base", "Kit", targets=("Client", "Server")), make("Ui", "Kit", ("Base",)), replace(make("Off", "Kit"), enabled_by_default=False)]
+    MANIFESTS = [_project("Base"), _make("Base", "Kit", targets=("Client", "Server")), _make("Ui", "Kit", ("Base",)), replace(_make("Off", "Kit"), enabled_by_default=False)]
 
     def module_columns(self, list_manifest: list[ModuleManifest]) -> dict[str, list[str]]:
         context = BuildModuleContext("Windows", "Dev", "Game", "Hub")
@@ -193,7 +195,30 @@ class ModuleFolderRuleTest(unittest.TestCase):
                 self.assertIsNotNone(find_folder_problem(name, kind, folder))
 
 
+class ManifestDefaultTest(unittest.TestCase):
+    def test_version_and_enabled_are_optional_and_still_checked(self) -> None:
+        words = {"KINDS": ["Kit"], "TARGETS": ["Client", "Server"], "PLATFORMS": ["Windows"], "CONFIGURATIONS": ["Dev"]}
+        with tempfile.TemporaryDirectory() as folder:
+            source_dir = Path(folder)
+            path = source_dir / "Game/Framework/Kits/Genre/Casual/Rhythm/Game_Rhythm.module.json"
+            path.parent.mkdir(parents=True)
+            data = {"_name": "Game_Rhythm", "_kind": "Kit", "_listConfiguration": ["Dev"], "_listTarget": ["Client"]}
+            path.write_text(json.dumps(data), encoding="utf-8")
+            manifest = read_module_manifest(path, source_dir, words)
+            self.assertEqual((manifest.version, manifest.enabled_by_default), (DEFAULT_VERSION, True))
+            path.write_text(json.dumps(data | {"_version": "2.1.0", "_bEnabledByDefault": False}), encoding="utf-8")
+            manifest = read_module_manifest(path, source_dir, words)
+            self.assertEqual((manifest.version, manifest.enabled_by_default), ("2.1.0", False))
+            path.write_text(json.dumps(data | {"_version": "2"}), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigError, "_version"):
+                read_module_manifest(path, source_dir, words)
+
+
 class RepositoryManifestTest(unittest.TestCase):
+    def test_module_folder_is_written_from_the_cmake_root(self) -> None:
+        text = make_cmake_text(ModuleTableTest.MANIFESTS, resolve_build_modules(ModuleTableTest.MANIFESTS, DEV_CLIENT))
+        self.assertIn('set_property(GLOBAL PROPERTY SW_MODULE_Base_DIR "${CMAKE_SOURCE_DIR}/Source/Base")', text)
+
     def test_repository_resolves_for_the_dev_game_build(self) -> None:
         list_manifest = read_module_manifests(get_project_root() / "Source")
         resolution = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Dev", "Game", "Hub", prune_unused_kits=True))

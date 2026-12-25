@@ -137,7 +137,7 @@ namespace sw
                     outListAnchor[leaf] = bAnchored ? 1 : 0;
                 }
             }
-            static constexpr FormatDesc kStateFormat{ "FRST" };
+            static constexpr StateFormatDesc kStateFormat{ "FRST" };
 
             static constexpr uint32   kBakeAfterStillFrames = 30;
             static constexpr Duration kSpawnGraceTime       = Duration::fromMilliseconds( 300 ); ///< 갓 생성된 조각끼리의 충돌을 피해로 보지 않는 시간(초)이다.
@@ -963,7 +963,7 @@ namespace sw
             push = float3{ 0.0f, 1.0f, 0.0f };
         push = push.normalized();
         // 같은 시드와 같은 사건이면 같은 흩기가 나온다. 보기 좋게 조금 비틀지만 상태에는 영향이 없다.
-        push            = ( push + random.nextPointInUnitSphere() * 0.25f ).normalize();
+        push            = ( push + random.nextPointInUnitSphere() * 0.25f ).normalized();
         float32 falloff = 1.0f;
         if ( event._kind == DestructionDamageKind::Radial && event._radius > 0.0f )
             falloff = MathUtil::max( 0.0f, 1.0f - float3::getDistance( center, event._position ) / event._radius );

@@ -9,7 +9,7 @@ namespace sw
     AppliedSettingListener::AppliedSettingListener( const utf8* pSettingID )
         : _subscription{}
         , _pSettings{ nullptr }
-        , _settingID{ settingID }
+        , _settingID{ pSettingID }
     {
     }
 

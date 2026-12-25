@@ -313,7 +313,7 @@ namespace sw
             const float32      distance  = step * static_cast<float32>( ring );
             const SplineSample sample    = path.sampleAtDistance( distance );
             const float3       flatRight = sample.getFlatRight();
-            const float3       flatUp    = sample._tangent.cross( flatRight ).normalize();
+            const float3       flatUp    = sample._tangent.cross( flatRight ).normalized();
             const float32      angle     = computeBankAngle( shape, distance / length, path.isClosed() );
             const float3       right     = flatRight * MathUtil::cos( angle ) + flatUp * MathUtil::sin( angle );
             const float3       up        = flatUp * MathUtil::cos( angle ) - flatRight * MathUtil::sin( angle );

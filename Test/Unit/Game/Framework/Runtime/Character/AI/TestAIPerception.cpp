@@ -2,12 +2,13 @@
 
 #include "Core/String/Name/TagID.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
@@ -112,6 +113,29 @@ SW_TEST_CASE( AIPerceptionTest, SharedQueryFindsRegisteredSources )
     SW_EXPECT_TRUE( pTarget->_bSeen == SW_FALSE );
 }
 
+/**
+ * @brief [AIPerceptionTest] 저장한 상태를 읽어 다시 만든 자극 원천은 읽은 팀의 층에 오른다(붙이는 순간의 기본 팀 층에 남지 않는다)
+ */
+SW_TEST_CASE( AIPerceptionTest, RestoredSourceUsesTheSavedTeam )
+{
+    GameObjectManager          manager;
+    AIStimulusSourceComponent* pSource = Util::makeSource( manager, "Saved", float3{ 3.0f, 0.0f, 0.0f } );
+    pSource->setTeam( 2 );
+    const expected<string> state = ObjectStateSerializer::save( &pSource->getOwner(), SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
+    SW_REQUIRE_TRUE( state.has_value() );
+
+    GameObjectManager restoredManager;
+    GameObject*       pRestored = restoredManager.createGameObject( hashed_string( "Restored" ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRestored, *state, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Snapshot } ) );
+
+    vector<AIStimulus> listStimulus;
+    vector<Component*> listKey;
+    AIStimulusSourceComponent::collectStimuli( restoredManager, 2, float3{}, 10.0f, 1.0f, listStimulus, listKey );
+    SW_EXPECT_TRUE( listStimulus.empty() ); // 자기 팀이다
+    AIStimulusSourceComponent::collectStimuli( restoredManager, 0, float3{}, 10.0f, 1.0f, listStimulus, listKey );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listStimulus.size() );
+}
+
 /** @brief [AIPerceptionTest] 열린 링크 너머의 원천은 문 너머의 겉보기 자리로 보이고, 닫힌 문 너머는 잡히지 않는다 */
 SW_TEST_CASE( AIPerceptionTest, SeesSourcesThroughAnOpenLink )
 {
@@ -164,7 +188,7 @@ SW_TEST_CASE( AIPerceptionTest, HiddenObjectIsHeardButNotSeen )
 {
     GameObjectManager          manager;
     AIStimulusSourceComponent* pSource = Util::makeSource( manager, "Near", float3{ 3.0f, 0.0f, 0.0f } );
-    GameObject& owner = pSource->getOwner();
+    GameObject&                owner   = pSource->getOwner();
     vector<AIStimulus>         listStimulus;
     vector<Component*>         listKey;
     owner.addTag( TargetFilter::getHiddenTag() );
@@ -184,7 +208,7 @@ SW_TEST_CASE( AIPerceptionTest, DeadOrInactiveObjectIsNotSeen )
 {
     GameObjectManager          manager;
     AIStimulusSourceComponent* pSource = Util::makeSource( manager, "Near", float3{ 3.0f, 0.0f, 0.0f } );
-    GameObject& owner = pSource->getOwner();
+    GameObject&                owner   = pSource->getOwner();
     vector<AIStimulus>         listStimulus;
     vector<Component*>         listKey;
     owner.addTag( TargetFilter::getDeadTag() );

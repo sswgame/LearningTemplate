@@ -106,7 +106,7 @@ namespace sw
             if ( axisX.getLengthSquared() <= MathUtil::kEpsilon )
                 return box;
         }
-        box._axisX = float3{ axisX }.normalize();
+        box._axisX = float3{ axisX }.normalized();
         box._axisZ = box._axisX.cross( float3{ 0.0f, 1.0f, 0.0f } );
         return box;
     }

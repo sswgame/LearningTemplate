@@ -176,15 +176,17 @@ namespace sw
         /** @brief 낚싯줄을 던집니다. 지금 철 · 시각 · 날씨에 낚이는 것이 없으면 false 입니다. */
         [[nodiscard]] bool castLine( const FarmLifeCatalog& catalog, const hashed_string& season, int32 hour, bool bRain, uint32 seed );
         void               updateFishing( float32 deltaTime );
-        /** @brief 챕니다. 입질 중이면 잡은 물고기이고, 아니면 놓치고 빈 값입니다. */
-        [[nodiscard]] optional<hashed_string> reelIn();
+        /** @brief 챕니다. 입질 중이면 잡은 물고기를 @p count 마리 가방에 넣고, 아니면 놓치고 빈 값입니다. 다 담을 자리가 없으면 빈 값이고 입질은 그대로입니다. */
+        [[nodiscard]] optional<hashed_string> reelIn( Inventory& bag, int32 count );
         void                                  cancelFishing();
 
         void enterMine( const FarmMineDef& mine );
         void leaveMine() { _mineFloor = 0; }
         /** @brief 사다리를 찾았으면 한 층 내려갑니다. */
         [[nodiscard]] bool descend( const FarmMineDef& mine );
-        /** @brief 바위 하나를 깹니다. 광산 밖이거나 이 층의 바위가 없으면 빈 값입니다. */
+        /** @brief 다음 바위에서 나올 광석입니다. 광산 밖이거나 이 층의 바위가 없으면 빈 값입니다. */
+        [[nodiscard]] optional<hashed_string> peekOre( const FarmLifeCatalog& catalog, int32 day, uint32 seed ) const;
+        /** @brief 바위 하나를 깹니다. 광석은 `peekOre` 가 돌려준 것이고, 광산 밖이거나 이 층의 바위가 없으면 빈 값입니다. */
         [[nodiscard]] optional<FarmRockHit> hitRock( const FarmLifeCatalog& catalog, int32 day, uint32 seed );
 
         const FarmMachineSlot* findMachine( const hashed_string& spot ) const;

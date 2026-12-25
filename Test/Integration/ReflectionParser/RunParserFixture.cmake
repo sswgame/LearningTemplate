@@ -18,6 +18,7 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/ParserCommand.cmake")
 sw_require_script_args(SCRIPT RunParserFixture DEFINED TARGET_ARGS PARSER FIXTURE WORK_DIR SOURCE_ROOT GENERATED_DIR CONFIG
 	TYPES_LIST_NAME ASSET_FIELDS_LIST_NAME GEN_CPP_SUFFIX GEN_META_CPP_SUFFIX GEN_INLINE_SUFFIX)
 
@@ -74,52 +75,33 @@ if(NOT list_expect_error AND NOT list_expect_gen AND NOT list_expect_type)
 	sw_log(Test FATAL_ERROR "${FIXTURE}: no expectation - a fixture must say what it checks")
 endif()
 
-# 빌드와 같은 대상 인자 — Test/Integration/CMakeLists.txt 가 '|' 로 이어 넘긴다(sw_collect_reflection_target_args).
-string(REPLACE "|" ";" list_target_arg_value "${TARGET_ARGS}")
-set(list_target_arg "")
-foreach(target_arg IN LISTS list_target_arg_value)
-	list(APPEND list_target_arg --target-arg "${target_arg}")
-endforeach()
+set(list_parser_option "")
 # 사례의 대상 정의(`// TARGET-DEFINE: <이름>=<값>`). 빌드가 그 타깃의 COMPILE_DEFINITIONS 를 넘기는 자리(ReflectionParser.target.rsp)를 흉내 낸다.
 file(STRINGS "${FIXTURE}" list_define_line REGEX "^// TARGET-DEFINE: ")
 foreach(line IN LISTS list_define_line)
 	string(REGEX MATCH "^// TARGET-DEFINE: (.+)$" matched "${line}")
-	list(APPEND list_target_arg --target-arg "-D${CMAKE_MATCH_1}")
+	list(APPEND list_parser_option --target-arg "-D${CMAKE_MATCH_1}")
 endforeach()
 # 사례의 타깃 컴파일 옵션(`// TARGET-OPTION: <옵션>`) — 빌드가 COMPILE_OPTIONS 를 `--target-option` 으로 넘기는 자리다.
 file(STRINGS "${FIXTURE}" list_option_line REGEX "^// TARGET-OPTION: ")
 foreach(line IN LISTS list_option_line)
 	string(REGEX MATCH "^// TARGET-OPTION: (.+)$" matched "${line}")
-	list(APPEND list_target_arg --target-option "${CMAKE_MATCH_1}")
+	list(APPEND list_parser_option --target-option "${CMAKE_MATCH_1}")
 endforeach()
 
-set(flag_ops_option --flag-ops)
 file(STRINGS "${FIXTURE}" list_omit_line REGEX "^// OMIT-FLAG-OPS")
-if(list_omit_line)
-	set(flag_ops_option "")
+if(NOT list_omit_line)
+	list(APPEND list_parser_option --flag-ops)
 endif()
 
-# 빌드의 인자(`sw_make_reflection_parser_args_internal`)와 같은 모양이다. 파서 로그 파일이 소스 트리에 남지 않게 작업 폴더를 옮긴다.
-# `pch.h` 진입 폴더도 빌드의 타깃처럼 넘긴다. .cpp 사례는 묶음 헤더와 함께 번역 단위가 둘이라 파서가 `pch.h` 를 PCH 로 굽는다.
-execute_process(
-	COMMAND "${PARSER}"
-		--input "${FIXTURE}"
-		--input "${batch_header}"
-		--output "${WORK_DIR}"
-		--intermediate "${intermediate_dir}"
-		--module "${module}"
-		--module-local
-		${flag_ops_option}
-		--config "${CONFIG}"
-		--include "${GENERATED_DIR}"
-		--include "${GENERATED_DIR}/sw/pchentry/engine"
-		--include "${SOURCE_ROOT}/Content/engine/resource/shaders"
-		--include "${SOURCE_ROOT}/Source"
-		${list_target_arg}
-	WORKING_DIRECTORY "${WORK_DIR}"
-	RESULT_VARIABLE exit_code
-	OUTPUT_VARIABLE output_text
-	ERROR_VARIABLE output_text)
+# 묶음 헤더를 함께 넘겨 .cpp 사례는 번역 단위가 둘이다(파서의 PCH 길을 지난다).
+sw_run_reflection_parser(exit_code output_text
+	INPUTS "${FIXTURE}" "${batch_header}"
+	OUTPUT "${WORK_DIR}"
+	INTERMEDIATE "${intermediate_dir}"
+	MODULE "${module}"
+	CONFIG "${CONFIG}"
+	OPTIONS ${list_parser_option})
 
 get_filename_component(fixture_name "${FIXTURE}" NAME_WE)
 

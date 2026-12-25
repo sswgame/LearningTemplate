@@ -21,6 +21,7 @@ from .project_paths import list_files_under
 from .script_read_keys import ModuleManifestKey, ScriptMember
 
 MANIFEST_SUFFIX = ".module.json"
+DEFAULT_VERSION = "1.0.0"   # `_version` 을 적지 않은 모듈의 판. 의존의 `_minVersion` 이 묻는 판을 올릴 때만 적는다
 CATALOG_HEADER = Path("Engine/System/Module/ModuleCatalog.h")   # `Source/` 기준
 MANIFEST_KEYS = ("_name", "_version", "_kind", "_description", "_listDependency", "_listExcludedPlatform", "_listConfiguration", "_listTarget", "_bEnabledByDefault", ModuleManifestKey._listModuleOverride)
 ENUM_NAMES = {"KINDS": "ModuleKind", "TARGETS": "ModuleTarget"}
@@ -31,7 +32,7 @@ ENUMERATOR = re.compile(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*(ENUMERATOR[ \t]*
 DESKTOP_ONLY_KINDS = ("Editor", "EditorExtension")
 # 의존이 꺼지면 오류 대신 함께 꺼지는 종류(그 모듈만 없다). 쓰지 않는 키트를 살리는 쪽도 아니다.
 FOLLOWER_KINDS = ("EditorExtension", "DevFeature")
-# 키트 공유 모듈(`Game_<X>`)을 쓰면 서버 · 클라이언트 짝(`Game_Server_<X>` · `Game_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generate/resolve_modules.py` 의 collect_unused_kits)이 이 규칙을 쓴다.
+# 키트 공유 모듈(`Game_<X>`)을 쓰면 서버 · 클라이언트 짝(`Game_Server_<X>` · `Game_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generate/resolve_modules.py` 의 _collect_unused_kits)이 이 규칙을 쓴다.
 KIT_SHARED_MODULE = re.compile(r"Game_(?!(?:Server|Client|EditorPlugin)_)(.+)")
 # 키트 · 게임 폴더 이름 규칙 — 모듈 폴더 이름이 모듈 이름과 대상을 정한다(언리얼 플러그인 모듈 Type: Runtime · ClientOnly · ServerOnly · Editor).
 # 키트는 `Kits/<성격>/<묶음>/<키트>/` 이고 그 아래 모듈 폴더는 이 표의 하위 폴더뿐이다. 키트의 개발 몫은 `Source/Dev/Features/` 의 개발 기능 DLL(`DevFeature_<X>`)이다.
@@ -135,7 +136,7 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     for key in data:
         if key not in MANIFEST_KEYS:
             raise ConfigError(path, f"모르는 키 '{key}'")
-    version = data.get("_version")
+    version = data.get("_version", DEFAULT_VERSION)
     if not isinstance(version, str) or VERSION.fullmatch(version) is None:
         raise ConfigError(path, "_version 은 'major.minor.patch' 다")
     kind = data.get("_kind")

@@ -215,7 +215,7 @@ namespace sw
             _listEvent.clear();
             _listMessage.clear();
             _listDeliveryNotification.clear();
-            _bytes.secureClear();
+            _bytes.secureZero();
         }
     };
 

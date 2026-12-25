@@ -7,8 +7,8 @@
 			<SceneDataLayerDef _name="Bright" _bInitiallyActive="false" />
 		</_listDataLayer>
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.6,-2"
@@ -30,8 +30,8 @@
 					</CameraComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
@@ -47,8 +47,8 @@
 					                           _bCastShadow="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="DarkWall">
+		</node>
+		<node id="3" name="DarkWall">
 			<GameObject _schemaVersion="0" _name="DarkWall" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.6,6"
@@ -61,8 +61,8 @@
 					               _boundsRadius="45" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="BrightWall" layers="Bright">
+		</node>
+		<node id="4" name="BrightWall" layers="Bright">
 			<GameObject _schemaVersion="0" _name="BrightWall" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,1.6,3"
@@ -75,8 +75,8 @@
 					               _boundsRadius="45" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="BrightLamp" layers="Bright">
+		</node>
+		<node id="5" name="BrightLamp" layers="Bright">
 			<GameObject _schemaVersion="0" _name="BrightLamp" _bActive="true">
 				<_listComponent>
 					<PointLightComponent _localID="6048688584444471341" _localPosition="0,1.6,0"
@@ -89,6 +89,6 @@
 					                     _radius="20" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

@@ -1,16 +1,19 @@
 """Agent 호출이 작업 종류 표(`HookRules.json` 의 `_agentPrompt`)에 맞는지 본다. 고르는 법은 스킬 agent-dispatch 에 있다."""
+
+from __future__ import annotations
+
 import re
 
 KIND_PATTERN = r"작업 종류:\s*([a-z-]+)"
 TABLE_NAME = ".claude/hooks/HookRules.json _agentPrompt"
 
 
-def is_any_matched(patterns: list, text: str) -> bool:
+def _is_any_matched(patterns: list, text: str) -> bool:
     return any(re.search(pattern, text) for pattern in patterns)
 
 
-def list_missing(items: list, prompt: str) -> list:
-    return [item["name"] for item in items if not is_any_matched(item["anyOf"], prompt)]
+def _list_missing(items: list, prompt: str) -> list:
+    return [item["name"] for item in items if not _is_any_matched(item["anyOf"], prompt)]
 
 
 def find_agent_prompt_refusal(tool_input: dict, rules: dict, editor_types: list) -> str | None:
@@ -35,17 +38,17 @@ def find_agent_prompt_refusal(tool_input: dict, rules: dict, editor_types: list)
         wrong.append(f"model · effort {grade} → {' | '.join(kind['grades'])} (맨 앞이 기본값)")
     if wrong:
         return f"작업 종류 {name} 에 맞지 않는 호출: " + ", ".join(wrong) + f" ({TABLE_NAME}.kinds)."
-    unmet = list_missing([item for item in kind.get("evidence", []) if grade in item["grades"]], prompt)
+    unmet = _list_missing([item for item in kind.get("evidence", []) if grade in item["grades"]], prompt)
     if unmet:
         return f"작업 종류 {name} 를 {grade} 로 띄우려면 지시문에 있어야 한다: " + " · ".join(unmet) + f". 아니면 기본값 {kind['grades'][0]} 으로 띄운다({TABLE_NAME}.kinds)."
     if not kind["edits"]:
         return None
     if subagent_type not in editor_types:
         return f"작업 종류 {name} 는 코드를 고친다. 작업 규칙을 주입받는 에이전트({' | '.join(editor_types)})로만 띄운다."
-    missing = list_missing(rules["required"] + kind.get("required", []), prompt)
+    missing = _list_missing(rules["required"] + kind.get("required", []), prompt)
     if missing:
         return "작업자 지시문에 빠진 것: " + " · ".join(missing) + f" ({TABLE_NAME})."
-    forbidden = [item["name"] for item in rules["forbidden"] if is_any_matched(item["anyOf"], prompt) and not is_any_matched(item["unlessAnyOf"], prompt)]
+    forbidden = [item["name"] for item in rules["forbidden"] if _is_any_matched(item["anyOf"], prompt) and not _is_any_matched(item["unlessAnyOf"], prompt)]
     if forbidden:
         return "작업자 지시문에 넣으면 안 되는 것: " + " · ".join(forbidden) + f" ({TABLE_NAME}.forbidden)."
     return None

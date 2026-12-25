@@ -318,7 +318,7 @@ namespace sw
 
         // 위쪽을 (위쪽에서 노멀로 가는 회전)만큼 alignToNormal 로 돌린다. 요는 기울이기 전에 적용한다(기울어진 축이 아니라 표면 위에서 돈다).
         const float3  normal = instance._normal.normalized();
-        const float3  target = ( float3::Up * ( 1.0f - instance._alignToNormal ) + normal * instance._alignToNormal ).normalize();
+        const float3  target = ( float3::Up * ( 1.0f - instance._alignToNormal ) + normal * instance._alignToNormal ).normalized();
         const float3  axis   = float3::Up.cross( target );
         const float32 sine   = axis.getLength();
         if ( sine <= MathUtil::kEpsilon )

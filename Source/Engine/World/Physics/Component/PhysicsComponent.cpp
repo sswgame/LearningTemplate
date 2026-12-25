@@ -202,7 +202,7 @@ namespace sw
             return false;
         }
         outPosition = position;
-        outRotation = rotation.normalize();
+        outRotation = rotation.normalized();
         outScale    = scale;
         return true;
     }

@@ -84,7 +84,7 @@ namespace sw
         const SceneComponent* const pAttacker = hit._pInstigator != nullptr ? hit._pInstigator->getPrimarySceneComponent() : nullptr;
         if ( pScene != nullptr && pAttacker != nullptr )
         {
-            const float3 toward  = float3{ pAttacker->getWorldPosition() - pScene->getWorldPosition() }.normalize();
+            const float3 toward  = float3{ pAttacker->getWorldPosition() - pScene->getWorldPosition() }.normalized();
             const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ).normalized();
             attack._facingDot    = forward.dot( toward );
         }

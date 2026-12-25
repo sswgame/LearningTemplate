@@ -109,13 +109,16 @@ namespace sw
         }
     }
 
-    optional<hashed_string> FarmLifeState::reelIn()
+    optional<hashed_string> FarmLifeState::reelIn( Inventory& bag, int32 count )
     {
         const bool          bBite = _fishPhase == FarmFishPhase::Bite;
         const hashed_string fish  = _fish;
+        if ( bBite && bag.hasRoomFor( fish, count ) == false )
+            return nullopt;
         cancelFishing();
         if ( bBite == false )
             return nullopt;
+        (void)bag.addItem( fish, count ); // 위에서 자리를 봤다
         ++_fishCaught;
         return fish;
     }
@@ -147,14 +150,10 @@ namespace sw
         return true;
     }
 
-    optional<FarmRockHit> FarmLifeState::hitRock( const FarmLifeCatalog& catalog, int32 day, uint32 seed )
+    optional<hashed_string> FarmLifeState::peekOre( const FarmLifeCatalog& catalog, int32 day, uint32 seed ) const
     {
-        const FarmMineDef& mine = catalog.getMine();
-        if ( _mineFloor <= 0 || _rocksBroken >= mine._rocksPerFloor )
+        if ( _mineFloor <= 0 || _rocksBroken >= catalog.getMine()._rocksPerFloor )
             return nullopt;
-        DeterministicRandom32 ladder     = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kLadderSalt, static_cast<uint32>( day ), static_cast<uint32>( _mineFloor ) );
-        const int32           ladderRock = ladder.nextInt( 0, mine._rocksPerFloor - 1 );
-
         vector<const FarmOreDef*> listCandidate;
         for ( const FarmOreDef& ore : catalog.getOres() )
         {
@@ -163,8 +162,18 @@ namespace sw
         }
         DeterministicRandom32 random = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kOreSalt + static_cast<uint32>( day ), static_cast<uint32>( _mineFloor ),
                                                                           static_cast<uint32>( _rocksBroken ) );
+        return FarmLifeStateInternal::pickItem( listCandidate, random ).value_or( hashed_string{} );
+    }
+
+    optional<FarmRockHit> FarmLifeState::hitRock( const FarmLifeCatalog& catalog, int32 day, uint32 seed )
+    {
+        const optional<hashed_string> ore = peekOre( catalog, day, seed );
+        if ( ore.has_value() == false )
+            return nullopt;
+        DeterministicRandom32 ladder     = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kLadderSalt, static_cast<uint32>( day ), static_cast<uint32>( _mineFloor ) );
+        const int32           ladderRock = ladder.nextInt( 0, catalog.getMine()._rocksPerFloor - 1 );
         FarmRockHit           hit;
-        hit._ore = FarmLifeStateInternal::pickItem( listCandidate, random ).value_or( hashed_string{} );
+        hit._ore = *ore;
         if ( _rocksBroken == ladderRock )
         {
             _bLadderFound     = true;

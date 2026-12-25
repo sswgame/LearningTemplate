@@ -194,13 +194,13 @@ namespace sw
 
     bool GameModeInput::tryGetCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const
     {
-        return tryGetCursorPoint( [pRig]( const float2& mouse, float3& point )
+        return tryProjectCursor( [pRig]( const float2& mouse, float3& point )
         { return pRig != nullptr && pRig->tryGetGroundPoint( mouse, 0.0f, point ); }, outPoint );
     }
 
     bool GameModeInput::tryGetCursorPoint( const CameraComponent& camera, float3& outPoint ) const
     {
-        return tryGetCursorPoint( [&camera]( const float2& mouse, float3& point )
+        return tryProjectCursor( [&camera]( const float2& mouse, float3& point )
         {
             const CameraPose pose     = CameraPose::makePoseFromCamera( camera );
             const Ray        ray      = CameraPose::computeScreenRay( pose, CameraPose::computeAspectRatio( camera ), mouse );
@@ -213,7 +213,7 @@ namespace sw
     }
 
     template <typename FN>
-    bool GameModeInput::tryGetCursorPoint( const FN& findGround, float3& outPoint ) const
+    bool GameModeInput::tryProjectCursor( const FN& findGround, float3& outPoint ) const
     {
         if ( _bCursorRead == SW_FALSE )
         {
@@ -277,12 +277,15 @@ namespace sw
                 break;
             }
             case Query::Down:
+            case Query::Present:
             {
                 bAssigned = _buttonCount < kButtonSlotCount;
                 if ( bAssigned == false )
                     break;
-                slot._index = _buttonCount++;
-                _outIntent.setButton( slot._index, _pLive != nullptr ? _pLive->isActionDown( action ) : recorded.isDown( slot._index ) );
+                slot._index        = _buttonCount++;
+                const bool bDevice = _pDevices != nullptr && _pDevices->isLocalUserConnected( _localUser );
+                const bool bLive   = _pLive != nullptr && ( query == Query::Down ? _pLive->isActionDown( action ) : bDevice );
+                _outIntent.setButton( slot._index, _pLive != nullptr ? bLive : recorded.isDown( slot._index ) );
                 break;
             }
             case Query::Axis1D:
@@ -359,6 +362,12 @@ namespace sw
         if ( pSlot->_index == kMoveSlot )
             return _outIntent._move;
         return float2{ readValueSlot( _outIntent, pSlot->_index ), readValueSlot( _outIntent, static_cast<uint8>( pSlot->_index + 1 ) ) };
+    }
+
+    bool GameModeInput::isUserPresent() const
+    {
+        const Slot* const pSlot = getOrAssignSlot( hashed_string{}, Query::Present );
+        return pSlot != nullptr && _outIntent.isDown( pSlot->_index );
     }
 
     const GameModeComponent* GameModeViewComponent::findGameMode( const GameObjectManager& manager ) const

@@ -1,7 +1,7 @@
 <Scene formatVersion="0" _base="guid:d4342733a55a4058a022873f401ad49a" name="WaterDrift">
 	<!-- 물살에 떠내려가는 물체(automation/water_drift) — 굽은 강(water_bend)에 사과 둘과 벽 하나를 얹는다. Apple 은 굽이를 따라 떠내려가고, BuoyancyComponent 없는 BareApple 도 셰이프 부력으로 따라가며, BlockedApple 은 마루(x = 6)의 벽에 막혀 멈춘다. -->
-	<entities>
-		<entity id="10" name="Apple">
+	<gameObjects>
+		<node id="10" name="Apple">
 			<GameObject _schemaVersion="0" _name="Apple" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-10,0.3,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="5">
@@ -20,8 +20,8 @@
 					</BuoyancyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="BlockedApple">
+		</node>
+		<node id="11" name="BlockedApple">
 			<GameObject _schemaVersion="0" _name="BlockedApple" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="0,0.3,4" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="5">
@@ -40,8 +40,8 @@
 					</BuoyancyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="BareApple">
+		</node>
+		<node id="13" name="BareApple">
 			<GameObject _schemaVersion="0" _name="BareApple" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-11,0.3,2.96" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="None" _mass="5">
@@ -55,8 +55,8 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Sphere" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="Wall">
+		</node>
+		<node id="12" name="Wall">
 			<GameObject _schemaVersion="0" _name="Wall" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="6.2,0,8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="None" _mass="0">
@@ -70,6 +70,6 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.4,2,6" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

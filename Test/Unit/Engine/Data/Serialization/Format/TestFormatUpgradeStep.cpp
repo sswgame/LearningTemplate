@@ -56,7 +56,7 @@ SW_TEST_CASE( FormatUpgradeTest, RaisesOneVersionAtATime )
 }
 
 /**
- * @brief [FormatUpgradeTest] 빠진 단계 · 새 판 · 실패한 단계는 오류다(폴백으로 옛 판을 읽지 않는다)
+ * @brief [FormatUpgradeTest] 빠진 단계 · 새 판 · 실패한 단계는 오류다(그대로 읽는 폴백은 없다)
  */
 SW_TEST_CASE( FormatUpgradeTest, MissingNewerAndFailingStepsAreErrors )
 {
@@ -91,7 +91,7 @@ SW_TEST_CASE( FormatUpgradeTest, DomainComesFromThePayload )
 }
 
 /**
- * @brief [FormatUpgradeTest] 바이트 형식의 머리는 다른 표 · 새 판 · 옛 판 · 잘린 바이트를 같은 오류 하나로 거절하고, 판은 단계 수다
+ * @brief [FormatUpgradeTest] 바이트 형식의 머리는 다른 표 · 새 판 · 옛 판 · 잘린 바이트를 같은 오류 하나로 거절한다
  */
 SW_TEST_CASE( FormatUpgradeTest, HeadIsWrittenReadAndRefusedInOnePlace )
 {

@@ -17,11 +17,11 @@ from assets.asset_guid import make_meta_text, parse_meta  # noqa: E402
 from content_baking.bake_tone_lut import bake_strip, convert_volume_strip, make_tone_lut_meta, read_rgb9e5_volume  # noqa: E402
 
 
-def pack_rgb9e5(red: int, green: int, blue: int, exponent: int) -> int:
+def _pack_rgb9e5(red: int, green: int, blue: int, exponent: int) -> int:
     return red | (green << 9) | (blue << 18) | (exponent << 27)
 
 
-def make_dds(size: int, list_packed: list[int], dxgi_format: int = 67, dimension: int = 4) -> bytes:
+def _make_dds(size: int, list_packed: list[int], dxgi_format: int = 67, dimension: int = 4) -> bytes:
     header = bytearray(124)
     struct.pack_into("<7I", header, 0, 124, 0, size, size, 0, size, 1)   # 크기 · 플래그 · 높이 · 너비 · 피치 · 깊이 · 밉
     header[80:84] = b"DX10"   # DDS_PIXELFORMAT.dwFourCC(머리 안 72 + 8)
@@ -38,8 +38,8 @@ class BakeToneLutTest(unittest.TestCase):
     def test_volume_maps_to_strip_order(self) -> None:
         # x(빨강) → y(초록) → z(파랑) 차례. 텍셀 (r=1, g=0, b=1) 만 빨강 0.5 이고 나머지는 0 이다.
         list_packed = [0] * 8
-        list_packed[(1 * 2 + 0) * 2 + 1] = pack_rgb9e5(HALF, 0, 0, EXPONENT_HALF)
-        size, list_texel = read_rgb9e5_volume(make_dds(2, list_packed))
+        list_packed[(1 * 2 + 0) * 2 + 1] = _pack_rgb9e5(HALF, 0, 0, EXPONENT_HALF)
+        size, list_texel = read_rgb9e5_volume(_make_dds(2, list_packed))
         self.assertEqual(size, 2)
         self.assertEqual(list_texel[5], (0.5, 0.0, 0.0))
         list_row = convert_volume_strip(size, list_texel)
@@ -50,17 +50,17 @@ class BakeToneLutTest(unittest.TestCase):
         self.assertEqual(sum(list_row[0][:9]) + sum(list_row[1]), 0)
 
     def test_values_above_one_are_clamped(self) -> None:
-        list_packed = [pack_rgb9e5(511, 511, 511, 16)] * 8
-        _, list_texel = read_rgb9e5_volume(make_dds(2, list_packed))
+        list_packed = [_pack_rgb9e5(511, 511, 511, 16)] * 8
+        _, list_texel = read_rgb9e5_volume(_make_dds(2, list_packed))
         self.assertEqual(set(convert_volume_strip(2, list_texel)[1]), {255})
 
     def test_rejects_wrong_dds(self) -> None:
         with self.assertRaises(ValueError):
-            read_rgb9e5_volume(make_dds(2, [0] * 8, dxgi_format=28))
+            read_rgb9e5_volume(_make_dds(2, [0] * 8, dxgi_format=28))
         with self.assertRaises(ValueError):
-            read_rgb9e5_volume(make_dds(2, [0] * 8, dimension=3))
+            read_rgb9e5_volume(_make_dds(2, [0] * 8, dimension=3))
         with self.assertRaises(ValueError):
-            read_rgb9e5_volume(make_dds(2, [0] * 7))
+            read_rgb9e5_volume(_make_dds(2, [0] * 7))
         with self.assertRaises(ValueError):
             read_rgb9e5_volume(b"PNG")
 

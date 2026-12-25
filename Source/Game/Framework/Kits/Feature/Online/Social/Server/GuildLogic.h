@@ -48,6 +48,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
@@ -281,34 +282,36 @@ namespace sw
     /** @brief 요청 하나의 완료입니다. */
     struct GuildCompletion
     {
-        GuildInfo                 _info{};              ///< Create 에서는 id 와 이름이고 Get 에서는 멤버까지 담는다
-        vector<GuildStorageItem>  _listStorage{};       ///< ListStorage 는 창고 한 쪽, Deposit · Withdraw 는 옮긴 자산의 창고 잔액 하나이다
-        vector<GuildApplication>  _listApplication{};   ///< ListApplications 의 결과이다
-        vector<GuildStorageGrant> _listGrant{};         ///< ListStorage 첫 쪽의 내가 준 허용이다
-        GuildStorageCursor        _storageNextCursor{}; ///< ListStorage 의 쪽이 가득 찼으면 다음 쪽의 커서이다. 비면 끝
-        GuildActivityInfo         _activity{};          ///< 활동 요청(ViewActivity · CheckIn · Donate · ActivateBuff · ClaimBase)의 결과이다
-        GuildBrowseInfo           _browse{};            ///< Browse 의 결과이다
-        uint64                    _requestTag{ 0 };
-        SocialServiceResult       _result{ SocialResult::Ok };
+        GuildInfo                   _info{};              ///< Create 에서는 id 와 이름이고 Get 에서는 멤버까지 담는다
+        vector<GuildStorageItem>    _listStorage{};       ///< ListStorage 는 창고 한 쪽, Deposit · Withdraw 는 옮긴 자산의 창고 잔액 하나이다
+        vector<GuildApplication>    _listApplication{};   ///< ListApplications 의 결과이다
+        vector<GuildStorageGrant>   _listGrant{};         ///< ListStorage 첫 쪽의 내가 준 허용이다
+        GuildStorageCursor          _storageNextCursor{}; ///< ListStorage 의 쪽이 가득 찼으면 다음 쪽의 커서이다. 비면 끝
+        GuildActivityInfo           _activity{};          ///< 활동 요청(ViewActivity · CheckIn · Donate · ActivateBuff · ClaimBase)의 결과이다
+        GuildBrowseInfo             _browse{};            ///< Browse 의 결과이다
+        vector<LedgerBalanceChange> _listBalanceChange{}; ///< 창고 · 납품 · 몫 돌려주기가 바꾼 계정 잔액이다. 서비스가 경제 키트의 알림 창구에 넘긴다
+        uint64                      _requestTag{ 0 };
+        SocialServiceResult         _result{ SocialResult::Ok };
     };
 
     /** @brief 작업 하나가 정한 결과입니다. 서비스가 완료, 알림, 이벤트로 나눕니다. */
     struct GuildResult
     {
-        GuildInfo                 _info{};
-        vector<GuildStorageItem>  _listStorage{};
-        vector<GuildApplication>  _listApplication{};
-        vector<GuildStorageGrant> _listGrant{};
-        vector<AccountID>         _listNotifyMember{};  ///< GuildChanged 를 받을 멤버이다
-        GuildStorageCursor        _storageNextCursor{}; ///< ListStorage 의 다음 쪽 커서이다
-        GuildActivityInfo         _activity{};
-        GuildBrowseInfo           _browse{};
-        AccountID                 _invitedID{ kInvalidAccountID };
-        AccountID                 _joinedID{ kInvalidAccountID };
-        AccountID                 _leftID{ kInvalidAccountID };
-        AccountID                 _attachedID{ kInvalidAccountID };
-        uint64                    _guildID{ 0 };
-        SocialServiceResult       _result{ SocialResult::Ok };
+        GuildInfo                   _info{};
+        vector<GuildStorageItem>    _listStorage{};
+        vector<GuildApplication>    _listApplication{};
+        vector<GuildStorageGrant>   _listGrant{};
+        vector<AccountID>           _listNotifyMember{};  ///< GuildChanged 를 받을 멤버이다
+        GuildStorageCursor          _storageNextCursor{}; ///< ListStorage 의 다음 쪽 커서이다
+        GuildActivityInfo           _activity{};
+        GuildBrowseInfo             _browse{};
+        vector<LedgerBalanceChange> _listBalanceChange{};
+        AccountID                   _invitedID{ kInvalidAccountID };
+        AccountID                   _joinedID{ kInvalidAccountID };
+        AccountID                   _leftID{ kInvalidAccountID };
+        AccountID                   _attachedID{ kInvalidAccountID };
+        uint64                      _guildID{ 0 };
+        SocialServiceResult         _result{ SocialResult::Ok };
     };
 
     /**

@@ -86,6 +86,7 @@
 					<NoiseEmitterComponent _localID="8802144070180018001" _radiusPerSpeed="3" _silentSpeed="1.5" />
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
 					<InventoryComponent _localID="8802144070180014010" _openSlotCount="4" />
+					<HubServerBagComponent _localID="6208417593021874425" _componentName="HubServerBagComponent" _bActive="true" />
 					<InteractorComponent _localID="8802144070180031001" _interactButton="Interact" />
 					<CheckpointRetryComponent _localID="8802144070180031002" />
 					<SurvivorMeleeComponent _localID="8802144070180031003" _strikeButton="Survival.Strike" _kickButton="Survival.Kick" />
@@ -157,7 +158,7 @@
 			<GameObject _schemaVersion="0" _name="WoodPile" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-0.5,0.8,1.2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,0" _localRotation="0,1.5708,0" _localScale="1.7,2.3,1.13" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="game/models/harvest_valley/log.mesh" _materialPath="game/materials/nile_city/nature.material" _boundsRadius="0.38" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,0" _localRotation="0,1.5708,0" _localScale="1.7,2.3,1.13" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="game/models/harvest_valley/log.mesh" _materialPath="guid:8b4c93815b75d42e37170b030d0e0776" _boundsRadius="0.38" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<PickupComponent _localID="6323976741138821867" _itemID="wood_log" _count="6" _bPickUpOnTouch="false" />
 				</_listComponent>

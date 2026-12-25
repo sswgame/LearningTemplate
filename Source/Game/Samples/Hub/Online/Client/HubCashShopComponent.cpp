@@ -268,7 +268,7 @@ namespace sw
         if ( _notification.empty() == false )
             addRow( _notification, Command::None );
         else if ( _replyState->_resultName.empty() == false )
-            addRow( SW_LOCKEYFORMAT( "HubShop", "LastRequest", TextArgumentList().addText( "result", _replyState->_resultName ) ), Verb::None );
+            addRow( SW_LOCKEYFORMAT( "HubShop", "LastRequest", TextArgumentList().addText( "result", _replyState->_resultName ) ), Command::None );
         addRow( SW_LOCKEY( "HubShop", "Refresh" ), Command::Refresh );
         if ( isMarket() )
             populateMarketRows( *pEconomy );
@@ -287,7 +287,7 @@ namespace sw
         if ( limit.has_value() && monthPaid.has_value() )
         {
             const int64 left = MathUtil::max( int64{ *limit } - *monthPaid, int64{ 0 } );
-            addRow( SW_LOCKEYFORMAT( "HubShop", "MonthPaid", TextArgumentList().addInteger( "paid", *monthPaid ).addInteger( "limit", *limit ).addInteger( "left", left ) ), Verb::None );
+            addRow( SW_LOCKEYFORMAT( "HubShop", "MonthPaid", TextArgumentList().addInteger( "paid", *monthPaid ).addInteger( "limit", *limit ).addInteger( "left", left ) ), Command::None );
         }
         else
         {
@@ -314,7 +314,7 @@ namespace sw
                 arguments.addText( "item", offer._id ).addInteger( "price", offer._listPrice[0]._amount ).addText( "currency", offer._listPrice[0]._assetID.getText() );
                 const bool bBuyArmed  = _armedVerb == Command::Buy && _armedOffer == offer._id;
                 const bool bGiftArmed = _armedVerb == Command::Gift && _armedOffer == offer._id;
-                addRow( bBuyArmed ? SW_LOCKEYFORMAT( "HubShop", "ConfirmBuy", arguments ) : SW_LOCKEYFORMAT( "HubShop", "Buy", arguments ), Verb::Buy, offer._id );
+                addRow( bBuyArmed ? SW_LOCKEYFORMAT( "HubShop", "ConfirmBuy", arguments ) : SW_LOCKEYFORMAT( "HubShop", "Buy", arguments ), Command::Buy, offer._id );
                 const bool bUsesKnown = offer._limitPerAccount > 0 && monthPaid.has_value(); // 지갑을 받기 전에는 산 수를 모른다
                 if ( bUsesKnown )
                 {
@@ -346,7 +346,7 @@ namespace sw
             const bool       bMine = listing._bMine == SW_TRUE;
             TextArgumentList arguments;
             arguments.addText( "item", listing._assetID.getText() ).addInteger( "amount", listing._amount ).addInteger( "price", listing._price ).addText( "currency", listing._currencyID.getText() );
-            addRow( bMine ? SW_LOCKEYFORMAT( "HubShop", "TakeBack", arguments ) : SW_LOCKEYFORMAT( "HubShop", "BuyListing", arguments ), bMine ? Verb::CancelListing : Command::BuyListing,
+            addRow( bMine ? SW_LOCKEYFORMAT( "HubShop", "TakeBack", arguments ) : SW_LOCKEYFORMAT( "HubShop", "BuyListing", arguments ), bMine ? Command::CancelListing : Command::BuyListing,
                     listing._listingID );
         }
         for ( const LedgerBalance& balance : economy.getBalances() )

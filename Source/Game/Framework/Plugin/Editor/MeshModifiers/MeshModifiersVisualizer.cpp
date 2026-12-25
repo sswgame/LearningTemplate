@@ -127,8 +127,8 @@ namespace sw::editor
                 {
                     // 고리 평면의 두 방향을 법선에서 만든다
                     const float3 helper = MathUtil::abs( handle._direction._y ) < 0.9f ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
-                    const float3 axisU  = handle._direction.cross( helper ).normalize();
-                    const float3 axisV  = handle._direction.cross( axisU ).normalize();
+                    const float3 axisU  = handle._direction.cross( helper ).normalized();
+                    const float3 axisV  = handle._direction.cross( axisU ).normalized();
                     drawCircle( args, handle._origin, axisU, axisV, handle._radius, color, bHighlight ? 2.5f : 1.5f );
                     return;
                 }

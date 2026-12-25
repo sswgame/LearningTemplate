@@ -20,7 +20,7 @@ namespace sw
     {
         struct PartyGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "PTGM" };
+            static constexpr StateFormatDesc kStateFormat{ "PTGM" };
         };
     } // namespace
 

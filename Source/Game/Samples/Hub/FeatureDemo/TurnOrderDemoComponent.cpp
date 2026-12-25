@@ -15,7 +15,7 @@ namespace sw
     {
         struct TurnOrderDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDTO" };
+            static constexpr StateFormatDesc kStateFormat{ "FDTO" };
         };
     } // namespace
 

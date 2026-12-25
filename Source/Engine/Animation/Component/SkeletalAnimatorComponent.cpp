@@ -1388,7 +1388,7 @@ namespace sw
         }
         if ( frame._rotation != quaternion::Identity )
         {
-            const quaternion turned = ( quaternion::makeFromYawPitchRoll( pRoot->getLocalRotation() ) * frame._rotation ).normalize();
+            const quaternion turned = ( quaternion::makeFromYawPitchRoll( pRoot->getLocalRotation() ) * frame._rotation ).normalized();
             pRoot->setLocalRotation( turned.getEulerAngles() );
         }
     }
@@ -1802,7 +1802,7 @@ namespace sw
             if ( local.decomposeLossy( scale, rotation, translation ) == false )
                 continue;
             BoneTransform transform = inoutLayerPose.getBoneTransform( boneIndex );
-            transform._rotation     = rotation.normalize();
+            transform._rotation     = rotation.normalized();
             inoutLayerPose.setBoneTransform( boneIndex, transform );
         }
     }

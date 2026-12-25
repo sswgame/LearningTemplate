@@ -201,7 +201,7 @@ def _find_type_name_uses(code: str) -> list[str]:
 
 
 def _find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mapping[str, Sequence[str]], map_guard: Mapping[str, Sequence[str]],
-                      map_allow: Mapping[str, Sequence[str]] | None = None) -> list[str]:
+                       map_allow: Mapping[str, Sequence[str]] | None = None) -> list[str]:
     """@p found 는 볼 파일(저장소 기준) → 받는 형식 이름, @p map_definition 은 이름 → 그 이름을 정의하는 파일(`Source/` 기준)이다.
     정의가 모두 그 타깃이 볼 수 없는 접두어 아래면 위 층 이름이다. 같은 이름이 볼 수 있는 곳에도 있으면 어느 쪽인지 모르므로 넘긴다(정의가 없는 서드파티 이름도).
     @p map_allow 는 타깃 → 가드 표 `[allow]` 가 연 헤더다. configure 가드가 여는 헤더라 거기서 정의한 이름도 볼 수 있다."""

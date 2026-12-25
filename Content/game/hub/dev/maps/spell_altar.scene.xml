@@ -4,22 +4,22 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Sun">
+	<gameObjects>
+		<node id="1" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0.310517,-2.045455,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _color="1,0.95,0.9,1" _intensity="1.8" _ambient="0.45" _shadowExtent="8" _shadowDistance="16" _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="ViewCamera">
+		</node>
+		<node id="2" name="ViewCamera">
 			<GameObject _schemaVersion="0" _name="ViewCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent" _bActive="true" _localPosition="0,1.1,-4.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _fovY="51.5662" _nearZ="0.05" _farZ="60" _orthoHeight="10" _priority="10" _role="Game" _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Player">
+		</node>
+		<node id="3" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="15127961318995883145" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,3.1415927,0" _localScale="0.4,1.6,0.4" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="1" _gpuSpinSeed="0" _bVisible="true" />
@@ -83,8 +83,8 @@
 					<CharacterEquipmentComponent _localID="7441209963178254014" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="Altar">
+		</node>
+		<node id="4" name="Altar">
 			<GameObject _schemaVersion="0" _name="Altar" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0.8,1,-0.8" _localRotation="0,0,0" _localScale="0.4,2,0.4" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="1.1" _gpuSpinSeed="0" _bVisible="true" />
@@ -92,14 +92,14 @@
 					<DialogueRunnerComponent _localID="6613270041192345511" _componentName="DialogueRunnerComponent" _bActive="true" _graphPath="guid:595637d5fb244b14a61cb4cb593b04fd" _bPostSubtitles="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Dummy">
+		</node>
+		<node id="5" name="Dummy">
 			<GameObject _schemaVersion="0" _name="Dummy" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="520000000000000077" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,3" _localRotation="0,0,0" _localScale="0.4,1.6,0.4" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="1" _gpuSpinSeed="0" _bVisible="true" />
 					<AbilitySystemComponent _localID="2238906797121419032" _abilitySetID="MeleeDuel.Dummy" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,2,0" _bShowDamageNumbers="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

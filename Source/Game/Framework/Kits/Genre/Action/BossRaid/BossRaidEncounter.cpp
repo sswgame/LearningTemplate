@@ -284,7 +284,7 @@ namespace sw
             const float32 escape         = pPattern->_radius + Internal::kDodgeMargin;
             const float2  arrCandidate[] = {
                 goal,
-                _patternOrigin + ( member._position - _patternOrigin ).normalize() * escape,
+                _patternOrigin + ( member._position - _patternOrigin ).normalized() * escape,
                 member._position + escapeRight * escape,
                 member._position - escapeRight * escape,
                 _patternOrigin - _patternForward * escape,
@@ -789,7 +789,7 @@ namespace sw
 
     HitZone BossRaidEncounter::findZone( const float2& point ) const
     {
-        const float32 cosine = ( point - _bossPosition ).normalize().dot( _bossFacing );
+        const float32 cosine = ( point - _bossPosition ).normalized().dot( _bossFacing );
         if ( cosine > BossRaidEncounterInternal::kZoneCosine )
             return HitZone::High;
         return cosine < -BossRaidEncounterInternal::kZoneCosine ? HitZone::Back : HitZone::Front;

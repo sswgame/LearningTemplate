@@ -26,6 +26,8 @@ namespace sw::test
         static constexpr Duration kOperatorMaxMatchBan = Duration::fromDays( 1 );
         static constexpr int64    kOperatorMaxGrant    = 1000;
         static constexpr int64    kSuperMaxGrant       = 100000;
+        static constexpr int64    kOperatorMaxEquipment = 2;
+        static constexpr int64    kSuperMaxEquipment    = 16;
 
         /** @brief 모든 칸을 채운 상한입니다. 칸 하나를 비우거나 바꿔 보는 테스트는 받은 값을 고친다. */
         static AdminRoleLimit make()
@@ -36,6 +38,8 @@ namespace sw::test
             limit._operatorMaxMatchBan = kOperatorMaxMatchBan;
             limit._operatorMaxGrant    = kOperatorMaxGrant;
             limit._superMaxGrant       = kSuperMaxGrant;
+            limit._operatorMaxEquipmentGrant = kOperatorMaxEquipment;
+            limit._superMaxEquipmentGrant    = kSuperMaxEquipment;
             limit._sanctionRole        = makeKeyedEnumTable<ServiceSanctionKind, AdminRole>( {
                 {ServiceSanctionKind::ChatMute,  AdminRole::Support},
                 { ServiceSanctionKind::Suspend, AdminRole::Operator},

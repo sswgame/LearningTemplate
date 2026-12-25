@@ -36,7 +36,7 @@ namespace sw
             using MouseData   = decltype( RawInputEvent::_payload._mouseData );
             using GamepadData = decltype( RawInputEvent::_payload._gamepadData );
             using TouchData   = decltype( RawInputEvent::_payload._touchData );
-            // 덩이는 RawInputEvent 를 바이트 그대로 싣는다. 크기나 칸 자리가 바뀌면 옛 녹화를 말없이 다르게 읽으므로, 컴파일을 멈추고 `ReplayFile` 판을 올린 뒤 녹화 값을 고친다.
+            // 덩이는 RawInputEvent 를 바이트 그대로 싣는다. 크기나 칸 자리가 바뀌면 컴파일을 멈춘다. 파일 바이트가 바뀌는 것을 확인하고 기록 값을 고친다(다른 빌드의 녹화는 `ReplayFile` 의 빌드 id 가 거절한다).
             static constexpr LayoutField kArrRecordedLayout[] = {
                 { sizeof( RawInputEvent ), 56 },
                 { sizeof( RawInputEvent::_payload ), 32 },

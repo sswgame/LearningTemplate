@@ -538,7 +538,7 @@ namespace sw
         if ( turn == quaternion{} )
             return;
         const float3 airWorld = toGravityWorld( float3{ _airVelocity._x, _verticalSpeed, _airVelocity._z } );
-        _gravityFrame         = quaternion::concatenate( _gravityFrame, turn ).normalize();
+        _gravityFrame         = quaternion::concatenate( _gravityFrame, turn ).normalized();
         if ( _bGrounded )
             return; // 디딘 걸음은 새 바닥면을 따라 그대로 걷는다
         const float3 air = toGravityLocal( airWorld );
@@ -553,7 +553,7 @@ namespace sw
             return;
         const float3 up = float3{ 0.0f, 1.0f, 0.0f };
         if ( float3::transform( up, inoutRotation ).dot( float3::transform( up, _writtenGravityFrame ) ) > kSameUpDot )
-            inoutRotation = quaternion::concatenate( inoutRotation, _writtenGravityFrame.inverse() ).normalize();
+            inoutRotation = quaternion::concatenate( inoutRotation, _writtenGravityFrame.inverse() ).normalized();
     }
 
     void CharacterControllerComponent::onPostPhysicsStep( const FixedStepContext& context )
@@ -605,7 +605,7 @@ namespace sw
         }
         if ( _pendingGroundYaw != 0.0f )
         {
-            _worldRotation    = quaternion::concatenate( _worldRotation, quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, _pendingGroundYaw ) ).normalize();
+            _worldRotation    = quaternion::concatenate( _worldRotation, quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, _pendingGroundYaw ) ).normalized();
             _pendingGroundYaw = 0.0f;
         }
         // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
@@ -652,7 +652,7 @@ namespace sw
         _verticalSpeed                        = state._verticalSpeed;
         _movementMode                         = state.getMovementMode();
         _bGrounded                            = state._bGrounded == SW_TRUE;
-        _gravityFrame                         = state._gravityFrame.normalize();
+        _gravityFrame                         = state._gravityFrame.normalized();
         ScenePhysicsSubsystem* const pPhysics = findScenePhysics();
         IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr || _character.isValid() == false )

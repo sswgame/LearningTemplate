@@ -6,6 +6,7 @@ setup_render_doc 회귀 검사 — 이미 깔린 판은 다시 받지 않고, �
 
 from __future__ import annotations
 
+import contextlib
 import sys
 import tempfile
 import unittest
@@ -37,7 +38,7 @@ class SetupRenderDocTest(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def _extract_with(self, list_file: list[str]):
+    def _extract_with(self, list_file: list[str]) -> contextlib.AbstractContextManager[object]:
         def extract(_archive: Path, staging: Path) -> None:
             unpacked = staging / Path(ARCHIVE).stem
             unpacked.mkdir(parents=True)

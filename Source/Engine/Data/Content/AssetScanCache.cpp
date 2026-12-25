@@ -48,7 +48,7 @@ namespace sw
         if ( FileUtil::readFile( cachePath, bytes ).has_value() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "asset scan cache cannot be read", cachePath.str() } );
         ByteReader           reader{ bytes.data(), bytes.size() };
-        const expected<void> head           = Internal::kFormat.validate( reader, Internal::kHeaderBytes );
+        const expected<void> head           = Internal::kFormat.check( reader, Internal::kHeaderBytes );
         const uint32         payloadVersion = reader.readUint32();
         const uint64         bodyHash       = reader.readUint64();
         // 판만 다르면(Unsupported) 빈 캐시로 시작하고 다음 save 가 이 판으로 덮는다. 다른 표 · 잘린 머리는 캐시 파일이 아니다.

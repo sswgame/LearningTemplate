@@ -5,19 +5,12 @@
 #   2) 구운 팩으로 기동해 셀 스트리밍 시나리오를 돈다(셀은 쿠킹본에만 있다 — 소스 콘텐츠로는 스트리밍을 지나지 않는다).
 # 입력: APP · BIN_DIR · LOG_DIR(절대 경로) · SKIP_CODE(시나리오의 건너뜀 종료 코드 — 그대로 돌려준다).
 
-include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../AppStep.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
+sw_require_script_args(SCRIPT RunCookedContent NON_EMPTY APP BIN_DIR LOG_DIR SKIP_CODE)
 file(MAKE_DIRECTORY "${LOG_DIR}")
 
-function(sw_run_cooked_content_step_internal step_name)
-	execute_process(COMMAND "${APP}" ${ARGN} -unattended "-log-file=${LOG_DIR}/Pack.CookedContent.${step_name}.log" WORKING_DIRECTORY "${BIN_DIR}" RESULT_VARIABLE exit_code)
-	if(NOT exit_code EQUAL 0)
-		sw_log(Test STATUS "${step_name} exited ${exit_code} - see ${LOG_DIR}/Pack.CookedContent.${step_name}.log")
-		if(exit_code EQUAL SKIP_CODE)
-			cmake_language(EXIT ${SKIP_CODE})
-		endif()
-		sw_log(Test FATAL_ERROR "${step_name} failed")
-	endif()
-endfunction()
-
-sw_run_cooked_content_step_internal(cook --cook-all --cooked-dir=../Intermediate/Cook/Cooked --pack-dir=./Packs -dx12)
-sw_run_cooked_content_step_internal(run -scenario=dev/game/automation/testbed/load/streaming_cells.scenario.xml -cooked-content -dx12)
+sw_run_app_step(Pack.CookedContent.cook WORKING_DIRECTORY "${BIN_DIR}" SKIP_CODE ${SKIP_CODE}
+	ARGS --cook-all --cooked-dir=../Intermediate/Cook/Cooked --pack-dir=./Packs -dx12)
+sw_run_app_step(Pack.CookedContent.run WORKING_DIRECTORY "${BIN_DIR}" SKIP_CODE ${SKIP_CODE}
+	ARGS -scenario=dev/game/automation/testbed/load/streaming_cells.scenario.xml -cooked-content -dx12)

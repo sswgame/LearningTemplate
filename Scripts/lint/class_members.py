@@ -255,7 +255,7 @@ def _parse_scope(code: str, start: int, end: int, out_classes: list[ClassInfo], 
 
 
 @functools.lru_cache(maxsize=1)   # 규칙 둘이 같은 파일의 같은 글(`SourceFile.code`)을 이어서 묻는다
-def collect_members(code: str) -> tuple[list[ClassInfo], list[tuple[int, str]]]:
+def _collect_members(code: str) -> tuple[list[ClassInfo], list[tuple[int, str]]]:
     """@p code 의 (클래스, 이름공간 범위의 문장)."""
     classes: list[ClassInfo] = []
     list_statement: list[tuple[int, str]] = []
@@ -264,7 +264,7 @@ def collect_members(code: str) -> tuple[list[ClassInfo], list[tuple[int, str]]]:
 
 
 def collect_classes(code: str) -> list[ClassInfo]:
-    return collect_members(code)[0]
+    return _collect_members(code)[0]
 
 
 class FunctionDeclaration(NamedTuple):
@@ -308,7 +308,7 @@ def _parse_function(statement: str, owner: str, line: int) -> FunctionDeclaratio
 
 def collect_functions(code: str) -> list[FunctionDeclaration]:
     """@p code 의 함수 선언 — 클래스 멤버(정적 포함)와 이름공간 범위의 자유 함수."""
-    classes, list_statement = collect_members(code)
+    classes, list_statement = _collect_members(code)
     list_found = [_parse_function(statement, info.name, line) for info in classes
                   for line, statement in [*((line, statement) for kind, _, line, statement in info.items if kind == "func"), *info.static_statements]]
     list_found += [_parse_function(statement, "", line) for line, statement in list_statement]

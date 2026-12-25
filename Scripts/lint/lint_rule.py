@@ -29,6 +29,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from common.cpp_text import blank_preprocessor, strip_comments_and_strings
 from common.project_paths import is_test_path
+from common.script_command import CommandError
 from lint.lint_scope import LintScope, list_repo_files, make_file_scope, make_whole_scope, read_parent_texts, read_text
 from lint.module_imports import get_module_file, list_imported_module_files
 from common.parallel import flat_map_in_processes
@@ -165,7 +166,7 @@ class LintRule(abc.ABC):
     def update_baseline(self, list_accept: Sequence[str] | None) -> None:
         """`--ratchet`(None, 저장소 전체) · `--accept <파일…>`(그 파일만) — 고른 파일을 다시 세어 기준선을 다시 쓴다."""
         if "Baseline" not in self.tables:
-            raise SystemExit(f"[lint] {self.id} 는 기준선이 없다")
+            raise CommandError(f"{self.id} 는 기준선이 없다")
         scope = make_whole_scope(self.root) if list_accept is None else make_file_scope(self.root, list_accept)
         found, _ = inspect_files(self.root, {self: scope})
         Baseline.load(self.root, self.id, self.baseline_comment).update(self.root, self.count_baseline(scope, found[self.id]), list_accept)
@@ -210,7 +211,7 @@ class LintRule(abc.ABC):
     def list_own_inputs(self) -> list[str]:
         """스테이지에 있으면 이 규칙을 저장소 전체로 돌릴 파일 · 폴더 — 규칙 모듈, 이 규칙만 import 하는 도우미, 표."""
         module = type(self).__module__
-        map_user_count = count_module_users()
+        map_user_count = _count_module_users()
         return [*(path for path in list_imported_module_files(module) if path == get_module_file(module) or map_user_count[path] == 1), *self.list_tables()]
 
     def list_inputs(self) -> list[str]:
@@ -325,7 +326,7 @@ def find_rules(root: Path) -> dict[str, LintRule]:
 
 
 @functools.cache
-def count_module_users() -> collections.Counter[str]:
+def _count_module_users() -> collections.Counter[str]:
     """모듈 파일마다 그것을 (거쳐서라도) import 하는 규칙 수 — 1 이면 그 규칙의 것, 2 이상이면 함께 쓰는 도우미다."""
     return collections.Counter(path for rule_class in LintRule.__subclasses__() for path in list_imported_module_files(rule_class.__module__))
 

@@ -326,7 +326,7 @@ namespace sw
 
             static string writeSlotHandleText( const void* pPointer )
             {
-                const uint64 packed = static_cast<const SlotHandle*>( pPointer )->packed();
+                const uint64 packed = static_cast<const SlotHandle*>( pPointer )->getPacked();
                 return sw::to_string( packed );
             }
 

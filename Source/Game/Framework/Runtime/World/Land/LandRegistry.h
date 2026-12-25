@@ -39,8 +39,8 @@ namespace sw
     class SW_GAME_API LandRegistry
     {
     public:
-        static constexpr FormatDesc kStateFormat{ "LAND" };
-        static constexpr uint16     kNoOwner = 0;
+        static constexpr StateFormatDesc kStateFormat{ "LAND" };
+        static constexpr uint16          kNoOwner = 0;
         /**
          * @brief 등록할 수 있는 주인 수의 상한입니다. 주인은 땅을 나눠 쓰는 키트라 한 자리 수다.
          * @details 세이브의 주인 수는 바이트 길이만 묶어서, 상한이 없으면 번호(uint16)가 0 · 앞 번호로 돌아 남의 칸을 쥐고, 이름 찾기(앞에서부터)가 개수의 제곱으로 분다.

@@ -96,7 +96,7 @@ namespace sw
         RawInputEventKind      _type;
         InputDeviceKind        _deviceKind;
         uint8                  _deviceIndex;
-        [[maybe_unused]] uint8 _reservedLayout;     /**< 빈 칸. 원시 입력 리플레이 덩이가 이 배치를 바이트로 쓰므로(`ReplayRawInputTrack`) 칸을 빼면 `ReplayFile` 판을 올려야 한다(그 파일의 static_assert 가 크기 · 칸 자리를 묶는다). */
+        [[maybe_unused]] uint8 _reservedLayout;     /**< 빈 칸. 원시 입력 리플레이 덩이가 이 배치를 바이트로 쓰므로(`ReplayRawInputTrack`) 칸을 빼면 그 파일의 static_assert(크기 · 칸 자리)를 함께 고친다. */
         uint8                  _bRepeat        : 1; /**< 이미 눌린 키의 누름(자동 반복)입니다. 플랫폼이 아니라 `InputSubsystem::beginFrame` 이 키 상태로 채운다. */
         uint8                  _bSynthetic     : 1; /**< 가상 입력 원천(`IVirtualInputSource`)이 낸 이벤트입니다. `InputSubsystem::beginFrame` 이 켭니다. */
         [[maybe_unused]] uint8 _reservedFlag   : 1; /**< 빈 비트(옛 에디터 출처 표지 자리). 출처는 큐 칸이 든다(`InputSubsystem::postEditorRawEvent`). 리플레이 덩이가 배치를 바이트로 쓰므로 비트를 빼지 않는다. */
@@ -163,11 +163,11 @@ namespace sw
             , _timeMicroseconds{ 0 }
             , _payload{} {}
 
-        /** @brief @p other 가 같은 장치의 같은 키 · 버튼 · 축 · 손가락에 대한 같은 종류의 이벤트인지입니다(값 · 위치는 견주지 않는다). 그 밖의 종류는 false 입니다. */
+        /** @brief @p other 가 같은 장치의 같은 키 · 버튼 · 축 · 손가락에 대한 이벤트인지입니다(누름 · 뗌 · 값 · 위치는 견주지 않는다). 그 밖의 종류는 false 입니다. */
         bool isSameControl( const RawInputEvent& other ) const
         {
             const bool bSameDevice = _deviceKind == other._deviceKind && _deviceIndex == other._deviceIndex;
-            if ( _type != other._type || bSameDevice == false )
+            if ( getPressKind( _type ) != getPressKind( other._type ) || bSameDevice == false )
                 return false;
             switch ( _type )
             {
@@ -188,6 +188,25 @@ namespace sw
                     return _payload._touchData._pointerIndex == other._payload._touchData._pointerIndex;
                 default:
                     return false;
+            }
+        }
+
+        /** @brief 뗌 · 손가락 이동을 그 누름 종류로 접습니다(`KeyUp` → `KeyDown`). 나머지는 그대로입니다. */
+        static RawInputEventKind getPressKind( RawInputEventKind type )
+        {
+            switch ( type )
+            {
+                case RawInputEventKind::KeyUp:
+                    return RawInputEventKind::KeyDown;
+                case RawInputEventKind::MouseButtonUp:
+                    return RawInputEventKind::MouseButtonDown;
+                case RawInputEventKind::GamepadButtonUp:
+                    return RawInputEventKind::GamepadButtonDown;
+                case RawInputEventKind::TouchMove:
+                case RawInputEventKind::TouchUp:
+                    return RawInputEventKind::TouchDown;
+                default:
+                    return type;
             }
         }
 

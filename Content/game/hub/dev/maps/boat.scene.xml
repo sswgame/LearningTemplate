@@ -6,8 +6,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera">
+	<gameObjects>
+		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="22,14,-52"
@@ -24,8 +24,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0"
@@ -41,16 +41,16 @@
 					                           _bCastShadow="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Weather">
+		</node>
+		<node id="3" name="Weather">
 			<GameObject _schemaVersion="0" _name="Weather" _bActive="true">
 				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" />
 					<WeatherComponent _localID="3377167033740769073" _weatherDataPath="guid:88cfd171d0e9113bd2c68a653fa0930e" _startWeather="calm" _seed="11" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="Wind">
+		</node>
+		<node id="4" name="Wind">
 			<GameObject _schemaVersion="0" _name="Wind" _bActive="true">
 				<_listComponent>
 					<WindComponent _localID="486898894148715097" _direction="0">
@@ -58,8 +58,8 @@
 					</WindComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="Sea">
+		</node>
+		<node id="5" name="Sea">
 			<GameObject _schemaVersion="0" _name="Sea" _bActive="true">
 				<_listComponent>
 					<WaterBodyComponent _localID="5729965392566960456" _localPosition="0,0,0"
@@ -91,8 +91,8 @@
 					<WeatherWaveComponent _localID="6309414266344956226" _weatherValue="wind" _stormScale="4" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="Strait">
+		</node>
+		<node id="6" name="Strait">
 			<GameObject _schemaVersion="0" _name="Strait" _bActive="true">
 				<_listComponent>
 					<WaterBodyComponent _localID="5729965392566960456" _localPosition="0,0,0"
@@ -124,37 +124,37 @@
 					</WaterBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="Rowboat" prefab="guid:f637b3e64fda9f78df809910d04ba2aa">
+		</node>
+		<node id="10" name="Rowboat" prefab="guid:f637b3e64fda9f78df809910d04ba2aa">
 			<PrefabOverrides>
 				<Override key="#63e709ac676dd304">
 					<RigidBodyComponent _localPosition="0,0.3,-40" _localRotation="0,0,0" />
 				</Override>
 			</PrefabOverrides>
-		</entity>
-		<entity id="11" name="Downwind" prefab="guid:3d7425fdb0b66ae39a1eb101668c0b40">
+		</node>
+		<node id="11" name="Downwind" prefab="guid:3d7425fdb0b66ae39a1eb101668c0b40">
 			<PrefabOverrides>
 				<Override key="#63e709ac676dd304">
 					<RigidBodyComponent _localPosition="-60,0.3,40" _localRotation="0,1.5708,0" />
 				</Override>
 			</PrefabOverrides>
-		</entity>
-		<entity id="12" name="Upwind" prefab="guid:3d7425fdb0b66ae39a1eb101668c0b40">
+		</node>
+		<node id="12" name="Upwind" prefab="guid:3d7425fdb0b66ae39a1eb101668c0b40">
 			<PrefabOverrides>
 				<Override key="#63e709ac676dd304">
 					<RigidBodyComponent _localPosition="60,0.3,-10" _localRotation="0,-1.5708,0" />
 				</Override>
 			</PrefabOverrides>
-		</entity>
-		<entity id="13" name="Drifter" prefab="guid:f637b3e64fda9f78df809910d04ba2aa">
+		</node>
+		<node id="13" name="Drifter" prefab="guid:f637b3e64fda9f78df809910d04ba2aa">
 			<PrefabOverrides>
 				<Override key="#63e709ac676dd304">
 					<RigidBodyComponent _localPosition="-80,0.3,130" _localRotation="0,1.5708,0" />
 				</Override>
 			</PrefabOverrides>
-		</entity>
+		</node>
 		<!-- 닻을 내린 배: 해협의 흐름에도 제자리(x -40)에 머문다 -->
-		<entity id="14" name="Anchored" prefab="guid:f637b3e64fda9f78df809910d04ba2aa">
+		<node id="14" name="Anchored" prefab="guid:f637b3e64fda9f78df809910d04ba2aa">
 			<PrefabOverrides>
 				<Override key="#63e709ac676dd304">
 					<RigidBodyComponent _localPosition="-40,0.3,139" _localRotation="0,1.5708,0" />
@@ -163,8 +163,8 @@
 					<BoatComponent _bAnchorDown="true" />
 				</Override>
 			</PrefabOverrides>
-		</entity>
-		<entity id="20" name="Sailor">
+		</node>
+		<node id="20" name="Sailor">
 			<GameObject _schemaVersion="0" _name="Sailor" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.75,-39"
@@ -195,8 +195,8 @@
 					</PawnComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="21" name="Helmsman">
+		</node>
+		<node id="21" name="Helmsman">
 			<GameObject _schemaVersion="0" _name="Helmsman" _bActive="true">
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.75,-42.2"
@@ -227,13 +227,13 @@
 					</PawnComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="22" name="Captain">
+		</node>
+		<node id="22" name="Captain">
 			<GameObject _schemaVersion="0" _name="Captain" _bActive="true">
 				<_listComponent>
 					<IntentTrackControllerComponent _localID="9773794673377413042" _trackFile="" _trackName="None" _bReleaseWhenDone="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

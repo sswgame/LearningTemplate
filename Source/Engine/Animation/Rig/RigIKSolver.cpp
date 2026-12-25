@@ -17,7 +17,7 @@ namespace sw
             static float3 makePerpendicular( const float3& direction, const RigSolveSpace& space )
             {
                 if ( space._bPlanar == SW_TRUE )
-                    return space._planeNormal.cross( direction ).normalize();
+                    return space._planeNormal.cross( direction ).normalized();
                 float3 perpendicular = direction.cross( float3::Up );
                 if ( perpendicular.getLengthSquared() < MathUtil::kEpsilon )
                     perpendicular = direction.cross( float3::Right );
@@ -141,7 +141,7 @@ namespace sw
         if ( ( goal - root ).getLength() >= total )
         {
             // 닿지 않는다. 목표 쪽으로 곧게 편다.
-            const float3 direction = ( goal - root ).normalize();
+            const float3 direction = ( goal - root ).normalized();
             for ( uint32 index = 1; index < count; ++index )
             {
                 arrPosition[index] = arrPosition[index - 1] + direction * arrLength[index - 1];
@@ -227,7 +227,7 @@ namespace sw
     {
         if ( limit._type == RigJointLimitKind::None )
             return;
-        const quaternion delta = ( limit._referenceRotation.inverse() * pose.getLocalRotation( bone ) ).normalize();
+        const quaternion delta = ( limit._referenceRotation.inverse() * pose.getLocalRotation( bone ) ).normalized();
         quaternion       swing{};
         quaternion       twist{};
         quaternion       limited{};
@@ -246,6 +246,6 @@ namespace sw
             const float32 angle = MathUtil::clamp( twist.getTwistAngle( limit._hingeAxis ), limit._minAngle, limit._maxAngle );
             limited             = quaternion::makeFromAxisAngle( limit._hingeAxis, angle );
         }
-        pose.setLocalRotation( bone, ( limit._referenceRotation * limited ).normalize() );
+        pose.setLocalRotation( bone, ( limit._referenceRotation * limited ).normalized() );
     }
 } // namespace sw

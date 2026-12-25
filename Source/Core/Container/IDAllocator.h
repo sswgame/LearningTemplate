@@ -111,7 +111,7 @@ namespace sw
         {
             ValueType nextValue = getNextValue();
             io.value( nextValue );
-            if ( io.isReading() && io.check( nextValue != 0 ) )
+            if ( io.isReading() && io.validate( nextValue != 0 ) )
                 restore( nextValue );
         }
 

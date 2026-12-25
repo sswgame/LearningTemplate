@@ -1207,7 +1207,7 @@ namespace sw
                 if ( bNotAHit )
                     continue;
                 const ResolvedShot& shot      = _arrWeapon[projectile._payload].getShot();
-                const float3        direction = float3{ projectile._velocity }.normalize();
+                const float3        direction = float3{ projectile._velocity }.normalized();
                 SmokeHoleQueueSubsystem::addHole( manager, SmokeHole::makeTracer( projectile._previousPosition, event._hit._position ) );
                 if ( shot._tracerWidth > 0.0f )
                     _listPendingTracer.push_back( TracerRequest{ shot._tracerColor, projectile._previousPosition, event._hit._position, shot._tracerWidth } );

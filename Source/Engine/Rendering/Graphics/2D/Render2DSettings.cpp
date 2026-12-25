@@ -101,7 +101,7 @@ namespace sw
             return false;
         }
         _sortMode = params._mode;
-        _sortAxis = params._axis.normalize();
+        _sortAxis = params._axis.normalized();
         return true;
     }
 

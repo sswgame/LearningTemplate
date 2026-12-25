@@ -6,8 +6,10 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../AppStep.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/ScenarioLaunch.cmake")
 # 두 단계가 한 사용자 데이터 뿌리를 함께 써야 .1 의 저장이 .2 로 넘어간다.
-sw_require_script_args(SCRIPT RunStateDirPair NON_EMPTY USER_DATA_DIR)
+sw_require_script_args(SCRIPT RunStateDirPair NON_EMPTY APP SCENARIO_FILES SCENARIOS STATE_DIR STATE_ARG USER_DATA_DIR LOG_NAME LOG_DIR SKIP_CODE)
 string(REPLACE "," ";" list_scenario "${SCENARIOS}")
 string(REPLACE "," ";" list_scenario_file "${SCENARIO_FILES}")
 list(LENGTH list_scenario scenario_count)
@@ -26,24 +28,7 @@ endif()
 set(stage 0)
 foreach(scenario scenario_file IN ZIP_LISTS list_scenario list_scenario_file)
 	math(EXPR stage "${stage} + 1")
-	# 단계의 `<Launch>` 는 게임이 기동하며 읽는 값이라 명령줄로 준다(체인의 sw_read_scenario_launch_internal 와 같은 규칙).
-	file(STRINGS "${scenario_file}" list_launch_line REGEX "^[ 	]*<Launch ")
-	set(list_launch_argument "")
-	foreach(launch_line IN LISTS list_launch_line)
-		if(NOT launch_line MATCHES "variable=\"([^\"]+)\"[ 	]+value=\"([^\"]*)\"")
-			sw_log(Test FATAL_ERROR "${scenario}: <Launch> must be <Launch variable=\"…\" value=\"…\"/> on one line — ${launch_line}")
-		endif()
-		list(APPEND list_launch_argument "-${CMAKE_MATCH_1}=${CMAKE_MATCH_2}")
-	endforeach()
-	execute_process(
-		COMMAND "${APP}" ${list_editor_argument} "${STATE_ARG}" "-scenario=${scenario}" -unattended ${list_launch_argument}
-			"-log-file=${LOG_DIR}/${LOG_NAME}.${stage}.log"
-		RESULT_VARIABLE exit_code)
-	if(NOT exit_code EQUAL 0)
-		sw_log(Test STATUS "${scenario} exited ${exit_code} - see ${LOG_DIR}/${LOG_NAME}.${stage}.log")
-		if(exit_code EQUAL SKIP_CODE)
-			cmake_language(EXIT ${SKIP_CODE})
-		endif()
-		sw_log(Test FATAL_ERROR "${scenario} failed")
-	endif()
+	sw_read_scenario_launch(list_launch_argument "${scenario_file}")
+	sw_run_app_step(${LOG_NAME}.${stage} SKIP_CODE ${SKIP_CODE}
+		ARGS ${list_editor_argument} "${STATE_ARG}" "-scenario=${scenario}" ${list_launch_argument})
 endforeach()

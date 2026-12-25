@@ -20,7 +20,7 @@ namespace sw
             /** @brief 짧은 쪽(w >= 0)으로 맞춘 정규화 쿼터니언입니다. q 와 -q 는 같은 회전이지만 축-각 벡터는 짧은 쪽이어야 오프셋이 최소입니다. */
             static quaternion makeShortest( const quaternion& rotation )
             {
-                const quaternion normalized = rotation.normalize();
+                const quaternion normalized = rotation.normalized();
                 return normalized._w < 0.0f ? -normalized : normalized;
             }
 
@@ -41,7 +41,7 @@ namespace sw
             {
                 const float32 angle = scaledAngleAxis.getLength();
                 if ( angle < MathUtil::kEpsilon )
-                    return quaternion{ scaledAngleAxis * 0.5f, 1.0f }.normalize();
+                    return quaternion{ scaledAngleAxis * 0.5f, 1.0f }.normalized();
                 const float32 halfAngle = angle * 0.5f;
                 return quaternion{ scaledAngleAxis * ( MathUtil::sin( halfAngle ) / angle ), MathUtil::cos( halfAngle ) };
             }
@@ -155,7 +155,7 @@ namespace sw
             pTranslation[boneIndex] += PoseInertializerInternal::computeDecayedOffset( pTranslationOffset[boneIndex], pTranslationVelocity[boneIndex], damping, decay, _elapsedSeconds );
             const quaternion offset = PoseInertializerInternal::makeFromScaledAngleAxis(
                 PoseInertializerInternal::computeDecayedOffset( pRotationOffset[boneIndex], pRotationVelocity[boneIndex], damping, decay, _elapsedSeconds ) );
-            pRotation[boneIndex] = ( offset * pRotation[boneIndex] ).normalize();
+            pRotation[boneIndex] = ( offset * pRotation[boneIndex] ).normalized();
         }
     }
 

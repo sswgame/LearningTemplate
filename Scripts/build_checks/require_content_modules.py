@@ -118,7 +118,7 @@ def _find_problems(pack_root: str, pack_folder: Path, set_module: set[str], map_
     return list_problem
 
 
-def require_content_modules(project_root: Path, inputs_path: Path) -> int:
+def _require_content_modules(project_root: Path, inputs_path: Path) -> int:
     """어긋남이 있으면 `GeneratorError`. 본 팩 수를 돌려줍니다.
 
     도메인마다 쓸 수 있는 모듈: 게임 팩과 개발 전용 팩(`dev`)은 그 게임이 가진 것, `common/` 은 모든 게임이 가진 것(어느 게임이 쓸지 정적으로 알 수 없다 — 장치 프리팹은
@@ -165,7 +165,7 @@ class ContentModulesCommand(Command):
         parser.add_argument("--stamp", type=Path, required=True, help="검사가 통과하면 쓰는 스탬프(빌드 단계의 산출물)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        pack_count = require_content_modules(context.root, args.inputs)
+        pack_count = _require_content_modules(context.root, args.inputs)
         args.stamp.write_text(f"{pack_count} game packs checked\n", encoding="utf-8")
         print(f"[{TAG}] {pack_count} game packs · common · editor · engine: content uses only modules its domain has")
         return ExitCode.PASSED

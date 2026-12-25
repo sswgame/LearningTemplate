@@ -334,7 +334,7 @@ namespace sw
         const int32   up     = MathUtil::min( z + 1, last );
         const float32 slopeX = ( getSampleHeight( right, z ) - getSampleHeight( left, z ) ) / ( static_cast<float32>( right - left ) * _cellSize._x );
         const float32 slopeZ = ( getSampleHeight( x, up ) - getSampleHeight( x, down ) ) / ( static_cast<float32>( up - down ) * _cellSize._y );
-        return float3{ -slopeX, 1.0f, -slopeZ }.normalize();
+        return float3{ -slopeX, 1.0f, -slopeZ }.normalized();
     }
 
     bool TerrainHeightfield::isHoleCell( uint32 cellX, uint32 cellZ ) const
@@ -389,7 +389,7 @@ namespace sw
         const float3  n11    = computeSampleNormal( cellX + 1, cellZ + 1 );
         const float3  bottom = n00 * ( 1.0f - localX ) + n10 * localX;
         const float3  top    = n01 * ( 1.0f - localX ) + n11 * localX;
-        outNormal            = ( bottom * ( 1.0f - localZ ) + top * localZ ).normalize();
+        outNormal            = ( bottom * ( 1.0f - localZ ) + top * localZ ).normalized();
         return true;
     }
 

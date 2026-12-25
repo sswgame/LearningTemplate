@@ -1297,7 +1297,7 @@ namespace sw
         if ( displayName.empty() == false )
         {
             CacheValue nameValue;
-            if ( CacheRecordTable<LeaderboardNameCacheRecord>{}.makeValue( LeaderboardNameCacheRecord{ string( displayName ) }, nameValue ) )
+            if ( CacheRecordTable<LeaderboardNameCacheRecord>{}.tryMakeValue( LeaderboardNameCacheRecord{ string( displayName ) }, nameValue ) )
                 _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardNameKey{ accountID }.view(), std::move( nameValue ), _nameCacheTTL ) );
         }
     }

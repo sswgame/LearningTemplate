@@ -16,6 +16,7 @@ import argparse
 import sys
 from dataclasses import dataclass, field
 
+from common.console_prompt import ask
 from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from assets.asset_guid import (META_EXTENSION, SIDECAR, SOURCE, Rules, classify, iterate_imported_sources, list_worktree_ids, load_rules,
@@ -67,13 +68,6 @@ def make_meta_without_rows(source_id: str, text: str, list_name: list[str]) -> s
         raise ValueError(f"{make_source_disk_path(source_id + META_EXTENSION)}: .meta 를 읽지 못했다")
     kept = tuple(row for row in meta[3] if row[0] not in list_name)
     return make_meta_text(source_id, meta[0], meta[2], meta[1], outputs=kept, remaps=meta[4])
-
-
-def ask(question: str) -> bool:
-    try:
-        return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
-    except EOFError:
-        return False
 
 
 class ImportOutputsCommand(Command):

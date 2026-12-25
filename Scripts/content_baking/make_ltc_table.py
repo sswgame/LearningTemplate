@@ -20,6 +20,7 @@ import argparse
 import math
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from typing import Callable
 
 from common.script_command import Command, CommandError, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -73,7 +74,7 @@ def _sample_ggx(alpha: float, view: np.ndarray, u1: np.ndarray, u2: np.ndarray) 
 class _Lobe:
     """한 칸(α, θv)의 목표 엽. 정규화 상수 · 프레넬 몫 · 평균 방향과, 오차를 재는 고정 표본을 든다."""
 
-    def __init__(self, alpha: float, theta: float, u1: np.ndarray, u2: np.ndarray):
+    def __init__(self, alpha: float, theta: float, u1: np.ndarray, u2: np.ndarray) -> None:
         self.alpha = alpha
         self.view = np.array([math.sin(theta), 0.0, math.cos(theta)])
         light = _sample_ggx(alpha, self.view, u1, u2)
@@ -134,7 +135,7 @@ def _fit_error(lobe: _Lobe, params: np.ndarray) -> float:
     return total
 
 
-def _minimize(function, start: np.ndarray, step: float, iterations: int = 300, tolerance: float = 1e-7) -> np.ndarray:
+def _minimize(function: Callable[[np.ndarray], float], start: np.ndarray, step: float, iterations: int = 300, tolerance: float = 1e-7) -> np.ndarray:
     """넬더-미드(Nelder-Mead) 단체법(반사 1 · 확장 2 · 수축 0.5 · 축소 0.5)."""
     simplex = [start.copy()]
     for axis in range(len(start)):

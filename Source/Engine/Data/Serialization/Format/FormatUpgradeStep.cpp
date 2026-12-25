@@ -91,16 +91,12 @@ namespace sw
         };
     } // namespace
 
-    bool FormatUpgradeStep::upgrade( const FormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBody )
+    bool FormatUpgradeStep::upgrade( const StateFormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBody )
     {
         using StepResult                                 = FormatUpgradeStepInternal::StepResult;
         const fixed_string<constant::buffer::kMax16> tag = format.makeTagText();
         return FormatUpgradeStepInternal::runChain( tag.view(), fromVersion, format._version, [&]( uint32 version ) -> StepResult
-        {
-            if ( format._pSteps == nullptr )
-                return StepResult::Missing;
-            return runStep( format._pSteps[version], inoutBody ) ? StepResult::Done : StepResult::Failed;
-        } );
+        { return runStep( format._pSteps[version], inoutBody ) ? StepResult::Done : StepResult::Failed; } ); // 판이 단계 수라 `version` 의 단계는 늘 있다
     }
 
     SW_DEFINE_REGISTRATION_LIST( FormatUpgradeStep::getEntries, const FormatUpgradeStep, "FormatUpgradeSteps", RegistrationOrder::Insertion )

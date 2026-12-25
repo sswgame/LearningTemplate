@@ -61,6 +61,7 @@ from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 from common.project_paths import CODE_ROOTS, is_test_path, to_source_form
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.cpp_text import CPP_IDENTIFIER, match_brace, strip_comments_and_strings
+from lint.banned_names import BANNED_NAMES_END_KEY, get_banned_new_name
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, is_under, list_files_with_text, read_parent_texts, read_staged_renames, read_text
 from lint.name_collection import (
@@ -72,10 +73,6 @@ from lint.rule_tables import Baseline, ExceptionTable, get_table_path
 CONFIG_PATH = get_table_path("naming-words")   # 안내 글이 가리키는 낱말 표
 NAME_RULES = ("verb", "term", "phrase", "predicate", "lookup", "word", "kind", "component", "suffix", "interface", "exception", "cmake-verb", "timing")   # 이름마다 한 줄씩 모으는 판정(같은 이름은 처음 자리 하나만)
 KEEP_SECTIONS = ("_keep", "_acronymKeep", "_timingAccessorKeep")   # 이름 하나씩의 예외. 판정을 막은 줄은 inspect 가 "kept" 줄로 돌려준다(낡은 줄 판정)
-#: 이름 이력 표 맨 끝에 고정하는 표지 줄. 갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다(2026-11-28). 새 줄은 늘 이 위에 들어간다.
-BANNED_NAMES_END_KEY = "~"
-BANNED_NAMES_ADVICE = re.compile(r"^([A-Za-z_]\w*) — ")   # 이름 이력 줄의 안내 `새 이름 — 까닭`
-BANNED_NAMES_END_TEXT = "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
 #: 약어 표기 판정의 낱말: 약어 복수(`PSOs` · `IDs`)를 먼저, 그다음 대문자 덩어리 · 첫 대문자 낱말 · 소문자 낱말
 ACRONYM_WORD = re.compile(r"[A-Z]{2,}s(?![a-z])|[A-Z]+(?![a-z])|[A-Z][a-z0-9]*|[a-z0-9]+")
 
@@ -101,12 +98,6 @@ def find_banned_names_end_problem(banned: Mapping[str, str]) -> list[str]:
     after = names[names.index(BANNED_NAMES_END_KEY) + 1:] if BANNED_NAMES_END_KEY in names else []
     return [f"[banned-names-end] {get_table_path('naming-words', 'BannedNames')}: 끝 표지 \"{BANNED_NAMES_END_KEY}\" 가 맨 끝 줄이 아니다"
             + (f" — 표지 뒤의 {', '.join(after)} 를 표지 위로 옮긴다" if after else " — 표지 줄이 없다")]
-
-
-def get_banned_new_name(advice: str) -> str | None:
-    """이름 이력 줄의 안내(`새 이름 — 까닭`)가 가리키는 새 이름. 식별자로 시작하지 않는 안내(`지움 — …`)는 None."""
-    match = BANNED_NAMES_ADVICE.match(advice)
-    return match.group(1) if match is not None else None
 
 
 def find_banned_names_cycle_problem(banned: Mapping[str, str]) -> list[str]:
@@ -207,7 +198,7 @@ def _collect_words(code: str) -> list[tuple[str, str]]:
 
 
 @functools.lru_cache(maxsize=1)
-def collapse_blank_runs(code: str) -> str:
+def _collapse_blank_runs(code: str) -> str:
     """지운 주석 · 들여쓰기가 남긴 빈칸 연속을 한 칸으로 — 판정 정규식 여럿이 글의 절반인 빈칸을 저마다 훑지 않는다. 줄 바꿈은 남고 판정은 자리 · 줄을 쓰지 않는다."""
     return BLANK_RUN.sub(" ", code)
 
@@ -283,7 +274,7 @@ class NameTable:
         """
         set_run = set(WORD_RUN.findall(code))
         list_candidate = tuple(name for _, name in sorted(item for run in (self.map_run_names.keys() & set_run) | {None} for item in self.map_run_names.get(run, ())))
-        return [match.group(1) for match in compile_banned_names(list_candidate).finditer(code)] if list_candidate else []
+        return [match.group(1) for match in _compile_banned_names(list_candidate).finditer(code)] if list_candidate else []
 
     def find_phrase(self, name: str) -> str | None:
         """@p name 의 낱말이 금지 구절(`_bannedPhrases`)의 낱말을 차례대로 이어 담으면 그 구절."""
@@ -386,7 +377,7 @@ class NameTable:
                 list_row.append(Row(rule, name, f"{path}: {hint}", path, key))
 
         list_row += self.classify_banned(path, code)
-        code = collapse_blank_runs(code)   # 옛 이름은 위에서 원래 글로 본다 — 빈칸이 든 이름(`class X`)은 빈칸 수까지 맞춘다
+        code = _collapse_blank_runs(code)   # 옛 이름은 위에서 원래 글로 본다 — 빈칸이 든 이름(`class X`)은 빈칸 수까지 맞춘다
         for word, name in dict.fromkeys(_collect_words(code)):
             if self.keeps(name):
                 continue
@@ -552,7 +543,7 @@ def _compile_any(patterns: Iterable[re.Pattern]) -> re.Pattern:
 
 
 @functools.lru_cache(maxsize=256)
-def compile_banned_names(list_name: tuple[str, ...]) -> re.Pattern:
+def _compile_banned_names(list_name: tuple[str, ...]) -> re.Pattern:
     return re.compile(r"\b(" + "|".join(map(re.escape, list_name)) + r")\b")
 
 
@@ -624,7 +615,7 @@ class NamingWordsRule(LintRule):
             list_name = list_file_names(file.path, file.text)
             return self.with_kept(file.path, self.names.classify_words(file.path, list_name) + self.names.classify_script(file.path, file.text, list_name))
         code = file.code_with_macros
-        compact = collapse_blank_runs(code)
+        compact = _collapse_blank_runs(code)
         return self.with_kept(file.path, self.names.classify_code(file.path, code) + self.names.classify_words(file.path, list_file_names(file.path, compact))
                               + self.names.classify_acronyms(file.path, compact))
 

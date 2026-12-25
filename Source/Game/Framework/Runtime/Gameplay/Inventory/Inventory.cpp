@@ -231,8 +231,8 @@ namespace sw
         const bool  bNoSlotRoom = _bSlotLimit == SW_TRUE && countEmptySlots() < neededSlots;
         if ( computeWeightRoom( stack._itemID, stack._count ) < stack._count || bNoSlotRoom )
             return false;
-        // 내구도가 0 인 조각은 아이템 id · 수만 적어 새로 만든 것이다(다 닳은 칸은 `reduceSlotDurability` 가 지운다) — `addItem` 처럼 최대치로 넣는다.
-        const bool bFreshDurable = bNoDurability == false && stack._durability <= 0.0f;
+        // 내구도가 0 인 조각은 아이템 id · 수만 적어 새로 만든 것이다(다 닳은 칸은 `reduceSlotDurability` 가 지운다) — `addItem` 처럼 최대치로 넣는다. 서버 개체의 0 은 원장이 적은 다 닳은 상태다.
+        const bool bFreshDurable = bNoDurability == false && stack._durability <= 0.0f && stack.isServerItem() == false;
         int32      left          = stack._count;
         for ( InventorySlot& slot : _listSlot )
         {

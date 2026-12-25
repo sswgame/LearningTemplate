@@ -1,6 +1,5 @@
 {
     "_name": "Game_Client_RuinTrial",
-    "_version": "1.0.0",
     "_kind": "Kit",
     "_description": "폐허 시련 키트(클라이언트) — 입력을 디렉터 명령으로 바꾸고 플레이어 · 적 · 거인 · 분신 · 혈흔 · 메시지 · 바람 줄기 · 흑백 화면 · HUD 를 보인다. 규칙 · 디렉터는 Game_RuinTrial",
     "_listDependency": [
@@ -17,6 +16,5 @@
     ],
     "_listTarget": [
         "Client"
-    ],
-    "_bEnabledByDefault": true
+    ]
 }

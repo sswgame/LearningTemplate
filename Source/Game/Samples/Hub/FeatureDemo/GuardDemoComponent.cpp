@@ -23,7 +23,7 @@ namespace sw
     {
         struct GuardDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDGU" };
+            static constexpr StateFormatDesc kStateFormat{ "FDGU" };
             /** @brief 기억 시간입니다. 시나리오가 3 초 안에 잊기를 기다리므로 감각 기본값(5 초)보다 짧다. */
             static constexpr Duration kMemoryDuration = Duration::fromSeconds( 2 );
 

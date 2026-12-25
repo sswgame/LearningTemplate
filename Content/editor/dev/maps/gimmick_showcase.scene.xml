@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="ShowcaseCamera">
+	<gameObjects>
+		<node id="1" name="ShowcaseCamera">
 			<GameObject _schemaVersion="0" _name="ShowcaseCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -23,8 +23,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="ShowcaseSun">
+		</node>
+		<node id="2" name="ShowcaseSun">
 			<GameObject _schemaVersion="0" _name="ShowcaseSun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -43,8 +43,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
@@ -62,8 +62,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="MovingPlatform">
+		</node>
+		<node id="4" name="MovingPlatform">
 			<GameObject _schemaVersion="0" _name="MovingPlatform" _bActive="true">
 				<_listComponent>
 					<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
@@ -113,8 +113,8 @@
 					</GimmickComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="RotatingPlatform">
+		</node>
+		<node id="5" name="RotatingPlatform">
 			<GameObject _schemaVersion="0" _name="RotatingPlatform" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -149,8 +149,8 @@
 					</GimmickComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="LiftPlatform">
+		</node>
+		<node id="6" name="LiftPlatform">
 			<GameObject _schemaVersion="0" _name="LiftPlatform" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -176,8 +176,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="TorchA">
+		</node>
+		<node id="7" name="TorchA">
 			<GameObject _schemaVersion="0" _name="TorchA" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -242,8 +242,8 @@
 					</GimmickComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="TorchB">
+		</node>
+		<node id="8" name="TorchB">
 			<GameObject _schemaVersion="0" _name="TorchB" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -308,8 +308,8 @@
 					</GimmickComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="TorchGate">
+		</node>
+		<node id="9" name="TorchGate">
 			<GameObject _schemaVersion="0" _name="TorchGate" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent"
@@ -335,8 +335,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="Barrel">
+		</node>
+		<node id="10" name="Barrel">
 			<GameObject _schemaVersion="0" _name="Barrel" _bActive="true">
 				<_listComponent>
 					<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
@@ -381,8 +381,8 @@
 					                          _damage="80" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="11" name="ItemBox">
+		</node>
+		<node id="11" name="ItemBox">
 			<GameObject _schemaVersion="0" _name="ItemBox" _bActive="true">
 				<_listComponent>
 					<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
@@ -420,8 +420,8 @@
 					</ItemBoxComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="12" name="Spring">
+		</node>
+		<node id="12" name="Spring">
 			<GameObject _schemaVersion="0" _name="Spring" _bActive="true">
 				<_listComponent>
 					<BoxCollider2DComponent _localID="17134987369502387536" _componentName="BoxCollider2DComponent"
@@ -453,8 +453,8 @@
 					<TriggerComponent _localID="11362723681073614297" _componentName="TriggerComponent" _bActive="true" _bOnce="false" _onEnter="movement.launch(0, 14, 0)" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="13" name="ShowcaseLogic">
+		</node>
+		<node id="13" name="ShowcaseLogic">
 			<GameObject _schemaVersion="0" _name="ShowcaseLogic" _bActive="true">
 				<_listComponent>
 					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" _bOpenAtBeginPlay="true" />
@@ -501,6 +501,6 @@
 					</GimmickComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

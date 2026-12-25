@@ -182,7 +182,7 @@ namespace sw
             case RetargetTranslationMode::Copy:
                 break;
         }
-        result._rotation = ( rule._rotation * sampled._rotation ).normalize();
+        result._rotation = ( rule._rotation * sampled._rotation ).normalized();
         result._scale    = float3::multiply( sampled._scale, rule._scale );
         return result;
     }
@@ -230,10 +230,10 @@ namespace sw
         if ( rule._bActive == SW_FALSE )
             rule._sourceTranslation = pose._translation;
         pose._translation     = pose._translation * boneOverride._translationScale + boneOverride._translationOffset;
-        pose._rotation        = ( boneOverride._rotation * pose._rotation ).normalize();
+        pose._rotation        = ( boneOverride._rotation * pose._rotation ).normalized();
         pose._scale           = float3::multiply( pose._scale, boneOverride._scale );
         rule._translation     = pose._translation;
-        rule._rotation        = ( boneOverride._rotation * rule._rotation ).normalize();
+        rule._rotation        = ( boneOverride._rotation * rule._rotation ).normalized();
         rule._scale           = float3::multiply( rule._scale, boneOverride._scale );
         rule._translationMode = boneOverride._translationMode;
         rule._bActive         = SW_TRUE;

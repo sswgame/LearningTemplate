@@ -42,8 +42,8 @@ namespace sw
         struct FarmGameModeComponentInternal
         {
             /** @brief 이 길이보다 짧은 이동 의도는 걷지 않는다(스틱 떨림) — 걸음 판정과 이동이 같은 문턱을 쓴다. */
-            static constexpr float32    kMinMoveLength = 1.0e-4f;
-            static constexpr FormatDesc kStateFormat{ "FARM" };
+            static constexpr float32         kMinMoveLength = 1.0e-4f;
+            static constexpr StateFormatDesc kStateFormat{ "FARM" };
 
             static constexpr float32 kRainingWetness   = 0.5f;
             static constexpr float32 kGameSecondsInDay = static_cast<float32>( constant::time::kSecondsPerDay ); ///< 판 상태 날씨의 시간 단위(하루 = 86400 게임 초, `GameStateComponent::update`)
@@ -519,13 +519,15 @@ namespace sw
             }
             case FarmTool::Hand:
             {
+                if ( pBag == nullptr )
+                    return;
+                Inventory&    bag = pBag->requireInventory();
                 hashed_string produce;
                 int32         count = 0;
-                result              = requireField().harvest( x, y, produce, count );
+                result              = requireField().harvest( x, y, produce, count, &bag );
                 if ( result == FarmActionResult::Done && count > 0 )
                 {
-                    // 가방이 차면 덜 들어간다(남은 것은 밭에서 사라진다). 실제로 넣은 수를 적는다.
-                    const int32 added = pBag != nullptr ? pBag->requireInventory().addItem( produce, count ) : 0;
+                    const int32 added = bag.addItem( produce, count );
                     SW_LOG_INFO_ID( "FarmGameMode.HarvestedXBag", "[Farm] harvested %# x%# (%# into the bag)", produce.c_str(), count, added );
                     getSoundQueue().queueEvent( _harvestSound );
                 }

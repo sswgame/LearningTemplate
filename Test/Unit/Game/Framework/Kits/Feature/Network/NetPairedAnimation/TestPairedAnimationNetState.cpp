@@ -22,7 +22,7 @@ SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
     sent._snapshot._anchorTime      = 0.75f;
     sent._snapshot._nextNotifyIndex = 2;
     PairedAnimationRoleSnapshot role;
-    role._stage           = PairedAnimationRolePhase::Playing;
+    role._phase           = PairedAnimationRolePhase::Playing;
     role._entryAnchorTime = 0.25f;
     sent._snapshot._listRole.push_back( role );
     BitWriter writer;
@@ -36,7 +36,7 @@ SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
     SW_EXPECT_EQUAL( uint32{ 9 }, received._snapshot._sessionID );
     SW_EXPECT_EQUAL( 0.75f, received._snapshot._anchorTime );
     SW_REQUIRE_EQUAL( size_t{ 1 }, received._snapshot._listRole.size() );
-    SW_EXPECT_TRUE( received._snapshot._listRole[0]._stage == PairedAnimationRolePhase::Playing );
+    SW_EXPECT_TRUE( received._snapshot._listRole[0]._phase == PairedAnimationRolePhase::Playing );
 
     PairedAnimationNetState noPath = sent;
     noPath._assetPath.clear();

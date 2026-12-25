@@ -206,15 +206,15 @@ namespace sw
         outThrottle            = 1.0f;
         if ( distance <= 0.0f )
             return;
-        // 멀면 뱃머리를 표적에(deck._x 를 0 으로), 사거리 안이면 현측에(deck._y 를 0 으로) 맞춘다.
+        const float32 side = deck._x >= 0.0f ? 1.0f : -1.0f;
+        // 멀면 뱃머리를 표적에(deck._x 를 0 으로), 사거리 안이면 현측에(deck._y 를 0 으로) 맞춘다. 표적이 뒤에 있으면 표적이 있는 쪽으로 돈다.
         if ( distance > range * SeaVoyageSimulationInternal::kHelmFarRatio )
         {
-            outRudder = deck._y < 0.0f ? 1.0f : MathUtil::clamp( 2.0f * deck._x / distance, -1.0f, 1.0f );
+            outRudder = deck._y < 0.0f ? side : MathUtil::clamp( 2.0f * deck._x / distance, -1.0f, 1.0f );
             return;
         }
-        const float32 side = deck._x >= 0.0f ? 1.0f : -1.0f;
-        outRudder          = MathUtil::clamp( -side * 2.0f * deck._y / distance, -1.0f, 1.0f );
-        outThrottle        = SeaVoyageSimulationInternal::kBroadsideThrottle;
+        outRudder   = MathUtil::clamp( -side * 2.0f * deck._y / distance, -1.0f, 1.0f );
+        outThrottle = SeaVoyageSimulationInternal::kBroadsideThrottle;
     }
 
     SeaCrewTasks SeaVoyageSimulation::assignCrew( const SeaShip& ship, int32 crew, bool bBoarding )

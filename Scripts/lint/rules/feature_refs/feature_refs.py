@@ -64,7 +64,7 @@ SCENARIO_LOG_PATTERN = re.compile(r'<(?:ExpectLog|AllowLog)\b[^>]*?\bid="([^"]*)
 
 @dataclass
 class Sources:
-    """훑을 글 묶음 — 시험이 파일 없이 넣을 수 있게 내용으로 든다."""
+    """훑을 글 묶음 — 테스트가 파일 없이 넣을 수 있게 내용으로 든다."""
 
     dict_header: dict[str, str] = field(default_factory=dict)      # 경로 → 글(테스트 밖 C++)
     dict_test_code: dict[str, str] = field(default_factory=dict)    # 경로 → 글(테스트 C++)
@@ -229,7 +229,7 @@ class FeatureRefsRule(LintRule):
         return _evaluate_summary(_read_summary(self.root), self.load_exceptions(*SECTIONS))
 
     def self_check(self) -> None:
-        """규칙 자체의 시험 — 저장소를 읽지 않는다."""
+        """규칙 자체의 테스트 — 저장소를 읽지 않는다."""
         sources = Sources()
         sources.dict_header["Source/A/Used.h"] = 'REFLECT( Category = "A" )\nclass SW_API UsedComponent : public Component\n{\n};\n'
         sources.dict_header["Source/A/Lonely.h"] = 'REFLECT()\nclass SW_API LonelyComponent : public Component\n{\n};\n'

@@ -118,7 +118,7 @@ namespace sw
             return;
         const float4x4 world     = pMesh->getWorldMatrix();
         const float3   center    = float3::transform( ( _boxMin + _boxMax ) * 0.5f, world );
-        const float3   direction = ( center - sourcePosition ).normalize();
+        const float3   direction = ( center - sourcePosition ).normalized();
         const float32  reach     = float3::transformVector( _boxMax - _boxMin, world ).getLength();
         applyImpulse( center - direction * ( reach * 0.5f ), reach, direction * _hitSpeed );
         playSquash();

@@ -6,6 +6,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IExperienceRateSource.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
@@ -24,6 +25,7 @@ namespace sw
         , _pGuildLogic{ nullptr }
         , _pPresence{ nullptr }
         , _pExperienceRate{ nullptr }
+        , _pBalanceNotification{ nullptr }
     {
     }
 
@@ -40,10 +42,11 @@ namespace sw
         detachHost();
         _calls.clear();
         _listJoinedAccount.clear();
-        _pSocialLogic    = nullptr;
-        _pGuildLogic     = nullptr;
-        _pPresence       = nullptr;
-        _pExperienceRate = nullptr;
+        _pSocialLogic         = nullptr;
+        _pGuildLogic          = nullptr;
+        _pPresence            = nullptr;
+        _pExperienceRate      = nullptr;
+        _pBalanceNotification = nullptr;
         setReady( false );
     }
 
@@ -303,6 +306,14 @@ namespace sw
 
         completeAllByMethod( *_pSocialLogic, _listSocialScratch );
         completeAllByMethod( *_pGuildLogic, _listGuildScratch );
+        if ( _pBalanceNotification != nullptr )
+        {
+            for ( const GuildCompletion& completion : _listGuildScratch )
+            {
+                if ( completion._result == SocialResult::Ok )
+                    _pBalanceNotification->notifyChanges( completion._listBalanceChange );
+            }
+        }
         sendNotifications( host );
     }
 

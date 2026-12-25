@@ -240,6 +240,11 @@ SW_TEST_CASE( SeaVoyageSimulationTest, HelmApproachesThenTurnsBroadside )
     sw::SeaVoyageSimulation::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( 1.0f, 10.0f ), 40.0f, rudder, throttle );
     SW_EXPECT_TRUE( rudder < 0.0f );
     SW_EXPECT_TRUE( throttle < 1.0f );
+    // 뒤에 있는 표적에는 가까운 쪽으로 돈다 — 왼쪽 뒤면 왼쪽, 오른쪽 뒤면 오른쪽이다.
+    sw::SeaVoyageSimulation::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( -24.0f, -8.0f ), 40.0f, rudder, throttle );
+    SW_EXPECT_TRUE( rudder == -1.0f );
+    sw::SeaVoyageSimulation::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( 24.0f, -8.0f ), 40.0f, rudder, throttle );
+    SW_EXPECT_TRUE( rudder == 1.0f );
 }
 
 /**

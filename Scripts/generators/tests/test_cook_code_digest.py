@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from generators.cook_code_digest import _compute_digest, _make_header_text, _make_tool_version_text  # noqa: E402
+from generators.cook_code_digest import compute_digest, make_header_text, make_tool_version_text  # noqa: E402
 from generators.file_digest_cache import FileDigestCache  # noqa: E402
 
 TRIPLET = "x64-windows"
@@ -32,7 +32,7 @@ NOISY_STATUS_TEXT = (
 )
 
 
-def write_status(folder: str, text: str) -> Path:
+def _write_status(folder: str, text: str) -> Path:
     status_path = Path(folder) / "status"
     status_path.write_text(text, encoding="utf-8")
     return status_path
@@ -41,26 +41,26 @@ def write_status(folder: str, text: str) -> Path:
 class CookCodeDigestTest(unittest.TestCase):
     def test_tool_version_carries_dxc_and_tint(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            version = _make_tool_version_text(write_status(folder, STATUS_TEXT), TRIPLET, MANIFEST)
+            version = make_tool_version_text(_write_status(folder, STATUS_TEXT), TRIPLET, MANIFEST)
         self.assertEqual("directx-dxc 2025-02-20; dawn 20250621.085109", version)
-        self.assertIn(f'kShaderCompilerVersion = "{version}"', _make_header_text({}, version))
+        self.assertIn(f'kShaderCompilerVersion = "{version}"', make_header_text({}, version))
 
     def test_reads_only_the_installed_paragraph_of_the_cooking_triplet(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            version = _make_tool_version_text(write_status(folder, NOISY_STATUS_TEXT), TRIPLET, MANIFEST)
+            version = make_tool_version_text(_write_status(folder, NOISY_STATUS_TEXT), TRIPLET, MANIFEST)
         self.assertEqual("directx-dxc 2025-02-20#2; dawn 20250621.085109", version)
 
     def test_missing_tint_fails(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            status_path = write_status(folder, "Package: directx-dxc\nVersion: 2025-02-20\nArchitecture: x64-windows\nStatus: install ok installed\n")
+            status_path = _write_status(folder, "Package: directx-dxc\nVersion: 2025-02-20\nArchitecture: x64-windows\nStatus: install ok installed\n")
             with self.assertRaises(ValueError):
-                _make_tool_version_text(status_path, TRIPLET, MANIFEST)
+                make_tool_version_text(status_path, TRIPLET, MANIFEST)
             with self.assertRaises(ValueError):   # 다른 트리플릿에만 깔렸으면 없는 것이다
-                _make_tool_version_text(write_status(folder, STATUS_TEXT), "x64-linux", MANIFEST)
+                make_tool_version_text(_write_status(folder, STATUS_TEXT), "x64-linux", MANIFEST)
 
     def test_package_the_manifest_leaves_out_reads_none(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            version = _make_tool_version_text(write_status(folder, STATUS_TEXT), "arm64-linux", MANIFEST)
+            version = make_tool_version_text(_write_status(folder, STATUS_TEXT), "arm64-linux", MANIFEST)
         self.assertEqual("directx-dxc none; dawn none", version)
 
     def test_compile_flags_change_every_digest(self) -> None:
@@ -71,9 +71,9 @@ class CookCodeDigestTest(unittest.TestCase):
             flags_path.write_text("-ffp-contract=fast\n", encoding="utf-8")
             (root / "vcpkg.json").write_text("{}\n", encoding="utf-8")
             (root / "cooker.cpp").write_text("int x;\n", encoding="utf-8")
-            before = _compute_digest(root, ["cooker.cpp"], FileDigestCache(root / "cache_before.json"))
+            before = compute_digest(root, ["cooker.cpp"], FileDigestCache(root / "cache_before.json"))
             flags_path.write_text("-ffp-contract=off\n", encoding="utf-8")
-            after = _compute_digest(root, ["cooker.cpp"], FileDigestCache(root / "cache_after.json"))
+            after = compute_digest(root, ["cooker.cpp"], FileDigestCache(root / "cache_after.json"))
         self.assertNotEqual(before, after)
 
 

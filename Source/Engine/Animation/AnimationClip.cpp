@@ -203,7 +203,7 @@ namespace sw
         if ( step._wrapCount == 0 )
         {
             delta._translation = current._translation - previous._translation;
-            delta._rotation    = ( previous._rotation.inverse() * current._rotation ).normalize();
+            delta._rotation    = ( previous._rotation.inverse() * current._rotation ).normalized();
             return delta;
         }
 
@@ -211,15 +211,15 @@ namespace sw
         const BoneTransform& start    = _rootMotionStart;
         const BoneTransform& end      = _rootMotionEnd;
         const float3         loopMove = end._translation - start._translation;
-        const quaternion     loopTurn = ( start._rotation.inverse() * end._rotation ).normalize();
+        const quaternion     loopTurn = ( start._rotation.inverse() * end._rotation ).normalized();
         delta._translation            = ( end._translation - previous._translation ) + ( current._translation - start._translation );
-        quaternion rotation           = ( previous._rotation.inverse() * end._rotation ).normalize();
+        quaternion rotation           = ( previous._rotation.inverse() * end._rotation ).normalized();
         for ( uint32 loopIndex = 1; loopIndex < step._wrapCount; ++loopIndex )
         {
             delta._translation = delta._translation + loopMove;
-            rotation           = ( rotation * loopTurn ).normalize();
+            rotation           = ( rotation * loopTurn ).normalized();
         }
-        delta._rotation = ( rotation * ( start._rotation.inverse() * current._rotation ) ).normalize();
+        delta._rotation = ( rotation * ( start._rotation.inverse() * current._rotation ) ).normalized();
         return delta;
     }
 

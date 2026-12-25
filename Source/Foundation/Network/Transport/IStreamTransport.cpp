@@ -30,7 +30,7 @@ namespace sw
 
     void StreamReceiveHold::clear()
     {
-        _heldBytes.secureClear();
+        _heldBytes.secureZero();
         _bPaused = SW_FALSE;
     }
 } // namespace sw

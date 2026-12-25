@@ -110,7 +110,7 @@ namespace sw
                     return false;
                 outPosition = state._position;
                 outRotation = state._rotation;
-                outRotation = outRotation.normalize();
+                outRotation = outRotation.normalized();
                 return true;
             }
 

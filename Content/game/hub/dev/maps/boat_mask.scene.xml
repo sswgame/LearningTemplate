@@ -5,8 +5,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="Camera">
+	<gameObjects>
+		<node id="1" name="Camera">
 			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,12,-2"
@@ -23,8 +23,8 @@
 					                 _bOrthographic="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="Sun">
+		</node>
+		<node id="2" name="Sun">
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0"
@@ -40,8 +40,8 @@
 					                           _bCastShadow="false" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Sea">
+		</node>
+		<node id="3" name="Sea">
 			<GameObject _schemaVersion="0" _name="Sea" _bActive="true">
 				<_listComponent>
 					<WaterBodyComponent _localID="5729965392566960456" _localPosition="20,0,0"
@@ -69,8 +69,8 @@
 					</WaterBodyComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="Sunk" prefab="guid:f637b3e64fda9f78df809910d04ba2aa">
+		</node>
+		<node id="10" name="Sunk" prefab="guid:f637b3e64fda9f78df809910d04ba2aa">
 			<PrefabOverrides>
 				<Override key="#63e709ac676dd304">
 					<RigidBodyComponent _localPosition="0,-0.5,0" _localRotation="0,0,0" _bodyType="Static" />
@@ -79,8 +79,8 @@
 					<MeshComponent _bVisible="false" />
 				</Override>
 			</PrefabOverrides>
-		</entity>
-		<entity id="11" name="PlainHull">
+		</node>
+		<node id="11" name="PlainHull">
 			<GameObject _schemaVersion="0" _name="PlainHull" _bActive="true">
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="40,-0.5,0"
@@ -95,6 +95,6 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

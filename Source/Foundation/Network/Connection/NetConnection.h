@@ -238,7 +238,7 @@ namespace sw
             void resetForReuse()
             {
                 SecretBuffer keptBuffer = std::move( _buffer );
-                keptBuffer.secureClear();
+                keptBuffer.secureZero();
                 *this   = OutgoingReliable{};
                 _buffer = std::move( keptBuffer );
             }
@@ -257,7 +257,7 @@ namespace sw
             void resetForReuse()
             {
                 SecretBuffer keptBuffer = std::move( _buffer );
-                keptBuffer.secureClear();
+                keptBuffer.secureZero();
                 *this   = IncomingReliable{};
                 _buffer = std::move( keptBuffer );
             }

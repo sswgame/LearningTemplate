@@ -254,7 +254,7 @@ namespace sw
         for ( size_t index = 0; index < listBone.size(); ++index )
         {
             BoneTransform local = inoutPose.getBoneTransform( listBone[index] );
-            local._rotation     = ( quaternion::makeFromYawPitchRoll( profile.getTargetPose()[index]._rotation.radians() ) * local._rotation ).normalize();
+            local._rotation     = ( quaternion::makeFromYawPitchRoll( profile.getTargetPose()[index]._rotation.radians() ) * local._rotation ).normalized();
             inoutPose.setBoneTransform( listBone[index], local );
         }
         return true;
@@ -278,7 +278,7 @@ namespace sw
         // 1) 모델 공간 회전 차이를 옮긴다.
         for ( const BonePair& pair : _listPair )
         {
-            const quaternion delta = ( _sourceBuffer.getModelRotation( pair._source ) * pair._sourceReferenceRotation.inverse() ).normalize();
+            const quaternion delta = ( _sourceBuffer.getModelRotation( pair._source ) * pair._sourceReferenceRotation.inverse() ).normalized();
             _targetBuffer.setModelRotation( pair._target, delta * pair._targetReferenceRotation );
         }
 

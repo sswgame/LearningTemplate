@@ -25,7 +25,7 @@ namespace
             outSample                    = PlacementSurfaceSample{};
             const bool bSloped           = planePosition._x < 50.0f;
             outSample._height            = bSloped ? planePosition._x * 0.5f : 25.0f;
-            outSample._normal            = bSloped ? float3{ -0.5f, 1.0f, 0.0f }.normalize() : float3{ 0.0f, 1.0f, 0.0f };
+            outSample._normal            = bSloped ? float3{ -0.5f, 1.0f, 0.0f }.normalized() : float3{ 0.0f, 1.0f, 0.0f };
             const float32 upperWeight    = planePosition._y > 50.0f ? 1.0f : 0.0f;
             outSample._layerWeight._low  = float4{ 1.0f - upperWeight, upperWeight, 0.0f, 0.0f };
             outSample._layerWeight._high = float4{ 0.0f, 0.0f, planePosition._x > 50.0f ? 1.0f : 0.0f, 0.0f }; // 레이어 6 은 x > 50

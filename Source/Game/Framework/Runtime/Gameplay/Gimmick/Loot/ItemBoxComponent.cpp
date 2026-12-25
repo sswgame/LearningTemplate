@@ -130,7 +130,7 @@ namespace sw
         // 쓰러지는 쪽을 앞(+Z)으로 본 요에서 앞으로 눕힌다(피치). 서 있던 회전은 그 앞에 얹고, 오브젝트 원점이 밑동이라 축은 밑동이다.
         const quaternion standing = quaternion::makeFromYawPitchRoll( _standingRotation._y, _standingRotation._x, _standingRotation._z );
         const float3     axis{ MathUtil::cos( _fallYaw ), 0.0f, -MathUtil::sin( _fallYaw ) };
-        const quaternion fallen = quaternion::concatenate( standing, quaternion::makeFromAxisAngle( axis, MathUtil::kHalfPi * amount ) ).normalize();
+        const quaternion fallen = quaternion::concatenate( standing, quaternion::makeFromAxisAngle( axis, MathUtil::kHalfPi * amount ) ).normalized();
         pRoot->setLocalRotation( amount > 0.0f ? fallen.getEulerAngles() : _standingRotation );
     }
 

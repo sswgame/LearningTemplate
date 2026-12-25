@@ -213,7 +213,7 @@ namespace sw
             if ( contact._weight <= 0.0f )
                 return false;
             outTarget._position = contact._hitModel + contact._normalModel * _listTargetDef[targetIndex]._trace._surfaceOffset;
-            outTarget._rotation = ( quaternion::fromToRotation( float3::UnitY, contact._normalModel ) * _listTargetOffset[targetIndex]._rotation ).normalize();
+            outTarget._rotation = ( quaternion::fromToRotation( float3::UnitY, contact._normalModel ) * _listTargetOffset[targetIndex]._rotation ).normalized();
             return true;
         }
         if ( anchor._kind == TargetAnchorKind::Bone )

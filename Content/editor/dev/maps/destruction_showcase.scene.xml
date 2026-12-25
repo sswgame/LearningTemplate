@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="ShowcaseCamera">
+	<gameObjects>
+		<node id="1" name="ShowcaseCamera">
 			<GameObject _schemaVersion="0" _name="ShowcaseCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _componentName="CameraComponent"
@@ -34,8 +34,8 @@
 					</CameraComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="ShowcaseSun">
+		</node>
+		<node id="2" name="ShowcaseSun">
 			<GameObject _schemaVersion="0" _name="ShowcaseSun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _componentName="DirectionalLightComponent"
@@ -54,8 +54,8 @@
 					                           _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="Ground">
+		</node>
+		<node id="3" name="Ground">
 			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
@@ -105,8 +105,8 @@
 					               _bVisible="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="4" name="BrickWall">
+		</node>
+		<node id="4" name="BrickWall">
 			<GameObject _schemaVersion="0" _name="BrickWall" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
@@ -176,8 +176,8 @@
 					</FractureComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="5" name="CrateLeft">
+		</node>
+		<node id="5" name="CrateLeft">
 			<GameObject _schemaVersion="0" _name="CrateLeft" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
@@ -247,8 +247,8 @@
 					</FractureComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="6" name="CrateRight">
+		</node>
+		<node id="6" name="CrateRight">
 			<GameObject _schemaVersion="0" _name="CrateRight" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
@@ -318,8 +318,8 @@
 					</FractureComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="7" name="CrateStacked">
+		</node>
+		<node id="7" name="CrateStacked">
 			<GameObject _schemaVersion="0" _name="CrateStacked" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
@@ -389,8 +389,8 @@
 					</FractureComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="8" name="BarrelFuse">
+		</node>
+		<node id="8" name="BarrelFuse">
 			<GameObject _schemaVersion="0" _name="BarrelFuse" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
@@ -477,8 +477,8 @@
 					                          _blastImpulse="400" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="9" name="BarrelChain">
+		</node>
+		<node id="9" name="BarrelChain">
 			<GameObject _schemaVersion="0" _name="BarrelChain" _bActive="true">
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent"
@@ -565,8 +565,8 @@
 					                          _blastImpulse="400" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="10" name="NavigationSurface">
+		</node>
+		<node id="10" name="NavigationSurface">
 			<GameObject _schemaVersion="0" _name="NavigationSurface" _bActive="true">
 				<_listComponent>
 					<NavMeshSurfaceComponent _localID="4521272121032625094" _componentName="NavMeshSurfaceComponent"
@@ -578,6 +578,6 @@
 					</NavMeshSurfaceComponent>
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

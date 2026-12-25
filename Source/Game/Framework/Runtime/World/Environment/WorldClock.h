@@ -85,7 +85,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "CLOK" };
+        static constexpr StateFormatDesc kStateFormat{ "CLOK" };
 
         WorldClock();
 

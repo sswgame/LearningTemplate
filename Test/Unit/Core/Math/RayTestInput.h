@@ -19,6 +19,6 @@ namespace sw::test
         }
 
         /** @brief 점 @p from 에서 점 @p to 쪽으로 쏜 광선입니다(방향은 단위). */
-        static Ray makeToward( const float3& from, const float3& to ) { return make( from, ( to - from ).normalize() ); }
+        static Ray makeToward( const float3& from, const float3& to ) { return make( from, ( to - from ).normalized() ); }
     };
 } // namespace sw::test

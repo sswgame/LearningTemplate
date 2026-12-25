@@ -38,22 +38,23 @@ namespace sw
 
         struct ParkViewComponentInternal
         {
-            static constexpr float32 kHappyThreshold    = 0.6f;
-            static constexpr float32 kContentThreshold  = 0.35f;
-            static constexpr float32 kPieceOverlap      = 1.05f; ///< 레일 · 승강장 조각이 이웃과 겹치는 비율(틈이 보이지 않게)
-            static constexpr float32 kStationWidth      = 2.0f;
-            static constexpr float32 kStationSideOffset = 2.2f; ///< 트랙 가운데에서 승강장까지(m)
-            static constexpr float32 kSupportMinUp      = 0.6f; ///< 트랙의 위가 이보다 기울면(뒤집힌 구간) 기둥을 세우지 않는다
-            static constexpr float32 kSupportMinHeight  = 1.5f; ///< 레일 밑이 이보다 낮으면 기둥을 세우지 않는다(m)
-            static constexpr float32 kPathWidth         = 2.4f;
-            static constexpr float32 kPathThickness     = 0.3f;
-            static constexpr float32 kMinPathLength     = 0.5f; ///< 이보다 짧은 길은 깔지 않는다(m)
-            static constexpr float32 kPickRadius        = 6.0f; ///< 커서 자리에서 이 안의 손님을 고른다(m)
-            static constexpr float32 kOrbitMinSpin      = 0.5f; ///< 돌지 않는 놀이기구의 시승 시점이 도는 빠르기(rad/s)
-            static constexpr float32 kOrbitRadiusScale  = 0.3f; ///< 시승 시점의 반지름(놀이기구 가로 크기에 곱한다)
-            static constexpr float32 kAnimalRingScale   = 0.3f; ///< 동물이 서는 고리의 반지름(우리 가로 크기에 곱한다)
-            static constexpr float32 kAnimalLift        = 0.7f; ///< 우리 바닥에서 동물 메시의 가운데까지(m, 키의 절반)
-            static constexpr float32 kLitterLift        = 0.3f;
+            static constexpr float32 kHappyThreshold     = 0.6f;
+            static constexpr float32 kContentThreshold   = 0.35f;
+            static constexpr float32 kPieceOverlap       = 1.05f; ///< 레일 · 승강장 조각이 이웃과 겹치는 비율(틈이 보이지 않게)
+            static constexpr float32 kStationWidth       = 2.0f;
+            static constexpr float32 kStationSideOffset  = 2.2f; ///< 트랙 가운데에서 승강장까지(m)
+            static constexpr float32 kSupportMinUp       = 0.6f; ///< 트랙의 위가 이보다 기울면(뒤집힌 구간) 기둥을 세우지 않는다
+            static constexpr float32 kSupportMinHeight   = 1.5f; ///< 레일 밑이 이보다 낮으면 기둥을 세우지 않는다(m)
+            static constexpr float32 kPathWidth          = 2.4f;
+            static constexpr float32 kPathThickness      = 0.3f;
+            static constexpr float32 kMinPathLength      = 0.5f; ///< 이보다 짧은 길은 깔지 않는다(m)
+            static constexpr float32 kPickRadius         = 6.0f; ///< 커서 자리에서 이 안의 손님을 고른다(m)
+            static constexpr float32 kOrbitMinSpin       = 0.5f; ///< 돌지 않는 놀이기구의 시승 시점이 도는 빠르기(rad/s)
+            static constexpr float32 kOrbitRadiusScale   = 0.3f; ///< 시승 시점의 반지름(놀이기구 가로 크기에 곱한다)
+            static constexpr float32 kAnimalRingScale    = 0.3f; ///< 동물이 서는 고리의 반지름(우리 가로 크기에 곱한다)
+            static constexpr float32 kAnimalLift         = 0.7f; ///< 우리 바닥에서 동물 메시의 가운데까지(m, 키의 절반)
+            static constexpr float32 kLitterLift         = 0.3f;
+            static constexpr int32   kGuestSpawnPerFrame = 8; ///< 손님 풀을 채울 때 한 프레임에 스폰하는 수
 
             // 표식은 손님 · 길 프리팹을 크기와 색만 바꿔 쓴다
             inline static const float3 kStaffScale{ 1.2f, 1.2f, 1.2f }; ///< 손님 프리팹과 같은 크기
@@ -95,6 +96,7 @@ namespace sw
         _listStaffView.clear();
         _listLitterView.clear();
         _listAnimalView.clear();
+        _guestPoolCount = 0;
         _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
         _shownRevision = 0;
     }
@@ -303,8 +305,8 @@ namespace sw
             destroyViews( manager );
             _shownRevision = director.getParkRevision();
             _listRideShown.assign( listPlacement.size(), SW_FALSE );
-            spawnGuestPool( manager, director );
         }
+        growGuestPool( manager, director );
         for ( size_t placementIndex = 0; placementIndex < listPlacement.size(); ++placementIndex )
         {
             if ( listPlacement[placementIndex]._rideIndex < 0 || _listRideShown[placementIndex] == SW_TRUE )
@@ -314,15 +316,18 @@ namespace sw
         }
     }
 
-    void ParkViewComponent::spawnGuestPool( GameObjectManager& manager, const ParkGameModeComponent& director )
+    void ParkViewComponent::growGuestPool( GameObjectManager& manager, const ParkGameModeComponent& director )
     {
-        // 최대 손님 수만큼 미리 스폰하고 숨긴다(오브젝트를 매 프레임 만들고 지우지 않는다). 손님 하나는 뷰 컴포넌트 하나가 시뮬레이션의 같은 번호를 따라간다.
-        const GameObjectHandle gameMode = getOwner().getHandle();
-        const ThemeParkRules&  settings = director.getSimulation().getSettings();
-        for ( int32 guestIndex = 0; guestIndex < settings._maxGuests; ++guestIndex )
+        // 최대 손님 수까지 미리 스폰하고 숨긴다(다 채우면 만들고 지우지 않는다). 손님 하나는 뷰 컴포넌트 하나가 시뮬레이션의 같은 번호를 따라간다.
+        // 한 프레임에 모두 만들면 공원을 여는 프레임이 최대 손님 수만큼 길어지므로 여러 프레임에 나눈다.
+        const GameObjectHandle gameMode  = getOwner().getHandle();
+        const ThemeParkRules&  settings  = director.getSimulation().getSettings();
+        const int32            poolLimit = MathUtil::min( settings._maxGuests, _guestPoolCount + ParkViewComponentInternal::kGuestSpawnPerFrame );
+        for ( ; _guestPoolCount < poolLimit; ++_guestPoolCount )
         {
-            GameObject*    pGuest = spawnView( manager, _guestPrefab, "ParkGuest" );
-            MeshComponent* pMesh  = ParkViewComponentInternal::placeMesh( pGuest, settings._gatePosition, float3{ 0.0f, 0.0f, 0.0f } );
+            const int32    guestIndex = _guestPoolCount;
+            GameObject*    pGuest     = spawnView( manager, _guestPrefab, "ParkGuest" );
+            MeshComponent* pMesh      = ParkViewComponentInternal::placeMesh( pGuest, settings._gatePosition, float3{ 0.0f, 0.0f, 0.0f } );
             if ( pMesh == nullptr )
                 continue;
             if ( _arrGuestLook[0] == nullptr )
@@ -509,9 +514,10 @@ namespace sw
 
     void ParkViewComponent::syncMarkers( GameObjectManager& manager, const ParkGameModeComponent& director )
     {
-        using Internal                        = ParkViewComponentInternal;
-        const ThemeParkSimulation& simulation = director.getSimulation();
-        vector<float3>             listPosition;
+        using Internal                          = ParkViewComponentInternal;
+        const ThemeParkSimulation& simulation   = director.getSimulation();
+        vector<float3>&            listPosition = _listMarkerPosition;
+        listPosition.clear();
         for ( const ParkStaff& staff : simulation.getStaff() )
         {
             listPosition.push_back( staff._position ); // 사람 메시의 원점은 발밑이다(손님 프리팹과 같다)

@@ -176,7 +176,7 @@ namespace sw
         }
         if ( _readOffset == _buffer.size() )
         {
-            _buffer.secureClear();
+            _buffer.secureZero();
             _readOffset = 0;
         }
         return result;
@@ -201,7 +201,7 @@ namespace sw
 
     void RESPParser::reset()
     {
-        _buffer.secureClear();
+        _buffer.secureZero();
         _listFrame.clear(); // 읽다 만 원소의 값도 소멸할 때 지워진다
         _pFailureText   = "";
         _readOffset     = 0;

@@ -104,9 +104,9 @@ namespace sw
 
         /**
          * @brief 정규화한 사본을 반환합니다. 길이가 0 이면 단위 쿼터니언입니다.
-         * @details 제자리 판을 두지 않는다(`float3::normalize` 와 같은 까닭, 제자리로 쓸 때는 `q = q.normalize()`). 언리얼 `FQuat::GetNormalized` 자리다.
+         * @details 제자리 판을 두지 않는다(`float3::normalized` 와 같은 까닭, 제자리로 쓸 때는 `q = q.normalized()`). 언리얼 `FQuat::GetNormalized` 자리다.
          */
-        [[nodiscard]] quaternion normalize() const noexcept;
+        [[nodiscard]] quaternion normalized() const noexcept;
 
         /**
          * @brief 켤레를 반환합니다(허수부의 부호를 뒤집습니다).

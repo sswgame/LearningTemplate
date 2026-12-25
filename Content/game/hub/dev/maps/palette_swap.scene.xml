@@ -2,8 +2,8 @@
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
-	<entities>
-		<entity id="1" name="GameCamera">
+	<gameObjects>
+		<node id="1" name="GameCamera">
 			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
 				<_listComponent>
 					<CameraComponent _localID="17709685451340727998" _localPosition="0,0,-6"
@@ -20,8 +20,8 @@
 					                 _bOrthographic="true" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="2" name="SourceSprite">
+		</node>
+		<node id="2" name="SourceSprite">
 			<GameObject _schemaVersion="0" _name="SourceSprite" _bActive="true">
 				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="-1.2,0,0"
@@ -37,8 +37,8 @@
 					                 _clipPath="" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-		<entity id="3" name="TeamSprite">
+		</node>
+		<node id="3" name="TeamSprite">
 			<GameObject _schemaVersion="0" _name="TeamSprite" _bActive="true">
 				<_listComponent>
 					<SpriteComponent _localID="9079621422701466312" _localPosition="1.2,0,0"
@@ -54,6 +54,6 @@
 					                 _clipPath="" />
 				</_listComponent>
 			</GameObject>
-		</entity>
-	</entities>
+		</node>
+	</gameObjects>
 </Scene>

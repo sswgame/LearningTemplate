@@ -300,7 +300,7 @@ namespace sw
     optional<float2> ActionPlatformerMotor::findSurfaceAnchor( const PlatformTileMap& map, const float2& position, float32 aimX ) const
     {
         const float32 side      = aimX > 0.0f ? 1.0f : ( aimX < 0.0f ? -1.0f : 0.0f );
-        const float2  direction = float2{ side, 1.0f }.normalize();
+        const float2  direction = float2{ side, 1.0f }.normalized();
         const float32 stride    = map.getTileSize() * kSurfaceProbeTile;
         float2        previous  = position;
         for ( float32 distance = stride; distance <= _settings._grappleRange; distance += stride )

@@ -137,7 +137,7 @@ def select_latest_version(list_version: list[str]) -> str:
     return max(list_version, key=natural_version_key, default="")
 
 
-def _expand_search_root_globs(roots: list[str]) -> list[str]:
+def expand_search_root_globs(roots: list[str]) -> list[str]:
     """
     `*` 가 든 절대 경로 항목을 실제로 존재하는 디렉터리들로 펼칩니다.
 
@@ -171,9 +171,9 @@ def platform_search_roots(search: dict[str, Any], roots_key: str) -> list[str]:
     """
     raw = search[roots_key]   # SearchPaths.defaults 의 필수 키 — 플랫폼 표면 이 플랫폼 칸도 필수
     if isinstance(raw, dict):
-        return _expand_search_root_globs(list(raw[platform_key()]))
+        return expand_search_root_globs(list(raw[platform_key()]))
     if isinstance(raw, list):
-        return _expand_search_root_globs([str(item) for item in raw])
+        return expand_search_root_globs([str(item) for item in raw])
     return []
 
 
