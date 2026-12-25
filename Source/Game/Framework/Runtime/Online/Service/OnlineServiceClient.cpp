@@ -174,7 +174,12 @@ namespace sw
             _ownedEndpoint->shutdown();
         }
         _mapPendingCall.clear();
-        _state = OnlineClientState::Disconnected;
+        // 이쪽에서 닫으면 엔드포인트의 닫힘 알림이 오지 않는다. 연결이 있던 키트에 여기서 알려야 로그인 상태가 남지 않는다
+        const bool bNotifyDisconnected = _connection.isValid() && isStopped() == false;
+        _connection                    = StreamConnectionHandle{};
+        _state                         = OnlineClientState::Disconnected;
+        if ( bNotifyDisconnected )
+            notifyServices( &OnlineClientService::onClientDisconnected );
     }
 
     void OnlineServiceClient::update( MonotonicMilliseconds now )
