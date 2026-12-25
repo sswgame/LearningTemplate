@@ -99,6 +99,36 @@ SW_TEST_CASE( ScheduleEditModelTest, BlockEdgesStopAtTheShortestLength )
     SW_EXPECT_FALSE( model.moveBlockEdge( ScheduleBlockRef{ 0, 0, 9 }, ScheduleBlockEdge::Start, 15 ) ); // 없는 칸
 }
 
+// 맞춤 걸음보다 짧은 칸과 자정에 붙은 칸도 끄는 방향과 반대로 튀지 않는다.
+SW_TEST_CASE( ScheduleEditModelTest, DragsFromOutsideTheLimitsNeverJumpBack )
+{
+    constexpr const utf8* kShortBlockXML = "<Schedules>\n"
+                                           "  <Calendar days=\"Mon,Tue,Wed,Thu,Fri,Sat,Sun\"/>\n"
+                                           "  <Place id=\"home\" position=\"0 0 0\"/>\n"
+                                           "  <NPC id=\"mira\" home=\"home\" speed=\"60\">\n"
+                                           "    <Routine id=\"day\">\n"
+                                           "      <Block start=\"09:00\" end=\"09:05\" activity=\"StayHome\"/>\n"
+                                           "      <Block start=\"23:50\" end=\"6:00\" overnight=\"true\" activity=\"Sleep\"/>\n"
+                                           "    </Routine>\n"
+                                           "  </NPC>\n"
+                                           "</Schedules>\n";
+    constexpr ScheduleBlockRef kShortBlock{ 0, 0, 0 };
+    constexpr ScheduleBlockRef kLateBlock{ 0, 0, 1 };
+    constexpr int32            kStep = ScheduleEditModel::kSnapMinutes;
+    CommandStack               modelStack{ kTestLimit };
+    ScheduleEditModel          model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( kShortBlockXML ) );
+
+    SW_EXPECT_FALSE( model.moveBlockEdge( kShortBlock, ScheduleBlockEdge::Start, kStep ) );
+    SW_EXPECT_FALSE( model.moveBlockEdge( kShortBlock, ScheduleBlockEdge::End, -kStep ) );
+    SW_EXPECT_FALSE( model.moveBlockEdge( kLateBlock, ScheduleBlockEdge::Start, kStep ) ); // 23:45 로 물러나지 않는다
+    SW_EXPECT_EQUAL( string( kShortBlockXML ), model.getDocument().getText() );
+
+    SW_REQUIRE_TRUE( model.moveBlockEdge( kShortBlock, ScheduleBlockEdge::Start, -kStep ) );
+    SW_EXPECT_EQUAL( 525, model.findBlock( kShortBlock )->_startMinute );
+    SW_EXPECT_EQUAL( 545, model.findBlock( kShortBlock )->_endMinute );
+}
+
 // 다른 칸과 겹치게 끄는 편집은 로더가 경고하므로 넣지 않는다 — 문서 · 행은 그대로이고 이유가 남는다.
 SW_TEST_CASE( ScheduleEditModelTest, OverlappingEditIsRefused )
 {

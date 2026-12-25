@@ -148,4 +148,29 @@ SW_TEST_CASE( KartTrackEditModelTest, SurfaceEdgesStayInsideTheLap )
     SW_EXPECT_NEAR( 1.0f, reloaded.getAt( kSquare )._listSurfaceZone[0]._to, kTolerance );
 }
 
+// 손으로 적은 값이 도구의 한계 밖이어도(가장 짧은 길이보다 짧은 구간 · 결승선에 붙은 체크포인트) 끄는 방향과 반대로 튀지 않는다.
+SW_TEST_CASE( KartTrackEditModelTest, DragsFromOutsideTheLimitsNeverJumpBack )
+{
+    constexpr const utf8* kTightXML = "<KartTrackCatalog>\n"
+                                      "  <Track id=\"tight\" name=\"Tight\" width=\"10\" laps=\"1\">\n"
+                                      "    <Checkpoint at=\"0.995\"/>\n"
+                                      "    <Surface from=\"0.6\" to=\"0.602\" scale=\"0.6\"/>\n"
+                                      "  </Track>\n"
+                                      "</KartTrackCatalog>\n";
+    constexpr float32  kMinSpan = 0.005f;
+    CommandStack       modelStack{ kTestLimit };
+    KartTrackEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( kTightXML ) );
+
+    SW_EXPECT_FALSE( model.moveSurfaceEdge( 0, 0, KartSurfaceEdge::Start, 0.01f, kMinSpan ) );
+    SW_EXPECT_FALSE( model.moveSurfaceEdge( 0, 0, KartSurfaceEdge::End, -0.01f, kMinSpan ) );
+    SW_EXPECT_FALSE( model.moveMarker( 0, 0, 0.002f ) );
+    SW_EXPECT_EQUAL( string( kTightXML ), model.getDocument().getText() );
+
+    SW_REQUIRE_TRUE( model.moveSurfaceEdge( 0, 0, KartSurfaceEdge::Start, -0.01f, kMinSpan ) );
+    SW_EXPECT_NEAR( 0.59f, model.findTrack( 0 )->_listSurface[0]._from, kTolerance );
+    SW_REQUIRE_TRUE( model.moveMarker( 0, 0, -0.1f ) );
+    SW_EXPECT_NEAR( 0.895f, model.findTrack( 0 )->_listMarker[0]._at, kTolerance );
+}
+
 SW_TEST_FILE_END()

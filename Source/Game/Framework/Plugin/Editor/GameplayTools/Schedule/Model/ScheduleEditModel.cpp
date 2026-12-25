@@ -177,9 +177,9 @@ namespace sw::editor
         {
             // 자정을 넘는 칸은 시작이 끝보다 늦다(저녁에 시작해 다음 날 새벽에 끝난다). 두 끝만 끌고, 서로를 넘지 않는다.
             if ( edge == ScheduleBlockEdge::Start )
-                start = MathUtil::clamp( start + deltaMinutes, end + kSnapMinutes, dayEnd - kSnapMinutes );
+                start = clampDrag( start, deltaMinutes, end + kSnapMinutes, dayEnd - kSnapMinutes );
             else if ( edge == ScheduleBlockEdge::End )
-                end = MathUtil::clamp( end + deltaMinutes, 0, start - kSnapMinutes );
+                end = clampDrag( end, deltaMinutes, 0, start - kSnapMinutes );
         }
         else
         {
@@ -187,12 +187,12 @@ namespace sw::editor
             {
                 case ScheduleBlockEdge::Start:
                 {
-                    start = MathUtil::clamp( start + deltaMinutes, 0, end - kSnapMinutes );
+                    start = clampDrag( start, deltaMinutes, 0, end - kSnapMinutes );
                     break;
                 }
                 case ScheduleBlockEdge::End:
                 {
-                    end = MathUtil::clamp( end + deltaMinutes, start + kSnapMinutes, dayEnd );
+                    end = clampDrag( end, deltaMinutes, start + kSnapMinutes, dayEnd );
                     break;
                 }
                 case ScheduleBlockEdge::Span:

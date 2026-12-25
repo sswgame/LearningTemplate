@@ -31,11 +31,14 @@ namespace sw::editor
 
             static float32 roundAt( float32 at ) { return MathUtil::round( at * kAtPrecision ) / kAtPrecision; }
 
-            /** @brief 종류 @p kind 의 표지가 갈 수 있는 한 바퀴 비율로 @p at 을 맞춥니다. */
-            static float32 clampAt( KartMarkerKind kind, float32 at )
+            /** @brief 종류 @p kind 의 표지가 결승선에서 떨어져야 하는 한 바퀴 비율입니다. */
+            static float32 getMargin( KartMarkerKind kind ) { return kind == KartMarkerKind::Checkpoint ? KartTrackEditModel::kCheckpointMargin : 0.0f; }
+
+            /** @brief 끈 비율(`clampDrag`)을 적는 단위에 맞춥니다. 움직이지 않았으면 원래 값 그대로다(긴 소수로 적힌 값을 맞추다 반대로 옮기지 않는다). */
+            static float32 dragAt( float32 at, float32 deltaAt, float32 low, float32 high )
             {
-                const float32 margin = kind == KartMarkerKind::Checkpoint ? KartTrackEditModel::kCheckpointMargin : 0.0f;
-                return MathUtil::clamp( roundAt( at ), margin, 1.0f - margin );
+                const float32 moved = KartTrackEditModel::clampDrag( at, deltaAt, low, high );
+                return moved == at ? at : roundAt( moved );
             }
         };
     } // namespace
@@ -168,7 +171,8 @@ namespace sw::editor
         const KartTrackRow* pTrack = findTrack( track );
         if ( pTrack == nullptr )
             return nullopt;
-        if ( addElement( pTrack->_element, getEnumName( kind ), { makeNumber( Internal::kAtAttribute, Internal::clampAt( kind, at ) ) } ) == false )
+        const float32 margin = Internal::getMargin( kind );
+        if ( addElement( pTrack->_element, getEnumName( kind ), { makeNumber( Internal::kAtAttribute, MathUtil::clamp( Internal::roundAt( at ), margin, 1.0f - margin ) ) } ) == false )
             return nullopt;
         // 행을 다시 지었다 — 새 표지는 그 종류의 마지막 원소다
         const KartTrackRow* pRebuilt = findTrack( track );
@@ -188,8 +192,9 @@ namespace sw::editor
         const KartTrackRow* pTrack = findTrack( track );
         if ( pTrack == nullptr || marker >= pTrack->_listMarker.size() )
             return false;
-        const KartMarkerRow& row = pTrack->_listMarker[marker];
-        const float32        at  = Internal::clampAt( row._kind, row._at + deltaAt );
+        const KartMarkerRow& row    = pTrack->_listMarker[marker];
+        const float32        margin = Internal::getMargin( row._kind );
+        const float32        at     = Internal::dragAt( row._at, deltaAt, margin, 1.0f - margin );
         return at != row._at && setAttributes( row._element, { makeNumber( Internal::kAtAttribute, at ) } );
     }
 
@@ -212,12 +217,12 @@ namespace sw::editor
         {
             case KartSurfaceEdge::Start:
             {
-                from = Internal::roundAt( MathUtil::clamp( from + deltaAt, 0.0f, to - minLength ) );
+                from = Internal::dragAt( from, deltaAt, 0.0f, to - minLength );
                 break;
             }
             case KartSurfaceEdge::End:
             {
-                to = Internal::roundAt( MathUtil::clamp( to + deltaAt, from + minLength, 1.0f ) );
+                to = Internal::dragAt( to, deltaAt, from + minLength, 1.0f );
                 break;
             }
             case KartSurfaceEdge::Span:

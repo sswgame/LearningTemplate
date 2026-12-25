@@ -12,6 +12,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Editor/Panels/Catalog/Model/CatalogFileSession.h"
 
@@ -51,6 +52,16 @@ namespace sw::editor
         const CatalogDocument&    getDocument() const { return _session.getDocument(); }
         /** @brief 지금 원문을 런타임 로더가 읽었으면 true 입니다. 아니면 행은 비어 있고 창은 까닭만 보인다(이유는 로더가 로그에 남긴다). */
         bool isRuntimeLoaded() const { return _bRuntimeLoaded != SW_FALSE; }
+
+        /**
+         * @brief 끄는 값 @p current 를 @p delta 만큼 옮겨 [@p low, @p high] 에서 멈춥니다. 값은 끄는 쪽으로만 가거나 제자리입니다.
+         * @details 연 파일의 값이 이미 한계 밖이면(맞춤 걸음보다 짧은 구간) 지금 값이 한계다. 그냥 자르면 끄는 방향과 반대로 튄다.
+         */
+        template <typename T>
+        [[nodiscard]] static constexpr T clampDrag( const T current, const T delta, const T low, const T high )
+        {
+            return MathUtil::clamp( current + delta, MathUtil::min( current, low ), MathUtil::max( current, high ) );
+        }
 
     protected:
         /**

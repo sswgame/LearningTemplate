@@ -109,6 +109,34 @@ SW_TEST_CASE( RhythmChartEditModelTest, LongNoteToggleAndEdgeDrags )
     SW_EXPECT_TRUE( model.getDocument().getText().find( "beat=\"3.5\"/>" ) != string::npos ); // 탭 노트에 끝 박을 굳히지 않는다
 }
 
+// 맞춤 걸음을 키우면 가장 짧은 길이가 지금 길이보다 길 수 있다. 줄이는 쪽으로 끌면 제자리이고(반대로 튀지 않는다), 늘이는 쪽은 그대로 늘어난다.
+SW_TEST_CASE( RhythmChartEditModelTest, EdgesOfANoteShorterThanTheSnapNeverJumpBack )
+{
+    constexpr const utf8* kShortNoteXML = "<Chart title=\"Short\" artist=\"SW\" level=\"1\" lanes=\"4\">\n"
+                                          "  <Bpm beat=\"0\" bpm=\"120\"/>\n"
+                                          "  <Note lane=\"0\" beat=\"0\" endBeat=\"0.125\"/>\n"
+                                          "  <Note lane=\"1\" beat=\"2\" endBeat=\"2.125\"/>\n"
+                                          "</Chart>\n";
+    CommandStack         modelStack{ kTestLimit };
+    RhythmChartEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( kShortNoteXML ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), model.getNoteRows().size() );
+
+    for ( uint32 note = 0; note < 2; ++note )
+    {
+        SW_EXPECT_FALSE( model.moveNoteEdge( note, RhythmNoteEdge::Start, kSnapBeats, kSnapBeats ) );
+        SW_EXPECT_FALSE( model.moveNoteEdge( note, RhythmNoteEdge::End, -kSnapBeats, kSnapBeats ) );
+    }
+    SW_EXPECT_EQUAL( string( kShortNoteXML ), model.getDocument().getText() );
+
+    SW_REQUIRE_TRUE( model.moveNoteEdge( 1, RhythmNoteEdge::Start, -kSnapBeats, kSnapBeats ) );
+    SW_EXPECT_NEAR( 1.75f, model.getNoteRows()[1]._beat, kTolerance );
+    SW_EXPECT_NEAR( 2.125f, model.getNoteRows()[1]._endBeat, kTolerance );
+    SW_REQUIRE_TRUE( model.moveNoteEdge( 0, RhythmNoteEdge::End, kSnapBeats, kSnapBeats ) );
+    SW_EXPECT_NEAR( 0.0f, model.getNoteRows()[0]._beat, kTolerance );
+    SW_EXPECT_NEAR( 0.375f, model.getNoteRows()[0]._endBeat, kTolerance );
+}
+
 // 이미 차지한 자리 · 레인 밖 · 음수 박은 로더에 묻지 않고 놓지 않는다. 같은 레인의 롱노트 안으로 옮기는 편집은 로더가 거절해 문서가 그대로다.
 SW_TEST_CASE( RhythmChartEditModelTest, OccupiedAndOverlappingEditsAreRefused )
 {

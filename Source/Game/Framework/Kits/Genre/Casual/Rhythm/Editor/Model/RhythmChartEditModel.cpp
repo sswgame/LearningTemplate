@@ -143,13 +143,13 @@ namespace sw::editor
             case RhythmNoteEdge::Start:
             {
                 if ( row._bLong )
-                    beat = MathUtil::clamp( beat + deltaBeat, 0.0f, endBeat - minLengthBeats );
+                    beat = clampDrag( beat, deltaBeat, 0.0f, endBeat - minLengthBeats );
                 break;
             }
             case RhythmNoteEdge::End:
             {
                 if ( row._bLong )
-                    endBeat = MathUtil::max( endBeat + deltaBeat, beat + minLengthBeats );
+                    endBeat = clampDrag( endBeat, deltaBeat, beat + minLengthBeats, MathUtil::kMaxFloat ); // 채보에는 끝이 없다
                 break;
             }
             case RhythmNoteEdge::Span:
