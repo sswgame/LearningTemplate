@@ -532,7 +532,8 @@ namespace sw
         FramePacingInputs            inputs;
         const IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule();
         inputs._bAutomationRun                       = pDevToolsModule != nullptr && pDevToolsModule->isAutomationBusy();
-        inputs._bListenHost                          = NetSessionSubsystem::findListening() != nullptr;
+        const NetSessionSubsystem* const pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        inputs._bListenHost                          = pNetSession != nullptr && pNetSession->isListening();
         inputs._bMinimized                           = _pWindow->isMinimized();
         inputs._bFocused                             = _pWindow->hasFocus();
         inputs._bEditorQuiet                         = getHostLoop()->getFrameState()._bEditorQuiet == SW_TRUE;

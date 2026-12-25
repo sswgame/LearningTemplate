@@ -518,8 +518,9 @@ namespace sw
         // 서비스 연결(로그인 · 채팅 …) + 게임 UDP 접속(복제 키트의 플레이어) + 키트가 끝내야 하는 진행 중인 일(매치 · 거래). 셋이 모두 0 이어야 조용히 내려갈 수 있다.
         const int32                serviceConnections = getServiceConnectionCount();
         const int32                openJob            = _pServerService != nullptr ? _pServerService->getOpenJobCount() : 0;
-        const NetSessionSubsystem* pNetSession        = NetSessionSubsystem::findListening();
-        const int32                gameConnections    = pNetSession != nullptr ? pNetSession->getConnectedCount() : 0;
+        const NetSessionSubsystem* pNetSession        = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        const bool                 bListening         = pNetSession != nullptr && pNetSession->isListening();
+        const int32                gameConnections    = bListening ? pNetSession->getConnectedCount() : 0;
         return serviceConnections + gameConnections + openJob;
     }
 
@@ -536,7 +537,8 @@ namespace sw
         notification._graceSeconds = static_cast<uint32>( wait.toSeconds() ); // 와이어 칸은 정수 초
         if ( _pServerService != nullptr )
             _pServerService->beginShutdown( notification );
-        if ( NetSessionSubsystem* const pNetSession = NetSessionSubsystem::findListening() )
+        NetSessionSubsystem* const pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        if ( pNetSession != nullptr && pNetSession->isListening() )
             pNetSession->sendShutdownNotification( NetShutdownNotification{ bWait ? NetShutdownReason::ServerRestart : NetShutdownReason::ServerStopped, notification._graceSeconds } );
         if ( wait > Duration::zero() )
         {
