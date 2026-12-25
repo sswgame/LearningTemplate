@@ -59,6 +59,7 @@ namespace sw
     };
 
     /** @brief 증표로 바꿀 대상입니다. */
+    ENUM()
     enum class AdventureOrbReward : uint8
     {
         HeartContainer = 0,
