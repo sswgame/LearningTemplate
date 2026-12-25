@@ -12,6 +12,7 @@
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 
 #include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetScanCache.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
@@ -28,7 +29,7 @@ namespace
     {
         static void write( const AbsolutePath& root, string_view assetID, string_view text )
         {
-            const AbsolutePath absPath = root.join( assetID );
+            const AbsolutePath absPath = AssetPaths::joinContentPath( root, assetID );
             SW_EXPECT_TRUE( FileUtil::writeFile( absPath, text ).has_value() ); // 도우미라 REQUIRE(케이스 본문 전용)를 쓰지 않는다
         }
 
@@ -39,7 +40,7 @@ namespace
             write( root, AssetMeta::makePath( assetID ), AssetMeta::makeText( assetID, guid ) );
         }
 
-        static void remove( const AbsolutePath& root, string_view assetID ) { SW_EXPECT_TRUE( FileUtil::removeFile( root.join( assetID ) ).has_value() ); }
+        static void remove( const AbsolutePath& root, string_view assetID ) { SW_EXPECT_TRUE( FileUtil::removeFile( AssetPaths::joinContentPath( root, assetID ) ).has_value() ); }
 
         static EditorAssetIndex scan( const AbsolutePath& root )
         {
@@ -146,7 +147,7 @@ SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
     index.findDependencies( "game/a/referrer.prefab.xml", listDependency );
     SW_EXPECT_TRUE( listDependency.empty() );
 
-    SW_REQUIRE_TRUE( FileUtil::removeFolder( root.join( "game/b" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFolder( AssetPaths::joinContentPath( root, "game/b" ) ).has_value() );
     index.applyChanges( root, { "game/b" } );
     SW_EXPECT_FALSE( index.containsFile( "game/b/one.png" ) );
     SW_EXPECT_FALSE( index.containsFile( "game/b/two.png" ) );
@@ -327,7 +328,7 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
     const auto         write     = [&root]( string_view assetID, string_view text, int64 ticks )
     {
         Internal::write( root, assetID, text );
-        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( root.join( assetID ), ticks ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( AssetPaths::joinContentPath( root, assetID ), ticks ).has_value() );
     };
     const auto scan = [&root, &cachePath]()
     {
@@ -409,7 +410,7 @@ SW_TEST_CASE( EditorAssetIndexTest, FolderMoveByFileEventsMatchesDisk )
     }
     Internal::write( root, "game/level.scene.xml", "<Scene>\n  <Sprite _texture=\"game/after/item0.png\"/>\n</Scene>\n" );
     EditorAssetIndex index = Internal::scan( root );
-    SW_REQUIRE_TRUE( FileUtil::renamePath( root.join( "game/before" ), root.join( "game/after" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::renamePath( AssetPaths::joinContentPath( root, "game/before" ), AssetPaths::joinContentPath( root, "game/after" ) ).has_value() );
 
     vector<EditorAssetIndexChangeRequest> listRequest;
     index.makeChangeRequests( listChangedID, listRequest );
