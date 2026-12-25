@@ -1,5 +1,5 @@
 """
-여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(OnlineKits F5, ctest `Net.loginConnect.mmo` · `.match` · `.floor` · `.respawn` · `.kick` · `.room`).
+여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(OnlineKits F5, ctest `Net.loginConnect.mmo` · `.match` · `.floor` · `.respawn` · `.kick` · `.room` · `.mod_refusal`).
 
   py -3 -m Scripts login-connect-session mmo --preset Ninja-Release      # 허브 서버(Hub): 첫 접속 → 나감(서버 저장) → 재접속(같은 진행) → 두 클라이언트 함께(폰 복제 · 예측, 회선 흉내)
   py -3 -m Scripts login-connect-session match --preset Ninja-Release    # 접속한 허브 → 매칭 배정 → 매치 서버 → 서버가 점수 제출 → 허브 재접속(서버 둘 · 클라이언트 하나)
@@ -7,6 +7,7 @@
   py -3 -m Scripts login-connect-session respawn --preset Ninja-Release  # 두 사람이 한 매치 서버에서 동시에 둔다: 서로 쏘아(서버 판정) 쓰러짐 → 같은 매치에서 다시 태어남(서버 둘 · 클라이언트 둘)
   py -3 -m Scripts login-connect-session kick --preset Ninja-Release     # 허브 세션 투표 추방: 두 표 → 사유와 함께 내보냄 → 재입장 거절 → 다른 계정은 들어온다(서버 둘 · 클라이언트 넷)
   py -3 -m Scripts login-connect-session room --preset Ninja-Release     # 게임 서버의 방장 추방: 로비 → 매치 서버 → 방장이 상대를 내보냄 → 상대는 허브로(서버 둘 · 클라이언트 둘)
+  py -3 -m Scripts login-connect-session mod_refusal --preset Ninja-Release  # 적용할 수 없는 모드를 켜면 게임도 서버도 뜨지 않는다(시나리오 없이 하나씩 띄운다)
 
 준비(`<Bin>/Automation/NetPairRun/` 아래에 쓴다): 저장소의 허브 서버 설정(`Config/Server/Online/Hub.json` 과 옆 `.online.json`)의 사본. 세션이 바꾸는 칸(빈 포트 · 저장소 · 시드 계정 · 티켓 키 · 서버 신원)과 쓰는 키트만 다르다.
 서버는 `-server-config=<경로>` 로 그 설정을 읽고, 클라이언트 시나리오는 주소를 `{gv_onlineServerAddress}`(로그인) · `{gv_gameServerAddress}`(게임)로 받는다.
@@ -35,7 +36,7 @@ from common.project_constants import ENV_SW_USER_DATA_ROOT
 from common.project_paths import get_project_root
 from common.script_read_keys import ScriptMember
 from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG, MATCH_MINIGAME, NET_LISTENING_ID, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS,
-                                              ChildProcess, MultiProcessSession, finish_session)
+                                              ChildProcess, MultiProcessSession, finish_session, report)
 from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
@@ -203,6 +204,7 @@ CTEST_ITEMS = (
     CtestItem(("login-connect-session", "respawn"), 1200, _RESPAWN_SCENARIOS),
     CtestItem(("login-connect-session", "kick"), 1200, _KICK_SCENARIOS),
     CtestItem(("login-connect-session", "room"), 1200, _ROOM_SCENARIOS),
+    CtestItem(("login-connect-session", "mod_refusal"), 600, ()),
 )
 _MAP_ITEM = {item.arguments[1]: item for item in CTEST_ITEMS}   # 하위 명령 → 항목(세션 마감은 그 항목의 시한에서 온다)
 
@@ -548,12 +550,43 @@ def _run_room(argument: argparse.Namespace) -> int:
     return _finish(list_server, list_client, problems, "lobby -> match server -> the owner removes the other player with a reason -> back in the hub, no errors or warnings")
 
 
-_MODES = {"mmo": _run_mmo, "match": _run_match, "floor": _run_floor, "respawn": _run_respawn, "kick": _run_kick, "room": _run_room}
+# (실행 파일, 켜는 모드, 거절한 까닭의 로그 id) — 모드는 `Test/Mods/` 에 있다. 서버의 줄은 온전한 모드가 허용 목록(`Test/Mods/allowlist.xml`, 비어 있다)에 없어서 거절되는 것이다.
+_REFUSED_MODS = (
+    ("App", "refused_needs_missing", "ModResolver.MissingDependency"),
+    ("App", "refused_cycle_a,refused_cycle_b", "ModResolver.DependencyCycle"),
+    ("App", "refused_undeclared", "ModSession.UndeclaredEntry"),
+    ("Server", "velmora_tidecaves", "ModAllowList.NotAllowed"),
+)
+
+
+def _run_mod_refusal(argument: argparse.Namespace) -> int:
+    """요청한 모드를 적용하지 못하면 게임을 띄우지 않는다(`HubGame::onPrepareContent`) — 까닭을 로그에 남기고 스스로 0 이 아닌 코드로 끝나야 한다."""
+    problems: list[str] = []
+    logs: list[Path] = []
+    with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/mod_refusal", clean=True, budget_seconds=_MAP_ITEM["mod_refusal"].session_seconds) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        map_exe = dict(zip(("Server", "App"), list_exe))
+        for index, (stem, mods, log_id) in enumerate(_REFUSED_MODS):
+            process = group.start(f"{index}_{stem.lower()}", [map_exe[stem], app_arguments.flag("unattended"), app_arguments.variable("gv_modList", mods)], stdin=False)
+            process.stop_requested = True   # 스스로 끝나는 것이 기대한 끝이다 - 다음 프로세스의 기다림이 이것을 잃은 상대로 보지 않게 한다
+            logs.append(process.log)
+            if not process.wait(SESSION_EVENT_SECONDS):
+                problems.append(f"{stem} kept running with the mods '{mods}' instead of refusing to start (log: {process.log})")
+                continue
+            if process.return_code == 0:
+                problems.append(f"{stem} exited with code 0 although it could not apply the mods '{mods}' (log: {process.log})")
+            problems += [f"the {process.name} log has no '{expected}' line for the mods '{mods}'" for expected in (log_id, "GameInstance.ContentNotPrepared") if process.count_log(expected) == 0]
+    return report("login-connect-session", problems, logs, "missing dependency, dependency cycle, undeclared file and a mod outside the server's allow list all keep the game from starting")
+
+
+_MODES = {"mmo": _run_mmo, "match": _run_match, "floor": _run_floor, "respawn": _run_respawn, "kick": _run_kick, "room": _run_room, "mod_refusal": _run_mod_refusal}
 
 
 class LoginConnectSessionCommand(Command):
     name = "login-connect-session"
-    help = "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · floor · respawn · kick · room)"
+    help = "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · floor · respawn · kick · room · mod_refusal)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=tuple(_MODES))

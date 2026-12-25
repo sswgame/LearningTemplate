@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 거절 시험용 모드 — 제 폴더(mods/refused_undeclared/) 밖의 파일을 <Override> 로 밝히지 않고 담는다 (login-connect-session mod_refusal 이 켜고, 게임이 뜨지 않는지 본다) -->
+<Mod id="refused_undeclared" version="1.0.0" minContentVersion="0" maxContentVersion="0" priority="0">
+</Mod>
