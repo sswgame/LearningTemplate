@@ -50,7 +50,7 @@ namespace
     class LifetimeClientService final : public OnlineClientService
     {
     public:
-        const OnlineProtocolEntry& getProtocol() const override { return test::OnlineTestProtocolUtil::getTestLoginProtocol(); }
+        const OnlineProtocolEntry& getProtocol() const override { return test::OnlineTestProtocolUtil::getLoginProtocol(); }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
@@ -66,7 +66,7 @@ namespace
         unique_ptr<SelfDestroyingClientService>* _pOwner{ nullptr };
         int32*                                   _pResponseCount{ nullptr };
 
-        const OnlineProtocolEntry& getProtocol() const override { return test::OnlineTestProtocolUtil::getTestLoginProtocol(); }
+        const OnlineProtocolEntry& getProtocol() const override { return test::OnlineTestProtocolUtil::getLoginProtocol(); }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {

@@ -126,7 +126,7 @@ namespace sw
         struct MeshVertexTable
         {
             /** @brief 메시 정점 형식의 속성 표입니다(`kVertexAttributeCount` 칸). */
-            static constexpr const RHIVertexAttribute* getMeshVertexAttributes( MeshVertexFormat format )
+            static constexpr const RHIVertexAttribute* getAttributes( MeshVertexFormat format )
             {
                 return format == MeshVertexFormat::HighPrecision ? arrHighPrecisionMeshVertexAttribute : arrPackedMeshVertexAttribute;
             }
@@ -143,7 +143,7 @@ namespace sw
                 return slot == kMeshPositionSlot ? kMeshPositionStride : ( slot == kInstanceSlotStreamSlot ? kInstanceSlotStreamStride : getMeshAttributeStride( format ) );
             }
 
-            static constexpr bool isMeshVertexTableAligned()
+            static constexpr bool isAligned()
             {
                 for ( uint32 index = 0; index < kVertexAttributeCount; ++index )
                 {
@@ -157,6 +157,6 @@ namespace sw
             }
         };
 
-        static_assert( MeshVertexTable::isMeshVertexTableAligned(), "the mesh vertex tables must agree on location (= row) and slot, and differ only in format and offset" );
+        static_assert( MeshVertexTable::isAligned(), "the mesh vertex tables must agree on location (= row) and slot, and differ only in format and offset" );
     } // namespace constant::render
 } // namespace sw

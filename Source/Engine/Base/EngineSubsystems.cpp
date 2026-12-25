@@ -41,7 +41,7 @@ namespace sw
             s_bServicesBound.store( false, std::memory_order_release );
         }
 
-        const ISubsystemLocator* EngineScopeUtil::getEngineSubsystems()
+        const ISubsystemLocator* getEngineSubsystems()
         {
             return EngineRegistrationList::getGlobal().findLinkedScope(); // 칸을 묶은 범위가 곧 조회 창구다
         }
@@ -56,11 +56,11 @@ namespace sw
             return EngineRegistrationList::getGlobal().isHostOnlySubsystem( typeHash );
         }
 
-        void collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem )
+        void EngineScopeUtil::collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem )
         {
             outListSubsystem.clear();
             vector<const ISubsystemLocator*> listScope;
-            for ( const ISubsystemLocator* pScope = EngineScopeUtil::getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
+            for ( const ISubsystemLocator* pScope = getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
             {
                 listScope.push_back( pScope );
             }

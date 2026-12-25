@@ -23,7 +23,7 @@ namespace sw
             return {};
         const auto isComplete = []( const Entry& candidate )
         { return candidate._pStaticType != nullptr && ( candidate._mode != TickMode::Batch || candidate._pFunction != nullptr ); };
-        if ( RegistrationUtil::validateUnnamedRegistration( &entry, "Tick batch entry", isComplete ) == false )
+        if ( RegistrationUtil::validateUnnamed( &entry, "Tick batch entry", isComplete ) == false )
             return {};
         Subscription subscription;
         {
@@ -69,7 +69,7 @@ namespace sw
         return dispatch;
     }
 
-    void TickBatchUtil::tickBatchVirtual( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call )
+    void TickBatchUtil::tickVirtual( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call )
     {
         SW_PROFILE_SCOPE( "GT.Scene.tickBatch.virtual" );
         uint32 tickCount = 0;

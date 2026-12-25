@@ -37,7 +37,7 @@ namespace sw::test
     struct TerrainTestServices
     {
         EngineConfig        _config{};
-        SubsystemCollection _scope{ engine::EngineScopeUtil::getEngineSubsystems() };
+        SubsystemCollection _scope{ engine::getEngineSubsystems() };
 
         explicit TerrainTestServices( uint32 chunkMeshRebuildCount = 4 )
         {

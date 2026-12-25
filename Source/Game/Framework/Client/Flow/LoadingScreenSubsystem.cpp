@@ -144,9 +144,9 @@ namespace sw
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return SubsystemInitResult::Succeeded;
-        _sceneLoadSubscription  = pDispatcher->subscribe<SceneLoadCompletedEvent, &LoadingScreenSubsystem::onSceneLoadCompleted>( GameEventUtil::getGameEventChannel(), this );
-        _saveSavedSubscription  = pDispatcher->subscribe<SaveGameSavedEvent, &LoadingScreenSubsystem::onSaveGameSaved>( GameEventUtil::getGameEventChannel(), this );
-        _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &LoadingScreenSubsystem::onSaveGameLoaded>( GameEventUtil::getGameEventChannel(), this );
+        _sceneLoadSubscription  = pDispatcher->subscribe<SceneLoadCompletedEvent, &LoadingScreenSubsystem::onSceneLoadCompleted>( GameEventUtil::getChannel(), this );
+        _saveSavedSubscription  = pDispatcher->subscribe<SaveGameSavedEvent, &LoadingScreenSubsystem::onSaveGameSaved>( GameEventUtil::getChannel(), this );
+        _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &LoadingScreenSubsystem::onSaveGameLoaded>( GameEventUtil::getChannel(), this );
         return SubsystemInitResult::Succeeded;
     }
 

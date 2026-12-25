@@ -25,7 +25,7 @@ using namespace sw;
 SW_TEST_CASE( MeshComponentSectionTest, SectionWaitsForTheAssignedMesh )
 {
     const test::ScopedScratchDomain domain;
-    const string                    sceneXML = test::SceneXMLTestUtil::makeMinimalSceneXML( "Section",
+    const string                    sceneXML = test::SceneXMLTestUtil::makeMinimal( "Section",
                                                                                             "<gameObjects>"
                                                                                             "<node id=\"1\" name=\"Slot\"><GameObject _schemaVersion=\"0\" _name=\"Slot\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
                                                                                             "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _sectionName=\"slot1\" _bVisible=\"true\" /></_listComponent></GameObject></node>"

@@ -57,7 +57,7 @@ namespace sw
      * @brief 전역 변수의 저장 타입입니다. Enum 은 int32 로 저장합니다.
      * @details 타입마다 다른 처리(문자열 변환 · 파싱 · 기본값 쓰기 · 명령줄 인자)는 `GlobalVariableManager.cpp` 의 처리 테이블에 타입당 한 행으로
      *          모여 있습니다. 새 타입은 여기 열거자 하나와 그 테이블의 행 하나, 에디터 위젯 테이블(`GlobalVariablesPanel.cpp`)의 행 하나를 더합니다.
-     *          처리 테이블은 `EnumArray::makeKeyed` 이라 행 수 · 순서가 틀리면 컴파일되지 않습니다.
+     *          처리 테이블은 `EnumArray::makeKeyed` 라 행 수 · 순서가 틀리면 컴파일되지 않습니다.
      */
     enum class GlobalVariableType : uint8
     {
@@ -113,7 +113,7 @@ namespace sw
     class GlobalString
     {
     public:
-        using Storage = GlobalString; ///< 칸 주소의 형식(`GlobalVariableUtil::getGlobalVariableData`). 파생(경로 · 비밀)은 제 형식으로 다시 밝힌다
+        using Storage = GlobalString; ///< 칸 주소의 형식(`GlobalVariableUtil::getData`). 파생(경로 · 비밀)은 제 형식으로 다시 밝힌다
 
         /** @brief 빈 글입니다. */
         GlobalString() = default;
@@ -374,7 +374,7 @@ namespace sw
         static_assert( std::is_same_v<T, int32> || std::is_same_v<T, float32>, "GlobalRangedValue takes int32 or float32" );
 
     public:
-        using Storage = GlobalValueStorage<T>; ///< 관리자는 범위 없는 칸과 같은 바탕으로 읽고 쓴다(`GlobalVariableUtil::getGlobalVariableData`)
+        using Storage = GlobalValueStorage<T>; ///< 관리자는 범위 없는 칸과 같은 바탕으로 읽고 쓴다(`GlobalVariableUtil::getData`)
 
         /** @brief 정의 매크로의 기본값과 범위를 받습니다. 기본값이 범위 안인지는 매크로의 `static_assert` 가 본다. */
         GlobalRangedValue( T value, const GlobalVariableRange& range ) noexcept
@@ -429,7 +429,7 @@ namespace sw
          * @details `Storage` 가 없는 형식(맨 `int32` · `bool`)은 컴파일되지 않는다.
          */
         template <typename TStorage, typename TData = typename std::remove_const_t<TStorage>::Storage>
-        static auto* getGlobalVariableData( TStorage& variable )
+        static auto* getData( TStorage& variable )
         {
             if constexpr ( std::is_const_v<TStorage> )
                 return static_cast<const TData*>( &variable );
@@ -439,13 +439,13 @@ namespace sw
 
         /** @brief 칸이 선언한 범위입니다. 범위 변수(`GlobalRangedValue`)만 범위가 있고 나머지는 끝이 없다. 등록이 이것으로 읽어 범위는 칸 한 곳에만 있다. */
         template <typename TStorage>
-        static GlobalVariableRange getGlobalVariableRange( const TStorage& /*variable*/ )
+        static GlobalVariableRange getRange( const TStorage& /*variable*/ )
         {
             return GlobalVariableRange{};
         }
 
         template <typename T>
-        static GlobalVariableRange getGlobalVariableRange( const GlobalRangedValue<T>& variable )
+        static GlobalVariableRange getRange( const GlobalRangedValue<T>& variable )
         {
             return variable.getRange();
         }
@@ -475,12 +475,12 @@ namespace sw
     struct GlobalVariableDesc
     {
         string_view                                _name;
-        void*                                      _pData{ nullptr }; ///< `GlobalVariableUtil::getGlobalVariableData` 가 낸 칸 주소
+        void*                                      _pData{ nullptr }; ///< `GlobalVariableUtil::getData` 가 낸 칸 주소
         std::variant<bool, int32, float32, string> _defaultValue;
         string_view                                _description;
         string_view                                _enumType;      ///< enum 변수의 리플렉션 enum 이름. 다른 타입은 빈 글
         string_view                                _moduleName;    ///< 정의한 대상의 런타임 모듈 이름(`SW_GAME_REGISTRAR_MODULE`)
-        GlobalVariableRange                        _range;         ///< 칸이 선언한 범위(`GlobalVariableUtil::getGlobalVariableRange`, 범위 없는 칸은 끝이 없다)
+        GlobalVariableRange                        _range;         ///< 칸이 선언한 범위(`GlobalVariableUtil::getRange`, 범위 없는 칸은 끝이 없다)
         uint32                                     _typeSize{ 0 }; ///< enum 변수의 바이트 수. 다른 타입은 읽지 않는다
         GlobalVariableType                         _type{ GlobalVariableType::Boolean };
         bool                                       _bTestOnly{ false };
@@ -493,12 +493,12 @@ namespace sw
             constexpr GlobalVariableType type     = GlobalVariableTraits<Value>::kType;
             constexpr uint32             typeSize = std::is_enum_v<Value> ? static_cast<uint32>( sizeof( Value ) ) : 0u;
             return GlobalVariableDesc{ name,
-                                       GlobalVariableUtil::getGlobalVariableData( variable ),
+                                       GlobalVariableUtil::getData( variable ),
                                        std::move( defaultValue ),
                                        description,
                                        type == GlobalVariableType::Enum ? enumType : string_view{},
                                        moduleName,
-                                       GlobalVariableUtil::getGlobalVariableRange( variable ),
+                                       GlobalVariableUtil::getRange( variable ),
                                        typeSize,
                                        type,
                                        bTestOnly };
@@ -510,7 +510,7 @@ namespace sw
     {
         string                                     _name;
         GlobalVariableType                         _type = GlobalVariableType::Boolean;
-        void*                                      _pData{ nullptr }; ///< 값 칸(`GlobalVariableUtil::getGlobalVariableData`): 값 변수는 `GlobalValueStorage<Bits>`, 글 변수는 `GlobalString` 계열
+        void*                                      _pData{ nullptr }; ///< 값 칸(`GlobalVariableUtil::getData`): 값 변수는 `GlobalValueStorage<Bits>`, 글 변수는 `GlobalString` 계열
         std::variant<bool, int32, float32, string> _defaultValue;
         string                                     _description;
         string                                     _enumType;
@@ -717,7 +717,7 @@ namespace sw
         template <typename T>
         GlobalVariableInfo* findVariableOf( const T& variable )
         {
-            return findVariableByStorage( GlobalVariableUtil::getGlobalVariableData( variable ) );
+            return findVariableByStorage( GlobalVariableUtil::getData( variable ) );
         }
         /** @brief 값 칸 주소(`GlobalVariableInfo::_pData`)로 찾습니다. 템플릿 `findVariableOf( variable )` 이 부릅니다. */
         GlobalVariableInfo* findVariableByStorage( const void* pData );

@@ -226,7 +226,7 @@ namespace sw
     {
         const SubsystemSlot& slot = s_subsystemSlot;
 #if defined( SW_DO_CHECKS )
-        // 엔진 창구(`engine::recordSubsystemSlotLookup`)와 같은 초기화 중 의존 검사다. 리플렉션을 의존으로 적지 않은 서브시스템의 초기화가 여기서 잡힌다.
+        // 엔진 창구(`engine::EngineSubsystemLookup::recordSlotLookup`)와 같은 초기화 중 의존 검사다. 리플렉션을 의존으로 적지 않은 서브시스템의 초기화가 여기서 잡힌다.
         if ( slot._pOwner != nullptr )
             SubsystemCollection::recordInitializeLookup( *slot._pOwner );
 #endif

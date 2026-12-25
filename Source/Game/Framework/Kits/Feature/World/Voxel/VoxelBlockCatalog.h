@@ -60,15 +60,14 @@ namespace sw
     };
 
     /** @brief 정수 블록 좌표입니다. 월드 단위이며 블록 하나가 1입니다. */
-    struct SW_KIT_API VoxelCoord
+    struct VoxelCoord
     {
-
-        /** @brief 면이 바라보는 방향(단위 정수 벡터)입니다. */
-        static VoxelCoord getFaceOffset( VoxelFace face );
-
         int32 _x{ 0 };
         int32 _y{ 0 };
         int32 _z{ 0 };
+
+        /** @brief 면이 바라보는 방향(단위 정수 벡터)입니다. */
+        SW_KIT_API static VoxelCoord getFaceOffset( VoxelFace face );
 
         /** @brief 월드 위치 @p position 이 든 블록입니다. */
         static VoxelCoord fromPosition( const float3& position )

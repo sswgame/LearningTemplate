@@ -64,7 +64,7 @@ namespace sw
             // Reject: 프레임마다 다시 짓는 표라 먼저 것을 두고 그 프레임을 그린다(언리얼 RDG 도 같은 외부 자원을 두 번 들이면 먼저 것을 돌려준다).
             StringBuilder<constant::buffer::kMax256> slotName;
             slotName.appendFormat( "%#[%#]", entry._name.c_str(), entry._slot );
-            RegistrationUtil::reportRegistrationRejected( RegistrationResult::DuplicateName, "Frame resource slot", slotName.view(), nullptr, DuplicateNamePolicy::Reject );
+            RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, "Frame resource slot", slotName.view(), nullptr, DuplicateNamePolicy::Reject );
             return;
         }
         // 그래프는 이름마다 상태 하나를 든다 — 칸마다 다른 처음 상태 · 종류면 한 전이로 모두를 옮길 수 없다. 앞 등록끼리는 이미 같으므로 하나(끝 칸은 늘 등록돼 있다)만 본다.

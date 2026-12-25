@@ -1,7 +1,7 @@
 /**
  * @file RHIFormatInfo.h
  * @brief RHIFormat 하나의 사실(블록 · 렌더 가능 · 깊이 · 실수 · sRGB 짝)을 적은 공통 표입니다. 백엔드 표도 같은 `EnumArray::makeKeyed` 로 적습니다.
- * @details 형식 하나를 더할 때 공통 지식은 이 표 한 줄이고, 백엔드는 자기 표 한 줄씩이다(GL · Vulkan · DXGI). 표는 줄마다 열거자를 적는 `EnumArray::makeKeyed` 이라
+ * @details 형식 하나를 더할 때 공통 지식은 이 표 한 줄이고, 백엔드는 자기 표 한 줄씩이다(GL · Vulkan · DXGI). 표는 줄마다 열거자를 적는 `EnumArray::makeKeyed` 라
  *          빠뜨림과 칸 밀림이 컴파일 오류다. 언리얼 `GPixelFormats`(형식마다 블록 · 바이트 · 플랫폼 형식 한 줄)와 같은 모양이다(기억).
  */
 #pragma once

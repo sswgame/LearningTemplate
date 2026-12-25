@@ -172,7 +172,7 @@ namespace sw
         reportFatalError( "Two %# are registered (%#, %#) - one platform build links one", pKinds, pFirstName, pSecondName );
     }
 
-    void RegistrationUtil::reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy )
+    void RegistrationUtil::reportRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy )
     {
         switch ( result )
         {

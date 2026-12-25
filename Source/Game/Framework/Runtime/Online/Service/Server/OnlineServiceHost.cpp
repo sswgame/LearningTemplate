@@ -415,7 +415,7 @@ namespace sw
             // Reject: 부른 쪽(`IOnlineServerKit::registerServerService`)이 false 를 `AlreadyExists` 오류로 바꿔 서버 기동을 멈춘다. 언리얼 · Godot 의 클래스 등록처럼 먼저 것을 둔다.
             StringBuilder<constant::buffer::kMax32> rangeName;
             rangeName.appendFormat( "%#", static_cast<uint32>( range ) );
-            RegistrationUtil::reportRegistrationRejected( RegistrationResult::DuplicateName, "Online service method range", rangeName.view(), nullptr, DuplicateNamePolicy::Reject );
+            RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, "Online service method range", rangeName.view(), nullptr, DuplicateNamePolicy::Reject );
             return false;
         }
         if ( _bInitialized == SW_TRUE )

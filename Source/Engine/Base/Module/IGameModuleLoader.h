@@ -51,7 +51,7 @@ namespace sw
          * @return 올리지 못했으면 false 입니다.
          */
         [[nodiscard]] virtual bool registerModuleTypes( string_view moduleName ) = 0;
-        /** @brief `ModuleRegistrationUtil::registerModuleTypes` 의 짝입니다. 인스턴스를 부순 뒤 서비스를 떼기 전에 부른다(`ModuleInstanceUtil::destroyInstance`). */
+        /** @brief `registerModuleTypes` 의 짝입니다. 인스턴스를 부순 뒤 서비스를 떼기 전에 부른다(`ModuleInstanceUtil::destroyInstance`). */
         virtual void unregisterModuleTypes( string_view moduleName ) = 0;
         /** @brief 모듈 컴파일러입니다(동적 구성만 만든다). 에디터 모듈의 서비스 범위에 `IModuleCompiler` 로 건다. 없으면 nullptr 입니다. */
         virtual IModuleCompiler* findModuleCompiler() const = 0;

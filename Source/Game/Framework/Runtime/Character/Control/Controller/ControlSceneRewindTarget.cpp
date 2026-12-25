@@ -27,12 +27,12 @@ namespace sw
     {
         /**
          * @brief 키에 드는 서브시스템을 씬 · 엔진 범위 · 게임 범위 차례로 @p outListEntry 에 채웁니다. 씬은 등록 줄의 선언, 엔진 · 게임 범위는 컬렉션이 붙인 형식의 선언(`Subsystem::getSimulationState`)이다.
-         * @details 엔진 범위는 호스트가 넘긴 범위부터 부모까지 걷는다(`engine::EngineScopeUtil::getEngineSubsystems`). 엔진 · 게임 범위에 매단 씬 범위가 있어도 씬 서브시스템은 컬렉션이 선언을 붙이지 않아 `Process` 로 보이므로 덩이가 두 번 들지 않는다.
+         * @details 엔진 범위는 호스트가 넘긴 범위부터 부모까지 걷는다(`engine::getEngineSubsystems`). 엔진 · 게임 범위에 매단 씬 범위가 있어도 씬 서브시스템은 컬렉션이 선언을 붙이지 않아 `Process` 로 보이므로 덩이가 두 번 들지 않는다.
          */
         void collectSimulationStateEntries( const GameObjectManager& manager, vector<Subsystem*>& outListSubsystem )
         {
             manager.collectSimulationStateEntries( outListSubsystem );
-            for ( const ISubsystemLocator* pScope = engine::EngineScopeUtil::getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
+            for ( const ISubsystemLocator* pScope = engine::getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
             {
                 pScope->collectInitializedSubsystems( outListSubsystem );
             }

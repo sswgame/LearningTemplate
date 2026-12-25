@@ -1196,12 +1196,12 @@ namespace sw
         VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
         vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
 
-        // 정점 속성은 공용 표(메시 정점 형식의 표 — constant::render::getMeshVertexAttributes)에서 만든다. DX11 · DX12 · GL 과 같은 표다. 셰이더가 읽지 않는 속성(컴파일러가
+        // 정점 속성은 공용 표(메시 정점 형식의 표 — MeshVertexTable::getAttributes)에서 만든다. DX11 · DX12 · GL 과 같은 표다. 셰이더가 읽지 않는 속성(컴파일러가
         // 뗀 입력)은 빼고 건다. 걸어 두면 검증 레이어가 "not consumed" 를 PSO 마다 낸다. 바인딩도 읽는 슬롯만 선언한다. 정점 입력이 없는 셰이더는
         // 바인딩이 없어 정점 버퍼 없이 그린다. stride 는 슬롯의 원소 크기(위치 · 인스턴스 슬롯 · 형식의 속성), 인스턴스 슬롯 스트림만 인스턴스 스텝이다.
         const uint32                    consumedMask    = stages._consumedAttributeMask;
         const uint32                    vertexSlotMask  = stages._vertexSlotMask;
-        const RHIVertexAttribute* const pAttributeTable = constant::render::MeshVertexTable::getMeshVertexAttributes( desc._meshVertexFormat );
+        const RHIVertexAttribute* const pAttributeTable = constant::render::MeshVertexTable::getAttributes( desc._meshVertexFormat );
         VkVertexInputBindingDescription arrBindingDescription[constant::render::kVertexBufferSlotCount]{};
         uint32                          bindingCount{ 0 };
         for ( uint32 slot = 0; slot < constant::render::kVertexBufferSlotCount; ++slot )

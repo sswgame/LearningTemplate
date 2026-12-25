@@ -113,7 +113,7 @@ namespace sw
             // 거절을 돌려받은 쪽(OnlineServiceHost)이 앞서 올린 번호를 되돌린다 — 멈추지 않는다.
             StringBuilder<constant::buffer::kMax32> methodText;
             methodText.appendFormat( "%#", static_cast<uint32>( method ) );
-            RegistrationUtil::reportRegistrationRejected( RegistrationResult::DuplicateName, "Net request method", methodText.view(), nullptr, DuplicateNamePolicy::Reject );
+            RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, "Net request method", methodText.view(), nullptr, DuplicateNamePolicy::Reject );
         }
         return bInserted;
     }

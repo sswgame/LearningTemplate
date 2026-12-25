@@ -15,7 +15,7 @@ namespace sw
 {
     namespace engine
     {
-        const utf8* EngineABIUtil::getEngineABIDigest()
+        const utf8* EngineABIUtil::getDigest()
         {
             return SW_ENGINE_ABI_DIGEST_MARKER SW_ENGINE_ABI_DIGEST;
         }
@@ -25,10 +25,10 @@ namespace sw
             StringBuilder<constant::buffer::kMax128> symbolName;
             symbolName.appendFormat( "sw_moduleEngineABIDigest_%#", moduleName );
             const utf8* const pModuleDigest = static_cast<const utf8*>( library.findSymbol( symbolName.view() ) ); // 빈 뷰면 nullptr
-            if ( pModuleDigest != nullptr && StringUtil::equals( pModuleDigest, EngineABIUtil::getEngineABIDigest() ) )
+            if ( pModuleDigest != nullptr && StringUtil::equals( pModuleDigest, EngineABIUtil::getDigest() ) )
                 return true;
             SW_LOG_ERROR_ID( "Module.EngineABIDigestMismatch", "Module %# was built against other engine headers (%#: %#; expected %#) - rebuild the engine and the module together", moduleName,
-                             symbolName.view(), pModuleDigest != nullptr ? pModuleDigest : "missing", EngineABIUtil::getEngineABIDigest() );
+                             symbolName.view(), pModuleDigest != nullptr ? pModuleDigest : "missing", EngineABIUtil::getDigest() );
             return false;
         }
     } // namespace engine

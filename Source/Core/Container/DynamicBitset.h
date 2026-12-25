@@ -81,7 +81,7 @@ namespace sw
         /**
          * @brief bitPosition 비트를 읽습니다.
          * @details 비트 하나씩 도는 호출(직렬화의 `test` · `set` 루프)이 함수 호출 비용을 내지 않도록 헤더에 둡니다. 범위 검사의
-         *          실패 쪽(로그)만 .cpp 의 `internal::TimeCheckUtil::reportOutOfRange` 로 뺍니다 — 단언 매크로의 8 KB 버퍼가 호출하는 쪽 스택에 들어오지 않게.
+         *          실패 쪽(로그)만 .cpp 의 `reportOutOfRange` 로 뺍니다 — 단언 매크로의 8 KB 버퍼가 호출하는 쪽 스택에 들어오지 않게.
          */
         bool operator[]( const uint32 bitPosition ) const
         {

@@ -60,8 +60,8 @@ namespace sw
          *          정적 등록자(`StaticRegistrar`)가 올리는 중에 거절되면 정적 등록 거절로 센다(`RegistrationListBase::collectRejectedStaticRegistrations`) — 시작 단계(`App --test` · `-scenario`)가 0 이 아니면
          *          로드 오류로 멈춘다. 오류 줄 하나만 남기면 뒤의 등록이 조용히 빠져, 두 갈래가 같은 감시 값 · 단계를 더한 것이 전체 검증 중간에야 드러난다.
          */
-        static void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem = nullptr,
-                                                DuplicateNamePolicy policy = DuplicateNamePolicy::Reject );
+        static void reportRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem = nullptr,
+                                    DuplicateNamePolicy policy = DuplicateNamePolicy::Reject );
 
         /**
          * @brief 목록에 올리기 전에 등록 줄 하나를 봅니다. null 이면 `NullItem`, 이름이 비면 `EmptyName`, 필수 칸이 비면 `NullItem` 으로 거절하고 사유마다 공용 로그를 남깁니다.
@@ -70,66 +70,66 @@ namespace sw
          * @details 레지스트리마다 사유를 손으로 고르면 순서와 사유가 갈라지고, 로그 없이 false 만 내면 등록자가 그 줄 없이 조용히 기동한다.
          */
         template <typename T, typename TGetName, typename TIsComplete>
-        [[nodiscard]] static bool validateRegistration( const T* pItem, const utf8* pWhat, TGetName&& getName, TIsComplete&& isComplete )
+        [[nodiscard]] static bool validate( const T* pItem, const utf8* pWhat, TGetName&& getName, TIsComplete&& isComplete )
         {
             if ( pItem == nullptr )
             {
-                reportRegistrationRejected( RegistrationResult::NullItem, pWhat, string_view{} );
+                reportRejected( RegistrationResult::NullItem, pWhat, string_view{} );
                 return false;
             }
             const auto&       itemName = getName( *pItem ); // 값으로 짓는 이름도 이 함수 끝까지 산다
-            const string_view name     = RegistrationUtil::toRegistrationName( itemName );
+            const string_view name     = RegistrationUtil::toName( itemName );
             if ( name.empty() )
             {
-                reportRegistrationRejected( RegistrationResult::EmptyName, pWhat, name );
+                reportRejected( RegistrationResult::EmptyName, pWhat, name );
                 return false;
             }
             if ( isComplete( *pItem ) == false )
             {
-                reportRegistrationRejected( RegistrationResult::NullItem, pWhat, name );
+                reportRejected( RegistrationResult::NullItem, pWhat, name );
                 return false;
             }
             return true;
         }
 
-        /** @brief 필수 칸이 없는 표의 `RegistrationUtil::validateRegistration` 입니다(null · 빈 이름만 거절). */
+        /** @brief 필수 칸이 없는 표의 `RegistrationUtil::validate` 입니다(null · 빈 이름만 거절). */
         template <typename T, typename TGetName>
-        [[nodiscard]] static bool validateRegistration( const T* pItem, const utf8* pWhat, TGetName&& getName )
+        [[nodiscard]] static bool validate( const T* pItem, const utf8* pWhat, TGetName&& getName )
         {
-            return validateRegistration( pItem, pWhat, std::forward<TGetName>( getName ), []( const T& )
+            return validate( pItem, pWhat, std::forward<TGetName>( getName ), []( const T& )
             { return true; } );
         }
 
-        /** @brief 이름으로 찾지 않는 표의 `RegistrationUtil::validateRegistration` 입니다. null 이거나 필수 칸이 빈 줄을 `NullItem` 으로 거절합니다. */
+        /** @brief 이름으로 찾지 않는 표의 `RegistrationUtil::validate` 입니다. null 이거나 필수 칸이 빈 줄을 `NullItem` 으로 거절합니다. */
         template <typename T, typename TIsComplete>
-        [[nodiscard]] static bool validateUnnamedRegistration( const T* pItem, const utf8* pWhat, TIsComplete&& isComplete )
+        [[nodiscard]] static bool validateUnnamed( const T* pItem, const utf8* pWhat, TIsComplete&& isComplete )
         {
             if ( pItem != nullptr && isComplete( *pItem ) )
                 return true;
-            reportRegistrationRejected( RegistrationResult::NullItem, pWhat, string_view{} );
+            reportRejected( RegistrationResult::NullItem, pWhat, string_view{} );
             return false;
         }
 
-        /** @brief 필수 칸이 없는 표의 `RegistrationUtil::validateUnnamedRegistration` 입니다(null 만 거절). */
+        /** @brief 필수 칸이 없는 표의 `RegistrationUtil::validateUnnamed` 입니다(null 만 거절). */
         template <typename T>
-        [[nodiscard]] static bool validateUnnamedRegistration( const T* pItem, const utf8* pWhat )
+        [[nodiscard]] static bool validateUnnamed( const T* pItem, const utf8* pWhat )
         {
-            return validateUnnamedRegistration( pItem, pWhat, []( const T& )
+            return validateUnnamed( pItem, pWhat, []( const T& )
             { return true; } );
         }
 
         /** @brief 등록 줄이 내는 이름(`const utf8*` · `string_view` · `string`)을 거절 판정 · 로그에 쓰는 글로 바꿉니다. null 글은 빈 이름입니다. */
-        static string_view toRegistrationName( const utf8* pName )
+        static string_view toName( const utf8* pName )
         {
             return pName != nullptr ? string_view{ pName } : string_view{};
         }
 
-        static string_view toRegistrationName( string_view name )
+        static string_view toName( string_view name )
         {
             return name;
         }
 
-        static string_view toRegistrationName( const string& name )
+        static string_view toName( const string& name )
         {
             return string_view{ name };
         }

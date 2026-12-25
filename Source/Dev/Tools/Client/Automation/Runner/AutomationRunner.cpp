@@ -1014,7 +1014,7 @@ namespace sw
         settings._excludedBusyAtStart = _run._compileBusyAtStart;
         settings._limit               = _wallLimit;
         settings._grace               = AutomationTimeLimits::kHangGrace;
-        settings._exitCode            = AutomationExitCodeUtil::getAutomationExitStatus( AutomationResult::TimedOut );
+        settings._exitCode            = AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut );
         settings._pCrashHandler       = &engine::getSubsystem<CrashHandler>();
         _hangWatchdog.start( settings );
     }
@@ -1482,7 +1482,7 @@ namespace sw
         AutomationReportParams report{};
         report._scenarioName         = _scenario.getName();
         report._pResultName          = getEnumName( result );
-        report._exitCode             = AutomationExitCodeUtil::getAutomationExitStatus( result );
+        report._exitCode             = AutomationExitCodeUtil::getExitStatus( result );
         report._frameCount           = _run._frameIndex;
         report._pRunResult           = &runResult;
         report._pListFailure         = &_evaluator.getFailures();

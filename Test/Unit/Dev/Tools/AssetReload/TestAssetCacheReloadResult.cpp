@@ -124,8 +124,8 @@ SW_TEST_CASE( AssetCacheReloadResultTest, UnheldPathIsNotTracked )
 /** @brief [AssetCacheReloadResultTest] 코드로 짓는 값 표(`AssetCacheSource::Built`)는 리로드 함수가 없고, 파일 캐시는 있다. 등록 줄이 적지 않고 형식이 정한다 */
 SW_TEST_CASE( AssetCacheReloadResultTest, ValueTablesHaveNoReloadFunction )
 {
-    SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getAssetCacheReloadFunction<AssetCache<BuiltValueCachePolicy>>() == nullptr );
-    SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getAssetCacheReloadFunction<AssetCache<MaterialParameterCollectionCachePolicy>>() != nullptr );
+    SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getReloadFunction<AssetCache<BuiltValueCachePolicy>>() == nullptr );
+    SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getReloadFunction<AssetCache<MaterialParameterCollectionCachePolicy>>() != nullptr );
     SW_EXPECT_TRUE( MaterialCache::kReloadable );
     SW_EXPECT_TRUE( engine::getSubsystem<AssetManager>().findReloadFunction( engine::getSubsystem<AssetManager>().findAssetCache( MaterialCache::kAssetKindName ) ) != nullptr );
 }

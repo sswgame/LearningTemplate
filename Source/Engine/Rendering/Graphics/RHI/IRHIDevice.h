@@ -620,7 +620,7 @@ namespace sw
          *            넷(DX12 · Vulkan · GL · WebGPU)은 `Constant` 와 같은 버퍼이고, DX11 은 구간 갱신(`UpdateSubresource1`)이 되는 기본 용도 버퍼다(동적 버퍼의 WRITE_DISCARD 는 페이지 전체를 버린다).
          *          - `Structured`: 범용 GPU 버퍼(구조화 · UAV · 간접 인자 · raw). 서술은 `isValidBufferDesc` 를 지켜야 한다(원소 크기 · 원소 수가 0 이 아니고 바이트 수가 그 곱).
          *            처음 내용은 생성 때 받는 백엔드(DX11 원시 버퍼 · GL SSBO)가 아니면 만든 뒤 올린다(`uploadInitialContent`).
-         *          - `Vertex`: 내용을 담아 만드는 정점 버퍼. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::MeshVertexTable::getMeshVertexAttributes`)이 정한다.
+         *          - `Vertex`: 내용을 담아 만드는 정점 버퍼. 레이아웃은 PSO 의 입력 레이아웃(`constant::render::MeshVertexTable::getAttributes`)이 정한다.
          *          - `GPUVertex`: 내용 없이 GPU 쪽에만 있는 정점 버퍼. GPU 복사(`IRHICommandList::copyBufferRegion`)의 도착이다(감사 R-15, 정점 풀이 CPU 정점 대신 GPU 원본에서 채운다).
          *            내용은 GPU 복사나, 동적 메시면 `updateBufferRegions` 의 스테이징 복사로 들어온다(`GPUMeshVertexPool::queueMeshFill`). 백엔드: DX12 default 힙(상태 추적, COMMON 으로 시작) ·
          *            Vulkan 전송 도착 · 원본 용도(호스트 보임 메모리) · DX11 DEFAULT · GL 빈 `glBufferData` · WebGPU CopyDst · CopySrc. 처음 내용은 0 이다(DX12 · Vulkan 은 정해지지 않아 복사 전에는 읽지 않는다).

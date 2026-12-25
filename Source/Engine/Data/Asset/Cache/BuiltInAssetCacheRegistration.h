@@ -29,11 +29,11 @@ namespace sw
     struct AssetCacheRegistrationUtil
     {
         /**
-         * @brief 캐시 형식 @p TCache 의 비가상 멤버 `reload( assetID )` 를 부르는 리로드 함수입니다(`AssetCacheRegistrationUtil::getAssetCacheReloadFunction`).
+         * @brief 캐시 형식 @p TCache 의 비가상 멤버 `reload( assetID )` 를 부르는 리로드 함수입니다(`AssetCacheRegistrationUtil::getReloadFunction`).
          * @details 멤버가 `ReloadResult` 를 돌려주지 않으면(예전 `void`) 이 `return` 이 컴파일되지 않는다 — 결과를 버리는 캐시를 등록할 수 없다.
          */
         template <typename TCache>
-        static ReloadResult reloadAssetCache( AssetCacheBase& cache, const AssetID& assetID )
+        static ReloadResult reload( AssetCacheBase& cache, const AssetID& assetID )
         {
             return static_cast<TCache&>( cache ).reload( assetID );
         }
@@ -42,17 +42,17 @@ namespace sw
          * @brief 캐시 형식 @p TCache 의 리로드 함수입니다. 다시 읽을 파일이 없는 캐시(`TCache::kReloadable` 이 거짓)와 배포 빌드는 `nullptr` 이고 리로드 본문을 참조하지 않는다.
          */
         template <typename TCache>
-        static constexpr AssetCacheReloadFunction getAssetCacheReloadFunction()
+        static constexpr AssetCacheReloadFunction getReloadFunction()
         {
             if constexpr ( build::kShipping == false && TCache::kReloadable )
-                return &reloadAssetCache<TCache>;
+                return &reload<TCache>;
             else
                 return nullptr;
         }
 
         /** @brief 캐시를 만드는 함수입니다. 캐시 타입이 완전한 자리(그 캐시의 .cpp)에서 실체화합니다. */
         template <typename TCache>
-        static unique_ptr<AssetCacheBase> createBuiltInAssetCache()
+        static unique_ptr<AssetCacheBase> createBuiltIn()
         {
             // 기반 포인터로 지우므로 정렬 할당을 쓰는 타입이면 해제가 어긋난다.
             static_assert( kUsesAlignedAllocation<TCache> == false, "built-in asset cache must not be over-aligned" );
@@ -86,7 +86,7 @@ namespace sw
 /**
  * @brief 캐시 @p Type 을 내장 캐시로 등록합니다(캐시의 .cpp, 파일 범위, `namespace sw` 안). 매니저마다 하나씩 만듭니다.
  * @param id 정적 이름을 만드는 식별자입니다(템플릿 인스턴스 `SharedAssetCache<Skeleton>` 처럼 형식 이름이 식별자가 아닐 수 있다).
- * @details 리로드 함수는 형식이 정한다(`AssetCacheRegistrationUtil::getAssetCacheReloadFunction`) — 다시 읽을 파일이 없는 캐시(`AssetCacheSource::Built` 정책)는 저절로 없다.
+ * @details 리로드 함수는 형식이 정한다(`AssetCacheRegistrationUtil::getReloadFunction`) — 다시 읽을 파일이 없는 캐시(`AssetCacheSource::Built` 정책)는 저절로 없다.
  */
 #define SW_BUILT_IN_ASSET_CACHE( id, Type ) \
-    SW_STATIC_REGISTRATION( builtInAssetCache, ::sw::BuiltInAssetCacheRegistration, ::sw::BuiltInAssetCacheRegistrar, id, #id, &::sw::AssetCacheRegistrationUtil::createBuiltInAssetCache<Type>, ::sw::AssetCacheRegistrationUtil::getAssetCacheReloadFunction<Type>() )
+    SW_STATIC_REGISTRATION( builtInAssetCache, ::sw::BuiltInAssetCacheRegistration, ::sw::BuiltInAssetCacheRegistrar, id, #id, &::sw::AssetCacheRegistrationUtil::createBuiltIn<Type>, ::sw::AssetCacheRegistrationUtil::getReloadFunction<Type>() )

@@ -44,14 +44,14 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinedVariablesAreRegisteredAtStartup )
     SW_EXPECT_TRUE( pBoolInfo->_type == sw::GlobalVariableType::Boolean );
     SW_EXPECT_TRUE( pBoolInfo->getValue<bool>() );
     SW_EXPECT_EQUAL( sw::string( "Unit Test Bool Global Variable" ), pBoolInfo->_description );
-    SW_EXPECT_TRUE( pBoolInfo->_pData == sw::GlobalVariableUtil::getGlobalVariableData( gv_testMacroBool ) );
+    SW_EXPECT_TRUE( pBoolInfo->_pData == sw::GlobalVariableUtil::getData( gv_testMacroBool ) );
     SW_EXPECT_TRUE( pBoolInfo->_bTestOnly );
 
     sw::GlobalVariableInfo* pIntInfo = manager.findVariable( "gv_testMacroInt" );
     SW_REQUIRE_NOT_NULL( pIntInfo );
     SW_EXPECT_TRUE( pIntInfo->_type == sw::GlobalVariableType::Int32 );
     SW_EXPECT_EQUAL( 60, pIntInfo->getValue<int32>() );
-    SW_EXPECT_TRUE( pIntInfo->_pData == sw::GlobalVariableUtil::getGlobalVariableData( gv_testMacroInt ) );
+    SW_EXPECT_TRUE( pIntInfo->_pData == sw::GlobalVariableUtil::getData( gv_testMacroInt ) );
     SW_EXPECT_TRUE( pIntInfo->_bTestOnly ); // Shipping 에도 남는 테스트용도 표시는 같다
 
     sw::GlobalVariableInfo* pFloatInfo = manager.findVariable( "gv_testMacroFloat" );
@@ -82,7 +82,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultF
     SW_EXPECT_TRUE( pEnumInfo->_type == sw::GlobalVariableType::Enum );
     SW_EXPECT_EQUAL( sw::string( "TestGlobalVariableMode" ), pEnumInfo->_enumType );
     SW_EXPECT_EQUAL( 1u, pEnumInfo->_typeSize );
-    SW_EXPECT_TRUE( pEnumInfo->_pData == sw::GlobalVariableUtil::getGlobalVariableData( gv_testMacroEnum ) );
+    SW_EXPECT_TRUE( pEnumInfo->_pData == sw::GlobalVariableUtil::getData( gv_testMacroEnum ) );
     SW_EXPECT_TRUE( std::holds_alternative<int32>( pEnumInfo->_defaultValue ) );
     SW_EXPECT_EQUAL( static_cast<int32>( TestGlobalVariableMode::Second ), std::get<int32>( pEnumInfo->_defaultValue ) );
 

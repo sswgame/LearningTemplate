@@ -69,7 +69,7 @@ namespace
             const Stopwatch       watch;
             for ( uint32 round = 0; round < kRepeatCount; ++round )
             {
-                TickBatchUtil::tickBatchVirtual( state, listElement.data(), static_cast<uint32>( listElement.size() ), call );
+                TickBatchUtil::tickVirtual( state, listElement.data(), static_cast<uint32>( listElement.size() ), call );
             }
             const int64 nanos = watch.getElapsed().toNanoseconds() / kRepeatCount;
             state             = saved;

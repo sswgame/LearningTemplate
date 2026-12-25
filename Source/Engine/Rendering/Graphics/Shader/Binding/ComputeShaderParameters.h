@@ -31,7 +31,7 @@ namespace sw
         UAV,            ///< `RWStructuredBuffer` · `RWByteAddressBuffer` · `RWTexture2D` (u#)
     };
 
-    /** @brief 셰이더 형식의 매개변수 표 한 줄입니다. 표는 그 형식의 `Parameter` 를 열쇠로 `EnumArray::makeKeyed` 이 짓는다(줄 순서가 어긋나면 컴파일이 멈춘다). */
+    /** @brief 셰이더 형식의 매개변수 표 한 줄입니다. 표는 그 형식의 `Parameter` 를 열쇠로 `EnumArray::makeKeyed` 가 짓는다(줄 순서가 어긋나면 컴파일이 멈춘다). */
     struct ComputeShaderParameterInfo
     {
         const utf8*                _pName; ///< 셰이더의 선언 이름(리플렉션 이름)

@@ -78,8 +78,8 @@ namespace sw
 
     /**
      * @brief 정점 속성 하나가 쓸 DXGI 포맷을 정합니다(DX11, DX12 공유).
-     * @details 입력 레이아웃은 공용 테이블(`constant::render::MeshVertexTable::getMeshVertexAttributes`)에서 만들고, 그 테이블의 한 항목을
-     *          DXGI 포맷으로 옮기는 판단은 두 백엔드가 이 표 하나를 씁니다. 형식을 더하고 줄을 잊으면 `EnumArray::makeKeyed` 이 컴파일을 멈춘다.
+     * @details 입력 레이아웃은 공용 테이블(`constant::render::MeshVertexTable::getAttributes`)에서 만들고, 그 테이블의 한 항목을
+     *          DXGI 포맷으로 옮기는 판단은 두 백엔드가 이 표 하나를 씁니다. 형식을 더하고 줄을 잊으면 `EnumArray::makeKeyed` 가 컴파일을 멈춘다.
      */
     inline constexpr auto kArrDXGIVertexFormat = EnumArray<RHIVertexAttributeFormat, DXGI_FORMAT>::makeKeyed( {
         {  RHIVertexAttributeFormat::Float2,       DXGI_FORMAT_R32G32_FLOAT},
@@ -102,7 +102,7 @@ namespace sw
     template <auto kPerVertexClass, auto kPerInstanceClass, typename TElement>
     uint32 fillDXGIInputElements( MeshVertexFormat format, uint32 consumedMask, TElement ( &outArrElement )[constant::render::kVertexAttributeCount] )
     {
-        const RHIVertexAttribute* const pAttributeTable = constant::render::MeshVertexTable::getMeshVertexAttributes( format );
+        const RHIVertexAttribute* const pAttributeTable = constant::render::MeshVertexTable::getAttributes( format );
         uint32                          elementCount{ 0 };
         for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
         {

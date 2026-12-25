@@ -26,7 +26,7 @@ using namespace sw;
 SW_TEST_CASE( OcclusionSilhouetteComponentTest, AppliesTheWrittenModeAndColorToEveryMesh )
 {
     const test::ScopedScratchDomain domain;
-    const string                    sceneXML = test::SceneXMLTestUtil::makeMinimalSceneXML( "Silhouette",
+    const string                    sceneXML = test::SceneXMLTestUtil::makeMinimal( "Silhouette",
                                                                                             "<gameObjects>"
                                                                                             "<node id=\"1\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
                                                                                             "<MeshComponent _localID=\"11\" _localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" />"

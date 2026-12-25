@@ -39,7 +39,7 @@ namespace sw
                        static_cast<int32>( D3D11_CULL_BACK ) == D3D12_CULL_MODE_BACK,
                    "D3D11 and D3D12 fill and cull modes must share values" );
 
-    /** @brief 렌더 상태 값을 D3D 값으로 옮깁니다. 표는 D3D12 값이고(위 static_assert 로 D3D11 과 같다) 상태를 더하고 줄을 잊으면 `EnumArray::makeKeyed` 이 컴파일을 멈춘다. */
+    /** @brief 렌더 상태 값을 D3D 값으로 옮깁니다. 표는 D3D12 값이고(위 static_assert 로 D3D11 과 같다) 상태를 더하고 줄을 잊으면 `EnumArray::makeKeyed` 가 컴파일을 멈춘다. */
     struct RHIDxRenderState
     {
         static constexpr auto kArrBlend     = EnumArray<BlendFactor, D3D12_BLEND>::makeKeyed( {

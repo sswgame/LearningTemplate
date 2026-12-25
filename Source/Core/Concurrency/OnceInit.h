@@ -69,12 +69,12 @@ namespace sw
 
     private:
         /** @brief 맨 포인터는 그대로, 스마트 포인터는 가리키는 객체, 값은 그 주소입니다. */
-        template <class T>
-        static auto getArrowOf( const T& value )
+        template <class TValue>
+        static auto getArrowOf( const TValue& value )
         {
-            if constexpr ( std::is_pointer_v<T> )
+            if constexpr ( std::is_pointer_v<TValue> )
                 return value;
-            else if constexpr ( PointerTraits<T>::kIsPointerLike )
+            else if constexpr ( internal::PointerTraits<TValue>::kIsPointerLike )
                 return value.get();
             else
                 return &value;

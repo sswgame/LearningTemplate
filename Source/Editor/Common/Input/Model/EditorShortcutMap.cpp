@@ -57,7 +57,7 @@ namespace sw::editor
     bool EditorShortcutMap::rebuildMap()
     {
         _focusedPanelLayer = {};
-        _focusedPanelID.clear(); // 새 레이어 표에서 다음 `EditorFocusUtil::setFocusedPanel` 이 다시 찾는다
+        _focusedPanelID.clear(); // 새 레이어 표에서 다음 `setFocusedPanel` 이 다시 찾는다
 
         const string& basePath = editor::getSubsystem<EditorToolDefaults>()._editorInputMap.get();
         if ( _map.loadFromAsset( AssetID{ basePath } ) == false )

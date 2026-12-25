@@ -490,7 +490,7 @@ namespace sw
             /**
              * @brief 엔진 범위 씬 매니저의 활성 씬 오브젝트 매니저입니다. 엔진 서비스 바인딩 전이거나 활성 씬이 없으면 nullptr 입니다.
              * @details 엔진 서비스 창구로 씬을 찾는 쪽(개발 명령 · 자동화 · 디버그 HUD)의 한 창구입니다. 게임 · 에디터 범위는 자기 창구로
-             *          `SceneSubsystem` 를 찾은 뒤 멤버 `ActiveSceneUtil::findActiveObjectManager()` 를 부릅니다.
+             *          `SceneSubsystem` 을 찾은 뒤 멤버 `findActiveObjectManager()` 를 부릅니다.
              */
             static GameObjectManager* findActiveObjectManager();
 

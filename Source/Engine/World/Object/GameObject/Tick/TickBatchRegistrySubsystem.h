@@ -14,14 +14,14 @@
  *   `TickBatchOf<타입>` 은 `onTick` · `onSubTick` 을 `ReflectAccess<TickAccessTag>` 로 한정 이름 호출한다(`REFLECT_BODY` 가 그 통로를 친구로 연다).
  *   `TickMode` 를 적지 않은 형식은 생성기가 `TickBatchOf::makeDeclaredTickEntry` 줄을 내고, 직접 선언했는지는 컴파일에서 정한다.
  * - 함수는 정확한 타입만 씁니다. 파생 타입은 기반의 함수를 물려받지 않습니다(파생의 `onTick` 을 건너뛰지 않게) — 등록이 없는 타입은 가상 호출
- *   함수(`TickBatchUtil::tickBatchVirtual`)로 같은 파도를 탑니다. 모드는 물려받습니다 — 등록이 없는 파생은 가장 가까운 등록된 조상의 모드이다(Main 기반의 파생이 워커로 새지 않게).
+ *   함수(`TickBatchUtil::tickVirtual`)로 같은 파도를 탑니다. 모드는 물려받습니다 — 등록이 없는 파생은 가장 가까운 등록된 조상의 모드이다(Main 기반의 파생이 워커로 새지 않게).
  * - 서브틱 · 여러 항목 오브젝트도 파도로 일괄합니다(`TickRegistry` 머리말). 선행 조건을 건 항목만 모드과 무관하게 스테이지로 갑니다.
  * - 오브젝트 사이의 순서는 정하지 않습니다(병렬). 같은 입력이면 같은 목록이 지어집니다(목록은 등록 · 해제 순서로만 바뀐다).
  *
  * [컴포넌트 틱의 잡 컨텍스트]
  * - 서명: 주 틱은 `onTick( TickContext& context )`, 서브틱은 `onSubTick( uint32 subTickID, TickContext& context )` 다(옛 `float32` 서명은 지웠다).
  *   컨텍스트는 `SceneJobContext`(매니저 읽기 전용 · 시간 · 틱 뒤 큐)에 자기 오브젝트(`getSelf`)를 더한 것이다(`TickContext.h`).
- *   디스패치(`TickBatchOf` · `TickBatchUtil::tickBatchVirtual` · `runTickItemIfLive`)가 원소마다 스택에 세운다. 유니티 `IJobEntity` + `EntityCommandBuffer`,
+ *   디스패치(`TickBatchOf` · `TickBatchUtil::tickVirtual` · `runTickItemIfLive`)가 원소마다 스택에 세운다. 유니티 `IJobEntity` + `EntityCommandBuffer`,
  *   언리얼 `FMassExecutionContext::Defer()` 와 같은 자리다.
  * - 쓰기 가능한 매니저: `GameObject::getManager` 는 const 이고 쓰기는 `getMutableManager` 로 가른다(`TickContext.h`). 틱 본문은 읽기를
  *   `context.getManager()` 로, 남의 오브젝트 쓰기를 `context.deferPostTick` · `deferPostTickOnComponent` 로 한다.
@@ -163,7 +163,7 @@ namespace sw
          * @brief 일괄 함수가 등록되지 않은 타입(생성기가 아직 내지 않은 타입 · 테스트 타입 · 모드만 물려받은 파생)의 Batch 모드 함수입니다 — 원소마다 가상 호출합니다.
          * @details Debug 카운터 `GT.Scene.tick.virtualTicks` 를 센다(5-3 측정 기반 — 생성기가 덮을수록 줄어든다).
          */
-        static void tickBatchVirtual( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call );
+        static void tickVirtual( TickThreadState& threadState, const TickBatchElement* pElement, uint32 count, const TickBatchCall& call );
     };
 
     /** @brief 일괄 틱이 리플렉트 형식의 틱 함수에 닿는 통로의 태그입니다(`ReflectAccess<TickAccessTag>`). */

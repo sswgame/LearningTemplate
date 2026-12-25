@@ -57,7 +57,7 @@ namespace sw
         /** @brief 레지스트리의 종류 이름이자 계측 칸 이름입니다(`AssetManager::getAssetCache<T>()` 가 찾는다). */
         static constexpr const utf8*      kAssetKindName = TPolicy::kAssetKindName;
         static constexpr AssetCacheSource kSource        = TPolicy::kSource;
-        /** @brief 파일에서 읽는 캐시만 핫 리로드 함수를 등록한다(`AssetCacheRegistrationUtil::getAssetCacheReloadFunction`). */
+        /** @brief 파일에서 읽는 캐시만 핫 리로드 함수를 등록한다(`AssetCacheRegistrationUtil::getReloadFunction`). */
         static constexpr bool kReloadable = kSource == AssetCacheSource::File;
         static_assert( kSource == AssetCacheSource::Built || std::is_same_v<KeyType, string>, "a file asset cache is keyed by the asset path (string)" );
 

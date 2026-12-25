@@ -681,7 +681,7 @@ namespace sw
         vector<string> listPart;
         {
             StringBuilder<constant::buffer::kMax512> head;
-            head.appendFormat( "::sw::GeneratedTypeUtil::makeTypeDesc<Self>( %#, %#, %#, %# )", CodeEmit::quoted( typeInfo._name ), CodeEmit::quoted( typeInfo._fullyQualifiedName ),
+            head.appendFormat( "::sw::generated::GeneratedTypeUtil::makeTypeDesc<Self>( %#, %#, %#, %# )", CodeEmit::quoted( typeInfo._name ), CodeEmit::quoted( typeInfo._fullyQualifiedName ),
                                CodeEmit::quoted( typeInfo._bParentReflected == SW_TRUE ? typeInfo._parentFQN : string{} ), CodeEmit::quoted( _moduleName ) );
             listPart.push_back( head.toString() );
         }
@@ -1396,7 +1396,7 @@ namespace sw
         };
         if ( typeInfo._listProperty.empty() == false )
         {
-            emit.linef( "static_assert( ::sw::GeneratedTypeUtil::isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
+            emit.linef( "static_assert( ::sw::generated::GeneratedTypeUtil::isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
             emitTable( "kProperties", typeInfo._listProperty, 0 );
         }
         // 개발 구성 칸(`_listDevProperty`)은 따로 표를 내고 `#if !defined( SW_SHIPPING )` 안에 둔다 — 배포의 칸 · 서술자는 그대로다.

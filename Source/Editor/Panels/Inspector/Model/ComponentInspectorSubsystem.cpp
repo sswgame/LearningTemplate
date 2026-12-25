@@ -94,7 +94,7 @@ namespace sw::editor
             if ( find( pTypeName ) != nullptr )
             {
                 // Reject: Godot `EditorInspectorPlugin` 처럼 먼저 것을 둔다. 둘째 인스펙터가 빠져도 그 타입은 기본 속성 표로 보인다.
-                RegistrationUtil::reportRegistrationRejected( RegistrationResult::DuplicateName, "Component inspector", pTypeName, nullptr, DuplicateNamePolicy::Reject );
+                RegistrationUtil::reportRejected( RegistrationResult::DuplicateName, "Component inspector", pTypeName, nullptr, DuplicateNamePolicy::Reject );
                 continue;
             }
             ComponentInspectorEntry entry{};

@@ -682,7 +682,7 @@ SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
     SW_EXPECT_TRUE( LoginRetry::isRetryable( LoginResult::AccountLocked ) );
     SW_EXPECT_FALSE( LoginRetry::isRetryable( LoginResult::Ok ) );
     SW_EXPECT_FALSE( LoginRetry::isRetryable( LoginResult::WrongCredentials ) );
-    SW_EXPECT_TRUE( OnlineReplyUtil::isOnlineReplyRetryable( AccountGrantReply{ LoginGrant{}, LoginResult::ProviderUnavailable } ) );
+    SW_EXPECT_TRUE( OnlineReplyUtil::isRetryable( AccountGrantReply{ LoginGrant{}, LoginResult::ProviderUnavailable } ) );
 
     AccountServiceFixture rig;
     const int32           client    = rig.addClient();

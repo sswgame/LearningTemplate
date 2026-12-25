@@ -45,7 +45,7 @@ namespace sw::test
          * @param body `<SceneSettings>` 뒤에 올 글(보통 `<gameObjectElements>…</gameObjectElements>`)
          * @param rootExtraAttributes 루트에 더 얹을 칸
          */
-        static string makeMinimalSceneXML( string_view name, string_view body, const SceneSettingsFixture& settings = {}, string_view rootExtraAttributes = {} )
+        static string makeMinimal( string_view name, string_view body, const SceneSettingsFixture& settings = {}, string_view rootExtraAttributes = {} )
         {
             StringBuilder<constant::buffer::kMax512> builder;
             builder.appendFormat( "<Scene formatVersion=\"0\" name=\"%#\" %#>%#", name, rootExtraAttributes, makeSceneSettingsXML( settings ) );
@@ -54,7 +54,7 @@ namespace sw::test
             return string( builder.view() );
         }
 
-        /** @brief 씬 오브젝트 글 @p listGameObject 를 차례로 `<gameObjects>` 에 담은 씬 글을 짓습니다(`SceneXMLTestUtil::makeMinimalSceneXML` 과 같은 설정 · 루트 칸). */
+        /** @brief 씬 오브젝트 글 @p listGameObject 를 차례로 `<gameObjects>` 에 담은 씬 글을 짓습니다(`SceneXMLTestUtil::makeMinimal` 과 같은 설정 · 루트 칸). */
         static string makeGameObjectsXML( string_view name, std::initializer_list<string_view> listGameObject, const SceneSettingsFixture& settings = {},
                                           string_view rootExtraAttributes = {} )
         {
@@ -65,7 +65,7 @@ namespace sw::test
                 builder.append( gameObjectNode );
             }
             builder.append( "</gameObjects>" );
-            return makeMinimalSceneXML( name, builder.view(), settings, rootExtraAttributes );
+            return makeMinimal( name, builder.view(), settings, rootExtraAttributes );
         }
     };
 

@@ -33,7 +33,7 @@ namespace sw
          * @details `IDXGIFactory5` 가 없거나(구형 런타임) 질의가 실패하면 false 입니다. 그때는 VSync 를 끄라는
          *          요청이 와도 스왑체인 플래그를 붙이지 않습니다. 지원하지 않는데 붙이면 생성 자체가 실패합니다.
          */
-        static bool queryDXGIAllowTearing()
+        static bool queryAllowTearing()
         {
             Microsoft::WRL::ComPtr<IDXGIFactory5> factory;
             if ( FAILED( CreateDXGIFactory1( IID_PPV_ARGS( factory.GetAddressOf() ) ) ) || factory == nullptr )

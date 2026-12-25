@@ -61,7 +61,7 @@ namespace sw::test
          * @details 항목은 GameFramework.dll 한 곳(`OnlineTestFixture.cpp`)에 있다 — 헤더의 inline 변수면 이 헤더를 include 하는 DLL(키트 끝단 테스트)마다 한 벌씩 생겨
          *          같은 이름이 레지스트리에 두 번 올라 멈춘다(`OnlineProtocolEntry::EntryList` 의 `Fatal` 정책).
          */
-        static const OnlineProtocolEntry& getTestLoginProtocol();
+        static const OnlineProtocolEntry& getLoginProtocol();
     };
 
     /**
@@ -91,7 +91,7 @@ namespace sw::test
     public:
         static constexpr uint16 kLoginMethod = OnlineMethodRange::kGame + 0x01;
 
-        const OnlineProtocolEntry& getProtocol() const override { return OnlineTestProtocolUtil::getTestLoginProtocol(); }
+        const OnlineProtocolEntry& getProtocol() const override { return OnlineTestProtocolUtil::getLoginProtocol(); }
         bool                       isAnonymousMethod( uint16 method ) const override { return method == kLoginMethod; }
 
         void onServiceRequest( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body ) override
@@ -115,7 +115,7 @@ namespace sw::test
     class TestLoginClientService final : public OnlineClientService
     {
     public:
-        const OnlineProtocolEntry& getProtocol() const override { return OnlineTestProtocolUtil::getTestLoginProtocol(); }
+        const OnlineProtocolEntry& getProtocol() const override { return OnlineTestProtocolUtil::getLoginProtocol(); }
         void                       onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 kind, BitReader& body ) override
         {
@@ -392,7 +392,7 @@ namespace sw::test
     };
 
     /**
-     * @brief 키트 응답의 TTL 규칙(`OnlineServiceHost::respondReply` 가 `OnlineReplyUtil::isOnlineReplyRetryable` 로 정한다)을 재는 하니스입니다.
+     * @brief 키트 응답의 TTL 규칙(`OnlineServiceHost::respondReply` 가 `OnlineReplyUtil::isRetryable` 로 정한다)을 재는 하니스입니다.
      * @details 같은 멱등 키로 보낸 요청이 서비스에 닿았는지를 `send` 가 돌려준다 — 다시 시도할 결과 뒤면 닿고(1), 끝난 결과 뒤면 서버가 기억한 답을 준다(0).
      *          선언 순서가 수명이다(가짜 서비스가 망보다 오래 산다).
      */

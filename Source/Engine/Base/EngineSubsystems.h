@@ -43,7 +43,7 @@ namespace sw
          * @return `Linked` 가 아니면 호스트는 서지 않는다. `MissingRequired` 는 비어 있는 필수 칸의 타입 이름을 준다 — 그 함수로 게이팅되는 스무 곳이 조용히
          *         폴백으로 가는 것(배포본에서 셰이더 캐시를 건너뛰고 DXC 를 부르다 죽은 적이 있다)을 기동에서 막는다. `AlreadyLinked` 는 이 프로세스에 이미 엔진이
          *         묶였다는 뜻이다 — 프로세스당 엔진 하나가 계약이라(칸은 타입마다 하나) 앞 엔진의 칸을 덮지 않고 거절한다.
-         * @note 로케이터는 끊을 때까지 살아 있어야 합니다(`EngineScopeUtil::getEngineSubsystems` 가 돌려준다).
+         * @note 로케이터는 끊을 때까지 살아 있어야 합니다(`getEngineSubsystems` 가 돌려준다).
          */
         [[nodiscard]] SW_API EngineSubsystemLinkResult linkEngineSubsystems( const ISubsystemLocator& subsystems );
         /** @brief @p subsystems 로 묶은 바인딩을 끊습니다. 찾아 둔 서브시스템이 소멸하기 전에 부릅니다. 다른 범위(묶지 못한 엔진)면 아무것도 하지 않는다. */
@@ -61,30 +61,27 @@ namespace sw
          */
         SW_API void linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound = false );
 
-        /** @brief 묶인 범위(모듈이 매단 자식 · 상위 범위까지)의 초기화된 서브시스템을 낮은 범위(먼저 서는 쪽)부터 채웁니다. 엔진이 묶이지 않았으면 비운다. */
-        SW_API void collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem );
-
         // ------------------------------------------------------------------------------
         // 2) 서브시스템 창구
         // ------------------------------------------------------------------------------
-        /**
-         * @brief 칸 @p slot 을 읽었음을 초기화 중 의존 검사(`SubsystemCollection::recordInitializeLookup`)에 알립니다 — 칸 길도 범위 조회와 같은 검사를 지난다.
-         * @details 칸은 `initializeAll` 앞에 묶여 아직 서지 않은 서브시스템을 줄 수 있다. 초기화 밖에서는 스레드 지역 값 하나를 읽고 끝나고(범위 길과 같다),
-         *          창구는 프레임마다 많이 불리므로 배포(Shipping)에서는 통째로 빠진다(`SW_DO_CHECKS` — 언리얼 `DO_CHECK` 자리). 빌려 건 객체(`_pOwner` 없음)는 볼 것이 없다.
-         */
-        SW_INLINE void recordSubsystemSlotLookup( [[maybe_unused]] const SubsystemSlot& slot )
-        {
-#if defined( SW_DO_CHECKS )
-            if ( slot._pOwner != nullptr )
-                SubsystemCollection::recordInitializeLookup( *slot._pOwner );
-#endif
-        }
-
         /** @brief 칸이 없는 타입의 엔진 수명 찾기입니다. 바인딩한 범위에서 상위로 올라간다(지금 컬렉션이 곧 엔진 범위이고 그 뒤에 볼 호스트는 없다, `SubsystemLookup`). */
         struct EngineSubsystemLookup : SubsystemLookup<EngineSubsystemLookup>
         {
-            static const ISubsystemLocator* findCurrent() { return EngineScopeUtil::getEngineSubsystems(); }
+            static const ISubsystemLocator* findCurrent() { return getEngineSubsystems(); }
             static const ISubsystemLocator* findHost() { return nullptr; }
+
+            /**
+             * @brief 칸 @p slot 을 읽었음을 초기화 중 의존 검사(`SubsystemCollection::recordInitializeLookup`)에 알립니다 — 칸 길도 범위 조회와 같은 검사를 지난다.
+             * @details 칸은 `initializeAll` 앞에 묶여 아직 서지 않은 서브시스템을 줄 수 있다. 초기화 밖에서는 스레드 지역 값 하나를 읽고 끝나고(범위 길과 같다),
+             *          창구는 프레임마다 많이 불리므로 배포(Shipping)에서는 통째로 빠진다(`SW_DO_CHECKS` — 언리얼 `DO_CHECK` 자리). 빌려 건 객체(`_pOwner` 없음)는 볼 것이 없다.
+             */
+            static SW_INLINE void recordSlotLookup( [[maybe_unused]] const SubsystemSlot& slot )
+            {
+#if defined( SW_DO_CHECKS )
+                if ( slot._pOwner != nullptr )
+                    SubsystemCollection::recordInitializeLookup( *slot._pOwner );
+#endif
+            }
         };
 
         /**
@@ -102,7 +99,7 @@ namespace sw
                 static_assert( Slot::kRequirement == Requirement::Required, "engine::getSubsystem<T>: this slot may be empty (Optional) - use engine::findSubsystem<T>()" );
                 const SubsystemSlot& slot     = Slot::getSlot();
                 void* const          pService = slot._pBound;
-                recordSubsystemSlotLookup( slot );
+                EngineSubsystemLookup::recordSlotLookup( slot );
                 return ::sw::internal::LowLevelReportUtil::requireNonNull( static_cast<typename Slot::Access*>( pService ), Slot::kTypeName ); // 모든 구성에서 멈춘다 — `SW_LOG_ASSERT` 는 Release 에서 로그만 남기고 널을 역참조했다
             }
         }
@@ -119,7 +116,7 @@ namespace sw
             if constexpr ( Slot::kRegistered )
             {
                 const SubsystemSlot& slot = Slot::getSlot();
-                recordSubsystemSlotLookup( slot );
+                EngineSubsystemLookup::recordSlotLookup( slot );
                 return static_cast<typename Slot::Access*>( slot._pBound );
             }
             else

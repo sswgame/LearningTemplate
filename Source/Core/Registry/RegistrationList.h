@@ -343,7 +343,7 @@ namespace sw
         {
             T* const                 pRaw   = pItem.get();
             const RegistrationResult result = addShadowing( pRaw, name, order, true );
-            RegistrationUtil::reportRegistrationRejected( result, pWhat, name, nullptr, kDuplicatePolicy );
+            RegistrationUtil::reportRejected( result, pWhat, name, nullptr, kDuplicatePolicy );
             if ( result != RegistrationResult::Added )
                 return {};
             keepOwned( std::move( pItem ) );
@@ -435,7 +435,7 @@ namespace sw
                 if ( result == RegistrationResult::DuplicateName )
                     pExistingItem = findByName( name );
             }
-            RegistrationUtil::reportRegistrationRejected( result, pWhat, name, pExistingItem, kDuplicatePolicy );
+            RegistrationUtil::reportRejected( result, pWhat, name, pExistingItem, kDuplicatePolicy );
             return result;
         }
 
@@ -886,7 +886,7 @@ namespace sw
                 if ( result == RegistrationResult::DuplicateName )
                     pFirst = _list.findByName( name );
             }
-            RegistrationUtil::reportRegistrationRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
+            RegistrationUtil::reportRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
             return result;
         }
 

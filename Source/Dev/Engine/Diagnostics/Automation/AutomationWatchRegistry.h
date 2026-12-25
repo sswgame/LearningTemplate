@@ -123,13 +123,13 @@ namespace sw
          */
         template <typename TComponent, typename TManager>
         [[nodiscard]] static expected<TComponent*> findComponent( TManager* pManager, string_view target );
-        /** @brief 활성 씬(`findInActiveScene`)에서 `EditorSceneUtil::findComponent` 합니다. */
+        /** @brief 활성 씬(`findInActiveScene`)에서 `findComponent` 합니다. */
         template <typename TComponent>
         [[nodiscard]] static expected<TComponent*> findComponentInActiveScene( string_view target );
         /** @brief `findComponentInActiveScene` 과 같되 그 컴포넌트가 시작했어야 합니다(`TComponent::isStarted`). 아직이면 `NotFound` 입니다. */
         template <typename TComponent>
         [[nodiscard]] static expected<TComponent*> findStartedComponentInActiveScene( string_view target );
-        /** @brief 시나리오 단계 몫입니다. 문맥의 활성 씬에서 `EditorSceneUtil::findComponent` 하고, 못 찾으면 그 까닭을 단계 실패로 적고 nullptr 입니다. */
+        /** @brief 시나리오 단계 몫입니다. 문맥의 활성 씬에서 `findComponent` 하고, 못 찾으면 그 까닭을 단계 실패로 적고 nullptr 입니다. */
         template <typename TComponent>
         [[nodiscard]] static TComponent* findComponentForStep( IAutomationStepContext& context, const AutomationStep& step, string_view target );
 
@@ -137,7 +137,7 @@ namespace sw
         /** @brief `find` 두 상수성의 몸체입니다(.cpp). */
         template <typename TObject, typename TManager>
         static expected<TObject*> findIn( TManager* pManager, string_view target );
-        /** @brief `EditorSceneUtil::findComponent*` 의 몸체입니다. 고른 결과 @p found 에서 컴포넌트를 꺼냅니다. */
+        /** @brief `findComponent*` 의 몸체입니다. 고른 결과 @p found 에서 컴포넌트를 꺼냅니다. */
         template <typename TComponent, typename TObject>
         static expected<TComponent*> findComponentOnObject( const expected<TObject*>& found, string_view target );
         /** @brief 컴포넌트를 못 꺼낸 까닭입니다. 대상(`'X' T`)에 @p target 과 형식 이름을 적는다. */

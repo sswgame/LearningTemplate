@@ -78,7 +78,7 @@ namespace sw::editor
     /**
      * @class EditorShortcutMap
      * @brief 에디터 입력 맵과 그 판정입니다. 파일 머리말 참고.
-     * @details 레이어 규칙: `Editor.Global` 은 늘 켜져 있고, `Editor.Panel.<패널 id>` 는 그 패널 창이 포커스일 때만 켜진다(`EditorFocusUtil::setFocusedPanel`).
+     * @details 레이어 규칙: `Editor.Global` 은 늘 켜져 있고, `Editor.Panel.<패널 id>` 는 그 패널 창이 포커스일 때만 켜진다(`setFocusedPanel`).
      *          같은 누름으로 포커스 패널 레이어의 액션과 전역 액션이 함께 발화하면 패널 쪽만 실행한다(`collectTriggeredCommands`).
      */
     class SW_EDITOR_API EditorShortcutMap

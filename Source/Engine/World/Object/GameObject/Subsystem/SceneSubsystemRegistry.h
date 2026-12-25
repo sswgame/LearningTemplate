@@ -34,7 +34,7 @@ namespace sw
          * @details 범위는 넣은 타입으로 찾고 그 타입으로 지운다(정렬 할당 타입도 된다).
          */
         template <typename TService>
-        static ISceneSubsystem& createSceneSubsystem( GameObjectManager& manager, SubsystemCollection& scope )
+        static ISceneSubsystem& createSubsystem( GameObjectManager& manager, SubsystemCollection& scope )
         {
             return scope.emplaceSubsystem<TService>( manager ); // 만드는 동안 그 형식의 `kSubsystemMemoryTag` 가 걸린다
         }
@@ -89,12 +89,12 @@ namespace sw
  * @brief `SW_SCENE_SUBSYSTEM` 와 같되 `update` 가 워커에 일을 넘기고 @p completeStep 단계 본문 앞에서 `completeFrameJob` 으로 마칩니다(파일 머리말의 "프레임 일").
  *        @p jobAccess 는 그 일이 사이에 읽고 쓰는 씬 데이터입니다.
  */
-#define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                                                   \
-    static_assert( ::sw::kSceneSubsystemSimulationStateMatches<Type>,                                                                                                                                                                 \
-                   #Type ": declare kSimulationState; carried needs the writeSimulationState/restoreSimulationState members, derived and presentation need none" );                                                                   \
-    SW_STATIC_REGISTRATION( sceneService, ::sw::SceneSubsystemRegistration, ::sw::SceneSubsystemRegistrar, Type, #Type, &::sw::SceneSubsystemRegistration::createSceneSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, \
-                            ::sw::SceneFrameStep::completeStep, jobAccess );                                                                                                                                                          \
-    const ::sw::SceneSubsystemRegistration& Type::getSceneSubsystemRegistration()                                                                                                                                                     \
-    {                                                                                                                                                                                                                                 \
-        return sw_sceneService_##Type;                                                                                                                                                                                                \
+#define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                                              \
+    static_assert( ::sw::kSceneSubsystemSimulationStateMatches<Type>,                                                                                                                                                            \
+                   #Type ": declare kSimulationState; carried needs the writeSimulationState/restoreSimulationState members, derived and presentation need none" );                                                              \
+    SW_STATIC_REGISTRATION( sceneService, ::sw::SceneSubsystemRegistration, ::sw::SceneSubsystemRegistrar, Type, #Type, &::sw::SceneSubsystemRegistration::createSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, \
+                            ::sw::SceneFrameStep::completeStep, jobAccess );                                                                                                                                                     \
+    const ::sw::SceneSubsystemRegistration& Type::getSceneSubsystemRegistration()                                                                                                                                                \
+    {                                                                                                                                                                                                                            \
+        return sw_sceneService_##Type;                                                                                                                                                                                           \
     }

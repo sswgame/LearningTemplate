@@ -31,12 +31,8 @@ namespace sw
     }
 
     /** @struct VehicleLampInput @brief 램프를 정하는 값입니다. 운전 입력은 −1..1(앞 · 오른쪽이 +), 브레이크는 0..1 입니다. */
-    struct SW_GAME_API VehicleLampInput
+    struct VehicleLampInput
     {
-
-        /** @brief 켜야 할 램프의 깃발(`toVehicleLampFlag` 의 합)입니다. */
-        [[nodiscard]] static uint32 computeVehicleLampFlags( const VehicleLampInput& input );
-
         float32 _throttle{ 0.0f };
         float32 _steer{ 0.0f };
         float32 _brake{ 0.0f };
@@ -44,6 +40,9 @@ namespace sw
         int32   _turnIntent{ 0 };      ///< AI · 플레이어가 정한 방향지시(−1 왼쪽, 1 오른쪽, 0 자동)
         bool    _bHazard{ false };     ///< 비상등
         bool    _bDark{ false };       ///< 밤이거나 젖은 날씨
+
+        /** @brief 켜야 할 램프의 깃발(`toVehicleLampFlag` 의 합)입니다. */
+        [[nodiscard]] SW_GAME_API uint32 computeFlags() const;
     };
 
 } // namespace sw

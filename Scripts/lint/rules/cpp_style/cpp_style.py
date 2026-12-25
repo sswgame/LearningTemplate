@@ -91,7 +91,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    블록 뒤에 둔 생성 코드(`.gen.inl`)의 특수화를 써야 해 합칠 수 없는 곳만 예외 `_splitNamespace` 에 까닭과 함께 둔다. 다시 여는 것은 합법 C++ 이라 형식으로 못 막는다.
 33. 헤더의 자유 함수(`docs/agents/CppStyle.md` Helpers): `.h` · `.inl` 의 이름공간 범위 함수를 짚는다. 규칙 4 는 정적 전용 형식만 보아 자유 함수 421 개가 남아 있었다(2026-12-26).
    연산자 · ADL 이름(`toString` · `swap` · `begin`/`end`) · 딸린 형식이 없는 열거만의 함수는 판정이 빼고, 나머지 예외(서비스 창구 · 고칠 수 없는 형식 · 언어 시설)는
-   `_freeFunction` 에 `경로|함수` → 까닭으로 적는다. 테스트 프레임워크처럼 헤더 전체가 자유 함수 어휘인 곳은 `경로|*` 다. 자유 함수는 합법 C++ 이라 형식으로 못 막는다.
+   `_freeFunction` 에 `경로|함수` → 까닭으로 적는다. 자유 함수는 합법 C++ 이라 형식으로 못 막는다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -511,10 +511,6 @@ class CppStyleRule(LintRule):
         has_delegate_create = any(section == DELEGATE_PENDING for list_finding in found.values() for _, _, section, _ in list_finding)
         delegate_names = _load_delegate_names(str(self.root)) if has_delegate_create else frozenset()
 
-        def is_allowed(section: str, key: str) -> bool:
-            """예외 표에 있는 자리인가. 자유 함수(규칙 33)는 헤더 전체(`경로|*`)도 받는다."""
-            return table.allows(section, key) or (section == FREE_FUNCTION and table.allows(section, f"{key.partition('|')[0]}|*"))
-
         def list_file_problems(list_finding: list[Finding]) -> list[tuple[int, str]]:
             """파일 하나의 inspect 자리 가운데 이 파일만으로 난 위반(줄 순). 짝 헤더 · include 그래프가 필요한 자리는 아래에서 따로 낸다."""
             set_problem: set[tuple[int, str]] = set()
@@ -522,7 +518,7 @@ class CppStyleRule(LintRule):
                 if section == DELEGATE_PENDING:
                     if message in delegate_names:
                         set_problem.add((line, DELEGATE_CREATE_MESSAGE))
-                elif section not in (PROPERTY_CTOR_PENDING, FORWARD_PENDING, FORWARD_USES) and not (section and is_allowed(section, key)):
+                elif section not in (PROPERTY_CTOR_PENDING, FORWARD_PENDING, FORWARD_USES) and not (section and table.allows(section, key)):
                     set_problem.add((line, message))
             return sorted(set_problem)
 

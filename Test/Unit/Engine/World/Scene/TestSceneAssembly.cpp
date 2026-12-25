@@ -1109,7 +1109,7 @@ SW_TEST_CASE( SceneAssemblyTest, CellKeyKeepsLayerSetsApart )
     settings._cellSize                     = 10;
     settings._loadingRadius                = 10;
     settings._extraChildren = "<_listDataLayer><SceneDataLayerDef _name=\"A|B\" /><SceneDataLayerDef _name=\"A\" /><SceneDataLayerDef _name=\"B\" /></_listDataLayer>";
-    Util::write( domain, "cellkey.scene.xml", test::SceneXMLTestUtil::makeMinimalSceneXML( "CellKey", gameObjectElements.view(), settings ) );
+    Util::write( domain, "cellkey.scene.xml", test::SceneXMLTestUtil::makeMinimal( "CellKey", gameObjectElements.view(), settings ) );
     SceneDocument doc{};
     SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "cellkey.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "cellkey.scene.xml" ) );

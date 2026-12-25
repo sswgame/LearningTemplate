@@ -854,7 +854,7 @@ namespace sw
         GameModeComponent::onRegister( manager );
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher != nullptr )
-            _damageSubscription = pDispatcher->subscribe<DamageAppliedEvent, &ArenaGameModeComponent::handleDamageApplied>( GameEventUtil::getGameEventChannel(), this );
+            _damageSubscription = pDispatcher->subscribe<DamageAppliedEvent, &ArenaGameModeComponent::handleDamageApplied>( GameEventUtil::getChannel(), this );
     }
 
     void ArenaGameModeComponent::onUnregister( GameObjectManager& manager )

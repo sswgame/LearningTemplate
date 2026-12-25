@@ -25,7 +25,7 @@ namespace sw
     struct TeamAttitudeInfo
     {
         /** @brief @p team 이 @p other 를 보는 태도입니다. 어느 한쪽이 팀 없음(음수)이면 중립이고, 같으면 아군이고, 다르면 적입니다. */
-        [[nodiscard]] static constexpr TeamAttitude computeTeamAttitude( const int32 team, const int32 other )
+        [[nodiscard]] static constexpr TeamAttitude computeAttitude( const int32 team, const int32 other )
         {
             if ( team < 0 || other < 0 )
                 return TeamAttitude::Neutral;
@@ -35,13 +35,13 @@ namespace sw
         /** @brief 서로 적이면 true 입니다. */
         [[nodiscard]] static constexpr bool isHostileTeam( const int32 team, const int32 other )
         {
-            return computeTeamAttitude( team, other ) == TeamAttitude::Hostile;
+            return computeAttitude( team, other ) == TeamAttitude::Hostile;
         }
 
         /** @brief 같은 팀이면 true 입니다. 팀 없음끼리는 같은 팀이 아닙니다. */
         [[nodiscard]] static constexpr bool isFriendlyTeam( const int32 team, const int32 other )
         {
-            return computeTeamAttitude( team, other ) == TeamAttitude::Friendly;
+            return computeAttitude( team, other ) == TeamAttitude::Friendly;
         }
     };
 

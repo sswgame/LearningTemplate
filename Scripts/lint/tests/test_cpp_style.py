@@ -437,6 +437,7 @@ class FreeFunctionTest(unittest.TestCase):
 
     def test_free_functions_in_headers_are_flagged(self) -> None:
         self.assertEqual(self.names("    SW_API void reset( Foo& foo );"), ["reset"])
+        self.assertEqual(self.names("    void Reset( Foo& foo );"), ["Reset"], "대문자로 시작하는 이름")
         self.assertEqual(self.names("    template <typename T>\n    inline T* find( const Foo& foo )\n    {\n        return nullptr;\n    }"), ["find"])
         self.assertEqual(self.names("    inline void reset( Foo& foo ) {}", "Source/X/A.inl"), ["reset"])
         self.assertEqual(self.names("    struct ModeInfo\n    {\n        int32 _x;\n    };\n    bool isLit( Mode mode );"), ["isLit"], "딸린 형식이 있는 열거는 그 형식의 멤버다")

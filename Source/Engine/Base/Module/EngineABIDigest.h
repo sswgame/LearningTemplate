@@ -23,7 +23,7 @@ namespace sw
              *          모듈은 구조체 배치 · vtable 이 어긋나 조용히 망가지기 때문입니다(`ModuleHotReloadManager::prepareShadowCopy`).
              *          지문은 `Scripts/generators/engine_abi_digest.py` 가 헤더 내용으로 만듭니다.
              */
-            static const utf8* getEngineABIDigest();
+            static const utf8* getDigest();
 
             /**
              * @brief 올린 모듈 라이브러리 @p library 가 이 엔진과 같은 헤더로 빌드됐는지 봅니다 — 빌드가 모듈마다 박은 `sw_moduleEngineABIDigest_<@p moduleName>` 를 이 엔진의 것과 견준다.

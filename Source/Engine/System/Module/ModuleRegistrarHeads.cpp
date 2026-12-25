@@ -88,7 +88,7 @@ namespace sw
             vector<ModuleObjectRegistrar*>& listAttached = getRegistrationHost().getAttachedObjects()[string{ moduleName }];
             for ( size_t index = listRegistrar.size(); index > 0; --index )
             {
-                listRegistrar[index - 1]->attach( *engine::EngineScopeUtil::getEngineSubsystems() );
+                listRegistrar[index - 1]->attach( *engine::getEngineSubsystems() );
                 listAttached.push_back( listRegistrar[index - 1] );
             }
         }
@@ -122,7 +122,7 @@ namespace sw
                 for ( size_t index = listAttached.size(); index > 0; --index )
                 {
                     if ( listAttached[index - 1]->getDetachPass() == pass )
-                        listAttached[index - 1]->detach( *engine::EngineScopeUtil::getEngineSubsystems() );
+                        listAttached[index - 1]->detach( *engine::getEngineSubsystems() );
                 }
                 ModulePhasePublisher::publish( ModulePhase::ObjectsDetached, moduleName ); // 이 차례의 줄로 만든 인스턴스를 다음 차례 전에 거둔다
             }
