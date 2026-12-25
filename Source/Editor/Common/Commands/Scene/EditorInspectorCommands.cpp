@@ -5,6 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
@@ -182,16 +183,17 @@ namespace sw::editor
         const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( prefabPath );
         if ( filePath.has_value() == false )
             return false; // 이유는 toDiskPath 가 남겼다
-        string           oldFileText;
-        string           oldBaseState;
-        const ReadResult oldRead = FileUtil::readOptionalTextFile( *filePath, oldFileText );
-        if ( oldRead == ReadResult::Invalid )
+        // 바이트 그대로 든다(BOM 포함). 되돌린 파일이 원래 바이트여야 인스턴스가 든 옛 판과 디스크가 맞는다.
+        vector<uint8> oldFileBytes;
+        string        oldBaseState;
+        const bool    bHadFile = FileUtil::exists( *filePath );
+        if ( bHadFile && FileUtil::readFile( *filePath, oldFileBytes ).has_value() == false )
         {
             // 있는데 못 읽은 파일을 없는 것으로 보면 변형의 `_base` 와 되돌리기 단계를 잃은 채 덮는다.
             SW_LOG_ERROR_ID( "EditorInspectorCommands.ApplyPrefabUnreadable", "Apply to prefab refused: could not read the existing '%#'", string{ prefabPath }.c_str() );
             return false;
         }
-        const bool                          bHadFile   = oldRead == ReadResult::Read;
+        const string                        oldFileText{ reinterpret_cast<const utf8*>( oldFileBytes.data() ), oldFileBytes.size() };
         const shared_ptr<const PrefabAsset> pOldPrefab = ( bHadFile && pPrefabCache != nullptr ) ? pPrefabCache->loadPrefab( prefabPath ) : nullptr;
         if ( pOldPrefab == nullptr || pOldPrefab->makeBaseState( oldBaseState ) == false )
             oldBaseState.clear();
@@ -201,7 +203,7 @@ namespace sw::editor
         asset.setFromGameObject( pObject );
         // 변형은 변형으로 남는다 — 전체 상태로 쓰면 부모와의 연결이 끊긴다(유니티 Apply 도 Variant 를 Variant 로 저장한다).
         if ( bHadFile )
-            asset.setBasePath( DataInheritance::findBasePath( oldFileText ) );
+            asset.setBasePath( DataInheritance::findBasePath( StringUtil::skipUTF8Bom( oldFileText ) ) );
         const AssetWriteResult written = writer.saveAsset( *filePath, asset );
         if ( written == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다

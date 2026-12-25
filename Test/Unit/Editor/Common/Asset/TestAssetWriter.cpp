@@ -228,6 +228,21 @@ SW_TEST_CASE( AssetWriterTest, UndoWriteReplacesOnlyTheTextItWrote )
     SW_EXPECT_EQUAL( readText( path ), string( "edited outside" ) );
 }
 
+/** @brief [AssetWriterTest] BOM 을 떼고 읽은 글을 기대해도 BOM 있는 그 파일을 바꾼다 — 글이 다르면 BOM 이 있어도 거절한다 */
+SW_TEST_CASE( AssetWriterTest, ReplaceTextIgnoresTheByteOrderMark )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              path = domain.makeDiskPath( "bom.meta" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "\xEF\xBB\xBFopened" ).has_value() );
+    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( readText( path ) ), "saved" ) == AssetWriteResult::Written );
+    SW_EXPECT_EQUAL( readText( path ), string( "saved" ) );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "\xEF\xBB\xBFoutside" ).has_value() );
+    SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
+    SW_EXPECT_TRUE( AssetWriter::replaceText( path, AssetFileExpectation::existingText( "saved" ), "again" ) == AssetWriteResult::Refused );
+    SW_EXPECT_EQUAL( readText( path ), string( "outside" ) );
+}
+
 /** @brief [AssetWriterTest] 기대한 파일이 없으면(옮겼거나 지웠다) 되돌리기가 옛 자리에 되살리지 않는다 — 되살리면 같은 GUID 가 두 벌이다. 없던 자리 기대는 있는 파일을 덮지 않는다 */
 SW_TEST_CASE( AssetWriterTest, UndoWriteDoesNotRecreateAGoneFile )
 {

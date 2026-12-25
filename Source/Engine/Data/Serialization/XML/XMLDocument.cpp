@@ -13,7 +13,6 @@
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
-#include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/XML/XMLBinary.h"
@@ -1122,7 +1121,7 @@ namespace sw
             return setError( "empty path" );
         string          text;
         AssetReadOrigin origin;
-        if ( AssetIO::readTextAsset( assetID, text, &origin ) == false )
+        if ( AssetIO::readTextAsset( assetID, text, &origin, pOutContentHash ) == false )
         {
             // 읽기는 bool 하나라 없는 것과 못 읽은 것을 가르지 못한다. 진 경우에만 같은 찾기 규칙(`hasAsset`)으로 다시 묻는다.
             const bool                               bNotFound = AssetIO::hasAsset( assetID ) == false;
@@ -1138,8 +1137,6 @@ namespace sw
             *pOutOrigin = origin;
         if ( pOutBaseID != nullptr )
             *pOutBaseID = DataInheritance::findBasePath( text );
-        if ( pOutContentHash != nullptr )
-            *pOutContentHash = ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( text.data() ), text.size() );
         // 에셋 id 로 읽었으니 덮어쓰기 층과 다시 읽기 기록이 이 id 를 쓴다(`AssetComposeContext::withAsset`).
         return parseComposed( text, origin.toString(), context.withAsset( assetID ) );
     }

@@ -143,17 +143,17 @@ namespace sw
          * @param relativePath 가상 상대 경로(예: "maps/0.title.scene.xml")
          * @param range 읽을 구간(전체는 `ByteRange::whole()`, `readAsync` 와 같은 값). 구간만 읽으면 걸친 블록만 읽어 푼다
          * @param outBytes 읽은 데이터 버퍼
+         * @param pOutOrigin 실제로 읽은 팩 항목(팩 파일 + @p relativePath, nullptr 가능)
          * @return 파일(구간)을 읽고 무결성 검증에 성공하면 true 입니다. 어느 팩에도 없거나 구간을 읽을 수 없으면 false 입니다.
          */
-        [[nodiscard]] bool readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes ) const;
+        [[nodiscard]] bool readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes, AssetReadOrigin* pOutOrigin = nullptr ) const;
 
         /**
          * @brief 마운트된 팩에서 텍스트(UTF-8) 파일을 로드합니다.
          * @param relativePath 가상 상대 경로
          * @param outText 읽은 본문
-         * @param pOutOrigin 실제로 읽은 팩 항목(팩 파일 + @p relativePath, nullptr 가능)
          */
-        [[nodiscard]] bool readTextFile( string_view relativePath, string& outText, AssetReadOrigin* pOutOrigin = nullptr ) const;
+        [[nodiscard]] bool readTextFile( string_view relativePath, string& outText ) const;
 
         /**
          * @brief 마운트된 팩을 우선순위 순서대로 찾아 그 항목의 @p range 를 @p io 로 비동기로 읽습니다(전체는 `ByteRange::whole()`. `PackReader::readAsync` — 블록 압축은 걸친 블록만 풀고, 저장(Stored) 항목은 구간 그대로 읽는다).

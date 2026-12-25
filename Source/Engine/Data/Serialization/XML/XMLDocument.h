@@ -454,7 +454,7 @@ namespace sw
         /**
          * @brief `loadAsset` 와 같되 합치기 규칙을 읽는 쪽이 고릅니다(@p context — 카탈로그 표에 없는 손 형식 · 리플렉션 형식의 부모와 층).
          * @param pOutBaseID 펼치기 전 원문의 `_base` 입니다(저장이 부모와의 차이로 쓰려고 든다. 펼친 글에는 없다).
-         * @param pOutContentHash 펼치기 전 원문의 내용 해시(`ContentHash::computeBytesHash`)입니다. 파싱한 바로 그 글의 값이라 읽은 뒤 디스크가 바뀌었는지 견줄 수 있습니다.
+         * @param pOutContentHash 펼치기 전 파일 바이트(BOM 포함)의 해시입니다. 파싱한 바로 그 읽기의 값이라 읽은 뒤 디스크가 바뀌었는지 `ContentHash::computeFile` 과 견줄 수 있습니다.
          */
         [[nodiscard]] bool loadAssetAs( const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin = nullptr, string* pOutBaseID = nullptr, uint64* pOutContentHash = nullptr );
 

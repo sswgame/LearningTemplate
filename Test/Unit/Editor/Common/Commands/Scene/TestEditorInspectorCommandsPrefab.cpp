@@ -2,14 +2,17 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Commands/Scene/EditorInspectorCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Selection/ObjectClipboardSubsystem.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
@@ -49,6 +52,14 @@ namespace
                 sw::string text;
                 SW_EXPECT_TRUE( sw::FileUtil::readTextFile( _diskPath, text ).has_value() );
                 return text;
+            }
+
+            /** @brief 디스크의 바이트 그대로입니다(BOM 포함). */
+            [[nodiscard]] sw::string readBytes() const
+            {
+                sw::vector<uint8> bytes;
+                SW_EXPECT_TRUE( sw::FileUtil::readFile( _diskPath, bytes ).has_value() );
+                return sw::string( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
             }
 
             [[nodiscard]] sw::GameObject* spawn( sw::GameObjectManager& manager ) const
@@ -176,6 +187,103 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, UndoneRevertRestoresTheOldVersi
         SW_EXPECT_TRUE( prefab.readText() == Util::kOutsideText );
         SW_REQUIRE_TRUE( stack.redo() );
         SW_EXPECT_EQUAL( outsideHash, sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate ) );
+    } );
+}
+
+/**
+ * @brief [EditorInspectorCommandsPrefabTest] UTF-8 BOM 이 있는 프리팹도 바깥 변경이 없으면 첫 적용이 써지고, 되돌리면 파일이 BOM 까지 원래 바이트다. 바깥에서 바뀌었으면 거절한다
+ * @details 읽을 때 BOM 을 뗀 글을 해시하면 디스크 바이트의 해시와 늘 달라, 아무도 바꾸지 않은 파일의 첫 적용이 거절된다.
+ */
+SW_TEST_CASE( EditorInspectorCommandsPrefabTest, ByteOrderMarkIsNotAnOutsideChange )
+{
+    const sw::test::EditorScratchDomain domain;
+    const Util::PrefabFile              prefab{ domain, "bom.prefab.xml" };
+    sw::string                          firstBytes{ "\xEF\xBB\xBF" };
+    sw::string                          outsideBytes{ "\xEF\xBB\xBF" };
+    firstBytes += Util::kFirstText;
+    outsideBytes += Util::kOutsideText;
+    prefab.writeOutside( firstBytes.c_str() );
+    sw::test::EditorTestWorkspace::runWithPreviewSelection( "ApplyBomPreview", [&]( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem&, sw::CommandStack& )
+    {
+        // 파일 단계는 미리보기 스택이 아니라 에디터 범위의 스택에 오른다(`EditorTransaction::push`).
+        sw::CommandStack        stack{ sw::test::EditorTestWorkspace::makeUndoLimit() };
+        sw::SubsystemCollection scope;
+        SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
+        const sw::editor::ScopedEditorScope scopedEditor( scope );
+
+        sw::GameObject* const pCrate = prefab.spawn( manager );
+        SW_REQUIRE_NOT_NULL( pCrate );
+        manager.mergePendingAdds();
+        pCrate->setActive( false );
+        SW_REQUIRE_TRUE( prefab.applyFrom( pCrate ) );
+        SW_EXPECT_FALSE( prefab.readBytes() == firstBytes );
+
+        SW_REQUIRE_TRUE( stack.undo() );
+        SW_EXPECT_TRUE( prefab.readBytes() == firstBytes );
+        SW_REQUIRE_TRUE( stack.redo() ); // BOM 있는 글을 기대하는 쓰기도 바깥 변경으로 보지 않는다
+        SW_EXPECT_FALSE( prefab.readBytes() == firstBytes );
+        SW_REQUIRE_TRUE( stack.undo() );
+        SW_EXPECT_TRUE( prefab.applyFrom( pCrate ) ); // 되돌린 판과 디스크가 맞는다
+
+        prefab.writeOutside( outsideBytes.c_str() );
+        SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
+        SW_EXPECT_FALSE( prefab.applyFrom( pCrate ) );
+        SW_EXPECT_TRUE( prefab.readBytes() == outsideBytes );
+    } );
+}
+
+/** @brief [EditorInspectorCommandsPrefabTest] 되돌리기 기록과 복사 버퍼를 바이트로 맡겼다 되찾아도(모듈 리로드) 프리팹의 판이 남는다 — 판을 잃으면 옛 내용이 바깥 변경을 덮는다 */
+SW_TEST_CASE( EditorInspectorCommandsPrefabTest, VersionSurvivesUndoAndClipboardReload )
+{
+    const sw::test::EditorScratchDomain domain;
+    const Util::PrefabFile              prefab{ domain, "reload.prefab.xml" };
+    prefab.writeOutside( Util::kFirstText );
+    sw::test::EditorTestWorkspace::runWithPreviewSelection( "ApplyReloadPreview", [&prefab]( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem&, sw::CommandStack& stack )
+    {
+        sw::GameObject* const pCrate = prefab.spawn( manager );
+        SW_REQUIRE_NOT_NULL( pCrate );
+        const uint64 firstHash = sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate );
+        prefab.writeOutside( Util::kOutsideText );
+        SW_REQUIRE_TRUE( sw::editor::EditorInspectorCommands::revertToPrefab( pCrate, prefab._id ) );
+        const uint64 outsideHash = sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate );
+        SW_REQUIRE_TRUE( firstHash != 0 && outsideHash != 0 && firstHash != outsideHash );
+
+        sw::Archive written;
+        stack.save( written );
+        sw::Archive      readBack{ written.getData(), written.getSize() };
+        sw::CommandStack reloadedStack{ sw::test::EditorTestWorkspace::makeUndoLimit() };
+        SW_REQUIRE_TRUE( reloadedStack.load( readBack ) );
+        SW_REQUIRE_TRUE( reloadedStack.undo() );
+        SW_EXPECT_EQUAL( firstHash, sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate ) );
+        SW_REQUIRE_TRUE( reloadedStack.redo() );
+        SW_EXPECT_EQUAL( outsideHash, sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate ) );
+
+        sw::test::FakeModuleStateTable store;
+        sw::SubsystemCollection        scope;
+        SW_REQUIRE_TRUE( scope.registerBorrowed<sw::IModuleStateTable>( &store ) );
+        const sw::editor::ScopedEditorScope scopedEditor( scope );
+        sw::ObjectClipboardEntry            entry;
+        entry._name             = sw::hashed_string( "Crate" );
+        entry._savedID          = 7;
+        entry._stateBytes       = { 0, 1, 255 };
+        entry._prefabPath       = prefab._id;
+        entry._prefabSourceHash = outsideHash;
+        entry._bRoot            = true;
+        sw::vector<sw::ObjectClipboardEntry> listCopied;
+        listCopied.push_back( entry );
+        sw::editor::ObjectClipboardSubsystem before;
+        before.setEntries( std::move( listCopied ) );
+        before.shutdownSubsystem();
+        sw::editor::ObjectClipboardSubsystem after;
+        SW_REQUIRE_TRUE( after.initializeSubsystem() == sw::SubsystemInitResult::Succeeded );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, after.getEntries().size() );
+        const sw::ObjectClipboardEntry& restored = after.getEntries().front();
+        SW_EXPECT_EQUAL( outsideHash, restored._prefabSourceHash );
+        SW_EXPECT_TRUE( restored._name == entry._name );
+        SW_EXPECT_EQUAL( entry._savedID, restored._savedID );
+        SW_EXPECT_TRUE( restored._stateBytes == entry._stateBytes );
+        SW_EXPECT_EQUAL( entry._prefabPath, restored._prefabPath );
+        SW_EXPECT_TRUE( restored._bRoot );
     } );
 }
 
