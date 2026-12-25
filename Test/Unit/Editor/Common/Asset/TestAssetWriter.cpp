@@ -7,6 +7,8 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 
+#include "Engine/Data/Content/ContentHash.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
@@ -101,6 +103,24 @@ SW_TEST_CASE( AssetWriterTest, FolderIsRefusedByAReadOnlyFileUnderIt )
     SW_EXPECT_FALSE( AssetWriter::findReadOnlyAtOrUnder( missingNew ).has_value() );
 
     SW_REQUIRE_TRUE( FileUtil::setWritable( readOnly, true ).has_value() );
+}
+
+/** @brief [AssetWriterTest] 엔진 객체가 읽은 때의 해시를 기준으로 적으면 그 뒤 바깥 변경을 막고, 같은 해시를 다시 적어도 거절한 기억이 남아 다음 저장이 덮는다 */
+SW_TEST_CASE( AssetWriterTest, LoadedHashBaselineKeepsTheRefusal )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              path = domain.makeDiskPath( "loaded.bin" );
+    const vector<uint8>             loaded{ 1, 2, 3 };
+    const uint64                    loadedHash = ContentHash::computeBytesHash( loaded );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, "changed outside" ).has_value() );
+
+    AssetWriter writer;
+    SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
+    writer.captureLoaded( path, loadedHash );
+    SW_EXPECT_TRUE( writer.writeText( path, "mine" ) == AssetWriteResult::Refused );
+    SW_EXPECT_EQUAL( readText( path ), string( "changed outside" ) );
+    writer.captureLoaded( path, loadedHash );
+    SW_EXPECT_TRUE( writer.writeText( path, "mine" ) == AssetWriteResult::Written );
 }
 
 /** @brief [AssetWriterTest] 기준이 없거나 같은 파일은 막지 않고, 밖에서 바뀐 파일은 한 번 막는다. 알린 내용이 또 바뀌면 다시 막는다 */

@@ -127,6 +127,13 @@ namespace sw::editor
         setBaseline( path, hash.has_value() ? *hash : 0 );
     }
 
+    void AssetWriter::captureLoaded( const DiskPath& path, const uint64 contentHash )
+    {
+        const Entry* const pEntry = find( path.str() );
+        if ( pEntry == nullptr || pEntry->_hash != contentHash )
+            setBaseline( path, contentHash );
+    }
+
     bool AssetWriter::readText( const DiskPath& path, string& outText )
     {
         if ( FileUtil::readTextFile( path, outText ).has_value() == false )

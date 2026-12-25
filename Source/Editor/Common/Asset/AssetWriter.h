@@ -91,6 +91,11 @@ namespace sw::editor
 
         /** @brief @p path 의 지금 디스크 내용을 기준으로 적습니다(읽은 직후). 없는 파일의 기준은 지웁니다. */
         void capture( const DiskPath& path );
+        /**
+         * @brief 엔진 객체가 이미 읽은 파일의 기준을 그 객체가 적어 둔 내용 해시 @p contentHash 로 적습니다(`ContentHash::computeBytesHash`, 지형의 높이장 · 가중치). 0 이면 기준을 지웁니다.
+         * @details 저장할 때 디스크를 새로 뜨면(`capture`) 읽은 뒤 밖에서 바뀐 내용이 기준이 되어 말없이 덮인다. 같은 해시를 다시 적으면 거절한 기억이 남아 다음 저장이 덮어쓴다.
+         */
+        void captureLoaded( const DiskPath& path, uint64 contentHash );
         /** @brief @p path 의 글을 읽고 그 내용을 기준으로 적습니다 — 읽고 고쳐 쓰는 명령의 앞 절반입니다. */
         [[nodiscard]] bool readText( const DiskPath& path, string& outText );
         /** @brief @p path 가 기준과 다른 내용이면 true 입니다(밖에서 바뀜). 기준이 없거나 파일이 없으면 false 입니다 — 알리지 않는다. */

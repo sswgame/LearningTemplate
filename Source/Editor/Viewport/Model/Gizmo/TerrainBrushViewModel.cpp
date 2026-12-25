@@ -21,6 +21,7 @@
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/ContentHash.h"
 #include "Engine/World/Environment/Foliage/FoliageComponent.h"
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/World/Environment/Terrain/LayerWeightsAsset.h"
@@ -262,28 +263,49 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 지금 높이를 `.heightfield` 형식으로 쓸 자리에 씁니다(높이는 지형의 높이 범위로 양자화). 높이장이 없으면 `Failed` 입니다. */
-        [[nodiscard]] static AssetWriteResult saveHeightfield( AssetWriter& writer, const TerrainComponent& terrain, const DiskPath& filePath )
+        /** @brief 저장할 지형 파일 하나입니다. */
+        struct SaveFile
         {
-            const TerrainHeightfield& heightfield = terrain.getHeightfield();
-            if ( heightfield.isValid() == false )
-                return AssetWriteResult::Failed;
-            HeightfieldAsset data;
-            TerrainHeightLayerStack::makeBaseHeightfieldAsset( terrain, data ); // 원본만 저장한다 — 높이 레이어(길 깎기)는 낸 쪽이 다시 덮는다
-            return writer.saveAsset( filePath, data );
+            DiskPath            _path;
+            vector<uint8>       _bytes;
+            const PropertyInfo* _pSourceHash{ nullptr }; ///< 지형이 읽은 그 파일의 내용 해시 칸(getter 없는 개발 구성 칸)
+        };
+
+        /**
+         * @brief 에셋 @p asset 의 바이트를 쓸 자리와 함께 @p outListFile 에 더합니다. 쓸 자리를 모르거나 값이 형식에 맞지 않으면 오류를 남기고 false 입니다.
+         * @param pSourceHashField 이 파일의 내용 해시를 든 `TerrainComponent` 칸 이름
+         */
+        template <typename TAsset>
+        [[nodiscard]] static bool tryAddSaveFile( const TAsset& asset, const string& assetPath, const utf8* pSourceHashField, vector<SaveFile>& outListFile )
+        {
+            const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath ); // 쓰기다 - 읽기 해석이 아니라 쓸 자리
+            if ( path.has_value() == false || asset.isValid() == false )
+            {
+                SW_LOG_ERROR_ID( "TerrainBrushTool.TerrainFileNotSaved", "Terrain file '%#' was not saved", assetPath.c_str() );
+                return false;
+            }
+            SaveFile& file = outListFile.emplace_back();
+            file._path     = *path;
+            asset.saveToMemory( file._bytes );
+            file._pSourceHash = &TerrainComponent::StaticType()->requireCodeProperty( hashed_string( pSourceHashField ) );
+            return true;
         }
 
-        /** @brief 지금 CPU 가중치를 `.layerweights` 형식(`LayerWeightsAsset`)으로 쓸 자리에 씁니다. 가중치가 없으면 `Failed` 입니다. */
-        [[nodiscard]] static AssetWriteResult saveSplat( AssetWriter& writer, const TerrainComponent& terrain, const DiskPath& filePath )
+        /** @brief 지금 높이(높이 범위로 양자화) · 구멍과 가중치를 저장할 파일로 모읍니다. 하나라도 만들지 못하면 false 입니다. */
+        [[nodiscard]] static bool collectSaveFiles( const TerrainComponent& terrain, vector<SaveFile>& outListFile )
         {
+            HeightfieldAsset heightfieldAsset;
+            TerrainHeightLayerStack::makeBaseHeightfieldAsset( terrain, heightfieldAsset ); // 원본만 저장한다 — 높이 레이어(길 깎기)는 낸 쪽이 다시 덮는다
+            if ( tryAddSaveFile( heightfieldAsset, terrain.getHeightfieldPath(), "_heightfieldSourceHash", outListFile ) == false )
+                return false;
+            if ( terrain.getLayerWeightsPath().empty() )
+                return true;
             const TerrainHeightfield& heightfield = terrain.getHeightfield();
-            if ( heightfield.getSplatWidth() == 0 )
-                return AssetWriteResult::Failed;
-            LayerWeightsAsset data;
-            data._width  = heightfield.getSplatWidth();
-            data._height = heightfield.getSplatHeight();
-            data._bytes  = heightfield.getSplatBytes();
-            return writer.saveAsset( filePath, data );
+            LayerWeightsAsset         weights;
+            weights._width  = heightfield.getSplatWidth();
+            weights._height = heightfield.getSplatHeight();
+            weights._bytes  = heightfield.getSplatBytes();
+            return tryAddSaveFile( weights, terrain.getLayerWeightsPath(), "_layerWeightsSourceHash", outListFile );
         }
     };
 
@@ -291,6 +313,7 @@ namespace sw::editor
     struct TerrainBrushViewModel::State
     {
         TerrainBrushParams                    _params;
+        AssetWriter                           _writer; ///< 지형 파일의 쓰기 문 — 거절한 내용을 기억해야 다시 저장이 덮어쓴다
         TerrainBrushViewModelInternal::Stroke _stroke;
         vector<TerrainBrushSample>            _listSample; ///< 프레임마다 지우고 채우는 재사용 버퍼(UI 스레드 하나만 쓴다)
         GameObjectHandle                      _lastEdited;
@@ -529,28 +552,8 @@ namespace sw::editor
         void saveLastEdited()
         {
             TerrainComponent* pTerrain = TerrainBrushViewModelInternal::findTerrain( _lastEdited );
-            if ( pTerrain == nullptr )
-                return;
-            bool                     bSaved = false;
-            AssetWriter              writer;
-            const optional<DiskPath> heightfieldPath  = editor::getSubsystem<AssetPaths>().toDiskPath( pTerrain->getHeightfieldPath() ); // 쓰기다 - 읽기 해석이 아니라 쓸 자리
-            const AssetWriteResult   heightfieldSaved = heightfieldPath.has_value() ? TerrainBrushViewModelInternal::saveHeightfield( writer, *pTerrain, *heightfieldPath ) : AssetWriteResult::Failed;
-            if ( heightfieldSaved == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
-                SW_LOG_ERROR_ID( "TerrainBrushTool.TerrainHeightfieldNotSaved", "Terrain heightfield '%#' was not saved", pTerrain->getHeightfieldPath().c_str() );
-            bSaved = heightfieldSaved == AssetWriteResult::Written;
-            if ( pTerrain->getLayerWeightsPath().empty() == false )
-            {
-                const optional<DiskPath> splatPath  = editor::getSubsystem<AssetPaths>().toDiskPath( pTerrain->getLayerWeightsPath() );
-                const AssetWriteResult   splatSaved = splatPath.has_value() ? TerrainBrushViewModelInternal::saveSplat( writer, *pTerrain, *splatPath ) : AssetWriteResult::Failed;
-                if ( splatSaved == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
-                    SW_LOG_ERROR_ID( "TerrainBrushTool.TerrainSplatNotSaved", "Terrain splat '%#' was not saved", pTerrain->getLayerWeightsPath().c_str() );
-                bSaved = bSaved && splatSaved == AssetWriteResult::Written;
-            }
-            if ( bSaved )
-            {
+            if ( pTerrain != nullptr && saveTerrain( _writer, *pTerrain ) )
                 _bUnsaved = SW_FALSE;
-                SW_LOG_INFO_ID( "TerrainBrushTool.TerrainSaved", "Terrain saved: %#", pTerrain->getHeightfieldPath().c_str() );
-            }
         }
 
         /** @brief 크기 바꾸기 대상입니다. 마지막으로 고친 지형, 없으면 마지막으로 브러시가 닿은 지형입니다. */
@@ -563,6 +566,7 @@ namespace sw::editor
 
     TerrainBrushViewModel::State::State()
         : _params{}
+        , _writer{}
         , _stroke{}
         , _listSample{}
         , _lastEdited{}
@@ -809,6 +813,36 @@ namespace sw::editor
             outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Begin, input._hit, 0 } );
             outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Apply, input._hit, 0 } );
         }
+    }
+
+    bool TerrainBrushViewModel::saveTerrain( AssetWriter& writer, TerrainComponent& terrain )
+    {
+        vector<TerrainBrushViewModelInternal::SaveFile> listFile;
+        if ( TerrainBrushViewModelInternal::collectSaveFiles( terrain, listFile ) == false )
+            return false;
+        vector<DiskPath> listPath;
+        for ( const TerrainBrushViewModelInternal::SaveFile& file : listFile )
+        {
+            const uint64 sourceHash = file._pSourceHash->getValue<uint64>( &terrain );
+            if ( sourceHash == 0 && AssetWriter::validateCreate( file._path ) == false )
+                return false; // 이 지형이 읽지 않은 파일이다
+            writer.captureLoaded( file._path, sourceHash );
+            listPath.push_back( file._path );
+        }
+        // 높이장과 가중치는 한 벌이다 — 하나라도 거절되면 둘 다 쓰지 않는다.
+        if ( writer.validateSave( listPath ) == false )
+            return false;
+        for ( const TerrainBrushViewModelInternal::SaveFile& file : listFile )
+        {
+            const AssetWriteResult written = writer.writeBytes( file._path, file._bytes );
+            if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
+                SW_LOG_ERROR_ID( "TerrainBrushTool.TerrainFileNotWritten", "Terrain file '%#' could not be written", file._path.str() );
+            if ( written != AssetWriteResult::Written )
+                return false;
+            file._pSourceHash->setValue( &terrain, ContentHash::computeBytesHash( file._bytes ) ); // 지금 값은 이제 이 파일에서 나온 것이다
+        }
+        SW_LOG_INFO_ID( "TerrainBrushTool.TerrainSaved", "Terrain saved: %#", terrain.getHeightfieldPath().c_str() );
+        return true;
     }
 
     void TerrainBrushViewModel::apply( const vector<TerrainBrushCommand>& listCommand )

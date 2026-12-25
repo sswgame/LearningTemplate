@@ -206,6 +206,8 @@ namespace sw
         , _bHolesWritten{ SW_FALSE }
         , _bResolutionReplaced{ SW_FALSE }
         , _loadedHeightfieldPath{}
+        , _heightfieldSourceHash{ 0 }
+        , _layerWeightsSourceHash{ 0 }
         , _spatialEntry{}
     {
     }
@@ -417,8 +419,10 @@ namespace sw
 
         HeightfieldAsset data;
         _loadedHeightfieldPath = _heightfieldPath.path();
+        _heightfieldSourceHash = 0;
         if ( data.loadFromAsset( AssetID{ _heightfieldPath } ) == false )
             return false;
+        _heightfieldSourceHash = data._sourceHash;
         if ( _heightfield.initialize( data, getWorldPosition(), _size, _heightMin, _heightMax ) == false )
             return false;
         // 에셋이 원본이다. 덮개(개발 구성)가 남아 있을 때만 원본 사본을 두고 다시 덮는다. 덮개가 없으면 높이장이 곧 원본이라 사본이 없다(배포는 늘 그렇다).
@@ -743,6 +747,8 @@ namespace sw
         bool                   bResized    = _bResolutionReplaced;
         const vector<float32>& listBase    = getBaseHeights(); // 원본만 싣는다. 레이어는 낸 쪽이 다시 넣는다
         uint32                 sampleCount = static_cast<uint32>( listBase.size() );
+        uint64                 sourceHash  = _heightfieldSourceHash;
+        io.value( sourceHash );
         io.value( resolution );
         io.value( bResized );
         io.value( sampleCount );
@@ -774,7 +780,10 @@ namespace sw
             bWritten = TerrainHeightfield::resampleHoles( _heightfield.getHoleCells(), current, resolution, listHole ) && replaceHeightfield( resolution, listHeight, listHole );
         }
         if ( bWritten )
+        {
+            _heightfieldSourceHash = sourceHash;
             return true;
+        }
         SW_LOG_WARNING_ID( "TerrainComponent.TerrainUnsavedHeightEdits", "Terrain '%#': unsaved height edits (%#x%#) do not fit the reloaded heightfield - keeping the asset values", _heightfieldPath.c_str(), resolution, resolution );
         io.fail();
         return false;
@@ -784,6 +793,8 @@ namespace sw
     {
         uint32        resolution = _heightfield.getResolution();
         vector<uint8> listHole   = _heightfield.getHoleCells(); // 비었으면 구멍 없음
+        uint64        sourceHash = _heightfieldSourceHash;
+        io.value( sourceHash );
         io.value( resolution );
         io.value( listHole );
         if ( io.isWriting() )
@@ -799,7 +810,10 @@ namespace sw
             bWritten              = writeHoles( listAll, TerrainSampleRect::whole( cells, cells ) );
         }
         if ( bWritten )
+        {
+            _heightfieldSourceHash = sourceHash;
             return true;
+        }
         SW_LOG_WARNING_ID( "TerrainComponent.TerrainUnsavedHoleEdits", "Terrain '%#': unsaved hole edits (%#x%#) do not fit the reloaded heightfield - keeping the asset values", _heightfieldPath.c_str(), resolution, resolution );
         io.fail();
         return false;
@@ -810,6 +824,8 @@ namespace sw
         uint32        width      = _heightfield.getSplatWidth();
         uint32        height     = _heightfield.getSplatHeight();
         vector<uint8> splatBytes = _heightfield.getSplatBytes();
+        uint64        sourceHash = _layerWeightsSourceHash;
+        io.value( sourceHash );
         io.value( width );
         io.value( height );
         io.value( splatBytes );
@@ -833,7 +849,9 @@ namespace sw
                 listWeight[texel].set( layer, unorm8::fromRaw( pTexel[layer] ).toFloat() );
             }
         }
-        if ( writeLayerWeights( listWeight, TerrainSampleRect::whole( width, height ) ) == false )
+        if ( writeLayerWeights( listWeight, TerrainSampleRect::whole( width, height ) ) )
+            _layerWeightsSourceHash = sourceHash;
+        else
             SW_LOG_WARNING_ID( "TerrainComponent.TerrainCouldNotWrite", "Terrain '%#': could not write back the unsaved splat edits", _heightfieldPath.c_str() );
     }
 
@@ -842,6 +860,7 @@ namespace sw
     bool TerrainComponent::loadSplatWeights()
     {
         _heightfield.setSplat( 0, 0, {} );
+        _layerWeightsSourceHash = 0;
         // 경로가 비었으면 이 지형은 레이어를 칠하지 않는다(데이터가 정한 것이다). 정한 가중치를 읽지 못하면 레이어 0 으로 두지 않고 지형을 읽지 않는다.
         if ( _layerWeightsPath.empty() )
             return true;
@@ -853,6 +872,7 @@ namespace sw
             return false;
         }
         _heightfield.setSplat( data._width, data._height, data._bytes );
+        _layerWeightsSourceHash = data._sourceHash;
         // 그리는 호스트는 이 바이트로 자기 GPU 텍스처를 만든다(칠하기도 이 텍스처를 고친다). 엔진 서비스가 없으면(CPU 테스트) CPU 값만 둔다.
         if ( engine::isEveryEngineSubsystemBound() == false )
             return true;
