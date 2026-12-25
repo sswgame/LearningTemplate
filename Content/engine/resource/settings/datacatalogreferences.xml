@@ -122,7 +122,7 @@
 		<Reference owner="Upgrade" attribute="excludes" target="Upgrade"/>
 		<Reference owner="Upgrade" attribute="replaces" target="Upgrade"/>
 	</Catalog>
-	<!-- 적 패턴의 시작 · 이어지는 상태는 같은 패턴 안의 상태다. 한 패턴 안의 같은 상태 id 는 읽는 코드(ActionPlatformerCatalog::loadPattern)가 본다 — 패턴마다 이름 공간이 따로라 <Unique> 로 적을 수 없다. -->
+	<!-- 적 패턴의 시작 · 이어지는 상태는 같은 패턴 안의 상태다. 한 패턴 안의 같은 상태 id 는 읽는 코드(AIPatternDef::readXML)가 본다 — 패턴마다 이름 공간이 따로라 <Unique> 로 적을 수 없다. -->
 	<Catalog root="ActionPlatformer">
 		<Reference owner="Pattern" attribute="start" target="State" inEntry="true"/>
 		<Reference owner="Pattern/State" attribute="next" target="State" inEntry="true"/>

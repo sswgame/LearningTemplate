@@ -168,10 +168,14 @@ namespace sw
          *          어느 매니저의 뷰 타깃인 것 하나를 고른다 — 둘 이상이면 오류를 남기고 nullptr 이다(등록 순서로 고르지 않는다, `ComponentRegistry::findUnique`).
          */
         static CameraDirectorComponent* findViewDirector( const GameObjectManager& manager, uint32 playerIndex = 0 );
+        /** @brief 어느 플레이어의 화면이든 모는 디렉터인지입니다(게임 시점 카메라에 있거나 카메라 매니저의 뷰 타깃). 캡처 카메라의 디렉터는 아니다. */
+        [[nodiscard]] bool isViewDirector( const GameObjectManager& manager ) const;
 
         /** @brief 카메라가 따라갈 오브젝트입니다. 비우면 초점은 `_focusPoint` 이고 요와 피치는 0 입니다. */
         void                    setTarget( const GameObjectHandle& target ) { _target = target; }
         const GameObjectHandle& getTarget() const { return _target; }
+        /** @brief @p object 를 따라가는지입니다(대상이거나 함께 담는 그룹의 하나). */
+        [[nodiscard]] bool isFollowing( GameObjectHandle object ) const;
         /**
          * @brief 대상 오브젝트가 없을 때의 초점(월드)을 정하고, 이동 키가 옮긴 팬을 비웁니다. 그러면 화면 가운데가 @p point 가 됩니다.
          * @details 직교 시점 게임의 디렉터가 앞 그룹(PrePhysics)에서 부른다(선택한 유닛으로 가기, 농부 따라가기). 디렉터는 PostPhysics 틱 뒤에 읽는다.

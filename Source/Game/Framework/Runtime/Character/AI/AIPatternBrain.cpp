@@ -1,24 +1,22 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionEnemyBrain.h"
+#include "Game/Framework/Runtime/Character/AI/AIPatternBrain.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-
-#include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
-    ActionEnemyBrain::ActionEnemyBrain( const ActionPlatformerCatalog& catalog )
+    AIPatternBrain::AIPatternBrain( const GameCatalog<AIPatternDef>& catalog )
         : _pPattern{ nullptr }
         , _pCatalog{ &catalog }
         , _stateIndex{}
     {
     }
 
-    bool ActionEnemyBrain::initialize( const ActionPatternDef& pattern, int32 facing )
+    bool AIPatternBrain::initialize( const AIPatternDef& pattern, int32 facing )
     {
         setFacing( facing );
         const optional<int32> startIndex = pattern.findStateIndex( pattern._start );
@@ -37,10 +35,10 @@ namespace sw
         return true;
     }
 
-    ActionEnemyAction ActionEnemyBrain::advanceFrame( float32 playerDistance )
+    AIPatternAction AIPatternBrain::advanceFrame( float32 playerDistance )
     {
-        ActionEnemyAction            action;
-        const ActionPatternStateDef* pState = getState();
+        AIPatternAction          action;
+        const AIPatternStateDef* pState = getState();
         if ( pState == nullptr )
             return action;
         // 들어선 프레임에는 다음 상태로 넘어가지 않는다. 상태마다 적어도 한 프레임은 보여야 하기 때문이다.
@@ -71,9 +69,9 @@ namespace sw
         return action;
     }
 
-    bool ActionEnemyBrain::notifyHit()
+    bool AIPatternBrain::notifyHit()
     {
-        const ActionPatternStateDef* pState = getState();
+        const AIPatternStateDef* pState = getState();
         if ( pState == nullptr || pState->_onHit.empty() )
             return false;
         const optional<int32> targetIndex = _pPattern->findStateIndex( pState->_onHit );
@@ -83,7 +81,7 @@ namespace sw
         return true;
     }
 
-    bool ActionEnemyBrain::enterPhase( float32 healthRatio )
+    bool AIPatternBrain::enterPhase( float32 healthRatio )
     {
         if ( _pPattern == nullptr )
             return false;
@@ -102,23 +100,23 @@ namespace sw
         return true;
     }
 
-    const hashed_string& ActionEnemyBrain::getStateID() const
+    const hashed_string& AIPatternBrain::getStateID() const
     {
-        const ActionPatternStateDef* pState = getState();
+        const AIPatternStateDef* pState = getState();
         if ( pState != nullptr )
             return pState->_id;
         static const hashed_string s_empty{};
         return s_empty;
     }
 
-    void ActionEnemyBrain::enterState( int32 stateIndex )
+    void AIPatternBrain::enterState( int32 stateIndex )
     {
         _stateIndex = stateIndex;
         _stateFrame = 0;
         _bEntered   = SW_TRUE;
     }
 
-    const ActionPatternStateDef* ActionEnemyBrain::getState() const
+    const AIPatternStateDef* AIPatternBrain::getState() const
     {
         const bool bStateIndexInvalid = _pPattern == nullptr || _stateIndex.has_value() == false || *_stateIndex < 0 || *_stateIndex >= static_cast<int32>( _pPattern->_listState.size() );
         if ( bStateIndexInvalid )
@@ -126,11 +124,11 @@ namespace sw
         return &_pPattern->_listState[static_cast<size_t>( *_stateIndex )];
     }
 
-    void ActionEnemyBrain::serializeState( StateIO& io )
+    void AIPatternBrain::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 상태 프레임 · 방향 · 들어섬 — 범위는 칸의 `PROPERTY( Min · Max )`
         io.reference( _pPattern, [this]( const hashed_string& id )
-        { return _pCatalog->findPattern( id ); } );
+        { return _pCatalog->find( id ); } );
         hashed_string stateID = io.isWriting() ? getStateID() : hashed_string{};
         io.value( stateID );
         io.validate( _facing != 0 ); // 방향은 −1 · 1 뿐이다(Min · Max 사이의 0 만 손으로)

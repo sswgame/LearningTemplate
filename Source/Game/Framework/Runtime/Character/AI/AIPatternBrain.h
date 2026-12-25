@@ -1,6 +1,6 @@
 /**
- * @file ActionEnemyBrain.h
- * @brief 적 패턴을 실행합니다. 데이터로 적은 간단한 상태 기계(`ActionPatternDef`)를 프레임 단위로 돌립니다. 시간이 다 되면 다음 상태로 가고, 플레이어가 가까우면 `onNear` 상태로, 맞으면 `onHit` 상태(경직)로 갑니다.
+ * @file AIPatternBrain.h
+ * @brief 적 · 보스 패턴을 실행합니다. 데이터로 적은 간단한 상태 기계(`AIPatternDef`)를 프레임 단위로 돌립니다. 시간이 다 되면 다음 상태로 가고, 플레이어가 가까우면 `onNear` 상태로, 맞으면 `onHit` 상태(경직)로 갑니다.
  *        상태마다 이동, 근접 판정, 들어설 때 한 발 쏘기를 정할 수 있습니다.
  * @details 순찰, 조준, 사격, 쉬기로 이어지는 플랫포머의 졸개와 보스 패턴은 이것으로 충분하다. 난수가 없고 프레임으로만 진행하므로 결정적이다.
  */
@@ -12,18 +12,17 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
+#include "Game/Framework/Runtime/Character/AI/AIPatternDef.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    struct ActionPatternDef;
-    struct ActionPatternStateDef;
-
-    class ActionPlatformerCatalog;
     class Archive;
 
     /** @brief 이번 프레임에 적이 할 일입니다. */
-    struct ActionEnemyAction
+    struct AIPatternAction
     {
         float32 _moveX{ 0.0f };       ///< −1..1(바라보는 쪽을 곱한 값)
         float32 _fireSpeed{ 0.0f };   ///< 쏠 때의 탄속
@@ -33,26 +32,26 @@ namespace sw
     };
 
     /**
-     * @class ActionEnemyBrain
+     * @class AIPatternBrain
      * @brief 적 하나의 패턴 진행 상태입니다. 정의는 빌려 씁니다.
      * @details `Abstract`: 카탈로그를 빌려야 서므로 리플렉션이 만들지 않는다(`$ctor` 를 내지 않는다).
      */
     REFLECT( Abstract )
-    class SW_KIT_API ActionEnemyBrain
+    class SW_GAME_API AIPatternBrain
     {
     public:
         REFLECT_BODY();
 
         /** @brief 패턴을 찾을 카탈로그를 빌려 만듭니다(패턴은 `initialize` 로 정한다). 기본 생성자가 없다: 카탈로그 없는 두뇌를 형식으로 만들 수 없으므로 읽기가 널을 검사하지 않는다. 카탈로그는 이 객체보다 오래 산다. */
-        explicit ActionEnemyBrain( const ActionPlatformerCatalog& catalog );
+        explicit AIPatternBrain( const GameCatalog<AIPatternDef>& catalog );
 
         /** @brief 패턴을 설정하고 시작 상태로 갑니다. 패턴이 없거나 시작 상태(`_start`)가 상태 목록에 없으면 false 를 반환하고 패턴 없는 상태가 됩니다. */
-        [[nodiscard]] bool initialize( const ActionPatternDef& pattern, int32 facing = 1 );
+        [[nodiscard]] bool initialize( const AIPatternDef& pattern, int32 facing = 1 );
         /**
          * @brief 한 프레임 진행합니다. 먼저 가까움(`onNear`)을 보고 그다음 시간(`next`)을 확인해 상태를 바꾼 뒤, 이번 프레임에 할 일을 정합니다.
          * @param playerDistance 플레이어까지의 거리(가까움 판정에 쓴다)
          */
-        ActionEnemyAction advanceFrame( float32 playerDistance );
+        AIPatternAction advanceFrame( float32 playerDistance );
         /** @brief 맞았음을 알립니다. 지금 상태에 `onHit` 이 있으면 다음 프레임부터 그 상태로 갑니다. 상태가 바뀌었으면 true 를 반환합니다. */
         bool notifyHit();
         /**
@@ -73,12 +72,12 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        void                         enterState( int32 stateIndex );
-        const ActionPatternStateDef* getState() const;
+        void                     enterState( int32 stateIndex );
+        const AIPatternStateDef* getState() const;
 
     private:
-        const ActionPatternDef*        _pPattern;
-        const ActionPlatformerCatalog* _pCatalog; ///< `readState` 가 패턴을 찾는 카탈로그(빌려 온 것)
+        const AIPatternDef*              _pPattern;
+        const GameCatalog<AIPatternDef>* _pCatalog; ///< `readState` 가 패턴을 찾는 카탈로그(빌려 온 것)
         PROPERTY( CustomState )
         optional<int32> _stateIndex; ///< 패턴의 지금 상태(비면 상태가 없다). 상태는 id 로 저장한다(`serializeState`)
         PROPERTY( RuntimeState, Min = 0 )

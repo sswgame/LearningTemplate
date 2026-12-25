@@ -158,10 +158,18 @@ namespace sw
         if ( pTargeted != nullptr || playerIndex != 0 )
             return pTargeted;
         return manager.getComponentRegistry().findUnique<CameraDirectorComponent>( [&manager]( const CameraDirectorComponent& director )
-        {
-            const CameraComponent* pCamera = director.getOwner().getComponent<CameraComponent>();
-            return pCamera != nullptr && ( pCamera->getRole() == CameraRole::Game || CameraManagerComponent::isViewTarget( manager, director.getOwner().getHandle() ) );
-        } );
+        { return director.isViewDirector( manager ); } );
+    }
+
+    bool CameraDirectorComponent::isViewDirector( const GameObjectManager& manager ) const
+    {
+        const CameraComponent* const pCamera = getOwner().getComponent<CameraComponent>();
+        return pCamera != nullptr && ( pCamera->getRole() == CameraRole::Game || CameraManagerComponent::isViewTarget( manager, getOwner().getHandle() ) );
+    }
+
+    bool CameraDirectorComponent::isFollowing( GameObjectHandle object ) const
+    {
+        return _target == object || VectorUtil::contains( _listGroupTarget, object );
     }
 
     optional<bool> CameraDirectorComponent::findViewDirectorPhotoMode()

@@ -411,8 +411,8 @@ namespace sw
         _listEnemy.clear();
         for ( const ActionPlatformerEnemyPlacement& placement : listPlacement )
         {
-            const ActionPatternDef* pPattern = _pCatalog->findPattern( placement._patternID );
-            ActionEnemyBrain        brain{ *_pCatalog };
+            const AIPatternDef* pPattern = _pCatalog->findPattern( placement._patternID );
+            AIPatternBrain      brain{ _pCatalog->getPatternCatalog() };
             if ( pPattern == nullptr || brain.initialize( *pPattern, ActionPlatformerGameModeComponentInternal::kFacingLeft ) == false )
             {
                 SW_LOG_ERROR_ID( "ActionPlatformer.UnknownPattern", "Action platformer game mode: enemy pattern '%#' is not in the catalog or has no start state - the stage does not open", placement._patternID.c_str() );
@@ -705,8 +705,8 @@ namespace sw
                 continue; // 끌려오는 적은 두뇌를 쉰다
             // 패턴의 `moveX` 는 플레이어 쪽이 양수다(다가가기 · 물러나기를 데이터가 정한다). shortcut: 적은 중력 · 벽 충돌 없이 제 높이로 걷는다 — 평지 졸개용, 보스가 필요하면 몸을 붙인다.
             enemy._brain.setFacing( playerPosition._x < enemy._position._x ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight );
-            const float32           distance = float2::getDistance( enemy._position, playerPosition );
-            const ActionEnemyAction action   = enemy._brain.advanceFrame( distance );
+            const float32         distance = float2::getDistance( enemy._position, playerPosition );
+            const AIPatternAction action   = enemy._brain.advanceFrame( distance );
             enemy._position._x += action._moveX * _enemySpeed * ActionPlatformerCombatSimulation::kFrameTime;
             if ( action._bFire == SW_TRUE )
             {

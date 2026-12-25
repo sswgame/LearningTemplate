@@ -461,7 +461,7 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, GradingIsRequired )
 SW_TEST_CASE( ActionPlatformerCatalogTest, DuplicateNamesAreRejected )
 {
     SW_EXPECT_LOG( "ActionPlatformerCatalog.StageDuplicateName" );
-    SW_EXPECT_LOG( "ActionPlatformerCatalog.PatternDuplicateState" );
+    SW_EXPECT_LOG( "AIPatternDef.DuplicateState" );
 
     sw::ActionPlatformerCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ActionPlatformer>
@@ -511,7 +511,7 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, BrokenElementsAreSkipped )
  */
 SW_TEST_CASE( ActionPlatformerCatalogTest, DanglingTransitionsFailTheLoad )
 {
-    SW_EXPECT_LOG( "ActionPlatformerCatalog.PatternIdNoState" );
+    SW_EXPECT_LOG( "AIPatternDef.NoState" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );

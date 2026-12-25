@@ -16,11 +16,6 @@
 
 namespace sw
 {
-    optional<int32> ActionPatternDef::findStateIndex( const hashed_string& stateID ) const
-    {
-        return VectorUtil::findIndexBy<&ActionPatternStateDef::_id, int32>( _listState, stateID );
-    }
-
     RunMapRules ActionRogueDef::makeMapRules() const
     {
         return RunMapRules::make( _floorCount, _columnCount, _pathCount, _listNodeRule, _listForcedFloor );
@@ -296,32 +291,8 @@ namespace sw
 
     bool ActionPlatformerCatalog::loadPattern( const XMLNode& node, ValidationContext& context )
     {
-        auto [pattern, bValid] = XMLFields::readProperties<ActionPatternDef>( node, context );
-        bValid                 = GameDataXML::readChildrenInto( node, "State", context, pattern._listState ) && bValid;
-        if ( pattern._listState.empty() )
-        {
-            context.addError( "ActionPlatformerCatalog.PatternIdNoState", "<Pattern id=\"%#\"> has no <State>", pattern._id.c_str() );
-            bValid = false;
-        }
-        bValid = GameDataXML::readChildrenInto( node, "Phase", context, pattern._listPhase ) && bValid;
-        for ( size_t index = 1; index < pattern._listPhase.size(); ++index )
-        {
-            if ( pattern._listPhase[index]._below < pattern._listPhase[index - 1]._below )
-                continue;
-            context.addError( "ActionPlatformerCatalog.PhaseOrder", "<Pattern id=\"%#\"> lists <Phase> out of order (below must go down)", pattern._id.c_str() );
-            bValid = false;
-        }
-        // 같은 id 의 상태는 뒤의 것에 영영 가지 못한다.
-        const ActionPatternStateDef* pDuplicateState = VectorUtil::findDuplicateBy<&ActionPatternStateDef::_id>( pattern._listState );
-        if ( pDuplicateState != nullptr )
-        {
-            context.addError( "ActionPlatformerCatalog.PatternDuplicateState", "<Pattern id=\"%#\"> has two states named '%#'", pattern._id.c_str(), pDuplicateState->_id.c_str() );
-            bValid = false;
-        }
-        // 시작 · 이어지는 상태 이름은 참조 표(`datacatalogreferences.xml` 의 `ActionPlatformer` — 같은 패턴 안, inEntry)가 본다. 틀리면 카탈로그 읽기와 쿠킹이 실패한다.
-        if ( bValid == false )
-            return false;
-        return GameDataXML::addUnique( pattern, context, _patternCatalog );
+        auto [pattern, bPatternRead] = AIPatternDef::readXML( node, context );
+        return bPatternRead && GameDataXML::addUnique( pattern, context, _patternCatalog );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ActionPlatformerCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */

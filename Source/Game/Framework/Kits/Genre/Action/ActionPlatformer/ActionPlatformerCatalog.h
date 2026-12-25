@@ -21,6 +21,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Character/AI/AIPatternDef.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
 #include "Game/Framework/Runtime/Gameplay/Defense/DefenseState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/GradeThreshold.h"
@@ -135,63 +136,6 @@ namespace sw
         Duration _aimTime{ Duration::fromSeconds( 1.5 ) }; ///< 감속을 이어 쓸 수 있는 시간
         PROPERTY( Min = 0.0 )
         float32 _aimRecover{ 0.5f }; ///< 쓰지 않는 1 초에 다시 차는 초
-    };
-
-    /** @brief 적 패턴의 상태 하나입니다. 이어지는 상태 이름은 같은 패턴 안에 있어야 합니다. */
-    REFLECT()
-    struct ActionPatternStateDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY()
-        hashed_string _next{}; ///< `_frames` 가 지나면 갈 상태(비어 있으면 이 상태에 머문다)
-        PROPERTY()
-        hashed_string _onNear{}; ///< 플레이어가 `_nearRange` 안에 있으면 바로 갈 상태
-        PROPERTY()
-        hashed_string _onHit{}; ///< 맞으면 갈 상태(경직)
-        PROPERTY( Name = "near", Min = 0.0 )
-        float32 _nearRange{ 0.0f };
-        PROPERTY( Min = -1.0, Max = 1.0 )
-        float32 _moveX{ 0.0f }; ///< 이 상태의 좌우 이동(−1..1, 바라보는 쪽 기준)
-        PROPERTY( Min = 0.0 )
-        float32 _fireSpeed{ 10.0f }; ///< 쏘는 탄의 속도
-        PROPERTY( Min = 1 )
-        int32 _frames{ 60 };
-        PROPERTY()
-        bool _bFire{ false }; ///< 이 상태에 들어서는 프레임에 한 발 쏜다
-        PROPERTY()
-        bool _bAttack{ false }; ///< 이 상태 동안 근접 판정이 켜져 있다
-    };
-
-    /** @brief 보스 패턴의 단계 하나(`<Phase below="0.5" start="rage"/>`)입니다. 남은 체력 비율이 `below` 이하로 내려가면 `start` 상태로 갑니다. */
-    REFLECT()
-    struct ActionPatternPhaseDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _start{};
-        PROPERTY( Required, Min = 0.0, Max = 1.0 )
-        float32 _below{ 0.5f };
-    };
-
-    /** @brief 적 패턴 하나입니다. 상태 목록과 시작 상태를 가집니다. */
-    REFLECT()
-    struct SW_KIT_API ActionPatternDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Required )
-        hashed_string                 _start{}; ///< 상태 목록에 있는 id 여야 한다(참조 표가 본다)
-        vector<ActionPatternStateDef> _listState{};
-        vector<ActionPatternPhaseDef> _listPhase{}; ///< 자식 `<Phase>`, `below` 가 큰 것부터 적는다
-
-        /** @brief 상태 인덱스를 반환합니다. 없으면 −1 입니다. */
-        [[nodiscard]] optional<int32> findStateIndex( const hashed_string& stateID ) const;
     };
 
     /** @brief 글자 격자 한 줄(`<Row tiles="##..O.."/>`)입니다. 방에서는 씬의 지형 글자, 컷신에서는 잉크 글자('.' 은 빈 점)입니다. */
@@ -373,11 +317,13 @@ namespace sw
 
         ActionPlatformerCatalog();
 
-        const ActionStageDef*    findStage( const hashed_string& id ) const { return _stageCatalog.find( id ); }
-        const ActionPatternDef*  findPattern( const hashed_string& id ) const { return _patternCatalog.find( id ); }
-        const ActionCutsceneDef* findCutscene( const hashed_string& id ) const { return _cutsceneCatalog.find( id ); }
-        const ActionSpellDef*    findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
-        const ActionRogueDef*    findRogue( const hashed_string& id ) const { return _rogueCatalog.find( id ); }
+        const ActionStageDef* findStage( const hashed_string& id ) const { return _stageCatalog.find( id ); }
+        const AIPatternDef*   findPattern( const hashed_string& id ) const { return _patternCatalog.find( id ); }
+        /** @brief 적 패턴 전부입니다(`AIPatternBrain` 이 빌려 상태를 되살릴 때 id 로 찾는다). */
+        const GameCatalog<AIPatternDef>& getPatternCatalog() const { return _patternCatalog; }
+        const ActionCutsceneDef*         findCutscene( const hashed_string& id ) const { return _cutsceneCatalog.find( id ); }
+        const ActionSpellDef*            findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
+        const ActionRogueDef*            findRogue( const hashed_string& id ) const { return _rogueCatalog.find( id ); }
         /** @brief 종류 @p kind 의 방 중 @p variant 번째(방 수로 돌린다)입니다. 그 종류의 방이 없으면 nullptr 입니다. */
         const ActionRoomDef*          findRoom( const hashed_string& kind, int32 variant ) const;
         const ActionGradingRules&     getGrading() const { return _grading; }
@@ -407,7 +353,7 @@ namespace sw
 
     private:
         GameCatalog<ActionStageDef>    _stageCatalog;
-        GameCatalog<ActionPatternDef>  _patternCatalog;
+        GameCatalog<AIPatternDef>      _patternCatalog;
         GameCatalog<ActionRoomDef>     _roomCatalog;
         GameCatalog<ActionSpellDef>    _spellCatalog;
         GameCatalog<ActionCutsceneDef> _cutsceneCatalog;

@@ -6,9 +6,11 @@
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/SequenceTriggerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestSequenceTrigger )
 
@@ -148,6 +150,33 @@ SW_TEST_CASE( SequenceTriggerTest, PlayerThatCannotPlayDoesNotCountAsFired )
     SW_EXPECT_FALSE( pTrigger->activate( pRider ) );
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_FALSE( pTrigger->hasFired() );
+}
+
+/** @brief [SequenceTriggerTest] `sequence.play` 동작은 이름이 가리킨 시퀀스를 튼다. 재생 중이면 다시 틀지 않고, 클라이언트 월드에서는 틀지 않으며, 플레이어가 없는 이름은 오류다 */
+SW_TEST_CASE( SequenceTriggerTest, PlayActionStartsTheNamedSequence )
+{
+    SW_EXPECT_LOG( "SequenceActions.NoPlayer" );
+    GameObjectManager              manager;
+    SequencePlayerComponent* const pPlayer = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SequencePlayerComponent>();
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    pPlayer->setSequence( SequenceAsset{} );
+    TriggerComponent* const pSwitch = manager.createGameObject( hashed_string( "Switch" ) )->addComponent<TriggerComponent>();
+    SW_REQUIRE_NOT_NULL( pSwitch );
+    pSwitch->setOnce( false );
+    GameObject* const pRider = manager.createGameObject( hashed_string( "Rider" ) );
+    SW_REQUIRE_TRUE( pSwitch->setEnterActions( "sequence.play(Director)" ) );
+    {
+        SceneNetLinkTestBinding client( manager, NetPeerRole::Client );
+        SW_EXPECT_FALSE( pSwitch->activate( pRider ) );
+        SW_EXPECT_FALSE( pPlayer->isPlaying() );
+    }
+    SW_EXPECT_TRUE( pSwitch->activate( pRider ) );
+    SW_EXPECT_TRUE( pPlayer->isPlaying() );
+    SW_EXPECT_FALSE( pSwitch->activate( pRider ) );
+    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
+
+    SW_REQUIRE_TRUE( pSwitch->setEnterActions( "sequence.play(Rider)" ) );
+    SW_EXPECT_FALSE( pSwitch->activate( pRider ) );
 }
 
 SW_TEST_FILE_END()
