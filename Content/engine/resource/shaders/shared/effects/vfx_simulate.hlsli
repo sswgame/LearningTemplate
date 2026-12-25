@@ -16,7 +16,7 @@
 #ifndef SW_ENGINE_VFXSIMULATE_HLSLI
 #define SW_ENGINE_VFXSIMULATE_HLSLI
 
-#include "shared/shader_shared.hlsli"
+#include "shared/common/shader_shared.hlsli"
 
 // 그룹 하나 = 방출기 하나. 스레드가 입자를 이만큼씩 나눠 돈다(풀 크기에 상한이 없다 — 덩어리를 차례로 돈다).
 #define SW_VFX_SIMULATE_THREAD_COUNT 256u

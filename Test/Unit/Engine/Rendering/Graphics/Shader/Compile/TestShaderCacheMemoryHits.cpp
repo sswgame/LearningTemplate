@@ -52,7 +52,7 @@ namespace
     ShaderCompileDesc makeDesc( const utf8* pEntryPoint )
     {
         ShaderCompileDesc desc;
-        desc._source       = ShaderSourceID{ "engine/shaders/forward_lit.hlsl" };
+        desc._source       = ShaderSourceID{ "engine/shaders/surface/forward_lit.hlsl" };
         desc._entryPoint   = pEntryPoint;
         desc._stage        = ShaderStage::Pixel;
         desc._targetFormat = RHIBackend::Vulkan;

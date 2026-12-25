@@ -68,7 +68,7 @@ namespace
         if ( parentID.empty() == false )
             text.appendFormat( " _base=\"%#\"", parentID );
         else
-            text.append( " shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Opaque\"" );
+            text.append( " shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Opaque\"" );
         text.append( "><_properties>" );
         if ( pRoughness != nullptr )
             text.appendFormat( "<item name=\"_roughness\" type=\"Range\" defaultValue=\"%#\" min=\"0.0\" max=\"1.0\" />", pRoughness );

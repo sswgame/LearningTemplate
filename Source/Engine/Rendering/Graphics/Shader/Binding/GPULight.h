@@ -15,7 +15,7 @@
 #include "Engine/Rendering/Graphics/Lighting/LightKind.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
-#include "shared/shading_model_ids.hlsli"
+#include "shared/surface/shading_model_ids.hlsli"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

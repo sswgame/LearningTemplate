@@ -1,7 +1,7 @@
 // optional_stages.hlsl — 파이프라인 XML 의 선택 스테이지 시험용 패스 셰이더입니다. 시나리오: automation/geometrystage · tessellation_stage.
 // 풀스크린 삼각형을 스테이지 안에서 반으로 줄인다 — 줄어든 그림이 보이면 그 스테이지가 돈 것이다. 정점 · 픽셀 스테이지는 그대로다.
 #include "binding/binding.hlsli"
-#include "fullscreen.hlsli"
+#include "common/fullscreen.hlsli"
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {

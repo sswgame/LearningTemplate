@@ -77,10 +77,10 @@
 #ifndef SW_ENGINE_BINDING_HLSLI
 #define SW_ENGINE_BINDING_HLSLI
 
-#include "common.hlsli"
-#include "octahedral.hlsli"
+#include "common/common.hlsli"
+#include "common/octahedral.hlsli"
 #include "shared/instance/instance_data.hlsli"
-#include "shared/light_grid_common.hlsli"
+#include "shared/lighting/light_grid_common.hlsli"
 
 // ------------------------------------------------------------------------------
 // 0-0) InstanceData 의 칸 풀기(선언은 shared/instance/instance_data.hlsli). PackUtil 을 쓰므로 C++ 가 함께 읽는 선언 파일에 두지 않는다.
@@ -700,7 +700,7 @@ SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_SwInstances, SW_SLOT_INSTANCE_SRV 
 //    배치마다 다른 값은 전부 여기 있다. 정점은 인스턴스(InstanceData::load)의 meshBatchIndex 로 자기 배치를 찾는다.
 // ------------------------------------------------------------------------------
 // 원소 정의는 batch_data.hlsli 하나다(컬링 컴퓨트도 같은 파일을 쓴다).
-#include "shared/batch_data.hlsli"
+#include "shared/common/batch_data.hlsli"
 
 SW_DECLARE_STRUCTURED_BUFFER( BatchData, g_SwBatches, SW_SLOT_BATCH_SRV );
 

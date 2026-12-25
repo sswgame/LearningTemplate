@@ -3,7 +3,7 @@
  * 머티리얼은 engine/materials/post_process/{sight_circle,sight_cone}.material 이다. 가운데는 화면 UV 라 카메라가 따라가는 캐릭터는 (0.5, 0.5) 다.
  * shortcut: 벽 가림은 여기서 하지 않는다(화면에는 가림 선분이 없다). 벽 그림자는 2D 광원 + ShadowCaster2D 로 함께 쓰고, 마스크 자체의 가림이 필요해지면 CPU 가시 다각형으로 올린다.
  */
-#include "lighting.hlsli"
+#include "lighting/lighting.hlsli"
 
 // *.material 의 프로퍼티 순서 · 타입과 1:1 이다.
 SW_MATERIAL_BEGIN

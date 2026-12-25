@@ -18,7 +18,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
 
 #include "shared/binding/binding_slots.hlsli"
-#include "shared/lens_flare_sprite.hlsli"
+#include "shared/post/lens_flare_sprite.hlsli"
 
 namespace sw
 {

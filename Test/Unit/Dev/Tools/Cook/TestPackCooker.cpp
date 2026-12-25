@@ -101,7 +101,7 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
     const ShaderCookRequest::OriginAssets pLitGroup    = makeGroup( { "engine/pipeline/forward.xml", "game/materials/hub/rock.material" } );
     const ShaderCookRequest::OriginAssets pEmptyGroup  = makeGroup( {} );
     const PackShaderBinaryMap             mapRequested = {
-        {  "engine/shaders/bin/dx12/gtao_ps.dxil", { "engine/shaders/gtao.hlsl", { makeGroup( { "engine/pipeline/deferred_pipeline_gi.xml" } ) } }},
+        {  "engine/shaders/bin/dx12/gtao_ps.dxil", { "engine/shaders/lighting/gtao.hlsl", { makeGroup( { "engine/pipeline/deferred_pipeline_gi.xml" } ) } }},
         {   "engine/shaders/bin/dx12/lit_ps.dxil",                                                   { "engine/shaders/lit.hlsl", { pLitGroup } }},
         {   "engine/shaders/bin/dx12/lit_vs.dxil",                                                   { "engine/shaders/lit.hlsl", { pLitGroup } }},
         {"engine/shaders/bin/dx12/sprite_ps.dxil",                                              { "engine/shaders/sprite.hlsl", { pEmptyGroup } }}

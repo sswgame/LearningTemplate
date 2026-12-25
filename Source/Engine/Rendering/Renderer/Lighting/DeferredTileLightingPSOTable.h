@@ -9,7 +9,7 @@
 
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
-#include "shared/deferred_tile_class.hlsli"
+#include "shared/lighting/deferred_tile_class.hlsli"
 
 namespace sw
 {

@@ -3,7 +3,7 @@
 // 모듈 상수의 이름은 엔진 패스 상수 칸(binding.hlsli 의 PassCB)의 이름이다. 이 셰이더는 이 패스 동안 다른 곳이 쓰지 않는 칸 `g_OutlineColor` 를 틴트로 빌린다 —
 // rgb 가 틴트 색, a 가 섞는 비율(0 이면 원본 그대로). 렌더러는 그린 뒤 그 칸을 원래 값으로 되돌린다(ExtensionPassContext 의 상수 범위).
 #include "binding/binding.hlsli"
-#include "fullscreen.hlsli"
+#include "common/fullscreen.hlsli"
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {

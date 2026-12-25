@@ -10,7 +10,7 @@
     float g_TrailBlend;             \
     float g_GreenScale;
 #include "binding/binding.hlsli"
-#include "fullscreen.hlsli"
+#include "common/fullscreen.hlsli"
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {

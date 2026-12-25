@@ -29,7 +29,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, UnboundFrontRejectsBeforeCompiling )
     SW_EXPECT_LOG( "RHI.PipelineFrontUnbound" );
     test::FakeRHIDevice  device;
     RHIPipelineStateDesc desc;
-    desc._vertexShaderPath = "engine/shaders/forward_lit.hlsl";
+    desc._vertexShaderPath = "engine/shaders/surface/forward_lit.hlsl";
     RHIPipelineState pso;
     SW_EXPECT_FALSE( pso.createGraphics( device, desc ) ); // 컴퓨트 앞단의 같은 거절은 `SplitFrontAndCreateBuildsThePipeline` 이 본다
 }
@@ -43,7 +43,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, SplitFrontAndCreateBuildsThePipeline )
     const test::FakeShaderBytecodeScope shaders;
     test::FakeRHIDevice                 device;
     RHIPipelineStateDesc                desc;
-    desc._vertexShaderPath = "engine/shaders/forward_lit.hlsl";
+    desc._vertexShaderPath = "engine/shaders/surface/forward_lit.hlsl";
     {
         SW_EXPECT_LOG( "RHI.PipelineFrontUnbound" );
         RHICompiledGraphicsStages unbound;
@@ -73,7 +73,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, OptionalStageOutsideTheCapabilitiesIsRejecte
 {
     SW_EXPECT_LOG( "RHI.PipelineOptionalStageUnsupported" );
     RHIPipelineStateDesc desc;
-    desc._vertexShaderPath   = "engine/shaders/forward_lit.hlsl";
+    desc._vertexShaderPath   = "engine/shaders/surface/forward_lit.hlsl";
     desc._geometryEntryPoint = "GSMain";
     RHICapabilities           capabilities{}; // 선택 스테이지 없음(WebGPU 와 같다)
     RHICompiledGraphicsStages stages;
@@ -88,7 +88,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, VertexReflectionComesFromTheShaderCache )
 {
     const test::FakeShaderBytecodeScope shaders;
     RHIPipelineStateDesc                desc;
-    desc._vertexShaderPath = "engine/shaders/forward_lit.hlsl";
+    desc._vertexShaderPath = "engine/shaders/surface/forward_lit.hlsl";
     RHICompiledGraphicsStages stages;
     SW_REQUIRE_TRUE( RHIShaderRequest::populateGraphicsStages( desc, RHIBackend::Vulkan, RHICapabilities{}, stages ) );
     SW_EXPECT_EQUAL( 1u, stages._consumedAttributeMask );
@@ -101,8 +101,8 @@ SW_TEST_CASE( RHIPipelineFrontTest, VertexReflectionComesFromTheShaderCache )
 SW_TEST_CASE( RHIPipelineFrontTest, WarmupListsEveryStageThePipelineCompiles )
 {
     RHIPipelineStateDesc desc;
-    desc._vertexShaderPath   = "engine/shaders/forward_lit.hlsl";
-    desc._pixelShaderPath    = "engine/shaders/forward_lit.hlsl";
+    desc._vertexShaderPath   = "engine/shaders/surface/forward_lit.hlsl";
+    desc._pixelShaderPath    = "engine/shaders/surface/forward_lit.hlsl";
     desc._geometryEntryPoint = "GSMain";
     desc._hullEntryPoint     = "HSMain";
     desc._domainEntryPoint   = "DSMain";

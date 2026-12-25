@@ -36,7 +36,7 @@ namespace
     struct ImportedAssetStoreTestUtil
     {
         static constexpr const utf8* kTemplate = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Template" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Template" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1" displayName="Base Color" group="Surface" bHdr="0" bSrgb="1"/>
 		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0" group="Surface"/>
@@ -197,7 +197,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, SlotRoundTripsAndInstanceValuesDoNotMix )
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromAsset( AssetID{ test::EditorScratchDomain::makeID( "slot_a.material" ) } ) );
     SW_EXPECT_EQUAL( string( "slot_a" ), material->getName() );
-    SW_EXPECT_EQUAL( string( "engine/shaders/pbr_lit.hlsl" ), material->getShaderPath() );
+    SW_EXPECT_EQUAL( string( "engine/shaders/surface/pbr_lit.hlsl" ), material->getShaderPath() );
     const MaterialProperty* pRoughness = material->findProperty( hashed_string( "_roughness" ) );
     const MaterialProperty* pAlbedo    = material->findProperty( hashed_string( "_albedoMap" ) );
     const MaterialProperty* pColor     = material->findProperty( hashed_string( "_color" ) );

@@ -483,12 +483,12 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayeredShadingModelEmitsLobesAndGBuffer
         SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, values ), result ) );
         SW_EXPECT_TRUE( result._shadingModel == modelCase._id );
         StringBuilder<constant::buffer::kMax128> ids;
-        ids.appendFormat( "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n#include \"lighting.hlsli\"", static_cast<uint32>( modelCase._id ),
+        ids.appendFormat( "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n#include \"lighting/lighting.hlsli\"", static_cast<uint32>( modelCase._id ),
                           static_cast<uint32>( modelCase._coatID ) );
         SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, ids.view() ) );
         // 겹 BRDF 스위치는 lighting.hlsli 보다 앞이어야 lighting.hlsli 가 shading_model.hlsli 를 고른다.
         const size_t layered = result._hlsl.find( "#define SW_SHADING_MODEL_LAYERED\n#define MATERIAL_LOBE_COAT\n" );
-        SW_EXPECT_TRUE( layered != string::npos && layered < result._hlsl.find( "#include \"lighting.hlsli\"" ) );
+        SW_EXPECT_TRUE( layered != string::npos && layered < result._hlsl.find( "#include \"lighting/lighting.hlsli\"" ) );
         if ( string_view( modelCase._pLobe ).empty() == false )
             SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, string( "#define " ).append( modelCase._pLobe ).append( "\n" ) ) );
         SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "output._clearCoat = 1.0f;" ) );
@@ -988,7 +988,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomFunctionPastesTheFileOnce )
     (void)domain.makeDiskFolder( "shaders" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shaders/twice.hlsli" ), "#ifndef TWICE\n#define TWICE\nfloat twice( float x )\n{\n    return x * 2.0f;\n}\n#endif\n" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shaders/other.hlsli" ), "float twice( float x ) { return x; }\n" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shaders/include.hlsli" ), "#include \"lighting.hlsli\"\nfloat twice( float x ) { return x; }\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shaders/include.hlsli" ), "#include \"lighting/lighting.hlsli\"\nfloat twice( float x ) { return x; }\n" ).has_value() );
     const string twiceID   = test::ScopedScratchDomain::makeID( "shaders/twice.hlsli" ).str();
     const string otherID   = test::ScopedScratchDomain::makeID( "shaders/other.hlsli" ).str();
     const string includeID = test::ScopedScratchDomain::makeID( "shaders/include.hlsli" ).str();

@@ -1,6 +1,6 @@
 // clang-format off
 // Generated from dev/engine/materials/matgraph/layered_stone.matgraph.xml by MaterialGraphCompiler - edit the graph, not this file.
-#include "lighting.hlsli"
+#include "lighting/lighting.hlsli"
 
 SW_MATERIAL_BEGIN
 {

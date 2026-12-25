@@ -25,7 +25,7 @@ namespace
         static string makeMaterialXML( bool bDetail )
         {
             return StringUtil::replace( R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Tagged" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="Tagged" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
 	</_properties>
@@ -63,7 +63,7 @@ SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
     SW_REQUIRE_EQUAL( size_t( 1 ), listDetail.size() );
     SW_EXPECT_TRUE( listDetail[0] == detailGUID );
     SW_EXPECT_EQUAL( detail->isKeywordEnabled( "MATERIAL_DETAIL" ), true );
-    SW_EXPECT_EQUAL( size_t( 2 ), index.findByShaderPath( "engine/shaders/pbr_lit.hlsl" ).size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), index.findByShaderPath( "engine/shaders/surface/pbr_lit.hlsl" ).size() );
     SW_EXPECT_TRUE( index.findByShaderPath( "engine/shaders/unlit.hlsl" ).empty() );
 
     MaterialPassFilter excludeDetail;

@@ -10,7 +10,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
-#include "shared/impostor_math.hlsli"
+#include "shared/surface/impostor_math.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
 

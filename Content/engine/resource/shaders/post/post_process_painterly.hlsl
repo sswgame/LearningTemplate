@@ -2,7 +2,7 @@
  * post_process_painterly.hlsl — 회화풍 후처리 머티리얼(Kuwahara): 화소 둘레 네 사분면 가운데 밝기 분산이 가장 작은 쪽의 평균을 칠해 붓으로 면을 바른 듯 만든다.
  * 머티리얼은 engine/materials/post_process/painterly.material 이고 카메라 · 볼륨의 블렌더블 목록에 넣어 쓴다. 톤맵 뒤에 둔다(분산을 LDR 로 잰다).
  */
-#include "lighting.hlsli"
+#include "lighting/lighting.hlsli"
 
 // painterly.material 의 프로퍼티 순서 · 타입과 1:1 이다.
 SW_MATERIAL_BEGIN

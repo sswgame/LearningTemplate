@@ -473,8 +473,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, RebuiltLayoutAtSameAddressIsNewIdentity )
 SW_TEST_CASE( ShaderBindingLayoutTest, CacheKeyKeepsDefineBoundariesAndEntryPoints )
 {
     RHIPipelineStateDesc base;
-    base._vertexShaderPath      = "engine/shaders/forward_lit.hlsl";
-    base._pixelShaderPath       = "engine/shaders/forward_lit.hlsl";
+    base._vertexShaderPath      = "engine/shaders/surface/forward_lit.hlsl";
+    base._pixelShaderPath       = "engine/shaders/surface/forward_lit.hlsl";
     RHIPipelineStateDesc joined = base;
     RHIPipelineStateDesc split  = base;
     RHIPipelineStateDesc other  = base;

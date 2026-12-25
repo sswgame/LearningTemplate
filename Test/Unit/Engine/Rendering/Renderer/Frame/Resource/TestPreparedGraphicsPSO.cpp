@@ -22,7 +22,7 @@ SW_TEST_CASE( PreparedGraphicsPSOTest, UnboundFrontLeavesAnEmptyResult )
     test::FakeRHIDevice      device;
     ShaderBindingLayoutCache layoutCache;
     RHIPipelineStateDesc     desc;
-    desc._vertexShaderPath = "engine/shaders/forward_lit.hlsl";
+    desc._vertexShaderPath = "engine/shaders/surface/forward_lit.hlsl";
     PreparedGraphicsPSO prepared;
     prepared.prepare( device, desc, layoutCache );
     SW_EXPECT_FALSE( prepared._bCompiled );
@@ -40,7 +40,7 @@ SW_TEST_CASE( PreparedGraphicsPSOTest, PrepareThenCreateBuildsThePipelineAndLayo
     device.bindResourceFront( RHIBackend::Vulkan, device.getCapabilities() );
     ShaderBindingLayoutCache layoutCache;
     RHIPipelineStateDesc     desc;
-    desc._vertexShaderPath = "engine/shaders/forward_lit.hlsl";
+    desc._vertexShaderPath = "engine/shaders/surface/forward_lit.hlsl";
     PreparedGraphicsPSO prepared;
     prepared.prepare( device, desc, layoutCache );
     SW_REQUIRE_TRUE( prepared._bCompiled );

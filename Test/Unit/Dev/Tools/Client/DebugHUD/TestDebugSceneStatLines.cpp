@@ -62,7 +62,7 @@ namespace
     sw::shared_ptr<sw::Material> makeReadyMaterial()
     {
         sw::shared_ptr<sw::Material> material = sw::Material::create();
-        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"StatWall\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\"/>" ) );
+        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"StatWall\" shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" surfaceModel=\"Lit\"/>" ) );
         material->setInitState( sw::AsyncLoadState::Ready );
         return material;
     }

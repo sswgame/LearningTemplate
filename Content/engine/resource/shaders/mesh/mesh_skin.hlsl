@@ -1,5 +1,5 @@
-#include "common.hlsli"
-#include "octahedral.hlsli"
+#include "common/common.hlsli"
+#include "common/octahedral.hlsli"
 
 /**
  * mesh_skin.hlsl — GPU 스키닝 (컴퓨트). 언리얼 GPU Skin Cache 의 자리다.

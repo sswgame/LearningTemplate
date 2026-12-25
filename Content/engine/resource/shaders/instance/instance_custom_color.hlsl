@@ -4,7 +4,7 @@
  * 인스턴스 값은 정점 단계에서 읽어 보간 칸으로 넘긴다 — 머티리얼은 픽셀 단계에서만 읽는다(binding.hlsli SW_MATERIAL: 두 단계가 읽으면 GL 이 링크를 거절한다).
  * 같은 머티리얼의 인스턴스는 값이 달라도 한 배치다. 시나리오 dev/game/automation/rendering/instance_custom_data 가 끄고 켠 두 장을 견준다.
  */
-#include "lighting.hlsli"
+#include "lighting/lighting.hlsli"
 
 SW_MATERIAL_BEGIN
 {

@@ -9,7 +9,7 @@
 #ifndef SW_ENGINE_SCENECOMPUTEPARAMS_HLSLI
 #define SW_ENGINE_SCENECOMPUTEPARAMS_HLSLI
 
-#include "shared/shader_shared.hlsli"
+#include "shared/common/shader_shared.hlsli"
 
 // 디스패치 하나가 거르는 컬링 슬롯 수의 상한(C++ FrameRendererUtil::kMaxCullViewsPerDispatch). 뷰 표가 상수 버퍼라 GL 의 UBO 최소 상한(16 KB) 안에 든다.
 #define SW_MAX_CULL_VIEWS 16

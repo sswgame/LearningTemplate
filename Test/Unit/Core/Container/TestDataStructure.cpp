@@ -1269,7 +1269,7 @@ SW_TEST_CASE( DataStructureTest, DynamicBitsetBlockOperationsMatchBitModel )
  */
 SW_TEST_CASE( DataStructureTest, AssociativeContainersFindWithoutBuildingAKey )
 {
-    const sw::string      stored{ "engine/shaders/gbuffer.hlsl" };
+    const sw::string      stored{ "engine/shaders/surface/gbuffer.hlsl" };
     const sw::string_view probe{ stored.data(), stored.size() };
     const sw::string_view missing{ "engine/shaders/none.hlsl" };
 

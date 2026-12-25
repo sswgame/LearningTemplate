@@ -15,9 +15,9 @@
 #ifndef SW_ENGINE_VFXMODULEMATH_HLSLI
 #define SW_ENGINE_VFXMODULEMATH_HLSLI
 
+#include "shared/common/hash.hlsli"
+#include "shared/common/shader_shared.hlsli"
 #include "shared/effects/vfx_simulate.hlsli"
-#include "shared/hash.hlsli"
-#include "shared/shader_shared.hlsli"
 
 SW_SHADER_SHARED_BEGIN
 #if defined( __cplusplus )

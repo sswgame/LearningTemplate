@@ -129,7 +129,7 @@ SW_TEST_CASE( MaterialLibraryTest, FeatureCombinationsMatchTheirRenderState )
  */
 SW_TEST_CASE( MaterialLibraryTest, TerrainMaterialsDeformVertices )
 {
-    static constexpr const utf8*             kTerrainShader = "engine/shaders/terrain.hlsl";
+    static constexpr const utf8*             kTerrainShader = "engine/shaders/surface/terrain.hlsl";
     vector<AbsolutePath>                     listPath;
     StringBuilder<constant::buffer::kMax256> folder;
     folder.appendFormat( "%#/Content/engine/resource/materials", ProcessRoots::get()._project.str() );
@@ -203,7 +203,7 @@ SW_TEST_CASE( MaterialLibraryTest, UbcAppearanceKeepsTheImportedSurface )
  */
 SW_TEST_CASE( MaterialLibraryTest, LayeredShadingModelMatchesLobeValues )
 {
-    static constexpr const utf8*             kEnvironmentShader = "engine/shaders/environment_surface.hlsl";
+    static constexpr const utf8*             kEnvironmentShader = "engine/shaders/surface/environment_surface.hlsl";
     static constexpr const utf8*             kAppearanceShader  = "engine/shaders/appearance/appearance_lit.hlsl";
     vector<AbsolutePath>                     listPath;
     StringBuilder<constant::buffer::kMax256> folder;

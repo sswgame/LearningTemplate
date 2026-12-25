@@ -4,7 +4,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "shared/shading_math.hlsli"
+#include "shared/surface/shading_math.hlsli"
 #include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
 
 #include "Framework/TestCaseRegistration.h"

@@ -6,7 +6,7 @@
  * 위치를 만드는 코드는 뼈대 한 곳뿐이다 — 훅이 클립 위치를 직접 만들 수 없으므로 깊이 프리패스 · 그림자 · 본 패스의 깊이가 같은 비트로 남는다.
  *
  * 셰이더 파일의 순서(순서가 계약이다)
- *   1. `#include "lighting.hlsli"`
+ *   1. `#include "lighting/lighting.hlsli"`
  *   2. `SW_MATERIAL_BEGIN { … } SW_MATERIAL_END`        머티리얼 구조체(.material 의 프로퍼티와 이름 · 순서가 같다)
  *   3. 선택 매크로                                       아래 "훅 선택" 표
  *   4. 사용자 보간 칸 구조체 `MaterialVaryings`          SW_MATERIAL_CUSTOM_VARYINGS 일 때만
@@ -72,8 +72,8 @@
 #ifndef SW_ENGINE_MATERIALSHADER_HLSLI
 #define SW_ENGINE_MATERIALSHADER_HLSLI
 
-#include "lighting.hlsli"
-#include "normal_map.hlsli"
+#include "common/normal_map.hlsli"
+#include "lighting/lighting.hlsli"
 
 // 웹은 머티리얼 변형이 가진 텍스처 칸만 선언한다 — 칸 수(MATERIAL_TEXTURE_COUNT)는 머티리얼 정의(Material::computeShaderDefines)나 씬 메시 패스 define(0 — 머티리얼 없는 배치)이 낸다.
 // 둘 다 없는 컴파일은 쿠킹 요청의 결함이다 — 기본 칸 수로 대신하지 않는다(binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT).

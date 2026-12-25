@@ -179,7 +179,7 @@ SW_TEST_CASE( OctahedralNormalTest, DecodeMatchesShaderFormula )
  */
 SW_TEST_CASE( OctahedralNormalTest, ShaderPairHasSameFormula )
 {
-    const string text = test::EngineShaderText::read( "octahedral.hlsli" );
+    const string text = test::EngineShaderText::read( "common/octahedral.hlsli" );
     SW_REQUIRE_FALSE( text.empty() );
     const utf8* const arrLine[] = {
         "float3( coordinate, 1.0f - abs( coordinate.x ) - abs( coordinate.y ) )",

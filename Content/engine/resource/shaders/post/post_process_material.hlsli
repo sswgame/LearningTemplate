@@ -3,7 +3,7 @@
  * post_process_material.hlsli — 후처리 머티리얼(PostProcess 영역) 셰이더 뼈대의 1단: 픽셀 문맥과 화면 입력. 언리얼 Post Process 머티리얼 영역 · 유니티 Full Screen Pass 셰이더의 자리다.
  *
  * 셰이더 파일의 순서(머티리얼 셰이더 뼈대와 같은 계약)
- *   1. `#include "lighting.hlsli"`
+ *   1. `#include "lighting/lighting.hlsli"`
  *   2. `SW_MATERIAL_BEGIN { … } SW_MATERIAL_END`   머티리얼 칸(.material 의 프로퍼티와 이름 · 순서가 같다, 원소 크기 16 의 배수)
  *   3. `#include "post/post_process_material.hlsli"`   이 파일
  *   4. 훅 `float4 computePostProcessMaterial( PixelContext context )` — rgb 결과 색, a 덮임(무게에 곱한다)
@@ -21,7 +21,7 @@
 #ifndef SW_ENGINE_POSTPROCESSMATERIAL_HLSLI
 #define SW_ENGINE_POSTPROCESSMATERIAL_HLSLI
 
-#include "fullscreen.hlsli"
+#include "common/fullscreen.hlsli"
 
 // 머티리얼 그래프 식이 쓰는 탄젠트 — 화면에는 정점 탄젠트가 없다(노멀 맵 노드는 +x 탄젠트로 읽는다).
 #define SW_MATERIAL_GRAPH_TANGENT( pixelContext ) float4( 1.0f, 0.0f, 0.0f, 1.0f )

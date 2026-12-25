@@ -1,6 +1,6 @@
-#include "common.hlsli"
+#include "common/common.hlsli"
+#include "common/octahedral.hlsli"
 #include "gpu/gpu_message.hlsli"
-#include "octahedral.hlsli"
 
 /**
  * mesh_morph.hlsl — GPU 메시 모프 (컴퓨트).

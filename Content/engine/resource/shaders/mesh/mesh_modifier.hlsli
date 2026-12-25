@@ -34,11 +34,11 @@
 #define SW_ENGINE_MESHMODIFIER_HLSLI
 
 // 기록 · 텍스처 격자 · 경로 구간 · 곡선 표본 수(SW_MODIFIER_RECORD_FLOAT4 등)는 C++ 와 함께 binding_slots.hlsli 12 절에 있다.
-#include "common.hlsli"
+#include "common/common.hlsli"
 #include "shared/binding/binding_slots.hlsli"
-#include "shared/hash.hlsli"
+#include "shared/common/hash.hlsli"
 #include "shared/mesh/mesh_modifier_math.hlsli"
-#include "shared/shading_math.hlsli"
+#include "shared/surface/shading_math.hlsli"
 
 // 종류 번호(SW_MODIFIER_BEND …)는 C++ 표가 static_assert 로 견주도록 mesh_modifier_math.hlsli 에 있다.
 

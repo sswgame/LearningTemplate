@@ -3,8 +3,8 @@
  * 머티리얼은 engine/materials/post_process/{crt,vhs,low_res,dither_mono}.material 이고 0 인 칸은 그 효과를 끈다.
  * 그레인 · 색수차 · 렌즈 왜곡은 `PostProcessSettings` 칸이 이미 하므로 여기 두지 않는다. 시간은 환경 시간이라 gv_timeScale 0 이면 멈춘다(시나리오 결정성).
  */
-#include "lighting.hlsli"
-#include "shared/hash.hlsli"
+#include "lighting/lighting.hlsli"
+#include "shared/common/hash.hlsli"
 
 // *.material 의 프로퍼티 순서 · 타입과 1:1 이다.
 SW_MATERIAL_BEGIN

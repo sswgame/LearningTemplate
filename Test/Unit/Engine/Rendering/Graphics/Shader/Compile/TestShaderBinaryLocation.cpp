@@ -27,7 +27,7 @@ SW_TEST_CASE( ShaderBinaryLocationTest, BinFolderSitsUnderTheFirstShadersCompone
     const string                             rhi = string( ShaderCooker::getSubfolderForFormat( RHIBackend::DirectX12 ) );
     StringBuilder<constant::buffer::kMax128> expected;
     expected.appendFormat( "engine/shaders/bin/%#", rhi );
-    SW_EXPECT_EQUAL( makeDX12BinFolder( "engine/shaders/forward_lit.hlsl" ), string( expected.view() ) );
+    SW_EXPECT_EQUAL( makeDX12BinFolder( "engine/shaders/surface/forward_lit.hlsl" ), string( expected.view() ) );
     expected.clear();
     expected.appendFormat( "engine/shaders/bin/%#", rhi );
     SW_EXPECT_EQUAL( makeDX12BinFolder( "engine/shaders/sub/x.hlsl" ), string( expected.view() ) );
@@ -78,7 +78,7 @@ SW_TEST_CASE( ShaderBinaryLocationTest, BinaryPathMapsBackToItsFormat )
     const optional<RHIBackend> packed = ShaderBinaryLocation::findBinaryFormat( inPack.view() );
     SW_EXPECT_TRUE( packed.has_value() && *packed == RHIBackend::DirectX12 );
     SW_EXPECT_FALSE( ShaderBinaryLocation::findBinaryFormat( "engine/shaders/bin/not-a-backend/x.bin" ).has_value() );
-    SW_EXPECT_FALSE( ShaderBinaryLocation::findBinaryFormat( "engine/shaders/forward_lit.hlsl" ).has_value() );
+    SW_EXPECT_FALSE( ShaderBinaryLocation::findBinaryFormat( "engine/shaders/surface/forward_lit.hlsl" ).has_value() );
     SW_EXPECT_FALSE( ShaderBinaryLocation::findBinaryFormat( "engine/myshaders/bin/dx12/x.bin" ).has_value() ); // `myshaders` 는 shaders 칸이 아니다
     SW_EXPECT_FALSE( ShaderBinaryLocation::findBinaryFormat( location._binFolder ).has_value() ); // 폴더 자신은 파일이 아니다
 }

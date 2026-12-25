@@ -2,10 +2,10 @@
 #define SW_VFX_ARGS_READ_WRITE        // 간접 인자를 읽고 쓴다(vfx_args.hlsli)
 #include "binding/binding.hlsli"
 #include "effects/vfx_args.hlsli"
-#include "shared/curve_math.hlsli"
+#include "shared/common/curve_math.hlsli"
 #include "shared/effects/vfx_module_math.hlsli"
 #include "shared/effects/vfx_simulate.hlsli"
-#include "shared/light_data.hlsli"
+#include "shared/lighting/light_data.hlsli"
 
 /**
  * vfx_simulate.hlsl — 입자 시뮬레이션의 GPU 쪽 (컴퓨트). CPU `VFXCPUSimulation` 과 같은 모듈 의미로 돌린다(언리얼 Niagara GPU Compute Sim).
@@ -60,7 +60,7 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( VFXParticleState, g_VFXStateRW, 0 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( GPUParticle, g_VFXParticlesRW, 1 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( LightData, g_VFXLightsRW, 3 );
 
-#include "shared/root_constant_blocks.hlsli"
+#include "shared/common/root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
     VFXSimulateRootConstants g_Root;

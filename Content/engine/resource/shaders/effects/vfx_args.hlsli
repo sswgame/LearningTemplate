@@ -8,7 +8,7 @@
 #ifndef SW_ENGINE_VFXARGS_HLSLI
 #define SW_ENGINE_VFXARGS_HLSLI
 
-#include "common.hlsli"
+#include "common/common.hlsli"
 
 #if defined( SW_VFX_ARGS_READ_WRITE )
 SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( g_VFXArgsRW, 2 );

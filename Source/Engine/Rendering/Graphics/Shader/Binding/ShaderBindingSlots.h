@@ -15,17 +15,17 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 
-#include "shared/batch_data.hlsli"
 #include "shared/binding/binding_slots.hlsli"
-#include "shared/canvas_quad.hlsli"
-#include "shared/decal_data.hlsli"
+#include "shared/common/batch_data.hlsli"
+#include "shared/common/root_constant_blocks.hlsli"
 #include "shared/effects/vfx_simulate.hlsli"
 #include "shared/instance/instance_data.hlsli"
-#include "shared/lens_flare_sprite.hlsli"
-#include "shared/light_data.hlsli"
-#include "shared/local_fog_volume_data.hlsli"
-#include "shared/root_constant_blocks.hlsli"
+#include "shared/lighting/light_data.hlsli"
+#include "shared/post/lens_flare_sprite.hlsli"
 #include "shared/scene/scene_compute_params.hlsli"
+#include "shared/sky/local_fog_volume_data.hlsli"
+#include "shared/sprite/canvas_quad.hlsli"
+#include "shared/surface/decal_data.hlsli"
 
 #include "sw/config/CookContract.gen.h"
 
@@ -1085,22 +1085,22 @@ namespace sw
             { "MeshletCullParams", sizeof( shadermath::GPUMeshletCullParams ) },
             { "g_Meshlets", sizeof( shadermath::GPUMeshlet ) }, // meshlet_cull
             // 루트 상수 블록(셰이더마다 SW_ROOT_CONSTANTS_BEGIN 의 마지막 멤버 끝, root_constant_blocks.hlsli 두 언어 공유 선언)
-            { cbname::kRootConstants, sizeof( shadermath::FSRRootConstants ), "engine/shaders/fsr1.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::AutoExposureRootConstants ), "engine/shaders/auto_exposure.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::HZBBuildRootConstants ), "engine/shaders/hzb_build.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::DisplayEncodeRootConstants ), "engine/shaders/display_encode.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::DeferredTileRootConstants ), "engine/shaders/deferred_tile_classify.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::FSRRootConstants ), "engine/shaders/post/fsr1.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::AutoExposureRootConstants ), "engine/shaders/post/auto_exposure.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::HZBBuildRootConstants ), "engine/shaders/post/hzb_build.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::DisplayEncodeRootConstants ), "engine/shaders/post/display_encode.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::DeferredTileRootConstants ), "engine/shaders/lighting/deferred_tile_classify.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::InstanceSortRootConstants ), "engine/shaders/instance/instance_sort.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::CanvasRootConstants ), "engine/shaders/canvas.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::ParticleRootConstants ), "engine/shaders/particle.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::CanvasRootConstants ), "engine/shaders/sprite/canvas.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::ParticleRootConstants ), "engine/shaders/surface/particle.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::VFXSimulateRootConstants ), "engine/shaders/effects/vfx_simulate.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::NanCheckRootConstants ), "engine/shaders/gpu/gpu_nan_check.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::MeshletCullRootConstants ), "engine/shaders/gpu/meshlet_cull.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/rhi_contract.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/common/rhi_contract.hlsl" },
             // 숫자 줄 — C++ 쪽 static_assert 가 본다(단어 하나 · 단어 배열 패커 · 에디터 셰이더)
-            { cbname::kRootConstants, 4, "engine/shaders/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy
-            { cbname::kRootConstants, 44, "engine/shaders/layer_bake.hlsl" }, // TextureLayerBakeConstants
-            { cbname::kRootConstants, 4, "engine/shaders/canvas_marker.hlsl" }, // CanvasMarkerProjection
+            { cbname::kRootConstants, 4, "engine/shaders/post/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy
+            { cbname::kRootConstants, 44, "engine/shaders/post/layer_bake.hlsl" }, // TextureLayerBakeConstants
+            { cbname::kRootConstants, 4, "engine/shaders/sprite/canvas_marker.hlsl" }, // CanvasMarkerProjection
             { cbname::kRootConstants, 4, "engine/shaders/effects/vfx_particle_sort.hlsl" }, // VFXGPUSimulation::recordSort
             { cbname::kRootConstants, 4, "engine/shaders/effects/vfx_mesh_instance.hlsl" }, // VFXGPUSimulation::recordMeshInstances
             { cbname::kRootConstants, 36, "editor/shaders/imgui.hlsl" }, // ImGuiRenderer

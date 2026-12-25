@@ -3,7 +3,7 @@
  * 머티리얼은 engine/materials/post_process/color_tint.material 이고 카메라 · 볼륨의 블렌더블 목록(`PostProcessSettings::_listBlendable`)에 넣어 쓴다.
  * 그래프로 만든 후처리 머티리얼(`PostProcessOutput`)도 같은 뼈대(post_process_material.hlsli)로 생성된다.
  */
-#include "lighting.hlsli"
+#include "lighting/lighting.hlsli"
 
 // color_tint.material 의 프로퍼티 순서 · 타입과 1:1 이다.
 SW_MATERIAL_BEGIN

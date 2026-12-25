@@ -1,4 +1,4 @@
-#include "common.hlsli"
+#include "common/common.hlsli"
 #include "effects/vfx_args.hlsli"
 #include "shared/effects/vfx_simulate.hlsli"
 
@@ -18,7 +18,7 @@
 
 #define SW_SORT_MAX_ELEMENTS SW_GPU_SORT_GROUP_ELEMENTS
 #define SW_SORT_THREADS      SW_GPU_SORT_GROUP_THREADS // = SW_SORT_MAX_ELEMENTS / 2
-#include "bitonic_sort.hlsli"
+#include "common/bitonic_sort.hlsli"
 
 SW_DECLARE_STRUCTURED_BUFFER( uint4, g_VFXParams, 0 );
 SW_DECLARE_STRUCTURED_BUFFER( GPUParticle, g_VFXParticles, 1 );

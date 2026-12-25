@@ -26,7 +26,7 @@ namespace sw
 
     /**
      * @class DataPath
-     * @brief 데이터 읽기만 채우는 에셋 경로(도메인으로 시작하는 에셋 id — `engine/shaders/toon.hlsl`)입니다.
+     * @brief 데이터 읽기만 채우는 에셋 경로(도메인으로 시작하는 에셋 id — `engine/shaders/surface/toon.hlsl`)입니다.
      */
     class SW_API DataPath
     {

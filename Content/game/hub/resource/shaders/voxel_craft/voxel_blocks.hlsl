@@ -7,7 +7,7 @@
  *          0fps 의 "Meshing in a Minecraft Game"(그리디 메싱 + 타일 되풀이)와 같은 자리 — 텍스처 배열 대신 아틀라스를 그대로 쓴다.
  *          머티리얼 define: `MATERIAL_BLEND_TRANSLUCENT`(물 · 유리, 머티리얼 alphaMode="Blend" 와 짝).
  */
-#include "lighting.hlsli"
+#include "lighting/lighting.hlsli"
 
 // blocks.material 의 프로퍼티와 이름 · 순서 · 타입이 1:1 이다(어긋나면 머티리얼 로드가 오류로 멈춘다).
 SW_MATERIAL_BEGIN

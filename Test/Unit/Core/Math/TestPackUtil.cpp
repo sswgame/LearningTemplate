@@ -159,7 +159,7 @@ SW_TEST_CASE( PackUtilTest, RGB9E5KnownWords )
  */
 SW_TEST_CASE( PackUtilTest, ShaderPairDefinesSameFunctions )
 {
-    const string text = test::EngineShaderText::read( "pack.hlsli" );
+    const string text = test::EngineShaderText::read( "common/pack.hlsli" );
     SW_REQUIRE_FALSE( text.empty() );
     const utf8* const arrSignature[] = {
         "static uint PackUtil::extractBits( uint value, uint offset, uint count )",

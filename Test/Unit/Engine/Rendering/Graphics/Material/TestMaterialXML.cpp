@@ -128,7 +128,7 @@ namespace
 {
     // 부모 상속 테스트의 부모 — 프로퍼티 둘(색 · 거칠기)과 퍼뮤테이션 하나.
     constexpr const utf8* kParentMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="ParentMat" shaderPath="engine/shaders/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="ParentMat" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>
 		<item name="_color" type="Color" defaultValue="1 1 1 1" displayName="Base Color" group="Surface" bSrgb="1" />
 		<item name="_roughness" type="Range" defaultValue="0.5" min="0.0" max="1.0" group="Surface" />
@@ -163,7 +163,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildInheritsParentAndOverridesOnlyWrittenValues 
     sw::shared_ptr<sw::Material> material = sw::Material::create();
     SW_REQUIRE_TRUE( material->loadFromAsset( sw::test::ScopedScratchDomain::makeID( "child.material" ) ) );
     SW_EXPECT_EQUAL( sw::string( "ChildMat" ), material->getName() );
-    SW_EXPECT_EQUAL( sw::string( "engine/shaders/forward_lit.hlsl" ), material->getShaderPath() );
+    SW_EXPECT_EQUAL( sw::string( "engine/shaders/surface/forward_lit.hlsl" ), material->getShaderPath() );
     const sw::MaterialProperty* pColor     = material->findProperty( sw::hashed_string( "_color" ) );
     const sw::MaterialProperty* pRoughness = material->findProperty( sw::hashed_string( "_roughness" ) );
     SW_REQUIRE_TRUE( pColor != nullptr && pRoughness != nullptr );
@@ -193,7 +193,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildInheritsParentAndOverridesOnlyWrittenValues 
 SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
 {
     static constexpr const utf8*        kPermutationParent = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="PermutationParent" shaderPath="engine/shaders/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+<MaterialDef formatVersion="0" name="PermutationParent" shaderPath="engine/shaders/surface/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_permutations quality="Low" shaderLOD="200" usage="StaticMesh">
 		<_alwaysDefines>
 			<item>MATERIAL_DOMAIN_SURFACE</item>
@@ -291,7 +291,7 @@ SW_TEST_CASE( MaterialXMLTest, AssetFormatRejectsLegacyMaterialXML )
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( domain.makeDiskPath( "legacy.material" ), R"(<?xml version="1.0" encoding="utf-8"?>
 <Material>
 	<_name>LegacyMat</_name>
-	<_shader>engine/shaders/forward_lit.hlsl</_shader>
+	<_shader>engine/shaders/surface/forward_lit.hlsl</_shader>
 </Material>
 )" )
                          .has_value() );

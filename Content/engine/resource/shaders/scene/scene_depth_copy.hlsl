@@ -3,7 +3,7 @@
 // 같은 크기 · 같은 텍셀이라 필터 없는 점 샘플로 옮긴다(PassTexture::sampleDepthPoint — GL 의 행 방향은 슬롯 읽기가 이미 맞춘다).
 // C++: RenderPassKind::SceneDepthCopy(일반 풀스크린 패스) — 입력 SceneDepth, 출력 SceneDepthCopy(R32_FLOAT).
 #include "binding/binding.hlsli"
-#include "fullscreen.hlsli"
+#include "common/fullscreen.hlsli"
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {

@@ -174,25 +174,25 @@ SW_TEST_CASE( AssetIndexTest, ReferenceTextReadsAndWritesOneWay )
     using Util                          = AssetIndexTestUtil;
     const AssetGUID            guid     = Util::makeGUID( "0000000000000000000000000000f00d" );
     const expected<AssetIndex> registry = AssetIndex::merge( vector<AssetIndexLayer>{
-        Util::makeLayer( "one", { { guid, "engine/shaders/toon.hlsl" } }
+        Util::makeLayer( "one", { { guid, "engine/shaders/surface/toon.hlsl" } }
           )
     } );
     SW_REQUIRE_TRUE( registry.has_value() );
     const test::ScopedAssetIndex scope{ *registry };
 
     const expected<AssetReferenceTarget> byGUID   = AssetIndex::readReferenceText( " guid:0000000000000000000000000000f00d " );
-    const expected<AssetReferenceTarget> byPath    = AssetIndex::readReferenceText( "engine/shaders/toon.hlsl" );
+    const expected<AssetReferenceTarget> byPath    = AssetIndex::readReferenceText( "engine/shaders/surface/toon.hlsl" );
     const expected<AssetReferenceTarget> unindexed = AssetIndex::readReferenceText( "game/hub" );
     const expected<AssetReferenceTarget> empty     = AssetIndex::readReferenceText( "" );
     SW_EXPECT_TRUE( AssetIndex::readReferenceText( "guid:NOPE" ).error().kind() == ErrorKind::InvalidArgument );
     SW_EXPECT_TRUE( AssetIndex::readReferenceText( "guid:0000000000000000000000000000dead" ).error().kind() == ErrorKind::NotFound );
-    const string indexedText   = AssetIndex::makeIndexedReferenceText( "engine/shaders/toon.hlsl" );
+    const string indexedText   = AssetIndex::makeIndexedReferenceText( "engine/shaders/surface/toon.hlsl" );
     const string unindexedText = AssetIndex::makeIndexedReferenceText( "game/hub" );
 
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000f00d" ), indexedText );
     SW_EXPECT_EQUAL( string( "game/hub" ), unindexedText );
     SW_REQUIRE_TRUE( byGUID.has_value() && byPath.has_value() && unindexed.has_value() && empty.has_value() );
-    SW_EXPECT_EQUAL( string( "engine/shaders/toon.hlsl" ), byGUID->_path );
+    SW_EXPECT_EQUAL( string( "engine/shaders/surface/toon.hlsl" ), byGUID->_path );
     SW_EXPECT_TRUE( byPath->_guid == guid );
     SW_EXPECT_FALSE( unindexed->_guid.has_value() );
     SW_EXPECT_TRUE( empty->_path.empty() && empty->_guid.has_value() == false );

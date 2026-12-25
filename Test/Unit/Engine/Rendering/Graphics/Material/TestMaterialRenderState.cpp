@@ -44,7 +44,7 @@ namespace
         /** @brief 표면 모델(`surfaceModel`)까지 @p rootAttributes 에 스스로 적은 머티리얼 XML 을 임시 리소스로 읽습니다. 셰이더는 forward_lit 이다. */
         [[nodiscard]] static bool loadRoot( Material& material, string_view rootAttributes, string_view children = "" )
         {
-            string xml = "<MaterialDef formatVersion=\"0\" name=\"StateMat\" shaderPath=\"engine/shaders/forward_lit.hlsl\" ";
+            string xml = "<MaterialDef formatVersion=\"0\" name=\"StateMat\" shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" ";
             xml.append( rootAttributes );
             xml += ">";
             xml.append( children );

@@ -56,9 +56,9 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     for ( const ShaderCookRequest& request : listRequest )
     {
         SW_EXPECT_FALSE( request._listOrigin.empty() );
-        if ( request._shaderPath == "engine/shaders/gtao.hlsl" )
+        if ( request._shaderPath == "engine/shaders/lighting/gtao.hlsl" )
             bGTAOFromPipeline = bGTAOFromPipeline || hasOrigin( request, listGIPipeline );
-        if ( request._shaderPath == "engine/shaders/particle.hlsl" )
+        if ( request._shaderPath == "engine/shaders/surface/particle.hlsl" )
             bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, listDefaultAsset );
         bTableRequest = bTableRequest || hasOrigin( request, {} );
     }
