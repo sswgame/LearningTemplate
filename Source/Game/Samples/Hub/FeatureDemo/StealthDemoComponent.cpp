@@ -13,6 +13,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
+#include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/HoldingCellComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawPursuitComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawWitnessComponent.h"
@@ -101,6 +102,9 @@ namespace sw
         {
             pPost->update( *pManager, lawmanCount, pScene->getWorldPosition(), bSeen );
         }
+        DispatchComponent* const pDispatch = pManager->getComponentRegistry().findUniqueActive<DispatchComponent>(); // 출동을 두지 않은 씬은 초소만 쓴다
+        if ( pDispatch != nullptr )
+            pDispatch->updatePursuit( pPursuit, pScene->getWorldPosition(), bSeen );
     }
 
     void StealthDemoComponent::advanceEscort( GameSeconds frameTime )

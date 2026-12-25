@@ -36,6 +36,9 @@
 		<Reference owner="Quest" attribute="requires" target="Quest"/>
 		<Reference owner="Quest" attribute="requiresFailed" target="Quest"/>
 	</Catalog>
+	<Catalog root="DispatchCatalog">
+		<Reference owner="Unit" attribute="service" target="Service"/>
+	</Catalog>
 	<Catalog root="WeatherCatalog">
 		<Reference owner="ColorKey" attribute="weather" target="Weather"/>
 	</Catalog>
@@ -517,6 +520,7 @@
 	<Cooked root="CreatureLifeCatalog"/>
 	<Cooked root="CropCatalog"/>
 	<Cooked root="CurrencyCatalog"/>
+	<Cooked root="DispatchCatalog"/>
 	<Cooked root="DomainCatalog"/>
 	<Cooked root="ElementChart"/>
 	<Cooked root="ElementRules"/>
