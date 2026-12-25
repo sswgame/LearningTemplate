@@ -114,6 +114,13 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr int32 kDaysPerWeek = 7;
+        // 코드가 부르는 활동의 id 다(점수 · 횟수는 데이터의 `<Activity id>`). 코드가 부르는 활동은 여기에만 적고 `ReputationState::performRequired` 로 한다.
+        static constexpr utf8 kTalkActivity[]     = "talk";
+        static constexpr utf8 kGiftActivity[]     = "gift";
+        static constexpr utf8 kRequestActivity[]  = "request";
+        static constexpr utf8 kTogetherActivity[] = "together";
+        static constexpr utf8 kPetActivity[]      = "pet";
+        static constexpr utf8 kFeedActivity[]     = "feed";
 
         vector<ReputationTier>  _listTier{};     ///< 낮은 값부터 나열한다(`<Tier>`)
         vector<BondActivityDef> _listActivity{}; ///< `<Activity>`

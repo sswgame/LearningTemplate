@@ -54,6 +54,21 @@ SW_TEST_CASE( BondTest, ActivityLimitsPerDayAndWeek )
     SW_EXPECT_EQUAL( 58, state.getValue( kFriend ) );
 }
 
+/** @brief [BondTest] 코드가 부르는 활동이 세력 데이터에 없으면 오류로 알린다. 카탈로그 없이 연 평판은 활동을 세지 않아 알리지 않는다. */
+SW_TEST_CASE( BondTest, RequiredActivityMissingFromTheDataIsAnError )
+{
+    ReputationCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBondXML, "BondTest" ) );
+    ReputationState state{ catalog };
+    SW_EXPECT_TRUE( state.performRequired( kFriend, BondRules::kTalkActivity, 0 ) == BondResult::Ok );
+    {
+        SW_EXPECT_LOG( "Reputation.ActivityMissing" );
+        SW_EXPECT_TRUE( state.performRequired( kFriend, BondRules::kPetActivity, 0 ) == BondResult::UnknownActivity );
+    }
+    ReputationState open{ ReputationCatalog::getEmpty() };
+    SW_EXPECT_TRUE( open.performRequired( kFriend, BondRules::kTalkActivity, 0 ) == BondResult::UnknownActivity );
+}
+
 /** @brief [BondTest] 취향은 활동 점수 대신이고(싫어하면 깎는다), 하루 상한은 오르는 양만 자른다. */
 SW_TEST_CASE( BondTest, TasteAndDailyCap )
 {

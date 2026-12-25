@@ -133,7 +133,7 @@ namespace sw
         const bool                      bHasReputation = pReputation != nullptr && pReputation->isOpen();
         if ( pState != nullptr && bHasReputation )
         {
-            const BondResult result = pReputation->requireReputation().perform( npcID, hashed_string{ "talk" }, pState->getClock().getDay() );
+            const BondResult result = pReputation->requireReputation().performRequired( npcID, BondRules::kTalkActivity, pState->getClock().getDay() );
             SW_LOG_INFO_ID( "FarmVillageGameMode.TalkBond", "[Village] %# 호감 대화: %#", npcID.c_str(), getEnumName( result ) );
         }
         return true;

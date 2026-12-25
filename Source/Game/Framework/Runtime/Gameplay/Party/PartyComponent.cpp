@@ -397,7 +397,7 @@ namespace sw
         ReputationComponent* pReputation = getOwner().getComponent<ReputationComponent>();
         if ( pReputation == nullptr || pReputation->isOpen() == false )
             return;
-        static const hashed_string s_together{ "together" };
+        static const hashed_string s_together{ BondRules::kTogetherActivity };
         for ( const PartyMember& member : _listMember )
         {
             if ( member._bActive )

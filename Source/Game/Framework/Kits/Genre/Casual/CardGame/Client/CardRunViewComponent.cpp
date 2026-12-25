@@ -171,12 +171,12 @@ namespace sw
         const float3  cardScale{ kCardWidth, kCardThickness, kCardLength };
         for ( int32 slot = 0; slot < count; ++slot )
         {
-            const bool          bPicked = slot == _selectedSlot;
-            const hashed_string kind    = director.findSlotKind( slot );
-            SRGBColor           color   = director.isSlotEnabled( slot ) ? _enabledColor : _disabledColor;
-            if ( kind == hashed_string( "Rest" ) )
+            const bool                   bPicked = slot == _selectedSlot;
+            const optional<CardRunPhase> phase   = director.findSlotPhase( slot );
+            SRGBColor                    color   = director.isSlotEnabled( slot ) ? _enabledColor : _disabledColor;
+            if ( phase == CardRunPhase::Rest )
                 color = _restColor;
-            else if ( kind == hashed_string( "Altar" ) )
+            else if ( phase == CardRunPhase::Altar )
                 color = _altarColor;
             if ( director.isSlotMarked( slot ) )
                 color = _markedColor;

@@ -188,6 +188,14 @@ namespace sw
         return BondResult::Ok;
     }
 
+    BondResult ReputationState::performRequired( const hashed_string& factionID, const hashed_string& activityID, int32 day, const hashed_string& giftItemID )
+    {
+        const BondResult result = perform( factionID, activityID, day, giftItemID );
+        if ( result == BondResult::UnknownActivity && _pCatalog->getAll().empty() == false )
+            SW_LOG_ERROR_ID( "Reputation.ActivityMissing", "[Reputation] 호감도 데이터의 세력 '%#' 에 활동 '%#' 이 없습니다", factionID.c_str(), activityID.c_str() );
+        return result;
+    }
+
     void ReputationState::advanceDay()
     {
         for ( const FactionDef& faction : _pCatalog->getAll() )

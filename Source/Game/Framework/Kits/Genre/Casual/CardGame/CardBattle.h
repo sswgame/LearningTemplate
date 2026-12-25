@@ -126,7 +126,7 @@ namespace sw
 
     /**
      * @brief 갈림길 한 판(`<Run id="descent" deck="starter" maxHP="40" restHeal="12" floors="4" columns="1" paths="1" rewards="strike,bite">`)입니다.
-     * @details 자식은 `RunMap` 의 `<Node>` · `<Floor>` 와 `<Encounter>` 이다. 노드 종류 `Rest` · `Altar` 는 상대가 없고 그 밖의 종류는 `<Encounter>` 가 있어야 한다.
+     * @details 자식은 `RunMap` 의 `<Node>` · `<Floor>` 와 `<Encounter>` 이다. 쉼터(`restKind`)와 제단(`altarKind`) 종류는 상대가 없고, `<Node>` · `<Floor>` 의 그 밖의 종류는 `<Encounter>` 가 있어야 한다.
      */
     REFLECT()
     struct CardRunDef
@@ -150,13 +150,19 @@ namespace sw
         PROPERTY( Name = "rewards" )
         vector<hashed_string> _listReward{}; ///< 전투를 이기면 이 가운데 셋까지 보여 준다
         PROPERTY( Name = "secret" )
-        hashed_string               _secretCardID{}; ///< 방의 금고에 든 카드. 없으면 이 판에는 방이 없다
+        hashed_string _secretCardID{}; ///< 방의 금고에 든 카드. 없으면 이 판에는 방이 없다
+        PROPERTY( DefaultName )
+        hashed_string _restKind{ "Rest" }; ///< 회복하거나 카드를 더는 노드 종류
+        PROPERTY( DefaultName )
+        hashed_string               _altarKind{ "Altar" }; ///< 카드를 새기는 노드 종류
         vector<RunNodeRule>         _listNodeRule{};
         vector<RunForcedFloorDef>   _listForcedFloor{};
         vector<CardRunEncounterDef> _listEncounter{};
 
         /** @brief 이 판의 지도 설정입니다(음수 층 번호는 끝에서 센다). */
         RunMapRules makeMapRules() const;
+        /** @brief 노드 종류 @p kind 에서 싸우는지입니다(쉼터 · 제단이 아니다). */
+        bool isBattleKind( const hashed_string& kind ) const { return kind != _restKind && kind != _altarKind; }
     };
 
     /**
