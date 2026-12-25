@@ -52,6 +52,8 @@ namespace sw::editor
         const EditorGridStats& getGridStats() const { return _canvasOverlay.getGridStats(); }
         /** @brief 시각화(`debug_draw` · 물리 셰이프 · 내비메시)가 마지막으로 그린 양입니다. 감시 값과 자체 테스트가 읽습니다. */
         const EditorVisualizerStats& getVisualizerStats() const { return _visualizerStats; }
+        /** @brief 마지막 그리기에 모은 시각화 도형 값입니다. */
+        const EditorVisualizerDrawList& getVisualizerDrawList() const { return _visualizerDrawList; }
         /** @brief 애셋 배치가 마지막으로 한 일(고스트 · 놓은 자리 · 거절)입니다. 감시 값 `Editor.Placement*` 가 읽습니다. */
         const EditorPlacementStats& getPlacementStats() const { return _assetPlacement.getStats(); }
 

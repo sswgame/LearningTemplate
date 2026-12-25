@@ -28,7 +28,7 @@
 						<ButtonWidget _name="Speed" _command="Replay.Speed">
 							<TextWidget _name="SpeedLabel" _text="x1" />
 						</ButtonWidget>
-						<SliderWidget _name="Scrub">
+						<SliderWidget _name="Scrub" _accessibleLabelledBy="TimeText">
 							<_slot _sizeRule="Fill" _verticalAlignment="Center" />
 						</SliderWidget>
 						<TextWidget _name="TimeText">

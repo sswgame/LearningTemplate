@@ -368,9 +368,10 @@ namespace sw
         { _userSettingsHost.shutdown(); } );
         // 런타임 UI 의 클립보드 · 접근성 · 끝내기 명령.
         _launch.addDelegateHostSubsystem(
-            "RuntimeUIHooks", {}, [this]()
+            "RuntimeUIHooks", {}, [this, pCommandLine]()
         {
-            _uiPlatformBinding.installClipboard();
+            if ( pCommandLine->isAutomatedRun() == false ) // 함께 도는 시나리오들이 한 클립보드를 서로 덮고, 사람이 복사해 둔 글도 지운다 — 무인 실행은 엔진 안 클립보드를 쓴다
+                _uiPlatformBinding.installClipboard();
             if ( _hostKind == HostKind::Runtime ) // 에디터는 창을 ImGui 가 쓴다 — 게임 UI 만 스크린 리더에 내보이지 않는다
                 _uiPlatformBinding.installGameWindow( _pWindow );
             return true;

@@ -16,11 +16,13 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.SourceControlChangeCount" atLeast="0" timeoutWall="60"/>
 	<EditorWaitStable/>
+	<Store watch="Editor.SourceControlChangeCount" as="changesBefore"/>
 	<DevCommand line="sourcecontrol.history CLAUDE.md"/>
 	<WaitUntil watch="Editor.SourceControlDetailLines" atLeast="1" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.SourceControlDetailLines" atLeast="1"/> <!-- 이력 줄이 화면이 멈춘 뒤에도 남아 있다 -->
 	<Expect watch="Editor.SourceControlTracksChanges" equals="1"/>
+	<Expect watch="Editor.SourceControlChangeCount" sameAs="changesBefore"/> <!-- 이력 조회는 읽기만 한다 -->
 	<CaptureEditorUI file="sourcecontrol/changes.png"/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>

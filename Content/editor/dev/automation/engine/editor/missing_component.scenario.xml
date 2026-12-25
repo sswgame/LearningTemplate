@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 모르는 컴포넌트가 든 씬(모듈이 빠졌거나 타입 이름이 바뀐 것)을 열어 다른 오브젝트만 고치고 저장해도 그 컴포넌트의 데이터가 그대로 남는다(언리얼은 빠진 모듈의 액터를 잃는다).
+  연 씬은 사본(scratch)이다.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/missing_component.scenario.xml -unattended
+-->
+<Scenario name="editor.missing_component" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
+	<Scratch from="dev/editor/automation/engine/editor/missing_component" as="scratch/missingcomponent"/>
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="scene.open scratch/missingcomponent/missing_component.scene.xml"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Scene.MissingComponentCount" equals="1" timeoutFrames="60"/>
+	<ExpectLog id="ObjectStateSerializer.ComponentUnknownTypeKept" contains="GoneComponent" atLeast="1"/>
+	<EditorWaitStable/>
+	<EditorClick mark="hierarchy.row.Neighbor"/>
+	<EditorWaitStable/>
+	<EditorClick mark="inspector.name"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+A"/>
+	<EditorWaitStable/>
+	<EditorText value="NeighborRenamed"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<WaitUntil watch="Editor.SceneDirty" equals="1" timeoutFrames="60"/>
+	<DevCommand line="editor scene.saveScene"/>
+	<WaitUntil watch="Editor.SceneDirty" equals="0" timeoutFrames="120"/>
+	<DevCommand line="asset.expectScratchContains scratch/missingcomponent/missing_component.scene.xml NeighborRenamed"/>
+	<DevCommand line="asset.expectScratchContains scratch/missingcomponent/missing_component.scene.xml GoneComponent"/>
+	<DevCommand line="asset.expectScratchContains scratch/missingcomponent/missing_component.scene.xml _value=&quot;7&quot;"/>
+	<Expect watch="Scene.MissingComponentCount" equals="1"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

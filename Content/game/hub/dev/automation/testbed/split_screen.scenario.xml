@@ -1,12 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   분할 화면 무대(maps/split_screen) — 리스너 컴포넌트가 없으면 화면 뷰마다 소리 리스너가 선다.
+  화면도 둘로 나뉜다: 오른쪽 카메라만 앞으로 옮기면 오른쪽 반만 바뀌고 왼쪽 반은 그대로다.
   실행: App -scenario=dev/game/automation/testbed/split_screen.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
-<Scenario name="game.testbed.split_screen" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.testbed.split_screen" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="dev/game/maps/split_screen.scene.xml"/>
 	<WaitUntil watch="Audio.ListenerCount" equals="2" timeoutFrames="60"/>
 	<AdvanceSimulation frames="30"/> <!-- 뷰마다 하나인 리스너가 프레임이 지나도 늘거나 줄지 않는다(시간이 내용) -->
 	<Expect watch="Audio.ListenerCount" equals="2"/>
+	<Expect watch="Camera.FrameViewCount" equals="2"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Screenshot file="split_screen_before.ppm"/>
+	<DevCommand line="object.place RightCamera 5 2 -3"/>
+	<AdvanceSimulation frames="30"/> <!-- 시간 누적(TAA · 노출)이 새 자리에 가라앉는 프레임 -->
+	<Screenshot file="split_screen_after.ppm"/>
+	<ExpectImagesDiffer first="split_screen_before.ppm" second="split_screen_after.ppm" region="0.55,0.1,0.95,0.9" minDiffering="0.05"/>
+	<ExpectImagesDiffer first="split_screen_before.ppm" second="split_screen_after.ppm" region="0.05,0.1,0.45,0.9" minDiffering="0" maxDiffering="0.002"/>
 	<Pass/>
 </Scenario>

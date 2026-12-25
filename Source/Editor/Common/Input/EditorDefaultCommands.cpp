@@ -8,6 +8,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -362,6 +363,13 @@ namespace sw::editor
                 return pCompiler != nullptr && pCompiler->isCompiling();
             }
 
+            /** @brief 감시 값 `Editor.ModuleCompiling` 입니다. 모듈 컴파일러가 없는 구성이면 값이 없습니다. */
+            [[nodiscard]] static bool tryGetModuleCompiling( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                outValue = isCompilerBusy() ? 1.0 : 0.0;
+                return findCompiler() != nullptr;
+            }
+
             /** @brief 전역 명령(정렬 · 분배 · 바닥에 붙이기)의 활성 조건 — 명령이 고칠 겨누는 창의 선택 수입니다. */
             static size_t getSelectedObjectCount()
             {
@@ -404,6 +412,7 @@ namespace sw::editor
     SW_EDITOR_COMMAND( DefaultCompileEditor, "build.compileEditor", &EditorDefaultCommandsInternal::runCompileEditor, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultCompileAll, editorcommand::kBuildCompileAll, &EditorDefaultCommandsInternal::runCompileAll, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultCancelBuild, "build.cancel", &EditorDefaultCommandsInternal::runCancelBuild, &EditorDefaultCommandsInternal::isCompilerBusy, NoScene, nullptr );
+    SW_AUTOMATION_WATCH( editorModuleCompiling, "Editor.ModuleCompiling", "1 while a module build started by the editor runs", &EditorDefaultCommandsInternal::tryGetModuleCompiling, Simulation );
     SW_EDITOR_COMMAND( DefaultPlayStart, editorcommand::kPlayStart, &EditorDefaultCommandsInternal::runPlay, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultScreenshot, "viewport.screenshot", &EditorScreenshotCommands::captureFocusedView, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultRenderDocCapture, "viewport.renderDocCapture", &EditorDefaultCommandsInternal::runRenderDocCapture, &EditorDefaultCommandsInternal::isRenderDocAvailable, NoScene, nullptr );

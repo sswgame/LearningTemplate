@@ -31,6 +31,7 @@
 #include "Engine/UI/Accessibility/UIAccessibilityActions.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
+#include "Engine/UI/Input/UIClipboardSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"
@@ -479,6 +480,22 @@ namespace sw
                 return true;
             }
 
+            /** @brief 감시 값 `UI.ClipboardText` 입니다. 비었으면 빈 글입니다. */
+            [[nodiscard]] static bool tryGetClipboardText( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const UIClipboardSubsystem* const pClipboard = engine::findSubsystem<UIClipboardSubsystem>();
+                if ( pClipboard == nullptr )
+                {
+                    outValue.setText( "no clipboard" );
+                    return false;
+                }
+                string text;
+                if ( pClipboard->tryGetText( text ) == false )
+                    text.clear();
+                outValue.setText( text );
+                return true;
+            }
+
             /** @brief `accessibility.press <위젯>` — 스크린 리더의 "누르기" 와 같은 길로 그 위젯을 누릅니다. */
             static DevCommandResult runAccessiblePress( const vector<string>& listArgument )
             {
@@ -548,6 +565,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( uiAccessibleUnnamedCount, "UI.AccessibleUnnamedCount", "Focusable screen reader nodes without a name to read", &UIWatchesInternal::tryGetAccessibleUnnamedCount, false,
                                false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( uiAccessibleName, "UI.AccessibleName", "Name a screen reader reads for the widget named by key", &UIWatchesInternal::tryGetAccessibleName, false, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiClipboardText, "UI.ClipboardText", "Text on the clipboard (unattended runs keep it inside the engine)", &UIWatchesInternal::tryGetClipboardText, false, false, Simulation );
 
     SW_DEV_COMMAND( AccessibilityPress, "accessibility.press", "accessibility.press <widget>", "Press a widget the way a screen reader does (UIAccessibilityActions)",
                     &UIWatchesInternal::runAccessiblePress );
