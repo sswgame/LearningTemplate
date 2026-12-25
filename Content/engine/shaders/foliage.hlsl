@@ -21,13 +21,9 @@
 SW_MATERIAL_BEGIN
 {
     float4 _tint;
-    float4 _windParams;  // xy = 바람 방향(xz), z = 세기(m), w = 0(예비). 시간은 VertexContext::_environmentTime(전역 값 g_MaterialGlobalEnvironment.w)
-    float4 _windWave;    // x = 흔들림 주파수(Hz), y = 돌풍 세기, z = 돌풍 주파수(Hz), w = 흔들림이 다 차는 높이(m)
-    float4 _fadeParams;  // x = 줄어들기 시작하는 거리, y = 다 사라지는 거리, z = 휘게 하는 세기, w = 0(예비)
-    float4 _influencer0; // xyz = 중심, w = 반지름(0 이면 빈 칸)
-    float4 _influencer1;
-    float4 _influencer2;
-    float4 _influencer3;
+    float4 _windParams; // xy = 바람 방향(xz), z = 세기(m), w = 0(예비). 시간은 VertexContext::_environmentTime(전역 값 g_MaterialGlobalEnvironment.w)
+    float4 _windWave;   // x = 흔들림 주파수(Hz), y = 돌풍 세기, z = 돌풍 주파수(Hz), w = 흔들림이 다 차는 높이(m)
+    float4 _fadeParams; // x = 줄어들기 시작하는 거리, y = 다 사라지는 거리, z = 휘게 하는 세기, w = 0(예비)
     uint   _albedoMap;
     float  _alphaCutoff; // MATERIAL_ALPHA_CUTOFF 일 때 이 값보다 작은 알파를 버린다(잎 · 꽃 카드)
     // 원소 크기를 16 의 배수로 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
@@ -106,8 +102,8 @@ float3 computeWorldPositionOffset( VertexContext context )
     worldPosition.xz += windDirection * push;
 
     // 휘게 하는 구(캐릭터 · 탈것) — 바깥으로 밀고 그만큼 눕힌다.
-    float2 bend = computeBend( material._influencer0, worldPosition.xyz ) + computeBend( material._influencer1, worldPosition.xyz ) +
-                  computeBend( material._influencer2, worldPosition.xyz ) + computeBend( material._influencer3, worldPosition.xyz );
+    float2 bend = computeBend( g_MaterialGlobalFoliageInfluencer0, worldPosition.xyz ) + computeBend( g_MaterialGlobalFoliageInfluencer1, worldPosition.xyz ) +
+                  computeBend( g_MaterialGlobalFoliageInfluencer2, worldPosition.xyz ) + computeBend( g_MaterialGlobalFoliageInfluencer3, worldPosition.xyz );
     bend *= material._fadeParams.z * weight;
     worldPosition.xz += bend;
     worldPosition.y -= length( bend ) * 0.5f;

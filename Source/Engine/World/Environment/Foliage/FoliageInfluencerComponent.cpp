@@ -8,10 +8,11 @@
 
 namespace sw
 {
-    uint32 FoliageInfluencerComponent::collectNearest( const GameObjectManager& manager, const float3& viewPosition, float4 ( &outArrSphere )[kMaxInfluencerCount] )
+    uint32 FoliageInfluencerComponent::collectNearest( const GameObjectManager& manager, const float3& viewPosition, float4 ( &outArrSphere )[MaterialGlobals::kFoliageInfluencerCount] )
     {
-        float32 arrDistance[kMaxInfluencerCount]{};
-        uint32  count{ 0 };
+        constexpr uint32 kCapacity = MaterialGlobals::kFoliageInfluencerCount;
+        float32          arrDistance[kCapacity]{};
+        uint32           count{ 0 };
         for ( float4& sphere : outArrSphere )
         {
             sphere = float4{ 0.0f, 0.0f, 0.0f, 0.0f };
@@ -24,21 +25,21 @@ namespace sw
             const float3  center   = pInfluencer->getWorldPosition();
             const float32 distance = ( center - viewPosition ).getLengthSquared();
             // 가까운 순서로 삽입한다. 슬롯이 넷뿐이라 정렬 구조가 필요 없다.
-            uint32 slot = count < kMaxInfluencerCount ? count : kMaxInfluencerCount;
+            uint32 slot = count < kCapacity ? count : kCapacity;
             while ( slot > 0 && arrDistance[slot - 1] > distance )
             {
-                if ( slot < kMaxInfluencerCount )
+                if ( slot < kCapacity )
                 {
                     arrDistance[slot]  = arrDistance[slot - 1];
                     outArrSphere[slot] = outArrSphere[slot - 1];
                 }
                 --slot;
             }
-            if ( slot >= kMaxInfluencerCount )
+            if ( slot >= kCapacity )
                 continue;
             arrDistance[slot]  = distance;
             outArrSphere[slot] = float4{ center._x, center._y, center._z, pInfluencer->_radius };
-            count              = count < kMaxInfluencerCount ? count + 1 : count;
+            count              = count < kCapacity ? count + 1 : count;
         }
         return count;
     }

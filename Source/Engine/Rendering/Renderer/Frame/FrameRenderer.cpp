@@ -1069,6 +1069,12 @@ namespace sw
         context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalRain ), _state._materialGlobals._rain );
         context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalEnvironment ), _state._materialGlobals._environment );
         context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalWind ), _state._materialGlobals._wind );
+        static_assert( EngineConstantInfo::getRunLength( EngineConstant::MaterialGlobalFoliageInfluencer0, EngineConstant::MaterialGlobalFoliageInfluencer3 ) == MaterialGlobals::kFoliageInfluencerCount,
+                       "식생을 눕히는 구의 상수 열거자 수가 MaterialGlobals 의 수와 다르다" );
+        for ( uint32 slot = 0; slot < MaterialGlobals::kFoliageInfluencerCount; ++slot )
+        {
+            context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalFoliageInfluencer0, slot ), _state._materialGlobals._arrFoliageInfluencer[slot] );
+        }
         context._passValues.setFloat( getEngineConstantNames().get( EngineConstant::PreviousEnvironmentTime ), _state._previousEnvironmentTime );
         context._passValues.setMatrix( getEngineConstantNames().get( EngineConstant::RainOcclusionViewProj ), _state._rainOcclusion.getViewProjection() );
         context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::RainOcclusionParams ), _state._rainOcclusion.getShaderParams() );
