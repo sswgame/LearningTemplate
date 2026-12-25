@@ -15,7 +15,7 @@
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
-#include "Engine/Data/Serialization/Serializer/StrictRead.h"
+#include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementRow.h"
@@ -123,7 +123,7 @@ namespace sw
 
             /**
              * @brief 합친(부모 없는) `<CultureInfo>` 원소 하나를 리플렉션으로 읽고, 규칙 글 · 숫자 체계 · 목록 개수를 확인합니다.
-             * @details 표 읽기는 까닭을 오류 값으로 돌려주는 API 라 엄격한 읽기 결과를 로그 대신 글로 옮긴다(`StrictRead::describe`).
+             * @details 표 읽기는 까닭을 오류 값으로 돌려주는 API 라 엄격한 읽기 결과를 로그 대신 글로 옮긴다(`StrictReadResult::describe`).
              */
             [[nodiscard]] static expected<CultureInfo> readCulture( const XMLNode& element, const map<string, vector<string>>& mapNumberingSystem )
             {
@@ -135,7 +135,7 @@ namespace sw
                 vector<string>            listMissing;
                 if ( softResult != SerializeReadResult::NotParsed )
                     XMLSerializer::collectMissingRequired( element, type, listMissing );
-                const StrictRead read( type, softResult, std::move( listOrphan ), std::move( listMissing ) );
+                const StrictReadResult read( type, softResult, std::move( listOrphan ), std::move( listMissing ) );
                 if ( read.isRead() == false )
                 {
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a culture field is unknown, unreadable or missing - the root of the _base chain writes the required ones", info._code }

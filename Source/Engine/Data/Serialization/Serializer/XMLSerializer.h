@@ -43,7 +43,7 @@ namespace sw
                                           const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         /**
          * @brief 부르는 쪽이 고른 요소 하나를 읽습니다. 요소의 이름은 보지 않습니다. 한 파일 안의 요소 하나를 소유하는 타입(`PackEngineSettings` 의 `<Engine>`)의 길입니다.
-         * @details 엄격(기본): 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸(`PROPERTY( Required )`)을 모두 오류 로그로 알리고(`StrictRead::report`) 하나라도 있으면 `Rejected` 입니다.
+         * @details 엄격(기본): 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸(`PROPERTY( Required )`)을 모두 오류 로그로 알리고(`StrictReadResult::report`) 하나라도 있으면 `Rejected` 입니다.
          *          소프트(`SerializeReadParams::soft`): 무효 노드면 `NotParsed`, 읽지 못한 칸이나 범위 밖 값이 있으면 `Rejected`(루트의 orphan 과 범위는 끝까지 본다)입니다.
          *          읽지 못한 필드는 orphan 으로 넘어가고 읽기 전 값으로 남습니다(`ObjectReadSession`, 컨테이너는 칸 원문 하나가 orphan 이다).
          *          되돌릴 수 없으면(읽다 만 소유 포인터 목록) 그 뒤를 읽지 않고 `Rejected` 입니다. 안쪽(구조체 칸, 컨테이너 원소인 구조체 · 컴포넌트)의

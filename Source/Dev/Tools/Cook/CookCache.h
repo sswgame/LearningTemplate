@@ -28,7 +28,7 @@
 namespace sw
 {
     /** @brief 출력을 쓰면서 그 내용 해시를 함께 센 쿠커(팩 스트림 쓰기)가 `cookStreamedFile` 에 알리는 결과입니다. */
-    struct CookStreamedStep
+    struct CookStreamedResult
     {
         CookOutputResult _step{ CookOutputResult::Failed };
         uint64           _outputHash{ 0 }; ///< `Written` 일 때 쓴 파일의 `ContentHash::computeBytesHash` 값
@@ -142,7 +142,7 @@ namespace sw
         }
 
         /**
-         * @brief `cookFile` 과 같되 베이크하는 함수가 쓰면서 센 출력 해시를 함께 돌려줍니다(`CookStreamedStep`). 출력을 메모리로 다시 읽지 않는다 — 기록은 그 해시로,
+         * @brief `cookFile` 과 같되 베이크하는 함수가 쓰면서 센 출력 해시를 함께 돌려줍니다(`CookStreamedResult`). 출력을 메모리로 다시 읽지 않는다 — 기록은 그 해시로,
          *        DDC 는 파일 복사로 남긴다(큰 팩, 감사 A-10).
          * @param outputName 작업 키의 출력 이름입니다. 기록 자리(@p outputID)가 빌드 폴더마다 갈려도 같은 이름이면 DDC 를 함께 쓴다.
          */
@@ -153,9 +153,9 @@ namespace sw
             if ( reuseFreshOutput( jobDesc, outputID, outputPath ) )
                 return record( outputID, CookResult::Reused );
             clearAssetCachesForJob();
-            CookJob                job( jobDesc );
-            const CookStreamedStep step = cook();
-            return record( outputID, finishStreamedCook( job, step, outputID, outputPath ) );
+            CookJob                  job( jobDesc );
+            const CookStreamedResult streamed = cook();
+            return record( outputID, finishStreamedCook( job, streamed, outputID, outputPath ) );
         }
 
         /**
@@ -222,7 +222,7 @@ namespace sw
         /** @brief 작업이 쓴 출력으로 기록과 DDC 를 씁니다. */
         [[nodiscard]] CookResult finishCook( const CookJob& job, CookOutputResult step, string_view outputID, const AbsolutePath& outputPath ) const;
         /** @brief 작업이 쓰면서 센 출력 해시로 기록을 쓰고 출력 파일을 DDC 로 복사합니다. */
-        [[nodiscard]] CookResult finishStreamedCook( const CookJob& job, const CookStreamedStep& step, string_view outputID, const AbsolutePath& outputPath ) const;
+        [[nodiscard]] CookResult finishStreamedCook( const CookJob& job, const CookStreamedResult& streamed, string_view outputID, const AbsolutePath& outputPath ) const;
         /** @brief 출력 파일을 DDC 항목으로, 기록을 DDC 동작 기록과 표지 기록으로 씁니다(항목 뒤에 기록 — 기록이 있으면 항목이 있다). 하나라도 못 쓰면 오류를 남기고 Failed 입니다. */
         [[nodiscard]] CookResult storeCooked( const CookJob& job, const CookRecord& record, string_view outputID, const AbsolutePath& outputPath ) const;
         /**

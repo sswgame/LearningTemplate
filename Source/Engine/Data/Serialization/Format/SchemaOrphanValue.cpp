@@ -571,7 +571,7 @@ namespace sw
         SchemaOrphanValue orphan;
         orphan._name     = prop._name;
         orphan._nameHash = prop.getNameHash();
-        if ( SecretShape::hasSecret( prop, context ) )
+        if ( SecretTypeUtil::hasSecret( prop, context ) )
         {
             StringUtil::wipeSecret( text );
             orphan._text = kSecretRedactedText;

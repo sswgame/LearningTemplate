@@ -183,12 +183,12 @@ namespace sw
         return nullopt;
     }
 
-    CookResult CookCache::finishStreamedCook( const CookJob& job, const CookStreamedStep& step, string_view outputID, const AbsolutePath& outputPath ) const
+    CookResult CookCache::finishStreamedCook( const CookJob& job, const CookStreamedResult& streamed, string_view outputID, const AbsolutePath& outputPath ) const
     {
-        const optional<CookResult> finished = validateFinishedJob( job, step._step, outputID );
+        const optional<CookResult> finished = validateFinishedJob( job, streamed._step, outputID );
         if ( finished.has_value() )
             return *finished;
-        return storeCooked( job, CookRecord::make( job, step._outputHash ), outputID, outputPath );
+        return storeCooked( job, CookRecord::make( job, streamed._outputHash ), outputID, outputPath );
     }
 
     CookResult CookCache::finishCook( const CookJob& job, CookOutputResult step, string_view outputID, const AbsolutePath& outputPath ) const

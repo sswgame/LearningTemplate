@@ -46,7 +46,7 @@ namespace sw
         publishPickups( manager, server );
         publishDroppedPickups( manager, server );
         const int32 seatCount = getSeatCount();
-        _feed.beginUpdate( server.takeActions(), seatCount );
+        _replicationServer.beginUpdate( server.takeActions(), seatCount );
         _listCoopSeat.assign( static_cast<size_t>( seatCount ), CoopPawnNetState::kNoSeat );
         for ( int32 seat = kHostSeat + 1; seat < seatCount; ++seat )
         {
@@ -55,7 +55,7 @@ namespace sw
             RemoteControllerComponent* const pRemote      = coopSeat.has_value() ? pGroup->findRemoteController( *coopSeat ) : nullptr;
             const PawnComponent* const       pPawn        = coopSeat.has_value() ? pGroup->findPawn( *coopSeat ) : nullptr;
             _listCoopSeat[static_cast<size_t>( seat )]    = coopSeat.value_or( CoopPawnNetState::kNoSeat );
-            _feed.driveSeat( seat, pRemote, pPawn, server.findInput( seat ), 0u );
+            _replicationServer.driveSeat( seat, pRemote, pPawn, server.findInput( seat ), 0u );
         }
     }
 
@@ -67,7 +67,7 @@ namespace sw
         const size_t     slot = static_cast<size_t>( seat );
         CoopPawnNetState state;
         state._serverTick = manager.getSubsystem<SceneNetContextSubsystem>().getServerTick();
-        state._inputAck   = _feed.getAppliedInput( seat );
+        state._inputAck   = _replicationServer.getAppliedInput( seat );
         state._ownSeat    = slot < _listCoopSeat.size() ? _listCoopSeat[slot] : CoopPawnNetState::kNoSeat;
         state._listBody.resize( pGroup->getSeatCount() );
         for ( uint32 coopSeat = 0; coopSeat < pGroup->getSeatCount(); ++coopSeat )
@@ -127,20 +127,20 @@ namespace sw
         if ( pOwnPawn != nullptr )
         {
             (void)ControlSystem::returnPawnToPlayer( manager, *pOwnPawn, GameObjectHandle{} );
-            _replica.sendLocal( manager, client, *pOwnBody, *pOwnPawn );
+            _replicationClient.sendLocal( manager, client, *pOwnBody, *pOwnPawn );
         }
-        _replica.advanceClock( manager );
+        _replicationClient.advanceClock( manager );
         for ( size_t seat = 0; seat < _listBodyID.size(); ++seat )
         {
             GameObject* const pBody = findBody( manager, seat );
             if ( seat != _ownSeat && pBody != nullptr )
-                _replica.placeRemote( seat, *pBody );
+                _replicationClient.placeRemote( seat, *pBody );
         }
     }
 
     void CoopPawnNetSessionComponent::applyState( GameObjectManager& manager, const CoopGroupComponent& group, const CoopPawnNetState& state )
     {
-        _replica.observeState( manager, state._serverTick );
+        _replicationClient.observeState( manager, state._serverTick );
         _ownSeat               = state._ownSeat;
         const string_view path = group.getPawnPrefab().path();
         _listBodyID.resize( MathUtil::min( static_cast<size_t>( group.getSeatCount() ), state._listBody.size() ), 0u );
@@ -169,9 +169,9 @@ namespace sw
                     pScene->teleportTo( served._position );
             }
             if ( seat == _ownSeat )
-                _replica.reconcileLocal( *pBody, served._position, state._inputAck );
+                _replicationClient.reconcileLocal( *pBody, served._position, state._inputAck );
             else
-                _replica.observeRemote( seat, state._serverTick, served._position, served._yaw );
+                _replicationClient.observeRemote( seat, state._serverTick, served._position, served._yaw );
         }
     }
 

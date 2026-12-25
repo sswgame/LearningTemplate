@@ -17,7 +17,7 @@
     "Source/Engine/World/Object/GameObject/GameObjectRegistry.h": {"non-pch": 7, "_reason": "태그 질의 형식을 쓰지 않는다 — TagSystem.h 포함을 지웠다"},
     "Source/Engine/World/Object/GameObject/Registry/TagIndex.h": {"non-pch": 1, "_reason": "오브젝트를 포인터로만 들어 GameObject.h 대신 ObjectFwd.h 를 포함한다"},
     "Source/Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h": {"non-pch": 2, "_reason": "서비스 계약만 — 등록 줄 · 레지스트리 · 등록 매크로는 SceneSubsystemRegistry.h"},
-    "Source/Engine/World/Object/HasSerializeState.h": {"non-pch": 27, "_reason": "생성 단위 전부가 읽는다 — 형식 정보(TypeInfo.h)와 레지스트리(TypeRegistry.h) 대신 서술자 표와 DescAutoRegister.h"},
+    "Source/Engine/World/Object/GeneratedCodeIncludes.h": {"non-pch": 27, "_reason": "생성 단위 전부가 읽는다 — 형식 정보(TypeInfo.h)와 레지스트리(TypeRegistry.h) 대신 서술자 표와 DescAutoRegister.h"},
     "Source/Engine/World/Physics/Collision/PhysicsShapeDesc3D.h": {"non-pch": 5, "_reason": "메시 형식은 전방 선언 — AssetRef<MeshAssetFormat> 칸을 만드는 생성자를 PhysicsShape.cpp 에 둔다(MeshAssetFormat.h 사슬 다섯 개를 뺐다)"},
     "Source/Engine/World/Physics/Scene/ScenePhysicsSubsystem.h": {"non-pch": 25, "_reason": "물리 씬은 unique_ptr 로 들고 씬 인터페이스 IPhysicsScene.h 하나를 본다"},
     "Source/Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h": {"non-pch": 94, "_reason": "프레임 상태 · 확장 호스트를 참조로만 든다 — FrameRenderState.h · FrameExtensionPasses.h 대신 전방 선언"},

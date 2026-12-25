@@ -63,7 +63,7 @@ namespace sw
 
     /** @brief 인계선을 놓는 단계입니다. */
     ENUM()
-    enum class BeastHuntWire : uint8
+    enum class BeastHuntTripwireState : uint8
     {
         None = 0,
         Anchored, ///< 한쪽 끝을 박았다
@@ -169,24 +169,24 @@ namespace sw
         void weaken( float32 ratio );
 
         // ---- 도구 읽기 ----
-        bool          isScanning() const { return _scan.isActive(); }
-        bool          isGliding() const { return _glide.isActive(); }
-        bool          isDiving() const { return _bDiving; }
-        float32       getBreath() const { return _breath.getRemaining(); }
-        int32         getGlideCount() const { return _glideCount; }
-        int32         getDiveCount() const { return _diveCount; }
-        bool          isAlerted() const { return _bAlerted; }
-        bool          isHeavyDropped() const { return _bHeavyDropped; }
-        const float2& getHeavyPosition() const { return _heavyPosition; }
-        int32         getHeavyAmmo() const { return _heavyAmmo; }
-        int32         getHeavyShots() const { return _heavyShots; }
-        BeastHuntWire getWire() const { return _wire; }
-        const float2& getWireStart() const { return _wireStart; }
-        const float2& getWireEnd() const { return _wireEnd; }
-        int32         getWires() const { return _wires; }
-        int32         getWireTriggers() const { return _wireTriggers; }
-        int32         getScanCount() const { return _scanCount; }
-        int32         getElementProcs() const { return _elementProcs; }
+        bool                   isScanning() const { return _scan.isActive(); }
+        bool                   isGliding() const { return _glide.isActive(); }
+        bool                   isDiving() const { return _bDiving; }
+        float32                getBreath() const { return _breath.getRemaining(); }
+        int32                  getGlideCount() const { return _glideCount; }
+        int32                  getDiveCount() const { return _diveCount; }
+        bool                   isAlerted() const { return _bAlerted; }
+        bool                   isHeavyDropped() const { return _bHeavyDropped; }
+        const float2&          getHeavyPosition() const { return _heavyPosition; }
+        int32                  getHeavyAmmo() const { return _heavyAmmo; }
+        int32                  getHeavyShots() const { return _heavyShots; }
+        BeastHuntTripwireState getWire() const { return _wire; }
+        const float2&          getWireStart() const { return _wireStart; }
+        const float2&          getWireEnd() const { return _wireEnd; }
+        int32                  getWires() const { return _wires; }
+        int32                  getWireTriggers() const { return _wireTriggers; }
+        int32                  getScanCount() const { return _scanCount; }
+        int32                  getElementProcs() const { return _elementProcs; }
         /** @brief 고른 속성 번호입니다. 0 이면 보통 탄, 그 밖은 `getElements()[번호 - 1]` 입니다. */
         int32 getElement() const { return _element; }
         /** @brief 고른 속성의 남은 탄입니다. 보통 탄이면 0 입니다. */
@@ -382,7 +382,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _patrolCursor{ 0 };
         PROPERTY( RuntimeState )
-        BeastHuntWire _wire{ BeastHuntWire::None };
+        BeastHuntTripwireState _wire{ BeastHuntTripwireState::None };
         PROPERTY( RuntimeState )
         bool _bAlerted{ false };
         PROPERTY( RuntimeState )

@@ -90,7 +90,7 @@
 
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
-| 비밀 값(비밀번호 · 토큰 · 키) | 글은 `SecretText`, 바이트는 `SecretBytes`. 비밀 쓰개는 `BitWriter::makeSecret()` · `Archive::makeSecret()`, 전역 비밀은 `GlobalSecret::reveal()`(사본을 `SecretBuffer` 로만 준다). 칸이 비밀을 품었는지는 `SecretShape::hasSecret`(구조체 칸 · 원소까지) | Engine/Data/Serialization/Serializer/SecretText.h · Core/GlobalVariable/GlobalVariableManager.h | 평문 `string` · `vector<uint8>`, 사본을 돌려주는 getter, 조기 반환마다 손으로 지우기, 비밀 형식 이름을 손으로 비교 |
+| 비밀 값(비밀번호 · 토큰 · 키) | 글은 `SecretText`, 바이트는 `SecretBytes`. 비밀 쓰개는 `BitWriter::makeSecret()` · `Archive::makeSecret()`, 전역 비밀은 `GlobalSecret::reveal()`(사본을 `SecretBuffer` 로만 준다). 칸이 비밀을 품었는지는 `SecretTypeUtil::hasSecret`(구조체 칸 · 원소까지) | Engine/Data/Serialization/Serializer/SecretText.h · Core/GlobalVariable/GlobalVariableManager.h | 평문 `string` · `vector<uint8>`, 사본을 돌려주는 getter, 조기 반환마다 손으로 지우기, 비밀 형식 이름을 손으로 비교 |
 | 비밀 바이트(Engine 의 `SecretText` 를 모르는 Core · Foundation) | `SecretBuffer`(이동 전용, 늘릴 때 · 비울 때 · 소멸 때 지운다. 예: `TLSContextDesc::_privateKeyPEM`) | Core/Container/SecretBuffer.h | 아래 층 `string` 에 키를 들고 손으로 지우기 |
 | 바깥 바이트의 개수 · 바이트 · 깊이 상한, 길이 접두 좁히기 | `ReadLimits` · `WriteLimits` · `narrowLength` | Core/Serialization/ReadLimits.h | 읽기기마다 손 개수 검사, `static_cast<uint32>( size )` 길이 접두 |
 | 압축 방식 ↔ 디스크 · 와이어 바이트(스트림 헤더 · 팩 헤더 · 네트워크 봉투 · 로컬 슬롯 봉투 · 아카이브 객체 칸) | `CompressionCodecKindInfo::toByte` · `[[nodiscard]] tryFromByte`(열거자 밖 값은 false) | Foundation/Compression/CompressionCodecKind.h | `static_cast<uint8>( kind )` · 읽은 바이트를 `static_cast<CompressionCodecKind>` 로 바로 코덱 조회에 넘기기, 파일마다 열거자 switch 판정 |

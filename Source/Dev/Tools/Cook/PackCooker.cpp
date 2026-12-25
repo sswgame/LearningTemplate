@@ -1504,10 +1504,10 @@ namespace sw
              *          첫 팩(기본 청크 0 번)은 도메인 전체의 정체성 색인과 청크 목록(@p listManifestItem — `tryMakeManifestItems`)을 함께 담는다.
              *          @p pBlockDigestProvider 가 있으면(미루는 청크) 블록 해시 표를 쓴다. 청크 목록이 색인 요약을 들어 서명 채널이 이 팩을 신뢰로 연다(`PackManager::mountChunkPack`).
              */
-            static CookStreamedStep cookDomainPack( const PackConfig& config, const PackCookParams& params, const PackSelection& selection, const string& domain, const AbsolutePath& outputPath, const DomainListing& listing,
-                                                    const PackPart& part, const vector<PackItem>& listManifestItem, INetSecurityProvider* pBlockDigestProvider, PackCookTiming& ioTiming )
+            static CookStreamedResult cookDomainPack( const PackConfig& config, const PackCookParams& params, const PackSelection& selection, const string& domain, const AbsolutePath& outputPath, const DomainListing& listing,
+                                                      const PackPart& part, const vector<PackItem>& listManifestItem, INetSecurityProvider* pBlockDigestProvider, PackCookTiming& ioTiming )
             {
-                constexpr CookStreamedStep kFailed{ CookOutputResult::Failed, 0 };
+                constexpr CookStreamedResult kFailed{ CookOutputResult::Failed, 0 };
 
                 PackWriterDesc writerDesc;
                 config._compression.applyTo( writerDesc );
@@ -1585,7 +1585,7 @@ namespace sw
                 ioTiming._write.add( writeResult._stats );
                 SW_LOG_INFO_ID( "PackCooker.PackCookWroteFiles", "Pack cook: wrote %# (%# files, %# bytes before compression)", outputPath.str(), writeResult._stats._entryCount,
                                 writeResult._stats._inputBytes );
-                return CookStreamedStep{ CookOutputResult::Written, writeResult._contentHash };
+                return CookStreamedResult{ CookOutputResult::Written, writeResult._contentHash };
             }
         };
     } // namespace

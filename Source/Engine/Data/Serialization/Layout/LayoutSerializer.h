@@ -33,7 +33,7 @@
 namespace sw
 {
     class DynamicBitset;
-    struct LayoutFieldDesc; // 스키마는 서술자 표를 포인터로만 든다 — 표를 짓는 생성 코드는 HasSerializeState.h 로 LayoutFieldDesc.h 를 읽는다
+    struct LayoutFieldDesc; // 스키마는 서술자 표를 포인터로만 든다 — 표를 짓는 생성 코드는 GeneratedCodeIncludes.h 로 LayoutFieldDesc.h 를 읽는다
     class NetMessageChannel;
     struct ReplicatedLayout;
 

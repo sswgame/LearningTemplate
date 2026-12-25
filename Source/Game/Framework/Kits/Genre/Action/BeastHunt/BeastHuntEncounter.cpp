@@ -789,10 +789,10 @@ namespace sw
             _moodTimer.start( def._trapDuration.scaledBy( 1.0f + _effects._trapper ) );
             return;
         }
-        const bool bWireArmed = _wire == BeastHuntWire::Armed && ( _mood == BeastHuntMonsterState::Fight || _mood == BeastHuntMonsterState::Flee );
+        const bool bWireArmed = _wire == BeastHuntTripwireState::Armed && ( _mood == BeastHuntMonsterState::Fight || _mood == BeastHuntMonsterState::Flee );
         if ( bWireArmed && Internal::computeSegmentDistance( _quarryPosition, _wireStart, _wireEnd ) <= Internal::kQuarryRadius )
         {
-            _wire = BeastHuntWire::None;
+            _wire = BeastHuntTripwireState::None;
             ++_wireTriggers;
             _windup.clear();
             const BeastHuntElementDef* const pElement = findElement();
@@ -1062,16 +1062,16 @@ namespace sw
 
     void BeastHuntEncounter::placeWire()
     {
-        if ( _wires <= 0 || _wire == BeastHuntWire::Armed )
+        if ( _wires <= 0 || _wire == BeastHuntTripwireState::Armed )
             return;
-        const bool bSpans = _wire == BeastHuntWire::Anchored && float2::getDistance( _hunterPosition, _wireStart ) <= _pCatalog->getRules()._wireLength;
+        const bool bSpans = _wire == BeastHuntTripwireState::Anchored && float2::getDistance( _hunterPosition, _wireStart ) <= _pCatalog->getRules()._wireLength;
         if ( bSpans == false )
         {
-            _wire      = BeastHuntWire::Anchored;
+            _wire      = BeastHuntTripwireState::Anchored;
             _wireStart = _hunterPosition;
             return;
         }
-        _wire    = BeastHuntWire::Armed;
+        _wire    = BeastHuntTripwireState::Armed;
         _wireEnd = _hunterPosition;
         --_wires;
     }

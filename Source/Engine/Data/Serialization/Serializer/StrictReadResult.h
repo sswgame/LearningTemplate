@@ -1,5 +1,5 @@
 /**
- * @file StrictRead.h
+ * @file StrictReadResult.h
  * @brief 리플렉션 구조체를 엄격하게 읽은 결과입니다. 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸을 모두 담고, 알리는 로그 id 는 한 벌입니다.
  * @details 만드는 쪽은 `XMLSerializer` · `JSONSerializer` 의 엄격한 `deserialize` 와 결과를 글로 옮기는 읽기(문화권 · 오브젝트 상태)다. 결과는 로그(`report`)나
  *          오류 값(`describe`)으로 옮기기만 한다. 언리얼 `FJsonObjectConverter` · 유니티 `JsonUtility.FromJsonOverwrite` 처럼 읽기 판정을 한 곳에 둔다.
@@ -17,14 +17,14 @@ namespace sw
     struct TypeInfo;
 
     /**
-     * @class StrictRead
+     * @class StrictReadResult
      * @brief 엄격한 읽기 하나의 결과입니다. 문제가 하나도 없을 때만 읽은 것입니다.
      * @details 범위 밖 값은 읽기 공통 끝(`PropertyConstraints::isWithinDeclaredRanges`)이 칸마다 이미 알렸다 — 여기서는 결과(`Rejected`)만 든다.
      */
-    class [[nodiscard]] SW_API StrictRead
+    class [[nodiscard]] SW_API StrictReadResult
     {
     public:
-        StrictRead( const TypeInfo& typeInfo, SerializeReadResult result, vector<SchemaOrphanValue> listOrphan, vector<string> listMissing );
+        StrictReadResult( const TypeInfo& typeInfo, SerializeReadResult result, vector<SchemaOrphanValue> listOrphan, vector<string> listMissing );
 
         /** @brief 본문을 읽었고, 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸이 없으면 true 입니다. */
         [[nodiscard]] bool isRead() const noexcept;

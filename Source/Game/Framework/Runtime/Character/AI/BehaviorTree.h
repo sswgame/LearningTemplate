@@ -48,9 +48,9 @@ namespace sw
         SubTree              ///< 데이터의 `<SubTree slot="…"/>`: 쓰는 쪽이 채운 트리를 돌린다(언리얼 Run Behavior Dynamic). `<SubTree tree="…"/>` 는 읽을 때 펼쳐 실행에는 없다
     };
 
-    /** @brief 자식 규칙으로 가른 노드 종류의 갈래입니다(`BehaviorTree::getShape`). 이름은 에디터 노드 목록의 분류 글이다. */
+    /** @brief 자식 규칙으로 가른 노드 종류의 분류입니다(`BehaviorTree::getCategory`). 이름은 에디터 노드 목록의 분류 글이다. */
     ENUM()
-    enum class BehaviorNodeShape : uint8
+    enum class BehaviorNodeCategory : uint8
     {
         Composite = 0, ///< 자식 하나 이상(선택 · 순서)
         Decorator,     ///< 자식 정확히 하나
@@ -238,8 +238,8 @@ namespace sw
         [[nodiscard]] bool  validateBlackboard( const Blackboard& blackboard, string_view treeName ) const;
         const BehaviorNode& getNode( int32 index ) const { return _listNode[static_cast<size_t>( index )]; }
         int32               getNodeCount() const { return static_cast<int32>( _listNode.size() ); }
-        /** @brief @p type 의 갈래입니다. 분류의 정본은 이 함수 하나이고 런타임 검사 · 로더 · 에디터가 함께 본다. */
-        static BehaviorNodeShape getShape( BehaviorNodeKind type );
+        /** @brief @p type 의 분류입니다. 정본은 이 함수 하나이고 런타임 검사 · 로더 · 에디터가 함께 본다. */
+        static BehaviorNodeCategory getCategory( BehaviorNodeKind type );
         /** @brief @p type 노드가 자식 @p childCount 개를 가질 수 있으면 true 입니다(합성 하나 이상, 데코레이터 정확히 하나, 잎 0 개). */
         static bool isChildCountValid( BehaviorNodeKind type, size_t childCount );
 

@@ -347,7 +347,7 @@ namespace sw
         if ( _header._listType.empty() )
             buffer.append( "#include \"Foundation/Reflection/DescAutoRegister.h\"\n#include \"Foundation/Reflection/TypeDesc.h\"\n\n" );
         else
-            buffer.append( "#include \"Engine/World/Object/HasSerializeState.h\"\n\n" );
+            buffer.append( "#include \"Engine/World/Object/GeneratedCodeIncludes.h\"\n\n" );
         emitRegistrationBody( buffer );
         // 에디터 메타데이터는 헤더 입력이면 따로 짓는 개발 전용 단위다. 여기서는 따로 지을 수 없어 배포 구성에서 전처리로 뺀다.
         buffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );
@@ -366,7 +366,7 @@ namespace sw
         { return typeInfo.needsTickRegistration(); } );
         if ( bTickBatch )
             buffer.append( "#include \"Engine/World/Object/GameObject/Tick/TickBatchRegistrySubsystem.h\"\n\n" );
-        // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(공통 머리 `HasSerializeState.h` 는 끌지 않는다).
+        // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(공통 머리 `GeneratedCodeIncludes.h` 는 끌지 않는다).
         if ( hasStateValueProperty() )
             buffer.append( "#include \"Engine/Data/Serialization/Serializer/StateIO.h\"\n\n" );
         // 개발 메서드 표(`FUNCTION( DevOnly )`)가 있는 산출물만 서명 키 틀을 넣는다.
@@ -425,7 +425,7 @@ namespace sw
 
     void CodeGenerator::emitFileHeader( CodeEmitBuffer& outBuffer ) const
     {
-        outBuffer.appendFormat( "%#\n// Source: %#\n\n#include \"pch.h\"\n#include \"Engine/World/Object/HasSerializeState.h\"\n#include \"%#\"\n", sw::config::kTextReflectionBanner,
+        outBuffer.appendFormat( "%#\n// Source: %#\n\n#include \"pch.h\"\n#include \"Engine/World/Object/GeneratedCodeIncludes.h\"\n#include \"%#\"\n", sw::config::kTextReflectionBanner,
                                 _sourceFilePath, _sourceFilePath );
     }
 
@@ -1026,7 +1026,7 @@ namespace sw
                     "#include \"Core/Math/PackedValues.h\"\n"
                     "#include \"Core/String/Name/TagID.h\"\n"
                     "#include \"Core/Time/TimePoint.h\"\n"
-                    "#include \"Engine/World/Object/HasSerializeState.h\"\n\n"
+                    "#include \"Engine/World/Object/GeneratedCodeIncludes.h\"\n\n"
                     "namespace sw::generated\n"
                     "{\n" );
         for ( const BuiltinTypeRegistration& registration : listRegistration )
@@ -1369,7 +1369,7 @@ namespace sw
 
     void CodeGenerator::emitPropertyTable( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        // PROPERTY() 에 값으로 담으면 안 되는 기반 타입은 `HasSerializeState.h` 의 검사가 막는다(타입마다 한 줄).
+        // PROPERTY() 에 값으로 담으면 안 되는 기반 타입은 `GeneratedCodeIncludes.h` 의 검사가 막는다(타입마다 한 줄).
         StringBuilder<constant::buffer::kMax1024> declTypes;
         for ( const ParsedPropertyInfo& prop : typeInfo._listProperty )
         {

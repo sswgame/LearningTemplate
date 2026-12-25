@@ -28,7 +28,7 @@ namespace sw
     inline constexpr const utf8* kSecretRedactedText = "[redacted]";
 
     /** @brief 반사 칸이 비밀 형식을 품었는지 가립니다. 글 읽기의 거절(`JSONFields`)과 못 읽은 칸 원문 가리기(`SchemaOrphanValue::makeUnreadableText`)가 이 판정 하나를 쓴다. */
-    struct SW_API SecretShape
+    struct SW_API SecretTypeUtil
     {
         /** @brief @p typeName 이 비밀 형식(`SecretText` · `SecretBytes` · `Secret32`)이면 true 입니다. */
         [[nodiscard]] static bool isSecretType( const hashed_string& typeName );

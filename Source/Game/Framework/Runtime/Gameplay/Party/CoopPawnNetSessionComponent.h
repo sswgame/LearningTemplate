@@ -17,7 +17,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Network/SeatNetSessionComponent.h"
-#include "Game/Framework/Runtime/Character/Control/SeatPawnReplica.h"
+#include "Game/Framework/Runtime/Character/Control/SeatPawnReplicationClient.h"
+#include "Game/Framework/Runtime/Character/Control/SeatPawnReplicationServer.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 
@@ -173,9 +174,9 @@ namespace sw
 
     private:
         PROPERTY( Transient )
-        SeatPawnFeed _feed{};
+        SeatPawnReplicationServer _replicationServer{};
         PROPERTY( Transient )
-        SeatPawnReplica _replica{};
+        SeatPawnReplicationClient _replicationClient{};
         PROPERTY( Transient )
         vector<uint32> _listCoopSeat{}; ///< 서버: 넷 자리 → 협동 자리(없으면 `kNoSeat`)
         PROPERTY( Transient )

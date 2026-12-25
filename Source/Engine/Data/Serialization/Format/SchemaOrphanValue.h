@@ -57,7 +57,7 @@ namespace sw
          * @details 파일의 모르는 이름을 전역 이름 표에 넣지 않는다. 아는 이름이면 그것을, 아니면 해시만 든다. @p pOwnerTypeName 이 있으면 경고에 찍을 이름 앞에 붙는다(`SpriteComponent.<모르는 이름>`).
          */
         [[nodiscard]] static SchemaOrphanValue makeUnknownName( string_view writtenName, const utf8* pOwnerTypeName, string text );
-        /** @brief 타입에 있는데 읽지 못한 칸 @p prop 의 텍스트 원문입니다(JSON · XML). 칸이 어느 깊이에든 비밀을 품으면(`SecretShape::hasSecret`) 원문을 지우고 가린 글만 든다. */
+        /** @brief 타입에 있는데 읽지 못한 칸 @p prop 의 텍스트 원문입니다(JSON · XML). 칸이 어느 깊이에든 비밀을 품으면(`SecretTypeUtil::hasSecret`) 원문을 지우고 가린 글만 든다. */
         [[nodiscard]] static SchemaOrphanValue makeUnreadableText( const PropertyInfo& prop, const SerializeContext& context, string text );
         /** @brief 바이너리 칸 하나의 값 바이트입니다(모르는 태그 · 읽지 못한 칸). @p nameHash 가 0 이면 @p name 의 해시를 씁니다. */
         [[nodiscard]] static SchemaOrphanValue makeBinary( hashed_string name, uint32 nameHash, uint32 wireTypeHash, const uint8* pBytes, uint32 byteCount, BinaryWireVersion wireVersion );
@@ -147,7 +147,7 @@ namespace sw
     /**
      * @brief 리플렉션 읽기(`BinarySerializer` · `JSONSerializer` · `XMLSerializer` 의 `deserialize`)의 모드입니다. 기본값은 머리 없는 본문을 엄격하게 읽기입니다.
      * @details 만드는 함수로만 조합을 고른다. 소프트 읽기의 orphan 은 부르는 쪽이 받거나(`soft`) 버전 읽기가 정책으로 판정한다(`versioned`). 받을 곳 없이 버리는 조합은 없다.
-     *          텍스트(JSON · XML) 엄격 읽기는 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸(`PROPERTY( Required )`)을 모두 오류 로그로 알린다(`StrictRead::report`).
+     *          텍스트(JSON · XML) 엄격 읽기는 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸(`PROPERTY( Required )`)을 모두 오류 로그로 알린다(`StrictReadResult::report`).
      *          로그의 출처는 타입 이름이고, 파일 · 설정 이름을 적으려면 `reportAs` 로 준다. 바이너리 엄격 읽기는 필수 칸을 보지 않는다(쿠커나 같은 빌드가 쓴 것).
      */
     class SW_API SerializeReadParams
