@@ -321,7 +321,6 @@ def summarize_golden_margins(list_report: Sequence[dict]) -> list[dict]:
 
 
 def print_golden_margins(folders: Sequence[str], preset: str) -> int:
-    import json
     roots = [pathlib.Path(folder) for folder in folders] or [get_bin_dir(preset) / DIR_AUTOMATION]
     list_report = []
     for root in roots:

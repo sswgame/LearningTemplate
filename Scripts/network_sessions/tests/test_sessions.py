@@ -43,8 +43,8 @@ class NetChecks(unittest.TestCase):
         rider = SimpleNamespace(name="first", records=lambda: {"F.X": -1.4305115e-06, "F.Z": 2.0})
         near = SimpleNamespace(name="second", records=lambda: {"R.X": 0.1, "R.Z": 2.1})
         far = SimpleNamespace(name="second", records=lambda: {"R.X": 0.1, "R.Z": 2.5})
-        self.assertEqual(login_connect_session._find_same_spot_problems(rider, ("F.X", "F.Z"), near, ("R.X", "R.Z")), [])
-        self.assertEqual(len(login_connect_session._find_same_spot_problems(rider, ("F.X", "F.Z"), far, ("R.X", "R.Z"))), 1)
+        self.assertEqual(login_connect_session.find_same_spot_problems(rider, ("F.X", "F.Z"), near, ("R.X", "R.Z")), [])
+        self.assertEqual(len(login_connect_session.find_same_spot_problems(rider, ("F.X", "F.Z"), far, ("R.X", "R.Z"))), 1)
 
     def test_server_config_copy_takes_free_ports(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -82,7 +82,7 @@ class NetChecks(unittest.TestCase):
             with mock.patch.object(process_session, "get_bin_dir", return_value=root / "Bin"):
                 problems: list[str] = []
                 with process_session.MultiProcessSession("test", "Preset", "Run", budget_seconds=120) as group:
-                    telemetry_session._run_once(group, Path(sys.executable), 1, 1, True, {}, problems)
+                    telemetry_session.run_once(group, Path(sys.executable), 1, 1, True, {}, problems)
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("run 1 logged no", problems[0])
 

@@ -236,7 +236,7 @@ def _list_layer_table_rules(root: Path) -> list[tuple[Path, dict[str, tuple[str,
     """층 표마다 (경로, 절 → (경로가 있는 자리 `key`·`value`, 기준 폴더)). 기준 폴더는 표를 읽는 코드의 값을 가져온다.
     기준이 `Source/` 인 경로 가운데 `/` 가 있는 것은 저장소 전체를 고치는 경로 규칙(`make_path_rule`)이 이미 바꾼다. 그 규칙이 일부러 건너뛰는 한 마디 폴더 이름(`App`)만 여기 적는다."""
     from common.layer_table import GRID_FILE, MODULE_RELATIVE_SECTIONS, MODULE_ROOT_FOLDER, get_layer_table_path
-    from lint.rules.layers.layers import TARGET_LAYERS_FILE
+    from common.target_rules import TARGET_LAYERS_FILE
 
     list_spec = [(get_layer_table_path(module, root), {section: ("key", MODULE_ROOT_FOLDER[module]) for section in list_section})
                  for module, list_section in MODULE_RELATIVE_SECTIONS.items()]
@@ -387,7 +387,7 @@ def _list_rewrite_targets(root: Path, list_extra: list[Path] = ()) -> list[Path]
 
 
 def _make_text_rules(map_file: dict[str, str], map_include: dict[str, str], list_folder_prefix: list[tuple[str, str]], list_stem: list[tuple[str, str]],
-                    root_base: bool, set_name_after: set[str]) -> list[tuple[re.Pattern[str], object]]:
+                     root_base: bool, set_name_after: set[str]) -> list[tuple[re.Pattern[str], object]]:
     """저장소 글에 거는 규칙 묶음. include 글(뿌리 뒤 경로)은 저장소 기준 경로보다 짧아 같은 규칙 안에서 긴 것 먼저로 겨룬다.
     `Source/Core/<파일>` 안의 `Core/<파일>` 은 앞의 긴 경로가 먼저 받는다."""
     list_rule = [make_path_rule({**map_include, **map_file}, list_folder_prefix, root_base=root_base, list_stem=list_stem), *make_file_tag_rules(map_file)]
@@ -409,7 +409,7 @@ def _rewrite_text(path: Path, text: str, list_rule: list[tuple[re.Pattern[str], 
 
 
 def _preview_rewrites(root: Path, source: Path, base_prefix: str, map_file: dict[str, str], map_include: dict[str, str],
-                     list_folder_prefix: list[tuple[str, str]], list_stem: list[tuple[str, str]]) -> None:
+                      list_folder_prefix: list[tuple[str, str]], list_stem: list[tuple[str, str]]) -> None:
     """--dry-run: 옮기지 않고 글 고치기를 메모리에서 돌린다. 고칠 파일 수와, 고친 뒤에도 옛 폴더 이름(`Source/` 기준)이 남는 줄을 찍는다.
     남는 줄은 손으로 볼 곳이다: 모듈 · 타깃 이름, 조각으로 이은 경로, 한 마디로 적은 폴더 글."""
     list_folder_move = to_source_moves(list_folder_prefix, base_prefix)

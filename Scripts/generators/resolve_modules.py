@@ -109,7 +109,7 @@ def _decide_activation(list_manifest: list[ModuleManifest], context: BuildModule
             resolution.list_active.append(name)
 
 
-def collect_unused_kits(list_active: list[str], map_by_name: dict[str, ModuleManifest]) -> list[str]:
+def _collect_unused_kits(list_active: list[str], map_by_name: dict[str, ModuleManifest]) -> list[str]:
     """켜진 키트 가운데 쓰는 모듈(키트가 아닌 켜진 모듈 · 프로젝트가 켠 키트)에서 의존과 키트 짝(공유 키트를 쓰면 `Game_Server_<X>` · `Game_Client_<X>` 도)으로 닿지 않는 것(이름 순).
     에디터 확장 · 개발 기능(FOLLOWER_KINDS)은 쓰는 쪽이 아니다. 키트가 쓰이지 않으면 따라 꺼진다(`_deactivate_extensions`)."""
     map_override = dict(map_by_name[PROJECT_MODULE].list_override) if PROJECT_MODULE in map_by_name else {}
@@ -176,7 +176,7 @@ def resolve_build_modules(list_manifest: list[ModuleManifest], context: BuildMod
     resolution = BuildModuleResolution(list_name=[manifest.name for manifest in list_manifest])
     _decide_activation(list_manifest, context, resolution)
     if context.prune_unused_kits:
-        resolution.list_unused = collect_unused_kits(resolution.list_active, map_by_name)
+        resolution.list_unused = _collect_unused_kits(resolution.list_active, map_by_name)
         for name in resolution.list_unused:
             resolution.map_reason[name] = f"not used by {context.game_name} (SW_BUILD_UNUSED_KITS=OFF)"
             resolution.list_active.remove(name)

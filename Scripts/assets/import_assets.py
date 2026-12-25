@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Callable
 
 from common.app_arguments import flag, option
+from common.console_prompt import ask
 from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.host_platform import executable_name
@@ -28,7 +29,6 @@ from common.project_paths import get_bin_dir
 from common.project_constants import RELEASE_PRESET
 from common.run_process import run_process
 from assets.asset_guid import CONTENT_FOLDER
-from assets.import_outputs import ask
 
 OVERWRITE_TARGET_ID = "AssetImportEntry.OverwriteTarget"
 KINDS = ("textures", "models", "heightfields")

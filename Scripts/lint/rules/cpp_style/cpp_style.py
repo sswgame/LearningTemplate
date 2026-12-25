@@ -108,11 +108,11 @@ from common.cpp_text import BODY_OPEN, STATE_ONLY_PROPERTY, find_param_list_end,
 from common.namespace_blocks import NAMESPACE_OPEN, find_gap_list
 from lint.rules.cpp_style import forward_declarations
 from lint.class_members import ClassInfo, collect_classes, is_constructor_head
+from lint.include_edges import read_edges
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, list_repo_files, read_staged_renames
 from lint.rule_tables import Baseline, ExceptionTable, get_table_path
-from lint.rules.header_include_limits.header_include_limits import read_edges
 
 
 BOOL_FLAG_EXEMPT = "NOLINT(sw-bool-flag)"
@@ -1026,7 +1026,7 @@ def collect_delegate_names(output: str) -> frozenset[str]:
 
 
 @functools.lru_cache(maxsize=1)
-def load_delegate_names(project_root: str) -> frozenset[str]:
+def _load_delegate_names(project_root: str) -> frozenset[str]:
     """`Delegate` 와 그것을 가리키는 별칭(`SW_DECLARE_DELEGATE` · `using`)(프로세스마다 git grep 한 번)."""
     return collect_delegate_names(search_tracked_files(Path(project_root), "-h", "-E", r"SW_DECLARE_DELEGATE|using\s+\w+\s*=", "--", "Source/*.h", "Source/*.cpp", "Source/*.inl"))
 
@@ -1310,7 +1310,7 @@ class CppStyleRule(LintRule):
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
         table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", FORWARD_SECTION)
         has_delegate_create = any(section == DELEGATE_PENDING for list_finding in found.values() for _, _, section, _ in list_finding)
-        delegate_names = load_delegate_names(str(self.root)) if has_delegate_create else frozenset()
+        delegate_names = _load_delegate_names(str(self.root)) if has_delegate_create else frozenset()
 
         def list_file_problems(list_finding: list[Finding]) -> list[tuple[int, str]]:
             """파일 하나의 inspect 자리 가운데 이 파일만으로 난 위반(줄 순). 짝 헤더 · include 그래프가 필요한 자리는 아래에서 따로 낸다."""

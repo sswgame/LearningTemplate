@@ -17,14 +17,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.run_process import ProcessResult  # noqa: E402
 from environment_setup import vcpkg  # noqa: E402
-from environment_setup.vcpkg import _is_vcpkg_executable_current, _resolve_vcpkg_commit  # noqa: E402
+from environment_setup.vcpkg import is_vcpkg_executable_current, resolve_vcpkg_commit  # noqa: E402
 
 
 class VcpkgCommitTest(unittest.TestCase):
     def _resolve(self, manifest: dict) -> str:
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "vcpkg.json").write_text(json.dumps(manifest), encoding="utf-8")
-            return _resolve_vcpkg_commit(Path(folder))
+            return resolve_vcpkg_commit(Path(folder))
 
     def test_baseline_is_the_commit(self) -> None:
         self.assertEqual("a" * 40, self._resolve({"builtin-baseline": "A" * 40}))
@@ -39,12 +39,12 @@ class VcpkgCommitTest(unittest.TestCase):
             root = Path(folder)
             (root / "scripts").mkdir()
             (root / "scripts/vcpkg-tool-metadata.txt").write_text("VCPKG_TOOL_RELEASE_TAG=2026-11-30\nVCPKG_MACOS_SHA=0\n", encoding="utf-8")
-            self.assertFalse(_is_vcpkg_executable_current(root))   # 실행 파일이 없다
-            (root / vcpkg._vcpkg_file_name()).write_bytes(b"")
+            self.assertFalse(is_vcpkg_executable_current(root))   # 실행 파일이 없다
+            (root / vcpkg.vcpkg_file_name()).write_bytes(b"")
             for version, is_current in (("2026-11-30-43a535d1", True), ("2026-09-26-51bf87ca", False)):
                 result = ProcessResult(return_code=0, stdout=f"vcpkg package management program version {version}\n", stderr="")
                 with mock.patch.object(vcpkg, "run_process", return_value=result):
-                    self.assertEqual(is_current, _is_vcpkg_executable_current(root), version)
+                    self.assertEqual(is_current, is_vcpkg_executable_current(root), version)
 
 
 if __name__ == "__main__":

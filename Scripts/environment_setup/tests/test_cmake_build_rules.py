@@ -21,7 +21,6 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
 from __future__ import annotations
 
 import json
-import os
 import sys
 import tempfile
 import unittest
@@ -42,7 +41,7 @@ from generators.generator_output import format_cmake_set  # noqa: E402
 PROJECT_ROOT = get_project_root()
 
 
-def run_cmake_script(body: str) -> dict[str, str]:
+def _run_cmake_script(body: str) -> dict[str, str]:
     """`body` 를 저장소 뿌리에서 `cmake -P` 로 돌리고 `message(NOTICE "이름=[값]")` 줄을 사전으로 돌려준다."""
     with tempfile.TemporaryDirectory() as folder:
         script = Path(folder) / "Probe.cmake"
@@ -58,7 +57,7 @@ def run_cmake_script(body: str) -> dict[str, str]:
     return values
 
 
-def platform_folder_built(system_name: str, win32: bool, paths: list[str]) -> dict[str, str]:
+def _platform_folder_built(system_name: str, win32: bool, paths: list[str]) -> dict[str, str]:
     lines = [
         f'set(CMAKE_SYSTEM_NAME "{system_name}")',
         f'set(WIN32 {"ON" if win32 else "OFF"})',
@@ -75,7 +74,7 @@ def platform_folder_built(system_name: str, win32: bool, paths: list[str]) -> di
             "endforeach()",
             f'message(NOTICE "{path}=[${{built}}]")',
         ]
-    return run_cmake_script("\n".join(lines) + "\n")
+    return _run_cmake_script("\n".join(lines) + "\n")
 
 
 class PlatformFolderTest(unittest.TestCase):
@@ -90,71 +89,71 @@ class PlatformFolderTest(unittest.TestCase):
     ]
 
     def test_windows(self) -> None:
-        built = platform_folder_built("Windows", True, self.PATHS)
+        built = _platform_folder_built("Windows", True, self.PATHS)
         self.assertEqual([path for path in self.PATHS if built[path] == "ON"],
                          ["Source/Core/File/Windows/WindowsFile.cpp", "Source/Engine/World/Scene/Scene.cpp"])
 
     def test_linux(self) -> None:
-        built = platform_folder_built("Linux", False, self.PATHS)
+        built = _platform_folder_built("Linux", False, self.PATHS)
         self.assertEqual([path for path in self.PATHS if built[path] == "ON"],
                          ["Source/Core/File/Linux/LinuxFile.cpp", "Source/Core/File/LinuxKernel/Inotify.cpp",
                           "Source/Core/File/Posix/PosixFile.cpp", "Source/Engine/World/Scene/Scene.cpp"])
 
     def test_android_shares_linux_kernel_not_desktop_linux(self) -> None:
-        built = platform_folder_built("Android", False, self.PATHS)
+        built = _platform_folder_built("Android", False, self.PATHS)
         self.assertEqual([path for path in self.PATHS if built[path] == "ON"],
                          ["Source/Core/File/LinuxKernel/Inotify.cpp", "Source/Core/File/Posix/PosixFile.cpp",
                           "Source/Engine/Platform/Window/Android/AndroidWindow.cpp", "Source/Engine/World/Scene/Scene.cpp"])
 
     def test_web(self) -> None:
-        built = platform_folder_built("Emscripten", False, self.PATHS)
+        built = _platform_folder_built("Emscripten", False, self.PATHS)
         self.assertEqual([path for path in self.PATHS if built[path] == "ON"],
                          ["Source/Core/File/Posix/PosixFile.cpp", "Source/Engine/Platform/Window/Web/WebWindow.cpp",
                           "Source/Engine/World/Scene/Scene.cpp"])
 
 
-def link_job_counts(cases: list[tuple[int, bool]]) -> dict[str, str]:
+def _link_job_counts(cases: list[tuple[int, bool]]) -> dict[str, str]:
     lines = [f'include("{(PROJECT_ROOT / "cmake/Modules/Config/LinkJobPool.cmake").as_posix()}")']
     for cpu_count, lto in cases:
         lines.append(f'sw_get_link_pool_size({cpu_count} {"ON" if lto else "OFF"} jobs)')
         lines.append(f'message(NOTICE "{cpu_count}-{lto}=[${{jobs}}]")')
-    return run_cmake_script("\n".join(lines) + "\n")
+    return _run_cmake_script("\n".join(lines) + "\n")
 
 
 class LinkJobPoolTest(unittest.TestCase):
     def test_lto_is_quarter_with_narrow_cap(self) -> None:
-        jobs = link_job_counts([(4, True), (16, True), (64, True)])
+        jobs = _link_job_counts([(4, True), (16, True), (64, True)])
         self.assertEqual((jobs["4-True"], jobs["16-True"], jobs["64-True"]), ("2", "4", "4"))
 
     def test_without_lto_is_half_with_wider_cap(self) -> None:
-        jobs = link_job_counts([(2, False), (12, False), (32, False)])
+        jobs = _link_job_counts([(2, False), (12, False), (32, False)])
         self.assertEqual((jobs["2-False"], jobs["12-False"], jobs["32-False"]), ("2", "6", "8"))
 
 
-def auto_option(cached: str | None, derived: str, values: str = "") -> str:
+def _auto_option(cached: str | None, derived: str, values: str = "") -> str:
     lines = [f'include("{(PROJECT_ROOT / "cmake/Modules/Config/AutoOption.cmake").as_posix()}")']
     if cached is not None:
         lines.append(f'set(SW_PROBE "{cached}" CACHE STRING "")')
     lines += [f'sw_resolve_auto_option(SW_PROBE "{derived}" "doc" {values})', 'message(NOTICE "value=[${SW_PROBE}]")', 'message(NOTICE "cache=[$CACHE{SW_PROBE}]")']
-    state = run_cmake_script("\n".join(lines) + "\n")
+    state = _run_cmake_script("\n".join(lines) + "\n")
     return f'{state["value"]}|{state["cache"]}'
 
 
 class AutoOptionTest(unittest.TestCase):
     def test_auto_is_derived_and_stays_auto_in_the_cache(self) -> None:
         for cached in (None, "auto"):
-            self.assertEqual("Client|auto", auto_option(cached, "Client", "Game Client"))
-        self.assertEqual("Client|", auto_option("", "Client", "Game Client"))
+            self.assertEqual("Client|auto", _auto_option(cached, "Client", "Game Client"))
+        self.assertEqual("Client|", _auto_option("", "Client", "Game Client"))
 
     def test_explicit_value_wins_and_is_validated(self) -> None:
-        self.assertEqual("Game|Game", auto_option("Game", "Client", "Game Client"))
-        self.assertEqual("C:/host|C:/host", auto_option("C:/host", "D:/derived"))
+        self.assertEqual("Game|Game", _auto_option("Game", "Client", "Game Client"))
+        self.assertEqual("C:/host|C:/host", _auto_option("C:/host", "D:/derived"))
         with self.assertRaises(AssertionError):
-            auto_option("Editor", "Client", "Game Client")
+            _auto_option("Editor", "Client", "Game Client")
 
 
-def memory_backend(requested: str, system_name: str = "Windows", sanitizer: str = "OFF") -> str:
-    return run_cmake_script(
+def _memory_backend(requested: str, system_name: str = "Windows", sanitizer: str = "OFF") -> str:
+    return _run_cmake_script(
         f'include("{(PROJECT_ROOT / "cmake/Modules/Config/MemoryBackend.cmake").as_posix()}")\n'
         f'set(SW_MEMORY_BACKEND "{requested}" CACHE STRING "")\n'
         f'sw_resolve_memory_backend("{system_name}" "{sanitizer}")\n'
@@ -164,21 +163,21 @@ def memory_backend(requested: str, system_name: str = "Windows", sanitizer: str 
 class MemoryBackendTest(unittest.TestCase):
     def test_auto_is_mimalloc_except_sanitizer_and_web(self) -> None:
         for system_name in ("Windows", "Linux", "Android"):
-            self.assertEqual("mimalloc", memory_backend("auto", system_name))
-        self.assertEqual("crt", memory_backend("auto", "Linux", "ON"))
-        self.assertEqual("crt", memory_backend("auto", "Emscripten"))
+            self.assertEqual("mimalloc", _memory_backend("auto", system_name))
+        self.assertEqual("crt", _memory_backend("auto", "Linux", "ON"))
+        self.assertEqual("crt", _memory_backend("auto", "Emscripten"))
 
     def test_explicit_value_wins_where_it_can(self) -> None:
-        self.assertEqual("crt", memory_backend("crt"))
-        self.assertEqual("mimalloc", memory_backend("mimalloc", "Linux"))
+        self.assertEqual("crt", _memory_backend("crt"))
+        self.assertEqual("mimalloc", _memory_backend("mimalloc", "Linux"))
 
     def test_unavailable_or_unknown_value_fails_configure(self) -> None:
         for arguments in (("mimalloc", "Windows", "ON"), ("mimalloc", "Emscripten", "OFF"), ("tcmalloc", "Windows", "OFF")):
             with self.assertRaises(AssertionError):
-                memory_backend(*arguments)
+                _memory_backend(*arguments)
 
 
-def module_enum_names(header_text: str | None = None) -> dict[str, list[str]]:
+def _module_enum_names(header_text: str | None = None) -> dict[str, list[str]]:
     """매니페스트 모델(`module_manifest.read_enum_names`)로 실제 헤더의 열거형을 읽고, `header_text` 가 있으면 그 글의 `FixtureKind` 도 읽는다."""
     from common.module_manifest import CATALOG_HEADER, ENUM_NAMES, read_enum_names
     real_text = (PROJECT_ROOT / "Source" / CATALOG_HEADER).read_text(encoding="utf-8")
@@ -202,15 +201,15 @@ class ModuleEnumNamesTest(unittest.TestCase):
 """
 
     def test_reflection_meta_values_and_comments_are_skipped(self) -> None:
-        self.assertEqual(module_enum_names(self.FIXTURE)["fixture"], ["Plain", "WithMeta", "Valued", "MetaValued", "Last"])
+        self.assertEqual(_module_enum_names(self.FIXTURE)["fixture"], ["Plain", "WithMeta", "Valued", "MetaValued", "Last"])
 
     def test_real_header_yields_the_words_cmake_uses(self) -> None:
-        names = module_enum_names()
+        names = _module_enum_names()
         self.assertLessEqual({"Kit", "Game", "Editor", "RHI", "EditorExtension"}, set(names["SW_MODULE_KINDS"]))
         self.assertEqual(names["SW_MODULE_TARGETS"], ["Client", "Server"])
 
 
-def rhi_backend_table(backend_name: str | None = None) -> dict[str, str]:
+def _rhi_backend_table(backend_name: str | None = None) -> dict[str, str]:
     """configure 와 같은 생성기로 CookContract.cmake 를 쓰고 RHIBackends.cmake 와 함께 include 한 백엔드 칸. `backend_name` 이 있으면 `sw_require_rhi_backend_name` 에 넘긴다."""
     with tempfile.TemporaryDirectory() as folder:
         cmake_path = Path(folder) / "CookContract.cmake"
@@ -226,12 +225,12 @@ def rhi_backend_table(backend_name: str | None = None) -> dict[str, str]:
         ]
         if backend_name is not None:
             lines.append(f"sw_require_rhi_backend_name({backend_name})")
-        return run_cmake_script("\n".join(lines) + "\n")
+        return _run_cmake_script("\n".join(lines) + "\n")
 
 
 class CookContractTableTest(unittest.TestCase):
     def test_every_backend_has_module_source_folder_and_command_name(self) -> None:
-        table = rhi_backend_table()
+        table = _rhi_backend_table()
         names = table["names"].split(";")
         default = json.loads((PROJECT_ROOT / "Config/Build/CookContract.json").read_text(encoding="utf-8"))["default_rhi_backend"]
         self.assertIn(default, names)
@@ -243,9 +242,9 @@ class CookContractTableTest(unittest.TestCase):
                 self.assertTrue((PROJECT_ROOT / "Source/Engine/Rendering/Graphics/RHI" / source_folder).is_dir(), source_folder)
 
     def test_table_name_passes_and_command_line_name_stops_configure(self) -> None:
-        rhi_backend_table("DirectX12")
+        _rhi_backend_table("DirectX12")
         with self.assertRaises(AssertionError) as context:
-            rhi_backend_table("dx12")
+            _rhi_backend_table("dx12")
         self.assertIn("unknown backend 'dx12'", str(context.exception))
 
 
@@ -267,7 +266,7 @@ class CookContractTableTest(unittest.TestCase):
             CookContractConfig({**table, "platform_rhi_backends": missing_rows})
 
 
-def dev_kind_links(graph: dict[str, tuple[str, list[str]]], roots: list[str]) -> list[str]:
+def _dev_kind_links(graph: dict[str, tuple[str, list[str]]], roots: list[str]) -> list[str]:
     """가짜 링크 그래프(타깃 → (저장소 기준 폴더, 링크 항목))를 `sw_find_dev_kind_links_internal` 에 넘겨 위반 줄을 받는다. 종류 표는 실제 DevFolders.json 이다."""
     lines = [f'include("{(PROJECT_ROOT / "cmake/Modules/Build/ShippingLinkCheck.cmake").as_posix()}")']
     for target, (folder, links) in graph.items():
@@ -276,7 +275,7 @@ def dev_kind_links(graph: dict[str, tuple[str, list[str]]], roots: list[str]) ->
     lines.append(f'sw_find_dev_kind_links_internal(found "{(PROJECT_ROOT / "Config/Build/DevFolders.json").as_posix()}" {" ".join(roots)})')
     lines.append('string(REPLACE ";" "|" found "${found}")')
     lines.append('message(NOTICE "found=[${found}]")')
-    found = run_cmake_script("\n".join(lines) + "\n")["found"]
+    found = _run_cmake_script("\n".join(lines) + "\n")["found"]
     return found.split("|") if found else []
 
 
@@ -290,7 +289,7 @@ class ShippingLinkCheckTest(unittest.TestCase):
     }
 
     def test_runtime_closure_passes(self) -> None:
-        self.assertEqual(dev_kind_links(self.RUNTIME, ["App"]), [])
+        self.assertEqual(_dev_kind_links(self.RUNTIME, ["App"]), [])
 
     def test_dev_and_editor_targets_in_the_closure_are_found(self) -> None:
         graph = dict(self.RUNTIME)
@@ -299,7 +298,7 @@ class ShippingLinkCheckTest(unittest.TestCase):
         graph["Game_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/", ["GameFramework", "Game_EditorPlugin_Housing"])
         graph["Game_EditorPlugin_Housing"] = ("Source/Game/Framework/Kits/Feature/World/Housing/Editor/", ["EditorModule"])
         graph["EditorModule"] = ("Source/Editor/", ["Engine"])
-        self.assertEqual(sorted(dev_kind_links(graph, ["App"])), [
+        self.assertEqual(sorted(_dev_kind_links(graph, ["App"])), [
             "App -> EditorModule (Source/Editor/)",
             "App -> EngineDev (Source/Dev/Engine/)",
             "App -> Game_EditorPlugin_Housing (Source/Game/Framework/Kits/Feature/World/Housing/Editor/)",
@@ -310,11 +309,11 @@ class ShippingLinkCheckTest(unittest.TestCase):
         for link in ("$<LINK_LIBRARY:WHOLE_ARCHIVE,DevTools>", "$<$<CONFIG:Release>:$<LINK_ONLY:DevTools>>"):
             with self.subTest(link=link):
                 graph = {"App": ("Source/Host/App/", [link]), "DevTools": ("Source/Dev/Tools/", [])}
-                self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> DevTools (Source/Dev/Tools/)"])
+                self.assertEqual(_dev_kind_links(graph, ["App"]), ["App -> DevTools (Source/Dev/Tools/)"])
 
     def test_dev_folder_targets_are_dev_kind(self) -> None:
         graph = {"App": ("Source/Host/App/", ["A", "B"]), "A": ("Source/Game/Samples/Hub/Dev/", []), "B": ("Source/Dev/Features/Housing/", [])}
-        self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> A (Source/Game/Samples/Hub/Dev/)", "App -> B (Source/Dev/Features/Housing/)"])
+        self.assertEqual(_dev_kind_links(graph, ["App"]), ["App -> A (Source/Game/Samples/Hub/Dev/)", "App -> B (Source/Dev/Features/Housing/)"])
 
 
 class CMakeConstantsRoundTripTest(unittest.TestCase):
@@ -329,7 +328,7 @@ class CMakeConstantsRoundTripTest(unittest.TestCase):
             for name in names:
                 lines.append(f'message(NOTICE "{name}=[${{SW_{name}}}]")')
             lines += ['list(GET SW_PROBE_TRICKY 0 first)', 'list(LENGTH SW_PROBE_TRICKY count)', 'message(NOTICE "first=[${first}]")', 'message(NOTICE "count=[${count}]")']
-            values = run_cmake_script("\n".join(lines) + "\n")
+            values = _run_cmake_script("\n".join(lines) + "\n")
         for name in names:
             self.assertEqual(values[name], getattr(project_constants, name), name)
         self.assertEqual(values["count"], "2")
@@ -355,7 +354,7 @@ class SourceLineScanTest(unittest.TestCase):
             every_file = " ".join(f'"{(root / name).as_posix()}"' for name in self.FILES)
 
             def filter_files(rule: str, files: str, table: str = "") -> list[str]:
-                found = run_cmake_script("\n".join([
+                found = _run_cmake_script("\n".join([
                     "cmake_minimum_required(VERSION 3.24)",
                     f'set(CMAKE_SOURCE_DIR "{root.as_posix()}")',
                     f'include("{(PROJECT_ROOT / "cmake/Modules/Build/SourceLineScan.cmake").as_posix()}")',
@@ -396,7 +395,7 @@ class SourceLineScanTest(unittest.TestCase):
             lines = ["cmake_minimum_required(VERSION 3.24)", f'include("{(root / "Table.cmake").as_posix()}")']
             lines += [f'get_property(value GLOBAL PROPERTY "{name}")\nstring(APPEND found "${{value}}|")' for name in names]
             lines.append('message(NOTICE "found=[${found}]")')
-            self.assertEqual(run_cmake_script("\n".join(lines) + "\n")["found"],
+            self.assertEqual(_run_cmake_script("\n".join(lines) + "\n")["found"],
                              "R/Source/A.h|R/Source/x|R/Source/x/notes.md|R/Source/x/y|R/Source/x/y/B.cpp|3|")
 
 

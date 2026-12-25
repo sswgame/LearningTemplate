@@ -38,12 +38,12 @@ class ActionFlags(enum.IntFlag):
     PushMarker = 2
 
 
-def make_action(event_id: int, name: str, flags: ActionFlags, children: list[types.SimpleNamespace] | None = None, output: str = "rt") -> types.SimpleNamespace:
+def _make_action(event_id: int, name: str, flags: ActionFlags, children: list[types.SimpleNamespace] | None = None, output: str = "rt") -> types.SimpleNamespace:
     """`ActionDescription` 흉내 — 칸과 메서드 이름은 RenderDoc API 철자다."""
     return types.SimpleNamespace(eventId=event_id, flags=flags, children=children or [], outputs=(output,), GetName=lambda structured: name)
 
 
-def make_controller(list_action: list[types.SimpleNamespace]) -> mock.MagicMock:
+def _make_controller(list_action: list[types.SimpleNamespace]) -> mock.MagicMock:
     """`ReplayController` 흉내. SaveTexture 는 받은 경로에 파일을 쓴다."""
     controller = mock.MagicMock()
     controller.GetRootActions.return_value = list_action
@@ -52,7 +52,7 @@ def make_controller(list_action: list[types.SimpleNamespace]) -> mock.MagicMock:
     return controller
 
 
-def make_fake_module(controller: mock.MagicMock) -> types.ModuleType:
+def _make_fake_module(controller: mock.MagicMock) -> types.ModuleType:
     """리플레이 스크립트가 쓰는 만큼만 흉내 낸 renderdoc 모듈."""
     module = types.ModuleType("renderdoc")
     capture = mock.MagicMock()
@@ -158,7 +158,7 @@ class RenderDocInspectTest(unittest.TestCase):
         request = self._root / "request.json"
         result = self._root / "result.json"
         request.write_text(json.dumps({"capture": "a.rdc", "png": png, "result": str(result)}), encoding="utf-8")
-        module = make_fake_module(controller) if controller is not None else None   # sys.modules 의 None 은 import 를 ImportError 로 막는다
+        module = _make_fake_module(controller) if controller is not None else None   # sys.modules 의 None 은 import 를 ImportError 로 막는다
         with mock.patch.dict(sys.modules, {"renderdoc": module}), mock.patch.dict(os.environ, {REQUEST_VARIABLE: str(request)}):
             with self.assertRaises(SystemExit) as stop:
                 exec(compile(REPLAY_SCRIPT, "replay.py", "exec"), {"__name__": "__main__"})
@@ -166,11 +166,11 @@ class RenderDocInspectTest(unittest.TestCase):
         return json.loads(result.read_text(encoding="utf-8"))
 
     def test_replay_script_reads_tree_and_saves_png(self) -> None:
-        tree = [make_action(1, "Frame", ActionFlags.PushMarker, [
-            make_action(2, "Shadow", ActionFlags.PushMarker, [make_action(3, "Draw", ActionFlags.Drawcall)]),
-            make_action(5, "Draw", ActionFlags.Drawcall),
-            make_action(7, "Clear", ActionFlags.NoFlags)])]
-        controller = make_controller(tree)
+        tree = [_make_action(1, "Frame", ActionFlags.PushMarker, [
+            _make_action(2, "Shadow", ActionFlags.PushMarker, [_make_action(3, "Draw", ActionFlags.Drawcall)]),
+            _make_action(5, "Draw", ActionFlags.Drawcall),
+            _make_action(7, "Clear", ActionFlags.NoFlags)])]
+        controller = _make_controller(tree)
         png = self._root / "out.png"
         result = self._exec_replay_script(controller, str(png))
         self.assertIsNone(result["error"])
@@ -184,10 +184,10 @@ class RenderDocInspectTest(unittest.TestCase):
         self.assertTrue(png.is_file())
 
     def test_replay_script_reports_errors_and_exits(self) -> None:
-        result = self._exec_replay_script(make_controller([make_action(1, "Draw", ActionFlags.Drawcall, output="null")]), str(self._root / "out.png"))
+        result = self._exec_replay_script(_make_controller([_make_action(1, "Draw", ActionFlags.Drawcall, output="null")]), str(self._root / "out.png"))
         self.assertIsNone(result["png"])
         self.assertIn("색 출력이 없다", result["png_error"])
-        broken = make_controller([])
+        broken = _make_controller([])
         broken.GetRootActions.side_effect = RuntimeError("부서짐")
         self.assertIn("부서짐", self._exec_replay_script(broken, "")["error"])
         broken.Shutdown.assert_called_once_with()

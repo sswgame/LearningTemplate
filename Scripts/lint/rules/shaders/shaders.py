@@ -13,6 +13,7 @@ Scripts/lint/rules/shaders/shaders.py
 
 3. C++ · 셰이더 경계(`includeBoundary`): C++ 와 함께 컴파일하는 셰이더 헤더는 `Content/engine/shaders/shared/` 에만 둔다(언리얼의 Shaders/Shared 와 같은 자리).
    C++ 는 `"shared/…"` 의 .hlsli 만 include 하고, shared 의 파일은 shared 만 include 하며, .h 를 include 하는 셰이더 파일은 바닥 파일(`shader_shared.hlsli`) 하나다.
+4. 이름 꼴(`names`): 구조체 · 필드 · 함수 · include 가드의 철자(docs/agents/NamingCpp.md "HLSL"). C++ 이름은 린트 `naming-words` 가 보지만 셰이더는 읽지 않는다.
 
 왜 형식이 아니라 린트인가. HLSL 에는 분기 모양 · "이 함수는 미분을 쓴다" 를 형식으로 적을 자리가 없고, C++ 와 셰이더가 include 디렉터리 하나를 함께 써 컴파일러는 경계를 모른다.
 
@@ -192,7 +193,7 @@ def _find_first_kill(body: str, set_kill: set[str]) -> int:
     return first if first < len(body) else -1
 
 
-def find_problems(list_source: Iterable[tuple[str, str]]) -> list[str]:
+def _find_problems(list_source: Iterable[tuple[str, str]]) -> list[str]:
     return _find_problems_in_functions([function for path, text in list_source for function in _collect_functions(path, text)])
 
 
@@ -306,7 +307,7 @@ class KillOrderPart(RulePart):
         list_row = [_parse_row(token) for token in open_functions(()).summary]
         version = compute_version([__file__])   # 판정 글이 바뀌면 캐시한 판정을 버린다
         # 판 폴더 안에 둔다(사실 조각과 같은 판). 판마다 한 파일이면 이 파일이 다른 워크트리와 판이 갈릴 때 서로 덮어써 매번 모두 다시 판정했다.
-        # 확장자가 .json 이 아닌 것은 판 폴더 청소(`remove_stale_files`)가 조각으로 보고 지우지 않게 하려는 것이다.
+        # 확장자가 .json 이 아닌 것은 판 폴더 청소(`_remove_stale_files`)가 조각으로 보고 지우지 않게 하려는 것이다.
         result_path = get_cache_root(self.root) / "shaders-kill-order" / version / "results.cache"
         with lock_shared_file(result_path):   # 워크트리끼리 같은 파일을 읽고 고쳐 쓴다. 잠금 밖이면 겹친 실행이 서로 더한 판정을 지운다
             try:
@@ -327,13 +328,13 @@ class KillOrderPart(RulePart):
         good = helper + killer + "float4 PSMain( float2 uv : TEXCOORD0 ) SW_RETURN_SEMANTIC( SV_Target )\n{\n    const float4 albedo = readAlbedo( uv );\n    Appearance::clipDither( 0.5f, uv );\n    return albedo;\n}\n"
         direct = "float4 PSMain( float2 uv : TEXCOORD0 ) SW_RETURN_SEMANTIC( SV_Target )\n{\n    clip( uv.x - 0.5f );\n    return float4( ddx( uv ), 0.0f, 1.0f );\n}\n"
         level = "float4 PSMain( float2 uv : TEXCOORD0 ) SW_RETURN_SEMANTIC( SV_Target )\n{\n    discard;\n    return g_Albedo.SampleLevel( g_Sampler, uv, 0.0f );\n}\n"
-        assert len(find_problems([("a.hlsl", bad)])) == 1, find_problems([("a.hlsl", bad)])
-        assert find_problems([("a.hlsl", good)]) == [], find_problems([("a.hlsl", good)])
-        assert len(find_problems([("a.hlsl", direct)])) == 1
-        assert find_problems([("a.hlsl", level)]) == []  # 밉을 적은 읽기는 미분을 쓰지 않는다
+        assert len(_find_problems([("a.hlsl", bad)])) == 1, _find_problems([("a.hlsl", bad)])
+        assert _find_problems([("a.hlsl", good)]) == [], _find_problems([("a.hlsl", good)])
+        assert len(_find_problems([("a.hlsl", direct)])) == 1
+        assert _find_problems([("a.hlsl", level)]) == []  # 밉을 적은 읽기는 미분을 쓰지 않는다
         discard = level.replace("SampleLevel( g_Sampler, uv, 0.0f )", "Sample( g_Sampler, uv )")
-        assert len(find_problems([("a.hlsl", discard)])) == 1, "discard 뒤의 첫 괄호가 미분 읽기여도 잡는다"
-        assert find_problems([("a.hlsl", "// clip( x ); g.Sample( s, uv );\nfloat f() { return 1.0f; }\n")]) == []
+        assert len(_find_problems([("a.hlsl", discard)])) == 1, "discard 뒤의 첫 괄호가 미분 읽기여도 잡는다"
+        assert _find_problems([("a.hlsl", "// clip( x ); g.Sample( s, uv );\nfloat f() { return 1.0f; }\n")]) == []
         # 요약 + 판정 캐시(증분)가 전체 판정과 같다 — 처음(캐시 없음), 그대로(본문을 읽지 않는다), 버리기 함수를 고친 뒤(그 이름을 부르는 함수만 다시 판정).
         map_source = {"a.hlsl": helper + killer, "b.hlsl": "float4 PSMain( float2 uv : TEXCOORD0 ) SW_RETURN_SEMANTIC( SV_Target )\n{\n    Appearance::clipDither( 0.5f, uv );\n    return readAlbedo( uv );\n}\n",
                      "c.hlsl": good.replace("PSMain", "PSGood"), "d.hlsl": direct}
@@ -343,7 +344,7 @@ class KillOrderPart(RulePart):
             list_read: list[str] = []
             list_row = [_parse_row(token) for path in sorted(map_fact) for token in _fold_functions(path, map_fact[path])]
             list_problem, map_result = _evaluate_incremental(list_row, map_cached, lambda list_miss: (list_read.extend(list_miss), {path: map_fact[path] for path in list_miss})[1], sorted(map_text))
-            assert list_problem == find_problems(sorted(map_text.items())), (list_problem, find_problems(sorted(map_text.items())))
+            assert list_problem == _find_problems(sorted(map_text.items())), (list_problem, _find_problems(sorted(map_text.items())))
             return list_problem, map_result, list_read
 
         list_problem, map_cached, list_read = incremental(map_source, {})
@@ -398,9 +399,82 @@ class IncludeBoundaryPart(RulePart):
         assert _find_boundary_problems("Source/a.cpp", '// #include "light_data.hlsli"\n') == []
 
 
+_STRUCT_RE = re.compile(r"\bstruct\s+(\w+)[^{;()]*\{")
+_FIELD_RE = re.compile(r"[\w>]\s+(\w+)\s*(?:\[[^\]]*\]\s*)*(?::\s*\w+\s*)?$")
+_MACRO_USE_RE = re.compile(r"\bSW_\w+")   # 필드 뒤의 초깃값 매크로(`SW_SHADER_SHARED_VALUE_INIT`)
+_FUNCTION_RE = re.compile(r"^[ \t]*(?:(?:static|inline|precise)\s+)*[A-Za-z_]\w*(?:<[^<>;]*>)?\s+(?:\w+::)?(\w+)\s*\([^;{}]*\)\s*(?::\s*\w+\s*)?\{", re.MULTILINE)
+_GUARD_RE = re.compile(r"#\s*ifndef\s+(\w+)\s*\n\s*#\s*define\s+\1\b")
+_TYPE_NAME_RE = re.compile(r"[A-Z][A-Za-z0-9]*")
+_FIELD_NAME_RE = re.compile(r"_[a-z]\w*")
+_FUNCTION_NAME_RE = re.compile(r"[a-z][A-Za-z0-9]*|[VHDGPCAM]S[A-Z]\w*|[A-Z]\w*Main|SW_[A-Z0-9_]+")   # 진입점은 파이프라인 XML 이 문자열로 부르고, `SW_NUMTHREADS( … )` 줄은 매크로다
+_GUARD_NAME_RE = re.compile(r"SW_[A-Z0-9_]+_HLSLI")
+
+
+def _find_name_problems(path: str, text: str) -> list[str]:
+    """이름 꼴이 어긋난 선언을 "파일:줄: 까닭" 줄로 돌려준다."""
+    code = strip_code(text)
+    list_problem: list[str] = []
+
+    def require_shape(shape: re.Pattern, name: str, index: int, reason: str) -> None:
+        if shape.fullmatch(name) is None:
+            list_problem.append(f"{path}:{get_line_of(text, index)}: '{name}' — {reason}")
+
+    for found in _STRUCT_RE.finditer(code):
+        require_shape(_TYPE_NAME_RE, found[1], found.start(1), "형식은 PascalCase 다")
+        offset, end = found.end(), match_brace(code, found.end() - 1)
+        for statement in _blank_nested(code[offset:end]).split(";")[:-1]:
+            field = _FIELD_RE.search(_MACRO_USE_RE.sub(lambda macro: " " * len(macro[0]), statement).rstrip())
+            if field is not None:
+                require_shape(_FIELD_NAME_RE, field[1], offset + field.start(1), "구조체 필드는 _camelCase 다")
+            offset += len(statement) + 1
+    for found in _FUNCTION_RE.finditer(code):
+        if found[1] not in ("if", "for", "while", "switch"):
+            require_shape(_FUNCTION_NAME_RE, found[1], found.start(1), "함수는 camelCase, 진입점은 단계 이름(`VSMain`)이다")
+    if path.endswith(".hlsli"):
+        guard = _GUARD_RE.search(text)
+        require_shape(_GUARD_NAME_RE, guard[1] if guard is not None else "", guard.start(1) if guard is not None else 0, "include 가드는 SW_<분야>_<파일>_HLSLI 다")
+    return list_problem
+
+
+def _blank_nested(body: str) -> str:
+    """구조체 몸통에서 안쪽 중괄호(멤버 함수 몸통)를 같은 길이로 지우고, 닫는 자리는 문장 끝(`;`)으로 바꾼다."""
+    list_character: list[str] = []
+    depth = 0
+    for character in body:
+        depth += character == "{"
+        depth -= character == "}"
+        is_close = character == "}" and depth == 0
+        list_character.append(";" if is_close else " " if depth > 0 and character != "\n" else character)
+    return "".join(list_character)
+
+
+class NamePart(RulePart):
+    key = "names"
+    roots = ("Content/", "Content_Dev/", "Source/")
+    suffixes = EXTENSIONS
+    skip_parts = SKIP_THIRD_PARTY | {"matgraph"}   # 머티리얼 그래프가 짓는 생성물이다
+
+    def inspect(self, file: SourceFile) -> list[str]:
+        return _find_name_problems(file.path, file.text)
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+        return [problem for list_problem in found.values() for problem in list_problem]
+
+    def self_check(self) -> None:
+        clean = ("#ifndef SW_COMMON_A_HLSLI\n#define SW_COMMON_A_HLSLI\nstruct InstanceData : Base\n{\n    float3 _position : POSITION;\n    float _arrWeight[4];\n    uint _slot SW_VALUE_INIT;\n"
+                 "    static InstanceData load( uint slot );\n    float get()\n    {\n        float value = 1.0;\n        return value;\n    }\n    uint _count;\n};\n"
+                 "InstanceData InstanceData::load( uint slot )\n{\n    if ( slot )\n    {\n    }\n}\nfloat4 PSMain( Varyings input ) : SV_Target\n{\n}\n#endif\n")
+        assert _find_name_problems("a.hlsli", clean) == [], _find_name_problems("a.hlsli", clean)
+        for bad, word in (("struct instance_t\n{\n};\n", "PascalCase"), ("struct A\n{\n    float get()\n    {\n    }\n    float position;\n};\n", "_camelCase"),
+                          ("float LoadDepth( float2 uv )\n{\n}\n", "진입점")):
+            list_problem = _find_name_problems("a.hlsl", bad)
+            assert len(list_problem) == 1 and word in list_problem[0], (bad, list_problem)
+        assert len(_find_name_problems("a.hlsli", "float get()\n{\n}\n")) == 1
+
+
 class ShadersRule(LintRule):
     id = "shaders"
     group = "셰이더"
-    blocks = "`if ( a && b ) … else if ( a )` 사슬(NVIDIA GL 오컴파일) · 픽셀 버리기(clip · discard) 뒤의 미분 읽기 · shared 밖 셰이더 헤더의 C++ include · 바닥 파일 밖 셰이더의 .h include"
-    why_not_type = "HLSL 에 분기 모양 · 미분을 쓰는 함수를 적을 형식이 없고, C++ 와 셰이더가 include 디렉터리를 함께 쓴다"
-    parts = (BranchChainPart, KillOrderPart, IncludeBoundaryPart)
+    blocks = "`if ( a && b ) … else if ( a )` 사슬(NVIDIA GL 오컴파일) · 픽셀 버리기(clip · discard) 뒤의 미분 읽기 · shared 밖 셰이더 헤더의 C++ include · 바닥 파일 밖 셰이더의 .h include · 구조체 · 필드 · 함수 · include 가드의 이름 꼴"
+    why_not_type = "HLSL 에 분기 모양 · 미분을 쓰는 함수를 적을 형식이 없고, C++ 와 셰이더가 include 디렉터리를 함께 쓰며, 이름 꼴은 컴파일러가 보지 않는다"
+    parts = (BranchChainPart, KillOrderPart, IncludeBoundaryPart, NamePart)

@@ -172,7 +172,7 @@ def list_companion_pairs(root: Path, list_pair: list[tuple[str, str]], resume: b
     return list(dict.fromkeys(list_result))   # 두 뿌리 쌍을 함께 적으면 짝이 겹친다 — 두 번째 옮기기는 옛 자리가 없어 반쯤 옮긴 채 멈춘다
 
 
-def make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) -> list[tuple[str, str, bool]]:
+def _make_rules(old_id: str, new_id: str, is_folder: bool, config: FieldConfig) -> list[tuple[str, str, bool]]:
     """(옛 접두, 새 접두, 폴더인가) 규칙들 — 옮긴 것 자신과, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 자리(원본과 같은 콘텐츠 경로).
     C++ `AssetReferenceFields::makeRewriteRules` 와 같다 — 원본 도메인 줄은 `raw/` 를 뗀 자리, 팩 포함 줄(음성)은 사람이 적는 뿌리의 원본 자리 그대로다."""
     old_lower, new_lower = old_id.lower(), new_id.lower()
@@ -334,7 +334,7 @@ def _plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new
     if "/" not in old_id or "/" not in new_id:
         raise ValueError(f"'{old_id if '/' not in old_id else new_id}' 는 도메인 뿌리다 — 도메인은 팩 하나이고 코드가 이름을 알아 옮기지 않는다")
 
-    _add_rules(plan, make_rules(old_id, new_id, is_folder, config))
+    _add_rules(plan, _make_rules(old_id, new_id, is_folder, config))
     scenario = None
     if not is_folder and old_id.endswith(SCENARIO_SUFFIX) and new_id.endswith(SCENARIO_SUFFIX):
         scenario = get_scenario_rename(old_id, new_id, (root / tree.map_origin[moved_path]).read_bytes().decode("utf-8", "surrogateescape"))

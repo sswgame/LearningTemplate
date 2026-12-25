@@ -32,7 +32,7 @@ class ConfigError(SystemExit):
         self.path = path
         self.problem = problem
 
-    def __reduce__(self):
+    def __reduce__(self) -> tuple[type[ConfigError], tuple[Path, str]]:
         # 린트 작업자 프로세스에서 나면 부모가 피클로 되살린다 — 인자 둘을 되돌려 주지 않으면 부모는 BrokenProcessPool 만 보고 까닭을 잃는다.
         return (ConfigError, (self.path, self.problem))
 

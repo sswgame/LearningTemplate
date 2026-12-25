@@ -19,7 +19,7 @@ from typing import Callable
 
 from common import app_arguments
 from common.project_constants import DIR_AUTOMATION, RELEASE_PRESET
-from common.script_command import Command, ScriptContext
+from common.script_command import Command, CommandError, ScriptContext
 from common.golden_names import GOLDEN_ROOT, IMAGE_SUFFIX, make_golden_path, parse_mismatched_goldens, parse_recorded_goldens
 from common.project_paths import get_build_dir
 from common.run_process import run_process
@@ -72,7 +72,7 @@ def resolve_golden(root: Path, golden_id: str) -> Path:
     relative = make_golden_path(root, golden_id)
     path = (root / relative).resolve() if relative is not None else None
     if path is None or not golden_id.endswith(IMAGE_SUFFIX) or not path.is_relative_to((root / GOLDEN_ROOT).resolve()):
-        raise SystemExit(f'[regen-goldens] 골든 그림이 아니다: {golden_id}')
+        raise CommandError(f'골든 그림이 아니다: {golden_id}')
     return path
 
 

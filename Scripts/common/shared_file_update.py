@@ -16,7 +16,7 @@ import os
 import stat
 import tempfile
 from pathlib import Path
-from typing import Callable, Iterator
+from typing import IO, Callable, Iterator
 
 from common.condition_wait import wait_until
 from common.host_platform import is_windows_host
@@ -40,7 +40,7 @@ def lock_shared_file(path: Path) -> Iterator[None]:
             unlock_file(lock_file)
 
 
-def try_lock_file(lock_file) -> bool:
+def try_lock_file(lock_file: IO[bytes]) -> bool:
     """열린 잠금 파일의 첫 바이트를 배타로 잠근다. 다른 프로세스가 쥐고 있으면 False."""
     if is_windows_host():
         import msvcrt
@@ -58,7 +58,7 @@ def try_lock_file(lock_file) -> bool:
         return False
 
 
-def unlock_file(lock_file) -> None:
+def unlock_file(lock_file: IO[bytes]) -> None:
     if is_windows_host():
         import msvcrt
         lock_file.seek(0)

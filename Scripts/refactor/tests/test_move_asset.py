@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from assets.asset_guid import make_meta_text  # noqa: E402
-from assets.asset_reference_scan import load_config  # noqa: E402
+from assets.asset_reference_scan import FieldConfig, load_config  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.golden_names import GOLDEN_ROOT  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
@@ -25,7 +25,7 @@ from refactor.move_asset import (ScenarioRename, apply_file_moves, find_gltf_pro
                                  rewrite_code_literals, rewrite_golden_meta_scenario, make_scenario_name_rewrite, to_asset_id)
 
 
-def find_pairs_problem(root: Path, config, list_pair: list[tuple[str, str]], resume: bool) -> str | None:
+def _find_pairs_problem(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]], resume: bool) -> str | None:
     """표를 옮길 수 없는 까닭(옮길 수 있으면 None)."""
     try:
         make_plan(root, config, list_pair, resume)
@@ -133,13 +133,13 @@ class MoveAssetPairsTest(unittest.TestCase):
                 (root / path).parent.mkdir(parents=True, exist_ok=True)
                 (root / path).write_bytes(b"")
             config = load_config(get_project_root())
-            self.assertIsNone(find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/c.png", "game/x/d.png")], False))
-            self.assertIn("missing.png", find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/missing.png", "game/x/f.png")], False) or "")
-            self.assertIn("game/x/b.png", find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/c.png", "game/x/b.png")], False) or "",
+            self.assertIsNone(_find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/c.png", "game/x/d.png")], False))
+            self.assertIn("missing.png", _find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/missing.png", "game/x/f.png")], False) or "")
+            self.assertIn("game/x/b.png", _find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/c.png", "game/x/b.png")], False) or "",
                           "체인의 뒤 쌍도 새 자리가 이미 있으면 시작 전에 멈춘다")
-            self.assertIn("도메인 뿌리", find_pairs_problem(root, config, [("game", "common/game")], False) or "")
-            self.assertIn("둘 이상", find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/b.png", "game/x/c.png")], False) or "")
-            self.assertIsNone(find_pairs_problem(root, config, [("game/x/a.png", "game/x/e.png")], False))   # 시나리오가 아닌 에셋은 글을 읽지 않는다
+            self.assertIn("도메인 뿌리", _find_pairs_problem(root, config, [("game", "common/game")], False) or "")
+            self.assertIn("둘 이상", _find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/b.png", "game/x/c.png")], False) or "")
+            self.assertIsNone(_find_pairs_problem(root, config, [("game/x/a.png", "game/x/e.png")], False))   # 시나리오가 아닌 에셋은 글을 읽지 않는다
             self.assertTrue((root / "Content/game/x/a.png").is_file())
 
 
@@ -162,8 +162,8 @@ class MoveAssetOutputTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             meta = make_meta_text("raw/game/x/models/rock.glb", "0123456789abcdef0123456789abcdef", outputs=(("/stone.mesh", "11111111111111111111111111111111"), ("/gone.mesh", "22222222222222222222222222222222")))
-            write_files(root, {"Content_Raw/game/x/models/rock.glb": "", "Content_Raw/game/x/models/rock.glb.meta": meta, "Content/game/x/models/rock/stone.mesh": "",
-                               "Content/game/x/models/rock/hand.prefab.xml": ""})
+            _write_files(root, {"Content_Raw/game/x/models/rock.glb": "", "Content_Raw/game/x/models/rock.glb.meta": meta, "Content/game/x/models/rock/stone.mesh": "",
+                                "Content/game/x/models/rock/hand.prefab.xml": ""})
             plan = make_plan(root, load_config(get_project_root()), [("raw/game/x/models/rock.glb", "raw/game/x/models/stone.glb")], False)
             apply_file_moves(root, plan.list_moved())
             self.assertTrue((root / "Content/game/x/models/stone/stone.mesh").is_file())
@@ -175,8 +175,8 @@ class MoveAssetOutputTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             meta = make_meta_text("raw/game/models/bigrock.glb", "0123456789abcdef0123456789abcdef", outputs=(("/bigrock.prefab.xml", "11111111111111111111111111111111"), ("/bigrocks.prefab.xml", "22222222222222222222222222222222")))
-            write_files(root, {"Content_Raw/game/models/bigrock.glb": "", "Content_Raw/game/models/bigrock.glb.meta": meta, "Content/game/models/bigrock/bigrock.prefab.xml": "",
-                               "Content/game/models/bigrock/bigrocks.prefab.xml": ""})
+            _write_files(root, {"Content_Raw/game/models/bigrock.glb": "", "Content_Raw/game/models/bigrock.glb.meta": meta, "Content/game/models/bigrock/bigrock.prefab.xml": "",
+                                "Content/game/models/bigrock/bigrocks.prefab.xml": ""})
             plan = make_plan(root, load_config(get_project_root()), [("raw/game/models/bigrock.glb", "raw/game/models/big_rock.glb")], False)
             apply_file_moves(root, plan.list_moved())
             self.assertTrue((root / "Content/game/models/big_rock/big_rock.prefab.xml").is_file())
@@ -188,8 +188,8 @@ class MoveAssetOutputTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             meta = make_meta_text("raw/game/models/kit/rock.glb", "0123456789abcdef0123456789abcdef", outputs=((".mesh", "11111111111111111111111111111111"), ("/materials/moss.material", "22222222222222222222222222222222")))
-            write_files(root, {"Content_Raw/game/models/kit/rock.glb": "", "Content_Raw/game/models/kit/rock.glb.meta": meta, "Content/game/models/kit/rock.mesh": "",
-                               "Content/game/materials/kit/rock/moss.material": "", "Content/game/materials/kit/hand.material": ""})
+            _write_files(root, {"Content_Raw/game/models/kit/rock.glb": "", "Content_Raw/game/models/kit/rock.glb.meta": meta, "Content/game/models/kit/rock.mesh": "",
+                                "Content/game/materials/kit/rock/moss.material": "", "Content/game/materials/kit/hand.material": ""})
             config = load_config(get_project_root())
             plan = make_plan(root, config, list_companion_pairs(root, [("game/models/kit", "game/models/set")], False), False)
             apply_file_moves(root, plan.list_moved())
@@ -199,7 +199,7 @@ class MoveAssetOutputTest(unittest.TestCase):
             self.assertIn(("game/materials/kit/rock/moss.material", "game/materials/set/rock/moss.material", False), plan.list_rule)
 
 
-def write_files(root: Path, map_text: dict[str, str]) -> None:
+def _write_files(root: Path, map_text: dict[str, str]) -> None:
     for path, text in map_text.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text(text, encoding="utf-8", newline="\n")
@@ -219,7 +219,7 @@ class MoveAssetGltfTest(unittest.TestCase):
         glb = struct.pack("<4sIII4s", b"glTF", 2, 20 + len(document) + len(binary), len(document), b"JSON") + document + binary
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            write_files(root, {"Content_Raw/game/models/rock.gltf": self.DOCUMENT, "Content_Raw/game/models/rock.bin": "b", "Content_Raw/game/textures/rock.png": "p"})
+            _write_files(root, {"Content_Raw/game/models/rock.gltf": self.DOCUMENT, "Content_Raw/game/models/rock.bin": "b", "Content_Raw/game/textures/rock.png": "p"})
             (root / "Content_Raw/game/models/pack.glb").write_bytes(glb)
             pairs = [("raw/game/models/rock.gltf", "raw/game/models/kit/rock.gltf"), ("raw/game/textures/rock.png", "raw/game/textures/kit/big_rock.png")]
             plan = make_plan(root, load_config(get_project_root()), pairs, False)
@@ -245,7 +245,7 @@ class MoveAssetTableTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             code = 'a = "game/x/a.png"\nb = "game/x/a.png.bak"\nc = "game/x/d/e.png"\n'
-            write_files(root, {"Content/game/x/a.png": "a", "Content/game/x/d/e.png": "e", "Scripts/use.py": code})
+            _write_files(root, {"Content/game/x/a.png": "a", "Content/game/x/d/e.png": "e", "Scripts/use.py": code})
             config = load_config(get_project_root())
             pairs = [("game/x/a.png", "game/x/b.png"), ("game/x/b.png", "game/x/c.png"), ("game/x/d", "game/x/f")]
             plan = make_plan(root, config, pairs, False)

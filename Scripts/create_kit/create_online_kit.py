@@ -14,7 +14,6 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 from common.script_read_keys import ScriptMember
 

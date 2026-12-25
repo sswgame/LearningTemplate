@@ -13,8 +13,8 @@ from typing import Callable
 
 from common.git import list_tracked_files
 from common.project_constants import CMAKE_PRESETS_FILE, CPP_TEXT_SUFFIXES, SHADER_SOURCE_EXTENSIONS
+from lint.banned_names import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT
 from lint.rule_tables import get_table_path
-from lint.rules.naming_words.naming_words import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT
 
 KEEP_OLD_NAME_MARKER = "keep-old-name"
 BANNED_NAMES_PATH = get_table_path("naming-words", "BannedNames")     # 이름 이력 — `_bannedNames` 의 키가 옛 이름이다

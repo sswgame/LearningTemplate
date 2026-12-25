@@ -50,7 +50,7 @@ class GoldenImageName:
 
 
 @functools.lru_cache(maxsize=None)
-def get_fixture_domain(root: Path) -> str:
+def _get_fixture_domain(root: Path) -> str:
     """픽스처 도메인 이름(표 `ContentFolders.json` 의 ScenarioFixture 줄). 표가 틀리면 ConfigError."""
     return load_domain_roles(root)[SCENARIO_FIXTURE]
 
@@ -62,13 +62,13 @@ def is_golden_path(path: str) -> bool:
 
 def make_golden_path(root: Path, golden_id: str) -> str | None:
     """엔진 골든 id(`<픽스처 도메인>/golden/…`)의 저장소 경로. 픽스처 도메인의 골든 폴더 밖이면 없음."""
-    prefix = f"{get_fixture_domain(root)}/{GOLDEN_FOLDER}/"
+    prefix = f"{_get_fixture_domain(root)}/{GOLDEN_FOLDER}/"
     return f"{GOLDEN_ROOT}/{golden_id[len(prefix):]}" if golden_id.startswith(prefix) else None
 
 
 def make_golden_id(root: Path, golden_path: str) -> str | None:
     """골든 저장소 경로의 엔진 id. 골든 뿌리 밖이면 없음."""
-    return f"{get_fixture_domain(root)}/{golden_path[len(FIXTURE_FOLDER) + 1:]}" if is_golden_path(golden_path) else None
+    return f"{_get_fixture_domain(root)}/{golden_path[len(FIXTURE_FOLDER) + 1:]}" if is_golden_path(golden_path) else None
 
 
 def make_golden_folder(scenario_path: str) -> str:

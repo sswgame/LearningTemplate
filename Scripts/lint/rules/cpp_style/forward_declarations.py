@@ -22,7 +22,7 @@ import re
 from typing import Callable, Iterable, Mapping
 
 from common.cpp_text import CPP_IDENTIFIER, match_paren, strip_code, strip_comments_and_strings
-from lint.rules.header_include_limits.header_include_limits import compute_closure
+from lint.include_edges import compute_closure
 
 MACRO_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 DEFINE_LINE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)((?:[^\n]*\\\n)*[^\n]*)", re.M)
@@ -315,7 +315,7 @@ def _find_forward_declared_names(uses: Mapping, provided: Mapping, closure_names
 def find_candidates(edges: Mapping[str, list[str]], list_pair: Iterable[tuple[str, str]], map_uses: Mapping[str, Mapping],
                     provided_of: Callable[[str], Mapping | None]) -> dict[tuple[str, str], list[str]]:
     """
-    (헤더 H, H 가 include 한 헤더 P) 쌍마다, 앞 선언으로 바꿀 수 있으면 H 가 쓰는 P 의 클래스 이름들. 경로는 Source 기준이고 @p edges 는 `header_include_limits.read_edges` 다.
+    (헤더 H, H 가 include 한 헤더 P) 쌍마다, 앞 선언으로 바꿀 수 있으면 H 가 쓰는 P 의 클래스 이름들. 경로는 Source 기준이고 @p edges 는 `include_edges.read_edges` 다.
     @p map_uses 는 H 의 `collect_header_uses`, @p provided_of 는 파일의 `collect_provided_names`(없으면 None)다.
     P 의 닫힘 가운데 H 의 다른 include 로 닿지 않는 파일은 H · P 만으로 거른 쌍에만 걷는다.
     """

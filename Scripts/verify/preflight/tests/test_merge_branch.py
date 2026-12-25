@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
+from verify.preflight.affected_unit_tests import DependentSelection  # noqa: E402
 from verify.preflight.merge_branch import evaluate_run, select_suite_list  # noqa: E402
 from common.compile_database import make_include_index  # noqa: E402
 
@@ -79,7 +80,7 @@ class SelectSuiteListTest(unittest.TestCase):
     def write(self, relative: str, text: str = "") -> None:
         write_fixture_file(self.root / relative, text)
 
-    def select(self, list_changed: list[str], limit: int = 60):
+    def select(self, list_changed: list[str], limit: int = 60) -> tuple[DependentSelection, bool]:
         return select_suite_list(list_changed, self.root, make_include_index(self.root), limit)
 
     def test_cpp_reaches_tests_through_its_pair_header_and_nested_include(self) -> None:

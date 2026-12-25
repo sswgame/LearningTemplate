@@ -39,7 +39,7 @@ VCPKG_TOOL_DESC = ToolDesc(
 )
 
 
-def _resolve_vcpkg_commit(project_root: Path | None = None) -> str:
+def resolve_vcpkg_commit(project_root: Path | None = None) -> str:
     """
     Tools/vcpkg 를 고정할 커밋 — 저장소 루트 `vcpkg.json` 의 `builtin-baseline` 하나다(기준선보다 오래된 체크아웃은 configure 가 "no version database entry" 로
     지고, 새 체크아웃은 PC 마다 다른 포트 판을 쓰게 된다). 비었거나 커밋 sha 가 아니면 멈춥니다(폴백 없음).
@@ -58,7 +58,7 @@ def _remove_incomplete_vcpkg_tree(tools_dir: Path) -> None:
     shutil.rmtree(tools_dir, ignore_errors=True)
 
 
-def _vcpkg_file_name() -> str:
+def vcpkg_file_name() -> str:
     return "vcpkg.exe" if platform_key() == "windows" else "vcpkg"
 
 
@@ -68,7 +68,7 @@ def _has_vcpkg_executable(vcpkg_root: Path) -> bool:
 
     `is_vcpkg_root` 는 `vcpkg.cmake` 만 본다 — 윈도우에서 부트스트랩한 트리를 리눅스에서 쓰면 그 파일은 있지만 리눅스 실행 파일은 없다.
     """
-    return (vcpkg_root / _vcpkg_file_name()).is_file()
+    return (vcpkg_root / vcpkg_file_name()).is_file()
 
 
 def _read_vcpkg_tool_tag(vcpkg_root: Path) -> str:
@@ -81,11 +81,11 @@ def _read_vcpkg_tool_tag(vcpkg_root: Path) -> str:
     raise RuntimeError(f"[Vcpkg] {path} 에 VCPKG_TOOL_RELEASE_TAG 가 없다")
 
 
-def _is_vcpkg_executable_current(vcpkg_root: Path) -> bool:
+def is_vcpkg_executable_current(vcpkg_root: Path) -> bool:
     """실행 파일이 트리가 요구하는 판인지 봅니다 — 기준선을 옮기면 트리만 새것이 되고 실행 파일은 옛 판으로 남습니다."""
     if not _has_vcpkg_executable(vcpkg_root):
         return False
-    return f"version {_read_vcpkg_tool_tag(vcpkg_root)}-" in run_process([str(vcpkg_root / _vcpkg_file_name()), "version"]).stdout
+    return f"version {_read_vcpkg_tool_tag(vcpkg_root)}-" in run_process([str(vcpkg_root / vcpkg_file_name()), "version"]).stdout
 
 
 def find_vcpkg_executable() -> Path | None:
@@ -97,7 +97,7 @@ def find_vcpkg_executable() -> Path | None:
     list_root = [find_tool_root(VCPKG_TOOL_DESC, search), get_main_working_tree(get_project_root()) / str(search[KEY_VCPKG_TOOLS_SUBDIR])]
     for root in list_root:
         if root is not None and _has_vcpkg_executable(Path(root)):
-            return Path(root) / _vcpkg_file_name()
+            return Path(root) / vcpkg_file_name()
     return None
 
 
@@ -185,14 +185,14 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
     tools_dir = resolve_tools_subdir(KEY_VCPKG_TOOLS_SUBDIR, search)
     if found_root := find_tool_root(VCPKG_TOOL_DESC, search):
         if found_root == tools_dir:
-            git_commit = _resolve_vcpkg_commit()
+            git_commit = resolve_vcpkg_commit()
             if ensure_git_on_path() is None:
                 raise RuntimeError(f"[Vcpkg] git not found — cannot check that {tools_dir} is at {git_commit}")
             checkout_pin_commit(tools_dir, git_commit, shallow=False)
             print(f"[Vcpkg] Using project kit: {tools_dir}", file=sys.stderr)
         # 다른 OS 에서 부트스트랩한 트리면 이 OS 의 실행 파일이 없다. 설치를 요청받았으면 그 자리에서 부트스트랩하고, 아니면 알리기만 한다
         # (CMake 툴체인이 configure 때 스스로 부트스트랩한다). 프로젝트가 고정한 트리는 실행 파일의 판도 맞춘다(바깥 vcpkg 는 사용자의 것이라 건드리지 않는다).
-        is_usable = _is_vcpkg_executable_current(tools_dir) if found_root == tools_dir else _has_vcpkg_executable(Path(found_root))
+        is_usable = is_vcpkg_executable_current(tools_dir) if found_root == tools_dir else _has_vcpkg_executable(Path(found_root))
         if not is_usable:
             if auto_bootstrap_enabled(allow_bootstrap, KEY_VCPKG_AUTO_BOOTSTRAP, ENV_SW_VCPKG_AUTO_BOOTSTRAP, search=search):
                 if not _run_bootstrap_script(Path(found_root)):
@@ -224,7 +224,7 @@ def setup_vcpkg(allow_bootstrap: bool = False) -> Path | None:
         return None
 
     git_url = str(search[KEY_VCPKG_GIT_URL])
-    git_commit = _resolve_vcpkg_commit()
+    git_commit = resolve_vcpkg_commit()
     if not _bootstrap_vcpkg(tools_dir, git_url, git_commit, git_exe):
         return None
     return Path(record_engine_path(KEY_VCPKG_ROOT, tools_dir))

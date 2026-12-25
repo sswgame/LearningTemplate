@@ -132,7 +132,7 @@ def _report_cook_log(project_root: Path, preset: str) -> None:
     """실패했을 때 그 프리셋의 쿠킹 로그 [Error] · [Warning] 줄을 함께 찍는다 — 팩에 빠진 것(셰이더 바이너리)이 굽기에서 왔는지 본다."""
     cook_log = _find_cook_log_path(project_root, preset)
     print(f"[shipping-check] cook log of {preset}: {cook_log}", flush=True)
-    _report_log_lines(SmokeResult(f"Cook ({preset})", cook_log, True, ""))
+    report_log_lines(SmokeResult(f"Cook ({preset})", cook_log, True, ""))
 
 
 def _make_log_path(project_root: Path, preset: str, name: str) -> Path:
@@ -161,7 +161,7 @@ def _build_preset(project_root: Path, preset: str) -> bool:
     return True
 
 
-def _validate_build_folders(project_root: Path, preset: str) -> bool:
+def validate_build_folders(project_root: Path, preset: str) -> bool:
     """배포 빌드 폴더의 배치를 본다(낯선 맨 위 이름 · `Bin` 의 모듈 표 txt). 배포 구성에는 CTest 가 없어 여기가 유일한 검사다."""
     command = [f"-DBUILD_DIR={get_build_dir(preset, project_root)}", "-P", str(project_root / "cmake" / "ScriptMode" / "CheckBuildFolders.cmake")]
     passed = run_cmake(command, cwd=project_root, capture=False).return_code == 0
@@ -210,7 +210,7 @@ def _wait_until_app_ready(process: subprocess.Popen[bytes], start_seconds: float
 
 
 def _launch_and_close_app(project_root: Path, name: str, list_extra: list[str], preset: str = SHIPPING_CLIENT_PRESET,
-                         start_seconds: float = START_TIMEOUT_SECONDS) -> SmokeResult:
+                          start_seconds: float = START_TIMEOUT_SECONDS) -> SmokeResult:
     """@p preset 의 App 을 @p list_extra 인자로 띄우고, 주 창이 @p start_seconds 안에 생기면 창을 닫아 정상 종료를 본다."""
     log_path = _make_log_path(project_root, preset, name)
     executable = get_bin_dir(preset, project_root) / executable_name("App")
@@ -492,7 +492,7 @@ def _validate_names_absent(project_root: Path, smoke_name: str, label: str, list
     return _validate_binaries(project_root, smoke_name, f"{len(list_name)} {label} checked", lambda data: find_names_left(data, list_name, whole_string))
 
 
-def _validate_absent_names(project_root: Path) -> list[SmokeResult]:
+def validate_absent_names(project_root: Path) -> list[SmokeResult]:
     """테스트용 전역 변수 이름(`gv_` 로 시작해 다른 글과 섞이지 않는다)은 글 어디에 있든 남은 것이고, 개발 등록 이름은 C 문자열 하나와 같아야 남은 것이다."""
     names = collect_absent_names(project_root)
     return [_validate_names_absent(project_root, "NoTestVariables", "test variable names", names.test_variables, False),
@@ -529,7 +529,7 @@ def find_missing_redirect_tables(content_root: Path, pack_dir: Path, list_pack_n
     return table_count, list_missing
 
 
-def _validate_redirect_tables(project_root: Path) -> SmokeResult:
+def validate_redirect_tables(project_root: Path) -> SmokeResult:
     """배포 프리셋 둘의 팩에 배포 도메인의 리다이렉트 표가 모두 들었는지 본다."""
     list_problem: list[str] = []
     table_count = 0
@@ -575,7 +575,7 @@ def evaluate_result(result: SmokeResult) -> SmokeResult:
     return replace(result, passed=False, reason=f"{result.reason}, but the log has {unexpected_error_count} unexpected [Error] lines")
 
 
-def _report_log_lines(result: SmokeResult) -> None:
+def report_log_lines(result: SmokeResult) -> None:
     """로그의 [Error] · [Warning] 줄을 같은 줄끼리 세어 찍는다."""
     if result.log_path.is_file() is False:
         print(f"  (no log at {result.log_path})")
@@ -590,7 +590,7 @@ def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
     result = _launch_and_close_app(project_root, "AppStartup", [], preset, STARTUP_TIMEOUT_SECONDS)
     print(f"[startup-check] {preset} App: {'PASS' if result.passed else 'FAIL'} - {result.reason} ({result.log_path})", flush=True)
     if result.passed is False:
-        _report_log_lines(result)
+        report_log_lines(result)
     return ExitCode.PASSED if result.passed else ExitCode.FAILURE
 
 
@@ -609,15 +609,15 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
             return ExitCode.FAILURE
 
     # `--skip-build`(build 단계가 지은 산출물)에서도 본다.
-    all_passed = all([_validate_build_folders(project_root, preset) for preset in dict.fromkeys(preset for _, preset in list_run)])
-    for result in [*_validate_absent_names(project_root), _validate_no_build_paths(project_root), _validate_redirect_tables(project_root), _validate_no_libraries(project_root)]:
+    all_passed = all([validate_build_folders(project_root, preset) for preset in dict.fromkeys(preset for _, preset in list_run)])
+    for result in [*validate_absent_names(project_root), _validate_no_build_paths(project_root), validate_redirect_tables(project_root), _validate_no_libraries(project_root)]:
         print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason}", flush=True)
         all_passed = all_passed and result.passed
     list_failed_preset: list[str] = []
     for run, preset in list_run:
         result = evaluate_result(run(project_root))
         print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason} ({result.log_path})", flush=True)
-        _report_log_lines(result)
+        report_log_lines(result)
         if result.passed is False:
             all_passed = False
             list_failed_preset.append(preset)

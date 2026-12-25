@@ -54,7 +54,7 @@ ENGINE_FOLDER_SECTION = "_serverExcludedEngineFolders"   # 전용 서버가 통�
 
 
 def _is_online_kit_types(path: str) -> bool:
-    """온라인 키트 뼈대가 짓는 `<Kit>/…/<Kit>Types.h` 이거나 그 테스트 `Test<Kit>Types.cpp` 인가(테스트 이름은 시험하는 파일 이름을 따른다)."""
+    """온라인 키트 뼈대가 짓는 `<Kit>/…/<Kit>Types.h` 이거나 그 테스트 `Test<Kit>Types.cpp` 인가(테스트 이름은 테스트하는 파일 이름을 따른다)."""
     module_path = find_module_path(path)   # `Test/Unit/<경로>` 는 `Source/<경로>` 와 같은 자리로 읽는다
     online_kit_module_root = ONLINE_KIT_ROOT[len(SOURCE_ROOT):]
     if module_path is None or not module_path.startswith(online_kit_module_root):

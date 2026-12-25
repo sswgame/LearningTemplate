@@ -488,7 +488,7 @@ def setup_llvm(allow_bootstrap: bool = False) -> str:
                 _ensure_debugger(tools, search)
         return _record(Path(existing))
 
-    # Stale Tools/LLVM (e.g. Clang 19 vs VS18 STL needing 20): explain before replace.
+    # Tools/LLVM 이 낡았으면(VS18 STL 은 Clang 20 이 필요한데 19 가 있다) 바꾸기 전에 까닭을 적는다
     if tools.is_dir() and (tools / "bin" / "clang-cl.exe").is_file():
         major = _read_clang_include_major(str(tools))
         need = _required_llvm_major()

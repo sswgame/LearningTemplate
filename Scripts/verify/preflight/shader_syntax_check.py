@@ -42,7 +42,7 @@ from pathlib import Path
 from assets.asset_guid import ASSET_FOLDERS, make_source_disk_path
 from common.app_arguments import flag, option
 from common.project_constants import DEV_CONFIG_FILE, DIR_CACHE, PUSHED_BASE, RELEASE_PRESET, SHADER_SOURCE_EXTENSIONS
-from common.script_command import Command, ScriptContext
+from common.script_command import Command, CommandError, ScriptContext
 from common.script_read_keys import DevConfigSection, ScriptMember, ShaderPlanKey
 from common.compile_database import find_change_base, lower_priority
 from common.config_file import read_json, require_table, require_value
@@ -98,7 +98,7 @@ class ShaderVariant:
 def read_variants(plan: dict) -> list[ShaderVariant]:
     """계획의 요청. 진입점이 비었으면 스테이지 기본 진입점이다(쿠커 `ShaderStageInfo::resolveEntryPoint` 와 같은 규칙)."""
     if plan[ShaderPlanKey.requests] and ShaderPlanKey.formats not in plan[ShaderPlanKey.requests][0]:
-        raise SystemExit(f"[shader-syntax-check] 계획의 요청에 {ShaderPlanKey.formats} 칸이 없다 — App 을 다시 지어 계획을 새로 쓴다")
+        raise CommandError(f"계획의 요청에 {ShaderPlanKey.formats} 칸이 없다 — App 을 다시 지어 계획을 새로 쓴다")
     list_variant = []
     for request in plan[ShaderPlanKey.requests]:
         entry = request[ShaderPlanKey.entry] or plan[ShaderPlanKey.stages][request[ShaderPlanKey.stage]][ShaderPlanKey.entry]

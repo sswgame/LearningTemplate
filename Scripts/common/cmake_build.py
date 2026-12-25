@@ -7,12 +7,12 @@ from __future__ import annotations
 import functools
 import json
 import shutil
-import sys
 from pathlib import Path
 from typing import Sequence
 
 from common.project_constants import CMAKE_PRESETS_FILE
 from common.run_process import ProcessResult, run_process
+from common.script_command import CommandError
 
 
 @functools.lru_cache(maxsize=None)
@@ -26,7 +26,7 @@ def require_preset(name: str, section: str, project_root: Path) -> None:
     """@p name 이 @p section 에 없으면 이름과 있는 목록을 적고 멈춘다. cmake 의 "No such preset" 보다 먼저, 무엇이 빠졌는지 알린다."""
     names = read_preset_names(project_root, section)
     if name not in names:
-        raise SystemExit(f"[Scripts] {CMAKE_PRESETS_FILE} 의 {section} 에 '{name}' 이 없다(있는 것: {', '.join(sorted(names))})")
+        raise CommandError(f"{CMAKE_PRESETS_FILE} 의 {section} 에 '{name}' 이 없다(있는 것: {', '.join(sorted(names))})")
 
 
 def find_preset_argument(list_argument: Sequence[str | Path]) -> tuple[str, str] | None:
@@ -48,7 +48,7 @@ def run_cmake(list_argument: Sequence[str | Path], *, cwd: Path, capture: bool =
     프리셋을 쓰면 그 이름이 `CMakePresets.json` 에 있는지 먼저 본다.
     """
     if (cwd / ".git").is_file():
-        raise SystemExit(f"[Scripts] 워크트리({cwd})에서 cmake {' '.join(str(part) for part in list_argument)} 를 시작하지 않는다 — 빌드 · 구성은 메인 작업 폴더에서만")
+        raise CommandError(f"워크트리({cwd})에서 cmake {' '.join(str(part) for part in list_argument)} 를 시작하지 않는다 — 빌드 · 구성은 메인 작업 폴더에서만")
     preset = find_preset_argument(list_argument)
     if preset is not None:
         require_preset(*preset, cwd)
@@ -60,11 +60,11 @@ def find_cmake() -> str:
     """PATH 의 cmake 실행 파일. 구성 · 빌드(`run_cmake`)와 `cmake -P` 로 함수를 부르는 스크립트 테스트가 같은 cmake 를 쓴다. 없으면 멈춘다."""
     path = shutil.which("cmake")
     if path is None:
-        raise SystemExit("[Scripts] PATH 에 cmake 가 없다 — CMake 를 설치하고 bin 폴더를 PATH 에 넣는다")
+        raise CommandError("PATH 에 cmake 가 없다 — CMake 를 설치하고 bin 폴더를 PATH 에 넣는다")
     return path
 
 
-def build_preset_or_exit(preset: str, *, cwd: Path) -> None:
+def require_preset_build(preset: str, *, cwd: Path) -> None:
     """
     지어 둔 App 으로 무엇을 돌리기 전에 `preset` 을 증분 빌드한다(바뀐 것이 없으면 몇 초). 짓지 않으면 고친 코드 대신 옛 바이너리가 돌아 고친 단계가 다시 지거나,
     모듈 리로드처럼 소스와 바이너리를 견주는 시나리오가 거짓으로 진다(preflight.sh --from 과 같은 틈). 지면 멈춘다 — 반쯤 지은 바이너리로 돌리지 않는다.
@@ -72,4 +72,4 @@ def build_preset_or_exit(preset: str, *, cwd: Path) -> None:
     print(f"{preset} 증분 빌드", flush=True)
     result = run_cmake(["--build", "--preset", preset], cwd=cwd)
     if not result.succeeded:
-        sys.exit("\n".join([line for line in result.stdout.splitlines() if "error" in line or "FAILED" in line][:30] + [f"{preset} 빌드 실패 — 고친 뒤 다시 돌린다"]))
+        raise CommandError("\n".join([line for line in result.stdout.splitlines() if "error" in line or "FAILED" in line][:30] + [f"{preset} 빌드 실패 — 고친 뒤 다시 돌린다"]))

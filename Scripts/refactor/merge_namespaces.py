@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import collections
-from pathlib import Path
 
 from common.cpp_text import is_our_cpp
 from common.exit_code import ExitCode

@@ -66,7 +66,7 @@ def _collect_build_files(repository_root: Path) -> list[str]:
     return sorted(list_path) + ["vcpkg.json"]
 
 
-def _compute_digest(repository_root: Path, list_input: Sequence[str], cache: FileDigestCache) -> int:
+def compute_digest(repository_root: Path, list_input: Sequence[str], cache: FileDigestCache) -> int:
     """경로와 내용 지문(줄 끝은 LF)을 차례로 넣은 SHA-1 의 앞 64 비트입니다. 0 은 "없음" 이라 쓰지 않습니다."""
     list_path = _collect_files(repository_root, list_input) + _collect_build_files(repository_root)
     return int.from_bytes(cache.tree_digest(repository_root, list_path)[:8], "big") or 1
@@ -84,7 +84,7 @@ def _read_installed_version(list_paragraph: list[dict[str, str]], package_name: 
     return list_version[0]
 
 
-def _make_tool_version_text(status_path: Path, triplet: str, manifest_path: Path) -> str:
+def make_tool_version_text(status_path: Path, triplet: str, manifest_path: Path) -> str:
     """
     셰이더 도구 꾸러미마다 `<이름> <판>` 을 `; ` 로 이은 글입니다. @p triplet 에 깔린 단락만 봅니다. 매니페스트(@p manifest_path)가 그 트리플릿에
     까는 꾸러미가 설치 기록에 없으면 오류이고, 깔지 않는 꾸러미(arm64 리눅스 서버 — 셰이더를 굽지 않는다)는 `<이름> none` 입니다.
@@ -95,7 +95,7 @@ def _make_tool_version_text(status_path: Path, triplet: str, manifest_path: Path
                      for name in LIST_SHADER_TOOL_PACKAGE)
 
 
-def _make_header_text(map_digest: dict[str, int], compiler_version: str) -> str:
+def make_header_text(map_digest: dict[str, int], compiler_version: str) -> str:
     list_row = [f'        {{ "{name}", 0x{value:016x}ull }},\n' for name, value in sorted(map_digest.items())]
     return make_generated_header(
         "cook_code_digest", "쿠커별 입력 목록(--inputs) · vcpkg 설치 기록",
@@ -124,12 +124,12 @@ class CookCodeDigestCommand(Command):
         try:
             map_input: dict[str, list[str]] = read_json(Path(args.inputs))
             cache = FileDigestCache(Path(args.cache))
-            map_digest = {name: _compute_digest(repository_root, list_input, cache) for name, list_input in map_input.items()}
+            map_digest = {name: compute_digest(repository_root, list_input, cache) for name, list_input in map_input.items()}
             cache.save()
-            compiler_version = _make_tool_version_text(Path(args.vcpkg_status), args.vcpkg_triplet, repository_root / "vcpkg.json")
+            compiler_version = make_tool_version_text(Path(args.vcpkg_status), args.vcpkg_triplet, repository_root / "vcpkg.json")
         except (OSError, ValueError, TypeError, AttributeError) as error:
             raise GeneratorError(Path(args.inputs), f"쿡 코드 입력을 읽지 못했다({error})") from error
         # 빌드마다 도는 단계라 바뀐 때만 한 줄 찍는다. 내용이 같으면 파일을 다시 쓰지 않아 Ninja 의 restat 이 그 뒤를 멈춘다.
-        write_generated_file(Path(args.out), _make_header_text(map_digest, compiler_version), tag="CookCodeDigest", newline="\n", report_unchanged=False)
+        write_generated_file(Path(args.out), make_header_text(map_digest, compiler_version), tag="CookCodeDigest", newline="\n", report_unchanged=False)
         return ExitCode.PASSED
 

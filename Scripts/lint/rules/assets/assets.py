@@ -269,7 +269,7 @@ def _find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
     if folder not in set_folder:
         return f"{path}: '{folder}' 는 형식 폴더가 아니다 — {segments[0]} 의 첫 층은 {CONTENT_FOLDERS_FILE} 의 형식 폴더다"
     if folder == AUTOMATION_FOLDER and segments[0] != DEVELOPMENT_DOMAIN:
-        return f"{path}: 시나리오와 시험 자료는 개발 뿌리 {DEVELOPMENT_DOMAIN}/{AUTOMATION_FOLDER}/ 에 둔다 — 배포 콘텐츠에 섞지 않는다"
+        return f"{path}: 시나리오와 테스트 자료는 개발 뿌리 {DEVELOPMENT_DOMAIN}/{AUTOMATION_FOLDER}/ 에 둔다 — 배포 콘텐츠에 섞지 않는다"
     if is_raw or folder in table["_exemptFolders"]:
         return None
     if folder in table["_importFolders"]:

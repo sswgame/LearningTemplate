@@ -31,7 +31,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common import script_command as command  # noqa: E402
 from common.fixture_files import write_fixture_file  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
-from lint.rules.naming_words.naming_words import BANNED_NAMES_END_TEXT, find_banned_names_cycle_problem, find_banned_names_end_problem  # noqa: E402
+from lint.banned_names import BANNED_NAMES_END_TEXT  # noqa: E402
+from lint.rules.naming_words.naming_words import find_banned_names_cycle_problem, find_banned_names_end_problem  # noqa: E402
 from refactor.rename_scan import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
 from refactor.reflection_schema import make_serialized_name, read_schema  # noqa: E402
 from refactor.serialized_rename import make_field_rename, replace_serialized_name  # noqa: E402
@@ -39,9 +40,9 @@ from refactor import rename_symbol  # noqa: E402
 from environment_setup import toolchain_detect  # noqa: E402
 
 
-def run_rename(root: Path, list_argument: list[str]) -> int:
+def _run_rename(root: Path, list_argument: list[str]) -> int:
     """도구를 @p root 저장소에서 돌린다. 이름 기준선 낮추기 · clang-format 은 이 저장소의 린트라 건너뛰고, 바깥 헤더는 임시 저장소의 ThirdParty/ 만 본다."""
-    with mock.patch.object(command, "get_project_root", return_value=root), mock.patch.object(rename_symbol, "_format_changed", return_value=0), \
+    with mock.patch.object(command, "get_project_root", return_value=root), mock.patch.object(rename_symbol, "format_changed", return_value=0), \
             mock.patch.object(toolchain_detect, "find_windows_sdk_path", return_value=("", "")):
         return int(rename_symbol.RenameSymbolCommand.main(list_argument))
 
@@ -144,7 +145,7 @@ class RenameSymbolTest(unittest.TestCase):
         self._folder = tempfile.TemporaryDirectory()
         self._pairs_folder = tempfile.TemporaryDirectory()   # 쌍 표는 저장소 밖에만 둔다
         self.root = Path(self._folder.name)
-        self.write(BANNED_NAMES_PATH, json.dumps({"_comment": "시험 표", "_bannedNames": {}}, indent=2) + "\n")
+        self.write(BANNED_NAMES_PATH, json.dumps({"_comment": "테스트 표", "_bannedNames": {}}, indent=2) + "\n")
         self.write("Source/Engine/OldWidgetPanel.h", 'struct OldWidgetPanel {};\nconst char* kName = "OldWidgetPanel";\n')
         self.write("Test/Unit/Engine/TestOldWidgetPanel.cpp", '#include "Engine/OldWidgetPanel.h"\nOldWidgetPanel g_panel;\n')
         self.write("docs/Note.md", "`OldWidgetPanel` 를 쓴다.\n옛 이름 `OldWidgetPanel` <!-- keep-old-name -->\n")
@@ -169,27 +170,27 @@ class RenameSymbolTest(unittest.TestCase):
     # ── 한 쌍 도구에서 온 규칙 ──
 
     def test_strings_are_skipped_by_default(self) -> None:
-        self.assertEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+        self.assertEqual(_run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
         header = (self.root / "Source/Engine/OldWidgetPanel.h").read_text(encoding="utf-8") if (self.root / "Source/Engine/OldWidgetPanel.h").exists() else \
             self.read("Source/Engine/NewWidgetPanel.h")
         self.assertIn("struct NewWidgetPanel", header)
         self.assertIn('"OldWidgetPanel"', header)
 
     def test_include_strings_changes_literals_too(self) -> None:
-        self.assertEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel", "--include-strings"]), 0)
+        self.assertEqual(_run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel", "--include-strings"]), 0)
         header = next(self.root.glob("Source/Engine/*WidgetPanel.h")).read_text(encoding="utf-8")
         self.assertIn('"NewWidgetPanel"', header)
 
     def test_existing_new_name_stops_unless_forced(self) -> None:
         self.write("Source/Engine/Other.cpp", "int NewWidgetPanel = 0;\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        self.assertNotEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+        self.assertNotEqual(_run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
         self.assertIn("struct OldWidgetPanel", self.read("Source/Engine/OldWidgetPanel.h"))
-        self.assertEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel", "--force"]), 0)
+        self.assertEqual(_run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel", "--force"]), 0)
         self.assertIn("struct NewWidgetPanel", next(self.root.glob("Source/Engine/*WidgetPanel.h")).read_text(encoding="utf-8"))
 
     def test_marked_lines_keep_the_old_name(self) -> None:
-        self.assertEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+        self.assertEqual(_run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
         self.assertEqual(self.read("docs/Note.md"), "`NewWidgetPanel` 를 쓴다.\n옛 이름 `OldWidgetPanel` <!-- keep-old-name -->\n")
 
     # ── 쌍 표 도구에서 온 규칙 ──
@@ -197,7 +198,7 @@ class RenameSymbolTest(unittest.TestCase):
     def test_short_or_common_names_are_refused(self) -> None:
         self.write("Source/Engine/Short.cpp", "int reads = 0;\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        self.assertNotEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "reads", "new": "uses", "why": "t"}])]), 0)
+        self.assertNotEqual(_run_rename(self.root, ["--pairs", self.write_pairs([{"old": "reads", "new": "uses", "why": "t"}])]), 0)
         self.assertIn("int reads", self.read("Source/Engine/Short.cpp"))
 
     def test_paths_limit_the_rename(self) -> None:
@@ -205,7 +206,7 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Source/Other/Short.cpp", "int reads = 1;\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
         pairs = self.write_pairs([{"old": "reads", "new": "uses", "why": "t", "ban": False, "paths": ["Source/Engine/Short.cpp"]}])
-        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", pairs]), 0)
         self.assertEqual(self.read("Source/Engine/Short.cpp"), "int uses = 0;\n// https://example.org/reads/x\n")   # 주소 안은 그대로
         self.assertEqual(self.read("Source/Other/Short.cpp"), "int reads = 1;\n")
 
@@ -213,7 +214,7 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Source/Engine/Jolt.h", "#include <Jolt/Physics/OldWidgetPanel.h>\nJPH::OldWidgetPanel a; JPH::Body::OldWidgetPanel b; sw::OldWidgetPanel c;\n")
         self.write("ThirdParty/lib/src/OldWidgetPanel.cpp", "int OldWidgetPanel;\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        self.assertEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+        self.assertEqual(_run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
         self.assertEqual(self.read("Source/Engine/Jolt.h"),
                          "#include <Jolt/Physics/OldWidgetPanel.h>\nJPH::OldWidgetPanel a; JPH::Body::OldWidgetPanel b; sw::NewWidgetPanel c;\n")   # 바깥 이름공간 · <…> include 는 그대로
         self.assertEqual(self.read("ThirdParty/lib/src/OldWidgetPanel.cpp"), "int OldWidgetPanel;\n")   # 서드파티 소스는 남의 코드
@@ -224,14 +225,14 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Source/Editor/Input.cpp", "struct Cursor { float _mousePos; };\nvoid f( ImGuiIO& io, Cursor& c ) { c._mousePos = io.MousePos.x; float MousePos = 0; }\n")
         self.write("Source/Editor/Local.cpp", "void g( ImGuiIO* io ) { int pos = io->pos + 1; return pos; }\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        self.assertNotEqual(run_rename(self.root, ["MousePos=MousePosition"]), 0)
+        self.assertNotEqual(_run_rename(self.root, ["MousePos=MousePosition"]), 0)
         self.assertIn("io.MousePos", self.read("Source/Editor/Input.cpp"))
         # 주석 속 낱말은 바깥 이름이 아니고, 우리 형식 멤버는 바꾼다
-        self.assertEqual(run_rename(self.root, ["OtherCursorPos=OtherCursorPosition", "_mousePos=_mousePosition"]), 0)
+        self.assertEqual(_run_rename(self.root, ["OtherCursorPos=OtherCursorPosition", "_mousePos=_mousePosition"]), 0)
         self.assertIn("c._mousePosition = io.MousePos.x", self.read("Source/Editor/Input.cpp"))
         # paths 범위의 지역 이름은 바꾸되 바깥 형식의 멤버 접근 자리는 둔다
         pairs = self.write_pairs([{"old": "pos", "new": "position", "why": "t", "paths": ["Source/Editor/Local.cpp"]}])
-        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", pairs]), 0)
         self.assertEqual(self.read("Source/Editor/Local.cpp"), "void g( ImGuiIO* io ) { int position = io->pos + 1; return position; }\n")
         self.assertIn('"MousePos": "ThirdParty/imgui/include/imgui.h"',
                       (self.root / rename_symbol.EXTERNAL_INDEX_PATH).read_text(encoding="utf-8"), "색인은 캐시에 남는다")
@@ -239,14 +240,14 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Source/Editor/Deep.cpp", "struct Deep { int _deepField; }; void h( Deep& d ) { d._deepField = 0; }\n")
         self.write("ThirdParty/imgui/include/imgui.h", "struct ImGuiIO { ImVec2 MousePos; int _deepField; };\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        self.assertNotEqual(run_rename(self.root, ["_deepField=_deepMember"]), 0)
+        self.assertNotEqual(_run_rename(self.root, ["_deepField=_deepMember"]), 0)
         # externalName 으로 바꾼 바깥 철자는 금지 이름 표에 올리지 않는다
-        self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "_deepField", "new": "_deepMember", "why": "t", "externalName": True}])]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", self.write_pairs([{"old": "_deepField", "new": "_deepMember", "why": "t", "externalName": True}])]), 0)
         self.assertIn("d._deepMember = 0", self.read("Source/Editor/Deep.cpp"))
         self.assertNotIn("_deepField", json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"])
 
     def test_old_name_is_banned_with_reason(self) -> None:
-        self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "패널 이름"}])]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "패널 이름"}])]), 0)
         banned = json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"]
         self.assertIn("OldWidgetPanel", banned)
         self.assertIn("NewWidgetPanel", banned["OldWidgetPanel"])
@@ -254,11 +255,11 @@ class RenameSymbolTest(unittest.TestCase):
 
     def test_banned_names_go_above_end_marker(self) -> None:
         """새 줄은 끝 표지 위에 들어가고, 두 번 더해도 표지가 맨 끝 줄이며 JSON 으로 읽힌다(2026-11-29 개명 도구가 표지 뒤에 두 번 붙였다)."""
-        self.write(BANNED_NAMES_PATH, json.dumps({"_comment": "시험 표", "_bannedNames": {"Gone": "Here — x", "~": "끝"}}, ensure_ascii=False, indent=2) + "\n")
+        self.write(BANNED_NAMES_PATH, json.dumps({"_comment": "테스트 표", "_bannedNames": {"Gone": "Here — x", "~": "끝"}}, ensure_ascii=False, indent=2) + "\n")
         self.write("Source/Engine/OldWidgetThing.h", "struct OldWidgetThing {};\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        self.assertEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
-        self.assertEqual(run_rename(self.root, ["OldWidgetThing=NewWidgetThing"]), 0)
+        self.assertEqual(_run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+        self.assertEqual(_run_rename(self.root, ["OldWidgetThing=NewWidgetThing"]), 0)
         text = self.read(BANNED_NAMES_PATH)
         banned = json.loads(text)["_bannedNames"]
         self.assertEqual(list(banned), ["Gone", "OldWidgetPanel", "OldWidgetThing", "~"])
@@ -267,7 +268,7 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertTrue(text.endswith('"~": "끝"\n  }\n}\n'), text)
 
     def test_files_named_after_the_type_move(self) -> None:
-        self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "t"}])]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "t"}])]), 0)
         self.assertTrue((self.root / "Source/Engine/NewWidgetPanel.h").is_file())
         self.assertTrue((self.root / "Test/Unit/Engine/TestNewWidgetPanel.cpp").is_file())
         self.assertFalse((self.root / "Source/Engine/OldWidgetPanel.h").exists())
@@ -277,7 +278,7 @@ class RenameSymbolTest(unittest.TestCase):
         """매니페스트는 파일 이름이 `_name` 과 같아야 한다 — 줄기(`Old_Kit.module`)가 이름과 달라도 함께 옮긴다."""
         self.write("Source/Game/Old_Kit/Old_Kit.module.json", '{ "_name": "Old_Kit" }\n')
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "Old_Kit", "new": "New_Kit", "why": "t", "ban": False}])]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", self.write_pairs([{"old": "Old_Kit", "new": "New_Kit", "why": "t", "ban": False}])]), 0)
         self.assertEqual(self.read("Source/Game/Old_Kit/New_Kit.module.json"), '{ "_name": "New_Kit" }\n')
         self.assertFalse((self.root / "Source/Game/Old_Kit/Old_Kit.module.json").exists())
 
@@ -285,14 +286,14 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Source/Engine/NewWidgetPanel.h", "struct Unrelated {};\n")   # 옮길 자리에 다른 파일이 있다(새 이름은 코드에 없다)
         run_git_or_raise(["add", "-A"], cwd=self.root)
         before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
-        self.assertNotEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+        self.assertNotEqual(_run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
         after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
         self.assertEqual(before, after, "계획에서 멈추면 내용 · 금지 이름 표 · 파일 위치 모두 그대로다")
 
     def test_failed_apply_rolls_back(self) -> None:
         before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
         with mock.patch.object(rename_symbol, "write_naming_table", side_effect=ValueError("깨진 표")):
-            self.assertNotEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+            self.assertNotEqual(_run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
         after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
         self.assertEqual(before, after, "적용 중 실패하면 옮긴 파일 · 바꾼 글을 되돌린다")
 
@@ -301,7 +302,7 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Source/Engine/Config.cpp", "int settings = 0;\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
         pairs = self.write_pairs([{"old": "settings", "new": "preferences", "why": "t", "paths": ["Source/Editor/"]}])
-        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", pairs]), 0)
         self.assertEqual(self.read("Source/Editor/Panel.cpp"), "int preferences = 0;\n")
         self.assertEqual(self.read("Source/Engine/Config.cpp"), "int settings = 0;\n")
         self.assertNotIn("settings", json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"], "paths 범위의 옛 이름은 막지 않는다")
@@ -311,7 +312,7 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Content/a.xml", '<Store stamp="1"/>\n')
         run_git_or_raise(["add", "-A"], cwd=self.root)
         pairs = self.write_pairs([{"old": "_stamp", "new": "_digest", "why": "t", "paths": ["Source/Editor/"]}])
-        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", pairs]), 0)
         self.assertEqual(self.read("Source/Editor/Digest.cpp"), "struct Digest { int _digest; };\n")
         self.assertEqual(self.read("Content/a.xml"), '<Store stamp="1"/>\n')
 
@@ -338,22 +339,22 @@ class RenameSymbolTest(unittest.TestCase):
     def test_field_rename_changes_only_its_type(self) -> None:
         """같은 이름의 칸을 가진 형식이 여럿이어도 그 형식의 원소만 바뀐다 — 저장된 컴포넌트, 그 안의 목록 원소, 손으로 읽는 카탈로그."""
         self.write_catalogs()
-        self.assertEqual(run_rename(self.root, ["LightComponent._radius=_range"]), 0)
+        self.assertEqual(_run_rename(self.root, ["LightComponent._radius=_range"]), 0)
         self.assertEqual(self.read("Content/a.scene.xml"), '<!-- radius 설명 -->\n<Scene>\n  <LightComponent _range="1"   _falloff="Sharp"><_listRing><item _radius="2"/></_listRing></LightComponent>\n'
                                                            "</Scene>\n", "주석 · 서식 · 다른 형식의 원소는 그대로다")
         self.assertIn('radius="3"', self.read("Content/a.monsters.xml"))
         self.assertEqual(self.read("Source/Engine/Light.h").count("_radius"), 1, "같은 파일의 다른 형식 칸은 그대로다")
         # 손으로 읽는 원소: 칸의 형식을 원소 이름을 적은 파일이 아니라 include 한 헤더가 적는다
-        self.assertEqual(run_rename(self.root, ["MonsterDef._radius=_bodyRadius"]), 0)
+        self.assertEqual(_run_rename(self.root, ["MonsterDef._radius=_bodyRadius"]), 0)
         self.assertEqual(self.read("Content/a.monsters.xml"), '<MonsterCatalog>\n  <Monster id="wolf" bodyRadius="3" speed="4"/>\n</MonsterCatalog>\n')
         self.assertEqual(self.read("Content/a.traps.xml"), '<TrapCatalog><Trap radius="5" damage="6"/></TrapCatalog>\n')
-        self.assertEqual(run_rename(self.root, ["--verify"]), 0)
+        self.assertEqual(_run_rename(self.root, ["--verify"]), 0)
 
     def test_pairs_in_one_header_and_enum_value(self) -> None:
         """한 헤더의 두 형식을 한 표로 바꿔도 앞선 쌍이 민 본문 자리를 다시 찾고, 열거형 값은 그 열거형 칸에서만 바뀐다."""
         self.write_catalogs()
         pairs = self.write_pairs([{"old": "LightComponent._radius", "new": "_attenuationRange"}, {"old": "Ring._radius", "new": "_ringSize"}, {"old": "Falloff.Sharp", "new": "Steep"}])
-        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", pairs]), 0)
         header = self.read("Source/Engine/Light.h")
         self.assertIn("float32 _attenuationRange{};", header)
         self.assertIn("struct Ring\n{\n    PROPERTY()\n    float32 _ringSize{};", header)
@@ -368,10 +369,10 @@ class RenameSymbolTest(unittest.TestCase):
         run_git_or_raise(["add", "-A"], cwd=self.root)
         before = self.read_tree()
         with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
-            self.assertNotEqual(run_rename(self.root, ["ZoneDef._radius=_extent"]), 0)
+            self.assertNotEqual(_run_rename(self.root, ["ZoneDef._radius=_extent"]), 0)
         self.assertIn("Content/a.zones.xml:1", stderr.getvalue())
         self.assertEqual(before, self.read_tree())
-        self.assertEqual(run_rename(self.root, ["ZoneDef._radius=_extent", "--bind", "ZoneCatalog/Zone=ZoneDef"]), 0)
+        self.assertEqual(_run_rename(self.root, ["ZoneDef._radius=_extent", "--bind", "ZoneCatalog/Zone=ZoneDef"]), 0)
         self.assertIn('<Zone extent="7"/>', self.read("Content/a.zones.xml"))
 
     def test_orphaned_data_name_is_refused(self) -> None:
@@ -379,15 +380,15 @@ class RenameSymbolTest(unittest.TestCase):
         self.write_catalogs()
         before = self.read_tree()
         with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
-            self.assertNotEqual(run_rename(self.root, ["MonsterDef._speed=_walkSpeed", "--bind", "MonsterCatalog/Monster=-"]), 0)
+            self.assertNotEqual(_run_rename(self.root, ["MonsterDef._speed=_walkSpeed", "--bind", "MonsterCatalog/Monster=-"]), 0)
         self.assertIn("Content/a.monsters.xml:2", stderr.getvalue())
         self.assertEqual(before, self.read_tree())
-        self.assertEqual(run_rename(self.root, ["--verify"]), 0)
+        self.assertEqual(_run_rename(self.root, ["--verify"]), 0)
         self.write("Source/Game/MonsterDef.h", self.read("Source/Game/MonsterDef.h").replace("_radius", "_bodyRadius"))   # 도구 없이 바꿨다
         self.write("Content/b.scene.xml", '<Scene><LightComponent _falloff="Blurry"/></Scene>\n')
         run_git_or_raise(["add", "-A"], cwd=self.root)
         with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
-            self.assertNotEqual(run_rename(self.root, ["--verify"]), 0)
+            self.assertNotEqual(_run_rename(self.root, ["--verify"]), 0)
         self.assertIn("'radius'", stderr.getvalue())   # 다른 형식(TrapDef)이 같은 이름을 가져도 이 원소가 읽는 이름이 아니다
         self.assertIn("'Blurry'", stderr.getvalue())
 
@@ -400,27 +401,26 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Content/hud.ui.xml", '<Canvas text="{bind:_maxPlayer}"/>\n')
         self.write("Source/Engine/Canvas.cpp", 'read( "Canvas", "text" );\n')
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        self.assertEqual(run_rename(self.root, ["Limits._retryCount=_attemptCount", "ServerConfig._maxPlayer=_playerLimit"]), 0)
+        self.assertEqual(_run_rename(self.root, ["Limits._retryCount=_attemptCount", "ServerConfig._maxPlayer=_playerLimit"]), 0)
         self.assertEqual(self.read("Config/Server/Hub.json"), '{\n    "_playerLimit": 8, // 한 판\n    "_limits": { "_attemptCount": 3 }\n}\n')
         self.assertEqual(self.read("Content/hud.ui.xml"), '<Canvas text="{bind:_playerLimit}"/>\n')
         self.write("Content/hud.ui.xml", '<Canvas text="{bind:_maxPlayer}"/>\n')
         with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
-            self.assertNotEqual(run_rename(self.root, ["--verify"]), 0)
+            self.assertNotEqual(_run_rename(self.root, ["--verify"]), 0)
         self.assertIn("바인딩 '_maxPlayer'", stderr.getvalue())
 
     def test_reapply_finishes_after_a_merge(self) -> None:
         self.write("Source/Engine/Merged.cpp", "NewWidgetPanel a; OldWidgetPanel b;\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
         pairs = self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "t"}])
-        self.assertNotEqual(run_rename(self.root, ["--pairs", pairs]), 0)
-        self.assertEqual(run_rename(self.root, ["--pairs", pairs, "--reapply"]), 0)
+        self.assertNotEqual(_run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", pairs, "--reapply"]), 0)
         self.assertEqual(self.read("Source/Engine/Merged.cpp"), "NewWidgetPanel a; NewWidgetPanel b;\n")
         self.assertIn("OldWidgetPanel", json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"], "적용한 쌍은 금지 이름 표에 남는다")
 
     def test_pair_table_inside_the_repository_is_refused(self) -> None:
         self.write("Config/pairs.json", json.dumps([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "t"}]))
-        with self.assertRaises(SystemExit):
-            run_rename(self.root, ["--pairs", str(self.root / "Config" / "pairs.json")])
+        self.assertNotEqual(_run_rename(self.root, ["--pairs", str(self.root / "Config" / "pairs.json")]), 0)
         self.assertIn("OldWidgetPanel", self.read("Source/Engine/OldWidgetPanel.h"), "멈추면 아무것도 바꾸지 않는다")
 
     def test_shader_code_with_the_same_spelling_stops(self) -> None:
@@ -432,7 +432,7 @@ class RenameSymbolTest(unittest.TestCase):
         run_git_or_raise(["add", "-A"], cwd=self.root)
         before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
         with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
-            self.assertNotEqual(run_rename(self.root, ["readOldWidget=readNewWidget"]), 0)
+            self.assertNotEqual(_run_rename(self.root, ["readOldWidget=readNewWidget"]), 0)
         self.assertIn("Content/shaders/probe.hlsli:2", stderr.getvalue())
         self.assertNotIn("note.hlsl", stderr.getvalue(), "셰이더 주석은 멈추지 않는다")
         self.assertNotIn("shared.hlsli", stderr.getvalue(), "공유 선언은 C++ 와 같은 이름이다")
@@ -441,7 +441,7 @@ class RenameSymbolTest(unittest.TestCase):
         # 셰이더 코드를 치우면 주석 · 공유 선언은 C++ 와 함께 바뀐다
         self.write("Content/shaders/probe.hlsli", "// C++ readOldWidget 과 짝\nfloat4 readElement( uint index );\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        self.assertEqual(run_rename(self.root, ["readOldWidget=readNewWidget", "--no-ban"]), 0)
+        self.assertEqual(_run_rename(self.root, ["readOldWidget=readNewWidget", "--no-ban"]), 0)
         self.assertEqual(self.read("Content/shaders/probe.hlsli"), "// C++ readNewWidget 과 짝\nfloat4 readElement( uint index );\n")
         self.assertEqual(self.read("Content/shaders/note.hlsl"), "// readNewWidget 을 C++ 가 부른다\nfloat4 main() : SV_Target { return 0; }\n")
         self.assertEqual(self.read("Content/shaders/shared.hlsli"), '#include "shader_shared.hlsli"\nSW_SHADER_SHARED_DEFINITION void readNewWidget();\n')
@@ -449,24 +449,24 @@ class RenameSymbolTest(unittest.TestCase):
     def test_shader_code_renames_when_asked(self) -> None:
         self.write("Content/shaders/probe.hlsli", "float4 readOldWidget( uint index );\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        self.assertEqual(run_rename(self.root, ["readOldWidget=readNewWidget", "--include-shader-code"]), 0)
+        self.assertEqual(_run_rename(self.root, ["readOldWidget=readNewWidget", "--include-shader-code"]), 0)
         self.assertEqual(self.read("Content/shaders/probe.hlsli"), "float4 readNewWidget( uint index );\n")
         pairs = self.write_pairs([{"old": "readNewWidget", "new": "readOtherWidget", "why": "t", "shaders": True}])
-        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", pairs]), 0)
         self.assertEqual(self.read("Content/shaders/probe.hlsli"), "float4 readOtherWidget( uint index );\n")
 
     def test_banned_new_name_is_refused_except_revert(self) -> None:
         """금지 표의 옛 이름으로 바꾸면 거절하고, 되돌리기(그 줄이 지금 이름을 가리킨다)는 받아 반대 방향 줄을 지운다 — 표에 A → B → A 고리를 남기지 않는다."""
-        self.assertEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+        self.assertEqual(_run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
         table = json.loads(self.read(BANNED_NAMES_PATH))
         table["_bannedNames"]["GoneWidgetPanel"] = "OtherWidgetPanel — 다른 이름으로 바꿨다"
         self.write(BANNED_NAMES_PATH, dump_naming_table(table))
         run_git_or_raise(["add", "-A"], cwd=self.root)
         with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
-            self.assertNotEqual(run_rename(self.root, ["NewWidgetPanel=GoneWidgetPanel"]), 0)
+            self.assertNotEqual(_run_rename(self.root, ["NewWidgetPanel=GoneWidgetPanel"]), 0)
         self.assertIn("금지 이름 표", stderr.getvalue())
         self.assertIn("struct NewWidgetPanel", self.read("Source/Engine/NewWidgetPanel.h"))
-        self.assertEqual(run_rename(self.root, ["NewWidgetPanel=OldWidgetPanel", "--force"]), 0)   # 되돌리기 — 헤더 문자열에 옛 철자가 남아 겹침 검사를 끈다
+        self.assertEqual(_run_rename(self.root, ["NewWidgetPanel=OldWidgetPanel", "--force"]), 0)   # 되돌리기 — 헤더 문자열에 옛 철자가 남아 겹침 검사를 끈다
         self.assertIn("struct OldWidgetPanel", self.read("Source/Engine/OldWidgetPanel.h"))
         banned = json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"]
         self.assertNotIn("OldWidgetPanel", banned)
@@ -481,18 +481,18 @@ class RenameSymbolTest(unittest.TestCase):
     def test_why_in_guide_form_is_not_prefixed_twice(self) -> None:
         """쌍 표의 까닭이 이미 `새 이름 — 까닭` 꼴이면 새 이름을 다시 붙이지 않는다."""
         pairs = self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "NewWidgetPanel — 패널 이름"}])
-        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", pairs]), 0)
         self.assertEqual(json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"]["OldWidgetPanel"], "NewWidgetPanel — 패널 이름")
 
     def test_reapply_reads_the_banned_names_table(self) -> None:
-        self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "패널 이름"}])]), 0)
+        self.assertEqual(_run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "패널 이름"}])]), 0)
         self.write("Source/Engine/Merged.cpp", "OldWidgetPanel b;\n")   # 옛 바탕 갈래가 옛 이름을 다시 들여왔다
         table = json.loads(self.read(BANNED_NAMES_PATH))
         table["_bannedNames"]["OldWidgetThing"] = "NewWidgetThing — 새 끝점이 옛 철자를 다시 쓴다. reapply 하지 않는다(2026-11-28)"
         self.write(BANNED_NAMES_PATH, dump_naming_table(table))
         self.write("Source/Engine/Thing.cpp", "OldWidgetThing c;\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        self.assertEqual(run_rename(self.root, ["--reapply"]), 0)
+        self.assertEqual(_run_rename(self.root, ["--reapply"]), 0)
         self.assertEqual(self.read("Source/Engine/Merged.cpp"), "NewWidgetPanel b;\n")
         self.assertEqual(self.read("Source/Engine/Thing.cpp"), "OldWidgetThing c;\n", "reapply 하지 않는다 줄은 건너뛴다")
 

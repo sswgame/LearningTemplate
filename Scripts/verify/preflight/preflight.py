@@ -39,6 +39,7 @@ import datetime
 import inspect
 import os
 import sys
+from pathlib import Path
 from typing import IO
 
 from common.script_command import Command, ScriptContext
@@ -53,7 +54,7 @@ from common.verify_config import count_memory_jobs, read_verify_number
 from environment_setup.git_hooks import install_pre_commit_hook
 
 
-def hold_verify_lock(path) -> IO[bytes] | bool:
+def hold_verify_lock(path: Path) -> IO[bytes] | bool:
     """잠금 파일을 열어 프로세스가 끝날 때까지 배타 잠금을 쥡니다. 다른 프로세스가 쥐고 있으면 False 입니다(돌려준 파일을 닫지 않고 쥔다)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = open(path, "a+b")

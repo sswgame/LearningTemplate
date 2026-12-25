@@ -19,7 +19,7 @@ from common.include_closure import IncludeClosure  # noqa: E402
 from common.result_cache import to_cache_key  # noqa: E402
 
 
-def key(path: Path) -> str:
+def _key(path: Path) -> str:
     return to_cache_key(str(path))
 
 
@@ -36,11 +36,11 @@ class IncludeClosureTest(unittest.TestCase):
             shared = write(include / "shared.h")
             write(root / "src/shared.h")   # 꺾쇠 include 는 포함한 파일의 폴더를 보지 않는다
             closure = IncludeClosure()
-            self.assertEqual(closure.collect_paths(source, [include]), {key(source), key(local), key(deep), key(conditional), key(shared)})
-            self.assertNotIn(key(shadowed), closure.collect_paths(source, [include]))
-            list_file = closure.collect(str(source), [], (key(include),))
+            self.assertEqual(closure.collect_paths(source, [include]), {_key(source), _key(local), _key(deep), _key(conditional), _key(shared)})
+            self.assertNotIn(_key(shadowed), closure.collect_paths(source, [include]))
+            list_file = closure.collect(str(source), [], (_key(include),))
             self.assertEqual(list_file, sorted(list_file))
-            self.assertEqual(dict(list_file)[key(deep)], file_sha256(deep))
+            self.assertEqual(dict(list_file)[_key(deep)], file_sha256(deep))
 
     def test_forced_include_adds_and_macro_include_returns_none(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -49,7 +49,7 @@ class IncludeClosureTest(unittest.TestCase):
             base = write(root / "base.h")
             source = write(root / "a.cpp")
             closure = IncludeClosure()
-            self.assertEqual({path for path, _ in closure.collect(str(source), [str(pch)], ())}, {key(source), key(pch), key(base)})
+            self.assertEqual({path for path, _ in closure.collect(str(source), [str(pch)], ())}, {_key(source), _key(pch), _key(base)})
             write(root / "b.cpp", "#include SOME_MACRO\n")
             self.assertIsNone(closure.collect_paths(root / "b.cpp", []))
             self.assertIsNone(closure.collect(str(source), [str(root / "b.cpp")], ()), "강제 포함의 닫힘이 열려 있으면 TU 도 열려 있다")

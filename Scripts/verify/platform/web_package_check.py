@@ -38,7 +38,7 @@ import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from common.script_command import Command, ScriptContext
+from common.script_command import Command, CommandError, ScriptContext
 from common import app_arguments
 from common.condition_wait import wait_until
 from common.exit_code import ExitCode
@@ -224,7 +224,7 @@ def _is_profile_locked(profile_dir: Path) -> bool:
 def _wait_profile_released(profile_dir: Path) -> None:
     """끝낸 브라우저의 자식이 프로필 잠금을 놓을 때까지 기다린다. 시한을 넘기면 멈춘다 — 다음 실행이 프로필을 못 열어 엉뚱한 까닭으로 진다."""
     if wait_until(lambda: _is_profile_locked(profile_dir) is False, STOP_TIMEOUT_SECONDS) is False:
-        raise SystemExit(f"[web-package-check] FAILED the browser kept {profile_dir / PROFILE_LOCK_NAME} for {STOP_TIMEOUT_SECONDS}s after it was stopped")
+        raise CommandError(f"the browser kept {profile_dir / PROFILE_LOCK_NAME} for {STOP_TIMEOUT_SECONDS}s after it was stopped")
 
 
 def _run_browser(browser: str, profile_dir: Path, url: str, headed: bool, timeout_seconds: int) -> RunReport:

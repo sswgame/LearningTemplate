@@ -11,7 +11,11 @@
 훅 계약(code.claude.com/docs/en/hooks): 종료 코드 0 과 JSON 객체 하나로 답한다. 0 · 2 가 아닌 종료 코드는 호출을 막지 않는다. `additionalContext` 만 내면 권한 확인은 평소대로 돈다.
 
 도구 호출마다 새 프로세스라 re · json 을 들이는 값이 파이썬 기동만큼 든다. 도구 사건은 내장 모듈(_sre · _json · marshal)과 규칙 캐시만 쓴다.
+경로도 pathlib 이 아니라 `os.path` 로 다룬다: pathlib 을 들이면 호출마다 5~6 ms 가 더 든다(2026-12-25, 빈 파이썬 36 ms 대 41~42 ms, 40 번 잰 최솟값 두 번).
 """
+
+from __future__ import annotations
+
 import _json
 import _sre
 import marshal
@@ -20,6 +24,11 @@ import sys
 import time
 
 from shell_command import parse_shell, resolve_path
+
+TYPE_CHECKING = False   # typing 을 들이지 않는다. 형식 검사기는 이 이름을 참으로 본다
+if TYPE_CHECKING:
+    import re
+    from types import ModuleType
 
 # tempfile.gettempdir() 와 같은 환경 변수 차례다. tempfile 은 shutil · random 까지 들인다.
 STATE_DIR = os.path.join(os.path.abspath(next((os.environ[name] for name in ("TMPDIR", "TEMP", "TMP") if os.environ.get(name)), "/tmp")), "claude-hook-policy")
@@ -52,7 +61,7 @@ class JsonDefaults:
 SCAN_JSON = _json.make_scanner(JsonDefaults())
 
 
-def parse_json(text: str):
+def parse_json(text: str) -> object:
     """json 패키지 없이 값 하나를 읽는다. 뒤에 붙은 글은 보지 않는다."""
     try:
         return SCAN_JSON(text.lstrip(" \t\r\n"), 0)[0]
@@ -60,7 +69,7 @@ def parse_json(text: str):
         raise ValueError("JSON 값이 없다") from error
 
 
-def dump_json(value) -> str:
+def dump_json(value: object) -> str:
     """json.dumps(ensure_ascii=False) 와 같은 값을 쓴다."""
     if isinstance(value, str):
         return _json.encode_basestring(value)
@@ -122,7 +131,7 @@ class RuleTable:
             os.remove(temporary)   # 다른 훅이 읽는 중이다. 다음 호출이 다시 짓는다
 
     @staticmethod
-    def read_local_override(json, table: dict) -> str:
+    def read_local_override(json: ModuleType, table: dict) -> str:
         """실험 설정이 끄는 알림 이름. 꼴이 틀렸거나 없는 이름 · 거절 규칙이면 ValueError 로 멈춘다(main 이 PreToolUse 를 모두 거절한다)."""
         try:
             with open(LOCAL_RULES_PATH, encoding="utf-8-sig") as stream:   # PowerShell 의 `>` 는 BOM 을 붙인다
@@ -154,7 +163,7 @@ class RuleTable:
         arguments = {}
         compile_original = _sre.compile
 
-        def record(*call):
+        def record(*call: object) -> re.Pattern:
             # 연산 번호는 int 파생(_NamedIntConstant)이라 marshal 이 못 쓴다
             arguments.setdefault(call[0], tuple([int(op) for op in value] if isinstance(value, list) else value for value in call))
             return compile_original(*call)
@@ -171,7 +180,7 @@ class RuleTable:
             raise RuntimeError(f"_sre.compile 을 지나지 않은 정규식: {sorted(missing)}")
         return {"version": sys.version, "stats": stats, "table": table, "patterns": arguments}
 
-    def regex(self, pattern: str):
+    def regex(self, pattern: str) -> re.Pattern:
         compiled = self._compiled.get(pattern)
         if compiled is None:
             compiled = self._compiled[pattern] = _sre.compile(*self._sre_arguments[pattern])
@@ -230,7 +239,7 @@ class AgentStartContext:
         return []
 
 
-def normalize_tool_name(payload: dict) -> str:
+def _normalize_tool_name(payload: dict) -> str:
     """Cursor 가 이 훅을 부를 때 쓰는 이름(`Shell` · `MCP:<도구>`)을 Claude Code 이름으로 바꾼다."""
     name = str(payload.get("tool_name", ""))
     if name == "Shell":
@@ -248,7 +257,7 @@ class ToolCall:
     """PreToolUse 입력 하나. 도구마다 다른 인자를 명령 줄 · 읽는 경로 · 쓰는 경로로 바꿔 규칙이 도구 이름을 모르게 한다."""
 
     def __init__(self, payload: dict) -> None:
-        self.tool = normalize_tool_name(payload)
+        self.tool = _normalize_tool_name(payload)
         self.input = payload.get("tool_input") or {}
         self.agent_id = payload.get("agent_id")
         self.agent_type = payload.get("agent_type")
@@ -372,7 +381,7 @@ class Advice:
         return " · ".join((["규칙 문서 " + ", ".join(documents)] if documents else []) + (["스킬 " + ", ".join(skills)] if skills else []))
 
 
-def find_learned_name(table: RuleTable, call: ToolCall) -> str | None:
+def _find_learned_name(table: RuleTable, call: ToolCall) -> str | None:
     """이 호출이 문맥에 들이는 것의 이름. 스킬은 전체 이름이라 같은 끝 이름의 플러그인 스킬과 섞이지 않는다."""
     if call.tool == "Skill":
         return "skill:" + str(call.input.get("skill", "")).lstrip("/")
@@ -387,7 +396,7 @@ def find_learned_name(table: RuleTable, call: ToolCall) -> str | None:
     return None
 
 
-def refuse(reason: str) -> dict:
+def _refuse(reason: str) -> dict:
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason}}
 
 
@@ -404,14 +413,14 @@ def on_pre_tool_use(payload: dict) -> dict | None:
             AgentStartContext.leave(call.session_id, call.input["subagent_type"], Advice(table).list_for_prompt(str(call.input.get("prompt", ""))))
     names = []
     if reason is None:
-        learned = find_learned_name(table, call)
+        learned = _find_learned_name(table, call)
         state.known |= {learned} if learned else set()
         names = [name for name in Advice(table).list_for_call(call, not call.agent_id or call.agent_type in editor_types) if name not in state.known]
         state.known |= set(names)
     if state.known != before:
         state.save()
     if reason is not None:
-        return refuse(reason)
+        return _refuse(reason)
     if not names:
         return None
     text = f"[저장소 규칙] 이 문맥에서 처음 닿은 곳이다. 여기를 고치거나 돌리는 일의 기준: {Advice.format(names)}. 큰 문서는 `## ` 제목으로 맡은 절만 찾아 읽어도 된다."
@@ -444,13 +453,13 @@ def on_pre_compact(payload: dict) -> None:
         state.save()
 
 
-def on_stop(payload: dict) -> dict | None:
+def _on_stop(payload: dict) -> dict | None:
     from final_reply import find_stop_refusal
     return find_stop_refusal(payload, RuleTable().table["_reply"])
 
 
 # `.claude/settings.json` 에 등록한 사건과 같아야 한다(test_tool_policy 가 본다).
-HANDLERS = {"PreToolUse": on_pre_tool_use, "SubagentStart": on_agent_start, "PreCompact": on_pre_compact, "Stop": on_stop}
+HANDLERS = {"PreToolUse": on_pre_tool_use, "SubagentStart": on_agent_start, "PreCompact": on_pre_compact, "Stop": _on_stop}
 CURSOR_EVENTS = {"preToolUse": "PreToolUse", "preCompact": "PreCompact", "stop": "Stop"}
 
 
@@ -471,7 +480,7 @@ def main() -> int:
         if event_name != "PreToolUse":
             sys.stderr.write(f"hook_policy: {event_name} 을 처리하지 못했다({error!r})\n")
             return 1
-        output = refuse(f"[도구 정책] 훅이 규칙을 읽지 못해 모든 도구 호출을 거절한다: {error}. 사람이 그 파일을 고치거나 지운다.")
+        output = _refuse(f"[도구 정책] 훅이 규칙을 읽지 못해 모든 도구 호출을 거절한다: {error}. 사람이 그 파일을 고치거나 지운다.")
     if output is not None:
         sys.stdout.buffer.write(dump_json(output).encode("utf-8"))
     return 0

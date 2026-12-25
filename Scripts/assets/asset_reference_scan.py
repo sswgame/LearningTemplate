@@ -112,7 +112,7 @@ def load_config(project_root: Path) -> FieldConfig:
     set_write_target: set[str] = set()
     for owner in require_value(generated, "listOwner", list, generated_path):
         set_field.update(require_value(owner, "listField", list, generated_path))
-        # 쓰는 자리 칸(`PROPERTY( WriteTarget )`)은 생성 표가 주인마다 적는다. 쓰는 자리가 없는 주인은 키를 적지 않는다(생성기 `make_row`).
+        # 쓰는 자리 칸(`PROPERTY( WriteTarget )`)은 생성 표가 주인마다 적는다. 쓰는 자리가 없는 주인은 키를 적지 않는다(생성기 `_make_row`).
         list_write_target = owner.get("listWriteTargetField", [])
         if not isinstance(list_write_target, list):
             raise ValueError(f"{generated_path}: listWriteTargetField 는 배열이어야 한다: {list_write_target!r}")
@@ -286,7 +286,7 @@ def extract_references(relative_path: str, text: str, config: FieldConfig) -> li
 class AssetSet:
     """있는 에셋 id(소문자, `Content/` 뒤)와 그 폴더들입니다."""
 
-    def __init__(self, list_asset_id: Iterable[str]):
+    def __init__(self, list_asset_id: Iterable[str]) -> None:
         self.set_file: set[str] = set()
         self.set_folder: set[str] = set()
         for asset_id in list_asset_id:
@@ -357,7 +357,7 @@ def find_path_reference_problems(map_reference: dict[str, list[Reference]], map_
 
 def is_config_referrer(relative_path: str, config: FieldConfig) -> bool:
     """경로 칸을 훑는 설정 파일(`_listConfigFile` 패턴에 맞는 저장소 기준 경로)인지."""
-    return compile_any_path_pattern(config.list_config_file)(relative_path)
+    return _compile_any_path_pattern(config.list_config_file)(relative_path)
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
@@ -380,7 +380,7 @@ def _matches_segments(list_pattern: list[re.Pattern[str] | None], pattern_index:
 
 
 @functools.cache   # 패턴은 설정의 몇십 개뿐인데 `lint --all` 이 파일 수 × 패턴 수(약 140 만 번)만큼 묻는다. 부를 때마다 정규식을 지으면 린트 시간의 2 할이었다
-def compile_path_pattern(pattern: str) -> Callable[[str], bool]:
+def _compile_path_pattern(pattern: str) -> Callable[[str], bool]:
     """C++ `StringUtil::matchesPathPattern` 과 같은 판정 함수 — `/` 없는 패턴은 파일 이름에, 있으면 마디별로. `*` · `?` 는 마디를 넘지 않고 마디 `**` 만 넘는다. 대소문자 무시."""
     if "/" not in pattern:
         name = _wildcard_to_regex(pattern)
@@ -394,14 +394,14 @@ def compile_path_pattern(pattern: str) -> Callable[[str], bool]:
 
 
 @functools.cache
-def compile_any_path_pattern(list_pattern: tuple[str, ...]) -> Callable[[str], bool]:
+def _compile_any_path_pattern(list_pattern: tuple[str, ...]) -> Callable[[str], bool]:
     """패턴 여럿 가운데 하나에 맞는가(겹친 패턴은 한 번만 본다) — 저장소 경로마다 묻는 고르기(`list_pattern_files` · `is_config_referrer`)가 쓴다."""
-    list_match = [compile_path_pattern(pattern) for pattern in dict.fromkeys(list_pattern)]
+    list_match = [_compile_path_pattern(pattern) for pattern in dict.fromkeys(list_pattern)]
     return lambda path: any(match(path) for match in list_match)
 
 
 def _matches_path_pattern(pattern: str, path: str) -> bool:
-    return compile_path_pattern(pattern)(path)
+    return _compile_path_pattern(pattern)(path)
 
 
 def _collect_owners(value: object, list_key: list[str], out: list[dict]) -> None:
@@ -458,8 +458,8 @@ def _find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldCon
         if is_domain_relative and set_domain_relative is None:
             set_domain_relative = {owner_id.partition("/")[2] for owner_id in set_owner_id if "/" in owner_id}
         set_candidate = set_domain_relative if is_domain_relative else set_owner_id
-        list_within_match = [compile_path_pattern(within) for within in list_within] if list_within is not None else None
-        matches = compile_path_pattern(pattern)
+        list_within_match = [_compile_path_pattern(within) for within in list_within] if list_within is not None else None
+        matches = _compile_path_pattern(pattern)
         if not any(matches(candidate) and (list_within_match is None or any(within(candidate) for within in list_within_match)) for candidate in set_candidate):
             out.append((key_path, pattern.lower()))
     return out
@@ -549,7 +549,7 @@ class RewriteRules:
 def rewrite_asset_path(path: str, list_rule: list[tuple[str, str, bool]] | RewriteRules, ignore_case: bool = False) -> str | None:
     """
     @p path 가 옮기는 자리(규칙의 옛 자리 그 자체, 또는 폴더 · 산출물 접두 규칙이면 그 아래 `/` · `.`)면 새 자리로 바꾼 글, 아니면 None.
-    규칙 접두는 소문자다(`move_asset.make_rules`). 옮기기의 참조 · 리터럴은 글자 그대로 견주고, 설정 패턴 칸(C++ `rewriteConfigPatterns`)만 @p ignore_case 로 견준다.
+    규칙 접두는 소문자다(`move_asset._make_rules`). 옮기기의 참조 · 리터럴은 글자 그대로 견주고, 설정 패턴 칸(C++ `rewriteConfigPatterns`)만 @p ignore_case 로 견준다.
     """
     rules = list_rule if isinstance(list_rule, RewriteRules) else RewriteRules(list_rule)
     return rules.find(path, path.lower() if ignore_case else path)
@@ -610,7 +610,7 @@ def collect_reference_problems(map_reference: dict[str, list[Reference]], assets
 
 def list_pattern_files(list_relative_path: Iterable[str], config: FieldConfig) -> list[str]:
     """패턴 칸을 선언한 설정 파일(`_listConfigPattern` 의 `_filePattern`)."""
-    matches = compile_any_path_pattern(tuple(entry.file_pattern for entry in config.list_config_pattern))
+    matches = _compile_any_path_pattern(tuple(entry.file_pattern for entry in config.list_config_pattern))
     return [path for path in list_relative_path if matches(path)]
 
 

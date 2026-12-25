@@ -43,6 +43,7 @@ from common.config_file import read_json
 from common.automation_report_keys import ReportKey  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree, list_changed_files, run_git  # noqa: E402
+from common.script_command import CommandError  # noqa: E402
 from common.shared_file_update import lock_shared_file, replace_text_atomically  # noqa: E402
 from common.stage_report import find_dump_path  # noqa: E402
 from common.verify_config import read_verify_list, read_verify_list_table  # noqa: E402
@@ -80,12 +81,12 @@ class VerifyFailure:
     @staticmethod
     def from_report(stage: str, report: dict, rerun: str = "") -> VerifyFailure:
         """
-        편 시나리오 단계 보고 하나(`flatten_scenario_report` · 지은 `make_crash_report`). 로그는 재현 명령의 `-log-file=`, 덤프는 그 로그의 크래시 보고 목록에서 읽는다.
+        편 시나리오 단계 보고 하나(`flatten_scenario_report` · 지은 `_make_crash_report`). 로그는 재현 명령의 `-log-file=`, 덤프는 그 로그의 크래시 보고 목록에서 읽는다.
         다시 돌릴 명령은 @p rerun, 없으면 보고의 재현 명령(그 시나리오 · 백엔드 하나를 띄우는 App 명령줄)이다.
         """
         reproduce = str(report.get(ReportKey.reproduce, ""))
         match = LOG_FILE_ARGUMENT.search(reproduce)
-        log = match.group(1) if match else str(report.get(ReportKey.log, ""))   # 지은 Crash 보고(`make_crash_report`)는 재현 명령 없이 자식 로그를 적는다
+        log = match.group(1) if match else str(report.get(ReportKey.log, ""))   # 지은 Crash 보고(`_make_crash_report`)는 재현 명령 없이 자식 로그를 적는다
         return VerifyFailure(stage, str(report.get(ReportKey.name, "")), str(report.get(ReportKey.failureKind) or report.get(ReportKey.result, "")),
                              str(report.get(ReportKey.reason, "")), str(report.get(ReportKey.backend, "")), log, find_dump_path(log), rerun=rerun or reproduce)
 
@@ -116,7 +117,7 @@ def _read_seen_count(path: Path) -> int:
         return 0
     text = path.read_text(encoding="utf-8").strip()
     if not text.isdigit():
-        raise SystemExit(f"[VerifyRecord] {path} 가 깨졌다(줄 수가 아니다: {text!r}) - 지우면 처음부터 다시 찍는다")
+        raise CommandError(f"{path} 가 깨졌다(줄 수가 아니다: {text!r}) - 지우면 처음부터 다시 찍는다")
     return int(text)
 
 
@@ -199,7 +200,7 @@ def _read_record(path: Path) -> dict:
     try:
         return read_json(path)
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise SystemExit(f"[VerifyRecord] {path} 가 깨졌다({error}) - 지우면 그 기록 없이 다시 돈다") from error
+        raise CommandError(f"{path} 가 깨졌다({error}) - 지우면 그 기록 없이 다시 돈다") from error
 
 
 def _update_record(path: Path, change: Callable[[dict], None]) -> None:

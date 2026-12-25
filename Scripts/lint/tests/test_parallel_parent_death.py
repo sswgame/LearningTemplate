@@ -19,7 +19,7 @@ from common.parallel import flat_map_in_processes  # noqa: E402
 SLEEP_SECONDS = 600
 
 
-def sleep_item(item: int) -> list[int]:
+def _sleep_item(item: int) -> list[int]:
     print("started", flush=True)
     time.sleep(SLEEP_SECONDS)
     return [item]
@@ -36,6 +36,6 @@ class ParallelParentDeathTest(unittest.TestCase):
 
 if __name__ == "__main__":
     if "--run" in sys.argv:
-        flat_map_in_processes(sleep_item, range(1000), worker_count=2)
+        flat_map_in_processes(_sleep_item, range(1000), worker_count=2)
     else:
         unittest.main()

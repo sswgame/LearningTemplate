@@ -60,7 +60,7 @@ def write_worktree_database(main_root: Path, list_entry: list[dict], list_tree_r
     # 명령 고쳐 쓰기는 트리마다 같으므로 자리표 트리로 한 번만 하고 트리마다 경로만 바꾼다 — 트리마다 고치면 트리 하나에 십수 초가 든다.
     placeholder = Path("__SW_TREE_ROOT__")
     template = _format_database([{**entry, "file": rewrite_command(entry["file"], main_root, placeholder),
-                                 "command": rewrite_command(expand_pch_headers(entry["command"]), main_root, placeholder)} for entry in list_entry])
+                                  "command": rewrite_command(expand_pch_headers(entry["command"]), main_root, placeholder)} for entry in list_entry])
     count = 0
     for tree_root in (path.resolve() for path in list_tree_root):
         # 부모가 본 트리의 조상이면 그 부모의 설정이 본 트리의 색인까지 끄므로, 그런 자리의 워크트리는 쓰지 않는다.

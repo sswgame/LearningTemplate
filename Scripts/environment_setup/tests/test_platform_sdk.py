@@ -17,12 +17,12 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from environment_setup import platform_sdk  # noqa: E402
-from environment_setup.tool_search import _expand_search_root_globs  # noqa: E402
+from environment_setup.tool_search import expand_search_root_globs  # noqa: E402
 
 JDK_FOLDER = "jdk-21.0.5+11"
 
 
-def make_sdk() -> platform_sdk.PlatformSdk:
+def _make_sdk() -> platform_sdk.PlatformSdk:
     """설정 파일을 읽지 않는 PlatformSdk(받기 키만 든다)."""
     sdk = object.__new__(platform_sdk.PlatformSdk)
     sdk._search = {"jdk_download_urls": "https://example.invalid/jdk.zip", "jdk_version": "21.0.5+11", "jdk_sha256": "0" * 64}
@@ -40,7 +40,7 @@ class PlatformSdkTest(unittest.TestCase):
         with mock.patch.object(platform_sdk, "resolve_tools_subdir", return_value=root), \
                 mock.patch.object(platform_sdk, "tools_cache_dir", return_value=folder), \
                 mock.patch.object(platform_sdk, "ensure_cached_download", return_value=archive):
-            return make_sdk().install_jdk()
+            return _make_sdk().install_jdk()
 
     def test_fresh_install_moves_the_whole_jdk_in_one_rename(self) -> None:
         with tempfile.TemporaryDirectory() as name:
@@ -66,7 +66,7 @@ class PlatformSdkTest(unittest.TestCase):
             folder = Path(name).resolve()
             for version in ("llvm-9", "llvm-21"):
                 (folder / version).mkdir()
-            self.assertEqual(_expand_search_root_globs([str(folder / "llvm-*")]), [str(folder / "llvm-21"), str(folder / "llvm-9")])
+            self.assertEqual(expand_search_root_globs([str(folder / "llvm-*")]), [str(folder / "llvm-21"), str(folder / "llvm-9")])
 
 
 if __name__ == "__main__":

@@ -16,14 +16,13 @@ from pathlib import Path
 
 from verify.preflight.gpu_scope import GpuPlan
 from verify.preflight.history_store import make_ctest_name_regex
-from verify.platform.linux_verify import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION
-from verify.preflight.load_budget import OVER_BUDGET_LINE
-from verify.preflight.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, TimeLimit, list_tree_changes, read_lines
+from verify.preflight.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, StageContext, Stage, StageFailedError, list_tree_changes, read_lines
 from verify.preflight.verify_record import VERIFY_FOLDER
 from common.app_arguments import flag, option
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.git import read_head_commit
 from common.verify_config import get_machine_slots
+from common.verify_lines import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, OVER_BUDGET_LINE
 from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, RELEASE_SERVER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
@@ -131,7 +130,7 @@ class CacheEvictJob(Job):
         return True
 
 
-def run_shipping_check(shell: StageContext, *arguments: str) -> bool:
+def _run_shipping_check(shell: StageContext, *arguments: str) -> bool:
     """배포 구성의 기동 · 종료(shipping_check.py) — `--skip-build` 면 지어 둔 산출물만 띄운다."""
     return shell.run_logged("shipping-check", [*SCRIPTS, "preflight", "shipping-check", *arguments], f"{LOG_FOLDER}/shipping.log", 8, exit_name="shipping-check") == 0
 
@@ -149,7 +148,7 @@ class ShippingBuildJob(Job):
         for preset in self.presets:
             shell.build(preset)
         # 기동 · 종료 확인을 빌드 갈래 끝에서 바로 — 살아 있음 판정이라 다른 빌드와 겹쳐도 되고, 실패가 cpu 단계 끝(2026-11-21 시작 74 분 뒤)이 아니라 배포 빌드 직후에 나온다.
-        return run_shipping_check(shell, "--skip-build")
+        return _run_shipping_check(shell, "--skip-build")
 
 
 class DebugBuildJob(Job):
@@ -200,7 +199,7 @@ class ServerUnitJob(CpuFailedTestsJob):
 
         # 배포 빌드 · 기동은 build 단계의 ShippingBuildJob 몫이다. build 가 돌았거나 그 통과 기록이 이 커밋을 덮으면 끝났고,
         # --from 이 건너뛰고 기록도 덮지 못했을 때(면제, `skipped_records`)만 여기서 짓고 띄운다.
-        return BuildStage.record not in shell.skipped_records or run_shipping_check(shell)
+        return BuildStage.record not in shell.skipped_records or _run_shipping_check(shell)
 
     @staticmethod
     def list_failed_cases(report: Path) -> list[str]:

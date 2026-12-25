@@ -39,7 +39,8 @@ from common.log_lines import read_last_result_line, read_result_value
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
 from common.project_paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, to_source_form
 from common.run_process import ProcessResult, run_process
-from common.cmake_build import build_preset_or_exit
+from common.script_command import CommandError
+from common.cmake_build import require_preset_build
 from common.parallel import map_in_threads
 from common.verify_config import read_verify_number
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
@@ -768,7 +769,7 @@ def select_determinism_stages(item: CtestItem, scenario: str, name: str, build_d
 
 
 def _run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: dict[str, list[ChangedFile]], project_root: Path, build_dir: Path,
-                                 find_branch: Callable[[str], str], map_quarantine: dict[str, QuarantineEntry]) -> list[ChangedRow]:
+                                  find_branch: Callable[[str], str], map_quarantine: dict[str, QuarantineEntry]) -> list[ChangedRow]:
     """새 시나리오마다 혼자 · 앞 단계 하나 · 두 번 이어 돌려 사진을 바이트로 견준 줄(사진을 찍지 않는 시나리오는 통과 줄).
 
     바뀐 시나리오는 빼고 새것만, 백엔드 하나에서 돈다 — 앞 단계에 달린 값은 게임 쪽에서 생겨 백엔드와 무관하고, 시나리오 하나에 기동 하나 · 단계 넷이 든다.
@@ -838,8 +839,8 @@ def run_changed(project_root: Path, preset: str, base: str, *, full: bool = Fals
         return ExitCode.PASSED
     # ctest 항목도 이 빌드가 정한다(구성이 CMake 파일의 바뀜을 다시 읽는다). 묶음 검증은 앞 단계가 이미 지어 몇 초다.
     try:
-        build_preset_or_exit(preset, cwd=project_root)
-    except SystemExit as problem:
+        require_preset_build(preset, cwd=project_root)
+    except CommandError as problem:
         print(f"[Changed] {problem}")
         print("CHANGED_FAILED")
         return ExitCode.FAILURE

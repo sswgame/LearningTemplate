@@ -31,7 +31,7 @@ ENUMERATOR = re.compile(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*(ENUMERATOR[ \t]*
 DESKTOP_ONLY_KINDS = ("Editor", "EditorExtension")
 # 의존이 꺼지면 오류 대신 함께 꺼지는 종류(그 모듈만 없다). 쓰지 않는 키트를 살리는 쪽도 아니다.
 FOLLOWER_KINDS = ("EditorExtension", "DevFeature")
-# 키트 공유 모듈(`Game_<X>`)을 쓰면 서버 · 클라이언트 짝(`Game_Server_<X>` · `Game_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generate/resolve_modules.py` 의 collect_unused_kits)이 이 규칙을 쓴다.
+# 키트 공유 모듈(`Game_<X>`)을 쓰면 서버 · 클라이언트 짝(`Game_Server_<X>` · `Game_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generate/resolve_modules.py` 의 _collect_unused_kits)이 이 규칙을 쓴다.
 KIT_SHARED_MODULE = re.compile(r"Game_(?!(?:Server|Client|EditorPlugin)_)(.+)")
 # 키트 · 게임 폴더 이름 규칙 — 모듈 폴더 이름이 모듈 이름과 대상을 정한다(언리얼 플러그인 모듈 Type: Runtime · ClientOnly · ServerOnly · Editor).
 # 키트는 `Kits/<성격>/<묶음>/<키트>/` 이고 그 아래 모듈 폴더는 이 표의 하위 폴더뿐이다. 키트의 개발 몫은 `Source/Dev/Features/` 의 개발 기능 DLL(`DevFeature_<X>`)이다.

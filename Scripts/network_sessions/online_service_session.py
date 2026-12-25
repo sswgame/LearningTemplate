@@ -35,7 +35,7 @@ from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS
 from common.project_paths import get_project_root
 from common.script_read_keys import ScriptMember
 from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG, MATCH_MINIGAME, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS, ChildProcess,
-                                              MultiProcessSession, finish_session, report)
+                                              MultiProcessSession, finish_session)
 from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 

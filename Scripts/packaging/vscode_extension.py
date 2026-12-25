@@ -49,7 +49,7 @@ MAP_CONTENT_TYPE = {
 }
 
 
-def _find_code_executable(explicit_path: str | None) -> Path:
+def find_code_executable(explicit_path: str | None) -> Path:
     """VS Code 실행 파일(Electron). 없으면 멈춘다."""
     list_candidate: list[Path] = []
     if explicit_path:
@@ -276,7 +276,7 @@ class VscodeExtensionCommand(Command):
             for extension in args.extension:
                 _write_package((context.root / extension).resolve())
             return ExitCode.PASSED
-        code_path = _find_code_executable(args.code)
+        code_path = find_code_executable(args.code)
         list_passed = [self.run_one(args, code_path, (context.root / extension).resolve()) for extension in args.extension]
         return ExitCode.PASSED if all(list_passed) else ExitCode.FAILURE
 
