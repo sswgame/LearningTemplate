@@ -342,7 +342,10 @@ namespace sw
 
     bool CharacterAppearanceComponent::isSocketRefreshNeeded( const SkeletalMeshComponent& body ) const
     {
-        return _bBodyPoseCaptured == SW_TRUE || body.getModelSpaceRevision() != _socketPoseRevision;
+        const bool bPoseChanged = _bBodyPoseCaptured == SW_TRUE || body.getModelSpaceRevision() != _socketPoseRevision;
+        // 몸 메시가 주 컴포넌트와 따로면 부품 자리(`makeUnitToHolder`)는 본이 그대로여도 몸의 트랜스폼을 따라 바뀐다. 워커라 월드 행렬(더티 캐시)은 읽지 않는다.
+        const bool bSeparateBody = getOwner().getPrimarySceneComponent() != &body;
+        return bPoseChanged || bSeparateBody;
     }
 
     void CharacterAppearanceComponent::onSocketTaskMeshDetached( SkeletalMeshComponent& /*unit*/ )
@@ -1972,7 +1975,7 @@ namespace sw
     void CharacterAppearanceComponent::refreshSocketTransforms( const SkeletalMeshComponent& body )
     {
         GameObjectManager* pManager = findMutableManager();
-        if ( pManager == nullptr )
+        if ( pManager == nullptr || isSocketRefreshNeeded( body ) == false )
             return;
         // 평가 안에서는 워커가 이미 떠 두었다. 평가 밖(캡처 없이 마무리)에서는 여기서 복사한다.
         if ( _bBodyPoseCaptured == SW_TRUE )
@@ -1982,11 +1985,14 @@ namespace sw
         }
         else
         {
-            // 캡처가 건너뛴 프레임(본이 그대로)은 소켓 부품도 제자리다 — 부품마다 찾고 변환을 다시 쓰지 않는다. 조립이 번호를 지웠거나 평가 밖이면 여기서 뜬다.
+            // 조립이 번호를 지웠거나 평가 밖이면 여기서 뜬다. 번호가 같으면(따로 선 몸) 뜬 본으로 자리만 다시 잡는다.
             const uint64 revision = body.getModelSpaceRevision();
-            if ( revision == _socketPoseRevision || CharacterPoseUtil::copyUnitPose( body, _bodyBones ) == false )
-                return;
-            _socketPoseRevision = revision;
+            if ( revision != _socketPoseRevision )
+            {
+                if ( CharacterPoseUtil::copyUnitPose( body, _bodyBones ) == false )
+                    return;
+                _socketPoseRevision = revision;
+            }
         }
         optional<float4x4> unitToOwner; // 몸에 붙은 소켓 부품이 있을 때만, 한 번만 만든다
         for ( const SpawnedPart& spawned : _listSpawnedPart )
@@ -2436,8 +2442,7 @@ namespace sw
             AnimationPhaseTaskTable::makeWithoutPhases<&CharacterAppearanceComponent::isPhaseTaskRequestingFrame>()
                 .withAssetsReady<&CharacterAppearanceComponent::isMergedMeshReady>()
                 .withCapture<&CharacterAppearanceComponent::captureSocketPose>()
-                .withFinish<&CharacterAppearanceComponent::refreshSocketTransforms>()
-                .withFinishNeeded<&CharacterAppearanceComponent::isSocketRefreshNeeded>()
+                .withFinish<&CharacterAppearanceComponent::refreshSocketTransforms, &CharacterAppearanceComponent::isSocketRefreshNeeded>()
                 .withMeshDetached<&CharacterAppearanceComponent::onSocketTaskMeshDetached>();
         _socketTaskRegistration = body.registerAnimationPhaseTask( kSocketTask, *this );
         _taskUnit               = bodyHandle;

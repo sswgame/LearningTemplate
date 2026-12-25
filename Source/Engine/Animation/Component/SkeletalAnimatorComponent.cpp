@@ -58,6 +58,8 @@ namespace sw
 
     void SkeletalAnimatorComponent::finishAnimationFrame( SkeletalMeshComponent& skeletalMesh )
     {
+        if ( isFinishNeeded( skeletalMesh ) == false )
+            return;
         // 게임 스레드에서 다시 비추는 것은 바깥 코드를 부른 유닛뿐이다. 받는 쪽이 부르다가 구독을 풀 수 있어 부르기 전에 본다.
         const bool bCallsOut = _notifyDispatch.getListener() != nullptr || _listRootMotionModifier.empty() == false;
         // 알림이 먼저다 — 받는 쪽(모션 워핑 창)이 이번 프레임의 루트 모션을 바꿀 수 있다.
@@ -70,7 +72,7 @@ namespace sw
     bool SkeletalAnimatorComponent::isFinishNeeded( const SkeletalMeshComponent& /*skeletalMesh*/ ) const
     {
         // `finishAnimationFrame` 이 하는 일은 알림 보내기(받는 쪽이 있을 때) · 루트 모션 적용(뽑을 때) · 바깥 코드를 부른 뒤의 다시 비추기(받는 쪽 · 수정자가 있을 때)뿐이다.
-        // 셋의 조건이 모두 거짓이면 마무리는 아무것도 하지 않는다.
+        // `finishAnimationFrame` 도 첫 줄에서 이것을 물어, 조건에 없는 일은 평가 밖에서도 돌지 않는다.
         const bool bCallsOut = _notifyDispatch.getListener() != nullptr || _listRootMotionModifier.empty() == false;
         return bCallsOut || _bExtractRootMotion == SW_TRUE;
     }
@@ -760,8 +762,7 @@ namespace sw
                 .withPrepare<&SkeletalAnimatorComponent::prepareAnimationFrame>()
                 .withSyncPlayer<&SkeletalAnimatorComponent::findSyncPlayer>()
                 .withCapture<&SkeletalAnimatorComponent::captureAnimationResult>()
-                .withFinish<&SkeletalAnimatorComponent::finishAnimationFrame>()
-                .withFinishNeeded<&SkeletalAnimatorComponent::isFinishNeeded>()
+                .withFinish<&SkeletalAnimatorComponent::finishAnimationFrame, &SkeletalAnimatorComponent::isFinishNeeded>()
                 .withSharedPose<&SkeletalAnimatorComponent::describeSharedPose, &SkeletalAnimatorComponent::findSharedPoseClip>()
                 .withMeshDetached<&SkeletalAnimatorComponent::onAnimationMeshDetached>()
                 .withDebugState<&SkeletalAnimatorComponent::collectDebugState>();

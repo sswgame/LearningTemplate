@@ -209,8 +209,7 @@ namespace AnimationVisibilityTickTestInternal
         static const AnimationPhaseTaskTable& getPhaseTaskTable()
         {
             static constexpr AnimationPhaseTaskTable kPhaseTask = AnimationPhaseTaskTable::makeWithoutPhases<&OptionalFinishTask::isAnimationActive>()
-                                                                      .withFinish<&OptionalFinishTask::finishAnimationFrame>()
-                                                                      .withFinishNeeded<&OptionalFinishTask::isFinishNeeded>();
+                                                                      .withFinish<&OptionalFinishTask::finishAnimationFrame, &OptionalFinishTask::isFinishNeeded>();
             return kPhaseTask;
         }
 
@@ -663,20 +662,20 @@ SW_TEST_CASE( AnimationVisibilityTickTest, FinishRunsOnlyWhenFinishNeeded )
     using namespace AnimationVisibilityTickTestInternal;
     constexpr GameSeconds kFrame{ 1.0f / 60.0f };
     GameObjectManager     manager;
-    GameObject*           pOptional  = manager.createGameObject( hashed_string( "Optional" ) );
-    GameObject*           pAlways = manager.createGameObject( hashed_string( "Always" ) );
+    GameObject*           pOptional = manager.createGameObject( hashed_string( "Optional" ) );
+    GameObject*           pAlways   = manager.createGameObject( hashed_string( "Always" ) );
     SW_REQUIRE_NOT_NULL( pOptional );
     SW_REQUIRE_NOT_NULL( pAlways );
-    SkeletalMeshComponent* pOptionalMesh  = pOptional->addComponent<SkeletalMeshComponent>();
-    SkeletalMeshComponent* pAlwaysMesh = pAlways->addComponent<SkeletalMeshComponent>();
+    SkeletalMeshComponent* pOptionalMesh = pOptional->addComponent<SkeletalMeshComponent>();
+    SkeletalMeshComponent* pAlwaysMesh   = pAlways->addComponent<SkeletalMeshComponent>();
     SW_REQUIRE_NOT_NULL( pOptionalMesh );
     SW_REQUIRE_NOT_NULL( pAlwaysMesh );
     pOptionalMesh->setSkeleton( makeArmSkeleton() );
     pAlwaysMesh->setSkeleton( makeArmSkeleton() );
-    OptionalFinishTask    optionalTask;
+    OptionalFinishTask optionalTask;
     ScriptedSwingTask  alwaysTask; // 묻는 훅이 없다 — 프레임마다 마무리가 루트 이동을 더한다
-    const Subscription optionalRegistration  = pOptionalMesh->registerAnimationPhaseTask( OptionalFinishTask::getPhaseTaskTable(), optionalTask );
-    const Subscription alwaysRegistration = pAlwaysMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), alwaysTask );
+    const Subscription optionalRegistration = pOptionalMesh->registerAnimationPhaseTask( OptionalFinishTask::getPhaseTaskTable(), optionalTask );
+    const Subscription alwaysRegistration   = pAlwaysMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), alwaysTask );
     manager.beginPlay();
 
     manager.update( kFrame );

@@ -252,14 +252,14 @@ namespace sw
             { ( static_cast<TClass*>( pOwner )->*TMethod )( skeletalMesh ); };
             return table;
         }
-        /** @brief 마무리 훅이 이번 프레임에 할 일이 있는지 답하는 훅입니다(`FinishNeededFunction`). `withFinish` 와 함께 잇습니다. */
-        template <auto TMethod>
-        constexpr AnimationPhaseTaskTable withFinishNeeded() const
+        /** @brief 마무리 훅을, 이번 프레임에 할 일이 있는지 답하는 훅(`FinishNeededFunction`)과 함께 잇습니다. 묻는 훅만 따로 이을 수는 없다. */
+        template <auto TMethod, auto TNeeded>
+        constexpr AnimationPhaseTaskTable withFinish() const
         {
-            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
-            AnimationPhaseTaskTable table = *this;
+            using TClass                  = typename AnimationPhaseMethodClass<decltype( TNeeded )>::Type;
+            AnimationPhaseTaskTable table = withFinish<TMethod>();
             table._pFinishNeeded          = []( const void* pOwner, const SkeletalMeshComponent& skeletalMesh ) -> bool
-            { return ( static_cast<const TClass*>( pOwner )->*TMethod )( skeletalMesh ); };
+            { return ( static_cast<const TClass*>( pOwner )->*TNeeded )( skeletalMesh ); };
             return table;
         }
         /** @brief 군중 공유의 두 훅(`describeSharedPose` · `findSharedPoseClip`)을 함께 잇습니다. 하나만 있으면 묶음이 클립을 쥘 수 없다. */
@@ -336,7 +336,7 @@ namespace sw
             if ( _pTable->_pFinish != nullptr )
                 _pTable->_pFinish( _pOwner, skeletalMesh );
         }
-        /** @brief 마무리 훅이 있고 이번 프레임에 할 일이 있으면 true 입니다. 묻는 칸(`withFinishNeeded`)이 비면 마무리 훅이 있는 한 늘 true 입니다. */
+        /** @brief 마무리 훅이 있고 이번 프레임에 할 일이 있으면 true 입니다. 묻는 칸(`withFinish` 의 둘째 인자)이 비면 마무리 훅이 있는 한 늘 true 입니다. */
         bool isFinishNeeded( const SkeletalMeshComponent& skeletalMesh ) const
         {
             if ( _pTable->_pFinish == nullptr )
