@@ -66,9 +66,6 @@ namespace sw
             static constexpr const utf8* kValueKills     = "kills";
             static constexpr float32     kBlastFlashSize = 0.5f; ///< 폭발 반경에 대한 섬광 구 크기
             static constexpr Duration    kBlastFlashTime = Duration::fromMilliseconds( 200 );
-            // 플레이어 통계 id 다(`game/data/hub/hub.stats.xml`).
-            static constexpr const utf8* kStatEnemiesKilled = "enemies_killed";
-            static constexpr const utf8* kStatBestWave      = "best_wave";
 
             /** @brief 눈에서 점까지 막는 상자가 없으면 true 입니다(시야). */
             static bool isVisible( const float3& eye, const float3& point, const vector<ShooterArenaBox>& listBox )
@@ -724,7 +721,7 @@ namespace sw
                     PlayerStatsSubsystem* pPlayerStats = game::findSubsystem<PlayerStatsSubsystem>();
                     const bool            bStatsActive = pPlayerStats != nullptr && pPlayerStats->isActive();
                     if ( bStatsActive && bNewWave )
-                        (void)pPlayerStats->requireStats().submit( hashed_string( ShooterGameModeComponentInternal::kStatBestWave ), static_cast<float64>( getWave() ) ); // 기록이 좋아질 때만 바뀐다
+                        (void)pPlayerStats->requireStats().submit( _bestWaveStat, static_cast<float64>( getWave() ) ); // 기록이 좋아질 때만 바뀐다
                     SW_LOG_INFO_ID( "ShooterGameMode.PacingWaveIntensity", "[Shooter] pacing '%#' -> '%#' (wave %#, intensity %.2f)", event._source.empty() ? "start" : event._source.c_str(), event._id.c_str(), getWave(),
                                     event._intensity );
                     break;
@@ -1117,7 +1114,7 @@ namespace sw
                 ++_killCount;
                 PlayerStatsSubsystem* pPlayerStats = game::findSubsystem<PlayerStatsSubsystem>();
                 if ( pPlayerStats != nullptr && pPlayerStats->isActive() )
-                    (void)pPlayerStats->requireStats().increment( hashed_string( ShooterGameModeComponentInternal::kStatEnemiesKilled ) ); // 업적(`hub.stats.xml`)이 이 통계를 본다
+                    (void)pPlayerStats->requireStats().increment( _enemiesKilledStat ); // 업적(`hub.stats.xml`)이 이 통계를 본다
                 if ( _bPacingReady == SW_TRUE )
                     (void)_director.getBuiltinIntensityModel().addSignal( hashed_string( "enemyKilled" ), 1.0f );
                 releaseSpawnSlot( record._spawnID );

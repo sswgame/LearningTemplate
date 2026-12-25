@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -156,6 +157,16 @@ namespace sw
         float32 _electricDamage{ 35.0f };
         PROPERTY( Category = "Ward", DisplayName = "Burn Damage", Tooltip = "Fire cast on a burning object next to the guardian", Min = 0.0 )
         float32 _burnDamage{ 30.0f };
+        PROPERTY( DefaultName, Category = "Elements", DisplayName = "Electric Stimulus", Tooltip = "Stimulus of the element rules (*.elements.xml) the electric power applies" )
+        hashed_string _electricStimulus{ "Electric" };
+        PROPERTY( DefaultName, Category = "Elements", DisplayName = "Fire Stimulus", Tooltip = "Stimulus of the element rules the fire power applies" )
+        hashed_string _fireStimulus{ "Fire" };
+        PROPERTY( DefaultName, Category = "Elements", DisplayName = "Ice Stimulus", Tooltip = "Stimulus of the element rules the ice power applies" )
+        hashed_string _iceStimulus{ "Ice" };
+        PROPERTY( DefaultName, Category = "Elements", DisplayName = "Charged Status", Tooltip = "Status of an element object that makes the electric power hurt the guardian" )
+        hashed_string _chargedStatus{ "Charged" };
+        PROPERTY( DefaultName, Category = "Elements", DisplayName = "Burning Status", Tooltip = "Status of an element object that makes the fire power hurt the guardian" )
+        hashed_string _burningStatus{ "Burning" };
 
         PROPERTY( RuntimeState )
         HealthStateMachine _allyHealth{};

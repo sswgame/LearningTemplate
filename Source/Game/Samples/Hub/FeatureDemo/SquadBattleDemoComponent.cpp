@@ -35,12 +35,6 @@ namespace sw
             static constexpr float32         kMillimetersPerMeter = 1000.0f;
             static constexpr int32           kNoPart              = -1; ///< 감시 값이 "없는 부위" 를 알리는 수
             static constexpr float32         kPercent             = 0.01f;
-
-            static const hashed_string& getGuildAllowanceID()
-            {
-                static const hashed_string s_id{ "GuildBoss" };
-                return s_id;
-            }
         };
     } // namespace
 
@@ -149,7 +143,7 @@ namespace sw
         {
             // 상용 서비스처럼 벽시계의 하루 경계(`_resetHour`)에서 입장 횟수가 다시 찬다
             _guild.advanceDay( _guildRules, PeriodicProgress::computeDay( WallClock::nowUnixMilliseconds().toSeconds(), _guildRules._resetHour ) );
-            if ( _guild.trySpend( _guildRules, SquadBattleDemoComponentInternal::getGuildAllowanceID(), 1 ) == false )
+            if ( _guild.trySpend( _guildRules, _guildAllowance, 1 ) == false )
                 return;
         }
 
@@ -354,7 +348,7 @@ namespace sw
 
     int32 SquadBattleDemoComponent::getGuildTries() const
     {
-        return _guild.getRemaining( _guildRules, SquadBattleDemoComponentInternal::getGuildAllowanceID() );
+        return _guild.getRemaining( _guildRules, _guildAllowance );
     }
 
     int32 SquadBattleDemoComponent::getGuildRank() const

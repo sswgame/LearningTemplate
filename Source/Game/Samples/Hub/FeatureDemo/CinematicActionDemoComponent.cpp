@@ -46,7 +46,6 @@ namespace sw
             static constexpr float32         kUpgradeSpinSpeed = 6.0f;
             static constexpr Duration        kFinisherShotTime = Duration::fromMilliseconds( 1200 );
             static constexpr float3          kHeardColor{ 0.4f, 0.9f, 1.0f };
-            static constexpr const utf8*     kStation = "Workbench"; ///< 무기 손질 레시피의 작업대 종류
 
             static float3 readPosition( const GameObject* pObject )
             {
@@ -316,7 +315,7 @@ namespace sw
         GameObject*              pCamera   = findByName( _cameraName );
         CameraDirectorComponent* pDirector = pCamera != nullptr ? pCamera->getComponent<CameraDirectorComponent>() : nullptr;
         if ( pDirector != nullptr )
-            (void)pDirector->activatePreset( hashed_string{ bFinisher ? "finisher" : "follow" } );
+            (void)pDirector->activatePreset( bFinisher ? _finisherPreset : _followPreset );
     }
 
     bool CinematicActionDemoComponent::assist( const hashed_string& enemyName )
@@ -489,7 +488,7 @@ namespace sw
             return false;
         const float32 distance = float3::getDistance( CinematicActionDemoComponentInternal::readPosition( pPlayer ), CinematicActionDemoComponentInternal::readPosition( pBench ) );
         const bool    bAtBench = distance <= CinematicActionDemoComponentInternal::kBenchDistance;
-        if ( bAtBench == false || _pCrafter->evaluate( recipeID, pBag->requireInventory(), hashed_string{ CinematicActionDemoComponentInternal::kStation }, 1 ) != CraftResult::Ok )
+        if ( bAtBench == false || _pCrafter->evaluate( recipeID, pBag->requireInventory(), _workbenchStation, 1 ) != CraftResult::Ok )
             return false;
         _upgradeRecipeID = recipeID;
         _upgrading.start( _upgradeTime );
@@ -514,7 +513,7 @@ namespace sw
         if ( _upgrading.update( frameTime ) == false )
             return;
         InventoryComponent* pBag = findPlayerBag();
-        if ( pBag == nullptr || _pCrafter->craft( _upgradeRecipeID, pBag->requireInventory(), hashed_string{ CinematicActionDemoComponentInternal::kStation }, 1 ) != CraftResult::Ok )
+        if ( pBag == nullptr || _pCrafter->craft( _upgradeRecipeID, pBag->requireInventory(), _workbenchStation, 1 ) != CraftResult::Ok )
             return;
         ++_modCount;
         touch( "metal" );
