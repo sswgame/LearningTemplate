@@ -1942,6 +1942,26 @@ SW_TEST_CASE( RenderPipelineAssetTest, WeightedTransparentNeedsExclusionAndTwoOu
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( "<item>Accumulation</item>", kExcludes ) ) );
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 후처리 시작 자리(모듈 확장 패스의 PrePostProcess)는 장면을 그리는 패스가 모두 끝난 뒤, 톤맵 앞이다
+ * @details 변이: `findPostProcessStart` 가 장면 메시 패스를 보지 않으면 깊이 프리패스 포워드 · 디퍼드에서 조명 앞의 접촉 그림자 · SSAO 를 골라 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, PostProcessStartsAfterTheSceneIsDrawn )
+{
+    for ( const utf8* pPath : { "engine/pipeline/forward/forward_pipeline.xml", "engine/pipeline/forward/forward_prepass_pipeline.xml", "engine/pipeline/forward/forward_mobile_pipeline.xml",
+                                "engine/pipeline/deferred_pipeline.xml", "dev/engine/pipeline/extension_pass_pipeline.xml" } )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.load( AssetID{ string_view( pPath ) }, SerializeFormat::XML ), pPath );
+        const vector<RenderGraphPassDesc>& listPass     = asset.getDesc()._listPass;
+        const size_t                       startIndex   = asset.findPostProcessStart();
+        const RenderGraphPassDesc* const   pTransparent = asset.findUniquePass<RenderPassKind::Transparent>();
+        const RenderGraphPassDesc* const   pTonemap     = asset.findTonemapPass();
+        SW_REQUIRE_TRUE_MSG( startIndex < listPass.size() && pTransparent != nullptr && pTonemap != nullptr, pPath );
+        SW_EXPECT_TRUE_MSG( &listPass[startIndex] > pTransparent && &listPass[startIndex] <= pTonemap, pPath );
+    }
+}
+
 /** @brief [RenderPipelineAssetTest] 왜곡 적용이 왜곡 입력을 적지 않으면 읽기 오류다(입력 계약) */
 SW_TEST_CASE( RenderPipelineAssetTest, DistortionApplyNeedsItsInputs )
 {

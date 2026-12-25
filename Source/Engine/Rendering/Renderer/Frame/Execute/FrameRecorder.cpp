@@ -991,15 +991,11 @@ namespace sw
         // 모듈 패스도 같은 그래프의 노드다 — 읽기 · 쓰기 선언이 같은 위상 정렬과 배리어 추론을 탄다. 패스 번호(`_payload`)는 XML 패스 뒤에 이어 붙인다.
         const uint32 passCount    = static_cast<uint32>( listPass.size() );
         const size_t anchorPre    = 0;
-        size_t       anchorPost   = listPass.size();
+        const size_t anchorPost   = _pipelineResource.findPostProcessStart();
         size_t       anchorOutput = listPass.size();
         for ( size_t anchorIndex = 0; anchorIndex < listPass.size(); ++anchorIndex )
         {
-            const RenderPassKindInfo& anchorInfo  = RenderPassKindInfo::find( listPass[anchorIndex]._type );
-            const bool                bPostAnchor = anchorInfo.shouldSkipWithoutPostProcess() || anchorInfo.isOutputPass();
-            if ( anchorPost == listPass.size() && bPostAnchor )
-                anchorPost = anchorIndex;
-            if ( anchorOutput == listPass.size() && anchorInfo.isOutputPass() )
+            if ( anchorOutput == listPass.size() && RenderPassKindInfo::find( listPass[anchorIndex]._type ).isOutputPass() )
                 anchorOutput = anchorIndex;
         }
         auto addExtensionPasses = [this, passCount]( ExtensionInjectionPoint stage )

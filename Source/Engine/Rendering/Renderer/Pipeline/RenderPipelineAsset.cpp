@@ -287,6 +287,22 @@ namespace sw
         return findSlotPass( _lookup._temporalJitterSlot, "temporal jitter pass" );
     }
 
+    size_t RenderPipelineAsset::findPostProcessStart() const
+    {
+        const size_t passCount  = _desc._listPass.size();
+        size_t       startIndex = passCount;
+        for ( size_t passIndex = 0; passIndex < passCount; ++passIndex )
+        {
+            const RenderPassKindInfo& info         = RenderPassKindInfo::find( _desc._listPass[passIndex]._type );
+            const bool                bPostProcess = info.shouldSkipWithoutPostProcess() || info.isOutputPass();
+            if ( info.shouldDrawSceneMeshes() )
+                startIndex = passCount; // 장면이 아직 그려지는 중이다 — 앞에서 찾은 효과(SSAO)는 조명의 입력이었다
+            else if ( startIndex == passCount && bPostProcess )
+                startIndex = passIndex;
+        }
+        return startIndex;
+    }
+
     vector<RenderGraphResourceAccess> RenderPipelineAsset::makeFramePassAccesses( const RenderGraphPassDesc& pass ) const
     {
         // 규칙은 여기 한 곳이다 — 입력은 읽기(SRV), 출력은 버퍼면 UAV · 텍스처면 렌더 타깃(깊이 히스토리 복사 같은 그리기), 규칙 밖은 세 목록(언리얼 RDG 패스 파라미터의 접근 하나).
