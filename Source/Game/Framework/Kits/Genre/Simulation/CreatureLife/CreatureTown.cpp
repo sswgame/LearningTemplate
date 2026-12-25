@@ -15,6 +15,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureLifeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 
@@ -230,7 +231,7 @@ namespace sw
             return CreatureInteractResult::LimitReached;
         if ( inventory.consumeItem( itemID, 1 ) == false )
             return CreatureInteractResult::MissingItem;
-        (void)performActivity( speciesID, BondRules::kGiftActivity, itemID ); // 위에서 Ok 를 확인했다
+        (void)performActivity( speciesID, BondRules::kGiftActivity, inventory.getCatalog().find( itemID ) ); // 위에서 Ok 를 확인했다
         return CreatureInteractResult::Ok;
     }
 
@@ -605,11 +606,11 @@ namespace sw
         }
     }
 
-    bool CreatureTown::performActivity( const hashed_string& speciesID, const utf8* pActivityID, const hashed_string& giftItemID )
+    bool CreatureTown::performActivity( const hashed_string& speciesID, const utf8* pActivityID, const ItemDef* pGift )
     {
         const hashed_string   factionID  = CreatureTownInternal::makeFactionID( speciesID );
         const optional<int32> tierBefore = _pReputation->getTierIndex( factionID );
-        if ( _pReputation->perform( factionID, hashed_string( pActivityID ), getDay(), giftItemID ) != BondResult::Ok )
+        if ( _pReputation->perform( factionID, hashed_string( pActivityID ), getDay(), pGift ) != BondResult::Ok )
             return false;
         if ( _pReputation->getTierIndex( factionID ) != tierBefore )
             _eventBuffer.push( CreatureTownEvent{ speciesID, _pReputation->getTierName( factionID ), _pReputation->getValue( factionID ), CreatureTownEvent::Kind::FriendshipTierChanged } );

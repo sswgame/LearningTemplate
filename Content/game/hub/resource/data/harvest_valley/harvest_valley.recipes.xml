@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 농장 가공 장치 — station 은 장치 지점 id, time 은 게임 분 -->
+<!-- 농장 가공 장치 — station 은 장치 지점 id, time 은 게임 분. 한 장치의 레시피는 적은 순서로 보고 재료가 있는 첫 줄을 돌리므로 품질 조건이 있는 줄을 먼저 적는다 -->
 <RecipeCatalog>
 	<Recipe id="smelt_copper" station="furnace" time="60" known="true"><In item="copper_ore" count="3"/><Out item="copper_bar"/></Recipe>
 	<Recipe id="preserve_berry" station="preserves" time="120" known="true"><In item="berry"/><Out item="jam"/></Recipe>
+	<Recipe id="whisk_fine_egg" station="mayonnaise_machine" time="60" known="true"><InTag tag="Produce.Egg" minQuality="1"/><Out item="mayonnaise" count="2"/></Recipe>
 	<Recipe id="whisk_egg" station="mayonnaise_machine" time="60" known="true"><In item="egg"/><Out item="mayonnaise"/></Recipe>
 	<Recipe id="cook_stew" station="kitchen" time="30" known="true"><In item="sardine"/><In item="wild_herb"/><Out item="fish_stew"/></Recipe>
 </RecipeCatalog>

@@ -10,6 +10,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -34,6 +35,20 @@ namespace sw
     struct IItemCollector;
     struct ItemDef;
 
+    /** @brief 아이템 하나를 정하지 않는 재료입니다. 태그와 품질이 맞는 아무 아이템이나 받습니다(`<InTag tag="Produce.Egg" minQuality="1" count="1"/>`). */
+    REFLECT()
+    struct SW_GAME_API RecipeTagInputDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        TagID _tag{}; ///< 하위 태그의 아이템도 받는다
+        PROPERTY( Min = 0 )
+        int32 _minQuality{ 0 };
+        PROPERTY( Min = 1 )
+        int32 _count{ 1 };
+    };
+
     /** @brief 레시피 하나입니다. */
     REFLECT()
     struct SW_GAME_API RecipeDef
@@ -47,6 +62,8 @@ namespace sw
         ItemStackList _inputs;    ///< 써서 없어지는 재료(`<In item count/>`)
         ItemStackList _tools;     ///< 있어야 하지만 소모되지 않는 것(망치, 절구 — `<Tool …/>`)
         ItemStackList _outputs;   ///< `<Out …/>`
+        /** @brief 태그로 받는 재료(`<InTag …/>`)입니다. `_inputs` 다음에 적은 순서로 채우므로 좁은 조건을 먼저 적는다(넓은 줄이 앞서면 좁은 줄의 것을 먹는다). */
+        vector<RecipeTagInputDef> _listTagInput{};
         PROPERTY( Min = 0.0 )
         float32 _time{ 0.0f }; ///< 대기열에서 걸리는 시간. `Crafter` 는 `update` 에 넘긴 단위(보통 초)를 그대로 쓴다. 게임 시간을 분 단위로 진행하는 키트에서는 분이다
         PROPERTY( Name = "level" )
@@ -59,6 +76,13 @@ namespace sw
         uint8 _bInheritSockets : 1; ///< 재료 개체에 끼운 것을 결과 장비의 맞는 칸에 옮긴다(잇지 않거나 남은 것은 가방에 돌려준다)
 
         RecipeDef();
+        /** @brief @p count 번 치 재료(id · 태그)가 모두 있으면 true 입니다. */
+        bool hasInputs( const Inventory& inventory, int32 count = 1 ) const;
+        /**
+         * @brief 한 번 치 재료를 꺼내 조각으로 @p outListTaken 에 덧붙입니다. 태그 재료는 품질이 낮은 것부터 씁니다.
+         * @details 모자라면 꺼내다 만 채로 false 다. 부르는 쪽이 `hasInputs` 로 먼저 본다.
+         */
+        [[nodiscard]] bool takeInputs( Inventory& inoutInventory, vector<InventorySlot>& outListTaken ) const;
     };
 
     /** @brief 제작할 수 있는지, 없다면 왜 없는지 나타냅니다. */
@@ -79,7 +103,7 @@ namespace sw
     /**
      * @class RecipeCatalog
      * @brief `<RecipeCatalog><Recipe id="potion" station="Alchemy" time="2" level="1" known="false"><In item="herb" count="2"/>
-     *        <Tool item="mortar"/><Out item="potion" count="1"/></Recipe></RecipeCatalog>` 를 읽습니다.
+     *        <InTag tag="Produce.Egg" minQuality="1"/><Tool item="mortar"/><Out item="potion" count="1"/></Recipe></RecipeCatalog>` 를 읽습니다.
      * @details 장비를 재료로 새 장비를 만드는 조합도 레시피 하나다. 재료 개체의 강화 단계 · 끼운 것을 이을지는 `inheritEnhance` · `inheritSockets` 로 정한다.
      */
     class SW_GAME_API RecipeCatalog : public GameCatalog<RecipeDef, XMLCatalog<RecipeCatalog>>

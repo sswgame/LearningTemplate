@@ -61,7 +61,7 @@ namespace sw
      * @class ReputationCatalog
      * @brief `<ReputationCatalog><Faction id="town" min="-1000" max="1000" start="0" decay="0" dailyCap="0" idleOnly="false">
      *        <Tier name="Hated" min="-1000"/><Tier name="Neutral" min="-100"/><Activity id="gift" points="10" perDay="1" perWeek="2"/>
-     *        <Taste item="herb_wild" points="30"/><Link faction="bandits" ratio="-0.5"/></Faction></ReputationCatalog>` 를 읽습니다.
+     *        <Taste item="herb_wild" points="30"/><Taste tag="Produce" minQuality="1" points="15"/><Link faction="bandits" ratio="-0.5"/></Faction></ReputationCatalog>` 를 읽습니다.
      */
     class SW_GAME_API ReputationCatalog : public GameCatalog<FactionDef, XMLCatalog<ReputationCatalog>>
     {
@@ -130,14 +130,14 @@ namespace sw
         BondResult canPerform( const hashed_string& factionID, const hashed_string& activityID, int32 day ) const;
         /**
          * @brief 활동 한 번을 하고 점수를 `changeValue` 로 더합니다(연결 세력에도 번진다).
-         * @param giftItemID 선물이면 그 아이템(취향 점수), 아니면 빈 이름
+         * @param pGift 선물이면 그 아이템(취향 점수), 아니면 nullptr
          */
-        BondResult perform( const hashed_string& factionID, const hashed_string& activityID, int32 day, const hashed_string& giftItemID = {} );
+        BondResult perform( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift = nullptr );
         /**
          * @brief 코드가 정한 활동(`BondRules::kTalkActivity` 들)을 합니다. 카탈로그에 세력이 있는데 이 세력이나 활동이 없으면 데이터 오류로 알립니다.
          * @details 데이터가 고른 활동(대화 동작 · 육성)은 `perform` 이 결과로 알린다. 카탈로그 없이 연 평판은 활동을 세지 않으므로 알리지 않는다.
          */
-        BondResult performRequired( const hashed_string& factionID, const hashed_string& activityID, int32 day, const hashed_string& giftItemID = {} );
+        BondResult performRequired( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift = nullptr );
         /** @brief 코드가 @p factionID 에게 할 활동이 데이터에 모두 있으면 true 입니다. 하나라도 없으면 오류를 남기고 false 입니다 — 판을 시작할 때 묻는다(카탈로그 없이 연 평판은 활동이 없으므로 false). */
         [[nodiscard]] bool hasRequiredActivities( const hashed_string& factionID, std::initializer_list<const utf8*> listActivityID ) const;
         /** @brief 하루가 지났을 때 부릅니다. 식는 세력을 시작값 쪽으로 되돌립니다. `idleOnly` 세력은 그날 활동이 없었을 때만 식습니다. */

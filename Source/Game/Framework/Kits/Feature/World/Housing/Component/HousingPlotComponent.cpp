@@ -292,13 +292,15 @@ namespace sw
         ReputationState& reputation = pReputation->requireReputation();
         if ( reputation.canPerform( residentID, activityID, *today ) != BondResult::Ok )
             return finishUse( HousingUseResult::Refused );
+        const ItemDef* pGift = nullptr;
         if ( giftItemID.empty() == false )
         {
             Inventory* const pBag = findMaterialBag();
             if ( pBag == nullptr || pBag->consumeItem( giftItemID, 1 ) == false )
                 return finishUse( HousingUseResult::Refused );
+            pGift = pBag->getCatalog().find( giftItemID );
         }
-        (void)reputation.perform( residentID, activityID, *today, giftItemID ); // 위에서 Ok 를 확인했다
+        (void)reputation.perform( residentID, activityID, *today, pGift ); // 위에서 Ok 를 확인했다
         const int32 restBonus = getRestedDays() > 0 ? _pCatalog->getRoot()._restAffinity : 0;
         if ( restBonus != 0 )
             (void)reputation.changeValue( residentID, restBonus ); // 범위에 잘린 양은 쓰지 않는다
