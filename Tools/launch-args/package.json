@@ -1,8 +1,8 @@
 {
   "name": "launch-args",
   "displayName": "Launch Args",
-  "description": "Pick command-line arguments and globals scanned from source in a sidebar and hand them to CMake Tools debug / launch and to launch.json configurations (CodeLLDB, cppdbg, cppvsdbg).",
-  "version": "4.1.1",
+  "description": "Pick command-line arguments and globals scanned from source - in a sidebar or a quick pick, with presets, recent values and values picked from workspace files - and hand them to CMake Tools debug / launch and to launch.json configurations (CodeLLDB, cppdbg, cppvsdbg).",
+  "version": "4.2.0",
   "publisher": "sw-engine",
   "license": "MIT",
   "private": true,
