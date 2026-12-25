@@ -17,6 +17,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestImportConfigRead )
 
@@ -423,6 +424,28 @@ SW_TEST_CASE( ImportConfigReadTest, EveryRuleFieldIsInTheImportDigest )
     SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportImpostorRule::StaticType(), kArrImpostor ) );
     SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportLODRule::StaticType(), kArrLOD ) );
     SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::TextureImportRule::StaticType(), kArrTexture ) );
+}
+
+/** @brief [ImportConfigReadTest] 모델 · 텍스처 임포트 규칙의 모든 칸은 읽고 쓰고 다시 읽어도 키 · 값이 같다 */
+SW_TEST_CASE( ImportConfigReadTest, RulesSurviveRewrite )
+{
+    sw::FormatRoundTripTestUtil::expectJSONSurvivesRewrite(
+        "sw::editor::ModelImportConfigFile",
+        R"({ "rules": [ { "name": "r", "filter": { "includePatterns": [ "a/**" ], "excludePatterns": [ "b/**" ], "includePaths": [ "c" ], "excludePaths": [ "d" ] },)"
+        R"( "fracture": { "levels": [ 3, 9 ], "interiorColor": "0.5,0.25,0.75,1", "impactPoint": "0.5,1.5,2.5", "clusterRadius": 0.25, "clusterFraction": 0.25, "interiorUvScale": 0.5,)"
+        R"( "sliceJitter": 0.25, "seed": 7, "pieces": 20, "slices": [ 2, 3, 4 ], "maxHullPoints": 32, "pattern": "Slices", "volume": "Hull" },)"
+        R"( "impostor": { "framesPerAxis": 8, "frameResolution": 64 }, "lods": [ { "triangleRatio": 0.25, "maxError": 0.5 } ], "translation": [ 0.5, 1.5, -2.5 ], "clips": [ "run", "walk" ],)"
+        R"( "animationCodec": "raw", "rootMotionBone": "root", "animationSampleRate": 60.5, "animationPrecision": 0.25, "animationShellDistance": 0.5, "animationKeyFrameStripThreshold": 0.25,)"
+        R"( "animationCurveTolerance": 0.125, "bodySurface": "game/body.mesh", "bodySurfaceDistance": 0.25, "recenter": "BottomCenter", "importAnimations": false, "importAttachments": false,)"
+        R"( "importMaterials": false, "partialSkeleton": true } ] })" );
+    sw::FormatRoundTripTestUtil::expectJSONSurvivesRewrite(
+        "sw::editor::TextureImportConfigFile",
+        R"({ "kinds": { "Normal": { "format": "BC5", "swizzle": "BGRA", "generateMips": false, "sRGB": false, "invertGreen": true, "quickCompress": true, "preserveMipCoverage": true,)"
+        R"( "dilateColor": true, "mipCoverageAlphaRef": 0.25, "normalRoughnessChannel": "RGB" } } })" );
+    sw::FormatRoundTripTestUtil::expectJSONSurvivesRewrite(
+        "sw::editor::TextureImportRule",
+        R"({ "format": "BC1", "swizzle": "RGB1", "generateMips": false, "sRGB": false, "invertGreen": true, "quickCompress": true, "preserveMipCoverage": true, "dilateColor": true,)"
+        R"( "mipCoverageAlphaRef": 0.25, "normalRoughnessChannel": "RGB", "kind": "ORM", "channelSources": [ "ao.png", "rough.png" ], "normalRoughnessSource": "normal.png" })" );
 }
 
 SW_TEST_FILE_END()

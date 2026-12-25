@@ -11,6 +11,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
 #include <limits>
 
@@ -278,6 +279,14 @@ SW_TEST_CASE( ModelImportAnimationTest, ClipDataIsRead )
     SW_EXPECT_NEAR( 0.2f, it->second._listNotify[0]._time, 1e-6f );
     SW_EXPECT_NEAR( 0.25f, it->second._listNotify[0]._duration.toSecondsFloat32(), 1e-6f );
     SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
+}
+
+/** @brief [ModelImportAnimationTest] 클립 데이터(`.clips.json`)의 알림 · 곡선은 읽고 쓰고 다시 읽어도 키 · 값이 같다 */
+SW_TEST_CASE( ModelImportAnimationTest, ClipDataSurvivesRewrite )
+{
+    FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::editor::ModelClipDataFile",
+                                                        R"({ "clips": { "run": { "loopMode": "Loop", "notifies": [ { "name": "step", "time": 0.5, "duration": 0.25 } ],)"
+                                                        R"( "curves": { "speed": { "keys": [ { "time": 0.5, "value": 1.5 }, { "time": 0.75, "value": -2.5 } ] } } } } })" );
 }
 
 SW_TEST_FILE_END()

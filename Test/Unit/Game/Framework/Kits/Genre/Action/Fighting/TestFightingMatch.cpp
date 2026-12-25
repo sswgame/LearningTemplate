@@ -5,6 +5,7 @@
 #include "Game/Framework/Kits/Genre/Action/Fighting/FightingMatch.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -1181,6 +1182,12 @@ SW_TEST_CASE_F( FightingRulesTest, WeaponNamingAMissingMoveRejectsTheFighter )
   </Fighter>
 </FighterCatalog>)",
                                                    _moves, "FightingWeaponTest" ) );
+}
+
+/** @brief [FightingTest] 장비 줄(`<Weapon combo>`)은 읽고 쓰고 다시 읽어도 같다 */
+SW_TEST_CASE( FightingTest, WeaponRowSurvivesRewrite )
+{
+    FormatRoundTripTestUtil::expectXMLSurvivesRewrite( "sw::FighterWeaponParams", R"(<Weapon combo="sword"/>)" );
 }
 
 SW_TEST_FILE_END()

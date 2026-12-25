@@ -1,20 +1,8 @@
 // XMLFormatRoundTripTest — 엔진의 XML 형식(칸 구조체)마다 견본 한 줄을 읽고 쓰고 다시 읽는다(nogpu). 로더와 저장이 같은 칸 표(`PROPERTY`)를 지나는지 형식마다 본다.
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/string.h"
-#include "Core/Container/vector.h"
-#include "Core/String/StringUtil.h"
-
-#include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLFields.h"
-
-#include "Foundation/Reflection/ReflectedInstance.h"
-#include "Foundation/Reflection/ReflectionValidation.h"
-#include "Foundation/Reflection/TypeInfo.h"
-#include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestXMLFormatRoundTrip )
 
@@ -53,6 +41,7 @@ namespace
         { "sw::SocketSetRootParams", R"(<SocketSet><VirtualBone name="v" from="a" to="b" weight="0.25"/><Socket name="grip" parent="hand" kind="weapon" translation="1, 2, 3" rotation="10, 20, 30" scale="2, 2, 2" preview="sword" fallback="a; b" anchor="Surface"/><Socket name="bare"/></SocketSet>)" },
         { "sw::FitTablesRootParams", R"(<FitTables><Layer name="shirt" order="2"/><Region name="arm" group="upper" bones="a; b" minWeight="0.25"/><Profile name="cloth" rigidity="0.5" shrinkStrength="0.5" pushDistance="0.25" falloffWidth="0.25" coverageDistance="0.25"/><Interaction inner="shirt" outer="coat" operator="shrink" args="depth:1; width:2"/></FitTables>)" },
         { "sw::CharacterLODSettings", R"(<CharacterLOD><Level triangle_ratio="0.5" max_error="0.25" lock_border="true" permissive="true" prune="true"/></CharacterLOD>)" },
+        { "sw::SkeletonBoneLODRootParams", R"(<SkeletonBoneLOD><coreBones><bone name="camera"/></coreBones><levels><level max_screen_size="0.5"><remove><item>finger</item><item>toe</item></remove></level></levels></SkeletonBoneLOD>)" },
         { "sw::PairedAnimationRootParams", R"(<PairedAnimation duration="2"/>)" },
         { "sw::PairedAnimationRoleDef", R"(<Role name="attacker" clip="throw" exitState="idle" offset="1, 0, 0" yaw="90" start="0.5" enterBlend="0.25" exitBlend="0.25" warpEnd="0.5" maxAlignDistance="2" align="Warp" required="true" anchor="true"/>)" },
         { "sw::PairedAnimationNotifyDef", R"(<Notify name="hit" role="attacker" time="0.5"/>)" },
@@ -82,43 +71,6 @@ namespace
         { "sw::TileBrushParams", R"(<Tile name="water" cell="3" frames="1; 2" fps="4" solid="true" navCost="5" outside="edge"/>)" },
         { "sw::TileRuleParams", R"(<Rule pattern=".x. x.x .x." cell="1" frames="1; 2" fps="4"/>)" },
     };
-
-    /** @brief 원소의 꼴(이름 · 속성 이름 · 본문이 있는지 · 자식)을 글 하나로 만듭니다. 칸 차례와 값의 표기는 견주지 않게 이름순으로 잇습니다. */
-    sw::string describeShape( const sw::XMLNode& node )
-    {
-        sw::vector<sw::string> listPart;
-        for ( sw::XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-        {
-            listPart.push_back( sw::string( "@" ) + attribute.getName() );
-        }
-        if ( sw::StringUtil::trim( node.getText() ).empty() == false )
-            listPart.push_back( "#text" );
-        for ( const sw::XMLNode child : node.children() )
-        {
-            if ( child.isElement() )
-                listPart.push_back( describeShape( child ) );
-        }
-        sw::VectorUtil::sort( listPart );
-        return sw::string( "<" ) + node.getName() + " " + sw::StringUtil::join( listPart, " " ) + ">";
-    }
-
-    /** @brief @p node 를 형식 @p typeInfo 로 읽어 새 원소에 다시 쓴 문서의 글입니다. 읽기 오류는 @p context 에 적힙니다. 쓴 원소의 꼴은 @p outShape 입니다. */
-    sw::string rewrite( const sw::XMLNode& node, const sw::TypeInfo& typeInfo, sw::ValidationContext& context, sw::string& outShape )
-    {
-        const sw::ReflectedInstance instance = sw::ReflectedInstance::create( typeInfo );
-        const sw::ReflectedInstance defaults = sw::ReflectedInstance::create( typeInfo );
-        const bool                  bCreated = instance.isValid() && defaults.isValid();
-        SW_EXPECT_TRUE_MSG( bCreated, typeInfo._name.c_str() );
-        if ( bCreated == false )
-            return {};
-        const bool bRead = sw::XMLFields::readProperties( node, instance.get(), defaults.get(), typeInfo, context );
-        SW_EXPECT_TRUE_MSG( bRead, context.joinMessages().c_str() );
-        sw::XMLDocument   written;
-        const sw::XMLNode root = written.appendRoot( node.getName() );
-        sw::XMLFields::writeProperties( root, instance.get(), defaults.get(), typeInfo );
-        outShape = describeShape( root );
-        return written.saveToString();
-    }
 } // namespace
 
 /**
@@ -127,21 +79,7 @@ namespace
  */
 SW_TEST_CASE_EACH( XMLFormatRoundTripTest, SampleSurvivesRewrite, kArrFormatSample )
 {
-    const sw::TypeInfo* const pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( param._pTypeName ) );
-    SW_REQUIRE_TRUE_MSG( pType != nullptr, param._pTypeName );
-    sw::XMLDocument sample;
-    SW_REQUIRE_TRUE_MSG( sample.parse( param._pXML ), param._pTypeName );
-
-    sw::ValidationContext context( param._pTypeName );
-    sw::string            writtenShape;
-    const sw::string      written = rewrite( sample.getRoot(), *pType, context, writtenShape );
-    SW_EXPECT_EQUAL( describeShape( sample.getRoot() ), writtenShape );
-
-    sw::XMLDocument reread;
-    SW_REQUIRE_TRUE_MSG( reread.parse( written ), written.c_str() );
-    sw::string rewrittenShape;
-    SW_EXPECT_EQUAL( written, rewrite( reread.getRoot(), *pType, context, rewrittenShape ) );
-    SW_EXPECT_EQUAL( writtenShape, rewrittenShape );
+    sw::FormatRoundTripTestUtil::expectXMLSurvivesRewrite( param._pTypeName, param._pXML );
 }
 
 SW_TEST_FILE_END()

@@ -15,6 +15,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestAssetReferenceFields )
@@ -451,6 +452,12 @@ SW_TEST_CASE( AssetReferenceFieldsTest, SharedUndeclaredCasesMatchThePythonTool 
             SW_EXPECT_EQUAL( listValue[index]._value, expected.at( index ).get( "_value" ).asString() );
         }
     }
+}
+
+/** @brief [AssetReferenceFieldsTest] 참조 칸 생성 표는 읽고 쓰고 다시 읽어도 키 · 값이 같다 */
+SW_TEST_CASE( AssetReferenceFieldsTest, GeneratedTableSurvivesRewrite )
+{
+    FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::AssetReferenceFieldTable", R"({ "_generated": "tool", "listOwner": [ { "owner": "sw::Mesh", "listField": [ "_path" ], "listWriteTargetField": [ "_out" ] } ] })" );
 }
 
 SW_TEST_FILE_END()

@@ -6,6 +6,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
 namespace sw
 {
@@ -188,6 +189,12 @@ SW_TEST_CASE( OnlineProviderFileTest, KindOnlyEntryRejectsExtraKeys )
     const sw::string error = describe( sw::OnlineProviderFile::validateKindOnly( withExtra ) );
     SW_EXPECT_TRUE( error.find( "takes no keys besides 'kind'" ) != sw::string::npos );
     SW_EXPECT_TRUE( error.find( "fake" ) != sw::string::npos );
+}
+
+/** @brief [OnlineProviderFileTest] 제공자 파일의 종류별 키(글 · 수 · 배열 · 객체 · null)는 원문을 거쳐 읽고 쓰고 다시 읽어도 같다 */
+SW_TEST_CASE( OnlineProviderFileTest, ProvidersSurviveRewrite )
+{
+    sw::FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::OnlineProviderFileContent", R"({ "providers": [ { "kind": "k", "name": "apns", "retry": 3, "scopes": [ "a", "b" ], "options": { "sandbox": true }, "none": null } ] })" );
 }
 
 SW_TEST_FILE_END()
