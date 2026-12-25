@@ -122,6 +122,7 @@ namespace sw
         /**
          * @brief 파일 변경을 확인하고 예약된 리로드를 실행합니다.
          * @details 바깥 빌드는 모듈 폴더의 빌드 성공 스탬프가 바뀐 뒤에만 본다. 그때 원본 mtime 이 로드한 것보다 새 모듈을 모두 연쇄 교체한다.
+         *          이 프로세스가 돌린 빌드(`ModuleCompiler`)가 성공으로 끝난 때도 같은 규칙이다(`ModuleBuildPoll::_bRebuiltModulesReady`).
          *          스탬프가 없는 빌드 트리(구성하기 전)에서는 바깥 빌드를 올리지 않는다(등록할 때 한 번 알린다).
          */
         void update();
@@ -290,8 +291,13 @@ namespace sw
         /** @brief @p moduleRecord 의 의존이 지금 라이브러리에 바인딩됐으면 true 입니다(`validateModuleBindings` 의 모듈 하나). */
         [[nodiscard]] bool validateBindings( string_view moduleName, const ModuleRecord& moduleRecord ) const;
 
-        /** @brief 이 프로세스가 돌린 빌드의 끝을 게임 스레드에서 처리합니다. 실패면 기다리던 변경을 버리고, 성공이면 그 빌드가 다시 쓴 모듈을 예약한다. */
+        /**
+         * @brief 이 프로세스가 돌린 빌드의 끝을 게임 스레드에서 처리합니다. 실패면 기다리던 변경을 버리고, 성공이면 빌드를 청한 모듈을 강제로 예약한다(바뀐 것이 없어도 한 번 올린다).
+         *        성공한 빌드가 다시 쓴 나머지 모듈은 `queueRebuiltModules` 가 올린다.
+         */
         void applyFinishedBuild( const ModuleBuildPoll& build );
+        /** @brief 원본의 도장이 로드한 것과 다른 모듈을 모두 리로드 대기로 올립니다. 성공한 빌드의 끝(바깥 빌드의 스탬프 · 이 프로세스의 빌드)마다 한 번 부른다. */
+        void queueRebuiltModules();
 
     private:
         unordered_map<string, unique_ptr<ModuleRecord>>  _mapModule;            ///< 값을 `unique_ptr` 로 들어 맵이 자라도 컨텍스트 주소가 고정이다(언리얼 `TMap<FName, TUniquePtr<…>>` 와 같은 모양)

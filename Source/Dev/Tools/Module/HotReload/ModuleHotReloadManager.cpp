@@ -366,8 +366,25 @@ namespace sw
             }
             return;
         }
+        // 성공: 다시 쓴 모듈은 `update` 가 바깥 빌드와 같은 길(`queueRebuiltModules`)로 올린다. 여기서는 빌드를 청한 모듈만 따로 예약한다 —
+        // 바뀐 것이 없어도(할 일 없는 빌드) 한 번 다시 올려, 예약한 쪽(`ModuleHotReloadController::queueRebuild`)이 기다리는 연쇄가 끝난다.
         if ( build._finishedModuleName.empty() == false && _mapModule.find( build._finishedModuleName ) != _mapModule.end() )
             queueReload( build._finishedModuleName );
+    }
+
+    void ModuleHotReloadManager::queueRebuiltModules()
+    {
+        if ( _openMode == ModuleOpenMode::Direct )
+            return; // 원본을 바로 연 실행은 갈아 끼우지 못한다(`queueReload` 가 같은 까닭으로 거절한다)
+        for ( auto& [name, pContext] : _mapModule )
+        {
+            ModuleRecord& context = *pContext;
+            FileStat      sourceStat{};
+            if ( FileUtil::getFileStat( context._originalModulePath, sourceStat ) == false || sourceStat == context._loadedSourceStat )
+                continue; // 없으면(빌드가 아직 쓰는 중) 바뀐 것으로 보지 않는다
+            SW_LOG_TRACE_ID( "ModuleHotReloadManager.ModuleBuildStampChanged", "Module build stamp changed — queuing reload for %#", context._moduleName );
+            context._bPendingReload = true;
+        }
     }
 
     void ModuleHotReloadManager::update()
@@ -377,18 +394,10 @@ namespace sw
         const ModuleBuildPoll build = _buildWatch.poll();
         applyFinishedBuild( build );
         const bool bBuildInProgress = build._bInProgress;
-        if ( build._bOutsideBuildReady )
-        {
-            for ( auto& [name, pContext] : _mapModule )
-            {
-                ModuleRecord& context = *pContext;
-                FileStat      sourceStat{};
-                if ( FileUtil::getFileStat( context._originalModulePath, sourceStat ) == false || sourceStat == context._loadedSourceStat )
-                    continue; // 없으면(빌드가 아직 쓰는 중) 바뀐 것으로 보지 않는다
-                SW_LOG_TRACE_ID( "ModuleHotReloadManager.ModuleBuildStampChanged", "Module build stamp changed — queuing reload for %#", context._moduleName );
-                context._bPendingReload = true;
-            }
-        }
+        // 성공한 빌드의 끝은 누가 돌렸든 한 규칙이다 — 로드한 도장과 다른 원본을 모두 올린다. 이 프로세스의 빌드가 청한 이름 하나만 올리면
+        // 모듈이 아닌 대상(`EditorAll`)은 아무것도 올리지 않고, 대상과 함께 다시 링크된 의존 모듈(게임이 쓰는 키트)은 옛 이미지로 남는다.
+        if ( build._bRebuiltModulesReady )
+            queueRebuiltModules();
         for ( auto& [name, pContext] : _mapModule )
         {
             ModuleRecord& context = *pContext;
@@ -447,6 +456,16 @@ namespace sw
             for ( const string& root : listPendingRoot )
             {
                 ModuleDependencyOrder::collectDependentClosure( mapDependsOn, root, listSubgraph );
+            }
+            // 이 연쇄가 대상 모듈을 지금 원본으로 다시 올린다 — 기다리던 예약(디바운스 · 강제)까지 치른 것이다. 남겨 두면 디바운스가 끝난 뒤 같은 원본을 한 번 더 올리고,
+            // 준비에서 진 연쇄도 같은 원본으로 한 번 더 진다(빌드를 청한 모듈은 `applyFinishedBuild` 가 강제 예약도 건다).
+            for ( const string& name : listSubgraph )
+            {
+                if ( ModuleRecord* const pRecord = findRecord( name ) )
+                {
+                    pRecord->_bMtimeDebouncing = false;
+                    pRecord->_bForceReload     = false;
+                }
             }
             if ( listSubgraph.empty() == false )
                 reloadCascade( listSubgraph );
