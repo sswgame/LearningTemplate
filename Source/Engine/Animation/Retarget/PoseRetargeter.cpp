@@ -324,7 +324,7 @@ namespace sw
             const uint32     targetEnd   = chain._listTargetBone.back();
             const quaternion endRotation = _targetBuffer.getModelRotation( targetEnd );
             if ( chain._listTargetBone.size() == 3 )
-                (void)RigIKSolver::solveTwoBone( _targetBuffer, chain._listTargetBone[0], chain._listTargetBone[1], targetEnd, _listGoal[chainIndex], nullptr, space );
+                (void)RigIKSolver::solveTwoBone( _targetBuffer, chain._listTargetBone[0], chain._listTargetBone[1], targetEnd, _listGoal[chainIndex], nullptr, RigTwoBoneSettings{}, space );
             else
                 (void)RigIKSolver::solveFABRIK( _targetBuffer, chain._listTargetBone, _listGoal[chainIndex], {}, settings, space );
             _targetBuffer.setModelRotation( targetEnd, endRotation );

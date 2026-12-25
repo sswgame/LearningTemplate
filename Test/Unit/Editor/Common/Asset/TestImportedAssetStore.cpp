@@ -113,6 +113,12 @@ SW_TEST_CASE( ImportedAssetStoreTest, ClipSettingsTextIgnoresOtherRuleProperties
     SW_EXPECT_EQUAL( first.makeClipParamsText(), second.makeClipParamsText() );
     second._animationPrecision = first._animationPrecision * 2.0f + 1.0f;
     SW_EXPECT_TRUE( first.makeClipParamsText() != second.makeClipParamsText() );
+
+    // 손실 키프레임 빼기를 켠 규칙은 클립 바이트가 달라 공유 키와 원본 스탬프가 모두 달라진다.
+    ModelImportRule stripped;
+    stripped._animationKeyFrameStripThreshold = 0.01f;
+    SW_EXPECT_TRUE( first.makeClipParamsText() != stripped.makeClipParamsText() );
+    SW_EXPECT_TRUE( first.makeAnimationHashText() != stripped.makeAnimationHashText() );
 }
 
 /**
