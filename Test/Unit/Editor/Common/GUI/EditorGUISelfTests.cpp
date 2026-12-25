@@ -212,7 +212,7 @@ namespace sw::editor
                 EditorSelfTestProbe::beginProbeWindow();
                 EditorWidgets::drawHelpMarker( "help text" );
                 const float32 markerWidth = ImGui::GetItemRectSize().x;
-                (void)context.expect( markerWidth > 0.0f && EditorSelfTestProbe::isNear( markerWidth, ImGui::CalcTextSize( "(?)" ).x, 0.5f ), "drawHelpMarker does not draw the (?) marker" );
+                (void)context.expect( markerWidth > 0.0f && EditorSelfTestProbe::isNear( markerWidth, ImGui::CalcTextSize( SW_EDITOR_ICON( "Help" ) ).x, 0.5f ), "drawHelpMarker does not draw the Help icon marker" );
                 ImGui::End();
                 return test::TestStep::Done;
             }
