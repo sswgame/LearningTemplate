@@ -221,7 +221,7 @@ def _find_problems_in_functions(list_function: list[tuple[str, str, str]]) -> li
 
 
 def _fold_functions(path: str, list_function: list[list[str]]) -> list[str]:
-    """파일 하나의 함수마다 요약 토큰 — (경로, 차례, 이름, 본문 해시, 직접 버리기, 직접 미분, 부르는 이름들). 본문은 조각에만 둔다."""
+    """파일 하나의 함수마다 요약 토큰 — (경로, 차례, 이름, 본문 해시, 직접 버리기, 직접 미분, 부르는 이름들). 본문은 사실에만 둔다."""
     return ["\t".join([path, str(index), name, hashlib.sha1(body.encode("utf-8")).hexdigest()[:16], "1" if KILL_PATTERN.search(body) else "0",
                        "1" if DERIVATIVE_PATTERN.search(body) else "0", ",".join(sorted(set(CALL_PATTERN.findall(body))))])
             for index, (name, body) in enumerate(list_function)]

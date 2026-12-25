@@ -163,7 +163,7 @@ class TargetIncludePart(RulePart):
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         if not scope.whole_repo and not (scope.touches(("Source", "Test"), CPP_LAYERED_SUFFIXES) or scope.touches(("Source",), (".module.json",))):
             return []
-        # 판정은 요약(`contribute`)만 읽는다 — 커밋 훅은 스테이지 밖 파일도, 사실 조각 여럿도 열지 않는다.
+        # 판정은 요약(`contribute`)만 읽는다 — 커밋 훅은 스테이지 밖 파일도, 사실 줄도 읽지 않는다.
         list_file = list_repo_files(self.root)
         list_path = [path for path in list_file if path.startswith((SOURCE_ROOT, "Test/")) and path.endswith(CPP_LAYERED_SUFFIXES)]
         includes = open_facts(self.root, "layers-targets", [__file__, target_rules.__file__], list_path, lambda _, text: extract_includes(text), errors="replace", contribute=fold_facts)

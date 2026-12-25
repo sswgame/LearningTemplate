@@ -140,10 +140,10 @@ def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Fin
     if not map_pending:
         return []
     # 색인에는 짝 .cpp 가 있는 헤더를 모두 넘긴다. 묻는 헤더만 넘기면 색인이 나머지를 지운 파일로 보고 버려서, 파일 하나만 보는 실행 다음의 lint --all 이 헤더 약 640 개를 다시 뽑는다.
-    # 짝 헤더가 없는 .cpp 의 헤더 이름은 넘기지 않는다 — 없는 파일은 키가 없어 그 조각을 실행마다 다시 읽으려고 git 을 두 번 띄웠다.
+    # 짝 헤더가 없는 .cpp 의 헤더 이름은 넘기지 않는다 — 없는 파일은 키가 없어 실행마다 다시 읽으려고 git 을 두 번 띄웠다.
     set_repo = set(list_repo_files(root))
     set_paired = {path[:-len(".cpp")] + ".h" for path in set_repo if path.endswith(".cpp")} & set_repo
-    # PROPERTY 칸이 있는 헤더의 사실만 요약에 접는다. 조각을 물으면(`want`) 저장소 전체 실행이 조각 255 개를 모두 열었다(약 0.6 초).
+    # PROPERTY 칸이 있는 헤더의 사실만 요약에 접는다. 사실을 물으면(`want`) 저장소 전체 실행이 헤더마다의 줄을 모두 읽는다.
     facts = open_facts(root, "cpp-style-property-defaults", [__file__], sorted(set_paired), extract_header_property_defaults,
                        contribute=lambda path, classes: fold_facts(path, classes or None))
     map_classes = expand_facts(facts.summary)
@@ -172,7 +172,7 @@ def _find_header_includes(text: str, relative: str) -> list[Finding]:
 
 
 def _contribute_provided_names(relative: str, provided: Mapping) -> list[str]:
-    """요약 토큰 하나에 파일이 주는 이름 전부(경로 · 탭 · JSON). 커밋 훅이 헤더 하나에 조각 여럿을 열지 않게 판정은 요약만 읽는다."""
+    """요약 토큰 하나에 파일이 주는 이름 전부(경로 · 탭 · JSON). 커밋 훅이 include 한 파일의 사실 줄을 읽지 않게 판정은 요약만 읽는다."""
     return [f"{relative}\t{json.dumps(provided, separators=(',', ':'), sort_keys=True)}"]
 
 

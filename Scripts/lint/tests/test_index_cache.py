@@ -17,6 +17,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
@@ -26,14 +27,14 @@ from lint import index_cache  # noqa: E402
 from lint.index_cache import CACHE_FOLDER, FACTS_FILE, REMEMBERED_FOLDER, Facts, compute_blob_id, fold_facts, open_facts, remember_result, expand_facts  # noqa: E402
 
 
-def _open_words(root: Path, map_text: dict[str, str], list_read: list[str]) -> Facts:
+def _open_words(root: Path, map_text: dict[str, str], list_read: list[str], want: list[str] | None = None) -> Facts:
     """@p map_text 를 트리로 삼아 낱말을 센다. 소스에서 뽑은 경로를 @p list_read 에 더한다."""
     def read_texts(list_path: list[str]) -> dict[str, str | None]:
         list_read.extend(list_path)
         return {path: map_text.get(path) for path in list_path}
 
     return open_facts(root, "probe", [], sorted(map_text), lambda _, text: text.split(), map_key={path: f"k{text}" for path, text in map_text.items()},
-                      read_texts=read_texts, contribute=lambda _, list_word: list_word)
+                      read_texts=read_texts, want=want or (), contribute=lambda _, list_word: list_word)
 
 
 def _count_words(map_text: dict[str, str]) -> collections.Counter[str]:
@@ -91,6 +92,49 @@ class IndexCacheTest(unittest.TestCase):
             for manifest in (root / CACHE_FOLDER / "probe").glob("*/manifest*.marshal"):
                 manifest.write_bytes(manifest.read_bytes()[:20])   # 쓰다 멈춘 manifest
             expect(map_text, sorted(map_text), "manifest 를 망가뜨린")
+            for manifest in (root / CACHE_FOLDER / "probe").glob("*/manifest*.marshal"):
+                manifest.write_bytes(manifest.read_bytes().replace(b"w1", b"w9"))   # 꼴은 그대로고 글만 상한 manifest
+            expect(map_text, sorted(map_text), "manifest 의 글이 상한")
+
+    def test_damaged_row_is_rebuilt(self) -> None:
+        """파일은 열리고 본문 한 줄만 상하면 sqlite 는 오류 없이 돌려준다. 파일을 지우고 다시 뽑아 답이 맞고 다음 실행은 뽑지 않는다."""
+        for damage in ("'[\"a'", "CAST(x'ff' AS TEXT)", "NULL"):
+            with self.subTest(damage=damage), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                run_git(["init", "-q"], cwd=root)
+                map_text = {f"f{index}.txt": f"a w{index}" for index in range(5)}
+                want = sorted(map_text)
+                _open_words(root, map_text, [])
+                facts_path, = (root / CACHE_FOLDER / "probe").glob(f"*/{FACTS_FILE}")
+                with contextlib.closing(sqlite3.connect(facts_path, isolation_level=None)) as connection:
+                    connection.execute(f"UPDATE fact SET fact = {damage} WHERE path = ?", (want[0],))
+                for extracted in (want, []):   # 첫 줄이 상해 읽은 줄 없이 모두 다시 뽑는다
+                    index_cache.get_facts_store.cache_clear()   # 다음 실행은 새 프로세스다
+                    list_read: list[str] = []
+                    facts = _open_words(root, map_text, list_read, want)
+                    self.assertEqual(facts.map_fact, {path: map_text[path].split() for path in want})
+                    self.assertEqual(list_read, extracted)
+
+    def test_only_a_new_version_waits_for_the_lock(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_git(["init", "-q"], cwd=root)
+            with mock.patch.object(index_cache.sqlite3, "connect", wraps=sqlite3.connect) as connect:
+                _open_words(root, {"a.txt": "x"}, [])
+                _open_words(root, {"a.txt": "y"}, [])
+            list_write = [call.kwargs for call in connect.call_args_list]
+            self.assertEqual(list_write[0], {}, "저장소 전체를 뽑은 새 판은 기본 시한만큼 기다린다")
+            self.assertEqual(list_write[-1], {"timeout": 0}, "증분 쓰기는 기다리지 않는다")
+
+    def test_version_follows_the_python_version(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            list_table = [Path(folder) / f"table{index}.json" for index in range(3)]   # 내용이 같고 경로만 달라 앞서 낸 판을 기억에서 꺼내지 않는다
+            for table in list_table:
+                table.write_bytes(b"{}")
+            before = index_cache.compute_version([list_table[0]])
+            self.assertEqual(index_cache.compute_version([list_table[1]]), before)
+            with mock.patch.object(sys, "version", "0.0"):
+                self.assertNotEqual(index_cache.compute_version([list_table[2]]), before)
 
     def test_other_worktree_does_not_overwrite_manifest(self) -> None:
         """다른 워크트리가 제 트리로 커밋 훅을 돌려도 데운 이 트리는 다시 뽑지 않는다(공용 manifest 하나면 모두 다시 뽑아 `lint-shape` 가 졌다)."""
@@ -193,7 +237,7 @@ class IndexCacheTest(unittest.TestCase):
             self.assertEqual(list(new_path.parent.iterdir()), [new_path], "오래 쓰지 않은 기억은 다른 기억을 쓸 때 지운다")
 
     def test_working_tree_key_is_blob_id(self) -> None:
-        """스테이지 전 파일의 키가 인덱스 블롭 id 와 같은 식이어야 커밋 훅과 손 린트가 서로의 조각을 낡았다고 보지 않는다."""
+        """스테이지 전 파일의 키가 인덱스 블롭 id 와 같은 식이어야 커밋 훅과 손 린트가 서로의 사실을 낡았다고 보지 않는다."""
         self.assertEqual(compute_blob_id(b""), "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391")
         self.assertEqual(compute_blob_id(b"hello\n"), "ce013625030ba8dba906f756967f9e9ca394464a")
 

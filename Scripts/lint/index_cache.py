@@ -200,7 +200,7 @@ class CacheBrokenError(Exception):
 class FactsStore:
     """
     (경로, 내용 키) → 사실(JSON 글)의 sqlite 파일 하나. 워크트리 여럿의 린트가 함께 읽고 쓴다: WAL 이라 쓰는 중에도 읽고, 다른 프로세스가 쓰는 중이면 기다리지 않고
-    쓰기를 건너뛴다. 건너뛴 사실은 이 프로세스의 다음 읽기 · 쓰기가 쓴다. 읽지 못하는 것은 없는 것으로 답한다 — 부른 쪽이 소스에서 다시 뽑는다.
+    쓰기를 건너뛴다(새 판만 기다린다). 건너뛴 사실은 이 프로세스의 다음 읽기 · 쓰기가 쓴다. 읽지 못하는 것은 없는 것으로 답한다 — 부른 쪽이 소스에서 다시 뽑는다.
     연결은 부를 때마다 닫는다(Windows 에서 연 파일은 판 폴더를 지우지 못하게 한다).
     shortcut: 한 판 안에서 지난 내용의 줄은 지우지 않는다. 판이 하루 넘게 살며 파일이 커져 느려지면 manifest 들이 가리키지 않는 줄을 지운다.
     """
@@ -211,29 +211,33 @@ class FactsStore:
 
     def read(self, list_row: Sequence[tuple[str, str]]) -> dict[str, Any]:
         """(경로, 내용 키)마다의 사실, 경로 → 사실. 없는 줄은 빠진다."""
-        map_text = {row[0]: self.map_unsaved[row] for row in list_row if row in self.map_unsaved}
+        map_fact = {row[0]: json.loads(self.map_unsaved[row]) for row in list_row if row in self.map_unsaved}
         list_saved = [row for row in list_row if row not in self.map_unsaved]
         if list_saved and self.path.is_file():
             try:
                 with contextlib.closing(sqlite3.connect(self.path)) as connection:
+                    connection.text_factory = bytes   # 상한 글을 sqlite3 가 OperationalError(잠김과 같은 형식)로 내지 않게 한다
                     for row in list_saved:
                         found = connection.execute("SELECT fact FROM fact WHERE path = ? AND key = ?", row).fetchone()
                         if found is not None:
-                            map_text[row[0]] = found[0]
+                            map_fact[row[0]] = json.loads(found[0])   # sqlite 는 본문 체크섬이 없어 상한 줄도 오류 없이 준다
             except sqlite3.OperationalError:
                 pass   # 잠겼거나 아직 표가 없다
-            except sqlite3.DatabaseError:
+            except (sqlite3.DatabaseError, ValueError, TypeError):   # TypeError: 상한 줄이 글 대신 NULL · 수를 준다
                 self._remove()
-        return {path: json.loads(text) for path, text in map_text.items()}
+        return map_fact
 
-    def write(self, map_row: Mapping[tuple[str, str], Any]) -> bool:
-        """사실을 더한다. 다른 프로세스가 쓰는 중이라 건너뛰었으면 거짓."""
+    def write(self, map_row: Mapping[tuple[str, str], Any], *, wait_for_lock: bool = False) -> bool:
+        """
+        사실을 더한다. 다른 프로세스가 쓰는 중이라 건너뛰었으면 거짓. @p wait_for_lock 은 sqlite3 의 기본 시한만큼 기다린다 — 저장소 전체를 뽑은 결과를
+        버리면 다음 실행이 다시 뽑는다.
+        """
         self.map_unsaved.update((row, json.dumps(fact, ensure_ascii=False, separators=(",", ":"))) for row, fact in map_row.items())
         if not self.map_unsaved:
             return True
         self.path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            with contextlib.closing(sqlite3.connect(self.path, timeout=0)) as connection:
+            with contextlib.closing(sqlite3.connect(self.path, **({} if wait_for_lock else {"timeout": 0}))) as connection:
                 connection.execute("PRAGMA journal_mode = WAL")
                 connection.execute("PRAGMA synchronous = NORMAL")   # WAL 에서는 정전에도 깨지지 않고 마지막 쓰기만 잃는다
                 connection.execute("CREATE TABLE IF NOT EXISTS fact(path TEXT, key TEXT, fact TEXT, PRIMARY KEY(path, key))")
@@ -276,6 +280,20 @@ def _write_bytes(path: Path, data: bytes) -> bool:
     return True
 
 
+def _write_checked(path: Path, data: bytes) -> bool:
+    """`_write_bytes` 에 내용의 sha1 을 앞에 붙인다. marshal · pickle 은 체크섬이 없어 상한 글도 풀리고, 틀린 답이 되거나 읽은 뒤의 해석에서 예외가 난다."""
+    return _write_bytes(path, hashlib.sha1(data).digest() + data)
+
+
+def _read_checked(path: Path) -> bytes:
+    """`_write_checked` 가 쓴 내용. 상했으면 ValueError."""
+    stored = path.read_bytes()
+    size = hashlib.sha1().digest_size
+    if hashlib.sha1(stored[size:]).digest() != stored[:size]:
+        raise ValueError(f"상한 캐시 파일: {path}")
+    return stored[size:]
+
+
 def _list_manifests(folder: Path) -> list[os.DirEntry]:
     """판 폴더의 manifest 들, 최근에 쓴 것부터. 훑는 사이 지워진 파일은 빠진다."""
     list_entry: list[tuple[float, os.DirEntry]] = []
@@ -307,7 +325,7 @@ class _Manifest:
         for token in added.keys() | removed.keys():
             before = self.summary.get(token, 0)
             after = before + added.get(token, 0) - removed.get(token, 0)
-            if after < 0:
+            if after < 0:   # 같은 (경로, 키)를 다시 뽑은 사실이 요약에 접은 것과 다를 때만 — 틀린 수를 남기지 않고 처음부터 접는다
                 raise CacheBrokenError(token)
             if (before == 0) != (after == 0):
                 self.digest = (self.digest + (_hash_token(token) if after else -_hash_token(token))) & DIGEST_MASK
@@ -324,7 +342,7 @@ def _read_manifest(folder: Path, own_name: str) -> _Manifest | None:
         list_path += [Path(entry.path) for entry in _list_manifests(folder) if entry.name != own_name]
     for path in list_path:
         try:
-            document = marshal.loads(path.read_bytes())
+            document = marshal.loads(_read_checked(path))
             return _Manifest(document["keys"], collections.Counter(document["summary"]), document["digest"])
         except MANIFEST_ERRORS:
             continue
@@ -394,10 +412,10 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
             manifest.add_tokens((contribute(path, fact) for path, fact in map_fact.items()), ())
 
     # 사실을 먼저 쓴다. 사실을 못 썼으면 manifest 도 두고 다음 실행이 같은 차이를 다시 낸다 — 앞서가면 다음 실행이 뺄 옛 사실을 찾지 못한다.
-    if store.write({(path, map_current[path]): fact for path, fact in map_extracted.items()}) and map_current != manifest.map_key:
+    if store.write({(path, map_current[path]): fact for path, fact in map_extracted.items()}, wait_for_lock=is_new_version) and map_current != manifest.map_key:
         folder.mkdir(parents=True, exist_ok=True)
         document = {"keys": map_current, "summary": dict(manifest.summary), "digest": manifest.digest}
-        if _write_bytes(folder / manifest_name, marshal.dumps(document)):
+        if _write_checked(folder / manifest_name, marshal.dumps(document)):
             _remove_old_siblings(folder / manifest_name, MANIFEST_PREFIX)
         if is_new_version:
             _remove_stale_versions(folder.parent, version)
@@ -488,7 +506,7 @@ class ResultStore:
     def __init__(self, project_root: Path, name: str, version: str) -> None:
         self.path = get_cache_root(project_root) / name / f"{version}{RESULT_SUFFIX}"
         try:
-            self.map_old: dict[str, tuple[str, Any]] = pickle.loads(self.path.read_bytes())
+            self.map_old: dict[str, tuple[str, Any]] = pickle.loads(_read_checked(self.path))
         except (OSError, EOFError, ValueError, TypeError, AttributeError, ImportError, pickle.UnpicklingError):
             self.map_old = {}   # 없거나 깨졌다 — 캐시는 파생물이라 처음부터 짓는다
         self.map_new: dict[str, tuple[str, Any]] = {}
@@ -510,5 +528,5 @@ class ResultStore:
         if self.map_new == self.map_old and self.path.is_file():
             os.utime(self.path)
             return
-        _write_bytes(self.path, pickle.dumps(self.map_new, protocol=pickle.HIGHEST_PROTOCOL))
+        _write_checked(self.path, pickle.dumps(self.map_new, protocol=pickle.HIGHEST_PROTOCOL))
         _remove_old_siblings(self.path)
