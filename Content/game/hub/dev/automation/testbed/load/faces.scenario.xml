@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 얼굴 {scale} 개(표정 · 깜빡임 · 시선 · 모프 커브 · 립싱크): 얼굴 애니메이션과 모프 변형의 비용을 잰다.
+  실행: ctest -L ^load$ -R testbed.load.faces · App -scenario=dev/game/automation/testbed/load/faces.scenario.xml -scenario-scale=64 -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.faces" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_stressTestFaces" value="{scale}"/>
+	<Load frames="900" scales="16,64" scope="GT.Animation.evaluate,RT.Deform.preparePool,GPU.MeshSkin"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale}" timeoutFrames="600"/>
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale}" timeoutFrames="60"/>
+</Scenario>

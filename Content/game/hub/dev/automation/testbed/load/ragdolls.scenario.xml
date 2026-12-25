@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 래그돌 {scale} 명이 60 프레임마다 쓰러지고 일어난다: 강체 · 관절 풀이와 물리 자세를 애니메이션에 섞는 비용, 바디를 넣고 빼는 비용을 잰다.
+  실행: ctest -L ^load$ -R testbed.load.ragdolls · App -scenario=dev/game/automation/testbed/load/ragdolls.scenario.xml -scenario-scale=64 -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.ragdolls" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_stressTestRagdolls" value="{scale}"/>
+	<Load frames="900" scales="16,64" scope="GT.Scene.tick.physics,GT.Animation.evaluate"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale}" timeoutFrames="600"/>
+	<WaitUntil watch="Physics.AwakeBodies" atLeast="1" timeoutFrames="600"/>
+	<AdvanceSimulation frames="120" render="true"/> <!-- 모두 한 번씩 쓰러졌다 일어나게 -->
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale}" timeoutFrames="60"/>
+</Scenario>

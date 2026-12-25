@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 후처리 리그를 건 기사 {scale} 명(시선 · 손 · 발 IK, 망토 스프링 본, 무기 유닛): 포즈 뒤에 도는 리그 노드의 비용을 잰다.
+  실행: ctest -L ^load$ -R testbed.load.rigs · App -scenario=dev/game/automation/testbed/load/rigs.scenario.xml -scenario-scale=64 -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.rigs" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_stressTestRig" value="{scale}"/>
+	<Load frames="900" scales="16,64" scope="GT.Animation.evaluate,GPU.MeshSkin"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale*2}" timeoutFrames="600"/>
+	<AdvanceSimulation frames="60" render="true"/> <!-- 스프링 본이 자리 잡게 -->
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale*2}" timeoutFrames="60"/>
+</Scenario>
