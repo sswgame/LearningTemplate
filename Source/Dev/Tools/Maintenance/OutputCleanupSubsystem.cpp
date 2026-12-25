@@ -163,9 +163,22 @@ namespace sw
 
     SubsystemInitResult OutputCleanupSubsystem::initializeSubsystem()
     {
-        _worker = thread( DevToolsThreadAccess::getKey(), "OutputCleanup", []( const StopToken& stopToken )
-        { run( stopToken ); } );
+        // 규칙은 여기서 읽어 일꾼에 사본으로 넘긴다. 일꾼이 읽으면 형식 등록과 겹쳐 반쯤 찬 타입 표를 보고, 빠진 의존 선언도 초기화 검사(`recordInitializeLookup`)에 걸리지 않는다.
+        expected<RetentionSettings> loaded = ConfigSubsystem::readConfig( RetentionSettings::kConfigFile );
+        if ( loaded.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "OutputCleanup.ConfigInvalid", "Output retention rules: %# - nothing is removed", loaded.error() );
+            return SubsystemInitResult::Succeeded;
+        }
+        _worker = thread( DevToolsThreadAccess::getKey(), "OutputCleanup", [settings = std::move( *loaded )]( const StopToken& stopToken )
+        { run( settings, stopToken ); } );
         return SubsystemInitResult::Succeeded;
+    }
+
+    span<const utf8* const> OutputCleanupSubsystem::getSubsystemDependencies() const
+    {
+        static constexpr const utf8* kArrDependency[] = { ConfigSubsystem::kSubsystemName }; // 설정은 타입 표 뒤에 선다(`ReflectionSubsystem::getSubsystemDependents`)
+        return kArrDependency;
     }
 
     void OutputCleanupSubsystem::RetentionSettings::validate( ValidationContext& context ) const
@@ -178,18 +191,11 @@ namespace sw
             context.addError( "OutputCleanup.Invalid", "_trashFolder must be one dot folder and every _folder an output folder (Automation, Logs, Crashes, ...) or below one" );
     }
 
-    void OutputCleanupSubsystem::run( const StopToken& stopToken )
+    void OutputCleanupSubsystem::run( const RetentionSettings& settings, const StopToken& stopToken )
     {
-        const expected<RetentionSettings> loaded = ConfigSubsystem::readConfig( RetentionSettings::kConfigFile );
-        if ( loaded.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "OutputCleanup.ConfigInvalid", "Output retention rules: %# - nothing is removed", loaded.error() );
-            return;
-        }
-        const RetentionSettings& settings = *loaded;
-        const AbsolutePath       output   = ProcessRoots::get()._output;
-        const AbsolutePath       trash    = output.join( settings._trashFolder );
-        const FileSession&       session  = FileSession::get();
+        const AbsolutePath output  = ProcessRoots::get()._output;
+        const AbsolutePath trash   = output.join( settings._trashFolder );
+        const FileSession& session = FileSession::get();
         if ( session.isOpen() == false )
         {
             // 버릴 더미는 세션 폴더의 기록이 있어야 지우다 끊겨도 다음 기동이 잇는다

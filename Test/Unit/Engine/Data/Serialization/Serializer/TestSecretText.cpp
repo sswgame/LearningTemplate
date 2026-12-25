@@ -135,6 +135,22 @@ SW_TEST_CASE( SecretValueTest, JSONReadsASecretTextFieldButNotTheRedactedText )
     SW_EXPECT_TRUE( listOrphan.size() == 1 );
 }
 
+/**
+ * @brief [SecretValueTest] JSON 의 `Secret32` · `SecretBytes` 칸은 글을 받지 않는다 — 앞 값이 그대로이고 칸은 읽지 못한 칸(orphan)이 된다
+ * @details 변이: 비밀 형식이면 모두 `SecretText` 로 읽으면 32 바이트 배열 · vector 의 메모리를 글 객체로 덮어쓴다.
+ */
+SW_TEST_CASE( SecretValueTest, JSONLeavesByteSecretsUntouched )
+{
+    const SecretValueSample   sample = makeSample();
+    SecretValueSample         read   = sample;
+    vector<SchemaOrphanValue> listOrphan;
+    (void)JSONSerializer::deserialize( &read, *SecretValueSample::StaticType(), R"({"_digest":"plain-digest-text-longer-than-a-small-buffer","_ticket":"plain-ticket"})",
+                                       SerializeReadParams::soft( listOrphan ) );
+    SW_EXPECT_TRUE( read._digest.isEqual( sample._digest ) );
+    SW_EXPECT_TRUE( read._ticket.isEqual( sample._ticket ) );
+    SW_EXPECT_TRUE( listOrphan.size() == 2 );
+}
+
 /** @brief [SecretValueTest] 바이너리와 고정 배치는 값을 그대로 왕복한다 */
 SW_TEST_CASE( SecretValueTest, BinaryFormatsRoundTrip )
 {

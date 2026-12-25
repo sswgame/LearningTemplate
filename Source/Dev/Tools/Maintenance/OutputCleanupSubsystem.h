@@ -34,8 +34,9 @@ namespace sw
 
         SW_SUBSYSTEM_NAME( "OutputCleanup" );
 
-        SubsystemInitResult initializeSubsystem() override;
-        void                shutdownSubsystem() override;
+        SubsystemInitResult     initializeSubsystem() override;
+        void                    shutdownSubsystem() override;
+        span<const utf8* const> getSubsystemDependencies() const override;
 
         // 규칙 파일(`Config/Dev/DevConfig.json:_outputCleanup`)의 스키마다 — 키는 칸 이름 그대로(`JSONSerializer`). 중첩 반사 형식은 public 으로만 반사한다(CppStyle "Reflection"),
         // 그래서 테스트도 friend 없이 이름을 본다.
@@ -76,8 +77,8 @@ namespace sw
         static constexpr const utf8* kTrashRecordFileName = "OutputTrash";
 
     private:
-        /** @brief 규칙대로 오래된 산출물을 이 프로세스의 더미로 옮기고 더미를 비웁니다(일꾼 스레드 본문). */
-        static void run( const StopToken& stopToken );
+        /** @brief 규칙 @p settings 대로 오래된 산출물을 이 프로세스의 더미로 옮기고 더미를 비웁니다(일꾼 스레드 본문). */
+        static void run( const RetentionSettings& settings, const StopToken& stopToken );
         /**
          * @brief @p sessionsRoot 아래 주인이 끝난 파일 세션의 더미 기록을 그 세션의 잠금을 쥔 채 거둡니다 — 기록에 적힌 버릴 자리 @p trashRoot 아래 더미만 지운다.
          * @details 둘이 한 더미를 함께 지우면 한쪽이 "비어 있지 않음" 으로 진다. 잠금을 잡은 한 프로세스만 지운다. 멈추라 하면 남은 더미를 다음 기동에 둔다. 테스트는 개발 메서드로 부른다.
