@@ -9,13 +9,6 @@
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
-#include "Engine/Platform/Input/RawInputEvent.h"
-
-namespace sw
-{
-    struct Ray;
-} // namespace sw
-
 namespace sw::editor
 {
     class EditorPreviewPanel;
@@ -41,15 +34,6 @@ namespace sw::editor
          * @details 이미지를 끌지 않고 누른 클릭은 미리보기 씬을 집어 창 선택에 놓는다(수정 키는 `SelectionModeInfo::fromModifiers`, 빈 곳은 비움).
          */
         void draw( EditorPreviewPanel& panel );
-
-    private:
-        // Model 쪽(`Model/EditorPreviewGizmoScene.cpp`, ImGui 없음) — 창 선택 · 미리보기 씬을 읽고 고친다.
-        /** @brief 창 선택이 미리보기 씬에 묶였으면 씬 변환을 맞추고 기즈모 대상을 `_state` 에 모읍니다. 묶이지 않았거나 씬이 없으면 false 입니다. */
-        [[nodiscard]] bool gatherTargets( EditorPreviewPanel& panel );
-        /** @brief 기즈모가 낸 명령을 창 선택의 범위에 적용합니다(되돌리기는 창의 스택). */
-        void applyCommands( EditorPreviewPanel& panel );
-        /** @brief 창 선택의 씬에서 @p ray 가 처음 맞는 오브젝트를 그 선택에 @p mode 로 놓습니다. 빈 곳이면 `Replace` 만 선택을 비운다. */
-        static void pick( EditorPreviewPanel& panel, const Ray& ray, SelectionMode mode );
 
     private:
         EditorViewportGizmo       _gizmo;       ///< View — 스냅샷을 그리고 명령을 낸다
