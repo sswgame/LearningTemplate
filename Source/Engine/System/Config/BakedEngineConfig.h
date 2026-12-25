@@ -11,6 +11,7 @@
 #include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "Foundation/Reflection/ScopedStartupTypeRegistry.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
@@ -31,7 +32,7 @@ namespace sw
             const expected<string> text = readSectionText( pSection );
             if ( text.has_value() == false )
                 return unexpected( text.error() );
-            const ScopedStartupTypeRegistry startupTypeRegistry;
+            const ScopedStartupTypeRegistry startupTypeRegistry{ typeFqn<T>() };
             return ConfigSubsystem::parseConfig<T>( *text, pSection );
         }
 

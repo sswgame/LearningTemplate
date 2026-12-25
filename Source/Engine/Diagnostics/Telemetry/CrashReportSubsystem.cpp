@@ -25,6 +25,7 @@
 #include "sw/config/ScriptReadKeys.gen.h"
 
 #include "Foundation/Reflection/ScopedStartupTypeRegistry.h"
+#include "Foundation/Reflection/TypeFqn.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -140,7 +141,7 @@ namespace sw
                 const string       text = readText( path );
                 if ( text.empty() )
                     return nullopt;
-                const ScopedStartupTypeRegistry startupTypeRegistry; // 보고 프로세스는 엔진 없이 돈다
+                const ScopedStartupTypeRegistry startupTypeRegistry{ typeFqn<CrashReportManifest>() }; // 보고 프로세스는 엔진 없이 돈다
                 vector<string>                  listIgnoredKey;
                 auto [manifest, bRead] = JSONFields::readExternalText<CrashReportManifest>( text, path.str(), listIgnoredKey );
                 return bRead ? optional<CrashReportManifest>{ std::move( manifest ) } : nullopt;
@@ -148,14 +149,14 @@ namespace sw
 
             [[nodiscard]] static bool saveManifest( const AbsolutePath& reportFolder, const CrashReportManifest& manifest )
             {
-                const ScopedStartupTypeRegistry startupTypeRegistry;
+                const ScopedStartupTypeRegistry startupTypeRegistry{ typeFqn<CrashReportManifest>() };
                 return JSONSerializer::saveToFile( reportFolder.join( CrashReportSubsystem::kManifestFileName ), &manifest, *CrashReportManifest::StaticType(), SerializeWriteParams().withIndent( 2 ) );
             }
 
             /** @brief 올릴 매니페스트의 한 줄 글입니다. */
             [[nodiscard]] static expected<string> makeManifestText( const CrashReportManifest& manifest )
             {
-                const ScopedStartupTypeRegistry startupTypeRegistry;
+                const ScopedStartupTypeRegistry startupTypeRegistry{ typeFqn<CrashReportManifest>() };
                 return JSONSerializer::serialize( &manifest, *CrashReportManifest::StaticType() );
             }
 
@@ -164,7 +165,7 @@ namespace sw
             {
                 vector<CrashReportFileEntry>    listFile;
                 vector<string>                  listIgnoredKey;
-                const ScopedStartupTypeRegistry startupTypeRegistry;
+                const ScopedStartupTypeRegistry startupTypeRegistry{ typeFqn<CrashReportFileEntry>() };
                 if ( manifest._files.empty() == false && JSONFields::readExternalListText( manifest._files, sourceName, listFile, listIgnoredKey ) == false )
                     return nullopt;
                 return listFile;

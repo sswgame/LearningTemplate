@@ -2,20 +2,49 @@
 
 #include "Foundation/Reflection/ScopedStartupTypeRegistry.h"
 
+#include "Core/Log/FatalFormat.h"
+#include "Core/Registry/RegistrationChain.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Foundation/Reflection/DescRegistrar.h"
+#include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
-    ScopedStartupTypeRegistry::ScopedStartupTypeRegistry()
+    namespace
+    {
+        /** @brief 아직 걷히지 않은 등록자 사슬에서 이름이 @p structFQN 인 서술자입니다. 없으면 멈춥니다. */
+        const TypeDesc& getPendingTypeDesc( const hashed_string& structFQN )
+        {
+            for ( const TypeRegistrar* pRegistrar = TypeRegistrar::getChain().getHead(); pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
+            {
+                const TypeDesc& desc = pRegistrar->_pGetDesc();
+                if ( structFQN.view() == desc._pFullyQualifiedName )
+                    return desc;
+            }
+            reportFatalError( "%# has no pending type registrar - it cannot be read before the type registry is bound", structFQN.c_str() );
+        }
+    } // namespace
+
+    ScopedStartupTypeRegistry::ScopedStartupTypeRegistry( const std::initializer_list<hashed_string> listStructFQN )
         : _typeRegistry{}
     {
         SubsystemSlot& slot = SubsystemSlotOf<TypeRegistry>::getSlot();
         if ( slot._pBound != nullptr )
             return;
         _typeRegistry = make_unique<TypeRegistry>();
-        slot._pBound  = _typeRegistry.get();
+        slot._pBound  = _typeRegistry.get(); // 등록이 칸 형식의 별칭을 묶인 표에 묻는다 — 먼저 묶고 내장 형식부터 올린다
+        for ( const TypeRegistrar* pRegistrar = TypeRegistrar::getChain().getHead(); pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
+        {
+            const TypeDesc& desc = pRegistrar->_pGetDesc();
+            if ( ( desc._flags & TypeDescFlag::kPrimitive ) != 0u )
+                _typeRegistry->registerType( desc );
+        }
+        for ( const hashed_string& structFQN : listStructFQN )
+        {
+            _typeRegistry->registerType( getPendingTypeDesc( structFQN ) );
+        }
     }
 
     ScopedStartupTypeRegistry::~ScopedStartupTypeRegistry()
