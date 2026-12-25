@@ -379,7 +379,7 @@ namespace sw
             }
             else
             {
-                SW_LOG_ERROR_ID( "Material.BlendPresetUnknown", "%#: blendPreset '%#' is not in %#", sourceName, rootParams._blendPreset, RenderBlendPresetTable::kAssetPath );
+                SW_LOG_ERROR_ID( "Material.BlendPresetUnknown", "%#: blendPreset '%#' is not in the blend preset table (EngineDefaultAssets _blendPresets)", sourceName, rootParams._blendPreset );
                 fail();
             }
         }

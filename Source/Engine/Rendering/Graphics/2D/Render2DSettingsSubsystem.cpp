@@ -3,8 +3,11 @@
 #include "Engine/Rendering/Graphics/2D/Render2DSettingsSubsystem.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Rendering/Graphics/2D/Render2DSettings.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 
 namespace sw
 {
@@ -20,7 +23,7 @@ namespace sw
         // 정렬 레이어 표는 엔진 파일에만 있다 - 못 읽으면 대신 쓸 표가 없으므로 기동을 멈춘다(이유는 loadFromAsset 가 남긴다).
         if ( reload() == false )
         {
-            SW_LOG_ERROR_ID( "Render2DSettings.DRenderSettingsCould", "2D render settings '%#' could not be read - stopping startup", Render2DSettings::getEngineSettingsPath() );
+            SW_LOG_ERROR_ID( "Render2DSettings.DRenderSettingsCould", "2D render settings '%#' could not be read - stopping startup", engine::getSubsystem<EngineDefaultAssets>()._render2DSettings.get() );
             return SubsystemInitResult::Failed;
         }
         return SubsystemInitResult::Succeeded;
@@ -28,14 +31,14 @@ namespace sw
 
     span<const utf8* const> Render2DSettingsSubsystem::getSubsystemDependencies() const
     {
-        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName };
+        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName, EngineDefaultAssetsSubsystem::kSubsystemName };
         return kArrDependency;
     }
 
     bool Render2DSettingsSubsystem::reload()
     {
         Render2DSettings engineSettings;
-        if ( engineSettings.loadFromAsset( AssetID{ Render2DSettings::getEngineSettingsPath() } ) == false )
+        if ( engineSettings.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._render2DSettings.get() } ) == false )
             return false;
         *_settings = engineSettings;
         return true;

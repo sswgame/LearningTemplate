@@ -12,9 +12,9 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
-#include "Engine/World/Physics/PhysicsSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -214,9 +214,9 @@ namespace sw::editor
         return true;
     }
 
-    const utf8* CollisionResponseEditModel::getProjectDocumentPath()
+    const string& CollisionResponseEditModel::getProjectDocumentPath()
     {
-        return PhysicsSubsystem::kSettingsPath;
+        return editor::getSubsystem<const EngineDefaultAssets>()._physicsSettings.get();
     }
 
     bool CollisionResponseEditModel::cycleResponse( uint32 profileIndex, uint32 channelIndex )

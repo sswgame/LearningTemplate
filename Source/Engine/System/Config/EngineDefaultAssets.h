@@ -133,6 +133,14 @@ namespace sw
         DataPath _lipSyncSettings; ///< 립싱크 표(`FacialAnimationComponent`, `LipSyncSettings`)
         PROPERTY( Required )
         DataPath _navMeshSettings; ///< 내비메시 설정 표(`SceneNavigationSubsystem`, `NavMeshSettings`)
+        PROPERTY( Required )
+        DataPath _audioMixer; ///< 기본 믹서 그래프(`AudioSubsystem`, `AudioMixerDef`)
+        PROPERTY( Required )
+        DataPath _physicsSettings; ///< 물리 설정 표 — 충돌 채널 · 프로필 · 물리 재질(`PhysicsSubsystem`, `PhysicsSettings`)
+        PROPERTY( Required )
+        DataPath _render2DSettings; ///< 2D 렌더 설정 — 정렬 레이어 · 투명 정렬 축(`Render2DSettingsSubsystem`, `Render2DSettings`)
+        PROPERTY( Required )
+        DataPath _blendPresets; ///< 블렌드 프리셋 표 — 파이프라인 · 머티리얼이 이름으로 고른다(`RenderBlendPresetTable`)
 
         // 엔진이 고르는 머티리얼 — 컴포넌트에 칸이 없는 자리다. 지형 · 물 · 식생 층 · 타일맵 · 파괴 프로필은 컴포넌트의 필수 칸에 적는다
         PROPERTY( Required )

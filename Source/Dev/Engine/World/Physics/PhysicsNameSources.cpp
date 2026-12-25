@@ -1,14 +1,15 @@
 /**
  * @file PhysicsNameSources.cpp
  * @brief 물리 설정(`physicssettings.xml`)의 이름 표 셋(충돌 프로필 · 충돌 채널 · 물리 재질)을 이름 칸 출처(`PropertyNameSource`)로 올립니다. 개발 전용 소스다.
- * @details 표는 초기화된 `PhysicsSubsystem` 의 설정(다시 읽기를 따른다)이고, 그 전(물리보다 먼저 서는 단계)이나 물리를 세우지 않은 실행에서는 기동이 `PhysicsSubsystem::kSettingsPath` 를
- *          한 번 읽어 둔 것이다(`EngineStartupSettings`).
+ * @details 표는 초기화된 `PhysicsSubsystem` 의 설정(다시 읽기를 따른다)이고, 그 전(물리보다 먼저 서는 단계)이나 물리를 세우지 않은 실행에서는 기동이 `EngineDefaultAssets::_physicsSettings` 를
+ *          한 번 읽어 둔 것이다(`EngineDefaultSettings`).
  */
 #include "pch.h"
 
 #include "Dev/Engine/Data/Reflection/PropertyNameSource.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 #include "Engine/World/Physics/PhysicsSubsystem.h"
@@ -19,25 +20,13 @@ namespace sw
     {
         struct PhysicsNameSourcesInternal
         {
-            /** @brief 물리 설정 파일을 읽습니다(기동이 한 번 부른다). 못 읽으면 오류를 남기고 nullptr 이라 기동이 멈춘다(기본 표를 지어내지 않는다). */
-            static shared_ptr<const PhysicsSettings> loadSettingsFromFile()
-            {
-                shared_ptr<PhysicsSettings> pSettings = make_shared<PhysicsSettings>();
-                if ( pSettings->loadFromAsset( AssetID{ PhysicsSubsystem::kSettingsPath } ) == false )
-                {
-                    SW_LOG_ERROR_ID( "PhysicsNameSource.SettingsUnreadable", "Physics settings '%#' could not be loaded for name validation", PhysicsSubsystem::kSettingsPath );
-                    return nullptr;
-                }
-                return pSettings;
-            }
-
             /** @brief 런타임이 쓰는 물리 표입니다. 초기화된 `PhysicsSubsystem` 이 있으면 그것, 없으면 기동이 읽어 둔 것이다. */
             static const PhysicsSettings& getSettings()
             {
                 const PhysicsSubsystem& system = engine::getSubsystem<PhysicsSubsystem>();
                 if ( system.isInitialized() )
                     return system.getSettings();
-                return EngineStartupSettings<PhysicsSettings, &PhysicsNameSourcesInternal::loadSettingsFromFile>::get();
+                return EngineDefaultSettings<PhysicsSettings, &EngineDefaultAssets::_physicsSettings>::get();
             }
 
             /** @brief 프로필 표입니다. 런타임 레이어 번호(`PhysicsSettings::findLayerIndex`)가 닿는 앞 `kMaxLayerCount` 개만 낸다. */
