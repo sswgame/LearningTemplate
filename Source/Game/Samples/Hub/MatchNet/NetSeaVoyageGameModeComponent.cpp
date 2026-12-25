@@ -48,11 +48,12 @@ namespace sw
         void               updateMatch( GameSeconds frameTime ) override;
 
     private:
-        /** @brief 클라이언트: 모인 조작이 바뀌었으면 올립니다. 앞 것과 `kInputInterval` 을 띄웁니다. */
+        /** @brief 클라이언트: 모인 조작이 바뀌었으면 올립니다. 앞 것과 `kInputInterval` 을 띄우고, 바뀌지 않아도 `kInputRefresh` 마다 한 번 올립니다. */
         void sendInput( GameSeconds frameTime );
 
     private:
         static constexpr Duration kInputInterval = Duration::fromMilliseconds( 50 );
+        static constexpr Duration kInputRefresh  = Duration::fromSeconds( 1 ); ///< 호스트가 판을 다시 열거나 조작을 버려도 이 안에 잡은 축을 다시 안다(레이드와 같은 값)
 
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two ship states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
@@ -138,8 +139,10 @@ namespace sw
         if ( _session.isClient() == false || _sinceInput < kInputInterval.toSecondsFloat32() )
             return;
         // 쉬다가 처음 누른 조작은 그 걸음에 바로 나간다
-        const SeaCrewInput input = makeCrewInput();
-        if ( input.hasCommand() == false && input.hasDifferentStick( _sentInput ) == false )
+        const SeaCrewInput input  = makeCrewInput();
+        const bool         bStale = _sinceInput >= kInputRefresh.toSecondsFloat32();
+        const bool         bNew   = input.hasCommand() || input.hasDifferentStick( _sentInput );
+        if ( bStale == false && bNew == false )
             return;
         if ( _session.sendSeaInput( input ) == false )
             return; // 신뢰 창이 찼다 — 요청을 든 채 다음 걸음에 다시 올린다
