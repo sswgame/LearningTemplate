@@ -53,7 +53,7 @@ namespace sw
         // 개발 계층은 개발 구성에만 있고 배포에는 없다 — 어긋나면 폴백 없이 멈춘다(개발 구성인데 핫 리로드 · 개발 도구 없이 서지 않는다).
         if ( ( pDevToolsModule != nullptr ) == build::kShipping )
         {
-            SW_LOW_LEVEL_ERROR( "[%s] the dev layer must be given in development builds and absent in shipping (given: %d)", pHostName, pDevToolsModule != nullptr ? 1 : 0 ); // 로거 앞이다
+            SW_LOW_LEVEL_ERROR_ID( "HostLaunch.DevLayerMismatch", "[%s] the dev layer must be given in development builds and absent in shipping (given: %d)", pHostName, pDevToolsModule != nullptr ? 1 : 0 ); // 로거 앞이다
             return false;
         }
         _pDevToolsModule = std::move( pDevToolsModule );

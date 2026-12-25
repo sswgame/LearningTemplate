@@ -38,9 +38,6 @@ namespace sw
         /** @brief 이 TU 전용 도우미 모음입니다(유니티 빌드에서 이름이 충돌하지 않도록 TU 이름을 붙입니다). */
         struct GameHostLoopInternal
         {
-            /** @brief 게임 상태 스냅숏을 맡기는 호스트 맡김 칸(`IModuleStateTable`)의 키입니다. */
-            static constexpr const utf8* kGameStateKey = "game.state";
-
             /** @brief 엔진 서비스가 묶였으면 씬 서브시스템, 아니면(엔진 없이 도는 테스트 · 종료 뒤) nullptr 입니다. 리로드 · 종료 경로가 저장 막기 · 월드 플레이를 고칠 때 쓴다. */
             static SceneSubsystem* findSceneSubsystem() { return engine::isEveryEngineSubsystemBound() ? &engine::getSubsystem<SceneSubsystem>() : nullptr; }
 
@@ -372,7 +369,7 @@ namespace sw
         if ( IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>() )
         {
             vector<uint8> listDiscarded;
-            (void)pStateStore->take( GameHostLoopInternal::kGameStateKey, listDiscarded ); // 맡긴 것이 없으면 버릴 것도 없다
+            (void)pStateStore->take( kGameStateKey, listDiscarded ); // 맡긴 것이 없으면 버릴 것도 없다
         }
         sceneManager.setSaveBlockReason( {} );
         // 기동처럼 월드를 플레이 전으로 두고 새 게임을 세운다 — 다음 `beginFrame` 이 켠다. 켜 둔 채면 게임이 세우는 오브젝트가 하나씩 플레이를 시작해
@@ -412,7 +409,7 @@ namespace sw
             SW_LOG_ERROR_ID( "GameHostLoop.CaptureGameStateNoStore", "The host scope has no IModuleStateTable - the game state cannot be carried across the reload" );
             return false;
         }
-        pStateStore->store( GameHostLoopInternal::kGameStateKey, std::move( bytes ) );
+        pStateStore->store( kGameStateKey, std::move( bytes ) );
         return true;
     }
 
@@ -424,13 +421,13 @@ namespace sw
         IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
         vector<uint8>            listSavedState;
         const bool               bHasSavedState = _gameAPI.deserializeState != nullptr && pStateStore != nullptr &&
-                                                  pStateStore->take( GameHostLoopInternal::kGameStateKey, listSavedState ) && listSavedState.empty() == false;
+                                                  pStateStore->take( kGameStateKey, listSavedState ) && listSavedState.empty() == false;
         if ( bHasSavedState )
         {
             if ( _gameAPI.deserializeState( _game, listSavedState.data(), static_cast<uint32>( listSavedState.size() ) ) == false )
             {
                 SW_LOG_ERROR_ID( "GameHostLoop.FailedRestoreGameState", "Failed to restore game state — keeping saved state for subsequent reload." );
-                pStateStore->store( GameHostLoopInternal::kGameStateKey, std::move( listSavedState ) ); // 꺼내며 비운 칸을 되돌린다 — 저장 막기도 그대로 둔다
+                pStateStore->store( kGameStateKey, std::move( listSavedState ) ); // 꺼내며 비운 칸을 되돌린다 — 저장 막기도 그대로 둔다
                 return;
             }
             SW_LOG_INFO_ID( "GameHostLoop.GameObjectStateRestored", "Scene object state restored from %# bytes.", listSavedState.size() );

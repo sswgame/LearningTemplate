@@ -61,6 +61,28 @@ SW_TEST_CASE( NetEmulationSubsystemTest, FindsOnlyTheEmulationTheSessionHolds )
     session.getConnectSecurity().setProvider( nullptr );
 }
 
+/** @brief [NetEmulationSubsystemTest] 세션이 남이 만든 데코레이터를 들면 흉내로 돌려주지 않는다 — 형식이 같아도 자기가 만든 것만 알아본다 */
+SW_TEST_CASE( NetEmulationSubsystemTest, AnotherOwnersDecoratorIsNotReturned )
+{
+    test::FakeNetSecurityProvider provider;
+    NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
+    session.setRunWireContent( NetSessionWireContent{} );
+    session.getConnectSecurity().setProvider( &provider );
+    NetEmulationSubsystem replaced{ session };
+    NetEmulationSubsystem current{ session };
+    SW_REQUIRE_TRUE( replaced.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( openServerSession( session ) );
+    SW_REQUIRE_NOT_NULL( replaced.find( session, 0 ) );
+
+    SW_REQUIRE_TRUE( current.initializeSubsystem() == SubsystemInitResult::Succeeded ); // 데코레이터 자리는 하나라 앞의 것을 바꾼다
+    SW_REQUIRE_TRUE( openServerSession( session ) );
+    SW_EXPECT_NOT_NULL( current.find( session, 0 ) );
+    SW_EXPECT_NULL( replaced.find( session, 0 ) ); // 세션은 데코레이터를 들었지만 이 서브시스템의 것이 아니다
+    current.shutdownSubsystem();
+    session.shutdown();
+    session.getConnectSecurity().setProvider( nullptr );
+}
+
 /** @brief [NetEmulationSubsystemTest] 표에 없는 프리셋 이름은 오류를 남기고 흉내 없이(꺼진 조건) 감싼다 — 낱값으로 대신하지 않는다 */
 SW_TEST_CASE( NetEmulationSubsystemTest, UnknownPresetLeavesTheLineUntouched )
 {

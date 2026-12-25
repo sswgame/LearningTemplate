@@ -19,9 +19,15 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationEvaluator.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Text/Localization/LocalizationTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationEvaluator )
 
@@ -248,6 +254,30 @@ SW_TEST_CASE( AutomationEvaluatorTest, TextRulesPassAndFail )
     SW_EXPECT_FALSE( numberRuleOnText._bRead );
     SW_EXPECT_FALSE( numberRuleOnText._bMatched );
     SW_EXPECT_TRUE( numberRuleOnText._message.find( "EvaluatorTest.Text is text ('Harvest')" ) == 0 );
+}
+
+// `isAsset` 은 GUID 참조를 색인의 경로로 풀어 글 감시와 견준다. 변이: 풀지 않고 `guid:…` 글로 견주면 통과 쪽이 진다.
+SW_TEST_CASE( AutomationEvaluatorTest, AssetRulePassesAndFails )
+{
+    const optional<AssetGUID> watchedGUID = AssetGUID::tryParse( "0000000000000000000000000000a001" );
+    const optional<AssetGUID> otherGUID   = AssetGUID::tryParse( "0000000000000000000000000000a002" );
+    SW_REQUIRE_TRUE( watchedGUID.has_value() && otherGUID.has_value() );
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ *watchedGUID, "common/data/watched.xml" }, AssetIndexEntry{ *otherGUID, "common/data/other.xml" } } } );
+    expected<AssetIndex> index = AssetIndex::merge( listLayer );
+    SW_REQUIRE_TRUE( index.has_value() );
+    const test::ScopedAssetIndex scope{ std::move( *index ) };
+
+    EvaluatorFixture fixture;
+    s_pWatchText = "common/data/watched.xml";
+    SW_EXPECT_TRUE( fixture.matchesText( "isAsset", "guid:0000000000000000000000000000a001" ) );
+    const WatchCompareResult otherAsset = fixture.compare( {
+        AutomationAttribute{   "watch",                   "EvaluatorTest.Text" },
+        AutomationAttribute{ "isAsset", "guid:0000000000000000000000000000a002" },
+    } );
+    SW_EXPECT_TRUE( otherAsset._bRead );
+    SW_EXPECT_FALSE( otherAsset._bMatched );
+    SW_EXPECT_EQUAL( string( "EvaluatorTest.Text is asset 'common/data/other.xml', got common/data/watched.xml" ), otherAsset._message );
 }
 
 // 기억한 값과 견주는 넷(`sameAs` · `differsFrom` · `oppositeOf` · `increaseBy`). 기억한 적 없는 이름은 비교가 아니라 읽기 실패다.
@@ -555,6 +585,46 @@ SW_TEST_CASE( AutomationEvaluatorTest, ExpectVisitedFollowsTheSampledOrder )
     // `since` 프레임에 이미 들어 있던 값(그 앞의 마지막 바뀜)도 거친 것으로 본다.
     fixture._evaluator.runExpectVisited( fixture._context, scenario.getSteps()[2] );
     SW_EXPECT_EQUAL( size_t{ 1 }, fixture._context._listFailure.size() );
+}
+
+// 로그 게이트(`applyLogCheck`)는 통과한 시나리오만 뒤집는다. 처리하지 않은 줄은 진 실행에도 남고, 선언한 id 는 줄이 되지 않는다.
+// 줄은 시나리오 앞에 빠진 현지화 키로 만든다 — 줄을 직접 남기면 이 실행기의 로그 게이트가 케이스를 먼저 떨어뜨린다. id 없는 줄 · 허용 목록의 판정은 `TestAutomationLogPolicy.cpp` 가 본다.
+SW_TEST_CASE( AutomationEvaluatorTest, LogGateTurnsOnlyAPassIntoUnhandled, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
+{
+    using test::LocalizationTestUtil;
+    SW_EXPECT_LOG( "Localization.MissingKey" );
+    const test::ScopedScratchDomain domain;
+    LocalizationSubsystem&          localization = engine::getSubsystem<LocalizationSubsystem>();
+    LocalizationTestUtil::writeSourceTable( domain.getFolder(), "en", R"("ui.title": { "source": "Title" })" );
+    const AbsolutePath projectPath = LocalizationTestUtil::writeProject( domain.getFolder(), "en", "[]" );
+    SW_REQUIRE_TRUE( localization.mountProject( test::ScopedScratchDomain::toID( projectPath ), LocalizationScope::Game ) ); // 글이 하나도 없으면 빠진 키를 세지 않는다
+    localization.clearMissingKeys();
+    (void)localization.getString( hashed_string( "evaluator.missing" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, localization.getMissingKeys().size() );
+
+    constexpr const utf8* kLine = "[Warning] [LocalizationSubsystem] (id=Localization.MissingKey) Missing localized text for key 'evaluator.missing' (before the scenario started)";
+    EvaluatorFixture      fixture;
+    SW_EXPECT_FALSE( fixture._evaluator.applyLogCheck( AutomationResult::Failed ).has_value() ); // 이미 진 까닭을 덮지 않는다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._evaluator.getUnhandledLogs().size() );
+    SW_EXPECT_EQUAL( string( kLine ), fixture._evaluator.getUnhandledLogs()[0] );
+    SW_EXPECT_TRUE( fixture._evaluator.getFailures().empty() );
+
+    const optional<string> advice = fixture._evaluator.applyLogCheck( AutomationResult::Passed );
+    SW_REQUIRE_TRUE( advice.has_value() );
+    SW_EXPECT_TRUE_MSG( advice->find( "1 unhandled Warning/Error log line(s), 0 without a log id" ) == 0, *advice );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, fixture._evaluator.getFailures().size() );
+    SW_EXPECT_EQUAL( string( "unhandled log: " ) + kLine, fixture._evaluator.getFailures()[0] );
+
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.declared\"><ExpectLog id=\"Localization.MissingKey\" count=\"1\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
+    AutomationEvaluator declared{ make_shared<AutomationLogPolicy>() };
+    declared.prepare( scenario );
+    declared.stopLogCapture();
+    SW_EXPECT_FALSE( declared.applyLogCheck( AutomationResult::Passed ).has_value() );
+    SW_EXPECT_TRUE( declared.getUnhandledLogs().empty() );
+
+    localization.unmountProjects( LocalizationScope::Game );
+    localization.clearMissingKeys();
 }
 
 // 실패 줄은 단계 위치로 시작하고, 판정의 종류는 첫 줄의 것이다(뒤의 단언이 대기 시한을 덮지 않는다).

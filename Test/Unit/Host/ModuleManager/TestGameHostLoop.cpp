@@ -1,21 +1,25 @@
 // GameHostLoopTest — 게임 호스트 루프의 내리기와 리로드 앞뒤 상태 넘기기(nogpu). 적재기와 게임 표는 대역이다(루프는 개발 계층이 준 적재기를 든다).
-// `restartGame` 은 하네스의 씬을 닫고 인스턴스 경계를 알려 다른 케이스의 엔진 상태를 지우므로 여기서 부르지 않는다(시나리오 체인의 단계 사이가 그 길이다).
+// `restartGame` 은 하네스의 씬을 닫고 인스턴스 경계를 알려 다른 케이스의 엔진 상태를 지우므로 격리(자식 프로세스)로 돈다.
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Module/DynamicLibrary.h"
+#include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/GameAPI.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/IGameModuleLoader.h"
 #include "Engine/Base/Module/IModuleStateTable.h"
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/System/Module/IHostModule.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Host/ModuleManager/GameHostLoop.h"
+#include "Unit/Host/ModuleManager/ScopedHostLoopState.h"
 
 SW_TEST_FILE_BEGIN( TestGameHostLoop )
 
@@ -23,9 +27,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 루프가 게임 상태를 맡기는 칸의 키입니다(`GameHostLoop.cpp` 의 `kGameStateKey` 와 같은 글). */
-    constexpr const utf8* kGameStateKey = "game.state";
-
     /** @brief 게임 API 표의 대역입니다(C 함수 포인터라 정적 칸에 둔다). `makeAPI` 가 칸을 처음 값으로 되돌린다. */
     struct FakeGameModule
     {
@@ -163,46 +164,43 @@ namespace
         void                         detach() override {}
     };
 
-    /**
-     * @brief 루프의 내리기가 하네스의 씬 서브시스템에 건 월드 멈춤 · 저장 막기를 되돌리고, 케이스가 맡김 칸에 남긴 게임 상태를 치웁니다(바뀐 것만).
-     * @details 루프보다 먼저 선언한다 — 루프의 소멸(내리기)이 끝난 뒤에 되돌린다.
-     */
-    class HarnessStateRestore
+    /** @brief 하네스의 엔진 상태(`test::ScopedHostLoopState`)와 게임 표 대역을 함께 처음 값으로 되돌립니다. 루프보다 먼저 선언한다. */
+    struct HarnessStateRestore
     {
-    public:
-        HarnessStateRestore()
-            : _pScenes{ engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<SceneSubsystem>() : nullptr }
-            , _pStateStore{ engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<IModuleStateTable>() : nullptr }
-            , _bWasPlaying{ _pScenes != nullptr && _pScenes->isWorldPlaying() }
-            , _bWasSaveBlocked{ _pScenes != nullptr && _pScenes->isSaveBlocked() }
-        {
-            FakeGameModule::reset();
-        }
-        ~HarnessStateRestore()
-        {
-            FakeGameModule::reset();
-            vector<uint8> listLeftover;
-            if ( _pStateStore != nullptr )
-                (void)_pStateStore->take( kGameStateKey, listLeftover ); // 남은 것이 없으면 치울 것도 없다
-            if ( _pScenes == nullptr )
-                return;
-            if ( _bWasPlaying && _pScenes->isWorldPlaying() == false )
-                _pScenes->setScenePlaying( true );
-            if ( _bWasSaveBlocked == false )
-                _pScenes->setSaveBlockReason( {} );
-        }
+        test::ScopedHostLoopState _host{};
+
+        HarnessStateRestore() { FakeGameModule::reset(); }
+        ~HarnessStateRestore() { FakeGameModule::reset(); }
 
         HarnessStateRestore( const HarnessStateRestore& )            = delete;
         HarnessStateRestore& operator=( const HarnessStateRestore& ) = delete;
+    };
 
-        SceneSubsystem*    getScenes() const { return _pScenes; }
-        IModuleStateTable* getStateStore() const { return _pStateStore; }
+    /** @brief 게임 인스턴스 경계를 받은 차례를 적는 모듈 서브시스템입니다. 등록이 기본 생성하므로 기록은 정적 칸에 둔다. */
+    class BoundaryProbeSubsystem final : public Subsystem
+    {
+    public:
+        static constexpr MemoryTag                kSubsystemMemoryTag = MemoryTag::EngineMisc;
+        static constexpr SubsystemSimulationState kSimulationState    = SubsystemSimulationState::presentation();
+        SW_SUBSYSTEM_NAME( "GameHostLoopTestBoundaryProbe" );
 
-    private:
-        SceneSubsystem*    _pScenes;
-        IModuleStateTable* _pStateStore;
-        const bool         _bWasPlaying;
-        const bool         _bWasSaveBlocked;
+        static inline uint32 s_endedCount{ 0 };
+        static inline uint32 s_startingCount{ 0 };
+        static inline bool   s_bEndedAfterDestroy{ false };  ///< Ended 때 앞 게임이 이미 사라졌다
+        static inline bool   s_bStartingAfterEnded{ false }; ///< Starting 이 Ended 뒤에 왔다
+
+        void resetGameInstanceState( GameInstanceBoundary boundary ) override
+        {
+            if ( boundary == GameInstanceBoundary::Ended )
+            {
+                ++s_endedCount;
+                s_bEndedAfterDestroy = FakeGameModule::s_destroyCount == 1;
+                return;
+            }
+            ++s_startingCount;
+            s_bStartingAfterEnded = s_endedCount == 1;
+        }
+        const utf8* findGameInstanceStateName() const override { return nullptr; }
     };
 } // namespace
 
@@ -243,7 +241,7 @@ SW_TEST_CASE( GameHostLoopTest, FailedStateCaptureKeepsTheGame )
 SW_TEST_CASE( GameHostLoopTest, FailedRestoreKeepsTheSnapshot )
 {
     const HarnessStateRestore restore;
-    IModuleStateTable* const  pStateStore = restore.getStateStore();
+    IModuleStateTable* const  pStateStore = restore._host.getStateStore();
     if ( pStateStore == nullptr )
         SW_TEST_SKIP( "this host scope has no IModuleStateTable - the state hand-over cannot be exercised" );
     FakeDevToolsModule devTools;
@@ -259,11 +257,11 @@ SW_TEST_CASE( GameHostLoopTest, FailedRestoreKeepsTheSnapshot )
     FakeGameModule::s_bDeserializeSucceeds = false;
     SW_EXPECT_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ) ); // 인스턴스는 선다 — 복원만 실패했다
     // 정적 링크 구성은 다시 올 리로드가 없어 내리기가 저장을 막지 않는다(`destroyGameInstance`).
-    const bool bSaveStillBlocked = build::kStaticModules || restore.getScenes() == nullptr || restore.getScenes()->isSaveBlocked();
+    const bool bSaveStillBlocked = build::kStaticModules || restore._host.getScenes() == nullptr || restore._host.getScenes()->isSaveBlocked();
     SW_EXPECT_TRUE( bSaveStillBlocked );
 
     vector<uint8> listKept;
-    SW_REQUIRE_TRUE( pStateStore->take( kGameStateKey, listKept ) );
+    SW_REQUIRE_TRUE( pStateStore->take( GameHostLoop::kGameStateKey, listKept ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( FakeGameModule::kStateByteCount ), listKept.size() );
     for ( uint32 index = 0; index < FakeGameModule::kStateByteCount; ++index )
     {
@@ -285,6 +283,72 @@ SW_TEST_CASE( GameHostLoopTest, GameLostInsideAFixedStepSkipsTheRest )
     loop.updateGameFrame( StepSeconds{ 0.02f }, 3, GameSeconds{ 0.06f } );
     SW_EXPECT_EQUAL( uint32( 1 ), FakeGameModule::s_fixedUpdateCount );
     SW_EXPECT_EQUAL( uint32( 0 ), FakeGameModule::s_updateCount );
+}
+
+/**
+ * @brief [GameHostLoopTest] 다시 시작은 앞 게임을 부순 뒤 맡긴 상태와 저장 막기를 버리고, 끝남 → 시작 경계를 차례로 알린 다음 새 게임을 세우기 전에 콜백을 한 번 부른다
+ * @details 맡긴 상태가 남으면 다음 리로드가 새 게임에 앞 게임의 상태를 얹고, 경계가 빠지면 시나리오 체인의 앞 단계 상태가 다음 단계로 샌다.
+ */
+SW_TEST_CASE( GameHostLoopTest, RestartDropsTheOldStateAndAnnouncesBothBoundaries, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
+{
+    const HarnessStateRestore              restore;
+    SceneSubsystem* const                  pScenes           = restore._host.getScenes();
+    IModuleStateTable* const               pStateStore       = restore._host.getStateStore();
+    ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
+    SW_REQUIRE_NOT_NULL( pScenes );
+    SW_REQUIRE_NOT_NULL( pStateStore ); // App · Server · 부하 봇이 모두 호스트 범위에 건다(`HostLaunch::initializeHostScope`)
+    SW_REQUIRE_NOT_NULL( pRegistrationHost );
+
+    // 등록자는 만들 때 전역 사슬에 달린다 — 이 케이스의 것만 매달고 사슬은 처음대로 둔다.
+    constexpr string_view                        kProbeModuleName = "GameHostLoopTestModule";
+    RegistrationChain<ModuleSubsystemRegistrar>& chain            = ModuleSubsystemRegistrar::getChain();
+    ModuleSubsystemRegistrar* const              pSavedHead       = chain.getHead();
+    chain.resetHead( nullptr );
+    ModuleSubsystemRegistration<BoundaryProbeSubsystem, BoundaryProbeSubsystem> registrar{ ModuleSubsystemScope::Engine };
+    chain.resetHead( pSavedHead );
+    SW_REQUIRE_TRUE( pRegistrationHost->mountModule( kProbeModuleName, &registrar ) );
+
+    FakeDevToolsModule devTools;
+    GameHostLoop       loop{ devTools };
+    SW_REQUIRE_TRUE( loop.onAfterGameReload( DynamicLibraryView{} ) );
+    pStateStore->store( GameHostLoop::kGameStateKey, vector<uint8>{ 3, 1, 4 } );
+    pScenes->setSaveBlockReason( "a failed restore left the scene without its components" );
+
+    uint32     endedCallCount    = 0;
+    bool       bBoundariesBefore = false;
+    const bool bRestarted        = loop.restartGame( SW_DELEGATE_LAMBDA( IHostLoop::GameInstanceEndedDelegate, [&endedCallCount, &bBoundariesBefore]()
+    {
+        ++endedCallCount;
+        bBoundariesBefore = BoundaryProbeSubsystem::s_endedCount == 1 && BoundaryProbeSubsystem::s_startingCount == 1;
+    } ) );
+    SW_EXPECT_TRUE( bRestarted );
+    SW_EXPECT_EQUAL( uint32( 1 ), FakeGameModule::s_destroyCount );
+    SW_EXPECT_EQUAL( uint32( 1 ), endedCallCount );
+    SW_EXPECT_TRUE( bBoundariesBefore );
+    SW_EXPECT_TRUE( BoundaryProbeSubsystem::s_bEndedAfterDestroy );
+    SW_EXPECT_TRUE( BoundaryProbeSubsystem::s_bStartingAfterEnded );
+    SW_EXPECT_FALSE( pScenes->isSaveBlocked() );
+    vector<uint8> listDiscarded;
+    SW_EXPECT_FALSE( pStateStore->take( GameHostLoop::kGameStateKey, listDiscarded ) );
+
+    loop.beginFrame();
+    loop.updateGameFrame( StepSeconds{ 0.02f }, 0, GameSeconds{ 0.02f } );
+    SW_EXPECT_EQUAL( uint32( 1 ), FakeGameModule::s_updateCount ); // 새 인스턴스가 돈다
+    pRegistrationHost->unmountModule( kProbeModuleName );
+}
+
+/** @brief [GameHostLoopTest] 게임이 없으면 다시 시작하지 않는다 — 씬을 닫지도 콜백을 부르지도 않고 오류로 답한다 */
+SW_TEST_CASE( GameHostLoopTest, RestartWithoutAGameFails )
+{
+    const HarnessStateRestore restore;
+    FakeDevToolsModule        devTools;
+    GameHostLoop              loop{ devTools };
+    SW_EXPECT_LOG( "GameHostLoop.RestartGameNoGameInstance" );
+    bool       bCalled    = false;
+    const bool bRestarted = loop.restartGame( SW_DELEGATE_LAMBDA( IHostLoop::GameInstanceEndedDelegate, [&bCalled]()
+    { bCalled = true; } ) );
+    SW_EXPECT_FALSE( bRestarted );
+    SW_EXPECT_FALSE( bCalled );
 }
 
 SW_TEST_FILE_END()

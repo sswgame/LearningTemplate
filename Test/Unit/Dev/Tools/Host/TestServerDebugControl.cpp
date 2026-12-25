@@ -1,11 +1,15 @@
 // ServerDebugControlTest — 전용 서버 개발 조종의 일시정지 · 한 걸음 셈(nogpu). 개발 콘솔과 디버그 채널은 세우지 않는다(루프 명령은 콘솔 없이 처리된다).
-// 틱 상한 종료(`-gv_serverExitAfterTicks`)는 프로세스 종료 신호를 걸어 이 프로세스의 남은 케이스를 끝내므로 여기서 보지 않는다(서버 짝 실행 스크립트가 본다).
+// 틱 상한 종료(`-gv_serverExitAfterTicks`)는 프로세스에 하나인 종료 신호를 걸므로 격리(자식 프로세스)로 돈다.
 #include "pch.h"
 
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IServerDebugControl.h"
 
+#include "Foundation/Process/ShutdownSignal.h"
+#include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 
 namespace sw
@@ -104,6 +108,21 @@ SW_TEST_CASE( ServerDebugControlTest, InvalidStepCountChangesNothing )
     SW_EXPECT_FALSE( fixture._control->executeCommand( "stepper" ) );
     SW_EXPECT_FALSE( fixture._control->executeCommand( "paused" ) );
     SW_EXPECT_FALSE( fixture._control->isPaused() );
+}
+
+/** @brief [ServerDebugControlTest] 틱 상한은 그 수의 틱을 끝낸 뒤에 종료를 요청한다 — 하나 모자란 틱에서는 요청하지 않는다 */
+SW_TEST_CASE( ServerDebugControlTest, TickLimitRequestsShutdownAfterTheLastTick, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
+{
+    GlobalVariableInfo* const pTickLimit = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_serverExitAfterTicks" );
+    SW_REQUIRE_NOT_NULL( pTickLimit );
+    const test::ScopedGlobalVariableValue tickLimit{ *pTickLimit, "2" };
+    SW_REQUIRE_TRUE( tickLimit.isApplied() );
+
+    ControlFixture fixture;
+    fixture.finishTick();
+    SW_EXPECT_FALSE( ShutdownSignal::isRequested() );
+    fixture.finishTick();
+    SW_EXPECT_TRUE( ShutdownSignal::getRequestedCause() == ShutdownCause::TickLimit );
 }
 
 SW_TEST_FILE_END()
