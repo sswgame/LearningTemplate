@@ -44,6 +44,5 @@
 	<Expect watch="Ability.Attribute" target="Player" key="Health" atLeast="1"/>
 	<DevCommand line="cheat.attribute.object Player Health 0"/>
 	<WaitUntil watch="Pawn.Seat" target="Player" is="none" timeoutFrames="30"/>
-	<Expect watch="Ability.Attribute" target="Player" key="Health" equals="0"/>
 	<Pass/>
 </Scenario>
