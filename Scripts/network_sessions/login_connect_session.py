@@ -1,12 +1,14 @@
 """
-여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(OnlineKits F5, ctest `Net.loginConnect.mmo` · `.match` · `.floor` · `.respawn` · `.kick` · `.room`).
+여러 프로세스 온라인 접속 시나리오 — 전용 서버와 클라이언트를 띄워 로그인 → 게임 접속 티켓 → 암호화 UDP 게임 접속을 끝까지 돌린다(OnlineKits F5, ctest `Net.loginConnect.mmo` · `.match` · `.overrun` · `.floor` · `.respawn` · `.kick` · `.room` · `.cards`).
 
   py -3 -m Scripts login-connect-session mmo --preset Ninja-Release      # 허브 서버(Hub): 첫 접속 → 나감(서버 저장) → 재접속(같은 진행) → 두 클라이언트 함께(폰 복제 · 예측, 회선 흉내)
   py -3 -m Scripts login-connect-session match --preset Ninja-Release    # 접속한 허브 → 매칭 배정 → 매치 서버 → 서버가 점수 제출 → 허브 재접속(서버 둘 · 클라이언트 하나)
+  py -3 -m Scripts login-connect-session overrun --preset Ninja-Release  # 매치에서 서 있기만 한다: 다운 한도까지 쓰러짐 → 그 사람의 판이 끝남 → 허브(서버 둘 · 클라이언트 하나)
   py -3 -m Scripts login-connect-session floor --preset Ninja-Release    # 두 사람이 움직이는 바닥 맵의 매치에서 서로 보고 쏜다(서버 둘 · 클라이언트 둘)
   py -3 -m Scripts login-connect-session respawn --preset Ninja-Release  # 두 사람이 한 매치 서버에서 동시에 둔다: 서로 쏘아(서버 판정) 쓰러짐 → 같은 매치에서 다시 태어남(서버 둘 · 클라이언트 둘)
   py -3 -m Scripts login-connect-session kick --preset Ninja-Release     # 허브 세션 투표 추방: 두 표 → 사유와 함께 내보냄 → 재입장 거절 → 다른 계정은 들어온다(서버 둘 · 클라이언트 넷)
   py -3 -m Scripts login-connect-session room --preset Ninja-Release     # 게임 서버의 방장 추방: 로비 → 매치 서버 → 방장이 상대를 내보냄 → 상대는 허브로(서버 둘 · 클라이언트 둘)
+  py -3 -m Scripts login-connect-session cards --preset Ninja-Release    # 허브의 카드 탁자 셋을 두 사람이 끝까지 둔다: 같은 승자 · 포커 칩 합 보존(허브 서버 하나 · 클라이언트 둘)
 
 준비(`<Bin>/Automation/NetPairRun/` 아래에 쓴다): 저장소의 허브 서버 설정(`Config/Server/Online/Hub.json` 과 옆 `.online.json`)의 사본. 세션이 바꾸는 칸(빈 포트 · 저장소 · 시드 계정 · 티켓 키 · 서버 신원)과 쓰는 키트만 다르다.
 서버는 `-server-config=<경로>` 로 그 설정을 읽고, 클라이언트 시나리오는 주소를 `{gv_onlineServerAddress}`(로그인) · `{gv_gameServerAddress}`(게임)로 받는다.
@@ -59,6 +61,8 @@ _HUB_ENTERED_ID = "Hub.Admitted"
 _HUB_SAVED_ID = "Hub.ProfileSaved"
 _DOWNED_ID = "ShooterPlayer.YouOverrunWaveAfter"
 _BORN_AGAIN_ID = "ShooterPlayer.BornAgain"
+_MATCH_OVER_ID = "ShooterPlayer.MatchOver"
+_SCORE_REPORTED_ID = "Shooter.MatchScoreReported"
 
 
 def _scenario(name: str) -> str:
@@ -126,6 +130,28 @@ _MMO_EMULATION = {"gv_netEmulationLatencyMs": "60", "gv_netEmulationJitterMs": "
 _MMO_STATUS_ID = "Hub.Status"  # 첫 시나리오의 `hub.status` — 첫 줄은 서버가 하위 레벨에 들어갈 차례, 둘째 줄은 나올 차례다
 _MMO_SUBLEVEL_ENTER, _MMO_SUBLEVEL_LEAVE = "minigame.enter cardtable CardTableGate", "minigame.leave"  # 들어가는 것은 서버뿐이다(클라이언트 월드의 진입은 거절된다)
 
+# 카드 탁자를 끝까지 두는 두 클라이언트 — (시나리오, 계정). 비밀번호는 `<계정>_pw_1` 이다.
+_CARDS_CLIENTS = ((_scenario("hub_cards_finish_first"), "hub_north"), (_scenario("hub_cards_finish_second"), "hub_south"))
+_CARDS_CHIP_TOTAL = 200  # 포커 방의 시작 칩(자리마다 100 — `HubCardTableComponentInternal::kPokerStartingStack`)
+
+
+def _start_hub_server(group: MultiProcessSession, server_exe: Path, accounts: tuple[tuple[str, str], ...]) -> tuple[ChildProcess, dict[str, str]] | None:
+    """허브 서버 하나를 메모리 저장소로 띄운다. (서버, 클라이언트에 줄 주소 변수)이고, 게임 포트를 열지 못하면 까닭을 찍고 None."""
+    game_port, service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
+    online_config = _make_online_config(("account", "gameConnect"), accounts, _MMO_SERVER_NAME)
+    server_config = _write_server(group.out_dir, "Hub", game_port, service_port, online_config, {_StoreField._driver: "memory"}, {_CacheField._driver: "memory"})
+    # 서버 진행 저장소는 서버 설정의 온라인 저장소(`_mapStore` 의 memory — 저장소 계약 `ServiceStore`)라 실행마다 새 진행으로 시작한다
+    # (한 서버 실행 안의 저장 → 재접속 읽기는 같은 저장소를 지난다). 사용자 데이터 폴더도 실행마다 빈 폴더로 옮겨 다른 서버 파일이 섞이지 않게 한다.
+    server_user_data = group.out_dir / "server_userdata"
+    shutil.rmtree(server_user_data, ignore_errors=True)
+    server_user_data.mkdir(parents=True)
+    server = group.start("server", [server_exe, app_arguments.option("server-config", server_config)],
+                         environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(server_user_data)})
+    if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
+        group.fail(f"the server never opened its game port (log: {server.log})")
+        return None
+    return server, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}", "gv_gameServerAddress": f"127.0.0.1:{game_port}"}
+
 
 def _run_mmo(argument: argparse.Namespace) -> int:
     with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/mmo", budget_seconds=_MAP_ITEM["mmo"].session_seconds, frame_barrier_paced=True) as group:
@@ -133,20 +159,10 @@ def _run_mmo(argument: argparse.Namespace) -> int:
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
         server_exe, client_exe = list_exe
-        game_port, service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
-        accounts = (_MMO_ACCOUNT, *((account, f"{account}_pw_1") for _, account in _MMO_PAWN_CLIENTS))
-        online_config = _make_online_config(("account", "gameConnect"), accounts, _MMO_SERVER_NAME)
-        server_config = _write_server(group.out_dir, "Hub", game_port, service_port, online_config, {_StoreField._driver: "memory"}, {_CacheField._driver: "memory"})
-        # 서버 진행 저장소는 서버 설정의 온라인 저장소(`_mapStore` 의 memory — 저장소 계약 `ServiceStore`)라 실행마다 새 진행으로 시작한다
-        # (한 서버 실행 안의 저장 → 재접속 읽기는 같은 저장소를 지난다). 사용자 데이터 폴더도 실행마다 빈 폴더로 옮겨 다른 서버 파일이 섞이지 않게 한다.
-        server_user_data = group.out_dir / "server_userdata"
-        shutil.rmtree(server_user_data, ignore_errors=True)
-        server_user_data.mkdir(parents=True)
-        server = group.start("server", [server_exe, app_arguments.option("server-config", server_config)],
-                             environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(server_user_data)})
-        if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
-            return group.fail(f"the server never opened its game port (log: {server.log})")
-        addresses = {"gv_onlineServerAddress": f"127.0.0.1:{service_port}", "gv_gameServerAddress": f"127.0.0.1:{game_port}"}
+        started = _start_hub_server(group, server_exe, (_MMO_ACCOUNT, *((account, f"{account}_pw_1") for _, account in _MMO_PAWN_CLIENTS)))
+        if started is None:
+            return int(ExitCode.FAILURE)
+        server, addresses = started
         list_client = []
         for index, scenario in enumerate(_MMO_SCENARIOS):
             client = group.start_scenario(f"client{index + 1}", client_exe, scenario, addresses)
@@ -178,12 +194,46 @@ def _run_mmo(argument: argparse.Namespace) -> int:
                    "hub server login -> combat/gathering -> level 2 -> leave (saved) -> return with the same progress -> two predicted pawns see each other, no errors or warnings")
 
 
+def find_card_result_problems(first: ChildProcess, second: ChildProcess) -> list[str]:
+    """포커 한 판을 끝낸 두 쪽이 같은 승자를 보고, 두 자리의 칩 합이 처음과 같은지."""
+    own, other = first.records(), second.records()
+    names = ("Hub.CardsWinnerSeat", "Hub.CardsChips")
+    if any(name not in record for name in names for record in (own, other)):
+        return []  # 기록 앞에서 진 시나리오는 종료 코드가 까닭을 낸다
+    problems = []
+    if own["Hub.CardsWinnerSeat"] != other["Hub.CardsWinnerSeat"]:
+        problems.append(f"the two seats see different winners: {own['Hub.CardsWinnerSeat']} and {other['Hub.CardsWinnerSeat']}")
+    total = own["Hub.CardsChips"] + other["Hub.CardsChips"]
+    if total != _CARDS_CHIP_TOTAL:
+        problems.append(f"the poker chips add up to {total} after the hand - expected {_CARDS_CHIP_TOTAL}")
+    return problems
+
+
+def _run_cards(argument: argparse.Namespace) -> int:
+    with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/cards", clean=True, budget_seconds=_MAP_ITEM["cards"].session_seconds, frame_barrier_paced=True) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        started = _start_hub_server(group, list_exe[0], tuple((account, f"{account}_pw_1") for _, account in _CARDS_CLIENTS))
+        if started is None:
+            return int(ExitCode.FAILURE)
+        server, addresses = started
+        list_client = [group.start_scenario(account, list_exe[1], scenario, addresses) for scenario, account in _CARDS_CLIENTS]
+        for client in list_client:
+            client.wait(SESSION_SCENARIO_SECONDS)
+        server.stop()
+    problems = _find_count_problems(server, (_HUB_ENTERED_ID, len(_CARDS_CLIENTS))) + find_card_result_problems(*list_client)
+    return _finish([server], list_client, problems, "two players finish a shedding game, Matgo and a poker hand -> same winner, the chips add up, no errors or warnings")
+
+
 # 접속한 허브 → 매치 서버 → 허브(서버 둘). 두 서버는 저장소(SQLite 파일 하나)와 캐시(아래 RESP 서버)를 나눠 가진다 - 배정 명단 · 서버 디렉터리 · 순위가 캐시를 지난다.
 # 계정 · 허브 이름은 온라인 흐름의 개발 계정 · gamesettings onlineHubServerID 와 같아야 한다.
 _MATCH_ACCOUNTS = (("hub_dev", "hub_dev_pw"), ("hub_dev2", "hub_dev2_pw"))
 _MATCH_SERVER_ID = 2
 _MATCH_KITS = ("account", "gameConnect", "directory", "leaderboard", "matchmaking")
 _MATCH_SCENARIO = _scenario("match_round_trip")
+_OVERRUN_SCENARIO = _scenario("match_overrun")
+_ARENA_DOWN_LIMIT = 3  # arena.scene.xml 의 `_matchDownLimit`
 _FLOOR_MINIGAME = "shooter3d_floormatch"  # 움직이는 바닥 맵의 매치 - 매칭 모드(floor_solo)의 서버 종류가 아레나와 다르다
 _FLOOR_SERVER_KIND = "floor"
 _RESPAWN_SCENARIOS = (_scenario("match_respawn_first"), _scenario("match_respawn_second"))
@@ -199,10 +249,12 @@ _ROOM_SCENARIOS = (_scenario("room_owner"), _scenario("room_guest"))  # 게임 �
 CTEST_ITEMS = (
     CtestItem(("login-connect-session", "mmo"), 1500, (*_MMO_SCENARIOS, *(scenario for scenario, _ in _MMO_PAWN_CLIENTS))),
     CtestItem(("login-connect-session", "match"), 900, (_MATCH_SCENARIO,)),
+    CtestItem(("login-connect-session", "overrun"), 1200, (_OVERRUN_SCENARIO,)),
     CtestItem(("login-connect-session", "floor"), 1200, _FLOOR_SCENARIOS),
     CtestItem(("login-connect-session", "respawn"), 1200, _RESPAWN_SCENARIOS),
     CtestItem(("login-connect-session", "kick"), 1200, _KICK_SCENARIOS),
     CtestItem(("login-connect-session", "room"), 1200, _ROOM_SCENARIOS),
+    CtestItem(("login-connect-session", "cards"), 900, tuple(scenario for scenario, _ in _CARDS_CLIENTS)),
 )
 _MAP_ITEM = {item.arguments[1]: item for item in CTEST_ITEMS}   # 하위 명령 → 항목(세션 마감은 그 항목의 시한에서 온다)
 
@@ -436,9 +488,10 @@ def _stop_servers(list_server: list[ChildProcess]) -> None:
         server.stop()
 
 
-def _run_match(argument: argparse.Namespace) -> int:
-    with _CacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/match", clean=True,
-                                                             budget_seconds=_MAP_ITEM["match"].session_seconds, frame_barrier_paced=True) as group:
+def _run_one_player(argument: argparse.Namespace, mode: str, scenario: str, match_counts: tuple[tuple[str, int], ...], required_match_ids: tuple[str, ...], ok_message: str) -> int:
+    """허브 · 매치 서버와 클라이언트 하나를 돌린다 — 매치에 갔다가 허브로 돌아온다. 매치 서버 로그에서 @p match_counts 는 수가 같아야 하고 @p required_match_ids 는 한 줄 이상이어야 한다."""
+    with _CacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, f"NetPairRun/{mode}", clean=True,
+                                                             budget_seconds=_MAP_ITEM[mode].session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
@@ -446,14 +499,25 @@ def _run_match(argument: argparse.Namespace) -> int:
         if started is None:
             return int(ExitCode.FAILURE)
         list_server, addresses = started
-        client = group.start_scenario("client", list_exe[1], _MATCH_SCENARIO, addresses)
+        client = group.start_scenario("client", list_exe[1], scenario, addresses)
         client.wait(SESSION_SCENARIO_SECONDS)
         _stop_servers(list_server)
     hub, match = list_server
     problems = _find_count_problems(hub, (_HUB_ENTERED_ID, 2))  # 처음 · 매치에서 돌아옴
-    problems += _find_count_problems(match, (_CONNECTED_ID, 1))
-    problems += [f"the match server log has no '{log_id}' line" for log_id in ("Shooter.MatchScoreReported", "Leaderboard.ServerScoreStored") if match.count_log(log_id) == 0]  # 점수의 값(처치 1 이상)은 시나리오가 순위표에서 본다
-    return _finish(list_server, [client], problems, "hub join -> queue -> match server -> server-submitted score -> back in the hub, no errors or warnings")
+    problems += _find_count_problems(match, (_CONNECTED_ID, 1), *match_counts)
+    problems += [f"the match server log has no '{log_id}' line" for log_id in required_match_ids if match.count_log(log_id) == 0]
+    return _finish(list_server, [client], problems, ok_message)
+
+
+def _run_match(argument: argparse.Namespace) -> int:
+    # 점수의 값(처치 1 이상)은 시나리오가 순위표에서 본다
+    return _run_one_player(argument, "match", _MATCH_SCENARIO, (), (_SCORE_REPORTED_ID, "Leaderboard.ServerScoreStored"),
+                           "hub join -> queue -> match server -> server-submitted score -> back in the hub, no errors or warnings")
+
+
+def _run_overrun(argument: argparse.Namespace) -> int:
+    return _run_one_player(argument, "overrun", _OVERRUN_SCENARIO, ((_DOWNED_ID, _ARENA_DOWN_LIMIT), (_BORN_AGAIN_ID, _ARENA_DOWN_LIMIT - 1), (_MATCH_OVER_ID, 1), (_SCORE_REPORTED_ID, 1)), (),
+                           "a player who only stands in the match falls to the down limit -> that player's match ends as a loss -> back in the hub, no errors or warnings")
 
 
 def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[str, str], minigame: str, server_kind: str, match_arguments: tuple[str, ...],
@@ -548,12 +612,12 @@ def _run_room(argument: argparse.Namespace) -> int:
     return _finish(list_server, list_client, problems, "lobby -> match server -> the owner removes the other player with a reason -> back in the hub, no errors or warnings")
 
 
-_MODES = {"mmo": _run_mmo, "match": _run_match, "floor": _run_floor, "respawn": _run_respawn, "kick": _run_kick, "room": _run_room}
+_MODES = {"mmo": _run_mmo, "match": _run_match, "overrun": _run_overrun, "floor": _run_floor, "respawn": _run_respawn, "kick": _run_kick, "room": _run_room, "cards": _run_cards}
 
 
 class LoginConnectSessionCommand(Command):
     name = "login-connect-session"
-    help = "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · floor · respawn · kick · room)"
+    help = "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · overrun · floor · respawn · kick · room · cards)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("mode", choices=tuple(_MODES))

@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/BitWriter.h"
@@ -143,26 +144,34 @@ namespace sw
 
             static DevCommandResult runCards( const vector<string>& listArgument )
             {
-                const bool bKnownVerb = listArgument[0] == "join" || listArgument[0] == "leave" || listArgument[0] == "play" || listArgument[0] == "draw";
-                if ( bKnownVerb == false )
+                const string& verb        = listArgument[0];
+                const bool    bJoin       = verb == "join";
+                const bool    bChoose     = verb == "choose";
+                const bool    bPlainVerb  = VectorUtil::contains( vector<string_view>{ "leave", "play", "draw", "auto" }, string_view( verb ) );
+                const bool    bKnownVerb  = bJoin || bChoose || bPlainVerb;
+                const bool    bWrongCount = bChoose ? listArgument.size() != 2 : ( bPlainVerb && listArgument.size() != 1 );
+                if ( bKnownVerb == false || bWrongCount )
                     return DevCommandFailure::invalidArguments();
-                // 게임 종류는 join 만 받는다(없으면 셰딩 카드 게임) — 열거자 이름 그대로.
-                const optional<HubCardGameKind> kind             = listArgument.size() > 1 ? tryParseEnum<HubCardGameKind>( listArgument[1] ) : optional<HubCardGameKind>( HubCardGameKind::Shedding );
-                const bool                      bKindWithoutJoin = listArgument.size() > 1 && listArgument[0] != "join";
-                if ( kind.has_value() == false || bKindWithoutJoin )
+                // join 의 게임 종류는 열거자 이름 그대로다(없으면 셰딩 카드 게임).
+                const optional<HubCardGameKind> kind = bJoin && listArgument.size() > 1 ? tryParseEnum<HubCardGameKind>( listArgument[1] ) : optional<HubCardGameKind>( HubCardGameKind::Shedding );
+                if ( kind.has_value() == false )
                     return DevCommandFailure::invalidArguments();
                 HubCardTableComponent* const pTable = findTable();
                 if ( pTable == nullptr )
                     return DevCommandFailure::make( "hub.cards: no connected card table in the active scene" );
                 bool bSent = false;
-                if ( listArgument[0] == "join" )
+                if ( bJoin )
                     bSent = pTable->requestSeat( *kind );
-                else if ( listArgument[0] == "leave" )
+                else if ( bChoose )
+                    bSent = pTable->requestChoice( hashed_string( listArgument[1] ) );
+                else if ( verb == "leave" )
                     bSent = pTable->requestLeave();
+                else if ( verb == "auto" )
+                    bSent = pTable->requestAutoPlay();
                 else
-                    bSent = pTable->requestPlay( listArgument[0] == "draw" );
+                    bSent = pTable->requestPlay( verb == "draw" );
                 if ( bSent == false )
-                    return DevCommandFailure::make( "hub.cards: refused - already seated, not seated, or no game yet" );
+                    return DevCommandFailure::make( "hub.cards: refused - already seated, not seated, no game yet, or the choice is not offered now" );
                 return DevCommandReply::ok( "hub.cards: sent" );
             }
         };
@@ -182,6 +191,6 @@ namespace sw
     SW_AUTOMATION_COMPONENT_WATCH( hubAttackReady, "Hub.AttackReady", "1 once the world's server clock is past the attack cooldown the server last sent", HubSimulationComponent,
                                    &HubSimulationComponentDevInternal::readAttackReady, Simulation );
 
-    SW_DEV_COMMAND( HubCards, "hub.cards", "hub.cards join [Shedding|Matgo|Poker] | leave | play | draw",
-                    "Sit at (shedding game by default) or leave a card table of the connected hub, play the server-offered default action (first legal card, Go, check or call), or take the alternate (draw, Stop, fold)", &HubCardTableDevInternal::runCards );
+    SW_DEV_COMMAND( HubCards, "hub.cards", "hub.cards join [Shedding|Matgo|Poker] | leave | play | draw | choose <Go|Stop|Fold|Check|Call|Raise|AllIn> | auto",
+                    "Sit at (shedding game by default) or leave a card table of the connected hub, play the server-offered default action (first legal card, Go, check or call), take the alternate (draw, Stop, fold), choose one offered action, or play the default action every turn until the game is over", &HubCardTableDevInternal::runCards );
 } // namespace sw

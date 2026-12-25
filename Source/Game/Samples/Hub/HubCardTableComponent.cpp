@@ -24,6 +24,7 @@
 #include "Game/Samples/Hub/HubCardHUDViewModel.h"
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -366,6 +367,8 @@ namespace sw
         , _role{ NetSessionRole::None }
         , _bStartTried{ SW_FALSE }
         , _bHUDShown{ SW_FALSE }
+        , _bActionPending{ SW_FALSE }
+        , _bAutoPlay{ SW_FALSE }
     {
     }
 
@@ -455,6 +458,7 @@ namespace sw
 
     void HubCardTableComponent::pollClientEvents()
     {
+        bool bViewChanged = false;
         _listEventScratch.clear();
         _client.pollEvents( _listEventScratch );
         for ( const TurnRelayEvent& event : _listEventScratch )
@@ -465,6 +469,7 @@ namespace sw
             if ( event._kind == TurnRelayEvent::Kind::ActionRejected )
             {
                 ++_rejectedCount;
+                _bActionPending = SW_FALSE;
                 SW_LOG_INFO_ID( "Hub.CardsRejected", "[Hub] the card table refused the action (reason %#)", static_cast<int32>( event._reason ) );
             }
             else if ( bRoomFull && _roomID < HubCardTurnPolicy::getLastRoomID( _gameKind ) )
@@ -481,11 +486,18 @@ namespace sw
             {
                 SW_LOG_WARNING_ID( "Hub.CardsNoSeat", "[Hub] no seat at the card tables (reason %#)", static_cast<int32>( event._reason ) );
             }
-            else if ( event._kind == TurnRelayEvent::Kind::ViewChanged && HubCardTurnPolicy::readSeatView( event._buffer, _view ) == false )
+            else if ( event._kind == TurnRelayEvent::Kind::ViewChanged )
             {
-                SW_LOG_ERROR_ID( "Hub.CardsViewUnreadable", "[Hub] the card table view from the server is unreadable (%# bytes) - the hand keeps its last state", static_cast<uint32>( event._buffer.size() ) );
+                _bActionPending = SW_FALSE;
+                bViewChanged    = HubCardTurnPolicy::readSeatView( event._buffer, _view );
+                if ( bViewChanged == false )
+                    SW_LOG_ERROR_ID( "Hub.CardsViewUnreadable", "[Hub] the card table view from the server is unreadable (%# bytes) - the hand keeps its last state", static_cast<uint32>( event._buffer.size() ) );
             }
         }
+        // 새 모습마다 한 번만 보낸다 — 답이 오기 전에 또 보내면 서버가 둘째를 거절한다
+        const bool bAutoTurn = bViewChanged && _bAutoPlay == SW_TRUE && getMyTurnValue() != 0;
+        if ( bAutoTurn )
+            (void)requestPlay( false );
     }
 
     void HubCardTableComponent::updateHUD()
@@ -525,19 +537,60 @@ namespace sw
 
     void HubCardTableComponent::clearTable()
     {
-        _view   = HubCardSeatView{};
-        _roomID = HubCardTurnPolicy::getFirstRoomID( _gameKind );
+        _view           = HubCardSeatView{};
+        _roomID         = HubCardTurnPolicy::getFirstRoomID( _gameKind );
+        _bAutoPlay      = SW_FALSE;
+        _bActionPending = SW_FALSE;
     }
 
     bool HubCardTableComponent::requestPlay( bool bAlternate )
+    {
+        return submitAction( HubCardTurnPolicy::chooseAction( _view, bAlternate ) );
+    }
+
+    bool HubCardTableComponent::requestChoice( const hashed_string& choice )
+    {
+        optional<uint8> actionKind;
+        if ( _view._gameKind == HubCardGameKind::Matgo )
+        {
+            const optional<MatgoActionKind> kind = tryParseEnum<MatgoActionKind>( choice.c_str() );
+            if ( kind.has_value() )
+                actionKind = static_cast<uint8>( *kind );
+        }
+        else if ( _view._gameKind == HubCardGameKind::Poker )
+        {
+            const optional<PokerActionKind> kind = tryParseEnum<PokerActionKind>( choice.c_str() );
+            if ( kind.has_value() )
+                actionKind = static_cast<uint8>( *kind );
+        }
+        if ( actionKind.has_value() == false || _view.hasChoice( *actionKind ) == false )
+            return false;
+        CardAction action;
+        action._kind   = *actionKind;
+        action._amount = _view._raiseAmount;
+        return submitAction( action );
+    }
+
+    bool HubCardTableComponent::requestAutoPlay()
+    {
+        if ( _role != NetSessionRole::Client || _client.getSeat() < 0 )
+            return false;
+        _bAutoPlay       = SW_TRUE;
+        const bool bWait = getMyTurnValue() == 0 || _bActionPending == SW_TRUE; // 다음 모습이 오면 둔다(`pollClientEvents`)
+        return bWait || requestPlay( false );
+    }
+
+    bool HubCardTableComponent::submitAction( const CardAction& action )
     {
         const bool bClientStarted = _role == NetSessionRole::Client && _client.isStarted();
         const bool bHasHand       = _client.getSeat() >= 0 && _client.getView().empty() == false;
         if ( bClientStarted == false || bHasHand == false )
             return false;
         vector<uint8> buffer;
-        CardAction::encodeAction( HubCardTurnPolicy::chooseAction( _view, bAlternate ), buffer );
-        return _client.submitAction( buffer ) != IDAllocator<uint32>::kInvalid;
+        CardAction::encodeAction( action, buffer );
+        const bool bSent = _client.submitAction( buffer ) != IDAllocator<uint32>::kInvalid;
+        _bActionPending  = bSent ? SW_TRUE : _bActionPending;
+        return bSent;
     }
 
     int32 HubCardTableComponent::getMyTurnValue() const

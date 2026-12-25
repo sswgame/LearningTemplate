@@ -46,6 +46,13 @@ class NetChecks(unittest.TestCase):
         self.assertEqual(login_connect_session.find_same_spot_problems(rider, ("F.X", "F.Z"), near, ("R.X", "R.Z")), [])
         self.assertEqual(len(login_connect_session.find_same_spot_problems(rider, ("F.X", "F.Z"), far, ("R.X", "R.Z"))), 1)
 
+    def test_poker_results_of_two_seats_are_compared(self) -> None:
+        def seat(winner: float, chips: float) -> SimpleNamespace:
+            return SimpleNamespace(records=lambda: {"Hub.CardsWinnerSeat": winner, "Hub.CardsChips": chips})
+
+        self.assertEqual(login_connect_session.find_card_result_problems(seat(1.0, 88.0), seat(1.0, 112.0)), [])
+        self.assertEqual(len(login_connect_session.find_card_result_problems(seat(1.0, 88.0), seat(0.0, 100.0))), 2)
+
     def test_server_config_copy_takes_free_ports(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             field = ScriptMember.ServerConfig

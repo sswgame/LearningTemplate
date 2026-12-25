@@ -75,6 +75,7 @@ namespace sw
     };
 
     /** @brief 행동의 종류입니다(`CardAction::_kind`). */
+    ENUM()
     enum class PokerActionKind : uint8
     {
         Fold = 0,
