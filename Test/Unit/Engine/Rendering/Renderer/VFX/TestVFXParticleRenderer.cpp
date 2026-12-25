@@ -3,6 +3,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Rendering/Renderer/VFX/VFXParticleRenderer.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
@@ -57,6 +58,44 @@ SW_TEST_CASE( VFXParticleRendererTest, RibbonWithFewParticlesDrawsNothing )
     SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( true, 5u ), 4u );
     SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( false, 0u ), 0u );
     SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( false, 5u ), 5u );
+}
+
+/**
+ * @brief [VFXParticleRendererTest] CPU 방출기의 입자는 방출기 차례로 빈틈없이 이어 쓰이고 GPU 방출기는 칸을 차지하지 않는다 — 그리기 기록의 입자 구간(앞 CPU 방출기 입자 수의 합)과 같은 차례다
+ * @details 업로드 메모리에 바로 쓰는 본문(`RHIStructuredBuffer::fill`)이라 이어 붙인 사본이 따로 없다. 변이: GPU 방출기 자리에 칸을 남기거나 차례가 바뀌면 뒤 방출기가 앞 방출기의 입자를 그린다.
+ */
+SW_TEST_CASE( VFXParticleRendererTest, CPUParticlesAreCopiedInBatchOrder )
+{
+    // 입자마다 위치 x 에 제 번호를 적는다
+    const auto makeCPUBatch = []( uint32 firstNumber, uint32 count )
+    {
+        vector<GPUParticle> listParticle( count );
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            listParticle[index]._positionSize._x = static_cast<float32>( firstNumber + index );
+        }
+        GPUParticleBatch batch;
+        batch._source = GPUParticleBatch::Source{ make_shared<const vector<GPUParticle>>( listParticle ) };
+        return batch;
+    };
+    vector<GPUParticleBatch> listBatch;
+    listBatch.push_back( makeCPUBatch( 0u, 2u ) );
+    GPUParticleBatch gpuBatch;
+    gpuBatch._source = GPUParticleBatch::Source{ VFXGPUEmitterRequest{} };
+    listBatch.push_back( gpuBatch );
+    listBatch.push_back( makeCPUBatch( 2u, 3u ) );
+
+    constexpr uint32    kParticleCount = 5u;
+    vector<GPUParticle> listCopied( kParticleCount + 1u ); // 끝 칸은 넘겨 쓰는지 본다
+    listCopied[kParticleCount]._positionSize._x = -1.0f;
+    SW_EXPECT_EQUAL( kParticleCount, VFXParticleRenderer::copyCPUParticles( listBatch, listCopied.data() ) );
+    bool bInOrder = true;
+    for ( uint32 index = 0; index < kParticleCount; ++index )
+    {
+        bInOrder = bInOrder && static_cast<uint32>( listCopied[index]._positionSize._x ) == index;
+    }
+    SW_EXPECT_TRUE( bInOrder );
+    SW_EXPECT_TRUE( listCopied[kParticleCount]._positionSize._x < 0.0f );
 }
 
 SW_TEST_FILE_END()
