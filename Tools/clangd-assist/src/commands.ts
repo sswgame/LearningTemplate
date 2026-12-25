@@ -5,10 +5,11 @@ import type { Position, Range } from './core/text';
 import { changeSignature, readSignature } from './features/changeSignature';
 import { addMissingInitializers, sortInitializers } from './features/constructors';
 import { AccessorStyle, generateAccessors, generateDefinitions } from './features/generate';
-import { contains, DocumentSymbol, FeatureResult, Host, isClassKind, isFunctionKind, SymbolKind } from './features/host';
+import { contains, DocumentSymbol, emptyResult, FeatureResult, Host, isClassKind, isFunctionKind, SymbolKind } from './features/host';
 import { inlineAt } from './features/inline';
 import { introduceField, introduceNamespaceAlias, introduceTypedef } from './features/introduce';
 import { moveToFolder } from './features/moveFile';
+import { goToCounterpart, goToMember, relatedPlaces } from './features/navigate';
 import { generateOperators, OperatorKind } from './features/operators';
 import { rewrite, Rewrite } from './features/rewrite';
 import { safeDelete } from './features/safeDelete';
@@ -65,7 +66,7 @@ export interface Invocation {
 /** VS Code 의 CodeActionKind 값. https://code.visualstudio.com/api/references/vscode-api#CodeActionKind */
 export type ActionKind = 'quickfix' | 'refactor' | 'refactor.rewrite' | 'refactor.inline' | 'refactor.extract';
 
-export const GROUPS = ['고치기', '만들기'] as const;
+export const GROUPS = ['이동', '고치기', '만들기'] as const;
 
 export interface Command {
     /** `clangdAssist.<id>` 가 명령 이름이다 */
@@ -108,7 +109,35 @@ const rewriting = (kind: Rewrite, title: string, pattern: RegExp): Command => ({
     run: i => rewrite(i.host, i.uri, i.position, kind, i.style.indentUnit),
 });
 
+const member = (move: 'next' | 'previous', id: string, title: string, key: string): Command => ({
+    id, title, group: '이동', place: '어디든', key,
+    does: '파일의 다음 · 이전 함수 · 형식 이름으로 갑니다(필드 · 변수는 건너뜁니다). 함수 안에서 이전은 그 함수의 이름입니다',
+    run: i => goToMember(i.host, i.uri, i.position, move),
+});
+
 export const COMMANDS: Command[] = [
+    {
+        id: 'goToCounterpart', title: '짝 선언 · 정의로 이동', group: '이동', place: '함수 안 어디든 · 그 밖', key: 'alt+g',
+        does: '그 함수의 선언 ↔ 정의로 갑니다(이름 위가 아니어도). 짝이 없거나 함수 밖이면 짝 파일(헤더 ↔ 소스)을 엽니다',
+        run: i => goToCounterpart(i.host, i.uri, i.position),
+    },
+    {
+        id: 'goToRelated', title: '관련 위치로 이동…', group: '이동', place: '심볼 · 함수 · 클래스 안', key: 'shift+alt+g',
+        does: '선언 · 정의 · 형식 정의 · 기반 함수 · 재정의 · 기반 형식 · 파생 형식 · 짝 파일 · include 한 파일을 한 목록에서 고릅니다',
+        run: async i => {
+            const places = await relatedPlaces(i.host, i.uri, i.position);
+            if (places.length === 0) throw new Error('갈 곳을 찾지 못했습니다');
+            const picked = await i.ui.pick('관련 위치', places);
+            return picked && { ...emptyResult(), reveal: picked.location };
+        },
+    },
+    member('next', 'nextMember', '다음 함수 · 형식으로 이동', 'ctrl+alt+pagedown'),
+    member('previous', 'previousMember', '이전 함수 · 형식으로 이동', 'ctrl+alt+pageup'),
+    {
+        id: 'goToContaining', title: '감싸는 선언으로 이동', group: '이동', place: '함수 · 클래스 · namespace 안', key: 'ctrl+alt+home',
+        does: '커서를 감싸는 가장 안쪽 함수 · 형식 · namespace 의 이름으로 갑니다. 이미 이름 위면 한 겹 바깥으로',
+        run: i => goToMember(i.host, i.uri, i.position, 'containing'),
+    },
     {
         id: 'addMissingInitializers', title: '빠진 멤버 초기화 추가', group: '고치기', place: '클래스 이름 · 생성자',
         does: '모든 생성자의 초기화 목록에 빠진 멤버를 선언 순서 자리에 넣습니다. 위임 생성자, `= default`, 헤더 기본값이 있는 멤버는 뺍니다. '

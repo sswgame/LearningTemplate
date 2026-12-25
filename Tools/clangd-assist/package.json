@@ -23,6 +23,31 @@
     "contributes": {
         "commands": [
             {
+                "command": "clangdAssist.goToCounterpart",
+                "title": "짝 선언 · 정의로 이동",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.goToRelated",
+                "title": "관련 위치로 이동…",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.nextMember",
+                "title": "다음 함수 · 형식으로 이동",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.previousMember",
+                "title": "이전 함수 · 형식으로 이동",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.goToContaining",
+                "title": "감싸는 선언으로 이동",
+                "category": "clangd Assist"
+            },
+            {
                 "command": "clangdAssist.addMissingInitializers",
                 "title": "빠진 멤버 초기화 추가",
                 "category": "clangd Assist"
@@ -226,7 +251,33 @@
                 }
             }
         },
-        "keybindings": []
+        "keybindings": [
+            {
+                "command": "clangdAssist.goToCounterpart",
+                "key": "alt+g",
+                "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            },
+            {
+                "command": "clangdAssist.goToRelated",
+                "key": "shift+alt+g",
+                "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            },
+            {
+                "command": "clangdAssist.nextMember",
+                "key": "ctrl+alt+pagedown",
+                "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            },
+            {
+                "command": "clangdAssist.previousMember",
+                "key": "ctrl+alt+pageup",
+                "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            },
+            {
+                "command": "clangdAssist.goToContaining",
+                "key": "ctrl+alt+home",
+                "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            }
+        ]
     },
     "scripts": {
         "compile": "tsc -p . && node out/src/manifest.js",

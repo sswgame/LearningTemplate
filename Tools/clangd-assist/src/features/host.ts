@@ -40,6 +40,8 @@ export interface FeatureResult {
     unresolved: Unresolved[];
     /** 편집을 적용한 뒤 옮길 파일(URI) */
     rename?: { from: string; to: string };
+    /** 편집을 적용한 뒤 커서를 옮길 곳(이동 명령). range 가 없으면 파일만 연다 */
+    reveal?: { uri: string; range?: Range };
     /** 아무것도 하지 않은 까닭 */
     message?: string;
 }

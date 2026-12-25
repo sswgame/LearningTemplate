@@ -113,6 +113,11 @@ async function apply(result: FeatureResult): Promise<void> {
     }
     if (result.rename) workspaceEdit.renameFile(vscode.Uri.parse(result.rename.from), vscode.Uri.parse(result.rename.to));
     if ((result.edits.size || result.rename) && !await vscode.workspace.applyEdit(workspaceEdit)) throw new Error('편집을 적용하지 못했습니다');
+    if (result.reveal) {
+        const { uri, range } = result.reveal;
+        const selection = range && new vscode.Range(range.start.line, range.start.character, range.end.line, range.end.character);
+        await vscode.window.showTextDocument(vscode.Uri.parse(uri), selection ? { selection } : {});
+    }
     if (result.message) void vscode.window.showInformationMessage(result.message);
     if (result.unresolved.length === 0) return;
     // 옮긴 파일의 항목은 새 자리를 가리킨다

@@ -75,6 +75,14 @@ const CASES: [string, () => Promise<string | void>][] = [
     ['if 를 ?: 로', () => applyAndUndo('toConditional', 'logic.cpp', 'if (x > y)', 'logic.cpp', /return x > y \? x : y;/)],
     ['초기화 목록 정렬', () => applyAndUndo('sortInitializers', 'shapes.cpp', 'Box()', 'shapes.cpp', /_width\{ 2 \}[\s\S]*_height\{ 1 \}/)],
     ['== · != 생성', () => applyAndUndo('generateEquality', 'value.h', 'Value', 'value.h', /operator==/)],
+    ['짝 선언 · 정의로 이동', async () => {
+        await open('shapes.cpp', 'return _width');
+        await vscode.commands.executeCommand('clangdAssist.goToCounterpart');
+        await until('함수 몸통에서 선언으로', () => {
+            const editor = vscode.window.activeTextEditor;
+            return editor?.document.uri.path.endsWith('/shapes.h') && editor.document.lineAt(editor.selection.active.line).text.includes('int area() const;');
+        }, 20000, () => `활성 편집기 ${vscode.window.activeTextEditor?.document.uri.fsPath}:${vscode.window.activeTextEditor?.selection.active.line}`);
+    }],
 ];
 
 export async function run(): Promise<void> {
