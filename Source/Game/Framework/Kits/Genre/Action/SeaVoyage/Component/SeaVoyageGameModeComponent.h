@@ -11,6 +11,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaShipPoseTrack.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSimulation.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
@@ -20,6 +21,7 @@
 
 namespace sw
 {
+    class Duration;
     class GameObjectManager;
     struct SeaCrewInput;
     struct SeaVoyageSnapshot;
@@ -124,10 +126,11 @@ namespace sw
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
         /**
-         * @brief 규칙을 돌리는 대신 호스트가 보낸 상태를 덮습니다(클라이언트). 배 두 척을 그 자세로 옮기고 침수를 폰툰에 싣고, 판이 끝났으면 결과를 냅니다.
+         * @brief 규칙을 돌리는 대신 호스트가 보낸 상태를 덮습니다(클라이언트). 침수를 폰툰에 싣고, 판이 끝났으면 결과를 냅니다. 프레임마다 부릅니다.
+         * @details 규칙은 받은 상태 그대로이고, 배 두 척은 월드 서버 시계를 따라 표본 사이를 이은 자세에 놓는다(`SeaShipPoseTrack`). @p sendInterval 은 호스트가 보내는 간격이다.
          * @return 칸 수가 이 판과 맞지 않으면 false 입니다.
          */
-        [[nodiscard]] bool applyHostSnapshot( const SeaVoyageSnapshot& snapshot );
+        [[nodiscard]] bool applyHostSnapshot( const SeaVoyageSnapshot& snapshot, Duration sendInterval );
 
     private:
         /** @brief 두 배의 자세를 규칙에 넣습니다. 배가 없으면 false 입니다. */
@@ -154,6 +157,8 @@ namespace sw
         BoundAssetRef<SeaVoyageCatalog> _pCatalog;
         PROPERTY( RuntimeState )
         SeaVoyageSimulation _sim{}; ///< 판 상태. 카탈로그에서 묶은 것은 싣지 않아 읽은 뒤 `acceptReadState` 로 맞춘다(`serializeGameState`)
+        PROPERTY( Transient )
+        SeaShipPoseTrack _hostTrack{}; ///< 클라이언트: 호스트가 보낸 배 자세
         PROPERTY( Transient )
         float2 _walk{};
         PROPERTY( Transient )

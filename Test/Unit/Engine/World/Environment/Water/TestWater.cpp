@@ -506,6 +506,9 @@ SW_TEST_CASE( WaterTest, WakeSourceNeedsTheSurfaceNearby )
     SW_EXPECT_TRUE( pWake->isOnWaterSurface() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSource.size() );
     SW_EXPECT_NEAR( 5.3f, listSource[0]._position._y, 1.0e-5f );
+    pWake->setActive( false );
+    SW_EXPECT_FALSE( pWake->isOnWaterSurface() );
+    pWake->setActive( true );
 
     pRoot->setLocalPosition( float3{ 1.0f, 8.0f, 1.0f } ); // 수면에서 3 m 떴다
     SW_EXPECT_FALSE( pWake->isOnWaterSurface() );

@@ -445,8 +445,7 @@ namespace sw
         // 물 잔물결 층의 이번 걸음(창 · 원천)은 엔진 상수 시드(`updateEngineConstants`)보다 먼저 정한다 — 물 셰이더가 이번 프레임의 창을 읽는다.
         {
             const float4& environment      = _state._materialGlobals._environment;
-            const bool    bRippleCapable   = pDevice->getCapabilities()._bCompute != SW_FALSE && pDevice->supportsNativeBindlessSampling();
-            const bool    bRippleSupported = _state._settings._bWaterRipple != SW_FALSE && bRippleCapable;
+            const bool    bRippleSupported = _state._settings._bWaterRipple != SW_FALSE && pDevice->getCapabilities()._bCompute != SW_FALSE;
             _state._waterRipple.beginFrame( _state._listFrameWaterWake, packet._environmentIdentity, float3{ environment._x, environment._y, environment._z }, environment._w, bRippleSupported );
         }
 

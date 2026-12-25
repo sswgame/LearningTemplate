@@ -98,7 +98,9 @@ namespace sw
         static constexpr uint32 kMaxBalls = 64;
 
         PROPERTY()
-        uint32 _tick{ 0 };
+        uint32 _tick{ 0 }; ///< 보낸 차례
+        PROPERTY()
+        uint32 _serverTick{ 0 }; ///< 보낸 때의 월드 서버 틱(`SceneNetContextSubsystem::getServerTick`). 받은 쪽이 이 시각으로 배를 잇는다
         PROPERTY()
         SeaShipSnapshot _player{};
         PROPERTY()

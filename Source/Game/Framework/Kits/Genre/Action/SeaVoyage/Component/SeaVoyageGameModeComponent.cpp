@@ -2,10 +2,10 @@
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/Component/SeaVoyageGameModeComponent.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -17,6 +17,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
 
@@ -49,6 +50,7 @@ namespace sw
         _crewWalk  = float2{};
         _crewHelm  = float2{};
         _bAnchored = SW_FALSE;
+        _hostTrack.clear();
         clearCrewRequests();
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
@@ -220,27 +222,31 @@ namespace sw
         }
     }
 
-    bool SeaVoyageGameModeComponent::applyHostSnapshot( const SeaVoyageSnapshot& snapshot )
+    bool SeaVoyageGameModeComponent::applyHostSnapshot( const SeaVoyageSnapshot& snapshot, Duration sendInterval )
     {
         if ( hasVoyage() == false || _sim.applySnapshot( snapshot ) == false )
             return false;
         GameObjectManager& manager = *getOwner().getMutableManager();
+        _hostTrack.observe( snapshot._serverTick, sendInterval, _sim.getShip( SeaVoyageSimulation::kPlayerShip )._pose, _sim.getShip( SeaVoyageSimulation::kEnemyShip )._pose );
+        SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
+        if ( link.isBound() )
+        {
+            link.getServerClock().observe( snapshot._serverTick );
+            _hostTrack.follow( link.getServerClock() );
+        }
         for ( const int32 ship : { SeaVoyageSimulation::kPlayerShip, SeaVoyageSimulation::kEnemyShip } )
         {
-            GameObject* const     pObject = manager.resolveGameObject( getShipHandle( ship ) );
-            SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
-            if ( pRoot == nullptr )
+            GameObject* const                pObject = manager.resolveGameObject( getShipHandle( ship ) );
+            SceneComponent* const            pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+            const optional<SeaShipTrackPose> pose    = _hostTrack.findPose( ship );
+            const bool                       bPlaced = pRoot != nullptr && pose.has_value();
+            if ( bPlaced == false )
                 continue;
             // 수평 자리와 선수 방향만 호스트를 따른다. 높이 · 흔들림은 이쪽 파도와 부력이 낸다.
-            const SeaPose& pose  = _sim.getShip( ship )._pose;
-            float3         local = manager.getWorldOrigin().toLocal( AbsolutePosition{
-                float3{ pose._position._x, 0.0f, pose._position._y }
-            } );
-            local._y             = pRoot->getWorldPosition()._y;
+            float3 local = manager.getWorldOrigin().toLocal( AbsolutePosition{ pose->_position } );
+            local._y     = pRoot->getWorldPosition()._y;
             pRoot->setWorldPosition( local );
-            pRoot->setLocalRotation( float3{
-                0.0f, OrientationUtil::computeYaw( float3{ pose._forward._x, 0.0f, pose._forward._y } ),
-                0.0f } );
+            pRoot->setLocalRotation( float3{ 0.0f, pose->_yaw, 0.0f } );
         }
         writeFlood( manager );
         finishIfDecided();

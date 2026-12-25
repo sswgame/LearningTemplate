@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
@@ -48,7 +49,11 @@ namespace sw
         static void collectDrawData( const GameObjectManager& manager, vector<WaterWakeDrawData>& outList );
         /** @brief 켜져 있고 오브젝트 자리가 물의 수면에서 `_surfaceReach` 안이면 true 입니다. 이때 움직이면 항적이 남는다. */
         FUNCTION( Watch = "Water.WakeOnSurface", Tooltip = "1 while the wake source on target is close enough to a water surface to leave a wake when it moves" )
-        bool isOnWaterSurface() const;
+        bool isOnWaterSurface() const { return findSurfacePosition().has_value(); }
+
+    private:
+        /** @brief 켜져 있고 수면 가까이면 오브젝트의 월드 자리입니다. 아니면 없음입니다. */
+        optional<float3> findSurfacePosition() const;
 
     private:
         PROPERTY( Category = "Wake", DisplayName = "Radius", Min = 0.05, Units = m, Tooltip = "Radius of the water pressed down under the object" )

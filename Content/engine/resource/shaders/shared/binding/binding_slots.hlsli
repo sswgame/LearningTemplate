@@ -10,7 +10,7 @@
  *
  * 번호 지도 (그래픽스 셰이더, space0 — 절 번호는 이 파일의 1~10 절):
  *   b0 PassCB · b1 MaterialCB(픽스처) · b2 루트 상수 에뮬(DX11/GL) · b3 ViewCB · b4 FrameCB | b0 space2 루트 상수(DX12 · Vulkan 푸시 상수) — 1 절
- *   t0..t3 비어 있음 · t4 인스턴스 · t5 머티리얼 데이터 · t6 가시 인스턴스 ID · t7 모프 정점 · t8 라이트 ·
+ *   t0 · t1 비어 있음 · t2 물 잔물결 상태(에뮬 물 픽셀) · t3 입자 순서(입자 그리기) · t4 인스턴스 · t5 머티리얼 데이터 · t6 가시 인스턴스 ID · t7 모프 정점 · t8 라이트 ·
  *   t9 배치 테이블 · t10 VAT · t11 패스 전용(캔버스 사각형 · 입자 · 그림자 타일 표) · t12 라이트 그리드 · t13 라이트 프로브 | t14 빈 자리(띠 안) | t15 G버퍼 머티리얼(에뮬) |
  *   t16..t31 머티리얼 텍스처(에뮬 — DX11 · GL 만, 띠 밖) — 2 절
  *   컴퓨트는 따로: b0 · t0..t3 읽기 버퍼 · u0..u3 쓰기 버퍼(셰이더 소유) · u4 셰이더 메시지 링(그래픽스 단계도 같은 u4) · u5..u7 RW 텍스처(에뮬) — 3 절
@@ -80,7 +80,7 @@
 #define SW_ROOT_DWORD_COUNT  32
 #define SW_SLOT_ROOT_CB_EMUL 2 // DX11/GL: 루트 상수를 담는 상수버퍼 슬롯 (SW_DECLARE_ROOT_CONSTANTS)
 // ------------------------------------------------------------------------------
-// 2) SRV (t#, space0). t4..t13 — 인스턴스·머티리얼 데이터·씬 표들·패스 전용 버퍼·라이트 그리드(네 백엔드의 띠). t0..t3 은 비어 있다
+// 2) SRV (t#, space0). t4..t13 — 인스턴스·머티리얼 데이터·씬 표들·패스 전용 버퍼·라이트 그리드(네 백엔드의 띠). t0 · t1 은 비어 있고 t2 물 잔물결 상태 · t3 입자 순서는 띠 밖의 낱개다
 //    (예전 에뮬 엔진 텍스처 공유 칸 — 띠를 내리면 DX12 테이블 · Vulkan 범위 · GL SSBO 번호가 함께 움직여 따로 한다).
 //    띠는 Vulkan t 밴드(t0..t15)까지 자랄 수 있다. t16..t31 — 머티리얼 텍스처(에뮬, DX11 · GL 만). 밴드 뒤라 DX12 테이블 · Vulkan t 밴드에 들지 않는다.
 // ------------------------------------------------------------------------------
@@ -172,6 +172,10 @@
 // 입자 순서 목록 (StructuredBuffer<uint> g_SwParticleOrder, particle.hlsl) — 정렬 모드가 있는 방출기가 (루트 상수의 구간 + SV_InstanceID) 번째 칸에서 입자 번호를 읽는다.
 // 비어 있던 t0..t3 의 칸 하나다(네 백엔드의 t 띠 · DX12 테이블 · Vulkan 범위 안이라 띠를 옮기지 않는다). 투명 패스의 입자 그리기만 건다.
 #define SW_SLOT_PARTICLE_ORDER_SRV 3
+
+// 물 잔물결 층의 최신 상태 (StructuredBuffer<float4> g_SwWaterRipple, water/water_ripple.hlsli) — 원소 SW_WATER_RIPPLE_SIZE 의 제곱, 행 우선.
+// 에뮬 백엔드(DX11 · GL · WebGPU)의 물 픽셀만 읽는다. 엔진 텍스처 역할 칸이 가득 차 상태 텍스처를 걸 자리가 없다. 네이티브 bindless 는 텍스처를 번호로 읽는다.
+#define SW_SLOT_WATER_RIPPLE_SRV 2
 
 // 지금 뷰의 라이트 그리드 (StructuredBuffer<uint> g_SwLightGrid) — 클러스터드 라이팅의 빛 목록(배치는 10 절 SW_LIGHT_GRID_*).
 // 뷰마다 그리드 하나가 이 버퍼에 이어 붙고, PassCB g_SwLightGridBase 가 지금 뷰의 첫 단어다. 만드는 쪽은 둘이다 — CPU(LightGrid, 동적 버퍼)와
