@@ -58,8 +58,8 @@ namespace
         return ModelImportAnimation::readChannel( sampler, 3, channel );
     }
 
-    /** @brief 타깃 둘인 메시의 모프 가중치 채널 하나(키 시각 {0, 1})를 @p listWeight 로 읽습니다. */
-    bool readMorphWeights( vector<float32> listWeight, vector<AnimationClipCurve>& outListCurve )
+    /** @brief 타깃 둘인 메시의 모프 가중치 채널 하나(키 시각 {0, 1}, 보간 @p interpolation)를 @p listWeight 로 읽습니다. */
+    bool readMorphWeights( vector<float32> listWeight, vector<AnimationClipCurve>& outListCurve, cgltf_interpolation_type interpolation = cgltf_interpolation_type_linear )
     {
         FloatAccessor input;
         input._listValue = vector<float32>{ 0.0f, 1.0f };
@@ -78,7 +78,7 @@ namespace
         cgltf_animation_sampler sampler{};
         sampler.input         = &input._accessor;
         sampler.output        = &output._accessor;
-        sampler.interpolation = cgltf_interpolation_type_linear;
+        sampler.interpolation = interpolation;
         cgltf_animation_channel channel{};
         channel.sampler     = &sampler;
         channel.target_node = &node;
@@ -155,6 +155,24 @@ SW_TEST_CASE( ModelImportAnimationTest, MorphWeightCurvesFollowTheKeys )
 
     SW_EXPECT_LOG( "ModelImporter.MorphWeightValuesShort" );
     SW_EXPECT_FALSE( readMorphWeights( vector<float32>{ 0.0f, 1.0f }, listCurve ) );
+}
+
+/**
+ * @brief [ModelImportAnimationTest] 계단(STEP) 모프 가중치 채널은 다음 키까지 값을 지키는 곡선이 되는지 검증
+ * @details 결함: 키 시각의 값만 실어 런타임 곡선이 키 사이를 선형으로 이었다(1 → 0.25 의 가운데가 0.625). 값이 바뀌는 시각에 앞 값을 한 번 더 적어 계단을 만든다.
+ *          값이 그대로인 타깃은 키를 더하지 않는다.
+ */
+SW_TEST_CASE( ModelImportAnimationTest, StepMorphWeightCurvesHoldUntilTheNextKey )
+{
+    vector<AnimationClipCurve> listCurve;
+    SW_REQUIRE_TRUE( readMorphWeights( vector<float32>{ 0.0f, 1.0f, 0.0f, 0.25f }, listCurve, cgltf_interpolation_type_step ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listCurve.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listCurve[0]._listKey.size() ); // 0 → 0: 바뀌지 않았다
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listCurve[1]._listKey.size() );
+    SW_EXPECT_NEAR( 1.0f, listCurve[1].evaluate( 0.5f ), 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, listCurve[1].evaluate( 0.99f ), 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, listCurve[1].evaluate( 2.0f ), 1e-6f ); // 마지막 키 뒤는 새 값이다
+    SW_EXPECT_NEAR( 0.25f, listCurve[1]._listKey[2]._value, 1e-6f );
 }
 
 /**

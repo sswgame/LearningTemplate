@@ -300,6 +300,8 @@ namespace sw::editor
             }
             if ( listTarget.empty() )
                 continue;
+            // 계단 채널은 다음 키까지 값을 지킨다. 런타임 곡선(`AnimationClipCurve::evaluate`)은 키 사이를 선형으로 잇기 때문에, 값이 바뀌는 시각에 앞 값을 한 번 더 적어 계단을 만든다.
+            const bool      bStep = data._interpolation == cgltf_interpolation_type_step;
             vector<float32> listValue( targetCount );
             for ( const float32 time : listTime )
             {
@@ -312,7 +314,12 @@ namespace sw::editor
                 }
                 for ( size_t curveIndex = 0; curveIndex < listTarget.size(); ++curveIndex )
                 {
-                    outListCurve[firstCurve + curveIndex]._listKey.push_back( AnimationClipCurveKey{ time, listValue[listTarget[curveIndex]] } );
+                    vector<AnimationClipCurveKey>& listKey         = outListCurve[firstCurve + curveIndex]._listKey;
+                    const float32                  value           = listValue[listTarget[curveIndex]];
+                    const bool                     bStepToNewValue = bStep && listKey.empty() == false && listKey.back()._value != value;
+                    if ( bStepToNewValue )
+                        listKey.push_back( AnimationClipCurveKey{ time, listKey.back()._value } );
+                    listKey.push_back( AnimationClipCurveKey{ time, value } );
                 }
             }
         }
