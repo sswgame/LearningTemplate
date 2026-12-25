@@ -12,7 +12,7 @@ IGNORED_TEXT = r"(?s)```.*?```|`[^`\n]*`|\[[^\]]*\]\([^)]*\)|https?://\S+|[A-Za-
 def _read_last_reply_text(transcript_path: str) -> str:
     """기록(JSONL)에서 글이 있는 마지막 어시스턴트 메시지. 도구 호출만 있는 메시지는 건너뛴다."""
     with open(transcript_path, encoding="utf-8", errors="replace") as stream:
-        lines = stream.read().splitlines()
+        lines = stream.readlines()   # `splitlines` 는 답 글에 그대로 적히는 U+2028 · U+0085 에서도 나눠 그 줄을 읽지 못한다
     for line in reversed(lines):
         try:
             entry = json.loads(line)
@@ -42,12 +42,9 @@ def find_reply_problems(text: str, rules: dict) -> list:
     return problems
 
 
-def find_stop_refusal(payload: dict, rules: dict) -> dict | None:
-    if payload.get("stop_hook_active"):
-        return None   # 한 번 막아 다시 쓰는 중이다. 두 번 막으면 끝없이 되풀이한다
-    # Stop 때 기록 파일에 마지막 답이 아직 없을 수 있어 입력의 칸을 먼저 본다.
+def find_stop_problems(payload: dict, rules: dict) -> list:
+    """Stop 입력의 마지막 답에서 찾은 문제. 기록 파일에는 마지막 답이 아직 없을 수 있어 입력의 칸을 먼저 본다."""
     text = payload.get("last_assistant_message")
     if not isinstance(text, str) or not text.strip():
         text = _read_last_reply_text(str(payload.get("transcript_path", "")))
-    problems = find_reply_problems(text, rules)
-    return {"decision": "block", "reason": "마지막 답을 다시 쓴다: " + " / ".join(problems)} if problems else None
+    return find_reply_problems(text, rules)

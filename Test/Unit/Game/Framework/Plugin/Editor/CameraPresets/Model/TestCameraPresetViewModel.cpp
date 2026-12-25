@@ -149,7 +149,6 @@ SW_TEST_CASE( CameraPresetViewModelTest, ViewEditsMoveThePreviewCameraAndRoundTr
 SW_TEST_CASE( CameraPresetViewModelTest, ViewIsAddedToAPresetWithoutOne )
 {
     using Util = CameraPresetViewModelTestUtil;
-    const float2 imageSize{ 1280.0f, 720.0f };
     CommandStack          modelStack{ Util::kStackLimit };
     CameraPresetViewModel model{ modelStack };
     SW_EXPECT_FALSE( model.setViewNumber( CameraPresetViewModel::kDistanceAttribute, 4.0f ) ); // 연 글이 없다

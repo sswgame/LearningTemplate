@@ -60,7 +60,7 @@ namespace sw
 
     /** @brief 기본 긴장도 모델(`AIDirectorIntensityModel`)의 설정(`<Intensity>`)입니다. 신호는 `<Signal>` 자식에서 읽습니다. */
     REFLECT()
-    struct AIDirectorIntensityDef
+    struct SW_GAME_API AIDirectorIntensityDef
     {
         REFLECT_BODY();
 
