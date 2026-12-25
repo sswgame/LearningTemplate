@@ -13,7 +13,7 @@ namespace sw
         shape._pointCount  = _pointCount;
         shape._length      = _length;
         shape._rootRadius  = _rootRadius;
-        shape._capAngle    = MathUtil::toRadian( _capAngleDegrees );
+        shape._capAngle    = _capAngle.radians();
         shape._droop       = _droop;
 
         outData._world = getWorldMatrix();

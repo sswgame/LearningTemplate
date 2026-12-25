@@ -20,8 +20,9 @@ namespace
 {
     struct MaterialLibraryTestUtil
     {
-        static constexpr const utf8* kLibraryFolder = "Content/engine/materials/library";
-        static constexpr const utf8* kRootID        = "engine/materials/library/appearance.material";
+        static constexpr const utf8* kLibraryFolder  = "Content/engine/materials/library";
+        static constexpr const utf8* kImportedFolder = "Content/common/materials/imported";
+        static constexpr const utf8* kRootID         = "engine/materials/library/appearance.material";
 
         struct LoadedMaterial
         {
@@ -45,13 +46,13 @@ namespace
                    ( bSheen && ( hasDefine( material, "MATERIAL_LOBE_ANISOTROPY" ) || hasDefine( material, "MATERIAL_LOBE_SUBSURFACE" ) ) );
         }
 
-        /** @brief 라이브러리의 .material 을 모두 에셋 id 로 읽습니다(`_base` 를 펼친 결과). 하나라도 못 읽으면 실패를 남긴다. */
-        [[nodiscard]] static vector<LoadedMaterial> loadAll()
+        /** @brief @p pFolder (프로젝트 기준) 의 .material 을 모두 에셋 id 로 읽습니다(`_base` 를 펼친 결과). 하나라도 못 읽으면 실패를 남긴다. */
+        [[nodiscard]] static vector<LoadedMaterial> loadAll( const utf8* pFolder )
         {
             vector<LoadedMaterial>                   listLoaded;
             vector<AbsolutePath>                     listPath;
             StringBuilder<constant::buffer::kMax256> folder;
-            folder.appendFormat( "%#/%#", ProcessRoots::get()._project.str(), kLibraryFolder );
+            folder.appendFormat( "%#/%#", ProcessRoots::get()._project.str(), pFolder );
             SW_EXPECT_TRUE( FileUtil::collectFiles( FileUtil::toDiskPath( folder.view() ), ".material", listPath, ScanDepth::Recursive ) );
             for ( const AbsolutePath& path : listPath )
             {
@@ -65,13 +66,20 @@ namespace
             }
             return listLoaded;
         }
+
+        /** @brief 머티리얼 텍스처 칸 @p pName 의 에셋 id 입니다. 칸이 없거나 비었으면 빈 글입니다. */
+        [[nodiscard]] static string findTexture( const Material& material, const utf8* pName )
+        {
+            const MaterialProperty* const pProperty = material.findProperty( hashed_string( pName ) );
+            return pProperty != nullptr ? string{ pProperty->_assetPath } : string{};
+        }
     };
 } // namespace
 
 /** @brief [MaterialLibraryTest] 모든 프리셋이 읽히고 뿌리와 같은 셰이더 · 같은 프로퍼티 순서다(셰이더 구조체와 1:1 — 프리셋이 칸을 더하거나 빼지 않는다) */
 SW_TEST_CASE( MaterialLibraryTest, EveryPresetLoadsWithTheRootLayout )
 {
-    const vector<MaterialLibraryTestUtil::LoadedMaterial> listLoaded = MaterialLibraryTestUtil::loadAll();
+    const vector<MaterialLibraryTestUtil::LoadedMaterial> listLoaded = MaterialLibraryTestUtil::loadAll( MaterialLibraryTestUtil::kLibraryFolder );
     SW_REQUIRE_TRUE( listLoaded.size() > 40 );
     const shared_ptr<Material> root = Material::create();
     SW_REQUIRE_TRUE( root->loadFromAsset( AssetID{ MaterialLibraryTestUtil::kRootID } ) );
@@ -92,7 +100,7 @@ SW_TEST_CASE( MaterialLibraryTest, EveryPresetLoadsWithTheRootLayout )
 /** @brief [MaterialLibraryTest] 엽 · 기능 조합 — 털 껍질은 정점 이동 + 알파 컷, 오려 내는 그물은 알파 컷 · 양면, 피부 위 그물은 불투명 */
 SW_TEST_CASE( MaterialLibraryTest, FeatureCombinationsMatchTheirRenderState )
 {
-    for ( const MaterialLibraryTestUtil::LoadedMaterial& loaded : MaterialLibraryTestUtil::loadAll() )
+    for ( const MaterialLibraryTestUtil::LoadedMaterial& loaded : MaterialLibraryTestUtil::loadAll( MaterialLibraryTestUtil::kLibraryFolder ) )
     {
         const Material& material = *loaded._material;
         if ( MaterialLibraryTestUtil::hasDefine( material, "MATERIAL_FUR_SHELL" ) )
@@ -161,36 +169,34 @@ SW_TEST_CASE( MaterialLibraryTest, RootDeclaresSkinLayerSurfaceMap )
 /** @brief [MaterialLibraryTest] UBC 외형 머티리얼은 임포트 머티리얼의 표면(ORM 맵 · 거칠기 · 금속도 · 차폐 무게)을 그대로 옮긴다 — 빠지면 몸 · 옷이 단색 거칠기의 플라스틱으로 보인다 */
 SW_TEST_CASE( MaterialLibraryTest, UbcAppearanceKeepsTheImportedSurface )
 {
-    static constexpr const utf8* kArrPair[][2] = {
-        {             "ubc_peasant", "f6881878f7776fd5" },
-        {              "ubc_ranger", "435537a9cd9f0206" },
-        {           "ubc_male_skin", "0666e224d0b4c19c" },
-        {         "ubc_female_skin", "36f18126e018f741" },
-        { "ubc_regular_female_skin", "dbc0b60193413c96" },
-        {   "ubc_regular_male_skin", "5b4770671cfbc91f" },
-    };
-    for ( const auto& pair : kArrPair )
+    // 임포트 머티리얼의 파일 이름은 내용 해시라 다시 임포트하면 바뀐다 — 짝은 이름이 아니라 같은 색 맵으로 찾는다.
+    const vector<MaterialLibraryTestUtil::LoadedMaterial> listImported = MaterialLibraryTestUtil::loadAll( MaterialLibraryTestUtil::kImportedFolder );
+    for ( const utf8* pAppearanceName : { "ubc_peasant", "ubc_ranger", "ubc_male_skin", "ubc_female_skin", "ubc_regular_female_skin", "ubc_regular_male_skin" } )
     {
         StringBuilder<constant::buffer::kMax256> appearancePath;
-        appearancePath.appendFormat( "common/materials/appearance/%#.material", pair[0] );
-        StringBuilder<constant::buffer::kMax256> importedPath;
-        importedPath.appendFormat( "common/materials/imported/%#.material", pair[1] );
+        appearancePath.appendFormat( "common/materials/appearance/%#.material", pAppearanceName );
         const shared_ptr<Material> appearance = Material::create();
-        const shared_ptr<Material> imported   = Material::create();
-        SW_REQUIRE_TRUE_MSG( appearance->loadFromAsset( AssetID{ appearancePath.view() } ), pair[0] );
-        SW_REQUIRE_TRUE_MSG( imported->loadFromAsset( AssetID{ importedPath.view() } ), pair[1] );
-        const MaterialProperty* pOrm         = appearance->findProperty( hashed_string( "_ormMap" ) );
-        const MaterialProperty* pImportedOrm = imported->findProperty( hashed_string( "_ormMap" ) );
-        SW_REQUIRE_TRUE_MSG( pOrm != nullptr && pImportedOrm != nullptr, pair[0] );
-        SW_EXPECT_TRUE_MSG( pImportedOrm->_assetPath.empty() == false && pOrm->_assetPath == pImportedOrm->_assetPath, pair[0] );
-        for ( const utf8* pName : { "_roughness", "_metallic", "_occlusionStrength" } )
+        SW_REQUIRE_TRUE_MSG( appearance->loadFromAsset( AssetID{ appearancePath.view() } ), pAppearanceName );
+        const string albedoMap = MaterialLibraryTestUtil::findTexture( *appearance, "_albedoMap" );
+        SW_REQUIRE_FALSE( albedoMap.empty() );
+        uint32 pairCount = 0;
+        for ( const MaterialLibraryTestUtil::LoadedMaterial& imported : listImported )
         {
-            float32 value         = -1.0f;
-            float32 importedValue = -2.0f;
-            SW_EXPECT_TRUE_MSG( appearance->getScalarParameter( hashed_string( pName ), value ), pair[0] );
-            SW_EXPECT_TRUE_MSG( imported->getScalarParameter( hashed_string( pName ), importedValue ), pair[1] );
-            SW_EXPECT_TRUE_MSG( value == importedValue, pair[0] );
+            if ( MaterialLibraryTestUtil::findTexture( *imported._material, "_albedoMap" ) != albedoMap )
+                continue;
+            ++pairCount;
+            const string importedOrmMap = MaterialLibraryTestUtil::findTexture( *imported._material, "_ormMap" );
+            SW_EXPECT_TRUE_MSG( importedOrmMap.empty() == false && MaterialLibraryTestUtil::findTexture( *appearance, "_ormMap" ) == importedOrmMap, pAppearanceName );
+            for ( const utf8* pName : { "_roughness", "_metallic", "_occlusionStrength" } )
+            {
+                float32 value         = -1.0f;
+                float32 importedValue = -2.0f;
+                SW_EXPECT_TRUE_MSG( appearance->getScalarParameter( hashed_string( pName ), value ), pAppearanceName );
+                SW_EXPECT_TRUE_MSG( imported._material->getScalarParameter( hashed_string( pName ), importedValue ), imported._id.c_str() );
+                SW_EXPECT_TRUE_MSG( value == importedValue, pAppearanceName );
+            }
         }
+        SW_EXPECT_TRUE_MSG( pairCount > 0, pAppearanceName );
     }
 }
 

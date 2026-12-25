@@ -372,6 +372,9 @@ SW_TEST_CASE( WesternOutlawTest, PeltCentsCarryIsNotScaledTwice )
         SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::Skin ) );
         SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::SellPelts ) );
         SW_EXPECT_EQUAL( int64{ sale * 1350 / 100 }, rig._outlaw->getMoney() );
+        // 때가 쌓이면 별이 깎인다 — 손질 값만큼 넣고 닦아 돈은 그대로 둔다
+        (void)rig._wallet.add( rig._catalog.getCurrency(), rig._catalog.getWeaponCare()._cleanCost );
+        SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::CleanWeapon ) );
     }
 }
 

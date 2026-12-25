@@ -207,6 +207,7 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
     SW_EXPECT_FALSE( brokenCondition.load( brokenFlags.getRoot(), conditionSchema, issues, "broken" ) );
 
     // 깨진 때 이름 · 뒤집힌 날 구간 · 날 없는 날짜는 버리지 않고 오류다 — 버리면 남은 값이 없을 때 절이 사라져 조건이 늘 맞는다.
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_LOG( "Schedule.DayListInvalid" );
     SW_EXPECT_LOG( "Schedule.DateInvalid" );

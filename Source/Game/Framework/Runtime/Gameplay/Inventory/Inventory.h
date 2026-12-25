@@ -230,8 +230,8 @@ namespace sw
          * @details 이 모양을 바꾸면 이것이나 `Inventory` 를 품은 상태 형식(INVT · CEQP · AUCT · DLVB · DLVJ · STAL · CRFT · SHOP · STVT · HPLT 와 가방을 든 키트의 게임 모드 상태 · VXSV)의 판을 모두 올린다(배포 전에는 옛 판을 읽지 않는다).
          */
         static void serializeSlot( StateIO& io, InventorySlot& inoutSlot );
-        /** @brief `serializeSlot` 하나의 최소 바이트입니다 — 이름(4) + 개수 · 내구도 · 피해(12) + 꾸미기 판(4) + 꾸미기 수 · 부품 수(8) + 강화 단계 · 실패 누적(8) + 어빌리티 칸 수 · 진화 기록 수 · 부옵션 수(12). 담은 개수를 읽을 때 남은 바이트로 거르는 데 쓴다. */
-        static constexpr uint32 kSlotStateMinBytes = 48;
+        /** @brief `serializeSlot` 하나의 최소 바이트입니다 — 이름(4) + 개수 · 내구도 · 피해(12) + 꾸미기 판(4) + 꾸미기 수 · 부품 수(8) + 강화 단계 · 실패 누적(8) + 서버 개체 id(8) + 끼운 것 수 · 진화 기록 수 · 부옵션 수(12). 담은 개수를 읽을 때 남은 바이트로 거르는 데 쓴다. */
+        static constexpr uint32 kSlotStateMinBytes = 56;
 
     private:
         /** @brief 사본 · 대입마다 새 토큰을 받는 정체성입니다(옮김은 토큰을 가져간다). */

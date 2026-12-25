@@ -42,10 +42,10 @@ SW_TEST_CASE( PropertyNameTest, NameComesFromMember )
 /** @brief [PropertyNameTest] 글(리터럴 · `hashed_string`)과의 비교는 컴파일되지 않는다 — `onPropertyChanged` 안의 글자 비교를 막는 계약 */
 SW_TEST_CASE( PropertyNameTest, TextIsNotComparable )
 {
-    static_assert( IsComparable<PropertyName, PropertyName>::value );
-    static_assert( IsComparable<PropertyName, hashed_string>::value == false );
-    static_assert( IsComparable<PropertyName, const utf8*>::value == false );
-    static_assert( std::is_convertible_v<hashed_string, PropertyName> == false );
+    SW_EXPECT_TRUE( ( IsComparable<PropertyName, PropertyName>::value ) );
+    SW_EXPECT_FALSE( ( IsComparable<PropertyName, hashed_string>::value ) );
+    SW_EXPECT_FALSE( ( IsComparable<PropertyName, const utf8*>::value ) );
+    SW_EXPECT_FALSE( ( std::is_convertible_v<hashed_string, PropertyName> ) );
 }
 
 SW_TEST_FILE_END()

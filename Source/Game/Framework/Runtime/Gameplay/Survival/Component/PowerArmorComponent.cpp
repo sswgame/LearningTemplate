@@ -45,11 +45,11 @@ namespace sw
             return true;
         }
         const InventoryComponent* pBag = InventoryComponent::findForUser( getOwner() );
-        if ( pBag == nullptr || pBag->countItem( _suitItem ) <= 0 )
+        if ( pBag == nullptr || pBag->countItem( _suitItem.key() ) <= 0 )
             return false;
         if ( _charge <= 0.0f )
         {
-            if ( InventoryComponent::payFromUser( getOwner(), _coreItem, 1 ) == false )
+            if ( InventoryComponent::payFromUser( getOwner(), _coreItem.key(), 1 ) == false )
                 return false;
             _charge = _coreDuration.toSecondsFloat32();
         }

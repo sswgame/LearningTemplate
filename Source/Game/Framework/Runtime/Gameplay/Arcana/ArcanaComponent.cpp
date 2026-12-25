@@ -203,7 +203,7 @@ namespace sw
 
     bool ArcanaComponent::disenchant( Inventory& bag, const hashed_string& item )
     {
-        const ArcanaEnchantment* const pEnchantment = VectorUtil::findBy<&ArcanaEnchantment::_sourceItem>( _listEnchantment, item );
+        const ArcanaEnchantment* const pEnchantment = VectorUtil::findBy<&ArcanaEnchantment::_sourceItem>( _listEnchantment, CatalogKey<ItemDef>{ item } );
         if ( pEnchantment == nullptr || VectorUtil::contains( _listKnownEnchantment, pEnchantment->_id ) )
             return false;
         if ( bag.consumeItem( item, 1 ) == false )

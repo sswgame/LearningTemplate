@@ -149,6 +149,16 @@ SW_TEST_CASE( InventoryTest, ContinuedRevisionNeverGoesBack )
     SW_EXPECT_TRUE( restarted.getRevision() > shown );
 }
 
+/** @brief [InventoryTest] 빈 칸 하나가 쓰는 바이트가 `kSlotStateMinBytes` 다 — 칸을 더하고 상수를 두면 읽을 때 담은 개수를 거르는 하한과, 이 수로 바이트를 가르는 쪽이 어긋난다 */
+SW_TEST_CASE( InventoryTest, EmptySlotWritesTheMinimumBytes )
+{
+    sw::Archive       bytes;
+    sw::StateIO       io( bytes );
+    sw::InventorySlot empty;
+    sw::Inventory::serializeSlot( io, empty );
+    SW_EXPECT_EQUAL( static_cast<size_t>( sw::Inventory::kSlotStateMinBytes ), static_cast<size_t>( bytes.getSize() ) );
+}
+
 /**
  * @brief [InventoryTest] 상태를 쓰고 같은 크기의 인벤토리에 읽으면 슬롯이 같다. 슬롯 수가 줄어도 빈 슬롯에 들어가면 그대로 읽힌다
  */

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  협동 수집 음성의 클라이언트(승무원 1) — 자리를 받은 뒤 시험음 패킷 하나(`seat.voicetone 1`, 마이크와 같은 길)를 서버로 보내고, 호스트가 답한 패킷이 들리는지 본다.
+  협동 수집 음성의 클라이언트(승무원 1) — 자리를 받은 뒤 시험음 패킷 하나(`seat.voicetone Expedition 1`, 마이크와 같은 길)를 서버로 보내고, 호스트가 답한 패킷이 들리는지 본다.
   서버는 자기 말을 돌려보내지 않으므로 VoiceHeard 1 은 호스트의 말이다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_coop_scavenger_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<WaitUntil watch="Seat.Local" equals="1" timeoutWall="180"/>
 	<WaitUntil watch="Scavenger.Quota" equals="30" timeoutWall="60"/>
 	<Expect watch="Seat.VoiceHeard" equals="0"/>
-	<DevCommand line="seat.voicetone 1"/>
+	<DevCommand line="seat.voicetone Expedition 1"/>
 	<WaitUntil watch="Seat.VoiceHeard" equals="1" timeoutWall="60"/>
 	<Pass/>
 </Scenario>

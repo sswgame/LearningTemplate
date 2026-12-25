@@ -65,6 +65,10 @@ namespace sw
             return;
         if ( _state == SocketBindingState::ReleasedPhysics )
         {
+            // 바디가 이 씬 컴포넌트면 물리가 이미 제 트랜스폼을 썼다. 행렬로 되읽어 다시 쓰면 회전이 반올림만큼 바뀌고, 강체는 그것을 바깥이 옮긴 것으로 보아
+            // 프레임마다 바디를 그린 자세로 되돌린다(리플레이 키 복원 뒤 바닥에 닿은 칼이 갈렸다).
+            if ( _physicsBodyComponent == pScene->getHandle() )
+                return;
             const ISocketPhysicsBody* pBody = resolvePhysicsBody();
             float4x4                  bodyWorld;
             if ( pBody != nullptr && pBody->findBodyWorldTransform( bodyWorld ) )

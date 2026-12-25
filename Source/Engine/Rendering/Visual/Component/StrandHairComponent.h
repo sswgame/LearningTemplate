@@ -82,8 +82,8 @@ namespace sw
         float32 _length{ 0.3f };
         PROPERTY( Category = "Groom", DisplayName = "Root Radius", Min = 0.001, Units = m, Tooltip = "Radius of the head sphere the strands grow from and collide with" )
         float32 _rootRadius{ 0.15f };
-        PROPERTY( Category = "Groom", DisplayName = "Cap Angle", Min = 0.0, Max = 180.0, Tooltip = "How far from the top of the sphere the roots spread, in degrees" )
-        float32 _capAngleDegrees{ 70.0f };
+        PROPERTY( Category = "Groom", DisplayName = "Cap Angle", Min = 0.0, Max = 180.0, Tooltip = "How far from the top of the sphere the roots spread" )
+        Radians _capAngle{ Radians::fromDegrees( 70.0f ) };
         PROPERTY( Category = "Groom", DisplayName = "Droop", Min = 0.0, Tooltip = "How much the resting strands bend down from the surface normal" )
         float32 _droop{ 0.6f };
         PROPERTY( Category = "Appearance", DisplayName = "Color", Tooltip = "Hair color (alpha unused)" )

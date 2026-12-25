@@ -7,8 +7,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -16,6 +16,7 @@
 namespace sw
 {
     class GameObject;
+    struct ItemDef;
 
     /** @brief 자물쇠 하나를 따는 상태입니다. 각도는 도 단위, -90 ~ 90 입니다. */
     REFLECT()
@@ -87,11 +88,11 @@ namespace sw
         PROPERTY( Category = "Lock", DisplayName = "Tolerance", Min = 1.0, Max = 45.0, Tooltip = "Degrees around the sweet angle that open the lock" )
         float32 _tolerance{ 8.0f };
         PROPERTY( Category = "Lock", DisplayName = "Pick Item" )
-        hashed_string _pickItem{};
+        CatalogKey<ItemDef> _pickItem{};
         PROPERTY( Category = "Lock", DisplayName = "Pick Durability", Min = 1, Tooltip = "Failed attempts one pick survives" )
         int32 _pickDurability{ 4 };
         PROPERTY( Category = "Lock", DisplayName = "Reward Item" )
-        hashed_string _rewardItem{};
+        CatalogKey<ItemDef> _rewardItem{};
         PROPERTY( Category = "Lock", DisplayName = "Reward Count", Min = 1 )
         int32 _rewardCount{ 1 };
         PROPERTY( RuntimeState )

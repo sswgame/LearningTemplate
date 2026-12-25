@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
@@ -16,6 +17,7 @@
 namespace sw
 {
     class Inventory;
+    struct ItemDef;
 
     /** @brief 연금 재료 하나와 그 재료가 가진 효과입니다. */
     REFLECT()
@@ -52,7 +54,7 @@ namespace sw
         PROPERTY( Required, Tooltip = "Name arcana.enchant uses" )
         hashed_string _id{};
         PROPERTY( Required, Tooltip = "Item that teaches the enchantment when disenchanted" )
-        hashed_string _sourceItem{};
+        CatalogKey<ItemDef> _sourceItem{};
         PROPERTY( Required, Tooltip = "Stat the enchanted piece gains" )
         hashed_string _statID{};
         PROPERTY( Min = 1, Tooltip = "Value with a soul gem of scale 1" )

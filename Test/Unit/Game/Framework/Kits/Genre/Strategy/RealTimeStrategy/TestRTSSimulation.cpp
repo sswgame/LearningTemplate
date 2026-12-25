@@ -352,8 +352,8 @@ SW_TEST_CASE( RTSSimulationTest, ScriptedMatchDigestIsPinned )
     SW_EXPECT_TRUE( damagedCount > 0 );
     SW_EXPECT_TRUE( match._world->getBalance( 0, kResourceMinerals ) != 600 );
     SW_EXPECT_TRUE( 0 < exploredCount && exploredCount < kMapSize * kMapSize );
-    // 고정값은 Release(MSVC · Clang 같은 빌드 설정)에서 잡았다. 동작을 일부러 바꾼 커밋만 값을 다시 적는다(마지막: 생산 대기열 머리 유지 · 공격 이동 취소 · 발자국 순회 정리가 든 뒤 두 번 돌려 같은 값을 확인하고 다시 적었다).
-    SW_EXPECT_EQUAL( 4684021538399429980ull, digestMatch( match ) );
+    // 고정값은 Release(MSVC · Clang 같은 빌드 설정)에서 잡았다. 동작을 일부러 바꾼 커밋만 값을 다시 적는다(마지막: 대형 이동 · 태세 · 막힌 성벽 부수기 · 부동소수점 축약 끄기가 든 뒤 두 번 돌려 같은 값을 확인하고 다시 적었다).
+    SW_EXPECT_EQUAL( 5938110323951545524ull, digestMatch( match ) );
 }
 
 /**

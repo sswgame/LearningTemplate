@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   협동 수집 공포의 무전 — 터미널에서 무전기를 사면 시설 안으로 두 곳 이상 들어간 동료(승무원 1, 봇)의 말도 들린다. 무전기 없는 판은 coop_scavenger_voice_near 다.
-  말은 마이크 대신 시험음(`seat.voicetone 1`, Opus 패킷 하나)으로 낸다. 터미널 진열은 자물쇠 따개(15) · 장화(30) · 손전등(10) · 무전기(12) · 삽(15) 순서다.
+  말은 마이크 대신 시험음(`seat.voicetone Expedition 1`, Opus 패킷 하나)으로 낸다. 터미널 진열은 자물쇠 따개(15) · 장화(30) · 손전등(10) · 무전기(12) · 삽(15) 순서다.
   감시 값: Seat.VoiceHeard · Scavenger.CrewSteps · .HasRadio · .Credits.
   실행: App -scenario=dev/automation/testbed/coop_scavenger_voice_radio.scenario.xml -unattended
 -->
@@ -27,7 +27,7 @@
 	<WaitUntil watch="Scavenger.Phase" is="Landed" timeoutFrames="10"/>
 	<WaitUntil watch="Scavenger.CrewSteps" atLeast="2" timeoutFrames="300"/>
 	<Expect watch="Seat.VoiceHeard" equals="0"/>
-	<DevCommand line="seat.voicetone 1"/>
+	<DevCommand line="seat.voicetone Expedition 1"/>
 	<WaitUntil watch="Seat.VoiceHeard" equals="1" timeoutFrames="10"/>
 	<Pass/>
 </Scenario>

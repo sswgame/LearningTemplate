@@ -84,13 +84,13 @@ namespace sw
             return bPending;
         }
         InventoryComponent* const pBag = InventoryComponent::findForUser( user );
-        if ( pBag == nullptr || pBag->countItem( _pickItem ) <= 0 )
+        if ( pBag == nullptr || pBag->countItem( _pickItem.key() ) <= 0 )
         {
             SW_LOG_WARNING_ID( "Lockpick.NoPick", "'%#' cannot pick '%#': no '%#' in its bag", user.getName().c_str(), getOwnerName().c_str(), _pickItem.c_str() );
             return false;
         }
         const bool bBroke = _state.attempt( _sweetAngle, _tolerance, _pickDurability );
-        if ( bBroke && InventoryComponent::payFromUser( user, _pickItem, 1 ) == false )
+        if ( bBroke && InventoryComponent::payFromUser( user, _pickItem.key(), 1 ) == false )
             SW_LOG_WARNING_ID( "Lockpick.BrokenPickKept", "'%#' keeps a broken pick: it could not be taken from the bag", user.getName().c_str() );
         if ( _state._bOpen == SW_TRUE )
             giveReward( user );
@@ -106,7 +106,7 @@ namespace sw
             return;
         }
         InventorySlot reward{};
-        reward._itemID                  = _rewardItem;
+        reward._itemID                  = _rewardItem.key();
         reward._count                   = _rewardCount;
         IItemCollector* const pReceiver = IItemCollector::findForTarget( user );
         DestroyUndo           takeBack; // 자물쇠는 보상을 준 뒤 파괴되지 않아 되돌릴 일이 없다

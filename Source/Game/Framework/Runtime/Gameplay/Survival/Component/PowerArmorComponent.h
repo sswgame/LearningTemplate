@@ -9,6 +9,7 @@
 #include "Core/Base/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Character/Movement/IMovementConstraintSource.h"
@@ -17,6 +18,8 @@
 
 namespace sw
 {
+    struct ItemDef;
+
     /**
      * @class PowerArmorComponent
      * @brief `_wearButton` 으로 가방에 `_suitItem` 이 있으면 입고, 다시 누르면 벗습니다. 입을 때 동력이 없으면 `_coreItem` 하나를 씁니다.
@@ -50,9 +53,9 @@ namespace sw
         PROPERTY( Category = "Suit", DisplayName = "Wear Button", Tooltip = "Pawn button that puts the suit on and takes it off" )
         hashed_string _wearButton{};
         PROPERTY( Category = "Suit", DisplayName = "Suit Item" )
-        hashed_string _suitItem{};
+        CatalogKey<ItemDef> _suitItem{};
         PROPERTY( Category = "Suit", DisplayName = "Core Item", Tooltip = "Item spent to power an empty suit" )
-        hashed_string _coreItem{};
+        CatalogKey<ItemDef> _coreItem{};
         PROPERTY( Category = "Suit", DisplayName = "Core Duration", Min = 0.1, Units = s )
         Duration _coreDuration{ Duration::fromSeconds( 60 ) };
         PROPERTY( Category = "Suit", DisplayName = "Bite Cost", Min = 0.0, Units = s, Tooltip = "Power a blocked bite takes" )

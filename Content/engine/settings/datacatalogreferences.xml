@@ -184,6 +184,11 @@
 	<Field owner="ScavengerGameModeComponent" field="_weaponItem" tag="ItemDef"/>
 	<Field owner="ScavengerGameModeComponent" field="_radioItem" tag="ItemDef"/>
 	<Field owner="SurvivalHorrorGameModeComponent" field="_ammoItem" tag="ItemDef"/>
+	<Field owner="PowerArmorComponent" field="_suitItem" tag="ItemDef"/>
+	<Field owner="PowerArmorComponent" field="_coreItem" tag="ItemDef"/>
+	<Field owner="LockpickComponent" field="_pickItem" tag="ItemDef"/>
+	<Field owner="LockpickComponent" field="_rewardItem" tag="ItemDef"/>
+	<Field owner="ArcanaEnchantment" field="_sourceItem" tag="ItemDef"/>
 	<CatalogKey tag="AsymmetricHorrorKillerDef" catalog="AsymmetricHorrorRules" entry="Killer"/>
 	<Field owner="AsymmetricHorrorGameModeComponent" field="_killer" tag="AsymmetricHorrorKillerDef"/>
 	<CatalogKey tag="KartTrackDef" catalog="KartTrackCatalog" entry="Track"/>
@@ -317,6 +322,8 @@
 	<Field owner="WesternDeedComponent" field="_crime" tag="LawCrimeDef"/>
 	<Field owner="WesternDeedComponent" field="_honorAction" tag="WesternHonorActionDef"/>
 	<Field owner="WesternDeedComponent" field="_animal" tag="WesternAnimalDef"/>
+	<Field owner="WesternWildlifeComponent" field="_animal" tag="WesternAnimalDef"/>
+	<Field owner="WesternWildlifeComponent" field="_predator" tag="WesternAnimalDef"/>
 	<Field owner="WesternDeedComponent" field="_food" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_clothing" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_goods" tag="ItemDef"/>
@@ -373,7 +380,7 @@
 	<Element type="MechWeaponSlotDef" catalog="MechCatalog" path="Mech/Mode/Weapon"/>
 	<Field owner="MechWeaponSlotDef" field="weapon" tag="WeaponDef"/>
 	<Field owner="MechWeaponSlotDef" field="projectile" tag="ProjectileDef"/>
-	<Field owner="MechWeaponSlotDef" field="combo" tag="MoveComboDef"/>
+	<Field owner="MechWeaponSlotDef" field="_combo" tag="MoveComboDef"/>
 	<Element type="MonsterShotDef" catalog="MonsterCatalog" path="Monster/Shot"/>
 	<Field owner="MonsterShotDef" field="projectile" tag="ProjectileDef"/>
 	<Element type="KartItemFragment" catalog="ItemCatalog" path="Item/KartItem"/>
@@ -405,6 +412,8 @@
 	<Element type="JRPGClassDef" catalog="JRPGCatalog" path="Class"/>
 	<Field owner="JRPGGameModeComponent" field="_listDungeon" tag="JRPGEnemyDef"/>
 	<Field owner="JRPGChapterDef" field="_listBoss" tag="JRPGEnemyDef"/>
+	<Field owner="JRPGFieldNPCDef" field="_duelEnemy" tag="JRPGEnemyDef"/>
+	<Field owner="JRPGFieldNPCDef" field="_item" tag="ItemDef"/>
 	<Field owner="JRPGClassDef" field="requires" tag="ItemDef"/>
 	<Element type="JRPGPassiveDef" catalog="JRPGCatalog" path="Passive"/>
 	<Field owner="JRPGPassiveDef" field="item" tag="ItemDef"/>

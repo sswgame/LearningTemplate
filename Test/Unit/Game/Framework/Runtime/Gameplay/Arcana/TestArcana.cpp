@@ -49,7 +49,7 @@ namespace
         arcana.addPotion( potion );
         ArcanaEnchantment enchantment;
         enchantment._id         = hashed_string( "might" );
-        enchantment._sourceItem = hashed_string( "amulet" );
+        enchantment._sourceItem = CatalogKey<ItemDef>{ hashed_string( "amulet" ) };
         enchantment._statID     = hashed_string( "attack" );
         enchantment._value      = 4;
         arcana.addEnchantment( enchantment );

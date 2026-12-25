@@ -248,7 +248,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, FollowedOneShotTakesTheSourceClock )
     constexpr AudioEmitterID kEmitter{ 9 };
     offline.getEngine().setEmitter( kEmitter, float3{}, float3{} );
     // 렌더하지 않은 동안 재생 번호는 "재생 중" 이다.
-    const AudioPlayingID playingID = offline.getEngine().playClip( hashed_string( "test/clip" ), hashed_string{}, AudioClipPlayParams{} );
+    const AudioPlayingID playingID = offline.getEngine().playClip( hashed_string( test::OfflineAudioEngine::kClipPath ), hashed_string{}, AudioClipPlayParams{} );
     sceneAudio.followObjectClock( playingID, kEmitter, float3{}, *pObject );
 
     SW_EXPECT_TRUE( manager.getTimeClocks().setScale( clock, -1.0f ) );

@@ -174,7 +174,7 @@ SW_TEST_CASE( SocketBindingTest, PhysicsReleaseStartsBodyAtBoundTransform )
     using Internal = SocketBindingTestInternal;
     Internal::Rig             rig;
     Internal::FakePhysicsBody body;
-    rig._pBinding->setPhysicsBody( rig._pUnitScene, &body );
+    rig._pBinding->setPhysicsBody( rig._pBinding, &body ); // 바디가 유닛의 씬 컴포넌트가 아니다 — 틱이 바디 자리를 옮겨 쓴다
     SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     SW_EXPECT_EQUAL( 1, body._endCount ); // 붙으면 바디는 손을 따른다(물리를 끈다)
     const float4x4 boundWorld = rig._pUnitScene->getWorldMatrix();
