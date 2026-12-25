@@ -21,11 +21,11 @@ from verify.preflight.gpu_scope import GpuPlan
 from verify.preflight.history_store import make_ctest_name_regex
 from verify.preflight.load_scope import LoadPlan, mark_passed
 from verify.preflight.preflight_run import BackgroundStage, Job, Prerequisite, Stage
-from verify.preflight.stage_context import SCRIPTS, StageContext, StageFailedError, list_tree_changes, read_lines
+from verify.preflight.stage_context import SCRIPTS, StageContext, StageFailedError, read_lines
 from verify.preflight.verify_record import VERIFY_FOLDER
 from common.app_arguments import flag, option
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
-from common.git import read_head_commit
+from common.git import list_tree_changes, read_head_commit
 from common.time_limits import read_script_time_limit
 from common.verify_config import get_machine_slots
 from common.verify_lines import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE

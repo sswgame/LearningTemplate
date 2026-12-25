@@ -35,7 +35,8 @@ Dev 산출물(`Modules/` · 실행 산출물 폴더 · `Symbols/`)과 다른 실
 서버 패키지에도 같은 모드를 담는다 — 서버와 클라이언트의 구성 해시가 같아야 핸드셰이크가 통한다.
 
 `--packs <폴더>` 는 다른 기계에서 구운 서버 패키지의 `Packs/` 를 담는다(ARM64 서버 장비 — 굽기는 x64 Linux 에서 하고 결과만 가져간다). 이 빌드는 굽지 않고(`SW_COOK_PACKS=OFF`)
-호스트 개발 빌드도 요구하지 않는다. 팩 형식에는 아키텍처가 없지만 커밋 · 플랫폼 조건(`_when`)은 팩에 풀려 있어, 서버 패키지에 남긴 `Packs/cook.record` 가 이 체크아웃과 같아야 받는다.
+호스트 개발 빌드도 요구하지 않는다. 팩 형식에는 아키텍처가 없지만 커밋 · 플랫폼 조건(`_when`)은 팩에 풀려 있어, 서버 패키지에 남긴 `Packs/cook.record` 의 커밋 · 플랫폼이 이 체크아웃과,
+파일 목록 · 크기 · SHA-256 이 받은 폴더와 같아야 받는다. 받은 폴더는 산출 폴더 밖에 둔다(스테이징이 산출 폴더를 비운다).
 
 사용법:
     py -3 -m Scripts build-package --target Client
@@ -59,7 +60,8 @@ from common.config_file import require_standalone_config  # noqa: E402
 from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir  # noqa: E402
 from common.cmake_build import run_cmake  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
-from common.git import list_changed_files, read_head_commit  # noqa: E402
+from common.file_digest import file_sha256  # noqa: E402
+from common.git import list_tree_changes, read_head_commit  # noqa: E402
 from common.host_platform import executable_name, is_windows_host, HOST  # noqa: E402
 from common.project_constants import (  # noqa: E402
     ANDROID_SHIPPING_PRESET, DIR_CACHE, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, SHIPPING_CLIENT_PRESET, WEB_SHIPPING_PRESET,
@@ -87,6 +89,10 @@ LIST_LIBRARY_SUFFIX: tuple[str, ...] = () if is_windows_host() else (HOST.shared
 #: 쿠킹에만 쓰는 공유 라이브러리(파일 이름의 `lib` 를 뗀 줄기) — 셰이더 컴파일러(DXC). 개발 빌드만 `Bin/ThirdParty` 에 두고(`sw_deploy_runtime_dependencies`),
 #: 배포 App 은 미리 쿠킹한 셰이더만 읽어 패키지에는 넣지 않는다(옛 빌드 폴더 · 개발 Bin 을 스테이징할 때를 거른다).
 LIST_COOK_ONLY_LIBRARY_STEM: tuple[str, ...] = ("dxcompiler", "dxil", "dxildll")
+#: 서버 실행 파일과 팩을 만드는 입력(저장소 기준). 여기에 고친 것 · 새 파일이 있으면 그 산출물은 HEAD 커밋의 것이 아니다. 문서 · 테스트와 저장소 안에 복사해 둔 팩은 보지 않는다.
+LIST_BUILD_INPUT_PATH: tuple[str, ...] = (
+    "Source", "Content", "Config", "cmake", "Scripts", "ThirdParty", "Tools", "CMakeLists.txt", "CMakePresets.json", "vcpkg.json",
+)
 #: Bin 에서 베끼는 파일.
 NOTICE_FILE_NAME = "THIRD_PARTY_NOTICES.txt"
 #: 모드 설치 폴더(실행 파일 옆)와 배포 형태의 파일 — `ModSession` · `ModManifest::kFileName` · `ModPackBuilder::kPackFileName` 과 같은 이름.
@@ -189,14 +195,27 @@ def _make_configure_definitions(request: PackageRequest) -> list[str]:
     return list_definition
 
 
-def _make_cook_record(project_root: Path) -> str:
-    """이 체크아웃에서 구운 팩의 굽기 기록 `<커밋> <플랫폼>` 입니다. 추적되는 파일을 고친 채 구웠으면 커밋 뒤에 `+modified` 가 붙어 어느 체크아웃과도 같지 않다."""
-    modified = "+modified" if list_changed_files(project_root, "HEAD") else ""
+def _make_cook_origin(project_root: Path) -> str:
+    """굽기 기록의 첫 줄 `<커밋> <플랫폼>` 입니다. 입력(`LIST_BUILD_INPUT_PATH`)을 고친 채 구웠으면 커밋 뒤에 `+modified` 가 붙어 어느 기계도 받지 않는다."""
+    modified = "+modified" if list_tree_changes(project_root, *LIST_BUILD_INPUT_PATH) else ""
     return f"{read_head_commit(project_root)}{modified} {HOST.name}"
 
 
+def _list_pack_file_lines(pack_dir: Path) -> list[str]:
+    """굽기 기록의 파일 줄 `<팩 폴더 기준 경로> <바이트> <sha256>` 들입니다. 굽는 쪽이 적고 받는 쪽이 받은 폴더에서 다시 만들어 견준다."""
+    list_file = sorted((path.relative_to(pack_dir).as_posix(), path) for path in pack_dir.rglob("*") if path.is_file())
+    return [f"{relative} {path.stat().st_size} {file_sha256(path)}" for relative, path in list_file if relative != COOK_RECORD_FILE_NAME]
+
+
+def _require_sources_outside_staging(list_source: list[Path], staging_dir: Path) -> None:
+    """스테이징이 베낄 폴더가 산출 폴더 안에 있으면 실패다 — 스테이징은 산출 폴더부터 비워, 베낄 것을 지운다."""
+    for source in list_source:
+        if source.resolve().is_relative_to(staging_dir.resolve()):
+            raise PackageError(f"{source} is inside the package folder {staging_dir}, which staging empties first - move it elsewhere or pass another --output")
+
+
 def _validate_received_packs(request: PackageRequest, project_root: Path) -> None:
-    """다른 기계에서 구운 팩(`--packs`)이 이 체크아웃 · 플랫폼의 서버 팩이고 빠진 것이 없는지 빌드 앞에서 본다. 어긋나면 실패다."""
+    """다른 기계에서 구운 팩(`--packs`)이 이 체크아웃 · 플랫폼의 서버 팩이고 파일이 구운 그대로인지 빌드 앞에서 본다. 어긋나면 실패다."""
     pack_dir = request.received_pack_dir
     if pack_dir is None:
         return
@@ -205,10 +224,14 @@ def _validate_received_packs(request: PackageRequest, project_root: Path) -> Non
     record_path = pack_dir / COOK_RECORD_FILE_NAME
     if record_path.is_file() is False:
         raise PackageError(f"{record_path} is missing - pass the {PACK_FOLDER_NAME}/ folder of a server package made by build-package --target Server on the cooking machine")
-    record = record_path.read_text(encoding="utf-8").strip()
-    expected = f"{read_head_commit(project_root)} {HOST.name}"
-    if record != expected:
-        raise PackageError(f"{pack_dir} was cooked from '{record}' and this checkout is '{expected}' - cook the same commit on the same platform")
+    if list_change := list_tree_changes(project_root, *LIST_BUILD_INPUT_PATH):   # 고친 형식 코드로 지은 서버가 커밋의 형식으로 구운 팩을 읽게 된다
+        raise PackageError(f"this checkout has uncommitted changes - commit or revert them before taking packs: {', '.join(list_change)}")
+    cooked_origin, *list_cooked_line = record_path.read_text(encoding="utf-8", errors="replace").splitlines() or [""]
+    origin = _make_cook_origin(project_root)
+    if cooked_origin != origin:
+        raise PackageError(f"{pack_dir} was cooked from '{cooked_origin}' and this checkout is '{origin}' - cook the same commit on the same platform")
+    if list_different := sorted({line.rsplit(" ", 2)[0] for line in set(list_cooked_line) ^ set(_list_pack_file_lines(pack_dir))}):
+        raise PackageError(f"{pack_dir} is not the folder that was cooked (missing, extra or changed: {', '.join(list_different)}) - copy it again")
     select_staged_packs(project_root, pack_dir, GAME_NAME, include_automation=False)
 
 
@@ -363,8 +386,13 @@ def _make_package(request: PackageRequest, project_root: Path) -> Path:
     if request.received_pack_dir is not None:
         request.received_pack_dir = project_root / request.received_pack_dir.expanduser()   # 절대 경로면 그대로다
 
+    # 굽지 않은 실행은 팩이 어느 커밋의 것인지 모른다 — 기록을 남기지 않는다
+    leaves_cook_record = request.target == "Server" and request.received_pack_dir is None and (request.skip_build is False or request.skip_cook is False)
+
     _begin_step(request, 0)
+    _require_sources_outside_staging([bin_dir, *([request.received_pack_dir] if request.received_pack_dir else [])], staging_dir)
     _validate_received_packs(request, project_root)
+    cook_origin = _make_cook_origin(project_root) if leaves_cook_record else ""
     if request.skip_build is False:
         _run_build(request, project_root)
     if bin_dir.is_dir() is False:
@@ -374,11 +402,14 @@ def _make_package(request: PackageRequest, project_root: Path) -> Path:
     if request.skip_cook is False and request.skip_build and request.received_pack_dir is None:
         _run_cook(request, project_root, bin_dir)
 
+    if leaves_cook_record and (origin := _make_cook_origin(project_root)) != cook_origin:   # 굽는 사이 커밋 · 파일이 바뀌면 팩이 어느 쪽의 것인지 모른다
+        raise PackageError(f"the checkout changed from '{cook_origin}' to '{origin}' while building - run it again")
+
     _begin_step(request, 2)
     stage_package(request, project_root, bin_dir, staging_dir)
-    cooked_here = request.received_pack_dir is None and (request.skip_build is False or request.skip_cook is False)
-    if cooked_here and request.target == "Server":   # 굽지 않은 실행은 팩이 어느 커밋의 것인지 모른다 — 기록을 남기지 않는다
-        (staging_dir / PACK_FOLDER_NAME / COOK_RECORD_FILE_NAME).write_text(_make_cook_record(project_root) + "\n", encoding="utf-8", newline="\n")
+    if leaves_cook_record:
+        pack_dir = staging_dir / PACK_FOLDER_NAME
+        (pack_dir / COOK_RECORD_FILE_NAME).write_text("\n".join([cook_origin, *_list_pack_file_lines(pack_dir)]) + "\n", encoding="utf-8", newline="\n")
 
     _begin_step(request, 3)
     verify_package(request, staging_dir)
@@ -397,7 +428,7 @@ class PackageCommand(Command):
         parser.add_argument("--bin-dir", default="", help="스테이징할 빌드의 Bin(기본: 타깃 프리셋의 build/<프리셋>/Bin)")
         parser.add_argument("--skip-build", action="store_true", help="구성 · 빌드를 건너뛴다(이미 빌드된 Bin 을 쓴다)")
         parser.add_argument("--skip-cook", action="store_true", help="쿠킹을 건너뛴다(Bin/Packs 를 그대로 쓴다). 빌드를 하면 빌드가 쿠킹한다")
-        parser.add_argument("--packs", default="", help="다른 기계에서 구운 서버 패키지의 Packs 폴더를 담는다(이 빌드는 굽지 않는다. 같은 커밋 · 같은 플랫폼이어야 한다, --target Server 만)")
+        parser.add_argument("--packs", default="", help="다른 기계에서 구운 서버 패키지의 Packs 폴더를 담는다(이 빌드는 굽지 않는다. 같은 커밋 · 같은 플랫폼에서 구운 그대로여야 하고 산출 폴더 밖에 둔다, --target Server 만)")
         parser.add_argument("--mods", default="", help="담을 모드 id(쉼표로 가른다). 개발 명령 `mod.pack <id>` 로 <Bin>/ModPacks/<id> 에 묶어 둔 것을 Mods/<id> 로 담는다")
         parser.add_argument("--serve", action="store_true", help="웹 패키지를 묶은 뒤 교차 출처 격리 헤더를 주는 로컬 서버로 띄운다(--platform Web 만)")
 

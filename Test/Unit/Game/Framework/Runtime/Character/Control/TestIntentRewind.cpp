@@ -37,7 +37,6 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindSession.h"
-#include "Game/Framework/Runtime/Character/Replay/IReplayOtherBuildHook.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
@@ -51,13 +50,6 @@ SW_TEST_FILE_BEGIN( TestIntentRewind )
 
 namespace
 {
-    /** @brief 다른 빌드의 기록을 받는 창구입니다(개발 모듈 `ReplayOtherBuildHook` 과 같은 답). */
-    class AcceptingOtherBuildHook final : public sw::IReplayOtherBuildHook
-    {
-    public:
-        bool shouldReadOtherBuild() const override { return true; }
-    };
-
     /** @brief 상태가 64 비트 값 하나인 세계입니다. 키는 상태 · 틱을 앞에 적고 @p keyBytes 바이트까지 0 으로 채운다(바이트 수를 테스트가 정한다). */
     class CounterRewindWorld final : public sw::IIntentRewindTarget
     {
@@ -475,8 +467,8 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
 }
 
 /**
- * @brief [IntentRewindTest] 다른 빌드가 기록한 파일은 창구가 없으면(배포) 거절하고, 창구가 받으면(개발 구성) 경고하고 읽는다.
- * @details 결함: 빌드 id 가 링크마다 달라 x64 가 기록한 리플레이를 ARM64 서버가 거절했고, 두 빌드의 결정성을 견줄 길이 없었다. 개발 모듈이 이미 창구를 건 실행이면 그 창구를 쓴다(하나만 걸린다).
+ * @brief [IntentRewindTest] 개발 구성은 다른 빌드가 기록한 파일을 경고하고 읽는다.
+ * @details 결함: 빌드 id 가 링크마다 달라 x64 가 기록한 리플레이를 ARM64 서버가 거절했고, 두 빌드의 결정성을 견줄 길이 없었다. 배포가 넘기는 빌드 id 의 거절은 `TestReplayFile` 이 본다.
  */
 SW_TEST_CASE( IntentRewindTest, ReplayFromAnotherBuildIsReadWithAWarning )
 {
@@ -487,14 +479,6 @@ SW_TEST_CASE( IntentRewindTest, ReplayFromAnotherBuildIsReadWithAWarning )
     SW_EXPECT_TRUE( ReplaySubsystem::readFile( path ).has_value() );
 
     SW_REQUIRE_TRUE( ReplayFile{ *buildID + 1 }.writeFile( path ).has_value() );
-    const AcceptingOtherBuildHook hook{};
-    Subscription                  hookSubscription;
-    if ( IReplayOtherBuildHook::find() == nullptr )
-    {
-        SW_EXPECT_LOG( "Replay.BuildMismatch" );
-        SW_EXPECT_FALSE( ReplaySubsystem::readFile( path ).has_value() );
-        hookSubscription = IReplayOtherBuildHook::subscribe( &hook );
-    }
     SW_EXPECT_LOG( "ReplaySubsystem.OtherBuild" );
     const expected<ReplayFile> other = ReplaySubsystem::readFile( path );
     SW_REQUIRE_TRUE( other.has_value() );

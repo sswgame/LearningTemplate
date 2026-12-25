@@ -18,6 +18,7 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
   표 규칙이 어긋나면(기본 백엔드가 표에 없다 · 명령줄 이름이 겹친다) 생성기가 멈춘다.
 - `Scripts/generators/project_constants_cmake.py`(ConfigVars.cmake): 파이썬 상수를 CMake 가 같은 값으로 읽는다. 따옴표 · 역슬래시와 리스트(`;` 로 이은 칸)도 그대로 돌아온다.
 - 배포 빌드의 굽기 끄기(`SW_COOK_PACKS` — cmake/Modules/Build/HostTools.cmake · CookTargets.cmake): 끄면 호스트 개발 빌드 없이 지나가고 굽기 타깃을 만들지 않는다. 교차 빌드는 끌 수 없다.
+  배포 프리셋은 켠 값을 적는다 — `build-package --packs` 가 끈 캐시를 다음 `cmake --preset` 이 되돌린다.
 - arm64 의 `char` 부호(cmake/Toolchain/Architecture.cmake): GNU 드라이버에 `-fsigned-char` 를 주고, 반사 파서도 같은 옵션을 libclang 에 넘긴다(Config/Environment/ParserConfig.json).
 - `sw_find_dev_kind_links_internal`(cmake/Modules/Build/ShippingLinkCheck.cmake): 배포 링크 폐쇄 검사. 가짜 그래프에 Dev · Editor 종류 타깃(DevFolders.json)을 넣으면 찾고,
   런타임만 있으면 비어 있다. 생성기 식 `$<LINK_ONLY:X>` 를 따라가고 가져온 타깃 · 시스템 라이브러리는 건너뛴다.
@@ -208,6 +209,13 @@ class CookPacksOptionTest(unittest.TestCase):
         with self.assertRaises(AssertionError) as context:
             _include_with_cook_packs("HostTools.cmake", "OFF", cross="ON")
         self.assertIn("SW_COOK_PACKS cannot be OFF", str(context.exception))
+
+    def test_shipping_presets_turn_cooking_back_on(self) -> None:
+        """프리셋의 값은 `cmake --preset` 마다 캐시를 되돌린다 — 적지 않으면 앞선 `build-package --packs` 의 OFF 가 남아 `shipping-check` 가 `Bin/Packs` 의 옛 팩으로 통과한다."""
+        presets = json.loads((PROJECT_ROOT / "CMakePresets.json").read_text(encoding="utf-8"))["configurePresets"]
+        list_shipping = [preset["cacheVariables"] for preset in presets if preset.get("cacheVariables", {}).get("SW_SHIPPING_BUILD") == "ON"]
+        self.assertTrue(list_shipping)
+        self.assertEqual({"ON"}, {variables.get("SW_COOK_PACKS") for variables in list_shipping})
 
 
 class SignedCharTest(unittest.TestCase):

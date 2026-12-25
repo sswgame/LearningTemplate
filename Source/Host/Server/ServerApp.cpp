@@ -102,8 +102,8 @@ namespace sw
         [[nodiscard]] bool initialize( int32 argc, utf8* pArgv[] );
         /** @brief 종료 요청까지 고정 틱으로 돕니다. */
         void run();
-        /** @brief 만든 역순으로 종료합니다. 일부만 만들어졌어도 됩니다. */
-        void shutdown();
+        /** @brief 만든 역순으로 종료합니다. 일부만 만들어졌어도 됩니다. @return 엔진 · 게임이 청한 종료 코드입니다(`HostLaunch::shutdownEngine`. 요청이 없었으면 `Passed`). */
+        [[nodiscard]] ProcessExitCode shutdown();
 
     private:
         /** @brief 기동 단계 `ModuleLoadStage` 의 호스트 로더입니다. 서버 대상 모듈의 라이브러리를 로드하고 리로드 전 콜백을 겁니다(App::loadModuleLibraries 에 해당합니다). */
@@ -709,7 +709,7 @@ namespace sw
                         _droppedTickCount, serviceCount, connectionCount, residentBytes / static_cast<uint64>( constant::memory::kBytesPerMegabyte ) );
     }
 
-    void ServerApp::shutdown()
+    ProcessExitCode ServerApp::shutdown()
     {
         // 서버 서비스는 호스트 서브시스템이 빌려준 문맥(관측 · 키트 창구)을 쓴다. 호스트 서브시스템(게임 · 모듈)이 내려가기 전에 멈춘다.
         if ( _pServerService != nullptr )
@@ -725,10 +725,11 @@ namespace sw
         // 로거는 엔진 종료와 함께 종료된다. 마지막 줄은 그 앞에 남긴다(테스트와 운영 도구가 이 줄로 정상 종료를 확인한다).
         SW_LOG_INFO_ID( "Server.DedicatedServerShutdownComplete", "Dedicated server shutdown complete" );
         // 호스트 범위가 비며 모듈 라이브러리 창구가 사라지고 종료 신호 처리기가 떨어진다.
-        _launch.shutdownEngine();
+        const ProcessExitCode exitCode = _launch.shutdownEngine();
         Logger::clearClockNumber();
         // Windows 창 닫기와 시스템 종료 처리기가 이것을 기다린다.
         ShutdownSignal::notifyShutdownComplete();
+        return exitCode;
     }
 
     int32 ServerEntry::run( int32 argc, utf8* pArgv[], ReadyFunction pfnOnReady )
@@ -740,17 +741,18 @@ namespace sw
         const bool bCheckOnly = server._configMode == WriteMode::CheckOnly;
         // 설정 검사만: 잘못된 설정은 로드 오류 코드(종료 코드 표 `LoadError`) — 스크립트가 크래시 · 기동 실패와 가른다
         const ProcessExitCode startFailure = bCheckOnly ? ProcessExitCode::LoadError : ProcessExitCode::InitializationFailed;
-        ProcessExitCode       exitCode     = bStarted ? ProcessExitCode::Passed : startFailure;
-        if ( bStarted && bCheckOnly == false )
+        const bool            bRuns        = bStarted && bCheckOnly == false;
+        if ( bRuns )
         {
             // 헤드리스 작업(쿠킹)은 설정 없이 끝나 루프를 돌지 않는다. 선 서버가 아니라서 RUNNING 을 알리지 않는다.
             if ( pfnOnReady != nullptr && server._bReady == SW_TRUE )
                 pfnOnReady( static_cast<uint32>( server._pServerConfig->getStopTimeout().toMilliseconds() ) );
             server.run();
-            // 엔진 · 게임이 건 종료 요청의 코드(리플레이가 갈라짐 10 · 못 읽음 11)를 App 과 같이 내기 전에 읽는다. 요청이 없었으면 0 이다.
-            exitCode = server._launch.getEngine().getExitCode();
         }
-        server.shutdown();
-        return static_cast<int32>( exitCode );
+        // 엔진 · 게임이 청한 코드(리플레이가 갈라짐 · 기록을 쓰지 못함 10, 못 읽음 11)를 App 과 같이 낸다. 요청이 없었으면 0 이다.
+        const ProcessExitCode requested = server.shutdown();
+        if ( bRuns )
+            return static_cast<int32>( requested );
+        return static_cast<int32>( bStarted ? ProcessExitCode::Passed : startFailure );
     }
 } // namespace sw

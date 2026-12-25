@@ -31,10 +31,10 @@
 #include "Game/Framework/Runtime/Character/Camera/PhotoModeCamera.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
-#include "Game/Framework/Runtime/Character/Replay/IReplayOtherBuildHook.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
+#include "Foundation/Network/DevOnlineExtension.h"
 #include "Foundation/Object/GameObjectHandle.h"
 
 namespace sw
@@ -54,13 +54,30 @@ namespace sw
                 return game::findActiveObjectManager();
             }
 
+            /** @brief 명령줄 기록 · 재생의 결과로 프로세스를 끝냅니다. 실패는 앞서 걸린 정상 종료(`quit` · 창 닫기)를 덮고, 먼저 걸린 실패 코드는 그대로 둔다. */
             static void requestQuit( ProcessExitCode exitCode )
             {
-                if ( QuitRequestSubsystem* const pQuit = game::findSubsystem<QuitRequestSubsystem>() )
-                    pQuit->request( exitCode );
+                QuitRequestSubsystem* const pQuit = game::findSubsystem<QuitRequestSubsystem>();
+                if ( pQuit != nullptr && pQuit->getExitCode() == ProcessExitCode::Passed )
+                    pQuit->replaceRequest( exitCode );
             }
         };
+
+        /**
+         * @struct ReplayOtherBuildDevExtension
+         * @brief 다른 빌드가 기록한 리플레이를 트는 개발 허용입니다(`DevOnlineExtension.h`). 값이 걸려 있지 않은 구성(배포)은 거절한다.
+         * @details 한 기록을 x64 와 ARM64 서버에서 틀어 결정성을 견주는 데 쓴다. 빌드 id 는 링크마다 달라 이 허용이 없으면 견줄 수 없다.
+         */
+        struct ReplayOtherBuildDevExtension
+        {
+            static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const ReplayOtherBuildDevExtension );
+        };
+
+        constexpr ReplayOtherBuildDevExtension kReplayOtherBuildDevExtension{};
     } // namespace
+
+    SW_DEFINE_DEV_ONLINE_EXTENSION( ReplayOtherBuildDevExtension, "a replay recorded by another build" )
+    SW_REGISTER_DEV_ONLINE_EXTENSION( ReplayOtherBuildDevExtension, kReplayOtherBuildDevExtension );
 
     struct ReplaySubsystem::Recording
     {
@@ -536,11 +553,9 @@ namespace sw
         const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
         if ( buildID.has_value() == false )
             return unexpected( Error{ ErrorKind::Unsupported, "this build has no build id to check the replay against" } );
-        // 창구가 없으면(배포) 다른 빌드의 기록을 거절한다. 개발 구성은 알리고 튼다 — 재생기가 틱마다 기록한 상태 해시와 견주어 갈라지면 멈춘다(`Replay.Diverged`).
-        const IReplayOtherBuildHook* const pOtherBuildHook = IReplayOtherBuildHook::find();
-        const bool                         bReadOtherBuild = pOtherBuildHook != nullptr && pOtherBuildHook->shouldReadOtherBuild();
-        const optional<uint64>             expectedBuildID = bReadOtherBuild ? optional<uint64>{} : buildID;
-        ReplayFile                         file;
+        // 배포는 다른 빌드의 기록을 거절한다. 개발 구성은 알리고 튼다 — 재생기가 틱마다 기록한 상태 해시와 견주어 갈라지면 멈춘다(`Replay.Diverged`).
+        const optional<uint64> expectedBuildID = DevOnlineExtension<ReplayOtherBuildDevExtension>::isRegistered() ? optional<uint64>{} : buildID;
+        ReplayFile             file;
         if ( file.readFile( path, expectedBuildID ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the replay file was refused (see the error above)", path.c_str() } );
         if ( file.getBuildID() != *buildID )
