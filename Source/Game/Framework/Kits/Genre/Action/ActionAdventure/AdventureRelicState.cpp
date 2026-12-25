@@ -17,7 +17,7 @@ namespace sw
     {
         struct AdventureRelicStateInternal
         {
-            static constexpr uint32 kPowerCount = static_cast<uint32>( AdventurePower::ShieldSurf ) + 1;
+            static constexpr uint32 kPowerCount = static_cast<uint32>( AdventurePower::Mirror ) + 1;
             static constexpr uint32 kSongCount  = static_cast<uint32>( AdventureSong::Homeward ) + 1;
             static constexpr uint32 kMaskCount  = static_cast<uint32>( AdventureMask::Stone ) + 1;
 
@@ -423,6 +423,12 @@ namespace sw
                 --_surfCharges;
                 _surfRemaining.start( rules._surfDuration );
                 useResult._result = AdventureRelicResult::Surfing;
+                break;
+            }
+            case AdventurePower::Mirror:
+            {
+                useResult._point  = position;
+                useResult._result = AdventureRelicResult::MirrorRequested;
                 break;
             }
         }

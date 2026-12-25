@@ -146,6 +146,20 @@
 							<entry key="PoiseRecovered"></entry>
 						</_arrEventSound>
 						<_vitalsSettings _maxHeartCount="10" _startHeartCount="3" />
+						<!-- 빛 · 어둠 겹세계(거울 능력): 난롯마을 한가운데 곁의 틈(0,1)으로 어둠에 들어가고, 어둠에서는 거울로 그 자리의 빛 세계로 돌아온다.
+						     달의 문은 빛 세계에만, 가시는 어둠에만 서 있다. 등불(-6,-3) 3 m 밖의 어둠은 2 초마다 4분의 1 하트를 깎는다. -->
+						<_shadowRules _portalRadius="1.5" _lampRadius="3" _drainQuarters="1" _drainInterval="2" _charmFlag="velmora.tool.moon_charm" _shadowFlag="velmora.world.shadow">
+							<_listPortal>
+								<item>0,1</item>
+							</_listPortal>
+							<_listLamp>
+								<item>-6,-3</item>
+							</_listLamp>
+							<_listWall>
+								<AdventureLayerWallDef _id="moon_gate" _layer="Light" _min="-9,5" _max="-7,7" />
+								<AdventureLayerWallDef _id="shadow_thorns" _layer="Shadow" _min="6,3" _max="9,6" />
+							</_listWall>
+						</_shadowRules>
 					</AdventureGameModeComponent>
 					<VelmoraEncounterGameModeComponent _localID="4127093356280147511" _componentName="VelmoraEncounterGameModeComponent"
 					                                   _bActive="true"
