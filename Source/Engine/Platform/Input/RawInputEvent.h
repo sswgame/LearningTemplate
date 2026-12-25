@@ -191,6 +191,24 @@ namespace sw
             }
         }
 
+        /** @brief 이 이벤트 뒤에 그 컨트롤이 쥔 채로 남으면 true 입니다(누름 · 닿아 있는 손가락 · 0 이 아닌 축). 뗌 · 축 0 · 순간 이벤트(이동 · 휠 · 글)는 false 입니다. */
+        bool isControlHeldAfter() const
+        {
+            switch ( _type )
+            {
+                case RawInputEventKind::KeyDown:
+                case RawInputEventKind::MouseButtonDown:
+                case RawInputEventKind::GamepadButtonDown:
+                case RawInputEventKind::TouchDown:
+                case RawInputEventKind::TouchMove:
+                    return true;
+                case RawInputEventKind::GamepadAxis:
+                    return _payload._gamepadData._axisValue != 0.0f;
+                default:
+                    return false;
+            }
+        }
+
         /** @brief 뗌 · 손가락 이동을 그 누름 종류로 접습니다(`KeyUp` → `KeyDown`). 나머지는 그대로입니다. */
         static RawInputEventKind getPressKind( RawInputEventKind type )
         {

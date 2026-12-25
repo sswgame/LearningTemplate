@@ -516,10 +516,10 @@ namespace sw
             pLoadListener->setSceneUpdateActive( false );
     }
 
-    void Engine::advanceGameStep( GameSeconds deltaTime )
+    GameStepFlow Engine::advanceGameStep( GameSeconds deltaTime )
     {
         if ( _headlessState.isHeadless() )
-            return;
+            return GameStepFlow::Continue;
         finishDeterministicAssetJobs();
         updateStepServices();
         {
@@ -527,17 +527,22 @@ namespace sw
             tickActiveScene( deltaTime );
         }
         _steppedDeltaTime += deltaTime;
-        _steppedFrameEvents.consume( _pInputSubsystem, engine::getSubsystem<GameTimeScaleSubsystem>() );
+        GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
+        _steppedFrameEvents.consume( _pInputSubsystem, timeScale );
+        // 걸음 처리기가 프레임을 닫으면 이 걸음이 이 프레임의 마지막이다 — 다음 걸음으로 잇지 않는다(1 배속에서 프레임이 여기서 끝난 것과 같다).
+        if ( timeScale.notifyStepEnded() == GameStepFlow::EndFrame )
+            return GameStepFlow::EndFrame;
         Scene* const pScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
         if ( pScene != nullptr && pScene->getObjectManager() != nullptr )
             pScene->getObjectManager()->continueFrame(); // 다음 걸음은 같은 호스트 프레임이다(카메라 컷)
+        return GameStepFlow::Continue;
     }
 
     void Engine::updateScenes( GameSeconds deltaTime, const FrameViewports& views, uint32 vpWidth, uint32 vpHeight, SceneTick sceneTick )
     {
         const ViewportTarget& mainOutput = views.getMainOutput();
         const bool            bTickScene = sceneTick == SceneTick::Run;
-        _sceneDeltaSeconds               = bTickScene ? _frameDeltaTime : GameSeconds{}; // 모든 걸음의 합 — 디버그 도형의 지속 시간
+        _sceneDeltaSeconds               = sceneTick == SceneTick::Pause ? GameSeconds{} : _frameDeltaTime; // 모든 걸음의 합 — 디버그 도형의 지속 시간
         BLOCK( "Scene update" )
         {
             SW_PROFILE_SCOPE( "GT.Scene.tick" );
@@ -606,7 +611,7 @@ namespace sw
         const uint32               vpHeight    = bHasOutput ? mainOutput._height : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._height : ( pMainWindow != nullptr ? pMainWindow->getHeight() : 0 ) );
         _frameDeltaTime                        = _steppedDeltaTime + deltaTime;
         // 게임 시간이 선 동안(정지 메뉴 · 포토 모드, `GameTimeScaleSubsystem`, 함께 쓰는 시간은 서지 않는다) 게임 소리와 자막도 선다. 에디터가 씬을 틱하지 않는 동안은 일시정지가 아니다. 패널의 소리 미리듣기가 난다.
-        _bGamePaused = sceneTick == SceneTick::Run && engine::getSubsystem<GameTimeScaleSubsystem>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
+        _bGamePaused = sceneTick != SceneTick::Pause && engine::getSubsystem<GameTimeScaleSubsystem>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
 
         if ( _headlessState.isHeadless() )
             return;

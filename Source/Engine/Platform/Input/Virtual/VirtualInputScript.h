@@ -79,6 +79,12 @@ namespace sw
 
         void emitFrame( uint32 frameIndex, vector<RawInputEvent>& outListEvent ) override;
         bool isFinished( uint32 frameIndex ) const override;
+        /**
+         * @brief 적은 이벤트를 모두 낸 뒤에도 쥔 채 남는 컨트롤(뗌 없는 누름 · 0 이 아닌 축 · 떼지 않은 손가락)이 있으면 true 입니다.
+         * @details 쥔 컨트롤의 길게 누르기 · 선입력 만료는 실제 시간으로 센다(`InputMap::update`). 한 프레임에 게임 걸음을 여러 번 돌리면 그 발동이 1 배속과 다른 걸음에 난다 —
+         *          자동화 실행기는 이것이 true 인 시나리오에 배속을 걸지 않는다.
+         */
+        [[nodiscard]] bool hasHeldControlAtEnd() const;
 
         uint32 getEntryCount() const { return static_cast<uint32>( _listEntry.size() ); }
 
