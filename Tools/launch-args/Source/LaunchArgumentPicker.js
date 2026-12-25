@@ -11,6 +11,7 @@
 const { ValueKind, kGeneralGroup } = require('./CatalogScanner');
 const LaunchArgumentUtil = require('./LaunchArgumentUtil');
 const PickModel = require('./PickModel');
+const RecentValue = require('./RecentValue');
 const ValueSource = require('./ValueSource');
 
 const { EntryKind } = LaunchArgumentUtil;
@@ -140,7 +141,8 @@ class LaunchArgumentPicker {
             pick = listPicked.length === 0 ? { action: PickModel.PickAction.Disable, value: '' }
                 : { action: PickModel.PickAction.Set, value: ValueSource.joinValueList(valueSource, listPicked.map((item) => item.value)) };
         } else {
-            const picked = await this._prompt.pickOne(candidates.then((listCandidate) => PickModel.makeValuePickList(entry, state, listCandidate)), {
+            const listRecentValue = RecentValue.findRecentValues(pickContext.mapRecentValue, entryKind, entry.name);
+            const picked = await this._prompt.pickOne(candidates.then((listCandidate) => PickModel.makeValuePickList(entry, state, listRecentValue, listCandidate)), {
                 title: `${flagText} 값 고르기`,
                 placeholder: `${sourceText}${PickModel.canTypeValue(entry) ? '고르거나, 목록에 없는 값을 적고 Enter' : '고르기'}`,
                 validateTypedValue: PickModel.canTypeValue(entry) ? (text) => PickModel.validateTypedValue(entry, text) : undefined,

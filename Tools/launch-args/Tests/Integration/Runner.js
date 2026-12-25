@@ -232,6 +232,19 @@ async function runChecks() {
     await controller.flush();
     assert.deepEqual(vscode.workspace.getConfiguration('cmake').get('debugConfig').args, ['--gl', '--width=1024', '--fog_map=typed.map', '--fog_mode=B']);
 
+    // 최근 값: 실행 · 디버그를 시작할 때 넘어가는 값을 적고, 다음 값 고르기의 앞줄과 상태 파일에 남는다
+    await controller.makeLaunchPayload();
+    assert.deepEqual(controller.makeViewState(false).mapRecentValue, { 'globalVariable:fog_map': ['typed.map'], 'argument:WIDTH': ['1024'] }, 'an enum (fog_mode) lists all its values anyway');
+    prompt.queue((listItem) => {
+        assert.deepEqual(listItem.slice(0, 3).map((item) => [item.label, item.description]), [['typed.map', '지금 값 · 최근'], ['cave.map', ''], ['field.map', '']]);
+        return listItem.find((item) => item.label === 'cave.map');
+    });
+    await picker.pickValue('globalVariable', 'fog_map');
+    await controller.makeLaunchPayload();
+    await controller.flush();
+    const recentFile = JSON.parse(fs.readFileSync(path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, '.vscode', 'launchArgs.json'), 'utf8'));
+    assert.deepEqual(recentFile.recent_value['globalVariable:fog_map'], ['cave.map', 'typed.map'], 'the newest value comes first and is saved');
+
     // 9) 진짜 묻는 창(QuickPickPrompt): 뜨고, 받아들이면 그 원소를 돌려주고, 닫으면 undefined 다
     const realPrompt = new QuickPickPrompt();
     const acceptAfterShown = async (command) => {

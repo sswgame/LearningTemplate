@@ -358,7 +358,7 @@
             }
             row.appendChild(head);
 
-            const record = { kind, element: row, checkbox, entry, editor: null, resetButton: null, noteElement: null, bUnknown };
+            const record = { kind, element: row, checkbox, entry, editor: null, recentList: null, resetButton: null, noteElement: null, bUnknown };
             const intentType = kind === 'globalVariable' ? 'setGlobalVariable' : 'setArgument';
             checkbox.addEventListener('change', () => postIntent(intentType, { name: entry.name, bEnabled: checkbox.checked }));
             if (bUnknown === false)
@@ -378,6 +378,13 @@
                 });
                 record.editor.addEventListener('change', sendValue);
                 editorRow.appendChild(record.editor);
+                if (record.editor.tagName === 'INPUT') {
+                    // 최근에 넘긴 값을 글 칸의 제안 목록으로 보인다(확장이 실행 · 디버그 때 적는다).
+                    record.recentList = createElement('datalist');
+                    record.recentList.id = `recent:${rowKey}`;
+                    record.editor.setAttribute('list', record.recentList.id);
+                    editorRow.appendChild(record.recentList);
+                }
                 if (bUnknown === false && this._hasValueSource(kind, entry.name)) {
                     const pickButton = createElement('button', 'icon-button', '고르기…');
                     pickButton.title = '값을 작업 폴더의 파일에서 고릅니다(프로필 value_sources)';
@@ -475,6 +482,14 @@
                     if (record.editor.tagName === 'SELECT' && Array.from(record.editor.options).some((option) => option.value === value) === false)
                         record.editor.appendChild(new Option(value, value));
                     record.editor.value = value;
+                }
+                if (record.recentList !== null) {
+                    const listRecent = state.mapRecentValue[`${record.kind}:${record.entry.name}`] || [];
+                    const recentSignature = listRecent.join('\n');
+                    if (record.recentList.dataset.signature !== recentSignature) {
+                        record.recentList.replaceChildren(...listRecent.map((recentValue) => new Option(recentValue, recentValue)));
+                        record.recentList.dataset.signature = recentSignature;
+                    }
                 }
                 const issueKey = record.kind === 'globalVariable' ? `gv:${record.entry.name}` : `arg:${record.entry.name}`;
                 const issueText = bEnabled ? mapIssue.get(issueKey) : undefined;

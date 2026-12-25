@@ -20,6 +20,7 @@ const PickAction = Object.freeze({
 });
 
 const kCurrentText = '지금 값';
+const kRecentText = '최근';
 const kDefaultText = '기본값';
 const kMissingFileText = '파일 없음';
 
@@ -98,10 +99,11 @@ function makeExclusiveChoicePickList(pickContext, groupId) {
  * @brief 항목 하나의 값 고르기 목록을 만듭니다.
  * @param entry 카탈로그 항목(전역 변수 · 인자)입니다.
  * @param state 선택의 그 항목 `{ bEnabled, value }`, 아직 없으면 undefined 입니다.
+ * @param listRecentValue 그 항목의 최근 값(`RecentValue`, 앞이 최근)입니다.
  * @param listCandidate 값 출처(`ValueSource`)의 후보입니다. 없으면 빈 목록입니다.
- * @return `[{ action, value, label, description }]` — 지금 값, 후보(열거자 · true/false · 파일), 기본값 순이고 켜져 있으면 끝에 "빼기" 가 붙습니다.
+ * @return `[{ action, value, label, description }]` — 지금 값, 최근 값, 후보(열거자 · true/false · 파일), 기본값 순이고 켜져 있으면 끝에 "빼기" 가 붙습니다.
  */
-function makeValuePickList(entry, state, listCandidate) {
+function makeValuePickList(entry, state, listRecentValue, listCandidate) {
     const currentValue = state === undefined ? '' : state.value;
     let listValue = listCandidate;
     if (entry.valueKind === ValueKind.Boolean)
@@ -109,6 +111,7 @@ function makeValuePickList(entry, state, listCandidate) {
     else if (entry.valueKind === ValueKind.Enum && entry.listEnumerator.length > 0)
         listValue = entry.listEnumerator;
     const uniqueValue = new Set();
+    const uniqueRecentValue = new Set(listRecentValue);
     const listPick = [];
     const appendValue = (value) => {
         if (value === '' || uniqueValue.has(value))
@@ -117,11 +120,15 @@ function makeValuePickList(entry, state, listCandidate) {
         const listMark = [];
         if (state !== undefined && value === currentValue)
             listMark.push(kCurrentText);
+        if (uniqueRecentValue.has(value))
+            listMark.push(kRecentText);
         if (value === entry.defaultText)
             listMark.push(kDefaultText);
         listPick.push({ action: PickAction.Set, value, label: value, description: listMark.join(' · ') });
     };
     appendValue(currentValue);
+    for (const value of listRecentValue)
+        appendValue(value);
     for (const value of listValue)
         appendValue(value);
     appendValue(entry.defaultText);

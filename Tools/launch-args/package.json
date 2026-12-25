@@ -103,7 +103,7 @@
       },
       {
         "command": "launchArgs.resetState",
-        "title": "Delete Saved State (values · presets)",
+        "title": "Delete Saved State (values · presets · recent values)",
         "category": "Launch Args",
         "enablement": "launchArgs.isActive"
       }

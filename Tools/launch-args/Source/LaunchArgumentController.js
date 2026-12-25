@@ -147,8 +147,21 @@ class LaunchArgumentController {
         this._syncFromSettings();
         this._listDisposable.push(vscode.workspace.onDidChangeConfiguration((event) => this._onConfigurationChanged(event)));
         this._listDisposable.push(this._buildContext.onDidChange(() => this._notifyView()));
+        // CMake Tools 의 디버그 단추는 이 확장을 거치지 않고 `cmake.debugConfig` 를 읽는다 — 디버그 세션이 뜨는 것을 듣고 최근 값을 적는다.
+        this._listDisposable.push(vscode.debug.onDidStartDebugSession((session) => {
+            if (session.workspaceFolder === undefined || session.workspaceFolder.uri.toString() === this._workspaceFolder.uri.toString())
+                this._recordLaunch();
+        }));
         this._bInitialized = true;
         this._notifyView();
+    }
+
+    /** @brief 실행 · 디버그를 시작할 때 부릅니다: 지금 넘어가는 값을 최근 값으로 적습니다(`RecentValue`). */
+    _recordLaunch() {
+        if (this._store.recordRecentValues(this._catalog, this._selection, this._makeOptions()) === false)
+            return;
+        this._notifyView();
+        this._scheduleFlush();
     }
 
     /** @brief 타이머 · 구독을 풉니다. 미뤄 둔 쓰기는 바로 시작합니다(끝까지 기다리지는 못한다). */
@@ -221,6 +234,7 @@ class LaunchArgumentController {
 
     /** @brief 고른 인자로 실행 대상을 셸 없이 띄웁니다. */
     async run() {
+        this._recordLaunch();
         await this.flush();
         const composed = this._composeCommandLine();
         await this._runner.run(composed.listArgument, LaunchArgumentUtil.composeEnvironment(this._selection));
@@ -228,6 +242,7 @@ class LaunchArgumentController {
 
     /** @brief 설정 쓰기를 끝낸 뒤 CMake Tools 디버그를 시작합니다. */
     async debug() {
+        this._recordLaunch();
         await this.flush();
         await this._runner.debug();
     }
@@ -239,6 +254,7 @@ class LaunchArgumentController {
     async makeLaunchPayload() {
         if (this._bInitialized === false && this._initialization !== null)
             await this._initialization.catch(() => {});
+        this._recordLaunch();
         return {
             listArgument: this._composeCommandLine().listArgument,
             listEnvironment: LaunchArgumentUtil.composeEnvironment(this._selection),
@@ -247,7 +263,7 @@ class LaunchArgumentController {
 
     /**
      * @brief 묻는 명령(`LaunchArgumentPicker`)이 목록을 만들 때 읽는 지금 상태입니다. 받은 쪽은 읽기만 하고, 고치는 것은 `handleMessage` 로 합니다.
-     * @return `{ catalog, selection, profile, options, buildContext, workspaceRoot }`
+     * @return `{ catalog, selection, profile, options, buildContext, mapRecentValue, workspaceRoot }`
      */
     getPickContext() {
         return {
@@ -256,6 +272,7 @@ class LaunchArgumentController {
             profile: this._profile,
             options: this._makeOptions(),
             buildContext: this._buildContext.getContext(),
+            mapRecentValue: this._store.getRecentValueMap(),
             workspaceRoot: this._workspaceFolder.uri.fsPath,
         };
     }
@@ -283,9 +300,9 @@ class LaunchArgumentController {
         await this.handleMessage({ type: 'disableAll' });
     }
 
-    /** @brief 상태 파일(꺼진 값 · 프리셋)을 지웁니다. 지금 켜진 것은 설정에 남아 있으므로 다시 읽어 들입니다. */
+    /** @brief 상태 파일(꺼진 값 · 프리셋 · 최근 값)을 지웁니다. 지금 켜진 것은 설정에 남아 있으므로 다시 읽어 들입니다. */
     async resetState() {
-        const answer = await vscode.window.showWarningMessage('체크를 푼 항목의 값과 프리셋을 모두 지울까요? 지금 체크된 항목은 그대로 남습니다.', { modal: true }, kDeleteActionLabel);
+        const answer = await vscode.window.showWarningMessage('체크를 푼 항목의 값 · 프리셋 · 최근 값을 모두 지울까요? 지금 체크된 항목은 그대로 남습니다.', { modal: true }, kDeleteActionLabel);
         if (answer !== kDeleteActionLabel)
             return;
         await this._store.deleteFile();
@@ -364,6 +381,8 @@ class LaunchArgumentController {
             },
             bPowerShellSplit: LaunchArgumentUtil.hasPowerShellSplitArgument(composed.listArgument),
             mapNote,
+            // 항목마다 최근에 넘긴 값(`RecentValue` 의 키 → 값 글 배열) — 웹뷰가 글 칸의 제안 목록으로 쓴다.
+            mapRecentValue: Object.fromEntries(this._store.getRecentValueMap()),
             listPreset,
             listBanner: this._makeBannerList(),
         };
