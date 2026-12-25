@@ -70,10 +70,13 @@ class Sink:
             return [request for request in self.list_request if request.path == path]
 
 
+_MAX_REPORT_BYTES = 256 * 1024 * 1024   # 업로더의 파일당 상한과 같다(Debug 덤프는 공용 상한 64 MB 에 가깝다)
+
+
 def _make_handler(sink: Sink) -> type[QuietRequestHandler]:
     class Handler(QuietRequestHandler):
         def do_POST(self) -> None:  # noqa: N802 - http.server 의 이름이다
-            body = read_request_body(self)
+            body = read_request_body(self, _MAX_REPORT_BYTES)
             if body is None:
                 return   # 400 · 413 을 보냈다
             accepted = not (sink.refuse_crash and self.path == "/crash")
