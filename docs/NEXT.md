@@ -65,8 +65,7 @@
 - DLC 팩 쿠킹(`w-dlc`, `w-contentin` 위): 검토 필수 2 건을 고쳐 머리 1cc07ed58d0. `w-contentin` 병합을 기다린다.
 - 미니게임 정의를 팩마다 XML 하나로(`w-minigames`, `w-contentin` 위): 정의 69 개를 `hub.minigames.xml` · `dev.minigames.xml` 로 옮김. 검토 필수 2 건을 고쳐 머리 3ca6fd784bc, `w-contentin` 병합을 기다린다(`contentin_move/kinds.py` 를 먼저 돌린다). `w-scenfill-s36` · `s45` 를 합친 뒤 옮김 스크립트를 다시 돌린다.
 - 에디터 3D 렌더 썸네일 · 미리보기 하늘과 도형 고르기(`w-thumb3d`): 검토 필수 4 건을 고치는 중. 통합 때 캡처를 눈으로 보고 `content_thumbnails` 시간을 잰다.
-- 글꼴 · 아이콘 들이기(`w-fonts`): Pretendard · IconPark. 검토 필수 3 건(웹 · Android 패키지에 라이선스 고지 누락, 아이콘 단추의 화면 읽기 이름, 굵은 글꼴 이중 굵게)은 Kenney 삭제 커밋 뒤에 고친다(`reports/review_fonts.md`). 통합 때 한글 골든을 다시 기록한다.
-- Kenney 글꼴 둘을 지우고 기본 가족을 Pretendard 로 바꾼다(사용자 결정 2026-12-26: 불필요하면 지운다, `w-fonts`).
+- 글꼴 · 아이콘 들이기(`w-fonts`, 머리 dda693e1b3d): Pretendard · IconPark, Kenney 글꼴 삭제. 검토 지적을 고쳐 병합 중. 통합 때 골든을 다시 기록한다.
 - 범위 형식 정리(`w-scopes`, 머리 b8e9a4e780c): `ShardedCounter` 삭제, `ConsumerLock.h` 합침, `SeqlockCell` 유지, 한 곳짜리 `Scoped…` 를 `ScopeExit` 로. 검토를 통과해 병합 중.
 - 자체 형식과 `std::` 혼용 정리(`w-stdmix`, 머리 7f2a70bd9ce): 약 880 곳과 `cpp-style` 린트. 검토 중. `w-cppconv` 와 합치면 `_facilityOwner` 를 `경로|종류` 꼴로 더해야 한다.
 - 형식 · 파일 이름 개편(`w-typenames`, 734 파일): `PassKeyAccess` · `…AutoRegister` · `MessageBroker` · `PathUtil` · `AsyncLoadResult` · `ConsumerOwnership` 등. 검토 중. 코드 갈래 가운데 맨 뒤에 합치고 `rename-symbol --reapply` 를 돌린다.
