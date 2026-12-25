@@ -212,6 +212,51 @@ SW_TEST_CASE( LaneBattleTest, FogHidesDistantEnemies )
     SW_EXPECT_TRUE( match.isVisible( 1, enemyUnit ) );
 }
 
+/** @brief [LaneBattleTest] 결함: 쫓는 동안 시야를 다시 보지 않아 수풀에 숨은 적을 계속 쫓아 때렸다 */
+SW_TEST_CASE( LaneBattleTest, ChaseEndsWhenTheTargetHides )
+{
+    const sw::string_view text =
+        "<LaneBattleCatalog teamSize=\"1\" mapSize=\"60\" draft=\"p0 p1\" draftTime=\"1\" firstWave=\"1000\" spell=\"blink\" trinket=\"totem\">"
+        "<Champion id=\"a\" range=\"2\" speed=\"6\" sight=\"30\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/>"
+        "<Champion id=\"b\" range=\"2\" speed=\"6\" sight=\"30\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/>"
+        "<Ability id=\"blink\" aim=\"Point\" effect=\"Blink\" range=\"6\"/><Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
+        "<Unit id=\"minion\"/><Unit id=\"turret\"/><Unit id=\"nexus\"/><Unit id=\"ward\"/>"
+        "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"10\" y=\"10\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"20\" y=\"10\"/>"
+        "<Place id=\"brush\" kind=\"Brush\" x=\"30\" y=\"10\" radius=\"3\"/>"
+        "</LaneBattleCatalog>";
+    sw::LaneBattleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text ) );
+    sw::LaneBattleMatch match;
+    SW_REQUIRE_TRUE( match.initialize( catalog, 3 ) );
+    stepUntilBattle( match );
+    const int32 attacker = match.getChampions()[0]._unit;
+    const int32 hidden = match.getChampions()[1]._unit;
+    for ( int32 champion = 0; champion < 2; ++champion )
+    {
+        sw::LaneCommand manual;
+        manual._champion = champion;
+        manual._kind     = sw::LaneCommandKind::SetBot;
+        SW_REQUIRE_TRUE( match.submit( manual ) );
+    }
+    sw::LaneCommand attack;
+    attack._kind  = sw::LaneCommandKind::Attack;
+    attack._value = hidden;
+    SW_REQUIRE_TRUE( match.submit( attack ) );
+    sw::LaneCommand hide;
+    hide._champion = 1;
+    hide._kind     = sw::LaneCommandKind::Move;
+    hide._point    = sw::float2{ 30.0f, 10.0f };
+    SW_REQUIRE_TRUE( match.submit( hide ) );
+    const float32 health = match.getUnits()[static_cast<size_t>( hidden )]._health;
+    for ( int32 step = 0; step < 200; ++step )
+    {
+        match.step();
+    }
+    SW_EXPECT_EQUAL( sw::kNoLaneIndex, match.getUnits()[static_cast<size_t>( attacker )]._target );
+    SW_EXPECT_TRUE( match.getUnits()[static_cast<size_t>( attacker )]._position._x < 25.0f );
+    SW_EXPECT_NEAR( health, match.getUnits()[static_cast<size_t>( hidden )]._health, 0.001f );
+}
+
 /** @brief [LaneBattleTest] 가드 · 패리는 판이 판정한다: 패리 창의 공격은 피해 0 이고 때린 쪽이 굳으며, <Defense> 없는 판은 가드를 받지 않는다 */
 SW_TEST_CASE( LaneBattleTest, ServerJudgesGuardAndParry )
 {
