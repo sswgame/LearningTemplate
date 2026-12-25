@@ -827,10 +827,10 @@ namespace sw
 //     SW_GLOBAL_VARIABLE( int32, gv_viewMode, 0, "…" );
 //     SW_GLOBAL_VARIABLE( RHIBackend, gv_rhiBackend, RHIBackend::DirectX12, "…" );   // enum — `#type` 이 리플렉션 enum 이름이다
 //     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestMeshes, 0, "…" );
-//     SW_GLOBAL_VARIABLE( GlobalString, gv_firstScene, "", "…" );                        // 읽기는 `gv_firstScene.get()`
+//     SW_GLOBAL_VARIABLE( GlobalString, gv_<이름>, "", "…" );                            // 읽기는 `gv_<이름>.get()`
 //     SW_EXTERN_GLOBAL_VARIABLE( int32, gv_viewMode );
 //
-// 타입은 `bool`, `int32`, `float32`, `GlobalString`(글 — `get` 사본으로만 읽는다), `GlobalDiskPath`, enum 이다(`GlobalVariableTraits`). 글이 아닌 타입은 `GlobalValue<type>`(원자 칸)으로
+// 타입은 `bool`, `int32`, `float32`, `GlobalString`(글 — `get` 사본으로만 읽는다), `GlobalDiskPath`, enum 이다(`GlobalVariableTraits`). 에셋 참조는 `GlobalAssetPath`(Engine, 읽기는 `getPath`)다. 글이 아닌 타입은 `GlobalValue<type>`(원자 칸)으로
 // 선언된다(`GlobalVariableStorage`) — 다른 스레드가 쓰는 맨 변수가 생기지 않는다. enum 은 리플렉션에 등록된 이름 그대로 적는다
 // (`#type` 이 그 문자열이 된다. `sw::RHIBackend` 처럼 한정하면 찾지 못한다). 기본값은 변수 초기화에만 쓰고, 등록자는 그 변수에서 읽는다.
 // 종류 · 모드를 고르는 설정은 숫자 코드(`int32` 0 · 1 · 2)로 두지 않고 enum 으로 둔다: 명령줄은 열거자 이름(`-gv_rhiBackend=Vulkan`)만 받고 숫자는 오류다.

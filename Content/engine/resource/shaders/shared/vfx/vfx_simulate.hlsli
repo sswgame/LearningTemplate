@@ -58,7 +58,6 @@
 #define SW_VFX_MAX_FORCE_FIELD                   8u    // 방출기 · 천 하나가 받는 힘장 수(가까운 것부터)
 #define SW_VFX_PARAM_ROW_BOIDS                   81u   // 군집 — (이웃 반지름, 분리 반지름, 분리 · 정렬 가중)(응집 가중, 최고 속력, 장애물 반지름, 장애물 가중)(장애물 중심 xyz — 방출기 공간, 0)
 #define SW_VFX_BOIDS_CELL_COUNT                  1024u // 군집 격자의 해시 칸 수(2 의 거듭제곱)
-#define SW_VFX_BOIDS_MAX_PARTICLES               4096u // 격자를 스레드 하나가 차례로 채우므로 풀을 이만큼으로 제한한다
 #define SW_VFX_BOIDS_MAX_NEIGHBORS               32u   // 입자 하나가 보는 이웃 수
 #define SW_VFX_PARAM_ROW_FIRST_STEP              84u   // 단계마다 한 행 (만들 입자 수, 첫 입자 번호 lo, hi, 0) — 커브 키는 그 뒤
 
@@ -112,11 +111,17 @@
 #define SW_VFX_PASS_SCAN       3u // (그룹 1) 그룹별 수의 접두사 합 → 시작 위치, 살아 있는 수 · 반쪽 · 버린 수 · 간접 인자 갱신
 #define SW_VFX_PASS_COMPACT    4u // (그룹 = 풀 / 스레드 수 올림) 그룹마다 자기 시작 위치로 안정 압축
 #define SW_VFX_PASS_OUTPUT     5u // (그룹 = 풀 / 스레드 수 올림) 렌더 입력 · 파티클 라이트 쓰기
-#define SW_VFX_PASS_GRID       6u // (그룹 1, 군집) 살아 있는 입자를 해시 격자의 연결 목록에 넣는다
+#define SW_VFX_PASS_GRID_LINK  6u // (그룹 = 풀 / 스레드 수 올림, 군집) 살아 있는 입자를 해시 칸의 임시 목록 머리에 원자 교환으로 건다(목록 순서는 실행마다 다르다)
 #define SW_VFX_PASS_BOIDS      7u // (그룹 = 풀 / 스레드 수 올림, 군집) 이웃을 훑어 가속을 입자의 빈 칸에 적는다
+#define SW_VFX_PASS_GRID_CLEAR 8u // (그룹 = 칸 수 / 스레드 수, 군집) 칸 머리와 임시 목록 머리를 비운다
+#define SW_VFX_PASS_GRID_ORDER 9u // (그룹 = 풀 / 스레드 수 올림, 군집) 임시 목록을 훑어 번호 내림차순 연결 목록(칸 머리 · 다음 번호)을 쓴다 — 실행마다 같다
 #define SW_VFX_PASS_STEP_SHIFT 8u
-// 군집 방출기의 격자 — 그룹별 칸 뒤에 칸 머리(SW_VFX_BOIDS_CELL_COUNT) 그리고 입자마다 다음 번호(풀 크기).
+// 군집 방출기의 격자 — 그룹별 칸 뒤에 칸 머리(SW_VFX_BOIDS_CELL_COUNT) 그리고 입자마다 다음 번호(풀 크기). 이웃 패스가 읽는 번호 내림차순 목록이다.
 #define SW_VFX_ARGS_WORD_GRID_FIRST( poolSize ) ( SW_VFX_ARGS_WORD_GROUP_FIRST( poolSize ) + ( ( poolSize ) + SW_VFX_SIMULATE_THREAD_COUNT - 1u ) / SW_VFX_SIMULATE_THREAD_COUNT )
+// 그 뒤에 같은 크기의 임시 목록(칸 머리 · 다음 번호) — 값은 입자 번호 + 1 이고 0 이 끝이다(SW_VFX_PASS_GRID_LINK 가 쓰고 SW_VFX_PASS_GRID_ORDER 가 읽는다).
+#define SW_VFX_ARGS_WORD_GRID_LINK_FIRST( poolSize ) ( SW_VFX_ARGS_WORD_GRID_FIRST( poolSize ) + SW_VFX_BOIDS_CELL_COUNT + ( poolSize ) )
+// 군집 격자가 인자 버퍼에서 쓰는 단어 수(번호순 목록 + 임시 목록).
+#define SW_VFX_BOIDS_GRID_WORD_COUNT( poolSize ) ( ( SW_VFX_BOIDS_CELL_COUNT + ( poolSize ) ) * 2u )
 
 // 아래 구조체는 C++ 가 같은 선언을 컴파일한다(sw::shadermath). 굽기 크기 표(shaderslot::kGPUStructSizes)는 C++ sizeof 로 채운다.
 SW_SHADER_SHARED_BEGIN

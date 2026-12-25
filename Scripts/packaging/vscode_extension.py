@@ -7,7 +7,7 @@ VS Code 안에 든 Node 런타임(`ELECTRON_RUN_AS_NODE=1 Code.exe`)으로 테�
   py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold   # 단위 테스트(node:test, Tests/*Test.js)
   py -3 -m Scripts vscode-extension test --integration Tools/comment-fold       # + 격리된 VS Code 확장 호스트 통합 테스트
   py -3 -m Scripts vscode-extension package Tools/comment-fold                  # 테스트 뒤 dist/<이름>-<판>.vsix
-  py -3 -m Scripts vscode-extension install Tools/comment-fold                  # 만든 VSIX 를 지금 VS Code 에 설치
+  py -3 -m Scripts vscode-extension install Tools/comment-fold                  # 테스트 · 패키징 뒤 지금 VS Code 에 설치
 
 확장마다 다른 것은 확장 폴더의 데이터가 정한다(vsce 와 같은 자리):
 - VSIX 에 담을 것: package.json `files`(폴더 · 파일 이름)와 package.json. README.md 는 있으면 담는다.
@@ -88,7 +88,7 @@ def _read_package_json(extension_root: Path) -> dict:
     return json.loads(package_path.read_text(encoding="utf-8"))
 
 
-def _run_unit_tests(code_path: Path, extension_root: Path) -> bool:
+def run_unit_tests(code_path: Path, extension_root: Path) -> bool:
     """`Tests/*Test.js` 를 VS Code 의 Node 로 돌린다. 테스트가 하나도 없으면 진다."""
     list_test = [str(path) for path in sorted((extension_root / "Tests").glob("*Test.js"))]
     if not list_test:
@@ -126,7 +126,7 @@ def _make_version_key(version_text: str) -> tuple[int, ...]:
     return tuple(int(number) for number in re.findall(r"\d+", version_text))
 
 
-def _run_host_test(code_path: Path, extension_root: Path) -> bool:
+def run_host_test(code_path: Path, extension_root: Path) -> bool:
     """임시 작업 폴더 · 사용자 폴더 · 확장 폴더(필요한 확장만)로 VS Code 를 띄워 `Tests/Integration/Runner.js` 를 돌린다."""
     integration_root = extension_root / "Tests" / "Integration"
     if not (integration_root / "Runner.js").is_file():
@@ -135,7 +135,8 @@ def _run_host_test(code_path: Path, extension_root: Path) -> bool:
     list_required = find_required_extensions(integration_root)
     if list_required is None:
         return False
-    with tempfile.TemporaryDirectory(prefix=f"{extension_root.name}-it-") as temporary:
+    # VS Code 가 끝난 뒤에도 자식 프로세스가 user-data 의 파일을 잠시 더 쥔다 — 정리 실패가 정해진 결과를 덮지 않게 한다(못 지운 폴더는 임시 폴더에 남는다).
+    with tempfile.TemporaryDirectory(prefix=f"{extension_root.name}-it-", ignore_cleanup_errors=True) as temporary:
         temporary_root = Path(temporary)
         workspace = temporary_root / "workspace"
         if (integration_root / "Fixture").is_dir():
@@ -220,11 +221,6 @@ def _collect_package_files(extension_root: Path, package_json: dict) -> list[Pat
     return list_file
 
 
-def _get_package_path(extension_root: Path) -> Path:
-    package_json = _read_package_json(extension_root)
-    return extension_root / "dist" / f"{package_json['name']}-{package_json['version']}.vsix"
-
-
 def make_content_types(extension_root: Path, list_file: list[Path]) -> str:
     """`[Content_Types].xml` 의 항목들. 확장자로 정하는 `Default` 는 빈 확장자를 받지 않아(OPC) 확장자 없는 파일(`LICENSE`)은 파일마다 `Override` 를 둔다."""
     set_suffix = {".vsixmanifest", ".json"} | {path.suffix.lower() for path in list_file if path.suffix}
@@ -238,7 +234,7 @@ def _write_package(extension_root: Path) -> Path:
     package_json = _read_package_json(extension_root)
     list_file = _collect_package_files(extension_root, package_json)
     content_types = make_content_types(extension_root, list_file)
-    output = _get_package_path(extension_root)
+    output = extension_root / "dist" / f"{package_json['name']}-{package_json['version']}.vsix"
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("extension.vsixmanifest", _make_manifest(package_json, extension_root / "README.md" in list_file))
@@ -249,7 +245,7 @@ def _write_package(extension_root: Path) -> Path:
     return output
 
 
-def _install_package(code_path: Path, package_path: Path) -> bool:
+def install_package(code_path: Path, package_path: Path) -> bool:
     """`code --install-extension` 으로 설치한다(CLI 는 Code.exe 옆 bin/code)."""
     launcher = code_path.parent / "bin" / ("code.cmd" if is_windows_host() else "code")
     if not launcher.is_file():
@@ -268,7 +264,7 @@ class VscodeExtensionCommand(Command):
         parser.add_argument("extension", nargs="+", help="확장 폴더(절대 경로 또는 저장소 기준, 예: Tools/comment-fold)")
         parser.add_argument("--code", help="VS Code 실행 파일(Code.exe) 경로")
         parser.add_argument("--integration", action="store_true", help="test: 확장 호스트 통합 테스트도 돈다")
-        parser.add_argument("--skip-tests", action="store_true", help="package: 단위 테스트를 먼저 돌지 않는다")
+        parser.add_argument("--skip-tests", action="store_true", help="package · install: 단위 테스트를 먼저 돌지 않는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         # 테스트를 건너뛴 패키징은 VS Code 를 띄우지 않으므로 찾지 않는다(VS Code 가 없는 기계에서도 VSIX 를 쓴다).
@@ -282,12 +278,10 @@ class VscodeExtensionCommand(Command):
 
     def run_one(self, args: argparse.Namespace, code_path: Path, extension_root: Path) -> bool:
         if args.mode == "test":
-            return _run_unit_tests(code_path, extension_root) and (not args.integration or _run_host_test(code_path, extension_root))
-        if args.mode == "package":
-            if not _run_unit_tests(code_path, extension_root):
-                print(f"[package] {extension_root.name}: 단위 테스트가 져서 패키징하지 않는다(--skip-tests 로 건너뛴다)", file=sys.stderr)
-                return False
-            _write_package(extension_root)
-            return True
-        package_path = _get_package_path(extension_root)
-        return _install_package(code_path, package_path if package_path.is_file() else _write_package(extension_root))
+            return run_unit_tests(code_path, extension_root) and (not args.integration or run_host_test(code_path, extension_root))
+        if not args.skip_tests and not run_unit_tests(code_path, extension_root):
+            print(f"[package] {extension_root.name}: 단위 테스트가 져서 패키징하지 않는다(--skip-tests 로 건너뛴다)", file=sys.stderr)
+            return False
+        # 설치도 늘 새로 패키징한다 — dist 의 같은 판 VSIX 는 그 뒤에 고친 소스를 담지 않는다.
+        package_path = _write_package(extension_root)
+        return args.mode == "package" or install_package(code_path, package_path)

@@ -266,7 +266,7 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "OpenAPhysicsXmlPhysicsAssetPickA" ) );
+            drawEmptyState( SW_LOCKEY( "EdLabel", "OpenAPhysicsXmlPhysicsAssetPickA" ) );
             return;
         }
 

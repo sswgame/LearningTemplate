@@ -87,6 +87,9 @@ struct VFXModuleMath
     static VFXModuleVector computeAvoidance( VFXModuleVector position, VFXModuleVector center, float radius, float weight );
     /// 격자 칸의 해시 번호(0 ~ @p cellCount - 1, 2 의 거듭제곱)입니다.
     static uint hashBoidCell( int cellX, int cellY, int cellZ, uint cellCount );
+    /// 임시 목록의 @p candidate 가 @p self 보다 앞 번호면 지금까지의 @p lower 와 견줘 큰 쪽입니다(셋 다 입자 번호 + 1, 0 은 없음).
+    /// 목록을 어느 순서로 훑어도 끝 값은 @p self 바로 앞 번호라, 원자 교환으로 엮은 목록에서 번호 내림차순 목록을 얻는다.
+    static uint pickBoidLower( uint lower, uint candidate, uint self );
     /// 속력을 @p maxSpeed 로 자릅니다(0 이하면 그대로).
     static VFXModuleVector clampSpeed( VFXModuleVector velocity, float maxSpeed );
 
@@ -192,6 +195,12 @@ SW_SHADER_SHARED_DEFINITION VFXModuleVector VFXModuleMath::computeAvoidance( VFX
 SW_SHADER_SHARED_DEFINITION uint VFXModuleMath::hashBoidCell( int cellX, int cellY, int cellZ, uint cellCount )
 {
     return HashMix::mix32( ( uint( cellX ) * kTileHashX ) ^ ( uint( cellY ) * kTileHashY ) ^ ( uint( cellZ ) * kTileHashZ ) ) & ( cellCount - 1u );
+}
+
+SW_SHADER_SHARED_DEFINITION uint VFXModuleMath::pickBoidLower( uint lower, uint candidate, uint self )
+{
+    const bool bCloser = candidate < self && candidate > lower;
+    return bCloser ? candidate : lower;
 }
 
 SW_SHADER_SHARED_DEFINITION VFXModuleVector VFXModuleMath::clampSpeed( VFXModuleVector velocity, float maxSpeed )

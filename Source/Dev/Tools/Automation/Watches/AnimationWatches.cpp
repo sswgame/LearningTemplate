@@ -145,8 +145,11 @@ namespace sw
                 const expected<FacialAnimationComponent*> face = AutomationTarget::findComponentInActiveScene<FacialAnimationComponent>( listArgument[0] );
                 if ( face.has_value() == false )
                     return DevCommandFailure::make( face.error() );
+                const expected<string, DevCommandFailure> audioPath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[1] );
+                if ( audioPath.has_value() == false )
+                    return DevCommandFailure::make( audioPath.error() );
                 FacialAnimationComponent* const pFace     = *face;
-                const bool                      bSpeaking = pFace->speak( AssetID{ listArgument[1] } );
+                const bool                      bSpeaking = pFace->speak( AssetID{ *audioPath } );
                 return DevCommandReply::okOrFailureFormat( bSpeaking, "face.speak %#: %#", listArgument[0], bSpeaking ? "speaking" : "refused (see the log)" );
             }
 

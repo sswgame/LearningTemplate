@@ -5173,11 +5173,6 @@ msgctxt "EdWidget.Lines"
 msgid "lines"
 msgstr "줄"
 
-#: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
-msgctxt "EdWidget.List"
-msgid "List"
-msgstr "목록"
-
 #: Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp
 msgctxt "EdWidget.Loop"
 msgid "Loop"
@@ -5329,11 +5324,6 @@ msgstr "대상"
 msgctxt "EdWidget.Theme"
 msgid "Theme"
 msgstr "테마"
-
-#: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
-msgctxt "EdWidget.Tiles"
-msgid "Tiles"
-msgstr "타일"
 
 #: Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp
 msgctxt "EdWidget.Variables"

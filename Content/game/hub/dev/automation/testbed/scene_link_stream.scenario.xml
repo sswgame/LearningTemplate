@@ -6,7 +6,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/testbed/scene_link_stream.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.scene_link_stream" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/scene_link_stream.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:b726a20a1ca545778b51cd429cbc6ee7"/>
 	<Launch variable="gv_sceneStreamSourceCells" value="true"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>

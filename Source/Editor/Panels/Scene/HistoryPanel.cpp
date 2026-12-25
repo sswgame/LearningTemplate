@@ -150,7 +150,7 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
         if ( _viewState._bAvailable == false )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorScene", "CommandStackUnavailable" ) );
+            drawEmptyState( SW_LOCKEY( "EditorScene", "CommandStackUnavailable" ) );
             return;
         }
 

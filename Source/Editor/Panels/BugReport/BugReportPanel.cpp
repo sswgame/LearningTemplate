@@ -94,7 +94,7 @@ namespace sw::editor
         const vector<BugReportRow>& listRow = _viewState._listRow;
         if ( listRow.empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorBugReport", "NoReports" ) );
+            drawEmptyState( SW_LOCKEY( "EditorBugReport", "NoReports" ) );
             return;
         }
 

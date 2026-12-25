@@ -17,6 +17,7 @@ const path = require('path');
 
 const CatalogProfile = require('./CatalogProfile');
 const CppTextUtil = require('./CppTextUtil');
+const FileGlob = require('./FileGlob');
 
 /** @brief 값 편집기의 종류입니다. 전역 변수 · 인자가 같이 씁니다. */
 const ValueKind = Object.freeze({
@@ -36,21 +37,27 @@ const kMapLiteralToValueKind = new Map([
     [CppTextUtil.LiteralKind.Float, ValueKind.Float],
     [CppTextUtil.LiteralKind.String, ValueKind.String],
 ]);
-const kEmptyValueRe = /^([A-Za-z_][\w:]*)\s*\{\s*\}$/;
+/** @brief 값을 만드는 식의 앞머리입니다: `이름{` · `이름(` — 이름은 형식(`Ns::Type`)이거나 형식의 만들기 함수(`Ns::Type::make`)입니다. */
+const kConstructedValueRe = /^([A-Za-z_]\w*(?:\s*::\s*[A-Za-z_]\w*)*)\s*[({]/;
 
-/** @brief 인자 기본값 글을 읽습니다. 프로필이 빈 글로 읽으라고 한 형식의 `형식{}` 는 빈 글 인자입니다. */
-function readArgumentDefaultInternal(text, listEmptyStringType) {
+/**
+ * @brief 인자 견본 값 글을 읽습니다.
+ * @details 프로필 `string_types` 의 형식을 만드는 식(`형식{}` · `형식::만들기( … )`)은 빈 글이 기본값인 글 인자입니다 —
+ *          견본 값은 저장 타입만 정하고 값으로 쓰이지 않습니다.
+ */
+function readArgumentDefaultInternal(text, listStringType) {
     const literal = CppTextUtil.parseLiteral(text);
-    const match = literal.kind === CppTextUtil.LiteralKind.Expression ? kEmptyValueRe.exec(literal.value) : null;
-    if (match !== null && listEmptyStringType.includes(match[1]))
-        return { kind: CppTextUtil.LiteralKind.String, value: '' };
-    return literal;
+    const match = literal.kind === CppTextUtil.LiteralKind.Expression ? kConstructedValueRe.exec(literal.value) : null;
+    if (match === null)
+        return literal;
+    const calledName = CppTextUtil.normalizeTypeName(match[1]);
+    const ownerName = calledName.includes('::') ? calledName.slice(0, calledName.lastIndexOf('::')) : '';
+    const bStringType = listStringType.some((typeName) => CppTextUtil.isSameTypeName(calledName, typeName)
+        || (ownerName !== '' && CppTextUtil.isSameTypeName(ownerName, typeName)));
+    return bStringType ? { kind: CppTextUtil.LiteralKind.String, value: '' } : literal;
 }
 
 const kEnumDefinitionRe = /\benum\s+(?:class|struct)\s+([A-Za-z_]\w*)\s*(?::\s*[A-Za-z_][\w:\s]*?)?\s*\{/g;
-const kReadConcurrency = 32;
-/** @brief 걷지 않는 폴더 이름입니다(빌드 산출물 · 내려받은 것). */
-const kSkippedFolderNameSet = new Set(['.git', 'node_modules', 'build', 'out', '.vs', '.vscode']);
 
 /** @brief 정규식 특수 글자를 이스케이프합니다. */
 function escapeRegExpInternal(text) {
@@ -129,10 +136,11 @@ function parseSourceText(relativePath, text, profile) {
         const descriptionText = index.description < call.listArgument.length ? call.listArgument[index.description] : '';
         const description = CppTextUtil.parseStringLiteralSequence(descriptionText);
         const macro = globalProfile.listMacro.find((item) => item.name === call.macroName);
+        const mappedValueKind = CatalogProfile.findValueKind(globalProfile.mapType, typeName);
         result.listGlobalVariable.push({
             name: call.listArgument[index.name],
             typeName,
-            valueKind: Object.prototype.hasOwnProperty.call(globalProfile.mapType, typeName) ? globalProfile.mapType[typeName] : ValueKind.Enum,
+            valueKind: mappedValueKind === null ? ValueKind.Enum : mappedValueKind,
             defaultText: defaultLiteral.value,
             defaultLiteralKind: defaultLiteral.kind,
             description: description === null ? descriptionText : description,
@@ -226,7 +234,7 @@ function parseArgumentText(relativePath, text, profile, mapJson) {
             result.listProblem.push(`${relativePath}:${call.lineNumber}: ${call.macroName} has ${call.listArgument.length} arguments, the profile reads index ${requiredCount - 1}`);
             continue;
         }
-        const defaultLiteral = readArgumentDefaultInternal(call.listArgument[index.defaultValue], argumentProfile.listEmptyStringType);
+        const defaultLiteral = readArgumentDefaultInternal(call.listArgument[index.defaultValue], argumentProfile.listStringType);
         const listSpelling = [];
         for (const spellingText of call.listArgument.slice(index.spellingStart)) {
             const spelling = CppTextUtil.parseStringLiteralSequence(spellingText);
@@ -270,16 +278,19 @@ class CatalogScanner {
     /**
      * @param workspaceRoot 작업 폴더 루트(절대 경로)입니다.
      * @param profile `CatalogProfile.normalizeProfile` 의 결과입니다.
+     * @param fileSystem `fs.promises` 모양의 파일 읽기(`readdir` · `readFile` · `stat`)입니다.
      */
-    constructor(workspaceRoot, profile) {
+    constructor(workspaceRoot, profile, fileSystem = fs.promises) {
         /** @brief 작업 폴더 루트 절대 경로입니다. */
         this._workspaceRoot = workspaceRoot;
         /** @brief 프로필입니다. */
         this._profile = profile;
-        /** @brief 전역 변수 소스 glob 의 정규식입니다. */
-        this._listGlobalFileRe = profile.globalVariable.listFileGlob.map(CatalogProfile.makeGlobRegExp);
+        /** @brief 파일 읽기입니다. */
+        this._fileSystem = fileSystem;
+        /** @brief 전역 변수 소스 glob 의 정규식입니다(바뀐 파일이 스캔 대상인지 가른다). */
+        this._listGlobalFileRe = profile.globalVariable.listFileGlob.map(FileGlob.makeGlobRegExp);
         /** @brief 인자 파일 glob 의 정규식입니다. */
-        this._listArgumentFileRe = profile.argument.listFileGlob.map(CatalogProfile.makeGlobRegExp);
+        this._listArgumentFileRe = profile.argument.listFileGlob.map(FileGlob.makeGlobRegExp);
         /** @brief 프로필이 읽는 JSON 파일(저장소 기준 경로)입니다. 바뀌면 인자 · 기본값을 다시 읽습니다. */
         this._uniqueJsonFile = new Set();
         for (const group of profile.argument.listExclusiveGroup) {
@@ -303,26 +314,41 @@ class CatalogScanner {
         return this._profile.globalVariable.listFileGlob.concat(this._profile.argument.listFileGlob, Array.from(this._uniqueJsonFile));
     }
 
-    /** @brief 소스 전체와 인자 파일을 처음부터 다시 읽습니다. */
-    async scanAll() {
-        const listFile = await this._collectFiles(this._profile.globalVariable.listFileGlob, this._listGlobalFileRe);
+    /**
+     * @brief 소스 전체와 인자 파일을 읽어 카탈로그 재료를 다시 만듭니다.
+     * @param scanCache 파일마다의 결과를 두는 `ScanCache` 입니다. null 이면 모든 파일을 읽습니다.
+     * @param bReuseCached false 면 캐시에 담긴 것을 버리고 모든 파일을 읽어 새로 채웁니다(사용자가 다시 읽기를 고른 때).
+     * @return `{ fileCount, cachedCount, cacheProblem }` — 본 소스 파일 수, 그중 읽지 않고 캐시에서 가져온 수, 캐시를 쓰지 못한 까닭(썼으면 빈 글)입니다.
+     */
+    async scanAll(scanCache = null, bReuseCached = true) {
+        // 파일 결과는 전역 변수 매크로 · 타입 표 · 모듈 규칙에만 달려 있다 — 그 칸이 같으면 프로필의 다른 칸이 바뀌어도 캐시를 쓴다.
+        const scanRecord = scanCache === null ? null : await scanCache.open(JSON.stringify([this._profile.globalVariable, this._profile.module]), bReuseCached);
+        const listFile = await FileGlob.collectGlobFiles(this._workspaceRoot, this._profile.globalVariable.listFileGlob, this._fileSystem);
+        const listFileResult = new Array(listFile.length).fill(null);
+        let cachedCount = 0;
+        await FileGlob.runPooled(listFile.map((relativePath, fileIndex) => fileIndex), FileGlob.kFileConcurrency, async (fileIndex) => {
+            const scanned = await this._scanSourceFile(listFile[fileIndex], scanRecord);
+            listFileResult[fileIndex] = scanned.fileResult;
+            if (scanned.bCached)
+                cachedCount += 1;
+        });
+        // 끝난 순서가 아니라 경로 순으로 담는다 — 같은 소스면 실행마다 같은 카탈로그가 나온다(같은 이름이 둘일 때 "먼저 정의된 곳" 포함).
         const mapFileResult = new Map();
-        let nextIndex = 0;
-        const readNext = async () => {
-            while (nextIndex < listFile.length) {
-                const relativePath = listFile[nextIndex];
-                nextIndex += 1;
-                const fileResult = await this._parseSourceFile(relativePath);
-                if (fileResult !== null)
-                    mapFileResult.set(relativePath, fileResult);
-            }
-        };
-        const listWorker = [];
-        for (let workerIndex = 0; workerIndex < kReadConcurrency; workerIndex += 1)
-            listWorker.push(readNext());
-        await Promise.all(listWorker);
+        for (let fileIndex = 0; fileIndex < listFile.length; fileIndex += 1) {
+            if (listFileResult[fileIndex] !== null)
+                mapFileResult.set(listFile[fileIndex], listFileResult[fileIndex]);
+        }
         this._mapFileResult = mapFileResult;
+        let cacheProblem = '';
+        if (scanRecord !== null) {
+            try {
+                await scanRecord.save(listFile);
+            } catch (error) {
+                cacheProblem = error.message;   // 캐시가 없어도 카탈로그는 온전하다 — 다음 시작이 소스를 다시 읽을 뿐이다
+            }
+        }
         await this._scanArguments();
+        return { fileCount: listFile.length, cachedCount, cacheProblem };
     }
 
     /**
@@ -357,7 +383,10 @@ class CatalogScanner {
         const mapEnum = new Map();
         const listProblem = [];
         for (const fileResult of this._mapFileResult.values()) {
-            listGlobalVariable.push(...fileResult.listGlobalVariable);
+            // 사본을 고친다 — 아래에서 기본값 · enum 을 풀어 적는데, 파일 결과에 적으면 다음 `makeCatalog` 가 이미 풀린 값을 다시 풀지 못한다
+            // (enum 정의가 나중에 생겨도 글 칸으로 남고, JSON 표의 기본값이 바뀌어도 옛 값이 남는다).
+            for (const variable of fileResult.listGlobalVariable)
+                listGlobalVariable.push({ ...variable });
             listProblem.push(...fileResult.listProblem);
             for (const enumInfo of fileResult.listEnum) {
                 if (mapEnum.has(enumInfo.name) === false)
@@ -400,47 +429,56 @@ class CatalogScanner {
         };
     }
 
-    /** @brief glob 목록에 맞는 파일(저장소 기준 경로)을 경로 순으로 모읍니다. glob 의 고정 폴더 아래만 걷습니다. */
-    async _collectFiles(listGlob, listFileRe) {
-        const uniqueBase = new Set(listGlob.map(CatalogProfile.getGlobBaseFolder));
-        const uniqueFile = new Set();
-        for (const baseFolder of uniqueBase) {
-            const listPending = [path.join(this._workspaceRoot, ...baseFolder.split('/').filter((part) => part !== ''))];
-            while (listPending.length > 0) {
-                const directoryPath = listPending.pop();
-                let listDirent;
-                try {
-                    listDirent = await fs.promises.readdir(directoryPath, { withFileTypes: true });
-                } catch (error) {
-                    continue;
-                }
-                for (const dirent of listDirent) {
-                    const entryPath = path.join(directoryPath, dirent.name);
-                    if (dirent.isDirectory()) {
-                        if (kSkippedFolderNameSet.has(dirent.name) === false)
-                            listPending.push(entryPath);
-                        continue;
-                    }
-                    const relativePath = makeRelativePathInternal(this._workspaceRoot, entryPath);
-                    if (dirent.isFile() && listFileRe.some((fileRe) => fileRe.test(relativePath)))
-                        uniqueFile.add(relativePath);
-                }
-            }
+    /**
+     * @brief `scanAll` 의 파일 하나입니다. 캐시 기록(`ScanRecord`)이 있고 고친 시각 · 크기가 같으면 읽지 않습니다.
+     * @return `{ fileResult, bCached }` — `fileResult` 는 담긴 것이 없거나 읽지 못하면 null 입니다.
+     */
+    async _scanSourceFile(relativePath, scanRecord) {
+        if (scanRecord === null)
+            return { fileResult: await this._parseSourceFile(relativePath), bCached: false };
+        // 읽기 전에 stat 한다 — 그 사이에 파일이 바뀌면 적어 둔 시각이 낡아 다음에 다시 읽는다(낡은 결과가 새 시각으로 남지 않는다).
+        let stat;
+        try {
+            stat = await this._fileSystem.stat(this._makeAbsolutePath(relativePath));
+        } catch (error) {
+            return { fileResult: null, bCached: false };
         }
-        return Array.from(uniqueFile).sort();
+        const cached = scanRecord.find(relativePath, stat.mtimeMs, stat.size);
+        if (cached !== undefined)
+            return { fileResult: cached.result, bCached: true };
+        const text = await this._readSourceText(relativePath);
+        if (text === null)
+            return { fileResult: null, bCached: false };   // 읽지 못한 것(잠긴 파일)은 "담긴 것 없음" 으로 적지 않는다
+        const fileResult = this._parseSourceText(relativePath, text);
+        scanRecord.put(relativePath, stat.mtimeMs, stat.size, fileResult);
+        return { fileResult, bCached: false };
+    }
+
+    /** @brief 저장소 기준 경로의 절대 경로입니다. */
+    _makeAbsolutePath(relativePath) {
+        return path.join(this._workspaceRoot, ...relativePath.split('/'));
+    }
+
+    /** @brief 소스 파일 글입니다. 읽지 못하면 null 입니다. */
+    async _readSourceText(relativePath) {
+        try {
+            return await this._fileSystem.readFile(this._makeAbsolutePath(relativePath), 'utf8');
+        } catch (error) {
+            return null;
+        }
+    }
+
+    /** @brief 소스 글 하나를 해석합니다. 담긴 것이 없으면 null 입니다. */
+    _parseSourceText(relativePath, text) {
+        const fileResult = parseSourceText(relativePath, text, this._profile);
+        const bEmpty = fileResult.listGlobalVariable.length === 0 && fileResult.listEnum.length === 0 && fileResult.listProblem.length === 0;
+        return bEmpty ? null : fileResult;
     }
 
     /** @brief 소스 파일 하나를 읽어 해석합니다. 담긴 것이 없거나 읽지 못하면 null 입니다. */
     async _parseSourceFile(relativePath) {
-        let text;
-        try {
-            text = await fs.promises.readFile(path.join(this._workspaceRoot, ...relativePath.split('/')), 'utf8');
-        } catch (error) {
-            return null;
-        }
-        const fileResult = parseSourceText(relativePath, text, this._profile);
-        const bEmpty = fileResult.listGlobalVariable.length === 0 && fileResult.listEnum.length === 0 && fileResult.listProblem.length === 0;
-        return bEmpty ? null : fileResult;
+        const text = await this._readSourceText(relativePath);
+        return text === null ? null : this._parseSourceText(relativePath, text);
     }
 
     /** @brief JSON 표와 인자 파일을 다시 읽습니다. */
@@ -449,17 +487,17 @@ class CatalogScanner {
         this._mapJson = new Map();
         for (const relativePath of this._uniqueJsonFile) {
             try {
-                this._mapJson.set(relativePath, JSON.parse(await fs.promises.readFile(path.join(this._workspaceRoot, ...relativePath.split('/')), 'utf8')));
+                this._mapJson.set(relativePath, JSON.parse(await this._fileSystem.readFile(this._makeAbsolutePath(relativePath), 'utf8')));
             } catch (error) {
                 this._mapJson.set(relativePath, null);
                 listProblem.push(`${relativePath}: ${error.message}`);
             }
         }
         const listArgument = [];
-        for (const relativePath of await this._collectFiles(this._profile.argument.listFileGlob, this._listArgumentFileRe)) {
+        for (const relativePath of await FileGlob.collectGlobFiles(this._workspaceRoot, this._profile.argument.listFileGlob, this._fileSystem)) {
             let text;
             try {
-                text = await fs.promises.readFile(path.join(this._workspaceRoot, ...relativePath.split('/')), 'utf8');
+                text = await this._fileSystem.readFile(this._makeAbsolutePath(relativePath), 'utf8');
             } catch (error) {
                 listProblem.push(`${relativePath}: ${error.message}`);
                 continue;
@@ -501,9 +539,11 @@ class CatalogScanner {
     /**
      * @brief enum 전역 변수의 열거자 목록과 기본 열거자를 채웁니다.
      * @details 같은 이름의 정의가 여럿이면 열거자가 모두 같을 때만 씁니다(전방 선언은 몸통이 없어 세지 않는다).
+     *          정의는 이름공간 없는 이름으로 모으므로 `Ns::Mode` 로 적은 변수도 끝 토막 `Mode` 로 찾습니다.
      */
     _resolveEnum(variable, mapEnum, listProblem) {
-        const listDefinition = mapEnum.has(variable.typeName) ? mapEnum.get(variable.typeName) : [];
+        const enumName = variable.typeName.split('::').pop();
+        const listDefinition = mapEnum.has(enumName) ? mapEnum.get(enumName) : [];
         const uniqueSignature = new Set(listDefinition.map((definition) => definition.listEnumerator.join(',')));
         if (listDefinition.length === 0 || uniqueSignature.size !== 1) {
             const reason = listDefinition.length === 0 ? 'type is not in type_map and no enum definition was found' : 'enum is defined differently in several files';

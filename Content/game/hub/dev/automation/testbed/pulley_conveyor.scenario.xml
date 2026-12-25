@@ -6,7 +6,7 @@
   실행: App -scenario=dev/game/automation/testbed/pulley_conveyor.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.pulley_conveyor" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/pulley_conveyor.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:0982e481d41f39eec181ad1759e0a580"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 컨베이어 -->

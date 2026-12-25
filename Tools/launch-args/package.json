@@ -1,8 +1,8 @@
 {
   "name": "launch-args",
   "displayName": "Launch Args",
-  "description": "Pick command-line arguments and globals scanned from source in a sidebar and hand them to CMake Tools debug / launch and to launch.json configurations (CodeLLDB, cppdbg, cppvsdbg).",
-  "version": "4.1.1",
+  "description": "Pick command-line arguments and globals scanned from source - in a sidebar or a quick pick, with presets, recent values and values picked from workspace files - and hand them to CMake Tools debug / launch and to launch.json configurations (CodeLLDB, cppdbg, cppvsdbg).",
+  "version": "4.2.0",
   "publisher": "sw-engine",
   "license": "MIT",
   "private": true,
@@ -23,7 +23,6 @@
   "activationEvents": [
     "workspaceContains:CMakeLists.txt",
     "workspaceContains:CMakePresets.json",
-    "onView:launchArgsView",
     "onDebugResolve"
   ],
   "main": "./Source/Extension.js",
@@ -57,36 +56,77 @@
         "command": "launchArgs.refresh",
         "title": "Rescan Source (reload profile)",
         "category": "Launch Args",
-        "icon": "$(refresh)"
+        "icon": "$(refresh)",
+        "enablement": "launchArgs.isActive"
       },
       {
         "command": "launchArgs.copyCommandLine",
         "title": "Copy Command Line",
         "category": "Launch Args",
-        "icon": "$(copy)"
+        "icon": "$(copy)",
+        "enablement": "launchArgs.isActive"
       },
       {
         "command": "launchArgs.run",
         "title": "Run Launch Target Without Shell",
         "category": "Launch Args",
-        "icon": "$(play)"
+        "icon": "$(play)",
+        "enablement": "launchArgs.isActive"
       },
       {
         "command": "launchArgs.debug",
         "title": "Debug With CMake Tools",
         "category": "Launch Args",
-        "icon": "$(debug-alt)"
+        "icon": "$(debug-alt)",
+        "enablement": "launchArgs.isActive"
+      },
+      {
+        "command": "launchArgs.pickEntry",
+        "title": "Add or Change an Argument…",
+        "category": "Launch Args",
+        "icon": "$(search)",
+        "enablement": "launchArgs.isActive"
+      },
+      {
+        "command": "launchArgs.pickValue",
+        "title": "Pick a Value From Workspace Files…",
+        "category": "Launch Args",
+        "icon": "$(folder-opened)",
+        "enablement": "launchArgs.isActive"
+      },
+      {
+        "command": "launchArgs.loadPreset",
+        "title": "Load Preset…",
+        "category": "Launch Args",
+        "icon": "$(list-selection)",
+        "enablement": "launchArgs.isActive"
+      },
+      {
+        "command": "launchArgs.savePreset",
+        "title": "Save Current Arguments as Preset…",
+        "category": "Launch Args",
+        "icon": "$(save)",
+        "enablement": "launchArgs.isActive"
+      },
+      {
+        "command": "launchArgs.deletePreset",
+        "title": "Delete Preset…",
+        "category": "Launch Args",
+        "icon": "$(trash)",
+        "enablement": "launchArgs.isActive"
       },
       {
         "command": "launchArgs.disableAll",
         "title": "Turn Off Every Argument",
         "category": "Launch Args",
-        "icon": "$(clear-all)"
+        "icon": "$(clear-all)",
+        "enablement": "launchArgs.isActive"
       },
       {
         "command": "launchArgs.resetState",
-        "title": "Delete Saved State (values · presets)",
-        "category": "Launch Args"
+        "title": "Delete Saved State (values · presets · recent values)",
+        "category": "Launch Args",
+        "enablement": "launchArgs.isActive"
       }
     ],
     "menus": {
@@ -112,6 +152,31 @@
           "group": "navigation@4"
         },
         {
+          "command": "launchArgs.pickEntry",
+          "when": "view == launchArgsView",
+          "group": "navigation@0"
+        },
+        {
+          "command": "launchArgs.pickValue",
+          "when": "view == launchArgsView",
+          "group": "pick@1"
+        },
+        {
+          "command": "launchArgs.loadPreset",
+          "when": "view == launchArgsView",
+          "group": "preset@1"
+        },
+        {
+          "command": "launchArgs.savePreset",
+          "when": "view == launchArgsView",
+          "group": "preset@2"
+        },
+        {
+          "command": "launchArgs.deletePreset",
+          "when": "view == launchArgsView",
+          "group": "preset@3"
+        },
+        {
           "command": "launchArgs.disableAll",
           "when": "view == launchArgsView",
           "group": "more@1"
@@ -120,32 +185,6 @@
           "command": "launchArgs.resetState",
           "when": "view == launchArgsView",
           "group": "more@2"
-        }
-      ],
-      "commandPalette": [
-        {
-          "command": "launchArgs.refresh",
-          "when": "launchArgs.isActive"
-        },
-        {
-          "command": "launchArgs.copyCommandLine",
-          "when": "launchArgs.isActive"
-        },
-        {
-          "command": "launchArgs.run",
-          "when": "launchArgs.isActive"
-        },
-        {
-          "command": "launchArgs.debug",
-          "when": "launchArgs.isActive"
-        },
-        {
-          "command": "launchArgs.disableAll",
-          "when": "launchArgs.isActive"
-        },
-        {
-          "command": "launchArgs.resetState",
-          "when": "launchArgs.isActive"
         }
       ]
     },

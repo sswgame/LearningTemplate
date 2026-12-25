@@ -54,12 +54,12 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
         if ( _viewState._content == DataLayersContent::NoActiveScene )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
+            drawEmptyState( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
             return;
         }
         if ( _viewState._content == DataLayersContent::NoLayers )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorDataLayers", "NoLayers" ) );
+            drawEmptyState( SW_LOCKEY( "EditorDataLayers", "NoLayers" ) );
             return;
         }
 

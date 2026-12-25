@@ -32,6 +32,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Window/GenericWindow.h"
@@ -416,7 +417,14 @@ namespace sw
                 (void)captureStageAndDescribeLeaks(); // 첫 단계는 기준을 찍을 뿐이다
             }
             if ( startScene.empty() == false )
-                _pRunner->requireStartScene( startScene );
+            {
+                // `<Launch>` 의 씬은 참조 글이다(`guid:` 나 경로 — 게임 쪽 변수는 `GlobalAssetPath`). 게임이 여는 것과 같은 경로로 풀어 활성 씬과 견준다.
+                const expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( startScene );
+                if ( scene.has_value() )
+                    _pRunner->requireStartScene( scene->_path );
+                else
+                    _pRunner->finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "<Launch> %#=%# does not name a scene: %#", kStartSceneVariable, startScene, toString( scene.error() ) ) );
+            }
         }
     }
 

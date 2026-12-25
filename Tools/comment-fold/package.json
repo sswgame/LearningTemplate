@@ -1,8 +1,8 @@
 {
   "name": "comment-fold",
   "displayName": "Comment Fold",
-  "description": "Fold or unfold every comment in a C, C++ or HLSL file with one toggle: block comments, doc comments and runs of // lines. Strings and raw strings are never mistaken for comments, and code folding is left alone.",
-  "version": "1.0.0",
+  "description": "Fold or unfold the comments of a C, C++ or HLSL file with one toggle - all of them or one kind (file header, documentation, plain) - and reopen each file the way you left it. Strings and raw strings are never mistaken for comments, and code folding is left alone.",
+  "version": "1.1.0",
   "publisher": "sw-engine",
   "license": "MIT",
   "private": true,
@@ -34,21 +34,34 @@
         "command": "commentFold.toggle",
         "title": "Toggle Comments",
         "category": "Comment Fold",
-        "icon": "$(fold)"
+        "icon": "$(fold)",
+        "enablement": "commentFold.isSupported"
+      },
+      {
+        "command": "commentFold.toggleHeader",
+        "title": "Toggle File Header Comments",
+        "category": "Comment Fold",
+        "enablement": "commentFold.isSupported"
+      },
+      {
+        "command": "commentFold.toggleDoc",
+        "title": "Toggle Documentation Comments",
+        "category": "Comment Fold",
+        "enablement": "commentFold.isSupported"
+      },
+      {
+        "command": "commentFold.togglePlain",
+        "title": "Toggle Plain Comments",
+        "category": "Comment Fold",
+        "enablement": "commentFold.isSupported"
       }
     ],
     "menus": {
       "editor/title": [
         {
           "command": "commentFold.toggle",
-          "when": "editorLangId =~ /^(c|cpp|hlsl)$/",
+          "when": "commentFold.isSupported",
           "group": "navigation"
-        }
-      ],
-      "commandPalette": [
-        {
-          "command": "commentFold.toggle",
-          "when": "editorLangId =~ /^(c|cpp|hlsl)$/"
         }
       ]
     },
@@ -57,17 +70,46 @@
         "command": "commentFold.toggle",
         "key": "ctrl+k ctrl+shift+/",
         "mac": "cmd+k cmd+shift+/",
-        "when": "editorTextFocus && editorLangId =~ /^(c|cpp|hlsl)$/"
+        "when": "editorTextFocus && commentFold.isSupported"
       }
     ],
     "configuration": {
       "title": "Comment Fold",
       "properties": {
+        "commentFold.kinds": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "header",
+              "doc",
+              "plain"
+            ],
+            "enumDescriptions": [
+              "The file header: comments before the first line of code (#pragma once does not count as code) and any comment with an @file or \\file tag.",
+              "Documentation comments: runs of /// or //! lines and /** */ or /*! */ blocks.",
+              "Every other comment: runs of // lines and /* */ blocks."
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "header",
+            "doc",
+            "plain"
+          ],
+          "scope": "language-overridable",
+          "markdownDescription": "The kinds of comment that **Toggle Comments** (and `#commentFold.foldOnOpen#`) folds. Leave a kind out to keep it visible, e.g. `[\"doc\", \"plain\"]` keeps the file header open. Each kind also has its own toggle command."
+        },
         "commentFold.foldOnOpen": {
           "type": "boolean",
           "default": false,
           "scope": "language-overridable",
-          "description": "Fold every comment when a C, C++ or HLSL file is opened for the first time in this window."
+          "markdownDescription": "Fold comments (the kinds in `#commentFold.kinds#`) when a C, C++ or HLSL file is opened for the first time in this window. A file whose state is remembered (`#commentFold.rememberState#`) opens the way you left it instead."
+        },
+        "commentFold.rememberState": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "markdownDescription": "Remember per file which kinds of comment you folded, and fold them again when the file is reopened - also after the window is reloaded. Stored in the workspace state for the most recently toggled files."
         },
         "commentFold.minimumLineCount": {
           "type": "integer",
@@ -75,12 +117,6 @@
           "minimum": 2,
           "scope": "language-overridable",
           "description": "Fold only comments (a block comment or a run of // lines) that span at least this many lines."
-        },
-        "commentFold.excludeFileHeader": {
-          "type": "boolean",
-          "default": false,
-          "scope": "language-overridable",
-          "markdownDescription": "Keep the file header visible: comments before the first line of code (`#pragma once` does not count as code) and any comment with an `@file` or `\\file` tag."
         }
       }
     }

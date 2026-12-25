@@ -8,7 +8,7 @@
   실행: App -scenario=dev/game/automation/testbed/housing.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.housing" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/editor/maps/housing.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:1f095be4fcec4c9fe294034264474a76"/>
 	<Expect watch="Housing.PlacementCount" target="HousingPlot" equals="0"/>
 	<Expect watch="Housing.Funds" target="HousingPlot" equals="500"/>
 	<!-- 판 상태(GameStateComponent)가 없는 씬이라 단독 부지다 — 공유 땅 차지는 단위 테스트 HousingLayoutTest.PlotClaimsItsCellsOnTheSharedLand -->
