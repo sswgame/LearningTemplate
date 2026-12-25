@@ -15,6 +15,8 @@
 namespace sw
 {
     class CacheStoreRouter;
+    class CacheValue;
+    struct CacheReply;
 
     /**
      * @class ServerRegistration
@@ -27,6 +29,12 @@ namespace sw
         static constexpr Duration kRecordTTL       = Duration::fromSeconds( 15 ); ///< 하트비트 셋을 놓치면 사라진다
 
         ServerRegistration();
+
+        // 서버 기록 값을 짓고 읽는다. 휘발 저장소(`Cache/Server/`)가 서버 전용이라 공용 `ServerRecord` 가 아닌 여기 둔다(클라이언트는 `Server/` 를 짓지 않는다).
+        /** @brief 서버 기록의 휘발 값입니다(`CacheRecordTable<ServerStatus>`). 선언 범위 밖이면 오류 로그를 남기고 false 입니다. */
+        [[nodiscard]] static bool tryMakeValue( const ServerStatus& status, CacheValue& outValue );
+        /** @brief 서버 기록을 읽습니다. 없거나 다른 판 · 깨진 값 · 누구도 가질 수 없는 상태 · 포트 범위를 넘는 포트(`ServerDescriptor::isValidPortRange`)면 false 입니다. */
+        [[nodiscard]] static bool decode( const CacheReply& reply, ServerStatus& outStatus );
 
         /** @brief 종류 · 지역 이름이 규칙 밖이거나 서버 id 가 0 이거나 주소가 길거나 게임 포트 수가 1 ~ `kMaxPortCount` 밖(또는 끝 포트가 65535 를 넘으면)이면 오류 로그와 함께 false 입니다. 첫 기록은 다음 `update` 에. */
         [[nodiscard]] bool initialize( CacheStoreRouter* pRouter, const ServerDescriptor& descriptor );

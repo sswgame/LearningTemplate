@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheRecordTable.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
+#include "Game/Framework/Runtime/Online/Directory/Server/ServerRegistration.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 namespace sw
@@ -115,7 +116,7 @@ namespace sw
         if ( reply._result == ServiceStoreResult::Ok )
         {
             ServerStatus status;
-            if ( ServerRecord::decode( reply, status ) && status._descriptor._serverID == serverID )
+            if ( ServerRegistration::decode( reply, status ) && status._descriptor._serverID == serverID )
                 _listBuilding.push_back( std::move( status ) );
         }
         else if ( bServerRecordExpired )
