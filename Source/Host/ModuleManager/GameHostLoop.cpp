@@ -69,6 +69,7 @@ namespace sw
         , _views{}
         , _moduleLoader{ nullptr }
         , _hostModule{ nullptr }
+        , _bShutDown{ SW_FALSE }
     {
     }
 
@@ -126,10 +127,14 @@ namespace sw
 
     void GameHostLoop::shutdown()
     {
+        // 호스트 서비스의 내리기(`HostLaunch::addGameHostSubsystem`)가 부른 뒤 소멸자가 한 번 더 부른다. 두 번째가 돌면 워커 비우기 · 태스크 대기 · 호스트 모듈 내리기가 되풀이된다.
+        if ( _bShutDown == SW_TRUE )
+            return;
+        _bShutDown = SW_TRUE;
         _moduleLoader->onBeforeShutdown();
         // 호스트 모듈과 게임을 한 번의 비우기로 언로드한다. 따로 언로드하면 flushRenderWorkers 가 두 번 돌아 종료 경로에서
         // 태스크 대기 제한 시간을 두 번까지 기다릴 수 있다.
-        // 게임 타입도 이 내리기가 걷는다(`destroyGameInstance` → `unregisterModuleTypes`). 소멸자의 두 번째 부름은 표가 이미 비어 다시 걷지 않는다.
+        // 게임 타입도 이 내리기가 걷는다(`destroyGameInstance` → `unregisterModuleTypes`).
         suspendModules( ModuleScope::Both, true, FlushReason::Shutdown );
         _moduleLoader->onAfterShutdown();
     }

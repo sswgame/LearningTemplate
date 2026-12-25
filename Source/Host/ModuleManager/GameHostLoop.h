@@ -81,6 +81,7 @@ namespace sw
         /**
          * @brief 모듈 인스턴스를 종료합니다. 적재기가 앞뒤로 끼어든다(`IGameModuleLoader::onBeforeShutdown` · `onAfterShutdown` — 동적 구성은 리로드 매니저에 건 콜백을 놓는다).
          * @details 실행 파일이 이 객체를 리로드 매니저보다 먼저 지우므로, 콜백을 놓지 않으면 그 사이에 리로드가 돌 때 이미 사라진 객체를 부르게 됩니다.
+         *          한 번만 돕니다. 다시 부르면(소멸자) 아무것도 하지 않습니다.
          */
         void shutdown();
 
@@ -231,5 +232,7 @@ namespace sw
         unique_ptr<IGameModuleLoader> _moduleLoader;
         /** @brief 호스트 모듈(에디터)입니다. 없으면 기본 답을 쓴다(게임이 늘 돌고 월드는 루프가 켠다). */
         unique_ptr<IHostModule> _hostModule;
+        /** @brief `shutdown` 이 이미 돌았으면 1 입니다. 호스트 서비스의 내리기와 소멸자가 차례로 불러도 내리기는 한 번이다. */
+        uint8 _bShutDown : 1;
     };
 } // namespace sw
