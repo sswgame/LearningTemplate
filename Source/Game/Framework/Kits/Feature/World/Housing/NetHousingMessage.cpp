@@ -29,7 +29,7 @@ namespace sw
             static constexpr int32  kChunkHeaderBytes = 64;                                ///< 조각 메시지의 머리(종류 · 해시 · 주인 · 잔액 · 크기 · 자리 · 길이)의 넉넉한 상한
             /** @brief 다시 맞추기 요청에 첫 조각이 오지 않을 때 다시 보내기까지의 클라이언트 갱신 수입니다(60 Hz 로 2 초). 서버는 틱 요청 상한을 넘은 요청을 답 없이 버린다. */
             static constexpr int32 kSnapshotRetryUpdateCount = 120;
-            /** @brief 클라이언트가 아직 없는 부지의 일(상태 · 델타)을 들고 있는 상한입니다. 넘으면 모두 버리고 부지가 생길 때 상태를 다시 받는다(서버가 없는 부지를 계속 보내도 메모리가 자라지 않는다). */
+            /** @brief 클라이언트가 아직 없는 부지의 일(상태 · 델타)을 들고 있는 상한입니다. 넘으면 모두 버리고 부지 해시만 남겨, 부지가 생길 때 상태를 다시 받는다(해시 목록은 서버가 보낸 부지 수만큼 자란다). */
             static constexpr size_t kMaxHeldOps = 64;
             static_assert( static_cast<uint32>( HousingEditOp::Count ) <= ( 1u << kOpBits ), "edit ops must fit their bits" );
             static_assert( static_cast<uint32>( HousingPlotOwner::Count ) <= ( 1u << kOwnerBits ), "the owner must fit its bits" );

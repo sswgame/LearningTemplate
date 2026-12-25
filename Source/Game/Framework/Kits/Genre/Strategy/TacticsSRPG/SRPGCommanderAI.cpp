@@ -153,15 +153,4 @@ namespace sw
         }
         return unitIndex >= 0 && field.canAct( unitIndex ) && runUnit( field, unitIndex );
     }
-
-    int32 SRPGCommanderAI::runPhase( SRPGBattlefield& field, int32 team ) const
-    {
-        int32       movedCount = 0;
-        const int32 limit      = field.countAlive( team );
-        while ( movedCount < limit && runNext( field, team ) )
-        {
-            ++movedCount;
-        }
-        return movedCount;
-    }
 } // namespace sw

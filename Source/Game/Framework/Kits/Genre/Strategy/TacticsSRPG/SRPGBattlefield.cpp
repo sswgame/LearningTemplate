@@ -347,17 +347,6 @@ namespace sw
         return cost;
     }
 
-    bool SRPGBattlefield::isInEnemyZone( const SRPGUnit& unit, const int2& cell ) const
-    {
-        for ( const SRPGUnit& other : _listUnit )
-        {
-            const bool bHostileAdjacent = other._bAlive == SW_TRUE && isHostileTeam( other._team, unit._team ) && GridTopology::getManhattanDistance( other._cell, cell ) == 1;
-            if ( bHostileAdjacent )
-                return true;
-        }
-        return false;
-    }
-
     void SRPGBattlefield::computeMoveRange( int32 unitIndex, GridReachability& outReach ) const
     {
         const SRPGUnit* pUnit = findUnit( unitIndex );

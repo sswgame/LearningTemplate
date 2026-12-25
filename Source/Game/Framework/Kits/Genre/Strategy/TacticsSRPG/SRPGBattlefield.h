@@ -156,8 +156,6 @@ namespace sw
         // --- 이동 ---
         /** @brief 유닛이 그 셀에 들어가는 비용을 반환합니다(지형, 이동 타입, 적성 반영). 들어갈 수 없으면 -1 이며, 다른 유닛은 고려하지 않습니다. */
         int32 computeTerrainCost( const SRPGUnit& unit, const int2& cell ) const;
-        /** @brief 그 셀이 @p unit 의 적과 이웃한지(ZOC) 반환합니다. */
-        bool isInEnemyZone( const SRPGUnit& unit, const int2& cell ) const;
         /** @brief 이동 범위를 구합니다. 적이 선 셀은 막히고, 아군이 선 셀은 지나갈 수 있지만 멈출 수는 없습니다. ZOC 가 켜져 있으면 적과 이웃한 셀에서 더 나아가지 못합니다. */
         void computeMoveRange( int32 unitIndex, GridReachability& outReach ) const;
         /** @brief 유닛을 이동합니다(차례이고, 아직 움직이지 않았고, 범위 안이어야 함). 걸은 셀 수만큼 이동 회피가 쌓입니다. */
