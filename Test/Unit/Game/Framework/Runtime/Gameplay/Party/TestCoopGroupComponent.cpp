@@ -651,6 +651,15 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
 
     const SceneNetLinkTestBinding clientLink{ manager, NetPeerRole::Client };
     SW_EXPECT_FALSE( spawnPickup( "GemD" )->giveTo( collector ) ); // 서버가 아닌 월드는 받는 사람을 정하지 않는다
+
+    // 주운 사람이 갖는 규칙이어도, 가방에 자리가 있어도 클라이언트는 줍지 않는다 — 서버의 것이 남아 두 번 줍는다
+    test::ReflectedFieldRead::write( *seats._pGroup, "_lootRule", CoopLootRule::Collector );
+    Inventory& bag = arrBag[1]->requireInventory();
+    SW_REQUIRE_TRUE( bag.consumeItem( gem, 1 ) );
+    PickupComponent* const pReplica = spawnPickup( "GemE" );
+    SW_EXPECT_FALSE( pReplica->giveTo( collector ) );
+    SW_EXPECT_TRUE( pReplica->pickUp( bag, DestroyUndo{} ) == InventoryCommandResult::NotUsable );
+    SW_EXPECT_TRUE( bag.getItemCount( gem ) == 0 && pReplica->getItem().isEmpty() == false );
 }
 
 /** @brief [CoopGroupComponentTest] 접속이 세운 둘째 플레이어는 세이브에 실린다. 다른 실행에서 되살려 아무도 앉지 않은 채 다시 저장해도 일지 · 가방이 남고, 돌아온 사람들은 자리 차례로 앉아 새로 세우지 않는다 */

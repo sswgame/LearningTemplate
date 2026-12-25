@@ -132,7 +132,7 @@ namespace sw
         BossRaidSnapshot snapshot;
         snapshot._tick = ++_sendTick;
         if ( tryMakeHostSnapshot( snapshot ) )
-            _session.sendRaid( std::move( snapshot ), BossRaidEncounter::kPartySize );
+            _session.sendRaid( std::move( snapshot ), BossRaidEncounter::kPartySize, isMatchEnded() );
     }
 
     void NetBossRaidGameModeComponent::applyRemoteInputs()
@@ -163,15 +163,17 @@ namespace sw
         if ( _sinceInput < kInputInterval.toSecondsFloat32() )
             return;
         _sinceInput                      = 0.0f;
-        const BossRaidMemberInput input  = takeMemberInput();
+        const BossRaidMemberInput input  = makeMemberInput();
         const bool                bStale = _bInputSent == SW_FALSE || _sinceSentInput >= kInputRefresh.toSecondsFloat32();
         const bool                bNew   = input.hasPress() || input.isSameAs( _sentInput ) == false;
         if ( bStale == false && bNew == false )
             return;
+        if ( _session.sendRaidInput( input ) == false )
+            return; // 신뢰 창이 찼다 — 누름을 든 채 다음 간격에 다시 올린다
+        clearMemberPresses();
         _sentInput      = input;
         _sinceSentInput = 0.0f;
         _bInputSent     = SW_TRUE;
-        _session.sendRaidInput( input );
     }
 
     optional<int32> NetBossRaidGameModeComponent::findNetSnapshotTick() const

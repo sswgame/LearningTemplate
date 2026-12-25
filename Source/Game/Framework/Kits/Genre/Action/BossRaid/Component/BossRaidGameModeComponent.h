@@ -84,15 +84,17 @@ namespace sw
         /**
          * @brief 클라이언트: 호스트의 판 @p snapshot 을 이 판에 덮고, 넘어간 단계의 소리 · 결과 · 이번 주 보상을 이쪽에서 치릅니다.
          * @details 데이터와 맞지 않는 판은 버리고 false 입니다. 받아들인 뒤로 이 판은 호스트를 따른다 — 준비 화면 조작(`moveRow` · `changeRow` · `confirm`)을 받지 않는다.
-         *          들어왔을 때 이미 끝나 있던 판은 결과만 보이고 보상을 치르지 않는다(끝나는 걸음을 함께 본 사람만 받는다).
+         *          들어왔을 때 이미 끝나 있던 판은 결과만 보이고 보상을 치르지 않는다(끝나는 걸음을 함께 본 사람만 받는다). 자리를 못 받아 구경하는 사람도 받지 않는다.
          */
         [[nodiscard]] bool applyHostSnapshot( const BossRaidSnapshot& snapshot );
         /** @brief 호스트: 원격 사람의 조작 @p input 을 공격대원 @p memberIndex 에 겁니다. 자동 플레이면 동료 판단에 돌려줍니다. 0 번과 범위 밖은 받지 않습니다. */
         void applyMemberInput( int32 memberIndex, const BossRaidMemberInput& input );
         /** @brief 호스트: 원격 사람이 떠난 공격대원을 동료 판단에 돌려줍니다. */
         void releaseMember( int32 memberIndex ) { _encounter.releaseMember( memberIndex ); }
-        /** @brief 클라이언트: 지금까지 모인 이쪽 조작을 꺼내고 누름을 비웁니다(이동은 다음 입력까지 남는다). */
-        BossRaidMemberInput takeMemberInput();
+        /** @brief 클라이언트: 지금까지 모인 이쪽 조작입니다. 누름은 남아 있으므로 보낸 뒤 `clearMemberPresses` 로 비웁니다. */
+        BossRaidMemberInput makeMemberInput() const;
+        /** @brief 클라이언트: 호스트에 보낸 누름을 비웁니다(이동은 다음 입력까지 남는다). */
+        void clearMemberPresses() { _command.clearPresses(); }
 
         // ---- 읽기 ----
         bool isAwaitingCommand() const { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
@@ -163,7 +165,7 @@ namespace sw
         void startRaid();
         /** @brief 걸음 뒤의 일(소리 · 결과 로그 · 끝내기)을 합니다. */
         void settle( BossRaidPhase before, int32 counterCount, int32 staggerCount );
-        /** @brief `serializeGameState` 의 몸통입니다. 쓰기는 늘 true, 읽기는 읽은 판을 받아들였을 때만 true 입니다(데이터와 맞지 않으면 버리고 그대로 둔다). */
+        /** @brief `serializeGameState` 의 몸통입니다. 쓰기는 `io.isOk()`, 읽기는 읽은 판을 받아들였을 때만 true 입니다(데이터와 맞지 않으면 버리고 그대로 둔다). */
         bool serializeRaid( StateIO& io );
 
     private:
@@ -207,7 +209,9 @@ namespace sw
         PROPERTY( CustomState )
         uint8 _bPreparing : 1;
         PROPERTY( Transient )
-        uint8                  _bFollowingHost : 1; ///< 호스트의 판을 받았다(`applyHostSnapshot`) — 준비 화면 조작을 받지 않는다
-        [[maybe_unused]] uint8 _reserved       : 5;
+        uint8 _bFollowingHost : 1; ///< 호스트의 판을 받았다(`applyHostSnapshot`) — 준비 화면 조작을 받지 않는다
+        PROPERTY( Transient )
+        uint8                  _bSpectator : 1; ///< 호스트가 자리를 주지 않아 구경만 한다 — 보상을 받지 않는다
+        [[maybe_unused]] uint8 _reserved   : 4;
     };
 } // namespace sw

@@ -224,7 +224,11 @@ class MultiProcessSession:
         """
         @p app 을 시나리오 @p scenario(에셋 경로)로 띄운다. 보고는 `<out_dir>/<name>.report.json`. @p stdin 이면 표준 입력 줄을 개발 명령으로 받는다(실행기가 다른 프로세스의 사건을 잇는다).
         무인 실행의 사용자 데이터는 프로세스마다 Automation 아래 제 폴더다 — 밖을 가리키면 App 이 시작을 거절한다(`AutomationUserDataRoot`).
+        설정 파일 자리(`gv_userSettingsFile`)는 받지 않는다. 주지 않으면 App 이 실행마다 새 자리를 잡는데, 묶음의 출력 폴더를 가리키면 그 옆의 플랫폼 저장(`platform/<게임>`)을
+        두 프로세스가 함께 쓰고 다음 실행까지 남겨, 앞선 실행의 진행으로 판정이 통과한다.
         """
+        if "gv_userSettingsFile" in (variables or {}):
+            raise ValueError(f"{name}: start_scenario 에 gv_userSettingsFile 을 주지 않는다 - 무인 실행이 실행마다 새 자리를 잡는다")
         report_path = self.out_dir / f"{name}.report.json"
         report_path.unlink(missing_ok=True)
         command = [app, app_arguments.option("scenario", scenario), app_arguments.option("scenario-report", report_path), app_arguments.flag("unattended")]

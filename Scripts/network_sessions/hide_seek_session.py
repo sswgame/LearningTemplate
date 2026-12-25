@@ -34,9 +34,8 @@ def _run(preset: str) -> int:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
         common = {"gv_firstScene": "dev/maps/hide_seek.scene.xml"}
-        host = group.start_scenario("host", list_exe[0], _HOST_SCENARIO, {**common, "gv_netListenPort": port, "gv_userSettingsFile": group.out_dir / "host.usersettings.json"})
-        client = group.start_scenario("client", list_exe[0], _CLIENT_SCENARIO,
-                                      {**common, "gv_netConnectAddress": f"127.0.0.1:{port}", "gv_userSettingsFile": group.out_dir / "client.usersettings.json"})
+        host = group.start_scenario("host", list_exe[0], _HOST_SCENARIO, {**common, "gv_netListenPort": port})
+        client = group.start_scenario("client", list_exe[0], _CLIENT_SCENARIO, {**common, "gv_netConnectAddress": f"127.0.0.1:{port}"})
         for process in (client, host):
             process.wait(SESSION_SCENARIO_SECONDS)
     problems = []

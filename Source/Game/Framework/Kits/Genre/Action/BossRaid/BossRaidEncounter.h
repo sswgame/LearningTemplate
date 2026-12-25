@@ -49,6 +49,26 @@ namespace sw
         int32  _itemSlot{ kNoSlot }; ///< 0 물약, 1 섬광 수류탄(무력화), 2 폭탄(부위 파괴)
         bool   _bIdentity{ false };
         bool   _bSummon{ false };
+
+        /** @brief 뒤에 온 명령 @p next 를 합칩니다. 이동은 새 값이고, 누름은 새로 눌린 것만 덮어 아직 쓰지 않은 앞 누름을 남깁니다. */
+        void merge( const BossRaidCommand& next )
+        {
+            _move = next._move;
+            if ( next._skillSlot != kNoSlot )
+                _skillSlot = next._skillSlot;
+            if ( next._itemSlot != kNoSlot )
+                _itemSlot = next._itemSlot;
+            _bIdentity = _bIdentity || next._bIdentity;
+            _bSummon   = _bSummon || next._bSummon;
+        }
+        /** @brief 누름을 비웁니다. 이동은 다음 명령까지 남습니다. */
+        void clearPresses()
+        {
+            _skillSlot = kNoSlot;
+            _itemSlot  = kNoSlot;
+            _bIdentity = false;
+            _bSummon   = false;
+        }
     };
 
     /** @brief 갈래 · 보석 · 각인을 반영한 스킬 하나의 수치입니다. */
@@ -140,7 +160,7 @@ namespace sw
 
         /**
          * @brief 공격대원 @p memberIndex 를 원격 사람이 맡아 @p command 를 따릅니다(동료 판단을 대신한다). 이동은 다음 명령까지 유지하고 누름은 다음 걸음 하나에만 씁니다.
-         * @details 0 번은 이 기계의 플레이어라 `update` 의 명령이 몬다. 맡은 자리는 판 상태가 아니라 저장하지 않는다(연결에 딸린 것이다).
+         * @details 한 걸음 앞에 명령이 여럿 오면 누름을 모은다(`BossRaidCommand::merge`). 새 판(`start`)은 그 앞의 누름을 버린다. 0 번은 이 기계의 플레이어라 `update` 의 명령이 몬다. 맡은 자리는 판 상태가 아니라 저장하지 않는다(연결에 딸린 것이다).
          * @return @p memberIndex 가 1 이상 `kPartySize` 미만이 아니면 false 입니다.
          */
         [[nodiscard]] bool commandMember( int32 memberIndex, const BossRaidCommand& command );

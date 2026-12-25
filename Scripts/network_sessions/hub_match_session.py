@@ -64,8 +64,7 @@ def _run(game: str, preset: str) -> int:
         manual_roles = _MANUAL_ROLES_OF.get(game, ())
 
         def start(role: str, scenario: str, link: dict[str, object]) -> ChildProcess:
-            return group.start_scenario(role, list_exe[0], scenario, {"gv_firstMinigame": game, "gv_hubAutoPlay": int(role not in manual_roles), **link,
-                                                                      "gv_userSettingsFile": group.out_dir / f"{role}.usersettings.json"})
+            return group.start_scenario(role, list_exe[0], scenario, {"gv_firstMinigame": game, "gv_hubAutoPlay": int(role not in manual_roles), **link})
 
         host = start("host", host_scenario, {"gv_netListenPort": port})
         client = start("client", client_scenario, {"gv_netConnectAddress": f"127.0.0.1:{port}"})

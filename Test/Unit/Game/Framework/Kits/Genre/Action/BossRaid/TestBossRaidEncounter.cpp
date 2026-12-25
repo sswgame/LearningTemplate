@@ -8,6 +8,7 @@
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidBuild.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidEncounter.h"
+#include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidSnapshot.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -280,6 +281,54 @@ SW_TEST_CASE( BossRaidEncounterTest, RemotePersonDrivesAPartyMemberUntilReleased
     raid.run( 1.0f, false, []()
     { return false; } );
     SW_EXPECT_TRUE( float2::getDistance( idlePosition, getPosition() ) > 1.0f ); // 동료 판단이 보스 곁으로 데려간다
+}
+
+/** @brief [BossRaidEncounterTest] 한 걸음 앞에 명령이 여럿 오면 앞 명령의 누름이 뒤의 이동에 지워지지 않는다. 자리를 돌려주거나 판을 새로 열면 그 앞의 누름은 나가지 않는다 */
+SW_TEST_CASE( BossRaidEncounterTest, RemotePressSurvivesALaterCommandInTheSameStep )
+{
+    constexpr const utf8* kLongGate = R"(<Gate id="g" turnRate="2" enrageTime="300" patternInterval="1">
+        <Health maxHealth="100000"/>
+        <Strike/>
+        <Pattern id="slam" aim="Front" shape="Sector" radius="6" halfAngle="55" windup="1.4" damage="0"/>
+    </Gate>)";
+    constexpr int32 kRemote = 1;
+    Raid            raid;
+    SW_REQUIRE_TRUE( raid.open( kLongGate ) );
+    BossRaidCommand strike;
+    strike._skillSlot = 0;
+    BossRaidCommand walk;
+    walk._move = float2{ 1.0f, 0.0f };
+
+    SW_REQUIRE_TRUE( raid._encounter.commandMember( kRemote, strike ) );
+    raid._encounter.releaseMember( kRemote );
+    SW_REQUIRE_TRUE( raid._encounter.commandMember( kRemote, walk ) ); // 같은 자리를 이어받은 사람
+    raid._encounter.update( kStep, BossRaidCommand{}, false );
+    SW_EXPECT_EQUAL( 0.0f, raid._encounter.getMembers()[kRemote]._damage );
+
+    SW_REQUIRE_TRUE( raid._encounter.commandMember( kRemote, strike ) );
+    SW_REQUIRE_TRUE( raid._encounter.start( raid._catalog, raid._trees, raid._build, 0, 5 ) );
+    raid._encounter.update( kStep, BossRaidCommand{}, false );
+    SW_EXPECT_EQUAL( 0.0f, raid._encounter.getMembers()[kRemote]._damage );
+
+    const float32 startX = raid._encounter.getMembers()[kRemote]._position._x;
+    SW_REQUIRE_TRUE( raid._encounter.commandMember( kRemote, strike ) );
+    SW_REQUIRE_TRUE( raid._encounter.commandMember( kRemote, walk ) );
+    raid._encounter.update( kStep, BossRaidCommand{}, false );
+    SW_EXPECT_TRUE( raid._encounter.getMembers()[kRemote]._damage > 0.0f );
+    SW_EXPECT_TRUE( raid._encounter.getMembers()[kRemote]._position._x > startX ); // 이동은 뒤의 값이다
+}
+
+/** @brief [BossRaidEncounterTest] 올리는 조작은 양자화한 축으로 견준다 — 한 걸음보다 작게 기울였다 놓아도 호스트가 받는 값이 바뀌면 다른 조작이다 */
+SW_TEST_CASE( BossRaidEncounterTest, MemberInputComparesQuantizedSticks )
+{
+    BossRaidMemberInput tilted;
+    tilted._moveX = 0.04f; // 0.05 로 실린다
+    SW_EXPECT_FALSE( tilted.isSameAs( BossRaidMemberInput{} ) );
+    BossRaidMemberInput half;
+    half._moveY = 0.5f;
+    BossRaidMemberInput nearHalf;
+    nearHalf._moveY = 0.51f;
+    SW_EXPECT_TRUE( half.isSameAs( nearHalf ) );
 }
 
 /** @brief [BossRaidEncounterTest] 도는 판의 상태를 빈 판이 읽고 데이터에 다시 걸면 보스 체력 · 단계 · 공격대 자리가 같다(호스트의 판을 클라이언트가 덮는 길). 번호 칸이 데이터 밖을 가리키면 걸지 않는다 */

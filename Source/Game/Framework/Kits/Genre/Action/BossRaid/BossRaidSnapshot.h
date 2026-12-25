@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -56,15 +57,14 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bAutoPlay{ SW_FALSE }; ///< 보낸 쪽이 자동 플레이다 — 호스트의 동료 판단이 그 자리를 몬다
 
-        /** @brief 두 조작이 같은 것을 시키면 true 입니다(양자화 걸음 안의 축 차이는 같다고 본다). 보낼지 가릴 때 씁니다. */
+        /** @brief 두 조작이 같은 것을 시키면 true 입니다(축은 양자화한 값으로 견준다 — 호스트가 받는 값이 같으면 같다). 보낼지 가릴 때 씁니다. */
         bool isSameAs( const BossRaidMemberInput& other ) const
         {
-            constexpr float32 kStickStep = 0.05f;
-            const float32     moveX      = _moveX - other._moveX;
-            const float32     moveY      = _moveY - other._moveY;
-            const bool        bSameStick = -kStickStep < moveX && moveX < kStickStep && -kStickStep < moveY && moveY < kStickStep;
+            constexpr float32 kStickStep = 0.05f; ///< `_moveX` · `_moveY` 의 `Step`
+            const bool        bSameX     = MathUtil::roundToInt<int32>( _moveX / kStickStep ) == MathUtil::roundToInt<int32>( other._moveX / kStickStep );
+            const bool        bSameY     = MathUtil::roundToInt<int32>( _moveY / kStickStep ) == MathUtil::roundToInt<int32>( other._moveY / kStickStep );
             const bool        bSamePress = _skill == other._skill && _item == other._item && _bIdentity == other._bIdentity && _bSummon == other._bSummon;
-            return bSameStick && bSamePress && _bAutoPlay == other._bAutoPlay;
+            return bSameX && bSameY && bSamePress && _bAutoPlay == other._bAutoPlay;
         }
         /** @brief 한 번짜리 누름이 있으면 true 입니다. */
         bool hasPress() const { return _skill != 0 || _item != 0 || _bIdentity == SW_TRUE || _bSummon == SW_TRUE; }

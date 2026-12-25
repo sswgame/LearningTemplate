@@ -153,6 +153,10 @@ namespace sw
         _staggerCount  = 0;
         _bEnraged      = false;
         _stage         = BossRaidPhase::Fight;
+        for ( BossRaidCommand& held : _arrRemoteCommand )
+        {
+            held.clearPresses(); // 준비 화면에서 누른 것이 첫 걸음에 나가지 않게
+        }
         return true;
     }
 
@@ -256,7 +260,7 @@ namespace sw
         const bool bRemoteSeat = 1 <= memberIndex && memberIndex < kPartySize;
         if ( bRemoteSeat == false )
             return false;
-        _arrRemoteCommand[static_cast<size_t>( memberIndex )] = command;
+        _arrRemoteCommand[static_cast<size_t>( memberIndex )].merge( command );
         _remoteMask |= 1u << memberIndex;
         return true;
     }
@@ -279,8 +283,7 @@ namespace sw
     {
         BossRaidCommand&      held    = _arrRemoteCommand[static_cast<size_t>( index )];
         const BossRaidCommand command = held;
-        held                          = BossRaidCommand{};
-        held._move                    = command._move;
+        held.clearPresses();
         return command;
     }
 

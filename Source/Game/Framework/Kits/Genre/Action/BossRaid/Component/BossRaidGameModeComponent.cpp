@@ -52,6 +52,7 @@ namespace sw
         , _bReady{ SW_FALSE }
         , _bPreparing{ SW_TRUE }
         , _bFollowingHost{ SW_FALSE }
+        , _bSpectator{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -85,6 +86,7 @@ namespace sw
         _command        = BossRaidCommand{};
         _localMember    = 0;
         _bFollowingHost = SW_FALSE;
+        _bSpectator     = SW_FALSE;
         _bReady         = SW_TRUE;
         _autoPlayTimer.start( _autoPlayInterval );
         return true;
@@ -344,10 +346,7 @@ namespace sw
         const int32         counterCount = _encounter.getCounterCount();
         const int32         staggerCount = _encounter.getStaggerCount();
         _encounter.update( frameTime.count(), _command, isAutoPlayOn() );
-        // 누름은 한 걸음에만 쓴다(이동은 다음 입력까지 유지)
-        const float2 move = _command._move;
-        _command          = BossRaidCommand{};
-        _command._move    = move;
+        _command.clearPresses(); // 누름은 한 걸음에만 쓴다
         settle( before, counterCount, staggerCount );
     }
 
@@ -366,7 +365,8 @@ namespace sw
         {
             SW_LOG_INFO_ID( "BossRaid.Result", "[BossRaid] %#", findResultLine().c_str() );
             // 호스트가 연 관문에 따라 들어온 사람도 제 입장 조건이 되어야 이번 주 보상을 받는다(혼자 하는 판은 출정에서 이미 봤다)
-            const bool bRewarded = stage == BossRaidPhase::Cleared && _progress.getEntry( *_pCatalog, _gateIndex ) == BossRaidEntryResult::Open;
+            const bool bFoughtClear = stage == BossRaidPhase::Cleared && _bSpectator == SW_FALSE;
+            const bool bRewarded    = bFoughtClear && _progress.getEntry( *_pCatalog, _gateIndex ) == BossRaidEntryResult::Open;
             if ( bRewarded && _progress.settleClear( *_pCatalog, _gateIndex ) )
                 saveProgress();
             finishMatch( stage == BossRaidPhase::Cleared ? MatchResult::Win : MatchResult::Lose );
@@ -493,6 +493,7 @@ namespace sw
         }
         const bool bSeated   = 0 <= snapshot._localMember && snapshot._localMember < BossRaidEncounter::kPartySize;
         _localMember         = bSeated ? snapshot._localMember : 0; // 자리가 없으면 호스트의 자리를 구경한다
+        _bSpectator          = bSeated ? SW_FALSE : SW_TRUE;
         _bFollowingHost      = SW_TRUE;
         const bool bFighting = _bPreparing == SW_FALSE && isMatchEnded() == false;
         if ( bFought && bFighting )
@@ -517,7 +518,7 @@ namespace sw
         (void)_encounter.commandMember( memberIndex, command ); // 0 번 · 범위 밖은 받지 않는다
     }
 
-    BossRaidMemberInput BossRaidGameModeComponent::takeMemberInput()
+    BossRaidMemberInput BossRaidGameModeComponent::makeMemberInput() const
     {
         const float2        move   = _command._move.clampedToLength( 1.0f );
         const bool          bSkill = 0 <= _command._skillSlot && _command._skillSlot < BossRaidMemberInput::kMaxSkill;
@@ -530,8 +531,6 @@ namespace sw
         input._bIdentity = _command._bIdentity ? SW_TRUE : SW_FALSE;
         input._bSummon   = _command._bSummon ? SW_TRUE : SW_FALSE;
         input._bAutoPlay = isAutoPlayOn() ? SW_TRUE : SW_FALSE;
-        _command         = BossRaidCommand{};
-        _command._move   = move;
         return input;
     }
 

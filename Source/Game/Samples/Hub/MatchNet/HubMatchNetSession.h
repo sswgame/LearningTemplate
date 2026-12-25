@@ -106,14 +106,15 @@ namespace sw
         /** @brief 배틀로얄: 클라이언트가 읽을 자기장의 본(설정 · 시드가 같은 자기 판의 자기장)을 정합니다. 받은 상태가 이 위에 덮인다. */
         void seedZone( const BattleRoyaleZone& local ) { _remoteZone = local; }
 
-        void sendZone( const BattleRoyaleZone& zone );
-        void sendMech( const MechArenaSnapshot& snapshot );
-        void sendHorror( const AsymmetricHorrorSnapshot& snapshot );
-        void sendSea( const SeaVoyageSnapshot& snapshot );
+        // 판 상태를 보냅니다. @p bFinal 은 판의 마지막 상태입니다 — 뒤이을 상태가 없으므로 신뢰 창이 차도 조용히 버리지 않는다.
+        void sendZone( const BattleRoyaleZone& zone, bool bFinal );
+        void sendMech( const MechArenaSnapshot& snapshot, bool bFinal );
+        void sendHorror( const AsymmetricHorrorSnapshot& snapshot, bool bFinal );
+        void sendSea( const SeaVoyageSnapshot& snapshot, bool bFinal );
         /** @brief 서버가 아닌 쪽(붙은 클라이언트)이면 true 입니다. */
         bool isClient() const;
-        /** @brief 클라이언트: 선원의 조작을 서버에 보냅니다. 서버이거나 세션이 없으면 아무것도 하지 않습니다. */
-        void sendSeaInput( const SeaCrewInput& input );
+        /** @brief 클라이언트: 선원의 조작을 서버에 보냅니다. 신뢰 창이 차 넣지 못했거나 서버 · 세션 없음이면 false 이고, 부른 쪽이 한 번짜리 요청을 들고 있다가 다시 보냅니다. */
+        [[nodiscard]] bool sendSeaInput( const SeaCrewInput& input );
         /** @brief 서버: 지난 번 뒤에 받은 선원의 조작을 온 차례대로 @p outListInput 에 옮깁니다. */
         void takeSeaInputs( vector<SeaCrewInput>& outListInput );
 
@@ -121,11 +122,11 @@ namespace sw
          * @brief 서버: 레이드의 판 @p snapshot 을 월드에 든 연결마다 보냅니다. 연결마다 빈 공격대원(1 부터 @p memberCount 앞까지, 0 은 호스트)을 온 차례대로 맡기고 그 번호를 함께 싣습니다.
          * @details 자리가 다 찼으면 `BossRaidSnapshot::kNoMember` 를 실어 구경만 하게 한다. 떠난 연결의 자리는 `onPeerLeftWorld` 가 비운다.
          */
-        void sendRaid( BossRaidSnapshot snapshot, int32 memberCount );
+        void sendRaid( BossRaidSnapshot snapshot, int32 memberCount, bool bFinal );
         /** @brief 서버: 공격대원 @p member 를 원격 연결이 맡고 있으면 true 입니다. */
         bool isRaidMemberSeated( int32 member ) const;
-        /** @brief 클라이언트: 공격대원의 조작을 서버에 보냅니다. 서버이거나 세션이 없으면 아무것도 하지 않습니다. */
-        void sendRaidInput( const BossRaidMemberInput& input );
+        /** @brief 클라이언트: 공격대원의 조작을 서버에 보냅니다. false 의 뜻은 `sendSeaInput` 과 같습니다. */
+        [[nodiscard]] bool sendRaidInput( const BossRaidMemberInput& input );
         /** @brief 서버: 지난 번 뒤에 받은 공격대원의 조작을 온 차례대로 @p outListInput 에 옮깁니다. */
         void takeRaidInputs( vector<HubRaidMemberInput>& outListInput );
 

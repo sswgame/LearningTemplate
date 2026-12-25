@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -79,8 +80,8 @@ namespace sw
         /** @brief 든 조각을 정합니다. 시작 전에 부릅니다(`spawn` · 테스트). */
         void setItem( const InventorySlot& item );
 
-        /** @brief @p takeBack 은 이 조각을 가방에서 도로 빼는 일입니다(되감기). 가방 @p bag(캐릭터의 것 — `InventoryCommandKind::PickUp` 명령이 입구를 지난 뒤 장비 컴포넌트가 넘긴다)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 다 들어가지 않으면 아무것도 바꾸지 않고 false 입니다. */
-        [[nodiscard]] bool pickUp( Inventory& bag, DestroyUndo takeBack );
+        /** @brief @p takeBack 은 이 조각을 가방에서 도로 빼는 일입니다(되감기). 가방 @p bag(캐릭터의 것 — `InventoryCommandKind::PickUp` 명령이 입구를 지난 뒤 장비 컴포넌트가 넘긴다)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 다 들어가지 않으면 `NoRoom`, 전리품을 서버가 지급하는 협동 클라이언트(`CoopGroupComponent::canGrantLoot`)면 `NotUsable` 이고 아무것도 바꾸지 않습니다. */
+        [[nodiscard]] InventoryCommandResult pickUp( Inventory& bag, DestroyUndo takeBack );
         /**
          * @brief @p target 이 받을 가방(`IItemCollector::findForTarget`)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 받을 가방이 없거나 차면 경고를 남기고 그대로 둡니다(false).
          * @details 게임 스레드(틱 밖)에서 부른다 — 가방은 다른 오브젝트의 상태다.

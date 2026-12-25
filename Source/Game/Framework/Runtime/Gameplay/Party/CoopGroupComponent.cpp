@@ -565,7 +565,7 @@ namespace sw
     bool CoopGroupComponent::canGrantLoot() const
     {
         const GameObjectManager* const pManager = findManager();
-        return _lootRule == CoopLootRule::Collector || pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
+        return pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
     }
 
     optional<uint32> CoopGroupComponent::findSeatOfController( const GameObject& object ) const

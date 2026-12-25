@@ -18,6 +18,13 @@ namespace sw
     {
         constexpr size_t kMaxPendingSeaInput  = 64;
         constexpr size_t kMaxPendingRaidInput = 64;
+
+        /**
+         * @brief 판 상태를 보내는 방식입니다. 도는 판은 다음 상태가 앞 것을 대신하므로 뒤처진 클라이언트의 창이 차도 연결을 닫지 않는다.
+         * @details 마지막 상태(@p bFinal)는 대신할 다음 것이 없어 신뢰 창 전체를 쓴다. 그것도 차면 연결을 닫는다 — 결과를 못 받은 채 끝나지 않는 판을 보고 있게 두지 않는다.
+         */
+        NetSendMode chooseSendMode( bool bFinal )
+        { return bFinal ? NetSendMode{} : NetSendMode::failOnFull(); }
     } // namespace
 
     HubMatchNetSession::HubMatchNetSession()
@@ -94,7 +101,7 @@ namespace sw
         return true;
     }
 
-    void HubMatchNetSession::sendZone( const BattleRoyaleZone& zone )
+    void HubMatchNetSession::sendZone( const BattleRoyaleZone& zone, bool bFinal )
     {
         if ( canSend() == false )
             return;
@@ -104,32 +111,32 @@ namespace sw
             SW_LOG_ERROR_ID( "HubMatchNet.ZoneOutOfRange", "[HubMatchNet] a zone value is outside its declared range - the zone message is not sent" );
             return;
         }
-        (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), NetSendMode::failOnFull() ); // 다음 상태가 앞 것을 대신하므로 뒤처진 클라이언트의 창이 차도 연결을 닫지 않는다
+        (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), chooseSendMode( bFinal ) );
     }
 
-    void HubMatchNetSession::sendMech( const MechArenaSnapshot& snapshot )
+    void HubMatchNetSession::sendMech( const MechArenaSnapshot& snapshot, bool bFinal )
     {
         // 범위 밖 값이면 코덱이 오류를 남기고 false 다(보내지 않는다).
         if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Mech>( snapshot ) )
-            (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), NetSendMode::failOnFull() );
+            (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), chooseSendMode( bFinal ) );
     }
 
-    void HubMatchNetSession::sendHorror( const AsymmetricHorrorSnapshot& snapshot )
+    void HubMatchNetSession::sendHorror( const AsymmetricHorrorSnapshot& snapshot, bool bFinal )
     {
         if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Horror>( snapshot ) )
-            (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), NetSendMode::failOnFull() );
+            (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), chooseSendMode( bFinal ) );
     }
 
-    void HubMatchNetSession::sendSea( const SeaVoyageSnapshot& snapshot )
+    void HubMatchNetSession::sendSea( const SeaVoyageSnapshot& snapshot, bool bFinal )
     {
         if ( canSend() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Sea>( snapshot ) )
-            (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), NetSendMode::failOnFull() );
+            (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::all(), chooseSendMode( bFinal ) );
     }
 
-    void HubMatchNetSession::sendSeaInput( const SeaCrewInput& input )
+    bool HubMatchNetSession::sendSeaInput( const SeaCrewInput& input )
     {
-        if ( isClient() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::SeaInput>( input ) )
-            (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() );
+        return isClient() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::SeaInput>( input ) &&
+               _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() ) > 0;
     }
 
     void HubMatchNetSession::takeSeaInputs( vector<SeaCrewInput>& outListInput )
@@ -138,7 +145,7 @@ namespace sw
         outListInput.swap( _listSeaInput );
     }
 
-    void HubMatchNetSession::sendRaid( BossRaidSnapshot snapshot, int32 memberCount )
+    void HubMatchNetSession::sendRaid( BossRaidSnapshot snapshot, int32 memberCount, bool bFinal )
     {
         if ( canSend() == false )
             return;
@@ -158,7 +165,7 @@ namespace sw
             }
             snapshot._localMember = pSeat != nullptr ? pSeat->_member : BossRaidSnapshot::kNoMember;
             if ( _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::Raid>( snapshot ) )
-                (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ); // 다음 판이 앞 것을 대신한다
+                (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::connection( connectionID ), chooseSendMode( bFinal ) );
         }
     }
 
@@ -167,10 +174,10 @@ namespace sw
         return VectorUtil::findBy<&RaidSeat::_member>( _listRaidSeat, member ) != nullptr;
     }
 
-    void HubMatchNetSession::sendRaidInput( const BossRaidMemberInput& input )
+    bool HubMatchNetSession::sendRaidInput( const BossRaidMemberInput& input )
     {
-        if ( isClient() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::RaidInput>( input ) )
-            (void)_writer.send( _pNetSession->getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() );
+        return isClient() && _writer.writeMessage<HubMatchNetMessage::Table, HubMatchNetMessage::RaidInput>( input ) &&
+               _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() ) > 0;
     }
 
     void HubMatchNetSession::takeRaidInputs( vector<HubRaidMemberInput>& outListInput )
@@ -248,7 +255,14 @@ namespace sw
     void HubMatchNetSession::onPeerLeftWorld( int32 connectionID )
     {
         SW_LOG_INFO_ID( "HubMatchNet.PeerLeft", "[HubMatchNet] connection %# left the match world", connectionID );
-        (void)VectorUtil::removeSingleBy<&RaidSeat::_connection>( _listRaidSeat, connectionID ); // 떠난 사람의 공격대원은 판이 동료 판단에 돌려준다(`isRaidMemberSeated`)
+        const RaidSeat* const pSeat = VectorUtil::findBy<&RaidSeat::_connection>( _listRaidSeat, connectionID );
+        if ( pSeat != nullptr )
+        {
+            // 떠난 사람의 공격대원은 판이 동료 판단에 돌려준다(`isRaidMemberSeated`). 아직 꺼내지 않은 조작이 그 자리를 다시 사람 몫으로 만들지 않게 함께 버린다
+            (void)VectorUtil::removeIf( _listRaidInput, [member = pSeat->_member]( const HubRaidMemberInput& remote )
+            { return remote._member == member; } );
+            (void)VectorUtil::removeSingleBy<&RaidSeat::_connection>( _listRaidSeat, connectionID );
+        }
         // shortcut: 선원을 연결별로 가르지 않아, 한 사람이 떠나면 축을 모두 놓는다(남은 선원의 다음 입력이 다시 싣는다). 선원마다 몸을 세울 때 연결 번호별로 든다.
         _listSeaInput.push_back( SeaCrewInput{} );
     }
