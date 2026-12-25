@@ -292,6 +292,7 @@ namespace sw
                     case RenderPassKind::DisplayCompositeUI:
                     case RenderPassKind::MeshletCull:
                     case RenderPassKind::StrandHairSimulate:
+                    case RenderPassKind::WaterRippleSimulate:
                     case RenderPassKind::Count:
                         break;
                 }

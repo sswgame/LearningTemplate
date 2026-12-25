@@ -220,6 +220,8 @@ namespace sw
         FogVolumeParams,
         FogVolumeTemporal,     ///< 볼륨 안개 froxel 패스의 (기록 비율, 그림자 표본 수, 지역 안개 볼륨 수, 연막 구멍 수). 기록이 없으면 비율 0(`FrameFog::makeTemporalParams`)
         SurfaceDeformParams,   ///< 표면 변형 층의 창(`SurfaceDeformBinding::_params`). 지면 · 지형의 정점 셰이더와 그림자 패스가 같은 값을 읽는다
+        WaterRippleParams,     ///< 물 잔물결 층의 창(`WaterRippleRenderer::makeShaderParams`). 층이 없으면 0 이고 물 셰이더가 읽지 않는다
+        WaterRippleControl,    ///< 물 잔물결 층의 상태 텍스처 번호 · 텍셀 크기(`WaterRippleRenderer::makeShaderControl`)
         MaterialGlobalWeather, ///< 전역 머티리얼 값(`MaterialGlobals`)
         MaterialGlobalRain,
         MaterialGlobalEnvironment,
@@ -875,6 +877,8 @@ namespace sw
             {                 EngineConstant::FogVolumeParams,                   { "g_FogVolumeParams", EngineConstantBuffer::Pass }},
             {               EngineConstant::FogVolumeTemporal,                 { "g_FogVolumeTemporal", EngineConstantBuffer::Pass }},
             {             EngineConstant::SurfaceDeformParams,              { "g_SurfaceDeformParams", EngineConstantBuffer::Frame }},
+            {               EngineConstant::WaterRippleParams,                { "g_WaterRippleParams", EngineConstantBuffer::Frame }},
+            {              EngineConstant::WaterRippleControl,               { "g_WaterRippleControl", EngineConstantBuffer::Frame }},
             {           EngineConstant::MaterialGlobalWeather,            { "g_MaterialGlobalWeather", EngineConstantBuffer::Frame }},
             {              EngineConstant::MaterialGlobalRain,               { "g_MaterialGlobalRain", EngineConstantBuffer::Frame }},
             {       EngineConstant::MaterialGlobalEnvironment,        { "g_MaterialGlobalEnvironment", EngineConstantBuffer::Frame }},
@@ -1096,6 +1100,7 @@ namespace sw
             { cbname::kRootConstants, sizeof( shadermath::VFXSimulateRootConstants ), "engine/shaders/vfx/vfx_simulate.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::NanCheckRootConstants ), "engine/shaders/gpu/gpu_nan_check.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::MeshletCullRootConstants ), "engine/shaders/gpu/meshlet_cull.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::WaterRippleRootConstants ), "engine/shaders/water/water_ripple_simulate.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/rhi_contract.hlsl" },
             // 숫자 줄 — C++ 쪽 static_assert 가 본다(단어 하나 · 단어 배열 패커 · 에디터 셰이더)
             { cbname::kRootConstants, 4, "engine/shaders/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy
