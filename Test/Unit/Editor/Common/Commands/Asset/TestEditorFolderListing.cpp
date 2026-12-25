@@ -114,8 +114,8 @@ SW_TEST_CASE( EditorFolderListingTest, OutputsOfOtherKindsDoNotAttach )
 SW_TEST_CASE( EditorFolderListingTest, WorkersDoNotLookUpTheEditorScope )
 {
     const AbsolutePath root = sw::test::makeScratchPath( "worker" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/a/scene.scene.xml" ), "<Scene>\n  <Sprite _texture=\"game/a/now.png\"/>\n</Scene>\n" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/a/now.png" ), "png" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "game/a/scene.scene.xml" ), "<Scene>\n  <Sprite _texture=\"game/a/now.png\"/>\n</Scene>\n" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "game/a/now.png" ), "png" ).has_value() );
     const AssetPaths&  assetPaths   = engine::getSubsystem<AssetPaths>();
     const AbsolutePath sourceFolder = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), "raw/common/heightfields" ); // 원본 폴더라야 산출물 규칙까지 지난다
 

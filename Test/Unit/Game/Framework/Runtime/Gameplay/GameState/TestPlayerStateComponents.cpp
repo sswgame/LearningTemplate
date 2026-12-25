@@ -195,6 +195,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, FoundFromThePawn )
     PawnComponent*             pPawn       = pPawnObject->addComponent<PawnComponent>();
     GameObject*                pController = manager.createGameObject( hashed_string( "Controller" ) );
     WalletComponent*           pWallet     = pController->addComponent<WalletComponent>();
+    test::ReflectedFieldRead::edit<hashed_string>( *pWallet, "_currency" ) = hashed_string( "Gold" ); // 플레이를 시작하려면 채워야 하는 필수 칸이다
     PlayerControllerComponent* pPlayer     = pController->addComponent<PlayerControllerComponent>();
     manager.beginPlay();
 

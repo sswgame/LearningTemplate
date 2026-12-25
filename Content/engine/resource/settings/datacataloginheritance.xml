@@ -82,6 +82,14 @@
 			<Field name="_listLabel" key="_name"/>
 		</Field>
 	</Document>
+	<Document root="SurfaceKindCatalog">
+		<Field name="_listKind" key="_name">
+			<Field name="_listReaction" key="_name">
+				<Field name="_footprint"/>
+				<Field name="_ripple"/>
+			</Field>
+		</Field>
+	</Document>
 	<Document root="VFXEffectDef">
 		<Field name="_listEmitter" key="_name">
 			<Field name="_mesh"/>

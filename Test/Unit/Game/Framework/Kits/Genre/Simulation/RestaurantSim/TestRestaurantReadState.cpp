@@ -154,7 +154,7 @@ namespace
     struct RestaurantRun
     {
         sw::ItemCatalog                        _items{};
-        sw::Inventory                          _pantry{ _items, 0 };
+        sw::Inventory                          _pantry{ _items, 64 }; ///< 빈 아이템 카탈로그는 겹침 수가 1 이라 재료 하나가 한 칸을 쓴다
         sw::Wallet                             _wallet{};
         sw::ReputationState                    _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::optional<sw::RestaurantSimulation> _simulation{}; ///< 식당은 기본 생성자가 없어 `setup` 이 연다
@@ -275,7 +275,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, GoneCustomersLeaveTheList )
     RestaurantRun run;
     run._simulation.emplace( _catalog, recipes, run._items, _shops, run._wallet, run._reputation, _clock, run._pantry, makeRules() );
     sw::RestaurantSimulation& simulation = *run._simulation;
-    (void)simulation.addIngredient( "broth", 1, 1 ); // 국 하나 몫 — 둘째 손님은 시킬 것이 없어 나간다
+    SW_REQUIRE_EQUAL( 1, simulation.addIngredient( "broth", 1, 1 ) ); // 국 하나 몫 — 둘째 손님은 시킬 것이 없어 나간다
     (void)simulation.hireStaff( "cook", sw::StaffRole::Cook, 10 );
     (void)simulation.hireStaff( "server", sw::StaffRole::Server, 8 );
     simulation.openDay( "sunny" );
