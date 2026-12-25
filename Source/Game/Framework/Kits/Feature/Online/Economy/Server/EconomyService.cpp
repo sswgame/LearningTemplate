@@ -131,6 +131,7 @@ namespace sw
         , _auditJob{}
         , _refundCursorJob{}
         , _deliveryJob{}
+        , _listingExpiryPass{}
         , _listingExpiryJob{}
         , _receiptWindow{}
         , _uniqueSetWindowCall{}
@@ -375,10 +376,10 @@ namespace sw
     {
         if ( _settings._market.isEnabled() == false || _listingExpiryJob.tryStart( now ) == false )
             return;
-        _store.submit( [pCurrencies = _settings._pCurrencyCatalog, now, maxCount = _settings._market._expirySweepMaxCount]( IServiceStoreConnection& connection )
+        _store.submit( [pCurrencies = _settings._pCurrencyCatalog, now, maxCount = _settings._market._expirySweepMaxCount, pass = _listingExpiryPass]( IServiceStoreConnection& connection )
         {
             EconomyMarketSweepStats stats;
-            EconomyMarketLogic::sweepExpired( connection, *pCurrencies, now, maxCount, stats );
+            EconomyMarketLogic::sweepExpired( connection, *pCurrencies, now, maxCount, pass, stats );
             return stats;
         }, [this]( const EconomyMarketSweepStats& stats, ServiceStoreCompletion completion )
         { completeListingExpiry( stats, completion ); } );
@@ -387,11 +388,15 @@ namespace sw
     void EconomyService::completeListingExpiry( const EconomyMarketSweepStats& stats, ServiceStoreCompletion completion )
     {
         _listingExpiryJob.finish();
+        _listingExpiryPass = stats._pass;
         _balanceNotification.notifyChanges( stats._listChange );
-        if ( stats._failedCount > 0 && completion.isCancelled() == false )
-            SW_LOG_WARNING_ID( "EconomyService.ListingExpiryLeft", "만료된 거래소 등록 %# 건을 돌려주지 못했습니다 - 다음 정리가 다시 합니다", stats._failedCount );
-        if ( stats._bMore == SW_TRUE )
-            _listingExpiryJob.request();
+        if ( _listingExpiryPass.hasMore() )
+        {
+            _listingExpiryJob.request(); // 바퀴가 남았으므로 다음 틱에 바로 잇는다
+            return;
+        }
+        if ( _listingExpiryPass._failedCount > 0 && completion.isCancelled() == false )
+            SW_LOG_WARNING_ID( "EconomyService.ListingExpiryLeft", "만료된 거래소 등록 %# 건을 돌려주지 못했습니다 - 다음 정리가 다시 합니다", _listingExpiryPass._failedCount );
     }
 
     void EconomyService::confirmDelivery( const ReceiptValidationResult& receipt )

@@ -43,6 +43,7 @@
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -377,6 +378,7 @@ namespace sw
         ServicePeriodicJob                        _auditJob;                  ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
         ServicePeriodicJob                        _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetry` 뒤에 다시 읽는다
         ServicePeriodicJob                        _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanInterval` 마다
+        ServiceTTLDuePass                         _listingExpiryPass;         ///< 만료 등록 정리가 돌고 있는 바퀴다. 묶음 사이에 이어 준다
         ServicePeriodicJob                        _listingExpiryJob;          ///< 만료 등록 정리이다. 기동 직후 한 번, 그 뒤 `_market._expirySweepInterval` 마다
         SharedWindowCounter                       _receiptWindow;             ///< 계정마다 영수증 지급 요청을 세는 서버 전체 창이다(`attachCache` 가 붙이고 `shutdown` 이 뗀다)
         unordered_set<uint64>                     _uniqueSetWindowCall;       ///< 창 셈의 답을 기다리는 지급 요청이다. `shutdown` 이 창을 떼며 `kUnavailable` 로 끝낸다

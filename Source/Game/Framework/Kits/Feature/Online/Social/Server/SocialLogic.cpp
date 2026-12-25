@@ -466,12 +466,13 @@ namespace sw
     void SocialLogic::refreshPresence( UnixMilliseconds now )
     {
         vector<AccountID> listDue;
-        _presenceRefreshQueue.takeDue( now, SocialLogicInternal::kPresenceRefresh, listDue, SocialLogicInternal::kPresenceRefreshBatch );
+        _presenceRefreshQueue.takeDue( now, listDue, SocialLogicInternal::kPresenceRefreshBatch );
         for ( const AccountID accountID : listDue )
         {
             const auto localIt = _mapAccountToLocal.find( accountID );
-            SW_ASSERT( localIt != _mapAccountToLocal.end() ); // 떠날 때 함께 뺀다(`removeAccount`)
-            _presenceRefreshQueue.set( accountID, now + SocialLogicInternal::kPresenceRefresh );
+            if ( localIt == _mapAccountToLocal.end() )
+                continue; // 떠난 계정이다. 떠날 때 함께 빼지만(`removeAccount`) 어긋나도 없는 줄을 읽지 않는다
+            _presenceRefreshQueue.set( accountID, now, SocialLogicInternal::kPresenceRefresh );
             if ( writePresenceRecord( SocialPresence{ localIt->second._activity, accountID, localIt->second._status } ) == false )
                 SW_LOG_WARNING_ID( "SocialLogic.SocialLogicPresenceAccountNot", "SocialLogic: presence of account %# was not refreshed - it expires from the cache", accountID );
         }
@@ -480,14 +481,13 @@ namespace sw
     void SocialLogic::retryFailedLoads( UnixMilliseconds now )
     {
         vector<AccountID> listDue;
-        _loadRetryQueue.takeDue( now, SocialLogicInternal::kLinkLoadRetry, listDue, SocialLogicInternal::kLinkLoadRetryBatch );
+        _loadRetryQueue.takeDue( now, listDue, SocialLogicInternal::kLinkLoadRetryBatch );
         for ( const AccountID accountID : listDue )
         {
             const auto localIt = _mapAccountToLocal.find( accountID );
-            SW_ASSERT( localIt != _mapAccountToLocal.end() ); // 떠날 때 함께 뺀다(`removeAccount`)
-            if ( localIt->second._bLoading == SW_TRUE )
-                continue; // 다른 요청이 건 읽기가 돌고 있다. 그것도 실패하면 완료가 다시 올린다(`applyLinksLoaded`)
-            localIt->second._loadRetryAt = now + SocialLogicInternal::kLinkLoadRetry;
+            if ( localIt == _mapAccountToLocal.end() || localIt->second._bLoading == SW_TRUE )
+                continue; // 떠난 계정이거나, 다른 요청이 건 읽기가 돌고 있다. 그것도 실패하면 완료가 다시 올린다(`applyLinksLoaded`)
+            localIt->second._loadRetriedAt = now;
             startLoad( accountID, 0 );
         }
     }
@@ -592,7 +592,7 @@ namespace sw
             localIt->second._bLoading = SW_FALSE;
             if ( bReadOk == false )
             {
-                _loadRetryQueue.set( accountID, localIt->second._loadRetryAt ); // 첫 실패는 다음 틱에, 다시 읽기의 실패는 그 읽기를 건 때에서 간격 뒤에 다시 읽는다
+                _loadRetryQueue.set( accountID, localIt->second._loadRetriedAt, SocialLogicInternal::kLinkLoadRetry ); // 첫 실패는 다음 틱에, 다시 읽기의 실패는 그 읽기를 건 때에서 간격 뒤에 다시 읽는다
             }
             else
             {
@@ -646,7 +646,7 @@ namespace sw
         LocalAccount& local = ensureLocal( accountID );
         local._status       = status;
         local._activity     = string( activity );
-        _presenceRefreshQueue.set( accountID, now + SocialLogicInternal::kPresenceRefresh );
+        _presenceRefreshQueue.set( accountID, now, SocialLogicInternal::kPresenceRefresh );
         publishPresence( accountID, local );
         pushCompletion( requestTag, SocialResult::Ok );
     }

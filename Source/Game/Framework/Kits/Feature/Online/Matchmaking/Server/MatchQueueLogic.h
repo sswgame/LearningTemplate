@@ -19,8 +19,10 @@
  *          Nakama 의 메모리 매처, OpenMatch 의 디렉터와 할당기, PlayFab 의 Matchmaking 에서 Multiplayer Servers 로 이어지는 흐름에 해당한다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/DeadlineQueue.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
@@ -247,6 +249,95 @@ namespace sw
             PartySnapshot            _party{};
         };
 
+        /**
+         * @class PendingJoinTable
+         * @brief 티켓을 내기 전의 한 단계에서 답을 기다리는 줄 서기들입니다. 열쇠(답이 싣고 오는 번호)와 거기 든 계정 어느 쪽으로도 꺼냅니다.
+         * @details 표와 계정 색인을 함께 넣고 뺀다. 둘을 따로 들면 한쪽만 고친 자리가 없는 줄 서기를 가리킨다. 든 줄 서기의 `_listAccount` 는 꺼낼 때까지 바뀌지 않는다.
+         */
+        template <typename TWait>
+        class PendingJoinTable
+        {
+        public:
+            PendingJoinTable() = default;
+
+            /** @brief @p key 로 답이 올 줄 서기를 넣습니다. 같은 열쇠가 이미 있으면 넣지 않고 false 입니다. */
+            bool add( uint64 key, TWait&& wait )
+            {
+                const auto [waitIt, bInserted] = _mapKeyToWait.try_emplace( key, std::move( wait ) );
+                if ( bInserted == false )
+                    return false;
+                for ( const AccountID accountID : waitIt->second._listAccount )
+                {
+                    _mapAccountToKey[accountID] = key;
+                }
+                return true;
+            }
+
+            /** @brief @p key 의 줄 서기를 꺼냅니다. 기다리는 동안 빠졌으면 비어 있습니다. */
+            optional<TWait> take( uint64 key )
+            {
+                const auto waitIt = _mapKeyToWait.find( key );
+                if ( waitIt == _mapKeyToWait.end() )
+                    return nullopt;
+                optional<TWait> taken{ std::move( waitIt->second ) };
+                _mapKeyToWait.erase( waitIt );
+                for ( const AccountID accountID : taken->_listAccount )
+                {
+                    const auto keyIt = _mapAccountToKey.find( accountID );
+                    if ( keyIt != _mapAccountToKey.end() && keyIt->second == key )
+                        _mapAccountToKey.erase( keyIt );
+                }
+                return taken;
+            }
+
+            /** @brief 계정 @p accountID 가 든 줄 서기를 꺼냅니다. 없으면 비어 있습니다. */
+            optional<TWait> takeByAccount( AccountID accountID )
+            {
+                const auto keyIt = _mapAccountToKey.find( accountID );
+                return keyIt == _mapAccountToKey.end() ? nullopt : take( keyIt->second );
+            }
+
+            /** @brief @p predicate 가 고른 줄 서기를 먼저 선 차례(열쇠 순)로 꺼냅니다. */
+            template <typename TPredicate>
+            vector<TWait> takeIf( const TPredicate& predicate )
+            {
+                vector<uint64> listKey;
+                for ( const auto& [key, wait] : _mapKeyToWait )
+                {
+                    if ( predicate( wait ) )
+                        listKey.push_back( key );
+                }
+                VectorUtil::sort( listKey );
+                vector<TWait> listTaken;
+                for ( const uint64 key : listKey )
+                {
+                    if ( optional<TWait> taken = take( key ) )
+                        listTaken.push_back( std::move( *taken ) );
+                }
+                return listTaken;
+            }
+
+            bool contains( AccountID accountID ) const { return _mapAccountToKey.count( accountID ) != 0; }
+
+            void clear()
+            {
+                _mapKeyToWait.clear();
+                _mapAccountToKey.clear();
+            }
+
+        private:
+            unordered_map<uint64, TWait>     _mapKeyToWait;
+            unordered_map<AccountID, uint64> _mapAccountToKey;
+        };
+
+        /** @brief 파티 찾기나 매칭 제한 확인의 답을 기다리는 줄 서기입니다. */
+        struct JoinWait
+        {
+            PendingJoin       _join{};
+            vector<AccountID> _listAccount{};
+            uint64            _partyID{ 0 }; ///< 파티를 찾는 동안은 0 이다
+        };
+
         /** @brief 통계를 읽기를 기다리는 줄 서기입니다. 다른 서버의 파티원은 이 서버 메모리에 통계가 없습니다. */
         struct RatingWait
         {
@@ -254,39 +345,14 @@ namespace sw
             vector<AccountID> _listAccount{};
             vector<AccountID> _listRetained{}; ///< 여기서 올려 달라고 한 계정이다. 끝나면 내린다
             uint64            _partyID{ 0 };
-            uint64            _waitID{ 0 };
-        };
-
-        /** @brief 매칭 제한 확인의 답을 기다리는 줄 서기입니다. */
-        struct BanWait
-        {
-            PendingJoin       _join{};
-            vector<AccountID> _listAccount{};
-            uint64            _partyID{ 0 };
         };
 
         /** @brief 파티 기록에 티켓 잡기를 기다리는 줄 서기입니다. 잡은 뒤에만 티켓이 대기열에 들어갑니다. */
         struct PartyReservation
         {
-            PendingJoin _join{};
-            MatchTicket _ticket{};
-            uint8       _bDropped{ SW_FALSE }; ///< 기다리는 동안 빠졌다. 잡히면 바로 푼다
-        };
-
-        /** @brief 티켓을 내기 전의 줄 서기가 답을 기다리는 단계입니다. */
-        enum class PendingJoinStep : uint8
-        {
-            PartyLookup, ///< 파티 찾기(`_partyLookupTable`, 열쇠는 찾기 태그)
-            BanCheck,    ///< 매칭 제한 확인(`_mapCheckToBanWait`, 열쇠는 확인 태그)
-            RatingWait,  ///< 통계 읽기(`_listRatingWait`, 열쇠는 `RatingWait::_waitID`)
-            Reservation, ///< 파티 기록에 잡기(`_mapTicketToReservation`, 열쇠는 티켓 id)
-        };
-
-        /** @brief 계정 하나가 든 줄 서기의 자리입니다. 계정은 한 번에 한 줄 서기에만 든다(`isJoinPending` 이 겹친 줄 서기를 거절한다). */
-        struct PendingJoinRef
-        {
-            uint64          _key{ 0 };
-            PendingJoinStep _step{ PendingJoinStep::PartyLookup };
+            PendingJoin       _join{};
+            vector<AccountID> _listAccount{};
+            MatchTicket       _ticket{};
         };
 
         /** @brief 명단 기록 쓰기를 기다리는 결과 하나입니다. `_recipientID` 가 있으면(로비 멤버) 그 계정에 바로 알리고, 없으면 티켓을 낸 서버로 보냅니다. */
@@ -314,25 +380,20 @@ namespace sw
         void   applyJoinParty( const PendingJoin& join, MatchmakingServiceResult result, const PartySnapshot& party );
         /** @brief 파티 기록에 남은 다른 서버의 티켓을 권한 매처와 낸 서버에서 빼고 기록에서 지웁니다. */
         void applyLeaveParty( const LeaveRequest& leave, MatchmakingServiceResult result, const PartySnapshot& party );
-        /** @brief 통계가 모두 있으면 티켓을 내고, 아니면 올려 달라고 한 뒤 기다립니다. */
         /** @brief 줄 설 계정 전원의 매칭 제한을 묻고, 없으면 `prepareTicket` 으로 잇습니다. */
         void requestMatchBan( const PendingJoin& join, const vector<AccountID>& listAccount, uint64 partyID );
         void onMatchBanRead( uint64 checkTag, MatchmakingServiceResult result );
+        /** @brief 통계가 모두 있으면 티켓을 내고, 아니면 올려 달라고 한 뒤 기다립니다. */
         void prepareTicket( const PendingJoin& join, const vector<AccountID>& listAccount, uint64 partyID );
         /** @brief 다 읽었거나 시한이 지난 줄 서기의 티켓을 냅니다. 시한이 지났으면 `submitTicket` 이 RatingUnavailable 로 끝냅니다. */
         void               updateRatingWaits( UnixMilliseconds now );
         [[nodiscard]] bool isRatingLoaded( const MatchModeDef& mode, AccountID accountID ) const;
         void               releaseRetained( const RatingWait& wait ) const;
         [[nodiscard]] bool isJoinPending( AccountID accountID ) const;
-        /** @brief 줄 서기 하나에 든 계정들을 단계 @p step 의 열쇠 @p key 로 찾게 합니다. */
-        void trackPendingJoin( const vector<AccountID>& listAccount, PendingJoinStep step, uint64 key );
-        /** @brief 그 단계가 끝나 계정들의 자리를 지웁니다. 다른 단계 · 다른 줄 서기의 자리는 남깁니다. */
-        void untrackPendingJoin( const vector<AccountID>& listAccount, PendingJoinStep step, uint64 key );
-        /** @brief 파티 찾기 · 통계 읽기 · 파티 기록 잡기를 기다리는, 그 계정이 든 줄 서기를 NotQueued 로 끝냅니다. 있었으면 true 입니다. */
+        /** @brief 파티 찾기 · 매칭 제한 확인 · 통계 읽기 · 파티 기록 잡기를 기다리는, 그 계정이 든 줄 서기를 NotQueued 로 끝냅니다. 있었으면 true 입니다. */
         [[nodiscard]] bool dropPendingJoin( AccountID accountID );
-        /** @brief 파티 기록의 답을 기다리는 티켓을 버립니다. 요청은 NotQueued 로 한 번만 끝나고, 답이 오면 기록을 풉니다. */
-        void dropReservation( PartyReservation& reservation );
-        void untrackReservation( const PartyReservation& reservation );
+        /** @brief 파티 기록 표에서 꺼낸 티켓을 버립니다. 요청은 NotQueued 로 끝나고, 잡기의 답이 오면 기록을 풉니다. */
+        void dropReservation( const PartyReservation& reservation );
         /** @brief 티켓을 만듭니다. 파티면 파티 기록에 먼저 잡고(`onPartyTicketReserved`), 혼자면 바로 대기열에 넣습니다. */
         void submitTicket( const PendingJoin& join, const vector<AccountID>& listAccount, uint64 partyID );
         void onPartyTicketReserved( uint64 ticketID, MatchmakingServiceResult result, const PartySnapshot& party );
@@ -376,20 +437,20 @@ namespace sw
         DeadlineQueue<uint64>                    _ticketTimeoutQueue; ///< 이 서버가 낸 티켓의 시한이다(모드 시한 + 배정 포기 + 결과 여유). 권한이 넘어가 결과가 오지 않으면 Timeout 으로 끝낸다
         DeadlineQueue<uint64>                    _cancelWaitQueue;    ///< 빠지기를 보낸 티켓이 권한 서버의 확인 답을 기다리는 시한이다. 든 티켓은 빠지는 중이고, 지나면 Cancelled 로 끝낸다
         unordered_map<AccountID, uint64>         _mapAccountToTicket;
-        PendingRequestTable<uint64, PartyLookup> _partyLookupTable; ///< 파티 찾기를 기다리는 줄 서기(주인은 계정) · 빠지기(주인 없음)이다
-        vector<RatingWait>                       _listRatingWait;
-        unordered_map<uint64, BanWait>           _mapCheckToBanWait;
-        unordered_map<uint64, PartyReservation>  _mapTicketToReservation; ///< 파티 기록에 잡히기를 기다리는 티켓이다
-        unordered_map<AccountID, PendingJoinRef> _mapAccountToPending;    ///< 티켓을 내기 전의 줄 서기에 든 계정이다. 파티원마다 위 네 목록을 훑지 않는다
+        PendingRequestTable<uint64, PartyLookup> _leaveLookupTable;        ///< 파티 찾기를 기다리는 빠지기이다
+        PendingJoinTable<JoinWait>               _joinLookupTable;         ///< 파티 찾기를 기다리는 줄 서기이다. 열쇠는 찾기 태그
+        PendingJoinTable<JoinWait>               _banCheckTable;           ///< 매칭 제한 확인을 기다린다. 열쇠는 확인 태그
+        PendingJoinTable<RatingWait>             _ratingWaitTable;         ///< 통계 읽기를 기다린다. 열쇠는 새 번호
+        PendingJoinTable<PartyReservation>       _reservationTable;        ///< 파티 기록에 잡히기를 기다리는 티켓이다. 열쇠는 티켓 id
+        unordered_map<uint64, uint64>            _mapDroppedTicketToParty; ///< 잡기의 답이 오기 전에 버린 티켓 → 그 파티. 답이 오면 기록을 푼다
         EventBuffer<MatchQueueCompletion>        _completionBuffer;
         EventBuffer<MatchQueueNotification>      _notificationBuffer;
         EventBuffer<ServerBusTopicChange>        _topicBuffer;
         MatchQueueDependencies                   _dependencies;
         Subscription                             _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
         IDAllocator<uint64>                      _lookupTagAllocator;
-        Duration                                 _longestTicketWait; ///< 낸 티켓의 시한까지 길이 가운데 가장 긴 것이다(벽시계가 되돌아가면 `_ticketTimeoutQueue` 가 이보다 먼 시한을 당긴다)
-        UnixMilliseconds                         _now;               ///< 마지막 `update` 의 시각이다(빠지기의 확인 시한을 센다)
-        uint32                                   _sequence;          ///< `allocateID` 의 순번이다
+        UnixMilliseconds                         _now;      ///< 마지막 `update` 의 시각이다(빠지기의 확인 시한을 센다)
+        uint32                                   _sequence; ///< `allocateID` 의 순번이다
     };
 
     /** @brief 매칭의 서버 버스 주제입니다. 내보내는 클래스의 정적 멤버로 두지 않습니다(지연 로드 모듈은 데이터를 가져올 수 없습니다). */

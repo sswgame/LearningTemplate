@@ -134,7 +134,7 @@ namespace sw
         : _listTicket{}
         , _listRatingOrder{}
         , _listUsed{}
-        , _setTicketID{}
+        , _uniqueTicketID{}
         , _listBackfill{}
         , _anchorAttemptCount{}
         , _definition{}
@@ -166,7 +166,7 @@ namespace sw
     {
         _listTicket.clear();
         _listRatingOrder.clear();
-        _setTicketID.clear();
+        _uniqueTicketID.clear();
         _listBackfill.clear();
         _nextAttempt       = UnixMilliseconds::min();
         _bRatingOrderDirty = SW_FALSE;
@@ -285,7 +285,7 @@ namespace sw
         queued._averageRating = ticket.computeAverageRating();
         const auto insertIt   = std::upper_bound( _listTicket.begin(), _listTicket.end(), queued, MatchmakerInternal::AgeOrder{} );
         _listTicket.insert( insertIt, std::move( queued ) );
-        _setTicketID.insert( ticket._ticketID );
+        _uniqueTicketID.insert( ticket._ticketID );
         _nextAttempt       = UnixMilliseconds::min();
         _bRatingOrderDirty = SW_TRUE;
         return MatchmakingResult::Ok;
@@ -293,7 +293,7 @@ namespace sw
 
     bool Matchmaker::removeTicket( uint64 ticketID )
     {
-        if ( _setTicketID.erase( ticketID ) == 0 )
+        if ( _uniqueTicketID.erase( ticketID ) == 0 )
             return false; // 다른 모드 · 다른 서버의 티켓도 묻는다(`MatchQueueLogic::cancelTicket`). 없는 티켓은 목록을 훑지 않는다
         VectorUtil::removeIf( _listTicket, [ticketID]( const MatchQueuedTicket& queued )
         { return queued._ticket._ticketID == ticketID; } ); // 오래 기다린 순을 지킨다
@@ -303,7 +303,7 @@ namespace sw
 
     bool Matchmaker::hasTicket( uint64 ticketID ) const
     {
-        return _setTicketID.count( ticketID ) != 0;
+        return _uniqueTicketID.count( ticketID ) != 0;
     }
 
     void Matchmaker::onTicketsRemoved()
@@ -325,7 +325,7 @@ namespace sw
         {
             if ( listMarked[index] == 0 )
                 continue;
-            _setTicketID.erase( _listTicket[index]._ticket._ticketID );
+            _uniqueTicketID.erase( _listTicket[index]._ticket._ticketID );
             bAnyRemoved = true;
         }
         if ( bAnyRemoved == false )
@@ -376,7 +376,7 @@ namespace sw
             { return now - queued._ticket._enqueued > _definition._maxWait; } );
             for ( MatchQueuedTicket& queued : listTimedOut )
             {
-                _setTicketID.erase( queued._ticket._ticketID );
+                _uniqueTicketID.erase( queued._ticket._ticketID );
                 outListTimedOut.push_back( std::move( queued._ticket ) );
             }
             onTicketsRemoved();

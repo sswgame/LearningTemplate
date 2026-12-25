@@ -326,13 +326,13 @@ namespace sw
             _pPartyLobby->removeAccount( accountID );
             return;
         }
-        _graceQueue.set( accountID, _now + _reconnectGrace );
+        _graceQueue.set( accountID, _now, _reconnectGrace );
     }
 
     void MatchmakingService::expireGrace( UnixMilliseconds now )
     {
         vector<AccountID> listExpired; // 찾기의 답이 유예를 다시 적을 수 있어(`handleGracePresenceResult`) 모두 꺼낸 뒤에 묻는다
-        _graceQueue.takeDue( now, _reconnectGrace, listExpired );
+        _graceQueue.takeDue( now, listExpired );
         for ( const AccountID accountID : listExpired )
         {
             const bool bFinding = _presenceFinds.findByAccount( accountID, accountID, [this, accountID]( const AccountPresenceResult& result, PendingRequestEndReason end )
@@ -346,12 +346,12 @@ namespace sw
     {
         if ( end == PendingRequestEndReason::Cancelled )
         {
-            _graceQueue.set( accountID, _now ); // 내려가는 서버는 유예를 지킬 수 없다 — 아래 정리가 뺀다
+            _graceQueue.set( accountID, _now, Duration::zero() ); // 내려가는 서버는 유예를 지킬 수 없다 — 아래 정리가 뺀다
             return;
         }
         if ( result.isLookupFailed() )
         {
-            _graceQueue.set( accountID, _now + _reconnectGrace ); // 돌아왔는지 모른다 — 빼지 않고 유예를 한 번 더 둔 뒤 다시 찾는다
+            _graceQueue.set( accountID, _now, _reconnectGrace ); // 돌아왔는지 모른다 — 빼지 않고 유예를 한 번 더 둔 뒤 다시 찾는다
             return;
         }
         if ( result.isOnline() || _pPartyLobby == nullptr )

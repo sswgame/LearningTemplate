@@ -156,7 +156,7 @@ namespace sw
             uint8                _bLoaded{ SW_FALSE };
             uint8                _bLoading{ SW_FALSE };
             uint8                _bReloadPending{ SW_FALSE }; ///< 읽는 도중 관계가 바뀌었다. 끝나면 다시 읽는다
-            UnixMilliseconds     _loadRetryAt{};              ///< 실패한 읽기를 다시 맡길 수 있는 시각. 읽기가 또 실패하면 이 시각으로 `_loadRetryQueue` 에 오른다
+            UnixMilliseconds     _loadRetriedAt{};            ///< 실패한 읽기를 마지막으로 다시 맡긴 시각. 읽기가 또 실패하면 이 시각에서 간격 뒤로 `_loadRetryQueue` 에 오른다
         };
 
         struct PresenceQuery

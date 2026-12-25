@@ -388,6 +388,27 @@ SW_TEST_CASE( TradeLogicTest, LaterTradeWithEarlierDeadlineClosesFirst )
     SW_EXPECT_EQUAL( 0, rig._service.getOpenTradeCount() );
 }
 
+/** @brief [TradeLogicTest] 벽시계가 되돌아가도 거래 시한은 그대로다 — 저장소가 마지막 변경 시각으로 판정하므로 일찍 꺼내면 닫지 못할 일만 맡긴다 */
+SW_TEST_CASE( TradeLogicTest, ClockStepBackKeepsTheTradeDeadline )
+{
+    TradeWorld    world;
+    TradeFixture& rig = world._rig;
+    (void)rig.invite( kAlice, kBob );
+    (void)rig.takeUpdates();
+
+    const UnixMilliseconds stepped = kNow - Duration::fromSeconds( 3600 );
+    rig._service.update( kNow );
+    rig._service.update( stepped );
+    rig._service.update( stepped + rig._settings._inviteTimeout ); // 시한을 당겼다면 여기서 닫기를 맡긴다
+    SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
+    SW_EXPECT_EQUAL( 1, rig._service.getOpenTradeCount() );
+
+    rig._service.update( kNow + rig._settings._inviteTimeout );
+    const vector<TradeSnapshot> listClosed = rig.takeUpdates();
+    SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
+    SW_EXPECT_TRUE( listClosed[0]._closeReason == TradeCloseReason::Timeout );
+}
+
 /** @brief [TradeLogicTest] 시한 처리가 저장소 실패로 지면 잊지 않고 다시 시도해 닫는다 */
 SW_TEST_CASE( TradeLogicTest, ExpiryRetriesAfterStoreFailure )
 {

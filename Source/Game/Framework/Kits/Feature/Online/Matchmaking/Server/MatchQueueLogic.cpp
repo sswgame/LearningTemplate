@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Serialization/BitWriter.h"
@@ -23,8 +22,6 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
-#include <algorithm>
-
 namespace sw
 {
     namespace
@@ -39,17 +36,17 @@ namespace sw
         , _ticketTimeoutQueue{}
         , _cancelWaitQueue{}
         , _mapAccountToTicket{}
-        , _partyLookupTable{}
-        , _listRatingWait{}
-        , _mapCheckToBanWait{}
-        , _mapTicketToReservation{}
-        , _mapAccountToPending{}
+        , _leaveLookupTable{}
+        , _joinLookupTable{}
+        , _banCheckTable{}
+        , _ratingWaitTable{}
+        , _reservationTable{}
+        , _mapDroppedTicketToParty{}
         , _completionBuffer{}
         , _notificationBuffer{}
         , _topicBuffer{}
         , _dependencies{}
         , _lookupTagAllocator{}
-        , _longestTicketWait{}
         , _now{}
         , _sequence{ 0 }
     {
@@ -232,11 +229,12 @@ namespace sw
                 state._reader->shutdown();
         }
         _mapModeState.clear();
-        _partyLookupTable.discardAll();
-        _mapCheckToBanWait.clear();      // 늦게 온 확인 답은 태그를 찾지 못하고 버려진다
-        _listRatingWait.clear();         // 통계 창은 내리지 않는다 — 먼저 내려갔을 수 있고, 내려갈 때 메모리를 비운다
-        _mapTicketToReservation.clear(); // 늦게 온 잡기 답은 찾지 못하고 버려진다. 기록의 티켓은 멤버가 빠지기로 푼다(`applyLeaveParty`)
-        _mapAccountToPending.clear();
+        _leaveLookupTable.discardAll();
+        _joinLookupTable.clear();
+        _banCheckTable.clear();    // 늦게 온 확인 답은 태그를 찾지 못하고 버려진다
+        _ratingWaitTable.clear();  // 통계 창은 내리지 않는다 — 먼저 내려갔을 수 있고, 내려갈 때 메모리를 비운다
+        _reservationTable.clear(); // 늦게 온 잡기 답은 찾지 못하고 버려진다. 기록의 티켓은 멤버가 빠지기로 푼다(`applyLeaveParty`)
+        _mapDroppedTicketToParty.clear();
         _dependencies._pRouter = nullptr;
         _dependencies._pBus    = nullptr;
     }
@@ -352,14 +350,14 @@ namespace sw
     {
         // 권한이 넘어가서 티켓을 잃었으면 결과가 오지 않는다. 두 시한이 함께 됐으면 Timeout 이 먼저다(끝난 티켓은 빠지기 큐에서도 빠진다)
         vector<uint64> listTimedOut;
-        _ticketTimeoutQueue.takeDue( now, _longestTicketWait, listTimedOut );
+        _ticketTimeoutQueue.takeDue( now, listTimedOut );
         for ( const uint64 ticketID : listTimedOut )
         {
             expireLocalTicket( ticketID, MatchQueueResult::Timeout );
         }
         // 빠지기의 확인 답이 시한 안에 오지 않으면(권한 서버가 없다) 빠진 것으로 끝낸다
         vector<uint64> listCancelled;
-        _cancelWaitQueue.takeDue( now, _dependencies._cancelConfirmWait, listCancelled );
+        _cancelWaitQueue.takeDue( now, listCancelled );
         for ( const uint64 ticketID : listCancelled )
         {
             expireLocalTicket( ticketID, MatchQueueResult::Cancelled );
@@ -461,21 +459,16 @@ namespace sw
         }
         // 파티장이면 파티 전체를 넣는다. 파티 기록을 읽은 뒤(onPartyFound)에 처리한다
         const uint64 lookupTag = _lookupTagAllocator.allocate();
-        trackPendingJoin( vector<AccountID>{ accountID }, PendingJoinStep::PartyLookup, lookupTag );
-        (void)_partyLookupTable.track( lookupTag, accountID, [this, join, lookupTag]( const PartyLookup& lookup, PendingRequestEndReason end )
-        {
-            untrackPendingJoin( vector<AccountID>{ join._accountID }, PendingJoinStep::PartyLookup, lookupTag );
-            if ( end == PendingRequestEndReason::Answered )
-                applyJoinParty( join, lookup._result, lookup._party );
-            else
-                _completionBuffer.push( MatchQueueCompletion{ join._requestTag, 0, MatchmakingResult::NotQueued } ); // 찾는 동안 빠졌다
-        } );                                                                                                         // 표는 방금 낸 번호다
+        (void)_joinLookupTable.add( lookupTag, JoinWait{ std::move( join ), vector<AccountID>{ accountID }, 0 } ); // 태그는 방금 낸 번호다
         _dependencies._pPartyLobby->findPartyOfAccount( accountID, lookupTag, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchQueueLogic::onPartyFound, this ) );
     }
 
     void MatchQueueLogic::onPartyFound( uint64 lookupTag, MatchmakingServiceResult result, const PartySnapshot& party )
     {
-        (void)_partyLookupTable.answer( lookupTag, PartyLookup{ result, party } ); // 모르는 표는 빠진 줄 서기의 늦은 답이다
+        if ( const optional<JoinWait> wait = _joinLookupTable.take( lookupTag ) )
+            applyJoinParty( wait->_join, result, party );
+        else
+            (void)_leaveLookupTable.answer( lookupTag, PartyLookup{ result, party } ); // 모르는 태그는 빠진 줄 서기의 늦은 답이다
     }
 
     void MatchQueueLogic::applyJoinParty( const PendingJoin& join, MatchmakingServiceResult result, const PartySnapshot& party )
@@ -511,49 +504,26 @@ namespace sw
     void MatchQueueLogic::requestMatchBan( const PendingJoin& join, const vector<AccountID>& listAccount, uint64 partyID )
     {
         const uint64 checkTag = _lookupTagAllocator.allocate();
-        _mapCheckToBanWait.insert_or_assign( checkTag, BanWait{ join, listAccount, partyID } ); // 답이 부른 자리에서 올 수 있어 먼저 넣는다
-        trackPendingJoin( listAccount, PendingJoinStep::BanCheck, checkTag );
+        (void)_banCheckTable.add( checkTag, JoinWait{ join, listAccount, partyID } ); // 답이 부른 자리에서 올 수 있어 먼저 넣는다. 태그는 방금 낸 번호다
         _dependencies._pMatchSanction->requestMatchBan( checkTag, listAccount, join._now,
                                                         SW_DELEGATE_METHOD( IMatchSanctionSource::ReadDelegate, &MatchQueueLogic::onMatchBanRead, this ) );
     }
 
     void MatchQueueLogic::onMatchBanRead( uint64 checkTag, MatchmakingServiceResult result )
     {
-        const auto waitIt = _mapCheckToBanWait.find( checkTag );
-        if ( waitIt == _mapCheckToBanWait.end() )
+        const optional<JoinWait> wait = _banCheckTable.take( checkTag );
+        if ( wait.has_value() == false )
             return; // 기다리는 동안 빠졌다
-        const BanWait wait = std::move( waitIt->second );
-        _mapCheckToBanWait.erase( waitIt );
-        untrackPendingJoin( wait._listAccount, PendingJoinStep::BanCheck, checkTag );
         if ( result == MatchmakingResult::Ok )
-            prepareTicket( wait._join, wait._listAccount, wait._partyID );
+            prepareTicket( wait->_join, wait->_listAccount, wait->_partyID );
         else
-            _completionBuffer.push( MatchQueueCompletion{ wait._join._requestTag, 0, result } );
+            _completionBuffer.push( MatchQueueCompletion{ wait->_join._requestTag, 0, result } );
     }
 
     bool MatchQueueLogic::isJoinPending( AccountID accountID ) const
     {
-        return _mapAccountToPending.count( accountID ) != 0;
-    }
-
-    void MatchQueueLogic::trackPendingJoin( const vector<AccountID>& listAccount, PendingJoinStep step, uint64 key )
-    {
-        for ( const AccountID accountID : listAccount )
-        {
-            _mapAccountToPending[accountID] = PendingJoinRef{ key, step };
-        }
-    }
-
-    void MatchQueueLogic::untrackPendingJoin( const vector<AccountID>& listAccount, PendingJoinStep step, uint64 key )
-    {
-        for ( const AccountID accountID : listAccount )
-        {
-            const auto pendingIt = _mapAccountToPending.find( accountID );
-            if ( pendingIt == _mapAccountToPending.end() )
-                continue;
-            if ( pendingIt->second._step == step && pendingIt->second._key == key )
-                _mapAccountToPending.erase( pendingIt );
-        }
+        const bool bReading = _joinLookupTable.contains( accountID ) || _banCheckTable.contains( accountID );
+        return bReading || _ratingWaitTable.contains( accountID ) || _reservationTable.contains( accountID );
     }
 
     bool MatchQueueLogic::isRatingLoaded( const MatchModeDef& mode, AccountID accountID ) const
@@ -589,9 +559,7 @@ namespace sw
         wait._join        = join;
         wait._listAccount = listAccount;
         wait._partyID     = partyID;
-        wait._waitID      = _lookupTagAllocator.allocate();
-        trackPendingJoin( listAccount, PendingJoinStep::RatingWait, wait._waitID );
-        _listRatingWait.push_back( std::move( wait ) );
+        (void)_ratingWaitTable.add( _lookupTagAllocator.allocate(), std::move( wait ) ); // 열쇠는 방금 낸 번호다
     }
 
     void MatchQueueLogic::releaseRetained( const RatingWait& wait ) const
@@ -604,7 +572,7 @@ namespace sw
 
     void MatchQueueLogic::updateRatingWaits( UnixMilliseconds now )
     {
-        const vector<RatingWait> listFinished = VectorUtil::extractIf( _listRatingWait, [this, now]( const RatingWait& wait )
+        const vector<RatingWait> listFinished = _ratingWaitTable.takeIf( [this, now]( const RatingWait& wait )
         {
             const MatchModeDef* pMode   = findMode( wait._join._modeID );
             bool                bLoaded = true;
@@ -616,7 +584,6 @@ namespace sw
         } );
         for ( const RatingWait& finished : listFinished )
         {
-            untrackPendingJoin( finished._listAccount, PendingJoinStep::RatingWait, finished._waitID );
             submitTicket( finished._join, finished._listAccount, finished._partyID );
             releaseRetained( finished );
         }
@@ -658,35 +625,35 @@ namespace sw
             enqueueTicket( mode, join, ticket );
             return;
         }
-        PartyReservation& reservation = _mapTicketToReservation[ticket._ticketID];
-        reservation._join             = join;
-        reservation._ticket           = ticket;
-        trackPendingJoin( listAccount, PendingJoinStep::Reservation, ticket._ticketID );
+        (void)_reservationTable.add( ticket._ticketID, PartyReservation{ join, listAccount, ticket } ); // 티켓 id 는 방금 낸 번호다
         _dependencies._pPartyLobby->reservePartyTicket( partyID, ticket._ticketID, listAccount, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchQueueLogic::onPartyTicketReserved, this ) );
     }
 
     void MatchQueueLogic::onPartyTicketReserved( uint64 ticketID, MatchmakingServiceResult result, const PartySnapshot& /*party*/ )
     {
         // 멤버는 기록이 견주었다
-        const auto reservationIt = _mapTicketToReservation.find( ticketID );
-        if ( reservationIt == _mapTicketToReservation.end() )
-            return;
-        const PartyReservation reservation = std::move( reservationIt->second );
-        _mapTicketToReservation.erase( reservationIt );
-        untrackReservation( reservation );
-        const bool          bDropped = reservation._bDropped != SW_FALSE;
-        const MatchModeDef* pMode    = findMode( reservation._join._modeID );
-        if ( result == MatchmakingResult::Ok && pMode == nullptr )
-            result = MatchmakingResult::UnknownMode; // 잡은 파티 기록은 아래에서 푼다
-        if ( result == MatchmakingResult::Ok && bDropped == false )
+        const auto droppedIt = _mapDroppedTicketToParty.find( ticketID );
+        if ( droppedIt != _mapDroppedTicketToParty.end() )
         {
-            enqueueTicket( *pMode, reservation._join, reservation._ticket );
+            const uint64 partyID = droppedIt->second;
+            _mapDroppedTicketToParty.erase( droppedIt );
+            _dependencies._pPartyLobby->clearPartyTicket( partyID, ticketID ); // 요청의 완료는 빠질 때 갔다
             return;
         }
-        // 빠졌거나 잡지 못했다. 쓰기의 답만 잃었을 수 있으므로(kUnavailable) 어느 쪽이든 푼다 — 비교 후 지우기라 남의 티켓은 남는다.
-        _dependencies._pPartyLobby->clearPartyTicket( reservation._ticket._partyID, ticketID );
-        if ( bDropped == false ) // 빠진 요청의 완료는 빠질 때 갔다
-            _completionBuffer.push( MatchQueueCompletion{ reservation._join._requestTag, 0, result } );
+        const optional<PartyReservation> reservation = _reservationTable.take( ticketID );
+        if ( reservation.has_value() == false )
+            return;
+        const MatchModeDef* pMode = findMode( reservation->_join._modeID );
+        if ( result == MatchmakingResult::Ok && pMode == nullptr )
+            result = MatchmakingResult::UnknownMode; // 잡은 파티 기록은 아래에서 푼다
+        if ( result == MatchmakingResult::Ok )
+        {
+            enqueueTicket( *pMode, reservation->_join, reservation->_ticket );
+            return;
+        }
+        // 쓰기의 답만 잃었을 수 있으므로(kUnavailable) 잡지 못했어도 푼다 — 비교 후 지우기라 남의 티켓은 남는다.
+        _dependencies._pPartyLobby->clearPartyTicket( reservation->_ticket._partyID, ticketID );
+        _completionBuffer.push( MatchQueueCompletion{ reservation->_join._requestTag, 0, result } );
     }
 
     void MatchQueueLogic::enqueueTicket( const MatchModeDef& mode, const PendingJoin& join, const MatchTicket& ticket )
@@ -697,8 +664,7 @@ namespace sw
         local._partyID     = ticket._partyID;
         // 권한 서버가 모드 시한에 Timeout 을 내고, 만든 경기는 배정 포기까지 쥔다. 그 결과가 올 여유를 더한 뒤에도 없으면 권한이 넘어가 잃은 티켓이다
         const Duration ticketWait = mode._maxWait + _dependencies._policy._noServerGiveUp + _dependencies._policy._resultGrace;
-        _longestTicketWait        = MathUtil::max( _longestTicketWait, ticketWait );
-        _ticketTimeoutQueue.set( ticket._ticketID, join._now + ticketWait );
+        _ticketTimeoutQueue.set( ticket._ticketID, join._now, ticketWait );
         for ( const MatchMember& member : ticket._listMember )
         {
             local._listAccount.push_back( member._accountID );
@@ -996,7 +962,7 @@ namespace sw
             ticket._listLeaveRequestTag.push_back( leaveRequestTag );
         if ( _cancelWaitQueue.contains( ticketID ) )
             return; // 이미 빼는 중이다 — 같은 답을 기다린다
-        _cancelWaitQueue.set( ticketID, _now + _dependencies._cancelConfirmWait );
+        _cancelWaitQueue.set( ticketID, _now, _dependencies._cancelConfirmWait );
         const string modeID = ticket._modeID;
         removeFromQueue( modeID, ticketID ); // 권한이 이 서버면 여기서 바로 답이 온다(notifyLocalTicket)
     }
@@ -1059,43 +1025,24 @@ namespace sw
 
     bool MatchQueueLogic::dropPendingJoin( AccountID accountID )
     {
-        const auto pendingIt = _mapAccountToPending.find( accountID );
-        if ( pendingIt == _mapAccountToPending.end() )
-            return false;
-        const PendingJoinRef pending = pendingIt->second; // 아래에서 그 줄 서기의 계정을 모두 지운다
-        switch ( pending._step )
+        optional<JoinWait> reading = _joinLookupTable.takeByAccount( accountID );
+        if ( reading.has_value() == false )
+            reading = _banCheckTable.takeByAccount( accountID );
+        if ( reading.has_value() )
         {
-            case PendingJoinStep::PartyLookup:
-            {
-                _partyLookupTable.cancelOwnedBy( accountID ); // 완료가 자리를 지우고 NotQueued 를 낸다
-                return true;
-            }
-            case PendingJoinStep::BanCheck:
-            {
-                const auto waitIt = _mapCheckToBanWait.find( pending._key );
-                SW_ASSERT( waitIt != _mapCheckToBanWait.end() );
-                const BanWait dropped = std::move( waitIt->second );
-                _mapCheckToBanWait.erase( waitIt );
-                untrackPendingJoin( dropped._listAccount, pending._step, pending._key );
-                _completionBuffer.push( MatchQueueCompletion{ dropped._join._requestTag, 0, MatchmakingResult::NotQueued } );
-                return true;
-            }
-            case PendingJoinStep::RatingWait:
-            {
-                const optional<RatingWait> dropped = VectorUtil::extractBy<&RatingWait::_waitID>( _listRatingWait, pending._key );
-                SW_ASSERT( dropped.has_value() );
-                untrackPendingJoin( dropped->_listAccount, pending._step, pending._key );
-                _completionBuffer.push( MatchQueueCompletion{ dropped->_join._requestTag, 0, MatchmakingResult::NotQueued } );
-                releaseRetained( *dropped );
-                return true;
-            }
-            case PendingJoinStep::Reservation:
-            {
-                const auto reservationIt = _mapTicketToReservation.find( pending._key );
-                SW_ASSERT( reservationIt != _mapTicketToReservation.end() );
-                dropReservation( reservationIt->second );
-                return true;
-            }
+            _completionBuffer.push( MatchQueueCompletion{ reading->_join._requestTag, 0, MatchmakingResult::NotQueued } );
+            return true;
+        }
+        if ( const optional<RatingWait> rating = _ratingWaitTable.takeByAccount( accountID ) )
+        {
+            _completionBuffer.push( MatchQueueCompletion{ rating->_join._requestTag, 0, MatchmakingResult::NotQueued } );
+            releaseRetained( *rating );
+            return true;
+        }
+        if ( const optional<PartyReservation> reservation = _reservationTable.takeByAccount( accountID ) )
+        {
+            dropReservation( *reservation );
+            return true;
         }
         return false;
     }
@@ -1120,7 +1067,7 @@ namespace sw
         }
         // 이 서버의 티켓이 없다. 다른 서버(죽었을 수 있다)가 낸 파티 티켓이 파티 기록에 남아 있으면 그것을 푼다
         const uint64 lookupTag = _lookupTagAllocator.allocate();
-        (void)_partyLookupTable.track( lookupTag, 0, [this, leave = LeaveRequest{ accountID, requestTag }]( const PartyLookup& lookup )
+        (void)_leaveLookupTable.track( lookupTag, 0, [this, leave = LeaveRequest{ accountID, requestTag }]( const PartyLookup& lookup )
         { applyLeaveParty( leave, lookup._result, lookup._party ); } ); // 표는 방금 낸 번호다
         _dependencies._pPartyLobby->findPartyOfAccount( accountID, lookupTag, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchQueueLogic::onPartyFound, this ) );
     }
@@ -1152,29 +1099,17 @@ namespace sw
             requestCancel( ticketID, 0 ); // 권한 서버가 뺀 뒤에 멤버에게 Cancelled 가 간다
             return true;
         }
-        const auto reservationIt = _mapTicketToReservation.find( ticketID );
-        if ( reservationIt == _mapTicketToReservation.end() )
-            return false;
-        dropReservation( reservationIt->second );
-        return true;
-    }
-
-    void MatchQueueLogic::untrackReservation( const PartyReservation& reservation )
-    {
-        vector<AccountID> listAccount;
-        for ( const MatchMember& member : reservation._ticket._listMember )
+        if ( const optional<PartyReservation> reservation = _reservationTable.take( ticketID ) )
         {
-            listAccount.push_back( member._accountID );
+            dropReservation( *reservation );
+            return true;
         }
-        untrackPendingJoin( listAccount, PendingJoinStep::Reservation, reservation._ticket._ticketID );
+        return _mapDroppedTicketToParty.count( ticketID ) != 0; // 이미 버렸고 잡기의 답을 기다린다
     }
 
-    void MatchQueueLogic::dropReservation( PartyReservation& reservation )
+    void MatchQueueLogic::dropReservation( const PartyReservation& reservation )
     {
-        if ( reservation._bDropped != SW_FALSE )
-            return;
-        untrackReservation( reservation );
-        reservation._bDropped = SW_TRUE; // 잡기는 이미 나갔다. 답이 오면 푼다(`onPartyTicketReserved`)
+        _mapDroppedTicketToParty[reservation._ticket._ticketID] = reservation._ticket._partyID; // 잡기는 이미 나갔다. 답이 오면 푼다(`onPartyTicketReserved`)
         _completionBuffer.push( MatchQueueCompletion{ reservation._join._requestTag, 0, MatchmakingResult::NotQueued } );
     }
 

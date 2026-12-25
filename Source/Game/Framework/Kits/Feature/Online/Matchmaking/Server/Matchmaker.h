@@ -100,7 +100,7 @@ namespace sw
         vector<MatchQueuedTicket> _listTicket;      ///< 늘 오래 기다린 순(넣은 시각, 같으면 티켓 id)이다. `addTicket` 이 제자리에 넣고 빼기는 순서를 지킨다
         vector<int32>             _listRatingOrder; ///< (실력, 티켓 번호) 오름차순의 티켓 번호다. `_bRatingOrderDirty` 면 낡았다
         vector<uint8>             _listUsed;        ///< `process` 가 경기에 쓴 티켓 표시다. 용량을 이어 쓴다
-        unordered_set<uint64>     _setTicketID;     ///< `_listTicket` 의 id 다. 같은 id 를 다시 넣는지 목록을 훑지 않고 본다
+        unordered_set<uint64>     _uniqueTicketID;  ///< `_listTicket` 의 id 다. 같은 id 를 다시 넣는지 목록을 훑지 않고 본다
         PROPERTY( Transient )
         vector<MatchBackfillRequest> _listBackfill; ///< 들어온 순서(오래된 것 먼저)이다
         PROPERTY( Transient )

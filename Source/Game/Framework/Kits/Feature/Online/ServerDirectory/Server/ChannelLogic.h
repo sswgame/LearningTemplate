@@ -92,12 +92,47 @@ namespace sw
             UnixMilliseconds  _since{};
         };
 
+        /**
+         * @class WaitingLineTable
+         * @brief 채널마다 하나인 대기열과, 계정이 선 대기열의 색인입니다. 줄 번호는 `_policy._listChannel` 의 순서입니다.
+         * @details 줄 · 사람 수 · 색인을 함께 고친다. 따로 들면 한쪽만 고친 자리가 없는 줄을 가리킨다. 계정은 한 줄에만 선다.
+         */
+        class WaitingLineTable
+        {
+        public:
+            WaitingLineTable();
+
+            /** @brief 모두 비우고 줄 @p lineCount 개로 다시 섭니다. */
+            void reset( size_t lineCount );
+            /** @brief 묶음 @p listMember 를 줄 @p lineIndex 의 끝에 세웁니다. 다른 줄에 선 멤버는 먼저 뺍니다. */
+            void push( size_t lineIndex, const vector<AccountID>& listMember, UnixMilliseconds since );
+            /** @brief 계정 하나를 선 줄에서 뺍니다. 남은 멤버는 자리를 지키고, 빈 묶음은 사라집니다. */
+            void remove( AccountID accountID );
+            /** @brief 앞 묶음 @p groupCount 개를 한 번에 뺍니다. */
+            void removeFront( size_t lineIndex, size_t groupCount );
+
+            /** @brief 줄 @p lineIndex 의 묶음들입니다. 앞이 먼저 선 것이다. */
+            const vector<Waiting>& getGroups( size_t lineIndex ) const { return _listLine[lineIndex]._listGroup; }
+            int32                  getMemberCount( size_t lineIndex ) const { return _listLine[lineIndex]._memberCount; }
+            /** @brief 계정이 선 줄 번호입니다. 서지 않았으면 비어 있습니다. */
+            optional<size_t> findLine( AccountID accountID ) const;
+
+        private:
+            struct Line
+            {
+                vector<Waiting> _listGroup{};
+                int32           _memberCount{ 0 }; ///< `_listGroup` 의 사람 수다
+            };
+
+        private:
+            vector<Line>                     _listLine;
+            unordered_map<AccountID, size_t> _mapAccountToLine;
+        };
+
         struct Channel
         {
-            vector<Waiting> _listWaiting{}; ///< 앞이 먼저 선 것이다. 채널마다 따로 들어 다른 채널의 대기를 훑지 않는다
-            int32           _memberCount{ 0 };
-            int32           _waitingMemberCount{ 0 }; ///< `_listWaiting` 의 사람 수다
-            uint8           _bClosed{ SW_FALSE };
+            int32 _memberCount{ 0 };
+            uint8 _bClosed{ SW_FALSE };
         };
 
         struct Kick
@@ -108,10 +143,7 @@ namespace sw
 
         int32 findIndex( uint32 number ) const;
         void  move( AccountID accountID, uint32 to );
-        void  dropWaiting( AccountID accountID );
-        /** @brief 채널 대기열의 앞 묶음 @p groupCount 개를 한 번에 뺍니다. */
-        void removeWaitingFront( Channel& channel, size_t groupCount );
-        bool hasRoom( int32 index, const vector<AccountID>& listMember, uint32 number ) const;
+        bool  hasRoom( int32 index, const vector<AccountID>& listMember, uint32 number ) const;
 
     private:
         ChannelSettings                        _policy;
@@ -119,7 +151,7 @@ namespace sw
         vector<ChannelMove>                    _listMove;
         vector<AccountID>                      _listRecheck; ///< 이번 회차에 제재를 아직 다시 읽지 않은 계정이다
         unordered_map<AccountID, uint32>       _mapAccountToChannel;
-        unordered_map<AccountID, uint32>       _mapAccountToQueue; ///< 대기열에 선 계정 → 그 채널 번호. 계정은 한 대기열에만 선다
+        WaitingLineTable                       _waitingLines;
         unordered_map<AccountID, vector<Kick>> _mapAccountToKick;
         UnixMilliseconds                       _nextRecheck; ///< 다음 제재 다시 읽기 회차의 시각이다
     };

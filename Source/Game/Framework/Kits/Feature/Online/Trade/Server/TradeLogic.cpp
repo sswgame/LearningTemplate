@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
 
 #include "Core/Hash/Hash.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
@@ -189,10 +188,8 @@ namespace sw
     {
         if ( _recoverAt.count() != 0 && now >= _recoverAt )
             recoverOwnedTrades( now );
-        // 시한은 마지막 변경 시각에 신청 · 유휴 시한을 더했거나 다시 시도할 간격 뒤다. 벽시계가 되돌아가면 큐가 이보다 먼 시한을 당긴다
-        const Duration longestWait = MathUtil::max( MathUtil::max( _settings._inviteTimeout, _settings._idleTimeout ), TradeConstant::kExpiryRetry );
         vector<uint64> listDue;
-        _deadlineQueue.takeDue( now, longestWait, listDue ); // 꺼낸 거래는 결과가 닫힘이면 그대로 두고, 아직이면 다시 넣는다(`applyCompletion`)
+        _deadlineQueue.takeDue( now, listDue ); // 꺼낸 거래는 결과가 닫힘이면 그대로 두고, 아직이면 다시 넣는다(`applyCompletion`)
         for ( const uint64 tradeID : listDue )
         {
             TradeCallInput job = makeCallInput( TradeOperation::Expire, uint64{ 0 }, now );
@@ -247,7 +244,7 @@ namespace sw
 
     void TradeLogic::retryExpiry( uint64 tradeID, UnixMilliseconds now )
     {
-        _deadlineQueue.set( tradeID, now + TradeConstant::kExpiryRetry ); // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
+        _deadlineQueue.set( tradeID, now, TradeConstant::kExpiryRetry ); // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
     }
 
     void TradeLogic::submitCommand( TradeOperation operation, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, uint64 requestTag )
@@ -267,6 +264,7 @@ namespace sw
             _deadlineQueue.erase( snapshot._tradeID );
             return;
         }
-        _deadlineQueue.set( snapshot._tradeID, _settings.computeIdleDeadline( snapshot ) );
+        // 닫을지는 저장소가 레코드의 `_updated` 로 정하고(`TradeStoreLogic::closeIfIdle`) 그 시각을 모든 서버가 함께 쓴다. 이 서버의 시계만 보고 당기면 WrongState 만 돌아온다
+        _deadlineQueue.setDeadline( snapshot._tradeID, _settings.computeIdleDeadline( snapshot ) );
     }
 } // namespace sw

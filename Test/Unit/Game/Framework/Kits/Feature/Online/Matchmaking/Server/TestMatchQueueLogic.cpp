@@ -117,7 +117,7 @@ namespace
         ICacheStore* _pInner;
     };
 
-    /** @brief 제한된 계정을 손으로 넣는 확인 창입니다. `_bHold` 면 답하지 않는다(확인을 기다리는 동안). */
+    /** @brief 제한된 계정을 손으로 넣는 확인 창입니다. `_bHold` 면 확인을 쥐고 있다가 `answerHeld` 가 한꺼번에 답한다. */
     class FakeSanctionSource final : public IMatchSanctionSource
     {
     public:
@@ -127,7 +127,10 @@ namespace
         void requestMatchBan( uint64 checkTag, const vector<AccountID>& listAccount, UnixMilliseconds /*now*/, const ReadDelegate& onRead ) override
         {
             if ( _bHold != SW_FALSE )
+            {
+                _listHeld.push_back( HeldCheck{ checkTag, onRead } );
                 return;
+            }
             MatchmakingServiceResult result{ MatchmakingResult::Ok };
             for ( const AccountID accountID : listAccount )
             {
@@ -136,6 +139,27 @@ namespace
             }
             onRead( checkTag, result );
         }
+
+        /** @brief 쥐고 있던 확인에 모두 "제한 없음" 으로 답하고, 답한 수를 돌려줍니다. */
+        size_t answerHeld()
+        {
+            const vector<HeldCheck> listHeld = std::move( _listHeld );
+            _listHeld.clear();
+            for ( const HeldCheck& held : listHeld )
+            {
+                held._onRead( held._checkTag, MatchmakingResult::Ok );
+            }
+            return listHeld.size();
+        }
+
+    private:
+        struct HeldCheck
+        {
+            uint64       _checkTag{ 0 };
+            ReadDelegate _onRead{};
+        };
+
+        vector<HeldCheck> _listHeld{};
     };
 
     /** @brief 서버 하나입니다. 캐시 데이터와 버스 허브는 빌립니다. @p pHub 가 없으면 서버 한 대(항상 권한)입니다. */
@@ -1805,6 +1829,14 @@ SW_TEST_CASE( MatchQueueLogicTest, PendingJoinsAreDroppedPerAccount )
     queue.joinQueue( kBob, "duel", "kr", kNow, 5 ); // 끝난 계정은 바로 다시 선다
     SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( 1, queue.getLocalTicketCount() );
+
+    SW_EXPECT_EQUAL( size_t( 3 ), world._server._matchSanction.answerHeld() ); // 떠난 밥의 확인에도 늦은 답이 온다
+    vector<MatchQueueCompletion> listCompletion;
+    queue.takeCompletions( listCompletion );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
+    SW_EXPECT_EQUAL( uint64( 1 ), listCompletion[0]._requestTag );
+    SW_EXPECT_EQUAL( uint64( 3 ), listCompletion[1]._requestTag );
+    SW_EXPECT_EQUAL( 3, queue.getLocalTicketCount() ); // 앨리스 · 캐럴 것만 는다. 밥은 다시 선 티켓 하나다
 }
 
 /** @brief [MatchQueueLogicTest] 벽시계가 되돌아가도 권한 없는 빠지기가 그만큼 서지 않는다 — 되돌아간 시각에서 확인 대기만큼만 더 기다린다 */
