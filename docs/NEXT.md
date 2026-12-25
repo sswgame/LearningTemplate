@@ -58,6 +58,7 @@
 
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
+- 미니게임별 UI 테마 · 픽셀 글꼴(`w-pixelfont`, 머리 4139d211d60): 검토 중. 컴파일 전. 병합 뒤 "픽셀 글꼴" 줄을 지운다.
 - 에디터 도구 다섯(`w-plugins2`, 머리 640db46ec34): 검토 중. 컴파일 전. 남은 몫은 콘텐츠 브라우저 두 번 누르기로 창 열기, `ui_audit` · `undo_coverage` 에 새 창 넣기, 스프라이트 변형의 라벨 빼기.
 - 인구 · 출동 대응 · 색조 표(`w-population`, 머리 4fdd05af3c2): 검토 중. 컴파일 전. 인구 · 출동은 클라이언트에 복제하지 않고 출동 사건은 세이브에 싣지 않는다. 병합 뒤 "젤다 · GTA3 대조에서 들일 것" 줄을 지운다.
 - 형식 · 파일 이름 개편(`w-typenames`, 734 파일): `PassKeyAccess` · `…AutoRegister` · `MessageBroker` · `PathUtil` · `AsyncLoadResult` · `ConsumerOwnership` 등. 머리 769fd82f02a, 병합 대기. 코드 갈래 가운데 맨 뒤에 합치고 `rename-symbol --reapply` 를 돌린다.
