@@ -10,5 +10,5 @@
   <!-- 풀 한 칸에서 약초를 캔다(하루 두 번) — 가방의 약초가 선물 · 부탁(meadow_herbs) 배달로 이어진다. -->
   <Ability id="forage" uses="2"><Rule from="grass" to="empty" yield="herb_wild" count="2"/></Ability>
   <Species id="sprout" name="Sprout" habitats="meadow" phases="Dawn,Day" weathers="sunny" chance="1" requests="meadow_request,meadow_herbs,meadow_picnic,meadow_apology,meadow_weeding,meadow_keepsake" abilities="forage"/>
-  <Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/></Appeal>
+  <Appeal diversity="10" creature="5" friendship="0.1"><Tier name="Camp" min="0"/><Tier name="Hamlet" min="35"/></Appeal>
 </CreatureLifeCatalog>

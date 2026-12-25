@@ -1,8 +1,9 @@
 """
-온라인 로컬 실행(ctest `Net.onlineService.run` · `Net.onlineService.people` · `Net.onlineService.lobby` · `Net.onlineService.appeal` · `Net.onlineService.room` · `Net.onlineService.channels` · `Net.onlineService.channelkick` · `Net.onlineService.raid` · `Net.onlineService.stranger_road`) —전용 서버와 게임 클라이언트를 여러 프로세스로 띄워 TLS 서비스 연결 · 공지(로그인 전) · 로그인 · 라이브 이벤트 · 우편함 호출 · 매칭 배정 · 순위표 제출과 조회를 끝까지 돌린다(온라인 조사 단계 1, K4).
+온라인 로컬 실행(ctest `Net.onlineService.run` · `Net.onlineService.external_store` · `Net.onlineService.people` · `Net.onlineService.lobby` · `Net.onlineService.appeal` · `Net.onlineService.room` · `Net.onlineService.channels` · `Net.onlineService.channelkick` · `Net.onlineService.raid` · `Net.onlineService.stranger_road`) —전용 서버와 게임 클라이언트를 여러 프로세스로 띄워 TLS 서비스 연결 · 공지(로그인 전) · 로그인 · 라이브 이벤트 · 우편함 호출 · 매칭 배정 · 순위표 제출과 조회를 끝까지 돌린다(온라인 조사 단계 1, K4).
 
   py -3 -m Scripts online-service-session run                                   # 기본: Hub, 메모리 저장소
   py -3 -m Scripts online-service-session run --server-config <서버 설정 경로>   # 저장소 · 캐시 · 키트 · 제공자를 그 설정이 고른다(sqlite · postgres · resp 도 같은 길)
+  py -3 -m Scripts online-service-session external_store                         # run 과 같은 흐름을 SQLite 파일 저장소와 이 스크립트가 띄운 RESP 캐시 위에서(바깥 서비스 없이)
   py -3 -m Scripts online-service-session people                                 # 서버 하나 · 클라이언트 둘: 친구 신청 → 수락, 금화 거래 정산 → 모자란 거래는 잠글 때 거절
   py -3 -m Scripts online-service-session lobby                                  # 서버 하나 · 클라이언트 셋: 로비 만들기 → 투표 추방 → 방장 추방 → 재입장 거절 · 사유 표시
   py -3 -m Scripts online-service-session appeal                                 # 서버 하나 · 클라이언트 하나: 로그인 → 정지 → 재접속 거절 → 제재 조회 · 이의 신청 상한
@@ -26,6 +27,7 @@ import json
 import re
 import socket
 from pathlib import Path
+from typing import Mapping
 
 from common.config_file import require_config_copy
 from common.script_command import Command, ScriptContext
@@ -38,6 +40,7 @@ from network_sessions.process_session import (DEFAULT_PRESET, HUB_SERVER_CONFIG,
                                               MultiProcessSession, finish_session)
 from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
+from network_sessions.resp_cache_server import RESPCacheServer
 
 _RUN_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/online_run.scenario.xml"
 _PEOPLE_SCENARIOS = (f"{PAIR_SCENARIO_FOLDER}/people_first.scenario.xml", f"{PAIR_SCENARIO_FOLDER}/people_second.scenario.xml")
@@ -62,6 +65,7 @@ _CHANNEL_KICK_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/channel_{role}.scenario
 _ALLOWED_IDS = frozenset({"LoginTicketKey.AccountKitNoTicketKeySecretEnvironment"}) | SERVER_ON_SHARED_HOST_LOG_IDS
 
 _RUN_ITEM = CtestItem(("online-service-session", "run"), 900, (_RUN_SCENARIO,))
+_EXTERNAL_STORE_ITEM = CtestItem(("online-service-session", "external_store"), 900)   # `run` 의 시나리오를 다시 돈다(시나리오는 항목 하나가 적는다)
 _PEOPLE_ITEM = CtestItem(("online-service-session", "people"), 900, _PEOPLE_SCENARIOS)
 _LOBBY_ITEM = CtestItem(("online-service-session", "lobby"), 900, _LOBBY_SCENARIOS)
 _APPEAL_ITEM = CtestItem(("online-service-session", "appeal"), 900, (_APPEAL_SCENARIO,))
@@ -71,17 +75,21 @@ _CHANNEL_KICK_ITEM = CtestItem(("online-service-session", "channelkick"), 900, _
 _RAID_ITEM = CtestItem(("online-service-session", "raid"), 900, _RAID_SCENARIOS)
 _STRANGER_ITEM = CtestItem(("online-service-session", "stranger_road"), 900, _STRANGER_SCENARIOS)
 _WORLD_BOSS_ITEM = CtestItem(("online-service-session", "world_boss"), 900, (_WORLD_BOSS_SCENARIO,))
-CTEST_ITEMS = (_RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _CHANNEL_ITEM, _CHANNEL_KICK_ITEM, _RAID_ITEM, _STRANGER_ITEM, _WORLD_BOSS_ITEM)
+CTEST_ITEMS = (_RUN_ITEM, _EXTERNAL_STORE_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _CHANNEL_ITEM, _CHANNEL_KICK_ITEM, _RAID_ITEM, _STRANGER_ITEM, _WORLD_BOSS_ITEM)
 
 
-def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0, server_kind: str = "") -> tuple[Path, int]:
-    """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. @p request_burst 가 0 이 아니면 사본의 로그인 전 요청 · 로그인 시도 버스트를 그 값으로 올린다. @p server_kind 가 비지 않으면 사본의 서버 종류를 바꾼다(전용 인스턴스). (사본 경로, 서비스 포트)."""
+def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0, server_kind: str = "",
+                        store: dict | None = None, cache: dict | None = None) -> tuple[Path, int]:
+    """@p server_config 와 옆 `.online.json` 을 @p out_dir 에 베끼며 게임 · 서비스 포트를 빈 것으로 바꾸고 사본의 개발 계정 시드에 @p extra_accounts 를 더한다. @p request_burst 가 0 이 아니면 사본의 로그인 전 요청 · 로그인 시도 버스트를 그 값으로 올린다. @p server_kind 가 비지 않으면 사본의 서버 종류를 바꾼다(전용 인스턴스). @p store · @p cache 를 주면 사본의 저장소 · 캐시 줄을 모두 그것으로 바꾼다. (사본 경로, 서비스 포트)."""
     field, online_field, account_field, seed_field = ScriptMember.ServerConfig, ScriptMember.OnlineServerConfig, ScriptMember.AccountKitConfig, ScriptMember.AccountSeedEntry
     config = require_config_copy(server_config)
     config[field._gamePort] = free_port(socket.SOCK_DGRAM)
     config[field._servicePort] = free_port(socket.SOCK_STREAM)
     if config.get(field._adminServicePort, 0) > 0:
         config[field._adminServicePort] = free_port(socket.SOCK_STREAM)
+    for map_field, entry in ((field._mapStore, store), (field._mapCache, cache)):
+        if entry is not None:
+            config[map_field] = dict.fromkeys(config[map_field], entry)
     copied = out_dir / server_config.name
     copied.write_text(json.dumps(config, indent=4), encoding="utf-8")
     online = server_config.with_suffix(".online.json")
@@ -98,8 +106,8 @@ def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tupl
 
 
 def _start_server(group: MultiProcessSession, server_exe: Path, server_config: str, *extra: str, extra_accounts: tuple[str, ...] = (),
-                  request_burst: int = 0, server_kind: str = "") -> tuple[ChildProcess, int] | None:
-    copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve(), extra_accounts, request_burst, server_kind)
+                  request_burst: int = 0, server_kind: str = "", store: dict | None = None, cache: dict | None = None) -> tuple[ChildProcess, int] | None:
+    copied, service_port = write_server_config(group.out_dir, (get_project_root() / server_config).resolve(), extra_accounts, request_burst, server_kind, store, cache)
     server = group.start("server", [server_exe, app_arguments.option("server-config", copied), *extra])
     if not server.wait_for_log("OnlineServerRuntime.OnlineServicesListeningPort", SESSION_EVENT_SECONDS):
         group.fail(f"the server never opened its service port (log: {server.log})")
@@ -112,12 +120,38 @@ def _finish(server: ChildProcess, list_client: list[ChildProcess], problems: lis
 
 
 def _run(argument: argparse.Namespace) -> int:
+    return _run_login_to_leaderboard(argument, _RUN_ITEM, "OnlineLocalRun", None)
+
+
+def _run_external_store(argument: argparse.Namespace) -> int:
+    """`run` 과 같은 흐름을 SQL 저장소(SQLite 파일)와 RESP 캐시 위에서 돈다 - 키트의 SQL 구현과 캐시 위 서버 버스가 실제 드라이버를 지난다."""
+    with RESPCacheServer() as cache_server:
+        return _run_login_to_leaderboard(argument, _EXTERNAL_STORE_ITEM, "OnlineLocalRun/external_store", cache_server)
+
+
+def find_external_store_problems(database: Path, command_counts: Mapping[str, int]) -> list[str]:
+    """서버가 설정한 바깥 저장소를 정말 썼는지 - 설정이 먹지 않아 메모리로 돌면 흐름만으로는 통과한다. 버스는 기동 때 채널을 구독한다."""
+    problems = []
+    if not database.is_file() or database.stat().st_size == 0:
+        problems.append(f"the server wrote no SQL store at {database}")
+    problems += [f"the server never sent {name} to the cache server" for name in ("GET", "SUBSCRIBE") if command_counts.get(name, 0) == 0]
+    return problems
+
+
+def _run_login_to_leaderboard(argument: argparse.Namespace, item: CtestItem, out_name: str, cache_server: RESPCacheServer | None) -> int:
+    """로그인 → 우편 → 매칭 → 서버 점수 → 순위표. @p cache_server 를 주면 서버 설정의 저장소를 새 SQLite 파일로, 캐시를 그 서버로 바꾼다."""
     problems: list[str] = []
-    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun", budget_seconds=_RUN_ITEM.session_seconds, frame_barrier_paced=True) as group:
+    with MultiProcessSession("online-service-session", argument.preset, out_name, clean=cache_server is not None, budget_seconds=item.session_seconds, frame_barrier_paced=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", MATCH_MINIGAME))
+        database = group.out_dir / "online.sqlite"
+        store = cache = None
+        if cache_server is not None:
+            store_field = ScriptMember.ServerStoreEntry
+            store = {store_field._driver: "sqlite", store_field._connection: database.as_posix()}
+            cache = cache_server.make_config_entry("online")
+        started = _start_server(group, list_exe[0], argument.server_config, app_arguments.variable("gv_firstMinigame", MATCH_MINIGAME), store=store, cache=cache)
         if started is None:
             return int(ExitCode.FAILURE)
         server, service_port = started
@@ -131,6 +165,8 @@ def _run(argument: argparse.Namespace) -> int:
         server.stop()
     if server.count_log("Shooter.MatchScoreReported") == 0:
         problems.append("the match server did not submit the score of the player who left")
+    if cache_server is not None:
+        problems += find_external_store_problems(database, cache_server.state.command_counts)
     return _finish(server, [client], problems,
                    "TLS service connection -> service status -> login -> live events -> mailbox -> match server -> server score -> leaderboard finished with no unexpected errors or warnings")
 
@@ -347,15 +383,15 @@ def _run_world_boss(argument: argparse.Namespace) -> int:
 
 class OnlineServiceSessionCommand(Command):
     name = "online-service-session"
-    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · people · lobby · appeal · room · channels · channelkick · raid · stranger_road · world_boss)"
+    help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · external_store · people · lobby · appeal · room · channels · channelkick · raid · stranger_road · world_boss)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("mode", choices=("run", "people", "lobby", "appeal", "room", "channels", "channelkick", "raid", "stranger_road", "world_boss"),
-                            help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래, lobby: 클라이언트 셋의 로비 추방, appeal: 정지 계정의 이의 신청, room: 방 설정으로 방을 만들어 매치 서버가 적용, channels: 게임 채널 목록 · 이동 · 거절, channelkick: 채널 운영자의 추방, raid: 다른 채널의 둘이 전용 레이드 인스턴스에 다녀온다, stranger_road: 낯선 두 사람을 서버가 짝지어 동행, world_boss: 월드 보스 · 채널 경험치 일정의 닫힘 · 열림")
+        parser.add_argument("mode", choices=("run", "external_store", "people", "lobby", "appeal", "room", "channels", "channelkick", "raid", "stranger_road", "world_boss"),
+                            help="run: 로그인 → 우편 목록 → 매칭 → 순위표, external_store: run 을 SQLite 파일 · RESP 캐시 위에서, people: 클라이언트 둘의 친구 · 거래, lobby: 클라이언트 셋의 로비 추방, appeal: 정지 계정의 이의 신청, room: 방 설정으로 방을 만들어 매치 서버가 적용, channels: 게임 채널 목록 · 이동 · 거절, channelkick: 채널 운영자의 추방, raid: 다른 채널의 둘이 전용 레이드 인스턴스에 다녀온다, stranger_road: 낯선 두 사람을 서버가 짝지어 동행, world_boss: 월드 보스 · 채널 경험치 일정의 닫힘 · 열림")
         parser.add_argument("--server-config", default=HUB_SERVER_CONFIG, help="서버 설정(옆 .online.json 과 함께) — 저장소 · 키트 · 제공자를 고른다(people 은 시드 계정 둘이 있어야 한다)")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 Server · App 을 쓴다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        run_mode = {"run": _run, "people": _run_people, "lobby": _run_lobby, "appeal": _run_appeal, "room": _run_room, "channels": _run_channels,
+        run_mode = {"run": _run, "external_store": _run_external_store, "people": _run_people, "lobby": _run_lobby, "appeal": _run_appeal, "room": _run_room, "channels": _run_channels,
                     "channelkick": _run_channel_kick, "raid": _run_raid, "stranger_road": _run_stranger_road, "world_boss": _run_world_boss}
         return run_mode[args.mode](args)

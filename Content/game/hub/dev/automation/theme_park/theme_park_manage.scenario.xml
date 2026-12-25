@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  공원 경영 — 짓기 · 여닫기 · 손님 생각 · 표값 · 입장료 · 줄. 공원 레이어의 액션(Park.*)만 쓴다.
+  배치 번호(theme_park.parklayout.xml): 0 회전목마 · 1 찻잔 · 2 낙하탑 · 3 가족 코스터 · 4 · 5 코스터 · 6 · 7 우리. 연 공원은 0 과 3 을 짓고 8500 이 남는다.
+  모두 닫으면 손님은 반드시 "탈 것이 없다" 고 생각한다(다른 까닭은 열린 놀이기구에서만 나온다). 회전목마 하나만 열면 40 초 운행 동안 줄이 서고, 정원 16 이라 다음 운행이 줄을 모두 태운다.
+  실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.theme_park.theme_park_manage" fixedDelta="0.0166667" timeoutFrames="32000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:f947709c4342f28d37ed4bf6089d2700"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<DevCommand line="minigame.enter themepark ParkEntrance"/>
+	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="ThemePark.RideCount" equals="2" timeoutFrames="60"/>
+	<ExpectLog id="ParkGameMode.TestRunMLap" count="1"/> <!-- 가족 코스터의 시험 운행 -->
+	<Expect watch="ThemePark.Cash" atLeast="8400"/>
+	<Expect watch="ThemePark.Cash" atMost="8500"/>
+	<!-- 짓기 — 찻잔 2000 -->
+	<AdvanceSimulation frames="1"/>
+	<Action name="Park.NextRide"/>
+	<WaitUntil watch="Object.Property" target="themepark/ParkGameMode" key="ParkViewComponent._selectedPlacement" equals="1" timeoutFrames="30"/>
+	<Action name="Park.Build"/>
+	<WaitUntil watch="ThemePark.RideCount" equals="3" timeoutFrames="30"/>
+	<Expect watch="ThemePark.Cash" atLeast="6400"/>
+	<Expect watch="ThemePark.Cash" atMost="6500"/>
+	<!-- 모두 닫는다 — 찻잔 · 가족 코스터 · 회전목마 -->
+	<AdvanceSimulation frames="1"/>
+	<Action name="Park.ToggleOpen"/>
+	<AdvanceSimulation frames="3"/> <!-- 닫은 뒤에 다음 줄로 옮긴다 -->
+	<Action name="Park.NextRide" count="2" interval="3"/>
+	<WaitUntil watch="Object.Property" target="themepark/ParkGameMode" key="ParkViewComponent._selectedPlacement" equals="3" timeoutFrames="30"/>
+	<Action name="Park.ToggleOpen"/>
+	<AdvanceSimulation frames="3"/> <!-- 닫은 뒤에 다음 줄로 옮긴다 -->
+	<Action name="Park.NextRide" count="5" interval="3"/>
+	<WaitUntil watch="Object.Property" target="themepark/ParkGameMode" key="ParkViewComponent._selectedPlacement" equals="0" timeoutFrames="60"/>
+	<Action name="Park.ToggleOpen"/>
+	<AdvanceSimulation frames="3"/> <!-- 닫힌 뒤에 본다 -->
+	<ExpectLog id="ParkGameMode.Now" count="3"/>
+	<!-- 손님 생각 -->
+	<WaitUntil watch="ThemePark.GuestCount" atLeast="1" timeoutFrames="3000"/>
+	<Action name="Park.NextGuest"/>
+	<WaitUntil watch="ThemePark.SelectedGuest" atLeast="1" timeoutFrames="60"/>
+	<WaitUntil watch="ThemePark.SelectedThought" is="NothingToRide" timeoutFrames="1800"/>
+	<Expect watch="ThemePark.QueueLength" key="carousel" equals="0"/>
+	<!-- 표값 · 입장료 -->
+	<Expect watch="ThemePark.TicketPrice" key="carousel" equals="2"/>
+	<Expect watch="ThemePark.EntryFee" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Park.PriceUp"/>
+	<WaitUntil watch="ThemePark.TicketPrice" key="carousel" equals="3" timeoutFrames="30"/>
+	<Action name="Park.FeeUp"/>
+	<WaitUntil watch="ThemePark.EntryFee" equals="5" timeoutFrames="30"/>
+	<Store watch="ThemePark.Cash" as="cashBefore"/>
+	<!-- 회전목마만 연다 — 줄이 섰다가 다음 운행이 태운다 -->
+	<Action name="Park.ToggleOpen"/>
+	<WaitUntil watch="ThemePark.QueueLength" key="carousel" atLeast="2" timeoutFrames="9000"/>
+	<WaitUntil watch="ThemePark.QueueLength" key="carousel" atMost="1" timeoutFrames="9000"/>
+	<WaitUntil watch="ThemePark.Cash" increaseFrom="cashBefore" increaseBy="20" timeoutFrames="6000"/>
+	<!-- 줄이 있을 때 닫으면 줄이 흩어진다 -->
+	<WaitUntil watch="ThemePark.QueueLength" key="carousel" atLeast="1" timeoutFrames="6000"/>
+	<Action name="Park.ToggleOpen"/>
+	<WaitUntil watch="ThemePark.QueueLength" key="carousel" equals="0" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

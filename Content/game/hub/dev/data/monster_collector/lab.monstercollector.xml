@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  몬스터 수집 시험판(maps/monster_collector/lab)의 기술 · 종 · 조우 표. 시나리오 automation/monster_collector/monster_collector_lab 의 수가 난수에 기대지 않게 고른 값이다.
+  명중 0 은 반드시 맞고, 급소는 사실상 나지 않으며(분모 10 억), 성격이 없다. 개체값(0..31)은 레벨 3 의 능력치를 바꾸지 못한다(바탕 능력치 × 2 × 3 이 100 의 배수).
+  dummy: 레벨 3 HP 73, 방어 5, 포획률 1. 경험치 800 × 3 / 7 = 342 라 레벨 10(1000) 개체가 한 번에 레벨 11(1331)이 된다. 독 · 가랑비는 라운드마다 73 / 8 = 9 씩 깎는다.
+  sprout 의 vine_slam 은 dummy 를 한 번에 쓰러뜨리고(78 이상), twig 의 발버둥은 28 ~ 38 이라 두세 번에 쓰러뜨린다. crusher 는 먼저 움직여 한 번에 하나씩 쓰러뜨린다.
+-->
+<MonsterCollectorCatalog>
+	<Rules critDivisor="1000000000" rollMinPercent="85"/>
+	<Friendship max="255" start="90">
+		<Activity id="levelUp" points="5"/>
+	</Friendship>
+	<Move id="vine_slam" name="Vine Slam" type="Moss" power="250" accuracy="0" pp="30" useSound="MonsterCollectorMove"/>
+	<Move id="venom" name="Venom" type="Moss" category="Status" accuracy="0" pp="20" status="Poison" statusChance="100" useSound="MonsterCollectorStatusMove"/>
+	<Move id="grip" name="Grip" type="Moss" category="Status" accuracy="0" pp="20" stat="Speed" stages="-1" target="Foe" useSound="MonsterCollectorStatusMove"/>
+	<Move id="call_drizzle" name="Call Drizzle" type="Moss" category="Status" accuracy="0" pp="5" weather="drizzle" useSound="MonsterCollectorStatusMove"/>
+	<Move id="bramble" name="Bramble" type="Moss" power="250" accuracy="0" pp="15" useSound="MonsterCollectorMove"/>
+	<Move id="last_leaf" name="Last Leaf" type="Moss" power="10" accuracy="0" pp="1" useSound="MonsterCollectorMove"/>
+	<Move id="yawn" name="Yawn" type="Spark" category="Status" accuracy="0" pp="30" stat="SpecialAttack" stages="-1" target="Self" useSound="MonsterCollectorStatusMove"/>
+	<Move id="crush" name="Crush" type="Tide" power="150" accuracy="0" pp="30" useSound="MonsterCollectorMove"/>
+	<Weather id="drizzle" immune="Moss" chip="8" turns="5"/>
+	<Species id="sprout" name="Sprout" types="Moss" stats="50 50 50 50 50 50" catchRate="45" baseExp="64">
+		<Learn level="1" move="vine_slam"/>
+		<Learn level="2" move="venom"/>
+		<Learn level="3" move="grip"/>
+		<Learn level="4" move="call_drizzle"/>
+		<Learn level="11" move="bramble"/>
+		<!-- 같은 돌에 갈래 둘 — 고를 때까지 기다린다 -->
+		<Evolve to="sunbloom" item="leaf_stone"/>
+		<Evolve to="moonbloom" item="leaf_stone"/>
+	</Species>
+	<Species id="sunbloom" name="Sunbloom" types="Moss" stats="50 50 50 50 50 50" catchRate="45" baseExp="64">
+		<Learn level="1" move="vine_slam"/>
+	</Species>
+	<Species id="moonbloom" name="Moonbloom" types="Moss" stats="50 50 50 50 50 50" catchRate="45" baseExp="64">
+		<Learn level="1" move="vine_slam"/>
+	</Species>
+	<Species id="twig" name="Twig" types="Moss" stats="50 110 50 50 50 50" catchRate="45" baseExp="64">
+		<Learn level="1" move="last_leaf"/>
+	</Species>
+	<Species id="dummy" name="Dummy" types="Spark" stats="1000 1 1 1 1 1" catchRate="1" baseExp="800">
+		<Learn level="1" move="yawn"/>
+	</Species>
+	<Species id="crusher" name="Crusher" types="Tide" stats="1000 2000 1 1 1 1000" catchRate="1" baseExp="64">
+		<Learn level="1" move="crush"/>
+	</Species>
+	<Encounter id="lab_day" area="glade" time="Day">
+		<Slot species="dummy" min="3" max="3" weight="1"/>
+	</Encounter>
+</MonsterCollectorCatalog>

@@ -46,7 +46,7 @@
 	<Action name="CreatureTown.Build"/>
 	<WaitUntil watch="CreatureTown.HouseCount" atLeast="1" timeoutFrames="20"/>
 	<ExpectLog id="CreatureTown.HouseBuilt" count="1"/>
-	<Expect watch="CreatureTown.AppealTier" equals="0"/> <!-- 매력도 단계 Camp(min 0)에 닿았다 -->
+	<Expect watch="CreatureTown.AppealTier" equals="1"/> <!-- 서식지 셋(풀밭 · 과수원 · 집) 30 + 새싹이 5 + 호감도 240 의 0.1 = 59 로 Hamlet(min 35)이다 -->
 	<Expect watch="CreatureTown.HouseCount" equals="1"/>
 	<Record watch="Session.Money"/>
 	<Record watch="Clock.Day"/>

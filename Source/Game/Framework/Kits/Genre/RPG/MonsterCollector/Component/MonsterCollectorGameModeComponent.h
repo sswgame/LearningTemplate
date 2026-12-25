@@ -12,6 +12,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
@@ -144,6 +145,7 @@ namespace sw
         /** @brief 슬롯이 가득 차 못 배운 기술(전투 알림 `MoveLearnBlocked`)을 파티의 그 개체가 @p moveSlot 칸을 잊고 배우게 합니다. 걷는 단계가 아니거나 기다리는 기술이 없거나 슬롯이 범위 밖이면 false 입니다. */
         [[nodiscard]] bool submitReplaceMove( int32 moveSlot );
         /** @brief 못 배워 `submitReplaceMove` 를 기다리는 기술이 있으면 true 입니다. */
+        FUNCTION( Watch = "MonsterCollector.PendingMove", Tooltip = "1 while a move blocked by full slots waits for ReplaceMove or skip" )
         bool hasPendingMove() const { return _listPendingMove.empty() == false; }
         /** @brief 기다리는 맨 앞 기술을 배우지 않고 버립니다(포켓몬의 "배우지 않는다"). 다음 기술이 있으면 그것이 앞으로 옵니다. 걷는 단계가 아니거나 기다리는 기술이 없으면 false 입니다. */
         [[nodiscard]] bool submitSkipMove();
@@ -174,9 +176,21 @@ namespace sw
         /** @brief 야생 상대의 HP 입니다. 전투 중이 아니면 0 입니다. */
         FUNCTION( Watch = "MonsterCollector.FoeHP", Tooltip = "HP of the wild monster (0 outside a battle)" )
         int32 getFoeHP() const;
-        int32 getRemainingBallCount() const { return _remainingBallCount; }
-        int32 getCaptureCount() const { return _captureCount; }
-        int32 getCaptureGoal() const { return _captureGoal; }
+        /** @brief 감시 값: 첫 상대 자리의 스피드 단계(−6..+6)입니다. 전투 중이 아니면 0 입니다. */
+        FUNCTION( Watch = "MonsterCollector.FoeSpeedStage", Tooltip = "Speed stage of the first opposing monster (0 outside a battle)" )
+        int32 getFoeSpeedStage() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().getStage( MonsterBattle::kFoeTeam, MonsterStat::Speed ) : 0; }
+        /** @brief 감시 값: 첫 플레이어 자리에 나선 파티 순서입니다. 전투 중이 아니면 0 입니다. */
+        FUNCTION( Watch = "MonsterCollector.ActiveIndex", Tooltip = "Party index of the monster in the first player slot (0 outside a battle)" )
+        int32 getActiveIndex() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().getActiveIndex( MonsterBattle::kPlayerTeam ) : 0; }
+        /** @brief 감시 값: 명령을 받는 개체의 첫 기술 칸에 남은 PP 입니다. 판이 열리기 전이면 빈 값입니다. */
+        FUNCTION( Watch = "MonsterCollector.LeadPP", Tooltip = "PP left in the first move slot of the monster that takes the commands" )
+        optional<int32> findLeadPP() const;
+        /** @brief 감시 값: 명령을 받는 개체의 종 id 입니다. 판이 열리기 전이면 빈 값입니다. */
+        FUNCTION( Watch = "MonsterCollector.LeadSpecies", Tooltip = "Species id of the monster that takes the commands" )
+        optional<string> findLeadSpecies() const;
+        int32            getRemainingBallCount() const { return _remainingBallCount; }
+        int32            getCaptureCount() const { return _captureCount; }
+        int32            getCaptureGoal() const { return _captureGoal; }
         /** @brief 파티 개체 수입니다. 열린 판에서만 부른다. */
         int32 getPartySize() const { return static_cast<int32>( getStorage().getParty().size() ); }
         /** @brief 파티 맨 앞 개체의 총 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */

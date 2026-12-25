@@ -101,6 +101,27 @@ namespace sw
             return _simulation.transform( []( const RestaurantSimulation& simulation )
             { return simulation.getToday()._served; } );
         }
+        /** @brief 오늘 온 손님 수입니다(예약 손님 포함). */
+        FUNCTION( Watch = "Restaurant.ArrivalCount", Tooltip = "Customers who came today" )
+        optional<int32> findArrivalCount() const
+        {
+            return _simulation.transform( []( const RestaurantSimulation& simulation )
+            { return simulation.getToday()._arrivals; } );
+        }
+        /** @brief 오늘 기다리다 떠난 손님 수입니다. */
+        FUNCTION( Watch = "Restaurant.WalkoutCount", Tooltip = "Customers who ran out of patience today" )
+        optional<int32> findWalkoutCount() const
+        {
+            return _simulation.transform( []( const RestaurantSimulation& simulation )
+            { return simulation.getToday()._walkouts; } );
+        }
+        /** @brief 오늘 살 만한 요리가 없어 그냥 나간 손님 수입니다. */
+        FUNCTION( Watch = "Restaurant.NoChoiceCount", Tooltip = "Customers who found nothing to order today" )
+        optional<int32> findNoChoiceCount() const
+        {
+            return _simulation.transform( []( const RestaurantSimulation& simulation )
+            { return simulation.getToday()._noChoice; } );
+        }
         /** @brief 지난 결산까지의 이익 합입니다. */
         FUNCTION( Watch = "Restaurant.TotalProfit", Tooltip = "Profit of the closed days" )
         int32 getTotalProfit() const { return static_cast<int32>( _totalProfit ); }

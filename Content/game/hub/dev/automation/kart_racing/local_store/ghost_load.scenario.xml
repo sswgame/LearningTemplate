@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  앞 프로세스가 남긴 고스트 기록을 새 프로세스가 읽는다. 기록은 kart_ghost 가 같은 사용자 데이터 폴더에 남긴 것이라 혼자 띄우면 진다.
+  실행: py -3 -m Scripts local-store-session ghost (ctest Net.localStore.ghost 의 둘째 실행)
+-->
+<Scenario name="game.kart_racing.local_store.ghost_load" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kartracing"/>
+	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="1200"/>
+	<Expect watch="KartRacing.GhostRunning" equals="1"/>
+	<Pass/>
+</Scenario>
