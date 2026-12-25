@@ -32,7 +32,7 @@
 						                               _zoneID="kitdemo_actioncombat"
 						                               _mapPath="maps/kit_demos/kit_demo_action_combat"
 						                               _returnMapPath="hub"
-							                               _moveDataPath="game/data/kit_demos/action_combat.moves.xml">
+							                               _moveDataPath="guid:901be3cb384f42b4bf9a5152c56b2277">
 						<_roomSettings _dashCooldown="0.85" _dashInvulnerable="0.22" _hitInvulnerable="0.7" _attackCooldown="0.28" _playerAttackDamage="34" _playerRadius="0.28" _attackReach="0.85" _attackRadius="0.45" />
 						<_listCommandMove>
 							<CommandMoveDef _id="strike" _command="1" _damageScale="1" />

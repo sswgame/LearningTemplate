@@ -16,7 +16,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113517" />
-					<BombSiteComponent _localID="7301592846105370001" _catalogPath="dev/data/bomb.interactions.xml" _plantInteraction="BombPlant" _defuseInteraction="BombDefuse" _roundTime="2" _fuseTime="1.5"><_attackerTags><_listTag><item>Bomb.Attacker</item></_listTag></_attackerTags><_defenderTags><_listTag><item>Bomb.Defender</item></_listTag></_defenderTags></BombSiteComponent>
+					<BombSiteComponent _localID="7301592846105370001" _catalogPath="guid:b44e37610c32d41fd4e60fe3728e19b5" _plantInteraction="BombPlant" _defuseInteraction="BombDefuse" _roundTime="2" _fuseTime="1.5"><_attackerTags><_listTag><item>Bomb.Attacker</item></_listTag></_attackerTags><_defenderTags><_listTag><item>Bomb.Defender</item></_listTag></_defenderTags></BombSiteComponent>
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -37,7 +37,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="15,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113517" />
-					<BombSiteComponent _localID="7301592846105370001" _catalogPath="dev/data/bomb.interactions.xml" _plantInteraction="BombPlant" _defuseInteraction="BombDefuse" _roundTime="2" _fuseTime="1.5" _roundsToWin="2" _swapAfter="1" _intermission="0.2"><_attackerTags><_listTag><item>Bomb.Attacker</item></_listTag></_attackerTags><_defenderTags><_listTag><item>Bomb.Defender</item></_listTag></_defenderTags></BombSiteComponent>
+					<BombSiteComponent _localID="7301592846105370001" _catalogPath="guid:b44e37610c32d41fd4e60fe3728e19b5" _plantInteraction="BombPlant" _defuseInteraction="BombDefuse" _roundTime="2" _fuseTime="1.5" _roundsToWin="2" _swapAfter="1" _intermission="0.2"><_attackerTags><_listTag><item>Bomb.Attacker</item></_listTag></_attackerTags><_defenderTags><_listTag><item>Bomb.Defender</item></_listTag></_defenderTags></BombSiteComponent>
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -69,7 +69,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="30,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,0.1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113517" />
-					<BombSiteComponent _localID="7301592846105370001" _catalogPath="dev/data/bomb.interactions.xml" _plantInteraction="BombPlant" _defuseInteraction="BombDefuse" _roundTime="2" _fuseTime="1.5"><_attackerTags><_listTag><item>Bomb.Attacker</item></_listTag></_attackerTags><_defenderTags><_listTag><item>Bomb.Defender</item></_listTag></_defenderTags></BombSiteComponent>
+					<BombSiteComponent _localID="7301592846105370001" _catalogPath="guid:b44e37610c32d41fd4e60fe3728e19b5" _plantInteraction="BombPlant" _defuseInteraction="BombDefuse" _roundTime="2" _fuseTime="1.5"><_attackerTags><_listTag><item>Bomb.Attacker</item></_listTag></_attackerTags><_defenderTags><_listTag><item>Bomb.Defender</item></_listTag></_defenderTags></BombSiteComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

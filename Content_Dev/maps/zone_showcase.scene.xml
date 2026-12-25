@@ -716,7 +716,7 @@
 		<node id="54" name="SparringBrain">
 			<GameObject _schemaVersion="0" _name="SparringBrain" _bActive="true">
 				<_listComponent>
-					<SparringAIControllerComponent _localID="7306141945205823124" _possessAtStart="53" _turnRate="8" _arriveDistance="0.5" _behaviorTree="dev/ai/sparring.bt.xml" _thinkInterval="1" _trainee="Walker" />
+					<SparringAIControllerComponent _localID="7306141945205823124" _possessAtStart="53" _turnRate="8" _arriveDistance="0.5" _behaviorTree="guid:5d1c7a9e3b2f4c86a0e4b917f23c6d58" _thinkInterval="1" _trainee="Walker" />
 				</_listComponent>
 			</GameObject>
 		</node>
