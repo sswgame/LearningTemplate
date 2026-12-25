@@ -207,7 +207,9 @@ namespace sw
             bValid = false;
         }
         // 진행 파일 이름에 id 가 들어간다 — 대문자 · 긴 id 는 저장할 때가 아니라 읽을 때 알린다.
-        if ( ILocalStore::isValidSlotName( string( LocalPlatformServices::kCloudSlotPrefix ) + rogue.makeProgressFileName() ) == false )
+        string slotName{ LocalPlatformServices::kCloudSlotPrefix };
+        slotName.append( rogue.makeProgressFileName() );
+        if ( ILocalStore::isValidSlotName( slotName ) == false )
         {
             context.addError( "ActionPlatformerCatalog.RogueIDNotFileName", "<Rogue id=\"%#\"> 의 id 는 진행 파일 이름이 되므로 소문자 · 숫자 · '_' · '-' 로 짧게 적습니다", rogue._id.c_str() );
             bValid = false;
