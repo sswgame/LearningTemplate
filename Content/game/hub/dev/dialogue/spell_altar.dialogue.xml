@@ -1,5 +1,5 @@
 <!--
-	주문 제단. 선택 0 가속(50 % · 10 초) · 1 불(피해 20) · 2 회복(30) · 3 새기기 · 4 지우기 · 5 단어 벽(불 숨결의 단어 하나를 배운다) · 6 재료 상자 · 7 물약 빚기 · 8 부적 분해 · 9 검에 마법부여 · 10 활력 물약 마시기(ArcanaComponent) · 11 검 끼기(CharacterEquipmentComponent). 효과를 고를 때마다 초안에 더하고 다시 묻는다.
+	주문 제단. 선택 0 가속(50 % · 10 초) · 1 불(피해 20) · 2 회복(30) · 3 새기기 · 4 지우기 · 5 단어 벽(불 숨결의 단어 하나를 배운다) · 6 재료 상자 · 7 물약 빚기 · 8 부적 분해 · 9 검에 마법부여 · 10 활력 물약 마시기(ArcanaComponent) · 11 검 끼기(CharacterEquipmentComponent) · 12 떠나기. 효과를 고를 때마다 초안에 더하고 다시 묻는다.
 -->
 <DialogueGraphAsset>
 	<_listSpeaker>
@@ -21,6 +21,7 @@
 				<item>Enchant the knight sword.</item>
 				<item>Drink the vigor potion.</item>
 				<item>Wear the knight sword.</item>
+				<item>Step away.</item>
 			</_listChoice>
 		</DialogueAssetNode>
 		<DialogueAssetNode _id="3" _type="Action" _actionCommand="spell.compose(haste, 50, 10)" _position="460,40" />
@@ -63,5 +64,6 @@
 		<DialogueAssetLink _id="23" _fromPin="1402" _toPin="201" />
 		<DialogueAssetLink _id="24" _fromPin="221" _toPin="1501" />
 		<DialogueAssetLink _id="25" _fromPin="1502" _toPin="201" />
+		<DialogueAssetLink _id="26" _fromPin="222" _toPin="801" />
 	</_listLink>
 </DialogueGraphAsset>

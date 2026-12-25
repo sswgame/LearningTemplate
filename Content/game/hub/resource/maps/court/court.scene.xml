@@ -20,6 +20,7 @@
 					<DialogueRunnerComponent _localID="9113502774608215301" _componentName="DialogueRunnerComponent" _bActive="true"
 					                         _graphPath="guid:cd602a6f8311e9d4c90652dd4a59969d"
 					                         _bPostSubtitles="true" _listener="2" />
+					<DialogueChoicePanelComponent _localID="5290000000000000002" _panelDocument="guid:d7e61971f0de455cb16e48d7216dd360" />
 					<ReputationComponent _localID="3720458819265507102" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true"
 					                     _catalogPath="guid:4b1e7c20a95d4f0c8e63b2d917f5a061" />
 				</_listComponent>
@@ -31,6 +32,7 @@
 					<DialogueRunnerComponent _localID="5290000000000000001" _componentName="DialogueRunnerComponent" _bActive="true"
 					                         _graphPath="guid:7b3c9e41d5a24f08b6c1e2a9f4d70835"
 					                         _bPostSubtitles="true" />
+					<DialogueChoicePanelComponent _localID="5290000000000000003" _panelDocument="guid:d7e61971f0de455cb16e48d7216dd360" />
 				</_listComponent>
 			</GameObject>
 		</node>

@@ -349,10 +349,11 @@ namespace sw
                 }
             }
         }
-        // (2) 화면의 처음 포커스 위젯 — 문서의 기본 포커스, 없거나 꺼졌으면 문서 순서의 첫 위젯.
-        const Widget* pPreferred = preferred != kInvalidWidgetID ? tree.findWidgetByID( preferred ) : nullptr;
-        if ( pPreferred != nullptr && canReceiveFocus( *pPreferred ) )
-            return preferred;
+        // (2) 화면의 처음 포커스 위젯 — 문서의 기본 포커스(목록처럼 자기는 받지 못하는 컨테이너면 그 안의 첫 위젯), 없거나 꺼졌으면 문서 순서의 첫 위젯.
+        const Widget*  pPreferred = preferred != kInvalidWidgetID ? tree.findWidgetByID( preferred ) : nullptr;
+        const WidgetID first      = pPreferred != nullptr ? findFirstFocusable( *pPreferred ) : kInvalidWidgetID;
+        if ( first != kInvalidWidgetID )
+            return first;
         // (3) 없으면 무효 번호 — 화면 자체.
         return tree.getRoot() != nullptr ? findFirstFocusable( *tree.getRoot() ) : kInvalidWidgetID;
     }

@@ -209,6 +209,9 @@ namespace sw
         const bool bInvalidWarpArguments = _data._width <= 0 || _data._height <= 0 || targetMap.empty();
         if ( bInvalidWarpArguments )
             return;
+        AssetRef<TileMapData> target;
+        if ( target.assign( targetMap ) == false )
+            return; // 타일맵이 아니다(오류는 `assign` 이 남긴다). 빈 대상으로 칠하면 같은 맵 워프가 된다
 
         auto placeWarp = [&]( int32 tileX, int32 tileY )
         {
@@ -216,7 +219,7 @@ namespace sw
             TileWarp warp{};
             warp._tileX       = tileX;
             warp._tileY       = tileY;
-            warp._targetMap   = targetMap;
+            warp._targetMap   = target;
             warp._targetTileX = tx;
             warp._targetTileY = ty;
             setOrUpdateWarp( warp );

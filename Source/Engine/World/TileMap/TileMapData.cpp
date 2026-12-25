@@ -671,6 +671,8 @@ namespace sw
         return bOk;
     }
 
+    TileWarpParams::TileWarpParams() = default;
+
     TileMapHeaderParams::TileMapHeaderParams() = default;
 
     TileLayerParams::TileLayerParams() = default;

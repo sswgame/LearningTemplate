@@ -21,7 +21,7 @@ namespace sw
 
     /**
      * @class ListViewWidget
-     * @brief 줄 높이가 고정인 가상 목록입니다. 보이는 줄 수 + 1 만큼만 줄 위젯을 만들고(`setRowFactory`), 항목 k 는 항상 줄 위젯 k % 줄 수가 맡습니다
+     * @brief 줄 높이가 고정인 가상 목록입니다. 보이는 줄과 탐색이 다음에 갈 위아래 한 줄만큼만(보이는 높이 / 줄 높이 + 2) 줄 위젯을 만들고(`setRowFactory`), 항목 k 는 항상 줄 위젯 k % 줄 수가 맡습니다
      *        (스크롤이 한 줄 내려가면 한 위젯만 다시 묶습니다. `setRowBinder`). 그래서 보이는 동안 항목과 위젯이 바뀌지 않아 포커스가 항목을 따라갑니다.
      * @details 휠(버블)과 포커스 탐색(`scrollIntoView`, 줄이 맡은 항목이 보이게 함)으로 스크롤하고 자식을 자른다. 원하는 크기의 높이는 항목 수 × 줄 높이다
      *          (부모가 Fill 로 줄인다). 항목이 줄 수보다 적으면 남는 줄 위젯은 접는다(Collapsed). 줄 위젯은 이 패널이 만들고 소유하므로 밖에서 붙이지 않는다.
@@ -72,7 +72,7 @@ namespace sw
         void   arrangeChildren( const UILayoutContext& context, const float2& size ) override;
 
     private:
-        /** @brief 보이는 줄 수 + 1 개까지 줄 위젯을 만듭니다(레이아웃 중에 만들며, 새 줄은 곧바로 배치됩니다). */
+        /** @brief 줄 위젯을 @p rowCount 개까지 만듭니다(레이아웃 중에 만들며, 새 줄은 곧바로 배치됩니다). */
         void ensureRowCount( uint32 rowCount );
         /** @brief 목록의 스크롤 축(항목 수 × 줄 높이, 보이는 높이)입니다. */
         UIScrollRange getScrollRange() const;

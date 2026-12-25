@@ -358,6 +358,11 @@ namespace sw
                 measuredCount += UILayoutPass::update( screen->getTree(), context );
             }
             SW_PROFILE_COUNT( "UI.LayoutWidgets", measuredCount );
+            // 가상 목록의 줄은 이 배치에서 생긴다 — 화면을 올릴 때(`pushScreen`) 받을 위젯이 없었으면 여기서 첫 포커스를 세운다.
+            UIScreen* const pActive       = measuredCount > 0 && _input->getInputMode() == UIInputMode::Navigation ? getActiveScreen() : nullptr;
+            const bool      bMissingFocus = pActive != nullptr && _input->hasFocusIn( *pActive ) == false;
+            if ( bMissingFocus )
+                _input->restoreFocus( *pActive );
         }
         // 레이아웃 뒤 칸: 화면 마커 앵커 · World 위젯 렌더 텍스처 · 스택 밖 화면(오프스크린 — 에디터 미리보기). 게임 델리게이트를 부를 수 있고 글리프 캐시 · 스크래치를 함께 써서
         // 그리기를 띄우기 전에 게임 스레드에서 돈다. 글리프 래스터화 예산은 이 칸이 화면 UI 보다 먼저 쓴다.
@@ -524,7 +529,7 @@ namespace sw
         if ( _input->setInputMode( mode ) == false )
             return;
         UIScreen*  pActive                 = getActiveScreen();
-        const bool bRestoreNavigationFocus = mode == UIInputMode::Navigation && pActive != nullptr && _input->getFocusManager().findFocusedTree() != &pActive->getTree();
+        const bool bRestoreNavigationFocus = mode == UIInputMode::Navigation && pActive != nullptr && _input->hasFocusIn( *pActive ) == false;
         if ( bRestoreNavigationFocus )
         {
             _input->restoreFocus( *pActive );

@@ -102,6 +102,8 @@ namespace sw
         void processActions( UIScreen* pActive, float32 deltaSeconds );
         /** @brief 포커스 위젯이 텍스트 입력 위젯이면 키보드 포커스 `UI` 를 잡고, 아니면 놓습니다. */
         void updateKeyboardFocus( const UIViewport& viewport );
+        /** @brief @p screen 의 위젯이 포커스를 가졌으면 true 입니다. 포커스 위젯이 지워진 트리는 가진 것이 아닙니다. */
+        bool hasFocusIn( const UIScreen& screen ) const;
         /**
          * @brief @p screen 이 활성이 될 때의 포커스를 돌려줍니다. 기억한 위젯이 있으면 그것이고, 꺼졌거나 지워졌으면 대체(`UINavigationSolver::findRestoreFocus` — 가까운 켜진 이웃
          *        → 기본 포커스 → 첫 위젯 → 화면 자체)입니다. 기억한 위젯이 없고 탐색 방식이면 기본 포커스(없으면 첫 위젯)입니다.

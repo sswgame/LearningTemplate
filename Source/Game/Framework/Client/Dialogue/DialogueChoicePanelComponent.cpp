@@ -3,6 +3,7 @@
 #include "Game/Framework/Client/Dialogue/DialogueChoicePanelComponent.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"
@@ -12,6 +13,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 namespace sw
@@ -20,7 +22,6 @@ namespace sw
         : Component{ owner }
         , _screen{}
         , _choices{}
-        , _bOpenFailed{ SW_FALSE }
     {
         setCanEverTick( true );
     }
@@ -55,8 +56,31 @@ namespace sw
 
     bool DialogueChoicePanelComponent::pickChoice( int32 row )
     {
+        if ( _screen.find() == nullptr )
+            return false;
+        BitWriter command;
+        command.writeVarInt( row );
+        bool       bPicked   = false;
+        const bool bAccepted = ControlSystem::acceptCommand( getOwner(), command, [this, row, &bPicked]( const AcceptedGameCommand& /*accepted*/ )
+        { bPicked = applyChoice( row ); } );
+        return bAccepted && bPicked;
+    }
+
+    void DialogueChoicePanelComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& /*accepted*/ )
+    {
+        const int32 row = reader.readVarInt<int32>();
+        if ( reader.hasFailed() )
+        {
+            SW_LOG_ERROR_ID( "DialogueChoicePanel.RecordedCommandBroken", "'%#' 의 기록된 선택을 읽지 못해 건너뜁니다", getOwner().getName().c_str() );
+            return;
+        }
+        (void)applyChoice( row ); // 라이브에서 거절된 줄은 재생에서도 거절된다
+    }
+
+    bool DialogueChoicePanelComponent::applyChoice( int32 row )
+    {
         DialogueRunnerComponent* const pRunner = getOwner().getComponent<DialogueRunnerComponent>();
-        return pRunner != nullptr && _screen.find() != nullptr && pRunner->selectChoice( row );
+        return pRunner != nullptr && pRunner->selectChoice( row );
     }
 
     void DialogueChoicePanelComponent::handleChoices( const vector<string>& /*listChoice*/ )
@@ -99,7 +123,7 @@ namespace sw
         }
         UISubsystem* const pUI      = game::findSubsystem<UISubsystem>();
         const bool         bNoUI    = pUI == nullptr || pUI->isInitialized() == false;
-        const bool         bNothing = _bOpenFailed == SW_TRUE || _screen.find() != nullptr;
+        const bool         bNothing = _choices.isActive() == false || _screen.find() != nullptr;
         if ( bNoUI || bNothing )
             return;
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
@@ -107,6 +131,7 @@ namespace sw
         const RowPanelScreen::RowClickedDelegate  action   = SW_DELEGATE_METHOD( RowPanelScreen::RowClickedDelegate, &DialogueChoicePanelComponent::handleRow, this );
         const RowPanelScreen::RowRevisionDelegate revision = SW_DELEGATE_METHOD( RowPanelScreen::RowRevisionDelegate, &DialogueChoicePanelComponent::pollRevision, this );
         _screen                                            = UIOwnedScreen( *pUI, RowPanelScreen::open( *pUI, _panelDocument.path(), source, action, revision ) );
-        _bOpenFailed                                       = _screen.isHeld() ? SW_FALSE : SW_TRUE;
+        if ( _screen.isHeld() == false )
+            _choices = Subscription{}; // 고를 화면이 없다고 알린다. 쥐고 있으면 판이 열리지 않을 화면을 기다려 주인공이 멈춘다(오류는 연 쪽이 남겼다)
     }
 } // namespace sw
