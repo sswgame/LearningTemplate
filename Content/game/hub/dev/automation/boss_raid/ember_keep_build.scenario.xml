@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  잿불 성채의 준비가 판에 닿는지 — 각인 앙심 1 과 첫 스킬의 피해 보석으로 1.05 x 1.3 배가 되고, 방벽지기의 고유 게이지를 켜면 공격대가 피해의 40% 를 덜 받는다. 쓰러진 동료는 부활 하나를 쓰고 일어난다.
+  실행: App -scenario=dev/game/automation/boss_raid/ember_keep_build.scenario.xml -unattended
+-->
+<Scenario name="game.boss_raid.ember_keep_build" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="emberkeep"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="BossRaid.Preparing" equals="1" timeoutFrames="120"/>
+	<DevCommand line="bossraid.reset Director"/>
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="15" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="14" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="13" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="12" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="11" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<!-- 첫 스킬의 보석: 피해 +30% -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<AdvanceSimulation frames="12"/>
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="10" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="9" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="8" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="7" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="6" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<!-- 각인 앙심 한 단계: 피해 +5% -->
+	<ActionAxis name="Move" x="1" holdTime="0.1"/>
+	<AdvanceSimulation frames="12"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="7" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="8" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="9" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="10" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="11" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="12" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="13" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="14" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="15" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<Action name="Raid.Confirm"/>
+	<WaitUntil watch="BossRaid.Preparing" equals="0" timeoutFrames="30"/>
+	<Expect watch="BossRaid.AttackScale" near="1.365" tolerance="0.001"/>
+	<Expect watch="BossRaid.Shield" equals="0"/>
+	<!-- 고유 게이지는 받은 피해 1 에 0.6 씩 찬다: 160 + 10 -->
+	<DevCommand line="bossraid.hurt Director 0 160"/>
+	<Expect watch="BossRaid.Identity" near="0.96" tolerance="0.001"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Raid.Potion"/>
+	<WaitUntil watch="BossRaid.PlayerHealth" atLeast="0.2" timeoutFrames="30"/>
+	<DevCommand line="bossraid.hurt Director 0 10"/>
+	<Expect watch="BossRaid.Identity" equals="1"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="Raid.Identity"/>
+	<WaitUntil watch="BossRaid.Shield" near="0.4" tolerance="0.001" timeoutFrames="30"/>
+	<Expect watch="BossRaid.Resurrects" equals="3"/>
+	<DevCommand line="bossraid.hurt Director 2 1000"/>
+	<Expect watch="BossRaid.Alive" equals="3"/>
+	<Expect watch="BossRaid.Resurrects" equals="2"/>
+	<WaitUntil watch="BossRaid.Alive" equals="4" timeoutFrames="200"/>
+	<Pass/>
+</Scenario>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  잿불 성채 1 관문의 광폭화 — 광폭화 시간(120 초)을 넘기면 장판 피해가 4 배다. 동료 없이 가만히 선 방벽지기(체력 170)는 내려찍기(35 x 4) 한 번에 30 만 남고, 다음 장판에 전멸한다.
+  실행: App -scenario=dev/game/automation/boss_raid/ember_keep_enrage.scenario.xml -unattended
+-->
+<Scenario name="game.boss_raid.ember_keep_enrage" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="emberkeep"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="BossRaid.Preparing" equals="1" timeoutFrames="120"/>
+	<DevCommand line="bossraid.reset Director"/>
+	<ActionAxis name="Move" y="1" holdTime="0.1"/>
+	<WaitUntil watch="BossRaid.Row" equals="15" timeoutFrames="30"/>
+	<AdvanceSimulation frames="6"/>
+	<Action name="Raid.Confirm"/>
+	<WaitUntil watch="BossRaid.Preparing" equals="0" timeoutFrames="30"/>
+	<DevCommand line="bossraid.time Director 119"/>
+	<Expect watch="BossRaid.Enraged" equals="0"/>
+	<!-- 동료 셋을 두 번 쓰러뜨려 부활 셋을 다 쓴다 -->
+	<DevCommand line="bossraid.hurt Director 1 1000"/>
+	<DevCommand line="bossraid.hurt Director 2 1000"/>
+	<DevCommand line="bossraid.hurt Director 3 1000"/>
+	<Expect watch="BossRaid.Resurrects" equals="0"/>
+	<AdvanceSimulation frames="185"/> <!-- 되살아나는 3 초(시간이 내용) -->
+	<Expect watch="BossRaid.Alive" equals="4"/>
+	<DevCommand line="bossraid.hurt Director 1 1000"/>
+	<DevCommand line="bossraid.hurt Director 2 1000"/>
+	<DevCommand line="bossraid.hurt Director 3 1000"/>
+	<Expect watch="BossRaid.Alive" equals="1"/>
+	<Expect watch="BossRaid.Enraged" equals="1"/>
+	<WaitUntil watch="BossRaid.PlayerHealth" atMost="0.99" timeoutFrames="240"/>
+	<Expect watch="BossRaid.PlayerHealth" near="0.176" tolerance="0.01"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="400"/>
+	<Expect watch="BossRaid.Gimmicks" equals="0"/>
+	<Expect watch="BossRaid.BossHealth" atLeast="0.7"/>
+	<Pass/>
+</Scenario>

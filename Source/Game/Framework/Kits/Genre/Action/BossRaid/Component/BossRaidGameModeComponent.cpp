@@ -436,6 +436,87 @@ namespace sw
         return hasRun() ? optional<int32>{ _refusalCount } : nullopt;
     }
 
+    optional<int32> BossRaidGameModeComponent::findRevivesLeft() const
+    {
+        return isEncounterOpen() ? optional<int32>{ _encounter.getRevivesLeft() } : nullopt;
+    }
+
+    optional<int32> BossRaidGameModeComponent::findAliveCount() const
+    {
+        return isEncounterOpen() ? optional<int32>{ _encounter.countAliveMembers() } : nullopt;
+    }
+
+    optional<float32> BossRaidGameModeComponent::findPlayerHealth() const
+    {
+        return isEncounterOpen() ? optional<float32>{ _encounter.getMembers().front()._health.getHealthRatio() } : nullopt;
+    }
+
+    optional<float32> BossRaidGameModeComponent::findShield() const
+    {
+        return isEncounterOpen() ? optional<float32>{ 1.0f - _encounter.computePartyGuard() } : nullopt;
+    }
+
+    optional<float32> BossRaidGameModeComponent::findIdentityFill() const
+    {
+        if ( isEncounterOpen() == false )
+            return nullopt;
+        const BossRaidMember& player = _encounter.getMembers().front();
+        return player._identity.getFill( _pCatalog->getClasses()[static_cast<size_t>( player._classIndex )]._identity );
+    }
+
+    optional<float32> BossRaidGameModeComponent::findSummonGauge() const
+    {
+        return isEncounterOpen() ? optional<float32>{ _encounter.getSummonRatio() } : nullopt;
+    }
+
+    optional<float32> BossRaidGameModeComponent::findStaggerGauge() const
+    {
+        const HealthStateMachine& boss = _encounter.getBossHealth();
+        const bool                bHas = isEncounterOpen() && boss.getSettings()._poiseMax > 0.0f;
+        return bHas ? optional<float32>{ boss.getPoise() / boss.getSettings()._poiseMax } : nullopt;
+    }
+
+    optional<float32> BossRaidGameModeComponent::findPartDamage() const
+    {
+        return isEncounterOpen() ? optional<float32>{ _encounter.computePartDamage() } : nullopt;
+    }
+
+    optional<float32> BossRaidGameModeComponent::findAttackScale() const
+    {
+        if ( isEncounterOpen() == false )
+            return nullopt;
+        const BossRaidMember&           player    = _encounter.getMembers().front();
+        const vector<BossRaidSkillDef>& listSkill = _pCatalog->getClasses()[static_cast<size_t>( player._classIndex )]._listSkill;
+        const bool                      bHas      = listSkill.empty() == false && listSkill.front()._damage > 0.0f;
+        return bHas ? optional<float32>{ player._listSkill.front()._damage / listSkill.front()._damage } : nullopt;
+    }
+
+    bool BossRaidGameModeComponent::setRaidTime( float32 seconds )
+    {
+        if ( isEncounterOpen() == false )
+            return false;
+        _encounter.setElapsed( seconds );
+        return true;
+    }
+
+    bool BossRaidGameModeComponent::openGimmick( const hashed_string& gimmickID )
+    {
+        return isEncounterOpen() && _encounter.openGimmick( gimmickID );
+    }
+
+    bool BossRaidGameModeComponent::hurtMember( int32 index, float32 damage )
+    {
+        return isEncounterOpen() && _encounter.hurtMember( index, damage );
+    }
+
+    bool BossRaidGameModeComponent::fillSummonGauge()
+    {
+        if ( isEncounterOpen() == false )
+            return false;
+        _encounter.fillSummonGauge();
+        return true;
+    }
+
     void BossRaidGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( BossRaidGameModeComponentInternal::kStateFormat );

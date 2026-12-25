@@ -81,6 +81,7 @@ namespace sw
         /** @brief 판이 열렸거나 준비 중이면 true 입니다. */
         bool                     hasRun() const { return _bReady == SW_TRUE; }
         bool                     isPreparing() const { return _bPreparing == SW_TRUE; }
+        bool                     isEncounterOpen() const { return hasRun() && _bPreparing == SW_FALSE; }
         const BossRaidEncounter& getEncounter() const { return _encounter; }
         const BossRaidCatalog*   findCatalog() const { return _pCatalog.get(); }
         int32                    getRow() const { return _row; }
@@ -127,6 +128,33 @@ namespace sw
         /** @brief 고른 관문을 깬 것으로 적습니다(보상 포함). 시나리오 · 확인이 뒤 관문을 바로 열 때 씁니다. */
         FUNCTION( DevCommand = "bossraid.clear_gate", Tooltip = "Settle the selected gate as cleared this week" )
         void clearSelectedGate();
+
+        FUNCTION( Watch = "BossRaid.Resurrects", Tooltip = "Party revives left in this raid" )
+        optional<int32> findRevivesLeft() const;
+        FUNCTION( Watch = "BossRaid.Alive", Tooltip = "Living party members" )
+        optional<int32> findAliveCount() const;
+        FUNCTION( Watch = "BossRaid.PlayerHealth", Tooltip = "Player health ratio, 0 to 1" )
+        optional<float32> findPlayerHealth() const;
+        FUNCTION( Watch = "BossRaid.Shield", Tooltip = "Share of damage the active identities keep off the party" )
+        optional<float32> findShield() const;
+        FUNCTION( Watch = "BossRaid.Identity", Tooltip = "Player identity gauge, 0 to 1" )
+        optional<float32> findIdentityFill() const;
+        FUNCTION( Watch = "BossRaid.SummonGauge", Tooltip = "Summon gauge, 0 to 1" )
+        optional<float32> findSummonGauge() const;
+        FUNCTION( Watch = "BossRaid.StaggerGauge", Tooltip = "Boss stagger gauge left, 0 to 1" )
+        optional<float32> findStaggerGauge() const;
+        FUNCTION( Watch = "BossRaid.PartDamage", Tooltip = "Damage piled up on the boss parts" )
+        optional<float32> findPartDamage() const;
+        FUNCTION( Watch = "BossRaid.AttackScale", Tooltip = "First skill damage of the player over its data value (engravings, branches, gems)" )
+        optional<float32> findAttackScale() const;
+        FUNCTION( DevCommand = "bossraid.time", Tooltip = "Set the seconds since the raid began" )
+        [[nodiscard]] bool setRaidTime( float32 seconds );
+        FUNCTION( DevCommand = "bossraid.gimmick", Tooltip = "Cut the boss down to the line of this gimmick id" )
+        [[nodiscard]] bool openGimmick( const hashed_string& gimmickID );
+        FUNCTION( DevCommand = "bossraid.hurt", Tooltip = "Hit a party member: index damage" )
+        [[nodiscard]] bool hurtMember( int32 index, float32 damage );
+        FUNCTION( DevCommand = "bossraid.fill_summon", Tooltip = "Fill the summon gauge" )
+        [[nodiscard]] bool fillSummonGauge();
 
     protected:
         [[nodiscard]] bool startGame() override;

@@ -568,19 +568,75 @@ namespace sw
         const float32             damage  = pattern._damage * ( _bEnraged ? findGate()->_enrageDamageScale : 1.0f ) * computePartyGuard();
         for ( BossRaidMember& member : _listMember )
         {
-            if ( member._health.isAlive() == false || isInPattern( member._position ) == false )
-                continue;
-            const HealthDamageResult applied = member._health.applyDamage( damage );
-            member._identity.addDamageTaken( _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )]._identity, static_cast<int32>( applied._healthDamage ) );
-            if ( applied._bDied != SW_TRUE )
-                continue;
-            ++member._deaths;
-            if ( _revivesLeft > 0 )
-            {
-                --_revivesLeft;
-                member._reviveTimer.start( BossRaidEncounterInternal::kReviveDelay );
-            }
+            if ( member._health.isAlive() && isInPattern( member._position ) )
+                damageMember( member, damage );
         }
+    }
+
+    void BossRaidEncounter::damageMember( BossRaidMember& member, float32 damage )
+    {
+        const HealthDamageResult applied = member._health.applyDamage( damage );
+        member._identity.addDamageTaken( _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )]._identity, static_cast<int32>( applied._healthDamage ) );
+        if ( applied._bDied != SW_TRUE )
+            return;
+        ++member._deaths;
+        if ( _revivesLeft > 0 )
+        {
+            --_revivesLeft;
+            member._reviveTimer.start( BossRaidEncounterInternal::kReviveDelay );
+        }
+    }
+
+    bool BossRaidEncounter::hurtMember( int32 index, float32 damage )
+    {
+        const bool bValid = _stage == BossRaidPhase::Fight && 0 <= index && index < static_cast<int32>( _listMember.size() );
+        if ( bValid == false || _listMember[static_cast<size_t>( index )]._health.isAlive() == false )
+            return false;
+        damageMember( _listMember[static_cast<size_t>( index )], damage );
+        return true;
+    }
+
+    bool BossRaidEncounter::openGimmick( const hashed_string& gimmickID )
+    {
+        const BossRaidGateDef* const pGate = findGate();
+        if ( pGate == nullptr || _stage != BossRaidPhase::Fight )
+            return false;
+        for ( size_t index = static_cast<size_t>( _gimmickIndex ); index < pGate->_listGimmick.size(); ++index )
+        {
+            const BossRaidMechanicDef& gimmick = pGate->_listGimmick[index];
+            if ( gimmick._id != gimmickID )
+                continue;
+            (void)_bossHealth.applyDamage( MathUtil::max( 0.0f, _bossHealth.getHealth() - gimmick._healthBelow * pGate->_health._maxHealth ) );
+            _gimmickIndex = static_cast<int32>( index );
+            return true;
+        }
+        return false;
+    }
+
+    void BossRaidEncounter::fillSummonGauge()
+    {
+        if ( _pCatalog != nullptr )
+            _summonGauge = _pCatalog->getRules()._summonCapacity;
+    }
+
+    int32 BossRaidEncounter::countAliveMembers() const
+    {
+        int32 count = 0;
+        for ( const BossRaidMember& member : _listMember )
+        {
+            count += member._health.isAlive() ? 1 : 0;
+        }
+        return count;
+    }
+
+    float32 BossRaidEncounter::computePartDamage() const
+    {
+        float32 damage = 0.0f;
+        for ( size_t index = 0; index < _bossStrike.getPartCount(); ++index )
+        {
+            damage += _bossStrike.getPart( index )._damage;
+        }
+        return damage;
     }
 
     void BossRaidEncounter::startGimmick()
