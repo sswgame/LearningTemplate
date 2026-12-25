@@ -4,10 +4,13 @@ import * as vscode from 'vscode';
 import { Command, commandId, COMMANDS, cursorAt, Invocation } from './commands';
 import { databaseDirectory, unindexed } from './core/indexState';
 import { Style } from './core/initializerList';
+import { Pin } from './core/pins';
 import { Lines } from './core/text';
 import { VersionCache } from './core/versionCache';
 import { AccessorStyle } from './features/generate';
+import { marksAt } from './features/highlight';
 import { DocumentSymbol, FeatureResult, Host } from './features/host';
+import { Highlights } from './highlights';
 import { Ui } from './ui';
 
 /** vscode-clangd 가 내보내는 API. https://github.com/clangd/vscode-clangd/blob/master/api/vscode-clangd.d.ts */
@@ -80,6 +83,8 @@ function readStyle(document: vscode.TextDocument): Style & AccessorStyle {
     };
 }
 
+const highlights = new Highlights(async (uri, position) => marksAt(await clangdHost(), uri, position));
+
 const ui: Ui = {
     input: async (title, value) => vscode.window.showInputBox({ title, value, ignoreFocusOut: true }),
     pick: async (title, items) => vscode.window.showQuickPick(items, { title, ignoreFocusOut: true, matchOnDescription: true }),
@@ -93,6 +98,8 @@ const ui: Ui = {
     },
     sourceFiles: async () => (await vscode.workspace.findFiles('**/*.{c,cc,cpp,cxx,h,hh,hpp,hxx,inl}', '**/{node_modules,build,.cache,out}/**'))
         .map(file => file.toString()),
+    pins: uri => highlights.board(uri),
+    showPins: uri => highlights.show(uri),
 };
 
 const output = vscode.window.createOutputChannel('clangd Assist');
@@ -160,8 +167,11 @@ async function runCommand(command: Command, editor: vscode.TextEditor): Promise<
     }
 }
 
-export function activate(context: vscode.ExtensionContext): void {
-    context.subscriptions.push(output);
+/** 테스트가 읽는 창구: 그 문서에 고정한 강조 */
+export interface Api { pins(uri: string): readonly Pin[] }
+
+export function activate(context: vscode.ExtensionContext): Api {
+    context.subscriptions.push(output, highlights);
     for (const command of COMMANDS) {
         context.subscriptions.push(vscode.commands.registerTextEditorCommand(commandId(command), editor => runCommand(command, editor)));
     }
@@ -184,4 +194,5 @@ export function activate(context: vscode.ExtensionContext): void {
             });
         },
     }, { providedCodeActionKinds: kinds }));
+    return { pins: uri => highlights.board(uri).all };
 }

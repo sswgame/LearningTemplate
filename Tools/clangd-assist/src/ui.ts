@@ -1,4 +1,5 @@
 // 명령이 사용자에게 묻는 창구. VS Code 를 모르게 두어 묻는 흐름을 Node 에서 테스트한다(구현은 extension.ts).
+import type { PinBoard } from './core/pins';
 import type { NewSignature } from './core/signature';
 
 export interface PickItem { label: string; description?: string }
@@ -12,6 +13,9 @@ export interface Ui {
     folder(label: string, near: string): Promise<string | undefined>;
     /** 작업 영역의 C · C++ 파일 URI 전부 */
     sourceFiles(): Promise<string[]>;
+    /** 그 문서에 고정한 사용처 강조. 바꾼 뒤 showPins 로 다시 그린다 */
+    pins(uri: string): PinBoard;
+    showPins(uri: string): void;
 }
 
 /** 식별자를 물어 받는다. 비우거나 닫거나 식별자가 아니면 undefined */

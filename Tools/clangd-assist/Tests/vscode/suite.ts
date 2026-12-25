@@ -75,6 +75,25 @@ const CASES: [string, () => Promise<string | void>][] = [
     ['if 를 ?: 로', () => applyAndUndo('toConditional', 'logic.cpp', 'if (x > y)', 'logic.cpp', /return x > y \? x : y;/)],
     ['초기화 목록 정렬', () => applyAndUndo('sortInitializers', 'shapes.cpp', 'Box()', 'shapes.cpp', /_width\{ 2 \}[\s\S]*_height\{ 1 \}/)],
     ['== · != 생성', () => applyAndUndo('generateEquality', 'value.h', 'Value', 'value.h', /operator==/)],
+    ['사용처 강조 고정: 편집을 따라 옮기고 다시 부르면 풀린다', async () => {
+        const editor = await open('shapes.cpp', '_width * _height');
+        const api = vscode.extensions.getExtension('sw.clangd-assist')!.exports as { pins(uri: string): readonly { marks: { range: { start: { line: number } } }[] }[] };
+        const lines = (): string => api.pins(editor.document.uri.toString()).flatMap(pin => pin.marks.map(mark => mark.range.start.line)).join(',');
+        await vscode.commands.executeCommand('clangdAssist.pinHighlight');
+        await until('초기화 목록과 area() 의 _width 고정', () => lines() === '3,8', 20000, lines);
+        try {
+            await editor.edit(builder => builder.insert(new vscode.Position(0, 0), '// 주석\n'));
+            assert.equal(lines(), '4,9', '편집 사건에서 바로 옮긴다');
+            await delay(1500);
+            assert.equal(lines(), '4,9', 'clangd 에 다시 물은 뒤에도 같다');
+            await open('shapes.cpp', '_width * _height');
+            await vscode.commands.executeCommand('clangdAssist.pinHighlight');
+            await until('고정 해제', () => lines() === '', 20000, lines);
+        } finally {
+            await vscode.window.showTextDocument(editor.document);
+            await vscode.commands.executeCommand('workbench.action.files.revert');
+        }
+    }],
     ['짝 선언 · 정의로 이동', async () => {
         await open('shapes.cpp', 'return _width');
         await vscode.commands.executeCommand('clangdAssist.goToCounterpart');

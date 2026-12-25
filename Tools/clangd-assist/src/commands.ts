@@ -6,6 +6,7 @@ import { changeSignature, readSignature } from './features/changeSignature';
 import { addMissingInitializers, sortInitializers } from './features/constructors';
 import { addForwardDeclaration, addInclude, generateDeclaration } from './features/declare';
 import { AccessorStyle, generateAccessors, generateDefinitions } from './features/generate';
+import { marksAt } from './features/highlight';
 import { contains, DocumentSymbol, emptyResult, FeatureResult, Host, isClassKind, isFunctionKind, SymbolKind } from './features/host';
 import { inlineAt } from './features/inline';
 import { introduceField, introduceNamespaceAlias, introduceTypedef } from './features/introduce';
@@ -67,7 +68,7 @@ export interface Invocation {
 /** VS Code 의 CodeActionKind 값. https://code.visualstudio.com/api/references/vscode-api#CodeActionKind */
 export type ActionKind = 'quickfix' | 'refactor' | 'refactor.rewrite' | 'refactor.inline' | 'refactor.extract';
 
-export const GROUPS = ['이동', '고치기', '만들기'] as const;
+export const GROUPS = ['이동', '보기', '고치기', '만들기'] as const;
 
 export interface Command {
     /** `clangdAssist.<id>` 가 명령 이름이다 */
@@ -138,6 +139,29 @@ export const COMMANDS: Command[] = [
         id: 'goToContaining', title: '감싸는 선언으로 이동', group: '이동', place: '함수 · 클래스 · namespace 안', key: 'ctrl+alt+home',
         does: '커서를 감싸는 가장 안쪽 함수 · 형식 · namespace 의 이름으로 갑니다. 이미 이름 위면 한 겹 바깥으로',
         run: i => goToMember(i.host, i.uri, i.position, 'containing'),
+    },
+    {
+        id: 'pinHighlight', title: '사용처 강조 고정 · 해제', group: '보기', place: '심볼', key: 'ctrl+shift+f7',
+        does: '커서의 심볼을 이 파일에서 쓰는 곳을 색으로 고정합니다(값을 쓰는 곳은 테두리). 커서를 옮겨도 남고, 색을 달리해 여섯 개까지 함께 둡니다. '
+            + '고정한 심볼 위에서 다시 부르면 풉니다. 글을 고치면 따라 옮기고 다시 맞춥니다',
+        run: async i => {
+            const board = i.ui.pins(i.uri);
+            if (!board.release(i.position)) {
+                const marks = await marksAt(i.host, i.uri, i.position);
+                if (marks.length === 0) return emptyResult('강조할 심볼이 없습니다');
+                board.pin(i.position, marks);
+            }
+            i.ui.showPins(i.uri);
+            return undefined;
+        },
+    },
+    {
+        id: 'clearHighlights', title: '고정한 강조 모두 지우기', group: '보기', place: '어디든', does: '이 파일에 고정한 강조를 모두 지웁니다',
+        run: async i => {
+            i.ui.pins(i.uri).clear();
+            i.ui.showPins(i.uri);
+            return undefined;
+        },
     },
     {
         id: 'addMissingInitializers', title: '빠진 멤버 초기화 추가', group: '고치기', place: '클래스 이름 · 생성자',

@@ -48,6 +48,16 @@
                 "category": "clangd Assist"
             },
             {
+                "command": "clangdAssist.pinHighlight",
+                "title": "사용처 강조 고정 · 해제",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.clearHighlights",
+                "title": "고정한 강조 모두 지우기",
+                "category": "clangd Assist"
+            },
+            {
                 "command": "clangdAssist.addMissingInitializers",
                 "title": "빠진 멤버 초기화 추가",
                 "category": "clangd Assist"
@@ -290,6 +300,11 @@
             {
                 "command": "clangdAssist.goToContaining",
                 "key": "ctrl+alt+home",
+                "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
+            },
+            {
+                "command": "clangdAssist.pinHighlight",
+                "key": "ctrl+shift+f7",
                 "when": "editorTextFocus && editorLangId =~ /^(c|cpp)$/"
             }
         ]
