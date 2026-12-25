@@ -11,6 +11,7 @@
         "_waitReportIntervalSeconds": 5,
         "_defaultExitWithinSeconds": 10,
         "_loadDeadlineSlackSeconds": 120,
+        "_loadFrameWallMilliseconds": 100,
         "_shutdownWallSeconds": 60,
         "_defaultWaitTimeoutFrames": 1200,
         "_maxAssetStabilityFrames": 600,

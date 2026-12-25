@@ -132,6 +132,7 @@ namespace sw
         , _listStartVariable{}
         , _stageSnapshot{}
         , _reproduceInput{}
+        , _loadRequest{}
         , _screenshotBaseline{ 0 }
         , _bUnattended{ SW_FALSE }
         , _runtime{ *this }
@@ -265,6 +266,7 @@ namespace sw
         const CommandLine& commandLine        = engine::getSubsystem<CommandLine>(); // 아래 전역 변수 관리자도 바로 getSubsystem 이라 묶임 검사는 두지 않는다
         _reproduceInput._bEditor              = commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
         _reproduceInput._listOriginalArgument = commandLine.getOriginalArguments();
+        _loadRequest                          = readLoadRequest( commandLine );
         // 녹화(`Automation/…`)를 id(`automation/…`)로 다시 돌릴 수 있게 붙인다. 못 붙이면 오류가 남고 그 id 를 읽는 단계만 읽기 오류로 진다.
         (void)ScenarioRecorder::mountAutomationDomain();
         // 골든 · 테스트 입력(`Test/Integration/Scenario/Fixtures`)을 id(`fixture/…`)로 읽게 붙인다. 소스 트리가 없으면 붙이지 않고, 그 id 를 읽는 단계가 그 까닭으로 진다.
@@ -346,7 +348,7 @@ namespace sw
         _pRunner = make_unique<AutomationRunner>( _pLogPolicy );
         _pRunner->setReproduceInput( _reproduceInput );
         _pRunner->armHangWatchdog(); // 실제 프로세스를 구동하는 세션만 행 감시를 켠다(상한 + 유예 뒤 보고를 쓰고 종료 코드 12 로 끝낸다)
-        _pRunner->startFromPath( AssetID{ _pChain->getCurrentPath() }, AutomationScenarioChain::makeStageReportPath( _reportPath, _pChain->getStageIndex(), _pChain->getStageCount() ) );
+        _pRunner->startFromPath( AssetID{ _pChain->getCurrentPath() }, AutomationScenarioChain::makeStageReportPath( _reportPath, _pChain->getStageIndex(), _pChain->getStageCount() ), _loadRequest );
         // 겹친 정적 등록(감시 값 · 단계 · 차단 조건 …)이 있으면 단계를 돌리지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 단계는 그 등록을 본 적이 없다. 단계마다 본다(뒤에 오른 모듈의 등록도).
         const vector<string> listRejected = collectRejectedStaticRegistrations();
         if ( listRejected.empty() == false && _pRunner->isActive() )
@@ -558,6 +560,19 @@ namespace sw
         return kEngineFrameRunning;
     }
 
+    AutomationLoadRequest AutomationSessionSubsystem::readLoadRequest( const CommandLine& commandLine )
+    {
+        int32 scale  = 0;
+        int32 frames = 0;
+        commandLine.overrideIfGiven( DevToolsArguments::kScenarioScale, scale ); // 등록의 범위가 음수를 거절한다
+        commandLine.overrideIfGiven( DevToolsArguments::kScenarioLoadFrames, frames );
+        AutomationLoadRequest request;
+        request._scale      = static_cast<uint32>( scale );
+        request._frames     = static_cast<uint32>( frames );
+        request._bCheckOnly = commandLine.isFlagGiven( DevToolsArguments::kScenarioLoadCheck );
+        return request;
+    }
+
     uint32 AutomationSessionSubsystem::findCompletedScreenshotCount()
     {
         const ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
@@ -740,6 +755,7 @@ namespace sw
         params._listPassThroughArgument = AutomationPerBackend::filterPassThroughArguments( commandLine.getOriginalArguments() );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioBackendSplitOffset, params._splitOffset );
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioBackendSlots, params._slotCount );
+        params._loadRequest                    = readLoadRequest( commandLine );
         expected<AutomationBackendSplit> split = AutomationBackendSplit::None;
         string                           splitText;
         if ( commandLine.getArgument( DevToolsArguments::kScenarioBackendSplit, splitText ) )

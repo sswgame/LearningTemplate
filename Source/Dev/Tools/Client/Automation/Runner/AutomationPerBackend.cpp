@@ -547,7 +547,7 @@ namespace sw
         return listArgument;
     }
 
-    AutomationScenarioTable AutomationPerBackend::loadScenarios( string_view scenarioList )
+    AutomationScenarioTable AutomationPerBackend::loadScenarios( string_view scenarioList, const AutomationLoadRequest& loadRequest )
     {
         AutomationScenarioTable table;
         for ( const string& path : AutomationScenarioChain::splitList( scenarioList ) )
@@ -555,7 +555,7 @@ namespace sw
             if ( table.find( path ) != table.end() )
                 continue;
             shared_ptr<AutomationScenario> pScenario = make_shared<AutomationScenario>();
-            const bool                     bLoaded   = pScenario->loadFromPath( AssetID{ path } ).has_value();
+            const bool                     bLoaded   = pScenario->loadFromPath( AssetID{ path }, loadRequest ).has_value();
             table.emplace( path, bLoaded ? shared_ptr<const AutomationScenario>{ std::move( pScenario ) } : nullptr );
         }
         return table;
@@ -756,7 +756,7 @@ namespace sw
             assignParams._splitOffset = static_cast<int32>( ( WallClock::nowUnixMilliseconds().toSeconds() / constant::time::kSecondsPerDay ) % static_cast<int64>( MathUtil::max<size_t>( 1, params._listBackend.size() ) ) );
         if ( params._split != AutomationBackendSplit::None )
             SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendSplitOffset", "[Scenario] per-backend: split offset %# (rerun the same assignment with -scenario-backend-split-offset=%#)", assignParams._splitOffset, assignParams._splitOffset );
-        const AutomationScenarioTable       scenarioTable = loadScenarios( params._scenarioPath );
+        const AutomationScenarioTable       scenarioTable = loadScenarios( params._scenarioPath, params._loadRequest );
         const vector<string>                listScenario  = assignScenarios( assignParams, scenarioTable );
         vector<unique_ptr<Internal::Child>> listChild;
         for ( const string& backend : params._listBackend )
