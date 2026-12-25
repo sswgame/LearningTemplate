@@ -268,21 +268,24 @@ class SessionStateTest(PolicyTestCase):
         root, rules = self.make_repository(), TABLE["_turnEnd"]
         self.assertEqual([branch for branch, _, _ in session_state.list_merged_worktree_roots(str(root), rules)], ["w-merged"])   # 갓 만든 것 · 안 합친 것 · 통합 담당의 것은 뺀다
         known: set = set()
-        turn_problems = session_state.find_turn_end_problems(str(root), rules, known, 0, None, 4)
+        stat = session_state.read_branch_stat(str(root), rules)
+        self.assertEqual(session_state.read_branch_stat(str(root.parent / "w-open"), rules), stat)   # 워크트리에서 물어도 공통 .git 을 본다
+        turn_problems = session_state.find_turn_end_problems(session_state.list_merged_worktree_roots(str(root), rules), rules, known, 0, None, 4)
         self.assertEqual(len(turn_problems), 1)
         for word in ("w-merged", "git worktree remove", "git branch -d"):
             self.assertIn(word, turn_problems[0])
-        self.assertEqual(session_state.find_turn_end_problems(str(root), rules, known, 0, 0, 4), [])
+        self.assertEqual(session_state.find_turn_end_problems(session_state.list_merged_worktree_roots(str(root), rules), rules, known, 0, 0, 4), [])
         self.run_git(root, "merge", "--no-ff", "-m", "merge w-open", "w-open")
-        fresh = session_state.find_turn_end_problems(str(root), rules, known, 0, 0, 4)[0]
+        self.assertNotEqual(session_state.read_branch_stat(str(root), rules), stat)   # 통합 갈래가 움직이면 다시 묻는다
+        fresh = session_state.find_turn_end_problems(session_state.list_merged_worktree_roots(str(root), rules), rules, known, 0, 0, 4)[0]
         self.assertEqual(("w-open" in fresh, "w-merged" in fresh), (True, False))   # 새로 합쳐진 것만 더 알린다
 
     def test_free_worker_slot_is_told_when_the_count_drops(self) -> None:
-        rules = {**TABLE["_turnEnd"], "integrationBranches": []}   # 통합 갈래가 없으면 합쳐진 워크트리도 없다
+        rules = TABLE["_turnEnd"]
         for running, last, expected in ((2, 3, True), (3, 3, False), (4, 3, False), (2, None, False), (4, 6, False), (0, 1, True)):
-            turn_problems = session_state.find_turn_end_problems(MAIN_TREE, rules, set(), running, last, 4)
+            turn_problems = session_state.find_turn_end_problems([], rules, set(), running, last, 4)
             self.assertEqual(len(turn_problems), int(expected), (running, last))
-        self.assertIn("3 → 2", session_state.find_turn_end_problems(MAIN_TREE, rules, set(), 2, 3, 4)[0])
+        self.assertIn("3 → 2", session_state.find_turn_end_problems([], rules, set(), 2, 3, 4)[0])
 
     def test_editing_workers_are_counted_from_start_to_stop(self) -> None:
         tracker = session_state.WorkerTracker(hook_policy.STATE_DIR, "t")

@@ -13,9 +13,6 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parents[2] / "Scripts"))   # 훅은 -I 로 떠서 저장소 폴더가 sys.path 에 없다
-from common.git import run_git, run_git_or_raise  # noqa: E402  물려받은 GIT_DIR 을 떼는 입구는 Scripts 의 한 곳
-
 WORKER_LIFETIME_SECONDS = 24 * 3600.0   # 끝 사건 없이 죽은 작업자의 표지를 세지 않는 시간
 
 
@@ -72,14 +69,35 @@ class WorkerTracker:
         self._path(agent_id).unlink(missing_ok=True)
 
     def count(self) -> int:
-        oldest = time.time() - WORKER_LIFETIME_SECONDS
-        return sum(1 for path in self._folder.glob(self._prefix + "*") if path.stat().st_mtime >= oldest)
+        oldest, count = time.time() - WORKER_LIFETIME_SECONDS, 0
+        for path in self._folder.glob(self._prefix + "*"):
+            try:
+                count += path.stat().st_mtime >= oldest
+            except FileNotFoundError:
+                pass   # 세는 사이에 끝난 작업자다
+        return count
 
 
-def _has_own_commit(main_folder: str, branch: str, sha: str) -> bool:
+def _find_git_folder(folder: str) -> Path:
+    """저장소 공통 `.git` 폴더. 워크트리의 `.git` 은 `gitdir: <공통>/worktrees/<이름>` 한 줄짜리 파일이다."""
+    git_folder = Path(folder) / ".git"
+    if git_folder.is_file():
+        git_folder = Path(git_folder.read_text(encoding="utf-8").partition("gitdir:")[2].strip()).parent.parent
+    return git_folder
+
+
+def read_branch_stat(folder: str, rules: dict) -> list[int]:
+    """통합 갈래 reflog 의 크기와 워크트리 목록 폴더의 mtime. 지난 턴 끝과 같으면 새로 합쳐진 갈래도 새 워크트리도 없으니 git 을 띄우지 않는다
+    (git 세 번과 Scripts 의 git 입구를 들이는 데 작업자 30 명이 도는 중 최솟값 0.6 s 가 들었다, 2026-12-25)."""
+    git_folder = _find_git_folder(folder)
+    paths = [git_folder / "logs" / "refs" / "heads" / branch for branch in rules["integrationBranches"]]
+    return [path.stat().st_size if path.is_file() else -1 for path in paths] + [(git_folder / "worktrees").stat().st_mtime_ns if (git_folder / "worktrees").is_dir() else 0]
+
+
+def _has_own_commit(git_folder: Path, branch: str, sha: str) -> bool:
     """갈래의 끝이 만든 자리에서 움직였는가. 갓 만든 갈래도 main 의 조상이라 "합쳐진" 것으로 보이므로 reflog 첫 줄(만든 자리)과 견준다. reflog 가 없으면 모르는 것이라 거짓이다."""
     try:
-        with (Path(main_folder) / ".git" / "logs" / "refs" / "heads" / branch).open(encoding="utf-8", errors="replace") as stream:
+        with (git_folder / "logs" / "refs" / "heads" / branch).open(encoding="utf-8", errors="replace") as stream:
             created = stream.readline().split(" ")
     except FileNotFoundError:
         return False
@@ -88,6 +106,8 @@ def _has_own_commit(main_folder: str, branch: str, sha: str) -> bool:
 
 def list_merged_worktree_roots(folder: str, rules: dict) -> list[tuple[str, str, str]]:
     """통합 갈래에 합쳐졌고 제 커밋이 있는 워크트리의 (갈래, 경로, sha)."""
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "Scripts"))   # 훅은 -I 로 떠서 저장소 폴더가 sys.path 에 없다
+    from common.git import run_git, run_git_or_raise   # 물려받은 GIT_DIR 을 떼는 입구는 Scripts 의 한 곳
     worktrees, path = [], ""
     for line in run_git_or_raise(["worktree", "list", "--porcelain"], cwd=Path(folder)).splitlines():
         key, _, value = line.partition(" ")
@@ -104,13 +124,14 @@ def list_merged_worktree_roots(folder: str, rules: dict) -> list[tuple[str, str,
         result = run_git(["for-each-ref", f"--merged={target}", "--format=%(refname:short) %(objectname)", "refs/heads"], cwd=Path(folder))
         if result.return_code == 0:   # 아니면 그 통합 갈래가 아직 없다
             merged.update(line.split(" ", 1) for line in result.stdout.splitlines())
-    return [(branch, path, merged[branch]) for branch, path in candidates if branch in merged and _has_own_commit(worktrees[0][1], branch, merged[branch])]
+    git_folder = _find_git_folder(folder)
+    return [(branch, path, merged[branch]) for branch, path in candidates if branch in merged and _has_own_commit(git_folder, branch, merged[branch])]
 
 
-def find_turn_end_problems(folder: str, rules: dict, known: set, running: int, last_running: int | None, worker_limit: int) -> list[str]:
-    """턴을 끝내기 전에 할 일. 알린 워크트리는 @p known 에 적어 문맥마다 한 번만 알린다."""
+def find_turn_end_problems(merged: list, rules: dict, known: set, running: int, last_running: int | None, worker_limit: int) -> list[str]:
+    """턴을 끝내기 전에 할 일. @p merged 는 `list_merged_worktree_roots` 의 결과이고, 알린 워크트리는 @p known 에 적어 문맥마다 한 번만 알린다."""
     problems, fresh = [], []
-    for branch, path, sha in list_merged_worktree_roots(folder, rules):
+    for branch, path, sha in merged:
         name = f"worktree:{branch}@{sha}"
         if name not in known:
             known.add(name)

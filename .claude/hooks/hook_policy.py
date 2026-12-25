@@ -205,11 +205,12 @@ class ContextState:
         self.known = set(state.get("known", []))
         self.start_names = state.get("startNames")
         self.worker_count = state.get("workerCount")
+        self.turn_end_stat = state.get("turnEndStat")
 
     def save(self) -> None:
         os.makedirs(STATE_DIR, exist_ok=True)
         with open(self._path, "w", encoding="utf-8") as stream:
-            stream.write(dump_json({"known": sorted(self.known), "startNames": self.start_names, "workerCount": self.worker_count}))
+            stream.write(dump_json({"known": sorted(self.known), "startNames": self.start_names, "workerCount": self.worker_count, "turnEndStat": self.turn_end_stat}))
 
 
 class AgentStartContext:
@@ -462,8 +463,8 @@ def on_agent_start(payload: dict) -> dict:
 
 def on_pre_compact(payload: dict) -> None:
     state = ContextState(str(payload.get("agent_id") or _find_session_id(payload)))
-    if state.known:
-        state.known = set()
+    if state.known or state.turn_end_stat:
+        state.known, state.turn_end_stat = set(), None
         state.save()
 
 
@@ -497,11 +498,12 @@ def on_stop(payload: dict) -> dict | None:
     problems = find_stop_problems(payload, table["_reply"])
     parts = ["마지막 답을 다시 쓴다: " + " / ".join(problems)] if problems else []
     if not payload.get("agent_id"):
-        from session_state import WorkerTracker, find_turn_end_problems
-        session_id = _find_session_id(payload)
-        state, running = ContextState(session_id), WorkerTracker(STATE_DIR, session_id).count()
-        turn_problems = find_turn_end_problems(PROJECT_ROOT, table["_turnEnd"], state.known, running, state.worker_count, table["_agentPrompt"]["workerLimit"])
-        state.worker_count = running
+        from session_state import WorkerTracker, find_turn_end_problems, list_merged_worktree_roots, read_branch_stat
+        session_id, rules = _find_session_id(payload), table["_turnEnd"]
+        state, running, stat = ContextState(session_id), WorkerTracker(STATE_DIR, session_id).count(), read_branch_stat(PROJECT_ROOT, rules)
+        merged = [] if stat == state.turn_end_stat else list_merged_worktree_roots(PROJECT_ROOT, rules)
+        turn_problems = find_turn_end_problems(merged, rules, state.known, running, state.worker_count, table["_agentPrompt"]["workerLimit"])
+        state.worker_count, state.turn_end_stat = running, stat
         state.save()
         if turn_problems:
             parts.append("턴을 끝내기 전에 한다: " + " / ".join(turn_problems))
