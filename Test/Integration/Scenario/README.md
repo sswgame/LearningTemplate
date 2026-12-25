@@ -40,8 +40,6 @@
 | 그린 프레임 자체가 내용(`<BeginFrameStats>` ~ `<EndFrameStats>` · `<Load>` 측정 창 · 에디터 UI 가 그려야 도는 입력) | `<AdvanceSimulation frames="N" render="true"/>`. 뒤에 읽는 단계도 `<Load>` 도 없으면 읽기 오류 |
 | 에디터가 멈출 때까지 | `<EditorWaitStable/>` (아래) |
 
-`<Load>` 측정 창은 시나리오 시작 프레임에 열린다. 씬을 명령으로 짓는 시나리오는 준비가 끝난 자리에 `<BeginLoadWindow/>` 를 한 번 두어 창을 그 프레임에 연다.
-
 - 렌더 정착 조건은 그 상태를 만든 기능이 세 값(준비됨 · 해당 없음 · 진행 중 + 진척)으로 등록한다(`SW_AUTOMATION_STABILITY_CONDITION`). 문턱 · 정지 시한 · 반복 실패 한도는 `Config/Dev/DevConfig.json:_scenarioRun`. 진척이 `_stallFrames` 동안 그대로면 `WaitStalled`, 한 체인에서 같은 대기 실패가 `_repeatedFailureLimit` 번이면 체인이 `RepeatedFailure` 로 멈춘다.
 - `<WaitUntil>` 의 시한은 `timeoutFrames`(시나리오 프레임) · `timeout`(게임 초) · `timeoutWall`(벽시계 초 — 자식 프로세스 종료 · 파일 · GPU 같은 바깥 일) 가운데 하나다. 무인 실행은 프레임이 실시간보다 빨리 돌아 바깥 일을 게임 초로 기다리면 금방 끝난다.
 - 바깥 일(자식 프로세스 · 컴파일러 · 파일 감시 · 워커 비동기 로드 · GPU 회수 — `Scene.Transitioning` · `Assets.Pending`)을 따르는 감시 값은 `SW_AUTOMATION_WALL_WATCH` 로 등록한다. 그 값을 기다리는 `<WaitUntil>` 이 `timeoutWall` 가 아니면 로드 오류다.
@@ -58,6 +56,23 @@
 - 그림을 찍기 전에 `<Variable name="gv_editorUiScale" value="1.5"/>` 로 UI 배율을 고정한다.
 - 에디터 실행(`-EnableEditor -scenario=…`)은 사용자 `State/Editor` 를 읽지도 쓰지도 않는다. 프로세스마다 `Automation/EditorState/editor_p<pid>` 를 쓴다(`-gv_editorStateDir` 로 바꾼다).
 - `SW_EDITOR_SELF_TEST` 케이스(단계형 `SW_TEST_CASE_STEPPED`, 태그 `editorApp`)는 `<EditorSelfTest filter="[editorApp]"/>`(`dev/automation/engine/editor/self_tests.scenario.xml`)로 `Scenario.editor` 체인에서 백엔드 넷과 로그 게이트를 받는다. 앞 일의 효과를 기다리는 케이스는 `test::TestStep::WaitStable` 를 돌려준다. `Continue` 는 프레임 자체가 내용일 때와 조건을 직접 볼 때만 쓴다.
+
+### 부하 시나리오
+
+`load/` 폴더의 파일 하나가 부하 주제 하나다. 같은 파일을 두 가지로 돈다: 시간 · 할당 · 메모리를 재는 항목(라벨 `load`, 규모마다 프로세스 하나)과 검증 층 · 교착 탐지를 켜고 결함만 보는 체인(`Scenario.load_check`). 쓰는 규칙은 [Testing](../../../docs/agents/Testing.md) "시나리오".
+
+| `<Load>` 속성 | 뜻 |
+|---|---|
+| `frames`(필수) | 측정 창이 재는 프레임 수. 초가 아니라 프레임이라 빠른 실행도 같은 내용을 잰다 |
+| `scales`(필수) | 규모 목록(1 이상, 오름차순). 이웃한 두 값끼리 증가율을 본다. 규모가 뜻이 없으면 `"1"` |
+| `scope`(필수) | 재려는 프로파일 스코프, 쉼표로 여럿. 보고에 없으면 측정 경로를 타지 않은 것이라 진다 |
+| `steadyMemory`(기본 `true`) | `false` 면 창 안의 메모리 기울기를 판정하지 않는다 |
+
+- 값 안의 `{scale}` 은 이번 규모로, `{scale*K}` 는 K(양의 정수) 배로 바뀐다(`<Launch>` 값 · 개발 명령 · `<Expect>`). 규모는 `-scenario-scale=` 로 받고 없으면 `scales` 의 첫 값이다. 목록에 없는 규모와 틀린 모양은 읽기 오류다.
+- `<BeginLoadWindow/>` 가 하나 있어야 한다. 준비가 끝난 자리에 두면 그 프레임에 측정 창이 열린다.
+- 손으로 돌릴 때: `App -scenario=dev/automation/testbed/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json` 이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
+- `-scenario-load-check` 는 측정 창과 보고를 열지 않고 같은 단계를 돈다(체인용). `-scenario-load-frames=N` 은 프레임 수를 바꾼다(긴 실행).
+- 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Config/Verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다: 규모마다 프레임 중앙값 · p95 · 선언한 스코프 · 구간의 시간과 프레임당 할당 수 · 메모리 태그 최고치, 이웃한 두 규모의 증가율, 창 안의 메모리 기울기. 판정과 별개로 개체 하나가 늘 때 드는 시간과 가장 작은 규모에서 느린 스코프를 표로 찍는다.
 
 ## 이미지 골든
 
@@ -101,7 +116,9 @@
 | `Scenario.<게임>.sequence.<묶음>` | 팩의 `sequence/<묶음>.1` · `.2` — 같은 사용자 설정 파일로 두 번 기동 |
 | `Scenario.<게임>.editor` · `Scenario.editor` | 팩의 `editor/` 체인 · `dev/automation/engine/editor/` 바로 아래 체인 |
 | `Scenario.editor.statedir.<묶음>` | `dev/automation/engine/editor/state_dir/<묶음>.1` · `.2` — 같은 편집기 상태 폴더로 두 번 기동 |
-| `Scenario.<팩>.load.<이름>` · `Scenario.engine.[editor.]load.<이름>` | 팩의 `load/` · `dev/automation/engine/[editor/]load/` — `<Load duration="N"/>` 부하, 라벨 `load` 하나라 `ctest -L load` |
+| `Scenario.<팩>.load.<이름>.x<규모>` · `Scenario.engine.[editor.]load.<이름>.x<규모>` | 팩의 `load/` · `dev/automation/engine/[editor/]load/` 의 부하 시나리오를 `<Load scales>` 의 규모마다 하나씩. 라벨 `load` 하나라 `ctest -L ^load$` |
+| `Scenario.load_check` · `Scenario.editor.load_check` | 같은 부하 시나리오를 재지 않고(`-scenario-load-check`) 첫 규모로 도는 체인. 검증 층 · 교착 탐지 · bindless 검사가 켜진다(라벨 `hostgpu`) |
+| `Scenario.<팩>.load.<이름>.soak` | `Config/Verify/ScenarioChains.json` 의 `_soak` 에 적은 부하 시나리오를 `_soakFrames` 프레임 돈다. 라벨 `soak`, 묶음 검증에 없고 `py -3 -m Scripts load-budget soak` 가 돌려 메모리만 본다 |
 
 - 어느 항목도 띄우지 않는 시나리오가 있으면 Windows Release 구성이 멈춘다. 항목이 띄울 수 없는 것(디버거 · 브라우저)만 까닭 · 명령과 함께 `Config/Verify/ManualScenarios.json` 에 적는다.
 - 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오와 체인 맨 뒤에 둘 시나리오(모듈 리로드)는 `Config/Verify/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.

@@ -19,6 +19,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from verify.platform import linux_verify  # noqa: E402
+from common.app_exit_codes import AppExitLabel  # noqa: E402
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.log_lines import is_passed_result, read_last_result_line  # noqa: E402
 from common.run_process import ProcessResult, run_process  # noqa: E402
@@ -33,7 +34,8 @@ def _write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> 
     folder.mkdir(parents=True, exist_ok=True)
     stages = [{"path": f"{name}.xml", "name": name} for name in stage_results]
     (folder / "parent.json").write_text(json.dumps(make_test_report(ReportKind.ScenarioParent, {"scenario": ",".join(stage["path"] for stage in stages)}, [
-        {"name": "vk", "result": "exited", "exitCode": 0, "log": "", "report": str(folder / "vk.json"), "startedAtUnixMs": 1, "stages": stages}])), encoding="utf-8")
+        # 자식 결과는 부모(`AutomationPerBackend`)가 쓰는 종료 코드 표의 label 이다 — 표 밖의 글은 죽은 프로세스로 읽혀 모든 단계가 통과해도 진다(`read_stage_runs`).
+        {"name": "vk", "result": AppExitLabel.Passed, "exitCode": 0, "log": "", "report": str(folder / "vk.json"), "startedAtUnixMs": 1, "stages": stages}])), encoding="utf-8")
     for index, (name, result) in enumerate(stage_results.items(), 1):
         if result is not None:
             (folder / f"vk.{index}.json").write_text(json.dumps(make_scenario_report({"name": name, "result": result, "backend": "vk", "startedAtUnixMs": 2,

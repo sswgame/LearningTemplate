@@ -15,7 +15,7 @@
 
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
+#include "sw/config/ScriptReadMembers/LoadBotMetrics.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
 
 namespace sw
 {
@@ -72,57 +72,6 @@ namespace sw
             }
         };
     } // namespace
-
-    // 보고서 JSON 의 모양이다. 칸 이름이 곧 키라 키를 손으로 다시 적지 않는다(`JSONSerializer::serialize`).
-    /** @brief 연결 사건 수입니다. */
-    REFLECT()
-    struct LoadBotConnectionReport
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        int64 _opened{ 0 };
-        PROPERTY()
-        int64 _failed{ 0 };
-        PROPERTY()
-        int64 _closed{ 0 };
-    };
-
-    /** @brief 보고서 JSON 하나입니다. */
-    REFLECT()
-    struct LoadBotReport
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        string _scenario{};
-        PROPERTY()
-        int32 _botCount{ 0 };
-        PROPERTY()
-        string _pacing{}; ///< `open` · `closed` — 지연이 보내려던 시각 기준인지(열린 루프) 보고서만 보고 안다
-        PROPERTY()
-        int64 _elapsedMs{ 0 };
-        PROPERTY()
-        vector<LoadBotActionSummary> _listAction{};
-        PROPERTY()
-        map<string, int64> _mapError{};
-        PROPERTY()
-        map<string, int64> _mapPush{}; ///< 알림 종류 번호(글) → 받은 수
-        PROPERTY()
-        LoadBotConnectionReport _connection{};
-        PROPERTY()
-        int64 _matchCount{ 0 };
-        PROPERTY()
-        string _executor{}; ///< `constant_arrival_rate` · `per_vu_iterations`
-        PROPERTY()
-        int64 _droppedArrivalCount{ 0 };
-        PROPERTY()
-        int64 _busyCount{ 0 };
-        PROPERTY()
-        int64 _busyBasisPoints{ 0 }; ///< 만분율 — kBusy / 끝낸 동작
-        PROPERTY()
-        int64 _conflictRetryBasisPoints{ 0 }; ///< 만분율 — 저장소 충돌 / 커밋
-        PROPERTY()
-        LoadBotServerStats _server{};
-    };
 
     LoadBotMetrics::LoadBotMetrics()
         : _listSampleByAction{}
@@ -323,5 +272,3 @@ namespace sw
         return static_cast<int64>( listMatchID.size() );
     }
 } // namespace sw
-
-#include "LoadBotMetrics.cpp.gen.inl"
