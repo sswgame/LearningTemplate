@@ -8,7 +8,7 @@
   실행: App -scenario=dev/game/automation/testbed/fog_volumetric_shadow.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.fog_volumetric_shadow" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/fog/fog_volumetric_shadow.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:5f3c9a1e7b2d48c6a0e4f19b3d7c2a58"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

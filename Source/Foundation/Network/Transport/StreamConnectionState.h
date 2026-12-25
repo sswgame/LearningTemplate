@@ -22,10 +22,13 @@
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 /*
  * StreamSendQueue: 스트림 연결 하나의 보낼 줄 — 덩어리(64 KB) 목록에 복사해 쌓고, 앞에서부터 연속 구간을 꺼내 OS 쓰기(WSASend · sendmsg)에 그대로 건다.
- * @details 높은 물금 · 낮은 물금 · 상한을 한 곳에서 판정한다 — 세 전송(IOCP · epoll · 루프백)이 같은 배압 규칙을 쓴다. 잠금은 소유자(연결)가 잡는다.
+ * @details 높은 물금 · 낮은 물금 · 상한 · 보내기 멈춤 시한을 한 곳에서 판정한다 — 세 전송(IOCP · epoll · 루프백)이 같은 배압 규칙을 쓴다. 잠금은 소유자(연결)가 잡는다.
+ *          다 보낸 덩이는 줄이 도는 동안만 다시 쓰려고 든다. 줄이 주기 점검 두 번에 걸쳐 비어 있으면 놓는다(`releaseIdleBuffers`) — 한 번이라도 보낸 연결마다
+ *          64 KB 를 영영 쥐면 메모리가 보내는 연결 수가 아니라 연결 수에 비례한다(Kestrel · Netty 의 풀 블록은 데이터가 줄에 있는 동안만 연결에 붙는다).
  */
 namespace sw
 {
@@ -36,9 +39,11 @@ namespace sw
         int32        _size{ 0 };
     };
 
+    REFLECT( DevOnly )
     class SW_API StreamSendQueue
     {
     public:
+        REFLECT_BODY( DevOnly );
         static constexpr int32 kChunkBytes = 64 * 1024;
 
         StreamSendQueue();
@@ -48,7 +53,8 @@ namespace sw
         StreamSendQueue( StreamSendQueue&& )                 = default;
         StreamSendQueue& operator=( StreamSendQueue&& )      = default;
 
-        void configure( int32 highWatermarkBytes, int32 lowWatermarkBytes, int32 maxQueuedBytes );
+        /** @param stallTimeout 줄이 남은 채 한 바이트도 나가지 않고 버티는 상한(`StreamTransportDesc::_sendStallTimeout`). 0 = 끈다 */
+        void configure( int32 highWatermarkBytes, int32 lowWatermarkBytes, int32 maxQueuedBytes, Duration stallTimeout );
 
         /** @brief 복사해 쌓습니다. 상한을 넘으면 쌓지 않고 `QueueFull` 입니다. */
         StreamSendResult append( const uint8* pData, int32 size );
@@ -57,6 +63,16 @@ namespace sw
         /** @brief 앞에서 @p byteCount 를 지웁니다. 높은 물금을 넘었던 줄이 낮은 물금 아래로 내려가면 true(쓰기 가능을 알린다). */
         [[nodiscard]] bool consume( int32 byteCount );
         void               clear();
+
+        /**
+         * @brief 줄이 남았는데 @p now 까지 멈춤 시한 넘게 한 바이트도 나가지 않았으면 true 입니다(시한 0 이면 늘 false).
+         * @details 기준 시각은 빈 줄에 처음 쌓은 때와 마지막으로 바이트가 나간 때(`consume`)다 — 쌓고 지우는 길이 스스로 적어 플랫폼 전송이 따로 알리지 않는다.
+         */
+        bool isStalled( MonotonicNanoseconds now ) const;
+        /** @brief 멈춤을 재는 기준 시각을 @p now 로 되돌립니다(연결이 막 열렸을 때 — 연결 중에 쌓은 바이트는 그동안 나갈 수 없었다). */
+        void restartStallClock( MonotonicNanoseconds now ) { _lastProgress = now; }
+        /** @brief 주기 점검이 부릅니다. 지난 점검부터 줄이 내내 비어 있었으면 다시 쓰려고 든 빈 덩이를 놓습니다. */
+        void releaseIdleBuffers();
 
         int32 getQueuedBytes() const { return _queuedBytes; }
         bool  isEmpty() const { return _queuedBytes == 0; }
@@ -70,13 +86,17 @@ namespace sw
             int32        _readOffset{ 0 };
         };
 
-        deque<Chunk>         _listChunk;
-        vector<SecretBuffer> _listFreeBuffer; ///< 다 보낸 덩어리의 버퍼(최대 4 개, 지운 채) — 연결마다 할당이 끓지 않게
+        deque<Chunk> _listChunk;
+        PROPERTY( Transient )
+        vector<SecretBuffer> _listFreeBuffer; ///< 다 보낸 덩어리의 버퍼(최대 4 개, 지운 채) — 줄이 도는 동안 할당이 끓지 않게. 빈 줄이 이어지면 놓는다(`releaseIdleBuffers`)
+        MonotonicNanoseconds _lastProgress;   ///< 빈 줄에 처음 쌓은 때 · 마지막으로 바이트가 나간 때(`isStalled` 의 기준)
+        Duration             _stallTimeout;   ///< 0 = 멈춤을 재지 않는다
         int32                _queuedBytes;
         int32                _highWatermarkBytes;
         int32                _lowWatermarkBytes;
         int32                _maxQueuedBytes;
-        uint8                _bAboveHighWatermark;
+        uint8                _bAboveHighWatermark : 1;
+        uint8                _bIdleSinceSweep     : 1; ///< 지난 주기 점검 때 줄이 비어 있었고 그 뒤로 쌓지 않았다
     };
 
     /**
@@ -135,7 +155,7 @@ namespace sw
     public:
         /** @brief 한 번의 보내기 제출이 모으는 조각 수 상한입니다. */
         static constexpr int32 kMaxSendSpans = 16;
-        /** @brief 한 번의 보내기 제출이 모으는 바이트 상한입니다. */
+        /** @brief 한 번의 보내기 호출이 모으는 바이트 상한입니다. 쓴 만큼 바로 돌아오는 `sendmsg` 의 값이고, 다 가져가야 끝나는 IOCP 는 더 작게 건다. */
         static constexpr int32 kMaxSendBytes = 256 * 1024;
         /** @brief 시한 점검(`findExpiredCloseLocked`) 주기입니다. */
         static constexpr Duration kSweepInterval = Duration::fromMilliseconds( 100 );
@@ -188,6 +208,7 @@ namespace sw
                 return false;
             _phase = StreamConnectionPhase::Open;
             markReceivedLocked();
+            _sendQueue.restartStallClock( _lastReceive ); // 연결 중에 쌓은 바이트는 이제부터 나갈 수 있다
             return true;
         }
 
@@ -227,19 +248,21 @@ namespace sw
         }
 
         /**
-         * @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 그 사유로 @p fnCloseLocked(StreamCloseReason) 를 부릅니다(잠금 안, 주기 점검). 끊기(abortive)로 닫는다.
-         * @details 닫는 법(소켓 · 완료 포트 · fd)은 플랫폼 연결이 정해 넘긴다.
+         * @brief 주기 점검입니다(잠금 안, `kSweepInterval` 마다 슬롯마다 한 번). 빈 줄이 든 덩이를 놓고, 받기 쉼 · 보내기 멈춤 · 연결 시한 · 우아한 종료 상한을 넘었으면
+         *        그 사유로 @p fnCloseLocked(StreamCloseReason) 를 부릅니다. 끊기(abortive)로 닫는다.
+         * @details 닫는 법(소켓 · 완료 포트 · fd)은 플랫폼 연결이 정해 넘긴다. 빈 슬롯도 지난다 — 닫힌 연결이 남긴 덩이를 여기서 놓는다.
          */
         template <typename FnCloseLocked>
-        void closeIfExpiredLocked( MonotonicNanoseconds now, Duration idleTimeout, FnCloseLocked&& fnCloseLocked ) const
+        void sweepLocked( MonotonicNanoseconds now, Duration idleTimeout, FnCloseLocked&& fnCloseLocked )
         {
+            _sendQueue.releaseIdleBuffers();
             const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleTimeout );
             if ( reason.has_value() )
                 fnCloseLocked( *reason );
         }
 
         /**
-         * @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫을 사유를 돌려줍니다(주기 점검). 닫지 않을 때는 빈 값이다.
+         * @brief 받기 쉼 · 보내기 멈춤 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫을 사유를 돌려줍니다(주기 점검). 닫지 않을 때는 빈 값이다.
          */
         optional<StreamCloseReason> findExpiredCloseLocked( MonotonicNanoseconds now, Duration idleTimeout ) const
         {
@@ -251,6 +274,8 @@ namespace sw
                         return StreamCloseReason::HandshakeTimeout;
                     if ( idleTimeout > Duration::zero() && now - _lastReceive > idleTimeout )
                         return StreamCloseReason::IdleTimeout;
+                    if ( _sendQueue.isStalled( now ) )
+                        return StreamCloseReason::SendStalled;
                     break;
                 }
                 case StreamConnectionPhase::Connecting:
@@ -353,7 +378,7 @@ namespace sw
         {
             const bool bHandshakeTimed = phase == StreamConnectionPhase::Open && settings._handshakeTimeout > Duration::zero();
             _sendQueue.clear();
-            _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes );
+            _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes, settings._sendStallTimeout );
             _remote             = remote;
             _lastReceive        = MonotonicClock::now();
             _deadline           = _lastReceive + ( bHandshakeTimed ? settings._handshakeTimeout : settings._connectTimeout );

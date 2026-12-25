@@ -11,6 +11,7 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Core/Key.h"
+#include "Engine/Platform/Input/Devices/GamepadDevice.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Map/InputMapParams.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
@@ -99,7 +100,17 @@ namespace sw
                     {
                         const GamepadButton button = findGamepadButtonByName( name );
                         outSlot                    = InputKey::fromGamepadButton( button, static_cast<uint8>( pad ) );
-                        return button != GamepadButton::Count;
+                        if ( button != GamepadButton::Count )
+                            return true;
+                        // 방아쇠는 눌림 문턱을 넘으면 버튼으로 읽는다(`GamepadDevice::isControlDown`). 이름은 축 이름이다(`LeftTrigger` · `RightTrigger`)
+                        const optional<GamepadDevice::Axis> axis = tryParseEnum<GamepadDevice::Axis>( name );
+                        if ( axis.has_value() == false )
+                            return false;
+                        const optional<uint16> control = GamepadDevice::findTriggerControl( *axis );
+                        if ( control.has_value() == false )
+                            return false;
+                        outSlot = InputKey::fromCustom( InputDeviceKind::Gamepad, *control, static_cast<uint8>( pad ) );
+                        return true;
                     }
                     case InputBindSource::Mouse:
                     {
@@ -132,8 +143,12 @@ namespace sw
                     }
                     case InputDeviceKind::Gamepad:
                     {
-                        outSource = InputBindSource::Gamepad;
-                        outName   = getEnumName( static_cast<GamepadButton>( slot._controlIndex ) );
+                        outSource                                       = InputBindSource::Gamepad;
+                        const optional<GamepadDevice::Axis> triggerAxis = GamepadDevice::findTriggerAxis( slot._controlIndex );
+                        if ( triggerAxis.has_value() )
+                            outName = getEnumName( *triggerAxis );
+                        else
+                            outName = getEnumName( static_cast<GamepadButton>( slot._controlIndex ) );
                         return true;
                     }
                     case InputDeviceKind::Mouse:

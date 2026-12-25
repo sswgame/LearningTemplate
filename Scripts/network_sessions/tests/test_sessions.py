@@ -18,8 +18,8 @@ SCRIPTS_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SCRIPTS_ROOT))
 
 from common.golden_names import make_scenario_path  # noqa: E402
-from common.script_read_keys import DestructionHashLineKey, ScriptMember  # noqa: E402
-from network_sessions import login_connect_session, process_session, telemetry_session  # noqa: E402
+from common.script_read_keys import DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember  # noqa: E402
+from network_sessions import login_connect_session, paired_animation_session, process_session, telemetry_session  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402
 from network_sessions.online_service_session import write_server_config  # noqa: E402
@@ -30,6 +30,11 @@ def _hash_line(side: str, events: int, value: str) -> str:
     return f"[t] [Game] [Info] [tick=3] - [id:DestructionNetSession.HashLine] {json.dumps(body, separators=(',', ':'))}\n"
 
 
+def _paired_line(event: str, session: int, anchor: float = 0.0) -> str:
+    body = {PairedAnimationEventLineKey.session: session, PairedAnimationEventLineKey.anchor: anchor}
+    return f"[t] [Game] [Info] [tick=3] - [id:PairedAnimationReplication.{event}] {json.dumps(body, separators=(',', ':'))}\n"
+
+
 class NetChecks(unittest.TestCase):
     def test_destruction_hashes_are_compared_by_event_count(self) -> None:
         server = _hash_line("server", 1, "aa") + _hash_line("server", 3, "cc")
@@ -38,6 +43,18 @@ class NetChecks(unittest.TestCase):
         self.assertIn("the server never reached", compare_logs(server, _hash_line("client", 3, "cc") + _hash_line("client", 4, "dd")).problems[0])
         self.assertIn("client stopped", compare_logs(server, _hash_line("client", 1, "aa")).problems[0])
         self.assertIn("nothing was compared", compare_logs(server, "").problems[0])
+
+    def test_paired_animation_sessions_are_compared_by_session(self) -> None:
+        compare = paired_animation_session.compare_logs
+        server = "".join(_paired_line("ServerStart", session, session * 0.5) + _paired_line("ServerEnd", session) for session in range(1, 6)) + _paired_line("ServerJoin", 2, 1.25)
+        joined = _paired_line("ClientRestore", 2, 1.25) + _paired_line("ClientEnd", 2)
+        client = joined + "".join(_paired_line("ClientRestore", session, session * 0.5) + _paired_line("ClientEnd", session) for session in range(3, 6))
+        self.assertEqual(compare(server, client).problems, [])
+        self.assertIn("never sent", compare(server, client.replace('"anchor":1.25', '"anchor":1.5')).problems[0])
+        self.assertIn("never restored session 4", compare(server, client.replace(_paired_line("ClientRestore", 4, 2.0), "")).problems[0])
+        self.assertIn("never ended session 3", compare(server, client.replace(_paired_line("ClientEnd", 3), "")).problems[0])
+        self.assertIn("stopped at session 2", compare(server, joined).problems[-1])
+        self.assertIn("restored 0 session(s)", compare(server, "").problems[0])
 
     def test_floor_spots_are_compared_as_numbers(self) -> None:
         rider = SimpleNamespace(name="first", records=lambda: {"F.X": -1.4305115e-06, "F.Z": 2.0})

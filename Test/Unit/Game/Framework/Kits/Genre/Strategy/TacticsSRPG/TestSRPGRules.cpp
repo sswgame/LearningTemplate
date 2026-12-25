@@ -193,6 +193,18 @@ namespace
             settings._commanderBonus     = 500;
             return settings;
         }
+
+        /** @brief @p team 의 페이즈를 `runNext` 로 끝까지 돌리고 움직인 수를 반환합니다. */
+        static int32 runPhase( const sw::SRPGCommanderAI& ai, sw::SRPGBattlefield& field, int32 team )
+        {
+            int32       movedCount = 0;
+            const int32 limit      = field.countAlive( team );
+            while ( movedCount < limit && ai.runNext( field, team ) )
+            {
+                ++movedCount;
+            }
+            return movedCount;
+        }
     };
 } // namespace
 
@@ -748,8 +760,6 @@ SW_TEST_CASE_F( SRPGRulesTest, ZoneOfControl )
     const int32 mover = place( "gm", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 foe   = place( "dummy", sw::kSRPGEnemyTeam, sw::int2{ 2, 1 } ).value();
     _field->startBattle();
-    SW_EXPECT_TRUE( _field->isInEnemyZone( unit( mover ), sw::int2{ 2, 0 } ) );
-    SW_EXPECT_FALSE( _field->isInEnemyZone( unit( mover ), sw::int2{ 3, 0 } ) );
 
     sw::GridReachability reach;
     _field->computeMoveRange( mover, reach );
@@ -763,7 +773,10 @@ SW_TEST_CASE_F( SRPGRulesTest, ZoneOfControl )
     SW_EXPECT_TRUE( fromZone.isReachable( sw::int2{ 0, 2 } ) );
 
     unit( foe )._bAlive = SW_FALSE; // 격파된 적은 막지 않는다
-    SW_EXPECT_FALSE( _field->isInEnemyZone( unit( mover ), sw::int2{ 2, 0 } ) );
+    unit( mover )._cell = sw::int2{ 0, 0 };
+    sw::GridReachability afterKill;
+    _field->computeMoveRange( mover, afterKill );
+    SW_EXPECT_TRUE( afterKill.isReachable( sw::int2{ 3, 0 } ) );
 }
 
 /**
@@ -1005,7 +1018,7 @@ SW_TEST_CASE_F( SRPGRulesTest, BattlefieldDeterminism )
         }
         sw::SRPGCommanderAI ai;
         ai.setSettings( SRPGCommanderTestUtil::makeSettings() );
-        (void)ai.runPhase( field, field.getPhaseTeam() );
+        (void)SRPGCommanderTestUtil::runPhase( ai, field, field.getPhaseTeam() );
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministicMade<sw::SRPGBattlefield>( make, step, 60 ) );
 }
@@ -1641,12 +1654,12 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderRunsPhase )
     _field->startBattle();
     sw::SRPGCommanderAI ai;
     ai.setSettings( SRPGCommanderTestUtil::makeSettings() );
-    SW_EXPECT_EQUAL( 0, ai.runPhase( *_field, sw::kSRPGEnemyTeam ) ); // 아군 차례다
+    SW_EXPECT_EQUAL( 0, SRPGCommanderTestUtil::runPhase( ai, *_field, sw::kSRPGEnemyTeam ) ); // 아군 차례다
     SW_EXPECT_EQUAL( sw::kSRPGPlayerTeam, _field->getPhaseTeam() );
 
     _field->endPhase();
     SW_REQUIRE_EQUAL( sw::kSRPGEnemyTeam, _field->getPhaseTeam() );
-    SW_EXPECT_EQUAL( 2, ai.runPhase( *_field, sw::kSRPGEnemyTeam ) );
+    SW_EXPECT_EQUAL( 2, SRPGCommanderTestUtil::runPhase( ai, *_field, sw::kSRPGEnemyTeam ) );
     SW_EXPECT_EQUAL( sw::kSRPGPlayerTeam, _field->getPhaseTeam() );
     SW_EXPECT_EQUAL( 2, _field->getTurn() );
     SW_EXPECT_TRUE( unit( first )._cell != ( sw::int2{ 7, 7 } ) );
@@ -1661,7 +1674,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderRunsPhase )
     {
         individual.endUnitAction( individual.getActiveUnit() );
     }
-    SW_EXPECT_EQUAL( 1, ai.runPhase( individual, sw::kSRPGEnemyTeam ) );
+    SW_EXPECT_EQUAL( 1, SRPGCommanderTestUtil::runPhase( ai, individual, sw::kSRPGEnemyTeam ) );
     SW_EXPECT_TRUE( individual.findUnit( solo )->_cell != ( sw::int2{ 0, 0 } ) );
 }
 

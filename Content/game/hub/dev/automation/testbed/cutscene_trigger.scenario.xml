@@ -13,7 +13,7 @@
   체인: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.cutscene_trigger" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/cutscene_trigger.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:451c9481da1ca4d1e544edbfd659bec8"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 
 	<!-- ① 안에서 태어남 — 진입 한 번에 재생 한 번, 유지는 다시 틀지 않는다, 다시 들어오면 다시 튼다 -->

@@ -68,13 +68,14 @@ namespace sw
         /**
          * @brief 엔진 슬롯 PSO(패스 종류 표를 enum 순서로), 파이프라인 패스 PSO(패스 이름이 열쇠), 출력 패스의 포맷별 변형을 셋업에서 만듭니다. 저장소에 이미 있는 것은 그대로 둡니다.
          * @details 출력 패스 PSO 를 하나라도 못 만들면 멈춘다(`reportFatalError`) — 화면에 낼 수 없고 다른 PSO 로 대신하지 않는다.
+         *          셰이더 핫 리로드 뒤의 다시 만들기는 다르다: 만들지 못한 칸에는 리로드 앞의 PSO 를 되돌려 계속 그리고(`RenderPSOCache::restore*PSO`), 출력 패스도 멈추지 않는다.
          *          그래픽스 · 컴퓨트 패스는 desc 를 먼저 모아 셰이더를 워커가 나눠 데우고(`warmGraphicsShaders`), PSO 는 이 스레드가 차례로 만든다(백엔드 교체 뒤 셋업이 이 길을 다시 탄다).
          *          처음 그리는 프레임에 만드는 PSO(입자 · 쿠키 아틀라스)의 셰이더도 같은 데우기에 넣는다 — 그 프레임에는 드라이버 생성만 남는다.
          */
         void createPassPSOs();
         /** @brief 소유한 저장소의 PSO · 레이아웃을 놓습니다. 빌린 저장소는 놓지 않습니다(소유자의 몫). 디바이스가 없으면 핸들만 잊습니다. */
         void release();
-        /** @brief 셰이더 핫 리로드 — 소유한 저장소에서 그 셰이더를 쓰는 PSO 와 레이아웃만 놓습니다(`RenderPSOCache::releasePSOsUsingShader`). 다시 채우기는 `createPassPSOs` 입니다. */
+        /** @brief 셰이더 핫 리로드 — 소유한 저장소에서 그 셰이더를 쓰는 PSO 만 칸에서 빼 맡아 두고 레이아웃을 버립니다(`RenderPSOCache::invalidatePSOsUsingShader`). 다시 채우기는 `createPassPSOs` 입니다. */
         void onShaderRecompiled( string_view shaderPath );
 
         /**
@@ -115,6 +116,7 @@ namespace sw
          * @brief 서술 @p desc 의 PSO 를 찾거나 만듭니다(키 = 서술체 지문). 서술은 그 기능이 짓는다 — 쿠키 아틀라스(`LightCookieAtlas::makeCellPSODesc`) · 층 굽기
          *        (`TextureLayerBakeRequest::makePSODesc`) · 확장 프로그램(`ExtensionProgramDesc::makePSODesc`). 언리얼처럼 기능이 PSO 서술을 들고 저장소는 서술만 받는다.
          * @details 기록 중에는 부르지 않는다(셋업 · 프레임 프리패스). 실패(0)도 저장소에 적어 같은 컴파일을 되풀이하지 않는다 — 부르는 쪽은 0 을 보고 그리지 않는다.
+         *          셰이더 핫 리로드 뒤에 다시 만들지 못하면 리로드 앞의 PSO 를 되돌려 그것을 돌려준다.
          * @param pPurpose 실패 로그에 적을 쓰임(예: "2D light cookie atlas")입니다.
          */
         RHIPipelineStateHandle getOrCreateGlobalPSO( const RHIPipelineStateDesc& desc, const utf8* pPurpose );

@@ -153,6 +153,10 @@ namespace sw
         _staggerCount  = 0;
         _bEnraged      = false;
         _stage         = BossRaidPhase::Fight;
+        for ( BossRaidCommand& held : _arrRemoteCommand )
+        {
+            held.clearPresses(); // 준비 화면에서 누른 것이 첫 걸음에 나가지 않게
+        }
         return true;
     }
 
@@ -174,7 +178,44 @@ namespace sw
             if ( member._listCooldown.size() != member._listSkill.size() || member._health.replaceSettings( rules ) == false )
                 return false;
         }
-        return true;
+        return hasValidIndices();
+    }
+
+    bool BossRaidEncounter::hasValidIndices() const
+    {
+        const BossRaidGateDef& gate         = *findGate();
+        const int32            patternCount = static_cast<int32>( gate._listPattern.size() );
+        const int32            gimmickCount = static_cast<int32>( gate._listGimmick.size() );
+        const int32            orderCount   = static_cast<int32>( _listOrder.size() );
+        // 예고가 차는 중이면 그 패턴이 있어야 한다(`hitPattern` 이 번호로 바로 찾는다)
+        const bool bIdlePattern = _patternIndex == kNoIndex && _windup.isActive() == false;
+        const bool bPattern     = bIdlePattern || ( 0 <= _patternIndex && _patternIndex < patternCount );
+        const bool bGimmick     = 0 <= _gimmickIndex && _gimmickIndex <= gimmickCount;
+        const bool bTarget      = 0 <= _targetIndex && _targetIndex < kPartySize;
+        const bool bOrderStep   = 0 <= _orderStep && _orderStep <= orderCount;
+        const bool bOrder       = bOrderStep && orderCount <= kOrderLength;
+        const bool bInside      = bPattern && bGimmick && bTarget && bOrder;
+        if ( bInside == false )
+            return false;
+        for ( const int32 pillar : _listOrder )
+        {
+            const bool bPillar = 0 <= pillar && pillar < kPillarCount;
+            if ( bPillar == false )
+                return false;
+        }
+        for ( const BossRaidMember& member : _listMember )
+        {
+            const bool bColor = 0 <= member._color && member._color < kColorCount;
+            if ( bColor == false )
+                return false;
+        }
+        if ( _stage != BossRaidPhase::Gimmick )
+            return true;
+        // 기믹 단계면 열린 기믹이 있고, 순서 기믹은 밟을 차례가 남아 있어야 한다(`updateGimmick` 이 그대로 찾는다)
+        const BossRaidMechanicDef* const pGimmick = findGimmick();
+        if ( pGimmick == nullptr )
+            return false;
+        return pGimmick->_kind != BossRaidMechanicKind::Order || ( orderCount == kOrderLength && _orderStep < orderCount );
     }
 
     void BossRaidEncounter::update( float32 deltaTime, const BossRaidCommand& command, bool bAutoPlay )
@@ -214,12 +255,47 @@ namespace sw
             failRaid();
     }
 
+    bool BossRaidEncounter::commandMember( int32 memberIndex, const BossRaidCommand& command )
+    {
+        const bool bRemoteSeat = 1 <= memberIndex && memberIndex < kPartySize;
+        if ( bRemoteSeat == false )
+            return false;
+        _arrRemoteCommand[static_cast<size_t>( memberIndex )].merge( command );
+        _remoteMask |= 1u << memberIndex;
+        return true;
+    }
+
+    void BossRaidEncounter::releaseMember( int32 memberIndex )
+    {
+        const bool bRemoteSeat = 1 <= memberIndex && memberIndex < kPartySize;
+        if ( bRemoteSeat == false )
+            return;
+        _arrRemoteCommand[static_cast<size_t>( memberIndex )] = BossRaidCommand{};
+        _remoteMask &= ~( 1u << memberIndex );
+    }
+
+    int32 BossRaidEncounter::countRemoteMembers() const
+    {
+        return static_cast<int32>( MathUtil::countSetBits( _remoteMask ) );
+    }
+
+    BossRaidCommand BossRaidEncounter::takeRemoteCommand( int32 index )
+    {
+        BossRaidCommand&      held    = _arrRemoteCommand[static_cast<size_t>( index )];
+        const BossRaidCommand command = held;
+        held.clearPresses();
+        return command;
+    }
+
     void BossRaidEncounter::updateMembers( float32 deltaTime, const BossRaidCommand& command, bool bAutoPlay )
     {
         const GameSeconds frameTime{ deltaTime };
         for ( int32 index = 0; index < kPartySize; ++index )
         {
             BossRaidMember& member = _listMember[static_cast<size_t>( index )];
+            // 쓰러져 있는 동안의 누름도 여기서 버린다(되살아난 걸음에 한꺼번에 나가지 않게)
+            const bool            bRemote       = ( _remoteMask & ( 1u << index ) ) != 0;
+            const BossRaidCommand remoteCommand = bRemote ? takeRemoteCommand( index ) : BossRaidCommand{};
             member._health.update( frameTime );
             member._identity.update( frameTime );
             for ( Countdown& cooldown : member._listCooldown )
@@ -235,7 +311,10 @@ namespace sw
             if ( _stage == BossRaidPhase::Cleared )
                 continue;
             const bool bOwnCommand = index == 0 && bAutoPlay == false;
-            applyCommand( index, bOwnCommand ? command : makeBotCommand( index ), deltaTime );
+            if ( bOwnCommand )
+                applyCommand( index, command, deltaTime );
+            else
+                applyCommand( index, bRemote ? remoteCommand : makeBotCommand( index ), deltaTime );
         }
     }
 

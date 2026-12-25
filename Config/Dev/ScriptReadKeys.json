@@ -17,6 +17,10 @@
         "NetWireVersionLineKey": [
             "wireVersion"
         ],
+        "PairedAnimationEventLineKey": [
+            "session",
+            "anchor"
+        ],
         "ShaderPlanKey": [
             "includeRoots",
             "engineDefines",

@@ -10,7 +10,7 @@
 	<Variable name="gv_editorUiScale" value="1"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/editor/maps/fog/fog_volumetric.scene.xml"/>
+	<DevCommand line="scene.open guid:c8b55a066b522e9826b37e481a3191bc"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="panel.focus volumetric_fog"/>
@@ -35,6 +35,8 @@
 	<EditorClick mark="volumetricFog.selectFog"/>
 	<WaitUntil watch="Editor.SelectionCount" equals="1" timeoutFrames="60"/>
 	<EditorWaitStable/>
+	<Expect watch="Editor.SelectionCount" equals="1"/> <!-- 안개 고르기가 화면이 멈춘 뒤에도 그 하나다 -->
+	<Expect watch="Render.FogVolumeState" is="Active"/> <!-- 보기를 다섯 번 바꿔도 볼륨 안개가 켜져 있다 -->
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

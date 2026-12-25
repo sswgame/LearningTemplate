@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Scripts/lint/index_cache.py
 
@@ -17,6 +15,7 @@ Scripts/lint/index_cache.py
 - `shard-<xx>-<조각 해시>.json`: 사실 조각(`shard_of(경로)` 의 sha1 앞 두 자리). 내용 주소라 쓴 뒤 바뀌지 않아 커밋 훅 여럿이 겹쳐도 manifest 와
   어긋나지 않는다. 바뀐 파일 · 지운 파일 · 물은 파일(`want`)의 조각만 읽는다. 어느 manifest 도 가리키지 않고 한 시간 지난 조각은 쓸 때 지우고,
   하루 동안 쓰지 않은 남의 manifest(지운 워크트리의 것)도 그때 지운다.
+- `build/Cache/Lint/remembered/<규칙>-manifest-<작업 폴더 해시>.json`: 판정 기억(`remember_result`)의 열쇠와 결과. 하루 동안 다시 쓰지 않은 것은 다른 기억을 쓸 때 지운다.
 - 요약: 판정에 저장소 전체 합이 필요한 규칙은 사실 대신 파일마다의 토큰(`contribute`)을 접은 수를 읽는다. 사실이 바뀐 파일만큼 옛 토큰을 빼고 새 토큰을
   더한다(옛 사실은 그 파일의 조각에 있다). 사실 전체를 한 번에 읽는 길은 없다 — 호출 그래프처럼 접기 어려운 판정도 요약 + 증분 판정으로 한다(shaders 의 killOrder).
 
@@ -145,8 +144,22 @@ def _read_working_tree(project_root: Path, list_relative: list[str], errors: str
     return {relative: decode_text(map_data[relative], errors) if relative in map_data else read_text(project_root / relative, errors) for relative in list_relative}
 
 
+@functools.cache
+def digest_file(path: Path) -> bytes:
+    """
+    파일 바이트의 sha1. 판(`compute_version` · `LintRule.result_version`)은 규칙마다 따로 내는데 import 닫힘이 거의 겹쳐, 커밋 훅 하나가 같은 모듈 파일
+    수십 개를 색인 수만큼 다시 읽고 해시했다(색인 하나에 약 80 ms). 한 번의 린트는 프로세스 하나라 파일마다 한 번이면 된다.
+    """
+    return hashlib.sha1(path.read_bytes()).digest()
+
+
 def compute_version(list_version_file: Iterable[str]) -> str:
     """뽑는 법을 정하는 파일들의 해시 — Scripts 의 모듈은 그것이 import 하는 모듈까지 넣는다(도우미 모듈이 바뀌어도 다시 뽑는다)."""
+    return _compute_version(tuple(str(file) for file in list_version_file))
+
+
+@functools.cache
+def _compute_version(list_version_file: tuple[str, ...]) -> str:
     set_path: set[Path] = {Path(__file__).resolve()}
     for file in list_version_file:
         path = Path(file).resolve()
@@ -157,19 +170,27 @@ def compute_version(list_version_file: Iterable[str]) -> str:
             set_path.add(path)
     digest = hashlib.sha1()
     for path in sorted(set_path):
-        digest.update(path.read_bytes())
+        digest.update(digest_file(path))
     return digest.hexdigest()
-
 
 
 def _get_path_shard(relative: str) -> str:
     return relative
 
 
+def _hash_token(token: str) -> int:
+    """요약 토큰 하나의 64 비트 해시 — 요약 지문(`Facts.digest`)은 이 값의 (수만큼의) 합이라 토큰을 더하고 뺄 때마다 고쳐 쓴다. 내장 `hash` 는 프로세스마다 다르다."""
+    return int.from_bytes(hashlib.blake2b(token.encode("utf-8"), digest_size=8).digest(), "little")
+
+
+DIGEST_MASK = (1 << 64) - 1
+
+
 @dataclass
 class Facts:
     map_fact: dict[str, Any]                    # 물은 경로(`want`)의 사실, `listRelative` 순
     summary: collections.Counter[str]          # `contribute` 토큰의 수(0 은 없다)
+    digest: int = 0                            # 요약의 지문(토큰 해시의 합). 요약이 같으면 같다 — 요약만 읽는 판정을 기억하는 열쇠다(`remember_result`)
 
 
 class CacheBrokenError(Exception):
@@ -213,15 +234,15 @@ def _list_manifests(folder: Path) -> list[os.DirEntry]:
     return [entry for _, entry in sorted(list_entry, key=lambda pair: pair[0], reverse=True)]
 
 
-def _read_manifest(folder: Path, own_name: str) -> tuple[dict[str, str], collections.Counter[str]] | None:
-    """제 manifest 의 (조각 해시, 요약). 없거나 깨졌으면 가장 최근의 다른 manifest(새 워크트리), 그것도 없으면 None."""
+def _read_manifest(folder: Path, own_name: str) -> tuple[dict[str, str], collections.Counter[str], int] | None:
+    """제 manifest 의 (조각 해시, 요약, 요약 지문). 없거나 깨졌으면 가장 최근의 다른 manifest(새 워크트리), 그것도 없으면 None."""
     list_path = [folder / own_name]
     if not (folder / own_name).is_file() and folder.is_dir():
         list_path += [Path(entry.path) for entry in _list_manifests(folder) if entry.name != own_name]
     for path in list_path:
         try:
             document = marshal.loads(path.read_bytes())
-            return document["shards"], collections.Counter(document["summary"])
+            return document["shards"], collections.Counter(document["summary"]), document["digest"]
         except MANIFEST_ERRORS:
             continue
     return None
@@ -308,9 +329,10 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
     manifest_name = _get_manifest_name(project_root)
     map_old_digest: dict[str, str] = {}
     summary: collections.Counter[str] = collections.Counter()
+    summary_digest = 0
     fresh = True   # 쓸 수 있는 manifest 가 없다(처음 · 판이 바뀜 · 깨짐) — 모두 다시 뽑는다
     if not reset and (manifest := _read_manifest(folder, manifest_name)) is not None:
-        (map_old_digest, summary), fresh = manifest, False
+        (map_old_digest, summary, summary_digest), fresh = manifest, False
 
     # 지금 조각마다의 경로 — 키를 모르는 파일(git 밖)이 든 조각은 늘 바뀐 것으로 본다(매번 다시 뽑는다).
     map_current_path: dict[str, list[str]] = {}
@@ -337,7 +359,9 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
         return map_shard[shard_name]
 
     def add_tokens(relative: str, fact: Any, sign: int) -> None:
+        nonlocal summary_digest
         for token in contribute(relative, fact) if contribute is not None else ():
+            summary_digest = (summary_digest + sign * _hash_token(token)) & DIGEST_MASK
             summary[token] += sign
             if summary[token] < 0:
                 raise CacheBrokenError(name)
@@ -377,11 +401,61 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
                     write_json(shard_path, shard)
                     has_new_file = True
                 map_new_digest[shard_name] = digest
-        if _write_bytes(folder / manifest_name, marshal.dumps({"shards": dict(sorted(map_new_digest.items())), "summary": dict(summary)})) and has_new_file:
+        document = {"shards": dict(sorted(map_new_digest.items())), "summary": dict(summary), "digest": summary_digest}
+        if _write_bytes(folder / manifest_name, marshal.dumps(document)) and has_new_file:
             _remove_stale_files(folder, manifest_name, {_get_shard_file(shard_name, digest) for shard_name, digest in map_new_digest.items()})
         if fresh:
             _remove_stale_versions(folder.parent, version)
-    return Facts(map_fact, summary)
+    return Facts(map_fact, summary, summary_digest)
+
+
+def fold_facts(path: str, fact: Any) -> list[str]:
+    """
+    `open_facts` 의 `contribute` — 파일의 사실 하나를 요약 토큰 하나(JSON `[경로, 사실]`)로 접는다. 판정에 저장소 전체의 사실이 그대로 필요한 규칙
+    (다른 파일이 부르는가 · include 그래프)이 쓴다. 규칙마다 토큰 꼴을 지어 접고 되펴던 것을 한 자리로 모았다. 사실이 없는(None) 파일은 빠진다.
+    """
+    return [] if fact is None else [json.dumps([path, fact], ensure_ascii=False, separators=(",", ":"))]
+
+
+def expand_facts(summary: Iterable[str]) -> dict[str, Any]:
+    """`fold_facts` 로 접은 요약을 (경로 → 사실, 경로 순)으로 편다. 조각을 열지 않는다."""
+    return dict(sorted((json.loads(token) for token in summary), key=lambda pair: pair[0]))
+
+
+REMEMBERED_FOLDER = "remembered"
+
+
+def _remove_old_siblings(own_path: Path) -> None:
+    """@p own_path 와 같은 폴더에서 하루 동안 쓰지 않은 다른 파일을 지운다. 아직 쓰는 것을 지워도 한 번 다시 낼 뿐이다."""
+    limit = time.time() - STALE_VERSION_SECONDS
+    for entry in os.scandir(own_path.parent):
+        try:
+            if entry.name != own_path.name and entry.stat().st_mtime < limit:
+                os.unlink(entry.path)
+        except OSError:
+            pass   # 다른 프로세스가 지금 쓰거나 지웠다
+
+
+def remember_result(project_root: Path, name: str, list_input: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
+    """
+    판정 @p evaluate 의 결과를 입력의 지문으로 기억한다. 저장소 전체의 사실로 내는 판정(include 그래프 · 호출 범위)은 커밋 훅마다 다시 내면 초 단위인데,
+    입력(요약 지문 `Facts.digest` · 규칙의 판 · 저장소 파일 목록 · 표)은 대부분의 커밋에서 그대로다(ESLint `--cache`, 언리얼 UBT 의 makefile 캐시와 같은 방식).
+    @p list_input 은 판정이 읽는 것 모두의 지문이어야 한다. 하나를 빠뜨리면 낡은 판정이 남으므로, 저장소 전체 실행(`lint --all`)은 기억을 쓰지 않고 늘 다시 낸다
+    (`LintRule.remember`). 기억은 작업 폴더마다 하나(지난번 것)만 둔다.
+    """
+    key = hashlib.sha1(repr(tuple(list_input)).encode("utf-8")).hexdigest()
+    path = get_cache_root(project_root) / REMEMBERED_FOLDER / f"{name}-{_get_manifest_name(project_root).removesuffix(MANIFEST_SUFFIX)}.json"
+    try:
+        document = read_json(path)
+        if document["key"] == key:
+            return document["problems"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass   # 없거나 깨졌다 — 다시 낸다
+    list_problem = evaluate()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_json(path, {"key": key, "problems": list_problem})
+    _remove_old_siblings(path)
+    return list_problem
 
 
 RESULT_SUFFIX = ".pickle"   # 결과에 규칙의 데이터 클래스(`Row` · `LiteralRow`)가 들어 JSON · marshal 로는 쓰지 못한다. 읽는 것은 이 캐시를 쓴 린트 자신이다
@@ -422,10 +496,4 @@ class ResultStore:
             os.utime(self.path)
             return
         _write_bytes(self.path, pickle.dumps(self.map_new, protocol=pickle.HIGHEST_PROTOCOL))
-        limit = time.time() - STALE_VERSION_SECONDS
-        for entry in os.scandir(self.path.parent):
-            try:
-                if entry.name != self.path.name and entry.stat().st_mtime < limit:
-                    os.unlink(entry.path)
-            except OSError:
-                pass   # 다른 프로세스가 지금 쓰거나 지웠다
+        _remove_old_siblings(self.path)

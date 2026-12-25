@@ -8,11 +8,10 @@ CMake 함수의 `_internal` 접미가 실제 호출 범위와 맞는지 본다: 
 
 from __future__ import annotations
 
-import json
 import re
 from typing import Mapping
 
-from lint.index_cache import open_facts
+from lint.index_cache import fold_facts, open_facts, expand_facts
 from lint.lint_rule import LintRule
 from lint.lint_scope import LintScope, list_repo_files
 from lint.name_collection import is_cmake_path
@@ -58,13 +57,8 @@ class CMakeFunctionVisibilityRule(LintRule):
         if not scope.whole_repo and not scope.list_removed and not scope.touches(("",), suffixes=(".cmake", "CMakeLists.txt")):
             return []
         list_cmake = [file for file in list_repo_files(self.root) if is_cmake_path(file)]
-        facts = open_facts(self.root, self.id, [__file__], list_cmake, lambda _, text: _extract_names(text), errors="ignore",
-                           contribute=lambda file, fact: [json.dumps([file, kind, name]) for kind in ("defined", "used") for name in fact[kind]])
-        map_fact: dict[str, dict[str, list[str]]] = {}
-        for token in facts.summary:
-            file, kind, name = json.loads(token)
-            map_fact.setdefault(file, {}).setdefault(kind, []).append(name)
-        return _evaluate_visibility(map_fact)
+        facts = open_facts(self.root, self.id, [__file__], list_cmake, lambda _, text: _extract_names(text), errors="ignore", contribute=fold_facts)
+        return self.remember(scope, "", (facts.digest,), lambda: _evaluate_visibility(expand_facts(facts.summary)))
 
     def self_check(self) -> None:
         def evaluate(map_text: Mapping[str, str]) -> list[str]:

@@ -48,7 +48,7 @@ def _make_repository(root: Path) -> None:
 
 
 def _count_reads(root: Path, scope: LintScope) -> tuple[list[str] | None, list[str]]:
-    """판정과, 판정이 연 저장소 파일 · 읽은 인덱스 블롭(`lint._find_read_bound_problems` 와 같은 셈, 규칙 표 · 사실 캐시는 빼고)."""
+    """판정과, 판정이 연 저장소 파일 · 읽은 인덱스 블롭(`lint.find_read_bound_problems` 와 같은 셈, 규칙 표 · 사실 캐시는 빼고)."""
     resolved_root = root.resolve()
     list_opened: list[str] = []
     original_open, original_run = io.open, subprocess.run

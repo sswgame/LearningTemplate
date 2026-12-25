@@ -62,6 +62,28 @@ namespace sw::editor
     };
 
     /**
+     * @class AssetReadBaseline
+     * @brief 파일을 읽기 **앞에** 잰 디스크 내용입니다. 읽고 나서 `AssetWriter::acceptRead` 에 넘기면 저장 문의 기준이 된다.
+     * @details 읽은 뒤에 재면 읽기와 재기 사이의 바깥 쓰기가 기준에 들어 다음 저장이 그 쓰기를 알리지 않고 덮는다. 그래서 문은 경로가 아니라 이 값만 받는다.
+     *          앞에 재면 그 사이의 바깥 쓰기는 "밖에서 바뀜" 으로 드러난다(읽은 내용이 이미 새것이어도 첫 저장이 한 번 묻고 끝난다).
+     */
+    class SW_EDITOR_API AssetReadBaseline final
+    {
+    public:
+        /** @brief 지금 디스크의 @p path 를 잽니다. 없거나 읽지 못하는 파일은 기준이 없다(0). */
+        explicit AssetReadBaseline( const DiskPath& path );
+        /** @brief 앞선 에디터 인스턴스가 맡긴 기준(`AssetWriter::getBaselineHash`)을 되살립니다. */
+        AssetReadBaseline( const DiskPath& path, uint64 storedHash );
+
+        const DiskPath& getPath() const { return _path; }
+        uint64          getHash() const { return _hash; }
+
+    private:
+        DiskPath _path;
+        uint64   _hash; ///< 내용 해시. 0 은 기준 없음이다
+    };
+
+    /**
      * @class AssetWriter
      * @brief 연(읽은) 파일의 디스크 내용을 기준으로 들고, 쓸 때 그 기준과 읽기 전용을 확인합니다. 문서 패널이 하나 쥐고(`EditorDocumentPanelBase`), 읽고 고쳐 쓰는 명령은 지역 값으로 쓴다.
      * @details 에셋 id 를 푼 경로(`DiskPath`)는 쓰는 함수(`FileUtil::write*` · `saveToFile`)에 들어가지 않고 이 문이 `AbsolutePath` 로 연다(`AssetWriteKey`) — 확인을 빠뜨린 쓰기가 컴파일되지 않는다.
@@ -89,8 +111,12 @@ namespace sw::editor
          */
         [[nodiscard]] static bool validateCreate( const DiskPath& path );
 
-        /** @brief @p path 의 지금 디스크 내용을 기준으로 적습니다(읽은 직후). 없는 파일의 기준은 지웁니다. */
-        void capture( const DiskPath& path );
+        /** @brief 읽기 앞에 잰 @p baseline 을 그 파일의 기준으로 받습니다. 읽기에 성공한 뒤에 부른다. 읽지 못한 문서를 기준으로 두면 그 파일을 덮는 저장을 막지 못한다. */
+        void acceptRead( const AssetReadBaseline& baseline );
+        /** @brief 이 문을 지나지 않고 방금 쓴(되돌린) @p path 의 디스크 내용을 기준으로 적습니다. 없는 파일의 기준은 지웁니다. 읽은 파일은 `acceptRead` 가 받는다. */
+        void captureWritten( const DiskPath& path );
+        /** @brief @p path 의 기준 해시입니다. 기준이 없으면 0 입니다(다음 에디터 인스턴스에 맡긴다 — `AssetReadBaseline`). */
+        [[nodiscard]] uint64 getBaselineHash( const DiskPath& path ) const;
         /** @brief @p path 의 글을 읽고 그 내용을 기준으로 적습니다 — 읽고 고쳐 쓰는 명령의 앞 절반입니다. */
         [[nodiscard]] bool readText( const DiskPath& path, string& outText );
         /** @brief @p path 가 기준과 다른 내용이면 true 입니다(밖에서 바뀜). 기준이 없거나 파일이 없으면 false 입니다 — 알리지 않는다. */
@@ -125,8 +151,9 @@ namespace sw::editor
         [[nodiscard]] AssetWriteResult save( const DiskPath& path, Func&& saveTo )
         {
             const AssetWriteResult written = writeThrough( path, saveTo );
+            // shortcut: 쓰기와 재기 사이의 바깥 쓰기는 기준에 든다(에셋이 직접 써서 쓴 바이트를 모른다). `saveToFile` 이 쓴 글을 돌려주게 되면 `writeText` 처럼 그 해시를 적는다.
             if ( written == AssetWriteResult::Written )
-                capture( path );
+                captureWritten( path );
             return written;
         }
 

@@ -27,6 +27,7 @@ namespace sw
         if ( ConfigRangeUtil::validateRanges( settings, "RegenGauge" ) == false )
             return false;
         applySettings( settings );
+        _bSettingsGiven = SW_TRUE;
         return true;
     }
 
@@ -39,7 +40,8 @@ namespace sw
             SW_LOG_ERROR_ID( "RegenGauge.RestoredStateAboveSettings", "RegenGauge: the restored value %# is above the settings max %#", _value, settings._max + _maxBonus );
             return false;
         }
-        _settings = settings;
+        _settings       = settings;
+        _bSettingsGiven = SW_TRUE;
         return true;
     }
 
@@ -195,6 +197,9 @@ namespace sw
 
     void RegenGauge::validateRead( ValidationContext& context ) const
     {
+        // 설정을 받기 전에는 최대를 모른다 — `replaceSettings` 가 본다
+        if ( _bSettingsGiven == SW_FALSE )
+            return;
         if ( ( _value <= getMax() ) == false ) // 칸 사이 검사 — 최대는 설정 + 보너스다
             context.addError( "regen gauge value is above its max" );
     }

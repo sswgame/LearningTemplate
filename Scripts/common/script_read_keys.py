@@ -67,6 +67,8 @@ StateLayoutKey = _make_namespace(_map_key["StateLayoutKey"])
 DestructionHashLineKey = _make_namespace(_map_key["DestructionHashLineKey"])
 #: 서버가 받기 시작할 때 남기는 와이어 버전 로그 줄 본문(C++ `NetSessionSubsystem::logListening`)의 키. 값은 부하 봇의 `--game-wire-version` 에 그대로 준다.
 NetWireVersionLineKey = _make_namespace(_map_key["NetWireVersionLineKey"])
+#: 페어드 애니메이션 세션 사건 로그 줄 본문(C++ `NetPairedAnimationMessage::formatEventLine`)의 키.
+PairedAnimationEventLineKey = _make_namespace(_map_key["PairedAnimationEventLineKey"])
 #: 셰이더 컴파일 계획(C++ `ShaderBatchCooker::writeCompilePlan`)의 키.
 ShaderPlanKey = _make_namespace(_map_key["ShaderPlanKey"])
 #: 크래시 묶음을 보낸 로그 줄 본문(C++ `TelemetryUploadSubsystem::uploadCrashReports`)의 키.

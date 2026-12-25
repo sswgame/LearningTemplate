@@ -14,12 +14,12 @@
 	<DevCommand line="asset.removeImportFolder scratch/import/editor.asset_identity"/>
 	<!-- ① 가져오기 — 새 GUID -->
 	<EditorWaitStable/>
-	<DevCommand line="asset.import common/prefabs/gimmicks/environment/flicker_light.prefab.xml scratch/import/editor.asset_identity"/>
-	<DevCommand line="asset.import common/sql/local_store/0000_local_slot.sql scratch/import/editor.asset_identity"/>
+	<DevCommand line="asset.import guid:7c9bccb57bcf829ae1c6e13603539eee scratch/import/editor.asset_identity"/>
+	<DevCommand line="asset.import guid:2fbdfdc289a35c28ec3b7a215b7fe131 scratch/import/editor.asset_identity"/>
 	<!-- ② 내용 바꾸기 — GUID 그대로 -->
 	<EditorWaitStable/>
-	<DevCommand line="asset.replaceContent scratch/import/editor.asset_identity/flicker_light.prefab.xml common/prefabs/gimmicks/interaction/hiding_spot.prefab.xml"/>
-	<DevCommand line="asset.replaceContent scratch/import/editor.asset_identity/0000_local_slot.sql common/sql/service_store/0000_records.sqlite.sql"/>
+	<DevCommand line="asset.replaceContent scratch/import/editor.asset_identity/flicker_light.prefab.xml guid:1fa9fc703a38fb1e65ea5f1b27820b0c"/>
+	<DevCommand line="asset.replaceContent scratch/import/editor.asset_identity/0000_local_slot.sql guid:b1225245d5832b92deb01d634dd7c107"/>
 	<EditorWaitStable/>
 	<DevCommand line="asset.removeImportFolder scratch/import/editor.asset_identity"/>
 	<EditorWaitStable/>

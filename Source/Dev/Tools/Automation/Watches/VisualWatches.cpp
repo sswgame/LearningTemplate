@@ -17,6 +17,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
@@ -27,6 +28,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
@@ -66,7 +68,17 @@ namespace sw
         {
             static constexpr string_view kChannelNames{ "xyzw" };
 
-            /** @brief 감시 값 `Material.CollectionValue` 입니다. 대상은 묶음 경로, 키는 `<이름>.<x|y|z|w>` 입니다. 쥔 묶음만 읽습니다(파일을 새로 읽지 않는다 — 핫 리로드가 쥔 묶음을 바꿨는지 본다). */
+            /** @brief 감시 값이 받은 에셋 글 @p text(`guid:` 참조나 경로)의 지금 경로입니다. 풀지 못하면 @p outValue 에 까닭을 적고 없음입니다. */
+            [[nodiscard]] static optional<string> readAssetText( string_view text, AutomationWatchValue& outValue )
+            {
+                expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( text );
+                if ( target.has_value() )
+                    return std::move( target->_path );
+                outValue.setText( toString( target.error() ) );
+                return nullopt;
+            }
+
+            /** @brief 감시 값 `Material.CollectionValue` 입니다. 대상은 묶음(`guid:` 참조나 경로), 키는 `<이름>.<x|y|z|w>` 입니다. 쥔 묶음만 읽습니다(파일을 새로 읽지 않는다 — 핫 리로드가 쥔 묶음을 바꿨는지 본다). */
             [[nodiscard]] static bool tryGetCollectionValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const size_t dot = query._key.rfind( '.' );
@@ -75,9 +87,12 @@ namespace sw
                     outValue.setText( "key must be <parameter>.<x|y|z|w>" );
                     return false;
                 }
+                const optional<string> collectionPath = readAssetText( query._target, outValue );
+                if ( collectionPath.has_value() == false )
+                    return false;
                 const size_t                                  channel = kChannelNames.find( query._key[dot + 1] );
                 const shared_ptr<MaterialParameterCollection> pCollection =
-                    channel != string_view::npos ? engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<MaterialParameterCollectionCachePolicy>>().findLive( AssetID{ query._target } ) : nullptr;
+                    channel != string_view::npos ? engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<MaterialParameterCollectionCachePolicy>>().findLive( AssetID{ *collectionPath } ) : nullptr;
                 const float4* pValue = pCollection != nullptr ? pCollection->findValue( hashed_string( query._key.substr( 0, dot ) ) ) : nullptr;
                 if ( pValue == nullptr )
                 {
@@ -123,23 +138,25 @@ namespace sw
                 return reply;
             }
 
-            /** @brief 감시 값 `VFX.PoolPlayed` 입니다. 효과 `key`(경로)를 이 씬에서 튼 수(누적)입니다. */
+            /** @brief 감시 값 `VFX.PoolPlayed` 입니다. 효과 `key`(`guid:` 참조나 경로)를 이 씬에서 튼 수(누적)입니다. */
             [[nodiscard]] static bool tryGetPlayed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const VFXEffectPoolSubsystem* const pPool = query.findSceneSubsystem<VFXEffectPoolSubsystem>();
-                if ( pPool == nullptr )
+                const VFXEffectPoolSubsystem* const pPool      = query.findSceneSubsystem<VFXEffectPoolSubsystem>();
+                const optional<string>              effectPath = pPool != nullptr ? readAssetText( query._key, outValue ) : nullopt;
+                if ( effectPath.has_value() == false )
                     return false;
-                outValue.setNumber( pPool->getPlayCount( hashed_string( query._key ) ) );
+                outValue.setNumber( pPool->getPlayCount( hashed_string( string_view{ *effectPath } ) ) );
                 return true;
             }
 
-            /** @brief 감시 값 `VFX.PoolSize` 입니다. 효과 `key`(경로)의 풀이 만든 오브젝트 수입니다. */
+            /** @brief 감시 값 `VFX.PoolSize` 입니다. 효과 `key`(`guid:` 참조나 경로)의 풀이 만든 오브젝트 수입니다. */
             [[nodiscard]] static bool tryGetPoolSize( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const VFXEffectPoolSubsystem* const pPool = query.findSceneSubsystem<VFXEffectPoolSubsystem>();
-                if ( pPool == nullptr )
+                const VFXEffectPoolSubsystem* const pPool      = query.findSceneSubsystem<VFXEffectPoolSubsystem>();
+                const optional<string>              effectPath = pPool != nullptr ? readAssetText( query._key, outValue ) : nullopt;
+                if ( effectPath.has_value() == false )
                     return false;
-                outValue.setNumber( pPool->getPoolSize( hashed_string( query._key ) ) );
+                outValue.setNumber( pPool->getPoolSize( hashed_string( string_view{ *effectPath } ) ) );
                 return true;
             }
 

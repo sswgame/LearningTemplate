@@ -29,7 +29,7 @@ from common.git import read_head_commit
 from common.time_limits import read_script_time_limit
 from common.verify_config import get_machine_slots
 from common.verify_lines import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE
-from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, RELEASE_SERVER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET
+from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
 LOG_FOLDER = VERIFY_FOLDER.as_posix()
@@ -107,7 +107,7 @@ class AssetReferenceLint(Prerequisite):
 
 
 RELEASE = PresetBuild(RELEASE_PRESET)
-SERVER = PresetBuild(RELEASE_SERVER_PRESET)
+SERVER = PresetBuild(WINDOWS_RELEASE_SERVER_PRESET)
 IMPORTED = ImportedAssets()
 COOKED_PACKS = CookedPacks()
 APP_STARTUP = AppStartup()
@@ -152,7 +152,7 @@ class ShippingBuildJob(Job):
     record = "shipping"   # 배포 빌드와 shipping-check 를 한 기록으로 — 기동 확인은 그 빌드 산출물만 띄운다
     # 배포 팩은 호스트 개발 빌드가 굽는다(CookAssets 가 Ninja-Release · Ninja-Release-Server 를 먼저 짓는다 — HostTools.cmake). 같은 폴더를 다른 갈래가 동시에 짓지 않게
     # 서버 개발 빌드도 이 갈래가 서버 배포 앞에서 짓는다(Ninja-Release 는 이 갈래보다 먼저 끝났다).
-    presets = (SHIPPING_CLIENT_PRESET, SERVER.preset, SHIPPING_SERVER_PRESET)
+    presets = (SHIPPING_CLIENT_PRESET, SERVER.preset, WINDOWS_SHIPPING_SERVER_PRESET)
     provides = (SERVER,)   # cpu 단계의 입력 — build 를 건너뛰면 실행기가 이것만 따로 짓는다
 
     def run(self, shell: StageContext) -> bool:

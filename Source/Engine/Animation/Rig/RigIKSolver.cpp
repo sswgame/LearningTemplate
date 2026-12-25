@@ -13,6 +13,27 @@ namespace sw
     {
         struct RigIKSolverInternal
         {
+            /**
+             * @brief 굽는 쪽 방향(`RigTwoBoneSettings::_bendDirection`)을 지금 굽은 방향에 더하는 크기입니다(위 마디 길이 대비).
+             * @details 위 마디가 사슬 축(뿌리 → 끝)에서 약 2.9 도(sin = 0.05)보다 덜 벌어진 사슬은 굽는 쪽이 이기고, 그보다 굽은 사슬은 지금 평면이 이긴다. 모캡의 조금 거꾸로 꺾인 무릎(1 ~ 2 도)을 덮는 값이다.
+             */
+            static constexpr float32 kBendHintRatio = 0.05f;
+            /** @brief 방향으로 쓸 수 있는 벡터의 가장 작은 길이 제곱입니다(길이 0.1 mm). 이보다 짧으면 방향이 잡음이다. */
+            static constexpr float32 kMinDirectionLengthSquared = 1e-8f;
+
+            /**
+             * @brief 목표 거리 @p distance 를 사슬 길이 @p reach 안으로 부드럽게 누릅니다.
+             * @details @p softStart 까지는 그대로이고, 넘으면 `softStart + softRange * ( 1 - exp( -( distance - softStart ) / softRange ) )` 다
+             *          (`softRange = reach - softStart`). 경계에서 값과 기울기가 이어지고 `reach` 에 한없이 다가간다. @p softStart 가 `reach` 면 누르지 않는다.
+             */
+            static float32 computeSoftDistance( float32 distance, float32 reach, float32 softStart )
+            {
+                const float32 softRange = reach - softStart;
+                if ( distance <= softStart || softRange <= MathUtil::kEpsilon )
+                    return distance;
+                return softStart + softRange * ( 1.0f - MathUtil::exp( -( distance - softStart ) / softRange ) );
+            }
+
             /** @brief @p direction 에 수직인 아무 단위 벡터입니다. */
             static float3 makePerpendicular( const float3& direction, const RigSolveSpace& space )
             {
@@ -81,7 +102,7 @@ namespace sw
     }
 
     bool RigIKSolver::solveTwoBone( RigPoseBuffer& pose, uint32 rootBone, uint32 midBone, uint32 endBone, const float3& target, const float3* pPole,
-                                    const RigSolveSpace& space )
+                                    const RigTwoBoneSettings& settings, const RigSolveSpace& space )
     {
         const float3  rootPosition       = pose.getModelPosition( rootBone );
         const float3  midPosition        = pose.getModelPosition( midBone );
@@ -97,14 +118,35 @@ namespace sw
 
         const float3  direction = toGoal / goalDistance;
         const float32 reach     = upperLength + lowerLength;
-        const bool    bReached  = goalDistance <= reach;
+        // 부드러운 펴기는 애니메이션이 이미 편 거리까지는 누르지 않는다 — 목표가 지금 끝 자리면 포즈가 그대로다(평지에 곧게 선 다리를 굽히지 않는다).
+        const float32 animatedDistance = MathUtil::min( ( endPosition - rootPosition ).getLength(), reach );
+        const float32 softStart        = MathUtil::max( reach * MathUtil::saturate( settings._softRatio ), animatedDistance );
+        const float32 softDistance     = RigIKSolverInternal::computeSoftDistance( goalDistance, reach, softStart );
+        const bool    bReached         = goalDistance <= reach && softDistance >= goalDistance;
         // 곧게 펴진 무릎은 굽힘 방향을 잃는다. 아주 조금 남겨 다음 프레임도 같은 쪽으로 굽게 한다.
         const float32 minDistance = MathUtil::abs( upperLength - lowerLength ) + MathUtil::kLooseEpsilon;
-        const float32 distance    = MathUtil::clamp( goalDistance, minDistance, reach * 0.9999f );
+        const float32 distance    = MathUtil::clamp( softDistance, minDistance, reach * 0.9999f );
 
         const float3 bendHint      = space.projectVector( ( pPole != nullptr ) ? ( *pPole - rootPosition ) : ( midPosition - rootPosition ) );
         float3       perpendicular = bendHint - direction * bendHint.dot( direction );
-        if ( perpendicular.getLengthSquared() < 1e-8f )
+        if ( settings._bendDirection.getLengthSquared() > MathUtil::kEpsilon )
+        {
+            // 굽은 정도는 목표 방향이 아니라 사슬 축(뿌리 → 끝)에 대해 재고 목표 쪽으로 돌린다. 목표 방향에 대해 재면 목표가 앞에 있을 때 곧은 위 마디가 뒤로 굽은 것으로 보여 무릎이 거꾸로 꺾인다.
+            const float3     chainAxis    = space.projectVector( endPosition - rootPosition ).normalizedOr( direction, MathUtil::kLooseEpsilon ); // 접힌 사슬은 축이 없어 돌리지 않는다
+            const quaternion goalFromAxis = quaternion::fromToRotation( chainAxis, direction );
+            const float3     jointForward = space.projectVector( float3::transform( settings._bendDirection, pose.getModelRotation( midBone ) ) );
+            const float3     forward      = float3::perpendicular( jointForward, chainAxis ).normalizedOr( float3::Zero, MathUtil::kLooseEpsilon );
+            // 극점이 없으면 지금 굽은 방향에 관절이 굽는 쪽을 조금 더한다. 굽은 사슬은 지금 평면을 지키고, 곧게 편 사슬은 잡음 대신 이 방향으로 굽는다.
+            if ( pPole == nullptr )
+            {
+                const float3 bend = float3::perpendicular( bendHint, chainAxis ) + forward * ( upperLength * RigIKSolverInternal::kBendHintRatio );
+                perpendicular     = float3::perpendicular( float3::transform( bend, goalFromAxis ), direction );
+            }
+            // 굽은 쪽이 정반대라 합이 0 이거나 극점이 목표 방향과 나란하면 관절이 굽는 쪽을 그대로 쓴다.
+            if ( perpendicular.getLengthSquared() < RigIKSolverInternal::kMinDirectionLengthSquared )
+                perpendicular = float3::perpendicular( float3::transform( forward, goalFromAxis ), direction );
+        }
+        if ( perpendicular.getLengthSquared() < RigIKSolverInternal::kMinDirectionLengthSquared )
             perpendicular = RigIKSolverInternal::makePerpendicular( direction, space );
         perpendicular = perpendicular.normalized();
 
@@ -221,6 +263,38 @@ namespace sw
         const quaternion delta   = RigIKSolverInternal::scaleRotation( limited, weight );
         pose.rotateModel( bone, delta );
         return quaternion::getAngleBetween( quaternion::Identity, delta );
+    }
+
+    float3 RigIKSolver::computeOffsetAimAxis( const float3& axis, const float3& offset, float32 distance )
+    {
+        // 오프셋이 없으면 축을 그대로 돌려준다(다시 정규화한 값으로 바꾸지 않는다 — 오프셋을 쓰지 않는 리그의 결과가 비트까지 그대로다).
+        if ( offset.getLengthSquared() <= 0.0f )
+            return axis;
+        // 목표가 오프셋 길이의 두 배보다 가까우면 오프셋을 줄여 오프셋 길이에서 0 으로 만든다. 줄이지 않으면 조준 축이 90 도 가까이 꺾였다가 그 안쪽에서 원래 축으로 튄다.
+        const float32 offsetLength = offset.getLength();
+        const float32 fade         = MathUtil::saturate( ( distance - offsetLength ) / offsetLength );
+        if ( fade <= 0.0f )
+            return axis;
+        // 줄인 오프셋은 늘 목표 거리보다 짧아 제곱근 안과 선의 길이가 0 보다 크다.
+        const float3  faded     = offset * fade;
+        const float32 along     = faded.dot( axis );
+        const float32 rayLength = MathUtil::sqrt( along * along - faded.getLengthSquared() + distance * distance ) - along;
+        return ( faded + axis * rayLength ).normalized();
+    }
+
+    float32 RigIKSolver::alignUpAxis( RigPoseBuffer& pose, uint32 bone, const float3& localAxis, const float3& localUp, const float3& poleDirection )
+    {
+        const quaternion rotation    = pose.getModelRotation( bone );
+        const float3     aim         = float3::transform( localAxis, rotation ).normalized();
+        const float3     up          = float3::perpendicular( float3::transform( localUp, rotation ), aim );
+        const float3     pole        = float3::perpendicular( poleDirection, aim );
+        const bool       bDegenerate = up.getLengthSquared() < RigIKSolverInternal::kMinDirectionLengthSquared || pole.getLengthSquared() < RigIKSolverInternal::kMinDirectionLengthSquared;
+        if ( bDegenerate )
+            return 0.0f;
+        // 조준 방향 n 둘레로 θ 만큼 돌리면 n 에 수직인 a 는 a cos θ + ( n × a ) sin θ 가 된다 — b 와 나란해지는 θ 는 atan2( n · ( a × b ), a · b ) 다.
+        const float32 angle = MathUtil::atan2( aim.dot( up.cross( pole ) ), up.dot( pole ) );
+        pose.rotateModel( bone, quaternion::makeFromAxisAngle( aim, angle ) );
+        return angle;
     }
 
     void RigIKSolver::applyJointLimit( RigPoseBuffer& pose, uint32 bone, const RigJointLimit& limit )

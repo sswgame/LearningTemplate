@@ -4,6 +4,7 @@
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/CMakeUtility.cmake")
 
 # ------------------------------------------------------------------------------
 # 이 구성이 일부러 짓지 않는 소스 — 빼는 자리가 적는 목록(`SW_EXCLUDED_SOURCES`)
@@ -135,22 +136,6 @@ function(sw_filter_configuration_sources LIST_VAR)
 	set(${LIST_VAR} "${${LIST_VAR}}" PARENT_SCOPE)
 endfunction()
 
-# 타깃 TARGET_NAME 의 SOURCES 가운데 .c · .cpp 를 절대 경로(정규화)로 OUT_VAR 에 담는다. 생성기 식(`$<…>`)은 뺀다.
-function(sw_get_target_compiled_sources_internal OUT_VAR TARGET_NAME)
-	set(list_source_path "")
-	get_target_property(list_source ${TARGET_NAME} SOURCES)
-	if(list_source)
-		get_target_property(target_source_dir ${TARGET_NAME} SOURCE_DIR)
-		list(FILTER list_source INCLUDE REGEX "\\.(c|cpp)$")
-		list(FILTER list_source EXCLUDE REGEX "^\\$<")
-		foreach(source IN LISTS list_source)
-			cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${target_source_dir}" NORMALIZE OUTPUT_VARIABLE source_path)
-			list(APPEND list_source_path "${source_path}")
-		endforeach()
-	endif()
-	set(${OUT_VAR} ${list_source_path} PARENT_SCOPE)
-endfunction()
-
 # 걸린 파일(ARGN)마다 "<타깃>: <경로> (REASON)" 줄을 부른 쪽의 list_violation 에 더한다. 타깃의 소스는 부른 쪽의 list_target · list_source_of_<타깃> 을 본다.
 function(sw_append_violations_internal REASON)
 	foreach(source_path IN LISTS ARGN)
@@ -178,7 +163,7 @@ function(sw_require_built_sources)
 	sw_get_all_targets(list_target)
 	set(list_all "")
 	foreach(target IN LISTS list_target)
-		sw_get_target_compiled_sources_internal(list_source_of_${target} ${target})
+		sw_get_target_compiled_sources(list_source_of_${target} ${target})
 		list(APPEND list_all ${list_source_of_${target}})
 	endforeach()
 	list(REMOVE_DUPLICATES list_all)

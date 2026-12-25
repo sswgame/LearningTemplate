@@ -504,12 +504,13 @@ namespace sw
             /** @brief 두 마디 사슬의 본 셋(어깨 → 팔꿈치 → 손목, 엉덩 → 무릎 → 발목)입니다. 이름은 노드의 `parse` 가, 본 번호는 `bind` 가 채운다. */
             struct LimbBones
             {
-                hashed_string _rootName{};
-                hashed_string _midName{};
-                hashed_string _endName{};
-                uint32        _root{ 0 };
-                uint32        _mid{ 0 };
-                uint32        _end{ 0 };
+                hashed_string      _rootName{};
+                hashed_string      _midName{};
+                hashed_string      _endName{};
+                RigTwoBoneSettings _solve{}; ///< 2 본 IK 의 선택 값(굽는 쪽은 가운데 본 로컬). `bindSolve` 가 채우고, 부르지 않은 노드는 기본값이다
+                uint32             _root{ 0 };
+                uint32             _mid{ 0 };
+                uint32             _end{ 0 };
 
                 [[nodiscard]] bool bind( const RigBindContext& context )
                 {
@@ -520,6 +521,21 @@ namespace sw
                     _mid  = listBone[1];
                     _end  = listBone[2];
                     return true;
+                }
+
+                /**
+                 * @brief 파일의 풀이 칸(`RigLimbSolveParams`)을 2 본 IK 설정으로 옮깁니다(`bind` 뒤에 부른다).
+                 * @details 굽는 쪽은 파일에 레퍼런스 포즈의 모델 공간 방향으로 적는다(무릎은 앞, 팔꿈치는 뒤 — 본 로컬 축을 모르는 임포트 리그도 같은 데이터로 쓴다).
+                 *          가운데 본 로컬로 바꿔 두면 풀 때마다 그 본의 지금 회전을 따라간다(허벅지가 틀어지면 무릎 방향도 함께 돈다).
+                 */
+                void bindSolve( const RigBindContext& context, const RigLimbSolveParams& params )
+                {
+                    _solve            = RigTwoBoneSettings{};
+                    _solve._softRatio = params._softRatio;
+                    if ( params._bendDirection.getLengthSquared() <= MathUtil::kEpsilon )
+                        return;
+                    const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
+                    _solve._bendDirection                 = float3::transform( params._bendDirection.normalized(), listReference[_mid].getRotationLossy().inverse() ).normalized();
                 }
 
                 /** @brief 본 셋을 @p inoutListBone 에 더합니다(`collectWrittenBones`). */
@@ -1030,7 +1046,7 @@ namespace sw
         };
         /**
          * @brief 2 본 IK(팔, 다리, 손 IK)입니다. 키는 `root`, `mid`, `end`, `target`, `pole`(대상, 선택), `match_rotation`(끝 본 회전을 대상 회전으로 맞춤),
-         *        `keep_end_rotation`(기본 true, 끝 본의 모델 회전을 애니메이션 값으로 유지)입니다.
+         *        `keep_end_rotation`(기본 true, 끝 본의 모델 회전을 애니메이션 값으로 유지), `bend_direction` · `soft_ratio`(`RigLimbSolveParams`)입니다.
          * @details 왼손을 무기 손잡이 소켓에 붙이려면 `target` 을 무기 유닛의 `Grip` 소켓(space = 오른손)으로 두고 `match_rotation` 을 켠다. 그러면 손이 손잡이 방향으로 돈다.
          *          손을 벽 · 난간에 짚게 하려면 `target` 을 접촉 대상(`trace_from` — `RigTargetKind::Trace`)으로 둔다. 대상 가중치(닿고 놓을 때 `blend_speed` 로 오르내린다)만큼
          *          목표가 애니메이션 손 자리에서 접촉점으로 옮겨 가므로 손이 튀지 않는다.
@@ -1043,18 +1059,21 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                auto [params, bOk] = reader.readProperties<RigTwoBoneIKParams>();
-                _params            = params;
-                _limb._rootName    = _params._root;
-                _limb._midName     = _params._mid;
-                _limb._endName     = _params._end;
-                return bOk;
+                auto [params, bOk]     = reader.readProperties<RigTwoBoneIKParams>();
+                auto [solve, bSolveOk] = reader.readProperties<RigLimbSolveParams>();
+                _params                = params;
+                _solveParams           = solve;
+                _limb._rootName        = _params._root;
+                _limb._midName         = _params._mid;
+                _limb._endName         = _params._end;
+                return bOk && bSolveOk;
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
                 if ( _limb.bind( context ) == false || context.tryGetTarget( _params._target, _target ) == false )
                     return false;
+                _limb.bindSolve( context, _solveParams );
                 _pole = MathUtil::kMaxUInt32;
                 if ( _params._pole.empty() == false && context.tryGetTarget( _params._pole, _pole ) == false )
                     return false;
@@ -1077,7 +1096,7 @@ namespace sw
                 RigidTransform   pole{};
                 const bool       bPole     = _pole != MathUtil::kMaxUInt32 && context._pInstance->tryResolveTarget( _pole, pose, pole );
                 const quaternion endBefore = pose.getModelRotation( _limb._end );
-                (void)RigIKSolver::solveTwoBone( pose, _limb._root, _limb._mid, _limb._end, target._position, bPole ? &pole._position : nullptr, *context._pSpace );
+                (void)RigIKSolver::solveTwoBone( pose, _limb._root, _limb._mid, _limb._end, target._position, bPole ? &pole._position : nullptr, _limb._solve, *context._pSpace );
                 _reachError = ( pose.getModelPosition( _limb._end ) - target._position ).getLength();
                 if ( _params._bMatchRotation )
                     pose.setModelRotation( _limb._end, target._rotation );
@@ -1112,7 +1131,8 @@ namespace sw
             }
 
         private:
-            RigTwoBoneIKParams            _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            RigTwoBoneIKParams            _params{};      ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            RigLimbSolveParams            _solveParams{}; ///< 같은 요소의 풀이 칸(묶을 때 `_limb._solve` 로 옮긴다)
             RigIKNodesInternal::LimbBones _limb{};
             uint32                        _target{ 0 };
             uint32                        _pole{ MathUtil::kMaxUInt32 };
@@ -1205,9 +1225,10 @@ namespace sw
 
         /**
          * @brief 조준과 시선(Aim, LookAt)입니다. 키는 `bone`, `target`, `aim_axis`(본 로컬, 기본 +Z), `max_degrees`(애니메이션 방향에서 벗어날 수 있는 상한),
-         *        `chain`(`[{ "bone", "weight", "max_degrees" }]`, 조준 본의 조상들이 루트 쪽부터 회전을 나눠 받음 — 본마다 상한이 따로다)입니다.
+         *        `chain`(`[{ "bone", "weight", "max_degrees" }]`, 조준 본의 조상들이 루트 쪽부터 회전을 나눠 받음 — 본마다 상한이 따로다),
+         *        `offset`(겨누는 선이 나가는 점 — 눈 · 총구), `up_axis`(조준 뒤 모델의 위를 향하게 둘 축)입니다.
          * @details 등뼈 → 목 → 머리 순으로 남은 회전의 몫을 받고, 본 하나가 상한에 막히면 남은 몫은 다음 본이 받는다(마지막 조준 본이 나머지를 맡는다).
-         *          언리얼 Look At · Control Rig Aim 체인과 같은 분배다.
+         *          언리얼 Look At · Control Rig Aim 체인과 같은 분배다. `offset` · `up_axis` 는 ozz `IKAimJob` 의 offset · up 과 같은 풀이다(`RigIKSolver::computeOffsetAimAxis` · `alignUpAxis`).
          */
         class RigAimNode final : public RigNode
         {
@@ -1238,6 +1259,14 @@ namespace sw
                     reader.fail( "'aim_axis' must not be zero" );
                     return false;
                 }
+                // 나란한 위 축은 조준 방향 둘레로 돌려도 움직이지 않아 정렬이 말없이 꺼진다.
+                const float3 upAxis      = _params._upAxis.normalized();
+                const bool   bUpAlongAim = upAxis.getLengthSquared() > 0.0f && upAxis.cross( _aimAxis ).getLengthSquared() < MathUtil::kEpsilon;
+                if ( bOk && bUpAlongAim )
+                {
+                    reader.fail( "'up_axis' must not be parallel to 'aim_axis'" );
+                    return false;
+                }
                 return bOk && reader.isOk();
             }
 
@@ -1245,11 +1274,16 @@ namespace sw
             {
                 if ( context.findBone( _params._bone, _bone ) == false || context.tryGetTarget( _params._target, _target ) == false )
                     return false;
+                _offset = _params._offset;
+                _upAxis = _params._upAxis.normalized(); // 0 벡터는 0 으로 남는다(위 축 없음)
                 if ( _params._bAimAxisInModel )
                 {
-                    // 모델 공간 축을 레퍼런스 포즈의 본 로컬 축으로 바꾼다. 원형(`_params`)의 축은 그대로 두어 다시 묶어도 같은 값이다.
+                    // 모델 공간 축 · 오프셋을 레퍼런스 포즈의 본 로컬 값으로 바꾼다. 원형(`_params`)의 값은 그대로 두어 다시 묶어도 같은 값이다.
                     const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
-                    _aimAxis                              = float3::transform( _params._aimAxis.normalized(), listReference[_bone].getRotationLossy().inverse() ).normalized();
+                    const quaternion        boneFromModel = listReference[_bone].getRotationLossy().inverse();
+                    _aimAxis                              = float3::transform( _params._aimAxis.normalized(), boneFromModel ).normalized();
+                    _offset                               = float3::transform( _offset, boneFromModel );
+                    _upAxis                               = float3::transform( _upAxis, boneFromModel );
                 }
                 for ( ChainEntry& entry : _listChain )
                 {
@@ -1268,8 +1302,17 @@ namespace sw
                     return;
                 // 상한은 애니메이션 방향 기준이다. 목표 방향을 그 원뿔 안으로 먼저 잘라 둔다.
                 const float3 bonePosition = pose.getModelPosition( _bone );
-                const float3 animated     = space.projectVector( float3::transform( _aimAxis, pose.getModelRotation( _bone ) ) ).normalized();
                 const float3 toTarget     = space.projectVector( target._position - bonePosition );
+                // 오프셋(눈 · 총구)이 있으면 본 원점에서 겨눌 방향이 목표 거리에 따라 달라진다 — 그 방향을 조준 축으로 쓴다. 오프셋이 없으면 `_aimAxis` 그대로다.
+                float3 offset = float3::multiply( _offset, pose.getModelScale( _bone ) );
+                if ( space._bPlanar == SW_TRUE )
+                {
+                    // 평면 밖 성분은 목표 거리(평면에 내린 값)와 견줄 수 없다. 사슬도 평면 법선 둘레로만 돌아 아래에서 다시 구할 때도 이 값이 맞다.
+                    const quaternion boneRotation = pose.getModelRotation( _bone );
+                    offset                        = float3::transform( space.projectVector( float3::transform( offset, boneRotation ) ), boneRotation.inverse() );
+                }
+                const float3 aimAxis  = RigIKSolver::computeOffsetAimAxis( _aimAxis, offset, toTarget.getLength() );
+                const float3 animated = space.projectVector( float3::transform( aimAxis, pose.getModelRotation( _bone ) ) ).normalized();
                 if ( animated.getLengthSquared() < 0.5f || toTarget.getLengthSquared() < 1e-8f )
                     return;
                 const float32    distance = toTarget.getLength();
@@ -1278,7 +1321,7 @@ namespace sw
 
                 for ( const ChainEntry& entry : _listChain )
                 {
-                    const float3 currentAim = space.projectVector( float3::transform( _aimAxis, pose.getModelRotation( _bone ) ) );
+                    const float3 currentAim = space.projectVector( float3::transform( aimAxis, pose.getModelRotation( _bone ) ) );
                     const float3 desired    = space.projectVector( aimPoint - pose.getModelPosition( _bone ) );
                     if ( currentAim.getLengthSquared() < 1e-8f || desired.getLengthSquared() < 1e-8f )
                         continue;
@@ -1286,7 +1329,12 @@ namespace sw
                     pose.rotateModel( entry._bone,
                                       quaternion::rotateTowards( quaternion::Identity, quaternion::slerp( quaternion::Identity, delta, entry._weight ), entry._maxAngle ) );
                 }
-                (void)RigIKSolver::aimBone( pose, _bone, _aimAxis, aimPoint, MathUtil::kPi, 1.0f, space );
+                // 사슬이 조준 본을 옮겼으면 목표까지의 거리가 달라졌다 — 오프셋 조준 축을 지금 거리로 다시 구한다.
+                const float3 finalAxis = RigIKSolver::computeOffsetAimAxis( _aimAxis, offset, ( aimPoint - pose.getModelPosition( _bone ) ).getLength() );
+                (void)RigIKSolver::aimBone( pose, _bone, finalAxis, aimPoint, MathUtil::kPi, 1.0f, space );
+                const bool bAlignUp = _upAxis.getLengthSquared() > MathUtil::kEpsilon && space._bPlanar == SW_FALSE;
+                if ( bAlignUp )
+                    (void)RigIKSolver::alignUpAxis( pose, _bone, finalAxis, _upAxis, float3::UnitY );
             }
 
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override
@@ -1310,6 +1358,8 @@ namespace sw
 
             vector<ChainEntry> _listChain{};
             float3             _aimAxis{ 0.0f, 0.0f, 1.0f };
+            float3             _offset{}; ///< 겨누는 선이 나가는 점(본 로컬). `bind` 가 채운다
+            float3             _upAxis{}; ///< 모델의 위를 향하게 둘 본 로컬 축(0 이면 없음). `bind` 가 채운다
             float32            _maxAngle{ MathUtil::kPi };
             uint32             _bone{ 0 };
             uint32             _target{ 0 };
@@ -1317,7 +1367,8 @@ namespace sw
 
         /**
          * @brief 발 디딤(Foot Placement)입니다. 키는 `pelvis`, `feet`(`[{ "root", "mid", "end" }]`), `trace_up`, `trace_down`, `max_pelvis_drop`, `max_raise`,
-         *        `interp_speed`(초당 따라잡는 비율), `align_to_normal`, `max_align_degrees`, `high_step_gain` 입니다. 몸 입력의 눌린 깊이만큼 발 기준면이 낮아집니다.
+         *        `interp_speed`(초당 따라잡는 비율), `align_to_normal`, `max_align_degrees`, `high_step_gain`, `bend_direction` · `soft_ratio`(`RigLimbSolveParams`)입니다.
+         *        몸 입력의 눌린 깊이만큼 발 기준면이 낮아집니다.
          * @details 게임 스레드 준비 단계에서 발마다(지난 평가의 애니메이션 발 위치) 위에서 아래로 땅 광선을 쏜다. 평가에서는 발마다 땅 높이(유닛 바닥 기준)를
          *          부드럽게 따라가고, 낮은 쪽만큼 골반을 내린 뒤, 2 본 IK 로 발을 땅에 올리고 법선에 맞춰 돌린다. 언리얼의 Foot Placement 와 Leg IK 에 해당한다.
          *          체형(본 비율)이 다리 길이를 바꾸면 애니메이션의 디딘 발이 그만큼 땅 아래 · 위에 온다 — 다리 길이 비(지금 포즈의 마디 길이 ÷ 레퍼런스)만큼
@@ -1331,10 +1382,12 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                auto [params, bOk] = reader.readProperties<RigFootPlacementParams>();
-                _params            = params;
-                _maxAlignAngle     = _params._maxAlignAngle.radians();
-                bOk                = RigIKNodesInternal::parseLegs( reader, _params, _listFoot ) && bOk;
+                auto [params, bOk]     = reader.readProperties<RigFootPlacementParams>();
+                auto [solve, bSolveOk] = reader.readProperties<RigLimbSolveParams>();
+                _params                = params;
+                _solveParams           = solve;
+                _maxAlignAngle         = _params._maxAlignAngle.radians();
+                bOk                    = RigIKNodesInternal::parseLegs( reader, _params, _listFoot ) && bOk && bSolveOk;
                 return bOk && reader.isOk();
             }
 
@@ -1347,6 +1400,7 @@ namespace sw
                 {
                     if ( foot.bind( context ) == false )
                         return false;
+                    foot.bindSolve( context, _solveParams );
                     foot._animatedModel = listReference[foot._end].getTranslation();
                     // 디딘 발의 발목 높이 — 발바닥 틈(`sole_gap`)의 기준이다. 엉덩 관절 높이는 쉬는 자세의 다리 길이 보정(`rest_leg_lift`)의 기준이다.
                     foot._referenceAnkleY = foot._animatedModel._y;
@@ -1463,7 +1517,7 @@ namespace sw
                     const float32 swing = MathUtil::max( foot._animatedModel._y - ( foot._referenceAnkleY + foot._legLift ), 0.0f );
                     const float32 raise = MathUtil::min( swing * stepGain, _params._maxRaise );
                     const float3  goal  = foot._animatedModel + float3{ 0.0f, foot._offset + lift + raise, 0.0f };
-                    (void)RigIKSolver::solveTwoBone( pose, foot._root, foot._mid, foot._end, goal, nullptr, *context._pSpace );
+                    (void)RigIKSolver::solveTwoBone( pose, foot._root, foot._mid, foot._end, goal, nullptr, foot._solve, *context._pSpace );
                     quaternion aligned = footRotation;
                     if ( _params._bAlignToNormal && foot._bHit == SW_TRUE )
                     {
@@ -1573,7 +1627,8 @@ namespace sw
                 {  OutputPin::FootOffset, { "foot_offset", true }},
             } );
 
-            RigFootPlacementParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            RigFootPlacementParams _params{};      ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            RigLimbSolveParams     _solveParams{}; ///< 같은 요소의 풀이 칸(묶을 때 발마다 `_solve` 로 옮긴다)
             struct Foot : RigIKNodesInternal::LimbBones
             {
                 float3  _animatedModel{};
@@ -1691,7 +1746,7 @@ namespace sw
                 // 3) 발 — 2 본 IK 로 목표에 두고 애니메이션 발 회전을 지킨다.
                 for ( const Foot& foot : _listFoot )
                 {
-                    (void)RigIKSolver::solveTwoBone( pose, foot._root, foot._mid, foot._end, foot._goal, nullptr, *context._pSpace );
+                    (void)RigIKSolver::solveTwoBone( pose, foot._root, foot._mid, foot._end, foot._goal, nullptr, foot._solve, *context._pSpace );
                     pose.setModelRotation( foot._end, foot._rotation );
                 }
             }

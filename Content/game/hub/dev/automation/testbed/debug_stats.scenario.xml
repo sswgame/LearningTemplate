@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/testbed/debug_stats.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.debug_stats" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/editor/maps/gimmick_showcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:2523a2cbcf96d75f2f7a966d5bcba9c4"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="debug.target clear"/>
 	<!-- 데이터 예산은 끄고 본다: 아래 `(warning)` 수 단언은 여기서 손으로 거는 예산만 센다. 데이터 예산은 끝에서 `hud.budget reset` 으로 되살린다 -->
@@ -47,7 +47,7 @@
 	<!-- 프레임 기록: HUD 를 켜지 않아도 쌓인다 -->
 	<DevCommand line="hud.print fps"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[fps] frame: " atLeast="1"/>
-	<DevCommand line="scene.sublevel add Shop dev/game/maps/data_layer_house.scene.xml 0 0 4"/>
+	<DevCommand line="scene.sublevel add Shop guid:4588d06a105a67a9294144c019d3433c 0 0 4"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutFrames="120"/>
 	<!-- 레벨 드로우는 메시 · 머티리얼이 준비돼야 센다. 로그는 누적이라 첫 출력부터 0 이 없어야 한다 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
@@ -86,7 +86,7 @@
 
 	<!-- 캐릭터 분류와 씬 시스템 수(광원 · 방출기 · 내비 · 네트워크) -->
 	<!-- 무대에는 스켈레탈 메시가 없어 절단 데모(스켈레탈 메시 · 랙돌)를 하위 레벨로 더한다 -->
-	<DevCommand line="scene.sublevel add Body dev/game/maps/dismemberment.scene.xml 40 0 0"/>
+	<DevCommand line="scene.sublevel add Body guid:d9c0a74a5927680c5048ad84c27854d6 40 0 0"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="2" timeoutFrames="300"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="3"/> <!-- 첫 포즈 · LOD 판정 프레임이 내용 -->

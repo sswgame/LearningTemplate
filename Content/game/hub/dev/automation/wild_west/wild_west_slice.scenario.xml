@@ -4,7 +4,7 @@
   목표 단계는 그 시나리오가 정본이다 — 거기를 고치면 이 파일도 맞춘다. 저장 슬롯은 wildwest/slice.
 -->
 <Scenario name="game.wild_west.wild_west_slice" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/wild_west/prairie.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
 	<Expect watch="Object.Property" target="TradingPost" key="MeshComponent._meshID" isAsset="guid:e40ab2f62fdcaa897bee6c2236a4f4e1"/>

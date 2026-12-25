@@ -22,9 +22,9 @@ from common.project_constants import CPP_HEADER_SUFFIXES, CPP_TEXT_SUFFIXES
 from common.project_paths import SOURCE_ROOT
 from common.script_command import CommandError
 
-from lint.include_edges import compute_closure, read_edges
+from lint.include_edges import compute_closure, open_include_facts, read_edges, resolve_edges
 from lint.lint_rule import LintRule
-from lint.lint_scope import LintScope, list_repo_files
+from lint.lint_scope import LintScope, get_repo_digest, list_repo_files
 from lint.rule_tables import Baseline
 
 _PCH_HEADERS = ("Engine/pch.h", "Core/pch.h")
@@ -113,8 +113,12 @@ class HeaderIncludeLimitsRule(LintRule):
         baseline = Baseline.load(self.root, self.id)
         if not scope.whole_repo and not scope.touches(roots=("Source",), suffixes=CPP_HEADER_SUFFIXES, files=(baseline.path,)):
             return []
-        actual = _measure_non_pch(read_edges(self.root), baseline.files)
-        return _find_raised(_read_head_baseline(self.root, baseline.path), baseline) + _find_problems(actual, baseline)
+        # 상한을 올렸는지는 기준선이 바뀐 커밋과 저장소 전체 실행만 본다(바뀌지 않은 기준선은 HEAD 의 것이다 — 헤더 커밋마다 `git show` 를 띄웠다).
+        list_raised = _find_raised(_read_head_baseline(self.root, baseline.path), baseline) if scope.whole_repo or scope.touches(roots=(), files=(baseline.path,)) else []
+        includes = open_include_facts(self.root)
+        # include 글 · 파일 목록 · 기준선이 그대로면 닫힘을 다시 재지 않는다(본문만 고친 헤더 커밋).
+        return list_raised + self.remember(scope, "", (includes.digest, get_repo_digest(self.root), baseline.dump()),
+                                           lambda: _find_problems(_measure_non_pch(resolve_edges(self.root, includes), baseline.files), baseline))
 
     def update_baseline(self, list_accept: Sequence[str] | None) -> None:
         """`--ratchet`: 줄어든 상한만 낮추고, `_reason` 에서 사라진 이름을 적은 마디를 뺀다. 올리는 길(`--accept`)은 없다."""

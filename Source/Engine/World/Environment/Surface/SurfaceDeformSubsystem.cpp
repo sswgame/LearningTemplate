@@ -40,6 +40,7 @@ namespace sw
         , _texture{}
         , _depthRange{ 0.0f }
         , _stampCount{ 0 }
+        , _rippleCount{ 0 }
     {
     }
 
@@ -63,6 +64,7 @@ namespace sw
                 (void)_grid.recenter( focus._x, focus._y ); // 창 값은 패킷이 프레임마다 makeShaderParams 로 읽는다
         }
         _grid.fill( deltaTime.count() );
+        _grid.advanceRipple( deltaTime.count() );
         _persistentStampTable.forEach( [this, deltaTime]( PersistentStamp& held )
         {
             held._age += MathUtil::max( deltaTime.count(), 0.0f );
@@ -90,8 +92,9 @@ namespace sw
         releaseTexture();
         _grid = SurfaceDeformGrid{};
         _persistentStampTable.clear();
-        _depthRange = 0.0f;
-        _stampCount = 0;
+        _depthRange  = 0.0f;
+        _stampCount  = 0;
+        _rippleCount = 0;
     }
 
     span<const utf8* const> SurfaceDeformSubsystem::getSubsystemDependencies() const
@@ -159,6 +162,15 @@ namespace sw
         return true;
     }
 
+    void SurfaceDeformSubsystem::applyRipple( const SurfaceRippleDef& def, const float3& point )
+    {
+        if ( def.isSet() == false || ensureGrid( point ) == false )
+            return;
+        // 누른 칸이 없는 물결(창 밖 · 물결을 끈 표)은 세지 않는다 — 감시 값이 보이는 고리 수와 같다.
+        if ( _grid.applyRipple( def, point._x, point._z ) )
+            ++_rippleCount;
+    }
+
     uint32 SurfaceDeformSubsystem::getPersistentStampCount() const
     {
         return _persistentStampTable.size();
@@ -188,6 +200,7 @@ namespace sw
             focus = float2{ point._x, point._z };
         _grid.reset( pTable->_deformResolution, pTable->_deformExtent, focus._x, focus._y );
         _grid.setStoreByteBudget( pTable->_deformStoreByteCount );
+        _grid.setRippleMedium( pTable->_rippleSpeed, pTable->_rippleDamping );
         _depthRange = pTable->_deformDepthRange;
         return true;
     }

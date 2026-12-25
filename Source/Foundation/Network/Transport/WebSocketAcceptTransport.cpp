@@ -77,11 +77,7 @@ namespace sw
         SecretBuffer& frame = connection._sendFrame; // 늘 빈 채로 온다(아래에서 지운다)
         WebSocketProtocol::appendFrame( frame, kind, pData, size );
         const StreamSendResult result = _pInner->send( handle, frame.data(), static_cast<int32>( frame.size() ) );
-        // 큰 메시지 한 번이 연결마다 그 용량을 붙잡지 않게 상한을 넘은 버퍼는 놓는다(연결 수 × 가장 큰 메시지가 되지 않게).
-        if ( frame.capacity() > static_cast<size_t>( kMaxRetainedSendFrameBytes ) )
-            frame = SecretBuffer{};
-        else
-            frame.secureZero(); // 다음 보내기까지 토큰을 들고 있지 않게
+        StreamLimit::releaseScratch( frame ); // 지우고, 큰 메시지 한 번이 연결마다 그 용량을 붙잡지 않게 상한을 넘은 블록은 놓는다
         return result;
     }
 

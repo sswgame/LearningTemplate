@@ -98,14 +98,34 @@ namespace sw
         return true;
     }
 
+    int64& MinigameRewardComponent::editClaimedAmount( const MinigameResultValue& value )
+    {
+        for ( MinigameRewardClaim& claim : _listClaim )
+        {
+            if ( claim._claimKey == value._claimKey && claim._value == value._name )
+                return claim._amount;
+        }
+        _listClaim.push_back( MinigameRewardClaim{ value._claimKey, value._name, 0 } );
+        return _listClaim.back()._amount;
+    }
+
     bool MinigameRewardComponent::applyResult( const MinigameResult& result )
     {
         bool bAllApplied = true;
-        for ( const MinigameResultValue& value : result._listValue )
+        for ( const MinigameResultValue& reported : result._listValue )
         {
+            const bool          bCumulative = reported._claimKey.empty() == false;
+            MinigameResultValue value       = reported;
+            if ( bCumulative )
+            {
+                value._amount -= editClaimedAmount( reported );
+                if ( value._amount <= 0 )
+                    continue; // 모두 준 보상이다
+            }
             bool bInTable = false;
+            bool bGiven   = false;
             // 표 넷이 같은 줄 고르기를 쓴다. @p apply 는 그 줄의 보상을 주고 주었는지를 돌려준다.
-            const auto applyRows = [this, &value, &bInTable, &bAllApplied]( const auto& listRow, const auto& apply )
+            const auto applyRows = [this, &value, &bInTable, &bGiven, &bAllApplied]( const auto& listRow, const auto& apply )
             {
                 for ( const auto& reward : listRow )
                 {
@@ -113,9 +133,14 @@ namespace sw
                         continue;
                     bInTable = true;
                     if ( apply( reward ) )
+                    {
                         _appliedCount.add();
+                        bGiven = true;
+                    }
                     else
+                    {
                         bAllApplied = false;
+                    }
                 }
             };
             applyRows( _listReward, [&]( const MinigameRewardEffect& reward )
@@ -149,6 +174,8 @@ namespace sw
                     (void)pQuestLog->requireQuestLog().notify( reward._kind, reward._target, amount ); // 그 목표를 세는 퀘스트가 없으면 0 이다
                 return pQuestLog != nullptr;
             } );
+            if ( bCumulative && bGiven )
+                editClaimedAmount( reported ) = reported._amount;
             if ( bInTable )
                 continue;
             SW_LOG_ERROR_ID( "MinigameReward.UnknownValue", "Minigame '%#' result value '%#' has no row in the reward tables of '%#' - add a row for it", result._minigame.c_str(),

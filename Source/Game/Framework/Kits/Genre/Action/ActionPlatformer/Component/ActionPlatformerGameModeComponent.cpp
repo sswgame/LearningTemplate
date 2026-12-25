@@ -518,6 +518,10 @@ namespace sw
                 finishMatch( MatchResult::Lose ); // 까닭은 여는 쪽이 남겼다
             return true;
         }
+        // 죽은 자리에서 쥐고 휘두르던 것은 놓는다. 쥔 적은 두뇌를 쉬므로, 두면 일어선 몸이 먼 적을 그대로 끌어온다.
+        _hook.release();
+        if ( _combat.has_value() )
+            _combat->cancelActions();
         const float2        position   = _body.getPosition();
         const hashed_string checkpoint = run.die();
         if ( run.getResult() == MatchResult::Lose )
@@ -578,6 +582,9 @@ namespace sw
         // 죽어 있는 동안 몸은 멈춘다 — 흐름이 다시 세울 때까지 입력 · 몸을 진행하지 않는다.
         if ( _respawn.isDead() )
         {
+            _command._bAttackPressed = SW_FALSE; // 죽어 있는 동안의 누름은 일어선 뒤로 남기지 않는다
+            _command._bParryPressed  = SW_FALSE;
+            _command._bSwitchPressed = SW_FALSE;
             updateRespawn( frameTime );
             return;
         }

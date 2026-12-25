@@ -238,7 +238,7 @@ namespace sw::editor
         clearDocumentDirty();
     }
 
-    void EditorDocumentPanel::markDocumentLoaded()
+    void EditorDocumentPanel::markDocumentLoaded( const vector<AssetReadBaseline>& listBaseline )
     {
         _bLoaded                   = SW_TRUE;
         _bLoadFailed               = SW_FALSE;
@@ -250,7 +250,10 @@ namespace sw::editor
         if ( movedText.empty() )
             resetDocumentHistory();
         syncDocumentUndoBaseline();
-        captureDiskBaseline();
+        for ( const AssetReadBaseline& baseline : listBaseline )
+        {
+            getAssetWriter().acceptRead( baseline );
+        }
         // 디스크의 글로 (다시) 읽었다 — 앞 편집의 사본은 낡았다(저장 안 함 · 다시 읽기). 복구 청이 이 문서면 사본 글을 되돌리기와 같은 길로 적용해 dirty 로 둔다(감사 E-1).
         EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), _loadedAssetPath );
         _lastCopyTextHash = 0;
@@ -340,6 +343,14 @@ namespace sw::editor
         _acceptedAssetPath.clear();
         if ( path.empty() )
             path = getDefaultDocumentPath();
+        // 저장이 덮을 연 파일은 이것 하나다 — 다른 자리에 쓰는 저장은 빈 자리에만 만든다(`validateSaveAsTarget`).
+        vector<DiskPath> listPath;
+        appendFileToSave( path, listPath );
+        vector<AssetReadBaseline> listBaseline;
+        for ( const DiskPath& diskPath : listPath )
+        {
+            listBaseline.emplace_back( diskPath );
+        }
         const ToolAssetLoadResult result = loadDocument( path );
         if ( result == ToolAssetLoadResult::Malformed )
         {
@@ -361,7 +372,7 @@ namespace sw::editor
             _loadedAssetPath = path;
             EditorDocumentPanel::rememberRecent( _listRecentPath, _loadedAssetPath, kMaxRecentDocumentCount );
         }
-        markDocumentLoaded();
+        markDocumentLoaded( listBaseline );
     }
 
     void EditorDocumentPanel::ensureDocumentLoaded()

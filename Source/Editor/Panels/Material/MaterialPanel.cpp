@@ -289,7 +289,7 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorMaterial", "OpenMaterialHint" ) );
+            drawEmptyState( SW_LOCKEY( "EditorMaterial", "OpenMaterialHint" ) );
             return;
         }
 

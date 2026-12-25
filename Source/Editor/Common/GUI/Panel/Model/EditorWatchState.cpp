@@ -6,6 +6,7 @@
 
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
@@ -30,6 +31,7 @@ namespace sw::editor
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchOverlay, "view", "감시 값 Editor.Overlay* 가 볼 씬 뷰 오버레이 바 id (view · transform · display · tools, 시나리오용)" );
     /** @brief 감시 값 `Editor.SelectedProperty` 가 볼 `<컴포넌트 타입>.<프로퍼티>` 입니다. */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchProperty, "", "감시 값 Editor.SelectedProperty 가 볼 <컴포넌트 타입>.<프로퍼티> (시나리오용)" );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_editorWatchAsset, "", "감시 값 Editor.ReferenceCount · 미리보기 창의 DocumentIsWatchAsset 이 볼 에셋 (guid: 참조나 에셋 id, 시나리오용)" );
 
     EditorPanelCollectionSubsystem* findWatchPanelManager()
     {
@@ -40,6 +42,16 @@ namespace sw::editor
     {
         const EditorPanelCollectionSubsystem* pPanels = findWatchPanelManager();
         return pPanels != nullptr ? pPanels->findPanelByID( gv_editorWatchPanel.get() ) : nullptr;
+    }
+
+    optional<string> findWatchedAssetPath()
+    {
+        expected<string> path = gv_editorWatchAsset.readPath();
+        if ( path.has_value() )
+            return std::move( *path );
+        // 감시 값은 프레임마다 읽는다 — 틀린 값 하나에 같은 줄이 쌓이지 않게 값마다 한 번이다.
+        SW_LOG_ERROR_ONCE_FOR_ID( "EditorWatch.AssetUnresolved", path.error().detail(), "gv_editorWatchAsset 을 풀지 못했다: %#", path.error() );
+        return nullopt;
     }
 
     GameObject* findPrimarySelectedObject()

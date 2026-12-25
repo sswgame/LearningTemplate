@@ -32,6 +32,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Window/GenericWindow.h"
@@ -108,7 +109,8 @@ namespace sw
     /**
      * @brief `-gv_scenarioPresentInterval=<N>`: 지켜보는 시나리오(창이 보이는 실행)가 그린 프레임 N 개마다 하나만 화면에 내보낸다(1 = 매 프레임) — 시나리오 배속.
      * @details 그리기 · 사진 · 판정은 매 프레임 그대로이고 내보내기(DWM 합성 · VSync 대기)만 준다. 표시 경로를 보는 시나리오(`present="true"`)는 늘 매 프레임이다.
-     *          게임 시간 배율(`gv_timeScale`)은 프레임마다 흘리는 시간을 바꿔 대기 프레임 · 골든이 달라지므로 배속으로 쓰지 않는다(언리얼 `-benchmark` · 유니티 `captureFramerate` 도 시간은 고정하고 루프만 빨리 돈다).
+     *          게임 시간 배율(`gv_timeScale`)은 실행기가 그리지 않는 프레임에만 건다(`gv_scenarioTimeScale`, `AutomationRunner::planNextFrameSteps`) — 그린 프레임에 걸면 프레임마다 흘리는
+     *          게임 시간이 바뀌어 골든이 달라진다(언리얼 `-benchmark` · 유니티 `captureFramerate` 도 그린 프레임의 시간은 고정한다).
      */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_scenarioPresentInterval, 1, "Watched scenario runs present one of every N drawn frames (1 = every frame) - scenario fast-forward" );
     /**
@@ -428,7 +430,14 @@ namespace sw
                 (void)captureStageAndDescribeLeaks(); // 첫 단계는 기준을 찍을 뿐이다
             }
             if ( startScene.empty() == false )
-                _pRunner->requireStartScene( startScene );
+            {
+                // `<Launch>` 의 씬은 참조 글이다(`guid:` 나 경로 — 게임 쪽 변수는 `GlobalAssetPath`). 게임이 여는 것과 같은 경로로 풀어 활성 씬과 견준다.
+                const expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( startScene );
+                if ( scene.has_value() )
+                    _pRunner->requireStartScene( scene->_path );
+                else
+                    _pRunner->finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "<Launch> %#=%# does not name a scene: %#", kStartSceneVariable, startScene, toString( scene.error() ) ) );
+            }
         }
     }
 

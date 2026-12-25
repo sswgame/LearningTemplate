@@ -122,6 +122,7 @@ namespace sw
         bool             _bLoopbackOnly{ true };                                ///< 서버 — 이 기계의 상대만 받는다(설정 `_listenAddress` 또는 `gv_netLoopbackOnly`). 클라이언트는 서버 주소가 정해 읽지 않는다
         bool             _bShardsSharePort{ false };                            ///< 서버(리눅스) — 샤드가 연이은 포트 대신 한 포트를 `SO_REUSEPORT` 로 나눈다(`ServerConfig::_bGamePortReuse`)
         bool             _bDeferListen{ false };                                ///< 서버 — 소켓만 묶고 접속은 `NetSessionSubsystem::startListening` 부터 받는다(서버 설정 세션, 전용 서버의 기동 덮어쓰기)
+        bool             _bLocalPlayer{ false };                                ///< 서버 — 이 프로세스에서 플레이하는 사람이 있다(리슨 호스트). 전용 서버가 아닌 프로세스의 기동 덮어쓰기만 켠다(`makeLaunchParams`)
         bool             _bStreamLink{ PlatformSocketUtil::kbHasUDP == false }; ///< 클라이언트 — UDP 대신 스트림(TCP · WebSocket)으로 붙는다. 기본은 UDP 가 없는 플랫폼(웹)만
         /**
          * @brief 클라이언트 — 연결 때 내미는 접속 티켓입니다. 비어 있지 않으면 `_hostSettings._security` 가 암호화여야 합니다(`NetSessionSubsystem::makeTicketClientParams` 가 둘을 함께 채운다).
@@ -388,7 +389,8 @@ namespace sw
         [[nodiscard]] SceneNetContext makeNetLink()
         {
             const bool bServer = _state._role == NetSessionRole::Server;
-            return SceneNetContext{ &_peers, &_router, bServer ? NetPeerRole::Server : NetPeerRole::Client, _router.getSessionSerial(), bServer ? _state._bTicketBound : uint8{ SW_FALSE } };
+            return SceneNetContext{ &_peers, &_router, bServer ? NetPeerRole::Server : NetPeerRole::Client, _router.getSessionSerial(), bServer ? _state._bTicketBound : uint8{ SW_FALSE },
+                                    _state._bLocalPlayer };
         }
         /** @brief 키트와 게임이 메시지 처리기를 다는 라우터입니다. `update` 가 모든 샤드를 poll 합니다. */
         NetMessageRouter& getRouter() { return _router; }
@@ -488,6 +490,7 @@ namespace sw
             uint16                        _listenPort{ 0 };
             NetSessionRole                _role{ NetSessionRole::None };
             uint8                         _bTicketBound{ SW_FALSE };               ///< 티켓에 묶인 세션이다 — 서버는 모든 연결에 티켓을 요구하고, 클라이언트는 티켓을 내민다(티켓이 지워진 뒤에는 새 티켓 없이 다시 붙지 않는다)
+            uint8                         _bLocalPlayer{ SW_FALSE };               ///< 서버 — 이 프로세스에서 플레이하는 사람이 있다(`NetSessionParams::_bLocalPlayer`)
             uint8                         _bConnectFailureReported{ SW_FALSE };    ///< 클라이언트 — 연결 실패를 한 번 알렸다(다시 시도하는 시간 초과는 처음만 알린다)
             uint8                         _bServerJoined{ SW_FALSE };              ///< 클라이언트 — 서버에 붙어 있다(`update` 가 본 사건으로)
             uint8                         _bShutdownNotificationKnown{ SW_FALSE }; ///< 클라이언트 — 서버 종료 통지를 받았다

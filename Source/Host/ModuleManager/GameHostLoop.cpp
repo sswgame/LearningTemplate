@@ -203,35 +203,29 @@ namespace sw
         return _moduleLoader->getLoadedModuleHandle( moduleName );
     }
 
-    void GameHostLoop::markReloadGraphBroken( const utf8* pReason )
-    {
-        _moduleLoader->markReloadGraphBroken( pReason );
-    }
-
     // ======================================================================
     // HotReload 콜백. 게임(리로드 매니저에 거는 쪽은 동적 구성의 `DynamicGameModuleLoader`).
     // ======================================================================
 
-    bool GameHostLoop::onAfterGameReload( DynamicLibraryView library )
+    expected<void> GameHostLoop::onAfterGameReload( DynamicLibraryView library )
     {
         const ScopedMemoryTag moduleMemoryTag{ kGameModuleMemoryTag }; // 다시 올린 모듈의 서비스 묶기(표의 `registerService`)가 모듈 코드다
         // 핸들을 받지 못했으면(기동 · RHI 교체) 리로드 매니저가 든 것을 쓴다. 배포는 정적 링크라 핸들이 없고 `linkGameAPI` 가 정적 테이블을 읽는다.
         const DynamicLibraryView gameLibrary = library.isValid() ? library : getLoadedModuleHandle( sw::config::kTargetGameModule );
         if ( linkGameAPI( gameLibrary ) == false )
         {
-            markReloadGraphBroken( "GameAPI bind failed after reload" );
-            return false;
+            _gameAPI = {};
+            return unexpected( Error{ ErrorKind::Unsupported, "the game API table could not be bound (see the log)" } );
         }
 
         if ( createGameInstance() == false )
         {
             _gameAPI = {};
-            markReloadGraphBroken( "Game create/initialize failed after reload" );
-            return false;
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the game instance could not be created (see the log)" } );
         }
 
         restoreGameState();
-        return true;
+        return {};
     }
 
     bool GameHostLoop::suspendGameForReload()
@@ -456,7 +450,12 @@ namespace sw
     {
         // 테이블이 비었으면(앞 바인딩 실패) 리로드 경로가 모듈 핸들로 다시 바인딩한다. 핸들은 모듈 수명을 아는 이 클래스가 찾는다(배포는 정적 링크라 nullptr).
         if ( _gameAPI.create == nullptr || _gameAPI.initialize == nullptr )
-            return onAfterGameReload( getLoadedModuleHandle( sw::config::kTargetGameModule ) );
+        {
+            const expected<void> started = onAfterGameReload( getLoadedModuleHandle( sw::config::kTargetGameModule ) );
+            if ( started.has_value() == false )
+                SW_LOG_ERROR_ID( "GameHostLoop.GameNotRecreated", "The game could not be created again after the device change: %#", started.error() );
+            return started.has_value();
+        }
 
         if ( createGameInstance() == false )
             return false;

@@ -130,6 +130,10 @@ namespace sw
         acl::compression_settings compressionSettings = acl::get_default_compression_settings();
         // 런타임이 TRS(qvv)로 합성하므로 오차도 그 합성으로 잰다. 기본값 automatic 은 행렬 합성(vqmf)이다.
         compressionSettings.transform_runtime_type = acl::transform_runtime_type_t::vqvf;
+        // 손실 키프레임 빼기(0 = 끔). 기본 설정의 strip_trivial 은 정밀도 안에서 되살아나는 키프레임만 빼고, 이 문턱은 그 위로 더 뺀다. 단위는 정밀도와 같다(미터).
+        // 출처: ACL 2.2.0 `acl/compression/compression_settings.h` 의 `compression_keyframe_stripping_settings::threshold`
+        //       — "Keyframes that yield an error below or equal to this threshold will be removed."
+        compressionSettings.keyframe_stripping.threshold = settings._keyFrameStripThreshold;
 
         acl::output_stats       stats;
         acl::compressed_tracks* pCompressed = nullptr;

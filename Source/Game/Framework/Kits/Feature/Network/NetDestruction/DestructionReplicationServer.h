@@ -254,6 +254,7 @@ namespace sw
             NetObjectID                             _netID{ 0 };
             uint32                                  _sentEventCount{ 0 };
             float32                                 _poseTime{ 0.0f };
+            float32                                 _hashTime{ 0.0f }; ///< 마지막 해시 뒤 흐른 시간(등록 순서로 위상을 흩는다)
         };
 
         struct Request
@@ -292,7 +293,7 @@ namespace sw
     private:
         vector<Entry>                                            _listEntry;
         vector<Request>                                          _listRequest;     ///< 보낼 스냅숏 요청 — (연결, netID) 하나에 하나(`queueRequest`)
-        unordered_map<NetObjectID, size_t>                       _mapEntryIndex;   ///< netID → `_listEntry` 칸(오브젝트는 지우지 않아 칸이 밀리지 않는다)
+        unordered_map<NetObjectID, size_t>                       _mapEntryIndex;   ///< netID → `_listEntry` 칸(사라진 오브젝트를 지우면 다시 적는다)
         unordered_map<int32, unordered_map<NetObjectID, size_t>> _mapRequestIndex; ///< 연결 → netID → `_listRequest` 칸. 보내는 차례는 목록이 지킨다
         /** @brief 연결 → netID → 스냅숏을 마지막으로 보낸 서버 틱입니다. 작은 요청 하나가 64 KB 를 부르므로 간격(`_snapshotInterval`)을 둔다. 연결이 월드를 떠나면 지운다 */
         unordered_map<int32, unordered_map<NetObjectID, uint32>> _mapSentSnapshotTick;
@@ -308,7 +309,6 @@ namespace sw
         NetMessageWriter                 _writer;
         INetPeers*                       _pHost;
         GameObjectManager*               _pManager;
-        float32                          _hashTime;
         uint32                           _lastTick; ///< 지난 `update` 의 서버 틱
     };
 
@@ -374,7 +374,7 @@ namespace sw
 
         struct Entry
         {
-            vector<BufferedEvent>                   _listFutureEvent{}; ///< 번호가 앞서 도착한 이벤트와 스냅숏을 기다리는 동안 도착한 이벤트. 번호 순서로 이어서 적용한다
+            vector<BufferedEvent>                   _listFutureEvent{}; ///< 번호가 앞서 도착한 이벤트와 스냅숏을 기다리는 동안 도착한 이벤트(번호 오름차순). 번호 순서로 이어서 적용한다
             vector<HashCheck>                       _listHashCheck{};
             vector<ChunkTrack>                      _listChunk{};
             TComponentHandle<FractureBaseComponent> _component{};
@@ -406,6 +406,7 @@ namespace sw
 
     private:
         vector<Entry>                        _listEntry;
+        unordered_map<NetObjectID, size_t>   _mapEntryIndex;   ///< netID → `_listEntry` 칸(메시지마다 목록을 훑지 않는다)
         vector<pair<uint32, RigidTransform>> _listPoseScratch; ///< `handlePose` 가 메시지마다 읽은 자세 — 용량을 메시지 사이에 재사용한다(게임 스레드 하나만 쓴다)
         DestructionReplicationDesc           _settings;
         DestructionReplicationStats          _stats;

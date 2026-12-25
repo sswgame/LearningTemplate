@@ -6,12 +6,12 @@
   실행: App -scenario=dev/game/automation/testbed/mod_support.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.mod_support" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/editor/maps/fog/fog_showcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:18182025ed2be61069d33dff8765efc9"/>
 	<Launch variable="gv_modList" value="demo_lantern"/>
 	<WaitUntil watch="Mods.ActiveCount" equals="1" timeoutWall="10"/> <!-- 모드가 적용됐다 -->
 	<ExpectLog id="ModSession.Applied" contains="Mods applied: 1 [demo_lantern@1.0.0#" atLeast="1"/>
 	<DevCommand line="mod.status"/>
-	<DevCommand line="mod.read dev/game/data/mods/welcome.message.xml &quot;Lantern mod welcome&quot;"/>
+	<DevCommand line="mod.read guid:705e249119fe732188ab9bb2a6b21039 &quot;Lantern mod welcome&quot;"/>
 	<DevCommand line="mod.read mods/demo_lantern/data/lantern.xml amber"/>
 	<!-- 넷 세션 와이어 버전 · 세이브 머리가 이 구성 해시를 싣는다(혼자 하는 실행이라 세션은 열리지 않는다 — 단위 테스트 GameStateSnapshotTest.HeaderCarriesTheContentConfiguration) -->
 	<!-- 배포 형태로 묶기: ModPacks/demo_lantern/(mod.xml + content.pack) — 배포 패키지(Scripts/packaging/build_package.py 의 mods 인자에 demo_lantern)가 여기서 베낀다 -->

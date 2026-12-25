@@ -11,20 +11,20 @@
   실행: App -game=Hub -scenario=dev/game/automation/testbed/surface_library.scenario.xml -unattended (체인: ctest -R Scenario.game.testbed.surfacelibrary). Shipping 은 개발 명령이 없어 건너뛴다.
 -->
 <Scenario name="game.testbed.surface_library" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/material_lineup.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:edf8d133ac5a30237b852c3866350664"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<Variable name="gv_timeScale" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="90"/>
 	<Screenshot file="surfacelibrary_lineup_clear.ppm"/>
-	<DevCommand line="matparam engine/materials/weather.matparams.xml Weather 1 0.8 0 0"/>
+	<DevCommand line="matparam guid:d4a6dcfaefbfafcfd96263788f8a8e54 Weather 1 0.8 0 0"/>
 	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
 	<Screenshot file="surfacelibrary_lineup_rain.ppm"/>
-	<DevCommand line="matparam engine/materials/weather.matparams.xml Weather 0 0 1 -10"/>
+	<DevCommand line="matparam guid:d4a6dcfaefbfafcfd96263788f8a8e54 Weather 0 0 1 -10"/>
 	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
 	<Screenshot file="surfacelibrary_lineup_snow.ppm"/>
-	<DevCommand line="matparam engine/materials/weather.matparams.xml Weather 0 0 0 0"/>
+	<DevCommand line="matparam guid:d4a6dcfaefbfafcfd96263788f8a8e54 Weather 0 0 0 0"/>
 	<ExpectImagesDiffer first="surfacelibrary_lineup_clear.ppm" second="surfacelibrary_lineup_rain.ppm" region="0,0.55,1,1" minDiffering="0.2"/>
 	<ExpectImagesDiffer first="surfacelibrary_lineup_clear.ppm" second="surfacelibrary_lineup_snow.ppm" region="0,0.55,1,1" minDiffering="0.2"/>
 	<ExpectImage file="surfacelibrary_lineup_clear.ppm" golden="lineup_clear"/>
@@ -37,13 +37,13 @@
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<DevCommand line="camera.cut"/> <!-- 비교할 두 사진을 같은 누적 출발점(지터 위상)에서 찍는다 -->
 	<Screenshot file="surfacelibrary_terrain_clear.ppm"/>
-	<DevCommand line="matparam engine/materials/weather.matparams.xml Weather 0.8 0.6 0 0"/>
+	<DevCommand line="matparam guid:d4a6dcfaefbfafcfd96263788f8a8e54 Weather 0.8 0.6 0 0"/>
 	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
 	<Screenshot file="surfacelibrary_terrain_rain.ppm"/>
-	<DevCommand line="matparam engine/materials/weather.matparams.xml Weather 0 0 1 18"/>
+	<DevCommand line="matparam guid:d4a6dcfaefbfafcfd96263788f8a8e54 Weather 0 0 1 18"/>
 	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
 	<Screenshot file="surfacelibrary_terrain_snow.ppm"/>
-	<DevCommand line="matparam engine/materials/weather.matparams.xml Weather 0 0 0 0"/>
+	<DevCommand line="matparam guid:d4a6dcfaefbfafcfd96263788f8a8e54 Weather 0 0 0 0"/>
 	<ExpectImagesDiffer first="surfacelibrary_terrain_clear.ppm" second="surfacelibrary_terrain_rain.ppm" region="0,0.4,1,1" minDiffering="0.1"/>
 	<!-- 설선(Weather.w 18 m) 위만 눈이 덮인다 — 높은 산(화면 왼쪽 위)은 바뀌고, 설선 아래 들판(화면 아래 절반)은 그대로여야 한다. -->
 	<ExpectImagesDiffer first="surfacelibrary_terrain_clear.ppm" second="surfacelibrary_terrain_snow.ppm" region="0,0.15,0.4,0.35" minDiffering="0.2"/>

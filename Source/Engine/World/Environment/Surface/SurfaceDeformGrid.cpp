@@ -4,7 +4,11 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/span.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
 
@@ -30,6 +34,27 @@ namespace sw
             /** @brief `int16` · `uint16` 칸의 가장 큰 값입니다. */
             static constexpr float32 kStoredHeightLimit = 32767.0f;
             static constexpr float32 kStoredRateLimit   = 65535.0f;
+            /** @brief 물결 걸음이 쓰는 안정 한계((속도 × 걸음 / 칸)² < 1/2)의 비율입니다 — 한계에 바짝 붙이면 반올림 오차가 자란다. */
+            static constexpr float32 kRippleStability = 0.9f;
+            /** @brief 고정 시간 하나를 나누는 걸음 수의 상한입니다. 넘겨야 풀리는 속도는 받지 않는다(창 전체가 일렁이면 걸음마다 모든 칸을 돈다). */
+            static constexpr uint32 kRippleMaxStepsPerTick = 8;
+            /** @brief 한 프레임에 걷는 고정 시간 수의 상한입니다(60 fps 에서 8 배속) — 프레임이 길어도 여기까지만 걷고 남은 시간은 버린다(밀린 걸음이 다음 프레임을 더 길게 만들지 않는다). */
+            static constexpr uint32 kRippleMaxTicksPerAdvance = 8;
+            /**
+             * @brief 이번 · 다음 높이가 모두 이보다 작은 칸(m)은 0 으로 붙인다 — 고리 앞머리의 부동소수 꼬리가 걷는 사각형을 한 걸음에 한 칸씩 넓히지 않게 한다.
+             * @details 보이는 문턱보다 훨씬 작아야 한다. 고리 앞의 칸은 여러 걸음에 걸쳐 조금씩 오르므로, 문턱이 크면 오르기 전에 0 으로 붙어 고리가 제자리에 선다.
+             */
+            static constexpr float32 kRippleNoiseHeight = 1.0e-6f;
+            /** @brief 가장 높은 칸이 이보다 낮으면(m) 보이지 않는 물결이다 — 파장 0.6 m 고리의 기울기가 0.3° 아래다. */
+            static constexpr float32 kRippleVisibleHeight = 5.0e-4f;
+            /** @brief 보이지 않는 걸음이 이만큼 이어지면 잔잔한 수면으로 돌린다 — 제자리에서 오르내리는 물결이 0 을 지나는 한순간에 지우지 않는다. */
+            static constexpr uint32 kRippleCalmStepCount = 30;
+            /** @brief 누르는 모양 (1 − s²)²(1 − k s²)(s = 거리 / 반지름)의 k — 원판 위 적분이 0 이 되는 값이라 꺼진 부피만큼 둘레가 솟는다. */
+            static constexpr float32 kRippleRimWeight = 4.0f;
+            /** @brief 창 가장자리에서 물결을 줄이는 띠의 폭(칸)입니다 — 가장자리로 갈수록 높이를 줄여 되튀는 고리를 약하게 한다. */
+            static constexpr int32 kRippleEdgeCells = 8;
+            /** @brief 물결 걸음을 작업으로 나눌 타일 행 수의 문턱입니다 — 발걸음 하나의 고리(수십 행)는 나누지 않는다. */
+            static constexpr uint32 kRippleParallelTileRowCount = 3;
 
             /** @brief 음수도 내림하는 타일 번호입니다. */
             static int32 toStoredTile( int32 cell )
@@ -89,6 +114,21 @@ namespace sw
         void fillTileRows( uint32 startRow, uint32 endRow );
     };
 
+    void SurfaceDeformGrid::TexelRect::merge( const TexelRect& other )
+    {
+        if ( other.isEmpty() )
+            return;
+        if ( isEmpty() )
+        {
+            *this = other;
+            return;
+        }
+        _minX = MathUtil::min( _minX, other._minX );
+        _minZ = MathUtil::min( _minZ, other._minZ );
+        _maxX = MathUtil::max( _maxX, other._maxX );
+        _maxZ = MathUtil::max( _maxZ, other._maxZ );
+    }
+
     SurfaceDeformGrid::SurfaceDeformGrid()
         : _listTexel{}
         , _resolution{ 0 }
@@ -104,6 +144,7 @@ namespace sw
         , _storeShiftZ{ 0 }
         , _storedTexelCount{ 0 }
         , _storeByteBudget{ 0 }
+        , _ripple{}
     {
     }
 
@@ -123,6 +164,7 @@ namespace sw
         _storeShiftX      = 0;
         _storeShiftZ      = 0;
         _storedTexelCount = 0;
+        _ripple.reset( resolution );
     }
 
     bool SurfaceDeformGrid::recenter( float32 centerX, float32 centerZ )
@@ -161,6 +203,7 @@ namespace sw
         }
         restoreStoredTexels();
         trimStore();
+        _ripple.shift( shiftX, shiftZ );
         _listDirtyTile.assign( _listDirtyTile.size(), SW_TRUE ); // 창이 움직이면 모든 칸의 월드 자리가 바뀐다
         return true;
     }
@@ -262,6 +305,324 @@ namespace sw
             _storedTexelCount -= static_cast<uint32>( _listStoredTile[oldest]._listTexel.size() );
             VectorUtil::removeAtSwap( _listStoredTile, oldest );
         }
+    }
+
+    void SurfaceDeformGrid::RippleField::reset( uint32 resolution )
+    {
+        _listHeight.clear();
+        _listPrevious.clear();
+        _activeRect    = TexelRect{};
+        _resolution    = resolution;
+        _stepsPerTick  = 0;
+        _calmStepCount = 0;
+        _keepScale     = 0.0f;
+        _previousScale = 0.0f;
+        _neighborScale = 0.0f;
+        _timeRemainder = 0.0f;
+    }
+
+    uint32 SurfaceDeformGrid::RippleField::computeStepCount( float32 texelSize, float32 speed )
+    {
+        using Internal = SurfaceDeformGridInternal;
+        if ( speed <= 0.0f || texelSize <= 0.0f )
+            return 0;
+        // 잦아듦은 안정 한계를 넓히기만 하므로 잦아듦이 없는 한계((속도 × 걸음 / 칸)² < 1/2)로 걸음을 정한다.
+        const float32 cellsPerTick = speed * constant::time::kDefaultFixedStepSeconds / texelSize;
+        const float32 stepCount    = MathUtil::ceil( cellsPerTick / MathUtil::sqrt( Internal::kRippleStability * 0.5f ) );
+        return static_cast<uint32>( MathUtil::clamp( stepCount, 1.0f, static_cast<float32>( Internal::kRippleMaxStepsPerTick + 1 ) ) );
+    }
+
+    void SurfaceDeformGrid::RippleField::setMedium( float32 texelSize, float32 speed, float32 damping )
+    {
+        using Internal         = SurfaceDeformGridInternal;
+        _stepsPerTick          = 0;
+        const uint32 stepCount = computeStepCount( texelSize, speed );
+        if ( stepCount == 0 )
+            return;
+        if ( stepCount > Internal::kRippleMaxStepsPerTick )
+        {
+            SW_LOG_ERROR_ID( "Surface.RippleMediumUnstable", "물결 속도 %# m/s 는 칸 크기 %# m 에서 프레임마다 %# 걸음 안에 풀 수 없어 물결을 끕니다", speed, texelSize,
+                             Internal::kRippleMaxStepsPerTick );
+            return;
+        }
+        // `RippleField` 머리말의 식이다 — spread 가 e, drag 가 μt + 2 이고, 세 값은 2e / drag 와 2 / drag 로 묶어 적었다:
+        // (4 − 8e) / drag = 2 × (2 / drag − 2 × 2e / drag), (μt − 2) / (μt + 2) = 1 − 2 × (2 / drag).
+        const float32 stepSeconds = constant::time::kDefaultFixedStepSeconds / static_cast<float32>( stepCount );
+        const float32 cellsMoved  = speed * stepSeconds / texelSize;
+        const float32 spread      = cellsMoved * cellsMoved;
+        const float32 drag        = MathUtil::max( damping, 0.0f ) * stepSeconds + 2.0f;
+        _stepsPerTick             = stepCount;
+        _neighborScale            = 2.0f * spread / drag;
+        _keepScale                = 2.0f * ( 2.0f / drag - 2.0f * _neighborScale );
+        _previousScale            = 1.0f - 2.0f * ( 2.0f / drag );
+    }
+
+    SurfaceDeformGrid::TexelRect SurfaceDeformGrid::RippleField::press( float32 cellX, float32 cellZ, float32 radiusCells, float32 depth )
+    {
+        using Internal             = SurfaceDeformGridInternal;
+        const bool bNothingToPress = radiusCells <= 0.0f || depth <= 0.0f;
+        if ( _stepsPerTick == 0 || bNothingToPress )
+            return TexelRect{};
+        // 가장자리 한 줄은 늘 잔잔하다(걸음이 이웃 칸을 읽는다) — 안쪽 칸만 누른다.
+        const int32 last = static_cast<int32>( _resolution ) - 1;
+        const int32 minX = MathUtil::max( GridTopology::floorToCoordinate( cellX - radiusCells ), 1 );
+        const int32 minZ = MathUtil::max( GridTopology::floorToCoordinate( cellZ - radiusCells ), 1 );
+        const int32 maxX = MathUtil::min( GridTopology::floorToCoordinate( cellX + radiusCells ) + 1, last );
+        const int32 maxZ = MathUtil::min( GridTopology::floorToCoordinate( cellZ + radiusCells ) + 1, last );
+        if ( minX >= maxX || minZ >= maxZ )
+            return TexelRect{};
+        if ( _listHeight.empty() )
+        {
+            const size_t cellCount = static_cast<size_t>( _resolution ) * _resolution;
+            _listHeight.assign( cellCount, 0.0f );
+            _listPrevious.assign( cellCount, 0.0f );
+        }
+        const GridTopology grid( static_cast<int32>( _resolution ), static_cast<int32>( _resolution ) );
+        bool               bPressed = false;
+        for ( int32 z = minZ; z < maxZ; ++z )
+        {
+            const float32 offsetZ = static_cast<float32>( z ) + 0.5f - cellZ;
+            for ( int32 x = minX; x < maxX; ++x )
+            {
+                const float32 offsetX = static_cast<float32>( x ) + 0.5f - cellX;
+                const float32 ratio   = ( offsetX * offsetX + offsetZ * offsetZ ) / ( radiusCells * radiusCells ); // (거리 / 반지름)²
+                if ( ratio >= 1.0f )
+                    continue;
+                // 가운데가 가장 깊고, 반지름 절반에서 0 을 지나 바깥이 솟고, 가장자리에서 기울기 없이 0 에 닿는다 — 모서리가 서면 칸 크기의 잔물결이 남는다.
+                const float32 dent   = depth * ( 1.0f - ratio ) * ( 1.0f - ratio ) * ( 1.0f - Internal::kRippleRimWeight * ratio );
+                const size_t  offset = grid.toOffset( x, z );
+                // 두 벌을 함께 눌러 처음 속도가 0 이다 — 자국이 그 자리에서 고리로 풀린다.
+                _listHeight[offset] -= dent;
+                _listPrevious[offset] -= dent;
+                bPressed = true;
+            }
+        }
+        if ( bPressed == false )
+            return TexelRect{};
+        const TexelRect pressed{ static_cast<uint32>( minX ), static_cast<uint32>( minZ ), static_cast<uint32>( maxX ), static_cast<uint32>( maxZ ) };
+        _activeRect.merge( pressed );
+        return pressed;
+    }
+
+    void SurfaceDeformGrid::RippleField::advance( float32 deltaTime, span<uint8> dirtyTile, uint32 tileCount )
+    {
+        using Internal = SurfaceDeformGridInternal;
+        if ( _activeRect.isEmpty() )
+        {
+            _timeRemainder = 0.0f; // 잔잔한 동안 흐른 시간은 쌓지 않는다 — 다음 물결이 밀린 걸음을 몰아 걷지 않는다
+            return;
+        }
+        if ( deltaTime <= 0.0f )
+            return;
+        _timeRemainder += deltaTime;
+        const uint32 tickCount = static_cast<uint32>( MathUtil::min( _timeRemainder / constant::time::kDefaultFixedStepSeconds, static_cast<float32>( Internal::kRippleMaxTicksPerAdvance ) ) );
+        _timeRemainder         = MathUtil::min( _timeRemainder - static_cast<float32>( tickCount ) * constant::time::kDefaultFixedStepSeconds, constant::time::kDefaultFixedStepSeconds );
+        for ( uint32 stepIndex = 0; stepIndex < tickCount * _stepsPerTick; ++stepIndex )
+        {
+            if ( _activeRect.isEmpty() )
+                break;
+            step( dirtyTile, tileCount );
+        }
+    }
+
+    /** @brief 물결 걸음 한 번의 작업입니다 — 타일 행을 작업 풀이 나눠 걷고, 묶음마다 모은 일렁이는 사각형과 가장 높은 칸을 잠금 아래에서 합친다(합은 차례와 무관해 결과가 같다). */
+    struct SurfaceDeformGrid::RippleField::StepJob
+    {
+        const float32*      _pHeight{ nullptr }; ///< 이번 걸음의 높이 — 걸음 동안 읽기만 한다
+        float32*            _pNext{ nullptr };   ///< 지난 걸음 벌. 제 칸의 지난 값만 읽고 그 자리에 다음 걸음을 쓴다 — 이웃이 낡은 값을 읽지 않고, 작업끼리 겹쳐 쓰지 않는다
+        GridTopology        _grid{};
+        TexelRect           _rect{}; ///< 걷는 사각형
+        float32             _keepScale{ 0.0f };
+        float32             _previousScale{ 0.0f };
+        float32             _neighborScale{ 0.0f };
+        span<uint8>         _dirtyTile{}; ///< 타일 행 하나는 작업 하나만 쓴다
+        uint32              _tileCount{ 0 };
+        uint32              _firstTileRow{ 0 };
+        SpinLock            _lock;
+        TexelRect _active   SW_GUARDED_BY( _lock ){};       ///< 걸은 뒤에도 0 이 아닌 칸(이번 · 다음)을 품는 사각형
+        float32 _peakHeight SW_GUARDED_BY( _lock ){ 0.0f }; ///< 다음 걸음에서 가장 높은 칸의 크기(m)
+
+        /** @brief 사각형의 타일 행 [@p startRow, @p endRow)(`_firstTileRow` 기준)를 걷고, 일렁이는 칸의 타일을 보낼 타일로 적습니다(워커). */
+        void stepTileRows( uint32 startRow, uint32 endRow );
+    };
+
+    void SurfaceDeformGrid::RippleField::StepJob::stepTileRows( uint32 startRow, uint32 endRow )
+    {
+        using Internal   = SurfaceDeformGridInternal;
+        const int32 last = _grid._width - 1;
+        const int32 minX = static_cast<int32>( _rect._minX );
+        const int32 maxX = static_cast<int32>( _rect._maxX );
+        const int32 minZ = static_cast<int32>( MathUtil::max( _rect._minZ, ( _firstTileRow + startRow ) * kDirtyTileSize ) );
+        const int32 maxZ = static_cast<int32>( MathUtil::min( _rect._maxZ, ( _firstTileRow + endRow ) * kDirtyTileSize ) );
+        // 아직 일렁이는 칸의 범위(끝 포함). 비어 있으면 min > max 다.
+        int32   activeMinX = maxX;
+        int32   activeMinZ = maxZ;
+        int32   activeMaxX = minX - 1;
+        int32   activeMaxZ = minZ - 1;
+        float32 peakHeight = 0.0f;
+        for ( int32 z = minZ; z < maxZ; ++z )
+        {
+            const int32  edgeZ        = MathUtil::min( z, last - z );
+            const size_t tileRowStart = static_cast<size_t>( static_cast<uint32>( z ) / kDirtyTileSize ) * _tileCount;
+            for ( int32 x = minX; x < maxX; ++x )
+            {
+                const size_t  offset    = _grid.toOffset( x, z );
+                const float32 current   = _pHeight[offset];
+                const float32 neighbors = _pHeight[_grid.toOffset( x - 1, z )] + _pHeight[_grid.toOffset( x + 1, z )] + _pHeight[_grid.toOffset( x, z - 1 )] + _pHeight[_grid.toOffset( x, z + 1 )];
+                float32       next      = _keepScale * current + _previousScale * _pNext[offset] + _neighborScale * neighbors;
+                const int32   edge      = MathUtil::min( edgeZ, MathUtil::min( x, last - x ) );
+                if ( edge < Internal::kRippleEdgeCells )
+                    next *= static_cast<float32>( edge ) / static_cast<float32>( Internal::kRippleEdgeCells );
+                // 이번 · 다음이 모두 부동소수 꼬리면 0 으로 붙인다 — 한 번만 작은 칸(0 을 지나는 중)은 그대로 둔다.
+                const bool bNoise = MathUtil::abs( next ) < Internal::kRippleNoiseHeight && MathUtil::abs( current ) < Internal::kRippleNoiseHeight;
+                if ( bNoise )
+                    next = 0.0f;
+                _pNext[offset] = next;
+                if ( next == 0.0f && current == 0.0f )
+                    continue;
+                const uint32 tileX               = static_cast<uint32>( x ) / kDirtyTileSize;
+                _dirtyTile[tileRowStart + tileX] = SW_TRUE;
+                peakHeight                       = MathUtil::max( peakHeight, MathUtil::abs( next ) );
+                activeMinX                       = MathUtil::min( activeMinX, x );
+                activeMaxX                       = MathUtil::max( activeMaxX, x );
+                activeMinZ                       = MathUtil::min( activeMinZ, z );
+                activeMaxZ                       = MathUtil::max( activeMaxZ, z );
+            }
+        }
+        if ( activeMinX > activeMaxX )
+            return; // 이 묶음에는 일렁이는 칸이 없다
+        ScopedLock<SpinLock> lock{ _lock };
+        _active.merge( TexelRect{ static_cast<uint32>( activeMinX ), static_cast<uint32>( activeMinZ ), static_cast<uint32>( activeMaxX ) + 1, static_cast<uint32>( activeMaxZ ) + 1 } );
+        _peakHeight = MathUtil::max( _peakHeight, peakHeight );
+    }
+
+    void SurfaceDeformGrid::RippleField::step( span<uint8> dirtyTile, uint32 tileCount )
+    {
+        using Internal = SurfaceDeformGridInternal;
+        // shortcut: 멀리 떨어진 물결 사이의 잔잔한 칸도 걷는다(보내지는 않는다). 걷는 비용이 측정에 보이면 활성 영역도 타일로 든다.
+        // 물결은 한 걸음에 한 칸까지 번진다 — 일하는 사각형을 한 칸 넓혀 걷는다. 가장자리 한 줄은 걷지 않아 이웃 읽기가 격자를 벗어나지 않는다.
+        const uint32 last = _resolution - 1;
+        StepJob      job;
+        job._pHeight              = _listHeight.data();
+        job._pNext                = _listPrevious.data();
+        job._grid                 = GridTopology( static_cast<int32>( _resolution ), static_cast<int32>( _resolution ) );
+        job._rect                 = TexelRect{ MathUtil::max( _activeRect._minX, 2u ) - 1, MathUtil::max( _activeRect._minZ, 2u ) - 1, MathUtil::min( _activeRect._maxX + 1, last ),
+                                               MathUtil::min( _activeRect._maxZ + 1, last ) };
+        job._keepScale            = _keepScale;
+        job._previousScale        = _previousScale;
+        job._neighborScale        = _neighborScale;
+        job._dirtyTile            = dirtyTile;
+        job._tileCount            = tileCount;
+        job._firstTileRow         = job._rect._minZ / kDirtyTileSize;
+        const uint32 tileRowCount = ( job._rect._maxZ - 1 ) / kDirtyTileSize + 1 - job._firstTileRow;
+        engine::parallelFor( tileRowCount, ParallelSchedule::serialBelow( Internal::kRippleParallelTileRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &StepJob::stepTileRows, &job ) );
+        std::swap( _listHeight, _listPrevious );
+
+        ScopedLock<SpinLock> lock{ job._lock };
+        _calmStepCount = job._peakHeight < Internal::kRippleVisibleHeight ? _calmStepCount + 1 : 0;
+        _activeRect    = job._active;
+        if ( _calmStepCount >= Internal::kRippleCalmStepCount )
+        {
+            // 보이지 않는 물결만 남았다 — 0 이 아닌 칸은 모두 걸은 사각형 안이라 그 안만 지우면 잔잔한 수면이다. 지우는 칸의 타일은 이 걸음이 이미 적었다.
+            for ( uint32 z = job._rect._minZ; z < job._rect._maxZ; ++z )
+            {
+                for ( uint32 x = job._rect._minX; x < job._rect._maxX; ++x )
+                {
+                    const size_t offset   = job._grid.toOffset( static_cast<int32>( x ), static_cast<int32>( z ) );
+                    _listHeight[offset]   = 0.0f;
+                    _listPrevious[offset] = 0.0f;
+                }
+            }
+            _activeRect    = TexelRect{};
+            _calmStepCount = 0;
+        }
+    }
+
+    void SurfaceDeformGrid::RippleField::shift( int32 shiftX, int32 shiftZ )
+    {
+        if ( _activeRect.isEmpty() )
+            return; // 잔잔한 수면은 옮길 것이 없다
+        const int32           resolution      = static_cast<int32>( _resolution );
+        const vector<float32> listOldHeight   = _listHeight;
+        const vector<float32> listOldPrevious = _listPrevious;
+        const TexelRect       oldRect         = _activeRect;
+        _listHeight.assign( listOldHeight.size(), 0.0f );
+        _listPrevious.assign( listOldPrevious.size(), 0.0f );
+        _activeRect = TexelRect{};
+        // 창 한 변보다 멀리 옮기면 남는 칸이 없다(아래 뺄셈이 넘치지 않게 먼저 본다).
+        const bool bAllLeft = MathUtil::abs( shiftX ) >= resolution || MathUtil::abs( shiftZ ) >= resolution;
+        if ( bAllLeft )
+            return;
+        // 옛 칸 (x, z) 는 새 칸 (x − shiftX, z − shiftZ) 다(바깥 격자의 `recenter` 와 같다). 가장자리 한 줄로 가는 칸은 버린다 — 그 줄은 늘 잔잔하다.
+        const int32 last = resolution - 1;
+        const int32 minX = MathUtil::max( static_cast<int32>( oldRect._minX ) - shiftX, 1 );
+        const int32 minZ = MathUtil::max( static_cast<int32>( oldRect._minZ ) - shiftZ, 1 );
+        const int32 maxX = MathUtil::min( static_cast<int32>( oldRect._maxX ) - shiftX, last );
+        const int32 maxZ = MathUtil::min( static_cast<int32>( oldRect._maxZ ) - shiftZ, last );
+        if ( minX >= maxX || minZ >= maxZ )
+            return;
+        const GridTopology grid( resolution, resolution );
+        for ( int32 z = minZ; z < maxZ; ++z )
+        {
+            for ( int32 x = minX; x < maxX; ++x )
+            {
+                const size_t from = grid.toOffset( x + shiftX, z + shiftZ );
+                const size_t to   = grid.toOffset( x, z );
+                _listHeight[to]   = listOldHeight[from];
+                _listPrevious[to] = listOldPrevious[from];
+            }
+        }
+        _activeRect = TexelRect{ static_cast<uint32>( minX ), static_cast<uint32>( minZ ), static_cast<uint32>( maxX ), static_cast<uint32>( maxZ ) };
+    }
+
+    uint32 SurfaceDeformGrid::RippleField::countActiveCells() const
+    {
+        if ( _activeRect.isEmpty() )
+            return 0;
+        const GridTopology grid( static_cast<int32>( _resolution ), static_cast<int32>( _resolution ) );
+        uint32             activeCount = 0;
+        for ( uint32 z = _activeRect._minZ; z < _activeRect._maxZ; ++z )
+        {
+            for ( uint32 x = _activeRect._minX; x < _activeRect._maxX; ++x )
+            {
+                const size_t offset  = grid.toOffset( static_cast<int32>( x ), static_cast<int32>( z ) );
+                const bool   bActive = _listHeight[offset] != 0.0f || _listPrevious[offset] != 0.0f;
+                activeCount += bActive ? 1u : 0u;
+            }
+        }
+        return activeCount;
+    }
+
+    void SurfaceDeformGrid::setRippleMedium( float32 speed, float32 damping )
+    {
+        if ( isReady() )
+            _ripple.setMedium( _texelSize, speed, damping );
+    }
+
+    bool SurfaceDeformGrid::isRippleMediumStable( float32 texelSize, float32 speed )
+    {
+        return RippleField::computeStepCount( texelSize, speed ) <= SurfaceDeformGridInternal::kRippleMaxStepsPerTick;
+    }
+
+    bool SurfaceDeformGrid::applyRipple( const SurfaceRippleDef& def, float32 centerX, float32 centerZ )
+    {
+        if ( isReady() == false || def.isSet() == false )
+            return false;
+        const float2    origin  = getOrigin();
+        const TexelRect pressed = _ripple.press( ( centerX - origin._x ) / _texelSize, ( centerZ - origin._y ) / _texelSize, def._radius / _texelSize, def._depth );
+        markTiles( pressed, _listDirtyTile ); // 물결은 메우기의 자국이 아니다 — 보낼 타일만 켠다
+        return pressed.isEmpty() == false;
+    }
+
+    void SurfaceDeformGrid::advanceRipple( float32 deltaTime )
+    {
+        _ripple.advance( deltaTime, span<uint8>( _listDirtyTile ), getTileCount() );
+    }
+
+    float32 SurfaceDeformGrid::getRippleHeightAt( float32 x, float32 z ) const
+    {
+        uint32 index = 0;
+        return findIndexAt( x, z, index ) ? _ripple.getHeight( index ) : 0.0f;
     }
 
     void SurfaceDeformGrid::applyStamp( const SurfaceStampDef& def, float32 centerX, float32 centerZ, float32 yaw, float32 length, float32 phase )
@@ -433,6 +794,12 @@ namespace sw
 
     void SurfaceDeformGrid::markStamped( const TexelRect& rect )
     {
+        markTiles( rect, _listActiveTile );
+        markTiles( rect, _listDirtyTile );
+    }
+
+    void SurfaceDeformGrid::markTiles( const TexelRect& rect, vector<uint8>& inoutTileFlag ) const
+    {
         if ( rect.isEmpty() )
             return;
         const uint32 tileCount = getTileCount();
@@ -440,9 +807,7 @@ namespace sw
         {
             for ( uint32 tileX = rect._minX / kDirtyTileSize; tileX <= ( rect._maxX - 1 ) / kDirtyTileSize; ++tileX )
             {
-                const size_t tile     = static_cast<size_t>( tileZ ) * tileCount + tileX;
-                _listActiveTile[tile] = SW_TRUE;
-                _listDirtyTile[tile]  = SW_TRUE;
+                inoutTileFlag[static_cast<size_t>( tileZ ) * tileCount + tileX] = SW_TRUE;
             }
         }
     }
@@ -577,20 +942,27 @@ namespace sw
     void SurfaceDeformGrid::writeTexels( const TexelRect& rect, float32 depthRange, vector<uint8>& outListByte ) const
     {
         outListByte.assign( static_cast<size_t>( rect.getWidth() ) * rect.getHeight() * 4, 255 );
-        constexpr float32 kTexelMax = SurfaceDeformGridInternal::kTexelMax;
-        const float32     scale     = depthRange > 0.0f ? kTexelMax / depthRange : 0.0f;
-        size_t            byte      = 0;
+        constexpr float32 kTexelMax   = SurfaceDeformGridInternal::kTexelMax;
+        const float32     scale       = depthRange > 0.0f ? kTexelMax / depthRange : 0.0f;
+        const float32     rippleScale = depthRange > 0.0f ? 1.0f / depthRange : 0.0f;
+        size_t            byte        = 0;
         for ( uint32 z = rect._minZ; z < rect._maxZ; ++z )
         {
             for ( uint32 x = rect._minX; x < rect._maxX; ++x )
             {
-                const Texel&  texel   = _listTexel[toIndex( x, z )];
-                const float32 sink    = MathUtil::clamp( -texel._height * scale, 0.0f, kTexelMax );
-                const float32 raise   = MathUtil::clamp( texel._height * scale, 0.0f, kTexelMax );
-                const float32 wet     = MathUtil::clamp( texel._wet * kTexelMax, 0.0f, kTexelMax );
-                outListByte[byte]     = MathUtil::roundToInt<uint8>( kTexelMax - sink );
-                outListByte[byte + 1] = MathUtil::roundToInt<uint8>( kTexelMax - raise );
-                outListByte[byte + 2] = MathUtil::roundToInt<uint8>( kTexelMax - wet );
+                const uint32  index = toIndex( x, z );
+                const Texel&  texel = _listTexel[index];
+                const float32 sink  = MathUtil::clamp( -texel._height * scale, 0.0f, kTexelMax );
+                const float32 raise = MathUtil::clamp( texel._height * scale, 0.0f, kTexelMax );
+                const float32 wet   = MathUtil::clamp( texel._wet * kTexelMax, 0.0f, kTexelMax );
+                // 물결은 부호 있는 제곱근 눈금이다(파일 머리말) — 0.5 가 잔잔한 수면이고 ±범위가 0 · 1 이다.
+                const float32 rippleHeight = _ripple.getHeight( index );
+                const float32 rippleRoot   = MathUtil::sqrt( MathUtil::min( MathUtil::abs( rippleHeight ) * rippleScale, 1.0f ) );
+                const float32 ripple       = ( 0.5f + ( rippleHeight < 0.0f ? -0.5f : 0.5f ) * rippleRoot ) * kTexelMax;
+                outListByte[byte]          = MathUtil::roundToInt<uint8>( kTexelMax - sink );
+                outListByte[byte + 1]      = MathUtil::roundToInt<uint8>( kTexelMax - raise );
+                outListByte[byte + 2]      = MathUtil::roundToInt<uint8>( kTexelMax - wet );
+                outListByte[byte + 3]      = MathUtil::roundToInt<uint8>( ripple );
                 byte += 4;
             }
         }

@@ -5,7 +5,7 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.render_state_depth_compare" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/render/render_state_base.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:8779ab675da34f23645278eee4f303b6"/>
 	<Launch variable="gv_deferredShading" value="0"/>
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>

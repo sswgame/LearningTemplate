@@ -101,7 +101,7 @@ namespace sw::editor
 
         if ( getLoadedAssetPath().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "OpenAAnimclipClipPickABodyPrefab" ) );
+            drawEmptyState( SW_LOCKEY( "EdLabel", "OpenAAnimclipClipPickABodyPrefab" ) );
             return;
         }
 

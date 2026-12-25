@@ -111,13 +111,15 @@ namespace sw
             [[nodiscard]] static bool tryGetFlag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SharedConditionsRunResult* const pResult = game::findSubsystem<SharedConditionsRunResult>();
-                const optional<FlagName>               flag    = FlagRegistry::find( query._key );
-                if ( flag.has_value() == false )
+                const GameFlags                        noRun{}; // 아직 돌리지 않았으면 선언된 플래그는 0 이다
+                const GameFlags&                       flags = pResult != nullptr ? pResult->_flags : noRun;
+                const optional<int32>                  value = flags.findDeclaredFlag( query._key );
+                if ( value.has_value() == false )
                 {
                     outValue.setText( "the key is not a declared flag (*.flags.xml)" );
                     return false;
                 }
-                outValue.setNumber( pResult != nullptr ? static_cast<float64>( pResult->_flags.getFlag( *flag ) ) : 0.0 );
+                outValue.setNumber( static_cast<float64>( *value ) );
                 return true;
             }
         };

@@ -1,4 +1,4 @@
-// NetSessionTicketLinkTest — 씬 넷 링크의 `_bTicketRequired` 는 세션 설정(`ServerConfig::_bGameConnectTicket`)에서 온다(nogpu, 루프백 포트 0).
+// NetSessionTicketLinkTest — 씬 넷 링크의 `_bTicketRequired` · `_bLocalPlayer` 는 세션을 연 인자에서 온다(nogpu, 루프백 포트 0).
 #include "pch.h"
 
 #include "Core/Concurrency/thread.h"
@@ -57,6 +57,30 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ServerConfigDecidesTheConnectionLimit )
 
     config._maxGameConnectionsPerShard = 0;
     SW_EXPECT_FALSE( session.makeServerParams( config, params ) );
+}
+
+/** @brief [NetSessionTicketLinkTest] 링크는 이 프로세스에서 플레이하는 사람이 있는 서버(리슨 호스트)를 알린다 — 서버 설정으로 연 전용 서버와 클라이언트는 아니다 */
+SW_TEST_CASE( NetSessionTicketLinkTest, LinkTellsAListenHostFromADedicatedServer )
+{
+    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    session.setRunWireContent( NetSessionWireContent{} );
+    const ServerConfig config = test::LoopbackServerConfig::make();
+    NetSessionParams params;
+    SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
+    SW_REQUIRE_TRUE( session.initialize( params ) );
+    SW_EXPECT_TRUE( session.makeNetLink()._bLocalPlayer == SW_FALSE );
+
+    params._bLocalPlayer = true;
+    SW_REQUIRE_TRUE( session.initialize( params ) );
+    SW_EXPECT_TRUE( session.makeNetLink()._bLocalPlayer == SW_TRUE );
+
+    NetSessionParams clientParams;
+    clientParams._role          = NetSessionRole::Client;
+    clientParams._serverAddress = NetAddress::makeLoopback( session.getListenPort() );
+    clientParams._bLocalPlayer  = true; // 서버만 읽는다
+    SW_REQUIRE_TRUE( session.initialize( clientParams ) );
+    SW_EXPECT_TRUE( session.makeNetLink()._bLocalPlayer == SW_FALSE );
+    session.shutdown();
 }
 
 /** @brief [NetSessionTicketLinkTest] 결함: 엔진 종료가 모듈 라이브러리를 내린 뒤에 세션을 닫아, 봉인기를 만든 모듈의 사라진 코드를 불렀다 — 종료의 앞 단계(`stopSubsystem`)에서 이미 닫힌다 */

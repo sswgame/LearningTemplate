@@ -12,7 +12,7 @@
 	<ResizeWindow width="1600" height="900"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/editor/automation/engine/editor/screen_rect_view/screen_rect_view.scene.xml"/>
+	<DevCommand line="scene.open guid:4c3b91824a952311891884091c3931ef"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close prefab_editor"/>
 	<DevCommand line="panel.focus game_view"/>
@@ -23,7 +23,7 @@
 	<CaptureEditorUI file="screenrectview_editor.png"/>
 	<!-- PiP 카메라만 뺀 같은 씬(screen_rect_view_no_pip.scene.xml)의 게임 뷰를 기준으로 찍는다 — 평균 휘도는 서로 다른 그림이 같은 평균을 내면 통과하므로 화소를 견준다 -->
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/editor/automation/engine/editor/screen_rect_view/screen_rect_view_no_pip.scene.xml"/>
+	<DevCommand line="scene.open guid:3dd6201a2bac77108d8f44d63bb05d88"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
@@ -37,7 +37,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus scene_view"/>
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>

@@ -1,10 +1,26 @@
 // Move to Folder: 파일을 옮기고 그 파일을 가리키는 #include 를 함께 고친다.
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { includeChanges } from '../core/includes';
+import { FileIndex, includeChanges } from '../core/includes';
 import { Lines } from '../core/text';
 import { emptyResult, FeatureResult, Host } from './host';
 
 const pathOf = (host: Host, uri: string): string => fileURLToPath(host.canonical(uri)).replace(/\\/g, '/');
+
+const READ_CONCURRENCY = 32;
+
+/** 한 번에 limit 개씩 돌린다(파일 수천 개를 한꺼번에 열지 않게). 결과는 넣은 순서다. */
+export async function mapLimit<T, R>(items: T[], limit: number, run: (item: T) => Promise<R>): Promise<R[]> {
+    const results = new Array<R>(items.length);
+    let next = 0;
+    const worker = async (): Promise<void> => {
+        while (next < items.length) {
+            const at = next++;
+            results[at] = await run(items[at]);
+        }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+    return results;
+}
 
 /** files 는 작업 영역의 C++ 파일 URI 전부, folder 는 대상 폴더의 절대 경로. */
 export async function moveToFolder(host: Host, uri: string, folder: string, files: string[]): Promise<FeatureResult> {
@@ -12,12 +28,17 @@ export async function moveToFolder(host: Host, uri: string, folder: string, file
     const newPath = `${folder.replace(/\\/g, '/').replace(/\/$/, '')}/${oldPath.split('/').pop()}`;
     if (newPath.toLowerCase() === oldPath.toLowerCase()) return emptyResult('이미 그 폴더에 있습니다');
     const paths = new Map(files.map(f => [pathOf(host, f), host.canonical(f)]));
-    if ([...paths.keys()].some(p => p.toLowerCase() === newPath.toLowerCase())) return emptyResult('대상 폴더에 같은 이름의 파일이 있습니다');
+    const index = new FileIndex([...paths.keys()]);
+    // 목록에 없으면 같은 끝 경로의 다른 파일을 가리키는 include 를 이 파일 것으로 보게 된다
+    if (!index.has(oldPath)) return emptyResult('작업 영역의 C++ 파일 목록에 없는 파일(build · out · .cache)은 옮기지 않습니다');
+    if (index.has(newPath)) return emptyResult('대상 폴더에 같은 이름의 파일이 있습니다');
     const result = emptyResult();
     result.rename = { from: host.canonical(uri), to: pathToFileURL(newPath).href };
-    for (const [path, fileUri] of paths) {
-        const text = await host.read(fileUri);
-        const { edits, unresolved } = includeChanges(path, text, oldPath, newPath, [...paths.keys()]);
+    const entries = [...paths];
+    const texts = await mapLimit(entries, READ_CONCURRENCY, ([, fileUri]) => host.read(fileUri));
+    for (const [at, [path, fileUri]] of entries.entries()) {
+        const text = texts[at];
+        const { edits, unresolved } = includeChanges(path, text, oldPath, newPath, index);
         if (edits.length) result.edits.set(fileUri, { text, edits });
         const lines = new Lines(text);
         for (const offset of unresolved) {

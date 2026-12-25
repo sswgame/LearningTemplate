@@ -7,7 +7,7 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/testbed/theme_park_shadow.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.theme_park_shadow" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/automation/testbed/theme_park_stage/stage.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:f947709c4342f28d37ed4bf6089d2700"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<!-- 무대의 ParkEntrance(원점)에 공원을 하위 레벨로 얹는다 -->
 	<DevCommand line="minigame.enter themepark ParkEntrance"/>

@@ -5,6 +5,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Data/Content/GlobalAssetPath.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -18,10 +19,10 @@ namespace sw
     } // namespace
 
     /**
-     * @brief `-gv_stressTestPrefab=<경로>`: 이 프리팹을 `-gv_stressTestPrefabCount` 개 격자로 세웁니다. 기믹 · 문 · 적처럼 골격 메시가 없는 것도 됩니다.
+     * @brief `-gv_stressTestPrefab=<guid:… 나 에셋 경로>`: 이 프리팹을 `-gv_stressTestPrefabCount` 개 격자로 세웁니다. 기믹 · 문 · 적처럼 골격 메시가 없는 것도 됩니다.
      * @details 캐릭터 전용 스위치(부품 · 블렌드 · 외형 교체)가 필요하면 `-gv_stressTestCharacterPrefab` 을 씁니다.
      */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_stressTestPrefab, "", "격자로 세울 벤치 프리팹 (비우면 사용 안 함)" );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_stressTestPrefab, "", "격자로 세울 벤치 프리팹 (guid: 참조나 에셋 경로, 비우면 사용 안 함)" );
 
     /** @brief `-gv_stressTestPrefabCount=N`: 세울 프리팹 수입니다. */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestPrefabCount, 0, "세울 벤치 프리팹 수 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
@@ -44,7 +45,7 @@ namespace sw
 
     bool StressTestPrefabField::spawn( GameObjectManager& objects, float32 defaultSpacing )
     {
-        _prefabPath           = gv_stressTestPrefab.get();
+        _prefabPath           = gv_stressTestPrefab.getPath();
         const uint32  count   = static_cast<uint32>( static_cast<int32>( gv_stressTestPrefabCount ) );
         const float32 spacing = gv_stressTestPrefabSpacing > 0.0f ? static_cast<float32>( gv_stressTestPrefabSpacing ) : defaultSpacing;
         if ( _prefabPath.empty() || count == 0 )

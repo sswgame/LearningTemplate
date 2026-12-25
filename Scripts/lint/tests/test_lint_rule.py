@@ -90,6 +90,29 @@ class LintRuleTest(unittest.TestCase):
                 self.assertEqual(inspect_files(root, {rule: LintScope(("a.h",), (), False)})[0], {"cached": {"a.h": 2}})
             self.assertEqual(read.call_count, 1)   # 커밋 훅 범위는 캐시를 쓰지 않는다
 
+    def test_remembered_result_depends_on_scope_and_version(self) -> None:
+        """기억은 커밋 훅 범위만 쓴다. 저장소 전체 실행과 기억을 끈 범위는 늘 다시 내고, 규칙의 판이 바뀌면 버린다."""
+
+        class RememberRule(WordRule):
+            id = "remember"
+            result_version = "v1"
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_git(["init", "-q"], cwd=root)
+            rule = RememberRule(root)
+            hook_scope = LintScope(("a.h",), (), False)
+
+            def remember(scope: LintScope, answer: str) -> list[str]:
+                return rule.remember(scope, "", (7,), lambda: [answer])
+
+            self.assertEqual(remember(hook_scope, "처음"), ["처음"])
+            self.assertEqual(remember(hook_scope, "둘째"), ["처음"])
+            self.assertEqual(remember(LintScope(("a.h",), (), True), "전체"), ["전체"])
+            self.assertEqual(remember(LintScope(("a.h",), (), False, remembers=False), "끔"), ["끔"])
+            RememberRule.result_version = "v2"
+            self.assertEqual(remember(hook_scope, "새 판"), ["새 판"])
+
     def test_discovered_rules_own_every_table(self) -> None:
         map_rule = find_rules(PROJECT_ROOT)
         self.assertGreater(len(map_rule), 0)

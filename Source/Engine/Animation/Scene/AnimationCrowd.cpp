@@ -105,6 +105,7 @@ namespace sw
         , _memberCount{ 0 }
         , _visibleMemberCount{ 0 }
         , _referenceCount{ 0 }
+        , _poseRevision{ 0 }
     {
         // 오류는 함수가 남겼고 있는 본은 재생한다.
         (void)_clip->makeTrackToBoneMap( *_skeleton, _listTrackToBone );
@@ -151,6 +152,7 @@ namespace sw
             Pose::blend( _localPose, _nextPose, _blendAlpha, _localPose );
         }
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        ++_poseRevision;
         refreshSkinPalette();
     }
 

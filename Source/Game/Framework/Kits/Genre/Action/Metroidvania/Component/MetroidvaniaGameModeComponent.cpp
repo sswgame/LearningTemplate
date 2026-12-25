@@ -87,13 +87,18 @@ namespace sw
                     outHit._other    = ProjectileTargetID::fromIndex( target._index );
                     outHit._kind     = ProjectileHitKind::Target;
                 }
-                if ( nearest <= 1.0f )
+                // 벽은 선분이 지나는 칸을 차례로 본다(끝 칸만 보면 한 걸음에 칸보다 멀리 가는 도구가 얇은 벽을 건너뛴다). 벽이 적보다 앞이면 벽에서 멈춘다.
+                const optional<PlatformTileHit> wall = _terrain.findSolidOnSegment( start, float2{ to._x, to._y } );
+                if ( wall.has_value() == false )
+                    return nearest <= 1.0f;
+                const float32 wallRatio = lengthSquared > 0.0f ? MathUtil::clamp( ( wall->_position - start ).dot( segment ) / lengthSquared, 0.0f, 1.0f ) : 0.0f;
+                if ( nearest <= wallRatio )
                     return true;
-                if ( _terrain.getTile( _terrain.computeTileX( to._x ), _terrain.computeTileY( to._y ) ) != PlatformTile::Solid )
-                    return false;
-                outHit._position = to;
-                outHit._normal   = float3{ segment._x > 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f };
-                outHit._kind     = ProjectileHitKind::Surface;
+                const bool bEnteredFace = wall->_normal.getLengthSquared() > 0.0f; // 벽 안에서 출발했으면 들어선 면이 없다
+                outHit                  = ProjectileHit{};
+                outHit._position        = float3::fromPlanar( wall->_position );
+                outHit._normal          = bEnteredFace ? float3{ wall->_normal._x, wall->_normal._y, 0.0f } : float3{ segment._x > 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f };
+                outHit._kind            = ProjectileHitKind::Surface;
                 return true;
             }
 
@@ -237,6 +242,22 @@ namespace sw
             outListEnemy.push_back( std::move( *enemy ) );
         }
         return true;
+    }
+
+    void MetroidvaniaGameModeComponent::respawnEnemies()
+    {
+        vector<MetroidvaniaEnemy> listFresh;
+        (void)populateEnemies( listFresh ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
+        // 처치 기록이 남는 적(보스)은 주검이 그대로다. 타격 상태까지 새로 세우면 갈무리한 부위가 돌아와 쉴 때마다 다시 갈무리한다.
+        const MetroidvaniaRespawnState& deathRest = requireRun()._deathRest;
+        for ( MetroidvaniaEnemy& fresh : listFresh )
+        {
+            if ( deathRest.isSpawnAlive( fresh._spawnID ) )
+                continue;
+            if ( const MetroidvaniaEnemy* const pOld = VectorUtil::findBy<&MetroidvaniaEnemy::_spawnID>( _listEnemy, fresh._spawnID ) )
+                fresh._strike = pOld->_strike;
+        }
+        _listEnemy = std::move( listFresh );
     }
 
     optional<MetroidvaniaEnemy> MetroidvaniaGameModeComponent::makeEnemy( const hashed_string& spawnID, const hashed_string& enemyID, const float2& position ) const
@@ -761,8 +782,8 @@ namespace sw
         _rush          = hashed_string{}; // 쉬면 도전은 끝난다
         _bRushRoundWon = SW_FALSE;
         _rushRound     = 0;
-        // 쉬면 보스가 아닌 적이 다시 나온다 — 전투원도 처음 상태로 세운다(보스의 처치 기록은 남는다).
-        (void)populateEnemies( _listEnemy ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
+        // 쉬면 보스가 아닌 적이 다시 나온다 — 전투원도 처음 상태로 세운다(보스의 처치 기록과 주검은 남는다).
+        respawnEnemies();
         const AreaDef* const pArea = _graph.findArea( site._area );
         if ( pArea == nullptr )
             return;
@@ -1040,7 +1061,7 @@ namespace sw
         static const hashed_string s_deathPenaltyRule( "death_penalty" );
         const bool                 bDropCurrency = ContentRulesComponent::isRuleOn( getOwner().getManager(), s_deathPenaltyRule );
         (void)run._deathRest.die( _area, _motor.getPosition(), run._player.getHealthStateMachine(), bDropCurrency );
-        (void)populateEnemies( _listEnemy ); // 카탈로그 규칙은 판을 열 때 받아들여졌다
+        respawnEnemies();
         refillTool();
         _tools.clear();
         _rush          = hashed_string{}; // 연속 도전은 죽으면 진다
@@ -1049,7 +1070,8 @@ namespace sw
         _phase         = MetroidvaniaPhase::Dead;
         _respawnDelay.start( _respawnDelayDuration );
         _heavyCharge.clear();
-        _bChargingHeavy = SW_FALSE; // 모으던 강공은 부활 뒤에 나가지 않는다
+        _bChargingHeavy  = SW_FALSE;         // 모으던 강공은 부활 뒤에 나가지 않는다
+        _focusedDuration = Duration::zero(); // 모으던 집중도 끊긴다(누른 채 죽으면 죽은 동안 걸음이 돌지 않아 모은 시간이 남는다)
         return true;
     }
 

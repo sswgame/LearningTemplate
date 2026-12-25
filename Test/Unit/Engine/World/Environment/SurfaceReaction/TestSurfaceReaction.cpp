@@ -1,14 +1,17 @@
-// SurfaceReactionTest — 강체 접촉 사건이 반응 표의 충돌 · 끌림 · 구름 줄로 바뀌는 판정(문턱 · 반복 억제 · 미끄러짐과 구름 · 반복 소리 상한)과 씬 데칼 상한. 소리 · 물리 없음(nogpu).
+// SurfaceReactionTest — 강체 접촉 사건이 반응 표의 충돌 · 끌림 · 구름 줄로 바뀌는 판정(문턱 · 반복 억제 · 미끄러짐과 구름 · 반복 소리 상한), 강체의 입수, 씬 데칼 상한. 소리 없음(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
 
 #include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
+#include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
+#include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -67,6 +70,49 @@ namespace
         {
             const AbsolutePath path = test::makeScratchPath( "reaction.surfacekinds.xml" );
             return FileUtil::writeFile( path, kTableXML ).has_value() && outTable.loadFromFile( path );
+        }
+
+        /** @brief 수면이 y = 0 인 잔잔한 40 m 호수입니다. 종류 @p kind 가 비면 표의 물 종류다. */
+        static bool spawnLake( GameObjectManager& manager, const hashed_string& kind )
+        {
+            GameObject* const         pObject = manager.createGameObject( hashed_string( "Lake" ) );
+            WaterBodyComponent* const pWater  = pObject != nullptr ? pObject->addComponent<WaterBodyComponent>() : nullptr;
+            if ( pWater == nullptr )
+                return false;
+            pWater->setSize( float2{ 40.0f, 40.0f } );
+            pWater->setSurfaceKind( kind );
+            pWater->setWaves( {} );
+            pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+            pWater->rebuildSurface();
+            return true;
+        }
+
+        /** @brief 물보다 무거운 반지름 0.15 m 공(40 kg)입니다. */
+        static RigidBodyComponent* spawnBall( GameObjectManager& manager, const float3& position )
+        {
+            GameObject* const         pObject = manager.createGameObject( hashed_string( "Ball" ) );
+            RigidBodyComponent* const pBody   = pObject != nullptr ? pObject->addComponent<RigidBodyComponent>() : nullptr;
+            if ( pBody == nullptr )
+                return nullptr;
+            PhysicsShapeDesc3D ball;
+            ball._type   = PhysicsShapeType3D::Sphere;
+            ball._radius = 0.15f;
+            pBody->setShape( ball );
+            pBody->setMass( 40.0f );
+            pBody->setLocalPosition( position );
+            return pBody;
+        }
+
+        /** @brief @p manager 를 @p frameCount 프레임 돌리며 @p tracker 가 낸 입수 사건을 모읍니다. */
+        static vector<PhysicsContactEvent3D> runWaterEntry( GameObjectManager& manager, WaterEntryTracker& tracker, float32 minSpeed, uint32 frameCount )
+        {
+            vector<PhysicsContactEvent3D> listEvent;
+            for ( uint32 frame = 0; frame < frameCount; ++frame )
+            {
+                manager.update( GameSeconds{ 1.0f / 60.0f } );
+                tracker.collect( manager, minSpeed, listEvent );
+            }
+            return listEvent;
         }
     };
 } // namespace
@@ -230,6 +276,62 @@ SW_TEST_CASE( SurfaceReactionTest, DecalCapRemovesTheOldestAfterTheVanished )
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDecal.size() );
     SW_EXPECT_TRUE( listDecal.front() == listHandle[1] );
     SW_EXPECT_TRUE( listDecal.back() == listHandle[3] );
+}
+
+/**
+ * @brief [SurfaceReactionTest] 물 위에서 떨어진 강체는 수면에 드는 순간 한 번 엔진 표의 물 충돌 줄(물결 있음)을 낸다. 물속에서 생긴 강체 · 물 밖 강체 · 문턱보다 느린 입수는 내지 않는다
+ * @details 변이: 지난 프레임에 물 위였는지를 보지 않으면 물속에서 생겨 가라앉는 공이 사건을 내고, 가라앉는 동안 프레임마다 다시 내 진다.
+ */
+SW_TEST_CASE( SurfaceReactionTest, BodyFallingIntoWaterRaisesOneWaterImpact )
+{
+    using Util = SurfaceReactionTestUtil;
+    GameObjectManager manager;
+    SW_REQUIRE_TRUE( Util::spawnLake( manager, hashed_string{} ) );
+    SW_REQUIRE_NOT_NULL( Util::spawnBall( manager, float3{ 3.0f, 1.0f, 2.0f } ) );   // 1 m 위 — 수면에서 4 m/s 남짓
+    SW_REQUIRE_NOT_NULL( Util::spawnBall( manager, float3{ -5.0f, -1.0f, 0.0f } ) ); // 물속
+    SW_REQUIRE_NOT_NULL( Util::spawnBall( manager, float3{ 60.0f, 1.0f, 0.0f } ) );  // 물 밖
+    manager.beginPlay();
+    WaterEntryTracker                   tracker;
+    const vector<PhysicsContactEvent3D> listEvent = Util::runWaterEntry( manager, tracker, 1.0f, 120 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
+    SW_EXPECT_NEAR( 3.0f, listEvent[0]._point._x, 0.1f );
+    SW_EXPECT_NEAR( 0.0f, listEvent[0]._point._y, 1.0e-4f );
+    SW_EXPECT_TRUE( listEvent[0]._impulse > 40.0f * 3.0f );
+
+    const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    RigidBodyReactionResolver            resolver{ Util::makeConfig( 4 ) };
+    const vector<SurfaceReactionRequest> listRequest = Util::resolve( resolver, *pTable, listEvent[0], 0.0, pTable->_waterKind );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRequest.size() );
+    SW_EXPECT_TRUE( listRequest[0]._action == SurfaceReactionAction::Play );
+    SW_EXPECT_TRUE( listRequest[0]._pReaction->_ripple.isSet() );
+    SW_EXPECT_NEAR( 1.0f, listRequest[0]._normal._y, 1.0e-5f );
+
+    GameObjectManager slowManager;
+    SW_REQUIRE_TRUE( Util::spawnLake( slowManager, hashed_string{} ) );
+    SW_REQUIRE_NOT_NULL( Util::spawnBall( slowManager, float3{ 0.0f, 1.0f, 0.0f } ) );
+    slowManager.beginPlay();
+    WaterEntryTracker slowTracker;
+    SW_EXPECT_TRUE( Util::runWaterEntry( slowManager, slowTracker, 20.0f, 120 ).empty() ); // 4 m/s 는 문턱 20 m/s 아래다
+}
+
+/**
+ * @brief [SurfaceReactionTest] 충돌 줄이 없는 액체(엔진 표의 Lava)에 든 강체는 조용하다 — 물 종류나 강체 재질의 줄을 대신 내지 않는다
+ */
+SW_TEST_CASE( SurfaceReactionTest, LiquidWithoutAnImpactRowStaysSilent )
+{
+    using Util = SurfaceReactionTestUtil;
+    GameObjectManager manager;
+    SW_REQUIRE_TRUE( Util::spawnLake( manager, hashed_string( "Lava" ) ) );
+    SW_REQUIRE_NOT_NULL( Util::spawnBall( manager, float3{ 0.0f, 1.0f, 0.0f } ) );
+    manager.beginPlay();
+    WaterEntryTracker                   tracker;
+    const vector<PhysicsContactEvent3D> listEvent = Util::runWaterEntry( manager, tracker, 1.0f, 120 );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listEvent.size() );
+    const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    RigidBodyReactionResolver resolver{ Util::makeConfig( 4 ) };
+    SW_EXPECT_TRUE( Util::resolve( resolver, *pTable, listEvent[0], 0.0, pTable->_waterKind ).empty() );
 }
 
 /**

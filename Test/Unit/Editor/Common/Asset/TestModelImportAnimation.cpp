@@ -2,9 +2,13 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Asset/ModelImport/ModelImportAnimation.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
+
+#include "Engine/Animation/Codec/IAnimationCodec.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -58,11 +62,12 @@ namespace
         return ModelImportAnimation::readChannel( sampler, 3, channel );
     }
 
-    /** @brief 타깃 둘인 메시의 모프 가중치 채널 하나(키 시각 {0, 1})를 @p listWeight 로 읽습니다. */
-    bool readMorphWeights( vector<float32> listWeight, vector<AnimationClipCurve>& outListCurve )
+    /** @brief 타깃 둘인 메시의 모프 가중치 채널 하나(키 시각 {0, @p lastTime}, 보간 @p interpolation)를 @p listWeight 로 읽습니다. */
+    bool readMorphWeights( vector<float32> listWeight, vector<AnimationClipCurve>& outListCurve, cgltf_interpolation_type interpolation = cgltf_interpolation_type_linear,
+                           float32 lastTime = 1.0f )
     {
         FloatAccessor input;
-        input._listValue = vector<float32>{ 0.0f, 1.0f };
+        input._listValue = vector<float32>{ 0.0f, lastTime };
         bindFloats( input, cgltf_type_scalar, 1 );
         FloatAccessor output;
         output._listValue = std::move( listWeight );
@@ -78,7 +83,7 @@ namespace
         cgltf_animation_sampler sampler{};
         sampler.input         = &input._accessor;
         sampler.output        = &output._accessor;
-        sampler.interpolation = cgltf_interpolation_type_linear;
+        sampler.interpolation = interpolation;
         cgltf_animation_channel channel{};
         channel.sampler     = &sampler;
         channel.target_node = &node;
@@ -90,6 +95,41 @@ namespace
         animation.samplers_count = 1;
         float32 duration = 0.0f;
         return ModelImportAnimation::readMorphWeightCurves( animation, 30.0f, outListCurve, duration );
+    }
+
+    /** @brief 본 하나의 계단(STEP) 이동 채널(키 시각 {0, @p lastTime}, X 값 0 → 1)을 30 Hz 로 다시 뽑고 마지막 표본의 X 크기를 반환합니다. 읽지 못하면 -1 입니다. */
+    float32 resampleStepEnd( float32 lastTime )
+    {
+        FloatAccessor input;
+        input._listValue = vector<float32>{ 0.0f, lastTime };
+        bindFloats( input, cgltf_type_scalar, 1 );
+        FloatAccessor output;
+        output._listValue = vector<float32>{ 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
+        bindFloats( output, cgltf_type_vec3, 3 );
+
+        cgltf_node              node{};
+        cgltf_animation_sampler sampler{};
+        sampler.input         = &input._accessor;
+        sampler.output        = &output._accessor;
+        sampler.interpolation = cgltf_interpolation_type_step;
+        cgltf_animation_channel channel{};
+        channel.sampler     = &sampler;
+        channel.target_node = &node;
+        channel.target_path = cgltf_animation_path_type_translation;
+        cgltf_animation animation{};
+        animation.channels       = &channel;
+        animation.channels_count = 1;
+        animation.samplers       = &sampler;
+        animation.samplers_count = 1;
+
+        Skeleton skeleton;
+        if ( skeleton.addBone( hashed_string( "root" ), -1, BoneTransform{} ).has_value() == false )
+            return -1.0f;
+        unordered_map<const cgltf_node*, int32> mapJointBone;
+        mapJointBone.emplace( &node, 0 );
+        AnimationRawClip rawClip;
+        const bool       bRead = ModelImportAnimation::resampleAnimation( animation, skeleton, mapJointBone, vector<BoneTransform>( 1 ), vector<float4x4>{ float4x4::Identity }, 30.0f, Duration{}, rawClip );
+        return bRead ? MathUtil::abs( rawClip.getSample( rawClip._sampleCount - 1, 0 )._translation._x ) : -1.0f; // 엔진 공간으로 옮기며 부호가 바뀔 수 있다
     }
 
     /** @brief 형식이 틀린 클립 곁 데이터 하나와 그때 남는 로그 id 입니다. */
@@ -155,6 +195,43 @@ SW_TEST_CASE( ModelImportAnimationTest, MorphWeightCurvesFollowTheKeys )
 
     SW_EXPECT_LOG( "ModelImporter.MorphWeightValuesShort" );
     SW_EXPECT_FALSE( readMorphWeights( vector<float32>{ 0.0f, 1.0f }, listCurve ) );
+}
+
+/**
+ * @brief [ModelImportAnimationTest] 계단(STEP) 모프 가중치 채널은 다음 키까지 값을 지키는 곡선이 되는지 검증
+ * @details 결함: 키 시각의 값만 실어 런타임 곡선이 키 사이를 선형으로 이었다(1 → 0.25 의 가운데가 0.625). 값이 바뀌기 바로 앞에 앞 값을 한 번 더 적어 계단을 만든다.
+ *          값이 그대로인 타깃은 키를 더하지 않는다. 끝 키 시각에서는 새 값이다 — 앞 값을 같은 시각에 적으면 끝에서 멈추는 재생(`LoopMode::Once`)이 마지막 값을 내지 못한다.
+ *          float32 간격이 0.1 ms 보다 넓은 긴 클립(3000 초)에서도 같다.
+ */
+SW_TEST_CASE( ModelImportAnimationTest, StepMorphWeightCurvesHoldUntilTheNextKey )
+{
+    vector<AnimationClipCurve> listCurve;
+    SW_REQUIRE_TRUE( readMorphWeights( vector<float32>{ 0.0f, 1.0f, 0.0f, 0.25f }, listCurve, cgltf_interpolation_type_step ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listCurve.size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listCurve[0]._listKey.size() ); // 0 → 0: 바뀌지 않았다
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listCurve[1]._listKey.size() );
+    SW_EXPECT_NEAR( 1.0f, listCurve[1].evaluate( 0.5f ), 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, listCurve[1].evaluate( 0.99f ), 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, listCurve[1].evaluate( 2.0f ), 1e-6f ); // 마지막 키 뒤는 새 값이다
+    SW_EXPECT_NEAR( 0.25f, listCurve[1]._listKey[2]._value, 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, listCurve[1].evaluate( 1.0f ), 1e-6f ); // `Once` 재생이 멈추는 시각
+
+    constexpr float32 kLongTime = 3000.0f;
+    SW_REQUIRE_TRUE( readMorphWeights( vector<float32>{ 0.0f, 1.0f, 0.0f, 0.25f }, listCurve, cgltf_interpolation_type_step, kLongTime ) );
+    SW_EXPECT_NEAR( 0.25f, listCurve[1].evaluate( kLongTime ), 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, listCurve[1].evaluate( kLongTime - 0.01f ), 1e-6f );
+}
+
+/**
+ * @brief [ModelImportAnimationTest] 관절 계단(STEP) 채널을 다시 뽑은 마지막 표본이 마지막 키의 값인지 검증
+ * @details 결함: 마지막 표본의 시각을 길이 × 번호 / 구간 수로 구해, 길이에 따라 1 ulp 짧아져(30 Hz 25 구간 = 25 / 30 초) 앞 키의 값을 뽑았다.
+ */
+SW_TEST_CASE( ModelImportAnimationTest, ResampledStepChannelEndsOnTheLastKey )
+{
+    for ( uint32 frameCount = 1; frameCount <= 60; ++frameCount )
+    {
+        SW_EXPECT_NEAR( 1.0f, resampleStepEnd( static_cast<float32>( frameCount ) / 30.0f ), 1e-6f );
+    }
 }
 
 /**

@@ -319,12 +319,36 @@ namespace sw
         float32 _healPerSecond{ 2.0f }; ///< 음료가 도는 동안 초당 차는 체력
     };
 
-    /** @brief 배틀 패스(시즌) 경험치 설정입니다. */
+    /** @brief 시즌 단계 `_firstTier`..`_lastTier` 에 오를 때마다 받는 보상 한 줄(`<Reward firstTier lastTier value amount/>`)입니다. 값 이름의 뜻(지갑 · 평판 · 퀘스트)은 결과를 받는 쪽의 보상 표가 정한다(`MinigameResultValue`). */
+    REFLECT()
+    struct BattleRoyaleSeasonRewardDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1 )
+        int32 _firstTier{ 1 };
+        PROPERTY( Required, Min = "_firstTier" )
+        int32 _lastTier{ 1 };
+        PROPERTY( Required )
+        hashed_string _value{};
+        PROPERTY( Min = 1 )
+        int32 _amount{ 1 };
+
+        /** @brief 단계 @p tier 까지 오르며 이 줄이 준 수의 합입니다(오른 단계 가운데 이 줄의 범위에 든 수 × `_amount`). */
+        int64 computeTotalAmount( int32 tier ) const
+        {
+            const int32 last = _lastTier < tier ? _lastTier : tier;
+            return last >= _firstTier ? static_cast<int64>( last - _firstTier + 1 ) * _amount : 0;
+        }
+    };
+
+    /** @brief 배틀 패스(시즌) 경험치와 단계 보상 설정입니다. */
     REFLECT()
     struct BattleRoyaleSeasonDef
     {
         REFLECT_BODY();
 
+        vector<BattleRoyaleSeasonRewardDef> _listReward{};
         PROPERTY( Min = 0 )
         int32 _xpPerMatch{ 100 };
         PROPERTY( Min = 0 )
@@ -397,6 +421,7 @@ namespace sw
         [[nodiscard]] bool           loadZone( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSupplyDrop( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadBombing( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSeason( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<BattleRoyaleThrowableDef>      _throwableCatalog;

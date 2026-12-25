@@ -450,12 +450,15 @@ namespace sw
             _pEngineUI->processFrameInput( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 정지 메뉴의 탐색 반복은 실제 시간
     }
 
-    void Engine::updateFrameSubsystems()
+    void Engine::updateFrameSubsystems( SceneTick sceneTick )
     {
         // 글리프 캐시의 프레임 시계 — 래스터화 예산이 프레임마다 되살아나는 유일한 길이다(프로파일러 프레임 수는 꺼지면 늘 0 이다).
         if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
             _pFontSubsystem->getGlyphCache().beginFrame();
-        finishDeterministicAssetJobs();
+        // `Done` 이면 방금 닫은 걸음이 `advanceGameStep` 에서 걸음 몫(에셋 도착 · 스트리밍 · 씬 전환 · 이벤트)을 이미 돌렸다. 씬 틱 없이 한 번 더 돌면 걸음 처리기가 본 상태가 프레임 끝 전에 바뀐다.
+        const bool bStepServicesDue = sceneTick != SceneTick::Done;
+        if ( bStepServicesDue )
+            finishDeterministicAssetJobs();
         // 품질 · 언어 · 데이터 레이어 태그나 덮어쓰기 층이 바뀌었으면 그 값에 기댄 에셋을 쥔 캐시가 다시 읽는다(틱 밖 — 쥔 쪽은 다음 틱에 새 값을 본다).
         {
             SW_PROFILE_SCOPE( "GT.Asset.reloadDependents" );
@@ -466,7 +469,8 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Asset.collectUnused" );
             (void)engine::getSubsystem<AssetManager>().collectUnusedAssets( AssetCacheBase::kUnusedGraceFrames ); // 놓인 지 유예 프레임이 지난 에셋을 거둔다
         }
-        updateStepServices();
+        if ( bStepServicesDue )
+            updateStepServices();
         if ( _pEngineAudio != nullptr )
         {
             SW_PROFILE_SCOPE( "GT.Audio.update" );
@@ -518,10 +522,10 @@ namespace sw
             pLoadListener->setSceneUpdateActive( false );
     }
 
-    void Engine::advanceGameStep( GameSeconds deltaTime )
+    GameStepFlow Engine::advanceGameStep( GameSeconds deltaTime )
     {
         if ( _headlessState.isHeadless() )
-            return;
+            return GameStepFlow::Continue;
         finishDeterministicAssetJobs();
         updateStepServices();
         {
@@ -529,17 +533,22 @@ namespace sw
             tickActiveScene( deltaTime );
         }
         _steppedDeltaTime += deltaTime;
-        _steppedFrameEvents.consume( _pInputSubsystem, engine::getSubsystem<GameTimeScaleSubsystem>() );
+        GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
+        _steppedFrameEvents.consume( _pInputSubsystem, timeScale );
+        // 걸음 처리기가 프레임을 닫으면 이 걸음이 이 프레임의 마지막이다 — 다음 걸음으로 잇지 않는다(1 배속에서 프레임이 여기서 끝난 것과 같다).
+        if ( timeScale.notifyStepEnded() == GameStepFlow::EndFrame )
+            return GameStepFlow::EndFrame;
         Scene* const pScene = _pSceneManager != nullptr ? _pSceneManager->getActiveScene() : nullptr;
         if ( pScene != nullptr && pScene->getObjectManager() != nullptr )
             pScene->getObjectManager()->continueFrame(); // 다음 걸음은 같은 호스트 프레임이다(카메라 컷)
+        return GameStepFlow::Continue;
     }
 
     void Engine::updateScenes( GameSeconds deltaTime, const FrameViewports& views, uint32 vpWidth, uint32 vpHeight, SceneTick sceneTick )
     {
         const ViewportTarget& mainOutput = views.getMainOutput();
         const bool            bTickScene = sceneTick == SceneTick::Run;
-        _sceneDeltaSeconds               = bTickScene ? _frameDeltaTime : GameSeconds{}; // 모든 걸음의 합 — 디버그 도형의 지속 시간
+        _sceneDeltaSeconds               = sceneTick == SceneTick::Pause ? GameSeconds{} : _frameDeltaTime; // 모든 걸음의 합 — 디버그 도형의 지속 시간
         BLOCK( "Scene update" )
         {
             SW_PROFILE_SCOPE( "GT.Scene.tick" );
@@ -608,7 +617,7 @@ namespace sw
         const uint32               vpHeight    = bHasOutput ? mainOutput._height : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._height : ( pMainWindow != nullptr ? pMainWindow->getHeight() : 0 ) );
         _frameDeltaTime                        = _steppedDeltaTime + deltaTime;
         // 게임 시간이 선 동안(정지 메뉴 · 포토 모드, `GameTimeScaleSubsystem`, 함께 쓰는 시간은 서지 않는다) 게임 소리와 자막도 선다. 에디터가 씬을 틱하지 않는 동안은 일시정지가 아니다. 패널의 소리 미리듣기가 난다.
-        _bGamePaused = sceneTick == SceneTick::Run && engine::getSubsystem<GameTimeScaleSubsystem>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
+        _bGamePaused = sceneTick != SceneTick::Pause && engine::getSubsystem<GameTimeScaleSubsystem>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
 
         if ( _headlessState.isHeadless() )
             return;
@@ -621,7 +630,7 @@ namespace sw
         SW_PROFILE_SCOPE( ProfileKey::kGameFrame.c_str() );
 
         // 프레임 순서가 곧 의미다: 공용 서브시스템 → 씬 틱 → 관찰자 → 런타임 UI → 렌더 패킷.
-        updateFrameSubsystems();
+        updateFrameSubsystems( sceneTick );
         updateScenes( deltaTime, views, vpWidth, vpHeight, sceneTick );
 
         // 게임 걸음이 끝났다 — 관찰자 · UI 는 이번 프레임의 눌림 · 뗌과 실제 경과를 본다.

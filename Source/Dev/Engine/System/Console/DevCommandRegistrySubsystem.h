@@ -406,6 +406,12 @@ namespace sw
          * @return 절대 경로면 구분자를 `/` 로 맞춘 경로, 아니면 까닭을 담은 실패입니다. 명령이 모두 같은 입구로 읽는다.
          */
         [[nodiscard]] static expected<AbsolutePath, DevCommandFailure> readDiskPathArgument( string_view argument );
+        /**
+         * @brief 에셋 인자를 읽습니다 — `guid:<32자>` 참조는 색인으로 지금 에셋 id 를 풀고 경로 글은 그대로 냅니다(`AssetIndex::readReferenceText`).
+         * @details 명령마다 인자를 경로 글 그대로 쓰면 시나리오 · 콘솔이 정체성을 적지 못해 에셋을 옮길 때 낡는다. 에셋을 받는 명령은 이 입구로 읽는다.
+         * @return GUID 글이 틀렸거나 색인에 없으면 까닭을 담은 실패입니다(다른 에셋으로 대신하지 않는다).
+         */
+        [[nodiscard]] static expected<string, DevCommandFailure> readAssetArgument( string_view argument );
         /** @brief 개수 인자(프레임 수 · 초)를 읽습니다. 숫자만으로 된 1000000 이하의 값이면 true 입니다(부호 · 공백 · 소수는 받지 않는다). */
         [[nodiscard]] static bool readCountArgument( string_view argument, uint32& outValue );
         /**

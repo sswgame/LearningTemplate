@@ -200,6 +200,25 @@ namespace sw
             return _match.transform( []( const BattleRoyaleMatch& match )
             { return match.getZone().getRadius(); } );
         }
+        FUNCTION( Watch = "BattleRoyale.ZoneCenterX", Tooltip = "X of the current safe zone centre" )
+        optional<float32> findZoneCenterX() const
+        {
+            return _match.transform( []( const BattleRoyaleMatch& match )
+            { return match.getZone().getCenter()._x; } );
+        }
+        /** @brief 다음 안전 구역의 중심입니다. 판을 열 때 판 씨앗으로 고르므로 씨앗이 같으면 판마다 같다(`WorldSeed`). */
+        FUNCTION( Watch = "BattleRoyale.NextZoneX", Tooltip = "X of the next safe zone centre (the same every match opened with the same seed)" )
+        optional<float32> findNextZoneX() const
+        {
+            return _match.transform( []( const BattleRoyaleMatch& match )
+            { return match.getZone().getNextCenter()._x; } );
+        }
+        FUNCTION( Watch = "BattleRoyale.NextZoneY", Tooltip = "Y of the next safe zone centre (the same every match opened with the same seed)" )
+        optional<float32> findNextZoneY() const
+        {
+            return _match.transform( []( const BattleRoyaleMatch& match )
+            { return match.getZone().getNextCenter()._y; } );
+        }
         FUNCTION( Watch = "BattleRoyale.PlayerDropStage", Tooltip = "BattleRoyaleDropPhase name of the player" )
         BattleRoyaleDropPhase getPlayerDropPhase() const;
 
@@ -208,6 +227,8 @@ namespace sw
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+        /** @brief 지금 시즌 단계까지의 보상 합(카탈로그 `<Season><Reward>`)을 결과 값으로 냅니다. 이미 준 몫은 받는 쪽이 뺀다(`MinigameResultValue::addCumulative`). */
+        void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
         /** @brief 사람 하나의 몸입니다(체력 · 장비 · 판 자리는 키트 판이 가진다). 번호는 `BattleRoyaleMatch` 의 사람 번호다. */
@@ -306,8 +327,11 @@ namespace sw
         void    reportShotNoise( int32 shooter );
         void    reportStepNoise( int32 walker );
         /** @brief 죽은 사람의 가진 것을 그 자리의 상자로 놓습니다. */
-        void               dropCrate( int32 person );
-        void               recordSeason( bool bWon );
+        void dropCrate( int32 person );
+        /** @brief 이번 판의 전적 · 경험치를 계정 통계에 적고 단계를 맞춥니다. */
+        void recordSeason( bool bWon );
+        /** @brief 계정 통계의 경험치로 시즌 단계를 다시 셈해 단계 통계(업적 `season_tier_ten` 이 본다)에 올립니다. 판을 열 때도 불러, 단계 규칙이 바뀐 뒤의 기록이 다음 판의 끝을 기다리지 않게 한다. */
+        void               syncSeasonTier();
         optional<int32>    findVehicleOf( int32 person ) const;
         optional<int32>    findNearbyVehicle( const float2& position ) const;
         [[nodiscard]] bool attachItem( Person& inoutPerson, const hashed_string& itemID ) const;
@@ -441,6 +465,9 @@ namespace sw
         int32 _stepsHeard{ 0 };
         PROPERTY( Transient, ReadOnly, Watch = "BattleRoyale.SeasonXP", Tooltip = "Battle pass experience this match gave" )
         int32 _seasonXP{ 0 };
+        // 시즌 단계는 계정 통계(`PlayerStatsSubsystem`)에서 온다. 판의 규칙이 읽지 않고 계정마다 달라 상태에 싣지 않는다(실으면 다른 계정의 재생이 갈린다).
+        PROPERTY( Transient, ReadOnly, Watch = "BattleRoyale.SeasonTier", Tooltip = "Battle pass tier of this account, read when a match opens and when it ends" )
+        int32 _seasonTier{ 0 };
         PROPERTY( Transient )
         BattleRoyaleCommand _command{}; ///< 누른 채인 값과 다음 걸음이 쓸 누름 — 클라이언트 입력이라 싣지 않는다
         PROPERTY( Transient )

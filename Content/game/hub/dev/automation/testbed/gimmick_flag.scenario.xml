@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/testbed/gimmick_flag.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.gimmick_flag" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/editor/maps/gimmick_showcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:2523a2cbcf96d75f2f7a966d5bcba9c4"/>
 	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="1" timeoutFrames="240"/>
 	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="0" timeoutFrames="240"/>
 	<WaitUntil watch="Session.Flag" key="showcase.flip" equals="1" timeoutFrames="240"/>
@@ -16,5 +16,15 @@
 	<WaitUntil watch="Session.Flag" key="showcase.rule" equals="1" timeoutFrames="60"/>
 	<DevCommand line="exec ShowcaseLogic setRule showcase.rule 0"/>
 	<WaitUntil watch="Session.Flag" key="showcase.rule" equals="0" timeoutFrames="60"/>
+	<!-- 원소 상태(ElementStatusComponent, 규칙 common/data/elements/default): TorchA 는 불이 붙은 채 시작하고 TorchB 는 꺼져 있다. 물이 끄고 불이 붙인다. -->
+	<Expect watch="Element.HasStatus" target="TorchA" key="Burning" equals="1"/>
+	<Expect watch="Element.HasStatus" target="TorchB" key="Burning" equals="0"/>
+	<DevCommand line="exec TorchA applyStimulus Water"/>
+	<Expect watch="Element.HasStatus" target="TorchA" key="Burning" equals="0"/>
+	<DevCommand line="exec TorchA applyStimulus Water" expect="Failed"/> <!-- 꺼진 횃불에 물은 바꾸는 것이 없다 -->
+	<DevCommand line="exec TorchB applyStimulus Fire"/>
+	<Expect watch="Element.HasStatus" target="TorchB" key="Burning" equals="1"/>
+	<DevCommand line="exec TorchA applyStimulus Fire"/>
+	<Expect watch="Element.HasStatus" target="TorchA" key="Burning" equals="1"/>
 	<Pass/>
 </Scenario>

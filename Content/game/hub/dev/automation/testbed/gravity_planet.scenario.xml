@@ -4,7 +4,7 @@
   값으로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/testbed/gravity_planet.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.gravity_planet" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/gravity_planet.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:8b42c6f19a0d4e7bb1c35f2d7e94a618"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Character.MovementMode" target="Walker" is="Walking" timeoutFrames="120"/>
 	<Expect watch="Object.Y" target="Walker" atLeast="3.8"/>

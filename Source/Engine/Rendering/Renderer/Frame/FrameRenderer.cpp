@@ -107,6 +107,7 @@ namespace sw
         , _publishedOcclusionTwoPhase{ 0 }
         , _publishedOcclusionLatePhase{ 0 }
         , _publishedStrandHairShadowDraws{ 0 }
+        , _publishedWaterRippleSources{ 0 }
     {
     }
 
@@ -438,7 +439,15 @@ namespace sw
             std::swap( _state._listFrameLocalFogVolume, packet._listLocalFogVolume );
             std::swap( _state._listFrameSmokeHole, packet._listSmokeHole );
             std::swap( _state._listFrameStrandHair, packet._listStrandHair );
+            std::swap( _state._listFrameWaterWake, packet._listWaterWake );
             _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._listMaskVolume, packet._pLightProbe, _state._listFrameRealtimeProbe.empty() == false );
+        }
+        // 물 잔물결 층의 이번 걸음(창 · 원천)은 엔진 상수 시드(`updateEngineConstants`)보다 먼저 정한다 — 물 셰이더가 이번 프레임의 창을 읽는다.
+        {
+            const float4& environment      = _state._materialGlobals._environment;
+            const bool    bRippleCapable   = pDevice->getCapabilities()._bCompute != SW_FALSE && pDevice->supportsNativeBindlessSampling();
+            const bool    bRippleSupported = _state._settings._bWaterRipple != SW_FALSE && bRippleCapable;
+            _state._waterRipple.beginFrame( _state._listFrameWaterWake, packet._environmentIdentity, float3{ environment._x, environment._y, environment._z }, environment._w, bRippleSupported );
         }
 
         {
@@ -864,6 +873,7 @@ namespace sw
         _publishedVirtualShadowPagesDrawn.store( static_cast<uint32>( _state._virtualShadow.getPageDraws().size() ) );
         _publishedStrandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
         _publishedStrandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
+        _publishedWaterRippleSources.store( _state._waterRipple.getSourceCount() );
         _lastPendingPSOBatchCount = _passExecutor.getPendingPSOBatchCount();
         _publishedPSOBaseFallbackBatches.store( _passExecutor.getBaseFallbackPSOBatchCount() );
         _publishedPSOBaseFallbackBatchesTotal.add( _passExecutor.getBaseFallbackPSOBatchCount() );
@@ -1072,6 +1082,9 @@ namespace sw
         // 표면 변형 층의 창 — 텍스처가 아직 올라가지 않았으면 0 이라 셰이더가 정점을 옮기지 않는다(칸과 창이 같이 켜지고 같이 꺼진다).
         const bool bSurfaceDeformReady = _state._surfaceDeform._texture.isReady();
         context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::SurfaceDeformParams ), bSurfaceDeformReady ? _state._surfaceDeform._params : float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+        // 물 잔물결 층의 창과 상태 텍스처 번호 — 층이 없으면 창이 0 이라 물 셰이더가 읽지 않는다.
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::WaterRippleParams ), _state._waterRipple.makeShaderParams() );
+        context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::WaterRippleControl ), _state._waterRipple.makeShaderControl() );
         context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalWeather ), _state._materialGlobals._weather );
         context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalRain ), _state._materialGlobals._rain );
         context._passValues.setFloat4( getEngineConstantNames().get( EngineConstant::MaterialGlobalEnvironment ), _state._materialGlobals._environment );
@@ -1213,8 +1226,9 @@ namespace sw
         if ( listShaderPath.empty() || _pDevice == nullptr )
             return;
 
-        // 바뀐 셰이더를 쓰는 PSO 만 놓고 다시 만든다(언리얼 셰이더 핫 리로드와 같은 범위). PSO 는 바이트코드를 박아 넣은 객체라 레이아웃만 새로 만들면
+        // 바뀐 셰이더를 쓰는 PSO 만 칸에서 빼고 다시 만든다(언리얼 셰이더 핫 리로드와 같은 범위). PSO 는 바이트코드를 박아 넣은 객체라 레이아웃만 새로 만들면
         // 화면이 옛 셰이더 그대로다. 패스 자원(상수 버퍼 · 풀 · 라이트 버퍼 · 그래프)은 셰이더와 무관해 그대로 둔다 — 예전에는 셰이더 하나에 모두 놓고 동기로 다시 만들었다.
+        // 뺀 PSO 는 저장소가 맡아 두었다가 새 PSO 가 그 칸에 들어올 때 놓고, 새 PSO 를 만들지 못하면 되돌린다 — 컴파일은 됐는데 PSO 생성에서 진 셰이더가 패스를 비우지 않는다.
         //
         // ShaderRecompiler 가 바뀐 ShaderCacheSubsystem 항목을 새 바이트로 바꾼 뒤에 알렸고(그래야 새 바이트코드를 집는다), 이 함수는 렌더 스레드가
         // 프레임을 기록하기 전에 돈다 — GPU 를 기다리지 않는다. 옛 PSO 는 디바이스가 그것을 쓴 프레임의 GPU 완료 뒤로 미뤄 놓는다(백엔드 해제 큐).
@@ -1776,6 +1790,7 @@ namespace sw
         _publishedViewTransientRebuildCount.reset();
         _publishedPSOBaseFallbackBatchesTotal.reset();
         _state._passVisibility.resetCounters();
+        _state._waterRipple.resetCounters();
     }
 
     void FrameRenderer::releaseMaterialPSOVariants()
@@ -2098,6 +2113,9 @@ namespace sw
             state._strandHairRenderer.prepareFrame( phase, state._listFrameStrandHair, state._materialGlobals._environment._w, state._materialGlobals._wind );
         }
         static void releaseStrandHair( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._strandHairRenderer.release( pDevice ); }
+        // 물 잔물결 층 — 걸음은 패킷을 받을 때 정했다(`WaterRippleRenderer::beginFrame`). 여기서는 버퍼 · 텍스처를 갖추고 원천을 올린다.
+        static void preRenderWaterRipple( FrameRenderer& renderer, const RHIUploadPhase& phase ) { renderer._state._waterRipple.prepareFrame( phase ); }
+        static void releaseWaterRipple( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._waterRipple.release( pDevice ); }
 
         // clang-format off
         static constexpr Row kArrRow[] = {
@@ -2118,6 +2136,7 @@ namespace sw
             { nullptr,                    nullptr,              nullptr,              &preRenderCanvas,    &releaseCanvas, nullptr }, // Canvas
             { nullptr,                    &warmParticles,       nullptr,              &preRenderParticles, &releaseParticles, nullptr }, // Particles
             { nullptr,                    &warmStrandHair,      nullptr,              &preRenderStrandHair, &releaseStrandHair, nullptr }, // StrandHair
+            { nullptr,                    nullptr,              nullptr,              &preRenderWaterRipple, &releaseWaterRipple, nullptr }, // WaterRipple
         };
         // clang-format on
     };

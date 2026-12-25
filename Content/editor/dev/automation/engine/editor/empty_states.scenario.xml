@@ -24,7 +24,7 @@
 	<DevCommand line="panel.focus packaging"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="emptystates/packaging.png"/>
-	<DevCommand line="scene.open dev/editor/automation/engine/editor/map_check/map_check_expect_error.scene.xml"/>
+	<DevCommand line="scene.open guid:0fc20951920c7476db67de4b8ed6f369"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<DevCommand line="panel.focus map_check"/>
@@ -35,7 +35,7 @@
 	<ExpectLog id="ObjectValidation.Issue" contains="ZeroRadiusLight" atLeast="1"/> <!-- 씬에 심은 오류 -->
 	<!-- 오류를 심은 씬을 열어 둔 채 끝내지 않는다(mapcheck 와 같은 규칙) -->
 	<EditorWaitStable/>
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>

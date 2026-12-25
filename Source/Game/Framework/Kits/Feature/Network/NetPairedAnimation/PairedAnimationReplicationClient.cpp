@@ -95,7 +95,7 @@ namespace sw
         if ( result == PairedAnimationStartResult::Started )
         {
             ++_stats._appliedCount;
-            SW_LOG_INFO_ID( "PairedAnimationReplication.ClientRestore", "%#", NetPairedAnimationMessage::formatEventLine( "client", "restore", state._snapshot._sessionID, state._snapshot._anchorTime ).c_str() );
+            SW_LOG_INFO_ID( "PairedAnimationReplication.ClientRestore", "%#", NetPairedAnimationMessage::formatEventLine( state._snapshot._sessionID, state._snapshot._anchorTime ).c_str() );
         }
         else if ( result != PairedAnimationStartResult::ParticipantNotReady ) // 클립을 읽는 중이면 정상 거절 — 라우터가 보류했다가 다시 준다
         {
@@ -129,7 +129,7 @@ namespace sw
             ++_stats._endAppliedCount;
         }
         // 클라이언트 쪽 세션이 먼저 끝났어도(같은 시계로 따라 돈다) 끝 메시지를 받은 것은 남긴다.
-        SW_LOG_INFO_ID( "PairedAnimationReplication.ClientEnd", "%#", NetPairedAnimationMessage::formatEventLine( "client", "end", sessionID, 0.0f ).c_str() );
+        SW_LOG_INFO_ID( "PairedAnimationReplication.ClientEnd", "%#", NetPairedAnimationMessage::formatEventLine( sessionID, 0.0f ).c_str() );
         return NetHandleResult::Handled;
     }
 

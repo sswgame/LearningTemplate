@@ -25,6 +25,7 @@ namespace sw
 
     SceneEnvironmentSubsystem::SceneEnvironmentSubsystem( GameObjectManager& manager )
         : _manager{ manager }
+        , _identity{ IdentityToken::make() }
         , _surfaceDeform{}
         , _environment{}
         , _globalParameters{}
@@ -52,6 +53,7 @@ namespace sw
 
     void SceneEnvironmentSubsystem::onSceneCleared()
     {
+        _identity = IdentityToken::make();
         clearSurfaceDeform();
         _environment = float4{};
         _globalParameters.reset();

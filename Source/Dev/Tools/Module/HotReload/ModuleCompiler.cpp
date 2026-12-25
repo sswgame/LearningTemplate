@@ -15,6 +15,8 @@
 
 #include "Engine/System/Config/GameSelection.h"
 
+#include "sw/config/ConfigConstants.h"
+
 namespace sw
 {
     ModuleBuildProcessSlot::ModuleBuildProcessSlot()
@@ -165,6 +167,18 @@ namespace sw
         return bBuildTree ? parentDir : AbsolutePath{};
     }
 
+    vector<string> ModuleCompiler::makeBuildArguments( const AbsolutePath& buildDir, string_view targetName )
+    {
+        vector<string> listArgument{ "--build", buildDir.str() };
+        if ( targetName.empty() == false ) // 전체 빌드에는 스탬프 대상이 이미 든다(ALL)
+        {
+            listArgument.push_back( "--target" );
+            listArgument.push_back( string( targetName ) );
+            listArgument.push_back( config::kTargetModuleBuildMarker );
+        }
+        return listArgument;
+    }
+
     void ModuleCompiler::failBeforeBuild( const string& moduleName )
     {
         _buildState.store( BuildState::Failed, std::memory_order_relaxed );
@@ -250,12 +264,7 @@ namespace sw
         const string targetDisplayName = targetName.empty() ? "all" : targetName;
         SW_LOG_INFO_ID( "ModuleCompiler.StartingCompilationTargetBuild", "Starting compilation for target '%#' (Build dir: %#)...", targetDisplayName.c_str(), buildDir.c_str() );
 
-        ProcessCommand command = ProcessCommand::fromSearchPath( "cmake", { "--build", buildDir.str() } );
-        if ( targetName.empty() == false )
-        {
-            command._listArgument.push_back( "--target" );
-            command._listArgument.push_back( targetName );
-        }
+        const ProcessCommand command = ProcessCommand::fromSearchPath( "cmake", makeBuildArguments( buildDir, targetName ) );
 
         ProcessParams params{};
         params._workingFolder = buildDir.str();

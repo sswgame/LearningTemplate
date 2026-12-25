@@ -13,7 +13,9 @@
 #include "Core/String/Name/NameHashIndex.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
@@ -49,6 +51,18 @@ namespace sw
             /** @brief 매개변수 문자열을 종류의 형식대로 해석합니다. 읽지 못하면 까닭(오류 글에 넣는다)이고, 읽었으면 nullptr 입니다. */
             [[nodiscard]] static const utf8* parseParam( const GimmickParamInfo& paramInfo, const string& text, GimmickParamValue& outValue )
             {
+                if ( paramInfo._type == GimmickParamKind::Asset )
+                {
+                    const expected<AssetReferenceTarget> target = AssetRefBase::readTarget( text, *paramInfo._pAssetType );
+                    if ( target.has_value() == false )
+                    {
+                        if ( target.error().kind() == ErrorKind::Unsupported )
+                            return "not an asset of the type the parameter takes";
+                        return target.error().kind() == ErrorKind::InvalidArgument ? "not a valid asset reference (guid:<32 hex digits>)" : "an asset that is not in the asset index";
+                    }
+                    outValue._asset = AssetID{ target->_path };
+                    return nullptr;
+                }
                 outValue._text = text;
                 if ( paramInfo._type == GimmickParamKind::Text )
                     return nullptr;
@@ -555,6 +569,12 @@ namespace sw
     {
         SW_ASSERT( slot._index < _listParam.size() );
         return _listParam[slot._index]._flag;
+    }
+
+    const AssetID& Gimmick::getParamAsset( GimmickParamSlot slot ) const
+    {
+        SW_ASSERT( slot._index < _listParam.size() );
+        return _listParam[slot._index]._asset;
     }
 
     void Gimmick::saveState( GimmickState& outState ) const

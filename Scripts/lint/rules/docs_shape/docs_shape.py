@@ -155,6 +155,7 @@ class DocsShapeRule(LintRule):
     roots = ("",)
     suffixes = (".md",)
     skip_parts = SKIP_THIRD_PARTY
+    caches_inspect = True   # 문서 글과 표(`_links.roots` · `_shapes`)만 읽는다. 가리킨 파일이 있는지는 `evaluate` 가 본다
 
     @functools.cached_property
     def table(self) -> dict:

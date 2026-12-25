@@ -339,6 +339,7 @@ namespace sw::editor
                 break;
             case MaterialGraphValueKind::Any:
             case MaterialGraphValueKind::String:
+            case MaterialGraphValueKind::Asset: // 모델이 경로로 보이고 정체성 참조로 적는다
             case MaterialGraphValueKind::Invalid:
                 break;
         }
@@ -453,7 +454,7 @@ namespace sw::editor
         drawDocumentOpenBar( kPanelID );
         if ( getLoadedAssetPath().empty() || isDocumentLoadFailed() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorMaterialGraph", "NoGraph" ) );
+            drawEmptyState( SW_LOCKEY( "EditorMaterialGraph", "NoGraph" ) );
             return;
         }
         drawToolbar();

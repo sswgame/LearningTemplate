@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
@@ -38,14 +39,14 @@ namespace sw
         Both
     };
 
-    /** @brief 모듈을 내리기 전에 워커를 비우는 까닭입니다. 비우기가 시한을 넘겼을 때 리로드 그래프를 막을지가 이것으로 갈립니다. */
+    /** @brief 모듈을 내리기 전에 워커를 비우는 까닭입니다. 장치 대기의 이유와 종료 때 배경 일을 멈출지가 이것으로 갈립니다. */
     ENUM()
     enum class FlushReason : uint8
     {
-        Reload,      ///< 모듈 리로드 앞 — 시한을 넘기면 그래프를 막는다(옛 라이브러리를 내리면 도는 태스크가 해제된 코드를 탄다)
-        BackendSwap, ///< RHI 백엔드 교체 앞 — 같은 라이브러리로 다시 세우지만 리로드와 같이 막는다
-        Restart,     ///< 게임 재시작 앞(`restartGame`) — 라이브러리를 내리지 않으니 시한을 넘겨도 그래프를 막지 않는다
-        Shutdown,    ///< 종료 앞 — 다시 설 리로드가 없으니 남은 태스크만 알린다
+        Reload,      ///< 모듈 리로드 앞
+        BackendSwap, ///< RHI 백엔드 교체 앞(같은 라이브러리로 다시 세운다)
+        Restart,     ///< 게임 재시작 앞(`restartGame`, 라이브러리를 내리지 않는다)
+        Shutdown,    ///< 종료 앞 — 도는 배경 일에 먼저 중단 신호를 올린다
     };
 
     /**
@@ -105,8 +106,6 @@ namespace sw
          * @param bReleaseAPITable true 면 API 테이블과 타입 등록까지 해제합니다(모듈 언로드 직전). 같은 모듈로 다시 만들 때는 false 입니다.
          */
         virtual void suspendModules( ModuleScope scope, bool bReleaseAPITable, FlushReason reason ) = 0;
-        /** @brief 리로드 그래프를 깨진 상태로 표시해 이후 리로드를 막습니다. */
-        virtual void markReloadGraphBroken( const utf8* pReason ) = 0;
         /**
          * @brief 호스트 서브시스템 범위를 새로 채워 모듈의 @p registerService 에 넘기고 @p inoutServices 를 그것으로 바꿉니다. @p registerService 가 비었으면 아무것도 하지 않습니다.
          * @details 새 범위를 넘긴 뒤에 앞 범위를 놓는다 — 모듈이 앞 범위를 들고 있는 동안 사라지지 않게. @p bGameModule 이면 게임에 허용된 것만 채운다.
@@ -126,7 +125,7 @@ namespace sw
         virtual void waitRenderThreadIdle() = 0;
         /**
          * @brief 렌더 워커, GPU, 태스크가 하던 일이 모두 끝날 때까지 기다립니다. 모듈을 언로드하기 전에 반드시 거친다.
-         * @details 태스크 대기가 시한을 넘기면 @p reason 이 종료가 아닐 때만 리로드 그래프를 막는다.
+         * @details 태스크 대기가 시한을 넘기면 @p reason 과 무관하게 치명 오류로 멈춘다(그대로 내리면 해제된 코드를 실행한다).
          */
         virtual void flushRenderWorkers( FlushReason reason ) = 0;
 
@@ -134,9 +133,9 @@ namespace sw
         /**
          * @brief 게임 모듈이 다시 로드된 직후(또는 기동 · 장치 교체가 테이블을 다시 받을 때) 불립니다. API 를 바인딩하고 인스턴스를 만든 뒤 상태를 복원합니다.
          * @param library 새로 로드된 라이브러리. 비었으면 적재기가 든 핸들을 쓴다(정적 링크는 늘 빈 핸들).
-         * @return 게임 인스턴스가 섰으면 true 입니다.
+         * @return 게임 인스턴스를 세우지 못했으면 까닭입니다. 리로드 매니저가 이것을 보고 연쇄를 옛 이미지로 되돌린다. 넘겨받을 상태는 맡김 칸에 그대로 남는다.
          */
-        [[nodiscard]] virtual bool onAfterGameReload( DynamicLibraryView library ) = 0;
+        [[nodiscard]] virtual expected<void> onAfterGameReload( DynamicLibraryView library ) = 0;
         /**
          * @brief 새 게임 모듈이 리로드 직후 결함을 냈을 때 불립니다. 인스턴스와 API 테이블을 모듈을 부르지 않고 버립니다.
          * @param faultCode 예외 코드(Windows) 또는 시그널 번호(리눅스)

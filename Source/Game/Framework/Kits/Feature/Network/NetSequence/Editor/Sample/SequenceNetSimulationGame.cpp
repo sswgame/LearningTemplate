@@ -155,10 +155,12 @@ namespace sw
                 {
                     const GameObject*         pSessionObject = _pWorld->getObjectManager().findGameObjectByName( hashed_string( kSessionName ) );
                     const GameStateComponent* pSession       = pSessionObject != nullptr ? pSessionObject->getComponent<GameStateComponent>() : nullptr;
-                    const optional<FlagName>  everyoneFlag   = FlagRegistry::find( SequenceNetSimulationGame::kEveryoneFlag );
-                    if ( pSession == nullptr || everyoneFlag.has_value() == false )
+                    if ( pSession == nullptr )
                         return false;
-                    outValue.setNumber( pSession->getFlags().getFlag( *everyoneFlag ) );
+                    const optional<int32> everyoneSeen = pSession->getFlags().findDeclaredFlag( SequenceNetSimulationGame::kEveryoneFlag );
+                    if ( everyoneSeen.has_value() == false )
+                        return false;
+                    outValue.setNumber( *everyoneSeen );
                     return true;
                 }
                 // "PlayerSeen<번호>" — 번호를 키에서 읽는다(번호마다 키 글을 서식해 견주지 않는다)
@@ -169,11 +171,13 @@ namespace sw
                 const bool bNumberValid = StringUtil::parseInt( key.substr( kSeenPrefix.size() ), playerNumber ) && 1 <= playerNumber && playerNumber <= SequenceNetSimulationGame::kMaxPlayerCount;
                 if ( bNumberValid == false )
                     return false;
-                const PlayerStateComponent* pState     = SequenceNetSimulationGame::findPlayerState( *_pWorld, playerNumber );
-                const optional<FlagName>    playerFlag = FlagRegistry::find( SequenceNetSimulationGame::kPlayerFlag );
-                if ( pState == nullptr || playerFlag.has_value() == false )
+                const PlayerStateComponent* pState = SequenceNetSimulationGame::findPlayerState( *_pWorld, playerNumber );
+                if ( pState == nullptr )
                     return false;
-                outValue.setNumber( pState->getProgressFlags().getFlag( *playerFlag ) );
+                const optional<int32> playerSeen = pState->getProgressFlags().findDeclaredFlag( SequenceNetSimulationGame::kPlayerFlag );
+                if ( playerSeen.has_value() == false )
+                    return false;
+                outValue.setNumber( *playerSeen );
                 return true;
             }
 

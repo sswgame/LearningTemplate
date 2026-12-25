@@ -221,6 +221,7 @@ namespace sw::editor
         , _folderCache{ &EditorFolderListing::collectChildFolders }
         , _seenContentChangeSerial{ 0 }
         , _visibleInputRevision{ 1 }
+        , _previewSourceRevision{ 0 }
         , _visibleCache{}
         , _listExpandedSourceID{}
         , _listGamePackRoot{}
@@ -253,6 +254,9 @@ namespace sw::editor
             refreshRoots();
         processPendingImports();
         syncWithContentChanges();
+        // 색인이 마지막 변경을 따라온 때에만 번호를 바꾼다 — 그때 창이 색인에서 고른 썸네일 이미지를 다시 고른다(스캔 도중에는 지난 그림을 쓴다).
+        if ( isReferenceIndexCurrent() )
+            _previewSourceRevision = ContentBrowserViewModelInternal::getContentChangeSerial() + 1;
         applyPendingMove();
         if ( _bFolderDirty )
             refreshCurrentFolder();
@@ -462,7 +466,7 @@ namespace sw::editor
         outListVisible.reserve( _listEntry.size() );
         for ( const AssetEntry& entry : _listEntry )
         {
-            const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._name );
+            const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._relativePath ); // 보이는 종류(`findEntryKind`)와 같은 입력 — 폴더 자리로 가르는 종류가 있다
             const bool bFolded     = entry._ownerSourceID.empty() == false && filter.isActive() == false && isSourceExpanded( entry._ownerSourceID ) == false;
             const bool bListed     = bPassesType && bFolded == false;
             if ( bListed && filter.matches( entry._name ) )

@@ -259,6 +259,24 @@
 		<entry key="HubCard.Wild" text="와일드" sourceHash="af640a4c86023ab6" />
 		<entry key="HubCard.WildDrawFour" text="와일드+4" sourceHash="73f24719e58ee4e9" />
 		<entry key="HubCard.Yellow" text="노랑" sourceHash="af64144c86024bb4" />
+		<entry key="HubIsland.BrowseFirst" text="먼저 공유된 섬을 고르세요" sourceHash="447cc1ff4aa08b63" />
+		<entry key="HubIsland.Browsed" text="공유된 섬 {index} / {count} · {author}" sourceHash="123eaa801d8b3935" />
+		<entry key="HubIsland.FetchConfirm"
+		       text="받으면 지금 섬을 덮어씁니다. 한 번 더 누르면 받습니다"
+		       sourceHash="85f6f2b4d68e5c15" />
+		<entry key="HubIsland.FetchRejected"
+		       text="공유된 섬이 이 지도와 맞지 않습니다"
+		       sourceHash="cf2ea03800194705" />
+		<entry key="HubIsland.Fetched"
+		       text="{author} 님이 공유한 섬을 받았습니다"
+		       sourceHash="9536e28624792611" />
+		<entry key="HubIsland.NoneShared" text="아직 공유된 섬이 없습니다" sourceHash="1d17dd5fad64a91f" />
+		<entry key="HubIsland.Refused"
+		       text="섬 공유 요청이 거절되었습니다: {result}"
+		       sourceHash="a5869691acb40994" />
+		<entry key="HubIsland.Removed" text="공유한 섬을 내렸습니다" sourceHash="89a870cd3f0c97a1" />
+		<entry key="HubIsland.Reported" text="섬을 신고했습니다" sourceHash="84263e10691043a7" />
+		<entry key="HubIsland.Shared" text="섬을 온라인에 공유했습니다" sourceHash="b8e5ccfcb672e944" />
 		<entry key="HubShop.Buy" text="구매 {item}   {price} {currency}" sourceHash="d1842fd9140ec51a" />
 		<entry key="HubShop.BuyListing" text="구매 {item} x{amount}   {price} {currency}" sourceHash="e7da42bfa71430e2" />
 		<entry key="HubShop.ClaimMail" text="선물 · 우편 첨부 받기" sourceHash="b448c6b86234e1a9" />

@@ -4,12 +4,12 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.tessellation_stage" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/render/render_test_3d.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
 	<SkipUnless watch="RHI.TessellationStages" reason="this device has no hull and domain stages (Vulkan without tessellationShader, e.g. dzn; WebGPU) - the renderer refuses this pipeline (FrameRenderer.PipelineNeedsCapability)"/>
 	<!-- 능력을 본 뒤에 고른다 — 기동 인자로 주면 능력 없는 백엔드에서 렌더러가 기동부터 거절한다 -->
-	<Variable name="gv_renderPipeline" value="dev/engine/pipeline/tessellation_stage_pipeline.xml"/>
+	<Variable name="gv_renderPipeline" value="guid:c755b53333008817343dd6bd2fea1ed9"/>
 	<WaitRenderStable/>
 	<Screenshot file="tessellationstage.ppm"/>
 	<ExpectImage file="tessellationstage.ppm" golden="tessellationstage"/>

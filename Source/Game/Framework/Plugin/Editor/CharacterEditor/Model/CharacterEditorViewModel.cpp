@@ -202,20 +202,21 @@ namespace sw::editor
     {
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
-        outStaged._readPath = editor::getSubsystem<AssetPaths>().findLooseFile( path );
-        if ( outStaged._readPath.has_value() == false )
+        const optional<DiskPath> readPath = editor::getSubsystem<AssetPaths>().findLooseFile( path );
+        if ( readPath.has_value() == false )
             return ToolAssetLoadResult::Missing; // 새 소켓 파일 — 저장하면 만든다
-        if ( _sockets.readFile( *outStaged._readPath, outStaged._sockets ) )
+        outStaged._baseline.emplace( *readPath );
+        if ( _sockets.readFile( *readPath, outStaged._sockets ) )
             return ToolAssetLoadResult::Loaded;
-        outStatus = SW_LOCKEYFORMAT( "EdPlugin", "CharEdSocketFileUnreadable", TextArgumentList().addText( "path", outStaged._readPath->str() ) );
+        outStatus = SW_LOCKEYFORMAT( "EdPlugin", "CharEdSocketFileUnreadable", TextArgumentList().addText( "path", readPath->str() ) );
         return ToolAssetLoadResult::Malformed;
     }
 
     void CharacterEditorViewModel::applyDocument( string_view path, CharacterSocketDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
         _sockets.applyLoaded( std::move( staged._sockets ) );
-        if ( staged._readPath.has_value() )
-            _writer.capture( *staged._readPath );
+        if ( staged._baseline.has_value() )
+            _writer.acceptRead( *staged._baseline );
         _paths._socketPath = path;
         _status.clear();
         _selectedSocket  = hashed_string{};
@@ -283,6 +284,7 @@ namespace sw::editor
                 inoutOpenedAsset = assetPath; // 같은 디스크 파일이 다른 id 로 열려 있었다 — 이 id 로 기억한다
             return;                           // 고친 파일은 다시 읽지 않는다 — 같은 파일은 이미 열렸다
         }
+        const AssetReadBaseline baseline{ *diskPath };
         if ( model.openFile( *diskPath ) == false )
         {
             inoutOpenedAsset = assetPath;
@@ -290,7 +292,7 @@ namespace sw::editor
             return;
         }
         inoutOpenedAsset = assetPath;
-        _writer.capture( *diskPath );
+        _writer.acceptRead( baseline );
     }
 
     void CharacterEditorViewModel::openBodyData( const hashed_string& bodyShapesAsset )

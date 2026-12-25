@@ -16,6 +16,7 @@
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/World/Environment/Surface/SurfaceDeformGrid.h"
 
 namespace sw
 {
@@ -50,6 +51,16 @@ namespace sw
                                      reaction._name.c_str() );
                     bOk = false;
                 }
+                if ( reaction._ripple.validate( path, kind._name.view() ) == false )
+                    bOk = false;
+                // 물결은 한 번 내는 반응(발걸음 · 탄 맞음 · 충돌)만 낸다 — 끌림 · 구름은 반복 소리 줄이라 적어도 내지 않는다.
+                const bool bLoopEvent = reaction._event == SurfaceEvent::Slide || reaction._event == SurfaceEvent::Roll;
+                if ( bLoopEvent && reaction._ripple.isSet() )
+                {
+                    SW_LOG_ERROR_ID( "Surface.ReactionRippleField", "%#: 표면 '%#' 의 반응 '%#' 가 끌림 · 구름 줄이 내지 않는 물결(_ripple)을 적었습니다", path, kind._name.c_str(),
+                                     reaction._name.c_str() );
+                    bOk = false;
+                }
                 const bool bDecalEvent = reaction._event == SurfaceEvent::ProjectileHit || reaction._event == SurfaceEvent::Impact;
                 if ( reaction._decal.empty() == false && bDecalEvent == false )
                 {
@@ -74,6 +85,13 @@ namespace sw
         if ( bOk && bWetPrintEmpty )
         {
             SW_LOG_ERROR_ID( "Surface.WetPrintSizeMissing", "%#: _wetPrintSize needs a width and a length above 0 (wet prints would cover nothing)", path );
+            bOk = false;
+        }
+        // 물결 속도는 칸 크기에 묶인다 — 풀 수 없는 조합을 줄인 속도로 대신 돌리지 않고 여기서 멈춘다.
+        if ( bOk && SurfaceDeformGrid::isRippleMediumStable( _deformExtent / static_cast<float32>( _deformResolution ), _rippleSpeed ) == false )
+        {
+            SW_LOG_ERROR_ID( "Surface.RippleSpeedUnstable", "%#: _rippleSpeed %# m/s 는 변형 층의 칸 크기(_deformExtent %# m / _deformResolution %#)에서 풀 수 없습니다 — 속도를 낮추거나 칸을 키우세요", path,
+                             _rippleSpeed, _deformExtent, _deformResolution );
             bOk = false;
         }
         if ( bOk && findKind( _waterKind ) == nullptr )

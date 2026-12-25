@@ -149,6 +149,15 @@ namespace
             }
         };
 
+        /** @brief 프레임 상태가 호스트 정정의 상한보다 큰 게임입니다. */
+        class OversizedStateGame final : public IRollbackGame
+        {
+        public:
+            void saveState( vector<uint8>& outStateBuffer ) override { outStateBuffer.assign( RollbackSession::kMaxStateBytes + 1, uint8{ 0 } ); }
+            void loadState( const vector<uint8>& /*stateBuffer*/ ) override {}
+            void advanceFrame( const vector<uint8>& /*listInput*/, bool /*bResimulating*/ ) override {}
+        };
+
         /** @brief 플레이어 1 의 롤백 입력 메시지 — 확인 · 이점은 비우고 [@p first, @p first + 입력 수) 프레임을 싣는다. */
         static void sendRollbackInput( RollbackSession& session, int32 first, const vector<uint8>& listInput, uint32 matchID = 0 )
         {
@@ -377,6 +386,39 @@ SW_TEST_CASE( NetLockstepTest, RollbackTakesTheHostStateWhenTheClientDiverges )
         mismatchCount += arrGame[0]._game._mapHistory[checkFrame] == arrGame[1]._game._mapHistory[checkFrame] ? 0 : 1;
     }
     SW_EXPECT_EQUAL( 0, mismatchCount );
+}
+
+/** @brief [NetLockstepTest] 프레임 상태가 상한을 넘어 호스트가 확정 상태를 보내지 못하면 판마다 한 번 알린다(옛 구현은 말없이 정정을 껐다) */
+SW_TEST_CASE( NetLockstepTest, RollbackReportsAStateTooLargeForHostCorrection )
+{
+    SW_EXPECT_LOG( "Rollback.StateTooLargeToCorrect" );
+    test::LoopbackCluster cluster( 37u );
+    NetLockstepTestInternal::connectLockstepCluster( cluster, 1, NetEmulationConditions{} );
+    SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
+
+    NetLockstepTestInternal::OversizedStateGame arrGame[2];
+    RollbackSession                             arrSession[2];
+    for ( int32 index = 0; index < 2; ++index )
+    {
+        SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, RollbackDesc{} ) );
+    }
+    SecretBuffer buffer;
+    for ( int32 frame = 0; frame < 60 * 4; ++frame )
+    {
+        cluster.step();
+        for ( int32 index = 0; index < 2; ++index )
+        {
+            int32          connectionID = -1;
+            NetChannelKind channel      = NetChannelKind::Unreliable;
+            while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
+            {
+                SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
+            }
+            (void)arrSession[index].advanceFrame( NetLockstepTestInternal::scriptInput( index, frame ) );
+        }
+    }
+    SW_EXPECT_TRUE( arrSession[0].getConfirmedFrame() > RollbackSession::kStateInterval ); // 보낼 때가 지났다
+    SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) );
 }
 
 /**

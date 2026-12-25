@@ -10,7 +10,7 @@
 <Scenario name="editor.flow_import" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
 	<!-- 가져오기 폴더를 사본으로 선언한다 — 체인은 백엔드마다 App 을 나란히 띄우므로 고정 이름이면 한 App 의 폴더 지우기가 다른 App 의 가져오기를 지웠다. 실행기가 단계의 id 를 이 프로세스의 이름(_p<pid>)으로 바꾼다(원본 폴더는 쓰지 않는다 — 처음에 지운다) -->
 	<Scratch from="dev/editor/automation/engine/editor/light_probe_bake" as="scratch/import/editor.flow_import"/>
-	<DevCommand line="scene.open dev/engine/maps/editor_test.scene.xml"/>
+	<DevCommand line="scene.open guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
@@ -20,7 +20,7 @@
 	<DevCommand line="asset.removeImportFolder scratch/import/editor.flow_import"/>
 	<!-- ① 임포트 -->
 	<EditorWaitStable/>
-	<DevCommand line="asset.import common/prefabs/gimmicks/environment/flicker_light.prefab.xml scratch/import/editor.flow_import"/>
+	<DevCommand line="asset.import guid:7c9bccb57bcf829ae1c6e13603539eee scratch/import/editor.flow_import"/>
 	<!-- ② 가져온 리소스 id 로 스폰 -->
 	<EditorWaitStable/>
 	<DevCommand line="prefab.spawn scratch/import/editor.flow_import/flicker_light.prefab.xml"/>

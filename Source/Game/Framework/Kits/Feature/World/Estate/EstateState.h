@@ -165,6 +165,7 @@ namespace sw
         [[nodiscard]] EstateResult sell( const EstateCatalog& catalog, const hashed_string& town, const hashed_string& item, int32 count, Wallet& wallet, LifeSkillComponent* pLifeSkill );
 
         [[nodiscard]] EstateResult runJob( const EstateCatalog& catalog, const hashed_string& job, Inventory& bag, LifeSkillComponent& lifeSkill );
+        /** @brief @p person 과 대화를 엽니다(기력을 쓴다). 차례가 남은 앞 대화는 버려집니다 — 쌓던 흥미는 잃고, 이미 오른 친밀도는 남습니다. */
         [[nodiscard]] EstateResult startTalk( const EstateCatalog& catalog, const hashed_string& person, LifeSkillComponent& lifeSkill );
         [[nodiscard]] EstateResult pickTopic( const EstateCatalog& catalog, const hashed_string& topic );
 

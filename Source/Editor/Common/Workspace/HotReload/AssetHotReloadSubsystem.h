@@ -83,7 +83,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool initialize();
 
-        /** @brief 워치를 해제하고 감시 스레드를 멈춥니다. 끝나지 않은 임포트 · 미룬 파일 · 답을 기다리는 덮어쓰기 질문의 원본은 다음 인스턴스에 맡긴다(`storePendingPaths`). */
+        /** @brief 워치를 해제하고 감시 스레드를 멈춥니다. 끝나지 않은 임포트 · 미룬 파일 · 미룬 연쇄 · 답을 기다리는 덮어쓰기 질문의 원본은 다음 인스턴스에 맡긴다(`storePendingPaths`). */
         void shutdown();
         /**
          * @brief 아직 반영하지 못한 바뀐 파일(@p listPath)을 호스트의 맡김 칸에 맡깁니다. 빈 목록이면 맡기지 않습니다.
@@ -238,6 +238,7 @@ namespace sw::editor
         /**
          * @brief @p relativePath 를 (펼쳐 넣는 종류면) 역색인에서 먼저 다시 읽고, 그것을 (사슬로) 펼쳐 넣는 에셋 가운데 캐시에 로드된 것을 의존 순서로 다시 읽고 씬에 알립니다.
          * @details 바뀐 에셋 자신이 아무 캐시에도 없어도 돈다 — 부모 머티리얼을 아무도 직접 쓰지 않아도 그것을 펼친 자식은 로드돼 있다. 순환은 계획이 오류로 멈춘다.
+         *          역색인의 첫 스캔이 끝나기 전이면 `_pendingCascade` 에 미루고 `update` 가 스캔 뒤에 돌린다 — 버리면 자식이 부모가 다시 바뀔 때까지 옛 내용으로 남는다.
          */
         void reloadDependents( const string& relativePath );
         /**
@@ -276,6 +277,7 @@ namespace sw::editor
         UniqueList<EditorAssetImportItem, string>                                        _queuedImport;                ///< 아직 잡에 싣지 않은 원본. 키는 소문자 경로다
         UniqueList<EditorAssetImportItem, string>                                        _runningImport;               ///< 지금 도는 잡의 원본(키는 같다)
         UniqueList<string>                                                               _deferredFile;                ///< 임포트가 도는 동안 미룬 바뀐 파일
+        UniqueList<string>                                                               _pendingCascade;              ///< 역색인의 첫 스캔을 기다리는 바뀐 파일(`reloadDependents`)
         vector<OverwriteQuestion>                                                        _listOverwriteQuestion;       ///< 답을 기다리는 덮어쓰기 질문(`answerOverwrite`)
         uint64                                                                           _overwriteQuestionGeneration; ///< `_listOverwriteQuestion` 이 바뀔 때마다 늘어난다
         uint8                                                                            _bImportInFlight      : 1;    ///< 잡을 시작했고 결과를 아직 안 가져왔다

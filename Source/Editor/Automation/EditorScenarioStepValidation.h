@@ -119,7 +119,7 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Required )
-        string _value{};
+        string _value{}; ///< 칠 글. 에셋은 `guid:<32자>` 로 적고 치기 전에 지금 경로로 푼다
     };
 
     /** @brief `EditorSelfTest` 의 인자입니다. */

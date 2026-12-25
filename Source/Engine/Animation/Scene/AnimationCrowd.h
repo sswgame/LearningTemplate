@@ -180,6 +180,8 @@ namespace sw
         uint32 getVisibleMemberCount() const { return _visibleMemberCount; }
         /** @brief 이 묶음을 가리키는 유닛 수입니다(0 이고 오래 쉬면 지웁니다). */
         uint32 getReferenceCount() const { return _referenceCount; }
+        /** @brief 포즈를 만든 횟수입니다(`evaluate`). 멤버가 본이 바뀌었는지 가르는 번호의 일부입니다(`SkeletalMeshComponent::getModelSpaceRevision`) — 보이는 멤버가 없어 쉰 프레임은 그대로다. */
+        uint32 getPoseRevision() const { return _poseRevision; }
 
     private:
         friend class AnimationCrowd;
@@ -210,6 +212,7 @@ namespace sw
         uint32                          _memberCount;
         uint32                          _visibleMemberCount;
         uint32                          _referenceCount;
+        uint32                          _poseRevision; ///< `evaluate` 가 포즈를 만든 횟수
     };
 
     /**

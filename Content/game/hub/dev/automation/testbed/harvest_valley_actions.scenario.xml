@@ -30,5 +30,60 @@
 	<Record watch="Farm.FarmerX"/>
 	<Record watch="Object.Z" target="Farmer"/>
 	<Record watch="Farm.TilledCount"/>
+	<!-- 비: 밤새 비가 오면(열흘 치 게임 초 — 아래 수확까지 이어진다) 아침에 갈아 둔 칸이 젖은 채 시작한다. 물뿌리개는 쓰지 않았다 -->
+	<Expect watch="Farm.WateredCount" equals="0"/>
+	<DevCommand line="cheat.weather rain 864000"/>
+	<WaitUntil watch="Farm.Raining" equals="1" timeoutFrames="30"/>
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Farm.WateredCount" equals="1" timeoutFrames="60"/>
+	<Expect watch="Farm.TilledCount" equals="1"/>
+	<ExpectLog id="FarmGameMode.GoodMorningYearShipped" contains="rain" count="1"/>
+	<!-- 쓰러짐: 자지 않고 새벽 2 시를 넘기면 쓰러져 아침에 기력이 반(최대 100 의 50)만 찬다 -->
+	<Expect watch="Farm.Stamina" equals="100"/>
+	<AdvanceGameTime toHour="3"/>
+	<WaitUntil watch="Farm.Stamina" equals="50" timeoutFrames="30"/>
+	<ExpectLog id="FarmGameMode.AMFarmerPassedOut" count="1"/>
+	<!-- 수확: 갈아 둔 칸에 순무(봄, 자라는 데 4 일)를 심고, 비가 날마다 물을 주는 나흘 밤을 자면 다 자란다. 손으로 거두면 가방에 든다.
+	     자고 나면 시작 자리에 서므로 처음과 같은 걸음(오른쪽 0.5 초 · 위 0.45 초)으로 같은 칸 앞에 선다. -->
+	<DevCommand line="farm.give FarmGameMode turnip_seed 1"/>
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.45"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Tool3"/>
+	<WaitUntil watch="Farm.FarmerTool" is="Seeds" timeoutFrames="30"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.CropCount" equals="1" timeoutFrames="60"/>
+	<Store watch="Clock.Day" as="plantDay"/>
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="plantDay" increaseBy="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="plantDay" increaseBy="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(프레임 경계) -->
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="plantDay" increaseBy="3" timeoutFrames="30"/>
+	<!-- 사흘째에는 아직 거두지 못한다 -->
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.45"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Tool4"/>
+	<WaitUntil watch="Farm.FarmerTool" is="Hand" timeoutFrames="30"/>
+	<Action name="Farm.Use"/>
+	<AdvanceSimulation frames="10"/> <!-- 덜 자란 작물은 거둬지지 않는다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Farm.CropCount" equals="1"/>
+	<ExpectLog id="FarmGameMode.HarvestedXBag" count="0"/>
+	<Action name="Farm.Sleep"/>
+	<WaitUntil watch="Clock.Day" increaseFrom="plantDay" increaseBy="4" timeoutFrames="30"/>
+	<ActionAxis name="Move" x="1" holdTime="0.5"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="0.45"/>
+	<WaitUntil watch="Farm.FarmerWalking" equals="0" timeout="2"/>
+	<Action name="Farm.Tool4"/>
+	<WaitUntil watch="Farm.FarmerTool" is="Hand" timeoutFrames="30"/>
+	<Action name="Farm.Use"/>
+	<WaitUntil watch="Farm.CropCount" equals="0" timeoutFrames="60"/>
+	<ExpectLog id="FarmGameMode.HarvestedXBag" contains="turnip x1" count="1"/>
 	<Pass/>
 </Scenario>

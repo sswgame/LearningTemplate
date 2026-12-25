@@ -13,16 +13,34 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 소켓 검사(`validatePart`)가 축마다 받는 여유는 소켓 둘의 대각선으로 2√2 배까지 번진다. 닿는 거리에 넉넉히 더하는 몫입니다. */
+        constexpr float32 kSocketReachSlack = 4.0f * MathUtil::kCoarseEpsilon;
+    } // namespace
+
     HousingPartCatalog::HousingPartCatalog()
         : _catalog{}
         , _root{}
         , _listResident{}
+        , _maxPartDiagonal{ 0.0f }
     {
     }
 
     bool HousingPartCatalog::addPart( const HousingPartDef& part )
     {
-        return _catalog.tryAdd( part ).has_value(); // 빈 id · 겹친 id 는 거절한다(앞 부품을 지킨다)
+        if ( _catalog.tryAdd( part ).has_value() == false ) // 빈 id · 겹친 id 는 거절한다(앞 부품을 지킨다)
+            return false;
+        const float32 sizeX = static_cast<float32>( part._sizeX );
+        const float32 sizeZ = static_cast<float32>( part._sizeZ );
+        _maxPartDiagonal    = MathUtil::max( _maxPartDiagonal, MathUtil::sqrt( sizeX * sizeX + sizeZ * sizeZ ) );
+        return true;
+    }
+
+    float32 HousingPartCatalog::computeSocketReach( float32 radius ) const
+    {
+        // 반 대각선 둘의 합은 가장 큰 대각선 하나를 넘지 않는다.
+        return radius + _maxPartDiagonal * _root._cellSize + kSocketReachSlack;
     }
 
     const HousingPartDef* HousingPartCatalog::findReplacement( const hashed_string& removedID ) const

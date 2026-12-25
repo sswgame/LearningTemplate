@@ -52,6 +52,7 @@ namespace sw
         SetChannelOperator,
         PreviewRollback,
         ApplyRollback,
+        TakeDownContent,
         Count,
     };
 
@@ -144,6 +145,8 @@ namespace sw
         string _eventJSON{}; ///< SetLiveEvent 의 정의(`LiveEventDef` 의 리플렉션 JSON)이다. 상한은 `AdminProtocol::kMaxEventJSONSize` 와 같다
         PROPERTY( MaxCount = ServiceReportConstant::kMaxReportKeySize )
         string _reportKey{}; ///< ResolveReport 의 대상이다. 상한은 `ServiceReportConstant::kMaxReportKeySize` 와 같다
+        PROPERTY( MaxCount = OnlineLimit::kMaxKeySize )
+        string _contentKey{}; ///< TakeDownContent 의 대상이다. 신고(`ServiceReportConstant::kUserContentCategory`)의 문맥 줄에 있다
         PROPERTY()
         AccountID _accountID{ kInvalidAccountID };
         PROPERTY()
@@ -289,8 +292,9 @@ namespace sw
         using RemoveLiveEvent    = Method<MethodID::RemoveLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;    ///< 이벤트 `_eventID` 를 지운다
         using SetChannelOperator = Method<MethodID::SetChannelOperator, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 계정 `_accountID` 를 채널 `_channelNumber` 운영자로 지정 · 해제한다(Super)
 
-        using PreviewRollback = Method<MethodID::PreviewRollback, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;             ///< `_accountID` 의 [`_start`, `_end`) 분개 가운데 `_assetID`(비면 모두)에 닿는 것을 최근 것부터 보여 준다
-        using ApplyRollback   = Method<MethodID::ApplyRollback, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 미리 본 쪽(`_cursor`, `_previewDigest`)을 거꾸로 적는다
+        using PreviewRollback = Method<MethodID::PreviewRollback, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;               ///< `_accountID` 의 [`_start`, `_end`) 분개 가운데 `_assetID`(비면 모두)에 닿는 것을 최근 것부터 보여 준다
+        using ApplyRollback   = Method<MethodID::ApplyRollback, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 미리 본 쪽(`_cursor`, `_previewDigest`)을 거꾸로 적는다
+        using TakeDownContent = Method<MethodID::TakeDownContent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 사용자 제작 콘텐츠 `_contentKey` 를 내린다. 필요한 등급은 서버 설정이 정한다(`AdminRoleLimit::getContentTakeDownRole`)
 
         /** @brief 운영 롤백 명령이면 true 입니다. 필요한 등급은 서버 설정이 정합니다(`AdminRoleLimit::getRollbackRole`). */
         static constexpr bool isRollbackMethod( uint16 method ) { return method == PreviewRollback::kID || method == ApplyRollback::kID; }
@@ -316,7 +320,7 @@ namespace sw
      */
     struct SW_KIT_API AdminProtocol
     {
-        using Table        = OnlineProtocolTable<AdminMethod, OnlineMethodList<AdminMethod::LookupAccount, AdminMethod::AdjustAsset, AdminMethod::SetSanction, AdminMethod::SendMail, AdminMethod::BulkMail, AdminMethod::CreateCampaign, AdminMethod::ListAudit, AdminMethod::SetRole, AdminMethod::ListReports, AdminMethod::ResolveReport, AdminMethod::SetMaintenance, AdminMethod::ClearMaintenance, AdminMethod::PostAnnouncement, AdminMethod::RemoveAnnouncement, AdminMethod::ListLiveEvents, AdminMethod::SetLiveEvent, AdminMethod::RemoveLiveEvent, AdminMethod::SetChannelOperator, AdminMethod::PreviewRollback, AdminMethod::ApplyRollback>, OnlinePushList<>>;
+        using Table        = OnlineProtocolTable<AdminMethod, OnlineMethodList<AdminMethod::LookupAccount, AdminMethod::AdjustAsset, AdminMethod::SetSanction, AdminMethod::SendMail, AdminMethod::BulkMail, AdminMethod::CreateCampaign, AdminMethod::ListAudit, AdminMethod::SetRole, AdminMethod::ListReports, AdminMethod::ResolveReport, AdminMethod::SetMaintenance, AdminMethod::ClearMaintenance, AdminMethod::PostAnnouncement, AdminMethod::RemoveAnnouncement, AdminMethod::ListLiveEvents, AdminMethod::SetLiveEvent, AdminMethod::RemoveLiveEvent, AdminMethod::SetChannelOperator, AdminMethod::PreviewRollback, AdminMethod::ApplyRollback, AdminMethod::TakeDownContent>, OnlinePushList<>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = AdminResult;
 

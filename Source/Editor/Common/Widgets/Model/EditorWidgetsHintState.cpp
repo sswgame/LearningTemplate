@@ -19,6 +19,28 @@ namespace sw::editor
         return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._filteredHintFrame;
     }
 
+    void EditorWidgets::recordEmptyStateIcon( uint32 windowID, uint32 frame )
+    {
+        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._mapEmptyStateIconFrame[windowID] = frame;
+    }
+
+    uint32 EditorWidgets::getEmptyStateIconFrame( uint32 windowID )
+    {
+        const unordered_map<uint32, uint32>& mapFrame = getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._mapEmptyStateIconFrame;
+        const auto                           itFrame  = mapFrame.find( windowID );
+        return itFrame != mapFrame.end() ? itFrame->second : 0;
+    }
+
+    void EditorWidgets::recordAssetKindIcon( uint32 frame )
+    {
+        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._assetKindIconFrame = frame;
+    }
+
+    uint32 EditorWidgets::getAssetKindIconFrame()
+    {
+        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._assetKindIconFrame;
+    }
+
     const string& EditorWidgets::findNoSearchResultText( string_view filter )
     {
         // 필터를 서식 인자로 넘긴다. 그래서 검색어에 '{' · '%' 가 들어와도 서식으로 해석되지 않는다.

@@ -29,6 +29,7 @@ namespace sw
     class ILedgerPolicy;
     class ILiveEventControl;
     class IServerDirectoryControl;
+    class IUserContentModeration;
     class MetricRegistry;
     class ServerBus;
     class ServiceStore;
@@ -37,14 +38,15 @@ namespace sw
     /** @brief GM 서비스 설정입니다. 포인터는 빌려 씁니다. */
     struct AdminServiceDesc
     {
-        const IAccountDirectory* _pDirectory{ nullptr };           ///< 이 프로세스에 접속해 있는지에 쓴다
-        const IAccountNameIndex* _pNameIndex{ nullptr };           ///< 이름과 id 로 계정을 찾는다(저장소). 계정 키트가 없으면 null 이고 이름 조회는 UnknownAccount 이다
-        IAccountSessionControl*  _pSessionControl{ nullptr };      ///< 정지나 영구 정지 뒤에 세션을 끊는다. 계정 키트가 구현한다
-        ServerBus*               _pBus{ nullptr };                 ///< 제재를 쓴 뒤 `ServiceSanctionBus::kChangedTopic` 을 낸다. 없으면 채팅은 캐시 시한이 지난 뒤에 제재를 본다
-        IServerDirectoryControl* _pDirectoryControl{ nullptr };    ///< 점검과 공지 명령을 넘긴다. 서버 디렉터리 키트가 없으면 null 이고 그 명령은 Unavailable 이다
-        IBalanceChangedListener* _pBalanceNotification{ nullptr }; ///< 지급과 회수로 바뀐 잔액을 그 계정에 알린다. 경제 키트가 없으면 null 이고 알리지 않는다
-        ILiveEventControl*       _pLiveEventControl{ nullptr };    ///< 라이브 이벤트 명령을 넘긴다. 라이브 운영 키트가 없으면 null 이고 그 명령은 Unavailable 이다
-        AdminRoleLimit           _roleLimit{};                     ///< 필수 — 등급마다 제재 최대 길이와 지급 최대 양(키트 설정). 없으면 `initialize` 가 거절한다
+        const IAccountDirectory*      _pDirectory{ nullptr };           ///< 이 프로세스에 접속해 있는지에 쓴다
+        const IAccountNameIndex*      _pNameIndex{ nullptr };           ///< 이름과 id 로 계정을 찾는다(저장소). 계정 키트가 없으면 null 이고 이름 조회는 UnknownAccount 이다
+        IAccountSessionControl*       _pSessionControl{ nullptr };      ///< 정지나 영구 정지 뒤에 세션을 끊는다. 계정 키트가 구현한다
+        ServerBus*                    _pBus{ nullptr };                 ///< 제재를 쓴 뒤 `ServiceSanctionBus::kChangedTopic` 을 낸다. 없으면 채팅은 캐시 시한이 지난 뒤에 제재를 본다
+        IServerDirectoryControl*      _pDirectoryControl{ nullptr };    ///< 점검과 공지 명령을 넘긴다. 서버 디렉터리 키트가 없으면 null 이고 그 명령은 Unavailable 이다
+        IBalanceChangedListener*      _pBalanceNotification{ nullptr }; ///< 지급과 회수로 바뀐 잔액을 그 계정에 알린다. 경제 키트가 없으면 null 이고 알리지 않는다
+        ILiveEventControl*            _pLiveEventControl{ nullptr };    ///< 라이브 이벤트 명령을 넘긴다. 라이브 운영 키트가 없으면 null 이고 그 명령은 Unavailable 이다
+        const IUserContentModeration* _pContentModeration{ nullptr };   ///< 콘텐츠 내리기에 쓴다. UserContent 키트가 없으면 null 이고 그 명령은 Unavailable 이다
+        AdminRoleLimit                _roleLimit{};                     ///< 필수 — 등급마다 제재 최대 길이와 지급 최대 양(키트 설정). 없으면 `initialize` 가 거절한다
     };
 
     /** @brief GM 명령 하나가 응답을 기다리는 동안 드는 칸입니다. 저장소 완료 뒤 세션 끊기 · 넘기기 · 알림이 읽는다. */
