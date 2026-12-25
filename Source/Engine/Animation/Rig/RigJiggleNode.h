@@ -31,7 +31,7 @@ namespace sw
         RigJiggleNode();
 
         unique_ptr<RigNode> clone() const override;
-        [[nodiscard]] bool  parse( RigXMLReader& reader ) override;
+        [[nodiscard]] bool  parse( const XMLNode& element, ValidationContext& issues ) override;
         [[nodiscard]] bool  bind( const RigBindContext& context ) override;
         void                evaluate( RigEvaluateContext& context ) override;
         void                collectWrittenBones( vector<uint32>& inoutListBone ) const override;

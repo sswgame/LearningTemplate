@@ -1065,6 +1065,9 @@ SW_TEST_CASE( RigIKChainTest, InstancesSharingAnAssetKeepTheirOwnState )
 SW_TEST_CASE( RigIKChainTest, ParseRefusesBadShapes )
 {
     SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "XMLFields.EmptyList" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     const auto parses = []( string_view line )
     {
         RigIKTest rig;
@@ -1112,7 +1115,7 @@ SW_TEST_CASE( RigIKChainTest, ParseRefusesBadShapes )
 
 /**
  * @brief [RigIKChainTest] 중력을 덮어쓰는 스프링 사슬에서 `joints` 가 gravity 를 적지 않은 관절은 사슬 중력을 쓴다 — 관절 칸 없이 돈 사슬과 같은 자리로 처진다
- * @details 변이: `RigSpringChainNode::parse` 의 관절 중력 시작값을 빼면 관절 중력이 0 이 되어 팔이 옆으로 처지지 않고 단언이 진다.
+ * @details 변이: `RigSpringChainNode::parse` 에서 적지 않은 관절 중력을 사슬 값 대신 0 으로 채우면 관절 중력이 0 이 되어 팔이 옆으로 처지지 않고 단언이 진다.
  */
 SW_TEST_CASE( RigIKChainTest, SpringJointWithoutGravityUsesTheChainOverride )
 {

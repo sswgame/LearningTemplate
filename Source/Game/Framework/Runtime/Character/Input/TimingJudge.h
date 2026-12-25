@@ -56,9 +56,9 @@ namespace sw
         void setWindows( const vector<TimingWindow>& listWindow );
         /**
          * @brief `<Window>` 자식들을 읽습니다. 깨진 값 · 음수 폭이 있으면 오류를 남기고 창 표를 바꾸지 않은 채 false 입니다.
-         * @param pfnHandRead 창에 함께 적는 키트 속성(스킬 체크의 `bonus`)을 답합니다. 부르는 쪽이 따로 읽습니다.
+         * @param pfnOtherSchema 창에 함께 적는 키트 속성(스킬 체크의 `bonus`)을 답합니다. 부르는 쪽이 따로 읽습니다.
          */
-        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context, bool ( *pfnHandRead )( const utf8* pName ) = nullptr );
+        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context, bool ( *pfnOtherSchema )( const utf8* pName ) = nullptr );
         /** @brief 모든 창을 곱해 넓히거나 좁힙니다(난이도 · 접근성). */
         void setScale( float32 scale ) { _scale = scale > 0.0f ? scale : 1.0f; }
         /** @brief 입력 지연 보정(초)입니다. 판정 전에 누른 시각에서 뺍니다. */

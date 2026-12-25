@@ -93,6 +93,9 @@ namespace sw
                 case PropertyMetadataTextKind::NameSource:
                     outMetadata._nameSource = hashed_string{ pText };
                     break;
+                case PropertyMetadataTextKind::ItemElement:
+                    outMetadata._itemElement = pText;
+                    break;
             }
         }
     }

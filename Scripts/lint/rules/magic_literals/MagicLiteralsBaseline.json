@@ -265,7 +265,6 @@
     "Source/Engine/Diagnostics/Observability/MetricRegistry.cpp": {"float": 11},
     "Source/Engine/Diagnostics/Profiling/FrameProfilerSubsystem.cpp": {"integer": 7},
     "Source/Engine/Diagnostics/Profiling/MemoryBudgetMonitor.cpp": {"integer": 21},
-    "Source/Engine/Diagnostics/Telemetry/CrashReportSubsystem.cpp": {"minus-one": 1},
     "Source/Engine/Gameplay/Behavior/ConditionExpr.cpp": {"minus-one": 1},
     "Source/Engine/Gameplay/UserSettings/HardwareDetectionResult.cpp": {"integer": 2},
     "Source/Engine/Gameplay/UserSettings/UserSettingsSchema.cpp": {"float": 2},

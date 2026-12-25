@@ -42,6 +42,12 @@ namespace sw
         [[maybe_unused]] uint16         _padding;
 
         ParsedContainerNode() noexcept;
+
+        /**
+         * @brief 한 겹 시퀀스(중첩 · 키 없음)이고 집합이 아니면 true 입니다 — 핸들 · 참조 · 키를 원소로 받거나 자식 원소의 줄로 적을 수 있는 모양입니다.
+         * @details 집합은 표에서 State 역할이 없는 시퀀스다(래퍼 형식과 컴파일 때 대조된다) — 철자("Set")로 가르지 않는다.
+         */
+        bool isFlatOrderedSequence() const;
     };
 
     /** @brief 열거형 안의 개별 enumerator 입니다. 표시 메타는 열거자 뒤의 `ENUMERATOR( … )`(언리얼 `UMETA`)에서 읽습니다. */
@@ -191,6 +197,7 @@ namespace sw
         string                       _catalogKeyTag; ///< `CatalogKey<T>` 칸의 항목 종류 이름 `T`(`PropertyResolver::resolveCatalogKeyProperty`)
         string                       _repNotify;     ///< `RepNotify = fn` — 같은 타입의 메서드 이름(모양은 `validateMemberFunctions` 가 본다)
         string                       _nameSource;    ///< `NameSource = CollisionProfile` — 이름 칸이 고르는 표의 출처 이름(`PropertyNameSource`)
+        string                       _itemElement;   ///< `ItemElement = "node"` — 자식 원소 목록의 줄 이름(적지 않으면 `item`)
         string                       _editCondition; ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
         string                       _fileFilter;    ///< `FileFilter = "*.png;*.dds"`
         string                       _watch;         ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
@@ -239,10 +246,18 @@ namespace sw
         uint8 _bInheritParent : 1;
         /** @brief 바깥 문서의 숫자 · 숫자 글을 둘 다 받는 칸입니다(PROPERTY(LooseNumber)). */
         uint8 _bLooseNumber : 1;
-        /** @brief 자동 읽기(`readProperties`)가 건너뛰고 주인의 손 코드가 읽는 칸입니다(PROPERTY(HandRead)). */
-        uint8 _bHandRead : 1;
         /** @brief 선언하지 않은 이름의 속성을 모두 받는 목록 칸입니다(PROPERTY(ExtraAttributes)). 컨테이너가 아닌 칸에 달면 파서 오류입니다. */
         uint8 _bExtraAttributes : 1;
+        /** @brief XML 자식 원소로 적는 구조체 · 목록 칸입니다(PROPERTY(ChildElement)). */
+        uint8 _bChildElement : 1;
+        /** @brief 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(PROPERTY(RepeatedElement)). */
+        uint8 _bRepeatedElement : 1;
+        /** @brief 적었으면 원소가 하나 이상이어야 하는 목록입니다(PROPERTY(NonEmpty)). */
+        uint8 _bNonEmpty : 1;
+        /** @brief 원소의 본문 글이 값인 칸입니다(PROPERTY(ElementText)). */
+        uint8 _bElementText : 1;
+        /** @brief JSON 값의 원문을 받는 글 칸입니다(PROPERTY(RawJSON)). 글 칸이 아니면 파서 오류입니다. */
+        uint8 _bRawJSON         : 1;
         uint8 _bHideInInspector : 1;
         /** @brief 인스펙터 확장이 직접 그리는 칸입니다(PROPERTY(InspectorExtension)). */
         uint8 _bInspectorExtension : 1;

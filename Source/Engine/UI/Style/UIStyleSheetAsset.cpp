@@ -153,25 +153,25 @@ namespace sw
                 {
                     UIStyleRule rule{};
                     rule._sourceLine = findLine( element );
-                    const UIStyleRuleDef shape{};
-                    const utf8*          pSelector = XMLFields::findFieldText( element, shape, shape._selector ); // 나머지 속성은 스타일 필드라 원소를 한 스키마로 읽지 않는다
-                    if ( StringUtil::isNullOrEmpty( pSelector ) )
+                    // 선택자 밖의 속성은 스타일 필드라 열린 이름 목록(`UIStyleRuleDef::_listEntry`)이 받는다.
+                    const auto [def, bRead] = XMLFields::readProperties<UIStyleRuleDef>( element, _source, context );
+                    if ( bRead == false )
+                        return false;
+                    if ( def._selector.empty() )
                         return fail( context, element, "Rule needs _selector" );
-                    const expected<void> selector = UIStyleSelector::parse( pSelector, rule._selector );
+                    const expected<void> selector = UIStyleSelector::parse( def._selector, rule._selector );
                     if ( selector.has_value() == false )
                         return failFormat( context, element, "%#", selector.error() );
 
                     const TypeInfo& styleType = *WidgetStyle::StaticType();
-                    for ( XMLAttribute attribute = element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                    for ( const UIStyleRuleEntry& entry : def._listEntry )
                     {
-                        const utf8* pName = attribute.getName();
-                        if ( XMLFields::isFieldName<UIStyleRuleDef>( pName ) )
-                            continue;
+                        const utf8*         pName = entry._name.c_str();
                         UIStyleField        field{};
                         const PropertyInfo* pProperty = styleType.findPropertyByNameText( pName );
                         if ( pProperty == nullptr || UIStyleFieldTable::tryGetField( pName, field ) == false )
                             return failFormat( context, element, "Rule has unknown style property '%#'", pName );
-                        if ( addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, attribute.getValue(), context ) == false )
+                        if ( addAssignment( element, rule, field, *pProperty, nullptr, nullptr, pName, entry._value.c_str(), context ) == false )
                             return false;
                     }
                     for ( const XMLNode child : element.children() )
@@ -182,12 +182,15 @@ namespace sw
                         const TypeInfo*     pNested   = pProperty != nullptr ? ValueSerializer::findNestedObjectType( pProperty->_typeName, pProperty->findValueBinding(), SerializeContext::getDefault( SerializePurpose::Authoring ) ) : nullptr;
                         if ( pNested == nullptr || UIStyleFieldTable::tryGetField( pName, field ) == false )
                             return failFormat( context, child, "Rule has unknown style element <%#>", pName );
-                        for ( XMLAttribute attribute = child.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                        const auto [nested, bNestedRead] = XMLFields::readProperties<UIStyleNestedDef>( child, _source, context );
+                        if ( bNestedRead == false )
+                            return false;
+                        for ( const UIStyleRuleEntry& entry : nested._listEntry )
                         {
-                            const PropertyInfo* pInner = pNested->findPropertyByNameText( attribute.getName() );
+                            const PropertyInfo* pInner = pNested->findPropertyByNameText( entry._name.c_str() );
                             if ( pInner == nullptr )
-                                return failFormat( context, child, "<%#> has unknown attribute '%#'", pName, attribute.getName() );
-                            if ( addAssignment( child, rule, field, *pProperty, pNested, pInner, attribute.getName(), attribute.getValue(), context ) == false )
+                                return failFormat( context, child, "<%#> has unknown attribute '%#'", pName, entry._name.c_str() );
+                            if ( addAssignment( child, rule, field, *pProperty, pNested, pInner, entry._name.c_str(), entry._value.c_str(), context ) == false )
                                 return false;
                         }
                     }

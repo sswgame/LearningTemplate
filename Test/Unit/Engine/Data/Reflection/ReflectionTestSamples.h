@@ -1143,14 +1143,12 @@ namespace sw
         int64 _quantity{ 0 };
     };
 
-    /** @brief 손 읽기 칸 표시 샘플입니다(`ReflectionPropertyInfoTest.HandReadMarksOnlyTheMarkedField`). */
+    /** @brief 수 칸 하나짜리 샘플입니다(`ReflectionContainersTest.FieldNameWinsOverOtherReaderPredicate`). */
     REFLECT()
-    struct HandReadSubject
+    struct SingleCountSubject
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead )
-        int32 _layout{ 0 };
         PROPERTY()
         int32 _count{ 0 };
     };
@@ -1265,5 +1263,159 @@ namespace sw
         int32 _limit{ 1 };
         PROPERTY( ExtraAttributes )
         vector<TextListEntrySubject> _listEntry{};
+    };
+
+    /** @brief 칸이 수 목록 하나뿐인 줄 샘플입니다(`<Frame>0.1; 0.2</Frame>`). */
+    REFLECT()
+    struct ElementTextRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        vector<float32> _listWeight{};
+    };
+
+    /** @brief 범위가 있는 칸 하나뿐인 줄 샘플입니다(`<level>3</level>`). */
+    REFLECT()
+    struct ElementRangedRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0, Max = 10 )
+        int32 _level{ 1 };
+    };
+
+    /** @brief 자식 원소를 가진 줄 샘플입니다(줄 안의 줄). */
+    REFLECT()
+    struct ElementRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY( Min = 0 )
+        int32 _count{ 1 };
+        PROPERTY( ChildElement, Name = "tags" )
+        vector<hashed_string> _listTag{};
+    };
+
+    /** @brief 자식 원소로 적는 칸 샘플입니다(`ReflectionContainersTest.ChildElementsRoundTrip`). */
+    REFLECT()
+    struct ElementFieldSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        int32 _limit{ 1 };
+        PROPERTY( ChildElement )
+        ElementRowSubject _source{};
+        PROPERTY( ChildElement )
+        optional<ElementRowSubject> _target{};
+        PROPERTY( ChildElement, ItemElement = "node", Name = "nodes" )
+        vector<ElementRowSubject> _listNode{};
+        PROPERTY( ChildElement, ItemElement = "Frame", Name = "frames" )
+        vector<ElementTextRowSubject> _listFrame{};
+        PROPERTY( RepeatedElement, Name = "clip" )
+        vector<ElementRowSubject> _listClip{};
+        PROPERTY( RepeatedElement, Name = "level" )
+        vector<ElementRangedRowSubject> _listLevel{};
+        PROPERTY( ChildElement, NonEmpty, Name = "marks" )
+        vector<hashed_string> _listMark{};
+    };
+
+    /** @brief 열린 이름 목록의 이름 · 글 원소 샘플입니다(`XMLFields::readNamedValues` 가 받는 꼴). */
+    REFLECT()
+    struct NamedTextEntrySubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name{};
+        PROPERTY()
+        string _value{};
+    };
+
+    /** @brief 종류 키와 열린 이름 목록을 가진 줄 샘플입니다(`ReflectionContainersTest.KindKeyedRowReadsItsOpenNamesAsAStruct`). 품은 줄 목록(`rows`)도 열린 이름의 글로 온다. */
+    REFLECT()
+    struct KindKeyedRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _kind{};
+        PROPERTY( ExtraAttributes )
+        vector<NamedTextEntrySubject> _listArgument{};
+    };
+
+    /** @brief 이름과 JSON 원문을 받는 열린 이름 원소 샘플입니다. */
+    REFLECT()
+    struct RawJSONEntrySubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _key{};
+        PROPERTY( RawJSON )
+        string _rawJSON{};
+    };
+
+    /** @brief JSON 원문 칸(`PROPERTY( RawJSON )`)과 원문을 받는 열린 이름 목록 샘플입니다(`ReflectionContainersTest.RawJSONKeepsTheWrittenValue`). */
+    REFLECT()
+    struct RawJSONSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "body", RawJSON )
+        string _body{};
+        PROPERTY( Name = "rest", ExtraAttributes )
+        vector<RawJSONEntrySubject> _listRest{};
+    };
+
+    /** @brief 맵 · optional 칸이 담는 구조체 샘플입니다(`StructMapSubject`). */
+    REFLECT()
+    struct StructMapValueSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        int32 _count{ 0 };
+        PROPERTY()
+        string _label{ "none" };
+    };
+
+    /** @brief 구조체를 담은 맵 · optional 칸 샘플입니다(`ReflectionContainersTest.JSONStructMapAndOptionalFollowTheKeyRules`). */
+    REFLECT()
+    struct StructMapSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "states" )
+        map<SampleStatus, StructMapValueSubject> _mapState{};
+        PROPERTY( Name = "names" )
+        map<string, StructMapValueSubject> _mapName{};
+        PROPERTY()
+        optional<StructMapValueSubject> _choice{};
+    };
+
+    /** @brief 속성과 본문 칸(`PROPERTY( ElementText )`)을 함께 가진 원소 샘플입니다(`ReflectionContainersTest.ElementTextReadsAndWritesTheBody`). */
+    REFLECT()
+    struct ElementTextSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _name{};
+        PROPERTY( ElementText )
+        vector<int32> _listValue{};
+    };
+
+    /** @brief 본문 칸이 필수인 원소 샘플입니다 — 빈 본문은 적지 않은 것이다. */
+    REFLECT()
+    struct RequiredElementTextSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, ElementText )
+        string _text{};
     };
 } // namespace sw

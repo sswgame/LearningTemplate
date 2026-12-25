@@ -158,7 +158,7 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
     SW_REQUIRE_TRUE( FileUtil::writeFile( sidePath, "previous clip" ).has_value() );
 
     ModelImportRule rule{};
-    rule._bFracture = SW_TRUE; // 스킨드 모델은 파쇄하지 않는다 — `.mesh` 를 쓴 뒤 진다
+    rule._fracture.emplace(); // 스킨드 모델은 파쇄하지 않는다 — `.mesh` 를 쓴 뒤 진다
     SW_EXPECT_FALSE( ModelImporter::importModel( editor::getSubsystem<AssetPaths>(), sourcePath, rule, meshPath ) );
 
     string meshText;

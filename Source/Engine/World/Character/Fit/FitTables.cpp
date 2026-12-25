@@ -3,44 +3,14 @@
 #include "Engine/World/Character/Fit/FitTables.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/World/Character/CharacterDataReader.h"
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/Fit/IFitOperator.h"
 
 namespace sw
 {
-    namespace
-    {
-        struct FitTablesInternal
-        {
-
-            /** @brief `args="a=1 b=2"` 를 읽는다. 형식이 틀리면 오류. */
-            static void readArguments( const XMLNode& node, CharacterDataReader& reader, FitInteractionDef& interaction )
-            {
-                const string attributeName = XMLFields::getFieldAttributeName( interaction, interaction._listArgument );
-                interaction._listArgument.clear();
-                for ( const string_view token : StringUtil::split( node.getAttributeText( attributeName.c_str() ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) )
-                {
-                    string_view name;
-                    string_view valueText;
-                    FitArgument argument;
-                    if ( StringUtil::trySplitKeyValue( token, name, valueText ) == false || StringUtil::parseFloat( valueText, argument._value ) == false )
-                    {
-                        reader.addError( "Character.FitArgumentMalformed", node, "has malformed argument '%#' (name=number)", token );
-                        continue;
-                    }
-                    argument._name = hashed_string( name );
-                    interaction._listArgument.push_back( argument );
-                }
-            }
-        };
-    } // namespace
-
     optional<float32> FitInteractionDef::findArgument( const hashed_string& name ) const
     {
         const FitArgument* pArgument = VectorUtil::findBy<&FitArgument::_name>( _listArgument, name );
@@ -61,72 +31,53 @@ namespace sw
 
     void FitTables::readRoot( const XMLNode& root, const FitOperatorRegistry& operators, CharacterDataReader& reader )
     {
-        reader.reportUnexpectedAttributes( root );
-        vector<XMLNode> listInteractionNode;
-        for ( const XMLNode child : root.children() )
+        // 칸 · 필수 · 범위 · 모르는 이름은 스키마가 본다. 여기서는 줄 사이의 관계(겹친 이름 · 모르는 프로필 · 연산 · 인자)만 본다.
+        FitTablesRootParams params = reader.readProperties<FitTablesRootParams>( root )._value;
+        for ( FitLayerDef& layer : params._listLayer )
         {
-            const utf8* pName = child.getName();
-            if ( XMLNode::isSameName( pName, "Layer" ) )
-            {
-                FitLayerDef layer = reader.readProperties<FitLayerDef>( child )._value; // 칸은 FitLayerDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
-                if ( layer._name.empty() )
-                    continue;
-                if ( findLayer( layer._name ) != nullptr )
-                    reader.addError( "Character.FitLayerRepeated", child, "repeats layer '%#'", layer._name.c_str() );
-                else
-                    _listLayer.push_back( layer );
-            }
-            else if ( XMLNode::isSameName( pName, "Region" ) )
-            {
-                BodyRegionDef region    = reader.readProperties<BodyRegionDef>( child )._value;
-                const bool    bHasBones = region._listBone.empty() == false;
-                const bool    bHasGroup = region._group.empty() == false;
-                if ( bHasBones == bHasGroup )
-                    reader.addError( "Character.FitRegionSourceInvalid", child, "needs exactly one of 'bones' (bone weights) or 'group' (painted vertex group)" );
-                if ( region._name.empty() )
-                    continue;
-                if ( findRegionIndex( region._name ).has_value() )
-                    reader.addError( "Character.FitRegionRepeated", child, "repeats region '%#'", region._name.c_str() );
-                else
-                    _listRegion.push_back( std::move( region ) );
-            }
-            else if ( XMLNode::isSameName( pName, "Profile" ) )
-            {
-                FitProfileDef profile = reader.readProperties<FitProfileDef>( child )._value; // 단단함 0..1 등 범위는 PROPERTY 가 본다
-                if ( profile._name.empty() )
-                    continue;
-                if ( findProfile( profile._name ) != nullptr )
-                    reader.addError( "Character.FitProfileRepeated", child, "repeats profile '%#'", profile._name.c_str() );
-                else
-                    _listProfile.push_back( profile );
-            }
-            else if ( XMLNode::isSameName( pName, "Interaction" ) )
-            {
-                // 프로필이 뒤에 적혀도 되게, 줄은 다 모은 뒤에 대조한다.
-                listInteractionNode.push_back( child );
-            }
+            if ( layer._name.empty() )
+                continue;
+            if ( findLayer( layer._name ) != nullptr )
+                reader.addError( "Character.FitLayerRepeated", "<Layer> repeats layer '%#'", layer._name.c_str() );
             else
-            {
-                reader.reportUnknownElement( child );
-            }
+                _listLayer.push_back( layer );
         }
-        for ( const XMLNode& node : listInteractionNode )
+        for ( BodyRegionDef& region : params._listRegion )
         {
-            FitInteractionDef interaction = reader.readProperties<FitInteractionDef>( node )._value; // 인자(`args`)는 HandRead 칸이라 아래에서 푼다
-            FitTablesInternal::readArguments( node, reader, interaction );
+            if ( region._listBone.empty() == region._group.empty() )
+                reader.addError( "Character.FitRegionSourceInvalid", "<Region name=\"%#\"> needs exactly one of 'bones' (bone weights) or 'group' (painted vertex group)", region._name.c_str() );
+            if ( region._name.empty() )
+                continue;
+            if ( findRegionIndex( region._name ).has_value() )
+                reader.addError( "Character.FitRegionRepeated", "<Region> repeats region '%#'", region._name.c_str() );
+            else
+                _listRegion.push_back( std::move( region ) );
+        }
+        for ( FitProfileDef& profile : params._listProfile )
+        {
+            if ( profile._name.empty() )
+                continue;
+            if ( findProfile( profile._name ) != nullptr )
+                reader.addError( "Character.FitProfileRepeated", "<Profile> repeats profile '%#'", profile._name.c_str() );
+            else
+                _listProfile.push_back( profile );
+        }
+        // 프로필이 뒤에 적혀도 되게, 상호작용은 프로필을 다 모은 뒤에 대조한다.
+        for ( FitInteractionDef& interaction : params._listInteraction )
+        {
             if ( interaction._inner.empty() == false && findProfile( interaction._inner ) == nullptr )
-                reader.addError( "Character.FitProfileUnknown", node, "names unknown inner profile '%#'", interaction._inner.c_str() );
+                reader.addError( "Character.FitProfileUnknown", "<Interaction> names unknown inner profile '%#'", interaction._inner.c_str() );
             if ( interaction._outer.empty() == false && findProfile( interaction._outer ) == nullptr )
-                reader.addError( "Character.FitProfileUnknown", node, "names unknown outer profile '%#'", interaction._outer.c_str() );
+                reader.addError( "Character.FitProfileUnknown", "<Interaction> names unknown outer profile '%#'", interaction._outer.c_str() );
             const IFitOperator* pOperator = interaction._operator.empty() ? nullptr : operators.findOperator( interaction._operator );
             if ( interaction._operator.empty() == false && pOperator == nullptr )
-                reader.addError( "Character.FitOperatorUnknown", node, "names unknown operator '%#'", interaction._operator.c_str() );
+                reader.addError( "Character.FitOperatorUnknown", "<Interaction> names unknown operator '%#'", interaction._operator.c_str() );
             if ( pOperator != nullptr )
             {
                 for ( const FitArgument& argument : interaction._listArgument )
                 {
                     if ( pOperator->canAcceptArgument( argument._name ) == false )
-                        reader.addError( "Character.FitArgumentUnknown", node, "operator '%#' has no argument '%#'", interaction._operator.c_str(), argument._name.c_str() );
+                        reader.addError( "Character.FitArgumentUnknown", "<Interaction> operator '%#' has no argument '%#'", interaction._operator.c_str(), argument._name.c_str() );
                 }
             }
             _listInteraction.push_back( std::move( interaction ) );

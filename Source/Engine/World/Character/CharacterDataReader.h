@@ -66,8 +66,8 @@ namespace sw
     };
 
     /**
-     * @brief 파일 하나를 읽는 동안의 오류 모음과 필드 읽기 도우미입니다.
-     * @details 손으로 읽는 필드는 `readAttribute` 하나이고 형식 · 문법 · 필수 여부는 `XMLReadUtil::readAttribute` 를 따른다. 오류는 이 읽개의 문맥(`getIssues`)에 쌓이고,
+     * @brief 파일 하나를 읽는 동안의 오류 모음과 칸 읽기 도우미입니다.
+     * @details 값은 리플렉션 스키마(`readProperties`)로만 읽는다 — 속성을 손으로 읽는 입구는 없다. 오류는 이 읽개의 문맥(`getIssues`)에 쌓이고,
      *          하나라도 있으면 `finish` 가 실패해 로드가 멈춘다.
      */
     class SW_API CharacterDataReader
@@ -140,6 +140,12 @@ namespace sw
             result._bValid = readProperties( node, &result._value, &defaults, *TDef::StaticType() );
             return result;
         }
+        /** @brief `readProperties<TDef>` 와 같되 파일에 적힌 칸을 @p outWritten 에 적습니다(`PropertyWrittenSet` — 적었는지가 뜻인 칸의 판정이 원소를 다시 보지 않는다). */
+        template <typename TDef>
+        [[nodiscard]] PropertyReadResult<TDef> readProperties( const XMLNode& node, PropertyWrittenSet& outWritten )
+        {
+            return XMLFields::readProperties<TDef>( node, _issues, outWritten );
+        }
         /** @brief `readProperties` 와 같되 적지 않은 칸은 @p inoutDef 의 지금 값을 둡니다(`XMLFields::overlayProperties`, 부르는 쪽이 정한 기본값 위에 읽기). */
         template <typename TDef>
         bool overlayProperties( const XMLNode& node, TDef& inoutDef )
@@ -152,13 +158,6 @@ namespace sw
         void reportUnexpectedAttributes( const XMLNode& node );
         /** @brief 모르는 자식 원소 하나를 오류로 남깁니다. */
         void reportUnknownElement( const XMLNode& node );
-
-        /**
-         * @brief 속성 @p pName 을 @p T 로 읽어 @p inoutValue 에 넣습니다(`XMLReadUtil::readAttribute` 가 받는 형식). 오류는 이 읽개에 쌓이고 값은 그대로입니다.
-         * @details 없을 때의 값을 인자로 받지 않는다. 기본값의 원본은 정의 구조체의 초기값 하나다(데이터 주도 계획 7.4).
-         */
-        template <typename T>
-        void readAttribute( const XMLNode& node, const utf8* pName, Requirement requirement, T& inoutValue );
 
         /** @brief 오류를 모으는 문맥입니다. 검사 함수(`validateBones` 같은)가 여기에 바로 적는다. */
         ValidationContext& getIssues() { return _issues; }
@@ -194,13 +193,4 @@ namespace sw
     private:
         ValidationContext _issues; ///< 모은 오류. 출처 이름(읽는 파일)을 들고 `report` 가 줄마다 붙인다
     };
-
-    // `readAttribute` 가 받는 형식이다(CharacterDataReader.cpp 가 인스턴스화한다).
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<int32>( const XMLNode&, const utf8*, Requirement, int32& );
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<float32>( const XMLNode&, const utf8*, Requirement, float32& );
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<bool>( const XMLNode&, const utf8*, Requirement, bool& );
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<float3>( const XMLNode&, const utf8*, Requirement, float3& );
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<quaternion>( const XMLNode&, const utf8*, Requirement, quaternion& );
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<hashed_string>( const XMLNode&, const utf8*, Requirement, hashed_string& );
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, Requirement, vector<hashed_string>& );
 } // namespace sw

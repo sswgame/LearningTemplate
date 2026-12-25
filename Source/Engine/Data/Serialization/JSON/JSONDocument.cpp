@@ -645,6 +645,15 @@ namespace sw
             *pDestination = *pSource;
     }
 
+    bool JSONValue::assignRawText( string_view jsonText ) const
+    {
+        JSONDocument parsed{ _keyCase };
+        if ( parsed.tryParse( jsonText ) == false )
+            return false;
+        assignFrom( parsed.getRoot() );
+        return true;
+    }
+
     void JSONValue::setBool( bool bValue ) const
     {
         JSONDocumentInternal::assign( _pValue, bValue );

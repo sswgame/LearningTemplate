@@ -13,9 +13,9 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/Serialization/ConfigText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -50,22 +50,26 @@ namespace sw
         struct HubOnlineDevCommandsInternal
         {
             /** @brief 개발 계정을 시드하는 온라인 설정입니다. 이름 · 비밀번호는 이 파일의 계정 키트 `_listSeedTestAccount` 가 정본이다(코드에 사본을 두지 않는다). */
-            static constexpr const utf8* kSeedConfigPath = "Config/Server/Online/Hub.online.json";
+            static constexpr const utf8* kSeedConfigPath  = "Config/Server/Online/Hub.online.json";
+            static constexpr const utf8* kSeedAccountPath = "_mapKit.account._listSeedTestAccount"; ///< 계정 키트 설정의 시드 계정 목록
 
             /** @brief 시드 계정 @p number(1 부터)의 이름 · 비밀번호를 설정 파일에서 읽습니다. 파일 · 키트 · 계정이 없으면 오류입니다(다른 계정으로 대신하지 않는다). */
             [[nodiscard]] static expected<void> readSeedAccount( int32 number, string& outLoginName, string& outPassword )
             {
-                JSONDocument document;
-                if ( document.loadFromFile( ConfigSubsystem::resolveConfigPath( kSeedConfigPath ) ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "cannot read the seed account config", document.getLastError() } );
-                const JSONValue account = document.getRoot().get( "_mapKit" ).get( "account" ).get( "_listSeedTestAccount" ).at( static_cast<size_t>( number - 1 ) );
-                if ( account.isObject() == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "the config has no such seed account (_mapKit.account._listSeedTestAccount)", kSeedConfigPath } );
-                PropertyReadResult<HubSeedAccountParams> read = JSONFields::readProperties<HubSeedAccountParams>( account, kSeedConfigPath );
-                if ( read._bValid == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the seed account entry is broken (_mapKit.account._listSeedTestAccount)", kSeedConfigPath } );
-                outLoginName = std::move( read._value._loginName );
-                outPassword  = std::move( read._value._password );
+                string jsonText;
+                if ( ConfigSubsystem::readConfigText( ConfigSubsystem::resolveConfigPath( kSeedConfigPath ), jsonText ) != ReadResult::Read )
+                    return unexpected( Error{ ErrorKind::NotFound, "cannot read the seed account config", kSeedConfigPath } );
+                const expected<string> listText = ConfigText::extractValue( jsonText, kSeedConfigPath, kSeedAccountPath );
+                if ( listText.has_value() == false )
+                    return unexpected( listText.error() );
+                vector<HubSeedAccountParams> listAccount;
+                if ( JSONFields::readListText( *listText, kSeedAccountPath, listAccount ) == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the seed account list is broken (the log names the key)", kSeedAccountPath } );
+                const size_t accountIndex = static_cast<size_t>( number - 1 );
+                if ( accountIndex >= listAccount.size() )
+                    return unexpected( Error{ ErrorKind::NotFound, "the config has no such seed account", kSeedAccountPath } );
+                outLoginName = std::move( listAccount[accountIndex]._loginName );
+                outPassword  = std::move( listAccount[accountIndex]._password );
                 return {};
             }
 

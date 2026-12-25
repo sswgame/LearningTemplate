@@ -593,12 +593,9 @@ namespace sw
         reader._source             = XMLSourceText{ sourceName, document.getSourceText() };
         reader._mapNumberingSystem = _mapNumberingSystem;
         reader._listCurrency       = _pCurrencyList != nullptr ? *_pCurrencyList : vector<CurrencyInfo>{};
-        // 루트에는 칸이 없다(판만 적는다) — 읽을 값이 없어 이름만 본다.
-        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-        {
-            if ( attribute.isNamed( AssetXMLFormat::kXMLAttributeName ) == false )
-                (void)reader.fail( context, root, "<CultureTable> has unknown attribute '%#'", attribute.getName() );
-        }
+        // 루트에는 칸이 없다(판만 적는다) — 읽을 값이 없어 모르는 이름만 알린다(오류는 context 에 있다).
+        static constexpr const utf8* kArrRootAttribute[] = { AssetXMLFormat::kXMLAttributeName };
+        (void)root.reportUnknownAttributes( kArrRootAttribute, context );
         (void)XMLElementReadResult::readChildrenInTableOrder( reader, root, context, kArrElement, reader._source ); // 오류는 모두 context 에 있다
         expected<void> read = context.toExpected();
         if ( read.has_value() == false )

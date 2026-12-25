@@ -612,7 +612,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AnimationPoseNode.PoseNodeNoPose", "Pose node '%#' has an unknown pose node type '%#'", node._name.c_str(), def._type.c_str() );
             return nullptr;
         }
-        // 로드(`AnimationGraphAsset::parsePoseNode`)가 확인하지만, 코드로 만든 그래프도 같은 계약을 지킨다.
+        // 로드(`AnimationGraphAsset::assignPoseNode`)가 확인하지만, 코드로 만든 그래프도 같은 계약을 지킨다.
         if ( AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, def, node._name ) == false )
             return nullptr;
         return pType->_create( listInput, def, node._name );

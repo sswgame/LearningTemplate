@@ -66,13 +66,13 @@ namespace sw
         uint8 _bHidden : 1;
         PROPERTY( Name = "bAdvanced" )
         uint8 _bAdvanced : 1;
-        PROPERTY( HandRead, ExternalKey = "_enumEntries" )
+        PROPERTY( ChildElement, ExternalKey = "_enumEntries" )
         vector<MaterialEnumEntry> _listEnumEntry{};
 
         MaterialPropertyParams(); // 텍스처 · 묶음이 완전한 자리(.cpp)에서 짓는다
     };
 
-    /** @brief 순열(`<_permutations quality shaderLOD usage>`)의 칸입니다. 목록은 자식 원소라 손으로 푼다. */
+    /** @brief 순열(`<_permutations quality shaderLOD usage>`)의 칸입니다. 목록은 감싼 자식 원소(`<_alwaysDefines><item>…</item></_alwaysDefines>`)다. */
     REFLECT()
     struct SW_API MaterialPermutationParams
     {
@@ -84,17 +84,19 @@ namespace sw
         uint32 _shaderLOD{ MaterialPermutationDef{}._shaderLOD };
         PROPERTY()
         MaterialUsageFlags _usage{ MaterialPermutationDef{}._usage };
-        PROPERTY( HandRead, ExternalKey = "_alwaysDefines" )
+        PROPERTY( ChildElement, ExternalKey = "_alwaysDefines" )
         vector<string> _listAlwaysDefine{};
-        PROPERTY( HandRead, ExternalKey = "_staticSwitches" )
+        PROPERTY( ChildElement, ExternalKey = "_staticSwitches" )
         vector<MaterialStaticSwitch> _listStaticSwitch{};
-        PROPERTY( HandRead, ExternalKey = "_multiCompiles" )
+        PROPERTY( ChildElement, ExternalKey = "_multiCompiles" )
         vector<MaterialMultiCompile> _listMultiCompile{};
     };
 
     /**
      * @brief 머티리얼 루트(`<MaterialDef …>`)의 칸입니다. `formatVersion` 은 에셋 형식이, `_base` 는 부모 펼치기(`DataInheritance`)가 읽는다.
-     * @details 쓸 때는 기본값도 모두 쓴다(`XMLFields::writeEveryField`) — 부모와 다른 칸만 남기는 차이(`DataInheritance::makeDelta`)가 적지 않은 칸을 부모 값으로 읽는다.
+     * @details 읽기는 자식 원소(프로퍼티 · 순열 · 블렌드 타깃 목록)까지 이 구조체 하나다(`XMLFields::readProperties`).
+     *          쓸 때는 속성 칸을 기본값도 모두 쓴다(`XMLFields::writeEveryAttribute`) — 부모와 다른 칸만 남기는 차이(`DataInheritance::makeDelta`)가 적지 않은 칸을 부모 값으로 읽는다.
+     *          자식 원소는 줄마다 생략할 칸이 달라 `MaterialXML::append…` 가 쓴다(프로퍼티 줄은 종류가 읽는 범위 · 색 칸만 늘 쓴다).
      *          렌더 상태 칸(`FixedRenderState`)은 같은 원소에 적지만 이 구조체에 들지 않는다 — "적지 않음" 이 "패스의 값" 이라 적은 칸만 쓴다(`MaterialXML::parseRenderProperties`).
      */
     REFLECT()
@@ -118,24 +120,27 @@ namespace sw
         bool _bTwoSidedLighting{ false }; ///< NOLINT(sw-bool-flag): 집합체다
         PROPERTY()
         string _blendPreset{};
-        PROPERTY( HandRead, ExternalKey = "_properties" )
+        PROPERTY( ChildElement, ExternalKey = "_properties" )
         vector<MaterialPropertyParams> _listProperty{};
-        PROPERTY( HandRead, ExternalKey = "_permutations" )
+        PROPERTY( ChildElement, ExternalKey = "_permutations" )
         MaterialPermutationParams _permutations{};
-        PROPERTY( HandRead, ExternalKey = "_listBlendTarget" )
+        PROPERTY( ChildElement, ItemElement = "BlendTargetState", ExternalKey = "_listBlendTarget" )
         vector<BlendTargetState> _listBlendTarget{};
     };
 
     /** @brief 머티리얼 XML 의 필드 · 프로퍼티 · 블렌드 모드 · 품질 · 퍼뮤테이션 노드를 읽고 씁니다. */
     struct SW_API MaterialXML
     {
-        /** @brief 루트의 이름 칸(`MaterialRootParams::_name`)입니다. 칸을 다 읽기 전에 오류의 출처로 쓴다. */
-        [[nodiscard]] static string_view readName( XMLNode root );
         /** @brief 루트의 이름 칸을 @p name 으로 씁니다(문서를 고쳐 쓰는 임포트가 쓴다). */
         static void writeName( XMLNode root, string_view name );
 
-        /** @brief 프로퍼티 한 줄을 읽습니다. 읽지 못한 필드가 있으면 오류를 남기고 false 입니다. */
+        /** @brief 프로퍼티 한 줄(`<item name type …>`)을 칸 읽기로 읽어 `makeProperty` 로 옮깁니다. 읽지 못한 칸이 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool parsePropertyNode( XMLNode item, MaterialProperty& outProp );
+        /**
+         * @brief 읽은 프로퍼티 칸 @p params 를 `MaterialProperty` 로 옮깁니다(루트가 읽은 `MaterialRootParams::_listProperty` 의 줄마다 부른다).
+         * @return 묶음 칸이 한쪽만 있거나 불리언 · 숫자 값이 그 종류로 읽히지 않으면 오류를 남기고 빈 값입니다.
+         */
+        [[nodiscard]] static optional<MaterialProperty> makeProperty( const MaterialPropertyParams& params );
         /** @brief 프로퍼티 목록을 @p root 의 자식 원소로 씁니다(`parsePropertyNode` 의 짝). 에셋 칸은 참조 글(GUID, 정체성이 없으면 경로)이다. */
         static void appendPropertyNodes( XMLNode root, const vector<MaterialProperty>& listProperty );
 
@@ -152,8 +157,8 @@ namespace sw
         /** @brief 렌더 상태 칸 중 적은 것과 `_listBlendTarget` 을 씁니다(`parseRenderProperties` 의 짝). */
         static void appendRenderProperties( XMLNode root, const MaterialDef& desc );
 
-        /** @brief 순열 설정을 읽습니다(칸은 `MaterialPermutationParams` · `MaterialStaticSwitch` · `MaterialMultiCompile` 의 PROPERTY). 읽지 못한 칸이 있으면 출처 @p sourceName 과 함께 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool parsePermutationNode( XMLNode root, string_view sourceName, MaterialPermutationDef& outDesc );
+        /** @brief 읽은 순열 칸 @p params(루트의 `MaterialRootParams::_permutations`)를 순열 설정으로 옮깁니다. 선택도 선택지도 없는 멀티 컴파일 줄은 뺀다. */
+        [[nodiscard]] static MaterialPermutationDef makePermutation( const MaterialPermutationParams& params );
 
         static void appendPermutationNode( XMLNode root, const MaterialPermutationDef& permutationDesc );
 

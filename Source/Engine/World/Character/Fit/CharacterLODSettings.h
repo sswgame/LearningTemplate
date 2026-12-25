@@ -47,14 +47,14 @@ namespace sw
      * @struct CharacterLODSettings
      * @brief 조립한 캐릭터 메시의 LOD 표입니다(데이터 `engine/characters/character_lod.xml`):
      *        `<CharacterLODSettings><Level triangle_ratio="0.5" max_error="0.01" lock_border="true" permissive="false" prune="false"/>…</CharacterLODSettings>`.
-     * @details 리플렉션 칸이 파일 루트의 모양(받는 자식 원소 `Level`)이다. 단계는 차례를 보며 `parseRoot` 가 손으로 읽는다.
+     * @details 리플렉션 칸이 파일 루트다(되풀이하는 자식 원소 `Level`). `parseRoot` 는 읽은 단계의 차례(비율이 줄어드는지)만 본다.
      */
     REFLECT()
     struct SW_API CharacterLODSettings
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead, Name = "Level" )
+        PROPERTY( RepeatedElement, Name = "Level" )
         vector<CharacterLODLevelRule> _listLevel{};
 
         /** @brief XML 을 읽습니다. 모르는 이름, 범위 밖 값, 앞 단계보다 크거나 같은 비율은 오류이고 false 입니다(표는 부르기 전 그대로다). */

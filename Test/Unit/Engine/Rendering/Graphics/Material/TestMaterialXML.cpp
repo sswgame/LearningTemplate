@@ -257,6 +257,39 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
 }
 
 /**
+ * @brief [MaterialXMLTest] 프로퍼티의 열거 항목(`_enumEntries`)은 루트의 칸 읽기 하나로 읽히고, 저장한 글을 다시 읽어도 같다. 모르는 자식 원소는 로드 오류다
+ * @details 결함이면 자식 원소 목록이 손 읽기로 돌아가거나, 철자가 틀린 원소가 조용히 빈 목록이 된다.
+ */
+SW_TEST_CASE( MaterialXMLTest, EnumEntriesRoundTripThroughRootRead )
+{
+    static constexpr const utf8* kEnumMaterial = R"(<MaterialDef formatVersion="0" name="EnumMat" shaderPath="engine/shaders/forward_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+	<_properties>
+		<item name="_mode" type="Enum" defaultValue="1" enumType="Mode">
+			<_enumEntries><item name="Off" value="0"/><item name="On" value="1"/></_enumEntries>
+		</item>
+	</_properties>
+</MaterialDef>
+)";
+    const auto expectEntries = []( const sw::Material& material )
+    {
+        const sw::MaterialProperty* pMode = material.findProperty( sw::hashed_string( "_mode" ) );
+        SW_REQUIRE_TRUE( pMode != nullptr );
+        SW_REQUIRE_EQUAL( size_t{ 2 }, pMode->_listEnumEntry.size() );
+        SW_EXPECT_TRUE( pMode->_listEnumEntry[1]._name == "On" && pMode->_listEnumEntry[1]._value == 1u );
+    };
+    sw::shared_ptr<sw::Material> material = sw::Material::create();
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( kEnumMaterial ) );
+    expectEntries( *material );
+    sw::shared_ptr<sw::Material> reread = sw::Material::create();
+    SW_REQUIRE_TRUE( reread->loadFromDetachedText( material->saveToString() ) );
+    expectEntries( *reread );
+
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    sw::shared_ptr<sw::Material> typo = sw::Material::create();
+    SW_EXPECT_FALSE( typo->loadFromDetachedText( R"(<MaterialDef formatVersion="0" name="Typo" shaderPath="engine/shaders/forward_lit.hlsl" surfaceModel="Lit"><_propertys/></MaterialDef>)" ) );
+}
+
+/**
  * @brief [MaterialXMLTest] 없는 부모 · 돌고 도는 부모 사슬은 자식 칸만으로 읽지 않고 로드 실패다
  */
 SW_TEST_CASE( MaterialXMLTest, MissingOrCyclicParentFailsToLoad )

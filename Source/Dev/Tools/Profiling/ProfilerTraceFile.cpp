@@ -178,7 +178,7 @@ namespace sw
         /** @brief 합치기에서 파일 하나의 정보입니다. */
         struct MergeSource
         {
-            JSONDocument _document;
+            JSONDocument _document{ TextCase::Exact }; ///< Trace Event Format(바깥 명세)
             JSONValue    _listEvent;
             string       _label;
             string       _hostName;
@@ -781,7 +781,7 @@ namespace sw
     expected<ProfilerLoadedTrace> ProfilerTraceFile::parseTraceJSON( string_view json )
     {
         using Internal = ProfilerTraceFileInternal;
-        JSONDocument document;
+        JSONDocument document{ TextCase::Exact }; // Trace Event Format(바깥 명세)
         if ( document.parse( json ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "not valid JSON", document.getLastError() } );
         const JSONValue root = document.getRoot();

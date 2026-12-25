@@ -18,7 +18,7 @@
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Diagnostics/Telemetry/ConsentSettingListener.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -66,6 +66,61 @@ namespace sw
         uint64           _crashTime{ 0 }; ///< 크래시 파일 시각(초)
         uint32           _attempts{ 0 };
         CrashReportState _state{ CrashReportState::Local };
+    };
+
+    /** @brief 매니페스트 `files` 의 원소 하나입니다. */
+    REFLECT()
+    struct CrashReportFileEntry
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "name" )
+        string _name;
+        PROPERTY( Name = "bytes" )
+        uint64 _bytes{ 0 };
+    };
+
+    /**
+     * @brief 묶음의 매니페스트(`manifest.json`) 스키마입니다. 파이썬 도구도 같은 키로 읽고 쓴다(`CrashReportManifestKey`).
+     * @details 보고 프로세스는 엔진 없이 읽으므로(`ScopedStartupTypeRegistry`) 칸은 내장 형식뿐이다. 객체 · 배열 칸은 원문(`RawJSON`)이고, 모르는 상태 이름은 Local 로 본다.
+     */
+    REFLECT()
+    struct CrashReportManifest
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "schema" )
+        uint32 _schema{ 1 };
+        PROPERTY( Required, Name = "session" )
+        string _session;
+        PROPERTY( Required, Name = "crashTime" )
+        uint64 _crashTime{ 0 }; ///< 크래시 파일 시각(초)
+        PROPERTY( Name = "bundledBy" )
+        string _bundledBy; ///< 묶은 실행의 세션
+        PROPERTY( Name = "context", RawJSON )
+        string _context; ///< 컨텍스트 파일의 `키 : 값` 줄
+        PROPERTY( Name = "reason" )
+        string _reason;
+        PROPERTY( Name = "buildID" )
+        string _buildID;
+        PROPERTY( Name = "build" )
+        string _build;
+        PROPERTY( Name = "platform" )
+        string _platform;
+        PROPERTY( Name = "rhi" )
+        string _rhi;
+        PROPERTY( Name = "gpu" )
+        string _gpu;
+        PROPERTY( Name = "system", RawJSON )
+        string _system; ///< 묶은 기계의 사양
+        PROPERTY( Name = "files", RawJSON )
+        string _files; ///< 묶은 파일(`CrashReportFileEntry` 배열)
+        PROPERTY( Name = "breadcrumbCount" )
+        uint32 _breadcrumbCount{ 0 };
+        PROPERTY( Required, Name = "attempts" )
+        uint32 _attempts{ 0 };
+        PROPERTY( Name = "state" )
+        string _state; ///< `toString( CrashReportState )`
     };
 
     /**

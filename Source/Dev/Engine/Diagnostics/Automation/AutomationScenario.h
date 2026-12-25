@@ -66,10 +66,28 @@ namespace sw
     };
 
     /** @struct AutomationAttribute @brief 단계 요소의 속성 하나(이름과 텍스트)입니다. 단계 처리기가 해석합니다. */
-    struct AutomationAttribute
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationAttribute
     {
+        REFLECT_BODY();
+
+        PROPERTY()
         string _name{};
+        PROPERTY()
         string _value{};
+    };
+
+    /**
+     * @struct AutomationStepAttributes
+     * @brief 단계 원소의 속성 전부입니다. 단계 종류가 원소 이름이라 속성 이름은 단계마다 다르다 — 열린 이름 목록으로 받아 두고 단계 처리기가 제 구조체로 읽는다(`AutomationStep::readProperties`).
+     */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationStepAttributes
+    {
+        REFLECT_BODY();
+
+        PROPERTY( ExtraAttributes )
+        vector<AutomationAttribute> _listAttribute{};
     };
 
     class ValidationContext;

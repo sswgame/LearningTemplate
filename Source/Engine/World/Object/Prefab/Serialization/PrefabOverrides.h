@@ -13,6 +13,8 @@ namespace sw
 {
     class PrefabAsset;
 
+    enum class SerializeFormat : uint8; // 정의는 SerializePurpose.h
+
     /**
      * @struct PrefabPartOverride
      * @brief 프리팹 인스턴스가 그 안의 중첩 부품 하나에 덮어쓴 것입니다(`<PrefabOverrides>` 안의 `<Part>` 항목, 유니티 nested override).
@@ -99,5 +101,11 @@ namespace sw
          * @return 읽지 못하거나 경로 · 본문이 빈 항목이 있으면 오류를 알리고 false 입니다.
          */
         [[nodiscard]] static bool collectPartOverrides( string_view overrideXML, vector<PrefabPartOverride>& outListPartOverride );
+
+        /**
+         * @brief 직렬화한 글 @p stateText(오브젝트 상태 · 덮어쓴 것, 형식은 @p format — XML 또는 JSON) 안에서 프리팹 경로로 보이는 값(`.prefab` 이 든 글)을 @p inoutListPath 끝에 더합니다.
+         * @details 값이 어느 칸인지 묻지 않고 문서의 모든 속성 값 · 원소 글 · JSON 글을 본다 — 상태는 직렬화기가 쓴 글이라 칸 구조체가 없다. 비었거나 읽지 못하는 글은 건너뜁니다.
+         */
+        static void collectPrefabPaths( string_view stateText, SerializeFormat format, vector<string>& inoutListPath );
     };
 } // namespace sw

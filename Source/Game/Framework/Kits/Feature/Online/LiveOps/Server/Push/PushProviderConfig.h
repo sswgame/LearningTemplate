@@ -4,7 +4,7 @@
  * @details - 설정 파일은 `{"providers":[{"kind":"fcm","serviceAccountEnvironment":"<변수>","tokenUrl":"…","sendUrl":"…"},
  *            {"kind":"apns","keyEnvironment":"<변수>","keyId":"…","teamId":"…","topic":"<번들 id>","sendUrl":"…"}]}` 이다. 자격(서비스 계정 키 · 인증 키)은 파일에 쓰지 않고
  *            환경 변수에서 읽는다. 변수가 없거나 키가 틀리면 서버 기동이 실패한다(가짜로 대신 뜨지 않는다). 설정 파일이 없으면 실제 제공자를 만들지 않는다.
- *          - 종류마다 쓸 수 있는 키가 정해져 있다(종류마다 반사 구조체 `FCMPushEntry` · `APNSPushEntry` 하나를 `JSONFields` 로 읽고 그 구조체를 그대로 든다). 다른 종류의 키는 철자 오류와 같이 거절한다.
+ *          - 종류마다 쓸 수 있는 키가 정해져 있다(종류마다 반사 구조체 `FCMPushEntry` · `APNSPushEntry` 하나를 `OnlineProviderEntry::readSettings` 로 읽고 그 구조체를 그대로 든다). 다른 종류의 키는 철자 오류와 같이 거절한다.
  *            `tokenURL` · `sendURL` 은 비우면 제공자의 공식 주소이고, 가짜 서버(테스트)나 개발 환경(`apns` 샌드박스)을 가리킬 때만 쓴다. `https://` 주소가 있는데 신뢰 파일(CA 번들 PEM)이 없으면 오류다.
  *          - 제공자는 응답을 자기만 회수하므로 제공자마다 HTTP 클라이언트 하나를 둔다(`fcm` 은 HTTP/1.1, `apns` 는 HTTP/2). 발송기를 내린 뒤에 그룹을 `shutdown` 해야 한다(발송기가 제공자를 빌려 쓴다).
  *          - 개발 구성은 `{"kind":"fake"}` 항목(종류 이름은 개발 기능 DLL 이 `LiveOpsDevExtension` 으로 올린다, 다른 키 없음)으로 가짜 제공자를 고른다. 배포는 그 종류가 없어 "모르는 종류" 오류로 기동이 멈춘다.
@@ -60,8 +60,9 @@ namespace sw
         Duration _tokenRefreshMin{}; ///< 403 뒤 제공자 토큰을 다시 서명하기까지 지켜야 할 최소 간격
     };
 
-    class JSONValue;
     class OnlineProviderClients;
+
+    struct OnlineProviderEntry;
 
     /** @brief 푸시 제공자 하나의 설정입니다. 종류의 항목을 읽은 그대로 듭니다. */
     struct SW_KIT_SERVER_API PushProviderConfig
@@ -76,7 +77,7 @@ namespace sw
         Entry  _entry{}; ///< 종류의 항목
 
         /** @brief 제공자 파일(`OnlineProviderFile::read`)의 항목 하나를 읽습니다. 모르는 키, 모르는 종류, 빠진 필수 키는 오류입니다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 한다. */
-        [[nodiscard]] static expected<void> readEntry( const JSONValue& entry, PushProviderConfig& outConfig );
+        [[nodiscard]] static expected<void> readEntry( const OnlineProviderEntry& entry, PushProviderConfig& outConfig );
         /** @brief 비밀을 읽고 HTTP 클라이언트를 시작해 TLS 를 등록한 뒤 제공자를 만듭니다. 비밀이 없거나 키를 쓸 수 없으면 오류입니다. */
         [[nodiscard]] static expected<unique_ptr<IPushNotificationProvider>> createProvider( const PushProviderConfig& config, string_view trustFile, OnlineProviderClients& clients );
 

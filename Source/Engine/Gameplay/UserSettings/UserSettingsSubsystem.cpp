@@ -941,7 +941,7 @@ namespace sw
 
     bool UserSettingsSubsystem::isAvailableAt( uint32 settingIndex ) const
     {
-        return ( _schema.getSettings()[settingIndex]._platformMask & UserSettingsPlatform::getCurrent() ) != 0;
+        return _schema.getSettings()[settingIndex].isOnPlatform( UserSettingsSchema::getCurrentPlatform() );
     }
 
     bool UserSettingsSubsystem::isEnabledAt( uint32 settingIndex ) const

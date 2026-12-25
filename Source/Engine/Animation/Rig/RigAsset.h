@@ -136,7 +136,11 @@ namespace sw
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<RigAsset>::acquire` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& issues );
-        [[nodiscard]] bool parseTarget( const XMLNode& value, ValidationContext& issues );
+        [[nodiscard]] bool loadTargets( const XMLNode& list, ValidationContext& issues );
+        [[nodiscard]] bool loadNodes( const XMLNode& list, ValidationContext& issues );
+        /** @brief 읽은 대상 줄을 실행 형식으로 옮겨 더합니다. 따르는 곳이 하나가 아니거나 이름이 겹치면 오류이고 false 입니다. */
+        [[nodiscard]] bool addTarget( const RigTargetParams& params, ValidationContext& issues );
+        /** @brief 노드 줄 하나를 읽습니다. `type` 이 노드를 만들고, 나머지 칸은 그 노드의 구조체가 읽는다. */
         [[nodiscard]] bool loadNode( const XMLNode& value, ValidationContext& issues );
 
     private:

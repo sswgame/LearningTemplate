@@ -30,7 +30,7 @@ namespace sw
 
     /**
      * @brief 본에 붙은 충돌체 하나입니다. 점은 본 공간(본의 모델 변환으로 옮김)이고, `_bone` 이 `kModelSpaceBone` 이면 이미 모델 공간입니다.
-     * @details PROPERTY 칸은 리그 데이터 `<colliders><item …/>` 의 키다. 붙을 본 · 목표 이름은 `RigSpringColliderParams` 가 함께 읽는다.
+     * @details PROPERTY 칸은 리그 데이터 `<colliders><item …/>` 의 키다. 붙을 본 · 목표 이름은 `RigSpringColliderParams` 가 더한다.
      */
     REFLECT()
     struct SW_API RigSpringCollider
@@ -54,23 +54,15 @@ namespace sw
     /**
      * @brief 입자 하나(루트 다음 본)의 물성입니다. 사슬 값(`RigSpringSettings`)을 이 입자에서만 바꿉니다 — VRM 스프링 본은 관절마다 값이 다르다.
      * @details 입자 i 는 본 i 의 위치이고 본 i − 1 을 돌린다. VRM 관절 j(본 j, 끝은 본 j + 1)의 값이 입자 j + 1 의 값이다.
-     *          PROPERTY 칸은 리그 데이터 `<joints><item …/>` 의 키다. 적지 않은 키는 사슬 값이다(노드가 사슬 값으로 채운 뒤 덮어 읽는다).
+     *          파일 칸(`<joints><item …/>`)은 `RigSpringJointParams` 이고, 적지 않은 칸은 사슬 값으로 채운다.
      */
-    REFLECT()
-    struct SW_API RigSpringParticleSettings
+    struct RigSpringParticleSettings
     {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "gravity" )
-        float3 _gravity{}; ///< 월드 가속도(m/s²)다. 사슬이 중력을 덮어쓰지 않으면 월드 중력 × 배율이 더해진다(`RigSpringChain::simulate`).
-        PROPERTY( Name = "stiffness", Min = 0.0, Max = 1.0, Units = ratio )
+        float3  _gravity{};         ///< 월드 가속도(m/s²)다. 사슬이 중력을 덮어쓰지 않으면 월드 중력 × 배율이 더해진다(`RigSpringChain::simulate`).
         float32 _stiffness{ 0.1f }; ///< 애니메이션 자세 쪽으로 당기는 비율(0..1)이다.
-        PROPERTY( Name = "axis_pull", Min = 0.0, Units = "m/s" )
-        float32 _axisPull{ 0.0f }; ///< 부모에서 애니메이션 방향으로 미는 속도(m/s)다 — VRM stiffness 와 같은 항(three-vrm `boneAxis × stiffness × delta`).
-        PROPERTY( Name = "damping", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _damping{ 0.1f }; ///< 스텝마다 잃는 속도 비율(0..1)이다.
-        PROPERTY( Name = "radius", Min = 0.0, Units = m )
-        float32 _radius{ 0.02f }; ///< 입자 반지름(충돌)이다.
+        float32 _axisPull{ 0.0f };  ///< 부모에서 애니메이션 방향으로 미는 속도(m/s)다 — VRM stiffness 와 같은 항(three-vrm `boneAxis × stiffness × delta`).
+        float32 _damping{ 0.1f };   ///< 스텝마다 잃는 속도 비율(0..1)이다.
+        float32 _radius{ 0.02f };   ///< 입자 반지름(충돌)이다.
     };
 
     /**

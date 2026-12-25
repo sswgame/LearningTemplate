@@ -435,19 +435,19 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePointer )
 }
 
 /**
- * @brief [ReflectionPropertyInfoTest] `PROPERTY( HandRead )` 는 그 칸의 메타데이터에만 손 읽기 표시를 켠다
- * @details 자동 읽기가 건너뛸 칸은 칸 이름 목록이 아니라 이 표시로 고른다. 생성기가 표의 멤버 이름(`_bHandRead`)으로 플래그(`kHandRead`)를 지어 싣는다.
+ * @brief [ReflectionPropertyInfoTest] 지정자 플래그(`PROPERTY( ChildElement )`)는 그 칸의 메타데이터에만 켜진다
+ * @details 생성기가 표의 멤버 이름(`_bChildElement`)으로 플래그(`kChildElement`)를 지어 싣는다. 결함이면 자식 원소 칸이 속성으로 읽히거나 속성 칸이 자식 원소로 읽힌다.
  */
-SW_TEST_CASE( ReflectionPropertyInfoTest, HandReadMarksOnlyTheMarkedField )
+SW_TEST_CASE( ReflectionPropertyInfoTest, AnnotationFlagMarksOnlyTheMarkedField )
 {
-    const sw::TypeInfo* pInfo = sw::HandReadSubject::StaticType();
+    const sw::TypeInfo* pInfo = sw::ElementFieldSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pInfo );
-    const sw::PropertyInfo* pLayout = pInfo->findProperty( sw::hashed_string( "_layout" ) );
-    const sw::PropertyInfo* pCount  = pInfo->findProperty( sw::hashed_string( "_count" ) );
-    SW_REQUIRE_NOT_NULL( pLayout );
-    SW_REQUIRE_NOT_NULL( pCount );
-    SW_EXPECT_TRUE( pLayout->_metadata->hasFlag( sw::PropertyMetadataFlag::kHandRead ) );
-    SW_EXPECT_TRUE( pCount->_metadata->hasFlag( sw::PropertyMetadataFlag::kHandRead ) == false );
+    const sw::PropertyInfo* pSource = pInfo->findProperty( sw::hashed_string( "_source" ) );
+    const sw::PropertyInfo* pLimit  = pInfo->findProperty( sw::hashed_string( "_limit" ) );
+    SW_REQUIRE_NOT_NULL( pSource );
+    SW_REQUIRE_NOT_NULL( pLimit );
+    SW_EXPECT_TRUE( pSource->_metadata->hasFlag( sw::PropertyMetadataFlag::kChildElement ) );
+    SW_EXPECT_TRUE( pLimit->_metadata->hasFlag( sw::PropertyMetadataFlag::kChildElement ) == false );
 }
 
 /**

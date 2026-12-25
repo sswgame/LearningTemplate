@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
+#include "Core/Container/map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -23,9 +24,20 @@
 
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
+    /** @brief TextureImportConfig.json 의 뿌리입니다. */
+    REFLECT()
+    struct TextureImportConfigFile
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "kinds", Required )
+        map<TextureKind, TextureKindRule> _mapKind{};
+    };
+
     namespace
     {
         /**
@@ -122,85 +134,41 @@ namespace sw::editor
     bool TextureImportConfig::load( string_view text )
     {
         return StagedRead::into( *this, [text]( TextureImportConfig& staged )
-        { return staged.readJSONString( text ); } );
+        { return staged.readKinds( text ); } );
     }
 
-    bool TextureImportConfig::readJSONString( string_view jsonString )
+    bool TextureImportConfig::readKinds( string_view text )
     {
-        JSONDocument doc;
-        if ( doc.parse( jsonString ) == false )
-        {
-            SW_LOG_ERROR_ID( "TextureImportConfig.FailedParseTextureImportConfigJSON", "Failed to parse TextureImportConfig JSON." );
+        // 모르는 쓰임 이름 · 키 · 값은 칸 읽기가 이름과 함께 거절한다.
+        const auto [file, bRead] = JSONFields::readText<TextureImportConfigFile>( text, "TextureImportConfig" );
+        if ( bRead == false )
             return false;
-        }
-
-        const JSONValue root = doc.getRoot();
-        if ( root.isObject() == false )
-        {
-            SW_LOG_ERROR_ID( "TextureImportConfig.TextureImportConfigRootNotObject", "TextureImportConfig root is not an object." );
-            return false;
-        }
-
-        if ( JSONFields::hasOnlyKnownKeys( root, { "kinds" }, "TextureImportConfig" ) == false )
-            return false;
-        const JSONValue kindsValue = root.get( "kinds" );
-        if ( kindsValue.isObject() == false )
-        {
-            SW_LOG_ERROR_ID( "TextureImportConfig.KindsMissing", "TextureImportConfig: \"kinds\" 객체(쓰임마다 압축 설정)가 없습니다." );
-            return false;
-        }
         const EnumInfo* const pKindInfo = findEnumInfo<TextureKind>();
-        if ( pKindInfo == nullptr )
+        SW_ASSERT( pKindInfo != nullptr ); // `kinds` 의 키를 이 열거로 읽었다
+        // 빠진 쓰임을 기본값으로 구우면 결과가 말없이 바뀐다.
+        const size_t kindCount = pKindInfo->_listEnumerator.size();
+        _listKindRule.reserve( kindCount );
+        for ( size_t index = 0; index < kindCount; ++index )
         {
-            SW_LOG_ERROR_ID( "TextureImportConfig.KindEnumMissing", "TextureImportConfig: TextureKind 열거가 등록되지 않았습니다(리플렉션 등록 결함)." );
-            return false;
-        }
-
-        // 쓰임마다 한 번씩 읽는다. 모르는 이름 · 빠진 쓰임은 로드 오류다(빠진 쓰임을 기본값으로 구우면 결과가 말없이 바뀐다).
-        const size_t  kindCount = pKindInfo->_listEnumerator.size();
-        vector<uint8> listRead( kindCount, uint8{ 0 } );
-        _listKindRule.assign( kindCount, TextureImportRule{} );
-        for ( const string& name : kindsValue.getMemberNames() )
-        {
-            const optional<TextureKind> kind  = tryParseEnum<TextureKind>( name );
-            const size_t                index = kind.has_value() ? static_cast<size_t>( *kind ) : kindCount;
-            if ( index >= kindCount )
+            const TextureKind kind  = static_cast<TextureKind>( index );
+            const auto        found = file._mapKind.find( kind );
+            if ( found == file._mapKind.end() )
             {
-                SW_LOG_ERROR_ID( "TextureImportConfig.UnknownKind", "TextureImportConfig: '%#' 는 텍스처 쓰임(TextureKind)이 아닙니다. 고를 수 있는 쓰임: %#", name, makeKindListInternal() );
+                SW_LOG_ERROR_ID( "TextureImportConfig.KindMissing", "TextureImportConfig: 쓰임 '%#' 의 설정이 없습니다(kinds 는 모든 쓰임을 적는다).", getEnumName( kind ) );
                 return false;
             }
-            TextureImportRule& rule = _listKindRule[index];
-            rule._kind              = *kind;
+            TextureImportRule rule;
+            static_cast<TextureKindRule&>( rule ) = found->second;
+            rule._kind                            = kind;
             StringBuilder<constant::buffer::kMax128> label;
-            label.appendFormat( "TextureImportConfig kind '%#'", name );
-            if ( JSONFields::overlayProperties( kindsValue.get( name ), rule, label.view() ) == false )
-                return false;
-            if ( rule._kind != *kind )
-            {
-                SW_LOG_ERROR_ID( "TextureImportConfig.KindEntryNamesOtherKind", "%#: 쓰임 항목 안에 다른 kind 를 적었습니다.", label.view() );
-                return false;
-            }
-            // 곁 파일 이름은 원본 하나의 짝이다. 쓰임 값에 두면 그 쓰임의 모든 원본이 같은 파일을 읽는다.
-            if ( rule._normalRoughnessSource.empty() == false || rule._listChannelSource.empty() == false )
-            {
-                SW_LOG_ERROR_ID( "TextureImportConfig.FileSettingInKind", "%#: normalRoughnessSource · channelSources 는 원본 곁 파일을 적는 칸이라 그 원본 .meta 에 둡니다.", label.view() );
-                return false;
-            }
+            label.appendFormat( "TextureImportConfig kind '%#'", getEnumName( kind ) );
             const string srgbError = makeSRGBWithoutPairErrorInternal( label.view(), rule );
             if ( srgbError.empty() == false )
             {
                 SW_LOG_ERROR_ID( "TextureImportConfig.SRGBWithoutPair", "%#", srgbError );
                 return false;
             }
-            listRead[index] = 1;
-        }
-        for ( size_t index = 0; index < kindCount; ++index )
-        {
-            if ( listRead[index] == 0 )
-            {
-                SW_LOG_ERROR_ID( "TextureImportConfig.KindMissing", "TextureImportConfig: 쓰임 '%#' 의 설정이 없습니다(kinds 는 모든 쓰임을 적는다).", getEnumName( static_cast<TextureKind>( index ) ) );
-                return false;
-            }
+            _listKindRule.push_back( std::move( rule ) );
         }
         SW_LOG_INFO_ID( "TextureImportConfig.LoadedTextureImportConfigKinds", "TextureImportConfig 를 읽었습니다: 쓰임 %# 개.", kindCount );
         return true;
@@ -231,7 +199,7 @@ namespace sw::editor
     const TextureImportRule& TextureImportConfig::getKindRule( TextureKind kind ) const
     {
         const size_t index = static_cast<size_t>( kind );
-        SW_ASSERT( index < _listKindRule.size() ); // 읽은 설정은 모든 쓰임을 든다(`readJSONString`)
+        SW_ASSERT( index < _listKindRule.size() ); // 읽은 설정은 모든 쓰임을 든다(`readKinds`)
         return _listKindRule[index];
     }
 
@@ -280,3 +248,5 @@ namespace sw::editor
         return normalizedBuilder.view().find( marker.view() ) != string_view::npos;
     }
 } // namespace sw::editor
+
+#include "TextureImportConfig.cpp.gen.inl"
