@@ -580,7 +580,7 @@ namespace
     {
         LedgerItemState state;
         state._enhanceLevel = 2;
-        state._listSocketed = { "gem_nova", "gem_ward" };
+        state._listSocketed = { LedgerAssetID::parseOrEmpty( "item.gem_nova" ), LedgerAssetID::parseOrEmpty( "item.gem_ward" ) };
         return state;
     }
 } // namespace
@@ -746,6 +746,9 @@ SW_TEST_CASE( TradeLogicTest, EquipmentIsMintedOnceWithState )
     SW_EXPECT_TRUE( mintEquipment( world, kAlice, kSocketedBlade, &tampered, "test/mint/rune" ) == LedgerResult::JournalKeyReused );
     SW_EXPECT_TRUE( mintEquipment( world, kBob, kSocketedBlade, &tampered, "test/mint/again" ) == LedgerResult::Invalid );
     SW_EXPECT_EQUAL( int64( 0 ), world.getBalanceOf( kBob, kSocketedBlade ) );
+    LedgerItemState currencySocket;
+    currencySocket._listSocketed = { LedgerAssetID::parseOrEmpty( "cur.gem" ) }; // 아이템 정의가 아닌 것은 끼울 수 없다
+    SW_EXPECT_TRUE( mintEquipment( world, kAlice, kBoundBlade, &currencySocket, "test/mint/socket" ) == LedgerResult::Invalid );
 
     // 두 계정에 한 요청으로 — 둘 다 "레코드 없음" 을 읽는 길
     const LedgerAssetID   twin    = LedgerAssetID::parseOrEmpty( "item.blade_rune-0000000000000003" );

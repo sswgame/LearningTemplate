@@ -223,11 +223,11 @@ namespace sw
         static constexpr int32   kUnlimitedTransfer  = -1; ///< `_transferLeft` 의 "제한 없음"
 
         PROPERTY( MaxCount = LedgerItemState::kMaxSockets )
-        vector<string> _listSocketed{}; ///< 어빌리티 칸에 끼운 아이템 id(칸 번호 순서, 빈 칸은 빈 글)
+        vector<LedgerAssetID> _listSocketed{}; ///< 어빌리티 칸에 끼운 아이템 정의 `item.<정의>`(칸 번호 순서, 빈 칸은 빈 id)
         PROPERTY( MaxCount = LedgerItemState::kMaxOptionLines )
         vector<LedgerItemOption> _listOption{}; ///< 굴려 붙은 부옵션
         PROPERTY( MaxCount = LedgerItemState::kMaxPastForms )
-        vector<string> _listPastForm{}; ///< 진화를 되돌릴 앞 아이템 id
+        vector<LedgerAssetID> _listPastForm{}; ///< 진화를 되돌릴 앞 아이템 정의 `item.<정의>`
         PROPERTY( Min = 0 )
         int32 _declinedLevel{ 0 }; ///< `EvolutionRecord::_declinedLevel`
         PROPERTY( Min = 0.0 )
@@ -241,7 +241,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bBound{ SW_FALSE }; ///< 귀속 장비다. 원장이 계정에서 소각이 아닌 곳으로 가는 이동을 거절한다(WoW soulbound)
 
-        /** @brief 칸 수 · 글 길이 · 단계 범위 안이면 true 입니다. */
+        /** @brief 칸 수 · 글 길이 · 단계가 범위 안이고 끼운 것 · 앞 형태가 아이템 정의이면 true 입니다. */
         [[nodiscard]] bool isValid() const;
         /** @brief 다른 계정으로 넘길 수 있으면 true 입니다(귀속이 아니고 이전 횟수가 남았다). 거래 제시와 원장 이동이 같은 규칙을 본다. */
         [[nodiscard]] bool isTransferable() const { return _bBound != SW_TRUE && _transferLeft != 0; }

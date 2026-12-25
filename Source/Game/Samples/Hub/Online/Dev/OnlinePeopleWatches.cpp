@@ -406,10 +406,10 @@ namespace sw
                 StringBuilder<constant::buffer::kMax512> text;
                 text.appendFormat( "%#+%#", pItem->_assetID.getDefinitionID().getName(), pItem->_state._enhanceLevel );
                 const utf8* pSeparator = " ";
-                for ( const string& socketed : pItem->_state._listSocketed )
+                for ( const LedgerAssetID& socketed : pItem->_state._listSocketed )
                 {
                     text.append( pSeparator );
-                    text.append( socketed );
+                    text.append( socketed.getName() );
                     pSeparator = ",";
                 }
                 outValue.setText( text.toString() );

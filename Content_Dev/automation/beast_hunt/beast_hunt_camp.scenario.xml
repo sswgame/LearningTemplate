@@ -18,7 +18,7 @@
 	<AdvanceSimulation frames="10"/> <!-- 거절되는지 볼 시간(시간이 내용) -->
 	<Expect watch="BeastHunt.Preparing" equals="1"/>
 	<ExpectLog id="BeastHunt.MealNotCooked" count="1"/>
-	<Action name="BeastHunt.Cook"/>
+	<Action name="BeastHunt.Carve"/>
 	<WaitUntil watch="BeastHunt.MealReady" equals="1" timeoutFrames="30"/>
 	<Action name="BeastHunt.Start"/>
 	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>

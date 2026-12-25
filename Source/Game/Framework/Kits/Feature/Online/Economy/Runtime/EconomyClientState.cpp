@@ -52,9 +52,9 @@ namespace sw
                 inoutSlot._enhanceFailCount = state._enhanceFailCount;
                 inoutSlot._durability       = state._durability;
                 inoutSlot._listSocketed.clear();
-                for ( const string& socketed : state._listSocketed )
+                for ( const LedgerAssetID& socketed : state._listSocketed )
                 {
-                    inoutSlot._listSocketed.push_back( hashed_string( socketed ) );
+                    inoutSlot._listSocketed.push_back( hashed_string( socketed.getName() ) );
                 }
                 inoutSlot._listOption.clear();
                 for ( const LedgerItemOption& option : state._listOption )
@@ -62,9 +62,9 @@ namespace sw
                     inoutSlot._listOption.push_back( RolledOption{ hashed_string( option._id ), option._value } );
                 }
                 inoutSlot._evolution._listPastForm.clear();
-                for ( const string& pastForm : state._listPastForm )
+                for ( const LedgerAssetID& pastForm : state._listPastForm )
                 {
-                    inoutSlot._evolution._listPastForm.push_back( hashed_string( pastForm ) );
+                    inoutSlot._evolution._listPastForm.push_back( hashed_string( pastForm.getName() ) );
                 }
                 inoutSlot._evolution._declinedLevel = state._declinedLevel;
             }

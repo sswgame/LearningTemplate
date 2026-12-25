@@ -448,9 +448,9 @@ namespace sw
         const bool bExtraOk = bLists && bWear;
         if ( bExtraOk == false || bLimits == false )
             return false;
-        for ( const string& socketed : _listSocketed )
+        for ( const LedgerAssetID& socketed : _listSocketed )
         {
-            if ( socketed.size() > static_cast<size_t>( LedgerConstant::kMaxAssetIDSize ) )
+            if ( socketed.isEmpty() == false && socketed.getKind() != LedgerAssetKind::Item )
                 return false;
         }
         for ( const LedgerItemOption& option : _listOption )
@@ -458,9 +458,9 @@ namespace sw
             if ( option._id.empty() || option._id.size() > static_cast<size_t>( LedgerItemOption::kMaxIDSize ) )
                 return false;
         }
-        for ( const string& pastForm : _listPastForm )
+        for ( const LedgerAssetID& pastForm : _listPastForm )
         {
-            if ( pastForm.size() > static_cast<size_t>( LedgerConstant::kMaxAssetIDSize ) )
+            if ( pastForm.getKind() != LedgerAssetKind::Item )
                 return false;
         }
         return true;
@@ -469,9 +469,9 @@ namespace sw
     void LedgerItemState::write( BitWriter& outWriter, const LedgerItemState& state )
     {
         outWriter.writeVarUint( state._listSocketed.size() );
-        for ( const string& socketed : state._listSocketed )
+        for ( const LedgerAssetID& socketed : state._listSocketed )
         {
-            ServiceKeyUtil::writeString( outWriter, socketed );
+            ServiceKeyUtil::writeString( outWriter, socketed.getText() );
         }
         outWriter.writeVarInt( state._enhanceLevel );
         outWriter.writeVarInt( state._enhanceFailCount );
@@ -483,9 +483,9 @@ namespace sw
             outWriter.writeVarInt( option._value );
         }
         outWriter.writeVarUint( state._listPastForm.size() );
-        for ( const string& pastForm : state._listPastForm )
+        for ( const LedgerAssetID& pastForm : state._listPastForm )
         {
-            ServiceKeyUtil::writeString( outWriter, pastForm );
+            ServiceKeyUtil::writeString( outWriter, pastForm.getText() );
         }
         outWriter.writeVarInt( state._declinedLevel );
         outWriter.writeBits( BitUtil::floatToBits( state._durability ), kDurabilityBitCount );

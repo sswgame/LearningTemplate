@@ -92,7 +92,7 @@ namespace sw
         hashed_string _trapAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Tranquilizer Action" )
         hashed_string _tranqAction{};
-        PROPERTY( Required, Category = "Input", DisplayName = "Carve Action" )
+        PROPERTY( Required, Category = "Input", DisplayName = "Carve Action", Tooltip = "Carves a fallen beast, or cooks the chosen meal at camp" )
         hashed_string _carveAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Potion Action" )
         hashed_string _potionAction{};
@@ -106,8 +106,6 @@ namespace sw
         hashed_string _alliesAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Start Action" )
         hashed_string _startAction{};
-        PROPERTY( Required, Category = "Input", DisplayName = "Cook Action", Tooltip = "Cooks the chosen meal at camp" )
-        hashed_string _cookAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Focus Action", Tooltip = "Held: focus mode, showing open wounds" )
         hashed_string _focusAction{};
         PROPERTY( Category = "View", DisplayName = "Fighter Prefab", Required )
@@ -194,7 +192,7 @@ namespace sw
                 director.cycleChoice( BeastHuntChoice::Meal );
             if ( input.wasActionTriggered( _alliesAction ) )
                 director.cycleChoice( BeastHuntChoice::Allies );
-            if ( input.wasActionTriggered( _cookAction ) )
+            if ( input.wasActionTriggered( _carveAction ) )
                 director.cookMeal();
             if ( input.wasActionTriggered( _startAction ) )
                 director.startHunt();

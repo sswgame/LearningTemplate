@@ -188,8 +188,17 @@ namespace sw
                     return false;
                 if ( listField[2] != "-" )
                 {
-                    StringUtil::forEachToken( listField[2], ",", [&item]( string_view socketed )
-                    { item._state._listSocketed.push_back( string( socketed ) ); } );
+                    bool bAllItems = true;
+                    StringUtil::forEachToken( listField[2], ",", [&item, &bAllItems]( string_view socketed )
+                    {
+                        const optional<LedgerAssetID> socketedID = LedgerAssetID::make( LedgerAssetKind::Item, socketed );
+                        if ( socketedID.has_value() )
+                            item._state._listSocketed.push_back( *socketedID );
+                        else
+                            bAllItems = false;
+                    } );
+                    if ( bAllItems == false )
+                        return false;
                 }
                 item._state._bBound                   = bBound ? SW_TRUE : SW_FALSE;
                 const optional<LedgerAssetID> assetID = LedgerAssetID::makeItemInstance( listField[0], SecureRandom::nextUint64() );

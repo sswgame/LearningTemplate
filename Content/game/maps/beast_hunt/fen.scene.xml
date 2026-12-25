@@ -72,7 +72,6 @@
 					                        _mealAction="BeastHunt.Meal"
 					                        _alliesAction="BeastHunt.Allies"
 					                        _startAction="BeastHunt.Start"
-					                        _cookAction="BeastHunt.Cook"
 					                        _focusAction="BeastHunt.Focus"
 					                        _fighterPrefab="guid:d2d9056c68a15eabd00a04317606c0de"
 					                        _blockPrefab="guid:f6418ed33e7a72367fdefc36aae0f8d5"
