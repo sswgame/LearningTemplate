@@ -97,6 +97,20 @@ namespace
     };
 } // namespace
 
+/** @brief [NetSelfPoseTest] 입력을 받지 않은 자리(호스트 · 동료 판단이 모는 몸)는 시간이 흘러도 확인 틱이 0 이고, 떠난 사람의 것은 다음 사람에게 남지 않는다 */
+SW_TEST_CASE( NetSelfPoseTest, AckCountsOnlyAfterAnInput )
+{
+    NetInputAck ack;
+    ack.advance( GameSeconds{ 1.0f } );
+    SW_EXPECT_EQUAL( 0u, ack.computeTick() );
+    ack.receive( 40 );
+    ack.advance( GameSeconds{ NetClock::kTickStep * 3.0f } );
+    SW_EXPECT_EQUAL( 43u, ack.computeTick() );
+    ack.reset();
+    ack.advance( GameSeconds{ 1.0f } );
+    SW_EXPECT_EQUAL( 0u, ack.computeTick() );
+}
+
 /**
  * @brief [NetSelfPoseTest] 이동을 보낸 프레임에 그리는 자리가 움직인다. 고정 틱이 차지 않는 짧은 프레임에도 그렇다
  *        결함: 자기 몸도 표본 두 간격 뒤를 그려 누른 뒤 0.13~0.2 초를 서 있었다(항해 · 보스 레이드 · 숨은 역할의 클라이언트)

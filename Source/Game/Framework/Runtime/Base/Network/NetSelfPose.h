@@ -21,37 +21,41 @@ namespace sw
 {
     /**
      * @class NetInputAck
-     * @brief 호스트: 원격 사람 하나의 입력이 든 예측 틱과, 그 입력이 걸린 뒤 흐른 시간입니다.
-     * @details 틱은 클라이언트가 준 값이라 판정에 쓰지 않고 그대로 돌려주기만 한다.
+     * @brief 호스트: 원격 사람 하나의 입력에 실려 온 번호와, 그 입력이 걸린 뒤 흐른 시간입니다. 번호는 예측 틱이거나, 보낸 쪽이 예측 틱으로 되돌릴 수 있는 입력 차례입니다.
+     * @details 클라이언트가 준 값이라 판정에 쓰지 않고 그대로 돌려주기만 한다.
      */
     class NetInputAck
     {
     public:
         NetInputAck()
-            : _inputTick{ 0 }
+            : _inputKey{ 0 }
             , _elapsedSeconds{ 0.0f }
+            , _bReceived{ SW_FALSE }
         {
         }
 
         /** @brief 떠났거나 자리를 돌려준 사람의 것을 잊습니다. */
         void reset() { *this = NetInputAck{}; }
-        /** @brief 예측 틱 @p inputTick 뒤로 쓰는 새 입력이 걸렸습니다. */
-        void receive( uint32 inputTick )
+        /** @brief 번호 @p inputKey 가 실린 새 입력이 걸렸습니다. */
+        void receive( uint32 inputKey )
         {
-            _inputTick      = inputTick;
+            _inputKey       = inputKey;
             _elapsedSeconds = 0.0f;
+            _bReceived      = SW_TRUE;
         }
-        /** @brief 걸린 입력으로 판이 @p frameTime 만큼 흘렀습니다. */
-        void advance( GameSeconds frameTime ) { _elapsedSeconds += frameTime.count(); }
+        /** @brief 걸린 입력으로 판이 @p frameTime 만큼 흘렀습니다. 받은 입력이 없으면 세지 않습니다. */
+        void advance( GameSeconds frameTime ) { _elapsedSeconds += _bReceived == SW_TRUE ? frameTime.count() : 0.0f; }
 
+        uint32 getInputKey() const { return _inputKey; }
         /** @brief 걸린 입력으로 흐른 틱 수입니다. */
         uint32 computeServedTicks() const { return MathUtil::roundToInt<uint32>( _elapsedSeconds / NetClock::kTickStep ); }
-        /** @brief 지금 자리가 클라이언트의 어느 예측 틱 뒤의 자리인지입니다. 0 은 아직 입력을 받지 않았다는 뜻입니다. */
-        uint32 computeTick() const { return _inputTick + computeServedTicks(); }
+        /** @brief 번호가 예측 틱일 때, 지금 자리가 클라이언트의 어느 예측 틱 뒤의 자리인지입니다. 0 은 아직 입력을 받지 않았다는 뜻입니다. */
+        uint32 computeTick() const { return _inputKey + computeServedTicks(); }
 
     private:
-        uint32  _inputTick;
+        uint32  _inputKey;
         float32 _elapsedSeconds;
+        uint8   _bReceived;
     };
 
     /**
@@ -112,8 +116,11 @@ namespace sw
             const PredictionReconcileResult result = _prediction.reconcile( inputAck, served, _position, step, isClose );
             if ( result == PredictionReconcileResult::TickOverwritten )
                 restart( before, served ); // 기록보다 오래 밀렸다. 남은 입력이 없으므로 호스트의 자리를 쓴다
-            else if ( result == PredictionReconcileResult::Corrected )
+            if ( result == PredictionReconcileResult::Corrected )
+            {
+                _shownPosition = _shownPosition + ( _position - before ); // `update` 앞에 그려도 보정이 두 번 들지 않는다
                 addCorrection( before, _position );
+            }
             return result;
         }
 
