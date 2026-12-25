@@ -23,6 +23,7 @@
 		<EditorPanelTitles _title="Data Table Editor" _label="Data Table Editor" />
 		<EditorPanelTitles _title="Debug Stats" _label="Debug Stats" />
 		<EditorPanelTitles _title="Dialogue Graph" _label="Dialogue Graph" />
+		<EditorPanelTitles _title="Facial Rig" _label="Facial Rig" />
 		<EditorPanelTitles _title="GM Tool" _label="GM Tool" />
 		<EditorPanelTitles _title="Game" _label="Game" />
 		<EditorPanelTitles _title="Gimmick Graph" _label="Gimmick Graph" />
