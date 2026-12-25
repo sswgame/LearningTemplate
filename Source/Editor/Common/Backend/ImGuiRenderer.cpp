@@ -137,6 +137,9 @@ namespace sw::editor
                 }
             }
 
+            /** @brief 그리기 목록 하나의 인덱스가 차지하는 uint 칸 수입니다(16비트 둘이 한 칸, 홀수면 반 칸이 남는다). */
+            static size_t countIndexWords( const ImDrawList& list ) { return ( static_cast<size_t>( list.IdxBuffer.Size ) + 1u ) / 2u; }
+
             /** @brief 보조 창의 스왑체인 크기(픽셀)입니다. 0 이면 1 로 둔다 — 스왑체인은 0 크기로 만들 수 없다. */
             static uint32 toPixels( float32 size, float32 scale ) { return MathUtil::max( 1u, static_cast<uint32>( size * ( scale > 0.0f ? scale : 1.0f ) ) ); }
         };
@@ -196,7 +199,6 @@ namespace sw::editor
         RHIPipelineState                           _pso{};                           ///< UI 대상 포맷의 PSO(캡처 텍스처 · 보조 창도 같은 포맷이다)
         RHIFormat                                  _psoFormat{ RHIFormat::Unknown }; ///< `_pso` 를 만든 포맷 — 스왑체인을 다시 만들어 UI 대상 포맷이 바뀌면 `prepareFrame` 이 다시 만든다
         RHIStructuredBuffer                        _wordBuffer{};                    ///< 이번 프레임의 정점 · 인덱스(uint 칸)
-        vector<uint32>                             _listWord;                        ///< 올릴 칸 모으기(프레임마다 크기를 맞추고 덮어쓴다)
         unordered_map<const ImDrawList*, ListBase> _mapListBase;                     ///< 이번 프레임에 올린 목록의 시작 칸
         vector<FrameTexture>                       _listFrameTexture;                ///< 이번 프레임의 칸별 bindless 번호 · sRGB 여부(그리기가 잠금 없이 읽는다 — `prepareFrame` 이 채운다)
         /// @brief 패널이 등록한(이 렌더러가 만들지 않은) 텍스처마다 한 번 받은 bindless 번호입니다(렌더 스레드 전용). 번호는 텍스처 주인의 파괴가 놓는다 — 이 렌더러는
@@ -419,7 +421,8 @@ namespace sw::editor
             }
         }
 
-        // 3) 그리기 목록 — 정점(uint 다섯) 다음에 16비트 인덱스를 그대로(uint 하나에 둘, 홀수면 반 칸을 비운다) 목록마다 잇는다.
+        // 3) 그리기 목록 — 정점(uint 다섯) 다음에 16비트 인덱스를 그대로(uint 하나에 둘, 홀수면 남는 반 칸은 0) 목록마다 잇는다.
+        //    여기서는 목록마다의 시작 칸만 정하고, 바이트는 아래에서 같은 차례로 업로드 메모리에 바로 쓴다(`writeDrawLists`).
         SW_EDITOR_PROFILE_SCOPE( "RT.Editor.drawListUpload" );
         impl._mapListBase.clear();
         size_t wordTotal = 0;
@@ -429,33 +432,18 @@ namespace sw::editor
                 continue;
             for ( const ImDrawList* pList : pDrawData->CmdLists )
             {
-                wordTotal += static_cast<size_t>( pList->VtxBuffer.Size ) * Internal::kVertexWords + ( static_cast<size_t>( pList->IdxBuffer.Size ) + 1u ) / 2u;
+                const size_t   vertexWordCount = static_cast<size_t>( pList->VtxBuffer.Size ) * Internal::kVertexWords;
+                Impl::ListBase base{};
+                base._vertexWord         = static_cast<uint32>( wordTotal );
+                base._indexHalf          = static_cast<uint32>( ( wordTotal + vertexWordCount ) * 2u );
+                impl._mapListBase[pList] = base;
+                wordTotal += vertexWordCount + Internal::countIndexWords( *pList );
             }
         }
         if ( wordTotal == 0 )
             return;
-        // 비우지 않고 크기만 맞춘다 — 늘어난 만큼만 0 으로 채운다. 곧 덮어쓰고, 홀수 인덱스의 남는 반 칸은 읽지 않는다.
-        impl._listWord.resize( wordTotal );
-        size_t wordOffset = 0;
-        for ( const ImDrawData* pDrawData : listDrawData )
-        {
-            if ( pDrawData == nullptr )
-                continue;
-            for ( const ImDrawList* pList : pDrawData->CmdLists )
-            {
-                const size_t   vertexWordCount = static_cast<size_t>( pList->VtxBuffer.Size ) * Internal::kVertexWords;
-                const size_t   indexWordCount  = ( static_cast<size_t>( pList->IdxBuffer.Size ) + 1u ) / 2u;
-                Impl::ListBase base{};
-                base._vertexWord = static_cast<uint32>( wordOffset );
-                base._indexHalf  = static_cast<uint32>( ( wordOffset + vertexWordCount ) * 2u );
-                Memory::copy( impl._listWord.data() + wordOffset, pList->VtxBuffer.Data, vertexWordCount * sizeof( uint32 ) );
-                Memory::copy( impl._listWord.data() + wordOffset + vertexWordCount, pList->IdxBuffer.Data, static_cast<size_t>( pList->IdxBuffer.Size ) * sizeof( ImDrawIdx ) );
-                impl._mapListBase[pList] = base;
-                wordOffset += vertexWordCount + indexWordCount;
-            }
-        }
         const uint32 wordCount = static_cast<uint32>( wordTotal );
-        // 버퍼 늘리기 · 올리기를 `drawListUpload` 의 칸 모으기와 나눠 잰다.
+        // 버퍼 늘리기 · 올리기를 `drawListUpload` 의 칸 정하기와 나눠 잰다.
         SW_EDITOR_PROFILE_SCOPE( "RT.Editor.drawListSubmit" );
         // 모자라면 `ensureCapacity` 가 1.5 배로 키워 다시 만든다(창이 커지며 프레임마다 조금씩 늘 때 다시 만들기를 줄인다).
         if ( impl._wordBuffer.ensureCapacity( &device, sizeof( uint32 ), wordCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
@@ -464,7 +452,32 @@ namespace sw::editor
             impl._mapListBase.clear();
             return;
         }
-        (void)impl._wordBuffer.upload( phase, impl._listWord.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
+        // 프레임마다 통째로 올린다. 스냅샷의 목록에서 업로드 메모리로 바로 쓴다(`RHIStructuredBuffer::fill`) — 이어 붙인 사본을 거치면 UI 정점 · 인덱스 전부를 프레임마다 두 번 복사한다.
+        const RHIBufferFillDelegate fillWords = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&listDrawData]( void* pDestination )
+        { writeDrawLists( listDrawData, static_cast<uint32*>( pDestination ) ); } );
+        (void)impl._wordBuffer.fill( phase, wordCount * static_cast<uint32>( sizeof( uint32 ) ), fillWords );
+    }
+
+    void ImGuiRenderer::writeDrawLists( const vector<ImDrawData*>& listDrawData, uint32* pDestination )
+    {
+        using Internal    = ImGuiRendererInternal;
+        size_t wordOffset = 0;
+        for ( const ImDrawData* pDrawData : listDrawData )
+        {
+            if ( pDrawData == nullptr )
+                continue;
+            for ( const ImDrawList* pList : pDrawData->CmdLists )
+            {
+                const size_t     vertexWordCount = static_cast<size_t>( pList->VtxBuffer.Size ) * Internal::kVertexWords;
+                const size_t     indexCount      = static_cast<size_t>( pList->IdxBuffer.Size );
+                ImDrawIdx* const pIndex          = reinterpret_cast<ImDrawIdx*>( pDestination + wordOffset + vertexWordCount );
+                Memory::copy( pDestination + wordOffset, pList->VtxBuffer.Data, vertexWordCount * sizeof( uint32 ) );
+                Memory::copy( pIndex, pList->IdxBuffer.Data, indexCount * sizeof( ImDrawIdx ) );
+                if ( indexCount % 2u != 0 )
+                    pIndex[indexCount] = 0; // 남는 반 칸 — 셰이더는 읽지 않지만 올리는 바이트를 정해 둔다
+                wordOffset += vertexWordCount + Internal::countIndexWords( *pList );
+            }
+        }
     }
 
     void ImGuiRenderer::render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> listExcludedTexture )
