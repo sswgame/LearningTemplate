@@ -57,6 +57,10 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
 #if defined( WEBGPU )
     #define SW_NO_TEXTURE_LOD_QUERY 1
 #endif
+// 보수적 깊이(SV_DepthGreaterEqual)가 없는 언어. WGSL 은 그냥 깊이만 있다(tint: "ExecutionMode DepthGreater is not supported in WGSL").
+#if defined( WEBGPU )
+    #define SW_NO_CONSERVATIVE_DEPTH 1
+#endif
 // UAV 에서 읽은 수로 끝나는 반복 안에 그룹 동기화를 둘 수 없는 언어. FXC(cs_5_0)는 X3663 으로, WGSL 은 균일 제어 흐름 규칙으로 거절한다(vfx_simulate.hlsl).
 #if defined( DX11 ) || defined( WEBGPU )
     #define SW_NO_SYNC_IN_DIVERGENT_LOOP 1

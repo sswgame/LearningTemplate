@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 식생(FoliageComponent) 먼 셀의 팔면체 임포스터 — 인스턴스마다 카메라를 보는 쿼드 하나에 구운 아틀라스의 세 프레임을 섞는다(impostor.hlsl).
      아틀라스 텍스처 · 경계 구 · 프레임 수는 컴포넌트가 메시마다 인스턴스에 싣는다(MeshImpostor). 프로퍼티 이름 · 타입 · 순서는 impostor.hlsl 의 SW_MATERIAL 구조체와 같다.
-     MATERIAL_VERTEX_DEFORM 은 위치 오프셋 훅(판 세우기)을 켜고 깊이 프리패스에서 빼며, 그림자 패스는 이 셰이더가 판을 빛 쪽으로 세워 그린다. -->
+     MATERIAL_VERTEX_DEFORM 은 위치 오프셋 훅(판 세우기)을 켠다. 깊이 패스(그림자 · 깊이 프리패스)도 이 셰이더가 그 패스의 눈 쪽으로 판을 세워 그린다.
+     alphaMode 는 Mask 여야 한다 — 판이 구운 깊이로 자기 깊이를 내는 픽셀 단계가 깊이 패스에도 붙는다(impostor.hlsl 의 SW_MATERIAL_PIXEL_DEPTH_OFFSET). -->
 <MaterialDef formatVersion="0" name="Impostor" shaderPath="guid:a6bc5753db6d22f0d3c08c9c01292a05" surfaceModel="Lit" alphaMode="Mask" cullMode="None">
 	<_properties>
 		<item name="_tint" type="Vector4" defaultValue="1.0 1.0 1.0 1.0" displayName="Tint" group="Impostor"/>
