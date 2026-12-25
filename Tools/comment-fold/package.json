@@ -1,7 +1,7 @@
 {
   "name": "comment-fold",
   "displayName": "Comment Fold",
-  "description": "Fold or unfold the comments of a C, C++ or HLSL file with one toggle - all of them or one kind (file header, documentation, plain). Strings and raw strings are never mistaken for comments, and code folding is left alone.",
+  "description": "Fold or unfold the comments of a C, C++ or HLSL file with one toggle - all of them or one kind (file header, documentation, plain) - and reopen each file the way you left it. Strings and raw strings are never mistaken for comments, and code folding is left alone.",
   "version": "1.1.0",
   "publisher": "sw-engine",
   "license": "MIT",
@@ -103,7 +103,13 @@
           "type": "boolean",
           "default": false,
           "scope": "language-overridable",
-          "markdownDescription": "Fold comments (the kinds in `#commentFold.kinds#`) when a C, C++ or HLSL file is opened for the first time in this window."
+          "markdownDescription": "Fold comments (the kinds in `#commentFold.kinds#`) when a C, C++ or HLSL file is opened for the first time in this window. A file whose state is remembered (`#commentFold.rememberState#`) opens the way you left it instead."
+        },
+        "commentFold.rememberState": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "markdownDescription": "Remember per file which kinds of comment you folded, and fold them again when the file is reopened - also after the window is reloaded. Stored in the workspace state for the most recently toggled files."
         },
         "commentFold.minimumLineCount": {
           "type": "integer",

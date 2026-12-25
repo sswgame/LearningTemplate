@@ -13,7 +13,7 @@ C · C++ · HLSL 파일(`.h` · `.hpp` · `.inl` · `.cpp` · `.c` · `.cc` · `
 | `Comment Fold: Toggle Documentation Comments` | 명령 팔레트 | 문서 주석만 |
 | `Comment Fold: Toggle Plain Comments` | 명령 팔레트 | 그 밖의 주석만 |
 
-토글은 대상 종류 가운데 하나라도 접혀 있으면 모두 펴고, 모두 펴져 있을 때만 접습니다(섞여 있으면 편다). 상태는 문서마다 기억합니다.
+토글은 대상 종류 가운데 하나라도 접혀 있으면 모두 펴고, 모두 펴져 있을 때만 접습니다(섞여 있으면 편다).
 상태 표시줄 단추는 지금 상태를 보입니다: 펴짐 `$(unfold) Comments`, 토글 대상이 모두 접힘 `$(fold) Comments`, 일부만 접힘 `$(fold) Comments: doc · plain`.
 코드 블록의 접힘 상태는 건드리지 않습니다 — 주석 범위의 시작 줄에만 VS Code 의 `editor.fold` / `editor.unfold` 를 겁니다.
 
@@ -38,12 +38,20 @@ C/C++(`ms-vscode.cpptools`, `C_Cpp.codeFolding` 켜짐) · clangd 확장이 없�
 
 문자열 · 문자 리터럴 · 원시 문자열(`R"(...)"`) 안의 `//` · `/*` 는 주석이 아닙니다. 자릿수 구분자(`1'000`)와 줄 잇기(`\`)도 가립니다.
 
+## 상태 기억
+
+- 파일마다 어느 종류를 접었는지 기억해, 다시 열면 그대로 접습니다. 작업 영역 저장소에 두므로 창을 다시 열어도 남습니다(설정 `commentFold.rememberState`. 가장 최근에 토글한 파일부터 `FoldState.js` 의 `kMaxRememberedFileCount` 개까지).
+- "모두 폈다" 도 기억입니다. `foldOnOpen` 으로 접혀 열린 파일을 편 뒤에는 그 파일이 펴진 채로 열립니다.
+- 기억이 없는 파일은 `foldOnOpen` 을 따릅니다. 제목 없는 문서는 기억하지 않습니다.
+- VS Code 는 "이 범위가 접혀 있는가" 를 알려 주지 않습니다. 그래서 확장이 접고 편 것을 기억하되, 편집기에 보이는 줄로 그 기억을 바로잡습니다 — 한 종류에서 화면에 있는 주석이 모두 펴져 있으면 "펴짐", 모두 접혀 있으면 "접힘" 입니다. `Unfold All` 로 밖에서 편 뒤의 토글이 헛돌지 않고 바로 접습니다.
+
 ## 설정
 
 설정 이름 · 기본값 · 설명의 정본은 `package.json` 입니다(VS Code 설정 화면에서 `@ext:sw-engine.comment-fold`). 모두 언어별로 덮어쓸 수 있습니다(`"[hlsl]": { "commentFold.foldOnOpen": true }`).
 
 - `commentFold.kinds` — `Toggle Comments` 와 `foldOnOpen` 이 접는 종류입니다. 기본은 셋 다이고, 파일 머리를 열어 두려면 `["doc", "plain"]` 으로 둡니다.
-- `commentFold.foldOnOpen` — 이 창에서 처음 여는 파일의 주석을 접은 채로 엽니다.
+- `commentFold.foldOnOpen` — 이 창에서 처음 여는 파일의 주석을 접은 채로 엽니다. 기억이 있는 파일은 기억대로 열립니다.
+- `commentFold.rememberState` — 파일마다 접은 종류를 기억합니다(기본 켜짐).
 - `commentFold.minimumLineCount` — 이 줄 수 이상인 주석만 접습니다(최소 2).
 
 ## 설치
@@ -60,8 +68,8 @@ code --install-extension Tools/comment-fold/dist/comment-fold-<판>.vsix
 ## 테스트
 
 ```bash
-py -3 -m Scripts vscode-extension test Tools/comment-fold                 # 토크나이저 · 범위와 종류 · 토글 방향 단위 테스트
-py -3 -m Scripts vscode-extension test --integration Tools/comment-fold   # + 격리된 VS Code 에서 토글 · 종류별 토글 · kinds · foldOnOpen · 단축키 충돌
+py -3 -m Scripts vscode-extension test Tools/comment-fold                 # 토크나이저 · 범위와 종류 · 토글 방향 · 기억 바로잡기 · 파일별 기억 단위 테스트
+py -3 -m Scripts vscode-extension test --integration Tools/comment-fold   # + 격리된 VS Code 에서 토글 · 종류별 토글 · kinds · foldOnOpen · 상태 기억 · 단축키 충돌
 ```
 
 ## 고치는 곳
@@ -77,7 +85,7 @@ py -3 -m Scripts vscode-extension test --integration Tools/comment-fold   # + �
 - `editor.foldingStrategy` 가 `indentation` 이면 VS Code 가 접기 제공자를 쓰지 않아 접히지 않습니다(기본 `auto`).
 - 다른 확장(C/C++ · clangd)의 접기 범위가 이 확장의 주석 범위와 엇갈리면 VS Code 가 한쪽을 버립니다. 같은 줄에서 시작하는 남의 주석 범위가 이기면 그 범위가 접힙니다.
 - 파일 하나의 접기 범위가 `editor.foldingMaximumRegions`(기본 5000)를 넘으면 넘친 범위는 접히지 않습니다.
-- VS Code 의 `Unfold All` 처럼 밖에서 펼치면 기억한 상태(접힘)와 어긋납니다 — 그다음 한 번은 펼치기(바뀌는 것 없음)로 상태만 맞춥니다.
+- 밖에서(`Unfold All` · 손으로) 접고 편 것은 화면에 보이는 주석으로만 알아챕니다. 화면 밖에서만 바뀌었거나 한 종류가 화면에서 반쯤 접혀 있으면 기억한 상태를 그대로 씁니다.
 - `#include <a//b>` 같은 헤더 이름 안의 `//` 는 주석으로 봅니다.
 - clangd 확장이 깔려 있으면 코드 범위는 clangd 에 맡깁니다. clangd 가 범위를 내지 못하는 문서(제목 없는 문서, 서버가 뜨지 않은 때)는 주석만 접힙니다.
 - HLSL 의 다른 확장이 코드 범위를 내면 이 확장의 들여쓰기 범위와 겹칠 수 있습니다(같은 줄에서 시작하면 VS Code 가 하나만 남깁니다).

@@ -8,7 +8,8 @@
  *          - package.json 의 명령이 모두 걸리는가.
  *          - `Toggle Comments` 가 주석만 접고(숨은 줄 = 주석 안쪽 줄) 코드 블록 · 문자열 안 `//` 는 그대로 두는가, 다시 누르면 다 펼치는가.
  *          - 종류별 토글과 설정 `commentFold.kinds` 가 그 종류만 접는가.
- *          - `commentFold.foldOnOpen` 을 켜면 새로 연 파일의 주석이 접혀 열리는가.
+ *          - 손으로 편 것을 화면에서 알아채는가(다음 토글이 헛돌지 않는다).
+ *          - `commentFold.foldOnOpen` 을 켜면 새로 연 파일의 주석이 접혀 열리는가, 토글한 파일은 닫았다 열어도 그대로인가(`rememberState`).
  *          - 기본 단축키가 다른 기본 단축키와 겹치지 않는가.
  *          실패하면 던져서 VS Code 가 0 이 아닌 코드로 끝나게 합니다. 접힘은 편집기의 `visibleRanges`(접힌 줄은 빠진다)로 봅니다.
  */
@@ -84,7 +85,7 @@ async function runChecks() {
     for (const contribution of extension.packageJSON.contributes.commands)
         assert.ok(listRegisteredCommand.includes(contribution.command), `${contribution.command} is registered`);
     assert.deepEqual(controller.getFoldRanges(editor.document).map((range) => [range.start, range.end, range.kind]), [[0, 1, 'header'], [3, 4, 'plain'], [7, 8, 'plain'], [11, 12, 'doc']]);
-    assert.deepEqual(controller.getSettings(editor.document), { kinds: ['header', 'doc', 'plain'], foldOnOpen: false, minimumLineCount: 2 }, 'settings are read by their package.json names');
+    assert.deepEqual(controller.getSettings(editor.document), { kinds: ['header', 'doc', 'plain'], foldOnOpen: false, rememberState: true, minimumLineCount: 2 }, 'settings are read by their package.json names');
     // 접기 모델이 제공자 범위를 받을 때까지(첫 계산은 비동기) 기다린다.
     await new Promise((resolve) => setTimeout(resolve, 500));
 
@@ -119,6 +120,17 @@ async function runChecks() {
     await vscode.commands.executeCommand('commentFold.toggle');
     await waitForHiddenLines(editor, [], 'a mixed state unfolds');
 
+    // 4) 손으로 편 것을 화면에서 알아챈다 — 다음 토글이 "이미 접혀 있다" 고 헛돌지 않는다
+    await vscode.commands.executeCommand('commentFold.toggle');
+    await waitForHiddenLines(editor, [1, 4, 8, 12], 'folded again');
+    await vscode.commands.executeCommand('editor.unfoldAll');
+    await waitForHiddenLines(editor, [], 'unfolded behind the back of the extension');
+    await waitUntil(() => listFoldedKinds(controller, editor.document).length === 0, 'the known state follows what the editor shows');
+    await vscode.commands.executeCommand('commentFold.toggle');
+    await waitForHiddenLines(editor, [1, 4, 8, 12], 'the next toggle folds instead of unfolding nothing');
+    await vscode.commands.executeCommand('commentFold.toggle');
+    await waitForHiddenLines(editor, [], 'and unfolds');
+
     // 5) 설정 kinds: 전체 토글이 고른 종류만 접는다(파일 머리를 열어 둔다)
     await vscode.workspace.getConfiguration('commentFold').update('kinds', ['doc', 'plain'], vscode.ConfigurationTarget.Global);
     await waitUntil(() => controller.getSettings(editor.document).kinds.length === 2, 'the kinds setting is read again');
@@ -132,6 +144,36 @@ async function runChecks() {
     await vscode.workspace.getConfiguration('commentFold').update('foldOnOpen', true, vscode.ConfigurationTarget.Global);
     const openedEditor = await openSampleEditor();
     await waitForHiddenLines(openedEditor, [1, 4, 8, 12], 'foldOnOpen folds a newly opened file');
+    await vscode.workspace.getConfiguration('commentFold').update('foldOnOpen', undefined, vscode.ConfigurationTarget.Global);
+
+    // 7) rememberState: 토글한 파일은 다시 열면 그 종류가 접혀 열린다. 손으로 편 파일은 foldOnOpen 이어도 펴진 채로 열린다.
+    //    VS Code 는 탭을 닫은 문서를 얼마 뒤에야 닫으므로(기다릴 수 없다) 닫힐 때 · 다시 보일 때 하는 일을 직접 부른다.
+    const filePath = path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, 'Remembered.cpp');
+    fs.writeFileSync(filePath, kListSampleLine.join('\n'));
+    const fileEditor = await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(filePath));
+    const reopen = async () => {
+        controller.forgetDocument(fileEditor.document);
+        await controller.handleActiveEditor(fileEditor);
+    };
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await vscode.commands.executeCommand('commentFold.toggleDoc');
+    await waitForHiddenLines(fileEditor, [12], 'the documentation comment folds in the file');
+    await vscode.commands.executeCommand('editor.unfoldAll');
+    await waitForHiddenLines(fileEditor, [], 'the folds are gone, as when VS Code does not restore them');
+    await reopen();
+    await waitForHiddenLines(fileEditor, [12], 'the file reopens with the documentation comment folded');
+    assert.deepEqual(listFoldedKinds(controller, fileEditor.document), ['doc']);
+    await vscode.commands.executeCommand('commentFold.toggleDoc');
+    await waitForHiddenLines(fileEditor, [], 'unfolded on purpose');
+    await vscode.workspace.getConfiguration('commentFold').update('foldOnOpen', true, vscode.ConfigurationTarget.Global);
+    await waitUntil(() => controller.getSettings(fileEditor.document).foldOnOpen === true, 'the foldOnOpen setting is read again');
+    await reopen();
+    assert.deepEqual(collectHiddenLines(fileEditor), [], 'a file unfolded on purpose stays unfolded although foldOnOpen is on');
+    await vscode.workspace.getConfiguration('commentFold').update('rememberState', false, vscode.ConfigurationTarget.Global);
+    await waitUntil(() => controller.getSettings(fileEditor.document).rememberState === false, 'the rememberState setting is read again');
+    await reopen();
+    await waitForHiddenLines(fileEditor, [1, 4, 8, 12], 'without rememberState foldOnOpen decides');
+    await vscode.workspace.getConfiguration('commentFold').update('rememberState', undefined, vscode.ConfigurationTarget.Global);
     await vscode.workspace.getConfiguration('commentFold').update('foldOnOpen', undefined, vscode.ConfigurationTarget.Global);
 
     // 8) 기본 단축키가 다른 기본 단축키와 겹치지 않는다
