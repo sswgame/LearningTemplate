@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from typing import AbstractSet, Mapping
 
+from common.project_paths import collect_folders
 from lint.index_cache import fold_facts, open_facts, expand_facts
 from lint.lint_rule import LintRule
 from lint.lint_scope import LintScope, get_repo_digest, list_repo_files, list_repo_folders
@@ -55,11 +56,6 @@ def _evaluate_paths(set_file: AbstractSet[str], set_folder: AbstractSet[str], ma
     return list_violation
 
 
-def _list_folders(list_file: list[str]) -> set[str]:
-    """자체 검사용 — 파일 목록의 폴더들(`lint_scope.list_repo_folders` 와 같은 답)."""
-    return {"/".join(path.split("/")[:index]) for path in list_file for index in range(1, path.count("/") + 1)}
-
-
 class CMakePathCaseRule(LintRule):
     id = "cmake-path-case"
     group = "경계"
@@ -80,7 +76,7 @@ class CMakePathCaseRule(LintRule):
     def self_check(self) -> None:
         list_file = ["CMakeLists.txt", "cmake/Modules/Build/OutputLayout.cmake", "Source/Engine/CMakeLists.txt", "Source/Engine/Audio/CMakeLists.txt"]
         text = 'include(${CMAKE_SOURCE_DIR}/cmake/modules/build/OutputLayout.cmake)\nadd_subdirectory(Audio)\nadd_subdirectory(audio)\nadd_subdirectory(${X})\n'
-        set_file, set_folder = set(list_file), _list_folders(list_file)
+        set_file, set_folder = set(list_file), collect_folders(list_file)
         list_violation = _evaluate_paths(set_file, set_folder, {"Source/Engine/CMakeLists.txt": _extract_paths(text)})
         assert list_violation == ["Source/Engine/CMakeLists.txt: 'cmake/modules/build/OutputLayout.cmake' → 실제 이름 'cmake/Modules/Build/OutputLayout.cmake'",
                                  "Source/Engine/CMakeLists.txt: 'audio' → 실제 이름 'Source/Engine/Audio'"], list_violation

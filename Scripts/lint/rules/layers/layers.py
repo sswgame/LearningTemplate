@@ -173,7 +173,7 @@ class TargetIncludePart(RulePart):
         def find_problems() -> list[str]:
             list_module = [make_manifest(path, *fact) for path, fact in expand_facts(manifests.summary).items()]
             layers = read_layer_boundary_rules(self.root, list_path, [module.folder for module in list_module if module.kind == "EditorExtension"])
-            return find_target_problems(expand_facts(includes.summary), read_target_rules(self.root, list_module), layers)
+            return find_target_problems(expand_facts(includes.summary), read_target_rules(self.root, list_file, list_module), layers)
 
         # include 글 · 매니페스트 · 파일 목록 · 표(규칙의 판)가 그대로면 그래프를 다시 걷지 않는다. 본문만 고친 커밋이 이 갈래에 약 3 초를 썼다.
         return self.remember(scope, (includes.digest, manifests.digest, get_repo_digest(self.root)), find_problems)

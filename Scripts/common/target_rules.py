@@ -27,7 +27,7 @@ from common.include_closure import ANY_INCLUDE_PATTERN
 from common.layer_boundary import IMGUI_HEADER_NODE, IMGUI_INCLUDE, LayerBoundaryRules, find_owner
 from common.module_manifest import ModuleManifest, collect_dependency_closure, read_module_manifests
 from common.project_constants import CPP_HEADER_SUFFIXES
-from common.project_paths import CODE_ROOTS, SOURCE_ROOT, is_test_path, list_files_under, to_source_form
+from common.project_paths import CODE_ROOTS, SOURCE_ROOT, collect_folders, is_test_path, to_source_form
 
 TARGET_LAYERS_FILE = "Config/Build/Layers/TargetLayers.toml"
 TARGET_FOLDER_FILE = "Config/Build/TargetFolders.json"
@@ -115,17 +115,19 @@ def _collect_module_closures(list_module: list[ModuleManifest]) -> dict[str, set
     return {f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}": _compute_closure(module, map_by_name) for module in list_module if module.kind in MODULE_KINDS}
 
 
-def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: dict[str, list[str]], map_folder: dict[str, list[str]],
+def collect_guards(list_source_file: Sequence[str], map_rule: dict[str, list[str]], map_allow: dict[str, list[str]], map_folder: dict[str, list[str]],
                    list_module: list[ModuleManifest], rule_file: Path) -> dict[str, list[str]]:
-    """가드 이름 → 막는 헤더. 없는 폴더 · 헤더를 적은 낡은 줄은 멈춘다(옮긴 파일의 줄이 남아 아무것도 막지 않는 꼴)."""
-    list_header = sorted(path.relative_to(source_dir).as_posix() for path in list_files_under(source_dir) if path.suffix in CPP_HEADER_SUFFIXES)
-    list_stale = [prefix for list_prefix in map_rule.values() for prefix in list_prefix if not (source_dir / prefix).exists()]
+    """가드 이름 → 막는 헤더. @p list_source_file 은 `Source/` 아래 저장소 파일(`Source/` 기준)이다. 없는 폴더 · 헤더를 적은 낡은 줄은 멈춘다(옮긴 파일의 줄이 남아 아무것도 막지 않는 꼴)."""
+    set_file = set(list_source_file)
+    set_existing = set_file | collect_folders(set_file)
+    list_header = sorted(path for path in set_file if path.endswith(CPP_HEADER_SUFFIXES))
+    list_stale = [prefix for list_prefix in map_rule.values() for prefix in list_prefix if prefix not in set_existing]
     if list_stale:
         raise ConfigError(rule_file, f"폴더가 없는 가드 줄: {', '.join(sorted(set(list_stale)))} — 표에서 지우세요")
     list_unknown_allow = [guard_name for guard_name in map_allow if guard_name not in map_rule]
     if list_unknown_allow:
         raise ConfigError(rule_file, f"[allow] 에 [guard] 에 없는 가드: {', '.join(sorted(list_unknown_allow))}")
-    list_missing_allow = [header for list_allowed in map_allow.values() for header in list_allowed if not (source_dir / header).is_file()]
+    list_missing_allow = [header for list_allowed in map_allow.values() for header in list_allowed if header not in set_file]
     if list_missing_allow:
         raise ConfigError(rule_file, f"[allow] 의 헤더가 없다: {', '.join(sorted(set(list_missing_allow)))} — 표를 고치세요")
     list_unknown_folder_guard = [guard_name for guard_name in map_folder if guard_name not in map_rule]
@@ -200,23 +202,24 @@ class TargetRules:
         return key[0], self.map_union[key]
 
 
-def read_target_rules(project_root: Path, list_module: list[ModuleManifest] | None = None) -> TargetRules:
-    """@p list_module 이 없으면 매니페스트를 디스크에서 읽는다."""
+def read_target_rules(project_root: Path, list_file: Sequence[str], list_module: list[ModuleManifest] | None = None) -> TargetRules:
+    """@p list_file 은 저장소 파일(저장소 기준)이다. 디스크를 걷지 않아 판정이 목록의 지문(`lint_scope.get_repo_digest`)으로 정해진다. @p list_module 이 없으면 매니페스트를 디스크에서 읽는다."""
     rule_file = project_root / TARGET_LAYERS_FILE
     table = require_config(rule_file)
     map_rule = read_guard_rules(table, rule_file, project_root / TARGET_FOLDER_FILE)
     map_folder = require_value(table, "guardFolder", dict, rule_file)
-    source_dir = project_root / "Source"
     if list_module is None:
-        list_module = read_module_manifests(source_dir)
-    map_guard = collect_guards(source_dir, map_rule, require_value(table, "allow", dict, rule_file), map_folder, list_module, rule_file)
+        list_module = read_module_manifests(project_root / "Source")
+    list_source_file = [path[len(SOURCE_ROOT):] for path in list_file if path.startswith(SOURCE_ROOT)]
+    set_folder = collect_folders(list_source_file)
+    map_guard = collect_guards(list_source_file, map_rule, require_value(table, "allow", dict, rule_file), map_folder, list_module, rule_file)
     map_dev_allow = collect_dev_allow_headers(map_rule, require_value(table, "devAllow", dict, rule_file), map_guard, rule_file)
     map_target = require_value(table, "target", dict, rule_file)
     map_not_built = require_value(table, "notBuilt", dict, rule_file)
     for config_guard in CONFIG_GUARD_TARGET:
         require_value(map_not_built, config_guard, list, rule_file)
     list_unknown = [guard for guard in map_target if guard != NO_GUARD_NAME and guard not in map_rule]
-    list_stale = [folder for list_folder in (*map_target.values(), *map_not_built.values()) for folder in list_folder if not (source_dir / folder).is_dir()]
+    list_stale = [folder for list_folder in (*map_target.values(), *map_not_built.values()) for folder in list_folder if folder not in set_folder]
     if list_unknown or list_stale:
         raise ConfigError(rule_file, f"[target] 에 [guard] 에 없는 가드({', '.join(list_unknown)}), [target] · [notBuilt] 에 없는 폴더({', '.join(list_stale)})")
     list_target_folder = sorted(((folder, guard) for guard, list_folder in map_target.items() for folder in list_folder), key=lambda pair: len(pair[0]), reverse=True)

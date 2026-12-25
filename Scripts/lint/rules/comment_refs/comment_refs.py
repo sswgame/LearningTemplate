@@ -28,6 +28,7 @@ from common import cpp_text
 from common.content_roots import SOURCE, get_content_layout
 from common.cpp_text import CPP_TOKEN
 from common.git import run_git_bytes
+from common.project_constants import CONTENT_FOLDERS_FILE
 from common.project_paths import get_project_root
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule
@@ -229,6 +230,7 @@ class CommentRefsRule(LintRule):
     group = "참조"
     blocks = "주석의 백틱이 가리키는데 저장소에 없는 이름 · 경로"
     why_not_type = "주석 글이 가리키는 것은 컴파일러가 보지 않는다"
+    result_inputs = (CONTENT_FOLDERS_FILE,)   # `LAYOUT` 이 에셋 id 를 이 표로 낸다. 표의 주인은 assets 규칙이라 `inputs` 가 아니라 판에만 넣는다
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """커밋 훅은 어휘 파일이 바뀌었을 때만 돈다. 지운 심볼은 바뀌지 않은 파일의 주석을 낡게 하므로 판정은 늘 저장소 전체다."""
@@ -238,15 +240,13 @@ class CommentRefsRule(LintRule):
         facts = open_facts(self.root, self.id, [__file__, cpp_text.__file__], [path for path in list_repo if _is_vocabulary_path(path)],
                            extract_facts, errors="ignore", contribute=fold_tokens)
 
-        def find_problems() -> list[str]:
-            list_missing = find_missing(facts.summary, list_repo)
-            set_ignored = _list_ignored(self.root, sorted({name for _, _, kind, _, name in list_missing if kind == "path"}))
-            return [f"{path}:{line}: 주석이 가리키는 `{f'{owner}::{name}' if owner else name}` 가 저장소에 없다 — 지금 이름 · 경로로 고치거나 문장을 지운다"
-                    f"(예시는 `<이름>`, 일부러 적는 옛 이름은 {KEEP_MARKER})"
-                    for path, line, kind, owner, name in list_missing if not (kind == "path" and name in set_ignored)]
-
         # 낱말 · 가리킴 토큰과 파일 목록이 그대로면(낱말을 더하거나 빼지 않은 커밋) 약 30 만 토큰을 다시 훑지 않는다.
-        return self.remember(scope, "", (facts.digest, get_repo_digest(self.root)), find_problems)
+        list_missing = self.remember(scope, "", (facts.digest, get_repo_digest(self.root)), lambda: find_missing(facts.summary, list_repo))
+        # git 의 무시 목록(`.gitignore` 여럿 · `info/exclude` · 전역 설정)은 지문으로 다 담을 수 없어 기억 밖에서 늘 묻는다. 없는 경로가 없으면 git 을 띄우지 않는다.
+        set_ignored = _list_ignored(self.root, sorted({name for _, _, kind, _, name in list_missing if kind == "path"}))
+        return [f"{path}:{line}: 주석이 가리키는 `{f'{owner}::{name}' if owner else name}` 가 저장소에 없다 — 지금 이름 · 경로로 고치거나 문장을 지운다"
+                f"(예시는 `<이름>`, 일부러 적는 옛 이름은 {KEEP_MARKER})"
+                for path, line, kind, owner, name in list_missing if not (kind == "path" and name in set_ignored)]
 
     def self_check(self) -> None:
         source = ("class Widget : public Base { void draw(); }; enum class Mode { Fast };\n"

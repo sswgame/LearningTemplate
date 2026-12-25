@@ -15,6 +15,7 @@ Scripts/lint/index_cache.py
 - `shard-<xx>-<조각 해시>.json`: 사실 조각(`shard_of(경로)` 의 sha1 앞 두 자리). 내용 주소라 쓴 뒤 바뀌지 않아 커밋 훅 여럿이 겹쳐도 manifest 와
   어긋나지 않는다. 바뀐 파일 · 지운 파일 · 물은 파일(`want`)의 조각만 읽는다. 어느 manifest 도 가리키지 않고 한 시간 지난 조각은 쓸 때 지우고,
   하루 동안 쓰지 않은 남의 manifest(지운 워크트리의 것)도 그때 지운다.
+- `build/Cache/Lint/remembered/<규칙>-manifest-<작업 폴더 해시>.json`: 판정 기억(`remember_result`)의 열쇠와 결과. 하루 동안 다시 쓰지 않은 것은 다른 기억을 쓸 때 지운다.
 - 요약: 판정에 저장소 전체 합이 필요한 규칙은 사실 대신 파일마다의 토큰(`contribute`)을 접은 수를 읽는다. 사실이 바뀐 파일만큼 옛 토큰을 빼고 새 토큰을
   더한다(옛 사실은 그 파일의 조각에 있다). 사실 전체를 한 번에 읽는 길은 없다 — 호출 그래프처럼 접기 어려운 판정도 요약 + 증분 판정으로 한다(shaders 의 killOrder).
 
@@ -424,7 +425,18 @@ def expand_facts(summary: Iterable[str]) -> dict[str, Any]:
 REMEMBERED_FOLDER = "remembered"
 
 
-def remember_result(project_root: Path, name: str, list_input: Sequence[object], evaluate: Callable[[], list[str]]) -> list[str]:
+def _remove_old_siblings(own_path: Path) -> None:
+    """@p own_path 와 같은 폴더에서 하루 동안 쓰지 않은 다른 파일을 지운다. 아직 쓰는 것을 지워도 한 번 다시 낼 뿐이다."""
+    limit = time.time() - STALE_VERSION_SECONDS
+    for entry in os.scandir(own_path.parent):
+        try:
+            if entry.name != own_path.name and entry.stat().st_mtime < limit:
+                os.unlink(entry.path)
+        except OSError:
+            pass   # 다른 프로세스가 지금 쓰거나 지웠다
+
+
+def remember_result(project_root: Path, name: str, list_input: Sequence[object], evaluate: Callable[[], list[Any]]) -> list[Any]:
     """
     판정 @p evaluate 의 결과를 입력의 지문으로 기억한다. 저장소 전체의 사실로 내는 판정(include 그래프 · 호출 범위)은 커밋 훅마다 다시 내면 초 단위인데,
     입력(요약 지문 `Facts.digest` · 규칙의 판 · 저장소 파일 목록 · 표)은 대부분의 커밋에서 그대로다(ESLint `--cache`, 언리얼 UBT 의 makefile 캐시와 같은 방식).
@@ -442,6 +454,7 @@ def remember_result(project_root: Path, name: str, list_input: Sequence[object],
     list_problem = evaluate()
     path.parent.mkdir(parents=True, exist_ok=True)
     write_json(path, {"key": key, "problems": list_problem})
+    _remove_old_siblings(path)
     return list_problem
 
 
@@ -483,10 +496,4 @@ class ResultStore:
             os.utime(self.path)
             return
         _write_bytes(self.path, pickle.dumps(self.map_new, protocol=pickle.HIGHEST_PROTOCOL))
-        limit = time.time() - STALE_VERSION_SECONDS
-        for entry in os.scandir(self.path.parent):
-            try:
-                if entry.name != self.path.name and entry.stat().st_mtime < limit:
-                    os.unlink(entry.path)
-            except OSError:
-                pass   # 다른 프로세스가 지금 쓰거나 지웠다
+        _remove_old_siblings(self.path)

@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import collections
+import os
 import sys
 import tempfile
 import unittest
@@ -17,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.fixture_files import run_fixture_git  # noqa: E402
 from common.git import run_git  # noqa: E402
-from lint.index_cache import CACHE_FOLDER, compute_blob_id, fold_facts, open_facts, remember_result, expand_facts  # noqa: E402
+from lint.index_cache import CACHE_FOLDER, REMEMBERED_FOLDER, compute_blob_id, fold_facts, open_facts, remember_result, expand_facts  # noqa: E402
 
 
 class IndexCacheTest(unittest.TestCase):
@@ -107,6 +108,10 @@ class IndexCacheTest(unittest.TestCase):
             self.assertEqual(remember_result(root, "probe", ("v1", 8), find_problems), ["문제 2"], "입력이 바뀌면 다시 판정한다")
             self.assertEqual(remember_result(root, "probe", ("v1", 7), find_problems), ["문제 3"], "지난번 것 하나만 기억한다")
             self.assertEqual(remember_result(root, "other", ("v1", 7), find_problems), ["문제 4"], "이름마다 따로 기억한다")
+            old_path, new_path = sorted((root / CACHE_FOLDER / REMEMBERED_FOLDER).iterdir())   # other · probe
+            os.utime(old_path, (0, 0))   # 지운 워크트리가 남긴 기억
+            remember_result(root, "probe", ("v1", 9), find_problems)
+            self.assertEqual(list(new_path.parent.iterdir()), [new_path], "오래 쓰지 않은 기억은 다른 기억을 쓸 때 지운다")
 
     def test_working_tree_key_is_blob_id(self) -> None:
         """스테이지 전 파일의 키가 인덱스 블롭 id 와 같은 식이어야 커밋 훅과 손 린트가 서로의 조각을 낡았다고 보지 않는다."""

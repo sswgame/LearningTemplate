@@ -9,6 +9,7 @@ from __future__ import annotations
 import functools
 import os
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 
@@ -108,6 +109,17 @@ def expand_path_template(template: str, extras: dict[str, str] | None = None) ->
 
     expanded = re.sub(r"\$\{([A-Za-z0-9_()]+)\}", _replace_brace_env, expanded)
     return os.path.expandvars(expanded)
+
+
+def collect_folders(list_path: Iterable[str]) -> frozenset[str]:
+    """@p list_path(posix 상대 경로)의 파일이 든 폴더 모두(뿌리는 뺀다)."""
+    set_folder: set[str] = set()
+    for path in list_path:
+        cut = path.rfind("/")
+        while cut > 0 and (folder := path[:cut]) not in set_folder:   # 이미 든 폴더의 위 폴더는 모두 들어 있다
+            set_folder.add(folder)
+            cut = folder.rfind("/")
+    return frozenset(set_folder)
 
 
 @functools.lru_cache(maxsize=None)
