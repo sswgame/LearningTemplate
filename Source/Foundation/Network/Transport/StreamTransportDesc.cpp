@@ -8,17 +8,15 @@ namespace sw
 {
     void StreamLimit::releaseScratch( SecretBuffer& scratch )
     {
-        if ( scratch.capacity() > static_cast<size_t>( kMaxRetainedScratchBytes ) )
+        releaseScratch( scratch, static_cast<size_t>( kMaxRetainedScratchBytes ) );
+    }
+
+    void StreamLimit::releaseScratch( SecretBuffer& scratch, size_t maxRetainedBytes )
+    {
+        if ( scratch.capacity() > maxRetainedBytes )
             scratch = SecretBuffer{}; // 지운 뒤 블록을 놓는다(연결 수 × 가장 큰 메시지가 되지 않게)
         else
             scratch.secureZero(); // 다음 보내기까지 토큰을 들고 있지 않게. 용량은 다시 쓴다
-    }
-
-    void StreamLimit::releaseScratch( vector<uint8>& scratch )
-    {
-        scratch.clear();
-        if ( scratch.capacity() > static_cast<size_t>( kMaxRetainedScratchBytes ) )
-            scratch.shrink_to_fit(); // 빈 벡터는 블록을 놓는다
     }
 
     bool StreamTransportDesc::validate() const

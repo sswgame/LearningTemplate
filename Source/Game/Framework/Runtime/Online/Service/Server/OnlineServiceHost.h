@@ -360,7 +360,7 @@ namespace sw
         void               notifyAccountLeft( AccountID accountID );
         /** @brief 스트림 지표의 시리즈를 @p registry 에 올립니다. 닫힘 사유는 열거에서 만든다 — 사유를 더하면 손대지 않아도 시리즈가 는다. */
         void registerStreamMetrics( MetricRegistry& registry );
-        /** @brief 전송 누계가 지난 갱신 뒤로 늘어난 만큼을 지표에 더합니다(`update` 마다). */
+        /** @brief 전송 누계가 지난 갱신 뒤로 늘어난 만큼을 지표에 더합니다(`update` 마다, 전송을 내린 뒤 한 번 더). */
         void recordStreamMetrics();
 
     private:

@@ -317,6 +317,19 @@ SW_TEST_CASE( StreamConnectionStateTest, ScratchKeepsASmallBlockAndReleasesALarg
     StreamLimit::releaseScratch( largeCipher );
     SW_EXPECT_TRUE( largeCipher.empty() );
     SW_EXPECT_EQUAL( size_t( 0 ), largeCipher.capacity() );
+
+    // 받은 줄은 상한을 따로 준다 — 목록은 원소 수가 아니라 바이트로 잰다
+    constexpr size_t kRetainedBytes = 1024;
+    vector<uint64>   listEvent( kRetainedBytes / sizeof( uint64 ), uint64{ 5 } );
+    StreamLimit::releaseScratch( listEvent, kRetainedBytes );
+    SW_EXPECT_TRUE( listEvent.empty() );
+    SW_EXPECT_TRUE( listEvent.capacity() > 0 ); // 상한과 같으면 그대로 쥔다
+    listEvent.assign( kRetainedBytes, uint64{ 6 } );
+    StreamLimit::releaseScratch( listEvent, kRetainedBytes );
+    SW_EXPECT_EQUAL( size_t( 0 ), listEvent.capacity() );
+    scratch.append( small.data(), small.size() );
+    StreamLimit::releaseScratch( scratch, small.size() - 1 );
+    SW_EXPECT_EQUAL( size_t( 0 ), scratch.capacity() );
 }
 
 /**

@@ -147,7 +147,7 @@ namespace sw
         StreamMessageEndpoint& operator=( const StreamMessageEndpoint& ) = delete;
 
         [[nodiscard]] bool initialize( IStreamTransport* pTransport, const StreamEndpointDesc& settings );
-        /** @brief 소유자가 전송을 먼저 종료한 뒤 부릅니다. 연결 테이블을 비웁니다. */
+        /** @brief 소유자가 전송을 먼저 종료한 뒤 `poll` 을 도는 스레드에서 부릅니다. 연결 테이블과 넘기지 못한 사건을 비웁니다. */
         void shutdown();
 
         /** @brief 쌓인 사건과 프레임을 @p listener 에 넘깁니다. 핑도 여기서 처리합니다. 반환값은 넘긴 프레임 수입니다. */

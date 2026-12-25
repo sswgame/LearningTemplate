@@ -155,7 +155,7 @@ namespace sw
     public:
         /** @brief 한 번의 보내기 제출이 모으는 조각 수 상한입니다. */
         static constexpr int32 kMaxSendSpans = 16;
-        /** @brief 한 번의 보내기 제출이 모으는 바이트 상한입니다. */
+        /** @brief 한 번의 보내기 호출이 모으는 바이트 상한입니다. 쓴 만큼 바로 돌아오는 `sendmsg` 의 값이고, 다 가져가야 끝나는 IOCP 는 더 작게 건다. */
         static constexpr int32 kMaxSendBytes = 256 * 1024;
         /** @brief 시한 점검(`findExpiredCloseLocked`) 주기입니다. */
         static constexpr Duration kSweepInterval = Duration::fromMilliseconds( 100 );

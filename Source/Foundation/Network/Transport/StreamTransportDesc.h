@@ -31,8 +31,16 @@ namespace sw
          * @details 작은 메시지는 용량을 그대로 다시 써 할당이 끓지 않고, 큰 메시지의 블록은 다음 보내기까지 남지 않는다(프레임 엔드포인트 · WebSocket 장식자가 함께 쓴다).
          */
         static void releaseScratch( SecretBuffer& scratch );
-        /** @brief 지울 것이 없는 버퍼(암호문)의 같은 규칙입니다. 비우고, 용량이 상한을 넘었으면 블록을 놓습니다. */
-        static void releaseScratch( vector<uint8>& scratch );
+        /** @brief 위와 같되 쥐고 있을 용량의 상한을 @p maxRetainedBytes 로 정합니다(연결마다가 아니라 엔드포인트에 하나뿐인 버퍼는 더 넉넉히 쥔다). */
+        static void releaseScratch( SecretBuffer& scratch, size_t maxRetainedBytes );
+        /** @brief 지울 것이 없는 목록(암호문 · 사건)의 같은 규칙입니다. 비우고, 용량이 @p maxRetainedBytes 를 넘었으면 블록을 놓습니다. */
+        template <typename TElement>
+        static void releaseScratch( vector<TElement>& scratch, size_t maxRetainedBytes = static_cast<size_t>( kMaxRetainedScratchBytes ) )
+        {
+            scratch.clear();
+            if ( scratch.capacity() * sizeof( TElement ) > maxRetainedBytes )
+                scratch.shrink_to_fit(); // 빈 벡터는 블록을 놓는다
+        }
     };
 
     /**
@@ -113,8 +121,10 @@ namespace sw
         /**
          * @brief 보낼 줄이 남은 열린 연결이 한 바이트도 내보내지 못한 채 버티는 상한입니다. 넘으면 `SendStalled` 로 끊는다. 0 = 끈다.
          * @details 쉼 시한은 받은 바이트로만 다시 차서, 읽지는 않고 핑 · 요청만 보내는 상대는 걸리지 않는다. 그 연결의 보낼 줄은 `_maxQueuedSendBytes` 아래에 머무는 한
-         *          끝없이 남는다(연결마다 최대 4 MiB). 쓰기 사이의 시간만 재므로 느려도 조금씩 받는 상대는 끊지 않는다(Nginx `send_timeout` 60 초 · HAProxy `timeout client` 자리).
-         *          나간 바이트는 줄에서 지운 때(`StreamSendQueue::consume`)로 센다 — epoll 은 쓴 만큼마다, IOCP 는 걸어 둔 쓰기 하나(최대 256 KB)가 끝날 때다.
+         *          끝없이 남는다(연결마다 최대 4 MiB). 전체 속도가 아니라 쓰기 사이의 시간만 잰다(Nginx `send_timeout` 60 초 · HAProxy `timeout client` 자리).
+         *          나간 바이트는 줄에서 지운 때(`StreamSendQueue::consume`)로 센다 — epoll 은 쓴 만큼마다, IOCP 는 걸어 둔 쓰기 하나(최대 64 KB)가 끝날 때다. 그래서 IOCP 는 시한마다
+         *          64 KB 를 못 받는 상대(60 초면 약 1.1 KB/s 아래)를 받고 있어도 끊을 수 있다. 반대로 시한마다 조금씩만 읽는 상대는 끊지 않는다 — 그 몫은 한 주소에
+         *          `_maxConnectionsPerRemote` × `_maxQueuedSendBytes` 로 묶인다.
          */
         Duration _sendStallTimeout{ Duration::fromSeconds( 60 ) };
         /**

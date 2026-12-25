@@ -275,8 +275,10 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs _pServerBusReadLog with a server bus transport (the assembly owns the bus read metric)" } );
         _settings          = settings;
         _listenerTransport = make_unique<ListenerTransport>( pTransport, settings._pAdminTransport );
-        _pServerBus        = settings._pServerBusTransport != nullptr ? make_unique<ServerBus>( *settings._pServerBusTransport, *settings._pServerBusReadLog ) : nullptr;
-        _schemaHash        = OnlineProtocolRegistry::computeSchemaHash(); // 서비스를 올린 뒤 기동 때 한 번. 같은 빌드의 클라이언트와 같은 값이다
+        // 빌린 전송의 누계는 내려도 남는다. 같은 전송으로 다시 띄웠을 때 지난 몫을 한 번 더 세지 않게, 받기 시작하기 전의 누계를 이미 센 것으로 둔다.
+        _streamMetrics._reported = _listenerTransport->getStats();
+        _pServerBus              = settings._pServerBusTransport != nullptr ? make_unique<ServerBus>( *settings._pServerBusTransport, *settings._pServerBusReadLog ) : nullptr;
+        _schemaHash              = OnlineProtocolRegistry::computeSchemaHash(); // 서비스를 올린 뒤 기동 때 한 번. 같은 빌드의 클라이언트와 같은 값이다
         if ( _endpoint.initialize( _listenerTransport.get(), settings._endpointSettings ) == false )
         {
             releaseTransportSide();
@@ -382,12 +384,20 @@ namespace sw
     void OnlineServiceHost::releaseTransportSide()
     {
         if ( _listenerTransport != nullptr )
+        {
+            // 전송을 내리며 닫는 연결은 poll 이 더 돌지 않아 `onEndpointClosed` 로 오지 않는다. 여기서 종료 사유로 세고, 마지막 누계와 열린 연결 수(0)를 올린다.
+            const int32 openCount = _listenerTransport->getStats()._openCount;
             _listenerTransport->shutdown();
+            MetricCounter* const pShutdownCounter = _streamMetrics._arrDisconnectCounter[StreamCloseReason::Shutdown];
+            if ( pShutdownCounter != nullptr )
+                pShutdownCounter->add( static_cast<uint64>( openCount ) );
+            recordStreamMetrics();
+        }
         _requestServer.shutdown();
         _endpoint.shutdown();
         _mapConnection.clear();
         _mapAccountToConnection.clear();
-        _streamMetrics = StreamMetrics{}; // 시리즈는 레지스트리 것이다 — 다시 띄우면 새 전송의 누계를 0 부터 센다
+        _streamMetrics = StreamMetrics{}; // 시리즈는 레지스트리 것이다 — 다시 띄우면 `initialize` 가 전송의 누계에 맞춰 이어 센다
         _listenerTransport.reset();       // 엔드포인트가 내려간 뒤 — 엔드포인트는 이 묶음을 전송으로 들고 있었다
     }
 

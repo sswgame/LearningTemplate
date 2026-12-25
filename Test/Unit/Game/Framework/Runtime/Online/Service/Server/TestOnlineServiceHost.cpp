@@ -1347,4 +1347,41 @@ SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCountDisconnectsByReasonAndRef
     SW_EXPECT_TRUE( registry.registerGauge( "service_stream_open_connections", "" )->getValue() < 0.5 ); // 전송이 연 연결이 없다
 }
 
+/**
+ * @brief [OnlineServiceHostTest] 관측 — 연결이 열린 채 호스트를 내리면 그 연결을 종료 사유로 세고 열린 연결 게이지를 0 으로 두며, 같은 전송 · 레지스트리로 다시 띄워도 지난 누계를 두 번 세지 않는다
+ * @details 고치기 전에는 내릴 때 닫힌 연결이 어느 사유에도 없고 게이지가 1 로 남았으며, 다시 띄운 호스트의 첫 갱신이 전송의 옛 누계를 통째로 더해 수락이 2 가 됐다.
+ */
+SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCloseOutOnShutdownAndDoNotRecountAfterARestart )
+{
+    MetricRegistry        registry; // 호스트보다 먼저 서고 늦게 진다(호스트가 시리즈를 빌린다)
+    OnlineServiceHostDesc settings = HostFixture::makeSettings();
+    settings._pMetricRegistry      = &registry;
+    HostFixture    rig( settings );
+    ClientSide     client( rig._network, rig.getPort() );
+    MetricCounter* pAccepted = registry.registerCounter( "service_stream_accepted_total", "" );
+    MetricGauge*   pOpen     = registry.registerGauge( "service_stream_open_connections", "" );
+    rig._listClient.push_back( &client );
+    rig.step( 10 );
+    SW_REQUIRE_EQUAL( 1, rig._host.getConnectionCount() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, pAccepted->getValue() );
+    SW_EXPECT_TRUE( pOpen->getValue() > 0.5 );
+
+    rig._listClient.clear();
+    rig._host.shutdown();
+    const vector<MetricLabel> listShutdownLabel{
+        MetricLabel{ "reason", getEnumName( StreamCloseReason::Shutdown ) }
+    };
+    SW_EXPECT_EQUAL( uint64{ 1 }, registry.registerCounter( "service_stream_disconnects_total", "", listShutdownLabel )->getValue() );
+    SW_EXPECT_TRUE( pOpen->getValue() < 0.5 );
+    SW_EXPECT_EQUAL( uint64{ 1 }, pAccepted->getValue() );
+
+    settings._pCacheStore = &rig._cache._store;
+    OnlineServiceHost    restarted;
+    const expected<void> result = restarted.initialize( rig._hostTransport.get(), settings );
+    SW_REQUIRE_TRUE( result.has_value() );
+    restarted.update( rig._clock._serverTime );
+    SW_EXPECT_EQUAL( uint64{ 1 }, pAccepted->getValue() );
+    SW_EXPECT_TRUE( pOpen->getValue() < 0.5 );
+}
+
 SW_TEST_FILE_END()

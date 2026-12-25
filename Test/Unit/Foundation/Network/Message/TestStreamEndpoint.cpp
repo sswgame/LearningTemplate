@@ -502,4 +502,31 @@ SW_TEST_CASE( StreamEndpointTest, MessagesAroundALargeOneArriveIntactInBothDirec
     }
 }
 
+/**
+ * @brief [StreamEndpointTest] 프레임과 닫힘을 넘기지 못한 채 내린 엔드포인트는 다시 띄웠을 때 지난 연결의 사건을 넘기지 않는다
+ * @details 고치기 전에는 `shutdown` 이 연결 표만 비워, 다시 띄운 뒤의 첫 poll 이 옛 프레임 하나와 옛 닫힘을 새로 연 것처럼 넘겼다.
+ */
+SW_TEST_CASE( StreamEndpointTest, RestartedEndpointDropsEventsOfThePreviousRun )
+{
+    StreamEndpointTestRecord serverRecord;
+    StreamEndpointTestRecord clientRecord;
+    test::StreamEndpointPair pair( serverRecord, clientRecord, StreamEndpointDesc{}, LoopbackStreamConditions{} );
+    SW_REQUIRE_TRUE( pair._bReady );
+    pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
+    const uint8 arrBody[4]{ 1, 2, 3, 4 };
+    SW_REQUIRE_TRUE( isQueued( pair._client.sendMessage( pair._clientHandle, arrBody, 4 ) ) );
+    (void)pair._serverTransport->pollIO( 0 ); // 프레임이 엔드포인트의 받은 줄까지 왔다 — poll 은 하지 않는다
+
+    pair._serverTransport->shutdown(); // 닫힘도 받은 줄에 쌓인다
+    pair._server.shutdown();
+    StreamTransportDesc transportSettings;
+    transportSettings._ioThreadCount = 0;
+    SW_REQUIRE_TRUE( pair._server.initialize( pair._serverTransport.get(), StreamEndpointDesc{} ) );
+    SW_REQUIRE_TRUE( pair._serverTransport->initialize( &pair._server, transportSettings ) );
+    SW_EXPECT_EQUAL( 0, pair._server.poll( serverRecord ) );
+    SW_EXPECT_TRUE( serverRecord._listMessage.empty() );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
+}
+
 SW_TEST_FILE_END()

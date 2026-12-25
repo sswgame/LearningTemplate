@@ -40,6 +40,8 @@ namespace sw
             /// 단단한 상한이 전체 예산의 몇 배인가. 멈춤만으로는 연결마다 프레임 하나(1 MiB)씩 더 쌓이므로 그 합을 막는 마지막 방어선이다. 한 주소(연결 64 개)가 쌓을 수 있는
             /// 양(약 112 MiB)이 기본 예산의 두 배 아래라, 네 배면 한 주소가 상한을 채워 다른 연결을 끊게 만들지 못한다.
             static constexpr int64 kReceiveHardLimitMultiple = 4;
+            /// 받은 줄(사건 목록 · 본문 아레나)이 비운 뒤에도 쥐고 있을 용량의 상한(4 MiB)이다. 엔드포인트에 두 벌뿐이라 연결마다의 상한(64 KiB)보다 넉넉히 쥐어 할당이 끓지 않는다.
+            static constexpr size_t kMaxRetainedInboxBytes = static_cast<size_t>( 4 * constant::memory::kBytesPerMegabyte );
             /// 핑 · 핸드셰이크 시한을 훑는 간격입니다. poll 마다 모든 연결을 훑지 않는다(간격이 더 짧으면 그 간격).
             static constexpr Duration kSweepInterval = Duration::fromMilliseconds( 250 );
 
@@ -144,6 +146,14 @@ namespace sw
             ScopedLock<mutex> connectionLock{ connection._mutex };
             connection._bDetached = SW_TRUE;
         } );
+        // 넘기지 못한 사건은 버린다 — 두면 다시 띄운 엔드포인트가 지난 연결의 프레임 · 닫힘을 새 소유자에게 넘긴다. 닫힘 사건이 지우던 핑 표도 함께 비운다.
+        {
+            ScopedLock<mutex> lock{ _inboxMutex };
+            StreamLimit::releaseScratch( _listInbox );
+            StreamLimit::releaseScratch( _inboxBytes );
+        }
+        _totalPendingBytes.store( 0, std::memory_order_relaxed );
+        _mapLastPingTime.clear();
         ScopedLock<mutex> lock{ _tableMutex };
         _pTransport.reset();
         _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
@@ -550,9 +560,7 @@ namespace sw
     {
         _pollThread.assertHeld(); // 받은 것을 꺼내 알리는 스레드는 하나다(엔드포인트 계약) — 꺼낸 목록은 그 스레드 것이다
         {
-            ScopedLock<mutex> lock{ _inboxMutex };
-            _listPolling.clear();
-            _pollingBytes.secureZero();
+            ScopedLock<mutex> lock{ _inboxMutex }; // 바꿔 줄 목록 · 아레나는 지난 poll 끝에 비워 두었다
             _listPolling.swap( _listInbox );
             _pollingBytes.swap( _inboxBytes );
         }
@@ -603,6 +611,9 @@ namespace sw
                 }
             }
         }
+        // 다 넘겼다. 다음 poll 까지 토큰을 들고 있지 않게 지금 지운다. 몰아 받은 뒤의 큰 블록은 놓는다 — 단단한 상한까지 찬 아레나를 계속 쥐지 않는다.
+        StreamLimit::releaseScratch( _listPolling, StreamMessageEndpointInternal::kMaxRetainedInboxBytes );
+        StreamLimit::releaseScratch( _pollingBytes, StreamMessageEndpointInternal::kMaxRetainedInboxBytes );
         // 핸드셰이크 시한 — 수락한 뒤 상한 안에 열림(TLS 핸드셰이크 끝)이 알려지지 않은 연결은 닫는다. 위 층은 열림 전의 연결을 볼 수도 끊을 수도 없어서
         // 여기가 막아야 한다(nginx client_header_timeout · 언리얼 Stateless 핸드셰이크 자리, 감사 N-10).
         // 연결 수만큼 훑는 두 일(핸드셰이크 시한 · 핑)은 poll 마다 하지 않고 `kSweepInterval`(핑 간격이 더 짧으면 그 간격)마다 한다.
