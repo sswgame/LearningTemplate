@@ -140,7 +140,7 @@ namespace sw
         // 겹치면 핸들 → 잎 표가 한 잎만 가리켜 `remove` 뒤에도 다른 잎이 질의에 남는다.
         const size_t invalidCount = VectorUtil::removeIf( listItem, []( const BVHBuildItem& item )
         { return item._handle.isValid() == false; } );
-        SW_ASSERT( invalidCount == 0 && "BVHTree3D::build with an invalid handle" );
+        SW_ASSERT( invalidCount == 0 && "BVHTree3D::build 에 무효 핸들이 들어왔다" );
         if constexpr ( sw::build::kDoChecks )
         {
             vector<SlotHandle> listHandle;
@@ -150,7 +150,7 @@ namespace sw
                 listHandle.push_back( item._handle );
             }
             VectorUtil::sortUnique( listHandle );
-            SW_ASSERT( listHandle.size() == listItem.size() && "BVHTree3D::build with a duplicate handle" );
+            SW_ASSERT( listHandle.size() == listItem.size() && "BVHTree3D::build 에 같은 핸들이 두 번 들어왔다" );
         }
         _listNode.reserve( listItem.size() * 2 );
         if ( listItem.empty() )

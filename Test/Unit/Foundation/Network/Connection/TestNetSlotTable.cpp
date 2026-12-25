@@ -206,6 +206,31 @@ SW_TEST_CASE( NetSlotTableTest, ConnectionObjectLivesOnlyWhileTheSlotIsOpen )
     SW_EXPECT_EQUAL( 0, table.get( 3 )._connection->getPendingReliableCount() ); // 새 연결은 옛 연결의 신뢰 창을 잇지 않는다
 }
 
+/** @brief [NetSlotTableTest] 받은 메시지를 남기는 닫기는 연결 객체를 `release` 까지 들고, 그동안 슬롯은 살아 있지도 비어 있지도 않다 */
+SW_TEST_CASE( NetSlotTableTest, ClosingWithReceivedKeepsTheConnectionUntilRelease )
+{
+    NetSlotTable table;
+    table.reset( 2 );
+    table.open( 0, NetConnectionState::Connected );
+    SW_EXPECT_FALSE( table.get( 0 ).hasClosedConnection() );
+    table.closeKeepingReceived( 0 );
+    SW_EXPECT_TRUE( table.get( 0 )._state == NetConnectionState::Disconnected );
+    SW_EXPECT_TRUE( table.get( 0 ).hasClosedConnection() );
+    SW_EXPECT_TRUE( table.getLiveSlots().empty() );
+    SW_EXPECT_TRUE( table.findFreeSlot() == 1 ); // 번호는 붙잡혀 있다
+    SW_EXPECT_EQUAL( 1, table.countReleasePending() );
+    table.release( 0 );
+    SW_EXPECT_TRUE( table.get( 0 )._connection == nullptr );
+    SW_EXPECT_FALSE( table.get( 0 ).hasClosedConnection() );
+    SW_EXPECT_TRUE( table.findFreeSlot() == 0 );
+
+    // 붙잡기만 하는 닫기는 연결 객체를 바로 놓는다.
+    table.open( 0, NetConnectionState::Connected );
+    table.close( 0, true );
+    SW_EXPECT_FALSE( table.get( 0 ).hasClosedConnection() );
+    SW_EXPECT_TRUE( table.get( 0 )._connection == nullptr );
+}
+
 SW_TEST_CASE( NetSlotTableTest, NextDueTimeIsTheEarliestLiveDeadline )
 {
     // 네트워크 스레드는 이 시각까지만 잔다(`NetEndpoint::waitForReceive`) — 살아 있는 슬롯이 없으면 기한이 없다.

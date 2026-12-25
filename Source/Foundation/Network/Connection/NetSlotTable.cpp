@@ -53,6 +53,16 @@ namespace sw
 
     void NetSlotTable::close( int32 slotIndex, bool bHoldUntilReleased )
     {
+        closeLive( slotIndex, bHoldUntilReleased, false );
+    }
+
+    void NetSlotTable::closeKeepingReceived( int32 slotIndex )
+    {
+        closeLive( slotIndex, true, true );
+    }
+
+    void NetSlotTable::closeLive( int32 slotIndex, bool bHoldUntilReleased, bool bKeepConnection )
+    {
         const optional<size_t> livePosition = findLive( slotIndex );
         SW_ASSERT( livePosition.has_value() && "NetSlotTable::close takes a live slot" );
         VectorUtil::removeAt( _listLiveSlot, *livePosition );
@@ -63,7 +73,8 @@ namespace sw
             _mapSlotByToken.erase( tokenIter );
         slot._state           = NetConnectionState::Disconnected;
         slot._bReleasePending = bHoldUntilReleased ? SW_TRUE : SW_FALSE;
-        slot._connection.reset();
+        if ( bKeepConnection == false )
+            slot._connection.reset();
         slot._linger         = Duration::zero();
         slot._lingerDeadline = MonotonicNanoseconds::min();
         if ( bHoldUntilReleased == false )
@@ -76,6 +87,7 @@ namespace sw
         if ( slot._bReleasePending == SW_FALSE || slot._state != NetConnectionState::Disconnected )
             return;
         slot._bReleasePending = SW_FALSE;
+        slot._connection.reset(); // 끊김 사건을 꺼냈다 — 남겨 둔 받은 메시지도 여기서 끝난다(`closeKeepingReceived`)
         _uniqueFreeSlot.insert( slotIndex );
     }
 
@@ -184,7 +196,7 @@ namespace sw
     void NetSlotTable::removeLiveRemoteCount( const NetAddress& address )
     {
         const auto iter = _mapLiveCountByRemote.find( address.makeLimitKey() );
-        SW_ASSERT( iter != _mapLiveCountByRemote.end() && "NetSlotTable: a live slot's address was never counted" );
+        SW_ASSERT( iter != _mapLiveCountByRemote.end() && "NetSlotTable: 살아 있는 슬롯의 주소가 주소별 수에 없다" );
         if ( iter == _mapLiveCountByRemote.end() )
             return;
         --iter->second;

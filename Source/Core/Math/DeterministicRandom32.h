@@ -142,7 +142,7 @@ namespace sw
             if constexpr ( std::is_integral<TWeight>::value )
             {
                 const bool bFits = weight <= std::numeric_limits<TWeight>::max() - total;
-                SW_LOW_LEVEL_ASSERT( bFits, "DeterministicRandom32 integer weights sum past int32 - scale the weights down" );
+                SW_LOW_LEVEL_ASSERT( bFits, "DeterministicRandom32: 정수 가중치의 합이 그 형식의 최댓값을 넘는다 - 가중치를 줄인다" );
                 return bFits ? total + weight : std::numeric_limits<TWeight>::max();
             }
             else

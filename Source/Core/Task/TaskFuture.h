@@ -224,7 +224,7 @@ namespace sw
             {
                 wait();
                 if ( _bReady.load( std::memory_order_acquire ) == false )
-                    SW_LOW_LEVEL_FATAL( "TaskFuture::get on a future whose promise was destroyed without a value - check isReady() after wait()" );
+                    SW_LOW_LEVEL_FATAL( "TaskFuture::get: 약속이 값을 넣지 않고 사라진 future 다 - wait() 뒤에 isReady() 로 가른다" );
                 return *reinterpret_cast<const T*>( &_storage );
             }
 
@@ -272,7 +272,7 @@ namespace sw
             {
                 wait();
                 if ( _bReady.load( std::memory_order_acquire ) == false )
-                    SW_LOW_LEVEL_FATAL( "TaskFuture::get on a future whose promise was destroyed without completing - check isReady() after wait()" );
+                    SW_LOW_LEVEL_FATAL( "TaskFuture::get: 약속이 끝내지 않고 사라진 future 다 - wait() 뒤에 isReady() 로 가른다" );
             }
 
             /** @brief 완료 뒤에 부를 후속을 겁니다. 이미 완료됐으면 바로 부르고, 버려졌으면 후속의 future 도 버려진 것으로 끝냅니다. */

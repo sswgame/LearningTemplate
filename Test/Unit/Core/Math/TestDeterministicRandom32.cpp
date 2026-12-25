@@ -218,9 +218,9 @@ SW_TEST_CASE( DeterministicRandom32Test, ShuffleWithIndexAsksOncePerRemainingSlo
 SW_TEST_CASE( DeterministicRandom32Test, RangeNeverReturnsItsUpperEnd )
 {
     constexpr uint32 kSeedBeforeLargestUnit = 0x849BA73Eu;
-    static_assert( sw::DeterministicRandom32::step( kSeedBeforeLargestUnit ) == 0xFFFFFF00u, "the next value sets every bit the unit float reads" );
+    static_assert( sw::DeterministicRandom32::step( kSeedBeforeLargestUnit ) == 0xFFFFFF00u, "다음 값이 단위 실수가 읽는 비트를 모두 켠다" );
     constexpr float32 kLargestUnit = sw::DeterministicRandom32::toUnit24( 0xFFFFFF00u );
-    SW_EXPECT_TRUE_MSG( 1.0f + ( 2.0f - 1.0f ) * kLargestUnit == 2.0f, "the plain lerp rounds up to the end (the defect this clamp removes)" );
+    SW_EXPECT_TRUE_MSG( 1.0f + ( 2.0f - 1.0f ) * kLargestUnit == 2.0f, "자르지 않은 보간은 끝값으로 반올림된다(이 자르기가 없애는 결함)" );
 
     sw::DeterministicRandom32 random( kSeedBeforeLargestUnit );
     const float32             value = random.nextRange( 1.0f, 2.0f );

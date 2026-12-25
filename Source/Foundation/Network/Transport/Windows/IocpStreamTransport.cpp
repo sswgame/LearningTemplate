@@ -599,9 +599,17 @@ namespace sw
                 return;
             retryFailedAccepts();
             const Duration idleTimeout = _settings->_idleTimeout;
+            // 멈추는 중이면 아직 열린 연결을 닫는다. `handleAccept` · `connect` 는 멈춤 깃발을 읽은 뒤에 연결을 표에 올리므로, `shutdown` 이 표를 훑고 지나간 뒤에
+            // 올라온 연결은 여기서만 닫힌다(epoll 의 `sweepLoop` 과 같다). 닫지 않으면 `shutdown` 이 시한을 다 기다린 뒤 소켓 · 칸이 새고 닫힘 콜백이 빠진다.
+            const bool bStopping = _stop.isStopRequested();
             _table.forEachSlot( [&]( IocpConnection& connection, uint32 )
             {
                 ScopedLock<mutex> lock{ connection.getMutex() };
+                if ( bStopping )
+                {
+                    connection.closeSocketLocked( StreamCloseReason::Shutdown, true, _completionPort.get() );
+                    return;
+                }
                 connection.closeIfExpiredLocked( now, idleTimeout, [&connection, this]( StreamCloseReason reason )
                 { connection.closeSocketLocked( reason, true, _completionPort.get() ); } );
             } );

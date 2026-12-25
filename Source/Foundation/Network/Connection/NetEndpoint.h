@@ -440,11 +440,13 @@ namespace sw
         void               disconnect( int32 connectionID, NetLinger linger ) SW_EXCLUDES_LOCK( _mutex ) override;
         /** @brief 모든 연결을 비우지 않고 바로 닫습니다 — 엔드포인트를 없애기 직전이라 비울 `update` 가 더 돌지 않는다. */
         void disconnectAll() SW_EXCLUDES_LOCK( _mutex );
+        /** @brief 쌓인 연결 사건을 꺼냅니다. 끊김 사건을 꺼내면 그 연결이 남긴 받은 메시지는 버린다 — 받을 것은 먼저 `receiveMessage` 로 비운다. */
         void pollEvents( vector<NetEndpointEvent>& outListEvent ) SW_EXCLUDES_LOCK( _mutex );
         /**
          * @brief 쌓인 연결 사건과 받은 메시지를 잠금 한 번에 모두 꺼냅니다. @p outInbound 를 비운 뒤 채우며, 사건이 메시지보다 앞에 옵니다.
-         * @details 닫힌 연결의 받은 메시지는 연결을 닫을 때 지워지므로, 꺼낸 메시지는 모두 지금 그 슬롯에 있는 연결의 것이다.
-         *          사건을 먼저 처리하면 같은 슬롯에 새로 연결된 클라이언트의 메시지를 옛 연결의 상태로 읽지 않는다.
+         * @details 꺼낸 메시지는 모두 게임 스레드가 아직 끊김을 모르는 연결의 것이다. 게임이 스스로 끊은 연결의 받은 메시지는 닫을 때 지우고,
+         *          상대 · 회선이 끝낸 연결이 남긴 메시지는 먼저 넘긴 뒤 그 끊김 사건을 다음 꺼내기로 미룬다(슬롯 번호는 그때까지 붙잡혀 있다).
+         *          그래서 사건을 먼저 처리해도 끊긴 연결의 메시지나, 같은 슬롯에 새로 연결된 클라이언트의 메시지를 옛 연결의 상태로 읽지 않는다.
          *          `receiveMessage` 나 `pollEvents` 와 섞어 쓰지 않는다(`NetMessageRouter::poll` 가 이 함수를 쓴다).
          */
         void pollInbound( NetInbound& outInbound ) SW_EXCLUDES_LOCK( _mutex ) override;
@@ -762,7 +764,14 @@ namespace sw
         void     pushEvent( const NetEndpointEvent& event ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 게임 스레드가 꺼낸 Disconnected 사건의 슬롯을 다시 줄 수 있게 합니다(`NetEndpointSlot::_bReleasePending`). */
         void releaseDisconnectedSlots( const vector<NetEndpointEvent>& listEvent ) SW_REQUIRES_LOCK( _mutex );
-        void finishConnect( NetDisconnectReason reason ) SW_REQUIRES_LOCK( _mutex );
+        /**
+         * @brief @p event 가 끊김 사건이고 그 연결이 받아 둔 메시지를 남겼으면(`NetSlotTable::closeKeepingReceived`) @p outInbound 에 덧붙입니다.
+         * @return 덧붙인 메시지가 있으면 true 입니다 — 부르는 쪽(`pollInbound`)이 그 사건을 다음 꺼내기로 미룬다.
+         */
+        bool appendClosedInbound( const NetEndpointEvent& event, NetInbound& outInbound ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief @p connection 의 받은 메시지를 채널 값 순으로 모두 꺼내 @p outInbound 의 아레나 뒤에 덧붙입니다. */
+        static void appendReceivedMessages( int32 connectionID, NetConnection& connection, NetInbound& outInbound );
+        void        finishConnect( NetDisconnectReason reason ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 연결 하나에 넣습니다. 창이 찼을 때 할 일은 @p mode 가 정한다. */
         bool sendLocked( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) SW_REQUIRES_LOCK( _mutex );
         void takePending( OutgoingBatch& outBatch, vector<FinishedConnect>& outListFinished ) SW_REQUIRES_LOCK( _mutex );
