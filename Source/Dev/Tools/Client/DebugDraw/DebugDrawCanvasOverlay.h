@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
@@ -21,6 +22,9 @@ namespace sw
 
     class DebugDrawQueueSubsystem;
     class FontSubsystem;
+
+    /** @brief 게임 화면 겹치기 스위치입니다. 일반 참조 매크로를 쓰는 까닭은 `Dev/Tools/DevToolsVariables.h` 에 있다. */
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( bool, gv_debugDrawGameView );
 
     /**
      * @struct DebugDrawCanvasOverlay

@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Character/Camera/CameraUserSettings.h"
 
-#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
@@ -12,15 +11,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 사용자 설정 변수 하나를 찾습니다. 엔진이 등록하는 변수라 없으면 등록이 빠진 결함입니다. */
-        const GlobalVariableInfo& findCameraUserSettingVariable( GlobalVariableManager& variables, const utf8* pName )
-        {
-            return ::sw::internal::requireNonNull( variables.findVariable( string_view( pName ) ), pName ); // 등록이 빠진 결함 — Release 에서도 멈춘다. 이름은 리터럴이라 프레임마다 string 을 만들지 않는다
-        }
-    } // namespace
-
     CameraUserSettings CameraUserSettings::makeFromGlobalVariables()
     {
         // 프레임마다 카메라 컴포넌트가 부른다 — 변수 이름 찾기(공유 잠금 + 해시) 없이 Engine 이 변수 칸을 읽어 준다.
@@ -37,10 +27,7 @@ namespace sw
 
     hashed_string CameraUserSettings::readChosenPreset()
     {
-        GlobalVariableManager* pVariables = game::findSubsystem<GlobalVariableManager>();
-        if ( pVariables == nullptr )
-            return hashed_string{};
-        return hashed_string( findCameraUserSettingVariable( *pVariables, "gv_cameraPreset" ).getValueAsString() );
+        return hashed_string( gv_cameraPreset.get() );
     }
 
     void CameraUserSettings::saveChosenPreset( const hashed_string& id )

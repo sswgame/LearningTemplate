@@ -2,6 +2,8 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
+#include "Dev/Tools/Client/Render/RenderDiagnosticsVariables.h"
+
 #include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 
@@ -12,8 +14,7 @@
 
 namespace sw
 {
-    SW_EXTERN_TEST_GLOBAL_VARIABLE( bool, gv_drawMerge );      // `RenderFrameVariables.cpp` 가 정의한다
-    SW_EXTERN_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_fogDebugSlice ); // `RenderDiagnosticsVariables.cpp` 가 정의한다
+    SW_EXTERN_TEST_GLOBAL_VARIABLE( bool, gv_drawMerge ); // `RenderFrameVariables.cpp` 가 정의한다
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRenderDiagnosticsVariables )

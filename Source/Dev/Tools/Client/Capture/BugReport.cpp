@@ -21,6 +21,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/World/Replay/ReplayRawInputTrack.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -459,7 +460,7 @@ namespace sw
             repro.appendFormat( " -%#", inputs._backendFlag );
         if ( inputs._bEditor )
             repro.append( " -EnableEditor" );
-        repro.appendFormat( " -gv_devConsoleExec=\"bugreport.goto \\\"%#\\\"\"\n", directory.str() );
+        repro.appendFormat( " -%#=\"bugreport.goto \\\"%#\\\"\"\n", SW_GLOBAL_VARIABLE_NAME( gv_devConsoleExec ), directory.str() );
         if ( FileUtil::writeFile( directory.join( kReproFileName ), repro.view() ).has_value() == false )
             SW_LOG_WARNING_ID( "BugReport.BugreportCouldNotWrite2", "bugreport: could not write the repro command" );
 

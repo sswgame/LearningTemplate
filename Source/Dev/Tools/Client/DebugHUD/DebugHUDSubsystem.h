@@ -134,10 +134,10 @@ namespace sw
             const utf8* _pSettingID;
             const utf8* _pVariableName;
         };
-        static constexpr SettingTarget kShownSetting{ "debug.hud", "gv_debugHUD" };
-        static constexpr SettingTarget kSectionsSetting{ "debug.hudSections", "gv_debugHUDSections" };
-        static constexpr SettingTarget kCornerSetting{ "debug.hudCorner", "gv_debugHUDCorner" };
-        static constexpr SettingTarget kOpacitySetting{ "debug.hudOpacity", "gv_debugHUDOpacity" };
+        static constexpr SettingTarget kShownSetting{ "debug.hud", SW_GLOBAL_VARIABLE_NAME( gv_debugHUD ) };
+        static constexpr SettingTarget kSectionsSetting{ "debug.hudSections", SW_GLOBAL_VARIABLE_NAME( gv_debugHUDSections ) };
+        static constexpr SettingTarget kCornerSetting{ "debug.hudCorner", SW_GLOBAL_VARIABLE_NAME( gv_debugHUDCorner ) };
+        static constexpr SettingTarget kOpacitySetting{ "debug.hudOpacity", SW_GLOBAL_VARIABLE_NAME( gv_debugHUDOpacity ) };
 
         /** @brief 화면과 창을 닫고 HUD 가 켠 프로파일러를 끕니다. */
         void shutdown();

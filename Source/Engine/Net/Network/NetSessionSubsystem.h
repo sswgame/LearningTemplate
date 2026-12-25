@@ -55,6 +55,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -96,6 +97,9 @@ namespace sw
     class MetricCounter;
     class MetricGauge;
     class MetricRegistry;
+
+    /** @brief `-gv_netConnectAddress=<주소:포트>`: 클라이언트로 붙을 서버입니다. 에디터 멀티플레이 세션이 자식 클라이언트의 인자를 이 이름으로 짓는다. */
+    SW_API SW_EXTERN_GLOBAL_VARIABLE( GlobalString, gv_netConnectAddress );
 
     /** @brief 게임 인스턴스의 네트워크 역할입니다. */
     ENUM()

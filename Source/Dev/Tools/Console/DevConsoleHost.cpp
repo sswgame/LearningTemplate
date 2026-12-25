@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/Console/DevConsoleController.h"
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"

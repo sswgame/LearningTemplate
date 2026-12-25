@@ -43,7 +43,7 @@ namespace sw
             static GlobalVariableInfo* findBackendVariable()
             {
                 GlobalVariableManager* const pVariables = engine::findSubsystem<GlobalVariableManager>();
-                return pVariables != nullptr ? pVariables->findVariable( "gv_rhiBackend" ) : nullptr;
+                return pVariables != nullptr ? pVariables->findVariableOf( gv_rhiBackend ) : nullptr;
             }
 
 #if SW_WITH_DYNAMIC_MODULES

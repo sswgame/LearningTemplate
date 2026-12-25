@@ -17,6 +17,7 @@
 #include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 
@@ -69,7 +70,7 @@ namespace sw
             /** @brief 비밀 값을 대신하는 글입니다(셸에서 따옴표 없이 써도 뜻이 변하지 않는 글자만). */
             static constexpr string_view kRedactedValue = "REDACTED";
             /** @brief 백엔드를 고르는 인자 이름인지입니다(원본에 하나라도 있으면 실행기가 백엔드를 덧붙이지 않는다). 백엔드 플래그는 백엔드 기술자 표의 명령줄 이름이다. */
-            static bool isBackendName( string_view name ) { return name == "gv_rhiBackend" || RHIBackendInfoTable::findByCommandLineName( name ) != nullptr; }
+            static bool isBackendName( string_view name ) { return name == SW_GLOBAL_VARIABLE_NAME( gv_rhiBackend ) || RHIBackendInfoTable::findByCommandLineName( name ) != nullptr; }
 
             static bool isDropped( string_view name )
             {
@@ -171,7 +172,7 @@ namespace sw
         if ( input._backendName.empty() == false && bBackendInArgs == false )
         {
             namedArgument.clear();
-            namedArgument.appendFormat( "-gv_rhiBackend=%#", input._backendName );
+            namedArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_rhiBackend ), input._backendName );
             appendArgument( command, namedArgument.view() );
         }
         if ( input._bEditor && hasInOriginal( "EnableEditor" ) == false )

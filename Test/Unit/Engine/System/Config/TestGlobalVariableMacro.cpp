@@ -69,6 +69,23 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinedVariablesAreRegisteredAtStartup )
 }
 
 /**
+ * @brief [GlobalVariableMacroTest] `SW_GLOBAL_VARIABLE_NAME` 은 정의 매크로가 등록한 이름이다 — 그 이름으로 찾은 정보가 변수로 찾은 정보와 같다
+ * @details 명령줄 인자 · 콘솔 줄을 짓는 쪽이 이 글을 쓴다. 값 칸(int32)과 글 칸(`GlobalString`)의 형식 검사가 다르므로 둘 다 본다.
+ */
+SW_TEST_CASE( GlobalVariableMacroTest, NameMacroIsTheRegisteredName )
+{
+    sw::GlobalVariableManager& manager = sw::engine::getSubsystem<sw::GlobalVariableManager>();
+
+    sw::GlobalVariableInfo* const pIntInfo = manager.findVariable( SW_GLOBAL_VARIABLE_NAME( gv_testMacroInt ) );
+    SW_REQUIRE_NOT_NULL( pIntInfo );
+    SW_EXPECT_TRUE( pIntInfo == manager.findVariableOf( gv_testMacroInt ) );
+
+    sw::GlobalVariableInfo* const pStringInfo = manager.findVariable( SW_GLOBAL_VARIABLE_NAME( gv_testMacroString ) );
+    SW_REQUIRE_NOT_NULL( pStringInfo );
+    SW_EXPECT_TRUE( pStringInfo == manager.findVariableOf( gv_testMacroString ) );
+}
+
+/**
  * @brief [GlobalVariableMacroTest] 정의 매크로는 첫 인자(타입)에서 저장 타입 · enum 이름 · 크기를, 변수에서 기본값을 얻는다
  * @details enum 이름은 `#type` 이라 에디터 · 명령줄이 리플렉션 enum 표를 찾는 열쇠가 되고, 크기는 `writeEnumValue` 가 쓰는 바이트 수다.
  *          스칼라는 enum 이름을 남기지 않는다.

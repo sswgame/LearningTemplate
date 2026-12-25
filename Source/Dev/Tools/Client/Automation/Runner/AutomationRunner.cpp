@@ -27,6 +27,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
@@ -664,20 +665,14 @@ namespace sw
         policy.setFinishAssetJobsEachFrame( false );
         engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         const int32 seconds = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( load._duration.toSeconds() ) ); // 측정 창 변수(`gv_profileSeconds`)는 정수 초다
-        if ( engine::getSubsystem<GlobalVariableManager>().setValueFromString( "gv_profileSeconds", to_string( seconds ) ) == false )
+        if ( gv_profileSeconds.trySet( seconds ) == false )
         {
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> could not set gv_profileSeconds (a build without the frame profiler?)", {} ) );
+            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> duration is outside the range of gv_profileSeconds", {} ) );
             return;
         }
         // 측정 창의 기계 판독 보고(`profile.report.json`)를 산출물 폴더에 쓴다. 예산과 견주는 `load-budget check`(Scripts/verify/preflight/load_budget.py)가 로그 글 대신 칸으로 읽는다. 명령줄로 경로를 이미 줬으면 그것을 둔다.
-        GlobalVariableManager&    variables        = engine::getSubsystem<GlobalVariableManager>();
-        const GlobalVariableInfo* pReportPath      = variables.findVariable( "gv_profileReportPath" );
-        const bool                bReportPathGiven = pReportPath != nullptr && pReportPath->getValueAsString().empty() == false;
-        if ( bReportPathGiven == false && variables.setValueFromString( "gv_profileReportPath", _outputFolder.join( "profile.report.json" ).str() ) == false )
-        {
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> could not set gv_profileReportPath", {} ) );
-            return;
-        }
+        if ( gv_profileReportPath.isEmpty() )
+            gv_profileReportPath.set( _outputFolder.join( "profile.report.json" ).str() );
         SW_LOG_INFO_ID( "Automation.LoadWindowClientsMeshes", "[Scenario] load window %# s (clients %#, meshes %#, movers %#, network '%#')", seconds, load._clientCount, load._meshCount, load._moverCount,
                         load._network.c_str() );
     }
@@ -929,14 +924,9 @@ namespace sw
     string AutomationRunner::findBackendName()
     {
         // 창이 없는 호스트는 디바이스를 만들지 않아 `gv_rhiBackend` 가 설정 기본값일 뿐이다 — 그때는 적지 않는다.
-        // 엔진 전역 칸은 Engine 이미지 밖에서 링크할 수 없다 — 이름으로 찾아 읽는다(RHIBackendSwitchSubsystem 와 같은 길).
-        GlobalVariableManager* const pVariables = engine::findSubsystem<GlobalVariableManager>(); // 묶이기 전이면 nullptr
-        if ( pVariables == nullptr || MainWindowSubsystem::findMainWindow() == nullptr )
+        if ( MainWindowSubsystem::findMainWindow() == nullptr )
             return string{};
-        const GlobalVariableInfo* const pBackend = pVariables->findVariable( "gv_rhiBackend" );
-        if ( pBackend == nullptr )
-            return string{};
-        return string{ RHI::getBackendTypeName( static_cast<RHIBackend>( pBackend->getValue<int32>() ) ) }; // 저장소 주소를 형식으로 바꿔 읽지 않는다 — enum 값은 변수 정보가 읽는다
+        return string{ RHI::getBackendTypeName( gv_rhiBackend ) };
     }
 
     string AutomationRunner::describeRunPosition() const

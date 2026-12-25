@@ -50,6 +50,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneLaunchVariables.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -87,8 +88,8 @@ namespace sw
             AutomationHangWatchdog _watchdog; ///< 소멸이 감시를 내린다(`~AutomationHangWatchdog` 가 `stop`)
         };
 
-        /** @brief 시나리오가 첫 씬을 선언하는 `<Launch>` 변수 — 게임 프레임워크가 정의하는 이름이다(`GameInstance`). 체인의 단계는 이 씬을 새로 열고 시작한다. */
-        constexpr string_view kStartSceneVariable = "gv_firstScene";
+        /** @brief 시나리오가 첫 씬을 선언하는 `<Launch>` 변수의 이름입니다. 체인의 단계는 이 씬을 새로 열고 시작한다. */
+        constexpr string_view kStartSceneVariable = SW_GLOBAL_VARIABLE_NAME( gv_firstScene );
         /** @brief 단계 사이에 앞 씬을 비우는 빈 씬의 이름입니다. */
         constexpr string_view kStageResetSceneName = "AutomationScenarioReset";
         /** @brief 보이는 실행이 끝 결과를 남기는 기본 프레임 수입니다(60 Hz 로 1.5 초 — HUD 가 4 Hz 로 갱신하므로 몇 번은 읽힌다). */

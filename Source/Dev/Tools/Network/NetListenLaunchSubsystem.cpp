@@ -6,6 +6,8 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 
+#include "Dev/Tools/DevToolsVariables.h"
+
 #include "Engine/Net/Network/NetSessionSubsystem.h"
 
 namespace sw
