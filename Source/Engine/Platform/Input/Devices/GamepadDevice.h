@@ -177,6 +177,10 @@ namespace sw
          * @return 효과가 없거나 장치가 진동을 거절하면 false 입니다.
          */
         bool playHaptic( shared_ptr<const HapticEffectDef> pEffect, float32 scale = 1.0f );
+        /** @brief 재생 중인 진동 효과 수입니다(`HapticPlayback::kMaxActiveEffects` 까지). */
+        uint32 getActiveHapticCount() const { return _hapticPlayback.getActiveCount(); }
+        /** @brief 두 모터에 마지막으로 낸 세기(x 저주파, y 고주파)입니다. 장치가 없어도 남습니다. */
+        float2 getMotorSpeed() const { return float2{ _leftMotorSpeed, _rightMotorSpeed }; }
         /** @brief 이 장치의 진동 출력입니다(`IInputFeedbackDevice` — 재생 · 다른 진동 장치와 같은 창구). */
         IInputFeedbackDevice& getFeedbackOutput() { return _feedbackOutput; }
 
