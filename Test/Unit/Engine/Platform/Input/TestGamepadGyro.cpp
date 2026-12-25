@@ -721,7 +721,7 @@ SW_TEST_CASE( GamepadGyroTest, HardwareIsSilentWhilePollingIsSkipped )
     SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     unique_ptr<RecordingPadBackend> pBackend = make_unique<RecordingPadBackend>();
     RecordingPadBackend* const      pRecord  = pBackend.get();
-    unique_ptr<GamepadDevice>       pPad     = make_unique<GamepadDevice>( 0, std::move( pBackend ) );
+    unique_ptr<GamepadDevice>       pPad     = make_unique<GamepadDevice>( 0u, std::move( pBackend ) );
     pPad->setTriggerSettings( 0.1f, 0.5f );
     pPad->setHardwareConnected( true );
     input.unregisterDevice( input.getGamepad( 0 ) ); // 이 컴퓨터에 꽂힌 패드 대신 기록하는 패드를 둔다
