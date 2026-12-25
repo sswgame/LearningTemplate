@@ -158,7 +158,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, SaveAndLoadRoundTrip )
         SW_REQUIRE_TRUE( model.addAnimation() );
         model.editAtlasPixelSize() = float2{ 64.0f, 64.0f };
         SW_REQUIRE_TRUE( model.commitAtlasPixelSize() );
-        AssetWriter writer;
+        AssetWriter writer{ AssetWriteBaseline::Captured };
         SW_REQUIRE_TRUE( model.saveDocument( writer, path.str() ) );
         SW_EXPECT_FALSE( model.getStatus().empty() );
     }
@@ -184,7 +184,7 @@ SW_TEST_CASE( SpriteClipViewModelTest, SavingNeverOverwritesAnImage )
     SpriteClipViewModel model;
 
     model.setDocumentEditRecorder( modelRecorder );
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_FALSE( model.saveDocument( writer, "art/hero.dds" ) );
     SW_EXPECT_FALSE( model.getStatus().empty() );
 }

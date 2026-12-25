@@ -146,7 +146,7 @@ SW_TEST_CASE( FacialEditModelTest, SavedRigIsWhatTheRuntimeReads )
     const test::EditorScratchDomain domain;
     const string                    assetID = Internal::writeRig( domain, "saved.facial.xml", Internal::kRig );
 
-    AssetWriter     writer;
+    AssetWriter     writer{ AssetWriteBaseline::Captured };
     FacialEditModel model;
     SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     model.togglePose( 2 ); // 비즘 AA
@@ -206,7 +206,7 @@ SW_TEST_CASE( FacialEditModelTest, RuleBreakingEditIsNotSaved )
     model.commitPoseProperty( FacialPose::StaticType()->requireCodeProperty( hashed_string( "_name" ) ) );
     SW_EXPECT_TRUE( string_view{ model.getPoseRows()[1]._name } == "Happy" );
 
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_FALSE( model.saveDocument( writer ) );
     SW_EXPECT_TRUE( string_view{ Internal::readDisk( domain, "renamed.facial.xml" ) } == Internal::kRig );
     (void)FileUtil::removeFile( domain.makeDiskPath( "renamed.facial.xml" ) );
@@ -284,7 +284,7 @@ SW_TEST_CASE( FacialEditModelTest, HeadWithItsOwnRigShowsTheEditedRig )
             };
             SW_EXPECT_TRUE( pFace->getFacialRigPath().empty() );
             SW_EXPECT_NEAR( 0.25f, readShownWeight(), 1e-6f );
-            AssetWriter writer;
+            AssetWriter writer{ AssetWriteBaseline::Captured };
             SW_EXPECT_TRUE( model.saveDocument( writer ) );
             model.syncPreview( pScene );
             SW_EXPECT_NEAR( 0.25f, readShownWeight(), 1e-6f );
@@ -317,7 +317,7 @@ SW_TEST_CASE( FacialEditModelTest, InheritedPoseEditReachesTheFile )
     model.togglePose( 0 );
     SW_EXPECT_TRUE( model.findHiddenProperty() == hashed_string( "_name" ) );
     model.setTargetWeight( 0, 0.25f );
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( model.saveDocument( writer ) );
 
     const string saved = Internal::readDisk( domain, "child.facial.xml" );

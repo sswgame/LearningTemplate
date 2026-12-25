@@ -1347,7 +1347,7 @@ namespace sw::editor
                     }
                     continue;
                 }
-                AssetWriter            writer;
+                AssetWriter            writer{ AssetWriteBaseline::None };
                 const bool             bBaked    = stage.has_value() && writer.save( *outFile, [&entry, &stage]( const AbsolutePath& writable )
                 { return PoseRetargeter::bakeClipFile( stage->makeKey<PoseRetargeter>(), AssetID{ entry._retargetProfile },
                                                        AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;

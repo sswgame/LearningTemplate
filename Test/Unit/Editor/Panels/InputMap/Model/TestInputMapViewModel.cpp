@@ -522,7 +522,7 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside 
 
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };
-    AssetWriter                   writer;
+    AssetWriter                   writer{ AssetWriteBaseline::Captured };
     const string                  path = test::ScopedScratchDomain::makeID( Util::kSourceListRelative ).str();
     SW_REQUIRE_TRUE( document.openDocument( writer, path ) == ToolAssetLoadResult::Loaded );
     string commonBefore;

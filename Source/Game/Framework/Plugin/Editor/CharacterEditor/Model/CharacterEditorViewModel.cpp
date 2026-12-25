@@ -652,7 +652,7 @@ namespace sw::editor
         presetFile.appendFormat( "%#%#", presetID.c_str(), AppearanceDatabase::kPresetExtension );
         const string             assetID   = PathText::joinPath( string_view( _paths._exportFolder.c_str() ), presetFile.view() );
         const optional<DiskPath> writePath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
-        AssetWriter              writer; // 내보내기는 연 문서가 아니다 — 읽기 전용만 본다
+        AssetWriter              writer{ AssetWriteBaseline::None }; // 내보내기는 연 문서가 아니다 — 읽기 전용만 본다
         const bool               bWritten = writePath.has_value() && writer.save( *writePath, [&doc]( const AbsolutePath& writable )
         { return doc.saveCompleteToFile( writable ); } ) == AssetWriteResult::Written;
         if ( bWritten == false )

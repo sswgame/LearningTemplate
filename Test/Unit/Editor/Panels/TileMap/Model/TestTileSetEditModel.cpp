@@ -150,7 +150,7 @@ SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
     restored.setDocumentEditRecorder( restoredRecorder );
     SW_REQUIRE_TRUE( restored.applyText( model.captureText() ) );
     SW_EXPECT_EQUAL( 2, restored.getContent()._columnCount );
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_FALSE( model.saveDocument( writer, "never/written.tileset.xml" ) );
     SW_EXPECT_FALSE( model.getStatus().empty() );
 }

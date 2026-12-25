@@ -133,7 +133,7 @@ namespace sw::editor
 
     bool EditorInspectorCommands::applyToPrefab( GameObject* pObject, const AssetID& assetID )
     {
-        AssetWriter writer; // 씬의 인스턴스에서 바로 적용한다 — 연 문서가 없어 읽은 때의 기준이 없다
+        AssetWriter writer{ AssetWriteBaseline::None }; // 씬의 인스턴스에서 바로 적용한다 — 연 문서가 없어 읽은 때의 기준이 없다
         return applyToPrefab( writer, pObject, assetID );
     }
 

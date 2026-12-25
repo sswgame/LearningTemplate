@@ -725,7 +725,7 @@ namespace sw::editor
     void InputMapViewModel::saveReplay() const
     {
         const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( _replayFilePath.get() );
-        AssetWriter              writer;
+        AssetWriter              writer{ AssetWriteBaseline::None };
         const AssetWriteResult   written = diskPath.has_value() ? writer.saveAsset( *diskPath, *_pReplay ) : AssetWriteResult::Failed;
         if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
             SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotSaveInput", "Could not save input replay '%#'", _replayFilePath.c_str() );

@@ -121,7 +121,7 @@ namespace sw::editor
         const string       name{ presetName };
         const AbsolutePath presetPath = EditorGlobalVariableCommands::getPresetFolderPath().join( name ).appendSuffix( GlobalVariablesViewModelInternal::kPresetSuffix );
         // 이름 붙인 프리셋 저장은 세션 문서의 저장이 아니다. 세션의 dirty 는 건드리지 않는다.
-        AssetWriter            writer; // 이름 붙인 프리셋은 연 문서가 아니다 — 읽기 전용만 본다
+        AssetWriter            writer{ AssetWriteBaseline::None }; // 이름 붙인 프리셋은 연 문서가 아니다 — 읽기 전용만 본다
         const AssetWriteResult saved = EditorGlobalVariableCommands::savePreset( writer, presetPath, name.c_str() );
         if ( saved == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다

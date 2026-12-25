@@ -108,7 +108,7 @@ SW_TEST_CASE( TerrainSaveTest, OutsideChangeBeforeTheFirstEditIsRefusedOnce )
     const vector<uint8> outside = Internal::replaceHeightfieldFile( path, 1000 );
     SW_REQUIRE_TRUE( Internal::raiseSample( *pTerrain, 4.5f ) );
 
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
     SW_EXPECT_FALSE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
     SW_EXPECT_TRUE( Internal::readBytes( path ) == outside );
@@ -135,7 +135,7 @@ SW_TEST_CASE( TerrainSaveTest, RestoredEditsKeepTheirOwnBaseline )
     SW_REQUIRE_TRUE( pTerrain->reloadTerrain() );
     ComponentStateCodec::restoreComponent( *pTerrain, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
 
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
     SW_EXPECT_FALSE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
     SW_EXPECT_TRUE( Internal::readBytes( path ) == outside );
@@ -158,7 +158,7 @@ SW_TEST_CASE( TerrainSaveTest, ChangedWeightsKeepBothFiles )
 
     const vector<uint8> heightfieldBefore = Internal::readBytes( heightfieldPath );
     const vector<uint8> outside           = Internal::writeWeightsFile( weightsPath, 1 );
-    AssetWriter         writer;
+    AssetWriter         writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
     SW_EXPECT_FALSE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
     SW_EXPECT_TRUE( Internal::readBytes( heightfieldPath ) == heightfieldBefore );
@@ -180,13 +180,13 @@ SW_TEST_CASE( TerrainSaveTest, OwnSaveBecomesTheBaseline )
     TerrainComponent* const         pTerrain = Internal::addTerrain( manager, heightfieldID, string{} );
     SW_REQUIRE_NOT_NULL( pTerrain );
 
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( Internal::raiseSample( *pTerrain, 4.5f ) );
     SW_EXPECT_TRUE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
     SW_REQUIRE_TRUE( Internal::raiseSample( *pTerrain, 2.0f ) );
     SW_EXPECT_TRUE( TerrainBrushViewModel::saveTerrain( writer, *pTerrain ) );
 
-    AssetWriter reloadedWriter;
+    AssetWriter reloadedWriter{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( Internal::raiseSample( *pTerrain, 1.0f ) );
     SW_EXPECT_TRUE( TerrainBrushViewModel::saveTerrain( reloadedWriter, *pTerrain ) );
 }

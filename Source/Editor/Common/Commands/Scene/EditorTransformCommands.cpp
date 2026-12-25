@@ -213,7 +213,7 @@ namespace sw::editor
         if ( StringUtil::endsWith( fullPath.str(), kComponentPresetSuffix, TextCase::IgnoreCase ) == false )
             fullPath = fullPath.removeExtension().appendSuffix( kComponentPresetSuffix );
         // 저장 입구(`saveToFile`)가 빈 직렬화 결과를 거절하고 이유를 남긴다.
-        AssetWriter writer;
+        AssetWriter writer{ AssetWriteBaseline::None };
         return writer.save( fullPath, [pComp]( const AbsolutePath& writable )
         { return XMLSerializer::saveToFile( writable, pComp, *pComp->getTypeInfo() ); } );
     }

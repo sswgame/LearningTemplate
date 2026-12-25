@@ -566,7 +566,7 @@ namespace sw::editor
 
     TerrainBrushViewModel::State::State()
         : _params{}
-        , _writer{}
+        , _writer{ AssetWriteBaseline::Captured }
         , _stroke{}
         , _listSample{}
         , _lastEdited{}

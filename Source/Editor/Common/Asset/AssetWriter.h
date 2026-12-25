@@ -62,6 +62,15 @@ namespace sw::editor
     };
 
     /**
+     * @brief 쓰기 문을 만드는 쪽이 덮을 파일의 기준을 두는지 밝히는 값입니다. 생성자의 필수 인자라, 읽고 고쳐 쓰면서 기준을 빠뜨린 자리가 빈 생성자 뒤에 숨지 않는다.
+     */
+    enum class AssetWriteBaseline : uint8
+    {
+        Captured, ///< 읽어서 고친 파일을 쓴다. 읽기 바로 앞(또는 읽은 때의 해시)으로 `capture` · `readText` · `captureLoaded` 를 부른다
+        None,     ///< 읽지 않고 새로 만드는 산출물 · 내보내기 · 이름 붙인 프리셋이다. 읽기 전용만 본다
+    };
+
+    /**
      * @class AssetWriter
      * @brief 연(읽은) 파일의 디스크 내용을 기준으로 들고, 쓸 때 그 기준과 읽기 전용을 확인합니다. 문서 패널이 하나 쥐고(`EditorDocumentPanelBase`), 읽고 고쳐 쓰는 명령은 지역 값으로 쓴다.
      * @details 에셋 id 를 푼 경로(`DiskPath`)는 쓰는 함수(`FileUtil::write*` · `saveToFile`)에 들어가지 않고 이 문이 `AbsolutePath` 로 연다(`AssetWriteKey`) — 확인을 빠뜨린 쓰기가 컴파일되지 않는다.
@@ -73,7 +82,7 @@ namespace sw::editor
     class SW_EDITOR_API AssetWriter
     {
     public:
-        AssetWriter();
+        explicit AssetWriter( AssetWriteBaseline baseline );
 
         /** @brief @p path(파일, 또는 폴더면 그 아래 모든 파일)에서 처음 만난 읽기 전용 파일의 경로입니다. 없거나 모두 쓸 수 있으면 빈 값입니다. */
         [[nodiscard]] static optional<string> findReadOnlyAtOrUnder( const DiskPath& path );

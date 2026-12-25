@@ -90,7 +90,7 @@ SW_TEST_CASE( VFXPreviewViewModelTest, UnopenedEditCopyIsNeverSaved )
     SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_FALSE( model.isEditable() );
 
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_FALSE( model.saveDocument( writer ) );
     string onDisk;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, onDisk ).has_value() );

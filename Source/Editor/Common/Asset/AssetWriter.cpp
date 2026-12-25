@@ -30,7 +30,7 @@ namespace sw::editor
         };
     } // namespace
 
-    AssetWriter::AssetWriter()
+    AssetWriter::AssetWriter( AssetWriteBaseline /*baseline*/ )
         : _listEntry{}
     {
     }
@@ -167,7 +167,7 @@ namespace sw::editor
                                bExists ? "exists where none was" : "is gone" );
             return AssetWriteResult::Refused;
         }
-        AssetWriter   writer;
+        AssetWriter   writer{ AssetWriteBaseline::Captured };
         const string& expectedText = expected.getText();
         if ( bExists )
             writer.setBaseline( path, ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( expectedText.data() ), expectedText.size() ) );

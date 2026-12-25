@@ -69,7 +69,7 @@ SW_TEST_CASE( AssetWriterTest, ReadOnlyFileIsRefusedAndKept )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "locked.material" );
-    AssetWriter                     writer;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( writer.writeText( path, "kept" ) == AssetWriteResult::Written );
     SW_REQUIRE_TRUE( FileUtil::setWritable( path, false ).has_value() );
 
@@ -114,7 +114,7 @@ SW_TEST_CASE( AssetWriterTest, LoadedHashBaselineKeepsTheRefusal )
     const uint64                    loadedHash = ContentHash::computeBytesHash( loaded );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "changed outside" ).has_value() );
 
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
     writer.captureLoaded( path, loadedHash );
     SW_EXPECT_TRUE( writer.writeText( path, "mine" ) == AssetWriteResult::Refused );
@@ -128,7 +128,7 @@ SW_TEST_CASE( AssetWriterTest, OutsideChangeIsRefusedOncePerContent )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "doc.xml" );
-    AssetWriter                     writer;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_TRUE( writer.validateSave( path ) ); // 아직 없는 새 자리
 
     string text;
@@ -162,7 +162,7 @@ SW_TEST_CASE( AssetWriterTest, WrittenBytesBecomeTheDiskBaseline )
     const test::ScopedScratchDomain domain;
     const AbsolutePath              textPath  = domain.makeDiskPath( "doc.xml" );
     const AbsolutePath              bytesPath = domain.makeDiskPath( "doc.bin" );
-    AssetWriter                     writer;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
     for ( const string_view text : { string_view{ "\xEF\xBB\xBFline\r\nnext\n" }, string_view{} } )
     {
         SW_REQUIRE_TRUE( writer.writeText( textPath, text ) == AssetWriteResult::Written );
@@ -179,7 +179,7 @@ SW_TEST_CASE( AssetWriterTest, MissingFolderIsMadeAndAFailedSaveKeepsTheBaseline
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "deep/new/asset.xml" );
-    AssetWriter                     writer;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_TRUE( writer.saveAsset( path, FakeAsset{} ) == AssetWriteResult::Written );
     SW_EXPECT_EQUAL( readText( path ), string( "asset" ) );
 
@@ -194,7 +194,7 @@ SW_TEST_CASE( AssetWriterTest, EveryFileIsCheckedBeforeTheFirstWrite )
 {
     const test::ScopedScratchDomain domain;
     const DiskPath                  arrPath[] = { domain.makeDiskPath( "a.xml" ), domain.makeDiskPath( "b.xml" ), domain.makeDiskPath( "c.xml" ) };
-    AssetWriter                     writer;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
     for ( const DiskPath& path : arrPath )
     {
         SW_REQUIRE_TRUE( writer.writeText( path, "opened" ) == AssetWriteResult::Written );
@@ -250,7 +250,7 @@ SW_TEST_CASE( AssetWriterTest, RefusalIsNotAWriteFailure )
 {
     const test::ScopedScratchDomain domain;
     const AbsolutePath              path = domain.makeDiskPath( "doc.json" );
-    AssetWriter                     writer;
+    AssetWriter                     writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( writer.writeText( path, "opened" ) == AssetWriteResult::Written );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "outside" ).has_value() );
 

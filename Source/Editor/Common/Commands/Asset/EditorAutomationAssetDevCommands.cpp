@@ -145,7 +145,7 @@ namespace sw::editor
                 if ( bSourceRead == false )
                     return DevCommandFailure::makeFormat( "no scratch asset '%#' or '%#' (does the scenario declare <Scratch>?)", listArgument[0], listArgument[1] );
                 // 덮어써도 대상의 정체성은 그대로다 — 곁의 `.meta` 는 건드리지 않는다.
-                AssetWriter writer;
+                AssetWriter writer{ AssetWriteBaseline::None };
                 if ( writer.writeText( *targetPath, text ) != AssetWriteResult::Written )
                     return DevCommandFailure::makeFormat( "could not write '%#'", targetPath->str() );
                 return DevCommandReply::okFormat( "overwrote %# with %#", listArgument[1], listArgument[0] );

@@ -37,7 +37,7 @@ namespace
  */
 SW_TEST_CASE( ClipTrackEditModelTest, EveryEditIsOneUndoStep )
 {
-    AssetWriter        writer;
+    AssetWriter        writer{ AssetWriteBaseline::Captured };
     CommandStack       stack{ kTestLimit };
     ClipTrackEditModel model{ stack };
     SW_REQUIRE_TRUE( model.openSource( writer, makeSourcePath( "ClipTrackEditModelUndo" ), "walk", Duration::fromSeconds( 1 ) ).has_value() ); // 곁 데이터가 없는 원본은 빈 내용으로 열린다
@@ -81,7 +81,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, EveryEditIsOneUndoStep )
  */
 SW_TEST_CASE( ClipTrackEditModelTest, RejectedEditsLeaveNoStep )
 {
-    AssetWriter        writer;
+    AssetWriter        writer{ AssetWriteBaseline::Captured };
     CommandStack       stack{ kTestLimit };
     ClipTrackEditModel model{ stack };
     SW_EXPECT_FALSE( model.addNotify( hashed_string( "Step" ), 0.0f ).has_value() ); // 원본을 열지 않았다
@@ -113,7 +113,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, RejectedEditsLeaveNoStep )
  */
 SW_TEST_CASE( ClipTrackEditModelTest, DragIsOneUndoStep )
 {
-    AssetWriter        writer;
+    AssetWriter        writer{ AssetWriteBaseline::Captured };
     CommandStack       stack{ kTestLimit };
     EditInteraction    interaction{ EditInteraction::Commit }; // 창의 읽기 함수 자리
     ClipTrackEditModel model{ stack, SW_DELEGATE_LAMBDA( ClipTrackEditModel::InteractionDelegate, [&interaction]()
@@ -147,7 +147,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, SavedClipDataIsWhatTheImporterReads )
     const AbsolutePath clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
     SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, string_view{ R"({ "clips": { "run": { "loopMode": "Loop", "notifies": [ { "name": "FootL", "time": 0.2 } ] } } })" } ).has_value() );
 
-    AssetWriter        writer;
+    AssetWriter        writer{ AssetWriteBaseline::Captured };
     CommandStack       stack{ kTestLimit };
     ClipTrackEditModel model{ stack };
     SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 2 ) ).has_value() );
@@ -226,7 +226,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, FileChangedAfterOpeningRefusesTheFirstSave
     const AbsolutePath    clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
     SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, kOpened ).has_value() );
 
-    AssetWriter        writer;
+    AssetWriter        writer{ AssetWriteBaseline::Captured };
     CommandStack       stack{ kTestLimit };
     ClipTrackEditModel model{ stack };
     SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 1 ) ).has_value() );
@@ -254,7 +254,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, FileCreatedAfterOpeningRefusesTheFirstSave
     constexpr string_view kOutside     = R"({ "clips": { "walk": { "notifies": [ { "name": "Outside", "time": 0.4 } ] } } })";
     const AbsolutePath    sourcePath   = makeSourcePath( "ClipTrackEditModelCreated" );
     const AbsolutePath    clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
-    AssetWriter           writer;
+    AssetWriter           writer{ AssetWriteBaseline::Captured };
     CommandStack          stack{ kTestLimit };
     ClipTrackEditModel    model{ stack };
     SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 1 ) ).has_value() );
@@ -278,7 +278,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, NearbyKeyTimesSurviveTheSave )
     const AbsolutePath clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
     SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, string_view{ R"({ "clips": { "run": { "curves": { "foot": [ [ 0.5000001, 0 ], [ 0.5000002, 1 ] ] } } } })" } ).has_value() );
 
-    AssetWriter        writer;
+    AssetWriter        writer{ AssetWriteBaseline::Captured };
     CommandStack       stack{ kTestLimit };
     ClipTrackEditModel model{ stack };
     SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 1 ) ).has_value() );
@@ -317,7 +317,7 @@ SW_TEST_CASE( ClipTrackEditModelTest, ClipNamesDifferingOnlyInCaseAreNotSaved )
     const AbsolutePath    clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
     SW_REQUIRE_TRUE( FileUtil::writeFile( clipDataPath, kUpper ).has_value() );
 
-    AssetWriter        writer;
+    AssetWriter        writer{ AssetWriteBaseline::Captured };
     CommandStack       stack{ kTestLimit };
     ClipTrackEditModel model{ stack };
     SW_REQUIRE_TRUE( model.openSource( writer, sourcePath, "walk", Duration::fromSeconds( 1 ) ).has_value() );
