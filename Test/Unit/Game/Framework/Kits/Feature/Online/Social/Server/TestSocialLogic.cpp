@@ -355,7 +355,7 @@ SW_TEST_CASE( SocialLogicTest, StoreFailures )
 
 /**
  * @brief [SocialLogicTest] 로그인 때 건 관계 읽기가 실패하면 `update` 가 다시 읽는다 — 차단 조회가 Unknown 에 머물면 채팅 기록 · 귓속말이 계정이 떠날 때까지 막힌다
- * @details 변이: 실패 표시(`_bLoadFailed`)를 세우지 않거나 `update` 의 다시 읽기를 빼면 마지막 조회가 Unknown 이라 진다. 다시 읽기 간격 안의 두 번째 `update` 는 새 읽기를 맡기지 않는다.
+ * @details 변이: 실패 목록(`_uniqueLoadFailed`)에 넣지 않거나 `update` 의 다시 읽기를 빼면 마지막 조회가 Unknown 이라 진다. 다시 읽기 간격 안의 두 번째 `update` 는 새 읽기를 맡기지 않는다.
  */
 SW_TEST_CASE( SocialLogicTest, FailedLoginLoadIsRetriedByUpdate )
 {
@@ -581,6 +581,34 @@ SW_TEST_CASE( SocialLogicTest, PresenceExpiresWithoutRefresh )
 
     world._cache._clock.advance( kTTL + sw::Duration::fromMilliseconds( 1 ) ); // 더 연장하지 않는다
     SW_EXPECT_TRUE( other.queryPresence( kBob )[0]._status == SocialPresenceStatus::Offline );
+}
+
+/** @brief [SocialLogicTest] 함께 들어온 계정의 접속 상태 연장은 틱마다 상한까지만 쓰고 나머지는 다음 틱에 잇는다. 연장한 계정은 다음 간격까지, 떠난 계정은 아예 쓰지 않는다 */
+SW_TEST_CASE( SocialLogicTest, PresenceRefreshIsSpreadOverTicks )
+{
+    constexpr int32  kAccountCount = 300;
+    constexpr int32  kBatch        = 256; // `SocialLogic.cpp` 의 한 틱 연장 상한
+    constexpr uint64 kFirstID      = 1000;
+    SocialWorld      world;
+    SocialFixture&   rig = world._rig;
+    for ( int32 index = 0; index < kAccountCount; ++index )
+    {
+        SW_REQUIRE_TRUE( rig.setPresence( kFirstID + static_cast<uint64>( index ), SocialPresenceStatus::Online ) == SocialResult::Ok );
+    }
+    rig._service.removeAccount( kFirstID + 299 );
+    rig.poll();
+
+    rig._service.update( kNow + Duration::fromSeconds( 29 ) ); // 아직 연장 간격 전이다
+    SW_EXPECT_EQUAL( 0, rig._cache.getPendingCount() );
+    const UnixMilliseconds due = kNow + Duration::fromSeconds( 30 );
+    rig._service.update( due );
+    SW_EXPECT_EQUAL( kBatch, rig._cache.getPendingCount() );
+    rig.poll();
+    rig._service.update( due );
+    SW_EXPECT_EQUAL( kAccountCount - 1 - kBatch, rig._cache.getPendingCount() );
+    rig.poll();
+    rig._service.update( due );
+    SW_EXPECT_EQUAL( 0, rig._cache.getPendingCount() );
 }
 
 /** @brief [SocialLogicTest] 다시 시도할 공통 범주(일시 장애 · 경합)는 요청 층이 기억하지 않아 같은 멱등 키의 관계 바꾸기 재시도가 서비스에 다시 닿고, 끝난 결과는 기억한다 */
