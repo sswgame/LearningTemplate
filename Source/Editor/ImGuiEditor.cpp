@@ -204,7 +204,7 @@ namespace sw::editor
             {
                 ImGuiIO&                             io           = ImGui::GetIO();
                 const float32                        monitorScale = pPlatformBackend != nullptr ? pPlatformBackend->getDPIScale() : 1.0f; // 헤드리스는 모니터가 없다
-                const EditorThemeUtil::UIScaleChoice choice       = EditorThemeUtil::chooseUIScale( static_cast<float32>( gv_editorUiScale ), getPreferences<EditorGeneralPreferences>()._uiScale,
+                const EditorThemeUtil::UIScaleChoice choice       = EditorThemeUtil::chooseUIScale( static_cast<float32>( gv_editorUiScale ), getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._uiScale,
                                                                                                     monitorScale, io.ConfigDpiScaleFonts, EditorThemeUtil::getDPIScale() );
                 if ( bForce == false && choice._bChanged == false )
                     return;
@@ -371,6 +371,7 @@ namespace sw::editor
         , _pRHIDevice{ nullptr }
         , _platformBackend{ nullptr }
         , _renderer{ nullptr }
+        , _preferences{ nullptr }
         , _editorToolDefaults{ nullptr }
         , _pIconGlyphTable{ nullptr }
         , _fontSetup{}
@@ -463,8 +464,9 @@ namespace sw::editor
 
     bool ImGuiEditor::initializeEditorData()
     {
-        // 사용자 환경설정은 사용자 파일이다 — 처음 실행이면 없고, 깨졌으면 옆으로 치우고 새로 쓴다(`EditorPreferencesStore::loadAll`). 닫을 때까지 저장이 이 파일에 간다.
-        if ( EditorPreferencesStore::open() == EditorUserFileResult::Missing )
+        // 사용자 환경설정은 사용자 파일이다 — 처음 실행이면 없고, 깨졌으면 옆으로 치우고 새로 쓴다(`EditorPreferencesStore::loadAll`). 내릴 때까지 저장이 이 파일에 간다.
+        _preferences = make_unique<EditorPreferencesFile>();
+        if ( _preferences->open() == EditorUserFileResult::Missing )
             SW_LOG_INFO_ID( "ImGuiEditor.EditorPreferencesFirstRun", "Editor preferences: first run - nothing changed from the defaults yet" );
         // 도구 시드는 에디터 필수 데이터다. 대신 쓸 값이 없으므로 읽지 못하면 기동을 멈춘다(이유는 로드가 키 이름과 남겼다).
         _editorToolDefaults = make_unique<EditorToolDefaults>();
@@ -488,7 +490,8 @@ namespace sw::editor
     {
         // 편집기 종료만 자기 세션 폴더를 지운다(남으면 다음 기동이 비정상 종료로 보고 복구를 묻는다). 리로드 · 교체는 같은 세션으로 이어 쓴다.
         EditorAutosaveCommands::endSession( _bAppExiting != SW_FALSE ? EditorAutosaveSessionEnd::EditorExit : EditorAutosaveSessionEnd::ModuleReload );
-        EditorPreferencesStore::close(); // 서비스가 서 있을 때 마지막으로 쓴다 — 뒤에 모듈이 내려가며 부르는 저장은 쓰지 않는다
+        (void)_preferences->save(); // 서비스가 서 있을 때 마지막으로 쓴다(실패는 saveAll 이 경고로 알린다) — 뒤에 모듈이 내려가며 부르는 저장은 쓰지 않는다
+        _preferences.reset();
         _pComponentIconTable.reset();
         _pIconGlyphTable.reset();
         _defaultAssets.reset();
@@ -520,7 +523,7 @@ namespace sw::editor
         _dockLayout.applyINIFilename();
 
         // 글꼴은 `SystemFontCandidates` 후보 표와 테마 글자 크기에서 온다. 못 찾으면 이유를 남겼고 기동을 멈춘다.
-        if ( _fontSetup.apply( *_pIconGlyphTable, getSubsystem<FontSubsystem>() ) == false )
+        if ( _fontSetup.apply( *_pIconGlyphTable, getSubsystem<FontSubsystem>(), _preferences->get<EditorAppearanceConfig>()._themeName ) == false )
         {
             shutdownImGuiContext();
             return false;
@@ -605,7 +608,7 @@ namespace sw::editor
         _editorScope = make_unique<SubsystemCollection>();
         // 셸이 소유한 데이터를 서브시스템보다 먼저 빌려 건다. 서브시스템이 서며 읽는다(입력 맵 경로 · 핫 리로드 확장자 · 아이콘 이름).
         // 내리는 것은 `shutdownEditorScope` 다.
-        [[maybe_unused]] const bool bShellBound = _editorScope->registerBorrowed( _editorToolDefaults.get() ) && _editorScope->registerBorrowed( _pIconGlyphTable.get() ) &&
+        [[maybe_unused]] const bool bShellBound = _editorScope->registerBorrowed( _preferences.get() ) && _editorScope->registerBorrowed( _editorToolDefaults.get() ) && _editorScope->registerBorrowed( _pIconGlyphTable.get() ) &&
                                                   _editorScope->registerBorrowed( static_cast<const EditorComponentIconTable*>( _pComponentIconTable.get() ) ) &&
                                                   _editorScope->registerBorrowed( static_cast<const EditorDefaultAssets*>( _defaultAssets.get() ) );
         SW_ASSERT( bShellBound ); // 새 범위라 겹치지 않는다
@@ -677,7 +680,7 @@ namespace sw::editor
         // 스위치가 있으면 그 값을 쓰고, 없으면 환경설정(General 의 시작 씬)을 쓴다.
         // 앞선 인스턴스를 이어받았으면(백엔드 교체 · 에디터 모듈 리로드) 시작 씬을 열지 않는다 — 열면 편집 중인 씬과 미저장 편집을 버린다.
         const string    sceneArgument   = gv_editorStartupScene.getPath();
-        const DataPath& scenePreference = getPreferences<EditorGeneralPreferences>()._startupScene;
+        const DataPath& scenePreference = getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._startupScene;
         const string    startupScene    = sceneArgument.empty() && scenePreference.isSet() ? scenePreference.get() : sceneArgument;
         if ( startupScene.empty() == false && bResumedSession == false )
         {

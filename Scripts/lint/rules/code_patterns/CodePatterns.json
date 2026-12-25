@@ -379,8 +379,6 @@
         "Source/Editor/Common/EditorSubsystem.h|getInEditorScope": "소유 범위의 찾기 창구 자신이다 — View 가 에디터 범위의 서브시스템을 찾는다.",
         "Source/Editor/Common/Workspace/EditorSubsystems.h|findSubsystem": "소유 범위의 찾기 창구 자신이다 — 에디터 범위와 호스트 범위를 본다.",
         "Source/Editor/Common/Workspace/EditorSubsystems.h|getSubsystem": "소유 범위의 찾기 창구 자신이다 — 에디터 범위와 호스트 범위를 본다.",
-        "Source/Editor/Common/Config/EditorPreferencesStore.h|getPreferences": "범위 찾기가 아니라 등록 목록 찾기다 — 값의 주인은 섹션을 등록한 DLL 의 정적 등록자(EditorPreferencesRegistrar)이고 수명이 에디터 범위가 아니라 그 DLL 의 적재다. 등록하지 않은 형식은 멈춘다(언리얼 GetDefault<UDeveloperSettings>).",
-        "Source/Editor/Common/Config/EditorPreferencesStore.h|editPreferences": "getPreferences 와 같은 등록 목록 찾기의 고치는 쪽이다(언리얼 GetMutableDefault). 테마 저장과 게임 뷰 도구 막대 두 곳이 쓴다.",
         "Source/Editor/Common/GUI/Theme/EditorFontSetup.h|EditorFontSetup::getActive": "지금 ImGui 컨텍스트(ImGuiIO::UserData)에 걸린 값이다 — 주인은 셸이고 컨텍스트와 함께 갈린다.",
         "Source/Editor/Common/Backend/Platform/ImGuiLinuxPlatformBackendBase.h|ImGuiLinuxPlatformBackendBase::getActive": "지금 ImGui 컨텍스트(BackendPlatformUserData)에 걸린 백엔드다 — ImGui 콜백은 문맥 인자 없이 불린다.",
         "Source/Editor/Common/Backend/Platform/ImGuiX11PlatformBackend.cpp|ImGuiX11PlatformBackend::getActive": "지금 ImGui 컨텍스트에 걸린 백엔드다 — ImGui 뷰포트 콜백은 문맥 인자 없이 불린다.",

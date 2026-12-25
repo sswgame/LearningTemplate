@@ -73,7 +73,7 @@ namespace sw::editor
         , _reserved{ 0 }
     {
         // 어떤 시각화가 기본으로 켜지는지는 시각화 등록 항목이 정한다. 스냅, 카메라 속도, 표시 기본값은 환경설정(Editor/Viewport)에서 온다.
-        const EditorViewportPreferences& preferences = getPreferences<EditorViewportPreferences>();
+        const EditorViewportPreferences& preferences = getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>();
         _overlayBars._cameraSpeed                    = preferences._cameraSpeed;
         _overlayBars._gridSnapValue                  = preferences._gridSnapValue;
         _overlayBars._rotationSnapValue              = preferences._rotationSnapValue.degrees(); // 도구 막대 · ImGuizmo 는 도
@@ -96,7 +96,7 @@ namespace sw::editor
     void EditorViewportClient::resetCameraToDefault()
     {
         _camera.resetToDefault();
-        _overlayBars._cameraSpeed = getPreferences<EditorViewportPreferences>()._cameraSpeed;
+        _overlayBars._cameraSpeed = getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>()._cameraSpeed;
     }
 
     void EditorViewportClient::update( float32 deltaTime, bool bWindowFocused, bool bWindowHovered )

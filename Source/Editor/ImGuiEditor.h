@@ -36,6 +36,7 @@ namespace sw::editor
     struct EditorIconGlyphTable;
     struct EditorToolDefaults;
 
+    class EditorPreferencesFile;
     class EditorUICaptureSubsystem;
     class IImGuiPlatformBackend;
     class ImGuiRenderer;
@@ -162,6 +163,7 @@ namespace sw::editor
         IRHIDevice*                          _pRHIDevice; ///< `initialize` 가 받은 디바이스(기동 단계가 읽는다)
         unique_ptr<IImGuiPlatformBackend>    _platformBackend;
         unique_ptr<ImGuiRenderer>            _renderer;
+        unique_ptr<EditorPreferencesFile>    _preferences; ///< 연 사용자 환경설정 — 에디터 데이터 단계가 열고, 범위에 빌려 건다
         unique_ptr<EditorToolDefaults>       _editorToolDefaults;
         unique_ptr<EditorIconGlyphTable>     _pIconGlyphTable;     ///< 아이콘 이름 → 코드포인트(글꼴과 짝) — 에디터 데이터 단계가 읽어 `EditorIconGlyphTable` 에 게시한다
         EditorFontSetup                      _fontSetup;           ///< ImGui 글꼴 구성 — 이 컨텍스트에 건다(`ImGuiIO::UserData`)

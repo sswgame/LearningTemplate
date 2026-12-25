@@ -21,9 +21,9 @@ namespace sw::editor
         struct EditorAssertDevCommandsInternal
         {
             /** @brief 환경설정 값을 Core 의 대화상자 설정에 입힙니다. 창에서 고쳤거나 파일을 읽었거나 섹션을 되돌렸을 때 불린다. */
-            static void onDiagnosticsChanged()
+            static void onDiagnosticsChanged( const EditorPreferencesRegistration& registration )
             {
-                const EditorDiagnosticsPreferences& preferences = getPreferences<EditorDiagnosticsPreferences>();
+                const EditorDiagnosticsPreferences& preferences = *static_cast<const EditorDiagnosticsPreferences*>( registration._pInstance ); // 이 섹션의 등록 줄만 부른다
                 ::sw::internal::setAssertDialogParams( preferences._bShowAssertDialog, preferences._bRememberIgnoredAsserts );
             }
 

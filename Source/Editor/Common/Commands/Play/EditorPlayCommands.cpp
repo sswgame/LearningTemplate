@@ -110,7 +110,7 @@ namespace sw::editor
         {
             layout._bParamsApplied = SW_TRUE;
             // Simulate 는 씬 뷰로 지켜보는 세션이라 게임 뷰를 키우지 않는다(유니티 Maximize On Play 도 게임 뷰의 플레이에만).
-            if ( getPreferences<EditorPlayPreferences>()._bMaximizeOnPlay && play.isSimulating() == false )
+            if ( getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._bMaximizeOnPlay && play.isSimulating() == false )
                 layout._bMaximizedForPlay = panels.maximizePanel( editorpanel::kGameView ) ? SW_TRUE : SW_FALSE;
         }
         // Eject/Possess 전이 — 세션은 게임 스레드가 바꿨고(`EditorUICommandKind::ToggleEject`), 배치 · 포커스는 여기서 맞춘다.
@@ -155,7 +155,7 @@ namespace sw::editor
         if ( editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() )
             editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationKind::Warning } );
         const ProcessCommand command = makeStandaloneCommand( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
-                                                              getPreferences<EditorPlayPreferences>()._standaloneArguments );
+                                                              getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._standaloneArguments );
         if ( Process::launchDetached( command ).has_value() == false )
         {
             SW_LOG_WARNING_ID( "EditorPlay.FailedLaunchStandaloneGame", "Failed to launch the standalone game: %#", command.toCommandLine() );
