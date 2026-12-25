@@ -11,19 +11,28 @@
          글자 리터럴만 받으므로(`"" pKind` · `"" pName`, 상수 변수면 컴파일 오류) 아래 정규식이 모든 등록 줄을 읽는다.
   상한   파일 하나가 닿는 시나리오가 `_changedReachPerFile` 을 넘으면(공통 셰이더 · `Assets.Pending`) 고르게 뽑은 그 수만, 모두 합쳐 `_changedReachTotal` 까지만 고른다
          (`Config/Verify/Verify.json`). 빼 놓은 수는 줄로 남기고 gpu-release 가 돈다.
+  캐시   글에서 뽑은 낱말(`FileTokens`)은 파일마다 고친 시각 · 크기와 함께 본 트리 `build/Cache/IncludeIndexCache` 에 둔다(`read_file_tokens`). 묶음 검증 한 번에
+         changed · gpu-release · load 가 저마다 이 표를 만드는데, 바뀌지 않은 파일은 열지 않는다.
 """
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
+import json
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Callable, Iterable, Mapping, Sequence
-from common.compile_database import QUOTED_INCLUDE  # noqa: E402
+from typing import Iterable, Mapping, Sequence
+from common.compile_database import INCLUDE_CACHE_RACY_NS, INCLUDE_INDEX_CACHE_DIR, QUOTED_INCLUDE  # noqa: E402
+from common.config_file import read_json  # noqa: E402
+from common.git import get_main_working_tree  # noqa: E402
 
 from common.golden_names import SCENARIO_SUFFIX, SCENARIO_WATCH_USE  # noqa: E402
 from common.project_constants import CPP_TEXT_SUFFIXES  # noqa: E402
 from common.project_paths import is_test_path  # noqa: E402
+from common.shared_file_update import replace_text_atomically  # noqa: E402
 from assets.asset_guid import (META_EXTENSION, ImportedFolder, find_asset_id, iterate_imported_sources, make_import_source_id,  # noqa: E402
                                make_source_disk_path, parse_meta)
 
@@ -41,6 +50,11 @@ LOG_DEFINITION = re.compile(r'\bSW_LOG_\w+_ID\(\s*"([^"]+)"')
 STEP_USE = re.compile(r"<([A-Za-z]\w*)\b")
 SHADER_INCLUDE_ROOTS = ("engine/shaders", "common/shaders")   # 자기 폴더 다음에 찾는 자리(C++ ShaderSourceResolver 의 include 루트 도메인)
 LOG_USE = re.compile(r'<ExpectLog\b[^>]*\bid="([^"]+)"')
+#: 시나리오 글이 쓰는 이름의 (종류, 꼴) — 종류는 소스 쪽 정의(`find_source_reach`)와 짝을 짓는 글이다.
+USE_PATTERNS = (("watch", SCENARIO_WATCH_USE), ("step", STEP_USE), ("log", LOG_USE))
+SHADER_SUFFIXES = (".hlsl", ".hlsli")
+#: 낱말 캐시 항목 꼴의 판. `FileTokens` 의 칸이나 낱말을 뽑는 법을 바꾸면 올린다(정규식 글은 파일 이름의 지문에 따로 든다).
+TOKEN_CACHE_FORMAT = "1"
 
 
 @dataclass(frozen=True)
@@ -51,8 +65,29 @@ class Reach:
     list_scenario: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class FileTokens:
+    """글 에셋 · 메타 하나에서 뽑은 낱말. 낱말이 가리키는 파일은 Content 목록 전체가 있어야 정해지므로(`_resolve_references`) 캐시에는 낱말만 둔다."""
+
+    paths: tuple[str, ...]                # 주석 밖의 경로 낱말
+    guids: tuple[str, ...]                # 주석 밖의 GUID 낱말. 메타는 원본 GUID 와 산출물 표의 GUID
+    includes: tuple[str, ...]             # 셰이더의 따옴표 include
+    uses: tuple[tuple[str, str], ...]     # 시나리오가 쓰는 (종류, 이름) — `USE_PATTERNS`
+
+
 def _strip_comments(text: str) -> str:
     return COMMENT.sub(" ", text)
+
+
+def extract_tokens(path: str, text: str) -> FileTokens:
+    """@p path(Content 기준)의 글에서 낱말을 뽑는다. 메타는 읽지 못하면 GUID 가 없다(`asset-ids` 가 알린다)."""
+    if path.endswith(META_EXTENSION):
+        meta = parse_meta(text)
+        return FileTokens((), () if meta is None else (meta[0], *(output_guid for _, output_guid in meta[3])), (), ())
+    plain = _strip_comments(text)
+    list_use = [(kind, name) for kind, pattern in USE_PATTERNS for name in pattern.findall(plain)] if path.endswith(SCENARIO_SUFFIX) else []
+    return FileTokens(tuple(dict.fromkeys(PATH_TOKEN.findall(plain))), tuple(dict.fromkeys(GUID_TOKEN.findall(plain))),
+                      tuple(QUOTED_INCLUDE.findall(plain)) if path.endswith(SHADER_SUFFIXES) else (), tuple(dict.fromkeys(list_use)))
 
 
 def resolve_token(token: str, set_content: frozenset[str] | set[str], list_imported: Sequence[ImportedFolder]) -> str | None:
@@ -81,28 +116,27 @@ def resolve_token(token: str, set_content: frozenset[str] | set[str], list_impor
     return None
 
 
-def collect_references(path: str, text: str, set_content: frozenset[str] | set[str], map_guid: Mapping[str, str], list_imported: Sequence[ImportedFolder]) -> set[str]:
-    """글 파일 하나가 가리키는 Content 파일들."""
-    plain = _strip_comments(text)
-    set_reference = {resolved for token in PATH_TOKEN.findall(plain) if (resolved := resolve_token(token, set_content, list_imported)) is not None}
-    set_reference |= {map_guid[guid] for guid in GUID_TOKEN.findall(plain) if guid in map_guid}
-    if path.endswith((".hlsl", ".hlsli")):
-        list_folder = (PurePosixPath(path).parent, *map(PurePosixPath, SHADER_INCLUDE_ROOTS))
-        for name in QUOTED_INCLUDE.findall(plain):
-            candidate = next((found for folder in list_folder if (found := (folder / name).as_posix()) in set_content), None)
-            if candidate is not None:
-                set_reference.add(candidate)
+def _resolve_references(path: str, tokens: FileTokens, set_content: frozenset[str] | set[str], map_guid: Mapping[str, str], list_imported: Sequence[ImportedFolder]) -> set[str]:
+    """글 파일 하나의 낱말(@p tokens)이 가리키는 Content 파일들."""
+    set_reference = {resolved for token in tokens.paths if (resolved := resolve_token(token, set_content, list_imported)) is not None}
+    set_reference |= {map_guid[guid] for guid in tokens.guids if guid in map_guid}
+    list_folder = (PurePosixPath(path).parent, *map(PurePosixPath, SHADER_INCLUDE_ROOTS))
+    for name in tokens.includes:
+        candidate = next((found for folder in list_folder if (found := (folder / name).as_posix()) in set_content), None)
+        if candidate is not None:
+            set_reference.add(candidate)
     set_reference.discard(path)
     return set_reference
 
 
+def collect_references(path: str, text: str, set_content: frozenset[str] | set[str], map_guid: Mapping[str, str], list_imported: Sequence[ImportedFolder]) -> set[str]:
+    """글 파일 하나가 가리키는 Content 파일들."""
+    return _resolve_references(path, extract_tokens(path, text), set_content, map_guid, list_imported)
+
+
 def map_meta_identities(meta_path: str, text: str) -> dict[str, str]:
     """원본 `.meta` 하나가 든 GUID → 그 원본(Content 기준). 원본 GUID 와 산출물 표의 줄 — 산출물은 커밋하지 않으므로 원본으로 잇는다. 읽지 못하면 빈 표다(`asset-ids` 가 알린다)."""
-    meta = parse_meta(text)
-    if meta is None:
-        return {}
-    source = find_asset_of(meta_path)
-    return {guid: source for guid in (meta[0], *(output_guid for _, output_guid in meta[3]))}
+    return dict.fromkeys(extract_tokens(meta_path, text).guids, find_asset_of(meta_path))
 
 
 def find_asset_of(content_path: str) -> str:
@@ -150,14 +184,12 @@ def find_asset_reach(list_changed: Iterable[str], map_reference: Mapping[str, se
     return list_reach
 
 
-def find_source_reach(map_source: Mapping[str, str], map_scenario_text: Mapping[str, str]) -> list[Reach]:
-    """바뀐 소스(경로 → 글)마다 그 파일이 정의한 감시 값 · 단계 · 로그 id 를 쓰는 시나리오."""
+def find_source_reach(map_source: Mapping[str, str], map_scenario_use: Mapping[str, Iterable[tuple[str, str]]]) -> list[Reach]:
+    """바뀐 소스(경로 → 글)마다 그 파일이 정의한 감시 값 · 단계 · 로그 id 를 쓰는 시나리오. @p map_scenario_use 는 시나리오 → 그 글이 쓰는 (종류, 이름)(`FileTokens.uses`)이다."""
     map_use: dict[tuple[str, str], set[str]] = {}
-    for scenario, text in map_scenario_text.items():
-        plain = _strip_comments(text)
-        for kind, pattern in (("watch", SCENARIO_WATCH_USE), ("step", STEP_USE), ("log", LOG_USE)):
-            for name in pattern.findall(plain):
-                map_use.setdefault((kind, name), set()).add(scenario)
+    for scenario, list_use in map_scenario_use.items():
+        for use in list_use:
+            map_use.setdefault(use, set()).add(scenario)
     list_reach: list[Reach] = []
     for path, text in map_source.items():
         set_scenario: set[str] = set()
@@ -198,24 +230,56 @@ def select_reached(list_reach: Sequence[Reach], set_selected: set[str], per_file
 
 def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Sequence[str]) -> list[Reach]:
     """저장소에서 읽어 닿는 시나리오를 구한다. `list_changed` 는 저장소 기준 경로, `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
-    map_text, map_reference = read_reference_map(project_root, list_content)
+    map_scenario_use, map_reference = read_reference_map(project_root, list_content)
     list_changed_content = [asset_id for path in list_changed if (asset_id := find_asset_id(path)) is not None]
     map_source = {path: (project_root / path).read_text(encoding="utf-8", errors="replace")
                   for path in list_changed if path.startswith("Source/") and path.endswith(CPP_TEXT_SUFFIXES) and not is_test_path(path)}
-    map_scenario_text = {path: text for path, text in map_text.items() if path.endswith(SCENARIO_SUFFIX)}
-    return find_asset_reach(list_changed_content, map_reference) + find_source_reach(map_source, map_scenario_text)
+    return find_asset_reach(list_changed_content, map_reference) + find_source_reach(map_source, map_scenario_use)
 
 
-def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple[dict[str, str], dict[str, set[str]]]:
-    """(글 에셋 → 글, 글 에셋 → 그 글이 가리키는 Content 파일들), 모두 Content 기준. `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
+def _find_token_cache(project_root: Path) -> Path:
+    """@p project_root 의 낱말 캐시 파일(본 트리 `build/Cache/IncludeIndexCache` — 역 포함 표와 같은 꼴의 캐시라 그 폴더를 같이 쓰고 `clean-dev-caches` 가 정리한다).
+    트리 자리와 낱말을 뽑는 꼴(판 · 정규식)이 이름에 든다. 꼴이 바뀌면 옛 파일을 믿지 않고 새 파일로 다시 뽑는다."""
+    list_pattern = [COMMENT, PATH_TOKEN, GUID_TOKEN, QUOTED_INCLUDE, *(pattern for _, pattern in USE_PATTERNS)]
+    digest = hashlib.sha256(repr([TOKEN_CACHE_FORMAT, str(project_root), *(pattern.pattern for pattern in list_pattern)]).encode("utf-8")).hexdigest()[:16]
+    return get_main_working_tree(project_root) / INCLUDE_INDEX_CACHE_DIR / f"content-tokens.{digest}.json"
+
+
+def read_file_tokens(project_root: Path, list_id: Sequence[str], cache_file: Path | None) -> dict[str, FileTokens]:
+    """
+    에셋 id → 그 글에서 뽑은 낱말(@p list_id 차례). @p cache_file 을 주면 고친 시각 · 크기가 같은 파일은 열지 않고 지난번에 뽑은 것을 쓴다(`IncludeIndex` 와 같은 판정).
+    글 에셋 · 메타 7000 개를 모두 여는 데 25~40 초, stat 만은 1 초였다(2026-12-25, 다른 작업자와 디스크를 나눌 때).
+    """
+    map_cached: dict[str, list] = {}
+    if cache_file is not None:
+        with contextlib.suppress(OSError, ValueError):
+            map_cached = read_json(cache_file)
+    racy_after = time.time_ns() - INCLUDE_CACHE_RACY_NS
+    map_entry: dict[str, list] = {}
+    for asset_id in list_id:
+        path = project_root / make_source_disk_path(asset_id)
+        stat = path.stat()
+        cached = map_cached.get(asset_id)
+        if cached is not None and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
+            map_entry[asset_id] = cached
+            continue
+        tokens = extract_tokens(asset_id, path.read_text(encoding="utf-8", errors="replace"))
+        map_entry[asset_id] = [stat.st_mtime_ns if stat.st_mtime_ns < racy_after else -1, stat.st_size,
+                               list(tokens.paths), list(tokens.guids), list(tokens.includes), [list(use) for use in tokens.uses]]
+    if cache_file is not None and map_entry != map_cached:
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        replace_text_atomically(cache_file, json.dumps(map_entry))
+    return {asset_id: FileTokens(tuple(paths), tuple(guids), tuple(includes), tuple((kind, name) for kind, name in uses))
+            for asset_id, (_, _, paths, guids, includes, uses) in map_entry.items()}
+
+
+def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple[dict[str, tuple[tuple[str, str], ...]], dict[str, set[str]]]:
+    """(시나리오 → 그 글이 쓰는 (종류, 이름), 글 에셋 → 그 글이 가리키는 Content 파일들), 모두 Content 기준. `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
     from assets.asset_guid import load_rules
     list_id = [asset_id for path in list_content if (asset_id := find_asset_id(path)) is not None]
     set_content = frozenset(path for path in list_id if not path.endswith(META_EXTENSION))
-    read: Callable[[str], str] = lambda asset_id: (project_root / make_source_disk_path(asset_id)).read_text(encoding="utf-8", errors="replace")
-    map_text = {path: read(path) for path in list_id if path.endswith(TEXT_SUFFIXES)}
-    map_guid: dict[str, str] = {}
-    for path in list_id:
-        if path.endswith(META_EXTENSION):
-            map_guid.update(map_meta_identities(path, read(path)))
+    map_tokens = read_file_tokens(project_root, [path for path in list_id if path.endswith((*TEXT_SUFFIXES, META_EXTENSION))], _find_token_cache(project_root))
+    map_guid = {guid: find_asset_of(path) for path, tokens in map_tokens.items() if path.endswith(META_EXTENSION) for guid in tokens.guids}
     list_imported = load_rules(project_root).list_imported
-    return map_text, {path: collect_references(path, text, set_content, map_guid, list_imported) for path, text in map_text.items()}
+    map_reference = {path: _resolve_references(path, tokens, set_content, map_guid, list_imported) for path, tokens in map_tokens.items() if not path.endswith(META_EXTENSION)}
+    return {path: tokens.uses for path, tokens in map_tokens.items() if path.endswith(SCENARIO_SUFFIX)}, map_reference

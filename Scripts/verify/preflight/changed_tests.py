@@ -47,7 +47,7 @@ from common.automation_report_keys import ReportKey, ReportKind, read_test_repor
 from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_stage_report_path, read_json_object, read_stage_report, to_stage_report
 from verify.preflight.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.scenario.affected_scenarios import read_reach, select_reached
-from verify.preflight.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, select_nearest
+from verify.preflight.affected_unit_tests import DEPENDENT_TEST_LIMIT, DependentSelection, Reach, find_dependent_tests, find_include_index_cache, select_nearest
 from common.compile_database import make_include_index
 from assets.asset_guid import ASSET_FOLDERS, CONTENT_FOLDERS, find_asset_id, make_source_disk_path
 from verify.preflight.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, find_resume_point, format_progress_line, format_remaining, make_one_line, write_failed_tests
@@ -260,7 +260,7 @@ def _select_unit_scope(project_root: Path, list_changed: Sequence[ChangedFile]) 
     def read_text(path: str) -> str:
         return (project_root / path).read_text(encoding="utf-8", errors="replace")
 
-    map_test_reach = find_dependent_tests([changed.path for changed in list_changed], make_include_index(project_root), project_root)
+    map_test_reach = find_dependent_tests([changed.path for changed in list_changed], make_include_index(project_root, find_include_index_cache(project_root)), project_root)
     map_folder, selection = select_unit_tests(list_changed, map_test_reach, read_text)
     map_changed_file = {changed.path: changed for changed in list_changed}
     list_editor_file = select_editor_files(list_changed, read_text)
