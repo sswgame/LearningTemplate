@@ -78,19 +78,8 @@ namespace sw
             return false;
         if ( acquireRequired( _recipePath.path(), _pRecipes ) == false || acquireRequired( _lootPath.path(), _pLoot ) == false )
             return false;
-        for ( const RecipeDef& recipe : _pRecipes->getAll() )
-        {
-            if ( recipe._listTagInput.empty() )
-                continue;
-            // 판의 가방은 수만 담아 태그 · 품질을 모른다. 넘기면 그 재료 없이 만들어진다
-            SW_LOG_ERROR_ID( "AreaSurvival.TagInputUnsupported", "[AreaSurvival] '%#' 의 레시피 '%#' 은 태그 재료를 쓸 수 없습니다", _recipePath.path(), recipe._id.c_str() );
+        if ( restartMatch() == false )
             return false;
-        }
-        if ( _match.initialize( *_pCatalog, *_pRecipes, *_pLoot, _seed ) == false )
-        {
-            SW_LOG_ERROR_ID( "AreaSurvival.UnknownLoot", "[AreaSurvival] '%#' names a loot table that '%#' does not have", _dataPath.path(), _lootPath.path() );
-            return false;
-        }
         _timer.reset();
         return applyPlayerBot();
     }

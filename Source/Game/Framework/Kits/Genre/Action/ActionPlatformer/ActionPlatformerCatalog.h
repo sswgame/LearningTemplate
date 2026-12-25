@@ -17,6 +17,7 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -33,6 +34,7 @@ namespace sw
 {
     class RunUpgradeCatalog;
     class XMLNode;
+    struct RunUpgradeDef;
 
     /** @brief 스테이지 하나입니다. */
     REFLECT()
@@ -322,7 +324,7 @@ namespace sw
         PROPERTY( Name = "room", Required )
         hashed_string _roomKind{}; ///< 이 종류의 방을 지나면 구한다
         PROPERTY( Name = "upgrades", Required )
-        vector<hashed_string> _listUpgrade{}; ///< 이 시설이 파는 영구 강화
+        vector<CatalogKey<RunUpgradeDef>> _listUpgrade{}; ///< 이 시설이 파는 영구 강화. 한 판에서 강화 하나는 한 시설만 판다
     };
 
     /**

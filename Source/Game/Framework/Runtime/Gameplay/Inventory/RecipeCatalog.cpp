@@ -58,10 +58,31 @@ namespace sw
             struct MaterialSlot
             {
                 int32 _slot{ 0 };
+                int32 _lineCount{ 0 }; ///< 이 아이템이 맞는 재료 줄 수
                 int32 _quality{ 0 };
             };
 
-            /** @brief @p matches( 칸, 아이템 정의 ) 를 지난 칸에서 @p count 개를 꺼냅니다. 같은 순위는 품질이 낮은 것부터, 그다음 뒤쪽 칸부터다(`Inventory::takeItem` 과 같다). 모자라면 false 입니다. */
+            /** @brief 태그 재료 @p input 에 아이템 @p pDef 가 맞으면 true 입니다. 카탈로그에 없는 아이템(nullptr)은 맞지 않습니다. */
+            static bool matchesInput( const RecipeTagInputDef& input, const ItemDef* pDef )
+            {
+                return pDef != nullptr && pDef->matchesTag( input._tag, input._minQuality );
+            }
+
+            /** @brief 아이템 @p itemID 가 맞는 @p recipe 의 재료 줄(id · 태그) 수입니다. */
+            static int32 countMatchingLines( const RecipeDef& recipe, const hashed_string& itemID, const ItemDef* pDef )
+            {
+                int32 lineCount = recipe._inputs.hasItem( itemID ) ? 1 : 0;
+                for ( const RecipeTagInputDef& input : recipe._listTagInput )
+                {
+                    lineCount += matchesInput( input, pDef ) ? 1 : 0;
+                }
+                return lineCount;
+            }
+
+            /**
+             * @brief @p matches( 칸, 아이템 정의 ) 를 지난 칸에서 @p count 개를 꺼냅니다. 모자라면 false 입니다.
+             * @details 같은 순위는 맞는 재료 줄이 적은 것(다른 줄 · 다음 횟수가 쓸 것을 남긴다), 품질이 낮은 것, 뒤쪽 칸(`Inventory::takeItem` 과 같다) 차례다.
+             */
             template <typename TMatch>
             static bool takePieces( Inventory& inoutInventory, const RecipeDef& recipe, int32 count, const TMatch& matches, vector<InventorySlot>& outListTaken )
             {
@@ -73,7 +94,7 @@ namespace sw
                         continue;
                     const ItemDef* pDef = inoutInventory.getCatalog().find( pSlot->_itemID );
                     if ( matches( *pSlot, pDef ) )
-                        listMaterial.push_back( MaterialSlot{ slot, pDef != nullptr ? pDef->_quality : 0 } );
+                        listMaterial.push_back( MaterialSlot{ slot, countMatchingLines( recipe, pSlot->_itemID, pDef ), pDef != nullptr ? pDef->_quality : 0 } );
                 }
                 VectorUtil::sort<SortStability::Stable>( listMaterial, [&recipe, &inoutInventory]( const MaterialSlot& lhs, const MaterialSlot& rhs )
                 {
@@ -81,7 +102,9 @@ namespace sw
                     const InventorySlot& rhsSlot = inoutInventory.getSlot( rhs._slot );
                     if ( isConsumedBefore( recipe, lhsSlot, rhsSlot ) )
                         return true;
-                    return isConsumedBefore( recipe, rhsSlot, lhsSlot ) == false && lhs._quality < rhs._quality;
+                    if ( isConsumedBefore( recipe, rhsSlot, lhsSlot ) )
+                        return false;
+                    return lhs._lineCount != rhs._lineCount ? lhs._lineCount < rhs._lineCount : lhs._quality < rhs._quality;
                 } );
                 int32 left = count;
                 for ( const MaterialSlot& material : listMaterial )
@@ -200,7 +223,7 @@ namespace sw
         {
             const bool bTaken = RecipeCatalogInternal::takePieces(
                 inoutInventory, *this, input._count, [&input]( const InventorySlot&, const ItemDef* pDef )
-            { return pDef != nullptr && pDef->matchesTag( input._tag, input._minQuality ); }, outListTaken );
+            { return RecipeCatalogInternal::matchesInput( input, pDef ); }, outListTaken );
             if ( bTaken == false )
                 return false;
         }

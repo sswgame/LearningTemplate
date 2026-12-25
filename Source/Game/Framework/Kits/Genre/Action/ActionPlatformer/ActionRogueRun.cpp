@@ -124,7 +124,7 @@ namespace sw
 
     void ActionRogueRun::openPreparePhase( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
-        vector<hashed_string> listLocked;
+        vector<CatalogKey<RunUpgradeDef>> listLocked;
         for ( const ActionRogueFacilityDef& facility : def._listFacility )
         {
             if ( VectorUtil::contains( _listRescued, facility._npcID ) == false )
@@ -135,7 +135,7 @@ namespace sw
         _listChoice.push_back( hashed_string( ActionRogueRunInternal::kStartChoiceID ) );
         for ( const RunUpgradeDef& upgrade : upgrades.getAll() )
         {
-            if ( upgrade._kind == RunUpgradeKind::Permanent && VectorUtil::contains( listLocked, upgrade._id ) == false )
+            if ( upgrade._kind == RunUpgradeKind::Permanent && VectorUtil::contains( listLocked, CatalogKey<RunUpgradeDef>{ upgrade._id } ) == false )
                 _listChoice.push_back( upgrade._id );
         }
     }

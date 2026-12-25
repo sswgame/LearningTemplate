@@ -168,6 +168,9 @@
 	<Field owner="EstateGoodDef" field="_item" tag="ItemDef"/>
 	<CatalogKey tag="ActionStageDef" catalog="ActionPlatformer" entry="Stage"/>
 	<Field owner="ActionPlatformerGameModeComponent" field="_stageID" tag="ActionStageDef"/>
+	<CatalogKey tag="RunUpgradeDef" catalog="RunUpgradeCatalog" entry="Upgrade"/>
+	<Element type="ActionRogueFacilityDef" catalog="ActionPlatformer" path="Rogue/Facility"/>
+	<Field owner="ActionRogueFacilityDef" field="upgrades" tag="RunUpgradeDef"/>
 	<CatalogKey tag="SRPGTerrainDef" catalog="SRPGCatalog" entry="Terrain"/>
 	<CatalogKey tag="SRPGUnitDef" catalog="SRPGCatalog" entry="Unit"/>
 	<CatalogKey tag="SRPGPilotDef" catalog="SRPGCatalog" entry="Pilot"/>

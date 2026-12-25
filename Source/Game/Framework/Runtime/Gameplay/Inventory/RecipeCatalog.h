@@ -62,7 +62,8 @@ namespace sw
         ItemStackList _inputs;    ///< 써서 없어지는 재료(`<In item count/>`)
         ItemStackList _tools;     ///< 있어야 하지만 소모되지 않는 것(망치, 절구 — `<Tool …/>`)
         ItemStackList _outputs;   ///< `<Out …/>`
-        /** @brief 태그로 받는 재료(`<InTag …/>`)입니다. `_inputs` 다음에 적은 순서로 채우므로 좁은 조건을 먼저 적는다(넓은 줄이 앞서면 좁은 줄의 것을 먹는다). */
+        // shortcut: 맞는 줄이 적은 아이템부터 쓰는 고르기라 서로 일부만 겹치는 줄(또는 개체 상태가 순위를 가른 칸)은 되는 조합을 놓칠 수 있다, 그런 레시피가 생기면 이분 매칭으로 올린다
+        /** @brief 태그로 받는 재료(`<InTag …/>`)입니다. `_inputs` 다음에 채웁니다. 한 줄이 다른 줄을 포함하면 적은 순서는 상관없다. */
         vector<RecipeTagInputDef> _listTagInput{};
         PROPERTY( Min = 0.0 )
         float32 _time{ 0.0f }; ///< 대기열에서 걸리는 시간. `Crafter` 는 `update` 에 넘긴 단위(보통 초)를 그대로 쓴다. 게임 시간을 분 단위로 진행하는 키트에서는 분이다
@@ -79,7 +80,7 @@ namespace sw
         /** @brief @p count 번 치 재료(id · 태그)가 모두 있으면 true 입니다. */
         bool hasInputs( const Inventory& inventory, int32 count = 1 ) const;
         /**
-         * @brief 한 번 치 재료를 꺼내 조각으로 @p outListTaken 에 덧붙입니다. 태그 재료는 품질이 낮은 것부터 씁니다.
+         * @brief 한 번 치 재료를 꺼내 조각으로 @p outListTaken 에 덧붙입니다. 태그 재료는 다른 줄에 맞지 않는 것부터, 그다음 품질이 낮은 것부터 씁니다.
          * @details 모자라면 꺼내다 만 채로 false 다. 부르는 쪽이 `hasInputs` 로 먼저 본다.
          */
         [[nodiscard]] bool takeInputs( Inventory& inoutInventory, vector<InventorySlot>& outListTaken ) const;

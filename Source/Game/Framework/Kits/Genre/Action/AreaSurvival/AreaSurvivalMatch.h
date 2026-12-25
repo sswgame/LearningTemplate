@@ -102,7 +102,7 @@ namespace sw
         static constexpr float32 kStep  = 0.1f;
         static constexpr float32 kReach = 2.0f; ///< 상자를 여는 거리(m)
 
-        /** @brief 판을 엽니다. 지역 · 야생이 가리키는 전리품 표가 없으면 false 입니다. */
+        /** @brief 판을 엽니다. 지역 · 야생이 가리키는 전리품 표가 없거나 레시피가 태그 재료를 쓰면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initialize( const AreaSurvivalCatalog& catalog, const RecipeCatalog& recipes, const LootCatalog& loot, uint32 seed );
         /** @brief 고정 걸음 하나를 흘립니다. */
         void step();

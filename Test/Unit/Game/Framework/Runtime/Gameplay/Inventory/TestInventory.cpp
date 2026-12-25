@@ -440,6 +440,51 @@ SW_TEST_CASE( CraftingTest, TagInputTakesTheLowestQualityThatFits )
 }
 
 /**
+ * @brief [CraftingTest] 한 아이템이 여러 재료 줄에 맞으면 다른 줄이 다음 횟수에 쓸 것을 남긴다. 태그 줄을 적은 순서는 상관없다
+ * @details 결함: 태그 줄이 품질만 보고 egg 부터 먹어 둘째 횟수의 좁은 줄이 비었다. 변이: `MaterialSlot::_lineCount` 비교를 지우면 진다.
+ */
+SW_TEST_CASE( CraftingTest, OverlappingInputsLeaveEnoughForTheNextUnit )
+{
+    (void)sw::test::declareTestTag( "Test.Produce.Egg" );
+    (void)sw::test::declareTestTag( "Test.Produce.Milk" );
+    sw::ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
+        <Item id="egg" maxStack="9" tags="Test.Produce.Egg"/><Item id="fine_egg" maxStack="9" tags="Test.Produce.Egg" quality="1"/>
+        <Item id="milk" maxStack="9" tags="Test.Produce.Milk" quality="1"/><Item id="cake" maxStack="9"/>
+    </ItemCatalog>)",
+                                                   "CraftingTest" ) );
+    sw::RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog>
+        <Recipe id="IDAndTag"><In item="egg"/><InTag tag="Test.Produce.Egg"/><Out item="cake"/></Recipe>
+        <Recipe id="NarrowFirst"><InTag tag="Test.Produce.Egg"/><InTag tag="Test.Produce"/><Out item="cake"/></Recipe>
+        <Recipe id="WideFirst"><InTag tag="Test.Produce"/><InTag tag="Test.Produce.Egg"/><Out item="cake"/></Recipe>
+    </RecipeCatalog>)",
+                                                   "CraftingTest" ) );
+    struct OverlapCase
+    {
+        sw::hashed_string _recipe;
+        sw::hashed_string _otherItem;
+    };
+    const OverlapCase arrCase[] = {
+        { sw::hashed_string( "IDAndTag" ), sw::hashed_string( "fine_egg" ) },
+        { sw::hashed_string( "NarrowFirst" ), sw::hashed_string( "milk" ) },
+        { sw::hashed_string( "WideFirst" ), sw::hashed_string( "milk" ) },
+    };
+    for ( const OverlapCase& overlap : arrCase )
+    {
+        sw::Inventory inventory{ catalog, 6 };
+        sw::Crafter   crafter{ recipes };
+        SW_REQUIRE_EQUAL( 2, inventory.addItem( sw::hashed_string( "egg" ), 2 ) );
+        SW_REQUIRE_EQUAL( 2, inventory.addItem( overlap._otherItem, 2 ) );
+        SW_EXPECT_TRUE( crafter.evaluate( overlap._recipe, inventory, sw::hashed_string{}, 1, 3 ) == sw::CraftResult::MissingInputs );
+        SW_EXPECT_TRUE( crafter.craft( overlap._recipe, inventory, sw::hashed_string{}, 1, 2 ) == sw::CraftResult::Ok );
+        SW_EXPECT_EQUAL( 0, inventory.getItemCount( sw::hashed_string( "egg" ) ) );
+        SW_EXPECT_EQUAL( 0, inventory.getItemCount( overlap._otherItem ) );
+        SW_EXPECT_EQUAL( 2, inventory.getItemCount( sw::hashed_string( "cake" ) ) );
+    }
+}
+
+/**
  * @brief [CraftingTest] 결과 개수 × 횟수가 int32 를 넘으면 횟수가 틀린 것으로 거절한다
  * @details 변이: `evaluate` 의 결과 개수 검사를 지우면 첫 단언이 진다.
  */

@@ -33,12 +33,12 @@ namespace sw
         bool bValid = true;
         for ( const ActionRogueFacilityDef& facility : _listFacility )
         {
-            for ( const hashed_string& upgradeID : facility._listUpgrade )
+            for ( const CatalogKey<RunUpgradeDef>& upgradeKey : facility._listUpgrade )
             {
-                const RunUpgradeDef* const pUpgrade = upgrades.find( upgradeID );
+                const RunUpgradeDef* const pUpgrade = upgrades.find( upgradeKey );
                 if ( pUpgrade != nullptr && pUpgrade->_kind == RunUpgradeKind::Permanent )
                     continue;
-                SW_LOG_ERROR_ID( "ActionPlatformer.FacilityUnknownUpgrade", "[ActionPlatformer] 판 '%#' 의 시설 '%#' 이 파는 '%#' 은 영구 강화가 아닙니다", _id.c_str(), facility._npcID.c_str(), upgradeID.c_str() );
+                SW_LOG_ERROR_ID( "ActionPlatformer.FacilityUnknownUpgrade", "[ActionPlatformer] 판 '%#' 의 시설 '%#' 이 파는 '%#' 은 영구 강화가 아닙니다", _id.c_str(), facility._npcID.c_str(), upgradeKey.c_str() );
                 bValid = false;
             }
         }
@@ -205,6 +205,7 @@ namespace sw
         }
         RunMapRules mapRules;
         mapRules._floorCount = rogue._floorCount;
+        mapRules._listRule   = rogue._listNodeRule;
         for ( const RunForcedFloorDef& forced : rogue._listForcedFloor )
         {
             if ( mapRules.forceFloor( forced ) )
@@ -219,13 +220,21 @@ namespace sw
             context.addError( "ActionPlatformerCatalog.FacilityDuplicate", "<Rogue id=\"%#\"> 에 NPC '%#' 의 시설이 둘 있습니다", rogue._id.c_str(), pDuplicate->_npcID.c_str() );
             bValid = false;
         }
+        vector<CatalogKey<RunUpgradeDef>> listSold;
         for ( const ActionRogueFacilityDef& facility : rogue._listFacility )
         {
-            // 갈림길에 나오지 않는 방을 적은 시설은 영영 열리지 않는다.
-            const bool bOnMap = VectorUtil::containsBy<&RunNodeRule::_kind>( rogue._listNodeRule, facility._roomKind ) || VectorUtil::containsBy<&RunForcedFloorDef::_kind>( rogue._listForcedFloor, facility._roomKind );
-            if ( bOnMap && facility._listUpgrade.empty() == false )
+            listSold.insert( listSold.end(), facility._listUpgrade.begin(), facility._listUpgrade.end() );
+            // 갈림길에 나올 수 없는 방을 적은 시설은 영영 열리지 않는다.
+            if ( mapRules.canAppear( facility._roomKind ) && facility._listUpgrade.empty() == false )
                 continue;
             context.addError( "ActionPlatformerCatalog.FacilityUnreachable", "<Rogue id=\"%#\"> 의 시설 '%#' 은 갈림길에 있는 방 종류(room)와 강화(upgrades)가 있어야 합니다", rogue._id.c_str(), facility._npcID.c_str() );
+            bValid = false;
+        }
+        // 강화 하나를 여는 NPC 는 하나다 — 둘이 팔면 누구를 구해야 열리는지 정해지지 않는다.
+        const CatalogKey<RunUpgradeDef>* pSoldTwice = VectorUtil::findDuplicate( listSold );
+        if ( pSoldTwice != nullptr )
+        {
+            context.addError( "ActionPlatformerCatalog.FacilityUpgradeDuplicate", "<Rogue id=\"%#\"> 의 시설들이 강화 '%#' 을 두 번 팝니다", rogue._id.c_str(), pSoldTwice->c_str() );
             bValid = false;
         }
         return bValid && GameDataXML::addUnique( rogue, context, _rogueCatalog );
