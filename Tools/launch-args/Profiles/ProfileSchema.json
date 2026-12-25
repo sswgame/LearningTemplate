@@ -82,6 +82,7 @@
                     }
                 },
                 "max_comment_lines": { "type": "integer", "minimum": 0, "default": 3, "description": "A // block above a call becomes its description when it is at most this many lines." },
+                "string_types": { "type": "array", "items": { "type": "string" }, "description": "A default value that constructs one of these types (Type{} or Type::make( ... )) is a string argument with an empty default. A type written without its namespace matches too." },
                 "exclusive_groups": {
                     "type": "array",
                     "description": "Mutually exclusive flags shown as one choice.",

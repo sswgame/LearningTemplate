@@ -56,6 +56,54 @@ test('a foreign profile reads its own macros, argument order and exclusive group
     ]);
 });
 
+test('a type written without its namespace maps through type_map, and an ambiguous tail does not', () => {
+    const profile = CatalogProfile.normalizeProfile({
+        global_variable: { files: ['src/**/*.cc'], macros: ['CVAR'], type_map: { 'app::Text': 'string', 'a::Size': 'int', 'b::Size': 'float' } },
+    });
+    const source = parseSourceText('src/A.cc', 'CVAR( Text, title, "", "t" );\nCVAR( app::Text, name, "", "n" );\nCVAR( Size, size, 0, "s" );', profile);
+    assert.deepEqual(source.listGlobalVariable.map((variable) => [variable.name, variable.valueKind]), [
+        ['title', ValueKind.String],
+        ['name', ValueKind.String],
+        ['size', ValueKind.Enum],
+    ]);
+    assert.equal(CatalogProfile.findValueKind(profile.globalVariable.mapType, 'Unknown'), null);
+});
+
+test('an argument sample that constructs a listed string type is a string argument', () => {
+    const profile = CatalogProfile.normalizeProfile({
+        argument: { files: ['flags.inc'], macro: 'FLAG', argument_index: { name: 0, default_value: 1, spelling_start: 2 }, string_types: ['app::DiskPath'] },
+    });
+    const text = [
+        'FLAG( IN_FILE, DiskPath{}, "in" )',
+        'FLAG( OUT_DIR, DiskPath::makeOutput( "Out" ), "out-dir" )',
+        'FLAG( QUALIFIED, app::DiskPath::makeOutput( kFolder ), "qualified" )',
+        'FLAG( OTHER, Other{}, "other" )',
+    ].join('\n');
+    const argument = parseArgumentText('flags.inc', text, profile, new Map());
+    assert.deepEqual(argument.listArgument.map((item) => [item.name, item.valueKind, item.defaultText]), [
+        ['IN_FILE', ValueKind.String, ''],
+        ['OUT_DIR', ValueKind.String, ''],
+        ['QUALIFIED', ValueKind.String, ''],
+    ]);
+    assert.deepEqual(argument.listProblem, ['flags.inc:4: cannot read OTHER (spelling or default value)']);
+});
+
+test('an enum variable written with its namespace finds the enum definition', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'launch-args-'));
+    try {
+        fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+        fs.writeFileSync(path.join(root, 'src', 'Mode.cc'), 'namespace app { enum class Mode { A, B }; }\nDEFINE_CVAR( mode, app::Mode, app::Mode::B, "m" );\n');
+        fs.writeFileSync(path.join(root, 'src', 'flags.inc'), 'FLAG( USE_GL, "gl", false )\nFLAG( USE_VK, "vk", false )\n');
+        const scanner = new CatalogScanner(root, makeForeignProfile());
+        await scanner.scanAll();
+        const catalog = scanner.makeCatalog();
+        assert.deepEqual(catalog.listProblem, []);
+        assert.deepEqual([catalog.listGlobalVariable[0].valueKind, catalog.listGlobalVariable[0].listEnumerator, catalog.listGlobalVariable[0].defaultText], [ValueKind.Enum, ['A', 'B'], 'B']);
+    } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+    }
+});
+
 test('an empty profile scans nothing and reports no problem', async () => {
     const profile = CatalogProfile.makeEmptyProfile();
     assert.equal(CatalogProfile.hasCatalogSource(profile), false);

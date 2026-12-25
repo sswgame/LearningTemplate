@@ -36,15 +36,24 @@ const kMapLiteralToValueKind = new Map([
     [CppTextUtil.LiteralKind.Float, ValueKind.Float],
     [CppTextUtil.LiteralKind.String, ValueKind.String],
 ]);
-const kEmptyValueRe = /^([A-Za-z_][\w:]*)\s*\{\s*\}$/;
+/** @brief 값을 만드는 식의 앞머리입니다: `이름{` · `이름(` — 이름은 형식(`Ns::Type`)이거나 형식의 만들기 함수(`Ns::Type::make`)입니다. */
+const kConstructedValueRe = /^([A-Za-z_]\w*(?:\s*::\s*[A-Za-z_]\w*)*)\s*[({]/;
 
-/** @brief 인자 기본값 글을 읽습니다. 프로필이 빈 글로 읽으라고 한 형식의 `형식{}` 는 빈 글 인자입니다. */
-function readArgumentDefaultInternal(text, listEmptyStringType) {
+/**
+ * @brief 인자 견본 값 글을 읽습니다.
+ * @details 프로필 `string_types` 의 형식을 만드는 식(`형식{}` · `형식::만들기( … )`)은 빈 글이 기본값인 글 인자입니다 —
+ *          견본 값은 저장 타입만 정하고 값으로 쓰이지 않습니다.
+ */
+function readArgumentDefaultInternal(text, listStringType) {
     const literal = CppTextUtil.parseLiteral(text);
-    const match = literal.kind === CppTextUtil.LiteralKind.Expression ? kEmptyValueRe.exec(literal.value) : null;
-    if (match !== null && listEmptyStringType.includes(match[1]))
-        return { kind: CppTextUtil.LiteralKind.String, value: '' };
-    return literal;
+    const match = literal.kind === CppTextUtil.LiteralKind.Expression ? kConstructedValueRe.exec(literal.value) : null;
+    if (match === null)
+        return literal;
+    const calledName = CppTextUtil.normalizeTypeName(match[1]);
+    const ownerName = calledName.includes('::') ? calledName.slice(0, calledName.lastIndexOf('::')) : '';
+    const bStringType = listStringType.some((typeName) => CppTextUtil.isSameTypeName(calledName, typeName)
+        || (ownerName !== '' && CppTextUtil.isSameTypeName(ownerName, typeName)));
+    return bStringType ? { kind: CppTextUtil.LiteralKind.String, value: '' } : literal;
 }
 
 const kEnumDefinitionRe = /\benum\s+(?:class|struct)\s+([A-Za-z_]\w*)\s*(?::\s*[A-Za-z_][\w:\s]*?)?\s*\{/g;
@@ -129,10 +138,11 @@ function parseSourceText(relativePath, text, profile) {
         const descriptionText = index.description < call.listArgument.length ? call.listArgument[index.description] : '';
         const description = CppTextUtil.parseStringLiteralSequence(descriptionText);
         const macro = globalProfile.listMacro.find((item) => item.name === call.macroName);
+        const mappedValueKind = CatalogProfile.findValueKind(globalProfile.mapType, typeName);
         result.listGlobalVariable.push({
             name: call.listArgument[index.name],
             typeName,
-            valueKind: Object.prototype.hasOwnProperty.call(globalProfile.mapType, typeName) ? globalProfile.mapType[typeName] : ValueKind.Enum,
+            valueKind: mappedValueKind === null ? ValueKind.Enum : mappedValueKind,
             defaultText: defaultLiteral.value,
             defaultLiteralKind: defaultLiteral.kind,
             description: description === null ? descriptionText : description,
@@ -226,7 +236,7 @@ function parseArgumentText(relativePath, text, profile, mapJson) {
             result.listProblem.push(`${relativePath}:${call.lineNumber}: ${call.macroName} has ${call.listArgument.length} arguments, the profile reads index ${requiredCount - 1}`);
             continue;
         }
-        const defaultLiteral = readArgumentDefaultInternal(call.listArgument[index.defaultValue], argumentProfile.listEmptyStringType);
+        const defaultLiteral = readArgumentDefaultInternal(call.listArgument[index.defaultValue], argumentProfile.listStringType);
         const listSpelling = [];
         for (const spellingText of call.listArgument.slice(index.spellingStart)) {
             const spelling = CppTextUtil.parseStringLiteralSequence(spellingText);
@@ -501,9 +511,11 @@ class CatalogScanner {
     /**
      * @brief enum 전역 변수의 열거자 목록과 기본 열거자를 채웁니다.
      * @details 같은 이름의 정의가 여럿이면 열거자가 모두 같을 때만 씁니다(전방 선언은 몸통이 없어 세지 않는다).
+     *          정의는 이름공간 없는 이름으로 모으므로 `Ns::Mode` 로 적은 변수도 끝 토막 `Mode` 로 찾습니다.
      */
     _resolveEnum(variable, mapEnum, listProblem) {
-        const listDefinition = mapEnum.has(variable.typeName) ? mapEnum.get(variable.typeName) : [];
+        const enumName = variable.typeName.split('::').pop();
+        const listDefinition = mapEnum.has(enumName) ? mapEnum.get(enumName) : [];
         const uniqueSignature = new Set(listDefinition.map((definition) => definition.listEnumerator.join(',')));
         if (listDefinition.length === 0 || uniqueSignature.size !== 1) {
             const reason = listDefinition.length === 0 ? 'type is not in type_map and no enum definition was found' : 'enum is defined differently in several files';

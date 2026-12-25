@@ -13,6 +13,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const CppTextUtil = require('./CppTextUtil');
+
 /** @brief 값 종류 이름입니다. 프로필 `type_map` 의 값이 이 중 하나입니다. */
 const kValueKindSet = new Set(['bool', 'int', 'float', 'string', 'enum']);
 /** @brief 태그가 없는 매크로(일반 변수)의 기본 표시 이름입니다. 프로필 `macros[].label` 이 덧씁니다. */
@@ -191,8 +193,8 @@ function normalizeProfile(raw) {
                 spellingStart: readIndexInternal(argumentIndexJson.spelling_start, 2),
             },
             maxCommentLine: readIndexInternal(argumentJson.max_comment_lines, 3),
-            // 기본값이 `형식{}`(빈 값)인 경로 형식 — 글 인자로 읽는다(`CommandLineDiskPath{}`).
-            listEmptyStringType: readStringListInternal(argumentJson.empty_string_types),
+            // 견본 값이 이 형식을 만드는 식(`형식{}` · `형식::만들기( … )`)이면 글 인자다(`CommandLineDiskPath{}` · `CommandLineDiskPath::makeOutput( "Cooked" )`).
+            listStringType: readStringListInternal(argumentJson.string_types).map(CppTextUtil.normalizeTypeName),
             listExclusiveGroup,
         },
         commandLine: {
@@ -227,6 +229,22 @@ function loadProfile(settingValue, workspaceRoot) {
     } catch (error) {
         return { profile: makeEmptyProfile(), sourceText: settingValue, problem: `cannot read profile ${settingValue}: ${error.message}` };
     }
+}
+
+/**
+ * @brief 소스에 적힌 타입의 값 종류를 프로필 `type_map` 에서 찾습니다.
+ * @details 같은 글이 없으면 앞 이름공간을 떼고 적은 이름으로 찾습니다(`CppTextUtil.isSameTypeName`). 그렇게 맞는 타입들의 종류가 갈리면 고르지 않습니다.
+ * @return 값 종류, 표에 없으면 null 입니다(부르는 쪽이 `enum class` 정의를 찾는다).
+ */
+function findValueKind(mapType, typeName) {
+    if (Object.prototype.hasOwnProperty.call(mapType, typeName))
+        return mapType[typeName];
+    const uniqueKind = new Set();
+    for (const [declaredName, valueKind] of Object.entries(mapType)) {
+        if (CppTextUtil.isSameTypeName(typeName, declaredName))
+            uniqueKind.add(valueKind);
+    }
+    return uniqueKind.size === 1 ? Array.from(uniqueKind)[0] : null;
 }
 
 /** @brief 프로필이 카탈로그를 만들 것이 있는지 묻습니다. */
@@ -302,6 +320,7 @@ module.exports = {
     makeEmptyProfile,
     normalizeProfile,
     loadProfile,
+    findValueKind,
     hasCatalogSource,
     collectCacheVariableNames,
     makeGlobRegExp,
