@@ -748,7 +748,7 @@ SW_TEST_CASE( DialogueRunnerTest, NarrationStopsWithItsLine )
     game::ScopedGameScope scopedScope( scope );
     DialogueGraphBuilder  builder;
     (void)builder.add( kStart, DialogueAssetNodeKind::Start );
-    builder.add( kLine, DialogueAssetNodeKind::Dialogue )._voice = AssetRef<AudioPlayableAsset>{ "dev/audio/line.wav" };
+    builder.add( kLine, DialogueAssetNodeKind::Dialogue )._voice = AssetRef<AudioPlayableAsset>{ "dev/engine/audio/line.wav" };
     (void)builder.add( kLeft, DialogueAssetNodeKind::Dialogue );
     builder.connect( kStart, kLine );
     builder.connect( kLine, kLeft );

@@ -3,7 +3,7 @@
     "_listCase": [
         {
             "_syntax": "XML",
-            "_path": "Content/game/x/b.prefab.xml",
+            "_path": "Content/game/hub/resource/x/b.prefab.xml",
             "_text": "<?note > <Mesh _albedoTexture=\"common/textures/hidden.dds\" /> ?>\n<Prefab>\n\t<Mesh _albedoTexture=\"common/textures/rock.dds\" />\n</Prefab>\n",
             "_listReference": [
                 {
@@ -17,7 +17,7 @@
         },
         {
             "_syntax": "XML",
-            "_path": "Content/game/x/a.prefab.xml",
+            "_path": "Content/game/hub/resource/x/a.prefab.xml",
             "_text": "<?xml version=\"1.0\" encoding=\"utf-8\"           ?>\n<Prefab formatVersion=\"0\">\n\t<Mesh _albedoTexture=\"common/textures/rock.dds\" _note=\"common/textures/not_a_field.dds\" />\n\t<!-- <Mesh _albedoTexture=\"common/textures/commented.dds\" /> -->\n\t<_listCliffPrefab>\n\t\t<item>game/x/prefabs/cliff_a.prefab.xml</item>\n\t\t<item>GAME/X/Prefabs/Cliff_B.prefab.xml</item>\n\t</_listCliffPrefab>\n\t<Spawn _defaultMap=\"game/x/scenes/hub.scene.xml; game/x/scenes/arena.scene.xml\" />\n\t<Spawn _defaultMap=\"guid:0123456789abcdef0000000000000002\" />\n</Prefab>\n",
             "_listReference": [
                 {
@@ -88,20 +88,20 @@
         {
             "_syntax": "CMake",
             "_path": "Test/Integration/CMakeLists.txt",
-            "_text": "add_test(NAME x COMMAND App -scenario=dev/automation/x/a.scenario.xml --render-portraits=\"common/prefabs/p.prefab.xml\")\nadd_test(NAME y COMMAND App -scenarioX=dev/automation/x/b.scenario.xml)\n",
+            "_text": "add_test(NAME x COMMAND App -scenario=dev/engine/automation/x/a.scenario.xml --render-portraits=\"common/prefabs/p.prefab.xml\")\nadd_test(NAME y COMMAND App -scenarioX=dev/engine/automation/x/b.scenario.xml)\n",
             "_listReference": [
                 {
                     "_line": 1,
                     "_field": "-scenario",
                     "_offset": 38,
-                    "_length": 31,
-                    "_path": "dev/automation/x/a.scenario.xml"
+                    "_length": 38,
+                    "_path": "dev/engine/automation/x/a.scenario.xml"
                 }
             ]
         },
         {
             "_syntax": "XML",
-            "_path": "Content_Dev/automation/x/a.scenario.xml",
+            "_path": "Content/engine/dev/automation/x/a.scenario.xml",
             "_text": "<Scenario>\n\t<Launch variable=\"gv_firstScene\" value=\"game/x/maps/a.scene.xml\"/>\n\t<Launch variable=\"gv_firstMinigame\" value=\"hub\"/>\n\t<Mesh value=\"game/x/maps/b.scene.xml\"/>\n</Scenario>\n",
             "_listReference": [
                 {
@@ -115,7 +115,7 @@
         },
         {
             "_syntax": "XML",
-            "_path": "Content/common/zones/a.zone.xml",
+            "_path": "Content/common/resource/zones/a.zone.xml",
             "_text": "<Zone>\n\t<ZoneCaseDef _do=\"object.replace(prefab=common/p/a.prefab.xml)\"/>\n</Zone>\n",
             "_listReference": [
                 {

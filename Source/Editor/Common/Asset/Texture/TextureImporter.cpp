@@ -591,7 +591,7 @@ namespace sw::editor
 
         /**
          * @struct TextureImporterInternal
-         * @brief 원본(`Content_Raw/…/textures/`)과 임포트된 DDS(`Content/…/textures/`)를 연결하는 판입니다. 스탬프 절차는 `AssetImportPipeline` 이 합니다.
+         * @brief 원본(`Content/…/raw/textures/`)과 임포트된 DDS(`Content/…/resource/textures/`)를 연결하는 판입니다. 스탬프 절차는 `AssetImportPipeline` 이 합니다.
          */
         struct TextureImporterInternal
         {

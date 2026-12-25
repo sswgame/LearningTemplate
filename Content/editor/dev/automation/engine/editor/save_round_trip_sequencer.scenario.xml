@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — Sequencer 저장 왕복: 테스트 시퀀스(sequencer_keys/sequencer_keys.seq.xml — 바인딩 하나, 빈 트랜스폼 트랙)의 실행마다 새 사본(scratch/saveroundtripsequencer)을 연다.
+  고치지 않고 저장(panel.saveDocument) → 글 붙잡기(asset.snapshotScratch) → 디스크에서 다시 읽기(panel.reloadDocument) → 다시 저장 → 같은 바이트(asset.expectScratchUnchanged).
+  다르면 읽기가 저장한 값을 잃거나 바꾼다. 틀은 save_round_trip_material 과 같다. 원본은 건드리지 않는다.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/save_round_trip_sequencer.scenario.xml -unattended
+-->
+<Scenario name="editor.save_round_trip_sequencer" fixedDelta="0.0166667" timeoutFrames="600" startAfter="Immediately" input="exclusive">
+	<Scratch from="dev/editor/automation/engine/editor/sequencer_keys" as="scratch/saveroundtripsequencer"/>
+	<EditorWaitStable/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus sequencer"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/saveroundtripsequencer/sequencer_keys.seq.xml"/>
+	<WaitUntil watch="Editor.SequencerBindingCount" equals="1" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.saveDocument sequencer"/>
+	<DevCommand line="asset.snapshotScratch scratch/saveroundtripsequencer/sequencer_keys.seq.xml"/>
+	<DevCommand line="panel.reloadDocument sequencer"/>
+	<WaitUntil watch="Editor.SequencerBindingCount" equals="1" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.saveDocument sequencer"/>
+	<DevCommand line="asset.expectScratchUnchanged scratch/saveroundtripsequencer/sequencer_keys.seq.xml"/>
+	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
+	<EditorWaitStable/>
+	<Pass/>
+</Scenario>

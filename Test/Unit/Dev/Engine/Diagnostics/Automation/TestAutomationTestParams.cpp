@@ -28,7 +28,7 @@ SW_TEST_CASE( AutomationTestParamsTest, LaunchVariablesBecomeCommandLineArgument
  */
 SW_TEST_CASE( AutomationTestParamsTest, ScenarioStemIsTheFileNameBeforeItsFirstDot )
 {
-    SW_EXPECT_EQUAL( string( "fog" ), getAutomationScenarioStem( "dev/automation/testbed/fog.scenario.xml" ) );
+    SW_EXPECT_EQUAL( string( "fog" ), getAutomationScenarioStem( "dev/game/automation/testbed/fog.scenario.xml" ) );
     SW_EXPECT_EQUAL( string( "fog" ), getAutomationScenarioStem( "fog.scenario.xml" ) );
     SW_EXPECT_EQUAL( string( "fog" ), getAutomationScenarioStem( "game/v1.2/fog" ) );
     SW_EXPECT_TRUE( getAutomationScenarioStem( "" ).empty() );

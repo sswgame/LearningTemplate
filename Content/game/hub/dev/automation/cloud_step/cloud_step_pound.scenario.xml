@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  엉덩이 찍기(minigames/cloud_step) — 상자 위에서 뛰어 공중에서 숙이면 내리찍어 상자를 연다.
+  실행: App -scenario=dev/game/automation/cloud_step/cloud_step_pound.scenario.xml -unattended
+-->
+<Scenario name="game.cloud_step.pound" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="cloudstep"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<Tap slot="Key.W" hold="46"/>
+	<AdvanceSimulation frames="30"/>
+	<Tap slot="Key.Space" hold="12"/>
+	<AdvanceSimulation frames="24"/>
+	<Tap slot="Key.C" hold="4"/>
+	<WaitUntil watch="Object.Property" target="Player" key="JumpMoveComponent._poundCount" atLeast="1" timeoutFrames="180"/>
+	<Expect watch="Object.Property" target="Player" key="JumpMoveComponent._poundCount" atLeast="1"/>
+	<WaitUntil watch="Object.Property" target="PoundBox" key="ItemBoxComponent._openCount" atLeast="1" timeoutFrames="180"/>
+	<Expect watch="Object.Property" target="PoundBox" key="ItemBoxComponent._openCount" atLeast="1"/>
+	<Pass/>
+</Scenario>

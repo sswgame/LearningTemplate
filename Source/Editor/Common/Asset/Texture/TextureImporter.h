@@ -72,7 +72,7 @@ namespace sw::editor
         static void importChangedSources( AssetSourceBatch& batch );
 
         /**
-         * @brief 원본 트리(`Content_Raw`)의 모든 `textures/` 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 Apply 이면 어긋난 것을 임포트합니다.
+         * @brief 원본 도메인(`Content/<x>/raw`)의 모든 `textures/` 원본을 그 폴더의 `import.stamp` 와 대조합니다. @p mode 가 Apply 이면 어긋난 것을 임포트합니다.
          * @details 절차는 `AssetImportPipeline::importAll` 을 따른다. 스탬프 한 줄은 `<원본 해시> <DDS 해시> <원본 폴더 기준 상대 경로>` 형식이다. 원본 해시는 원본 바이트와 적용한 규칙
          *          (`computeSourceHash`)으로 계산하므로 규칙만 바꿔도 어긋남이 된다. DDS 해시는 임포트된 결과 그대로이므로 손으로 바꾼 DDS 도 잡힌다.
          *          판정은 파일 시간이 아니라 내용으로 한다. 원본과 DDS 를 둘 다 커밋하므로 `git` 이 시간 순서를 임의로 뒤집기 때문이다.
@@ -118,7 +118,7 @@ namespace sw::editor
          * @brief 원본 id 에 해당하는 DDS id 를 만듭니다(`raw/<x>/textures/<y>.png` → `<x>/textures/<y>.dds`). 원본 트리의 `textures/` 아래가 아니면 빈 값입니다.
          */
         static string makeImportedTexturePath( string_view rawTexturePath );
-        /** @brief `makeImportedTexturePath` 의 디스크 경로 판입니다(콘텐츠 루트 @p contentRoot 기준, `Content_Raw/<x>/textures/<y>.png` → `Content/<x>/textures/<y>.dds`). */
+        /** @brief `makeImportedTexturePath` 의 디스크 경로 판입니다(콘텐츠 루트 @p contentRoot 기준, `Content/<x>/raw/textures/<y>.png` → `Content/<x>/resource/textures/<y>.dds`). */
         static AbsolutePath makeImportedTexturePath( const AbsolutePath& contentRoot, const AbsolutePath& rawTexturePath );
         /** @brief 텍스처 칸에 놓은 에셋 @p path 의 쿠킹본 에셋 id 입니다 — 쿠킹본이면 그대로, 원본 이미지면 임포트한 자리다. 산출물 자리가 없는 원본은 @p path 그대로라 칸의 종류 검사가 거절한다. */
         static string resolveTextureAsset( string_view path );

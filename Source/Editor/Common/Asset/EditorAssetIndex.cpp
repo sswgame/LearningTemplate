@@ -400,8 +400,8 @@ namespace sw::editor
         outData = EditorAssetIndexData{};
         vector<EditorContentFile> listFile;
         // `.meta` 는 목록의 파일이 아니다(EditorContentScan::isListedFile — 한 파일 갱신과 같은 규칙). 작업 도메인(시나리오 사본)은 실행 뿌리 아래라 따로 훑는다.
-        // 원본 뿌리(`Content_Raw/`)도 훑는다 — 원본도 참조 찾기 · 빠른 열기 · 에셋 선택기에 보인다.
-        if ( contentRoot.empty() || EditorContentScan::collectRootSetFiles( contentRoot, scratchFolder, listFile, stopToken ) == false )
+        // 임포트 원본(도메인 폴더의 `raw/`)도 든다 — 원본도 참조 찾기 · 빠른 열기 · 에셋 선택기에 보인다.
+        if ( contentRoot.empty() || EditorContentScan::collectTreeFiles( contentRoot, scratchFolder, listFile, stopToken ) == false )
             return;
 
         vector<Internal::ScanFile> listScan;

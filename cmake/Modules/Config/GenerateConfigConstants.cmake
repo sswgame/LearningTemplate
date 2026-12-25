@@ -50,7 +50,7 @@ include("${SW_CONFIG_TABLE_DIR}/SourceTreeIndex.cmake")   # sw_glob_source_tree 
 file(GLOB list_game_folder RELATIVE "${CMAKE_SOURCE_DIR}/Source/Game/Samples" "${CMAKE_SOURCE_DIR}/Source/Game/Samples/*")
 foreach(game_folder IN LISTS list_game_folder)
 	if(IS_DIRECTORY "${CMAKE_SOURCE_DIR}/Source/Game/Samples/${game_folder}" AND NOT game_folder STREQUAL SW_GAME_NAME)
-		sw_log(Config FATAL_ERROR "Games: Source/Game/Samples/${game_folder} is a second game - the only game is ${SW_GAME_NAME}; add it as a Hub place or minigame (Source/Game/Samples/${SW_GAME_NAME}/<Name>, its content under Content/game/<format>/<name>/)")
+		sw_log(Config FATAL_ERROR "Games: Source/Game/Samples/${game_folder} is a second game - the only game is ${SW_GAME_NAME}; add it as a Hub place or minigame (Source/Game/Samples/${SW_GAME_NAME}/<Name>, its content under Content/game/hub/resource/<format>/<name>/)")
 	endif()
 endforeach()
 file(GLOB list_game_preset RELATIVE "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}" "${CMAKE_SOURCE_DIR}/${SW_DIR_RUNTIME_GAME_PRESET}/*.json")

@@ -1,5 +1,4 @@
 {
-    "_listDomain": [ "engine", "common", "game", "editor", "dev" ],
     "_listUncheckedDomain": [],
     "_listTextExtension": [ ".xml", ".json", ".material" ],
     "_listCMakeFile": [ "Test/Integration/CMakeLists.txt", "Test/Integration/Scenario/CMakeLists.txt" ],

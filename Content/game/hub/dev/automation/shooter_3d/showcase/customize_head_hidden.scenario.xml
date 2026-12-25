@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  살펴보기 카메라의 머리 감추기 — 무대 maps/customizationshowcase 의 Hero. ViewCamera 의 프리셋 showcase(평소 자리) · face(얼굴 근접, hideTargetHead)를 오간다.
+  Hero 는 감춤 칸(_listFirstPersonHiddenSlot = Head · Hair)을 적었고 Twin 은 적지 않았다(음성 대조). 3인칭 0 → face 에서 1 이상 → 되돌리면 0.
+  판정 로직의 음성 대조 단위 테스트: CameraHeadHiddenTest.* · MeshLODSystemTest.ViewCutPicksStrictLevelInTheSameCall. 골든 face_hidden 은 통합 담당이 뜬다.
+  실행: App -scenario=dev/game/automation/shooter_3d/showcase/customize_head_hidden.scenario.xml -unattended
+-->
+<Scenario name="game.shooter_3d.customize_head_hidden" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/maps/shooter_3d/customization_showcase.scene.xml"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
+	<Expect watch="CameraDirector.ActivePreset" target="ViewCamera" is="showcase"/>
+	<Expect watch="Appearance.FirstPersonHiddenParts" target="Hero" equals="0"/>
+	<DevCommand line="camera.preset face"/>
+	<WaitUntil watch="CameraDirector.ActivePreset" target="ViewCamera" is="face" timeoutFrames="10"/>
+	<WaitUntil watch="Appearance.FirstPersonHiddenParts" target="Hero" atLeast="1" timeoutFrames="30"/>
+	<Expect watch="Appearance.FirstPersonHiddenParts" target="Twin" equals="0"/>
+	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
+	<Screenshot file="face_hidden.ppm"/>
+	<ExpectImage file="face_hidden.ppm" golden="face_hidden"/>
+	<DevCommand line="camera.preset showcase"/>
+	<WaitUntil watch="Appearance.FirstPersonHiddenParts" target="Hero" equals="0" timeoutFrames="10"/>
+
+	<!-- 컷 뒤 LOD — middle 을 가까운 쪽에서 컷해 온 단계와 먼 쪽에서 컷해 온 단계가 같아야 한다(컷이 지난 단계의 여유를 지운다). far 는 거친 단계여야 한다.
+	     보정 대상: middle 이 LOD 전환 여유(hysteresis) 구간에 들어야 결함을 가른다. 통합에서 `lod.explain Hero` 로 거리를 맞춘다. -->
+	<AdvanceSimulation frames="4"/>
+	<DevCommand line="camera.preset middle"/>
+	<AdvanceSimulation frames="4"/>
+	<Store watch="Mesh.LODIndex" target="Hero" as="middleFromNear"/>
+	<DevCommand line="camera.preset far"/>
+	<AdvanceSimulation frames="4"/>
+	<Expect watch="Mesh.LODIndex" target="Hero" atLeast="1"/>
+	<DevCommand line="camera.preset middle"/>
+	<AdvanceSimulation frames="4"/>
+	<Expect watch="Mesh.LODIndex" target="Hero" increaseFrom="middleFromNear" increaseBy="0"/>
+	<DevCommand line="camera.preset showcase"/>
+	<AdvanceSimulation frames="4"/>
+	<Expect watch="Mesh.LODIndex" target="Hero" equals="0"/>
+	<Pass/>
+</Scenario>

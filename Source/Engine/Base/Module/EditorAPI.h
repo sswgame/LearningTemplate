@@ -118,10 +118,10 @@ namespace sw
     ENUM()
     enum class EditorImportKind : uint32
     {
-        Texture        = 0, ///< `Content_Raw/<도메인>/textures/` 의 이미지 → DDS(`App --import-textures` · `--check-textures`)
-        Model          = 1, ///< `Content_Raw/<도메인>/models/` 의 glTF → `.mesh`(`App --import-models` · `--check-models`)
-        Heightfield    = 2, ///< `Content_Raw/<도메인>/heightfields/` 의 16 비트 PNG · `.r16` → `.heightfield`(`App --import-heightfields` · `--check-heightfields`)
-        TextureVariant = 3, ///< `Content_Raw/<도메인>/textures/` 의 이미지 → 모든 배포 대상의 형식 변형(`a.astc.dds`, `App --cook-texture-variants` · `--check-texture-variants`)
+        Texture        = 0, ///< `Content/<도메인>/raw/textures/` 의 이미지 → DDS(`App --import-textures` · `--check-textures`)
+        Model          = 1, ///< `Content/<도메인>/raw/models/` 의 glTF → `.mesh`(`App --import-models` · `--check-models`)
+        Heightfield    = 2, ///< `Content/<도메인>/raw/heightfields/` 의 16 비트 PNG · `.r16` → `.heightfield`(`App --import-heightfields` · `--check-heightfields`)
+        TextureVariant = 3, ///< `Content/<도메인>/raw/textures/` 의 이미지 → 모든 배포 대상의 형식 변형(`a.astc.dds`, `App --cook-texture-variants` · `--check-texture-variants`)
     };
 
     /** @brief 에디터 모듈 경계의 할당 태그입니다 — 표 항목(`EditorModuleForwardUtil`)과 모듈 매니저의 로드 · 리로드가 이 값 하나를 쓴다. */

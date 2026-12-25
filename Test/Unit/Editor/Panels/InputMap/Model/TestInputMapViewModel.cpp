@@ -24,7 +24,7 @@ namespace
     {
         /** @brief 임시 도메인에 두는 묶음의 게임 설정 자리입니다. 데이터 줄은 제 팩의 에셋만 적을 수 있어(`ContentPackManifest::makeEntryID`) 설정 파일도 임시 도메인에 둔다. */
         static constexpr const utf8* kSourceListRelative = "data/gamesettings.xml";
-        /** @brief 묶음 픽스처 dev/input/bundle_test 의 게임 설정과 같은 글입니다(공통 맵, 게임 차이 차례). */
+        /** @brief 묶음 픽스처 dev/engine/input/bundle_test 의 게임 설정과 같은 글입니다(공통 맵, 게임 차이 차례). */
         static constexpr const utf8* kSourceListText = R"(<GameSettings><startMap>guid:3fcd0f83c113a08accb7a73b7f3ca1bc</startMap>)"
                                                        R"(<inputMap path="guid:57301c319cb069c3cce0247d667d4dd5"/><inputMap path="guid:1ab17931478ac0b02affeb3d742fb595"/>)"
                                                        R"(<defaultLanguage>ko_kr</defaultLanguage></GameSettings>)";
@@ -86,8 +86,8 @@ SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
     SW_EXPECT_FALSE( InputMapViewModel::isDocumentPath( "engine/input/default.xml" ) );
     SW_REQUIRE_TRUE( document.loadDocument( sourceListPath ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getSourceCount() ); // 공통 맵 · 게임 차이(기본 맵은 없다)
-    SW_EXPECT_EQUAL( string( "dev/input/bundle_test/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
-    SW_EXPECT_EQUAL( string( "dev/input/bundle_test/common.input.xml" ), document.describeActionSource( hashed_string( "Move" ) ) );
+    SW_EXPECT_EQUAL( string( "dev/engine/input/bundle_test/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
+    SW_EXPECT_EQUAL( string( "dev/engine/input/bundle_test/common.input.xml" ), document.describeActionSource( hashed_string( "Move" ) ) );
     SW_EXPECT_TRUE( document.describeActionSource( hashed_string( "Missing" ) ).empty() );
 }
 
@@ -493,7 +493,7 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
     SW_REQUIRE_TRUE( document.deleteAction( hashed_string( "Use" ) ) );
     SW_REQUIRE_TRUE( document.applyText( path, before ) );
     SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getSourceCount() );
-    SW_EXPECT_EQUAL( string( "dev/input/bundle_test/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
+    SW_EXPECT_EQUAL( string( "dev/engine/input/bundle_test/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
     SW_EXPECT_TRUE( document.captureText( path ) == before );
 }
 
