@@ -120,6 +120,8 @@ namespace sw
 
             /** @brief 기준선 창의 기록 수준 질의입니다(`registerLeakBaselineDetailQuery`). 없으면 `TagTotals` 다. */
             static inline ObserverSlot<LeakBaselineDetailQuerySignature> s_leakBaselineDetailQuery{};
+            /** @brief 종료 보고의 합계를 받는 칸입니다(`registerShutdownLeakReceiver`). */
+            static inline ObserverSlot<optional<uint64>> s_shutdownLeakReceiver{};
 
             /** @brief 이 스레드에만 있는 변수입니다. 그 주소가 살아 있는 스레드 사이에서 겹치지 않아 스레드 식별 값으로 쓴다. */
             static inline thread_local uint8 t_threadMarker = 0;
@@ -286,6 +288,25 @@ namespace sw
     MemoryProfiler::LeakBaselineDetailQuerySubscription MemoryProfiler::registerLeakBaselineDetailQuery( LeakBaselineDetailQuery query )
     {
         return MemoryProfilerInternal::s_leakBaselineDetailQuery.bind( query );
+    }
+
+    MemoryProfiler::ShutdownLeakSubscription MemoryProfiler::registerShutdownLeakReceiver( optional<uint64>* pOutLeakedBytes )
+    {
+        return MemoryProfilerInternal::s_shutdownLeakReceiver.bind( pOutLeakedBytes );
+    }
+
+    void MemoryProfiler::reportShutdownLeaks()
+    {
+        // 기준선(열린 창)이 없으면 닫지 않고 빈 보고서를 찍어 "창이 없다" 는 오류 줄을 남긴다(CRT 보고와 같다).
+        const LeakSpanReport report = _leakSpan.isOpen() ? _leakSpan.close() : LeakSpanReport{};
+        (void)report.print( "shutdown" );
+        optional<uint64>* const pReceiver = MemoryProfilerInternal::s_shutdownLeakReceiver.get();
+        if ( pReceiver == nullptr )
+            return;
+        if ( report._bValid )
+            *pReceiver = report._totalBytes;
+        else
+            *pReceiver = nullopt;
     }
 
     int32 MemoryProfiler::reportMemoryLeaks( const utf8* pPhaseTag )

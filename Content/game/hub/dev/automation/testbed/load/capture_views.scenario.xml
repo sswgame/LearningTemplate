@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 렌더 텍스처에 그리는 캡처 카메라 {scale} 대: 뷰마다 컬링 · 패스를 다시 기록하는 비용을 잰다. 뷰 예산은 끄고(0), 규모는 가장 낮은 품질의 뷰 자리(4) 안에 둔다.
+  실행: ctest -L ^load$ -R testbed.load.capture_views · App -scenario=dev/game/automation/testbed/load/capture_views.scenario.xml -scenario-scale=4 -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.capture_views" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_stressTestMeshes" value="1024"/>
+	<Launch variable="gv_stressTestTransparent" value="0"/>
+	<Launch variable="gv_stressTestViews" value="{scale}"/>
+	<Launch variable="gv_renderViewBudget" value="0"/>
+	<Launch variable="gv_renderViewMegapixelBudget" value="0"/>
+	<Load frames="900" scales="1,4" scope="RT.Packet.extraViews,RT.Submit.renderTextureViews,GPU.Frame"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="RenderView.DrawnCount" equals="{scale}" timeoutFrames="600"/>
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<WaitUntil watch="RenderView.DrawnCount" equals="{scale}" timeoutFrames="60"/>
+</Scenario>

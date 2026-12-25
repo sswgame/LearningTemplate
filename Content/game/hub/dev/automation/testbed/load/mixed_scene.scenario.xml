@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 여러 시스템을 겹친 장면(무대 load/nav_crowd/nav_crowd_load): 길 찾는 떠돌이 {scale*4} · 스킨드 캐릭터 {scale} · 쓰러지고 일어나는 래그돌 {scale} · 틱에서 움직이는 큐브 {scale*40} ·
+  점광과 스폿 {scale*2} · 이름표 {scale*2}. 시스템마다 따로 재는 시나리오가 놓치는 것(워커 · 렌더 스레드 · GPU 를 나눠 쓸 때의 비용, 섞어 만들고 지울 때의 오류 · 누수)을 본다.
+  라이트는 프레임 상한(1024, 입자 라이트 몫을 빼면 768)보다 적게 둔다. 넘으면 잘려 증가율이 뜻을 잃는다.
+  애니메이션 LOD 는 켜 둔다. 실제 게임 장면의 비용(먼 캐릭터의 갱신 주기 · 예산 포함)을 본다. 그래서 증가율에 LOD 가 섞인다. 유닛마다 같은 일을 할 때의 증가율은 character_parts · ragdolls 가 잰다.
+  실행: ctest -L ^load$ -R testbed.load.mixed_scene · App -scenario=dev/game/automation/testbed/load/mixed_scene.scenario.xml -scenario-scale=100 -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.mixed_scene" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:fe5461afa06851bacfda1ca44b732199"/>
+	<Launch variable="gv_stressTestPrefab" value="guid:3ce04e855bd448428f1d0da882d21ef3"/>
+	<Launch variable="gv_stressTestPrefabCount" value="{scale*4}"/>
+	<Launch variable="gv_stressTestPrefabSpacing" value="1.875"/>
+	<Launch variable="gv_stressTestCharacters" value="{scale}"/>
+	<Launch variable="gv_stressTestCharacterColumns" value="20"/>
+	<Launch variable="gv_stressTestRagdolls" value="{scale}"/>
+	<Launch variable="gv_stressTestMeshes" value="{scale*40}"/>
+	<Launch variable="gv_stressTestTransparent" value="0"/>
+	<Launch variable="gv_stressTestTickMovers" value="1"/>
+	<Launch variable="gv_stressTestLights" value="{scale*2}"/>
+	<Launch variable="gv_stressTestUiNameplates" value="{scale*2}"/>
+	<Load frames="900" scales="25,100" scope="GT.Frame,RT.Frame,GPU.Frame,GT.Scene.tick"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Nav.AgentCount" atLeast="{scale*4}" timeoutFrames="600"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale*2}" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale*46}" timeoutFrames="600"/>
+	<AdvanceSimulation frames="120" render="true"/> <!-- 래그돌이 모두 한 번씩 쓰러졌다 일어나게(주기 60 프레임) -->
+	<!-- 측정하는 동안 프레임마다 하나를 지우고 새로 만든다. 끄고 나면 개체 수가 돌아와야 한다 -->
+	<Store watch="Scene.ObjectCount" as="objectsWarm"/>
+	<Variable name="gv_stressTestSpawnChurn" value="1"/>
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<Variable name="gv_stressTestSpawnChurn" value="0"/>
+	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsWarm" timeoutFrames="60"/>
+	<WaitUntil watch="Nav.AgentCount" atLeast="{scale*4}" timeoutFrames="60"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale*2}" timeoutFrames="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="{scale*46}" timeoutFrames="60"/>
+</Scenario>

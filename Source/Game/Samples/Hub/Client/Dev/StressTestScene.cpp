@@ -488,6 +488,7 @@ namespace sw
         , _reserved{ 0 }
         , _listRigBody{}
         , _listRagdoll{}
+        , _listSpeakingFace{}
         , _ragdollHalfExtent{ 0.0f }
         , _ragdollFrame{ 0 }
         , _rigLookTarget{}
@@ -579,6 +580,7 @@ namespace sw
         _characterChurnCursor = 0;
         _listRigBody.clear();
         _listRagdoll.clear(); // 리로드 길은 같은 객체에 다시 spawn 한다 — 남기면 죽은 핸들이 쌓여 총수 · 위상이 밀린다
+        _listSpeakingFace.clear();
         _ragdollFrame  = 0;
         _rigLookTarget = {};
         _listChurnInstance.clear();
@@ -1168,14 +1170,24 @@ namespace sw
             pFace->setLookAtTarget( lookAt );
             if ( bTalkClip )
                 (void)pFace->setExpressionWeight( hashed_string( _settings._faceExpression.c_str() ), _settings._faceExpressionWeight );
-            else
-                (void)pFace->speak( _settings._faceVoice.getAssetID() );
+            else if ( pFace->speak( _settings._faceVoice.getAssetID() ) )
+                _listSpeakingFace.push_back( TComponentHandle<FacialAnimationComponent>{ pFace } );
             _listBenchExtra.push_back( pMesh->getHandle() );
         }
 
         spawnLight( pScene, _settings._faceLightHalfExtent );
         applyFraming( pScene, FramingMode::Face );
         SW_LOG_INFO_ID( "StressTestScene.SceneSpawnedTestHeads", "[Bench] In scene '%#', spawned %# test heads (%#).", pScene->getName(), faceCount, _settings._faceMesh.c_str() );
+    }
+
+    void StressTestScene::updateFaces( GameObjectManager* pObjects )
+    {
+        for ( const TComponentHandle<FacialAnimationComponent>& handle : _listSpeakingFace )
+        {
+            FacialAnimationComponent* pFace = pObjects->resolveComponent( handle );
+            if ( pFace != nullptr && pFace->isSpeaking() == false )
+                (void)pFace->speak( _settings._faceVoice.getAssetID() ); // 목록에는 한 번 말한 얼굴만 있다
+        }
     }
 
     float32 StressTestScene::computeFaceCameraDistance( uint32 faceCount ) const
@@ -1703,6 +1715,7 @@ namespace sw
         updateAppearanceChurn( pObjects );
         updateRigCharacters( pObjects );
         updateRagdollChurn( pObjects );
+        updateFaces( pObjects );
 
         // 멈춰 둔 격자는 프레임마다 같은 이미지가 나옵니다. 픽셀 비교 검증의 전제입니다.
         // 회전(컴퓨트)만 끄고 이 사인파를 남기면 여전히 흔들립니다.
