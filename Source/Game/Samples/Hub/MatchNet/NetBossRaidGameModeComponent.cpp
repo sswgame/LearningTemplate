@@ -51,8 +51,10 @@ namespace sw
         void               updateMatch( GameSeconds frameTime ) override;
 
     private:
-        /** @brief 클라이언트: 새로 온 판을 덮고, 모인 조작을 간격(`kInputInterval`)마다 바뀌었으면 올립니다(바뀌지 않아도 `kInputRefresh` 마다 한 번). */
+        /** @brief 클라이언트: 새로 온 판을 덮고, 조작을 올리고, 내 공격대원을 그 조작으로 바로 움직여 보입니다. */
         void followHost( const BossRaidSnapshot& snapshot, GameSeconds frameTime );
+        /** @brief 클라이언트: 모인 조작이 바뀌었으면 올립니다. 앞 것과 `kInputInterval` 을 띄우고, 바뀌지 않아도 `kInputRefresh` 마다 한 번 올립니다. */
+        void sendChangedInput();
         /** @brief 호스트: 떠난 사람의 공격대원을 동료 판단에 돌려주고 받은 조작을 겁니다. */
         void applyRemoteInputs();
 
@@ -68,8 +70,6 @@ namespace sw
         vector<HubRaidMemberInput> _listRemoteInput; ///< 서버: 이번 걸음에 꺼낸 공격대원 조작
         PROPERTY( Transient )
         BossRaidMemberInput _sentInput; ///< 클라이언트: 마지막으로 올린 조작
-        PROPERTY( Transient )
-        float32 _sinceInput; ///< 클라이언트: 마지막으로 조작을 볼 차례 뒤 지난 시간
         PROPERTY( Transient )
         float32 _sinceSentInput; ///< 클라이언트: 마지막으로 조작을 올린 뒤 지난 시간
         PROPERTY( Transient )
@@ -87,7 +87,6 @@ namespace sw
         , _session{}
         , _listRemoteInput{}
         , _sentInput{}
-        , _sinceInput{ 0.0f }
         , _sinceSentInput{ 0.0f }
         , _sendTick{ 0 }
         , _seenTick{ 0 }
@@ -106,7 +105,6 @@ namespace sw
     bool NetBossRaidGameModeComponent::startGame()
     {
         _sentInput        = BossRaidMemberInput{};
-        _sinceInput       = 0.0f;
         _sinceSentInput   = 0.0f;
         _sendTick         = 0;
         _seenTick         = 0;
@@ -158,18 +156,23 @@ namespace sw
             (void)applyHostSnapshot( snapshot, _netSendInterval );
         }
         followServerClock();
-        _sinceInput += frameTime.count();
         _sinceSentInput += frameTime.count();
-        if ( _sinceInput < kInputInterval.toSecondsFloat32() )
+        sendChangedInput();
+        predictLocalMember( frameTime, _sentInput ); // 보낸 값으로 걷는다 — 아직 보내지 않은 조작으로 앞서 가면 호스트와 어긋난다
+    }
+
+    void NetBossRaidGameModeComponent::sendChangedInput()
+    {
+        // 쉬다가 처음 누른 조작은 그 걸음에 바로 나간다
+        if ( _bInputSent == SW_TRUE && _sinceSentInput < kInputInterval.toSecondsFloat32() )
             return;
-        _sinceInput                      = 0.0f;
         const BossRaidMemberInput input  = makeMemberInput();
         const bool                bStale = _bInputSent == SW_FALSE || _sinceSentInput >= kInputRefresh.toSecondsFloat32();
         const bool                bNew   = input.hasPress() || input.isSameAs( _sentInput ) == false;
         if ( bStale == false && bNew == false )
             return;
         if ( _session.sendRaidInput( input ) == false )
-            return; // 신뢰 창이 찼다 — 누름을 든 채 다음 간격에 다시 올린다
+            return; // 신뢰 창이 찼다 — 누름을 든 채 다음 걸음에 다시 올린다
         clearMemberPresses();
         _sentInput      = input;
         _sinceSentInput = 0.0f;

@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -29,6 +30,8 @@ namespace sw
         uint32 _serverTick{ 0 }; ///< 보낸 때의 월드 서버 틱(`SceneNetContextSubsystem::getServerTick`). 받은 쪽이 이 시각으로 공격대 · 보스 자리를 잇는다
         PROPERTY( Min = 0, Max = 4 )
         int32 _localMember{ kNoMember }; ///< 받는 연결이 맡은 공격대원 번호. 0 은 호스트라 원격은 1 부터 받는다
+        PROPERTY( MaxCount = kNoMember )
+        vector<uint32> _listInputAck{}; ///< 공격대원마다 그 자리가 치른 예측 틱(`NetInputAck::computeTick`, 0 은 원격 입력을 받지 않은 자리)
         PROPERTY( MaxCount = kMaxStateBytes, Min = 0, Max = 255 )
         vector<uint8> _stateBytes{};
     };
@@ -41,9 +44,12 @@ namespace sw
     struct BossRaidMemberInput
     {
         REFLECT_BODY();
-        static constexpr uint8 kMaxSkill = 16;
-        static constexpr uint8 kMaxItem  = 3;
+        static constexpr uint8   kMaxSkill  = 16;
+        static constexpr uint8   kMaxItem   = 3;
+        static constexpr float32 kStickStep = 0.05f; ///< `_moveX` · `_moveY` 의 `Step`
 
+        PROPERTY()
+        uint32 _tick{ 0 }; ///< 보낸 때의 예측 틱(`NetSelfPose::getTick`). 호스트는 자리와 함께 돌려주기만 한다
         PROPERTY( Step = 0.05, Min = -1, Max = 1 )
         float32 _moveX{ 0.0f };
         PROPERTY( Step = 0.05, Min = -1, Max = 1 )
@@ -59,13 +65,14 @@ namespace sw
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bAutoPlay{ SW_FALSE }; ///< 보낸 쪽이 자동 플레이다 — 호스트의 동료 판단이 그 자리를 몬다
 
-        /** @brief 두 조작이 같은 것을 시키면 true 입니다(축은 양자화한 값으로 견준다 — 호스트가 받는 값이 같으면 같다). 보낼지 가릴 때 씁니다. */
+        /** @brief 호스트가 받을 이동입니다(양자화한 축). 자기 몸 예측이 호스트와 같은 값으로 걷습니다. */
+        float2 computeMove() const { return float2{ MathUtil::round( _moveX / kStickStep ) * kStickStep, MathUtil::round( _moveY / kStickStep ) * kStickStep }; }
+        /** @brief 두 조작이 같은 것을 시키면 true 입니다(축은 양자화한 값으로 견준다 — 호스트가 받는 값이 같으면 같다. 예측 틱은 보지 않는다). 보낼지 가릴 때 씁니다. */
         bool isSameAs( const BossRaidMemberInput& other ) const
         {
-            constexpr float32 kStickStep = 0.05f; ///< `_moveX` · `_moveY` 의 `Step`
-            const bool        bSameX     = MathUtil::roundToInt<int32>( _moveX / kStickStep ) == MathUtil::roundToInt<int32>( other._moveX / kStickStep );
-            const bool        bSameY     = MathUtil::roundToInt<int32>( _moveY / kStickStep ) == MathUtil::roundToInt<int32>( other._moveY / kStickStep );
-            const bool        bSamePress = _skill == other._skill && _item == other._item && _bIdentity == other._bIdentity && _bSummon == other._bSummon;
+            const bool bSameX     = MathUtil::roundToInt<int32>( _moveX / kStickStep ) == MathUtil::roundToInt<int32>( other._moveX / kStickStep );
+            const bool bSameY     = MathUtil::roundToInt<int32>( _moveY / kStickStep ) == MathUtil::roundToInt<int32>( other._moveY / kStickStep );
+            const bool bSamePress = _skill == other._skill && _item == other._item && _bIdentity == other._bIdentity && _bSummon == other._bSummon;
             return bSameX && bSameY && bSamePress && _bAutoPlay == other._bAutoPlay;
         }
         /** @brief 한 번짜리 누름이 있으면 true 입니다. */
