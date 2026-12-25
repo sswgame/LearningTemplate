@@ -146,7 +146,7 @@ namespace
     struct RestaurantRun
     {
         sw::ItemCatalog                        _items{};
-        sw::Inventory                          _pantry{ _items, 0 };
+        sw::Inventory                          _pantry{ _items, 16 }; ///< 칸이 없으면 `addIngredient` 가 아무것도 넣지 못해 손님이 모두 시킬 것 없이 나간다
         sw::Wallet                             _wallet{};
         sw::ReputationState                    _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::optional<sw::RestaurantSimulation> _simulation{}; ///< 식당은 기본 생성자가 없어 `setup` 이 연다

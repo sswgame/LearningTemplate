@@ -66,7 +66,7 @@ namespace
     }
 } // namespace
 
-/** @brief [NetSecurityTest] 빈 경로는 "정하지 않음"이라 빈 경로이고, 상대 경로는 프로젝트 아래이며, 드라이브 상대는 오류다(빈 글로 바꾸면 개발 인증서로 물러난다) */
+/** @brief [NetSecurityTest] 빈 경로는 "정하지 않음"이라 빈 경로이고, 상대 경로는 프로젝트 아래이며, 풀 수 없는 경로(드라이브 상대 · 뿌리 위)는 오류다(빈 글로 바꾸면 개발 인증서로 물러난다) */
 SW_TEST_CASE( NetSecurityTest, ResolvesProjectPaths )
 {
     const expected<AbsolutePath> unset = NetSecurity::resolveProjectPath( "" );
@@ -76,7 +76,16 @@ SW_TEST_CASE( NetSecurityTest, ResolvesProjectPaths )
     SW_REQUIRE_TRUE( relative.has_value() );
     const string& project = ProcessRoots::get()._project.str();
     SW_EXPECT_TRUE( relative->str().substr( 0, project.size() ) == project && relative->str().find( "server.crt" ) != string::npos );
-    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::resolveProjectPath( "C:server.crt" ), ErrorKind::InvalidArgument ) );
+#if defined( SW_PLATFORM_WINDOWS )
+    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::resolveProjectPath( "C:server.crt" ), ErrorKind::InvalidArgument ) ); // 드라이브 상대는 경로가 아니다
+    const utf8* const pAboveRoot = "C:/../server.crt";
+#elif defined( SW_PLATFORM_POSIX )
+    SW_EXPECT_TRUE( NetSecurity::resolveProjectPath( "C:server.crt" ).has_value() ); // POSIX 에는 드라이브가 없어 `:` 가 든 이름이다
+    const utf8* const pAboveRoot = "/../server.crt";
+#else
+    #error "Unsupported platform"
+#endif
+    SW_EXPECT_TRUE( hasErrorKind( NetSecurity::resolveProjectPath( pAboveRoot ), ErrorKind::InvalidArgument ) ); // 절대 꼴이어도 뿌리 위로 나가면 경로가 아니다
 }
 
 /** @brief [NetSecurityTest] 서버는 짝이 맞는 인증서 · 키로만 선다. 하나만 있거나 없는 파일 · 인증서가 아닌 파일이면 오류이고 개발 인증서로 물러나지 않는다 */

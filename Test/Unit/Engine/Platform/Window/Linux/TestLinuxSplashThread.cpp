@@ -134,6 +134,7 @@ SW_TEST_CASE( LinuxSplashThreadTest, StartDetachesTheBodyWhenTheWindowStalls )
     const shared_ptr<StallState> pStall = make_shared<StallState>();
     SW_REQUIRE_TRUE( pStall->connection.isOpened() );
 
+    SW_EXPECT_LOG( "LinuxSplash.StartupTimedOut" ); // 시한을 넘기는 것이 이 케이스의 조건이다
     LinuxSplashThread splashThread;
     SW_EXPECT_FALSE( splashThread.start(
         [pStall]( LinuxSplashChannel& self )

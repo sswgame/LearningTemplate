@@ -276,7 +276,7 @@ SW_TEST_CASE( PrefabPoolTest, PrefabWithoutPoolableMarkRefusesThePool )
 SW_TEST_CASE( PrefabPoolTest, EveryComponentOfAPooledContentPrefabCanReset )
 {
     if constexpr ( build::kWithClientCode == false )
-        return; // 보기 컴포넌트는 서버 구성에 없다
+        SW_TEST_SKIP( "client view components of the content prefabs do not exist in a server build" );
     const AbsolutePath   contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
     vector<AbsolutePath> listFile;
     SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, ".xml", listFile ) );

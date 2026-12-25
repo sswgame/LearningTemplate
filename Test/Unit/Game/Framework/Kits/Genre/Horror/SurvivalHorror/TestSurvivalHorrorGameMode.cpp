@@ -20,6 +20,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestSurvivalHorrorGameMode )
@@ -326,8 +327,8 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ItemBoxHoldsMoreThanOneStack )
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     const hashed_string herbID( "herb" );
     const hashed_string ammoID( "ammo" );
-    GridInventory*      pBag = PropertyTestUtil::findValue<GridInventory>( *pDirector, "_bag" );
-    SW_REQUIRE_NOT_NULL( pBag );
+    // `_bag` 은 `PROPERTY( CustomState )` 라 개발 구성 칸이다. 배포 칸만 찾는 `PropertyTestUtil::findValue` 에는 없다
+    GridInventory* const pBag = &test::ReflectedFieldRead::edit<GridInventory>( *pDirector, "_bag" );
 
     SurvivalGameModeBench::pressUse( manager, *pDirector ); // 약초를 줍는다
     SW_REQUIRE_EQUAL( 2, pBag->getItemCount( herbID ) );
