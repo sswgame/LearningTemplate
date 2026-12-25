@@ -1,9 +1,10 @@
 /**
  * @file EditorPreviewViewport.h
- * @brief 툴 창 안의 미리보기 씬 뷰포트 하나입니다. 미리보기 씬, 조명 환경, 오빗 카메라, 렌더 타깃을 함께 가지고 있습니다.
+ * @brief 툴 창 안의 미리보기 씬 뷰포트 하나의 Model 입니다. 미리보기 씬, 조명 환경, 오빗 카메라, 렌더 타깃을 함께 가지고 있습니다(ImGui 없음).
  * @details 창(`EditorPreviewPanel`)이 값으로 보관하고, 창마다 하나씩 있습니다. 렌더는 엔진이 씬마다 따로 하므로 활성 씬과 섞이지 않습니다
  *          (`PreviewSceneView` → `RenderPacketBuilder::populateScenePreviews` → `OffscreenSceneRenderers::execute`).
- *          언리얼의 `FPreviewScene` 과 `SEditorViewport`, 유니티의 `PreviewRenderUtility` 에 해당합니다.
+ *          ImGui 에 이미지를 놓고 포인터를 넘기는 쪽은 `EditorPreviewViewportView` 하나입니다.
+ *          언리얼의 `FPreviewScene` 과 `FEditorViewportClient`(그리기는 `SEditorViewport`), 유니티의 `PreviewRenderUtility` 에 해당합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -27,6 +28,8 @@ namespace sw
 
 namespace sw::editor
 {
+    struct EditorPointerState;
+
     /**
      * @brief 미리보기 씬에 스폰하는 조명 환경 프리셋입니다. 씬 안의 오브젝트로 스폰하므로 따로 된 "환경" 타입이 없습니다.
      * @note 하늘은 `SkyComponent` 하나다(색은 컴포넌트의 기본값). `_bSky` 를 끄면 배경은 파이프라인의 SceneColor 클리어 색이다.
@@ -46,10 +49,11 @@ namespace sw::editor
 
     /**
      * @class EditorPreviewViewport
-     * @brief 미리보기 씬 하나를 만들고 정리하며, 보이는 프레임마다 자기 렌더 타깃에 그려 달라고 알리고 그 결과를 ImGui 이미지로 놓습니다.
+     * @brief 미리보기 씬 하나를 만들고 정리하며, 보이는 프레임마다 자기 렌더 타깃에 그려 달라고 알리고 그 결과 텍스처를 내줍니다.
      * @details 계약:
      *          - `initialize` 가 씬을 만들고(`SceneSubsystem::createPreviewScene`) 조명 환경을 스폰한다. `shutdown` 이 씬과 타깃을 놓으며, 창이 닫히기 전에 부른다.
-     *          - `draw` 는 보이는 프레임에만 부른다. 부른 프레임만 호스트에 뷰가 전달되고, 부르지 않은 프레임에는 그리지 않는다. 렌더러도 그 씬의 리소스를 정리한다.
+     *          - 보이는 프레임에만 `beginImage` → (포인터가 이미지 위면) `processPointerInput` → `submitView` 차례로 부른다(`EditorPreviewViewportView::draw`). 부른 프레임만 호스트에 뷰가 전달되고,
+     *            부르지 않은 프레임에는 그리지 않는다. 렌더러도 그 씬의 리소스를 정리한다.
      *          - 카메라는 대상, 거리, 요, 피치로 정하는 오빗 카메라다. 창이 포커스이거나 마우스가 올라가 있으면 왼쪽 끌기로 회전하고 휠로 거리를 바꾼다.
      *          - `setFreeCamera` 로 자유 카메라로 바꿀 수 있다 — 눈 위치와 요 · 피치로 정하고, 왼쪽 끌기는 그 자리에서 둘러보고 휠은 시선 방향으로 움직이며 가운데 끌기는 평행 이동한다.
      *            카메라 프리셋(Fixed · Follow · Dolly) 창처럼 대상 둘레를 돌지 않는 시점을 보일 때 쓴다(`setOrbit`/`frameSphere` 가 오빗으로 되돌린다).
@@ -58,7 +62,7 @@ namespace sw::editor
     class SW_EDITOR_API EditorPreviewViewport
     {
     public:
-        /** @brief 궤도 거리 · 피치의 한계입니다. 입력(`draw`)과 코드가 정한 카메라(`setOrbit` · `setFreeCamera`)가 같이 쓴다. */
+        /** @brief 궤도 거리 · 피치의 한계입니다. 입력(`processPointerInput`)과 코드가 정한 카메라(`setOrbit` · `setFreeCamera`)가 같이 쓴다. */
         static constexpr float32 kMinDistance = 0.2f;
         static constexpr float32 kMaxPitch    = 1.5f;
 
@@ -81,16 +85,20 @@ namespace sw::editor
         bool isInitialized() const { return _pScene != nullptr; }
 
         /**
-         * @brief 렌더 타깃을 @p size 에 맞추고, 오빗 입력을 받고, 이 씬과 이 카메라로 그려 달라고 알린 뒤 지난 프레임의 결과를 이미지로 놓습니다.
-         * @param bInputActive 창이 포커스이거나 마우스가 올라가 있어 카메라 입력을 받아도 되는지입니다. 마우스가 기즈모 위에 있거나 기즈모를 끄는 중이면 부르는 쪽이 false 로 넘깁니다.
+         * @brief 이미지를 @p imagePosition(화면 좌표)에 @p size 로 놓을 프레임을 시작합니다 — 렌더 타깃을 @p size 에 맞추고(다시 만들기 요청) 지난 프레임의 결과 텍스처 id 를 돌려줍니다.
+         * @return 타깃이 아직 없거나 @p size 가 1 픽셀 이하이면 nullptr 이고, 이미지 자리도 바꾸지 않습니다. 이때는 이번 프레임을 그리지 않습니다.
          */
-        void draw( const float2& size, bool bInputActive );
+        [[nodiscard]] void* beginImage( const float2& imagePosition, const float2& size );
+        /** @brief 이미지 위의 포인터로 카메라를 움직입니다 — 왼쪽 끌기 회전, 휠 거리(자유 카메라는 시선 방향 이동), 가운데 끌기 평행 이동. */
+        void processPointerInput( const EditorPointerState& pointer );
+        /** @brief 지금 카메라로 이 씬의 뷰를 렌더러에 냅니다(이번 프레임 그리기) — 그린 프레임 수를 세고 청한 스크린숏을 찍는다. */
+        void submitView();
 
         /** @brief 미리보기 씬입니다. 없으면 nullptr 입니다. 오브젝트는 이 씬의 매니저로 만듭니다. */
         Scene* getScene() const { return _pScene; }
         /** @brief 지금 렌더 타깃 핸들입니다. 스크린샷과 테스트에 씁니다. 없으면 0 입니다. */
         uint64 getRenderTarget() const;
-        /** @brief 지금까지 `draw` 가 호스트에 뷰를 알린 프레임 수입니다. 감시 값과 테스트에 씁니다. */
+        /** @brief 지금까지 `submitView` 가 호스트에 뷰를 알린 프레임 수입니다. 감시 값과 테스트에 씁니다. */
         uint32 getSubmittedFrameCount() const { return _submittedFrameCount; }
         /**
          * @brief 이 뷰포트의 렌더 타깃을 @p path(디스크 경로)에 이미지로 씁니다 — 확장자가 `.png` 면 PNG, 아니면 PPM 입니다(`ScreenshotRequestQueueSubsystem::requestScreenshot`). 파일은 몇 프레임 뒤에 생깁니다.
@@ -130,9 +138,11 @@ namespace sw::editor
         void computeViewProjection( float32 aspectRatio, float4x4& outViewProj, float3& outEye ) const;
         /** @brief 이 비율로 본 오빗 카메라의 뷰 행렬과 투영 행렬을 따로 계산합니다. 기즈모가 씁니다. */
         void computeViewAndProjection( float32 aspectRatio, float4x4& outView, float4x4& outProjection, float3& outEye ) const;
-        /** @brief 지난 `draw` 가 이미지를 놓은 화면 위치와 크기입니다. 그리지 않았으면 크기가 0 입니다. */
+        /** @brief 지난 `beginImage` 가 받은 이미지의 화면 위치와 크기입니다. 그리지 않았으면 크기가 0 입니다. */
         const float2& getImagePosition() const { return _imagePosition; }
         const float2& getImageSize() const { return _imageSize; }
+        /** @brief 요 · 피치에서 낸 시선(눈에서 대상으로) · 오른쪽 · 위 단위 벡터입니다(왼손 좌표계). 팬 · 휠 · 축 표시 · 뷰 행렬이 같은 기저를 쓴다. */
+        void computeViewBasis( float3& outForward, float3& outRight, float3& outUp ) const;
         /** @brief 오빗 카메라가 대상에서 떨어진 거리입니다. 휠 줌이 바꾸며 감시 값 `Editor.PreviewViewportOrbitDistance` 가 읽습니다. */
         float32 getOrbitDistance() const { return _orbitDistance; }
 
@@ -140,12 +150,6 @@ namespace sw::editor
         bool hasFloor() const;
         /** @brief 환경 바닥을 보이거나 감춥니다(오브젝트를 켜고 끈다). 바닥이 없으면 아무것도 하지 않습니다. */
         void setFloorVisible( bool bVisible );
-        /**
-         * @brief 지난 `draw` 가 놓은 이미지의 왼쪽 아래에 월드 축 방향 표시(X 빨강 · Y 초록 · Z 파랑)를 그립니다.
-         * @details 언리얼 뷰포트 왼쪽 아래 축 표시 · 유니티 씬 기즈모처럼 카메라가 어느 쪽을 보는지 알린다. 카메라 기저는 오빗 · 팬과 같은 식이다.
-         */
-        void drawAxisIndicator() const;
-
         /**
          * @brief 환경 프리셋(방향광, 바닥, 하늘)을 이 뷰포트의 씬에 오브젝트로 스폰합니다. 프리셋이 청한 것을 모두 만들었으면 true 입니다(청한 것이 없어도 true).
          * @details 씬이 없거나 청한 것을 하나라도 만들지 못하면 오류 로그를 남기고 false 다. 바닥은 핸들로 쥔다(`hasFloor` · `setFloorVisible`) — 이름으로 다시 찾으면 씬의 같은 이름 오브젝트를 집는다. 붙인 씬(`attachScene`)도 이것으로 환경을 더한다.
@@ -155,12 +159,6 @@ namespace sw::editor
     private:
         /** @brief `-gv_editorPreviewScreenshot` 이 있으면 충분히 그린 뒤 이 타깃을 한 번 찍습니다(시나리오 눈 확인). */
         void requestScreenshotIfAsked();
-        /** @brief 렌더 타깃을 @p size 에 맞추고(다시 만들기 요청) 그 텍스처 id 를 돌려줍니다. 타깃이 아직 없으면 nullptr 입니다. */
-        [[nodiscard]] void* acquireTargetTexture( const float2& size ) const;
-        /** @brief 지금 카메라로 이 씬의 뷰를 렌더러에 냅니다(이번 프레임 그리기) — 그린 프레임 수를 세고 청한 스크린숏을 찍는다. */
-        void submitView();
-        /** @brief 요 · 피치에서 낸 시선(눈에서 대상으로) · 오른쪽 · 위 단위 벡터입니다(왼손 좌표계). 팬 · 휠 · 축 표시 · 뷰 행렬이 같은 기저를 쓴다. */
-        void computeViewBasis( float3& outForward, float3& outRight, float3& outUp ) const;
 
     private:
         Scene*             _pScene;

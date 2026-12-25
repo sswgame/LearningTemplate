@@ -7,6 +7,7 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -77,7 +78,7 @@ namespace sw
                 if ( readMaterialPath.has_value() == false )
                     return DevCommandFailure::make( readMaterialPath.error() );
                 const string&        materialPath = *readMaterialPath;
-                MaterialCache* const pCache       = MaterialCache::findBound();
+                MaterialCache* const pCache       = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
                 if ( pCache == nullptr || pCache->isCached( materialPath ) == false )
                     return DevCommandFailure::makeFormat( "material %# is not loaded", materialPath );
                 Material* const pMaterial = pCache->acquire( materialPath );

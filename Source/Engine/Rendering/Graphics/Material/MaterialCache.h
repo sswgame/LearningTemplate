@@ -198,11 +198,6 @@ namespace sw
         void takePSOWarmEntries( vector<MaterialPSOWarmEntry>& outListEntry );
 
         /**
-         * @brief 엔진에 묶인 머티리얼 캐시입니다. 엔진 서비스가 묶이지 않았으면(엔진 없는 도구 · 테스트) nullptr 입니다.
-         * @details 세대를 읽는 쪽(`MaterialRenderInputs::capture` · 장면 빌더)도 같은 캐시를 보므로, 없을 때 올리지 않은 변경은 읽는 쪽도 "모름" 으로 다룬다.
-         */
-        [[nodiscard]] static MaterialCache* findBound();
-        /**
          * @brief 렌더 값 변경 기록입니다(`MaterialRenderVersion::bump` 가 바꾼 머티리얼 · 인스턴스를 적는다). 세대가 같으면 어느 머티리얼 · 인스턴스 · 묶음의 렌더 값도 바뀌지 않았다.
          * @details 머티리얼 틱(물 · 식생)이 워커에서 값을 넣을 수 있어 잠금 고리다. 세대는 1 부터라 0 은 "모름" 이다. 프로세스 정적 칸이 아니라 이 캐시(엔진 범위)의 칸이다 —
          *          엔진을 다시 세우면 새로 시작한다. 장면 빌더는 바뀐 주인의 원소만 다시 맞춘다(`GPUMaterialRegistry::refreshMaterialBindings` — 유니티 SRP Batcher 의 바뀐 CBUFFER 만 올리기).

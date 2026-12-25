@@ -36,6 +36,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -184,7 +185,7 @@ namespace sw::editor
                     const AssetPaths&        assetPaths   = editor::getSubsystem<AssetPaths>();
                     const optional<DiskPath> referrerFile = assetPaths.findLooseFile( referrerID ); // 해석 하나(붙인 도메인 · 대소문자 규칙)
                     // 임포트 산출물의 글(임포터가 쓴 머티리얼 · 프리팹)은 임포터가 원본에서 다시 쓴다 — 손으로 고치면 다음 임포트가 덮는다(언리얼 재임포트와 같다)
-                    if ( referrerFile.has_value() && AssetIdentityRules::getProjectRules().isImportOutput( assetPaths.getRootFolderPath(), *referrerFile, referrerID ) )
+                    if ( referrerFile.has_value() && AssetIdentityProjectRules::get().isImportOutput( assetPaths.getRootFolderPath(), *referrerFile, referrerID ) )
                         continue;
                     PreparedRewrite rewrite{};
                     if ( referrerFile.has_value() == false || FileUtil::readTextFile( *referrerFile, rewrite._originalText ).has_value() == false )
@@ -365,7 +366,7 @@ namespace sw::editor
             }
 
             /** @brief 정체성 규칙(`Config/Dev/AssetIdentity.json`)을 읽습니다. 읽지 못하면 오류를 남기고 false 입니다(규칙 없이 정체성을 쓰지 않는다). */
-            [[nodiscard]] static bool loadIdentityRules( AssetIdentityRules& outRules ) { return outRules.load( ProcessRoots::get()._project ); }
+            [[nodiscard]] static bool loadIdentityRules( AssetIdentityRules& outRules ) { return AssetIdentityProjectRules::load( ProcessRoots::get()._project, outRules ); }
 
             /** @brief 막 생긴 파일(새로 만들기 · 복제 · 가져오기)에 새 GUID 를 줍니다. 콘텐츠 트리 밖이면 정체성이 없다(할 일 없음). */
             [[nodiscard]] static bool assignNewIdentity( const AbsolutePath& absPath )

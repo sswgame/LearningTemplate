@@ -1,15 +1,15 @@
-// EditorDebugHUDControls 의 Model 반쪽(ImGui 없음): HUD 서브시스템을 에디터 · 호스트 범위에서 찾아 값을 모으고 명령을 넘긴다. 그리기는 `EditorDebugHUDControls.cpp`(View)다.
 #include "pch.h"
+
+#include "Editor/Common/Widgets/Model/EditorDebugHUDControlsViewModel.h"
 
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 
-#include "Editor/Common/Widgets/EditorDebugHUDControls.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 namespace sw::editor
 {
-    void EditorDebugHUDControls::gather( EditorDebugHUDControlsState& outState )
+    void EditorDebugHUDControlsViewModel::gather( EditorDebugHUDControlsState& outState )
     {
         outState._listSection.clear();
         outState._listCornerName.clear();
@@ -35,41 +35,41 @@ namespace sw::editor
         }
     }
 
-    void EditorDebugHUDControls::gatherToggle( EditorDebugHUDControlsState& outState )
+    void EditorDebugHUDControlsViewModel::gatherToggle( EditorDebugHUDControlsState& outState )
     {
         const DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
         outState._bAvailable          = pHUD != nullptr;
         outState._bShown              = pHUD != nullptr && pHUD->isShown();
     }
 
-    void EditorDebugHUDControls::setShown( bool bShown )
+    void EditorDebugHUDControlsViewModel::setShown( bool bShown )
     {
         DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
         if ( pHUD != nullptr )
             pHUD->setShown( bShown );
     }
 
-    bool EditorDebugHUDControls::setSectionShown( const utf8* pName, bool bShown )
+    bool EditorDebugHUDControlsViewModel::setSectionShown( const utf8* pName, bool bShown )
     {
         DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
         return pHUD != nullptr && pHUD->setSectionShown( pName, bShown );
     }
 
-    void EditorDebugHUDControls::setCorner( int32 corner )
+    void EditorDebugHUDControlsViewModel::setCorner( int32 corner )
     {
         DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
         if ( pHUD != nullptr )
             pHUD->setCorner( static_cast<UICorner>( corner ) ); // 범위 밖 값은 `getCornerName` 이 모서리 표 안으로 접는다
     }
 
-    void EditorDebugHUDControls::setOpacity( float32 opacity )
+    void EditorDebugHUDControlsViewModel::setOpacity( float32 opacity )
     {
         DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
         if ( pHUD != nullptr )
             pHUD->setOpacity( opacity );
     }
 
-    bool EditorDebugHUDControls::openWindow()
+    bool EditorDebugHUDControlsViewModel::openWindow()
     {
         DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
         return pHUD != nullptr && pHUD->openWindow();

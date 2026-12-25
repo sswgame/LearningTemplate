@@ -33,6 +33,7 @@
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -369,7 +370,7 @@ namespace sw::editor
                     return DevCommandFailure::makeFormat( "asset.replaceContent takes a target under %#/", getImportTempFolder() );
                 const optional<AbsolutePath> targetPath = EditorAssetFileCommands::findOperationPath( targetID );
                 AssetIdentityRules           rules;
-                if ( targetPath.has_value() == false || rules.load( ProcessRoots::get()._project ) == false )
+                if ( targetPath.has_value() == false || AssetIdentityProjectRules::load( ProcessRoots::get()._project, rules ) == false )
                     return DevCommandFailure::makeFormat( "no asset '%#' or no asset identity rules", targetID );
                 const optional<AssetGUID> before = rules.readIdentity( *targetPath, targetID );
                 if ( before.has_value() == false )

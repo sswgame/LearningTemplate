@@ -1,7 +1,7 @@
 /**
  * @file ParkStaff.h
  * @brief 공원 직원(롤러코스터 타이쿤의 청소부 · 정비공 · 안내원, 주 타이쿤의 사육사)의 상태입니다.
- * @details 규칙을 돌리는 것은 `ThemeParkSimulation` 입니다(`ThemeParkSimulationOperations.cpp`).
+ * @details 규칙을 돌리는 것은 `ThemeParkSimulation` 입니다(`ThemeParkSimulation.cpp` 의 운영 구역).
  */
 #pragma once
 #include "Core/Base/Macros.h"

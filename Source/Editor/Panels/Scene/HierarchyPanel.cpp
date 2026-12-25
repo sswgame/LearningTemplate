@@ -117,8 +117,9 @@ namespace sw::editor
             /** @brief "Add Component" 하위 메뉴의 안입니다(맥락 메뉴 명령 `scene.object.addComponent` 가 부른다). */
             static void drawAddComponentSubmenu( const EditorCommandTarget& target )
             {
-                const uint64          objectID = HierarchyCommands::findTargetObjectID( target );
-                HierarchyPanel* const pPanel   = EditorPanelCollectionSubsystem::findPanelInEditorScope<HierarchyPanel>();
+                const uint64                                objectID = HierarchyCommands::findTargetObjectID( target );
+                const EditorPanelCollectionSubsystem* const pPanels  = findInEditorScope<EditorPanelCollectionSubsystem>();
+                HierarchyPanel* const                       pPanel   = pPanels != nullptr ? pPanels->findPanel<HierarchyPanel>() : nullptr;
                 if ( objectID == 0 || pPanel == nullptr )
                     return;
                 HierarchyViewModel& viewModel = pPanel->editViewModel();

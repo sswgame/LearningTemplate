@@ -1,12 +1,12 @@
-// 상태 문서 패널의 상태 글 되돌리기와 자동 저장 사본 · 복원입니다(ImGui 없음).
 #include "pch.h"
+
+#include "Editor/Common/GUI/Panel/EditorStateDocumentPanel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
-#include "Editor/Common/GUI/Panel/EditorStateDocumentPanel.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
 

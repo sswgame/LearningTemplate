@@ -19,7 +19,7 @@
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Viewport/ViewportInputOverlay.h"
+#include "Editor/Viewport/Model/ViewportInputOverlayState.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Core/Key.h"
@@ -928,7 +928,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GameViewportOnScreenControllerOverlayHUDSettings" ) );
         ImGui::Separator();
 
-        ViewportInputOverlay& config = InputMapViewModel::editViewportOverlay();
+        ViewportInputOverlayConfig& config = InputMapViewModel::editViewportOverlay();
 
         bool bEnabled = ( config._bEnabled == SW_TRUE );
         if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "EnableViewportOnScreenHUDOverlay" ), &bEnabled } ) )

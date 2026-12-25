@@ -53,7 +53,7 @@ namespace sw::editor
         void recordGameInputFocused();
         /** @brief 월드 @p worldIndex 에 입력 초점을 옮깁니다. */
         void setInputFocus( int32 worldIndex );
-        /** @brief 월드 @p worldIndex 의 미리보기 뷰포트(GUI 위젯 — 세션이 들고 있다)입니다. 아직 없으면 nullptr 입니다. */
+        /** @brief 월드 @p worldIndex 의 미리보기 뷰포트(세션이 들고 있다)입니다. 아직 없으면 nullptr 입니다. */
         EditorPreviewViewport* findViewport( int32 worldIndex );
 
     private:

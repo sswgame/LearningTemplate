@@ -7,6 +7,8 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Diagnostics/ScopedProgressReport.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Module/DynamicLibrary.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -929,6 +931,25 @@ namespace sw
                 span<const uint32>             _slotWinner{};
                 span<const Follower>           _slotFollower{};
             };
+
+#if defined( SW_HAS_DXC_API )
+            /** @brief DXC 라이브러리의 `DxcCreateInstance` 주소를 찾습니다(`ShaderCompiler::findDXCCreateInstance` 가 한 번 부른다). 빌드가 DXC 를 `Bin/ThirdParty` 에 둔다(`sw_copy_dxc_dlls`) - 다른 곳을 찾아다니지 않는다. */
+            static void* loadDXCCreateInstance()
+            {
+                const AbsolutePath libraryPath = DynamicLibrary::findThirdPartyLibraryPath( "dxcompiler" );
+                DynamicLibrary     library     = DynamicLibrary::loadAt( libraryPath );
+                if ( library.isValid() == false )
+                    return nullptr;
+                void* const pCreateInstance = library.findSymbol( "DxcCreateInstance" );
+                if ( pCreateInstance == nullptr )
+                {
+                    SW_LOG_WARNING_ID( "ShaderCompiler.LoadedButDxcCreateInstanceNot", "%# loaded but DxcCreateInstance not found", libraryPath.c_str() );
+                    return nullptr;
+                }
+                (void)library.leakForProcessLifetime(); // 함수 정적(`findDXCCreateInstance`)이 주소를 프로세스 끝까지 쥔다
+                return pCreateInstance;
+            }
+#endif
         };
     } // namespace
 
@@ -1202,5 +1223,15 @@ namespace sw
             chunk.run();
             begin = end;
         }
+    }
+
+    void* ShaderCompiler::findDXCCreateInstance()
+    {
+#if defined( SW_HAS_DXC_API )
+        static void* const s_pCreateInstance = ShaderCompilerInternal::loadDXCCreateInstance();
+        return s_pCreateInstance;
+#else
+        return nullptr;
+#endif
     }
 } // namespace sw

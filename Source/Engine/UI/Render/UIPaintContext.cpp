@@ -8,6 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
@@ -286,7 +287,7 @@ namespace sw
 
     void UIPaintContext::paintFocusRing( const Widget& widget, CanvasPainter& painter )
     {
-        const UIWidgetSkin::FocusRing& skin     = UIWidgetSkin::get()._focusRing;
+        const UIWidgetSkin::FocusRing& skin     = engine::getSubsystem<UIWidgetSkinSubsystem>().acquireSkin()._focusRing;
         const WidgetGeometry&          geometry = widget.getGeometry();
         CanvasBrush                    ring{};
         ring._color                   = float4{};

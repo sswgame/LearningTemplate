@@ -241,16 +241,6 @@ namespace sw
         return skin;
     }
 
-    const UIWidgetSkin& UIWidgetSkin::get()
-    {
-        UIWidgetSkinSubsystem& service = engine::getSubsystem<UIWidgetSkinSubsystem>();
-        // 기동 단계보다 먼저 위젯을 만드는 길(헤드리스 작업 — 단위 테스트 · UI 문서 도구는 `Headless` 단계 안에서 돈다)은 같은 시트를 그 자리에서 읽는다.
-        // 읽지 못하면 아래 `getSkin` 이 멈춘다 — 대신 쓸 값은 없다.
-        if ( service._skin == nullptr )
-            (void)service.applySheet();
-        return service.getSkin();
-    }
-
     UIWidgetSkinSubsystem::UIWidgetSkinSubsystem()
         : _cache{ "UIWidgetSkin", "UI widget skin", &UIWidgetSkinInternal::parseSkin }
         , _skin{}
@@ -284,10 +274,11 @@ namespace sw
         return kArrDependency;
     }
 
-    const UIWidgetSkin& UIWidgetSkinSubsystem::getSkin() const
+    const UIWidgetSkin& UIWidgetSkinSubsystem::acquireSkin()
     {
-        if ( _skin == nullptr )
-            reportFatalError( "UIWidgetSkin: a widget was created before the engine widget skin was loaded (or on a host without UI)" );
+        // 기동 단계보다 먼저 위젯을 만드는 길(헤드리스 작업 — 단위 테스트 · UI 문서 도구는 `Headless` 단계 안에서 돈다)은 같은 시트를 여기서 읽는다.
+        if ( _skin == nullptr && applySheet() == false )
+            reportFatalError( "UIWidgetSkin: the engine widget skin sheet could not be loaded (see the log)" ); // 대신 쓸 값은 없다
         return *_skin;
     }
 

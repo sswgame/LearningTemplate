@@ -38,9 +38,9 @@
 #include "Editor/Common/GUI/EditorUIContextBinder.h"
 #include "Editor/Common/GUI/Model/EditorMainFrameSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/GUI/Theme/Model/EditorComponentIconRow.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorFileDrop.h"
@@ -83,6 +83,7 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Scene/Scene.h"
@@ -519,7 +520,7 @@ namespace sw::editor
         _dockLayout.applyINIFilename();
 
         // 글꼴은 `SystemFontCandidates` 후보 표와 테마 글자 크기에서 온다. 못 찾으면 이유를 남겼고 기동을 멈춘다.
-        if ( _fontSetup.apply( *_pIconGlyphTable ) == false )
+        if ( _fontSetup.apply( *_pIconGlyphTable, getSubsystem<FontSubsystem>() ) == false )
         {
             shutdownImGuiContext();
             return false;

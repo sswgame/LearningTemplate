@@ -40,7 +40,8 @@ namespace sw::editor
         /** @brief 패키징 감시 값의 활동 수 — 이번 실행에서 받은 자식 출력 줄 수입니다(프로세스 층 정지 시한이 로그 길이를 보는 것과 같다). */
         [[nodiscard]] static uint64 getPackagingActivity( const GameObjectManager* /*pManager*/ )
         {
-            const PackagingPanel* pPanel = EditorPanelCollectionSubsystem::findPanelInEditorScope<PackagingPanel>();
+            const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+            const PackagingPanel* const                 pPanel  = pPanels != nullptr ? pPanels->findPanel<PackagingPanel>() : nullptr;
             return pPanel != nullptr ? pPanel->getLiveLineCount() : 0u;
         }
 

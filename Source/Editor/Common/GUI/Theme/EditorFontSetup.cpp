@@ -2,6 +2,9 @@
 
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 
+#include "Core/Base/Constants.h"
+#include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Config/EditorAppearanceConfig.h"
@@ -12,6 +15,7 @@
 #include "Editor/Common/Config/EditorThemeConfig.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
+#include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/SystemFontLocator.h"
 
 #include <imgui.h>
@@ -46,7 +50,7 @@ namespace sw::editor
         };
     } // namespace
 
-    bool EditorFontSetup::apply( const EditorIconGlyphTable& iconTable )
+    bool EditorFontSetup::apply( const EditorIconGlyphTable& iconTable, FontSubsystem& fonts )
     {
         ImGuiIO& io = ImGui::GetIO();
         io.Fonts->Clear();
@@ -61,11 +65,11 @@ namespace sw::editor
             return false;
         // 후보는 `SystemFontCandidates` 의 표다. 하나도 없으면 ImGui 기본 글꼴로 대신하지 않고 멈춘다 — 대신하면 한글 · 아이콘이 빈 상자로 그려져도 원인이 로그 한 줄에 묻힌다.
         const string_view arrIconNames[] = { EditorPaths::kIconFontFileName };
-        const DiskPath    basePath       = findFontFile( SystemFontCandidates::kBase );
-        const DiskPath    monoPath       = findFontFile( SystemFontCandidates::kMono );
-        const string      koreanPath     = findFontFile( SystemFontCandidates::kKorean ).str();
-        const string      kanaPath       = findFontFile( SystemFontCandidates::kJapanese ).str();
-        const string      iconPath       = findFontFile( arrIconNames ).str();
+        const DiskPath    basePath       = findFontFile( fonts, SystemFontCandidates::kBase );
+        const DiskPath    monoPath       = findFontFile( fonts, SystemFontCandidates::kMono );
+        const string      koreanPath     = findFontFile( fonts, SystemFontCandidates::kKorean ).str();
+        const string      kanaPath       = findFontFile( fonts, SystemFontCandidates::kJapanese ).str();
+        const string      iconPath       = findFontFile( fonts, arrIconNames ).str();
         if ( basePath.empty() )
             SW_LOG_ERROR_ID( "EditorFontSetup.NoBaseFontEditortooldefaults", "SystemFontCandidates::kBase 의 본문 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
         if ( monoPath.empty() )
@@ -80,7 +84,7 @@ namespace sw::editor
         if ( bFontMissing )
             return false;
         ImGui::GetIO().UserData = this; // 이 컨텍스트의 글꼴 구성 — 패널의 고정폭 글꼴 · 테마의 크기 바꾸기가 찾는다
-        if ( readEmRatio( basePath, _baseEmRatio ) == false || readEmRatio( monoPath, _monoEmRatio ) == false )
+        if ( readEmRatio( fonts, basePath, _baseEmRatio ) == false || readEmRatio( fonts, monoPath, _monoEmRatio ) == false )
             return false;
         const float32 baseSize = fontSize * _baseEmRatio;
         const float32 monoSize = fontSize * _monoEmRatio;
@@ -189,5 +193,51 @@ namespace sw::editor
         SW_ASSERT( fontState._monoEmRatio > 0.0f ); // EditorFontSetup::apply 가 먼저 돈다
         // 지금 크기(본문 글꼴 단위)를 em 으로 되돌려 고정폭 글꼴 단위로 다시 곱한다 — 두 글꼴의 em 이 같아진다.
         return EditorStyleFont{ ImGui::GetIO().Fonts->Fonts[fontState._monoFontIndex], ImGui::GetStyle().FontSizeBase / fontState._baseEmRatio * fontState._monoEmRatio };
+    }
+
+    DiskPath EditorFontSetup::findFontFile( FontSubsystem& fonts, vector_reference<const string_view> listFileName )
+    {
+        // 에디터 팩의 글꼴 폴더가 먼저다(예전에는 같은 폴더를 두 길 - 도메인 폴더 · 콘텐츠 루트 + 도메인 - 로 두 번 봤다).
+        const DiskPath fontsFolder = EditorPaths::findContentFolder( PathText::joinPath( constant::path::kEditorPack, EditorPaths::kFontsFolderName ) );
+        for ( const string_view name : listFileName )
+        {
+            if ( name.empty() )
+                continue;
+            if ( fontsFolder.empty() == false )
+            {
+                const DiskPath candidate = fontsFolder.join( name );
+                if ( FileUtil::isRegularFile( candidate ) )
+                    return candidate;
+            }
+            // 결함: OS 폴더 바로 아래만 봐 리눅스(`truetype/<패밀리>/`)에서 글꼴을 못 찾고 에디터가 서지 못했다 - 엔진의 찾기를 그대로 쓴다.
+            const DiskPath systemFont = fonts.findSystemFontFile( name );
+            if ( systemFont.empty() == false )
+                return systemFont;
+        }
+        return {};
+    }
+
+    bool EditorFontSetup::readEmRatio( FontSubsystem& fonts, const DiskPath& path, float32& outRatio )
+    {
+        vector<uint8>        bytes;
+        const expected<void> read = FileUtil::readFile( path, bytes );
+        if ( read.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "EditorFontSetup.FontNotRead", "글꼴 %# 을 읽지 못했습니다: %#", path.c_str(), read.error() );
+            return false;
+        }
+        IFontRasterizer& rasterizer = fonts.getRasterizer();
+        const FontFaceID face       = rasterizer.loadFace( std::move( bytes ), 0, path.str() );
+        FontFaceMetrics  metrics{};
+        const bool       bRead = face != kInvalidFontFaceID && rasterizer.tryGetFaceMetrics( face, metrics );
+        if ( face != kInvalidFontFaceID )
+            rasterizer.unloadFace( face );
+        outRatio = metrics._ascender - metrics._descender;
+        if ( bRead == false || outRatio <= 0.0f )
+        {
+            SW_LOG_ERROR_ID( "EditorFontSetup.FontNoUsableAscender", "Font %# has no usable ascender/descender metrics", path.c_str() );
+            return false;
+        }
+        return true;
     }
 } // namespace sw::editor

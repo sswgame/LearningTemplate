@@ -2,6 +2,8 @@
 
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
+#include "Core/Math/Ray.h"
+
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/ScopedEditorProfile.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -10,9 +12,12 @@
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Viewport/Model/EditorViewportRayPick.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
 
 namespace sw::editor
 {
@@ -60,6 +65,31 @@ namespace sw::editor
         }
         const float32 invCount = outState._listTarget.empty() ? 0.0f : 1.0f / static_cast<float32>( outState._listTarget.size() );
         outState._center       = float3{ positionSum._x * invCount, positionSum._y * invCount, positionSum._z * invCount };
+    }
+
+    bool EditorGizmoViewModel::gatherPreview( const EditorSelectionSubsystem& selection, Scene* pScene, EditorGizmoViewState& outState )
+    {
+        const bool bSceneReady = pScene != nullptr && pScene->getObjectManager() != nullptr;
+        if ( selection.isPreviewScope() == false || bSceneReady == false )
+            return false;
+        pScene->getObjectManager()->flushSceneTransforms(); // 기즈모가 읽는 월드 행렬을 이번 프레임 값으로
+        gather( selection, outState );
+        return true;
+    }
+
+    void EditorGizmoViewModel::pickIntoPreviewSelection( EditorSelectionSubsystem& selection, const Ray& ray, SelectionMode mode )
+    {
+        Scene* pScene = selection.isPreviewScope() ? selection.getScene() : nullptr;
+        if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
+            return;
+        GameObjectManager* pManager = pScene->getObjectManager();
+        pManager->flushSceneTransforms(); // 레이가 읽는 월드 경계를 이번 프레임 값으로
+        EditorPickResult result{};
+        const bool       bHit = EditorViewportRayPick::pick( pManager, ray, ViewDimension::Scene3D, result ) && result._pObject != nullptr && result._pObject->isRenderHidden() == false;
+        if ( bHit )
+            selection.selectObject( result._pObject, mode );
+        else if ( mode == SelectionMode::Replace )
+            selection.clearObjectSelection();
     }
 
     void EditorGizmoViewModel::apply( EditorSelectionSubsystem& selection, const vector<EditorGizmoCommand>& listCommand )

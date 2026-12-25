@@ -10,6 +10,7 @@
 #include "Editor/Common/Asset/AssetImportPipeline.h"
 #include "Editor/Common/Asset/LipSyncImporter.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -720,7 +721,7 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
  */
 SW_TEST_CASE( AssetImportDigestTest, VoiceRuleExtensionsMatchTheDecodableSoundSuffixes )
 {
-    SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( AssetIdentityRules::getProjectRules() ) );
+    SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( AssetIdentityProjectRules::get() ) );
     AssetIdentityRules rules;
     rules._listImportedFolder = { AssetImportedFolder{ "voice", { ".ogg", ".wav" }, { ".visemes.xml" }, false, true } };
     SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( rules ) );

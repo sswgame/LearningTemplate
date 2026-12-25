@@ -970,7 +970,7 @@ namespace sw::editor
         [[nodiscard]] static ScopedEditorStyle pushInspectorStyle();
 
     private:
-        // 0건 안내 기록은 `EditorWidgetStateSubsystem` 이 들고, 그것을 쓰는 반쪽은 `Model/EditorWidgetsHintState.cpp` 다(View 는 작업 공간 헤더를 보지 못한다).
+        // 0건 안내 기록은 `EditorWidgetStateSubsystem` 이 든다.
         /** @brief 0건 안내를 한 번 그렸다고 적습니다. @p filteredFrame 은 검색어가 있을 때 그 ImGui 프레임이고, 없으면 0 입니다. */
         static void recordNoSearchResultHint( uint32 filteredFrame );
         /** @brief 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */

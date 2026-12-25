@@ -11,7 +11,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
@@ -76,7 +76,7 @@ namespace sw
                 payload._wallLimitMilliseconds = static_cast<uint32>( limit.toMilliseconds() );
                 _watchdog.publish( payload );
                 AutomationHangWatchdog::Settings settings;
-                settings._start    = SystemMonotonicClock::get().now();
+                settings._start    = MonotonicClock::now();
                 settings._limit    = limit;
                 settings._grace    = AutomationTimeLimits::kHangGrace;
                 settings._exitCode = getAutomationExitStatus( AutomationResult::TimedOut );
@@ -299,7 +299,7 @@ namespace sw
         }
 
         const bool                 bLaterStage = _pChain->getStageIndex() > 0;
-        const MonotonicNanoseconds resetStart  = SystemMonotonicClock::get().now();
+        const MonotonicNanoseconds resetStart  = MonotonicClock::now();
         if ( bLaterStage )
         {
             // 앞 단계의 씬을 먼저 비운다 — 변수를 되돌리고 거는 사이에 앞 씬이 다음 단계의 설정(렌더 파이프라인)으로 그려지면 둘이 맞지 않는 조합이 생긴다
@@ -331,7 +331,7 @@ namespace sw
             }
             // 뷰 대상(풀 · 시간 누적 기록)은 여기서 버리지 않는다. 앞 단계의 기록도 이 단계의 로딩 프레임도 시나리오 시작 프레임에 한 번 버린다(`onFrameBegin`).
             // 단계 사이 초기화가 든 시간이다 - 다음 시나리오가 시작하기까지의 프레임(새 게임 · 첫 씬)은 그 실행의 timeline `start` 가 센다.
-            SW_LOG_INFO_ID( "AutomationSessionSubsystem.StageResetTookMs", "[Scenario] stage reset took %#ms", static_cast<uint32>( ( SystemMonotonicClock::get().now() - resetStart ).toMilliseconds() ) );
+            SW_LOG_INFO_ID( "AutomationSessionSubsystem.StageResetTookMs", "[Scenario] stage reset took %#ms", static_cast<uint32>( ( MonotonicClock::now() - resetStart ).toMilliseconds() ) );
         }
 
         _pRunner = make_unique<AutomationRunner>( _pLogPolicy );

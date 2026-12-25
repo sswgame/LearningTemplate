@@ -1,14 +1,16 @@
-// 미리보기 뷰포트의 씬 · 렌더 타깃 · 카메라 계산 · 스크린숏입니다(ImGui 없음). 그리기는 `EditorPreviewViewport.cpp`(MVVM View)다.
 #include "pch.h"
+
+#include "Editor/Common/GUI/Panel/Model/EditorPreviewViewport.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
+#include "Editor/Common/Input/Model/EditorShortcutMap.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
+#include "Editor/Viewport/Model/EditorOrbitMath.h"
 
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
@@ -22,16 +24,14 @@
 
 namespace sw::editor
 {
-    /**
-     * @brief `-gv_editorPreviewScreenshot=<경로>`: 처음 열린 미리보기 뷰포트가 충분히 그린 뒤 자기 렌더 타깃을 이 경로에 한 번 찍습니다(PPM · PNG).
-     * @details 시나리오의 `<Screenshot>` 은 주 출력만 찍는다 — 미리보기 씬이 그려지는지, 메인 씬과 섞이지 않는지는 이 그림으로 본다.
-     */
-    SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_editorPreviewScreenshot, "", "미리보기 씬 뷰포트의 렌더 타깃을 이 경로에 한 번 찍는다 (시나리오 눈 확인용, 비우면 안 함)" );
-
     namespace
     {
-        struct EditorPreviewViewportSceneInternal
+        struct EditorPreviewViewportInternal
         {
+            static constexpr float32 kRotateRadiansPerPixel = 0.01f;
+            /** @brief 자유 카메라에서 휠 한 칸이 시선 방향으로 옮기는 거리(m)입니다. */
+            static constexpr float32 kFreeMoveMetersPerWheel = 0.5f;
+
             static constexpr float32 kDefaultDistance     = 3.0f;
             static constexpr float32 kDefaultYaw          = 0.6f;
             static constexpr float32 kDefaultPitch        = 0.35f;
@@ -41,16 +41,22 @@ namespace sw::editor
         };
     } // namespace
 
+    /**
+     * @brief `-gv_editorPreviewScreenshot=<경로>`: 처음 열린 미리보기 뷰포트가 충분히 그린 뒤 자기 렌더 타깃을 이 경로에 한 번 찍습니다(PPM · PNG).
+     * @details 시나리오의 `<Screenshot>` 은 주 출력만 찍는다 — 미리보기 씬이 그려지는지, 메인 씬과 섞이지 않는지는 이 그림으로 본다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_editorPreviewScreenshot, "", "미리보기 씬 뷰포트의 렌더 타깃을 이 경로에 한 번 찍는다 (시나리오 눈 확인용, 비우면 안 함)" );
+
     EditorPreviewViewport::EditorPreviewViewport()
         : _pScene{ nullptr }
         , _imagePosition{}
         , _imageSize{}
         , _orbitTarget{ 0.0f, 0.0f, 0.0f }
         , _freeEye{ 0.0f, 0.0f, 0.0f }
-        , _orbitDistance{ EditorPreviewViewportSceneInternal::kDefaultDistance }
-        , _orbitYaw{ EditorPreviewViewportSceneInternal::kDefaultYaw }
-        , _orbitPitch{ EditorPreviewViewportSceneInternal::kDefaultPitch }
-        , _fieldOfViewY{ EditorPreviewViewportSceneInternal::kDefaultFieldOfViewY }
+        , _orbitDistance{ EditorPreviewViewportInternal::kDefaultDistance }
+        , _orbitYaw{ EditorPreviewViewportInternal::kDefaultYaw }
+        , _orbitPitch{ EditorPreviewViewportInternal::kDefaultPitch }
+        , _fieldOfViewY{ EditorPreviewViewportInternal::kDefaultFieldOfViewY }
         , _sceneKey{}
         , _floor{}
         , _targetID{ 0 }
@@ -164,7 +170,7 @@ namespace sw::editor
         outEye                  = _bFreeCamera ? _freeEye : _orbitTarget - forward * _orbitDistance;
         const float3 lookTarget = _bFreeCamera ? _freeEye + forward : _orbitTarget;
         outView                 = float4x4::makeLookAt( outEye, lookTarget, float3{ 0.0f, 1.0f, 0.0f } );
-        outProjection           = float4x4::makePerspectiveFieldOfView( _fieldOfViewY, aspectRatio, EditorPreviewViewportSceneInternal::kNearPlane, EditorPreviewViewportSceneInternal::kFarPlane );
+        outProjection           = float4x4::makePerspectiveFieldOfView( _fieldOfViewY, aspectRatio, EditorPreviewViewportInternal::kNearPlane, EditorPreviewViewportInternal::kFarPlane );
     }
 
     void EditorPreviewViewport::computeViewBasis( float3& outForward, float3& outRight, float3& outUp ) const
@@ -175,17 +181,57 @@ namespace sw::editor
         outUp      = float3{ outForward._y * outRight._z, outForward._z * outRight._x - outForward._x * outRight._z, -outForward._y * outRight._x };
     }
 
-    void* EditorPreviewViewport::acquireTargetTexture( const float2& size ) const
+    void* EditorPreviewViewport::beginImage( const float2& imagePosition, const float2& size )
     {
+        const bool bHasSize = size._x > 1.0f && size._y > 1.0f;
+        if ( _targetID == 0 || bHasSize == false )
+            return nullptr;
         EditorRenderViewSubsystem&      views        = editor::getSubsystem<EditorRenderViewSubsystem>();
         const uint32                    targetWidth  = static_cast<uint32>( size._x );
         const uint32                    targetHeight = static_cast<uint32>( size._y );
         const EditorPreviewTargetState* pTarget      = views.findUIPreviewTargetState( _targetID );
         // 타깃은 게임 스레드가 만든다 — 크기가 다르거나 아직 없으면 명령을 보내고, 다음 UI 프레임부터 받은 값을 읽는다(같은 크기를 두 번 보내도 적용 쪽이 견준다).
-        const bool bNeedsFit = _targetID != 0 && ( pTarget == nullptr || EditorViewRect::needsResize( pTarget->_state._requestedWidth, pTarget->_state._requestedHeight, targetWidth, targetHeight ) );
+        const bool bNeedsFit = pTarget == nullptr || EditorViewRect::needsResize( pTarget->_state._requestedWidth, pTarget->_state._requestedHeight, targetWidth, targetHeight );
         if ( bNeedsFit )
             EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitPreviewTarget( _targetID, targetWidth, targetHeight ) );
-        return pTarget != nullptr ? pTarget->_state._pTextureID : nullptr;
+        void* const pTextureID = pTarget != nullptr ? pTarget->_state._pTextureID : nullptr;
+        if ( pTextureID == nullptr )
+            return nullptr;
+        _imagePosition = imagePosition;
+        _imageSize     = size;
+        return pTextureID;
+    }
+
+    void EditorPreviewViewport::processPointerInput( const EditorPointerState& pointer )
+    {
+        using Internal = EditorPreviewViewportInternal;
+        if ( pointer.isDown( EditorMouseButton::Left ) )
+        {
+            _orbitYaw -= pointer._delta._x * Internal::kRotateRadiansPerPixel;
+            _orbitPitch = MathUtil::clamp( _orbitPitch + pointer._delta._y * Internal::kRotateRadiansPerPixel, -kMaxPitch, kMaxPitch );
+        }
+        float3 forward{};
+        float3 right{};
+        float3 up{};
+        computeViewBasis( forward, right, up );
+        // 씬 뷰와 같은 휠 줌과 가운데 단추 팬이다(`EditorOrbitMath`). 궤도 중심이 같이 움직여 이어지는 회전이 같은 점을 돈다.
+        if ( pointer._wheel != 0.0f && _bFreeCamera )
+        {
+            // 자유 카메라의 휠은 시선 방향으로 움직인다(줌인 = 앞으로, 휠 한 눈금 고정 거리).
+            _freeEye += forward * ( pointer._wheel * Internal::kFreeMoveMetersPerWheel );
+        }
+        else if ( pointer._wheel != 0.0f )
+        {
+            _orbitDistance = EditorOrbitMath::dolly( _orbitDistance, pointer._wheel, kMinDistance );
+        }
+        if ( pointer.isDown( EditorMouseButton::Middle ) )
+        {
+            const float32 scale = EditorOrbitMath::computePanWorldPerPixel( _orbitDistance, _fieldOfViewY, _imageSize._y );
+            const float3  pan   = right * ( -pointer._delta._x * scale ) + up * ( pointer._delta._y * scale );
+            _orbitTarget += pan;
+            if ( _bFreeCamera )
+                _freeEye += pan;
+        }
     }
 
     void EditorPreviewViewport::submitView()

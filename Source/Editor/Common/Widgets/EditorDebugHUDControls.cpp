@@ -11,6 +11,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Widgets/Model/EditorDebugHUDControlsViewModel.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 
@@ -23,14 +24,14 @@ namespace sw::editor
     void EditorDebugHUDControls::drawMasterToggle( const utf8* pMark )
     {
         EditorDebugHUDControlsState state;
-        gatherToggle( state );
+        EditorDebugHUDControlsViewModel::gatherToggle( state );
         const bool bShown = state._bShown;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( state._bAvailable == false );
             if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##debugHUD", bShown, SW_EDITOR_ICON( "Chart" ),
                                               "Debug HUD in the game view (Ctrl+F3) - right click for sections. It shows while playing" } ) &&
                  state._bAvailable )
-                setShown( bShown == false );
+                EditorDebugHUDControlsViewModel::setShown( bShown == false );
         }
         EditorAutomationTags::record( pMark );
         drawSectionPopupOnRightClick( "##debugHUDSections" );
@@ -39,7 +40,7 @@ namespace sw::editor
     void EditorDebugHUDControls::drawSectionChecklist()
     {
         EditorDebugHUDControlsState state;
-        gather( state );
+        EditorDebugHUDControlsViewModel::gather( state );
         drawSectionChecklist( state );
     }
 
@@ -54,7 +55,7 @@ namespace sw::editor
         {
             bool                 bShown = section._bShown;
             const ScopedEditorID idScope( section._pName );
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, section._pTitle, &bShown } ) && setSectionShown( section._pName, bShown ) == false )
+            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, section._pTitle, &bShown } ) && EditorDebugHUDControlsViewModel::setSectionShown( section._pName, bShown ) == false )
                 SW_LOG_WARNING_ID( "EditorDebugHUD.DebugHUDSectionNot", "Debug HUD section '%#' is not registered any more", section._pName );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "DebugHUDSection" ) );
             EditorAutomationTags::recordFormat( "debugHUD.section.%#", section._pName );
@@ -66,7 +67,7 @@ namespace sw::editor
     void EditorDebugHUDControls::drawLayoutParams()
     {
         EditorDebugHUDControlsState state;
-        gather( state );
+        EditorDebugHUDControlsViewModel::gather( state );
         drawLayoutParams( state );
     }
 
@@ -81,16 +82,16 @@ namespace sw::editor
             for ( int32 option = 0; option < cornerCount; ++option )
             {
                 if ( EditorWidgets::drawSelectable( { state._listCornerName[static_cast<size_t>( option )], option == state._corner } ) )
-                    setCorner( option );
+                    EditorDebugHUDControlsViewModel::setCorner( option );
             }
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "DebugHUDCorner" ) );
         float32 opacity = state._opacity;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Opacity" ) );
         if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Opacity" ), &opacity, state._minOpacity, state._maxOpacity, "%.2f" ) )
-            setOpacity( opacity );
+            EditorDebugHUDControlsViewModel::setOpacity( opacity );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "DebugHUDOpacity" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "OpenInGameSettingsWindow" ) } ) && openWindow() == false )
+        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "OpenInGameSettingsWindow" ) } ) && EditorDebugHUDControlsViewModel::openWindow() == false )
             SW_LOG_WARNING_ID( "EditorDebugHUD.DebugHUDSettingsWindow", "The Debug HUD settings window could not be opened - the reason is logged above" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "DebugHUDOpenWindow" ) );
     }
@@ -98,7 +99,7 @@ namespace sw::editor
     void EditorDebugHUDControls::drawPreferencesPage()
     {
         EditorDebugHUDControlsState state;
-        gather( state );
+        EditorDebugHUDControlsViewModel::gather( state );
         if ( state._bAvailable == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "DebugHUDNotRunningHost" ) );
@@ -107,7 +108,7 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdCommon", "DebugHUDSavedIn" ) );
         bool bShown = state._bShown;
         if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "ShowDebugHUDCtrlF3" ), &bShown } ) )
-            setShown( bShown );
+            EditorDebugHUDControlsViewModel::setShown( bShown );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "DebugHUDShow" ) );
         EditorAutomationTags::record( "preferences.debugHUD.shown" );
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Sections" ) );
@@ -121,7 +122,7 @@ namespace sw::editor
         if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginItemContextMenu( pPopupID ) )
         {
             EditorDebugHUDControlsState state;
-            gather( state );
+            EditorDebugHUDControlsViewModel::gather( state );
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "DebugHUDSections" ) );
             drawSectionChecklist( state );
             ImGui::Separator();

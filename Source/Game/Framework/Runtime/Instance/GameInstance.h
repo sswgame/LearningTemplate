@@ -126,12 +126,6 @@ namespace sw
         SaveBlockList& getSaveBlockList() { return _saveBlockList; }
         /** @brief 아래 층 서브시스템(세이브 슬롯 · 미니게임 흐름 · 리플레이 · 되감기 세계)에 넘기는 이 인스턴스의 상태 스냅샷 창구입니다. 인스턴스와 수명이 같다. */
         IGameStateHost& getStateHost();
-        /**
-         * @brief 지금 도는 인스턴스입니다(없으면 nullptr). 게임 스레드에서만 부른다.
-         * @details 기동이 이미 도는 인스턴스가 있는지 보는 자리다. 프로세스당 하나라 뜻이 하나다.
-         *          인스턴스는 기동 때 자기 게임 범위에 자신을 걸고, 지금 게임 범위에서 찾는다(정적 칸을 두지 않는다. 언리얼 `UGameInstance` 도 월드 문맥이 든다).
-         */
-        static GameInstance* findRunningInstance();
 
         // --------------------------------------------------------------------------
         // 게임 인스턴스 서브시스템

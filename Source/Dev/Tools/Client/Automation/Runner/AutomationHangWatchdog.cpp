@@ -14,6 +14,7 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/BusyTimeAccumulator.h"
 #include "Core/Time/IClock.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
@@ -163,9 +164,9 @@ namespace sw
     {
         while ( _state.load() == static_cast<uint32>( State::Running ) )
         {
-            Duration elapsed = SystemMonotonicClock::get().now() - _settings._start;
+            Duration elapsed = MonotonicClock::now() - _settings._start;
             if ( _settings._pExcludedBusy != nullptr ) // 시계는 스스로 잠근다 — 컴파일 워커가 쥔 다른 잠금과 얽히지 않는다
-                elapsed -= _settings._pExcludedBusy->getBusy( SystemMonotonicClock::get().now() ) - _settings._excludedBusyAtStart;
+                elapsed -= _settings._pExcludedBusy->getBusy( MonotonicClock::now() ) - _settings._excludedBusyAtStart;
             if ( AutomationHangPayload::isDeadlineExceeded( elapsed, _settings._limit, _settings._grace ) )
             {
                 uint32 expected = static_cast<uint32>( State::Running );

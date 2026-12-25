@@ -84,23 +84,23 @@ namespace sw::editor
         }
 
     public:
-        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다. 닫힌 창의 문서도 읽는다(`findPanel<…, false>`) — 연 파일은 창을 닫아도 남는다.
+        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다. 닫힌 창의 문서도 읽는다(`readPanel<…, false>`) — 연 파일은 창을 닫아도 남는다.
         [[nodiscard]] static bool readEntryCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const AbilityCatalogPanel* pPanel = EditorPanelWatch::findPanel<AbilityCatalogPanel, false>();
-            if ( pPanel == nullptr )
-                return false;
-            outValue = static_cast<float64>( pPanel->getModel().getEntries().size() );
-            return true;
+            return EditorPanelWatch::readPanel<AbilityCatalogPanel, false>( [&outValue]( const AbilityCatalogPanel& panel )
+            {
+                outValue = static_cast<float64>( panel.getModel().getEntries().size() );
+                return true;
+            } );
         }
 
         [[nodiscard]] static bool readIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const AbilityCatalogPanel* pPanel = EditorPanelWatch::findPanel<AbilityCatalogPanel, false>();
-            if ( pPanel == nullptr )
-                return false;
-            outValue = static_cast<float64>( pPanel->getModel().getIssues().size() );
-            return true;
+            return EditorPanelWatch::readPanel<AbilityCatalogPanel, false>( [&outValue]( const AbilityCatalogPanel& panel )
+            {
+                outValue = static_cast<float64>( panel.getModel().getIssues().size() );
+                return true;
+            } );
         }
 
         /** @brief 패널 id 입니다. */

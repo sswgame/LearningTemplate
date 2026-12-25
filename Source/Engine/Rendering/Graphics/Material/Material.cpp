@@ -204,7 +204,7 @@ namespace sw
     Material::~Material()
     {
         // 색 공간 알림을 기다리던 중이면 지켜보기에서 먼저 뺀다. 다른 스레드의 묻기가 아래에서 놓는 텍스처를 읽지 않는다(`MaterialInstance` 소멸자와 같다).
-        MaterialCache* const pCache = MaterialCache::findBound();
+        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
         if ( pCache != nullptr )
             pCache->getCompletionWatch().untrack( this );
         if ( _pRHIDevice != nullptr )
@@ -335,7 +335,7 @@ namespace sw
             slotAt( ordinal ) = TextureSlot{ propName, srv, prop._assetPath, std::move( load ), std::move( borrowedPath ), AssetIndex::toCacheKey( prop._assetPath ) };
             setTextureParameter( propName, Texture2D::getMaterialTextureIndex( *pRHI, srv, ordinal, pLoadedTexture ) );
         }
-        MaterialCache* const pCache = MaterialCache::findBound();
+        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
         if ( _bAwaitingColorSpace != SW_FALSE && pCache != nullptr )
         {
             pCache->getCompletionWatch().track( this, []( void* pOwner )
