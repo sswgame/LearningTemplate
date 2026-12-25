@@ -251,21 +251,16 @@ static float4 Bindless::gatherEngineChannel( uint index, [[maybe_unused]] uint e
 // 레지스터는 DX11 t32.., GL 텍스처 유닛도 같은 번호(binding_slots.hlsli 2). DX11 은 샘플러 슬롯이 16 개뿐이라 짝이 없고 정적 세트의 엔진 텍스처 샘플러로 읽는다.
 SW_ENGINE_TEXTURE_ROLES( SW_DECLARE_ENGINE_TEXTURE )
 
-    // 머티리얼 텍스처 칸 상한(에뮬) — 아래 실행 중 분기가 이 수보다 앞의 칸만 읽어, 셰이더에는 그 칸만 남는다(리터럴 칸 접기와 같은 까닭).
-    // 웹(WEBGPU)은 단계 텍스처 한도가 16 이라 머티리얼 변형이 실제로 가진 칸만 남긴다(언리얼 머티리얼 셰이더가 머티리얼마다 쓰는 텍스처만 고정 바인딩하는 자리).
+    // 머티리얼 텍스처 칸 상한(에뮬) — 아래 실행 중 분기가 이 수보다 앞의 칸만 읽어, 셰이더에는 머티리얼 변형이 실제로 가진 칸만 남는다
+    // (언리얼 머티리얼 셰이더가 머티리얼마다 쓰는 텍스처만 고정 바인딩하는 자리).
     //   MATERIAL_TEXTURE_COUNT — 머티리얼 변형이면 머티리얼 정의가 낸다(Material::computeShaderDefines, 텍스처 프로퍼티 수 = 고정 서수 0..N-1),
     //                            머티리얼 칸을 빌려 쓰는 비머티리얼 셰이더(캔버스 · 입자 · 데칼 · 층 굽기 · ImGui · 이름 바인딩 패스)는 파일 머리에 적는다.
     //   씬 메시 패스 PSO(머티리얼 없는 배치)는 패스 define 이 0 을 적는다(RenderPassKindInfo::selectShader) — 머티리얼 변형은 같은 이름을 칸 수로 바꾼다.
-    //   웹에서 칸 수가 없으면 칸 분기 함수를 정의하지 않는다(아래 SW_MATERIAL_TEXTURE_SLOTS_DECLARED) — 기본 칸 수로 대신 그리지 않는다.
-    // 데스크톱 에뮬(DX11 128 · GL 32 단위)은 16 칸 그대로 넉넉하다. 이 갈래는 단계 텍스처 한도가 16 이하인 형식에만 둔다.
-    // 머티리얼 칸 + 패스 엔진 텍스처가 한도 안인지는 여기서 어림하지 않고 쿠킹이 단계마다 남은 수를 센다
-    // (ShaderBindingValidator::validateStageTextureUnitLimit). 고정 몫을 빼 두면 그 텍스처를 읽지 않는 셰이더(깊이 · 강조 외곽선)까지 막힌다.
-    #if defined( SW_STAGE_TEXTURE_LIMIT_16 )
-        #if defined( MATERIAL_TEXTURE_COUNT )
-            #define SW_MATERIAL_TEXTURE_SLOT_LIMIT MATERIAL_TEXTURE_COUNT
-        #endif
-    #else
-        #define SW_MATERIAL_TEXTURE_SLOT_LIMIT SW_MATERIAL_TEXTURE_SLOT_COUNT
+    //   칸 수가 없으면 칸 분기 함수를 정의하지 않는다(아래 SW_MATERIAL_TEXTURE_SLOTS_DECLARED) — 기본 칸 수로 대신 그리지 않는다.
+    // 한도가 빠듯한 형식만 이렇게 하면 DX11 · GL 은 읽지 않는 칸까지 단위를 쓰고, 칸 수를 빠뜨린 셰이더가 웹 쿠킹에서야 드러난다.
+    // 머티리얼 칸 + 엔진 텍스처가 한도 안인지는 쿠킹이 단계마다 남은 수를 센다(ShaderBindingValidator::validateStageTextureUnitLimit).
+    #if defined( MATERIAL_TEXTURE_COUNT )
+        #define SW_MATERIAL_TEXTURE_SLOT_LIMIT MATERIAL_TEXTURE_COUNT
     #endif
 
     // 머티리얼 텍스처 고정 슬롯 t16..t31(16 칸) — 번호는 binding_slots.hlsli 가 정한다 (C++ shaderslot::kMaterialTexture0 와 같은 파일).
@@ -676,10 +671,10 @@ static float4 Bindless::loadRwTexture2D( uint index, uint2 texelPosition )
 #endif // SW_NATIVE_BINDLESS
 
 // ---- 11-3) 공통 진입 함수 (네 백엔드, 모든 단계) ------------------------------
-// 머티리얼 칸 분기(MaterialTexture 의 칸 읽기)를 정의하는지 — 웹은 칸 수(MATERIAL_TEXTURE_COUNT)가 없으면 정의하지 않는다. 그런 셰이더가 머티리얼 칸을 읽으면
+// 머티리얼 칸 분기(MaterialTexture 의 칸 읽기)를 정의하는지 — 에뮬은 칸 수(MATERIAL_TEXTURE_COUNT)가 없으면 정의하지 않는다. 그런 셰이더가 머티리얼 칸을 읽으면
 // 정의 없는 함수로 쿠킹이 멈춘다(기본 칸 수로 대신 그리지 않는다). binding.hlsli 는 모든 셰이더가 읽어 전처리기는 "칸을 읽는가" 를 모른다 — 그래서 #error 대신 정의를 뺀다.
 // 머티리얼 셰이더는 material_shader.hlsli 가 #error 로 먼저 멈춘다.
-#if defined( SW_STAGE_TEXTURE_LIMIT_16 ) && !defined( MATERIAL_TEXTURE_COUNT )
+#if !defined( SW_NATIVE_BINDLESS ) && !defined( MATERIAL_TEXTURE_COUNT )
     #define SW_MATERIAL_TEXTURE_SLOTS_DECLARED 0
 #else
     #define SW_MATERIAL_TEXTURE_SLOTS_DECLARED 1
@@ -972,7 +967,7 @@ static float4 PassTexture::sampleAlbedoPrevious( float2 uv )
  * @brief 이름 바인딩 패스(풀스크린 · `_inputBinding="Name"` 컴퓨트)가 건 입력 · 출력 기록을 읽습니다. 번호가 kInvalidIndex 면(빠진 입력 · 버린 기록) (0, 0, 0, 1) 입니다.
  * @details 네이티브 bindless 는 번호가 전역 SRV 번호이고, 에뮬은 머티리얼 칸 서수다. 엔진이 입력 차례대로 t16+k 에 건다(언리얼 D3D11 RHI 가 매개변수마다 레지스터를 두는 자리).
  *          에뮬 칸의 샘플러는 머티리얼 샘플러(선형 · 랩)라 UV 를 반 텍셀 안쪽으로 자른다. 밉 없는 첨부에서는 클램프 샘플러와 같은 값이다.
- *          웹은 셰이더 머리에 MATERIAL_TEXTURE_COUNT(입력 + 기록 수)를 적어야 정의된다(머티리얼 칸을 빌리는 다른 셰이더와 같다).
+ *          에뮬은 셰이더 머리에 MATERIAL_TEXTURE_COUNT(입력 + 기록 수)를 적어야 정의된다(머티리얼 칸을 빌리는 다른 셰이더와 같다).
  */
 #if SW_MATERIAL_TEXTURE_SLOTS_DECLARED
 static float4 PassTexture::sampleNamedAt( uint index, float2 fullUV )
@@ -1148,7 +1143,7 @@ static float4 PassTexture::sampleSkyAerialPerspective( float2 uv, float distance
 /**
  * @brief 구름 그림자 맵(volumetric_clouds.hlsl `SW_PASS_CLOUD_SHADOW`)에서 월드 점 @p worldPosition 이 해 @p toSun 쪽으로 받는 구름 전달률을 읽는다.
  * @details 구름 층은 눈을 따라온다 — 점을 눈 기준 km 로 옮겨 해 쪽 반직선이 층 가운데 평면을 지나는 자리를 맵 UV 로 쓴다(굽기와 같은 식). 눈은 (0, 0, 1, 0) 의 역투영이고
- *          직교 뷰는 화면 가운데의 가까운 면 점이다(fog.hlsl 과 같은 판정). 웹은 읽지 않는다 — 포워드 셰이더의 단계 텍스처 한도(16)에 칸 하나를 더 쓰지 않는다(비 가림 맵과 같은 갈래).
+ *          직교 뷰는 화면 가운데의 가까운 면 점이다(fog.hlsl 과 같은 판정). 단계 텍스처 예산에 들지 않은 변형은 늘 1 이다(common.hlsli SW_SURFACE_READS_CLOUD_SHADOW).
  */
 static float PassTexture::sampleCloudShadow( float3 worldPosition, float3 toSun )
 {

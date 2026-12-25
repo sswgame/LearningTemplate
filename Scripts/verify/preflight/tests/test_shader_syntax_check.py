@@ -121,7 +121,7 @@ class MakeCompileCommandTest(unittest.TestCase):
         self.assertNotIn("SW_STAGE_TEXTURE_UNIT_LIMIT=16", dxc)
 
     def test_format_defines_reach_only_their_format(self) -> None:
-        # 웹 형식의 단계 한도 define 이 빠지면 SW_STAGE_TEXTURE_LIMIT_16 갈래를 구문 검사하지 못한다(쿠커 makeFullDesc 와 같은 define).
+        # 웹 형식의 단계 한도 define 이 빠지면 단계 텍스처 예산의 갈래(common.hlsli SW_SURFACE_READS_*)를 구문 검사하지 못한다(쿠커 makeFullDesc 와 같은 define).
         project, root = Path("C:/t"), Path("C:/t") / make_source_disk_path("engine/shaders")
         variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL)
         web = make_compile_command(PLAN, "web", variant, project, [root], Path("dxc.exe"), Path("out.spv"))

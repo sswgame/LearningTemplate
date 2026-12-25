@@ -15,6 +15,7 @@
 #else
     #error "SW_DEFERRED_TILE_CLASS has no lobe selection - add its branch here (deferred_tile_class.hlsli)"
 #endif
+#define SW_EXTRA_ENGINE_TEXTURE_COUNT 6 // G버퍼 넷 · 장면 깊이 · SSAO
 #include "common/fullscreen.hlsli"
 #include "lighting/lighting.hlsli"
 

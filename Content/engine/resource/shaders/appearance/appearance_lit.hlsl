@@ -43,6 +43,7 @@
 #if defined( MATERIAL_EYE )
     #define MATERIAL_LOBE_IRIS
 #endif
+#define SW_MATERIAL_CUSTOM_LIGHTING // 조명 include 보다 먼저 — SSAO 를 읽지 않는 조명임을 단계 텍스처 예산(common.hlsli)이 안다
 #include "lighting/lighting.hlsli"
 
 // appearance.material(라이브러리 뿌리)의 프로퍼티 순서 · 타입과 1:1 이다.
@@ -146,7 +147,6 @@ SW_MATERIAL_END
     #define SW_APPEARANCE_COAT_SHADING_MODEL SW_SHADING_MODEL_ID_CLEAR_COAT
 #endif
 
-#define SW_MATERIAL_CUSTOM_LIGHTING
 #define SW_MATERIAL_CUSTOM_SHADING
 #define SW_MATERIAL_CUSTOM_VARYINGS
 #define SW_MATERIAL_OWN_WEATHER // 젖음 · 눈은 CharacterWetnessComponent 가 막이까지 따져 채널(_surfaceWet · _surfaceSnow)로 준다 — 전역 날씨를 또 얹으면 두 번 쌓인다

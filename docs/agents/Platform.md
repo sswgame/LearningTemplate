@@ -49,6 +49,7 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 |---|---|---|
 | 바인딩 모델 | Android 1 등급 필수: bindless 기능 · 한도가 모자란 장치는 건너뛴다(`VulkanRHIDevice::isBindlessCapable`). 2 등급(Vulkan 1.1 + 고정 슬롯 변형)은 Play Console 설치 비중을 보고 연다 | 고정 슬롯(`SW_BINDLESS` 없음), 셰이더 갈래 `WEBGPU` |
 | 바인딩 수 | 장치 한도 | 단계 텍스처 16 · 저장 버퍼 8(`CookContract.json` 의 `stage_texture_unit_limit` · `stage_storage_buffer_limit`). 셰이더는 그 값으로 칸을 빼고, 넘으면 쿠킹 · 장치 생성이 멈춘다 |
+| 표면의 선택 읽기 | 모두 읽는다 | 머티리얼 텍스처 수에 따라 뺀다(`common.hlsli` 의 단계 텍스처 예산). 불투명: 넷까지 모두 · 일곱(`pbr_lit`) DBuffer 데칼 · SSAO · 비 가림 · 아홉(`toon`) 데칼만 · 열(`appearance_lit`) 구름 그림자만. 반투명: 아홉(`toon`) 비 가림 · 구름 그림자, 열(`appearance_lit`) 없음. 가상 그림자는 모든 변형이 읽지 않는다 |
 | 루트 상수 | 푸시 상수 128 B(`maxPushConstantsSize` 최소 보장값) | 상수 버퍼 `b2`(`SW_SLOT_ROOT_CB_EMUL`) 에뮬 |
 | 웨이브 연산 | 장치 능력(`RHICapabilities::_bWaveOperations`, 컴퓨트 subgroup BASIC + BALLOT)이 없으면 `SW_NO_WAVE_OPS` 변형을 고른다. 쿠킹은 두 변형을 다 굽는다 | 컴파일러가 늘 `SW_NO_WAVE_OPS` 를 넣는다 |
 | `R16G16_SNORM` 첨부 | 없으면 장치를 고르지 않는다 | 기능 없으면 `rg16float`(`WebGPURHIUtil::toTextureFormat`) |

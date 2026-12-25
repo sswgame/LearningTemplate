@@ -8,7 +8,7 @@
  * 출력은 가산 블렌드(SrcAlpha, One — XML `_blendPreset="Additive"`)라 알파 1 이면 rgb 가 그대로 더해진다.
  * Image 모양은 구간의 텍스처(루트 상수 g_SwDrawTexture — 머티리얼 칸 0 을 빌린다, 데칼과 같은 방식)를 스프라이트 사각형에 펴서 rgb × 알파를 곱한다.
  */
-// 머티리얼 텍스처 칸을 빌려 쓰는 비머티리얼 셰이더 — Image 스프라이트 0(웹 에뮬이 이 칸만 남긴다, binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT).
+// 머티리얼 텍스처 칸을 빌려 쓰는 비머티리얼 셰이더 — Image 스프라이트 0(에뮬이 이 칸만 남긴다, binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT).
 #if !defined( MATERIAL_TEXTURE_COUNT )
     #define MATERIAL_TEXTURE_COUNT 1
 #elif MATERIAL_TEXTURE_COUNT != 1
