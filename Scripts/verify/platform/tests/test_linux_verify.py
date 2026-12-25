@@ -18,15 +18,25 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
-from verify.platform import linux_verify  # noqa: E402
+from verify.platform import linux_chains, linux_clone, linux_display, linux_processes, linux_run, linux_sanitize, linux_setup, linux_verify  # noqa: E402
 from common.app_exit_codes import AppExitLabel  # noqa: E402
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.log_lines import is_passed_result, read_last_result_line  # noqa: E402
 from common.run_process import ProcessResult, run_process  # noqa: E402
 from common.time_limits import read_time_limit_sections  # noqa: E402
-from verify.platform.linux_verify import ACTIONS, LinuxRun, evaluate_fuzz_log  # noqa: E402
+from verify.platform.linux_run import LinuxRun  # noqa: E402
+from verify.platform.linux_sanitize import evaluate_fuzz_log  # noqa: E402
+from verify.platform.linux_verify import ACTIONS  # noqa: E402
 
 CHAINS = ("editor", "hub", "hub.shooter3d")   # 가짜 빌드의 라벨 linux-chain 항목(read_linux_chains)
+# 명령 파일과 그것이 나눠 쓰는 파일. 가짜는 이름이 있는 파일마다 건다 — 부르는 쪽이 제 파일의 이름으로 찾는다.
+LINUX_MODULES = (linux_verify, linux_run, linux_setup, linux_display, linux_clone, linux_chains, linux_sanitize, linux_processes)
+
+
+def _patch_each_module(stack: contextlib.ExitStack, name: str, **kind: object) -> None:
+    for module in LINUX_MODULES:
+        if hasattr(module, name):
+            stack.enter_context(mock.patch.object(module, name, **kind))
 
 
 def _write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> Path:
@@ -70,7 +80,7 @@ class LinuxVerifyTest(unittest.TestCase):
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
             for name, value in {**defaults, **fakes}.items():
                 kind = {"side_effect": value} if isinstance(value, (list, BaseException)) else {"return_value": value}
-                stack.enter_context(mock.patch.object(linux_verify, name, **kind))
+                _patch_each_module(stack, name, **kind)
             try:
                 code: int | str = ACTIONS[action](LinuxRun.for_action("dzn", action, arguments), arguments)
             except (RuntimeError, SystemExit) as error:
@@ -87,8 +97,8 @@ class LinuxVerifyTest(unittest.TestCase):
             ("all", [], {"build_clone": RuntimeError("git")}, ("RuntimeError", "LINUX_FAILED")),
             ("all", [], {"run_chains": SystemExit("no build")}, ("SystemExit", "LINUX_FAILED")),
             ("sanitize", ["thread"], {}, (0, "SANITIZE_OK=thread")),
-            ("sanitize", [], {"run_fuzz": (0, "FUZZ_OK")}, (0, "SANITIZE_OK=address")),
-            ("sanitize", [], {"run_fuzz": (1, "FUZZ_FAILED=A")}, (1, "SANITIZE_FAILED=fuzz")),
+            ("sanitize", [], {"_run_fuzz": (0, "FUZZ_OK")}, (0, "SANITIZE_OK=address")),
+            ("sanitize", [], {"_run_fuzz": (1, "FUZZ_FAILED=A")}, (1, "SANITIZE_FAILED=fuzz")),
             ("sanitize", [], {"configure_and_build": 1}, (1, "SANITIZE_FAILED=address")),
             ("sanitize", ["thread"], {"run_in_shell": failed}, (5, f"SANITIZE_FAILED=thread - {linux_verify.VERIFY_LOGS}/lt.sanitize.log")),
             ("sanitize", ["memory"], {}, (2, "sanitize 는 address 또는 thread 다: memory")),
@@ -123,12 +133,12 @@ class LinuxVerifyTest(unittest.TestCase):
         def shell(tests: list[dict], returncode: int = 0) -> subprocess.CompletedProcess:
             return subprocess.CompletedProcess("", returncode, json.dumps({"tests": tests}), "")
         listed = [{"name": "Scenario.editor", "command": ["App"]}, {"name": "Scenario.hub.shooter3dreplay", "command": ["App"]}, {"name": "Scenario.off"}]
-        with mock.patch.object(linux_verify, "run_in_shell", return_value=shell(listed)) as run_in_shell:
-            self.assertEqual(linux_verify.read_linux_chains(), ("editor", "hub.shooter3dreplay"), "명령이 없는(꺼 둔) 항목은 뺀다")
+        with mock.patch.object(linux_clone, "run_in_shell", return_value=shell(listed)) as run_in_shell:
+            self.assertEqual(linux_clone.read_linux_chains(), ("editor", "hub.shooter3dreplay"), "명령이 없는(꺼 둔) 항목은 뺀다")
         self.assertIn("-L '^linux-chain$'", run_in_shell.call_args.args[0])
         for broken in (shell([]), shell([{"name": "Other.x", "command": ["App"]}]), shell(listed, returncode=8)):
-            with self.subTest(broken=broken), mock.patch.object(linux_verify, "run_in_shell", return_value=broken), self.assertRaises(SystemExit):
-                linux_verify.read_linux_chains()
+            with self.subTest(broken=broken), mock.patch.object(linux_clone, "run_in_shell", return_value=broken), self.assertRaises(SystemExit):
+                linux_clone.read_linux_chains()
 
     def lines(self, action: str, arguments: list[str], **fakes: object) -> list[str]:
         """run_action 과 같되 모든 출력 줄."""
@@ -140,14 +150,14 @@ class LinuxVerifyTest(unittest.TestCase):
                 if isinstance(value, mock.Mock):
                     continue
                 kind = {"side_effect": value} if isinstance(value, (list, BaseException)) else {"return_value": value}
-                stack.enter_context(mock.patch.object(linux_verify, name, **kind))
+                _patch_each_module(stack, name, **kind)
             ACTIONS[action](LinuxRun.for_action("dzn", action, arguments), arguments)
         return output.getvalue().splitlines()
 
     def test_failures_go_to_the_summary_with_a_rerun_command(self) -> None:
         from verify.preflight.preflight_stages import LinuxStage
         from verify.preflight.verify_record import read_failures
-        self.assertEqual(linux_verify.PREFLIGHT_STAGE_BY_ACTION, {"all": LinuxStage.name}, "묶음 검증 단계 이름과 같아야 단계 줄이 겹치지 않는다")
+        self.assertEqual(linux_run.PREFLIGHT_STAGE_BY_ACTION, {"all": LinuxStage.name}, "묶음 검증 단계 이름과 같아야 단계 줄이 겹치지 않는다")
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / ".git").mkdir()
@@ -157,9 +167,9 @@ class LinuxVerifyTest(unittest.TestCase):
                                          encoding="utf-8")
             (root / "s.log").write_text("[ RUN ] X\n==1==ERROR: AddressSanitizer: heap-use-after-free\n", encoding="utf-8")
             run = LinuxRun()
-            with mock.patch.dict("os.environ", {linux_verify.GIT_SOURCE_ENV: str(root / ".git")}):
-                linux_verify.record_unit_failures(run, "Release 단위", str(root / "u.log"), "cd R && ./Bin/App --test")
-                linux_verify.record_unit_failures(run, "sanitize address", str(root / "s.log"), "cd A && ./Bin/App --test")
+            with mock.patch.dict("os.environ", {linux_run.GIT_SOURCE_ENV: str(root / ".git")}):
+                linux_run.record_unit_failures(run, "Release 단위", str(root / "u.log"), "cd R && ./Bin/App --test")
+                linux_run.record_unit_failures(run, "sanitize address", str(root / "s.log"), "cd A && ./Bin/App --test")
             # 체인: 진 단계는 부모 보고가 정한 단계 보고에서, 보고 없이 끝난 단계는 부모 보고가 지은 Crash 로 한 줄, 다시 돌릴 명령은 rerun <체인>
             reports = root / "per-backend-1"
             reports.mkdir()
@@ -171,10 +181,10 @@ class LinuxVerifyTest(unittest.TestCase):
             with mock.patch.object(linux_verify.app_arguments, "read_chain_stages", return_value=["a.xml", "b.xml"]), \
                     mock.patch.object(linux_verify.scenario_reports, "read_scenario_name", side_effect=lambda path: path[0]), \
                     mock.patch.object(linux_verify.scenario_reports, "find_latest_per_backend_folder", return_value=reports):
-                chain = linux_verify.collect_chain_failures(run, "editor", [], "rc=1", "c.out")
+                chain = linux_chains.collect_chain_failures(run, "editor", [], "rc=1", "c.out")
             with mock.patch.object(linux_verify.scenario_reports, "find_latest_per_backend_folder", return_value=None), \
                     mock.patch.object(linux_verify.app_arguments, "read_chain_stages", return_value=[]):
-                crashed = linux_verify.collect_chain_failures(run, "editor", [], "rc=139 · Segmentation fault", "c.out")
+                crashed = linux_chains.collect_chain_failures(run, "editor", [], "rc=139 · Segmentation fault", "c.out")
             got = [(failure.item, failure.kind, failure.reason, failure.rerun) for failure in read_failures(root)]
         self.assertEqual(got, [("A.bad", "Timeout", "t.cpp(3): slow", f"wsl -d {linux_verify.DISTRO} -- bash -c 'cd R && ./Bin/App --test --test-filter=A.bad'"),
                                ("sanitize address", "Exit", "==1==ERROR: AddressSanitizer: heap-use-after-free", LinuxRun().rerun)])
@@ -192,35 +202,35 @@ class LinuxVerifyTest(unittest.TestCase):
         self.assertIn("-scenario=dev/automation/engine/editor/focus.scenario.xml", command)
         self.assertEqual(command.count("-scenario-keep-going"), 1)
         self.assertIn("-scenario-backends=vk", command)
-        source = Path(linux_verify.__file__).read_text(encoding="utf-8")
+        source = "".join(Path(module.__file__).read_text(encoding="utf-8") for module in LINUX_MODULES)
         self.assertNotRegex(source, r"timeout[ ',]+\d", "시한 숫자를 코드에 적지 않는다 — TimeLimits.json 의 `_scripts` 칸을 쓴다")
 
     def test_chain_result_reads_the_parent_report(self) -> None:
         """체인 · 단계 묶음의 판정은 부모 보고(JSON) 하나다. 로그 문구와 무관하게 진 단계 · 보고 없는 단계(크래시)는 지고, 보고가 없으면 진다."""
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
             root = Path(folder)
-            self.assertEqual(linux_verify.print_chain_failures(_write_parent_report(root / "pass", {"a": "Passed", "b": "Skipped"})), 0)
-            self.assertEqual(linux_verify.print_chain_failures(_write_parent_report(root / "fail", {"a": "Passed", "b": "Failed"})), 1)
-            self.assertEqual(linux_verify.print_chain_failures(_write_parent_report(root / "crash", {"a": "Passed", "b": None})), 1)
-            self.assertEqual(linux_verify.print_chain_failures(root / "none" / "parent.json"), 1)
-            self.assertEqual(linux_verify.print_chain_failures(None), 1)
+            self.assertEqual(linux_chains.print_chain_failures(_write_parent_report(root / "pass", {"a": "Passed", "b": "Skipped"})), 0)
+            self.assertEqual(linux_chains.print_chain_failures(_write_parent_report(root / "fail", {"a": "Passed", "b": "Failed"})), 1)
+            self.assertEqual(linux_chains.print_chain_failures(_write_parent_report(root / "crash", {"a": "Passed", "b": None})), 1)
+            self.assertEqual(linux_chains.print_chain_failures(root / "none" / "parent.json"), 1)
+            self.assertEqual(linux_chains.print_chain_failures(None), 1)
         self.assertIn("vk b: GoldenMismatch - differs", output.getvalue())
 
     def test_shell_line_fails_with_its_pipe(self) -> None:
         """셸 줄은 pipefail 로 돈다 — `ctest … | tail -n 1` 이 진 ctest 를 tail 의 0 으로 덮지 않는다(임포트 대조가 진 빌드가 LINUX_OK 였다)."""
-        with mock.patch.object(linux_verify.subprocess, "run", return_value=subprocess.CompletedProcess("", 0)) as run:
-            linux_verify.run_in_shell("ctest -L x 2>&1 | tail -n 1")
+        with mock.patch.object(linux_run.subprocess, "run", return_value=subprocess.CompletedProcess("", 0)) as run:
+            linux_run.run_in_shell("ctest -L x 2>&1 | tail -n 1")
         self.assertTrue(run.call_args.args[0].startswith("set -o pipefail; "), run.call_args.args[0])
         if Path("/bin/bash").is_file():   # Linux CTest 에서는 실제 bash 로도 본다
-            self.assertNotEqual(run_process(["/bin/bash", "-c", linux_verify.make_shell_line("false | tail -n 1")]).return_code, 0)
+            self.assertNotEqual(run_process(["/bin/bash", "-c", linux_run.make_shell_line("false | tail -n 1")]).return_code, 0)
 
     def test_stop_finds_the_runner_by_command(self) -> None:
         """조율자는 `python3 <저장소>/Scripts linux-verify …` 로 돈다 — 파일 이름(linux_verify.py)만 찾으면 stop 이 그것을 끝내지 못했다."""
-        self.assertTrue(linux_verify.is_run_command("python3 /home/u/lt/Scripts linux-verify --gpu dzn all "))
-        self.assertTrue(linux_verify.is_run_command("python3 /home/u/lt/Scripts/verify/platform/linux_verify.py chain editor "))
-        self.assertTrue(linux_verify.is_run_command("./App -scenario=a "))
-        self.assertFalse(linux_verify.is_run_command("python3 /home/u/lt/Scripts lint "))
-        self.assertFalse(linux_verify.is_run_command("bash -c echo linux-verify-notes "))
+        self.assertTrue(linux_processes.is_run_command("python3 /home/u/lt/Scripts linux-verify --gpu dzn all "))
+        self.assertTrue(linux_processes.is_run_command("python3 /home/u/lt/Scripts/verify/platform/linux_verify.py chain editor "))
+        self.assertTrue(linux_processes.is_run_command("./App -scenario=a "))
+        self.assertFalse(linux_processes.is_run_command("python3 /home/u/lt/Scripts lint "))
+        self.assertFalse(linux_processes.is_run_command("bash -c echo linux-verify-notes "))
 
     def test_run_values_are_passed_not_global(self) -> None:
         """실행 값(드라이버 · 단계 이름 · 다시 돌릴 명령)은 `LinuxRun` 하나로 넘긴다. 모듈 전역을 고쳐 쓰지 않는다."""
@@ -228,7 +238,8 @@ class LinuxVerifyTest(unittest.TestCase):
         self.assertEqual((run.failure_stage, run.rerun), ("linux", "py -3 -m Scripts linux-verify --gpu software all --record"))
         self.assertEqual(run.make_command("rerun", "editor"), "py -3 -m Scripts linux-verify --gpu software rerun editor")
         self.assertEqual(LinuxRun.for_action("dzn", "chain", ["editor"]).failure_stage, "linux-verify chain")
-        self.assertNotRegex(Path(linux_verify.__file__).read_text(encoding="utf-8"), r"\n\s+global ")
+        for module in LINUX_MODULES:
+            self.assertNotRegex(Path(module.__file__).read_text(encoding="utf-8"), r"\n\s+global ", module.__name__)
 
 
 if __name__ == "__main__":
