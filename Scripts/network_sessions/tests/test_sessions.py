@@ -53,6 +53,8 @@ if "replay" in option:
 if "replayRecordTicks" not in option:
     log("LaunchRecordStarted")
     sys.stdin.readline()
+    if broken == "fails-at-quit":
+        sys.exit(10)
 try:
     if broken != "no-file":
         Path(option["replayRecord"]).write_bytes(b"replay-bytes")
@@ -156,7 +158,7 @@ class NetChecks(unittest.TestCase):
 
     def test_replay_session_reads_every_exit_code(self) -> None:
         for broken, expected in (("none", ""), ("no-file", "was not written"), ("diverges", "play exited with code 10, expected 0"), ("reads-cut", "cut exited with code 0, expected 11"),
-                                 ("late", "unwritable exited with code 0, expected 10")):
+                                 ("fails-at-quit", "quit exited with code 10, expected 0"), ("late", "unwritable exited with code 0, expected 10")):
             with self.subTest(broken=broken), tempfile.TemporaryDirectory() as folder:
                 root = Path(folder)
                 (root / "Bin").mkdir()

@@ -229,7 +229,7 @@ def _validate_received_packs(request: PackageRequest, project_root: Path) -> Non
     cooked_origin, *list_cooked_line = record_path.read_text(encoding="utf-8", errors="replace").splitlines() or [""]
     origin = _make_cook_origin(project_root)
     if cooked_origin != origin:
-        raise PackageError(f"{pack_dir} was cooked from '{cooked_origin}' and this checkout is '{origin}' - cook the same commit on the same platform")
+        raise PackageError(f"{pack_dir} was cooked from {cooked_origin!a} and this checkout is '{origin}' - cook the same commit on the same platform")
     if list_different := sorted({line.rsplit(" ", 2)[0] for line in set(list_cooked_line) ^ set(_list_pack_file_lines(pack_dir))}):
         raise PackageError(f"{pack_dir} is not the folder that was cooked (missing, extra or changed: {', '.join(list_different)}) - copy it again")
     select_staged_packs(project_root, pack_dir, GAME_NAME, include_automation=False)
