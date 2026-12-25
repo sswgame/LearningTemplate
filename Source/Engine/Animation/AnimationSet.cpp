@@ -81,14 +81,15 @@ namespace sw
         XMLDocument   document;
         const XMLNode root = document.appendRoot( AnimationSetInternal::kRootName );
         AssetXMLFormat::writeXMLVersion( root, kAssetType._formatVersion );
-        const AnimationSetRootParams shape{};
+        AnimationSetRootParams params;
+        params._listClip.reserve( _uniqueEntry.size() );
         for ( const AnimationSetEntry& entry : _uniqueEntry )
         {
-            AnimationSetClipParams params;
-            params._name = entry._name;
-            params._path = entry._clipPath;
-            XMLFields::writeProperties( XMLFields::appendFieldChild( root, shape, shape._listClip ), params );
+            AnimationSetClipParams& clip = params._listClip.emplace_back();
+            clip._name                   = entry._name;
+            clip._path                   = entry._clipPath;
         }
+        XMLFields::writeProperties( root, params );
         return document.saveToString();
     }
 
@@ -172,18 +173,13 @@ namespace sw
             return false;
         // 모양 판정은 문맥에 적고 이 세트를 버리는 자리에서 낸다. 사슬의 다른 세트는 따로 알린다.
         ValidationContext issues( sourceLabel );
-        // 루트 속성(`formatVersion` 은 공용 머리)과 자식 원소는 루트 모양(`AnimationSetRootParams`)의 칸 이름만 받는다.
-        const auto [shape, bRootRead] = XMLFields::readProperties<AnimationSetRootParams>( root, issues );
-        if ( XMLFields::hasOnlyFieldChildren<AnimationSetRootParams>( root, issues ) == false || bRootRead == false )
+        const auto [rootParams, bRootRead] = XMLFields::readProperties<AnimationSetRootParams>( root, issues );
+        if ( bRootRead == false )
             return issues.report();
 
-        set<string>  uniqueSeen;
-        const string clipTag = XMLFields::getFieldAttributeName( shape, shape._listClip );
-        for ( const XMLNode item : root.children( clipTag.c_str() ) )
+        set<string> uniqueSeen;
+        for ( const AnimationSetClipParams& params : rootParams._listClip )
         {
-            auto [params, bParamsRead] = XMLFields::readProperties<AnimationSetClipParams>( item, issues );
-            if ( bParamsRead == false )
-                return issues.report();
             const string name = StringUtil::toLower( params._name.c_str() );
             if ( StringUtil::contains( name, "/" ) )
             {

@@ -102,7 +102,7 @@ SW_TEST_CASE( RetargetProfileEditTest, AChainIsMadeOnlyWithBonesOnBothSides )
     profile.setSkeletonPaths( "a.skeleton.xml", "b.skeleton.xml" );
     profile.addChain( RetargetChain{ hashed_string( "Empty" ), {}, {}, false } );
     RetargetProfile reread;
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "XMLFields.EmptyList" );
     SW_EXPECT_FALSE( reread.loadFromDetachedText( profile.toXML(), "empty chain" ) ); // 이 모양이 왜 막혔는지 그대로 적어 둔다
 }
 

@@ -189,6 +189,7 @@ namespace sw
         , _bExtraAttributes{ SW_FALSE }
         , _bChildElement{ SW_FALSE }
         , _bRepeatedElement{ SW_FALSE }
+        , _bNonEmpty{ SW_FALSE }
         , _bHideInInspector{ SW_FALSE }
         , _bInspectorExtension{ SW_FALSE }
         , _bIsAccessor{ SW_FALSE }

@@ -142,12 +142,14 @@ namespace sw
         static constexpr uint32 kChildElement = 1u << 18;
         /** @brief XML 에서 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(`PROPERTY( RepeatedElement )`). 원소 이름은 칸 이름이다. */
         static constexpr uint32 kRepeatedElement = 1u << 19;
+        /** @brief 적었으면 원소가 하나 이상이어야 하는 목록입니다(`PROPERTY( NonEmpty )`). 글 형식의 칸 읽기(`XMLFields` · `JSONFields`)가 본다. */
+        static constexpr uint32 kNonEmpty = 1u << 20;
 
         /** @brief 비트 자리(`1u << 자리`)마다 플래그 이름입니다. 진단 · 문서가 이 표 하나를 읽는다. */
         static constexpr const utf8* kArrName[] = { "HasMinRange", "HasMaxRange", "ReadOnly", "XMLAttribute", "AssetPath", "Transient", "SkipIfEmpty", "Replicated", "Required",
                                                     "InheritKey", "SaveGame", "Interp", "RuntimeState", "RequiredAtRoot", "InheritParent", "LooseNumber", "HandRead", "ExtraAttributes",
-                                                    "ChildElement", "RepeatedElement" };
-        static_assert( ( kRepeatedElement << 1 ) == ( 1u << SW_COUNT_OF( kArrName ) ), "kArrName must have one name per flag bit" );
+                                                    "ChildElement", "RepeatedElement", "NonEmpty" };
+        static_assert( ( kNonEmpty << 1 ) == ( 1u << SW_COUNT_OF( kArrName ) ), "kArrName must have one name per flag bit" );
     };
 
     /// @brief `PROPERTY()` 에 적은 런타임 메타데이터입니다. 기본값, 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.

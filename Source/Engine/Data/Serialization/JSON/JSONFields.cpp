@@ -242,6 +242,11 @@ namespace sw
                 bOk = false;
                 continue;
             }
+            if ( PropertyConstraints::isEmptyListRefused( prop, ObjectAddress{ pInstance } ) )
+            {
+                SW_LOG_ERROR_ID( "JSONFields.EmptyList", "%#: '%#' must not be empty", sourceName, key );
+                bOk = false;
+            }
             // 범위는 자르지 않고 알린다. 적지 않은 칸은 코드의 초기값이라 파일의 실수가 아니어서 적힌 칸만 본다.
             vector<string> listRangeError;
             PropertyConstraints::collectPropertyRangeErrors( prop, ObjectAddress{ pInstance }, string(), listRangeError );

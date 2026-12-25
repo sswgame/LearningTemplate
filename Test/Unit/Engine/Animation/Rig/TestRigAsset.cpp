@@ -151,7 +151,8 @@ SW_TEST_CASE( RigAssetTest, RetargetProfileRoundTrips )
 /** @brief [RigAssetTest] 리타깃 높이 비는 적으면 양수여야 한다(적지 않은 0 은 "계산한다" 뜻이라 검사하지 않는다) */
 SW_TEST_CASE( RigAssetTest, RetargetRejectsNonPositiveHeightRatio )
 {
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     RetargetProfile profile;
     SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<RetargetProfile height_ratio="0"><root source="a" target="b" /><pelvis source="c" target="d" /><chains /></RetargetProfile>)", "bad.retarget.xml" ) );
 }
@@ -171,7 +172,8 @@ SW_TEST_CASE( RigAssetTest, FailedRetargetRereadKeepsTheProfile )
                                                    "good.retarget.xml" ) );
     const string before = profile.toXML();
 
-    SW_EXPECT_LOG( "Rig.Rig" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<RetargetProfile height_ratio="0"><root source="a" target="b" /><pelvis source="c" target="d" /><chains /></RetargetProfile>)", "bad.retarget.xml" ) );
     SW_EXPECT_TRUE( profile.getSourceRoot() == hashed_string( "root" ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( profile.getChains().size() ) );

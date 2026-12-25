@@ -119,7 +119,17 @@ namespace sw
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, LipSyncSettings );
 
-    /** @brief 비즘 트랙 파일 루트의 모양입니다. 목록은 자식 원소라 `VisemeTrack::loadFromRoot` 가 푼다(프레임 줄은 가중치 목록 글이다). */
+    /** @brief 비즘 트랙 파일의 `<Frame>` 한 줄입니다. 칸이 하나라 원소의 글이 그 칸이다(`<Frame>가중치,가중치,…</Frame>`). */
+    REFLECT()
+    struct SW_API VisemeTrackFrame
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        vector<float32> _listWeight{};
+    };
+
+    /** @brief 비즘 트랙 파일 루트입니다. */
     REFLECT()
     struct SW_API VisemeTrackRootParams
     {
@@ -127,20 +137,10 @@ namespace sw
 
         PROPERTY( Required, ExternalKey = "_frameRate" )
         float32 _frameRate{ 0.0f };
-        PROPERTY( HandRead, ExternalKey = "_listViseme" )
+        PROPERTY( ChildElement, Required, ExternalKey = "_listViseme" )
         vector<hashed_string> _listViseme{};
-        PROPERTY( HandRead, ExternalKey = "_listFrame" )
-        vector<string> _listFrame{};
-    };
-
-    /** @brief `<_listFrame>` 안에 되풀이하는 줄 원소의 이름입니다. */
-    REFLECT()
-    struct SW_API VisemeTrackFrameListShape
-    {
-        REFLECT_BODY();
-
-        PROPERTY( HandRead, Name = "Frame" )
-        vector<string> _listFrame{};
+        PROPERTY( ChildElement, Required, ItemElement = "Frame", ExternalKey = "_listFrame" )
+        vector<VisemeTrackFrame> _listFrame{};
     };
 
     /**

@@ -653,6 +653,15 @@ namespace sw
             bOk = false;
         } );
 
+        // 3-1) 적은 목록이 비면 적다 만 것이다(`PROPERTY( NonEmpty )`).
+        for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
+        {
+            if ( listWritten[propIndex] == 0 || PropertyConstraints::isEmptyListRefused( listProperty[propIndex], ObjectAddress{ pInstance } ) == false )
+                continue;
+            context.addError( "XMLFields.EmptyList", "<%#> has an empty %# (%#)", pElement, listAttributeName[propIndex].c_str(), typeInfo._name.c_str() );
+            bOk = false;
+        }
+
         // 4) 범위는 자르지 않고 알린다 — 잘라 쓰면 데이터의 실수가 다른 값으로 조용히 돈다. 범위의 원본은 `PROPERTY( Min · Max )` 하나다.
         //    적힌 칸만 본다: 적지 않은 칸은 코드의 초기값이라 파일의 실수가 아니다(필수 칸이 빠지면 그 초기값의 범위 오류가 덧붙어 원인을 가렸다).
         vector<string> listRangeError;

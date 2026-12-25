@@ -1235,6 +1235,7 @@ SW_TEST_CASE( ReflectionContainersTest, ChildElementsRejectUnknownAndRepeated )
         {                R"(<Row><source name="a"><extra/></source></Row>)",               "Xml.UnknownElement" },
         {                                       R"(<Row nodes="a"></Row>)",         "XMLFields.UnknownField" },
         {           R"(<Row><source name="a" count="-1"/></Row>)",      "XMLFields.ValueOutOfRange" },
+        {                                             R"(<Row><marks/></Row>)",          "XMLFields.EmptyList" },
     };
     for ( const BadCase& bad : kArrBad )
     {

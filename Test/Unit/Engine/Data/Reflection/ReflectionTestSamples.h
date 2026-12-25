@@ -1309,5 +1309,7 @@ namespace sw
         vector<ElementTextRowSubject> _listFrame{};
         PROPERTY( RepeatedElement, Name = "clip" )
         vector<ElementRowSubject> _listClip{};
+        PROPERTY( ChildElement, NonEmpty, Name = "marks" )
+        vector<hashed_string> _listMark{};
     };
 } // namespace sw
