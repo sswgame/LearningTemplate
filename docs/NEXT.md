@@ -94,7 +94,7 @@
 - 규약위반 정리(`w-cppconv`, 03f50c67e09 위 커밋 6 개, 785 파일): 검토 중. 컴파일 전. main 과 36 파일이 충돌하고, 병합 뒤 그 NEXT 줄을 지운다. 자유 함수 예외 124 곳은 `CppStyle.json` 의 `_freeFunction` 에 까닭이 있다.
 - 레이드 협동의 픽업 결함 둘(`w-raidcoop`, 머리 d5d299d12b1): 검토 지적 반영, 병합 담당에게 넘김. 사람 협동 복제는 이미 main 에 있었다. 병합 뒤 "히어로 슈터 나머지" 줄을 지운다.
 - 렌더 기법 넷(`w-rendertech`, 머리 7dfffd6dba3): 반투명 순서 무관 · VSM/ESM · 실시간 반사 프로브 · MSAA, 기본 끔. 검토 중. 컴파일 전이고 main 과 다섯 파일이 충돌한다. 통합에서 셰이더를 다시 굽고 새 골든을 뜬다. 병합 뒤 "기법 넷" 줄을 지운다.
-- 미니게임 공통 선행(`w-minicommon`, 머리 27281ac857c): 검토 중. 컴파일 전. `w-contentin` · `w-minigames` 와 `ActionPlatformerCatalog.cpp` 가 충돌한다.
+- 미니게임 공통 선행(`w-minicommon`, 머리 b29b9ae70d4): 검토 지적 반영, 병합 담당에게 넘김. 컴파일 전. `w-contentin` · `w-minigames` 와 `ActionPlatformerCatalog.cpp` 가 충돌한다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
