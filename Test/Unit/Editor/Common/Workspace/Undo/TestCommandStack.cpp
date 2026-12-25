@@ -339,6 +339,59 @@ SW_TEST_CASE( CommandStackTest, SuspendedHistoryOwnsTheSavePoint )
     SW_EXPECT_FALSE( stack.isAtSavePoint() );
 }
 
+/** @brief [CommandStackTest] 플레이 중 에셋 파일을 쓴 명령(`pushAssetEdit`)은 일시정지 · 레벨 이동 · 모듈 리로드 · Stop 을 지나도 남는다 — 파일은 Stop 이 되돌리지 않아 버리면 바뀐 채 물릴 수 없다 */
+SW_TEST_CASE( CommandStackTest, AssetEditDuringPlaySurvivesStop )
+{
+    using Internal = CommandStackTestInternal;
+
+    sw::CommandStack stack{ Internal::kRoomyLimit };
+    stack.push( Internal::makeDataCommand( "Edit" ) );
+    stack.markSavePoint();
+    stack.suspendHistory(); // Play
+    stack.beginTransaction();
+    stack.pushAssetEdit( Internal::makeCommand( "Asset" ) ); // 운영 코드는 늘 거래 구간 안에서 올린다
+    stack.pushOutsideDocument( Internal::makeCommand( "Play value" ) );
+    stack.endTransaction();
+    SW_EXPECT_EQUAL( size_t{ 1 }, stack.getCommandCount() ); // 플레이 기록에는 플레이 값만 있다
+    stack.clear();                                           // 일시정지 · 플레이 중 레벨 이동
+    stack.pushAssetEdit( Internal::makeCommand( "Asset 2" ) );
+
+    sw::CommandStack reloaded{ Internal::kRoomyLimit };
+    SW_REQUIRE_TRUE( Internal::reload( stack, reloaded ) );
+    for ( sw::CommandStack* pStack : { &stack, &reloaded } )
+    {
+        pStack->resumeHistory(); // Stop
+        SW_REQUIRE_EQUAL( size_t{ 3 }, pStack->getCommandCount() );
+        SW_EXPECT_EQUAL( size_t{ 3 }, pStack->getCurrentIndex() );
+        SW_EXPECT_TRUE( pStack->getCommand( 0 )._label == "Edit" );
+        SW_EXPECT_TRUE( pStack->getCommand( 1 )._label == "Asset" );
+        SW_EXPECT_TRUE( pStack->peekUndoLabel() == "Asset 2" );
+        SW_EXPECT_TRUE( pStack->undo() );
+    }
+    SW_EXPECT_TRUE( stack.isAtSavePoint() ); // 에셋 편집은 씬을 미저장으로 만들지 않는다
+}
+
+/** @brief [CommandStackTest] 플레이 중 에셋 편집도 보관한 내역의 다시 하기를 자르고 한도를 지킨다 */
+SW_TEST_CASE( CommandStackTest, AssetEditDuringPlayFollowsTheHistoryRules )
+{
+    using Internal = CommandStackTestInternal;
+
+    sw::CommandStack stack{
+        sw::UndoBufferLimit{ 2u, 1ull << 20 }
+    };
+    stack.push( Internal::makeCommand( "A" ) );
+    stack.push( Internal::makeCommand( "B" ) );
+    SW_REQUIRE_TRUE( stack.undo() );
+    stack.suspendHistory();
+    stack.pushAssetEdit( Internal::makeCommand( "Asset" ) );
+    stack.pushAssetEdit( Internal::makeCommand( "Asset 2" ) );
+    stack.resumeHistory();
+    SW_REQUIRE_EQUAL( size_t{ 2 }, stack.getCommandCount() );
+    SW_EXPECT_TRUE( stack.getCommand( 0 )._label == "Asset" );
+    SW_EXPECT_TRUE( stack.getCommand( 1 )._label == "Asset 2" );
+    SW_EXPECT_FALSE( stack.canRedo() );
+}
+
 /** @brief [CommandStackTest] 상호작용 핸들은 사라질 때 닫는다(기즈모가 끌기 도중 사라져도 스택이 되돌리기를 영영 거절하지 않는다), 스택이 먼저 사라져도 핸들은 안전하다 */
 SW_TEST_CASE( CommandStackTest, InteractionHandleClosesOnDestruction )
 {
