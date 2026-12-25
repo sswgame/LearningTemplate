@@ -31,6 +31,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
+#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
@@ -565,7 +566,7 @@ SW_TEST_CASE( ModSessionTest, ModPackStoresTexturesUncompressed )
     SW_REQUIRE_TRUE( ModPackBuilder::buildFromFolder( source, packPath, Internal::makeSettings(), Internal::makeStorage() ) );
 
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath ) );
+    SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
     PackFileEntry texture;
     PackFileEntry data;
     SW_REQUIRE_TRUE( reader.getFileEntry( texturePath, texture ) );

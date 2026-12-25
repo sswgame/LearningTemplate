@@ -184,10 +184,9 @@ namespace sw
         };
     } // namespace
 
-    bool PackFolderScan::readFolder( const AbsolutePath& packsFolder, PackFolderScan& outScan )
+    bool PackFolderScan::readFolder( const IContentFileSource& source, const AbsolutePath& packsFolder, PackFolderScan& outScan )
     {
-        outScan                          = PackFolderScan{};
-        const IContentFileSource& source = IContentFileSource::getCurrent();
+        outScan = PackFolderScan{};
         if ( packsFolder.empty() || source.isFolder( packsFolder ) == false )
             return false;
 
@@ -242,8 +241,9 @@ namespace sw
         return true;
     }
 
-    PackManager::PackManager()
-        : _vfsMutex{}
+    PackManager::PackManager( const IContentFileSource& fileSource )
+        : _fileSource{ fileSource }
+        , _vfsMutex{}
         , _listMountedPack{}
         , _dlcValidator{}
         , _contentSource{ kBuildContentSource }
@@ -346,7 +346,7 @@ namespace sw
         if ( pTrust != nullptr && followTrustProvider( pTrust->getProvider() ) == false )
             return false;
         shared_ptr<PackReader> pReader = sw::make_shared<PackReader>();
-        if ( pReader->open( packFilePath, pTrust ) == false )
+        if ( pReader->open( _fileSource, packFilePath, pTrust ) == false )
         {
             SW_LOG_ERROR_ID( "PackManager.FailedOpenMountPack", "Failed to open and mount pack: %#", packFilePath.str() );
             return false;
@@ -909,7 +909,7 @@ namespace sw
         {
             const PackPatchManifest& manifest = listManifest[listOrder[orderIndex]];
             const DiskPath           packPath = scan._packsFolder.join( manifest._packFileName );
-            if ( IContentFileSource::getCurrent().isFile( packPath ) == false )
+            if ( _fileSource.isFile( packPath ) == false )
             {
                 SW_LOG_ERROR_ID( "PackManager.PackPatchNamesBut", "Pack patch %# -> %# names %# but the file is missing from %#", manifest._fromBuild, manifest._toBuild, manifest._packFileName, scan._packsFolder.str() );
                 return false;

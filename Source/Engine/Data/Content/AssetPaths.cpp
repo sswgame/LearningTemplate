@@ -28,6 +28,8 @@
 #include "sw/config/ContentRoots.gen.h"
 #include "sw/config/CookContract.gen.h"
 
+#include "Foundation/File/IContentFileSource.h"
+
 namespace sw
 {
     namespace
@@ -117,6 +119,10 @@ namespace sw
         atomic<uint64>                            _diskDomainGeneration{ 0 }; ///< 붙이고 뗄 때마다 오른다(`getDiskDomainGeneration`)
         atomic<uint32>                            _diskDomainCount{ 0 };      ///< `_listDiskDomain` 의 크기. 0 이면 id 정규화 · 잠금 없이 "없음" 이다
         DiskDomainUnmountedEvent                  _onDiskDomainUnmounted{};   ///< 떼기 알림(`unmountDiskDomain` 이 잠금 밖에서 부른다)
+
+        // --- 콘텐츠 소스 ---
+        DiskContentFileSource                  _diskFileSource{}; ///< 데스크톱의 기본 소스
+        ObserverSlot<const IContentFileSource> _fileSourceSlot{}; ///< 건 소스(`setFileSource`). 읽기 스레드가 잠금 없이 읽는다
 
         // --- 쿠킹 세션 ---
         atomic<int32> _cookSessionDepth{ 0 }; ///< 열린 `CookSession` 수(`openCookSession`)
@@ -1180,6 +1186,26 @@ namespace sw
         clearPathCache();
         state._onDiskDomainUnmounted.broadcast( domain );
         return true;
+    }
+
+    const IContentFileSource& AssetPaths::getFileSource() const
+    {
+        const IContentFileSource* const pSource = _pState->_fileSourceSlot.get();
+        if ( pSource != nullptr )
+            return *pSource;
+#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
+        return _pState->_diskFileSource;
+#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
+        // 파일 경로로 열리지 않는 플랫폼이다 — 호스트가 소스(AAsset · 내려받은 메모리)를 넘겨야 한다(`AppEntry::run`).
+        reportFatalError( "No content file source is bound on this platform" );
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    AssetPaths::FileSourceSubscription AssetPaths::setFileSource( const IContentFileSource* pSource )
+    {
+        return _pState->_fileSourceSlot.bind( pSource );
     }
 
     DiskDomainUnmountedEvent& AssetPaths::onDiskDomainUnmounted()

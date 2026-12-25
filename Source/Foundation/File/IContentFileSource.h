@@ -6,7 +6,6 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
@@ -43,20 +42,6 @@ namespace sw
          *          @p onComplete 는 값으로 받아 `io` 까지 옮긴다 — `const&` 로 받아 넘기면 요청마다 델리게이트 복사가 한 번 더 든다.
          */
         virtual AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const = 0;
-
-        /**
-         * @brief 이 프로세스의 지금 소스입니다. 엔진 없이 도는 도구(쿠커)도 팩을 읽으므로 서브시스템 칸이 아니라 프로세스 범위다.
-         * @details 기본은 플랫폼 것이다(데스크톱은 `DiskContentFileSource`. Android · 웹은 그 플랫폼의 기동이 소스를 건 뒤에 읽는다).
-         */
-        SW_API static const IContentFileSource& getCurrent();
-
-        /** @brief 지금 소스를 거는 칸의 구독입니다. 구독이 사라지면 칸이 비어 플랫폼 기본으로 돌아갑니다. */
-        using CurrentSubscription = ObserverSlot<const IContentFileSource>::Subscription;
-        /**
-         * @brief @p pSource 를 지금 소스로 겁니다. 이미 걸려 있으면 이중 등록 단언이고 빈 구독입니다(덮어쓰지 않는다). 읽기 스레드가 돌기 전(기동)이나 테스트에서만 부릅니다.
-         * @param pSource 호출자가 소유한다. 구독보다 오래 살아야 한다.
-         */
-        [[nodiscard]] SW_API static CurrentSubscription setCurrent( const IContentFileSource* pSource );
     };
 
     /** @brief 실제 파일 시스템입니다. 데스크톱의 콘텐츠 소스이고 `FileUtil` 그대로입니다. */

@@ -138,7 +138,7 @@ namespace sw
         other.closeLocked();
     }
 
-    bool PackReader::open( const DiskPath& packFilePath, const PackIndexTrust* pTrust )
+    bool PackReader::open( const IContentFileSource& source, const DiskPath& packFilePath, const PackIndexTrust* pTrust )
     {
         // 잠금은 잎이다 — 오류 · 안내 로그는 잠금을 놓은 뒤에 쓴다(실패 경로는 먼저 닫고 놓고, 콘텐츠 소스가 남기는 줄은 미룬다).
         const ScopedDeferredLog deferredLog;
@@ -148,7 +148,7 @@ namespace sw
         if ( packFilePath.empty() )
             return false;
 
-        const AsyncFileHandle file = IContentFileSource::getCurrent().open( packFilePath ); // DiskPath 는 이미 `/` 구분자다
+        const AsyncFileHandle file = source.open( packFilePath ); // DiskPath 는 이미 `/` 구분자다
         if ( file.isValid() == false )
         {
             lock.unlock();

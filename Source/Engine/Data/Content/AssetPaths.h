@@ -21,6 +21,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -34,6 +35,7 @@
 
 namespace sw
 {
+    class IContentFileSource;
     enum class BuildTarget : uint8; // Core/Base/BuildTarget.h — 생성 쿠킹 표 헤더를 이 헤더의 모든 사용처에 끌어오지 않는다
 
     /** @brief 붙인 디스크 도메인을 뗐다는 알림입니다(인자는 정규화한 도메인 이름). 에셋 매니저가 받아 그 도메인 id 를 쥔 캐시 칸을 뗀다(`AssetPaths::onDiskDomainUnmounted`). */
@@ -273,6 +275,20 @@ namespace sw
         void setHostTarget( BuildTarget target );
         /** @brief @p assetPath(에셋 id, 팩 상대 키, 절대 경로)가 이 호스트가 읽지 않는 에셋 종류면 true 입니다(`setHostTarget`). */
         bool isExcludedForHost( string_view assetPath ) const;
+
+        /**
+         * @brief 콘텐츠 파일을 읽는 소스입니다. 걸린 것이 없으면 데스크톱은 디스크이고, 파일 경로로 열리지 않는 플랫폼(Android · 웹)은 치명 오류로 멈춘다(디스크로 조용히 가지 않는다).
+         * @details 경로를 푸는 객체가 그 경로를 읽는 소스도 든다(언리얼 `IPlatformFile` 사슬이 마운트와 읽기를 함께 갖는 자리).
+         */
+        const IContentFileSource& getFileSource() const;
+        /** @brief 콘텐츠 소스를 거는 구독입니다. 구독이 사라지면 플랫폼 기본으로 돌아갑니다. 이 객체보다 먼저 놓아야 한다. */
+        using FileSourceSubscription = ObserverSlot<const IContentFileSource>::Subscription;
+        /**
+         * @brief @p pSource 를 콘텐츠 소스로 겁니다. 이미 걸려 있으면 이중 등록 단언이고 빈 구독입니다(덮어쓰지 않는다). 읽기 스레드가 돌기 전(기동)이나 테스트에서만 부릅니다.
+         * @details `AssetManager` 의 팩은 만들 때의 소스를 계속 쓴다 — 뒤에 건 소스는 낱개 파일 읽기(`AssetIO`)만 바꾼다.
+         * @param pSource 호출자가 소유한다. 구독보다 오래 살아야 한다.
+         */
+        [[nodiscard]] FileSourceSubscription setFileSource( const IContentFileSource* pSource );
 
         /**
          * @brief 콘텐츠 루트 밖의 디스크 폴더 하나를 도메인 이름으로 붙입니다. 그 도메인의 id(`<domainName>/<key>`)는 그 폴더의 파일로 풀립니다.

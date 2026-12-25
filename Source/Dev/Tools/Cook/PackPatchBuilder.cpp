@@ -15,6 +15,8 @@
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
 
+#include "Foundation/File/IContentFileSource.h"
+
 namespace sw
 {
     namespace
@@ -79,7 +81,7 @@ namespace sw
                 for ( size_t packIndex = 0; packIndex < outListPackPath.size(); ++packIndex )
                 {
                     PackReader reader;
-                    if ( reader.open( outListPackPath[packIndex] ) == false )
+                    if ( reader.open( DiskContentFileSource{}, outListPackPath[packIndex] ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotOpened", "Pack '%#' could not be opened", outListPackPath[packIndex].str() );
                         return false;

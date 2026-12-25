@@ -158,7 +158,7 @@ namespace sw
         ~App();
 
         /** @brief 창을 만들고 모듈과 엔진을 초기화합니다. */
-        [[nodiscard]] bool initialize( int32 argc, utf8* pArgv[] );
+        [[nodiscard]] bool initialize( int32 argc, utf8* pArgv[], const IContentFileSource* pFileSource );
         /** @brief 모든 자원을 해제합니다. */
         void shutdown();
         /**
@@ -296,7 +296,7 @@ namespace sw
 
     // 길이를 나누지 않는다: 호스트 범위 → 엔진 → 헤드리스 작업 → 자동화 → 설정 감시 순의 시동 열이라 순서가 곧 뜻이다.
     // `Engine::initialize` 와 같은 이유다. 기동 단계표는 개발 계층이 든다(만든 때부터 잰다 — 배포는 재지 않는다).
-    bool App::initialize( int32 argc, utf8* pArgv[] )
+    bool App::initialize( int32 argc, utf8* pArgv[], const IContentFileSource* pFileSource )
     {
         // 콘텐츠 루트 탐색은 Engine 가 로거를 시작한 뒤에 한다. 여기서 먼저 부르면 실패했을 때 로거가 없어 진단 메시지가
         // 사라지고, 반환값도 여기서는 쓸 곳이 없다.
@@ -307,6 +307,8 @@ namespace sw
         unique_ptr<IDevToolsModule> pDevToolsModule;
         if constexpr ( build::kShipping == false )
             pDevToolsModule = createDevToolsModule();
+        if ( pFileSource != nullptr )
+            (void)_launch.getHostScope().registerBorrowed( pFileSource ); // 엔진의 콘텐츠 루트가 찾아 건다(`Engine::initialize`). 새 범위라 겹치지 않는다
         if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &App::loadModuleLibraries, this ), "App", std::move( pDevToolsModule ) ) == false )
             return false;
         markStartupPhase( "hostScope" );
@@ -769,7 +771,7 @@ namespace sw
         return false;
     }
 
-    int32 AppEntry::run( int32 argc, utf8* pArgv[] )
+    int32 AppEntry::run( int32 argc, utf8* pArgv[], const IContentFileSource* pFileSource )
     {
 #if defined( SW_PLATFORM_WEB )
         // 세이브 · 설정 자리 — 브라우저에는 사용자 폴더가 없어 부팅이 영속 마운트를 정한다(UserDataPath).
@@ -783,7 +785,7 @@ namespace sw
     #error "Unsupported platform"
 #endif
         unique_ptr<App> app = make_unique<App>(); // 웹의 C 스택은 작다 — 모든 플랫폼이 힙에 둔다(프로세스에 하나라 비용이 없다)
-        if ( app->initialize( argc, pArgv ) == false )
+        if ( app->initialize( argc, pArgv, pFileSource ) == false )
         {
             // 종료 코드는 내리기 전에 고른다. 일부만 초기화된 서브시스템도 정해진 순서로 내려야 렌더 스레드 비우기 · 누수 리포트를 건너뛰지 않는다.
             const int32 exitCode = app->getInitFailureExitCode();

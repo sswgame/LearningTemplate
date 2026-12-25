@@ -12,6 +12,7 @@
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 
+#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
@@ -51,11 +52,12 @@ namespace
         /** @brief 팩 폴더 @p folder 를 훑어 새 관리자에 마운트합니다. @p pTrust 가 있으면 서명 채널입니다. */
         [[nodiscard]] static bool mountFolder( const AbsolutePath& folder, const PackPatchTrust* pTrust )
         {
-            PackManager    packs;
+            const DiskContentFileSource diskSource;
+            PackManager    packs{ diskSource };
             PackFolderScan scan;
             if ( pTrust != nullptr && packs.setPatchTrust( *pTrust ) == false )
                 return false;
-            return PackFolderScan::readFolder( folder, scan ) && packs.mountPackFolder( scan ).has_value();
+            return PackFolderScan::readFolder( diskSource, folder, scan ) && packs.mountPackFolder( scan ).has_value();
         }
     };
     using Util = PackPatchCommandLineTestUtil;
@@ -121,10 +123,11 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     const AbsolutePath oldFolder = root.join( Util::kOldFolder );
     SW_REQUIRE_TRUE( FileUtil::copyFile( outFolder.join( manifest._packFileName ), oldFolder.join( manifest._packFileName ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::copyFile( outFolder.join( manifestName ), oldFolder.join( manifestName ) ).has_value() );
-    PackManager    packs;
+    const DiskContentFileSource diskSource;
+    PackManager    packs{ diskSource };
     PackFolderScan folder;
     SW_REQUIRE_TRUE( packs.setPatchTrust( trust ) );
-    SW_REQUIRE_TRUE( PackFolderScan::readFolder( oldFolder, folder ) && packs.mountPackFolder( folder ) );
+    SW_REQUIRE_TRUE( PackFolderScan::readFolder( diskSource, oldFolder, folder ) && packs.mountPackFolder( folder ) );
     SW_EXPECT_EQUAL( string( "same" ), Util::read( packs, "game/keep.txt" ) );
     SW_EXPECT_EQUAL( string( "new" ), Util::read( packs, "game/edit.txt" ) );
     SW_EXPECT_EQUAL( string( "hi" ), Util::read( packs, "game/made.txt" ) );

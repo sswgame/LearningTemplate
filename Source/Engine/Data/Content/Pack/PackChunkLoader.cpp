@@ -60,7 +60,7 @@ namespace sw
                 }
                 if ( entry._state == FileState::Unknown )
                 {
-                    if ( IContentFileSource::getCurrent().isFile( _packs.makeChunkPackPath( packName ) ) )
+                    if ( _packs.getFileSource().isFile( _packs.makeChunkPackPath( packName ) ) )
                     {
                         entry._state = FileState::Local;
                     }

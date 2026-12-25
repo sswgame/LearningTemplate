@@ -46,7 +46,7 @@
     "_bResidencyStable": "VoxelWorld::_lastFullTarget — 다 올린 목표 하나를 optional 로 든다. 사전을 바꾸는 길(insertChunk · eraseChunk · clearChunks)이 비운다(2026-12-20)",
     "GatheringNodeComponent": "ItemBoxComponent(_openBy=Use · _openCountPerRespawn · _fallDuration) — 써서 아이템을 주고 숨었다 다시 나타나는 지점은 상자 하나다(병합 단일화, 2026-12-19)",
     "MinigamePreloadTriggerComponent": "TriggerComponent + 진입 동작 minigame.preload — 상태 없는 볼륨 반응은 컴포넌트 없이 _onEnter 데이터 동작이다(병합 단일화, 2026-12-19)",
-    "exchangeCurrent": "IContentFileSource::setCurrent — 지금 소스 칸은 ObserverSlot 구독이라 앞 값을 손으로 되돌리지 않는다(감사 FIO-09, 2026-12-19)",
+    "exchangeCurrent": "AssetPaths::setFileSource — 콘텐츠 소스 칸은 ObserverSlot 구독이라 앞 값을 손으로 되돌리지 않는다(감사 FIO-09, 2026-12-19)",
     "basic_hashed_string": "hashed_string — 글자 · 길이 형식이 하나뿐이라 템플릿이 아닌 클래스이고 intern 표는 hashed_string.cpp 에 있다(감사 ST-01, 2026-12-19)",
     "computePunctualDistanceFalloff": "ShadingMath::computeRadiusFalloff — 점 · 스폿 광원의 거리 감쇠는 함수 하나다(병합 단일화, 2026-12-19)",
     "kPunctualLightMinDistance": "kLightFalloffEpsilon — 거리 감쇠의 0 나눗셈 하한은 상수 하나다(병합 단일화, 2026-12-19)",
@@ -842,7 +842,7 @@
     "ProcessSession": "Process::getSessionID",
     "StandardOutput": "Process::writeStandardOutput",
     "NamedValueUtil": "NamedValue<T>::find — 표 찾기는 줄 형식의 정적 멤버다",
-    "ContentFileSource": "IContentFileSource::getCurrent · setCurrent — 콘텐츠 소스 자리는 그 인터페이스의 정적 멤버다(2026-11-26)",
+    "ContentFileSource": "AssetPaths::getFileSource · setFileSource — 콘텐츠 소스는 경로 서비스가 든다(2026-12-26)",
     "findPassDescByType": "RenderPipelineAsset::findUniquePass<종류>() — 종류 하나의 패스는 여러 번 두는 종류를 컴파일 때 거절하는 조회로만 찾는다(RenderPassKindInfo::isRepeatableViewPass)",
     "kRepeatable": "RenderPassKindInfo::isRepeatableViewPass — 여러 번 두는 종류는 컴파일 때 보는 constexpr 판정이다",
     "shouldDrawMaterial": "MaterialPassFilter::shouldDraw — 머티리얼 거르기는 패스 서술이 덮는 값이다(RenderGraphPassDesc::_resolvedMaterialFilter, 표 기본값은 RenderPassKindInfo::getDefaultMaterialFilter)",
@@ -11607,6 +11607,7 @@
     "getPreferences": "에디터 범위의 EditorPreferencesFile::get — 연 환경설정 파일을 거쳐서만 읽는다",
     "editPreferences": "에디터 범위의 EditorPreferencesFile::edit — getPreferences 와 같다",
     "getAnnotationScope": "AnnotationLookup.cpp 안의 kAnnotationScope",
+    "CurrentSubscription": "AssetPaths::FileSourceSubscription — 콘텐츠 소스는 경로 서비스가 든다(2026-12-26)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

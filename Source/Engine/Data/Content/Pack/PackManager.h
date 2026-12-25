@@ -19,6 +19,7 @@
 namespace sw
 {
     class AssetReadOrigin;
+    class IContentFileSource;
 
     /**
      * @brief 유료 DLC 소유권을 확인하는 델리게이트입니다(스팀 · 에픽 · 콘솔 플랫폼 서비스 연동용).
@@ -53,14 +54,14 @@ namespace sw
 
         /**
          * @brief 팩 폴더 @p packsFolder 의 도메인 폴더 파일을 모으고 패치 목록을 읽습니다. 패치 목록이 있으면 설치된 빌드의 기록(`PackBuildRecord::kFileName`)도 읽습니다.
-         * @details 파일은 콘텐츠 소스(`IContentFileSource::getCurrent`)로 읽는다. 디스크에 없는 메모리 팩(웹이 내려받은 팩)도 같은 길이다.
+         * @details 파일은 콘텐츠 소스 @p source 로 읽는다. 디스크에 없는 메모리 팩(웹이 내려받은 팩)도 같은 길이다.
          *          빌드 기록 파일이 없으면 비워 두고 true 다. 기본 팩을 마운트한 뒤 패치를 얹을 때 마운트가 오류로 멈춘다.
          *          청크 목록은 도메인 팩 안의 항목이라 마운트가 읽는다(`PackManager::mountPackFolder`). 패치 목록의 서명도 마운트가 본다.
          *          언리얼도 pak 마운트(`FPakPlatformFile`)와 청크 · 패치 목록 읽기(ChunkDownloader 매니페스트)를 나눈다 — 이 값이 그 경계다.
          * @return 폴더가 없거나 도메인 폴더의 파일이 없거나, 목록을 다 훑지 못했거나, 패치 목록 · 기록 하나라도 읽지 못하면 false 입니다(이유는 로그로 남긴다).
          *         그러면 팩을 하나도 마운트하지 않는다.
          */
-        [[nodiscard]] static bool readFolder( const AbsolutePath& packsFolder, PackFolderScan& outScan );
+        [[nodiscard]] static bool readFolder( const IContentFileSource& source, const AbsolutePath& packsFolder, PackFolderScan& outScan );
     };
 
     /**
@@ -70,7 +71,9 @@ namespace sw
     class SW_API PackManager
     {
     public:
-        PackManager();
+        /** @brief @p fileSource 로 팩 파일을 엽니다. 관리자보다 오래 살아야 하므로 임시 객체는 받지 않는다. */
+        explicit PackManager( const IContentFileSource& fileSource );
+        explicit PackManager( const IContentFileSource&& fileSource ) = delete;
         ~PackManager();
 
         PackManager( const PackManager& )            = delete;
@@ -213,10 +216,13 @@ namespace sw
          */
         [[nodiscard]] bool isInstalledPackPath( const DiskPath& packPath ) const;
         /**
-         * @brief 미루는 청크 팩 @p fileName(이름)의 경로(팩 폴더의 `chunks/`)입니다. 콘텐츠 소스(`IContentFileSource::getCurrent`)가 이 경로로 찾는다.
+         * @brief 미루는 청크 팩 @p fileName(이름)의 경로(팩 폴더의 `chunks/`)입니다. 콘텐츠 소스(`getFileSource`)가 이 경로로 찾는다.
          *        팩 폴더를 아직 훑지 않았으면 빈 경로다.
          */
         [[nodiscard]] AbsolutePath makeChunkPackPath( string_view fileName ) const { return _packsFolder.join( PackFolderLayout::kChunkFolder ).join( fileName ); }
+
+        /** @brief 팩 파일을 여는 콘텐츠 소스입니다. */
+        const IContentFileSource& getFileSource() const { return _fileSource; }
 
         /**
          * @brief 패치 목록의 서명을 마운트 전에 확인하게 합니다. `mountPackFolder` 보다 먼저, 기동 스레드에서 한 번 부릅니다.
@@ -273,6 +279,7 @@ namespace sw
         void refreshPatchPackCount() SW_REQUIRES_LOCK( _vfsMutex );
 
     private:
+        const IContentFileSource&            _fileSource; ///< 팩 파일을 여는 소스(호스트 · 테스트가 소유한다)
         mutable mutex                        _vfsMutex;
         vector<MountedPack> _listMountedPack SW_GUARDED_BY( _vfsMutex );
         /** @brief 패치 서명 신뢰와 그 제공자가 내려갔는지입니다. 기동 스레드가 쓰고 청크 마운트(작업 스레드) · 제공자 알림이 읽고 써서 한 잠금 아래 둔다. */

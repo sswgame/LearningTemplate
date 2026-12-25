@@ -6,6 +6,7 @@
 
 #include "Engine/Data/Content/Pack/PackReader.h"
 
+#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
@@ -112,7 +113,7 @@ namespace
         bool open( const PackImage& image, PackReader& reader ) const
         {
             image.write( _path );
-            return reader.open( _path );
+            return reader.open( DiskContentFileSource{}, _path );
         }
     };
 
@@ -261,8 +262,8 @@ SW_TEST_CASE( PackReaderTest, MissingFileIsAnError )
 {
     SW_EXPECT_LOG( "PackReader.FailedOpenPack" );
     PackReader reader;
-    SW_EXPECT_FALSE( reader.open( test::makeScratchPath( "SwNoSuchPack.pack" ) ) );
-    SW_EXPECT_FALSE( reader.open( DiskPath{} ) );
+    SW_EXPECT_FALSE( reader.open( DiskContentFileSource{}, test::makeScratchPath( "SwNoSuchPack.pack" ) ) );
+    SW_EXPECT_FALSE( reader.open( DiskContentFileSource{}, DiskPath{} ) );
     SW_EXPECT_FALSE( reader.isOpen() );
 }
 
@@ -335,7 +336,7 @@ SW_TEST_CASE( PackReaderTest, ShortFileIsRefused )
     const uint8        arrShort[4] = { 1, 2, 3, 4 };
     SW_REQUIRE_TRUE( FileUtil::writeFile( file._path, arrShort, sizeof( arrShort ) ).has_value() );
     PackReader reader;
-    SW_EXPECT_FALSE( reader.open( file._path ) );
+    SW_EXPECT_FALSE( reader.open( DiskContentFileSource{}, file._path ) );
 }
 
 // 머리가 말하는 크기를 믿고 할당하지 않는다.
@@ -532,7 +533,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
     SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecKind::Zlib ), listEntry ) );
 
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath ) );
+    SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
     const uint64  pathHash = Hash::compute( string_view( "textures/mips.dds" ), TextCase::IgnoreCase );
     vector<uint8> whole;
     SW_REQUIRE_TRUE( reader.readFile( pathHash, ByteRange::whole(), whole ) );
@@ -628,7 +629,7 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
     SW_REQUIRE_TRUE( writer.close().has_value() );
 
     PackReader reader;
-    SW_REQUIRE_TRUE( reader.open( packPath ) );
+    SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
     PackFileEntry entry;
     SW_REQUIRE_TRUE( reader.getFileEntry( storedPath, entry ) );
     SW_EXPECT_TRUE( entry._storage == PackEntryStorage::Stored );
