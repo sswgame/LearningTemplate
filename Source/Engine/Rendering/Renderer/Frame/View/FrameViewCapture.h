@@ -69,25 +69,32 @@ namespace sw
         [[nodiscard]] bool update( const FrameViewTarget& view, uint64 serial );
         /** @brief 이번 프레임에 번호 @p serial 의 그림을 그립니다. 다음 `update` 가 되읽는다. */
         void markDrawn( uint64 serial );
+        /** @brief 이번 프레임의 그림을 되읽지 않고 버립니다(머티리얼 PSO 를 만드는 중이라 빠진 배치가 있을 때). 같은 번호를 다시 그린다. */
+        void discardDrawn();
         /** @brief 되읽는 중인 것을 버립니다(뷰의 첨부를 놓을 때). 아직 올리지 못한 그림은 다시 그린다. */
         void release();
 
         const shared_ptr<FrameViewCaptureMailbox>& getMailbox() const { return _pMailbox; }
 
     private:
-        /** @brief 되읽는 중인 티켓을 봅니다. 아직이면 false 입니다. 끝났으면 올리고, 실패했으면 다시 그리게 둡니다. */
+        /** @brief 되읽는 중인 티켓을 봅니다. 아직이면 false 입니다. 끝났으면 올리고, 실패했으면 다시 그리게 둡니다. 이어서 `kMaxFailedReadbackCount` 번 실패하면 찍기를 끕니다. */
         [[nodiscard]] bool finishReadback();
         /** @brief 지난번 그린 첨부의 되읽기를 냅니다. 읽을 수 없는 첨부면 오류를 남기고 찍기를 끕니다. */
         void submitReadback( const FrameViewTarget& view );
 
     private:
+        /// 이만큼 이어서 실패하면 잠깐의 실패가 아니다. 계속 그리면 갱신 없는 뷰 하나의 비용만 남는다.
+        static constexpr uint32 kMaxFailedReadbackCount = 4;
+
+    private:
         IRHIDevice* const&                  _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조한다(`FrameViewResources` 와 같다)
         const RenderPipelineAsset&          _pipeline;
         shared_ptr<FrameViewCaptureMailbox> _pMailbox;
-        FrameViewCaptureResult              _pending;          ///< 되읽는 중인 그림의 번호 · 배치(바이트는 끝난 뒤 채운다)
-        RHITransferTicket                   _ticket;           ///< 되읽는 중인 티켓. 무효면 읽는 중이 아니다
-        uint64                              _drawnSerial;      ///< 그렸고 아직 되읽기를 내지 않은 번호(0 = 없음)
-        uint64                              _publishedSerial;  ///< 마지막으로 올린 번호
-        uint8                               _bUnsupported : 1; ///< 이 파이프라인의 첨부를 읽을 수 없어 찍지 않는다. 풀을 놓으면(파이프라인 교체) 다시 본다
+        FrameViewCaptureResult              _pending;             ///< 되읽는 중인 그림의 번호 · 배치(바이트는 끝난 뒤 채운다)
+        RHITransferTicket                   _ticket;              ///< 되읽는 중인 티켓. 무효면 읽는 중이 아니다
+        uint64                              _drawnSerial;         ///< 그렸고 아직 되읽기를 내지 않은 번호(0 = 없음)
+        uint64                              _publishedSerial;     ///< 마지막으로 올린 번호
+        uint32                              _failedReadbackCount; ///< 이어서 실패한 되읽기 수(성공하면 0)
+        uint8                               _bUnsupported : 1;    ///< 첨부를 읽을 수 없어 찍지 않는다. 풀을 놓으면(파이프라인 교체) 다시 본다
     };
 } // namespace sw

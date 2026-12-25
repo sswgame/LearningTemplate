@@ -2,11 +2,11 @@
 	멀티샘플(MSAA 4x) 포워드 파이프라인. 나머지는 `forward_prepass_pipeline.xml` 과 같고, 기본 파이프라인은 그대로다(이 파일을 고르면 켜진다).
 
 	불투명 · 외곽선 · 하늘을 샘플 넷짜리 색 · 깊이(SceneColorMultisample · SceneDepthMultisample)에 그리고, SceneColorResolve 가 평균 내 SceneColor 에 푼다. 반투명부터는 단일 샘플이다.
-	깊이 프리패스는 단일 샘플 SceneDepth 를 쓴다. 가림 · AO · 접촉 그림자 · 데칼 · 구름 · 반투명 · 안개 · 피사계 심도가 그것을 읽는다(멀티샘플 깊이는 셰이더가 읽지 못한다).
+	깊이 프리패스와 외곽선 깊이(MeshOutlineDepth)는 단일 샘플 SceneDepth 를 쓴다. 가림 · AO · 접촉 그림자 · 데칼 · 구름 · 반투명 · 안개 · 피사계 심도가 그것을 읽는다(멀티샘플 깊이는 셰이더가 읽지 못한다).
 	화면 속도를 멀티샘플로 쓰지 않아 TAA · 모션 블러가 없다. 언리얼 포워드 셰이딩도 MSAA 와 TAA 가운데 하나를 고른다. graphics.antiAliasing 이 taa 면 톤맵의 FXAA 가 돈다.
 	2 단계 가림의 뒤 단계도 없다. 뒤 단계가 더한 물체는 단일 샘플 깊이에 없어 반투명이 뚫고 보인다.
 
-	한계: 불투명을 두 번 래스터한다. 컷오프 머티리얼의 구멍 가장자리는 부드러워지지 않는다(알파 투 커버리지 없음). 톤맵 앞의 선형 평균이라 아주 밝은 가장자리에는 계단이 남는다.
+	한계: 불투명과 외곽선을 두 번 래스터한다. 컷오프 머티리얼의 구멍 가장자리는 부드러워지지 않는다(알파 투 커버리지 없음). 톤맵 앞의 선형 평균이라 아주 밝은 가장자리에는 계단이 남는다.
 	고르는 법: `-gv_renderPipeline=engine/pipeline/forward/forward_multisample_pipeline.xml`. 시나리오: dev/game/automation/testbed/forward_multisample.
 -->
 <RenderPipelineDesc _base="guid:3f8ca7f83a4cbf9b130a0520a3bc5fdc" _name="ForwardMultisamplePipeline">
@@ -48,6 +48,16 @@
 				<item>SceneColorMultisample</item>
 				<item>SceneDepthMultisample</item>
 			</_listOutput>
+		</RenderGraphPassDesc>
+		<!-- 외곽선 껍질을 단일 샘플 깊이에도 쓴다. 없으면 안개 · 피사계 심도 · 후처리 머티리얼 · 반투명이 외곽선 자리에서 배경의 깊이를 읽는다. -->
+		<RenderGraphPassDesc _name="MeshOutlineDepth" _after="MeshOutline" _type="MeshOutlineDepth" _depthAttachment="SceneDepth" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="Front" _bEnableDepthTest="true" _bEnableDepthWrite="true">
+			<_listInput>
+				<item>SceneDepth</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneDepth</item>
+			</_listOutput>
+			<_listPermutation />
 		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="HighlightOutline" _depthAttachment="SceneDepthMultisample">
 			<_listInput>

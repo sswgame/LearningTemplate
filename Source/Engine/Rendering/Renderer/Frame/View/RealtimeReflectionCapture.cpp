@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Renderer/Frame/View/RealtimeReflectionCapture.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
@@ -80,7 +81,7 @@ namespace sw
             return; // 접는 사이 프로브가 사라졌거나 실시간을 껐다
         if ( pOutput->_error.empty() == false )
         {
-            SW_LOG_ERROR_ID( "RealtimeReflectionCapture.FilterFailed", "실시간 반사 프로브의 면을 접지 못했습니다(%#)", pOutput->_error.c_str() );
+            SW_LOG_ERROR_ONCE_FOR_ID( "RealtimeReflectionCapture.FilterFailed", pOutput->_error, "실시간 반사 프로브의 면을 접지 못했습니다(%#)", pOutput->_error.c_str() );
             return;
         }
         ReflectionProbeAsset data = pOutput->_data;
@@ -102,7 +103,7 @@ namespace sw
             return;
         _filterJob.launch( [this]( FilterInput& input, FilterOutput& )
         {
-            input._faceSet   = _faceSet;
+            input._faceSet   = std::move( _faceSet ); // 면 여섯의 바이트만 넘어간다 - 카메라 · 크기는 값이라 남고 `fillRequest` 가 계속 읽는다
             input._pFinished = make_shared<atomic<bool>>( false );
             return true;
         } );

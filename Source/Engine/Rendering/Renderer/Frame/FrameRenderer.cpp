@@ -875,6 +875,9 @@ namespace sw
         _publishedStrandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
         _publishedWaterRippleSources.store( _state._waterRipple.getSourceCount() );
         _lastPendingPSOBatchCount = _passExecutor.getPendingPSOBatchCount();
+        // 물체가 빠진 면이 반사에 들어가지 않게 한다(다른 캡처의 `CaptureReadiness::isFrameComplete` 와 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
+        if ( _lastPendingPSOBatchCount != 0 )
+            _viewResources.getViewCapture().discardDrawn();
         _publishedPSOBaseFallbackBatches.store( _passExecutor.getBaseFallbackPSOBatchCount() );
         _publishedPSOBaseFallbackBatchesTotal.add( _passExecutor.getBaseFallbackPSOBatchCount() );
         // 타임스탬프 슬롯은 디바이스에 하나다 — 미리보기 렌더러가 읽고 켜고 끄면 주 렌더러의 GPU 시간이 흔들린다.

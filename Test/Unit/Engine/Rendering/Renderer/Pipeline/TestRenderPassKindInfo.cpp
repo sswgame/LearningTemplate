@@ -174,6 +174,23 @@ SW_TEST_CASE( RenderPassKindInfoTest, DepthPrepassDrawsShapeChangingMaterialsWit
 }
 
 /**
+ * @brief [RenderPassKindInfoTest] 외곽선 깊이 패스는 늘 머티리얼 셰이더로 껍질을 그리고, 픽셀을 버리는 변형(컷오프 · 등장 디더)만 픽셀 스테이지가 있다
+ * @details 변이: 모양을 바꾸는 머티리얼만 갈아타게 하면 평범한 툰 머티리얼의 첫 단언이 진다 — 껍질이 밀리지 않아 외곽선 자리에 깊이가 없다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, MeshOutlineDepthDrawsTheShellWithTheMaterialShader )
+{
+    const RenderPassKindInfo& outlineDepth = RenderPassKindInfo::find( RenderPassKind::MeshOutlineDepth );
+    const vector<string>      listOutline{ string( kMaterialOutlineDefine ) };
+    const vector<string>      listCutoff{ string( kMaterialOutlineDefine ), string( kMaterialAlphaCutoffDefine ) };
+    const vector<string>      listDither{ string( kMaterialOutlineDefine ), string( kAppearanceDitherDefine ) };
+    SW_EXPECT_TRUE( outlineDepth.usesMaterialShaderForDepth( &listOutline ) );
+    SW_EXPECT_FALSE( outlineDepth.hasMaterialDepthPixelStage( &listOutline ) );
+    SW_EXPECT_TRUE( outlineDepth.hasMaterialDepthPixelStage( &listCutoff ) );
+    SW_EXPECT_TRUE( outlineDepth.hasMaterialDepthPixelStage( &listDither ) );
+    SW_EXPECT_TRUE( outlineDepth.getDefaultMaterialFilter().shouldDraw( &listOutline ) );
+}
+
+/**
  * @brief [RenderPassKindInfoTest] 패스 표의 define 은 그 패스 기본 셰이더(와 include)의 `#if` 가 읽고, 보기 모드 define 은 binding_output.hlsli(와 include)의 `#if` 가 읽는다
  * @details 셰이더에 없는 이름도 오류 없이 컴파일된다. 패스 define 이 빠지면 같은 파일의 `#else` 커널(Present 가지 · EASU · 단일 정렬)이 구워지고, 보기 모드는 그림만 그대로다.
  *          변이: kPassBloomUpsampleDefine 을 "SW_PASS_BLOOM_UPSMPLE=1" 로, 보기 모드 LODFadeCode 를 "SW_VIEWMODE_LODFADECODE=1" 로 바꾸면 각각 그 줄의 단언이 진다.

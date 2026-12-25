@@ -71,6 +71,11 @@ namespace sw
         /// @brief 인버티드 헐(inverted hull, 뒤집은 껍질) 외곽선입니다. 씬 메시 중 퍼뮤테이션에 `MATERIAL_OUTLINE` 이 있는 배치만 노멀 방향으로 부풀려 앞면을 컬링해 그립니다(toon.hlsl).
         MeshOutline,
         /**
+         * @brief 메시 외곽선 껍질의 깊이만 단일 샘플 장면 깊이에 씁니다. 외곽선을 멀티샘플에 그리는 파이프라인이 `MeshOutline` 뒤에 선언합니다.
+         * @details 멀티샘플 깊이는 셰이더가 읽지 못하고 푸는 길도 없다. 이 패스가 없으면 안개 · 피사계 심도 · 후처리 머티리얼 · 반투명이 외곽선 자리에서 배경의 깊이를 본다.
+         */
+        MeshOutlineDepth,
+        /**
          * @brief 하늘(`SkyComponent`)입니다. 불투명 패스 뒤 · 반투명 앞에 풀스크린 삼각형을 깊이 1 에 그려, 아무것도 그리지 않은 곳(깊이 클리어 1)만 칠합니다(sky.hlsl).
          *        깊이는 테스트만 하고(LessEqual) 쓰지 않으므로 `_depthAttachment` 가 있어야 합니다(검증). 씬에 하늘이 없으면 그리지 않습니다(배경은 클리어 색).
          */

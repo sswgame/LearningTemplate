@@ -7,7 +7,7 @@
  * 패스마다 다른 점은 이 파일 한 곳에 있다 — 셰이더 파일은 패스를 가르는 `#if` 를 쓰지 않는다.
  *   본 패스(포워드)   `SurfaceOutput` 하나: 표면 훅 → 픽셀 깊이 오프셋 → DBuffer 데칼 → 날씨 → 스페큘러 AA → 조명 훅 → 보기 모드 → SurfaceOutput::store
  *   G버퍼(SW_PASS_GBUFFER)  조명 훅을 컴파일 아웃하고 표면만 적는다(셰이딩은 디퍼드 조명 패스가 한다)
- *   깊이(SW_PASS_SHADOW · SW_PASS_DEPTH_PREPASS)  위치만 만든다. 픽셀은 알파 컷오프 머티리얼만 오린다
+ *   깊이(SW_PASS_SHADOW · SW_PASS_DEPTH_PREPASS · SW_PASS_MESH_OUTLINE_DEPTH)  위치만 만든다. 픽셀은 알파 컷오프 머티리얼만 오린다
  *   머티리얼 없는 사용자(SW_MATERIAL_NONE)  위치 오프셋 훅이 없다. 그림자를 끈 머티리얼의 배치는 그림자 패스에서 한 점으로 모아 뺀다
  * 클립 위치는 정점 단계의 한 곳에서만 만든다(`Transform::computeWorldPosition` → 훅의 오프셋 → `Transform::computeClipPosition`). 그림자는 빛 행렬, 나머지는 카메라 행렬이다
  * (`View::getViewProjection`).

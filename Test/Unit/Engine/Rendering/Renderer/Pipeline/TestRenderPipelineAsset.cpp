@@ -2031,6 +2031,28 @@ SW_TEST_CASE( RenderPipelineAssetTest, MultisamplePipelineResolvesBeforeTranspar
 }
 
 /**
+ * @brief [RenderPipelineAssetTest] 멀티샘플 파이프라인은 외곽선 껍질의 깊이를 단일 샘플 장면 깊이에도 쓴다 — 깊이를 읽는 뒤 패스보다 먼저다
+ * @details 변이: 외곽선 깊이 패스를 지우면 안개 · 피사계 심도 · 후처리 머티리얼 · 반투명이 외곽선 자리에서 배경의 깊이를 읽는다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, MultisamplePipelineKeepsOutlineDepth )
+{
+    RenderPipelineAsset asset;
+    SW_REQUIRE_TRUE( asset.load( AssetID{ "engine/pipeline/forward/forward_multisample_pipeline.xml" }, SerializeFormat::XML ) );
+    const RenderGraphPassDesc* pOutline      = asset.findUniquePass<RenderPassKind::MeshOutline>();
+    const RenderGraphPassDesc* pOutlineDepth = asset.findUniquePass<RenderPassKind::MeshOutlineDepth>();
+    SW_REQUIRE_TRUE( pOutline != nullptr && pOutlineDepth != nullptr );
+    SW_EXPECT_TRUE( pOutlineDepth->_depthAttachment == hashed_string( "SceneDepth" ) );
+    SW_EXPECT_TRUE( pOutline < pOutlineDepth );
+    for ( const utf8* pReader : { "Transparent", "Fog", "DepthOfField", "PostMaterialBeforeTonemap" } )
+    {
+        const RenderGraphPassDesc* pPass = VectorUtil::findIf( asset.getDesc()._listPass, [pReader]( const RenderGraphPassDesc& pass )
+        { return pass._name == hashed_string( pReader ); } );
+        SW_REQUIRE_TRUE_MSG( pPass != nullptr, pReader );
+        SW_EXPECT_TRUE_MSG( pOutlineDepth < pPass, pReader );
+    }
+}
+
+/**
  * @brief [RenderPipelineAssetTest] 샘플 수가 2 이거나, 색 · 깊이의 샘플 수가 다르거나, 푸는 대상의 형식이 다르거나, 셰이더가 멀티샘플을 읽으면 읽기 오류다
  * @details 변이: 검증 하나를 지우면 그 묶음이 읽혀 진다(지우기 전에는 프레임마다 RHI 거절 로그만 남고 화면이 빈다).
  */

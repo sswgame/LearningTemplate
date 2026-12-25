@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewCapture.h"
 
 #include "Core/Concurrency/ScopedLock.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -37,6 +38,7 @@ namespace sw
         , _ticket{}
         , _drawnSerial{ 0 }
         , _publishedSerial{ 0 }
+        , _failedReadbackCount{ 0 }
         , _bUnsupported{ SW_FALSE }
     {
     }
@@ -59,16 +61,25 @@ namespace sw
         _pMailbox->setDrawnSerial( serial );
     }
 
+    void FrameViewCapture::discardDrawn()
+    {
+        if ( _drawnSerial == 0 )
+            return; // 그린 것이 없거나 이미 되읽는 중이다
+        _drawnSerial = 0;
+        _pMailbox->setDrawnSerial( 0 );
+    }
+
     void FrameViewCapture::release()
     {
         if ( _pDevice != nullptr && _ticket.isValid() )
             _pDevice->discardTextureReadback( _ticket );
         _pMailbox->setDrawnSerial( 0 );
-        _pending         = FrameViewCaptureResult{};
-        _ticket          = RHITransferTicket{};
-        _drawnSerial     = 0;
-        _publishedSerial = 0;
-        _bUnsupported    = SW_FALSE;
+        _pending             = FrameViewCaptureResult{};
+        _ticket              = RHITransferTicket{};
+        _drawnSerial         = 0;
+        _publishedSerial     = 0;
+        _failedReadbackCount = 0;
+        _bUnsupported        = SW_FALSE;
     }
 
     bool FrameViewCapture::finishReadback()
@@ -81,13 +92,18 @@ namespace sw
         const bool bTaken = status == AsyncLoadState::Ready && _pDevice->takeTextureReadback( _ticket, _pending._bytes );
         if ( bTaken )
         {
-            _publishedSerial = _pending._serial;
+            _publishedSerial     = _pending._serial;
+            _failedReadbackCount = 0;
             _pMailbox->publish( std::move( _pending ) );
         }
         else
         {
             _pDevice->discardTextureReadback( _ticket );
             _pMailbox->setDrawnSerial( 0 );
+            SW_LOG_ERROR_ONCE_ID( "FrameViewCapture.ReadbackFailed", "실시간 반사 프로브의 면을 되읽지 못했습니다 - 다시 그립니다. %#번 이어서 실패하면 갱신을 멈춥니다", kMaxFailedReadbackCount );
+            ++_failedReadbackCount;
+            if ( _failedReadbackCount >= kMaxFailedReadbackCount )
+                _bUnsupported = SW_TRUE;
         }
         _pending = FrameViewCaptureResult{};
         _ticket  = RHITransferTicket{};

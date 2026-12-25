@@ -82,6 +82,11 @@
 #include "shared/instance/instance_data.hlsli"
 #include "shared/light_grid_common.hlsli"
 
+// 외곽선 깊이 패스는 외곽선 패스의 깊이 판이다 — 머티리얼 셰이더는 SW_PASS_MESH_OUTLINE 하나만 본다.
+#if defined( SW_PASS_MESH_OUTLINE_DEPTH ) && !defined( SW_PASS_MESH_OUTLINE )
+    #define SW_PASS_MESH_OUTLINE 1
+#endif
+
 // ------------------------------------------------------------------------------
 // 0-0) InstanceData 의 칸 풀기(선언은 shared/instance/instance_data.hlsli). PackUtil 을 쓰므로 C++ 가 함께 읽는 선언 파일에 두지 않는다.
 // ------------------------------------------------------------------------------

@@ -342,6 +342,14 @@ namespace sw
                     .passDefine( kPassMeshOutlineDefine )
                     .requiredMaterialDefine( kMaterialOutlineDefine )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDrawsSceneMeshes | Flag::kUsesMaterialShader | Flag::kCullFront | Flag::kDrawsDeclaredColor ),
+                // 외곽선을 멀티샘플에 그리는 파이프라인만 선언한다(kRequiresPassDesc — 나머지는 PSO 도 쿠킹 요청도 없다).
+                Row( RenderPassKind::MeshOutlineDepth )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderToon )
+                    .passDefine( kPassMeshOutlineDepthDefine )
+                    .requiredMaterialDefine( kMaterialOutlineDefine )
+                    .colorTargets( 0 )
+                    .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthOnly | Flag::kDrawsSceneMeshes | Flag::kUsesMaterialShader | Flag::kCullFront | Flag::kRequiresPassDesc ),
                 // 하늘 값은 엔진 상수(g_Sky*)로 받는다. 입력은 그려 둔 장면 색 · 깊이 뒤에 서게 하는 순서 선언이라 둘 다 선택이다(셰이더는 읽지 않는다).
                 // 볼륨 구름(VolumetricClouds 출력)과 대기 LUT 둘(하늘 보기 · 전달률)만 읽는다 — 그 패스가 돌지 않은 뷰는 걸지 않는다.
                 Row( RenderPassKind::Sky )

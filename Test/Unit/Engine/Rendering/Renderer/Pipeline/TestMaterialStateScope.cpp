@@ -21,6 +21,7 @@ SW_TEST_CASE( MaterialRenderStateTest, ScopeComesFromThePassTable )
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Shadow ).getMaterialStateScope() == Scope::CullOnly );
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::DepthPrepass ).getMaterialStateScope() == Scope::CullOnly );
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::MeshOutline ).getMaterialStateScope() == Scope::CullOnly );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::MeshOutlineDepth ).getMaterialStateScope() == Scope::CullOnly );
 }
 
 SW_TEST_FILE_END()

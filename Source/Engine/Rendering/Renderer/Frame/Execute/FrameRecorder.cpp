@@ -3074,6 +3074,7 @@ namespace sw
             { RenderPassKind::Fullscreen,            &FrameRecorder::executeFullscreenPass },
             { RenderPassKind::SceneColorCopy,        &FrameRecorder::executeSceneColorCopyPass },
             { RenderPassKind::MeshOutline,           &FrameRecorder::executeMeshOutlinePass },
+            { RenderPassKind::MeshOutlineDepth,      &FrameRecorder::executeMeshOutlineDepthPass },
             { RenderPassKind::HighlightOutline,      &FrameRecorder::executeHighlightPass },
             { RenderPassKind::HighlightSense,        &FrameRecorder::executeHighlightPass },
             { RenderPassKind::HighlightOccludedMask, &FrameRecorder::executeHighlightPass },
@@ -3944,6 +3945,16 @@ namespace sw
             return;
         drawSceneMeshes( context, _psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
         context.endRenderPass();
+    }
+
+    void FrameRecorder::executeMeshOutlineDepthPass( const PassExecuteInput& input )
+    {
+        // 외곽선 패스가 그리지 않는 보기 모드에서는 깊이도 남기지 않는다.
+        if ( usesSceneEffects() == false )
+            return;
+        beginDepthOnlyPass( input._context, input._passDepth, getColorLoadFor( input._passDepth ) );
+        drawSceneMeshes( input._context, _psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
+        input._context.endRenderPass();
     }
 
     void FrameRecorder::executeHighlightPass( const PassExecuteInput& input )

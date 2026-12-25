@@ -196,6 +196,7 @@ namespace sw
                     case RenderPassKind::Tonemap:
                     case RenderPassKind::Present:
                     case RenderPassKind::MeshOutline:
+                    case RenderPassKind::MeshOutlineDepth:
                     case RenderPassKind::Sky:
                     case RenderPassKind::Canvas:
                     case RenderPassKind::ForwardOnlyOpaque:

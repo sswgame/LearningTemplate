@@ -228,6 +228,7 @@ SW_TEST_CASE( FrameViewCaptureTest, DrawnImageIsReadBackAndPublishedOnce )
     ViewSelectionFixture fixture;
     SW_REQUIRE_TRUE( fixture.load() );
     SW_REQUIRE_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    SW_EXPECT_LOG( "FrameViewCapture.ReadbackFailed" );
     test::FakeRHIDevice& device  = fixture._device;
     FrameViewCapture&    capture = fixture._viewResources.getViewCapture();
     device._textureInfo._format  = RHIFormat::R16G16B16A16_FLOAT;
@@ -260,6 +261,61 @@ SW_TEST_CASE( FrameViewCaptureTest, DrawnImageIsReadBackAndPublishedOnce )
     device._transferState = AsyncLoadState::Failed;
     SW_EXPECT_TRUE( capture.update( fixture._view, 2u ) );
     SW_EXPECT_EQUAL( capture.getMailbox()->getDrawnSerial(), uint64{ 0 } );
+}
+
+/**
+ * @brief [FrameViewCaptureTest] 되읽기가 이어서 실패하면 오류를 한 번 남기고 그만 그린다. 첨부를 놓으면 다시 본다
+ * @details 변이: 실패 수를 세지 않으면 고장 난 장치에서 같은 면을 끝없이 다시 그린다 — 반복 뒤의 단언이 진다.
+ */
+SW_TEST_CASE( FrameViewCaptureTest, RepeatedReadbackFailureStopsUntilRelease )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_REQUIRE_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    SW_EXPECT_LOG( "FrameViewCapture.ReadbackFailed" );
+    test::FakeRHIDevice& device   = fixture._device;
+    FrameViewCapture&    capture  = fixture._viewResources.getViewCapture();
+    device._textureInfo._format   = RHIFormat::R16G16B16A16_FLOAT;
+    device._textureReadbackResult = RHISubmitResult::Accepted;
+    device._transferState         = AsyncLoadState::Failed;
+    uint32 drawCount{ 0 };
+    for ( uint32 frameIndex = 0; frameIndex < 100; ++frameIndex )
+    {
+        if ( capture.update( fixture._view, 1u ) == false )
+            continue;
+        capture.markDrawn( 1u );
+        ++drawCount;
+    }
+    SW_EXPECT_TRUE( 1u < drawCount && drawCount < 10u );
+    capture.release();
+    SW_EXPECT_TRUE( capture.update( fixture._view, 1u ) );
+}
+
+/**
+ * @brief [FrameViewCaptureTest] 덜 그려져 버린 그림은 되읽지 않고 같은 번호를 다시 그린다. 이미 되읽는 중인 그림은 버리지 않는다
+ * @details 변이: 버리기가 그린 번호를 지우지 않으면 물체가 빠진 면이 반사에 들어간다 — 되읽기 수 단언이 진다.
+ */
+SW_TEST_CASE( FrameViewCaptureTest, DiscardedImageIsDrawnAgain )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    SW_REQUIRE_TRUE( fixture.select( FrameViewResources::ViewPassSceneState{} ) );
+    test::FakeRHIDevice& device   = fixture._device;
+    FrameViewCapture&    capture  = fixture._viewResources.getViewCapture();
+    device._textureInfo._format   = RHIFormat::R16G16B16A16_FLOAT;
+    device._textureReadbackResult = RHISubmitResult::Accepted;
+    device._transferState         = AsyncLoadState::Pending;
+    capture.markDrawn( 1u );
+    capture.discardDrawn();
+    SW_EXPECT_EQUAL( capture.getMailbox()->getDrawnSerial(), uint64{ 0 } );
+    SW_EXPECT_TRUE( capture.update( fixture._view, 1u ) );
+    SW_EXPECT_EQUAL( device._textureReadbackCount, 0u );
+
+    capture.markDrawn( 1u );
+    SW_EXPECT_FALSE( capture.update( fixture._view, 1u ) );
+    capture.discardDrawn();
+    SW_EXPECT_EQUAL( capture.getMailbox()->getDrawnSerial(), uint64{ 1 } );
+    SW_EXPECT_EQUAL( device._textureReadbackCount, 1u );
 }
 
 /** @brief [FrameViewCaptureTest] 되읽을 수 없는 원본이면 오류를 한 번 남기고 그만 그린다. 첨부를 놓으면(파이프라인 교체) 다시 본다 */

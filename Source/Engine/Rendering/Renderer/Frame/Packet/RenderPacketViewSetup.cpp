@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -152,6 +153,11 @@ namespace sw
         return previousCameraID != cameraID || previousOrigin != origin;
     }
 
+    uint32 RenderPacketViewSetup::computeMaxCameraViewCount( uint32 maxExtraViewCount, bool bCaptureView )
+    {
+        return bCaptureView && maxExtraViewCount > 1 ? maxExtraViewCount - 1 : maxExtraViewCount;
+    }
+
     RenderPacketMainView RenderPacketViewSetup::populateMainView( RenderFramePacket& packet, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider,
                                                                   Scene& activeScene, const FrameRenderer* pFrameRenderer )
     {
@@ -217,16 +223,13 @@ namespace sw
         return _reflectionCapture != nullptr ? _reflectionCapture->getUpdateCount() : 0u;
     }
 
-    void RenderPacketViewSetup::appendReflectionCaptureView( RenderFramePacket& packet, GameObjectManager& manager, const FrameRenderer& frameRenderer, uint32 maxExtraViewCount )
+    bool RenderPacketViewSetup::updateReflectionCapture( Scene& activeScene, const FrameRenderer* pFrameRenderer, RenderViewRequest& outRequest )
     {
-        RenderViewRequest request;
-        const uint32      mipCount = engine::getSubsystem<EngineConfig>()._render._reflectionProbeFilterMipCount;
-        if ( _reflectionCapture->update( manager, *frameRenderer.getViewCaptureMailbox(), mipCount, request ) == false )
-            return;
-        if ( packet._listView.size() < maxExtraViewCount )
-            packet._listView.push_back( std::move( request ) );
-        else
-            ++_lastOverflowViewCount;
+        const bool bCanCapture = _reflectionCapture != nullptr && pFrameRenderer != nullptr;
+        if ( bCanCapture == false || activeScene.getObjectManager() == nullptr )
+            return false;
+        const uint32 mipCount = engine::getSubsystem<EngineConfig>()._render._reflectionProbeFilterMipCount;
+        return _reflectionCapture->update( *activeScene.getObjectManager(), *pFrameRenderer->getViewCaptureMailbox(), mipCount, outRequest );
     }
 
     bool RenderPacketViewSetup::collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView,
@@ -235,12 +238,16 @@ namespace sw
         // 추가 뷰(캡처 카메라 · 화면 사각형) — 갱신 주기 · 보이는가 · 예산으로 이번 프레임에 그릴 것을 고른다. 쉬는 뷰도 실린다.
         _renderViewClock += static_cast<float64>( MathUtil::max( 0.0f, renderDeltaTime.count() ) );
         const uint32 maxExtraViewCount = RenderViewCollector::getMaxExtraViewCount();
+        // 찍는 뷰가 있는지 먼저 물어 그 자리를 남긴다. 싣는 것은 아래 카메라 컷 판정 뒤다.
+        RenderViewRequest captureRequest;
+        const bool        bCaptureView       = updateReflectionCapture( activeScene, pFrameRenderer, captureRequest );
+        const uint32      maxCameraViewCount = computeMaxCameraViewCount( maxExtraViewCount, bCaptureView );
         if ( _renderViewScheduler != nullptr && activeScene.getObjectManager() != nullptr )
         {
             // 주 시점 가림 타일 사본 — 렌더러가 몇 프레임 늦게 되읽은 것이다(가림 컬링이 꺼졌으면 nullptr).
             const shared_ptr<const OcclusionTileSnapshot> pOcclusion = pFrameRenderer != nullptr ? pFrameRenderer->getOcclusionSnapshot() : nullptr;
             const RenderViewCollectResult                 result     = RenderViewCollector::collectExtraViews( *activeScene.getObjectManager(), mainView._pCamera, packet._viewProj, packet._cameraPosition, mainView._outputWidth, mainView._outputHeight,
-                                                                                                               mainView._autoRenderScale, _renderViewClock, maxExtraViewCount, RenderViewCollector::getDefaultBudget(), *_renderViewScheduler, pOcclusion.get(),
+                                                                                                               mainView._autoRenderScale, _renderViewClock, maxCameraViewCount, RenderViewCollector::getDefaultBudget(), *_renderViewScheduler, pOcclusion.get(),
                                                                                                                packet._listView );
             _lastHiddenViewCount                                     = result._hiddenCount;
             _lastOverflowViewCount                                   = result._overflowCount;
@@ -251,7 +258,7 @@ namespace sw
         if ( views.isSceneViewMain() )
             VectorUtil::removeIf( packet._listView, isScreenRectView );
         else if ( mainView._pSceneViewCamera != nullptr && mainView._pSceneViewCamera != mainView._pCamera )
-            RenderViewCollector::appendViewportView( *mainView._pSceneViewCamera, views._scene, mainView._sceneViewMode, maxExtraViewCount, packet._listView );
+            RenderViewCollector::appendViewportView( *mainView._pSceneViewCamera, views._scene, mainView._sceneViewMode, maxCameraViewCount, packet._listView );
         bool bExtraCameraCut = false;
         for ( const RenderViewRequest& request : packet._listView )
         {
@@ -266,9 +273,15 @@ namespace sw
             _bOriginShifted = SW_FALSE;
         }
         // 찍는 뷰는 늘 컷이라(면마다 다른 곳을 본다) 위의 카메라 컷 판정 뒤에 싣는다.
-        const bool bCanCapture = _reflectionCapture != nullptr && pFrameRenderer != nullptr;
-        if ( bCanCapture && activeScene.getObjectManager() != nullptr )
-            appendReflectionCaptureView( packet, *activeScene.getObjectManager(), *pFrameRenderer, maxExtraViewCount );
+        if ( bCaptureView && packet._listView.size() < maxExtraViewCount )
+        {
+            packet._listView.push_back( std::move( captureRequest ) );
+        }
+        else if ( bCaptureView )
+        {
+            ++_lastOverflowViewCount;
+            SW_LOG_WARNING_ONCE_ID( "RenderPacketViewSetup.ReflectionCaptureNoSlot", "추가 뷰 자리(_render._maxExtraViewCount %#)가 하나뿐이고 카메라 뷰가 쓰고 있어 실시간 반사 프로브를 갱신하지 못합니다", maxExtraViewCount );
+        }
         // 뷰가 다 정해졌다 — 블렌더블을 머티리얼로 푼다(뷰마다 볼륨을 섞은 값이 다르다).
         resolvePostProcessMaterials( packet );
         return bExtraCameraCut;

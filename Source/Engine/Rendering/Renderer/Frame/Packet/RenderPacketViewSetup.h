@@ -17,10 +17,10 @@ namespace sw
 {
     struct FrameViewports;
     struct RenderFramePacket;
+    struct RenderViewRequest;
 
     class CameraComponent;
     class FrameRenderer;
-    class GameObjectManager;
     class DynamicResolutionController;
     class RealtimeReflectionCapture;
     class RenderViewScheduler;
@@ -110,6 +110,11 @@ namespace sw
          *          언리얼은 뷰 타깃 전환이 `bCameraCut` 을 세우고 원점 이동이 지난 뷰 행렬을 옮긴다(여기서는 한 프레임 버린다 — 드물고 한 길이다).
          */
         static bool isMainViewCut( uint64 previousCameraID, uint64 cameraID, const double3& previousOrigin, const double3& origin );
+        /**
+         * @brief 카메라 뷰(캡처 카메라 · 화면 사각형 · 씬 뷰)가 쓸 수 있는 자리 수입니다. 실시간 반사를 찍는 뷰가 있으면 한 자리를 남깁니다.
+         * @details 찍는 뷰는 맨 뒤에 실려, 자리를 남기지 않으면 카메라 뷰가 다 찬 장면에서 반사가 한 번도 갱신되지 않는다. 자리가 하나뿐이면 카메라 뷰가 갖는다.
+         */
+        static uint32 computeMaxCameraViewCount( uint32 maxExtraViewCount, bool bCaptureView );
 
     private:
         /**
@@ -121,8 +126,8 @@ namespace sw
         float32 computeDynamicResolutionScale( const FrameRenderer* pFrameRenderer );
         /** @brief 조정기에 넣을 열 상태입니다. 고정 값이 있으면 그것, 아니면 `kThermalQueryFrameInterval` 프레임마다 플랫폼에 묻고 그 사이는 지난 답입니다. */
         ThermalStatus pollThermalStatus();
-        /** @brief 켠 실시간 반사 프로브가 있으면 이번 프레임에 찍을 면을 추가 뷰로 싣습니다. 자리가 없으면 넘친 뷰로 셉니다. */
-        void appendReflectionCaptureView( RenderFramePacket& packet, GameObjectManager& manager, const FrameRenderer& frameRenderer, uint32 maxExtraViewCount );
+        /** @brief 켠 실시간 반사 프로브가 있으면 이번 프레임에 찍을 면을 @p outRequest 에 채우고 true 입니다. */
+        bool updateReflectionCapture( Scene& activeScene, const FrameRenderer* pFrameRenderer, RenderViewRequest& outRequest );
 
     private:
         /** @brief 열 상태를 묻는 프레임 간격입니다. 질의가 바인더 IPC(Android)이고 피부 온도 센서는 초 단위로 바뀌어 60 Hz 에서 1 초쯤이면 된다. */
