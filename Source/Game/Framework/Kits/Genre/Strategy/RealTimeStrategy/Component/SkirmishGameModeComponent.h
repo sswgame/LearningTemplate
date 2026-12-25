@@ -108,6 +108,30 @@ namespace sw
         /** @brief 리플레이에서 아직 내지 않은 명령 수입니다. */
         FUNCTION( Watch = "Skirmish.PendingReplayCount", Tooltip = "Replay commands not issued yet" )
         optional<uint32> findPendingReplayCount() const;
+        /** @brief 이 화면 플레이어의 눈에 지금 보이는 적 유닛 · 건물 수입니다(전장의 안개 — `RTSSimulation::isVisibleTo`). */
+        FUNCTION( Watch = "Skirmish.VisibleEnemyCount", Tooltip = "Enemy units and buildings the local player sees through the fog of war" )
+        optional<uint32> findVisibleEnemyCount() const;
+        /** @brief 이 화면 플레이어의 적이 가진 살아 있는 @p defID 유닛 수입니다(짓는 중인 것 포함, 보이는지와 무관). */
+        FUNCTION( Watch = "Skirmish.EnemyUnitCount", Tooltip = "Living units of the kind key (unit id) the local player's enemies own, seen or not" )
+        optional<uint32> findEnemyUnitCount( const hashed_string& defID ) const;
+        /** @brief 이 화면 플레이어의 적이 가진 살아 있는 @p defID 유닛의 체력 합입니다. */
+        FUNCTION( Watch = "Skirmish.EnemyHealth", Tooltip = "Summed health of the living units of the kind key (unit id) the local player's enemies own" )
+        optional<float32> findEnemyHealth( const hashed_string& defID ) const;
+        /** @brief 이 화면 플레이어 지갑의 자원 @p resource 잔액입니다. */
+        FUNCTION( Watch = "Skirmish.Balance", Tooltip = "Local player's balance of the resource key (Minerals, Gas, Crystal)" )
+        optional<int64> findBalance( const hashed_string& resource ) const;
+        /** @brief 이 화면 플레이어가 끝낸 시대 연구 수입니다(0 = 첫 시대). */
+        FUNCTION( Watch = "Skirmish.Age", Tooltip = "Age researches the local player finished (0 = the first age)" )
+        optional<int32> findAge() const;
+        /** @brief 판 상태(세이브와 같은 바이트)의 해시입니다. 일시정지 중에는 그대로다. */
+        FUNCTION( Watch = "Skirmish.StateChecksum", Tooltip = "Hash of the match state bytes (unchanged while the match is paused)" )
+        optional<uint32> findStateChecksum() const;
+        /** @brief 지금 배속입니다(1 = 보통). 2 인 대전에서는 쓰지 않아 처음 값 그대로다. */
+        FUNCTION( Watch = "Skirmish.TimeScale", Tooltip = "Time scale of the match (1 = normal speed)" )
+        float32 getTimeScale() const { return _speed.getTimeScale(); }
+        /** @brief 일시정지 중이면 true 입니다. */
+        FUNCTION( Watch = "Skirmish.SpeedPaused", Tooltip = "1 while the match is paused" )
+        bool isSpeedPaused() const { return _speed.isPaused(); }
         /** @brief 지금 판을 처음부터 다시 돌리며 낸 명령을 그대로 냅니다(구경). 처음부터 적지 못한 판 · 네트워크 대전은 false 입니다. */
         [[nodiscard]] bool startReplay();
         /** @brief 컴퓨터가 맡은 플레이어 수입니다.자동 플레이로 열렸으면 지도의 플레이어 수다. */

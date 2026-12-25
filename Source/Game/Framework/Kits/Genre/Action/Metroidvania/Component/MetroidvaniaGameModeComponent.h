@@ -314,6 +314,8 @@ namespace sw
         }
         FUNCTION( Watch = "Metroidvania.Counters", Tooltip = "Attacks that countered an enemy wind-up" )
         int32 getCounterCount() const { return _counterCount; }
+        FUNCTION( Watch = "Metroidvania.HitStopFrames", Tooltip = "Simulation steps the hit stop still skips (0 while the game runs)" )
+        int32 getHitStopFrames() const { return _hitStop.getRemaining(); }
         FUNCTION( Watch = "Metroidvania.ChargedSwings", Tooltip = "Heavy attacks released at full charge" )
         int32 getChargedSwingCount() const { return _chargedSwingCount; }
         FUNCTION( Watch = "Metroidvania.Executions", Tooltip = "Finishing blows on posture-broken enemies" )

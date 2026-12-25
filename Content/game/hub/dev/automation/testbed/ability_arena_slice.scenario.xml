@@ -28,11 +28,18 @@
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Arena.PlayerControllerKind" is="Player" timeoutFrames="60"/>
 	<!-- 저장 → 세계를 더 돌림 → 두 번 복원: 같은 슬롯을 두 번 불러온 직후의 씬 상태 해시가 같아야 한다(복원이 세계를 다 되살린다 — 저장 순간의 해시와 견주면 명령이 도는 프레임만큼 흔들린다) -->
+	<!-- 플레이어별 상태(PlayerStateComponent, 오브젝트 ArenaPlayerState): 진행 플래그를 세우고 저장한 뒤 지운다 — 복원이 저장한 값을 되살려야 한다 -->
+	<Expect watch="Player.Flag" target="ArenaPlayerState" key="visited" equals="0"/>
+	<DevCommand line="cheat.playerflag ArenaPlayerState visited 1"/>
+	<Expect watch="Player.Flag" target="ArenaPlayerState" key="visited" equals="1"/>
 	<DevCommand line="game.save abilityarena/slice"/>
 	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
+	<DevCommand line="cheat.playerflag ArenaPlayerState visited 0"/>
+	<Expect watch="Player.Flag" target="ArenaPlayerState" key="visited" equals="0"/>
 	<AdvanceSimulation frames="60"/> <!-- 저장 · 복원 사이 세계를 더 돌린다(시간이 내용) -->
 	<DevCommand line="game.load abilityarena/slice"/>
 	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWall="10"/>
+	<Expect watch="Player.Flag" target="ArenaPlayerState" key="visited" equals="1"/>
 	<Store watch="Scene.StateHash" as="restored"/>
 	<AdvanceSimulation frames="60"/> <!-- 저장 · 복원 사이 세계를 더 돌린다(시간이 내용) -->
 	<DevCommand line="game.load abilityarena/slice"/>

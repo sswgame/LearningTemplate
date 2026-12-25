@@ -18,6 +18,9 @@
 	<!-- 건물(정적 바디)이 내비메시를 막아 곧은 6 m 를 돌아간다 -->
 	<WaitUntil watch="Nav.PathLength" target="RouteSouth" key="RouteNorth" atLeast="10" timeoutFrames="120"/>
 	<Expect watch="BattleRoyale.ZoneRadius" near="70.71" tolerance="0.1"/>
+	<!-- 다음 구역 중심은 판을 열 때 판 씨앗으로 고른다 — 끝에서 판을 다시 열어 같은 자리인지 본다 -->
+	<Store watch="BattleRoyale.NextZoneX" as="firstNextZoneX"/>
+	<Store watch="BattleRoyale.NextZoneY" as="firstNextZoneY"/>
 	<AdvanceSimulation frames="96"/> <!-- 뛰어내릴 수 있는 구간(비행 1.6 초 — 시간이 내용) -->
 	<Expect watch="BattleRoyale.PlayerDropStage" is="OnPlane"/>
 	<!-- 살아 있는 동안 카메라는 플레이어를 따른다(죽은 뒤의 관전 대상 고르기는 단위 테스트) -->
@@ -45,5 +48,11 @@
 	<ExpectLog id="MinigameSubsystem.Finished" contains="'battleroyale' finished" count="1"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
+	<!-- 월드 씨앗: 넷 서버가 아닌 월드는 씬에 적힌 씨앗 그대로라 다시 연 판의 다음 구역 중심이 첫 판과 같다 -->
+	<DevCommand line="minigame.enter battleroyale"/>
+	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
+	<WaitUntil watch="BattleRoyale.Remaining" equals="6" timeoutFrames="120"/>
+	<Expect watch="BattleRoyale.NextZoneX" sameAs="firstNextZoneX"/>
+	<Expect watch="BattleRoyale.NextZoneY" sameAs="firstNextZoneY"/>
 	<Pass/>
 </Scenario>

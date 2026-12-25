@@ -221,6 +221,56 @@ namespace sw
         return static_cast<uint32>( _match.countFiredTriggers() );
     }
 
+    optional<uint32> SkirmishGameModeComponent::findVisibleEnemyCount() const
+    {
+        return SkirmishGameModeComponentInternal::countUnits( _match, [this, player = getLocalPlayer()]( const RTSUnit& unit )
+        {
+            return getWorld().isEnemy( player, unit._owner ) && getWorld().isVisibleTo( player, unit );
+        } );
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findEnemyUnitCount( const hashed_string& defID ) const
+    {
+        return SkirmishGameModeComponentInternal::countUnits( _match, [this, &defID, player = getLocalPlayer()]( const RTSUnit& unit )
+        {
+            return getWorld().isEnemy( player, unit._owner ) && unit._pDef->_id == defID;
+        } );
+    }
+
+    optional<float32> SkirmishGameModeComponent::findEnemyHealth( const hashed_string& defID ) const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        float32 health = 0.0f;
+        getWorld().forEachUnit( [this, &defID, &health, player = getLocalPlayer()]( const RTSUnit& unit )
+        {
+            if ( getWorld().isEnemy( player, unit._owner ) && unit._pDef->_id == defID )
+                health += unit._hp;
+        } );
+        return health;
+    }
+
+    optional<int64> SkirmishGameModeComponent::findBalance( const hashed_string& resource ) const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return getWorld().getBalance( getLocalPlayer(), resource );
+    }
+
+    optional<int32> SkirmishGameModeComponent::findAge() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return getWorld().computeAge( getLocalPlayer() );
+    }
+
+    optional<uint32> SkirmishGameModeComponent::findStateChecksum() const
+    {
+        if ( _match.isOpen() == false )
+            return nullopt;
+        return _match.computeChecksum();
+    }
+
     int32 SkirmishGameModeComponent::countAIPlayers() const
     {
         int32 count = 0;

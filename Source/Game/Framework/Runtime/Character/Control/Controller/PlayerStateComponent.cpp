@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
@@ -22,6 +23,14 @@ namespace sw
     PlayerStateComponent::PlayerStateComponent( GameObject& owner )
         : Component{ owner }
     {
+    }
+
+    optional<int32> PlayerStateComponent::findProgressFlag( string_view flag ) const
+    {
+        const optional<FlagName> name = FlagRegistry::find( flag );
+        if ( name.has_value() == false )
+            return nullopt;
+        return _progressFlags.getFlag( *name );
     }
 
     void PlayerStateComponent::serializeState( StateIO& io )

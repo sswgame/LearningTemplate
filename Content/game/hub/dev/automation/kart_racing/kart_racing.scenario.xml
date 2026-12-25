@@ -11,6 +11,10 @@
 	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
 	<Expect watch="KartRacing.PlayerFinishPlace" equals="0"/>
 	<ExpectLog id="KartRacing.Go" count="1"/>
+	<!-- 곡선 도로 메시(SplineRoadComponent): 서킷의 길이 구운 메시나 미리보기로 지어졌다 — 못 지으면 아래 오류가 난다 -->
+	<ExpectLog id="SplineRoadComponent.NotBaked" count="0"/>
+	<ExpectLog id="SplineRoadComponent.SplineMissing" count="0"/>
+	<ExpectLog id="SplineRoadComponent.ShapeUnusable" count="0"/>
 	<Press slot="Key.W"/>
 	<WaitUntil watch="KartRacing.PlayerSpeed" atLeast="8" timeoutFrames="300"/>
 	<Release slot="Key.W"/>

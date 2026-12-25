@@ -7,15 +7,20 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
@@ -70,9 +75,29 @@ namespace sw
                     return DevCommandReply::okFormat( "cheat.money balance %# %#", wallet.getBalance( currency ), listArgument[1] );
                 return DevCommandReply::okFormat( "cheat.money balance %# (default currency)", wallet.getBalance( currency ) );
             }
+
+            /**
+             * @brief `cheat.playerflag <object> <flag> <value>` — 이름 붙은 오브젝트의 플레이어 상태(`PlayerStateComponent`)에 진행 플래그를 정합니다. 선언되지 않은 플래그면 실패입니다.
+             * @details 플레이어 상태는 조종자마다 하나라 씬에 여럿일 수 있다. 그래서 오브젝트를 이름으로 받는다(`findOpen` 으로 하나를 고르지 않는다).
+             */
+            static DevCommandResult runPlayerFlag( const vector<string>& listArgument )
+            {
+                int32 value = 0;
+                if ( StringUtil::parseInt( listArgument[2], value ) == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<PlayerStateComponent*> state = AutomationTarget::findComponentInActiveScene<PlayerStateComponent>( listArgument[0] );
+                if ( state.has_value() == false )
+                    return DevCommandFailure::make( state.error() );
+                const optional<FlagName> flag = FlagRegistry::find( listArgument[1] );
+                if ( flag.has_value() == false )
+                    return DevCommandFailure::makeFormat( "cheat.playerflag: flag '%#' is not declared in a flags table", listArgument[1] );
+                ( *state )->getProgressFlags().setFlag( *flag, value );
+                return DevCommandReply::okFormat( "cheat.playerflag %# = %#", listArgument[1], value );
+            }
         };
     } // namespace
 
     SW_DEV_COMMAND( CheatGive, "cheat.give", "cheat.give <itemID> [count]", "Add items to the player's inventory (partly when slots or weight run out)", &PlayerStateDevCommandsInternal::runGive );
     SW_DEV_COMMAND( CheatMoney, "cheat.money", "cheat.money <amount> [currency]", "Add money to the player's wallet (default currency when none is given)", &PlayerStateDevCommandsInternal::runMoney );
+    SW_DEV_COMMAND( CheatPlayerFlag, "cheat.playerflag", "cheat.playerflag <object> <flag> <value>", "Set a progress flag in the named object's player state", &PlayerStateDevCommandsInternal::runPlayerFlag );
 } // namespace sw
