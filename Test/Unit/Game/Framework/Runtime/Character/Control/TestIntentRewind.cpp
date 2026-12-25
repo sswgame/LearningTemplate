@@ -711,7 +711,7 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._tags = "bench", ._disabledReason
         ControlSystem::getOrCreate( *pManager ).setTick( 0 );
 
         // 측정은 실제 경과라 운영 시계를 이름으로 고른다(게임 층은 OS 시계 헤더를 볼 수 없다).
-        const SystemMonotonicClock& clock = SystemMonotonicClock::get();
+        const SystemMonotonicClock clock{};
         vector<uint8>               key;
         const MonotonicNanoseconds  captureStart = clock.now();
         for ( uint32 round = 0; round < kRounds; ++round )

@@ -717,7 +717,7 @@ namespace sw
             const SOCKET listenSocket = _listenSocket.exchange( INVALID_SOCKET, std::memory_order_acq_rel );
             if ( listenSocket != INVALID_SOCKET )
                 closesocket( listenSocket ); // 걸린 AcceptEx 가 취소된다
-            Deadline reportDeadline = Deadline::after( SystemMonotonicClock::get(), Internal::kPortFailureReport );
+            Deadline reportDeadline = Deadline::after( ClockReference::realTime(), Internal::kPortFailureReport );
             while ( hasOutstandingOperation() )
             {
                 for ( uint32 index = 0; _arrAcceptSlot != nullptr && index < static_cast<uint32>( Internal::kAcceptPostCount ); ++index )
@@ -732,7 +732,7 @@ namespace sw
                 {
                     SW_LOG_WARNING_ID( "IocpStreamTransport.CompletionPortFailureStillPending", "%# connection(s) and %# accept(s) still held by the OS after the completion port failed - waiting",
                                        _table.getOpenCount(), _pendingAcceptCount.load() );
-                    reportDeadline = Deadline::after( SystemMonotonicClock::get(), Internal::kPortFailureReport );
+                    reportDeadline = Deadline::after( ClockReference::realTime(), Internal::kPortFailureReport );
                 }
                 // 일부러 쉬는 대기다. OS 가 OVERLAPPED 를 놓았다는 알림은 실패한 포트에 갇히고 소켓은 닫았으며, `shutdown` 은 이 함수를 기다리므로 깨울 사건이 없다.
                 ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
@@ -812,7 +812,7 @@ namespace sw
             connection.closeSocketLocked( StreamCloseReason::Shutdown, true, state._completionPort.get() );
         } );
         // 닫힘 콜백이 모두 나가고 걸린 수락이 돌아올 때까지 돈다(스레드가 없으면 여기서 돈다).
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), State::kShutdownTimeout );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), State::kShutdownTimeout );
         for ( ;; )
         {
             // 세대를 먼저 읽고 남은 수를 본다 — 그 뒤에 I/O 스레드가 처리한 묶음은 세대를 올려 아래 대기가 바로 돌아온다.

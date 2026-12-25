@@ -207,7 +207,7 @@ namespace sw::editor
         , _activePlayParams{}
         , _pendingPlayParams{}
         , _presetStore{}
-        , _stopDeadline{ Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) ) }
+        , _stopDeadline{ Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 0 ) ) }
         , _sessionSerial{ 0 }
         , _port{ 0 }
         , _debugChannelPort{ 0 }
@@ -736,7 +736,7 @@ namespace sw::editor
         // 프로세스는 거둘 때까지 따로 둔다 - 이때부터 세션은 돌지 않는다(`isRunning` 거짓 · 명령을 보내지 않는다 · 디버그 채널을 내놓는다).
         _listStoppingProcess = std::move( _listProcess );
         _listProcess.clear();
-        _stopDeadline = Deadline::after( SystemMonotonicClock::get(), _activePlayParams._stopTimeout );
+        _stopDeadline = Deadline::after( ClockReference::realTime(), _activePlayParams._stopTimeout );
         _stopPhase    = StopPhase::WaitingForExit;
         SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStoppingProcess", "Multiplayer session stopping - %# process(es)", _listStoppingProcess.size() );
     }

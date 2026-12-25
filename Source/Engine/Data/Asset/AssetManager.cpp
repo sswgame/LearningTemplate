@@ -237,7 +237,7 @@ namespace sw
                 return false;
             }
         }
-        _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource(), SystemMonotonicClock::get() );
+        _pPackChunks = make_unique<PackChunkLoader>( *_pPackManager, IPackChunkSource::createPlatformSource(), ClockReference::realTime() );
         return true;
     }
 

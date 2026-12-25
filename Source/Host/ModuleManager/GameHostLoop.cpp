@@ -279,7 +279,7 @@ namespace sw
         if ( engine::isEveryEngineSubsystemBound() == false )
             return;
         TaskSubsystem& tasks    = engine::getSubsystem<TaskSubsystem>();
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), engine::getSubsystem<EngineConfig>()._moduleUnloadTaskWait );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), engine::getSubsystem<EngineConfig>()._moduleUnloadTaskWait );
         if ( tasks.waitAll( "GameHostLoop::flushRenderWorkers", deadline ) == false )
         {
             reportFatalError( "GameHostLoop::flushRenderWorkers: %# task(s) still running after the module unload wait limit (first unfinished: '%#') - unloading now would run freed module code",

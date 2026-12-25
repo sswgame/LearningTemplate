@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    DelayedStreamTransport::DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay, const IClock& clock )
+    DelayedStreamTransport::DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay, ClockReference clock )
         : StreamTransportDecorator{ std::move( pInner ) }
         , _delay{ sendDelay > Duration::zero() ? sendDelay : Duration::zero() }
         , _clock{ clock }

@@ -1456,7 +1456,7 @@ SW_TEST_CASE( TaskManagerTest, CycleCheckVisitsEachNodeOnceOnOverlappingDiamonds
     // 새 태스크 → 사다리 맨 앞. 사다리 전체(경로 2^40)를 훑어도 새 태스크에는 닿지 않으므로 사이클이 아니다.
     sw::TaskHandle before = manager.emplaceTask( "BeforeHead", countRun );
     listTask.push_back( before );
-    const sw::Deadline checkDeadline = sw::Deadline::after( sw::SystemMonotonicClock::get(), kWaitTimeout );
+    const sw::Deadline checkDeadline = sw::Deadline::after( sw::ClockReference::realTime(), kWaitTimeout );
     SW_REQUIRE_TRUE( before.runBefore( head ) );
     SW_EXPECT_FALSE_MSG( checkDeadline.isExpired(), "겹치는 다이아몬드에서 사이클 검사가 노드를 되풀이해 훑었습니다" );
 

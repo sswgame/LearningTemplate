@@ -205,12 +205,12 @@ namespace sw
                 Duration        _killTimeout{}; ///< 이 자식이 맡은 단계로 잰 프로세스 시한(`computeProcessKillTimeout`)
                 Process         _process{};
                 thread          _flushThread{};
-                Deadline        _killDeadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) ); ///< 띄운 때부터 센 프로세스 시한(띄울 때 다시 정한다)
-                Deadline        _stallDeadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) ); ///< 로그가 마지막으로 자란 때부터 센 정지 시한(로그가 자랄 때마다 다시 정한다)
-                uint64          _observedLogBytes{ 0 };                                                                           ///< 정지 감시가 마지막으로 본 자식 로그 크기
-                optional<int32> _exitCode{};                                                                                      ///< 자식의 결과 — 끝났거나 · 띄우지 못했거나(Failed) · 맡은 시나리오가 없을 때(Skipped) 적는다. 아직 돌면 없다
-                int64           _startedAtUnixMs{ 0 };                                                                            ///< 띄운 시각. 보고 없이 끝난 단계도 이 값으로 이력 열쇠(이름 · 백엔드 · 시각)를 갖는다
-                int64           _finishedAtUnixMs{ 0 };                                                                           ///< 거둔 시각(부모 보고 항목의 `milliseconds`). 거두기 전에는 0
+                Deadline        _killDeadline  = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 0 ) ); ///< 띄운 때부터 센 프로세스 시한(띄울 때 다시 정한다)
+                Deadline        _stallDeadline = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 0 ) ); ///< 로그가 마지막으로 자란 때부터 센 정지 시한(로그가 자랄 때마다 다시 정한다)
+                uint64          _observedLogBytes{ 0 };                                                                          ///< 정지 감시가 마지막으로 본 자식 로그 크기
+                optional<int32> _exitCode{};                                                                                     ///< 자식의 결과 — 끝났거나 · 띄우지 못했거나(Failed) · 맡은 시나리오가 없을 때(Skipped) 적는다. 아직 돌면 없다
+                int64           _startedAtUnixMs{ 0 };                                                                           ///< 띄운 시각. 보고 없이 끝난 단계도 이 값으로 이력 열쇠(이름 · 백엔드 · 시각)를 갖는다
+                int64           _finishedAtUnixMs{ 0 };                                                                          ///< 거둔 시각(부모 보고 항목의 `milliseconds`). 거두기 전에는 0
                 bool            _bLaunched{ false };
                 bool            _bPending{ false }; ///< 아직 띄우지 않았다(맡은 시나리오가 있다)
             };
@@ -222,7 +222,7 @@ namespace sw
                 if ( FileUtil::getFileStat( inoutChild._logPath, logStat ) == false || logStat._sizeBytes == inoutChild._observedLogBytes )
                     return;
                 inoutChild._observedLogBytes = logStat._sizeBytes;
-                inoutChild._stallDeadline    = Deadline::after( SystemMonotonicClock::get(), AutomationTimeLimits::kProcessStall );
+                inoutChild._stallDeadline    = Deadline::after( ClockReference::realTime(), AutomationTimeLimits::kProcessStall );
             }
 
             /** @brief 자식 종료 코드의 결과 이름입니다(보고 · 요약 줄). */
@@ -823,8 +823,8 @@ namespace sw
         const auto   launchChild = [&]( Internal::Child& child )
         {
             child._bPending         = false;
-            child._killDeadline     = Deadline::after( SystemMonotonicClock::get(), child._killTimeout );
-            child._stallDeadline    = Deadline::after( SystemMonotonicClock::get(), AutomationTimeLimits::kProcessStall );
+            child._killDeadline     = Deadline::after( ClockReference::realTime(), child._killTimeout );
+            child._stallDeadline    = Deadline::after( ClockReference::realTime(), AutomationTimeLimits::kProcessStall );
             child._observedLogBytes = 0;
             child._startedAtUnixMs  = WallClock::nowUnixMilliseconds().count();
             child._bLaunched        = child._process.launch( child._command, child._params );

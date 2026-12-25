@@ -168,7 +168,7 @@ namespace sw::editor
         template <typename Predicate>
         void updateUntil( Duration timeout, const Predicate& isDone )
         {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
+            const Deadline deadline = Deadline::after( ClockReference::realTime(), timeout );
             while ( true )
             {
                 // 세대를 먼저 읽고 줄을 옮긴다 — 그 뒤에 읽기 스레드가 적은 것은 세대를 올려 아래 대기가 바로 돌아온다.

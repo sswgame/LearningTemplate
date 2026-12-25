@@ -218,7 +218,7 @@ namespace sw
     {
         unique_ptr<ISQLConnection>           connection;
         ExponentialBackoff                   backoff = ExponentialBackoff::createWithRandomSeed( SQLConnectionPoolInternal::kFirstRetryDelay );
-        Deadline                             retryAt = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) );
+        Deadline                             retryAt = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 0 ) );
         expected<unique_ptr<ISQLConnection>> opened  = openConnection();
         if ( opened.has_value() )
             connection = std::move( *opened );
@@ -247,7 +247,7 @@ namespace sw
                 if ( reopened.has_value() == false )
                 {
                     SW_LOG_WARNING_ID( "SQLConnectionPool.SQLWorkerCouldNot2", "SQL worker %# could not reconnect: %#", workerIndex, reopened.error() );
-                    retryAt = Deadline::after( SystemMonotonicClock::get(), backoff.takeDelay( SQLConnectionPoolInternal::kMaxRetryDelay ) ); // 워커 · 서버마다 지터가 달라 살아난 DB 에 한꺼번에 붙지 않는다
+                    retryAt = Deadline::after( ClockReference::realTime(), backoff.takeDelay( SQLConnectionPoolInternal::kMaxRetryDelay ) ); // 워커 · 서버마다 지터가 달라 살아난 DB 에 한꺼번에 붙지 않는다
                 }
                 else
                 {

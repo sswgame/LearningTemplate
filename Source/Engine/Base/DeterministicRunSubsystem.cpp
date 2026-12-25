@@ -16,7 +16,8 @@ namespace sw
         , _bSkipLoadingScreenMinimum{ SW_FALSE }
         , _fixedFrameDelta{}
         , _pFrameBarrier{ nullptr }
-        , _pClock{ &SystemMonotonicClock::get() }
+        , _systemClock{}
+        , _pClock{ nullptr }
     {
     }
 
@@ -44,12 +45,11 @@ namespace sw
 
     bool DeterministicRunSubsystem::advanceFrameClock()
     {
-        const IClock&  systemClock = SystemMonotonicClock::get();
-        const Duration delta       = _policy.getFixedFrameDelta();
+        const Duration delta = _policy.getFixedFrameDelta();
         if ( delta <= Duration::zero() )
         {
             if ( _policy._pClock == &_fixedStepClock )
-                _policy.setClock( systemClock );
+                _policy._pClock = nullptr;
             return true;
         }
         if ( IFrameBarrier* const pBarrier = _policy._pFrameBarrier )
@@ -66,10 +66,10 @@ namespace sw
             _bFrameReported = SW_FALSE;
             _pendingDelta   = delta;
         }
-        if ( _policy._pClock == &systemClock )
+        if ( _policy._pClock == nullptr )
         {
             // 바꾸는 순간의 시각에서 잇는다. 운영 시계로 잡아 둔 시한이 한꺼번에 지나거나 멀어지지 않게.
-            _fixedStepClock.setMilliseconds( systemClock.nowMilliseconds() );
+            _fixedStepClock.setMilliseconds( _policy.getClock().nowMilliseconds() );
             _policy.setClock( _fixedStepClock );
         }
         if ( _policy._pClock == &_fixedStepClock )

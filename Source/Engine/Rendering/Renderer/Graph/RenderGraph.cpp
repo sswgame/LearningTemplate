@@ -230,17 +230,17 @@ namespace sw
         const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr }; ///< 이번 계획의 접근
         /// @brief 렌더 스레드가 이미 열고 레벨 배리어를 기록한 리스트인지 나타냅니다(레벨의 첫 엔트리입니다).
         bool                             _bAlreadyBegun{ false };
-        RHIClosedCommandList             _closed{};                  ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
-        RenderGraph::PassBarrierFunction _pfnPassBarrier{ nullptr }; ///< 패스 앞에 부른다(`RenderGraph::setPassBarrier`)
-        optional<Duration>*              _pRecordCost{ nullptr };    ///< 이 패스의 지난 기록 시간 칸 — 목록은 `prepareParallelCommandLists` 가 크기를 맞춰 기록 중에 옮겨지지 않는다
-        const IClock*                    _pClock{ nullptr };         ///< 기록 시간을 재는 시계
+        RHIClosedCommandList             _closed{};                            ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
+        RenderGraph::PassBarrierFunction _pfnPassBarrier{ nullptr };           ///< 패스 앞에 부른다(`RenderGraph::setPassBarrier`)
+        optional<Duration>*              _pRecordCost{ nullptr };              ///< 이 패스의 지난 기록 시간 칸 — 목록은 `prepareParallelCommandLists` 가 크기를 맞춰 기록 중에 옮겨지지 않는다
+        ClockReference                   _clock{ ClockReference::realTime() }; ///< 기록 시간을 재는 시계
 
         /** @brief 열린 리스트 @p cmdList 에 패스 몸통을 기록하고 걸린 시간을 적습니다. */
         void recordBody( IRHICommandList& cmdList ) const
         {
-            const MonotonicNanoseconds start = _pClock->now();
+            const MonotonicNanoseconds start = _clock.now();
             recordPassBody( *_pNode, *_pListAccess, &cmdList, _pfnPassBarrier );
-            *_pRecordCost = _pClock->now() - start;
+            *_pRecordCost = _clock.now() - start;
         }
 
         /** @brief 병렬 레벨의 패스를 제 리스트에 기록해 닫습니다(태스크 몸통). */
@@ -261,7 +261,7 @@ namespace sw
         vector<unique_ptr<IRHICommandList>> _listNodeCommandList;
         /// @brief 노드 인덱스마다 `executeParallel` 이 마지막으로 잰 몸통 기록 시간입니다(아직 안 잰 패스는 빈 값). 추가 뷰의 `execute` 는 적지 않는다 — 주 시점의 판정이 흐려진다.
         vector<optional<Duration>> _listNodeRecordCost;
-        const IClock*              _pClock{ nullptr }; ///< 이번 실행이 기록 시간을 재는 시계
+        ClockReference             _clock{ ClockReference::realTime() }; ///< 이번 실행이 기록 시간을 재는 시계
         /// @brief 마지막 레벨이 병렬이라 이어 기록하던 리스트가 없을 때, 들인 자원을 되돌리는 전이를 기록하는 리스트입니다.
         unique_ptr<IRHICommandList> _pReturnCommandList;
         /// @brief 리스트를 만든 디바이스입니다. 다른 디바이스가 오면 먼저 해제합니다(백엔드 교체).
@@ -1269,7 +1269,7 @@ namespace sw
         if ( isCompiled() == false && compile() == false )
             return false;
 
-        _pParallelScratch->_pClock = pClock != nullptr ? pClock : &SystemMonotonicClock::get();
+        _pParallelScratch->_clock = pClock != nullptr ? ClockReference{ *pClock } : ClockReference::realTime();
         beginExecution( context );
         if ( prepareParallelCommandLists( device ) == false )
             return false;
@@ -1437,7 +1437,7 @@ namespace sw
             listPassEntry.push_back( ParallelPassEntry{ &node, scratch._listNodeCommandList[pass._nodeIndex].get(), &pass._listAccess } );
             listPassEntry.back()._pfnPassBarrier = _pfnPassBarrier;
             listPassEntry.back()._pRecordCost    = &scratch._listNodeRecordCost[pass._nodeIndex];
-            listPassEntry.back()._pClock         = scratch._pClock;
+            listPassEntry.back()._clock          = scratch._clock;
         }
     }
 

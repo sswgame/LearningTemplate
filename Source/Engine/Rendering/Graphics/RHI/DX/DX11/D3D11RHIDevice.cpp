@@ -887,7 +887,7 @@ namespace sw
         // 지금이다(관찰 지연만큼 이르다). 큐에 쌓인 프레임만큼 기다리므로 컨텍스트를 열 때 한 번만 부른다(`isGPUClockReadCheap` false).
         context->End( _clockQuery.Get() );
         context->Flush();
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), D3D11RHIDeviceInternal::kClockReadTimeout );
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), D3D11RHIDeviceInternal::kClockReadTimeout );
         uint64         tick{ 0 };
         if ( D3D11RHIDeviceInternal::spinForQueryData( context.get(), _clockQuery.Get(), &tick, sizeof( tick ), deadline, [this]( HRESULT hr )
         { reportQueryFailure( hr, "readGPUClockNanos GetData" ); } ) == false ) // 실패는 시한까지 돌지 않고 장치 손실로 표시한다
@@ -953,7 +953,7 @@ namespace sw
         // 그래프(디퍼드 15 패스)에서 프레임 뒤쪽 패스의 칸이 늘 준비 전이라 GPU 표에서 Tonemap · Present · Canvas 가 빠졌다. 그래서 묶음마다
         // 상한(kClockReadTimeout)까지 기다려 읽는다 — DX12 · Vulkan 이 묶음을 다시 쓰기 전에 펜스를 기다리는 것과 같은 자리다.
         // 프로파일러가 켜졌을 때만 오는 경로다(`_bTimestampEnabled`).
-        const Deadline deadline     = Deadline::after( SystemMonotonicClock::get(), D3D11RHIDeviceInternal::kClockReadTimeout );
+        const Deadline deadline     = Deadline::after( ClockReference::realTime(), D3D11RHIDeviceInternal::kClockReadTimeout );
         auto           waitForQuery = [this, &context, &deadline]( ID3D11Query* pQuery, void* pData, uint32 byteSize ) -> bool
         {
             return D3D11RHIDeviceInternal::spinForQueryData( context.get(), pQuery, pData, byteSize, deadline, [this]( HRESULT hr )

@@ -7,7 +7,7 @@
 namespace sw
 {
     FrameClock::FrameClock()
-        : _pClock{ &SystemMonotonicClock::get() }
+        : _clock{ ClockReference::realTime() }
         , _previousTime{ 0 }
         , _params{}
         , _stepTimer{}
@@ -20,12 +20,12 @@ namespace sw
     }
 
     FrameClock::FrameClock( const FrameClockParams& params )
-        : FrameClock{ params, SystemMonotonicClock::get() }
+        : FrameClock{ params, ClockReference::realTime() }
     {
     }
 
-    FrameClock::FrameClock( const FrameClockParams& params, const IClock& clock )
-        : _pClock{ &clock }
+    FrameClock::FrameClock( const FrameClockParams& params, ClockReference clock )
+        : _clock{ clock }
         , _previousTime{ 0 }
         , _params{}
         , _stepTimer{}
@@ -59,12 +59,12 @@ namespace sw
         _stepTimer.reset();
         _gameStepTimer.reset();
         _pendingStepCount = 0;
-        _previousTime     = _pClock->now();
+        _previousTime     = _clock.now();
     }
 
     FrameTime FrameClock::advance( float32 timeScale, RealSeconds overrideFrameTime )
     {
-        const MonotonicNanoseconds now         = _pClock->now();
+        const MonotonicNanoseconds now         = _clock.now();
         const Duration             elapsed     = now - _previousTime;
         const float32              realSeconds = elapsed > Duration::zero() ? elapsed.toSecondsFloat32() : 0.0f;
         _previousTime                          = now;

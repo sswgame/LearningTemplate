@@ -730,7 +730,8 @@ namespace sw
         }
         if ( schedule._split == ParallelSchedule::Split::ByCost )
         {
-            const IClock& clock = schedule._pClock != nullptr ? *schedule._pClock : static_cast<const IClock&>( SystemMonotonicClock::get() );
+            const SystemMonotonicClock systemClock{};
+            const IClock&              clock = schedule._pClock != nullptr ? *schedule._pClock : static_cast<const IClock&>( systemClock );
             pTasks->runByCost( count, body, clock );
         }
         else

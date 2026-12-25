@@ -70,7 +70,7 @@ namespace sw
         /** @brief @p params 를 정책으로 두고 만듭니다. 값은 모두 0 보다 커야 합니다. */
         explicit FrameClock( const FrameClockParams& params );
         /** @brief @p params 를 정책으로 두고 @p clock 으로 경과를 잽니다(테스트는 `ManualClock` 을 밀어 잠들지 않는다). 시계는 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
-        FrameClock( const FrameClockParams& params, const IClock& clock );
+        FrameClock( const FrameClockParams& params, ClockReference clock );
 
         /** @brief 시간 정책을 설정합니다. 값은 모두 0 보다 커야 하고 아니면 멈춥니다(설정 로드가 `Min` 으로 이미 본다, 여기서 다른 값으로 바꾸지 않는다). */
         void configure( const FrameClockParams& params );
@@ -125,7 +125,7 @@ namespace sw
         FrameTime makeStep( GameSeconds deltaTime );
 
     private:
-        const IClock*        _pClock;       ///< 실제 시간을 읽는 시계(빌려 쓴다)
+        ClockReference       _clock;        ///< 실제 시간을 읽는 시계
         MonotonicNanoseconds _previousTime; ///< 직전 `start` · `advance` 의 시각
         FrameClockParams     _params;
         /** @brief 고정 스텝 누적기입니다. 한 걸음에 받는 시간 상한은 스텝 길이 × 걸음당 고정 스텝 상한이다. */

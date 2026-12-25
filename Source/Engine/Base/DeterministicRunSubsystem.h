@@ -51,7 +51,7 @@ namespace sw
         /** @brief 여러 프로세스가 프레임을 맞추는 장벽입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] IFrameBarrier* getFrameBarrier() const noexcept { return _pFrameBarrier; }
         /** @brief 게임 · 네트워크 시한이 읽는 시계입니다. 빌려준 시계는 정책을 되돌릴 때까지 살아야 합니다. */
-        [[nodiscard]] const IClock& getClock() const noexcept { return *_pClock; }
+        [[nodiscard]] const IClock& getClock() const noexcept { return _pClock != nullptr ? *_pClock : static_cast<const IClock&>( _systemClock ); }
 
         /** @brief 프레임 경계마다 걸린 에셋 로드 · IO · 업로드 · PSO · 컴포넌트 등록을 끝낼지 정합니다(도착이 벽시계 · 워커 순서에 달리지 않게). */
         void setFinishAssetJobsEachFrame( const bool bFinish ) { _bFinishAssetJobsEachFrame = bFinish ? SW_TRUE : SW_FALSE; }
@@ -80,7 +80,9 @@ namespace sw
         uint8          _bSkipLoadingScreenMinimum : 1;
         Duration       _fixedFrameDelta;
         IFrameBarrier* _pFrameBarrier;
-        /// 게임 · 키트의 시한(준비 · 재연결 · 턴 릴레이)이 읽는 시계. 널이 아니다. 기본은 운영 시계(`SystemMonotonicClock::get()`)
+        /// 시계를 빌려주지 않은 정책이 내주는 운영 시계(상태가 없다). 빌리는 쪽은 정책의 주인(엔진 서브시스템)만큼 산다
+        SystemMonotonicClock _systemClock;
+        /// 게임 · 키트의 시한(준비 · 재연결 · 턴 릴레이)이 읽는 시계. nullptr 은 운영 시계(`_systemClock`)이고 기본값이다
         /// (게임 코드는 OS 시계 헤더를 볼 수 없다 — TargetLayers.toml 가드). 언리얼 `FApp::GetCurrentTime` 이 고정 스텝(`FApp::UseFixedTimeStep`)과 한 자리에 있는 것과 같다.
         const IClock* _pClock;
     };

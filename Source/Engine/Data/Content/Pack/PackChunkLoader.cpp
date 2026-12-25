@@ -25,7 +25,7 @@ namespace sw
     #error "Unsupported platform"
 #endif
 
-    PackChunkLoader::PackChunkLoader( PackManager& packs, unique_ptr<IPackChunkSource> pSource, const IClock& clock )
+    PackChunkLoader::PackChunkLoader( PackManager& packs, unique_ptr<IPackChunkSource> pSource, ClockReference clock )
         : _packs{ packs }
         , _pSource{ std::move( pSource ) }
         , _clock{ clock }
