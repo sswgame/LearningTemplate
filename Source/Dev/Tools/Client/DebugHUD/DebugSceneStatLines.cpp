@@ -85,9 +85,9 @@ namespace sw
                 return nullopt;
             }
 
-            static uint64 findLastFrameCount( const FrameProfilerSubsystem& profiler, string_view name )
+            static uint64 findLastFrameCount( const FrameProfilerSubsystem& profiler, ProfileKey key )
             {
-                const optional<uint32> slot = findScope( profiler, name );
+                const optional<uint32> slot = findScope( profiler, key.c_str() );
                 return slot.has_value() ? profiler.getLastFrameCount( *slot ) : 0;
             }
 
@@ -209,8 +209,8 @@ namespace sw
             writer.addLine( "profiler", "off (profile.trace on)" );
             return;
         }
-        writer.addLineFormat( "spawned last frame", "%#", DebugSceneStatLinesInternal::findLastFrameCount( profiler, "Scene.ObjectsSpawned" ) );
-        writer.addLineFormat( "destroyed last frame", "%#", DebugSceneStatLinesInternal::findLastFrameCount( profiler, "Scene.ObjectsDestroyed" ) );
+        writer.addLineFormat( "spawned last frame", "%#", DebugSceneStatLinesInternal::findLastFrameCount( profiler, ProfileKey::kObjectsSpawned ) );
+        writer.addLineFormat( "destroyed last frame", "%#", DebugSceneStatLinesInternal::findLastFrameCount( profiler, ProfileKey::kObjectsDestroyed ) );
         vector<DebugSceneStatLinesInternal::TickCost> listCost;
         for ( const DebugSceneTypeCount& type : listType )
         {

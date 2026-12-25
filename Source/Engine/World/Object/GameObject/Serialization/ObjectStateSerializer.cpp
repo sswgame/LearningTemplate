@@ -607,7 +607,7 @@ namespace sw
                 if constexpr ( build::kWithClientCode == false )
                     return true;
                 else
-                    return engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetTags>().capture().contains( "target.server" );
+                    return engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget );
             }
 
             /** @brief 표가 쓰이는 프로세스입니다 — 서버 코드를 지은 구성이 전용 서버로 섰을 때다. */

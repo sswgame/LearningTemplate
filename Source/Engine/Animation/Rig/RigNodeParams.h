@@ -399,6 +399,11 @@ namespace sw
     {
         REFLECT_BODY();
 
+        // 게임이 프레임마다 넣는 조절 값의 이름이다(`RigNode::setControl`).
+        static constexpr utf8 kStrideScaleControl[] = "stride_scale"; ///< 보폭 배율
+        static constexpr utf8 kDirectionXControl[]  = "direction_x";  ///< 모델 공간 이동 방향의 X
+        static constexpr utf8 kDirectionZControl[]  = "direction_z";  ///< 모델 공간 이동 방향의 Z
+
         PROPERTY( Name = "pelvis", Required )
         hashed_string _pelvis{};
         PROPERTY( Name = "min_scale", Required )

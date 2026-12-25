@@ -1764,9 +1764,9 @@ namespace sw
             bool applyControl( const hashed_string& control, float32 value ) override
             {
                 // 게임이 프레임마다 넣으므로 이름은 한 번만 intern 한다.
-                static const hashed_string kStrideScale( "stride_scale" );
-                static const hashed_string kDirectionX( "direction_x" );
-                static const hashed_string kDirectionZ( "direction_z" );
+                static const hashed_string kStrideScale( RigStrideWarpingParams::kStrideScaleControl );
+                static const hashed_string kDirectionX( RigStrideWarpingParams::kDirectionXControl );
+                static const hashed_string kDirectionZ( RigStrideWarpingParams::kDirectionZControl );
                 if ( control == kStrideScale )
                     _strideScale = value;
                 else if ( control == kDirectionX )

@@ -42,6 +42,22 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, ReadsDefinitionsThroughSchemas )
 }
 
 /**
+ * @brief [UserSettingsSchemaXMLTest] platforms 는 빌드가 아는 플랫폼 이름을 비트로 모으고, 모르는 이름은 받지 않는다
+ */
+SW_TEST_CASE( UserSettingsSchemaXMLTest, PlatformsReadTheBuildPlatformNames )
+{
+    sw::UserSettingsSchema schema;
+    SW_REQUIRE_TRUE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.on\" category=\"a\" type=\"Bool\" default=\"true\" platforms=\"linux web\"/></UserSettingsSchema>", "test" ) );
+    const sw::UserSettingDef* pSetting = schema.findSetting( sw::hashed_string( "a.on" ) );
+    SW_REQUIRE_TRUE( pSetting != nullptr );
+    SW_EXPECT_TRUE( pSetting->_platformMask == ( sw::UserSettingsPlatform::kLinux | sw::UserSettingsPlatform::kWeb ) );
+
+    SW_EXPECT_LOG( "UserSettingsSchema.SettingNamesUnknownPlatform" );
+    sw::UserSettingsSchema unknown;
+    SW_EXPECT_FALSE( unknown.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.on\" category=\"a\" type=\"Bool\" default=\"true\" platforms=\"amiga\"/></UserSettingsSchema>", "test" ) );
+}
+
+/**
  * @brief [UserSettingsSchemaXMLTest] enabledWhen 의 따옴표 값은 안의 `;` · `!=` 가 글자다(데이터 글 목록 나눔 `InstancedStructText::splitList` 의 규칙)
  */
 SW_TEST_CASE( UserSettingsSchemaXMLTest, EnabledWhenQuotedValueKeepsSeparators )

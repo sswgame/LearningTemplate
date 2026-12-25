@@ -7,7 +7,6 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/NamedValue.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Reflection/InstancedStruct.h"
@@ -36,10 +35,6 @@ namespace sw
     {
         struct UserSettingsSchemaInternal
         {
-
-            /** @brief 키 바인딩 설정이 대상을 적지 않았을 때 쓰는 핸들러입니다(입력 맵 리바인딩). */
-            static constexpr utf8 kKeyBindingHandler[] = "input.keyBinding";
-
             static constexpr uint32 kBooleanVariable = EnumUtil::bit<uint32>( GlobalVariableType::Boolean );
             static constexpr uint32 kInt32Variable   = EnumUtil::bit<uint32>( GlobalVariableType::Int32 );
             static constexpr uint32 kFloatVariable   = EnumUtil::bit<uint32>( GlobalVariableType::Float );
@@ -54,12 +49,6 @@ namespace sw
                 {kInt32Variable | kEnumVariable | kStringVariable | kFloatVariable,       UserSettingKind::Enum,   UserSettingStorageKind::Text, false},
                 {                                                                0, UserSettingKind::KeyBinding,   UserSettingStorageKind::Text, false},
                 {                                                  kStringVariable,     UserSettingKind::String,   UserSettingStorageKind::Text, false},
-            };
-            static constexpr NamedValue<uint8> kArrPlatformName[] = {
-                {"windows", UserSettingsPlatform::kWindows},
-                {  "linux",   UserSettingsPlatform::kLinux},
-                {"android", UserSettingsPlatform::kAndroid},
-                {    "web",     UserSettingsPlatform::kWeb},
             };
 
             /** @brief `gv:name` 과 `handler:name` 을 읽습니다. 비어 있으면 대상 없음입니다. */
@@ -134,14 +123,14 @@ namespace sw
                 bool bOk = true;
                 StringUtil::forEachToken( text, " ,", [&]( string_view name )
                 {
-                    uint8 bit = 0;
-                    if ( NamedValue<uint8>::find( kArrPlatformName, name, bit ) == false )
+                    const auto itPlatform = std::find( std::begin( build::kArrPlatformID ), std::end( build::kArrPlatformID ), name );
+                    if ( itPlatform == std::end( build::kArrPlatformID ) )
                     {
                         context.addError( "UserSettingsSchema.SettingNamesUnknownPlatform", "setting '%#' names an unknown platform '%#'", settingID.c_str(), name );
                         bOk = false;
                         return;
                     }
-                    outMask = static_cast<uint8>( outMask | bit );
+                    outMask = static_cast<uint8>( outMask | EnumUtil::bit<uint8>( static_cast<build::Platform>( itPlatform - std::begin( build::kArrPlatformID ) ) ) );
                 } );
                 return bOk;
             }
@@ -208,7 +197,7 @@ namespace sw
                 if ( outDef._type == UserSettingKind::KeyBinding && outDef._targetKind == UserSettingTargetKind::None )
                 {
                     outDef._targetKind = UserSettingTargetKind::Handler;
-                    outDef._targetName = hashed_string( kKeyBindingHandler );
+                    outDef._targetName = hashed_string( UserSettingsSchema::kKeyBindingHandler );
                 }
                 bOk = parseConditions( node.getAttributeText( XMLFields::getFieldAttributeName( outDef, outDef._listEnabledCondition ).c_str() ), outDef, context ) && bOk;
                 bOk = parsePlatforms( node.getAttributeText( XMLFields::getFieldAttributeName( outDef, outDef._platformMask ).c_str() ), outDef._platformMask, context, outDef._id ) && bOk;
@@ -511,21 +500,6 @@ namespace sw
         static_assert( SW_COUNT_OF( UserSettingsSchemaInternal::kArrTypeTraits ) == kEnumCount<UserSettingKind>,
                        "kArrTypeTraits needs one row per UserSettingKind" );
     } // namespace
-
-    uint8 UserSettingsPlatform::getCurrent()
-    {
-#if defined( SW_PLATFORM_WINDOWS )
-        return kWindows;
-#elif defined( SW_PLATFORM_LINUX )
-        return kLinux;
-#elif defined( SW_PLATFORM_ANDROID )
-        return kAndroid;
-#elif defined( SW_PLATFORM_WEB )
-        return kWeb;
-#else
-    #error "Unsupported platform"
-#endif
-    }
 
     const UserSettingOption* UserSettingOption::find( const vector<UserSettingOption>& listOption, string_view value )
     {

@@ -70,14 +70,34 @@ namespace sw::build
 #else
     inline constexpr bool kStaticModules = false;
 #endif
-#if defined( SW_PLATFORM_ANDROID )
-    /** @brief Android 빌드면 true 입니다. 플랫폼 갈래는 이름 글(`kPlatformName`)을 견주지 않고 이 상수로 고른다. */
-    inline constexpr bool kAndroid = true;
-#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_WEB )
-    inline constexpr bool kAndroid = false;
+    /** @brief 빌드하는 플랫폼입니다. 값은 `kArrPlatformID` 의 줄 번호이자 플랫폼 집합의 비트 번호(`UserSettingsPlatform`)다. */
+    enum class Platform : uint8
+    {
+        Windows,
+        Linux,
+        Android,
+        Web,
+        Count
+    };
+    /** @brief 데이터에 적는 플랫폼 이름입니다(에셋 태그 `platform` 축 · 사용자 설정의 platforms · 계정 서버). `kPlatformName` 의 소문자이고 `Platform` 순서다. */
+    inline constexpr const utf8* kArrPlatformID[] = { "windows", "linux", "android", "web" };
+    static_assert( SW_COUNT_OF( kArrPlatformID ) == static_cast<size_t>( Platform::Count ), "kArrPlatformID needs one row per Platform" );
+#if defined( SW_PLATFORM_WINDOWS )
+    /** @brief 이 빌드의 플랫폼입니다. 플랫폼 갈래는 이름 글(`kPlatformName`)을 견주지 않고 이 상수로 고른다. */
+    inline constexpr Platform kPlatform = Platform::Windows;
+#elif defined( SW_PLATFORM_LINUX )
+    inline constexpr Platform kPlatform = Platform::Linux;
+#elif defined( SW_PLATFORM_ANDROID )
+    inline constexpr Platform kPlatform = Platform::Android;
+#elif defined( SW_PLATFORM_WEB )
+    inline constexpr Platform kPlatform = Platform::Web;
 #else
     #error "Unsupported platform"
 #endif
+    /** @brief 데이터에 적는 이 빌드의 플랫폼 이름입니다. */
+    inline constexpr const utf8* kPlatformID = kArrPlatformID[static_cast<size_t>( kPlatform )];
+    /** @brief Android 빌드면 true 입니다. */
+    inline constexpr bool kAndroid = kPlatform == Platform::Android;
 
     // 진단 기본값. 구성마다 켜고 끄는 진단을 파일마다 따로 고르지 않고 여기서 정한다(언리얼 `Build.h` 의 `STATS` · `ENABLE_LOW_LEVEL_MEM_TRACKER` 자리).
     /**

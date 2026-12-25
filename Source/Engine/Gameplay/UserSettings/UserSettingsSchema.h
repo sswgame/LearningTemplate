@@ -6,7 +6,9 @@
  * `_userSettingsSchema`)을 덧붙입니다. 코드가 가진 것은 이름으로 고르는 핸들러 레지스트리(`UserSettingsHandlerRegistry`)뿐입니다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Duration.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -325,13 +327,12 @@ namespace sw
     /** @brief 플랫폼 비트입니다(`platforms="windows linux android web"`). */
     namespace UserSettingsPlatform
     {
-        inline constexpr uint8 kWindows = BitUtil::bit( 0 );
-        inline constexpr uint8 kLinux   = BitUtil::bit( 1 );
-        inline constexpr uint8 kAndroid = BitUtil::bit( 2 );
-        inline constexpr uint8 kWeb     = BitUtil::bit( 3 );
+        inline constexpr uint8 kWindows = EnumUtil::bit<uint8>( build::Platform::Windows );
+        inline constexpr uint8 kLinux   = EnumUtil::bit<uint8>( build::Platform::Linux );
+        inline constexpr uint8 kAndroid = EnumUtil::bit<uint8>( build::Platform::Android );
+        inline constexpr uint8 kWeb     = EnumUtil::bit<uint8>( build::Platform::Web );
         inline constexpr uint8 kAll     = 0xFF;
-        /** @brief 이 빌드의 플랫폼 비트입니다. */
-        SW_API uint8 getCurrent();
+        inline constexpr uint8 kCurrent = EnumUtil::bit<uint8>( build::kPlatform ); ///< 이 빌드의 플랫폼
     } // namespace UserSettingsPlatform
 
     /**
@@ -359,6 +360,9 @@ namespace sw
     class SW_API UserSettingsSchema
     {
     public:
+        /** @brief 키 바인딩 설정이 대상을 적지 않았을 때 쓰는 핸들러입니다(입력 맵 리바인딩). */
+        static constexpr utf8 kKeyBindingHandler[] = "input.keyBinding";
+
         UserSettingsSchema();
 
         /** @brief 모든 정의를 비웁니다. */

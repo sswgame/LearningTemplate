@@ -17,7 +17,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
@@ -211,10 +210,10 @@ namespace sw
         // 에셋 조건의 쿠킹 축(`AssetTags`) — 쿠커와 런타임이 같은 자리에서 같은 값을 넣는다. 그래서 쿠킹본에 남은 쿠킹 축 조건도 런타임이 쿠커와 같은 답을 낸다.
         // 서브시스템 칸 표가 서기 전이라 태그의 주인(코어 범위의 콘텐츠 루트)에게 직접 건넨다.
         AssetTags& assetTags       = contentRoot.getAssetTags();
-        const bool bPlatformTagged = assetTags.setAxisValue( "platform", StringUtil::toLower( build::kPlatformName ) );
-        const bool bTargetTagged   = assetTags.setAxisValue( "target", bDedicatedServer ? "server" : "client" );
+        const bool bPlatformTagged = assetTags.setAxisValue( AssetTags::kPlatformAxis, build::kPlatformID );
+        const bool bTargetTagged   = assetTags.setAxisValue( AssetTags::kTargetAxis, bDedicatedServer ? AssetTags::kServerTarget : AssetTags::kClientTarget );
         if ( bPlatformTagged == false || bTargetTagged == false )
-            return false; // 플랫폼 이름이 축의 값 목록에 없다(`AssetTagsInternal::kArrPlatformValue` 에 한 줄 — 오류는 위에서 남겼다)
+            return false; // 까닭은 `setAxisValue` 가 남겼다
         // 외부 프로파일러(공용 범위의 `ProfilerBackend`)의 스레드 이름 — 공용 범위가 서기 전에 둔다.
         ThreadName::setCurrentThreadName( "GameThread" );
 

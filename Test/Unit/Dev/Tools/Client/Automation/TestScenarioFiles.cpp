@@ -378,7 +378,7 @@ SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
     SW_EXPECT_EQUAL( string( "Test.Declared" ), *declared );
 
     // 정착 감시 값 · 정착 개발 명령은 그 등록이 말한다.
-    const AutomationWatchRegistration* pAssets = AutomationWatchRegistry::find( "Assets.Pending" );
+    const AutomationWatchRegistration* pAssets = AutomationWatchRegistry::find( AutomationBlocker::kPendingCaptureWatch );
     SW_REQUIRE_TRUE( pAssets != nullptr );
     SW_EXPECT_TRUE( pAssets->_bRenderStableOrder );
     const DevCommandRegistration* pCut = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "camera.cut" );

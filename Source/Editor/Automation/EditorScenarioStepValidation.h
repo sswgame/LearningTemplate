@@ -124,7 +124,7 @@ namespace sw::editor
 
     /** @brief `EditorSelfTest` 의 인자입니다. */
     REFLECT()
-    struct SW_EDITOR_API EditorSelfTestParams
+    struct SW_EDITOR_API EditorSelfTestParams : public AutomationEveryBackendParams
     {
         REFLECT_BODY();
 
