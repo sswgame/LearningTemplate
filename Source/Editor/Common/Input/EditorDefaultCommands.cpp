@@ -120,14 +120,14 @@ namespace sw::editor
             {
                 IModuleCompiler* pCompiler = findCompiler();
                 if ( pCompiler != nullptr )
-                    pCompiler->compileModule( "SWGame" );
+                    pCompiler->compileModule( IModuleCompiler::kGameModuleName );
             }
 
             static void runCompileEditor()
             {
                 IModuleCompiler* pCompiler = findCompiler();
                 if ( pCompiler != nullptr )
-                    pCompiler->compileModule( "EditorAll" ); // EditorModule 과 확장 모듈을 함께 컴파일한다(sw_add_editor_extension 이 의존성을 추가한다)
+                    pCompiler->compileModule( IModuleCompiler::kEditorTargetName );
             }
 
             static void runCompileAll()

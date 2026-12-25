@@ -325,7 +325,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, GameModuleBuildTargetNamesTheSelectedGam
     sw::StringBuilder<sw::constant::buffer::kMax128> expectedTarget;
     expectedTarget.appendFormat( "SWGame_%#", sw::GameSelection::getName() );
     SW_EXPECT_EQUAL( sw::string( expectedTarget.view() ), gameTarget );
-    SW_EXPECT_EQUAL( sw::string( "EditorAll" ), sw::ModuleCompiler::resolveBuildTarget( "EditorAll" ) );
+    SW_EXPECT_EQUAL( sw::string( sw::ModuleCompiler::kEditorTargetName ), sw::ModuleCompiler::resolveBuildTarget( sw::ModuleCompiler::kEditorTargetName ) );
     SW_EXPECT_TRUE( sw::ModuleCompiler::resolveBuildTarget( "" ).empty() );
 }
 
