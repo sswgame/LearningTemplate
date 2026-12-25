@@ -32,7 +32,7 @@ namespace
 
     constexpr uint32 kHall    = 0;
     constexpr uint32 kKitchen = 1;
-    constexpr uint32 kVault  = 2;
+    constexpr uint32 kVault   = 2;
 } // namespace
 
 // 방을 옮기면 걸음에 맞은 모서리만 바뀌고, 되돌리기 한 단계로 원문이 그대로 돌아오며, 고친 글을 런타임이 같은 값으로 읽는다. 제자리로 옮기면 단계를 남기지 않는다.
@@ -100,6 +100,14 @@ SW_TEST_CASE( AreaGraphEditModelTest, RemovingAnAreaTakesItsLinksInOneStep )
     SW_EXPECT_EQUAL( string( kAreaXML ), model.getDocument().getText() );
     SW_EXPECT_EQUAL( size_t( 2 ), model.getLinkRows().size() );
     SW_EXPECT_FALSE( modelStack.undo() );
+
+    SW_EXPECT_LOG( "AreaGraph.LinkNeedsTwoDifferent" );
+    constexpr string_view kKitchenLine = "  <Area id=\"kitchen\" region=\"House\" x=\"10\" y=\"2\" w=\"6\" h=\"6\"/>\n";
+    string                linksLeft    = kAreaXML;
+    const size_t          kitchenAt    = linksLeft.find( kKitchenLine );
+    SW_REQUIRE_TRUE( kitchenAt != string::npos );
+    linksLeft.erase( kitchenAt, kKitchenLine.size() );
+    SW_EXPECT_FALSE( model.load( linksLeft ) );
 }
 
 // 새 방은 어느 방과도 겹치지 않는 오른쪽 끝에 이웃의 지역 · 아랫변으로 서고, 이으면 두 방이 한 번만 이어진다.

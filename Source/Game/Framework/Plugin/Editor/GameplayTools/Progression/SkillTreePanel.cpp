@@ -70,10 +70,10 @@ namespace sw::editor
         const utf8*   getPickHint() const override { return SW_LOCKEY( "EdSkillTree", "AddRequirementHint" ); }
 
         [[nodiscard]] optional<uint32> addNode( uint32 entry ) override { return _model.addSkill( entry ); }
-        [[nodiscard]] bool             removeNode( uint32 entry, uint32 node ) override { return _model.removeSkill( entry, node ); }
+        [[nodiscard]] bool             removeNodes( uint32 entry, const vector<uint32>& listNode ) override { return _model.removeSkills( entry, listNode ); }
         // 연결은 선행에서 그것을 요구하는 스킬로 간다
         [[nodiscard]] bool addLink( uint32 entry, const CatalogGraphLink& link ) override { return _model.addRequirement( entry, link._toNode, link._fromNode ); }
-        [[nodiscard]] bool removeLink( uint32 entry, const CatalogGraphLink& link ) override { return _model.removeRequirement( entry, link._toNode, link._fromNode ); }
+        [[nodiscard]] bool removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink ) override;
         [[nodiscard]] bool addPickedLink( uint32 entry, uint32 node, uint32 /*output*/, uint32 picked ) override { return _model.addRequirement( entry, node, picked ); }
         void               drawNodeDetail( uint32 entry, uint32 node ) override;
 
@@ -154,6 +154,16 @@ namespace sw::editor
                 outListLink.push_back( CatalogGraphLink{ requirement._skill, 0, skill } );
             }
         }
+    }
+
+    bool SkillTreePanel::removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink )
+    {
+        vector<SkillRequirementLink> listRequirement;
+        for ( const CatalogGraphLink& link : listLink )
+        {
+            listRequirement.push_back( SkillRequirementLink{ link._toNode, link._fromNode } );
+        }
+        return _model.removeRequirements( entry, listRequirement );
     }
 
     void SkillTreePanel::drawNodeDetail( uint32 entry, uint32 node )
@@ -240,7 +250,9 @@ namespace sw::editor
             EditorAutomationTags::recordFormat( "skillTree.removeRequirement.%#", requiredID );
             if ( bRemove )
             {
-                reportEdit( _model.removeRequirement( tree, skill, requirement._skill ) );
+                reportEdit( _model.removeRequirements( tree, {
+                                                                 SkillRequirementLink{ skill, requirement._skill }
+                } ) );
                 return;
             }
             if ( bEntered && rank != requirement._rank )

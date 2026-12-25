@@ -94,9 +94,9 @@ SW_TEST_CASE( SkillTreeEditModelTest, RequirementsRoundTrip )
     SW_REQUIRE_EQUAL( size_t( 2 ), pBurst->_listRequirement.size() );
     SW_EXPECT_EQUAL( 3, pBurst->_listRequirement[1]._rank );
 
-    SW_REQUIRE_TRUE( model.removeRequirement( kCombat, kBurst, kPower ) );
+    SW_REQUIRE_TRUE( model.removeRequirements( kCombat, { SkillRequirementLink{ kBurst, kPower } } ) );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "requires=\"basic:3\"" ) != string::npos );
-    SW_REQUIRE_TRUE( model.removeRequirement( kCombat, kBurst, kBasic ) );
+    SW_REQUIRE_TRUE( model.removeRequirements( kCombat, { SkillRequirementLink{ kBurst, kBasic } } ) );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<Skill id=\"burst\"/>" ) != string::npos ); // 선행이 없으면 칸을 남기지 않는다
 
     for ( int32 step = 0; step < 4; ++step )
@@ -132,18 +132,41 @@ SW_TEST_CASE( SkillTreeEditModelTest, RemovingASkillTakesItsRequirementsInOneSte
     SkillTreeEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kSkillXML ) );
 
-    SW_REQUIRE_TRUE( model.removeSkill( kCombat, kStance ) );
+    SW_REQUIRE_TRUE( model.removeSkills( kCombat, { kStance } ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), model.getTreeRows()[kCombat]._listSkill.size() );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "requires=\"basic:2\"" ) != string::npos );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<Stats attack=\"5\"/>" ) != string::npos );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( string( kSkillXML ), model.getDocument().getText() );
 
-    SW_REQUIRE_TRUE( model.removeSkill( kCombat, kPower ) );
+    SW_REQUIRE_TRUE( model.removeSkills( kCombat, { kPower } ) );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "requires" ) == string::npos );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( string( kSkillXML ), model.getDocument().getText() );
-    SW_EXPECT_FALSE( model.removeSkill( kCombat, 9 ) );
+    SW_EXPECT_FALSE( model.removeSkills( kCombat, { kBasic, 9 } ) );
+}
+
+// 여럿을 한 번에 빼도 되돌리기 한 단계다. 없는 선행이 섞이면 아무것도 빼지 않는다.
+SW_TEST_CASE( SkillTreeEditModelTest, RemovingSeveralIsOneStep )
+{
+    CommandStack       modelStack{ kTestLimit };
+    SkillTreeEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( kSkillXML ) );
+
+    SW_REQUIRE_TRUE( model.removeSkills( kCombat, { kBasic, kStance } ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), model.getTreeRows()[kCombat]._listSkill.size() );
+    SW_EXPECT_TRUE( model.findSkill( kCombat, 0 )->_listRequirement.empty() ); // power 의 선행 둘이 함께 빠졌다
+    SW_EXPECT_EQUAL( size_t( 1 ), model.findSkill( kCombat, 1 )->_listRequirement.size() );
+    SW_REQUIRE_TRUE( modelStack.undo() );
+    SW_EXPECT_EQUAL( string( kSkillXML ), model.getDocument().getText() );
+    SW_EXPECT_FALSE( modelStack.undo() );
+
+    SW_EXPECT_FALSE( model.removeRequirements( kCombat, { SkillRequirementLink{ kPower, kBasic }, SkillRequirementLink{ kBurst, kStance } } ) );
+    SW_REQUIRE_TRUE( model.removeRequirements( kCombat, { SkillRequirementLink{ kPower, kBasic }, SkillRequirementLink{ kBurst, kPower } } ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), model.findSkill( kCombat, kPower )->_listRequirement.size() );
+    SW_EXPECT_TRUE( model.findSkill( kCombat, kBurst )->_listRequirement.empty() );
+    SW_REQUIRE_TRUE( modelStack.undo() );
+    SW_EXPECT_EQUAL( string( kSkillXML ), model.getDocument().getText() );
 }
 
 // 새 스킬은 고른 트리 끝에 겹치지 않는 id 로 서고, 글 · 수 칸이 원문과 행에 함께 남는다. 빈 글은 칸을 뺀다.

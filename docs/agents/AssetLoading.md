@@ -25,7 +25,7 @@
 
 ## 에셋 읽기 입구
 
-- **종류 등록**은 `SW_ASSET_TYPE( id, 정의.withSuffixPathRule().withLoader( AssetTypeLoader::of<T>( 메모리 태그 ) ) )` 한 줄(`withSuffixPathRule` 은 접미사로 가르는 카탈로그를 카탈로그 편집기 · 맵 검사에 올린다. 전용 편집 창만 쓰는 종류는 뺀다), 공유 캐시는 `SW_SHARED_ASSET_CACHE`(Engine) · `SW_MODULE_SHARED_ASSET_CACHE`(모듈) 한 줄. 검증 전용 로더를 두지 않는다(스키마 테스트도 진짜 로더를 부른다).
+- **종류 등록**은 `SW_ASSET_TYPE( id, 정의.withSuffixPathRule().withLoader( AssetTypeLoader::of<T>( 메모리 태그 ) ) )` 한 줄(`withSuffixPathRule` 은 접미사로 가르는 카탈로그를 카탈로그 편집기 · 맵 검사에 올린다. 전용 창이 모든 칸을 고치는 종류만 뺀다 — 스킬 트리처럼 일부 칸만 고치면 건다), 공유 캐시는 `SW_SHARED_ASSET_CACHE`(Engine) · `SW_MODULE_SHARED_ASSET_CACHE`(모듈) 한 줄. 검증 전용 로더를 두지 않는다(스키마 테스트도 진짜 로더를 부른다).
 - `request( 경로 )` 는 핸들, `acquire( 경로 )` 는 `SharedAssetRef<T>`. `XMLCatalog` 에 감싸개를 두지 않는다. 다시 읽은 횟수는 `AssetReloadWatch<T>` 로만 본다(`_seen…ReloadCount` 칸 금지).
 - 새 에셋 캐시의 `reload` 는 `ReloadResult` 를 돌려준다(`void` 는 등록이 컴파일되지 않는다 — 강제). 실패하면 옛 판을 둔다. 진행 중 세션 · 워커 일감은 `shared_ptr<const T>`(`.snapshot()`)로 쥐고, 지어 둔 것은 `AssetReloadWatch` 로 다시 짓는다.
 - **사본을 만들지 않는다.** `loadFromAsset` 은 비공개. 게임 범위 서비스는 `GameInstance::loadRequiredCatalog`, 테스트 · 미리 보기는 `loadFromDetachedText`, 쿠커가 읽는 형식만 `loadCopyFromAsset`. 사본이 맞는 것은 기동 때 서비스 상태로 옮기는 엔진 설정, 쓰는 쪽이 고치는 입력(`InputMap` · `NavMeshAsset`), 도구 입력뿐이다.

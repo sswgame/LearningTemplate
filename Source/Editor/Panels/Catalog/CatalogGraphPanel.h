@@ -64,10 +64,11 @@ namespace sw::editor
         virtual const utf8* getPickHint() const   = 0;
 
         // 편집 명령 — 파생이 모델의 명령을 부른다. 결과를 상태 줄에 옮기는 일은 틀이 한다.
-        [[nodiscard]] virtual optional<uint32> addNode( uint32 entry )                                  = 0;
-        [[nodiscard]] virtual bool             removeNode( uint32 entry, uint32 node )                  = 0;
-        [[nodiscard]] virtual bool             addLink( uint32 entry, const CatalogGraphLink& link )    = 0;
-        [[nodiscard]] virtual bool             removeLink( uint32 entry, const CatalogGraphLink& link ) = 0;
+        [[nodiscard]] virtual optional<uint32> addNode( uint32 entry )                               = 0;
+        [[nodiscard]] virtual bool             addLink( uint32 entry, const CatalogGraphLink& link ) = 0;
+        // 여럿을 골라 지워도 되돌리기 한 단계다 — 하나씩 빼면 중간 글을 로더가 거절할 수도 있다. 목록은 비어 있지 않고 겹치지 않는다.
+        [[nodiscard]] virtual bool removeNodes( uint32 entry, const vector<uint32>& listNode )           = 0;
+        [[nodiscard]] virtual bool removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink ) = 0;
         /** @brief `beginPick` 으로 고르기를 시작한 뒤 노드 @p picked 를 눌렀을 때의 잇기입니다. @p output 은 `beginPick` 이 받은 번호입니다. */
         [[nodiscard]] virtual bool addPickedLink( uint32 entry, uint32 node, uint32 output, uint32 picked ) = 0;
         /** @brief 고른 노드의 칸입니다. 편집 명령을 부른 뒤에는 행을 읽지 않고 돌아온다(행이 다시 지어진다). */
@@ -77,7 +78,7 @@ namespace sw::editor
         uint32 getSelectedNode() const { return _selectedNode; }
         /** @brief 지금 고른 노드가 있으면 true 입니다. */
         bool hasSelectedNode() const { return _selectedEntry < getEntryCount() && _selectedNode < getNodeCount( _selectedEntry ); }
-        /** @brief 다음에 누르는 노드(목록 · 그래프)로 잇기 시작합니다. 고른 노드를 다시 누르면 그만둔다. */
+        /** @brief 다음에 누르는 노드(목록 · 그래프)로 잇기 시작합니다. 목록에서 고른 노드를 다시 누르면 그만둔다(그래프는 고름이 바뀔 때만 누름으로 본다). */
         void beginPick( uint32 output ) { _pickOutput = output; }
 
         void onDomainDocumentLoaded() final;
@@ -91,7 +92,7 @@ namespace sw::editor
         /** @brief 목록이나 그래프에서 노드를 눌렀습니다. 잇는 중이면 잇고 고르기는 그대로 둔다. */
         void pressNode( uint32 node );
         void applyAddNode();
-        void applyRemoveNode( uint32 node );
+        void applyRemoveNodes( const vector<uint32>& listNode );
         void drawGraph();
         void drawNodes();
         bool tryGetPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
@@ -101,7 +102,6 @@ namespace sw::editor
         EditorNodeGraph          _nodeGraph;
         vector<CatalogGraphNode> _listNode; ///< 이번 프레임에 그리는 노드
         vector<CatalogGraphLink> _listLink; ///< 이번 프레임에 그리는 연결(링크 id = 번호 + 1)
-        const utf8*              _pMarkPrefix;
         const utf8*              _pNodeKind;
         optional<uint32>         _pickOutput; ///< 이을 노드를 고르는 중이면 그 나가는 핀 번호
         uint32                   _selectedEntry;

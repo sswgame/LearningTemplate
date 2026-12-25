@@ -73,9 +73,9 @@ namespace sw::editor
         const utf8*   getPickHint() const override { return SW_LOCKEY( "EdQuestFlow", "PickNextHint" ); }
 
         [[nodiscard]] optional<uint32> addNode( uint32 entry ) override { return _model.addStage( entry ); }
-        [[nodiscard]] bool             removeNode( uint32 entry, uint32 node ) override { return _model.removeStage( entry, node ); }
+        [[nodiscard]] bool             removeNodes( uint32 entry, const vector<uint32>& listNode ) override { return _model.removeStages( entry, listNode ); }
         [[nodiscard]] bool             addLink( uint32 entry, const CatalogGraphLink& link ) override;
-        [[nodiscard]] bool             removeLink( uint32 entry, const CatalogGraphLink& link ) override;
+        [[nodiscard]] bool             removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink ) override;
         [[nodiscard]] bool             addPickedLink( uint32 entry, uint32 node, uint32 output, uint32 picked ) override { return addLink( entry, CatalogGraphLink{ node, output, picked } ); }
         void                           drawNodeDetail( uint32 entry, uint32 node ) override;
 
@@ -190,11 +190,18 @@ namespace sw::editor
         return _model.addBranch( entry, link._fromNode, link._toNode );
     }
 
-    bool QuestFlowPanel::removeLink( uint32 entry, const CatalogGraphLink& link )
+    bool QuestFlowPanel::removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink )
     {
-        if ( link._fromOutput == kNextOutput )
-            return _model.setNext( entry, link._fromNode, nullopt );
-        return _model.removeBranch( entry, link._fromNode, link._fromOutput - kNextOutput - 1 ); // 선택지는 갈 단계가 있어야 한다
+        vector<QuestFlowLink> listStageLink;
+        for ( const CatalogGraphLink& link : listLink )
+        {
+            QuestFlowLink stageLink;
+            stageLink._stage = link._fromNode;
+            if ( link._fromOutput != kNextOutput )
+                stageLink._branch = link._fromOutput - kNextOutput - 1;
+            listStageLink.push_back( stageLink );
+        }
+        return _model.removeLinks( entry, listStageLink );
     }
 
     void QuestFlowPanel::drawNodeDetail( uint32 entry, uint32 node )
@@ -272,7 +279,9 @@ namespace sw::editor
             EditorAutomationTags::recordFormat( "questFlow.removeChoice.%#", index );
             if ( bRemove )
             {
-                reportEdit( _model.removeBranch( quest, stage, index ) );
+                reportEdit( _model.removeLinks( quest, {
+                                                           QuestFlowLink{ stage, index }
+                } ) );
                 return;
             }
             if ( bEntered && choice != branch._choice )

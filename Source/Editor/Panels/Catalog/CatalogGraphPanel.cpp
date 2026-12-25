@@ -3,7 +3,6 @@
 #include "Editor/Panels/Catalog/CatalogGraphPanel.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/unordered_set.h"
 
@@ -46,7 +45,6 @@ namespace sw::editor
         , _nodeGraph{ &ed::SetCurrentEditor }
         , _listNode{}
         , _listLink{}
-        , _pMarkPrefix{ desc._pMarkPrefix }
         , _pNodeKind{ pNodeKind }
         , _pickOutput{}
         , _selectedEntry{ 0 }
@@ -105,9 +103,9 @@ namespace sw::editor
         _nodeGraph.requestContentFit();
     }
 
-    void CatalogGraphPanel::applyRemoveNode( uint32 node )
+    void CatalogGraphPanel::applyRemoveNodes( const vector<uint32>& listNode )
     {
-        const bool bRemoved = removeNode( _selectedEntry, node );
+        const bool bRemoved = removeNodes( _selectedEntry, listNode );
         reportEdit( bRemoved );
         if ( bRemoved )
             selectNode( 0 ); // 번호가 밀렸다 — 첫 노드를 고른다
@@ -125,10 +123,10 @@ namespace sw::editor
             {
                 if ( EditorWidgets::drawSelectable( { getEntryID( entry ).c_str(), entry == _selectedEntry } ) )
                     pickedEntry = entry;
-                EditorAutomationTags::recordFormat( "%#.entry.%#", _pMarkPrefix, getEntryID( entry ) );
+                EditorAutomationTags::recordFormat( "%#.entry.%#", getMarkPrefix(), getEntryID( entry ) );
             }
         }
-        EditorAutomationTags::recordFormat( "%#.entry", _pMarkPrefix );
+        EditorAutomationTags::recordFormat( "%#.entry", getMarkPrefix() );
 
         optional<uint32> pressed;
         if ( const ScopedEditorChild listScope = EditorWidgets::beginChild( "##catalogGraph.list", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
@@ -140,7 +138,7 @@ namespace sw::editor
                 const string&        id = getNodeID( _selectedEntry, node );
                 if ( EditorWidgets::drawSelectable( { id.c_str(), node == _selectedNode } ) )
                     pressed = node;
-                EditorAutomationTags::recordFormat( "%#.node.%#", _pMarkPrefix, id );
+                EditorAutomationTags::recordFormat( "%#.node.%#", getMarkPrefix(), id );
             }
         }
         if ( pickedEntry.has_value() )
@@ -150,7 +148,7 @@ namespace sw::editor
         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bHasEntry == false );
         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, getAddNodeLabel() } ) )
             applyAddNode();
-        EditorAutomationTags::recordFormat( "%#.addNode", _pMarkPrefix );
+        EditorAutomationTags::recordFormat( "%#.addNode", getMarkPrefix() );
     }
 
     void CatalogGraphPanel::drawCatalogEditor()
@@ -168,10 +166,10 @@ namespace sw::editor
         }
         ImGui::TextUnformatted( getNodeID( _selectedEntry, _selectedNode ).c_str() );
         const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Remove" ) } );
-        EditorAutomationTags::recordFormat( "%#.removeNode", _pMarkPrefix );
+        EditorAutomationTags::recordFormat( "%#.removeNode", getMarkPrefix() );
         if ( bRemove )
         {
-            applyRemoveNode( _selectedNode );
+            applyRemoveNodes( { _selectedNode } );
             return;
         }
         if ( _pickOutput.has_value() )
@@ -197,7 +195,7 @@ namespace sw::editor
             canvasDesc._flags              = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
             const ScopedEditorChild canvas = EditorChrome::beginSection( canvasDesc );
             // 노드 자리를 저장할 것이 없으므로 캔버스 상태 파일을 두지 않는다
-            if ( _nodeGraph.beginCanvas( "CatalogGraphCanvas", nullptr, _pMarkPrefix ) == false )
+            if ( _nodeGraph.beginCanvas( "CatalogGraphCanvas", nullptr, getMarkPrefix() ) == false )
                 return;
             drawNodes();
             if ( _bSelectPending == SW_TRUE )
@@ -226,22 +224,22 @@ namespace sw::editor
 
         if ( removal._listNodeID.empty() == false )
         {
-            // 뒤 번호부터 뺀다 — 앞을 먼저 빼면 남은 번호가 밀린다. 노드에 딸린 연결은 노드 빼기가 함께 고친다.
-            VectorUtil::sort( removal._listNodeID, []( uint32 left, uint32 right )
-            { return left > right; } );
+            // 노드에 딸린 연결은 노드 빼기가 함께 고친다
+            vector<uint32> listNode;
             for ( const uint32 nodeID : removal._listNodeID )
             {
-                applyRemoveNode( nodeID - 1 );
+                listNode.push_back( nodeID - 1 );
             }
+            applyRemoveNodes( listNode );
         }
         else if ( removal._listLinkID.empty() == false )
         {
-            VectorUtil::sort( removal._listLinkID, []( uint32 left, uint32 right )
-            { return left > right; } );
+            vector<CatalogGraphLink> listLink;
             for ( const uint32 linkID : removal._listLinkID )
             {
-                reportEdit( removeLink( _selectedEntry, _listLink[linkID - 1] ) );
+                listLink.push_back( _listLink[linkID - 1] );
             }
+            reportEdit( removeLinks( _selectedEntry, listLink ) );
         }
         else if ( newLink.has_value() )
         {

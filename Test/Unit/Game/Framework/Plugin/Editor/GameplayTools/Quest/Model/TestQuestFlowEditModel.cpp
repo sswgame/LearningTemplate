@@ -33,12 +33,12 @@ namespace
                                       "  </Quest>\n"
                                       "</QuestCatalog>\n";
 
-    constexpr uint32 kHerbs  = 0;
-    constexpr uint32 kSecondQuest  = 1;
-    constexpr uint32 kTalk   = 0;
-    constexpr uint32 kBring  = 1;
-    constexpr uint32 kDone   = 2;
-    constexpr uint32 kRefuse = 3;
+    constexpr uint32 kHerbs       = 0;
+    constexpr uint32 kSecondQuest = 1;
+    constexpr uint32 kTalk        = 0;
+    constexpr uint32 kBring       = 1;
+    constexpr uint32 kDone        = 2;
+    constexpr uint32 kRefuse      = 3;
 } // namespace
 
 // 행은 런타임이 읽은 값이고 흐름은 번호로 풀린다. 되돌아가는 흐름이 있어도 걸음 수는 처음 닿은 값이다.
@@ -109,17 +109,43 @@ SW_TEST_CASE( QuestFlowEditModelTest, RemovingAStageRelinksTheFlow )
     QuestFlowEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kQuestXML ) );
 
-    SW_REQUIRE_TRUE( model.removeStage( kHerbs, kBring ) );
+    SW_REQUIRE_TRUE( model.removeStages( kHerbs, { kBring } ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), model.getQuestRows()[kHerbs]._listStage.size() );
     SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_next == optional<uint32>{ 1 } ); // done 이 한 칸 당겨졌다
     SW_EXPECT_EQUAL( string( "done" ), model.findStage( kHerbs, 1 )->_id );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( string( kQuestXML ), model.getDocument().getText() );
 
-    SW_REQUIRE_TRUE( model.removeStage( kHerbs, kRefuse ) );
+    SW_REQUIRE_TRUE( model.removeStages( kHerbs, { kRefuse } ) );
     SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_listBranch.empty() );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( string( kQuestXML ), model.getDocument().getText() );
+}
+
+// 이어진 단계 둘을 한 번에 빼면 흐름이 둘을 건너뛰어 남는 단계로 이어진다. 흐름 여럿을 빼는 것도 한 단계다.
+SW_TEST_CASE( QuestFlowEditModelTest, RemovingSeveralIsOneStep )
+{
+    CommandStack       modelStack{ kTestLimit };
+    QuestFlowEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( kQuestXML ) );
+
+    const optional<uint32> added = model.addStage( kHerbs );
+    SW_REQUIRE_TRUE( added.has_value() );
+    SW_REQUIRE_TRUE( model.setNext( kHerbs, *added, kDone ) );
+    SW_REQUIRE_TRUE( model.setNext( kHerbs, kBring, *added ) );
+    const string before = model.getDocument().getText();
+    SW_REQUIRE_TRUE( model.removeStages( kHerbs, { kBring, *added } ) );
+    SW_REQUIRE_EQUAL( size_t( 3 ), model.getQuestRows()[kHerbs]._listStage.size() );
+    SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_next == optional<uint32>{ 1 } ); // talk → bring → stage5 → done 이 talk → done 이 됐다
+    SW_REQUIRE_TRUE( modelStack.undo() );
+    SW_EXPECT_EQUAL( before, model.getDocument().getText() );
+
+    SW_EXPECT_FALSE( model.removeLinks( kHerbs, { QuestFlowLink{ kTalk, 0 }, QuestFlowLink{ kDone, nullopt } } ) ); // done 은 나가는 흐름이 없다
+    SW_REQUIRE_TRUE( model.removeLinks( kHerbs, { QuestFlowLink{ kTalk, 0 }, QuestFlowLink{ kBring, 0 } } ) );
+    SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_listBranch.empty() );
+    SW_EXPECT_TRUE( model.findStage( kHerbs, kBring )->_listBranch.empty() );
+    SW_REQUIRE_TRUE( modelStack.undo() );
+    SW_EXPECT_EQUAL( before, model.getDocument().getText() );
 }
 
 // 끝나지 못하는 단계가 남는 편집은 로더가 거절한다 — 원문은 그대로고 이유가 남는다.
@@ -130,9 +156,9 @@ SW_TEST_CASE( QuestFlowEditModelTest, DeadEndsAreRefused )
     SW_REQUIRE_TRUE( model.load( kQuestXML ) );
 
     SW_EXPECT_LOG( "QuestCatalog.QuestStageDeadEnd" ); // 틀린 후보를 로더가 읽어 보며 내는 경고가 이 테스트가 보려는 판정이다
-    SW_EXPECT_FALSE( model.setNext( kSecondQuest, 0, nullopt ) );
+    SW_EXPECT_FALSE( model.removeLinks( kSecondQuest, { QuestFlowLink{ 0, nullopt } } ) );
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );
-    SW_EXPECT_FALSE( model.removeStage( kSecondQuest, 1 ) );
+    SW_EXPECT_FALSE( model.removeStages( kSecondQuest, { 1 } ) );
     SW_EXPECT_EQUAL( string( kQuestXML ), model.getDocument().getText() );
     SW_EXPECT_FALSE( modelStack.undo() );
 }
@@ -150,10 +176,10 @@ SW_TEST_CASE( QuestFlowEditModelTest, BranchesRoundTrip )
     SW_REQUIRE_TRUE( model.setBranchNext( kHerbs, kTalk, 1, kBring ) );
     SW_EXPECT_TRUE( model.findStage( kHerbs, kTalk )->_listBranch[1]._next == optional<uint32>{ kBring } );
     SW_REQUIRE_TRUE( model.setBranchChoice( kHerbs, kTalk, 1, "hurry" ) );
-    SW_REQUIRE_TRUE( model.removeBranch( kHerbs, kTalk, 0 ) );
+    SW_REQUIRE_TRUE( model.removeLinks( kHerbs, { QuestFlowLink{ kTalk, 0 } } ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), model.findStage( kHerbs, kTalk )->_listBranch.size() );
     SW_EXPECT_EQUAL( string( "hurry" ), model.findStage( kHerbs, kTalk )->_listBranch[0]._choice );
-    SW_EXPECT_FALSE( model.removeBranch( kHerbs, kTalk, 5 ) );
+    SW_EXPECT_FALSE( model.removeLinks( kHerbs, { QuestFlowLink{ kTalk, 5 } } ) );
 }
 
 // 첫 재도전 표시는 퀘스트의 정책까지, 마지막 표시를 끄면 정책을 빼는 것까지 한 단계다. 기다리는 정책이었으면 그 시간도 함께 빠진다.
@@ -176,6 +202,18 @@ SW_TEST_CASE( QuestFlowEditModelTest, CheckpointCarriesTheRetryPolicy )
     SW_EXPECT_TRUE( model.getQuestRows()[kHerbs]._retryPolicy == QuestRetryPolicy::Checkpoint );
     SW_REQUIRE_TRUE( model.setStageCheckpoint( kHerbs, kTalk, false ) );
     SW_EXPECT_EQUAL( string( kQuestXML ), model.getDocument().getText() );
+
+    // 하나뿐인 표시가 있는 단계를 빼면 정책도 함께 빠지고, 다른 표시가 남으면 정책도 남는다
+    SW_REQUIRE_TRUE( model.setStageCheckpoint( kHerbs, kBring, true ) );
+    const string oneCheckpoint = model.getDocument().getText();
+    SW_REQUIRE_TRUE( model.removeStages( kHerbs, { kBring } ) );
+    SW_EXPECT_TRUE( model.getQuestRows()[kHerbs]._retryPolicy == QuestRetryPolicy::Immediate );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "<Quest id=\"herbs\">" ) != string::npos );
+    SW_REQUIRE_TRUE( modelStack.undo() );
+    SW_EXPECT_EQUAL( oneCheckpoint, model.getDocument().getText() );
+    SW_REQUIRE_TRUE( model.setStageCheckpoint( kHerbs, kTalk, true ) );
+    SW_REQUIRE_TRUE( model.removeStages( kHerbs, { kBring } ) );
+    SW_EXPECT_TRUE( model.getQuestRows()[kHerbs]._retryPolicy == QuestRetryPolicy::Checkpoint );
 }
 
 SW_TEST_FILE_END()

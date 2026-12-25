@@ -35,6 +35,8 @@ namespace sw::editor
          * @details 트리 훑기(`collectFiles`)와 에셋 색인의 한 파일 갱신(`EditorAssetIndex::applyChanges`)이 같은 규칙을 이것 하나로 쓴다.
          */
         [[nodiscard]] static bool isListedFile( string_view assetID );
+        /** @brief 에셋 id @p assetID 가 자동화 폴더(`dev/<도메인>/automation/`)의 파일이면 true 입니다 — 시나리오와 그 픽스처라 게임이 싣지 않는다. */
+        [[nodiscard]] static bool isAutomationAsset( string_view assetID );
         /** @brief @p folder(디스크 경로) 아래 파일입니다. 확장자 @p extension 이 비면 모두입니다. */
         [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, string_view extension, vector<AbsolutePath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
         /** @brief 읽기 경로 폴더의 판입니다. */

@@ -150,19 +150,47 @@ namespace sw::editor
         return Internal::findSkillIndex( _listTree[tree], id.c_str() );
     }
 
-    bool SkillTreeEditModel::removeSkill( uint32 tree, uint32 skill )
+    bool SkillTreeEditModel::removeSkills( uint32 tree, const vector<uint32>& listSkill )
     {
-        const SkillRow* pSkill = findSkill( tree, skill );
-        if ( pSkill == nullptr )
+        vector<int32> listRemovedElement;
+        for ( const uint32 skill : listSkill )
+        {
+            const SkillRow* pSkill = findSkill( tree, skill );
+            if ( pSkill == nullptr )
+                return false;
+            listRemovedElement.push_back( pSkill->_element );
+        }
+        if ( listRemovedElement.empty() )
             return false;
+        vector<SkillRequirementLink> listLink;
+        const vector<SkillRow>&      listRow = _listTree[tree]._listSkill;
+        for ( uint32 skill = 0; skill < static_cast<uint32>( listRow.size() ); ++skill )
+        {
+            if ( VectorUtil::contains( listSkill, skill ) )
+                continue; // 원소째 빠진다
+            for ( const SkillRequirementRow& requirement : listRow[skill]._listRequirement )
+            {
+                if ( VectorUtil::contains( listSkill, requirement._skill ) )
+                    listLink.push_back( SkillRequirementLink{ skill, requirement._skill } );
+            }
+        }
+        return removeLinksAndElements( tree, listLink, std::move( listRemovedElement ) );
+    }
+
+    bool SkillTreeEditModel::removeLinksAndElements( uint32 tree, const vector<SkillRequirementLink>& listLink, vector<int32> listRemovedElement )
+    {
         const SkillTreeRow&             row = _listTree[tree];
         vector<CatalogElementAttribute> listAttribute;
-        for ( const SkillRow& other : row._listSkill )
+        for ( uint32 skill = 0; skill < static_cast<uint32>( row._listSkill.size() ); ++skill )
         {
+            const SkillRow&             other = row._listSkill[skill];
             vector<SkillRequirementRow> listLeft;
             for ( const SkillRequirementRow& requirement : other._listRequirement )
             {
-                if ( requirement._skill != skill )
+                const bool bRemoved = VectorUtil::findIndexIf( listLink, [skill, &requirement]( const SkillRequirementLink& link )
+                { return link._skill == skill && link._required == requirement._skill; } )
+                                          .has_value();
+                if ( bRemoved == false )
                     listLeft.push_back( requirement );
             }
             if ( listLeft.size() == other._listRequirement.size() )
@@ -174,7 +202,7 @@ namespace sw::editor
                 attribute._value = makeRequirementText( row, listLeft );
             listAttribute.push_back( std::move( attribute ) );
         }
-        return editElements( listAttribute, vector<int32>{ pSkill->_element } );
+        return editElements( listAttribute, std::move( listRemovedElement ) );
     }
 
     bool SkillTreeEditModel::addRequirement( uint32 tree, uint32 skill, uint32 required )
@@ -189,15 +217,15 @@ namespace sw::editor
         return setRequirements( tree, skill, listRequirement );
     }
 
-    bool SkillTreeEditModel::removeRequirement( uint32 tree, uint32 skill, uint32 required )
+    bool SkillTreeEditModel::removeRequirements( uint32 tree, const vector<SkillRequirementLink>& listLink )
     {
-        const SkillRow*        pSkill = findSkill( tree, skill );
-        const optional<uint32> index  = pSkill != nullptr ? pSkill->findRequirement( required ) : nullopt;
-        if ( index.has_value() == false )
-            return false;
-        vector<SkillRequirementRow> listRequirement = pSkill->_listRequirement;
-        listRequirement.erase( listRequirement.begin() + *index );
-        return setRequirements( tree, skill, listRequirement );
+        for ( const SkillRequirementLink& link : listLink )
+        {
+            const SkillRow* pSkill = findSkill( tree, link._skill );
+            if ( pSkill == nullptr || pSkill->findRequirement( link._required ).has_value() == false )
+                return false;
+        }
+        return listLink.empty() == false && removeLinksAndElements( tree, listLink, {} );
     }
 
     bool SkillTreeEditModel::setRequirementRank( uint32 tree, uint32 skill, uint32 required, int32 rank )
