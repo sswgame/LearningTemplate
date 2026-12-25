@@ -19,8 +19,8 @@ namespace sw
     {
         struct CameraDirectorInternal
         {
-            static constexpr FormatDesc kStateFormat{ "CDIR" };
-            static constexpr uint32     kLayerMinBytes = 64; ///< 층 하나의 최소 바이트(이름 · 블렌드 · 진행 · 포즈 둘 · 상태)
+            static constexpr StateFormatDesc kStateFormat{ "CDIR" };
+            static constexpr uint32          kLayerMinBytes = 64; ///< 층 하나의 최소 바이트(이름 · 블렌드 · 진행 · 포즈 둘 · 상태)
 
             /** @brief 포즈의 상태 칸 전부(후처리 · 렌즈 포함)와, 섞기만 채우는 둘째 LUT 짝(저작 칸이 아니라 리플렉션 밖)을 싣는다. 얼린 층은 이 포즈를 그대로 낸다. */
             static void serializePose( StateIO& io, CameraPose& pose )

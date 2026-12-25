@@ -2,8 +2,10 @@
 #include "pch.h"
 
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
+#include "Game/Samples/Hub/Shooter3D/ShooterBlockerComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 
@@ -51,6 +53,38 @@ SW_TEST_CASE( ShooterGameModeStateTest, RestoredPlayerViewIsTheWrittenOne )
     SW_EXPECT_TRUE( restored._feet._value == writtenFeet );
     SW_EXPECT_TRUE( restored._bAlive == SW_TRUE );
     SW_EXPECT_TRUE( restored._object == world._pPlayer->getHandle() );
+}
+
+/** @brief [ShooterGameModeStateTest] 한 프레임에 막는 소품 하나가 꺼지고 하나가 켜져 수가 같아도 감독은 상자를 다시 모은다 */
+SW_TEST_CASE( ShooterGameModeStateTest, SwappedBlockersAreCollectedAgain )
+{
+    SW_EXPECT_LOG( "ShooterPlayer.NoWeaponCatalogGameService" ); // 무기 표 · 효과 프리팹이 없다(에셋 없는 테스트)
+    SW_EXPECT_LOG( "PrefabPool.PrefabPoolCannotSpawn" );
+    ShooterServerTestWorld world{ ShooterServerTestWorld::WeaponTable::Absent };
+    game::ScopedGameScope  scopedScope( world._scope );
+    const auto             addBlocker = [&world]( const utf8* pName, float32 x )
+    {
+        GameObject* const pObject = world._manager.createGameObject( hashed_string( pName ) );
+        pObject->addComponent<SceneComponent>()->setWorldPosition( float3{ x, 0.5f, 40.0f } ); // 플레이어가 서는 곳에서 멀다
+        (void)pObject->addComponent<ShooterBlockerComponent>();
+        return pObject;
+    };
+    GameObject* const pLeaving   = addBlocker( "Leaving", -10.0f );
+    GameObject* const pReturning = addBlocker( "Returning", 10.0f );
+    pReturning->setActive( false );
+    world._manager.beginPlay();
+    world.advance();
+    GameObject* const               pGameModeObject = world._manager.findGameObjectByName( hashed_string( "GameMode" ) );
+    ShooterGameModeComponent* const pGameMode       = pGameModeObject != nullptr ? pGameModeObject->getComponent<ShooterGameModeComponent>() : nullptr;
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pGameMode->getBoxes().size() );
+    SW_REQUIRE_TRUE( pGameMode->getBoxes()[0]._ownerID == pLeaving->getObjectID() );
+
+    pLeaving->setActive( false );
+    pReturning->setActive( true );
+    world.advanceFrame();
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pGameMode->getBoxes().size() );
+    SW_EXPECT_TRUE( pGameMode->getBoxes()[0]._ownerID == pReturning->getObjectID() );
 }
 
 SW_TEST_FILE_END()

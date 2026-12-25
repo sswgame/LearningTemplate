@@ -22,7 +22,7 @@ namespace sw
     {
         struct PlayerStatsInternal
         {
-            static constexpr FormatDesc kStateFormat{ "STAT" };
+            static constexpr StateFormatDesc kStateFormat{ "STAT" };
         };
     } // namespace
 

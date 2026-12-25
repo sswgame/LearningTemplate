@@ -102,7 +102,7 @@ namespace sw
 
     /**
      * @brief 인스턴스 아이템 하나의 개체 상태(`ledger_item`, 키는 자산 id)입니다. 소유는 잔액이 말하고 여기는 상태만 둔다.
-     * @details 발행 이동이 "없어야 한다" 조건으로 만들고, 다른 계정에 들어갈 때마다 마지막 주인과 남은 횟수를 고친다. 소각해도 지우지 않는다 — 같은 id 를 다시 발행하지 못하게 한다.
+     * @details 발행 이동이 "없어야 한다" 조건으로 만들고, 다른 계정에 들어갈 때마다 마지막 주인과 남은 횟수를, 주인의 작업장 명령마다 상태를 고친다(`LedgerStore::stageItemState`). 소각해도 지우지 않는다 — 같은 id 를 다시 발행하지 못하게 한다.
      *          `_ownerID` 는 맡김을 거쳐 본인에게 돌아온 것(창고 · 반송 · 취소)을 이전으로 세지 않으려고 든다. 분개처럼 계정 번호만 남아 탈퇴 정리의 대상이 아니다.
      */
     REFLECT()
@@ -152,7 +152,7 @@ namespace sw
         Rollback,        ///< 이미 롤백이 적은 분개다(되돌린 것을 다시 되돌리지 않는다)
         AccountDeletion, ///< 탈퇴 소각
         Escrow,          ///< 맡김 다리 — 우편 · 거래 레코드는 남는데 맡긴 자산만 빠진다
-        ItemInstance     ///< 인스턴스 아이템 — 소유 · 장착 레코드가 따로 있다
+        ItemInstance     ///< 인스턴스 아이템 — 소유 · 장착 · 상태 레코드가 따로 있다
     };
 
     /** @brief 원장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
@@ -164,7 +164,14 @@ namespace sw
         static const ServiceRecordTable<LedgerItemRecord>&    getItemTable();  ///< "ledger_item" — 키 `<인스턴스 자산>`, 장비 개체 상태
         static const ServiceRecordTable<LedgerCarryRecord>&   getCarryTable(); ///< "ledger_carry" — 키 `<자산>`, 지운 분개의 공급 합이며 지우지 않는다
         /** @brief 인스턴스 아이템 @p assetID 의 상태를 읽습니다. Ok 일 때만 @p outState 를 채운다. */
-        [[nodiscard]] static ServiceStoreResult                 readItem( IServiceStoreConnection& connection, const LedgerAssetID& assetID, LedgerItemState& outState );
+        [[nodiscard]] static ServiceStoreResult readItem( IServiceStoreConnection& connection, const LedgerAssetID& assetID, LedgerItemState& outState );
+        /**
+         * @brief 계정 @p accountID 가 가진 개체 @p assetID 의 상태를 제자리에서 @p state 로 바꾸는 쓰기를 붙입니다(강화 · 마모 · 수리). 읽은 버전이 커밋 조건입니다.
+         * @details 이전 규칙(귀속 · 남은 이전 횟수)은 저장된 값을 지키고 @p state 의 값을 쓰지 않는다. 소유(잔액)는 부르는 쪽이 같은 시도에서 읽어 확인한다.
+         * @return 레코드가 없으면 NotFound, @p state 가 규칙 밖이거나 마지막 주인이 @p accountID 가 아니면 Invalid 입니다.
+         */
+        [[nodiscard]] static ServiceStoreResult                 stageItemState( IServiceStoreConnection& connection, uint64 accountID, const LedgerAssetID& assetID, const LedgerItemState& state,
+                                                                                ServiceTransaction& inoutTransaction );
         static const ServiceRecordTable<LedgerTombstoneRecord>& getTombstoneTable();     ///< "ledger_tombstone" — 키 `acct.<16 진>`, 지운 계정이며 지우지 않는다
         static const ServiceIndexTable&                         getDeletionQueueTable(); ///< "ledger_deletion_queue" — 키 `acct.<16 진>`, 값 없음. 잔액을 아직 다 소각하지 않은 지운 계정
         /**
@@ -285,7 +292,8 @@ namespace sw
         /** @brief `listHistory` 가 @p before 보다 앞선 분개부터 읽게 하는 첫 커서입니다. 보유자 키를 만들 수 없으면 없음입니다. */
         [[nodiscard]] static optional<string> tryMakeHistoryCursor( const LedgerHolder& holder, UnixMilliseconds before );
 
-        static constexpr const utf8* kRevertReason = "admin.rollback"; ///< 운영 롤백 분개의 사유 코드
+        static constexpr const utf8* kRevertReason         = "admin.rollback"; ///< 운영 롤백 분개의 사유 코드
+        static constexpr const utf8* kWorkshopReasonPrefix = "item.";          ///< 작업장 분개(강화 · 진화 · 수리)의 사유 접두. 값만 되돌리면 개체의 새 상태가 공짜로 남아 롤백하지 않는다
 
         /** @brief 분개 @p entry 를 거꾸로 적을 수 있는지 봅니다. */
         [[nodiscard]] static LedgerRevertBlockReason findRevertBlock( const LedgerJournalEntry& entry );

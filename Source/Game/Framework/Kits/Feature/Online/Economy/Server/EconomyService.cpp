@@ -12,6 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDevExtension.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyMarketLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyWorkshopJob.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
@@ -49,13 +50,14 @@ namespace sw
             static constexpr int32 kBuyIndex      = EconomyMethod::toIndex( EconomyMethod::BuyFromMarket::kID );
             static constexpr int32 kCancelIndex   = EconomyMethod::toIndex( EconomyMethod::CancelListing::kID );
             static constexpr int32 kBrowseIndex   = EconomyMethod::toIndex( EconomyMethod::BrowseMarket::kID );
+            static constexpr int32 kWorkshopIndex = EconomyMethod::toIndex( EconomyMethod::UseWorkshop::kID );
 
-            /** @brief 상점 · 거래소에서 값이 오가는 메서드입니다. 멱등 키가 필수이고 기능 플래그가 끄면 막힙니다. */
+            /** @brief 상점 · 거래소 · 작업장에서 값이 오가는 메서드입니다. 멱등 키가 필수이고 기능 플래그가 끄면 막힙니다. */
             static constexpr bool isShopTrade( uint16 method )
             {
                 const bool bShop   = method == EconomyMethod::Purchase::kID || method == EconomyMethod::RefundPurchase::kID || method == EconomyMethod::GiftPurchase::kID;
                 const bool bMarket = method == EconomyMethod::SellOnMarket::kID || method == EconomyMethod::BuyFromMarket::kID || method == EconomyMethod::CancelListing::kID;
-                return bShop || bMarket;
+                return bShop || bMarket || method == EconomyMethod::UseWorkshop::kID;
             }
 
             /** @brief 분개 키를 요청의 멱등 키로 만드는 메서드입니다(영수증 · 철회는 거래 id 로, 환불은 구매 키로 만든다). */
@@ -63,6 +65,13 @@ namespace sw
             {
                 const bool bStash = method == EconomyMethod::StashDeposit::kID || method == EconomyMethod::StashWithdraw::kID || method == EconomyMethod::StashExpand::kID;
                 return isShopTrade( method ) || bStash;
+            }
+
+            /** @brief 보안 난수 하나를 @p outRoll 에 채웁니다. 난수원이 없거나 실패하면 `SW_FALSE` 입니다. */
+            static uint8 fillRoll( INetSecurityProvider* pRandomSource, uint64& outRoll )
+            {
+                const bool bFilled = pRandomSource != nullptr && pRandomSource->fillRandomBytes( reinterpret_cast<uint8*>( &outRoll ), static_cast<int32>( sizeof( outRoll ) ) );
+                return bFilled ? SW_TRUE : SW_FALSE;
             }
 
             static string makeJournalKey( AccountID accountID, const NetIdempotencyKey& key )
@@ -332,6 +341,13 @@ namespace sw
         startCall( economyCall, call._callID );
     }
 
+    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::UseWorkshop> call, const OnlineCallContext& context, const EconomyWorkshopRequest& request )
+    {
+        EconomyCall economyCall = EconomyServiceInternal::makeCall<EconomyMethod::UseWorkshop>( context );
+        economyCall._workshop   = request;
+        startCall( economyCall, call._callID );
+    }
+
     void EconomyService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         (void)attachHostOnce( host );
@@ -549,8 +565,7 @@ namespace sw
                 purchase._now        = now;
                 purchase._journalKey = EconomyServiceInternal::makeJournalKey( accountID, call._idempotencyKey );
                 // 추첨 난수는 서버가 만든다. 멱등 키로 정하면 클라이언트가 키를 골라 좋은 항목을 찾을 수 있다
-                const bool bRolled     = _settings._pRandomSource != nullptr && _settings._pRandomSource->fillRandomBytes( reinterpret_cast<uint8*>( &purchase._randomRoll ), static_cast<int32>( sizeof( purchase._randomRoll ) ) );
-                purchase._bRandomReady = bRolled ? SW_TRUE : SW_FALSE;
+                purchase._bRandomReady = EconomyServiceInternal::fillRoll( _settings._pRandomSource, purchase._randomRoll );
                 purchase._pItemCatalog = _settings._pItemCatalog;
                 submitStoreCall<EconomyPurchaseReply>( callID, [pCurrencies, pOffers, purchase]( IServiceStoreConnection& connection, EconomyPurchaseReply& outReply )
                 { return EconomyStoreLogic::purchase( connection, *pCurrencies, *pOffers, purchase, outReply ); } );
@@ -659,6 +674,20 @@ namespace sw
             case EconomyServiceInternal::kBrowseIndex:
             {
                 startMarketCall( call, callID );
+                return;
+            }
+            case EconomyServiceInternal::kWorkshopIndex:
+            {
+                EconomyWorkshopJob job;
+                job._request        = call._workshop;
+                job._idempotencyKey = call._idempotencyKey;
+                job._journalKey     = EconomyServiceInternal::makeJournalKey( accountID, call._idempotencyKey );
+                job._pItemCatalog   = _settings._pItemCatalog;
+                job._accountID      = accountID;
+                job._now            = now;
+                job._bRandomReady   = EconomyServiceInternal::fillRoll( _settings._pRandomSource, job._randomRoll ); // 굴림도 클라이언트가 고른 키가 아니라 서버 난수다
+                submitStoreCall<EconomyWorkshopReply>( callID, [pCurrencies, policy = _settings._workshop, job]( IServiceStoreConnection& connection, EconomyWorkshopReply& outReply )
+                { return job.execute( connection, *pCurrencies, policy, outReply ); } );
                 return;
             }
             default:

@@ -61,6 +61,8 @@ namespace sw
         int64 getBalanceCap( string_view assetID ) const override { return _currencyPolicy.getBalanceCap( assetID ); }
         bool  isTransferable( string_view assetID ) const override { return _currencyPolicy.isTransferable( assetID ); }
         bool  needsInstance( string_view assetID ) const override;
+        /** @brief 개체 id 와 부옵션을 @p seed 에서 내고 정의의 내구도 · 귀속 · 이전 횟수를 적습니다. */
+        [[nodiscard]] optional<LedgerItem> issueItem( string_view assetID, uint64 seed ) const override;
 
     private:
         const ILedgerPolicy& _currencyPolicy;
@@ -230,7 +232,7 @@ namespace sw
         static EconomyServiceResult expandStash( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyStashSettings& policy,
                                                  const EconomyStashExpandInput& input, EconomyStashReply& outReply );
         /**
-         * @brief 탈퇴한 계정의 경제 키트 레코드를 지웁니다(`IAccountDeletionHook`). 구매 수(`econ_purchase`) · 창고(`econ_stash`)를 지우고 창고에 담긴 자산을 소각한다.
+         * @brief 탈퇴한 계정의 경제 키트 레코드를 지웁니다(`IAccountDeletionHook`). 구매 수(`econ_purchase`) · 창고(`econ_stash`) · 멱등 기록을 지우고 창고에 담긴 자산을 소각한다.
          * @details 잔액은 탈퇴 정리가 원장에서 소각하고(`LedgerStore::burnDeletedAccounts`), 쓴 영수증(`econ_receipt`)은 처음부터 계정을 담지 않는다.
          */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );

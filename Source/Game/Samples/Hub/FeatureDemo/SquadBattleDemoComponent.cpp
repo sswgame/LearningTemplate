@@ -25,16 +25,16 @@ namespace sw
     {
         struct SquadBattleDemoComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "FDSQ" };
-            static constexpr int32      kChoiceCount         = 3;
-            static constexpr float32    kCoverHeight         = 0.55f; ///< 엄폐(뒷모습 웅크림) 때 모형 높이 배율
-            static constexpr float32    kSpringStiffness     = 180.0f;
-            static constexpr float32    kSpringDamping       = 12.0f;
-            static constexpr float32    kShotKick            = 0.6f; ///< 발사 한 번의 반동 속도(m/s)
-            static constexpr float32    kTouchKick           = 1.5f;
-            static constexpr float32    kMillimetersPerMeter = 1000.0f;
-            static constexpr int32      kNoPart              = -1; ///< 감시 값이 "없는 부위" 를 알리는 수
-            static constexpr float32    kPercent             = 0.01f;
+            static constexpr StateFormatDesc kStateFormat{ "FDSQ" };
+            static constexpr int32           kChoiceCount         = 3;
+            static constexpr float32         kCoverHeight         = 0.55f; ///< 엄폐(뒷모습 웅크림) 때 모형 높이 배율
+            static constexpr float32         kSpringStiffness     = 180.0f;
+            static constexpr float32         kSpringDamping       = 12.0f;
+            static constexpr float32         kShotKick            = 0.6f; ///< 발사 한 번의 반동 속도(m/s)
+            static constexpr float32         kTouchKick           = 1.5f;
+            static constexpr float32         kMillimetersPerMeter = 1000.0f;
+            static constexpr int32           kNoPart              = -1; ///< 감시 값이 "없는 부위" 를 알리는 수
+            static constexpr float32         kPercent             = 0.01f;
 
             static const hashed_string& getGuildAllowanceID()
             {

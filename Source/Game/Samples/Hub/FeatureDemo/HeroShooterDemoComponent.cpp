@@ -17,10 +17,10 @@ namespace sw
     {
         struct HeroShooterDemoComponentInternal
         {
-            static constexpr FormatDesc  kStateFormat{ "FDHS" };
-            static constexpr const utf8* kIntensityParameter = "hero.intensity";
-            static constexpr int32       kPointsPerTier      = 100;
-            static constexpr float32     kPercent            = 100.0f;
+            static constexpr StateFormatDesc kStateFormat{ "FDHS" };
+            static constexpr const utf8*     kIntensityParameter = "hero.intensity";
+            static constexpr int32           kPointsPerTier      = 100;
+            static constexpr float32         kPercent            = 100.0f;
 
             static const utf8* describePhase( PublicEventPhase phase )
             {

@@ -105,6 +105,12 @@ namespace
     }
     const NeedSet& readNeeds( const SurvivalHorrorSession& session ) { return test::ReflectedFieldRead::readReference<NeedSet>( session, kNeedsField ); }
     int32 readWrongDeductionCount( const SurvivalHorrorSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kWrongDeductionCountField ); }
+    /** @brief 세이브 쓰기를 대신해 @p bWritten 을 답합니다. */
+    SurvivalHorrorSession::WriteSaveFunction makeWriteSave( bool bWritten )
+    {
+        return SW_DELEGATE_LAMBDA( SurvivalHorrorSession::WriteSaveFunction, [bWritten]()
+        { return bWritten; } );
+    }
     int32 getSaveCount( const SurvivalHorrorSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kSaveCountField ); }
     int32 readMonsterToughness( const SurvivalHorrorEncounter& encounter ) { return test::ReflectedFieldRead::read<int32>( encounter, kMonsterToughnessField ); }
     const vector<SurvivalHorrorInvestigator>& readInvestigators( const SurvivalHorrorEncounter& encounter )
@@ -641,7 +647,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeFillsAndResets )
 
     _session->applyDamage( 40.0f );
     _session->addClue( "knife" );
-    (void)_session->trySave();
+    (void)_session->trySave( makeWriteSave( true ) );
     SW_REQUIRE_TRUE( open() );
     SW_EXPECT_NEAR( 100.0f, _session->getHealth(), kHorrorTolerance );
     SW_EXPECT_FALSE( _session->hasClue( "knife" ) );
@@ -880,8 +886,8 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, RolledBackCombineKeepsEveryItemInPlace 
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveUnlimited )
 {
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
     SW_EXPECT_EQUAL( 2, getSaveCount( *_session ) );
     SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Kind::Saved ) );
 }
@@ -896,8 +902,8 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveLimited )
         rules._saveMode = SurvivalHorrorSaveMode::Limited;
         rules._maxSaves = 1;
     } ) );
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::NoSavesLeft );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::NoSavesLeft );
     SW_EXPECT_EQUAL( 1, getSaveCount( *_session ) );
 }
 
@@ -908,13 +914,36 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveInkRibbon )
 {
     SW_REQUIRE_TRUE( reopen( []( SurvivalHorrorRules& rules )
     { rules._saveMode = SurvivalHorrorSaveMode::InkRibbon; } ) );
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::NoSaveItem );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::NoSaveItem );
     (void)give( "keyRed" );
     (void)give( "ribbon" );
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "ribbon" ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "keyRed" ) );
-    SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::NoSaveItem );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::NoSaveItem );
+}
+
+/**
+ * @brief [SurvivalHorrorRulesTest] 쓰기가 실패한 세이브는 리본과 횟수를 돌려주고 알리지 않는다. 쓰는 동안의 상태에는 리본이 이미 없다(세이브를 불러와 되찾지 못한다)
+ */
+SW_TEST_CASE_F( SurvivalHorrorRulesTest, FailedSaveReturnsTheRibbon )
+{
+    SW_REQUIRE_TRUE( reopen( []( SurvivalHorrorRules& rules )
+    { rules._saveMode = SurvivalHorrorSaveMode::InkRibbon; } ) );
+    (void)give( "ribbon" );
+    int32      ribbonCountInSave = -1;
+    const auto refuseWrite         = [this, &ribbonCountInSave]()
+    {
+        ribbonCountInSave = _grid.getItemCount( "ribbon" );
+        return false;
+    };
+    SW_EXPECT_TRUE( _session->trySave( SW_DELEGATE_LAMBDA( SurvivalHorrorSession::WriteSaveFunction, refuseWrite ) ) == SurvivalHorrorSaveResult::WriteFailed );
+    SW_EXPECT_EQUAL( 0, ribbonCountInSave );
+    SW_EXPECT_EQUAL( 1, _grid.getItemCount( "ribbon" ) );
+    SW_EXPECT_EQUAL( 0, getSaveCount( *_session ) );
+    SW_EXPECT_EQUAL( 0, countEvents( SurvivalHorrorEvent::Kind::Saved ) );
+    SW_EXPECT_TRUE( _session->trySave( makeWriteSave( true ) ) == SurvivalHorrorSaveResult::Ok );
+    SW_EXPECT_EQUAL( 0, _grid.getItemCount( "ribbon" ) );
 }
 
 // ── 퍼즐, 지도 ───────────────────────────────────────────────────────
@@ -1093,7 +1122,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SessionStateRoundTrip )
     SW_REQUIRE_TRUE( _session->tryMoveTo( "cellar" ) );
     SW_REQUIRE_TRUE( _session->trySetFlashlight( true ) );
     _session->applyDamage( 10.0f );
-    (void)_session->trySave();
+    (void)_session->trySave( makeWriteSave( true ) );
     _session->update( GameSeconds{ 1.0f }, false );
 
     optional<SurvivalHorrorSession> restored = makeSession();

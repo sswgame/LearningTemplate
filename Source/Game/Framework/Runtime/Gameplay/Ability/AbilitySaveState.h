@@ -156,7 +156,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr FormatDesc kStateFormat{ "ABIL", 2 }; ///< 2: 어빌리티 레벨 · 배운 어빌리티 · 이펙트를 건 어빌리티를 싣는다. 옛 판은 읽지 않는다
+        static constexpr StateFormatDesc kStateFormat{ "ABIL" };
 
         PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };

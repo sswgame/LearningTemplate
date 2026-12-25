@@ -34,7 +34,7 @@ namespace sw
     class SpawnDirectorDemoComponent : public GameModeComponent
     {
     private:
-        static constexpr FormatDesc kStateFormat{ "FDSP" };
+        static constexpr StateFormatDesc kStateFormat{ "FDSP" };
 
     public:
         REFLECT_BODY();

@@ -18,23 +18,24 @@ namespace sw
             if ( expedition.findCrewMember( player )->isWatching( facility, _areaID ) )
                 return _areaID;
         }
-        vector<hashed_string> listPath;
-        hashed_string         next{};
-        size_t                nearestStep = 0;
-        const auto            consider    = [&]( const hashed_string& targetID )
+        const AreaRoutes routes = facility.computeRoutes( _areaID );
+        hashed_string    next{};
+        optional<int32>  nearestStep;
+        const auto       consider = [&]( const hashed_string& targetID )
         {
-            if ( facility.getGraph().tryGetPath( _areaID, targetID, facility.getFlags(), listPath ) == false )
+            const optional<int32> step = routes.findStepCount( targetID );
+            if ( step.has_value() == false )
                 return;
-            if ( nearestStep != 0 && listPath.size() >= nearestStep )
+            if ( nearestStep.has_value() && *step >= *nearestStep )
                 return;
-            nearestStep = listPath.size();
-            next        = listPath.size() > 1 ? listPath[1] : _areaID;
+            nearestStep = step;
+            next        = *step > 0 ? routes.findNextArea( targetID ) : _areaID;
         };
         if ( def._hunt == ScavengerHunt::Noise )
         {
             for ( const ScavengerNoise& noise : listNoise )
             {
-                const optional<int32> separation = facility.computeStepDistance( _areaID, noise._areaID );
+                const optional<int32> separation = routes.findStepCount( noise._areaID );
                 const bool            bHeard     = separation.has_value() && *separation <= noise._reach;
                 if ( noise._remaining.isActive() && bHeard )
                     consider( noise._areaID );
@@ -53,7 +54,7 @@ namespace sw
                     // 켠 손전등은 sightRange 까지, 어둠 속에서는 움직이는 사람만 옆 칸까지 보인다.
                     const bool            bLit       = member._bLightOn == SW_TRUE;
                     const bool            bMoving    = ( movingMask & ( 1u << static_cast<uint32>( player ) ) ) != 0;
-                    const optional<int32> separation = facility.computeStepDistance( _areaID, member._areaID );
+                    const optional<int32> separation = routes.findStepCount( member._areaID );
                     const bool            bVisible   = bLit || bMoving;
                     if ( separation.has_value() == false || bVisible == false )
                         continue;

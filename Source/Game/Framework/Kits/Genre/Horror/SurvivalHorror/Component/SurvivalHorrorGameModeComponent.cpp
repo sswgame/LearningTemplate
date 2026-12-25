@@ -22,7 +22,7 @@ namespace sw
     {
         struct SurvivalHorrorGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SHGM", 4 }; ///< 4: 가방 슬롯에 부옵션 · 강화 실패 누적. 옛 판은 읽지 않는다
+            static constexpr StateFormatDesc kStateFormat{ "SHGM" };
         };
     } // namespace
 
@@ -195,8 +195,11 @@ namespace sw
                 SaveGameSubsystem* const pSave = game::findSubsystem<SaveGameSubsystem>();
                 if ( pSave == nullptr || pSave->isSaveBlocked() )
                     break;
-                if ( requireSession().trySave() == SurvivalHorrorSaveResult::Ok && pSave->save() == false )
-                    SW_LOG_ERROR_ID( "SurvivalHorror.SaveFailed", "[SurvivalHorror] the save item was used but the save slot was not written" );
+                // shortcut: 디스크 쓰기는 비동기라 그 실패(`SaveGameSavedEvent`)는 저장 아이템을 돌려주지 않는다. 쓰기 실패를 플레이어에게 알리는 화면을 만들 때 함께 돌려준다.
+                const SurvivalHorrorSaveResult result = requireSession().trySave( SW_DELEGATE_LAMBDA( SurvivalHorrorSession::WriteSaveFunction, [pSave]()
+                { return pSave->save(); } ) );
+                if ( result == SurvivalHorrorSaveResult::WriteFailed )
+                    SW_LOG_ERROR_ID( "SurvivalHorror.SaveFailed", "[SurvivalHorror] 세이브 슬롯에 쓰지 못해 저장 아이템을 되돌립니다" );
                 break;
             }
             case SurvivalHorrorInteractionPointKind::ItemBox:
@@ -218,25 +221,27 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::useItemBox()
     {
-        SurvivalHorrorSession& session = requireSession(); // 세션이 있으면 상자도 있다(`initializeSession`)
+        // shortcut: 버튼 하나라 물건을 고르지 못한다(모두 넣기 · 모두 꺼내기). 상자 화면을 만들면 고른 묶음만 옮긴다.
+        SurvivalHorrorSession& session  = requireSession(); // 세션이 있으면 상자도 있다(`initializeSession`)
+        bool                   bStored  = false;
+        const vector<GridItem> listItem = _bag.getItems(); // 넣으면 가방의 목록이 바뀐다
+        for ( const GridItem& item : listItem )
+        {
+            const SurvivalHorrorItemFragment* const pUse = _pItemCatalog->findFragment<SurvivalHorrorItemFragment>( item._itemID );
+            if ( pUse != nullptr && pUse->_kind == SurvivalHorrorItemKind::Key )
+                continue;                                              // 열쇠는 상자에 넣지 않는다(가방에 든 것은 모두 아이템 카탈로그에 있다 — 모양 조회가 모르는 id 를 받지 않는다)
+            if ( session.storeInBox( item._instanceID, item._count ) ) // 상자에 자리가 없는 묶음은 거절한다
+                bStored = true;
+        }
+        if ( bStored )
+            return;
         for ( int32 slot = 0; slot < _itemBox->getSlotCount(); ++slot )
         {
             const InventorySlot& stored = _itemBox->getSlot( slot );
             if ( stored.isEmpty() )
                 continue;
             const hashed_string itemID = stored._itemID;
-            (void)session.takeFromBox( itemID, stored._count ); // 가방이 차면 남은 것은 상자에 있다
-            return;
-        }
-        for ( const GridItem& item : _bag.getItems() )
-        {
-            const SurvivalHorrorItemFragment* const pUse = _pItemCatalog->findFragment<SurvivalHorrorItemFragment>( item._itemID );
-            if ( pUse != nullptr && pUse->_kind == SurvivalHorrorItemKind::Key )
-                continue; // 열쇠는 상자에 넣지 않는다(가방에 든 것은 모두 아이템 카탈로그에 있다 — 모양 조회가 모르는 id 를 받지 않는다)
-            const uint32 instanceID = item._instanceID;
-            const int32  count      = item._count;
-            (void)requireSession().storeInBox( instanceID, count ); // 상자가 차면 거절한다
-            return;
+            (void)session.takeFromBox( itemID, _itemBox->getItemCount( itemID ) ); // 가방이 차면 남은 것은 상자에 있다
         }
     }
 

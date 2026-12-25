@@ -15,7 +15,7 @@ namespace sw
     {
         struct RhythmGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "RHGM" };
+            static constexpr StateFormatDesc kStateFormat{ "RHGM" };
         };
     } // namespace
 

@@ -118,6 +118,7 @@
 					<WalletComponent _localID="5369660221649138481" _componentName="WalletComponent" _bActive="true" />
 					<QuestLogComponent _localID="8809746743272749268" _componentName="QuestLogComponent" _bActive="true" />
 					<InventoryComponent _localID="3917264580126347715" _componentName="InventoryComponent" _bActive="true" _openSlotCount="8" />
+					<HubServerBagComponent _localID="6208417593021874426" _componentName="HubServerBagComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>
 		</node>

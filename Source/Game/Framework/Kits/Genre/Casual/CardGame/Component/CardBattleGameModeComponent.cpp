@@ -13,7 +13,7 @@ namespace sw
     {
         struct CardBattleGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "CBGM" };
+            static constexpr StateFormatDesc kStateFormat{ "CBGM" };
         };
     } // namespace
 

@@ -56,23 +56,23 @@ namespace sw
     {
         struct CommerceDemoComponentInternal
         {
-            static constexpr FormatDesc  kStateFormat{ "CMDM" };
-            static constexpr int32       kMaxNameBytes       = 64;
-            static constexpr float32     kPercent            = 100.0f;
-            static constexpr const utf8* kPaperBagName       = "PaperBag";
-            static constexpr const utf8* kCargoName          = "CargoCrate"; ///< 동료가 지는 배달 화물
-            static constexpr float32     kCrateAboveCarrier  = 0.4f;         ///< 화물 상자가 운반자 위에 얹힌 높이
-            static constexpr const utf8* kShopPanel          = "Shop";
-            static constexpr const utf8* kStoragePanel       = "Storage";
-            static constexpr const utf8* kPostPanel          = "Post";
-            static constexpr const utf8* kAuctionPanel       = "Auction";
-            static constexpr const utf8* kGuildPanel         = "Guild";
-            static constexpr const utf8* kBoxPanel           = "Boxes";
-            static constexpr int32       kBankStep           = 10; ///< 창구 단추 한 번의 금액
-            static constexpr const utf8* kShelfFormat        = "Shelf_%#_%#";
-            static constexpr const utf8* kPlayerName         = "Player"; ///< 거래소의 판매자 · 입찰자 이름
-            static constexpr int32       kMaxAuctionListings = 3;
-            static constexpr int32       kAuctionHistory     = 16;
+            static constexpr StateFormatDesc kStateFormat{ "CMDM" };
+            static constexpr int32           kMaxNameBytes       = 64;
+            static constexpr float32         kPercent            = 100.0f;
+            static constexpr const utf8*     kPaperBagName       = "PaperBag";
+            static constexpr const utf8*     kCargoName          = "CargoCrate"; ///< 동료가 지는 배달 화물
+            static constexpr float32         kCrateAboveCarrier  = 0.4f;         ///< 화물 상자가 운반자 위에 얹힌 높이
+            static constexpr const utf8*     kShopPanel          = "Shop";
+            static constexpr const utf8*     kStoragePanel       = "Storage";
+            static constexpr const utf8*     kPostPanel          = "Post";
+            static constexpr const utf8*     kAuctionPanel       = "Auction";
+            static constexpr const utf8*     kGuildPanel         = "Guild";
+            static constexpr const utf8*     kBoxPanel           = "Boxes";
+            static constexpr int32           kBankStep           = 10; ///< 창구 단추 한 번의 금액
+            static constexpr const utf8*     kShelfFormat        = "Shelf_%#_%#";
+            static constexpr const utf8*     kPlayerName         = "Player"; ///< 거래소의 판매자 · 입찰자 이름
+            static constexpr int32           kMaxAuctionListings = 3;
+            static constexpr int32           kAuctionHistory     = 16;
         };
     } // namespace
 

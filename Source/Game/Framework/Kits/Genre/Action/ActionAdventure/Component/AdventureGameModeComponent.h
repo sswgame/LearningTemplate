@@ -93,7 +93,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( AdventureGameModeComponent );
 
-        static constexpr FormatDesc kStateFormat{ "VLDR" };
+        static constexpr StateFormatDesc kStateFormat{ "VLDR" };
 
         explicit AdventureGameModeComponent( GameObject& owner );
         ~AdventureGameModeComponent() override;

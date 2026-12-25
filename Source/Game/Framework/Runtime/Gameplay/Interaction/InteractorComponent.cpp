@@ -39,7 +39,7 @@ namespace sw
     {
         struct InteractorComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "INTR" };
+            static constexpr StateFormatDesc kStateFormat{ "INTR" };
             /** @brief 복원한 페어드 진행이 참가자의 클립 로딩을 기다리는 최대 틱 수입니다(`PairedAnimationComponent` 의 시작 재시도와 같다). */
             static constexpr uint16 kMaxPairedResumeFrames{ 300 };
 

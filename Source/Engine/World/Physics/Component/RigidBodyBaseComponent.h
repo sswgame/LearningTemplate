@@ -28,7 +28,7 @@ namespace sw
     class RigidBodyBaseComponent;
     class SpinLock;
     class StateIO;
-    struct FormatDesc;
+    struct StateFormatDesc;
     template <typename TDimension>
     struct PhysicsBodyPage;
 
@@ -81,7 +81,7 @@ namespace sw
         /** @brief 동적 바디면 선속도 · 각속도를 0 으로 줍니다(정적 · 키네마틱은 트랜스폼이 운동이다). */
         void resetMotion();
         /** @brief 움직이는 동적 바디의 선속도 · 각속도를 머리 @p format 으로 싣고 읽습니다. 멈춘 바디 · 정적 · 키네마틱은 쓰는 것이 없다. */
-        void serializeState( StateIO& io, const FormatDesc& format );
+        void serializeState( StateIO& io, const StateFormatDesc& format );
         /** @brief 동적 바디면 선속도 · 각속도를 접습니다. 키네마틱 속도는 자세 열에서 백엔드가 낸 잡음이라 접으면 키 복원 뒤 재생이 갈린다. */
         void hashCombineState( Hasher& inoutBuilder ) const;
         /** @brief 지금 속성과 자세의 바디 서술자입니다. @p layer 는 `_layer` 를 푼 번호다(`ScenePhysicsSubsystem::resolveLayer`). */

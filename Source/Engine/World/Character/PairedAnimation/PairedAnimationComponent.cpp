@@ -27,7 +27,7 @@ namespace sw
 
         struct PairedAnimationComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "PANM" };
+            static constexpr StateFormatDesc kStateFormat{ "PANM" };
 
             /** @brief 상태 바이트입니다. 머리 뒤에 세션 스냅샷 바이트(`PairedAnimationSessionSnapshot::writeBytes`)를 싣고, 비었으면 이을 세션이 없다. */
             static void serializeBody( StateIO& io, vector<uint8>& inoutSnapshotBytes )

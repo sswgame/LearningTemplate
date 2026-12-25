@@ -19,7 +19,7 @@ namespace sw
     {
         struct NavMeshAgentComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "NAVA" };
+            static constexpr StateFormatDesc kStateFormat{ "NAVA" };
             // DetourCrowd 샘플(`CrowdTool`)의 배율이다. 범위가 반지름을 따라가야 반지름을 바꾼 뒤에도 회피 · 지름길이 산다.
             static constexpr float32 kCollisionQueryRangePerRadius   = 12.0f;
             static constexpr float32 kPathOptimizationRangePerRadius = 30.0f;

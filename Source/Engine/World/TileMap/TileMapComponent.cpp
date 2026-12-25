@@ -28,7 +28,7 @@ namespace sw
     {
         struct TileMapComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "TMAP" };
+            static constexpr StateFormatDesc kStateFormat{ "TMAP" };
 
             /** @brief 칠한 칸 하나의 상태입니다. */
             struct PaintedCell

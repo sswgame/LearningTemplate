@@ -51,7 +51,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        static constexpr FormatDesc kStateFormat{ "SDMP" };
+        static constexpr StateFormatDesc kStateFormat{ "SDMP" };
 
         /** @brief 떨어뜨린 조각 하나입니다. 상태 복원이 같은 바디로 다시 세울 값(셰이프 · 자른 순간의 포즈)을 함께 듭니다. */
         struct SeveredPiece

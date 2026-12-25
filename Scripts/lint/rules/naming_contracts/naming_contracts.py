@@ -11,6 +11,8 @@ Scripts/lint/rules/naming_contracts/naming_contracts.py
   입출력 인자(`inoutX`)만 있는 것은 고친 여부를 돌려주는 자리라 뺀다.
 - mutable-query — `find` · `is` · `has` · `can` · `compute` · `count` · `get` · `peek` 로 시작하는 비 const 멤버 함수. 규칙이 허용하는 꼴은 `_allows_mutable` 이 뺀다.
 - failing-require: `expected` · bool 을 돌려주는 `require*`. `require` 는 멈추고, 오류를 돌려주는 것은 `validate` 다.
+- format-tag — 저장 형식 둘이 같은 네 글자 표(`FormatDesc` · `StateFormatDesc`)를 쓴다. 표가 같으면 서로의 바이트를 거절하지 못한다. 선언이 모듈마다 흩어져
+  컴파일러가 함께 보지 못하므로 저장소 전체 색인으로 본다. 기준선이 없다(0 곳이 아니면 멈춘다).
 - get-or-create — 이름에 `OrAdd` · `AndCache` 가 있거나 `find…Or(Create|Make|Insert|Load)` 다. 조회 표의 낱말은 `getOrCreate` 와 `acquire` 다.
 
 이름은 처음 선언한 자리가 정하므로 `override` · `final` 선언은 세지 않는다. 형식 밖 정의(`형식::함수`)도 선언이 따로 있어 세지 않는다.
@@ -28,14 +30,15 @@ from __future__ import annotations
 
 import collections
 import re
-from typing import Mapping, NamedTuple
+from typing import Iterable, Mapping, NamedTuple
 
 from common.cpp_text import strip_code
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
 from lint.class_members import FunctionDeclaration, collect_functions
+from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, SourceFile
-from lint.lint_scope import LintScope, read_staged_renames
+from lint.lint_scope import LintScope, list_repo_files, read_staged_renames
 from lint.rule_tables import Baseline
 
 ADVICE = {
@@ -52,6 +55,7 @@ GET_OR_CREATE_WORD = re.compile(rf"(?:OrAdd|AndCache|^find\w*?Or(?:Create|Make|I
 OUTPUT_PARAMETER = re.compile(r"[&*]\s*(?:out[A-Zb]\w*|pp?Out\w*)")   # NamingCpp Parameters 의 출력 인자 이름
 MUTABLE_RESULT = re.compile(r"[iI]terator|_reference\b|\bspan\b|[a-z]View\b|^decltype|^auto\b")   # 값으로 돌려줘도 고칠 자리다(`AudioBlockView`). `string_view` 는 읽기만 한다
 GET_OR_NAME = re.compile(r"(?:get|find)Or[A-Z]")
+FORMAT_TAG = re.compile(r'^\s*(?:static\s+|inline\s+)*constexpr\s+(?:sw::)?(?:State)?FormatDesc\s+\w+\{\s*"(.{4})"', re.M)   # 줄 머리부터 맞춰 주석의 예를 뺀다
 
 
 class ContractRow(NamedTuple):
@@ -90,11 +94,21 @@ def _find_contract_rows(code: str) -> list[ContractRow]:
             for function in collect_functions(code) for kind in _classify_function(function)]
 
 
+def _find_shared_format_tags(list_token: Iterable[str]) -> list[str]:
+    """`표<탭>경로` 토큰 가운데 두 번 넘게 선언한 표의 위반 줄."""
+    map_path: dict[str, list[str]] = collections.defaultdict(list)
+    for token in list_token:
+        tag, path = token.split("\t")
+        map_path[tag].append(path)
+    return [f"{' · '.join(sorted(list_path))}: [format-tag] 저장 형식 표 {tag} 를 함께 쓴다 — 한쪽에 쓰지 않은 네 글자를 준다(Source/Engine/Base/FormatDesc.h)"
+            for tag, list_path in sorted(map_path.items()) if len(list_path) > 1]
+
+
 class NamingContractsRule(LintRule):
     id = "naming-contracts"
     group = "이름"
-    blocks = "동사의 약속과 어긋난 선언(실패하는 get · find, 비 const 조회, 멈추지 않는 require, OrAdd · AndCache)이 파일마다 늘어남"
-    why_not_type = "동사의 뜻은 형식이 모른다"
+    blocks = "동사의 약속과 어긋난 선언(실패하는 get · find, 비 const 조회, 멈추지 않는 require, OrAdd · AndCache)이 파일마다 늘어남, 저장 형식 둘이 같은 네 글자 표를 씀"
+    why_not_type = "동사의 뜻은 형식이 모르고, 흩어진 선언의 겹침은 컴파일러가 함께 보지 못한다"
     tables = ("Baseline",)
     caches_inspect = True
     baseline_comment = ("naming-contracts 의 기준선. 파일 → 꼴 → 선언 수. 규칙을 세울 때 있던 이름만 둔다. "
@@ -120,9 +134,23 @@ class NamingContractsRule(LintRule):
                 list_problem += [f"{path}:{row.line}: [{kind}] {row.label} ({limit} -> {count}) — {ADVICE[kind]}(docs/agents/NamingCpp.md)" for row in found[path] if row.kind == kind]
             else:
                 list_problem.append(baseline.describe_lowered(path, kind, limit, count, self.id))
+        if scope.whole_repo or list_path:
+            list_problem += self._find_format_tag_problems()
         return list_problem + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
 
+    def _find_format_tag_problems(self) -> list[str]:
+        """커밋 훅도 저장소 전체의 표로 본다. 색인은 바뀐 파일만 다시 읽는다. 표 하나를 한 파일이 두 번 선언해도 토큰의 수로 센다."""
+        list_path = [path for path in list_repo_files(self.root) if self.selects(path)]
+        summary = open_facts(self.root, "format-tags", [__file__], list_path, lambda _, text: FORMAT_TAG.findall(text), errors="ignore",
+                             contribute=lambda path, list_tag: [f"{tag}\t{path}" for tag in list_tag]).summary
+        return _find_shared_format_tags(summary.elements())
+
     def self_check(self) -> None:
+        code = (' * 예: `static constexpr StateFormatDesc kStateFormat{ "INVT" };`\n    static constexpr StateFormatDesc kStateFormat{ "INVT" };\n'
+                'inline constexpr FormatDesc  kPack{ "SWPK", 1 };\nstatic constexpr StateFormatDesc kSteps{ "AREA", kArrStep };\n')
+        assert FORMAT_TAG.findall(code) == ["INVT", "SWPK", "AREA"], FORMAT_TAG.findall(code)
+        assert len(_find_shared_format_tags(["INVT\ta.h", "INVT\tb.h", "SWPK\ta.h"])) == 1
+
         def labels(code: str) -> set[tuple[str, str]]:
             return {(row.kind, row.label) for row in _find_contract_rows(strip_code(code))}
 

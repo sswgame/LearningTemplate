@@ -46,8 +46,8 @@ namespace sw
 {
     namespace
     {
-        /** @brief 리플레이 키의 내비게이션 상태 바이트입니다. 에이전트 칸(`NavAgentSimulationState`)을 바꾸면 판을 올린다 — 옛 키는 읽지 않고 거절한다. */
-        constexpr FormatDesc kSimulationStateFormat{ "SWNS", 1 };
+        /** @brief 리플레이 키의 내비게이션 상태 바이트입니다(에이전트 칸은 `NavAgentSimulationState`). */
+        constexpr StateFormatDesc kSimulationStateFormat{ "SWNS" };
 
         /** @brief 리플레이 키의 내비게이션 몫입니다. 에이전트는 주인 id 차례입니다. */
         struct NavSimulationState
@@ -1378,7 +1378,7 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( "GT.Navigation.launchCrowd" );
         _crowdDeltaTime = deltaTime.count();
-        // 종류 하나의 군중은 일 하나가 진행하고 회피 샘플만 그 안에서 작업 풀에 나눈다(`DetourNavCrowd`). 종류끼리는 서로 모르므로 같이 돈다. 결과는 스레드 수와 상관없다.
+        // 종류 하나의 군중은 일 하나가 진행하고 에이전트별 단계를 그 안에서 작업 풀에 나눈다(`DetourNavCrowd`). 합류가 기다리는 시간은 이 일의 길이에서 그 사이의 애니메이션 단계를 뺀 만큼이다. 종류끼리는 서로 모르므로 같이 돈다. 결과는 스레드 수와 상관없다.
         // 띄움 · 합류 자리: 이번 틱의 목적지가 들어가야 해 더 일찍 못 띄우고, 결과(컨트롤러 속도)가 이번 물리에 들어야 해 더 늦게 못 합친다(미루면 한 프레임 지연 · 재생 상태에 비행 중 군중).
         for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
         {
