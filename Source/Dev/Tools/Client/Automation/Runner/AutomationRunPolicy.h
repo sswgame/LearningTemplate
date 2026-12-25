@@ -1,6 +1,6 @@
 /**
  * @file AutomationRunPolicy.h
- * @brief 시나리오 실행의 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`)입니다 — 정지 시한(`_stallFrames` · `_stallWall`) · 반복 실패 차단(`_repeatedFailureLimit`) · 정착 조건의 문턱(`_conditions`).
+ * @brief 시나리오 실행의 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`)입니다 — 정지 시한(`_stallFrames` · `_stallWall`) · 반복 실패 차단(`_repeatedFailureLimit`) · 종료 누수 한도(`_maxShutdownLeakBytes`) · 정착 조건의 문턱(`_conditions`).
  * @details 정착 조건의 문턱은 조건을 등록한 기능이 제 문턱을 받는다(`_mapConditionThreshold` → `AutomationBlocker::configureConditions`) — 이 구조체에 칸을 더하지 않는다.
  *          칸이 하나라도 없거나 범위 밖이면 읽기가 오류다(기본값이 없다). 상용 엔진 비교: Gauntlet 의 하트비트 간격 · 테스트 설정 파일 자리.
  */
@@ -41,6 +41,12 @@ namespace sw
         /** @brief 한 체인에서 같은 대기 실패(종류 + 단계 + 감시 값 · 조건 이름)가 이만큼 나오면 체인을 `RepeatedFailure` 로 멈춘다(1 이상). */
         PROPERTY( Required, Min = 1 )
         uint32 _repeatedFailureLimit{ 0 };
+        /**
+         * @brief `-memory-tracking` 실행이 엔진을 내린 뒤 기동 기준선 뒤로 남겨도 되는 바이트입니다. 넘으면 통과한 시나리오도 진다(1 이상).
+         * @details 0 이 아닌 까닭: 엔진보다 오래 사는 개발 도구 · 호스트 범위가 실행 중 잡은 블록이 섞인다.
+         */
+        PROPERTY( Required, Min = 1 )
+        uint32 _maxShutdownLeakBytes{ 0 };
 
         /** @brief 등록된 정착 조건 이름 → 문턱. 뜻 · 범위는 조건을 등록한 기능이 정한다(`AutomationBlocker::configureConditions`). */
         PROPERTY( Required )

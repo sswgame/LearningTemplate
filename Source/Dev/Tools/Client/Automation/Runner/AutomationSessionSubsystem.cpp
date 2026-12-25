@@ -5,6 +5,7 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
@@ -61,14 +62,18 @@ namespace sw
     {
         /**
          * @class AutomationShutdownWatch
-         * @brief 시나리오 실행 뒤 프로세스 종료를 지켜보는 감시입니다(`IAutomationRuntime::watchShutdown`) — 행(실행기의 감시와 같은 스레드 · 행 처리)과 종료 중에 늘어난 Error 줄을 본다.
+         * @brief 시나리오 실행 뒤 프로세스 종료를 지켜보는 감시입니다(`IAutomationRuntime::watchShutdown`) — 행(실행기의 감시와 같은 스레드 · 행 처리) · 종료 중에 늘어난 Error 줄 · 남은 할당을 본다.
          * @details 단계 보고는 이미 썼다 — 행 보고 경로를 비워 덮지 않고, stderr 줄과 종료 코드 12 만 남긴다. 크래시 처리기는 넘기지 않는다(종료 도중 서비스가 먼저 내려간다).
          */
         class AutomationShutdownWatch final : public IAutomationShutdownWatch
         {
         public:
-            explicit AutomationShutdownWatch( string_view lastStage )
+            /** @param maxLeakedBytes 남아도 되는 바이트. 빈 값이면 누수를 보지 않는다(할당을 추적하지 않은 실행은 셀 것이 없다). */
+            AutomationShutdownWatch( string_view lastStage, const optional<uint64>& maxLeakedBytes )
                 : _errorCountAtStart{ Logger::getErrorCount() }
+                , _maxLeakedBytes{ maxLeakedBytes }
+                , _leakedBytes{ nullopt }
+                , _leakSubscription{ MemoryProfiler::registerShutdownLeakReceiver( &_leakedBytes ) }
                 , _watchdog{}
             {
                 AutomationHangPayload payload;
@@ -88,15 +93,26 @@ namespace sw
             int32 resolveExitCode( int32 exitCode ) const override
             {
                 const uint64 errorCount = Logger::getErrorCount();
-                const int32  resolved   = AutomationExitCodeUtil::resolveShutdownExitStatus( exitCode, _errorCountAtStart, errorCount );
+                int32        resolved   = AutomationExitCodeUtil::resolveShutdownExitStatus( exitCode, _errorCountAtStart, errorCount );
                 if ( resolved != exitCode ) // 로거가 내려간 뒤라 이 줄은 stderr 로 간다. 오류 줄 자신은 로거가 내려가기 전이면 로그 파일에도 있다
                     SW_LOG_ERROR_ID( "AutomationSessionSubsystem.ShutdownErrors", "[Scenario] 시나리오는 통과했지만 종료 중 Error 줄이 %# 개 남았다 - 종료 코드를 %# 로 바꾼다", errorCount - _errorCountAtStart, resolved );
+                if ( _maxLeakedBytes.has_value() == false )
+                    return resolved;
+                const int32 beforeLeak = resolved;
+                resolved               = AutomationExitCodeUtil::resolveShutdownLeakStatus( beforeLeak, _leakedBytes, *_maxLeakedBytes );
+                if ( resolved != beforeLeak && _leakedBytes.has_value() )
+                    SW_LOG_ERROR_ID( "AutomationSessionSubsystem.ShutdownLeak", "[Scenario] 시나리오는 통과했지만 엔진을 내린 뒤 %# 바이트가 남았다(한도 %#, 태그마다의 몫은 위 [MemoryLeak] 줄) - 종료 코드를 %# 로 바꾼다", *_leakedBytes, *_maxLeakedBytes, resolved );
+                else if ( resolved != beforeLeak )
+                    SW_LOG_ERROR_ID( "AutomationSessionSubsystem.ShutdownLeakUnknown", "[Scenario] 시나리오는 통과했지만 종료 누수 보고가 오지 않았다 - 종료 코드를 %# 로 바꾼다", resolved );
                 return resolved;
             }
 
         private:
-            uint64                 _errorCountAtStart; ///< 내리기 시작할 때의 Error 줄 수 — 시나리오 구간의 오류는 실행기의 로그 게이트가 이미 판정했다
-            AutomationHangWatchdog _watchdog;          ///< 소멸이 감시를 내린다(`~AutomationHangWatchdog` 가 `stop`)
+            uint64                                   _errorCountAtStart; ///< 내리기 시작할 때의 Error 줄 수 — 시나리오 구간의 오류는 실행기의 로그 게이트가 이미 판정했다
+            optional<uint64>                         _maxLeakedBytes;    ///< 남아도 되는 바이트. 빈 값이면 보지 않는다
+            optional<uint64>                         _leakedBytes;       ///< 메모리 프로파일러의 종료 보고가 적는다. 오지 않았으면 빈 값
+            MemoryProfiler::ShutdownLeakSubscription _leakSubscription;  ///< 위 칸을 건 구독
+            AutomationHangWatchdog                   _watchdog;          ///< 소멸이 감시를 내린다(`~AutomationHangWatchdog` 가 `stop`)
         };
 
         /** @brief 시나리오가 첫 씬을 선언하는 `<Launch>` 변수의 이름입니다. 체인의 단계는 이 씬을 새로 열고 시작한다. */
@@ -130,6 +146,7 @@ namespace sw
         , _reportPath{}
         , _workingFolder{}
         , _runPolicyError{}
+        , _maxShutdownLeakBytes{ 0 }
         , _startWindowWidth{ 0 }
         , _startWindowHeight{ 0 }
         , _listStartVariable{}
@@ -285,6 +302,8 @@ namespace sw
         // (읽기 오류에는 반복 열쇠가 없다). 1 은 그 자리를 채우는 값일 뿐이다.
         const expected<AutomationRunPolicy> runPolicy = AutomationRunPolicy::load();
         _runPolicyError                               = runPolicy.has_value() ? string() : toString( runPolicy.error() );
+        if ( runPolicy.has_value() )
+            _maxShutdownLeakBytes = runPolicy->_maxShutdownLeakBytes;
         if ( scenarioList.has_value() == false && _runPolicyError.empty() )
             _runPolicyError = toString( scenarioList.error() );
         _pChain = make_unique<AutomationScenarioChain>();
@@ -734,8 +753,11 @@ namespace sw
         // 시나리오를 돌린 실행(체인이 있다)만 — 사람이 띄운 에디터 · 게임의 종료는 감시하지 않는다.
         if ( _owner._pChain == nullptr )
             return nullptr;
-        const string lastStage = _owner._pRunner != nullptr ? _owner._pRunner->getScenario().getName() : string( _owner._pChain->getCurrentPath() );
-        return make_unique<AutomationShutdownWatch>( lastStage );
+        const string     lastStage = _owner._pRunner != nullptr ? _owner._pRunner->getScenario().getName() : string( _owner._pChain->getCurrentPath() );
+        optional<uint64> maxLeakedBytes{ nullopt };
+        if ( engine::getSubsystem<CommandLine>().isFlagGiven( EngineDevArguments::kMemoryTracking ) )
+            maxLeakedBytes = _owner._maxShutdownLeakBytes;
+        return make_unique<AutomationShutdownWatch>( lastStage, maxLeakedBytes );
     }
 
     bool AutomationSessionSubsystem::Runtime::isBusy() const

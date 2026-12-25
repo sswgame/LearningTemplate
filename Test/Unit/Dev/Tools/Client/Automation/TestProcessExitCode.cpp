@@ -56,4 +56,22 @@ SW_TEST_CASE( ProcessExitCodeTest, ErrorsDuringShutdownFailAPassedScenario )
     SW_EXPECT_EQUAL( skipped, AutomationExitCodeUtil::resolveShutdownExitStatus( skipped, 0, 5 ) );
 }
 
+/** @brief [ProcessExitCodeTest] 할당을 추적한 실행은 엔진을 내린 뒤 남은 바이트가 한도를 넘거나 보고가 오지 않으면 진다. 한도까지는 통과이고 이미 진 · 건너뛴 코드는 그대로다 */
+SW_TEST_CASE( ProcessExitCodeTest, LeaksOverTheLimitFailAPassedScenario )
+{
+    const int32 passed  = static_cast<int32>( ProcessExitCode::Passed );
+    const int32 failed  = static_cast<int32>( ProcessExitCode::Failed );
+    const int32 skipped = static_cast<int32>( ProcessExitCode::Skipped );
+    const int32 logged  = static_cast<int32>( ProcessExitCode::UnhandledLog );
+
+    const optional<uint64> atLimit{ uint64{ 100 } };
+    const optional<uint64> overLimit{ uint64{ 101 } };
+    const optional<uint64> noReport{ nullopt };
+    SW_EXPECT_EQUAL( passed, AutomationExitCodeUtil::resolveShutdownLeakStatus( passed, atLimit, 100 ) );
+    SW_EXPECT_EQUAL( failed, AutomationExitCodeUtil::resolveShutdownLeakStatus( passed, overLimit, 100 ) );
+    SW_EXPECT_EQUAL( failed, AutomationExitCodeUtil::resolveShutdownLeakStatus( passed, noReport, 100 ) );
+    SW_EXPECT_EQUAL( logged, AutomationExitCodeUtil::resolveShutdownLeakStatus( logged, overLimit, 100 ) );
+    SW_EXPECT_EQUAL( skipped, AutomationExitCodeUtil::resolveShutdownLeakStatus( skipped, noReport, 100 ) );
+}
+
 SW_TEST_FILE_END()

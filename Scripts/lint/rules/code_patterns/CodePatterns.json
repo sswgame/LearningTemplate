@@ -152,6 +152,7 @@
         "Source/Core/Diagnostics/MemoryProfiler.cpp|s_bHasLeakBaseline": "CRT 디버그 힙(_CrtMemCheckpoint)과 할당 훅은 프로세스 전역이다 — 그 기준점 · 훅 대상이다.",
         "Source/Core/Diagnostics/MemoryProfiler.cpp|s_leakBaseline": "CRT 디버그 힙(_CrtMemCheckpoint)과 할당 훅은 프로세스 전역이다 — 그 기준점 · 훅 대상이다.",
         "Source/Core/Diagnostics/MemoryProfiler.cpp|s_leakBaselineDetailQuery": "CRT 디버그 힙(_CrtMemCheckpoint)과 할당 훅은 프로세스 전역이다 — 그 기준점 · 훅 대상이다.",
+        "Source/Core/Diagnostics/MemoryProfiler.cpp|s_shutdownLeakReceiver": "종료 보고는 서비스 범위가 다 사라진 뒤라 주인 범위로 받는 쪽을 찾을 수 없다 — 시나리오의 종료 감시가 거는 칸 하나(ObserverSlot)다.",
         "Source/Core/Diagnostics/Posix/PosixCallStackCapture.cpp|s_symbolMutex": "백트레이스 심볼 풀이는 프로세스 전역 라이브러리 상태다 — 그것을 지키는 참조 수 · 잠금이다.",
         "Source/Core/Diagnostics/Posix/PosixCrashHandlerProcessHook.cpp|s_pReportingHandler": "크래시 처리 — 시그널 처리기는 문맥 인자 없이 불리고 비동기 시그널 안전 연산만 쓴다. 프로세스에 하나인 처리기의 저장소다.",
         "Source/Core/Diagnostics/Posix/PosixCrashHandlerProcessHook.cpp|s_reportSignalNumber": "크래시 처리 — 시그널 처리기는 문맥 인자 없이 불리고 비동기 시그널 안전 연산만 쓴다. 프로세스에 하나인 처리기의 저장소다.",

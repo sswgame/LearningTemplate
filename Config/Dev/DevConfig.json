@@ -96,6 +96,7 @@
         "_stallFrames": 600,
         "_stallWall": 60,
         "_repeatedFailureLimit": 3,
+        "_maxShutdownLeakBytes": 1048576,
         "_mapConditionThreshold": {
             "RenderTemporalAccumulation": 16,
             "RenderAutoExposure": 0.05,
