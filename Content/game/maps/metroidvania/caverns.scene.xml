@@ -81,8 +81,8 @@
 				<_listComponent>
 					<!-- 오브젝트 자리(쉼터 판정)는 그대로 두고, 바닥이 원점인 벤치 모델만 옛 상자 밑면(0.2 m 아래)에 놓는다 -->
 					<SceneComponent _localID="12574257654564749349" _localPosition="2.5,1.2,0.6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.2,0" _localRotation="0,0,0" _localScale="0.43,0.75,1.1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="common/models/quaternius/props/bench.mesh" _materialPath="common/materials/imported/f311771d602a3be4.material" _sectionName="mi_trim_furniture" _boundsRadius="1.5" _bVisible="true" />
-					<MeshSectionComponent _localID="163493842152903305" _attachComponent="#0244d8c8807cd288" _materialPath="common/materials/imported/e4d9fac2e858c2db.material" _sectionName="mi_trim_metal" _boundsRadius="1.5" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.2,0" _localRotation="0,0,0" _localScale="0.43,0.75,1.1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="common/models/quaternius/props/bench.mesh" _materialPath="common/materials/quaternius/props/bench/mi_trim_furniture.material" _sectionName="mi_trim_furniture" _boundsRadius="1.5" _bVisible="true" />
+					<MeshSectionComponent _localID="163493842152903305" _attachComponent="#0244d8c8807cd288" _materialPath="common/materials/quaternius/props/bench/mi_trim_metal.material" _sectionName="mi_trim_metal" _boundsRadius="1.5" />
 				</_listComponent>
 			</GameObject>
 		</entity>

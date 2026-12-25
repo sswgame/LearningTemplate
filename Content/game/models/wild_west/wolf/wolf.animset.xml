@@ -1,0 +1,4 @@
+<AnimationSet formatVersion="0">
+	<clip name="wolfarmature_idle" path="game/animation/imported/wolfarmature_idle_34bdcfacf80f5a02.animclip" />
+	<clip name="wolfarmature_walking" path="game/animation/imported/wolfarmature_walking_73cc2168f07ca591.animclip" />
+</AnimationSet>

@@ -1,11 +1,11 @@
 <AnimationSet formatVersion="0">
-	<clip name="attack" path="common/animation/imported/attack_cd375b75854d93f4.animclip" />
-	<clip name="attackauto" path="common/animation/imported/attackauto_e01cf626b20b8f0b.animclip" />
-	<clip name="hanging" path="common/animation/imported/hanging_66d6bb85dd6333d0.animclip" />
-	<clip name="hit" path="common/animation/imported/hit_a91ad43614b2fdde.animclip" />
-	<clip name="idle" path="common/animation/imported/idle_1c2a259bb13cf89a.animclip" />
-	<clip name="look" path="common/animation/imported/look_b2bf1b1c109359c7.animclip" />
-	<clip name="run" path="common/animation/imported/run_9f34752b6d1a734b.animclip" />
-	<clip name="turnoff" path="common/animation/imported/turnoff_39d095a3747492b3.animclip" />
-	<clip name="walk" path="common/animation/imported/walk_2e84df6728e8881e.animclip" />
+	<clip name="attack" path="common/animation/imported/attack_390d5f8558fe584b.animclip" />
+	<clip name="attackauto" path="common/animation/imported/attackauto_0b3c3bee5d34c3bf.animclip" />
+	<clip name="hanging" path="common/animation/imported/hanging_2e51e59adc77efb6.animclip" />
+	<clip name="hit" path="common/animation/imported/hit_07273d6414f37ebe.animclip" />
+	<clip name="idle" path="common/animation/imported/idle_f145b8454f1078d6.animclip" />
+	<clip name="look" path="common/animation/imported/look_ebe06de4488dab28.animclip" />
+	<clip name="run" path="common/animation/imported/run_40498c238fc7c9e6.animclip" />
+	<clip name="turnoff" path="common/animation/imported/turnoff_76898eec3b0aa23e.animclip" />
+	<clip name="walk" path="common/animation/imported/walk_9b3d3374ab00505d.animclip" />
 </AnimationSet>

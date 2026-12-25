@@ -5,14 +5,14 @@
 			                       _localID="1"
 			                       _bActive="true"
 			                       _meshID="common/models/quaternius/outfits/male/male_peasant_arms.mesh"
-			                       _materialPath="common/materials/imported/f6881878f7776fd5.material"
+			                       _materialPath="common/materials/imported/f6881578f7776abc.material"
 			                       _sectionName="mi_peasant"
 			                       _skeletonPath="common/models/quaternius/outfits/male/male_peasant_arms/male_peasant_arms.skeleton.xml" />
 			<MeshSectionComponent _componentName="MeshSectionComponent"
 			                      _localID="2"
 			                      _bActive="true"
 			                      _attachComponent="#0000000000000001"
-			                      _materialPath="common/materials/imported/5b4770671cfbc91f.material"
+			                      _materialPath="common/materials/imported/5b4771671cfbcad2.material"
 			                      _sectionName="mi_regular_male" />
 		</_listComponent>
 	</GameObject>

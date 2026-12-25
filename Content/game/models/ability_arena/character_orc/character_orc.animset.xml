@@ -1,35 +1,35 @@
 <AnimationSet formatVersion="0">
-	<clip name="attack-kick-left" path="game/animation/imported/attack-kick-left_71a9830b7cb67aac.animclip" />
-	<clip name="attack-kick-right" path="game/animation/imported/attack-kick-right_d9bd4f8c8499173a.animclip" />
-	<clip name="attack-melee-left" path="game/animation/imported/attack-melee-left_e51fe91e8b6bf00e.animclip" />
-	<clip name="attack-melee-right" path="game/animation/imported/attack-melee-right_e1547a29041c1871.animclip" />
-	<clip name="crouch" path="game/animation/imported/crouch_f33af4a90623f316.animclip" />
-	<clip name="die" path="game/animation/imported/die_6b6292dbfaf56c51.animclip" />
-	<clip name="drive" path="game/animation/imported/drive_931337b5f0f20330.animclip" />
-	<clip name="emote-no" path="game/animation/imported/emote-no_07d26845668c46c0.animclip" />
-	<clip name="emote-yes" path="game/animation/imported/emote-yes_eeb93da0706788ed.animclip" />
-	<clip name="fall" path="game/animation/imported/fall_0f616a6f67296f74.animclip" />
-	<clip name="holding-both" path="game/animation/imported/holding-both_91e2e6ab9045fe05.animclip" />
-	<clip name="holding-both-shoot" path="game/animation/imported/holding-both-shoot_cba69201b00c1da3.animclip" />
-	<clip name="holding-left" path="game/animation/imported/holding-left_ba8a421c4252374c.animclip" />
-	<clip name="holding-left-shoot" path="game/animation/imported/holding-left-shoot_8ecd618b02244f90.animclip" />
-	<clip name="holding-right" path="game/animation/imported/holding-right_b5faf20130dd86bc.animclip" />
-	<clip name="holding-right-shoot" path="game/animation/imported/holding-right-shoot_28805243e4b553d4.animclip" />
-	<clip name="idle" path="game/animation/imported/idle_120537a756630b64.animclip" />
-	<clip name="interact-left" path="game/animation/imported/interact-left_5d8d8d675e8af10b.animclip" />
-	<clip name="interact-right" path="game/animation/imported/interact-right_a7ab1f1531c1e4ed.animclip" />
-	<clip name="jump" path="game/animation/imported/jump_59abb312fdc70f5d.animclip" />
-	<clip name="pick-up" path="game/animation/imported/pick-up_af2791b618d547ab.animclip" />
-	<clip name="sit" path="game/animation/imported/sit_74ff86f202d63e46.animclip" />
-	<clip name="sprint" path="game/animation/imported/sprint_fa49d895cfea20e5.animclip" />
-	<clip name="static" path="game/animation/imported/static_0edae5bfa27c37de.animclip" />
-	<clip name="walk" path="game/animation/imported/walk_cc7fe9949ecb7200.animclip" />
-	<clip name="wheelchair-look-left" path="game/animation/imported/wheelchair-look-left_41f521f8d9583b22.animclip" />
-	<clip name="wheelchair-look-right" path="game/animation/imported/wheelchair-look-right_3af64a26d7534b88.animclip" />
-	<clip name="wheelchair-move-back" path="game/animation/imported/wheelchair-move-back_3b6e9d7775fe2d8f.animclip" />
+	<clip name="attack-kick-left" path="game/animation/imported/attack-kick-left_b535bb533e92343c.animclip" />
+	<clip name="attack-kick-right" path="game/animation/imported/attack-kick-right_058c814c6fbbb6ad.animclip" />
+	<clip name="attack-melee-left" path="game/animation/imported/attack-melee-left_03aca0e6f3cdfcf0.animclip" />
+	<clip name="attack-melee-right" path="game/animation/imported/attack-melee-right_408525a515c67d5b.animclip" />
+	<clip name="crouch" path="game/animation/imported/crouch_92b234660d22b906.animclip" />
+	<clip name="die" path="game/animation/imported/die_295a1570685a703b.animclip" />
+	<clip name="drive" path="game/animation/imported/drive_3c9d94dfcea1dfe3.animclip" />
+	<clip name="emote-no" path="game/animation/imported/emote-no_60b1e87fff755452.animclip" />
+	<clip name="emote-yes" path="game/animation/imported/emote-yes_23c52f9211831398.animclip" />
+	<clip name="fall" path="game/animation/imported/fall_a0618d4919262019.animclip" />
+	<clip name="holding-both" path="game/animation/imported/holding-both_68872834875fadd5.animclip" />
+	<clip name="holding-both-shoot" path="game/animation/imported/holding-both-shoot_57b3e0752e5a3987.animclip" />
+	<clip name="holding-left" path="game/animation/imported/holding-left_a0ff18964a359324.animclip" />
+	<clip name="holding-left-shoot" path="game/animation/imported/holding-left-shoot_72cd311e55b4070b.animclip" />
+	<clip name="holding-right" path="game/animation/imported/holding-right_228d528fcaa7dbb3.animclip" />
+	<clip name="holding-right-shoot" path="game/animation/imported/holding-right-shoot_707711d0cce22c2c.animclip" />
+	<clip name="idle" path="game/animation/imported/idle_8842430a504c7bae.animclip" />
+	<clip name="interact-left" path="game/animation/imported/interact-left_0d03e6c1a51cbf9c.animclip" />
+	<clip name="interact-right" path="game/animation/imported/interact-right_8977b12f4b1306d3.animclip" />
+	<clip name="jump" path="game/animation/imported/jump_38f67c03d787e479.animclip" />
+	<clip name="pick-up" path="game/animation/imported/pick-up_ae776351d13b6e52.animclip" />
+	<clip name="sit" path="game/animation/imported/sit_c07852e843bd85a3.animclip" />
+	<clip name="sprint" path="game/animation/imported/sprint_5fcc6b21bf626999.animclip" />
+	<clip name="static" path="game/animation/imported/static_8a1a10fff7e88e2e.animclip" />
+	<clip name="walk" path="game/animation/imported/walk_5faa408e38ab6d18.animclip" />
+	<clip name="wheelchair-look-left" path="game/animation/imported/wheelchair-look-left_b1fc9b5cd81f5b01.animclip" />
+	<clip name="wheelchair-look-right" path="game/animation/imported/wheelchair-look-right_cb21a3d48ac35f9c.animclip" />
+	<clip name="wheelchair-move-back" path="game/animation/imported/wheelchair-move-back_e37347a94b032a56.animclip" />
 	<clip name="wheelchair-move-forward"
-	      path="game/animation/imported/wheelchair-move-forward_c2009d1f44cf45de.animclip" />
-	<clip name="wheelchair-move-left" path="game/animation/imported/wheelchair-move-left_f464d03f74e9cfe1.animclip" />
-	<clip name="wheelchair-move-right" path="game/animation/imported/wheelchair-move-right_cc737a2ef4730793.animclip" />
-	<clip name="wheelchair-sit" path="game/animation/imported/wheelchair-sit_a1d682bc718e7944.animclip" />
+	      path="game/animation/imported/wheelchair-move-forward_2bb473d637eb8a67.animclip" />
+	<clip name="wheelchair-move-left" path="game/animation/imported/wheelchair-move-left_0ba10c188213f330.animclip" />
+	<clip name="wheelchair-move-right" path="game/animation/imported/wheelchair-move-right_8c47975c7b0e25ff.animclip" />
+	<clip name="wheelchair-sit" path="game/animation/imported/wheelchair-sit_40a4cd9debc742b0.animclip" />
 </AnimationSet>

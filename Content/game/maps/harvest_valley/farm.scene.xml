@@ -1433,7 +1433,7 @@
 					               _attachOwnerID="0"
 					               _attachComponent="#ae80bcb72e918025"
 					               _meshID="common/models/quaternius/nature/bush_common.mesh"
-					               _materialPath="common/materials/imported/e1a6f795361f21e1.material"
+					               _materialPath="common/materials/quaternius/nature/bush_common/leaves_twistedtree.material"
 					               _boundsRadius="1.9"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
@@ -1455,7 +1455,7 @@
 					               _attachOwnerID="0"
 					               _attachComponent="#ae80bcb72e918025"
 					               _meshID="common/models/quaternius/nature/fern_1.mesh"
-					               _materialPath="common/materials/imported/f58c1500c3d30251.material"
+					               _materialPath="common/materials/quaternius/nature/fern_1/leaves.material"
 					               _boundsRadius="6.8"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />

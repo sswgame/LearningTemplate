@@ -4,5 +4,12 @@
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="3428df7477b8ca4a0f8ebf5867d52682" />
+		<AssetImportOutput _name="/guest_person.impostor_albedo.astc.dds" _guid="14bc3a51b70613eb55714710e5252f8a" />
+		<AssetImportOutput _name="/guest_person.impostor_albedo.dds" _guid="39a9c4c3ae2d9bc7b07f8229ab4e38e0" />
+		<AssetImportOutput _name="/guest_person.impostor_albedo.etc2.dds" _guid="78df7ba8fba99139afdcfda625b6e35b" />
+		<AssetImportOutput _name="/guest_person.impostor_normal.astc.dds" _guid="0623825c7961a220d23fda68610be39f" />
+		<AssetImportOutput _name="/guest_person.impostor_normal.dds" _guid="918690a5aa279c458bbcff27ad71feb3" />
+		<AssetImportOutput _name="/guest_person.impostor_normal.etc2.dds" _guid="e8b40a747444a780c5a40b1e1604a815" />
+		<AssetImportOutput _name="/materials/colormap.material" _guid="c11a13cb1ea1a0701b10d1feb81d3713" />
 	</_listOutput>
 </AssetMeta>
