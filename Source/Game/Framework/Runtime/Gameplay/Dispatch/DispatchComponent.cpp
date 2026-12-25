@@ -6,6 +6,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/DeterministicRandom32.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/UI/Interface/ISubtitleSink.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
