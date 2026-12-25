@@ -1,4 +1,4 @@
-// EXPECT-ERROR: ExtraAttributes, ChildElement and RepeatedElement exclude each other
+// EXPECT-ERROR: ExtraAttributes, ChildElement, RepeatedElement and ElementText exclude each other
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"

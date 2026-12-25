@@ -247,7 +247,9 @@ namespace sw
         /** @brief 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(PROPERTY(RepeatedElement)). */
         uint8 _bRepeatedElement : 1;
         /** @brief 적었으면 원소가 하나 이상이어야 하는 목록입니다(PROPERTY(NonEmpty)). */
-        uint8 _bNonEmpty        : 1;
+        uint8 _bNonEmpty : 1;
+        /** @brief 원소의 본문 글이 값인 칸입니다(PROPERTY(ElementText)). */
+        uint8 _bElementText     : 1;
         uint8 _bHideInInspector : 1;
         /** @brief 인스펙터 확장이 직접 그리는 칸입니다(PROPERTY(InspectorExtension)). */
         uint8 _bInspectorExtension : 1;

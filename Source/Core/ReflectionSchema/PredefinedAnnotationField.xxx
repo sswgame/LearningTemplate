@@ -149,6 +149,8 @@ REGISTER_ANNOTATION_FIELD( Property, ItemElement, _itemElement, Runtime )
 REGISTER_ANNOTATION_FIELD( Property, RepeatedElement, _bRepeatedElement, Runtime )
 // 적었으면 원소가 하나 이상이어야 하는 목록이다(JSON Schema `minItems: 1` 자리) — 빈 목록은 적다 만 것이라 읽기 오류다. 반드시 적는 목록이면 Required 를 함께 적는다. 컨테이너가 아니면 파서 오류
 REGISTER_ANNOTATION_FIELD( Property, NonEmpty, _bNonEmpty, Runtime )
+// 원소의 본문 글이 이 칸의 값이다(`<layer name="cost">1 2 3</layer>` 의 `1 2 3`, C# `[XmlText]` 자리). 형식마다 하나이고, 빈 본문은 적지 않은 것이다. JSON 에서는 보통 칸이다
+REGISTER_ANNOTATION_FIELD( Property, ElementText, _bElementText, Runtime )
 // 네트워크 복제 대상(`PropertyRoleUtil::collectReplicatedProperties`). RepNotify 를 적으면 Replicated 이기도 하다
 REGISTER_ANNOTATION_FIELD( Property, Replicated, _bReplicated, Runtime )
 // 받은 값으로 바꾼 뒤 부를 같은 타입의 메서드 — void fn() 또는 void fn( const T& oldValue ). 없거나 모양이 다르면 파서 오류

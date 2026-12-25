@@ -196,11 +196,12 @@ namespace sw
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYNonEmptyNotList", type._site, "PROPERTY( NonEmpty ) on '%#' - the field must be a list. Write Required for one value.", owner );
                 bValid = false;
             }
-            // 한 칸을 적는 자리는 하나다 — 속성 · 감싼 원소 · 되풀이하는 원소 가운데 둘을 고르면 읽기가 어느 쪽을 볼지 정하지 못한다.
-            const int32 placeCount = static_cast<int32>( prop._bExtraAttributes ) + static_cast<int32>( prop._bChildElement ) + static_cast<int32>( prop._bRepeatedElement );
+            // 한 칸을 적는 자리는 하나다 — 속성 · 감싼 원소 · 되풀이하는 원소 · 본문 가운데 둘을 고르면 읽기가 어느 쪽을 볼지 정하지 못한다.
+            const int32 placeCount = static_cast<int32>( prop._bExtraAttributes ) + static_cast<int32>( prop._bChildElement ) + static_cast<int32>( prop._bRepeatedElement ) + static_cast<int32>( prop._bElementText );
             if ( placeCount > 1 )
             {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYElementPlaceTwice", type._site, "PROPERTY( ... ) on '%#' - ExtraAttributes, ChildElement and RepeatedElement exclude each other. Keep one.", owner );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYElementPlaceTwice", type._site, "PROPERTY( ... ) on '%#' - ExtraAttributes, ChildElement, RepeatedElement and ElementText exclude each other. Keep one.",
+                                        owner );
                 bValid = false;
             }
             const bool bWrappedList = prop._bChildElement == SW_TRUE && prop._container._bIsContainer == SW_TRUE;

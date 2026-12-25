@@ -16,7 +16,6 @@
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -27,8 +26,8 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
 #include "Engine/World/Object/Prefab/PrefabPathStack.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -69,71 +68,6 @@ namespace sw
                 }
                 outNode._localID = *localID;
                 return true;
-            }
-
-            static void collectPrefabRefsFromText( const utf8* pText, vector<string>& outListPath )
-            {
-                if ( StringUtil::isNullOrEmpty( pText ) )
-                    return;
-                if ( StringUtil::contains( pText, ".prefab", TextCase::IgnoreCase ) == false )
-                    return;
-                outListPath.push_back( pText );
-            }
-
-            static void collectPrefabRefsFromXML( XMLNode node, vector<string>& outListPath )
-            {
-                if ( node.isValid() == false )
-                    return;
-                collectPrefabRefsFromText( node.getText(), outListPath );
-                for ( XMLAttribute attr = node.getFirstAttribute(); attr; attr = attr.getNext() )
-                {
-                    collectPrefabRefsFromText( attr.getValue(), outListPath );
-                }
-                for ( const XMLNode childNode : node.children() )
-                {
-                    collectPrefabRefsFromXML( childNode, outListPath );
-                }
-            }
-
-            /** @brief XML 글 하나(상태 · 오버라이드 · 펼친 상태) 안의 `.prefab` 경로를 모읍니다. */
-            static void collectPrefabRefsFromXMLText( string_view xmlText, vector<string>& outListPath )
-            {
-                const string_view trimmed = StringUtil::trim( xmlText );
-                if ( trimmed.empty() )
-                    return;
-                XMLDocument doc;
-                if ( doc.parse( trimmed ) == false )
-                    return;
-                collectPrefabRefsFromXML( doc.getRoot(), outListPath );
-            }
-
-            static void collectPrefabRefsFromJSON( JSONValue value, vector<string>& outListPath )
-            {
-                if ( value.isValid() == false )
-                    return;
-                if ( value.isString() )
-                {
-                    const string text = value.asString();
-                    collectPrefabRefsFromText( text.c_str(), outListPath );
-                    return;
-                }
-                if ( value.isObject() )
-                {
-                    const vector<string> listKey = value.getMemberNames();
-                    for ( const string& key : listKey )
-                    {
-                        collectPrefabRefsFromJSON( value.get( key ), outListPath );
-                    }
-                    return;
-                }
-                if ( value.isArray() )
-                {
-                    const size_t count = value.size();
-                    for ( size_t index = 0; index < count; ++index )
-                    {
-                        collectPrefabRefsFromJSON( value.at( index ), outListPath );
-                    }
-                }
             }
 
             /** @brief @p path 가 목록에 없으면 끝에 더합니다(대소문자 · 구분자를 무시한 캐시 키로 비교한다). @p inoutListKey 는 @p inoutListPath 와 같은 자리의 캐시 키라 목록 원소마다 키를 다시 만들지 않는다. */
@@ -556,7 +490,7 @@ namespace sw
             _name = PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) );
 
         const XMLNode bodyNode = root.findChild( PrefabAssetInternal::kGameObject );
-        const string  basePath = DataInheritance::resolveBaseText( root.getAttributeText( DataInheritance::kBaseAttribute ) );
+        const string  basePath = DataInheritance::resolveBaseText( rootParams._base );
         if ( basePath.empty() )
         {
             if ( bodyNode.isValid() == false )
@@ -753,12 +687,17 @@ namespace sw
             return false;
         }
 
+        // 루트 칸(판 · 부모 · 이름)은 저작 문서와 펼친 짝이 같다 — 두 루트에 같은 글을 적는다.
+        const auto writeRootHeader = [this]( const XMLNode& node )
+        {
+            node.setAttribute( "formatVersion", static_cast<uint32>( PrefabAsset::kAssetType._formatVersion ) );
+            if ( _basePath.empty() == false )
+                node.setAttribute( DataInheritance::kBaseAttribute, string_view( DataInheritance::makeBaseText( _basePath ) ) );
+            XMLFields::writeProperties( node, PrefabRootParams{ _name } );
+        };
         XMLDocument xmlDoc;
         XMLNode     root = xmlDoc.appendRoot( PrefabAssetInternal::kRoot );
-        root.setAttribute( "formatVersion", static_cast<uint32>( PrefabAsset::kAssetType._formatVersion ) );
-        if ( _basePath.empty() == false )
-            root.setAttribute( DataInheritance::kBaseAttribute, string_view( DataInheritance::makeBaseText( _basePath ) ) );
-        XMLFields::writeProperties( root, PrefabRootParams{ _name } );
+        writeRootHeader( root );
 
         // 저장 입구에 넘기는 빼지 않은 짝(펼친 한 벌)이다. 루트 칸은 같고 본문 · 노드는 갈래가 채운다.
         string                      convertedBody;
@@ -766,10 +705,7 @@ namespace sw
         const string                fullBody = bodyView.has_value() ? string{ *bodyView } : string{};
         XMLDocument                 completeDoc;
         const XMLNode               completeRoot = completeDoc.appendRoot( PrefabAssetInternal::kRoot );
-        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute; attribute = attribute.getNext() )
-        {
-            completeRoot.setAttribute( attribute.getName(), attribute.getValue() );
-        }
+        writeRootHeader( completeRoot );
         bool bCompleteNodes = true;
 
         // 변형은 부모와 다른 점만 쓴다. 다른 점을 만들지 못하면 쓰지 않는다 — 모든 칸을 적어 부모를 끊지 않는다.
@@ -1019,25 +955,14 @@ namespace sw
         {
             if ( node.isResolved() )
             {
-                PrefabAssetInternal::collectPrefabRefsFromXMLText( node._resolvedStateXML, listFound );
+                PrefabOverrides::collectPrefabPaths( node._resolvedStateXML, SerializeFormat::XML, listFound );
                 continue;
             }
             listFound.push_back( node._prefabPath );
-            PrefabAssetInternal::collectPrefabRefsFromXMLText( node._overrideXML, listFound );
+            PrefabOverrides::collectPrefabPaths( node._overrideXML, SerializeFormat::XML, listFound );
         }
-        PrefabAssetInternal::collectPrefabRefsFromXMLText( _variantOverrideXML, listFound ); // 물려받은 부품에 덮어쓴 값(`<Part>`)은 상태에 합쳐지지 않는다
-
-        const string trimmed{ StringUtil::trim( _stateData ) };
-        if ( trimmed.empty() == false && _stateFormat == SerializeFormat::JSON )
-        {
-            JSONDocument doc;
-            if ( doc.parse( trimmed ) )
-                PrefabAssetInternal::collectPrefabRefsFromJSON( doc.getRoot(), listFound );
-        }
-        else
-        {
-            PrefabAssetInternal::collectPrefabRefsFromXMLText( trimmed, listFound );
-        }
+        PrefabOverrides::collectPrefabPaths( _variantOverrideXML, SerializeFormat::XML, listFound ); // 물려받은 부품에 덮어쓴 값(`<Part>`)은 상태에 합쳐지지 않는다
+        PrefabOverrides::collectPrefabPaths( _stateData, _stateFormat == SerializeFormat::JSON ? SerializeFormat::JSON : SerializeFormat::XML, listFound );
 
         vector<string> listKey;
         for ( const string& path : listFound )

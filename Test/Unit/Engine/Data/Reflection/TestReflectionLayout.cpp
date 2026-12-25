@@ -1299,6 +1299,62 @@ SW_TEST_CASE( ReflectionContainersTest, WriteEveryAttributeLeavesChildElementsTo
 }
 
 /**
+ * @brief [ReflectionContainersTest] 본문 칸(`PROPERTY( ElementText )`)은 원소의 글을 읽고 쓴다. 빈 본문은 적지 않은 것이고, 본문 칸 이름의 속성은 모르는 이름이다
+ * @details 결함이면 속성과 본문을 함께 가진 원소(타일맵 셀 · 데이터 레이어)가 본문만 손 읽기로 돌아간다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, ElementTextReadsAndWritesTheBody )
+{
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( "<Row name=\"cost\">\n\t1 2\n\t-3\n</Row>" ) );
+    sw::ValidationContext  context( "Row" );
+    sw::PropertyWrittenSet written;
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementTextSubject>( document.getRoot(), context, written );
+    SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, read._listValue.size() );
+    SW_EXPECT_EQUAL( -3, read._listValue[2] );
+    SW_EXPECT_TRUE( written.isWritten( read, read._listValue ) );
+
+    // 쓴 글을 다시 읽으면 같다. 빈 목록은 본문을 쓰지 않는다.
+    sw::XMLDocument   writtenDocument;
+    const sw::XMLNode root = writtenDocument.appendRoot( "Row" );
+    sw::XMLFields::writeProperties( root, read );
+    sw::ValidationContext rereadContext( "Row" );
+    const auto [reread, bReread] = sw::XMLFields::readProperties<sw::ElementTextSubject>( root, rereadContext );
+    SW_REQUIRE_TRUE_MSG( bReread, writtenDocument.saveToString().c_str() );
+    SW_EXPECT_TRUE( reread._name == sw::hashed_string( "cost" ) && reread._listValue == read._listValue );
+    sw::XMLDocument   emptyDocument;
+    const sw::XMLNode emptyRoot = emptyDocument.appendRoot( "Row" );
+    sw::XMLFields::writeProperties( emptyRoot, sw::ElementTextSubject{} );
+    SW_EXPECT_TRUE( sw::string_view( emptyRoot.getText() ).empty() );
+
+    /** @brief 틀린 원소 하나와 그 읽기가 남길 오류 id 입니다. */
+    struct BadRow
+    {
+        const utf8* _pXML;
+        const utf8* _pLogID;
+    };
+    const BadRow arrBadRow[] = {
+        {           "<Row>1 x</Row>", "XMLFields.ValueUnreadable" }, // 숫자가 아닌 낱말
+        { "<Row listValue=\"1 2\"/>",    "XMLFields.UnknownField" }, // 본문 칸은 속성으로 적지 않는다
+    };
+    for ( const BadRow& bad : arrBadRow )
+    {
+        sw::XMLDocument badDocument;
+        SW_REQUIRE_TRUE( badDocument.parse( bad._pXML ) );
+        sw::ValidationContext badContext( "Row" );
+        SW_EXPECT_FALSE_MSG( sw::XMLFields::readProperties<sw::ElementTextSubject>( badDocument.getRoot(), badContext )._bValid, bad._pXML );
+        SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( badContext, bad._pLogID ) );
+    }
+
+    // 필수 본문 칸의 빈 본문은 빠진 칸이다.
+    sw::XMLDocument blankDocument;
+    SW_REQUIRE_TRUE( blankDocument.parse( "<Row>  </Row>" ) );
+    sw::ValidationContext blankContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::readProperties<sw::RequiredElementTextSubject>( blankDocument.getRoot(), blankContext )._bValid );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( blankContext, "XMLFields.RequiredFieldMissing" ) );
+}
+
+/**
  * @brief [ReflectionContainersTest] 종류 키가 형식을 고르는 줄은 머리 칸과 열린 이름 목록으로 읽고, 열린 이름을 고른 구조체로 다시 읽는다. 품은 줄 목록은 배열 글로 와 같은 입구로 읽힌다
  * @details JSON 의 열린 이름은 글 · 수 · 불리언은 그 글, 배열 · 객체는 한 줄 JSON 글이다. 결함이면 부하 시나리오 단계처럼 종류마다 칸이 다른 목록이 손 읽기로 돌아간다.
  */

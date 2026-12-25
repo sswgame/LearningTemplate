@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
@@ -12,6 +12,8 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -54,6 +56,59 @@ namespace sw
                 /** @brief 덮어쓰기 글의 키 @p key 가 이 컴포넌트를 가리키면 true 입니다. */
                 bool isKey( string_view key ) const { return key.empty() == false && _key == key; }
             };
+
+            /** @brief 글 @p text 가 프리팹 경로로 보이면(`.prefab` 이 들었으면) @p inoutListPath 에 더합니다. */
+            static void appendIfPrefabPath( const utf8* pText, vector<string>& inoutListPath )
+            {
+                if ( StringUtil::isNullOrEmpty( pText ) == false && StringUtil::contains( pText, ".prefab", TextCase::IgnoreCase ) )
+                    inoutListPath.push_back( pText );
+            }
+
+            /** @brief 원소 @p node 와 그 아래의 모든 속성 값 · 원소 글에서 프리팹 경로를 모읍니다(`PrefabOverrides::collectPrefabPaths` 의 XML 쪽). */
+            static void collectPrefabPathsFromXML( const XMLNode& node, vector<string>& inoutListPath )
+            {
+                if ( node.isValid() == false )
+                    return;
+                appendIfPrefabPath( node.getText(), inoutListPath );
+                for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                {
+                    appendIfPrefabPath( attribute.getValue(), inoutListPath );
+                }
+                for ( const XMLNode child : node.children() )
+                {
+                    collectPrefabPathsFromXML( child, inoutListPath );
+                }
+            }
+
+            /** @brief JSON 값 @p value 와 그 아래의 모든 글에서 프리팹 경로를 모읍니다(`PrefabOverrides::collectPrefabPaths` 의 JSON 쪽). */
+            static void collectPrefabPathsFromJSON( JSONValue value, vector<string>& inoutListPath )
+            {
+                if ( value.isValid() == false )
+                    return;
+                if ( value.isString() )
+                {
+                    const string text = value.asString();
+                    appendIfPrefabPath( text.c_str(), inoutListPath );
+                    return;
+                }
+                if ( value.isObject() )
+                {
+                    const vector<string> listKey = value.getMemberNames();
+                    for ( const string& key : listKey )
+                    {
+                        collectPrefabPathsFromJSON( value.get( key ), inoutListPath );
+                    }
+                    return;
+                }
+                if ( value.isArray() )
+                {
+                    const size_t count = value.size();
+                    for ( size_t index = 0; index < count; ++index )
+                    {
+                        collectPrefabPathsFromJSON( value.at( index ), inoutListPath );
+                    }
+                }
+            }
 
             /** @brief 이름이 정확히 같은 첫 자식 원소입니다. 없으면 무효 노드입니다. */
             static XMLNode findChildElement( const XMLNode& parent, const utf8* pName )
@@ -743,5 +798,22 @@ namespace sw
             outListPartOverride.push_back( PrefabPartOverride{ string{ pPath }, body.toString() } );
         }
         return true;
+    }
+
+    void PrefabOverrides::collectPrefabPaths( string_view stateText, SerializeFormat format, vector<string>& inoutListPath )
+    {
+        const string_view trimmed = StringUtil::trim( stateText );
+        if ( trimmed.empty() )
+            return;
+        if ( format == SerializeFormat::JSON )
+        {
+            JSONDocument doc;
+            if ( doc.parse( trimmed ) )
+                PrefabOverridesInternal::collectPrefabPathsFromJSON( doc.getRoot(), inoutListPath );
+            return;
+        }
+        XMLDocument doc;
+        if ( doc.parse( trimmed ) )
+            PrefabOverridesInternal::collectPrefabPathsFromXML( doc.getRoot(), inoutListPath );
     }
 } // namespace sw

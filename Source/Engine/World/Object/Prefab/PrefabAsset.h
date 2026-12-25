@@ -18,13 +18,16 @@
 #include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 프리팹 루트(`<Prefab formatVersion name>`)의 칸입니다. `formatVersion` 은 에셋 형식이 읽는다. */
+    /**
+     * @brief 프리팹 루트(`<Prefab formatVersion _base name>`)의 칸입니다. `formatVersion` 은 에셋 형식이 읽는다.
+     * @details `_base` 는 변형이 가리키는 부모의 참조 글이다(`DataInheritance::resolveBaseText`). 쓰는 쪽은 속성 차례를 지키려고 `_base` 를 직접 적고 이 칸을 비워 둔다.
+     */
     REFLECT()
     struct SW_API PrefabRootParams
     {
@@ -32,6 +35,8 @@ namespace sw
 
         PROPERTY()
         string _name{};
+        PROPERTY( ExternalKey = "_base" )
+        string _base{};
     };
 
     struct ObjectIdentity;

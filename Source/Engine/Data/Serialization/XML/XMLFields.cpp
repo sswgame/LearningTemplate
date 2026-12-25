@@ -417,6 +417,24 @@ namespace sw
                 else
                     (void)node.removeChild( child );
             }
+
+            /**
+             * @brief 본문 칸(`PROPERTY( ElementText )`)을 원소의 글로 씁니다(본문 읽기의 짝). @p pDefaults 와 같은 칸은 필수가 아니면 쓰지 않는다.
+             * @details 빈 글도 쓰지 않는다 — 줄을 나눠 적는 큰 목록(타일맵 셀)은 쓰는 쪽이 본문을 먼저 적고 이 칸을 비워 둔다.
+             */
+            static void writeElementText( const XMLNode& node, const PropertyInfo& prop, const void* pInstance, const void* pDefaults, const SerializeContext& context )
+            {
+                // 글로 견준다 — 속성 칸의 기본값 생략(`writeProperties`)과 같은 판정이다.
+                const ISequenceContainerWrapper* const pList  = PropertySerializer::findTextList( prop, context );
+                const auto                             format = [&]( const void* pObject )
+                { return pList != nullptr ? formatTextList( prop, *pList, pObject, context ) : PropertySerializer::formatPropertyText( prop, ObjectAddress{ pObject }, context ); };
+                const string text         = format( pInstance );
+                const bool   bOmitDefault = pDefaults != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) == false;
+                const bool   bDefault     = bOmitDefault && text == format( pDefaults );
+                if ( text.empty() || bDefault )
+                    return;
+                node.setValue( string_view{ text } );
+            }
         };
     } // namespace
 
@@ -594,6 +612,7 @@ namespace sw
         vector<uint8>  listWritten( listProperty.size(), uint8{ 0 } ); // 범위는 적힌 칸만 본다 — 적지 않은 칸은 코드의 초기값이다
         listAttributeName.reserve( listProperty.size() );
         optional<size_t> extraProperty; // 선언하지 않은 이름을 받는 목록 칸(`PROPERTY( ExtraAttributes )`)
+        optional<size_t> textProperty;  // 원소의 본문 글을 받는 칸(`PROPERTY( ElementText )`)
         size_t           extraCount = 0;
         for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
         {
@@ -601,7 +620,10 @@ namespace sw
             listAttributeName.push_back( XMLFields::getAttributeName( prop ) );
             if ( prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
                 extraProperty = propIndex;
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kElementText ) )
+                textProperty = propIndex;
         }
+        const string_view bodyText = textProperty.has_value() && node.isValid() ? StringUtil::trim( node.getText() ) : string_view{};
 
         // 1) 적힌 속성마다 칸을 찾아 읽는다. 모르는 이름은 오타다 — 조용히 넘기면 그 칸은 기본값으로 남는다.
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
@@ -611,8 +633,8 @@ namespace sw
             const PropertyInfo* pFound = nullptr;
             for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
             {
-                // 열린 이름 목록은 제 칸 이름으로는 읽지 않는다 — 그 이름도 데이터가 정한 이름 하나다. 자식 원소 칸을 속성으로 적은 것은 모르는 이름이다.
-                const bool bNoAttribute = extraProperty == propIndex || Internal::isElementField( listProperty[propIndex] );
+                // 열린 이름 목록은 제 칸 이름으로는 읽지 않는다 — 그 이름도 데이터가 정한 이름 하나다. 자식 원소 칸 · 본문 칸을 속성으로 적은 것은 모르는 이름이다.
+                const bool bNoAttribute = extraProperty == propIndex || textProperty == propIndex || Internal::isElementField( listProperty[propIndex] );
                 if ( bNoAttribute || hashed_string::matchesWrittenName( attributeName, listAttributeName[propIndex] ) == false )
                     continue;
                 pFound                 = &listProperty[propIndex];
@@ -665,6 +687,17 @@ namespace sw
             }
         }
 
+        // 1-2) 본문 칸(`PROPERTY( ElementText )`)은 원소의 글을 읽는다. 빈 본문은 적지 않은 것이다.
+        if ( bodyText.empty() == false )
+        {
+            listWritten[*textProperty] = uint8{ 1 };
+            if ( Internal::readAttributeText( listProperty[*textProperty], pInstance, bodyText, serializeContext ) == false )
+            {
+                context.addError( "XMLFields.ValueUnreadable", "<%#> text cannot be read as %#", pElement, listProperty[*textProperty]._typeName.c_str() );
+                bOk = false;
+            }
+        }
+
         // 2) 적지 않은 칸은 형식의 기본값으로 되돌린다. 값이 이미 같으면(새 인스턴스) 베끼지 않는다.
         //    표시 없는 컨테이너는 두 직렬화기의 `applyPropertyDefault` 처럼 건드리지 않는다.
         if ( pDefaults != nullptr )
@@ -690,6 +723,12 @@ namespace sw
         {
             if ( Internal::isElementField( listProperty[propIndex] ) )
                 return listWritten[propIndex] != 0;
+            if ( textProperty == propIndex )
+            {
+                outText  = string( bodyText );
+                outbText = true;
+                return bodyText.empty() == false;
+            }
             const utf8* const pAttribute = node.findAttribute( listAttributeName[propIndex].c_str() );
             if ( pAttribute == nullptr )
                 return false;
@@ -698,7 +737,9 @@ namespace sw
             return true;
         }, [&]( const size_t propIndex )
         {
-            const utf8* const pFormat = Internal::isElementField( listProperty[propIndex] ) ? "<%#> needs <%#> (%#)" : "<%#> needs %#=\"...\" (%#)";
+            const utf8* pFormat = Internal::isElementField( listProperty[propIndex] ) ? "<%#> needs <%#> (%#)" : "<%#> needs %#=\"...\" (%#)";
+            if ( textProperty == propIndex )
+                pFormat = "<%#> needs its text for %# (%#)";
             context.addError( "XMLFields.RequiredFieldMissing", pFormat, pElement, listAttributeName[propIndex].c_str(), typeInfo._name.c_str() );
             bOk = false;
         } );
@@ -776,6 +817,11 @@ namespace sw
             {
                 if ( bElements )
                     XMLFieldsInternal::writeElementField( node, prop, pInstance, pDefaults, context );
+                continue;
+            }
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kElementText ) )
+            {
+                XMLFieldsInternal::writeElementText( node, prop, pInstance, pDefaults, context );
                 continue;
             }
             // optional 칸은 원소 하나를 속성으로 쓰고, 비었으면 쓰지 않는다(읽기는 없는 속성을 빈 값으로 둔다).

@@ -29,8 +29,8 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
 #include "Engine/World/Object/Prefab/PrefabPathStack.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 
 /**
  * @file PrefabCache.cpp

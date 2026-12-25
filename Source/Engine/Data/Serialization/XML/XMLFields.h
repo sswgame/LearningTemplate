@@ -167,6 +167,7 @@ namespace sw
          *          자식 원소는 `PROPERTY( ChildElement )`(구조체 하나 `<source …/>`, 감싼 목록 `<nodes><node …/></nodes>` — 줄 이름은 `ItemElement`) · `PROPERTY( RepeatedElement )`(부모 아래 되풀이) 칸이 받는다.
          *          줄이 구조체면 이 규칙으로 다시 읽고, 아니면 줄의 글 하나가 원소다. 칸이 하나뿐인 구조체 줄은 글로도 적는다(`<Frame>0.1,0.2</Frame>`). 모르는 자식 · 두 번 적은 감싼 원소는 오류고, 빈 단일 원소는 안 적은 것이다.
          *          공용 머리(`isCommonHeaderName`)도 받는다.
+         *          원소의 본문 글은 `PROPERTY( ElementText )` 칸이 받는다(`<layer name="cost">1 2 3</layer>` — 목록이면 속성 글 목록과 같은 구분자, 빈 본문은 안 적은 것).
          *          이름의 종류를 데이터가 정하는 원소(능력치 표 · 노드 매개변수)는 `PROPERTY( ExtraAttributes )` 목록 칸이 나머지 이름을 모두 받는다(원소의 첫 칸이 이름, 둘째 칸이 값).
          *          @p pfnOtherSchema 는 한 원소를 함께 읽는 다른 스키마의 이름을 답한다(그 이름은 열린 이름 목록에도 들지 않는다).
          *          오류(id 와 글)는 @p context 에 적는다. 로그는 읽기를 끝낸 자리의 `report` 다(글 머리의 출처 이름도 report 가 붙인다).

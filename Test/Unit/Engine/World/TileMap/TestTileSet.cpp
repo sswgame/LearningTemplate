@@ -168,10 +168,17 @@ namespace
         {                                                                   "<TileSet columns=\"2\" rows=\"2\"><Tile name=\"a\"/></TileSet>",        "TileSet.Invalid"}, // 모습 없음
     };
 
-    const utf8* const kArrBadTileLayer[] = {
-        "<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette><b name=\"a\"/></palette><cells>1</cells></tileLayer></TileMap>",   // 칸 수가 맞지 않다
-        "<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette><b name=\"a\"/></palette><cells>1 2</cells></tileLayer></TileMap>", // 팔레트 밖 번호
-        "<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette/><cells>0 a</cells></tileLayer></TileMap>",                         // 숫자가 아니다
+    /** @brief 틀린 타일 레이어 한 줄과, 본문 칸 읽기가 덧붙여 남기는 로그 id 입니다(없으면 nullptr). */
+    struct BadTileLayer
+    {
+        const utf8* _pXML;
+        const utf8* _pValueLogID;
+    };
+
+    const BadTileLayer kArrBadTileLayer[] = {
+        {  "<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette><b name=\"a\"/></palette><cells>1</cells></tileLayer></TileMap>",                     nullptr}, // 칸 수가 맞지 않다
+        {"<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette><b name=\"a\"/></palette><cells>1 2</cells></tileLayer></TileMap>",                     nullptr}, // 팔레트 밖 번호
+        {                        "<TileMap width=\"2\" height=\"1\"><tileLayer tileSet=\"game/test/t.tileset.xml\"><palette/><cells>0 a</cells></tileLayer></TileMap>", "XMLFields.ValueUnreadable"}, // 숫자가 아니다
     };
 } // namespace
 
@@ -191,8 +198,10 @@ SW_TEST_CASE_EACH( TileSetTest, MalformedTileSetIsALoadError, kArrBadTileSet )
 SW_TEST_CASE_EACH( TileSetTest, MalformedTileLayerIsALoadError, kArrBadTileLayer )
 {
     SW_EXPECT_LOG( "TileMap.InvalidTileLayer" );
+    if ( param._pValueLogID != nullptr )
+        SW_EXPECT_LOG( param._pValueLogID );
     sw::TileMapData map;
-    SW_EXPECT_FALSE_MSG( map.loadFromDetachedText( param ), param );
+    SW_EXPECT_FALSE_MSG( map.loadFromDetachedText( param._pXML ), param._pXML );
 }
 
 /**

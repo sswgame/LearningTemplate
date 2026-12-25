@@ -17,7 +17,7 @@
 #include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 #include "Engine/World/Object/Prefab/SpawnLifetime.h"
 
 namespace sw

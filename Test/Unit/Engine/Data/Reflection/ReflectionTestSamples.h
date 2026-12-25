@@ -1334,4 +1334,26 @@ namespace sw
         PROPERTY( ExtraAttributes )
         vector<NamedTextEntrySubject> _listArgument{};
     };
+
+    /** @brief 속성과 본문 칸(`PROPERTY( ElementText )`)을 함께 가진 원소 샘플입니다(`ReflectionContainersTest.ElementTextReadsAndWritesTheBody`). */
+    REFLECT()
+    struct ElementTextSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _name{};
+        PROPERTY( ElementText )
+        vector<int32> _listValue{};
+    };
+
+    /** @brief 본문 칸이 필수인 원소 샘플입니다 — 빈 본문은 적지 않은 것이다. */
+    REFLECT()
+    struct RequiredElementTextSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, ElementText )
+        string _text{};
+    };
 } // namespace sw
