@@ -7,7 +7,7 @@
   실행: App -scenario=dev/game/automation/shooter_3d/showcase/item_variant.scenario.xml -unattended -gv_firstScene=game/maps/shooter_3d/item_variant_showcase.scene.xml
 -->
 <Scenario name="game.shooter_3d.item_variant" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/shooter_3d/item_variant_showcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:3da3664708f38521f730b73e45868aec"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Plain" key="Head" is="helmet_knight" timeoutFrames="5"/>
 	<WaitUntil watch="Appearance.SlotItem" target="Gilded" key="Head" is="helmet_knight_gilded" timeoutFrames="5"/>

@@ -9,6 +9,8 @@
 #include "Core/Container/string.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
+#include "Engine/Data/Content/GlobalAssetPath.h"
+
 namespace sw
 {
     struct float3;
@@ -33,6 +35,8 @@ namespace sw::editor
     SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchOverlay );
     /** @brief 감시 값 `Editor.SelectedProperty` 계열이 볼 `<컴포넌트 타입>.<프로퍼티>` 입니다. */
     SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchProperty );
+    /** @brief 에셋을 받는 감시 값(`Editor.ReferenceCount` · 미리보기 창의 `…DocumentIsWatchAsset`)이 볼 에셋입니다(`guid:` 참조나 에셋 id). */
+    SW_EXTERN_TEST_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_editorWatchAsset );
 
     /**
      * @brief 감시 값이 패널을 찾을 패널 관리자입니다. 에디터 범위에 없으면(에디터를 켜지 않은 실행) nullptr 이고 감시 값은 값을 내지 않는다. 패널 View 의 감시 값이 작업 공간 헤더를 보지 않게 한다.

@@ -5,8 +5,8 @@ Scripts/lint/rules/assets/assets.py
 
 1. 정체성(`identity`): 짝 없는 .meta · .meta 없는 파일, GUID 겹침, HEAD 경로의 GUID 바뀜, 대문자 파일 · 폴더 이름. 판정 · 고치기는 `assets/asset_guid.py`,
    고치는 명령은 `py -3 -m Scripts asset-ids --fix`.
-2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도), 시나리오가 연 폴더에 없는 에셋 이름, 곁 .meta 가 있는 에셋을 `guid:` 대신 경로로 적은 경로 칸. 칸 읽기 · 풀기는 `assets/asset_reference_scan.py`,
-   옮기는 명령은 `py -3 -m Scripts move-asset`.
+2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도), 시나리오가 연 폴더에 없는 에셋 이름, 곁 .meta 가 있는 에셋을 `guid:` 대신 경로로 적은 경로 칸 · 글 칸. 칸 읽기 · 풀기는 `assets/asset_reference_scan.py`,
+   옮기는 명령은 `py -3 -m Scripts move-asset`, 경로로 적은 참조를 `guid:` 로 고쳐 쓰는 명령은 `py -3 -m Scripts asset-ids --rewrite-references`.
 3. 이름(`snakeCase`): 낱말을 `_` 없이 붙여 쓴 파일 · 폴더 이름. 낱말은 이름 표(`NamingWords.json`)로 나누고 한 낱말은 `ContentFolders.json` 의 `_singleWords` 에 적는다.
 
   py -3 -m Scripts lint assets [--self-check]
@@ -27,7 +27,7 @@ from common.cpp_text import get_line_of
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET
 from assets.asset_reference_scan import (CONFIG_PATH, MISSING_TABLE_MESSAGE, FieldConfig, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
                                          extract_config_patterns, extract_references, find_path_reference_problems, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
-                                         find_field_table, list_referrers, load_config, make_asset_set, read_staged_texts, needs_guid_reference)
+                                         find_field_table, list_referrers, load_config, make_asset_set, read_staged_texts, needs_guid_reference, rewrite_path_references)
 from lint.index_cache import Facts, get_index_keys, open_facts
 from lint.lint_rule import LintRule, RulePart, SourceFile
 from lint.lint_scope import LintScope, read_staged_renames, read_text
@@ -191,8 +191,10 @@ class ReferencePart(RulePart):
         json_text = '{ "_prefab": "game/a.prefab.xml" }'
         map_reference = {path: extract_references(path, body, config) for path, body in (("Content/x.xml", xml), ("Config/Engine/E.json", json_text), ("Config/Editor/E.json", json_text))}
         list_problem = find_path_reference_problems(map_reference, {"game/a.prefab.xml": guid}, config)
-        # 산출물(.meta 없음) · 글 칸 · 쓰는 자리 · 엔진 설정은 경로로 적는다
-        assert [problem.split(": ")[0] for problem in list_problem] == ["Content/x.xml:2", "Config/Editor/E.json:1"], list_problem
+        # 산출물(.meta 없음) · 쓰는 자리 · 엔진 설정은 경로로 적는다. 글 칸(`DevCommand.line`)은 경로 칸과 같이 guid 로 적는다
+        assert [problem.split(": ")[0] for problem in list_problem] == ["Content/x.xml:2", "Content/x.xml:5", "Config/Editor/E.json:1"], list_problem
+        rewritten, count = rewrite_path_references("Content/x.xml", xml, {"game/a.prefab.xml": guid}, config)
+        assert count == 2 and rewritten == xml.replace('_prefab="game/a.prefab.xml"/>', f'_prefab="guid:{guid}"/>').replace("prefab.spawn game/a.prefab.xml", f"prefab.spawn guid:{guid}"), rewritten
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         """

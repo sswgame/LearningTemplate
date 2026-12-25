@@ -14,6 +14,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
 
 namespace sw
 {
@@ -299,6 +300,26 @@ namespace sw
         if ( current.has_value() )
             target._guid = current; // 정체성 대체로 풀렸으면 남은 쪽의 GUID 다 — 다시 저장하면 그것이 적힌다
         return target;
+    }
+
+    expected<string> AssetIndex::expandReferenceTexts( string_view text )
+    {
+        string expanded;
+        size_t copiedEnd = 0;
+        for ( size_t found = text.find( kReferencePrefix ); found != string_view::npos; found = text.find( kReferencePrefix, found + kReferencePrefix.size() ) )
+        {
+            // 참조는 글자 경계에서만 시작한다 — 다른 낱말의 꼬리(`myguid:…`)를 참조로 읽지 않는다.
+            if ( found > 0 && AssetPaths::isAssetIDChar( text[found - 1] ) )
+                continue;
+            const string_view                    reference = text.substr( found, kReferencePrefix.size() + AssetGUID::kTextLength );
+            const expected<AssetReferenceTarget> target    = readReferenceText( reference );
+            if ( target.has_value() == false )
+                return unexpected( target.error() );
+            expanded.append( text.substr( copiedEnd, found - copiedEnd ) ).append( target->_path );
+            copiedEnd = found + reference.size();
+        }
+        expanded.append( text.substr( copiedEnd ) );
+        return expanded;
     }
 
     string AssetIndex::makeReferenceText( string_view path, const optional<AssetGUID>& guid )

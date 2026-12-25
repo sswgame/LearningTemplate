@@ -20,7 +20,7 @@
 	<WaitUntil watch="Hub.PeopleRefusedCount" equals="2" timeout="10"/>
 	<Expect watch="Hub.TradeSettledCount" equals="0"/>
 	<!-- ③ 첫 패드 입력은 기본 포커스(Refresh), 오른쪽이 Close -->
-	<DevCommand line="social.friendlist common/ui/online/friend_list.ui.xml"/>
+	<DevCommand line="social.friendlist guid:27cd0e45d2cf8ca5ec7be85ff3a37560"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:27cd0e45d2cf8ca5ec7be85ff3a37560" timeoutFrames="30"/>
 	<Expect watch="Hub.FriendCount" equals="0"/>
 	<Tap slot="Gamepad.DPadDown" hold="1"/>

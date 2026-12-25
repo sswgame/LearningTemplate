@@ -286,6 +286,36 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesResolveThroughTheIndexAndA
 }
 
 /**
+ * @brief [AssetReferenceFieldsTest] 글 칸(`_listTagAttribute` — 시나리오 `Launch.value` · `DevCommand.line`)의 `guid:` 낱말도 참조다. 색인이 푼 경로를 내고, 색인에 없으면 글 그대로라 "없는 경로" 로 잡힌다
+ * @details 변이: 글 칸에서 `guid:` 를 건너뛰면 참조가 하나도 나오지 않는다 — 검사가 끊긴 정체성을 못 잡고 쿠킹이 그 에셋을 따라가지 않는다.
+ */
+SW_TEST_CASE( AssetReferenceFieldsTest, GUIDReferencesInTagAttributesAreFollowed )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( loadRepositoryProperties( params ) );
+    const AssetGUID         guid = *AssetGUID::tryParse( "0000000000000000000000000000f1e2" );
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "game/x/maps/a.scene.xml" } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+
+    constexpr string_view kText    = "<Scenario>\n"
+                                     "  <Launch variable=\"gv_firstScene\" value=\"guid:0000000000000000000000000000f1e2\"/>\n"
+                                     "  <DevCommand line=\"netplay.start dedicated 1 scene=guid:0000000000000000000000000000f1e2\"/>\n"
+                                     "  <ExpectLog id=\"Scene.Opened\" contains=\"'guid:0000000000000000000000000000f1e2' (2 objects)\" count=\"1\"/>\n"
+                                     "  <DevCommand line=\"scene.open guid:0000000000000000000000000000dead\"/>\n"
+                                     "</Scenario>\n";
+    const vector<string>  listPath = extractPaths( params, kText, AssetReferenceSyntax::XML );
+    SW_REQUIRE_EQUAL( listPath.size(), static_cast<size_t>( 4 ) );
+    SW_EXPECT_EQUAL( listPath[0], string( "game/x/maps/a.scene.xml" ) );
+    SW_EXPECT_EQUAL( listPath[1], string( "game/x/maps/a.scene.xml" ) ); // `=` 뒤의 낱말
+    SW_EXPECT_EQUAL( listPath[2], string( "game/x/maps/a.scene.xml" ) ); // 따옴표 안의 낱말
+    SW_EXPECT_EQUAL( listPath[3], string( "guid:0000000000000000000000000000dead" ) );
+    AssetIDSet assets;
+    assets.addFile( "game/x/maps/a.scene.xml" );
+    SW_EXPECT_FALSE( assets.contains( listPath[3] ) );
+}
+
+/**
  * @brief [AssetReferenceFieldsTest] 공통 사례 파일(`AssetReferenceCases.json`)의 글마다 파이썬 `extract_references`(`Scripts/assets/tests/test_asset_reference_cases.py`)와 같은 참조를 낸다
  * @details 칸 · 줄 · 자리 · 길이 · 경로를 견준다. GUID 참조는 색인의 일이라 파이썬이 내지 않으므로 견주지 않는다. 두 쪽 규칙이 갈리면 두 테스트 가운데 하나가 진다.
  */

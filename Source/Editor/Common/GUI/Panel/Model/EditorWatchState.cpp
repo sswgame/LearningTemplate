@@ -30,6 +30,7 @@ namespace sw::editor
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchOverlay, "view", "감시 값 Editor.Overlay* 가 볼 씬 뷰 오버레이 바 id (view · transform · display · tools, 시나리오용)" );
     /** @brief 감시 값 `Editor.SelectedProperty` 가 볼 `<컴포넌트 타입>.<프로퍼티>` 입니다. */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchProperty, "", "감시 값 Editor.SelectedProperty 가 볼 <컴포넌트 타입>.<프로퍼티> (시나리오용)" );
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_editorWatchAsset, "", "감시 값 Editor.ReferenceCount · 미리보기 창의 DocumentIsWatchAsset 이 볼 에셋 (guid: 참조나 에셋 id, 시나리오용)" );
 
     EditorPanelCollectionSubsystem* findWatchPanelManager()
     {

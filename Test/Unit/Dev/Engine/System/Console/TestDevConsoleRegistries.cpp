@@ -8,6 +8,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestDevConsoleRegistries )
 
@@ -290,6 +291,28 @@ SW_TEST_CASE( DevConsoleRegistryTest, PathAndBoolArguments )
     SW_EXPECT_TRUE( DevCommandRegistrySubsystem::readOptionalBoolArgument( { "off" }, 0, bValue ) );
     SW_EXPECT_FALSE( bValue );
     SW_EXPECT_FALSE( DevCommandRegistrySubsystem::readOptionalBoolArgument( { "maybe" }, 0, bValue ) );
+}
+
+/**
+ * @brief [DevConsoleRegistryTest] 에셋 인자는 `guid:` 참조를 색인의 지금 경로로 풀고 경로 글은 그대로 낸다. 색인에 없는 GUID 는 그 글을 든 까닭으로 거절한다
+ * @details 변이: 인자를 글 그대로 돌려주면 시나리오 `<DevCommand line="scene.open guid:…">` 가 `guid:` 글을 에셋 id 로 읽어 "없는 리소스" 로 진다.
+ */
+SW_TEST_CASE( DevConsoleRegistryTest, AssetArgumentResolvesGUIDReferences )
+{
+    const AssetGUID         guid = *AssetGUID::tryParse( "0000000000000000000000000000c0de" );
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "dev/maps/a.scene.xml" } } } );
+    const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
+
+    const expected<string, DevCommandFailure> byGUID  = DevCommandRegistrySubsystem::readAssetArgument( "guid:0000000000000000000000000000c0de" );
+    const expected<string, DevCommandFailure> byPath  = DevCommandRegistrySubsystem::readAssetArgument( "scratch/assetmove/renamed.scene.xml" );
+    const expected<string, DevCommandFailure> unknown = DevCommandRegistrySubsystem::readAssetArgument( "guid:0000000000000000000000000000dead" );
+
+    SW_REQUIRE_TRUE( byGUID.has_value() && byPath.has_value() );
+    SW_EXPECT_EQUAL( string( "dev/maps/a.scene.xml" ), *byGUID );
+    SW_EXPECT_EQUAL( string( "scratch/assetmove/renamed.scene.xml" ), *byPath );
+    SW_REQUIRE_TRUE( unknown.has_value() == false );
+    SW_EXPECT_TRUE( unknown.error()._reason.find( "guid:0000000000000000000000000000dead" ) != string::npos );
 }
 
 /**

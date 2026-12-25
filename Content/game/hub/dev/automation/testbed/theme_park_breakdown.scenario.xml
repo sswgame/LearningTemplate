@@ -4,7 +4,7 @@
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/testbed/theme_park_breakdown.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.theme_park_breakdown" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/theme_park/park.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:d23c8112e4cd8e4e73bdbb3575df4281"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<!-- 고장은 한 바퀴마다 10% 라 1 배속 5 분(놀이기구 운행 20 번 안팎)으로는 한 번도 안 날 수 있다. 기다리는 구간만 배속한다. -->
 	<Variable name="gv_timeScale" value="4"/>

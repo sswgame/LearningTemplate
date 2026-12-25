@@ -5,7 +5,7 @@
   실행: ctest -R Scenario.hub
 -->
 <Scenario name="game.testbed.sprite_library" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/sprite_library_base.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:31a5604f07d9d8c777379536da55eb18"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Screenshot file="spritelibrary_base.ppm"/>
 	<LoadScene path="guid:d91234cb9db6a037e9ab8607f01e48d1" timeoutFrames="600"/>

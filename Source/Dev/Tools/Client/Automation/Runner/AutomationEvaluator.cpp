@@ -29,6 +29,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -481,13 +482,20 @@ namespace sw
 
     void AutomationEvaluator::runExpectLog( IAutomationStepContext& context, const AutomationStep& step )
     {
-        const AutomationExpectLogParams          params = step.readValidatedProperties<AutomationExpectLogParams>();
+        const AutomationExpectLogParams params = step.readValidatedProperties<AutomationExpectLogParams>();
+        // `contains` 안의 `guid:` 참조는 지금 경로로 바꿔 견준다 — 로그는 경로를 적고, 시나리오는 옮겨도 낡지 않게 정체성을 적는다.
+        const expected<string> contains = AssetIndex::expandReferenceTexts( params._contains );
+        if ( contains.has_value() == false )
+        {
+            context.recordFailureFormat( step, "ExpectLog id '%#' contains: %#", params._id, toString( contains.error() ) );
+            return;
+        }
         StringBuilder<constant::buffer::kMax256> targetBuilder;
         targetBuilder.append( string_view{ params._id } );
-        if ( params._contains.empty() == false )
-            targetBuilder.appendFormat( "' containing '%#", params._contains );
+        if ( contains->empty() == false )
+            targetBuilder.appendFormat( "' containing '%#", *contains );
         const string target     = targetBuilder.toString();
-        const uint32 matchCount = _logCapture.countLinesWithID( params._id, params._contains, params._since );
+        const uint32 matchCount = _logCapture.countLinesWithID( params._id, *contains, params._since );
         if ( params._count.has_value() )
         {
             if ( matchCount != *params._count )

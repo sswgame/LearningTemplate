@@ -5,7 +5,7 @@
   실행: App -scenario=dev/game/automation/testbed/theme_park_impostor.scenario.xml -unattended
 -->
 <Scenario name="game.testbed.theme_park_impostor" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/theme_park/park.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:d23c8112e4cd8e4e73bdbb3575df4281"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="ThemePark.GuestCount" atLeast="1" timeout="30"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

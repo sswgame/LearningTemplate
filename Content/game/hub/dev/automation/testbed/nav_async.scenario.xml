@@ -8,7 +8,7 @@
   실행: App -scenario=dev/game/automation/testbed/nav_async.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.nav_async" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/automation/testbed/nav_async/nav_async.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:4662a87081ca95c0a50d4703b9bd64f2"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="TestbedNav.TestPathLength" target="Prober" atLeast="6" timeout="5"/>
 	<Expect watch="Nav.PathLength" target="Start" key="Goal" atLeast="6"/>

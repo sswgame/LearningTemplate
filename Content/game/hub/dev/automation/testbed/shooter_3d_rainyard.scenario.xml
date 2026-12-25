@@ -23,7 +23,7 @@
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Weather.x" equals="0" timeoutFrames="60"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Weather.x" equals="0" timeoutFrames="60"/>
 
 	<!-- ① Walker 흙(마름) -->
 	<DevCommand line="object.place Walker 0 0.05 -12.6"/>
@@ -32,7 +32,7 @@
 	<Expect watch="Surface.ObjectLastFootstepState" target="Walker" is="dry"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Dirt" isAsset="guid:d9b3a550d2c0414db84de09b6269700d"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="Walker" key="Dirt" is="Footstep.Dirt"/>
-	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep/dust.vfx.xml" atLeast="1"/>
+	<Expect watch="VFX.PoolPlayed" key="guid:d9b3a550d2c0414db84de09b6269700d" atLeast="1"/>
 	<Expect watch="Surface.FootprintPlaced" atLeast="2"/>
 	<Expect watch="Surface.DeformDeepestNear" key="0 -12.6 0.6" atLeast="0.008"/>
 	<AdvanceSimulation frames="1"/> <!-- 판정과 다음 자리 옮기기를 다른 프레임에 둔다(프레임 경계) -->
@@ -59,8 +59,8 @@
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Water"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Water" isAsset="guid:33fcdf06a30b4593ad8c78e306cdc568"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="Walker" key="Water" is="Footstep.Water"/>
-	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep/splash.vfx.xml" atLeast="2"/>
-	<Expect watch="VFX.PoolSize" key="engine/vfx/footstep/splash.vfx.xml" atMost="16"/>
+	<Expect watch="VFX.PoolPlayed" key="guid:33fcdf06a30b4593ad8c78e306cdc568" atLeast="2"/>
+	<Expect watch="VFX.PoolSize" key="guid:33fcdf06a30b4593ad8c78e306cdc568" atMost="16"/>
 
 	<!-- ④ 웅덩이 → 돌: 젖은 발자국 -->
 	<AdvanceSimulation frames="1"/>
@@ -108,8 +108,8 @@
 	<WaitUntil watch="Surface.ObjectLastFootstep" target="Walker" is="Dirt" timeout="5"/>
 	<Expect watch="Surface.ObjectLastFootstepState" target="Walker" is="dry"/>
 	<DevCommand line="cheat.weather rain"/>
-	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Weather.x" equals="1" timeoutFrames="60"/>
-	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Rain.x" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Weather.x" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Rain.x" equals="1" timeoutFrames="60"/>
 	<WaitUntil watch="Surface.ObjectLastFootstepState" target="Walker" is="wet" timeout="5"/>
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Dirt"/>
 	<Expect watch="Surface.ObjectLastFootstepEffect" target="Walker" isAsset="guid:01c952e334a142fe80665048ef4bf090"/>
@@ -124,11 +124,11 @@
 	<Variable name="gv_timeScale" value="0"/>
 	<!-- 세 장은 렌더 정착(기본 Render)으로 찍는다. 정착이 TAA 기록을 새로 시작하므로 again 이 off 의 기록을 섞지 않는다(Assets 로 찍으면 0.46 % 달랐다) -->
 	<Screenshot file="rain_rings_on.ppm"/>
-	<DevCommand line="matparam engine/materials/weather.matparams.xml Rain 0"/>
-	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Rain.x" equals="0" timeoutFrames="10"/>
+	<DevCommand line="matparam guid:d4a6dcfaefbfafcfd96263788f8a8e54 Rain 0"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Rain.x" equals="0" timeoutFrames="10"/>
 	<Screenshot file="rain_rings_off.ppm"/>
-	<DevCommand line="matparam engine/materials/weather.matparams.xml Rain 1"/>
-	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Rain.x" equals="1" timeoutFrames="10"/>
+	<DevCommand line="matparam guid:d4a6dcfaefbfafcfd96263788f8a8e54 Rain 1"/>
+	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Rain.x" equals="1" timeoutFrames="10"/>
 	<Screenshot file="rain_rings_again.ppm"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<ExpectImagesDiffer first="rain_rings_on.ppm" second="rain_rings_off.ppm" region="0.25,0.7,0.66,1" minDiffering="0.002" fullResolution="true"/> <!-- 링은 화소 단위 무늬라 골든 크기로 줄이면 평균이 지운다. 영역은 웅덩이 자리(링이 생기는 곳) — 멈춘 시간의 두 장이 0 % 라 잡음 바닥이 0 이다 -->

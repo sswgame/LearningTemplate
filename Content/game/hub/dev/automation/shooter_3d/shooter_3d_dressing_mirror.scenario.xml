@@ -4,7 +4,7 @@
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_dressing_mirror.scenario.xml -unattended
 -->
 <Scenario name="game.shooter_3d.shooter_3d_dressing_mirror" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="game/maps/shooter_3d/customization_showcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:07fd8e4827554f62a9809a466d2785c7"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>

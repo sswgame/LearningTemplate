@@ -115,6 +115,12 @@ namespace sw
          * @return GUID 글이 틀렸으면 `InvalidArgument`, 색인에 없으면 `NotFound` 입니다(다른 에셋으로 대신하지 않는다).
          */
         [[nodiscard]] static expected<AssetReferenceTarget> readReferenceText( string_view text );
+        /**
+         * @brief 글 @p text 안의 GUID 참조(`guid:<32자>`)를 모두 지금 경로로 바꾼 글입니다 — 값이 참조 하나가 아니라 글인 칸(시나리오 `ExpectLog` 의 `contains`)이 쓴다.
+         * @details 참조는 글자 경계(앞이 에셋 id 글자가 아닌 자리)에서만 시작하고 나머지 글은 그대로다.
+         * @return 참조 하나라도 틀렸거나 색인에 없으면 `readReferenceText` 의 오류입니다(그 참조를 남기거나 다른 글로 대신하지 않는다).
+         */
+        [[nodiscard]] static expected<string> expandReferenceTexts( string_view text );
         /** @brief @p path 를 파일에 적을 참조 글입니다 — 정체성이 있으면 GUID 참조, 없으면 경로 글 그대로. `readReferenceText` 의 짝이다. */
         [[nodiscard]] static string makeReferenceText( string_view path, const optional<AssetGUID>& guid );
         /** @brief @p path 의 정체성을 색인에서 찾아 적을 참조 글입니다 — 글로 든 경로를 파일에 쓰는 자리가 쓴다. 정체성이 없으면 경로 글 그대로다. */

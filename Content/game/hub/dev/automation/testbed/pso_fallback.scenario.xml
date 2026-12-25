@@ -9,7 +9,7 @@
   실행: ctest -R Scenario.game.testbed.psofallback
 -->
 <Scenario name="game.testbed.pso_fallback" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/toon_showcase.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:88b0a19ea6a86e1e6b6720b63bc4df0b"/>
 	<Launch variable="gv_psoVariantDelayFrames" value="120"/>
 	<WaitUntil watch="Render.PSOBaseFallbackBatchesTotal" atLeast="1" timeoutFrames="300"/>
 	<WaitUntil watch="Render.PSOBaseFallbackBatches" equals="0" timeoutFrames="600"/>

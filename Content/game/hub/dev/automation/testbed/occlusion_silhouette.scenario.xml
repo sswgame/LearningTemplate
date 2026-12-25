@@ -6,7 +6,7 @@
   실행: ctest -R Scenario.game.testbed.occlusionsilhouette
 -->
 <Scenario name="game.testbed.occlusion_silhouette" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/occlusion_silhouette.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:58f77516d4a7468ba3700665ae742346"/>
 	<Launch variable="gv_deferredShading" value="1"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_environmentAnimate" value="0"/>

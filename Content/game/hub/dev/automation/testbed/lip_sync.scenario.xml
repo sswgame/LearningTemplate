@@ -5,12 +5,12 @@
   실행: App -scenario=dev/game/automation/testbed/lip_sync.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.testbed.lip_sync" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/game/maps/facial.scene.xml"/>
+	<Launch variable="gv_firstScene" value="guid:5115bc2de5be1882c6519acafd5089cf"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Facial.Speaking" target="Head" equals="0"/>
 	<Expect watch="Animation.MorphWeight" target="Head" key="jawOpen" equals="0"/>
 	<!-- ② -->
-	<DevCommand line="face.speak Head dev/game/voice/test_line.wav"/>
+	<DevCommand line="face.speak Head guid:e329cca25c1a5837f300bc436b023dac"/>
 	<Expect watch="Facial.Speaking" target="Head" equals="1"/>
 	<WaitUntil watch="Animation.MorphWeight" target="Head" key="jawOpen" atLeast="0.2" timeout="2"/>
 	<WaitUntil watch="Animation.MorphWeight" target="Head" key="mouthWide" atLeast="0.05" timeout="3"/> <!-- 다른 비즘(EE)도 온다 — 한 비즘만 여닫는 진폭 립싱크가 아니다 -->

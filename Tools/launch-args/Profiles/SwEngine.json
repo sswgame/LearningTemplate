@@ -11,7 +11,7 @@
         ],
         "argument_index": { "type": 0, "name": 1, "default_value": 2, "description": 3 },
         "name_prefix": "gv_",
-        "type_map": { "sw::GlobalString": "string", "sw::GlobalDiskPath": "string", "sw::GlobalSecret": "string" },
+        "type_map": { "sw::GlobalString": "string", "sw::GlobalDiskPath": "string", "sw::GlobalSecret": "string", "sw::GlobalAssetPath": "string" },
         "default_value_macros": {
             "SW_RHI_BACKEND_DEFAULT": { "file": "Config/Build/CookContract.json", "key": "default_rhi_backend" }
         }

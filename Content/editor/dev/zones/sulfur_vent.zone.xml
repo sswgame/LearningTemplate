@@ -7,7 +7,7 @@
 		<ZoneBehaviorDef _name="spread" _kind="Action" _condition="tag(Character)">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
-				<ZoneParamDef _name="do" _value="object.spawn(prefab=dev/editor/prefabs/zone_gas.prefab.xml)" />
+				<ZoneParamDef _name="do" _value="object.spawn(prefab=guid:3fb6a4f54820eb03dcc95be04a8ffbee)" />
 			</_listParam>
 		</ZoneBehaviorDef>
 	</_listModule>
