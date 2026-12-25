@@ -105,6 +105,7 @@ namespace sw::editor
         if ( pEntry == nullptr )
         {
             Entry entry;
+            entry._assetID       = assetID;
             entry._lastUsedFrame = _frame;
             entry._subject       = subject;
             _mapEntry.insertOrAssign( _lookupKey, entry );
@@ -130,7 +131,7 @@ namespace sw::editor
         _sourceRevision = sourceRevision;
         if ( _job.has_value() )
         {
-            const Entry* pEntry = _mapEntry.find( _job->_assetID );
+            const Entry* pEntry = _mapEntry.find( _job->_key );
             if ( pEntry == nullptr || isVisible( *pEntry ) == false )
                 finishJob( EntryState::Pending );
         }
@@ -151,9 +152,9 @@ namespace sw::editor
             if ( entry._state != EntryState::Pending || isVisible( entry ) == false )
                 continue;
             Job job;
-            job._assetID  = it->_key;
+            job._key      = it->_key;
             job._revision = _sourceRevision;
-            job._subject  = spawnSubject( job._assetID, entry._subject );
+            job._subject  = spawnSubject( entry._assetID, entry._subject );
             _job          = std::move( job );
             if ( _job->_subject.isValid() == false )
                 finishJob( EntryState::Failed );
@@ -194,7 +195,7 @@ namespace sw::editor
             finishJob( EntryState::Failed ); // 프리팹이 스스로 사라졌거나 모듈이 내려가며 지웠다
             return;
         }
-        if ( _mapEntry.find( _job->_assetID )->_subject == EditorThumbnailSubject::Material )
+        if ( _mapEntry.find( _job->_key )->_subject == EditorThumbnailSubject::Material )
         {
             // 머티리얼은 씬과 따로 읽힌다 — 읽기 전에는 배치가 없어 빈 그림이 다 그린 것으로 보인다. 후처리 머티리얼의 셰이더는 메시를 그리지 못한다.
             const Material*      pMaterial = pSubject->getComponent<MeshComponent>()->getMaterial();
@@ -243,7 +244,7 @@ namespace sw::editor
     {
         if ( _job.has_value() == false )
             return;
-        Entry* pEntry = _mapEntry.find( _job->_assetID );
+        Entry* pEntry = _mapEntry.find( _job->_key );
         if ( pEntry != nullptr && state != EntryState::Pending )
         {
             releaseTarget( *pEntry );

@@ -55,6 +55,11 @@
 	<!-- missing_material 의 구가 마젠타 체크무늬로 렌더되므로 그 한 칸의 넓이까지 허용한다 -->
 	<CaptureEditorUI file="materials_rendered.png" maxMagentaFraction="0.004" everyBackend="true"/>
 	<EditorWaitStable/>
+	<!-- 렌더할 것이 없는 폴더를 거친다 — 폴더 목록은 워커 잡이라, 바로 열면 앞 머티리얼 카드가 메시의 기다림을 통과시킨다 -->
+	<DevCommand line="content.open engine/data"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.ThumbnailRenderedImageCount" equals="0" timeoutFrames="600"/>
+	<EditorWaitStable/>
 	<DevCommand line="content.open common/models/kaykit/dungeon"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ThumbnailRenderedImageCount" atLeast="4" timeoutFrames="1800"/>

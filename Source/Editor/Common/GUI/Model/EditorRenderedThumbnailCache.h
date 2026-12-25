@@ -77,6 +77,7 @@ namespace sw::editor
         /** @brief 썸네일 하나입니다. */
         struct Entry
         {
+            string                 _assetID; ///< 받은 그대로의 경로. 키는 소문자로 접혀 내장 도형 이름(철자를 가린다)을 찾지 못한다
             uint64                 _lastUsedFrame{ 0 };
             uint64                 _revision{ 0 }; ///< `Ready` · `Failed` 를 정한 때의 콘텐츠 변경 번호
             uint32                 _targetID{ 0 }; ///< 그림이 든 미리보기 타깃(0 이면 그림이 없다)
@@ -87,7 +88,7 @@ namespace sw::editor
         /** @brief 지금 그리는 에셋입니다. */
         struct Job
         {
-            string           _assetID;
+            string           _key; ///< `_mapEntry` 의 키
             GameObjectHandle _subject{};
             uint64           _revision{ 0 };
             uint32           _readyFrameCount{ 0 }; ///< 빠진 것 없이 이어서 그린 프레임 수
