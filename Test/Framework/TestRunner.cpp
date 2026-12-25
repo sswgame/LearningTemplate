@@ -687,7 +687,7 @@ namespace sw::test
     {
         countAssertion();
         // NaN 은 어떤 비교도 거짓이라 `<=` 가 거짓 — 통과로 새지 않는다.
-        if ( std::fabs( expected - actual ) <= tolerance )
+        if ( MathUtil::abs( expected - actual ) <= tolerance )
             return true;
         utf8 arrBuffer[constant::buffer::kMax1024];
         formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# — expected %#, actual %#, tolerance %#", pExpression, expected, actual, tolerance );

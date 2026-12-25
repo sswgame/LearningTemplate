@@ -760,7 +760,7 @@ namespace sw
             }
             else if ( text[valueStart] == '[' )
             {
-                const size_t arrayEnd = std::min( text.find( ']', valueStart ), text.size() );
+                const size_t arrayEnd = MathUtil::min( text.find( ']', valueStart ), text.size() );
                 size_t       element  = valueStart;
                 while ( ( element = text.find( '"', element ) ) != string_view::npos && element < arrayEnd )
                 {

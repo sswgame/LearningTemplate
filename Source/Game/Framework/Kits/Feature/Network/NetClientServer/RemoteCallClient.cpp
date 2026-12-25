@@ -17,7 +17,6 @@
 #include "Foundation/Reflection/TypeLookupCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
-#include <cmath>
 #include <limits>
 
 namespace sw

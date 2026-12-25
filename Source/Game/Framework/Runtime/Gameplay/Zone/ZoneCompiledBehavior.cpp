@@ -20,8 +20,6 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/IZoneBehavior.h"
 
-#include <cmath>
-
 namespace sw
 {
     /** @brief 식이 속성을 읽을 오브젝트입니다. 건 쪽 · 출처를 읽게 되면 열거자를 더한다. */

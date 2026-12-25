@@ -234,7 +234,7 @@ namespace sw
         {
             const uint8* pA       = &actual._listRGB[pixel * 3u];
             const uint8* pB       = &golden._listRGB[pixel * 3u];
-            const uint32 distance = static_cast<uint32>( std::abs( pA[0] - pB[0] ) + std::abs( pA[1] - pB[1] ) + std::abs( pA[2] - pB[2] ) );
+            const uint32 distance = static_cast<uint32>( MathUtil::abs( pA[0] - pB[0] ) + MathUtil::abs( pA[1] - pB[1] ) + MathUtil::abs( pA[2] - pB[2] ) );
             distanceSum += distance;
             if ( distance >= measure._differingMinDistance )
                 ++differingCount;

@@ -1557,7 +1557,7 @@ namespace sw
             pushCompletion( requestTag, LeaderboardOperation::Stats, LeaderboardServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
-        const int32 pageSize = std::min( maxCount, LeaderboardLimit::kMaxStatCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
+        const int32 pageSize = MathUtil::min( maxCount, LeaderboardLimit::kMaxStatCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
         _store.submit( [accountID, cursorText = string( cursor ), pageSize]( IServiceStoreConnection& connection )
         { return LeaderboardStoreJobs::readStats( connection, accountID, cursorText, pageSize ); },
                        [this, requestTag]( LeaderboardRead<LeaderboardStatsReply>& read )
@@ -1628,7 +1628,7 @@ namespace sw
             return;
         }
         static_assert( LeaderboardLimit::kMaxAchievementCount <= OnlineLimit::kMaxListPage, "a page of achievements must fit the store list limit" );
-        const int32 pageSize = std::min( maxCount, LeaderboardLimit::kMaxAchievementCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
+        const int32 pageSize = MathUtil::min( maxCount, LeaderboardLimit::kMaxAchievementCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
         _store.submit( [accountID, cursorText = string( cursor ), pageSize]( IServiceStoreConnection& connection )
         { return LeaderboardStoreJobs::readAchievements( connection, accountID, cursorText, pageSize ); },
                        [this, requestTag]( LeaderboardRead<LeaderboardAchievementsReply>& read )

@@ -83,7 +83,7 @@ namespace sw
         if ( StringUtil::parseDouble( text, floatValue ) == false || MathUtil::isFinite( floatValue ) == false )
             return false;
         const bool bInRange = -RESPParserInternal::kMaxExactScoreFloat <= floatValue && floatValue <= RESPParserInternal::kMaxExactScoreFloat;
-        if ( bInRange == false || std::floor( floatValue ) != floatValue )
+        if ( bInRange == false || MathUtil::floor( floatValue ) != floatValue )
             return false;
         outValue = static_cast<int64>( floatValue );
         return true;

@@ -29,7 +29,7 @@ namespace
             sw::MonotonicNanoseconds time{};
             while ( reader.getRemainingByteCount() > sizeof( uint16 ) )
             {
-                const size_t       packetSize = std::min<size_t>( reader.readUint16(), reader.getRemainingByteCount() );
+                const size_t       packetSize = sw::MathUtil::min<size_t>( reader.readUint16(), reader.getRemainingByteCount() );
                 const uint8* const pPacket    = pData + ( size - reader.getRemainingByteCount() );
                 sw::BitReader      packet( pPacket, static_cast<int32>( packetSize ) );
                 time += kStep;

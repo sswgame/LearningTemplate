@@ -17,8 +17,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
-#include <cmath>
-
 SW_TEST_FILE_BEGIN( TestAbilitySystem )
 
 using namespace sw;

@@ -37,7 +37,7 @@ namespace sw
             {
                 if ( state._slopeScaledDepthBias == 0.0f )
                     state._slopeScaledDepthBias = 0.0f;
-                if ( std::isnan( state._slopeScaledDepthBias ) )
+                if ( MathUtil::isNan( state._slopeScaledDepthBias ) )
                     state._slopeScaledDepthBias = std::numeric_limits<float32>::quiet_NaN();
                 foldBytes( hasher, state );
             }

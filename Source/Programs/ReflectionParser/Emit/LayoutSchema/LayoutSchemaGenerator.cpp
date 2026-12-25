@@ -225,7 +225,7 @@ namespace sw
                         bound._value    = term._number;
                         bound._bLiteral = SW_TRUE;
                         // 경계는 float32 로 보관합니다(`PropertyMetadata::_minRange`). 정수 경계는 float32 로 정확히 나타나야 두 형식이 같은 값을 봅니다.
-                        const bool bWholeNumber = std::floor( bound._value ) == bound._value;
+                        const bool bWholeNumber = MathUtil::floor( bound._value ) == bound._value;
                         const bool bExact       = static_cast<float64>( static_cast<float32>( bound._value ) ) == bound._value;
                         if ( bInteger && bWholeNumber == false )
                         {

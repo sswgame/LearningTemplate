@@ -629,7 +629,7 @@ namespace sw
                 request._reason         = "account.delete";
                 request._time           = UnixMilliseconds{ timeMs };
                 request._instigatorKind = LedgerInstigatorKind::System;
-                const size_t burnCount  = std::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
+                const size_t burnCount  = MathUtil::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
                 for ( size_t balanceIndex = 0; balanceIndex < burnCount; ++balanceIndex )
                 {
                     const LedgerBalance& balance = listBalance[balanceIndex]; // 잔액 목록이 읽을 때 자산 id 규칙을 이미 검사했다(`listBalancePage`)

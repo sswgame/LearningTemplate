@@ -1720,7 +1720,7 @@ namespace sw
             part._chunk = listChunkName[chunkIndex];
             for ( const Placed& placed : listPlaced )
             {
-                const bool bOverLimit = part._listPathHash.empty() == false && placed._sizeBytes > budget - std::min( part._packBytes, budget );
+                const bool bOverLimit = part._listPathHash.empty() == false && placed._sizeBytes > budget - MathUtil::min( part._packBytes, budget );
                 if ( bOverLimit )
                 {
                     PackPart next;

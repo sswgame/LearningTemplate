@@ -829,8 +829,8 @@ namespace sw
                     const auto [iter, bFirst] = _mapWinner.emplace( _slotPending[index]->_sourceKey._key, index );
                     if ( bFirst )
                         return;
-                    const uint32 loser = std::max( iter->second, index );
-                    iter->second       = std::min( iter->second, index );
+                    const uint32 loser = MathUtil::max( iter->second, index );
+                    iter->second       = MathUtil::min( iter->second, index );
                     _slotPending[loser]->releaseCompileInput(); // 앞서 넣은 쪽도 자기 준비를 마친 뒤다
                 }
 

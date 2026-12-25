@@ -6,7 +6,6 @@
 #include "Core/String/StringUtil.h"
 
 #include <charconv>
-#include <cmath>
 
 namespace sw
 {

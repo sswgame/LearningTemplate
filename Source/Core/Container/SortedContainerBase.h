@@ -190,7 +190,7 @@ namespace sw::internal
             for ( size_t runStart = 0; runStart < tailCount; runStart += kRunLength )
             {
                 const auto runFirst = middle + static_cast<container_difference_type>( runStart );
-                const auto runLast  = middle + static_cast<container_difference_type>( std::min( runStart + kRunLength, tailCount ) );
+                const auto runLast  = middle + static_cast<container_difference_type>( MathUtil::min( runStart + kRunLength, tailCount ) );
                 for ( auto it = runFirst; it != runLast; ++it )
                 {
                     std::rotate( std::upper_bound( runFirst, it, *it, less ), it, it + 1 ); // upper_bound — 같은 키 뒤에 둬 안정
@@ -205,8 +205,8 @@ namespace sw::internal
                 for ( size_t leftStart = 0; leftStart < tailCount; leftStart += width * 2 )
                 {
                     const auto leftFirst  = middle + static_cast<container_difference_type>( leftStart );
-                    const auto rightFirst = middle + static_cast<container_difference_type>( std::min( leftStart + width, tailCount ) );
-                    const auto rightLast  = middle + static_cast<container_difference_type>( std::min( leftStart + width * 2, tailCount ) );
+                    const auto rightFirst = middle + static_cast<container_difference_type>( MathUtil::min( leftStart + width, tailCount ) );
+                    const auto rightLast  = middle + static_cast<container_difference_type>( MathUtil::min( leftStart + width * 2, tailCount ) );
                     std::merge( std::make_move_iterator( leftFirst ), std::make_move_iterator( rightFirst ), std::make_move_iterator( rightFirst ),
                                 std::make_move_iterator( rightLast ), std::back_inserter( buffer ), less ); // 같으면 왼쪽 먼저 — 안정
                 }

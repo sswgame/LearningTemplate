@@ -329,7 +329,7 @@ namespace sw::editor
             static bool isSamePixel( const float2& lhs, const float2& rhs )
             {
                 constexpr float32 kHoverTolerance = 1.0f;
-                return fabsf( lhs._x - rhs._x ) <= kHoverTolerance && fabsf( lhs._y - rhs._y ) <= kHoverTolerance;
+                return MathUtil::abs( lhs._x - rhs._x ) <= kHoverTolerance && MathUtil::abs( lhs._y - rhs._y ) <= kHoverTolerance;
             }
 
             /**

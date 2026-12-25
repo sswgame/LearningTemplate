@@ -23,8 +23,8 @@ namespace sw
         for ( uint32 index = 0; index < count; ++index )
         {
             const uint32 root = joinSets.findRoot( index );
-            listFirst[root]   = std::min( listFirst[root], listCandidate[index]._firstLevel );
-            listLast[root]    = std::max( listLast[root], listCandidate[index]._lastLevel );
+            listFirst[root]   = MathUtil::min( listFirst[root], listCandidate[index]._firstLevel );
+            listLast[root]    = MathUtil::max( listLast[root], listCandidate[index]._lastLevel );
         }
         for ( uint32 index = 0; index < count; ++index )
         {

@@ -52,7 +52,7 @@ namespace
                 const float64 value = static_cast<float64>( listSample[static_cast<size_t>( frameIndex ) * 2 + channel] );
                 sum += value * value;
             }
-            return static_cast<float32>( std::sqrt( sum / static_cast<float64>( frameCount ) ) );
+            return static_cast<float32>( sw::MathUtil::sqrt( sum / static_cast<float64>( frameCount ) ) );
         }
 
         static float32 computePeak( const sw::vector<float32>& listSample, uint32 channel, uint32 firstFrame, uint32 frameCount )
@@ -77,7 +77,7 @@ namespace
                 real += value * sw::MathUtil::cos( phase );
                 imaginary += value * sw::MathUtil::sin( phase );
             }
-            return static_cast<float32>( 2.0 * std::sqrt( real * real + imaginary * imaginary ) / static_cast<float64>( frameCount ) );
+            return static_cast<float32>( 2.0 * sw::MathUtil::sqrt( real * real + imaginary * imaginary ) / static_cast<float64>( frameCount ) );
         }
 
         /** @brief 이름의 이펙트를 만들고 파라미터를 이름으로 겁니다. */
