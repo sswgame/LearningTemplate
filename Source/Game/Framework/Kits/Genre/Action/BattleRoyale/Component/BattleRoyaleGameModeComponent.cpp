@@ -1415,8 +1415,6 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::collectExtraResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _pCatalog.get() == nullptr ) // 열리지 못한 판도 나가며 결과를 낸다
-            return;
         const hashed_string claimKey( BattleRoyaleGameModeComponentInternal::kSeasonXPStat ); // 보상은 이 경험치에서 나온다
         for ( const BattleRoyaleSeasonRewardDef& reward : _pCatalog->getSeasonSettings()._listReward )
         {
