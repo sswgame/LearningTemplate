@@ -4,6 +4,7 @@
 
 ## 00. 진행 중인 물결
 
+- 이어받기(2026-12-25 둘째 세션이 끊겼으면): `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 읽고 갈래를 잇는다. 워크트리를 지우거나 되돌리지 않는다. 모두 병합했으면 이 줄을 지운다.
 - 작업자 `fable` 모델과 상한 50(처음 30)은 2026-12-25 둘째 세션에만 쓴다(사용자 지시). 그 세션이 끝났으면 `HookRules.json` 의 `_agentPrompt` grades 에서 `fable high` · `fable xhigh` 를 빼고 이 줄을 지운다.
 - 에디터를 글자 위주에서 직관적인 화면으로 바꾼다(사용자 지시 2026-12-25): 아이콘 · 섬네일 · 미리 보기와 그에 쓸 무료 상용 리소스.
 - `Tools/` 의 VS Code 확장(`clangd-assist` · `comment-fold` · `launch-args`)을 개편 · 성능 최적화하고 ReSharper C++ · Visual Assist 를 참고해 기능을 더한다(사용자 지시 2026-12-25).
