@@ -6,6 +6,13 @@
 
 - 이어받기(2026-12-25 둘째 세션이 끊겼으면): `D:/Projects/Personal/LT-wt/notes/session-20261225b/handoff.md` 를 읽고 갈래를 잇는다. 워크트리를 지우거나 되돌리지 않는다. 모두 병합했으면 이 줄을 지운다.
 - 작업자 상한 50 은 2026-12-25 둘째 세션에만 쓴다(사용자 지시). 모델 · effort 는 그 세션 도중에 작업자 표 기본값으로 되돌렸고 UltraCode 는 쓰지 않는다(사용자 지시). 그 세션이 끝났으면 이 줄을 지운다.
+- 범위형식 줄이기(사용자 지적 2026-12-26, 갈래 `w-scopes`): 한 곳에서만 쓰는 단순 `Scoped…` 형식을 범용 `ScopeExit` · 값 가드로 바꾸고, 작은 `Scoped*` 파일을 주인 헤더로 합친다.
+- 혼용정리(사용자 지시 2026-12-26, 갈래 `w-stdmix`): 자체 형식 · 창구가 있는 `std::` 직접 사용(`std::thread::id` · `this_thread` 등)을 `Source` · `Test` 전수로 바꾸고 린트로 막는다.
+- 이름개편(사용자 결정 2026-12-26, 갈래 `w-typenames`): 상용 · 현업에서 안 쓰는 형식 이름을 바꾼다 — `KeyIssuer`, `…Registrar` 전부, 같은 모양의 지어낸 꼬리. 통합 때 `rename-symbol --reapply`.
+- 규약위반 정리(사용자 지적 2026-12-26, 갈래 `w-cppconv`): 헤더의 주인 없는 자유 함수(`DevSourcePath.h`) → `XxxUtil`, `std::atomic` 혼용 → `sw::atomic` 을 Base 로 옮겨 통일, 파일 통째 `printf` 예외 좁히기, 다시 연 `namespace` 합치기. 각각 `Source` 전수와 린트까지.
+- 이름만 보고 역할을 알 수 없는 형식 · 파일(사용자 지적 2026-12-26, 갈래 `w-typenames`): `InboxHub`(주제 발행 · 구독), `PathText`(`PathUtil`), `AsyncLoadSlot`(`AsyncResult`), `ConsumerLock`(잠금이 아닌 단일 소비자 표). `Source` 공개 이름 전수를 표로 만든다.
+- 필요 이유가 없는 작은 형식(사용자 지적 2026-12-26, 갈래 `w-scopes`): `SeqlockCell` · `ShardedCounter` · `ConsumerLock` 의 유지 · 삭제를 근거로 정한다(`ShardedCounter<T>` 는 `Source` 사용처 0).
+- 린트 시간을 줄인다(사용자 지시 2026-12-26, 갈래 `w-linttime`).
 - 에디터 3D 렌더 썸네일(머티리얼 · 메시 · 프리팹)과 HDRI · 미리 보기 모델: 렌더한 그림을 썸네일 텍스처로 올리는 길을 만든다(아이콘 · 2D 썸네일은 w-editorux).
 - 글꼴 · 아이콘 들이기(`LT-wt/asset-staging/textures2d`, 라이선스 글 동봉): 한글 본문 Pretendard · Noto Sans KR, 픽셀 Galmuri · Neo둥근모, 선 아이콘 IconPark(브랜드 로고 제외). 화면에서 쓰는 것만 넣는다(w-content 병합 뒤).
 - 게임 요소 줄을 모두 구현한다(사용자 지시 2026-12-24). 기능마다 단위 테스트 · 콘텐츠 연결 · `Expect` 시나리오를 만들고, 마지막에 preflight 를 돌린다. 갈래는 게임이 아니라 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더 …)으로 나눈다. 착수할 때 사용자가 말한 게임들에 그 시스템과 이어지는 특이 요소가 더 있는지 웹에서 검색해 빌릴 것을 함께 넣는다(사용자 지시 2026-12-24).
@@ -53,6 +60,16 @@
 - 부하 테스트 개편(사용자 지시 2026-12-25, 성능 최적화와 결함 찾기 겸용): 공통 틀 하나로 규모 두 단계 이상(N · 4N)의 증가율, 도중 생성 · 삭제 반복, 여러 시스템을 겹친 장면, 로그 오류 · 메모리 증가 · 종료 누수 판정을 둔다. 검증 층 · 교착 탐지는 시간 측정과 다른 실행으로 돌린다. 대조에서 비용이 개체 수에 따라 느는 기능을 모두 담고, 잰 값으로 고친 뒤 다시 잰다.
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
 
+## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
+
+- 콘텐츠 안쪽 정리(`w-contentin`): 미니게임 폴더 이름 = 묶음 이름 등 콘텐츠 배치. 병합 도구 결함을 고치는 중. 차례는 `w-scenfill-*` · `w-hardcode` 다음.
+- 입력 맵 합치기(`w-inputmaps`, `w-contentin` 위): 공통 맵 21 개 → `common.input.xml` 하나.
+- 오버월드 선택지 화면(`w-overworld`, `w-contentin` 위): 검토 필수 7 건을 고치는 중.
+- DLC 팩 쿠킹(`w-dlc`, `w-contentin` 위): 검토 필수 2 건(AppID 0 인 DLC 팩이 누구에게나 붙음, 빈 `-cook-dlc=` 가 전체 굽기)을 고치는 중.
+- 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 묶음 검토 중. `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
+- 데이터 접근 · 이름 하드코딩(`w-hardcode`): 경로 8 건은 커밋, 이름 · 아이디 36 묶음은 고치는 중.
+- 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
+
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
 - 1 ms 에 가깝거나 넘는 구간을 줄일 수 있는 만큼 줄인다(Release · D3D12, load 시나리오, 2026-12-23 재측정):
@@ -70,10 +87,6 @@
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
-- 범위형식 줄이기(사용자 지적 2026-12-26, 갈래 `w-scopes`): 한 곳에서만 쓰는 단순 `Scoped…` 형식을 범용 `ScopeExit` · 값 가드로 바꾸고, 작은 `Scoped*` 파일을 주인 헤더로 합친다.
-- 혼용정리(사용자 지시 2026-12-26, 갈래 `w-stdmix`): 자체 형식 · 창구가 있는 `std::` 직접 사용(`std::thread::id` · `this_thread` 등)을 `Source` · `Test` 전수로 바꾸고 린트로 막는다.
-- 이름개편(사용자 결정 2026-12-26, 갈래 `w-typenames`): 상용 · 현업에서 안 쓰는 형식 이름을 바꾼다 — `KeyIssuer`, `…Registrar` 전부, 같은 모양의 지어낸 꼬리. 통합 때 `rename-symbol --reapply`.
-- 규약위반 정리(사용자 지적 2026-12-26, 갈래 `w-cppconv`): 헤더의 주인 없는 자유 함수(`DevSourcePath.h`) → `XxxUtil`, `std::atomic` 혼용 → `sw::atomic` 을 Base 로 옮겨 통일, 파일 통째 `printf` 예외 좁히기, 다시 연 `namespace` 합치기. 각각 `Source` 전수와 린트까지.
 시나리오는 `App -scenario=<Content 기준 경로> -unattended -scenario-keep-going`(`engine/automation/editor/` 는 `-EnableEditor`)로 돌리고, 아래 짧은 이름은 `game/testbed/automation/<이름>.scenario.xml` 이다.
 
 - 생성물 · 골든을 다시 뜨는 큰 통합을 `preflight` 차례로 한다. sky · skyclouds · 톤 곡선 · 볼륨 안개 · LOD · 임포스터 골든은 `py -3 -m Scripts golden-review` 로 보고 `regen-goldens <체인>` 으로 함께 다시 뜬다. `engine/automation/editor/flowterrain` 의 카메라가 바뀌었는지 본다.
