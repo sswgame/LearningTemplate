@@ -99,7 +99,7 @@ async function runChecks() {
     // 1) 카탈로그 — 엔진과 무관한 프로필(Fixture/profile.json)
     let state = controller.makeViewState(true);
     assert.deepEqual(state.catalog.listGlobalVariable.map((variable) => variable.name), ['fog_density', 'fog_map', 'fog_mode']);
-    assert.deepEqual(state.catalog.listArgument.map((argument) => argument.name), ['USE_GL', 'USE_VK', 'WIDTH', 'LEVELS']);
+    assert.deepEqual(state.catalog.listArgument.map((argument) => argument.name), ['USE_GL', 'USE_VK', 'WIDTH', 'LEVELS', 'VERBOSE']);
     assert.deepEqual([state.profile.listValueSourceGlobalVariable, state.profile.listValueSourceArgument], [['fog_map'], ['LEVELS']], 'the view learns which rows get a pick button');
     assert.deepEqual(state.listBanner.filter((banner) => banner.level !== 'info'), [], 'no banner expected on a clean fixture');
 
@@ -210,8 +210,27 @@ async function runChecks() {
     prompt.queue(() => undefined);
     await picker.pickValue();
     assert.equal(readSelection().globalVariable.fog_map.value, 'typed.map', 'cancelling changes nothing');
+
+    // 목록에서 고르기: 플래그는 켜고 끄고, 값 항목은 값 창으로, 묶음은 묶음 창으로 이어지고 Esc 까지 되풀이한다
+    prompt.queue((listItem) => {
+        assert.deepEqual(listItem.filter((item) => item.bEnabled).map((item) => item.text), ['--fog_map', '--fog_mode'], 'what is on comes first');
+        return listItem.find((item) => item.text === '--width');
+    });
+    prompt.queue(() => ({ label: '1024', bTyped: true }));
+    prompt.queue((listItem) => listItem.find((item) => item.text === 'GPU'));
+    prompt.queue((listItem) => listItem.find((item) => item.label === 'USE_GL'));
+    prompt.queue((listItem) => listItem.find((item) => item.text === '--verbose'));
+    prompt.queue((listItem) => {
+        assert.equal(readSelection().argument.VERBOSE.bEnabled, true, 'picking a flag turns it on without a second question');
+        return listItem.find((item) => item.text === '--verbose');
+    });
+    prompt.queue(() => undefined);
+    await picker.pickEntry();
+    assert.deepEqual(readSelection().argument.WIDTH, { bEnabled: true, value: '1024', spelling: 'width' });
+    assert.equal(readSelection().exclusiveChoice.gpu, 'USE_GL');
+    assert.equal(readSelection().argument.VERBOSE.bEnabled, false, 'picking a flag that is on turns it off');
     await controller.flush();
-    assert.deepEqual(vscode.workspace.getConfiguration('cmake').get('debugConfig').args, ['--fog_map=typed.map', '--fog_mode=B']);
+    assert.deepEqual(vscode.workspace.getConfiguration('cmake').get('debugConfig').args, ['--gl', '--width=1024', '--fog_map=typed.map', '--fog_mode=B']);
 
     // 9) 진짜 묻는 창(QuickPickPrompt): 뜨고, 받아들이면 그 원소를 돌려주고, 닫으면 undefined 다
     const realPrompt = new QuickPickPrompt();

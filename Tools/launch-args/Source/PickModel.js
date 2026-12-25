@@ -8,8 +8,8 @@
  *          vscode 를 모르는 순수 모듈입니다(`Tests/PickModelTest.js`).
  */
 
-const { ValueKind } = require('./CatalogScanner');
-const { EntryKind, validateValue } = require('./LaunchArgumentUtil');
+const { ValueKind, kGeneralGroup } = require('./CatalogScanner');
+const { EntryKind, validateValue, makeFlagText, computeGlobalVariableNote } = require('./LaunchArgumentUtil');
 
 /** @brief 값 고르기 항목을 골랐을 때 하는 일입니다. */
 const PickAction = Object.freeze({
@@ -22,6 +22,77 @@ const PickAction = Object.freeze({
 const kCurrentText = '지금 값';
 const kDefaultText = '기본값';
 const kMissingFileText = '파일 없음';
+
+/** @brief 항목이 처음 켜질 때 넘어갈 값을 설명 글로 적습니다(`타입 · 기본값 X`). */
+function makeOffDescriptionInternal(typeText, entry) {
+    return entry.defaultText === '' ? typeText : `${typeText} · ${kDefaultText} ${entry.defaultText}`;
+}
+
+/**
+ * @brief 고를 수 있는 항목(배타 묶음 · 인자 · 전역 변수)의 목록을 만듭니다. 켜진 것이 먼저이고, 그 뒤는 묶음 → 인자 → 전역 변수 순입니다.
+ * @param pickContext `LaunchArgumentController.getPickContext` 의 결과입니다.
+ * @return `[{ entryKind, name, text, label, description, detail, bEnabled }]` — `name` 은 카탈로그 이름(묶음은 묶음 id), `text` 는 명령줄 글(묶음은 묶음 이름),
+ *         `label` 은 켜진 항목에 체크 표시를 붙인 `text` 입니다.
+ *         지금 빌드에 없는 변형(다른 게임 · 플러그인)의 변수는 켜져 있을 때만 넣습니다. 카탈로그에 없는 선택 항목은 넣지 않습니다(뷰에서 지운다).
+ */
+function makeEntryPickList(pickContext) {
+    const { catalog, selection, profile, options, buildContext } = pickContext;
+    const listOn = [];
+    const listOff = [];
+    const appendPick = (pick) => (pick.bEnabled ? listOn : listOff).push({ ...pick, text: pick.label, label: pick.bEnabled ? `$(check) ${pick.label}` : pick.label });
+
+    for (const group of catalog.listExclusiveGroup) {
+        const chosenName = selection.mapExclusiveChoice.get(group.id);
+        const chosen = chosenName === undefined ? undefined : catalog.listArgument.find((argument) => argument.name === chosenName && argument.group === group.id);
+        const offText = group.defaultLabel === '' ? '지정 안 함' : `지정 안 함 · ${kDefaultText} ${group.defaultLabel}`;
+        appendPick({
+            entryKind: EntryKind.ExclusiveGroup, name: group.id, label: group.label, bEnabled: chosen !== undefined,
+            description: chosen === undefined ? offText : makeFlagText(chosen.listSpelling[0], options.commandLine), detail: '',
+        });
+    }
+    for (const argument of catalog.listArgument) {
+        if (argument.group !== kGeneralGroup)
+            continue;
+        const state = selection.mapArgument.get(argument.name);
+        const bEnabled = state !== undefined && state.bEnabled;
+        const bFlag = argument.valueKind === ValueKind.Boolean;
+        let description = bFlag ? '플래그' : makeOffDescriptionInternal(argument.valueKind, argument);
+        if (bEnabled)
+            description = bFlag ? '' : `= ${state.value}`;
+        appendPick({ entryKind: EntryKind.Argument, name: argument.name, label: makeFlagText(argument.listSpelling[0], options.commandLine), bEnabled, description, detail: argument.description });
+    }
+    const uniqueVariableName = new Set();
+    for (const variable of catalog.listGlobalVariable) {
+        const state = selection.mapGlobalVariable.get(variable.name);
+        const bEnabled = state !== undefined && state.bEnabled;
+        const note = computeGlobalVariableNote(variable, profile, buildContext, selection, catalog);
+        if (uniqueVariableName.has(variable.name) || (note !== null && note.bHidden && bEnabled === false))
+            continue;
+        uniqueVariableName.add(variable.name);
+        appendPick({
+            entryKind: EntryKind.GlobalVariable, name: variable.name, label: makeFlagText(variable.name, options.commandLine), bEnabled,
+            description: bEnabled ? `= ${state.value}` : makeOffDescriptionInternal(variable.typeName, variable),
+            detail: note === null ? variable.description : `${variable.description} — ${note.text}`,
+        });
+    }
+    return listOn.concat(listOff);
+}
+
+/**
+ * @brief 배타 묶음 하나의 고르기 목록입니다. 첫 줄은 "지정 안 함"(프로그램 기본값)입니다.
+ * @return `[{ name, label, description }]` — `name` 은 인자 이름이고 "지정 안 함" 은 빈 글입니다.
+ */
+function makeExclusiveChoicePickList(pickContext, groupId) {
+    const { catalog, selection, options } = pickContext;
+    const group = catalog.listExclusiveGroup.find((item) => item.id === groupId);
+    const chosenName = selection.mapExclusiveChoice.get(groupId);
+    const listPick = [{ name: '', label: '(지정 안 함)', description: group === undefined || group.defaultLabel === '' ? '' : `${kDefaultText} ${group.defaultLabel}` }];
+    for (const argument of catalog.listArgument) {
+        if (argument.group === groupId)
+            listPick.push({ name: argument.name, label: argument.label, description: [makeFlagText(argument.listSpelling[0], options.commandLine)].concat(argument.name === chosenName ? [kCurrentText] : []).join(' · ') });
+    }
+    return listPick;
+}
 
 /**
  * @brief 항목 하나의 값 고르기 목록을 만듭니다.
@@ -97,6 +168,8 @@ function makeEntryEdit(entryKind, name, pick) {
 
 module.exports = {
     PickAction,
+    makeEntryPickList,
+    makeExclusiveChoicePickList,
     makeValuePickList,
     makeMultiValuePickList,
     canTypeValue,

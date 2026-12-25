@@ -247,7 +247,7 @@ class LaunchArgumentController {
 
     /**
      * @brief 묻는 명령(`LaunchArgumentPicker`)이 목록을 만들 때 읽는 지금 상태입니다. 받은 쪽은 읽기만 하고, 고치는 것은 `handleMessage` 로 합니다.
-     * @return `{ catalog, selection, profile, options, workspaceRoot }`
+     * @return `{ catalog, selection, profile, options, buildContext, workspaceRoot }`
      */
     getPickContext() {
         return {
@@ -255,6 +255,7 @@ class LaunchArgumentController {
             selection: this._selection,
             profile: this._profile,
             options: this._makeOptions(),
+            buildContext: this._buildContext.getContext(),
             workspaceRoot: this._workspaceFolder.uri.fsPath,
         };
     }

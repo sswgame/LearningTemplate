@@ -8,9 +8,12 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { ValueKind } = require('../Source/CatalogScanner');
-const { EntryKind } = require('../Source/LaunchArgumentUtil');
+const CatalogProfile = require('../Source/CatalogProfile');
+const { ValueKind, kGeneralGroup } = require('../Source/CatalogScanner');
+const LaunchArgumentUtil = require('../Source/LaunchArgumentUtil');
 const PickModel = require('../Source/PickModel');
+
+const { EntryKind } = LaunchArgumentUtil;
 
 const kSceneEntry = Object.freeze({ name: 'gv_scene', valueKind: ValueKind.String, defaultText: '', listEnumerator: [] });
 const kModeEntry = Object.freeze({ name: 'gv_mode', valueKind: ValueKind.Enum, defaultText: 'Lit', listEnumerator: ['Lit', 'Unlit', 'Wireframe'] });
@@ -21,6 +24,67 @@ const kFlagEntry = Object.freeze({ name: 'gv_flag', valueKind: ValueKind.Boolean
 function summarize(listPick) {
     return listPick.map((pick) => [pick.label, pick.description]);
 }
+
+/** @brief 묶음 하나 · 인자 둘 · 전역 변수 셋(하나는 다른 게임의 변형)이 든 고르기 문맥입니다. */
+function makePickContext() {
+    const makeVariable = (name, typeName, valueKind, defaultText, description, extra) => ({
+        name, typeName, valueKind, defaultText, description, tag: '', moduleName: 'Engine', variantName: '', variantCacheVariable: '', listEnumerator: [], ...extra,
+    });
+    const makeArgument = (name, spelling, valueKind, defaultText, description, group, label) => ({ name, listSpelling: [spelling], valueKind, defaultText, description, group, label });
+    const selection = LaunchArgumentUtil.makeEmptySelection();
+    selection.mapGlobalVariable.set('gv_scene', { bEnabled: true, value: 'a.scene' });
+    selection.mapArgument.set('WIDTH', { bEnabled: false, value: '800', spelling: 'W' });
+    return {
+        catalog: {
+            listGlobalVariable: [
+                makeVariable('gv_count', 'int32', ValueKind.Integer, '4', 'How many'),
+                makeVariable('gv_game', 'int32', ValueKind.Integer, '0', 'Other game only', { variantName: 'Other', variantCacheVariable: 'GAME' }),
+                makeVariable('gv_scene', 'sw::GlobalString', ValueKind.String, '', 'First scene'),
+            ],
+            listArgument: [
+                makeArgument('WIDTH', 'W', ValueKind.Integer, '1280', 'Window width', kGeneralGroup, 'WIDTH'),
+                makeArgument('EDITOR', 'EnableEditor', ValueKind.Boolean, 'false', 'Loads the editor', kGeneralGroup, 'EDITOR'),
+                makeArgument('DX11', 'dx11', ValueKind.Boolean, 'false', '', 'rhi', 'DirectX11'),
+                makeArgument('DX12', 'dx12', ValueKind.Boolean, 'false', '', 'rhi', 'DirectX12'),
+            ],
+            listExclusiveGroup: [{ id: 'rhi', label: 'RHI', defaultLabel: 'DirectX12' }],
+            listProblem: [],
+        },
+        selection,
+        profile: CatalogProfile.makeEmptyProfile(),
+        options: { commandLine: { prefix: '-', separator: '=' }, namePrefix: 'gv_', mapCacheValue: { GAME: 'Hub' } },
+        buildContext: { bKnown: true, mapCacheValue: { GAME: 'Hub' } },
+        workspaceRoot: '',
+    };
+}
+
+test('makeEntryPickList lists what is on first, then groups, arguments and variables of this build', () => {
+    const pickContext = makePickContext();
+    assert.deepEqual(PickModel.makeEntryPickList(pickContext).map((pick) => [pick.entryKind, pick.name, pick.label, pick.description, pick.detail]), [
+        [EntryKind.GlobalVariable, 'gv_scene', '$(check) -gv_scene', '= a.scene', 'First scene'],
+        [EntryKind.ExclusiveGroup, 'rhi', 'RHI', '지정 안 함 · 기본값 DirectX12', ''],
+        [EntryKind.Argument, 'WIDTH', '-W', 'int · 기본값 1280', 'Window width'],
+        [EntryKind.Argument, 'EDITOR', '-EnableEditor', '플래그', 'Loads the editor'],
+        [EntryKind.GlobalVariable, 'gv_count', '-gv_count', 'int32 · 기본값 4', 'How many'],
+    ], 'gv_game belongs to another game and is left out');
+
+    pickContext.selection.mapExclusiveChoice.set('rhi', 'DX11');
+    pickContext.selection.mapArgument.set('EDITOR', { bEnabled: true, value: 'true', spelling: 'EnableEditor' });
+    pickContext.selection.mapGlobalVariable.set('gv_game', { bEnabled: true, value: '2' });
+    const listOn = PickModel.makeEntryPickList(pickContext).filter((pick) => pick.bEnabled);
+    assert.deepEqual(listOn.map((pick) => [pick.text, pick.description]), [['RHI', '-dx11'], ['-EnableEditor', ''], ['-gv_game', '= 2'], ['-gv_scene', '= a.scene']]);
+    assert.ok(listOn.find((pick) => pick.name === 'gv_game').detail.includes('Other'), 'a variable that is on but not in this build says so');
+});
+
+test('makeExclusiveChoicePickList starts with no choice and marks the chosen flag', () => {
+    const pickContext = makePickContext();
+    pickContext.selection.mapExclusiveChoice.set('rhi', 'DX12');
+    assert.deepEqual(PickModel.makeExclusiveChoicePickList(pickContext, 'rhi').map((pick) => [pick.name, pick.label, pick.description]), [
+        ['', '(지정 안 함)', '기본값 DirectX12'],
+        ['DX11', 'DirectX11', '-dx11'],
+        ['DX12', 'DirectX12', '-dx12 · 지금 값'],
+    ]);
+});
 
 test('makeValuePickList puts the current value first, then candidates, then the default', () => {
     const listPick = PickModel.makeValuePickList(kCountEntry, { bEnabled: false, value: '16' }, ['8', '16', '32']);

@@ -81,6 +81,13 @@
         "enablement": "launchArgs.isActive"
       },
       {
+        "command": "launchArgs.pickEntry",
+        "title": "Add or Change an Argument…",
+        "category": "Launch Args",
+        "icon": "$(search)",
+        "enablement": "launchArgs.isActive"
+      },
+      {
         "command": "launchArgs.pickValue",
         "title": "Pick a Value From Workspace Files…",
         "category": "Launch Args",
@@ -122,6 +129,11 @@
           "command": "launchArgs.refresh",
           "when": "view == launchArgsView",
           "group": "navigation@4"
+        },
+        {
+          "command": "launchArgs.pickEntry",
+          "when": "view == launchArgsView",
+          "group": "navigation@0"
         },
         {
           "command": "launchArgs.pickValue",
