@@ -29,17 +29,19 @@ _FIGHTING_HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/hub_match_fighting_host.scena
 #: 게임(= 허브 미니게임 이름) → 클라이언트 시나리오.
 _CLIENT_SCENARIO_OF = {game: f"{PAIR_SCENARIO_FOLDER}/hub_match_{file_name}_client.scenario.xml" for game, file_name in (
     ("mecharena", "mech_arena"), ("asymmetrichorror", "asymmetric_horror"), ("battleroyale", "battle_royale"), ("fighting", "fighting"),
-    ("seavoyage", "sea_voyage"), ("lanebattle", "lane_battle"), ("areasurvival", "area_survival"), ("coopscavenger", "coop_scavenger"))}
+    ("seavoyage", "sea_voyage"), ("lanebattle", "lane_battle"), ("areasurvival", "area_survival"), ("coopscavenger", "coop_scavenger"),
+    ("meadowvillage", "meadow_village"))}
 
 
 #: 게임 → 호스트 시나리오. 상태 알림 넷은 호스트 하나를 같이 쓰고, 격투(롤백 걸음) · 공격로 대전 · 구역 생존(원격 명령) · 협동 수집(음성)은 보는 값이 달라 호스트가 따로 있다.
 _HOST_OF = {"mecharena": _HOST_SCENARIO, "asymmetrichorror": _HOST_SCENARIO, "battleroyale": _HOST_SCENARIO, "fighting": _FIGHTING_HOST_SCENARIO,
             "seavoyage": _HOST_SCENARIO, "lanebattle": f"{PAIR_SCENARIO_FOLDER}/hub_match_lane_battle_host.scenario.xml",
             "areasurvival": f"{PAIR_SCENARIO_FOLDER}/hub_match_area_survival_host.scenario.xml",
-            "coopscavenger": f"{PAIR_SCENARIO_FOLDER}/hub_match_coop_scavenger_host.scenario.xml"}
+            "coopscavenger": f"{PAIR_SCENARIO_FOLDER}/hub_match_coop_scavenger_host.scenario.xml",
+            "meadowvillage": f"{PAIR_SCENARIO_FOLDER}/hub_match_meadow_village_host.scenario.xml"}
 #: 게임 → 자동 플레이를 끄는 프로세스. 항해 클라이언트는 갑판을 걷는 입력이 호스트로 건너가는지 보고(자동 플레이는 입력을 받지 않는다),
-#: 협동 수집은 둘이 같은 우주선에 머물러야 서로 들린다.
-_MANUAL_ROLES_OF = {"seavoyage": ("client",), "coopscavenger": ("host", "client")}
+#: 협동 수집은 둘이 같은 우주선에 머물러야 서로 들린다. 초원 마을은 협동 자리와 떨군 픽업만 본다(집 짓기 자동 플레이가 끼지 않게).
+_MANUAL_ROLES_OF = {"seavoyage": ("client",), "coopscavenger": ("host", "client"), "meadowvillage": ("host", "client")}
 #: 항목의 시나리오는 ctest 등록 몫이라 같은 호스트 시나리오는 그것을 쓰는 첫 게임 항목에만 적는다(테스트 목록에서 시나리오는 한 번만 나온다). 띄우기는 `_HOST_OF` 를 본다.
 _FIRST_GAME_OF_HOST = {host: game for game, host in reversed(list(_HOST_OF.items()))}
 _ITEM_OF = {

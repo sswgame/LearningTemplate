@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
+#include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -43,6 +44,7 @@ namespace sw
             return;
         capturePickups( manager );
         publishPickups( manager, server );
+        publishDroppedPickups( manager, server );
         const int32 seatCount = getSeatCount();
         _feed.beginUpdate( server.takeActions(), seatCount );
         _listCoopSeat.assign( static_cast<size_t>( seatCount ), CoopPawnNetState::kNoSeat );
@@ -91,13 +93,25 @@ namespace sw
         capturePickups( manager );
         for ( const SeatRecord& record : client.takeRecords() )
         {
-            if ( record._key != CoopPickupNetState::kRecordKey )
-                continue;
-            CoopPickupNetState pickups;
-            if ( StateIO::readBytes( record._bytes.data(), record._bytes.size(), pickups ) )
-                removePickups( manager, pickups );
-            else
-                SW_LOG_WARNING_ID( "Coop.PickupStateRejected", "협동 파티 픽업 상태 %# 바이트가 검사를 지나지 못해 버렸습니다", record._bytes.size() );
+            // 앞 번호(0)는 뺄셈이 감겨 상한 밖이 된다
+            const uint32 slot  = record._key - CoopDroppedPickupNetState::kFirstRecordKey;
+            bool         bRead = false;
+            if ( record._key == CoopPickupNetState::kRecordKey )
+            {
+                CoopPickupNetState pickups;
+                bRead = StateIO::readBytes( record._bytes.data(), record._bytes.size(), pickups );
+                if ( bRead )
+                    removePickups( manager, pickups );
+            }
+            else if ( slot < CoopDroppedPickupNetState::kMaxDropped )
+            {
+                CoopDroppedPickupNetState dropped;
+                bRead = StateIO::readBytes( record._bytes.data(), record._bytes.size(), dropped );
+                if ( bRead )
+                    applyDroppedPickup( manager, slot, dropped );
+            }
+            if ( bRead == false )
+                SW_LOG_WARNING_ID( "Coop.PickupStateRejected", "협동 파티 픽업 상태(레코드 %#) %# 바이트가 검사를 지나지 못해 버렸습니다", record._key, record._bytes.size() );
         }
         vector<uint8> bytes;
         if ( client.takeState( bytes ) )
@@ -174,6 +188,8 @@ namespace sw
         _bPickupCaptured = SW_TRUE;
         for ( const PickupComponent* pPickup : manager.getComponentRegistry().getAll<PickupComponent>() )
         {
+            if ( pPickup->getSpawnPrefab().empty() == false )
+                continue; // 세이브에서 되살린 떨군 것 — 클라이언트의 씬에는 없다
             const GameObject& object = pPickup->getOwner();
             _listPickupID.push_back( NetObjectTableSubsystem::computeSceneID( object ) );
             _listPickupObjectID.push_back( object.getObjectID() );
@@ -213,5 +229,78 @@ namespace sw
             if ( pObject != nullptr && VectorUtil::contains( state._listAliveID, _listPickupID[index] ) == false )
                 manager.destroyGameObject( pObject );
         }
+    }
+
+    void CoopPawnNetSessionComponent::publishDroppedPickups( GameObjectManager& manager, SeatSessionServer& server )
+    {
+        const auto publish = [&server]( size_t slot, const CoopDroppedPickupNetState& state )
+        {
+            vector<uint8> bytes;
+            if ( StateIO::writeBytes( state, bytes ) )
+                server.publishRecord( CoopDroppedPickupNetState::kFirstRecordKey + static_cast<uint32>( slot ), bytes );
+        };
+        // 사라진 것의 칸을 먼저 비운다 — 이번에 떨군 것이 그 칸을 이어 쓴다
+        for ( size_t slot = 0; slot < _listDropped.size(); ++slot )
+        {
+            uint64&                 objectID = _listDropped[slot]._serverObjectID;
+            const GameObject* const pObject  = objectID != 0 ? manager.findGameObjectByID( objectID ) : nullptr;
+            const bool              bGone    = pObject == nullptr || pObject->isPendingDestroy();
+            if ( objectID == 0 || bGone == false )
+                continue;
+            objectID = 0;
+            publish( slot, CoopDroppedPickupNetState{} );
+        }
+        for ( const PickupComponent* pPickup : manager.getComponentRegistry().getAll<PickupComponent>() )
+        {
+            const GameObject& object   = pPickup->getOwner();
+            const bool        bDropped = pPickup->getSpawnPrefab().empty() == false && pPickup->getItem().isEmpty() == false;
+            const bool        bKnown   = VectorUtil::findBy<&DroppedSlot::_serverObjectID>( _listDropped, object.getObjectID() ) != nullptr;
+            const bool        bNew     = bDropped && bKnown == false;
+            if ( bNew == false || object.isPendingDestroy() )
+                continue;
+            size_t slot = 0;
+            while ( slot < _listDropped.size() && _listDropped[slot]._serverObjectID != 0 )
+            {
+                ++slot;
+            }
+            if ( slot == CoopDroppedPickupNetState::kMaxDropped )
+            {
+                if ( _bDroppedOverflowReported == SW_FALSE )
+                    SW_LOG_ERROR_ID( "Coop.TooManyDroppedPickups", "떨군 픽업이 상한 %# 개를 넘어, 칸이 빌 때까지 넘은 것을 클라이언트에 보이지 않습니다", CoopDroppedPickupNetState::kMaxDropped );
+                _bDroppedOverflowReported = SW_TRUE;
+                return;
+            }
+            if ( slot == _listDropped.size() )
+                _listDropped.emplace_back();
+            _listDropped[slot]._serverObjectID = object.getObjectID();
+            const SceneComponent* const pScene = object.getPrimarySceneComponent();
+            CoopDroppedPickupNetState   state;
+            state._serverObjectID = object.getObjectID();
+            state._prefabPath     = pPickup->getSpawnPrefab();
+            state._item           = pPickup->getItem();
+            if ( pScene != nullptr )
+                state._position = manager.getWorldOrigin().toAbsolute( pScene->getWorldPosition() );
+            publish( slot, state );
+        }
+    }
+
+    void CoopPawnNetSessionComponent::applyDroppedPickup( GameObjectManager& manager, size_t slot, const CoopDroppedPickupNetState& state )
+    {
+        if ( slot >= _listDropped.size() )
+            _listDropped.resize( slot + 1 );
+        DroppedSlot& entry = _listDropped[slot];
+        if ( entry._serverObjectID == state._serverObjectID )
+            return;
+        GameObject* const pOld = entry._localObjectID != 0 ? manager.findGameObjectByID( entry._localObjectID ) : nullptr;
+        if ( pOld != nullptr )
+            manager.destroyGameObject( pOld );
+        entry = DroppedSlot{ state._serverObjectID, 0 };
+        if ( state._serverObjectID == 0 )
+            return;
+        GameObject* const pObject = PickupComponent::spawn( manager, state._prefabPath, state._item, manager.getWorldOrigin().toLocal( state._position ) ); // 못 세우면 까닭을 남긴다
+        if ( pObject == nullptr )
+            return;
+        pObject->setTransient( true ); // 존재는 서버가 정한다
+        entry._localObjectID = pObject->getObjectID();
     }
 } // namespace sw

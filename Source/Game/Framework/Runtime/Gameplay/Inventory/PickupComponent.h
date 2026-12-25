@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -87,6 +88,8 @@ namespace sw
         [[nodiscard]] bool giveTo( const GameObject& target );
 
         const InventorySlot& getItem() const { return _item; }
+        /** @brief `spawn` 이 이것을 세운 프리팹 경로입니다. 씬에 둔 것은 비어 있습니다 — 복제가 씬 픽업(두 쪽에 이미 있다)과 플레이 중 생긴 것(클라이언트에 세워야 한다)을 이것으로 가릅니다. */
+        const string& getSpawnPrefab() const { return _spawnPrefab; }
 
         /** @brief 든 조각의 개체 상태(내구도 · 꾸미기 · 뗀 부품)까지입니다(`Inventory::serializeSlot`). id · 수만 실리면 주운 물건이 새것이 된다. */
         SW_DECLARE_STATE_IO_OR_REVERT();
@@ -105,6 +108,8 @@ namespace sw
         Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
         PROPERTY( RuntimeState )
         InventorySlot _item{}; ///< 든 조각(개체 상태째)
+        PROPERTY( RuntimeState )
+        string _spawnPrefab{}; ///< 세운 프리팹(`getSpawnPrefab`). 세이브에서 되살린 떨군 것도 다시 복제된다
         PROPERTY( DisplayName = "Item", Tooltip = "Item id of the stack (scene data; a dropped stack keeps its own instance)" )
         CatalogKey<ItemDef> _itemID{};
         PROPERTY( DisplayName = "Count", Min = 1 )

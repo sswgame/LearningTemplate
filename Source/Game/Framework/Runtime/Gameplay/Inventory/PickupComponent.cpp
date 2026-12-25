@@ -123,6 +123,7 @@ namespace sw
         }
         pRoot->setWorldPosition( position );
         pPickup->setItem( item );
+        pPickup->_spawnPrefab = string( prefabPath );
         return pObject;
     }
 
