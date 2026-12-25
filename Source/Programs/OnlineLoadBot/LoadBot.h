@@ -124,6 +124,24 @@ namespace sw
         uint8  _bAwaitingReply{ SW_FALSE };
     };
 
+    /**
+     * @class LoadBotMatchProgress
+     * @brief 봇이 선 줄의 티켓 하나입니다. 받은 매칭 결과가 이 줄의 것인지는 여기서만 가린다.
+     */
+    class LoadBotMatchProgress
+    {
+    public:
+        /** @brief 줄을 섰다 — 줄서기 응답의 티켓입니다. */
+        void start( uint64 ticketID ) { _ticketID = ticketID; }
+        void clear() { _ticketID = 0; }
+        bool hasTicket() const { return _ticketID != 0; }
+        /** @brief 이 줄의 결과를 찾아 줄을 끝냅니다. 지난 줄의 늦은 결과는 건너뜁니다. 없으면 nullptr 이고 줄은 그대로다. 반환값은 @p listAssignment 의 항목입니다. */
+        [[nodiscard]] const MatchAssignment* takeResult( const vector<MatchAssignment>& listAssignment );
+
+    private:
+        uint64 _ticketID{ 0 };
+    };
+
     class LoadBotRunner;
     class NetRequestClient;
     class StreamMessageEndpoint;
@@ -224,6 +242,10 @@ namespace sw
 
         /** @brief 길드 만들기 응답입니다. 이미 든 길드(`AlreadyInGuild`)는 성공으로 센다 — 그 밖의 키트 응답은 `onKitReply` 가 받는다. */
         void onGuildCreated( const OnlineResult<GuildInfoReply>& result );
+        /** @brief 줄서기 응답입니다. 성공이면 그 티켓을 적어 `wait_match` 가 그 결과만 받는다. */
+        void onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result );
+        /** @brief 결과를 받지 못한 `wait_match` 가 줄에서 빠진 응답입니다. 여기서 단계가 실패로 끝난다. */
+        void onQueueLeft( const OnlineResult<MatchmakingTicketReply>& result );
 
     private:
         OnlineServiceClient        _client;
@@ -264,6 +286,7 @@ namespace sw
         StreamConnectionHandle     _connection;
         AccountID                  _accountID;
         LoadBotTradeProgress       _tradeProgress;
+        LoadBotMatchProgress       _matchProgress;
         MonotonicNanoseconds       _waitUntil;
         MonotonicNanoseconds       _requestStart; ///< 지연을 잴 기준 시각이다. 열린 루프면 보내려던 시각이다
         int32                      _botIndex;

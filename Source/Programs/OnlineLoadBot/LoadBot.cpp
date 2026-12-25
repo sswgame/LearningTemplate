@@ -150,6 +150,18 @@ namespace sw
             _tradeID = snapshot._tradeID;
     }
 
+    const MatchAssignment* LoadBotMatchProgress::takeResult( const vector<MatchAssignment>& listAssignment )
+    {
+        for ( const MatchAssignment& assignment : listAssignment )
+        {
+            if ( assignment.isForTicket( _ticketID ) == false )
+                continue;
+            clear();
+            return &assignment;
+        }
+        return nullptr;
+    }
+
     LoadBot::LoadBot( LoadBotRunner* pRunner, int32 botIndex )
         : _client{}
         , _accountClient{}
@@ -181,6 +193,7 @@ namespace sw
         , _connection{}
         , _accountID{ kInvalidAccountID }
         , _tradeProgress{}
+        , _matchProgress{}
         , _waitUntil{}
         , _requestStart{}
         , _botIndex{ botIndex }
@@ -271,7 +284,8 @@ namespace sw
         _bConnecting     = SW_FALSE;
         _bConnectionOpen = SW_FALSE;
         _client.handleClosed( reason );
-        _client.shutdown(); // 다시 연결하면 새 연결로 다시 올린다(Hello — 계정 클라이언트는 토큰으로 재접속)
+        _client.shutdown();     // 다시 연결하면 새 연결로 다시 올린다(Hello — 계정 클라이언트는 토큰으로 재접속)
+        _matchProgress.clear(); // 서버는 떠난 계정을 줄에서 뺀다
         if ( _awaitKind == AwaitKind::Closed )
         {
             finishStep( string_view{} );
@@ -591,7 +605,7 @@ namespace sw
                 MatchmakingModeRequest request;
                 request._modeID = step.getParams<LoadBotModeParams>()._mode;
                 request._region = region;
-                callKit<MatchmakingMethod::QueueJoin>( _matchmakingClient, request );
+                (void)_matchmakingClient.call<MatchmakingMethod::QueueJoin>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::QueueJoin>, &LoadBot::onQueueJoined, this ) );
                 return true;
             }
             case LoadBotAction::PartyCreate:
@@ -915,20 +929,38 @@ namespace sw
     {
         _listMatchAssignment.clear();
         _matchmakingClient.makeMatchPoller().takeAll( _matchToken, _listMatchAssignment );
-        if ( _listMatchAssignment.empty() == false )
+        if ( const MatchAssignment* const pAssignment = _matchProgress.takeResult( _listMatchAssignment ) )
         {
-            const MatchAssignment& assignment = _listMatchAssignment.front();
-            if ( assignment._result == MatchQueueResult::Found )
+            if ( pAssignment->_result == MatchQueueResult::Found )
             {
-                _pRunner->getMutableMetrics().recordMatch( assignment._matchID );
+                _pRunner->getMutableMetrics().recordMatch( pAssignment->_matchID );
                 finishStep( string_view{} );
                 return;
             }
-            finishStepFormat( "wait_match.outcome%#", static_cast<int64>( assignment._result ) );
+            finishStepFormat( "wait_match.outcome%#", static_cast<int64>( pAssignment->_result ) );
             return;
         }
-        if ( now >= _waitUntil )
-            finishStep( "wait_match.timeout" );
+        if ( _matchProgress.hasTicket() && now < _waitUntil )
+            return;
+        // 줄을 남기면 다음 줄서기가 `AlreadyQueued` 로 거절된다. 답을 받고 나서 다음 단계로 간다. 티켓이 없어도(줄서기 실패 · 응답을 잃음) 서버에는 남았을 수 있다
+        _awaitKind = AwaitKind::Response; // 응답이 그 자리에서 올 수 있다 — 보내기 전에
+        (void)_matchmakingClient.call<MatchmakingMethod::QueueLeave>( SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::QueueLeave>, &LoadBot::onQueueLeft, this ) );
+    }
+
+    void LoadBot::onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result )
+    {
+        if ( result.isOk() )
+            _matchProgress.start( result._reply._ticketID );
+        onKitReply( result );
+    }
+
+    void LoadBot::onQueueLeft( const OnlineResult<MatchmakingTicketReply>& /*result*/ )
+    {
+        if ( _bFinished == SW_TRUE || _awaitKind != AwaitKind::Response )
+            return; // 내리는 중
+        const string_view errorKey = _matchProgress.hasTicket() ? "wait_match.timeout" : "wait_match.noticket";
+        _matchProgress.clear();
+        finishStep( errorKey );
     }
 
     void LoadBot::onGuildCreated( const OnlineResult<GuildInfoReply>& result )

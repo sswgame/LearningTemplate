@@ -41,7 +41,7 @@ namespace sw
 
         /** @brief 서비스 클라이언트에 계정 클라이언트를 등록합니다. 연결을 열기(`initialize`) 전에 부릅니다. 영역이 겹치면 false 입니다. */
         [[nodiscard]] bool attach( OnlineServiceClient& client, const AccountClientInfo& info );
-        /** @brief 로그인할 계정을 정합니다. 상태가 `Idle` 로 돌아가 다음 `onReady` 가 보냅니다. 빈 이름이나 빈 비밀번호는 false 입니다(빈 값으로 로그인하지 않는다). */
+        /** @brief 로그인할 계정을 정합니다. 상태가 `Idle` 로 돌아가 다음 `onReady` 가 보냅니다(앞 계정의 토큰과 늦은 답은 버린다). 빈 이름이나 빈 비밀번호는 false 입니다(빈 값으로 로그인하지 않는다). */
         [[nodiscard]] bool setCredentials( string_view loginName, const SecretText& password );
         /** @brief 연결이 Ready 가 될 때마다 부릅니다. 계정을 정했고 토큰이 없으면 로그인을 보냅니다. */
         void onReady( OnlineServiceClient& client );
