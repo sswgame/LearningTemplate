@@ -258,6 +258,38 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RestaurantDeterminism )
 }
 
 /**
+ * @brief [RestaurantReadStateTest] 결함: 계산한 손님과 떠난 손님이 하루 끝까지 목록에 남아 걸음 비용이 누적 손님 수를 따랐다. 나간 손님은 그 걸음 끝에 빠지고 결산은 그대로 센다
+ */
+SW_TEST_CASE_F( RestaurantReadStateTest, GoneCustomersLeaveTheList )
+{
+    sw::RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( kDeterminismRecipeXML, "RestaurantReadStateTest" ) );
+    RestaurantRun run;
+    run._simulation.emplace( _catalog, recipes, run._items, _shops, run._wallet, run._reputation, _clock, run._pantry, sw::RestaurantRules{} );
+    sw::RestaurantSimulation& simulation = *run._simulation;
+    (void)simulation.addIngredient( "broth", 1, 1 ); // 국 하나 몫 — 둘째 손님은 시킬 것이 없어 나간다
+    (void)simulation.hireStaff( "cook", sw::StaffRole::Cook, 10 );
+    (void)simulation.hireStaff( "server", sw::StaffRole::Server, 8 );
+    simulation.openDay( "sunny" );
+    SW_REQUIRE_TRUE( simulation.admitCustomer( "student" ).has_value() );
+    SW_REQUIRE_TRUE( simulation.admitCustomer( "student" ).has_value() );
+
+    simulation.update( sw::GameSeconds{ 1.0f }, 1.0f );
+    SW_EXPECT_EQUAL( 1, simulation.getToday()._noChoice );
+    SW_REQUIRE_EQUAL( size_t( 1 ), simulation.getCustomers().size() );
+    SW_EXPECT_EQUAL( 1u, simulation.getCustomers()[0]._id );
+
+    const int64 ingredientCost = simulation.getToday()._ingredientCost;
+    for ( int32 minute = 0; minute < 120 && simulation.getToday()._served == 0; ++minute )
+    {
+        simulation.update( sw::GameSeconds{ 1.0f }, 1.0f );
+    }
+    SW_EXPECT_EQUAL( 1, simulation.getToday()._served );
+    SW_EXPECT_TRUE( simulation.getCustomers().empty() );
+    SW_EXPECT_EQUAL( ingredientCost, simulation.getToday()._ingredientCost );
+}
+
+/**
  * @brief [RestaurantReadStateTest] 결함: 음수 임금(`trySpend` 가 돈을 만든다), 음수 가격, 음수 시간 · 양, 범위 밖 만족도와 별점을 받았다. 거절하고 식당을 둔다
  */
 SW_TEST_CASE_F( RestaurantReadStateTest, RefusesNegativeValues )
