@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 새 떼 — GPU 군집(_boids)의 큰 풀(8192). 격자를 입자마다 한 스레드로 지어 풀 크기에 상한이 없다(vfx_simulate.hlsl passGridLink · passGridOrder). 강체는 밀지 않는다. -->
+<VFXEffectDef>
+	<_listEmitter>
+		<VFXEmitterDef _name="Flock" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Alpha" _loopMode="Loop"
+		               _maxParticles="8192" _duration="1" _spawnRate="2000" _lifetimeMin="4" _lifetimeMax="4"
+		               _velocityMin="-2, -1, -2" _velocityMax="2, 1, 2" _gravity="0, 0, 0">
+			<_shape _type="Sphere" _radius="4" _radiusThickness="1"/>
+			<_boids _neighborRadius="0.8" _separationRadius="0.3" _separationWeight="4" _alignmentWeight="2" _cohesionWeight="1.5" _maxSpeed="4"/>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.15" _interpolation="Linear"/></_listKey></_sizeOverLife>
+			<_colorOverLife>
+				<_red><_listKey><FloatCurveKey _time="0" _value="0.08" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="0.08" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="0.1" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/></_listKey></_alpha>
+			</_colorOverLife>
+		</VFXEmitterDef>
+	</_listEmitter>
+</VFXEffectDef>

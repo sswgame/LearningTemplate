@@ -64,6 +64,34 @@ namespace
             simulation.writeParticles( listParticle );
             return listParticle;
         }
+
+        /**
+         * @brief 군집 격자의 칸 하나를 셰이더 패스(vfx_simulate.hlsl passGridLink · passGridOrder)와 같은 차례로 짓습니다.
+         * @param listLinkOrder 임시 목록에 엮는 순서(입자 번호 + 1). 뒤에 엮은 것이 머리다(원자 교환).
+         * @return 입자마다(번호 1 부터) 번호순 목록에서 자기 다음에 오는 번호 + 1 입니다. 없으면 0 입니다.
+         */
+        static vector<uint32> orderBoidCell( const vector<uint32>& listLinkOrder )
+        {
+            const uint32   count = static_cast<uint32>( listLinkOrder.size() );
+            vector<uint32> listLinkNext( count + 1u, 0u );
+            uint32         linkHead = 0u;
+            for ( const uint32 self : listLinkOrder )
+            {
+                listLinkNext[self] = linkHead;
+                linkHead           = self;
+            }
+            vector<uint32> listLower;
+            for ( uint32 self = 1u; self <= count; ++self )
+            {
+                uint32 lower = 0u;
+                for ( uint32 other = linkHead; other != 0u; other = listLinkNext[other] )
+                {
+                    lower = VFXModuleMath::pickBoidLower( lower, other, self );
+                }
+                listLower.push_back( lower );
+            }
+            return listLower;
+        }
     };
     using Util = VFXModulesTestUtil;
 } // namespace
@@ -252,6 +280,43 @@ SW_TEST_CASE( VFXModulesTest, BoidsSteerAndRunOnTheGPUOnly )
         SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
         SW_EXPECT_FALSE( ValidationContext::validateAndReport( emitter, "test" ) );
     }
+}
+
+/** @brief [VFXModulesTest] 군집 격자 — 임시 목록을 어느 순서로 엮어도 번호순 목록이 같고(실행마다 같은 이웃 순서), 큰 풀도 읽힌다 */
+SW_TEST_CASE( VFXModulesTest, BoidGridOrderIgnoresTheLinkOrder )
+{
+    constexpr uint32 kCount = 64;
+    vector<uint32>   listAscending;
+    vector<uint32>   listDescending;
+    vector<uint32>   listMixed;
+    for ( uint32 index = 0; index < kCount; ++index )
+    {
+        listAscending.push_back( index + 1u );
+        listDescending.push_back( kCount - index );
+        listMixed.push_back( ( index * 37u ) % kCount + 1u ); // 37 과 64 는 서로소라 모든 번호가 한 번씩 나온다
+    }
+    const vector<uint32> listFromAscending  = Util::orderBoidCell( listAscending );
+    const vector<uint32> listFromDescending = Util::orderBoidCell( listDescending );
+    const vector<uint32> listFromMixed  = Util::orderBoidCell( listMixed );
+    for ( uint32 index = 0; index < kCount; ++index )
+    {
+        // 번호 index + 1 의 다음은 바로 앞 번호 index 다(첫 입자는 0 = 끝) — 한 스레드가 차례로 넣던 목록과 같다.
+        SW_EXPECT_EQUAL( index, listFromAscending[index] );
+        SW_EXPECT_EQUAL( index, listFromDescending[index] );
+        SW_EXPECT_EQUAL( index, listFromMixed[index] );
+    }
+    // 자기 자신과 더 큰 번호는 앞 번호가 되지 못한다.
+    SW_EXPECT_EQUAL( 3u, VFXModuleMath::pickBoidLower( 3u, 5u, 5u ) );
+    SW_EXPECT_EQUAL( 3u, VFXModuleMath::pickBoidLower( 3u, 9u, 5u ) );
+    SW_EXPECT_EQUAL( 4u, VFXModuleMath::pickBoidLower( 3u, 4u, 5u ) );
+
+    VFXEmitterDef emitter            = Util::makeBurstEmitter( 65536 );
+    emitter._boids._neighborRadius   = 1.0f;
+    emitter._boids._separationRadius = 0.5f;
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
+    // 격자 단어: 번호순 목록(칸 머리 + 다음 번호)과 같은 크기의 임시 목록.
+    SW_EXPECT_EQUAL( ( SW_VFX_BOIDS_CELL_COUNT + 65536u ) * 2u, SW_VFX_BOIDS_GRID_WORD_COUNT( 65536u ) );
+    SW_EXPECT_EQUAL( SW_VFX_ARGS_WORD_GRID_FIRST( 65536u ) + SW_VFX_BOIDS_CELL_COUNT + 65536u, SW_VFX_ARGS_WORD_GRID_LINK_FIRST( 65536u ) );
 }
 
 /** @brief [VFXModulesTest] 컬 노이즈 난류는 발산이 0 이고(입자가 모이지 않는다) 세기에 비례하며, 격자 해시는 [-1, 1) 안이다 */

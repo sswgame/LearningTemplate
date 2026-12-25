@@ -269,8 +269,8 @@ namespace sw
         Check::expect( bRotationOrdered, context, _name, "_rotation max values must not be below the min values" );
         Check::expect( _force._turbulenceStrength == 0.0f || _force._turbulenceFrequency > 0.0f, context, _name, "_force._turbulenceFrequency must be above 0 when _force._turbulenceStrength is set" );
 
-        const bool bBoidsValid = _boids.isEnabled() == false || ( _boids._separationRadius <= _boids._neighborRadius && _maxParticles <= SW_VFX_BOIDS_MAX_PARTICLES );
-        Check::expect( bBoidsValid, context, _name, "_boids needs _separationRadius within _neighborRadius and a pool of at most 4096 particles" );
+        const bool bBoidsValid = _boids.isEnabled() == false || _boids._separationRadius <= _boids._neighborRadius;
+        Check::expect( bBoidsValid, context, _name, "_boids needs _separationRadius within _neighborRadius" );
 
         const bool bVelocityOrdered = _velocityMin._x <= _velocityMax._x && _velocityMin._y <= _velocityMax._y && _velocityMin._z <= _velocityMax._z;
         Check::expect( bVelocityOrdered, context, _name, "_velocityMax must not be below _velocityMin on any axis" );
