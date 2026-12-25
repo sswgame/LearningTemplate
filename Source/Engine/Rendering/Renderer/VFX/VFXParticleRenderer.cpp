@@ -77,8 +77,7 @@ namespace sw
     }
 
     VFXParticleRenderer::VFXParticleRenderer()
-        : _listUploadScratch{}
-        , _listBatchBase{}
+        : _listBatchBase{}
         , _listDrawScratch{}
         , _textures{}
         , _particleBuffer{}
@@ -127,21 +126,22 @@ namespace sw
 
         // 3) 입자 — CPU 방출기들을 이어 한 버퍼에 담는다(같은 프레임에 버퍼를 두 번 갱신하지 않는다). GPU 방출기는 자기 렌더 입력 버퍼를 읽는다.
         //    방출기마다의 그리기 기록(입자 구간 · 스프라이트 값)도 같은 차례로 쌓는다. 기록 번호가 방출기 번호다.
-        constexpr uint32 kDrawWords = static_cast<uint32>( sizeof( Internal::DrawData ) / sizeof( uint32 ) );
-        _listUploadScratch.clear();
+        //    여기서 구간(시작 = 앞 CPU 방출기들의 입자 수 합)을 정하고, 입자는 아래에서 그 시작 칸에 업로드 메모리로 바로 쓴다(`copyCPUParticles`).
+        constexpr uint32 kDrawWords    = static_cast<uint32>( sizeof( Internal::DrawData ) / sizeof( uint32 ) );
+        uint32           particleCount = 0;
         _listDrawScratch.resize( listBatch.size() * kDrawWords );
         for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
         {
             const GPUParticleBatch&             batch         = listBatch[batchIndex];
             const vector<GPUParticle>*          pListParticle = batch.findCPUParticles();
             const VFXGPUSimulation::DrawSource* pGPUSource    = pListParticle == nullptr ? _gpuSimulation.findDrawSource( batchIndex ) : nullptr;
-            const uint32                        base          = pListParticle != nullptr ? static_cast<uint32>( _listUploadScratch.size() ) : Internal::kNoSharedBase;
+            const uint32                        base          = pListParticle != nullptr ? particleCount : Internal::kNoSharedBase;
             const uint32                        count         = pListParticle != nullptr ? static_cast<uint32>( pListParticle->size() ) : ( pGPUSource != nullptr ? pGPUSource->_particleCount : 0u );
             const Internal::DrawData            data          = Internal::makeDrawData( batch, pListParticle != nullptr ? base : 0u, count );
             (void)Memory::copy( &_listDrawScratch[static_cast<size_t>( batchIndex ) * kDrawWords], &data, sizeof( data ) );
             _listBatchBase.push_back( base );
             if ( pListParticle != nullptr )
-                _listUploadScratch.insert( _listUploadScratch.end(), pListParticle->begin(), pListParticle->end() );
+                particleCount += count;
         }
         const uint32 drawCount = static_cast<uint32>( listBatch.size() );
         if ( _drawBuffer.ensureCapacity( &device, sizeof( Internal::DrawData ), drawCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
@@ -156,7 +156,6 @@ namespace sw
             return;
         }
 
-        const uint32 particleCount = static_cast<uint32>( _listUploadScratch.size() );
         if ( particleCount == 0 )
             return;
         if ( _particleBuffer.ensureCapacity( &device, sizeof( GPUParticle ), particleCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
@@ -164,9 +163,25 @@ namespace sw
             SW_LOG_ERROR_ID( "VFXParticleRenderer.FailedCreateParticleBuffer", "Failed to create the particle buffer (%# particles) - particles are not drawn", particleCount );
             return;
         }
-        // 프레임마다 통째로 올린다. 못 올렸으면 이번 프레임은 CPU 입자를 그리지 않는다.
-        const bool bUploaded   = _particleBuffer.upload( phase, _listUploadScratch.data(), particleCount * static_cast<uint32>( sizeof( GPUParticle ) ) ) == RHISubmitResult::Accepted;
-        _uploadedParticleCount = bUploaded ? particleCount : 0u;
+        // 프레임마다 통째로 올린다. 방출기의 입자 배열에서 업로드 메모리로 바로 잇는다(`RHIStructuredBuffer::fill`) — 이어 붙인 사본을 한 번 더 만들어 올리면 입자 전부를 프레임마다 두 번 복사한다.
+        // 못 올렸으면 이번 프레임은 CPU 입자를 그리지 않는다.
+        static_assert( sizeof( GPUParticle ) % sizeof( uint32 ) == 0, "fillBuffer 는 4 바이트 배수만 받는다" );
+        const RHIBufferFillDelegate fillParticles = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [this, &listBatch]( void* pDestination )
+        { copyCPUParticles( listBatch, _listBatchBase, static_cast<GPUParticle*>( pDestination ) ); } );
+        const bool                  bUploaded     = _particleBuffer.fill( phase, particleCount * static_cast<uint32>( sizeof( GPUParticle ) ), fillParticles ) == RHISubmitResult::Accepted;
+        _uploadedParticleCount                    = bUploaded ? particleCount : 0u;
+    }
+
+    void VFXParticleRenderer::copyCPUParticles( const vector<GPUParticleBatch>& listBatch, const vector<uint32>& listBatchBase, GPUParticle* pDestination )
+    {
+        SW_ASSERT( listBatchBase.size() == listBatch.size() );
+        for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
+        {
+            const vector<GPUParticle>* pListParticle = listBatch[batchIndex].findCPUParticles();
+            if ( pListParticle == nullptr || pListParticle->empty() )
+                continue;
+            (void)Memory::copy( pDestination + listBatchBase[batchIndex], pListParticle->data(), pListParticle->size() * sizeof( GPUParticle ) );
+        }
     }
 
     uint32 VFXParticleRenderer::drawBatches( IRHIPassCommandList& cmd, const vector<GPUParticleBatch>& listBatch, vector_reference<const GPUTransparentParticleSlot> listSlot,

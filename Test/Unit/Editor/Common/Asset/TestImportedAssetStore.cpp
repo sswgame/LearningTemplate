@@ -97,7 +97,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, KeyWithoutSettingsIsTheCommittedContentNam
 
     // 커밋한 원본 하나의 바이트가 제 파일 이름을 다시 낸다
     vector<uint8> committed;
-    SW_REQUIRE_TRUE( AssetIO::readBinaryAsset( AssetID{ "raw/dev/textures/extracted/vrm_character_textures/14e2857fcdbad500.png" }, ByteRange::whole(), committed ) );
+    SW_REQUIRE_TRUE( AssetIO::readBinaryAsset( AssetID{ "raw/dev/editor/textures/extracted/vrm_character_textures/14e2857fcdbad500.png" }, ByteRange::whole(), committed ) );
     SW_EXPECT_EQUAL( string( "14e2857fcdbad500" ), ImportedAssetStore::makeKey( committed.data(), committed.size(), string_view{} ) );
 }
 
@@ -136,15 +136,14 @@ SW_TEST_CASE( ImportedAssetStoreTest, WriteIfAbsentSharesAndRefusesOtherBytes )
 }
 
 /**
- * @brief [ImportedAssetStoreTest] 도메인은 원본 `Content_Raw/<x>/models/…` 의 `<x>` 를 콘텐츠(`Content/<x>`)에서 가리킨다. 임포트는 자기 도메인(팩)의 저장소에만 쓴다
+ * @brief [ImportedAssetStoreTest] 도메인은 원본 `raw/<x>/…/models/…` 와 같은 도메인의 결과 폴더(`Content/<x>/resource`)다. 임포트는 자기 도메인(팩)의 저장소에만 쓴다
  */
 SW_TEST_CASE( ImportedAssetStoreTest, DomainFolderIsBeforeRawFolder )
 {
     const AbsolutePath contentRoot = test::makeScratchPath( "ImportedAssetStoreDomain" ).join( constant::path::kContentFolder );
-    const AbsolutePath sourceRoot  = AssetIdentityRules::makeImportSourceRoot( contentRoot );
-    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, sourceRoot.join( "game/models/hub/a/b.glb" ) ) == AssetPaths::joinContentPath( contentRoot, "game" ) );
-    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, sourceRoot.join( "game/other/b.glb" ) ).empty() );
-    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, contentRoot.join( "game/models/hub/a/b.glb" ) ).empty() ); // 사람이 적는 트리는 원본 자리가 아니다
+    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, AssetPaths::joinContentPath( contentRoot, "raw/game/models/hub/a/b.glb" ) ) == AssetPaths::joinContentPath( contentRoot, "game" ) );
+    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, AssetPaths::joinContentPath( contentRoot, "raw/game/other/b.glb" ) ).empty() );
+    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( contentRoot, AssetPaths::joinContentPath( contentRoot, "game/models/hub/a/b.glb" ) ).empty() ); // 사람이 적는 트리는 원본 자리가 아니다
     // 저장소 판정은 콘텐츠의 저장소 폴더다 — 꺼낸 이미지의 산출물(`textures/extracted`)과 원본 트리는 저장소가 아니다
     SW_EXPECT_TRUE( ImportedAssetStore::isStoreID( "game/x/animation/imported/a.animclip" ) );
     SW_EXPECT_FALSE( ImportedAssetStore::isStoreID( "game/x/textures/extracted/rule/a.dds" ) );
@@ -280,7 +279,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, ReferencesResolveAndMissingOnesMeanNoResul
 }
 
 /**
- * @brief [ImportedAssetStoreTest] 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`Content_Raw/<x>/textures/extracted/…`)이 없으면 결과 해시가 0(결과 없음)이라 모델을 다시 임포트한다.
+ * @brief [ImportedAssetStoreTest] 공유 머티리얼이 가리키는 꺼낸 이미지 원본(`raw/<x>/textures/extracted/…`)이 없으면 결과 해시가 0(결과 없음)이라 모델을 다시 임포트한다.
  *        손으로 둔 텍스처는 이 임포트의 결과가 아니라 보지 않는다
  * @details 음성 대조: 0 을 내지 않으면 해시 식이 잠깐 바뀐 판이 꺼낸 이미지를 손으로 치운 뒤에도 VRM 스탬프가 맞아, 남은 공유 머티리얼이 없는 DDS 를 가리켜 쿠킹이 졌다(2026-11-30).
  */
@@ -288,7 +287,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, MissingExtractedImageMeansNoResult )
 {
     const AbsolutePath root     = test::makeScratchPath( "ImportedAssetStoreImages" ).join( constant::path::kContentFolder );
     const AbsolutePath shared   = AssetPaths::joinContentPath( root, "game/x/materials/imported/aaaa.material" );
-    const AbsolutePath image    = AssetIdentityRules::makeImportSourceRoot( root ).join( "game/x/textures/extracted/rule/1111.png" );
+    const AbsolutePath image    = AssetPaths::joinContentPath( root, "raw/game/x/textures/extracted/rule/1111.png" );
     const AbsolutePath mesh     = AssetPaths::joinContentPath( root, "game/x/models/unit.mesh" );
     const string       slotText = R"(<MaterialDef name="body" _base="game/x/materials/imported/aaaa.material"/>)";
     SW_REQUIRE_TRUE( FileUtil::writeFile( shared, R"(<MaterialDef><_properties><item assetPath="game/x/textures/extracted/rule/1111.dds" name="_baseColorMap"/>)"
@@ -332,15 +331,15 @@ SW_TEST_CASE( ImportedAssetStoreTest, RemovesOnlyUnreferencedFiles )
 SW_TEST_CASE( ImportedAssetStoreTest, StoresOfDomainsWithoutSourcesAreSwept )
 {
     const AbsolutePath root    = test::makeScratchPath( "ImportedAssetStoreDomains" ).join( constant::path::kContentFolder );
-    const AbsolutePath common  = root.join( "common/animation/imported/aaaa.animclip" );
-    const AbsolutePath game    = root.join( "game/animation/imported/bbbb.animclip" );
+    const AbsolutePath common  = AssetPaths::joinContentPath( root, "common/animation/imported/aaaa.animclip" );
+    const AbsolutePath game    = AssetPaths::joinContentPath( root, "game/animation/imported/bbbb.animclip" );
     const string       content = "bytes";
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( common, content.data(), content.size() ) );
     SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( game, content.data(), content.size() ) );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "engine/maps/a.txt" ), "no store" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "engine/maps/a.txt" ), "no store" ).has_value() );
 
     vector<string> listProblem;
-    SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( vector<AbsolutePath>{ root.join( "game" ) }, listProblem ) ); // 범위 임포트 — 그 도메인만
+    SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( vector<AbsolutePath>{ AssetPaths::joinContentPath( root, "game" ) }, listProblem ) ); // 범위 임포트 — 그 도메인만
     SW_EXPECT_TRUE( FileUtil::exists( common ) );
     SW_EXPECT_FALSE( FileUtil::exists( game ) );
 
@@ -360,13 +359,13 @@ SW_TEST_CASE( ImportedAssetStoreTest, StoresOfDomainsWithoutSourcesAreSwept )
  */
 SW_TEST_CASE( ImportedAssetStoreTest, SharedTextureSourceKeepsTheCommittedGroupFolder )
 {
-    const AbsolutePath domain     = AssetIdentityRules::makeImportSourceRoot( test::makeScratchPath( "SharedTextureSource" ).join( constant::path::kContentFolder ) ).join( "dev" );
+    const AbsolutePath domain     = AssetPaths::joinContentPath( test::makeScratchPath( "SharedTextureSource" ).join( constant::path::kContentFolder ), "raw/dev/editor" );
     const string       normalPath = TextureImportConfig::makeSharedSourcePath( domain, "Normal", "aaaa", ".png" ).str();
     const string       colorPath  = TextureImportConfig::makeSharedSourcePath( domain, "Color", "aaaa", ".png" ).str();
-    SW_EXPECT_TRUE( StringUtil::endsWith( normalPath, "Content_Raw/dev/textures/extracted/normal/aaaa.png" ) );
+    SW_EXPECT_TRUE( StringUtil::endsWith( normalPath, "Content/editor/raw/dev/textures/extracted/normal/aaaa.png" ) );
     SW_EXPECT_TRUE( normalPath != colorPath );
     const string toonPath = TextureImportConfig::makeSharedSourcePath( domain, ModelImportMaterial::kToonImageGroup, "14e2857fcdbad500", ".png" ).str();
-    SW_EXPECT_TRUE( StringUtil::endsWith( toonPath, "Content_Raw/dev/textures/extracted/vrm_character_textures/14e2857fcdbad500.png" ) ); // 커밋한 원본(`KeyWithoutSettingsIsTheCommittedContentName`)의 자리
+    SW_EXPECT_TRUE( StringUtil::endsWith( toonPath, "Content/editor/raw/dev/textures/extracted/vrm_character_textures/14e2857fcdbad500.png" ) ); // 커밋한 원본(`KeyWithoutSettingsIsTheCommittedContentName`)의 자리
 
     SW_EXPECT_TRUE( TextureImportConfig::isSharedSource( "raw/game/x/textures/extracted/normal/a.png" ) );
     SW_EXPECT_FALSE( TextureImportConfig::isSharedSource( "raw/game/x/textures/avatar/a.png" ) );

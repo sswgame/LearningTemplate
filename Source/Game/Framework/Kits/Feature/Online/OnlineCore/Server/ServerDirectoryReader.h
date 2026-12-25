@@ -79,7 +79,9 @@ namespace sw
         [[nodiscard]] bool pickServer( const ServerSelectionQuery& query, UnixMilliseconds now, ServerStatus& outStatus );
 
         const vector<ServerStatus>& getSnapshot() const { return _listSnapshot; }
-        const string&               getKind() const { return _kind; }
+        /** @brief 스냅숏을 새로 읽을 때마다 오르는 판입니다. 스냅숏 사이에는 부하가 늘기만 하므로, 서버를 고르지 못한 쪽은 판이 바뀐 뒤에만 다시 고르면 된다. */
+        uint32        getSnapshotRevision() const { return _snapshotRevision; }
+        const string& getKind() const { return _kind; }
 
     private:
         void startRefresh( UnixMilliseconds now );
@@ -98,6 +100,7 @@ namespace sw
         Duration                     _refreshPeriod;
         Duration                     _seatReservationTTL;
         UnixMilliseconds             _lastRefreshStart;
+        uint32                       _snapshotRevision;
         PROPERTY( Transient )
         DevCounter _refreshCount;
         PROPERTY( Transient )

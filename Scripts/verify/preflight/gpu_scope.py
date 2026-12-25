@@ -26,7 +26,7 @@ from common.golden_names import find_golden_scenario
 from common.project_paths import get_build_dir
 from common.run_process import run_process
 from common.verify_config import read_verify_list
-from assets.asset_guid import CONTENT_FOLDERS, find_asset_id
+from assets.asset_guid import CONTENT_FOLDER, find_asset_id
 from verify.scenario.affected_scenarios import SCENARIO_SUFFIX, find_asset_of, find_referrer_closure, is_asset_change, map_referrers, read_reference_map
 from verify.preflight.changed_tests import CTEST_LIST_TIMEOUT_SECONDS, PASSED_TESTS_FILE, ChangedFile, CtestItem, list_evaluated_items, parse_ctest_items, read_pair_scenarios, select_scenarios
 from verify.preflight.verify_record import find_input_changes
@@ -181,7 +181,7 @@ def read_ctest_items(build_dir: Path) -> list[CtestItem]:
 def read_scope_inputs(project_root: Path, sha: str, base: str) -> tuple[list[str], dict[str, set[str]]]:
     """(@p base 뒤 바뀐 입력 파일, Content 참조 표) — 범위 판정의 입력."""
     list_changed = find_input_changes(list_changed_files(project_root, f"{base}...{sha}"), read_verify_list("_nonInputPaths", project_root))
-    return list_changed, read_reference_map(project_root, list_tracked_files(project_root, *CONTENT_FOLDERS))[1]
+    return list_changed, read_reference_map(project_root, list_tracked_files(project_root, CONTENT_FOLDER))[1]
 
 
 def merge_pending(list_run: Sequence[str], list_skip: Sequence[str], list_pending: Sequence[str], list_item: Sequence[CtestItem],

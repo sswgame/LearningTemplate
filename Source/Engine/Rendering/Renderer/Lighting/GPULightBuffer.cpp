@@ -229,15 +229,14 @@ namespace sw
         return MathUtil::align<uint32>( IESProfile::kBakedFloat4Count, shaderslot::kLightProbeFloat4Count );
     }
 
-    int32 LightProbeElementBuilder::appendLightProfile( const string& path )
+    int32 LightProbeElementBuilder::appendLightProfile( const hashed_string& path )
     {
-        LightProfileEntry* pEntry = VectorUtil::findIf( _listProfileEntry, [&path]( const LightProfileEntry& entry )
-        { return entry._path == path; } );
+        LightProfileEntry* pEntry = VectorUtil::findBy<&LightProfileEntry::_path>( _listProfileEntry, path );
         if ( pEntry == nullptr )
         {
             // 처음 보는 경로만 이 자리에서 읽는다(수 KB 글). 못 읽은 경로도 칸을 남겨 프레임마다 다시 읽고 오류를 쌓지 않는다.
             // shortcut: 못 읽은 파일은 고쳐도 그 경로를 쓰는 빛이 한 프레임이라도 빠질 때까지 다시 읽지 않는다. 에디터에서 자주 고치게 되면 다시 읽기 알림으로 칸을 지운다.
-            _listProfileEntry.push_back( LightProfileEntry{ path, SharedAssetCache<IESProfile>::acquire( path ), SW_FALSE } );
+            _listProfileEntry.push_back( LightProfileEntry{ path, SharedAssetCache<IESProfile>::acquire( path.view() ), SW_FALSE } );
             pEntry = &_listProfileEntry.back();
         }
         pEntry->_bUsed                        = SW_TRUE;
@@ -413,7 +412,7 @@ namespace sw
         // 그림자 플래그는 그림자 행렬을 만드는 쪽(Engine, FrameRenderer)과 같은 빛에 붙어야 한다. 고르는 규칙은 씬의 한 함수다.
         const DirectionalLightComponent* pShadowLight = DirectionalLightComponent::findShadowCasting( pScene->getObjectManager() );
 
-        // 종류 순서로 돈다. 방향광이 0 이라 앞에 온다(상한을 넘으면 뒤에서부터 잘린다). 원소의 필드는 빛이 스스로 쓴다
+        // 종류 순서로 돈다. 방향광이 0 이라 앞에 온다. 상한을 넘으면 뷰 밖 · 덜 중요한 빛부터 빠진다(`GPULightBuffer::cullLightsToLimit` — 목록 차례로 자르지 않는다). 원소의 필드는 빛이 스스로 쓴다
         // (`LightComponent::writeGPULight`). 여기는 종류를 모른다. 그림자 플래그만 씬이 고른 빛에 켠다.
         for ( uint32 lightType = 0; lightType < shaderslot::kLightTypeCount; ++lightType )
         {
@@ -492,7 +491,7 @@ namespace sw
             pOutProbeElement->finish();
         }
 
-        // 2D 그림자 가림막 세그먼트는 빛 뒤에 붙는다. 상한을 넘으면 뒤에서부터 잘리므로 빛보다 가림막이 먼저 빠진다(lighting_2d.hlsli).
+        // 2D 그림자 가림막 세그먼트는 빛 뒤에 붙는다. 상한을 넘으면 뷰에 닿는 빛보다 가림막이 먼저 빠진다(`cullLightsToLimit` 의 중요도 0, lighting_2d.hlsli).
         pScene->getObjectManager()->collectSubsystemLights( SceneLightPhase::ShadowOccluders, outList );
     }
 

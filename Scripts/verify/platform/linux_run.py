@@ -26,7 +26,7 @@ LOGS = f'{RELEASE}/Testing/Logs'
 VERIFY_LOGS = f'{CLONE}/build/VerifyLogs'  # 단위 · 서버 · 새니타이저 · 퍼저 로그 — /tmp 는 WSL 이 쉬면 지워져 진 까닭을 잃는다
 XVFB_ROOT = f'{HOME}/lt-deps/xvfb/root'
 FONT_DIR = f'{HOME}/.local/share/fonts'
-FONT_FILE = 'LiberationSans-Regular.ttf'  # 카탈로그가 찾는 Linux 글꼴(Content/engine/fonts/font_catalog.xml)
+FONT_FILE = 'LiberationSans-Regular.ttf'  # 카탈로그가 찾는 Linux 글꼴(Content/engine/resource/fonts/font_catalog.xml)
 DZN = f'{HOME}/lt-deps/dzn'  # GPU Vulkan(dzn) 을 지은 자리(`linux-verify setup-dzn`)
 # Windows PATH 가 끼면 Windows 도구를 잡는다. 끝의 폴더는 setup 이 sudo 없이 푼 도구(git-lfs — 클론의 reset 이 부르는 필터)다.
 PATH_LINUX = f'/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:{XVFB_ROOT}/usr/bin'

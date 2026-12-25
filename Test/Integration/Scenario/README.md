@@ -1,12 +1,12 @@
 # Test/Integration/Scenario — 시나리오
 
-그림 · 입력 · 씬이 돌아야 하는 확인은 `Content_Dev/automation/<묶음>/*.scenario.xml` 시나리오다. 단계는 적은 순서대로 돌고, 이미지는 백엔드별 골든과 견준다. 이 폴더는 시나리오를 CTest 항목으로 올린다. 단위 테스트는 [Test/Integration/README](../README.md), 지킬 규칙은 [Testing](../../../docs/agents/Testing.md), 실패 추적은 스킬 `scenario-debug`.
+그림 · 입력 · 씬이 돌아야 하는 확인은 `Content/<도메인>/dev/automation/<묶음>/*.scenario.xml` 시나리오다(에셋 id 는 `dev/<도메인>/automation/…`). 단계는 적은 순서대로 돌고, 이미지는 백엔드별 골든과 견준다. 이 폴더는 시나리오를 CTest 항목으로 올린다. 단위 테스트는 [Test/Integration/README](../README.md), 지킬 규칙은 [Testing](../../../docs/agents/Testing.md), 실패 추적은 스킬 `scenario-debug`.
 
 ## 형식
 
 ```xml
 <Scenario name="engine.debughud" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<Launch variable="gv_firstScene" value="dev/maps/fog/fog_showcase.scene.xml"/>  <!-- 기동 때만 정해지는 값(체인은 부모 App 이 자식 명령줄로 옮긴다) -->
+	<Launch variable="gv_firstScene" value="dev/editor/maps/fog/fog_showcase.scene.xml"/>  <!-- 기동 때만 정해지는 값(체인은 부모 App 이 자식 명령줄로 옮긴다) -->
 	<AllowLog id="Audio.DeviceLost" reason="CI 러너에 오디오 장치가 없다"/>           <!-- 이 시나리오에서 나와도 되는 로그 id -->
 	<DevCommand line="hud off"/>
 	<WaitUntil watch="DebugHUDSubsystem.Shown" equals="0" timeoutFrames="60"/>                  <!-- 조건이 설 때까지 -->
@@ -55,7 +55,7 @@
 - 붙잡는 단계는 무엇을 기다리는지 한 줄을 넘긴다(`waitUntilReady` 의 필수 인자). 진행 중인 일에는 단계 시한이 없다. 할 일이 다 끝났는데 화면이 120 프레임 넘게 움직이면 진동하는 UI 결함으로 진다.
 - 그림을 찍기 전에 `<Variable name="gv_editorUiScale" value="1.5"/>` 로 UI 배율을 고정한다.
 - 에디터 실행(`-EnableEditor -scenario=…`)은 사용자 `State/Editor` 를 읽지도 쓰지도 않는다. 프로세스마다 `Automation/EditorState/editor_p<pid>` 를 쓴다(`-gv_editorStateDir` 로 바꾼다).
-- `SW_EDITOR_SELF_TEST` 케이스(단계형 `SW_TEST_CASE_STEPPED`, 태그 `editorApp`)는 `<EditorSelfTest filter="[editorApp]"/>`(`dev/automation/engine/editor/self_tests.scenario.xml`)로 `Scenario.editor` 체인에서 백엔드 넷과 로그 게이트를 받는다. 앞 일의 효과를 기다리는 케이스는 `test::TestStep::WaitStable` 를 돌려준다. `Continue` 는 프레임 자체가 내용일 때와 조건을 직접 볼 때만 쓴다.
+- `SW_EDITOR_SELF_TEST` 케이스(단계형 `SW_TEST_CASE_STEPPED`, 태그 `editorApp`)는 `<EditorSelfTest filter="[editorApp]"/>`(`dev/editor/automation/engine/editor/self_tests.scenario.xml`)로 `Scenario.editor` 체인에서 백엔드 넷과 로그 게이트를 받는다. 앞 일의 효과를 기다리는 케이스는 `test::TestStep::WaitStable` 를 돌려준다. `Continue` 는 프레임 자체가 내용일 때와 조건을 직접 볼 때만 쓴다.
 
 ### 부하 시나리오
 
@@ -70,7 +70,7 @@
 
 - 값 안의 `{scale}` 은 이번 규모로, `{scale*K}` 는 K(양의 정수) 배로 바뀐다(`<Launch>` 값 · 개발 명령 · `<Expect>`). 규모는 `-scenario-scale=` 로 받고 없으면 `scales` 의 첫 값이다. 목록에 없는 규모와 틀린 모양은 읽기 오류다.
 - `<BeginLoadWindow/>` 가 하나 있어야 한다. 준비가 끝난 자리에 두면 그 프레임에 측정 창이 열린다.
-- 손으로 돌릴 때: `App -scenario=dev/automation/testbed/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json` 이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
+- 손으로 돌릴 때: `App -scenario=dev/game/automation/testbed/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json` 이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
 - `-scenario-load-check` 는 측정 창과 보고를 열지 않고 같은 단계를 돈다(체인용). `-scenario-load-frames=N` 은 프레임 수를 바꾼다(긴 실행).
 - 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Config/Verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다: 규모마다 프레임 중앙값 · p95 · 선언한 스코프 · 구간의 시간과 프레임당 할당 수 · 메모리 태그 최고치, 이웃한 두 규모의 증가율, 창 안의 메모리 기울기. 판정과 별개로 개체 하나가 늘 때 드는 시간과 가장 작은 규모에서 느린 스코프를 표로 찍는다.
 
@@ -106,17 +106,17 @@
 
 | 항목 | 무엇 |
 |---|---|
-| `Scenario.<게임>` | `Content_Dev/automation/<묶음>/*.scenario.xml` 모두와 `dev/automation/engine/` · `dev/automation/engine/render/` 체인. `<게임>` 은 게임 이름의 소문자(`Scenario.hub`) |
+| `Scenario.<게임>` | 도메인마다 `automation/<묶음>/*.scenario.xml` 모두와 `automation/engine/` · `automation/engine/render/` 체인. `<게임>` 은 게임 이름의 소문자(`Scenario.hub`) |
 | `Scenario.<게임>.<묶음>` | `Config/Verify/ScenarioChains.json` 의 `_sequentialChains` — 게임 체인에서 떼어 백엔드를 차례로 돈다 |
 | `Scenario.engine.rhiswap.<이름>` | `rhiswap/` — 네 백엔드가 있는 Windows |
 | `Scenario.engine.negative.capturewindowminimized` | 일부러 지는 판정을 보는 음성 시나리오(Windows) |
 | `Net.<세션>.<하위 명령>` | `net_pair/`(라벨 `net`) — 실행기(`Scripts/network_sessions`)의 `CTEST_ITEMS` |
-| `Scenario.<게임>.showcase` | 묶음의 `showcase/`(골든 `Fixtures/golden/dev/automation/<묶음>/showcase/`) |
+| `Scenario.<게임>.showcase` | 묶음의 `showcase/`(골든 `Fixtures/golden/dev/<도메인>/automation/<묶음>/showcase/`) |
 | `Scenario.<게임>.desktop.<이름>` | 팩의 `desktop/` — OS 전역 상태를 쓰거나 프로세스를 끝낸다, 하나씩 혼자. `desktop/editor/` 는 편집기로 빌드 트리 · 모듈 · `Config/Editor` 를 바꾼다(`…desktop.editor.<이름>`) |
 | `Scenario.<게임>.sequence.<묶음>` | 팩의 `sequence/<묶음>.1` · `.2` — 같은 사용자 설정 파일로 두 번 기동 |
-| `Scenario.<게임>.editor` · `Scenario.editor` | 팩의 `editor/` 체인 · `dev/automation/engine/editor/` 바로 아래 체인 |
-| `Scenario.editor.statedir.<묶음>` | `dev/automation/engine/editor/state_dir/<묶음>.1` · `.2` — 같은 편집기 상태 폴더로 두 번 기동 |
-| `Scenario.<팩>.load.<이름>.x<규모>` · `Scenario.engine.[editor.]load.<이름>.x<규모>` | 팩의 `load/` · `dev/automation/engine/[editor/]load/` 의 부하 시나리오를 `<Load scales>` 의 규모마다 하나씩. 라벨 `load` 하나라 `ctest -L ^load$` |
+| `Scenario.<게임>.editor` · `Scenario.editor` | 팩의 `editor/` 체인 · `automation/engine/editor/` 바로 아래 체인 |
+| `Scenario.editor.statedir.<묶음>` | `dev/editor/automation/engine/editor/state_dir/<묶음>.1` · `.2` — 같은 편집기 상태 폴더로 두 번 기동 |
+| `Scenario.<팩>.load.<이름>.x<규모>` · `Scenario.engine.[editor.]load.<이름>.x<규모>` | 팩의 `load/` · `automation/engine/[editor/]load/` 의 부하 시나리오를 `<Load scales>` 의 규모마다 하나씩. 라벨 `load` 하나라 `ctest -L ^load$` |
 | `Scenario.load_check` · `Scenario.editor.load_check` | 같은 부하 시나리오를 재지 않고(`-scenario-load-check`) 첫 규모로 도는 체인. 검증 층 · 교착 탐지 · bindless 검사가 켜진다(라벨 `hostgpu`) |
 | `Scenario.<팩>.load.<이름>.soak` | `Config/Verify/ScenarioChains.json` 의 `_soak` 에 적은 부하 시나리오를 `_soakFrames` 프레임 돈다. 라벨 `soak`, 묶음 검증에 없고 `py -3 -m Scripts load-budget soak` 가 돌려 메모리만 본다 |
 

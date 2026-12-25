@@ -99,7 +99,7 @@ namespace sw
         void onScheduledRun( const ScheduledRun& run );
 
     private:
-        /** @brief 만료 정리의 완료입니다. 지표 `mailbox_expired_total{action}` 을 갱신하며 `_bMore` 이면 다음 틱에 바로 다시 정리합니다. */
+        /** @brief 만료 정리의 완료입니다. 지표 `mailbox_expired_total{action}` 을 갱신하며 바퀴가 남았으면 다음 틱에 바로 잇습니다. */
         void completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion );
         /** @brief 새 우편 알림의 완료입니다. 이 서버의 계정에는 알림을, 다른 서버의 계정에는 중계를, 접속하지 않은 계정에는 기기 푸시를 보냅니다. */
         void completeNotifications( ServiceStoreResult result, vector<ServiceMailNotification>& inoutListNotification );
@@ -118,6 +118,7 @@ namespace sw
         AccountPresenceTracker      _presenceFinds;        ///< 다른 서버에 붙은 계정을 찾는 새 우편 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
         MetricCounter*              _arrExpiredCounter[3]; ///< discarded · returned · removed
         UnixMilliseconds            _now;
+        ServiceTTLDuePass           _sweepPass; ///< 만료 정리가 돌고 있는 바퀴다. 묶음 사이에 이어 준다
         PROPERTY( Transient )
         ServicePeriodicJob _sweepJob;        ///< 만료 정리이다. 주기 없이 예약 회차로만 돈다
         ServicePeriodicJob _campaignJob;     ///< 캠페인 다시 읽기이다

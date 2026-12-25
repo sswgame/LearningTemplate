@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 엔진 팩의 데이터 선언(ContentPackManifest). 기동이 읽는 태그 표(필수)를 적는다. -->
-<ContentPack mountPriority="2000">
-  <Data kind="tags" asset="dd51a9dc410c491e86d7bdbab3a99fe5"/>
-</ContentPack>

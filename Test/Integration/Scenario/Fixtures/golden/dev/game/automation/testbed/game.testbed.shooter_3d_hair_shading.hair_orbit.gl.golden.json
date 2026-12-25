@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/testbed/shooter_3d_hair_shading.scenario.xml",
+    "backend": "gl",
+    "platform": "windows",
+    "commit": "3791c7bcee5546d31c44b2c51d90354b76f43c2c-dirty",
+    "recordedUnixMs": 1796969706179,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

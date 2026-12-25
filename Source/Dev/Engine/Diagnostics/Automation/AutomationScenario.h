@@ -52,7 +52,7 @@ namespace sw
     inline constexpr const utf8* kAutomationGoldenFolder = "golden";
 
     /**
-     * @brief 시나리오 경로의 이름 줄기(`dev/automation/testbed/fog.scenario.xml` → `fog`)입니다 — 보고 · 로그 · 에디터 상태 폴더 이름의 앞머리(`<줄기>_<백엔드>`)입니다.
+     * @brief 시나리오 경로의 이름 줄기(`dev/game/automation/testbed/fog.scenario.xml` → `fog`)입니다 — 보고 · 로그 · 에디터 상태 폴더 이름의 앞머리(`<줄기>_<백엔드>`)입니다.
      * @details 마지막 `/` 뒤 파일 이름의 첫 `.` 앞입니다. 스크립트가 같은 규칙을 쓴다.
      */
     SW_DEV_ENGINE_API string getAutomationScenarioStem( string_view path );
@@ -86,7 +86,7 @@ namespace sw
     /**
      * @brief 시나리오 사본 폴더의 id 규칙(글 안의 id 바꾸기)입니다. 상태가 없습니다. 선언 검사는 `AutomationScratchFolder::validate` 다.
      * @details 시나리오가 `Content/` 원본에 쓰면 추적 중인 파일이 바뀌거나 잔여 파일이 남고, 중단된 실행의 잔여물이 다음 실행을 지게 한다(`new_material_2`).
-     *          그래서 시나리오는 쓰는 폴더를 `<Scratch from="dev/automation/engine/editor/asset_manage" as="scratch/assetmanage"/>` 로 선언하고, 실행기는 시작할 때 사본 폴더를 지운 뒤 원본을 복사한다
+     *          그래서 시나리오는 쓰는 폴더를 `<Scratch from="dev/editor/automation/engine/editor/asset_manage" as="scratch/assetmanage"/>` 로 선언하고, 실행기는 시작할 때 사본 폴더를 지운 뒤 원본을 복사한다
      *          (`AutomationScratchWorkspace::prepare`, 개발 도구 `Dev/Tools/Client/Automation` — 배포 구성에는 실행기가 없다). 사본 도메인의 디스크 자리가 이 프로세스의 실행 뿌리 아래라
      *          (`AssetPaths::getScratchFolderPath`) 같은 체크아웃에서 나란히 도는 App 의 사본이 이 프로세스의 콘텐츠 트리에 없다. 복사하면서 글 파일 안의 원본 id 를 사본 id 로 바꾼다(씬이 사본의 머티리얼을 가리키게).
      *          여기는 시나리오 읽기(`AutomationScenario`)가 쓰는 규칙만 둔다.
@@ -290,7 +290,7 @@ namespace sw
         vector<string>                  _listRequiredModule{}; ///< 루트 `needsModule="A,B"` — 이 모듈이 모두 켜진 빌드에서만 돈다. 하나라도 없으면 건너뜀이다(언리얼에서 끈 플러그인의 테스트가 없는 것과 같다)
         optional<AutomationLoad>        _load{};               ///< 부하 선언(`<Load>`), 없으면 부하 시나리오가 아니다. 부하 시나리오는 `<Pass/>` 를 두지 않고 측정 창과 단계가 둘 다 끝나면 끝나며 `timeoutFrames` 를 보지 않는다
         uint32                          _loadScale{ 0 };       ///< 이번 실행의 규모(`AutomationLoad::selectScale`), 부하 시나리오가 아니면 0
-        /** @brief 에디터를 켠 실행(`-EnableEditor`)에서 도는 시나리오입니다(루트 `editor="true"`). 띄우는 쪽이 인자를 고른다. `dev/automation/engine/editor/` 의 시나리오는 폴더가 이미 에디터 실행이라 적지 않는다. */
+        /** @brief 에디터를 켠 실행(`-EnableEditor`)에서 도는 시나리오입니다(루트 `editor="true"`). 띄우는 쪽이 인자를 고른다. `dev/editor/automation/engine/editor/` 의 시나리오는 폴더가 이미 에디터 실행이라 적지 않는다. */
         bool _bRequiresEditor{ false };
         /**
          * @brief 무인 실행(`-unattended`)에서도 그린 프레임을 화면에 내보내는 시나리오입니다(루트 `present="true"`). 표시 경로 자체(스왑체인 획득 · 표시 · 크기 · 최소화)를 보는 시나리오가 쓴다.

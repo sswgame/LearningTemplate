@@ -14,17 +14,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
-from common.golden_names import GOLDEN_ROOT  # noqa: E402
+from common.golden_names import GOLDEN_ROOT, LAYOUT  # noqa: E402
 from verify.preflight.changed_tests import (PASSED_TESTS_FILE, ChangedFile, ChangedRow, ChangedRun, CtestItem, ScenarioBatch, accumulate_passed,  # noqa: E402
                                   list_passed_batch_scenarios, list_passed_whole_tests, list_session_scenarios, select_carried_passed)
 from verify.preflight.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, merge_pending, read_changed_passed  # noqa: E402
 
 SHA = "a" * 40
 GAME = "game"
+CONTENT = LAYOUT.make_content_path(GAME)   # 배포 콘텐츠의 디스크 자리
 UNIT = CtestItem("UnitTests.0", ("App", "--test"), "", labels=("nogpu",))
 IMPORT = CtestItem("Import.Assets", ("App", "--import"), "", labels=("import",))
 CHAIN = CtestItem("Scenario.hub", ("App", f"-scenario={GAME}/automation/a.scenario.xml,{GAME}/automation/b.scenario.xml"), "", labels=("hostgpu",))
-EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=dev/automation/engine/editor/e.scenario.xml", f"-gv_firstScene={GAME}/maps/editor_test.scene.xml"), "", labels=("hostgpu",))
+EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=dev/game/automation/engine/editor/e.scenario.xml", f"-gv_firstScene={GAME}/maps/editor_test.scene.xml"), "", labels=("hostgpu",))
 PAIR = CtestItem("Scenario.hub.sequence.s", ("cmake", f"-DSCENARIOS={GAME}/automation/sequence/s.1.scenario.xml,{GAME}/automation/sequence/s.2.scenario.xml",
                                               "-P", "RunStateDirPair.cmake"), "", labels=("hostgpu",))
 NET = CtestItem("Net.login.mmo", ("py", "-m", "Scripts", "login-session", "mmo"), "", labels=("net",))
@@ -33,7 +34,7 @@ SOAK = CtestItem("Scenario.hub.load.l.soak", LOAD.command, "", labels=("soak",))
 ITEMS = [UNIT, IMPORT, CHAIN, EDITOR, PAIR, NET, LOAD, SOAK]
 NET_TESTS = {"Net.login.mmo": (f"{GAME}/automation/net_pair/n.scenario.xml",)}
 # 골든 → 시나리오(메타의 `scenario` 칸 — golden_names.find_golden_scenario 가 읽는다). 표에 없는 골든은 KeyError 로 멈춘다(이름으로 짐작하지 않는다)
-GOLDEN_SCENARIOS = {f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm": f"Content/{GAME}/automation/b.scenario.xml"}
+GOLDEN_SCENARIOS = {f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm": f"{CONTENT}/automation/b.scenario.xml"}
 FIND_SCENARIO = GOLDEN_SCENARIOS.__getitem__
 # Content 기준 참조 표: a 시나리오 → 숲 씬 → 나무 머티리얼, 편집기 씬 → 바위 머티리얼(편집기 체인이 명령줄로 연다)
 REFERENCES = {
@@ -61,13 +62,13 @@ class GpuScopeTest(unittest.TestCase):
                 self.assertEqual(_scope(path)[:2], (["UnitTests.0", "Import.Assets"], []))
 
     def test_content_only_runs_units_and_reached_items(self) -> None:
-        list_run, list_skip, _ = _scope(f"Content/{GAME}/materials/tree.material")
+        list_run, list_skip, _ = _scope(f"{CONTENT}/materials/tree.material")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub"], "단위 · 임포트는 늘, 시나리오 항목은 닿은 것만, 부하는 빼고")
         self.assertEqual(list_skip, [B], "체인은 닿은 단계(a)만 돌고 닿지 않은 단계는 뺀다")
-        list_run, list_skip, _ = _scope(f"Content/{GAME}/materials/rock.material")
+        list_run, list_skip, _ = _scope(f"{CONTENT}/materials/rock.material")
         self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.editor"], []), "명령줄로 여는 씬에 닿으면 그 항목의 단계 전부")
-        list_run, list_skip, _ = _scope(f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm", f"Content/{GAME}/automation/sequence/s.2.scenario.xml",
-                                        f"Content/{GAME}/automation/net_pair/n.scenario.xml")
+        list_run, list_skip, _ = _scope(f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm", f"{CONTENT}/automation/sequence/s.2.scenario.xml",
+                                       f"{CONTENT}/automation/net_pair/n.scenario.xml")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub", "Scenario.hub.sequence.s", "Net.login.mmo"], "골든 · 쌍 · 여러 프로세스 시나리오")
         self.assertEqual(list_skip, [A], "쌍 · 여러 프로세스 항목은 단계를 나누지 않는다")
         list_run, _, _ = _scope("Scripts/verify/preflight/gpu_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")
@@ -75,19 +76,19 @@ class GpuScopeTest(unittest.TestCase):
 
     def test_changed_passed_scenarios_are_not_run_twice(self) -> None:
         """같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오는 돌 단계에서 빠진다 — 닿은 단계가 모두 그것이면 항목도 돌지 않는다."""
-        list_run, list_skip, _ = _scope(f"Content/{GAME}/materials/tree.material", passed=(A,))
+        list_run, list_skip, _ = _scope(f"{CONTENT}/materials/tree.material", passed=(A,))
         self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets"], []))
-        list_run, list_skip, _ = _scope(f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm", f"Content/{GAME}/materials/tree.material", passed=(A,))
+        list_run, list_skip, _ = _scope(f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm", f"{CONTENT}/materials/tree.material", passed=(A,))
         self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.hub"], [A]), "닿음 상한을 넘어 changed 가 돌지 않은 단계만 남는다")
 
     def test_unreached_asset_is_noted_not_run_in_full(self) -> None:
-        list_run, list_skip, reason = _scope(f"Content/{GAME}/ui/theme.json")
+        list_run, list_skip, reason = _scope(f"{CONTENT}/ui/theme.json")
         self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets"], []), "코드가 이름으로 고르는 에셋이어도 전체로 바꾸지 않는다")
         self.assertIn("theme.json - 필요하면 --full", reason)
 
     def test_resume_runs_pending_and_reached_only(self) -> None:
         """앞 실행이 진 항목을 잇는 범위: 단위 · 임포트는 진 것만, 진 체인은 뺄 단계 없이 통째로, 없어진 이름은 뺀다."""
-        list_run, list_skip, _ = decide_scope([f"Content/{GAME}/materials/rock.material"], FIND_SCENARIO, REFERENCES, ITEMS, NET_TESTS, include_plain=False)
+        list_run, list_skip, _ = decide_scope([f"{CONTENT}/materials/rock.material"], FIND_SCENARIO, REFERENCES, ITEMS, NET_TESTS, include_plain=False)
         self.assertEqual(list_run, ["Scenario.editor"], "단위 · 임포트는 늘 돌지 않는다")
         list_run, list_skip, list_gone = merge_pending(["Scenario.hub"], [B], ["Import.Assets", "Scenario.hub", "Gone.x"], ITEMS, NET_TESTS)
         self.assertEqual((list_run, list_skip, list_gone), (["Scenario.hub", "Import.Assets"], [], ["Gone.x"]), "진 체인의 단계 b 도 돈다")

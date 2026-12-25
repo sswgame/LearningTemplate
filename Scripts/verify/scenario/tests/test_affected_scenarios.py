@@ -24,11 +24,11 @@ from assets.asset_guid import ImportedFolder, make_meta_text  # noqa: E402
 IMPORTED = [ImportedFolder("models", (".glb",), (".mesh",), True)]
 SOURCE = IMPORTED[0].make_source_path("game/g", "tree.glb")   # 원본 자리는 배치 규칙으로 짓는다
 GUID = "a45146ba951afbe1d718e7011b81f425"
-CONTENT = frozenset({"dev/automation/g/walk.scenario.xml", "dev/automation/g/idle.scenario.xml", "game/g/maps/town.scene.xml", "game/g/materials/stone.material",
+CONTENT = frozenset({"dev/game/automation/g/walk.scenario.xml", "dev/game/automation/g/idle.scenario.xml", "game/g/maps/town.scene.xml", "game/g/materials/stone.material",
                      "engine/shaders/lit.hlsl", "engine/shaders/light.hlsli", "engine/shaders/post/tone.hlsli", SOURCE, "game/g/textures/wall.png"})
 TEXT = {
-    "dev/automation/g/walk.scenario.xml": '<Scenario><!-- game/g/textures/wall.png 는 주석이다 --><Launch variable="gv_firstScene" value="game/g/maps/town.scene.xml"/></Scenario>',
-    "dev/automation/g/idle.scenario.xml": '<Scenario><Expect watch="Nav.Agents" equals="1"/><ExpectLog id="Nav.Lost"/><Click/></Scenario>',
+    "dev/game/automation/g/walk.scenario.xml": '<Scenario><!-- game/g/textures/wall.png 는 주석이다 --><Launch variable="gv_firstScene" value="game/g/maps/town.scene.xml"/></Scenario>',
+    "dev/game/automation/g/idle.scenario.xml": '<Scenario><Expect watch="Nav.Agents" equals="1"/><ExpectLog id="Nav.Lost"/><Click/></Scenario>',
     "game/g/maps/town.scene.xml": f'<Scene><Mesh material="game/g/materials/stone.material" mesh="game/g/models/tree_leaf.mesh" image="{GUID}"/></Scene>',
     "game/g/materials/stone.material": '<MaterialDef shader="engine/shaders/lit.hlsl"/>',
     "engine/shaders/lit.hlsl": '  #include "light.hlsli"\n',
@@ -60,17 +60,17 @@ class ScenarioReachTest(unittest.TestCase):
     def test_changed_include_model_and_guid_target_reach_the_scenario(self) -> None:
         for changed in ("engine/shaders/light.hlsli", SOURCE, SOURCE + ".meta", "game/g/textures/wall.png"):
             list_reach = find_asset_reach([changed], REFERENCES)
-            self.assertEqual([reach.list_scenario for reach in list_reach], [("dev/automation/g/walk.scenario.xml",)], changed)
+            self.assertEqual([reach.list_scenario for reach in list_reach], [("dev/game/automation/g/walk.scenario.xml",)], changed)
 
     def test_unused_asset_and_changed_scenario_reach_nothing(self) -> None:
-        self.assertEqual(find_asset_reach(["game/g/textures/other.png", "dev/automation/g/walk.scenario.xml"], REFERENCES), [])
+        self.assertEqual(find_asset_reach(["game/g/textures/other.png", "dev/game/automation/g/walk.scenario.xml"], REFERENCES), [])
 
     def test_source_of_used_names_reaches_the_scenario(self) -> None:
         map_scenario = {path: extract_tokens(path, text).uses for path, text in TEXT.items() if path.endswith(".scenario.xml")}
         for source in ('SW_AUTOMATION_WATCH( navAgents, "Nav.Agents", "x", &read );', 'SW_AUTOMATION_QUERY_WATCH( navAgents, "Nav.Agents", "x", &read, false, false );',
                        'SW_AUTOMATION_STEP( click, "Click", &run, nullptr, {} );', 'SW_LOG_ERROR_ID( "Nav.Lost", "x" );',
                        'FUNCTION( Watch = "Nav.Agents", Tooltip = "x" )\nuint32 getAgentCount() const;'):
-            self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario)], [("dev/automation/g/idle.scenario.xml",)], source)
+            self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario)], [("dev/game/automation/g/idle.scenario.xml",)], source)
         self.assertEqual(find_source_reach({"Source/a.cpp": 'SW_LOG_ERROR_ID( "Nav.Other", "x" );'}, map_scenario), [])
 
     def test_changed_header_with_watch_reaches_the_scenario(self) -> None:
@@ -83,7 +83,7 @@ class ScenarioReachTest(unittest.TestCase):
             header.write_text('FUNCTION( Watch = "Nav.Agents", Tooltip = "x" )\nuint32 getAgentCount() const;\n', encoding="utf-8")
             with mock.patch.object(affected_scenarios, "read_reference_map", return_value=(map_scenario, {})):
                 list_reach = affected_scenarios.read_reach(root, ["Source/Game/Probe.h"], [])
-        self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [("Source/Game/Probe.h", ("dev/automation/g/idle.scenario.xml",))])
+        self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [("Source/Game/Probe.h", ("dev/game/automation/g/idle.scenario.xml",))])
 
     def test_wide_file_is_sampled_and_the_narrow_file_goes_first(self) -> None:
         wide = Reach("engine/shaders/common.hlsli", tuple(f"s{index}.scenario.xml" for index in range(10)))

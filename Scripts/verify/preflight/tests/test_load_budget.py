@@ -319,7 +319,7 @@ class ReadTest(unittest.TestCase):
 
     def test_scenario_declaration(self) -> None:
         def read(load: str) -> LoadScenario:
-            path = self.root / "Content_Dev/automation/testbed/load/townsfolk.scenario.xml"
+            path = self.root / "Content/game/hub/dev/automation/testbed/load/townsfolk.scenario.xml"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(f'<Scenario name="game.testbed.load.townsfolk">{load}</Scenario>', encoding="utf-8")
             return read_load_scenario(path)

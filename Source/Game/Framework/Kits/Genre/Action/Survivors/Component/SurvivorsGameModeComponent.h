@@ -3,7 +3,7 @@
  * @brief 서바이버 키트(`Game_Survivors`)의 디렉터 — 한 판(`SurvivorsRun`)을 진행합니다.
  * @details 명령은 `choose(자리)` · `reroll()` · `banish(자리)` · `setMoveInput` 넷이다. 죽으면 준비 화면으로 돌아가 영구 강화를 사고 다시 시작하며(미니게임은 계속),
  *          마지막 구간을 버티면 `win` 으로 끝낸다. 영구 강화 · 조건 · 인연 · 금화 · 죽은 횟수는 계정 진행 파일(`RunAccountProgress`)에 남아 다음에 이어진다.
- *          시나리오: `dev/automation/survivors/night_swarm.scenario.xml`.
+ *          시나리오: `dev/game/automation/survivors/night_swarm.scenario.xml`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

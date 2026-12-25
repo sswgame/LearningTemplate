@@ -2,7 +2,7 @@
  * @file RuinTrialGameModeComponent.h
  * @brief 폐허 시련 키트(`Game_RuinTrial`)의 디렉터 — 장비를 고르고 한 판(`RuinTrialEncounter`)을 진행합니다.
  * @details 거인을 쓰러뜨리면 `Win`, 죽음이 한도를 넘으면 `Lose` 입니다. 흑백 화면(고스트 오브 쓰시마의 쿠로사와 모드)은 규칙이 아닌 화면 설정이라 디렉터가 듭니다.
- *          시나리오: `dev/automation/ruin_trial/`.
+ *          시나리오: `dev/game/automation/ruin_trial/`.
  */
 #pragma once
 #include "Core/Base/Duration.h"

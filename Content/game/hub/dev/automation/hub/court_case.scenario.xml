@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  추리 사건(maps/court/case, 그래프 game/dialogue/court/bell)을 개발 명령으로 끝까지 돈다. 판정은 감시 값이다(사진 없음).
+  ① 조사(이동 · 살피기 · 증거 보이기 · 잇기 · 외침 · 집중선) ② 법정 기록 3D 살피기 ③ 감식 4종
+  ④ 마음의 자물쇠 2겹 · 거짓말 버릇(확대 · 느리게 재생) ⑤ 메뉴 쪽 · 지난 대화
+  실행: App -scenario=dev/game/automation/hub/court_case.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.hub.court_case" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/maps/court/case.scene.xml"/>
+
+	<Expect watch="Investigation.Location" target="CourtCase" is="tower"/>
+	<Expect watch="Object.Property" target="Clockmaker" key="CharacterAppearanceComponent._presetID" is="TownsfolkMale"/>
+	<Expect watch="Object.Property" target="BrassKey" key="MeshComponent._meshID" isAsset="guid:89313d7f1b8e868a117b6e2e9aa43f5e"/>
+	<Expect watch="Investigation.Remaining" target="CourtCase" equals="4"/>
+
+	<!-- 사건 소개: 종지기를 살피면 소개(2) 다음에 안내(13)가 이어진다 -->
+	<DevCommand line="investigation.examine CourtCase sexton"/>
+	<Expect watch="Dialogue.Node" target="CourtCase" equals="2"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+	<Expect watch="Dialogue.Node" target="CourtCase" equals="13"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+	<Expect watch="Dialogue.State" target="CourtCase" is="Finished"/>
+	<Expect watch="Investigation.Remaining" target="CourtCase" equals="3"/>
+
+	<!-- 살피기: 대화 중에는 다른 지점을 못 살핀다 -->
+	<DevCommand line="investigation.examine CourtCase rope"/>
+	<Expect watch="Dialogue.Evidence" target="CourtCase" key="print" equals="0"/>
+	<DevCommand line="investigation.examine CourtCase stairs" expect="Failed"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+	<DevCommand line="investigation.examine CourtCase stairs"/>
+	<Expect watch="Dialogue.Evidence" target="CourtCase" key="cloth" equals="0"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+	<DevCommand line="investigation.examine CourtCase ledge"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+	<Expect watch="Investigation.Examined" target="CourtCase" key="rope" equals="1"/>
+	<Expect watch="Investigation.Remaining" target="CourtCase" equals="0"/>
+
+	<!-- 증거 보이기: 가지지 않은 증거는 반응도 없고, 정한 증거가 아니면 다른 반응이 나온다 -->
+	<DevCommand line="investigation.show CourtCase sexton key" expect="Failed"/>
+	<Expect watch="Dialogue.State" target="CourtCase" is="Finished"/>
+	<DevCommand line="investigation.show CourtCase sexton cloth" expect="Failed"/>
+	<Expect watch="Dialogue.Node" target="CourtCase" equals="15"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+	<DevCommand line="investigation.show CourtCase sexton print"/>
+	<Expect watch="Dialogue.Evidence" target="CourtCase" key="cylinder" equals="0"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+
+	<DevCommand line="investigation.move CourtCase workshop"/>
+	<Expect watch="Investigation.Location" target="CourtCase" is="workshop"/>
+	<DevCommand line="investigation.examine CourtCase lathe"/>
+	<Expect watch="Dialogue.Evidence" target="CourtCase" key="film" equals="0"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+	<DevCommand line="investigation.examine CourtCase drawer"/>
+	<Expect watch="Dialogue.Evidence" target="CourtCase" key="key" equals="0"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+	<Expect watch="Investigation.Remaining" target="CourtCase" equals="1"/>
+
+	<!-- 논리: 두 증거를 이으면 외침 · 집중선이 뜨고, 대화가 끝난 뒤에도 제 시간에 사라진다 -->
+	<DevCommand line="investigation.connect CourtCase print cloth"/>
+	<Expect watch="Dialogue.Evidence" target="CourtCase" key="oiled" equals="0"/>
+	<Expect watch="Dialogue.Shouting" target="CourtCase" equals="1"/>
+	<WaitUntil watch="Case.SpeedLines" target="CourtCase" equals="1" timeoutFrames="10"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+	<WaitUntil watch="Case.SpeedLines" target="CourtCase" equals="0" timeoutFrames="180"/>
+	<Expect watch="Dialogue.Shouting" target="CourtCase" equals="0"/>
+	<!-- 이은 뒤에 추궁 지점이 열린다(시계공 + 추궁) -->
+	<Expect watch="Investigation.Remaining" target="CourtCase" equals="2"/>
+
+	<!-- 법정 기록 3D: 뒤로 돌려 살피면 설명이 갱신된다 -->
+	<DevCommand line="dialogue.inspect CourtCase key"/>
+	<DevCommand line="dialogue.examine CourtCase" expect="Failed"/>
+	<DevCommand line="dialogue.rotate CourtCase 180 0"/>
+	<Expect watch="Dialogue.InspectYaw" target="CourtCase" near="180" tolerance="0.01"/>
+	<Expect watch="Dialogue.InspectPitch" target="CourtCase" near="0" tolerance="0.01"/>
+	<WaitUntil watch="Case.Model" target="CourtCase" equals="1" timeoutFrames="10"/>
+	<DevCommand line="dialogue.examine CourtCase"/>
+	<Expect watch="Dialogue.Evidence" target="CourtCase" key="key" equals="1"/>
+
+	<!-- 감식: 지문 -->
+	<DevCommand line="forensic.begin CourtCase rope_print"/>
+	<DevCommand line="forensic.apply CourtCase 0 0"/>
+	<Expect watch="Forensic.Shown" target="CourtCase" equals="0"/>
+	<DevCommand line="forensic.match CourtCase clockmaker" expect="Failed"/>
+	<DevCommand line="forensic.apply CourtCase 1 1"/>
+	<DevCommand line="forensic.apply CourtCase 2 1"/>
+	<Expect watch="Forensic.Shown" target="CourtCase" equals="2"/>
+	<DevCommand line="forensic.match CourtCase sexton" expect="Failed"/>
+	<DevCommand line="forensic.match CourtCase clockmaker"/>
+	<Expect watch="Forensic.Solved" target="CourtCase" key="rope_print" equals="1"/>
+	<Expect watch="Dialogue.Evidence" target="CourtCase" key="print" equals="1"/>
+	<!-- 혈흔 반응: 시약이 번져 한 번에 드러난다 -->
+	<DevCommand line="forensic.begin CourtCase cloth_stain"/>
+	<DevCommand line="forensic.apply CourtCase 0 0"/>
+	<Expect watch="Forensic.Solved" target="CourtCase" key="cloth_stain" equals="1"/>
+	<Expect watch="Dialogue.Evidence" target="CourtCase" key="cloth" equals="1"/>
+	<!-- 음성: 기회 셋을 다 쓰면 처음부터 -->
+	<DevCommand line="forensic.begin CourtCase tower_voice"/>
+	<DevCommand line="forensic.apply CourtCase 0 0"/>
+	<DevCommand line="forensic.apply CourtCase 1 0"/>
+	<Expect watch="Forensic.Uses" target="CourtCase" equals="2"/>
+	<DevCommand line="forensic.apply CourtCase 4 0"/>
+	<Expect watch="Forensic.Uses" target="CourtCase" equals="0"/>
+	<DevCommand line="forensic.apply CourtCase 2 0"/>
+	<DevCommand line="forensic.apply CourtCase 3 0"/>
+	<DevCommand line="forensic.match CourtCase clockmaker"/>
+	<Expect watch="Dialogue.Evidence" target="CourtCase" key="cylinder" equals="1"/>
+	<!-- 영상 -->
+	<DevCommand line="forensic.begin CourtCase fair_film"/>
+	<DevCommand line="forensic.apply CourtCase 4 0"/>
+	<Expect watch="Dialogue.Evidence" target="CourtCase" key="film" equals="1"/>
+	<DevCommand line="forensic.begin CourtCase fair_film" expect="Failed"/>
+
+	<!-- 마음의 자물쇠: 증거로 두 겹을 푼다. 틀린 증거는 신뢰를 잃고, 마지막 겹을 풀면 회복한다 -->
+	<DevCommand line="investigation.examine CourtCase confront"/>
+	<Expect watch="Dialogue.Node" target="CourtCase" equals="30"/>
+	<!-- 대사가 뜨면 3D 살피기 모델은 닫힌다 -->
+	<WaitUntil watch="Case.Model" target="CourtCase" equals="0" timeoutFrames="10"/>
+	<Expect watch="Dialogue.Locks" target="CourtCase" equals="2"/>
+	<WaitUntil watch="HUD.WidgetText" target="CourtCase" key="Locks" is="2" timeoutFrames="10"/>
+	<DevCommand line="dialogue.present CourtCase film" expect="Failed"/>
+	<Expect watch="Dialogue.Trust" target="CourtCase" equals="2"/>
+	<DevCommand line="dialogue.present CourtCase print"/>
+	<Expect watch="Dialogue.Node" target="CourtCase" equals="32"/>
+	<Expect watch="Dialogue.Shouting" target="CourtCase" equals="1"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+	<Expect watch="Dialogue.Locks" target="CourtCase" equals="1"/>
+	<DevCommand line="dialogue.present CourtCase key"/>
+	<Expect watch="Dialogue.Node" target="CourtCase" equals="35"/>
+	<Expect watch="Dialogue.Trust" target="CourtCase" equals="3"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+	<Expect watch="Dialogue.Node" target="CourtCase" equals="40"/>
+
+	<!-- 거짓말 버릇: 느리게 되풀이해 보고 증인이 움찔거리는 동안 외친다. -->
+	<DevCommand line="dialogue.catch CourtCase" expect="Failed"/>
+	<Expect watch="Dialogue.Trust" target="CourtCase" equals="3"/>
+	<DevCommand line="dialogue.perceive CourtCase"/>
+	<Expect watch="Dialogue.Perceiving" target="CourtCase" equals="1"/>
+	<DevCommand line="dialogue.catch CourtCase" expect="Failed"/>
+	<Expect watch="Dialogue.Trust" target="CourtCase" equals="2"/>
+	<WaitUntil watch="Dialogue.TicShowing" target="CourtCase" equals="1" timeoutFrames="600"/>
+	<WaitUntil watch="Case.Twitch" target="CourtCase" equals="1" timeoutFrames="10"/>
+	<Expect watch="Case.Zoom" target="CourtCase" equals="1"/>
+	<DevCommand line="dialogue.catch CourtCase"/>
+	<Expect watch="Dialogue.Node" target="CourtCase" equals="45"/>
+	<WaitUntil watch="Case.Zoom" target="CourtCase" equals="0" timeoutFrames="10"/>
+	<WaitUntil watch="Case.Twitch" target="CourtCase" equals="0" timeoutFrames="10"/>
+	<DevCommand line="dialogue.advance CourtCase"/>
+	<Expect watch="Dialogue.State" target="CourtCase" is="Finished"/>
+
+	<!-- 메뉴: 할 일 → 법정 기록 → 지난 대화(16 줄 + 돌아가기) -->
+	<Expect watch="Case.Page" target="CourtCase" is="Actions"/>
+	<DevCommand line="case.pick CourtCase 0"/>
+	<Expect watch="Case.Page" target="CourtCase" is="Record"/>
+	<DevCommand line="case.pick CourtCase 1" expect="Failed"/>
+	<DevCommand line="case.pick CourtCase 0"/>
+	<DevCommand line="case.pick CourtCase 1"/>
+	<Expect watch="Case.Page" target="CourtCase" is="Log"/>
+	<Expect watch="Dialogue.Backlog" target="CourtCase" equals="16"/>
+	<Expect watch="Case.Rows" target="CourtCase" equals="17"/>
+	<DevCommand line="case.page CourtCase Actions"/>
+	<DevCommand line="case.page CourtCase Nope" expect="Failed"/>
+	<Pass/>
+</Scenario>

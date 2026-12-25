@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  복셀 샌드박스 — 창작 모드에서 물을 흘리고, 횃불 · 스위치를 놓고, 설계도를 떠 붙여넣는다.
+  놓을 때마다 몸을 돌려 앞에서 놓은 블록이 없는 땅을 겨눈다. 붙여넣기는 둘레의 땅이 올라가므로 마지막이다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/testbed/voxel_craft_sandbox.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.voxel_craft_sandbox" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
+	<Tap slot="Key.M" hold="1"/>
+	<WaitUntil watch="Voxel.Creative" equals="1" timeoutFrames="30"/>
+	<MouseDelta x="0" y="300"/>
+	<WaitUntil watch="Pawn.ControlPitch" target="Player" atMost="-0.6" timeoutFrames="30"/>
+
+	<!-- 물(핫바 7 번째 칸)을 한 번 놓는다. -->
+	<Tap slot="Key.Digit7" hold="1"/>
+	<WaitUntil watch="Voxel.HotbarSlot" equals="6" timeoutFrames="30"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.FlowingCells" atLeast="1" timeoutFrames="240"/>
+	<Expect watch="Voxel.FlowingCells" atLeast="1"/>
+
+	<!-- 블록 광원: 땅을 파지 않은 지상의 눈 칸은 하늘빛으로 밝다. 아홉째 칸의 횃불을 놓는다. -->
+	<Expect watch="Voxel.BodyLight" atLeast="14"/>
+	<MouseDelta x="700" y="0"/>
+	<Tap slot="Key.Digit9" hold="1"/>
+	<WaitUntil watch="Voxel.HotbarSlot" equals="8" timeoutFrames="30"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<!-- 다른 슬롯의 입력은 같은 프레임에 든다 - 놓인 것을 보고 다음 방향 · 칸으로 간다(아니면 횃불 누름이 스위치를 놓았다). -->
+	<WaitUntil watch="Voxel.PlacedCount" atLeast="2" timeoutFrames="30"/>
+
+	<!-- 신호 회로: 여섯째 칸의 스위치를 놓고, 겨눈 스위치를 한 번 더 눌러 켠다. -->
+	<MouseDelta x="700" y="0"/>
+	<Tap slot="Key.Digit6" hold="1"/>
+	<WaitUntil watch="Voxel.HotbarSlot" equals="5" timeoutFrames="30"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.PlacedCount" atLeast="3" timeoutFrames="30"/>
+	<Tap slot="Mouse.Right" hold="1"/>
+	<WaitUntil watch="Voxel.PoweredCells" atLeast="1" timeoutFrames="120"/>
+	<Expect watch="Voxel.PoweredCells" atLeast="1"/>
+
+	<!-- 겨눈 땅 둘레를 떠서 다시 붙여넣는다(창작 모드 설계도). -->
+	<MouseDelta x="700" y="0"/>
+	<Tap slot="Key.C" hold="1"/>
+	<WaitUntil watch="Voxel.BlueprintCells" atLeast="1" timeoutFrames="30"/>
+	<Expect watch="Voxel.BlueprintCells" atLeast="1"/>
+	<Tap slot="Key.V" hold="1"/>
+	<AdvanceSimulation frames="2"/> <!-- 모드 전환이 같은 프레임의 붙여넣기보다 먼저 판정된다 -->
+
+	<Tap slot="Key.M" hold="1"/>
+	<WaitUntil watch="Voxel.Creative" equals="0" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

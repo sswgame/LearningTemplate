@@ -333,6 +333,18 @@ SW_TEST_CASE( OIDCLoginProviderTest, UnknownKeyIsRejectedAndUnreachableJWKSIsUna
     }
 }
 
+/** @brief [OIDCLoginProviderTest] 벽시계가 되돌아가도 JWKS 를 다시 받는다 — 서면 되돌린 시간만큼 새 키로 서명한 로그인이 거절된다 */
+SW_TEST_CASE( OIDCLoginProviderTest, ClockSteppingBackStillRefetchesKeys )
+{
+    ProviderHTTPFixture rig;
+    OIDCLoginProvider   provider( TestUtil::makeOIDCSettings( rig ), &rig._security, &rig._client );
+    SW_EXPECT_TRUE( rig.verify( provider, TestUtil::makeIDToken( rig, TokenClaims{} ) ).isVerified() );
+    SW_EXPECT_EQUAL( 1, rig.countRequests( "/jwks" ) );
+    const UnixMilliseconds stepped = kNow - Duration::fromSeconds( 60 );
+    SW_EXPECT_TRUE( rig.verify( provider, TestUtil::makeIDToken( rig, TokenClaims{}, "kid-rotated" ), stepped )._bRejected == SW_TRUE );
+    SW_EXPECT_EQUAL( 2, rig.countRequests( "/jwks" ) );
+}
+
 /** @brief [ProfileAPILoginProviderTest] 액세스 토큰을 Bearer 로 토큰 정보 주소에 보내고, 받은 앱 id 를 확인한 뒤 점 경로의 주체 · 표시 이름을 읽는다 */
 SW_TEST_CASE( ProfileAPILoginProviderTest, ReadsSubjectFromTheProfile )
 {

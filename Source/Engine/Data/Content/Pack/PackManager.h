@@ -46,7 +46,7 @@ namespace sw
     struct SW_API PackFolderScan
     {
         AbsolutePath              _packsFolder{};        ///< 훑은 팩 폴더
-        vector<DiskPath>          _listDomainFile{};     ///< 도메인 폴더(`PackFolderLayout::kArrDomainFolder`)의 파일. 기동 때 마운트하는 팩은 여기서만 고른다
+        vector<DiskPath>          _listDomainFile{};     ///< 도메인 폴더(`PackFolderLayout::findDomainFolder`)의 파일. 기동 때 마운트하는 팩은 여기서만 고른다
         vector<PackPatchManifest> _listPatchManifest{};  ///< 팩 폴더 바로 아래의 패치 목록(`*.packpatch`)
         optional<PackBuildRecord> _installedBuild{};     ///< 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 패치 목록이 있을 때만 읽고, 파일이 없으면 비어 있다
         vector<string>            _listRequiredDomain{}; ///< 꼭 붙어야 하는 도메인(엔진 · 활성 게임 팩). 폴더 목록은 모르므로 기동(`AssetManager`)이 채운다
@@ -83,7 +83,7 @@ namespace sw
         /**
          * @brief .pack 파일을 VFS 에 마운트합니다.
          * @param packFilePath .pack 파일의 실제 경로
-         * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩 헤더의 마운트 우선순위(쿠커가 적은 팩 매니페스트 `mountPriority`)입니다. 파일 이름 · 도메인 이름은 보지 않는다
+         * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩 헤더의 마운트 우선순위(쿠커가 설정의 검색 차례로 적는다 — `AssetSearchOrder`)입니다. 파일 이름 · 도메인 이름은 보지 않는다
          * @return 마운트에 성공하면 true 입니다(DLC 를 소유하지 않았으면 false).
          */
         [[nodiscard]] bool mountPack( const DiskPath& packFilePath, int32 priority = 0 );

@@ -12,6 +12,7 @@ Scripts/verify/preflight/load_report.py
 
 from __future__ import annotations
 
+import itertools
 import json
 import statistics
 import xml.etree.ElementTree as ElementTree
@@ -19,7 +20,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
-from common.golden_names import SCENARIO_SUFFIX, make_scenario_path
+from common.content_roots import AUTOMATION, DEVELOPMENT, get_content_layout, load_domain_roles
+from common.golden_names import SCENARIO_SUFFIX
+from common.project_paths import get_project_root
 from common.script_command import CommandError
 from common.script_read_keys import ScriptMember
 
@@ -34,9 +37,9 @@ ScopeField = ScriptMember.FrameProfileScopeSummary
 OnlineField = ScriptMember.LoadBotReport
 ConnectionField = ScriptMember.LoadBotConnectionReport
 ActionField = ScriptMember.LoadBotActionSummary
-# 부하 시나리오 자리 — Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_load_scenario_internal` 가 줍는 폴더와 같다.
-LOAD_SCENARIO_GLOBS = (f"dev/automation/*/load/*{SCENARIO_SUFFIX}", f"dev/automation/engine/editor/load/*{SCENARIO_SUFFIX}")
-AUTOMATION_FOLDER = make_scenario_path("dev/automation")
+# 부하 시나리오 자리(자동화 폴더 기준) — Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_load_scenario_internal` 가 줍는 폴더와 같다.
+LOAD_SCENARIO_GLOBS = (f"*/load/*{SCENARIO_SUFFIX}", f"engine/editor/load/*{SCENARIO_SUFFIX}")
+AUTOMATION_FOLDER = load_domain_roles(get_project_root())[AUTOMATION]   # 도메인마다 개발 전용 폴더 아래의 시나리오 폴더
 BYTES_PER_MEGABYTE = 1024 * 1024
 MICROSECONDS_PER_MILLISECOND = 1000
 
@@ -107,7 +110,7 @@ def read_load_scenario(path: Path) -> LoadScenario:
     if min(scales) < 1 or list(scales) != sorted(set(scales)):
         raise ValueError(f"<Load scales=\"{load.get('scales')}\"> 는 1 이상 오름차순이어야 한다")
     scopes = tuple(text.strip() for text in load.get("scope", "").split(","))
-    relative = path.as_posix().rpartition(f"{AUTOMATION_FOLDER}/")[2].removesuffix(SCENARIO_SUFFIX)
+    relative = path.as_posix().rpartition(f"/{AUTOMATION_FOLDER}/")[2].removesuffix(SCENARIO_SUFFIX)
     return LoadScenario(name, f"Scenario.{relative.replace('/', '.')}", scales, scopes, load.get("steadyMemory", "true") != "false")
 
 
@@ -115,8 +118,8 @@ def list_load_scenarios(project_root: Path) -> list[LoadScenario]:
     """개발 전용 콘텐츠의 부하 시나리오 전부(이름 차례). 읽지 못한 파일을 모두 모아 멈추고, 이름이 겹쳐도 멈춘다."""
     list_scenario: list[LoadScenario] = []
     list_error: list[str] = []
-    for pattern in LOAD_SCENARIO_GLOBS:
-        for path in sorted(project_root.glob(make_scenario_path(pattern))):
+    for folder, pattern in itertools.product(get_content_layout(project_root).list_kind_folders(project_root, DEVELOPMENT), LOAD_SCENARIO_GLOBS):
+        for path in sorted((project_root / folder / AUTOMATION_FOLDER).glob(pattern)):
             try:
                 list_scenario.append(read_load_scenario(path))
             except (ValueError, ElementTree.ParseError) as error:

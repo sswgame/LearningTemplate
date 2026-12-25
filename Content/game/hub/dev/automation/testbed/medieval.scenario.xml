@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 사실주의 중세 RPG 규칙(MedievalDemoComponent · maps/medieval). 겹 갑옷의 부위 방어 → 차림새와 NPC → 방향 방어 · 패링 · 반격 · 연속기 · 기력 → 숫돌 → 글 배우기 · 연금 · 단조 → 아이템 저장 순서로 본다.
+     DefenseKind: 0 맞음, 2 막음, 4 패리. CraftResult: 0 성공, 2 배우지 않음. CraftQuality: 1 실패, 2 이상 성공. -->
+<Scenario name="game.testbed.medieval" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="dev/game/maps/medieval.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="600"/>
+	<WaitUntil watch="Inventory.ItemCount" target="Player" key="med_sword" equals="1" timeoutFrames="60"/>
+
+	<!-- 맨몸: 가드 없이 맞으면 피해 20 이 그대로 들고 피가 묻는다 -->
+	<Intent pawn="Player" buttons="Med.FoeLeft" frames="2"/>
+	<Expect watch="Med.DamageTaken" target="Player" equals="20"/>
+	<Expect watch="Med.Defense" target="Player" equals="0"/>
+	<Expect watch="Appearance.SurfaceChannel" target="Player" key="Blood" atLeast="0.5"/>
+
+	<!-- 겹쳐 입기: 몸통은 세 겹이 곱해져 20 → 3, 머리는 덮는 겹이 없어 20 -->
+	<Intent pawn="Player" buttons="Med.Dress" frames="2"/>
+	<Expect watch="Med.Worn" target="Player" equals="4"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="med_gambeson" equals="0"/>
+	<Intent pawn="Player" buttons="Med.FoeLeft" frames="2"/>
+	<Expect watch="Med.DamageTaken" target="Player" equals="3"/>
+	<Intent pawn="Player" buttons="Med.FoeRight" frames="2"/>
+	<Expect watch="Med.DamageTaken" target="Player" equals="20"/>
+
+	<!-- 씻고 겉옷을 걸친 차림은 반김을 받고 설득이 통한다 -->
+	<Intent pawn="Player" buttons="Med.Wash" frames="2"/>
+	<Expect watch="Appearance.SurfaceChannel" target="Player" key="Blood" atMost="0.01"/>
+	<Intent pawn="Player" buttons="Med.Approach" frames="2"/>
+	<Expect watch="Social.Mood" target="Guard" equals="25"/>
+	<Intent pawn="Player" buttons="Med.Persuade" frames="2"/>
+	<Expect watch="Med.Persuade" target="Player" equals="1"/>
+
+	<!-- 때와 피가 묻으면 경계하고 설득이 안 통한다. 씻으면 다시 통한다 -->
+	<Intent pawn="Player" buttons="Med.Mud" frames="2"/>
+	<Intent pawn="Player" buttons="Med.FoeRight" frames="2"/>
+	<Intent pawn="Player" buttons="Med.Approach" frames="2"/>
+	<Expect watch="Social.Mood" target="Guard" equals="-15"/>
+	<Intent pawn="Player" buttons="Med.Persuade" frames="2"/>
+	<Expect watch="Med.Persuade" target="Player" equals="2"/>
+	<Intent pawn="Player" buttons="Med.Wash" frames="2"/>
+	<Intent pawn="Player" buttons="Med.Persuade" frames="2"/>
+	<Expect watch="Med.Persuade" target="Player" equals="1"/>
+
+	<!-- 방향 방어: 다른 쪽을 막으면 맞고, 같은 쪽을 막으면 기력을 쓰고 받아낸다 -->
+	<Intent pawn="Player" buttons="Med.GuardRight" frames="2"/>
+	<Intent pawn="Player" buttons="Med.FoeLeft" frames="2"/>
+	<Expect watch="Med.Defense" target="Player" equals="0"/>
+	<Intent pawn="Player" buttons="Med.GuardLeft" frames="2"/>
+	<Intent pawn="Player" buttons="Med.FoeLeft" frames="2"/>
+	<Expect watch="Med.Defense" target="Player" equals="2"/>
+	<Expect watch="Med.DamageTaken" target="Player" equals="0"/>
+	<Expect watch="Med.Stamina" target="Player" atMost="85"/>
+
+	<!-- 때맞춘 패링 → 반격 두 배, 반격 창을 쓴 다음 타격은 한 배 -->
+	<AdvanceSimulation frames="360"/>
+	<Intent pawn="Player" buttons="Med.Parry" frames="2"/>
+	<Intent pawn="Player" buttons="Med.FoeLeft" frames="2"/>
+	<Expect watch="Med.Defense" target="Player" equals="4"/>
+	<Intent pawn="Player" buttons="Med.Jab" frames="2"/>
+	<AdvanceSimulation frames="10"/>
+	<Expect watch="Med.DamageDealt" target="Player" equals="20"/>
+	<Expect watch="Med.Durability" target="Player" equals="35"/>
+	<Expect watch="Med.Stamina" target="Player" atMost="75"/>
+	<AdvanceSimulation frames="360"/>
+	<Intent pawn="Player" buttons="Med.Jab" frames="2"/>
+	<AdvanceSimulation frames="10"/>
+	<Expect watch="Med.DamageDealt" target="Player" equals="10"/>
+
+	<!-- 적이 늘 막는 오른쪽을 치면 막힌다 -->
+	<AdvanceSimulation frames="360"/>
+	<Intent pawn="Player" buttons="Med.GuardRight" frames="2"/>
+	<Intent pawn="Player" buttons="Med.Jab" frames="2"/>
+	<AdvanceSimulation frames="10"/>
+	<Expect watch="Med.DamageDealt" target="Player" equals="0"/>
+
+	<!-- 연속기: 잽의 후딜을 강타로 끊는다 -->
+	<AdvanceSimulation frames="360"/>
+	<Intent pawn="Player" buttons="Med.GuardLeft" frames="2"/>
+	<Intent pawn="Player" buttons="Med.Jab" frames="2"/>
+	<AdvanceSimulation frames="10"/>
+	<Intent pawn="Player" buttons="Med.Heavy" frames="2"/>
+	<AdvanceSimulation frames="10"/>
+	<Expect watch="Med.ComboCancels" target="Player" equals="1"/>
+	<Expect watch="Med.DamageDealt" target="Player" equals="20"/>
+	<Expect watch="Med.Durability" target="Player" equals="15"/>
+
+	<!-- 숫돌: 박자를 놓치면 그대로, 맞추면 날이 돌아온다(획 간격 1 초) -->
+	<Intent pawn="Player" buttons="Med.Hone" frames="2"/>
+	<Intent pawn="Player" buttons="Med.Stroke" frames="2"/>
+	<Intent pawn="Player" buttons="Med.Stroke" frames="2"/>
+	<Expect watch="Med.CraftQuality" target="Player" equals="1"/>
+	<Expect watch="Med.Durability" target="Player" equals="15"/>
+	<Intent pawn="Player" buttons="Med.Hone" frames="2"/>
+	<AdvanceSimulation frames="55"/>
+	<Intent pawn="Player" buttons="Med.Stroke" frames="2"/>
+	<AdvanceSimulation frames="55"/>
+	<Intent pawn="Player" buttons="Med.Stroke" frames="2"/>
+	<Expect watch="Med.CraftQuality" target="Player" atLeast="2"/>
+	<Expect watch="Med.Durability" target="Player" atLeast="25"/>
+
+	<!-- 글을 모르면 뒤섞여 보이고 조합법을 배우지 못한다 -->
+	<Intent pawn="Player" buttons="Med.Read" frames="2"/>
+	<Expect watch="Med.Read" target="Player" equals="2"/>
+	<Intent pawn="Player" buttons="Med.Alchemy" frames="2"/>
+	<AdvanceSimulation frames="55"/>
+	<Intent pawn="Player" buttons="Med.Grind" frames="2"/>
+	<AdvanceSimulation frames="55"/>
+	<Intent pawn="Player" buttons="Med.Boil" frames="2"/>
+	<AdvanceSimulation frames="55"/>
+	<Intent pawn="Player" buttons="Med.Stir" frames="2"/>
+	<Expect watch="Med.CraftResult" target="Player" equals="2"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="med_tonic" equals="0"/>
+
+	<!-- 글을 배워 읽으면 조합법을 알고, 손 연금이 탕약을 만든다 -->
+	<Intent pawn="Player" buttons="Med.Study" frames="2"/>
+	<Expect watch="Med.Literacy" target="Player" equals="1"/>
+	<Intent pawn="Player" buttons="Med.Read" frames="2"/>
+	<Expect watch="Med.Read" target="Player" equals="1"/>
+	<Intent pawn="Player" buttons="Med.Alchemy" frames="2"/>
+	<AdvanceSimulation frames="55"/>
+	<Intent pawn="Player" buttons="Med.Grind" frames="2"/>
+	<AdvanceSimulation frames="55"/>
+	<Intent pawn="Player" buttons="Med.Boil" frames="2"/>
+	<AdvanceSimulation frames="55"/>
+	<Intent pawn="Player" buttons="Med.Stir" frames="2"/>
+	<Expect watch="Med.CraftResult" target="Player" equals="0"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="med_tonic" equals="1"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="med_marigold" equals="1"/>
+
+	<!-- 단조: 달구고 두 번 두드린다 -->
+	<Intent pawn="Player" buttons="Med.Forge" frames="2"/>
+	<AdvanceSimulation frames="55"/>
+	<Intent pawn="Player" buttons="Med.Heat" frames="2"/>
+	<AdvanceSimulation frames="55"/>
+	<Intent pawn="Player" buttons="Med.Hammer" frames="2"/>
+	<AdvanceSimulation frames="55"/>
+	<Intent pawn="Player" buttons="Med.Hammer" frames="2"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="med_knife" equals="1"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="med_iron" equals="0"/>
+
+	<!-- 저장 아이템: 마시면 저장하고, 없으면 저장되지 않는다 -->
+	<Intent pawn="Player" buttons="Med.Save" frames="2"/>
+	<Expect watch="Med.Saves" target="Player" equals="1"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="med_cordial" equals="0"/>
+	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="30"/>
+	<Intent pawn="Player" buttons="Med.Save" frames="2"/>
+	<Expect watch="Med.Saves" target="Player" equals="1"/>
+	<Pass/>
+</Scenario>

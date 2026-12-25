@@ -138,6 +138,7 @@ namespace sw
                         else
                             planned._autoIndexTexture = static_cast<EngineTextureRole>( indexField._ordinal );
                         outPlan._bReadsMaterialIndex = outPlan._bReadsMaterialIndex || planned._autoIndexBuffer == EngineStructuredBuffer::Materials;
+                        outPlan._bHasIndexField      = true;
                         autoIndexKey                 = ( static_cast<uint64>( bBuffer ? 2 : 1 ) << 32 ) | indexField._ordinal;
                     }
 

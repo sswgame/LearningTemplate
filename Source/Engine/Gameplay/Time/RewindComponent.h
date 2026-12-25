@@ -139,7 +139,9 @@ namespace sw
         PROPERTY( Transient )
         Duration _spentBudget{};
         PROPERTY( Transient )
-        RewindHistory      _history{};
+        RewindHistory _history{};
+        PROPERTY( Transient )
+        vector<uint8>      _captureBytes{}; ///< 다음 기록을 담을 버퍼(기록이 밀어낸 프레임의 것을 돌려받아 다시 쓴다)
         GameObjectManager* _pManager{ nullptr };
         PROPERTY( Transient )
         mutable DestroyUndo _undoDestroy{}; ///< 맡은 파괴가 내용을 넘긴 것이면 도로 거두는 일

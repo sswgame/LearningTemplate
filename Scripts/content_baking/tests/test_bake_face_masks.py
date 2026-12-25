@@ -18,9 +18,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from common.dds import DXGI_R8_UNORM, make_dds  # noqa: E402
 from content_baking.bake_face_masks import FEMALE_CHEEKS, FEMALE_EYES, FEMALE_LIPS, MALE_CHEEKS, SIZE, bake_blush, bake_flush_mask, bake_freckles, bake_spots  # noqa: E402
 
-_ROOT = Path(__file__).resolve().parents[3]
-_CHARACTERS = Path("common") / "models" / "quaternius" / "characters"
-_BODY_PROFILES = _ROOT / "Content" / "common" / "data" / "appearance" / "appearance.bodyprofiles.xml"
+_COMMON = Path(__file__).resolve().parents[3] / "Content" / "common"
+_CHARACTERS = Path("models") / "quaternius" / "characters"
+_BODY_PROFILES = _COMMON / "resource" / "data" / "appearance" / "appearance.bodyprofiles.xml"
 _FEMALE, _MALE = "superhero_female_full_body", "superhero_male_full_body"
 
 
@@ -30,7 +30,7 @@ def _value(texels: bytes, u: float, v: float) -> int:
 
 def _read_vertices(name: str) -> list[tuple[tuple[float, ...], tuple[float, ...]]]:
     """SWMS 압축 정점(32 B)의 위치와 UV(16 비트 정규화)다. 첫 정점은 파일 44 바이트 자리다."""
-    data = (_ROOT / "Content" / _CHARACTERS / f"{name}.mesh").read_bytes()
+    data = (_COMMON / "resource" / _CHARACTERS / f"{name}.mesh").read_bytes()
     count, stride = struct.unpack_from("<I", data, 8)[0], struct.unpack_from("<I", data, 16)[0]
     if data[:4] != b"SWMS" or stride != 32:
         raise AssertionError(f"{name}.mesh 의 형식이 바뀌었다(git lfs pull 도 확인한다)")
@@ -44,7 +44,7 @@ def _read_vertices(name: str) -> list[tuple[tuple[float, ...], tuple[float, ...]
 
 def _read_front_depth(name: str) -> float:
     """원본 glTF 에서 눈 조각의 가운데 z 다. 얼굴 앞면의 부호를 축 가정이 아니라 눈의 자리로 정한다."""
-    document = json.loads((_ROOT / "Content_Raw" / _CHARACTERS / f"{name}.gltf").read_text(encoding="utf-8"))
+    document = json.loads((_COMMON / "raw" / _CHARACTERS / f"{name}.gltf").read_text(encoding="utf-8"))
     for mesh in document["meshes"]:
         for primitive in mesh["primitives"]:
             if document["materials"][primitive["material"]]["name"] == "MI_Eyes":

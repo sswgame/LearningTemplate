@@ -4,7 +4,7 @@
  * @details 정체성은 무작위 GUID(`AssetGUID`)다 — 경로 id 는 옮기면 바뀌어 리다이렉트 표가 영구히 자란다. 모든 파일이
  *          곁의 `<파일>.meta` 에 든다(유니티 `.meta`, Godot 4.4 의 `.uid` 곁 파일과 같은 자리). 도구가 만들고 짝을 지킨다 — 사람은 서술을 만지지 않는다
  *          (`py -3 -m Scripts asset-ids --fix` · 에디터 옮기기 · 복제 · 가져오기 · 내용 바꾸기).
- *          임포트 산출물(원본과 같은 상대 경로의 `Content/common/models/<이름>.mesh`, 커밋한다)은 자기 곁 `.meta` 가 없고, 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput` — 이름 → GUID)에 있다.
+ *          임포트 산출물(원본과 같은 상대 경로의 `Content/common/resource/models/<이름>.mesh`, 커밋한다)은 자기 곁 `.meta` 가 없고, 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput` — 이름 → GUID)에 있다.
  *          유니티 `.meta` 의 하위 에셋 표(`internalIDToNameTable`) 자리다. 임포터가 표를 결과에 맞추고(새 이름은 `AssetGUID::fromName( 원본, 이름 )`, 있던 이름은 그 GUID 그대로), 색인은 표의 줄을 산출물마다 적어
  *          참조가 산출물도 GUID 하나로 가리킨다(원본을 옮겨도 · 다시 임포트해도 그대로다). 자기 정체성(곁 `.meta`)이 있는 파일은 산출물 자리에 있어도 사람이 적는 에셋이다.
  *          색인을 짓다 만난 결함(겹친 GUID · 짝 없는 `.meta` · `.meta` 없는 파일)은 모두 문제 목록으로 낸다 — 고르거나 새 GUID 로 메우지 않는다(폴백 없음).
@@ -188,7 +188,7 @@ namespace sw
          */
         [[nodiscard]] expected<string> makeIdentityReference( string_view assetID, const optional<AssetGUID>& guid ) const;
         // ------------------------------------------------------------------------------
-        // 산출물 ↔ 원본 자리 — 원본(`raw/`)과 산출물(`Content/` 의 맨 id)은 콘텐츠 상대 경로가 같아 계산은 도메인 앞머리를 붙이고 떼는 것이다.
+        // 산출물 ↔ 원본 자리 — 원본(`raw/<도메인>/…`)과 산출물(맨 id)은 콘텐츠 상대 경로가 같아 계산은 도메인 앞머리를 붙이고 떼는 것이다.
         // 임포터 · 에디터 · 쿠커 · 참조 검사가 이 함수들만 쓴다(폴더 이름을 글로 찾지 않는다). 파이썬 거울은 `Scripts/assets/asset_guid.py`.
         // ------------------------------------------------------------------------------
         /**
@@ -209,12 +209,7 @@ namespace sw
         [[nodiscard]] static string makeImportDigestID( string_view sourceFolderID, string_view digestFileName );
         /** @brief 원본 줄기 폴더 @p sideFolderID 의 형식 폴더 쪽 자리입니다(`AssetImportedFolder::makeFormatFolderID` 를 내는 첫 줄). 없으면 빈 글입니다. */
         [[nodiscard]] string makeFormatFolderID( string_view sideFolderID ) const;
-        /**
-         * @brief 콘텐츠 뿌리 @p contentRoot(`<프로젝트>/Content`)의 원본 뿌리(`<프로젝트>/Content_Raw` — 이웃 폴더)입니다.
-         * @details 프로세스의 뿌리와 같은 규칙이다(`AssetPaths::joinContentPath`). 테스트 · 도구처럼 뿌리를 받아 일하는 쪽(`AssetDatabase::scan` · `readIdentity`)이 쓴다.
-         */
-        [[nodiscard]] static AbsolutePath makeImportSourceRoot( const AbsolutePath& contentRoot );
-        /** @brief 원본 id @p sourceID 의 디스크 자리입니다. 원본 도메인 id 는 `makeImportSourceRoot( contentRoot )` 아래, 팩 포함 원본(`common/voice/a.wav`)은 @p contentRoot 아래다. */
+        /** @brief 원본 id @p sourceID 의 디스크 자리입니다(`AssetPaths::joinContentPath`). 원본 도메인 id 는 그 도메인의 `raw` 폴더, 팩 포함 원본(`common/voice/a.wav`)은 `resource` 폴더 아래다. */
         [[nodiscard]] static AbsolutePath makeSourceDiskPath( const AbsolutePath& contentRoot, string_view sourceID );
 
         /**
@@ -247,7 +242,7 @@ namespace sw
         [[nodiscard]] string findImportedSource( const AbsolutePath& contentRoot, string_view outputID ) const;
         /**
          * @brief 디스크 파일 @p absPath(에셋 id @p assetID)가 임포트 산출물이면 true 입니다 — 자기 정체성이 없고(`hasOwnIdentity`, 아직 없는 파일 포함) 디스크(@p contentRoot)에 있는 원본(파일이나 `.meta`)이 그 자리를 낸다.
-         * @details 산출물은 원본과 같은 `Content/` 에 있어 폴더로 가르지 않는다. 처음 임포트하는 원본은 `.meta` 가 아직 없고, 저장소 밖(`store:`) 원본은 `.meta` 만 있다(파이썬 `asset_guid.py` 도 같다).
+         * @details 산출물은 사람이 적는 에셋과 같은 종류 폴더에 있어 폴더로 가르지 않는다. 처음 임포트하는 원본은 `.meta` 가 아직 없고, 저장소 밖(`store:`) 원본은 `.meta` 만 있다(파이썬 `asset_guid.py` 도 같다).
          */
         [[nodiscard]] bool isImportOutput( const AbsolutePath& contentRoot, const DiskPath& absPath, string_view assetID ) const;
 
@@ -475,7 +470,7 @@ namespace sw
          */
         static AssetDatabase build( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue );
         /**
-         * @brief 디스크 폴더 @p contentRoot(에셋 id 의 뿌리, `Content`)와 그 이웃 뿌리(`AssetPaths::collectSiblingRoots`, 있을 때만 — id 는 `raw/…` · `dev/…`)를 훑어 색인을 짓습니다. 정체성을 드는 파일만 읽는다.
+         * @brief 콘텐츠 뿌리 @p contentRoot(`Content`)의 모든 도메인(`AssetPaths::collectContentDomains` — 배포 · 원본 · 개발 전용, 있는 것만)을 훑어 색인을 짓습니다. 정체성을 드는 파일만 읽는다.
          * @details 폴더를 훑지 못하면 `Unreadable` 하나를 낸다. @p pCache(판 `kScanPayloadVersion`)를 주면 크기 · 시각이 그대로인 파일은 열지 않고 그 줄을 쓴다.
          */
         static AssetDatabase scan( const AbsolutePath& contentRoot, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue, AssetScanCache* pCache = nullptr );

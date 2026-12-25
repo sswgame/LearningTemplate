@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/BattleSoldierComponent.h"
 
+#include "Core/Algorithm/NearestTracker.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/TimeSeconds.h"
@@ -358,9 +359,8 @@ namespace sw
 
     BattleSoldierComponent* BattleSoldierComponent::findNearest( const GameObjectManager& manager, float32 radius, bool bSameTeam )
     {
-        const float3            position = getPosition();
-        BattleSoldierComponent* pNearest = nullptr;
-        float32                 nearest  = radius;
+        const float3                                              position = getPosition();
+        NearestTracker<BattleSoldierComponent*, NearestTie::Last> nearest{ radius };
         SpatialLayerUtil::collectNear( manager, kSoldierLayer, position, radius, _listNearScratch );
         for ( Component* pKey : _listNearScratch )
         {
@@ -368,14 +368,9 @@ namespace sw
             const bool              bPick  = pOther != this && ( pOther->_team == _team ) == bSameTeam && pOther->isAlive();
             if ( bPick == false || pOther->isPendingDestroy() )
                 continue;
-            const float32 distance = float3::getHorizontalDistance( position, pOther->getPosition() );
-            if ( distance <= nearest )
-            {
-                nearest  = distance;
-                pNearest = pOther;
-            }
+            nearest.offer( float3::getHorizontalDistance( position, pOther->getPosition() ), pOther );
         }
-        return pNearest;
+        return nearest.getBest().value_or( nullptr );
     }
 
     float3 BattleSoldierComponent::getPosition() const

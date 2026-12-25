@@ -243,7 +243,6 @@
             "source": "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.cpp",
             "types": {
                 "AssetReferenceFieldsConfig": [
-                    "_listDomain",
                     "_listUncheckedDomain",
                     "_listTextExtension",
                     "_listCMakeFile",

@@ -401,6 +401,22 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderSnapshotsRegisteredServersAndCountsPick
     SW_EXPECT_EQUAL( 2, reader.getSnapshot()[0]._load ); // 새 스냅숏은 기록의 부하에 서버 사이의 좌석 예약(1 에 고른 둘)을 더한다
 }
 
+/** @brief [ServerDirectoryTest] 벽시계가 되돌아가도 목록 읽기가 되돌린 시간만큼 서지 않는다 */
+SW_TEST_CASE( ServerDirectoryTest, ReaderRefreshesAfterTheClockStepsBack )
+{
+    DirectoryFixture           rig;
+    const sw::UnixMilliseconds now{ kNow };
+    sw::ServerDirectoryReader  reader;
+    reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+    reader.update( now );
+    rig.pollAll();
+    reader.update( now );
+    SW_EXPECT_FALSE( isRefreshing( reader ) ); // 같은 시각은 주기 전이다
+    reader.update( now - sw::Duration::fromSeconds( 60 ) );
+    SW_EXPECT_TRUE( isRefreshing( reader ) );
+    rig.pollAll();
+}
+
 /**
  * @brief [ServerDirectoryTest] 하트비트가 멈춰 기록이 시한으로 사라진 서버: 스냅숏에서 빠지고, 읽는 쪽이 색인의 낡은 멤버를 지운다
  */

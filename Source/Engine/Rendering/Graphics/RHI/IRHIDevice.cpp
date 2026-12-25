@@ -1680,7 +1680,7 @@ namespace sw
             ScopedLock<mutex> lock{ _fillScratchMutex };
             listBytes.swap( _listFillScratch );
         }
-        listBytes.resize( ( write.getSize() + sizeof( FillBlock ) - 1 ) / sizeof( FillBlock ) );
+        VectorUtil::resizeForOverwrite( listBytes, ( write.getSize() + sizeof( FillBlock ) - 1 ) / sizeof( FillBlock ) ); // 본문이 곧 덮어쓴다
         write.fill( listBytes.data() );
         const RHIBufferCopyRegion region{ 0, 0, write.getSize() };
         const RHISubmitResult     result =

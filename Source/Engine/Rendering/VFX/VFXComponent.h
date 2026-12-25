@@ -245,6 +245,8 @@ namespace sw
         PROPERTY( Transient )
         vector<MeshHandle> _listMeshLoad; ///< 방출기마다 메시 로드(`_listSimulation` 과 길이가 같다, 메시 방출기가 아니거나 내장 도형이면 빈 핸들)
         PROPERTY( Transient )
+        VFXForceEnvironment _forceEnvironment; ///< 이번 틱에 읽은 바람 · 힘장(방출기 모두가 나눠 받는다. 목록의 용량을 틱마다 다시 쓴다)
+        PROPERTY( Transient )
         vector<uint8>                  _listEmitterEnabled; ///< 방출기마다 켜짐(1) · 꺼짐(0)(`_listSimulation` 과 길이가 같다, 효과를 읽으면 모두 1)
         shared_ptr<const VFXEffectDef> _pEffect;            ///< 읽은 효과(공유 캐시의 한 벌 — 사용자 파라미터의 기본값과 방출기 정의를 든다). 읽지 못했으면 nullptr
         PROPERTY( Category = "VFX", DisplayName = "User Parameters", Tooltip = "Overrides of the effect's user parameters by name" )

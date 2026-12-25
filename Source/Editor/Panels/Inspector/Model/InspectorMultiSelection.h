@@ -55,7 +55,10 @@ namespace sw::editor
         uint32 _differIndex{ 0 }; ///< 0 번과 달랐던 값의 번호. 0 이면 혼합이 아니다
         bool   _bScannedAll{ false };
 
-        /** @brief 한 프레임에 `step` 을 @p stepCount 번 부를 때 하나의 몫입니다. 결정적 실행이면 무제한(전부 견준다)입니다. */
+        /**
+         * @brief 한 프레임에 `step` 을 @p stepCount 번 부를 때 하나의 몫입니다.
+         * @details 결정적 실행에서도 같다. 커서가 차례대로 정한 수만 보고 워커 · 벽시계가 끼지 않아, 같은 입력이면 같은 프레임에 같은 답이 나온다(`FrameCountLimit` 을 쓰지 않는 까닭).
+         */
         static uint32 computeValuesPerStep( uint32 stepCount );
 
         /** @brief 다음 `step` 이 전부 다시 견줍니다(대상이 바뀌었을 때). */

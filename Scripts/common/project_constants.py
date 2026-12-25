@@ -72,7 +72,7 @@ FILE_MODULE_BUILD_MARKER = "ModuleBuild.stamp"
 FILE_RUNTIME_EDITOR_TOOL_DEFAULTS = "Config/Editor/EditorToolDefaults.json"
 # 개발 전용 소스 자리(Dev · Editor 종류) 표. CMake(SourceFolderTable.cmake) · 생성기 · 린트 · 층 표가 이 한 파일을 읽는다.
 DEV_FOLDERS_FILE = "Config/Build/DevFolders.json"
-# 콘텐츠 뿌리(`_roots`)와 id 도메인 역할(`_domainRoles`) 표 — `common.content_roots` 가 읽는다.
+# 콘텐츠 배치(`_kindFolders` · `_domains`)와 id 도메인 역할(`_domainRoles`) 표 — `common.content_roots` 가 읽는다.
 CONTENT_FOLDERS_FILE = "Config/Build/ContentFolders.json"
 # 개발 도구 설정(캐시 크기 · 셰이더 구문 검사 등).
 DEV_CONFIG_FILE = "Config/Dev/DevConfig.json"

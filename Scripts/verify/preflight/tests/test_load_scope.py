@@ -23,7 +23,7 @@ MAX_DEFERRED = 3
 
 def _make_items(*list_stem: str) -> list[CtestItem]:
     """시나리오마다 규모 둘(x1 · x4)."""
-    return [CtestItem(f"Scenario.testbed.load.{stem}.x{scale}", ("App", f"-scenario=dev/automation/testbed/load/{stem}.scenario.xml", f"-scenario-scale={scale}"), "", labels=("load",))
+    return [CtestItem(f"Scenario.testbed.load.{stem}.x{scale}", ("App", f"-scenario=dev/game/automation/testbed/load/{stem}.scenario.xml", f"-scenario-scale={scale}"), "", labels=("load",))
             for stem in list_stem for scale in (1, 4)]
 
 
@@ -77,10 +77,10 @@ class DecideLoadPlanTest(unittest.TestCase):
         self.assertEqual(_run_groups(self.decide(40.0, {**self.RECORD, **_make_record("b", 20.0, deferred=1)})), ["b"])
 
     def test_changed_scenarios_go_before_deferred(self) -> None:
-        reach = ContentReach(frozenset({"dev/automation/testbed/load/b.scenario.xml"}), frozenset(), ())
+        reach = ContentReach(frozenset({"dev/game/automation/testbed/load/b.scenario.xml"}), frozenset(), ())
         record = {**self.RECORD, **_make_record("c", 20.0, deferred=MAX_DEFERRED)}
         self.assertEqual(_run_groups(self.decide(40.0, record, reach)), ["b"])
-        asset = ContentReach(frozenset(), frozenset({"dev/automation/testbed/load/c.scenario.xml"}), ())
+        asset = ContentReach(frozenset(), frozenset({"dev/game/automation/testbed/load/c.scenario.xml"}), ())
         self.assertEqual(_run_groups(self.decide(40.0, reach=asset)), ["c"], "명령줄로 여는 에셋이 바뀌어도 닿는다")
 
     def test_smaller_scenarios_fill_the_rest(self) -> None:
@@ -111,7 +111,7 @@ class RepeatedRunTest(unittest.TestCase):
 
     def test_failed_scenario_is_never_deferred(self) -> None:
         """진 것을 고치지 않고 다시 돌리면 다시 돈다(미루면 load 가 통과하고 push 게이트가 열렸다). 바뀐 것이 다른 시나리오에 닿아도, 몫보다 오래 걸려도 같다."""
-        other = ContentReach(frozenset({"dev/automation/testbed/load/b.scenario.xml"}), frozenset(), ())
+        other = ContentReach(frozenset({"dev/game/automation/testbed/load/b.scenario.xml"}), frozenset(), ())
         for label, failed in (("항목 이름", _name("a", 4)), ("묶음 이름", _group("a"))):
             for reach in (None, ContentReach(frozenset(), frozenset(), ()), other):
                 with self.subTest(label, reach=reach):
@@ -143,7 +143,7 @@ class RepeatedRunTest(unittest.TestCase):
         self.assertEqual(list_run, ["a", "b", "c", "a", "b", "c"])
 
     def test_scenario_reached_every_time_leaves_room_for_others(self) -> None:
-        reach = ContentReach(frozenset({"dev/automation/testbed/load/a.scenario.xml"}), frozenset(), ())
+        reach = ContentReach(frozenset({"dev/game/automation/testbed/load/a.scenario.xml"}), frozenset(), ())
         list_run = []
         for _ in range(12):
             plan = self.plan(reach)

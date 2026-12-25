@@ -87,7 +87,7 @@ namespace sw
     TradeLogic::TradeLogic()
         : _completionBuffer{}
         , _updateBuffer{}
-        , _mapTradeToDeadline{}
+        , _deadlineQueue{}
         , _settings{}
         , _pPolicy{ nullptr }
         , _pLedgerPolicy{ nullptr }
@@ -112,7 +112,7 @@ namespace sw
 
     void TradeLogic::shutdown()
     {
-        _mapTradeToDeadline.clear();
+        _deadlineQueue.clear();
         _store.linkStore( nullptr );
     }
 
@@ -188,16 +188,12 @@ namespace sw
     {
         if ( _recoverAt.count() != 0 && now >= _recoverAt )
             recoverOwnedTrades( now );
-        for ( auto tradeIt = _mapTradeToDeadline.begin(); tradeIt != _mapTradeToDeadline.end(); )
+        vector<uint64> listDue;
+        _deadlineQueue.takeDue( now, listDue ); // 꺼낸 거래는 결과가 닫힘이면 그대로 두고, 아직이면 다시 넣는다(`applyCompletion`)
+        for ( const uint64 tradeID : listDue )
         {
-            if ( now < tradeIt->second )
-            {
-                ++tradeIt;
-                continue;
-            }
             TradeCallInput job = makeCallInput( TradeOperation::Expire, uint64{ 0 }, now );
-            job._tradeID       = tradeIt->first;
-            tradeIt            = _mapTradeToDeadline.erase( tradeIt ); // 결과가 닫힘이면 그대로 두고, 아직이면 다시 넣는다
+            job._tradeID       = tradeID;
             submitCall( std::move( job ) );
         }
     }
@@ -248,7 +244,7 @@ namespace sw
 
     void TradeLogic::retryExpiry( uint64 tradeID, UnixMilliseconds now )
     {
-        _mapTradeToDeadline[tradeID] = now + TradeConstant::kExpiryRetry; // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
+        _deadlineQueue.set( tradeID, now, TradeConstant::kExpiryRetry ); // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
     }
 
     void TradeLogic::submitCommand( TradeOperation operation, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, uint64 requestTag )
@@ -265,9 +261,10 @@ namespace sw
             return;
         if ( snapshot.isClosed() )
         {
-            _mapTradeToDeadline.erase( snapshot._tradeID );
+            _deadlineQueue.erase( snapshot._tradeID );
             return;
         }
-        _mapTradeToDeadline[snapshot._tradeID] = _settings.computeIdleDeadline( snapshot );
+        // 닫을지는 저장소가 레코드의 `_updated` 로 정하고(`TradeStoreLogic::closeIfIdle`) 그 시각을 모든 서버가 함께 쓴다. 이 서버의 시계만 보고 당기면 WrongState 만 돌아온다
+        _deadlineQueue.setDeadline( snapshot._tradeID, _settings.computeIdleDeadline( snapshot ) );
     }
 } // namespace sw
