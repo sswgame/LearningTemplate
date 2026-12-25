@@ -875,10 +875,11 @@ namespace sw
         // 다시 지을 때만 들던 경우는 충돌로 거절된 이름이 비는 해시를 얻는 것뿐인데, 그 거절은 등록에서 이미 오류다(`Reflection.TypeNameHashClash`).
         for ( auto& [fqn, pInfo] : _mapFqnToClassType )
         {
-            if ( pInfo->_moduleName != hashModule )
+            // 살아서 내려가는 판만 본다(위에서 모은 이 모듈의 살아 있는 타입). 이미 묘비였던 판은 앞선 내리기가 이름을 빼고 비웠다 — 다시 비우면
+            // 상속 목록의 발행을 거뒀다가 다시 내는 사이, 묘비 포인터를 든 읽기가 "짓지 않았다" 를 본다.
+            if ( ContainerUtil::contains( uniqueUnloading, pInfo.get() ) == false )
                 continue;
-            if ( ContainerUtil::contains( uniqueUnloading, pInfo.get() ) ) // 이미 묘비였던 판의 이름은 앞선 내리기가 뺐다
-                (void)eraseWireTypeNameLocked( fqn, WireTypeKind::Class );
+            (void)eraseWireTypeNameLocked( fqn, WireTypeKind::Class );
             // 내용은 지금 비운다. 모듈 코드를 가리키는 델리게이트를 모듈이 언로드된 뒤에 파괴하면 안 된다.
             pInfo->clearContent();
             pInfo->_castHeader._bAlive.store( SW_FALSE, std::memory_order_release );
