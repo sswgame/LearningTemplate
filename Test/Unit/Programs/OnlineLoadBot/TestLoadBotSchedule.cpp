@@ -3,6 +3,8 @@
 // `pick` 의 비율은 자식마다 `_weight` 로 적는다. 봇 모듈(`OnlineLoadBotCore`)에 들어 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
@@ -151,6 +153,34 @@ SW_TEST_CASE( LoadBotScheduleTest, StepKeepsActionParams )
     SW_EXPECT_EQUAL( string( "lobby" ), send._channel );
     SW_EXPECT_EQUAL( string( "hi" ), send._text );
     SW_EXPECT_EQUAL( string( "duel" ), scenario->_listStep[2].getParams<LoadBotModeParams>()._mode ); // 로그인 방식 표는 `login` 에만 걸린다
+}
+
+/**
+ * @brief [LoadBotScheduleTest] 저장소의 봇 시나리오(`Source/Programs/OnlineLoadBot/Scenarios/*.json`)가 모두 읽힌다
+ * @details CTest `OnlineLoadBot.localServer` 는 smoke.json 하나만 돌린다. 나머지는 읽기 형식(동작 이름 · 칸)이 바뀌어도 손으로 부하를 돌릴 때에야 깨진 것을 알았다.
+ */
+SW_TEST_CASE( LoadBotScheduleTest, EveryShippedScenarioLoads )
+{
+    if ( ProcessRoots::get()._bSourceTree == 0 )
+        SW_TEST_SKIP( "the bot scenario files live in the source tree" );
+    const AbsolutePath   folder = ProcessRoots::get()._project.join( "Source/Programs/OnlineLoadBot/Scenarios" );
+    vector<AbsolutePath> listFile;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( folder, {}, listFile, ScanDepth::TopOnly ) );
+    uint32 loadedCount = 0;
+    for ( const AbsolutePath& path : listFile )
+    {
+        if ( StringUtil::endsWith( path.str(), ".json" ) == false )
+            continue;
+        const expected<LoadBotScenario> scenario = LoadBotScenario::loadFromFile( path );
+        SW_EXPECT_TRUE_MSG( scenario.has_value(), path.str() );
+        if ( scenario.has_value() == false )
+            continue;
+        SW_EXPECT_FALSE_MSG( scenario->_listStep.empty(), path.str() );
+        SW_EXPECT_TRUE_MSG( scenario->_botCount >= 1, path.str() );
+        SW_EXPECT_FALSE_MSG( scenario->_name.empty(), path.str() );
+        ++loadedCount;
+    }
+    SW_EXPECT_TRUE( loadedCount >= 8 ); // 지금 여덟 편이다 — 경로가 틀려 아무것도 읽지 않고 통과하지 않게 본다
 }
 
 /** @brief [LoadBotScheduleTest] 도착 시각표: 0 에 첫 도착, 그 뒤 1 / 속도마다 하나, 길이 안의 수(속도 × 길이)를 넘지 않는다 */
