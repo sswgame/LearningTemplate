@@ -52,7 +52,7 @@
 - 먼 구름 굽기 기본값(`gv_cloudFarBake`)을 통합 측정으로 정한다. 항해 키트의 CPU 항적(`SeaVoyageSimulation::_listWake`)을 `WaterWakeComponent` 로 옮긴다(w-rendercompute 병합 뒤).
 - 히어로 슈터 나머지: 레이드 사람 협동 복제(w-coop 병합 뒤 `PickupComponent` · `CoopGroupComponent` 대조).
 - 게임 여러 개 구조(사용자 결정 2026-12-25): game 아래에 게임마다 폴더를 두고(지금 것은 hub) 그것을 인식한다. DLC 는 게임 폴더의 dlc 아래 이름별 폴더다. engine · common · editor · 게임 · DLC 뿌리는 모두 형식 · 묶음 · 파일의 같은 상대 경로를 쓴다(형식 · 묶음 이름이 서로 같다). 콘텐츠 뿌리 묶기와 함께 옮기고, 도메인 수집 · 게임 이름 상수 · 게임 프리셋의 팩 루트를 목록으로 바꾸고, 린트가 같은 모양을 지킨다.
-- DLC 남은 몫: 스토어 SDK 의 소유 조회(그전까지 배포본은 DLC 를 붙이지 않는다, 견본 AppID 는 자리표시), 본편에 없는 셰이더 변형을 쓰는 DLC, 씬을 싣는 DLC 의 항상 담기 규칙 · 청크 나누기.
+- DLC 남은 몫: 스토어 SDK 의 소유 조회(그전까지 배포본은 DLC 를 붙이지 않는다, 견본 AppID 는 자리표시), 본편에 없는 셰이더 변형을 쓰는 DLC, 씬을 싣는 DLC 의 항상 담기 규칙 · 청크 나누기, 전용 서버의 DLC 마운트, 출시한 본편 빌드 기록과의 비교.
 - Linux ARM64 서버를 지원한다(사용자 결정 2026-12-24, 사용자에게 장비가 있다. GPU 는 없으므로 전용 서버만 대상이고, 쿠킹처럼 GPU · x64 전용 도구가 드는 단계는 x64 에서 해 결과만 가져간다): 트리플릿 · LLVM 도구 · 서버 프리셋 · 컨테이너를 잇고, 실기에서 빌드 · 단위 테스트 · 서버 기동 · x64 기록 리플레이 대조를 돌린다.
 - automation 이 배속(`gv_timeScale`)을 쓰게 한다(사용자 결정 2026-12-24). 적용한 시나리오의 판정이 1 배속과 같은지 본다.
 - 시나리오 실행 시간을 줄인다(사용자 지시 2026-12-24): 단계별 시간을 재서 느린 것부터 고치고, 긴 고정 진행은 조건 대기로 바꾸고 작은 시나리오는 모은다. 게임 걸음(프레임 시간)은 그대로 둔다.
@@ -66,9 +66,9 @@
 - 콘텐츠 안쪽 정리(`w-contentin`): 미니게임 폴더 이름 = 묶음 이름 등 콘텐츠 배치. 병합 도구 결함을 고치는 중. 차례는 `w-scenfill-*` · `w-hardcode` 다음.
 - 입력 맵 합치기(`w-inputmaps`, `w-contentin` 위): 공통 맵 21 개 → `common.input.xml` 하나.
 - 오버월드 선택지 화면(`w-overworld`, `w-contentin` 위): 검토 필수 7 건을 고치는 중.
-- DLC 팩 쿠킹(`w-dlc`, `w-contentin` 위): 검토 필수 2 건(AppID 0 인 DLC 팩이 누구에게나 붙음, 빈 `-cook-dlc=` 가 전체 굽기)을 고치는 중.
+- DLC 팩 쿠킹(`w-dlc`, `w-contentin` 위): 검토 필수 2 건을 고쳐 머리 1cc07ed58d0. `w-contentin` 병합을 기다린다.
 - 미니게임 정의를 팩마다 XML 하나로(`w-minigames`, `w-contentin` 위): 정의 69 개를 `hub.minigames.xml` · `dev.minigames.xml` 로 옮김. 검토 중. `w-scenfill-s36` · `s45` 를 합친 뒤 옮김 스크립트를 다시 돌린다.
-- 에디터 3D 렌더 썸네일 · 미리보기 하늘과 도형 고르기(`w-thumb3d`): 검토 중. 통합 때 캡처를 눈으로 보고 `content_thumbnails` 시간을 잰다.
+- 에디터 3D 렌더 썸네일 · 미리보기 하늘과 도형 고르기(`w-thumb3d`): 검토 필수 4 건을 고치는 중. 통합 때 캡처를 눈으로 보고 `content_thumbnails` 시간을 잰다.
 - 글꼴 · 아이콘 들이기(`w-fonts`): Pretendard · IconPark. 검토 중. 통합 때 한글 골든을 다시 기록한다.
 - Kenney 글꼴 라이선스(사용자 결정 필요, 배포 전): `kenney_future*.ttf` 의 name 표는 CC BY-SA 3.0, `credits.md` 는 CC0 로 적혀 있다.
 - 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 묶음 검토 중. `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
