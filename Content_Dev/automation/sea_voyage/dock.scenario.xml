@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  항해 입항. 시작 자리의 난파선에서 보물(120G)을 건지고, 북쪽 항구까지 몰고 가 닻을 내린 뒤 수리하고 첫 강화(80G)를 산다.
+  항해 입항. 시작 자리의 난파선에서 보물(120G)을 건지고, 북쪽 항구까지 몰고 가 닻을 내린 뒤 수리하고 첫 강화(80G)를 산다. 끝에 저장 · 불러오기로 판 상태가 실리는지 본다.
   실행: App -scenario=dev/automation/sea_voyage/dock.scenario.xml -unattended
 -->
 <Scenario name="game.sea_voyage.dock" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -34,5 +34,18 @@
 	<Screenshot file="seavoyage_shore_off.ppm"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<ExpectImagesDiffer first="seavoyage_shore_on.ppm" second="seavoyage_shore_off.ppm" minDiffering="0.002"/>
+	<!-- 항해 저장: 저장한 뒤 한 번 더 수리하고(입항 2) 불러오면 저장 때의 판이다 — 입항 1, 산 강화 1, 금화와 해도가 남아 있다(새 판이면 모두 0) -->
+	<Store watch="Save.Written" as="writtenBefore"/>
+	<DevCommand line="game.save sea_voyage/dock"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
+	<Action name="SeaVoyage.Dock"/>
+	<WaitUntil watch="SeaVoyage.Docks" atLeast="2" timeoutFrames="60"/>
+	<Store watch="Save.Loaded" as="loadedBefore"/>
+	<DevCommand line="game.load sea_voyage/dock"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="10"/>
+	<WaitUntil watch="SeaVoyage.Docks" equals="1" timeoutFrames="120"/>
+	<Expect watch="SeaVoyage.Upgrades" equals="1"/>
+	<Expect watch="SeaVoyage.Gold" atLeast="1"/>
+	<Expect watch="SeaVoyage.Charted" atLeast="1"/>
 	<Pass/>
 </Scenario>

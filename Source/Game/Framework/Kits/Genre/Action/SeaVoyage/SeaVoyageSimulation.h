@@ -16,24 +16,39 @@
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct SeaVoyageSnapshot;
 
     /** @brief 배의 자세입니다(수평면, x · z). */
+    REFLECT()
     struct SeaPose
     {
-        float2  _position{};
-        float2  _forward{ 0.0f, 1.0f };
+        REFLECT_BODY();
+
+        PROPERTY()
+        float2 _position{};
+        PROPERTY()
+        float2 _forward{ 0.0f, 1.0f };
+        PROPERTY()
         float32 _speed{ 0.0f };
     };
 
     /** @brief 갑판 위의 사람입니다(배 로컬 좌표). */
+    REFLECT()
     struct SeaFighter
     {
-        float2  _deck{};
-        float2  _velocity{};           ///< 갑판 로컬 걷는 속도(m/s). 배가 달리는 속도는 들지 않아 애니메이션이 이 값을 쓴다
-        float2  _facing{ 0.0f, 1.0f }; ///< 갑판 로컬 바라보는 쪽
+        REFLECT_BODY();
+
+        PROPERTY()
+        float2 _deck{};
+        PROPERTY()
+        float2 _velocity{}; ///< 갑판 로컬 걷는 속도(m/s). 배가 달리는 속도는 들지 않아 애니메이션이 이 값을 쓴다
+        PROPERTY()
+        float2 _facing{ 0.0f, 1.0f }; ///< 갑판 로컬 바라보는 쪽
+        PROPERTY()
         float32 _health{ 0.0f };
     };
 
@@ -46,22 +61,37 @@ namespace sw
         int32 _fight{ 0 };
     };
 
-    /** @brief 날아가는 포탄입니다. 떨어질 때 겨눈 자리에 배가 있으면 맞는다(피할 수 있다). */
+    /** @brief 날아가는 포탄입니다. 떨어질 때 겨눈 자리에 배가 있으면 맞는다(피할 수 있다). 표적 · 칸 번호의 범위는 읽은 뒤 `SeaVoyageSimulation::acceptReadState` 가 본다. */
+    REFLECT()
     struct SeaBall
     {
-        float2  _from{};
-        float2  _to{};
+        REFLECT_BODY();
+
+        PROPERTY()
+        float2 _from{};
+        PROPERTY()
+        float2 _to{};
+        PROPERTY( Min = 0 )
         float32 _time{ 0.0f };
+        PROPERTY( Min = 0 )
         float32 _flightTime{ 0.0f };
+        PROPERTY( Min = 0 )
         float32 _damage{ 0.0f };
-        int32   _target{ 0 };
-        int32   _section{ 0 };
+        PROPERTY()
+        int32 _target{ 0 };
+        PROPERTY()
+        int32 _section{ 0 };
     };
 
     /** @brief 배가 지나간 자리입니다(항적 · 물거품). 나이가 수명을 넘으면 사라진다. */
+    REFLECT()
     struct SeaWakePoint
     {
-        float2  _position{};
+        REFLECT_BODY();
+
+        PROPERTY()
+        float2 _position{};
+        PROPERTY( Min = 0 )
         float32 _age{ 0.0f };
     };
 
@@ -88,25 +118,40 @@ namespace sw
         }
     };
 
-    /** @brief 배 한 척의 판 상태입니다. */
+    /** @brief 배 한 척의 판 상태입니다. 정의(`_pDef`)는 `initialize` 가 묶고, 걸음마다 다시 셈하는 값(`_tasks`)과 산 강화 수에서 나오는 값은 싣지 않는다. */
+    REFLECT()
     struct SW_KIT_API SeaShip
     {
+        REFLECT_BODY();
+
         static constexpr uint32 kSectionCount   = 6; ///< 선체 칸 = 폰툰: [선수 우, 선수 좌, 중앙 우, 중앙 좌, 선미 우, 선미 좌]
         static constexpr uint32 kBroadsideCount = 2; ///< [우현, 좌현]
 
-        const SeaShipDef*    _pDef{ nullptr };
-        SeaPose              _pose{};
-        float32              _arrDamage[kSectionCount]{};
-        float32              _arrWater[kSectionCount]{};
-        float32              _arrReload[kBroadsideCount]{}; ///< 남은 재장전(0..1)
-        vector<SeaFighter>   _listCrew{};                   ///< 선원(쓰러지면 뺀다)
-        SeaCrewTasks         _tasks{};
+        const SeaShipDef* _pDef{ nullptr };
+        PROPERTY( RuntimeState )
+        SeaPose _pose{};
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        float32 _arrDamage[kSectionCount]{};
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        float32 _arrWater[kSectionCount]{};
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        float32 _arrReload[kBroadsideCount]{}; ///< 남은 재장전(0..1)
+        PROPERTY( RuntimeState )
+        vector<SeaFighter> _listCrew{}; ///< 선원(쓰러지면 뺀다)
+        PROPERTY( Transient )
+        SeaCrewTasks _tasks{}; ///< 걸음의 첫머리(`stepShip`)가 다시 나눈다
+        PROPERTY( RuntimeState )
         vector<SeaWakePoint> _listWake{};
-        float32              _rudder{ 0.0f };      ///< 조타 AI 가 낸 키(-1..1)
-        float32              _throttle{ 0.0f };    ///< 조타 AI 가 낸 추력(-1..1)
-        float32              _damageBonus{ 0.0f }; ///< 항구에서 산 함포 강화(포탄 피해에 더한다)
-        float32              _leakScale{ 1.0f };   ///< 항구에서 산 선체 강화(새는 속도의 배율)
-        int32                _crewBonus{ 0 };      ///< 항구에서 고용한 선원
+        PROPERTY( RuntimeState, Min = -1, Max = 1 )
+        float32 _rudder{ 0.0f }; ///< 조타 AI 가 낸 키(-1..1)
+        PROPERTY( RuntimeState, Min = -1, Max = 1 )
+        float32 _throttle{ 0.0f }; ///< 조타 AI 가 낸 추력(-1..1). 다음 걸음이 여울에서 빼던 중인지 읽는다
+        PROPERTY( Transient )
+        float32 _damageBonus{ 0.0f }; ///< 항구에서 산 함포 강화(포탄 피해에 더한다). 아래 둘과 함께 산 강화 수에서 나온다(`applyUpgrades`)
+        PROPERTY( Transient )
+        float32 _leakScale{ 1.0f }; ///< 항구에서 산 선체 강화(새는 속도의 배율)
+        PROPERTY( Transient )
+        int32 _crewBonus{ 0 }; ///< 항구에서 고용한 선원
 
         float32 computeFlood() const;
         float32 computeHull() const; ///< 남은 선체(1 = 온전)
@@ -116,10 +161,15 @@ namespace sw
     /**
      * @class SeaVoyageSimulation
      * @brief 파일 머리말 참고. 배 0 이 플레이어, 1 이 적이다.
+     * @details 판 상태는 상태 칸(`PROPERTY( RuntimeState )`)이라 디렉터의 저장 · 리플레이에 실린다. 카탈로그에서 온 것(배 정의 · 지점 · 섬 · 강화 목록)은 `initialize` 가 묶고 싣지 않으므로,
+     *          읽는 쪽은 같은 카탈로그로 연 판에 읽은 뒤 `acceptReadState` 로 맞는지 본다.
      */
+    REFLECT()
     class SW_KIT_API SeaVoyageSimulation
     {
     public:
+        REFLECT_BODY();
+
         static constexpr int32    kPlayerShip   = 0;
         static constexpr int32    kEnemyShip    = 1;
         static constexpr float32  kBoardRange   = 7.0f;  ///< 이 안이고 서로 느리면 갈고리를 건다(m)
@@ -152,6 +202,11 @@ namespace sw
          * @return 칸 수나 강화 수가 이 판과 맞지 않으면 아무것도 바꾸지 않고 false 입니다.
          */
         [[nodiscard]] bool applySnapshot( const SeaVoyageSnapshot& snapshot );
+        /**
+         * @brief 상태 칸을 읽은 뒤 부릅니다. 읽은 값이 이 판의 카탈로그와 맞으면(지점 수 · 산 강화 수 · 포탄의 표적과 칸) 강화 값을 다시 계산하고 true 입니다.
+         * @return 맞지 않으면 false 입니다 — 그대로 돌리면 목록 밖을 읽으므로 읽기를 거절한다.
+         */
+        [[nodiscard]] bool acceptReadState();
         /** @brief 규칙을 돌리지 않는 쪽(클라이언트)이 항적만 흘립니다. */
         void stepWake( float32 deltaTime );
         /** @brief 그 자리의 수심(m)입니다. 섬 안은 0 입니다. */
@@ -225,31 +280,57 @@ namespace sw
         void applyUpgrades();
 
     private:
-        SeaShip               _arrShip[2]{};
-        vector<SeaBall>       _listBall{};
-        vector<SeaFighter>    _listBoarder{};
-        vector<SeaSiteDef>    _listSite{};
-        vector<uint8>         _listCharted{};
-        vector<uint8>         _listLooted{};
-        vector<SeaIslandDef>  _listIsland{};
-        SeaFighter            _player{};
-        Countdown             _strikeCooldown{};
-        Countdown             _fishTimer{}; ///< 입질까지, 입질 중이면 챌 수 있는 남은 시간
-        int32                 _fishCount{ 0 };
-        float32               _engageTime{ 0.0f }; ///< 판이 열린 뒤 지난 시간(초)
-        uint8                 _bRaided{ SW_FALSE };
-        uint8                 _bFishing{ SW_FALSE };
-        uint8                 _bBiting{ SW_FALSE };
-        float32               _breath{ 1.0f };
-        float32               _diveDepth{ 0.0f };
-        Wallet                _wallet{};
+        PROPERTY( RuntimeState )
+        SeaShip _arrShip[2]{};
+        PROPERTY( RuntimeState )
+        vector<SeaBall> _listBall{};
+        PROPERTY( RuntimeState )
+        vector<SeaFighter> _listBoarder{};
+        PROPERTY( Transient )
+        vector<SeaSiteDef> _listSite{}; ///< 카탈로그의 것(`initialize`). 아래 섬 · 강화 목록도 같다
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        vector<uint8> _listCharted{}; ///< 지점 순서(0 · 1). 수는 `acceptReadState` 가 본다
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        vector<uint8> _listLooted{};
+        PROPERTY( Transient )
+        vector<SeaIslandDef> _listIsland{};
+        PROPERTY( RuntimeState )
+        SeaFighter _player{};
+        PROPERTY( RuntimeState )
+        Countdown _strikeCooldown{};
+        PROPERTY( RuntimeState )
+        Countdown _fishTimer{}; ///< 입질까지, 입질 중이면 챌 수 있는 남은 시간
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _fishCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _engageTime{ 0.0f }; ///< 판이 열린 뒤 지난 시간(초)
+        PROPERTY( RuntimeState )
+        uint8 _bRaided{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bFishing{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bBiting{ SW_FALSE };
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        float32 _breath{ 1.0f };
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _diveDepth{ 0.0f };
+        PROPERTY( RuntimeState )
+        Wallet _wallet{};
+        PROPERTY( Transient )
         vector<SeaUpgradeDef> _listUpgrade{};
-        int32                 _upgradeCount{ 0 };
-        int32                 _hitCount{ 0 };
-        int32                 _dockCount{ 0 };
-        uint8                 _bBoarding{ SW_FALSE };
-        uint8                 _bCaptured{ SW_FALSE };
-        uint8                 _bDiving{ SW_FALSE };
-        uint8                 _bAnchorDown{ SW_FALSE };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _upgradeCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _hitCount{ 0 };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _dockCount{ 0 };
+        PROPERTY( RuntimeState )
+        uint8 _bBoarding{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bCaptured{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bDiving{ SW_FALSE };
+        PROPERTY( RuntimeState )
+        uint8 _bAnchorDown{ SW_FALSE };
     };
 } // namespace sw
