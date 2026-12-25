@@ -10,7 +10,6 @@
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/Serialization/VarIntUtil.h"
 
-#include <cstring>
 #include <limits>
 
 namespace sw
@@ -226,7 +225,7 @@ namespace sw
             const size_t offset = static_cast<size_t>( _bitCount >> 3 );
             ensureCapacity( offset + static_cast<size_t>( byteCount ) );
             _buffer.resize( offset + static_cast<size_t>( byteCount ) );
-            std::memcpy( _buffer.data() + offset, pData, static_cast<size_t>( byteCount ) );
+            Memory::copy( _buffer.data() + offset, pData, static_cast<size_t>( byteCount ) );
             _bitCount += byteCount * 8;
             return;
         }
@@ -236,7 +235,7 @@ namespace sw
         for ( ; index + kWordByteCount <= byteCount; index += kWordByteCount )
         {
             uint32 word = 0;
-            std::memcpy( &word, pData + index, sizeof( word ) );
+            Memory::copy( &word, pData + index, sizeof( word ) );
             writeBits( word, BitMath::kMaxBitsPerCall );
         }
         for ( ; index < byteCount; ++index )
@@ -340,7 +339,7 @@ namespace sw
         uint64       word          = 0;
         if ( byteAvailable >= static_cast<int32>( sizeof( word ) ) )
         {
-            std::memcpy( &word, pBytes, sizeof( word ) );
+            Memory::copy( &word, pBytes, sizeof( word ) );
         }
         else
         {
@@ -500,7 +499,7 @@ namespace sw
         if ( ( _bitPosition & 7 ) == 0 )
         {
             if ( byteCount > 0 )
-                std::memcpy( pOutData, _pData + ( _bitPosition >> 3 ), static_cast<size_t>( byteCount ) );
+                Memory::copy( pOutData, _pData + ( _bitPosition >> 3 ), static_cast<size_t>( byteCount ) );
             _bitPosition += byteCount * 8;
             return true;
         }
@@ -509,7 +508,7 @@ namespace sw
         for ( ; index + kWordByteCount <= byteCount; index += kWordByteCount )
         {
             const uint32 word = readBits( BitMath::kMaxBitsPerCall );
-            std::memcpy( pOutData + index, &word, sizeof( word ) );
+            Memory::copy( pOutData + index, &word, sizeof( word ) );
         }
         for ( ; index < byteCount; ++index )
         {

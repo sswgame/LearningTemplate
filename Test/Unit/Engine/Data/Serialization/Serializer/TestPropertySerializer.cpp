@@ -933,7 +933,7 @@ SW_TEST_CASE( SchemaMigrateTest, ThreeFormatsReadTheSameOrphansAndValues )
     SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, partType, bytes ) );
 
     vector<uint32> listExpectedHash{ static_cast<uint32>( hashed_string::computeHash( string_view{ "_name" } ) ), static_cast<uint32>( hashed_string::computeHash( string_view{ "_extra" } ) ) };
-    std::sort( listExpectedHash.begin(), listExpectedHash.end() );
+    VectorUtil::sort( listExpectedHash );
     const auto expectSameRead = [&listExpectedHash]( const bool bRead, const SerializerSampleGroup& read, const vector<SchemaOrphanValue>& listOrphan )
     {
         SW_EXPECT_TRUE( bRead );
@@ -944,7 +944,7 @@ SW_TEST_CASE( SchemaMigrateTest, ThreeFormatsReadTheSameOrphansAndValues )
         {
             listHash.push_back( orphan._nameHash );
         }
-        std::sort( listHash.begin(), listHash.end() );
+        VectorUtil::sort( listHash );
         SW_EXPECT_TRUE( listHash == listExpectedHash );
     };
 

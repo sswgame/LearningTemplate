@@ -9,6 +9,7 @@
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/array.h"
 #include "Core/Container/deque.h"
@@ -18,8 +19,6 @@
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -225,9 +224,9 @@ namespace sw
     private:
         mutable mutex _mutex;
         /** @brief 큐에 요청이 들어왔거나 멈춘다 — `waitPop`(스레드 풀 IO 스레드)만 기다린다. 요청별 완료 대기는 요청의 `_doneSignal` 이다. */
-        mutable std::condition_variable_any _queueCv;
+        mutable condition_variable _queueCv;
         /** @brief 끝나지 않은 요청 수가 0 이 됐다 — `waitIdle` 만 기다린다. 0 이 될 때만 알린다. */
-        mutable std::condition_variable_any                                        _idleCv;
+        mutable condition_variable                                                 _idleCv;
         array<deque<shared_ptr<AsyncReadRequest>>, PriorityInfo::kCount> _arrQueue SW_GUARDED_BY( _mutex );
         OnceInit<Delegate<void()>>                                                 _wakeDelegate;     ///< 백엔드가 I/O 스레드를 띄우기 전에 한 번 정한다
         TaskSubsystem* const                                                       _pTaskManager;     ///< 생성자에서 받는다(설정의 태스크 매니저)

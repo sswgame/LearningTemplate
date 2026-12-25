@@ -229,14 +229,14 @@ namespace sw
     {
         if ( srgb <= 0.04045f )
             return srgb / 12.92f;
-        return std::pow( ( srgb + 0.055f ) / 1.055f, 2.4f );
+        return MathUtil::pow( ( srgb + 0.055f ) / 1.055f, 2.4f );
     }
 
     float32 Color::encodeSRGB( const float32 linear ) noexcept
     {
         if ( linear <= 0.0031308f )
             return linear * 12.92f;
-        return 1.055f * std::pow( linear, 1.0f / 2.4f ) - 0.055f;
+        return 1.055f * MathUtil::pow( linear, 1.0f / 2.4f ) - 0.055f;
     }
 
     float4 SRGBColor::toLinear() const noexcept

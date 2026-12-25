@@ -84,7 +84,7 @@ namespace sw::editor
         vector<uint8>      byte( decoded._sizeBytes );
         if ( decodedFormat == pRow->_format )
         {
-            std::memcpy( byte.data(), pSource, byte.size() );
+            Memory::copy( byte.data(), pSource, byte.size() );
         }
         else
         {
@@ -112,7 +112,7 @@ namespace sw::editor
                 return false;
             for ( uint32 y = 0; y < decoded._height; ++y )
             {
-                std::memcpy( byte.data() + static_cast<size_t>( y ) * decoded._rowBytes, plain.pixels + y * plain.rowPitch, decoded._rowBytes );
+                Memory::copy( byte.data() + static_cast<size_t>( y ) * decoded._rowBytes, plain.pixels + y * plain.rowPitch, decoded._rowBytes );
             }
         }
         outMip._byte   = std::move( byte );

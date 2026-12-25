@@ -8,9 +8,8 @@
 #include "Engine/Rendering/Renderer/Frame/View/TemporalJitterSequence.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Engine/Diagnostics/Automation/Scenario/AutomationReadiness.h"
-
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestRenderConvergence )
 
@@ -206,7 +205,7 @@ SW_TEST_CASE( RenderConvergenceTest, PublishedSampleIsReadAsOneFrame )
 {
     constexpr uint32 kPublishCount = 20000;
     atomic<bool>     bDone{ false };
-    std::thread      writer( [&bDone]()
+    thread      writer( ThreadTestAccess::getKey(), "TestWorker", [&bDone]()
                         {
                             for ( uint32 frame = 1; frame <= kPublishCount; ++frame )
                             {

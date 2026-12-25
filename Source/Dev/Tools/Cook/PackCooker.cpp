@@ -1468,7 +1468,7 @@ namespace sw
                     {
                         // 같은 이름을 다른 하위 폴더에 이번에 썼으면(청크가 기동 팩이 됐거나 반대) 장부에 남긴다.
                         const string& staleName  = listStaleName[index];
-                        const bool    bRewritten = std::any_of( listWrittenPath.begin(), listWrittenPath.end(), [&staleName]( const string& path )
+                        const bool    bRewritten = ContainerUtil::containsIf( listWrittenPath, [&staleName]( const string& path )
                         { return PathText::getFileNamePart( path ) == staleName; } );
                         if ( bRewritten == false )
                             inoutUniqueLedger.erase( staleName );
@@ -1701,7 +1701,10 @@ namespace sw
             {
                 const auto itAssigned = mapAssignedChunk.find( entry._relativePath );
                 if ( itAssigned != mapAssignedChunk.end() )
-                    chunkIndex = static_cast<size_t>( std::find( listChunkName.begin(), listChunkName.end(), itAssigned->second ) - listChunkName.begin() );
+                {
+                    const optional<size_t> assignedIndex = VectorUtil::findIndex( listChunkName, itAssigned->second ); // 이름 표를 이 맵으로 지어 늘 있다
+                    chunkIndex                           = *assignedIndex;
+                }
             }
             listChunkPlaced[chunkIndex].push_back( Placed{ PackStreamWriter::makePathHash( entry._relativePath ), estimateEntryPackBytes( entry._relativePath, entry._sizeBytes ) } );
         }
@@ -1720,7 +1723,7 @@ namespace sw
             part._chunk = listChunkName[chunkIndex];
             for ( const Placed& placed : listPlaced )
             {
-                const bool bOverLimit = part._listPathHash.empty() == false && placed._sizeBytes > budget - std::min( part._packBytes, budget );
+                const bool bOverLimit = part._listPathHash.empty() == false && placed._sizeBytes > budget - MathUtil::min( part._packBytes, budget );
                 if ( bOverLimit )
                 {
                     PackPart next;

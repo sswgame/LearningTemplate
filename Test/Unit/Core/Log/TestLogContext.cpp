@@ -6,9 +6,8 @@
 #include "Core/Log/Logger.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Core/Log/FormattedLogCapture.h"
-
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestLogContext )
 
@@ -63,8 +62,8 @@ SW_TEST_CASE( LogContextTest, ThreadsDoNotShareTheContext )
     context._principalID = 7;
     ScopedLogContext scope( context );
     bool             bOtherEmpty = false;
-    std::thread      thread( &readOtherThread, &bOtherEmpty );
-    thread.join();
+    thread      worker( ThreadTestAccess::getKey(), "TestWorker", &readOtherThread, &bOtherEmpty );
+    worker.join();
     SW_EXPECT_TRUE( bOtherEmpty );
     SW_EXPECT_EQUAL( LogContext::getCurrent()._principalID, uint64( 7 ) );
     const LogTraceID first = LogTraceID::create();

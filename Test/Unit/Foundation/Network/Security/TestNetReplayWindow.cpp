@@ -7,8 +7,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
-#include <cstring>
-
 SW_TEST_FILE_BEGIN( TestNetReplayWindow )
 
 // 재전송 방지 창 — 처음 보는 번호 · 창 안의 뒤바뀐 순서는 받고, 본 번호 · 창보다 옛 번호는 거절. 창을 넘어 뛰면 옛 칸이 비워진다.
@@ -126,7 +124,7 @@ SW_TEST_CASE( NetReplayWindowTest, SessionKeysBindSaltsProtocolAndSessionSecret 
     SW_REQUIRE_TRUE( NetSessionKeys::computeSessionKeys( provider, arrShared, nullptr, 0x1122334455667788ull, 0x0102030405060708ull, 0xAABBCCDDu, keys ) );
 
     SW_EXPECT_EQUAL( NetSecurityConstant::kX25519KeySize, static_cast<int32>( provider._lastDeriveSecret.size() ) );
-    SW_EXPECT_TRUE( std::memcmp( provider._lastDeriveSecret.data(), arrShared, sizeof( arrShared ) ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( provider._lastDeriveSecret.data(), arrShared, sizeof( arrShared ) ) == 0 );
     // 세션 비밀이 없으면 소금은 0 32 바이트.
     SW_EXPECT_TRUE( provider._lastDeriveSalt == vector<uint8>( NetSecurityConstant::kSHA256Size, 0 ) );
     // 정보 = "sw-net-v1" ‖ 클라이언트 소금(LE 8) ‖ 서버 소금(LE 8) ‖ 프로토콜 id(LE 4).
@@ -140,10 +138,10 @@ SW_TEST_CASE( NetReplayWindowTest, SessionKeysBindSaltsProtocolAndSessionSecret 
     test::FakeNetSecurityProvider::deriveFakeKey( provider._lastDeriveSecret.data(), static_cast<int32>( provider._lastDeriveSecret.size() ), provider._lastDeriveSalt.data(),
                                                   static_cast<int32>( provider._lastDeriveSalt.size() ), provider._lastDeriveInfo.data(),
                                                   static_cast<int32>( provider._lastDeriveInfo.size() ), arrExpected, static_cast<int32>( sizeof( arrExpected ) ) );
-    SW_EXPECT_TRUE( std::memcmp( keys._clientToServer._arrKey, arrExpected, kKeySize ) == 0 );
-    SW_EXPECT_TRUE( std::memcmp( keys._clientToServer._arrIv, arrExpected + kKeySize, kIvSize ) == 0 );
-    SW_EXPECT_TRUE( std::memcmp( keys._serverToClient._arrKey, arrExpected + kKeySize + kIvSize, kKeySize ) == 0 );
-    SW_EXPECT_TRUE( std::memcmp( keys._serverToClient._arrIv, arrExpected + 2 * kKeySize + kIvSize, kIvSize ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( keys._clientToServer._arrKey, arrExpected, kKeySize ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( keys._clientToServer._arrIv, arrExpected + kKeySize, kIvSize ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( keys._serverToClient._arrKey, arrExpected + kKeySize + kIvSize, kKeySize ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( keys._serverToClient._arrIv, arrExpected + 2 * kKeySize + kIvSize, kIvSize ) == 0 );
 
     // 세션 비밀이 있으면 그것이 소금이다 — 비밀을 모르는 중간자는 같은 키를 못 만든다.
     NetSessionSecret secret;
@@ -152,7 +150,7 @@ SW_TEST_CASE( NetReplayWindowTest, SessionKeysBindSaltsProtocolAndSessionSecret 
         secret._arrByte[index] = static_cast<uint8>( 0xF0 ^ index );
     }
     SW_REQUIRE_TRUE( NetSessionKeys::computeSessionKeys( provider, arrShared, &secret, 1, 2, 3, keys ) );
-    SW_EXPECT_TRUE( std::memcmp( provider._lastDeriveSalt.data(), secret._arrByte, sizeof( secret._arrByte ) ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( provider._lastDeriveSalt.data(), secret._arrByte, sizeof( secret._arrByte ) ) == 0 );
 
     keys.secureZero();
     SW_EXPECT_EQUAL( 0, static_cast<int32>( keys._serverToClient._arrIv[NetSecurityConstant::kAEADNonceSize - 1] ) );
@@ -177,7 +175,7 @@ SW_TEST_CASE( NetSessionKeysTest, ConnectProofIsPRFOverTheTranscript )
     SW_REQUIRE_TRUE( NetPacketSealer::computeProofTag( provider, secret, 0x1111u, 0x2222u, arrPublicKey, arrToken, 3, arrTag ) );
     static constexpr char kLabel[] = "sw.net.connect-proof.v2";
     SW_REQUIRE_EQUAL( sizeof( kLabel ) + 16u + sizeof( arrPublicKey ) + sizeof( arrToken ), provider._lastDeriveInfo.size() );
-    SW_EXPECT_TRUE( std::memcmp( provider._lastDeriveInfo.data(), kLabel, sizeof( kLabel ) ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( provider._lastDeriveInfo.data(), kLabel, sizeof( kLabel ) ) == 0 );
     SW_EXPECT_EQUAL( 0x22, static_cast<int32>( provider._lastDeriveInfo[sizeof( kLabel ) + 8] ) ); // 서버 솔트(리틀 엔디언)
     SW_EXPECT_TRUE( NetPacketSealer::isProofTagValid( provider, secret, 0x1111u, 0x2222u, arrPublicKey, arrToken, 3, arrTag ) );
     arrTag[0] ^= 0xFF;

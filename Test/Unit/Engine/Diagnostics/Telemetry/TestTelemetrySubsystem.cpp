@@ -3,6 +3,8 @@
 
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Concurrency/condition_variable.h"
+#include "Core/Concurrency/thread.h"
 
 #include "Engine/Net/Network/HTTPMessageParser.h"
 #include "Engine/Net/Network/IHTTPClient.h"
@@ -12,9 +14,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#include <chrono>
-#include <condition_variable>
-#include <thread>
 #include <type_traits>
 
 SW_TEST_FILE_BEGIN( TestTelemetrySubsystem )
@@ -26,7 +25,7 @@ namespace
     // 빵부스러기 0 — 크래시 처리기(엔진 서브시스템)를 부르지 않는다. flush 0 은 update 마다 스풀 워커에 넘긴다.
     constexpr const utf8*          kSchemaText = "<TelemetrySchema version=\"1\"><Pipeline batchEvents=\"64\" flush=\"0\" breadcrumbs=\"0\" uploadRetry=\"10\" uploadRetryMax=\"100\"/>"
                                                  "<Event id=\"test.ping\"/></TelemetrySchema>";
-    constexpr std::chrono::seconds kWaitLimit{ 10 }; ///< 스풀 워커가 이만큼 안에 업로더에 닿지 않으면 실패다(걸려 멈추지 않게)
+    constexpr Duration kWaitLimit{ Duration::fromSeconds( 10 ) }; ///< 스풀 워커가 이만큼 안에 업로더에 닿지 않으면 실패다(걸려 멈추지 않게)
 
     /** @brief 스풀 폴더에 지난 실행이 남긴 닫힌 파일 하나를 두고 선 서비스입니다. */
     struct TelemetrySubsystemTest
@@ -70,7 +69,7 @@ namespace
         {
             UniqueLock<mutex> lock{ _mutex };
             _listBatch.push_back( batch );
-            _uploadThread = std::this_thread::get_id();
+            _uploadThread = ThreadUtil::getCurrentThreadID();
             _bEntered     = SW_TRUE;
             _changed.notify_all();
             while ( _bOpen == SW_FALSE )
@@ -114,7 +113,7 @@ namespace
             return index < _listBatch.size() ? _listBatch[index] : TelemetryUploadBatch{};
         }
 
-        std::thread::id getUploadThread() const
+        thread::id getUploadThread() const
         {
             ScopedLock<mutex> lock{ _mutex };
             return _uploadThread;
@@ -122,9 +121,9 @@ namespace
 
     private:
         mutable mutex                _mutex;
-        std::condition_variable_any  _changed;
+        condition_variable  _changed;
         vector<TelemetryUploadBatch> _listBatch;
-        std::thread::id              _uploadThread;
+        thread::id              _uploadThread;
         TelemetryUploadResult        _result;
         uint8                        _bEntered : 1;
         uint8                        _bOpen    : 1;
@@ -144,7 +143,7 @@ SW_TEST_CASE( TelemetrySubsystemTest, UploadDoesNotBlockRecordOrFrame )
     SW_EXPECT_TRUE( fixture._service.record( TelemetryEvent{ hashed_string( "test.ping" ) } ) == TelemetryRecordResult::Recorded );
     fixture._service.update( RealSeconds{ 0.5f } ); // 줄을 쓰고 지난 실행의 닫힌 파일을 올린다 — 업로더에서 막힌다
     SW_REQUIRE_TRUE( uploader.waitUntilEntered() );
-    SW_EXPECT_TRUE( uploader.getUploadThread() != std::this_thread::get_id() );
+    SW_EXPECT_TRUE( uploader.getUploadThread() != ThreadUtil::getCurrentThreadID() );
 
     // 올리기가 막힌 동안 게임 스레드의 일은 모두 돌아온다(전에는 같은 잠금에서 HTTP 시한만큼 기다렸다).
     SW_EXPECT_TRUE( fixture._service.record( TelemetryEvent{ hashed_string( "test.ping" ) } ) == TelemetryRecordResult::Recorded );

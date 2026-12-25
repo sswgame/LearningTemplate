@@ -129,7 +129,7 @@ namespace sw::editor
                     return;
                 }
                 const size_t blockRowCount = ( static_cast<size_t>( band._rowCount ) + 3 ) / 4;
-                std::memcpy( band._pDestination->pixels + band._pDestination->rowPitch * ( band._firstRow / 4 ), packed.pixels, packed.rowPitch * blockRowCount );
+                Memory::copy( band._pDestination->pixels + band._pDestination->rowPitch * ( band._firstRow / 4 ), packed.pixels, packed.rowPitch * blockRowCount );
             }
 
             /**
@@ -289,11 +289,11 @@ namespace sw::editor
                 {
                     for ( size_t x = 0; x < width; ++x )
                     {
-                        pOut[x] = DirectX::XMVectorSetW( pIn[x], std::min( DirectX::XMVectorGetW( pIn[x] ) * scale, 1.0f ) );
+                        pOut[x] = DirectX::XMVectorSetW( pIn[x], MathUtil::min( DirectX::XMVectorGetW( pIn[x] ) * scale, 1.0f ) );
                     }
                 }, scaled );
                 if ( SUCCEEDED( hr ) )
-                    std::memcpy( mip.pixels, scaled.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
+                    Memory::copy( mip.pixels, scaled.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
             }
             if ( FAILED( hr ) )
             {
@@ -331,7 +331,7 @@ namespace sw::editor
             const float32 alpha2  = clamped * clamped * clamped * clamped;
             const float32 b       = 2.0f * variance * ( alpha2 - 1.0f );
             // r = (α²)^(1/4). 산출물을 커밋하므로 `pow` 를 쓰지 않는다 — `sqrt` 는 IEEE 가 결과를 정하지만 `pow` 는 CRT 마다 끝자리가 다르다.
-            return std::sqrt( std::sqrt( ( b - alpha2 ) / ( b - 1.0f ) ) ); // b ≤ 0 이라 분모는 -1 이하다
+            return MathUtil::sqrt( MathUtil::sqrt( ( b - alpha2 ) / ( b - 1.0f ) ) ); // b ≤ 0 이라 분모는 -1 이하다
         }
 
         /**
@@ -362,8 +362,8 @@ namespace sw::editor
             {
                 const float32 x           = pBytes[index * RawImageData::kChannelCount + 0] / kUnormMax * 2.0f - 1.0f;
                 const float32 y           = pBytes[index * RawImageData::kChannelCount + 1] / kUnormMax * 2.0f - 1.0f;
-                const float32 z           = std::sqrt( MathUtil::saturate( 1.0f - x * x - y * y ) ); // 셰이더 `applyNormalMap` 과 같은 Z
-                const float32 length      = std::sqrt( x * x + y * y + z * z );                      // XY 가 단위 원 밖이면 1 을 넘는다
+                const float32 z           = MathUtil::sqrt( MathUtil::saturate( 1.0f - x * x - y * y ) ); // 셰이더 `applyNormalMap` 과 같은 Z
+                const float32 length      = MathUtil::sqrt( x * x + y * y + z * z );                      // XY 가 단위 원 밖이면 1 을 넘는다
                 listNormal[index * 3 + 0] = x / length;
                 listNormal[index * 3 + 1] = y / length;
                 listNormal[index * 3 + 2] = z / length;
@@ -378,11 +378,11 @@ namespace sw::editor
                 for ( size_t row = 0; row < mip.height; ++row )
                 {
                     const size_t firstY = row * normalHeight / mip.height;
-                    const size_t endY   = std::max( firstY + 1, ( row + 1 ) * normalHeight / mip.height );
+                    const size_t endY   = MathUtil::max( firstY + 1, ( row + 1 ) * normalHeight / mip.height );
                     for ( size_t column = 0; column < mip.width; ++column )
                     {
                         const size_t firstX = column * normalWidth / mip.width;
-                        const size_t endX   = std::max( firstX + 1, ( column + 1 ) * normalWidth / mip.width );
+                        const size_t endX   = MathUtil::max( firstX + 1, ( column + 1 ) * normalWidth / mip.width );
                         float64      arrSum[3]{};
                         for ( size_t y = firstY; y < endY; ++y )
                         {
@@ -395,9 +395,9 @@ namespace sw::editor
                             }
                         }
                         const float64     count                = static_cast<float64>( ( endY - firstY ) * ( endX - firstX ) );
-                        const float64     length               = std::min( std::sqrt( arrSum[0] * arrSum[0] + arrSum[1] * arrSum[1] + arrSum[2] * arrSum[2] ) / count, 1.0 );
+                        const float64     length               = MathUtil::min( MathUtil::sqrt( arrSum[0] * arrSum[0] + arrSum[1] * arrSum[1] + arrSum[2] * arrSum[2] ) / count, 1.0 );
                         constexpr float64 kMinLength           = 1e-4; // 서로 지운 노멀(평균 0)은 분산이 끝없다. 거칠기 1 로 간다
-                        listVariance[row * mip.width + column] = static_cast<float32>( ( 1.0 - length ) / std::max( length, kMinLength ) );
+                        listVariance[row * mip.width + column] = static_cast<float32>( ( 1.0 - length ) / MathUtil::max( length, kMinLength ) );
                     }
                 }
                 DirectX::ScratchImage rough;
@@ -415,7 +415,7 @@ namespace sw::editor
                     }
                 }, rough );
                 if ( SUCCEEDED( hr ) )
-                    std::memcpy( mip.pixels, rough.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
+                    Memory::copy( mip.pixels, rough.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
             }
             if ( FAILED( hr ) )
             {

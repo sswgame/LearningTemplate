@@ -14,6 +14,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/OnceInit.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
@@ -26,8 +27,6 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -127,7 +126,7 @@ namespace sw
         SecretText                   _token;
         string _received             SW_GUARDED_BY( _mutex );
         mutable mutex                _mutex;
-        std::condition_variable_any  _stateChanged; ///< 전송 콜백이 열림 · 받은 바이트 · 닫힘을 적은 뒤 깨운다(`connect` · `request` 가 `_mutex` 아래에서 잠든다)
+        condition_variable           _stateChanged; ///< 전송 콜백이 열림 · 받은 바이트 · 닫힘을 적은 뒤 깨운다(`connect` · `request` 가 `_mutex` 아래에서 잠든다)
         StreamConnectionHandle       _handle;
         uint8                        _bOpen    : 1 SW_GUARDED_BY( _mutex );
         uint8                        _bClosed  : 1 SW_GUARDED_BY( _mutex );

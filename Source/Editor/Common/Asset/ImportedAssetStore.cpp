@@ -208,7 +208,7 @@ namespace sw::editor
         for ( const string& domain : listDomain )
         {
             const AbsolutePath folder = AssetPaths::joinContentPath( contentRoot, domain );
-            const bool         bStore = std::any_of( std::begin( kArrStoreKind ), std::end( kArrStoreKind ), [&folder]( const string_view kind )
+            const bool         bStore = ContainerUtil::containsIf( kArrStoreKind, [&folder]( const string_view kind )
             { return FileUtil::isFolder( folder.join( kind ).join( kStoreFolderName ) ); } );
             if ( bStore )
                 listDomainFolder.push_back( folder );

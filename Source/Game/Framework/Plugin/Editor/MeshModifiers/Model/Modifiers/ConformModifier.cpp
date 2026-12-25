@@ -46,7 +46,7 @@ namespace sw::editor
         {
             const size_t byteCount = listTriangle.size() * sizeof( float3 );
             const bool   bSameSize = _bBuilt && listTriangle.size() == _listSource.size();
-            if ( bSameSize && std::memcmp( listTriangle.data(), _listSource.data(), byteCount ) == 0 )
+            if ( bSameSize && Memory::compare( listTriangle.data(), _listSource.data(), byteCount ) == 0 )
                 return;
             _listSource = listTriangle;
             _bBuilt     = SW_TRUE;

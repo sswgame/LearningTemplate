@@ -57,7 +57,7 @@ namespace
         /** @brief 도메인 `game` 의 팩을 항목 @p entryCount 개로 씁니다. 앞 @p changedCount 개는 @p revision 판이고 나머지는 0 판입니다. */
         static bool writeBuild( const AbsolutePath& folder, uint32 entryCount, uint32 changedCount, uint32 revision )
         {
-            vector<std::pair<string, string>> listEntry;
+            vector<pair<string, string>> listEntry;
             listEntry.reserve( entryCount );
             for ( uint32 index = 0; index < entryCount; ++index )
             {

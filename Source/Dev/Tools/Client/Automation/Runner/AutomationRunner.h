@@ -545,6 +545,6 @@ namespace sw
         AutomationLoadRequest         _loadRequest{};         ///< 띄운 쪽이 정한 부하 실행(`startFromPath`)
         optional<uint32>              _loadCheckStartFrame{}; ///< 재지 않는 부하 실행이 창을 연 때의 `_run._seenFrameCount`(열기 전이면 비어 있다)
         /// 단계가 덮어쓰기 전에 맡긴 (절대 경로, 원본 글) — 끝(`endRun` · 소멸자)이나 `<RestoreOverwrites/>` 가 되돌린다(`restoreFileAtEnd`)
-        vector<std::pair<AbsolutePath, string>> _listFileRestore{};
+        vector<pair<AbsolutePath, string>> _listFileRestore{};
     };
 } // namespace sw

@@ -87,7 +87,7 @@ namespace sw
             if ( domain._serial == serial || isAncestor( serial, domain._serial ) )
                 outListSerial.push_back( domain._serial );
         }
-        std::sort( outListSerial.begin(), outListSerial.end(), [this]( uint32 left, uint32 right )
+        VectorUtil::sort( outListSerial, [this]( uint32 left, uint32 right )
         {
             const int32 leftDepth  = computeDepth( left );
             const int32 rightDepth = computeDepth( right );
@@ -162,7 +162,7 @@ namespace sw
                 outListObject.push_back( member._object );
             }
         }
-        std::sort( outListObject.begin(), outListObject.end() );
+        VectorUtil::sort( outListObject );
     }
 
     uint32 DomainTree::findByCaster( GameObjectHandle caster ) const

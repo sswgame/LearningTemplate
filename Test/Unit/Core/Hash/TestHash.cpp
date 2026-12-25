@@ -110,7 +110,7 @@ namespace
     static_assert( kCanCompute<uint32> && kCanCompute<uint32, uint64> == false, "정수 해시에 씨앗을 넘길 수 없다" );
     static_assert( kCanCompute<const uint8*, size_t> && kCanCompute<const uint8*, size_t, uint64> == false, "바이트열 해시에 씨앗을 넘길 수 없다" );
     static_assert( kCanCompute<const char*, size_t, TextCase> && kCanCompute<const char*, size_t, TextCase, uint64> == false, "글 해시에 씨앗을 넘길 수 없다" );
-    static_assert( kCanCompute<std::string_view, TextCase> && kCanCompute<std::string_view, TextCase, uint64> == false, "글 해시에 씨앗을 넘길 수 없다" );
+    static_assert( kCanCompute<string_view, TextCase> && kCanCompute<string_view, TextCase, uint64> == false, "글 해시에 씨앗을 넘길 수 없다" );
 
     struct PaddedKeyInternal
     {
@@ -144,9 +144,9 @@ namespace
  */
 SW_TEST_CASE( HashTest, HasherKeepsFieldBoundaries )
 {
-    const uint64 split  = Hasher{}.add( std::string_view( "AB" ), TextCase::Exact ).add( std::string_view( "C" ), TextCase::Exact ).finish();
-    const uint64 moved  = Hasher{}.add( std::string_view( "A" ), TextCase::Exact ).add( std::string_view( "BC" ), TextCase::Exact ).finish();
-    const uint64 joined = Hash::compute( std::string_view( "ABC" ), TextCase::Exact );
+    const uint64 split  = Hasher{}.add( string_view( "AB" ), TextCase::Exact ).add( string_view( "C" ), TextCase::Exact ).finish();
+    const uint64 moved  = Hasher{}.add( string_view( "A" ), TextCase::Exact ).add( string_view( "BC" ), TextCase::Exact ).finish();
+    const uint64 joined = Hash::compute( string_view( "ABC" ), TextCase::Exact );
     SW_EXPECT_NOT_EQUAL( split, moved );
     SW_EXPECT_NOT_EQUAL( split, joined );
 }
@@ -224,8 +224,8 @@ SW_TEST_CASE( HashTest, TextMatchesFNVKnownValues )
     SW_EXPECT_EQUAL( ( Hash::kSeed32 ^ uint32{ 'a' } ) * uint32{ 16777619u }, Hash::compute<HashAlgorithm::FNV1a32>( "a", 1, TextCase::Exact ) );
 
     // string_view 오버로드는 포인터 + 길이 판과 같다.
-    SW_EXPECT_EQUAL( Hash::compute( "foobar", 6, TextCase::Exact ), Hash::compute( std::string_view( "foobar" ), TextCase::Exact ) );
-    SW_EXPECT_EQUAL( Hash::compute<HashAlgorithm::FNV1a32>( "foobar", 6, TextCase::Exact ), Hash::compute<HashAlgorithm::FNV1a32>( std::string_view( "foobar" ), TextCase::Exact ) );
+    SW_EXPECT_EQUAL( Hash::compute( "foobar", 6, TextCase::Exact ), Hash::compute( string_view( "foobar" ), TextCase::Exact ) );
+    SW_EXPECT_EQUAL( Hash::compute<HashAlgorithm::FNV1a32>( "foobar", 6, TextCase::Exact ), Hash::compute<HashAlgorithm::FNV1a32>( string_view( "foobar" ), TextCase::Exact ) );
 
     // 대소문자 무시는 ASCII 소문자로 맞춘 철자와 같다.
     SW_EXPECT_EQUAL( Hash::compute( "EngineResourcePath", 18, TextCase::IgnoreCase ), Hash::compute( "engineresourcepath", 18, TextCase::Exact ) );
@@ -258,7 +258,7 @@ SW_TEST_CASE( HashTest, BytesValueAndTextAgree )
 SW_TEST_CASE( HashTest, HasherMatchesOneShotChain )
 {
     Hasher text;
-    text.add( std::string_view( "Hero" ), TextCase::IgnoreCase );
+    text.add( string_view( "Hero" ), TextCase::IgnoreCase );
     SW_EXPECT_EQUAL( Hasher{}.add( uint32{ 4 } ).add( reinterpret_cast<const uint8*>( "hero" ), 4 ).finish(), text.finish() );
 
     Hasher bytes;

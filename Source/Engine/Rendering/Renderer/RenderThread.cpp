@@ -246,11 +246,11 @@ namespace sw
         _cvIdle.notify_all();
         if ( _thread.joinable() )
         {
-            if ( std::this_thread::get_id() != _thread.get_id() )
+            if ( ThreadUtil::getCurrentThreadID() != _thread.get_id() )
                 _thread.join();
         }
         if ( _pDevice != nullptr )
-            _pDevice->setRenderThreadFlush( nullptr, nullptr, std::thread::id{} ); // 스레드가 끝났다 — 장치 대기가 기다릴 렌더 스레드가 없다
+            _pDevice->setRenderThreadFlush( nullptr, nullptr, thread::id{} ); // 스레드가 끝났다 — 장치 대기가 기다릴 렌더 스레드가 없다
         releaseBoundObjects();
         SW_LOG_TRACE_ID( "RenderThread.Stopped", "Stopped" );
     }
@@ -347,7 +347,7 @@ namespace sw
 
     void RenderThread::pollPackets()
     {
-        if ( _bRunning.load( std::memory_order_acquire ) == false || std::this_thread::get_id() == _thread.get_id() )
+        if ( _bRunning.load( std::memory_order_acquire ) == false || ThreadUtil::getCurrentThreadID() == _thread.get_id() )
             return;
         UniqueLock<mutex> lock{ _mutex };
         _cvIdle.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
@@ -544,7 +544,7 @@ namespace sw
             return false;
         }
         // 워커가 없으면 부른 스레드가 패킷을 실행하는 스레드다(`executeInline`). 렌더 스레드 자신이 부르면 기다릴 상대가 없다.
-        if ( _bRunning.load( std::memory_order_acquire ) == false || std::this_thread::get_id() == _thread.get_id() )
+        if ( _bRunning.load( std::memory_order_acquire ) == false || ThreadUtil::getCurrentThreadID() == _thread.get_id() )
             return runCommand( command );
         UniqueLock<mutex> lock{ _mutex };
         SW_ASSERT( _pPendingCommand == nullptr ); // 맡기는 쪽은 게임 스레드 하나이고 끝날 때까지 기다린다

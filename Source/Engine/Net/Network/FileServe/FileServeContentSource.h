@@ -13,6 +13,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
@@ -25,8 +26,6 @@
 
 #include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -105,7 +104,7 @@ namespace sw
         AbsolutePath                                   _mirrorRoot; ///< 구분자를 `/` 로 맞추고 끝 구분자를 뗀 경로
         DiskContentFileSource                          _disk;
         mutable mutex                                  _mutex;
-        mutable std::condition_variable_any            _mirrorCv;               ///< 파일 하나의 받기가 끝났다(`_uniqueMirroring` 에서 빠졌다)
+        mutable condition_variable                     _mirrorCv;               ///< 파일 하나의 받기가 끝났다(`_uniqueMirroring` 에서 빠졌다)
         mutable unordered_set<string> _uniqueMirroring SW_GUARDED_BY( _mutex ); ///< 지금 한 스레드가 거울을 맞추는 상대 경로
         mutable DevCounter                             _receivedChunkCount;
     };

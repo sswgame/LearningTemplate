@@ -9,10 +9,10 @@
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
+#include "Core/Concurrency/thread.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-#include <thread>
+#include "Framework/ThreadTestAccess.h"
 
 namespace sw
 {
@@ -87,10 +87,10 @@ SW_TEST_CASE( ConcurrentQueueTest, OverflowConcurrentProducersAndConsumersLoseNo
     sw::atomic<uint32>                takenCount{ 0 };
     sw::atomic<uint32>* const         pSeen = listSeen.data(); // 스레드 전에 한 번 — vector 의 non-const 접근은 경쟁 감지에서 쓰기로 센다(원소는 atomic 이다)
 
-    sw::vector<std::thread> listThread;
+    sw::vector<sw::thread> listThread;
     for ( uint32 producer = 0; producer < kProducerCount; ++producer )
     {
-        listThread.emplace_back( [&queue, producer]()
+        listThread.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&queue, producer]()
         {
             for ( uint32 index = 0; index < kPerProducer; ++index )
             {
@@ -100,7 +100,7 @@ SW_TEST_CASE( ConcurrentQueueTest, OverflowConcurrentProducersAndConsumersLoseNo
     }
     for ( uint32 consumer = 0; consumer < 2; ++consumer )
     {
-        listThread.emplace_back( [&queue, pSeen, &takenCount]()
+        listThread.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&queue, pSeen, &takenCount]()
         {
             uint32 item = 0;
             while ( takenCount.load( std::memory_order_acquire ) < kTotal )
@@ -112,14 +112,14 @@ SW_TEST_CASE( ConcurrentQueueTest, OverflowConcurrentProducersAndConsumersLoseNo
                 }
                 else
                 {
-                    std::this_thread::yield();
+                    sw::ThreadUtil::yield();
                 }
             }
         } );
     }
-    for ( std::thread& thread : listThread )
+    for ( sw::thread& worker : listThread )
     {
-        thread.join();
+        worker.join();
     }
 
     uint32 wrongCount = 0;

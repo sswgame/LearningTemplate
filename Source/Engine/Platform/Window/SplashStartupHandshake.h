@@ -6,10 +6,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/CoreFwd.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -36,8 +35,8 @@ namespace sw
         bool report( uint8 state );
 
     private:
-        mutex                       _mutex;
-        std::condition_variable_any _condition;
-        uint8 _state                SW_GUARDED_BY( _mutex ){ kPending };
+        mutex              _mutex;
+        condition_variable _condition;
+        uint8 _state       SW_GUARDED_BY( _mutex ){ kPending };
     };
 } // namespace sw

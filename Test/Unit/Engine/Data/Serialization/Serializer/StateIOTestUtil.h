@@ -13,8 +13,6 @@
 
 #include "Foundation/Reflection/TypeFqn.h"
 
-#include <cstring>
-
 namespace sw
 {
     /**
@@ -48,7 +46,7 @@ namespace sw
         {
             if ( offset + sizeof( TValue ) > inoutBytes.size() )
                 return false;
-            std::memcpy( inoutBytes.data() + offset, &value, sizeof( TValue ) );
+            Memory::copy( inoutBytes.data() + offset, &value, sizeof( TValue ) );
             return true;
         }
     };

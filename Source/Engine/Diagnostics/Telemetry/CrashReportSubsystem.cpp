@@ -27,7 +27,6 @@
 #include "Foundation/Reflection/ScopedStartupTypeRegistry.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
-#include <algorithm>
 #include <cstdio>
 
 namespace sw
@@ -226,7 +225,7 @@ namespace sw
                 FileStat stat{};
                 if ( FileUtil::getFileStat( path, stat ) == false )
                     return 0;
-                const uint64  keepBytes = std::min( stat._sizeBytes, maxBytes );
+                const uint64  keepBytes = MathUtil::min( stat._sizeBytes, maxBytes );
                 vector<uint8> bytes;
                 if ( keepBytes != 0 && FileUtil::readFile( path, bytes, ByteRange{ stat._sizeBytes - keepBytes, keepBytes } ).has_value() == false )
                     return 0;

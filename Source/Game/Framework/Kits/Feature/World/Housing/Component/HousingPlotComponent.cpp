@@ -643,7 +643,7 @@ namespace sw
             if ( placementID != 0 )
                 _listViewOrder.push_back( slot );
         }
-        std::sort( _listViewOrder.begin(), _listViewOrder.end(), [this]( uint32 left, uint32 right )
+        VectorUtil::sort( _listViewOrder, [this]( uint32 left, uint32 right )
         { return _listViewPlacementID[left] < _listViewPlacementID[right]; } );
         // 2. 배치(id 순)마다 쓰던 슬롯을 잇고, 새 배치는 빈 슬롯(없으면 끝에 하나 더)을 받는다. 남은 슬롯은 모두 선 배치의 것이라 같은 순서로 만난다.
         _listPlacementViewSlot.clear();

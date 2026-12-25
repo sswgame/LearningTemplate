@@ -20,8 +20,6 @@
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 
-#include <algorithm>
-
 namespace sw
 {
     string AutomationRunTitleInput::makeSummary( const AutomationRunTitleInput& input )
@@ -165,8 +163,8 @@ namespace sw
         { return Rules::hasName( input._listOriginalArgument, name ); };
         // 경로가 들 수 있어(-scenario=) 잘리지 않게 StringBuilder 로 만든다.
         StringBuilder<constant::buffer::kMax1024> namedArgument;
-        const bool                                bBackendInArgs = std::any_of( input._listOriginalArgument.begin(), input._listOriginalArgument.end(),
-                                                                                [&]( const string& argument )
+        const bool                                bBackendInArgs = ContainerUtil::containsIf( input._listOriginalArgument,
+                                                                                              [&]( const string& argument )
         { return Rules::isBackendName( CommandLine::getArgumentName( argument ) ); } );
         if ( input._backendName.empty() == false && bBackendInArgs == false )
         {

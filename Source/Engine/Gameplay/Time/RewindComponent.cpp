@@ -23,8 +23,6 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 
-#include <cstring>
-
 namespace sw
 {
     namespace
@@ -401,7 +399,7 @@ namespace sw
         RewindComponentInternal::RootPose pose{};
         if ( _blockRule != RewindBlockRule::Wait || frame.size() < sizeof( pose ) )
             return false;
-        std::memcpy( &pose, frame.data(), sizeof( pose ) );
+        Memory::copy( &pose, frame.data(), sizeof( pose ) );
         // shortcut: 3D 강체만 보고 회전 · 부모 배율은 지금 것을 쓴다. 2D 강체 · 캐릭터를 되감게 되면 넓힌다.
         const RigidBodyComponent* pBody = getOwner().getComponent<RigidBodyComponent>();
         const SceneComponent*     pRoot = getOwner().getPrimarySceneComponent();
@@ -451,8 +449,8 @@ namespace sw
         if ( _bUndoDestroy == SW_TRUE && captureProperties( outFrame ) == false )
             return false;
         const uint32 propertyByteCount = static_cast<uint32>( outFrame.size() - kHeaderByteCount );
-        std::memcpy( outFrame.data(), &pose, sizeof( pose ) );
-        std::memcpy( outFrame.data() + sizeof( pose ), &propertyByteCount, sizeof( propertyByteCount ) );
+        Memory::copy( outFrame.data(), &pose, sizeof( pose ) );
+        Memory::copy( outFrame.data() + sizeof( pose ), &propertyByteCount, sizeof( propertyByteCount ) );
         vector<uint8> state;
         if ( ComponentStateCodec::captureObject( getOwner(), state, nullptr ) == false )
             return false;
@@ -489,7 +487,7 @@ namespace sw
         while ( offset + sizeof( RewindComponentInternal::PropertyEntry ) <= size )
         {
             RewindComponentInternal::PropertyEntry entry{};
-            std::memcpy( &entry, pData + offset, sizeof( entry ) );
+            Memory::copy( &entry, pData + offset, sizeof( entry ) );
             offset += sizeof( entry );
             const uint8* const pBytes    = pData + offset;
             const size_t       byteCount = static_cast<size_t>( entry._byteCount );
@@ -502,7 +500,7 @@ namespace sw
             } );
             if ( pTarget == nullptr || RewindComponentInternal::writeProperties( *pTarget, current ) == false )
                 continue;
-            if ( current.size() == byteCount && std::memcmp( current.data(), pBytes, byteCount ) == 0 )
+            if ( current.size() == byteCount && Memory::compare( current.data(), pBytes, byteCount ) == 0 )
                 continue;
             const bool bWasActive = pTarget->isActiveSelf();
             RewindComponentInternal::writeEachProperty( *pTarget, listBefore );
@@ -532,8 +530,8 @@ namespace sw
         uint32                            propertyByteCount = 0;
         if ( frame.size() < sizeof( pose ) + sizeof( propertyByteCount ) )
             return;
-        std::memcpy( &pose, frame.data(), sizeof( pose ) );
-        std::memcpy( &propertyByteCount, frame.data() + sizeof( pose ), sizeof( propertyByteCount ) );
+        Memory::copy( &pose, frame.data(), sizeof( pose ) );
+        Memory::copy( &propertyByteCount, frame.data() + sizeof( pose ), sizeof( propertyByteCount ) );
         const size_t propertyOffset = sizeof( pose ) + sizeof( propertyByteCount );
         GameObject&  owner          = getOwner();
         // 코덱 상태보다 먼저 쓴다 — 코덱을 읽은 뒤의 `onStateApplied` 가 되돌린 설정 위에서 다시 세운다

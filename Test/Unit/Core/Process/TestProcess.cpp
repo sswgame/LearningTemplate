@@ -15,6 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Framework/ThreadTestAccess.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
@@ -937,7 +938,7 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildOffMainThreadIsRefused )
     sw::ProcessParams        params;
     params._bEndWithParent = true;
     bool        bLaunched  = true;
-    std::thread launchThread{ [&]()
+    sw::thread launchThread{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         sw::Process proc;
         bLaunched = proc.launch( cmd, params );

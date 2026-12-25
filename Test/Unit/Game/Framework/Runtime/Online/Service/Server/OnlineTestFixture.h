@@ -179,7 +179,7 @@ namespace sw::test
             settings._maxPendingCallsPerService                  = 100000;
             {
                 const expected<void> result = _host.initialize( _transport.get(), settings );
-                SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+                SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
             }
         }
 

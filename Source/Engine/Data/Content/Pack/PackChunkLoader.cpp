@@ -41,11 +41,11 @@ namespace sw
         if ( listPack.empty() )
             return AsyncLoadState::Ready;
 
-        const AbsolutePath&                          packsFolder = _packs.getPacksFolder();
-        const MonotonicNanoseconds                   now         = _clock.now();
-        vector<std::pair<PackChunkPackFile, uint32>> listToFetch; // 팩 · 받기 번호
-        bool                                         bAllMounted = true;
-        bool                                         bFailed     = false;
+        const AbsolutePath&                     packsFolder = _packs.getPacksFolder();
+        const MonotonicNanoseconds              now         = _clock.now();
+        vector<pair<PackChunkPackFile, uint32>> listToFetch; // 팩 · 받기 번호
+        bool                                    bAllMounted = true;
+        bool                                    bFailed     = false;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _pShared->_mutex };

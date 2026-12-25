@@ -18,8 +18,6 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
-#include <mutex>
-
 namespace sw
 {
     namespace

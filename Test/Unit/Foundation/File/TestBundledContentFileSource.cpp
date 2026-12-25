@@ -12,13 +12,12 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Concurrency/thread.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/File/BundledContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/File/RootedTestPath.h"
-
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestBundledContentFileSource )
 
@@ -40,7 +39,7 @@ namespace
             uint64 _size;
         };
 
-        std::thread::id           _callerThread{};       ///< 이 스레드에서 연 횟수를 센다(비동기 읽기가 부른 스레드를 막는지)
+        thread::id           _callerThread{};       ///< 이 스레드에서 연 횟수를 센다(비동기 읽기가 부른 스레드를 막는지)
         mutable sw::atomic<int32> _callerOpenCount{ 0 }; ///< `_callerThread` 에서 부른 `open` 수
 
         explicit FakeBundledReader( const utf8* pScratchName )
@@ -50,7 +49,7 @@ namespace
         }
 
         /** @brief @p listFile 을 (이름, 내용) 순서로 이어 묶음 파일을 씁니다. */
-        bool write( const vector<std::pair<string, string>>& listFile )
+        bool write( const vector<pair<string, string>>& listFile )
         {
             vector<uint8> bytes{ 'A', 'P', 'K', '!' }; // 묶음 머리 — 첫 파일도 0 에서 시작하지 않는다
             for ( const auto& [name, content] : listFile )
@@ -64,7 +63,7 @@ namespace
 
         AsyncFileHandle open( string_view bundledName ) const override
         {
-            if ( std::this_thread::get_id() == _callerThread )
+            if ( ThreadUtil::getCurrentThreadID() == _callerThread )
                 _callerOpenCount.fetch_add( 1 );
             for ( const Entry& entry : _listEntry )
             {
@@ -215,7 +214,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, AsyncReadOpensOffTheCallingThread )
     AsyncFileIODesc                settings;
     settings._backendKind = AsyncIOBackendKind::ThreadPool;
     SW_REQUIRE_TRUE( io.initialize( settings ) );
-    reader._callerThread = std::this_thread::get_id();
+    reader._callerThread = ThreadUtil::getCurrentThreadID();
     AsyncReadHandle read = source.readAsync( io, makeRootedPath( "app/Packs/first.pack" ), ByteRange::whole(), Priority::Normal, {} );
     read.wait();
     SW_EXPECT_TRUE( read.getStatus() == AsyncIOStatus::Succeeded );

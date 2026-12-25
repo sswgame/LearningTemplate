@@ -85,7 +85,7 @@ namespace sw
             if ( listUsedByKept[vertex] == SW_TRUE && listUsedBySevered[vertex] == SW_TRUE )
                 listSeamPosition.push_back( body._listPosition[vertex] );
         }
-        std::sort( listSeamPosition.begin(), listSeamPosition.end(), []( const float3& lhs, const float3& rhs )
+        VectorUtil::sort( listSeamPosition, []( const float3& lhs, const float3& rhs )
         { return lhs._x < rhs._x; } );
         vector<uint8> listSeamFlag;
         flagSeamVertices( outResult._remaining, listSeamPosition, listSeamFlag );

@@ -29,9 +29,9 @@ namespace sw::editor
         float32        _statusAreaWidth{ 0.0f };                    ///< 지난 프레임에 측정한 상태 영역 너비(0 = 아직 모름)
         bool           _bShowThemePreferences{ false };
         // 상태 영역 글: 프레임마다 포맷하지 않고 입력(키)과 글 판이 같으면 지난 글을 쓴다.
-        LocalizedFormatCache<int64>                                                    _builtText{}; ///< 키는 마지막 빌드 시간(0.1 초 단위)
-        LocalizedFormatCache<uint8>                                                    _readyText{}; ///< 입력이 없다 — 글 판만 본다
-        LocalizedFormatCache<std::pair<fixed_string<constant::buffer::kMax64>, int64>> _rhiText{};   ///< 키는 (백엔드 이름 글, 반올림한 FPS)
+        LocalizedFormatCache<int64>                                               _builtText{}; ///< 키는 마지막 빌드 시간(0.1 초 단위)
+        LocalizedFormatCache<uint8>                                               _readyText{}; ///< 입력이 없다 — 글 판만 본다
+        LocalizedFormatCache<pair<fixed_string<constant::buffer::kMax64>, int64>> _rhiText{};   ///< 키는 (백엔드 이름 글, 반올림한 FPS)
     };
 
     /**

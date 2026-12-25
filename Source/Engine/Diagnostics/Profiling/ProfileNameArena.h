@@ -78,7 +78,7 @@ namespace sw
             {
                 const utf8*  pExisting      = &_arrByte[cursor];
                 const size_t existingLength = std::strlen( pExisting );
-                if ( existingLength == length && std::memcmp( pExisting, pText, length ) == 0 )
+                if ( existingLength == length && Memory::compare( pExisting, pText, length ) == 0 )
                     return pExisting;
                 cursor += static_cast<uint32>( existingLength ) + 1u;
             }
@@ -93,7 +93,7 @@ namespace sw
                 return pExisting;
             const size_t length = std::strlen( pText );
             utf8* const  pCopy  = &_arrByte[_usedBytes];
-            std::memcpy( pCopy, pText, length );
+            Memory::copy( pCopy, pText, length );
             pCopy[length] = '\0';
             _usedBytes += static_cast<uint32>( length ) + 1u;
             return pCopy;

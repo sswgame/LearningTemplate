@@ -20,8 +20,6 @@
 #include "Foundation/File/IAsyncFileIOBackend.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
-#include <thread>
-
 namespace sw
 {
     namespace

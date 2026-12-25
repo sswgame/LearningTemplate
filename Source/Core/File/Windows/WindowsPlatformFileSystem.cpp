@@ -61,8 +61,8 @@ namespace sw
              */
             static string toUTF8( const wchar_t* pWidePath )
             {
-                const std::wstring_view wide{ pWidePath };
-                wstring                 plain;
+                const wstring_view wide{ pWidePath };
+                wstring            plain;
                 if ( wide.substr( 0, 8 ) == L"\\\\?\\UNC\\" )
                 {
                     plain = L"\\\\";
@@ -388,7 +388,7 @@ namespace sw
         FILE_RENAME_INFO* pInfo = reinterpret_cast<FILE_RENAME_INFO*>( infoBytes.data() );
         pInfo->RootDirectory    = Internal::toHandle( toParent._handle );
         pInfo->FileNameLength   = static_cast<DWORD>( nameBytes );
-        std::memcpy( pInfo->FileName, wideName.c_str(), nameBytes );
+        Memory::copy( pInfo->FileName, wideName.c_str(), nameBytes );
         // 정보 종류 번호(FileRenameInformation 10 · FileRenameInformationEx 65): https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ne-wdm-_file_information_class
         constexpr ULONG kRenameInformation   = 10;
         constexpr ULONG kRenameInformationEx = 65;

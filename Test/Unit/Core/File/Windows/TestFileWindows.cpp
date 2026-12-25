@@ -49,8 +49,8 @@ namespace
             header._reparseDataLength    = static_cast<WORD>( buffer.size() - offsetof( MountPointHeader, _substituteNameOffset ) );
             header._substituteNameLength = static_cast<WORD>( substituteBytes );
             header._printNameOffset      = static_cast<WORD>( substituteBytes + sizeof( wchar_t ) );
-            std::memcpy( buffer.data(), &header, sizeof( header ) );
-            std::memcpy( buffer.data() + sizeof( header ), substitute.c_str(), substituteBytes );
+            sw::Memory::copy( buffer.data(), &header, sizeof( header ) );
+            sw::Memory::copy( buffer.data() + sizeof( header ), substitute.c_str(), substituteBytes );
 
             const HANDLE handle = CreateFileW( sw::PlatformFileUtil::toWindowsFilePath( link.str() ).c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
                                                FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, nullptr );

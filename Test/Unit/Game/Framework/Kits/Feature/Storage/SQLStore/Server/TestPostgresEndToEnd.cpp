@@ -786,7 +786,7 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
     string                     error;
     {
         const expected<void> result = PostgresEndToEndTestUtil::configure( rig, server.getPort() );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     SW_EXPECT_TRUE( server.getMigrationCount() >= 1 );
     SW_EXPECT_TRUE( server.hasScript( "CREATE SEQUENCE sw_commit_version" ) ); // 방언 분기 파일(`.postgres.sql`)이 골렸다
@@ -876,7 +876,7 @@ SW_TEST_CASE( PostgresEndToEndTest, NewerBreakingDatabaseStopsStartup )
     {
         test::OnlineRuntimeFixture rig;
         const expected<void>       result = PostgresEndToEndTestUtil::configure( rig, server.getPort() );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     {
         SW_EXPECT_LOG( "SQLMigrationRunner.NewerBackwardSchema" ); // 더 새 빌드의 호환 판은 막지 않고 경고만 남긴다

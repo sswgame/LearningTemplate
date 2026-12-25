@@ -940,7 +940,7 @@ namespace sw
         if ( load.has_value() == false )
             return unexpected( load.error() );
         const vector<string> listScope     = StringUtil::splitToStrings( load->_scope, ",", StringSplitParams{ ._bTrim = true } );
-        const bool           bScopesFilled = listScope.empty() == false && std::all_of( listScope.begin(), listScope.end(), []( const string& scopeName )
+        const bool           bScopesFilled = listScope.empty() == false && VectorUtil::allOf( listScope, []( const string& scopeName )
         { return scopeName.empty() == false; } );
         if ( bScopesFilled == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Load scope> needs profile scope names without empty items (comma separated)", load->_scope } );

@@ -14,8 +14,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestRunner.h"
 
-#include <algorithm>
-
 SW_TEST_FILE_BEGIN( TestTestCaseRegistration )
 
 using namespace sw;
@@ -75,8 +73,8 @@ SW_TEST_CHILD_ROLE( TestFrameworkTest, ChildEchoesOrHangs, ._timeout = Duration:
 SW_TEST_CASE( TestFrameworkTest, ChildRolesStayOutOfTheCaseList )
 {
     const vector<string> listName = test::TestRunner::collectCaseNames();
-    SW_EXPECT_TRUE( std::find( listName.begin(), listName.end(), "TestFrameworkTest.ChildEchoesOrHangs" ) == listName.end() );
-    SW_EXPECT_TRUE( std::find( listName.begin(), listName.end(), "TestFrameworkTest.ChildRolesStayOutOfTheCaseList" ) != listName.end() );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, "TestFrameworkTest.ChildEchoesOrHangs" ) == false );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, "TestFrameworkTest.ChildRolesStayOutOfTheCaseList" ) );
 }
 
 /**
@@ -129,9 +127,9 @@ SW_TEST_CASE_EACH( TestFrameworkTest, NamedParam, kArrNamedParam )
 SW_TEST_CASE( TestFrameworkTest, NamedParamsRegisterByName )
 {
     const vector<string> listName = test::TestRunner::collectCaseNames();
-    SW_EXPECT_TRUE( std::find( listName.begin(), listName.end(), string( "TestFrameworkTest.NamedParam/alpha" ) ) != listName.end() );
-    SW_EXPECT_TRUE( std::find( listName.begin(), listName.end(), string( "TestFrameworkTest.NamedParam/beta" ) ) != listName.end() );
-    SW_EXPECT_TRUE( std::find( listName.begin(), listName.end(), string( "TestFrameworkTest.NamedParam/0" ) ) == listName.end() );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, string( "TestFrameworkTest.NamedParam/alpha" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, string( "TestFrameworkTest.NamedParam/beta" ) ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listName, string( "TestFrameworkTest.NamedParam/0" ) ) == false );
 }
 
 /** @brief 격리 케이스는 자식 프로세스에서 돈다(부모 실행기가 `--test-isolated-case` 로 띄운다). 자식의 판정이 부모 실행의 이 케이스 결과다 */

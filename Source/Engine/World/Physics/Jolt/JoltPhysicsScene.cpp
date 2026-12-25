@@ -88,7 +88,7 @@ namespace sw
             {
                 const float32 limit    = maxLength * 0.999f;
                 const float32 lengthSq = velocity.LengthSq();
-                return lengthSq > limit * limit ? velocity * ( limit / ::sqrtf( lengthSq ) ) : velocity;
+                return lengthSq > limit * limit ? velocity * ( limit / MathUtil::sqrt( lengthSq ) ) : velocity;
             }
 
             /**
@@ -112,7 +112,7 @@ namespace sw
                 return massProperties;
             }
 
-            static float32 combineFriction( float32 frictionA, float32 frictionB ) { return ::sqrtf( frictionA * frictionB ); }
+            static float32 combineFriction( float32 frictionA, float32 frictionB ) { return MathUtil::sqrt( frictionA * frictionB ); }
 
             static const JoltPhysicsMaterial* findOurMaterial( const JPH::PhysicsMaterial* pMaterial )
             {

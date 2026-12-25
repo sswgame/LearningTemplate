@@ -189,7 +189,7 @@ SW_TEST_CASE( RetargetProfileInspectionTest, MissingBonesAreNamedWithoutErrorLog
 
     const expected<void> noSource = RetargetProfileInspection::inspect( profile, nullptr, &skeleton, inspection );
     SW_REQUIRE_FALSE( noSource.has_value() );
-    SW_EXPECT_TRUE( noSource.error().message().find( "source skeleton" ) != std::string_view::npos );
+    SW_EXPECT_TRUE( noSource.error().message().find( "source skeleton" ) != string_view::npos );
 }
 
 // 뒤집힌 사슬 · 겹친 대상 본 · 본 하나짜리 IK 는 묶이지만 뜻대로 돌지 않는다 — 저장은 막지 않고 알린다.

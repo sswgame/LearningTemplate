@@ -24,8 +24,6 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
-#include <algorithm>
-
 SW_TEST_FILE_BEGIN( TestDataCatalogReferenceRules )
 
 using namespace sw;
@@ -453,7 +451,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     const DataCatalogReferenceRules&  rules = *pRules;
     const hashed_string               keyTypeName( CatalogKeyBase::kTypeName );
     vector<PropertyRecord>            listRecord;
-    vector<std::pair<string, string>> listParent; // (형식, 부모 형식 이름 — 이름공간 뺌)
+    vector<pair<string, string>> listParent; // (형식, 부모 형식 이름 — 이름공간 뺌)
     TypeRegistry&                     registry = engine::getSubsystem<TypeRegistry>();
     registry.forEachType( [&]( const TypeInfo& type )
     {
@@ -480,13 +478,12 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     { return record._typeName == keyTypeName.view() || record._elementTypeName == keyTypeName.view(); };
     const auto findRecord = [&listRecord]( string_view owner, string_view field ) -> const PropertyRecord*
     {
-        const auto iter = std::find_if( listRecord.begin(), listRecord.end(), [owner, field]( const PropertyRecord& record )
+        return VectorUtil::findIf( listRecord, [owner, field]( const PropertyRecord& record )
         { return record._owner == owner && record._field == field; } );
-        return iter != listRecord.end() ? &*iter : nullptr;
     };
     const auto isLoadedType = [&listRecord]( string_view owner )
     {
-        return std::any_of( listRecord.begin(), listRecord.end(), [owner]( const PropertyRecord& record )
+        return ContainerUtil::containsIf( listRecord, [owner]( const PropertyRecord& record )
         { return record._owner == owner; } );
     };
     // 키를 든 형식: 키 칸이 있거나 `<Struct>` 줄의 주인이다(구조체 안의 구조체).
@@ -572,7 +569,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
             listProblem.push_back( string( problem.view() ) );
             continue;
         }
-        const bool                   bStructType = std::any_of( rules.getStructRows().begin(), rules.getStructRows().end(), [&row]( const DataCatalogKeyStruct& structRow )
+        const bool                   bStructType = ContainerUtil::containsIf( rules.getStructRows(), [&row]( const DataCatalogKeyStruct& structRow )
                           { return structRow._type == row._owner; } );
         const DataCatalogKeyElement* pElement    = rules.findKeyElement( row._owner );
         const bool                   bKnownOwner = ContainerUtil::contains( uniqueComponent, row._owner ) || ContainerUtil::contains( uniqueSequenceElement, row._owner ) || bStructType || pElement != nullptr;
@@ -592,7 +589,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     }
     for ( const DataCatalogKeyDerived& row : rules.getDerivedRows() )
     {
-        const bool bMatches = std::any_of( listParent.begin(), listParent.end(), [&row]( const std::pair<string, string>& parent )
+        const bool bMatches = ContainerUtil::containsIf( listParent, [&row]( const pair<string, string>& parent )
         { return parent.first == row._type && parent.second == row._base; } );
         if ( isLoadedType( row._type ) && bMatches == false )
         {

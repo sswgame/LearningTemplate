@@ -17,8 +17,6 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
-
 SW_TEST_FILE_BEGIN( TestNetLockstep )
 
 // 결정적 네트워크 키트 — 락스텝(셋이 같은 입력으로 같은 상태, 체크섬 비동기 감지, 입력 · 체크섬 창, 범위 밖 설정 거절)과
@@ -78,10 +76,10 @@ namespace
             void              saveState( vector<uint8>& outStateBuffer ) override
             {
                 outStateBuffer.resize( sizeof( _arrPosition ) );
-                std::memcpy( outStateBuffer.data(), _arrPosition, sizeof( _arrPosition ) );
+                Memory::copy( outStateBuffer.data(), _arrPosition, sizeof( _arrPosition ) );
             }
 
-            void loadState( const vector<uint8>& stateBuffer ) override { std::memcpy( _arrPosition, stateBuffer.data(), sizeof( _arrPosition ) ); }
+            void loadState( const vector<uint8>& stateBuffer ) override { Memory::copy( _arrPosition, stateBuffer.data(), sizeof( _arrPosition ) ); }
 
             void advanceFrame( const vector<uint8>& listInput, bool bResimulating ) override
             {
@@ -235,7 +233,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
     uint32 commonTick = 0xFFFFFFFFu;
     for ( const LockstepSession& session : listSession )
     {
-        commonTick = std::min( commonTick, session.getCurrentTick() );
+        commonTick = MathUtil::min( commonTick, session.getCurrentTick() );
     }
     SW_EXPECT_TRUE( commonTick > 120 );
     for ( uint32 tick = 0; tick < commonTick; ++tick )
@@ -313,7 +311,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
     SW_EXPECT_TRUE( NetLockstepTestInternal::getRollbackCount( arrSession[0] ) > 0 && NetLockstepTestInternal::getRollbackCount( arrSession[1] ) > 0 );
     SW_EXPECT_TRUE( arrSession[0].getFrame() > 400 && arrSession[1].getFrame() > 400 );
     // 둘 다 확정한 프레임까지는 상태가 같다.
-    const int32 confirmed = std::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
+    const int32 confirmed = MathUtil::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
     SW_EXPECT_TRUE( confirmed > 350 );
     int32 mismatchCount = 0;
     for ( int32 checkFrame = 0; checkFrame < confirmed; ++checkFrame )
@@ -378,7 +376,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackTakesTheHostStateWhenTheClientDiverges )
     }
     SW_EXPECT_EQUAL( 0ull, NetLockstepTestInternal::getCorrectionCount( arrSession[0] ) );
     SW_EXPECT_TRUE( NetLockstepTestInternal::getCorrectionCount( arrSession[1] ) > 0 );
-    const int32 confirmed = std::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
+    const int32 confirmed = MathUtil::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
     SW_REQUIRE_TRUE( confirmed > 250 );
     int32 mismatchCount = 0;
     for ( int32 checkFrame = confirmed - 50; checkFrame < confirmed; ++checkFrame )

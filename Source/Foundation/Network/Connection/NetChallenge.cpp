@@ -8,8 +8,6 @@
 
 #include "Foundation/Network/NetAddress.h"
 
-#include <cstring>
-
 namespace sw
 {
     NetChallenge::NetChallenge()
@@ -53,7 +51,7 @@ namespace sw
         // 키 있는 PRF(SipHash-2-4) 로 (주소, 클라이언트 솔트, 윈도우) 를 묶는다. 키를 모르면 다른 주소의 값을 만들 수 없다.
         // 주소는 주소군 · 16 바이트 · 포트 전체를 넣는다 — 줄인 키는 IPv6 상대끼리 같은 값을 내 남의 주소로 챌린지를 통과시킨다.
         uint8 arrInput[NetAddress::kByteCount + 4 + 16]{};
-        std::memcpy( arrInput, address._arrByte, NetAddress::kByteCount );
+        Memory::copy( arrInput, address._arrByte, NetAddress::kByteCount );
         arrInput[NetAddress::kByteCount]     = static_cast<uint8>( address._family );
         arrInput[NetAddress::kByteCount + 1] = 0;
         ByteOrderCodec::writeUint16( arrInput + NetAddress::kByteCount + 2, address._port ); // 리틀 엔디언 — 손 바이트(낮은 바이트 먼저)와 같아 토큰 값이 그대로다

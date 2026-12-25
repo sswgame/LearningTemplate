@@ -361,7 +361,7 @@ namespace sw
             return false;
         }
         // 디스크에서 다시 보지 못한 watch 는 트리 밖으로 옮겨졌거나 지워진 폴더다 — 옛 경로로 사건을 내지 않게 뗀다.
-        std::sort( listLiveWatchDescriptor.begin(), listLiveWatchDescriptor.end() );
+        VectorUtil::sort( listLiveWatchDescriptor );
         removeWatchesIf( [&listLiveWatchDescriptor]( int32 watchDescriptor, const DiskPath& )
         { return std::binary_search( listLiveWatchDescriptor.begin(), listLiveWatchDescriptor.end(), watchDescriptor ) == false; } );
         return true;

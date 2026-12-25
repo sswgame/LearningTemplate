@@ -16,7 +16,7 @@ using namespace sw;
 namespace
 {
     /** @brief 팩 루트 → 매니페스트 글 표로 목록을 읽습니다. 표에 없는 팩은 매니페스트가 없는 팩이다. */
-    expected<ContentPackList> loadFromTexts( string_view gamePackRoot, const vector<std::pair<string, string>>& listManifest )
+    expected<ContentPackList> loadFromTexts( string_view gamePackRoot, const vector<pair<string, string>>& listManifest )
     {
         return ContentPackList::loadWith( gamePackRoot, [&listManifest]( string_view packRoot ) -> expected<ContentPackManifest>
         {
@@ -45,7 +45,7 @@ SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
         const JSONValue                   testCase = listCase.at( caseIndex );
         const string                      name     = testCase.get( "_name" ).asString();
         const JSONValue                   manifests = testCase.get( "_listManifest" );
-        vector<std::pair<string, string>> listManifest;
+        vector<pair<string, string>> listManifest;
         for ( size_t index = 0; index < manifests.size(); ++index )
         {
             listManifest.emplace_back( manifests.at( index ).get( "_pack" ).asString(), manifests.at( index ).get( "_text" ).asString() );
@@ -85,7 +85,7 @@ SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
 /** @brief [ContentPackListTest] 종류 찾기는 목록 전체를 한 매니페스트처럼 본다 — 소유 줄이 먼저, 공용 · 소유 둘 다면 모호, 두 팩이 같은 줄이면 오류, 미니게임 이름은 목록 차례 */
 SW_TEST_CASE( ContentPackListTest, FindKindLooksAtEveryPackOfTheGame )
 {
-    vector<std::pair<string, string>> listManifest;
+    vector<pair<string, string>> listManifest;
     listManifest.emplace_back( "game/hub", R"(<ContentPack><Depends pack="game/a"/><Depends pack="game/b"/><Data kind="items" asset="0000000000000000000000000000a001"/></ContentPack>)" );
     listManifest.emplace_back( "game/a", R"(<ContentPack><Data kind="minigame" owner="a" asset="0000000000000000000000000000a002"/><Data kind="crops" owner="a" folder="data/crops"/>)"
                                          R"(<Data kind="items" owner="a" asset="0000000000000000000000000000a003"/></ContentPack>)" );

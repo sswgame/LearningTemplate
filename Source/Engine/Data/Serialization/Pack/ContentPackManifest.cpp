@@ -416,7 +416,7 @@ namespace sw
                         return true;
                     }
                 }
-                for ( const std::pair<string, AssetTypeDeclaration>& folder : _listFolder )
+                for ( const pair<string, AssetTypeDeclaration>& folder : _listFolder )
                 {
                     if ( PathText::isPathUnderRoot( folder.first, assetID, RootInclusion::ExcludeRoot ) )
                     {
@@ -531,7 +531,7 @@ namespace sw
         private:
             mutable mutex                                                                 _mutex;
             mutable unordered_map<AssetGUID, AssetTypeDeclaration> _mapGUID               SW_GUARDED_BY( _mutex );
-            mutable vector<std::pair<string, AssetTypeDeclaration>> _listFolder           SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
+            mutable vector<pair<string, AssetTypeDeclaration>> _listFolder                SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
             mutable uint64 _builtDiskDomainGeneration                                     SW_GUARDED_BY( _mutex ); ///< 표를 지을 때의 `AssetPaths::getDiskDomainGeneration`
             vector<string> _listAddedPackRoot                                             SW_GUARDED_BY( _mutex ); ///< 콘텐츠 팩 목록 밖에서 붙인 팩(모드)
             mutable unordered_map<string, shared_ptr<const ContentPackList>> _mapPackList SW_GUARDED_BY( _mutex ); ///< 게임 팩(소문자) → 읽어 둔 팩 목록(`findPackList`)

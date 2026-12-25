@@ -15,8 +15,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include <thread>
-
 namespace sw
 {
     /**

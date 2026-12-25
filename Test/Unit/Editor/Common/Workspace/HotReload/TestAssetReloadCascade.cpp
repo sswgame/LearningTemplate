@@ -37,7 +37,7 @@ namespace
     }
 
     /** @brief (참조자, 대상) 쌍으로 색인을 짓는다(디스크 없이 `applyText`). @p listEdge 는 `_base` 칸이고 @p listPlainEdge 는 경로만 적은 칸이다. 대상은 빈 파일로 넣는다. */
-    void buildIndex( EditorAssetIndex& outIndex, std::initializer_list<std::pair<const char*, const char*>> listEdge, std::initializer_list<std::pair<const char*, const char*>> listPlainEdge = {} )
+    void buildIndex( EditorAssetIndex& outIndex, std::initializer_list<sw::pair<const char*, const char*>> listEdge, std::initializer_list<sw::pair<const char*, const char*>> listPlainEdge = {} )
     {
         sw::unordered_map<sw::string, sw::string> mapText;
         for ( const auto& [pReferrer, pTarget] : listEdge )

@@ -236,7 +236,7 @@ SW_TEST_CASE( RESPEndToEndTest, ConfigSelectsRESPAndReachesTheEndpoint )
     string                     error;
     {
         const expected<void> result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( RESPEndToEndTestUtil::makeServerJSON( server.getPort() ) ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     const auto poll = [&rig]()
     {

@@ -28,7 +28,7 @@ namespace
     struct PackPatchBuilderTestUtil
     {
         /** @brief 팩 폴더 @p folder 의 도메인 폴더에 도메인 팩 하나를 씁니다. */
-        static bool writePack( const AbsolutePath& folder, string_view fileName, string_view domain, const vector<std::pair<string, string>>& listEntry )
+        static bool writePack( const AbsolutePath& folder, string_view fileName, string_view domain, const vector<pair<string, string>>& listEntry )
         {
             return PackTestUtil::writeTextPack( folder.join( PackFolderLayout::findDomainFolder( domain ) ).join( fileName ), domain, listEntry );
         }

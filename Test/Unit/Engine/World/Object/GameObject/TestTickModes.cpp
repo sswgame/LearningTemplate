@@ -271,8 +271,8 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
         const TickRegistry& registry = batched._manager.getTickRegistry();
         const uint32        group    = static_cast<uint32>( TickGroup::DuringPhysics );
         SW_EXPECT_EQUAL( size_t{ 2 }, registry.getMainEntries( group ).size() );
-        SW_EXPECT_TRUE( pMain->_tickCount > 0 && pMain->_tickThread == std::this_thread::get_id() );
-        SW_EXPECT_TRUE( pDerived->_tickCount > 0 && pDerived->_tickThread == std::this_thread::get_id() );
+        SW_EXPECT_TRUE( pMain->_tickCount > 0 && pMain->_tickThread == ThreadUtil::getCurrentThreadID() );
+        SW_EXPECT_TRUE( pDerived->_tickCount > 0 && pDerived->_tickThread == ThreadUtil::getCurrentThreadID() );
 
         // 무버의 주 틱 · 서브틱 목록은 등록한 함수를 든다(가상 호출 함수가 아니다).
         bool bTypedList = false;

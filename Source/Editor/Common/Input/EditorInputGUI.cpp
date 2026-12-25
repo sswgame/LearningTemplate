@@ -57,7 +57,7 @@ namespace sw::editor
                                                   pPeek->DataSize == static_cast<int32>( sizeof( EditorDragPayload ) );
                 if ( bOurPayload == false )
                     return false;
-                std::memcpy( &outPayload, pPeek->Data, sizeof( outPayload ) );
+                Memory::copy( &outPayload, pPeek->Data, sizeof( outPayload ) );
                 return acceptedKinds.contains( outPayload._kind );
             }
 
@@ -67,7 +67,7 @@ namespace sw::editor
                 const ImGuiPayload* pPayload = ImGui::AcceptDragDropPayload( EditorInputGUI::kPayloadTypeName, flags );
                 if ( pPayload == nullptr )
                     return false;
-                std::memcpy( &outPayload, pPayload->Data, sizeof( outPayload ) );
+                Memory::copy( &outPayload, pPayload->Data, sizeof( outPayload ) );
                 outbDelivered = pPayload->IsDelivery();
                 return true;
             }

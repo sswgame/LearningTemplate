@@ -13,6 +13,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
 
@@ -26,7 +27,7 @@ namespace
     template <typename THandle>
     void beginFrameOnOtherThread( RHIUploadLog<THandle>& log )
     {
-        std::thread frameThread{ [&log]()
+        thread frameThread{ ThreadTestAccess::getKey(), "TestWorker", [&log]()
         { log.beginFrame(); } };
         frameThread.join();
     }
@@ -162,11 +163,11 @@ SW_TEST_CASE( RHIBufferUploadQueueTest, OtherThreadUpdatesWaitForBeginFrame )
     device.bindResourceFront( RHIBackend{}, capabilities );
     const RHIBufferHandle buffer   = device.makeBuffer();
     const RHIBufferHandle released = device.makeBuffer();
-    device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
+    device.setRenderThreadFlush( []( void* ) {}, nullptr, ThreadUtil::getCurrentThreadID() ); // 이 스레드가 렌더 스레드다
 
     const uint32    value = 1;
     RHISubmitResult arrResult[2]{ RHISubmitResult::Busy, RHISubmitResult::Busy };
-    std::thread     worker{ [&]()
+    thread     worker{ ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         arrResult[0] = device.updateBuffer( buffer, &value, sizeof( value ) );
         arrResult[1] = device.updateBuffer( released, &value, sizeof( value ) );
@@ -185,7 +186,7 @@ SW_TEST_CASE( RHIBufferUploadQueueTest, OtherThreadUpdatesWaitForBeginFrame )
     device.endFrame( false, false );
 
     device._bufferUpdateResult = RHISubmitResult::Busy;
-    std::thread busyWorker{ [&]()
+    thread busyWorker{ ThreadTestAccess::getKey(), "TestWorker", [&]()
     { arrResult[0] = device.updateBuffer( buffer, &value, sizeof( value ) ); } };
     busyWorker.join();
     device.beginFrame();
@@ -195,7 +196,7 @@ SW_TEST_CASE( RHIBufferUploadQueueTest, OtherThreadUpdatesWaitForBeginFrame )
     device.beginFrame();
     SW_EXPECT_EQUAL( 3u, device._bufferUpdateCount );
     device.endFrame( false, false );
-    device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
+    device.setRenderThreadFlush( nullptr, nullptr, thread::id{} );
 }
 
 /**
@@ -211,7 +212,7 @@ SW_TEST_CASE( RHIBufferUploadRouteTest, UploadBetweenResumablePassesKeepsTheNati
     device.bindResourceFront( RHIBackend{}, capabilities );
     const RHIBufferHandle buffer = device.makeBuffer();
     const uint32          value  = 1;
-    device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
+    device.setRenderThreadFlush( []( void* ) {}, nullptr, ThreadUtil::getCurrentThreadID() ); // 이 스레드가 렌더 스레드다
 
     context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear ) );
     context.suspendRenderPass();
@@ -231,7 +232,7 @@ SW_TEST_CASE( RHIBufferUploadRouteTest, UploadBetweenResumablePassesKeepsTheNati
     SW_EXPECT_EQUAL( 2u, context._endNativeCount );
     context.endRenderPassForCopy(); // 닫을 패스가 없다
     SW_EXPECT_EQUAL( 2u, context._endNativeCount );
-    device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
+    device.setRenderThreadFlush( nullptr, nullptr, thread::id{} );
 }
 
 /**
@@ -386,12 +387,12 @@ SW_TEST_CASE( RHITextureUploadRouteTest, OffRenderThreadOnlyUploadsFirstContent 
     constexpr RHITextureHandle kTexture{ 0x100000012ull };
     const vector<uint8>        whole( MathUtil::multiplySize( 64, 64, 4 ), 1 );
     const vector<uint8>        part( 2 * 2 * 4, 2 );
-    device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
+    device.setRenderThreadFlush( []( void* ) {}, nullptr, ThreadUtil::getCurrentThreadID() ); // 이 스레드가 렌더 스레드다
 
     RHISubmitResult arrResult[3]{ RHISubmitResult::Accepted, RHISubmitResult::Accepted, RHISubmitResult::Accepted };
     device._textureUploadResult = RHISubmitResult::Busy;
     SW_EXPECT_LOG( "RHI.TextureRewriteOffRenderThread" );
-    std::thread loader{ [&]()
+    thread loader{ ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         arrResult[0]                = device.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result;
         device._textureUploadResult = RHISubmitResult::Accepted;
@@ -408,11 +409,11 @@ SW_TEST_CASE( RHITextureUploadRouteTest, OffRenderThreadOnlyUploadsFirstContent 
     SW_EXPECT_EQUAL( 3u, device._textureUploadCount );
 
     device.releaseHandle( kTexture ); // 렌더 스레드의 해제는 바로 내린다
-    std::thread nextLoader{ [&]()
+    thread nextLoader{ ThreadTestAccess::getKey(), "TestWorker", [&]()
     { arrResult[0] = device.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result; } };
     nextLoader.join();
     SW_EXPECT_TRUE( arrResult[0] == RHISubmitResult::Accepted );
-    device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
+    device.setRenderThreadFlush( nullptr, nullptr, thread::id{} );
 }
 
 SW_TEST_FILE_END()

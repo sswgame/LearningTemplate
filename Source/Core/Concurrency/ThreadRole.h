@@ -10,8 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Concurrency/atomic.h"
-
-#include <thread>
+#include "Core/Concurrency/thread.h"
 
 #if defined( SW_COMPILER_CLANG )
     #define SW_THREAD_ANNOTATION_INTERNAL( attribute ) __attribute__( ( attribute ) )
@@ -69,10 +68,10 @@ namespace sw
     {
     public:
         /** @brief 이 스레드를 역할의 소유자로 정합니다(역할이 시작되는 지점 — 스레드 시작 · 다시 세움). */
-        void attachToCurrentThread() { attachToThread( std::this_thread::get_id() ); }
+        void attachToCurrentThread() { attachToThread( ThreadUtil::getCurrentThreadID() ); }
 
         /** @brief @p owner 스레드를 역할의 소유자로 정합니다(다른 스레드가 소유 스레드를 띄우며 정할 때). */
-        void attachToThread( [[maybe_unused]] std::thread::id owner )
+        void attachToThread( [[maybe_unused]] thread::id owner )
         {
 #if defined( SW_DO_CHECKS )
             _owner.store( owner, std::memory_order_release );
@@ -83,7 +82,7 @@ namespace sw
         void detach()
         {
 #if defined( SW_DO_CHECKS )
-            _owner.store( std::thread::id{}, std::memory_order_release );
+            _owner.store( thread::id{}, std::memory_order_release );
 #endif
         }
 
@@ -95,10 +94,10 @@ namespace sw
         void assertHeld() const SW_ASSERT_CAPABILITY_LOCK( this )
         {
 #if defined( SW_DO_CHECKS )
-            const std::thread::id owner = _owner.load( std::memory_order_acquire );
-            if ( owner == std::thread::id{} )
+            const thread::id owner = _owner.load( std::memory_order_acquire );
+            if ( owner == thread::id{} )
                 return;
-            SW_LOW_LEVEL_ASSERT( owner == std::this_thread::get_id(), "ThreadRole: entered from a thread that does not own the role - bind the owner where the role starts" );
+            SW_LOW_LEVEL_ASSERT( owner == ThreadUtil::getCurrentThreadID(), "ThreadRole: entered from a thread that does not own the role - bind the owner where the role starts" );
 #endif
         }
 
@@ -108,7 +107,7 @@ namespace sw
     private:
         friend class ScopedThreadRoleBorrow;
 #if defined( SW_DO_CHECKS )
-        mutable atomic<std::thread::id> _owner{};
+        mutable atomic<thread::id> _owner{};
 #endif
     };
 
@@ -124,7 +123,7 @@ namespace sw
             : _role{ role }
         {
 #if defined( SW_DO_CHECKS )
-            _previous = _role._owner.exchange( std::this_thread::get_id(), std::memory_order_acq_rel );
+            _previous = _role._owner.exchange( ThreadUtil::getCurrentThreadID(), std::memory_order_acq_rel );
 #endif
         }
 
@@ -141,7 +140,7 @@ namespace sw
     private:
         [[maybe_unused]] ThreadRole& _role; // Debug 만 읽는다
 #if defined( SW_DO_CHECKS )
-        std::thread::id _previous{};
+        thread::id _previous{};
 #endif
     };
 

@@ -1066,7 +1066,7 @@ namespace
                     const uint64 userDataB = toRunUserData( event._userDataB, bOtherRun );
                     outListContact.push_back( ContactKey{ step, event._phase, MathUtil::min( userDataA, userDataB ), MathUtil::max( userDataA, userDataB ) } );
                 }
-                std::sort( outListContact.begin() + static_cast<std::ptrdiff_t>( firstContact ), outListContact.end() );
+                VectorUtil::sortRange( outListContact.begin() + static_cast<std::ptrdiff_t>( firstContact ), outListContact.end() );
             }
         }
 
@@ -1504,7 +1504,7 @@ namespace
             listJoint[2]._anchorB = float3{ 0.9f, 1.5f, 0.0f };
             listJoint[2]._type    = PhysicsJointType::Distance;
             if ( bOtherRun )
-                std::reverse( listJoint.begin(), listJoint.end() );
+                VectorUtil::reverse( listJoint );
             for ( const PhysicsJointDesc3D& joint : listJoint )
             {
                 if ( scene.createJoint( joint ).isValid() == false )

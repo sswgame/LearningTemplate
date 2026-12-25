@@ -5,11 +5,10 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Concurrency/condition_variable.h"
 
 #include "Framework/TestStepContext.h"
 #include "Framework/ThreadTestAccess.h"
-
-#include <condition_variable>
 
 namespace sw::test
 {
@@ -20,7 +19,7 @@ namespace sw::test
     struct HostFrameTestRun::State
     {
         mutex                       _mutex;
-        std::condition_variable_any _changed;
+        condition_variable _changed;
         TestHostCall _pendingCall   SW_GUARDED_BY( _mutex ){};
         TestStep _pendingWait       SW_GUARDED_BY( _mutex ){ TestStep::Continue };
         bool _bPending              SW_GUARDED_BY( _mutex ){ false }; ///< NOLINT(sw-bool-flag): 조건 변수가 잠금 아래 읽는 값이다 — 비트필드는 잠금 계약 주석을 달 수 없다

@@ -155,7 +155,7 @@ namespace
         {
             listNanosPerTask.push_back( pMeasure( manager, counter ) / static_cast<int64>( taskCountPerRun ) );
         }
-        std::sort( listNanosPerTask.begin(), listNanosPerTask.end() );
+        VectorUtil::sort( listNanosPerTask );
 
         const uint32 workerCount = manager.getWorkerCount();
         uint32       minCount    = 0xFFFFFFFFu;

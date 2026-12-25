@@ -1483,10 +1483,10 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeCacheSlotNeverPairsAGenerationWith
     SW_EXPECT_FALSE( slot.tryGet( 0, pInitial ) );
     SW_EXPECT_TRUE( pInitial == &arrInfo[1] );
 
-    sw::vector<std::thread> listThread;
+    sw::vector<sw::thread> listThread;
     for ( uint32 writerIndex = 0; writerIndex < kWriterCount; ++writerIndex )
     {
-        listThread.emplace_back( [&slot, &arrInfo, writerIndex]()
+        listThread.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&slot, &arrInfo, writerIndex]()
         {
             for ( uint32 iteration = 0; iteration < kIterationCount; ++iteration )
             {
@@ -1497,7 +1497,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeCacheSlotNeverPairsAGenerationWith
     }
     for ( uint32 readerIndex = 0; readerIndex < kReaderCount; ++readerIndex )
     {
-        listThread.emplace_back( [&slot, &arrInfo, &mismatchCount, readerIndex]()
+        listThread.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&slot, &arrInfo, &mismatchCount, readerIndex]()
         {
             for ( uint32 iteration = 0; iteration < kIterationCount; ++iteration )
             {
@@ -1510,9 +1510,9 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeCacheSlotNeverPairsAGenerationWith
             }
         } );
     }
-    for ( std::thread& thread : listThread )
+    for ( sw::thread& worker : listThread )
     {
-        thread.join();
+        worker.join();
     }
 
     SW_EXPECT_EQUAL( uint32( 0 ), mismatchCount.load() );

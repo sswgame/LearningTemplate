@@ -834,7 +834,7 @@ namespace sw
         const vector<string_view> listRoot = StringUtil::split( absoluteRoot, "/", StringUtil::kSplitDropEmpty );
         const vector<string_view> listPath = StringUtil::split( absolutePath, "/", StringUtil::kSplitDropEmpty );
 
-        const size_t shorterCount = std::min( listRoot.size(), listPath.size() );
+        const size_t shorterCount = MathUtil::min( listRoot.size(), listPath.size() );
         size_t       commonCount  = 0;
         while ( commonCount < shorterCount && PathText::isSameDiskPath( listRoot[commonCount], listPath[commonCount] ) )
         {

@@ -82,7 +82,7 @@ namespace sw
             /** @brief 수치 줄의 성분을 @p outArr 앞쪽에 읽습니다(성분 수 0 이면 아무것도 읽지 않는다). */
             static void loadComponents( const WidgetStyle& style, const FieldRow& row, float32 ( &outArr )[WidgetStyle::kComponentCount] )
             {
-                std::memcpy( outArr, reinterpret_cast<const uint8*>( &style ) + row._offset, row._componentCount * sizeof( float32 ) );
+                Memory::copy( outArr, reinterpret_cast<const uint8*>( &style ) + row._offset, row._componentCount * sizeof( float32 ) );
             }
 
             static bool isSameFont( const FontDesc& lhs, const FontDesc& rhs ) { return lhs._family == rhs._family && lhs._weight == rhs._weight && lhs._slant == rhs._slant; }
@@ -138,7 +138,7 @@ namespace sw
         if ( componentCount == 0 )
             return;
         uint8* pBase = reinterpret_cast<uint8*>( this );
-        std::memcpy( pBase + WidgetStyleInternal::getRow( field )._offset, arr, componentCount * sizeof( float32 ) );
+        Memory::copy( pBase + WidgetStyleInternal::getRow( field )._offset, arr, componentCount * sizeof( float32 ) );
     }
 
     void WidgetStyle::copyFieldFrom( const WidgetStyle& source, UIStyleField field )
@@ -148,7 +148,7 @@ namespace sw
         {
             // 두 값이 같은 형식이라 같은 오프셋이다 — 성분 배열을 거치지 않고 표를 한 번만 읽어 옮긴다.
             const size_t offset = WidgetStyleInternal::getRow( field )._offset;
-            std::memcpy( reinterpret_cast<uint8*>( this ) + offset, reinterpret_cast<const uint8*>( &source ) + offset, componentCount * sizeof( float32 ) );
+            Memory::copy( reinterpret_cast<uint8*>( this ) + offset, reinterpret_cast<const uint8*>( &source ) + offset, componentCount * sizeof( float32 ) );
         }
         else if ( field == UIStyleField::Font )
         {

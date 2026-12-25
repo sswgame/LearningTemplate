@@ -62,6 +62,10 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 23. 엔진 시설이 있는 표준 · C 함수(`docs/agents/CppStyle.md` Existing facilities · Locks): `std::function` · `std::chrono` 시계와 OS 시계(`QueryPerformanceCounter` ·
    `clock_gettime` 류) · 환경 변수 읽기 · 쓰기 · 지우기(`getenv` · `setenv` · `unsetenv` · `putenv` · `Get/SetEnvironmentVariable` 류) · `atoi` · `strtol` 류 · libm 삼각함수
    (`std::sin` · `::atan2` · `sinf` 류) · `std::abort` · `std::` 잠금.
+   자체 형식 · 창구가 있는 나머지 표준 이름도 같다(사용자 지시 2026-12-26 — 자체 것과 섞이지 않게): `std::thread` · `this_thread` · 조건 변수 · `call_once` · `string_view` · `pair` ·
+   스마트 포인터 · `memcpy` 류 · `MathUtil` 에 있는 수학 함수(`sqrt` · `min` · `isnan` 류) · `std::sort` · 목록 전체를 도는 `any_of` · `all_of` · `none_of` · `count_if` · `reverse` · `remove_if`.
+   마지막 갈래는 `X.begin(), X.end()` 꼴만 짚는다. 일부 구간만 도는 자리와 반복자를 돌려받는 `find_if` 는 표준 알고리즘이 맞는 도구라 두고, 창구가 없는 이름(`std::move` ·
+   `lower_bound` · `fill` · `log10` · 형질)도 둔다.
    std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현 파일(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
    `Scripts/lint/rules/cpp_style/CppStyle.json` 의 `_facilityOwner`(경로 → 까닭)에 둔다.
 24. Existing facilities 표의 "쓰지 않는 것" 열(`docs/agents/CppStyle.md`): `printf` · `assert` · `rand` · `system` 과 프로세스 띄우기(`popen` · `CreateProcess` · `fork` · `exec*`) ·

@@ -116,7 +116,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, AppliesEverythingInOneTransaction )
     string              error;
     {
         const expected<void> result = SQLMigrationRunnerTestUtil::applyTwo( driver );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     const vector<string> listSQL = driver.getSQLLog();
     SW_REQUIRE_EQUAL( size_t( 9 ), listSQL.size() );
@@ -138,7 +138,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, HistoryRecordsTheOriginalChecksumAsParamet
     string              error;
     {
         const expected<void> result = SQLMigrationRunnerTestUtil::applyTwo( driver );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     const vector<test::FakeSQLDriver::Statement> listStatement = driver.getStatements();
     SW_REQUIRE_TRUE( listStatement.size() > 5 );
@@ -157,7 +157,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, AppliedMigrationIsSkipped )
     string error;
     {
         const expected<void> result = SQLMigrationRunnerTestUtil::applyTwo( driver );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     SW_EXPECT_EQUAL( 0, driver.countSQL( "CREATE FIRST" ) );
     SW_EXPECT_EQUAL( 1, driver.countSQL( "CREATE SECOND" ) );
@@ -335,11 +335,11 @@ SW_TEST_CASE( SQLMigrationRunnerTest, FailedRunLeavesTheSQLiteDatabaseUntouched 
     listMigration.pop_back();
     {
         const expected<void> result = SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 1 } );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() ); // 트랜잭션을 남기지 않았으니 다시 된다
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() ); // 트랜잭션을 남기지 않았으니 다시 된다
     }
     {
         const expected<void> result = SQLMigrationRunner::apply( *connection, listMigration, UnixMilliseconds{ 2 } );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() ); // 두 번째는 할 일이 없다
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() ); // 두 번째는 할 일이 없다
     }
     SW_REQUIRE_TRUE( connection->execute( "SELECT count( * ) FROM sw_schema_migration", nullptr, 0, &rowSet ) == SQLResult::Ok );
     SW_EXPECT_EQUAL( int64( 1 ), rowSet._listRow[0][0]._integer );
@@ -359,12 +359,12 @@ SW_TEST_CASE( SQLMigrationRunnerTest, ShippedFoldersLoad )
     vector<SQLMigration> listSQLite;
     {
         const expected<void> result = SQLMigrationRunner::loadMigrations( "common/sql/service_store", "sqlite", listSQLite );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     vector<SQLMigration> listPostgres;
     {
         const expected<void> result = SQLMigrationRunner::loadMigrations( "common/sql/service_store", "postgres", listPostgres );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), listSQLite.size() ); // 첫 판 하나
     SW_REQUIRE_EQUAL( size_t( 1 ), listPostgres.size() );
@@ -375,7 +375,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, ShippedFoldersLoad )
     vector<string> listDriverName;
     {
         const expected<void> result = SQLMigrationRunner::collectDialectDriverNames( "common/sql/service_store", listDriverName );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     SW_EXPECT_EQUAL( size_t( 2 ), listDriverName.size() );
 }
@@ -392,7 +392,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, ListPicksDialectFileAndNormalizesLineEnds 
     vector<SQLMigration> listAlpha;
     {
         const expected<void> result = fixture.load( "alpha", listAlpha );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     SW_REQUIRE_EQUAL( size_t( 2 ), listAlpha.size() );
     SW_EXPECT_EQUAL( string( "ALPHA A" ), listAlpha[0]._sql );
@@ -403,7 +403,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, ListPicksDialectFileAndNormalizesLineEnds 
     vector<SQLMigration> listBeta;
     {
         const expected<void> result = fixture.load( "beta", listBeta );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     SW_REQUIRE_EQUAL( size_t( 2 ), listBeta.size() );
     SW_EXPECT_EQUAL( string( "COMMON\nA" ), listBeta[0]._sql ); // 체크아웃의 줄 끝이 체크섬을 바꾸지 않는다
@@ -505,7 +505,7 @@ SW_TEST_CASE( SQLMigrationRunnerTest, DriverWithoutItsFileIsRefusedAndNamesAreCo
     vector<string> listDriverName{ "alpha" };
     {
         const expected<void> result = SQLMigrationRunner::collectDialectDriverNames( fixture._folderID, listDriverName );
-        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     SW_EXPECT_EQUAL( size_t( 2 ), listDriverName.size() ); // 겹치지 않게 더한다
 }
