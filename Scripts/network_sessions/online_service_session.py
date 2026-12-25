@@ -8,6 +8,7 @@
   py -3 -m Scripts online-service-session friends                                # 서버 하나 · 클라이언트 둘: 활동 문구 · 친구 지우기 · 막은 상대의 신청 숨김
   py -3 -m Scripts online-service-session party                                  # 서버 하나 · 클라이언트 둘: 파티 초대 → 파티째 줄 서기 → 빠지기 → 추방
   py -3 -m Scripts online-service-session duplicate_login                        # 서버 하나 · 클라이언트 둘(같은 계정): 나중 로그인이 앞 세션을 밀어낸다
+  py -3 -m Scripts online-service-session resume                                 # 서버 하나 · 클라이언트 하나: 끊었다 다시 붙으면 로그인 없이 토큰으로 돌아온다
   py -3 -m Scripts online-service-session channel_queue                          # 개발 설정(정원 1 채널)의 서버 하나 · 클라이언트 둘: 찬 채널 → 줄 → 자리가 나면 옮겨진다
   py -3 -m Scripts online-service-session maintenance                            # 서버 하나 · 클라이언트 하나: 공지 · 채널 점검 · 전체 점검 → 해제
   py -3 -m Scripts online-service-session drain                                  # 매치 서버 하나 · 클라이언트 하나: 관리 채널의 종료 요청 → 접속자를 기다림 → 기한 전에 끝남
@@ -73,6 +74,7 @@ _CHAT_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/chat_{role}.scenario.xml" for r
 _FRIENDS_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/friend_manage_{role}.scenario.xml" for role in ("first", "second"))
 _DUPLICATE_LOGIN_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/duplicate_login_{role}.scenario.xml" for role in ("first", "second"))
 _CHANNEL_QUEUE_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/channel_queue_{role}.scenario.xml" for role in ("first", "second"))
+_RESUME_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/resume.scenario.xml"
 _MAINTENANCE_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/maintenance.scenario.xml"
 _SERVER_EXIT_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/drain.scenario.xml"
 _DEV_SERVER_CONFIG = "Config/Server/Online/Hub.dev.json"   # 정원 1 인 채널 · 가짜 영수증 제공자를 둔 개발 설정
@@ -100,10 +102,11 @@ _FRIENDS_ITEM = CtestItem(("online-service-session", "friends"), 900, _FRIENDS_S
 _PARTY_ITEM = CtestItem(("online-service-session", "party"), 900, _PARTY_SCENARIOS)
 _DUPLICATE_LOGIN_ITEM = CtestItem(("online-service-session", "duplicate_login"), 900, _DUPLICATE_LOGIN_SCENARIOS)
 _CHANNEL_QUEUE_ITEM = CtestItem(("online-service-session", "channel_queue"), 900, _CHANNEL_QUEUE_SCENARIOS)
+_RESUME_ITEM = CtestItem(("online-service-session", "resume"), 900, (_RESUME_SCENARIO,))
 _MAINTENANCE_ITEM = CtestItem(("online-service-session", "maintenance"), 900, (_MAINTENANCE_SCENARIO,))
 _ADMIN_ITEM = CtestItem(("online-service-session", "admin_live"), 1500, (_ADMIN_SCENARIO,))   # 신고를 남기는 채팅 짝도 띄우지만 그 시나리오의 주인은 `chat` 항목이다(시나리오 → 항목은 하나)
 _SERVER_EXIT_ITEM = CtestItem(("online-service-session", "drain"), 900, (_SERVER_EXIT_SCENARIO,))
-CTEST_ITEMS = (_ADMIN_ITEM, _DUPLICATE_LOGIN_ITEM, _CHANNEL_QUEUE_ITEM, _MAINTENANCE_ITEM, _SERVER_EXIT_ITEM, _CHAT_ITEM, _FRIENDS_ITEM, _PARTY_ITEM, _RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _CHANNEL_ITEM, _CHANNEL_KICK_ITEM, _RAID_ITEM, _STRANGER_ITEM, _WORLD_BOSS_ITEM)
+CTEST_ITEMS = (_ADMIN_ITEM, _DUPLICATE_LOGIN_ITEM, _RESUME_ITEM, _CHANNEL_QUEUE_ITEM, _MAINTENANCE_ITEM, _SERVER_EXIT_ITEM, _CHAT_ITEM, _FRIENDS_ITEM, _PARTY_ITEM, _RUN_ITEM, _PEOPLE_ITEM, _LOBBY_ITEM, _APPEAL_ITEM, _ROOM_ITEM, _CHANNEL_ITEM, _CHANNEL_KICK_ITEM, _RAID_ITEM, _STRANGER_ITEM, _WORLD_BOSS_ITEM)
 
 
 def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tuple[str, ...] = (), request_burst: int = 0, server_kind: str = "",
@@ -464,6 +467,32 @@ def _run_duplicate_login(argument: argparse.Namespace) -> int:
                     second_after_log="Hub.OnlineLoggedIn")
 
 
+def _run_resume(argument: argparse.Namespace) -> int:
+    problems: list[str] = []
+    with MultiProcessSession("online-service-session", argument.preset, "OnlineLocalRun/resume", budget_seconds=_RESUME_ITEM.session_seconds, frame_barrier_paced=True) as group:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
+            return int(ExitCode.USAGE_ERROR)
+        started = _start_server(group, list_exe[0], argument.server_config)
+        if started is None:
+            return int(ExitCode.FAILURE)
+        server, service_port = started
+        client = group.start_scenario("client", list_exe[1], _RESUME_SCENARIO, {"gv_onlineServerAddress": f"127.0.0.1:{service_port}"}, stdin=True)
+        # 금화 우편은 접속한 계정에게만 간다 — 로그인한 뒤, 그리고 토큰으로 돌아온 뒤에 하나씩 보낸다.
+        for count, (client_log, amount) in enumerate((("Hub.OnlineLoggedIn", 50), ("Hub.OnlineServiceStatus", 25)), start=1):
+            if not client.wait_for_log(client_log, SESSION_SCENARIO_SECONDS):
+                problems.append(f"the client never logged {client_log}")
+                break
+            server.send_if_running(f"hub.online.sendmail {amount} hub_dev")
+            if not server.wait_for_log("Hub.OnlineSelfMailSent", SESSION_EVENT_SECONDS, count=count):
+                problems.append(f"the server did not store gold mail {count}")
+                break
+            client.send_if_running("hub.online.listmail")
+        client.wait(SESSION_SCENARIO_SECONDS)
+        server.stop()
+    return _finish(server, [client], problems, "login -> disconnect -> reconnect -> resumed by token with the same wallet, no unexpected errors or warnings")
+
+
 def _run_channel_queue(argument: argparse.Namespace) -> int:
     return _run_two(argument, _CHANNEL_QUEUE_ITEM, _drive_channel_queue, "full channel -> queued -> seat freed -> moved by the server, no unexpected errors or warnings",
                     second_after_log="Hub.OnlineServiceStatus", server_config=_DEV_SERVER_CONFIG)
@@ -593,12 +622,12 @@ class OnlineServiceSessionCommand(Command):
     help = "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · people · lobby · appeal · room · channels · channelkick · raid · stranger_road · world_boss · admin_live)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("mode", choices=("run", "people", "chat", "friends", "party", "duplicate_login", "channel_queue", "maintenance", "drain", "lobby", "appeal", "room", "channels", "channelkick", "raid", "stranger_road", "world_boss", "admin_live"),
-                            help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래, chat: 채팅 · 막기 · 채팅 금지, friends: 친구 지우기 · 막기 · 활동 문구, party: 파티로 줄 서기, duplicate_login: 같은 계정의 두 번째 로그인, channel_queue: 찬 채널의 대기열, maintenance: 점검 · 공지, drain: 접속자를 기다리는 서버 종료, lobby: 클라이언트 셋의 로비 추방, appeal: 정지 계정의 이의 신청, room: 방 설정으로 방을 만들어 매치 서버가 적용, channels: 게임 채널 목록 · 이동 · 거절, channelkick: 채널 운영자의 추방, raid: 다른 채널의 둘이 전용 레이드 인스턴스에 다녀온다, stranger_road: 낯선 두 사람을 서버가 짝지어 동행, world_boss: 월드 보스 · 채널 경험치 일정의 닫힘 · 열림, admin_live: 에디터의 GM 도구를 서버에 붙인다")
+        parser.add_argument("mode", choices=("run", "people", "chat", "friends", "party", "duplicate_login", "resume", "channel_queue", "maintenance", "drain", "lobby", "appeal", "room", "channels", "channelkick", "raid", "stranger_road", "world_boss", "admin_live"),
+                            help="run: 로그인 → 우편 목록 → 매칭 → 순위표, people: 클라이언트 둘의 친구 · 거래, chat: 채팅 · 막기 · 채팅 금지, friends: 친구 지우기 · 막기 · 활동 문구, party: 파티로 줄 서기, duplicate_login: 같은 계정의 두 번째 로그인, resume: 토큰 재접속, channel_queue: 찬 채널의 대기열, maintenance: 점검 · 공지, drain: 접속자를 기다리는 서버 종료, lobby: 클라이언트 셋의 로비 추방, appeal: 정지 계정의 이의 신청, room: 방 설정으로 방을 만들어 매치 서버가 적용, channels: 게임 채널 목록 · 이동 · 거절, channelkick: 채널 운영자의 추방, raid: 다른 채널의 둘이 전용 레이드 인스턴스에 다녀온다, stranger_road: 낯선 두 사람을 서버가 짝지어 동행, world_boss: 월드 보스 · 채널 경험치 일정의 닫힘 · 열림, admin_live: 에디터의 GM 도구를 서버에 붙인다")
         parser.add_argument("--server-config", default=HUB_SERVER_CONFIG, help="서버 설정(옆 .online.json 과 함께) — 저장소 · 키트 · 제공자를 고른다(people 은 시드 계정 둘이 있어야 한다)")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help="빌드 프리셋(build/<프리셋>/Bin 의 Server · App 을 쓴다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        run_mode = {"run": _run, "people": _run_people, "chat": _run_chat, "friends": _run_friends, "party": _run_party, "duplicate_login": _run_duplicate_login, "channel_queue": _run_channel_queue, "maintenance": _run_maintenance, "drain": _run_server_exit, "lobby": _run_lobby, "appeal": _run_appeal, "room": _run_room, "channels": _run_channels,
+        run_mode = {"run": _run, "people": _run_people, "chat": _run_chat, "friends": _run_friends, "party": _run_party, "duplicate_login": _run_duplicate_login, "resume": _run_resume, "channel_queue": _run_channel_queue, "maintenance": _run_maintenance, "drain": _run_server_exit, "lobby": _run_lobby, "appeal": _run_appeal, "room": _run_room, "channels": _run_channels,
                     "channelkick": _run_channel_kick, "raid": _run_raid, "stranger_road": _run_stranger_road, "world_boss": _run_world_boss, "admin_live": _run_admin_live}
         return run_mode[args.mode](args)
