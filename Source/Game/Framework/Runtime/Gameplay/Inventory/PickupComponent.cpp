@@ -77,15 +77,15 @@ namespace sw
 
     bool PickupComponent::giveTo( const GameObject& target )
     {
-        if ( _item.isEmpty() )
+        if ( _item.isEmpty() || getOwner().isDestroyed() ) // 부서져 되감기가 꺼 둔 것은 조각을 든 채 남아 있다
             return false;
         // 협동 파티는 규칙(차례 · 굴림)에 따라 받는 사람을 바꾼다
         GameObjectManager* const  pWorld = findMutableManager();
         CoopGroupComponent* const pGroup = pWorld != nullptr ? CoopGroupComponent::find( *pWorld ) : nullptr;
         if ( pGroup != nullptr && pGroup->canGrantLoot() == false )
             return false; // 서버가 받는 사람을 정한다
-        const GameObject&       recipient  = pGroup != nullptr ? pGroup->chooseLootRecipient( target ) : target;
-        const GameObject* const pBagObject = IItemCollector::findBagObject( recipient );
+        const GameObject* const pChosen    = pGroup != nullptr ? pGroup->chooseLootRecipient( target ) : nullptr;
+        const GameObject* const pBagObject = IItemCollector::findBagObject( pChosen != nullptr ? *pChosen : target );
         IItemCollector* const   pReceiver  = pBagObject != nullptr ? pBagObject->findInterface<IItemCollector>() : nullptr;
         if ( pReceiver == nullptr || pReceiver->receiveStack( _item ) != ItemGrantResult::Granted )
         {
@@ -93,9 +93,10 @@ namespace sw
                                pReceiver == nullptr ? "no bag on it or its controller" : "its bag is full" );
             return false;
         }
-        if ( pGroup != nullptr )
+        const bool bTurnTaken = pChosen != nullptr; // 규칙이 고르지 않은 줍기(파티 밖 · 주운 사람이 갖는 규칙)는 차례를 쓰지 않는다
+        if ( bTurnTaken )
             pGroup->commitLootTurn();
-        consume( *pBagObject, pGroup != nullptr );
+        consume( *pBagObject, bTurnTaken );
         return true;
     }
 
@@ -171,7 +172,7 @@ namespace sw
         {
             const GameObject&     object         = pPickup->getOwner();
             const SceneComponent* pRoot          = object.getPrimarySceneComponent();
-            const bool            bNothingToTake = pRoot == nullptr || pPickup->getItem().isEmpty();
+            const bool            bNothingToTake = pRoot == nullptr || pPickup->getItem().isEmpty() || object.isDestroyed();
             if ( bNothingToTake || object.getHandle() == inoutRefused )
                 continue;
             nearest.offer( float3::getDistance( search._center, pRoot->getWorldPosition() ), pPickup );
@@ -196,12 +197,16 @@ namespace sw
 
     InventoryCommandResult PickupComponent::pickUp( Inventory& bag, const GameObject& bagObject )
     {
-        if ( _item.isEmpty() )
+        if ( _item.isEmpty() || getOwner().isDestroyed() ) // `giveTo` 와 같다
             return InventoryCommandResult::EmptySlot;
         const GameObjectManager* const  pWorld = findMutableManager();
         const CoopGroupComponent* const pGroup = pWorld != nullptr ? CoopGroupComponent::find( *pWorld ) : nullptr;
-        if ( pGroup != nullptr && pGroup->canGrantLoot() == false )
-            return InventoryCommandResult::NotUsable; // `giveTo` 와 같다 — 서버의 것이 남아 두 번 줍는다
+        if ( pGroup != nullptr )
+        {
+            if ( pGroup->canGrantLoot() == false )
+                return InventoryCommandResult::NotUsable;                                             // `giveTo` 와 같다 — 서버의 것이 남아 두 번 줍는다
+            return giveTo( bagObject ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom; // 받는 사람은 파티의 규칙(차례 · 굴림)이 정한다
+        }
         if ( bag.addStack( _item ) == false )
             return InventoryCommandResult::NoRoom;
         consume( bagObject, false );

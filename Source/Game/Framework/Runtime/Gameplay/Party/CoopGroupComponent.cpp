@@ -26,6 +26,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
@@ -601,34 +602,34 @@ namespace sw
         return bPlaced && float3::getDistance( pOwnerRoot->getWorldPosition(), pPawnRoot->getWorldPosition() ) <= _questShareRange;
     }
 
-    const GameObject& CoopGroupComponent::chooseLootRecipient( const GameObject& collector )
+    const GameObject* CoopGroupComponent::chooseLootRecipient( const GameObject& collector )
     {
         const GameObjectManager* const pManager = findManager();
         const bool                     bDecides = CoopGroupComponentInternal::isServerWorld( pManager );
         if ( bDecides == false || _lootRule == CoopLootRule::Collector )
-            return collector;
+            return nullptr;
         const GameObject* const pController = PawnComponent::findControllerObject( *pManager, collector );
         const bool              bMember     = findSeatOfController( collector ).has_value() || ( pController != nullptr && findSeatOfController( *pController ).has_value() );
         if ( bMember == false )
-            return collector;
+            return nullptr;
         vector<const GameObject*> listEligible;
         for ( uint32 index = 0; index < static_cast<uint32>( _listSeat.size() ); ++index )
         {
             if ( _listSeat[index]._connectionID == kNoConnection )
                 continue;
             const GameObject* const pPlayer = pManager->resolveGameObject( findPlayerHandle( index ) );
-            if ( pPlayer != nullptr )
+            if ( pPlayer != nullptr && IItemCollector::findBagObject( *pPlayer ) != nullptr ) // 받을 가방이 없는 자리에 차례가 멈추면 아무도 줍지 못한다
                 listEligible.push_back( pPlayer );
         }
         const int32 count = static_cast<int32>( listEligible.size() );
         if ( count < 2 )
-            return collector;
+            return nullptr;
         if ( _lootRule == CoopLootRule::Roll )
         {
             ensureSeeded();
-            return *listEligible[static_cast<size_t>( _random.nextInt( 0, count - 1 ) )];
+            return listEligible[static_cast<size_t>( _random.nextInt( 0, count - 1 ) )];
         }
-        return *listEligible[_lootCursor % static_cast<uint32>( count )];
+        return listEligible[_lootCursor % static_cast<uint32>( count )];
     }
 
     int32 CoopGroupComponent::getHumanCount() const

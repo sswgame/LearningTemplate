@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Loot/ItemBoxComponent.h"
@@ -335,6 +336,45 @@ SW_TEST_CASE( LootGrantTest, RewoundPickupMovesTheItemBackOrStaysGone )
             SW_EXPECT_EQUAL( 1, pPickup->getItem()._count );
         }
     }
+}
+
+/** @brief [LootGrantTest] 줍지 않고 부서진 월드 아이템은 되감기가 조각째 꺼 두어도 주울 수 없고, 줍는 것을 찾는 AI 도 고르지 않습니다. */
+SW_TEST_CASE( LootGrantTest, DestroyedPickupHeldByRewindCannotBeTaken )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="gem" name="Gem" category="Loot" maxStack="5" value="1"/></ItemCatalog>)", "TestLootGrants" ) );
+
+    GameObjectManager   manager;
+    InventoryComponent* pBag       = manager.createGameObject( hashed_string( "Bag" ) )->addComponent<InventoryComponent>();
+    GameObject*         pWorldItem = manager.createGameObject( hashed_string( "Gem" ) );
+    pWorldItem->addComponent<SceneComponent>();
+    PickupComponent* pPickup = pWorldItem->addComponent<PickupComponent>();
+    pWorldItem->addComponent<RewindComponent>()->setUndoLifetime( true, false );
+    InventorySlot slot;
+    slot._itemID = hashed_string( "gem" );
+    slot._count  = 1;
+    pPickup->setItem( slot );
+    InventoryDesc bagDesc;
+    bagDesc._slotCount = 2;
+    SW_REQUIRE_TRUE( pBag->initialize( items, bagDesc ) == GameStateInitResult::Fresh );
+    manager.beginPlay();
+    manager.update( GameSeconds{ 0.1f } );
+
+    pWorldItem->destroy();
+    SW_REQUIRE_TRUE( pWorldItem->isDestroyed() );
+    SW_REQUIRE_FALSE( pWorldItem->isPendingDestroy() ); // 되감기가 맡았다
+    SW_REQUIRE_FALSE( pPickup->getItem().isEmpty() );
+    SW_EXPECT_FALSE( pPickup->giveTo( pBag->getOwner() ) );
+    SW_EXPECT_TRUE( pPickup->pickUp( pBag->requireInventory(), pBag->getOwner() ) == InventoryCommandResult::EmptySlot );
+
+    PickupSearch search;
+    search._radius = 10.0f;
+    search._reach  = 10.0f;
+    Blackboard       blackboard;
+    GameObjectHandle refused;
+    SW_EXPECT_TRUE( PickupComponent::collectNearest( blackboard, manager, pBag->getOwner(), search, refused ) ); // 고르면 가방이 거절해 false 다
+    SW_EXPECT_FALSE( refused.isValid() );
+    SW_EXPECT_EQUAL( 0, pBag->countItem( slot._itemID ) );
 }
 
 /** @brief [LootGrantTest] 주운 것의 파괴를 되감으면 같은 id 의 다른 개체가 아니라 주운 그 개체(닳은 정도까지 같은 것)가 가방에서 나가고, 주운 뒤 닳았으면 되살리지 않습니다. */

@@ -50,7 +50,7 @@
 	<WaitUntil watch="Editor.NetSimulationValue" target="0" key="CoopHumans" equals="2" timeoutFrames="120"/> <!-- 둘째 연결은 둘째 자리에 앉고 서버가 플레이어 · 폰을 세운다 -->
 	<WaitUntil watch="Editor.NetSimulationValue" target="1" key="CoopPawns" equals="2" timeoutFrames="600"/> <!-- 두 클라이언트 모두 두 자리의 폰을 본다 -->
 	<WaitUntil watch="Editor.NetSimulationValue" target="2" key="CoopPawns" equals="2" timeoutFrames="600"/>
-	<WaitUntil watch="Editor.NetSimulationValue" target="2" key="Pickups" equals="1" timeoutFrames="300"/> <!-- 늦게 붙은 쪽도 주운 약초를 지운다 -->
+	<WaitUntil watch="Editor.NetSimulationValue" target="2" key="Pickups" equals="1" timeoutFrames="300"/> <!-- 늦게 붙은 쪽도 주운 약초를 감춘다 -->
 	<WaitUntil watch="Editor.NetSimulationValue" target="2" key="ViewCount" equals="9" timeoutFrames="60"/>
 	<!-- ④ 남의 부지의 차지는 거절된다 -->
 	<WaitUntil watch="Editor.NetSimulationValue" target="2" key="LastResult" is="NotOwner" timeoutFrames="600"/>
