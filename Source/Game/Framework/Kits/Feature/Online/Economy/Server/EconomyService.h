@@ -12,6 +12,7 @@
  *          - 지급 뒤 스토어에 알려야 하는 영수증(구글의 구매 확인)은 지급 분개와 한 트랜잭션으로 `econ_delivery` 레코드를 쓰고, 커밋된 뒤에 제공자에 맡긴다. 끝나면 레코드를 지우고,
  *            닿지 못했거나 서버가 죽었으면 `_deliveryScanInterval` 마다(기동 직후 포함) 남은 레코드를 읽어 다시 보낸다. 기한이 `_deliveryAlarmMargin` 안으로 오면 오류 로그를 한 번 남긴다.
  *          - 영수증 구매자를 외부 로그인으로 묶는 제공자가 있는데 계정 연동 포트(`IAccountExternalLinks`)가 없으면 `initialize` 가 실패한다 — 묶지 않은 채로 뜨지 않는다.
+ *          - 거래소를 열었으면 `_market._expirySweepInterval` 마다 기간이 끝난 등록을 판 사람에게 돌려주고(`EconomyMarketLogic::sweepExpired`) 잔액 변경을 알린다. 서버마다 돌지만 등록마다 한 트랜잭션이라 한 번만 돌아간다.
  *          - 청약철회(`WithdrawPurchase`)는 설정의 기한(`_withdrawalSpan`, 기본 7일) 안에 쓰지 않은 만큼 회수한다.
  *          - 원장 보존 검사(`LedgerAuditReport`)는 예약 작업 `ledger.audit`(매일 `_auditMinuteOfDay`)으로 서버 하나가 돌린다. 자산마다 발행, 소각, 보유 총량을
  *            지표 `economy_issued_total{asset}` · `economy_burned_total{asset}` · `economy_held_total{asset}` 로 내고, 맞지 않으면 오류 로그와 `economy_ledger_imbalance{asset}` 이다.
@@ -52,6 +53,7 @@ namespace sw
     struct LedgerAuditReport;
     struct OnlineCallContext;
     class OnlineServiceHost;
+    struct EconomyMarketSweepStats;
     struct ReceiptDeliveryTask;
     template <typename TItem>
     struct ServiceScanPage;
@@ -339,6 +341,10 @@ namespace sw
         /** @brief 끝난 지급 알림의 레코드를 지우고, 때가 되면 남은 레코드를 읽어 다시 보냅니다. */
         void updateDeliveries( UnixMilliseconds now );
         void startDelivery( const ReceiptDeliveryTask& task );
+        /** @brief 때가 되면 기간이 끝난 거래소 등록의 정리를 맡깁니다. 거래소를 열지 않은 서버는 하지 않습니다. */
+        void updateListingExpiry( UnixMilliseconds now );
+        /** @brief 만료 등록 정리의 완료입니다. 돌려받은 계정에 잔액을 알리고, 더 남았으면 다음 틱에 다시 합니다. */
+        void completeListingExpiry( const EconomyMarketSweepStats& stats, ServiceStoreCompletion completion );
         /**
          * @brief 자산 검사를 지난 최신 상품 카탈로그 판입니다. 다시 읽힌 판이 화폐 · 아이템 카탈로그에 없는 자산을 쓰면 오류를 한 번 남기고 앞서 검사를 지난 판을 계속 씁니다.
          * @details 기동 검사(`OfferCatalog::findUndefinedAsset`)만 두면 핫 리로드한 판이 그 검사를 건너뛰고 저장소 일감에 들어간다.
@@ -358,6 +364,7 @@ namespace sw
         ServicePeriodicJob                        _auditJob;                  ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
         ServicePeriodicJob                        _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetry` 뒤에 다시 읽는다
         ServicePeriodicJob                        _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanInterval` 마다
+        ServicePeriodicJob                        _listingExpiryJob;          ///< 만료 등록 정리이다. 기동 직후 한 번, 그 뒤 `_market._expirySweepInterval` 마다
         SharedWindowCounter                       _receiptWindow;             ///< 계정마다 영수증 지급 요청을 세는 서버 전체 창이다(`attachCache` 가 붙이고 `shutdown` 이 뗀다)
         unordered_set<uint64>                     _uniqueSetWindowCall;       ///< 창 셈의 답을 기다리는 지급 요청이다. `shutdown` 이 창을 떼며 `kUnavailable` 로 끝낸다
         PROPERTY( Transient )
