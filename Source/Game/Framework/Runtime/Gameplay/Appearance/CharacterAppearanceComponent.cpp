@@ -340,6 +340,11 @@ namespace sw
             _socketPoseRevision = revision;
     }
 
+    bool CharacterAppearanceComponent::isSocketRefreshNeeded( const SkeletalMeshComponent& body ) const
+    {
+        return _bBodyPoseCaptured == SW_TRUE || body.getModelSpaceRevision() != _socketPoseRevision;
+    }
+
     void CharacterAppearanceComponent::onSocketTaskMeshDetached( SkeletalMeshComponent& /*unit*/ )
     {
         _taskUnit = TComponentHandle<SkeletalMeshComponent>{};
@@ -2432,6 +2437,7 @@ namespace sw
                 .withAssetsReady<&CharacterAppearanceComponent::isMergedMeshReady>()
                 .withCapture<&CharacterAppearanceComponent::captureSocketPose>()
                 .withFinish<&CharacterAppearanceComponent::refreshSocketTransforms>()
+                .withFinishNeeded<&CharacterAppearanceComponent::isSocketRefreshNeeded>()
                 .withMeshDetached<&CharacterAppearanceComponent::onSocketTaskMeshDetached>();
         _socketTaskRegistration = body.registerAnimationPhaseTask( kSocketTask, *this );
         _taskUnit               = bodyHandle;

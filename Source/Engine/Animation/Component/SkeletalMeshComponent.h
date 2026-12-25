@@ -293,6 +293,11 @@ namespace sw
         void runAnimationPhase( AnimationPhase phase );
         /** @brief 네 포즈 단계 뒤에 작업들의 캡처 훅(`withCapture`)을 부릅니다(워커). */
         void captureAnimationResult() const;
+        /**
+         * @brief 이번 프레임에 마무리(`finishAnimationFrame`)가 할 일이 있는 작업이 하나라도 있으면 true 입니다(캡처 뒤 워커가 묻는다 — `AnimationPhaseTaskTable::FinishNeededFunction`).
+         * @details 거짓이면 `AnimationSubsystem` 의 직렬 마무리 순회가 이 유닛을 건드리지 않는다 — 작업이 없는 부품, 알림도 루트 모션도 없는 애니메이터가 그렇다.
+         */
+        bool isFinishNeeded() const;
         /** @brief 모든 단계 뒤에 게임 스레드에서 처리하는 작업입니다. */
         void finishAnimationFrame();
         /** @brief 동기 그룹 후보를 모읍니다(게임 스레드). */

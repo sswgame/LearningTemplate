@@ -67,6 +67,14 @@ namespace sw
             capturePlayback(); // 받는 쪽이 재생을 바꿨을 수 있다 — 프레임 끝의 키 · 해시가 그 값을 읽는다
     }
 
+    bool SkeletalAnimatorComponent::isFinishNeeded( const SkeletalMeshComponent& /*skeletalMesh*/ ) const
+    {
+        // `finishAnimationFrame` 이 하는 일은 알림 보내기(받는 쪽이 있을 때) · 루트 모션 적용(뽑을 때) · 바깥 코드를 부른 뒤의 다시 비추기(받는 쪽 · 수정자가 있을 때)뿐이다.
+        // 셋의 조건이 모두 거짓이면 마무리는 아무것도 하지 않는다.
+        const bool bCallsOut = _notifyDispatch.getListener() != nullptr || _listRootMotionModifier.empty() == false;
+        return bCallsOut || _bExtractRootMotion == SW_TRUE;
+    }
+
     void SkeletalAnimatorComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
         _phaseTaskLink.onMeshDetached( skeletalMesh );
@@ -753,6 +761,7 @@ namespace sw
                 .withSyncPlayer<&SkeletalAnimatorComponent::findSyncPlayer>()
                 .withCapture<&SkeletalAnimatorComponent::captureAnimationResult>()
                 .withFinish<&SkeletalAnimatorComponent::finishAnimationFrame>()
+                .withFinishNeeded<&SkeletalAnimatorComponent::isFinishNeeded>()
                 .withSharedPose<&SkeletalAnimatorComponent::describeSharedPose, &SkeletalAnimatorComponent::findSharedPoseClip>()
                 .withMeshDetached<&SkeletalAnimatorComponent::onAnimationMeshDetached>()
                 .withDebugState<&SkeletalAnimatorComponent::collectDebugState>();

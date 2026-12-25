@@ -1227,6 +1227,12 @@ namespace sw
         }
     }
 
+    bool SkeletalMeshComponent::isFinishNeeded() const
+    {
+        return ContainerUtil::containsIf( _listTask, [this]( const AnimationPhaseTask& task )
+        { return task.isFinishNeeded( *this ); } );
+    }
+
     void SkeletalMeshComponent::finishAnimationFrame()
     {
         for ( const AnimationPhaseTask& task : _listTask )

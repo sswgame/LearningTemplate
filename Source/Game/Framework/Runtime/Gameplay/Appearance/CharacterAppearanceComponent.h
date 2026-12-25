@@ -477,6 +477,11 @@ namespace sw
          *          몸의 본이 지난번 뜬 뒤로 그대로면(`_socketPoseRevision` — 갱신 주기가 아닌 프레임 · 화면 밖 · 쉬는 묶음) 뜨지 않고, 마무리도 소켓 부품을 다시 놓지 않는다.
          */
         void captureSocketPose( const SkeletalMeshComponent& body );
+        /**
+         * @brief 마무리(`refreshSocketTransforms`)가 할 일이 있으면 true 입니다(워커, 캡처 뒤 — `AnimationPhaseTaskTable::FinishNeededFunction`).
+         *        이번 프레임에 포즈를 떴거나 뜬 번호가 몸의 것과 다를 때(조립이 번호를 지웠다 · 못 떴다)입니다. 본이 그대로인 캐릭터는 직렬 마무리 순회에서 빠진다.
+         */
+        bool isSocketRefreshNeeded( const SkeletalMeshComponent& body ) const;
         /** @brief 합친 메시를 기다리는 동안(`isAwaitingMergedMesh`) 거짓입니다 — 몸 유닛이 그때까지 그리지 않는다. */
         bool isMergedMeshReady() { return isAwaitingMergedMesh() == false; }
         void onSocketTaskMeshDetached( SkeletalMeshComponent& unit );

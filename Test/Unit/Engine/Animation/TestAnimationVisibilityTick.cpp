@@ -199,6 +199,26 @@ namespace AnimationVisibilityTickTestInternal
         }
     };
 
+    /** @brief 마무리할 일이 있는지 스스로 답하는 작업입니다 — 없다고 답한 프레임에는 마무리가 불리지 않는다. */
+    class OptionalFinishTask final
+    {
+    public:
+        bool   _bFinishNeeded{ false };
+        uint32 _finishCount{ 0 };
+
+        static const AnimationPhaseTaskTable& getPhaseTaskTable()
+        {
+            static constexpr AnimationPhaseTaskTable kPhaseTask = AnimationPhaseTaskTable::makeWithoutPhases<&OptionalFinishTask::isAnimationActive>()
+                                                                      .withFinish<&OptionalFinishTask::finishAnimationFrame>()
+                                                                      .withFinishNeeded<&OptionalFinishTask::isFinishNeeded>();
+            return kPhaseTask;
+        }
+
+        bool isAnimationActive() const { return true; }
+        bool isFinishNeeded( const SkeletalMeshComponent& ) const { return _bFinishNeeded; }
+        void finishAnimationFrame( SkeletalMeshComponent& ) { ++_finishCount; }
+    };
+
     /** @brief 엔진 데이터(`animation_lod.xml`)와 같은 모양의 표 — 가까우면 매 프레임, 멀수록 2 · 4 · 8 프레임, 화면 밖 판정 캐릭터는 1. */
     AnimationLODSettings makeSettings()
     {
@@ -632,6 +652,40 @@ SW_TEST_CASE( AnimationVisibilityTickTest, ModelSpaceRevisionChangesOnlyWhenBone
 
     pMesh->applyExternalPose();
     SW_EXPECT_TRUE( pMesh->getModelSpaceRevision() != visibleRevision ); // 평가 밖에서 고친 포즈도 번호를 올린다
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 직렬 마무리는 마무리할 일이 있다고 답한 유닛만 부른다 — 묻는 훅이 없는 작업은 늘 불린다
+ * @details 변이: 워커가 적은 칸을 보지 않으면 없다고 답한 프레임에도 불리고, 칸을 유닛과 어긋나게 읽으면 늘 불려야 하는 유닛의 루트 이동이 빠진다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, FinishRunsOnlyWhenFinishNeeded )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr GameSeconds kFrame{ 1.0f / 60.0f };
+    GameObjectManager     manager;
+    GameObject*           pOptional  = manager.createGameObject( hashed_string( "Optional" ) );
+    GameObject*           pAlways = manager.createGameObject( hashed_string( "Always" ) );
+    SW_REQUIRE_NOT_NULL( pOptional );
+    SW_REQUIRE_NOT_NULL( pAlways );
+    SkeletalMeshComponent* pOptionalMesh  = pOptional->addComponent<SkeletalMeshComponent>();
+    SkeletalMeshComponent* pAlwaysMesh = pAlways->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pOptionalMesh );
+    SW_REQUIRE_NOT_NULL( pAlwaysMesh );
+    pOptionalMesh->setSkeleton( makeArmSkeleton() );
+    pAlwaysMesh->setSkeleton( makeArmSkeleton() );
+    OptionalFinishTask    optionalTask;
+    ScriptedSwingTask  alwaysTask; // 묻는 훅이 없다 — 프레임마다 마무리가 루트 이동을 더한다
+    const Subscription optionalRegistration  = pOptionalMesh->registerAnimationPhaseTask( OptionalFinishTask::getPhaseTaskTable(), optionalTask );
+    const Subscription alwaysRegistration = pAlwaysMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), alwaysTask );
+    manager.beginPlay();
+
+    manager.update( kFrame );
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( 0u, optionalTask._finishCount );
+    optionalTask._bFinishNeeded = true;
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( 1u, optionalTask._finishCount );
+    SW_EXPECT_NEAR( 1.5f * 3.0f / 60.0f, alwaysTask.getRootTravel(), 1e-5f );
 }
 
 SW_TEST_FILE_END()
