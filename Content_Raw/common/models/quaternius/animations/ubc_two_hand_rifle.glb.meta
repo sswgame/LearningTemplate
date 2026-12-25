@@ -1,0 +1,7 @@
+<AssetMeta _guid="7c6084bcd1ae46598843bfb5c1bee383" _source="ubc_two_hand_rifle.glb">
+	<_listOutput>
+		<AssetImportOutput _name=".mesh" _guid="946b24a366ea47c4ad48b2323be80d4b" />
+		<AssetImportOutput _name="/ubc_two_hand_rifle.animset.xml" _guid="be69b47b4b2d4fb487ea146719d86ead" />
+		<AssetImportOutput _name="/ubc_two_hand_rifle.skeleton.xml" _guid="b845b75468c949b788e1949eff0528f2" />
+	</_listOutput>
+</AssetMeta>

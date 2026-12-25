@@ -9,7 +9,8 @@
   <!-- 투구는 KayKit 몸(머리가 큰 비율)에 맞춘 프리팹이다 — UBC 머리에는 0.3 배로 줄여 씌운다(1 배면 머리보다 두 배 넘게 크고 떠 보였다). 몸마다 다른 투구 메시가 생기면 아이템 외형의 <ForBody> 로 고른다. -->
   <Socket name="Helmet" parent="Head" translation="0 0.03 0.01" scale="0.3 0.3 0.3" kind="Attach"/>
   <Socket name="Back" parent="spine_03" translation="0 0.1 -0.15" kind="Attach"/>
-  <Socket name="Gun" parent="hand_r" translation="0.05 0 0" rotation="0 -90 0" kind="Attach"/>
+  <!-- 총열(-Z)이 뻗은 손가락 쪽을 보고 검지가 방아쇠에 닿는 자리다(권총 조준 클립의 손에서 잼). -->
+  <Socket name="Gun" parent="hand_r" translation="0.032 0.127 0.005" rotation="80 0 0" kind="Attach"/>
   <Socket name="Blade" parent="hand_r" translation="0.05 0 0" rotation="0 180 0" kind="Attach"/>
   <Socket name="BowGrip" parent="hand_l" rotation="70 0 0" kind="Attach"/>
   <Socket name="Shield" parent="lowerarm_l" translation="0 0.15 0.05" kind="Attach"/>

@@ -1,5 +1,7 @@
-<!-- 사격장 플레이어의 클립 — UAL1 이동 클립 위에, UAL1 에 없는 옆 달리기 · 뒷걸음을 KayKit 기사에게서 리타깃해 더한다. -->
+<!-- 사격장 플레이어의 클립 — UAL1 이동 클립 위에, UAL1 에 없는 옆 달리기 · 뒷걸음을 KayKit 기사에게서 리타깃해 더하고, 상체 층의 두 손 조준 · 사격은 ubc_two_hand_rifle 셋에서 가져온다. -->
 <AnimationSet formatVersion="0" _base="guid:594f05e80f63e6d0d710fedaa21bc48e">
+	<clip name="rifle_aim" set="guid:be69b47b4b2d4fb487ea146719d86ead" />
+	<clip name="rifle_shoot" set="guid:be69b47b4b2d4fb487ea146719d86ead" />
 	<clip name="running_strafe_left" set="guid:5cdc50168836caff61298efe87d056fc" retarget="guid:7c57056cb2e94f62abcd8e6e26cb6812" />
 	<clip name="running_strafe_right" set="guid:5cdc50168836caff61298efe87d056fc" retarget="guid:7c57056cb2e94f62abcd8e6e26cb6812" />
 	<clip name="walking_backwards" set="guid:5cdc50168836caff61298efe87d056fc" retarget="guid:7c57056cb2e94f62abcd8e6e26cb6812" />
