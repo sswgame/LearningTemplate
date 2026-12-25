@@ -58,6 +58,7 @@
 
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
+- 인구 · 출동 대응 · 색조 표(`w-population`, 머리 4fdd05af3c2): 검토 중. 컴파일 전. 인구 · 출동은 클라이언트에 복제하지 않고 출동 사건은 세이브에 싣지 않는다. 병합 뒤 "젤다 · GTA3 대조에서 들일 것" 줄을 지운다.
 - 형식 · 파일 이름 개편(`w-typenames`, 734 파일): `PassKeyAccess` · `…AutoRegister` · `MessageBroker` · `PathUtil` · `AsyncLoadResult` · `ConsumerOwnership` 등. 머리 769fd82f02a, 병합 대기. 코드 갈래 가운데 맨 뒤에 합치고 `rename-symbol --reapply` 를 돌린다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
