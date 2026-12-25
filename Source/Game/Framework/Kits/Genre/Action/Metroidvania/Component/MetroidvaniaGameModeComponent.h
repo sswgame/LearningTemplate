@@ -248,6 +248,33 @@ namespace sw
         MetroidvaniaPhase getPhase() const { return _phase; }
         FUNCTION( Watch = "Metroidvania.PlayerX", Tooltip = "Player body X (m)" )
         float32 getPlayerX() const { return _motor.getPosition()._x; }
+        FUNCTION( Watch = "Metroidvania.PlayerY", Tooltip = "Player body Y (m)" )
+        float32 getPlayerY() const { return _motor.getPosition()._y; }
+        FUNCTION( Watch = "Metroidvania.PlayerHealth", Tooltip = "Health of the player" )
+        optional<float32> findPlayerHealth() const
+        {
+            return _run.transform( []( const MetroidvaniaGameState& run )
+            { return run._player.getHealthStateMachine().getHealth(); } );
+        }
+        /** @brief 감시 값: 플레이어에게 가장 가까운 산 적의 체력입니다. 싸울 적이 없으면 빈 값입니다. */
+        FUNCTION( Watch = "Metroidvania.EnemyHealth", Tooltip = "Health of the living enemy nearest to the player" )
+        optional<float32> findNearestEnemyHealth() const;
+        FUNCTION( Watch = "Metroidvania.CorpseCurrency", Tooltip = "Currency lying in the player's corpse (0 = no corpse)" )
+        optional<int32> findCorpseCurrency() const
+        {
+            return _run.transform( []( const MetroidvaniaGameState& run )
+            { return run._deathRest.getCorpse()._currency; } );
+        }
+        FUNCTION( Watch = "Metroidvania.FlaskCount", Tooltip = "Flask charges left" )
+        optional<int32> findFlaskCharges() const
+        {
+            return _run.transform( []( const MetroidvaniaGameState& run )
+            { return run._deathRest.getFlaskCharges(); } );
+        }
+        /** @brief 개발 명령: 플레이어를 그 자리에 멈춰 세웁니다. 탐험 중이 아니면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "metroidvania.place", Tooltip = "Moves the player to a spot: x, y (m)" ) bool devPlace( float32 x, float32 y );
+        /** @brief 개발 명령: 플레이어의 체력을 그만큼 깎습니다(막기 · 배율 없이). 탐험 중이 아니거나 수치가 0 이하면 false 입니다. */
+        [[nodiscard]] FUNCTION( DevCommand = "metroidvania.hurt", Tooltip = "Takes health from the player" ) bool devHurt( float32 damage );
         /** @brief 얻은 능력 수입니다. 열린 판에서만 부른다(열리지 않았으면 멈춘다). 열기 전에도 읽는 곳은 `findAbilityCount` 다. */
         int32 getAbilityCount() const { return static_cast<int32>( requireRun()._abilities.getAbilities().size() ); }
         /** @brief 가진 통화입니다. 열린 판에서만 부른다(열리지 않았으면 멈춘다 — 통화 이름이 카탈로그 규칙이다). 열기 전에도 읽는 곳은 `findCurrency` 다. */

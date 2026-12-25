@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
 
+#include "Core/Algorithm/NearestTracker.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -348,6 +349,35 @@ namespace sw
     bool MetroidvaniaGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return tryMakeCameraFocus( toAbsolute( _motor.getPosition() )._value, outFocusObject, outFocusPosition );
+    }
+
+    optional<float32> MetroidvaniaGameModeComponent::findNearestEnemyHealth() const
+    {
+        NearestTracker<float32, NearestTie::First> nearest;
+        for ( size_t index = 0; _run.has_value() && index < _listEnemy.size(); ++index )
+        {
+            if ( isEnemyAlive( index ) )
+                nearest.offer( float2::getDistanceSquared( _listEnemy[index]._position, _motor.getPosition() ), _listEnemy[index]._duelist.getHealthStateMachine().getHealth() );
+        }
+        return nearest.getBest();
+    }
+
+    bool MetroidvaniaGameModeComponent::devPlace( float32 x, float32 y )
+    {
+        if ( isAcceptingInput() == false || _phase != MetroidvaniaPhase::Explore )
+            return false;
+        _motor.setPosition( float2{ x, y } );
+        _motor.setVelocity( float2{ 0.0f, 0.0f } );
+        return true;
+    }
+
+    bool MetroidvaniaGameModeComponent::devHurt( float32 damage )
+    {
+        const bool bInExplore = isAcceptingInput() && _phase == MetroidvaniaPhase::Explore;
+        if ( bInExplore == false || damage <= 0.0f )
+            return false;
+        (void)requireRun()._player.getHealthStateMachine().applyDamage( damage, 0.0f );
+        return true;
     }
 
     optional<int32> MetroidvaniaGameModeComponent::findSiteInReach() const
