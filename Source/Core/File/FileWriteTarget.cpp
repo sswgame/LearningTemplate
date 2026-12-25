@@ -87,22 +87,47 @@ namespace sw
         PlatformFileSystem::closeHeldFolder( _folder );
     }
 
+    ResolvedFolder ResolvedFolder::resolve( const AbsolutePath& folder )
+    {
+        ResolvedFolder resolved;
+        resolved._path                          = folder;
+        const optional<AbsolutePath> realFolder = FileUtil::resolveRealPath( folder ); // 빈 경로 · 끊어진 링크는 풀리지 않는다
+        if ( realFolder.has_value() )
+            resolved._realPath = *realFolder;
+        return resolved;
+    }
+
     bool FileWriteTarget::isUnder( const AbsolutePath& folder, const RootInclusion inclusion ) const
     {
+        // 글이 밖이면 폴더를 풀지 않는다(풀기는 폴더를 열어 실제 자리를 읽는다).
         if ( folder.empty() || PathText::isPathUnderRoot( folder.str(), _path.str(), inclusion ) == false )
             return false;
-        const optional<AbsolutePath> realFolder = FileUtil::resolveRealPath( folder );
-        return realFolder.has_value() && PathText::isPathUnderRoot( realFolder->str(), _realPath.str(), inclusion );
+        return isUnder( ResolvedFolder::resolve( folder ), inclusion );
+    }
+
+    bool FileWriteTarget::isUnder( const ResolvedFolder& folder, const RootInclusion inclusion ) const
+    {
+        const bool bTextUnder = folder._path.empty() == false && PathText::isPathUnderRoot( folder._path.str(), _path.str(), inclusion );
+        return bTextUnder && folder._realPath.empty() == false && PathText::isPathUnderRoot( folder._realPath.str(), _realPath.str(), inclusion );
     }
 
     bool FileWriteTarget::canReach( const AbsolutePath& folder, const RootInclusion inclusion ) const
     {
         if ( folder.empty() )
             return false;
+        // 글로 이미 닿으면 폴더를 풀지 않는다.
         if ( PathText::isPathUnderRoot( folder.str(), _path.str(), inclusion ) || PathText::isPathUnderRoot( folder.str(), _realPath.str(), inclusion ) )
             return true;
-        const optional<AbsolutePath> realFolder = FileUtil::resolveRealPath( folder );
-        return realFolder.has_value() && PathText::isPathUnderRoot( realFolder->str(), _realPath.str(), inclusion );
+        return canReach( ResolvedFolder::resolve( folder ), inclusion );
+    }
+
+    bool FileWriteTarget::canReach( const ResolvedFolder& folder, const RootInclusion inclusion ) const
+    {
+        if ( folder._path.empty() )
+            return false;
+        if ( PathText::isPathUnderRoot( folder._path.str(), _path.str(), inclusion ) || PathText::isPathUnderRoot( folder._path.str(), _realPath.str(), inclusion ) )
+            return true;
+        return folder._realPath.empty() == false && PathText::isPathUnderRoot( folder._realPath.str(), _realPath.str(), inclusion );
     }
 
     expected<bool> FileWriteTarget::createMissingParents()

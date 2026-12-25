@@ -245,28 +245,27 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanFindsALaterChangeWithinOneRo
 }
 
 /**
- * @brief [InspectorMultiSelectionTest] 프레임의 비교 수는 프로퍼티 수로 나눠 갖고, 결정적 실행은 한 step 에 전부 견준다
+ * @brief [InspectorMultiSelectionTest] 프레임의 비교 수는 프로퍼티 수로 나눠 갖는다 — 결정적 실행도 같은 조각으로 돌아, 늦게 바뀐 값은 정해진 step 에 드러난다
  */
-SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanSharesTheFrameBudgetUnlessDeterministic )
+SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanSharesTheFrameBudgetInDeterministicRuns )
 {
     using Scan = sw::editor::InspectorMixedScan;
-    {
-        const sw::test::ScopedDeterministicRunPolicy budgeted{ false };
-        SW_EXPECT_EQUAL( Scan::kValuesPerFrame, Scan::computeValuesPerStep( 0 ) );
-        SW_EXPECT_EQUAL( Scan::kValuesPerFrame / 8, Scan::computeValuesPerStep( 8 ) );
-        SW_EXPECT_EQUAL( Scan::kMinValuesPerStep, Scan::computeValuesPerStep( Scan::kValuesPerFrame ) );
-    }
-
     const sw::test::ScopedDeterministicRunPolicy deterministic{ true };
-    constexpr uint32                             kCount = Scan::kValuesPerFrame * 4;
-    sw::vector<int32>                            listValue( kCount, 0 );
-    const auto                                   isDifferent = [&listValue]( uint32 index )
+    SW_EXPECT_EQUAL( Scan::kValuesPerFrame, Scan::computeValuesPerStep( 0 ) );
+    SW_EXPECT_EQUAL( Scan::kValuesPerFrame / 8, Scan::computeValuesPerStep( 8 ) );
+    SW_EXPECT_EQUAL( Scan::kMinValuesPerStep, Scan::computeValuesPerStep( Scan::kValuesPerFrame ) );
+
+    const uint32      valuesPerStep = Scan::computeValuesPerStep( 8 );
+    const uint32      count         = valuesPerStep * 2 + 1; // 0 번을 뺀 값이 두 조각이다
+    sw::vector<int32> listValue( count, 0 );
+    const auto        isDifferent = [&listValue]( uint32 index )
     { return listValue[index] != listValue[0]; };
 
     Scan scan;
-    SW_EXPECT_FALSE( scan.step( kCount, Scan::computeValuesPerStep( 8 ), isDifferent ) );
-    listValue[kCount - 1] = 1;
-    SW_EXPECT_TRUE( scan.step( kCount, Scan::computeValuesPerStep( 8 ), isDifferent ) );
+    SW_EXPECT_FALSE( scan.step( count, valuesPerStep, isDifferent ) ); // 처음은 전부 본다
+    listValue[count - 1] = 1;
+    SW_EXPECT_FALSE( scan.step( count, valuesPerStep, isDifferent ) ); // 첫 조각에는 없다
+    SW_EXPECT_TRUE( scan.step( count, valuesPerStep, isDifferent ) );
 }
 
 SW_TEST_FILE_END()

@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
@@ -86,64 +87,110 @@ namespace sw
             }
 
             /**
-             * @brief `FileWritePolicy::WriteFilterSignature` — 콘텐츠 루트와 이웃 뿌리(원본 · 개발 전용) 아래 쓰기(사본은 실행 뿌리 아래라 루트 밖이다)와 프로젝트의 `docs/` · `Config/`(허용 목록 밖) · 시나리오 픽스처(골든 기록 밖) 쓰기를 거절합니다.
-             *        그 밖(산출물 · 임시 폴더)은 시나리오의 몫이라 막지 않는다.
-             * @details 대상의 실제 자리는 쓰기 입구가 연 폴더 핸들에서 읽은 값(`FileWriteTarget::getRealPath`)이고, 입구는 이 판정을 받은 그 핸들로 쓴다.
+             * @brief `FileWritePolicy::WriteFilterSignature` — 문을 세울 때 한 번 푼 지킬 폴더(`AutomationWriteGuard`)로 판정합니다.
+             * @details 지킬 폴더는 엔진 범위 서비스(`AutomationScratchSubsystem`)가 든다. 그 주인이 없는 하니스는 부를 때마다 푼다 — 판정은 같은 `evaluate` 다.
              */
             static expected<void> allowWrite( const FileWriteTarget& target )
             {
-                // 지킬 원본(`Content`)이 없는 구성(패키지 - 팩만)에는 막을 것이 없다.
-                const AbsolutePath rootPath = ProcessRoots::get()._content;
-                if ( FileUtil::isFolder( rootPath ) == false )
-                    return {};
-                const string_view path = target.getPath().str();
-                // `..` 는 풀지 않은 글로 사본 폴더를 벗어난다(`scratch/../engine/…`) — 포함 판정은 글 연산이라 받지 않는다.
-                if ( PathText::hasParentComponent( path ) )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the path has a '..' segment - a scenario writes to a resolved path", path } );
-                // 포함 판정은 OS 대소문자 규칙이다(`isPathUnderRoot`). 사본(작업 도메인)은 실행 뿌리 아래라 콘텐츠 루트 밖이다 — 아래 "루트 밖은 연다" 가 연다.
-                // 글만 보면 사본 · 산출물 폴더 안 링크(아직 없는 파일의 조상 포함)가 원본을 가리켜도 연다. 대상과 지킬 뿌리를 링크를 푼 자리로도 본다.
-                const auto reachesFolder = [&target]( const AbsolutePath& folder, RootInclusion inclusion )
-                { return target.canReach( folder, inclusion ); };
-                const AbsolutePath projectRoot = ProcessRoots::get()._project;
-
-                // 프로젝트 루트의 추적 폴더 — 허용 목록에 든 하위 폴더만 연다(글과 실제 자리가 모두 그 안이어야 한다).
-                for ( const string_view folder : kTrackedFolders )
-                {
-                    if ( reachesFolder( projectRoot.join( folder ), RootInclusion::IncludeRoot ) == false )
-                        continue;
-                    const bool bAllowed = std::any_of( std::begin( kAllowedConfigWrites ), std::end( kAllowedConfigWrites ), [&]( string_view allowed )
-                    { return target.isUnder( projectRoot.join( allowed ), RootInclusion::IncludeRoot ); } );
-                    if ( bAllowed )
-                        return {};
-                    return unexpected( Error{ ErrorKind::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Automation/", folder } );
-                }
-
-                // 시나리오 픽스처(`Test/Integration/Scenario/Fixtures` — 골든 · 테스트 입력)도 추적 중이다. 골든 기록 실행(`-scenario-update-golden` ·
-                // `-scenario-record-missing-golden`)만 그 아래 `golden/` 에 쓴다 — 그 실행이 하는 일이 바로 그것이고, 쓴 파일은 보고에 남아 리뷰한다.
-                // 무엇을 덮을지는 판정(`AutomationGoldenUtil::decide`)이 가른다. 글과 푼 자리가 모두 골든 폴더 안이어야 한다(그 안 링크로 다른 자리에 쓰지 않게).
-                const AbsolutePath fixtureRoot = projectRoot.join( kAutomationFixtureFolder );
-                if ( reachesFolder( fixtureRoot, RootInclusion::IncludeRoot ) )
-                {
-                    // 두 깃발을 함께 줬으면 기록 실행이 아니다 — 그 까닭은 이미지 단언이 알린다(`AutomationGoldenUtil::readWriteMode`).
-                    const expected<test::BaselineWriteMode> writeMode     = AutomationGoldenUtil::readWriteMode();
-                    const bool                              bWritesGolden = writeMode.has_value() && *writeMode != test::BaselineWriteMode::Off;
-                    if ( bWritesGolden && target.isUnder( fixtureRoot.join( kAutomationGoldenFolder ), RootInclusion::ExcludeRoot ) )
-                        return {};
-                    return unexpected( Error{ ErrorKind::Unsupported, "자동화 실행은 골든을 기록할 때(-scenario-update-golden · -scenario-record-missing-golden)만 시나리오 픽스처의 golden/ 아래에 쓴다",
-                                              kAutomationFixtureFolder } );
-                }
-
-                // 추적하는 뿌리는 콘텐츠 루트(임포트 산출물도 커밋한다)와 그 이웃 뿌리(`Content_Raw/` · `Content_Dev/`)다.
-                vector<AbsolutePath> listRoot{ rootPath };
-                AssetPaths::collectSiblingRoots( rootPath, listRoot );
-                const bool bReachesTracked = std::any_of( listRoot.begin(), listRoot.end(), [&reachesFolder]( const AbsolutePath& root )
-                { return reachesFolder( root, RootInclusion::ExcludeRoot ); } );
-                if ( bReachesTracked == false )
-                    return {};
-                return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AssetPaths::getDomainName( AssetDomainRole::Scratch ) } );
+                const AutomationScratchSubsystem* const pOwner = engine::findSubsystem<AutomationScratchSubsystem>();
+                shared_ptr<const AutomationWriteGuard>  pGuard;
+                if ( pOwner != nullptr )
+                    pGuard = pOwner->getWriteGuard();
+                if ( pGuard == nullptr )
+                    return AutomationWriteGuard::resolve( ProcessRoots::get()._project, ProcessRoots::get()._content ).evaluate( target );
+                return pGuard->evaluate( target );
             }
         };
     } // namespace
+
+    AutomationWriteGuard AutomationWriteGuard::resolve( const AbsolutePath& projectRoot, const AbsolutePath& contentRoot )
+    {
+        using Internal = AutomationScratchWorkspaceInternal;
+        AutomationWriteGuard guard;
+        // 지킬 원본(`Content`)이 없는 구성(패키지 - 팩만)에는 막을 것이 없다.
+        guard._bHasContentRoot = FileUtil::isFolder( contentRoot );
+        if ( guard._bHasContentRoot == false )
+            return guard;
+        for ( const string_view folder : Internal::kTrackedFolders )
+        {
+            guard._listTrackedFolder.push_back( TrackedFolder{ folder, ResolvedFolder::resolve( projectRoot.join( folder ) ) } );
+        }
+        for ( const string_view allowed : Internal::kAllowedConfigWrites )
+        {
+            guard._listAllowedFolder.push_back( ResolvedFolder::resolve( projectRoot.join( allowed ) ) );
+        }
+        const AbsolutePath fixtureRoot = projectRoot.join( kAutomationFixtureFolder );
+        guard._fixtureRoot             = ResolvedFolder::resolve( fixtureRoot );
+        guard._goldenFolder            = ResolvedFolder::resolve( fixtureRoot.join( kAutomationGoldenFolder ) );
+        // 추적하는 뿌리는 콘텐츠 루트(임포트 산출물도 커밋한다)와 그 이웃 뿌리(`Content_Raw/` · `Content_Dev/`)다.
+        vector<AbsolutePath> listRoot{ contentRoot };
+        AssetPaths::collectSiblingRoots( contentRoot, listRoot );
+        for ( const AbsolutePath& root : listRoot )
+        {
+            guard._listContentRoot.push_back( ResolvedFolder::resolve( root ) );
+        }
+        return guard;
+    }
+
+    expected<void> AutomationWriteGuard::evaluate( const FileWriteTarget& target ) const
+    {
+        if ( _bHasContentRoot == false )
+            return {};
+        const string_view path = target.getPath().str();
+        // `..` 는 풀지 않은 글로 사본 폴더를 벗어난다(`scratch/../engine/…`) — 포함 판정은 글 연산이라 받지 않는다.
+        if ( PathText::hasParentComponent( path ) )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the path has a '..' segment - a scenario writes to a resolved path", path } );
+        // 포함 판정은 OS 대소문자 규칙이다(`isPathUnderRoot`). 사본(작업 도메인)은 실행 뿌리 아래라 콘텐츠 루트 밖이다 — 아래 "루트 밖은 연다" 가 연다.
+        // 글만 보면 사본 · 산출물 폴더 안 링크(아직 없는 파일의 조상 포함)가 원본을 가리켜도 연다. 대상과 지킬 뿌리를 링크를 푼 자리로도 본다.
+
+        // 프로젝트 루트의 추적 폴더 — 허용 목록에 든 하위 폴더만 연다(글과 실제 자리가 모두 그 안이어야 한다).
+        for ( const TrackedFolder& tracked : _listTrackedFolder )
+        {
+            if ( target.canReach( tracked._folder, RootInclusion::IncludeRoot ) == false )
+                continue;
+            const bool bAllowed = std::any_of( _listAllowedFolder.begin(), _listAllowedFolder.end(), [&target]( const ResolvedFolder& allowed )
+            { return target.isUnder( allowed, RootInclusion::IncludeRoot ); } );
+            if ( bAllowed )
+                return {};
+            return unexpected( Error{ ErrorKind::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Automation/",
+                                      tracked._name } );
+        }
+
+        // 시나리오 픽스처(`Test/Integration/Scenario/Fixtures` — 골든 · 테스트 입력)도 추적 중이다. 골든 기록 실행(`-scenario-update-golden` ·
+        // `-scenario-record-missing-golden`)만 그 아래 `golden/` 에 쓴다 — 그 실행이 하는 일이 바로 그것이고, 쓴 파일은 보고에 남아 리뷰한다.
+        // 무엇을 덮을지는 판정(`AutomationGoldenUtil::decide`)이 가른다. 글과 푼 자리가 모두 골든 폴더 안이어야 한다(그 안 링크로 다른 자리에 쓰지 않게).
+        if ( target.canReach( _fixtureRoot, RootInclusion::IncludeRoot ) )
+        {
+            // 두 깃발을 함께 줬으면 기록 실행이 아니다 — 그 까닭은 이미지 단언이 알린다(`AutomationGoldenUtil::readWriteMode`).
+            const expected<test::BaselineWriteMode> writeMode     = AutomationGoldenUtil::readWriteMode();
+            const bool                              bWritesGolden = writeMode.has_value() && *writeMode != test::BaselineWriteMode::Off;
+            if ( bWritesGolden && target.isUnder( _goldenFolder, RootInclusion::ExcludeRoot ) )
+                return {};
+            return unexpected( Error{ ErrorKind::Unsupported, "자동화 실행은 골든을 기록할 때(-scenario-update-golden · -scenario-record-missing-golden)만 시나리오 픽스처의 golden/ 아래에 쓴다",
+                                      kAutomationFixtureFolder } );
+        }
+
+        const bool bReachesTracked = std::any_of( _listContentRoot.begin(), _listContentRoot.end(), [&target]( const ResolvedFolder& root )
+        { return target.canReach( root, RootInclusion::ExcludeRoot ); } );
+        if ( bReachesTracked == false )
+            return {};
+        return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AssetPaths::getDomainName( AssetDomainRole::Scratch ) } );
+    }
+
+    void AutomationScratchSubsystem::setWriteGuard( shared_ptr<const AutomationWriteGuard> pGuard )
+    {
+        // 앞 것은 잠금 밖에서 놓는다(잎 잠금 안에서 해제하지 않는다).
+        {
+            ScopedLock<mutex> lock{ _writeGuardMutex };
+            std::swap( _pWriteGuard, pGuard );
+        }
+    }
+
+    shared_ptr<const AutomationWriteGuard> AutomationScratchSubsystem::getWriteGuard() const
+    {
+        ScopedLock<mutex> lock{ _writeGuardMutex };
+        return _pWriteGuard;
+    }
 
     bool AutomationScratchWorkspace::discard( const AutomationScratchFolder& folder )
     {
@@ -237,6 +284,9 @@ namespace sw
 
     FileWritePolicy::WriteFilterSubscription AutomationScratchWorkspace::acquireWriteFilter()
     {
+        // 지킬 폴더의 실제 자리는 문을 세울 때 한 번 푼다 — 쓰기마다 폴더 여섯을 열어 읽지 않는다. 게이트를 걸기 전에 둔다(건 순간부터 다른 스레드의 쓰기가 묻는다).
+        if ( AutomationScratchSubsystem* const pOwner = engine::findSubsystem<AutomationScratchSubsystem>() )
+            pOwner->setWriteGuard( make_shared<const AutomationWriteGuard>( AutomationWriteGuard::resolve( ProcessRoots::get()._project, ProcessRoots::get()._content ) ) );
         return FileWritePolicy::registerWriteFilter( &AutomationScratchWorkspaceInternal::allowWrite );
     }
 
