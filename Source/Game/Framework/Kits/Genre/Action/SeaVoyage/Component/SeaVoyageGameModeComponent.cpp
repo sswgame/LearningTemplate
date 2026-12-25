@@ -378,6 +378,42 @@ namespace sw
         return optional<float32>{ _sim.computeDepth( _sim.getShip( SeaVoyageSimulation::kPlayerShip )._pose._position ) };
     }
 
+    optional<int32> SeaVoyageGameModeComponent::findGrounded() const
+    {
+        if ( hasVoyage() == false )
+            return nullopt;
+        return optional<int32>{ _sim.isAground( SeaVoyageSimulation::kPlayerShip ) ? 1 : 0 };
+    }
+
+    optional<float32> SeaVoyageGameModeComponent::findPlayerHealth() const
+    {
+        if ( hasVoyage() == false )
+            return nullopt;
+        return optional<float32>{ _sim.getPlayer()._health };
+    }
+
+    optional<int32> SeaVoyageGameModeComponent::findPlayerDeck() const
+    {
+        if ( hasVoyage() == false )
+            return nullopt;
+        return optional<int32>{ _sim.getPlayerDeck() };
+    }
+
+    optional<int32> SeaVoyageGameModeComponent::findDiving() const
+    {
+        if ( hasVoyage() == false )
+            return nullopt;
+        return optional<int32>{ _sim.isDiving() ? 1 : 0 };
+    }
+
+    bool SeaVoyageGameModeComponent::devFlood( float32 water )
+    {
+        if ( hasVoyage() == false || isMatchEnded() )
+            return false;
+        _sim.setPlayerFlood( water );
+        return true;
+    }
+
     void SeaVoyageGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( SeaVoyageGameModeComponentInternal::kStateFormat );
