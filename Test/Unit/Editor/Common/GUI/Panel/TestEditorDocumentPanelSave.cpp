@@ -46,6 +46,8 @@ namespace
             getDocumentEditRecorder().notifyEdited( "Probe Edit" );
         }
         void          setFailsToWrite( bool bFails ) { _bFailsToWrite = bFails ? SW_TRUE : SW_FALSE; }
+        /** @brief 다음 열기가 파일을 읽은 직후 다른 프로그램이 @p text 를 쓴 것으로 합니다. */
+        void          setOutsideWriteAfterRead( string_view text ) { _outsideTextAfterRead = string{ text }; }
         uint32        getSavedCount() const { return _savedCount; }
         const string& getText() const { return _text; }
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override { outListPath.push_back( _file ); }
@@ -70,11 +72,20 @@ namespace
         }
 
     private:
-        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override { return FileUtil::readTextFile( _file, _text ).has_value() ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed; }
+        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override
+        {
+            const bool bRead = FileUtil::readTextFile( _file, _text ).has_value();
+            if ( _outsideTextAfterRead.empty() == false )
+                SW_EXPECT_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( _file.str() ), _outsideTextAfterRead ).has_value() );
+            _outsideTextAfterRead.clear();
+            return bRead ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed;
+        }
+        string getDefaultDocumentPath() const override { return string{ _file.str() }; }
 
     private:
         DiskPath _file;
         string   _text;
+        string   _outsideTextAfterRead;
         uint32   _savedCount;
         uint8    _bFailsToWrite : 1;
     };
@@ -198,6 +209,28 @@ SW_TEST_CASE( EditorDocumentPanelSaveTest, AFileChangedOutsideIsNotOverwrittenSi
     panel.edit( "mine" );
     SW_EXPECT_TRUE( panel.saveDocumentAndClearDirty() );
     SW_EXPECT_EQUAL( readText( file ), string( "mine" ) );
+}
+
+/**
+ * @brief [EditorDocumentPanelSaveTest] 여는 동안(읽은 직후) 바깥이 쓴 파일도 첫 저장이 덮지 않고 알린다
+ * @details 결함: 기반이 읽은 뒤에 디스크 기준을 재어, 패널이 읽지 못한 새 내용이 기준이 되고 저장이 말없이 덮었다.
+ */
+SW_TEST_CASE( EditorDocumentPanelSaveTest, AnOutsideWriteWhileOpeningIsNotOverwrittenSilently )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              file = domain.makeDiskPath( "doc.txt" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( file, "a" ).has_value() );
+    SaveProbePanel panel{ file };
+    panel.setOutsideWriteAfterRead( "outside" );
+    panel.open();
+    SW_REQUIRE_TRUE( panel.getText() == "a" );
+    panel.edit( "ab" );
+
+    SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
+    SW_EXPECT_FALSE( panel.saveDocumentAndClearDirty() );
+    SW_EXPECT_EQUAL( readText( file ), string( "outside" ) );
+    SW_EXPECT_TRUE( panel.saveDocumentAndClearDirty() ); // 알고 다시 저장한다
+    SW_EXPECT_EQUAL( readText( file ), string( "ab" ) );
 }
 
 /** @brief [EditorDocumentPanelSaveTest] 다른 이름 저장은 새 파일만 만든다. 연 문서가 아닌 자리에 파일이 있으면 거절해 그 파일을 지키고, 빈 자리는 받는다 */

@@ -207,4 +207,71 @@ SW_TEST_CASE( NetCompressionTest, StreamEndpointInflatesCompressedFrames )
     }
 }
 
+/**
+ * @brief [NetCompressionTest] 압축 프레임도 푼 크기로 받은 줄 예산에 든다 — 작은 봉투 여럿이 한 번에 와도 예산을 넘긴 프레임에서 멈추고, 단단한 상한에 닿은 연결은 ReceiveOverflow 로 끊는다
+ * @details 선 위의 봉투는 푼 크기의 수십 분의 일이라 받은 바이트로 세면 예산이 걸리지 않는다. 고치기 전에는 첫 poll 에 16 개가 모두 나왔다.
+ */
+SW_TEST_CASE( NetCompressionTest, InflatedFramesCountTowardTheTotalPendingBudget )
+{
+    CompressionCodecRegistrySubsystem     registry;
+    const test::ScopedActiveCodecRegistry scopedRegistry( &registry );
+    StreamEndpointDesc                    clientSettings;
+    clientSettings._compression = makeRLESettings();
+    {
+        const vector<uint8> messageBytes( 2000, 0x5A );
+        StreamEndpointDesc  serverSettings;
+        serverSettings._maxTotalPendingReceiveBytes = 4096; // 푼 프레임 둘(2 x 2064)이면 넘친다
+        EndpointRecord           serverRecord;
+        EndpointRecord           clientRecord;
+        test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, clientSettings, LoopbackStreamConditions{} ); // 쌓인 것을 한 덩어리로 넘긴다
+        SW_REQUIRE_TRUE( pair._bReady );
+        pair.step( 2 );
+        for ( int32 index = 0; index < 16; ++index )
+        {
+            SW_EXPECT_TRUE( isQueued( pair._client.sendMessage( pair._clientHandle, messageBytes.data(), 2000 ) ) );
+        }
+        (void)pair._serverTransport->pollIO( 0 );
+        SW_EXPECT_EQUAL( 2, pair._server.poll( serverRecord ) );
+        pair.step( 40 );
+        SW_REQUIRE_EQUAL( 16, static_cast<int32>( serverRecord._listMessage.size() ) );
+        for ( const vector<uint8>& message : serverRecord._listMessage )
+        {
+            SW_EXPECT_TRUE( message == messageBytes );
+        }
+        SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
+    }
+    {
+        // 상한 4 x ( 4000 + 64 ) — 푼 프레임 넷까지 든다. 다섯째 · 여섯째 연결은 풀기 전에 끊긴다.
+        const vector<uint8> messageBytes( 4000, 0x5A );
+        StreamEndpointDesc  serverSettings;
+        serverSettings._maxFrameBodySize            = 4000;
+        serverSettings._maxTotalPendingReceiveBytes = 1024;
+        EndpointRecord           serverRecord;
+        EndpointRecord           clientRecord;
+        test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, clientSettings, LoopbackStreamConditions{} );
+        SW_REQUIRE_TRUE( pair._bReady );
+        vector<StreamConnectionHandle> listClient{ pair._clientHandle };
+        while ( listClient.size() < 6 )
+        {
+            listClient.push_back( pair._client.connect( NetAddress::makeLoopback( pair._serverTransport->getListenPort() ) ) );
+        }
+        pair.step( 2 );
+        SW_REQUIRE_EQUAL( 6, serverRecord._openedCount );
+        SW_EXPECT_LOG( "Stream.ClosedForError" );
+        for ( const StreamConnectionHandle client : listClient )
+        {
+            SW_EXPECT_TRUE( isQueued( pair._client.sendMessage( client, messageBytes.data(), 4000 ) ) );
+        }
+        for ( int32 round = 0; round < 3; ++round ) // 서버는 poll 하지 않고 전송만 돈다
+        {
+            (void)pair._serverTransport->pollIO( 0 );
+            (void)pair._clientTransport->pollIO( 0 );
+        }
+        SW_EXPECT_EQUAL( 4, pair._server.poll( serverRecord ) );
+        SW_REQUIRE_EQUAL( 2, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+        SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::ReceiveOverflow );
+        SW_EXPECT_TRUE( serverRecord._listClosedReason[1] == StreamCloseReason::ReceiveOverflow );
+    }
+}
+
 SW_TEST_FILE_END()

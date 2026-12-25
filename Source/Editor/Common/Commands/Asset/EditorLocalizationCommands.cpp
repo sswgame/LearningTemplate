@@ -14,6 +14,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
@@ -259,6 +260,12 @@ namespace sw::editor
         if ( writer.validateSave( listPath ) == false )
             return false;
         // 디스크의 지금 내용 위에 고친 줄만 적용한다. 그래야 수집기가 적은 출처, 번역가 메모, 검토 표시가 유지된다.
+        // 표마다 읽기 앞의 내용을 기준으로 받는다. 읽은 뒤 쓰기 전에 도구(글 모으기 · PO 가져오기)가 고친 표를 옛 내용으로 덮지 않는다.
+        vector<AssetReadBaseline> listBaseline;
+        for ( const DiskPath& path : listPath )
+        {
+            listBaseline.emplace_back( path );
+        }
         vector<SourceStringTable> listTable;
         if ( Internal::readSourceTables( inoutSheet, listTable ) == false )
         {
@@ -277,6 +284,11 @@ namespace sw::editor
             }
         }
 
+        for ( const AssetReadBaseline& baseline : listBaseline )
+        {
+            writer.acceptRead( baseline );
+        }
+
         Internal::applySheetEdits( inoutSheet, listTable, listTranslation );
         if ( Internal::writeSheetTables( writer, inoutSheet, listTable, listTranslation ) == false )
             return false; // 고친 표시를 남겨 다시 저장할 수 있게 한다
@@ -287,8 +299,9 @@ namespace sw::editor
         }
         inoutSheet._listRemovedKey.clear();
 
-        // 올린 프로젝트가 아니면 NotTracked — 다시 읽을 것이 없다. 저장은 끝났으니 다시 읽기 실패(관리자가 오류를 남겼다)는 실행 중 글이 예전 것이라는 알림이다.
-        const bool bReloadFailed = editor::getSubsystem<LocalizationSubsystem>().reloadChangedFile( inoutSheet._projectPath.str() ) == ReloadResult::Failed;
+        // 콘텐츠 트리 밖의 프로젝트(id 없음)와 올리지 않은 프로젝트(NotTracked)는 다시 읽을 것이 없다. 저장은 끝났으니 다시 읽기 실패(관리자가 오류를 남겼다)는 실행 중 글이 예전 것이라는 알림이다.
+        const string projectID     = editor::getSubsystem<AssetPaths>().toAssetID( inoutSheet._projectPath );
+        const bool   bReloadFailed = projectID.empty() == false && editor::getSubsystem<LocalizationSubsystem>().reloadChangedFile( AssetID{ projectID } ) == ReloadResult::Failed;
         SW_LOG_INFO_ID( "EditorLocalizationCommands.SavedLocalizationProject", "Saved localization project '%#'.", inoutSheet._projectPath.c_str() );
         if ( bReloadFailed )
             SW_LOG_WARNING_ID( "EditorLocalizationCommands.RunningGameKeepsPrevious", "The running game keeps the previous text of '%#' until it reloads", inoutSheet._projectPath.c_str() );

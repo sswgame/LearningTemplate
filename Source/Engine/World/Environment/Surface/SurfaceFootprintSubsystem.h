@@ -7,6 +7,7 @@
  *          - 발자국: 표면 변형 층(`SurfaceDeformSubsystem`)의 도장이다 — 높이장 · 충돌 · 내비를 고치지 않고 지면 머티리얼이 꺼져 보인다. 남는 시간은 도장의 메워지는 속도가 정한다.
  *          - 젖은 자국: 반응이 발을 적시면(`_feetWetness` — 물 · 젖은 진흙) 그 걸음꾼은 표의 `_wetFeetSteps` 걸음 동안 마른 땅에 젖은 자국을 남긴다(같은 층의 젖음 채널,
  *            걸음마다 옅어지고 `_wetPrintDrySpeed` 로 마른다). 걸음꾼은 오브젝트 id 로 센다.
+ *          - 물결: 반응이 물결(`_ripple`)을 적었으면 같은 층의 물결 채널에 고리를 낸다(`SurfaceDeformSubsystem::applyRipple` — 물을 디딘 발).
  *          - 효과: 고른 반응의 `_effect` 는 부르는 쪽(알림 처리기 — 표면과 VFX 를 함께 보는 층)이 씬의 효과 풀(`VFXEffectPoolSubsystem`, 효과마다 표의 `_stepEffectPoolSize` 개)로 튼다.
  *            표면 층(Environment)은 VFX 층을 include 하지 않는다(같은 단 — `EngineLayers.toml`).
  *          - 소리: 반응의 오디오 이벤트를 발 자리에서 낸다(`ISoundPlayer::postEvent`, 위치 칸).

@@ -107,28 +107,15 @@ namespace sw::editor
         if ( prepareDocumentForSave() == false || canSaveDocument() == false )
             return false;
         // 저장이 쓸 파일을 패널이 내놓고 여기서 하나씩 본다 — 문서 하나가 여러 파일을 쓰거나(데이터 테이블) 연 경로가 없는 문서(프로젝트 설정)도 같은 확인을 지난다.
+        // 쓴 파일의 새 기준은 문(`AssetWriter`)이 쓰면서 적는다. 여기서 목록을 다시 재면 이번에 쓰지 않은 파일의 바깥 변경까지 기준이 된다.
         vector<DiskPath> listPath;
         collectFilesToSave( listPath );
         AssetWriter& writer = getAssetWriter();
         if ( writer.validateSave( listPath ) == false || saveDocument( writer ) == false )
             return false;
-        for ( const DiskPath& path : listPath )
-        {
-            writer.capture( path );
-        }
         clearDocumentDirty();
         onDocumentSaved();
         return true;
-    }
-
-    void EditorDocumentPanelBase::captureDiskBaseline()
-    {
-        vector<DiskPath> listPath;
-        collectFilesToSave( listPath );
-        for ( const DiskPath& path : listPath )
-        {
-            getAssetWriter().capture( path );
-        }
     }
 
     void EditorDocumentPanelBase::applyCloseChoice( EditorUnsavedChoice choice )

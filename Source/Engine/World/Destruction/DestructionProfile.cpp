@@ -38,12 +38,12 @@ namespace sw
 
     bool DestructionProfile::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "DestructionProfile", *this, &DestructionProfile::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), kRootElement, *this, &DestructionProfile::readRoot );
     }
 
     bool DestructionProfile::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "DestructionProfile", *this, &DestructionProfile::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), kRootElement, *this, &DestructionProfile::readRoot );
     }
 
     void DestructionProfile::readRoot( const XMLNode& root, CharacterDataReader& reader )
@@ -57,7 +57,7 @@ namespace sw
         uint8 bNetworkSeen = SW_FALSE;
         for ( const XMLNode child : root.children() )
         {
-            if ( child.isNamed( "Strain" ) )
+            if ( child.isNamed( kStrainElement ) )
             {
                 if ( Internal::claimElement( child, reader, bStrainSeen ) == false )
                     continue;
@@ -73,25 +73,25 @@ namespace sw
                 if ( _listStrainThreshold.empty() )
                     reader.addError( "Destruction.ThresholdsMissing", child, "needs at least one threshold" );
             }
-            else if ( child.isNamed( "Links" ) )
+            else if ( child.isNamed( kLinksElement ) )
             {
                 if ( Internal::claimElement( child, reader, bLinkSeen ) == false )
                     continue;
                 (void)reader.overlayProperties( child, _link );
             }
-            else if ( child.isNamed( "Impact" ) )
+            else if ( child.isNamed( kImpactElement ) )
             {
                 if ( Internal::claimElement( child, reader, bImpactSeen ) == false )
                     continue;
                 (void)reader.overlayProperties( child, _impact );
             }
-            else if ( child.isNamed( "Debris" ) )
+            else if ( child.isNamed( kDebrisElement ) )
             {
                 if ( Internal::claimElement( child, reader, bDebrisSeen ) == false )
                     continue;
                 (void)reader.overlayProperties( child, _debris );
             }
-            else if ( child.isNamed( "Network" ) )
+            else if ( child.isNamed( kNetworkElement ) )
             {
                 if ( Internal::claimElement( child, reader, bNetworkSeen ) == false )
                     continue;

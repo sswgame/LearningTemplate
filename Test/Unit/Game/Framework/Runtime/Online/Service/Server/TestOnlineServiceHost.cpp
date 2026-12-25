@@ -15,6 +15,7 @@
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
@@ -1277,6 +1278,110 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientWaitsForTheRateLimitWindow )
     }
     SW_REQUIRE_TRUE( over._bAnswered );
     SW_EXPECT_EQUAL( OnlineError::kOk, over._errorCode );
+}
+
+/**
+ * @brief [OnlineServiceHostTest] 관측 — 호스트는 닫힌 서비스 연결을 사유마다 세고, 전송 누계(받은 수락 · 연결 상한으로 받지 않은 수락)를 지표로 올린다
+ * @details 고치기 전에는 닫힘 사유를 읽지 않고 버렸고 받지 않은 수락은 로그에도 지표에도 없었다 — 쉼 · 핸드셰이크 시한이나 상한으로 끊긴 수가 운영 화면에 보이지 않았다.
+ */
+SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCountDisconnectsByReasonAndRefusedAccepts )
+{
+    MetricRegistry        registry; // 호스트보다 먼저 서고 늦게 진다(호스트가 시리즈를 빌린다)
+    OnlineServiceHostDesc settings              = HostFixture::makeSettings();
+    settings._pMetricRegistry                   = &registry;
+    settings._transportSettings._maxConnections = 1;
+    HostFixture rig( settings );
+    const auto  readCounter = [&registry]( const utf8* pName )
+    { return registry.registerCounter( pName, "" )->getValue(); };
+    const auto readDisconnectCount = [&registry]( StreamCloseReason reason )
+    {
+        const vector<MetricLabel> listLabel{
+            MetricLabel{ "reason", getEnumName( reason ) }
+        };
+        return registry.registerCounter( "service_stream_disconnects_total", "", listLabel )->getValue();
+    };
+
+    // 다른 빌드의 Hello 는 서버가 답한 뒤 닫는다 — 이쪽이 닫은 사유로 센다.
+    {
+        RawClientSide raw( rig._network, rig.getPort() );
+        for ( int32 index = 0; index < 4; ++index )
+        {
+            raw.poll();
+            rig.step( 1 );
+        }
+        raw.sendHello( OnlineProtocolRegistry::computeSchemaHash() + 1 );
+        raw.waitAnswer( rig );
+        for ( int32 index = 0; index < 6; ++index )
+        {
+            raw.poll();
+            rig.step( 1 );
+        }
+        SW_REQUIRE_EQUAL( 0, rig._host.getConnectionCount() );
+    }
+    SW_EXPECT_EQUAL( uint64{ 1 }, readDisconnectCount( StreamCloseReason::LocalClose ) );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readCounter( "service_stream_accepted_total" ) );
+
+    ClientSide client( rig._network, rig.getPort() );
+    rig._listClient.push_back( &client );
+    rig.step( 10 );
+    SW_REQUIRE_EQUAL( 1, rig._host.getConnectionCount() );
+
+    // 연결 상한(1)을 넘는 둘째 연결은 받지 않는다 — 위로 알리지 않지만 지표에는 남는다.
+    {
+        RawClientSide refused( rig._network, rig.getPort() );
+        refused.poll();
+        rig.step( 2 );
+    }
+    SW_EXPECT_EQUAL( uint64{ 1 }, readCounter( "service_stream_rejected_at_capacity_total" ) );
+    SW_EXPECT_EQUAL( uint64{ 0 }, readCounter( "service_stream_rejected_per_remote_total" ) );
+    SW_EXPECT_EQUAL( uint64{ 2 }, readCounter( "service_stream_accepted_total" ) );
+    SW_EXPECT_EQUAL( 1, rig._host.getConnectionCount() );
+
+    // 클라이언트가 내려가면 저쪽이 닫은 사유(끊김 · 닫힘) 가운데 하나로 센다.
+    rig._listClient.clear();
+    client._client.shutdown();
+    rig.step( 4 );
+    SW_REQUIRE_EQUAL( 0, rig._host.getConnectionCount() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readDisconnectCount( StreamCloseReason::Reset ) + readDisconnectCount( StreamCloseReason::RemoteClose ) );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readDisconnectCount( StreamCloseReason::LocalClose ) );
+    SW_EXPECT_TRUE( registry.registerGauge( "service_stream_open_connections", "" )->getValue() < 0.5 ); // 전송이 연 연결이 없다
+}
+
+/**
+ * @brief [OnlineServiceHostTest] 관측 — 연결이 열린 채 호스트를 내리면 그 연결을 종료 사유로 세고 열린 연결 게이지를 0 으로 두며, 같은 전송 · 레지스트리로 다시 띄워도 지난 누계를 두 번 세지 않는다
+ * @details 고치기 전에는 내릴 때 닫힌 연결이 어느 사유에도 없고 게이지가 1 로 남았으며, 다시 띄운 호스트의 첫 갱신이 전송의 옛 누계를 통째로 더해 수락이 2 가 됐다.
+ */
+SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCloseOutOnShutdownAndDoNotRecountAfterARestart )
+{
+    MetricRegistry        registry; // 호스트보다 먼저 서고 늦게 진다(호스트가 시리즈를 빌린다)
+    OnlineServiceHostDesc settings = HostFixture::makeSettings();
+    settings._pMetricRegistry      = &registry;
+    HostFixture    rig( settings );
+    ClientSide     client( rig._network, rig.getPort() );
+    MetricCounter* pAccepted = registry.registerCounter( "service_stream_accepted_total", "" );
+    MetricGauge*   pOpen     = registry.registerGauge( "service_stream_open_connections", "" );
+    rig._listClient.push_back( &client );
+    rig.step( 10 );
+    SW_REQUIRE_EQUAL( 1, rig._host.getConnectionCount() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, pAccepted->getValue() );
+    SW_EXPECT_TRUE( pOpen->getValue() > 0.5 );
+
+    rig._listClient.clear();
+    rig._host.shutdown();
+    const vector<MetricLabel> listShutdownLabel{
+        MetricLabel{ "reason", getEnumName( StreamCloseReason::Shutdown ) }
+    };
+    SW_EXPECT_EQUAL( uint64{ 1 }, registry.registerCounter( "service_stream_disconnects_total", "", listShutdownLabel )->getValue() );
+    SW_EXPECT_TRUE( pOpen->getValue() < 0.5 );
+    SW_EXPECT_EQUAL( uint64{ 1 }, pAccepted->getValue() );
+
+    settings._pCacheStore = &rig._cache._store;
+    OnlineServiceHost    restarted;
+    const expected<void> result = restarted.initialize( rig._hostTransport.get(), settings );
+    SW_REQUIRE_TRUE( result.has_value() );
+    restarted.update( rig._clock._serverTime );
+    SW_EXPECT_EQUAL( uint64{ 1 }, pAccepted->getValue() );
+    SW_EXPECT_TRUE( pOpen->getValue() < 0.5 );
 }
 
 SW_TEST_FILE_END()

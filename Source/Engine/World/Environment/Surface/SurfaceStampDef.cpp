@@ -59,6 +59,14 @@ namespace sw
         return bOk;
     }
 
+    bool SurfaceRippleDef::validate( string_view path, string_view owner ) const
+    {
+        if ( ( _depth > 0.0f ) == ( _radius > 0.0f ) )
+            return true;
+        SW_LOG_ERROR_ID( "Surface.RippleHalf", "%#: '%#' 의 물결이 _depth 와 _radius 가운데 하나만 적었습니다", path, owner );
+        return false;
+    }
+
     float32 SurfaceStampDef::computeHeight( float32 right, float32 forward, float32 length, float32 phase ) const
     {
         using Internal = SurfaceStampDefInternal;

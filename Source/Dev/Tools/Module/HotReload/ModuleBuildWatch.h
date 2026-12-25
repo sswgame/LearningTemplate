@@ -19,14 +19,18 @@ namespace sw
     class FileChangeWatcher;
     struct FileChangeEvent;
 
-    /** @brief `ModuleBuildWatch::poll` 이 게임 스레드에 넘기는 이번 틱의 빌드 소식입니다. */
+    /**
+     * @brief `ModuleBuildWatch::poll` 이 게임 스레드에 넘기는 이번 틱의 빌드 소식입니다.
+     * @details 성공한 빌드의 끝은 이 프로세스의 것이든 바깥 빌드의 스탬프든 한 신호(`_bRebuiltModulesReady`)다. 이 프로세스의 빌드는 대상 하나를 청해도
+     *          동적 모듈을 모두 짓는다(`ModuleCompiler::makeBuildArguments`). 그래서 청한 이름 하나가 아니라 다시 쓴 모듈을 모두 올리고, 의존하는 쪽도 같은 헤더로 지은 것이다.
+     */
     struct ModuleBuildPoll
     {
-        string _finishedModuleName;          ///< 끝난 빌드가 다시 쓴 모듈(`SWGame` — 빌드 대상 `SWGame_<게임>` 이 아니다, 비면 전체 빌드)
-        bool   _bFinished{ false };          ///< 이 프로세스의 빌드가 끝났다
-        bool   _bSucceeded{ false };         ///< 끝난 빌드가 성공했다
-        bool   _bInProgress{ false };        ///< 이 프로세스의 빌드가 도는 중이다(그동안 변경을 올리지 않는다)
-        bool   _bOutsideBuildReady{ false }; ///< 바깥 빌드의 스탬프가 바뀌었고 이 프로세스의 빌드는 돌지 않는다
+        string _finishedModuleName;            ///< 끝난 빌드를 청한 이름(`SWGame` — 빌드 대상 `SWGame_<게임>` 이 아니다. 모듈이 아닌 대상 `EditorAll` 일 수 있고, 비면 전체 빌드)
+        bool   _bFinished{ false };            ///< 이 프로세스의 빌드가 끝났다
+        bool   _bSucceeded{ false };           ///< 끝난 빌드가 성공했다
+        bool   _bInProgress{ false };          ///< 이 프로세스의 빌드가 도는 중이다(그동안 변경을 올리지 않는다)
+        bool   _bRebuiltModulesReady{ false }; ///< 성공한 빌드가 끝났고 이 프로세스의 빌드는 돌지 않는다 — 받는 쪽이 로드한 도장과 다른 모듈을 모두 올린다
     };
 
     /** @brief 모듈 폴더의 빌드 스탬프 감시와 이 프로세스가 돌린 빌드의 시작 · 끝 알림입니다. `ModuleHotReloadManager` 가 값 멤버로 든다. */
@@ -55,6 +59,8 @@ namespace sw
          * @brief 스탬프 변화와 끝난 빌드를 게임 스레드에서 꺼냅니다.
          * @details 폴더 사건은 깨우는 데만 쓰고 스탬프의 내용을 비교한다(넘쳐서 합성 리스캔이 와도, 이름을 바꾸며 써도 같다). 스탬프는 빌드마다 새 시각 글을 쓰므로
          *          (`WriteModuleBuildStamp.cmake`) 내용이 다르면 새 빌드다. 쓰기 시각 비교는 같은 틱 · 같은 크기의 두 쓰기를 같다고 봤다.
+         *          이 프로세스의 빌드가 끝나면 폴더 사건을 기다리지 않고 그 자리에서 스탬프를 읽는다 — 늦게 온 사건이 같은 빌드를 한 번 더 알리지 않는다. 성공이면 다시 쓴 것이 없어
+         *          스탬프가 그대로여도 신호(`_bRebuiltModulesReady`)를 낸다(앞서 진 빌드가 버린 모듈을 올린다). 실패면 미뤄 둔 신호까지 버린다 — 진 빌드가 모듈을 반쯤 다시 썼을 수 있다.
          */
         [[nodiscard]] ModuleBuildPoll poll();
         /** @brief 빌드 끝(성공한 이 프로세스의 빌드 · 바뀐 스탬프)을 처음 본 시각을 꺼내고 비웁니다. 없으면 `MonotonicNanoseconds::min()` 입니다. */
@@ -84,9 +90,9 @@ namespace sw
         string                 _seenBuildToken;    ///< 마지막으로 본 스탬프 내용. 이것과 달라지면 바깥 빌드가 끝난 것이다
         mutable mutex          _buildMutex;
         BuildEvent _buildEvent SW_GUARDED_BY( _buildMutex );
-        MonotonicNanoseconds   _buildFinished;            ///< 빌드 끝을 처음 본 시각(`min()` 이면 없음). 연쇄 시작까지의 대기 구간을 잰다
-        uint8                  _bOutsideBuildPending : 1; ///< 스탬프가 바뀌었는데 이 프로세스의 빌드가 도는 중이라 아직 넘기지 않았다
-        uint8                  _bModuleFolderChanged : 1; ///< 모듈 폴더가 바뀌었다(다음 `poll` 이 스탬프를 본다)
-        [[maybe_unused]] uint8 _reserved             : 6;
+        MonotonicNanoseconds   _buildFinished;              ///< 빌드 끝을 처음 본 시각(`min()` 이면 없음). 연쇄 시작까지의 대기 구간을 잰다
+        uint8                  _bRebuiltModulesPending : 1; ///< 성공한 빌드가 끝났는데(스탬프 · 이 프로세스의 빌드) 이 프로세스의 빌드가 도는 중이라 아직 넘기지 않았다
+        uint8                  _bModuleFolderChanged   : 1; ///< 모듈 폴더가 바뀌었다(다음 `poll` 이 스탬프를 본다)
+        [[maybe_unused]] uint8 _reserved               : 6;
     };
 } // namespace sw

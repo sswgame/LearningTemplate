@@ -547,4 +547,47 @@ SW_TEST_CASE( ShaderBindingLayoutTest, UsesMaterialDataOnlyWhenBound )
     SW_EXPECT_TRUE( Util::makeSingleStage( materialCb ).usesMaterialCb() );
 }
 
+/**
+ * @brief [ShaderBindingLayoutTest] 머티리얼 데이터는 읽는 쪽의 선언이 싼 쪽과 같을 때만 읽을 수 있다 — 크기 · 멤버 자리 · 형식이 다르거나 싼 쪽에 그 버퍼가 없으면 못 읽고, 읽지 않는 셰이더는 언제나 된다
+ * @details 변이: 크기만 견주면 같은 크기에서 멤버 차례를 바꾼 단언이, 이름 · 자리만 견주면 수 종류를 바꾼 단언이 진다. 머티리얼 CB 를 빼면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( ShaderBindingLayoutTest, ReadsMaterialDataOnlyWithTheSameStruct )
+{
+    using Util                   = ShaderBindingLayoutTestUtil;
+    const utf8* const pMaterials = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials];
+    const auto        makeLayout = [pMaterials]( uint32 totalSize, const vector<ShaderVariableInfo>& listMember )
+    {
+        ShaderReflectionData reflection;
+        Util::addResource( reflection, pMaterials, "StructuredBuffer", 0, 5 );
+        ShaderBufferInfo element{};
+        element._name         = pMaterials;
+        element._totalSize    = totalSize;
+        element._listVariable = listMember;
+        reflection._listStructuredElement.push_back( element );
+        return Util::makeSingleStage( reflection );
+    };
+    const vector<ShaderVariableInfo> listMember{ Util::makeVariable( "_roughness", 0, 4 ), Util::makeVariable( "_metallic", 4, 4 ) };
+    vector<ShaderVariableInfo>       listOtherType = listMember;
+    listOtherType[1]._scalar                       = ShaderScalarKind::Uint;
+    vector<ShaderVariableInfo> listUsed            = listMember;
+    listUsed[0]._usage                             = ShaderVariableUsage::Used;
+
+    const ShaderBindingLayout previous = makeLayout( 16, listMember );
+    SW_EXPECT_TRUE( previous.canReadMaterialDataPackedFor( makeLayout( 16, listMember ) ) );
+    SW_EXPECT_TRUE( previous.canReadMaterialDataPackedFor( makeLayout( 16, listUsed ) ) ); // 읽는지는 바이트 배치와 무관하다
+    SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( makeLayout( 32, listMember ) ) );
+    SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( makeLayout( 16, { Util::makeVariable( "_metallic", 0, 4 ), Util::makeVariable( "_roughness", 4, 4 ) } ) ) );
+    SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( makeLayout( 16, listOtherType ) ) );
+
+    const ShaderBindingLayout noMaterial = Util::makeSingleStage( ShaderReflectionData{} );
+    SW_EXPECT_FALSE( previous.canReadMaterialDataPackedFor( noMaterial ) );
+    SW_EXPECT_TRUE( noMaterial.canReadMaterialDataPackedFor( previous ) );
+
+    ShaderReflectionData smallCb;
+    ShaderReflectionData largeCb;
+    Util::addConstantBuffer( smallCb, shaderslot::cbname::kMaterial, shaderslot::kMaterialConstantBuffer, 64 );
+    Util::addConstantBuffer( largeCb, shaderslot::cbname::kMaterial, shaderslot::kMaterialConstantBuffer, 80 );
+    SW_EXPECT_FALSE( Util::makeSingleStage( smallCb ).canReadMaterialDataPackedFor( Util::makeSingleStage( largeCb ) ) );
+}
+
 SW_TEST_FILE_END()

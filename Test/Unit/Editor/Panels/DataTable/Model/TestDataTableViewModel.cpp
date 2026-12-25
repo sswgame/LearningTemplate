@@ -12,9 +12,14 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/DataTable/Model/DataTableViewModel.h"
 
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/ScopedRefusedWrite.h"
 #include "Unit/Editor/Common/Workspace/EditorTestWorkspace.h"
+
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 실행 중 현지화가 엔진 서비스를 직접 쓴다
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestDataTableViewModel )
 
@@ -484,6 +489,63 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     SW_EXPECT_TRUE( saved._listRecord[0]._listState[0] == TranslationState::Current );
     SW_EXPECT_TRUE( saved._listRecord[0]._listTranslation[0] == "글" );
     (void)FileUtil::removeFolder( folder );
+}
+
+namespace
+{
+    /** @brief 엔진의 현지화 관리자에 올린 것(게임 범위 프로젝트 · 언어 · 폴백)을 소멸자에서 되돌립니다(케이스 순서는 섞인다). */
+    struct ScopedGameLocalization
+    {
+        LocalizationSubsystem& _localization;
+        const string           _previousLanguage;
+        const string           _previousFallback;
+
+        ScopedGameLocalization()
+            : _localization{ engine::getSubsystem<LocalizationSubsystem>() }
+            , _previousLanguage{ _localization.getCurrentLanguage() }
+            , _previousFallback{ _localization.getFallbackLanguage() }
+        {
+        }
+        ~ScopedGameLocalization()
+        {
+            _localization.unmountProjects( LocalizationScope::Game );
+            _localization.clearMissingKeys();
+            _localization.setFallbackLanguage( _previousFallback );
+            (void)_localization.setCurrentLanguage( _previousLanguage ); // 앞 언어는 이미 쓰던 것이다
+        }
+        ScopedGameLocalization( const ScopedGameLocalization& )            = delete;
+        ScopedGameLocalization& operator=( const ScopedGameLocalization& ) = delete;
+    };
+} // namespace
+
+/**
+ * @brief [DataTableViewModelTest] 저장한 원문 표를 실행 중인 현지화가 바로 다시 읽는다
+ * @details 결함: 저장이 디스크 경로를 에셋 id 자리에 넘겨 늘 "올리지 않은 프로젝트"(NotTracked)였고, 실행 중 글은 감시가 돌 때까지 예전 것이었다.
+ */
+SW_TEST_CASE( DataTableViewModelTest, SavedProjectIsReloadedByTheRunningLocalization )
+{
+    const test::ScopedScratchDomain domain;
+    const ScopedGameLocalization    localization;
+    const AbsolutePath              projectPath = domain.makeDiskPath( "t.locproject.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"reload.probe\" source=\"Old\" /></entries></SourceStringTable>" ).has_value() );
+    SW_REQUIRE_TRUE( localization._localization.mountProject( test::ScopedScratchDomain::toID( projectPath ), LocalizationScope::Game ) );
+    SW_REQUIRE_TRUE( localization._localization.setCurrentLanguage( "en" ) );
+    const hashed_string key{ "reload.probe" };
+    const utf8*         pBefore = localization._localization.findString( key );
+    SW_REQUIRE_NOT_NULL( pBefore );
+    SW_REQUIRE_EQUAL( string( "Old" ), string( pBefore ) );
+
+    LocalizationSheet sheet;
+    SW_REQUIRE_TRUE( EditorLocalizationCommands::loadLocalizationProject( projectPath.str(), sheet ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, sheet._listRecord.size() );
+    sheet._listRecord[0]._source    = "New";
+    sheet._listRecord[0]._bModified = true;
+    AssetWriter writer;
+    SW_REQUIRE_TRUE( EditorLocalizationCommands::saveLocalizationProject( writer, sheet ) );
+    const utf8* pAfter = localization._localization.findString( key );
+    SW_REQUIRE_NOT_NULL( pAfter );
+    SW_EXPECT_EQUAL( string( "New" ), string( pAfter ) );
 }
 
 // 결함: 원문 표를 쓴 뒤 번역 표 쓰기가 지면 원문만 바뀐 프로젝트가 남았다. 지금은 저널이 원문 표도 되돌린다.

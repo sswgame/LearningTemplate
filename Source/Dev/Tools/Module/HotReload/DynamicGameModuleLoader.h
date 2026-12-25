@@ -49,9 +49,7 @@ namespace sw
         /** @brief 리로드 매니저가 든 @p moduleName 의 라이브러리로 타입을 올립니다(`ModuleHotReloadManager::registerModuleTypes`). */
         [[nodiscard]] bool registerModuleTypes( string_view moduleName ) override;
         /** @brief 리로드 매니저가 든 @p moduleName 의 라이브러리로 타입을 걷습니다. 라이브러리는 둔다. */
-        void unregisterModuleTypes( string_view moduleName ) override;
-        /** @brief 리로드 그래프를 막습니다(재시작 안내). */
-        void             markReloadGraphBroken( const utf8* pReason ) override;
+        void             unregisterModuleTypes( string_view moduleName ) override;
         IModuleCompiler* findModuleCompiler() const override { return _moduleCompiler.get(); }
         /** @brief 모듈 컴파일러를 먼저 내립니다(소멸이 도는 빌드를 취소하고 빌드 스레드를 기다린다). */
         void onBeforeShutdown() override { _moduleCompiler.reset(); }
@@ -87,10 +85,10 @@ namespace sw
         public:
             explicit GameReloadClient( DynamicGameModuleLoader& owner )
                 : _owner( owner ) {}
-            void               onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Game, true, FlushReason::Reload ); }
-            void               onAfterReload( DynamicLibraryView library ) override { (void)_owner._loop.onAfterGameReload( library ); } // 실패는 그래프 깨짐으로 매니저가 본다(`runAfterReload`)
-            void               onReloadFault( uint32 faultCode ) override { _owner._loop.onGameReloadFault( faultCode ); }
-            [[nodiscard]] bool isLibraryUsable( DynamicLibraryView library ) override { return _owner.isGameLibraryUsable( library ); }
+            void                         onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Game, true, FlushReason::Reload ); }
+            [[nodiscard]] expected<void> onAfterReload( DynamicLibraryView library ) override { return _owner._loop.onAfterGameReload( library ); }
+            void                         onReloadFault( uint32 faultCode ) override { _owner._loop.onGameReloadFault( faultCode ); }
+            [[nodiscard]] bool           isLibraryUsable( DynamicLibraryView library ) override { return _owner.isGameLibraryUsable( library ); }
 
         private:
             DynamicGameModuleLoader& _owner;
@@ -105,10 +103,10 @@ namespace sw
         public:
             explicit KitReloadClient( DynamicGameModuleLoader& owner )
                 : _owner( owner ) {}
-            void               onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Game, true, FlushReason::Reload ); }
-            void               onAfterReload( DynamicLibraryView /*library*/ ) override { _owner.onAfterKitReload(); }
-            void               onReloadFault( uint32 faultCode ) override;
-            [[nodiscard]] bool isLibraryUsable( DynamicLibraryView /*library*/ ) override { return true; } // 대조할 API 표가 없다 — 리로드 매니저의 prepare 가 이미 본다
+            void                         onBeforeReload() override { _owner._loop.suspendModules( ModuleScope::Game, true, FlushReason::Reload ); }
+            [[nodiscard]] expected<void> onAfterReload( DynamicLibraryView library ) override;
+            void                         onReloadFault( uint32 faultCode ) override;
+            [[nodiscard]] bool           isLibraryUsable( DynamicLibraryView /*library*/ ) override { return true; } // 대조할 API 표가 없다 — 리로드 매니저의 prepare 가 이미 본다
 
         private:
             DynamicGameModuleLoader& _owner;
@@ -118,7 +116,7 @@ namespace sw
         ModuleHotReloadManager&     _reloadManager; ///< 소유하지 않는다(핫 리로드 컨트롤러 소유).
         GameReloadClient            _gameReloadClient{ *this };
         KitReloadClient             _kitReloadClient{ *this };
-        unique_ptr<IModuleCompiler> _moduleCompiler; ///< 리로드 매니저에게서 받는다(`ModuleHotReloadManager::createModuleCompiler` — 빌드 시작 · 끝을 매니저에 알린다)
+        unique_ptr<IModuleCompiler> _moduleCompiler; ///< 에디터가 부르는 빌드 도구(`startGameInstance` 가 만든다). 빌드 시작 · 끝을 매니저의 빌드 감시(`getBuildWatch`)에 알린다
         /** @brief 게임 인스턴스와 함께 내려야 하는 모듈 이름(GameFramework · 키트, SWGame 은 이름으로 따로 본다)입니다. `loadModuleLibraries` 가 채웁니다. */
         vector<string> _listGameScopeModule;
         /** @brief 리로드 매니저에 건 이 객체의 콜백입니다. `onAfterShutdown` 이 놓고, 놓지 않았어도 이 객체와 함께 풀립니다. */

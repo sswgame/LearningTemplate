@@ -196,8 +196,8 @@ namespace sw
     /** @brief `NetInbound` 에 든 메시지 하나입니다. 바이트는 `NetInbound::_bytes` 의 [_offset, _offset + _size) 범위이고, 첫 바이트가 메시지 종류입니다. */
     struct NetInboundMessage
     {
+        size_t         _offset{ 0 }; ///< 모든 연결이 나눠 쓰는 아레나의 자리라 아레나 크기와 같은 형식이다(연결 · 채널마다 최대 1 MiB 라 int32 는 512 연결에서 넘친다)
         int32          _connectionID{ constant::invalid_index::kInt32 };
-        int32          _offset{ 0 };
         int32          _size{ 0 };
         NetChannelKind _channel{ NetChannelKind::ReliableOrdered };
     };

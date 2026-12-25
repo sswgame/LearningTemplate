@@ -221,13 +221,12 @@ namespace sw::editor
             return true;
         if ( InspectorImportEditModelInternal::writeMetaText( _assetID, beforeText, afterText ) == false )
             return false;
-        // 씬이 아니라 에셋 서술의 편집이다. 작업 공간 스택에 두되 씬 문서 밖 단계로 올려 씬 미저장을 바꾸지 않는다(`EditorTransaction::push`).
+        // 씬이 아니라 에셋 서술의 편집이다. 작업 공간 스택에 두되 에셋 단계로 올려 씬 미저장을 바꾸지 않고, 플레이 중에 고쳐도 Stop 뒤에 되돌린다(`EditorTransaction::pushAssetText`).
         if ( editor::findSubsystem<CommandStack>() != nullptr )
         {
             EditorTransaction  transaction;
             const UndoAssetRef source = UndoAssetRef::capture( _assetID );
-            transaction.push( SW_UNDO_STEP( InspectorImportEditModel::restoreMetaText, source, afterText, beforeText ),
-                              SW_UNDO_STEP( InspectorImportEditModel::restoreMetaText, source, beforeText, afterText ), undoLabel );
+            transaction.pushAssetText<&InspectorImportEditModel::restoreMetaText>( source, beforeText, afterText, undoLabel );
         }
         _metaText.clear(); // 다음 `refresh` 가 쓴 서술로 다시 짓는다
         return true;
