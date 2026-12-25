@@ -1,6 +1,6 @@
 /**
  * @file SceneWatches.cpp
- * @brief 씬의 자동화 감시 값입니다(`Scene.*`: 오브젝트 수 · 올라 있는 스트리밍 셀 수 · 로드 큐 · HLOD 대리 · 전환 중 · 트랜스폼 해시 · 게임 카메라 요). 감시 값 레지스트리(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry`)가 Scene 보다 아래라 실행기가 대신 정의하지 않고 씬이 자기 감시 값을 등록합니다.
+ * @brief 씬의 자동화 감시 값입니다(`Scene.*`: 오브젝트 수 · 프리미티브 수 · 올라 있는 스트리밍 셀 수 · 로드 큐 · HLOD 대리 · 전환 중 · 트랜스폼 해시 · 게임 카메라 요). 감시 값 레지스트리(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry`)가 Scene 보다 아래라 실행기가 대신 정의하지 않고 씬이 자기 감시 값을 등록합니다.
  * @details 감시 값과 결정성 진단 스위치(`gv_automationHashDump`)만 든 개발 장치라 DevTools 에 둔다 — 배포 구성은 이 파일을 짓지 않는다(`SW_DEV_ONLY_SOURCE_PATTERNS`).
  */
 #include "pch.h"
@@ -21,6 +21,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
@@ -59,6 +60,15 @@ namespace sw
             pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&count]( const GameObject* /*pObject*/ )
             { ++count; } );
             outValue = static_cast<float64>( count );
+            return true;
+        }
+
+        /** @brief 감시 값 `Scene.PrimitiveCount` 입니다. 등록된 메시 컴포넌트와 인스턴스 배치 항목의 수입니다 — 인스턴스는 오브젝트가 아니라 `Scene.ObjectCount` 에 들지 않는다. */
+        [[nodiscard]] bool tryGetPrimitiveCount( const GameObjectManager* pManager, float64& outValue )
+        {
+            if ( pManager == nullptr )
+                return false;
+            outValue = static_cast<float64>( pManager->getPrimitiveRegistry().getLiveSlotCount() );
             return true;
         }
 
@@ -151,6 +161,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( gameObjectCount, "Scene.ObjectCount", "Objects in the active scene", &tryGetGameObjectCount, Simulation );
+    SW_AUTOMATION_WATCH( scenePrimitiveCount, "Scene.PrimitiveCount", "Mesh components and mesh instance batch entries registered in the active scene", &tryGetPrimitiveCount, Simulation );
     // 셀 경계 시나리오가 원점을 옮긴 뒤 셀이 오르고 내렸는지를 기다린다. 셀을 스트리밍하지 않으면 0 이다.
     SW_AUTOMATION_WATCH( sceneLoadedCellCount, "Scene.LoadedCellCount", "Streaming cell fragments of the active scene that are loaded (built and shown) - 0 when it does not stream cells",
                          (&tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getLoadedCellCount>), Simulation );

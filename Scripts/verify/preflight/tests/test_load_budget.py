@@ -27,6 +27,7 @@ from verify.preflight.load_budget import (  # noqa: E402
     BUDGETS_PATH, LoadBudgetCommand, Problem, collect_load_samples, collect_online_samples, find_budget_problems, find_online_problems, list_failed_groups, list_empty_budget_tests, make_budget_row, make_filled_table,
     make_report_lines,
 )
+from verify.preflight.history_store import read_marker_time  # noqa: E402
 from verify.preflight.load_report import (  # noqa: E402
     ONLINE_TEST_PREFIX, ActionField, ConnectionField, LoadSample, LoadScenario, MemorySample, OnlineField, OnlineSample, ReportField, ScopeField, ScopeSample, TagField, read_load_scenario,
 )
@@ -312,6 +313,11 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(sample.segments, {"kit_shooter": 7.5}, "p50Ms 칸이 있는 기록만 구간이다")
         self.assertEqual([(problem.subject, problem.rerun_tests) for problem in list_problem], [(SCENARIO.name, ())], "할당을 세지 않은 실행은 읽기 결함이다")
 
+    def test_missing_marker_stops(self) -> None:
+        self.assertEqual(read_marker_time(self.write("ctest.start", {}, 150.0)), 150.0)
+        with self.assertRaisesRegex(CommandError, "--since 표지가 없다"):
+            read_marker_time(self.root / "none.start")
+
     def test_reads_online_report_by_bot_count(self) -> None:
         actions = [{ActionField._actionName: "chat", ActionField._p95Us: 12500, ActionField._errorCount: 1}, {ActionField._actionName: "login", ActionField._p95Us: 800, ActionField._errorCount: 2}]
         self.write(f"{ONLINE}/9/loadbot.report.json", {OnlineField._botCount: 400, OnlineField._droppedArrivalCount: 4, OnlineField._listAction: actions, OnlineField._connection: {ConnectionField._failed: 5}}, 200.0)
@@ -323,7 +329,7 @@ class ReadTest(unittest.TestCase):
             path = self.root / "Content/game/hub/dev/automation/testbed/load/townsfolk.scenario.xml"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(f'<Scenario name="game.testbed.load.townsfolk">{load}</Scenario>', encoding="utf-8")
-            return read_load_scenario(path)
+            return read_load_scenario(path, "automation")
 
         self.assertEqual(read('<Load frames="900" scales="50,200" scope="GT.A, RT.B" steadyMemory="false"/>'),
                          LoadScenario("game.testbed.load.townsfolk", "Scenario.testbed.load.townsfolk", (50, 200), ("GT.A", "RT.B"), False))

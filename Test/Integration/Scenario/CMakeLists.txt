@@ -344,9 +344,9 @@ endif()
 # (`sw_add_scenario_chain_internal` 이 늘 켠다)와 함께 돈다. 언리얼도 `-d3ddebug` · `-vulkandebug` 를 성능 테스트와 따로 준다.
 # `-scenario-load-check` 면 실행기가 측정 창과 보고를 열지 않고 `<BeginLoadWindow/>` 뒤를 그 프레임 수만큼의 보통 구간으로 돈다(측정 세션은 프로세스에 창 하나뿐이라 체인에서
 # 쓸 수 없다). 규모는 `<Load scales>` 의 첫 값이다. 장면이 무거워 백엔드를 차례로 돌고(SLOTS 1), 그림을 판정하지 않으므로 시나리오마다 백엔드 하나에서만 돈다
-# (SPLIT all — 배정이 날마다 돌아 나흘이면 넷을 다 지난다). 라벨이 hostgpu 라 묶음 검증의 gpu-release · changed 가 줍는다.
-sw_add_scenario_chain_internal(Scenario.load_check 300 SLOTS 1 SPLIT all SCENARIOS ${list_engine_load_scenario} ${list_game_load_scenario} ARGS -scenario-load-check)
-sw_add_scenario_chain_internal(Scenario.editor.load_check 300 SLOTS 1 SPLIT all SCENARIOS ${list_editor_load_scenario} ARGS -EnableEditor -scenario-load-check)
+# (SPLIT all — 배정이 날마다 돌아 나흘이면 넷을 다 지난다). `-memory-tracking` 은 단계가 `Memory.LiveBytes` 를 단언해서다(추적이 없으면 값이 없다). 라벨이 hostgpu 라 묶음 검증의 gpu-release · changed 가 줍는다.
+sw_add_scenario_chain_internal(Scenario.load_check 300 SLOTS 1 SPLIT all SCENARIOS ${list_engine_load_scenario} ${list_game_load_scenario} ARGS -scenario-load-check -memory-tracking)
+sw_add_scenario_chain_internal(Scenario.editor.load_check 300 SLOTS 1 SPLIT all SCENARIOS ${list_editor_load_scenario} ARGS -EnableEditor -scenario-load-check -memory-tracking)
 
 # 엔진 편집기 시나리오 — `automation/engine/editor/` 바로 아래 `*.scenario.xml` 을 편집기를 켠 체인 하나(`Scenario.editor`, 활성 게임)로 돌린다. 하위 폴더 `statedir/`
 # (두 프로세스가 같은 상태 폴더를 이어 쓰는 쌍)는 아래에서 쌍마다 항목 하나로 돈다. 게임 체인처럼 백엔드마다 자식 App 하나가

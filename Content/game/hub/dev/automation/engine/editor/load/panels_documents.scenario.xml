@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  편집기 부하 시나리오 — 문서 패널 25 개(panels8000 이 밟지 않는 것). 문서는 원본을 베낀 사본(scratch)이나 빠른 열기로 연다.
+  편집기 부하 시나리오 — 문서 패널 25 개(panels 가 밟지 않는 것). 문서는 원본을 베낀 사본(scratch)이나 빠른 열기로 연다.
   패널마다 열어 30 프레임을 그리고 닫는다(앞 패널의 비용이 뒤 패널에 섞이지 않는다). 읽을 구간은 `GT.Editor.panel.<id>` 다.
   tileset_edit 의 맵은 scratch/tilesetedit 의 타일셋을 가리켜 사본 폴더 이름이 정해져 있다.
-  실행: ctest -L load (항목 Scenario.engine.editor.load.panelsdocuments) · App -EnableEditor -scenario=dev/game/automation/engine/editor/load/panels_documents.scenario.xml -unattended
+  실행: ctest -L ^load$ -R editor.load.panels_documents · App -EnableEditor -scenario=dev/game/automation/engine/editor/load/panels_documents.scenario.xml -memory-tracking -unattended
 -->
 <Scenario name="editor.load.panels_documents" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_CameraPresets,Game_EditorPlugin_CharacterEditor">
 	<Scratch from="dev/editor/automation/engine/editor/material_preview" as="scratch/panelsloadmaterial"/>
@@ -24,7 +24,8 @@
 	<Scratch from="dev/editor/automation/engine/editor/ui_preview" as="scratch/panelsloaduipreview"/>
 	<Scratch from="dev/editor/automation/engine/editor/ability_catalog" as="scratch/panelsloadabilitycatalog"/>
 	<AllowLog id="XMLCatalog.UnknownReference" reason="원본 abilities.xml 에 패널의 문제 칸을 보이려 일부러 둔 풀리지 않은 참조(GA_Missing)"/>
-	<Load duration="90"/>
+	<!-- 패널마다 문서 · 씬을 열고 닫는 순회라 창 안의 메모리가 오르내린다 -->
+	<Load frames="4000" scales="1" scope="GT.Editor.step.panels" steadyMemory="false"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>

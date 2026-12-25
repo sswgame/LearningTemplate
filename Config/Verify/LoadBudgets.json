@@ -46,5 +46,36 @@
         "Windows",
         "Direct3D 12"
     ],
-    "_scenarios": {}
+    "_scenarios": {
+        "editor.load.hierarchy": null,
+        "editor.load.net_simulation": null,
+        "editor.load.panels": null,
+        "editor.load.panels_documents": null,
+        "editor.load.panels_play": null,
+        "editor.load.panels_tools": null,
+        "editor.load.startup_time": null,
+        "game.testbed.load.appearance_churn": null,
+        "game.testbed.load.benchmark": null,
+        "game.testbed.load.character_move": null,
+        "game.testbed.load.characters": null,
+        "game.testbed.load.housing_bulk": null,
+        "game.testbed.load.instance_churn": null,
+        "game.testbed.load.kit_round": null,
+        "game.testbed.load.kit_round_action": null,
+        "game.testbed.load.kit_round_story": null,
+        "game.testbed.load.kit_round_strategy": null,
+        "game.testbed.load.locomotion_2d": null,
+        "game.testbed.load.material_instances": null,
+        "game.testbed.load.material_params": null,
+        "game.testbed.load.material_permutation": null,
+        "game.testbed.load.material_swap": null,
+        "game.testbed.load.nav_crowd": null,
+        "game.testbed.load.nav_path_budget": null,
+        "game.testbed.load.online_services": null,
+        "game.testbed.load.star_skirmish_ai_skirmish": null,
+        "game.testbed.load.streaming_cells": null,
+        "game.testbed.load.townsfolk": null,
+        "game.testbed.load.ui_screens": null,
+        "game.testbed.load.ui_widgets": null
+    }
 }

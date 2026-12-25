@@ -3,7 +3,7 @@
   에디터 시나리오 — Hierarchy 형제 순서와 폴더: TestSprite(셋째 줄)를 고르고 scene.moveSiblingUp 으로 한 칸 올리면 둘째 줄이 되고, 되돌리면 셋째 줄로 돌아온다.
   scene.moveSiblingDown 은 한 칸 내려 간다. scene.createFolder 는 빈 폴더 오브젝트를 하나 만들고(오브젝트 수 +1) 되돌리기 한 줄로 사라진다.
   (끌어 놓기는 ImGui 끌기 · 놓기라 EditorTest 의 EditorSiblingOrderTest 가 옮기기의 키 계획을 본다.) 옮기기 기록은 (id, 정렬 키) 데이터 단계라
-  거래 바이트(Editor.LastUndoBytes)가 작다 — 루트 8000 판정(설계 E-6: +1 단계 · 1 KB 미만)은 큐브 8000 씬을 짓는 측정 시나리오(E1, editor/load/hierarchy8000)에 붙는다.
+  거래 바이트(Editor.LastUndoBytes)가 작다 — 루트 8000 판정(설계 E-6: +1 단계 · 1 KB 미만)은 큐브 8000 씬을 짓는 측정 시나리오(E1, editor/load/hierarchy)에 붙는다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/hierarchy_order.scenario.xml -unattended
 -->
 <Scenario name="editor.hierarchy_order" fixedDelta="0.0166667" timeoutFrames="500" startAfter="Immediately" input="exclusive">

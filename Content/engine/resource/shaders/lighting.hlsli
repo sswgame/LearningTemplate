@@ -495,7 +495,7 @@ static float Shadow::sampleAtWorld( float3 worldPosition, float3 worldNormal )
 
 /**
  * @brief D3D11 에서 방향광 그림자를 빛 루프 앞에서 읽습니다. 다른 백엔드는 `computeShadow` 가 루프 안에서 읽으므로 1 입니다.
- * @details FXC 는 캐스케이드 읽기가 빛 루프 안에 있으면 ForwardOpaque 가 2.8 → 12.5 ms 였다(panels8000). D3D12 · Vulkan 은 루프 안 지연 읽기가 25~30% 빠르다.
+ * @details FXC 는 캐스케이드 읽기가 빛 루프 안에 있으면 ForwardOpaque 가 2.8 → 12.5 ms 였다(부하 시나리오 panels). D3D12 · Vulkan 은 루프 안 지연 읽기가 25~30% 빠르다.
  */
 static float Shadow::sampleBeforeLightLoop( float3 worldPosition, float3 worldNormal )
 {
