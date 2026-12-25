@@ -258,7 +258,7 @@ SW_TEST_CASE( PackManagerTest, PatchPackAloneAnswersItsFullPaths )
     SW_EXPECT_EQUAL( string( "lamp" ), Internal::read( packs, "mods/lantern/data/lantern.xml" ) );
     SW_EXPECT_EQUAL( string( "modded" ), Internal::read( packs, "game/definitions/hub/welcome.xml" ) );
     SW_EXPECT_TRUE( packs.hasPatchFile( "game/definitions/hub/welcome.xml" ) );
-    SW_EXPECT_FALSE( packs.hasPatchFile( "data/welcome.xml" ) ); // 패치 질의는 전체 경로만 본다
+    SW_EXPECT_FALSE( packs.hasPatchFile( "definitions/hub/welcome.xml" ) ); // 패치 질의는 전체 경로만 본다
     vector<string> listEntry;
     packs.collectFolderEntries( "mods/lantern/data", listEntry );
     SW_EXPECT_EQUAL( size_t{ 1 }, listEntry.size() );
