@@ -12,7 +12,6 @@
 
 #include <algorithm>
 #include <cstdlib>
-#include <thread>
 
 namespace sw
 {

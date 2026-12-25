@@ -18,8 +18,6 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include <thread>
-
 namespace sw
 {
     class NetEndpoint;

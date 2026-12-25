@@ -21,8 +21,6 @@
 #include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 
-#include <thread>
-
 SW_TEST_FILE_BEGIN( TestOpsHTTPEndpoint )
 
 // 운영 HTTP — 경로 셋 · 405 · 404 · 400 · Content-Length(전송 없이), 루프백 위 /metrics · 머리 상한 431 · 조각난 머리 · 요청 마감 408, 실제 소켓(이 기계 주소)의 /healthz,

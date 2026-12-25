@@ -5,6 +5,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -28,8 +29,6 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-
-#include <thread>
 
 // 캐시의 내부 상태(`MaterialCache::Impl`)다 — 이 파일만 쓴다(옛 핫 리로드 파일과 나눠 쓰던 헤더를 합쳤다).
 namespace sw
@@ -70,8 +69,8 @@ namespace sw
         uint32                       _maxShaderLOD;            ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 `kNoShaderLODCap`
         shared_mutex                 _mutex;
         /// @brief 디바이스로 머티리얼을 초기화하는 구간(`ScopedDeviceInit`)을 지금 쥔 스레드입니다. 비어 있으면 아무도 안 쥐었습니다.
-        atomic<std::thread::id> _initOwner;
-        uint32                  _initDepth; ///< 쥔 스레드의 중첩 깊이입니다. 쥔 스레드만 읽고 씁니다
+        atomic<thread::id> _initOwner;
+        uint32             _initDepth; ///< 쥔 스레드의 중첩 깊이입니다. 쥔 스레드만 읽고 씁니다
 
         /** @brief @p material 을 파일 글 @p assetText 로 초기화하고 남긴 바이트를 칸에 적습니다(그 사이 칸이 지워졌으면 적지 않는다). `_mutex` 를 쥐지 않고 부릅니다. */
         [[nodiscard]] bool initializeMaterial( Material& material, const string& key, IRHIDevice* pDevice, const optional<string>& assetText )
@@ -100,7 +99,7 @@ namespace sw
             , _qualityLevel{ MaterialQualityLevel::Epic }
             , _maxShaderLOD{ MaterialPermutation::kNoShaderLODCap }
             , _mutex{}
-            , _initOwner{ std::thread::id{} }
+            , _initOwner{ thread::id{} }
             , _initDepth{ 0 }
         {
         }
@@ -118,8 +117,8 @@ namespace sw
             explicit ScopedDeviceInit( Impl& impl )
                 : _impl{ impl }
             {
-                const std::thread::id self = std::this_thread::get_id();
-                std::thread::id       expected{};
+                const thread::id self = ThreadUtil::getCurrentThreadID();
+                thread::id       expected{};
                 if ( _impl._initOwner.compare_exchange_strong( expected, self ) )
                 {
                     _impl._initDepth = 1;
@@ -136,7 +135,7 @@ namespace sw
             ~ScopedDeviceInit()
             {
                 if ( --_impl._initDepth == 0 )
-                    _impl._initOwner.store( std::thread::id{} );
+                    _impl._initOwner.store( thread::id{} );
             }
 
             ScopedDeviceInit( const ScopedDeviceInit& )            = delete;

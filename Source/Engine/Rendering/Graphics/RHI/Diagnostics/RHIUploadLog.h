@@ -139,7 +139,7 @@ namespace sw
     private:
         unordered_map<THandle, uint64> _mapContentFrame SW_GUARDED_BY( _mutex ); ///< 자원 → 첫 내용을 올린 프레임 번호
         RHIUsedHandleSet                                _usedThisFrame;          ///< 잠금 없음(`clear` 는 `beginFrame` 만 부른다)
-        std::thread::id _frameThreadID                  SW_GUARDED_BY( _mutex ); ///< 프레임을 기록하는 스레드(프레임 밖이면 빈 값)
+        thread::id _frameThreadID                       SW_GUARDED_BY( _mutex ); ///< 프레임을 기록하는 스레드(프레임 밖이면 빈 값)
         uint64 _frameNumber                             SW_GUARDED_BY( _mutex ){ 0 };
         mutable mutex                                   _mutex;
     };

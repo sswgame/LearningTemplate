@@ -14,8 +14,6 @@
 
 #include "Foundation/Network/Transport/StreamConnectionState.h"
 
-#include <mutex>
-
 namespace sw
 {
     namespace

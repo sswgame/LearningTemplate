@@ -55,7 +55,6 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <chrono>
-#include <thread>
 
 namespace sw::editor
 {

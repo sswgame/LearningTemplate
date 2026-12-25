@@ -3,9 +3,8 @@
 #include "Core/Event/EventDispatcherSubsystem.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Log/Logger.h"
-
-#include <thread>
 
 namespace sw
 {
@@ -42,15 +41,15 @@ namespace sw
     void EventDispatcherSubsystem::attachBusThread()
     {
         // 이미 주인이 있으면 그대로다 — 큐를 비우는 스레드는 하나로 정해져 있다.
-        std::thread::id unbound{};
-        (void)_busThreadID.compare_exchange_strong( unbound, std::this_thread::get_id(), std::memory_order_acq_rel );
+        thread::id unbound{};
+        (void)_busThreadID.compare_exchange_strong( unbound, ThreadUtil::getCurrentThreadID(), std::memory_order_acq_rel );
     }
 
     bool EventDispatcherSubsystem::isBusThread() const
     {
         // 아직 아무도 큐를 비우지 않았으면 주인이 없다. 시작할 때 구독 · 발행부터 하는 것은 정상이다.
-        const std::thread::id owner = _busThreadID.load( std::memory_order_acquire );
-        return owner == std::thread::id{} || owner == std::this_thread::get_id();
+        const thread::id owner = _busThreadID.load( std::memory_order_acquire );
+        return owner == thread::id{} || owner == ThreadUtil::getCurrentThreadID();
     }
 
     void EventDispatcherSubsystem::assertBusThread() const

@@ -10,6 +10,7 @@
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
@@ -19,8 +20,6 @@
 #include "Engine/Rendering/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -250,10 +249,10 @@ namespace sw
         atomic<uint32>    _head; ///< 생산자(GT)가 쓴다.
         atomic<uint32>    _tail; ///< 소비자(RT)가 쓴다.
 
-        mutex                       _mutex;
-        std::condition_variable_any _cvProduce;
-        std::condition_variable_any _cvConsume;
-        std::condition_variable_any _cvIdle;
+        mutex              _mutex;
+        condition_variable _cvProduce;
+        condition_variable _cvConsume;
+        condition_variable _cvIdle;
         /// @brief `executeAndWait` 가 맡긴 명령입니다(받은 패킷을 끝낸 뒤 실행한다). 실행이 끝나면 비우고 `_cvIdle` 로 알린다. 맡기는 쪽은 게임 스레드 하나다.
         const RenderCommandDelegate* _pPendingCommand SW_GUARDED_BY( _mutex );
         bool _bCommandSucceeded                       SW_GUARDED_BY( _mutex );

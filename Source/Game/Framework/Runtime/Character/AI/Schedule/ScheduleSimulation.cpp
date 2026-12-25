@@ -20,8 +20,6 @@
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSaveState.h"
 
-#include <mutex>
-
 namespace sw
 {
     /**

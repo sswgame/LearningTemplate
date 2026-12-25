@@ -13,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDelegate )
 
@@ -448,10 +449,10 @@ SW_TEST_CASE( DelegateTest, SubscriptionsFromManyThreadsKeepTheListConsistent )
     constexpr int32            kThreadCount     = 4;
     constexpr int32            kRoundsPerThread = 500;
     CountingSubscriptionSource source;
-    sw::vector<std::thread>    listWorker;
+    sw::vector<sw::thread>    listWorker;
     for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listWorker.emplace_back( [&source]()
+        listWorker.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&source]()
         {
             for ( int32 round = 0; round < kRoundsPerThread; ++round )
             {
@@ -462,7 +463,7 @@ SW_TEST_CASE( DelegateTest, SubscriptionsFromManyThreadsKeepTheListConsistent )
             }
         } );
     }
-    for ( std::thread& worker : listWorker )
+    for ( sw::thread& worker : listWorker )
     {
         worker.join();
     }
@@ -882,12 +883,12 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleasedListenersAreSkippedByAnEarlie
     sw::Subscription firstSubscription  = multiDel.add( makeListener( bFirstAlive, &firstCallCount ) );
     sw::Subscription secondSubscription = multiDel.add( makeListener( bSecondAlive, nullptr ) );
 
-    std::thread broadcastWorker{ [&multiDel]()
+    sw::thread broadcastWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&multiDel]()
     { multiDel.broadcast( 1 ); } };
     SW_REQUIRE_TRUE( sw::test::waitUntil( [&bBlocked]()
     { return bBlocked.load(); } ) );
 
-    std::thread releaseWorker{ [&]()
+    sw::thread releaseWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         firstSubscription.reset();
         bFirstAlive.store( false ); // 해제가 돌아오면 주인이 리스너를 파괴한다
@@ -931,19 +932,19 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseDuringRemoveAllWaitsForTheRunn
             sw::Futex::wait( latch, 0u );
         }
     } ) );
-    std::thread broadcastWorker{ [&multiDel]()
+    sw::thread broadcastWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&multiDel]()
     { multiDel.broadcast( 1 ); } };
     SW_REQUIRE_TRUE( sw::test::waitUntil( [&bBlocked]()
     { return bBlocked.load(); } ) );
 
-    std::thread removeWorker{ [&]()
+    sw::thread removeWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         multiDel.removeAll();
         returnedCount.fetch_add( 1 );
     } };
     SW_EXPECT_TRUE( sw::test::waitUntil( [&multiDel]()
     { return multiDel.isBound() == false; } ) ); // 모두 해제가 시작됐다
-    std::thread releaseWorker{ [&]()
+    sw::thread releaseWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         subscription.reset();
         returnedCount.fetch_add( 1 );
@@ -999,12 +1000,12 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideAnotherBroadcastWaitsWhi
         if ( bListenerAlive.load() == false ) // 해제가 먼저 돌아왔다면 파괴된 주인 안이다
             calledAfterDestroy.fetch_add( 1 );
     } ) );
-    std::thread                                broadcastWorker{ [&other]()
+    sw::thread                                broadcastWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&other]()
     { other.broadcast( 1 ); } };
     SW_REQUIRE_TRUE( sw::test::waitUntil( [&bBlocked]()
     { return bBlocked.load(); } ) );
 
-    std::thread            unblockWorker{ [&]()
+    sw::thread            unblockWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         (void)sw::test::waitUntil( [&bReleaseReturned]()
         { return bReleaseReturned.load(); }, kReleaseReturnedEarly );
@@ -1064,12 +1065,12 @@ SW_TEST_CASE( DelegateTest, LockedMulticastMutualReleaseInsideEachOthersBroadcas
     addListeners( pState->_sideA, pState->_sideB );
     addListeners( pState->_sideB, pState->_sideA );
 
-    std::thread workerA{ [pState]()
+    sw::thread workerA{ sw::ThreadTestAccess::getKey(), "TestWorker", [pState]()
     {
         pState->_sideA._delegate.broadcast( 1 );
         pState->_sideA._bDone.store( true );
     } };
-    std::thread workerB{ [pState]()
+    sw::thread workerB{ sw::ThreadTestAccess::getKey(), "TestWorker", [pState]()
     {
         pState->_sideB._delegate.broadcast( 1 );
         pState->_sideB._bDone.store( true );
@@ -1161,8 +1162,8 @@ SW_TEST_CASE( DelegateTest, SourceDestroyedOnAnotherThreadWhileSubscriptionsRese
             sw::Futex::wakeAll( finishedCount );
         }
     };
-    std::thread resetWorker{ runWorker, false };
-    std::thread destroyWorker{ runWorker, true };
+    sw::thread resetWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", runWorker, false };
+    sw::thread destroyWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", runWorker, true };
     for ( uint32 round = 1; round <= kRoundCount; ++round )
     {
         pSource      = sw::make_unique<ProbeSubscriptionSource>( probe );
@@ -1194,14 +1195,14 @@ SW_TEST_CASE( DelegateTest, SourceCloseWaitsForReleaseInProgress )
     sw::Subscription                        subscription = pSource->issue();
     probe._bReleaseHeld.store( true );
 
-    std::thread resetWorker{ [&subscription]()
+    sw::thread resetWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&subscription]()
     { subscription.reset(); } };
     SW_REQUIRE_TRUE( sw::test::waitUntil( [&probe]()
     { return probe._bEntered.load(); } ) );
 
     sw::atomic<bool> bCloseStarted{ false };
     sw::atomic<bool> bCloseFinished{ false };
-    std::thread      destroyWorker{ [&]()
+    sw::thread      destroyWorker{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
     {
         bCloseStarted.store( true );
         pSource.reset();

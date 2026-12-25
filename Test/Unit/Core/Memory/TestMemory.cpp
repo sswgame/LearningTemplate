@@ -13,9 +13,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
-
-#include <mutex>
-#include <thread>
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMemory )
 
@@ -313,13 +311,13 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
 
     constexpr uint32        kThreadCount     = 4;
     constexpr uint32        kBlocksPerThread = 200;
-    sw::vector<std::thread> listWorker;
+    sw::vector<sw::thread> listWorker;
     sw::mutex               collectMutex;
     sw::vector<void*>       listAll;
 
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listWorker.emplace_back( [&]()
+        listWorker.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
         {
             sw::vector<void*> listLocal;
             for ( uint32 index = 0; index < kBlocksPerThread; ++index )
@@ -334,7 +332,7 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
             }
         } );
     }
-    for ( std::thread& worker : listWorker )
+    for ( sw::thread& worker : listWorker )
     {
         worker.join();
     }
@@ -364,12 +362,12 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolSurvivesInterleavedAllocateAndFree )
     constexpr uint32        kThreadCount = 4;
     constexpr uint32        kRoundCount  = 2000;
     constexpr uint32        kHeldCount   = 8;
-    sw::vector<std::thread> listWorker;
+    sw::vector<sw::thread> listWorker;
     sw::atomic<uint32>      failureCount{ 0 };
 
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listWorker.emplace_back( [&pool, &failureCount, threadIndex]()
+        listWorker.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&pool, &failureCount, threadIndex]()
         {
             void* arrHeld[kHeldCount] = {};
             for ( uint32 round = 0; round < kRoundCount; ++round )
@@ -396,7 +394,7 @@ SW_TEST_CASE( MemoryTest, ThreadSafePoolSurvivesInterleavedAllocateAndFree )
             }
         } );
     }
-    for ( std::thread& worker : listWorker )
+    for ( sw::thread& worker : listWorker )
     {
         worker.join();
     }
@@ -930,17 +928,17 @@ SW_TEST_CASE( MemoryTest, SharedPointerReleasesOnceAcrossThreads )
     {
         sw::shared_ptr<SmartProbeInternal>     object = sw::make_shared<SmartProbeInternal>( &destroyCount );
         const sw::weak_ptr<SmartProbeInternal> weak   = object;
-        sw::vector<std::thread>                listWorker;
+        sw::vector<sw::thread>                listWorker;
         for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
-            listWorker.emplace_back( [pHeld = object, weak]() mutable
+            listWorker.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [pHeld = object, weak]() mutable
             {
                 pHeld.reset();
                 const sw::shared_ptr<SmartProbeInternal> pLocked = weak.lock(); // 마지막 해제와 겹친다
             } );
         }
         object.reset();
-        for ( std::thread& worker : listWorker )
+        for ( sw::thread& worker : listWorker )
         {
             worker.join();
         }

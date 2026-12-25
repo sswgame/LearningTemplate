@@ -95,9 +95,9 @@ namespace sw
             }
 
             /** @brief 스레드 @p threadID 의 합류 키입니다. 홀수라 정렬된 `mutex` 주소와 겹치지 않는다. */
-            static void* getJoinKey( std::thread::id threadID )
+            static void* getJoinKey( thread::id threadID )
             {
-                return reinterpret_cast<void*>( ( std::hash<std::thread::id>{}( threadID ) << 1 ) | 1 );
+                return reinterpret_cast<void*>( ( std::hash<thread::id>{}( threadID ) << 1 ) | 1 );
             }
 
             // 합류 사건 셋을 잠금 관찰자에 알린다. 배포에는 관찰자가 없어 빈 함수다.
@@ -224,11 +224,11 @@ namespace sw
         ThreadName::setCurrentThreadName( pName );
         ThreadCrashStack::initializeCurrentThread();
         ThreadUtil::setSimulationFloatingPointMode();
-        threadInternal::notifyAcquired( threadInternal::getJoinKey( std::this_thread::get_id() ) );
+        threadInternal::notifyAcquired( threadInternal::getJoinKey( ThreadUtil::getCurrentThreadID() ) );
     }
 
     void thread::notifyExiting()
     {
-        threadInternal::notifyReleased( threadInternal::getJoinKey( std::this_thread::get_id() ) );
+        threadInternal::notifyReleased( threadInternal::getJoinKey( ThreadUtil::getCurrentThreadID() ) );
     }
 } // namespace sw

@@ -26,8 +26,6 @@
 #include <MSWSock.h>
 #include <WS2tcpip.h>
 #include <cstring>
-#include <mutex>
-#include <thread>
 
 namespace sw
 {

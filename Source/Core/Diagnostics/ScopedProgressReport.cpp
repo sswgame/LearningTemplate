@@ -29,7 +29,7 @@ namespace sw
     void ScopedProgressReport::run()
     {
         UniqueLock<mutex> lock{ _mutex };
-        while ( _cv.wait_for( lock, kInterval.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
+        while ( _cv.wait_for( lock, kInterval, [this]() SW_REQUIRES_LOCK( _mutex )
         { return _bDone; } ) == false )
         {
             const Duration elapsed = MonotonicClock::now() - _start;

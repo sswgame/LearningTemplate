@@ -8,6 +8,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/AsyncLoadSlot.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -50,8 +51,6 @@
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <condition_variable>
 
 // 캐시의 내부 상태(`TextureCache::Impl`)다 — 이 파일만 쓴다(옛 핫 리로드 파일과 나눠 쓰던 헤더를 합쳤다).
 namespace sw
@@ -192,7 +191,7 @@ namespace sw
         mutex                        _bakeMutex;
         shared_mutex                 _mutex;
         /// @brief 항목의 `_bLoading` 이 내려갈 때 깨운다. 태스크 대기가 아니다 — 맵 잠금 아래의 항목 상태를 기다리고, 올리는 쪽(`reload` · `resizeRenderTarget`)은 태스크 없이 디바이스 스레드에서 돈다.
-        std::condition_variable_any                             _cvLoaded;
+        condition_variable                                      _cvLoaded;
         mutex                                                   _placeholderMutex;               ///< 자리 텍스처를 올리는 쪽 하나만(`ensurePlaceholderTextures`)
         atomic<Texture2D*>                                      _pLoadingPlaceholder{ nullptr }; ///< 예약한 번호가 처음 가리킬 로드 중 텍스처(이 캐시가 참조 하나를 쥔다)
         atomic<Texture2D*>                                      _pMissingPlaceholder{ nullptr }; ///< 실패한 로드의 번호를 다시 묶을 누락 체커(이 캐시가 참조 하나를 쥔다)

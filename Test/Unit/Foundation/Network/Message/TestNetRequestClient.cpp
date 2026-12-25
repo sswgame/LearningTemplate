@@ -13,11 +13,11 @@
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Message/StreamEndpointPair.h"
 
 #include <memory>
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestNetRequestClient )
 
@@ -406,7 +406,7 @@ SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
     SW_REQUIRE_EQUAL( kRequestCount, static_cast<int32>( rig._echo._listDeferred.size() ) );
 
     sw::atomic<bool> bStarted{ false };
-    std::thread      responder{ [&rig, &bStarted]()
+    thread      responder{ ThreadTestAccess::getKey(), "TestWorker", [&rig, &bStarted]()
     {
         for ( const NetRequestToken& token : rig._echo._listDeferred )
         {

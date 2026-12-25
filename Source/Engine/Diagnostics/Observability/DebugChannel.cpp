@@ -225,7 +225,7 @@ namespace sw
         bool bConnected = false;
         {
             UniqueLock<mutex> lock{ _mutex };
-            (void)_stateChanged.wait_for( lock, timeout.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
+            (void)_stateChanged.wait_for( lock, timeout, [this]() SW_REQUIRES_LOCK( _mutex )
             { return _bOpen == SW_TRUE || _bClosed == SW_TRUE; } );
             bConnected = _bOpen == SW_TRUE && _bClosed == SW_FALSE;
         }
@@ -292,7 +292,7 @@ namespace sw
         };
         optional<DebugChannelReply> reply;
         UniqueLock<mutex>           lock{ _mutex };
-        (void)_stateChanged.wait_for( lock, timeout.toChrono(),
+        (void)_stateChanged.wait_for( lock, timeout,
                                       [&]() SW_REQUIRES_LOCK( _mutex )
         {
             reply = takeReply();

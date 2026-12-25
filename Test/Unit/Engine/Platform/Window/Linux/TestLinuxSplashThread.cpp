@@ -5,12 +5,12 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Concurrency/condition_variable.h"
 
 #include "Engine/Platform/Window/Linux/LinuxSplashThread.h"
 
 #include "Framework/TestCaseRegistration.h"
 
-#include <condition_variable>
 #include <unistd.h>
 
 SW_TEST_FILE_BEGIN( TestLinuxSplashThread )
@@ -55,7 +55,7 @@ SW_TEST_CASE( LinuxSplashThreadTest, ThreadDrawsRequestedStatesUntilStopped )
     SW_REQUIRE_TRUE( connection.isOpened() );
 
     mutex                         drawnMutex;
-    std::condition_variable_any   drawnCondition;
+    condition_variable   drawnCondition;
     vector<string>                listDrawn;
     LinuxSplashThread             splashThread;
     const int32                   connectionFD = connection.getReadFD();
@@ -126,7 +126,7 @@ SW_TEST_CASE( LinuxSplashThreadTest, StartDetachesTheBodyWhenTheWindowStalls )
     {
         LinuxSplashThreadTestPipePair connection;
         mutex                         stateMutex;
-        std::condition_variable_any   stateCondition;
+        condition_variable   stateCondition;
         bool                          bReleased{ false };  // NOLINT(sw-bool-flag): 테스트 지역 값이다
         bool                          bFinished{ false };  // NOLINT(sw-bool-flag): 테스트 지역 값이다
         bool                          bQuitSeen{ false };  // NOLINT(sw-bool-flag): 테스트 지역 값이다

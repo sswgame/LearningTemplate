@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/thread.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -16,8 +17,6 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
-
-#include <thread>
 
 namespace sw
 {
@@ -254,7 +253,7 @@ namespace sw
     struct TickModeMainTestComponent : public Component
     {
         REFLECT_BODY();
-        std::thread::id _tickThread{};
+        thread::id _tickThread{};
         uint32          _tickCount = 0;
 
         explicit TickModeMainTestComponent( GameObject& owner )
@@ -264,7 +263,7 @@ namespace sw
 
         void onTick( TickContext& /*context*/ ) override
         {
-            _tickThread = std::this_thread::get_id();
+            _tickThread = ThreadUtil::getCurrentThreadID();
             ++_tickCount;
         }
     };

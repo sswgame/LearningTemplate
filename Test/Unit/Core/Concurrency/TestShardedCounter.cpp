@@ -11,6 +11,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestShardedCounter )
 
@@ -35,11 +36,11 @@ namespace
 SW_TEST_CASE( ShardedCounterTest, SumIncludesEveryAddFromEveryThread )
 {
     sw::ShardedCounter<int64> counter;
-    sw::vector<std::thread>   listThread;
+    sw::vector<sw::thread>   listThread;
     listThread.reserve( ShardedCounterTestInternal::kThreadCount );
     for ( uint32 threadIndex = 0; threadIndex < ShardedCounterTestInternal::kThreadCount; ++threadIndex )
     {
-        listThread.emplace_back( [&counter]()
+        listThread.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&counter]()
         {
             for ( uint32 index = 0; index < ShardedCounterTestInternal::kAddCount; ++index )
             {
@@ -47,9 +48,9 @@ SW_TEST_CASE( ShardedCounterTest, SumIncludesEveryAddFromEveryThread )
             }
         } );
     }
-    for ( std::thread& thread : listThread )
+    for ( sw::thread& worker : listThread )
     {
-        thread.join();
+        worker.join();
     }
     SW_EXPECT_EQUAL( static_cast<int64>( ShardedCounterTestInternal::kThreadCount ) * ShardedCounterTestInternal::kAddCount, counter.sum() );
 
@@ -94,11 +95,11 @@ SW_TEST_CASE( ShardedCounterTest, SameShardPairNeverHidesALiveItem )
     counter.addToShard( longLivedShard, 1 ); // 테스트 내내 살아 있는 항목
 
     sw::atomic<bool>        bStop{ false };
-    sw::vector<std::thread> listThread;
+    sw::vector<sw::thread> listThread;
     listThread.reserve( ShardedCounterTestInternal::kChurnThreadCount );
     for ( uint32 threadIndex = 0; threadIndex < ShardedCounterTestInternal::kChurnThreadCount; ++threadIndex )
     {
-        listThread.emplace_back( [&counter, &bStop]()
+        listThread.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&counter, &bStop]()
         {
             while ( bStop.load( std::memory_order_relaxed ) == false )
             {
@@ -117,9 +118,9 @@ SW_TEST_CASE( ShardedCounterTest, SameShardPairNeverHidesALiveItem )
             ++hiddenCount;
     }
     bStop.store( true, std::memory_order_relaxed );
-    for ( std::thread& thread : listThread )
+    for ( sw::thread& worker : listThread )
     {
-        thread.join();
+        worker.join();
     }
 
     SW_EXPECT_EQUAL( 0u, hiddenCount );

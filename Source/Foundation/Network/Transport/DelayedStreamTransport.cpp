@@ -3,13 +3,13 @@
 #include "Foundation/Network/Transport/DelayedStreamTransport.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Time/IClock.h"
 
 #include "Foundation/Base/FoundationThreadAccess.h"
 
 #include <chrono>
-#include <mutex>
 
 namespace sw
 {

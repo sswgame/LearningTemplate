@@ -6,6 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/Futex.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/SecretBuffer.h"
@@ -26,8 +27,6 @@
 
 #include <chrono>
 #include <cstring>
-#include <mutex>
-#include <thread>
 
 namespace sw
 {

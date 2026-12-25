@@ -672,10 +672,10 @@ SW_TEST_CASE( EventCountTest, NotifyBumpsTheEpochOnlyWhileSomeoneWaits )
 /** @brief [ThreadRoleTest] 빌린 범위 안에서는 빌린 스레드가 역할의 소유자이고, 범위가 끝나면 원래 소유자로 돌아가 빌렸던 스레드의 진입이 다시 단언이다(검사 구성) */
 SW_TEST_CASE( ThreadRoleTest, BorrowedRoleReturnsToItsOwnerAfterTheScope )
 {
-    std::thread::id ownerThread{};
+    thread::id ownerThread{};
     {
         thread owner( ThreadTestAccess::getKey(), "TestWorker", [&ownerThread]
-        { ownerThread = std::this_thread::get_id(); } );
+        { ownerThread = ThreadUtil::getCurrentThreadID(); } );
     } // 소멸자가 합류한다
     ThreadRole role;
     role.attachToThread( ownerThread ); // 이 스레드는 소유자가 아니다

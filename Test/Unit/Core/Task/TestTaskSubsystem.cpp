@@ -22,8 +22,6 @@
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
 
-#include <thread>
-
 namespace sw
 {
     /** @brief 태스크 서브시스템의 비공개 워커 상태를 테스트만 읽는 접근 형식입니다(`TaskSubsystem` 의 friend). */
@@ -1848,12 +1846,12 @@ SW_TEST_CASE( TaskManagerTest, TaskInheritsCreatorMemoryTag )
     sw::atomic<int32>     stackRunCount{ 0 };
     sw::atomic<int32>     stackWrongTagCount{ 0 };
     sw::atomic<int32>     workerChunkCount{ 0 };
-    const std::thread::id callerID = std::this_thread::get_id();
+    const sw::thread::id callerID = sw::ThreadUtil::getCurrentThreadID();
     {
         const sw::ScopedMemoryTag materialScope{ sw::MemoryTag::Material };
         sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&stackRunCount, &stackWrongTagCount, &workerChunkCount, callerID]( uint32 start, uint32 end )
         {
-            if ( std::this_thread::get_id() == callerID )
+            if ( sw::ThreadUtil::getCurrentThreadID() == callerID )
             {
                 // 워커가 청크 하나를 실행할 때까지 호출 스레드를 붙든다 — 청크가 모두 호출 스레드에서 돌면 상속을 보지 못한다.
                 (void)sw::test::waitUntil( [&workerChunkCount]() { return workerChunkCount.load( std::memory_order_acquire ) != 0; }, kWaitTimeout );
@@ -2357,10 +2355,10 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
     const sw::TaskProfileHook::Binding probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
 
     sw::atomic<int32>     workerChunkCount{ 0 };
-    const std::thread::id callerID = std::this_thread::get_id();
+    const sw::thread::id callerID = sw::ThreadUtil::getCurrentThreadID();
     sw::TaskSubsystem::parallelFor( &manager, 64, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&workerChunkCount, callerID]( uint32, uint32 )
     {
-        if ( std::this_thread::get_id() != callerID )
+        if ( sw::ThreadUtil::getCurrentThreadID() != callerID )
         {
             // 첫 워커 청크는 호출 스레드가 합류 대기에 들어갈 때까지 붙든다.
             if ( workerChunkCount.fetch_add( 1, std::memory_order_acq_rel ) == 0 )
@@ -2533,7 +2531,7 @@ SW_TEST_CASE( TaskManagerTest, MainThreadQueuePastCapacityDoesNotWaitForTheMainT
     sw::atomic<int32> ranCount{ 0 };
     sw::atomic<int32> wrongThreadCount{ 0 };
 
-    std::thread producer{ [&manager, &ranCount, &wrongThreadCount]()
+    sw::thread producer{ sw::ThreadTestAccess::getKey(), "TestWorker", [&manager, &ranCount, &wrongThreadCount]()
     {
         for ( int32 index = 0; index < kTaskCount; ++index )
         {
