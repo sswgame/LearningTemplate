@@ -71,7 +71,7 @@ namespace
         {
             if ( _step == LifecycleTestStep::FailSettings )
                 return false;
-            return _gamePack._data.loadFromDetachedText( "<GameSettings><startMap>game/maps/hub/editortest.scene.xml</startMap><defaultLanguage>ko_kr</defaultLanguage></GameSettings>", "LifecycleTestGame" );
+            return _gamePack._data.loadFromDetachedText( "<GameSettings startMap=\"game/maps/hub/editortest.scene.xml\" defaultLanguage=\"ko_kr\" />", "LifecycleTestGame" );
         }
         bool onPrepareContent( const sw::ContentPreparationKey& token ) override
         {

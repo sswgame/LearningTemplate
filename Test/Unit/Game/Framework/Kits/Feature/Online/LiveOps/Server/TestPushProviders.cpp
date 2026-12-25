@@ -11,6 +11,7 @@
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/FCMPushProvider.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushPayloadUtil.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
@@ -355,9 +356,9 @@ SW_TEST_CASE( PushProviderSetTest, ReadEntry )
 {
     const auto read = []( string_view text, PushProviderConfig& outConfig )
     {
-        JSONDocument document;
-        SW_EXPECT_TRUE( document.tryParse( text ) );
-        return PushProviderConfig::readEntry( document.getRoot(), outConfig ).has_value();
+        const auto [entry, bEntryRead] = JSONFields::readText<OnlineProviderEntry>( text, "entry" );
+        SW_EXPECT_TRUE( bEntryRead );
+        return PushProviderConfig::readEntry( entry, outConfig ).has_value();
     };
     {
         PushProviderConfig config;

@@ -153,6 +153,20 @@ namespace sw
         return bOk;
     }
 
+    bool JSONFields::readNamedTexts( const vector<NamedText>& listText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo )
+    {
+        JSONDocument    document;
+        const JSONValue object = document.makeObject();
+        for ( const NamedText& entry : listText )
+        {
+            if ( object.set( entry._name ).assignRawText( entry._value ) )
+                continue;
+            SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' 의 값이 JSON 원문이 아니다", sourceName, entry._name );
+            return false;
+        }
+        return readKeys( object, pInstance, nullptr, typeInfo, sourceName, {} );
+    }
+
     bool JSONFields::readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
                                std::initializer_list<string_view> listOwnerReadKey, vector<string>* pOutListIgnoredKey, XMLFields::AcceptAttributeFunction pfnOtherSchema )
     {

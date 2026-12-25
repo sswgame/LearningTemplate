@@ -53,7 +53,7 @@ namespace sw
         /**
          * @brief 엔진 데이터 JSON 글 @p jsonText 의 뿌리 객체를 새 `TDef{}` 로 읽습니다(`readProperties` 규칙). 로더의 입구다 — 문서(`JSONDocument`)를 들지 않고 값은 모두 칸으로 받는다.
          * @details 구문 오류는 문서가, 객체가 아닌 뿌리 · 칸 오류는 칸 읽기가 @p sourceName 과 함께 로그로 알린다. 종류 키가 형식을 고르는 줄은 머리 구조체의
-         *          열린 이름 목록(`PROPERTY( ExtraAttributes )`)으로 받아 `XMLFields::readNamedValues` 로 그 종류의 구조체에 읽는다.
+         *          열린 이름 목록(`PROPERTY( ExtraAttributes )`)으로 받아 `readNamedValues` 로 그 종류의 구조체에 읽는다.
          */
         template <typename TDef>
         [[nodiscard]] static PropertyReadResult<TDef> readText( string_view jsonText, string_view sourceName )
@@ -83,6 +83,24 @@ namespace sw
                 return false;
             outListRow = std::move( listRow );
             return true;
+        }
+        /**
+         * @brief 열린 이름 목록 @p listEntry(`PROPERTY( ExtraAttributes )`, 값 칸은 `PROPERTY( RawJSON )`)를 객체 하나의 키로 보고 새 `TDef{}` 에 읽습니다(`readProperties` 규칙).
+         * @details 종류 키가 줄의 형식을 고르는 설정(온라인 제공자 항목)이 머리와 나머지를 한 번에 받은 뒤 고른 형식으로 읽는다. 값이 원문이라 글 `"1200"` 과 수 `1200` 이 갈린 채 칸에 온다.
+         *          @p TEntry 는 글 칸 `_name` · `_value` 를 가진 원소 구조체다(글만 담는 목록은 `XMLFields::readNamedValues`).
+         */
+        template <typename TDef, typename TEntry>
+        [[nodiscard]] static PropertyReadResult<TDef> readNamedValues( const vector<TEntry>& listEntry, string_view sourceName )
+        {
+            vector<NamedText> listText;
+            listText.reserve( listEntry.size() );
+            for ( const TEntry& entry : listEntry )
+            {
+                listText.push_back( NamedText{ entry._name, entry._value } );
+            }
+            PropertyReadResult<TDef> result{};
+            result._bValid = readNamedTexts( listText, sourceName, &result._value, *TDef::StaticType() );
+            return result;
         }
         /**
          * @brief `readProperties` 와 같되 적지 않은 칸은 @p pInstance 의 지금 값을 그대로 둡니다.
@@ -134,6 +152,8 @@ namespace sw
         /** @brief `readText` · `readAsset` 의 몸통입니다 — 문서를 파싱하고 뿌리를 새 값에 읽는다. */
         [[nodiscard]] static bool readTextKeys( string_view jsonText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo );
         [[nodiscard]] static bool readAssetKeys( const AssetID& assetID, void* pInstance, const TypeInfo& typeInfo );
+        /** @brief `readNamedValues` 의 몸통입니다 — 이름 · JSON 원문 쌍을 객체 하나로 모아 읽는다. */
+        [[nodiscard]] static bool readNamedTexts( const vector<NamedText>& listText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo );
         /** @brief 목록 @p pList 끝에 새 줄을 더하고 그 주소를 돌려줍니다(`readListText` 가 형식을 지운 몸통에 넘긴다). */
         using AppendRowFunction = void* ( * )( void* pList );
         template <typename TRow>

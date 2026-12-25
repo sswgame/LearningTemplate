@@ -3,6 +3,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Config/PackEngineSettings.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
@@ -21,9 +23,7 @@ SW_TEST_FILE_BEGIN( TestGameSettings )
 SW_TEST_CASE( GameSettingsTest, RequiredDataNamesThePackOfAKind )
 {
     sw::GameSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromDetachedText( R"(<GameSettings>
-  <startMap>game/maps/test/start.scene.xml</startMap>
-  <defaultLanguage>ko_kr</defaultLanguage>
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( R"(<GameSettings startMap="game/maps/test/start.scene.xml" defaultLanguage="ko_kr">
   <RequiredData kind="items" pack="common"/>
   <RequiredData kind="appearance" pack="common"/>
 </GameSettings>)",
@@ -56,10 +56,8 @@ SW_TEST_CASE( GameSettingsTest, SharedPackKindThroughDependsIsRefused )
  */
 SW_TEST_CASE( GameSettingsTest, SkipsTheEngineElement )
 {
-    const sw::string xml = "<GameSettings>"
+    const sw::string xml = "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\">"
                            "<Engine _windowTitle=\"Probe Game\" _uiScaleSettings=\"engine/ui/ui_scale.xml\" _uiThemes=\"engine/ui/ui_themes.xml\" _uiOptionsMenu=\"engine/ui/options.ui.xml\" />"
-                           "<startMap>game/probe/maps/start.scene.xml</startMap>"
-                           "<defaultLanguage>ko_kr</defaultLanguage>"
                            "</GameSettings>";
     sw::GameSettings gameSettings;
     SW_REQUIRE_TRUE( gameSettings.loadFromDetachedText( xml, "probe" ) );
@@ -77,16 +75,9 @@ SW_TEST_CASE( GameSettingsTest, OnlineIdentifiersComeFromData )
 {
     sw::GameSettings written;
     // 시작 맵 · 기본 언어는 필수 칸이라 두 글 모두 적는다 — 이 테스트는 온라인 칸만 본다.
-    SW_REQUIRE_TRUE( written.loadFromDetachedText( "<GameSettings>"
-                                                   "<startMap>game/probe/maps/start.scene.xml</startMap>"
-                                                   "<defaultLanguage>ko_kr</defaultLanguage>"
-                                                   "<onlineRegion>kr</onlineRegion>"
-                                                   "<onlineOfferCatalog>game/probe/data/probe.offers.xml</onlineOfferCatalog>"
-                                                   "<onlineSoftCurrency>cur.coin</onlineSoftCurrency>"
-                                                   "<onlineHardCurrency>cur.star</onlineHardCurrency>"
-                                                   "<onlineLeaderboard>probe_board</onlineLeaderboard>"
-                                                   "<onlineLeaderboardTopCount>7</onlineLeaderboardTopCount>"
-                                                   "</GameSettings>",
+    SW_REQUIRE_TRUE( written.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\" onlineRegion=\"kr\""
+                                                   " onlineOfferCatalog=\"game/probe/data/probe.offers.xml\" onlineSoftCurrency=\"cur.coin\" onlineHardCurrency=\"cur.star\""
+                                                   " onlineLeaderboard=\"probe_board\" onlineLeaderboardTopCount=\"7\" />",
                                                    "probe" ) );
     SW_EXPECT_EQUAL( sw::string( "kr" ), written._onlineRegion );
     SW_EXPECT_EQUAL( sw::string( "game/probe/data/probe.offers.xml" ), written._onlineOfferCatalog.get() );
@@ -96,10 +87,7 @@ SW_TEST_CASE( GameSettingsTest, OnlineIdentifiersComeFromData )
     SW_EXPECT_EQUAL( 7, written._onlineLeaderboardTopCount );
 
     sw::GameSettings bare;
-    SW_REQUIRE_TRUE( bare.loadFromDetachedText( "<GameSettings>"
-                                                "<startMap>game/probe/maps/start.scene.xml</startMap>"
-                                                "<defaultLanguage>ko_kr</defaultLanguage>"
-                                                "</GameSettings>",
+    SW_REQUIRE_TRUE( bare.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\" />",
                                                 "probe" ) );
     SW_EXPECT_TRUE( bare._onlineRegion.empty() && bare._onlineSoftCurrency.empty() && bare._onlineHardCurrency.empty() && bare._onlineLeaderboard.empty() );
     SW_EXPECT_FALSE( bare._onlineOfferCatalog.isSet() );
@@ -107,27 +95,45 @@ SW_TEST_CASE( GameSettingsTest, OnlineIdentifiersComeFromData )
 }
 
 /**
- * @brief [GameSettingsTest] 같은 칸을 두 번 적으면 읽기 실패다 — 뒤 값이 앞 값을 덮거나(시작 맵) 앞 목록을 비우지(게임 기능) 않는다
+ * @brief [GameSettingsTest] 같은 칸 · 같은 종류를 두 번 적거나, 필수 칸이 비었거나, 모르는 칸 · 원소가 있으면 읽기 실패다
  */
-SW_TEST_CASE( GameSettingsTest, RepeatedElementIsRefused )
+SW_TEST_CASE( GameSettingsTest, RepeatedMissingAndUnknownNamesAreRefused )
 {
     sw::GameSettings settings;
-    SW_EXPECT_LOG( "GameSettings.GameSettingsElementRepeated" );
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings>"
-                                                    "<startMap>game/probe/maps/start.scene.xml</startMap>"
-                                                    "<startMap>game/probe/maps/other.scene.xml</startMap>"
-                                                    "<defaultLanguage>ko_kr</defaultLanguage>"
+    SW_EXPECT_LOG( "XMLFields.RepeatedField" ); // 뒤 값이 앞 값을 덮지 않는다
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" startMap=\"game/probe/maps/other.scene.xml\" defaultLanguage=\"ko_kr\" />", "probe" ) );
+    SW_EXPECT_LOG( "GameSettings.GameSettingsRequiredDataKindAppears" );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\">"
+                                                    "<RequiredData kind=\"items\" pack=\"common\"/><RequiredData kind=\"items\" pack=\"game\"/>"
                                                     "</GameSettings>",
                                                     "probe" ) );
-    SW_EXPECT_LOG( "GameSettings.GameSettingsElementRepeated" );
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings>"
-                                                    "<startMap>game/probe/maps/start.scene.xml</startMap>"
-                                                    "<defaultLanguage>ko_kr</defaultLanguage>"
-                                                    "<gameFeatures><item>Alpha</item></gameFeatures>"
-                                                    "<gameFeatures><item>Beta</item></gameFeatures>"
-                                                    "</GameSettings>",
-                                                    "probe" ) );
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings startMap=\"\" defaultLanguage=\"ko_kr\" />", "probe" ) );
+    SW_EXPECT_LOG( "XMLFields.UnknownField" );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\" startMpa=\"typo\" />", "probe" ) );
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\"><titleScene>game/probe/maps/title.scene.xml</titleScene></GameSettings>", "probe" ) );
+}
+
+/**
+ * @brief [GameSettingsTest] 읽은 설정을 칸 쓰기로 적어 다시 읽으면 같은 값이다(경로 · 초 · 이름 목록 칸 포함)
+ */
+SW_TEST_CASE( GameSettingsTest, WrittenValuesRoundTrip )
+{
+    sw::GameSettings read;
+    SW_REQUIRE_TRUE( read.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\" gameFeatures=\"Alpha, Beta\" onlineHubReconnect=\"30\" minSessionKickVote=\"2\" />", "probe" ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listGameFeature.size() );
+    SW_EXPECT_TRUE( read._listGameFeature[1] == sw::hashed_string( "Beta" ) );
+
+    sw::XMLDocument document;
+    sw::XMLFields::writeProperties( document.appendRoot( "GameSettings" ), read );
+    sw::GameSettings again;
+    SW_REQUIRE_TRUE( again.loadFromDetachedText( document.getRoot().toString(), "round trip" ) );
+    SW_EXPECT_EQUAL( read._startMap.get(), again._startMap.get() );
+    SW_EXPECT_EQUAL( read._defaultLanguage, again._defaultLanguage );
+    SW_EXPECT_TRUE( read._listGameFeature == again._listGameFeature );
+    SW_EXPECT_TRUE( read._onlineHubReconnect == again._onlineHubReconnect );
+    SW_EXPECT_EQUAL( read._minSessionKickVote, again._minSessionKickVote );
 }
 
 SW_TEST_FILE_END()
-

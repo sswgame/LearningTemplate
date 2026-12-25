@@ -630,7 +630,8 @@ namespace sw
         {
             const utf8* const   pAttributeName = attribute.getName() != nullptr ? attribute.getName() : "";
             const string_view   attributeName{ pAttributeName };
-            const PropertyInfo* pFound = nullptr;
+            const PropertyInfo* pFound    = nullptr;
+            bool                bRepeated = false;
             for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
             {
                 // 열린 이름 목록은 제 칸 이름으로는 읽지 않는다 — 그 이름도 데이터가 정한 이름 하나다. 자식 원소 칸 · 본문 칸을 속성으로 적은 것은 모르는 이름이다.
@@ -638,7 +639,15 @@ namespace sw
                 if ( bNoAttribute || hashed_string::matchesWrittenName( attributeName, listAttributeName[propIndex] ) == false )
                     continue;
                 pFound                 = &listProperty[propIndex];
+                bRepeated              = listWritten[propIndex] != 0;
                 listWritten[propIndex] = uint8{ 1 };
+            }
+            // 파서는 같은 이름의 속성 둘을 그대로 준다. 뒤의 값이 앞의 값을 말없이 덮지 않게 한다.
+            if ( bRepeated )
+            {
+                context.addError( "XMLFields.RepeatedField", "<%# %#=...> is written more than once", pElement, attributeName );
+                bOk = false;
+                continue;
             }
             // 형식의 칸이 먼저다. 다른 읽기가 맡는 이름(@p pfnOtherSchema) · 공용 머리는 칸이 아닌 이름에만 쓴다(술어가 칸 이름을 덮으면 그 칸이 조용히 기본값으로 남는다).
             const bool        bOtherReader = pfnOtherSchema != nullptr && pfnOtherSchema( pAttributeName );

@@ -4,12 +4,13 @@
 
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/AppleLoginProvider.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -23,9 +24,9 @@ namespace
     {
         [[nodiscard]] static bool readProvider( string_view text, PlatformLoginProviderConfig& outSettings )
         {
-            JSONDocument document;
-            SW_EXPECT_TRUE( document.tryParse( text ) );
-            const expected<void> read = PlatformLoginProviderConfig::readEntry( document.getRoot(), outSettings );
+            const auto [entry, bEntryRead] = JSONFields::readText<OnlineProviderEntry>( text, "entry" );
+            SW_EXPECT_TRUE( bEntryRead );
+            const expected<void> read = PlatformLoginProviderConfig::readEntry( entry, outSettings );
             SW_EXPECT_TRUE( read.has_value() || read.error().message().empty() == false ); // 실패면 까닭이 있다
             return read.has_value();
         }

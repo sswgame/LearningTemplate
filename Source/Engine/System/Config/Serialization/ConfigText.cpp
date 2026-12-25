@@ -3,6 +3,7 @@
 #include "Engine/System/Config/Serialization/ConfigText.h"
 
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
@@ -48,19 +49,30 @@ namespace sw
 
     expected<string> ConfigText::extractSection( string_view jsonText, const utf8* pPathLabel, const utf8* pSection )
     {
-        const string label = ConfigSubsystem::makeSourceLabel( pPathLabel, pSection );
+        expected<string> sectionText = extractValue( jsonText, pPathLabel, pSection );
+        if ( sectionText.has_value() && sectionText->front() != '{' )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the config section is not a JSON object", ConfigSubsystem::makeSourceLabel( pPathLabel, pSection ) } );
+        return sectionText;
+    }
+
+    expected<string> ConfigText::extractValue( string_view jsonText, const utf8* pPathLabel, const utf8* pDottedPath )
+    {
+        const string label = ConfigSubsystem::makeSourceLabel( pPathLabel, pDottedPath );
         JSONDocument document;
         if ( document.parse( jsonText, pPathLabel ) == false || document.getRoot().isObject() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the config file is not a JSON object of sections", pPathLabel } );
-        const JSONValue section = document.getRoot().get( pSection );
-        if ( section.isValid() == false )
+        JSONValue value = document.getRoot();
+        StringUtil::forEachToken( pDottedPath, ".", [&value]( string_view key )
+        {
+            value = value.get( key );
+            return value.isValid();
+        } );
+        if ( value.isValid() == false )
             return unexpected( Error{ ErrorKind::NotFound, "the config section is missing", label } );
-        if ( section.isObject() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the config section is not a JSON object", label } );
-        expected<string> sectionText = section.dump();
-        if ( sectionText.has_value() == false )
+        expected<string> valueText = value.dump(); // 읽은 문서의 값이라 비지 않는다(null 도 `null` 이다)
+        if ( valueText.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the config section could not be written back as JSON", label } );
-        return sectionText;
+        return valueText;
     }
 
     optional<vector<string>> ConfigText::findEqualKeys( string_view fileJSON, string_view leftJSON, string_view rightJSON )

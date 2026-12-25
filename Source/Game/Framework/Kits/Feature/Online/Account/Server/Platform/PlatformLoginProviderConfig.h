@@ -22,10 +22,11 @@
 namespace sw
 {
     class HTTPClient;
-    class JSONValue;
     class INetSecurityProvider;
     class IPlatformLoginProvider;
     class OnlineProviderClients;
+
+    struct OnlineProviderEntry;
 
     /** @brief 제공자 방식입니다. 설정의 `kind` 글은 열거자 이름 그대로다(`tryParseEnum`). */
     ENUM()
@@ -98,7 +99,7 @@ namespace sw
          * @details 받는 키는 방식마다 다르다(방식별 반사 구조체, PlatformLoginProviderConfig.cpp). 모르는 키(다른 방식의 키 포함), 빠진 필수 키, 규칙에 맞지 않는 이름,
          *          `https://` 가 아닌 주소(개발 빌드는 루프백 평문도 받는다)는 오류로 처리한다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 하려는 것이다.
          */
-        [[nodiscard]] static expected<void> readEntry( const JSONValue& entry, PlatformLoginProviderConfig& outSettings );
+        [[nodiscard]] static expected<void> readEntry( const OnlineProviderEntry& entry, PlatformLoginProviderConfig& outSettings );
         /**
          * @brief HTTP 클라이언트를 시작해 TLS 를 등록하고 제공자를 만듭니다. 제공자는 응답을 자기만 회수하므로 클라이언트를 따로 받고, 애플 로그인은 JWKS 용과 교환 · 철회 용 둘을 받습니다.
          * @return 설정이 틀리면 빈 포인터이고 그룹이 오류로 바꿉니다.

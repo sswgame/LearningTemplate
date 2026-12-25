@@ -112,7 +112,7 @@ namespace
         {
             ioFiles._listGameDomain.push_back( "game/x" );
             StringBuilder<constant::buffer::kMax512> text;
-            text.appendFormat( "<GameSettings><startMap>game/x/maps/a.scene.xml</startMap>%#</GameSettings>", requiredData );
+            text.appendFormat( "<GameSettings startMap=\"game/x/maps/a.scene.xml\">%#</GameSettings>", requiredData );
             addText( ioFiles, ioSource, "game/x/data/gamesettings.xml", string( text.view() ) );
             StringBuilder<constant::buffer::kMax512> gameManifest;
             gameManifest.appendFormat( R"(<ContentPack><Depends pack="common"/><Data kind="gamesettings" asset="%#"/></ContentPack>)", kSettingsGUID );
@@ -130,7 +130,7 @@ namespace
         static void addOtherGame( PackDependencyFiles& ioFiles, MemorySource& ioSource )
         {
             ioFiles._listGameDomain.push_back( "game/y" );
-            addText( ioFiles, ioSource, "game/y/data/gamesettings.xml", "<GameSettings><startMap>game/y/maps/b.scene.xml</startMap></GameSettings>" );
+            addText( ioFiles, ioSource, "game/y/data/gamesettings.xml", "<GameSettings startMap=\"game/y/maps/b.scene.xml\" />" );
             StringBuilder<constant::buffer::kMax512> manifest;
             manifest.appendFormat( R"(<ContentPack><Data kind="gamesettings" asset="%#"/></ContentPack>)", kOtherSettingsGUID );
             addText( ioFiles, ioSource, "game/y/y.pack.xml", string( manifest.view() ) );
@@ -421,7 +421,7 @@ SW_TEST_CASE( PackReachabilityTest, ListedPacksAddTheirLinesAndAutomationOnlyPac
         Util::MemorySource source;
         files._listGameDomain.push_back( "game/x" );
         files._bIncludeAutomation = bIncludeAutomation;
-        Util::addText( files, source, "game/x/data/gamesettings.xml", "<GameSettings><startMap>game/x/maps/a.scene.xml</startMap></GameSettings>" );
+        Util::addText( files, source, "game/x/data/gamesettings.xml", "<GameSettings startMap=\"game/x/maps/a.scene.xml\" />" );
         Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
         Util::addText( files, source, "game/x/x.pack.xml", R"(<ContentPack><Depends pack="game/m"/><Depends pack="game/t" automationOnly="true"/><Data kind="gamesettings" asset="000000000000000000000000000000a1"/></ContentPack>)" );
         Util::addText( files, source, "game/m/m.pack.xml", R"(<ContentPack><Data kind="crops" owner="m" asset="000000000000000000000000000000c1"/></ContentPack>)" );
