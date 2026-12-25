@@ -63,9 +63,9 @@ namespace sw
                     }
                 }
                 vector<AbsolutePath> listSubFolder{ packsFolder.join( PackFolderLayout::kChunkFolder ) };
-                for ( const utf8* pDomainFolder : PackFolderLayout::kArrDomainFolder )
+                for ( const string& domainFolder : AssetPaths::collectReferenceDomains() )
                 {
-                    listSubFolder.push_back( packsFolder.join( pDomainFolder ) );
+                    listSubFolder.push_back( packsFolder.join( domainFolder ) );
                 }
                 for ( const AbsolutePath& folder : listSubFolder )
                 {

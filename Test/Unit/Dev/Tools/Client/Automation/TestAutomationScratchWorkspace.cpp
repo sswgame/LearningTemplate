@@ -29,8 +29,8 @@ SW_TEST_CASE( AutomationScratchWorkspaceTest, OnlyKnownGUIDTextsAreRebased )
 }
 
 /**
- * @brief [AutomationWriteGuardTest] 문을 세울 때 한 번 푼 지킬 폴더로 판정한다 — 추적 폴더 · 콘텐츠 뿌리와 이웃 뿌리는 막고, 허용 목록 · 뿌리 밖은 연다. 지킬 원본이 없으면 막지 않는다
- * @details 판정(`evaluate`)은 폴더를 다시 풀지 않는다. 쓰기마다 지킬 폴더 여섯을 열어 실제 자리를 읽던 것을 문을 세울 때 한 번으로 옮긴 자리다.
+ * @brief [AutomationWriteGuardTest] 문을 세울 때 한 번 푼 지킬 폴더로 판정한다 — 추적 폴더 · 콘텐츠 뿌리(그 안의 원본 · 개발 전용 포함)는 막고, 허용 목록 · 뿌리 밖은 연다. 지킬 원본이 없으면 막지 않는다
+ * @details 판정(`evaluate`)은 폴더를 다시 풀지 않는다. 쓰기마다 지킬 폴더를 열어 실제 자리를 읽던 것을 문을 세울 때 한 번으로 옮긴 자리다.
  */
 SW_TEST_CASE( AutomationWriteGuardTest, ResolvedOnceGuardRefusesTrackedFoldersAndOpensTheRest )
 {
@@ -53,12 +53,9 @@ SW_TEST_CASE( AutomationWriteGuardTest, ResolvedOnceGuardRefusesTrackedFoldersAn
     SW_EXPECT_FALSE( isAllowed( guard, project.join( "Config/Game/game.json" ) ) );
     SW_EXPECT_FALSE( isAllowed( guard, project.join( "docs/next.md" ) ) );
     SW_EXPECT_FALSE( isAllowed( guard, content.join( "common/asset.xml" ) ) );
-    vector<AbsolutePath> listSiblingRoot;
-    AssetPaths::collectSiblingRoots( content, listSiblingRoot );
-    for ( const AbsolutePath& siblingRoot : listSiblingRoot )
-    {
-        SW_EXPECT_FALSE( isAllowed( guard, siblingRoot.join( "common/source.xml" ) ) );
-    }
+    // 원본 · 개발 전용도 같은 콘텐츠 뿌리의 도메인 폴더 안이라 함께 막힌다
+    SW_EXPECT_FALSE( isAllowed( guard, content.join( "common/raw/source.xml" ) ) );
+    SW_EXPECT_FALSE( isAllowed( guard, content.join( "common/dev/fixture.xml" ) ) );
 
     // 지킬 원본이 없는 구성(패키지 - 팩만)에는 막을 것이 없다
     const AutomationWriteGuard packGuard = AutomationWriteGuard::resolve( project, project.join( "nocontent" ) );

@@ -63,13 +63,8 @@ namespace sw::editor
         [[nodiscard]] static bool collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, ScanDepth depth );
         /**
          * @brief 에디터의 콘텐츠 트리 전체, 곧 콘텐츠 루트 @p contentRoot 와 작업 도메인 폴더(@p scratchFolder, 아직 없으면 뺀다) 아래 파일입니다.
-         * @details 트리 전체를 보는 쪽(에셋 색인)이 부른다. 작업 도메인 파일의 id 는 `AssetPaths::toAssetID` 로 푼다(루트 기준 상대 경로가 아니다).
+         * @details 트리 전체를 보는 쪽(에셋 색인 · 빠른 열기)이 부른다. 임포트 원본 · 개발 전용 폴더도 콘텐츠 루트 아래라 함께 든다. id 는 `AssetPaths::toContentAssetID` 로 푼다.
          */
         [[nodiscard]] static bool collectTreeFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken = {} );
-        /**
-         * @brief `collectTreeFiles` 에 콘텐츠 뿌리의 이웃(`AssetPaths::collectSiblingRoots` — `Content_Raw/` · `Content_Dev/`, 없으면 뺀다)을 더한 파일입니다.
-         * @details 에디터 에셋 색인(참조 역색인 · 빠른 열기 · 에셋 선택기)이 부른다. id 는 `AssetPaths::toContentAssetID` 로 푼다.
-         */
-        [[nodiscard]] static bool collectRootSetFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken = {} );
     };
 } // namespace sw::editor

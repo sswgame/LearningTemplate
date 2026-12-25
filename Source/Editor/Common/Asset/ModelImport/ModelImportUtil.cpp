@@ -79,7 +79,7 @@ namespace sw::editor
 
     AbsolutePath ModelImportUtil::findSourceTreeRoot( const AbsolutePath& sourcePath )
     {
-        // 원본의 가장 가까운 `models` 조상의 부모다(`Content_Raw/<팩>` · 붙인 작업 도메인의 그 자리). 원본이 가리키는 텍스처는 그 이웃 `textures/` 에 있다.
+        // 원본의 가장 가까운 `models` 조상의 부모다(`Content/<팩>/raw` · 붙인 작업 도메인의 그 자리). 원본이 가리키는 텍스처는 그 이웃 `textures/` 에 있다.
         // 뿌리 표 · 붙인 도메인을 묻지 않는다 — 이 판정은 워커(임포트 · 스탬프)에서 돌아 서비스를 찾지 않는다.
         const AbsolutePath sourceFolder = sourcePath.getParent();
         for ( AbsolutePath folder = sourceFolder; folder.empty() == false; )

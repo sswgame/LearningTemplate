@@ -6,7 +6,7 @@ Scripts/verify/preflight/shader_syntax_check.py
 (언리얼 `ShaderCompileWorker` 가 작업 파일을 받아 컴파일하는 자리).
 
   py -3 -m Scripts shader-syntax-check --changed [기준]              # 기준(기본 origin/main)과 다른 .hlsl · .hlsli 가 닿는 진입점 셰이더
-  py -3 -m Scripts shader-syntax-check --files Content/engine/shaders/post/post_bloom.hlsl
+  py -3 -m Scripts shader-syntax-check --files Content/engine/resource/shaders/post/post_bloom.hlsl
   … --formats dx11,web        # 형식 폴더 이름(계획의 `formats` 열쇠 — dx11 · dx12 · vk · gl · web 꼴), 기본은 계획의 모든 형식
   … --variants all            # 변형을 모두(기본 cover: 진입점마다 define 하나하나가 한 번은 들게 고른 변형만)
   … --plan <파일>             # 앞서 쓴 계획을 다시 쓴다(없으면 본 트리 App 으로 새로 쓴다)
@@ -39,7 +39,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from assets.asset_guid import ASSET_FOLDERS, make_source_disk_path
+from assets.asset_guid import CONTENT_FOLDER, make_source_disk_path
 from common.app_arguments import flag, option
 from common.project_constants import DEV_CONFIG_FILE, DIR_CACHE, PUSHED_BASE, RELEASE_PRESET, SHADER_SOURCE_EXTENSIONS
 from common.script_command import Command, CommandError, ScriptContext
@@ -233,9 +233,9 @@ class ShaderSyntaxCommand(Command):
         tree_root, main_root = context.root, context.main_root
         list_changed = [path if path.is_absolute() else tree_root / path for path in args.files]
         if args.changed is not None:
-            list_changed += [tree_root / path for path in list_changed_files(tree_root, find_change_base(tree_root, args.changed), pathspec=[*ASSET_FOLDERS], diff_filter="ACM")]
+            list_changed += [tree_root / path for path in list_changed_files(tree_root, find_change_base(tree_root, args.changed), pathspec=[CONTENT_FOLDER], diff_filter="ACM")]
         elif args.headers and not args.files:
-            list_changed = [tree_root / path for path in list_tracked_files(tree_root, *(f"{folder}/*.hlsli" for folder in ASSET_FOLDERS))]
+            list_changed = [tree_root / path for path in list_tracked_files(tree_root, f"{CONTENT_FOLDER}/*.hlsli")]
         list_changed = [path for path in list_changed if path.suffix.lower() in ({".hlsli"} if args.headers else SHADER_SOURCE_EXTENSIONS)]
         if args.headers:
             marker = require_value(require_table(tree_root / VERIFY_CONFIG_PATH), "_shaderHeaderStandaloneMarker", str, VERIFY_CONFIG_PATH)

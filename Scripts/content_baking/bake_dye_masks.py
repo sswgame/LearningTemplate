@@ -24,9 +24,9 @@ from common.script_command import Command, ScriptContext  # noqa: E402
 if TYPE_CHECKING:
     import numpy as np   # 형식 주석만 — 굽는 명령만 numpy 를 들인다(`BakeDyeMasksCommand.run`)
 
-_TEXTURE_FOLDER = "Content_Raw/common/textures/quaternius/outfits"
-_MODEL_FOLDER = "Content_Raw/common/models/quaternius/outfits"
-_OUTPUT_FOLDER = "Content/common/textures/dye"
+_TEXTURE_FOLDER = "Content/common/raw/textures/quaternius/outfits"
+_MODEL_FOLDER = "Content/common/raw/models/quaternius/outfits"
+_OUTPUT_FOLDER = "Content/common/resource/textures/dye"
 # 옷 → ORM 과 상관없이 천인 부품
 _CLOTH_PARTS_BY_OUTFIT: dict[str, tuple[str, ...]] = {"ranger": (), "peasant": ("legs",)}
 _SIZE = 1024

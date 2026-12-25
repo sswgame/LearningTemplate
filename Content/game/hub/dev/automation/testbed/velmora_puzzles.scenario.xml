@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  벨모라 고사리숲의 흩어진 퍼즐(3 초 달리기 · 전기 잇기 · 화로)과 폭풍의 벼락(지닌 금속 검을 치고, 집어넣으면 피한다). 플레이어와 같은 입력 맵 액션만 쓴다.
+  자리는 data/velmora/velmora.regions.xml 의 fernwood 지역 <Prop> · <Plate> · <Cell> 이다. 원소 격자는 씬의 _grassMin ~ _grassMax.
+  실행: App -scenario=dev/game/automation/testbed/velmora_puzzles.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.velmora_puzzles" fixedDelta="0.0166667" timeoutFrames="4000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="velmora"/>
+	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
+	<!-- 동쪽 고사리숲으로 걷고 남쪽 출발 자리(12,-4)를 밟은 뒤 북쪽 끝(12,4)까지 3 초 안에 달린다 -->
+	<ActionAxis name="Move" x="1" holdTime="2"/>
+	<WaitUntil watch="Adventure.PlayerX" near="12" tolerance="0.15" timeout="3"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.6667"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="-4" tolerance="0.15" timeout="2"/>
+	<ActionAxis name="Move" y="1" holdTime="1.3333"/>
+	<WaitUntil watch="Session.Flag" key="velmora.relic.fern_race" atLeast="1" timeout="2"/>
+	<WaitUntil watch="Session.Money" equals="6" timeoutFrames="10"/>
+	<!-- 쇠막대(13,-4.5)를 자석으로 들고 동쪽으로 옮겨 금속 띠(15.5,-4.5)에 놓는다. 위아래로 걸어도 보는 쪽은 동쪽 그대로다. -->
+	<ActionAxis name="Move" y="-1" holdTime="1.4167"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="-4.5" tolerance="0.15" timeout="3"/>
+	<Action name="Velmora.PowerUse"/>
+	<WaitUntil watch="Adventure.HeldProp" is="fern_rod" timeoutFrames="10"/>
+	<ActionAxis name="Move" x="1" holdTime="0.3333"/>
+	<WaitUntil watch="Adventure.PlayerX" near="14" tolerance="0.15" timeout="2"/>
+	<Action name="Velmora.PowerUse"/>
+	<WaitUntil watch="Adventure.PropX" key="fern_rod" near="15.5" tolerance="0.3" timeoutFrames="10"/>
+	<!-- 곡으로 폭풍을 부른다 -->
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Stasis" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Recall" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="IcePillar" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Bomb" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Fuse" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Attach" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Copy" timeoutFrames="10"/>
+	<Action name="Velmora.PowerNext"/>
+	<WaitUntil watch="Adventure.Power" is="Song" timeoutFrames="10"/>
+	<Action name="Velmora.PowerUse"/>
+	<WaitUntil watch="Adventure.Night" equals="1" timeoutFrames="10"/>
+	<Action name="Velmora.PowerUse"/>
+	<WaitUntil watch="Adventure.Day" equals="1" timeoutFrames="10"/>
+	<Action name="Velmora.PowerUse"/>
+	<WaitUntil watch="Adventure.Storm" equals="1" timeoutFrames="10"/>
+	<Expect watch="Adventure.Health" equals="12"/>
+	<!-- 첫 벼락은 지닌 금속 검을 친다(치기 전에 불꽃이 튄다) -->
+	<WaitUntil watch="Adventure.Sparks" equals="1" timeout="4"/>
+	<WaitUntil watch="Adventure.Health" equals="8" timeout="3"/>
+	<ExpectLog id="Adventure.LightningHit" count="1"/>
+	<!-- 검을 넣으면 다음 벼락은 쇠막대를 치고, 전기가 금속 · 물 띠를 타고 발판(19.5,-4.5)에 닿는다 -->
+	<Action name="Velmora.Stow"/>
+	<WaitUntil watch="Adventure.Stowed" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="Session.Flag" key="velmora.relic.wire_plate" atLeast="1" timeout="6"/>
+	<WaitUntil watch="Session.Money" equals="14" timeoutFrames="10"/>
+	<Expect watch="Adventure.Health" equals="8"/>
+	<!-- 화로: (18.5,-2.5)에 서서 앞 칸(19.5,-2.5)에 횃불을 댄다 -->
+	<ActionAxis name="Move" y="1" holdTime="0.3333"/>
+	<WaitUntil watch="Adventure.PlayerZ" near="-2.5" tolerance="0.15" timeout="2"/>
+	<ActionAxis name="Move" x="1" holdTime="0.75"/>
+	<WaitUntil watch="Adventure.PlayerX" near="18.5" tolerance="0.15" timeout="2"/>
+	<Action name="Velmora.Torch"/>
+	<WaitUntil watch="Session.Flag" key="velmora.relic.brazier_plate" atLeast="1" timeoutFrames="30"/>
+	<WaitUntil watch="Session.Money" equals="18" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

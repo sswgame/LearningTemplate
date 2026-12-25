@@ -5,7 +5,7 @@ Scripts/assets/rewrite_localization.py
 
   py -3 -m Scripts rewrite-localization            # Content 의 모든 `*.locproject.xml` 프로젝트
   py -3 -m Scripts rewrite-localization --check    # 쓰지 않고 바뀔 파일만 대고, 있으면 실패
-  py -3 -m Scripts rewrite-localization Content/editor/localization/editor.locproject.xml
+  py -3 -m Scripts rewrite-localization Content/editor/resource/localization/editor.locproject.xml
 
 한 프로젝트에서 하는 일(C++ `LocalizationTools` 의 같은 단계를 따른다):
   - 원문 표(`*.strings.xml`): 키 순서로 다시 쓴다. 출처(origins)는 있는 그대로 둔다.
@@ -24,10 +24,11 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from common.content_roots import AUTHORED, DEVELOPMENT
 from common.exit_code import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
 from common.xml_text import escape_xml, wrap_long_line
-from assets.asset_guid import CONTENT_FOLDER, fnv1a64
+from assets.asset_guid import LAYOUT, fnv1a64
 
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 LONE_QUOTE_BEFORE_ARGUMENT = re.compile(r"(?<!')'\{")
@@ -265,7 +266,8 @@ class RewriteLocalizationCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         """바뀔 파일을 대고 `--check` 가 아니면 쓴다."""
-        list_project = [path if path.is_absolute() else context.root / path for path in args.projects] or sorted((context.root / CONTENT_FOLDER).rglob("*.locproject.xml"))
+        list_project = [path if path.is_absolute() else context.root / path for path in args.projects] or sorted(
+            path for folder in LAYOUT.list_kind_folders(context.root, AUTHORED, DEVELOPMENT) for path in (context.root / folder).rglob("*.locproject.xml"))
         map_changed = find_changed_files(list_project)
         for path in sorted(map_changed):
             print(f"{'다름' if args.check else '씀'}: {path.relative_to(context.root).as_posix()}")

@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/testbed/material_library.scenario.xml",
+    "backend": "dx12",
+    "platform": "windows",
+    "commit": "30bdfc540223cd68d9538d25016d51367843eeee-dirty",
+    "recordedUnixMs": 1796419301535,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

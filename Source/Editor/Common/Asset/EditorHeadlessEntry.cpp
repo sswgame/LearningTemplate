@@ -277,21 +277,14 @@ namespace sw::editor
                     return nullopt;
                 uint32 problemCount = validateReflectedProperties( params );
 
-                // 뿌리 셋(콘텐츠 · 원본 · 개발 전용)의 파일이 있는 것이다. 산출물도 커밋한 파일이 있어야 한다. 참조자는 그 가운데 글 에셋이다(임포터가 맞추는 산출물은 뺀다).
+                // 콘텐츠 루트(배포 · 원본 · 개발 전용)의 파일이 있는 것이다. 산출물도 커밋한 파일이 있어야 한다. 참조자는 그 가운데 글 에셋이다(임포터가 맞추는 산출물은 뺀다).
                 const AbsolutePath&       contentRoot   = editor::getSubsystem<AssetPaths>().getRootFolderPath();
                 const AssetIdentityRules& identityRules = AssetIdentityRules::getProjectRules();
                 vector<AbsolutePath>      listFile;
-                vector<AbsolutePath>      listRoot{ contentRoot };
-                AssetPaths::collectSiblingRoots( contentRoot, listRoot );
-                for ( const AbsolutePath& root : listRoot )
+                if ( EditorContentScan::collectFiles( contentRoot, "", listFile, ScanDepth::Recursive ) == false )
                 {
-                    // 이웃 뿌리가 없는 체크아웃은 그 몫이 비었다.
-                    const bool bRootExists = root == contentRoot || FileUtil::isFolder( root );
-                    if ( bRootExists && EditorContentScan::collectFiles( root, "", listFile, ScanDepth::Recursive ) == false )
-                    {
-                        SW_LOG_ERROR_ID( "AssetReferenceCheck.ContentUnlisted", "Asset reference check: the files under %# could not be listed", root.str() );
-                        return nullopt;
-                    }
+                    SW_LOG_ERROR_ID( "AssetReferenceCheck.ContentUnlisted", "Asset reference check: the files under %# could not be listed", contentRoot.str() );
+                    return nullopt;
                 }
                 AssetSourceLocator::collectStoredSources( contentRoot, listFile ); // 저장소 밖 원본의 산출물도 있는 것이다
                 AssetIDSet                         assets;

@@ -11,6 +11,7 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -121,7 +122,13 @@ SW_TEST_CASE( ImportConfigReadTest, EveryCommittedTextureSourceDeclaresAKind )
     sw::editor::TextureImportConfig config;
     SW_REQUIRE_TRUE( config.loadFromFile( sw::editor::TextureImporter::makeDefaultImportConfigPath() ) );
     sw::vector<sw::AbsolutePath> listFile;
-    SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( sw::ProcessRoots::get()._project.join( sw::constant::path::kContentRawFolder ), "", listFile, sw::ScanDepth::Recursive ) );
+    const sw::AbsolutePath&      contentRoot = sw::ProcessRoots::get()._content;
+    for ( const sw::string& domain : sw::AssetPaths::collectContentDomains( contentRoot, { sw::ContentRootKind::Source } ) )
+    {
+        sw::vector<sw::AbsolutePath> listDomainFile;
+        SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( sw::AssetPaths::joinContentPath( contentRoot, domain ), "", listDomainFile, sw::ScanDepth::Recursive ) );
+        listFile.insert( listFile.end(), listDomainFile.begin(), listDomainFile.end() );
+    }
     const sw::AssetIdentityRules& rules = sw::AssetIdentityRules::getProjectRules();
     uint32                        count{ 0 };
     for ( const sw::AbsolutePath& path : listFile )

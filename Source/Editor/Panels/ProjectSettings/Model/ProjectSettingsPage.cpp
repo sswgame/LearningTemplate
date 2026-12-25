@@ -203,13 +203,14 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsActivePack", "Project settings: the settings file of the active pack '%#' was not found (%#) - its <Engine> settings page is not listed",
                              packRoot.get().c_str(), packFileID.has_value() ? string_view{ *packFileID } : packFileID.error().message() );
         }
-        if ( packFilePath.has_value() )
+        string packRelativePath;
+        if ( packFilePath.has_value() && FileUtil::makeRelativePath( ProcessRoots::get()._project, *packFilePath, packRelativePath ) )
         {
             unique_ptr<ProjectSettingsPage> pPackPage = make_unique<ProjectSettingsPage>( stack, readInteraction );
             pPackPage->_entry._page                   = string( PackEngineSettings::StaticType()->_name.c_str() );
             pPackPage->_entry._typeName               = pPackPage->_entry._page;
             pPackPage->_entry._elementName            = PackEngineSettings::kElementName;
-            pPackPage->_entry._relativePath           = PathText::joinPath( constant::path::kContentFolder, *packFileID );
+            pPackPage->_entry._relativePath           = PathText::normalizeSeparators( packRelativePath );
             pPackPage->_entry._absolutePath           = *packFilePath;
             pPackPage->_bTypeFound                    = registry.findType( PackEngineSettings::StaticType()->_name ) != nullptr;
             outListPage.push_back( std::move( pPackPage ) );

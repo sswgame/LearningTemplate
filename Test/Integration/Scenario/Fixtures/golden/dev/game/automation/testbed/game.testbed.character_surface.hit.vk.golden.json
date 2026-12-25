@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/testbed/character_surface.scenario.xml",
+    "backend": "vk",
+    "platform": "windows",
+    "commit": "4dddc1377eccb0385bcae07a0658e32245ada8e5-dirty",
+    "recordedUnixMs": 1798055556601,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

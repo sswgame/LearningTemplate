@@ -1,0 +1,16 @@
+{
+    "scenario": "dev/game/automation/testbed/shooter_3d_rainyard.scenario.xml",
+    "backend": "vk",
+    "platform": "windows",
+    "commit": "4924c122d5be626a7d8ff58c57da0721e3105905-dirty",
+    "recordedUnixMs": 1798147316197,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}

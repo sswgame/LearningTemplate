@@ -31,6 +31,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetSearchOrder.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
@@ -514,7 +515,7 @@ namespace sw
                     return false; // 읽기가 표 이름과 까닭을 남겼다
 
                 // 게임은 게임 프리셋의 팩 루트다(`mergeGameCookRules` 가 굽는 게임마다 팩 목록을 읽어 @p gamePackLists 에 둔다 — 프리셋을 다시 읽지 않는다).
-                // 다른 팩(미니게임 · 키트 데모 · 개발 전용 `dev`)은 그 게임이 싣는 팩 목록으로 닿는다(`ContentPackList`).
+                // 다른 팩(DLC · 개발 전용 `dev/<도메인>`)은 그 게임이 싣는 팩 목록으로 닿는다(`ContentPackList`).
                 for ( const string& domain : listDomain )
                 {
                     vector<PackSourceFile> listSource;
@@ -725,8 +726,9 @@ namespace sw
             }
 
             /**
-             * @brief 굽을 도메인(`engine` · `common` · `dev` · `game`)을 모읍니다. 팩 매니페스트가 틀렸으면 false 입니다.
-             * @details 자동화 전용 팩(매니페스트 머리 `automationOnly`)은 자동화를 담는 쿠킹(`_bIncludeAutomation`)만 굽는다 — 배포 · 전용 서버 팩 폴더에 `dev.pack` 이 생기지 않는다.
+             * @brief 굽을 도메인(`engine` · `common` · `game` · `dlc/<이름>` · `dev/<도메인>`)을 모읍니다. 팩 매니페스트가 없거나 틀렸으면 false 입니다.
+             * @details 자동화 전용 팩(매니페스트 머리 `automationOnly`)은 자동화를 담는 쿠킹(`_bIncludeAutomation`)만 굽는다 — 배포 · 전용 서버 팩 폴더에 `dev/` 팩이 생기지 않는다.
+             *          매니페스트가 없는 도메인을 그대로 구우면 개발 전용 폴더가 배포에 든다.
              *          언리얼이 `NeverCook` 디렉터리 · 에디터 전용 플러그인을 배포 쿠킹에서 빼는 자리다(기억에 의존).
              */
             [[nodiscard]] static bool collectDomains( const PackCookParams& params, vector<string>& outListDomain )
@@ -734,7 +736,7 @@ namespace sw
                 outListDomain.clear();
                 for ( const utf8* pShared : constant::path::kArrSharedPack )
                 {
-                    if ( FileUtil::isFolder( params._contentRoot.join( pShared ) ) )
+                    if ( FileUtil::isFolder( AssetPaths::joinContentPath( params._contentRoot, pShared ) ) )
                         outListDomain.emplace_back( pShared );
                 }
                 for ( string& domain : AssetPaths::collectProjectDomains( params._contentRoot ) )
@@ -742,24 +744,21 @@ namespace sw
                     const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, ContentPackManifest::makeAssetID( domain ) );
                     string             text;
                     const ReadResult   read = FileUtil::readOptionalTextFile( manifestPath, text );
-                    if ( read == ReadResult::Invalid )
+                    if ( read != ReadResult::Read )
                     {
-                        SW_LOG_ERROR_ID( "PackCooker.PackManifestUnreadable", "Pack cook: the pack manifest %# could not be read", manifestPath.str() );
+                        SW_LOG_ERROR_ID( "PackCooker.PackManifestUnreadable", "Pack cook: the pack manifest %# is missing or could not be read", manifestPath.str() );
                         return false;
                     }
-                    if ( read == ReadResult::Read )
+                    const expected<ContentPackManifest> manifest = ContentPackManifest::parseText( text, manifestPath.str() );
+                    if ( manifest.has_value() == false )
                     {
-                        const expected<ContentPackManifest> manifest = ContentPackManifest::parseText( text, manifestPath.str() );
-                        if ( manifest.has_value() == false )
-                        {
-                            SW_LOG_ERROR_ID( "PackCooker.PackManifestInvalid", "Pack cook: %# - %#", manifestPath.str(), manifest.error() );
-                            return false;
-                        }
-                        if ( manifest->isAutomationOnly() && params._bIncludeAutomation == false )
-                        {
-                            SW_LOG_INFO_ID( "PackCooker.AutomationPackSkipped", "Pack cook: %# is for automation and the editor only - this cook has no automation runner, so it is not cooked", domain );
-                            continue;
-                        }
+                        SW_LOG_ERROR_ID( "PackCooker.PackManifestInvalid", "Pack cook: %# - %#", manifestPath.str(), manifest.error() );
+                        return false;
+                    }
+                    if ( manifest->isAutomationOnly() && params._bIncludeAutomation == false )
+                    {
+                        SW_LOG_INFO_ID( "PackCooker.AutomationPackSkipped", "Pack cook: %# is for automation and the editor only - this cook has no automation runner, so it is not cooked", domain );
+                        continue;
                     }
                     outListDomain.push_back( std::move( domain ) );
                 }
@@ -877,6 +876,10 @@ namespace sw
                 for ( const string& extension : params._listStoredExtension )
                 {
                     canonical.append( "\nstored=" ).append( extension );
+                }
+                for ( const string& domain : params._listSearchPriority ) // 팩 헤더의 마운트 우선순위가 이 차례다
+                {
+                    canonical.append( "\nsearch=" ).append( domain );
                 }
                 canonical.append( "\nshader=" ).append( params._shaderFolder ).append( "\ntarget=" ).append( BuildTargetInfo::getName( params._buildTarget ) );
                 // 팩 형식 버전도 설정이다 - 형식을 올리면 옛 형식의 산출물을 재사용하지 않는다(리더가 거절할 팩을 남기지 않게).
@@ -1478,29 +1481,19 @@ namespace sw
                 return bAllGone;
             }
 
-            /**
-             * @brief 도메인 @p domain 의 팩 매니페스트가 적은 마운트 우선순위(`mountPriority`)입니다. 작업 범위 안에서 읽어 그 작업의 입력이 된다(고치면 다시 굽는다).
-             * @return 매니페스트를 못 읽었거나 틀렸거나 우선순위를 적지 않았으면 오류를 남기고 0 입니다 — 차례 없는 팩을 굽지 않는다.
-             */
-            [[nodiscard]] static int32 readMountPriority( const PackCookParams& params, const string& domain )
+            /** @brief 도메인 @p domain 팩의 마운트 우선순위입니다 — 설정의 검색 차례(`AssetSearchOrder`)다. 목록이 틀렸거나 도메인이 없으면 오류를 남기고 0 입니다(차례 없는 팩을 굽지 않는다). */
+            [[nodiscard]] static int32 findMountPriority( const PackCookParams& params, const string& domain )
             {
-                const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, ContentPackManifest::makeAssetID( domain ) );
-                string             text;
-                if ( AssetIO::readTextFile( manifestPath, text ) == false )
+                const expected<AssetSearchOrder> order = AssetSearchOrder::make( params._listSearchPriority );
+                if ( order.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "PackCooker.MountPriorityManifestUnreadable", "Pack cook: the pack manifest %# could not be read - the %# pack has no mount priority", manifestPath.str(), domain );
+                    SW_LOG_ERROR_ID( "PackCooker.MountPriorityMissing", "Pack cook: EngineConfig.json - %# - the %# pack has no mount order", order.error(), domain );
                     return 0;
                 }
-                const expected<ContentPackManifest> manifest = ContentPackManifest::parseText( text, manifestPath.str() );
-                if ( manifest.has_value() == false )
-                {
-                    SW_LOG_ERROR_ID( "PackCooker.MountPriorityManifestInvalid", "Pack cook: %# - %#", manifestPath.str(), manifest.error() );
-                    return 0;
-                }
-                const int32 priority = manifest->getMountPriority();
-                if ( priority > 0 )
-                    return priority;
-                SW_LOG_ERROR_ID( "PackCooker.MountPriorityMissing", "Pack cook: %# has no mountPriority above 0 - the %# pack would not know its mount order", manifestPath.str(), domain );
+                const optional<int32> priority = order->findPriority( domain );
+                if ( priority.has_value() )
+                    return *priority;
+                SW_LOG_ERROR_ID( "PackCooker.MountPriorityMissing", "Pack cook: EngineConfig.json _listAssetSearchPriority has no entry for the %# pack - its mount order is unknown", domain );
                 return 0;
             }
 
@@ -1522,7 +1515,7 @@ namespace sw
                 writerDesc._previousPackPath = outputPath; // 덮어쓸 팩이 앞 빌드다(`Slot` 이 안 바뀐 항목의 자리를 지킨다). 없으면 첫 배치다
                 writerDesc._mountDomain      = domain;     // 형제 팩도 같은 도메인을 적는다 — 리더는 그대로 붙이고 마운트가 겹침을 거절한다
                 writerDesc._pDigestProvider  = pBlockDigestProvider;
-                writerDesc._mountPriority    = readMountPriority( params, domain );
+                writerDesc._mountPriority    = findMountPriority( params, domain );
                 if ( writerDesc._mountPriority <= 0 )
                     return kFailed;
 
@@ -1616,9 +1609,9 @@ namespace sw
         for ( const string& name : listOrphan )
         {
             vector<AbsolutePath> listOrphanPack{ packOutputDir.join( PackFolderLayout::kChunkFolder ).join( name ) };
-            for ( const utf8* pDomainFolder : PackFolderLayout::kArrDomainFolder )
+            for ( const string& domainFolder : AssetPaths::collectReferenceDomains() )
             {
-                listOrphanPack.push_back( packOutputDir.join( pDomainFolder ).join( name ) );
+                listOrphanPack.push_back( packOutputDir.join( domainFolder ).join( name ) );
             }
             vector<uint8> listPackRemoved;
             (void)engine::removePaths( listOrphanPack, engine::PathRemovalKind::File, listPackRemoved );
@@ -1774,7 +1767,7 @@ namespace sw
         if ( source != PackItemSource::Source )
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
 
-        // 임포트 원본은 콘텐츠 트리 밖(`Content_Raw/`)이라 훑지 않는다. 콘텐츠 트리에 원본을 두는 팩 포함 폴더(음성)만 원본 · 산출물(`<줄>.visemes.xml`) 밖의 장부를 뺀다(판정은 정체성 규칙의 것).
+        // 임포트 원본은 도메인의 `raw` 폴더라 훑지 않는다. 배포 폴더에 원본을 두는 팩 포함 폴더(음성)만 원본 · 산출물(`<줄>.visemes.xml`) 밖의 장부를 뺀다(판정은 정체성 규칙의 것).
         for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
         {
             if ( imported.isExcludedFromPack( normalized ) )
