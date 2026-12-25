@@ -479,12 +479,19 @@ namespace sw
         {
             presentBlast( *pBarrel );
         }
-        size_t blockingCount = 0;
+        // 수만 견주면 한 프레임에 하나가 사라지고 하나가 돌아온 것을 놓친다. 막는 소품의 주인을 모은 차례대로 견준다.
+        size_t sameCount = 0;
+        bool   bSame     = true;
         for ( const ShooterBlockerComponent* pBlocker : pManager->getComponentRegistry().getAll<ShooterBlockerComponent>() )
         {
-            blockingCount += pBlocker->isBlocking() ? 1u : 0u;
+            if ( pBlocker->isBlocking() == false )
+                continue;
+            bSame = sameCount < _listBox.size() && _listBox[sameCount]._ownerID == pBlocker->getOwner().getObjectID();
+            if ( bSame == false )
+                break;
+            ++sameCount;
         }
-        if ( blockingCount != _listBox.size() )
+        if ( bSame == false || sameCount != _listBox.size() )
             collectBoxes();
     }
 
