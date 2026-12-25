@@ -242,7 +242,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Min = 10, Max = 2147483647, Tooltip = "Measured frames after the warm-up; at least one frame per memory round" )
+        PROPERTY( Required, Min = 10, Max = 1000000000, Tooltip = "Measured frames after the warm-up; at least one frame per memory round" )
         uint32 _frames{ 0 };
         PROPERTY( Required, Tooltip = "Scales to measure, comma separated and ascending; {scale} in any value becomes the scale of this run" )
         string _scales{};
