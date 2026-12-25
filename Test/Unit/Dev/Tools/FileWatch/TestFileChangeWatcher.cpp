@@ -14,6 +14,7 @@
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/FileWatch/FakeFileWatcher.h"
 
 SW_TEST_FILE_BEGIN( TestFileChangeWatcher )
 
@@ -27,39 +28,7 @@ namespace
         return MonotonicNanoseconds{} + Duration::fromMilliseconds( milliseconds );
     }
 
-    /** @brief OS 를 쓰지 않는 감시자입니다. 테스트가 변경을 직접 넣는다. */
-    class FakeWatcher final : public FileWatcher
-    {
-    public:
-        explicit FakeWatcher( vector<FakeWatcher*>& listOpen )
-            : _listOpen{ listOpen }
-        {
-        }
-        ~FakeWatcher() override
-        {
-            for ( size_t index = 0; index < _listOpen.size(); ++index )
-            {
-                if ( _listOpen[index] == this )
-                    _listOpen[index] = nullptr;
-            }
-        }
-
-        [[nodiscard]] bool startWatching( const DiskPath& folderPath, ScanDepth /*depth*/ ) override
-        {
-            _folderPath = folderPath;
-            _listOpen.push_back( this );
-            return true;
-        }
-        void stopWatching() override {}
-        void push( FileWatcherAction action, string_view filename ) { pushChange( action, _folderPath.str(), filename ); }
-        /** @brief OS 버퍼가 넘친 모양입니다(Windows 워커가 받은 바이트가 0 일 때 내는 것과 같다). */
-        void pushOverflow() { pushRescan(); }
-        /** @brief 워커가 OS 오류로 감시를 잃은 모양입니다(지워진 루트 · 읽기 실패). */
-        void loseWatch() { reportWatchLost( "test lost the watch" ); }
-
-    private:
-        vector<FakeWatcher*>& _listOpen; ///< 테스트가 든 열린 감시자 목록(닫히면 nullptr)
-    };
+    using FakeWatcher = FakeFileWatcher; // 모듈 빌드 감시 테스트(`TestModuleBuildWatch.cpp`)와 같이 쓴다
 
     /** @brief 케이스 폴더 아래 절대 경로입니다. */
     AbsolutePath makeFolder( string_view relative )
