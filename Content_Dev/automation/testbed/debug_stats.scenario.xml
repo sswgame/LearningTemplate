@@ -169,6 +169,34 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[overdraw] over threshold: " atLeast="1"/>
 	<Variable name="gv_viewMode" value="Lit"/>
 
+	<!-- 어느 시나리오도 찍지 않던 섹션 — 줄을 짓는 함수가 이 씬에서 돌고 늘 내는 줄이 나오는지 본다(참조 0 은 린트 feature-refs 가 본다).
+	     경고 색 줄이 섞일 수 있어(`streaming` 의 밉 부족) 위의 `(warning)` 수 단언 뒤에 둔다 -->
+	<DevCommand line="hud.print timing"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[timing] game thread: " atLeast="1"/>
+	<DevCommand line="hud.print draw"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[draw] draw calls: " atLeast="1"/>
+	<DevCommand line="hud.print memory"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[memory] " atLeast="1"/>
+	<DevCommand line="hud.print objects"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[objects] components: " atLeast="1"/>
+	<DevCommand line="hud.print input"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[input] keyboard: " atLeast="1"/>
+	<DevCommand line="hud.print camera"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[camera] " atLeast="1"/>
+	<DevCommand line="hud.print overlay"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[overlay] " atLeast="1"/>
+	<DevCommand line="hud.print scenario"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[scenario] step: " atLeast="1"/>
+	<DevCommand line="hud.print occlusion"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[occlusion] tiles: " atLeast="1"/>
+	<DevCommand line="hud.print streaming"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[streaming] textures: " atLeast="1"/>
+	<DevCommand line="hud.print animation"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[animation] crowd buckets: " atLeast="1"/>
+	<DevCommand line="hud.print zone"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[zone] " atLeast="1"/>
+	<DevCommand line="hud.print framedebug"/> <!-- 프레임 디버거가 꺼져 있을 때의 줄은 렌더 디버그 등록부가 있을 때만 나온다 — 명령이 답하는지만 본다 -->
+
 	<!-- 데이터 예산(`DevConfig.json:_debugHUDBudget`)을 다시 건다. 다음 체인 단계도 예산이 선 채로 돈다 -->
 	<DevCommand line="hud.budget reset"/>
 	<ExpectLog id="DebugStats.BudgetsApplied" contains="count=10" atLeast="1"/>

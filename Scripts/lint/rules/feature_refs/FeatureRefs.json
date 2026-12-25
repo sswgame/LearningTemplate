@@ -15,7 +15,9 @@
         "Editor.CharacterEditorPenetrationMarks": "관통 점은 피팅 데이터가 겹치는 차림에서만 찍힌다(character_editor 시나리오 주석) - 겹치는 데이터가 테스트 팩에 없다",
         "SocketPartPoolSubsystem.TakeHits": "재스폰이 있어야 오른다. 카운터 자체는 단위 테스트(SocketPartPoolTest)가 본다",
         "Render.StillFrames": "렌더 정착의 진단 값 - 사진 단계가 정착 조건(RenderTemporalAccumulation)을 기다리고, 갱신 규칙은 단위 테스트 RenderConvergenceTest 가 본다",
-        "Render.ExposureErrorEv": "렌더 정착의 진단 값 - 사진 단계가 정착 조건(RenderAutoExposure)을 기다리고, 갱신 규칙은 단위 테스트 RenderConvergenceTest 가 본다"
+        "Render.ExposureErrorEv": "렌더 정착의 진단 값 - 사진 단계가 정착 조건(RenderAutoExposure)을 기다리고, 갱신 규칙은 단위 테스트 RenderConvergenceTest 가 본다",
+        "Scene.ComponentTickMs": "시간 값이라 기기 · 부하에 따라 달라 시나리오 값으로 판정하지 않는다. 재료인 프로파일러 구간은 단위 테스트 ComponentTickTimeTest 가 보고, 통합 측정이 틱 주기 등급을 정할 때 읽는다",
+        "Scene.ComponentTickShare": "시간 비율이라 기기 · 부하에 따라 달라 시나리오 값으로 판정하지 않는다. 통합 측정이 틱 주기 등급(`Component::kTickInterval`)을 정할 때 읽는다"
     },
     "_devCommands": {
         "input.xtest": "Linux X11 XTEST 입력 - linux-verify 절차가 손으로 쓴다. Windows 체인에 없다",
@@ -24,7 +26,21 @@
         "renderdoc.capture":"RenderDoc 이 붙은 실행에서만 뜻이 있다",
         "renderdoc.ui": "RenderDoc 이 붙은 실행에서만 뜻이 있다",
         "scene.leakcurve": "씬을 여러 번 다시 읽는 측정 - 체인 시간을 크게 늘리고 씬을 바꾼다",
-        "stranger.ping": "입력 없이 신호를 내는 손 테스트용 - 시나리오는 플레이 입력 `Stranger.Ping`(키 · 패드)을 누른다"
+        "stranger.ping": "입력 없이 신호를 내는 손 테스트용 - 시나리오는 플레이 입력 `Stranger.Ping`(키 · 패드)을 누른다",
+        "cheat.heal": "손 플레이 테스트용 치트(체력 채우기) - 시나리오는 체력을 `cheat.attribute Health <값>` 으로 정해 판정한다(zone_buffs)",
+        "cheat.god": "손 플레이 테스트용 치트(무적) - 플레이어 조종자가 쥔 폰에만 걸려 조종자 없는 시나리오 씬에서는 실패로 답한다",
+        "cheat.resetCooldowns": "손 플레이 테스트용 치트(쿨다운 지우기) - 지운 수만 답해 시나리오가 판정할 값이 없다",
+        "cheat.ammo": "손 플레이 테스트용 치트(예비 탄약 채우기) - 자동화가 판정하지 않는 편의 명령이다",
+        "cheat.shooter.heal": "손 플레이 테스트용 치트(체력 채우기) - 슈터 시나리오는 체력을 `cheat.shooter.god` · `cheat.shooter.down` 으로만 다룬다",
+        "scene.poses": "전용 서버가 디버그 채널로 받는 요청이다 - 클라이언트의 서버 포즈 겹치기(같은 파일의 ServerPoseOverlaySubsystem)가 보내고, 겹치기는 -gv_serverPoseOverlayPort 로 띄운 두 프로세스에서만 돈다"
+    },
+    "_steps": {},
+    "_hudSections": {
+        "navmesh": "줄이 없는 그리기 분류(쓰기 함수 없음)라 `hud.print` 로 찍을 것이 없다 - 켜면 게임 화면에 내비 폴리곤 선을 그린다",
+        "navagents": "줄이 없는 그리기 분류(쓰기 함수 없음)라 `hud.print` 로 찍을 것이 없다 - 켜면 게임 화면에 에이전트 경로 · 속도 선을 그린다",
+        "navobstacles": "줄이 없는 그리기 분류(쓰기 함수 없음)라 `hud.print` 로 찍을 것이 없다 - 켜면 게임 화면에 장애물 선을 그린다",
+        "navsurface": "줄이 없는 그리기 분류(쓰기 함수 없음)라 `hud.print` 로 찍을 것이 없다 - 켜면 게임 화면에 걷는 면 메시를 올린다",
+        "worldcells": "줄이 없는 그리기 분류(쓰기 함수 없음)라 `hud.print` 로 찍을 것이 없다 - 켜면 카메라 둘레의 스트리밍 셀 선을 그린다"
     },
     "_logIDs": {}
 }

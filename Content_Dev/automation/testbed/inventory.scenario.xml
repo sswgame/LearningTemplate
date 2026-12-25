@@ -44,6 +44,7 @@
 	<Expect watch="Equipment.BagCount" target="Player" key="0" equals="1"/>
 	<Expect watch="Equipment.BagCount" target="Player" key="1" equals="2"/>
 	<Expect watch="Inventory.LastResult" is="Ok"/>
+	<Expect watch="Inventory.Filter" is="all"/> <!-- 분류를 고르지 않은 화면은 모두 보인다 -->
 
 	<!-- ⑶ 집기 · 놓기로 겹치기: 메뉴를 닫으면 포커스가 메뉴를 연 칸(Slot0)으로 돌아온다 -->
 	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeoutFrames="10"/>
