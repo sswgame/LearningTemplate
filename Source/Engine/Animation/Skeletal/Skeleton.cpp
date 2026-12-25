@@ -428,10 +428,10 @@ namespace sw
         const string_view stemPath = skeletonPath.substr( 0, skeletonPath.size() - kExtension.size() );
         string_view       folder;
         string_view       stem;
-        PathText::splitPath( stemPath, folder, stem );
+        PathUtil::splitPath( stemPath, folder, stem );
         if ( folder.empty() == false )
             folder.remove_suffix( 1 ); // 끝 구분자
-        const string_view folderName = PathText::getFileNamePart( folder );
+        const string_view folderName = PathUtil::getFileNamePart( folder );
         // 임포트 옆 폴더(폴더 이름 = 파일 이름)는 다시 임포트할 때 지워진다. 그 밖의 메시 옆에 둔다.
         string path = ( folder.empty() == false && folderName == stem ) ? string{ folder } : string{ stemPath };
         path.append( extension.data(), extension.size() );

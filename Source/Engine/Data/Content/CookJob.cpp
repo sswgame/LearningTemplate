@@ -273,12 +273,12 @@ namespace sw
 
     uint64 CookJob::computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& listFile )
     {
-        const string   root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( folderPath.str() ) );
+        const string   root = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( folderPath.str() ) );
         vector<string> listRelative;
         listRelative.reserve( listFile.size() );
         for ( const AbsolutePath& filePath : listFile )
         {
-            const string normalized = PathText::normalizeSeparators( filePath.str() );
+            const string normalized = PathUtil::normalizeSeparators( filePath.str() );
             listRelative.push_back( normalized.size() > root.size() ? string( normalized.substr( root.size() + 1 ) ) : normalized );
         }
         VectorUtil::sort( listRelative );

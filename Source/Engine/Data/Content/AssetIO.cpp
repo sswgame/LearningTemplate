@@ -50,7 +50,7 @@ namespace sw
          */
         bool rejectOSPath( string_view relativePath )
         {
-            if ( PathText::isAbsolutePath( relativePath ) == false )
+            if ( PathUtil::isAbsolutePath( relativePath ) == false )
                 return false;
             SW_LOG_ERROR_ID( "AssetIO.OSPathRejected", "'%#' is an OS path, not an asset id - read disk files through AssetIO::readTextFile / readBinaryFile or a loader's "
                                                        "*FromDiskFile entry, or mount the folder with AssetPaths::mountDiskDomain",
@@ -97,7 +97,7 @@ namespace sw
             // 이 호스트가 읽지 않는 에셋 종류(전용 서버의 텍스처 · 셰이더 바이너리 · 오디오)는 없는 것으로 친다 — 서버 팩에는 들어 있지도 않다.
             if ( engine::getSubsystem<AssetPaths>().isExcludedForHost( relativePath ) )
                 return false;
-            if ( PathText::hasParentComponent( relativePath ) )
+            if ( PathUtil::hasParentComponent( relativePath ) )
             {
                 SW_LOG_WARNING_ID( "AssetIO.RefusingAssetIdWould", "Refusing asset id '%#' — '..' would leave the content root", relativePath );
                 return false;
@@ -111,7 +111,7 @@ namespace sw
                 // 0. 패치 팩(모드의 덮어쓰기)은 낱개 파일 위에 선다(`PackManager::hasPatchFile`) — 팩만 읽는 구성은 아래 2 의 우선순위가 이미 그렇다.
                 if ( pPackManager != nullptr && pPackManager->hasPatchPacks() )
                 {
-                    const string patchedKey = PathText::normalizePath( relativePath ).str();
+                    const string patchedKey = PathUtil::normalizePath( relativePath ).str();
                     if ( pPackManager->hasPatchFile( patchedKey ) && readFromPack( *pPackManager, patchedKey, pOutOrigin ) )
                         return true;
                 }
@@ -128,7 +128,7 @@ namespace sw
                 return false;
 
             // 2. 마운트된 팩에서 O(1) 해시로 찾아 압축을 풀어 읽는다(엔진 밖이면 마운트된 팩이 없다)
-            const string normalizedKey = PathText::normalizePath( relativePath ).str();
+            const string normalizedKey = PathUtil::normalizePath( relativePath ).str();
             return pPackManager != nullptr && readFromPack( *pPackManager, normalizedKey, pOutOrigin );
         }
     } // namespace
@@ -300,13 +300,13 @@ namespace sw
     {
         const string_view relativeFolder = folderID.view();
         outListID.clear();
-        const bool bNotAssetID = relativeFolder.empty() || PathText::isAbsolutePath( relativeFolder ) || PathText::hasParentComponent( relativeFolder );
+        const bool bNotAssetID = relativeFolder.empty() || PathUtil::isAbsolutePath( relativeFolder ) || PathUtil::hasParentComponent( relativeFolder );
         if ( bNotAssetID )
         {
             SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder", "Cannot list '%#' - an asset folder is a relative asset id without '..'", relativeFolder );
             return AssetFolderListing::Failed;
         }
-        const string folder = PathText::trimTrailingSlashes( PathText::normalizeSeparators( relativeFolder ) );
+        const string folder = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( relativeFolder ) );
 
         // 찾는 순서는 읽기와 같다 — 낱개 파일을 허용하면 디스크가 먼저(같은 이름이면 그 표기가 남는다), 그다음 우선순위 순서의 팩.
         vector<string>     listCandidate;
@@ -328,7 +328,7 @@ namespace sw
                 bFolderFound = true;
                 for ( const DiskPath& filePath : listDiskFile )
                 {
-                    listCandidate.push_back( PathText::joinPath( folder, PathText::getFileNamePart( filePath.str() ) ) );
+                    listCandidate.push_back( PathUtil::joinPath( folder, PathUtil::getFileNamePart( filePath.str() ) ) );
                 }
             }
         }

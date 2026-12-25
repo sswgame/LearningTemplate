@@ -46,8 +46,8 @@ namespace sw::editor
         if ( pFolderWatch == nullptr )
             return;
         const IDirectoryWatcher::ChangedDelegate onChanged = SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &ParkLayoutPreviewSubsystem::onDataFolderChanged, this );
-        const string                             layoutDir{ PathText::getFolderPart( _layoutPath ) };
-        const string                             coasterDir{ PathText::getFolderPart( coasterPath ) };
+        const string                             layoutDir{ PathUtil::getFolderPart( _layoutPath ) };
+        const string                             coasterDir{ PathUtil::getFolderPart( coasterPath ) };
         _layoutWatch = pFolderWatch->watchAssetFolder( layoutDir, { ".xml" }, onChanged );
         if ( coasterDir != layoutDir )
             _coasterWatch = pFolderWatch->watchAssetFolder( coasterDir, { ".xml" }, onChanged );

@@ -25,7 +25,7 @@ namespace sw
             [[nodiscard]] static bool load( const AssetID& id, vector<string>& outListDriverName )
             {
                 const string&     assetID = id.str();
-                const string_view folder  = PathText::getFolderPart( assetID );
+                const string_view folder  = PathUtil::getFolderPart( assetID );
                 if ( folder.empty() )
                     return false;
                 SQLDriverRegistry::collectNames( outListDriverName );

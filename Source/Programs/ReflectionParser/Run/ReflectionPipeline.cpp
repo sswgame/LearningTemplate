@@ -263,8 +263,8 @@ namespace sw
                     path              = clang_getCString( fileName ) != nullptr ? AbsolutePath::tryMake( clang_getCString( fileName ) ) : nullopt;
                     clang_disposeString( fileName );
                 }
-                const bool bSkipPath = path.has_value() == false || PathText::isPathUnderRoot( collector._outputDirPrefix, path->str(), RootInclusion::ExcludeRoot ) ||
-                                       ( collector._outputDirRealPrefix.empty() == false && PathText::isPathUnderRoot( collector._outputDirRealPrefix, path->str(), RootInclusion::ExcludeRoot ) );
+                const bool bSkipPath = path.has_value() == false || PathUtil::isPathUnderRoot( collector._outputDirPrefix, path->str(), RootInclusion::ExcludeRoot ) ||
+                                       ( collector._outputDirRealPrefix.empty() == false && PathUtil::isPathUnderRoot( collector._outputDirRealPrefix, path->str(), RootInclusion::ExcludeRoot ) );
                 if ( bSkipPath )
                     return;
                 const uint64 writeTime = collector._pWriteTimeCache->getDependencyWriteTime( *path );
@@ -787,7 +787,7 @@ namespace sw
         if ( bNeedsInline && ReflectionPipelineInternal::includesFile( context.getTranslationUnit(), paths._cppPath ) == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.InlineNotIncluded", "%# has reflected types but does not include \"%#\" - add that include at the end of the file, at global scope (the registrations are generated there)",
-                             inputFile.str(), PathText::getFileNamePart( paths._cppPath.str() ) );
+                             inputFile.str(), PathUtil::getFileNamePart( paths._cppPath.str() ) );
             return false;
         }
 

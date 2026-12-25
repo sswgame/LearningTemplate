@@ -26,7 +26,7 @@ namespace sw
             /** @brief 프리로드할 에셋 경로인가 — 확장자가 있고(내장 id 가 아니고) 씬 파일(저작본 · 쿠킹본)이 아니다. */
             static bool isPreloadable( string_view path )
             {
-                const string_view extension = PathText::getExtension( path );
+                const string_view extension = PathUtil::getExtension( path );
                 if ( extension.empty() )
                     return false;
                 return SceneDocument::kAssetType.findSuffix( path, { AssetSuffixRole::CookSource, AssetSuffixRole::Cooked } ) == nullptr;
@@ -53,7 +53,7 @@ namespace sw
                 {
                     const string_view path = value.getPath();
                     if ( ScenePreloadListInternal::isPreloadable( path ) )
-                        outListPath.push_back( PathText::normalizeSeparators( path ) );
+                        outListPath.push_back( PathUtil::normalizeSeparators( path ) );
                 } ) );
             }
         } );

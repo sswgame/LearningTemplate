@@ -533,7 +533,7 @@ namespace sw::editor
     string EditorWorkspaceSubsystem::makeWindowTitle( string_view gameName, string_view scenePath, bool bDirty, const utf8* pPlayState )
     {
         // 경로의 마지막 조각(`/` · `\` 뒤)에서 씬 접미사를 제거한다.
-        string_view       sceneName = PathText::getFileNamePart( scenePath );
+        string_view       sceneName = PathUtil::getFileNamePart( scenePath );
         const string_view stem      = SceneDocument::kAssetType.findStem( sceneName, { AssetSuffixRole::CookSource } );
         if ( stem.empty() == false )
             sceneName = stem;

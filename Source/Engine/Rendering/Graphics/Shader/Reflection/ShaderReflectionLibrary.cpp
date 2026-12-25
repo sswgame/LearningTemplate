@@ -6,7 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
@@ -349,7 +349,7 @@ namespace sw
         {
             // 없거나 망가진 파일도 빈 채로 캐시한다 — 매번 다시 열지 않는다.
             ShaderReflectionLibrary::EntryMap loaded;
-            const string                      manifestRelative = PathText::joinPath( binDirRel, ShaderReflectionLibrary::getManifestFileName() );
+            const string                      manifestRelative = PathUtil::joinPath( binDirRel, ShaderReflectionLibrary::getManifestFileName() );
             if ( readManifestInternal( AssetID{ manifestRelative }, loaded ) == false )
                 loaded.clear();
             manifestIter = _mapManifest.emplace( binDirRel, std::move( loaded ) ).first;

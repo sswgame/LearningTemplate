@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Event/ConsumerLock.h"
+#include "Core/Event/ConsumerOwnership.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

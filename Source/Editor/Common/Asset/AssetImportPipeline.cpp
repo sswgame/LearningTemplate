@@ -79,13 +79,13 @@ namespace sw::editor
                 vector<string> listPath;
                 for ( const string& reference : input._listAssetID )
                 {
-                    listPath.push_back( PathText::normalizePath( reference ).str() );
+                    listPath.push_back( PathUtil::normalizePath( reference ).str() );
                 }
                 for ( const AbsolutePath& file : input._listFile )
                 {
                     const string assetID = toImportAssetID( contentRoot, file.str() );
                     if ( assetID.empty() == false )
-                        listPath.push_back( PathText::normalizePath( assetID ).str() );
+                        listPath.push_back( PathUtil::normalizePath( assetID ).str() );
                 }
                 VectorUtil::sortUnique( listPath );
                 return listPath;
@@ -94,7 +94,7 @@ namespace sw::editor
             /** @brief 경로를 `.../<rawFolderName>` 과 그 아래 상대 경로로 나눕니다. 폴더 이름은 경로 구간 경계에서만 찾습니다. */
             static bool splitRawPath( string_view path, string_view rawFolderName, string& outRawFolder, string& outRelativePath )
             {
-                const string      normalized = PathText::normalizeSeparators( path );
+                const string      normalized = PathUtil::normalizeSeparators( path );
                 const string_view normalizedView{ normalized };
                 for ( size_t position = normalizedView.find( rawFolderName ); position != string_view::npos; position = normalizedView.find( rawFolderName, position + 1 ) )
                 {
@@ -332,7 +332,7 @@ namespace sw::editor
             {
                 if ( importer.isImportedPathEmbedded() )
                     return {};
-                const string_view name = PathText::getFileNamePart( file._importedPath.str() ); // 이름 나누기는 `/` · `\` 를 함께 본다
+                const string_view name = PathUtil::getFileNamePart( file._importedPath.str() ); // 이름 나누기는 `/` · `\` 를 함께 본다
                 return string( name.substr( 0, name.find( '.' ) ) );
             }
 
@@ -357,7 +357,7 @@ namespace sw::editor
                 if ( importer.isImportedPathEmbedded() )
                     return AssetPaths::toContentAssetID( file._contentRoot, path.str() );
                 string     name;
-                const bool bNamed = PathText::tryMakePathUnderRoot( file._importedPath.getParent().str(), path.str(), name ) && replaceStem( name, makeCacheStem( importer, file ) );
+                const bool bNamed = PathUtil::tryMakePathUnderRoot( file._importedPath.getParent().str(), path.str(), name ) && replaceStem( name, makeCacheStem( importer, file ) );
                 return bNamed ? name : string{};
             }
 
@@ -820,8 +820,8 @@ namespace sw::editor
                     const auto itBytes = mapByteCount.find( file._sourcePath.str() );
                     file._byteCount    = itBytes != mapByteCount.end() ? itBytes->second : 0; // 저장소 주소만 적은 원본은 크기를 모른다 — 순서에만 쓰는 값이다
                     // 두 원본이 한 결과에 쓰면(`a.jpg` · `a.png` → `a.dds`) 돌 때마다 서로 덮어 둘 다 영원히 어긋난다 — 뒤의 것을 문제로 알리고 임포트하지 않는다.
-                    const auto owner       = folder._mapImportedOwner.emplace( PathText::normalizePath( file._importedPath.str() ).str(), file._assetPath );
-                    const bool bOutOfScope = pScope != nullptr && pScope->find( PathText::normalizePath( file._assetPath ).str() ) == pScope->end();
+                    const auto owner       = folder._mapImportedOwner.emplace( PathUtil::normalizePath( file._importedPath.str() ).str(), file._assetPath );
+                    const bool bOutOfScope = pScope != nullptr && pScope->find( PathUtil::normalizePath( file._assetPath ).str() ) == pScope->end();
                     if ( bOutOfScope )
                         continue;
                     if ( file._importedPath.empty() == false && owner.second == false )
@@ -860,7 +860,7 @@ namespace sw::editor
                     return;
                 }
                 const AssetIdentityRules& rules = AssetIdentityProjectRules::get();
-                const AssetIDKey          sourceKey{ PathText::normalizeSeparators( file._assetPath ) };
+                const AssetIDKey          sourceKey{ PathUtil::normalizeSeparators( file._assetPath ) };
                 vector<AbsolutePath>      listImported;
                 importer.collectImportedFiles( file._importedPath, listImported );
                 vector<string>              listName;
@@ -972,7 +972,7 @@ namespace sw::editor
                         continue;
                     }
                     const AbsolutePath importedPath = importer.makeImportedPath( contentRoot, sourcePath );
-                    if ( ContainerUtil::contains( folder._mapImportedOwner, PathText::normalizePath( importedPath.str() ).str() ) )
+                    if ( ContainerUtil::contains( folder._mapImportedOwner, PathUtil::normalizePath( importedPath.str() ).str() ) )
                         continue; // 남은 원본이 그 결과의 주인이다(`a.png` 를 지우고 `a.jpg` 를 두었다)
                     if ( bLiveAncestorBuilt == false )
                     {
@@ -1018,7 +1018,7 @@ namespace sw::editor
                 for ( const AbsolutePath& result : listResult )
                 {
                     // 글 판정으로 된다: 이 판정은 지우지 않고 남길 것을 고를 뿐이고, 지울 목록은 임포터가 결과 경로에서 만든다.
-                    const bool bInSideFolder = PathText::isPathUnderRoot( sideFolder.str(), PathText::normalizeSeparators( result.str() ), RootInclusion::IncludeRoot );
+                    const bool bInSideFolder = PathUtil::isPathUnderRoot( sideFolder.str(), PathUtil::normalizeSeparators( result.str() ), RootInclusion::IncludeRoot );
                     // 제 산출물이 아닌 파일(옆 폴더에 둔 손 에셋)은 원본이 사라져도 지우지 않는다 — 임포트가 묻지 않고 덮지 않는 것과 같은 규칙이다.
                     const bool bKept = isSharedStorePath( contentRoot, result.str() ) || isForeignFile( contentRoot, result ) || ( bSideInUse && bInSideFolder );
                     if ( bKept == false )
@@ -1040,7 +1040,7 @@ namespace sw::editor
                 for ( const AbsolutePath& result : listStaleResult )
                 {
                     const AbsolutePath parent = result.getParent();
-                    const bool         bKnown = PathText::isPathUnderRoot( sideFolder.str(), parent.str(), RootInclusion::IncludeRoot ) || parent == importedPath.getParent();
+                    const bool         bKnown = PathUtil::isPathUnderRoot( sideFolder.str(), parent.str(), RootInclusion::IncludeRoot ) || parent == importedPath.getParent();
                     if ( bKnown == false )
                         (void)VectorUtil::addUnique( listEmptied, parent );
                 }
@@ -1070,7 +1070,7 @@ namespace sw::editor
                     if ( splitRawPath( findSourceContentPart( assetPath, rawFolderName ), rawFolderName, rawFolder, relativePath ) == false )
                         continue;
                     const string folderID = makeSourceID( rawFolder, rawFolderName );
-                    if ( uniqueFolder.insert( PathText::normalizePath( folderID ).str() ).second == false )
+                    if ( uniqueFolder.insert( PathUtil::normalizePath( folderID ).str() ).second == false )
                         continue;
                     const AbsolutePath folder = AssetIdentityRules::makeSourceDiskPath( contentRoot, folderID );
                     if ( FileUtil::isFolder( folder ) )
@@ -1094,7 +1094,7 @@ namespace sw::editor
                         string relative;
                         string rawFolder;
                         string relativePath;
-                        if ( PathText::tryMakePathUnderRoot( sourceRoot.str(), file._path, relative ) && splitRawPath( relative, rawFolderName, rawFolder, relativePath ) )
+                        if ( PathUtil::tryMakePathUnderRoot( sourceRoot.str(), file._path, relative ) && splitRawPath( relative, rawFolderName, rawFolder, relativePath ) )
                             outMapFolder[sourceRoot.join( rawFolder ).str()].push_back( std::move( file ) );
                     }
                 }
@@ -1114,16 +1114,16 @@ namespace sw::editor
                 vector<AbsolutePath> listDigest;
                 for ( const AbsolutePath& root : collectDomainFolders( contentRoot, { ContentRootKind::Authored, ContentRootKind::Development } ) )
                 {
-                    (void)EditorContentScan::collectFiles( root, PathText::getExtension( digestFileName ), listDigest, ScanDepth::Recursive ); // 덜 훑었으면 다음 전체 대조가 거둔다
+                    (void)EditorContentScan::collectFiles( root, PathUtil::getExtension( digestFileName ), listDigest, ScanDepth::Recursive ); // 덜 훑었으면 다음 전체 대조가 거둔다
                 }
                 unordered_set<string> uniqueScanned;
                 for ( const auto& scanned : inoutMapFolder )
                 {
-                    uniqueScanned.insert( PathText::normalizePath( scanned.first ).str() );
+                    uniqueScanned.insert( PathUtil::normalizePath( scanned.first ).str() );
                 }
                 for ( const AbsolutePath& digestPath : listDigest )
                 {
-                    if ( StringUtil::equals( PathText::getFileNamePart( digestPath.str() ), digestFileName, TextCase::IgnoreCase ) == false )
+                    if ( StringUtil::equals( PathUtil::getFileNamePart( digestPath.str() ), digestFileName, TextCase::IgnoreCase ) == false )
                         continue;
                     map<string, DigestEntry> mapRecorded;
                     string                   sourceFolderID;
@@ -1132,8 +1132,8 @@ namespace sw::editor
                         continue;
                     const AbsolutePath rawFolder   = AssetIdentityRules::makeSourceDiskPath( contentRoot, sourceFolderID );
                     const bool         bCheckedOut = std::any_of( listSourceRoot.begin(), listSourceRoot.end(), [&rawFolder]( const AbsolutePath& sourceRoot )
-                    { return PathText::isPathUnderRoot( sourceRoot.str(), rawFolder.str(), RootInclusion::ExcludeRoot ); } );
-                    if ( bCheckedOut && uniqueScanned.insert( PathText::normalizePath( rawFolder.str() ).str() ).second )
+                    { return PathUtil::isPathUnderRoot( sourceRoot.str(), rawFolder.str(), RootInclusion::ExcludeRoot ); } );
+                    if ( bCheckedOut && uniqueScanned.insert( PathUtil::normalizePath( rawFolder.str() ).str() ).second )
                         (void)inoutMapFolder.try_emplace( rawFolder.str() );
                 }
             }
@@ -1155,7 +1155,7 @@ namespace sw::editor
                 {
                     for ( const string& assetPath : *pListScopePath )
                     {
-                        uniqueScope.insert( PathText::normalizePath( assetPath ).str() );
+                        uniqueScope.insert( PathUtil::normalizePath( assetPath ).str() );
                     }
                     vector<AbsolutePath> listScopeFolder;
                     collectScopeFolders( rootDir, *pListScopePath, importer.getSourceFolderName(), listScopeFolder );
@@ -1239,7 +1239,7 @@ namespace sw::editor
             if ( StringUtil::startsWith( file.str(), folder ) )
                 hasher.add( string_view( file.str() ).substr( folder.size() ), TextCase::Exact );
             else
-                hasher.add( PathText::getFileNamePart( file.str() ), TextCase::Exact );
+                hasher.add( PathUtil::getFileNamePart( file.str() ), TextCase::Exact );
             const expected<uint64> fileHash = AssetImportPipeline::computeFileHash( file );
             if ( fileHash.has_value() == false )
                 return 0; // 결과 한 벌의 어느 파일이든 읽지 못하면 결과가 없는 것으로 본다(위와 같다)
@@ -1404,19 +1404,19 @@ namespace sw::editor
             unordered_set<string> uniqueSkipped;
             for ( const string& skippedPath : summary._listSkippedPath )
             {
-                uniqueSkipped.insert( PathText::normalizePath( skippedPath ).str() );
+                uniqueSkipped.insert( PathUtil::normalizePath( skippedPath ).str() );
             }
             unordered_map<string, const AssetOverwriteRefusal*> mapRefused;
             for ( const AssetOverwriteRefusal& refusal : summary._listOverwriteRefused )
             {
-                mapRefused.emplace( PathText::normalizePath( refusal._assetPath ).str(), &refusal );
+                mapRefused.emplace( PathUtil::normalizePath( refusal._assetPath ).str(), &refusal );
             }
             for ( const AssetSourceBatchEntry& entry : listEntry )
             {
                 AssetSourceBatchItem& item = batch._listItem[entry._itemIndex];
                 for ( const string& sourcePath : entry._listSourcePath )
                 {
-                    const string key       = PathText::normalizePath( sourcePath ).str();
+                    const string key       = PathUtil::normalizePath( sourcePath ).str();
                     const auto   itRefused = mapRefused.find( key );
                     if ( itRefused != mapRefused.end() ) // 에디터가 덮을지 묻는다
                         item._listOverwriteTarget.insert( item._listOverwriteTarget.end(), itRefused->second->_listTarget.begin(), itRefused->second->_listTarget.end() );
@@ -1444,7 +1444,7 @@ namespace sw::editor
         string       relativePath;
         if ( AssetImportPipelineInternal::splitRawPath( contentID, rawFolderName, rawFolder, relativePath ) == false )
             return {};
-        return AssetPaths::normalizeAssetID( PathText::replaceExtension( contentID, importedExtension ) );
+        return AssetPaths::normalizeAssetID( PathUtil::replaceExtension( contentID, importedExtension ) );
     }
 
     AbsolutePath AssetImportPipeline::makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& rawPath, string_view rawFolderName, string_view importedExtension )
@@ -1460,7 +1460,7 @@ namespace sw::editor
         string relativePath;
         if ( Internal::splitRawPath( Internal::findSourceContentPart( AssetPaths::toContentAssetID( contentRoot, sourcePath.str() ), folderName ), folderName, rawFolder, relativePath ) == false )
             return nullopt;
-        return AssetSourcePath{ contentRoot, string( PathText::getFolderPart( rawFolder ) ), std::move( relativePath ) };
+        return AssetSourcePath{ contentRoot, string( PathUtil::getFolderPart( rawFolder ) ), std::move( relativePath ) };
     }
 
     AbsolutePath AssetImportPipeline::AssetSourcePath::makeOutputDomainFolder() const
@@ -1543,7 +1543,7 @@ namespace sw::editor
         }
         for ( const EditorContentFile& file : listFile )
         {
-            if ( PathText::hasExtension( file._path, ".stamp" ) )
+            if ( PathUtil::hasExtension( file._path, ".stamp" ) )
                 refreshRecord( FileUtil::toDiskPath( file._path ) );
         }
         _bBuilt = SW_TRUE; // 덜 훑었어도 다시 짓지 않는다 — 다음 임포트가 그 묶음의 기록을 고친다
@@ -1552,7 +1552,7 @@ namespace sw::editor
 
     void AssetImportInputIndex::refreshRecord( const AbsolutePath& digestPath )
     {
-        const string recordKey = PathText::normalizePath( digestPath.str() ).str();
+        const string recordKey = PathUtil::normalizePath( digestPath.str() ).str();
         removeRecord( recordKey );
         vector<pair<string, string>> listRecord;
         AssetImportPipeline::readRecordedInputs( digestPath, listRecord );
@@ -1586,7 +1586,7 @@ namespace sw::editor
 
     void AssetImportInputIndex::findDependents( string_view assetPath, vector<string>& outListSource ) const
     {
-        appendDependents( PathText::normalizePath( assetPath ).str(), outListSource );
+        appendDependents( PathUtil::normalizePath( assetPath ).str(), outListSource );
         // GUID 로 적힌 입력(다른 에셋)은 바뀐 파일의 정체성으로 찾는다 — 그 에셋을 옮겼어도 같은 GUID 다.
         const optional<AssetGUID> guid = AssetIndex::resolveGUID( assetPath );
         if ( guid.has_value() )

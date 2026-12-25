@@ -410,7 +410,7 @@ namespace sw
             return {};
         // 원본 폴더(`voice/`) 안의 소리만 립싱크 원본이고 트랙은 그 곁 같은 줄기다(유니티 · Godot 도 원본 경로로 산출물 자리를 정한다).
         // 정체성 규칙의 팩 포함 줄과 같은 함수를 쓴다. 런타임은 규칙 파일(`Config/Dev`)이 없어 줄 대신 폴더와 확장자를 넘긴다.
-        return AssetImportedFolder::makePackedOutputID( audioPath, kVoiceFolder, PathText::getExtension( audioPath ), kExtension );
+        return AssetImportedFolder::makePackedOutputID( audioPath, kVoiceFolder, PathUtil::getExtension( audioPath ), kExtension );
     }
 
     float32 VisemeTrack::computeOpenness( float32 rms, const LipSyncSettings& settings )

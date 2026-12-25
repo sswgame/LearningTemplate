@@ -51,7 +51,7 @@ namespace sw::editor
 
     string EditorPaths::getSceneDialogFolderPath()
     {
-        return findContentFolder( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kMapsFolder ) ).str();
+        return findContentFolder( PathUtil::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kMapsFolder ) ).str();
     }
 
     vector<string> EditorPaths::collectGamePackRoots()
@@ -73,7 +73,7 @@ namespace sw::editor
         vector<DiskPath> listFolder;
         for ( const string& packRoot : collectGamePackRoots() )
         {
-            DiskPath found = findContentFolder( PathText::joinPath( packRoot, folder ) );
+            DiskPath found = findContentFolder( PathUtil::joinPath( packRoot, folder ) );
             if ( found.empty() == false )
                 listFolder.push_back( std::move( found ) );
         }

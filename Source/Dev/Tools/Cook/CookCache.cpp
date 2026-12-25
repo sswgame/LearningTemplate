@@ -245,7 +245,7 @@ namespace sw
         vector<AbsolutePath> listOutputPath;
         for ( const AbsolutePath& recordPath : listRecord )
         {
-            const string normalized = PathText::normalizeSeparators( recordPath.str() );
+            const string normalized = PathUtil::normalizeSeparators( recordPath.str() );
             if ( normalized.size() <= recordRoot.str().size() + 1 + kRecordSuffix.size() )
                 continue;
             const string outputID = normalized.substr( recordRoot.str().size() + 1, normalized.size() - recordRoot.str().size() - 1 - kRecordSuffix.size() );

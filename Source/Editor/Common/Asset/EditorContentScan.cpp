@@ -91,7 +91,7 @@ namespace sw::editor
     {
         for ( const string_view extension : kArrDataXMLExtension )
         {
-            if ( PathText::hasExtension( path, extension ) )
+            if ( PathUtil::hasExtension( path, extension ) )
                 return true;
         }
         return false;

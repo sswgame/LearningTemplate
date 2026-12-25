@@ -888,7 +888,7 @@ namespace sw::editor
     bool TextureImporter::importTexture( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TaskSubsystem* pTaskManager )
     {
         // `.hdr`(Radiance RGBE)은 1 을 넘는 값을 가진다. 8비트 디코더(stb)를 거치지 않고 부동소수점으로 읽어 HDR 포맷으로만 임포트한다.
-        if ( PathText::hasExtension( sourcePath.str(), TextureImporter::kHDRSourceExtension ) )
+        if ( PathUtil::hasExtension( sourcePath.str(), TextureImporter::kHDRSourceExtension ) )
             return importHDRTextureInternal( sourcePath, outputPath, rule, pTaskManager );
 
         // 1) RawImageData 로 소스 이미지를 디코딩하고 채널 팩 · 색 팽창을 적용한다
@@ -968,7 +968,7 @@ namespace sw::editor
         // 에디터에서 임포트한 것과 `App --import-textures` 로 임포트한 것이 같은 판정을 받는다. 내용이 그대로이면(저장만 다시 했다) 임포트하지 않는다.
         const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( []( string_view path )
         {
-            if ( PathText::hasExtension( path, TextureImporter::kImportedExtension ) )
+            if ( PathUtil::hasExtension( path, TextureImporter::kImportedExtension ) )
                 return AssetSourcePick::NotSource; // 산출물이다 — 캐시가 다시 읽는다
             // 원본 id(`raw/…` · 작업 도메인 사본 `scratch/raw/…`)만으로 정한다 — 디스크 자리는 일괄 임포트가 `AssetPaths::joinContentPath` 로 푼다.
             if ( makeImportedTexturePath( path ).empty() == false )
@@ -994,7 +994,7 @@ namespace sw::editor
 
     string TextureImporter::resolveTextureAsset( string_view path )
     {
-        const string imported = string_view( PathText::getExtension( path ) ) == TextureImporter::kImportedExtension ? string{} : makeImportedTexturePath( path );
+        const string imported = string_view( PathUtil::getExtension( path ) ) == TextureImporter::kImportedExtension ? string{} : makeImportedTexturePath( path );
         return imported.empty() ? string( path ) : imported;
     }
 
@@ -1039,7 +1039,7 @@ namespace sw::editor
             const uint64 normalHash = AssetSourceLocator::computeHash( normalPath );
             if ( normalHash == 0 )
                 return 0;
-            StringBuilder<>::appendFormatTo( ruleText, ";normalRoughness=%#;roughnessChannel=%#;roughnessVersion=%#", PathText::getFileNamePart( normalPath.str() ),
+            StringBuilder<>::appendFormatTo( ruleText, ";normalRoughness=%#;roughnessChannel=%#;roughnessVersion=%#", PathUtil::getFileNamePart( normalPath.str() ),
                                              static_cast<uint32>( rule._normalRoughnessChannel ), TextureImporterInternal::kNormalRoughnessVersion );
             inputHasher.add( normalHash );
         }

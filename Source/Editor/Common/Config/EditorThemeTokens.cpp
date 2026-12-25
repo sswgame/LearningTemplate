@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
@@ -42,7 +42,7 @@ namespace sw::editor
             /** @brief 폴더 순회 콜백입니다. 토큰 파일이면 접미사를 뺀 이름을 목록(@p pContext)에 더합니다. */
             static bool addThemeName( void* pContext, const FolderEntry& entry )
             {
-                const string_view fileName = PathText::getFileNamePart( entry._path );
+                const string_view fileName = PathUtil::getFileNamePart( entry._path );
                 const string_view extension{ EditorThemeTokens::kExtension };
                 if ( entry._bFolder == false && StringUtil::endsWith( fileName, extension, TextCase::IgnoreCase ) )
                     static_cast<vector<string>*>( pContext )->emplace_back( fileName.substr( 0, fileName.size() - extension.size() ) );
@@ -53,7 +53,7 @@ namespace sw::editor
 
     DiskPath EditorThemeTokens::getFolderPath()
     {
-        return EditorPaths::findContentFolder( PathText::joinPath( constant::path::kEditorPack, kFolderName ) );
+        return EditorPaths::findContentFolder( PathUtil::joinPath( constant::path::kEditorPack, kFolderName ) );
     }
 
     void EditorThemeTokens::listThemeNames( vector<string>& outListName )
@@ -73,7 +73,7 @@ namespace sw::editor
         if ( folder.empty() )
             return unexpected( Error{ ErrorKind::NotFound, "the content root is not mounted" } );
         // 이름은 환경설정 파일(`EditorAppearanceConfig::_themeName`)에서 온다 — 구분자 · `..` 로 테마 폴더 밖 파일을 읽지 않는다.
-        if ( PathText::isPlainFileName( name ) == false )
+        if ( PathUtil::isPlainFileName( name ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a theme name must be a plain file name in the theme folder", name } );
         expected<EditorThemeConfig> config = loadThemeFile( folder.join( name ).appendSuffix( kExtension ) );
         if ( config.has_value() == false )
@@ -121,7 +121,7 @@ namespace sw::editor
         if ( result != ReadResult::Read )
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a valid theme token file (see the errors above)", absolutePath.str() } );
         // 합치기는 `_name` 도 물려준다. 자식이 이름을 빠뜨리면 부모 이름으로 서므로 파일 이름과 맞춰 본다.
-        const string_view fileName = PathText::getFileNamePart( absolutePath.str() );
+        const string_view fileName = PathUtil::getFileNamePart( absolutePath.str() );
         const string_view extension{ kExtension };
         if ( StringUtil::endsWith( fileName, extension, TextCase::IgnoreCase ) == false || fileName.substr( 0, fileName.size() - extension.size() ) != string_view( def._name ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_name must be the file name without the extension", absolutePath.str() }.appendDetail( " _name = " ).appendDetail( def._name ) );

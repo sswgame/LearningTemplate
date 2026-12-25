@@ -175,7 +175,7 @@ namespace sw::editor
         _previewPresetID         = hashed_string( string_view( data._previewPresetID ) );
         _previewWipeEvent        = data._wipeEvent.empty() ? hashed_string{} : hashed_string( string_view( data._wipeEvent ) );
         // 프리셋 내보내기 폴더는 외형 폴더에서 파생한다(기준은 팩 데이터의 외형 폴더 하나).
-        const string exportFolder = PathText::joinPath( data._appearanceFolder.get(), AppearanceDatabase::kPresetFolder );
+        const string exportFolder = PathUtil::joinPath( data._appearanceFolder.get(), AppearanceDatabase::kPresetFolder );
         _paths._exportFolder      = string_view( exportFolder );
         MirrorNameRules rules;
         if ( rules.loadFromAsset( AssetID{ data._mirrorNames.get() } ) )
@@ -299,8 +299,8 @@ namespace sw::editor
     {
         const string_view folder( _paths._appearanceFolder.c_str() );
         openBodyDataFile( _bodyShapes, bodyShapesAsset.view(), _bodyShapesOpenedAsset );
-        openBodyDataFile( _bodyProfiles, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, AppearanceDatabase::kBodyProfilesFile ) ), _bodyProfilesOpenedAsset );
-        openBodyDataFile( _visuals, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, AppearanceDatabase::kItemVisualsFile ) ), _visualsOpenedAsset );
+        openBodyDataFile( _bodyProfiles, folder.empty() ? string_view{} : string_view( PathUtil::joinPath( folder, AppearanceDatabase::kBodyProfilesFile ) ), _bodyProfilesOpenedAsset );
+        openBodyDataFile( _visuals, folder.empty() ? string_view{} : string_view( PathUtil::joinPath( folder, AppearanceDatabase::kItemVisualsFile ) ), _visualsOpenedAsset );
     }
 
     bool CharacterEditorViewModel::saveBodyData( AssetWriter& writer )
@@ -652,7 +652,7 @@ namespace sw::editor
         }
         StringBuilder<constant::buffer::kMax256> presetFile;
         presetFile.appendFormat( "%#%#", presetID.c_str(), AppearanceDatabase::kPresetExtension );
-        const string             assetID   = PathText::joinPath( string_view( _paths._exportFolder.c_str() ), presetFile.view() );
+        const string             assetID   = PathUtil::joinPath( string_view( _paths._exportFolder.c_str() ), presetFile.view() );
         const optional<DiskPath> writePath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
         AssetWriter              writer{ AssetWriteBaseline::None }; // 내보내기는 연 문서가 아니다 — 읽기 전용만 본다
         const bool               bWritten = writePath.has_value() && writer.save( *writePath, [&doc]( const AbsolutePath& writable )

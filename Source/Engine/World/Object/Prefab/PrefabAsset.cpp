@@ -555,7 +555,7 @@ namespace sw
         if ( rootParams._name.empty() == false )
             _name = rootParams._name;
         if ( _name.empty() )
-            _name = PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) );
+            _name = PathUtil::removeExtension( PathUtil::getFileNamePart( origin.getItemPath() ) );
 
         const XMLNode bodyNode = root.findChild( PrefabAssetInternal::kGameObject );
         const string  basePath = DataInheritance::resolveBaseText( root.getAttributeText( DataInheritance::kBaseAttribute ) );

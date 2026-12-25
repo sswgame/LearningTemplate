@@ -86,7 +86,7 @@ namespace sw::editor
         for ( AbsolutePath folder = sourceFolder; folder.empty() == false; )
         {
             const AbsolutePath parent = folder.getParent();
-            if ( StringUtil::equals( PathText::getFileNamePart( folder.str() ), ModelImporter::kImportFolder, TextCase::IgnoreCase ) )
+            if ( StringUtil::equals( PathUtil::getFileNamePart( folder.str() ), ModelImporter::kImportFolder, TextCase::IgnoreCase ) )
                 return parent;
             if ( parent.empty() || parent.isSamePath( folder ) )
                 break;

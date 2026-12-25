@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/File/UserDataPath.h"
 #include "Core/Process/Process.h"
@@ -69,7 +69,7 @@ SW_TEST_CASE( ProcessRootsTest, WriteRootsAreSeparate )
         for ( size_t inner = 0; inner < kRootCount; ++inner )
         {
             if ( outer != inner )
-                SW_EXPECT_FALSE( PathText::isPathUnderRoot( arrRoot[outer].str(), arrRoot[inner].str(), RootInclusion::IncludeRoot ) );
+                SW_EXPECT_FALSE( PathUtil::isPathUnderRoot( arrRoot[outer].str(), arrRoot[inner].str(), RootInclusion::IncludeRoot ) );
         }
     }
 }
@@ -86,11 +86,11 @@ SW_TEST_CASE( ProcessRootsTest, SourceTreeSharedRootsAreUnderTheBuildFolder )
     const AbsolutePath build = roots._project.join( "build" );
     for ( const AbsolutePath* pRoot : { &roots._cache, &roots._state } )
     {
-        SW_EXPECT_TRUE( PathText::isPathUnderRoot( build.str(), pRoot->str(), RootInclusion::ExcludeRoot ) );
-        SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._binary.str(), pRoot->str(), RootInclusion::IncludeRoot ) );
+        SW_EXPECT_TRUE( PathUtil::isPathUnderRoot( build.str(), pRoot->str(), RootInclusion::ExcludeRoot ) );
+        SW_EXPECT_FALSE( PathUtil::isPathUnderRoot( roots._binary.str(), pRoot->str(), RootInclusion::IncludeRoot ) );
     }
-    SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._cache.str(), roots._state.str(), RootInclusion::IncludeRoot ) );
-    SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._state.str(), roots._cache.str(), RootInclusion::IncludeRoot ) );
+    SW_EXPECT_FALSE( PathUtil::isPathUnderRoot( roots._cache.str(), roots._state.str(), RootInclusion::IncludeRoot ) );
+    SW_EXPECT_FALSE( PathUtil::isPathUnderRoot( roots._state.str(), roots._cache.str(), RootInclusion::IncludeRoot ) );
 }
 
 SW_TEST_FILE_END()

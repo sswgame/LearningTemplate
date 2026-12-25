@@ -104,7 +104,7 @@ namespace sw
     {
         if ( AbsolutePath::isStrictAbsolute( root ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the user data root is not an absolute path", root } );
-        if ( PathText::hasParentComponent( root ) )
+        if ( PathUtil::hasParentComponent( root ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the user data root has a '..' segment", root } );
         // 대소문자는 OS 규칙이다 — 리눅스에서 `userdata` 는 `UserData` 가 아니다(예전 소문자 비교는 그 바깥 폴더를 안으로 봤다).
         // 글 판정만 하면 자동화 폴더 안 링크(아직 없는 뿌리의 조상 포함)가 사람의 폴더를 가리켜도 받는다 — 쓰기 입구와 같은 증명(연 폴더 핸들에서 읽은 실제 자리)으로 본다.
@@ -130,7 +130,7 @@ namespace sw
         for ( const string& gameFolder : arrListGameFolder )
         {
             if ( gameFolder.empty() == false )
-                listFolder.push_back( string( PathText::getFolderPart( gameFolder ) ) );
+                listFolder.push_back( string( PathUtil::getFolderPart( gameFolder ) ) );
         }
         return listFolder;
     }
@@ -147,7 +147,7 @@ namespace sw
         for ( const string& folder : listPersonFolder )
         {
             const optional<AbsolutePath> personPath = AbsolutePath::tryMake( folder );
-            bool                         bPerson    = PathText::isPathUnderRoot( folder, path, RootInclusion::IncludeRoot );
+            bool                         bPerson    = PathUtil::isPathUnderRoot( folder, path, RootInclusion::IncludeRoot );
             const bool                   bBothPaths = statePath.has_value() && personPath.has_value();
             if ( bPerson == false && bBothPaths )
                 bPerson = target.has_value() == false || target->canReach( *personPath, RootInclusion::IncludeRoot );

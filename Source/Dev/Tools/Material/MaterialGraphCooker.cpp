@@ -119,10 +119,10 @@ namespace sw
                 vector<AbsolutePath> listFile;
                 if ( FileUtil::collectFiles( *folder, kShaderSuffix, listFile, ScanDepth::TopOnly ) == false )
                     return;
-                const string currentName{ PathText::getFileNamePart( currentShaderPath ) };
+                const string currentName{ PathUtil::getFileNamePart( currentShaderPath ) };
                 for ( AbsolutePath& filePath : listFile )
                 {
-                    const string fileName{ PathText::getFileNamePart( filePath.str() ) };
+                    const string fileName{ PathUtil::getFileNamePart( filePath.str() ) };
                     if ( fileName != currentName && isHashedShaderOfStem( fileName, paths._stem ) )
                         outListFile.push_back( std::move( filePath ) );
                 }
@@ -159,7 +159,7 @@ namespace sw
             /** @brief 같은 줄기의 옛 해시 셰이더를 지웁니다. 남겨 두면 그 내용을 아무도 안 쓰는데 쿠킹 입력과 저장소에 쌓인다. 곁의 서술은 지금 셰이더로 옮긴다(`moveStaleMeta`). */
             static void removeStaleShaders( const vector<AbsolutePath>& listStale, string_view currentShaderPath )
             {
-                const string currentName{ PathText::getFileNamePart( currentShaderPath ) };
+                const string currentName{ PathUtil::getFileNamePart( currentShaderPath ) };
                 for ( const AbsolutePath& filePath : listStale )
                 {
                     moveStaleMeta( filePath, filePath.getParent().join( currentName ) );

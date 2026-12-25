@@ -270,7 +270,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         for ( const auto& entry : _mapPathToEntry )
         {
-            const bool bSamePath = entry._value._status == AsyncLoadState::Ready && PathText::isSameAssetID( entry._key.view(), path );
+            const bool bSamePath = entry._value._status == AsyncLoadState::Ready && PathUtil::isSameAssetID( entry._key.view(), path );
             if ( bSamePath )
             {
                 outPath = entry._key;

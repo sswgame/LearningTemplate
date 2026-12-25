@@ -64,10 +64,10 @@ namespace sw::editor
             [[nodiscard]] static string_view getScratchDomain() { return AssetPaths::getDomainName( AssetDomainRole::Scratch ); }
 
             /** @brief 명령 인자 @p id 가 작업 도메인 아래 id 이고 `..` 로 올라가지 않으면 true 입니다(`asset.*Scratch` 명령의 문지기). */
-            [[nodiscard]] static bool isScratchArgument( string_view id ) { return AssetPaths::isUnderDomain( id, getScratchDomain() ) && PathText::hasParentComponent( id ) == false; }
+            [[nodiscard]] static bool isScratchArgument( string_view id ) { return AssetPaths::isUnderDomain( id, getScratchDomain() ) && PathUtil::hasParentComponent( id ) == false; }
 
             /** @brief 정규화한 id @p key 가 가져오기 그릇(`getImportTempFolder`) 아래이고 `..` 로 올라가지 않으면 true 입니다(`asset.import` · `asset.replaceContent` 의 문지기). */
-            [[nodiscard]] static bool isImportArgument( const PathKey& key ) { return key.isAtOrUnderComponent( getImportTempFolder() ) && PathText::hasParentComponent( key.view() ) == false; }
+            [[nodiscard]] static bool isImportArgument( const PathKey& key ) { return key.isAtOrUnderComponent( getImportTempFolder() ) && PathUtil::hasParentComponent( key.view() ) == false; }
 
             /**
              * @brief 임시 에셋 인자를 읽어 쓰기 대상으로 엽니다(`FileWriteTarget::open`). 실제 자리가 자동화 산출물 폴더(`makeAutomationOutputFolderPath`) 아래이고 콘텐츠 트리에 닿지 않을 때만 그 값,
@@ -119,7 +119,7 @@ namespace sw::editor
                 const bool bBadID = isScratchArgument( listArgument[0] ) == false;
                 if ( bBadID )
                     return DevCommandFailure::makeFormat( "asset.openScratch takes one asset id under %#/", getScratchDomain() );
-                const optional<DiskPath> scratchPath  = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
+                const optional<DiskPath> scratchPath  = editor::getSubsystem<AssetPaths>().findLooseFile( PathUtil::normalizePath( listArgument[0] ).str() );
                 const string             absolutePath = scratchPath.has_value() ? scratchPath->str() : string{};
                 if ( absolutePath.empty() )
                     return DevCommandFailure::makeFormat( "no scratch asset '%#' (does the scenario declare <Scratch>?)", listArgument[0] );
@@ -139,8 +139,8 @@ namespace sw::editor
                 if ( bScratchPair == false )
                     return DevCommandFailure::makeFormat( "asset.overwriteScratch takes two asset ids under %#/ (source, target)", getScratchDomain() );
                 const AssetPaths&        assetPaths = editor::getSubsystem<AssetPaths>();
-                const optional<DiskPath> sourcePath = assetPaths.findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
-                const optional<DiskPath> targetPath = assetPaths.findLooseFile( PathText::normalizePath( listArgument[1] ).str() );
+                const optional<DiskPath> sourcePath = assetPaths.findLooseFile( PathUtil::normalizePath( listArgument[0] ).str() );
+                const optional<DiskPath> targetPath = assetPaths.findLooseFile( PathUtil::normalizePath( listArgument[1] ).str() );
                 string                   text;
                 const bool               bSourceRead = sourcePath.has_value() && targetPath.has_value() && FileUtil::readTextFile( *sourcePath, text ).has_value();
                 if ( bSourceRead == false )
@@ -158,7 +158,7 @@ namespace sw::editor
                 const bool bBadID = isScratchArgument( listArgument[0] ) == false;
                 if ( bBadID )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one asset id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( getScratchDomain() ).appendDetail( "/" ) );
-                const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
+                const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( PathUtil::normalizePath( listArgument[0] ).str() );
                 string                   text;
                 if ( scratchPath.has_value() == false || FileUtil::readTextFile( *scratchPath, text ).has_value() == false )
                     return unexpected( Error{ ErrorKind::NotFound, "no scratch asset (does the scenario declare <Scratch>?)", listArgument[0] } );
@@ -218,7 +218,7 @@ namespace sw::editor
                 const bool bBadID = isScratchArgument( listArgument[0] ) == false;
                 if ( bBadID )
                     return DevCommandFailure::makeFormat( "asset.expectScratchMissing takes one asset id under %#/", getScratchDomain() );
-                if ( editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() ).has_value() )
+                if ( editor::getSubsystem<AssetPaths>().findLooseFile( PathUtil::normalizePath( listArgument[0] ).str() ).has_value() )
                     return DevCommandFailure::makeFormat( "'%#' exists - a save wrote to the old place", listArgument[0] );
                 return DevCommandReply::okFormat( "%# is missing", listArgument[0] );
             }
@@ -240,8 +240,8 @@ namespace sw::editor
                 const bool bScratchPair = isScratchArgument( listArgument[0] ) && isScratchArgument( listArgument[1] );
                 if ( bScratchPair == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "wrong arguments - see the command's usage (two asset ids under the scratch folder first)", pCommand } );
-                const optional<AbsolutePath> sourcePath      = EditorAssetFileCommands::findOperationPath( PathText::normalizePath( listArgument[0] ).str() );
-                const optional<AbsolutePath> destinationPath = EditorAssetFileCommands::makeOperationPath( PathText::normalizePath( listArgument[1] ).str() );
+                const optional<AbsolutePath> sourcePath      = EditorAssetFileCommands::findOperationPath( PathUtil::normalizePath( listArgument[0] ).str() );
+                const optional<AbsolutePath> destinationPath = EditorAssetFileCommands::makeOperationPath( PathUtil::normalizePath( listArgument[1] ).str() );
                 if ( sourcePath.has_value() == false )
                     return unexpected( Error{ ErrorKind::NotFound, "no scratch asset (does the scenario declare <Scratch>?)", listArgument[0] } );
                 if ( destinationPath.has_value() == false )
@@ -324,7 +324,7 @@ namespace sw::editor
              */
             [[nodiscard]] static expected<AbsolutePath> resolveImportFolder( const string& folderID )
             {
-                const PathKey folderKey = PathText::normalizePath( folderID );
+                const PathKey folderKey = PathUtil::normalizePath( folderID );
                 if ( isImportArgument( folderKey ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "imports go under the temporary asset folder", getImportTempFolder() }.appendDetail( "/: " ).appendDetail( folderID ) );
                 // 작업 도메인은 실행 뿌리 아래다(`AssetPaths::getScratchFolderPath`) — 콘텐츠 루트에 id 를 붙이지 않고 도메인 규칙으로 푼다.
@@ -350,7 +350,7 @@ namespace sw::editor
                     return DevCommandFailure::make( folderPath.error() );
                 if ( EditorAssetFileCommands::importFiles( *folderPath, { sourcePath } ) != 1 )
                     return DevCommandFailure::makeFormat( "could not import '%#' into '%#'", sourcePath.str(), listArgument[1] );
-                return DevCommandReply::okFormat( "imported %# into %#", PathText::getFileNamePart( sourcePath.str() ), listArgument[1] );
+                return DevCommandReply::okFormat( "imported %# into %#", PathUtil::getFileNamePart( sourcePath.str() ), listArgument[1] );
             }
 
             /**
@@ -364,7 +364,7 @@ namespace sw::editor
                 if ( readSourcePath.has_value() == false )
                     return DevCommandFailure::make( readSourcePath.error() );
                 const AbsolutePath& sourcePath = *readSourcePath;
-                const PathKey       targetKey  = PathText::normalizePath( listArgument[0] );
+                const PathKey       targetKey  = PathUtil::normalizePath( listArgument[0] );
                 const string        targetID   = targetKey.str();
                 if ( isImportArgument( targetKey ) == false )
                     return DevCommandFailure::makeFormat( "asset.replaceContent takes a target under %#/", getImportTempFolder() );
@@ -453,7 +453,7 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 string path = listArgument[0];
                 // 인자는 에셋(`guid:` 참조나 에셋 경로)이거나 절대 디스크 경로다 — 글자(앞머리 폴더 이름)로 추측하지 않는다. 디스크 경로는 이 경계에서 한 번 에셋 경로로 바꾼다.
-                if ( PathText::isAbsolutePath( path ) )
+                if ( PathUtil::isAbsolutePath( path ) )
                 {
                     const expected<FileWriteTarget, DevCommandFailure> target = openTempAssetTarget( listArgument[0] );
                     if ( target.has_value() == false )

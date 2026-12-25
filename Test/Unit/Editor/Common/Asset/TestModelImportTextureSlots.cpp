@@ -5,7 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Encoding/Base64Util.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
@@ -147,7 +147,7 @@ namespace
         /** @brief 머티리얼이 가리키는 산출물 @p assetPath 의 원본 이미지 자리입니다. 묶음 폴더 @p group 도 함께 본다. */
         static AbsolutePath findExtracted( const ScratchSource& scratch, string_view assetPath, string_view group )
         {
-            string fileName{ PathText::removeExtension( PathText::getFileNamePart( assetPath ) ) };
+            string fileName{ PathUtil::removeExtension( PathUtil::getFileNamePart( assetPath ) ) };
             fileName.append( ".png" );
             return scratch._rawFolder.join( "textures/extracted" ).join( group ).join( fileName );
         }

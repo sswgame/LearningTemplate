@@ -401,7 +401,7 @@ namespace sw
         ScopedLock<mutex> lock{ _libraryMutex };
         for ( const auto& entry : _mapGameLibrary )
         {
-            if ( PathText::isSameAssetID( entry.first.view(), libraryName ) )
+            if ( PathUtil::isSameAssetID( entry.first.view(), libraryName ) )
             {
                 outLibraryName = entry.first;
                 return true;

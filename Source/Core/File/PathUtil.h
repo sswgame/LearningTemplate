@@ -1,5 +1,5 @@
 /**
- * @file PathText.h
+ * @file PathUtil.h
  * @brief 경로 글(`/` · `\\` 구분 UTF-8)을 나누고 접고 잇는 함수입니다. 디스크를 보지 않는다. 디스크 I/O 는 `FileUtil`, 경로 값 형식은 `AbsolutePath` · `DiskPath` · `PathKey` 다.
  * @details 언리얼이 경로 글(`FPaths`)과 디스크(`IFileManager`)를 가르는 것과 같은 자리다. 한 구조체에 글 처리 · 디스크 I/O · 쓰기 정책이 섞여 있던 `FileUtil` 에서 뗐다.
  *          글로 받는 입구라 형식 경로(`AbsolutePath`)에는 그 형식의 멤버를 먼저 쓴다. 맵 키에는 `normalizePath`, 파일 열기에는 `normalizeSeparators` 를 쓴다.
@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    /** @brief 루트 포함 판정(`PathText::isPathUnderRoot`)이 루트 자신도 안으로 볼지입니다. */
+    /** @brief 루트 포함 판정(`PathUtil::isPathUnderRoot`)이 루트 자신도 안으로 볼지입니다. */
     enum class RootInclusion : uint8
     {
         ExcludeRoot, ///< 루트 아래만 안이다
@@ -21,7 +21,7 @@ namespace sw
     };
 
     /** @brief 경로 글 함수 묶음입니다. 모두 순수 함수라 어느 스레드에서나 부른다. */
-    struct SW_API PathText
+    struct SW_API PathUtil
     {
         /** @brief 전체 경로를 디렉터리와 파일 이름 뷰로 나눕니다(할당 없음). */
         static void splitPath( string_view fullPath, string_view& outFolderPath, string_view& outFileName );

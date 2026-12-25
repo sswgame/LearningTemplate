@@ -69,9 +69,9 @@ namespace sw::editor
 
     bool AssetImportPathFilter::matchesPath( string_view relativePath ) const
     {
-        const string                             normalized = PathText::normalizeSeparators( relativePath );
+        const string                             normalized = PathUtil::normalizeSeparators( relativePath );
         StringBuilder<constant::buffer::kMax256> haystackBuilder;
-        haystackBuilder.appendFormat( "/%#/", PathText::getFolderPart( normalized ) );
+        haystackBuilder.appendFormat( "/%#/", PathUtil::getFolderPart( normalized ) );
         const string_view dirHaystack = haystackBuilder.view();
 
         if ( AssetImportPathFilterInternal::containsAnyPath( _listExcludePath, dirHaystack ) )

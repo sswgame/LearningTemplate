@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
@@ -79,7 +79,7 @@ namespace sw
         [[nodiscard]] bool spawnOnStage()
         {
             const Scene* const pScene = game::findActiveScene();
-            if ( pScene == nullptr || PathText::isSameAssetID( pScene->getSourcePath(), _stageScenePath ) == false )
+            if ( pScene == nullptr || PathUtil::isSameAssetID( pScene->getSourcePath(), _stageScenePath ) == false )
                 return false;
             const GameObjectManager* const pObjects = pScene->getObjectManager();
             if ( pObjects == nullptr || pObjects->hasBegunPlay() == false )

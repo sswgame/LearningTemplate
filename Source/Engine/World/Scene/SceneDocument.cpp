@@ -383,7 +383,7 @@ namespace sw
         auto [rootParams, bRootParamsRead] = XMLFields::readPropertiesAndReport<SceneRootParams>( root, sourceName );
         if ( bRootParamsRead == false )
             return false;
-        _name = rootParams._name.empty() ? PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) ) : rootParams._name;
+        _name = rootParams._name.empty() ? PathUtil::removeExtension( PathUtil::getFileNamePart( origin.getItemPath() ) ) : rootParams._name;
 
         if ( SceneDocumentInternal::readSceneSettings( root, _name, sourceName, _sceneSettings ) == false )
             return false;
@@ -456,7 +456,7 @@ namespace sw
             return true;
 
         // 자기 포함은 사슬로 잡는다. 디스크 입구로 연 맨 위 씬은 경로 모양이 달라 한 겹 더 돈 뒤에 잡힌다.
-        inoutListChain.push_back( PathText::normalizePath( _sourcePath ).str() );
+        inoutListChain.push_back( PathUtil::normalizePath( _sourcePath ).str() );
         // 깊이 상한은 엔진의 사본이다(씬 로드 워커가 `EngineConfig` 를 직접 읽으면 설정 제자리 덮기와 겹친다). 없으면 대신 읽지 않고 진다.
         const optional<uint32> maxDepth = engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
         if ( maxDepth.has_value() == false )
@@ -480,7 +480,7 @@ namespace sw
                 continue;
             GameObjectNode& expandedAnchor = listExpanded.back();
 
-            const string instancePath = PathText::normalizePath( anchor._sceneInstance ).str();
+            const string instancePath = PathUtil::normalizePath( anchor._sceneInstance ).str();
             for ( const string& chainPath : inoutListChain )
             {
                 if ( chainPath != instancePath )

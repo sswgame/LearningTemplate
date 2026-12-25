@@ -310,7 +310,7 @@ namespace sw::editor
         const vector<string> listPackDomain = bHasActiveGame ? _listGamePackRoot : AssetPaths::collectProjectDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath() );
         for ( const string& packDomain : listPackDomain )
         {
-            const string packName = PathText::normalizePath( packDomain ).str();
+            const string packName = PathUtil::normalizePath( packDomain ).str();
             if ( ContentPackList::isSharedPack( packName ) == false )
                 addGameRoot( packName, findAssetFile( packDomain ) );
         }
@@ -327,12 +327,12 @@ namespace sw::editor
 
         // 처음이거나 지금 폴더가 숨긴 게임 팩 안에 있으면 첫 루트로 이동한다. 루트가 아닌 다른 도메인(자동화 사본 `scratch/` - `content.open` 이 연다)은 그대로 둔다 -
         // 예전에는 "어느 루트 아래도 아니면" 이동해, 루트를 다시 만드는 순간(시나리오 단계 초기화 뒤) 연 사본 폴더에서 쫓겨났다.
-        const ComparableDiskPath selectedFolder       = PathText::makeComparableDiskPath( _selectedFolderAbs.str() );
+        const ComparableDiskPath selectedFolder       = PathUtil::makeComparableDiskPath( _selectedFolderAbs.str() );
         const string             gamePacksFolder      = findAssetFile( constant::path::kGamePack ).str();
         const bool               bSelectedIsUnderRoot = ContainerUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
-        { return selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( root._absolutePath.str() ) ); } );
+        { return selectedFolder.isAtOrUnderComponent( PathUtil::makeComparableDiskPath( root._absolutePath.str() ) ); } );
         const bool               bInHiddenGamePack =
-            bSelectedIsUnderRoot == false && gamePacksFolder.empty() == false && selectedFolder.isAtOrUnderComponent( PathText::makeComparableDiskPath( gamePacksFolder ) );
+            bSelectedIsUnderRoot == false && gamePacksFolder.empty() == false && selectedFolder.isAtOrUnderComponent( PathUtil::makeComparableDiskPath( gamePacksFolder ) );
         const bool bNeedsRoot = selectedFolder.empty() || bInHiddenGamePack;
         if ( bNeedsRoot && _listRoot.empty() == false )
             openFolder( _listRoot.front()._absolutePath );
@@ -343,7 +343,7 @@ namespace sw::editor
     bool ContentBrowserViewModel::hasRoot( string_view displayName ) const
     {
         return ContainerUtil::containsIf( _listRoot, [&]( const ContentBrowserRoot& root )
-        { return PathText::isSameAssetID( root._displayName, displayName ); } );
+        { return PathUtil::isSameAssetID( root._displayName, displayName ); } );
     }
 
     void ContentBrowserViewModel::refreshCurrentFolder()
@@ -364,7 +364,7 @@ namespace sw::editor
         const auto findGroupID = []( const AssetEntry& entry ) -> const string&
         { return entry._ownerSourceID.empty() ? entry._relativePath : entry._ownerSourceID; };
         const auto findGroupName = [&findGroupID]( const AssetEntry& entry ) -> string_view
-        { return PathText::getFileNamePart( findGroupID( entry ) ); };
+        { return PathUtil::getFileNamePart( findGroupID( entry ) ); };
         VectorUtil::sort( _listEntry, [&]( const AssetEntry& entryA, const AssetEntry& entryB )
         {
             if ( entryA._bIsFolder != entryB._bIsFolder )
@@ -425,7 +425,7 @@ namespace sw::editor
     {
         for ( const ContentBrowserRoot& root : _listRoot )
         {
-            if ( PathText::isPathUnderRoot( root._absolutePath.str(), folderAbs.str(), RootInclusion::IncludeRoot ) )
+            if ( PathUtil::isPathUnderRoot( root._absolutePath.str(), folderAbs.str(), RootInclusion::IncludeRoot ) )
             {
                 ContentBrowserBreadcrumb::makeFolderTrail( root._displayName, root._absolutePath, folderAbs, outListBreadcrumb );
                 return;
@@ -484,7 +484,7 @@ namespace sw::editor
         {
             if ( entry._subAssetCount == 0 || entry._absolutePath.isSamePath( sourceAbs ) == false )
                 continue;
-            const string key = PathText::normalizePath( entry._relativePath ).str();
+            const string key = PathUtil::normalizePath( entry._relativePath ).str();
             ++_visibleInputRevision;
             if ( VectorUtil::removeIf( _listExpandedSourceID, [&key]( const string& expanded )
             { return expanded == key; } ) == 0 )
@@ -503,7 +503,7 @@ namespace sw::editor
         // 펼친 id 는 접은 글로 쥔다 — 견줄 때 글자마다 접어 항목마다 접은 글을 짓지 않는다(보이는 줄을 모으는 반복이 프레임마다 모든 항목에 부른다).
         for ( const string& expanded : _listExpandedSourceID )
         {
-            if ( PathText::isSameAssetID( sourceID, expanded ) )
+            if ( PathUtil::isSameAssetID( sourceID, expanded ) )
                 return true;
         }
         return false;
@@ -512,7 +512,7 @@ namespace sw::editor
     void ContentBrowserViewModel::expandSubAssets( string_view sourceID )
     {
         ++_visibleInputRevision;
-        (void)VectorUtil::addUnique( _listExpandedSourceID, PathText::normalizePath( sourceID ).str() );
+        (void)VectorUtil::addUnique( _listExpandedSourceID, PathUtil::normalizePath( sourceID ).str() );
     }
 
     AbsolutePath ContentBrowserViewModel::findOwnerSourceFile( string_view assetID )
@@ -546,7 +546,7 @@ namespace sw::editor
 
     bool ContentBrowserViewModel::revealAsset( string_view assetID )
     {
-        const optional<AbsolutePath> filePath = EditorAssetFileCommands::findOperationPath( PathText::normalizePath( assetID ).str() ); // 디스크 파일(없으면 비어 있다)
+        const optional<AbsolutePath> filePath = EditorAssetFileCommands::findOperationPath( PathUtil::normalizePath( assetID ).str() ); // 디스크 파일(없으면 비어 있다)
         if ( filePath.has_value() == false )
             return false; // 쿠킹 묶음에만 있는 애셋 — 보일 폴더가 없다
         const AbsolutePath ownerAbs = findOwnerSourceFile( assetID );

@@ -623,7 +623,7 @@ namespace sw::editor
         const AbsolutePath imagePath = ModelImportUtil::resolveURI( sourcePath, image.uri );
         if ( imagePath.empty() )
             return false; // 원본 뿌리 밖이거나 풀지 못했다 — resolveURI 가 까닭을 남겼다
-        outTexture._extension  = PathText::getExtension( imagePath.str() );
+        outTexture._extension  = PathUtil::getExtension( imagePath.str() );
         outTexture._sourcePath = imagePath.str();
         if ( AssetSourceLocator::readBytes( imagePath, outTexture._bytes ) == false )
         {
@@ -947,6 +947,6 @@ namespace sw::editor
         const optional<AssetImportPipeline::AssetSourcePath> site        = contentRoot.has_value() ? AssetImportPipeline::findSourcePath( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
         if ( site.has_value() == false )
             return {};
-        return site->makeSourceDomainFolder().join( TextureImporter::kImportFolder ).join( PathText::removeExtension( site->_relativePath ) );
+        return site->makeSourceDomainFolder().join( TextureImporter::kImportFolder ).join( PathUtil::removeExtension( site->_relativePath ) );
     }
 } // namespace sw::editor

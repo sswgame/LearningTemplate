@@ -1,6 +1,6 @@
 /**
  * @file FileUtil.h
- * @brief 디스크 I/O(존재 · 읽기 · 쓰기 · 지우기 · 순회 · 시각)와 프로세스에 묶인 경로 풀기입니다. 경로 글은 `PathText`, 쓰기 정책은 `FileWritePolicy`, 동적 라이브러리는 `DynamicLibrary`(Core/Module), 파일 대화상자는 `FileDialog`(편집기 빌드만).
+ * @brief 디스크 I/O(존재 · 읽기 · 쓰기 · 지우기 · 순회 · 시각)와 프로세스에 묶인 경로 풀기입니다. 경로 글은 `PathUtil`, 쓰기 정책은 `FileWritePolicy`, 동적 라이브러리는 `DynamicLibrary`(Core/Module), 파일 대화상자는 `FileDialog`(편집기 빌드만).
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -15,7 +15,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/ByteRange.h"
 #include "Core/File/FileWriteTarget.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Path/PathKey.h"
@@ -151,7 +151,7 @@ namespace sw
     using FolderEntryVisitFunction = bool ( * )( void* pContext, const FolderEntry& entry );
 
     // ------------------------------------------------------------------------------
-    // 2) FileUtil — 디스크 I/O 와 현재 폴더 · 실행 파일에 묶인 경로 풀기(언리얼 `IFileManager` 자리, 경로 글은 `PathText` — `FPaths` 자리)
+    // 2) FileUtil — 디스크 I/O 와 현재 폴더 · 실행 파일에 묶인 경로 풀기(언리얼 `IFileManager` 자리, 경로 글은 `PathUtil` — `FPaths` 자리)
     //    전부 static. 성공/실패만 있는 입구는 `expected<void>`(실패 = `ExternalFailure` · 연산 이름 · 대상 경로, 까닭 로그는 입구가 남긴다)를 돌려준다
     // ------------------------------------------------------------------------------
     /** @brief 디스크 I/O 를 하는 정적 함수 묶음입니다. */

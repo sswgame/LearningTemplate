@@ -81,7 +81,7 @@ namespace sw::editor
                 forEachRuleSuffix( rule, [&]( string_view suffix )
                 {
                     const bool bExtension = rule._mode == EditorAssetMatchMode::Extension || rule._mode == EditorAssetMatchMode::ImportSource;
-                    const bool bMatched   = bExtension ? PathText::hasExtension( path, suffix ) : StringUtil::endsWith( path, suffix, TextCase::IgnoreCase );
+                    const bool bMatched   = bExtension ? PathUtil::hasExtension( path, suffix ) : StringUtil::endsWith( path, suffix, TextCase::IgnoreCase );
                     if ( bMatched && suffix.size() > matchedLength )
                         matchedLength = suffix.size();
                 } );

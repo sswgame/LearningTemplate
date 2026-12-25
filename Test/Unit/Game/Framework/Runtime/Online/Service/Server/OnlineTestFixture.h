@@ -2,7 +2,7 @@
  * @file OnlineTestFixture.h
  * @brief 온라인 서비스 틀 테스트 하니스 — 루프백 망 위의 서버(호스트 · 메모리 저장소 · 메모리 캐시 · 로컬 버스)와 엔드포인트 하나에 연결 여럿인 클라이언트 묶음입니다.
  * @details - 로그인은 테스트 서비스(영역 `OnlineMethodRange::kGame`)가 몸의 계정 id 로 `host.linkAccount` 한다 — 계정 키트 없이 "로그인한 연결" 을 만든다.
- *          - I/O 스레드 없이 `updateAll` 로 돈다(결정적). 서버 여럿은 같은 데이터(`MemoryServiceDatabase` · `MemoryCacheDatabase` · `LocalServerBusHub`)를 나눠 쓴다.
+ *          - I/O 스레드 없이 `updateAll` 로 돈다(결정적). 서버 여럿은 같은 데이터(`MemoryServiceDatabase` · `MemoryCacheDatabase` · `LocalServerBusBroker`)를 나눠 쓴다.
  *          - 클라이언트는 공유 엔드포인트 모드(`OnlineServiceClient::initializeOnSharedEndpoint`) — 연결이 열리면 붙는다. `connect` 뒤 `updateAll` 한 번이면 Hello 까지 끝난다.
  *          - 내리는 순서는 실제 서버와 같다: 저장소 → 호스트 → 남은 저장소 완료 → 캐시.
  *          스위트 파일이 아니다. 서비스 틀 테스트(`OnlineServiceClientTest`)와 키트 끝단 테스트(`ServerListTest`, 키트 DLL)가 include 한다.
@@ -136,13 +136,13 @@ namespace sw::test
         OnlineServiceHost            _host;
         uint16                       _port;
 
-        OnlineTestServer( LoopbackStreamNetwork& network, MemoryServiceDatabase* pDatabase, MemoryCacheDatabase* pCacheDatabase, LocalServerBusHub* pBusHub,
+        OnlineTestServer( LoopbackStreamNetwork& network, MemoryServiceDatabase* pDatabase, MemoryCacheDatabase* pCacheDatabase, LocalServerBusBroker* pBusBroker,
                           uint64 serverID )
             : _metricRegistry{}
             , _busReadLog{ _metricRegistry }
             , _store{ pDatabase }
             , _cache{ pCacheDatabase }
-            , _bus{ pBusHub, serverID }
+            , _bus{ pBusBroker, serverID }
             , _loginLogic{}
             , _transport{ network.createTransport() }
             , _host{}
@@ -309,8 +309,8 @@ namespace sw::test
         MemoryServiceDatabase _database{};
         SystemMonotonicClock  _cacheClock{};
         MemoryCacheDatabase   _cacheDatabase{ _cacheClock };
-        LocalServerBusHub     _hub{};
-        OnlineTestServer      _server{ _network, &_database, &_cacheDatabase, &_hub, 1 };
+        LocalServerBusBroker     _broker{};
+        OnlineTestServer      _server{ _network, &_database, &_cacheDatabase, &_broker, 1 };
         OnlineTestClients     _clients{ _network };
 
         explicit OnlineTestFixture( bool bStart = true )

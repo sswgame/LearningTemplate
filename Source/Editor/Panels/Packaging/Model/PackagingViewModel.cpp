@@ -123,7 +123,7 @@ namespace sw::editor
             listArgument.push_back( "--skip-build" );
             // 빌드를 건너뛰면 이 에디터의 Bin 을 스테이징한다(그 타깃의 Shipping 빌드가 없어도 흐름을 볼 수 있다). 다른 플랫폼은 그 프리셋의 Bin 이다 — 이 에디터의 산출물이 아니다.
             if ( isDesktopPlatform() )
-                listArgument.insert( listArgument.end(), { "--bin-dir", string( PathText::getFolderPart( FileUtil::getExecutablePath().str() ) ) } );
+                listArgument.insert( listArgument.end(), { "--bin-dir", string( PathUtil::getFolderPart( FileUtil::getExecutablePath().str() ) ) } );
         }
         if ( _bSkipCook == SW_TRUE )
             listArgument.push_back( "--skip-cook" );

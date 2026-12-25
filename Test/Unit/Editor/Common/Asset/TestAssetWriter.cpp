@@ -98,7 +98,7 @@ SW_TEST_CASE( AssetWriterTest, FolderIsRefusedByAReadOnlyFileUnderIt )
     SW_REQUIRE_TRUE( FileUtil::setWritable( readOnly, false ).has_value() );
     const optional<string> found = AssetWriter::findReadOnlyAtOrUnder( folder );
     SW_REQUIRE_TRUE( found.has_value() );
-    SW_EXPECT_EQUAL( *found, PathText::normalizeSeparators( readOnly.str() ) );
+    SW_EXPECT_EQUAL( *found, PathUtil::normalizeSeparators( readOnly.str() ) );
     SW_EXPECT_FALSE( AssetWriter::findReadOnlyAtOrUnder( writable ).has_value() );
     SW_EXPECT_FALSE( AssetWriter::findReadOnlyAtOrUnder( missingNew ).has_value() );
 

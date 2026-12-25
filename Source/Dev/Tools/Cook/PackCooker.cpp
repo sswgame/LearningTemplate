@@ -82,7 +82,7 @@ namespace sw
              */
             [[nodiscard]] static bool makeListedRelativePath( const string& folder, const string& absPath, string& outRelativePath )
             {
-                if ( PathText::tryMakePathUnderRoot( folder, absPath, outRelativePath ) )
+                if ( PathUtil::tryMakePathUnderRoot( folder, absPath, outRelativePath ) )
                     return true;
                 SW_LOG_ERROR_ID( "PackCooker.ListedFileOutsideFolder", "Pack cook: listed file '%#' is not under its folder '%#' (a '..' segment?) - no pack is written", absPath, folder );
                 return false;
@@ -168,7 +168,7 @@ namespace sw
                     optional<string> assetID = AssetIndex::resolve( guid );
                     if ( assetID.has_value() == false )
                         return false;
-                    outAssetID = PathText::normalizePath( *assetID ).str();
+                    outAssetID = PathUtil::normalizePath( *assetID ).str();
                     return true;
                 }
             };
@@ -294,7 +294,7 @@ namespace sw
                     vector<string>& listRoot = outListGameLayerRoot.emplace_back();
                     for ( const DataPath& root : settings._listAssetLayer )
                     {
-                        listRoot.push_back( PathText::normalizePath( root.get() ).str() );
+                        listRoot.push_back( PathUtil::normalizePath( root.get() ).str() );
                     }
                 }
                 return true;
@@ -534,7 +534,7 @@ namespace sw
                         outInputs._source._mapAbsolutePath.try_emplace( source._assetID, source._absPath );
                         candidates._listFile.push_back( PackCandidateFile{ std::move( source._assetID ), source._absPath } );
                     }
-                    const PathKey normalized = PathText::normalizePath( domain );
+                    const PathKey normalized = PathUtil::normalizePath( domain );
                     outInputs._files._listDomain.push_back( normalized.str() );
                     if ( gamePackLists.find( normalized.str() ) != gamePackLists.end() )
                         outInputs._files._listGameDomain.push_back( normalized.str() );
@@ -545,7 +545,7 @@ namespace sw
                     const string       manifestID   = ContentPackManifest::makeAssetID( domain );
                     const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, manifestID );
                     if ( FileUtil::isRegularFile( manifestPath ) )
-                        (void)outInputs._source._mapAbsolutePath.try_emplace( PathText::normalizePath( manifestID ).str(), manifestPath );
+                        (void)outInputs._source._mapAbsolutePath.try_emplace( PathUtil::normalizePath( manifestID ).str(), manifestPath );
                 }
                 AssetCookRoot::appendRoots( outInputs._files._listCodeRoot );
                 if ( outInputs._files.collectConfigRoots() == false )
@@ -805,9 +805,9 @@ namespace sw
                     return false;
                 for ( const GameConfig& gameConfig : listGameConfig )
                 {
-                    const PathKey packRoot = PathText::normalizePath( gameConfig._packRoot.get() );
+                    const PathKey packRoot = PathUtil::normalizePath( gameConfig._packRoot.get() );
                     const bool    bCooked  = ContainerUtil::containsIf( listDomain, [&packRoot]( const string& domain )
-                    { return PathText::normalizePath( domain ) == packRoot; } );
+                    { return PathUtil::normalizePath( domain ) == packRoot; } );
                     if ( bCooked == false )
                         continue;
                     expected<ContentPackList> packs = ContentPackList::load( packRoot.str() );
@@ -1036,7 +1036,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.PackCookNoIdentity", "Pack cook: '%#' has no asset GUID - run py -3 -m Scripts asset-ids --fix", assetID );
                     return false;
                 }
-                inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathText::normalizeSeparators( item._relativePath ) } );
+                inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathUtil::normalizeSeparators( item._relativePath ) } );
                 return true;
             }
 
@@ -1230,7 +1230,7 @@ namespace sw
                 // 장부는 디스크의 글이다 — 이 이름으로 팩 폴더의 파일을 지우므로(`removeStaleSiblingPacks` · `removeOrphanDomainPacks`) 폴더 밖을 가리키는 줄(`..` · 구분자)은 받지 않는다.
                 for ( const string_view name : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
                 {
-                    if ( PathText::isPlainFileName( name ) == false || PathText::hasExtension( name, ".pack" ) == false )
+                    if ( PathUtil::isPlainFileName( name ) == false || PathUtil::hasExtension( name, ".pack" ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.LedgerLineRejected", "팩 쿠킹: 장부 '%#' 의 줄 '%#' 은 팩 폴더 바로 아래의 .pack 이름이 아니다 - 장부를 지우거나 고친 뒤 다시 굽는다", ledgerPath.str(), name );
                         return false;
@@ -1443,10 +1443,10 @@ namespace sw
                         return false;
                     for ( const AbsolutePath& packPath : listPackFile )
                     {
-                        const string_view fileName = PathText::getFileNamePart( packPath.str() );
+                        const string_view fileName = PathUtil::getFileNamePart( packPath.str() );
                         const string      name     = string( fileName );
                         const bool        bSibling = StringUtil::startsWith( fileName, prefix ) && name != baseName;
-                        if ( bSibling == false || VectorUtil::contains( listWrittenPath, PathText::joinPath( folderName, fileName ) ) )
+                        if ( bSibling == false || VectorUtil::contains( listWrittenPath, PathUtil::joinPath( folderName, fileName ) ) )
                             continue;
                         if ( ContainerUtil::contains( inoutUniqueLedger, name ) == false )
                         {
@@ -1469,7 +1469,7 @@ namespace sw
                         // 같은 이름을 다른 하위 폴더에 이번에 썼으면(청크가 기동 팩이 됐거나 반대) 장부에 남긴다.
                         const string& staleName  = listStaleName[index];
                         const bool    bRewritten = std::any_of( listWrittenPath.begin(), listWrittenPath.end(), [&staleName]( const string& path )
-                        { return PathText::getFileNamePart( path ) == staleName; } );
+                        { return PathUtil::getFileNamePart( path ) == staleName; } );
                         if ( bRewritten == false )
                             inoutUniqueLedger.erase( staleName );
                         SW_LOG_INFO_ID( "PackCooker.PackCookRemovedSibling", "Pack cook: removed %# - %# is split into fewer packs now", listStale[index].str(), domain );
@@ -1552,7 +1552,7 @@ namespace sw
                     {
                         const optional<AssetGUID> guid = identityRules.readIdentity( item._absPath, AssetPaths::makeAssetID( domain, item._relativePath ), &AssetIO::readTextFile );
                         if ( guid.has_value() )
-                            identityIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathText::normalizeSeparators( item._relativePath ) } );
+                            identityIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, PathUtil::normalizeSeparators( item._relativePath ) } );
                     }
                     const expected<string> indexText = identityIndex.makeText();
                     if ( indexText.has_value() == false )
@@ -1629,7 +1629,7 @@ namespace sw
 
     string PackCooker::makePackFileName( string_view domain, string_view chunk, uint32 number )
     {
-        string name = PathText::trimTrailingSlashes( PathText::normalizePath( domain ).str() );
+        string name = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( domain ).str() );
         std::replace( name.begin(), name.end(), '/', '_' );
         // 기본 청크 0 번은 예전 이름 그대로다 — 배포 스크립트(`Scripts/packaging/build_package.py`) · 도구가 아는 이름이고 나누지 않는 도메인이 대부분이다.
         if ( chunk.empty() == false )
@@ -1751,9 +1751,9 @@ namespace sw
     string PackCooker::makeRecordID( string_view target, string_view cookedDir, string_view packName )
     {
         // 기록 자리는 프리셋(Debug · Release · Shipping)이 함께 쓰고 팩의 입력(스테이징)은 프리셋마다 다르다 — 스테이징 경로의 해시로 기록을 가른다(헤더 주석).
-        const string normalizedCookedDir = PathText::normalizePath( cookedDir ).str();
+        const string normalizedCookedDir = PathUtil::normalizePath( cookedDir ).str();
         const string stagingKey          = HexUtil::encodeUint64( Hash::compute( normalizedCookedDir, TextCase::Exact ) );
-        return PathText::joinPath( PathText::joinPath( PathText::joinPath( "packs", target ), stagingKey ), packName );
+        return PathUtil::joinPath( PathUtil::joinPath( PathUtil::joinPath( "packs", target ), stagingKey ), packName );
     }
 
     bool PackCooker::shouldIncludeFile( string_view relativePath, PackItemSource source, const PackConfig& config, string_view shaderFolder, BuildTarget buildTarget )
@@ -1762,9 +1762,9 @@ namespace sw
         if ( AssetPaths::isExcludedForTarget( buildTarget, relativePath ) )
             return false;
 
-        const string              normalized = PathText::normalizePath( relativePath ).str();
-        const vector<string_view> listFolder = StringUtil::split( PathText::getFolderPart( normalized ), "/", StringUtil::kSplitDropEmpty );
-        const string_view         fileName   = PathText::getFileNamePart( normalized );
+        const string              normalized = PathUtil::normalizePath( relativePath ).str();
+        const vector<string_view> listFolder = StringUtil::split( PathUtil::getFolderPart( normalized ), "/", StringUtil::kSplitDropEmpty );
+        const string_view         fileName   = PathUtil::getFileNamePart( normalized );
         if ( source != PackItemSource::Source )
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
 
@@ -1938,7 +1938,7 @@ namespace sw
                 INetSecurityProvider* pBlockDigestProvider = bDeferred ? params._pDigestProvider : nullptr; // 미루는 청크만 블록 해시 표를 쓴다(기동 필수 팩은 서명 채널도 신뢰 없이 연다)
                 const string_view     folderName           = bDeferred ? string_view( PackFolderLayout::kChunkFolder ) : PackFolderLayout::findDomainFolder( domain );
                 const AbsolutePath    outputPath           = params._packOutputDir.join( folderName ).join( packName );
-                listWrittenPath.push_back( PathText::joinPath( folderName, packName ) );
+                listWrittenPath.push_back( PathUtil::joinPath( folderName, packName ) );
                 // 기록은 타깃 · 백엔드마다 따로 둔다 — 같은 팩 이름을 다른 설정으로 번갈아 베이크해도 서로의 기록을 덮지 않는다.
                 const string outputID   = makeRecordID( desc._target, params._cookedDir.str(), packName );
                 CookJobDesc  partDesc   = desc;

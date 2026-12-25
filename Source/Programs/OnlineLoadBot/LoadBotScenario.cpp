@@ -8,7 +8,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/span.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringUtil.h"
 
@@ -302,7 +302,7 @@ namespace sw
         expected<LoadBotScenario> scenario = loadFromDetachedText( text );
         if ( scenario.has_value() )
         {
-            scenario->_name = string( PathText::removeExtension( PathText::getFileNamePart( path.str() ) ) ); // 보고서 · 로그의 시나리오 이름은 파일 이름이다
+            scenario->_name = string( PathUtil::removeExtension( PathUtil::getFileNamePart( path.str() ) ) ); // 보고서 · 로그의 시나리오 이름은 파일 이름이다
             return scenario;
         }
         Error error = scenario.error();

@@ -66,7 +66,7 @@ namespace
         {
             for ( const FileChangeEvent& changeEvent : listEvent )
             {
-                const string key = PathText::makeComparableDiskPath( changeEvent._filename ).str();
+                const string key = PathUtil::makeComparableDiskPath( changeEvent._filename ).str();
                 switch ( changeEvent._action )
                 {
                     case FileWatcherAction::Removed:
@@ -103,8 +103,8 @@ namespace
         for ( const AbsolutePath& path : listPath )
         {
             string relative;
-            if ( PathText::tryMakePathUnderRoot( root.str(), path.str(), relative ) )
-                uniqueSetFile.insert( PathText::makeComparableDiskPath( relative ).str() );
+            if ( PathUtil::tryMakePathUnderRoot( root.str(), path.str(), relative ) )
+                uniqueSetFile.insert( PathUtil::makeComparableDiskPath( relative ).str() );
         }
         return uniqueSetFile;
     }

@@ -18,7 +18,7 @@
 | R8 같은 일은 하나 | 같은 판정 · 정규화 · 표 · 파서는 하나. 답을 아는 쪽이 값을 넘긴다 |
 | R9 구성 차이는 크기대로 | [CppStyle](CppStyle.md) "Build configuration switches" |
 
-- 디스크 입구는 `AbsolutePath`(`tryMake` · `tryResolve`, `FileUtil::toDiskPath`)로 받는다. `PathText::isAbsolutePath` 는 `C:foo` 도 절대로 본다.
+- 디스크 입구는 `AbsolutePath`(`tryMake` · `tryResolve`, `FileUtil::toDiskPath`)로 받는다. `PathUtil::isAbsolutePath` 는 `C:foo` 도 절대로 본다.
 - 루트는 `ProcessRoots`(실행 산출물 `Logs` · `Crashes` · `Screenshots` · `BugReports` · `Automation` 등 · `Cache` 다시 만드는 캐시 · `State` 잃으면 안 되는 상태, 폴더 이름 리터럴 · 작업 폴더 의존 금지), 사용자 폴더는 `UserDataPath`. 소스 트리의 `Cache` · `State` 는 `build/` 아래라, 새로 지을 때 `build/` 를 통째로 지우지 말고 `build/<프리셋>` 만 지운다.
 - 명령줄 디스크 경로는 `CommandLineDiskPath`, 개발 명령은 `readDiskPathArgument`.
 - 런타임 게임 코드는 디스크 경로 · `Content/` 의 `FileUtil` 읽기를 쓰지 않는다(`AssetIO` · 에셋 캐시). 데이터로 정한 경로는 `DataPath`.

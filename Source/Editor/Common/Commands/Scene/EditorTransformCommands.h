@@ -45,7 +45,7 @@ namespace sw::editor
         static Component* pasteCopiedComponentAsNew( const EditorWorkspaceSubsystem& workspace, GameObject* pTargetObject );
         /**
          * @brief 이름으로 저장하는 프리셋의 파일 이름을 만듭니다. 프리셋 폴더 안의 `<타입>_<이름>.preset.xml` 입니다. 인스펙터의 프리셋 목록이 이 규칙으로 찾습니다.
-         * @details 저장하는 쪽과 목록을 읽는 쪽이 이 함수 하나를 쓴다. 이름이 파일 이름 한 마디가 아니면(`PathText::isPlainFileName` — 구분자 · `:` · `..`) 빈 글이다.
+         * @details 저장하는 쪽과 목록을 읽는 쪽이 이 함수 하나를 쓴다. 이름이 파일 이름 한 마디가 아니면(`PathUtil::isPlainFileName` — 구분자 · `:` · `..`) 빈 글이다.
          *          이름은 사용자가 친 글이라 그대로 이으면 "../x" 가 프리셋 폴더 밖에 쓴다.
          */
         static string makeComponentPresetFileName( const Component* pComp, string_view presetName );

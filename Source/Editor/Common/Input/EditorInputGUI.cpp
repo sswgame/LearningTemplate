@@ -9,7 +9,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -80,7 +80,7 @@ namespace sw::editor
                 StringUtil::forEachToken( filter, ", \t;", [&]( string_view extension ) // 끌기 중 놓을 자리마다 프레임마다 돈다 — 목록을 만들지 않는다
                 {
                     bAnyExtension = true;
-                    bMatched      = PathText::hasExtension( path, extension );
+                    bMatched      = PathUtil::hasExtension( path, extension );
                     return bMatched == false;
                 } );
                 return bMatched || bAnyExtension == false;

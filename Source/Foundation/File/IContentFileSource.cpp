@@ -19,14 +19,14 @@ namespace sw
             /** @brief 메모리 소스의 폴더 키입니다(끝 구분자를 떼고 `/` 로 맞춘다). */
             static string makeFolderKey( string_view folder )
             {
-                return PathText::trimTrailingSlashes( PathText::normalizeSeparators( folder ) );
+                return PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( folder ) );
             }
 
             /** @brief @p key 가 @p folderKey 아래(자신은 빼고)에 있으면 그 뒤 글을 돌려줍니다. 아니면 빈 글입니다. */
             static string_view findUnderFolder( string_view key, string_view folderKey )
             {
                 string_view rest;
-                return PathText::tryStripFolderPrefix( key, folderKey, rest ) ? rest : string_view{};
+                return PathUtil::tryStripFolderPrefix( key, folderKey, rest ) ? rest : string_view{};
             }
         };
     } // namespace

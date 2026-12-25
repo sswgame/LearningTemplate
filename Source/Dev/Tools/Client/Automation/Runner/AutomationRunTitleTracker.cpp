@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -142,7 +142,7 @@ namespace sw
         };
         // 실행 파일 이름은 타깃 · 플랫폼마다 다르다(Linux 의 `App`, 서버 타깃). 따옴표는 공백이 있을 때만 — PowerShell 은 따옴표로 시작하는 첫 낱말을 실행하지 않는다.
         const AbsolutePath executablePath = FileUtil::getExecutablePath();
-        const string_view  executableName = PathText::getFileNamePart( executablePath.str() );
+        const string_view  executableName = PathUtil::getFileNamePart( executablePath.str() );
         string             command;
         if ( executableName.find( ' ' ) != string_view::npos )
         {

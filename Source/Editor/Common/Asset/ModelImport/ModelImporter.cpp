@@ -881,7 +881,7 @@ namespace sw::editor
                     return false;
                 if ( writeFractureAsset( result, rule, sourcePath.str(), outputPath ) == false )
                     return false;
-                const string stem{ PathText::removeExtension( PathText::getFileNamePart( outputPath.str() ) ) };
+                const string stem{ PathUtil::removeExtension( PathUtil::getFileNamePart( outputPath.str() ) ) };
                 if ( result._bSkinned == SW_FALSE )
                 {
                     if ( ModelImportVrm::writeSectionPrefab( assetPaths, result, outputPath, sideFolder, stem ) == false )
@@ -942,7 +942,7 @@ namespace sw::editor
                     const AbsolutePath nestedMesh = ModelImporter::makeImportedModelPath( *contentRoot, source );
                     outUniqueFootprint.insert( EditorFileTransaction::makeStemKey( nestedMesh.str() ) );
                     const AbsolutePath nestedMaterialFolder = ModelImporter::makeImportedMaterialFolder( ModelImporter::makeImportedSideFolder( nestedMesh ) );
-                    outUniqueFootprint.insert( PathText::normalizePath( nestedMaterialFolder.str() ).str() ); // 폴더라 확장자를 떼지 않는다
+                    outUniqueFootprint.insert( PathUtil::normalizePath( nestedMaterialFolder.str() ).str() ); // 폴더라 확장자를 떼지 않는다
                 }
                 return true;
             }
@@ -1402,7 +1402,7 @@ namespace sw::editor
         }
         // 슬롯 머티리얼은 폴더 직속뿐이다 — 하위 폴더는 옆 폴더 아래 다른 원본의 슬롯이다. 뿌리 밖 모델은 옆 폴더 안이라 위에서 모았다.
         const AbsolutePath materialFolder = makeImportedMaterialFolder( sideFolder );
-        const bool         bSeparate      = PathText::isPathUnderRoot( sideFolder.str(), materialFolder.str(), RootInclusion::IncludeRoot ) == false && FileUtil::isFolder( materialFolder );
+        const bool         bSeparate      = PathUtil::isPathUnderRoot( sideFolder.str(), materialFolder.str(), RootInclusion::IncludeRoot ) == false && FileUtil::isFolder( materialFolder );
         if ( bSeparate && EditorContentScan::collectFiles( materialFolder, ".material", outListPath, ScanDepth::TopOnly ) == false )
             return false;
         VectorUtil::sort( outListPath );

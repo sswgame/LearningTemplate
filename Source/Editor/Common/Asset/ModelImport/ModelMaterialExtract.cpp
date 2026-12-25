@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/AssetImportPathFilter.h"
@@ -101,7 +101,7 @@ namespace sw::editor
         vector<ModelMaterialSlot> listSlot;
         for ( const AbsolutePath& slotPath : listSlotPath )
         {
-            const string              slot{ PathText::removeExtension( PathText::getFileNamePart( slotPath.str() ) ) };
+            const string              slot{ PathUtil::removeExtension( PathUtil::getFileNamePart( slotPath.str() ) ) };
             const AssetMaterialRemap* pRemap = Internal::findRemap( meta, slot );
             if ( pRemap == nullptr && ImportedAssetStore::isStoreID( ModelImportMaterial::findSharedMaterial( sideFolder, slot ) ) == false )
                 continue; // 값을 슬롯 파일에 바로 적은 머티리얼(VRM 툰)은 임포트가 리맵을 보지 않는다
@@ -125,7 +125,7 @@ namespace sw::editor
             return {};
         // 주인 폴더 하나에 모으므로 모델 상대 경로를 이름에 넣어 다른 모델의 같은 슬롯과 갈린다(유니티는 모델 곁 Materials 폴더에 슬롯 이름으로 꺼낸다).
         StringBuilder<constant::buffer::kMax256> stem;
-        stem.appendFormat( "%#_%#", PathText::removeExtension( site->_relativePath ), slot );
+        stem.appendFormat( "%#_%#", PathUtil::removeExtension( site->_relativePath ), slot );
         StringBuilder<constant::buffer::kMax256> fileName;
         fileName.appendFormat( "%#.material", ModelImportUtil::makeFileStem( stem.view() ) );
         return AssetPaths::joinContentPath( site->_contentRoot, site->_domainFolder ).join( ModelImportUtil::kMaterialFolder ).join( fileName.view() );
@@ -160,7 +160,7 @@ namespace sw::editor
             { return other._path == pending._path; } );
             if ( bTaken )
                 return unexpected( Error{ ErrorKind::AlreadyExists, "an extracted material is already there - move or rename it first", pending._path.str() } );
-            const string_view      name = PathText::removeExtension( PathText::getFileNamePart( pending._path.str() ) );
+            const string_view      name = PathUtil::removeExtension( PathUtil::getFileNamePart( pending._path.str() ) );
             const expected<string> text = Internal::makeExtractedText( contentRoot, ModelImportMaterial::findSharedMaterial( sideFolder, slot._slot ), name );
             if ( text.has_value() == false )
                 return unexpected( text.error() );

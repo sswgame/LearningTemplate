@@ -177,7 +177,7 @@ namespace sw
                 const utf8 arrSeparator[] = { separator, '\r', '\n', '\0' };
                 for ( const string_view part : StringUtil::split( output, arrSeparator, StringUtil::kSplitDropEmpty ) )
                 {
-                    outListPath.push_back( PathText::normalizeSeparators( part ) );
+                    outListPath.push_back( PathUtil::normalizeSeparators( part ) );
                 }
             }
 
@@ -210,7 +210,7 @@ namespace sw
                 if ( params._initialFolder.empty() == false )
                 {
                     // 디렉터리로 열리게 하려면 끝에 슬래시가 있어야 한다. 없으면 그 이름의 파일을 고른 것으로 본다.
-                    string initial = PathText::normalizeSeparators( params._initialFolder );
+                    string initial = PathUtil::normalizeSeparators( params._initialFolder );
                     if ( initial.empty() == false && initial.back() != '/' )
                         initial.push_back( '/' );
                     cmd += " --filename=";
@@ -244,7 +244,7 @@ namespace sw
                 if ( bMulti )
                     splitPaths( *output, '\n', outListPath );
                 else
-                    outListPath.push_back( PathText::normalizeSeparators( *output ) );
+                    outListPath.push_back( PathUtil::normalizeSeparators( *output ) );
                 return outListPath.empty() == false;
             }
 
@@ -272,7 +272,7 @@ namespace sw
 
                 string startDir = ".";
                 if ( params._initialFolder.empty() == false )
-                    startDir = PathText::normalizeSeparators( params._initialFolder );
+                    startDir = PathUtil::normalizeSeparators( params._initialFolder );
                 cmd.push_back( ' ' );
                 cmd += shellQuote( startDir );
 

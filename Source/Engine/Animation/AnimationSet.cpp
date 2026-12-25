@@ -232,9 +232,9 @@ namespace sw
 
     string AnimationSet::makeRetargetedClipPath( string_view profilePath, string_view sourceClipPath )
     {
-        string profileName{ PathText::getFileNamePart( profilePath ) };
+        string profileName{ PathUtil::getFileNamePart( profilePath ) };
         profileName = profileName.substr( 0, profileName.find( '.' ) ); // `knight_to_minion.retarget.xml` → `knight_to_minion`
-        return PathText::joinPath( PathText::joinPath( engine::getSubsystem<EngineConfig>()._retargetedClipFolder.get(), profileName ), PathText::getFileNamePart( sourceClipPath ) );
+        return PathUtil::joinPath( PathUtil::joinPath( engine::getSubsystem<EngineConfig>()._retargetedClipFolder.get(), profileName ), PathUtil::getFileNamePart( sourceClipPath ) );
     }
 
     SW_SHARED_ASSET_CACHE( AnimationSet, AnimationSet, AnimationSet::kAssetType.withLoader( AssetTypeLoader::of<AnimationSet>( MemoryTag::Animation ) ) );

@@ -66,7 +66,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, OnlyRootsUnderTheAutomationFolderPass 
     }
     SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateUnderBase( "Automation/Runs/12-34/userdata", base ).has_value() );
     root.clear();
-    root.appendFormat( "%#/Other", sw::PathText::getFolderPart( base ) );
+    root.appendFormat( "%#/Other", sw::PathUtil::getFolderPart( base ) );
     SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateUnderBase( root.view(), base ).has_value() );
 }
 
@@ -78,7 +78,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, CaseOnlyDifferenceFollowsTheOSRule )
 {
     const sw::string                                  base = sw::AutomationUserDataRoot::getBaseFolder().str(); // `.../Automation`
     sw::StringBuilder<sw::constant::buffer::kMax1024> otherCasedBuilder;
-    otherCasedBuilder.appendFormat( "%#/automation/Runs/12-34", sw::PathText::getFolderPart( base ) );
+    otherCasedBuilder.appendFormat( "%#/automation/Runs/12-34", sw::PathUtil::getFolderPart( base ) );
     const sw::string_view otherCased = otherCasedBuilder.view();
 #if defined( SW_PLATFORM_WINDOWS )
     SW_EXPECT_TRUE( sw::AutomationUserDataRoot::validateUnderBase( otherCased, base ).has_value() );
@@ -97,7 +97,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolder
 {
     const sw::string                                  base = sw::AutomationUserDataRoot::getBaseFolder().str();
     sw::StringBuilder<sw::constant::buffer::kMax1024> path;
-    path.appendFormat( "%#/PersonEditor", sw::PathText::getFolderPart( base ) );
+    path.appendFormat( "%#/PersonEditor", sw::PathUtil::getFolderPart( base ) );
     const sw::string             person( path.view() );
     const sw::vector<sw::string> listPerson{ person };
     SW_EXPECT_FALSE( sw::AutomationUserDataRoot::validateStatePath( "gv_editorStateDir", person, listPerson ).has_value() );
@@ -128,7 +128,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, SessionRejectsRootOutsideTheAutomation
     const sw::string                                  platformFolder = sw::UserDataPath::findPlatformDataFolder( "" ).str();
     sw::StringBuilder<sw::constant::buffer::kMax1024> path;
     if ( platformFolder.empty() )
-        path.appendFormat( "%#/Other", sw::PathText::getFolderPart( sw::AutomationUserDataRoot::getBaseFolder().str() ) );
+        path.appendFormat( "%#/Other", sw::PathUtil::getFolderPart( sw::AutomationUserDataRoot::getBaseFolder().str() ) );
     else
         path.append( sw::string_view{ platformFolder } );
     const sw::string outside( path.view() );

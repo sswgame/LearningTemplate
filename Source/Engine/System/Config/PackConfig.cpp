@@ -54,7 +54,7 @@ namespace sw
         vector<string> listRoot;
         for ( const string& gamePackRoot : listGamePackRoot )
         {
-            listRoot.push_back( PathText::trimTrailingSlashes( gamePackRoot ) );
+            listRoot.push_back( PathUtil::trimTrailingSlashes( gamePackRoot ) );
         }
         if ( listRoot.empty() || VectorUtil::contains( listRoot, string{} ) )
         {

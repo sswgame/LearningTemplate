@@ -111,7 +111,7 @@ SW_TEST_CASE( ScenarioGoldensTest, EveryChainBackendHasGoldens )
             bAnyScenario = Util::validateFolder( groupFolder, listTag ) || bAnyScenario;
             for ( const string_view subFolder : { "editor", "render", "rhi_swap", "desktop", "sequence", "showcase" } )
             {
-                bAnyScenario = Util::validateFolder( PathText::joinPath( groupFolder, subFolder ), listTag ) || bAnyScenario;
+                bAnyScenario = Util::validateFolder( PathUtil::joinPath( groupFolder, subFolder ), listTag ) || bAnyScenario;
             }
         }
         SW_EXPECT_TRUE( bAnyScenario );

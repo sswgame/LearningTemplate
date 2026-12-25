@@ -162,7 +162,7 @@ namespace
         vector<HeldCheck> _listHeld{};
     };
 
-    /** @brief 서버 하나입니다. 캐시 데이터와 버스 허브는 빌립니다. @p pHub 가 없으면 서버 한 대(항상 권한)입니다. */
+    /** @brief 서버 하나입니다. 캐시 데이터와 버스 브로커는 빌립니다. @p pBroker 가 없으면 서버 한 대(항상 권한)입니다. */
     struct QueueServer
     {
         MetricRegistry             _metricRegistry;
@@ -175,7 +175,7 @@ namespace
         FakeSanctionSource      _matchSanction;
         MatchQueueLogic            _queue;
 
-        QueueServer( MemoryCacheDatabase& cacheData, LocalServerBusHub* pHub, uint64 serverID )
+        QueueServer( MemoryCacheDatabase& cacheData, LocalServerBusBroker* pBroker, uint64 serverID )
             : _cache{ &cacheData }
             , _faultCache{ &_cache }
             , _router{}
@@ -186,9 +186,9 @@ namespace
             , _serverID{ serverID }
         {
             _router.initialize( _faultCache );
-            if ( pHub != nullptr )
+            if ( pBroker != nullptr )
             {
-                _transport = make_unique<LocalServerBus>( pHub, serverID );
+                _transport = make_unique<LocalServerBus>( pBroker, serverID );
                 _bus       = make_unique<ServerBus>( *_transport, _busReadLog );
             }
         }
@@ -322,16 +322,16 @@ namespace
     struct PairWorld
     {
         test::MemoryCacheData _cache;
-        LocalServerBusHub     _hub;
+        LocalServerBusBroker     _broker;
         QueueServer           _serverA;
         QueueServer           _serverB;
         GameServerEntry       _game;
 
         PairWorld()
             : _cache{}
-            , _hub{}
-            , _serverA{ _cache._database, &_hub, kServerA }
-            , _serverB{ _cache._database, &_hub, kServerB }
+            , _broker{}
+            , _serverA{ _cache._database, &_broker, kServerA }
+            , _serverB{ _cache._database, &_broker, kServerB }
             , _game{}
         {
         }
@@ -640,7 +640,7 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityRunsMatchesAcrossServers )
 {
     PairWorld world;
     world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
-    LocalServerBus gameBus( &world._hub, kGameID );
+    LocalServerBus gameBus( &world._broker, kGameID );
     gameBus.subscribe( MatchQueueLogic::makeAssignTopic( kGameID ) );
 
     SW_EXPECT_TRUE( world._serverA.join( kAlice )._result == MatchmakingResult::Ok );
@@ -1522,7 +1522,7 @@ SW_TEST_CASE( MatchQueueLogicTest, SeatTakenFromTheBusStaysTakenAfterTheRecord )
 {
     PairWorld world;
     world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
-    LocalServerBus gameBus( &world._hub, kGameID );
+    LocalServerBus gameBus( &world._broker, kGameID );
     gameBus.subscribe( MatchQueueLogic::makeAssignTopic( kGameID ) );
     MetricRegistry   gameMetrics;
     ServerBusReadLog gameReadLog( gameMetrics );

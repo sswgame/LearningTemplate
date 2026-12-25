@@ -121,7 +121,7 @@ namespace sw::editor
              */
             static bool isFenceMarkerEvent( const FileChangeEvent& changeEvent )
             {
-                const string_view leafName = PathText::getFileNamePart( changeEvent._filename );
+                const string_view leafName = PathUtil::getFileNamePart( changeEvent._filename );
                 return leafName == kFenceFileName && changeEvent.makePath().isSamePath( makeFenceMarkerPath() );
             }
 
@@ -426,9 +426,9 @@ namespace sw::editor
                 continue;
             }
             // 확장자가 없는 이름은 폴더로 본다. 폴더가 생기거나 사라지거나 옮겨지면 감시 창구가 안의 파일을 하나씩 알리므로 폴더 사건은 버린다.
-            if ( PathText::getExtension( changeEvent._filename ).empty() )
+            if ( PathUtil::getExtension( changeEvent._filename ).empty() )
                 continue;
-            const string assetID = PathText::normalizePath( treePath ).str();
+            const string assetID = PathUtil::normalizePath( treePath ).str();
             if ( changeEvent._action != FileWatcherAction::Removed && changeEvent._action != FileWatcherAction::RenamedOldName )
                 queueIdentityRead( assetID );
             if ( _bChangedPathsUnknown )
@@ -606,7 +606,7 @@ namespace sw::editor
     {
         if ( isAlreadyApplied( relativePath ) )
             return;                                                                    // 에디터가 저장하며 이미 반영했다(`applySavedAsset`) — 같은 저장의 늦은 사건이다
-        _mapAppliedContentHash.erase( PathText::normalizePath( relativePath ).str() ); // 저장 뒤 바깥에서 또 바뀌었다. 기억을 지워 다음 같은 내용도 반영한다
+        _mapAppliedContentHash.erase( PathUtil::normalizePath( relativePath ).str() ); // 저장 뒤 바깥에서 또 바뀌었다. 기억을 지워 다음 같은 내용도 반영한다
         applyChangedFile( relativePath );
     }
 
@@ -652,13 +652,13 @@ namespace sw::editor
         }
         const expected<uint64> contentHash = ContentHash::computeFile( *diskPath );
         if ( contentHash.has_value() ) // 읽지 못하면 적용 기록을 두지 않는다 — 감시가 알리는 다음 변경을 다시 적용한다
-            _mapAppliedContentHash[PathText::normalizePath( relativePath ).str()] = *contentHash;
+            _mapAppliedContentHash[PathUtil::normalizePath( relativePath ).str()] = *contentHash;
         applyChangedFile( relativePath );
     }
 
     bool AssetHotReloadSubsystem::isAlreadyApplied( const string& relativePath ) const
     {
-        const auto itApplied = _mapAppliedContentHash.find( PathText::normalizePath( relativePath ).str() );
+        const auto itApplied = _mapAppliedContentHash.find( PathUtil::normalizePath( relativePath ).str() );
         if ( itApplied == _mapAppliedContentHash.end() )
             return false;
         const expected<uint64> contentHash = ContentHash::computeFile( AssetPaths::joinContentPath( editor::getSubsystem<AssetPaths>().getRootFolderPath(), relativePath ) );
@@ -667,7 +667,7 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::reloadDependents( const string& relativePath )
     {
-        const string            assetID = PathText::normalizePath( relativePath ).str();
+        const string            assetID = PathUtil::normalizePath( relativePath ).str();
         const EditorAssetIndex& index   = _pReferenceTracker->getIndex();
         if ( index.isReady() == false )
         {
@@ -726,7 +726,7 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::requestSourceImport( string_view relativePath, AssetSourceBatchImporterFunction pfnImport )
     {
-        const string path = PathText::normalizeSeparators( relativePath );
+        const string path = PathUtil::normalizeSeparators( relativePath );
         // 같은 원본인지는 구분자를 맞추고 대소문자를 무시한 키로 해시 집합에서 본다. 체크아웃 한 번에 원본이 수천 개 올라오므로 목록을 훑으면 O(N^2) 이다.
         const string key = StringUtil::toLower( path.c_str() );
 
@@ -998,7 +998,7 @@ namespace sw::editor
                 ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( AssetPathVisitor, [pComponent, relativePath, &notified]( const AssetPathValue& value )
                 {
                     const string_view path = value.getPath();
-                    if ( path.empty() || PathText::isSameAssetID( path, relativePath ) == false )
+                    if ( path.empty() || PathUtil::isSameAssetID( path, relativePath ) == false )
                         return;
                     pComponent->onPropertyChanged( value._pTopProperty->getPropertyName() ); // 중첩 구조체 안의 경로면 그것을 품은 맨 위 칸으로 알린다
                     ++notified;

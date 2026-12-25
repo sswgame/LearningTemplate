@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 
 #include "Dev/Tools/AssetReload/ConfigHotReloadSubsystem.h"
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
@@ -36,7 +36,7 @@ namespace
 
         ReloadResult reload( string_view fullPath )
         {
-            if ( PathText::isSameDiskPath( _path.str(), fullPath ) == false )
+            if ( PathUtil::isSameDiskPath( _path.str(), fullPath ) == false )
                 return ReloadResult::NotTracked;
             ++_callCount;
             if ( _outsideText.empty() == false )
@@ -52,7 +52,7 @@ namespace
     vector<FileChangeEvent> makeBatch( FileWatcherAction action, const AbsolutePath& path )
     {
         vector<FileChangeEvent> listEvent;
-        listEvent.push_back( FileChangeEvent{ action, path.getParent().str(), string( PathText::getFileNamePart( path.str() ) ) } );
+        listEvent.push_back( FileChangeEvent{ action, path.getParent().str(), string( PathUtil::getFileNamePart( path.str() ) ) } );
         return listEvent;
     }
 } // namespace

@@ -8,7 +8,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Encoding/PercentUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/File/UserDataPath.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
@@ -108,7 +108,7 @@ namespace sw
             }
 
             /** @brief 절대 경로의 부모 폴더입니다(`/a/b` → `/a`, `/a` → `/`). */
-            static string getParentFolder( const string& path ) { return string( PathText::getFolderPart( path ) ); }
+            static string getParentFolder( const string& path ) { return string( PathUtil::getFolderPart( path ) ); }
 
             /**
              * @brief @p path 를 rename 으로 옮길 수 있는 휴지통 폴더입니다(freedesktop 휴지통 규격). 홈 휴지통과 같은 파일 시스템이면 홈 휴지통이고,
@@ -161,7 +161,7 @@ namespace sw
             [[nodiscard]] static bool moveToTrash( const string& path, const string& trashFolder )
             {
                 static constexpr int32 kMaxNameAttempt = 1000;
-                const string_view      baseName        = PathText::getFileNamePart( path );
+                const string_view      baseName        = PathUtil::getFileNamePart( path );
                 utf8                   arrDate[32]{};
                 const time_t           deletionTime = ::time( nullptr );
                 tm                     localTime{};

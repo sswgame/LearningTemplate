@@ -51,7 +51,7 @@ namespace sw
         [[nodiscard]] virtual bool tryGetAssetID( const AssetGUID& guid, string& outAssetID ) const = 0;
     };
 
-    /** @struct PackDependencyFiles @brief 고르기의 파일 목록입니다. id 는 모두 정규화한 에셋 id(`PathText::normalizePath`)다. */
+    /** @struct PackDependencyFiles @brief 고르기의 파일 목록입니다. id 는 모두 정규화한 에셋 id(`PathUtil::normalizePath`)다. */
     struct PackDependencyFiles
     {
         unordered_set<string> _uniquePackable;              ///< 담을 수 있는 파일(굽는 도메인의 파일 중 제외 규칙을 지난 것)

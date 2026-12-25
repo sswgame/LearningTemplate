@@ -12,7 +12,7 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -36,7 +36,7 @@ namespace sw::test
         for ( const AbsolutePath& diskFolder : listDiskFolder )
         {
             const string folderID = AssetPaths::toContentAssetID( contentRoot, diskFolder.str() );
-            listFolder.push_back( subFolder.empty() ? folderID : PathText::joinPath( folderID, subFolder ) );
+            listFolder.push_back( subFolder.empty() ? folderID : PathUtil::joinPath( folderID, subFolder ) );
         }
         return listFolder;
     }

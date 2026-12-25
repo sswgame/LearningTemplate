@@ -6,7 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Event/ConsumerLock.h"
+#include "Core/Event/ConsumerOwnership.h"
 
 namespace sw
 {
@@ -29,7 +29,7 @@ namespace sw
         static constexpr size_t kNotificationMaxPending = 16384; ///< `NotificationBuffer` 의 상한 — 한 프레임의 알림은 닿지 않는 개수
 
         EventBuffer() = default;
-        // 복사 · 이동은 쌓인 알림만 옮긴다 — 꺼내기 권한 표(`_consumerLock`)는 복사본에 따라가지 않는다(복사본은 아무도 안 쥔 새 큐).
+        // 복사 · 이동은 쌓인 알림만 옮긴다 — 꺼내기 권한 표(`_consumerOwnership`)는 복사본에 따라가지 않는다(복사본은 아무도 안 쥔 새 큐).
         EventBuffer( const EventBuffer& other )
             : _listPending{ other._listPending } {}
         EventBuffer( EventBuffer&& other ) noexcept
@@ -60,12 +60,12 @@ namespace sw
          * @brief 꺼내는 쪽을 @p outToken 하나로 정합니다. 이미 다른 표가 쥐고 있으면 false 입니다(어서션도 남깁니다). 표를 쥔 큐는 표 없는 `takeAll` 가 어서션에 걸립니다.
          * @details 여러 화면 · 시스템이 같은 규칙 모델을 붙일 수 있는 큐는 이 표로 막는다. 소유 컴포넌트 하나가 비우는 큐는 표 없는 `takeAll` 를 그대로 쓴다.
          */
-        [[nodiscard]] bool claim( ConsumerToken& outToken ) { return _consumerLock.claim( outToken ); }
+        [[nodiscard]] bool claim( ConsumerToken& outToken ) { return _consumerOwnership.claim( outToken ); }
 
         /** @brief 표를 쥔 쪽이 꺼냅니다. @p token 가 이 큐의 표가 아니면 어서션이고 꺼내지 않습니다(0). 나머지는 표 없는 `takeAll` 와 같습니다. */
         size_t takeAll( const ConsumerToken& token, vector<T>& outList )
         {
-            if ( _consumerLock.isHeldBy( token ) == false )
+            if ( _consumerOwnership.isHeldBy( token ) == false )
             {
                 SW_ASSERT( false && "Claim the drain queue before draining it" );
                 return 0; // 릴리스에서도 다른 쪽의 알림을 가져가지 않는다
@@ -79,7 +79,7 @@ namespace sw
          */
         size_t takeAll( vector<T>& outList )
         {
-            SW_ASSERT( _consumerLock.hasHolder() == false && "This drain queue is gated; drain it with the lease" );
+            SW_ASSERT( _consumerOwnership.hasHolder() == false && "This drain queue has a claimed consumer; drain it with its token" );
             return moveTo( outList );
         }
 
@@ -89,7 +89,7 @@ namespace sw
          */
         [[nodiscard]] const vector<T>& takeAll()
         {
-            SW_ASSERT( _consumerLock.hasHolder() == false && "This drain queue is gated; drain it with the lease" );
+            SW_ASSERT( _consumerOwnership.hasHolder() == false && "This drain queue has a claimed consumer; drain it with its token" );
             _listTaken.clear();
             _listTaken.swap( _listPending );
             return _listTaken;
@@ -130,9 +130,9 @@ namespace sw
         }
 
     private:
-        vector<T>    _listPending;
-        vector<T>    _listTaken; ///< `takeAll` 이 돌려준 목록. 복사 · 이동에 따라가지 않는다(지난 꺼냄의 것이다)
-        ConsumerLock _consumerLock;
+        vector<T>         _listPending;
+        vector<T>         _listTaken; ///< `takeAll` 이 돌려준 목록. 복사 · 이동에 따라가지 않는다(지난 꺼냄의 것이다)
+        ConsumerOwnership _consumerOwnership;
     };
 
     /**
@@ -145,7 +145,7 @@ namespace sw
 
     /**
      * @brief `NotificationBuffer` 를 쌓는 쪽(온라인 클라이언트)이 밖에 내주는 꺼내기 전용 창구입니다. 쌓기 · 비우기는 열지 않습니다.
-     * @details 클라이언트마다 `claimX` · `pollX` 짝을 따로 적던 것을 이 형식 하나로 대신한다. 꺼내는 쪽은 `claim` 으로 표를 받아 `takeAll` 에 넘긴다(표 규칙은 `ConsumerLock`).
+     * @details 클라이언트마다 `claimX` · `pollX` 짝을 따로 적던 것을 이 형식 하나로 대신한다. 꺼내는 쪽은 `claim` 으로 표를 받아 `takeAll` 에 넘긴다(표 규칙은 `ConsumerOwnership`).
      *          창구는 버퍼를 참조로 쥐므로 받은 자리에서 바로 쓴다(클라이언트보다 오래 들지 않는다).
      */
     template <typename T>

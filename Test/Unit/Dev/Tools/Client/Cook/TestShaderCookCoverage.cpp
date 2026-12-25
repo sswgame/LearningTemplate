@@ -3,7 +3,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
@@ -101,7 +101,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         ++shaderFieldCount;
         const DataPath* pPath = property.getValuePointer<DataPath>( static_cast<const void*>( pAssets.get() ) );
         SW_REQUIRE_NOT_NULL( pPath );
-        const string normPath = PathText::normalizeSeparators( pPath->get() );
+        const string normPath = PathUtil::normalizeSeparators( pPath->get() );
         bool         bCooked  = false;
         for ( const ShaderCookRequest& request : listRequest )
         {

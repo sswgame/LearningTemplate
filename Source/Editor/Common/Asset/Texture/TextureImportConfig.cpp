@@ -274,7 +274,7 @@ namespace sw::editor
     bool TextureImportConfig::isSharedSource( string_view relativePath )
     {
         StringBuilder<constant::buffer::kMax256> normalizedBuilder;
-        normalizedBuilder.appendFormat( "/%#", PathText::normalizeSeparators( relativePath ) );
+        normalizedBuilder.appendFormat( "/%#", PathUtil::normalizeSeparators( relativePath ) );
         StringBuilder<constant::buffer::kMax64> marker;
         marker.appendFormat( "/%#/%#/", TextureImporter::kImportFolder, kSharedFolderName );
         return normalizedBuilder.view().find( marker.view() ) != string_view::npos;

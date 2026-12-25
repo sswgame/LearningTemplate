@@ -96,7 +96,7 @@ namespace sw::editor
 
     bool ImportedAssetStore::isStoreID( string_view assetID )
     {
-        const string contentID = PathText::normalizePath( assetID ).str();
+        const string contentID = PathUtil::normalizePath( assetID ).str();
         if ( contentID.empty() || AssetPaths::findRootKind( contentID ) == ContentRootKind::Source )
             return false; // 원본 트리(`raw/`)에는 저장소가 없다
         StringBuilder<constant::buffer::kMax32> componentBuilder;
@@ -264,13 +264,13 @@ namespace sw::editor
                 collectReferences( text, listReference );
                 for ( const string& reference : listReference )
                 {
-                    uniqueReferenced.insert( string( PathText::getFileNamePart( reference ) ) );
+                    uniqueReferenced.insert( string( PathUtil::getFileNamePart( reference ) ) );
                 }
             }
             vector<AbsolutePath> listUnreferenced;
             for ( const AbsolutePath& stored : listStored )
             {
-                const string fileName{ PathText::getFileNamePart( stored.str() ) }; // 이름 나누기는 `/` · `\` 를 함께 본다
+                const string fileName{ PathUtil::getFileNamePart( stored.str() ) }; // 이름 나누기는 `/` · `\` 를 함께 본다
                 if ( uniqueReferenced.find( fileName ) != uniqueReferenced.end() )
                     continue;
                 // 키가 내용 해시라 파일 이름만으로 가른다. 저장소 안 파일끼리는 가리키지 않는다.

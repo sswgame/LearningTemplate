@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/PathText.h"
+#include "Core/File/PathUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -113,7 +113,7 @@ namespace sw::editor
         if ( presetName.empty() )
             return false;
         // 이름은 프리셋 폴더 안의 파일 이름이다 — 경로 글자를 받으면 "../x" 가 폴더 밖에 쓴다. 컴포넌트 프리셋과 같은 판정이다.
-        if ( PathText::isPlainFileName( presetName ) == false )
+        if ( PathUtil::isPlainFileName( presetName ) == false )
         {
             SW_LOG_WARNING_ID( "GlobalVariablesPanel.PresetNameHasPathCharacter", "Preset name '%#' must not contain a path character", string( presetName ).c_str() );
             return false;
@@ -160,7 +160,7 @@ namespace sw::editor
 
     string GlobalVariablesViewModel::makePresetDisplayName( string_view presetFile )
     {
-        string displayName{ PathText::getFileNamePart( presetFile ) };
+        string displayName{ PathUtil::getFileNamePart( presetFile ) };
         if ( StringUtil::endsWith( displayName, GlobalVariablesViewModelInternal::kPresetSuffix, TextCase::IgnoreCase ) )
             displayName = displayName.substr( 0, displayName.size() - GlobalVariablesViewModelInternal::kPresetSuffix.size() );
         return displayName;
