@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.fixture_files import run_fixture_git  # noqa: E402
 from common.git import run_git  # noqa: E402
 from lint import index_cache  # noqa: E402
-from lint.index_cache import CACHE_FOLDER, FACTS_FILE, REMEMBERED_FOLDER, Facts, compute_blob_id, fold_facts, open_facts, remember_result, expand_facts  # noqa: E402
+from lint.index_cache import CACHE_FOLDER, FACTS_FILE, REMEMBERED_FOLDER, Facts, ResultStore, compute_blob_id, fold_facts, open_facts, remember_result, expand_facts  # noqa: E402
 
 
 def _open_words(root: Path, map_text: dict[str, str], list_read: list[str], want: list[str] | None = None) -> Facts:
@@ -114,6 +114,18 @@ class IndexCacheTest(unittest.TestCase):
                     facts = _open_words(root, map_text, list_read, want)
                     self.assertEqual(facts.map_fact, {path: map_text[path].split() for path in want})
                     self.assertEqual(list_read, extracted)
+
+    def test_damaged_result_store_is_dropped(self) -> None:
+        """pickle 은 체크섬이 없어 글만 상한 파일도 풀린다 — 버리고 처음부터 짓는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            run_git(["init", "-q"], cwd=root)
+            store = ResultStore(root, "probe", "v1")
+            store.record("a", "k", ["word"])
+            store.save()
+            self.assertEqual(ResultStore(root, "probe", "v1").find("a", "k"), (["word"],))
+            store.path.write_bytes(store.path.read_bytes().replace(b"word", b"ward"))
+            self.assertIsNone(ResultStore(root, "probe", "v1").find("a", "k"))
 
     def test_only_a_new_version_waits_for_the_lock(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
