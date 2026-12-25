@@ -60,7 +60,7 @@ CHANGED_OUTPUT = Path("Bin") / DIR_AUTOMATION / "Changed"   # 빌드 폴더 아�
 # 그 시나리오는 체인 안에서 단계로 뺀다(gpu_scope.read_changed_passed). 진 실행도 통과한 몫을 쓰고, 이어 도는 실행은 앞 실행 몫을 이어 받는다(`accumulate_passed`).
 PASSED_TESTS_FILE = CHANGED_OUTPUT / "passed.json"
 CHANGED_RECORD = "changed"   # 진 · 끊긴 몫을 `build/Verify/failed_tests.json` 에 적는 칸(`verify_record.find_resume_point` — 다른 단계와 같은 이어 돌기 기록)
-CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증의 `ChangedStage.name` 과 같아야 그 단계의 줄로 묶인다
+CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증의 `ChangedStage` 가 이 상수를 제 이름으로 쓴다(그 단계의 줄로 묶인다)
 # 항목의 종류는 ctest 라벨이 정한다(Test/Integration/CMakeLists.txt). 이름 꼴로 고르면 이름을 바꾼 항목이 조용히 빠진다.
 UNIT_LABEL = "unit"                 # 단위 테스트 항목(`App --test` 몫 · 게임 · 온라인 키트)
 # 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.

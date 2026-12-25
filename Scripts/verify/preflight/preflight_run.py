@@ -152,6 +152,8 @@ class StageContext:
         self.stage_notes: dict[str, tuple[str, str]] = {}
         # --from 이 건너뛰었고 기록이 이 커밋을 덮지 못한 앞 단계 기록 이름(실행기가 고를 때 채운다). 그 단계가 짓는 것을 뒤 단계가 직접 짓는다.
         self.skipped_records: list[str] = []
+        # 단계가 제 차례 앞에서 따로 돌려 이미 통과시킨 ctest 항목(구운 팩 — `preflight_stages.CookedPacks`). 같은 실행의 gpu-release 가 다시 돌지 않는다.
+        self.passed_tests: list[str] = []
         # 실패 요약(build/Verify/failures.*)에 적는가. 떼어 낸 단계(`BackgroundStage.run_detached`)는 끈다 — 결과는 제 로그 끝 줄에만 남고 요약에 섞이면 push 를 막지 않는 단계가 묶음의 실패로 읽힌다.
         self.writes_failure_summary = True
 
@@ -501,7 +503,8 @@ class Job(abc.ABC):
     """한 단계 안에서 겹쳐 도는 갈래."""
 
     name: str
-    record: str | None = None   # Prerequisite.record 와 같다
+    record: str | None = None                 # Prerequisite.record 와 같다
+    provides: tuple[Prerequisite, ...] = ()   # 통과하면 함께 마련된 것 — 뒤 단계의 입력이 된다(배포 빌드 갈래가 사이에 짓는 서버 개발 빌드)
 
     @abc.abstractmethod
     def run(self, shell: StageContext) -> bool:
@@ -517,13 +520,16 @@ class Stage(abc.ABC):
     blocks_push: bool = True                        # 거짓이면 WINDOWS_OK 뒤에 돌고, 져도 다음 단계를 돈다(끝에서 진다)
     time_limit: str | None                          # 단계와 그 갈래가 띄우는 자식의 시한 칸(TimeLimits.json `_scripts`). None 은 자식을 띄우지 않는 단계뿐이다(`StageContext.run` 이 막는다)
     log: str = ""                                   # 진 단계의 로그(실패 요약에 적는다)
-    inputs: tuple[Prerequisite, ...] = ()             # 있어야 하는 것
-    prepares: tuple[Prerequisite, ...] = ()           # 이 단계가 만드는 것
-    steps: tuple[Prerequisite | Job, ...] = ()        # 차례 — 입력은 앞에서 마련하고 갈래는 뒤에서 띄운다(단계 끝에서 모두 합류)
+    inputs: tuple[Prerequisite, ...] = ()           # 앞 단계가 만든 것 가운데 있어야 하는 것. 만드는 앞 단계가 없으면 실행기가 시작에서 멈춘다
+    steps: tuple[Prerequisite | Job, ...] = ()      # 차례 — 입력은 앞에서 마련하고 갈래는 뒤에서 띄운다(단계 끝에서 모두 합류). 여기 적은 것이 이 단계가 만드는 것이다
     standing_jobs: tuple[Job, ...] = ()             # 통과 기록으로 건너뛰는 단계여도 도는 갈래
 
     def run(self, shell: StageContext) -> None:
         """갈래를 띄운 뒤 앞에서 도는 일 — 지면 `StageFailedError`."""
+
+    def list_products(self) -> list[Prerequisite]:
+        """이 단계가 만드는 것(차례대로) — `steps` 의 입력과 갈래가 함께 마련하는 것(`Job.provides`). 이 단계를 건너뛰면 뒤 단계의 입력에 든 것만 실행기가 다시 마련한다."""
+        return [item for step in self.steps for item in (step.provides if isinstance(step, Job) else (step,))]
 
     def make_failure(self, reason: str, sha: str) -> str:
         """졌을 때의 끝 줄."""
@@ -589,8 +595,13 @@ class PreflightRun:
         self._current: tuple[str, float] | None = None
         self._expected: dict[str, float] = {}   # 기록 이름 → 지난 통과 p50(초)
         self._times: list[tuple[str, str, float]] = []   # 끝의 단계 시간 표 — (기록 이름, 결과, 초)
-        for stage in stages:   # 시한 칸이 빠졌으면 그 단계에 닿기 전에 시작에서 멈춘다(--dry-run 도)
+        list_made: list[Prerequisite] = []
+        for stage in stages:   # 시한 칸이 빠졌거나 입력을 만드는 앞 단계가 없으면 그 단계에 닿기 전에 시작에서 멈춘다(--dry-run 도)
             self._start_limit(stage)
+            list_orphan = [type(item).__name__ for item in stage.inputs if item not in list_made]
+            if list_orphan:   # 입력으로 적기만 하고 아무도 마련하지 않으면 말없이 옛 산출물로 돈다(구운 팩이 그랬다)
+                raise ValueError(f"{stage.name} 단계의 입력 {' · '.join(list_orphan)} 을 만드는 앞 단계가 없다 - 그 단계의 steps(갈래면 provides)에 적는다")
+            list_made += stage.list_products()
 
     @property
     def _dry(self) -> bool:
@@ -667,8 +678,8 @@ class PreflightRun:
                 for job in stage.standing_jobs:
                     self._start_job(job)
             if stage not in self._selected:
-                for item in stage.prepares:
-                    if any(item in other.inputs for other in self._selected):
+                for item in stage.list_products():
+                    if item not in self._prepared and any(item in other.inputs for other in self._selected):
                         self._prepare_as_input(stage, item)
                 self._join_jobs()
                 return
@@ -677,8 +688,8 @@ class PreflightRun:
             for step in stage.steps:
                 record = f"{stage.record}.{step.record}" if stage.record and step.record else None
                 if record is not None and self._is_step_covered(record):
-                    if not isinstance(step, Job):
-                        self._add_prepared(step)
+                    for item in (step.provides if isinstance(step, Job) else (step,)):
+                        self._add_prepared(item)
                     continue
                 if isinstance(step, Job):
                     self._start_job(step, record)
@@ -797,7 +808,7 @@ class PreflightRun:
         건너뛴 단계의 것을 뒤 단계의 입력으로 다시 마련하고 그 하위 기록을 이 커밋으로 옮긴다. 기록이 지은 커밋을 가리켜야 다음 실행의 하위 일 건너뛰기
         (`_is_step_covered`)가 방금 지은 것을 다시 짓지 않는다. 돌기 전에 기록을 지우는 까닭도 `_is_step_covered` 와 같다.
         """
-        record = f"{stage.record}.{item.record}" if stage.record and item.record else None
+        record = f"{stage.record}.{item.record}" if stage.record and item.record and item in stage.steps else None   # 갈래가 함께 마련한 것은 하위 기록이 없다(읽는 곳이 없다)
         if record is not None and not self._dry and not self.shell.run_record_command("verify-history", "clear", record):
             raise StageFailedError(f"{record} 통과 기록 지우기")
         self._prepare(item)
@@ -818,6 +829,7 @@ class PreflightRun:
         if self._dry:   # 차례로 찍는다(출력이 섞이지 않게)
             self.shell.write_line(f"[dry] -- 갈래 {job.name} (겹쳐 돈다)")
             job.run(self.shell)
+            self._add_provided(job)
             return
         self._jobs.append((job, self._executor.submit(self._run_job, job, self.shell.stage_scope, record, self.shell.time_limit)))
 
@@ -841,10 +853,19 @@ class PreflightRun:
         return False
 
     def _join_jobs(self) -> None:
-        list_failed = [job.name for job, future in self._jobs if not future.result()]
+        list_failed: list[str] = []
+        for job, future in self._jobs:
+            if future.result():
+                self._add_provided(job)
+            else:
+                list_failed.append(job.name)
         self._jobs = []
         if list_failed:
             raise StageFailedError(" ".join(list_failed))
+
+    def _add_provided(self, job: Job) -> None:
+        for item in job.provides:
+            self._add_prepared(item)
 
     def _start_background(self, stage: BackgroundStage) -> None:
         """떼어 띄운다 — 시작 줄은 그 단계의 머리로 찍고 띄운 단계의 머리로 되돌린다. 통과 기록 · 단계 시간은 떼어 낸 프로세스가 적는다."""

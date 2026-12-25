@@ -221,14 +221,19 @@ class StageTest(PreflightTest):
         with self.assertRaisesRegex(StageFailedError, "^Ninja-Release import$"):
             ImportedAssets().prepare(self.shell("-L import"))
 
-    def test_cooked_packs_are_a_changed_input(self) -> None:
-        # changed 는 ctest 의 DEPENDS 를 거치지 않아 옛 Bin/Packs 로 패키징 시나리오가 졌다 — 구운 팩이 입력이어야 한다
-        self.assertIn(COOKED_PACKS, ChangedStage.inputs)
+    def test_cooked_packs_are_baked_before_changed(self) -> None:
+        # changed 는 ctest 의 DEPENDS 를 거치지 않아 옛 Bin/Packs 로 패키징 시나리오가 졌다 — 팩을 굽는 일이 changed 의 차례 맨 앞이어야 한다
+        self.assertIn(COOKED_PACKS, ChangedStage.steps)
         shell = self.shell()
         COOKED_PACKS.prepare(shell)
         self.assertIn("ctest -j6 --output-on-failure -R ^Pack\\.CookedContent$", shell.list_call)
+        self.assertEqual(shell.passed_tests, ["Pack.CookedContent"])
+        GpuReleaseStage().run(shell)
+        self.assertIn("ctest -j6 --output-on-failure -E ^Pack\\.CookedContent$ -LE ^(load|soak)$", shell.list_call, "같은 실행의 gpu-release 는 이미 통과한 항목을 다시 돌지 않는다")
+        failing = self.shell("-R ^Pack")
         with self.assertRaisesRegex(StageFailedError, "^Ninja-Release Pack.CookedContent$"):
-            COOKED_PACKS.prepare(self.shell("-R ^Pack"))
+            COOKED_PACKS.prepare(failing)
+        self.assertEqual(failing.passed_tests, [], "진 항목은 빼지 않는다")
 
     def test_app_startup_stops_the_stage(self) -> None:
         shell = self.shell()
@@ -625,7 +630,8 @@ class RunTest(PreflightTest):
 
     BUILD = ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "tidy", "lint assets --all", "startup-check", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
              "--preset Ninja-Debug"]
-    REST = ["verify-history changed", "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^(load|soak)$", "-L ^load$", "load-budget", "flaky"]
+    COOK, CHANGED = "-R ^Pack", "verify-history changed"
+    REST = [COOK, CHANGED, "Server.exe", "vscode-extension", "--cook-shaders", "-LE ^(load|soak)$", "-L ^load$", "load-budget", "flaky"]
     AFTER = ["linux-verify all"]
     BUILD_STEP_RECORDS = ["build.Ninja-Release", "build.startup", "build.import", "build.shipping", "build.debug"]
     CPU_STEP_RECORDS = ["cpu.server", "cpu.extensions", "cpu.shaderwarm"]
@@ -638,22 +644,22 @@ class RunTest(PreflightTest):
         for line in shell.list_line:
             if line.startswith("[dry] ") and not any(word in line for word in ("-- 갈래", "ingest", "cmake --build", "통과 기록")):
                 command = f"{line.removeprefix('[dry] ').split(' > ')[0]} "
-                list_key.append(next(key for key in [self.REST[0], *self.BUILD, "shipping-check", *self.REST, *self.AFTER] if f"{key} " in command or (key in command and not key.startswith("--preset"))))
+                list_key.append(next(key for key in [self.CHANGED, *self.BUILD, "shipping-check", *self.REST, *self.AFTER] if f"{key} " in command or (key in command and not key.startswith("--preset"))))
         return list_key
 
     def test_order_per_arguments(self) -> None:
         self.assertEqual(self.order(), [*self.BUILD, *self.REST, *self.AFTER])
         self.assertEqual(self.order(no_linux=True), [*self.BUILD, *self.REST])
-        inputs = ["--preset Ninja-Release", "tidy", "--preset Ninja-Release-Server", "-L import"]
-        shipping = [*self.REST[:2], "shipping-check", *self.REST[2:]]
+        inputs = ["--preset Ninja-Release", "tidy", "-L import", "--preset Ninja-Release-Server"]   # 건너뛴 build 가 만드는 것 가운데 뒤 단계의 입력만, build 의 차례대로
+        shipping = [*self.REST[:3], "shipping-check", *self.REST[3:]]
         self.assertEqual(self.order(start="changed", no_linux=True), [*inputs, *shipping])
-        self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, *shipping[1:]])
+        self.assertEqual(self.order(start="cpu", no_linux=True), [*inputs, *shipping[2:]], "changed 를 건너뛰면 팩도 굽지 않는다")
         load = ["-L ^load$", "load-budget", "flaky"]
         self.assertEqual(self.order(start="gpu-release", no_linux=True), ["--preset Ninja-Release", "tidy", "-LE ^(load|soak)$", *load])
         self.assertEqual(self.order(start="load", no_linux=True), ["--preset Ninja-Release", *load], "--from load 도 Release 를 증분 빌드한 뒤 돈다")
         self.assertEqual(self.order(start="linux"), ["flaky", *self.AFTER])
         self.assertEqual(self.order(start="linux", record=True), ["flaky", *self.AFTER])
-        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", self.REST[0], "-LE ^(load|soak)$", *load])
+        self.assertEqual(self.order(skipped=["build", "tidy", "cpu"], no_linux=True), ["lint --all", "clean-dev-caches", "--preset Ninja-Release", "-L import", self.COOK, self.CHANGED, "-LE ^(load|soak)$", *load])
         self.assertEqual(self.order(skipped=["linux"]), [*self.BUILD, *self.REST])
 
     def test_passed_run_records_every_stage(self) -> None:
@@ -761,6 +767,16 @@ class RunTest(PreflightTest):
         shell = self.shell(dry_run=True)
         self.run_all(shell)
         self.assertTrue(all("verify-history skip" in line for line in shell.list_call), shell.list_call)
+
+    def test_input_without_maker_stage_stops_before_start(self) -> None:
+        """입력으로 적기만 하고 앞 단계의 steps · 갈래의 provides 어디에도 없으면 실행기가 시작에서 멈춘다(구운 팩이 입력에만 적혀 한 번도 구워지지 않았다)."""
+        orphan = type("OrphanStage", (Stage,), {"name": "orphan", "last_start": "orphan", "time_limit": None, "inputs": (COOKED_PACKS,)})()
+        with self.assertRaisesRegex(ValueError, "orphan 단계의 입력 CookedPacks"):
+            PreflightRun(self.shell(), [orphan])
+        maker = type("MakerStage", (Stage,), {"name": "maker", "last_start": "maker", "time_limit": None, "steps": (COOKED_PACKS,)})()
+        PreflightRun(self.shell(), [maker, orphan])   # 앞 단계가 만들면 된다
+        with self.assertRaisesRegex(ValueError, "orphan 단계의 입력 CookedPacks"):
+            PreflightRun(self.shell(), [orphan, maker])   # 뒤 단계가 만드는 것은 받을 수 없다
 
     def test_failed_jobs_are_joined_and_named(self) -> None:
         shell = self.shell(lambda line: "lint --all" in line or "--build --preset Ninja-Shipping " in line)
@@ -1049,6 +1065,18 @@ class CommandTest(unittest.TestCase):
             with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
                 PreflightCommand.main(argv)
             self.assertEqual(raised.exception.code, 2)
+
+    def test_every_background_stage_has_its_subcommand(self) -> None:
+        """떼어 띄우는 단계의 하위 명령(`preflight <이름> --sha`)은 단계 표에서 생긴다 — `BackgroundStage.make_command` 이 부르는 꼴을 인자 선언이 받는다."""
+        import argparse
+        from verify.preflight.preflight import PreflightCommand
+        parser = argparse.ArgumentParser()
+        PreflightCommand().add_arguments(parser)
+        list_background = [stage for stage in list_stages() if isinstance(stage, BackgroundStage)]
+        self.assertEqual([stage.name for stage in list_background], ["tidy"])
+        for stage in list_background:
+            args = parser.parse_args(stage.make_command(SHA)[5:])
+            self.assertEqual((args.mode, args.sha), (stage.name, SHA))
 
     def test_run_rejects_before_starting_stages(self) -> None:
         """PreflightCommand.run 의 거절 분기 — 워크트리 · 잠금 · 더러운 트리 · 격리 표 문제. 어느 것도 단계를 띄우지 않는다."""

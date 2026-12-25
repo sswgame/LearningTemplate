@@ -2,6 +2,8 @@
 Scripts/verify/preflight/preflight_stages.py
 
 묶음 검증의 단계 — 클래스 하나가 단계 하나이고 적은 차례가 도는 차례다. 단계를 더하고 빼는 일은 클래스 하나를 더하고 빼는 일이다(목록 · 번호가 따로 없다).
+단계 표는 `list_stages()` 하나다: `--from` 선택지 · `--help` 의 단계 목록 · 떼어 띄우는 단계의 하위 명령(`preflight <이름> --sha`) · 시한 칸 · 통과 기록 이름이 모두 여기서 나온다.
+단계가 앞 단계에서 받는 것은 `inputs`, 스스로 마련하는 것과 겹쳐 도는 갈래는 `steps` 에만 적는다(만드는 쪽과 받는 쪽을 따로 적는 표가 없다 — 실행기가 `steps` 에서 읽는다).
 차례 · 겹침 · 기록 · 실패 처리는 `preflight_run.py`. 시간 판정이 CPU 경합에 흔들리는 일과 그렇지 않은 일을 가른다 — 시나리오는 벽시계 시한 · 프레임에 걸린 그림을
 판정하므로 GPU 단계는 혼자 돈다.
 """
@@ -14,7 +16,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from verify.preflight.changed_tests import LOAD_LABEL, MEASURE_LABEL_REGEX
+from verify.preflight.changed_tests import CHANGED_RECORD, CHANGED_STAGE, LOAD_LABEL, MEASURE_LABEL_REGEX
 from verify.preflight.gpu_scope import GpuPlan
 from verify.preflight.history_store import make_ctest_name_regex
 from verify.preflight.load_scope import LoadPlan
@@ -72,9 +74,12 @@ class CookedPacks(Prerequisite):
     ctest 는 `Pack.CookedContent` 를 시나리오 앞에 두지만(`SW_CPU_HEAVY_TEST` 의 DEPENDS) changed 는 ctest 를 거치지 않아 그 앞 단계가 없다(`IMPORTED` 와 같은 까닭).
     굽기는 입력이 같으면 건너뛴다(`<빌드>/Intermediate/Cook/Cooked` 스테이징). 그 항목이 없는 구성(Linux)에서는 ctest 가 돌 항목 없이 끝난다."""
 
+    test = "Pack.CookedContent"
+
     def prepare(self, shell: StageContext) -> None:
-        if not shell.run_tests(RELEASE.preset, "cook", "-R", make_ctest_name_regex(("Pack.CookedContent",))):
-            raise StageFailedError(f"{RELEASE.preset} Pack.CookedContent")
+        if not shell.run_tests(RELEASE.preset, "cook", "-R", make_ctest_name_regex((self.test,))):
+            raise StageFailedError(f"{RELEASE.preset} {self.test}")
+        shell.passed_tests.append(self.test)   # 이 커밋에서 통과했다 — 같은 실행의 gpu-release 가 다시 돌지 않는다
 
 
 @dataclass(frozen=True)
@@ -147,6 +152,7 @@ class ShippingBuildJob(Job):
     # 배포 팩은 호스트 개발 빌드가 굽는다(CookAssets 가 Ninja-Release · Ninja-Release-Server 를 먼저 짓는다 — HostTools.cmake). 같은 폴더를 다른 갈래가 동시에 짓지 않게
     # 서버 개발 빌드도 이 갈래가 서버 배포 앞에서 짓는다(Ninja-Release 는 이 갈래보다 먼저 끝났다).
     presets = (SHIPPING_CLIENT_PRESET, SERVER.preset, SHIPPING_SERVER_PRESET)
+    provides = (SERVER,)   # cpu 단계의 입력 — build 를 건너뛰면 실행기가 이것만 따로 짓는다
 
     def run(self, shell: StageContext) -> bool:
         for preset in self.presets:
@@ -269,7 +275,6 @@ class BuildStage(Stage):
     record = "build"
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
     steps = (RELEASE, ASSET_REFERENCES, APP_STARTUP, IMPORTED, ShippingBuildJob(), DebugBuildJob())
-    prepares = (RELEASE, SERVER, IMPORTED)
 
 
 class TidyStage(BackgroundStage):
@@ -283,7 +288,7 @@ class TidyStage(BackgroundStage):
     last_start = "gpu-release"
     record = "tidy"
     inputs = (RELEASE,)
-    title = "clang-tidy"
+    title = "바뀐 파일 clang-tidy"
     result_prefix = "TIDY_RESULT="
     log = f"build/{RELEASE.preset}/Testing/Logs/verify.tidy.log"
     lock = f"{LOG_FOLDER}/tidy.lock"
@@ -299,11 +304,12 @@ class ChangedStage(Stage):
     """changed · gpu-release 가 마지막으로 통과한 커밋(없으면 origin/main) 뒤에 들어온 · 바뀐 테스트 · 시나리오와 바뀐 에셋 · 감시 값이 닿는 시나리오 표본(affected_scenarios.py)만 Release 로 먼저. 없는 골든 · 스냅숏만 쓰고(MissingBaseline) 쓴 것이
     있으면 멈춘다. 지면 cpu · gpu-release 를 시작하지 않는다."""
 
-    name = "changed"
+    name = CHANGED_STAGE   # 자식(`verify-history changed`)이 실패 요약 · 이어 돌기 기록에 적는 이름과 같은 상수다
     time_limit = "_preflightChangedSeconds"
-    last_start = "changed"
-    record = "changed"
-    inputs = (RELEASE, IMPORTED, COOKED_PACKS)   # ctest 고정 단계 · DEPENDS 없이 App 을 바로 띄운다
+    last_start = name
+    record = CHANGED_RECORD
+    inputs = (RELEASE, IMPORTED)   # ctest 고정 단계 없이 App 을 바로 띄운다
+    steps = (COOKED_PACKS,)        # ctest 의 DEPENDS 도 거치지 않는다 — 시나리오 앞에서 팩을 이 커밋 App 으로 굽는다
     log = f"{LOG_FOLDER}/changed.log"
 
     def run(self, shell: StageContext) -> None:
@@ -366,7 +372,7 @@ class GpuReleaseStage(Stage):
             shell.record_failed_tests(self.record, [])
             return
         filters = ("-LE", MEASURE_LABEL_REGEX) if plan.list_run is None else ("-R", make_ctest_name_regex(plan.list_run), "-LE", MEASURE_LABEL_REGEX)
-        exclude = plan.list_excluded if plan.list_run is None else ()
+        exclude = (*(plan.list_excluded if plan.list_run is None else ()), *shell.passed_tests)   # 범위로 돌아도 이 실행이 이미 통과시킨 항목은 뺀다
         skip_scenarios = plan.list_skip_scenario
         passed = shell.run_tests(RELEASE.preset, "all", *filters, exclude=exclude, skip_scenarios=skip_scenarios)
         shell.record_failed_ctest(self.record, RELEASE.preset, "all", passed)
