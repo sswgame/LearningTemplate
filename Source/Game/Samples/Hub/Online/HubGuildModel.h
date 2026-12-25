@@ -1,7 +1,7 @@
 /**
  * @file HubGuildModel.h
  * @brief Hub 길드 창의 모델입니다. 친구 키트 클라이언트로 길드 요청을 내고 마지막 답을 듭니다.
- * @details 값은 모두 서버가 답한 것입니다. 행동의 답이 오면 `refresh` 를 다시 불러 찾기 · 길드 · 활동 · 창고 · 신청을 맞춥니다.
+ * @details 값은 모두 서버가 답한 것입니다. 활동 요청(출석 · 납품 · 버프 · 거점)은 답에 담긴 활동을 그대로 쓰고, 창고 요청은 창고만, 그 밖의 행동은 `refresh` 로 모두 다시 읽습니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -23,7 +23,7 @@ namespace sw
         void setAccountID( AccountID accountID );
         /** @brief 내 길드를 다시 읽습니다. 길드가 없으면 공개 길드와 초대만 남습니다. */
         void refresh( OnlineSessionSubsystem& session );
-        /** @brief 길드를 바꾸는 요청 하나를 보냅니다. 답이 오면 성공 · 거절을 세고 `refresh` 합니다. */
+        /** @brief 길드를 바꾸는 요청 하나를 보냅니다. 답이 오면 성공 · 거절을 세고 그 요청이 바꾼 것을 맞춥니다. */
         template <typename TMethod>
         void send( OnlineSessionSubsystem& session, const typename TMethod::Request& request )
         {
@@ -78,6 +78,8 @@ namespace sw
         bool isMyWar( const GuildBaseView& base ) const;
         template <typename TReply>
         void onAction( const OnlineResult<TReply>& result );
+        /** @brief 길드 창고의 첫 쪽을 다시 읽습니다. */
+        void requestStorage( SocialClient& social );
         void onBrowse( const OnlineResult<GuildBrowseReply>& result );
         void onGuild( const OnlineResult<GuildInfoReply>& result );
         void onActivity( const OnlineResult<GuildActivityReply>& result );

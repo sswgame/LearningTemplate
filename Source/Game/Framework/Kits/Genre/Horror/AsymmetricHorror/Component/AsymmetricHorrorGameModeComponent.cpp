@@ -96,6 +96,14 @@ namespace sw
         return true;
     }
 
+    void AsymmetricHorrorGameModeComponent::releaseSurvivor( int32 survivor )
+    {
+        if ( survivor == AsymmetricHorrorGameModeComponentInternal::kPlayer || VectorUtil::isValidIndex( _listCommand, survivor ) == false )
+            return;
+        _humanMask &= ~( 1u << static_cast<uint32>( survivor ) );
+        _listCommand[static_cast<size_t>( survivor )] = AsymmetricHorrorCommand{};
+    }
+
     bool AsymmetricHorrorGameModeComponent::isHuman( int32 survivor ) const
     {
         if ( isAutoPlayOn() )

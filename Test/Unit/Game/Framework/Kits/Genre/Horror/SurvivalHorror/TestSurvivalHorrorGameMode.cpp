@@ -300,6 +300,53 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ShakyAimWeakensTheAmmoBonus )
     manager.endPlay();
 }
 
+/** @brief [SurvivalHorrorGameModeTest] 아이템 상자는 물건이 든 채로도 더 받는다 — 여러 묶음을 넣고, 넣을 것이 없으면 모두 꺼낸다. 열쇠는 가방에 남는다 */
+SW_TEST_CASE( SurvivalHorrorGameModeTest, ItemBoxHoldsMoreThanOneStack )
+{
+    SurvivalGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope   scopedScope( bench._scope );
+    SurvivalHorrorMapLayout stage = SurvivalGameModeBench::makeStage(); // (4,5) 의 열쇠
+    // 시작 자리(4,4)에서 가까운 차례로 쓴다: 약초 0.2 m → 상자 0.6 m → 열쇠 1 m
+    SurvivalHorrorInteractionPoint herb;
+    herb._item     = CatalogKey<ItemDef>{ hashed_string( "herb" ) };
+    herb._area     = "hall";
+    herb._position = float2{ 4.2f, 4.0f };
+    herb._count    = 2;
+    stage._listSpot.push_back( herb );
+    SurvivalHorrorInteractionPoint box;
+    box._kind     = SurvivalHorrorInteractionPointKind::ItemBox;
+    box._area     = "hall";
+    box._position = float2{ 3.4f, 4.0f };
+    stage._listSpot.push_back( box );
+    GameObjectManager                manager;
+    SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    const hashed_string herbID( "herb" );
+    const hashed_string ammoID( "ammo" );
+    GridInventory*      pBag = PropertyTestUtil::findValue<GridInventory>( *pDirector, "_bag" );
+    SW_REQUIRE_NOT_NULL( pBag );
+
+    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 약초를 줍는다
+    SW_REQUIRE_EQUAL( 2, pBag->getItemCount( herbID ) );
+    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 상자에 넣는다
+    SW_EXPECT_EQUAL( 0, pBag->getItemCount( herbID ) );
+
+    SW_REQUIRE_EQUAL( 5, pBag->addItem( ammoID, 5 ) );
+    SW_REQUIRE_EQUAL( 1, pBag->addItem( hashed_string( "keyRed" ), 1 ) );
+    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 약초가 든 상자에 탄약도 넣는다
+    SW_EXPECT_EQUAL( 0, pBag->getItemCount( ammoID ) );
+    SW_EXPECT_EQUAL( 0, pBag->getItemCount( herbID ) );
+    SW_EXPECT_EQUAL( 1, pBag->getItemCount( hashed_string( "keyRed" ) ) );
+
+    SurvivalGameModeBench::pressUse( manager, *pDirector ); // 넣을 것이 없으니 모두 꺼낸다
+    SW_EXPECT_EQUAL( 5, pBag->getItemCount( ammoID ) );
+    SW_EXPECT_EQUAL( 2, pBag->getItemCount( herbID ) );
+    manager.endPlay();
+}
+
 /** @brief [SurvivalHorrorGameModeTest] 가방에 다 들어가지 않으면 줍지 않고 자리에 둔다 */
 SW_TEST_CASE( SurvivalHorrorGameModeTest, PickupThatDoesNotFitStaysOnTheSpot )
 {

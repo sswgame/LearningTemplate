@@ -18,9 +18,11 @@ namespace sw
 {
     class Equipment;
     class Inventory;
+    class ItemCatalog;
     struct DeterministicRandom32;
     struct EnhanceLevelDef;
     struct InventorySlot;
+    struct ItemDef;
 
     /** @brief 마지막 강화의 결과입니다. */
     ENUM()
@@ -86,5 +88,13 @@ namespace sw
         [[nodiscard]] static InventoryCommandResult evaluateDisassemble( const Inventory& bag, int32 bagSlot );
         /** @brief 가방 칸의 아이템 하나를 재료로 바꿉니다(`<Salvage>` + 강화 단계의 `<Salvage>`). 끼운 것은 돌려받습니다. */
         [[nodiscard]] static InventoryCommandResult disassemble( Inventory& bag, int32 bagSlot );
+
+        /**
+         * @brief @p level 단계로 올리는 강화를 @p random 으로 한 번 굴려 단계와 실패 누적을 고칩니다. 비용은 부르는 쪽이 치릅니다.
+         * @details 가방의 강화와 온라인 서버의 강화(장비 개체)가 이 판정 하나를 쓴다. 파괴면 장비를 없애는 일도 부르는 쪽이 한다.
+         */
+        [[nodiscard]] static EnhanceResult rollEnhance( const EnhanceLevelDef& level, DeterministicRandom32& random, int32& inoutEnhanceLevel, int32& inoutFailCount );
+        /** @brief 아이템 @p oldDef 의 개체가 @p newDef 로 바뀌어도 지금 상태(칸 종류 · 끼운 것 @p listSocketed · 강화 단계)를 그대로 받을 수 있는지입니다. 가방의 진화와 온라인 서버의 진화가 함께 씁니다. */
+        [[nodiscard]] static bool canHoldForm( const ItemCatalog& catalog, const ItemDef& oldDef, const ItemDef& newDef, const vector<hashed_string>& listSocketed, int32 enhanceLevel );
     };
 } // namespace sw

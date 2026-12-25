@@ -277,12 +277,15 @@ namespace sw
                 break;
             }
             case Query::Down:
+            case Query::Present:
             {
                 bAssigned = _buttonCount < kButtonSlotCount;
                 if ( bAssigned == false )
                     break;
-                slot._index = _buttonCount++;
-                _outIntent.setButton( slot._index, _pLive != nullptr ? _pLive->isActionDown( action ) : recorded.isDown( slot._index ) );
+                slot._index        = _buttonCount++;
+                const bool bDevice = _pDevices != nullptr && _pDevices->isLocalUserConnected( _localUser );
+                const bool bLive   = _pLive != nullptr && ( query == Query::Down ? _pLive->isActionDown( action ) : bDevice );
+                _outIntent.setButton( slot._index, _pLive != nullptr ? bLive : recorded.isDown( slot._index ) );
                 break;
             }
             case Query::Axis1D:
@@ -359,6 +362,12 @@ namespace sw
         if ( pSlot->_index == kMoveSlot )
             return _outIntent._move;
         return float2{ readValueSlot( _outIntent, pSlot->_index ), readValueSlot( _outIntent, static_cast<uint8>( pSlot->_index + 1 ) ) };
+    }
+
+    bool GameModeInput::isUserPresent() const
+    {
+        const Slot* const pSlot = getOrAssignSlot( hashed_string{}, Query::Present );
+        return pSlot != nullptr && _outIntent.isDown( pSlot->_index );
     }
 
     const GameModeComponent* GameModeViewComponent::findGameMode( const GameObjectManager& manager ) const

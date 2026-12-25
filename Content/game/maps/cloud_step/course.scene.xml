@@ -55,6 +55,7 @@
 						</_tags>
 					</TagComponent>
 					<InventoryComponent _localID="6041785841110900339" _openSlotCount="8" />
+					<HubServerBagComponent _localID="6208417593021874422" _componentName="HubServerBagComponent" _bActive="true" />
 					<SizePowerUpComponent _localID="6041785841110900340" />
 					<JumpMoveComponent _localID="6041785841110900341" _jumpButton="Jump" _poundButton="Duck" />
 				</_listComponent>

@@ -165,6 +165,7 @@ namespace sw
      * @brief 서버가 "다시 하라" 고 답한 요청의 재시도 정책입니다. 기본값이 없어 연결을 세우는 쪽이 반드시 고릅니다(`OnlineServiceClientDesc` 생성자).
      * @details - 다시 보내는 범주: `kBusy`(저장소 대기 상한 · 버전 충돌 — 적용하지 않았다), `kRateLimited`(받기 전에 거절), `kUnavailable` 은 멱등 키가 있는 요청만(커밋이 적용됐는지 모른다).
      *          - 대기는 지터를 섞은 지수 백오프(`ExponentialBackoff`, 상한 `_maxBackoff`)이고, 요청 시한 안에서만 다시 한다. 같은 요청 id · 멱등 키로 보내며 콜백은 마지막 답으로 한 번 불린다.
+     *          - `kRateLimited` 는 서버가 답에 실은 기다릴 시간(창이 닫힐 때까지)을 백오프에 더한다. 그보다 일찍 보내면 재시도를 다 써도 거절된다(HTTP 429 `Retry-After`).
      *          - 지터가 없으면 과부하로 거절된 클라이언트가 한꺼번에 돌아와 같은 폭주를 되풀이한다(AWS SDK · gRPC 재시도 정책의 지터 백오프 · 최대 시도 수).
      */
     struct SW_GAME_API OnlineRetryPolicy

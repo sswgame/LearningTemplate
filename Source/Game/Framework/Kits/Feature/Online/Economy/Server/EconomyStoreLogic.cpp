@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/RandomMix.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -17,6 +16,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDeliveryRecord.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyMarketLogic.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
@@ -507,50 +507,6 @@ namespace sw
             }
 
             /**
-             * @brief 상태가 있는 아이템의 지급 다리를 장비 개체 발행으로 바꿉니다. 개체 하나마다 id 와 부옵션을 서버 난수에서 내고 정의의 내구도 · 귀속 · 이전 횟수를 적는다.
-             * @details 난수는 커밋 재시도 바깥에서 뽑은 값이라 충돌 재시도가 같은 개체를 짠다. 같은 멱등 키의 다음 요청은 다른 값을 뽑지만 분개로 재생한다(`findReplay`).
-             */
-            [[nodiscard]] static bool issueEquipment( const EconomyPurchaseInput& input, LedgerTransferRequest& inoutRequest )
-            {
-                vector<LedgerPosting> listPosting;
-                listPosting.swap( inoutRequest._listPosting );
-                uint64 issuedCount = 0;
-                for ( const LedgerPosting& posting : listPosting )
-                {
-                    const bool           bGrant = posting._from == LedgerHolder::makeMint() && posting._assetID.getKind() == LedgerAssetKind::Item;
-                    const ItemDef* const pDef   = bGrant && input._pItemCatalog != nullptr ? input._pItemCatalog->find( hashed_string( posting._assetID.getName() ) ) : nullptr;
-                    if ( pDef == nullptr || pDef->hasInstanceData() == false )
-                    {
-                        inoutRequest._listPosting.push_back( posting );
-                        continue;
-                    }
-                    if ( input._bRandomReady != SW_TRUE || posting._amount > OfferCatalog::kMaxEquipmentPerPurchase )
-                        return false;
-                    for ( int64 index = 0; index < posting._amount; ++index )
-                    {
-                        const uint64                  seed    = RandomMix::mix64( input._randomRoll + ++issuedCount * RandomMix::kGoldenRatio64 );
-                        const optional<LedgerAssetID> assetID = LedgerAssetID::makeItemInstance( posting._assetID.getName(), seed );
-                        if ( assetID.has_value() == false )
-                            return false;
-                        DeterministicRandom32 random{ DeterministicRandom32::deriveSeed( static_cast<uint32>( seed ), static_cast<uint32>( seed >> 32 ) ) };
-                        vector<RolledOption>  listOption;
-                        ItemOptionDef::reroll( pDef->_listOption, pDef->_optionCount, 0, random, listOption );
-                        LedgerItem item{ *assetID, {} };
-                        item._state._bBound       = pDef->_bBound ? SW_TRUE : SW_FALSE;
-                        item._state._durability   = pDef->_maxDurability;
-                        item._state._transferLeft = pDef->_transferLimit;
-                        for ( const RolledOption& option : listOption )
-                        {
-                            item._state._listOption.push_back( LedgerItemOption{ string( option._id.c_str() ), option._value } );
-                        }
-                        inoutRequest.addPosting( posting._from, posting._to, *assetID, 1 );
-                        inoutRequest._listMintItem.push_back( std::move( item ) );
-                    }
-                }
-                return true;
-            }
-
-            /**
              * @brief 계정별 구매 한도가 있는 상품이면 구매 수를 늘려 @p inoutTransaction 에 붙입니다.
              * @details 구매를 여기서 끝내야 하면 그 결과(저장소 오류, 한도 초과)를 돌려주고, 이어 가도 되면 빈 값입니다.
              */
@@ -637,6 +593,29 @@ namespace sw
         return pDef != nullptr && pDef->hasInstanceData();
     }
 
+    optional<LedgerItem> EconomyLedgerPolicy::issueItem( string_view assetID, const uint64 seed ) const
+    {
+        if ( needsInstance( assetID ) == false )
+            return nullopt;
+        const LedgerAssetID           definition = LedgerAssetID::parseOrEmpty( assetID ); // 위에서 아이템 정의로 읽힌 글이다
+        const ItemDef&                def        = *_pItemCatalog->find( hashed_string( definition.getName() ) );
+        const optional<LedgerAssetID> instanceID = LedgerAssetID::makeItemInstance( definition.getName(), seed );
+        if ( instanceID.has_value() == false )
+            return nullopt;
+        DeterministicRandom32 random{ DeterministicRandom32::deriveSeed( static_cast<uint32>( seed ), static_cast<uint32>( seed >> 32 ) ) };
+        vector<RolledOption>  listOption;
+        ItemOptionDef::reroll( def._listOption, def._optionCount, 0, random, listOption );
+        LedgerItem item{ *instanceID, {} };
+        item._state._bBound       = def._bBound ? SW_TRUE : SW_FALSE;
+        item._state._durability   = def._maxDurability;
+        item._state._transferLeft = def._transferLimit;
+        for ( const RolledOption& option : listOption )
+        {
+            item._state._listOption.push_back( LedgerItemOption{ string( option._id.c_str() ), option._value } );
+        }
+        return item;
+    }
+
     const ServiceRecordTable<EconomyPurchaseCountRecord>& EconomyStoreLogic::getPurchaseCountTable()
     {
         static const ServiceRecordTable<EconomyPurchaseCountRecord> s_table{ "econ_purchase" };
@@ -694,7 +673,11 @@ namespace sw
             LedgerTransferRequest request{ currencies.getLedgerPolicy() };
             if ( const optional<EconomyServiceResult> early = EconomyStoreLogicInternal::preparePurchaseRequest( attempt, currencies, *pOffer, input, outReply, request ) )
                 return EconomyStoreLogicInternal::finish( outReply, *early );
-            if ( EconomyStoreLogicInternal::issueEquipment( input, request ) == false )
+            // 난수는 커밋 재시도 바깥에서 뽑은 값이라 충돌 재시도가 같은 개체를 짠다. 같은 멱등 키의 다음 요청은 저장된 분개로 재생한다(`findReplay`).
+            const EconomyLedgerPolicy issuer{ currencies.getLedgerPolicy(), input._pItemCatalog };
+            const bool                bIssued = request.issueInstances( issuer, input._randomRoll );
+            const bool                bSeeded = request._listMintItem.empty() || input._bRandomReady == SW_TRUE;
+            if ( bIssued == false || bSeeded == false )
                 return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
 
             ServiceTransaction   transaction;
@@ -1419,6 +1402,9 @@ namespace sw
         const ServiceStoreResult listings = EconomyMarketLogic::deleteAccount( connection, accountID, now );
         if ( listings != ServiceStoreResult::Ok )
             return listings;
+        const ServiceStoreResult replies = ServiceIdempotency::deleteAccount( connection, accountID ); // 작업장(`EconomyWorkshopJob`)의 응답 기록
+        if ( replies != ServiceStoreResult::Ok )
+            return replies;
         ServiceTransaction transaction;
         transaction.erase( getStashTable(), ServiceKeyUtil::makeHex64( accountID ) );
         transaction.erase( getPaidTable(), ServiceKeyUtil::makeHex64( accountID ) );

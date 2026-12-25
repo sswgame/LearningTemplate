@@ -148,7 +148,7 @@ namespace sw
         void use();
         /** @brief 자리 하나를 씁니다. */
         void useSpot( size_t spotIndex );
-        /** @brief 상자가 비었으면 가방의 첫 물건(열쇠 빼고)을 넣고, 들었으면 첫 물건을 꺼냅니다. */
+        /** @brief 가방의 물건(열쇠 빼고)을 모두 상자에 넣고, 넣을 것이 없으면 상자의 물건을 가방에 들어가는 만큼 모두 꺼냅니다. */
         void useItemBox();
         /** @brief 추리 — 가진 단서의 필요한 연결을 보드에 잇고 답을 냅니다. */
         void submitDeduction( const SurvivalHorrorInteractionPoint& spot );

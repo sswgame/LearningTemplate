@@ -5,6 +5,7 @@
  *          - `FormatDesc`: 다시 만들 수 있는 파생 데이터(쿠킹본 · 캐시 · 도구 상태). 판은 무효화 키라 바이트가 바뀌면 숫자를 올린다(`{ "SWPK", 1 }`).
  *          - `StateFormatDesc`: 게임이 남기는 바이트(세이브 · 상태 절 · 리플레이 · 서버 레코드 · 세션 스냅샷). 판은 올리기 단계 수라 숫자를 주면 컴파일되지 않는다.
  *            판만 올리고 단계를 빠뜨리거나 가운데가 빈 사슬을 쓸 수 없다. 배포 전에는 단계가 없어 판 0 이다.
+ *          네 글자 표는 저장소에 하나뿐이다. 같은 표 둘은 서로의 바이트를 거절하지 못해 린트 naming-contracts 가 막는다(언리얼은 `FCustomVersion` 등록 때 GUID 겹침을 단언한다).
  *          언리얼 `FCustomVersion` 은 판을 아카이브에 등록하고 `Serialize` 가 판마다 갈라 읽고, 유니티 · Godot 은 형식 번호를 로더마다 견준다 — 여기는 갈라 읽기 대신
  *          순수 함수 단계를 두고 대조 · 거절 로그(`Format.HeadRefused` · `FormatUpgrade.*`)를 한 곳에 둔다. XML 에셋의 판은 종류 정의(`AssetTypeDesc::_formatVersion`),
  *          리플렉션 본문의 판은 타입(`REFLECT( Version )`)이고 거절 로그는 같다(`FormatUpgradeStep.h`).
