@@ -43,7 +43,7 @@ SW_TEST_CASE( AnimationClipCurveTest, ReduceKeysStaysWithinTheTolerance )
     AnimationClipCurve line{};
     for ( uint32 keyIndex = 0; keyIndex < kKeyCount; ++keyIndex )
     {
-        line._listKey.push_back( AnimationClipCurveKey{ makeKeyTime( keyIndex ), 0.5f } );
+        line._listKey.push_back( AnimationClipCurveKey{ makeKeyTime( keyIndex ), makeKeyTime( keyIndex ) } ); // 기울기가 있어야 보간을 본다
     }
     SW_EXPECT_EQUAL( kKeyCount - 2u, line.reduceKeys( 1.0e-6f ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, line._listKey.size() );

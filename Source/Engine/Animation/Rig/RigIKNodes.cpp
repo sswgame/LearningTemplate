@@ -1259,6 +1259,14 @@ namespace sw
                     reader.fail( "'aim_axis' must not be zero" );
                     return false;
                 }
+                // 나란한 위 축은 조준 방향 둘레로 돌려도 움직이지 않아 정렬이 말없이 꺼진다.
+                const float3 upAxis      = _params._upAxis.normalized();
+                const bool   bUpAlongAim = upAxis.getLengthSquared() > 0.0f && upAxis.cross( _aimAxis ).getLengthSquared() < MathUtil::kEpsilon;
+                if ( bOk && bUpAlongAim )
+                {
+                    reader.fail( "'up_axis' must not be parallel to 'aim_axis'" );
+                    return false;
+                }
                 return bOk && reader.isOk();
             }
 
@@ -1296,7 +1304,13 @@ namespace sw
                 const float3 bonePosition = pose.getModelPosition( _bone );
                 const float3 toTarget     = space.projectVector( target._position - bonePosition );
                 // 오프셋(눈 · 총구)이 있으면 본 원점에서 겨눌 방향이 목표 거리에 따라 달라진다 — 그 방향을 조준 축으로 쓴다. 오프셋이 없으면 `_aimAxis` 그대로다.
-                const float3 offset   = float3::multiply( _offset, pose.getModelScale( _bone ) );
+                float3 offset = float3::multiply( _offset, pose.getModelScale( _bone ) );
+                if ( space._bPlanar == SW_TRUE )
+                {
+                    // 평면 밖 성분은 목표 거리(평면에 내린 값)와 견줄 수 없다. 사슬도 평면 법선 둘레로만 돌아 아래에서 다시 구할 때도 이 값이 맞다.
+                    const quaternion boneRotation = pose.getModelRotation( _bone );
+                    offset                        = float3::transform( space.projectVector( float3::transform( offset, boneRotation ) ), boneRotation.inverse() );
+                }
                 const float3 aimAxis  = RigIKSolver::computeOffsetAimAxis( _aimAxis, offset, toTarget.getLength() );
                 const float3 animated = space.projectVector( float3::transform( aimAxis, pose.getModelRotation( _bone ) ) ).normalized();
                 if ( animated.getLengthSquared() < 0.5f || toTarget.getLengthSquared() < 1e-8f )

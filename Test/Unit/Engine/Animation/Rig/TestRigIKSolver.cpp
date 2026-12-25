@@ -54,6 +54,20 @@ namespace
         outReached = RigIKSolver::solveTwoBone( pose, kHip, kKnee, kFoot, kHipPosition - float3{ 0.0f, distance, 0.0f }, nullptr, settings, RigSolveSpace{} );
         return measureSegment( pose, kHip, kFoot );
     }
+
+    /** @brief 엉덩에서 0.8 m, 곧은 아래에서 앞(+Z)으로 @p degrees 도 벗어난 목표입니다. */
+    float3 makeTargetAtAngle( float32 degrees )
+    {
+        const float32 angle = degrees * MathUtil::kDegreeToRadian;
+        return kHipPosition + float3{ 0.0f, -MathUtil::cos( angle ), MathUtil::sin( angle ) } * 0.8f;
+    }
+
+    /** @brief 무릎이 엉덩 → 목표 선에서 다리의 앞쪽으로 나온 거리입니다(뒤로 꺾이면 음수). 앞쪽은 목표를 따라 돈 +Z 다 — 다리가 크게 돌면 무릎의 Z 만으로는 앞뒤를 가릴 수 없다. */
+    float32 measureKneeForward( RigPoseBuffer& pose, float32 degrees )
+    {
+        const float32 angle = degrees * MathUtil::kDegreeToRadian;
+        return ( pose.getModelPosition( kKnee ) - kHipPosition ).dot( float3{ 0.0f, MathUtil::sin( angle ), MathUtil::cos( angle ) } );
+    }
 } // namespace
 
 /**
@@ -100,6 +114,48 @@ SW_TEST_CASE( RigIKSolverTest, BendDirectionDecidesAStraightChain )
 }
 
 /**
+ * @brief [RigIKSolverTest] 목표가 엉덩 ↔ 발 선에서 앞 · 뒤로 벗어나도 무릎은 굽는 쪽 방향으로 굽는다
+ * @details 결함: 굽은 정도를 목표 방향에 대해 재서, 목표가 앞으로 3 도만 벗어나도 곧은 허벅지가 뒤로 굽은 것으로 보여 무릎이 뒤로 꺾였다(계단을 오르는 발 디딤).
+ *          뒤로 위 마디의 5 % 만큼 굽은 무릎은 굽는 쪽과 합이 0 이라 옆으로 튀었다.
+ */
+SW_TEST_CASE( RigIKSolverTest, BendDirectionHoldsWhenTheTargetSwingsAway )
+{
+    RigTwoBoneSettings forward{};
+    forward._bendDirection = float3{ 0.0f, 0.0f, 1.0f };
+    for ( const float32 kneeOffset : { 0.0f, 0.02f, -0.001f, -0.025f } )
+    {
+        for ( const float32 degrees : { -45.0f, -20.0f, 0.0f, 3.0f, 20.0f, 45.0f } )
+        {
+            RigPoseBuffer pose;
+            makeLeg( float3{ 0.0f, -0.5f, kneeOffset }, float3{ 0.0f, -0.5f, -kneeOffset }, pose );
+            const float3 target = makeTargetAtAngle( degrees );
+            SW_EXPECT_TRUE( RigIKSolver::solveTwoBone( pose, kHip, kKnee, kFoot, target, nullptr, forward, RigSolveSpace{} ) );
+            SW_EXPECT_TRUE( measureKneeForward( pose, degrees ) > 0.25f ); // 마디 0.5 m 둘로 0.8 m 에 닿으면 0.3 m 나온다
+            SW_EXPECT_NEAR( ( pose.getModelPosition( kFoot ) - target ).getLength(), 0.0f, 1.0e-3f );
+        }
+    }
+}
+
+/**
+ * @brief [RigIKSolverTest] 조준 오프셋은 목표가 다가와도 조준 축을 튀게 하지 않는다 — 오프셋 길이에서 원래 축으로 이어지고, 두 배 밖에서는 선이 목표를 지난다
+ */
+SW_TEST_CASE( RigIKSolverTest, OffsetAimAxisStaysContinuousNearTheTarget )
+{
+    const float3 axis{ 0.0f, 0.0f, 1.0f };
+    const float3 offset{ 0.1f, 0.0f, 0.0f };
+    float3       previous = axis;
+    for ( uint32 step = 0; step <= 100; ++step )
+    {
+        const float32 distance = 0.09f + 0.002f * static_cast<float32>( step );
+        const float3  aim      = RigIKSolver::computeOffsetAimAxis( axis, offset, distance );
+        SW_EXPECT_TRUE( ( aim - previous ).getLength() < 0.03f );
+        previous = aim;
+    }
+    const float3 aim = RigIKSolver::computeOffsetAimAxis( axis, offset, 0.5f ) * 0.5f;
+    SW_EXPECT_NEAR( aim._x, 0.1f, 1.0e-5f ); // 원점에서 0.5 m 떨어진 점이 오프셋 선 위에 있다
+}
+
+/**
  * @brief [RigIKSolverTest] 닿지 않는 목표로는 늘어나지 않고 그 방향으로 곧게 뻗으며 false 를 반환한다
  */
 SW_TEST_CASE( RigIKSolverTest, UnreachableTargetExtendsTowardIt )
@@ -138,6 +194,13 @@ SW_TEST_CASE( RigIKSolverTest, PoleSetsTheBendPlane )
         SW_EXPECT_NEAR( knee._z, 0.0f, 1.0e-3f );
         SW_EXPECT_NEAR( ( pose.getModelPosition( kFoot ) - target ).getLength(), 0.0f, 1.0e-3f );
     }
+
+    // 극점이 목표 방향 위에 있으면 쪽을 정하지 못한다 — 굽는 쪽 방향을 쓴다.
+    RigPoseBuffer pose;
+    makeLeg( kStraightKnee, kStraightFoot, pose );
+    const float3 polePastTarget{ 0.0f, -1.0f, 0.0f };
+    SW_EXPECT_TRUE( RigIKSolver::solveTwoBone( pose, kHip, kKnee, kFoot, target, &polePastTarget, forward, RigSolveSpace{} ) );
+    SW_EXPECT_TRUE( pose.getModelPosition( kKnee )._z > 0.05f );
 }
 
 /**

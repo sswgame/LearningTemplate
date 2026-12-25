@@ -242,10 +242,18 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleEmptyPath", "%#: includePaths · excludePaths has an entry with no folder name.", source );
             bRead = false;
         }
-        if ( bRead && AnimationCodecRegistry::findCodecByName( inoutRule._animationCodec ) == nullptr )
+        const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( inoutRule._animationCodec );
+        if ( bRead && pCodec == nullptr )
         {
             SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleUnknownAnimation", "ModelImportConfig rule '%#': unknown animationCodec '%#' (raw | acl).", inoutRule._name.c_str(),
                              inoutRule._animationCodec.c_str() );
+            bRead = false;
+        }
+        // raw 는 모든 표본을 그대로 쓴다. 문턱을 받아 두면 키프레임이 빠지지 않는데 빠졌다고 읽힌다.
+        const bool bStripWithoutACL = bRead && inoutRule._animationKeyFrameStripThreshold > 0.0f && pCodec->getID() != AnimationCodecID::ACL;
+        if ( bStripWithoutACL )
+        {
+            SW_LOG_ERROR_ID( "ModelImportConfig.KeyFrameStripNeedsACL", "%#: animationKeyFrameStripThreshold 는 acl 코덱만 씁니다(지금 코덱 '%#')", source, inoutRule._animationCodec );
             bRead = false;
         }
         return bRead;

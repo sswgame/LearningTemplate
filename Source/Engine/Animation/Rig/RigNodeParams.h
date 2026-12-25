@@ -239,7 +239,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 가운데 관절이 굽는 쪽입니다(레퍼런스 포즈의 모델 공간 방향 — 무릎은 앞, 팔꿈치는 뒤). 곧게 편 사슬이 이쪽으로 굽습니다. 극점(`pole`)이 있으면 극점이 정합니다. */
+        /** @brief 가운데 관절이 굽는 쪽입니다(레퍼런스 포즈의 모델 공간 방향 — 무릎은 앞, 팔꿈치는 뒤). 곧게 편 사슬이 이쪽으로 굽습니다. 극점(`pole`)이 있으면 극점이 정합니다(목표 방향과 나란할 때만 이 값). */
         PROPERTY( Name = "bend_direction" )
         float3 _bendDirection{};
         /** @brief 사슬 길이의 이 비율부터 목표를 부드럽게 따라갑니다(1 이면 끔). 다 펴지는 순간 관절이 튀지 않습니다(언리얼 Leg IK 의 Soft Percent Length). */
@@ -342,6 +342,7 @@ namespace sw
         /**
          * @brief 적으면 조준 뒤 이 축이 모델의 위(+Y)를 향하도록 조준 방향 둘레로 돌립니다 — 옆과 위를 함께 볼 때 머리가 기울지 않습니다. 적지 않으면(0) 애니메이션의 기울기를 지킵니다.
          * @details 본 로컬 축이고 `aim_axis_in_model` 이면 레퍼런스 포즈의 모델 공간 방향이다(언리얼 Look At 의 Look Up Axis, ozz `IKAimJob` 의 up · pole_vector 자리). 평면 리그에서는 쓰지 않는다.
+         *          `aim_axis` 와 나란하면 읽기 오류다. 조준이 똑바로 위 · 아래를 지나면 위 방향이 정해지지 않아 뒤집힌다 — `max_degrees` 로 조준이 수직에 닿지 않게 둔다.
          */
         PROPERTY( Name = "up_axis" )
         float3 _upAxis{};

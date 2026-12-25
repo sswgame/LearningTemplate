@@ -66,9 +66,10 @@ namespace sw
     struct RigTwoBoneSettings
     {
         /**
-         * @brief 가운데 관절(무릎 · 팔꿈치)이 굽는 쪽입니다(가운데 본 로컬 방향, 0 벡터면 없음). 극점이 없을 때만 씁니다.
+         * @brief 가운데 관절(무릎 · 팔꿈치)이 굽는 쪽입니다(가운데 본 로컬 방향, 0 벡터면 없음). 극점이 있으면 극점이 정하고, 극점이 목표 방향과 나란해 쪽을 정하지 못할 때만 씁니다.
          * @details 극점이 없으면 지금 굽은 쪽을 지키는데, 곧게 편 사슬은 그 방향이 0 에 가까워 잡음이 정한다(theorangeduck "Simple Two Joint IK" 의 펴진 다리,
          *          ozz `IKTwoBoneJob::mid_axis` 가 푸는 문제). 이 방향을 뼈 길이의 작은 몫만큼 더해, 굽은 사슬은 지금 평면을 지키고 편 사슬 · 조금 거꾸로 꺾인 사슬은 이쪽으로 굽는다.
+         *          굽은 정도는 사슬 축(뿌리 → 끝)에 대해 재므로 목표가 어느 쪽에 있어도 같다.
          */
         float3 _bendDirection{};
         /**
@@ -113,7 +114,8 @@ namespace sw
          * @brief 본에서 @p offset 만큼 떨어진 점(눈 · 총구)에서 @p axis 방향으로 나가는 선이 본 원점에서 @p distance 떨어진 목표를 지나려면, 본 원점에서 목표로 향해야 하는 방향입니다.
          * @details 세 인자는 같은 공간(본 로컬 방향, 길이는 모델 단위)이고 단위 벡터를 반환한다. 선 위의 점 `offset + t * axis` 가운데 원점 거리가 @p distance 인 점의 방향이다 —
          *          `t = -( offset · axis ) + sqrt( ( offset · axis )² - |offset|² + distance² )`. 이 방향을 조준 축으로 `aimBone` 에 넘기면 오프셋 점에서 나간 선이 목표를 지난다
-         *          (ozz `IKAimJob::offset` 과 같은 풀이다). 오프셋이 0 이거나 목표가 오프셋 점보다 가까워 그런 점이 없으면 @p axis 그대로다.
+         *          (ozz `IKAimJob::offset` 과 같은 풀이다). 오프셋이 0 이면 @p axis 그대로다. 목표가 오프셋 길이의 두 배보다 가까우면 오프셋을 줄여 오프셋 길이에서
+         *          @p axis 로 돌아온다 — 그 구간에서는 선이 목표를 정확히 지나지 않는 대신 목표가 스쳐 가도 방향이 튀지 않는다.
          */
         static float3 computeOffsetAimAxis( const float3& axis, const float3& offset, float32 distance );
         /**

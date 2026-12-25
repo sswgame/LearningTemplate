@@ -278,6 +278,9 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleRejectsBadValues )
     SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "translation": [1, 2] } ] })" ) );
     SW_EXPECT_LOG( "ModelImportConfig.ModelImportConfigRuleUnknownAnimation" );
     SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "animationCodec": "nope" } ] })" ) );
+    SW_EXPECT_LOG( "ModelImportConfig.KeyFrameStripNeedsACL" ); // raw 는 키프레임을 빼지 않는다
+    SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "animationCodec": "raw", "animationKeyFrameStripThreshold": 0.001 } ] })" ) );
+    SW_EXPECT_TRUE( config.load( R"({ "rules": [ { "animationCodec": "acl", "animationKeyFrameStripThreshold": 0.001 } ] })" ) );
     SW_EXPECT_LOG( "ModelImportConfig.EntryNeedsNumbersTriangle" );
     SW_EXPECT_FALSE( config.load( R"({ "rules": [ { "lods": [ { "triangleRatio": 0.2 }, { "triangleRatio": 0.4 } ] } ] })" ) );
     SW_EXPECT_TRUE( config.getRules().empty() );

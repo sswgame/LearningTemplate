@@ -15,7 +15,7 @@ namespace sw
         {
             /**
              * @brief 굽는 쪽 방향(`RigTwoBoneSettings::_bendDirection`)을 지금 굽은 방향에 더하는 크기입니다(위 마디 길이 대비).
-             * @details 위 마디가 목표 방향에서 약 2.9 도(sin = 0.05)보다 덜 벌어진 사슬은 굽는 쪽이 이기고, 그보다 굽은 사슬은 지금 평면이 이긴다. 모캡의 조금 거꾸로 꺾인 무릎(1 ~ 2 도)을 덮는 값이다.
+             * @details 위 마디가 사슬 축(뿌리 → 끝)에서 약 2.9 도(sin = 0.05)보다 덜 벌어진 사슬은 굽는 쪽이 이기고, 그보다 굽은 사슬은 지금 평면이 이긴다. 모캡의 조금 거꾸로 꺾인 무릎(1 ~ 2 도)을 덮는 값이다.
              */
             static constexpr float32 kBendHintRatio = 0.05f;
             /** @brief 방향으로 쓸 수 있는 벡터의 가장 작은 길이 제곱입니다(길이 0.1 mm). 이보다 짧으면 방향이 잡음이다. */
@@ -129,14 +129,22 @@ namespace sw
 
         const float3 bendHint      = space.projectVector( ( pPole != nullptr ) ? ( *pPole - rootPosition ) : ( midPosition - rootPosition ) );
         float3       perpendicular = bendHint - direction * bendHint.dot( direction );
-        // 극점이 없으면 관절이 굽는 쪽(가운데 본에 고정된 방향)을 조금 더한다. 굽은 사슬은 지금 평면을 지키고, 곧게 편 사슬은 잡음 대신 이 방향으로 굽는다 — 그 사이가 끊기지 않는다.
-        const bool bBendDirection = pPole == nullptr && settings._bendDirection.getLengthSquared() > MathUtil::kEpsilon;
-        if ( bBendDirection )
+        if ( settings._bendDirection.getLengthSquared() > MathUtil::kEpsilon )
         {
-            const float3 jointForward     = space.projectVector( float3::transform( settings._bendDirection, pose.getModelRotation( midBone ) ) );
-            const float3 forwardComponent = jointForward - direction * jointForward.dot( direction );
-            if ( forwardComponent.getLengthSquared() > RigIKSolverInternal::kMinDirectionLengthSquared )
-                perpendicular = perpendicular + forwardComponent.normalized() * ( upperLength * RigIKSolverInternal::kBendHintRatio );
+            // 굽은 정도는 목표 방향이 아니라 사슬 축(뿌리 → 끝)에 대해 재고 목표 쪽으로 돌린다. 목표 방향에 대해 재면 목표가 앞에 있을 때 곧은 위 마디가 뒤로 굽은 것으로 보여 무릎이 거꾸로 꺾인다.
+            const float3     chainAxis    = space.projectVector( endPosition - rootPosition ).normalizedOr( direction, MathUtil::kLooseEpsilon ); // 접힌 사슬은 축이 없어 돌리지 않는다
+            const quaternion goalFromAxis = quaternion::fromToRotation( chainAxis, direction );
+            const float3     jointForward = space.projectVector( float3::transform( settings._bendDirection, pose.getModelRotation( midBone ) ) );
+            const float3     forward      = float3::perpendicular( jointForward, chainAxis ).normalizedOr( float3::Zero, MathUtil::kLooseEpsilon );
+            // 극점이 없으면 지금 굽은 방향에 관절이 굽는 쪽을 조금 더한다. 굽은 사슬은 지금 평면을 지키고, 곧게 편 사슬은 잡음 대신 이 방향으로 굽는다.
+            if ( pPole == nullptr )
+            {
+                const float3 bend = float3::perpendicular( bendHint, chainAxis ) + forward * ( upperLength * RigIKSolverInternal::kBendHintRatio );
+                perpendicular     = float3::perpendicular( float3::transform( bend, goalFromAxis ), direction );
+            }
+            // 굽은 쪽이 정반대라 합이 0 이거나 극점이 목표 방향과 나란하면 관절이 굽는 쪽을 그대로 쓴다.
+            if ( perpendicular.getLengthSquared() < RigIKSolverInternal::kMinDirectionLengthSquared )
+                perpendicular = float3::perpendicular( float3::transform( forward, goalFromAxis ), direction );
         }
         if ( perpendicular.getLengthSquared() < RigIKSolverInternal::kMinDirectionLengthSquared )
             perpendicular = RigIKSolverInternal::makePerpendicular( direction, space );
@@ -262,14 +270,16 @@ namespace sw
         // 오프셋이 없으면 축을 그대로 돌려준다(다시 정규화한 값으로 바꾸지 않는다 — 오프셋을 쓰지 않는 리그의 결과가 비트까지 그대로다).
         if ( offset.getLengthSquared() <= 0.0f )
             return axis;
-        const float32 along        = offset.dot( axis );
-        const float32 discriminant = along * along - offset.getLengthSquared() + distance * distance;
-        if ( discriminant <= 0.0f )
+        // 목표가 오프셋 길이의 두 배보다 가까우면 오프셋을 줄여 오프셋 길이에서 0 으로 만든다. 줄이지 않으면 조준 축이 90 도 가까이 꺾였다가 그 안쪽에서 원래 축으로 튄다.
+        const float32 offsetLength = offset.getLength();
+        const float32 fade         = MathUtil::saturate( ( distance - offsetLength ) / offsetLength );
+        if ( fade <= 0.0f )
             return axis;
-        const float32 rayLength = MathUtil::sqrt( discriminant ) - along;
-        if ( rayLength <= 0.0f )
-            return axis;
-        return ( offset + axis * rayLength ).normalized();
+        // 줄인 오프셋은 늘 목표 거리보다 짧아 제곱근 안과 선의 길이가 0 보다 크다.
+        const float3  faded     = offset * fade;
+        const float32 along     = faded.dot( axis );
+        const float32 rayLength = MathUtil::sqrt( along * along - faded.getLengthSquared() + distance * distance ) - along;
+        return ( faded + axis * rayLength ).normalized();
     }
 
     float32 RigIKSolver::alignUpAxis( RigPoseBuffer& pose, uint32 bone, const float3& localAxis, const float3& localUp, const float3& poleDirection )

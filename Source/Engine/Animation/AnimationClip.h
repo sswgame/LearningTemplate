@@ -47,7 +47,7 @@ namespace sw
         /**
          * @brief 이웃 키의 선형 보간으로 @p tolerance 안에 되살아나는 키를 뺍니다(처음과 끝 키는 남습니다). 뺀 키 수를 반환합니다.
          * @details 처음과 끝 키에서 시작해 구간마다 보간에서 가장 먼 키를 남기며 가른다(Ramer-Douglas-Peucker, 거리는 값 차이). `evaluate` 가 키 사이를 선형으로 잇기 때문에
-         *          줄인 곡선과 원래 곡선의 차이는 어느 시각에서도 @p tolerance 이하다. 시각이 같은 키(계단)는 남는다. 임포트가 구운 곡선(모프 가중치)을 줄일 때 쓴다 —
+         *          줄인 곡선과 원래 곡선의 차이는 어느 시각에서도 @p tolerance 이하다. 시각이 같은 키(계단)는 값 차이가 @p tolerance 보다 크면 남는다. 임포트가 구운 곡선(모프 가중치)을 줄일 때 쓴다 —
          *          본 트랙은 코덱(ACL)이 줄이고 실수 곡선은 코덱 밖이라 이 함수가 맡는다(Riot 의 오차 기준 키 줄이기, ozz TrackOptimizer, 언리얼 곡선 압축의 MaxCurveError 자리).
          */
         uint32 reduceKeys( float32 tolerance );

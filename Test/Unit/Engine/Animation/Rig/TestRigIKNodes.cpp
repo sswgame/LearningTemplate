@@ -573,6 +573,26 @@ SW_TEST_CASE_F( RigIKTest, AimOffsetSendsTheLineFromTheOffsetPointThroughTheTarg
     SW_EXPECT_TRUE( measureMiss( plain.position( kHand ), plain.rotation( kHand ) ) > 0.05f );
 }
 
+// 평면 리그의 조준 오프셋: 평면 밖(Z) 성분은 조준을 바꾸지 않는다.
+SW_TEST_CASE( RigIKChainTest, PlanarAimIgnoresTheOffsetOutOfThePlane )
+{
+    const auto aimHand = []( const utf8* pOffset )
+    {
+        RigIKTest                                rig;
+        StringBuilder<constant::buffer::kMax512> xml;
+        xml.appendFormat( R"(<RigAsset planar="true"><targets><item name="Goal" bone="goal" /></targets><nodes><item type="Aim" name="Aim" bone="hand" target="Goal" aim_axis="1,0,0" offset="%#" /></nodes></RigAsset>)", pOffset );
+        shared_ptr<RigAsset> asset = make_shared<RigAsset>();
+        SW_EXPECT_TRUE( asset->loadFromDetachedText( xml.view(), "planar.rig.xml" ) );
+        SW_EXPECT_TRUE( rig._instance.initialize( asset, rig._skeleton, nullptr, "planar" ) );
+        rig.setBone( kGoal, rig.position( kHand ) + float3{ 0.3f, 0.4f, 0.0f } );
+        rig.run();
+        return rig.rotation( kHand );
+    };
+    const float3 inPlane    = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, aimHand( "0,0.1,0" ) );
+    const float3 outOfPlane = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, aimHand( "0,0.1,0.2" ) );
+    SW_EXPECT_NEAR( ( inPlane - outOfPlane ).getLength(), 0.0f, 1.0e-4f );
+}
+
 // 위 축: 옆 · 위를 함께 보면 가장 짧은 회전은 본을 조준 방향 둘레로 기울인다. `up_axis` 를 적으면 그 축이 조준 방향과 모델의 위가 만드는 평면에 남는다(조준은 그대로).
 SW_TEST_CASE_F( RigIKTest, AimUpAxisKeepsTheBoneUpright )
 {
@@ -1063,6 +1083,7 @@ SW_TEST_CASE( RigIKChainTest, ParseRefusesBadShapes )
         SW_EXPECT_FALSE( parses( xml.view() ) );
     }
     SW_EXPECT_FALSE( parses( R"(<item type="Aim" name="A" bone="hand" target="Goal" aim_axis="0,0,0" />)" ) );
+    SW_EXPECT_FALSE( parses( R"(<item type="Aim" name="A" bone="hand" target="Goal" aim_axis="0,0,1" up_axis="0,0,-2" />)" ) ); // 조준 축과 나란한 위 축은 아무것도 돌리지 않는다
     SW_EXPECT_FALSE( parses( R"(<item type="Aim" name="A" bone="hand" target="Goal"><chain><item bone="arm" weight="2" /></chain></item>)" ) );
     SW_EXPECT_FALSE( parses( R"(<item type="FullBodyIK" name="A" pelvis="pelvis" max_pelvis_offset="1"><chains /></item>)" ) );
     // 경첩 제한의 min 이 max 를 넘으면 오류다.
