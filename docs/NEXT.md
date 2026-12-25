@@ -139,6 +139,7 @@
 
 ## 7. Linux
 
+- 리눅스에서만 드러나는 빌드 결함을 Windows 에서 먼저 막는다(사용자 지적 2026-12-26, 같은 모양이 되풀이된다): `FUNCTION` · `PROPERTY` 앞뒤의 `[[nodiscard]]` 순서는 커밋 린트로, 유니티 빌드가 가리는 빠진 include 는 유니티를 끈 컴파일을 통합에 넣는 비용을 재서 정한다. `w-linuxbuild` 병합 뒤.
 - `.linux` 골든을 다시 뜬다(빈 장면까지 거의 모두 100 % 차이, 기록 없는 골든 30 개 남짓). WSL D3D12 드라이버가 바뀐 뒤 GL 체인 editor.flowterrain 이 `libd3d12core.so` 안에서 죽는 것도 본다.
 - `linux-verify` 를 돌리고 진 것을 고친다: sequencercuts · sequencerkeys `SequencerUnboundCount`(`--gpu software chain editor`), netresourcedigest, 에디터 체인 약 18 단계(입력 초점), themepark 체인 멈춤, lavapipe `blendEnable` + `R16G16_SNORM`(재현 안 되면 지운다), `editor.screenrectview`(사진 앞 대기를 정착 조건으로). `scenario_bisect.py --golden-coverage` 로 빈 골든을 채운다. Android · Linux · Web 오디오 백엔드 3 TU 의 include, ATSPI, PlatformFileUtil, autoplay cctv `.vk.linux` 골든을 본다.
 - 흔들리는 게임 골든은 다시 지면 단계 · 백엔드 · 직전 `Assets.Pending` 을 커밋 본문에 적고 원인을 고친다.
