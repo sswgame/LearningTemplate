@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include <initializer_list>
@@ -48,6 +49,40 @@ namespace sw
             PropertyReadResult<TDef> result{};
             result._bValid = readKeys( object, &result._value, nullptr, *TDef::StaticType(), sourceName, {}, nullptr, pfnOtherSchema );
             return result;
+        }
+        /**
+         * @brief 엔진 데이터 JSON 글 @p jsonText 의 뿌리 객체를 새 `TDef{}` 로 읽습니다(`readProperties` 규칙). 로더의 입구다 — 문서(`JSONDocument`)를 들지 않고 값은 모두 칸으로 받는다.
+         * @details 구문 오류는 문서가, 객체가 아닌 뿌리 · 칸 오류는 칸 읽기가 @p sourceName 과 함께 로그로 알린다. 종류 키가 형식을 고르는 줄은 머리 구조체의
+         *          열린 이름 목록(`PROPERTY( ExtraAttributes )`)으로 받아 `XMLFields::readNamedValues` 로 그 종류의 구조체에 읽는다.
+         */
+        template <typename TDef>
+        [[nodiscard]] static PropertyReadResult<TDef> readText( string_view jsonText, string_view sourceName )
+        {
+            PropertyReadResult<TDef> result{};
+            result._bValid = readTextKeys( jsonText, sourceName, &result._value, *TDef::StaticType() );
+            return result;
+        }
+        /** @brief 에셋 @p assetID 의 JSON 을 `readText` 처럼 읽습니다(`JSONDocument::loadAsset` — 낱개 파일 · 팩). 없는 에셋도 false 입니다. */
+        template <typename TDef>
+        [[nodiscard]] static PropertyReadResult<TDef> readAsset( const AssetID& assetID )
+        {
+            PropertyReadResult<TDef> result{};
+            result._bValid = readAssetKeys( assetID, &result._value, *TDef::StaticType() );
+            return result;
+        }
+        /**
+         * @brief JSON 배열 글 @p jsonText 의 원소마다 새 `TRow{}` 에 읽어 @p outListRow 에 담습니다(`readProperties` 규칙, 오류 글의 출처는 `<sourceName>[<번호>]`).
+         * @details 줄이 자기 형식의 줄 목록을 품는 나무(반복 · 고르기 단계)는 품은 목록을 열린 이름 목록(`PROPERTY( ExtraAttributes )`)의 글로 받아 이 입구로 다시 읽는다 —
+         *          자기 형식의 목록을 칸으로 든 구조체를 두지 않는다. 읽지 못한 줄이 있으면 false 이고 @p outListRow 는 그대로입니다.
+         */
+        template <typename TRow>
+        [[nodiscard]] static bool readListText( string_view jsonText, string_view sourceName, vector<TRow>& outListRow )
+        {
+            vector<TRow> listRow;
+            if ( readListTextRows( jsonText, sourceName, *TRow::StaticType(), &listRow, &JSONFields::appendRow<TRow> ) == false )
+                return false;
+            outListRow = std::move( listRow );
+            return true;
         }
         /**
          * @brief `readProperties` 와 같되 적지 않은 칸은 @p pInstance 의 지금 값을 그대로 둡니다.
@@ -95,5 +130,17 @@ namespace sw
         [[nodiscard]] static bool readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
                                             std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey = nullptr,
                                             XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr );
+        /** @brief `readText` · `readAsset` 의 몸통입니다 — 문서를 파싱하고 뿌리를 새 값에 읽는다. */
+        [[nodiscard]] static bool readTextKeys( string_view jsonText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo );
+        [[nodiscard]] static bool readAssetKeys( const AssetID& assetID, void* pInstance, const TypeInfo& typeInfo );
+        /** @brief 목록 @p pList 끝에 새 줄을 더하고 그 주소를 돌려줍니다(`readListText` 가 형식을 지운 몸통에 넘긴다). */
+        using AppendRowFunction = void* ( * )( void* pList );
+        template <typename TRow>
+        static void* appendRow( void* pList )
+        {
+            return &static_cast<vector<TRow>*>( pList )->emplace_back();
+        }
+        /** @brief `readListText` 의 몸통입니다. */
+        [[nodiscard]] static bool readListTextRows( string_view jsonText, string_view sourceName, const TypeInfo& rowType, void* pList, AppendRowFunction pfnAppendRow );
     };
 } // namespace sw

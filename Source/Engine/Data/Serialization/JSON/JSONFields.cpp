@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/formatString.h"
 
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
@@ -110,6 +111,39 @@ namespace sw
         return readKeys( object, pInstance, nullptr, typeInfo, sourceName, {} );
     }
 
+    bool JSONFields::readTextKeys( string_view jsonText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo )
+    {
+        JSONDocument document;
+        return document.parse( jsonText, sourceName ) && readKeys( document.getRoot(), pInstance, nullptr, typeInfo, sourceName, {} );
+    }
+
+    bool JSONFields::readAssetKeys( const AssetID& assetID, void* pInstance, const TypeInfo& typeInfo )
+    {
+        JSONDocument document;
+        return document.loadAsset( assetID ) && readKeys( document.getRoot(), pInstance, nullptr, typeInfo, assetID.view(), {} );
+    }
+
+    bool JSONFields::readListTextRows( string_view jsonText, string_view sourceName, const TypeInfo& rowType, void* pList, AppendRowFunction pfnAppendRow )
+    {
+        JSONDocument document;
+        if ( document.parse( jsonText, sourceName ) == false )
+            return false;
+        const JSONValue root = document.getRoot();
+        if ( root.isArray() == false )
+        {
+            SW_LOG_ERROR_ID( "JSONFields.ExpectedArray", "%#: must be a JSON array of %# objects", sourceName, rowType._name.c_str() );
+            return false;
+        }
+        bool bOk = true;
+        for ( size_t index = 0; index < root.size(); ++index )
+        {
+            StringBuilder<constant::buffer::kMax256> rowName;
+            rowName.appendFormat( "%#[%#]", sourceName, index );
+            bOk = readKeys( root.at( index ), pfnAppendRow( pList ), nullptr, rowType, rowName.view(), {} ) && bOk;
+        }
+        return bOk;
+    }
+
     bool JSONFields::readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
                                std::initializer_list<string_view> listHandRead, vector<string>* pOutListIgnoredKey, XMLFields::AcceptAttributeFunction pfnOtherSchema )
     {
@@ -128,6 +162,15 @@ namespace sw
             listKeyName.push_back( XMLFields::getAttributeName( prop ) );
         }
 
+        // 선언하지 않은 키를 받는 목록 칸(`PROPERTY( ExtraAttributes )`)이다 — XML 속성 읽기와 같은 규칙으로 제 칸 이름으로는 읽지 않는다.
+        optional<size_t> extraProperty;
+        size_t           extraCount = 0;
+        for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
+        {
+            if ( listProperty[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
+                extraProperty = propIndex;
+        }
+
         // 1) 적힌 키마다 칸을 찾아 읽는다. 모르는 이름은 오타다 — 조용히 넘기면 그 칸은 기본값으로 남는다.
         bool          bOk = true;
         vector<uint8> listWritten( listProperty.size(), uint8{ 0 } );
@@ -136,8 +179,11 @@ namespace sw
             if ( ContainerUtil::containsIf( listHandRead, [&object, &key]( string_view handRead )
             { return object.matchesKey( key, handRead ); } ) )
                 continue;
+            // 열린 이름 목록은 제 칸 이름으로는 읽지 않는다 — 그 이름도 데이터가 정한 이름 하나다.
+            const auto isKeyOfProperty = [&]( size_t index )
+            { return ( extraProperty == index ) == false && object.matchesKey( key, listKeyName[index] ); };
             size_t propIndex = 0;
-            while ( propIndex < listKeyName.size() && object.matchesKey( key, listKeyName[propIndex] ) == false )
+            while ( propIndex < listKeyName.size() && isKeyOfProperty( propIndex ) == false )
             {
                 ++propIndex;
             }
@@ -145,6 +191,24 @@ namespace sw
             const bool bOtherReader = propIndex >= listProperty.size() && pfnOtherSchema != nullptr && pfnOtherSchema( key.c_str() );
             if ( bOtherReader )
                 continue;
+            if ( propIndex >= listProperty.size() && extraProperty.has_value() )
+            {
+                // 글 · 수 · 불리언은 그 글, 배열 · 객체는 한 줄 JSON 글로 받는다. null 은 적지 않은 것이다. 못 읽은 값은 오류 글에 싣지 않는다(바깥 문서의 값일 수 있다).
+                const JSONValue extraField = object.get( key );
+                if ( extraField.isNull() )
+                    continue;
+                const bool   bNested   = extraField.isArray() || extraField.isObject();
+                const string extraText = bNested ? extraField.describe() : extraField.asString();
+                if ( XMLFields::appendExtraAttribute( listProperty[*extraProperty], pInstance, extraCount, key, extraText ) )
+                {
+                    ++extraCount;
+                    listWritten[*extraProperty] = 1;
+                    continue;
+                }
+                SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' cannot be read as an entry of %#", sourceName, key, listProperty[*extraProperty]._typeName.c_str() );
+                bOk = false;
+                continue;
+            }
             if ( propIndex >= listProperty.size() && pOutListIgnoredKey != nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> ignoredBuilder;

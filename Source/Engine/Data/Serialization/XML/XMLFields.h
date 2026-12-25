@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -17,6 +18,7 @@ namespace sw
 {
     struct PropertyInfo;
     struct TypeInfo;
+    struct float3;
     class ValidationContext;
     class XMLNode;
     struct XMLSourceText;
@@ -34,6 +36,36 @@ namespace sw
     {
         TDef _value;
         bool _bValid = false;
+    };
+
+    /**
+     * @class PropertyWrittenSet
+     * @brief 칸 읽기(`XMLFields::readProperties( …, outWritten )`)가 파일에 적힌 칸을 적어 주는 표입니다. 적었는지를 읽는 쪽이 원소에서 엿보지 않는다.
+     * @details 파일 형식의 칸은 `optional<T>` 로 둔다. 이 표는 실행 형식을 그대로 파일 형식으로 쓰는 곳(종류에 따라 필수인 칸 · 적어야만 켜지는 칸)이 쓴다.
+     */
+    class SW_API PropertyWrittenSet
+    {
+    public:
+        /** @brief 칸 @p field(@p def 의 멤버)를 파일이 적었으면 true 입니다. @p def 는 그 읽기가 돌려준 값이다(다른 형식이면 단언). */
+        template <typename TDef, typename TField>
+        [[nodiscard]] bool isWritten( const TDef& def, const TField& field ) const
+        {
+            return isWritten( &def, *TDef::StaticType(), &field );
+        }
+
+    private:
+        friend struct XMLFields;
+        [[nodiscard]] bool isWritten( const void* pInstance, const TypeInfo& typeInfo, const void* pField ) const;
+
+    private:
+        vector<uint8> _listWritten{}; ///< 형식의 칸 차례(`TypeInfo::getProperties`)마다 적었으면 1
+    };
+
+    /** @brief 이름 · 글 한 쌍입니다. 열린 이름 목록(`PROPERTY( ExtraAttributes )`)의 원소를 구조체 읽기(`XMLFields::readNamedValues`)에 넘기는 꼴이다. */
+    struct NamedText
+    {
+        string_view _name;
+        string_view _value;
     };
 
     /**
@@ -157,9 +189,44 @@ namespace sw
         [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema = nullptr )
         {
             PropertyReadResult<TDef> result{};
-            result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, pfnOtherSchema );
+            result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, pfnOtherSchema, nullptr );
             return result;
         }
+        /** @brief `readProperties<TDef>` 와 같되 파일에 적힌 칸을 @p outWritten 에 적습니다(`PropertyWrittenSet`). 적었는지가 뜻인 판정이 원소를 다시 보지 않는다. */
+        template <typename TDef>
+        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context, PropertyWrittenSet& outWritten, AcceptAttributeFunction pfnOtherSchema = nullptr )
+        {
+            PropertyReadResult<TDef> result{};
+            result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, pfnOtherSchema, &outWritten );
+            return result;
+        }
+        /**
+         * @brief 열린 이름 목록 @p listEntry(`PROPERTY( ExtraAttributes )` 가 받은 이름 · 글)를 구조체 @p TDef 의 칸으로 읽습니다. 규칙은 원소 하나의 속성 읽기(`readProperties`)와 같다.
+         * @details 종류 키가 줄의 형식을 고르는 목록(부하 시나리오 단계)이 머리 칸과 열린 이름을 한 번에 읽은 뒤, 고른 형식으로 나머지를 읽는다.
+         *          @p TEntry 는 글 칸 `_name` · `_value` 를 가진 원소 구조체이고, @p elementName 은 오류 글의 원소 이름이다.
+         */
+        template <typename TDef, typename TEntry>
+        [[nodiscard]] static PropertyReadResult<TDef> readNamedValues( string_view elementName, const vector<TEntry>& listEntry, ValidationContext& context )
+        {
+            vector<NamedText> listText;
+            listText.reserve( listEntry.size() );
+            for ( const TEntry& entry : listEntry )
+            {
+                listText.push_back( NamedText{ entry._name, entry._value } );
+            }
+            PropertyReadResult<TDef> result{};
+            result._bValid = readNamedTexts( elementName, listText, &result._value, *TDef::StaticType(), context );
+            return result;
+        }
+        /**
+         * @brief 글 @p text 를 값 하나로 읽습니다(칸 읽기와 같은 글 코덱 — 수 · 불리언 · 쉼표나 공백으로 가른 세 수 · 이름). 실패하면 @p outValue 는 그대로입니다.
+         * @details 종류를 등록 표가 실행 중에 정하는 인자(알림 처리기 인자)가 열린 이름 목록(`PROPERTY( ExtraAttributes )`)의 글을 그 종류로 읽는다. 구조체로 적을 수 있으면 `readNamedValues` 다.
+         *          이름은 비었거나 빈 이름의 철자(`none`)면 읽지 못한 값이다.
+         */
+        [[nodiscard]] static bool readValueText( string_view text, float32& outValue );
+        [[nodiscard]] static bool readValueText( string_view text, bool& outValue );
+        [[nodiscard]] static bool readValueText( string_view text, float3& outValue );
+        [[nodiscard]] static bool readValueText( string_view text, hashed_string& outValue );
         /** @brief `readProperties<TDef>` 와 같되 칸 오류를 원문 @p source 의 @p node 줄에서 난 오류로 @p context 에 적습니다(표 읽기가 함께 쓴다). */
         template <typename TDef>
         [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, const XMLSourceText& source, ValidationContext& context )
@@ -220,11 +287,34 @@ namespace sw
         {
             writeProperties( node, &def, nullptr, *TDef::StaticType() );
         }
+        /**
+         * @brief `writeEveryField` 와 같되 자식 원소 칸은 쓰지 않습니다.
+         * @details 줄마다 생략할 칸을 주인이 정하는 형식(머티리얼 프로퍼티 줄: 종류가 읽는 범위 · 색 칸만 늘 쓴다)이 자식 원소를 `appendFieldChild` 로 따로 쓴다.
+         *          그 밖의 형식은 `writeProperties` · `writeEveryField` 가 자식 원소까지 쓴다.
+         */
+        template <typename TDef>
+        static void writeEveryAttribute( const XMLNode& node, const TDef& def )
+        {
+            writeProperties( node, &def, nullptr, *TDef::StaticType(), false );
+        }
 
     private:
-        /** @brief `readProperties` · `overlayProperties` 의 몸통입니다. @p pDefaults 가 nullptr 이면 덮어쓰기입니다(공개 입구는 기본값을 빠뜨릴 수 없게 따로 이름을 둔다). */
+        friend struct JSONFields; // 열린 이름 목록(`appendExtraAttribute`)을 JSON 키 읽기와 함께 쓴다
+        /**
+         * @brief `readProperties` · `overlayProperties` 의 몸통입니다. @p pDefaults 가 nullptr 이면 덮어쓰기입니다(공개 입구는 기본값을 빠뜨릴 수 없게 따로 이름을 둔다).
+         * @param pOutWritten 있으면 적힌 칸을 적는다(`PropertyWrittenSet`).
+         */
         [[nodiscard]] static bool readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
-                                                  AcceptAttributeFunction pfnOtherSchema );
+                                                  AcceptAttributeFunction pfnOtherSchema, PropertyWrittenSet* pOutWritten );
+        /** @brief `readNamedValues` 의 몸통입니다 — 이름 · 글 쌍을 원소 하나의 속성으로 읽는다. */
+        [[nodiscard]] static bool readNamedTexts( string_view elementName, const vector<NamedText>& listText, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context );
+        /** @brief `writeProperties` · `writeEveryAttribute` 의 몸통입니다. @p bElements 가 false 면 자식 원소 칸을 건너뛴다. */
+        static void writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, bool bElements );
+        /**
+         * @brief 선언하지 않은 이름 하나를 열린 이름 목록 칸 @p prop(`PROPERTY( ExtraAttributes )`)에 더합니다. 첫 원소를 더할 때 옛 목록을 비웁니다.
+         * @return 이름이나 값을 원소 구조체의 첫 두 칸으로 읽지 못하면 false 입니다. 그 원소는 더하지 않습니다.
+         */
+        [[nodiscard]] static bool appendExtraAttribute( const PropertyInfo& prop, void* pInstance, size_t elementIndex, string_view name, string_view value );
         /** @brief 원문을 아는 `readProperties<TDef>` 의 몸통입니다(템플릿이 `ValidationContext` 정의를 끌지 않게 cpp 에 둔다). */
         [[nodiscard]] static bool readSourceProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, const XMLSourceText& source, ValidationContext& context );
     };

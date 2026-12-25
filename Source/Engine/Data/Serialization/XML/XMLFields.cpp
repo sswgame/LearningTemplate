@@ -126,31 +126,16 @@ namespace sw
                 return bValid;
             }
 
-            /**
-             * @brief 선언하지 않은 이름의 속성 하나를 열린 이름 목록(`PROPERTY( ExtraAttributes )`)에 더합니다. 첫 원소를 더할 때 옛 목록을 비웁니다.
-             * @return 이름이나 값을 원소 구조체의 첫 두 칸으로 읽지 못하면 false 입니다. 그 원소는 더하지 않습니다.
-             */
-            [[nodiscard]] static bool appendExtraAttribute( const PropertyInfo& prop, void* pInstance, size_t elementIndex, string_view name, string_view value, const SerializeContext& context )
+            /** @brief 내장 값 형식 @p T 의 글을 그 형식의 글 코덱으로 읽습니다(`XMLFields::readValueText`). 실패하면 @p outValue 는 그대로입니다. */
+            template <typename T>
+            [[nodiscard]] static bool parseBuiltinText( string_view text, T& outValue )
             {
-                const ISequenceContainerWrapper* const pSequence    = prop.findFlatSequence();
-                const TypeInfo* const                  pElementType = ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context );
-                const bool                             bNamedValue  = pSequence != nullptr && pElementType != nullptr && pElementType->getProperties().size() >= 2;
-                SW_ASSERT( bNamedValue && "PROPERTY( ExtraAttributes ) needs a list of structs (name, value)" );
-                if ( bNamedValue == false )
-                    return false;
-                void* const pContainer = prop.getRawPointer( pInstance );
-                if ( elementIndex == 0 )
-                    pSequence->clear( pContainer );
-                const bool bAppended = pSequence->appendElement( pContainer, elementIndex, SW_DELEGATE_LAMBDA( ElementFillDelegate, [&]( void* pElement ) -> bool
-                {
-                    const PropertyListView listField = pElementType->getProperties();
-                    return PropertySerializer::applyPropertyText( listField[0], MutableObjectAddress{ pElement }, name, context ) &&
-                           PropertySerializer::applyPropertyText( listField[1], MutableObjectAddress{ pElement }, value, context );
-                } ) );
-                // 못 읽은 원소는 기본값인 채 끝에 남는다 — 범위 검사 · 쓰는 쪽이 그 값을 데이터로 보지 않게 뺀다.
-                if ( bAppended == false && elementIndex < pSequence->getSize( pContainer ) )
-                    (void)pSequence->eraseAt( pContainer, elementIndex );
-                return bAppended;
+                T          value{};
+                const bool bRead = ValueSerializer::parseTextValue( MutableValueAddress{ &value }, ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<T>::kIndex ), StringUtil::trim( text ),
+                                                                    SerializeContext::getDefault( SerializePurpose::Authoring ) );
+                if ( bRead )
+                    outValue = value;
+                return bRead;
             }
 
             /** @brief 칸이 하나뿐인 구조체 값(목록이면 `TagContainer`, 글이면 `LedgerAssetID`)이면 그 형식입니다. 속성 글을 그 한 칸으로 읽는다. */
@@ -435,9 +420,81 @@ namespace sw
         };
     } // namespace
 
+    bool PropertyWrittenSet::isWritten( const void* pInstance, const TypeInfo& typeInfo, const void* pField ) const
+    {
+        const PropertyListView listProperty = typeInfo.getProperties();
+        for ( size_t propIndex = 0; propIndex < listProperty.size() && propIndex < _listWritten.size(); ++propIndex )
+        {
+            if ( listProperty[propIndex].getRawPointer( pInstance ) == pField )
+                return _listWritten[propIndex] != 0;
+        }
+        SW_ASSERT( false && "PropertyWrittenSet::isWritten: the field is not a PROPERTY of the type that was read" );
+        return false;
+    }
+
     string XMLFields::getAttributeName( const PropertyInfo& prop )
     {
         return prop._bExternalKey == SW_TRUE ? string( prop._name.view() ) : constant::reflection::makePropertyAttributeName( prop._name.view() );
+    }
+
+    bool XMLFields::appendExtraAttribute( const PropertyInfo& prop, void* pInstance, size_t elementIndex, string_view name, string_view value )
+    {
+        const SerializeContext&                context      = SerializeContext::getDefault( SerializePurpose::Authoring );
+        const ISequenceContainerWrapper* const pSequence    = prop.findFlatSequence();
+        const TypeInfo* const                  pElementType = ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context );
+        const bool                             bNamedValue  = pSequence != nullptr && pElementType != nullptr && pElementType->getProperties().size() >= 2;
+        SW_ASSERT( bNamedValue && "PROPERTY( ExtraAttributes ) needs a list of structs (name, value)" );
+        if ( bNamedValue == false )
+            return false;
+        void* const pContainer = prop.getRawPointer( pInstance );
+        if ( elementIndex == 0 )
+            pSequence->clear( pContainer );
+        const bool bAppended = pSequence->appendElement( pContainer, elementIndex, SW_DELEGATE_LAMBDA( ElementFillDelegate, [&]( void* pElement ) -> bool
+        {
+            const PropertyListView listField = pElementType->getProperties();
+            return PropertySerializer::applyPropertyText( listField[0], MutableObjectAddress{ pElement }, name, context ) &&
+                   PropertySerializer::applyPropertyText( listField[1], MutableObjectAddress{ pElement }, value, context );
+        } ) );
+        // 못 읽은 원소는 기본값인 채 끝에 남는다 — 범위 검사 · 쓰는 쪽이 그 값을 데이터로 보지 않게 뺀다.
+        if ( bAppended == false && elementIndex < pSequence->getSize( pContainer ) )
+            (void)pSequence->eraseAt( pContainer, elementIndex );
+        return bAppended;
+    }
+
+    bool XMLFields::readValueText( string_view text, float32& outValue )
+    {
+        return XMLFieldsInternal::parseBuiltinText( text, outValue );
+    }
+
+    bool XMLFields::readValueText( string_view text, bool& outValue )
+    {
+        return XMLFieldsInternal::parseBuiltinText( text, outValue );
+    }
+
+    bool XMLFields::readValueText( string_view text, float3& outValue )
+    {
+        return XMLFieldsInternal::parseBuiltinText( text, outValue );
+    }
+
+    bool XMLFields::readValueText( string_view text, hashed_string& outValue )
+    {
+        hashed_string name;
+        if ( XMLFieldsInternal::parseBuiltinText( text, name ) == false || name.empty() )
+            return false;
+        outValue = name;
+        return true;
+    }
+
+    bool XMLFields::readNamedTexts( string_view elementName, const vector<NamedText>& listText, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context )
+    {
+        // 이름 · 글 쌍은 원소 하나의 속성과 같은 꼴이다 — 속성 읽기 하나가 모르는 이름 · 필수 · 범위를 본다(같은 규칙을 두 벌 두지 않는다).
+        XMLDocument   document;
+        const XMLNode node = document.appendRoot( string( elementName ).c_str() );
+        for ( const NamedText& text : listText )
+        {
+            node.setAttribute( string( text._name ).c_str(), text._value );
+        }
+        return readAttributes( node, pInstance, nullptr, typeInfo, context, nullptr, nullptr );
     }
 
     bool XMLFields::isCommonHeaderName( string_view name )
@@ -513,24 +570,27 @@ namespace sw
                                     AcceptAttributeFunction pfnOtherSchema )
     {
         SW_ASSERT( pDefaults != nullptr && "XMLFields::readProperties: the defaults instance is missing - use overlayProperties to keep unwritten fields" );
-        return readAttributes( node, pInstance, pDefaults, typeInfo, context, pfnOtherSchema );
+        return readAttributes( node, pInstance, pDefaults, typeInfo, context, pfnOtherSchema, nullptr );
     }
 
     bool XMLFields::overlayProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, AcceptAttributeFunction pfnOtherSchema )
     {
-        return readAttributes( node, pInstance, nullptr, typeInfo, context, pfnOtherSchema );
+        return readAttributes( node, pInstance, nullptr, typeInfo, context, pfnOtherSchema, nullptr );
     }
 
     bool XMLFields::readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
-                                    AcceptAttributeFunction pfnOtherSchema )
+                                    AcceptAttributeFunction pfnOtherSchema, PropertyWrittenSet* pOutWritten )
     {
         using Internal = XMLFieldsInternal;
-        // 오류 줄에 원소 이름과 id 를 함께 적는다(같은 원소가 여럿이면 어느 것인지 알아야 고친다).
-        const utf8* const                        pID = node.findAttribute( "id" );
+        // 오류 줄에 원소 이름과 id 를 함께 적는다(같은 원소가 여럿이면 어느 것인지 알아야 고친다). id 가 없는 줄(`<item name="…">`)은 이름을 적는다.
+        const utf8* const                        pID   = node.findAttribute( "id" );
+        const utf8* const                        pName = pID == nullptr ? node.findAttribute( "name" ) : nullptr;
         StringBuilder<constant::buffer::kMax256> element;
         element.append( node.getName() != nullptr ? node.getName() : "?" );
         if ( pID != nullptr )
             element.appendFormat( " id=\"%#\"", pID );
+        else if ( pName != nullptr )
+            element.appendFormat( " name=\"%#\"", pName );
         const utf8* const       pElement         = element.c_str();
         const SerializeContext& serializeContext = SerializeContext::getDefault( SerializePurpose::Authoring );
         const PropertyListView  listProperty     = typeInfo.getProperties();
@@ -572,7 +632,7 @@ namespace sw
             if ( bExtra )
             {
                 const PropertyInfo& extra = listProperty[*extraProperty];
-                if ( Internal::appendExtraAttribute( extra, pInstance, extraCount, attributeName, pValue, serializeContext ) )
+                if ( appendExtraAttribute( extra, pInstance, extraCount, attributeName, pValue ) )
                 {
                     ++extraCount;
                     listWritten[*extraProperty] = uint8{ 1 };
@@ -690,6 +750,8 @@ namespace sw
             context.addError( "XMLFields.ReadCheckFailed", "<%#> %#", pElement, issue._message.c_str() );
             bOk = false;
         }
+        if ( pOutWritten != nullptr )
+            pOutWritten->_listWritten = std::move( listWritten );
         return bOk;
     }
 
@@ -705,19 +767,25 @@ namespace sw
     bool XMLFields::readSourceProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, const XMLSourceText& source, ValidationContext& context )
     {
         ValidationContext issues;
-        const bool        bRead = readAttributes( node, pInstance, nullptr, typeInfo, issues, nullptr );
+        const bool        bRead = readAttributes( node, pInstance, nullptr, typeInfo, issues, nullptr, nullptr );
         source.addIssues( context, node, issues );
         return bRead;
     }
 
     void XMLFields::writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )
     {
+        writeProperties( node, pInstance, pDefaults, typeInfo, true );
+    }
+
+    void XMLFields::writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, bool bElements )
+    {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         for ( const PropertyInfo& prop : typeInfo.getProperties() )
         {
             if ( XMLFieldsInternal::isElementField( prop ) )
             {
-                XMLFieldsInternal::writeElementField( node, prop, pInstance, pDefaults, context );
+                if ( bElements )
+                    XMLFieldsInternal::writeElementField( node, prop, pInstance, pDefaults, context );
                 continue;
             }
             // optional 칸은 원소 하나를 속성으로 쓰고, 비었으면 쓰지 않는다(읽기는 없는 속성을 빈 값으로 둔다).

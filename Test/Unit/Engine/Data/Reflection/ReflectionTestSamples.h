@@ -1312,4 +1312,28 @@ namespace sw
         PROPERTY( ChildElement, NonEmpty, Name = "marks" )
         vector<hashed_string> _listMark{};
     };
+
+    /** @brief 열린 이름 목록의 이름 · 글 원소 샘플입니다(`XMLFields::readNamedValues` 가 받는 꼴). */
+    REFLECT()
+    struct NamedTextEntrySubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name{};
+        PROPERTY()
+        string _value{};
+    };
+
+    /** @brief 종류 키와 열린 이름 목록을 가진 줄 샘플입니다(`ReflectionContainersTest.KindKeyedRowReadsItsOpenNamesAsAStruct`). 품은 줄 목록(`rows`)도 열린 이름의 글로 온다. */
+    REFLECT()
+    struct KindKeyedRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _kind{};
+        PROPERTY( ExtraAttributes )
+        vector<NamedTextEntrySubject> _listArgument{};
+    };
 } // namespace sw

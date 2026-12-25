@@ -1248,6 +1248,110 @@ SW_TEST_CASE( ReflectionContainersTest, ChildElementsRejectUnknownAndRepeated )
 }
 
 /**
+ * @brief [ReflectionContainersTest] 적힌 칸 표(`PropertyWrittenSet`)는 파일이 적은 속성 칸 · 자식 원소 칸만 적혔다고 답한다
+ * @details 결함이면 적었는지가 뜻인 판정(숫자 설정의 범위 · 가상 커서)이 원소를 다시 엿보는 손 읽기로 돌아간다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, WrittenSetTellsWhichPropertiesTheFileWrote )
+{
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Row limit="1"><source name="hips"/><clip name="walk"/></Row>)" ) );
+    sw::ValidationContext   context( "Row" );
+    sw::PropertyWrittenSet  written;
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( document.getRoot(), context, written );
+    SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
+    SW_EXPECT_TRUE( written.isWritten( read, read._limit ) ); // 기본값과 같은 값을 적어도 적은 것이다
+    SW_EXPECT_TRUE( written.isWritten( read, read._source ) );
+    SW_EXPECT_TRUE( written.isWritten( read, read._listClip ) );
+    SW_EXPECT_FALSE( written.isWritten( read, read._target ) );
+    SW_EXPECT_FALSE( written.isWritten( read, read._listNode ) );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 값 글 읽기(`readValueText`)는 칸 읽기와 같은 글 코덱으로 수 · 불리언 · 세 수 · 이름을 읽고, 틀린 글은 값을 그대로 둔다
+ * @details 결함이면 종류를 등록 표가 정하는 인자(알림 처리기 인자)가 속성 손 읽기로 돌아간다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, ValueTextReadsBuiltinsAndKeepsTheValueOnFailure )
+{
+    float number = 1.0f;
+    SW_EXPECT_TRUE( sw::XMLFields::readValueText( " 2.5 ", number ) );
+    SW_EXPECT_NEAR( 2.5f, number, 1e-6f );
+    SW_EXPECT_FALSE( sw::XMLFields::readValueText( "fast", number ) );
+    SW_EXPECT_NEAR( 2.5f, number, 1e-6f );
+    bool bFlag = false;
+    SW_EXPECT_TRUE( sw::XMLFields::readValueText( "true", bFlag ) && bFlag );
+    sw::float3 vector{};
+    SW_EXPECT_TRUE( sw::XMLFields::readValueText( "0 0.1 2", vector ) && sw::XMLFields::readValueText( "0,0.1,2", vector ) );
+    SW_EXPECT_NEAR( 0.1f, vector._y, 1e-6f );
+    SW_EXPECT_FALSE( sw::XMLFields::readValueText( "0 1", vector ) );
+    sw::hashed_string name( "old" );
+    SW_EXPECT_TRUE( sw::XMLFields::readValueText( "hips", name ) && name == sw::hashed_string( "hips" ) );
+    SW_EXPECT_FALSE( sw::XMLFields::readValueText( "none", name ) );
+    SW_EXPECT_FALSE( sw::XMLFields::readValueText( "", name ) );
+    SW_EXPECT_TRUE( name == sw::hashed_string( "hips" ) );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 자식 원소 없이 쓰기(`writeEveryAttribute`)는 속성 칸만 쓰고, 그렇게 쓴 원소에 자식을 따로 더한 글도 칸 읽기로 읽힌다
+ */
+SW_TEST_CASE( ReflectionContainersTest, WriteEveryAttributeLeavesChildElementsToTheOwner )
+{
+    sw::ElementFieldSubject subject;
+    subject._limit        = 4;
+    subject._source._name = sw::hashed_string( "hips" );
+    subject._listClip.push_back( sw::ElementRowSubject{} );
+    sw::XMLDocument   document;
+    const sw::XMLNode root = document.appendRoot( "Row" );
+    sw::XMLFields::writeEveryAttribute( root, subject );
+    SW_EXPECT_FALSE( root.findChild().isValid() );
+    const sw::XMLNode source = sw::XMLFields::appendFieldChild( root, subject, subject._source );
+    sw::XMLFields::writeEveryField( source, subject._source );
+    sw::ValidationContext context( "Row" );
+    const auto [read, bRead] = sw::XMLFields::readProperties<sw::ElementFieldSubject>( root, context );
+    SW_REQUIRE_TRUE_MSG( bRead, document.saveToString().c_str() );
+    SW_EXPECT_EQUAL( 4, read._limit );
+    SW_EXPECT_TRUE( read._source._name == sw::hashed_string( "hips" ) );
+    SW_EXPECT_TRUE( read._listClip.empty() );
+}
+
+/**
+ * @brief [ReflectionContainersTest] 종류 키가 형식을 고르는 줄은 머리 칸과 열린 이름 목록으로 읽고, 열린 이름을 고른 구조체로 다시 읽는다. 품은 줄 목록은 배열 글로 와 같은 입구로 읽힌다
+ * @details JSON 의 열린 이름은 글 · 수 · 불리언은 그 글, 배열 · 객체는 한 줄 JSON 글이다. 결함이면 부하 시나리오 단계처럼 종류마다 칸이 다른 목록이 손 읽기로 돌아간다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, KindKeyedRowReadsItsOpenNamesAsAStruct )
+{
+    const auto [row, bRowRead] = sw::JSONFields::readText<sw::KindKeyedRowSubject>( R"({ "kind": "bone", "name": "hips", "count": 5, "rows": [ { "kind": "leaf", "name": "toe" }, { "kind": "leaf" } ] })", "Row" );
+    SW_REQUIRE_TRUE( bRowRead );
+    SW_EXPECT_TRUE( row._kind == "bone" );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, row._listArgument.size() );
+    SW_EXPECT_TRUE( row._listArgument[0]._name == "name" && row._listArgument[0]._value == "hips" );
+    SW_EXPECT_TRUE( row._listArgument[1]._name == "count" && row._listArgument[1]._value == "5" );
+    SW_EXPECT_TRUE( row._listArgument[2]._name == "rows" );
+
+    // 품은 줄 목록은 배열 글이다 — 같은 줄 형식으로 다시 읽는다.
+    sw::vector<sw::KindKeyedRowSubject> listChild;
+    SW_REQUIRE_TRUE( sw::JSONFields::readListText( row._listArgument[2]._value, "Row.rows", listChild ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listChild.size() );
+    SW_EXPECT_TRUE( listChild[0]._kind == "leaf" && listChild[0]._listArgument.size() == 1 && listChild[1]._listArgument.empty() );
+
+    // 나머지 열린 이름은 종류가 고른 구조체의 칸이다 — 필수 · 범위 · 모르는 이름은 속성 읽기와 같은 오류다.
+    sw::vector<sw::NamedTextEntrySubject> listField;
+    listField.push_back( row._listArgument[0] );
+    listField.push_back( row._listArgument[1] );
+    sw::ValidationContext context( "Row" );
+    const auto [params, bParamsRead] = sw::XMLFields::readNamedValues<sw::ElementRowSubject>( "bone", listField, context );
+    SW_REQUIRE_TRUE_MSG( bParamsRead, context.joinMessages().c_str() );
+    SW_EXPECT_TRUE( params._name == sw::hashed_string( "hips" ) && params._count == 5 );
+
+    sw::ValidationContext unknownContext( "Row" );
+    SW_EXPECT_FALSE( sw::XMLFields::readNamedValues<sw::ElementRowSubject>( "bone", row._listArgument, unknownContext )._bValid );
+    SW_EXPECT_EQUAL( 1u, sw::ValidationContextTestAccess::countWithLogID( unknownContext, "XMLFields.UnknownField" ) );
+
+    SW_EXPECT_LOG( "JSONFields.ExpectedArray" );
+    SW_EXPECT_FALSE( sw::JSONFields::readListText( R"({ "kind": "leaf" })", "Row.rows", listChild ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listChild.size() );
+}
+
+/**
  * @brief [ReflectionContainersTest] JSON 키 읽기도 XML 과 같은 규칙이다. 적지 않은 칸은 기본값으로 돌아가고, 덮어쓰기 읽기만 지금 값을 둔다
  */
 SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOverlayKeepsThem )
