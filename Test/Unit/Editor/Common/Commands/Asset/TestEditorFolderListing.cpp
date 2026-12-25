@@ -32,7 +32,7 @@ namespace
             AssetIdentityRules rules;
             rules._listImportedFolder = {
                 AssetImportedFolder{  "models", { ".glb" }, { ".mesh", ".material" },  true, false, { AssetFormatFolder{ ".material", "materials" } }},
-                AssetImportedFolder{"textures", { ".png" },               { ".dds" }, false},
+                AssetImportedFolder{"textures", { ".png" },               { ".dds" }, false, false, {}},
             };
             return rules;
         }
