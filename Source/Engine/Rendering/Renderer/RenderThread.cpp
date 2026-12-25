@@ -151,9 +151,9 @@ namespace sw
         , _bScenarioCaptureEnabled{ false }
         , _presentInterval{ 1u }
         , _presentFrameCounter{ 0 }
-        , _scenePendingMutex{}
-        , _arrScenePending{}
-        , _scenePendingCount{ 0 }
+        , _sceneReadinessMutex{}
+        , _arrSceneReadiness{}
+        , _sceneReadinessCount{ 0 }
         , _requestedScreenshot{}
         , _requestedScreenshotWaitFrames{ 0 }
         , _pRequestedScreenshotWritesInFlight{ make_shared<atomic<uint32>>( 0u ) }
@@ -791,11 +791,11 @@ namespace sw
 
     void RenderThread::drawScenePreviews( RenderFramePacket& packet, IRHICommandContext* pFrameStream, bool bMainDrew )
     {
-        // 씬마다 빠뜨린 배치 수를 이 프레임 것으로 다시 쓴다(캡처 준비 판정 `CaptureReadiness`). 주 화면이 그리지 않은 프레임은 줄이 없다 — 그려진 그림이 없으니 준비가 아니다(`CaptureReadiness::countPendingRenderJobs` 의 계약).
-        array<ScenePendingJob, 1 + kMaxPreviewSceneView> arrPending{};
-        uint32                                           pendingCount = 0;
+        // 씬마다 그리지 못한 배치 수를 이 프레임 것으로 다시 쓴다(캡처 준비 판정 `CaptureReadiness`). 주 화면이 그리지 않은 프레임은 줄이 없다 — 그려진 그림이 없으니 준비가 아니다(`CaptureReadiness::countPendingRenderJobs` 의 계약).
+        array<SceneReadiness, 1 + kMaxPreviewSceneView> arrReadiness{};
+        uint32                                          sceneCount = 0;
         if ( bMainDrew )
-            arrPending[pendingCount++] = ScenePendingJob{ SceneKey::makeActive(), _pFrameRenderer->getLastPendingPSOBatchCount() };
+            arrReadiness[sceneCount++] = SceneReadiness{ SceneKey::makeActive(), _pFrameRenderer->getLastPendingPSOBatchCount(), _pFrameRenderer->getLastFailedBatchCount() };
         // 볼륨 안개의 상태는 주 화면의 것만 올린다(미리보기 렌더러는 쓰지 않는다 — 에디터 창이 보이는 이유가 주 화면의 이유다).
         if ( bMainDrew )
         {
@@ -808,12 +808,13 @@ namespace sw
         if ( bCanDrawPreviews )
         {
             SW_PROFILE_SCOPE( "RT.ScenePreviews" );
-            for ( uint32 previewIndex = 0; previewIndex < packet._scenePreviewCount && pendingCount < arrPending.size(); ++previewIndex )
+            for ( uint32 previewIndex = 0; previewIndex < packet._scenePreviewCount && sceneCount < arrReadiness.size(); ++previewIndex )
             {
                 RenderFramePacket&   preview   = *packet._listScenePreview[previewIndex];
                 FrameRenderer* const pRenderer = _pOffscreenRenderers->execute( *_pFrameRenderer, _pDevice, preview, preview._clearColor );
-                // 실패는 렌더러가 로그로 남기고 타깃은 클리어 색으로 남는다 — 기다려도 나아지지 않으니 남은 일로 세지 않는다
-                arrPending[pendingCount++] = ScenePendingJob{ preview._sceneKey, pRenderer != nullptr ? pRenderer->getLastPendingPSOBatchCount() : 0u };
+                // 실패는 렌더러가 로그로 남기고 타깃은 클리어 색으로 남는다 — 기다려도 나아지지 않으니 남은 일이 아니라 실패로 센다
+                arrReadiness[sceneCount++] = pRenderer != nullptr ? SceneReadiness{ preview._sceneKey, pRenderer->getLastPendingPSOBatchCount(), pRenderer->getLastFailedBatchCount() }
+                                                                  : SceneReadiness{ preview._sceneKey, 0u, 1u };
             }
             for ( const SceneKey sceneKey : _pendingDeltas._listRetiredSceneKey )
             {
@@ -821,23 +822,20 @@ namespace sw
             }
             _pendingDeltas._listRetiredSceneKey.clear();
         }
-        ScopedLock<mutex> lock{ _scenePendingMutex };
-        _arrScenePending   = arrPending;
-        _scenePendingCount = pendingCount;
+        ScopedLock<mutex> lock{ _sceneReadinessMutex };
+        _arrSceneReadiness   = arrReadiness;
+        _sceneReadinessCount = sceneCount;
     }
 
-    bool RenderThread::findPendingMaterialPSOBatchCount( SceneKey sceneKey, uint32& outCount ) const
+    optional<RenderThread::SceneReadiness> RenderThread::findSceneReadiness( SceneKey sceneKey ) const
     {
-        ScopedLock<mutex> lock{ _scenePendingMutex };
-        for ( uint32 index = 0; index < _scenePendingCount; ++index )
+        ScopedLock<mutex> lock{ _sceneReadinessMutex };
+        for ( uint32 index = 0; index < _sceneReadinessCount; ++index )
         {
-            if ( _arrScenePending[index]._sceneKey == sceneKey )
-            {
-                outCount = _arrScenePending[index]._pendingBatchCount;
-                return true;
-            }
+            if ( _arrSceneReadiness[index]._sceneKey == sceneKey )
+                return _arrSceneReadiness[index];
         }
-        return false;
+        return nullopt;
     }
 
     bool RenderThread::readPresentedBytes( const string& path, bool bFromBackBuffer, vector<uint8>& outBytes, RHITextureMipSpan& outLayout, RHIFormat& outFormat )

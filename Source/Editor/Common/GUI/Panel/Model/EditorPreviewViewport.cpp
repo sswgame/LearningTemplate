@@ -41,7 +41,7 @@ namespace sw::editor
             static constexpr float32 kDefaultPitch        = 0.35f;
             static constexpr float32 kDefaultFieldOfViewY = 0.8f;
             static constexpr float32 kNearPlane           = 0.05f;
-            static constexpr float32 kFarPlane            = 200.0f; ///< 가장 가까운 먼 면. 대상이 크면 오빗 거리의 `kFarDistanceRatio` 배로 민다
+            static constexpr float32 kFarPlane            = 200.0f; ///< 가장 가까운 먼 면. 대상이 크면 오빗 거리의 `kFarDistanceRatio` 배나 맞춘 대상의 뒤쪽 끝까지 민다
             static constexpr float32 kFarDistanceRatio    = 2.0f;   ///< 맞춤 거리(반지름 / sin( 시야각 / 2 ))에서 대상 뒤쪽 끝까지 담는 배수
         };
     } // namespace
@@ -58,6 +58,8 @@ namespace sw::editor
         , _imageSize{}
         , _orbitTarget{ 0.0f, 0.0f, 0.0f }
         , _freeEye{ 0.0f, 0.0f, 0.0f }
+        , _framedCenter{ 0.0f, 0.0f, 0.0f }
+        , _framedRadius{ 0.0f }
         , _orbitDistance{ EditorPreviewViewportInternal::kDefaultDistance }
         , _orbitYaw{ EditorPreviewViewportInternal::kDefaultYaw }
         , _orbitPitch{ EditorPreviewViewportInternal::kDefaultPitch }
@@ -158,6 +160,8 @@ namespace sw::editor
     {
         const float32 distance = radius / MathUtil::sin( _fieldOfViewY * 0.5f );
         setOrbit( center, distance, _orbitYaw, _orbitPitch );
+        _framedCenter = center;
+        _framedRadius = radius;
     }
 
     void EditorPreviewViewport::computeViewProjection( float32 aspectRatio, float4x4& outViewProj, float3& outEye ) const
@@ -178,8 +182,11 @@ namespace sw::editor
         outEye                  = _bFreeCamera ? _freeEye : _orbitTarget - forward * _orbitDistance;
         const float3 lookTarget = _bFreeCamera ? _freeEye + forward : _orbitTarget;
         outView                 = float4x4::makeLookAt( outEye, lookTarget, float3{ 0.0f, 1.0f, 0.0f } );
-        const float32 farPlane  = MathUtil::max( EditorPreviewViewportInternal::kFarPlane, _orbitDistance * EditorPreviewViewportInternal::kFarDistanceRatio );
-        outProjection           = float4x4::makePerspectiveFieldOfView( _fieldOfViewY, aspectRatio, EditorPreviewViewportInternal::kNearPlane, farPlane );
+        // 맞춘 대상의 뒤쪽 끝은 휠로 다가가도 먼 면 안이다 — 오빗 거리만 보면 다가갈수록 먼 면이 줄어 큰 대상의 뒤가 잘린다.
+        const float32 framedDepth = ( _framedCenter - outEye ).getLength() + _framedRadius;
+        const float32 orbitDepth  = _orbitDistance * EditorPreviewViewportInternal::kFarDistanceRatio;
+        const float32 farPlane    = MathUtil::max( EditorPreviewViewportInternal::kFarPlane, MathUtil::max( orbitDepth, framedDepth ) );
+        outProjection             = float4x4::makePerspectiveFieldOfView( _fieldOfViewY, aspectRatio, EditorPreviewViewportInternal::kNearPlane, farPlane );
     }
 
     void EditorPreviewViewport::computeViewBasis( float3& outForward, float3& outRight, float3& outUp ) const
@@ -341,7 +348,10 @@ namespace sw::editor
         if ( prefabPath.empty() )
         {
             GameObject* pSkyObject = manager.createGameObject( hashed_string( "PreviewSky" ) );
-            return pSkyObject != nullptr && pSkyObject->addComponent<SkyComponent>() != nullptr ? pSkyObject : nullptr;
+            if ( pSkyObject == nullptr || pSkyObject->addComponent<SkyComponent>() != nullptr )
+                return pSkyObject;
+            EditorObjectRemoval::remove( manager, pSkyObject );
+            return nullptr;
         }
         GameObject* pSkyObject = PrefabCache::spawnInScene( manager, prefabPath, SpawnLifetime::Persistent );
         if ( pSkyObject == nullptr )

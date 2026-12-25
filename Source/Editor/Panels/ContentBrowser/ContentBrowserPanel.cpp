@@ -9,6 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
@@ -926,7 +927,9 @@ namespace sw::editor
         _lastRenderedImageCount = _renderedImageCount;
         _renderedImageCount     = 0;
         _thumbnailCache.update();
-        _renderedThumbnailCache.update( _model.getPreviewSourceRevision() );
+        // 임포트가 도는 동안은 색인이 엔진의 다시 읽기(임포트가 끝나야 돈다)보다 앞설 수 있다 — 옛 내용으로 그려 새 다이제스트를 적지 않게 렌더를 시작하지 않는다.
+        const uint64 sourceRevision = ContentBrowserViewModel::isImportBusy() ? 0 : _model.getPreviewSourceRevision();
+        _renderedThumbnailCache.update( sourceRevision, ContentBrowserViewModel::getReferenceIndex(), MonotonicClock::now() );
         // 썸네일은 워커가 읽고 프레임마다 몇 개씩 올린다 — 끝날 때까지 에디터 유휴(창 메시지까지 잠)로 들지 않게 연속 프레임을 청한다.
         if ( _thumbnailCache.hasPendingLoads() )
             requestAnimationFrame();

@@ -98,6 +98,8 @@ namespace sw::editor
 
         /** @brief 미리보기 씬입니다. 없으면 nullptr 입니다. 오브젝트는 이 씬의 매니저로 만듭니다. */
         Scene* getScene() const { return _pScene; }
+        /** @brief 그리는 씬의 키입니다(`CaptureReadiness` 가 이 씬의 렌더러를 찾는 열쇠). 씬이 없으면 비어 있습니다. */
+        const optional<SceneKey>& getSceneKey() const { return _sceneKey; }
         /** @brief 지금 렌더 타깃 핸들입니다. 스크린샷과 테스트에 씁니다. 없으면 0 입니다. */
         uint64 getRenderTarget() const;
         /** @brief 지금까지 `submitView` 가 호스트에 뷰를 알린 프레임 수입니다. 감시 값과 테스트에 씁니다. */
@@ -188,7 +190,9 @@ namespace sw::editor
         float2             _imagePosition;
         float2             _imageSize;
         float3             _orbitTarget;
-        float3             _freeEye; ///< 자유 카메라의 눈 위치(`_bFreeCamera` 일 때만 쓴다). 각은 오빗의 요 · 피치를 같이 쓴다
+        float3             _freeEye;      ///< 자유 카메라의 눈 위치(`_bFreeCamera` 일 때만 쓴다). 각은 오빗의 요 · 피치를 같이 쓴다
+        float3             _framedCenter; ///< 마지막으로 맞춘 대상(`frameSphere`)의 중심. 카메라가 다가가거나 옆으로 가도 먼 면이 대상 뒤쪽을 담는다
+        float32            _framedRadius;
         float32            _orbitDistance;
         float32            _orbitYaw;
         float32            _orbitPitch;

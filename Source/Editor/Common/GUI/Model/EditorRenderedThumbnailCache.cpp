@@ -2,23 +2,25 @@
 
 #include "Editor/Common/GUI/Model/EditorRenderedThumbnailCache.h"
 
-#include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Hash/Hash.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
 
+#include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Scene/EditorObjectRemoval.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Object/Prefab/SpawnLifetime.h"
@@ -49,9 +51,12 @@ namespace sw::editor
         : _viewport{}
         , _mapEntry{}
         , _job{}
-        , _lookupKey{}
         , _sourceRevision{ 0 }
-        , _frame{ 0 }
+        , _shaderRevision{ 0 }
+        , _shaderDigest{ 0 }
+        , _attemptCount{ 0 }
+        , _moduleUnloadingSubscription{}
+        , _moduleTypesRegisteredSubscription{}
     {
     }
 
@@ -75,6 +80,8 @@ namespace sw::editor
 
     void EditorRenderedThumbnailCache::clear()
     {
+        _moduleUnloadingSubscription.reset();
+        _moduleTypesRegisteredSubscription.reset();
         releaseScene();
         for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
         {
@@ -83,13 +90,40 @@ namespace sw::editor
         _mapEntry.clear();
     }
 
+    void EditorRenderedThumbnailCache::subscribeModulePhases()
+    {
+        if ( _moduleUnloadingSubscription.isActive() )
+            return;
+        using PhaseDelegate                   = ModuleRegistrationHostSubsystem::ModulePhaseDelegate;
+        ModuleRegistrationHostSubsystem& host = editor::getSubsystem<ModuleRegistrationHostSubsystem>();
+        _moduleUnloadingSubscription          = host.subscribeModulePhase( ModulePhase::Unloading, SW_DELEGATE_METHOD( PhaseDelegate, &EditorRenderedThumbnailCache::onModuleUnloading, this ) );
+        _moduleTypesRegisteredSubscription    = host.subscribeModulePhase( ModulePhase::TypesRegistered, SW_DELEGATE_METHOD( PhaseDelegate, &EditorRenderedThumbnailCache::onModuleTypesRegistered, this ) );
+    }
+
+    void EditorRenderedThumbnailCache::onModuleUnloading( string_view /*moduleName*/ )
+    {
+        releaseScene();
+    }
+
+    void EditorRenderedThumbnailCache::onModuleTypesRegistered( string_view /*moduleName*/ )
+    {
+        releaseScene(); // 내려간 사이에 시작한 그림도 컴포넌트가 빠져 있다
+        for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
+        {
+            Entry& entry = _mapEntry.valueAt( it );
+            if ( entry._subject == EditorThumbnailSubject::Prefab )
+                entry._state = EntryState::Pending;
+        }
+    }
+
     bool EditorRenderedThumbnailCache::hasPendingJobs() const
     {
         if ( _job.has_value() )
             return true;
         for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
         {
-            if ( it->_value._state == EntryState::Pending && isVisible( it->_value ) )
+            const bool bUnchecked = it->_value._state == EntryState::Pending || it->_value._revision != _sourceRevision; // 번호가 오른 것은 다음 `update` 가 다이제스트를 잰다
+            if ( bUnchecked && _mapEntry.isVisible( it->_value ) )
                 return true;
         }
         return false;
@@ -100,20 +134,15 @@ namespace sw::editor
         const bool bRendered = gv_editorRenderedThumbnails && subject != EditorThumbnailSubject::None;
         if ( assetID.empty() || bRendered == false )
             return nullptr;
-        PathText::normalizePathInto( assetID, _lookupKey );
-        Entry* pEntry = _mapEntry.touch( _lookupKey );
+        Entry* pEntry = _mapEntry.findVisible( assetID );
         if ( pEntry == nullptr )
         {
             Entry entry;
-            entry._assetID       = assetID;
-            entry._lastUsedFrame = _frame;
-            entry._subject       = subject;
-            _mapEntry.insertOrAssign( _lookupKey, entry );
+            entry._assetID = assetID;
+            entry._subject = subject;
+            _mapEntry.insertVisible( _mapEntry.getLookupKey(), std::move( entry ) );
             return nullptr;
         }
-        pEntry->_lastUsedFrame = _frame;
-        if ( pEntry->_state != EntryState::Pending && pEntry->_revision != _sourceRevision )
-            pEntry->_state = EntryState::Pending; // 다시 그리는 동안 옛 그림을 보인다
         if ( pEntry->_targetID == 0 )
             return nullptr;
         const EditorPreviewTargetState* pTarget = editor::getSubsystem<EditorRenderViewSubsystem>().findUIPreviewTargetState( pEntry->_targetID );
@@ -125,41 +154,80 @@ namespace sw::editor
         return nullptr;
     }
 
-    void EditorRenderedThumbnailCache::update( uint64 sourceRevision )
+    void EditorRenderedThumbnailCache::update( uint64 sourceRevision, const EditorAssetIndex& index, MonotonicNanoseconds now )
     {
-        ++_frame;
+        subscribeModulePhases();
+        _mapEntry.beginFrame();
         _sourceRevision = sourceRevision;
         if ( _job.has_value() )
         {
             const Entry* pEntry = _mapEntry.find( _job->_key );
-            if ( pEntry == nullptr || isVisible( *pEntry ) == false )
+            if ( pEntry == nullptr || _mapEntry.isVisible( *pEntry ) == false )
                 finishJob( EntryState::Pending );
         }
-        if ( _job.has_value() == false && _sourceRevision != 0 )
-            startNextJob();
+        if ( _sourceRevision != 0 )
+        {
+            refreshChangedEntries( index );
+            if ( _job.has_value() == false )
+                startNextJob( index, now );
+        }
         if ( _job.has_value() )
             stepJob();
+        if ( _job.has_value() )
+            expireJob( now ); // 이번 걸음에 끝난 것은 시한을 넘겼어도 받는다
         if ( hasPendingJobs() == false )
             _viewport.shutdown(); // 씬마다 렌더러가 하나 선다 — 그릴 것이 없으면 들지 않는다
-        evictOverCapacity();
+        _mapEntry.evictOverCapacity( &EditorRenderedThumbnailCache::releaseTarget );
     }
 
-    void EditorRenderedThumbnailCache::startNextJob()
+    uint64 EditorRenderedThumbnailCache::computeSourceDigest( const EditorAssetIndex& index, string_view assetID ) const
     {
+        return Hasher{}.add( _shaderDigest ).add( index.computeDependencyDigest( assetID ) ).finish();
+    }
+
+    void EditorRenderedThumbnailCache::refreshChangedEntries( const EditorAssetIndex& index )
+    {
+        if ( _shaderRevision != _sourceRevision )
+        {
+            _shaderRevision = _sourceRevision;
+            _shaderDigest   = index.computeShaderSourceDigest();
+        }
         for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
         {
-            Entry& entry = _mapEntry.valueAt( it );
-            if ( entry._state != EntryState::Pending || isVisible( entry ) == false )
+            Entry&     entry      = _mapEntry.valueAt( it );
+            const bool bUnchecked = entry._state != EntryState::Pending && entry._revision != _sourceRevision && _mapEntry.isVisible( entry );
+            if ( bUnchecked == false )
                 continue;
-            Job job;
-            job._key      = it->_key;
-            job._revision = _sourceRevision;
-            job._subject  = spawnSubject( entry._assetID, entry._subject );
-            _job          = std::move( job );
-            if ( _job->_subject.isValid() == false )
-                finishJob( EntryState::Failed );
-            return;
+            entry._revision = _sourceRevision;
+            if ( entry._drawnDigest != computeSourceDigest( index, entry._assetID ) )
+                entry._state = EntryState::Pending; // 다시 그리는 동안 옛 그림을 보인다
         }
+    }
+
+    void EditorRenderedThumbnailCache::startNextJob( const EditorAssetIndex& index, MonotonicNanoseconds now )
+    {
+        Entry* pNext = nullptr;
+        Job    job;
+        for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); ++it )
+        {
+            Entry&     entry     = _mapEntry.valueAt( it );
+            const bool bWaiting  = entry._state == EntryState::Pending && _mapEntry.isVisible( entry );
+            const bool bEarliest = pNext == nullptr || entry._attemptOrder < pNext->_attemptOrder;
+            if ( bWaiting == false || bEarliest == false )
+                continue;
+            pNext    = &entry;
+            job._key = it->_key;
+        }
+        if ( pNext == nullptr )
+            return;
+        pNext->_attemptOrder = ++_attemptCount;
+        job._revision        = _sourceRevision;
+        job._drawnDigest     = computeSourceDigest( index, pNext->_assetID );
+        job._deadline        = now + CaptureReadiness::kReadyWait;
+        job._subject         = spawnSubject( pNext->_assetID, pNext->_subject );
+        _job                 = std::move( job );
+        if ( _job->_subject.isValid() == false )
+            finishJob( EntryState::Failed );
     }
 
     GameObjectHandle EditorRenderedThumbnailCache::spawnSubject( const string& assetID, EditorThumbnailSubject subject )
@@ -192,7 +260,7 @@ namespace sw::editor
         const GameObject* pSubject = findObjectInScene( _viewport.getScene(), _job->_subject );
         if ( pSubject == nullptr )
         {
-            finishJob( EntryState::Failed ); // 프리팹이 스스로 사라졌거나 모듈이 내려가며 지웠다
+            finishJob( EntryState::Failed ); // 프리팹이 스스로 사라졌다
             return;
         }
         if ( _mapEntry.find( _job->_key )->_subject == EditorThumbnailSubject::Material )
@@ -200,7 +268,8 @@ namespace sw::editor
             // 머티리얼은 씬과 따로 읽힌다 — 읽기 전에는 배치가 없어 빈 그림이 다 그린 것으로 보인다. 후처리 머티리얼의 셰이더는 메시를 그리지 못한다.
             const Material*      pMaterial = pSubject->getComponent<MeshComponent>()->getMaterial();
             const AsyncLoadState state     = pMaterial != nullptr ? pMaterial->getInitState() : AsyncLoadState::Failed;
-            if ( state == AsyncLoadState::Idle || state == AsyncLoadState::Pending )
+            _job->_bMaterialLoading        = state == AsyncLoadState::Idle || state == AsyncLoadState::Pending;
+            if ( _job->_bMaterialLoading )
                 return;
             if ( state == AsyncLoadState::Failed || pMaterial->getPermutations().hasAlwaysDefine( kMaterialDomainPostProcessDefine ) )
             {
@@ -220,7 +289,7 @@ namespace sw::editor
                 return;
             }
             AABB bounds;
-            if ( tryComputeSubjectBounds( *pManager, bounds ) == false )
+            if ( MeshComponent::tryComputeVisibleBounds( *pManager, bounds ) == false )
             {
                 finishJob( EntryState::Failed );
                 return;
@@ -231,13 +300,28 @@ namespace sw::editor
 
         // 타깃은 청한 다음 프레임에 생긴다 — 그 전에는 낸 뷰가 없다.
         const bool bImageDrawn = _viewport.getRenderTarget() != 0 && _viewport.getSubmittedFrameCount() > 0 && _viewport.isImageReady();
-        _job->_readyFrameCount = bImageDrawn ? _job->_readyFrameCount + 1 : 0;
-        if ( _job->_readyFrameCount > kStableFrameCount )
+        if ( _job->_drawnFrames.record( bImageDrawn, CaptureReadiness::countFailedBatches( *_viewport.getSceneKey() ) != 0 ) )
         {
-            finishJob( EntryState::Ready );
+            finishJob( _job->_drawnFrames._bFailed ? EntryState::Failed : EntryState::Ready ); // 버린 배치의 까닭(셰이더 · PSO)은 렌더러가 오류로 남겼다
             return;
         }
         _viewport.submitView();
+    }
+
+    void EditorRenderedThumbnailCache::expireJob( MonotonicNanoseconds now )
+    {
+        // 셰이더 컴파일은 끝나거나 실패로 끝난다. `isImageReady` 로 보면 버려진 뷰도 남은 일이라 시한이 영영 다시 세어진다.
+        if ( CaptureReadiness::isCompilingShaders( *_viewport.getSceneKey() ) )
+            _job->_deadline = now + CaptureReadiness::kReadyWait;
+        if ( now < _job->_deadline )
+            return;
+        // 텍스처 읽기 수는 엔진 전체의 값이다. 먼저 따로 세어 두면 그 사이 끝난 읽기가 이 씬의 일로 보이지 않는다.
+        const uint32 sharedJobCount = CaptureReadiness::countPendingSceneJobs( nullptr );
+        const uint32 sceneJobCount  = CaptureReadiness::countPendingSceneJobs( _viewport.getScene()->getObjectManager() );
+        const bool   bAssetStuck    = _job->_bMaterialLoading || sceneJobCount > sharedJobCount;
+        if ( bAssetStuck )
+            SW_LOG_ERROR_ID( "EditorRenderedThumbnailCache.AssetNotLoaded", "'%#' 의 썸네일을 그리지 못했다 - 에셋 읽기가 %#초 안에 끝나지 않았다", _job->_key, CaptureReadiness::kReadyWait.toSeconds() );
+        finishJob( bAssetStuck ? EntryState::Failed : EntryState::Pending );
     }
 
     void EditorRenderedThumbnailCache::finishJob( EntryState state )
@@ -250,41 +334,14 @@ namespace sw::editor
             releaseTarget( *pEntry );
             if ( state == EntryState::Ready )
                 pEntry->_targetID = _viewport.takeRenderTarget();
-            pEntry->_state    = state;
-            pEntry->_revision = _job->_revision;
+            pEntry->_state       = state;
+            pEntry->_revision    = _job->_revision;
+            pEntry->_drawnDigest = _job->_drawnDigest;
         }
         GameObjectManager* pManager = Scene::findObjectManager( _viewport.getScene() );
         GameObject*        pSubject = findObjectInScene( _viewport.getScene(), _job->_subject );
         if ( pManager != nullptr && pSubject != nullptr )
             EditorObjectRemoval::remove( *pManager, pSubject );
         _job = nullopt;
-    }
-
-    void EditorRenderedThumbnailCache::evictOverCapacity()
-    {
-        while ( _mapEntry.size() > kCapacity )
-        {
-            const auto itOldest = _mapEntry.begin();
-            if ( isVisible( itOldest->_value ) )
-                return; // 화면에 보이는 수가 용량보다 많으면 잠시 넘친다
-            releaseTarget( _mapEntry.valueAt( itOldest ) );
-            (void)_mapEntry.erase( itOldest );
-        }
-    }
-
-    bool EditorRenderedThumbnailCache::tryComputeSubjectBounds( const GameObjectManager& manager, AABB& outBounds )
-    {
-        outBounds = AABB::empty();
-        for ( const MeshComponent* pMesh : manager.getPrimitiveRegistry().getAll() )
-        {
-            const bool bLive  = pMesh != nullptr && pMesh->isPendingDestroy() == false;
-            const bool bShown = bLive && pMesh->isActiveInHierarchy() && pMesh->isVisible();
-            if ( bShown == false )
-                continue;
-            AABB box;
-            if ( pMesh->getRawMesh() != nullptr && pMesh->getWorldBox( box ) ) // 메시가 없으면 단위 상자를 돌려준다
-                outBounds = outBounds.unionWith( box );
-        }
-        return outBounds.isValid();
     }
 } // namespace sw::editor

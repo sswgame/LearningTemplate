@@ -75,6 +75,7 @@ namespace sw
         , _viewResources{ _pDevice, _pipelineResource, _state._settings, _autoExposure, _upscale }
         , _pipeline{}
         , _lastPendingPSOBatchCount{ 0 }
+        , _lastFailedBatchCount{ 0 }
         , _bOffscreenRenderer{ SW_FALSE }
         , _pCapture{ IFrameCapture::create( _pDevice, _state.getMainView()._transientPool, _pipelineResource ) }
         , _displayEncode{ _pDevice, _psoManager }
@@ -875,6 +876,7 @@ namespace sw
         _publishedStrandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
         _publishedWaterRippleSources.store( _state._waterRipple.getSourceCount() );
         _lastPendingPSOBatchCount = _passExecutor.getPendingPSOBatchCount();
+        _lastFailedBatchCount     = _passExecutor.getFailedBatchCount();
         _publishedPSOBaseFallbackBatches.store( _passExecutor.getBaseFallbackPSOBatchCount() );
         _publishedPSOBaseFallbackBatchesTotal.add( _passExecutor.getBaseFallbackPSOBatchCount() );
         // 타임스탬프 슬롯은 디바이스에 하나다 — 미리보기 렌더러가 읽고 켜고 끄면 주 렌더러의 GPU 시간이 흔들린다.

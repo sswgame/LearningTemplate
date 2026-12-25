@@ -169,6 +169,13 @@ namespace sw::editor
         /** @brief @p targetPath 를 적은 서로 다른 파일 수입니다. */
         uint32 countReferrerFiles( string_view targetPath ) const;
         /**
+         * @brief @p assetID 와 그것이 (사슬로) 적은 모든 대상의 도장(크기 · 쓰기 시각)을 접은 값입니다. 값이 같으면 그 에셋을 다시 읽어도 같은 내용입니다. 대상이 생기거나 사라져도 값이 바뀝니다.
+         * @details 글에 적힌 참조만 따라간다 — 머티리얼은 엔진 셰이더를 이름으로 고르므로 셰이더는 `computeShaderSourceDigest` 로 따로 본다. 색인에 없는 이름(내장 도형)은 늘 같은 값이다.
+         */
+        [[nodiscard]] uint64 computeDependencyDigest( string_view assetID ) const;
+        /** @brief 셰이더 원본과 include 조각 전체의 도장을 접은 값입니다. 색인의 모든 줄을 훑으므로 색인이 바뀐 때만 부릅니다. */
+        [[nodiscard]] uint64 computeShaderSourceDigest() const;
+        /**
          * @brief 아는 파일의 에셋 id 를 디스크 표기(`EditorAssetEntry::_displayPath`)로 모두 모읍니다(선택 팝업 · Open · Quick Open 의 목록). 먼저 출력 목록을 비우며, 정렬합니다.
          * @details 종류로 거르기는 부르는 쪽이 한다 — 종류 등록(`EditorAssetTypeRegistry`)은 이 색인보다 위 층이다. 디스크를 걷지 않는다.
          */

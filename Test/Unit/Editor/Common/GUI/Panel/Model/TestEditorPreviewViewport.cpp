@@ -110,7 +110,7 @@ SW_TEST_CASE( EditorPreviewViewportTest, WheelDolliesOrbitAndMovesFreeCamera )
     SW_EXPECT_NEAR( viewport.getOrbitDistance(), distance, 0.0001f );
 }
 
-/** @brief [EditorPreviewViewportTest] 작은 대상은 반지름만큼 다가가고, 기본 먼 면(200 m)보다 큰 대상도 뒤쪽 끝까지 먼 면 안에 듭니다. */
+/** @brief [EditorPreviewViewportTest] 작은 대상은 반지름만큼 다가가고, 기본 먼 면(200 m)보다 큰 대상은 맞춘 뒤 휠로 다가가도 뒤쪽 끝까지 먼 면 안에 듭니다. */
 SW_TEST_CASE( EditorPreviewViewportTest, FramesSmallAndHugeSubjects )
 {
     EditorPreviewViewport viewport;
@@ -121,12 +121,19 @@ SW_TEST_CASE( EditorPreviewViewportTest, FramesSmallAndHugeSubjects )
 
     const float32 radius = 400.0f;
     viewport.frameSphere( float3{}, radius );
-    float4x4 view{};
-    float4x4 projection{};
-    float3   eye{};
-    viewport.computeViewAndProjection( 1.0f, view, projection, eye );
-    const float32 backDepth = viewport.getOrbitDistance() + radius;
-    SW_EXPECT_TRUE( ( backDepth * projection._33 + projection._43 ) / backDepth <= 1.0f );
+    const auto containsBack = [&viewport, radius]() -> bool
+    {
+        float4x4 view{};
+        float4x4 projection{};
+        float3   eye{};
+        viewport.computeViewAndProjection( 1.0f, view, projection, eye );
+        const float32 farPlane = projection._43 / ( 1.0f - projection._33 );
+        return farPlane >= ( viewport.getOrbitDistance() + radius ) * 0.99f; // 행렬에서 되짚은 값의 반올림 여유
+    };
+    SW_EXPECT_TRUE( containsBack() );
+    viewport.processPointerInput( TestEditorPreviewViewportInternal::makeWheel( 1000.0f ) );
+    SW_EXPECT_TRUE( viewport.getOrbitDistance() < radius );
+    SW_EXPECT_TRUE( containsBack() );
 }
 
 /** @brief [EditorPreviewViewportTest] 그린 타깃을 넘기면 뷰포트는 새 타깃을 쓰고 그린 수를 처음부터 셉니다. 연 적이 없으면 넘길 타깃이 없습니다. */

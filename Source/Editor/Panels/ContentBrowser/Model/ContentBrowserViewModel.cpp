@@ -831,6 +831,11 @@ namespace sw::editor
         return ContentBrowserViewModelInternal::getHotReload().getReferenceIndex();
     }
 
+    bool ContentBrowserViewModel::isImportBusy()
+    {
+        return ContentBrowserViewModelInternal::getHotReload().isImportBusy();
+    }
+
     bool ContentBrowserViewModel::isReferenceScanPending()
     {
         return ContentBrowserViewModelInternal::getHotReload().isReferenceScanPending();

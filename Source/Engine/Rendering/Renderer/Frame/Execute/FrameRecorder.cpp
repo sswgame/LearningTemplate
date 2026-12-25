@@ -256,6 +256,7 @@ namespace sw
         , _pMainOutputCanvasView{ nullptr }
         , _frameArena{}
         , _pendingPSOBatchCount{ 0 }
+        , _failedBatchCount{ 0 }
         , _fallbackPSOBatchCount{ 0 }
         , _baseFallbackPSOBatchCount{ 0 }
         , _meshletDrawCount{ 0 }
@@ -343,6 +344,7 @@ namespace sw
 
         _pCmd->beginCommandList();
         _pendingPSOBatchCount.store( 0, std::memory_order_relaxed );
+        _failedBatchCount.store( 0, std::memory_order_relaxed );
         _fallbackPSOBatchCount.store( 0, std::memory_order_relaxed );
         _baseFallbackPSOBatchCount.store( 0, std::memory_order_relaxed );
         _meshletDrawCount.store( 0, std::memory_order_relaxed );
@@ -2507,6 +2509,7 @@ namespace sw
         {
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SceneDrawWithoutCulling",
                                   "Pass '%#' draws scene batches with GPU-filled indirect counts, but GPU culling did not run this frame - the batches are not drawn", context._passName );
+            _failedBatchCount.fetch_add( 1, std::memory_order_relaxed );
             return;
         }
 
@@ -2573,6 +2576,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoBatchPSORow", "Pass '%#' draws scene batches with a PSO that the frame PSO table does not have (view mode %#) - the batches are not drawn", context._passName,
                                       getEnumName( arrDrawMode[drawRound] ) );
+                _failedBatchCount.fetch_add( 1, std::memory_order_relaxed );
                 continue;
             }
             SW_ASSERT( state._listVariant.size() == state._batches.size() );
@@ -2635,7 +2639,11 @@ namespace sw
             if ( headPSO._bBaseFallback != SW_FALSE )
                 _baseFallbackPSOBatchCount.fetch_add( 1, std::memory_order_relaxed );
         }
-        // 변형이 없는 묶음(0)은 그리지 않는다 — 앞 묶음의 PSO 로 그리면 틀린 그림이다. 실패는 만들 때 오류를 남겼다.
+        else if ( batchPSO == nullptr )
+        {
+            _failedBatchCount.fetch_add( 1, std::memory_order_relaxed ); // 만들지 못했다 — 오류는 만들 때 남겼다
+        }
+        // 변형이 없는 묶음(0)은 그리지 않는다 — 앞 묶음의 PSO 로 그리면 틀린 그림이다.
         if ( batchPSO == nullptr )
             return false;
         if ( context._lastLayoutPSO != batchPSO )
@@ -2658,7 +2666,10 @@ namespace sw
 
         // 루트 상수 = { 머티리얼 원소 수 }. 그룹 안에서 같다(머티리얼 버퍼가 같은 배치만 묶인다 — `findMaterialBindingBreak`).
         if ( registerMaterialBuffer( context, headBinding, batchPSO ) == false )
+        {
+            _failedBatchCount.fetch_add( 1, std::memory_order_relaxed );
             return false;
+        }
         // 네이티브 bindless 는 배치 텍스처 칸이 비어 있다(번호는 머티리얼 원소에 있고, 생존 검사는 GPUScene::upload 가 한다).
         const RHITextureSRVIndex* pEmulatedTextureSRV = _pDevice->supportsNativeBindlessSampling() ? nullptr : headBinding._emulatedMaterialTextures._arrSRV;
         if ( bindForDraw( context, batchPSO, headBinding._materialCb, pEmulatedTextureSRV ) == false )
