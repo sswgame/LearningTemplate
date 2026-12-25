@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 
 from common.cpp_text import BODY_OPEN, find_param_list_end, get_line_of, match_brace
-from lint.class_members import ClassInfo, collect_classes, collect_functions, FunctionDeclaration, is_constructor_head
+from lint.class_members import ClassInfo, collect_classes, collect_free_functions, FunctionDeclaration, is_constructor_head
 from lint.rules.cpp_style.finding import Finding, HINT
 from lint.rules.cpp_style.member_shapes import public_field_name
 
@@ -298,5 +298,5 @@ def find_free_function_problems(code: str, relative: str) -> list[Finding]:
     enums = set(ENUM_NAME.findall(code))
     return [(function.line, f"헤더의 자유 함수 `{function.name}` — 다루는 형식의 멤버로, 주인이 없으면 `XxxUtil` 정적 구조체로 옮긴다(CppStyle.md Helpers). "
                             f"그 절의 예외에 드는 자리면 {HINT.format(FREE_FUNCTION)} 적는다", FREE_FUNCTION, f"{relative}|{function.name}")
-            for function in collect_functions(code)
-            if function.owner == "" and function.name not in ARGUMENT_LOOKUP_NAMES and not _is_enum_only_function(function, code, enums)]
+            for function in collect_free_functions(code)
+            if function.name not in ARGUMENT_LOOKUP_NAMES and not _is_enum_only_function(function, code, enums)]

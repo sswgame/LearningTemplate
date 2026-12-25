@@ -306,10 +306,15 @@ def _parse_function(statement: str, owner: str, line: int) -> FunctionDeclaratio
     return FunctionDeclaration(match.group("name"), owner, is_static, match.group("result").strip(), list_parameter, flat[close + 1:].strip(), line)
 
 
+def collect_free_functions(code: str) -> list[FunctionDeclaration]:
+    """@p code 의 이름공간 범위 자유 함수 선언."""
+    list_found = [_parse_function(statement, "", line) for line, statement in _collect_members(code)[1]]
+    return [function for function in list_found if function is not None]
+
+
 def collect_functions(code: str) -> list[FunctionDeclaration]:
     """@p code 의 함수 선언 — 클래스 멤버(정적 포함)와 이름공간 범위의 자유 함수."""
-    classes, list_statement = _collect_members(code)
+    classes, _ = _collect_members(code)
     list_found = [_parse_function(statement, info.name, line) for info in classes
                   for line, statement in [*((line, statement) for kind, _, line, statement in info.items if kind == "func"), *info.static_statements]]
-    list_found += [_parse_function(statement, "", line) for line, statement in list_statement]
-    return [function for function in list_found if function is not None]
+    return [function for function in list_found if function is not None] + collect_free_functions(code)
