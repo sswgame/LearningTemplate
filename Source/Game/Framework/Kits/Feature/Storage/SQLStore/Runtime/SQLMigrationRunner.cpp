@@ -111,11 +111,12 @@ namespace sw
                     errorBuilder.appendFormat( "%#, %#", listPath, document.getLastError() );
                     return unexpected( Error{ ErrorKind::InvalidArgument, "migration list is not XML", errorBuilder.view() } );
                 }
-                const XMLNode root = document.getRoot( "SQLMigrationList" );
-                if ( root.isValid() == false || root.getFirstAttribute().isValid() )
+                const XMLNode     root = document.getRoot( "SQLMigrationList" );
+                ValidationContext context( listPath );
+                // 뿌리는 속성을 받지 않는다 — 아는 이름이 없으니 적힌 속성은 모두 모르는 이름이다.
+                if ( root.isValid() == false || root.reportUnknownAttributes( nullptr, 0, context ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "migration list must be a <SQLMigrationList> element without attributes", listPath } );
                 outListEntry.clear();
-                ValidationContext context( listPath );
                 for ( const XMLNode node : root.children() )
                 {
                     auto [entry, bEntryRead] = XMLFields::readProperties<SQLMigrationListEntry>( node, context );

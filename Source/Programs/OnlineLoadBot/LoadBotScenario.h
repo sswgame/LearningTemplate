@@ -109,7 +109,7 @@ namespace sw
         WaitMatch,
         PartyCreate,
         LiveOpsState,
-        GameConnect,       ///< 전용 서버의 게임 UDP 포트에 붙는다(실행 인자 `--game-address`) — Profiler 탭이 보는 `net.stats` 세션(서버 디버깅 S5)
+        GameConnect,       ///< 게임 UDP 포트에 붙는다(전용 서버는 실행 인자 `--game` 과 접속 티켓, 로컬 서버는 평문) — Profiler 탭이 보는 `net.stats` 세션(서버 디버깅 S5)
         GameDisconnect,    ///< 게임 UDP 세션을 끊는다
         Pick,              ///< 자식 단계 하나를 `_weight` 비율로 골라 돈다(행동 비율)
         EconomyWallet,     ///< 지갑(원장 잔액) 읽기
@@ -336,12 +336,14 @@ namespace sw
     /** @brief 시나리오 하나입니다. */
     struct LoadBotScenario
     {
+        static constexpr int32 kMaxBotCount = 10000; ///< 한 프로세스가 띄울 봇 수의 상한(봇마다 연결 · 버퍼를 미리 잡는다) — 시나리오의 `_clients` 와 명령줄 `--clients` 가 함께 쓴다
+
         vector<LoadBotStep> _listStep{};
         string              _name{}; ///< 파일 이름(확장자 뺌, `loadFromFile`). 글에서 읽으면 비어 있다
         string              _region{ "kr" };
-        // 부하 값 셋은 시나리오의 `_load{ _clients, _rampUp, _duration }` 한 곳에서 온다(명령줄 · 다른 파일에 두 벌 두지 않는다).
+        // 부하 값 셋은 시나리오의 `_load{ _clients, _rampUp, _duration }` 한 곳에서 온다. 명령줄 `--clients` 는 그 값을 기준으로 규모만 바꾼다(`scaleToBotCount`).
         Duration        _rampUp{};
-        Duration        _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
+        Duration        _duration{}; ///< 늘린 뒤 이만큼 지나면 끝낸다. 다 돌지 못한 봇은 `run.timeout` 오류다
         int32           _botCount{ 0 };
         uint32          _seed{ 1 };
         LoadBotPacing   _pacing{ LoadBotPacing::Closed };                ///< `_pacing` 칸(필수) — 열린 루프면 지연을 보내려던 시각부터 잰다(`LoadBotSchedule`)
@@ -352,5 +354,13 @@ namespace sw
         /** @brief 파일을 읽습니다. 실패하면 그 이유(대상은 경로 · 칸 이름)입니다. */
         [[nodiscard]] static expected<LoadBotScenario> loadFromFile( const AbsolutePath& path );
         [[nodiscard]] static expected<LoadBotScenario> loadFromDetachedText( string_view jsonText );
+
+        /**
+         * @brief 읽은 시나리오의 규모를 봇 @p botCount 로 바꿉니다. 도착률 실행기는 초당 도착 수도 같은 비율로 바꿉니다(길이는 그대로라 규모마다 걸리는 시간이 같다).
+         * @details 봇 수가 1..`kMaxBotCount` 밖이거나 바뀐 도착률이 정수가 아니면 오류이고 아무것도 바꾸지 않는다. 반올림하면 도착 수가 봇 풀과 어긋나 버린 도착이나 놀리는 봇이 조용히 생긴다.
+         */
+        [[nodiscard]] expected<void> scaleToBotCount( int32 botCount );
+        /** @brief 단계 나무 어디에든 @p action 이 있으면 true 입니다. */
+        [[nodiscard]] bool hasAction( LoadBotAction action ) const;
     };
 } // namespace sw

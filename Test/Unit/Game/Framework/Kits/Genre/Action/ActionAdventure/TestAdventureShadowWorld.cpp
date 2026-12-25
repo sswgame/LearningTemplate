@@ -111,7 +111,7 @@ SW_TEST_CASE( AdventureShadowWorldTest, EnteringWithoutTheCharmTransformsUntilTh
     SW_REQUIRE_TRUE( world.shift( rules, float2{ 0.0f, 0.0f }, false ) == AdventureWorldShift::Returned );
     SW_REQUIRE_TRUE( world.shift( rules, float2{ 0.0f, 0.0f }, false ) == AdventureWorldShift::Entered );
     SW_EXPECT_TRUE( world.isTransformed() );
-    world.wakeInLight(); // 쓰러져 빛 세계에서 일어선다
+    world.returnToLight(); // 쓰러져 빛 세계에서 일어선다
     SW_EXPECT_FALSE( world.isTransformed() );
     SW_EXPECT_FALSE( world.isShadow() );
 }

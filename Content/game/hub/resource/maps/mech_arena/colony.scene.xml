@@ -171,6 +171,7 @@
 							<item>bulwark</item>
 						</_listPlayerMech>
 						<_listPlayerSkill>
+							<item>overdrive</item>
 							<item>last_stand</item>
 						</_listPlayerSkill>
 						<_listAllyPlacement>
@@ -181,7 +182,10 @@
 							<MechArenaPilotPlacement _mechID="sentry" _position="6,0,18" />
 						</_listEnemyPlacement>
 					</NetMechArenaGameModeComponent>
-					<MechArenaViewComponent _localID="1524694205250410930" _moveAction="Move" _fireAction="MechArena.Fire" _meleeAction="MechArena.Melee" _specialAction="MechArena.Special" _dashAction="MechArena.Dash" _jumpAction="MechArena.Jump" _lockAction="MechArena.Lock" _developAction="MechArena.Develop" _paintAction="MechArena.Paint" _mechHeight="2.4" _projectilePrefab="guid:46020303de234efab657c1da11224cea" _projectilePoolSize="32">
+					<MechArenaViewComponent _localID="1524694205250410930" _moveAction="Move" _fireAction="MechArena.Fire" _meleeAction="MechArena.Melee" _specialAction="MechArena.Special" _dashAction="MechArena.Dash" _jumpAction="MechArena.Jump" _lockAction="MechArena.Lock" _transformAction="MechArena.Transform" _developAction="MechArena.Develop" _paintAction="MechArena.Paint" _mechHeight="2.4" _projectilePrefab="guid:46020303de234efab657c1da11224cea" _projectilePoolSize="32">
+						<_listSkillAction>
+							<item>MechArena.Skill</item>
+						</_listSkillAction>
 						<_listPilotBody>
 							<item>20</item>
 							<item>21</item>

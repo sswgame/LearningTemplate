@@ -54,6 +54,11 @@ namespace sw
         /** @brief 금화를 더해 저장합니다(시나리오 · 확인용). */
         FUNCTION( DevCommand = "survivors.grant_gold", Tooltip = "Add gold to the account progress" )
         void grantGold( int32 amount );
+        [[nodiscard]] FUNCTION( DevCommand = "survivors.seed", Tooltip = "Reopen the preparation with another run seed (picks the branching map)" ) bool devSetSeed( int32 seed );
+        [[nodiscard]] FUNCTION( DevCommand = "survivors.take", Tooltip = "Take an upgrade a number of times without a level up" ) bool devTake( const hashed_string& upgradeID, int32 rankCount );
+        [[nodiscard]] FUNCTION( DevCommand = "survivors.end_segment", Tooltip = "Fill the time of the current segment" ) bool devEndSegment();
+        [[nodiscard]] FUNCTION( DevCommand = "survivors.hurt", Tooltip = "Take health from the player" ) bool devHurt( float32 damage );
+        [[nodiscard]] FUNCTION( DevCommand = "survivors.spawn", Tooltip = "Put a ring of enemies around the player at a distance (m)" ) bool devSpawn( int32 count, float32 distance );
 
         // ---- 읽기 ----
         bool isAwaitingCommand() const { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
@@ -87,6 +92,20 @@ namespace sw
         optional<int32> findHeat() const;
         FUNCTION( Watch = "Survivors.Choices", Tooltip = "Choices in the current phase" )
         optional<int32> findChoiceCount() const;
+        FUNCTION( Watch = "Survivors.PlayerHealth", Tooltip = "Health of the player" )
+        optional<float32> findPlayerHealth() const;
+        FUNCTION( Watch = "Survivors.EnemyHealth", Tooltip = "Health of the oldest enemy alive, none without enemies" )
+        optional<float32> findEnemyHealth() const;
+        FUNCTION( Watch = "Survivors.Floor", Tooltip = "Floor of the current segment (0 = first)" )
+        optional<int32> findFloor() const;
+        FUNCTION( Watch = "Survivors.NodeKind", Tooltip = "Branch kind of the current segment" )
+        optional<hashed_string> findNodeKind() const;
+        FUNCTION( Watch = "Survivors.Rerolls", Tooltip = "Rerolls left in this run" )
+        optional<int32> findRerollCount() const;
+        FUNCTION( Watch = "Survivors.Banishes", Tooltip = "Banishes left in this run" )
+        optional<int32> findBanishCount() const;
+        FUNCTION( Watch = "Survivors.Rank", Tooltip = "Rank in this run of the upgrade given as key" )
+        optional<int32> findRank( const hashed_string& upgradeID ) const;
 
     protected:
         [[nodiscard]] bool startGame() override;

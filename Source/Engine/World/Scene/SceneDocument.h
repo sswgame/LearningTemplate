@@ -198,6 +198,11 @@ namespace sw
             string _nestedPrefab;  ///< 런타임 칸. 떠 둔 부품의 원본 프리팹 경로(`PrefabNestedPart::_prefabPath`)
             string _nestedPartKey; ///< 런타임 칸. 떠 둔 부품의 노드 키(`PrefabNestedPart::_partKey`)
             /**
+             * @brief 런타임 칸. 떠 둔 프리팹 인스턴스 · 부품이 나온 프리팹의 판입니다(`Scene::PlacedPrefab::_sourceHash` · `PrefabNestedPart::_sourceHash`). 저작 씬 오브젝트는 0 이다.
+             * @details 에디터가 옛 판의 인스턴스로 프리팹을 덮지 않게 쓰는 값이라 세이브에는 싣지 않는다.
+             */
+            uint64 _prefabSourceHash{ 0 };
+            /**
              * @brief 런타임 칸. `_componentStateBytes` 에 값 그대로 실린 오브젝트 id 의 대상입니다. 다시 지으면 id 가 바뀌어 파일 id 로 지금 id 를 찾는다(`Scene::restoreComponentStates`).
              * @details 세이브에 싣는다(`writeSavedNodes`). 파일 id 가 없는 대상(파생 · 지워진 것)은 들지 않는다.
              */

@@ -206,6 +206,11 @@ namespace sw
         if ( serverConfig._servicePort <= 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the online service config exists but the server config's _servicePort is 0", path } );
 
+        // 디렉터리는 정원까지 배정하고 게임 포트는 상한까지 받는다. 상한이 모자라면 배정받은 손님이 접속에서 거절되므로 기동을 멈춘다.
+        const int32 gameConnectionLimit = serverConfig._maxGameConnectionsPerShard * serverConfig._gamePortShardCount;
+        if ( gameConnectionLimit < onlineConfig._capacity )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "온라인 설정의 _capacity 가 게임 포트가 받을 연결 수(_maxGameConnectionsPerShard x _gamePortShardCount)보다 크다", path } );
+
         OnlineServerRuntimeDesc settings;
         settings._config          = std::move( onlineConfig );
         settings._pMetricRegistry = &context._metricRegistry;

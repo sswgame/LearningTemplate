@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  클래식 JRPG 의 합동기입니다. 보스전(HP 100, 방어 0) 첫 라운드에 두 사람이 기본 공격으로 콤보 점수 2 를 모으고(피해 61 ~ 78), 둘째 라운드에 합동기 lantern_cinder(점수 2, 위력 30 + 두 공격력의 절반)로 끝냅니다.
+  풀숲의 전투 둘은 길목이라 지나갑니다. 실행: ctest -R Scenario.hub
+-->
+<Scenario name="game.classic_jrpg.classic_jrpg_combo" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="classicjrpg"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="JRPG.Gold" equals="10" timeoutFrames="120"/>
+	<DevCommand line="jrpg.resetStory Director"/> <!-- 첫 장의 보스(hollow_stag) -->
+	<ActionAxis name="Move" x="1" holdTime="1.2"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.Gold" equals="17" timeoutFrames="240"/>
+	<ActionAxis name="Move" x="1" holdTime="1.2"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.Gold" equals="24" timeoutFrames="240"/>
+	<ActionAxis name="Move" x="1" holdTime="1"/>
+	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Expect watch="JRPG.EnemiesAlive" equals="1"/>
+	<Expect watch="JRPG.ComboPoints" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<!-- 점수가 모자라면 받지 않는다 -->
+	<Action name="JRPG.Combo"/>
+	<AdvanceSimulation frames="2"/>
+	<Expect watch="JRPG.CommandMember" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
+	<Action name="JRPG.Attack"/>
+	<WaitUntil watch="JRPG.BattleRound" equals="1" timeoutFrames="300"/>
+	<Expect watch="JRPG.ComboPoints" equals="2"/>
+	<Expect watch="JRPG.EnemiesAlive" equals="1"/>
+	<WaitUntil watch="JRPG.CommandMember" equals="0" timeoutFrames="30"/>
+	<Action name="JRPG.Combo"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="300"/>
+	<Expect watch="JRPG.ComboPoints" equals="0"/>
+	<Expect watch="JRPG.EnemiesAlive" equals="0"/>
+	<Expect watch="JRPG.BattleRound" equals="2"/>
+	<DevCommand line="jrpg.resetStory Director"/> <!-- 이 기계의 챕터 기록을 남기지 않는다 -->
+	<Pass/>
+</Scenario>

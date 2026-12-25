@@ -56,7 +56,6 @@ SW_TEST_CASE( ContentRulesTest, CatalogReadsAgeLimits )
  */
 SW_TEST_CASE( ContentRulesTest, RatingCatalogComesFromGameSettings )
 {
-    constexpr const utf8* kSettingsFormat = "<GameSettings><startMap>game/probe/maps/start.scene.xml</startMap><defaultLanguage>ko_kr</defaultLanguage>";
     const hashed_string     bloodRule{ "content.blood" };
     MemoryLocalStoreBackend database;
     LocalStoreSubsystem     store{ make_unique<test::ImmediateLocalStore>( &database, LocalSealContext{} ) };
@@ -71,14 +70,14 @@ SW_TEST_CASE( ContentRulesTest, RatingCatalogComesFromGameSettings )
     SW_EXPECT_TRUE( hubRating.readRule( bloodRule ).has_value() );
 
     GameSettings missingSettings;
-    SW_REQUIRE_TRUE( missingSettings.loadFromDetachedText( string( kSettingsFormat ) + "<contentRating>game/probe/data/none.contentrules.xml</contentRating></GameSettings>", "probe" ) );
+    SW_REQUIRE_TRUE( missingSettings.loadFromDetachedText( R"(<GameSettings startMap="game/probe/maps/start.scene.xml" defaultLanguage="ko_kr" contentRating="game/probe/data/none.contentrules.xml"/>)", "probe" ) );
     ContentRatingSubsystem missingRating{ store, missingSettings };
     SW_EXPECT_LOG( "Xml.ReadFailed" );
     SW_EXPECT_LOG( "ContentRating.CatalogNotRead" );
     SW_EXPECT_TRUE( missingRating.initializeSubsystem() == SubsystemInitResult::Failed );
 
     GameSettings bareSettings;
-    SW_REQUIRE_TRUE( bareSettings.loadFromDetachedText( string( kSettingsFormat ) + "</GameSettings>", "probe" ) );
+    SW_REQUIRE_TRUE( bareSettings.loadFromDetachedText( R"(<GameSettings startMap="game/probe/maps/start.scene.xml" defaultLanguage="ko_kr"/>)", "probe" ) );
     ContentRatingSubsystem bareRating{ store, bareSettings };
     SW_EXPECT_TRUE( bareRating.initializeSubsystem() == SubsystemInitResult::Succeeded );
     SW_EXPECT_FALSE( bareRating.readRule( bloodRule ).has_value() );

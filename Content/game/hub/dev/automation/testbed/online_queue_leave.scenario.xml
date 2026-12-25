@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  매칭 줄에서 빠지기 — 프로세스 안 서버(Config/Server/Online/Hub.json). raid_duo 는 둘이 모여야 서므로 혼자면 줄에 남는다.
+  ① 줄에 선다. ② 스스로 빠지면 서버가 취소를 확인하고 매치 걸음이 처음으로 돌아온다(실패 경고가 아니다). ③ 다시 설 수 있고, 또 빠진 뒤에도 배정은 없다.
+-->
+<Scenario name="game.testbed.online_queue_leave" fixedDelta="0.0166667" timeoutFrames="20000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" needsModule="Game_Server_Matchmaking">
+	<AllowLog id="LoginTicketKey.AccountKitNoTicketKeySecretEnvironment" reason="프로세스 안 개발 서버는 티켓 주 키 없이 개발 키를 쓴다 - 게임 접속 티켓을 쓰지 않는다"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<DevCommand line="online.local.start Config/Server/Online/Hub.json"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeout="20"/>
+	<Expect watch="Online.SessionState" is="Ready"/>
+	<DevCommand line="hub.online.login 1"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<!-- ① -->
+	<DevCommand line="minigame.enter shooter3d_raid"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineQueued" equals="1" timeoutWall="30"/>
+	<Expect watch="Hub.MatchState" is="Queued"/>
+	<Expect watch="Hub.OnlineQueueResult" is="Ok"/>
+	<!-- ② -->
+	<DevCommand line="hub.online.party unqueue"/>
+	<WaitUntil watch="Hub.PartyResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.MatchState" is="None" timeoutWall="30"/>
+	<ExpectLog id="Hub.OnlineQueueLeft" count="1"/>
+	<!-- ③ -->
+	<DevCommand line="minigame.enter shooter3d_raid"/>
+	<WaitUntil watch="Log.Count" key="Hub.OnlineQueued" equals="2" timeoutWall="30"/>
+	<Expect watch="Hub.MatchState" is="Queued"/>
+	<DevCommand line="hub.online.party unqueue"/>
+	<WaitUntil watch="Hub.MatchState" is="None" timeoutWall="30"/>
+	<Expect watch="Hub.OnlineMatchFound" equals="0"/>
+	<Expect watch="Minigame.Active" is="none"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

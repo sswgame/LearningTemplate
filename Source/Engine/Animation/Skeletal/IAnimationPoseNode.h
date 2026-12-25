@@ -264,7 +264,7 @@ namespace sw
 
     /**
      * @struct AnimationPoseNodeType
-     * @brief 포즈 노드 종류 하나의 계약입니다 — 입력 수 · 종류가 요구하는 칸의 검사 · 생성 함수. 로드(`AnimationGraphAsset::parsePoseNode`)와 생성(`AnimationPoseNodeSet`)이 같은 계약을 본다.
+     * @brief 포즈 노드 종류 하나의 계약입니다 — 입력 수 · 종류가 요구하는 칸의 검사 · 생성 함수. 로드(`AnimationGraphAsset::assignPoseNode`)와 생성(`AnimationPoseNodeSet`)이 같은 계약을 본다.
      */
     struct AnimationPoseNodeType
     {

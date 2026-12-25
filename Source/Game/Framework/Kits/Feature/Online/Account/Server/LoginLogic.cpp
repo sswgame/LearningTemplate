@@ -336,7 +336,7 @@ namespace sw
                 if ( input._operation == LoginOperation::Register )
                 {
                     uint64 accountID                        = 0;
-                    done._completion._result                = logic.registerAccount( input._credential, prepared, &accountID );
+                    done._completion._result                = logic.registerAccount( input._credential, prepared, &accountID, input._accountID );
                     done._completion._identity._accountID   = accountID;
                     done._completion._identity._displayName = input._credential._loginName;
                     return done;
@@ -756,15 +756,16 @@ namespace sw
         { submitRegistration( admission, credential, now, requestTag ); } );
     }
 
-    void LoginLogic::seedAccount( const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag )
+    void LoginLogic::seedAccount( const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag, uint64 accountID )
     {
-        submitRegistration( PasswordHashAdmission{}, credential, now, requestTag ); // 서버가 만드는 시드 — 클라이언트 요청이 아니라 시도 제한을 쓰지 않는다
+        submitRegistration( PasswordHashAdmission{}, credential, now, requestTag, accountID ); // 서버가 만드는 시드 — 클라이언트 요청이 아니라 시도 제한을 쓰지 않는다
     }
 
-    void LoginLogic::submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag )
+    void LoginLogic::submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag, uint64 seedAccountID )
     {
         LoginCallInput input = makeCallInput( LoginOperation::Register, requestTag, now );
         input._credential    = credential;
+        input._accountID     = seedAccountID;
         if ( submitPasswordCall( admission, std::move( input ) ) == false && requestTag == 0 )
             SW_LOG_WARNING_ID( "LoginLogic.SeedAccountBusy", "seed account '%#' was not registered - the password hash queue is full (raise _maxQueuedPasswordHashes)", credential._loginName.c_str() );
     }

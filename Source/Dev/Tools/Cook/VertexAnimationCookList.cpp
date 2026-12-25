@@ -50,30 +50,11 @@ namespace sw
 
     bool VertexAnimationCookList::parseRoot( const XMLNode& root, ValidationContext& context )
     {
-        static constexpr const utf8* kArrRootChild[] = { "clips" };
         // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다.
         auto [list, bRead] = XMLFields::readProperties<VertexAnimationCookList>( root, context );
         if ( bRead == false )
             return false;
         *this = std::move( list );
-        if ( root.reportUnknownChildren( kArrRootChild, context ) == false )
-            return false;
-        const XMLNode clips                 = root.findChild( "clips" );
-        const bool    bInvalidAnimationList = clips.isValid() == false || clips.findChild().isValid() == false;
-        if ( bInvalidAnimationList )
-        {
-            context.addError( "VertexAnimationCooker.VertexAnimationListNeeds", "the list needs a non-empty <clips> list" );
-            return false;
-        }
-        for ( const XMLNode clip : clips.children() )
-        {
-            if ( clip.isNamed( kXMLItemTag ) == false )
-            {
-                context.addError( "VertexAnimationCooker.VertexAnimationListClips", "<clips> must hold <item> names" );
-                return false;
-            }
-            _listClip.push_back( hashed_string( string_view{ clip.getText() } ) );
-        }
         // 가리키는 파일이 모두 있어야 한다 — 이름이 틀린 목록이 쿠킹 때 조용히 빠지지 않게.
         if ( AssetIO::hasAsset( _meshPath.getAssetID() ) == false || AssetIO::hasAsset( _skeletonPath.getAssetID() ) == false )
         {

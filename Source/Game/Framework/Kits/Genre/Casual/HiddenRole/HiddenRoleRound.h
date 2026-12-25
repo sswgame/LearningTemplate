@@ -212,6 +212,8 @@ namespace sw
         void downPlayer( const HiddenRoleRules& rules, int32 playerIndex );
         /** @brief 개발 명령 · 시나리오가 사람을 놓는 자리입니다. */
         void placePlayer( int32 playerIndex, const float2& position );
+        /** @brief 플레이어 0 을 뺀 산 사람이 모두 @p suspect 를 범인으로 알게 합니다(개발 명령의 판 만들기 — 회의의 봇 표가 그 사람에게 간다). */
+        void setSuspect( int32 suspect );
         void setBotsFrozen( bool bFrozen ) { _bBotsFrozen = bFrozen; }
         /** @brief 접속한 사람이 쥔 자리의 비트 마스크입니다. 그 자리는 봇이 몰지 않습니다. */
         void setHumanMask( uint32 mask ) { _humanMask = mask; }
@@ -226,6 +228,8 @@ namespace sw
         int32 countListeners( const HiddenRoleRules& rules, int32 speakerIndex ) const;
         /** @brief 아직 안 한 임무 자리입니다. */
         optional<int32> findNextTask( int32 playerIndex ) const;
+        /** @brief 플레이어 0 을 뺀 산 사람 가운데 @p role 인 첫 번째입니다. */
+        optional<int32> findLivingOther( HiddenRoleRole role ) const;
         /** @brief 남은 시신 가운데 첫 번째의 주인입니다. */
         optional<int32> findBody() const;
 

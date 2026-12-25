@@ -8,7 +8,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestAdventureTargeting )
@@ -360,7 +359,7 @@ SW_TEST_CASE( AdventureTargetingTest, ReadRejectsBrokenBytes )
     const auto expectRejected = [&]( size_t offset, auto value )
     {
         sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        std::memcpy( listByte.data() + offset, &value, sizeof( value ) );
+        sw::Memory::copy( listByte.data() + offset, &value, sizeof( value ) );
         sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_TRUE( getState( target ) == sw::AdventureTargetingState::Free );

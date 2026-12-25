@@ -63,6 +63,7 @@ namespace sw
                 io.value( kart._throttleTime );
                 io.value( kart._slipstreamCount );
                 io.value( kart._startBoostCount );
+                io.value( kart._spinBoostCount );
                 io.value( kart._coinScale );
                 io.value( kart._coinCount );
                 io.value( kart._lastCoin );
@@ -759,8 +760,10 @@ namespace sw
                 for ( KartRacer* const pKart : { &left, &right } )
                 {
                     const KartSurfaceZoneDef* const pZone = _pTrack->findZoneAt( pKart->_motor.getPosition(), KartZoneKind::AntiGravity );
-                    if ( pZone != nullptr && pKart->_motor.isBoosting() == false )
-                        boostKart( *pKart, pZone->_spinBoost );
+                    if ( pZone == nullptr || pKart->_motor.isBoosting() )
+                        continue;
+                    boostKart( *pKart, pZone->_spinBoost );
+                    ++pKart->_spinBoostCount;
                 }
             }
         }

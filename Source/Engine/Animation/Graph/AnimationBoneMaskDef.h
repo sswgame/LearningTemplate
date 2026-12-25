@@ -25,7 +25,6 @@ namespace sw
 {
     class Skeleton;
     class ValidationContext;
-    class XMLNode;
 
     /** @brief 본 마스크의 항목 하나입니다. */
     struct AnimationBoneMaskEntry
@@ -35,16 +34,28 @@ namespace sw
         uint8         _bPropagate{ SW_TRUE }; ///< "roots" 면 자손에 퍼뜨리고, "bones" 면 그 본 하나다.
     };
 
-    /** @brief 본 마스크 프리셋 파일 루트의 모양입니다. 받는 자식 원소(`roots` · `bones`)를 칸으로 선언한다 — 본마다 가중치를 보며 `AnimationBoneMaskDef::parseObject` 가 손으로 읽는다. */
+    /** @brief 본 마스크의 `<roots>` · `<bones>` 아래 `<entry>` 입니다(그래프 안에 적은 마스크와 프리셋 파일 `*.bonemask.xml` 이 같다). */
+    REFLECT()
+    struct SW_API AnimationBoneMaskEntryParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _bone{};
+        PROPERTY( Required, Min = 0.0, Max = 1.0 )
+        float32 _weight{ 0.0f };
+    };
+
+    /** @brief 본 마스크 프리셋 파일의 루트입니다. */
     REFLECT()
     struct SW_API AnimationBoneMaskRootParams
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead )
-        vector<string> _roots{};
-        PROPERTY( HandRead )
-        vector<string> _bones{};
+        PROPERTY( ChildElement, ItemElement = "entry", Name = "roots" )
+        vector<AnimationBoneMaskEntryParams> _listRoot{};
+        PROPERTY( ChildElement, ItemElement = "entry", Name = "bones" )
+        vector<AnimationBoneMaskEntryParams> _listBone{};
     };
 
     /**
@@ -66,15 +77,12 @@ namespace sw
         string                         _filePath{}; ///< 프리셋 파일에서 읽었으면 그 경로입니다. 그래프를 쓸 때 본문 대신 이 경로를 씁니다.
         vector<AnimationBoneMaskEntry> _listEntry{};
 
-        /**
-         * @brief 요소의 "roots" 와 "bones" 자식을 읽습니다(지금 항목을 비우고). 항목이 하나도 없거나, 본 이름이 비었거나, 가중치가 없거나 범위 밖이면 @p context 에 오류를 적고 false 입니다.
-         * @details @p context 의 출처 이름은 위치(그래프 파일과 마스크 이름)다. 로그는 부르는 쪽의 `report` 다.
-         */
-        [[nodiscard]] bool parseObject( const XMLNode& element, ValidationContext& context );
+        /** @brief 읽은 칸 @p params 의 항목으로 바꿉니다. 항목이 하나도 없으면 @p context 에 오류를 적고 false 입니다. */
+        [[nodiscard]] bool assignEntries( const AnimationBoneMaskRootParams& params, ValidationContext& context );
         /** @brief 프리셋 파일을 읽습니다. 성공하면 `_filePath` 를 그 경로로 둡니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief "roots" 와 "bones" 를 @p element(이미 만든 요소여야 합니다)의 자식으로 씁니다. */
-        void writeObject( const XMLNode& element ) const;
+        /** @brief 항목을 파일 칸으로 옮깁니다(`assignEntries` 의 짝). */
+        [[nodiscard]] AnimationBoneMaskRootParams makeParams() const;
         /**
          * @brief 스켈레톤의 본마다 가중치를 구해 @p outListWeight(본 수 크기)에 씁니다.
          * @return 스켈레톤에 없는 본을 가리키면 오류를 남기고 false 입니다. 그때 @p outListWeight 는 모두 0 입니다.

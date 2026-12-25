@@ -20,10 +20,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Task/LockFreeObjectPool.h"
 #include "Core/Time/MonotonicClock.h"
+#include "Core/Concurrency/thread.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-#include <thread>
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestConcurrencyBench )
 using namespace sw;
@@ -44,28 +44,28 @@ namespace
         {
             atomic<int32>       readyCount{ 0 };
             atomic<bool>        bStarted{ false };
-            vector<std::thread> listThread;
+            vector<thread> listThread;
             for ( int32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
             {
-                listThread.emplace_back( [&job, &readyCount, &bStarted, countPerThread = totalCount / threadCount]()
+                listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&job, &readyCount, &bStarted, countPerThread = totalCount / threadCount]()
                 {
                     readyCount.fetch_add( 1 );
                     while ( bStarted.load( std::memory_order_acquire ) == false )
                     {
-                        std::this_thread::yield();
+                        ThreadUtil::yield();
                     }
                     job( countPerThread );
                 } );
             }
             while ( readyCount.load() < threadCount )
             {
-                std::this_thread::yield();
+                ThreadUtil::yield();
             }
             const Stopwatch watch;
             bStarted.store( true, std::memory_order_release );
-            for ( std::thread& thread : listThread )
+            for ( thread& worker : listThread )
             {
-                thread.join();
+                worker.join();
             }
             return watch.getElapsed().toNanoseconds();
         }

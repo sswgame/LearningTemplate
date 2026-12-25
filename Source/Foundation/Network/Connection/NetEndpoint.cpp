@@ -6,6 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/Futex.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/SecretBuffer.h"
@@ -23,11 +24,6 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Foundation/Reflection/EnumNameCache.h"
-
-#include <chrono>
-#include <cstring>
-#include <mutex>
-#include <thread>
 
 namespace sw
 {
@@ -418,7 +414,7 @@ namespace sw
         const vector<uint8>& body     = _packetWriter.getBytes();
         const int32          bodySize = _packetWriter.getByteCount();
         if ( bodySize > 0 )
-            std::memcpy( pPacket + NetEndpointInternal::kHeaderSize, body.data(), static_cast<size_t>( bodySize ) );
+            Memory::copy( pPacket + NetEndpointInternal::kHeaderSize, body.data(), static_cast<size_t>( bodySize ) );
         ByteOrderCodec::writeUint32( pPacket, headerID );
         ByteOrderCodec::writeUint32( pPacket + 4, computePacketChecksum( headerID, pPacket + NetEndpointInternal::kHeaderSize, bodySize ) );
     }
@@ -1477,7 +1473,7 @@ namespace sw
         if ( _role == NetPeerRole::Client )
         {
             uint8 arrToken[sizeof( uint64 )]{};
-            std::memcpy( arrToken, pPlain, sizeof( arrToken ) ); // 봉인 스크래치가 평문 버퍼와 겹치지 않게
+            Memory::copy( arrToken, pPlain, sizeof( arrToken ) ); // 봉인 스크래치가 평문 버퍼와 겹치지 않게
             if ( writeSealed( slot, PacketKind::PathProbe, arrToken, static_cast<int32>( sizeof( arrToken ) ) ) )
                 sendFramed( slot, _protocolID );
             return;
@@ -1504,7 +1500,7 @@ namespace sw
         NetReceiveCryptContext& receive = slot._security->_receive;
         entry._context.secureZero(); // 아직 지우지 못한 옛 연결의 키(닫힘을 남긴 뒤 다음 update 전)
         entry._context._aead = std::move( receive._aead );
-        std::memcpy( entry._context._arrIv, receive._arrIv, sizeof( entry._context._arrIv ) );
+        Memory::copy( entry._context._arrIv, receive._arrIv, sizeof( entry._context._arrIv ) );
         entry._connectionToken = slot.getConnectionToken();
         receive.secureZero(); // 슬롯에는 보내는 쪽만 남는다 — 다른 스레드가 슬롯을 닫아도 받는 키는 건드리지 않는다
     }
@@ -1639,7 +1635,7 @@ namespace sw
             if ( pPacket == nullptr )
                 return;
             record._nextSendTime = now + _settings._connectRetryInterval;
-            std::memcpy( pPacket, record._datagram.data(), record._datagram.size() );
+            Memory::copy( pPacket, record._datagram.data(), record._datagram.size() );
             return;
         }
     }

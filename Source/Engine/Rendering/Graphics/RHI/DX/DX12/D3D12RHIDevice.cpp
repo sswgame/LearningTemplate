@@ -1487,7 +1487,7 @@ namespace sw
                 _commandQueue->ExecuteCommandLists( 1, arrCommandList );
             _frameStreamState._bRecording = SW_FALSE;
             releaseOnlineBlocksDeferred( _frameStreamState );
-            _frameThreadID.store( std::thread::id{}, std::memory_order_relaxed );
+            _frameThreadID.store( thread::id{}, std::memory_order_relaxed );
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
             retireFrameCopies();
@@ -1504,7 +1504,7 @@ namespace sw
         swapChain.acquireNextImage();
     }
 
-    void D3D12RHIDevice::onRenderThreadRoleChanged( std::thread::id owner )
+    void D3D12RHIDevice::onRenderThreadRoleChanged( thread::id owner )
     {
         _swapChain.attachRenderThread( owner );
         for ( const unique_ptr<D3D12RHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
@@ -2188,7 +2188,7 @@ namespace sw
             _frameStreamState.resetForRecording(); // 새 리스트라 PSO · 슬롯 테이블은 첫 드로우가 다시 굳힌다
             _frameStreamState._bRecording = SW_TRUE;
             _pActiveFrameList             = _commandList.Get();
-            _frameThreadID.store( std::this_thread::get_id(), std::memory_order_relaxed );
+            _frameThreadID.store( ThreadUtil::getCurrentThreadID(), std::memory_order_relaxed );
             _frameStreamContext->rebindCommandList( _pActiveFrameList );
             _frameStreamContext->beginRecording();
             bindBindlessRootState( _pActiveFrameList );
@@ -2289,7 +2289,7 @@ namespace sw
             }
             _pActiveFrameList = nullptr;
         }
-        _frameThreadID.store( std::thread::id{}, std::memory_order_relaxed );
+        _frameThreadID.store( thread::id{}, std::memory_order_relaxed );
 
         // 빌려 쓴 추가 세그먼트는 이번 프레임 펜스를 통과한 뒤 풀로 돌아간다.
         for ( D3D12CommandListEntry& segment : _listFrameSegment )

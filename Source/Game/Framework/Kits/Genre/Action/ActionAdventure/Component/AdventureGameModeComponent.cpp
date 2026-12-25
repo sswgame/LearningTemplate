@@ -806,7 +806,7 @@ namespace sw
         if ( pRespawn != nullptr )
             placePlayer( pRespawn->_respawn );
         _currentRegion = hashed_string{}; // 일어선 자리의 진입을 다음 틱이 다시 처리한다
-        _shadowWorld.wakeInLight();       // 일어설 자리는 빛 세계의 것이다
+        _shadowWorld.returnToLight();     // 일어설 자리는 빛 세계의 것이다
         if ( _campaign.getVitals().revive() == false )
             SW_LOG_ERROR_ID( "Adventure.CannotRise", "Adventure: the player could not rise - the vitals settings were refused" );
         SW_LOG_INFO_ID( "Adventure.Fell", "[Adventure] the player fell and rises in '%#'", _campaign.getRespawnRegion().c_str() );
@@ -856,7 +856,7 @@ namespace sw
         if ( _bStowQueued == SW_TRUE )
             _relicState.toggleStow();
         _bStowQueued = SW_FALSE;
-        if ( _bSwapOrbRewardQueued == SW_TRUE && _encounterRegion.empty() ) // 전투 중에는 같은 패드 버튼이 처형이다
+        if ( _bSwapOrbRewardQueued == SW_TRUE && _encounterRegion.empty() ) // 전투 중에는 받을 그릇을 바꾸지 않는다
             _orbReward = _orbReward == AdventureOrbReward::HeartContainer ? AdventureOrbReward::StaminaVessel : AdventureOrbReward::HeartContainer;
         _bSwapOrbRewardQueued = SW_FALSE;
         updateBody( frameTime, *pRegions, *pState );

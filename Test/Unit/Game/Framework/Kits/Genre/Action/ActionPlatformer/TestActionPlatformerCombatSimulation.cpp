@@ -14,7 +14,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestActionPlatformerCombatSimulation )
@@ -651,7 +650,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
     const size_t projectileEnd = sw::StateIO::kReflectedHeaderBytes + 4 + 4 + ProjectileAt::kNameLength;
     SW_REQUIRE_TRUE( size > projectileEnd );
     uint32 writtenID = 0;
-    std::memcpy( &writtenID, written.getData() + projectileEnd - ProjectileAt::kID, sizeof( writtenID ) );
+    sw::Memory::copy( &writtenID, written.getData() + projectileEnd - ProjectileAt::kID, sizeof( writtenID ) );
     SW_REQUIRE_EQUAL( uint32( 1 ), writtenID ); // 자리 계산이 맞는지 본다 — 틀리면 아래 거절이 다른 까닭으로 거짓 통과한다
 
     sw::ActionPlatformerCombatSimulation target{ catalog, moves };
@@ -659,7 +658,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
     const auto expectRejected = [&]( size_t offsetFromEnd, const void* pValue, size_t valueSize )
     {
         sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        std::memcpy( listByte.data() + projectileEnd - offsetFromEnd, pValue, valueSize );
+        sw::Memory::copy( listByte.data() + projectileEnd - offsetFromEnd, pValue, valueSize );
         sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_TRUE( target.getProjectiles().empty() );

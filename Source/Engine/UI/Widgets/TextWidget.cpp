@@ -3,10 +3,12 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Core/Math/Color.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/TextItemizer.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Input/UIActionGlyphSource.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
@@ -28,6 +30,18 @@ namespace sw
 
             /** @brief 리치 텍스트 색이 없음(위젯 색 그대로)을 뜻하는 값입니다(`LaidOutGlyph::_colorRGBA`). */
             static constexpr uint32 kWidgetColor = 0xFFFFFFFFu;
+
+            /** @brief 글이 아이콘 글자(사용자 정의 영역)로만 이루어졌으면 true 입니다. 빈 글은 false 입니다. */
+            static bool isIconOnly( string_view text )
+            {
+                size_t offset = 0;
+                while ( offset < text.size() )
+                {
+                    if ( TextItemizer::isPrivateUse( StringUtil::decodeUTF8( text, offset ) ) == false )
+                        return false;
+                }
+                return text.empty() == false;
+            }
 
             /** @brief 색 · 외곽선은 그리기만, 글 칸은 배치까지 바뀝니다. 글 칸은 이유 대신 `invalidateText`(표시 글 · 배치 캐시까지 비운다)를 부릅니다. */
             static constexpr uint32 kPaintDirty = WidgetDirty::kPaint;
@@ -306,9 +320,15 @@ namespace sw
     {
         outInfo._role = AccessibleRole::Text;
         if ( getAccessibleName().empty() == false )
+        {
             outInfo._name = getAccessibleName();
+        }
         else
+        {
             outInfo._name = _displayText.empty() ? _text : string( getPlainText() ); // 배치 전에는 해석한 글이 없어 원문(키일 수 있다)을 쓴다
+            if ( TextWidgetInternal::isIconOnly( outInfo._name ) )
+                outInfo._name.clear(); // 아이콘 글리프는 읽을 말이 없다 — 단추 이름(`collectLabel`)에서도 빠진다
+        }
         if ( outInfo._name.empty() )
             outInfo._role = AccessibleRole::None;
     }

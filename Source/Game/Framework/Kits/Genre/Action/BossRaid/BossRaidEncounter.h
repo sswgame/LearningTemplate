@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
 #include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
@@ -209,8 +210,23 @@ namespace sw
         int32 computeDamageRank( int32 memberIndex ) const;
         /** @brief 최우수 선수(피해 + 무력화 · 카운터 가중)입니다. */
         int32 findMvpIndex() const;
+        /** @brief 켜진 직업 게이지가 공격대가 받는 피해에 곱하는 값입니다(1 이면 보호 없음). */
+        float32 computePartyGuard() const;
+        int32   countAliveMembers() const;
+        /** @brief 보스 부위들에 쌓인 피해의 합입니다. */
+        float32 computePartDamage() const;
+
+        // ---- 시나리오 · 확인용 ----
+        /** @brief 판이 열린 뒤 흐른 시간을 바꿉니다(광폭화 앞으로 옮긴다). */
+        void setElapsed( float32 seconds ) { _elapsed = seconds; }
+        void fillSummonGauge();
+        /** @brief 공격대원 @p index 를 다치게 합니다. 전투 중이 아니거나 이미 쓰러졌으면 false 입니다. */
+        [[nodiscard]] bool hurtMember( int32 index, float32 damage );
+        /** @brief 보스 체력을 기믹 @p gimmickID 의 선으로 깎아 다음 걸음에 열리게 합니다(사이의 기믹은 건너뛴다). 이미 지난 기믹이면 false 입니다. */
+        [[nodiscard]] bool openGimmick( const hashed_string& gimmickID );
 
     private:
+        void            damageMember( BossRaidMember& member, float32 damage );
         void            updateMembers( float32 deltaTime, const BossRaidCommand& command, bool bAutoPlay );
         BossRaidCommand makeBotCommand( int32 index ) const;
         /** @brief 원격 사람의 명령을 꺼내고 누름을 비웁니다(이동은 남긴다). */
@@ -233,7 +249,6 @@ namespace sw
         void    failRaid();
         HitZone findZone( const float2& point ) const;
         bool    isPartBroken( const hashed_string& partName ) const;
-        float32 computePartyGuard() const;
         int32   findPillar( const float2& point ) const;
 
     private:

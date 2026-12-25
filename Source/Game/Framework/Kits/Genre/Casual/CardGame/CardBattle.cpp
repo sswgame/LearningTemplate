@@ -285,6 +285,17 @@ namespace sw
         return true;
     }
 
+    bool CardBattle::addCardToHand( const hashed_string& cardID )
+    {
+        const optional<int32> defIndex = _pCatalog->findIndex( cardID );
+        const bool            bRoom    = _phase == MatchResult::Ongoing && _hand.getCount() < _settings._handLimit;
+        if ( defIndex.has_value() == false || bRoom == false )
+            return false;
+        _hand.push( Card{ static_cast<uint16>( _listDefIndex.size() ), 0, 0 } );
+        _listDefIndex.push_back( *defIndex );
+        return true;
+    }
+
     void CardBattle::endTurn()
     {
         if ( _phase != MatchResult::Ongoing )

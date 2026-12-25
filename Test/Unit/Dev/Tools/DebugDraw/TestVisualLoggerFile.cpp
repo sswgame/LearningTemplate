@@ -1,4 +1,4 @@
-// 비주얼 로그 파일(`*.vlog.json`) 읽기: 질의가 기대는 프레임 순서를 지키지 않은 파일은 거절한다.
+// 비주얼 로그 파일(`*.vlog.json`) 읽기: 질의가 기대는 프레임 순서를 지키지 않은 파일은 거절하고, 저장한 파일은 같은 기록으로 돌아온다.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -43,6 +43,47 @@ SW_TEST_CASE( VisualLoggerFileTest, OutOfOrderFramesAreRefused )
     SW_EXPECT_EQUAL( size_t( 2 ), logger.getEntryCount() );
     SW_REQUIRE_TRUE( logger.findFrameRange( firstFrame, lastFrame ) );
     SW_EXPECT_EQUAL( uint64( 2 ), firstFrame );
+}
+
+/**
+ * @brief [VisualLoggerFileTest] 저장한 파일을 새 로거가 읽으면 프레임 · 오브젝트 · 분류 · 모양 · 자리 · 벡터 · 색 · 반지름 · 글이 모두 같다(빈 설명도 그대로다)
+ */
+SW_TEST_CASE( VisualLoggerFileTest, SavedEntriesReadBackTheSame )
+{
+    VisualLoggerSubsystem logger;
+    logger.setEnabled( true );
+    const float4 color{ 0.25f, 0.5f, 0.75f, 1.0f };
+    logger.logText( 7, hashed_string( "AI" ), AbsolutePosition{ float3{ 1.0f, 2.0f, 3.0f } }, "\"chase\"", color );
+    logger.endFrame();
+    logger.logSphere( 0, hashed_string( "Sense" ), AbsolutePosition{ float3{ -1.5f, 0.0f, 4.0f } }, 2.5f, color );
+    logger.logBox( 9, hashed_string( "Move" ), AbsolutePosition{ float3{} }, float3{ 0.5f, 1.0f, 2.0f }, color, "box" );
+    logger.setEnabled( false );
+
+    const AbsolutePath path = test::makeScratchPath( "roundtrip.vlog.json" );
+    SW_REQUIRE_TRUE( logger.saveToFile( path ) );
+    VisualLoggerSubsystem reread;
+    SW_REQUIRE_TRUE( reread.loadFromFile( path ) );
+    SW_EXPECT_EQUAL( logger.getFrame(), reread.getFrame() );
+    vector<VisualLogEntry> listWritten;
+    vector<VisualLogEntry> listRead;
+    logger.collect( 0, 1, 0, hashed_string{}, listWritten );
+    reread.collect( 0, 1, 0, hashed_string{}, listRead );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listWritten.size() );
+    SW_REQUIRE_EQUAL( listWritten.size(), listRead.size() );
+    for ( size_t index = 0; index < listRead.size(); ++index )
+    {
+        const VisualLogEntry& written = listWritten[index];
+        const VisualLogEntry& read    = listRead[index];
+        SW_EXPECT_EQUAL( written._frame, read._frame );
+        SW_EXPECT_EQUAL( written._objectID, read._objectID );
+        SW_EXPECT_TRUE( written._category == read._category );
+        SW_EXPECT_TRUE( written._shape == read._shape );
+        SW_EXPECT_EQUAL( written._text, read._text );
+        SW_EXPECT_TRUE( written._position._value == read._position._value );
+        SW_EXPECT_TRUE( written._extent == read._extent );
+        SW_EXPECT_TRUE( written._color == read._color );
+        SW_EXPECT_EQUAL( written._radius, read._radius );
+    }
 }
 
 SW_TEST_FILE_END()

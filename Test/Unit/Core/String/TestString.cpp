@@ -576,7 +576,7 @@ SW_TEST_CASE( StringTest, StringBuilderMoveTransfersStackAndHeapBuffers )
  */
 SW_TEST_CASE( StringTest, FixedStringModernFeatures )
 {
-    std::string_view     sv = "ModernCpp";
+    string_view     sv = "ModernCpp";
     sw::fixed_string<32> fs{ sv };
     SW_EXPECT_EQUAL( sw::string_view( "ModernCpp" ), sw::string_view( fs.c_str() ) );
     SW_EXPECT_EQUAL( 9u, fs.size() );
@@ -731,7 +731,7 @@ SW_TEST_CASE( StringTest, FixedStringFormatAndAutoSync )
     SW_EXPECT_EQUAL( sw::string_view( "Item #42: Potion (12.50)" ), sw::string_view( stringFormat.c_str() ) );
     SW_EXPECT_EQUAL( sw::StringUtil::strlen( "Item #42: Potion (12.50)" ), stringFormat.size() );
     SW_EXPECT_EQUAL( stringFormat.size(), stringFormat.length() );
-    SW_EXPECT_EQUAL( std::string_view( "Item #42: Potion (12.50)" ), stringFormat.view() );
+    SW_EXPECT_EQUAL( string_view( "Item #42: Potion (12.50)" ), stringFormat.view() );
 
     // 2) data() 버퍼에 C API 처럼 직접 쓴다
     sw::fixed_string<sw::constant::buffer::kMax32> rawBuffer;
@@ -746,7 +746,7 @@ SW_TEST_CASE( StringTest, FixedStringFormatAndAutoSync )
     SW_EXPECT_EQUAL( 10u, rawBuffer.size() );
     SW_EXPECT_EQUAL( 10u, rawBuffer.length() );
     SW_EXPECT_EQUAL( sw::string_view( "HeroPlayer" ), sw::string_view( rawBuffer.c_str() ) );
-    SW_EXPECT_EQUAL( std::string_view( "HeroPlayer" ), rawBuffer.view() );
+    SW_EXPECT_EQUAL( string_view( "HeroPlayer" ), rawBuffer.view() );
 
     const std::string stdString = rawBuffer;
     SW_EXPECT_EQUAL( std::string( "HeroPlayer" ), stdString );
@@ -790,7 +790,7 @@ SW_TEST_CASE( StringTest, FixedStringConstructorsAndAssignments )
 
     // 4) std::string 및 std::string_view 생성자
     const std::string      stdStringSource = "FromStdString";
-    const std::string_view svSource        = "FromView";
+    const string_view svSource        = "FromView";
     sw::fixed_string<32>   fromStd( stdStringSource );
     sw::fixed_string<32>   fromSv( svSource );
     SW_EXPECT_EQUAL( sw::string_view( "FromStdString" ), sw::string_view( fromStd.c_str() ) );
@@ -954,7 +954,7 @@ SW_TEST_CASE( StringTest, FixedWStringOperations )
     SW_EXPECT_FALSE( wstr.empty() );
     SW_EXPECT_EQUAL( 13u, wstr.size() );
     SW_EXPECT_EQUAL( 32u, wstr.capacity() );
-    SW_EXPECT_TRUE( wstr.view() == std::wstring_view( L"UnicodeString" ) );
+    SW_EXPECT_TRUE( wstr.view() == wstring_view( L"UnicodeString" ) );
 
     wstr.append( L"_W" );
     SW_EXPECT_EQUAL( 15u, wstr.size() );
@@ -1814,6 +1814,18 @@ SW_TEST_CASE( StringTest, FloatParsersAcceptOnlyFiniteNumbersWithOneSign )
         SW_EXPECT_FALSE_MSG( sw::StringUtil::parseFloat( pBad, value32 ), pBad );
         SW_EXPECT_FALSE_MSG( sw::StringUtil::parseDouble( pBad, value64 ), pBad );
     }
+}
+
+/** @brief [StringTest] float32 를 적은 십진 값으로 넓히면 0.27f 가 0.27 이고, 이웃한 두 float32 가 다른 값으로 남으며 좁히면 원래 값이다 */
+SW_TEST_CASE( StringTest, WrittenDoubleKeepsNeighbouringFloatsApart )
+{
+    SW_EXPECT_TRUE( sw::StringUtil::toWrittenDouble( 0.27f ) == 0.27 );
+    SW_EXPECT_TRUE( sw::StringUtil::toWrittenDouble( -2.0f ) == -2.0 );
+    constexpr float32 value     = 0.333333343f;
+    constexpr float32 neighbour = 0.333333373f; // 바로 다음 float32
+    SW_EXPECT_TRUE( sw::StringUtil::toWrittenDouble( value ) < sw::StringUtil::toWrittenDouble( neighbour ) );
+    SW_EXPECT_TRUE( static_cast<float32>( sw::StringUtil::toWrittenDouble( value ) ) == value );
+    SW_EXPECT_TRUE( static_cast<float32>( sw::StringUtil::toWrittenDouble( neighbour ) ) == neighbour );
 }
 
 /**

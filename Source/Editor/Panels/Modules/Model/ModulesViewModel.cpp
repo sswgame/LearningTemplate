@@ -243,7 +243,7 @@ namespace sw::editor
         const ModuleManifest* pManifest = _catalog.findManifest( _pendingModule );
         string                text;
         string                rewritten;
-        AssetWriter           writer;
+        AssetWriter           writer{ AssetWriteBaseline::Captured };
         if ( pManifest == nullptr || writer.readText( path, text ) == false )
         {
             SW_LOG_WARNING_ID( "ModulesPanel.ModulesProjectManifestCould", "Modules: the project manifest %# could not be read", path.c_str() );

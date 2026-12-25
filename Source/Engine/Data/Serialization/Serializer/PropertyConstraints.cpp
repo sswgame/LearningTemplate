@@ -229,6 +229,14 @@ namespace sw
         return pWrittenText->empty() || hashed_string( *pWrittenText ).empty();
     }
 
+    bool PropertyConstraints::isDeclaredNonEmptyButEmpty( const PropertyInfo& prop, const ObjectAddress instance )
+    {
+        if ( prop._metadata->hasFlag( PropertyMetadataFlag::kNonEmpty ) == false )
+            return false;
+        const ISequenceContainerWrapper* const pSequence = prop.findFlatSequence();
+        return pSequence != nullptr && pSequence->getSize( prop.getRawPointer( instance.get() ) ) == 0;
+    }
+
     bool PropertyConstraints::isRequiredEnumTable( const PropertyInfo& prop )
     {
         const bool bRequired    = prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) || prop._metadata->hasFlag( PropertyMetadataFlag::kRequiredAtRoot );

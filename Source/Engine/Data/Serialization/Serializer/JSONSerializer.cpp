@@ -466,6 +466,18 @@ namespace sw
                     parent.set( prop._name.c_str() ).assignFrom( parsed.getRoot() );
             }
 
+            /** @brief 원문 칸(`PROPERTY( RawJSON )`)의 글을 그 값으로 씁니다. 빈 글은 적지 않은 것이라 키를 쓰지 않는다. JSON 이 아닌 글은 오류를 남기고 쓰지 않는다. */
+            static void writeRawJSON( JSONValue parent, const PropertyInfo& prop, const string& rawText )
+            {
+                JSONDocument parsed;
+                if ( rawText.empty() )
+                    return;
+                if ( parsed.tryParse( rawText ) )
+                    parent.set( prop._name.c_str() ).assignFrom( parsed.getRoot() );
+                else
+                    SW_LOG_ERROR_ID( "JSONSerializer.RawTextInvalid", "'%#' 의 원문이 JSON 이 아니라 쓰지 않았다", prop._name.c_str() );
+            }
+
             static void writeProperty( JSONValue parent, const PropertyInfo& prop, const ObjectAddress instance, const SerializeContext& context )
             {
                 const ValueAddress propValue{ prop.getRawPointer( instance.get() ) };
@@ -504,6 +516,11 @@ namespace sw
                     }
                     case PropertyFieldKind::Value:
                     {
+                        if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) )
+                        {
+                            writeRawJSON( parent, prop, *static_cast<const string*>( propValue.get() ) );
+                            break;
+                        }
                         writeJSONValue( parent.set( prop._name.c_str() ), propValue, prop._typeName, prop.findValueBinding(), context );
                         break;
                     }
@@ -569,6 +586,13 @@ namespace sw
                     }
                     case PropertyFieldKind::Value:
                     {
+                        if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) )
+                        {
+                            expected<string> rawText = field.dump();
+                            if ( rawText.has_value() )
+                                *static_cast<string*>( propValue.get() ) = std::move( *rawText );
+                            return ContainerVisitor::makeFieldResult( rawText.has_value() );
+                        }
                         return readJSONValue( propValue, prop._typeName, prop.findValueBinding(), field, context );
                     }
                 }

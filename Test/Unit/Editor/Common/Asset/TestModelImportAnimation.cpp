@@ -11,6 +11,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/FormatRoundTripTestUtil.h"
 
 #include <limits>
 
@@ -141,10 +142,13 @@ namespace
     };
 
     constexpr MalformedClipData kArrMalformedClipData[] = {
-        {     "NotifiesNotArray",                         R"({ "clips": { "walk": { "notifies": { "name": "step" } } } })",    "ModelImporter.ClipDataNotifiesNotArray"},
-        {     "CurvesNotObject",                                     R"({ "clips": { "walk": { "curves": [ [ 0, 1 ] ] } } })",  "ModelImporter.ClipDataCurvesNotObject"},
-        {     "CurveKeysNotArray",                                     R"({ "clips": { "walk": { "curves": { "foot": 1 } } } })",          "ModelImporter.ClipDataCurveKeys"},
-        {"CurveTimeNotIncreasing", R"({ "clips": { "walk": { "curves": { "foot": [ [ 0.5, 1 ], [ 0.25, 0 ] ] } } } })",       "ModelImporter.ClipDataCurveKeyTime"},
+        {     "NotifiesNotArray",                         R"({ "clips": { "walk": { "notifies": { "name": "step" } } } })",    "JSONFields.ValueUnreadable"},
+        {     "NotifyNeedsTime",                         R"({ "clips": { "walk": { "notifies": [ { "name": "step" } ] } } })",    "JSONFields.RequiredFieldMissing"},
+        {     "CurvesNotObject",                                     R"({ "clips": { "walk": { "curves": [ [ 0, 1 ] ] } } })",  "JSONFields.ValueUnreadable"},
+        {     "CurveNotObject",                                     R"({ "clips": { "walk": { "curves": { "foot": 1 } } } })",          "JSONFields.ExpectedObject"},
+        {     "LoopModePingPong",                                     R"({ "clips": { "walk": { "loopMode": "PingPong" } } })",          "ModelImporter.ClipDataLoopModeNot"},
+        {     "UnknownClipKey",                                     R"({ "clips": { "walk": { "notify": [] } } })",          "JSONFields.UnknownField"},
+        {"CurveTimeNotIncreasing", R"({ "clips": { "walk": { "curves": { "foot": { "keys": [ { "time": 0.5, "value": 1 }, { "time": 0.25, "value": 0 } ] } } } } })",       "ModelImporter.ClipDataCurveKeyTime"},
     };
 } // namespace
 
@@ -235,7 +239,7 @@ SW_TEST_CASE( ModelImportAnimationTest, ResampledStepChannelEndsOnTheLastKey )
 }
 
 /**
- * @brief [ModelImportAnimationTest] 클립 곁 데이터의 형식이 틀린 칸(배열이 아닌 notifies · 객체가 아닌 curves · 배열이 아닌 키 목록 · 순증가하지 않는 곡선 시각)이 읽기 오류인지 검증
+ * @brief [ModelImportAnimationTest] 클립 곁 데이터의 형식이 틀린 칸(배열이 아닌 notifies · 객체가 아닌 curves · 객체가 아닌 곡선 · 빠진 알림 시각 · 모르는 키 · 순증가하지 않는 곡선 시각)과 왕복 반복이 읽기 오류인지 검증
  * @details 조용히 건너뛰면 적은 알림 · 곡선이 임포트 결과에서 말없이 빠진다.
  */
 SW_TEST_CASE_EACH( ModelImportAnimationTest, MalformedClipDataIsAnError, kArrMalformedClipData )
@@ -249,19 +253,40 @@ SW_TEST_CASE_EACH( ModelImportAnimationTest, MalformedClipDataIsAnError, kArrMal
 }
 
 /**
- * @brief [ModelImportAnimationTest] 형식이 맞는 클립 곁 데이터는 곡선 키를 시각 순서대로 읽는지 검증
+ * @brief [ModelImportAnimationTest] 형식이 맞는 클립 곁 데이터는 반복 · 알림 · 곡선 키가 적은 값 그대로 읽히는지 검증
  */
-SW_TEST_CASE( ModelImportAnimationTest, ClipDataCurvesAreRead )
+SW_TEST_CASE( ModelImportAnimationTest, ClipDataIsRead )
 {
     const AbsolutePath sourcePath = test::makeScratchPath( "ModelImportClipDataValid" ).join( "hero.glb" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( ModelImporter::makeClipDataPath( sourcePath ), string_view{ R"({ "clips": { "walk": { "curves": { "foot": [ [ 0, 1 ], [ 0.5, 0 ] ] } } } })" } ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( ModelImporter::makeClipDataPath( sourcePath ), string_view{ R"({ "clips": { "walk": {
+        "loopMode": "Loop",
+        "notifies": [ { "name": "Swing", "time": 0.2, "duration": 0.25 }, { "name": "Impact", "time": 0.5 } ],
+        "curves": { "foot": { "keys": [ { "time": 0, "value": 1 }, { "time": 0.5, "value": 0.25 } ] } }
+    } } })" } )
+                         .has_value() );
     unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
     SW_REQUIRE_TRUE( ModelImportAnimation::readClipData( sourcePath, mapExtra ) );
     const auto it = mapExtra.find( string( "walk" ) );
     SW_REQUIRE_TRUE( it != mapExtra.end() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, it->second._listCurve.size() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, it->second._listCurve[0]._listKey.size() );
+    SW_EXPECT_TRUE( it->second._listCurve[0]._name == hashed_string( "foot" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, it->second._listCurve[0]._listKey.size() );
+    SW_EXPECT_NEAR( 0.5f, it->second._listCurve[0]._listKey[1]._time, 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, it->second._listCurve[0]._listKey[1]._value, 1e-6f );
+    SW_EXPECT_TRUE( it->second._loopMode == LoopMode::Loop );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, it->second._listNotify.size() );
+    SW_EXPECT_TRUE( it->second._listNotify[0]._name == hashed_string( "Swing" ) );
+    SW_EXPECT_NEAR( 0.2f, it->second._listNotify[0]._time, 1e-6f );
+    SW_EXPECT_NEAR( 0.25f, it->second._listNotify[0]._duration.toSecondsFloat32(), 1e-6f );
     SW_EXPECT_TRUE( FileUtil::removeFolder( sourcePath.getParent() ).has_value() );
+}
+
+/** @brief [ModelImportAnimationTest] 클립 데이터(`.clips.json`)의 알림 · 곡선은 읽고 쓰고 다시 읽어도 키 · 값이 같다 */
+SW_TEST_CASE( ModelImportAnimationTest, ClipDataSurvivesRewrite )
+{
+    FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::editor::ModelClipDataFile",
+                                                        R"({ "clips": { "run": { "loopMode": "Loop", "notifies": [ { "name": "step", "time": 0.5, "duration": 0.25 } ],)"
+                                                        R"( "curves": { "speed": { "keys": [ { "time": 0.5, "value": 1.5 }, { "time": 0.75, "value": -2.5 } ] } } } } })" );
 }
 
 SW_TEST_FILE_END()

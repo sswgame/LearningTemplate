@@ -14,9 +14,13 @@
             "hash",
             "name"
         ],
+        "NetWireVersionLineKey": [
+            "wireVersion"
+        ],
         "PairedAnimationEventLineKey": [
             "session",
-            "anchor"
+            "anchor",
+            "distance"
         ],
         "ShaderPlanKey": [
             "includeRoots",
@@ -74,14 +78,26 @@
                     "_build",
                     "_platform",
                     "_rhiBackend",
+                    "_scale",
+                    "_pacingMedianMicro",
                     "_p95FrameMicro",
                     "_allocationTracked",
-                    "_listMemoryTag"
+                    "_allocationsPerFrameX10",
+                    "_bMemoryBaseline",
+                    "_listMemoryTag",
+                    "_listScope"
                 ],
                 "FrameProfileMemoryTag": [
                     "_name",
                     "_peakBytes",
-                    "_budgetBytes"
+                    "_budgetBytes",
+                    "_slopeBytesPerRound",
+                    "_slopeBlocksPerRound"
+                ],
+                "FrameProfileScopeSummary": [
+                    "_name",
+                    "_p50Micro",
+                    "_callsPerFrameX10"
                 ]
             }
         },
@@ -113,6 +129,7 @@
                     "_gamePort",
                     "_servicePort",
                     "_adminServicePort",
+                    "_adminChannelPort",
                     "_opsPort",
                     "_drainWait",
                     "_shutdownGrace",
@@ -261,6 +278,7 @@
                     "_serverKind",
                     "_publicAddress",
                     "_backfillRolloutHours",
+                    "_maxConnectionsPerRemote",
                     "_requestBurstPerRemote",
                     "_mapKit"
                 ]
@@ -280,11 +298,24 @@
                 ],
                 "AccountSeedEntry": [
                     "_loginName",
-                    "_password"
+                    "_password",
+                    "_accountID"
                 ],
                 "AccountGameConnectKitConfig": [
                     "_ticketKeySecretEnvironment",
                     "_serverName"
+                ]
+            }
+        },
+        "Game/Framework/Kits/Feature/Online/Admin/Server/AdminKitConfig.h": {
+            "source": "Game/Framework/Kits/Feature/Online/Admin/Server/AdminOnlineServerKit.cpp",
+            "types": {
+                "AdminKitConfig": [
+                    "_listSeedAdmin"
+                ],
+                "AdminSeedEntry": [
+                    "_accountID",
+                    "_role"
                 ]
             }
         },
@@ -301,6 +332,25 @@
             "types": {
                 "ServerDirectoryKitConfig": [
                     "_channel"
+                ]
+            }
+        },
+        "Programs/OnlineLoadBot/LoadBotMetrics.h": {
+            "source": "Programs/OnlineLoadBot/LoadBotMetrics.cpp",
+            "types": {
+                "LoadBotReport": [
+                    "_botCount",
+                    "_listAction",
+                    "_droppedArrivalCount",
+                    "_connection"
+                ],
+                "LoadBotConnectionReport": [
+                    "_failed"
+                ],
+                "LoadBotActionSummary": [
+                    "_actionName",
+                    "_p95Us",
+                    "_errorCount"
                 ]
             }
         }

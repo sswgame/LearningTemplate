@@ -590,7 +590,7 @@ namespace sw
                 }
                 else if constexpr ( std::is_integral_v<T> )
                 {
-                    const float64 rounded = std::round( value );
+                    const float64 rounded = MathUtil::round( value );
                     if ( isInIntegerRange<T>( rounded ) == false )
                         return false;
                     *static_cast<T*>( pValue ) = static_cast<T>( rounded );
@@ -598,7 +598,7 @@ namespace sw
                 }
                 else
                 {
-                    const bool bOutOfRange = MathUtil::isFinite( value ) && std::fabs( value ) > static_cast<float64>( std::numeric_limits<T>::max() );
+                    const bool bOutOfRange = MathUtil::isFinite( value ) && MathUtil::abs( value ) > static_cast<float64>( std::numeric_limits<T>::max() );
                     if ( bOutOfRange )
                         return false;
                     *static_cast<T*>( pValue ) = static_cast<T>( value );
@@ -631,7 +631,7 @@ namespace sw
                     }
                     else if constexpr ( std::is_integral_v<T> )
                     {
-                        const float64 rounded = std::round( value );
+                        const float64 rounded = MathUtil::round( value );
                         if ( rounded >= static_cast<float64>( std::numeric_limits<T>::max() ) )
                             field = std::numeric_limits<T>::max();
                         else if ( rounded <= static_cast<float64>( std::numeric_limits<T>::lowest() ) )

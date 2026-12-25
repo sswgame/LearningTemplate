@@ -6,7 +6,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/ShardedCounter.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/array.h"
@@ -71,6 +70,43 @@ namespace sw
         atomic<int64> _windowLiveCount{ 0 };
     };
 
+    /**
+     * @brief 스레드 슬롯 수입니다. 2 의 거듭제곱이어야 합니다.
+     * @details 16 하드웨어 스레드 PC 에서 워커 14 + 게임 · 렌더 스레드가 대부분 제 슬롯을 갖는 수입니다. 늘리면 합을 읽는 비용(슬롯마다 캐시
+     *          라인)과 메모리가 같이 늡니다. 스레드가 더 많으면 슬롯을 나눠 쓴다 — 원자 값이라 값은 맞고 그 슬롯에서만 경합이 생긴다.
+     */
+    inline constexpr uint32 kMemoryProfilerShardCount = 16;
+    /** @brief 슬롯 번호를 슬롯 수 안으로 접는 마스크입니다. */
+    inline constexpr uint32 kMemoryProfilerShardMask = kMemoryProfilerShardCount - 1;
+    static_assert( ( kMemoryProfilerShardCount & kMemoryProfilerShardMask ) == 0, "kMemoryProfilerShardCount must be a power of two" );
+    /** @brief 캐시 라인 크기(바이트)입니다. 다른 스레드가 쓰는 값끼리 한 줄을 나눠 쓰지 않게(false sharing) 이 경계에서 시작한다. */
+    inline constexpr size_t kMemoryProfilerCacheLineSize = 64;
+
+    /**
+     * @class ShardArray
+     * @brief 슬롯마다 @p TBlock 하나를 캐시 라인 경계에 둔 배열입니다. 쓰는 스레드는 제 슬롯에만 쓰고 드문 읽기가 슬롯을 모두 합칩니다.
+     * @details 할당은 모든 스레드가 쉼 없이 한다. 원자 변수 하나에 `fetch_add` 하면 그 캐시 라인이 코어 사이를 오가 연산마다 수십~수백 사이클이 든다
+     *          (언리얼 LLM 의 스레드별 추적 상태 · 리눅스 커널 `percpu_counter` 와 같은 구조). @p TBlock 의 필드는 원자 값이거나 제 잠금 아래에 둔다.
+     */
+    template <typename TBlock>
+    class ShardArray
+    {
+    public:
+        /** @brief 슬롯 @p shardIndex 의 블록입니다. 번호는 슬롯 수로 접습니다. */
+        TBlock& getShard( uint32 shardIndex ) { return _arrSlot[shardIndex & kMemoryProfilerShardMask]._block; }
+        /** @brief 슬롯 @p shardIndex 의 블록입니다(읽기). */
+        const TBlock& getShard( uint32 shardIndex ) const { return _arrSlot[shardIndex & kMemoryProfilerShardMask]._block; }
+
+    private:
+        /** @brief 슬롯 하나입니다. */
+        struct alignas( kMemoryProfilerCacheLineSize ) Slot
+        {
+            TBlock _block{};
+        };
+
+        Slot _arrSlot[kMemoryProfilerShardCount]{};
+    };
+
     /** @brief 스레드 슬롯 하나 — 모든 태그의 값입니다(`ShardArray` 가 슬롯마다 캐시 라인 경계에 둔다). */
     struct MemoryProfilerShard
     {
@@ -81,7 +117,7 @@ namespace sw
      * @brief 태그마다 하나뿐인 값(최고치 · 예산)입니다. 할당 경로는 건드리지 않고, 합을 읽는 쪽이 고칩니다.
      * @details 태그마다 캐시 라인 경계에서 시작해, 합을 읽는 스레드(프레임 예산 확인 · 패널)끼리 이웃 태그 줄을 나눠 쓰지 않습니다.
      */
-    struct alignas( 64 ) MemoryTagSummary
+    struct alignas( kMemoryProfilerCacheLineSize ) MemoryTagSummary
     {
         atomic<uint64> _peakAllocatedBytes{ 0 };
         atomic<uint64> _peakAllocationCount{ 0 };

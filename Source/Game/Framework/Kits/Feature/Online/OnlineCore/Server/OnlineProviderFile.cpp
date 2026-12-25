@@ -6,6 +6,16 @@
 
 namespace sw
 {
+    /** @brief 제공자 파일의 뿌리입니다. */
+    REFLECT()
+    struct OnlineProviderFileContent
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "providers" )
+        vector<OnlineProviderEntry> _listProvider{};
+    };
+
     namespace
     {
         struct OnlineProviderFileInternal
@@ -20,23 +30,21 @@ namespace sw
         };
     } // namespace
 
-    expected<void> OnlineProviderFile::validateKindOnly( const JSONValue& entry, string_view kind )
+    expected<void> OnlineProviderFile::validateKindOnly( const OnlineProviderEntry& entry )
     {
-        constexpr size_t kKindOnlyMemberCount = 1;
-        if ( entry.getMemberNames().size() == kKindOnlyMemberCount )
+        if ( entry._listSetting.empty() )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "the development provider kind takes no keys besides 'kind'", kind } );
+        return unexpected( Error{ ErrorKind::InvalidArgument, "the development provider kind takes no keys besides 'kind'", entry._kind } );
     }
 
-    expected<void> OnlineProviderFile::readEntries( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const utf8* pProvidersOption,
-                                                    const utf8* pTrustOption, JSONDocument& outDocument, vector<JSONValue>& outListEntry )
+    expected<vector<OnlineProviderEntry>> OnlineProviderFile::readEntries( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const utf8* pProvidersOption,
+                                                                           const utf8* pTrustOption )
     {
         using Internal = OnlineProviderFileInternal;
-        outListEntry.clear();
         if ( providersFile.has_value() == false )
         {
             if ( trustFile.has_value() == false )
-                return {};
+                return vector<OnlineProviderEntry>{};
             Error error{ ErrorKind::InvalidArgument, "the trust file option is set but the providers file option is not", pTrustOption };
             error.appendDetail( " without " ).appendDetail( pProvidersOption );
             return unexpected( error );
@@ -44,18 +52,11 @@ namespace sw
         string jsonText;
         if ( FileUtil::readTextFile( *providersFile, jsonText ).has_value() == false )
             return unexpected( Internal::makeFileError( "cannot read the providers file", pProvidersOption, *providersFile ) );
-        if ( outDocument.tryParse( jsonText ) == false )
-            return unexpected( Internal::makeFileError( "the providers file is not JSON", pProvidersOption, *providersFile ) );
-        const JSONValue providers = outDocument.getRoot().get( "providers" );
-        if ( providers.isArray() == false )
-            return unexpected( Internal::makeFileError( "the providers file needs a 'providers' array", pProvidersOption, *providersFile ) );
-        for ( size_t index = 0; index < providers.size(); ++index )
-        {
-            const JSONValue entry = providers.at( index );
-            if ( entry.isObject() == false )
-                return unexpected( Internal::makeFileError( "the providers file has a provider entry that is not an object", pProvidersOption, *providersFile ) );
-            outListEntry.push_back( entry );
-        }
-        return {};
+        PropertyReadResult<OnlineProviderFileContent> content = JSONFields::readText<OnlineProviderFileContent>( jsonText, providersFile->str() );
+        if ( content._bValid == false )
+            return unexpected( Internal::makeFileError( "the providers file is not a JSON object with a 'providers' array of objects (the log names the key)", pProvidersOption, *providersFile ) );
+        return std::move( content._value._listProvider );
     }
 } // namespace sw
+
+#include "OnlineProviderFile.cpp.gen.inl"

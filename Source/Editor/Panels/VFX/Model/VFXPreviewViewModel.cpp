@@ -19,7 +19,6 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Rendering/VFX/VFXComponent.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -94,8 +93,8 @@ namespace sw::editor
             _status = SW_LOCKEY( "EdStatus", "VFXSaveFailed" );
             return false;
         }
-        (void)updateContentHash( _loadedDiskPath, _loadedContentHash ); // 내가 쓴 글이다 — 자동 갱신이 문서를 다시 읽어 되돌리기를 비우지 않게
-        requestResync();                                                // 저장 뒤 공유 캐시가 다시 읽은 효과를 미리보기에 다시 건다
+        (void)AssetHotReloadSubsystem::updateContentHash( _loadedDiskPath, _loadedContentHash ); // 내가 쓴 글이다 — 자동 갱신이 문서를 다시 읽어 되돌리기를 비우지 않게
+        requestResync();                                                                         // 저장 뒤 공유 캐시가 다시 읽은 효과를 미리보기에 다시 건다
         _status = SW_LOCKEY( "EdStatus", "Saved" );
         return true;
     }
@@ -260,7 +259,7 @@ namespace sw::editor
         outStaged._diskPath               = diskPath.has_value() ? *diskPath : DiskPath{};
         outStaged._contentSerial          = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
         if ( outStaged._diskPath.empty() == false )
-            (void)updateContentHash( outStaged._diskPath, outStaged._contentHash );
+            (void)AssetHotReloadSubsystem::updateContentHash( outStaged._diskPath, outStaged._contentHash );
         outStaged._pEffect = SharedAssetCache<VFXEffectDef>::acquire( path ).snapshot();
         if ( outStaged._pEffect == nullptr )
         {
@@ -291,30 +290,7 @@ namespace sw::editor
     {
         if ( _loadedDiskPath.empty() )
             return false;
-        return pollContentChange( _loadedDiskPath, editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial(), _seenContentSerial, _loadedContentHash );
-    }
-
-    bool VFXPreviewViewModel::pollContentChange( const DiskPath& diskPath, uint64 serial, uint64& inoutSeenSerial, uint64& inoutHash )
-    {
-        if ( serial == inoutSeenSerial )
-            return false; // 감시가 아무 변경도 알리지 않았다
-        const expected<uint64> hash = ContentHash::computeFile( diskPath );
-        if ( hash.has_value() == false )
-            return false; // 쓰는 중이라 못 읽었다. 번호를 남겨 두어야 다음 틱이 다시 본다
-        inoutSeenSerial = serial;
-        if ( *hash == inoutHash )
-            return false;
-        inoutHash = *hash;
-        return true;
-    }
-
-    bool VFXPreviewViewModel::updateContentHash( const DiskPath& diskPath, uint64& inoutHash )
-    {
-        const expected<uint64> hash = ContentHash::computeFile( diskPath );
-        if ( hash.has_value() == false || *hash == inoutHash ) // 읽지 못하면(쓰는 중) 다음 틱에 다시 본다
-            return false;
-        inoutHash = *hash;
-        return true;
+        return AssetHotReloadSubsystem::pollContentChange( _loadedDiskPath, editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial(), _seenContentSerial, _loadedContentHash );
     }
 
     void VFXPreviewViewModel::populateScene( Scene& scene )

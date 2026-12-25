@@ -185,6 +185,14 @@ namespace sw
         return true;
     }
 
+    bool WesternHorseComponent::scare( float32 amount )
+    {
+        if ( _horse.has_value() == false || amount <= 0.0f )
+            return false;
+        (void)frighten( amount ); // 반응은 말의 이벤트 로그와 좌석이 보인다
+        return true;
+    }
+
     bool WesternHorseComponent::breedWith( WesternHorseComponent& partner )
     {
         const bool bOpen = _horse.has_value() && partner._horse.has_value();

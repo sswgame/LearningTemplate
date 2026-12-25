@@ -29,7 +29,7 @@ namespace
     struct TestPackManagerInternal
     {
         /** @brief @p packPath 에 항목들을 담은 팩을 씁니다. @p mountDomain 이 비면 패치 팩이다(항목이 전체 경로). */
-        static bool writePack( const AbsolutePath& packPath, string_view mountDomain, const vector<std::pair<string, string>>& listEntry )
+        static bool writePack( const AbsolutePath& packPath, string_view mountDomain, const vector<pair<string, string>>& listEntry )
         {
             return PackTestUtil::writeTextPack( packPath, mountDomain, listEntry );
         }

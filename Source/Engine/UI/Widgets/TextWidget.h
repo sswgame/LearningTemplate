@@ -83,7 +83,7 @@ namespace sw
         bool isRichText() const { return _bRichText; }
 
         bool usesGlyphAtlas() const override { return true; }
-        /** @brief 글(리치 텍스트 표기를 벗긴 보이는 글)을 이름으로 내보입니다. `accessibleName` 이 있으면 그것을 읽습니다. 글이 비면 역할 `None` 입니다. */
+        /** @brief 글(리치 텍스트 표기를 벗긴 보이는 글)을 이름으로 내보입니다. `accessibleName` 이 있으면 그것을 읽습니다. 글이 비거나 아이콘 글자(사용자 정의 영역)뿐이면 역할 `None` 입니다. */
         void describeAccessible( AccessibleInfo& outInfo ) override;
         /** @brief 글 색 · 외곽선 · 글자 크기를 자기 값으로 씁니다(스타일 전환의 "한쪽만 정한 필드"). */
         void fillOwnStyle( uint32 styleStates, UIOwnStyle& outStyle ) const override;

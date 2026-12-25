@@ -29,8 +29,8 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
 #include "Engine/World/Object/Prefab/PrefabPathStack.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 
 /**
  * @file PrefabCache.cpp
@@ -656,7 +656,7 @@ namespace sw
                 continue;
             }
             PrefabCacheInternal::attachNestedInstance( pPart, pParent, node._attachKey );
-            registry.registerNestedPart( pPart->getObjectID(), pRoot->getObjectID(), node._prefabPath, partKey );
+            registry.registerNestedPart( pPart->getObjectID(), pRoot->getObjectID(), node._prefabPath, partKey, pSource != nullptr ? pSource->getSourceHash() : 0 );
             inoutListSpawnedPath.push_back( partPath );
             listCreated[index] = pPart;
             --result._skippedCount;

@@ -6,6 +6,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
@@ -140,14 +141,15 @@ SW_TEST_CASE( BoneMaskHierarchyTest, PaintedMaskRoundTripsThroughXML )
     SW_REQUIRE_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "head" ), 0.0f, BoneMaskPaintScope::Subtree ) );
     SW_REQUIRE_TRUE( BoneMaskHierarchy::paintWeight( mask, hashed_string( "arm" ), 0.5f, BoneMaskPaintScope::Bone ) );
 
-    XMLDocument   doc;
-    const XMLNode root = doc.appendRoot( "AnimationBoneMaskDef" );
-    mask.writeObject( root );
+    XMLDocument doc;
+    XMLFields::writeProperties( doc.appendRoot( "AnimationBoneMaskDef" ), mask.makeParams() );
     XMLDocument reread;
     SW_REQUIRE_TRUE( reread.parse( doc.saveToString(), "test" ) );
     AnimationBoneMaskDef loaded{};
     ValidationContext    context( "test" );
-    SW_REQUIRE_TRUE( loaded.parseObject( reread.getRoot( "AnimationBoneMaskDef" ), context ) );
+    const auto [params, bRead] = XMLFields::readProperties<AnimationBoneMaskRootParams>( reread.getRoot( "AnimationBoneMaskDef" ), context );
+    SW_REQUIRE_TRUE( bRead );
+    SW_REQUIRE_TRUE( loaded.assignEntries( params, context ) );
     SW_EXPECT_TRUE( context.getIssues().empty() );
 
     vector<float32> listBefore;

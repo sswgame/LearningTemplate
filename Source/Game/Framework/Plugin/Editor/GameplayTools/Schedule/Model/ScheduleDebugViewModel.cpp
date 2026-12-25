@@ -3,7 +3,9 @@
 #include "Game/Framework/Plugin/Editor/GameplayTools/Schedule/Model/ScheduleDebugViewModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/formatString.h"
 
 #include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
 
@@ -106,6 +108,12 @@ namespace sw::editor
         ClockText text;
         formatstring( text, "%02d:%02d", minute / constant::time::kMinutesPerHour, minute % constant::time::kMinutesPerHour );
         return text;
+    }
+
+    void ScheduleTimelineRows::formatClockTick( float64 minute, utf8* pOut, size_t capacity )
+    {
+        const ClockText text = formatClock( MathUtil::roundToInt<int32>( minute ) );
+        formatTruncated( pOut, capacity, "%#", text.c_str() );
     }
 
     optional<int32> ScheduleTimelineRows::findSegmentAt( const vector<ScheduleSegment>& listSegment, int32 minuteOfDay )

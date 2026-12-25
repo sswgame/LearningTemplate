@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  포털의 운동량 — 3 m 위에서 떨어진 상자가 바닥 포털로 들어가 벽 포털에서 옆으로 날아 나온다. 속도를 잃으면 벽 앞에서 곧장 떨어진다.
+  경계는 면에서 0.8 m 떠 있다(PortalLauncherComponent._surfaceOffset): 출구는 x = 5 - 0.8 = 4.2, 경계를 넘을 때의 속도는 약 7 m/s 다.
+  실행: ctest -R Scenario.parallel_world.portal_momentum
+-->
+<Scenario name="game.parallel_world.portal_momentum" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="parallelworld"/>
+	<WaitUntil watch="Minigame.Active" is="parallelworld" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<!-- 발밑 바닥에 A, 오른쪽 벽에 B. 상자가 지나갈 길에서 플레이어를 비킨다 -->
+	<DevCommand line="portalgun.shoot Player 0 0 -90"/>
+	<DevCommand line="portalgun.shoot Player 1 90 0"/>
+	<Expect watch="Object.Property" target="Player" key="PortalLauncherComponent._placedMask" equals="3"/>
+	<Expect watch="Object.X" target="PortalB" near="4.2" tolerance="0.05"/>
+	<DevCommand line="teleport Player 0 0.05 -1"/>
+	<DevCommand line="object.place CrateSource 0 3.4 -6"/>
+	<Expect watch="Object.Property" target="PortalA" key="TeleportTriggerComponent._fireCount" equals="0"/>
+	<WaitUntil watch="Object.Property" target="PortalA" key="TeleportTriggerComponent._fireCount" equals="1" timeoutFrames="90"/>
+	<WaitUntil watch="Object.X" target="CrateSource" atLeast="3" timeoutFrames="5"/>
+	<Expect watch="Object.Speed" target="CrateSource" atLeast="5"/>
+	<AdvanceSimulation frames="60"/>
+	<Expect watch="Object.X" target="CrateSource" atMost="2.2"/> <!-- 출구에서 2 m 넘게 -->
+	<Expect watch="Object.Property" target="PortalB" key="TeleportTriggerComponent._fireCount" equals="0"/> <!-- 나온 상자가 되돌아 들어가지 않는다 -->
+	<Pass/>
+</Scenario>

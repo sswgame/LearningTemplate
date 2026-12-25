@@ -15,11 +15,11 @@
 
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 
+#include "Game/Samples/Hub/Client/Dev/StressTestPrefabField.h"
 #include "Game/Samples/Hub/Client/Dev/StressTestSceneSettings.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 
-#include <cstring>
 #include <type_traits>
 
 namespace sw
@@ -28,6 +28,7 @@ namespace sw
     enum class FramingMode : uint32
     {
         Grid,      ///< 큐브 격자(기본).
+        Prefab,    ///< `-gv_stressTestPrefab` 프리팹 격자.
         Character, ///< `-gv_stressTestCharacters` 캐릭터 줄(또는 격자).
         Combat,    ///< `-gv_stressTestCombat` 전투 연출.
         Ragdoll,   ///< `-gv_stressTestRagdolls` 래그돌 군중.
@@ -53,7 +54,7 @@ namespace sw
         uint32      rigCount{ 0 };     ///< 리그 기사 수(Rig).
         int32       rigView{ 0 };      ///< `-gv_stressTestRigView`(Rig).
 
-        bool operator==( const FramingInput& other ) const { return std::memcmp( this, &other, sizeof( FramingInput ) ) == 0; }
+        bool operator==( const FramingInput& other ) const { return Memory::compare( this, &other, sizeof( FramingInput ) ) == 0; }
         bool operator!=( const FramingInput& other ) const { return operator==( other ) == false; }
     };
     static_assert( std::has_unique_object_representations_v<FramingInput>, "FramingInput 은 빈틈 · 부동소수점 없이 정수 필드만 가져야 바이트 비교가 맞다." );
@@ -159,13 +160,23 @@ namespace sw
         SkeletalMeshComponent* spawnRigWeapon( GameObjectManager& objects, GameObject* pKnight, SkeletalMeshComponent* pBody, bool bRig );
         /** @brief 기사에게 붙는 망토 유닛을 만듭니다. 루트 뼈는 가슴 위치를 따라가고, 나머지 사슬 뼈는 스프링으로 움직입니다. */
         void spawnRigCape( GameObjectManager& objects, GameObject* pKnight, SkeletalMeshComponent* pBody, bool bRig );
+        struct BenchCharacter;
         /** @brief `-gv_stressTestCharacters=N`: 스킨드 캐릭터 N 명을 한 줄로 스폰하고 Idle 과 Walking_A 를 번갈아 재생합니다. */
         void spawnCharacters( uint32 characterCount );
+        /**
+         * @brief 캐릭터 하나(기사 또는 `-gv_stressTestCharacterPrefab`)를 @p index 번째 자리에 만들어 @p outCharacter 에 적습니다. 첫 스폰과 갈아 끼우기가 함께 씁니다.
+         * @return 만들지 못하면 오류를 남기고 false 입니다. 그때까지 만든 것은 @p outCharacter 에 남아 `despawn` 이 치웁니다.
+         */
+        [[nodiscard]] bool spawnCharacter( GameObjectManager& objects, uint32 index, BenchCharacter& outCharacter ) const;
+        /** @brief 캐릭터와 그 부품 유닛을 지우고 지운 오브젝트 수를 반환합니다. */
+        static uint32 destroyCharacter( GameObjectManager& objects, BenchCharacter& inoutCharacter );
+        /** @brief `-gv_stressTestPrefab` 프리팹 격자를 세웁니다. */
+        void spawnPrefabs();
         /**
          * @brief `-gv_stressTestCharacterFollowers` · `-gv_stressTestCharacterWeapon`: 캐릭터 @p pBody 에 리더 포즈로 따르는 부품 유닛과 리그가 붙은 무기 유닛을 만듭니다(애니메이션 의존 레벨 · 성분 측정).
          * @details 부품은 메시 없이 몸과 같은 스켈레톤만 가져 의존 순서의 비용만 잰다. 무기는 가장 깊은 부품(없으면 몸)을 리그 대상으로 삼아 한 레벨 더 깊다.
          */
-        void spawnCharacterParts( GameObjectManager& objects, uint32 characterIndex, SkeletalMeshComponent* pBody );
+        void spawnCharacterParts( GameObjectManager& objects, uint32 characterIndex, SkeletalMeshComponent* pBody, vector<ComponentHandle>& outListPart ) const;
         /** @brief `-gv_stressTestCharacterBlend=1`: 프리팹 캐릭터 @p character 의 2D 블렌드 파라미터 둘을 인덱스 해시로 벤치 데이터 범위 안에 정합니다. 애니메이터나 이름이 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool randomizeBlendParameters( GameObject& character, uint32 characterIndex ) const;
         /** @brief `-gv_stressTestCombat=1`: 전투 연출(KayKit 스켈레톤 적, 칼, 강체 바닥, 연출 컴포넌트)을 스폰합니다. */
@@ -174,10 +185,10 @@ namespace sw
         void spawnRagdolls( uint32 ragdollCount );
         /** @brief 군중의 일부를 프레임마다 래그돌 ↔ 기상으로 바꿉니다(`-gv_stressTestRagdollPeriod`). */
         void updateRagdollChurn( GameObjectManager* pObjects );
-        /** @brief 캐릭터 줄이 화면에 가득 차도록 씬의 카메라를 맞춥니다. 허리 높이를 바라봅니다. 격자로 배치했으면 앞 위쪽에서 내려다봅니다. */
-        void frameCharacterCameras( Scene* pScene, float32 halfExtent ) const;
-        /** @brief 캐릭터 줄(격자면 한 행)의 반폭입니다. */
-        float32 computeCharacterHalfExtent( uint32 characterCount ) const;
+        /** @brief 반폭 @p halfExtent 의 줄이 화면에 가득 차도록 씬의 카메라를 맞춥니다. 허리 높이를 바라봅니다. 뒤로 @p depth 만큼 행이 있으면 앞 위쪽에서 내려다봅니다. */
+        void frameCharacterCameras( Scene* pScene, float32 halfExtent, float32 depth ) const;
+        /** @brief `-gv_stressTestCharacters` · `-gv_stressTestCharacterColumns` 의 배치입니다. */
+        StressTestGridLayout makeCharacterLayout() const;
         /** @brief `-gv_stressTestFaces=N`: 테스트 머리 N 개를 한 줄로 스폰합니다(표정, 립싱크, 깜빡임, 시선). */
         void spawnFaces( uint32 faceCount );
         /** @brief 머리 줄을 정면에서 보도록 카메라를 맞춥니다. */
@@ -207,7 +218,7 @@ namespace sw
          * @details 첫 스폰과 `-gv_stressTestSpawnChurn` 의 재스폰이 같은 함수를 쓴다. 투명 큐브와 큐브별 머티리얼은 첫 스폰에서만 적용한다.
          */
         MeshComponent* spawnCube( GameObjectManager* pObjects, Material* pSceneMaterial, uint32 index, uint32 side, float32 origin );
-        /** @brief `-gv_stressTestSpawnChurn=N`: 프레임마다 큐브 N 개를 지우고 같은 위치에 새로 만듭니다. */
+        /** @brief `-gv_stressTestSpawnChurn=N`: 프레임마다 큐브 · 캐릭터 · 프리팹 목록에서 저마다 가장 오래된 N 개를 지우고 같은 위치에 새로 만듭니다. */
         void updateSpawnChurn( GameObjectManager* pObjects, Scene* pScene );
         /**
          * @brief `-gv_stressTestUiNameplates=K`: 큐브 @p index 가 앞쪽 K 개 안에 들면 RTS 이름(이름 한 줄과 HP 막대)를 붙이고 true 를 반환합니다(StressTestScene.cpp).
@@ -287,6 +298,21 @@ namespace sw
          *          한 벌씩 더 쌓이고, 측정하려는 경로가 측정을 망가뜨린다.
          */
         vector<ComponentHandle> _listBenchExtra;
+        /**
+         * @struct BenchCharacter
+         * @brief 벤치 캐릭터 하나입니다. 부품 · 무기 유닛은 몸의 자식이 아니라 따로 선 오브젝트라 몸과 함께 지우려면 여기 적어 둔다.
+         */
+        struct BenchCharacter
+        {
+            ComponentHandle         _body;
+            vector<ComponentHandle> _listPart;
+        };
+        /** @brief 자리 번호마다 지금 서 있는 캐릭터입니다. */
+        vector<BenchCharacter> _listCharacter;
+        /** @brief 다음에 갈아 끼울 캐릭터 자리입니다(라운드 로빈). */
+        uint32 _characterChurnCursor;
+        /** @brief `-gv_stressTestPrefab` 의 프리팹 격자입니다. */
+        StressTestPrefabField _prefabField;
         /** @brief 반투명 큐브가 쓰는 머티리얼 에셋입니다(블렌드 모드와 퍼뮤테이션이 불투명과 다릅니다). */
         shared_ptr<Material> _glassMaterial;
         /**

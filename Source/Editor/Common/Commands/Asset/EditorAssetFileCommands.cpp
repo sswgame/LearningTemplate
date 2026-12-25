@@ -40,6 +40,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
@@ -127,7 +128,18 @@ namespace sw::editor
                 DiskPath _referrerAbs; ///< 옮긴 뒤의 디스크 경로
                 string   _originalText;
                 string   _rewrittenText;
-                bool     _bConfig{ false }; ///< 설정 파일(`Config/…`) · CMake 파일이다 — 에셋 색인 · 열린 문서의 줄이 아니다
+                uint64   _originalHash{ 0 }; ///< 읽은 때의 파일 내용 해시. 옮기는 사이 밖에서 바뀐 참조 파일을 쓰기 문이 거절한다
+                bool     _bConfig{ false };  ///< 설정 파일(`Config/…`) · CMake 파일이다 — 에셋 색인 · 열린 문서의 줄이 아니다
+
+                /** @brief 참조 파일 @p path 의 글과 그 내용 해시를 읽습니다. 해시가 먼저라 둘 사이에 바뀐 파일도 거절된다. */
+                [[nodiscard]] bool readOriginal( const DiskPath& path )
+                {
+                    const expected<uint64> hash = ContentHash::computeFile( path );
+                    if ( hash.has_value() == false || FileUtil::readTextFile( path, _originalText ).has_value() == false )
+                        return false;
+                    _originalHash = *hash;
+                    return true;
+                }
             };
 
             /** @brief 에셋 id 의 도메인입니다(`game` · `common` · `engine` …). 옮기기 미리보기가 바깥 참조를 도메인별로 묶는다. */
@@ -188,7 +200,7 @@ namespace sw::editor
                     if ( referrerFile.has_value() && AssetIdentityProjectRules::get().isImportOutput( assetPaths.getRootFolderPath(), *referrerFile, referrerID ) )
                         continue;
                     PreparedRewrite rewrite{};
-                    if ( referrerFile.has_value() == false || FileUtil::readTextFile( *referrerFile, rewrite._originalText ).has_value() == false )
+                    if ( referrerFile.has_value() == false || rewrite.readOriginal( *referrerFile ) == false )
                     {
                         setFailure( inoutPlan, "could not read the referencing file '%#'", referrerID );
                         return false;
@@ -241,7 +253,7 @@ namespace sw::editor
                     rewrite._referrerID  = projectFile;
                     rewrite._referrerAbs = projectRoot.join( projectFile );
                     rewrite._bConfig     = true;
-                    if ( FileUtil::readTextFile( rewrite._referrerAbs, rewrite._originalText ).has_value() == false )
+                    if ( rewrite.readOriginal( rewrite._referrerAbs ) == false )
                     {
                         setFailure( inoutPlan, "could not read the config file '%#'", projectFile );
                         return false;
@@ -346,7 +358,7 @@ namespace sw::editor
                     PreparedRewrite     rewrite{};
                     AssetMeta           meta;
                     optional<AssetGUID> guid;
-                    if ( FileUtil::readTextFile( move._sourceAbs, rewrite._originalText ).has_value() )
+                    if ( rewrite.readOriginal( move._sourceAbs ) )
                         guid = meta.parseXML( rewrite._originalText, move._oldID );
                     if ( guid.has_value() == false )
                     {
@@ -572,7 +584,7 @@ namespace sw::editor
             (void)replaceReference( text, assetTemplate._pNameAttribute, nameAttribute.view() ); // 이름 속성이 없으면 템플릿 이름 그대로다
         }
         // 틀은 그 자신의 정체성(`.meta` 의 GUID)을 가진 에셋이다 — 새 에셋은 새 GUID 를 받는다.
-        const AssetWriteResult written = AssetWriter{}.writeText( outAssetAbs, text );
+        const AssetWriteResult written = AssetWriter{ AssetWriteBaseline::None }.writeText( outAssetAbs, text );
         if ( EditorAssetFileCommandsInternal::finishNewAsset( outAssetAbs, written == AssetWriteResult::Written ) == false )
             return false;
         SW_LOG_INFO_ID( "Asset.Created", "Created '%#'", editor::getSubsystem<AssetPaths>().toAssetID( outAssetAbs ) );
@@ -763,7 +775,7 @@ namespace sw::editor
 
         // 파일 옮기기(①)와 참조 글 쓰기(②)를 디스크 저널 하나로 묶는다. 도중에 지면 여기서, 에디터가 죽으면 다음 기동이 저널을 거꾸로 되돌린다
         // (`EditorFileTransaction` — 복사와 지우기 사이에 멈춰 같은 GUID 를 든 두 벌이 남거나 옮긴 파일의 참조 글이 옛 경로로 남지 않는다).
-        AssetWriter           writer; // 트랜잭션보다 먼저 만든다 — 되돌리기가 이 쓰기 문의 기준을 다시 적는다(`writeFile`)
+        AssetWriter           writer{ AssetWriteBaseline::Captured }; // 트랜잭션보다 먼저 만든다 — 되돌리기가 이 쓰기 문의 기준을 다시 적는다(`writeFile`)
         EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "move assets" };
         bool                  bFailed = transaction.begin() == false;
         if ( bFailed )
@@ -783,11 +795,12 @@ namespace sw::editor
         for ( size_t writtenCount = 0; bFailed == false && writtenCount < listRewrite.size(); ++writtenCount )
         {
             const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[writtenCount];
+            writer.captureLoaded( rewrite._referrerAbs, rewrite._originalHash );
             if ( transaction.writeFile( writer, rewrite._referrerAbs, [&]()
             { return writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ); } ) )
                 continue;
             bFailed = true;
-            EditorAssetFileCommandsInternal::setFailure( outPlan, "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
+            EditorAssetFileCommandsInternal::setFailure( outPlan, "could not write the referencing file '%#' (locked, read-only or changed on disk?)", rewrite._referrerID );
         }
         // 저널을 열지 못했으면 디스크는 그대로다. 되돌리지 못한 경로는 `finish` 가 오류로 남긴다(저널이 남아 다음 기동이 다시 되돌린다).
         using Finish          = EditorFileTransaction::FinishResult;

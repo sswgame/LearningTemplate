@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/IntrusiveList.h"
@@ -161,34 +162,17 @@ namespace sw
         StaticRegistrarSite( const void* pItem, SourceLocation site ) noexcept;
         ~StaticRegistrarSite();
         /**
-         * @brief 범위 동안 이 스레드의 "올리는 중" 자리를 이 등록자로 두고, 끝나면 앞 자리로 되돌립니다. 파생이 등록 함수를 부르는 동안 둔다.
+         * @brief 이 스레드의 "올리는 중" 자리가 되고 앞 자리(없으면 nullptr)를 돌려줍니다. 파생이 등록 함수를 부르기 전에 부르고, 끝나면 `endRegistration` 으로 되돌린다.
          * @details 등록 함수 안에서 다른 정적 등록자가 오르면(중첩) 안쪽이 끝난 뒤에도 바깥 자리가 남아야 겹친 이름 보고가 바깥 등록의 자리를 적는다.
          */
-        class ScopedRegistrationSite
-        {
-        public:
-            explicit ScopedRegistrationSite( const StaticRegistrarSite& site )
-                : _pPrevious{ site.beginRegistration() }
-            {
-            }
-            ~ScopedRegistrationSite() { endRegistration( _pPrevious ); }
-
-            ScopedRegistrationSite( const ScopedRegistrationSite& )            = delete;
-            ScopedRegistrationSite& operator=( const ScopedRegistrationSite& ) = delete;
-
-        private:
-            const StaticRegistrarSite* _pPrevious; ///< 이 범위 앞의 "올리는 중" 자리(없으면 nullptr)
-        };
-
+        [[nodiscard]] const StaticRegistrarSite* beginRegistration() const;
+        /** @brief "올리는 중" 자리를 @p pPrevious 로 되돌립니다. */
+        static void endRegistration( const StaticRegistrarSite* pPrevious );
         /** @brief 모듈 등록이 붙일 등록자인가입니다. 아니면 파생이 만들 때 붙는다. */
         bool isDeferred() const { return _attachTiming == ModuleObjectAttachTiming::Deferred; }
 
     private:
         StaticRegistrarSite( const void* pItem, SourceLocation site, ModuleObjectAttachTiming attachTiming ) noexcept;
-        /** @brief 이 스레드의 "올리는 중" 자리가 됩니다. 앞 자리를 돌려준다(`ScopedRegistrationSite` 만 부른다). */
-        const StaticRegistrarSite* beginRegistration() const;
-        /** @brief "올리는 중" 자리를 @p pPrevious 로 되돌립니다. */
-        static void endRegistration( const StaticRegistrarSite* pPrevious );
 
     private:
         const void*                                    _pItem; ///< 올린 항목의 주소(함수 포인터 항목이면 nullptr — 찾지 않는다)
@@ -247,7 +231,9 @@ namespace sw
 
         void attachNow()
         {
-            const ScopedRegistrationSite registrationScope{ *this };
+            const StaticRegistrarSite* const pPreviousSite = beginRegistration();
+            const ScopeExit                  restoreSite{ [pPreviousSite]()
+            { endRegistration( pPreviousSite ); } };
             _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 항목이라 빈 구독을 받고, 대입이 앞 등록을 내린다
             _subscription = _pSubscribe( _item );
         }

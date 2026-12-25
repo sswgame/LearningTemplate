@@ -9,38 +9,13 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 #include "Dev/Tools/DevToolsVariables.h"
 
+#include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationUserDataRoot )
 
 // AutomationUserDataRootTest — 시나리오 실행의 사용자 데이터 뿌리가 자동화 폴더(`Automation`) 밖이면 세션 시작이 거절되는 규칙(`validateUnderBase` · `resolve`)과
 // 사람의 폴더가 바뀌었는지 보는 도장(`UserDataFolderStat`)(nogpu).
-
-namespace
-{
-    /** @brief 시험 동안 `SW_USER_DATA_ROOT` 를 바꾸고 끝에 되돌립니다. */
-    class ScopedUserDataRoot
-    {
-    public:
-        ScopedUserDataRoot()
-            : _bHadValue{ static_cast<uint8>( sw::Process::tryReadEnvironment( sw::kUserDataRootVariable, _previous ) ? SW_TRUE : SW_FALSE ) }
-        {
-        }
-        ~ScopedUserDataRoot()
-        {
-            if ( _bHadValue )
-                (void)sw::Process::trySetEnvironment( sw::kUserDataRootVariable, _previous ); // 소멸자에서는 알릴 길이 없다 — 읽은 이름이라 유효하다
-            else
-                (void)sw::Process::tryUnsetEnvironment( sw::kUserDataRootVariable ); // 위와 같다
-        }
-        ScopedUserDataRoot( const ScopedUserDataRoot& )            = delete;
-        ScopedUserDataRoot& operator=( const ScopedUserDataRoot& ) = delete;
-
-    private:
-        sw::string _previous;
-        uint8      _bHadValue : 1;
-    };
-} // namespace
 
 /**
  * @brief [AutomationUserDataRootTest] 자동화 폴더 아래만 통과하고, 그 폴더 자신 · 이름이 겹치는 옆 폴더 · `..` 로 벗어나는 경로 · 상대 경로는 거절한다
@@ -139,7 +114,7 @@ SW_TEST_CASE( AutomationUserDataRootTest, StatePathsMayNotPointAtThePersonFolder
  */
 SW_TEST_CASE( AutomationUserDataRootTest, SessionRejectsRootOutsideTheAutomationFolder )
 {
-    ScopedUserDataRoot                                restore;
+    const sw::test::ScopedEnvironmentVariable restore{ sw::kUserDataRootVariable };
     const sw::string                                  platformFolder = sw::UserDataPath::findPlatformDataFolder( "" ).str();
     sw::StringBuilder<sw::constant::buffer::kMax1024> path;
     if ( platformFolder.empty() )

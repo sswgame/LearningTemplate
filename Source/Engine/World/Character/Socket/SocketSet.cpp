@@ -76,24 +76,15 @@ namespace sw
 
     void SocketKindTable::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
-        reader.reportUnexpectedAttributes( root );
-        for ( const XMLNode child : root.children() )
+        const SocketKindsRootParams params = reader.readProperties<SocketKindsRootParams>( root )._value; // 오류는 읽개의 목록에 쌓인다
+        for ( const SocketKindParams& kind : params._listKind )
         {
-            if ( child.isNamed( "Kind" ) == false )
-            {
-                reader.reportUnknownElement( child );
+            if ( kind._name.empty() )
                 continue;
-            }
-            SocketKindParams    kindProperties = reader.readProperties<SocketKindParams>( child )._value; // 오류는 읽개의 목록에 쌓인다
-            const hashed_string name           = kindProperties._name;
-            if ( name.empty() )
-                continue;
-            if ( hasKind( name ) )
-            {
-                reader.addError( "Character.SocketKindRepeated", child, "repeats kind '%#'", name.c_str() );
-                continue;
-            }
-            _listKind.push_back( name );
+            if ( hasKind( kind._name ) )
+                reader.addError( "Character.SocketKindRepeated", "<Kind> repeats kind '%#'", kind._name.c_str() );
+            else
+                _listKind.push_back( kind._name );
         }
     }
 
@@ -186,74 +177,64 @@ namespace sw
 
     void SocketSet::readRoot( const XMLNode& root, const SocketKindTable& kinds, CharacterDataReader& reader )
     {
-        reader.reportUnexpectedAttributes( root );
-        for ( const XMLNode child : root.children() )
+        // 칸 · 필수 · 모르는 이름은 스키마가 본다. 여기서는 겹친 이름과 종류만 본다.
+        const SocketSetRootParams params = reader.readProperties<SocketSetRootParams>( root )._value;
+        for ( const VirtualBoneDef& virtualBone : params._listVirtualBone )
         {
-            if ( child.isNamed( "Socket" ) )
-                readSocket( child, kinds, reader );
-            else if ( child.isNamed( "VirtualBone" ) )
-                readVirtualBone( child, reader );
+            const bool bIncompleteVirtualBone = virtualBone._name.empty() || virtualBone._from.empty() || virtualBone._to.empty();
+            if ( bIncompleteVirtualBone )
+                continue;
+            if ( findVirtualBone( virtualBone._name ) != nullptr )
+                reader.addError( "Character.VirtualBoneRepeated", "<VirtualBone> repeats virtual bone '%#'", virtualBone._name.c_str() );
             else
-                reader.reportUnknownElement( child );
+                _listVirtualBone.push_back( virtualBone );
+        }
+        for ( const SocketParams& socket : params._listSocket )
+        {
+            addSocket( socket, kinds, reader );
         }
     }
 
-    void SocketSet::readSocket( const XMLNode& node, const SocketKindTable& kinds, CharacterDataReader& reader )
+    void SocketSet::addSocket( const SocketParams& params, const SocketKindTable& kinds, CharacterDataReader& reader )
     {
-        // 칸은 스키마로 읽고, 적은 칸만 덮어쓰기 표시를 단다(층이 쌓일 때 적지 않은 칸은 아래 층의 값을 둔다).
-        SocketParams params = reader.readProperties<SocketParams>( node )._value;
-        SocketDef    socket;
+        SocketDef socket;
         socket._fieldMask = 0;
         socket._name      = params._name;
         if ( socket._name.empty() )
             return;
         if ( findSocket( socket._name ) != nullptr )
         {
-            reader.addError( "Character.SocketRepeated", node, "repeats socket '%#'", socket._name.c_str() );
+            reader.addError( "Character.SocketRepeated", "<Socket> repeats socket '%#'", socket._name.c_str() );
             return;
         }
-        const auto markWritten = [&node, &socket, &params]( const auto& field, uint16 bit )
+        // 적은 칸만 덮어쓰기 표시를 단다(층이 쌓일 때 적지 않은 칸은 아래 층의 값을 둔다).
+        const auto markWritten = [&socket]( bool bWritten, uint16 bit )
         {
-            const bool bWritten = XMLFields::findFieldText( node, params, field ) != nullptr;
             if ( bWritten )
                 socket._fieldMask |= bit;
             return bWritten;
         };
-        if ( markWritten( params._parent, SocketFieldBit::kParent ) )
-            socket._parent = params._parent;
-        if ( markWritten( params._kind, SocketFieldBit::kKind ) )
+        if ( markWritten( params._parent.has_value(), SocketFieldBit::kParent ) )
+            socket._parent = *params._parent;
+        if ( markWritten( params._kind.has_value(), SocketFieldBit::kKind ) )
         {
-            socket._kind = params._kind;
+            socket._kind = *params._kind;
             if ( socket._kind.empty() == false && kinds.hasKind( socket._kind ) == false )
-                reader.addError( "Character.SocketKindUnknown", node, "has unknown kind '%#'", socket._kind.c_str() );
+                reader.addError( "Character.SocketKindUnknown", "<Socket name=\"%#\"> has unknown kind '%#'", socket._name.c_str(), socket._kind.c_str() );
         }
-        if ( markWritten( params._translation, SocketFieldBit::kTranslation ) )
-            socket._translation = params._translation;
-        if ( markWritten( params._rotation, SocketFieldBit::kRotation ) )
-            socket._rotation = quaternion::makeFromYawPitchRoll( params._rotation.radians() );
-        if ( markWritten( params._scale, SocketFieldBit::kScale ) )
-            socket._scale = params._scale;
-        if ( markWritten( params._preview, SocketFieldBit::kPreview ) )
-            socket._previewMesh = string( StringUtil::trim( params._preview ) );
-        if ( markWritten( params._listFallback, SocketFieldBit::kFallback ) )
-            reader.readAttribute( node, XMLFields::getFieldAttributeName( params, params._listFallback ).c_str(), Requirement::Optional, socket._listFallback );
-        if ( markWritten( params._anchor, SocketFieldBit::kAnchor ) )
-            socket._anchor = params._anchor;
+        if ( markWritten( params._translation.has_value(), SocketFieldBit::kTranslation ) )
+            socket._translation = *params._translation;
+        if ( markWritten( params._rotation.has_value(), SocketFieldBit::kRotation ) )
+            socket._rotation = quaternion::makeFromYawPitchRoll( params._rotation->radians() );
+        if ( markWritten( params._scale.has_value(), SocketFieldBit::kScale ) )
+            socket._scale = *params._scale;
+        if ( markWritten( params._preview.has_value(), SocketFieldBit::kPreview ) )
+            socket._previewMesh = string( StringUtil::trim( *params._preview ) );
+        if ( markWritten( params._listFallback.empty() == false, SocketFieldBit::kFallback ) )
+            socket._listFallback = params._listFallback;
+        if ( markWritten( params._anchor.has_value(), SocketFieldBit::kAnchor ) )
+            socket._anchor = *params._anchor;
         _listSocket.push_back( std::move( socket ) );
-    }
-
-    void SocketSet::readVirtualBone( const XMLNode& node, CharacterDataReader& reader )
-    {
-        const VirtualBoneDef virtualBone            = reader.readProperties<VirtualBoneDef>( node )._value;
-        const bool           bIncompleteVirtualBone = virtualBone._name.empty() || virtualBone._from.empty() || virtualBone._to.empty();
-        if ( bIncompleteVirtualBone )
-            return;
-        if ( findVirtualBone( virtualBone._name ) != nullptr )
-        {
-            reader.addError( "Character.VirtualBoneRepeated", node, "repeats virtual bone '%#'", virtualBone._name.c_str() );
-            return;
-        }
-        _listVirtualBone.push_back( virtualBone );
     }
 
     string SocketSet::saveToString() const

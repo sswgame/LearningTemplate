@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 택틱스 SRPG 지원 · 동기 · 반격 · 오사 규칙 테스트(automation/testbed/srpg_support). 허브 입구가 없다 — 시나리오가 gv_firstMinigame 로 들어간다. -->
+<Minigame name="srpg_support" map="guid:6443dd86195b4b29b3beedb0afb354ee" entry="SceneSwitch" features="TacticsSRPG" catalogs="SRPGCatalog"/>

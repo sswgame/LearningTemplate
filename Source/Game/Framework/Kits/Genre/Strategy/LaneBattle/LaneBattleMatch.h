@@ -184,6 +184,18 @@ namespace sw
         /** @brief 챔피언 @p champion 의 어빌리티 칸 @p slot 의 정의입니다. 없으면 nullptr 입니다. */
         const LaneAbilityDef* findAbility( int32 champion, int32 slot ) const;
 
+        // 개발 명령(`lanebattle.*`)이 판을 정해진 모양으로 세우는 입구다. 명령 기록에 남지 않으므로 쓴 판은 리플레이 · 저장 복원과 맞지 않는다.
+        /** @brief 모든 봇을 세우고(걷기 · 공격 대상도 비운다) 다음 미니언 웨이브를 막습니다. 전투 중이 아니면 false 입니다. */
+        [[nodiscard]] bool holdBots();
+        /** @brief 다음 걸음에 양 팀의 미니언 웨이브를 하나 냅니다. 그 뒤 웨이브는 다시 막힙니다. */
+        [[nodiscard]] bool spawnWave();
+        /** @brief 살아 있는 유닛 @p unit 을 @p position 에 세우고 시야를 다시 칠합니다. 건물이거나 판 밖이면 false 입니다. */
+        [[nodiscard]] bool placeUnit( int32 unit, const float2& position );
+        /** @brief 유닛 @p attacker 가 @p target 에 준 피해로 적용합니다(가드 · 처치 보상 · 포탑 어그로가 그대로 돈다). 칠 수 없는 대상이면 false 입니다. */
+        [[nodiscard]] bool applyDamage( int32 target, float32 amount, int32 attacker );
+        /** @brief 챔피언 @p champion 의 골드를 @p gold 로 맞춥니다. */
+        [[nodiscard]] bool setGold( int32 champion, int32 gold );
+
     private:
         [[nodiscard]] bool apply( const LaneCommand& command );
         [[nodiscard]] bool applyCast( LaneChampion& champion, const LaneCommand& command );
@@ -209,6 +221,7 @@ namespace sw
         void    addExperience( LaneChampion& champion, int32 amount );
         int32   findNearestEnemy( int32 unit, float32 range, bool bNeedSight ) const;
         bool    canDamage( int32 attackerTeam, int32 target ) const;
+        bool    isUnitID( int32 unit ) const { return 0 <= unit && unit < static_cast<int32>( _listUnit.size() ); }
         void    rebuildVision();
         int2    computeCell( const float2& position ) const;
         int32   findBrush( const float2& position ) const;
@@ -237,5 +250,6 @@ namespace sw
         uint32                   _stepCount{ 0 };
         int32                    _winner{ kNoWinner };
         LanePhase                _phase{ LanePhase::Draft };
+        bool                     _bWaveHeld{ false }; ///< 개발 명령이 웨이브를 막았다
     };
 } // namespace sw

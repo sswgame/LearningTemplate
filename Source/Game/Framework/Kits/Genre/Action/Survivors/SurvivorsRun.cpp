@@ -159,6 +159,41 @@ namespace sw
         return pNode != nullptr ? pNode->_floor : RunMap::kStart;
     }
 
+    hashed_string SurvivorsRun::getNodeKind() const
+    {
+        const RunNode* pNode = _map.findNode( _map.getCurrent() );
+        return pNode != nullptr ? pNode->_kind : hashed_string{};
+    }
+
+    bool SurvivorsRun::takeUpgrade( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const hashed_string& id, int32 rankCount )
+    {
+        if ( _phase != SurvivorsPhase::Playing )
+            return false;
+        bool bTaken = rankCount > 0;
+        for ( int32 rank = 0; rank < rankCount && bTaken; ++rank )
+        {
+            bTaken = _build.take( catalog, id );
+        }
+        computeStats( catalog, rules );
+        return bTaken;
+    }
+
+    bool SurvivorsRun::skipSegment( const SurvivorsRules& rules )
+    {
+        if ( _phase != SurvivorsPhase::Playing )
+            return false;
+        _segmentElapsed = rules._segmentTime;
+        return true;
+    }
+
+    bool SurvivorsRun::hurtPlayer( float32 damage )
+    {
+        if ( _phase != SurvivorsPhase::Playing )
+            return false;
+        (void)DepletionUtil::take( _playerHP, damage ); // 다음 걸음이 0 을 보고 판을 끝낸다
+        return true;
+    }
+
     void SurvivorsRun::makePrepareChoices( const RunUpgradeCatalog& catalog )
     {
         _listChoice.clear();

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  인구 상한과 사다리 — 상한(기본 5 + 본진 5)까지 채우면 더 훈련되지 않는다. 요새(x 34, 성문 자리 x 30)에 사다리를 걸치면 성문이 선 채로 병사가 넘어가 거점을 얻고 이긴다.
+  감시 값: Conquest.PopulationUsed · .PopulationMax · .Squad · .EnemyCount · .Territory · .WallHP. 명령: conquest.spawn · conquest.remove.
+  실행: App -scenario=dev/game/automation/side_scroll_conquest/side_scroll_conquest_siege.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.side_scroll_conquest.side_scroll_conquest_siege" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="sidescrollconquest"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Conquest.Territory" equals="1" timeoutFrames="120"/>
+	<Expect watch="Conquest.PopulationMax" equals="10"/>
+	<Expect watch="Conquest.PopulationUsed" equals="0"/>
+	<DevCommand line="conquest.spawn 0 spear 9 0"/>
+	<Expect watch="Conquest.PopulationUsed" equals="9"/>
+	<!-- 마지막 한 자리는 훈련으로 채운다. 대기열도 인구로 센다 -->
+	<Action name="Conquest.Train"/>
+	<WaitUntil watch="Conquest.PopulationUsed" equals="10" timeoutFrames="10"/>
+	<WaitUntil watch="Conquest.Squad" equals="10" timeoutFrames="300"/>
+	<Action name="Conquest.Train"/>
+	<WaitUntil watch="Log.Count" key="Conquest.TrainingRefused" equals="1" timeoutFrames="10"/>
+	<ExpectLog id="Conquest.TrainingRefused" contains="result 6" count="1"/> <!-- ConquestActionResult::PopulationCap. 돈은 남아 있다 -->
+	<AdvanceSimulation frames="180"/> <!-- 훈련 시간 2 초보다 길다 -->
+	<Expect watch="Conquest.Squad" equals="10"/>
+	<Expect watch="Conquest.PopulationUsed" equals="10"/>
+	<DevCommand line="conquest.remove 0 10"/>
+	<Expect watch="Conquest.Squad" equals="0"/>
+	<!-- 수비병을 치우고 사다리를 걸친다(26 에서 29.5 까지 초속 2) -->
+	<Expect watch="Conquest.EnemyCount" equals="2"/>
+	<DevCommand line="conquest.remove 1 2"/>
+	<Expect watch="Conquest.EnemyCount" equals="0"/>
+	<DevCommand line="conquest.spawn 0 ladderman 1 26"/>
+	<Action name="Conquest.Charge"/>
+	<AdvanceSimulation frames="180"/>
+	<Expect watch="Conquest.Territory" equals="1"/> <!-- 사다리만으로는 얻지 못한다 -->
+	<DevCommand line="conquest.spawn 0 spear 1 26"/>
+	<Action name="Conquest.Charge"/>
+	<WaitUntil watch="Conquest.Territory" equals="2" timeoutFrames="600"/>
+	<ExpectLog id="Conquest.GateBroken" count="0"/>
+	<Expect watch="Conquest.WallHP" key="keep" equals="60"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

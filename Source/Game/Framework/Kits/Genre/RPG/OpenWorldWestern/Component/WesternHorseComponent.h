@@ -82,6 +82,9 @@ namespace sw
         /** @brief 개발 명령 `western.bond <object> <xp>` — 말의 유대 경험치를 더합니다. */
         FUNCTION( DevCommand = "western.bond", Tooltip = "Add bond experience to the horse" )
         bool grantBond( int32 experience );
+        /** @brief 개발 명령 `western.frighten <object> <amount>` — 곁의 총소리처럼 겁을 줍니다(`frighten`). 말을 열지 않았거나 양이 0 이하면 false 입니다. */
+        FUNCTION( DevCommand = "western.frighten", Tooltip = "Frighten the horse like a gunshot nearby" )
+        bool scare( float32 amount );
         /** @brief @p partner 와 교배해 이 말이 새끼가 됩니다(`WesternHorse::breed`). 두 말이 열려 있지 않으면 false 입니다. */
         [[nodiscard]] bool breedWith( WesternHorseComponent& partner );
         /** @brief 겁을 줍니다(총소리, 뱀). 반응이 `Bucked` 면 앉은 이를 모두 강제로 내리며, 틱 안이면 틱 뒤에 내립니다. 말을 열지 않았으면 `Calm` 입니다. */

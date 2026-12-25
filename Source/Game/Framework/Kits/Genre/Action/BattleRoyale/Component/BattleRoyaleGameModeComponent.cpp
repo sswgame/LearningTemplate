@@ -74,6 +74,7 @@ namespace sw
         , _bFireQueued{ SW_FALSE }
         , _bFirstPerson{ SW_FALSE }
         , _bHeardShot{ SW_FALSE }
+        , _bBotHeld{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -719,7 +720,7 @@ namespace sw
             updateWeapon( person, step );
             if ( person == kPlayer && bAutoPlay == false )
                 stepPlayer( deltaTime );
-            else
+            else if ( _bBotHeld == SW_FALSE )
                 stepBot( person, step );
             pickUpItems( person );
             queueWeaponSound( person );
@@ -899,13 +900,14 @@ namespace sw
         }
         _fieldRandom  = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFieldSalt ) );
         _bombingIndex = 0;
-        _bFirstPerson = _viewPolicy == BattleRoyaleViewPolicy::FirstOnly ? SW_TRUE : SW_FALSE;
-        _killer       = constant::invalid_index::kInt32;
-        _deathcam     = Countdown{};
-        _heardHold    = Countdown{};
-        _shotsHeard   = 0;
-        _stepsHeard   = 0;
-        _seasonXP     = 0;
+        _bBotHeld     = SW_FALSE;
+        applyViewPolicy();
+        _killer     = constant::invalid_index::kInt32;
+        _deathcam   = Countdown{};
+        _heardHold  = Countdown{};
+        _shotsHeard = 0;
+        _stepsHeard = 0;
+        _seasonXP   = 0;
         syncSeasonTier();
     }
 
@@ -1450,11 +1452,89 @@ namespace sw
         const optional<int32> weaponIndex = findWeaponIndex( itemID );
         if ( weaponIndex.has_value() )
             return equipWeapon( _listPerson[kPlayer], *weaponIndex );
-        BattleRoyalePlayer& player = *requireMatch().findPlayerMutable( kPlayer );
-        if ( player._inventory.hasRoomFor( itemID, count ) == false )
+        // 나머지는 바닥 무더기를 줍는 길 그대로다(방어구 · 가방은 입고, 자리가 없으면 거절).
+        BattleRoyaleGroundItem item;
+        item._itemID = itemID;
+        item._count  = count;
+        return tryTakeItem( kPlayer, item );
+    }
+
+    bool BattleRoyaleGameModeComponent::setViewPolicy( int32 policy )
+    {
+        const bool bValid = isAcceptingInput() && 0 <= policy && policy <= static_cast<int32>( BattleRoyaleViewPolicy::ThirdOnly );
+        if ( bValid == false )
             return false;
-        (void)player._inventory.addItem( itemID, count );
+        _viewPolicy = static_cast<BattleRoyaleViewPolicy>( policy );
+        applyViewPolicy();
         return true;
+    }
+
+    optional<float32> BattleRoyaleGameModeComponent::findPlayerHealth() const
+    {
+        return _match.has_value() ? optional<float32>{ computePlayerHealthRatio() } : nullopt;
+    }
+
+    optional<float32> BattleRoyaleGameModeComponent::findPlayerArmor() const
+    {
+        const BattleRoyalePlayer* const pPlayer = _match.has_value() ? requireMatch().findPlayer( kPlayer ) : nullptr;
+        if ( pPlayer == nullptr )
+            return nullopt;
+        return pPlayer->_loadout.getHelmet()._durability + pPlayer->_loadout.getVest()._durability;
+    }
+
+    optional<int32> BattleRoyaleGameModeComponent::findPlayerBagFree() const
+    {
+        const BattleRoyalePlayer* const pPlayer = _match.has_value() ? requireMatch().findPlayer( kPlayer ) : nullptr;
+        if ( pPlayer == nullptr )
+            return nullopt;
+        int32 count = 0;
+        for ( int32 slot = 0; slot < pPlayer->_inventory.getSlotCount(); ++slot )
+        {
+            count += pPlayer->_inventory.getSlot( slot ).isEmpty() ? 1 : 0;
+        }
+        return count;
+    }
+
+    optional<float32> BattleRoyaleGameModeComponent::findPlayerAltitude() const
+    {
+        return _listPerson.empty() ? nullopt : optional<float32>{ getPersonPosition( kPlayer )._value._y - _groundHeight };
+    }
+
+    optional<int32> BattleRoyaleGameModeComponent::findParachute() const
+    {
+        if ( _listPerson.empty() )
+            return nullopt;
+        const Person& player = _listPerson[kPlayer];
+        return player._bJumped == SW_TRUE && player._skydiver.getStage() == SkydivePhase::Parachute ? 1 : 0;
+    }
+
+    optional<float32> BattleRoyaleGameModeComponent::findPlayerBlind() const
+    {
+        return _listPerson.empty() ? nullopt : optional<float32>{ _listPerson[kPlayer]._blind };
+    }
+
+    optional<float32> BattleRoyaleGameModeComponent::findPlayerBoost() const
+    {
+        return _listPerson.empty() ? nullopt : optional<float32>{ _listPerson[kPlayer]._boost };
+    }
+
+    optional<float32> BattleRoyaleGameModeComponent::findPlayerMoveSpeed() const
+    {
+        return _listPerson.empty() ? nullopt : optional<float32>{ computeMoveSpeed( kPlayer, _playerSpeed ) };
+    }
+
+    optional<int32> BattleRoyaleGameModeComponent::findEnemyVisible() const
+    {
+        const BattleRoyalePlayer* const pEnemy = _match.has_value() ? requireMatch().findPlayer( _squadSize ) : nullptr;
+        if ( pEnemy == nullptr )
+            return nullopt;
+        return canSee( kPlayer, requireMatch().findPlayer( kPlayer )->_position, *pEnemy, _squadSize ) ? 1 : 0;
+    }
+
+    optional<float32> BattleRoyaleGameModeComponent::findEnemyHealth() const
+    {
+        const BattleRoyalePlayer* const pEnemy = _match.has_value() ? requireMatch().findPlayer( _squadSize ) : nullptr;
+        return pEnemy != nullptr ? optional<float32>{ pEnemy->_healthStateMachine.getHealthRatio() } : nullopt;
     }
 
     bool BattleRoyaleGameModeComponent::placePerson( int32 person, float32 x, float32 y )

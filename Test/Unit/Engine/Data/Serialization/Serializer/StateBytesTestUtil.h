@@ -10,8 +10,6 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include <cstring>
-
 namespace sw
 {
     /**
@@ -20,7 +18,7 @@ namespace sw
      */
     struct StateBytesTestUtil
     {
-        static bool isSame( const Archive& lhs, const Archive& rhs ) { return lhs.getSize() == rhs.getSize() && std::memcmp( lhs.getData(), rhs.getData(), lhs.getSize() ) == 0; }
+        static bool isSame( const Archive& lhs, const Archive& rhs ) { return lhs.getSize() == rhs.getSize() && Memory::compare( lhs.getData(), rhs.getData(), lhs.getSize() ) == 0; }
 
         /** @brief @p source 의 바이트를 @p outRestored 로 읽고, 다시 쓴 바이트가 처음과 같으면 true 입니다. */
         template <typename TState>

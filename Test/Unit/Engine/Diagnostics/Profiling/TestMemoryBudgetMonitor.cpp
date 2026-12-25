@@ -6,7 +6,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/PlatformConfigOverride.h"
+#include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 #include "Engine/Diagnostics/Profiling/MemoryBudgetMonitor.h"
 
 #include "Framework/TestCaseRegistration.h"

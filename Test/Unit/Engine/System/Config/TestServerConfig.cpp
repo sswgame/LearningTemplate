@@ -3,6 +3,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/ServerConfig.h"
@@ -15,7 +16,7 @@ SW_TEST_FILE_BEGIN( TestServerConfig )
 namespace
 {
     constexpr const utf8* kPolicyJSON = R"("_ops": { "_maxConnections": 64, "_idleTimeout": 10, "_requestTimeout": 5000, "_processSampleInterval": 1000, "_minFrameDumpInterval": 10000, "_loadWarningInterval": 60000, "_crashTailTicks": 40, "_livenessTimeout": 10000 },
-                                               "_admin": { "_idleTimeout": 300 })";
+                                               "_admin": { "_idleTimeout": 300 }, "_maxGameConnectionsPerShard": 128)";
 } // namespace
 
 /**
@@ -106,6 +107,27 @@ SW_TEST_CASE( ServerConfigTest, RejectsOldEntryArrays )
         sw::ConfigSubsystem manager;
         SW_EXPECT_FALSE_MSG( manager.loadConfigFromDetachedText<sw::ServerConfig>( json, "inline" ), pOldKey );
     }
+}
+
+/**
+ * @brief [ServerConfigTest] 결함: 게임 포트 연결 상한이 설정에 없어 샤드마다 엔드포인트 기본값 16 명만 받았다. 상한은 필수라 빠지거나 0 이면 읽기가 거절하고, 저장소 설정은 적힌 값을 읽는다
+ */
+SW_TEST_CASE( ServerConfigTest, GameConnectionLimitIsRequired )
+{
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    constexpr sw::string_view kLimitField = R"(, "_maxGameConnectionsPerShard": 128)";
+    for ( const sw::string_view replacement : { sw::string_view{}, sw::string_view{ R"(, "_maxGameConnectionsPerShard": 0)" } } )
+    {
+        sw::string text = "{ ";
+        text += sw::StringUtil::replace( kPolicyJSON, kLimitField, replacement );
+        text += " }";
+        sw::ConfigSubsystem manager;
+        SW_EXPECT_FALSE_MSG( manager.loadConfigFromDetachedText<sw::ServerConfig>( text, "inline" ), text.c_str() );
+    }
+    sw::ConfigSubsystem manager;
+    SW_REQUIRE_TRUE( manager.loadConfig<sw::ServerConfig>( "Config/Server/Online/Hub.json" ) );
+    SW_EXPECT_EQUAL( 128, manager.getConfig<sw::ServerConfig>()->_maxGameConnectionsPerShard );
 }
 
 namespace

@@ -111,7 +111,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultF
     modeTable._moduleName         = sw::hashed_string( "GlobalVariableMacroTestEnum" );
     modeTable._size               = 1;
     modeTable._bIsSigned          = SW_FALSE;
-    for ( const auto& [pName, value] : { std::pair<const utf8*, int64>{ "First", 0 }, std::pair<const utf8*, int64>{ "Second", 1 } } )
+    for ( const auto& [pName, value] : { sw::pair<const utf8*, int64>{ "First", 0 }, sw::pair<const utf8*, int64>{ "Second", 1 } } )
     {
         const sw::hashed_string name( pName );
         modeTable._mapNameToValue.insert_or_assign( name, value );

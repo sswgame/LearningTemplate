@@ -245,12 +245,13 @@ namespace sw
         _writeFilterRegistration.reset();
     }
 
-    void AutomationRunner::startFromPath( const AssetID& assetID, const AbsolutePath& reportPath )
+    void AutomationRunner::startFromPath( const AssetID& assetID, const AbsolutePath& reportPath, const AutomationLoadRequest& loadRequest )
     {
         const string_view scenarioPath = assetID.view();
         markWallStart();
         _reportPath                 = reportPath;
-        const expected<void> loaded = _scenario.loadFromPath( assetID );
+        _loadRequest                = loadRequest;
+        const expected<void> loaded = _scenario.loadFromPath( assetID, loadRequest );
         if ( loaded.has_value() == false )
         {
             const string error = toString( loaded.error() );
@@ -352,7 +353,7 @@ namespace sw
 
     void AutomationRunner::restoreFileAtEnd( const AbsolutePath& absolutePath, string originalText )
     {
-        for ( const std::pair<AbsolutePath, string>& entry : _listFileRestore )
+        for ( const pair<AbsolutePath, string>& entry : _listFileRestore )
         {
             if ( entry.first.isSamePath( absolutePath ) )
                 return; // 처음 맡긴 글이 원본이다 — 두 번째 덮어쓰기 전의 글은 이미 바뀐 글이다
@@ -491,8 +492,6 @@ namespace sw
                 (void)pWindow->requestInputFocus(); // 청하지 않는 창 시스템(Windows · Wayland · 웹)은 OS 가 초점을 맡는다
             SW_LOG_INFO_ID( "Automation.StartedAfterFrame", "[Scenario] %# started after %# frame(s)", _scenario.getName().c_str(), _run._waitFrameCount );
             updateCrashContext( "started" );
-            if ( _scenario.usesLoadWindowStep() == false )
-                startLoadWindow();
         }
         else if ( holdClockForBackgroundJobs( input ) || holdClockForScreenshot( input ) )
         {
@@ -625,12 +624,9 @@ namespace sw
                     --_run._simulationOnlyAdvanceFrames;
             }
             finishIfFrameTimeoutReached();
-            const bool bLoad = _scenario.getTestParams()._load.has_value();
             // 부하 시나리오의 끝 — 측정 창이 닫혔고(보고를 냈다) 단계가 다 돌았다. 어느 쪽이 먼저 끝나도 된다(창이 먼저면 남은 대기는 제 시한이 묶는다).
-            // 창이 닫히지 않거나(`-gv_profileFrames` 를 함께 줬다) 판정이 멈추면 다른 시나리오와 같은 벽시계 시한 · 행 감시가 끝낸다(측정 창 길이는 상한에 든다 — `computeWallLimit`).
-            const FrameProfileSessionSubsystem* const pProfileSession = bLoad ? engine::findSubsystem<FrameProfileSessionSubsystem>() : nullptr;
-            const bool                                bLoadMeasured   = pProfileSession != nullptr && pProfileSession->isCompleted();
-            const bool                                bLoadFinished   = bLoadMeasured && _run._nextStepIndex >= listStep.size();
+            // 창이 닫히지 않거나 판정이 멈추면 다른 시나리오와 같은 벽시계 시한 · 행 감시가 끝낸다(측정 창 길이는 상한에 든다 — `computeWallLimit`).
+            const bool bLoadFinished = isLoadWindowClosed() && _run._nextStepIndex >= listStep.size();
             if ( isActive() && bLoadFinished )
                 finish( AutomationRunResult::passed() );
         }
@@ -645,14 +641,35 @@ namespace sw
         return getResult();
     }
 
+    bool AutomationRunner::isLoadWindowClosed() const
+    {
+        const optional<AutomationLoad>& load = _scenario.getTestParams()._load;
+        if ( load.has_value() == false )
+            return false;
+        if ( _loadRequest._bCheckOnly )
+            return _loadCheckStartFrame.has_value() && _run._seenFrameCount - *_loadCheckStartFrame >= load->_frames;
+        const FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>();
+        return pProfileSession != nullptr && pProfileSession->isCompleted();
+    }
+
     void AutomationRunner::startLoadWindow()
     {
         const optional<AutomationLoad>& declared = _scenario.getTestParams()._load;
         if ( declared.has_value() == false )
             return;
         const AutomationLoad& load = *declared;
-        // 측정 창은 시나리오가 시작한 프레임이나 `<BeginLoadWindow/>` 프레임부터다(로딩 · 준비를 빼고 측정한다 —`FrameProfileSessionSubsystem` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창(벽시계)과
-        // 판정 단계(시뮬레이션 시계)가 둘 다 끝나야 통과다. 예전에는 측정 보고가 종료를 요청해, 부하에 느려진 실행은 판정이 돌기 전에 창이 닫혀 졌다.
+        // 측정 창은 실제 게임처럼 게임 · 렌더 스레드가 겹쳐 돌아야 한다. 프레임마다 에셋 · 렌더를 끝내는 결정적 정책(그림 재현용)은 여기서부터 끈다(다음 단계는 `startStage` 가 다시 켠다).
+        DeterministicRunPolicy policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
+        policy.setFinishAssetJobsEachFrame( false );
+        engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
+        if ( _loadRequest._bCheckOnly )
+        {
+            _loadCheckStartFrame = _run._seenFrameCount;
+            SW_LOG_INFO_ID( "Automation.LoadCheckStarted", "[Scenario] 부하 확인 %# 프레임(규모 %#, 재지 않는다)", load._frames, _scenario.getTestParams()._loadScale );
+            return;
+        }
+        // 창은 `<BeginLoadWindow/>` 프레임부터다(로딩 · 준비를 빼고 측정한다 — `FrameProfileSessionSubsystem` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창과
+        // 판정 단계가 둘 다 끝나야 통과다. 예전에는 측정 보고가 종료를 요청해, 부하에 느려진 실행은 판정이 돌기 전에 창이 닫혀 졌다.
         FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>();
         if ( pProfileSession == nullptr )
         {
@@ -660,21 +677,16 @@ namespace sw
             return;
         }
         pProfileSession->setExitOnCompletion( false );
-        // 측정 창은 실제 게임처럼 게임 · 렌더 스레드가 겹쳐 돌아야 한다. 프레임마다 에셋 · 렌더를 끝내는 결정적 정책(그림 재현용)은 여기서부터 끈다.
-        DeterministicRunPolicy policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
-        policy.setFinishAssetJobsEachFrame( false );
-        engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
-        const int32 seconds = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( load._duration.toSeconds() ) ); // 측정 창 변수(`gv_profileSeconds`)는 정수 초다
-        if ( gv_profileSeconds.trySet( seconds ) == false )
+        pProfileSession->setLoadScale( _scenario.getTestParams()._loadScale );
+        if ( gv_profileFrames.trySet( static_cast<int32>( load._frames ) ) == false )
         {
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> duration is outside the range of gv_profileSeconds", {} ) );
+            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> frames is outside the range of gv_profileFrames", {} ) );
             return;
         }
         // 측정 창의 기계 판독 보고(`profile.report.json`)를 산출물 폴더에 쓴다. 예산과 견주는 `load-budget check`(Scripts/verify/preflight/load_budget.py)가 로그 글 대신 칸으로 읽는다. 명령줄로 경로를 이미 줬으면 그것을 둔다.
         if ( gv_profileReportPath.isEmpty() )
             gv_profileReportPath.set( _outputFolder.join( "profile.report.json" ).str() );
-        SW_LOG_INFO_ID( "Automation.LoadWindowClientsMeshes", "[Scenario] load window %# s (clients %#, meshes %#, movers %#, network '%#')", seconds, load._clientCount, load._meshCount, load._moverCount,
-                        load._network.c_str() );
+        SW_LOG_INFO_ID( "Automation.LoadWindowStarted", "[Scenario] 부하 측정 창 %# 프레임(규모 %#)", load._frames, _scenario.getTestParams()._loadScale );
     }
 
     void AutomationRunner::markWallStart()
@@ -861,7 +873,7 @@ namespace sw
         // 부하 시나리오의 측정 창(워밍업 포함)도 같은 상한에 든다 — 예전에는 따로 둔 배율 없는 그물이 프레임 끝에서만 봐서, 게임 스레드가 측정 뒤 대기에서 멈추면 행 감시 없이 ctest 시한까지 갔다.
         const optional<AutomationLoad>& load = scenario.getTestParams()._load;
         if ( load.has_value() )
-            limit += Duration::fromSeconds( MathUtil::ceil( load->_duration.toSeconds() ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
+            limit += AutomationTimeLimits::kLoadFrameWall * static_cast<int64>( load->_frames ) + AutomationTimeLimits::kLoadDeadlineSlack;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
@@ -958,7 +970,7 @@ namespace sw
     string AutomationRunner::makeReproduceCommand() const
     {
         AutomationReproduceInput reproduceInput = _reproduceInput;
-        for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
+        for ( const NamedText& variable : _scenario.getTestParams()._listLaunchVariable )
         {
             // `<Launch>` 변수는 명령줄에 있어야 시작한다
             StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( reproduceInput._listExtraArgument, "-%#=%#", variable._name, variable._value );
@@ -1074,7 +1086,7 @@ namespace sw
     expected<void, string> AutomationRunner::prepare()
     {
         // 기동 때 정해지는 값(첫 씬 · 렌더 파이프라인)은 시나리오가 바꿀 수 없다 — 띄운 명령줄이 선언과 다르면 다른 화면을 단언하게 되므로 멈춘다.
-        for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
+        for ( const NamedText& variable : _scenario.getTestParams()._listLaunchVariable )
         {
             const GlobalVariableInfo* pInfo           = engine::getSubsystem<GlobalVariableManager>().findVariable( variable._name );
             bool                      bMatched        = false;

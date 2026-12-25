@@ -118,6 +118,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( SRPGGameModeComponent );
 
         explicit SRPGGameModeComponent( GameObject& owner );
         ~SRPGGameModeComponent() override;

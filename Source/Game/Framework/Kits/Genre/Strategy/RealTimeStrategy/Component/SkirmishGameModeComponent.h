@@ -117,6 +117,15 @@ namespace sw
         /** @brief 이 화면 플레이어의 적이 가진 살아 있는 @p defID 유닛의 체력 합입니다. */
         FUNCTION( Watch = "Skirmish.EnemyHealth", Tooltip = "Summed health of the living units of the kind key (unit id) the local player's enemies own" )
         optional<float32> findEnemyHealth( const hashed_string& defID ) const;
+        /** @brief 이 화면 플레이어의 @p defID 유닛 중 가장 큰 X 입니다. 그 유닛이 없으면 값이 없다. */
+        FUNCTION( Watch = "Skirmish.OwnUnitX", Tooltip = "Largest X of the local player's living units of the kind key (unit id)" )
+        optional<float32> findOwnUnitX( const hashed_string& defID ) const;
+        /** @brief 적의 @p defID 유닛 중 가장 큰 X 입니다. 그 유닛이 없으면 값이 없다. */
+        FUNCTION( Watch = "Skirmish.EnemyUnitX", Tooltip = "Largest X of the living units of the kind key (unit id) the local player's enemies own" )
+        optional<float32> findEnemyUnitX( const hashed_string& defID ) const;
+        /** @brief 이 화면 플레이어의 유닛 중 지금 명령이 이동이나 공격 이동인 수입니다(고르기 상한과 무관). */
+        FUNCTION( Watch = "Skirmish.MovingCount", Tooltip = "Local player units whose current order is a move or an attack-move" )
+        optional<uint32> findMovingCount() const;
         /** @brief 이 화면 플레이어 지갑의 자원 @p resource 잔액입니다. */
         FUNCTION( Watch = "Skirmish.Balance", Tooltip = "Local player's balance of the resource key (Minerals, Gas, Crystal)" )
         optional<int64> findBalance( const hashed_string& resource ) const;
@@ -126,6 +135,9 @@ namespace sw
         /** @brief 판 상태(세이브와 같은 바이트)의 해시입니다. 일시정지 중에는 그대로다. */
         FUNCTION( Watch = "Skirmish.StateChecksum", Tooltip = "Hash of the match state bytes (unchanged while the match is paused)" )
         optional<uint32> findStateChecksum() const;
+        /** @brief 판을 연 뒤 돈 월드 걸음 수입니다. */
+        FUNCTION( Watch = "Skirmish.StepCount", Tooltip = "World steps since the match opened (a replay starts again at 0)" )
+        optional<uint64> findStepCount() const;
         /** @brief 지금 배속입니다(1 = 보통). 2 인 대전에서는 쓰지 않아 처음 값 그대로다. */
         FUNCTION( Watch = "Skirmish.TimeScale", Tooltip = "Time scale of the match (1 = normal speed)" )
         float32 getTimeScale() const { return _speed.getTimeScale(); }

@@ -19,7 +19,7 @@ namespace sw
         struct MatchmakerInternal
         {
             /** @brief 두 실력의 거리입니다. 실력은 통계를 int32 전 범위로 자른 값이라(`MatchQueueLogic::tryGetRating`) int32 로 빼면 넘친다. */
-            static int64 computeRatingDistance( int32 left, int32 right ) { return std::abs( static_cast<int64>( left ) - static_cast<int64>( right ) ); }
+            static int64 computeRatingDistance( int32 left, int32 right ) { return MathUtil::abs( static_cast<int64>( left ) - static_cast<int64>( right ) ); }
 
             /** @brief 실력 색인의 순서입니다. 실력이 같으면 티켓 번호(곧 오래 기다린 순) 순이다. */
             struct RatingOrder

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  대형 괴물 수렵 — 둔기의 경직 · 떨어짐 · 서리. 같은 다섯 번에 대검(경직 70)은 못 눕히고 망치(205)는 눕힌다(poiseMax 200). 올라타고 버티지 않으면 흔들기에 떨어져 20 을 잃고, 서리 탄 두 발은 괴물을 느리게 한다.
+  실행: App -scenario=dev/game/automation/beast_hunt/beast_hunt_maul.scenario.xml -unattended
+-->
+<Scenario name="game.beast_hunt.beast_hunt_maul" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="beasthunt"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutFrames="120"/>
+	<Action name="BeastHunt.Start"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
+	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="beasthunt.stance Director 0"/>
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="65"/> <!-- 한 마디(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="65"/> <!-- 한 마디(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="65"/> <!-- 한 마디(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="65"/> <!-- 한 마디(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="65"/> <!-- 한 마디(시간이 내용) -->
+	<Expect watch="BeastHunt.Topples" equals="0"/>
+	<Expect watch="BeastHunt.QuarryHealth" atMost="0.9"/>
+	<DevCommand line="minigame.quit"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="900"/>
+	<AdvanceSimulation frames="2"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter beasthunt"/>
+	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
+	<!-- 망치 -->
+	<Action name="BeastHunt.Weapon"/>
+	<WaitUntil watch="BeastHunt.Weapon" equals="1" timeoutFrames="30"/>
+	<Action name="BeastHunt.Start"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
+	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="beasthunt.stance Director 0"/>
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="65"/> <!-- 한 마디(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="65"/> <!-- 한 마디(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="65"/> <!-- 한 마디(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="65"/> <!-- 한 마디(시간이 내용) -->
+	<Expect watch="BeastHunt.Topples" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Topples" equals="1" timeoutFrames="60"/>
+	<AdvanceSimulation frames="200"/> <!-- 누운 3 초가 지나야 올라탈 수 있다(시간이 내용) -->
+	<Action name="BeastHunt.Jump"/>
+	<AdvanceSimulation frames="45"/> <!-- 점프 공격(시간이 내용) -->
+	<Action name="BeastHunt.Jump"/>
+	<WaitUntil watch="BeastHunt.Mood" is="Mounted" timeoutFrames="60"/>
+	<Expect watch="BeastHunt.HunterHealth" equals="1"/>
+	<WaitUntil watch="BeastHunt.Mood" is="Fight" timeoutFrames="150"/>
+	<Expect watch="BeastHunt.HunterHealth" near="0.8" tolerance="0.001"/>
+	<DevCommand line="minigame.quit"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="900"/>
+	<AdvanceSimulation frames="2"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.enter beasthunt"/>
+	<WaitUntil watch="BeastHunt.Preparing" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/> <!-- 전환이 끝나야 입력이 닿는다 -->
+	<!-- 쇠뇌의 서리 탄 -->
+	<Action name="BeastHunt.Weapon"/>
+	<WaitUntil watch="BeastHunt.Weapon" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="BeastHunt.Weapon"/>
+	<WaitUntil watch="BeastHunt.Weapon" equals="2" timeoutFrames="30"/>
+	<Action name="BeastHunt.Start"/>
+	<WaitUntil watch="BeastHunt.Stage" is="Hunt" timeoutFrames="30"/>
+	<DevCommand line="beasthunt.pacify Director 1"/>
+	<DevCommand line="beasthunt.stance Director 0"/>
+	<Action name="BeastHunt.Weapon"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(시간이 내용) -->
+	<Action name="BeastHunt.Weapon"/>
+	<AdvanceSimulation frames="3"/> <!-- 누름 사이(시간이 내용) -->
+	<Action name="BeastHunt.Attack"/>
+	<AdvanceSimulation frames="40"/> <!-- 사격 동작(시간이 내용) -->
+	<Expect watch="BeastHunt.Slow" equals="0"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="BeastHunt.Attack"/>
+	<WaitUntil watch="BeastHunt.Slow" atLeast="5" timeoutFrames="60"/>
+	<Expect watch="BeastHunt.ElementProcs" equals="1"/>
+	<Pass/>
+</Scenario>

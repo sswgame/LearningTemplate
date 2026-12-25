@@ -11,8 +11,6 @@
 #include "Foundation/Compression/ICompressionCodec.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
-#include <cstring>
-
 namespace sw
 {
     namespace
@@ -37,7 +35,7 @@ namespace sw
 
             static void writeHeader( const Header& header, uint8* pOut )
             {
-                std::memcpy( pOut, kArrMagic, 4 );
+                Memory::copy( pOut, kArrMagic, 4 );
                 pOut[4] = LocalSealContext::kEnvelopeVersion;
                 pOut[5] = static_cast<uint8>( header._seal );
                 pOut[6] = header._codec;
@@ -199,7 +197,7 @@ namespace sw
         outBodyBytes.clear();
         if ( static_cast<uint8>( expectedSeal ) > static_cast<uint8>( LocalStoreSeal::Encrypted ) )
             return LocalStoreResult::Invalid;
-        const bool bBadEnvelopeHeader = envelopeByteCount < kHeaderSize || std::memcmp( pEnvelopeBytes, Internal::kArrMagic, 4 ) != 0 || pEnvelopeBytes[4] != kEnvelopeVersion;
+        const bool bBadEnvelopeHeader = envelopeByteCount < kHeaderSize || Memory::compare( pEnvelopeBytes, Internal::kArrMagic, 4 ) != 0 || pEnvelopeBytes[4] != kEnvelopeVersion;
         if ( bBadEnvelopeHeader )
             return LocalStoreResult::Corrupt;
         if ( pEnvelopeBytes[5] != static_cast<uint8>( expectedSeal ) )

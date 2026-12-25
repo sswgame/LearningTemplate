@@ -37,7 +37,7 @@ namespace
         static constexpr string_view kPublicKeyYFileName = "signing.y";
         static constexpr string_view kNewBuild           = "2"; // RunMakePatch.cmake 의 -pack-build 와 같다
 
-        static bool writePack( const AbsolutePath& folder, const vector<std::pair<string, string>>& listEntry )
+        static bool writePack( const AbsolutePath& folder, const vector<pair<string, string>>& listEntry )
         {
             return PackTestUtil::writeTextPack( folder.join( "game" ).join( "game.pack" ), "game", listEntry );
         }

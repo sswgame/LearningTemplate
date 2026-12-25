@@ -38,3 +38,6 @@ SW_REGISTER_ARGUMENT( RHIValidation, false, "rhi-validation" )
 
 // 교착 탐지기를 켜고 `sw::mutex` 잠금 순서를 추적한다(느리다). 코어 범위가 설 때 한 번 읽고 실행 중에 끄지 않는다. 배포 구성에는 없다
 SW_REGISTER_ARGUMENT( DeadlockDetection, false, "deadlock-detection" )
+
+// 할당 추적을 기동부터 켠다(Debug 는 늘 켠다) — 태그별 살아 있는 메모리에 기동 · 로딩 때 잡은 블록까지 든다. 도중에 켜면(`memory.tracking on`) 그 앞의 블록은 세지 않는다. 부하 시나리오가 쓴다. 배포 구성에는 없다
+SW_REGISTER_ARGUMENT( MemoryTracking, false, "memory-tracking" )

@@ -44,4 +44,16 @@ SW_TEST_CASE( ProcessExitCodeTest, QuitRequestKeepsTheFirstTableCode )
     SW_EXPECT_EQUAL( static_cast<int32>( ProcessExitCode::Skipped ), getAutomationExitStatus( AutomationResult::Skipped ) );
 }
 
+/** @brief [ProcessExitCodeTest] 통과한 시나리오도 종료 중 Error 줄이 늘면 UnhandledLog 로 끝난다. 늘지 않았거나 이미 진 · 건너뛴 코드는 그대로다 */
+SW_TEST_CASE( ProcessExitCodeTest, ErrorsDuringShutdownFailAPassedScenario )
+{
+    const int32 passed  = static_cast<int32>( ProcessExitCode::Passed );
+    const int32 failed  = static_cast<int32>( ProcessExitCode::Failed );
+    const int32 skipped = static_cast<int32>( ProcessExitCode::Skipped );
+    SW_EXPECT_EQUAL( static_cast<int32>( ProcessExitCode::UnhandledLog ), resolveAutomationShutdownExitStatus( passed, 3, 4 ) );
+    SW_EXPECT_EQUAL( passed, resolveAutomationShutdownExitStatus( passed, 3, 3 ) );
+    SW_EXPECT_EQUAL( failed, resolveAutomationShutdownExitStatus( failed, 0, 5 ) );
+    SW_EXPECT_EQUAL( skipped, resolveAutomationShutdownExitStatus( skipped, 0, 5 ) );
+}
+
 SW_TEST_FILE_END()

@@ -70,7 +70,7 @@ namespace sw::build
 #else
     inline constexpr bool kStaticModules = false;
 #endif
-    /** @brief 빌드하는 플랫폼입니다. 값은 `kArrPlatformID` 의 줄 번호이자 플랫폼 집합의 비트 번호(`UserSettingsPlatform`)다. */
+    /** @brief 빌드하는 플랫폼입니다. 값은 `kArrPlatformID` 의 줄 번호이고, 사용자 설정의 `UserSettingPlatform` 이 같은 순서다. */
     enum class Platform : uint8
     {
         Windows,
@@ -79,7 +79,7 @@ namespace sw::build
         Web,
         Count
     };
-    /** @brief 데이터에 적는 플랫폼 이름입니다(에셋 태그 `platform` 축 · 사용자 설정의 platforms · 계정 서버). `kPlatformName` 의 소문자이고 `Platform` 순서다. */
+    /** @brief 데이터에 적는 플랫폼 이름입니다(에셋 태그 `platform` 축 · 계정 서버). `kPlatformName` 의 소문자이고 `Platform` 순서다. */
     inline constexpr const utf8* kArrPlatformID[] = { "windows", "linux", "android", "web" };
     static_assert( SW_COUNT_OF( kArrPlatformID ) == static_cast<size_t>( Platform::Count ), "kArrPlatformID needs one row per Platform" );
 #if defined( SW_PLATFORM_WINDOWS )
@@ -105,8 +105,8 @@ namespace sw::build
      * @details ASan 구성은 Release 라 여기서 꺼진다. Windows ASan 은 CRT 디버그 힙을 쓸 수 없고 힙 오용은 ASan 이 직접 잡는다(언리얼 -EnableASan 도 메모리 추적을 더하지 않는다).
      */
     inline constexpr bool kMemoryDiagnostics = kDebug;
-    /** @brief 교착 탐지(`-deadlock-detection`, `sw::mutex` 잠금 추적)를 받는 구성이면 true 입니다. 배포는 잠금 추적을 짓지 않는다. */
-    inline constexpr bool kDeadlockDetection = kShipping == false;
+    /** @brief 기동 때 진단을 켜는 시작 인자(`-deadlock-detection` 의 `sw::mutex` 잠금 추적 · `-memory-tracking` 의 할당 추적)를 받는 구성이면 true 입니다. 배포는 둘 다 짓지 않는다. */
+    inline constexpr bool kDiagnosticArguments = kShipping == false;
     /**
      * @brief 그래픽 API 의 개발 진단 확장(Vulkan `VK_EXT_device_fault` — 장치 소실 때 결함 주소 · 공급사 코드)을 켜는 구성이면 true 입니다. 배포는 확장을 켜지 않는다.
      * @details 장치 소실 브레드크럼(DRED · GPU 표지)은 배포에서도 시작 인자로 켜는 런타임 스위치라(`RHIDiagnosticSwitch`) 여기 들지 않는다.

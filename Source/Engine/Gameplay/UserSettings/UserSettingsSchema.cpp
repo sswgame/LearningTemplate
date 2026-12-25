@@ -3,13 +3,13 @@
 #include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
@@ -51,90 +51,6 @@ namespace sw
                 {                                                  kStringVariable,     UserSettingKind::String,   UserSettingStorageKind::Text, false},
             };
 
-            /** @brief `gv:name` 과 `handler:name` 을 읽습니다. 비어 있으면 대상 없음입니다. */
-            [[nodiscard]] static bool parseTarget( string_view text, UserSettingDef& inoutDef, ValidationContext& context )
-            {
-                if ( text.empty() )
-                {
-                    inoutDef._targetKind = UserSettingTargetKind::None;
-                    return true;
-                }
-                const size_t colonPosition = text.find( ':' );
-                if ( colonPosition != string_view::npos && colonPosition + 1 < text.size() )
-                {
-                    const string_view kind = text.substr( 0, colonPosition );
-                    const string_view name = text.substr( colonPosition + 1 );
-                    if ( StringUtil::equals( kind, "gv" ) )
-                    {
-                        inoutDef._targetKind = UserSettingTargetKind::GlobalVariable;
-                        inoutDef._targetName = hashed_string( name );
-                        return true;
-                    }
-                    if ( StringUtil::equals( kind, "handler" ) )
-                    {
-                        inoutDef._targetKind = UserSettingTargetKind::Handler;
-                        inoutDef._targetName = hashed_string( name );
-                        return true;
-                    }
-                }
-                context.addError( "UserSettingsSchema.SettingTargetNeitherGv", "setting '%#' has a target '%#' that is neither 'gv:<name>' nor 'handler:<name>'", inoutDef._id.c_str(), text );
-                return false;
-            }
-
-            /** @brief `a=b;c!=d` 를 읽습니다. */
-            [[nodiscard]] static bool parseConditions( string_view text, UserSettingDef& inoutDef, ValidationContext& context )
-            {
-                bool bOk = true;
-                for ( const string_view part : InstancedStructText::splitList( text, ';' ) )
-                {
-                    UserSettingCondition condition;
-                    const string_view    head             = part.substr( 0, part.find( InstancedStructText::kQuote ) ); // 연산자는 따옴표 값 앞에서만 찾는다
-                    size_t               operatorPosition = head.find( "!=" );
-                    size_t               valuePosition    = operatorPosition + 2;
-                    condition._bNotEqual                  = SW_TRUE;
-                    if ( operatorPosition == string_view::npos )
-                    {
-                        operatorPosition     = head.find( '=' );
-                        valuePosition        = operatorPosition + 1;
-                        condition._bNotEqual = SW_FALSE;
-                    }
-                    const bool bHasOperator = operatorPosition != string_view::npos && operatorPosition != 0;
-                    if ( bHasOperator == false || InstancedStructText::unquote( StringUtil::trim( part.substr( valuePosition ) ), condition._value ) == false )
-                    {
-                        context.addError( "UserSettingsSchema.SettingEnabledWhenPartNot", "setting '%#' has an enabledWhen part '%#' that is not 'id=value' or 'id!=value'", inoutDef._id.c_str(), part );
-                        bOk = false;
-                        continue;
-                    }
-                    condition._settingID = hashed_string( StringUtil::trim( part.substr( 0, operatorPosition ) ) );
-                    inoutDef._listEnabledCondition.push_back( condition );
-                }
-                return bOk;
-            }
-
-            /** @brief `windows linux` 를 비트로 읽습니다. */
-            [[nodiscard]] static bool parsePlatforms( string_view text, uint8& outMask, ValidationContext& context, const hashed_string& settingID )
-            {
-                if ( text.empty() )
-                {
-                    outMask = UserSettingsPlatform::kAll;
-                    return true;
-                }
-                outMask  = 0;
-                bool bOk = true;
-                StringUtil::forEachToken( text, " ,", [&]( string_view name )
-                {
-                    const auto itPlatform = std::find( std::begin( build::kArrPlatformID ), std::end( build::kArrPlatformID ), name );
-                    if ( itPlatform == std::end( build::kArrPlatformID ) )
-                    {
-                        context.addError( "UserSettingsSchema.SettingNamesUnknownPlatform", "setting '%#' names an unknown platform '%#'", settingID.c_str(), name );
-                        bOk = false;
-                        return;
-                    }
-                    outMask = static_cast<uint8>( outMask | EnumUtil::bit<uint8>( static_cast<build::Platform>( itPlatform - std::begin( build::kArrPlatformID ) ) ) );
-                } );
-                return bOk;
-            }
-
             /** @brief 숫자를 범위와 눈금에 맞춥니다. 바뀌었으면 true 입니다. */
             static bool fitNumber( const UserSettingDef& def, float64& inoutValue )
             {
@@ -158,52 +74,51 @@ namespace sw
             };
 
             /**
-             * @brief 원소 하나를 스키마 @p T(정의 구조체 자체)로 읽고, 자식이 @p pChild(없으면 자식 없음)뿐인지 봅니다.
+             * @brief 자식 원소 칸이 없는 원소 하나를 스키마 @p T(정의 구조체 자체)로 읽고, 자식 원소가 없는지 봅니다. 자식 원소 칸이 있는 형식(`<Setting>` · `<Scalability>`)은 칸 읽기가 자식까지 본다.
              * @details 값으로 돌려준다 — 출력 인자로 받으면 부르는 쪽이 먼저 넣은 칸(표시 순서)을 읽은 값이 덮어썼다.
              */
             template <typename T>
-            [[nodiscard]] static ElementRead<T> readElement( const XMLNode& node, ValidationContext& context, const utf8* pChild )
+            [[nodiscard]] static ElementRead<T> readElement( const XMLNode& node, ValidationContext& context )
             {
                 auto [def, bOk] = XMLFields::readProperties<T>( node, context );
-                bOk             = node.reportUnknownChildren( &pChild, pChild != nullptr ? 1u : 0u, context ) && bOk;
+                bOk             = XMLFields::hasOnlyFieldChildren<T>( node, context ) && bOk;
                 return ElementRead<T>{ std::move( def ), bOk };
             }
 
             /** @brief `<Category>` 하나를 읽습니다. id 가 비면 @p outCategory 의 id 가 비어 있어 호출한 쪽이 목록에 넣지 않습니다. */
             [[nodiscard]] static bool readCategory( const XMLNode& node, uint32 order, ValidationContext& context, UserSettingCategoryDef& outCategory )
             {
-                auto [category, bOk] = readElement<UserSettingCategoryDef>( node, context, nullptr );
+                auto [category, bOk] = readElement<UserSettingCategoryDef>( node, context );
                 outCategory          = std::move( category );
                 outCategory._order   = order;
                 return bOk;
             }
 
             /**
-             * @brief `<Setting>` 하나(`<Option>` 자식 포함)를 읽습니다. id 가 비면 @p outDef 는 목록에 넣지 않습니다. 기본값은 정규화해 둡니다.
-             * @details 칸은 `UserSettingDef` 의 PROPERTY 가 정한다. 작은 문법이 있는 셋(`target` · `enabledWhen` · `platforms`)만 글을 받아 푼다.
+             * @brief `<Setting>` 하나(`<Option>` · `<EnabledWhen>` 자식 포함)를 읽습니다. id 가 비면 @p outDef 는 목록에 넣지 않습니다. 기본값은 정규화해 둡니다.
+             * @details 칸은 모두 `UserSettingDef` 의 PROPERTY 가 읽는다. 여기는 칸끼리 걸린 규칙(대상의 종류와 이름 · 숫자 설정의 범위)만 본다.
              */
             [[nodiscard]] static bool readSetting( const XMLNode& node, uint32 order, ValidationContext& context, UserSettingDef& outDef )
             {
-                auto [def, bOk] = readElement<UserSettingDef>( node, context, "Option" );
+                PropertyWrittenSet written;
+                auto [def, bOk] = XMLFields::readProperties<UserSettingDef>( node, context, written );
                 outDef          = std::move( def );
                 outDef._order   = order;
-                for ( const XMLNode optionNode : node.children( "Option" ) )
+                // 대상은 종류와 이름을 함께 적는다 — 하나만 적으면 값이 갈 곳이 정해지지 않는다.
+                const bool bTargetKind = outDef._targetKind != UserSettingTargetKind::None;
+                if ( bTargetKind != ( outDef._targetName.empty() == false ) )
                 {
-                    auto [option, bOptionOk] = readElement<UserSettingOption>( optionNode, context, nullptr );
-                    bOk                      = bOptionOk && bOk;
-                    outDef._listOption.push_back( std::move( option ) );
+                    context.addError( "UserSettingsSchema.SettingTargetHalf", "setting '%#' needs targetKind (GlobalVariable | Handler) and target together", outDef._id.c_str() );
+                    bOk = false;
                 }
-                bOk = parseTarget( node.getAttributeText( XMLFields::getFieldAttributeName( outDef, outDef._targetName ).c_str() ), outDef, context ) && bOk;
                 if ( outDef._type == UserSettingKind::KeyBinding && outDef._targetKind == UserSettingTargetKind::None )
                 {
                     outDef._targetKind = UserSettingTargetKind::Handler;
                     outDef._targetName = hashed_string( UserSettingsSchema::kKeyBindingHandler );
                 }
-                bOk = parseConditions( node.getAttributeText( XMLFields::getFieldAttributeName( outDef, outDef._listEnabledCondition ).c_str() ), outDef, context ) && bOk;
-                bOk = parsePlatforms( node.getAttributeText( XMLFields::getFieldAttributeName( outDef, outDef._platformMask ).c_str() ), outDef._platformMask, context, outDef._id ) && bOk;
                 // 숫자 설정의 범위는 필수다. 빠지면 칸 기본값 [0, 0] 이 되어 어떤 값이든 0 으로 접히고, `min <= max` 검사는 그것을 걸러 내지 못한다.
-                const bool bMissingRange = UserSettingsSchema::getTypeTraits( outDef._type )._bNumeric && ( XMLFields::findFieldText( node, outDef, outDef._minValue ) == nullptr || XMLFields::findFieldText( node, outDef, outDef._maxValue ) == nullptr );
-                if ( bMissingRange )
+                const bool bRangeWritten = written.isWritten( outDef, outDef._minValue ) && written.isWritten( outDef, outDef._maxValue );
+                if ( UserSettingsSchema::getTypeTraits( outDef._type )._bNumeric && bRangeWritten == false )
                 {
                     context.addError( "UserSettingsSchema.NumericSettingNeedsRange", "numeric setting '%#' needs both min and max", outDef._id.c_str() );
                     bOk = false;
@@ -213,40 +128,6 @@ namespace sw
                 string normalized;
                 if ( UserSettingsSchema::normalizeValue( outDef, outDef._defaultValue, normalized ) == UserSettingSetResult::Accepted )
                     outDef._defaultValue = normalized;
-                return bOk;
-            }
-
-            /** @brief `<Scalability>` 하나(`<Preset>` · `<AutoDetect>` 자식 포함)를 읽습니다. */
-            [[nodiscard]] static bool readScalability( const XMLNode& node, ValidationContext& context, ScalabilityGroupDef& outGroup )
-            {
-                auto [group, bOk] = XMLFields::readProperties<ScalabilityGroupDef>( node, context );
-                outGroup          = std::move( group );
-                for ( const XMLNode groupChild : node.children() )
-                {
-                    if ( groupChild.isNamed( "Preset" ) )
-                    {
-                        auto [preset, bPresetOk] = readElement<ScalabilityPresetDef>( groupChild, context, "Value" );
-                        bOk                      = bPresetOk && bOk;
-                        for ( const XMLNode valueNode : groupChild.children( "Value" ) )
-                        {
-                            auto [value, bValueOk] = readElement<ScalabilityPresetValue>( valueNode, context, nullptr );
-                            bOk                    = bValueOk && bOk;
-                            preset._listValue.push_back( std::move( value ) );
-                        }
-                        outGroup._listPreset.push_back( std::move( preset ) );
-                    }
-                    else if ( groupChild.isNamed( "AutoDetect" ) )
-                    {
-                        auto [rule, bRuleOk] = readElement<ScalabilityAutoDetectRule>( groupChild, context, nullptr );
-                        bOk                  = bRuleOk && bOk;
-                        outGroup._listAutoDetectRule.push_back( std::move( rule ) );
-                    }
-                    else
-                    {
-                        context.addError( "UserSettingsSchema.ScalabilityUnknownChild", "<Scalability> has an unknown child <%#>", groupChild.getName() );
-                        bOk = false;
-                    }
-                }
                 return bOk;
             }
 
@@ -499,7 +380,23 @@ namespace sw
         static_assert( isEnumKeyedTableOrdered( UserSettingsSchemaInternal::kArrTypeTraits, &UserSettingKindTraits::_type ), "kArrTypeTraits rows must follow UserSettingKind order" );
         static_assert( SW_COUNT_OF( UserSettingsSchemaInternal::kArrTypeTraits ) == kEnumCount<UserSettingKind>,
                        "kArrTypeTraits needs one row per UserSettingKind" );
+        // `getCurrentPlatform` 이 빌드 플랫폼의 값을 그대로 옮긴다
+        static_assert( static_cast<build::Platform>( UserSettingPlatform::Windows ) == build::Platform::Windows, "UserSettingPlatform must follow build::Platform order" );
+        static_assert( static_cast<build::Platform>( UserSettingPlatform::Linux ) == build::Platform::Linux, "UserSettingPlatform must follow build::Platform order" );
+        static_assert( static_cast<build::Platform>( UserSettingPlatform::Android ) == build::Platform::Android, "UserSettingPlatform must follow build::Platform order" );
+        static_assert( static_cast<build::Platform>( UserSettingPlatform::Web ) == build::Platform::Web, "UserSettingPlatform must follow build::Platform order" );
+        static_assert( kEnumCount<UserSettingPlatform> == static_cast<size_t>( build::Platform::Count ), "UserSettingPlatform needs every build::Platform" );
     } // namespace
+
+    UserSettingPlatform UserSettingsSchema::getCurrentPlatform()
+    {
+        return static_cast<UserSettingPlatform>( build::kPlatform );
+    }
+
+    bool UserSettingDef::isOnPlatform( UserSettingPlatform platform ) const
+    {
+        return _listPlatform.empty() || VectorUtil::contains( _listPlatform, platform );
+    }
 
     const UserSettingOption* UserSettingOption::find( const vector<UserSettingOption>& listOption, string_view value )
     {
@@ -551,12 +448,7 @@ namespace sw
         UserSettingsSchemaOwner owner{ rootParams._owner, rootParams._version, {} };
 
         // `<Override>` 는 앞서 읽은 설정을 고치므로 다 읽고 검사한 뒤에 적용한다.
-        struct PendingOverride
-        {
-            UserSettingOverrideDef _def;
-            bool                   _bRange{ false };
-        };
-        vector<PendingOverride> listOverride;
+        vector<UserSettingOverrideDef> listOverride;
 
         const uint32 orderBase = static_cast<uint32>( _listSetting.size() );
         for ( const XMLNode child : root.children() )
@@ -578,23 +470,24 @@ namespace sw
             }
             else if ( XMLNode::isSameName( pName, "Scalability" ) )
             {
-                ScalabilityGroupDef group;
-                bOk = Internal::readScalability( child, context, group ) && bOk;
-                overlay._listScalabilityGroup.push_back( group );
+                // `<Preset>`(과 그 `<Value>`) · `<AutoDetect>` 자식도 칸 읽기가 읽는다.
+                auto [group, bGroupOk] = XMLFields::readProperties<ScalabilityGroupDef>( child, context );
+                bOk                    = bGroupOk && bOk;
+                overlay._listScalabilityGroup.push_back( std::move( group ) );
             }
             else if ( XMLNode::isSameName( pName, "Upgrade" ) )
             {
-                auto [step, bStepOk] = Internal::readElement<UserSettingsUpgradeStep>( child, context, nullptr );
+                auto [step, bStepOk] = Internal::readElement<UserSettingsUpgradeStep>( child, context );
                 bOk                  = bStepOk && bOk;
                 owner._listUpgradeStep.push_back( std::move( step ) );
             }
             else if ( XMLNode::isSameName( pName, "Override" ) )
             {
-                auto [def, bDefOk]              = Internal::readElement<UserSettingOverrideDef>( child, context, nullptr );
+                auto [def, bDefOk]              = Internal::readElement<UserSettingOverrideDef>( child, context );
                 bOk                             = bDefOk && bOk;
                 const UserSettingDef* pDef      = findSetting( def._settingID );
-                const bool            bMin      = XMLFields::findFieldText( child, def, def._minValue ) != nullptr;
-                const bool            bMax      = XMLFields::findFieldText( child, def, def._maxValue ) != nullptr;
+                const bool            bMin      = def._minValue.has_value();
+                const bool            bMax      = def._maxValue.has_value();
                 const bool            bBadRange = pDef != nullptr && ( bMin != bMax || ( bMin && getTypeTraits( pDef->_type )._bNumeric == false ) );
                 if ( pDef == nullptr )
                 {
@@ -608,7 +501,7 @@ namespace sw
                 }
                 else
                 {
-                    listOverride.push_back( PendingOverride{ std::move( def ), bMin } );
+                    listOverride.push_back( std::move( def ) );
                 }
             }
             else
@@ -660,15 +553,16 @@ namespace sw
         _listScalabilityGroup.insert( _listScalabilityGroup.end(), overlay._listScalabilityGroup.begin(), overlay._listScalabilityGroup.end() );
         rebuildIndex();
 
-        for ( const PendingOverride& pending : listOverride )
+        for ( const UserSettingOverrideDef& pending : listOverride )
         {
-            UserSettingDef& def = _listSetting[_mapSettingIndex.find( pending._def._settingID )->second];
-            if ( pending._def._bHidden )
+            UserSettingDef& def = _listSetting[_mapSettingIndex.find( pending._settingID )->second];
+            if ( pending._bHidden )
                 _listHiddenSetting.push_back( def._id );
-            if ( pending._bRange == false )
+            // 범위는 둘을 함께 적은 것만 받았다(위의 `OverrideBadRange`).
+            if ( pending._minValue.has_value() == false || pending._maxValue.has_value() == false )
                 continue;
-            def._minValue = pending._def._minValue;
-            def._maxValue = pending._def._maxValue;
+            def._minValue = *pending._minValue;
+            def._maxValue = *pending._maxValue;
             // 좁힌 범위 밖의 기본값은 끝값으로 옮긴다.
             string normalized;
             if ( normalizeValue( def, def._defaultValue, normalized ) != UserSettingSetResult::Rejected )

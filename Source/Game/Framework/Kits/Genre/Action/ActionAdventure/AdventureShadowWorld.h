@@ -104,7 +104,7 @@ namespace sw
         /** @brief 걸음 하나입니다. 어둠의 공기가 이번 걸음에 깎는 체력(4분의 1 하트)을 돌려줍니다. 부적을 얻으면 변한 모습이 풀립니다. */
         [[nodiscard]] int32 update( const AdventureShadowWorldRules& rules, const float2& position, float32 deltaTime, bool bHasCharm );
         /** @brief 쓰러져 일어설 때 빛 세계로 돌아갑니다(돌아갈 틈은 남는다). */
-        void wakeInLight();
+        void returnToLight();
 
         AdventureWorldLayer getLayer() const { return _layer; }
         bool                isShadow() const { return _layer == AdventureWorldLayer::Shadow; }

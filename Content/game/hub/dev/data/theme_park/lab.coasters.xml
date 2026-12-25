@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 테마파크 시험판(themeparklab)의 코스터 설계 — 배치에 코스터는 없지만 공원 배치는 같은 소유의 설계 카탈로그를 꼭 받는다(ParkLayout::loadFromAsset). -->
+<CoasterLayoutCatalog>
+  <Physics gravity="9.81" rollingResistance="0.012" dragCoefficient="0.0004" liftSpeed="4" stationSpeed="3" boosterSpeed="22" boosterAcceleration="9" brakeSpeed="5" brakeDeceleration="10" fixedStep="0.00416667" stallSpeed="0.3" stall="3" gForceWarmup="0.5"/>
+  <Rating maxRating="10" intensityPerPositiveG="0.9" intensityPerNegativeG="1.5" intensityPerLateralG="1.2" intensitySpeedScale="15" nauseaPerLateralG="1.5" nauseaPerInversion="1" nauseaPerAirtime="0.3" nauseaPerIntensity="0.25" excitementSpeedScale="10" excitementPerAirtime="0.6" excitementPerInversion="0.8" excitementPerDrop="0.3" excitementDropHeightScale="15" excitementLengthScale="400" excitementIntensityLimit="8"/>
+  <Layout id="family" name="Little Dipper" startHeight="1">
+    <Piece type="Station" length="10"/>
+    <Piece type="LiftHill" length="16" height="8"/>
+    <Piece type="Drop" length="16" height="8"/>
+    <Piece type="TurnLeft" radius="10" angle="179.99985" bank="20"/>
+    <Piece type="Straight" length="54"/>
+    <Piece type="TurnLeft" radius="10" angle="179.99985" bank="15"/>
+    <Piece type="Brakes" length="8"/>
+  </Layout>
+</CoasterLayoutCatalog>

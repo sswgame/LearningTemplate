@@ -91,6 +91,7 @@ App --test --test-run-disabled              # 꺼 둔 케이스도
 
 - 키트 · 게임 케이스는 그 키트를 올린 프로세스에서만 등록된다. 게임(Hub 하나)이 싣는 키트의 케이스와 게임이 쓰지 않는 키트(`SW_BUILD_UNUSED_KITS`, Release)의 케이스는 ctest `UnitTests` 에 든다. Debug 는 활성 게임이 싣지 않는 키트를 짓지 않으니 키트를 고친 묶음은 Release 가 확인한다.
 - 온라인 키트는 `UnitTests.OnlineKits`(OnlineLoadBot `-test`, Release)가 돌린다.
+- 온라인 부하는 `OnlineLoadBot.load.<시나리오>.x<봇 수>`(라벨 `load`, 같은 프로세스 서버 · 메모리 저장소)다. 시나리오 JSON 의 `_clients` 가 작은 규모이고 봇의 `--clients=N` 이 규모와 도착률을 함께 바꾼다. 단계의 기다림 합은 `_duration`(도착률이면 `_gracefulStop`)보다 짧아야 한다. 시한에 끊긴 봇은 하나마다 `run.timeout` 오류다.
 - 에디터 케이스(경로에 `/Editor/`)는 `App --test` 에 없다. `App --test-editor -unattended`(ctest `UnitTests.Editor`, nogpu)가 창 · GPU 없이 에디터 인스턴스를 세워 돈다. 에디터 화면(활성 씬 · 프레임)이 있어야 하는 케이스만 태그 `editorApp` 을 붙인다. 그 케이스는 `Scenario.editor` 의 `<EditorSelfTest>` 가 에디터 프레임 안에서 자체 테스트와 함께 돈다.
 
 ## 하네스

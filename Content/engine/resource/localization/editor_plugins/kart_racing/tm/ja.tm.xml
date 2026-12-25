@@ -1,0 +1,20 @@
+<TranslationMemory culture="ja">
+	<entries>
+		<entry source="Add point" text="制御点を追加" />
+		<entry source="Click a row to place a marker; click a marker to select it and drag it to move."
+		       text="行をクリックするとマーカーを配置します。マーカーをクリックで選択し、ドラッグで移動します。" />
+		<entry source="Control points" text="制御点" />
+		<entry source="Draw the track selected in the Kart Track Editor over the scene (centre line, gates and control points)"
+		       text="Kart Track Editor で選んだトラックをシーンに重ねて描きます(中心線・ゲート・制御点)" />
+		<entry source="Kart track" text="カートコース" />
+		<entry source="Length" text="長さ" />
+		<entry source="One lap" text="1 周" />
+		<entry source="Open a kart track file (*.karttracks.xml) with Open... to edit its tracks."
+		       text="Open... でカートコースファイル(*.karttracks.xml)を開くとコースを編集できます。" />
+		<entry source="Pick a track on the left." text="左でトラックを選んでください。" />
+		<entry source="Remove marker" text="マーカーを削除" />
+		<entry source="Remove point" text="制御点を削除" />
+		<entry source="This track has no control points - it runs on the spline of the scene, so there is no centre line to edit here."
+		       text="このトラックには制御点がありません。シーンのスプラインを走るため、ここで編集する中心線はありません。" />
+	</entries>
+</TranslationMemory>

@@ -93,6 +93,8 @@ namespace sw
 
         /** @brief 이번 프레임의 상태입니다(`beginFrame` 이 정했다). */
         FramePacingState getState() const { return _state; }
+        /** @brief 이번 프레임의 초당 프레임 상한입니다. 0 이하면 상한이 없습니다(배경 상태만 `gv_backgroundFrameRate` 를 받는다). */
+        int32 getFrameRateLimit() const { return _frameRateLimit; }
 
     private:
         MonotonicNanoseconds _frameStart{};

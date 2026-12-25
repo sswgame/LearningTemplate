@@ -1,15 +1,90 @@
 /**
  * @file EventBuffer.h
- * @brief 시뮬레이션이 한 걸음 동안 쌓고 게임이 프레임마다 가져가는 알림 버퍼입니다(`pollEvents` 의 몸통).
+ * @brief 시뮬레이션이 한 걸음 동안 쌓고 게임이 프레임마다 가져가는 알림 버퍼(`pollEvents` 의 몸통)와, 꺼내는 쪽을 하나로 정하는 표(`ConsumerLock` · `ConsumerToken`)입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Event/ConsumerLock.h"
 
 namespace sw
 {
+    class ConsumerLock;
+
+    /**
+     * @class ConsumerToken
+     * @brief 버퍼를 꺼내 갈 권한을 쥔 표입니다. 꺼내는 쪽(모델)이 멤버로 둡니다.
+     */
+    class ConsumerToken
+    {
+    public:
+        ConsumerToken() = default;
+        ~ConsumerToken() { release(); }
+        ConsumerToken( const ConsumerToken& )            = delete;
+        ConsumerToken& operator=( const ConsumerToken& ) = delete;
+
+        /** @brief 쥔 권한을 놓습니다. 쥔 것이 없으면 아무것도 하지 않습니다. */
+        void release();
+
+    private:
+        friend class ConsumerLock;
+        ConsumerLock* _pConsumerLock{ nullptr };
+    };
+
+    /**
+     * @class ConsumerLock
+     * @brief 버퍼를 꺼내 가는 쪽을 한 표로 정합니다. 스레드를 기다리게 하는 잠금이 아니라 한 스레드(게임 스레드)용 소유권 표시입니다.
+     * @details 버퍼는 꺼내면 비므로 두 곳이 꺼내면 서로의 알림을 가져간다. 이미 다른 표가 있으면 `claim` 이 기다리지 않고 false 라 두 번째로 붙은 쪽이 그 자리에서 안다.
+     *          버퍼와 표 중 어느 쪽이 먼저 소멸해도 서로를 놓는다.
+     */
+    class ConsumerLock
+    {
+    public:
+        ConsumerLock() = default;
+        ~ConsumerLock()
+        {
+            if ( _pHolder != nullptr )
+                _pHolder->_pConsumerLock = nullptr;
+        }
+        ConsumerLock( const ConsumerLock& )            = delete;
+        ConsumerLock& operator=( const ConsumerLock& ) = delete;
+
+        /**
+         * @brief @p token 에 꺼내기 권한을 줍니다. 이미 @p token 가 쥐고 있으면 true 이고, 다른 표가 쥐고 있으면 false 입니다(어서션도 남깁니다).
+         * @details @p token 가 다른 잠금의 권한을 쥐고 있으면 그것은 먼저 놓습니다.
+         */
+        [[nodiscard]] bool claim( ConsumerToken& token )
+        {
+            if ( _pHolder == &token )
+                return true;
+            if ( _pHolder != nullptr )
+            {
+                SW_ASSERT( false && "A drain queue can be drained by one holder only" );
+                return false;
+            }
+            token.release();
+            _pHolder             = &token;
+            token._pConsumerLock = this;
+            return true;
+        }
+        /** @brief @p token 가 이 잠금의 권한을 쥐고 있는지입니다. */
+        bool isHeldBy( const ConsumerToken& token ) const { return _pHolder == &token; }
+        /** @brief 누군가 권한을 쥐고 있는지입니다. */
+        bool hasHolder() const { return _pHolder != nullptr; }
+
+    private:
+        friend class ConsumerToken;
+        ConsumerToken* _pHolder{ nullptr };
+    };
+
+    inline void ConsumerToken::release()
+    {
+        if ( _pConsumerLock == nullptr )
+            return;
+        _pConsumerLock->_pHolder = nullptr;
+        _pConsumerLock           = nullptr;
+    }
+
     /**
      * @class EventBuffer
      * @brief 알림을 쌓고(`push`) 받는 쪽 목록 끝에 넘긴 뒤 비웁니다(`takeAll`). 프레임마다 할당하지 않습니다.

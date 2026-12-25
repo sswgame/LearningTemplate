@@ -69,7 +69,7 @@ namespace sw::editor
 
         /**
          * @brief 경로 목록(`includePaths` · `excludePaths`)의 글을 `/마디/` 꼴로 한 번 다듬습니다(앞뒤 공백 · `/` 를 떼고 앞뒤에 `/` 를 붙인다. 되풀이해도 같다).
-         * @details 읽는 경계(`ModelImportConfig::readRuleKeys`)에서 부른다 — `matchesPath` 가 원본마다 규칙마다 다시 다듬지 않고 이 꼴을 그대로 견준다. 목록을 손으로 채우면 먼저 부른다.
+         * @details 읽는 경계(`ModelImportConfig::normalizeRule`)에서 부른다 — `matchesPath` 가 원본마다 규칙마다 다시 다듬지 않고 이 꼴을 그대로 견준다. 목록을 손으로 채우면 먼저 부른다.
          * @return 마디가 하나도 없는 항목(`""` · `"/"`)이 있으면 false 입니다(그 항목은 무엇에도 맞지 않아 규칙이 조용히 비게 된다).
          */
         [[nodiscard]] bool normalizePaths();

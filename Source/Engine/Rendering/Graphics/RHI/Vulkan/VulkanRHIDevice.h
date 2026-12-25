@@ -36,8 +36,6 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/System/Config/RHIBackend.h"
 
-#include <shared_mutex>
-
 namespace sw
 {
     struct RHIBufferSlice;

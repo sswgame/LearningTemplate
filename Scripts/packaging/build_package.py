@@ -51,6 +51,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext  # noqa: E402
+from common.config_file import require_standalone_config  # noqa: E402
 from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir  # noqa: E402
 from common.cmake_build import run_cmake  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
@@ -58,7 +59,9 @@ from common.host_platform import executable_name, is_windows_host, HOST  # noqa:
 from common.project_constants import (  # noqa: E402
     ANDROID_SHIPPING_PRESET, DIR_CACHE, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, SHIPPING_CLIENT_PRESET, WEB_SHIPPING_PRESET,
 )
-from packaging.pack_files import BUILD_RECORD_FILE_NAME, CHUNK_FOLDER_NAME, LIST_DOMAIN_FOLDER_NAME, PACK_FOLDER_NAME, PackageError, select_staged_packs  # noqa: E402
+from packaging.pack_files import (  # noqa: E402
+    BUILD_RECORD_FILE_NAME, CHUNK_FOLDER_NAME, LIST_DOMAIN_FOLDER_NAME, NOTICE_FILE_NAME, PACK_FOLDER_NAME, PackageError, require_notice_file, select_staged_packs,
+)
 
 #: 단계 이름 — 창이 `[package] step k/n <이름>` 으로 읽는다. 순서가 진행 순서다.
 LIST_STEP_NAME: tuple[str, ...] = ("build", "cook", "stage", "verify")
@@ -79,8 +82,6 @@ LIST_LIBRARY_SUFFIX: tuple[str, ...] = () if is_windows_host() else (HOST.shared
 #: 쿠킹에만 쓰는 공유 라이브러리(파일 이름의 `lib` 를 뗀 줄기) — 셰이더 컴파일러(DXC). 개발 빌드만 `Bin/ThirdParty` 에 두고(`sw_deploy_runtime_dependencies`),
 #: 배포 App 은 미리 쿠킹한 셰이더만 읽어 패키지에는 넣지 않는다(옛 빌드 폴더 · 개발 Bin 을 스테이징할 때를 거른다).
 LIST_COOK_ONLY_LIBRARY_STEM: tuple[str, ...] = ("dxcompiler", "dxil", "dxildll")
-#: Bin 에서 베끼는 파일.
-NOTICE_FILE_NAME = "THIRD_PARTY_NOTICES.txt"
 #: 모드 설치 폴더(실행 파일 옆)와 배포 형태의 파일 — `ModSession` · `ModManifest::kFileName` · `ModPackBuilder::kPackFileName` 과 같은 이름.
 MOD_FOLDER_NAME = "Mods"
 #: 개발 명령 `mod.pack` 이 묶는 자리(Bin 기준) — 엔진 `ModSession` 의 내보내기 폴더(`kExportFolderName`)인 `<Bin>/ModPacks` 와 같다.
@@ -138,7 +139,7 @@ def _is_third_party_library(path: Path) -> bool:
 
 
 def select_staged_entries(bin_dir: Path, target: str) -> list[Path]:
-    """스테이징이 베끼는 Bin 의 항목입니다(그 타깃의 실행 파일, 쿠킹 전용을 뺀 `ThirdParty/` 공유 라이브러리, 서드파티 고지). 팩은 `select_staged_packs` 가 고른다."""
+    """스테이징이 베끼는 Bin 의 항목입니다(그 타깃의 실행 파일, 쿠킹 전용을 뺀 `ThirdParty/` 공유 라이브러리, 서드파티 고지 — 없으면 실패). 팩은 `select_staged_packs` 가 고른다."""
     list_entry: list[Path] = []
     executable = bin_dir / MAP_TARGET_EXECUTABLE[target]
     if executable.is_file():
@@ -146,9 +147,7 @@ def select_staged_entries(bin_dir: Path, target: str) -> list[Path]:
     third_party_dir = bin_dir / BIN_THIRD_PARTY_FOLDER
     if third_party_dir.is_dir():
         list_entry.extend(path for path in sorted(third_party_dir.iterdir()) if path.is_file() and _is_third_party_library(path))
-    notice = bin_dir / NOTICE_FILE_NAME
-    if notice.exists():
-        list_entry.append(notice)
+    list_entry.append(require_notice_file(bin_dir))
     return list_entry
 
 
@@ -233,14 +232,17 @@ def stage_package(request: PackageRequest, project_root: Path, bin_dir: Path, st
     server_config = project_root / make_server_config_path()
     if request.target == "Server" and server_config.is_file() is False:
         raise PackageError(f"{server_config} is missing - the server reads its operations config from disk even in Shipping")
+    if request.target == "Server":
+        require_standalone_config(server_config)
     # 소스 트리 밖의 실행은 팩만 읽는다(`ProcessRoots` 가 Packs/ 없는 배포본을 멈춘다) — 팩 없는 패키지는 뜨지 못한다.
     pack_dir = bin_dir / PACK_FOLDER_NAME
     if pack_dir.is_dir() is False:
         raise PackageError(f"no {PACK_FOLDER_NAME}/ in {bin_dir} - cook first (a package reads its content only from packs)")
+    list_entry = select_staged_entries(bin_dir, request.target)
     if staging_dir.exists():
         shutil.rmtree(staging_dir)
     staging_dir.mkdir(parents=True)
-    for entry in select_staged_entries(bin_dir, request.target):
+    for entry in list_entry:
         destination = staging_dir / entry.relative_to(bin_dir)   # Bin 과 같은 배치 — `ThirdParty/` 는 실행 파일 폴더 기준으로 찾는다
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(entry, destination)

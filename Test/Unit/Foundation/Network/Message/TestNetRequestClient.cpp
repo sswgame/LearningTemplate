@@ -13,11 +13,9 @@
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Message/StreamEndpointPair.h"
-
-#include <memory>
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestNetRequestClient )
 
@@ -128,7 +126,7 @@ namespace
     /** @brief 요청 서버 · 클라이언트를 엔드포인트 한 쌍에 묶습니다. 리스너와 응답 기록이 엔드포인트 쌍보다 먼저 선언되어 오래 산다. */
     struct RequestFixture
     {
-        vector<std::unique_ptr<ResponseLog>> _listLog{}; ///< 쌍이 닫히며 부르는 콜백이 닿으므로 맨 먼저 선언한다
+        vector<unique_ptr<ResponseLog>> _listLog{}; ///< 쌍이 닫히며 부르는 콜백이 닿으므로 맨 먼저 선언한다
         EchoService                          _echo{};
         ServerSide                           _serverSide{};
         ClientSide                           _clientSide{};
@@ -148,7 +146,7 @@ namespace
 
         ResponseLog& makeLog()
         {
-            _listLog.push_back( std::make_unique<ResponseLog>( ResponseLogKey{} ) );
+            _listLog.push_back( make_unique<ResponseLog>( ResponseLogKey{} ) );
             return *_listLog.back();
         }
 
@@ -406,7 +404,7 @@ SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
     SW_REQUIRE_EQUAL( kRequestCount, static_cast<int32>( rig._echo._listDeferred.size() ) );
 
     sw::atomic<bool> bStarted{ false };
-    std::thread      responder{ [&rig, &bStarted]()
+    thread      responder{ ThreadTestAccess::getKey(), "TestWorker", [&rig, &bStarted]()
     {
         for ( const NetRequestToken& token : rig._echo._listDeferred )
         {

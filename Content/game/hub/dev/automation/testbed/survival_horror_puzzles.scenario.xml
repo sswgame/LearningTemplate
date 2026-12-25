@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  생존 공포의 곁가지 퍼즐: 종을 틀린 차례로 치면 정신력 5 를 잃고 처음부터 → 낮은 것부터 셋을 쳐 풀기 → 일기와 편지의 단서로 추리(틀린 답은 정신력 15) → 다이얼 → 정문 → 결과 `win`.
+  서재의 자리: 종 low (19.5,1) · middle (22,1) · high (24.5,1), 편지 (19.5,7), 답 butler (22,7.5) · caretaker (24.5,7.5), 다이얼 (24.5,4.5). 정신력은 밝은 곳에서 잃은 지 2 초 뒤부터 찬다.
+  실행: App -scenario=dev/game/automation/testbed/survival_horror_puzzles.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.survival_horror_puzzles" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="survivalhorror"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="SurvivalHorror.PlayerX" near="5" tolerance="0.01" timeoutFrames="120"/>
+	<Action name="SurvivalHorror.Use"/>
+	<WaitUntil watch="SurvivalHorror.HasItem" key="keyRed" equals="1" timeoutFrames="10"/>
+	<ActionAxis name="Move" x="1" holdTime="0.75"/>
+	<WaitUntil watch="SurvivalHorror.PlayerX" near="8" tolerance="0.4" timeout="2.75"/>
+	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<Action name="SurvivalHorror.Use"/>
+	<AdvanceSimulation frames="6"/> <!-- 누름이 걸음에 들어간다(프레임 경계) -->
+	<ExpectLog id="SurvivalHorror.DocumentRead" contains="diary" count="1"/>
+	<ActionAxis name="Move" x="1" holdTime="1.5"/>
+	<WaitUntil watch="SurvivalHorror.PlayerX" near="14" tolerance="0.4" timeout="3.5"/>
+	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<ActionAxis name="Move" x="1" holdTime="2"/>
+	<WaitUntil watch="SurvivalHorror.PlayerX" near="22" tolerance="0.4" timeout="4"/>
+	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<WaitUntil watch="SurvivalHorror.Sanity" equals="100" timeout="15"/>
+	<ActionAxis name="Move" y="-1" holdTime="0.625"/>
+	<WaitUntil watch="SurvivalHorror.PlayerZ" near="1.5" tolerance="0.4" timeout="2.625"/>
+	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<!-- 가운데 종부터 치면 틀린다 -->
+	<Action name="SurvivalHorror.Use"/>
+	<WaitUntil watch="SurvivalHorror.Sanity" atMost="95.5" timeoutFrames="10"/>
+	<ActionAxis name="Move" x="-1" holdTime="0.625"/>
+	<WaitUntil watch="SurvivalHorror.PlayerX" near="19.5" tolerance="0.4" timeout="2.625"/>
+	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<Action name="SurvivalHorror.Use"/>
+	<AdvanceSimulation frames="6"/> <!-- 누름이 걸음에 들어간다(프레임 경계) -->
+	<ActionAxis name="Move" x="1" holdTime="0.625"/>
+	<WaitUntil watch="SurvivalHorror.PlayerX" near="22" tolerance="0.4" timeout="2.625"/>
+	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<Action name="SurvivalHorror.Use"/>
+	<AdvanceSimulation frames="6"/> <!-- 누름이 걸음에 들어간다(프레임 경계) -->
+	<ExpectLog id="SurvivalHorror.PuzzleSolved" count="0"/>
+	<ActionAxis name="Move" x="1" holdTime="0.625"/>
+	<WaitUntil watch="SurvivalHorror.PlayerX" near="24.5" tolerance="0.4" timeout="2.625"/>
+	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<Action name="SurvivalHorror.Use"/>
+	<AdvanceSimulation frames="6"/> <!-- 누름이 걸음에 들어간다(프레임 경계) -->
+	<ExpectLog id="SurvivalHorror.PuzzleSolved" contains="bells" count="1"/>
+	<!-- 편지 → 틀린 답 → 맞는 답 -->
+	<ActionAxis name="Move" x="-1" holdTime="1.25"/>
+	<WaitUntil watch="SurvivalHorror.PlayerX" near="19.5" tolerance="0.4" timeout="3.25"/>
+	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<ActionAxis name="Move" y="1" holdTime="1.4"/>
+	<WaitUntil watch="SurvivalHorror.PlayerZ" near="7.1" tolerance="0.4" timeout="3.4"/>
+	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<Action name="SurvivalHorror.Use"/>
+	<AdvanceSimulation frames="6"/> <!-- 누름이 걸음에 들어간다(프레임 경계) -->
+	<ExpectLog id="SurvivalHorror.DocumentRead" contains="letter" count="1"/>
+	<ActionAxis name="Move" x="1" holdTime="0.625"/>
+	<WaitUntil watch="SurvivalHorror.PlayerX" near="22" tolerance="0.4" timeout="2.625"/>
+	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<WaitUntil watch="SurvivalHorror.Sanity" equals="100" timeout="15"/>
+	<Action name="SurvivalHorror.Use"/>
+	<WaitUntil watch="SurvivalHorror.Sanity" atMost="85.5" timeoutFrames="10"/>
+	<ExpectLog id="SurvivalHorror.PuzzleSolved" contains="culprit" count="0"/>
+	<ActionAxis name="Move" x="1" holdTime="0.625"/>
+	<WaitUntil watch="SurvivalHorror.PlayerX" near="24.5" tolerance="0.4" timeout="2.625"/>
+	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<Action name="SurvivalHorror.Use"/>
+	<AdvanceSimulation frames="6"/> <!-- 누름이 걸음에 들어간다(프레임 경계) -->
+	<ExpectLog id="SurvivalHorror.PuzzleSolved" contains="culprit" count="1"/>
+	<!-- 다이얼 → 정문 -->
+	<ActionAxis name="Move" y="-1" holdTime="0.6"/>
+	<WaitUntil watch="SurvivalHorror.PlayerZ" near="4.7" tolerance="0.4" timeout="2.6"/>
+	<AdvanceSimulation frames="14"/> <!-- 축이 놓인 뒤에 다시 누른다(프레임 경계) -->
+	<Action name="SurvivalHorror.Use"/>
+	<AdvanceSimulation frames="6"/> <!-- 누름이 걸음에 들어간다(프레임 경계) -->
+	<ExpectLog id="SurvivalHorror.PuzzleSolved" contains="gateDial" count="1"/>
+	<ActionAxis name="Move" x="1" holdTime="1"/>
+	<WaitUntil watch="Match.Result" is="Win" timeout="3"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

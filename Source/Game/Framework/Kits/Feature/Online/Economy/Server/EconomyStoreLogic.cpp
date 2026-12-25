@@ -230,10 +230,7 @@ namespace sw
                 if ( seed == 0 )
                     return EconomyServiceResult::fail( OnlineError::kUnavailable ); // 이미 지급한 영수증(수량 아이템이 장비로 바뀐 카탈로그)이면 부르는 쪽이 AlreadyRedeemed 로 답한다
                 if ( inoutRequest.issueInstances( issuer, seed ) == false )
-                {
-                    SW_LOG_ERROR_ID( "EconomyStoreLogic.ReceiptGrantTooLarge", "%# 주문 '%#' 의 장비를 한 분개로 발행할 수 없습니다 - 아무것도 지급하지 않습니다, 주문을 환불하거나 상품을 고치십시오", input._receipt._storeName, input._receipt._transactionID );
-                    return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
-                }
+                    return EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 한 분개의 한도를 넘었다 — 부르는 쪽이 알린다
                 for ( LedgerItem& item : inoutRequest._listMintItem )
                 {
                     item._state._bBound = SW_TRUE;
@@ -381,10 +378,7 @@ namespace sw
                     inoutRequest._memo.append( item._productID );
                 }
                 if ( bFits == false || inoutRequest._listPosting.size() > static_cast<size_t>( LedgerConstant::kMaxPostingCount ) )
-                {
-                    SW_LOG_ERROR_ID( "EconomyStoreLogic.ReceiptGrantTooLarge", "The %# order '%#' does not fit in one journal - nothing is granted, refund the order or change its offers", receipt._storeName, receipt._transactionID );
-                    return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
-                }
+                    return EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 한 분개의 한도를 넘었다 — 부르는 쪽이 알린다
                 if ( bPending && matchedPendingCount != pending._listLine.size() )
                 {
                     // 지급 전에 돌려준 줄이 주문에 없다 — 빼지 못한 채 주면 돌려준 몫까지 지급한다
@@ -437,7 +431,13 @@ namespace sw
                     if ( built == EconomyResult::Ok )
                         built = issueReceiptItems( issuer, input, mark._value, request, redeemed );
                     if ( built != EconomyResult::Ok )
-                        return bGranted ? EconomyServiceResult{ EconomyResult::AlreadyRedeemed } : built; // 지급한 뒤 카탈로그가 바뀌면(상품 빠짐 · 장비로 바뀜) 분개를 다시 짤 수 없다
+                    {
+                        if ( bGranted )
+                            return EconomyResult::AlreadyRedeemed;            // 지급한 뒤 카탈로그가 바뀌면(상품 빠짐 · 장비로 바뀜 · 양이 늚) 분개를 다시 짤 수 없다. 이미 준 주문이라 환불하라고 알리지 않는다
+                        if ( built.hasError( OnlineError::kInvalidRequest ) ) // 두 짜기가 이 오류를 내는 것은 한 분개의 한도를 넘을 때뿐이다
+                            SW_LOG_ERROR_ID( "EconomyStoreLogic.ReceiptGrantTooLarge", "%# 주문 '%#' 의 지급이 한 분개에 들어가지 않습니다 - 아무것도 지급하지 않습니다, 주문을 환불하거나 상품을 고치십시오", receipt._storeName, receipt._transactionID );
+                        return built;
+                    }
                     // 같은 영수증의 동시 재전송은 난수가 달라 내용도 다르다 — 다시 읽으면 먼저 커밋한 쪽이 남긴 난수로 짜 재생이 된다
                     const bool         bFreshSeed = request._listMintItem.empty() == false && bGranted == false;
                     ServiceTransaction transaction;

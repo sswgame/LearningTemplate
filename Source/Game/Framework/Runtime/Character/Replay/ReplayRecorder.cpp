@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -13,8 +14,6 @@
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindSession.h"
-
-#include <algorithm>
 
 namespace sw
 {
@@ -104,10 +103,10 @@ namespace sw
             const ControlIntentTrack&    source    = history.getTrack( trackIndex );
             const hashed_string&         name      = source._pawnName;
             const ControlIntentTrackKind kind      = source._kind;
-            const auto                   found     = std::find_if( inoutListTrack.begin(), inoutListTrack.end(), [&name, kind, tick]( const NamedTrack& track )
+            const optional<size_t>       found     = VectorUtil::findIndexIf( inoutListTrack, [&name, kind, tick]( const NamedTrack& track )
             { return track._kind == kind && track._name == name && ( track._bWritten == SW_FALSE || track._lastTick != tick ); } );
-            const size_t                 fileIndex = static_cast<size_t>( found - inoutListTrack.begin() );
-            if ( found == inoutListTrack.end() )
+            const size_t                 fileIndex = found.value_or( inoutListTrack.size() );
+            if ( found.has_value() == false )
                 inoutListTrack.push_back( NamedTrack{ name, 0, kind, SW_FALSE } );
             listFileTrack[static_cast<size_t>( trackIndex )] = static_cast<uint64>( fileIndex );
             if ( bHasIntent )

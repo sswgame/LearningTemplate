@@ -26,7 +26,6 @@
 #include "Engine/System/Config/RHIBackend.h"
 
 #include <imgui.h>
-#include <cstring>
 #include <imgui_internal.h>
 
 namespace sw::editor

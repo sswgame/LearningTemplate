@@ -12,11 +12,9 @@
 
 #include "Dev/Engine/Net/Network/PlainHTTPClient.h"
 
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Net/Network/FileServe/FileServeContentSource.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/BakedEngineConfig.h"
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/PlatformConfigOverride.h"
 
 namespace sw
 {
@@ -94,25 +92,13 @@ namespace sw
 
             /**
              * @brief 구운 엔진 설정(`EngineConfig::_fileServe` — 정적 구성은 디스크 Config 가 없다)의 한도를 읽습니다. 못 읽으면 멈춘다.
-             * @details 엔진 설정 전체가 아니라 `_fileServe` 하위만 읽는다 — 다른 칸의 오류가 이 개발 전송을 막지 않고, 읽기 비용이 작다.
              */
             static FileServeSettings readSettings()
             {
-                string            engineJSON;
-                JSONDocument      document;
-                FileServeSettings settings;
-                bool              bRead = false;
-                if ( PlatformConfigOverride::composeBakedEngineConfig( engineJSON ) && document.parse( engineJSON, "EngineConfig.json (baked)" ) )
-                {
-                    const JSONValue section = document.getRoot().get( "_fileServe" );
-                    if ( section.isObject() )
-                    {
-                        const expected<string> sectionJSON = section.dump();
-                        bRead                              = sectionJSON.has_value() && ConfigSubsystem::readConfigJSON( &settings, *FileServeSettings::StaticType(), *sectionJSON, "EngineConfig.json _fileServe (baked)" );
-                    }
-                }
-                if ( bRead == false )
-                    reportFatalError( "FileServe: -fileserve needs the baked EngineConfig _fileServe limits (the log above names the key)" );
+                const expected<FileServeSettings> read = BakedEngineConfig::readSection<FileServeSettings>( "_fileServe" );
+                if ( read.has_value() == false )
+                    reportFatalError( "FileServe: -fileserve needs the baked EngineConfig _fileServe limits: %#", read.error() );
+                const FileServeSettings settings = *read;
                 if ( settings._maxResponseBodyBytes < FileServeContentSource::kChunkBytes )
                 {
                     reportFatalError( "FileServe: EngineConfig _fileServe._maxResponseBodyBytes %# is below the Fileserve chunk (%# bytes)", settings._maxResponseBodyBytes,

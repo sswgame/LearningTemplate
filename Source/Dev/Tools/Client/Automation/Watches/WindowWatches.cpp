@@ -1,6 +1,6 @@
 /**
  * @file WindowWatches.cpp
- * @brief 앱 루프 · 주 창의 자동화 감시 값입니다 — `Engine.FramePacingState` · `Window.RenderPausedTicks` · `Window.Minimized`. 읽기는 주 창 서비스(`MainWindowSubsystem`)의 공개 조회뿐이다.
+ * @brief 앱 루프 · 주 창의 자동화 감시 값입니다 — `Engine.FramePacingState` · `Engine.FrameRateLimit` · `Window.RenderPausedTicks` · `Window.Minimized`. 읽기는 주 창 서비스(`MainWindowSubsystem`)의 공개 조회뿐이다.
  */
 #include "pch.h"
 
@@ -25,6 +25,16 @@ namespace sw
                 if ( pWindowHost == nullptr )
                     return false;
                 outValue.setEnum( pWindowHost->getFramePacer().getState() );
+                return true;
+            }
+
+            /** @brief 감시 값 `Engine.FrameRateLimit` — 이번 프레임에 걸린 초당 프레임 상한입니다. 주 창 서비스가 없으면(헤드리스) 값이 없습니다. */
+            [[nodiscard]] static bool tryGetFrameRateLimit( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const MainWindowSubsystem* pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+                if ( pWindowHost == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pWindowHost->getFramePacer().getFrameRateLimit() );
                 return true;
             }
 
@@ -58,6 +68,7 @@ namespace sw
     SW_AUTOMATION_WATCH( engineFramePacingState, "Engine.FramePacingState",
                          "FramePacingState name of the app loop pacing this frame (Background follows gv_backgroundFrameRate, FullSpeed gv_framePacing)",
                          &WindowWatchesInternal::tryGetFramePacingState, Render );
+    SW_AUTOMATION_WATCH( engineFrameRateLimit, "Engine.FrameRateLimit", "Frames per second the app loop is held to this frame (0 = not held)", &WindowWatchesInternal::tryGetFrameRateLimit, Render );
     SW_AUTOMATION_WATCH( windowRenderPausedTicks, "Window.RenderPausedTicks", "Main loop ticks that ran no frame because the surface was lost or the app was suspended", &WindowWatchesInternal::tryGetWindowRenderPausedTicks, Render );
     SW_AUTOMATION_WATCH( windowMinimized, "Window.Minimized", "1 while the main window is minimized (as the platform reported it)", &WindowWatchesInternal::tryGetWindowMinimized, Simulation );
 } // namespace sw

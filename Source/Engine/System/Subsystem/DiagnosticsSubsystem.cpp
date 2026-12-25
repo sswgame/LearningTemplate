@@ -10,10 +10,11 @@
 
 namespace sw
 {
-    DiagnosticsSubsystem::DiagnosticsSubsystem( bool bDiagnostics, bool bDeadlockDetection )
+    DiagnosticsSubsystem::DiagnosticsSubsystem( bool bDiagnostics, bool bDeadlockDetection, bool bMemoryTracking )
         : _memoryProfiler{ nullptr }
         , _bDiagnostics{ bDiagnostics }
         , _bDeadlockDetection{ bDeadlockDetection }
+        , _bMemoryTracking{ bMemoryTracking }
     {
     }
 
@@ -46,7 +47,7 @@ namespace sw
         {
             _memoryProfiler = make_unique<MemoryProfiler>();
             _memoryProfiler->initialize();
-            _memoryProfiler->setTrackingEnabled( _bDiagnostics );
+            _memoryProfiler->setTrackingEnabled( _bDiagnostics || _bMemoryTracking );
         }
         // 교착 감지기는 잠금 관찰자를 걸 뿐 로그를 남기지 않는다 — 로거보다 먼저 서도 된다(찾은 교착은 로거가 선 뒤에 알린다).
         // 진단 구성은 스레드 합류만 듣고, `-deadlock-detection` 이면 `mutex` 잠금도 듣는다(코어 범위의 첫째라 아직 쥔 잠금이 없다 — 실행 중에는 끄지 않는다).

@@ -121,6 +121,11 @@ namespace sw
         /** @brief 이미 남긴 사건을 전역 백엔드로 넘깁니다(미룬 줄 — `ScopedDeferredLog`). 사건의 시각 · 순번은 그대로입니다. */
         static void writeEventGlobal( const LogEvent& event );
         /**
+         * @brief 이 프로세스가 지금까지 남긴 Error 줄 수입니다(백엔드가 없어 stderr 로 간 줄 포함, 미룬 줄은 쓸 때 한 번).
+         * @details 백엔드 · 리스너가 이미 내려간 종료 구간의 오류까지 센다 — 자동화 실행이 종료 앞뒤로 견줘 종료 코드에 싣는다(`IAutomationShutdownWatch::resolveExitCode`).
+         */
+        static uint64 getErrorCount();
+        /**
          * @brief `SW_LOG_ASSERT` · `SW_ENSURE` 실패 한 건의 줄 밖 몸통입니다. 검사 구성은 stderr 에 동기로 쓰고 Error 줄(`SW_ASSERT_LOG_ID`)을 남긴 뒤 멈출지 정합니다(가로채기 · 대화상자).
          * @return 부른 자리에서 멈춰야 하면 true. 배포(Shipping)에서는 Error 줄만 남기고 늘 false 입니다. @p pFunction 은 배포에서 nullptr 입니다.
          */

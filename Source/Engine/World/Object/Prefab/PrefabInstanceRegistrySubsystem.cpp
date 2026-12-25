@@ -10,7 +10,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
-#include "Engine/World/Object/Prefab/PrefabOverrides.h"
+#include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
 
 namespace sw
 {
@@ -62,13 +62,14 @@ namespace sw
         }
     }
 
-    void PrefabInstanceRegistrySubsystem::registerNestedPart( uint64 objectID, uint64 ownerObjectID, string_view prefabPath, string_view partKey )
+    void PrefabInstanceRegistrySubsystem::registerNestedPart( uint64 objectID, uint64 ownerObjectID, string_view prefabPath, string_view partKey, uint64 sourceHash )
     {
         PrefabNestedPart& part  = _mapNestedPart[objectID];
         part._ownerObjectID     = ownerObjectID;
         part._registrationOrder = _nextRegistration;
         part._prefabPath        = string{ prefabPath };
         part._partKey           = string{ partKey };
+        part._sourceHash        = sourceHash;
         ++_nextRegistration;
     }
 

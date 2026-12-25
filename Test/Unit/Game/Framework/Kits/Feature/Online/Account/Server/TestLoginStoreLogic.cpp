@@ -100,7 +100,7 @@ namespace
             return prepared;
         }
 
-        LoginServiceResult registerAccount( string_view name, string_view password )
+        LoginServiceResult registerAccount( string_view name, string_view password, uint64 seedAccountID = 0, uint64* pOutAccountID = nullptr )
         {
             const LoginCredential    credential{ string( name ), string( password ) };
             const LoginServiceResult valid = LoginStoreLogic::validateNewCredential( credential ); // 서비스가 해시를 맡기기 전에 본다
@@ -108,7 +108,7 @@ namespace
                 return valid;
             LoginStoreResult result;
             LoginStoreLogic  logic( database, crypto, settings, ticketAuthority, result );
-            return logic.registerAccount( credential, prepare( password ), nullptr );
+            return logic.registerAccount( credential, prepare( password ), pOutAccountID, seedAccountID );
         }
 
         /** @brief 읽기 단계의 문제를 해시합니다(해시 줄의 몫). */
@@ -167,6 +167,16 @@ SW_TEST_CASE( LoginStoreLogicTest, RegisterThenLogin )
     SW_REQUIRE_TRUE( fixture.login( "ALICE_01", "correct horse", grant ) == LoginResult::Ok );
     SW_EXPECT_TRUE( grant._token.isEmpty() == false );
     SW_EXPECT_TRUE( grant._expiresAt > kNow );
+}
+
+/** @brief [LoginStoreLogicTest] 시드 계정은 정한 id 로 만들어지고, 이미 쓰는 id 는 새 무작위 id 로 바꾸지 않고 거절한다 */
+SW_TEST_CASE( LoginStoreLogicTest, SeedAccountKeepsItsID )
+{
+    Fixture fixture;
+    uint64  accountID = 0;
+    SW_REQUIRE_TRUE( fixture.registerAccount( "Seed_01", "correct horse", 9001, &accountID ) == LoginResult::Ok );
+    SW_EXPECT_EQUAL( 9001u, accountID );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.registerAccount( "Seed_02", "correct horse", 9001 )._errorCode );
 }
 
 /** @brief [LoginStoreLogicTest] 틀린 비밀번호와 없는 계정은 같은 결과(WrongCredentials)다 — 어느 쪽인지 알리지 않는다 */

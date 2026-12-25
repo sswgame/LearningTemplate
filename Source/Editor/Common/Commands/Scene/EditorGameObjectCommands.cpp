@@ -8,6 +8,7 @@
 
 #include "Editor/Common/Commands/Scene/EditorGameObjectCommands.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
@@ -394,6 +395,26 @@ namespace sw::editor
                 return DevCommandReply::okFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
             }
 
+            /** @brief 고른 오브젝트가 저마다 자신을 넣어 `count` 개가 되게 복제하고(되돌리기 한 단계) 원본과 사본을 모두 고릅니다. 큰 씬을 명령으로 짓는 부하 시나리오의 입력입니다. */
+            static DevCommandResult runSelectMultiply( const vector<string>& listArgument )
+            {
+                GameObjectManager* pManager = editor::getActiveObjectManager();
+                int32              count    = 0;
+                if ( pManager == nullptr || DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 2, MathUtil::kMaxInt32, count ) == false )
+                    return DevCommandFailure::invalidArguments();
+                vector<GameObject*> listSource;
+                editor::getMainSceneSelection().getSelectedObjects( listSource );
+                vector<GameObject*> listObject = listSource;
+                vector<GameObject*> listCreated;
+                EditorTransaction   transaction;
+                for ( int32 copyIndex = 1; copyIndex < count; ++copyIndex )
+                {
+                    EditorSceneCommands::duplicateObjects( transaction, pManager, listSource, listCreated );
+                    listObject.insert( listObject.end(), listCreated.begin(), listCreated.end() );
+                }
+                return DevCommandReply::okOrFailureFormat( listObject.size() > listSource.size(), "selected %#", EditorSceneCommands::selectObjects( listObject ) );
+            }
+
             /** @brief 고른 오브젝트마다 컴포넌트 하나를 추가하고 되돌리기를 하나씩 남깁니다. 시나리오가 테스트 컴포넌트를 추가하므로 "Add Component" 메뉴에서 숨긴 타입(`HideInMenu`)도 받습니다. */
             static DevCommandResult runAddComponent( const vector<string>& listArgument )
             {
@@ -427,6 +448,8 @@ namespace sw::editor
 
     SW_DEV_COMMAND( SelectType, "select.type", "select.type <ComponentType>", "Select every object with that component type (or a derived one)",
                     &EditorGameObjectConsoleInternal::runSelectType );
+    SW_DEV_COMMAND( SelectMultiply, "select.multiply", "select.multiply <count>", "Duplicate every selected object until each has count copies (itself included) and select them all",
+                    &EditorGameObjectConsoleInternal::runSelectMultiply );
     SW_DEV_COMMAND( AddComponent, "component.add", "component.add <ComponentType>", "Add a component to every selected object (hidden test types too)",
                     &EditorGameObjectConsoleInternal::runAddComponent );
     SW_DEV_COMMAND( SelectTag, "select.tag", "select.tag <Tag>", "Select every object with that tag (or a child tag)", &EditorGameObjectConsoleInternal::runSelectTag );

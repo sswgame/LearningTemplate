@@ -117,7 +117,7 @@ namespace sw
                     return true;
                 }
                 // 창의 최소 크기보다 작게 요청했으면 창은 최소 크기에서 멈춘다 — 그 크기를 기다린다.
-                pWindowHost->setPendingClientSize( std::max( params._width, pWindow->getMinimumClientWidth() ), std::max( params._height, pWindow->getMinimumClientHeight() ) );
+                pWindowHost->setPendingClientSize( MathUtil::max( params._width, pWindow->getMinimumClientWidth() ), MathUtil::max( params._height, pWindow->getMinimumClientHeight() ) );
                 return true;
             }
         };

@@ -18,6 +18,7 @@
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementRow.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
@@ -70,20 +71,23 @@ namespace sw
                     if ( reportIfTooDeep( source, depth, context ) )
                         return false;
                     const XMLNode destination = destinationParent.appendChild( source.getName() );
-                    for ( XMLAttribute attribute = source.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                    const auto [def, bRead]   = XMLFields::readProperties<UIDocumentElementDef>( source, _source, context );
+                    if ( bRead == false )
+                        return false;
+                    for ( const NamedText& attribute : def._listAttribute )
                     {
-                        if ( isBindingValue( attribute.getValue() ) )
+                        if ( isBindingValue( attribute._value.c_str() ) )
                         {
                             StringBuilder<constant::buffer::kMax256> propertyPath;
-                            propertyPath.appendFormat( "%#.%#", path, attribute.getName() );
-                            inoutNode._listBinding.push_back( UIBindingDef{ propertyPath.toString(), string( attribute.getValue() ), kInvalidWidgetID, findLine( source ) } );
+                            propertyPath.appendFormat( "%#.%#", path, attribute._name );
+                            inoutNode._listBinding.push_back( UIBindingDef{ propertyPath.toString(), attribute._value, kInvalidWidgetID, findLine( source ) } );
                             continue;
                         }
-                        destination.setAttribute( attribute.getName(), attribute.getValue() );
+                        destination.setAttribute( attribute._name.c_str(), string_view{ attribute._value } );
                     }
-                    const utf8* pText = source.getText();
-                    if ( StringUtil::isNullOrEmpty( pText ) == false )
-                        destination.setValue( pText );
+                    // 글만 든 요소의 글을 버리면 만들 때 값이 사라진다.
+                    if ( def._text.empty() == false )
+                        destination.setValue( string_view{ def._text } );
                     for ( const XMLNode child : source.children() )
                     {
                         StringBuilder<constant::buffer::kMax256> childPath;
@@ -113,17 +117,23 @@ namespace sw
                     // 위젯 PROPERTY 로 읽을 요소만 남긴 사본이다. 자식 위젯과 바인딩 식은 분리한다.
                     XMLDocument   propertyDocument;
                     const XMLNode propertyRoot = propertyDocument.appendRoot( pType->_name.c_str() );
-                    for ( XMLAttribute attribute = element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                    const auto [def, bRead]    = XMLFields::readProperties<UIDocumentElementDef>( element, _source, context );
+                    if ( bRead == false )
+                        return false;
+                    string_view fragment; // `UserWidget::_document` 에 적은 글 — 위젯을 만들기 전에 조각 목록을 모으려고 본다
+                    for ( const NamedText& attribute : def._listAttribute )
                     {
-                        const utf8* pName = attribute.getName();
+                        const utf8* pName = attribute._name.c_str();
                         if ( isKnownProperty( *pType, pName ) == false )
                             return failFormat( context, element, "'%#' has unknown attribute '%#'", pTag, pName );
-                        if ( isBindingValue( attribute.getValue() ) )
+                        if ( XMLNode::isSameName( pName, kFragmentProperty ) )
+                            fragment = attribute._value;
+                        if ( isBindingValue( attribute._value.c_str() ) )
                         {
-                            node._listBinding.push_back( UIBindingDef{ string( pName ), string( attribute.getValue() ), kInvalidWidgetID, node._sourceLine } );
+                            node._listBinding.push_back( UIBindingDef{ attribute._name, attribute._value, kInvalidWidgetID, node._sourceLine } );
                             continue;
                         }
-                        propertyRoot.setAttribute( pName, attribute.getValue() );
+                        propertyRoot.setAttribute( pName, string_view{ attribute._value } );
                     }
 
                     vector<XMLNode> listChildWidget;
@@ -145,12 +155,11 @@ namespace sw
                     {
                         if ( listChildWidget.empty() == false )
                             return failFormat( context, listChildWidget.front(), "'%#' cannot have child widgets - its content is the _document", pTag );
-                        const utf8* pFragment = element.findAttribute( kFragmentProperty );
-                        if ( StringUtil::isNullOrEmpty( pFragment ) || isBindingValue( pFragment ) )
+                        if ( fragment.empty() || fragment.front() == '{' ) // 바인딩 식은 경로가 아니다
                             return failFormat( context, element, "'%#' needs a _document path", pTag );
-                        const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( pFragment ); // 저장 꼴은 GUID 참조다
+                        const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( fragment ); // 저장 꼴은 GUID 참조다
                         if ( target.has_value() == false )
-                            return failFormat( context, element, "_document '%#': %#", pFragment, target.error().message() );
+                            return failFormat( context, element, "_document '%#': %#", fragment, target.error().message() );
                         node._fragment               = normalizeDocumentPath( target->_path );
                         vector<string>& listFragment = _pAsset->_listFragment;
                         VectorUtil::addUnique( listFragment, node._fragment );
@@ -201,12 +210,14 @@ namespace sw
                 /** @brief 스타일 시트 목록의 항목 하나를 읽습니다. */
                 [[nodiscard]] bool readStyleSheetItem( const XMLNode& item, ValidationContext& context ) const
                 {
-                    const utf8* pPath = item.getText();
-                    if ( StringUtil::isNullOrEmpty( pPath ) )
+                    const auto [def, bRead] = XMLFields::readProperties<UIDocumentElementDef>( item, _source, context );
+                    if ( bRead == false )
+                        return false;
+                    if ( def._text.empty() )
                         return fail( context, item, "_listStyleSheet has an empty item" );
-                    const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( pPath );
+                    const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( def._text );
                     if ( target.has_value() == false )
-                        return failFormat( context, item, "_listStyleSheet '%#': %#", pPath, target.error().message() );
+                        return failFormat( context, item, "_listStyleSheet '%#': %#", def._text, target.error().message() );
                     _pAsset->_listStyleSheet.push_back( normalizeDocumentPath( target->_path ) );
                     return true;
                 }

@@ -268,12 +268,13 @@ SW_TEST_CASE( TileMapXMLTest, SizeBeyondTheTileLimitIsRejected )
 /**
  * @brief [TileMapXMLTest] 0~255 칸(높이 · 색)이 범위를 넘으면 읽기 실패다 — 잘라 넣지도 묶지도 않는다
  * @details `int32` 로 읽어 그대로 잘라 넣으면 색 "300" 이 44 · "-1" 이 255 가 된다. 묶어도 데이터의 실수가 조용히 다른 값으로 돈다.
- *          범위 밖 값은 원소 · 속성 이름과 함께 오류로 멈춘다(데이터 주도 계획 7.3, `XMLNode::readAttributeInRange`).
+ *          범위 밖 값은 원소 · 속성 이름과 함께 오류로 멈춘다(데이터 주도 계획 7.3, `TileCellParams` 의 `PROPERTY( Min, Max )`).
  */
 SW_TEST_CASE( TileMapXMLTest, OutOfRangeByteAttributesAreALoadError )
 {
     sw::TileMapData loaded;
-    SW_EXPECT_LOG( "Xml.AttributeOutOfRange" );
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" ); // 범위 밖 값은 형식마다 같은 id 로도 남는다
     SW_EXPECT_LOG( "TileMap.InvalidAttributes" );
     SW_EXPECT_FALSE( loaded.loadFromDetachedText( "<TileMap width=\"1\" height=\"1\"><tiles>"
                                                   "<t h=\"999\" tr=\"300\" tg=\"-1\" tb=\"128\">1</t></tiles></TileMap>" ) );
@@ -432,6 +433,7 @@ SW_TEST_CASE( TileMapXMLTest, DataLayersRoundTripAndRejectBrokenLayers )
     };
     SW_EXPECT_LOG( "TileMap.InvalidDataLayer" );       // 아래 자료는 모두 일부러 깨져 있다
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" ); // 이름 · 기본값 없는 레이어(TileDataLayerParams 의 Required)
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );      // 숫자가 아닌 값(본문 칸)
     for ( const sw::string_view broken : arrBroken )
     {
         sw::TileMapData                               map;

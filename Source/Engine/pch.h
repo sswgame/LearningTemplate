@@ -8,7 +8,8 @@
  *       3,094 → 160 ~ 850). 대신 풀 빌드가 약 15 % 느립니다.
  */
 #pragma once
-#include "Core/Concurrency/SeqlockCell.h" // 반사 형식마다 타입 캐시 칸(`TypeLookupCache`)이 끌어 엔진 TU 는 어차피 모두 읽는다. Core 전용 TU 는 쓰는 곳만 include
+#include "Core/Concurrency/SeqlockCell.h"        // 반사 형식마다 타입 캐시 칸(`TypeLookupCache`)이 끌어 엔진 TU 는 어차피 모두 읽는다. Core 전용 TU 는 쓰는 곳만 include
+#include "Core/Concurrency/condition_variable.h" // `TaskFuture.h` 가 끌어 비동기 읽기 핸들을 보는 엔진 TU 는 어차피 읽는다. 표준 조건 변수를 감싼 작은 헤더다
 #include "Core/CoreMinimal.h"
 // 반사 스키마 값(Predefined 표로 짓는 열거와 반사 상수 · 이름 규칙)이다. 프로퍼티 · 함수 정보(`PropertyInfo.h` · `ReflectMetadataBox.h`)가 끌어 엔진 TU 는 어차피 모두 읽는다.
 #include "Core/ReflectionSchema/ReflectionConstants.h"

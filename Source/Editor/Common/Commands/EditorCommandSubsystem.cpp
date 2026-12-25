@@ -485,14 +485,22 @@ namespace sw::editor
                 EditorCommandSubsystem* const pCommands = editor::findSubsystem<EditorCommandSubsystem>();
                 if ( pCommands == nullptr )
                     return DevCommandFailure::invalidArguments();
-                if ( pCommands->execute( listArgument[0], EditorCommandTarget::none() ) == false )
+                EditorCommandTarget target = EditorCommandTarget::none();
+                if ( listArgument.size() > 1 )
+                {
+                    const expected<string, DevCommandFailure> assetID = DevCommandRegistrySubsystem::readAssetArgument( listArgument[1] );
+                    if ( assetID.has_value() == false )
+                        return DevCommandFailure::make( assetID.error() );
+                    target = EditorCommandSubsystem::makeAssetTarget( *assetID );
+                }
+                if ( pCommands->execute( listArgument[0], target ) == false )
                     return DevCommandFailure::makeFormat( "no enabled editor command '%#'", listArgument[0] );
                 return DevCommandReply::okFormat( "ran %#", listArgument[0] );
             }
         };
     } // namespace
 
-    SW_DEV_COMMAND( EditorCommand, "editor", "editor <commandID>", "Run an editor command by id (the command palette ids, e.g. scene.saveScene)",
+    SW_DEV_COMMAND( EditorCommand, "editor", "editor <commandID> [assetID]", "Run an editor command by id (the command palette ids, e.g. scene.saveScene), on an asset when one is given",
                     &EditorCommandConsoleInternal::runEditorCommand );
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).

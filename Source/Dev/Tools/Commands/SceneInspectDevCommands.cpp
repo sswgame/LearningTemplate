@@ -12,6 +12,8 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/World/Destruction/DestructionDamageEvent.h"
+#include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -23,7 +25,7 @@
 
 /**
  * @file SceneInspectDevCommands.cpp
- * @brief 활성 씬을 들여다보고 고치는 개발 명령입니다(`scene.tree` · `object.dump` · `object.place` · `object.active` · `object.destroy`). 상태 해시 명령(`state.*`)은 `StateHashDevCommands.cpp` 에 있다.
+ * @brief 활성 씬을 들여다보고 고치는 개발 명령입니다(`scene.tree` · `object.dump` · `object.place` · `object.active` · `object.damage` · `object.destroy`). 상태 해시 명령(`state.*`)은 `StateHashDevCommands.cpp` 에 있다.
  */
 namespace sw
 {
@@ -191,6 +193,26 @@ namespace sw
                 return DevCommandReply::okFormat( "%#%#", bActive ? "activated " : "deactivated ", listArgument[0] );
             }
 
+            /**
+             * @brief `object.damage` — 이름 붙은 파괴 오브젝트에 메시 공간의 반경 피해 사건 하나를 줍니다.
+             * @details 클라이언트에서도 적용된다(서버가 보낸 사건과 같은 길, 권한을 묻지 않는다) — 시나리오가 한쪽 구조만 어긋나게 해 해시 복구를 본다.
+             */
+            static DevCommandResult runObjectDamage( const vector<string>& listArgument )
+            {
+                DestructionDamageEvent damage;
+                damage._kind         = DestructionDamageKind::Radial;
+                const bool bRead     = DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, damage._position ) && StringUtil::parseFloat( listArgument[4], damage._strain ) && StringUtil::parseFloat( listArgument[5], damage._radius );
+                const bool bPositive = damage.isFinite() && damage._strain > 0.0f && damage._radius > 0.0f;
+                if ( bRead == false || bPositive == false )
+                    return DevCommandFailure::invalidArguments();
+                const expected<FractureBaseComponent*> found = AutomationTarget::findComponentInActiveScene<FractureBaseComponent>( listArgument[0] );
+                if ( found.has_value() == false )
+                    return DevCommandFailure::make( found.error() );
+                ( *found )->applyDamage( damage );
+                SW_LOG_INFO_ID( "SceneInspect.ObjectDamaged", "object.damage: '%#' takes the damage at the next physics frame", listArgument[0] );
+                return DevCommandReply::okFormat( "damaged %#", listArgument[0] );
+            }
+
             /** @brief 이름 붙은 오브젝트를 지웁니다. 시나리오가 트리거 · 지역 안에서 지운 대상의 이탈(로그아웃 · 죽음)을 본다. */
             static DevCommandResult runObjectDestroy( const vector<string>& listArgument )
             {
@@ -219,6 +241,8 @@ namespace sw
                     &SceneInspectDevCommandsInternal::runObjectTurn );
     SW_DEV_COMMAND( ObjectActive, "object.active", "object.active <name> <0|1>", "Deactivate or activate a named object of the active scene (trigger and zone exit and enter checks)",
                     &SceneInspectDevCommandsInternal::runObjectActive );
+    SW_DEV_COMMAND( ObjectDamage, "object.damage", "object.damage <name> <x> <y> <z> <strain> <radius>", "Damage a named destructible of the active scene at a point in its mesh space (also on a client, which then drifts from the server)",
+                    &SceneInspectDevCommandsInternal::runObjectDamage );
     SW_DEV_COMMAND( ObjectDestroy, "object.destroy", "object.destroy <name>", "Destroy a named object of the active scene (trigger and zone exit checks - logout, death)",
                     &SceneInspectDevCommandsInternal::runObjectDestroy );
 } // namespace sw

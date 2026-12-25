@@ -1,6 +1,7 @@
 <Scene formatVersion="0" name="Domain">
 	<!-- 영역 선포 테스트 장소. 시나리오 automation/testbed/domain 이 쓴다. 카탈로그는 data/dev.domain.xml.
-	     Rival(Team.Enemy, x 2)은 참가자, Spectator(태그 없음, x -2)와 Outsider(Team.Enemy, x 15, 반경 밖)는 남는다. -->
+	     Rival(Team.Enemy, x 2)은 참가자, Spectator(태그 없음, x -2)와 Outsider(Team.Enemy, x 15, 반경 밖)는 남는다.
+	     AimTurret · LaneTurret 은 꺼 두고 domain_combat 만 켠다. 두 세계의 가운데(z 250)에 서서 어느 세계의 Player 와도 같은 거리다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -110,6 +111,34 @@
 			<GameObject _schemaVersion="0" _name="DomainDirector" _bActive="true">
 				<_listComponent>
 					<DomainDirectorComponent _localID="6301528874120931003" _catalogPath="guid:ed3d1c6f19464825a7607cddc5e3716c" _worldOrigin="0,0,500" _worldSpacing="200" _maxDepth="2" _maxConcurrent="4" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="10" name="AimTurret">
+			<GameObject _schemaVersion="0" _name="AimTurret" _bActive="false">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,3,250" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<TurretComponent _localID="209058562689039049" _range="400" _viewAngle="0" _turnSpeed="30" _aimTolerance="5" _fireInterval="0.2" _damage="0">
+						<_targetTags>
+							<_listTag>
+								<item>Player</item>
+							</_listTag>
+						</_targetTags>
+					</TurretComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="11" name="LaneTurret">
+			<GameObject _schemaVersion="0" _name="LaneTurret" _bActive="false">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="0,0.3,250" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<TurretComponent _localID="209058562689039049" _range="400" _projectileSpeed="400" _projectileGravityScale="0" _hitRadius="1" _bFireForward="true" _viewAngle="0" _turnSpeed="30" _aimTolerance="5" _fireInterval="0.2" _damage="0">
+						<_targetTags>
+							<_listTag>
+								<item>Player</item>
+							</_listTag>
+						</_targetTags>
+					</TurretComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

@@ -199,6 +199,7 @@
 	<Field owner="CardBattleGameModeComponent" field="_enemyID" tag="CardBattleEnemyDef"/>
 	<CatalogKey tag="CardRunDef" catalog="CardBattleCatalog" entry="Run"/>
 	<Field owner="CardRunGameModeComponent" field="_runID" tag="CardRunDef"/>
+	<Field owner="CardRunGameModeComponent" field="_listOtherRun" tag="CardRunDef"/>
 	<CatalogKey tag="ConquestBuildingDef" catalog="ConquestCatalog" entry="Building"/>
 	<CatalogKey tag="ConquestSiteDef" catalog="ConquestCatalog" entry="Site"/>
 	<CatalogKey tag="ConquestUnitDef" catalog="ConquestCatalog" entry="Unit"/>
@@ -314,6 +315,7 @@
 	<!-- 구조체 칸 하나는 칸 이름의 원소로 적힌다(<_eliteEnemyKind>) — 그 원소의 형식을 알린다. 목록 원소(<ShooterEnemyKind>)는 형식 이름으로 적혀 줄이 필요 없다. -->
 	<Struct owner="ShooterGameModeComponent" field="_eliteEnemyKind" type="ShooterEnemyKind"/>
 	<Struct owner="ShooterGameModeComponent" field="_invaderKind" type="ShooterEnemyKind"/>
+	<Struct owner="ShooterGameModeComponent" field="_bossKind" type="ShooterEnemyKind"/>
 	<CatalogKey tag="LawCrimeDef" catalog="WesternCatalog" entry="Crime"/>
 	<CatalogKey tag="WesternHonorActionDef" catalog="WesternCatalog" entry="Honor/Action"/>
 	<CatalogKey tag="WesternAnimalDef" catalog="WesternCatalog" entry="Animal"/>

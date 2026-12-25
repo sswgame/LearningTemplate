@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  기술 프레임 데이터 창 시나리오(editor/move_frame_edit · save_round_trip_moves)의 테스트 카탈로그 — 소리와 콤보 없이 프레임 · 히트박스 · 캔슬 창만 적어 어느 게임에서도 런타임 로더가 읽는다.
+  지르기는 발생 10 · 지속 2 · 후딜 14(전체 25 프레임)이고 히트박스 하나(가운데 0.6, 1.4 · 크기 1.4 x 0.5)다. 시나리오가 이 수를 기대한다.
+-->
+<MoveCatalog>
+	<!-- 지르기 — 맞으면 훅으로 캔슬한다 -->
+	<Move id="straight" startup="10" active="2" recovery="14" damage="14" hitstun="20" blockstun="12">
+		<Hitbox x="0.6" y="1.4" w="1.4" h="0.5"/>
+		<Cancel moves="hook" from="12" to="22" onHit="true"/>
+	</Move>
+	<Move id="hook" startup="15" active="3" recovery="20" damage="22" hitstun="26" blockstun="14">
+		<Hitbox x="0.6" y="0.9" w="1.4" h="1.4"/>
+	</Move>
+</MoveCatalog>

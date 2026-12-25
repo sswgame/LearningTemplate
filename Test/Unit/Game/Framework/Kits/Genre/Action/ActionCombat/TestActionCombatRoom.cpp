@@ -21,7 +21,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestActionCombatRoom )
@@ -799,7 +798,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     const auto           expectRejected = [&]( size_t offset, auto value )
     {
         sw::vector<uint8> listByte( written.getData(), written.getData() + size );
-        std::memcpy( listByte.data() + offset, &value, sizeof( value ) );
+        sw::Memory::copy( listByte.data() + offset, &value, sizeof( value ) );
         sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_FALSE( target.isActive() );

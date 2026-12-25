@@ -85,6 +85,7 @@ namespace sw
     class SW_API thread
     {
     public:
+        /** @brief 스레드 식별자 형식입니다. 지금 스레드의 값은 `ThreadUtil::getCurrentThreadID` 가 준다. */
         using id = std::thread::id;
 
         /** @brief 스레드 없는 빈 객체입니다. */
@@ -195,7 +196,7 @@ namespace sw
 
     /**
      * @struct ThreadUtil
-     * @brief 지금 스레드를 재우거나 양보합니다(전부 static). `std::this_thread` 를 부르는 쪽마다 `std::chrono` 단위를 고르지 않게 길이는 `Duration` 으로 받는다(언리얼 `FPlatformProcess::Sleep`).
+     * @brief 지금 스레드를 재우거나 양보하고 그 식별자를 줍니다(전부 static). `std::this_thread` 를 부르는 쪽마다 `std::chrono` 단위를 고르지 않게 길이는 `Duration` 으로 받는다(언리얼 `FPlatformProcess::Sleep`).
      * @details 기다림은 되도록 이벤트(퓨텍스 · 조건 변수 · 태스크 스테이지)로 한다 — 이것은 폴링이 맞는 자리(장치 · 소켓 대기, 회선 흉내 지연, 스핀 뒤 물러나기)만 쓴다.
      */
     struct ThreadUtil
@@ -204,12 +205,14 @@ namespace sw
         static void sleep( Duration duration ) { std::this_thread::sleep_for( duration.toChrono() ); }
         /** @brief 남은 시간 조각을 다른 스레드에 넘깁니다. */
         static void yield() { std::this_thread::yield(); }
+        /** @brief 지금 스레드의 식별자입니다(`thread::get_id` 와 견준다). 어느 스레드도 아닌 값은 `thread::id{}` 입니다. */
+        static thread::id getCurrentThreadID() noexcept { return std::this_thread::get_id(); }
         /**
-         * @brief 스레드 @p threadID 를 로그 · 보고에 적는 수입니다(`std::hash<std::thread::id>`). 레이스 · 교착 보고와 GL 컨텍스트 로그가 같은 값을 써야 서로 맞춰 볼 수 있다.
+         * @brief 스레드 @p threadID 를 로그 · 보고에 적는 수입니다(`std::hash<thread::id>`). 레이스 · 교착 보고와 GL 컨텍스트 로그가 같은 값을 써야 서로 맞춰 볼 수 있다.
          */
-        static uint64 getThreadNumber( std::thread::id threadID ) { return static_cast<uint64>( std::hash<std::thread::id>{}( threadID ) ); }
+        static uint64 getThreadNumber( thread::id threadID ) { return static_cast<uint64>( std::hash<thread::id>{}( threadID ) ); }
         /** @brief 지금 스레드의 `getThreadNumber` 입니다. */
-        static uint64 getCurrentThreadNumber() { return getThreadNumber( std::this_thread::get_id() ); }
+        static uint64 getCurrentThreadNumber() { return getThreadNumber( getCurrentThreadID() ); }
         /**
          * @brief 지금 스레드를 가장 높은 우선순위로 올립니다(언리얼 `TPri_TimeCritical`). 기한이 있는 짧은 일(오디오 렌더)만 씁니다.
          * @details 권한이 없는 환경(리눅스 일반 사용자) · 우선순위가 없는 웹에서는 그대로 둔다 — 우선순위는 힌트이고 올리지 못해도 동작은 같다.

@@ -14,7 +14,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Event/ConsumerLock.h"
+#include "Core/Event/EventBuffer.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
@@ -123,6 +123,10 @@ namespace sw
         void requestSubmitAppeal( OnlineSessionSubsystem& session, ServiceSanctionKind kind, string_view text );
         /** @brief 마지막 계정 요청(로그인 · 재접속 · 이의 신청 …)의 결과입니다. */
         const LoginServiceResult& getLastAccountResult() const { return _lastAccountResult; }
+        /** @brief 마지막으로 답을 받은 계정 요청의 종류입니다. */
+        AccountMethodID getLastAccountMethod() const { return _lastAccountMethod; }
+        /** @brief 마지막으로 세션에서 밀려난 까닭입니다(다른 곳에서 로그인 · 운영 조치 …). 밀려난 적이 없으면 None 입니다. */
+        LoginRevokeReason getRevokeReason() const { return _revokeReason; }
         /** @brief 마지막으로 받은 걸린 제재입니다. */
         const vector<AccountSanctionView>& getSanctions() const { return _listSanction; }
 
@@ -259,6 +263,7 @@ namespace sw
 
     private:
         vector<AccountClientReply>              _listReplyScratch;
+        vector<AccountRevokedPush>              _listRevokedScratch;
         vector<MatchAssignment>                 _listAssignmentScratch;
         vector<LeaderboardEntry>                _listTopKills;
         vector<AccountSanctionView>             _listSanction;
@@ -286,6 +291,7 @@ namespace sw
         NetAddress                              _hubAddress;          ///< 매치로 옮기며 떠나온 허브 서버(혼자 하는 허브면 빈 주소)
         MonotonicNanoseconds                    _reconnectDeadline;   ///< 허브에 다시 붙기를 그만둘 시각(엔진 시계). 다시 붙는 중이 아니면 기준점(틱 0)
         uint64                                  _shownFriendRevision; ///< 로그에 남긴 친구 목록의 판
+        uint64                                  _queueTicketID;       ///< 기다리는 줄의 티켓(0 이면 응답 전이거나 줄에 없다)
         uint32                                  _accountRevision;     ///< 마지막으로 본 `AccountClient::getAccountRevision`
         int32                                   _submittedScoreCount;
         int32                                   _refusedScoreCount;
@@ -300,6 +306,8 @@ namespace sw
         int32                                   _stashRefusedCount;
         int32                                   _mailListCount; ///< 받은 우편 목록 답 수
         HubMatchState                           _matchState;
+        AccountMethodID                         _lastAccountMethod;
+        LoginRevokeReason                       _revokeReason;
         TradeServiceResult                      _lastTradeRefusal;
         uint8                                   _bHubTicket    : 1; ///< 떠나온 허브에 접속 티켓으로 붙어 있었다
         uint8                                   _bReconnectHub : 1; ///< 잃은 허브에 다시 붙는다(`HubLost`)

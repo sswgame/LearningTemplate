@@ -161,7 +161,7 @@ namespace sw
          */
         static bool shouldSerializeProperty( const TypeInfo& owner, const PropertyInfo& prop, const SerializeContext& context )
         {
-            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kTransient ) || prop._metadata->hasFlag( PropertyMetadataFlag::kHandRead ) ) // 손 읽기 칸은 이름만 선언하고 값이 없다(로더가 읽는다) — 어느 목적의 직렬화에도 싣지 않는다
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kTransient ) )
                 return false;
             const bool bStateBytesOnly = prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState ) && owner.hasFlag( TypeDescFlag::kStateBytesRoot );
             switch ( context.getPurpose() )

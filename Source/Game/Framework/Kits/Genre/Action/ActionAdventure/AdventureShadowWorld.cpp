@@ -79,7 +79,7 @@ namespace sw
         return rules._drainQuarters;
     }
 
-    void AdventureShadowWorld::wakeInLight()
+    void AdventureShadowWorld::returnToLight()
     {
         _layer        = AdventureWorldLayer::Light;
         _bTransformed = SW_FALSE;

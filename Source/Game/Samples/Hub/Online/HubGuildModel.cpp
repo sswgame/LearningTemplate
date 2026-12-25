@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/Online/HubGuildModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/WallClock.h"
 
@@ -74,6 +75,11 @@ namespace sw
                 ++count;
         }
         return count;
+    }
+
+    int32 HubGuildModel::getOfficerCount() const
+    {
+        return static_cast<int32>( VectorUtil::countBy<&GuildMember::_role>( _guild._listMember, GuildRole::Officer ) );
     }
 
     int32 HubGuildModel::countActiveBuffs() const

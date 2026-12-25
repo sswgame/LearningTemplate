@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Concurrency/ScopedDisallowDiskIO.h"
+#include "Core/Concurrency/ThreadRole.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
@@ -507,7 +507,7 @@ namespace sw
         }
         publishLoadPolicy();
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &AssetManager::onConfigReloaded, this ) );
-        const bool bMounted         = mountContent( engine::getSubsystem<EngineConfig>()._listAssetSearchPriority, source );
+        const bool bMounted         = mountContent( engine::getSubsystem<EngineConfig>()._assetSearch._listAssetSearchPriority, source );
         if ( source == ContentSource::Cooked && bMounted == false )
         {
             SW_LOG_ERROR_ID( "AssetManager.CookedMountFailed", "Cooked content: the startup packs could not be mounted - a cooked build reads only packs, so it cannot start" );

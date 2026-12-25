@@ -13,7 +13,6 @@
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Framework/TestCaseRegistration.h"
 
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestPackedTypeSerialization )
@@ -29,7 +28,7 @@ namespace
         template <typename T>
         static bool hasSameBits( const T& left, const T& right )
         {
-            return std::memcmp( &left, &right, sizeof( T ) ) == 0;
+            return Memory::compare( &left, &right, sizeof( T ) ) == 0;
         }
 
         /** @brief 이진 처리기로 쓰고 읽어 같은 비트인지 봅니다. 크기는 `sizeof( T )` 이어야 한다. */

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  얼굴 추적 입력(LiveLinkFaceComponent) — 무대 maps/facial_live 의 머리(Head)가 연 UDP 포트(운영체제가 고른다)로 개발 명령 livelink.send 가 휴대폰 앱과 같은 꼴의 패킷을 보내고, 그리는 메시의 모프 가중치로 본다(골든 없음).
+  ① 패킷 전에는 0 ② JawOpen 1 → 연결 표의 Surprised 1 → jawOpen 0.6 · mouthRound 0.4 ③ 다른 채널의 패킷이 오면 앞 표정은 빠진다 ④ 끊기면 _packetTimeout(0.5 초) 안에는 그대로이고, 지나면 0 으로 돌아온다.
+  실행: App -scenario=dev/game/automation/testbed/live_link_face.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.testbed.live_link_face" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:4fe8b05a2c6d41978d13f7a96ec0b25d"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Animation.MorphWeight" target="Head" key="jawOpen" equals="0" timeoutFrames="60"/>
+
+	<!-- ② -->
+	<DevCommand line="livelink.send Head JawOpen 1"/>
+	<WaitUntil watch="Animation.MorphWeight" target="Head" key="jawOpen" near="0.6" tolerance="0.001" timeoutFrames="20"/>
+	<Expect watch="Animation.MorphWeight" target="Head" key="mouthRound" near="0.4" tolerance="0.001"/>
+	<!-- ③ -->
+	<DevCommand line="livelink.send Head MouthSmileLeft 1"/>
+	<WaitUntil watch="Animation.MorphWeight" target="Head" key="smile" near="0.5" tolerance="0.001" timeoutFrames="20"/>
+	<Expect watch="Animation.MorphWeight" target="Head" key="jawOpen" equals="0"/>
+	<!-- ④ 0.5 초는 30 틱이다 -->
+	<AdvanceSimulation frames="15"/>
+	<Expect watch="Animation.MorphWeight" target="Head" key="smile" near="0.5" tolerance="0.001"/>
+	<WaitUntil watch="Animation.MorphWeight" target="Head" key="smile" equals="0" timeoutFrames="30"/>
+	<Pass/>
+</Scenario>

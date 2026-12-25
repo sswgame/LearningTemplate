@@ -297,7 +297,9 @@ namespace sw
         /** @brief 모든 주무기에서 지난번 부른 뒤 난 소리(무기 표)를 2D 로 쌓습니다(`WeaponState::queueSound`). */
         void queueWeaponSound( GameSoundQueue& inoutQueue );
 
-        const MechPilot*               findPilot( int32 pilot ) const;
+        const MechPilot* findPilot( int32 pilot ) const;
+        /** @brief 조종사 @p pilot 이 록온한 조종사의 번호입니다. 록온이 없거나 없는 번호면 비어 있습니다. */
+        optional<int32>                findLockedPilot( int32 pilot ) const;
         int32                          getPilotCount() const { return static_cast<int32>( _listPilot.size() ); }
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         const MatchState&              getMatch() const { return _match; }

@@ -108,7 +108,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, GeneratedFileIsReadOnly )
     SW_EXPECT_FALSE( document.setLeafText( value, "2" ) );
     SW_EXPECT_FALSE( document.removeChild( ProjectSettingsJSONDocument::kRootNode, 0 ) );
     SW_EXPECT_LOG( "ProjectSettingsJSON.SaveRefused" );
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_FALSE( document.saveDocument( writer ) );
 
     CommandStack                handStack{ kTestLimit };
@@ -220,7 +220,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, InvalidJSONDoesNotOpen )
     SW_EXPECT_FALSE( document.openText( ProcessRoots::get()._project.join( "Config/Broken.json" ), "{ \"a\": }" ).has_value() );
     SW_EXPECT_FALSE( document.isOpen() );
     SW_EXPECT_LOG( "ProjectSettingsJSON.SaveRefused" );
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_FALSE( document.saveDocument( writer ) );
 }
 

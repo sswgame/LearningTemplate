@@ -8,7 +8,6 @@
 #include "Framework/TestCaseRegistration.h"
 
 #include <cmath>
-#include <cstring>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestHealthStateLimits )
@@ -163,13 +162,13 @@ SW_TEST_CASE( HealthStateLimitsTest, GaugeRefusesNegativeRegenScale )
     sw::vector<uint8> listByte( one.getData(), one.getData() + one.getSize() );
     uint8             arrOne[sizeof( float32 )]; // 상태 바이트끼리 견준다
     uint8             arrNextOne[sizeof( float32 )];
-    std::memcpy( arrOne, &kOne, sizeof( arrOne ) );
-    std::memcpy( arrNextOne, &kNextOne, sizeof( arrNextOne ) );
+    sw::Memory::copy( arrOne, &kOne, sizeof( arrOne ) );
+    sw::Memory::copy( arrNextOne, &kNextOne, sizeof( arrNextOne ) );
     size_t scaleOffset = listByte.size();
     for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
     {
-        const bool bOne  = std::memcmp( one.getData() + offset, arrOne, sizeof( arrOne ) ) == 0;
-        const bool bNext = std::memcmp( next.getData() + offset, arrNextOne, sizeof( arrNextOne ) ) == 0;
+        const bool bOne  = sw::Memory::compare( one.getData() + offset, arrOne, sizeof( arrOne ) ) == 0;
+        const bool bNext = sw::Memory::compare( next.getData() + offset, arrNextOne, sizeof( arrNextOne ) ) == 0;
         if ( bOne && bNext )
         {
             scaleOffset = offset;
@@ -178,7 +177,7 @@ SW_TEST_CASE( HealthStateLimitsTest, GaugeRefusesNegativeRegenScale )
     }
     SW_REQUIRE_TRUE( scaleOffset < listByte.size() );
     const float32 kNegative = -1.0f;
-    std::memcpy( listByte.data() + scaleOffset, &kNegative, sizeof( float32 ) );
+    sw::Memory::copy( listByte.data() + scaleOffset, &kNegative, sizeof( float32 ) );
 
     gauge.setRegenScale( kOne );
     sw::Archive reading( listByte.data(), listByte.size() );

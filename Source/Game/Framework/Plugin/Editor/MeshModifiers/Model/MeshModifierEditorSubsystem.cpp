@@ -857,7 +857,7 @@ namespace sw::editor
         // 구운 메시도 원본 메시 파일 곁이다
         const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( _meshPath ).transform( []( const DiskPath& meshPath )
         { return DiskPath{ FileUtil::toDiskPath( MeshModifierStack::makeBakedMeshPath( meshPath.str() ) ) }; } );
-        AssetWriter              writer; // 구운 메시는 연 문서가 아니다 — 읽기 전용만 본다
+        AssetWriter              writer{ AssetWriteBaseline::None }; // 구운 메시는 연 문서가 아니다 — 읽기 전용만 본다
         const AssetWriteResult   saved = path.has_value() ? writer.save( *path, [&baked]( const AbsolutePath& writable )
         { return MeshAssetFormat::saveToFile( writable, baked ); } )
                                                           : AssetWriteResult::Failed;

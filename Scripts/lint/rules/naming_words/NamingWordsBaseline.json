@@ -44,7 +44,6 @@
     "Test/Unit/Dev/Tools/Cook/TestPackCooker.cpp": {"word:ledger": 1},
     "Test/Unit/Editor/Common/Asset/TestEditorFileTransaction.cpp": {"word:footprint": 2},
     "Test/Unit/Editor/Common/Commands/Asset/TestEditorSaveFileLock.cpp": {"word:ledger": 1},
-    "Test/Unit/Engine/Platform/Window/Linux/TestX11InputMethod.cpp": {"suffix:Scope": 1},
     "Test/Unit/Engine/Rendering/Graphics/Shader/Compile/FakeShaderBytecodeScope.h": {"suffix:Scope": 1},
     "Test/Unit/Engine/World/Character/Hit/TestMeleeSweepHistory.cpp": {"word:ledger": 1},
     "Test/Unit/Game/Framework/Kits/Genre/Action/ActionPlatformer/TestActionPlatformerCombatSimulation.cpp": {"term:Sim": 1},

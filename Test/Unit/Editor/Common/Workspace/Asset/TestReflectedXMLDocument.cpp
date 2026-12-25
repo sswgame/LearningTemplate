@@ -120,7 +120,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, EmptyDocumentDoesNotOverwriteTheAsset )
     using Internal          = ReflectedXMLDocumentTestInternal;
     const AbsolutePath path = test::makeScratchPath( "fire.vfx.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, Internal::kEffect ).has_value() );
-    AssetWriter          writer;
+    AssetWriter          writer{ AssetWriteBaseline::Captured };
     ReflectedXMLDocument document;
     SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
     document.clear(); // 뷰모델이 다음 에셋의 원문을 열지 못했을 때와 같다

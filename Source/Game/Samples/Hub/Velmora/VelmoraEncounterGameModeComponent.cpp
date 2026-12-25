@@ -237,6 +237,30 @@ namespace sw
         return true;
     }
 
+    optional<float32> VelmoraEncounterGameModeComponent::findWeaponDurability() const
+    {
+        const GameObject* const         pPlayer = findPlayerState();
+        const InventoryComponent* const pBag    = pPlayer != nullptr ? pPlayer->getComponent<InventoryComponent>() : nullptr;
+        if ( pBag == nullptr || pBag->isOpen() == false )
+            return nullopt;
+        const Inventory&      bag  = pBag->requireInventory();
+        const optional<int32> slot = bag.findFirstSlot( _weaponItem.key() );
+        return slot.has_value() ? bag.getSlot( *slot )._durability : 0.0f;
+    }
+
+    bool VelmoraEncounterGameModeComponent::wearWeapon( float32 amount )
+    {
+        InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>();
+        if ( pBag == nullptr || pBag->isOpen() == false )
+            return false;
+        Inventory&            bag  = pBag->requireInventory();
+        const optional<int32> slot = bag.findFirstSlot( _weaponItem.key() );
+        if ( slot.has_value() == false )
+            return false;
+        (void)bag.reduceSlotDurability( *slot, amount ); // 부서졌는지는 감시 값이 0 으로 답한다
+        return true;
+    }
+
     void VelmoraEncounterGameModeComponent::stopEncounter()
     {
         _room.clear();

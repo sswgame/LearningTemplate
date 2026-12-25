@@ -20,7 +20,6 @@
 #include "Framework/TestWait.h"
 
 #include <algorithm>
-#include <cstring>
 
 namespace sw::test
 {
@@ -31,7 +30,7 @@ namespace sw::test
         uint8 _fillByte{ 0x5A };
         bool  tryGetSealKey( uint8 ( &outKey )[kKeySize] ) override
         {
-            std::memset( outKey, _fillByte, kKeySize );
+            Memory::set( outKey, _fillByte, kKeySize );
             return true;
         }
     };

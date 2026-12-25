@@ -619,6 +619,11 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemGrantsEveryItemTimesItsQuantity )
                                                  ReceiptLineItem{ "com.x.gem100", 9 }
     } )
                         ._result == EconomyResult::AlreadyRedeemed ); // 같은 거래의 다른 내용은 더 지급하지 않는다
+    // 결함: 한 분개의 한도를 넘는 다시 보내기가 이미 준 주문을 "환불하라" 는 오류로 남겼다(기대하지 않은 오류 로그는 케이스가 진다).
+    SW_EXPECT_TRUE( rig.redeemItems( kBuyer, {
+                                                 ReceiptLineItem{ "com.x.gem100", LedgerConstant::kMaxAmount }
+    } )
+                        ._result == EconomyResult::AlreadyRedeemed );
     SW_EXPECT_EQUAL( int64( 300 ), rig.getBalanceOf( kBuyer ) );
     SW_EXPECT_EQUAL( int64( 50 ), rig.getBalanceOf( kBuyer, "cur.gold" ) );
 

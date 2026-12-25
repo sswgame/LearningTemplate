@@ -2,12 +2,13 @@
 Scripts/common/cpp_text.py
 
 C++ · HLSL 글을 보는 도구가 함께 쓰는 것. 주석 · 문자열 · 문자 상수 · 전처리 줄을 같은 길이의 공백으로 지우는 렉서(줄 번호 · 자리를 지킨다),
-중괄호 · 인자 목록 짝, 줄 번호, 우리 소스 · 리플렉션 입력 판정. 린트 규칙 · 개명 · 테스트 고르기가 쓴다.
+중괄호 · 인자 목록 짝, 줄 번호, 우리 소스 · 리플렉션 입력 판정, 개발 등록 줄(감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD) 읽기. 린트 규칙 · 개명 · 테스트 고르기 · 배포 검사가 쓴다.
 """
 
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
 from common.project_paths import CODE_ROOTS
 from common.project_constants import REFLECTION_INPUT_EXTENSIONS, REFLECTION_MACRO_LINE_PATTERN
@@ -103,6 +104,63 @@ REFLECTION_MACRO_LINE = re.compile(REFLECTION_MACRO_LINE_PATTERN, re.M)
 def is_reflection_input(relative: str, text: str) -> bool:
     """리플렉션 생성 단계의 입력(헤더 · .cpp)이면 True — CMake 훑기(`sw_filter_files_with_line`)와 같은 판정이다(`project_constants` 의 확장자 · 줄 머리 매크로)."""
     return relative.endswith(REFLECTION_INPUT_EXTENSIONS) and REFLECTION_MACRO_LINE.search(text) is not None
+
+
+#: 개발 등록 줄의 종류(`DevRegistration.kind`) — 감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD 섹션과 분류.
+DEV_WATCH = "watch"
+DEV_COMMAND = "command"
+DEV_STEP = "step"
+DEV_HUD = "hud"
+DEV_REGISTRATION_KINDS = (DEV_WATCH, DEV_COMMAND, DEV_STEP, DEV_HUD)
+#: 등록 줄의 머리. 매크로 이름은 접두로 받아 종류가 늘어도 따라온다(`SW_DEV_SCENE_COMMAND` · `SW_AUTOMATION_PANEL_FIELD_WATCH`).
+#: 둘째 인자(이름)가 문자열 하나인 줄만 읽는다 — 이어 붙인 글 · 상수는 이름이 정해지지 않고, 매크로 정의(`#define SW_DEV_COMMAND( varName, pName, …)`)는 맞지 않는다.
+DEV_REGISTRATION_HEAD = re.compile(r'\b(?:(?P<watch>SW_AUTOMATION_\w*WATCH)|(?P<command>SW_DEV_\w*COMMAND)|(?P<step>SW_AUTOMATION_STEP)|(?P<hud>SW_DEBUG_HUD_(?:CATEGORY|SECTION)))'
+                                   r'\(\s*\w+\s*,\s*"(?P<name>[^"\\\n]+)"\s*[,)]')
+#: 인자 목록을 건너 볼 때의 토큰 — 글자 리터럴 안의 괄호 · `;` 는 세지 않는다(설명 글 `"… shows; -1 when closed"`).
+DEV_REGISTRATION_ARGUMENT = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])+\'|[()]')
+DEV_REGISTRATION_TAIL = re.compile(r"\s*;")
+#: 반사 메타데이터 한 덩이(`PROPERTY | FUNCTION( … )`, 글 안의 괄호는 건너뛴다)와 그 안의 `Watch = "이름"` · `DevCommand = "이름"`(설명의 자리 글 `"..."` 은 이름이 아니다).
+REFLECTED_ENTRY = re.compile(r'\b(?:PROPERTY|FUNCTION)\((?:[^()"]|"(?:[^"\\\n]|\\.)*")*\)')
+REFLECTED_DEV_KEY = re.compile(r'\b(Watch|DevCommand)\s*=\s*"([A-Za-z][\w.]*)"')
+
+
+@dataclass(frozen=True)
+class DevRegistration:
+    """개발 등록 줄 하나 — 종류, 등록 이름, 글 안의 자리(매크로 이름부터 닫는 괄호와 뒤의 `;` 까지)."""
+
+    kind: str
+    name: str
+    start: int
+    end: int
+
+
+def find_dev_registrations(text: str) -> list[DevRegistration]:
+    """
+    글 안의 개발 등록 줄(`SW_AUTOMATION_*WATCH` · `SW_DEV_*COMMAND` · `SW_AUTOMATION_STEP` · `SW_DEBUG_HUD_CATEGORY | SECTION`)을 차례로 찾는다.
+    참조 0 린트(feature-refs) · 바뀐 소스가 닿는 시나리오(affected_scenarios) · 배포 이름 검사(shipping_check)가 같은 읽기를 쓴다 —
+    저마다 정규식을 두었을 때 린트는 설명 글의 `;` 에서 끊겨 등록 줄 35 개를 놓쳤고 `SW_DEV_SCENE_COMMAND` 를 보지 않았다.
+    닫는 괄호가 없는 머리(글이 잘린 자리)는 등록으로 세지 않는다.
+    """
+    list_registration: list[DevRegistration] = []
+    for match in DEV_REGISTRATION_HEAD.finditer(text):
+        depth = 0
+        for token in DEV_REGISTRATION_ARGUMENT.finditer(text, text.index("(", match.start())):
+            char = token.group()
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth == 0:
+                    tail = DEV_REGISTRATION_TAIL.match(text, token.end())
+                    kind = next(kind for kind in DEV_REGISTRATION_KINDS if match.group(kind))
+                    list_registration.append(DevRegistration(kind, match.group("name"), match.start(), tail.end() if tail else token.end()))
+                    break
+    return list_registration
+
+
+def find_reflected_dev_entries(text: str, key: str) -> list[str]:
+    """반사 메타데이터 `PROPERTY | FUNCTION( <key> = "이름" )` 의 이름들(@p key 는 `Watch` · `DevCommand`) — `ReflectedDevEntrySubsystem` 이 올리는 감시 값 · 개발 명령."""
+    return [name for match in REFLECTED_ENTRY.finditer(text) for found, name in REFLECTED_DEV_KEY.findall(match.group(0)) if found == key]
 
 
 # 인자가 `Transient` · `CustomState` 하나뿐인 PROPERTY 는 리플렉션 칸을 만들지 않는 상태 선언이다(ReflectionParser 의 `annotation::kTransientKey` · `kCustomStateKey`).

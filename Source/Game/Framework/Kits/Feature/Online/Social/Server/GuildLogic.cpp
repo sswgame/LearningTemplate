@@ -341,7 +341,7 @@ namespace sw
                         pProgress      = &inoutState._guild._listQuest.back();
                         pProgress->_id = def._id;
                     }
-                    pProgress->_progress = std::min( def._target, addCapped( pProgress->_progress, amount ) );
+                    pProgress->_progress = MathUtil::min( def._target, addCapped( pProgress->_progress, amount ) );
                     if ( pProgress->_bRewarded == SW_TRUE || pProgress->_progress < def._target )
                         continue;
                     pProgress->_bRewarded = SW_TRUE;
@@ -897,7 +897,7 @@ namespace sw
                     return connection.commit( transaction );
                 }
                 ServiceTransaction page;
-                const size_t       pageCount = std::min( listErase.size(), static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) );
+                const size_t       pageCount = MathUtil::min( listErase.size(), static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) );
                 for ( size_t index = 0; index < pageCount; ++index )
                 {
                     page.addWrite( listErase[index] );
@@ -1051,7 +1051,7 @@ namespace sw
                 const bool                    bInvalidPage  = _request._storageMaxCount < 1 || ( cursor.isEnd() && cursor._depositorID != kInvalidAccountID );
                 if ( bInvalidPage )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
-                const int32 maxCount = std::min( _request._storageMaxCount, GuildLimit::kMaxStoragePage );
+                const int32 maxCount = MathUtil::min( _request._storageMaxCount, GuildLimit::kMaxStoragePage );
 
                 // 커서가 든 보유자(처음이면 공용 창고)의 남은 품목부터 읽는다.
                 const LedgerHolder firstHolder = cursor._depositorID == kInvalidAccountID ? Internal::makeStorageHolder( guildID )
@@ -2071,7 +2071,7 @@ namespace sw
             if ( StringUtil::isTokenText( id, GuildLimit::kMaxIDSize, "_" ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a guild activity id is empty, too long or has characters outside [a-z0-9_]", id } );
         }
-        std::sort( listID.begin(), listID.end() );
+        VectorUtil::sort( listID );
         if ( std::adjacent_find( listID.begin(), listID.end() ) != listID.end() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the guild activity ids are not unique" } );
         return {};

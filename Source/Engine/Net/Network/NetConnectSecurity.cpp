@@ -2,11 +2,10 @@
 
 #include "Engine/Net/Network/NetConnectSecurity.h"
 
+#include "Core/Concurrency/mutex.h"
 #include "Core/Log/ScopedDeferredLog.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-
-#include <mutex>
 
 namespace sw
 {

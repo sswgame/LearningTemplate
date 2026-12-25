@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 택틱스 SRPG 개별 차례 · ZOC · 적 AI · 저장 규칙 테스트(automation/testbed/srpg_initiative). 허브 입구가 없다 — 시나리오가 gv_firstMinigame 로 들어간다. -->
+<Minigame name="srpg_initiative" map="guid:2a37308ea458482783edf2431e6710be" entry="SceneSwitch" features="TacticsSRPG" catalogs="SRPGCatalog"/>

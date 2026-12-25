@@ -32,7 +32,6 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 
 #include <imgui.h>
-#include <algorithm>
 #include <imgui-node-editor/imgui_node_editor.h>
 
 namespace ed = ax::NodeEditor;
@@ -855,14 +854,12 @@ namespace sw::editor
         {
             for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
             {
-                const size_t                            index  = static_cast<size_t>( row );
-                const GraphLink&                        link   = _graph._listLink[index];
-                const auto                              itFrom = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
-                { return node._id == link._fromNode; } );
-                const auto                              itTo   = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
-                { return node._id == link._toNode; } );
+                const size_t                            index = static_cast<size_t>( row );
+                const GraphLink&                        link  = _graph._listLink[index];
+                const GraphNode* const                  pFrom = VectorUtil::findBy<&GraphNode::_id>( _graph._listNode, link._fromNode );
+                const GraphNode* const                  pTo   = VectorUtil::findBy<&GraphNode::_id>( _graph._listNode, link._toNode );
                 fixed_string<constant::buffer::kMax128> label;
-                formatTruncated( label, "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
+                formatTruncated( label, "%# -> %#%#", pFrom != nullptr ? pFrom->_name.c_str() : "?", pTo != nullptr ? pTo->_name.c_str() : "?",
                                  link._condition != AnimationConditionKind::None ? "  [if]" : "" );
                 const ScopedEditorID idScope( static_cast<int32>( link._id ) );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )

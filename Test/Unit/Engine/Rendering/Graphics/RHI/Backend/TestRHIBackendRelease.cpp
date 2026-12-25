@@ -24,9 +24,8 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-
-#include <thread>
 
 SW_TEST_FILE_BEGIN( TestRHIBackendRelease )
 
@@ -138,7 +137,7 @@ SW_TEST_CASE( RHIReleaseQueueTest, ConcurrentTicksRunEachCallbackOnce )
         { calledCount.fetch_add( 1u, std::memory_order_relaxed ); } );
         queue.enqueueGPURelease( releaseDel, index );
     }
-    std::thread otherThread( [&queue]()
+    thread otherThread( ThreadTestAccess::getKey(), "TestWorker", [&queue]()
     {
         for ( uint32 index = 0; index < kCount; ++index )
         {
@@ -860,19 +859,19 @@ SW_TEST_CASE( RHITrackedStateTest, ConcurrentTransitionHasOneWinner )
     constexpr uint32        kWorkerCount = 8;
     RHITrackedState<uint32> state;
     atomic<uint32>          winnerCount{ 0 };
-    vector<std::thread>     listWorker;
+    vector<thread>     listWorker;
     for ( uint32 worker = 0; worker < kWorkerCount; ++worker )
     {
-        listWorker.emplace_back( [&state, &winnerCount]()
+        listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&state, &winnerCount]()
         {
             uint32 before{ 0 };
             if ( state.transitionTo( 7u, before ) )
                 winnerCount.fetch_add( 1u );
         } );
     }
-    for ( std::thread& thread : listWorker )
+    for ( thread& worker : listWorker )
     {
-        thread.join();
+        worker.join();
     }
     SW_EXPECT_EQUAL( 1u, winnerCount.load() );
     SW_EXPECT_EQUAL( 7u, state.load() );

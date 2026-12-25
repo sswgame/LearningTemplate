@@ -409,10 +409,8 @@ namespace sw
     {
         const FontFallbackChain chain      = fontService.getFallbackChain( FontDesc{} );
         CanvasGlyphStyle        glyphStyle = style;
-        glyphStyle._bFauxBold              = chain._bFauxBold;
-        glyphStyle._bFauxItalic            = chain._bFauxItalic;
-        float32 penX                       = origin._x;
-        size_t  offset                     = 0;
+        float32                 penX       = origin._x;
+        size_t                  offset     = 0;
         while ( offset < text.size() )
         {
             const uint32     codepoint  = StringUtil::decodeUTF8( text, offset );
@@ -420,6 +418,8 @@ namespace sw
             const FontFaceID face       = fontService.findFaceForCodepoint( chain, codepoint, glyphIndex );
             if ( face == kInvalidFontFaceID )
                 continue;
+            glyphStyle._bFauxBold   = chain.getFauxBold( face );
+            glyphStyle._bFauxItalic = chain.getFauxItalic( face );
             (void)painter.drawGlyph( float2{ penX, origin._y }, face, glyphIndex, glyphStyle, fontService.getGlyphCache(), frameIndex );
             GlyphMetrics metrics{};
             if ( fontService.getRasterizer().tryGetGlyphMetrics( face, glyphIndex, metrics ) )

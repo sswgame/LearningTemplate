@@ -1,0 +1,72 @@
+<!-- 시나리오 testbed/rig_solvers 의 리그 — 다른 데이터가 쓰지 않는 풀이 · 제약 노드 여덟을 종류 이름 그대로 하나씩 둔다. 본이 서로 겹치지 않아 해골 하나로 모두 본다.
+     앞의 넷은 팔다리와 골반을 풀고, 나머지는 스키닝되지 않는 IK 안내 본(elbowIK · handIK · control-*)을 옮긴다. Rotation 노드 둘은 회전 제한 · 포즈 구동에 넣을 회전을 만든다. -->
+<RigAsset>
+	<targets>
+		<item name="FootLeft" object="FootLeftGoal" />
+		<item name="FootRight" object="FootRightGoal" />
+		<item name="ArmLeft" object="ArmLeftGoal" />
+		<item name="ArmRight" object="ArmRightGoal" />
+		<item name="Point" object="PointGoal" />
+		<item name="ParentA" object="ParentA" />
+		<item name="ParentB" object="ParentB" />
+		<item name="Leash" object="LeashGoal" />
+		<item name="Twist" object="TwistGoal" />
+		<item name="Driver" object="DriverGoal" />
+	</targets>
+	<nodes>
+		<item type="FullBodyIK" name="FullBodyIK" pelvis="hips" max_pelvis_offset="0.2" iterations="20">
+			<chains>
+				<item target="FootLeft">
+					<bones>
+						<item>upperleg.l</item>
+						<item>lowerleg.l</item>
+						<item>foot.l</item>
+					</bones>
+				</item>
+				<item target="FootRight">
+					<bones>
+						<item>upperleg.r</item>
+						<item>lowerleg.r</item>
+						<item>foot.r</item>
+					</bones>
+				</item>
+			</chains>
+		</item>
+		<item type="FABRIKChain" name="FABRIKChain" target="ArmLeft" iterations="20">
+			<bones>
+				<item>upperarm.l</item>
+				<item>lowerarm.l</item>
+				<item>hand.l</item>
+			</bones>
+		</item>
+		<item type="CCDChain" name="CCDChain" target="ArmRight" iterations="20">
+			<bones>
+				<item>upperarm.r</item>
+				<item>lowerarm.r</item>
+				<item>hand.r</item>
+			</bones>
+		</item>
+		<item type="Position" name="Position" bone="elbowIK.l" target="Point" />
+		<item type="ParentSwitch" name="ParentSwitch" bone="elbowIK.r" initial="0" settle="0">
+			<parents>
+				<item>ParentA</item>
+				<item>ParentB</item>
+			</parents>
+		</item>
+		<item type="Distance" name="Distance" bone="handIK.l" target="Leash" min="0.2" max="0.5" />
+		<item type="Rotation" name="TwistInput" bone="control-toe-roll.l" target="Twist" maintain_offset="true" />
+		<item type="LimitRotation" name="LimitRotation" bone="control-toe-roll.l" min_degrees="-30,-30,-30" max_degrees="30,30,30" />
+		<item type="Rotation" name="DriverInput" bone="control-toe-roll.r" target="Driver" maintain_offset="true" />
+		<!-- 해골 메시에는 모프 타깃이 없어 보정 본으로 본다. 이 본의 로컬 Z 는 모델 위(+Y)라 대상의 요가 롤로 들어온다. -->
+		<item type="PoseDriver" name="PoseDriver" driver="control-toe-roll.r" radius_degrees="45">
+			<poses>
+				<item name="Rest" rotation="0,0,0" />
+				<item name="Bent" rotation="0,0,60">
+					<bones>
+						<item bone="handIK.r" translation="0.5,0,0" />
+					</bones>
+				</item>
+			</poses>
+		</item>
+	</nodes>
+</RigAsset>

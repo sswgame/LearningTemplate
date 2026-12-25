@@ -1379,6 +1379,10 @@ namespace sw
                                     if ( argument._name == pinName )
                                         listResult[nodeIndex]._listOutput.push_back( NamedValue{ string{ "Out" }, argument._value } );
                                 }
+                                // 하위 그래프 · 층은 펼치기 전에 GraphInput 마다 인자를 채운다 — 인자가 없는 것은 머티리얼 그래프에 놓인 GraphInput 뿐이다.
+                                // 말없이 넘기면 이 값을 읽는 출력 칸의 대입이 생성물에서 빠진 채 컴파일이 통과한다.
+                                if ( listResult[nodeIndex]._listOutput.empty() )
+                                    reportFormat( scope, node._name, "GraphInputOutsideSubgraph", "graph input '%#' has no value here - a GraphInput node belongs in a subgraph or a layer graph", pinName );
                                 break;
                             }
                             case MaterialGraphNodeRole::GraphOutput:

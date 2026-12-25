@@ -19,6 +19,8 @@ namespace sw
         {
             static constexpr StateFormatDesc kStateFormat{ "AHGM" };
             static constexpr int32           kPlayer       = 0;  ///< 늘 사람이 잡는 생존자(카메라 · 감시 값의 주인)
+            static constexpr int32           kCompanion    = 1;  ///< 감시 값이 동료로 읽는 생존자
+            static constexpr int32           kKiller       = -1; ///< 개발 명령이 살인마를 가리키는 번호(판의 이벤트와 같다)
             static constexpr int32           kMaxSurvivors = 32; ///< 사람 비트(`_humanMask`)에 들어가는 수
         };
     } // namespace
@@ -182,11 +184,14 @@ namespace sw
         for ( int32 survivor = 0; survivor < match.getSurvivorCount(); ++survivor )
         {
             AsymmetricHorrorCommand& pending = _listCommand[static_cast<size_t>( survivor )];
-            applyCommand( survivor, isHuman( survivor ) ? pending : _bot.decideSurvivor( match, _stage, survivor ), deltaTime );
+            if ( isHuman( survivor ) )
+                applyCommand( survivor, pending, deltaTime );
+            else if ( _bSurvivorBotsFrozen == SW_FALSE )
+                applyCommand( survivor, _bot.decideSurvivor( match, _stage, survivor ), deltaTime );
             pending._bUseTriggered = SW_FALSE; // 쓴 누름이다(봇이 움직인 걸음의 누름은 버린다)
         }
         (void)_killerRelease.update( frameTime ); // 풀려난 뒤의 첫 걸음을 따로 알리지 않는다
-        if ( _killerRelease.isActive() == false )
+        if ( _killerRelease.isActive() == false && _bKillerFrozen == SW_FALSE )
             _bot.stepKiller( match, _stage, deltaTime );
         match.update( frameTime );
         settle();
@@ -208,7 +213,9 @@ namespace sw
                 pSound = event._value > 0.0f ? &_checkPassedSound : &_checkFailedSound;
             if ( pSound != nullptr )
                 getSoundQueue().queueEvent( *pSound );
-            if ( event._kind == AsymmetricHorrorEvent::Kind::GeneratorCompleted )
+            if ( bResult && bOthers == false )
+                SW_LOG_INFO_ID( "AsymmetricHorror.SkillCheck", "[AsymmetricHorror] skill check %#", event._value > 0.0f ? "passed" : "failed" );
+            else if ( event._kind == AsymmetricHorrorEvent::Kind::GeneratorCompleted )
                 SW_LOG_INFO_ID( "AsymmetricHorror.GeneratorCompleted", "[AsymmetricHorror] a generator runs (%# done)", match.getCompletedGeneratorCount() );
             else if ( event._kind == AsymmetricHorrorEvent::Kind::Hooked )
                 SW_LOG_INFO_ID( "AsymmetricHorror.Hooked", "[AsymmetricHorror] a survivor is on a hook (stage %#)", event._value );
@@ -258,6 +265,108 @@ namespace sw
             count += match.findSurvivor( survivor )->_state == state ? 1 : 0;
         }
         return count;
+    }
+
+    optional<SurvivorState> AsymmetricHorrorGameModeComponent::findPlayerState() const
+    {
+        const AsymmetricHorrorSurvivor* const pPlayer = findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
+        return pPlayer != nullptr ? optional<SurvivorState>{ pPlayer->_state } : nullopt;
+    }
+
+    optional<SurvivorState> AsymmetricHorrorGameModeComponent::findCompanionState() const
+    {
+        const AsymmetricHorrorSurvivor* const pCompanion = findSurvivor( AsymmetricHorrorGameModeComponentInternal::kCompanion );
+        return pCompanion != nullptr ? optional<SurvivorState>{ pCompanion->_state } : nullopt;
+    }
+
+    optional<int32> AsymmetricHorrorGameModeComponent::findPlayerHookStage() const
+    {
+        const AsymmetricHorrorSurvivor* const pPlayer = findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
+        return pPlayer != nullptr ? optional<int32>{ pPlayer->_hookStage } : nullopt;
+    }
+
+    optional<float32> AsymmetricHorrorGameModeComponent::findPlayerScore() const
+    {
+        const AsymmetricHorrorSurvivor* const pPlayer = findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
+        if ( pPlayer == nullptr )
+            return nullopt;
+        float32 total = 0.0f;
+        for ( const StatValue& value : pPlayer->_score.getValues() )
+        {
+            total += value._value;
+        }
+        return total;
+    }
+
+    optional<float32> AsymmetricHorrorGameModeComponent::findSkillCheckLeft() const
+    {
+        constexpr int32                  kPlayer   = AsymmetricHorrorGameModeComponentInternal::kPlayer;
+        const InteractionProgress* const pProgress = _match.has_value() ? _match->findActivityProgress( kPlayer ) : nullptr;
+        const bool                       bOpen     = pProgress != nullptr && pProgress->hasPendingSkillCheck() && pProgress->getSkillCheckParticipant() == static_cast<uint32>( kPlayer );
+        return bOpen ? optional<float32>{ pProgress->getSkillCheckTargetTime() - pProgress->getTime() } : nullopt;
+    }
+
+    int32 AsymmetricHorrorGameModeComponent::getDroppedPalletCount() const
+    {
+        int32 count = 0;
+        for ( size_t pallet = 0; pallet < _stage._listPallet.size(); ++pallet )
+        {
+            count += requireMatch().getPalletState( static_cast<int32>( pallet ) ) == PalletState::Dropped ? 1 : 0;
+        }
+        return count;
+    }
+
+    int32 AsymmetricHorrorGameModeComponent::countKickedGenerators() const
+    {
+        const AsymmetricHorrorMatch& match = requireMatch();
+        int32                        count = 0;
+        for ( int32 generator = 0; generator < match.getGeneratorCount(); ++generator )
+        {
+            count += match.findGenerator( generator )->_bKicked == SW_TRUE ? 1 : 0;
+        }
+        return count;
+    }
+
+    float32 AsymmetricHorrorGameModeComponent::sumRepairProgress() const
+    {
+        const AsymmetricHorrorMatch& match = requireMatch();
+        float32                      sum   = 0.0f;
+        for ( int32 generator = 0; generator < match.getGeneratorCount(); ++generator )
+        {
+            sum += match.findGenerator( generator )->_progress.getProgress();
+        }
+        return sum;
+    }
+
+    bool AsymmetricHorrorGameModeComponent::freezeKiller( float32 on )
+    {
+        _bKillerFrozen = on != 0.0f ? SW_TRUE : SW_FALSE;
+        if ( _bKillerFrozen == SW_FALSE )
+            _killerRelease.clear();
+        return true;
+    }
+
+    bool AsymmetricHorrorGameModeComponent::freezeSurvivorBots( float32 on )
+    {
+        _bSurvivorBotsFrozen = on != 0.0f ? SW_TRUE : SW_FALSE;
+        return true;
+    }
+
+    bool AsymmetricHorrorGameModeComponent::hitSurvivor( int32 survivor )
+    {
+        return _match.has_value() && _match->hitSurvivor( survivor ) != KillerAttackResult::NotReady;
+    }
+
+    bool AsymmetricHorrorGameModeComponent::place( int32 subject, float32 x, float32 z )
+    {
+        using Internal = AsymmetricHorrorGameModeComponentInternal;
+        if ( _match.has_value() == false )
+            return false;
+        const float3 position{ x, 0.0f, z };
+        if ( subject != Internal::kKiller )
+            return _match->placeSurvivor( subject, position );
+        _match->placeKiller( position, _match->findSurvivor( Internal::kPlayer )->_position ); // 무대에는 생존자가 하나는 있다(`populate`)
+        return true;
     }
 
     float32 AsymmetricHorrorGameModeComponent::getPlayerX() const

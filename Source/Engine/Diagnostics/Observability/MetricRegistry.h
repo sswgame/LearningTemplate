@@ -15,7 +15,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/TimePoint.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -76,24 +75,6 @@ namespace sw
         unique_ptr<atomic<uint64>[]> _arrBucketValue; ///< 칸 수 + 1(넘침)
         atomic<uint64>               _count;
         atomic<uint64>               _sumBits;
-    };
-
-    /**
-     * @class ScopedMetricTimer
-     * @brief 만든 때부터 사라질 때까지의 초를 히스토그램에 넣습니다. 동기 구간용 — 비동기 응답은 받은 시각을 들고 다니다 `observe` 한다.
-     */
-    class SW_API ScopedMetricTimer
-    {
-    public:
-        explicit ScopedMetricTimer( MetricHistogram& histogram );
-        ~ScopedMetricTimer();
-
-        ScopedMetricTimer( const ScopedMetricTimer& )            = delete;
-        ScopedMetricTimer& operator=( const ScopedMetricTimer& ) = delete;
-
-    private:
-        MonotonicNanoseconds _start;
-        MetricHistogram&     _histogram;
     };
 
     /**

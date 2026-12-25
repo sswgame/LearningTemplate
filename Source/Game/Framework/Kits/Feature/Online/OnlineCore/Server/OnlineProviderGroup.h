@@ -7,7 +7,7 @@
  *          `TConfig` 가 줄 것:
  *          - `using Provider` — 제공자 인터페이스
  *          - `kProvidersOption` · `kTrustOption` — 키트 설정의 옵션 이름(오류 글과 TLS 등록 이름에 쓴다)
- *          - `static expected<void> readEntry( const JSONValue&, TConfig& )` — 모르는 키와 빠진 필수 키는 오류다
+ *          - `static expected<void> readEntry( const OnlineProviderEntry&, TConfig& )` — 모르는 키와 빠진 필수 키는 오류다
  *          - `static expected<unique_ptr<Provider>> createProvider( const TConfig&, string_view trustFile, OnlineProviderClients& )` — 비밀 읽기, 클라이언트 시작과 TLS 등록, 제공자 생성
  *          - `string_view getProviderName() const` — 기동 오류에 붙일 제공자 이름
  *          비밀이 없거나 TLS 를 등록하지 못하면 가짜로 대신 뜨지 않고 그룹 전체가 실패한다.

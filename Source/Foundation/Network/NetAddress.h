@@ -218,7 +218,7 @@ namespace sw
         {
             static_assert( kByteCount == 2 * sizeof( uint64 ) );
             uint64 arrWord[2]{};
-            std::memcpy( arrWord, _arrByte, kByteCount );
+            Memory::copy( arrWord, _arrByte, kByteCount );
             return static_cast<size_t>( Hash::compute<HashAlgorithm::Local>( _family, arrWord[0], arrWord[1], _port ) );
         }
     };

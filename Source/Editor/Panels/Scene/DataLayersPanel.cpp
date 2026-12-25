@@ -8,6 +8,7 @@
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -31,6 +32,8 @@ namespace sw::editor
         DataLayersPanel();
 
         const utf8* getPanelTitle() const override { return "Data Layers"; }
+        /** @brief 마지막으로 그린 레이어 줄 수입니다. */
+        size_t getLayerCount() const { return _viewState._listRow.size(); }
 
     protected:
         void drawContent() override;
@@ -41,6 +44,7 @@ namespace sw::editor
     };
 
     SW_EDITOR_PANEL( DataLayersPanel, DataLayersPanel::kPanelID, EditorPanelCategory::Tool, DataLayers );
+    SW_AUTOMATION_PANEL_WATCH( editorDataLayerCount, "Editor.DataLayerCount", "Data layers the Data Layers panel lists (fails while the panel is closed)", DataLayersPanel, &DataLayersPanel::getLayerCount, Simulation );
 
     DataLayersPanel::DataLayersPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다

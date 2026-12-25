@@ -125,6 +125,8 @@ namespace sw
             return _field.transform( []( const FarmField& field )
             { return static_cast<int32>( field.getCropCount() ); } );
         }
+        FUNCTION( Watch = "Farm.ShippedCount", Tooltip = "Items in the shipping bin that are paid tonight" )
+        int32              getShippedCount() const { return _shipment.getShippedItemCount(); }
         [[nodiscard]] bool tryGetHourOfDay( float32& outHourOfDay ) const
         {
             outHourOfDay = _hourOfDay;

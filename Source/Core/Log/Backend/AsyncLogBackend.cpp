@@ -413,7 +413,7 @@ namespace sw
                 // 잠든다고 알린 뒤에 큐를 본다(아래 술어). 생산자는 넣은 뒤 이 값을 보므로 둘 중 하나는 상대를 본다.
                 _bWorkerSleeping.store( true, std::memory_order_seq_cst );
                 std::atomic_thread_fence( std::memory_order_seq_cst );
-                _cv.wait_for( lock, std::chrono::milliseconds( 5 ), [this]
+                _cv.wait_for( lock, Duration::fromMilliseconds( 5 ), [this]
                 {
                     return _bIsRunning.load( std::memory_order_relaxed ) == false || _pQueue->empty() == false;
                 } );

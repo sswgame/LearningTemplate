@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  카트 바퀴 판정과 드리프트 — 결승선을 뒤로 넘으면 바퀴가 취소되고 역주행을 알린다 → 다시 앞으로 넘으면 바퀴가 돌아온다 → 체크포인트를 건너뛰고 넘으면 바퀴가 오르지 않는다
+  → 부스트 판을 밟는다 → 돌며 드리프트를 채웠다 놓으면 미니터보가 걸린다. 자리는 kart.place 로 정한다.
+  실행: App -scenario=dev/game/automation/kart_racing/kart_laps.scenario.xml -unattended
+-->
+<Scenario name="game.kart_racing.kart_laps" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="kartracing"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="KartRacing.Phase" is="InProgress" timeoutFrames="600"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="KartRacing.PlayerLap" equals="1" timeoutFrames="300"/>
+	<!-- 거꾸로 결승선을 넘는다 -->
+	<DevCommand line="kart.place Director 0 0.03 0 -1"/>
+	<WaitUntil watch="KartRacing.PlayerLap" equals="0" timeoutFrames="300"/>
+	<Expect watch="KartRacing.PlayerEventCount" key="LapRevoked" equals="1"/>
+	<WaitUntil watch="KartRacing.PlayerEventCount" key="WrongWay" atLeast="1" timeoutFrames="180"/>
+	<!-- 앞으로 다시 넘으면 바퀴가 돌아온다 -->
+	<DevCommand line="kart.place Director 0 0.97 0 1"/>
+	<WaitUntil watch="KartRacing.PlayerLap" equals="1" timeoutFrames="300"/>
+	<Expect watch="KartRacing.PlayerEventCount" key="CheckpointMissed" equals="0"/>
+	<!-- 체크포인트를 지나지 않고 결승선으로 온다: 바퀴가 오르지 않는다 -->
+	<DevCommand line="kart.place Director 0 0.97 0 1"/>
+	<WaitUntil watch="KartRacing.PlayerEventCount" key="CheckpointMissed" equals="1" timeoutFrames="300"/>
+	<Expect watch="KartRacing.PlayerLap" equals="1"/>
+	<Expect watch="KartRacing.PlayerBestLap" is="none"/>
+	<!-- 부스트 판 -->
+	<DevCommand line="kart.place Director 0 0.53 0 1"/>
+	<WaitUntil watch="KartRacing.PlayerEventCount" key="BoostPad" atLeast="1" timeoutFrames="180"/>
+	<!-- 드리프트 → 미니터보: 트랙이 도는 쪽(왼쪽)으로 꺾은 채 단계가 찰 때까지 누른다 -->
+	<Expect watch="KartRacing.PlayerEventCount" key="MiniTurbo" equals="0"/>
+	<WaitUntil watch="KartRacing.PlayerSpeed" atLeast="15" timeoutFrames="180"/>
+	<Press slot="Key.A"/>
+	<Press slot="Key.LeftShift"/>
+	<WaitUntil watch="KartRacing.PlayerEventCount" key="DriftCharged" atLeast="1" timeoutFrames="180"/>
+	<Release slot="Key.LeftShift"/>
+	<WaitUntil watch="KartRacing.PlayerEventCount" key="MiniTurbo" equals="1" timeoutFrames="30"/>
+	<Release slot="Key.A"/>
+	<Release slot="Key.W"/>
+	<Pass/>
+</Scenario>

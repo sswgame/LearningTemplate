@@ -219,6 +219,20 @@ namespace sw
         return unit._unitID;
     }
 
+    int32 ConquestSimulation::removeUnits( int32 team, int32 count )
+    {
+        int32 removedCount = 0;
+        for ( size_t index = _listUnit.size(); index > 0 && removedCount < count; --index )
+        {
+            if ( _listUnit[index - 1]._team != team )
+                continue;
+            _listUnit.erase( _listUnit.begin() + static_cast<ptrdiff_t>( index - 1 ) );
+            ++removedCount;
+        }
+        refreshSquadSlots(); // 병사 색인은 다음 걸음 머리가 다시 짓는다
+        return removedCount;
+    }
+
     void ConquestSimulation::addResource( const hashed_string& resource, float32 amount )
     {
         if ( amount < 0.0f )
@@ -436,6 +450,21 @@ namespace sw
             total -= building._workers;
         }
         return total;
+    }
+
+    int32 ConquestSimulation::computeUnitCount( int32 team ) const
+    {
+        return VectorUtil::countBy<&ConquestUnit::_team>( _listUnit, team ); // 걸음 사이의 목록에는 산 병사만 있다
+    }
+
+    int32 ConquestSimulation::computeMoraleBuffCount() const
+    {
+        int32 buffCount = 0;
+        for ( const ConquestUnit& unit : _listUnit )
+        {
+            buffCount += hasMoraleBuff( unit._team, unit._x ) ? 1 : 0;
+        }
+        return buffCount;
     }
 
     int32 ConquestSimulation::computeTerritory() const
@@ -774,8 +803,15 @@ namespace sw
         const ConquestRules& rules = _pCatalog->getRules();
         if ( rules._waveInterval <= Duration{} || _pCatalog->findUnit( rules._waveUnit ) == nullptr )
             return;
-        if ( _waveTimer.updateRepeat( GameSeconds{ deltaTime }, rules._waveInterval, true ) == false )
-            return;
+        if ( _waveTimer.updateRepeat( GameSeconds{ deltaTime }, rules._waveInterval, true ) )
+            (void)spawnWave(); // 적 거점이 없으면 반격할 곳이 없다
+    }
+
+    bool ConquestSimulation::spawnWave()
+    {
+        const ConquestRules& rules = _pCatalog->getRules();
+        if ( _pCatalog->findUnit( rules._waveUnit ) == nullptr )
+            return false;
         // 웨이브는 가장 오른쪽 적 거점에서 나온다(없으면 반격할 곳이 없다).
         const ConquestSite* pSpawnSite = nullptr;
         for ( const ConquestSite& site : _listSite )
@@ -785,7 +821,7 @@ namespace sw
                 pSpawnSite = &site;
         }
         if ( pSpawnSite == nullptr )
-            return;
+            return false;
         const int32 waveSize = computeWaveSize();
         for ( int32 index = 0; index < waveSize; ++index )
         {
@@ -793,6 +829,7 @@ namespace sw
             (void)spawnUnit( rules._waveUnit, kConquestEnemyTeam, pSpawnSite->_pDef->_x + static_cast<float32>( index ) * rules._formationSpacing, ConquestOrder::Charge );
         }
         pushEvent( ConquestEvent::Kind::WaveSpawned, pSpawnSite->_pDef->_id, waveSize, kConquestEnemyTeam );
+        return true;
     }
 
     void ConquestSimulation::refreshSquadSlots()
@@ -1073,13 +1110,15 @@ namespace sw
         return _commander._x - _commander._facing * static_cast<float32>( unit._squadSlot + 1 ) * spacing;
     }
 
+    bool ConquestSimulation::hasMoraleBuff( int32 team, float32 x ) const
+    {
+        const bool bLivingCommander = team == kConquestPlayerTeam && _commander._bAlive == SW_TRUE;
+        return bLivingCommander && MathUtil::abs( x - _commander._x ) <= _pCatalog->getRules()._moraleRadius;
+    }
+
     float32 ConquestSimulation::computeMoraleScale( int32 team, float32 x ) const
     {
-        const ConquestRules& rules          = _pCatalog->getRules();
-        const bool           bNoMoraleBonus = team != kConquestPlayerTeam || _commander._bAlive == SW_FALSE || MathUtil::abs( x - _commander._x ) > rules._moraleRadius;
-        if ( bNoMoraleBonus )
-            return 1.0f;
-        return 1.0f + rules._moraleDamageBonus;
+        return hasMoraleBuff( team, x ) ? 1.0f + _pCatalog->getRules()._moraleDamageBonus : 1.0f;
     }
 
     void ConquestSimulation::applyAttack( int32 attacker, float32 baseDamage, float32 structureScale, const Target& target, float32& inoutDealt )

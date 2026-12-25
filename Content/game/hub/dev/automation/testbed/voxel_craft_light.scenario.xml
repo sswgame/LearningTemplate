@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  복셀 광원 — 막힌 방 안은 어둡고, 횃불(빛 14)은 한 칸마다 1 씩 줄며, 치우면 다시 어둡고, 지붕을 뚫으면 하늘빛이 든다.
+  지형에 기대지 않게 하늘(y 55 이상, 땅은 높아야 54)에 자리를 짓는다. 청크 여덟 × 여덟이 모두 올라온 뒤 시작한다(가운데 청크에서 반경 5).
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/testbed/voxel_craft_light.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.voxel_craft_light" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="Voxel.ResidentChunks" equals="64" timeoutFrames="120"/>
+	<Tap slot="Key.M" hold="1"/>
+	<WaitUntil watch="Voxel.Creative" equals="1" timeoutFrames="30"/>
+	<DevCommand line="voxel.fill 58 55 58 70 59 62 stone"/>
+	<DevCommand line="voxel.fill 59 56 59 69 58 61 air"/>
+	<DevCommand line="voxel.move 61 56 60"/>
+	<Expect watch="Voxel.LightAt" key="61,57,60" equals="0"/>
+	<Expect watch="Voxel.LightAt" key="66,57,60" equals="0"/>
+	<WaitUntil watch="Voxel.BodyLight" equals="0" timeoutFrames="30"/>
+	<DevCommand line="voxel.set 61 57 60 torch"/>
+	<Expect watch="Voxel.LightAt" key="61,57,60" equals="14"/>
+	<Expect watch="Voxel.LightAt" key="66,57,60" equals="9"/>
+	<WaitUntil watch="Voxel.BodyLight" equals="14" timeoutFrames="30"/>
+	<DevCommand line="voxel.set 61 57 60 air"/>
+	<Expect watch="Voxel.LightAt" key="61,57,60" equals="0"/>
+	<Expect watch="Voxel.LightAt" key="66,57,60" equals="0"/>
+	<DevCommand line="voxel.set 66 59 60 air"/>
+	<Expect watch="Voxel.LightAt" key="66,58,60" equals="15"/>
+	<Pass/>
+</Scenario>

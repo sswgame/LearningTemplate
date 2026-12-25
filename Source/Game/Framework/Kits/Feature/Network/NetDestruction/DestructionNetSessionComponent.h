@@ -146,6 +146,13 @@ namespace sw
 
         void onEndPlay() override;
 
+        FUNCTION( Watch = "DestructionNet.HashMatches", Tooltip = "Times this client's structure hash equaled the server's" )
+        uint32 getHashMatchCount() const { return _session.getStats()._hashMatchCount; }
+        FUNCTION( Watch = "DestructionNet.HashMismatches", Tooltip = "Times this client's structure hash differed and it asked the server for a snapshot" )
+        uint32 getHashMismatchCount() const { return _session.getStats()._hashMismatchCount; }
+        FUNCTION( Watch = "DestructionNet.Snapshots", Tooltip = "Snapshots of the server's structure this client applied" )
+        uint32 getAppliedSnapshotCount() const { return _session.getStats()._snapshotAppliedCount; }
+
     protected:
         void onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 

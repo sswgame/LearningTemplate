@@ -57,7 +57,10 @@ namespace sw
 
     bool SecretShape::isSecretType( const hashed_string& typeName )
     {
-        return typeName == SecretText::StaticType()->_name || typeName == SecretBytes::StaticType()->_name || typeName == Secret32::StaticType()->_name;
+        static const hashed_string s_textName{ SecretText::kTypeName };
+        static const hashed_string s_bytesName{ SecretBytes::kTypeName };
+        static const hashed_string s_secret32Name{ Secret32::kTypeName };
+        return typeName == s_textName || typeName == s_bytesName || typeName == s_secret32Name;
     }
 
     bool SecretShape::hasSecret( const PropertyInfo& prop, const SerializeContext& context )
@@ -67,17 +70,17 @@ namespace sw
 
     void Secret32::registerSerializeHandler( SerializeContext& context )
     {
-        registerSecretRedactedTextHandler( context, "Secret32" );
+        registerSecretRedactedTextHandler( context, kTypeName );
     }
 
     void SecretText::registerSerializeHandler( SerializeContext& context )
     {
-        registerSecretRedactedTextHandler( context, "SecretText" );
+        registerSecretRedactedTextHandler( context, kTypeName );
     }
 
     void SecretBytes::registerSerializeHandler( SerializeContext& context )
     {
-        registerSecretRedactedTextHandler( context, "SecretBytes" );
+        registerSecretRedactedTextHandler( context, kTypeName );
     }
 
     SecretBytes::SecretBytes( const void* pData, size_t size )

@@ -335,7 +335,7 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueSingleProducerBasicAndConcurrent
         {
             while ( queue.enqueue( itemIndex ) == false )
             {
-                std::this_thread::yield();
+                ThreadUtil::yield();
             }
         }
     } );
@@ -349,7 +349,7 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueSingleProducerBasicAndConcurrent
             if ( queue.dequeue( element ) )
                 receivedCount++;
             else
-                std::this_thread::yield();
+                ThreadUtil::yield();
         }
     } );
 
@@ -420,7 +420,7 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMultiThread )
             {
                 while ( queue.enqueue( producerIndex * 10000 + itemIndex ) == false )
                 {
-                    std::this_thread::yield();
+                    ThreadUtil::yield();
                 }
             }
         } );
@@ -443,7 +443,7 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMultiThread )
                 }
                 else
                 {
-                    std::this_thread::yield();
+                    ThreadUtil::yield();
                 }
             }
         } );
@@ -779,7 +779,7 @@ SW_TEST_CASE( DataStructureTest, WorkStealingDequeMultiThreadStress )
                 }
                 else
                 {
-                    std::this_thread::yield();
+                    ThreadUtil::yield();
                 }
             }
         } );
@@ -896,7 +896,7 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueSingleProducerStress )
             }
             else
             {
-                std::this_thread::yield();
+                ThreadUtil::yield();
             }
         }
     } );
@@ -908,7 +908,7 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueSingleProducerStress )
         expectedSum += index;
         while ( queue.enqueue( index ) == false )
         {
-            std::this_thread::yield();
+            ThreadUtil::yield();
         }
     }
     bProducerDone.store( true, std::memory_order_release );
@@ -951,7 +951,7 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMPMCStress )
                 }
                 else
                 {
-                    std::this_thread::yield();
+                    ThreadUtil::yield();
                 }
             }
         } );
@@ -975,7 +975,7 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMPMCStress )
             {
                 while ( queue.enqueue( baseValue + index ) == false )
                 {
-                    std::this_thread::yield();
+                    ThreadUtil::yield();
                 }
             }
             activeProducers.fetch_sub( 1, std::memory_order_release );
@@ -1057,7 +1057,7 @@ SW_TEST_CASE( DataStructureTest, RuntimeCapacityConcurrentQueueMPMCStress )
                 }
                 else
                 {
-                    std::this_thread::yield();
+                    ThreadUtil::yield();
                 }
             }
         } );
@@ -1079,7 +1079,7 @@ SW_TEST_CASE( DataStructureTest, RuntimeCapacityConcurrentQueueMPMCStress )
             {
                 while ( queue.enqueue( baseValue + index ) == false )
                 {
-                    std::this_thread::yield();
+                    ThreadUtil::yield();
                 }
             }
             activeProducers.fetch_sub( 1, std::memory_order_release );

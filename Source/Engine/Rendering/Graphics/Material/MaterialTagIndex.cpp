@@ -124,10 +124,7 @@ namespace sw
         AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
         for ( const MaterialTagEntry& entry : listSorted )
         {
-            const XMLNode line = root.appendChild( Internal::kEntryName );
-            XMLFields::writeEveryField( line, entry );
-            const string defines = StringUtil::join( entry._listDefine, " " ); // 목록 칸은 `writeEveryField` 가 쓰지 않는다. 읽기(`readProperties`)가 빈칸으로 나눈다
-            XMLFields::writeFieldText( line, entry, entry._listDefine, defines );
+            XMLFields::writeEveryField( root.appendChild( Internal::kEntryName ), entry );
         }
         return document.saveToString();
     }

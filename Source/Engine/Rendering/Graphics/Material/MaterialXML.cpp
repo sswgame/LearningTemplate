@@ -30,36 +30,9 @@ namespace sw
 {
     namespace
     {
-        /** @brief 머티리얼 XML 의 반복 구조(enum 항목 · 문자열 목록)를 읽고 쓰는 TU 로컬 도우미입니다. */
+        /** @brief 머티리얼 XML 의 반복 구조(문자열 목록 · 프로퍼티 줄)를 쓰는 TU 로컬 도우미입니다. 읽기는 칸 읽기 하나다(`MaterialRootParams`). */
         struct MaterialXMLInternal
         {
-            /** @brief 목록 @p list 의 `<item>` 마다 @p TEntry 의 칸을 읽습니다. 읽지 못한 칸이 있으면 오류를 남기고 false 입니다. */
-            template <typename TEntry>
-            [[nodiscard]] static bool parseEntryItems( XMLNode list, string_view sourceName, vector<TEntry>& outListEntry )
-            {
-                outListEntry.clear();
-                for ( const XMLNode item : list.children( kXMLItemTag ) )
-                {
-                    auto [entry, bEntryRead] = XMLFields::readPropertiesAndReport<TEntry>( item, sourceName );
-                    if ( bEntryRead == false )
-                        return false;
-                    outListEntry.push_back( std::move( entry ) );
-                }
-                return true;
-            }
-
-            /** @brief 글 목록(`<item>글</item>`)을 읽습니다. 빈 줄은 건너뛴다. */
-            static void readStringListItems( XMLNode list, vector<string>& outListItem )
-            {
-                outListItem.clear();
-                for ( const XMLNode item : list.children( kXMLItemTag ) )
-                {
-                    const string_view itemText = item.getText() != nullptr ? StringUtil::trim( item.getText() ) : string_view{};
-                    if ( itemText.empty() == false )
-                        outListItem.push_back( string( itemText ) );
-                }
-            }
-
             /** @brief 글 목록을 칸 @p listValue(@p def 의 멤버) 이름의 자식 원소로 씁니다. 빈 목록은 쓰지 않는다. */
             template <typename TDef>
             static void appendStringListItems( XMLNode parent, const TDef& def, const vector<string>& listValue )
@@ -129,12 +102,6 @@ namespace sw
     {
     }
 
-    string_view MaterialXML::readName( XMLNode root )
-    {
-        const MaterialRootParams rootShape{};
-        return root.getAttributeText( XMLFields::getFieldAttributeName( rootShape, rootShape._name ).c_str() );
-    }
-
     void MaterialXML::writeName( XMLNode root, string_view name )
     {
         const MaterialRootParams rootShape{};
@@ -143,14 +110,21 @@ namespace sw
 
     bool MaterialXML::parsePropertyNode( XMLNode item, MaterialProperty& outProp )
     {
-        outProp                = MaterialProperty{};
-        MaterialProperty& prop = outProp;
         // 칸은 스키마(`MaterialPropertyParams`)가 정한다 — 철자가 다른 속성(bSRGB · bHDR 처럼)이 조용히 기본값이 되지 않게 모르는 이름은 로드 오류다.
-        const MaterialPropertyParams shape;
-        const string_view            sourceName = item.getAttributeText( XMLFields::getFieldAttributeName( shape, shape._name ).c_str() ); // 읽지 못한 칸의 오류도 어느 프로퍼티인지 적는다
-        auto [params, bParamsRead]              = XMLFields::readPropertiesAndReport<MaterialPropertyParams>( item, sourceName );
+        // 읽지 못한 칸의 오류는 줄의 이름표(`<item name="…">`)가 어느 프로퍼티인지 적는다.
+        auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<MaterialPropertyParams>( item, "MaterialProperty" );
         if ( bParamsRead == false )
             return false;
+        optional<MaterialProperty> prop = makeProperty( params );
+        if ( prop.has_value() == false )
+            return false;
+        outProp = std::move( *prop );
+        return true;
+    }
+
+    optional<MaterialProperty> MaterialXML::makeProperty( const MaterialPropertyParams& params )
+    {
+        MaterialProperty prop{};
         prop._name = params._name;
         uint32 size{ 0 };
         if ( params._type.empty() == false )
@@ -169,28 +143,27 @@ namespace sw
         if ( prop._collectionPath.empty() != prop._collectionParameter.empty() )
         {
             SW_LOG_ERROR_ID( "Material.CollectionBindingHalf", "Material property '%#' needs both collection and collectionParameter", prop._name );
-            return false;
+            return nullopt;
         }
-        prop._min       = params._min;
-        prop._max       = params._max;
-        prop._bHDR      = params._bHdr ? SW_TRUE : SW_FALSE;
-        prop._bSRGB     = params._bSrgb ? SW_TRUE : SW_FALSE;
-        prop._bHidden   = params._bHidden ? SW_TRUE : SW_FALSE;
-        prop._bAdvanced = params._bAdvanced ? SW_TRUE : SW_FALSE;
-        if ( MaterialXMLInternal::parseEntryItems( XMLFields::findFieldChild( item, shape, shape._listEnumEntry ), sourceName, prop._listEnumEntry ) == false )
-            return false;
+        prop._min           = params._min;
+        prop._max           = params._max;
+        prop._bHDR          = params._bHdr ? SW_TRUE : SW_FALSE;
+        prop._bSRGB         = params._bSrgb ? SW_TRUE : SW_FALSE;
+        prop._bHidden       = params._bHidden ? SW_TRUE : SW_FALSE;
+        prop._bAdvanced     = params._bAdvanced ? SW_TRUE : SW_FALSE;
+        prop._listEnumEntry = params._listEnumEntry;
         // 불리언 · 키워드 값은 읽을 때 확인한다 — 틀린 글이 패킹 · 순열 계산에서 조용히 false 가 되지 않게.
         const bool bBooleanValue = prop._type == MaterialPropertyKind::Bool || ( prop._type == MaterialPropertyKind::Keyword && prop._shaderKeyword.empty() == false );
         bool       bUnused{ false };
         if ( bBooleanValue && MaterialPacking::parseBoolToken( prop._value, prop._name, "Material.BooleanValueUnreadable", bUnused ) == false )
-            return false;
+            return nullopt;
         // 숫자 값도 읽을 때 확인한다 — 패커가 못 읽는 글을 0 으로 쓰지 않고 거절하므로 로드를 멈춘다. 같은 패커로 확인해 규칙이 하나다.
         const bool bNumericValue = prop._type <= MaterialPropertyKind::Int4 || prop._type == MaterialPropertyKind::Range || prop._type == MaterialPropertyKind::Color;
-        if ( bNumericValue == false )
-            return true;
         // 값 쓰기 도우미는 프로퍼티를 고치지 않으므로 사본(문자열 열 개)을 뜨지 않는다. 방금 비운 칸이라 크기 · 셰이더 타입은 종류 기본이다(`packPropertyIntoBuffer` 가 채우는 값과 같다).
         vector<uint8> listScratch;
-        return MaterialPacking::packValueIntoBuffer( prop, prop._value, listScratch );
+        if ( bNumericValue && MaterialPacking::packValueIntoBuffer( prop, prop._value, listScratch ) == false )
+            return nullopt;
+        return prop;
     }
 
     void MaterialXML::appendPropertyNodes( XMLNode root, const vector<MaterialProperty>& listProperty )
@@ -213,37 +186,20 @@ namespace sw
         }
     }
 
-    bool MaterialXML::parsePermutationNode( XMLNode root, string_view sourceName, MaterialPermutationDef& outDesc )
+    MaterialPermutationDef MaterialXML::makePermutation( const MaterialPermutationParams& params )
     {
-        outDesc = MaterialPermutationDef{};
-        if ( root.isValid() == false )
-            return true;
-        const MaterialRootParams rootShape{};
-        const XMLNode            permutationsNode = XMLFields::findFieldChild( root, rootShape, rootShape._permutations );
-        if ( permutationsNode.isValid() == false )
-            return true;
-
-        auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<MaterialPermutationParams>( permutationsNode, sourceName );
-        if ( bParamsRead == false ) // 적은 값은 읽혀야 한다 — 읽지 못한 값을 기본값으로 바꿔 계속하지 않는다
-            return false;
-        outDesc._quality   = params._quality;
-        outDesc._shaderLOD = params._shaderLOD;
-        outDesc._usage     = params._usage;
-
-        MaterialXMLInternal::readStringListItems( XMLFields::findFieldChild( permutationsNode, params, params._listAlwaysDefine ), outDesc._listAlwaysDefine );
-        if ( MaterialXMLInternal::parseEntryItems( XMLFields::findFieldChild( permutationsNode, params, params._listStaticSwitch ), sourceName, outDesc._listStaticSwitch ) == false )
-            return false;
-
-        for ( const XMLNode item : XMLFields::findFieldChild( permutationsNode, params, params._listMultiCompile ).children( kXMLItemTag ) )
+        MaterialPermutationDef desc;
+        desc._quality          = params._quality;
+        desc._shaderLOD        = params._shaderLOD;
+        desc._usage            = params._usage;
+        desc._listAlwaysDefine = params._listAlwaysDefine;
+        desc._listStaticSwitch = params._listStaticSwitch;
+        for ( const MaterialMultiCompile& multiCompile : params._listMultiCompile )
         {
-            auto [multiCompile, bMultiCompileRead] = XMLFields::readPropertiesAndReport<MaterialMultiCompile>( item, sourceName );
-            if ( bMultiCompileRead == false )
-                return false;
-            MaterialXMLInternal::readStringListItems( XMLFields::findFieldChild( item, multiCompile, multiCompile._listOption ), multiCompile._listOption );
             if ( multiCompile._selected.empty() == false || multiCompile._listOption.empty() == false )
-                outDesc._listMultiCompile.push_back( std::move( multiCompile ) );
+                desc._listMultiCompile.push_back( multiCompile );
         }
-        return true;
+        return desc;
     }
 
     void MaterialXML::appendPermutationNode( XMLNode root, const MaterialPermutationDef& permutationDesc )
@@ -252,8 +208,9 @@ namespace sw
         const XMLNode                   node = XMLFields::appendFieldChild( root, rootShape, rootShape._permutations );
         const MaterialPermutationParams params{ permutationDesc._quality, permutationDesc._shaderLOD, permutationDesc._usage, permutationDesc._listAlwaysDefine, permutationDesc._listStaticSwitch,
                                                 permutationDesc._listMultiCompile };
-        // 기본값도 모두 쓴다 — 차이(`DataInheritance::makeDelta`)가 적지 않은 칸을 부모 값으로 읽는다(부모가 켠 스위치를 끈 자식의 `bEnabled="0"`).
-        XMLFields::writeEveryField( node, params );
+        // 속성 칸은 기본값도 모두 쓴다 — 차이(`DataInheritance::makeDelta`)가 적지 않은 칸을 부모 값으로 읽는다(부모가 켠 스위치를 끈 자식의 `bEnabled="0"`).
+        // 목록은 아래가 쓴다(빈 목록은 쓰지 않는다).
+        XMLFields::writeEveryAttribute( node, params );
         MaterialXMLInternal::appendStringListItems( node, params, params._listAlwaysDefine );
 
         if ( params._listStaticSwitch.empty() == false )
@@ -271,7 +228,7 @@ namespace sw
             for ( const MaterialMultiCompile& multiCompile : params._listMultiCompile )
             {
                 const XMLNode item = list.appendChild( kXMLItemTag );
-                XMLFields::writeEveryField( item, multiCompile );
+                XMLFields::writeEveryAttribute( item, multiCompile );
                 MaterialXMLInternal::appendStringListItems( item, multiCompile, multiCompile._listOption );
             }
         }
@@ -363,8 +320,7 @@ namespace sw
         }
 
         // 블렌드 칸: 프리셋(모든 타깃) 또는 타깃 목록이다.
-        const XMLNode blendTargets = XMLFields::findFieldChild( root, rootParams, rootParams._listBlendTarget );
-        if ( rootParams._blendPreset.empty() == false && blendTargets.isValid() )
+        if ( rootParams._blendPreset.empty() == false && rootParams._listBlendTarget.empty() == false )
         {
             SW_LOG_ERROR_ID( "Material.BlendPresetAndTargets", "%#: blendPreset and _listBlendTarget go separately - write one of them", sourceName );
             fail();
@@ -383,14 +339,8 @@ namespace sw
                 fail();
             }
         }
-        for ( const XMLNode item : blendTargets.children( BlendTargetState::StaticType()->_name.c_str() ) )
+        for ( const BlendTargetState& target : rootParams._listBlendTarget )
         {
-            auto [target, bTargetRead] = XMLFields::readPropertiesAndReport<BlendTargetState>( item, sourceName );
-            if ( bTargetRead == false )
-            {
-                fail();
-                continue;
-            }
             const utf8* const pReason = target.findInvalidReason();
             if ( pReason != nullptr )
             {

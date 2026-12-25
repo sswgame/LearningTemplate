@@ -1,16 +1,11 @@
 ---
 name: source-driven-development
-description: 외부 API(Vulkan · D3D11/12 · OpenGL · WebGPU · Android NDK · Emscripten)와 서드파티 라이브러리를 쓰는 코드를 그 판의 공식 문서에 맞추고 출처를 남긴다. RHI 백엔드 · Platform/Android · Platform/Web 을 고치기 전, vcpkg 의존의 정해진 사용법이 정확성에 닿을 때 쓴다.
+description: 외부 API(Vulkan · D3D11/12 · OpenGL · WebGPU · Android NDK · Emscripten · 플랫폼의 오디오 · 입력 · 네트워크 API)와 서드파티 라이브러리를 쓰는 코드를 그 판의 공식 문서에 맞추고 출처를 남긴다. RHI 백엔드 · Platform/Android · Platform/Web 을 고치기 전, `ThirdParty/` · vcpkg 의존의 정해진 사용법이 정확성에 닿을 때 쓴다.
 ---
 
 # 출처 기반 개발
 
 외부 API(RHI 백엔드 · Android · 웹)를 쓰는 코드는 기억이 아니라 공식 문서에 맞춘다. 학습 데이터는 낡고 API 는 폐기된다. 판 · 확장 · 한도를 문서로 확인하고, 출처를 남겨 사용자가 확인할 수 있게 한다.
-
-## 언제
-
-- Vulkan · D3D11/12 · OpenGL · WebGPU · Android(NDK · AAudio · 입력) · Emscripten · 플랫폼 · 오디오 · 네트워크 API 를 쓰는 코드를 쓰거나 고칠 때
-- 서드파티(`ThirdParty/` · vcpkg) 라이브러리의 정해진 사용법이 정확성에 영향을 줄 때
 
 판에 따라 달라지지 않는 일(이름 바꾸기 · 오타 · 파일 이동 · 순수 로직)에는 쓰지 않는다.
 

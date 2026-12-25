@@ -12,7 +12,7 @@
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PlatformConfigOverride.h"
+#include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
@@ -111,7 +111,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
         { return document.applyText( edited ); } ) ) );
         SW_EXPECT_EQUAL( string{ "game/savedpack" }, static_cast<GameConfig*>( document.getInstance() )->_packRoot.get() );
         SW_EXPECT_TRUE( document.isUnsaved() );
-        AssetWriter writer;
+        AssetWriter writer{ AssetWriteBaseline::Captured };
         SW_REQUIRE_TRUE( document.saveDocument( writer ) );
         SW_EXPECT_FALSE( document.isUnsaved() );
 
@@ -227,7 +227,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheBaseDoesNotLeakThePlatformOv
     } ) ) );
     SW_EXPECT_TRUE( document.makeDifferenceText().find( "_dataInheritanceMaxDepth" ) != string::npos ); // 편집이 기본값에 닿지 않아 기본값과 다른 키로 남는다
     SW_EXPECT_TRUE( document.isUnsaved() );
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( document.saveDocument( writer ) );
 
     const EngineConfig baseAfter = Util::readEngineConfig( project._basePath );
@@ -253,7 +253,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheOverrideLeavesTheBaseUntouch
     const ProjectSettingsJSONNode& root = table.getNode( ProjectSettingsJSONDocument::kRootNode );
     SW_REQUIRE_EQUAL( root._listChild.size(), size_t{ 1 } );
     SW_REQUIRE_TRUE( table.setLeafText( root._listChild[0], "3" ) );
-    AssetWriter writer;
+    AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( table.saveDocument( writer ) );
 
     string overrideAfter;

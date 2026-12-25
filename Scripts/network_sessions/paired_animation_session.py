@@ -5,9 +5,10 @@
   py -3 -m Scripts paired-animation-session compare <서버 로그> <클라이언트 로그>   # 다른 기계에서 띄운 두 로그를 맞댄다
 
 씬(`dev/common/maps/paired_anim_net.scene.xml`)의 서버는 기사 둘의 세션을 끝날 때마다 다시 시작한다. 클라이언트는 서버가 도는 도중에 붙으므로 첫 세션은 늦은 참가로 받는다.
-사건 줄은 id 가 사건 이름이고 본문이 JSON(`session` · `anchor`)이다(`NetPairedAnimationMessage::formatEventLine`).
+사건 줄은 id 가 사건 이름이고 본문이 JSON(`session` · `anchor` · `distance`)이다(`NetPairedAnimationMessage::formatEventLine`).
 틀린 것: (1) 클라이언트가 이어 받은 (세션, 앵커 시각) 을 서버가 보낸 적이 없음, (2) 처음 받은 세션 뒤로 서버가 시작한 세션이 빠짐, (3) 다음 세션을 받았는데 앞 세션의 끝을 받지 못함,
-(4) 클라이언트가 서버보다 둘 이상 앞에서 멈춤, (5) 이어 받은 세션이 `_MIN_RESTORED` 보다 적음. 서버가 끝나는 순간의 마지막 세션 하나는 길 위에 있을 수 있어 묻지 않는다.
+(4) 클라이언트가 서버보다 둘 이상 앞에서 멈춤, (5) 이어 받은 세션이 `_MIN_RESTORED` 보다 적음,
+(6) 이어 받은 때의 두 배우 사이 거리가 서버의 것과 `_DISTANCE_TOLERANCE` 넘게 다름, (7) 서버가 잰 거리가 0(두 배우를 재지 못했다). 서버가 끝나는 순간의 마지막 세션 하나는 길 위에 있을 수 있어 묻지 않는다.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ CTEST_ITEMS = (_RUN_ITEM,)
 _LOG_ID_PREFIX = "PairedAnimationReplication."
 _SCENE = "dev/common/maps/paired_anim_net.scene.xml"
 _SERVER_TICKS = 1800  # 서버가 이 틱 수를 돈 뒤 끝난다(30 틱/초 기준 60 초 — 세션 하나가 1.7 초라 서른 번쯤 시작한다)
+_DISTANCE_TOLERANCE = 0.05   # m
 _MIN_RESTORED = 3     # 늦은 참가 하나와 처음부터 끝까지 받은 세션 둘
 
 
@@ -43,17 +45,28 @@ def _read_events(text: str, event: str) -> list[tuple[int, float]]:
     return [(line[PairedAnimationEventLineKey.session], line[PairedAnimationEventLineKey.anchor]) for line in payloads(text, _LOG_ID_PREFIX + event)]
 
 
+def _read_distances(text: str, event: str) -> dict[int, float]:
+    """사건 @p event 줄의 세션 → 두 배우 사이 거리(m)."""
+    return {line[PairedAnimationEventLineKey.session]: line[PairedAnimationEventLineKey.distance] for line in payloads(text, _LOG_ID_PREFIX + event)}
+
+
 def compare_logs(server_text: str, client_text: str) -> CompareResult:
     """서버 로그와 클라이언트 로그를 맞댄다. 규칙은 파일 머리말을 본다."""
     list_start = _read_events(server_text, "ServerStart")
     set_sent = {*list_start, *_read_events(server_text, "ServerJoin")}
     list_restored = _read_events(client_text, "ClientRestore")
     set_restored = {session for session, _ in list_restored}
+    map_server_distance = {**_read_distances(server_text, "ServerStart"), **_read_distances(server_text, "ServerJoin")}
     set_ended = {session for session, _ in _read_events(client_text, "ClientEnd")}
     result = CompareResult(len(set_restored))
     if len(set_restored) < _MIN_RESTORED:
         result.problems.append(f"the client restored {len(set_restored)} session(s), expected at least {_MIN_RESTORED}")
     result.problems += [f"client restored session {session} at anchor {anchor} that the server never sent" for session, anchor in list_restored if (session, anchor) not in set_sent]
+    result.problems += [f"the server measured no distance between the two actors of session {session}" for session, distance in map_server_distance.items() if distance <= 0.0]
+    for session, distance in _read_distances(client_text, "ClientRestore").items():
+        server_distance = map_server_distance.get(session, distance)   # 서버가 보낸 적 없는 세션은 위에서 틀린 것으로 적었다
+        if abs(distance - server_distance) > _DISTANCE_TOLERANCE:
+            result.problems.append(f"the actors of session {session} stand {distance:g} m apart on the client but {server_distance:g} m on the server")
     if not set_restored:
         return result
     first, last = min(set_restored), max(set_restored)

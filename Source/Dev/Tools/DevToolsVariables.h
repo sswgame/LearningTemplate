@@ -28,7 +28,7 @@ namespace sw
     SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( int32, gv_standardInputCommands );
 
     // 측정(`FrameProfileSessionSubsystem.cpp` · `ProfilerLaunchSubsystem.cpp`)과 결정성 진단(`SceneWatches.cpp`)
-    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE_RANGE( int32, gv_profileSeconds );
+    SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE_RANGE( int32, gv_profileFrames );
     SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalDiskPath, gv_profileReportPath );
     SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( GlobalDiskPath, gv_traceSaveOnExit );
     SW_DEV_TOOLS_API SW_EXTERN_GLOBAL_VARIABLE( int32, gv_automationHashDump );

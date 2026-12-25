@@ -42,7 +42,7 @@ namespace sw
             /** @brief @p relativePath 를 전체 키 그대로 찾아야 하면 true 입니다 — 마운트된 도메인 팩 아래의 키다. */
             [[nodiscard]] static bool isFullKey( const vector<MountedPack>& listMountedPack, string_view relativePath )
             {
-                return std::any_of( listMountedPack.begin(), listMountedPack.end(), [relativePath]( const MountedPack& mounted )
+                return ContainerUtil::containsIf( listMountedPack, [relativePath]( const MountedPack& mounted )
                 { return findPathInDomainPack( mounted, relativePath ).empty() == false; } );
             }
 
@@ -295,7 +295,7 @@ namespace sw
         if ( folder.isSamePath( _packsFolder ) || folder.isSamePath( _packsFolder.join( PackFolderLayout::kChunkFolder ) ) )
             return true;
         const vector<string> listDomainFolder = AssetPaths::collectReferenceDomains();
-        return std::any_of( listDomainFolder.begin(), listDomainFolder.end(), [this, &folder]( const string& domainFolder )
+        return ContainerUtil::containsIf( listDomainFolder, [this, &folder]( const string& domainFolder )
         { return folder.isSamePath( _packsFolder.join( domainFolder ) ); } );
     }
 
@@ -554,7 +554,7 @@ namespace sw
         return pFound;
     }
 
-    bool PackManager::readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes ) const
+    bool PackManager::readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes, AssetReadOrigin* pOutOrigin ) const
     {
         if ( relativePath.empty() )
             return false;
@@ -564,10 +564,14 @@ namespace sw
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
         if ( pReader == nullptr || PackManagerInternal::validateRangeSize( relativePath, range ) == false )
             return false;
-        return pReader->readFile( pathHash, range, outBytes );
+        if ( pReader->readFile( pathHash, range, outBytes ) == false )
+            return false;
+        if ( pOutOrigin != nullptr )
+            *pOutOrigin = AssetReadOrigin::makePackEntry( pReader->getPackPath(), relativePath );
+        return true;
     }
 
-    bool PackManager::readTextFile( string_view relativePath, string& outText, AssetReadOrigin* pOutOrigin ) const
+    bool PackManager::readTextFile( string_view relativePath, string& outText ) const
     {
         if ( relativePath.empty() )
             return false;
@@ -575,11 +579,7 @@ namespace sw
         uint64                       pathHash{ 0 };
         string                       pathInPack;
         const shared_ptr<PackReader> pReader = findReaderWithFile( relativePath, pathHash, pathInPack );
-        if ( pReader == nullptr || pReader->readTextFile( pathInPack, outText ) == false )
-            return false;
-        if ( pOutOrigin != nullptr )
-            *pOutOrigin = AssetReadOrigin::makePackEntry( pReader->getPackPath(), relativePath );
-        return true;
+        return pReader != nullptr && pReader->readTextFile( pathInPack, outText );
     }
 
     optional<uint64> PackManager::findFileSize( string_view relativePath ) const
@@ -744,7 +744,7 @@ namespace sw
             state = _patchTrust;
             for ( const MountedPack& mounted : _listMountedPack )
             {
-                const bool bMountedHere = mounted._pReader != nullptr && std::any_of( listMountedPath.begin(), listMountedPath.end(), [&mounted]( const DiskPath& path )
+                const bool bMountedHere = mounted._pReader != nullptr && ContainerUtil::containsIf( listMountedPath, [&mounted]( const DiskPath& path )
                 { return mounted._pReader->isPackPath( path ); } );
                 if ( bMountedHere )
                     listReader.push_back( mounted._pReader );

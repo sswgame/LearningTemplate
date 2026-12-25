@@ -177,7 +177,7 @@
 				</_listComponent>
 			</GameObject>
 		</node>
-		<!-- 태그 관문 둘 — 다른 장치에서 20 m 넘게 떨어져 있다. Gate 는 한 번 열리면 그대로, GateOnce 는 떠나면 닫힌다. 3D 무대라 거리를 세 축으로 잰다(_bPlanar 는 Z 를 뺀다). -->
+		<!-- 태그 관문 둘 — 다른 장치에서 20 m 넘게 떨어져 있다. Gate 는 한 번 열리면 그대로, GateOnce 는 떠나면 닫힌다. GateOnce 는 프리팹 ability_gate_3d 의 인스턴스라 그 프리팹이 깊이(Z)를 세는지도 함께 본다. -->
 		<node id="13" name="Gate">
 			<GameObject _schemaVersion="0" _name="Gate" _bActive="true">
 				<_listComponent>
@@ -200,27 +200,15 @@
 				</_listComponent>
 			</GameObject>
 		</node>
-		<node id="14" name="GateOnce">
-			<GameObject _schemaVersion="0" _name="GateOnce" _bActive="true">
-				<_listComponent>
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-20,1.5,10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Default" _mass="0">
-						<_listShape>
-							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.5,1.5,0.5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
-								<_listPoint />
-								<_listIndex />
-							</PhysicsShapeDesc3D>
-						</_listShape>
-					</RigidBodyComponent>
-					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,3,1" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
-					<TagGateComponent _localID="13974666249240162694" _openRadius="3" _bStaysOpen="false" _bPlanar="false">
-						<_requiredTags>
-							<_listTag>
-								<item>Ability.Bomb</item>
-							</_listTag>
-						</_requiredTags>
-					</TagGateComponent>
-				</_listComponent>
-			</GameObject>
+		<node id="14" name="GateOnce" prefab="guid:1ff9de310e857c77af197f8d8261aebf">
+			<PrefabOverrides>
+				<Override key="#63e709ac676dd304">
+					<RigidBodyComponent _localPosition="-20,1.5,10" />
+				</Override>
+				<Override key="#c1effce9a899b186">
+					<TagGateComponent _openRadius="3" _bStaysOpen="false" />
+				</Override>
+			</PrefabOverrides>
 		</node>
 	</gameObjects>
 </Scene>

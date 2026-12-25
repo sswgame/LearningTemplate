@@ -934,10 +934,9 @@ namespace sw::editor
     {
         const AbsolutePath slotPath = makeSlotPath( sideFolder, fileStem );
         string             text;
-        XMLDocument        document;
-        if ( FileUtil::readTextFile( slotPath, text ).has_value() == false || document.parse( text ) == false )
+        if ( FileUtil::readTextFile( slotPath, text ).has_value() == false )
             return {};
-        return string( document.getRoot( "MaterialDef" ).getAttributeText( DataInheritance::kBaseAttribute ) );
+        return DataInheritance::findBasePath( text );
     }
 
     AbsolutePath ModelImportMaterial::makeRawTextureFolder( const AbsolutePath& sourcePath )

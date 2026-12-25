@@ -6,8 +6,11 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
 #include "Dev/Tools/Cook/PackCooker.h"
@@ -115,7 +118,7 @@ namespace
         {
             ioFiles._listGameDomain.push_back( "game/x" );
             StringBuilder<constant::buffer::kMax512> text;
-            text.appendFormat( "<GameSettings><startMap>game/x/maps/a.scene.xml</startMap>%#</GameSettings>", requiredData );
+            text.appendFormat( "<GameSettings startMap=\"game/x/maps/a.scene.xml\">%#</GameSettings>", requiredData );
             addText( ioFiles, ioSource, "game/x/data/gamesettings.xml", string( text.view() ) );
             StringBuilder<constant::buffer::kMax512> gameManifest;
             gameManifest.appendFormat( R"(<ContentPack><Depends pack="common"/><Data kind="gamesettings" asset="%#"/></ContentPack>)", kSettingsGUID );
@@ -133,7 +136,7 @@ namespace
         static void addOtherGame( PackDependencyFiles& ioFiles, MemorySource& ioSource )
         {
             ioFiles._listGameDomain.push_back( "game/y" );
-            addText( ioFiles, ioSource, "game/y/data/gamesettings.xml", "<GameSettings><startMap>game/y/maps/b.scene.xml</startMap></GameSettings>" );
+            addText( ioFiles, ioSource, "game/y/data/gamesettings.xml", "<GameSettings startMap=\"game/y/maps/b.scene.xml\" />" );
             StringBuilder<constant::buffer::kMax512> manifest;
             manifest.appendFormat( R"(<ContentPack><Data kind="gamesettings" asset="%#"/></ContentPack>)", kOtherSettingsGUID );
             addText( ioFiles, ioSource, "game/y/y.pack.xml", string( manifest.view() ) );
@@ -424,7 +427,7 @@ SW_TEST_CASE( PackReachabilityTest, ListedPacksAddTheirLinesAndAutomationOnlyPac
         Util::MemorySource source;
         files._listGameDomain.push_back( "game/x" );
         files._bIncludeAutomation = bIncludeAutomation;
-        Util::addText( files, source, "game/x/data/gamesettings.xml", "<GameSettings><startMap>game/x/maps/a.scene.xml</startMap></GameSettings>" );
+        Util::addText( files, source, "game/x/data/gamesettings.xml", "<GameSettings startMap=\"game/x/maps/a.scene.xml\" />" );
         Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
         Util::addText( files, source, "game/x/x.pack.xml", R"(<ContentPack><Depends pack="game/m"/><Depends pack="game/t" automationOnly="true"/><Data kind="gamesettings" asset="000000000000000000000000000000a1"/></ContentPack>)" );
         Util::addText( files, source, "game/m/m.pack.xml", R"(<ContentPack><Data kind="crops" owner="m" asset="000000000000000000000000000000c1"/></ContentPack>)" );
@@ -983,6 +986,41 @@ SW_TEST_CASE( PackReachabilityTest, RealPackRulesKeepRedirectTables )
         fixed_string<constant::buffer::kMax64> label;
         formatTruncated( label, "build target %#", BuildTargetInfo::getName( buildTarget ) );
         SW_EXPECT_TRUE_MSG( PackCooker::shouldIncludeFile( AssetRedirect::kFileName, PackItemSource::Source, config, "dx12", buildTarget ), label );
+    }
+}
+
+/**
+ * @brief [CookBenchTest] 맵 100 · 1 천 · 1 만 개(맵마다 메시 하나를 가리킨다)에서 담을 것을 고르는 비용입니다. 시간 문턱은 두지 않고 값을 로그(`CookBenchTest.DependencySelectionCost`)로 남긴다.
+ * @details 재는 법은 TestCookBench.cpp 머리말과 같다. 이 파일의 메모리 입구(`Util::MemorySource`)를 써서 디스크 읽기를 빼고 그래프 걷기 · 글 풀기만 잰다.
+ */
+SW_TEST_CASE( CookBenchTest, DependencySelectionCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
+    for ( const uint32 mapCount : { 100u, 1000u, 10000u } )
+    {
+        PackDependencyFiles files;
+        Util::MemorySource  source;
+        Util::addGame( files, source, "" );
+        Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" ); // 게임 설정의 시작 맵
+        for ( uint32 index = 0; index < mapCount; ++index )
+        {
+            StringBuilder<constant::buffer::kMax128> mapID;
+            StringBuilder<constant::buffer::kMax128> meshID;
+            StringBuilder<constant::buffer::kMax256> text;
+            mapID.appendFormat( "game/x/maps/bench_%#.scene.xml", index );
+            meshID.appendFormat( "common/models/bench_%#.mesh", index );
+            text.appendFormat( R"(<Scene><Entity mesh="%#"/></Scene>)", meshID.view() );
+            Util::addText( files, source, mapID.toString(), text.toString() );
+            Util::addBinary( files, meshID.toString() );
+        }
+        PackDependencySet result;
+        const Stopwatch   watch;
+        const bool        bCollected = Util::collect( params, Util::makeRules(), files, source, result );
+        SW_LOG_INFO_ID( "CookBenchTest.DependencySelectionCost", "%# maps: select %# us (%# roots, %# included)", mapCount, watch.getElapsed().toMicroseconds(), result._rootCount,
+                        result._uniqueIncluded.size() );
+        SW_EXPECT_TRUE( bCollected );
+        SW_EXPECT_TRUE( result._uniqueIncluded.size() >= size_t{ 2 } * mapCount ); // 맵과 그 메시가 모두 담겼다
     }
 }
 

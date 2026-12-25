@@ -186,6 +186,10 @@ namespace sw
          * @return 병사 번호이다. 모르는 병종이면 비어 있다.
          */
         optional<uint32> spawnUnit( const hashed_string& unitID, int32 team, float32 x, ConquestOrder order );
+        /** @brief @p team 의 병사를 뒤에 나온 것부터 @p count 명까지 없앱니다(개발 명령과 테스트용, 사건은 내지 않는다). 없앤 수를 반환합니다. */
+        int32 removeUnits( int32 team, int32 count );
+        /** @brief 반격 웨이브 하나를 지금 내보냅니다(간격 타이머가 부르는 것과 같다). 병종이 없거나 적 거점이 없으면 false 입니다. */
+        [[nodiscard]] bool spawnWave();
         /** @brief 자원을 더합니다. 음수이면 오류를 남기고 더하지 않습니다(쓰기는 비용으로만 합니다 — 음수 자원은 세이브가 거절합니다). */
         void addResource( const hashed_string& resource, float32 amount );
 
@@ -203,6 +207,10 @@ namespace sw
         int32 computePopulation() const;
         int32 computePopulationCap() const;
         int32 computeFreeWorkers() const;
+        /** @brief @p team 의 산 병사 수를 반환합니다. */
+        int32 computeUnitCount( int32 team ) const;
+        /** @brief 지휘관의 사기 버프를 받는 병사 수를 반환합니다. */
+        int32 computeMoraleBuffCount() const;
         /** @brief 플레이어 거점 수를 반환합니다. */
         int32 computeTerritory() const;
         /** @brief 지금 웨이브가 오면 몇 명인지 반환합니다(기본 수 + 지난 분 x 분당 증가 + (영토 - 1) x 거점당 증가). */
@@ -267,6 +275,7 @@ namespace sw
         bool                          isLaddered( int32 siteIndex, int32 attacker ) const;
         float32                       clampMove( int32 team, float32 fromX, float32 toX ) const;
         float32                       computeFormationX( const ConquestUnit& unit ) const;
+        [[nodiscard]] bool            hasMoraleBuff( int32 team, float32 x ) const;
         float32                       computeMoraleScale( int32 team, float32 x ) const;
         void                          applyAttack( int32 attacker, float32 baseDamage, float32 structureScale, const Target& target, float32& inoutDealt );
         [[nodiscard]] optional<int32> findHomeSiteIndex() const;

@@ -25,9 +25,6 @@
 #include <WinSock2.h>
 #include <MSWSock.h>
 #include <WS2tcpip.h>
-#include <cstring>
-#include <mutex>
-#include <thread>
 
 namespace sw
 {
@@ -147,7 +144,7 @@ namespace sw
             /** @brief ConnectEx 를 걸 작업 칸을 비워 돌려줍니다(받기 칸을 같이 쓴다 — 받기는 연결이 열린 뒤에 건다). */
             IocpOperation& beginConnectOperationLocked()
             {
-                std::memset( &_receiveOperation._overlapped, 0, sizeof( _receiveOperation._overlapped ) );
+                Memory::set( &_receiveOperation._overlapped, 0, sizeof( _receiveOperation._overlapped ) );
                 _receiveOperation._kind = IocpOperationKind::Connect;
                 _bConnectPosted         = SW_TRUE; // 바로 실패해도 실패 완료를 넣으므로 걸린 것으로 센다
                 return _receiveOperation;
@@ -194,7 +191,7 @@ namespace sw
                 if ( bCannotPostReceive )
                     return;
                 IocpOperation& operation = _receiveOperation;
-                std::memset( &operation._overlapped, 0, sizeof( operation._overlapped ) );
+                Memory::set( &operation._overlapped, 0, sizeof( operation._overlapped ) );
                 operation._kind = IocpOperationKind::Receive;
                 WSABUF buffer{};
                 buffer.len  = static_cast<ULONG>( _receiveBuffer.size() );
@@ -227,7 +224,7 @@ namespace sw
                     _arrSendBuffer[index].buf = reinterpret_cast<CHAR*>( const_cast<uint8*>( arrSpan[index]._pData ) );
                 }
                 IocpOperation& operation = _sendOperation;
-                std::memset( &operation._overlapped, 0, sizeof( operation._overlapped ) );
+                Memory::set( &operation._overlapped, 0, sizeof( operation._overlapped ) );
                 operation._kind = IocpOperationKind::Send;
                 if ( WSASend( _socket, _arrSendBuffer, static_cast<DWORD>( spanCount ), nullptr, 0, &operation._overlapped, nullptr ) == SOCKET_ERROR && WSAGetLastError() != WSA_IO_PENDING )
                 {
@@ -503,7 +500,7 @@ namespace sw
                 slot._bRetryDue.store( true, std::memory_order_release );
                 return;
             }
-            std::memset( &slot._operation._overlapped, 0, sizeof( slot._operation._overlapped ) );
+            Memory::set( &slot._operation._overlapped, 0, sizeof( slot._operation._overlapped ) );
             slot._operation._kind  = IocpOperationKind::Accept;
             slot._operation._index = slotIndex;
             DWORD bytes            = 0;

@@ -18,8 +18,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <cstring>
-
 SW_TEST_FILE_BEGIN( TestAsymmetricHorrorRules )
 
 // 비대칭 공포 키트의 규칙: 카탈로그, 공격과 빈사, 들기와 갈고리, 치료, 발전기와 스킬 체크, 판자, 창틀, 사물함, 탈출구와 해치, 결과, 상태 왕복과 꾸민 바이트 거절. 키트 Game_AsymmetricHorror(nogpu).
@@ -131,7 +129,7 @@ namespace
         TValue readAt( size_t offset ) const
         {
             TValue value{};
-            std::memcpy( &value, _listByte.data() + offset, sizeof( TValue ) );
+            Memory::copy( &value, _listByte.data() + offset, sizeof( TValue ) );
             return value;
         }
 
@@ -140,7 +138,7 @@ namespace
         [[nodiscard]] bool readPatched( const AsymmetricHorrorRulesCatalog& catalog, size_t offset, TValue value ) const
         {
             vector<uint8> listByte = _listByte;
-            std::memcpy( listByte.data() + offset, &value, sizeof( TValue ) );
+            Memory::copy( listByte.data() + offset, &value, sizeof( TValue ) );
             optional<AsymmetricHorrorMatch> restored = AsymmetricHorrorTestUtil::open( catalog );
             if ( restored.has_value() == false )
                 return false;

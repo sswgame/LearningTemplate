@@ -429,9 +429,9 @@ namespace sw
                 if constexpr ( std::is_same_v<std::remove_cv_t<std::remove_pointer_t<TDecay>>, utf8> )
                     pText = argument;
             }
-            else if constexpr ( std::is_convertible_v<const TDecay&, std::basic_string_view<utf8>> )
+            else if constexpr ( std::is_convertible_v<const TDecay&, string_view> )
             {
-                pText = std::basic_string_view<utf8>( argument ).data();
+                pText = string_view( argument ).data();
             }
             return pText != nullptr && pBuffer <= pText && pText < pBuffer + cellCount;
         }

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 _SESSIONS_FOLDER = Path(__file__).resolve().parent
-_NOT_TOOLS = frozenset({"__init__", "network_test_items","process_session"})   # 도구가 아니라 도구들이 쓰는 실행기
+_NOT_TOOLS = frozenset({"__init__", "network_test_items", "process_session", "resp_cache_server"})   # 도구가 아니라 도구들이 쓰는 실행기
 #: ctest 시한 가운데 세션 마감 뒤에 남겨 두는 초 — 남은 프로세스를 멈추고(프로세스마다 10 ~ 20 초) 판정 줄을 찍을 몫이다.
 SESSION_STOP_MARGIN_SECONDS = 60
 

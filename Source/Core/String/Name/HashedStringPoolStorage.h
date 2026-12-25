@@ -47,8 +47,8 @@ namespace sw
                 {
                     if ( lhs._hash != rhs._hash || lhs._stringLength != rhs._stringLength )
                         return false;
-                    return StringUtil::equals( std::basic_string_view<utf8>( lhs._pStr, lhs._stringLength ),
-                                               std::basic_string_view<utf8>( rhs._pStr, rhs._stringLength ), TextCase::IgnoreCase );
+                    return StringUtil::equals( string_view( lhs._pStr, lhs._stringLength ),
+                                               string_view( rhs._pStr, rhs._stringLength ), TextCase::IgnoreCase );
                 }
             };
 

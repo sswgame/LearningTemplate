@@ -10,7 +10,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from common.compile_database import HEADER_EXTENSIONS, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex
+from common.compile_database import HEADER_EXTENSIONS, INCLUDE_INDEX_CACHE_DIR, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex
+from common.git import get_main_working_tree
 from common.project_paths import UNIT_TEST_ROOT
 
 # 닿는 테스트 상한. merge-branch 는 묶음마다 App 을 한 번 띄우고(기동 · 케이스 몇 초) 60 이면 몇 분이다.
@@ -53,6 +54,12 @@ def select_nearest(list_changed: Sequence[str], map_rank: Mapping[str, tuple[boo
     set_changed = set(list_changed)
     list_dependent = sorted((name for name in map_rank if name not in set_changed), key=lambda name: (map_rank[name], name))
     return DependentSelection(list(dict.fromkeys(list_changed)), list_dependent, limit)
+
+
+def find_include_index_cache(tree_root: Path) -> Path:
+    """닿는 테스트를 고르는 역 포함 표의 캐시 폴더(본 트리 `build/Cache/IncludeIndexCache`, `IncludeIndex` 의 cache_folder). merge-branch 와 changed 단계가 같은 캐시를 나눈다.
+    캐시 없이는 부를 때마다 C++ 파일 7700 개를 모두 연다(2026-12-25 changed 단계에서 7~23 초, 캐시가 있으면 0.5 초)."""
+    return get_main_working_tree(tree_root) / INCLUDE_INDEX_CACHE_DIR
 
 
 def _list_pair_headers(path: str, tree_root: Path) -> list[str]:

@@ -20,7 +20,12 @@
 				<BoxPanel _orientation="Vertical" _spacing="8">
 					<BoxPanel _spacing="12">
 						<ButtonWidget _name="StepBack" _command="Replay.StepBack">
-							<TextWidget _text="-1s" />
+							<BoxPanel _spacing="6">
+								<TextWidget _styleClass="icon" _text="&#xE000;" _bLocalized="false">
+									<_slot _verticalAlignment="Center" />
+								</TextWidget>
+								<TextWidget _text="-1s" />
+							</BoxPanel>
 						</ButtonWidget>
 						<ButtonWidget _name="PlayPause" _command="Replay.TogglePause">
 							<TextWidget _name="PlayPauseLabel" _text="Pause" />
@@ -28,17 +33,27 @@
 						<ButtonWidget _name="Speed" _command="Replay.Speed">
 							<TextWidget _name="SpeedLabel" _text="x1" />
 						</ButtonWidget>
-						<SliderWidget _name="Scrub">
+						<SliderWidget _name="Scrub" _accessibleLabelledBy="TimeText">
 							<_slot _sizeRule="Fill" _verticalAlignment="Center" />
 						</SliderWidget>
 						<TextWidget _name="TimeText">
 							<_slot _widthOverride="140" _verticalAlignment="Center" />
 						</TextWidget>
 						<ButtonWidget _name="FreeCamera" _command="Replay.FreeCamera">
-							<TextWidget _text="Free camera" />
+							<BoxPanel _spacing="6">
+								<TextWidget _styleClass="icon" _text="&#xE001;" _bLocalized="false">
+									<_slot _verticalAlignment="Center" />
+								</TextWidget>
+								<TextWidget _text="Free camera" />
+							</BoxPanel>
 						</ButtonWidget>
 						<ButtonWidget _name="Close" _command="Replay.Close">
-							<TextWidget _text="Close" />
+							<BoxPanel _spacing="6">
+								<TextWidget _styleClass="icon" _text="&#xE003;" _bLocalized="false">
+									<_slot _verticalAlignment="Center" />
+								</TextWidget>
+								<TextWidget _text="Close" />
+							</BoxPanel>
 						</ButtonWidget>
 					</BoxPanel>
 					<BoxPanel _spacing="12">
@@ -46,7 +61,12 @@
 							<_slot _sizeRule="Fill" _verticalAlignment="Center" />
 						</TextInputWidget>
 						<ButtonWidget _name="Load" _command="Replay.Load">
-							<TextWidget _text="Load" />
+							<BoxPanel _spacing="6">
+								<TextWidget _styleClass="icon" _text="&#xE002;" _bLocalized="false">
+									<_slot _verticalAlignment="Center" />
+								</TextWidget>
+								<TextWidget _text="Load" />
+							</BoxPanel>
 						</ButtonWidget>
 					</BoxPanel>
 				</BoxPanel>

@@ -196,7 +196,7 @@ namespace sw
         if ( component.decomposeWorldMatrix( position, rotation, scale ) == false )
         {
             const hashed_string name = component.getOwnerName();
-            SW_LOG_ERROR_ONCE_FOR_ID( "PhysicsComponent.ZeroWorldScale", std::string_view( name.c_str(), name.size() ),
+            SW_LOG_ERROR_ONCE_FOR_ID( "PhysicsComponent.ZeroWorldScale", string_view( name.c_str(), name.size() ),
                                       "'%#' has a zero world scale axis (%#, %#, %#) - physics skips it until the scale is non-zero", name.c_str(), scale._x, scale._y,
                                       scale._z );
             return false;

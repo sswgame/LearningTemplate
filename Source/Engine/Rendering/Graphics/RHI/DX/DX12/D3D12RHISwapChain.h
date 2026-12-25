@@ -90,9 +90,9 @@ namespace sw
         void setBarrierValidator( const IRHIDevice* pWatcher ) { _pBarrierWatcher = pWatcher; }
 
         /** @brief 렌더 스레드 역할의 소유자를 맞춥니다(디바이스의 `onRenderThreadRoleChanged`). 빈 id 면 놓습니다. */
-        void attachRenderThread( std::thread::id owner )
+        void attachRenderThread( thread::id owner )
         {
-            if ( owner == std::thread::id{} )
+            if ( owner == thread::id{} )
                 _renderThread.detach();
             else
                 _renderThread.attachToThread( owner );

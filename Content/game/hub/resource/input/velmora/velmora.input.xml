@@ -55,10 +55,10 @@
 		<bind source="Key" code="LeftShift"/>
 		<bind source="Gamepad" code="B"/>
 	</action>
-	<!-- 야영지에서 증표로 받을 그릇을 하트 ↔ 지구력으로 바꾼다. 처형과 같은 패드 버튼이다. 처형은 전투 중에만, 바꾸기는 전투 밖에서만 듣는다 -->
+	<!-- 야영지에서 증표로 받을 그릇을 하트 ↔ 지구력으로 바꾼다(전투 밖에서만 듣는다) -->
 	<action name="Velmora.OrbReward" layer="Velmora" trigger="Pressed">
 		<bind source="Key" code="U"/>
-		<bind source="Gamepad" code="Back"/>
+		<bind source="Gamepad" code="LeftTrigger"/>
 	</action>
 	<!-- 영웅(VelmoraHeroViewComponent): 던지기 · 회수, 분노, 처형, 동행 부르기, 장치 갈아 끼우기 · 쓰기, 만들기 · 개조, 듣기 -->
 	<action name="Velmora.Throw" layer="Velmora" trigger="Pressed">

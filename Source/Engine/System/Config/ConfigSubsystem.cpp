@@ -13,7 +13,6 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
@@ -22,7 +21,8 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/GameSelection.h"
-#include "Engine/System/Config/PlatformConfigOverride.h"
+#include "Engine/System/Config/Serialization/ConfigText.h"
+#include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/ScriptReadMembers/GameConfig.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
@@ -31,43 +31,6 @@
 
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-
-namespace sw
-{
-    namespace
-    {
-        /** @brief @p fileObject 의 키마다 두 쪽 값이 같은 JSON 이면 경로를 담습니다. 파일 쪽이 객체면 안으로 들어간다(구조체 칸). */
-        void collectEqualMembers( const JSONValue& fileObject, const JSONValue& left, const JSONValue& right, const string& prefix,
-                                  vector<string>& outListKey )
-        {
-            for ( const string& key : fileObject.getMemberNames() )
-            {
-                StringBuilder<constant::buffer::kMax256> pathBuilder;
-                if ( prefix.empty() == false )
-                    pathBuilder.appendFormat( "%#.", prefix );
-                pathBuilder.append( key );
-                const string    path       = pathBuilder.toString();
-                const JSONValue fileValue  = fileObject.get( key );
-                const JSONValue leftValue  = left.get( key );
-                const JSONValue rightValue = right.get( key );
-                if ( leftValue.isValid() == false || rightValue.isValid() == false )
-                    continue;
-                const bool bRecurseIntoMembers = fileValue.isObject() && leftValue.isObject() && rightValue.isObject() && fileValue.getMemberNames().empty() == false;
-                if ( bRecurseIntoMembers )
-                {
-                    collectEqualMembers( fileValue, leftValue, rightValue, path, outListKey );
-                    continue;
-                }
-                // 글로 못 쓰는 값(잘못된 UTF-8)은 같다고 보지 않는다 - 같은 키로 모이면 파일에서 지워진다.
-                const expected<string> leftText  = leftValue.dump();
-                const expected<string> rightText = rightValue.dump();
-                const bool             bBothText = leftText.has_value() && rightText.has_value();
-                if ( bBothText && *leftText == *rightText )
-                    outListKey.push_back( path );
-            }
-        }
-    } // namespace
-} // namespace sw
 
 // 언리얼 스케일러빌리티 그룹(`sg.*`) · 유니티 품질 단계 자리. 기본 단계 high 는 바탕 값 그대로다. 사용자 옵션 `graphics.renderQuality` 가 값을 넣고(명령줄이 이긴다),
 // 바뀌면 엔진 설정을 제자리에서 다시 읽는다(`ConfigSubsystem::applyRenderQuality`).
@@ -215,19 +178,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::ExternalFailure, "the config file could not be read, or its _base chain could not be merged", pPath } );
         if ( pSection == nullptr )
             return text;
-        const string label = makeSourceLabel( pPath, pSection );
-        JSONDocument document;
-        if ( document.parse( text, pPath ) == false || document.getRoot().isObject() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the config file is not a JSON object of sections", pPath } );
-        const JSONValue section = document.getRoot().get( pSection );
-        if ( section.isValid() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the config section is missing", label } );
-        if ( section.isObject() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the config section is not a JSON object", label } );
-        expected<string> sectionText = section.dump();
-        if ( sectionText.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the config section could not be written back as JSON", label } );
-        return sectionText;
+        return ConfigText::extractSection( text, pPath, pSection );
     }
 
     string ConfigSubsystem::makeSourceLabel( const utf8* pPath, const utf8* pSection )
@@ -272,16 +223,14 @@ namespace sw
 
     bool ConfigSubsystem::collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outListKey )
     {
-        JSONDocument           fileDoc;
-        JSONDocument           leftDoc;
-        JSONDocument           rightDoc;
-        const expected<string> leftText     = JSONSerializer::serialize( pLeft, typeInfo );
-        const expected<string> rightText    = JSONSerializer::serialize( pRight, typeInfo );
-        const bool             bParseFailed = leftText.has_value() == false || rightText.has_value() == false || fileDoc.parse( jsonString ) == false ||
-                                              leftDoc.parse( *leftText ) == false || rightDoc.parse( *rightText ) == false;
-        if ( bParseFailed )
+        const expected<string> leftText  = JSONSerializer::serialize( pLeft, typeInfo );
+        const expected<string> rightText = JSONSerializer::serialize( pRight, typeInfo );
+        if ( leftText.has_value() == false || rightText.has_value() == false )
             return false;
-        collectEqualMembers( fileDoc.getRoot(), leftDoc.getRoot(), rightDoc.getRoot(), string(), outListKey );
+        const optional<vector<string>> listKey = ConfigText::findEqualKeys( jsonString, *leftText, *rightText );
+        if ( listKey.has_value() == false )
+            return false;
+        outListKey.insert( outListKey.end(), listKey->begin(), listKey->end() );
         return true;
     }
 

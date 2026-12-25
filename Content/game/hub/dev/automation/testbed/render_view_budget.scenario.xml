@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  렌더 텍스처 뷰 예산(gv_renderViewBudget 수 · gv_renderViewMegapixelBudget 픽셀 합) — 512 짜리 캡처 카메라 넷을 세우고 한 프레임에 그리는 수(RenderView.DrawnCount)를 본다.
+  넘친 뷰는 쉬는 뷰로 남는다(자리에서 빠지지 않는다 — RenderView.OverflowCount 0).
+  실행: App -scenario=dev/game/automation/testbed/render_view_budget.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.testbed.render_view_budget" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_stressTestMeshes" value="64"/>
+	<Launch variable="gv_stressTestAnimate" value="0"/>
+	<Launch variable="gv_stressTestTransparent" value="0"/>
+	<Launch variable="gv_stressTestViews" value="4"/>
+	<Launch variable="gv_renderViewBudget" value="0"/>
+	<Launch variable="gv_renderViewMegapixelBudget" value="0"/>
+	<WaitUntil watch="RenderView.DrawnCount" equals="4" timeoutFrames="120"/>
+	<Variable name="gv_renderViewBudget" value="1"/>
+	<WaitUntil watch="RenderView.DrawnCount" equals="1" timeoutFrames="10"/>
+	<Expect watch="RenderView.OverflowCount" equals="0"/>
+	<Variable name="gv_renderViewBudget" value="0"/>
+	<Variable name="gv_renderViewMegapixelBudget" value="0.6"/> <!-- 512 x 512 둘(0.52)은 들고 셋(0.79)은 넘는다 -->
+	<WaitUntil watch="RenderView.DrawnCount" equals="2" timeoutFrames="10"/>
+	<Pass/>
+</Scenario>

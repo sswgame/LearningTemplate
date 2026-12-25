@@ -19,7 +19,6 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Panels/Catalog/Model/CatalogValidation.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -229,21 +228,7 @@ namespace sw::editor
 
     void CatalogPanel::validateSavedFile()
     {
-        _session.clearValidation();
-        const string&        kindLabel = _session.getKindLabel();
-        const AssetTypeDesc* pKind     = kindLabel.empty() ? nullptr : AssetTypeRegistry::findType( kindLabel );
-        if ( pKind == nullptr )
-        {
-            _session.setStatus( SW_LOCKEY( "EdStatus", "CatalogKindNotRegistered" ) );
-            return;
-        }
-        vector<string> listWarning;
-        const bool     bLoaded = CatalogValidation::validate( *pKind, getLoadedAssetPath(), listWarning );
-        _session.onValidated( bLoaded, std::move( listWarning ) );
-        if ( _session.getValidationState() == CatalogFileSession::ValidationState::Passed )
-            SW_LOG_INFO_ID( "Catalog.ValidationPassed", "Catalog validation passed (%#)", kindLabel.c_str() );
-        else
-            SW_LOG_INFO_ID( "CatalogPanel.CatalogValidationFailedWarnings", "Catalog validation failed (%#): %# warnings", kindLabel.c_str(), _session.getWarnings().size() );
+        _session.validateSavedFile( getLoadedAssetPath() );
     }
 
     void CatalogPanel::restorePreviousFile()

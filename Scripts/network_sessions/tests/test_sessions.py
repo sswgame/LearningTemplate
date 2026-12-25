@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import sys
 import tempfile
 import unittest
@@ -17,12 +18,14 @@ from unittest import mock
 SCRIPTS_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SCRIPTS_ROOT))
 
+from common.config_file import CONFIG_BASE_KEY  # noqa: E402
 from common.golden_names import make_scenario_path  # noqa: E402
-from common.script_read_keys import DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember  # noqa: E402
-from network_sessions import login_connect_session, paired_animation_session, process_session, telemetry_session  # noqa: E402
+from common.script_read_keys import CrashReportManifestKey, DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember  # noqa: E402
+from network_sessions import destruction_session, local_store_session, login_connect_session, paired_animation_session, process_session, telemetry_session  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402
-from network_sessions.online_service_session import write_server_config  # noqa: E402
+from network_sessions.online_service_session import find_external_store_problems, write_server_config  # noqa: E402
+from network_sessions.resp_cache_server import RESPCacheServer  # noqa: E402
 
 
 def _hash_line(side: str, events: int, value: str) -> str:
@@ -30,8 +33,8 @@ def _hash_line(side: str, events: int, value: str) -> str:
     return f"[t] [Game] [Info] [tick=3] - [id:DestructionNetSession.HashLine] {json.dumps(body, separators=(',', ':'))}\n"
 
 
-def _paired_line(event: str, session: int, anchor: float = 0.0) -> str:
-    body = {PairedAnimationEventLineKey.session: session, PairedAnimationEventLineKey.anchor: anchor}
+def _paired_line(event: str, session: int, anchor: float = 0.0, distance: float = 1.5) -> str:
+    body = {PairedAnimationEventLineKey.session: session, PairedAnimationEventLineKey.anchor: anchor, PairedAnimationEventLineKey.distance: distance}
     return f"[t] [Game] [Info] [tick=3] - [id:PairedAnimationReplication.{event}] {json.dumps(body, separators=(',', ':'))}\n"
 
 
@@ -44,6 +47,14 @@ class NetChecks(unittest.TestCase):
         self.assertIn("client stopped", compare_logs(server, _hash_line("client", 1, "aa")).problems[0])
         self.assertIn("nothing was compared", compare_logs(server, "").problems[0])
 
+    def test_a_mismatched_client_must_end_at_the_last_server_hash(self) -> None:
+        server = _hash_line("server", 1, "aa") + _hash_line("server", 2, "bb")
+        mismatched = _hash_line("client", 1, "aa") + _hash_line("client", 2, "xx") + _hash_line("client", 3, "yy")
+        self.assertEqual(destruction_session.find_unreached_problems(server, mismatched + _hash_line("client", 2, "bb")), [])
+        self.assertIn("the client has xx", destruction_session.find_unreached_problems(server, mismatched)[0])
+        self.assertIn("the client has nothing", destruction_session.find_unreached_problems(server, "")[0])
+        self.assertIn("nothing broke", destruction_session.find_unreached_problems("", "")[0])
+
     def test_paired_animation_sessions_are_compared_by_session(self) -> None:
         compare = paired_animation_session.compare_logs
         server = "".join(_paired_line("ServerStart", session, session * 0.5) + _paired_line("ServerEnd", session) for session in range(1, 6)) + _paired_line("ServerJoin", 2, 1.25)
@@ -51,6 +62,10 @@ class NetChecks(unittest.TestCase):
         client = joined + "".join(_paired_line("ClientRestore", session, session * 0.5) + _paired_line("ClientEnd", session) for session in range(3, 6))
         self.assertEqual(compare(server, client).problems, [])
         self.assertIn("never sent", compare(server, client.replace('"anchor":1.25', '"anchor":1.5')).problems[0])
+        apart = _paired_line("ClientRestore", 4, 2.0)
+        self.assertEqual(compare(server, client.replace(apart, _paired_line("ClientRestore", 4, 2.0, 1.54))).problems, [])
+        self.assertIn("the actors of session 4 stand 1.6 m apart", compare(server, client.replace(apart, _paired_line("ClientRestore", 4, 2.0, 1.6))).problems[0])
+        self.assertIn("measured no distance", compare(server.replace('"distance":1.5', '"distance":0.0'), client).problems[0])
         self.assertIn("never restored session 4", compare(server, client.replace(_paired_line("ClientRestore", 4, 2.0), "")).problems[0])
         self.assertIn("never ended session 3", compare(server, client.replace(_paired_line("ClientEnd", 3), "")).problems[0])
         self.assertIn("stopped at session 2", compare(server, joined).problems[-1])
@@ -63,20 +78,75 @@ class NetChecks(unittest.TestCase):
         self.assertEqual(login_connect_session.find_same_spot_problems(rider, ("F.X", "F.Z"), near, ("R.X", "R.Z")), [])
         self.assertEqual(len(login_connect_session.find_same_spot_problems(rider, ("F.X", "F.Z"), far, ("R.X", "R.Z"))), 1)
 
+    def test_poker_results_of_two_seats_are_compared(self) -> None:
+        def seat(winner: float, chips: float) -> SimpleNamespace:
+            return SimpleNamespace(records=lambda: {"Hub.CardsWinnerSeat": winner, "Hub.CardsChips": chips})
+
+        self.assertEqual(login_connect_session.find_card_result_problems(seat(1.0, 88.0), seat(1.0, 112.0)), [])
+        self.assertEqual(len(login_connect_session.find_card_result_problems(seat(1.0, 88.0), seat(0.0, 100.0))), 2)
+
     def test_server_config_copy_takes_free_ports(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             field = ScriptMember.ServerConfig
             source, out = Path(folder) / "Source", Path(folder) / "Out"
             source.mkdir()
             out.mkdir()
-            (source / "Game.json").write_text(json.dumps({"_base": "../Base.json", field._gamePort: 1, field._servicePort: 2, "_keep": 3}), encoding="utf-8")
-            (source / "Game.online.json").write_text("{}", encoding="utf-8")
+            (source / "Game.json").write_text(json.dumps({CONFIG_BASE_KEY: "../Base.json", field._gamePort: 1, field._servicePort: 2, "_keep": 3}), encoding="utf-8")
+            (source / "Game.online.json").write_text(json.dumps({CONFIG_BASE_KEY: "Base.online.json"}), encoding="utf-8")
+            (Path(folder) / "Base.json").write_text(json.dumps({field._adminServicePort: 4}), encoding="utf-8")
             copied, service_port = write_server_config(out, source / "Game.json")
             config = json.loads(copied.read_text(encoding="utf-8"))
             self.assertEqual((config[field._servicePort], config["_keep"]), (service_port, 3))
-            self.assertEqual(Path(config["_base"]), (Path(folder) / "Base.json").resolve())
+            self.assertEqual(Path(config[CONFIG_BASE_KEY]), (Path(folder) / "Base.json").resolve())
+            online = json.loads((out / "Game.online.json").read_text(encoding="utf-8"))
+            self.assertEqual(Path(online[CONFIG_BASE_KEY]), (source / "Base.online.json").resolve())
             self.assertNotIn(config[field._gamePort], (1, 2))
-            self.assertTrue((out / "Game.online.json").is_file())
+            self.assertNotIn(config.get(field._adminServicePort), (None, 4), "바탕에만 적힌 고정 GM 포트가 사본에 남는다")
+
+    def test_login_server_copy_finds_its_base(self) -> None:
+        """허브 서버 설정의 `_base` 는 상대 경로다 - 사본이 그대로 베끼면 서버가 Config.BaseMissing 으로 뜨지 못한다."""
+        repository = SCRIPTS_ROOT.parent / process_session.HUB_SERVER_CONFIG
+        relative_base = json.loads(repository.read_text(encoding="utf-8"))[CONFIG_BASE_KEY]
+        with tempfile.TemporaryDirectory() as folder:
+            copied = login_connect_session.write_server(Path(folder), "Hub", 1, 2, {}, {}, {})
+            base = Path(json.loads(copied.read_text(encoding="utf-8"))[CONFIG_BASE_KEY])
+        self.assertTrue(base.is_absolute())
+        self.assertEqual(base, (repository.parent / relative_base).resolve())
+        self.assertTrue(base.is_file())
+
+    def test_external_store_replaces_every_store_line_of_the_copy(self) -> None:
+        field, cache_field = ScriptMember.ServerConfig, ScriptMember.ServerCacheEntry
+        with tempfile.TemporaryDirectory() as folder, RESPCacheServer() as cache_server:
+            out = Path(folder)
+            source = SCRIPTS_ROOT.parent / process_session.HUB_SERVER_CONFIG
+            store = {ScriptMember.ServerStoreEntry._driver: "sqlite"}
+            copied, _ = write_server_config(out, source, store=store, cache=cache_server.make_config_entry("test"))
+            config, original = json.loads(copied.read_text(encoding="utf-8")), json.loads(source.read_text(encoding="utf-8"))
+            self.assertEqual(config[field._mapStore], {name: store for name in original[field._mapStore]})
+            self.assertEqual(set(config[field._mapCache]), set(original[field._mapCache]))
+            self.assertTrue(all(entry[cache_field._driver] == "resp" for entry in config[field._mapCache].values()))
+
+            database = out / "online.sqlite"
+            self.assertEqual(len(find_external_store_problems(database, cache_server.state.command_counts)), 3)
+            database.write_bytes(b"x")
+            with socket.create_connection(cache_server.server_address) as client, client.makefile("rb") as reply:
+                for command in (b"*2\r\n$3\r\nGET\r\n$1\r\nk\r\n", b"*2\r\n$9\r\nSUBSCRIBE\r\n$1\r\nc\r\n"):
+                    client.sendall(command)
+                    reply.readline()
+            self.assertEqual(find_external_store_problems(database, cache_server.state.command_counts), [])
+
+    def test_only_one_saved_file_is_corrupted(self) -> None:
+        """직전 세대 사본이 있으면 저장소가 되돌아가 거절을 볼 수 없으므로 고치지 않고 까닭을 낸다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.assertNotEqual(local_store_session.corrupt_only_file(root, "ghost/kart_*"), "")
+            saved = root / "hub/SaveGames/ghost/kart_a.swls"
+            saved.parent.mkdir(parents=True)
+            saved.write_bytes(bytes(8))
+            self.assertEqual(local_store_session.corrupt_only_file(root, "ghost/kart_*"), "")
+            self.assertEqual(sum(byte != 0 for byte in saved.read_bytes()), 1)
+            (saved.parent / "kart_a.swls.prev").write_bytes(b"old")
+            self.assertIn("found", local_store_session.corrupt_only_file(root, "ghost/kart_*"))
 
     def test_match_servers_are_copies_of_the_hub_config(self) -> None:
         """세션 설정은 저장소 설정의 사본이라 필수 칸이 늘어도 따라온다. 두 서버가 달라야 하는 칸(신원 · 배정 주소 · 게임 서버 여부)과 시드 계정만 본다."""
@@ -91,6 +161,17 @@ class NetChecks(unittest.TestCase):
         self.assertEqual(set(hub), set(repository) - {online._publicAddress})
         self.assertEqual(set(match[online._mapKit]["matchmaking"]), set(repository[online._mapKit]["matchmaking"]))
 
+    def test_bots_config_raises_only_the_shared_address_limits(self) -> None:
+        """봇은 한 주소에서 함께 로그인한다 - 상한은 사본에서만 봇 수보다 크고, 티켓은 봇이 청하는 서버 이름을 가리킨다."""
+        online, account = ScriptMember.OnlineServerConfig, ScriptMember.AccountKitConfig
+        config = login_connect_session.make_bots_online_config()
+        login = config[online._mapKit]["account"][account._login]
+        self.assertGreater(config[online._maxConnectionsPerRemote], login_connect_session._BOT_COUNT)
+        self.assertGreater(config[online._requestBurstPerRemote], login_connect_session._BOT_COUNT)
+        self.assertGreater(login[ScriptMember.LoginSettings._attemptBurst], login_connect_session._BOT_COUNT)
+        self.assertEqual(config[online._mapKit]["gameConnect"][ScriptMember.AccountGameConnectKitConfig._serverName], login_connect_session._MMO_SERVER_NAME)
+        self.assertTrue((SCRIPTS_ROOT.parent / login_connect_session._BOT_SCENARIO).is_file())
+
     def test_telemetry_run_failure_is_a_problem(self) -> None:
         """기다린 줄이 오지 않은 실행은 판정 문제로 남는다(찍기만 하면 수신기 판정만으로 OK 가 났다). 띄우는 것은 곧 끝나는 이 파이썬이다."""
         with tempfile.TemporaryDirectory() as folder:
@@ -102,6 +183,17 @@ class NetChecks(unittest.TestCase):
                     telemetry_session.run_once(group, Path(sys.executable), 1, 1, True, {}, problems)
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("run 1 logged no", problems[0])
+
+    def test_refused_crash_report_stays_queued(self) -> None:
+        """거절당한 크래시 묶음은 보낼 줄에 시도 수 1 로 남아야 한다. 새 묶음이 없거나 상태 · 시도 수가 다르면 문제다."""
+        def manifest(state: str, attempts: int) -> dict:
+            return {CrashReportManifestKey.state: state, CrashReportManifestKey.attempts: attempts}
+
+        old = {"old": manifest("local", 0)}
+        for after, session, problem_count in (({"new": manifest("queued", 1)}, "new", 0), ({"new": manifest("sent", 0)}, "new", 1), ({"new": manifest("queued", 0)}, "new", 1), ({}, "", 1)):
+            problems: list[str] = []
+            self.assertEqual(telemetry_session.find_refused_report(old, {**old, **after}, problems), session)
+            self.assertEqual(len(problems), problem_count, problems)
 
     def test_every_item_session_ends_before_its_ctest_timeout(self) -> None:
         for item in read_items():

@@ -270,6 +270,8 @@ namespace sw
         void collectStreamingFloorShapes( const float3& scale, vector<PhysicsShapeDesc3D>& outListShape ) const override;
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
         void onRegister( GameObjectManager& manager ) override;
+        /** @brief 스텝 창구(`ICharacterMoveListener`)에 이 캐릭터가 떨어진다고 알린 뒤 물리 몫을 뺍니다. */
+        void onUnregister( GameObjectManager& manager ) override;
         void onPhysicsFrameBegin( const FixedStepContext& context );
         /** @brief 이번 스텝의 속도를 정해 씬에 이동을 넣습니다(`ScenePhysicsSubsystem::queueCharacterMove` — 씬이 모든 캐릭터를 한 번에 옮긴다, 감사 S-8). */
         void onPrePhysicsStep( const FixedStepContext& context );
@@ -390,6 +392,8 @@ namespace sw
 
         /** @brief @p character 의 스텝이 끝났습니다. @p stepVelocity 는 백엔드에 넘긴 속도(요청 + 루트 모션 + 면 + 공중 관성, 수직 포함), @p result 는 그 결과입니다. */
         virtual void onCharacterStep( const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result ) = 0;
+        /** @brief @p character 가 소유 오브젝트에서 떨어집니다(게임 스레드). 캐릭터마다 든 것을 놓는다 — 스폰과 제거를 되풀이하는 판에서 사라진 캐릭터의 몫이 쌓이지 않는다. */
+        virtual void onCharacterUnregistered( const CharacterControllerComponent& character ) = 0;
 
         SW_SUBSYSTEM_SLOT( ICharacterMoveListener, Optional, HostOnly );
     };

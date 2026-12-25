@@ -153,8 +153,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 줄 칸 @p pField 의 속성 이름입니다. 읽기(`RigAsset::parseTarget` · `RigNode::parseCommon`)가 쓰는 PROPERTY(RigNodeParams.h) 하나에서 받는다.
-             * @details 목록 이름(targets · nodes)도 읽기와 같은 칸(`RigAssetRootParams`)에서 받는다.
+             * @brief 줄 칸 @p pField 의 속성 이름입니다. 읽기가 쓰는 PROPERTY 하나에서 받는다.
              */
             template <typename TParams, typename TField>
             static string getKey( TField TParams::* pField )
@@ -252,11 +251,10 @@ namespace sw::editor
             return false;
         }
         // 변형(`_base`) 파일은 고친 대상 · 노드를 이름 열쇠의 덮어쓰기 줄로 더한다 — 물려받은 줄은 파일에 없고, 펼친 한 벌을 쓰면 부모가 끊긴다.
-        const bool               bVariant = DataInheritance::findBasePath( xmlText ).empty() == false;
-        const RigAssetRootParams rootShape{};
-        XMLNode                  nodes = XMLFields::findFieldChild( root, rootShape, rootShape._listNode );
+        const bool bVariant = DataInheritance::findBasePath( xmlText ).empty() == false;
+        XMLNode    nodes    = root.findChild( RigAssetRootParams::kNodesElement );
         if ( nodes.isValid() == false && bVariant )
-            nodes = XMLFields::appendFieldChild( root, rootShape, rootShape._listNode );
+            nodes = root.appendChild( RigAssetRootParams::kNodesElement );
         if ( nodes.isValid() == false )
         {
             SW_LOG_ERROR_ID( "RigFileRewrite.RigNoNodesRig", "Rig '%#': no 'nodes', rig settings not saved", sourceLabel );
@@ -305,10 +303,10 @@ namespace sw::editor
             (void)nodes.appendClone( itemDocument.getRoot() );
         }
 
-        XMLNode    targets            = XMLFields::findFieldChild( root, rootShape, rootShape._listTarget );
+        XMLNode    targets            = root.findChild( RigAssetRootParams::kTargetsElement );
         const bool bVariantHasTargets = bVariant && saveParams._listTarget.empty() == false;
         if ( targets.isValid() == false && bVariantHasTargets )
-            targets = XMLFields::appendFieldChild( root, rootShape, rootShape._listTarget );
+            targets = root.appendChild( RigAssetRootParams::kTargetsElement );
         for ( const RigTargetSaveParams& params : saveParams._listTarget )
         {
             const bool bFound = RigSaveParamsInternal::writeNamedItem( targets, bVariant, RigSaveParamsInternal::getKey( &RigTargetDef::_name ), params._name,
@@ -400,8 +398,7 @@ namespace sw::editor
         const XMLNode root = Internal::parseForEdit( document, xmlText, sourceLabel );
         if ( root.isValid() == false )
             return;
-        const RigAssetRootParams rootShape{};
-        const XMLNode            nodes = XMLFields::findFieldChild( root, rootShape, rootShape._listNode );
+        const XMLNode nodes = root.findChild( RigAssetRootParams::kNodesElement );
         if ( nodes.isValid() == false )
             return;
         const string nameKey    = Internal::getKey( &RigNodeCommonParams::_name );
@@ -481,7 +478,7 @@ namespace sw::editor
         EditorTransaction        transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         const string_view        rigPath  = modifier.getRigPath();
         const optional<DiskPath> readPath = EditorPaths::getAssetPaths().findLooseFile( rigPath );
-        AssetWriter              writer;
+        AssetWriter              writer{ AssetWriteBaseline::Captured };
         string                   text;
         if ( readPath.has_value() == false || writer.readText( *readPath, text ) == false )
             return string( "The rig file could not be read" );

@@ -1,0 +1,12 @@
+IESNA:LM-63-2002
+[TEST] synthetic table, not a measured luminaire
+[MANUFAC] none
+[LUMINAIRE] oval test spot - wide on the horizontal 0 plane, narrow on the 90 plane
+TILT=NONE
+1 -1 1 6 3 1 2 0 0 0
+1 1 10
+0 10 20 30 40 90
+0 45 90
+1000 1000 1000 1000 1000 0
+1000 1000 1000 1000 1000 0
+1000 1000 0 0 0 0

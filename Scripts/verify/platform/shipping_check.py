@@ -12,6 +12,7 @@ Scripts/verify/platform/shipping_check.py
 | `Ninja-Shipping`(플레이어 Client 배포본) | `App -unattended` 가 주 창을 만들면 창을 닫는다(WM_CLOSE) | 그때까지 살아 있고 0 으로 끝난다 |
 | `Ninja-Shipping` | `App -unattended` + 배포가 받지 않는 인자 전부(개발 표 `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx` · `FileServeArgumentList.xxx` — `-test` · `-scenario=x` · `-EnableEditor` · `-fileserve=x` …) | 0 이 아닌 코드로 곧 끝나고, 표준 오류에 그 인자마다 모르는 인자 오류가 있다(배포 구성은 그 철자를 등록하지 않는다) |
 | `Ninja-Shipping-Server`(Linux 호스트는 `Linux-Shipping-Server`) | `Server -server-config=<운영 포트를 연 사본>` 이 `/readyz` 200 을 답하면 종료 신호(Windows Ctrl+Break · POSIX SIGTERM) | 그때까지 살아 있고 0 으로 끝난다 |
+| `Ninja-Shipping-Server`(Windows, 관리자 권한) | `Server -service` 를 이 실행만의 이름으로 등록해 시작하고, RUNNING 이 되면 정지를 청한 뒤 등록을 지운다 | 종료 코드 0 으로 STOPPED 가 되고 등록이 남지 않는다. 권한이 없으면 등록하지 않고 SKIP 으로 적는다 |
 | `Ninja-Shipping` | 리플레이 녹화: `App -unattended -replayRecord=<파일> -replayRecordTicks=<REPLAY_RECORD_TICKS>` 가 그 틱을 기록하고 스스로 끝난다 | 0 으로 끝나고 파일이 생겼다 |
 | `Ninja-Shipping` | 리플레이 재생 검증: `App -unattended -replay=<녹화 파일> -replayExit` | 스스로 0 으로 끝난다(끝까지 기록과 같은 해시) |
 | `Ninja-Shipping` | 리플레이 잘림 거절 · 판 거절: 끝을 자른 사본 · 판 칸을 올린 사본으로 같은 실행 | 11(`LoadError`)로 끝나고 로그에 그 거절 줄이 있다 |
@@ -35,6 +36,8 @@ Scripts/verify/platform/shipping_check.py
 
 로그는 `build/<프리셋>/Testing/Logs/ShippingCheck.<이름>.log` 이다. 끝에 로그마다 [Error] · [Warning] 줄을 모아 찍는다 — 기대한 줄이 아닌 [Error] 가 있으면 실패다.
 
+이 파일은 띄우는 확인과 묶음이고, 이미지 · `Bin` 을 훑는 검사는 `shipping_image_scan.py`, 결과와 로그 줄 판정은 `shipping_result.py` 다.
+
 사용법(명령은 묶음 검증의 하위 명령이다 — build 단계가 이것을 부른다):
     py -3 -m Scripts preflight shipping-check                 # 빌드 + 실행
     py -3 -m Scripts preflight shipping-check --skip-build    # 지어 둔 산출물만 띄운다
@@ -48,27 +51,29 @@ import re
 import signal
 import socket
 import subprocess
+import time
 import urllib.request
-from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable
 
 from common import app_arguments
 from common.app_exit_codes import AppExitCode
 from common.condition_wait import wait_until
+from common.config_file import require_config_copy
 from common.http_server import free_port
 from common.exit_code import ExitCode
-from common.project_constants import ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS
+from common.project_constants import ENV_SW_USER_DATA_ROOT, GAME_NAME, HOST_SHIPPING_SERVER_PRESET, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, WINDOWS_SHIPPING_SERVER_PRESET
 from common.script_read_keys import ScriptMember
 from common.time_limits import read_script_time_limit
 from common.host_platform import executable_name, is_windows_host
-from common.project_paths import get_bin_dir, get_build_dir, is_test_path
+from common.project_paths import get_bin_dir, get_build_dir
 from common.run_process import run_process, spawn_process
 from common.cmake_build import run_cmake
 from assets.asset_guid import make_source_disk_path
-from generators.dev_source_folders import is_dev_kind_path, load_tables
 from packaging.pack_files import PACK_FOLDER_NAME, list_pack_name_of_game, list_sibling_packs
 from packaging.pack_index import PackIndexError, read_pack_paths
+from verify.platform.shipping_image_scan import validate_shipping_images, validate_no_libraries
+from verify.platform.shipping_result import SmokeResult, evaluate_result, report_log_lines
 
 #: 배포 App 의 주 창 · 배포 서버의 준비(`/readyz` 200)를 기다리는 상한(초). 조건이 서면 곧바로 닫는다.
 START_TIMEOUT_SECONDS = read_script_time_limit("_shippingStartSeconds")
@@ -81,7 +86,6 @@ EXIT_TIMEOUT_SECONDS = read_script_time_limit("_shippingExitSeconds")
 MAIN_WINDOW_CLASS = "SWEngineWindowClass_OWNDC"
 #: 등록되지 않은 철자를 받았을 때 명령줄이 남기는 오류(`CommandLine::parseArgumentLine` — 뒤에 받은 키 `-name` 이 붙는다).
 UNKNOWN_ARGUMENT_ERROR = "No argument matches"
-LOG_LINE_PATTERN = re.compile(r"\[(Error|Warning)\]")
 #: 리플레이 실행이 스스로 끝나기를 기다리는 상한(초) — 기동과 녹화 길이를 덮는다. 끝나면 바로 돌아온다.
 REPLAY_PLAY_TIMEOUT_SECONDS = START_TIMEOUT_SECONDS * 2 + EXIT_TIMEOUT_SECONDS
 #: 리플레이 녹화 줄이 기록할 틱 수(`-replayRecordTicks`) — 키 간격(60 틱)을 세 번 넘겨 탐색 키 · 프레임 dt · 상태 해시가 모두 담긴다.
@@ -92,33 +96,6 @@ REPLAY_VERSION_OFFSET = 4
 REPLAY_CUT_BYTES = 5
 #: `-replay` 파일을 읽기 경계가 거절했을 때 리플레이 세션이 남기는 오류(`ReplaySubsystem::startLaunchRequest`).
 REPLAY_REFUSED_ERROR = "-replay could not read"
-#: 테스트용 전역 변수 정의(`SW_TEST_GLOBAL_VARIABLE( 형, gv_이름, …)`) — 배포 실행 파일에 이 이름이 남으면 안 된다.
-TEST_VARIABLE_PATTERN = re.compile(r"SW_TEST_GLOBAL_VARIABLE(?:_RANGE)?\(\s*[^,]+?,\s*(gv_\w+)")
-#: 개발 등록(개발 명령 · 감시 값 · 디버그 HUD)의 이름 — 둘째 인자가 문자열 하나인 줄만 뽑는다(`SW_DEV_COMMAND( 변수, "이름", …)`, 이어 붙인 글은 이름이 정해지지 않는다).
-DEV_REGISTRATION_PATTERN = re.compile(r'\b(?:SW_DEV_(?:SCENE_|SECRET_|RENDER_STABLE_)?COMMAND|SW_AUTOMATION_\w*WATCH|SW_DEBUG_HUD_(?:CATEGORY|SECTION))\(\s*\w+\s*,\s*"([^"\\]+)"\s*[,)]')
-#: 런타임 소스의 문자열 글 — 개발 등록 이름과 같은 글이면 실행 파일에 있어도 등록이 남은 것으로 보지 않는다.
-STRING_LITERAL_PATTERN = re.compile(r'"((?:[^"\\\n]|\\.)*)"')   # 빈 글 `""` 도 먹어야 다음 글의 여는 따옴표를 닫는 따옴표로 읽지 않는다
-#: 번역 키(`SW_LOCALIZED_MESSAGE( "Western", "Money" )` 는 `"Western" "." "Money"` 로 이어 붙인 글 `Western.Money` 다) — 감시 값 이름과 같은 꼴이라 런타임 글로 센다.
-LOCALIZATION_KEY_PATTERN = re.compile(r'\bSW_LOC\w*\(\s*"([^"\\]+)"\s*,\s*"([^"\\]+)"')
-#: 소스에 문자열 글이 없어도 배포 이미지에 있는 개발 등록 이름 — 이름 → 까닭.
-NAMES_REFLECTION_ALSO_USES = {"movement": "`FUNCTION` 매개변수 이름(`CommerceDemoComponent::moveCargo( int32 movement )`)을 리플렉션이 글로 싣는다"}
-#: 이름을 훑는 소스(X 매크로 표 `.xxx` 도 런타임 글을 담는다).
-NAME_SOURCE_SUFFIXES = (".cpp", ".h", ".inl", ".xxx")
-
-
-#: 배포 `Bin` 에 남아도 되는 DLL 파일 이름(소문자). 비어 있다 — 더하려면 정적으로 링크할 수 없는 사유를 그 줄에 적는다.
-ALLOWED_SHIPPING_DLL_NAMES: frozenset[str] = frozenset()
-
-
-@dataclass
-class SmokeResult:
-    """띄운 실행 하나의 결과."""
-
-    name: str
-    log_path: Path
-    passed: bool
-    reason: str
-    list_expected_error: list[str] = field(default_factory=list)
 
 
 # 빌드의 쿠킹 단계(CookAssets — cmake/Modules/Build/CookTargets.cmake 의 `-log-file`)가 남기는 로그 이름이다. 두 곳이 같은 이름을 쓴다.
@@ -332,12 +309,12 @@ def _send_shutdown_signal(process: subprocess.Popen) -> None:
         process.send_signal(signal.SIGTERM)
 
 
-def _write_server_config_with_ops_port(project_root: Path, log_path: Path) -> tuple[Path, int]:
+def write_server_config_with_ops_port(project_root: Path, log_path: Path) -> tuple[Path, int]:
     """
     서버 설정(`Config/Server/<게임>.json`) 사본에 운영 포트(`_opsPort`, 루프백 빈 포트)를 연 파일을 로그 옆에 쓴다. 준비는 그 포트의 `/readyz` 로 본다
     (틱이 돌고 드레인 중이 아니면 200 — `ServiceHealthRegistry::isReadyLocked`). 배포 로거는 경고 이상만 써서 준비 줄을 기다릴 수 없다.
     """
-    config = json.loads((project_root / "Config" / "Server" / f"{GAME_NAME}.json").read_text(encoding="utf-8"))
+    config = require_config_copy(project_root / "Config" / "Server" / f"{GAME_NAME}.json")
     port = free_port(socket.SOCK_STREAM)
     config[ScriptMember.ServerConfig._opsPort] = port
     config_path = log_path.with_suffix(".server.json")
@@ -363,7 +340,7 @@ def run_server(project_root: Path) -> SmokeResult:
     executable = get_bin_dir(preset, project_root) / executable_name("Server")
     if executable.is_file() is False:
         return SmokeResult("Server", log_path, False, f"{executable} is missing")
-    config_path, ops_port = _write_server_config_with_ops_port(project_root, log_path)
+    config_path, ops_port = write_server_config_with_ops_port(project_root, log_path)
     creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP if is_windows_host() else 0
     process = spawn_process([executable, app_arguments.option("log-file", log_path), app_arguments.option("server-config", config_path)], cwd=project_root,
                             environment=_make_run_environment(project_root, preset), creationflags=creation_flags)
@@ -380,6 +357,84 @@ def run_server(project_root: Path) -> SmokeResult:
         process.kill()
         return SmokeResult("Server", log_path, False, f"did not exit within {EXIT_TIMEOUT_SECONDS}s after the shutdown signal")
     return SmokeResult("Server", log_path, exit_code == 0, f"exit code {exit_code}")
+
+
+#: `sc queryex` 의 상태 · 종료 코드 줄. `STATE` 칸 이름은 Windows 표시 언어로 번역되므로(한국어 `상태`) 번역되지 않는 상태 낱말로 찾는다.
+SERVICE_STATE_PATTERN = re.compile(r":\s*\d\s+(STOPPED|START_PENDING|STOP_PENDING|RUNNING|CONTINUE_PENDING|PAUSE_PENDING|PAUSED)\b")
+SERVICE_EXIT_CODE_PATTERN = re.compile(r"\b(WIN32|SERVICE)_EXIT_CODE\s*:\s*(\d+)")
+#: 등록한 서비스가 도는 계정 — 기본값(LocalSystem)은 이 기계의 모든 권한이라 빌드 산출물을 그 계정으로 띄우지 않는다.
+SERVICE_ACCOUNT = "NT AUTHORITY\\LocalService"
+
+
+def parse_service_state(text: str) -> tuple[str, int]:
+    """`sc queryex` 의 출력에서 (상태 낱말, 0 이 아닌 첫 종료 코드)를 뽑는다. 상태 줄이 없으면(등록이 없다) 빈 글이다."""
+    state = SERVICE_STATE_PATTERN.search(text)
+    list_code = [int(code) for _, code in SERVICE_EXIT_CODE_PATTERN.findall(text)]
+    return (state.group(1) if state else ""), next((code for code in list_code if code != 0), 0)
+
+
+def is_elevated() -> bool:
+    import ctypes
+    return bool(ctypes.windll.shell32.IsUserAnAdmin())
+
+
+def _query_service(name: str) -> tuple[str, int]:
+    return parse_service_state(run_process(["sc.exe", "queryex", name]).stdout)
+
+
+def set_service_environment(name: str, project_root: Path, preset: str) -> None:
+    """SCM 은 이 프로세스의 환경을 넘기지 않는다 — 사용자 데이터 폴더를 빌드 폴더 아래로 돌리는 값을 서비스 등록에 적는다."""
+    import winreg
+    value = f"{ENV_SW_USER_DATA_ROOT}={(_make_run_environment(project_root, preset) or {})[ENV_SW_USER_DATA_ROOT]}"
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, rf"SYSTEM\CurrentControlSet\Services\{name}", 0, winreg.KEY_SET_VALUE) as key:
+        winreg.SetValueEx(key, "Environment", 0, winreg.REG_MULTI_SZ, [value])
+
+
+def _run_registered_service(name: str, project_root: Path) -> tuple[bool, str]:
+    """등록해 둔 서비스를 시작 → RUNNING → 정지 → STOPPED 로 돌린다. (통과, 까닭)을 돌려준다."""
+    set_service_environment(name, project_root, WINDOWS_SHIPPING_SERVER_PRESET)
+    started = run_process(["sc.exe", "start", name])
+    if started.return_code != 0:
+        return False, f"sc start failed ({started.return_code}): {started.stdout.strip()}"
+    if wait_until(lambda: _query_service(name)[0] == "RUNNING", START_TIMEOUT_SECONDS, stop=lambda: _query_service(name)[0] == "STOPPED") is False:
+        state, exit_code = _query_service(name)
+        return False, f"did not reach RUNNING within {START_TIMEOUT_SECONDS}s (state {state}, exit code {exit_code})"
+    stopped = run_process(["sc.exe", "stop", name])
+    if stopped.return_code != 0:
+        return False, f"sc stop failed ({stopped.return_code}): {stopped.stdout.strip()}"
+    if wait_until(lambda: _query_service(name)[0] == "STOPPED", EXIT_TIMEOUT_SECONDS) is False:
+        return False, f"did not stop within {EXIT_TIMEOUT_SECONDS}s (state {_query_service(name)[0]})"
+    exit_code = _query_service(name)[1]
+    return exit_code == 0, f"RUNNING then STOPPED, exit code {exit_code}"
+
+
+def run_windows_service(project_root: Path) -> SmokeResult:
+    """배포 서버를 Windows 서비스로 등록해 시작 · 정지를 본다(`WindowsServiceHost`). 등록 이름은 이 실행만의 것이고, 어떻게 끝나든 지운다."""
+    preset = WINDOWS_SHIPPING_SERVER_PRESET
+    log_path = _make_log_path(project_root, preset, "WindowsService")
+    if is_windows_host() is False or is_elevated() is False:
+        reason = "Windows only" if is_windows_host() is False else "registering a service needs an elevated (administrator) shell"
+        return SmokeResult("WindowsService", log_path, True, reason, skipped=True)
+    executable = get_bin_dir(preset, project_root) / executable_name("Server")
+    if executable.is_file() is False:
+        return SmokeResult("WindowsService", log_path, False, f"{executable} is missing")
+    config_path, _ = write_server_config_with_ops_port(project_root, log_path)
+    name = f"SwServerShippingCheck-{os.getpid()}-{time.time_ns()}"
+    command_line = subprocess.list2cmdline([str(executable), app_arguments.flag("service"), app_arguments.option("log-file", log_path),
+                                            app_arguments.option("server-config", config_path)])
+    created = run_process(["sc.exe", "create", name, "binPath=", command_line, "start=", "demand", "obj=", SERVICE_ACCOUNT])
+    if created.return_code != 0:
+        return SmokeResult("WindowsService", log_path, False, f"sc create failed ({created.return_code}): {created.stdout.strip()}")
+    try:
+        passed, reason = _run_registered_service(name, project_root)
+    finally:
+        if _query_service(name)[0] != "STOPPED":
+            run_process(["sc.exe", "stop", name])   # 진 실행이 띄운 채 남긴 서버 — 멈추지 않으면 등록이 "삭제 예정" 으로 남는다
+            wait_until(lambda: _query_service(name)[0] == "STOPPED", EXIT_TIMEOUT_SECONDS)
+        deleted = run_process(["sc.exe", "delete", name])
+    if deleted.return_code != 0:
+        return SmokeResult("WindowsService", log_path, False, f"{reason}, but sc delete {name} failed ({deleted.return_code})")
+    return SmokeResult("WindowsService", log_path, passed, reason)
 
 
 def run_dev_arguments_rejected(project_root: Path) -> SmokeResult:
@@ -400,117 +455,6 @@ def run_dev_arguments_rejected(project_root: Path) -> SmokeResult:
     if list_accepted:
         reason += f", accepted: {' '.join(list_accepted[:20])}"
     return SmokeResult("DevArguments", log_path, passed, reason, [UNKNOWN_ARGUMENT_ERROR])
-
-
-@dataclass(frozen=True)
-class AbsentNames:
-    """배포 실행 파일에 없어야 할 이름 — `Source/` 를 한 번 훑어 모은다(두 번 훑으면 그만큼 느리다)."""
-
-    test_variables: list[str]      # `SW_TEST_GLOBAL_VARIABLE` 의 `gv_…`(.cpp)
-    dev_registrations: list[str]   # 개발 명령 · 감시 값 · 디버그 HUD 의 등록 이름 가운데 런타임 소스에 같은 글이 없는 것
-
-
-def collect_absent_names(project_root: Path) -> AbsentNames:
-    """
-    배포 구성은 개발 등록 매크로를 짓지 않으니 등록 이름 글도 배포 실행 파일에 없어야 한다. 다만 런타임 소스(Dev · Editor 종류 밖, DevFolders.json)가
-    같은 글을 쓰면(`"object.destroy"` 게임 액션 · `"pause"` 기믹 인자) 실행 파일에 있어도 등록이 남은 것이 아니라 뺀다. 테스트 폴더는 배포 구성이 짓지 않는다.
-    """
-    tables = load_tables(project_root)
-    set_test: set[str] = set()
-    set_dev: set[str] = set()
-    set_runtime_literal: set[str] = set()
-    for path in (project_root / "Source").rglob("*"):
-        if path.suffix not in NAME_SOURCE_SUFFIXES or is_test_path(path.relative_to(project_root)):
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        if path.suffix == ".cpp":
-            set_test.update(TEST_VARIABLE_PATTERN.findall(text))
-        set_dev.update(DEV_REGISTRATION_PATTERN.findall(text))
-        if not is_dev_kind_path(path.relative_to(project_root).as_posix(), tables):
-            set_runtime_literal.update(STRING_LITERAL_PATTERN.findall(text))
-            set_runtime_literal.update(f"{namespace}.{key}" for namespace, key in LOCALIZATION_KEY_PATTERN.findall(text))
-    return AbsentNames(sorted(set_test), sorted(set_dev - set_runtime_literal - NAMES_REFLECTION_ALSO_USES.keys()))
-
-
-#: 실행 파일 안의 C 문자열 하나(앞이 글자가 아니고 NUL 로 끝나는 두 바이트 이상의 글). UTF-8 이름도 맞게 0x80 위 바이트를 글자로 센다.
-C_STRING_PATTERN = re.compile(rb"(?<![\x20-\x7e\x80-\xff])([\x20-\x7e\x80-\xff]{2,})\x00")
-
-
-def find_names_left(data: bytes, list_name: list[str], whole_string: bool) -> list[str]:
-    """@p data 에 남은 @p list_name 의 이름. 이름마다 실행 파일 전체를 훑으면 이름 수 × 실행 파일 크기라 한 번만 훑는다.
-    @p whole_string 이면 C 문자열 하나와 같은 이름만 남은 것이다(짧은 명령 이름 `help` 가 다른 글 속에 든 것은 아니다). 아니면 글 어디든 맞고(긴 이름 먼저),
-    다른 이름을 품은 긴 이름이 남으면 긴 이름만 적힌다."""
-    if not list_name:
-        return []
-    if whole_string:
-        set_name = {name.encode("utf-8") for name in list_name}
-        return sorted({text.decode("utf-8", errors="replace") for text in C_STRING_PATTERN.findall(data) if text in set_name})
-    name_pattern = re.compile(b"|".join(re.escape(name.encode("utf-8")) for name in sorted(list_name, key=len, reverse=True)))
-    return sorted({match.decode("utf-8") for match in name_pattern.findall(data)})
-
-
-def _list_shipping_binaries(project_root: Path) -> list[Path]:
-    """배포 프리셋 둘에서 우리가 지은 이미지 — 실행 파일과 `Bin/Modules` 의 라이브러리(Windows 는 코드가 거기 있고 `App.exe` 는 부트스트랩이다).
-    `Bin/ThirdParty` 는 vcpkg 산출물이라 뺀다. 없는 실행 파일도 목록에 남겨 부르는 쪽이 진다."""
-    list_binary: list[Path] = []
-    for preset, stem in zip(SHIPPING_PRESETS, ("App", "Server")):
-        bin_dir = get_bin_dir(preset, project_root)
-        list_binary.append(bin_dir / executable_name(stem))
-        list_binary += sorted(path for path in (bin_dir / "Modules").rglob("*") if path.suffix in (".dll", ".so"))
-    return list_binary
-
-
-def _validate_binaries(project_root: Path, smoke_name: str, passed_reason: str, find: Callable[[bytes], list[str]]) -> SmokeResult:
-    """배포 이미지마다 @p find 가 남은 것을 하나도 찾지 않는지 본다."""
-    list_left: list[str] = []
-    for binary in _list_shipping_binaries(project_root):
-        if binary.is_file() is False:
-            return SmokeResult(smoke_name, binary, False, f"{binary} is missing")
-        list_left += [f"{binary.name}:{text}" for text in find(binary.read_bytes())]
-    reason = passed_reason if not list_left else f"{len(list_left)} left in the shipping binaries: {', '.join(list_left[:20])}"
-    return SmokeResult(smoke_name, get_bin_dir(SHIPPING_CLIENT_PRESET, project_root), not list_left, reason)
-
-
-def find_root_paths(data: bytes, root: str) -> list[str]:
-    """@p data 에 남은 저장소 루트 @p root 아래 경로 글(종류마다 하나씩). 구분자는 `/` · `\\`(겹친 것 포함), 대소문자는 무시하고, 좁은 글 · UTF-16LE(`_CRT_WIDE`)를 본다."""
-    list_part = [part for part in re.split(r"[\\/]+", root) if part]
-    set_found: set[str] = set()
-    for encoding, separator, tail, end in (("utf-8", rb"[\\/]+", rb"[^\x00-\x1f\"]{0,80}", rb"(?![\w.-])"),
-                                           ("utf-16-le", rb"(?:[\\/]\x00)+", rb"(?:[^\x00-\x1f\"]\x00){0,80}", rb"(?![\w.-]\x00)")):
-        pattern = re.compile(separator.join(re.escape(part.encode(encoding)) for part in list_part) + end + tail, re.IGNORECASE)
-        set_found.update(match.decode(encoding, errors="replace") for match in pattern.findall(data))
-    return sorted(set_found)
-
-
-def _validate_no_build_paths(project_root: Path) -> SmokeResult:
-    """배포 이미지에 빌드 기계의 저장소 경로가 없는지 본다(`__FILE__` · `__builtin_FILE` 은 cmake 의 -fmacro-prefix-map 이 상대 경로로 적는다)."""
-    root = str(project_root.resolve())
-    return _validate_binaries(project_root, "NoBuildMachinePaths", "no repository path in the shipping binaries", lambda data: find_root_paths(data, root))
-
-
-def _validate_names_absent(project_root: Path, smoke_name: str, label: str, list_name: list[str], whole_string: bool) -> SmokeResult:
-    """배포 이미지에 @p list_name 의 이름이 하나도 남지 않았는지 본다."""
-    return _validate_binaries(project_root, smoke_name, f"{len(list_name)} {label} checked", lambda data: find_names_left(data, list_name, whole_string))
-
-
-def validate_absent_names(project_root: Path) -> list[SmokeResult]:
-    """테스트용 전역 변수 이름(`gv_` 로 시작해 다른 글과 섞이지 않는다)은 글 어디에 있든 남은 것이고, 개발 등록 이름은 C 문자열 하나와 같아야 남은 것이다."""
-    names = collect_absent_names(project_root)
-    return [_validate_names_absent(project_root, "NoTestVariables", "test variable names", names.test_variables, False),
-            _validate_names_absent(project_root, "NoDevRegistrations", "dev registration names", names.dev_registrations, True)]
-
-
-def find_unlisted_libraries(bin_dir: Path) -> list[str]:
-    """@p bin_dir 아래의 `.dll` 가운데 허용 목록 밖의 것을 상대 경로로 돌려줍니다."""
-    return sorted(path.relative_to(bin_dir).as_posix() for path in bin_dir.rglob("*")
-                  if path.suffix.lower() == ".dll" and path.name.lower() not in ALLOWED_SHIPPING_DLL_NAMES)
-
-
-def _validate_no_libraries(project_root: Path) -> SmokeResult:
-    """배포 프리셋 둘의 `Bin` 에 허용 목록 밖의 DLL 이 없는지 본다."""
-    list_left = [f"{preset}: {name}" for preset in SHIPPING_PRESETS for name in find_unlisted_libraries(get_bin_dir(preset, project_root))]
-    reason = "no unlisted DLL in the shipping Bin folders" if not list_left else f"unlisted DLLs: {', '.join(list_left)}"
-    return SmokeResult("NoLibraries", get_bin_dir(SHIPPING_CLIENT_PRESET, project_root), not list_left, reason)
 
 
 def find_missing_redirect_tables(project_root: Path, pack_dir: Path, list_pack_name: list[str]) -> tuple[int, list[str]]:
@@ -547,44 +491,6 @@ def validate_redirect_tables(project_root: Path) -> SmokeResult:
     return SmokeResult("RedirectTables", get_bin_dir(SHIPPING_CLIENT_PRESET, project_root) / PACK_FOLDER_NAME, not list_problem, reason)
 
 
-def _count_log_lines(log_path: Path) -> dict[str, int]:
-    """로그의 [Error] · [Warning] 줄(앞의 시각을 뗀 글)마다 나온 수. 로그가 없으면 빈 표다."""
-    counts: dict[str, int] = {}
-    if log_path.is_file() is False:
-        return counts
-    for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
-        if LOG_LINE_PATTERN.search(line):
-            body = line.split("] ", 1)[1] if line.startswith("[") and "] " in line else line
-            counts[body] = counts.get(body, 0) + 1
-    return counts
-
-
-def _is_expected_line(result: SmokeResult, body: str) -> bool:
-    return any(expected in body for expected in result.list_expected_error)
-
-
-def _count_unexpected_errors(result: SmokeResult) -> int:
-    """기대하지 않은 [Error] 줄 수. 종료 코드가 0 이어도 이 수가 있으면 그 실행은 진 것이다(게임 인스턴스가 지고도 App 은 창을 닫으면 0 으로 끝난다)."""
-    return sum(count for body, count in _count_log_lines(result.log_path).items() if "[Error]" in body and _is_expected_line(result, body) is False)
-
-
-def evaluate_result(result: SmokeResult) -> SmokeResult:
-    """종료 코드 판정에 로그의 기대하지 않은 [Error] 줄을 더한 결과. 결과 줄이 PASS 인데 묶음이 지는 일이 없게 한 곳에서 정한다."""
-    unexpected_error_count = _count_unexpected_errors(result)
-    if unexpected_error_count == 0:
-        return result
-    return replace(result, passed=False, reason=f"{result.reason}, but the log has {unexpected_error_count} unexpected [Error] lines")
-
-
-def report_log_lines(result: SmokeResult) -> None:
-    """로그의 [Error] · [Warning] 줄을 같은 줄끼리 세어 찍는다."""
-    if result.log_path.is_file() is False:
-        print(f"  (no log at {result.log_path})")
-        return
-    for body, count in sorted(_count_log_lines(result.log_path).items(), key=lambda item: -item[1]):
-        print(f"  {count:4} {body}{'  (expected)' if _is_expected_line(result, body) else ''}")
-
-
 def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
     """`preflight startup-check` · `merge-branch` 의 빌드 직후 확인 — 개발 App 이 모듈 형식 등록을 마치고 주 창을 만드는지만 본다(배포 확인과 같은 띄우기).
     배포 확인(정적 링크 배포본)은 모듈 DLL 을 올리지 않아 개발 빌드의 등록 길(`loadModuleLibraries` → `registerPendingTypes`)을 지나지 않는다."""
@@ -598,7 +504,7 @@ def run_startup_check(project_root: Path, preset: str = RELEASE_PRESET) -> int:
 def run_shipping_check(project_root: Path, skip_build: bool) -> int:
     """`preflight shipping-check` 의 몸통 — 종료 코드를 돌려준다."""
     # 리플레이 넷은 이 차례로 돈다 — 녹화 줄이 쓴 파일을 뒤 셋이 읽는다.
-    list_run = ((run_app, SHIPPING_CLIENT_PRESET), (run_server, HOST_SHIPPING_SERVER_PRESET), (run_dev_arguments_rejected, SHIPPING_CLIENT_PRESET),
+    list_run = ((run_app, SHIPPING_CLIENT_PRESET), (run_server, HOST_SHIPPING_SERVER_PRESET), (run_windows_service, WINDOWS_SHIPPING_SERVER_PRESET), (run_dev_arguments_rejected, SHIPPING_CLIENT_PRESET),
                 (run_replay_record, SHIPPING_CLIENT_PRESET), (run_replay_play, SHIPPING_CLIENT_PRESET), (run_replay_truncated, SHIPPING_CLIENT_PRESET),
                 (run_replay_newer_version, SHIPPING_CLIENT_PRESET))
     if skip_build is False:
@@ -611,13 +517,15 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
 
     # `--skip-build`(build 단계가 지은 산출물)에서도 본다.
     all_passed = all([validate_build_folders(project_root, preset) for preset in dict.fromkeys(preset for _, preset in list_run)])
-    for result in [*validate_absent_names(project_root), _validate_no_build_paths(project_root), validate_redirect_tables(project_root), _validate_no_libraries(project_root)]:
+    for result in [*validate_shipping_images(project_root), validate_redirect_tables(project_root), validate_no_libraries(project_root)]:
         print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason}", flush=True)
         all_passed = all_passed and result.passed
     list_failed_preset: list[str] = []
     for run, preset in list_run:
         result = evaluate_result(run(project_root))
-        print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason} ({result.log_path})", flush=True)
+        print(f"[shipping-check] {result.name}: {result.label} - {result.reason} ({result.log_path})", flush=True)
+        if result.skipped:
+            continue
         report_log_lines(result)
         if result.passed is False:
             all_passed = False

@@ -112,6 +112,17 @@
 			<Field name="_listCase" key="_name"/>
 		</Field>
 	</Document>
+	<Catalog root="SRPGCatalog">
+		<Field name="Rules"/>
+		<Field name="PilotCurve"/>
+		<Field name="UnitCurve"/>
+		<Entry name="Terrain" key="id"/>
+		<Entry name="Weapon" key="id"/>
+		<Entry name="Unit" key="id"/>
+		<Entry name="Pilot" key="id">
+			<Field name="Growth"/>
+		</Entry>
+	</Catalog>
 	<Catalog root="ItemCatalog">
 		<Entry name="Item" key="id">
 			<Field name="Stats"/>

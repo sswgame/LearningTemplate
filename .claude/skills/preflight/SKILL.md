@@ -15,7 +15,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - **미룬 지름길:** `git diff origin/main..HEAD` 에 새로 든 `shortcut:` 주석을 본다. 올릴 조건이 없으면 적고, 이미 조건이 맞으면 작업자에게 맡긴다.
    - 갈래를 합치는 차례와 합친 뒤의 증분 빌드는 [Integration](../../../docs/agents/Integration.md) · 에이전트 `integrator` 가 정한다(병합 담당은 컴파일 오류 · 경고까지 맞추고 테스트는 하지 않는다).
 2. **`bash Scripts/verify/preflight/preflight.sh --no-linux > <로그> 2>&1` 을 도구의 백그라운드로 한 번.** 단계 · 끝 줄 · 로그 자리 · 단계 기록과 하위 일 건너뛰기 · 바뀐 것만 도는 범위 · 이어 돌기 · tidy · 단계 시한의 정본은 `bash Scripts/verify/preflight/preflight.sh --help`(단계마다의 까닭은 `preflight_stages.py` 의 클래스)와 `--dry-run`(돌릴 명령 차례)이다. 여기에 다시 적지 않는다. 스크립트를 고치면 `--dry-run` 으로 순서를 본다. 판단할 것:
-   - 작업 트리가 깨끗해야 시작하고, 끝에 HEAD 와 추적 파일이 그대로여야 통과다. 그동안 메인 작업 폴더의 Source · Content 를 고치지 않는다.
+   - 작업 트리가 깨끗해야 시작하고, 끝에 HEAD 와 추적 파일이 그대로여야 통과다. 그동안 메인 작업 폴더의 추적 파일을 고치지 않는다(NEXT · 규칙 문서는 Integration "병합 · 검증 · push" 의 문서 갈래에서 고쳐 미루지 않는다).
    - 늘 `--no-linux` 로 Windows 까지만 돌린다. Linux 는 사용자가 요청할 때만 스킬 `linux-verify` 로 돈다. Server 배포 구성은 묶음마다 돈다.
    - Debug 는 build 단계 끝에서 짓기만 하고 테스트는 돌리지 않는다(사용자 결정 2026-12-18). 컴파일 · 링크 오류와 경고가 나면 고친다.
    - git 밖 입력(드라이버 · 도구)을 바꿨으면 `build/Verify/stages.json` 을 지우고 돌린다. `_nonInputPaths` 에는 확실한 것만 더한다. 참조 표에 없이 이름으로 고르는 에셋 · 빌드 밖 입력을 바꿨으면 `--full`.
@@ -24,7 +24,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - `changed` 표의 줄마다 실패 종류 · 까닭 · 갈래가 있으니 그 갈래 몫으로 고친다(`전제` 는 시나리오의 가정, `백엔드 <이름>` 은 그 백엔드). 골든 · 스냅숏(`MissingBaseline` · 골든 불일치 · `golden-review` · `regen-goldens`)은 `scenario-debug` 5 절이 정본이다. 맞으면 커밋하고 `--from changed` 로 잇는다.
    - 격리 표(`Config/Verify/Quarantine.json`)의 만료가 지났으면 처음에 진다 — 고쳐서 빼거나 사유 · 새 만료를 적는다. 끝 줄 `FLAKY=` 로 지면 다시 돌려 넘기지 않는다: `py -3 -m Scripts verify-history report` 를 근거로 고치거나 격리 표에 적는다. 느려짐 경고는 판정을 바꾸지 않지만 원인을 본다.
    - 한 단계가 지면 처음부터 돌리지 않는다. 고친 것이 앞 단계에 영향을 주지 않으면 `--from changed|cpu|gpu-release|load|linux` 로 그 단계부터.
-   - `load` 단계가 "예산 값이 비었거나" · "조건 … 이 예산의 조건 … 과 다르다" 로 지면 결함이 아니라 예산 표가 이 기계 · 시나리오와 맞지 않는 것이다. 메인 폴더에서 `py -3 -m Scripts load-budget fill` 로 채운 `Config/Verify/LoadBudgets.json` 을 커밋하고 `--from load` 로 잇는다. 퇴행(p95 · 메모리 태그가 예산의 허용을 넘음)은 단계가 이미 두 번 더 돌려 본 중앙값이라 코드에서 원인을 찾는다. 의도한 비용 증가면 fill 로 예산을 다시 채우고 커밋 본문에 전 · 후 값을 적는다.
+   - `load` 단계가 "예산이 비었거나" · "잰 조건 … 이 예산의 조건 … 과 다르다" 로 지면 결함이 아니라 예산 표가 이 기계 · 시나리오와 맞지 않는 것이다. 메인 폴더에서 `py -3 -m Scripts load-budget fill` 로 채운 `Config/Verify/LoadBudgets.json` 을 커밋하고 `--from load` 로 잇는다(`fill` 은 증가율 · 할당 · 메모리 기울기에 지는 시나리오를 채우지 않는다. 그 결함을 먼저 고친다). 시간 퇴행(프레임 중앙값 · p95 · 스코프 · 증가율)은 단계가 이미 두 번 더 돌려 본 중앙값이고 할당 수 · 호출 수 · 메모리는 다시 돌려도 같은 값이라, 코드에서 원인을 찾는다. 의도한 비용 증가면 그 시나리오의 줄을 지우고 fill 로 다시 채워 커밋 본문에 전 · 후 값을 적는다. 끝 줄의 `load 미룬 항목 N` 은 첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 들지 않아 뒤로 미룬 부하 항목 수다. 진 시나리오는 `build/Verify/load_groups.json` 에 남아 통과할 때까지 맨 앞에서 돌고, 몫에 다 들지 않아 남으면 load 가 진다(`--from load` 로 잇는다).
    - 단위 테스트(nogpu)가 모두 Not Run 이면 앞 준비 테스트 `Import.assets` 부터 본다.
    - 단계가 시한(`Timeout`)으로 지면 멈춘 자식을 먼저 찾고, 일이 늘어 정상으로 넘긴 것이 `verify-history` 단계 시간으로 확인될 때만 `TimeLimits.json` 칸을 올린다.
 3. **로그 분류:** `build/<프리셋>/Testing/Logs/*.log` 의 Error · Warning 을 id 별로 모아 테스트가 선언한 것인지 본다. 통과만 보지 않는다.

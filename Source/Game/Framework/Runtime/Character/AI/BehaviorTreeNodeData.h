@@ -14,6 +14,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Reflection/InstancedStruct.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 
@@ -170,18 +171,6 @@ namespace sw
         string _name{}; ///< 표시 이름. 비면 종류 이름이다
     };
 
-    /** @brief 등록되지 않은 동작의 칸입니다. 편집기가 아직 안 만든 동작의 트리를 열어도 값이 사라지지 않게 글로 듭니다. */
-    REFLECT()
-    struct SW_GAME_API BehaviorRawParam
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _name{};
-        PROPERTY()
-        string _value{};
-    };
-
     /** @brief 등록되지 않은 동작의 칸 모두입니다. 스키마가 없어 이름과 글로 받는다. */
     REFLECT()
     struct SW_GAME_API BehaviorRawActionParams
@@ -189,17 +178,17 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( ExtraAttributes )
-        vector<BehaviorRawParam> _listParam{};
+        vector<NamedText> _listParam{};
     };
 
     /** @brief 노드 하나의 칸입니다. `_params` 는 종류의 스키마 값이고, `_actionParams` 는 작업의 동작 칸입니다. */
     struct SW_GAME_API BehaviorTreeNodeData
     {
-        string                   _inheritID{}; ///< 파일의 `id`. `_base` 트리에서 이 노드를 짚는 열쇠(`InheritKey`)
-        string                   _name{};      ///< 표시 이름. 비면 종류 이름이다
-        InstancedStruct          _params{};
-        InstancedStruct          _actionParams{};
-        vector<BehaviorRawParam> _listRawParam{};
-        BehaviorNodeKind         _type{ BehaviorNodeKind::Sequence };
+        string            _inheritID{}; ///< 파일의 `id`. `_base` 트리에서 이 노드를 짚는 열쇠(`InheritKey`)
+        string            _name{};      ///< 표시 이름. 비면 종류 이름이다
+        InstancedStruct   _params{};
+        InstancedStruct   _actionParams{};
+        vector<NamedText> _listRawParam{};
+        BehaviorNodeKind  _type{ BehaviorNodeKind::Sequence };
     };
 } // namespace sw

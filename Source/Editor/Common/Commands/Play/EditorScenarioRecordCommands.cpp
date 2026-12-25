@@ -12,7 +12,9 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationSessionSubsystem.h"
 #include "Dev/Tools/Client/Automation/Scenario/ScenarioRecorder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -76,6 +78,23 @@ namespace sw::editor
                     return;
                 pRecorder->update( editor::getSubsystem<InputSubsystem>(), editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() );
             }
+
+            /** @brief 감시 값 `Editor.RecordedStepCount` 입니다. 마지막으로 쓴 녹화 파일을 시나리오로 다시 읽은 단계 수라, 읽히지 않는 파일이면 값이 없습니다. */
+            [[nodiscard]] static bool tryGetRecordedStepCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const EditorScenarioRecordSubsystem* const pRecorder = editor::findSubsystem<EditorScenarioRecordSubsystem>();
+                const bool                                 bWritten  = pRecorder != nullptr && pRecorder->isRecording() == false;
+                if ( bWritten == false || pRecorder->getOutputPath().empty() )
+                    return false;
+                string             text;
+                AutomationScenario scenario;
+                const bool         bRead = FileUtil::readTextFile( ScenarioRecorder::makeOutputDiskPath( pRecorder->getOutputPath() ), text ).has_value() &&
+                                           scenario.parse( text, pRecorder->getOutputPath() ).has_value();
+                if ( bRead == false )
+                    return false;
+                outValue = static_cast<float64>( scenario.getSteps().size() );
+                return true;
+            }
         };
     } // namespace
 
@@ -83,6 +102,9 @@ namespace sw::editor
 
     SW_DEV_COMMAND( ScenarioRecord, "scenario.record", "scenario.record start <Automation/...scenario.xml> | stop",
                     "Record live input into a scenario file (input steps only; add Expect steps by hand)", &EditorScenarioRecordCommandsInternal::runRecord );
+
+    SW_AUTOMATION_WATCH( editorRecordedStepCount, "Editor.RecordedStepCount", "Steps of the last recorded scenario file, read back from disk (fails when it does not parse)",
+                         &EditorScenarioRecordCommandsInternal::tryGetRecordedStepCount, Simulation );
 
     SW_EDITOR_FRAME_STEP( ScenarioRecord, "scenarioRecord", EditorFrameStepOrder::kCommands - 50, &EditorScenarioRecordCommandsInternal::runFrame );
 
@@ -122,8 +144,11 @@ namespace sw::editor
         const GenericWindow*       pWindow  = pWindows != nullptr ? pWindows->findWindow() : nullptr;
         params._clientWidth                 = pWindow != nullptr ? pWindow->getWidth() : 0;
         params._clientHeight                = pWindow != nullptr ? pWindow->getHeight() : 0;
-        const ScenarioRecordOutput output   = _pRecorder->stop( params );
-        AssetWriter                writer;
+        // 시나리오가 녹화를 켰으면 그 입력이 녹화할 내용이다 — 사람이 켠 녹화에는 가상 입력이 없다.
+        const AutomationSessionSubsystem* pSession = editor::findSubsystem<AutomationSessionSubsystem>();
+        params._bIncludeSynthetic                  = pSession != nullptr && pSession->isBusy();
+        const ScenarioRecordOutput output          = _pRecorder->stop( params );
+        AssetWriter                writer{ AssetWriteBaseline::None };
         if ( writer.writeText( ScenarioRecorder::makeOutputDiskPath( _outputPath ), output._xmlText ) != AssetWriteResult::Written )
             return DevCommandFailure::make( Error{ ErrorKind::ExternalFailure, "could not write the recording", _outputPath } );
         return DevCommandReply::okFormat( "wrote %# (%# steps, %# events skipped)", _outputPath, output._writtenStepCount, output._skippedEventCount );

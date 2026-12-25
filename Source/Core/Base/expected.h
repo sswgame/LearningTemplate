@@ -23,7 +23,6 @@
 #include <functional>
 #include <limits>
 #include <new>
-#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -112,7 +111,7 @@ namespace sw
          * @param pMessage 고정 문장(문자열 리터럴 — 정적 수명이어야 한다)
          * @param detail 무엇이 틀렸는지(복사한다)
          */
-        Error( ErrorKind kind, const utf8* pMessage, std::string_view detail = {} ) noexcept
+        Error( ErrorKind kind, const utf8* pMessage, string_view detail = {} ) noexcept
             : _pMessage{ pMessage }
             , _kind{ kind }
             , _detailSize{ 0 }
@@ -134,7 +133,7 @@ namespace sw
         }
 
         /** @brief 대상 뒤에 @p text 를 덧붙입니다. 용량을 넘는 부분은 버립니다. */
-        Error& appendDetail( std::string_view text ) noexcept
+        Error& appendDetail( string_view text ) noexcept
         {
             const size_t room  = kDetailCapacity - _detailSize;
             const size_t count = text.size() < room ? text.size() : room;
@@ -148,7 +147,7 @@ namespace sw
          * @brief 대상 앞에 @p text 를 붙입니다(바깥 함수가 어느 원소 · 파일인지를 더할 때 — 문장은 안쪽 리터럴 그대로). 용량을 넘으면 뒤쪽(원래 대상의 끝)을 버립니다.
          * @details 언리얼은 바깥에서 `FText::Format` 으로 새 글을 짓는다(할당). 여기는 같은 고정 칸 안에서 옮긴다.
          */
-        Error& prependDetail( std::string_view text ) noexcept
+        Error& prependDetail( string_view text ) noexcept
         {
             const size_t count = text.size() < kDetailCapacity ? text.size() : kDetailCapacity;
             const size_t kept  = _detailSize + count <= kDetailCapacity ? _detailSize : kDetailCapacity - count;
@@ -160,11 +159,11 @@ namespace sw
             return *this;
         }
 
-        [[nodiscard]] ErrorKind        kind() const noexcept { return _kind; }
-        [[nodiscard]] std::string_view message() const noexcept { return _pMessage; }
+        [[nodiscard]] ErrorKind   kind() const noexcept { return _kind; }
+        [[nodiscard]] string_view message() const noexcept { return _pMessage; }
         /** @brief 문장을 널로 끝나는 글로 줍니다. 문장을 새 `Error` 로 옮기거나 C 문자열을 받는 함수에 넘길 때 쓴다(`message().data()` 는 널 끝을 형식이 보장하지 않는다). */
-        [[nodiscard]] const utf8*      messageText() const noexcept { return _pMessage; }
-        [[nodiscard]] std::string_view detail() const noexcept { return std::string_view{ _arrDetail, _detailSize }; }
+        [[nodiscard]] const utf8* messageText() const noexcept { return _pMessage; }
+        [[nodiscard]] string_view detail() const noexcept { return string_view{ _arrDetail, _detailSize }; }
 
     private:
         static_assert( kDetailCapacity <= std::numeric_limits<uint16>::max(), "the detail size is stored in a uint16" );

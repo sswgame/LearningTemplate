@@ -366,7 +366,7 @@ namespace sw
                             }
                         }
                         if ( bInside == false )
-                            memset( &bytes[( static_cast<size_t>( y ) * static_cast<size_t>( width ) + static_cast<size_t>( x ) ) * 4u], 0, 4u );
+                            Memory::set( &bytes[( static_cast<size_t>( y ) * static_cast<size_t>( width ) + static_cast<size_t>( x ) ) * 4u], 0, 4u );
                     }
                 }
                 const AbsolutePath path = runner.resolveOutputPath( step.readValidatedProperties<AutomationFileStepParams>()._file );

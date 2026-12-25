@@ -2,6 +2,7 @@
 
 #include "Engine/Text/FontSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
@@ -87,8 +88,8 @@ namespace sw
             /** @brief 대체 패밀리가 채울 수 있는 칸 수입니다. 마지막 칸은 기본 패밀리 몫이라 대체 목록이 길어도 사슬 끝에 기본 패밀리가 남는다. */
             static constexpr uint32 kFallbackFaceCapacity = FontFallbackChain::kMaxFaceCount - 1;
 
-            /** @brief 사슬 끝에 면을 더합니다(겹치거나 무효면 건너뛰고, @p capacity 칸이 차면 버린다). */
-            static void appendFace( FontFallbackChain& inoutChain, FontFaceID face, uint32 capacity )
+            /** @brief 사슬 끝에 면과 그 면의 가짜 굵게 · 기울임을 더합니다(겹치거나 무효면 건너뛰고, @p capacity 칸이 차면 버린다). */
+            static void appendFace( FontFallbackChain& inoutChain, FontFaceID face, uint8 bFauxBold, uint8 bFauxItalic, uint32 capacity )
             {
                 if ( face == kInvalidFontFaceID || inoutChain._faceCount >= capacity )
                     return;
@@ -97,7 +98,9 @@ namespace sw
                     if ( inoutChain._arrFace[index] == face )
                         return;
                 }
-                inoutChain._arrFace[inoutChain._faceCount] = face;
+                inoutChain._arrFace[inoutChain._faceCount]       = face;
+                inoutChain._arrFauxBold[inoutChain._faceCount]   = bFauxBold;
+                inoutChain._arrFauxItalic[inoutChain._faceCount] = bFauxItalic;
                 ++inoutChain._faceCount;
             }
         };
@@ -205,44 +208,33 @@ namespace sw
             return chain;
         }
 
-        // 1) 고른 패밀리: 가짜 굵게와 기울임은 이 면에서 정한다.
-        uint8            bFauxBold   = SW_FALSE;
-        uint8            bFauxItalic = SW_FALSE;
-        const FontFaceID primaryFace = openFamilyFace( family, desc._weight, desc._slant, bFauxBold, bFauxItalic );
-        using Internal               = FontSubsystemInternal;
-        Internal::appendFace( chain, primaryFace, Internal::kFallbackFaceCapacity );
-        if ( primaryFace != kInvalidFontFaceID )
+        using Internal          = FontSubsystemInternal;
+        const auto appendFamily = [&]( string_view familyName, uint32 capacity )
         {
-            chain._bFauxBold   = bFauxBold;
-            chain._bFauxItalic = bFauxItalic;
-        }
-        // 2) 지금 문화권의 대체 패밀리들(문화권 테이블 `fonts`).
-        if ( _pLocalization != nullptr )
+            uint8            bFauxBold   = SW_FALSE;
+            uint8            bFauxItalic = SW_FALSE;
+            const FontFaceID face        = openFamilyFace( familyName, desc._weight, desc._slant, bFauxBold, bFauxItalic );
+            Internal::appendFace( chain, face, bFauxBold, bFauxItalic, capacity );
+        };
+        const vector<string> listCultureFamily = _pLocalization != nullptr ? _pLocalization->getFontFallback() : vector<string>{};
+        // 1) 고른 패밀리. 기본 패밀리를 문화권 목록이 적었으면 2) 가 그 자리에 넣는다 — 한자가 없는 기본 패밀리를 앞에 두면 일본어의 가나와 한자가 다른 글꼴로 갈린다.
+        const bool bDefaultFamily   = StringUtil::equals( family, _catalog._defaultFamily, TextCase::IgnoreCase );
+        const bool bCulturePlacesIt = bDefaultFamily && ContainerUtil::containsIf( listCultureFamily, [&family]( const string& cultureFamily )
+        { return StringUtil::equals( cultureFamily, family, TextCase::IgnoreCase ); } );
+        if ( bCulturePlacesIt == false )
+            appendFamily( family, Internal::kFallbackFaceCapacity );
+        // 2) 지금 문화권의 대체 패밀리들(문화권 테이블 `_listFont`).
+        for ( const string& cultureFamily : listCultureFamily )
         {
-            for ( const string& fallbackFamily : _pLocalization->getFontFallback() )
-            {
-                uint8 bUnusedBold   = SW_FALSE;
-                uint8 bUnusedItalic = SW_FALSE;
-                Internal::appendFace( chain, openFamilyFace( fallbackFamily, desc._weight, desc._slant, bUnusedBold, bUnusedItalic ), Internal::kFallbackFaceCapacity );
-            }
+            appendFamily( cultureFamily, Internal::kFallbackFaceCapacity );
         }
         // 3) 모든 문화권의 마지막 대체 패밀리 — 영어 UI 에서 한글 IME 를 넣어도 상자로 그리지 않는다(카탈로그 `_listGlobalFallbackFamily`).
         for ( const string& globalFallbackFamily : _catalog._listGlobalFallbackFamily )
         {
-            uint8 bUnusedBold   = SW_FALSE;
-            uint8 bUnusedItalic = SW_FALSE;
-            Internal::appendFace( chain, openFamilyFace( globalFallbackFamily, desc._weight, desc._slant, bUnusedBold, bUnusedItalic ), Internal::kFallbackFaceCapacity );
+            appendFamily( globalFallbackFamily, Internal::kFallbackFaceCapacity );
         }
         // 4) 카탈로그 기본 패밀리: 항상 열리고(initialize 가 확인했다) 남겨 둔 마지막 칸에 들어간다.
-        uint8            bDefaultBold   = SW_FALSE;
-        uint8            bDefaultItalic = SW_FALSE;
-        const FontFaceID defaultFace    = openFamilyFace( _catalog._defaultFamily, desc._weight, desc._slant, bDefaultBold, bDefaultItalic );
-        Internal::appendFace( chain, defaultFace, FontFallbackChain::kMaxFaceCount );
-        if ( primaryFace == kInvalidFontFaceID )
-        {
-            chain._bFauxBold   = bDefaultBold;
-            chain._bFauxItalic = bDefaultItalic;
-        }
+        appendFamily( _catalog._defaultFamily, FontFallbackChain::kMaxFaceCount );
         _mapChain.emplace( chainKey, chain );
         return chain;
     }

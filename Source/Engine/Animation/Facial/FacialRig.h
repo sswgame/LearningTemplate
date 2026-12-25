@@ -44,7 +44,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Pose name (expression curve name, or a viseme name of the lip sync table); unique in its list" )
+        PROPERTY( InheritKey, Tooltip = "Pose name (expression curve name, or a viseme name of the lip sync table); unique in its list" )
         hashed_string _name;
         PROPERTY( Tooltip = "Morph target weights of this pose (empty: the pose moves nothing)" )
         vector<FacialTargetWeight> _listTarget;

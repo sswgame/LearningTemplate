@@ -1,0 +1,61 @@
+<SourceStringTable culture="en">
+	<entries>
+		<entry key="EdRhythmChart.Judgments" source="Judgments">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.Length" source="Length">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.LongNotes" source="Long notes">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.MakeLong" source="Long note">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.MakeTap" source="Tap note">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.NoFileHint" source="Open a rhythm chart (*.chart.xml) with Open... to place its notes.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.Notes" source="Notes">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.PickNoteHint"
+		       source="Click a lane to place a note; click a note to select it and drag it to move.">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.RemoveNote" source="Remove note">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.Snap" source="Snap">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdRhythmChart.SnapTip"
+		       source="Fraction of a beat that placed and dragged notes snap to (1/3 and 1/6 are triplets)">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/Rhythm/Editor/RhythmChartPanel.cpp</item>
+			</origins>
+		</entry>
+	</entries>
+</SourceStringTable>

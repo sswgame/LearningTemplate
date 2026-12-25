@@ -125,6 +125,7 @@ namespace sw::editor
         vector<EditorVisualizerLine>      _listLine;
         vector<EditorVisualizerText>      _listText;
         vector<EditorVisualizerBillboard> _listBillboard;
+        vector<uint32>                    _listGatheredLineCount; ///< 등록 순서마다 이번 프레임에 모은 선분 수(끈 것은 0) — 감시 값 `Editor.VisualizerSegments`
         bool                              _bDebugDrawGathered{ false };
 
         /** @brief 목록을 비웁니다(용량은 남긴다). */

@@ -152,11 +152,12 @@ namespace sw
         _listStaff.clear();
         _listLitter.clear();
         _listExhibit.clear();
-        _accidentPenalty = 0.0f;
-        _litterCleaned   = 0;
-        _accidentCount   = 0;
-        _escapeCount     = 0;
-        _birthCount      = 0;
+        _accidentPenalty     = 0.0f;
+        _litterCleaned       = 0;
+        _accidentCount       = 0;
+        _escapeCount         = 0;
+        _birthCount          = 0;
+        _mechanicRepairCount = 0;
         _arrival.reset();
         _runningCost.reset();
         _stepCount = ParkStepCount{};
@@ -1046,6 +1047,7 @@ namespace sw
         {
             pTarget->_repairTimer.start( Duration::fromSeconds( pTarget->_repairTimer.getRemaining() * _settings._mechanicRepairScale ) );
             pTarget->_bMechanicArrived = SW_TRUE;
+            ++_mechanicRepairCount;
         }
         pTarget->_sinceInspection = 0.0f;
     }

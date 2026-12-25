@@ -186,14 +186,8 @@ namespace sw
 
     bool HiddenRoleGameModeComponent::downCrew()
     {
-        const vector<HiddenRolePlayer>& listPlayer = _round.getPlayers();
-        for ( int32 index = HiddenRoleRound::kLocalPlayer + 1; index < static_cast<int32>( listPlayer.size() ); ++index )
-        {
-            const HiddenRolePlayer& player = listPlayer[static_cast<size_t>( index )];
-            if ( player._bAlive && player._role == HiddenRoleRole::Crew )
-                return downAndSettle( index );
-        }
-        return false;
+        const optional<int32> crew = _round.findLivingOther( HiddenRoleRole::Crew );
+        return crew.has_value() && downAndSettle( *crew );
     }
 
     bool HiddenRoleGameModeComponent::downSelf()
@@ -224,6 +218,32 @@ namespace sw
         if ( body.has_value() == false )
             return false;
         _round.placePlayer( HiddenRoleRound::kLocalPlayer, _round.getPlayers()[static_cast<size_t>( *body )]._bodyPosition );
+        return true;
+    }
+
+    bool HiddenRoleGameModeComponent::goToPlayer( HiddenRoleRole role )
+    {
+        const optional<int32> other = _round.findLivingOther( role );
+        if ( other.has_value() == false )
+            return false;
+        _round.placePlayer( HiddenRoleRound::kLocalPlayer, _round.getPlayers()[static_cast<size_t>( *other )]._position );
+        return true;
+    }
+
+    bool HiddenRoleGameModeComponent::goToPosition( float32 x, float32 y )
+    {
+        if ( _round.getPlayers().empty() )
+            return false;
+        _round.placePlayer( HiddenRoleRound::kLocalPlayer, float2{ x, y } );
+        return true;
+    }
+
+    bool HiddenRoleGameModeComponent::suspectRole( HiddenRoleRole role )
+    {
+        const optional<int32> suspect = _round.findLivingOther( role );
+        if ( suspect.has_value() == false )
+            return false;
+        _round.setSuspect( *suspect );
         return true;
     }
 
@@ -338,6 +358,25 @@ namespace sw
         if ( isStarted() == false )
             return nullopt;
         return optional<int32>{ _round.countListeners( _rules, getLocalSeat() ) };
+    }
+
+    optional<float32> HiddenRoleGameModeComponent::findPlayerX() const
+    {
+        if ( _round.getPlayers().empty() )
+            return nullopt;
+        return optional<float32>{ _round.getPlayers()[static_cast<size_t>( getLocalSeat() )]._position._x };
+    }
+
+    optional<int32> HiddenRoleGameModeComponent::findKnownSpecialRoleCount() const
+    {
+        if ( _round.getPlayers().empty() )
+            return nullopt;
+        int32 count = 0;
+        for ( const HiddenRolePlayer& player : _round.getPlayers() )
+        {
+            count += player._role != HiddenRoleRole::Crew ? 1 : 0;
+        }
+        return optional<int32>{ count };
     }
 
     void HiddenRoleGameModeComponent::playChanges( HiddenRolePhase before )

@@ -119,10 +119,13 @@ namespace sw
         DestroyUndoResult undoPickUp( GameObjectManager& manager, const ObjectRemovalKey& key );
 
     private:
-        Subscription         _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
-        InventorySlot        _taken{};          ///< 주워 간 조각. 델리게이트 인라인 버퍼(40 B)에 담지 못해 여기 둔다 — 같은 id 의 다른 개체를 빼지 않게 내용째 든다
-        GameObjectHandle     _takenBy{};        ///< 조각을 받은 가방 주인 오브젝트
-        optional<RewindMark> _takenMark{};      ///< 가방 주인이 되감기 기록을 가졌으면 주운 순간의 표시
+        Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
+        PROPERTY( Transient )
+        InventorySlot _taken{}; ///< 주워 간 조각. 델리게이트 인라인 버퍼(40 B)에 담지 못해 여기 둔다 — 같은 id 의 다른 개체를 빼지 않게 내용째 든다
+        PROPERTY( Transient )
+        GameObjectHandle _takenBy{}; ///< 조각을 받은 가방 주인 오브젝트
+        PROPERTY( Transient )
+        optional<RewindMark> _takenMark{}; ///< 가방 주인이 되감기 기록을 가졌으면 주운 순간의 표시
         PROPERTY( RuntimeState )
         InventorySlot _item{}; ///< 든 조각(개체 상태째)
         PROPERTY( RuntimeState )

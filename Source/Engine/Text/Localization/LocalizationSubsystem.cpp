@@ -898,7 +898,7 @@ namespace sw
         const auto                     it      = _mapLanguageTable.find( code );
         const bool                     bLoaded = it != _mapLanguageTable.end() && it->second->empty() == false;
         // 쿠킹본은 사슬에 든 문화권만 읽어 두므로 고를 수 있는 문화권은 프로젝트가 적은 쿠킹된 문화권이다.
-        const bool bCooked = std::any_of( _listProject.begin(), _listProject.end(), [&code]( const MountedProject& project )
+        const bool bCooked = ContainerUtil::containsIf( _listProject, [&code]( const MountedProject& project )
         { return VectorUtil::contains( project._listCookedCulture, code ); } );
         if ( bLoaded == false && bCooked == false )
             return false;

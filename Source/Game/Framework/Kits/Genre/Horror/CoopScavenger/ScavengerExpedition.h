@@ -180,6 +180,10 @@ namespace sw
         /** @brief 피해를 주고, 체력이 실제로 받은 양을 반환합니다. */
         float32 applyDamage( int32 player, float32 amount );
         void    killPlayer( int32 player );
+        /** @brief 산 승무원을 지도의 곳 @p areaID 에 바로 세웁니다(문을 보지 않는다). 내려 있지 않거나 없는 곳이면 false 입니다. */
+        [[nodiscard]] bool placeCrew( int32 player, const hashed_string& areaID );
+        /** @brief 내려 있는 하루를 시계의 @p hour 시로 넘깁니다. 지난 시각이거나 자동 이륙 시각 이후면 false 입니다. */
+        [[nodiscard]] bool skipToHour( float32 hour );
         /** @brief 게임 쪽 위협이 사라졌음을 알립니다. */
         void notifyThreatDespawned( bool bIndoor, uint32 spawnID );
         /** @brief 산 승무원이 보는 방향을 바꿉니다. 0 벡터는 무시합니다. */

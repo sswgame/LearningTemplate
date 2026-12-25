@@ -220,6 +220,14 @@ namespace sw
         const RhythmNote&  note   = _pChart->getNotes()[static_cast<size_t>( noteIndex )];
         const TimingResult result = _judge.judge( computeTargetEndTime( note ), time );
         applyJudgment( noteIndex, result._pWindow, result.isHit() ? result._offset : 0.0f, true );
+        if ( result.isHit() == false )
+        {
+            RhythmEvent holdBroken;
+            holdBroken._kind  = RhythmEvent::Kind::HoldBroken;
+            holdBroken._lane  = lane;
+            holdBroken._combo = _combo;
+            _eventBuffer.push( holdBroken );
+        }
         finishIfDone();
     }
 

@@ -85,7 +85,7 @@ namespace sw
                 {
                     listSorted.push_back( SortedPoint{ getAxisValue( part._listBindPosition[constrained], sortAxis ), constrained } );
                 }
-                std::sort( listSorted.begin(), listSorted.end(), []( const SortedPoint& lhs, const SortedPoint& rhs )
+                VectorUtil::sort( listSorted, []( const SortedPoint& lhs, const SortedPoint& rhs )
                 { return lhs._key < rhs._key; } );
                 // 정점끼리 독립이라 구간으로 나눠 돌린다. 본문은 부품 · 원본 사본 · 정렬 목록을 읽기만 하고 제 구간의 칸에만 쓴다.
                 engine::parallelFor(

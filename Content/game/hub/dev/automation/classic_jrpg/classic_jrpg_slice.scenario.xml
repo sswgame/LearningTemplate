@@ -75,6 +75,7 @@
 	<Action name="JRPG.Flee"/>
 	<AdvanceSimulation frames="5"/> <!-- 보스전에서는 도망을 거절한다 — 라운드가 돌지 않는 것이 내용 -->
 	<Expect watch="JRPG.BattleRound" equals="0"/>
+	<ExpectLog id="JRPG.FleeRefused" count="1"/>
 	<Action name="JRPG.Attack"/>
 	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
 	<Action name="JRPG.Defend"/>

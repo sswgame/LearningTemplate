@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  협동 수집 공포의 행선지 — 터미널에서 진열(다섯) 다음 칸은 위성이다. 지금 위성(rust)을 고르면 값이 없고, ember 를 고르면 20 을 내고 그곳에 내린다. ember 는 고철이 여섯이고 씨앗 11 의 첫날 일식(고철 값 150%)이다.
+  실행: App -scenario=dev/game/automation/testbed/coop_scavenger_route.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.coop_scavenger_route" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="coopscavenger"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Scavenger.Quota" equals="30" timeoutFrames="120"/>
+	<ActionAxis name="Move" x="1" holdTime="0.05"/>
+	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 칸으로 옮긴다(프레임 경계) -->
+	<ActionAxis name="Move" x="1" holdTime="0.05"/>
+	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 칸으로 옮긴다(프레임 경계) -->
+	<ActionAxis name="Move" x="1" holdTime="0.05"/>
+	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 칸으로 옮긴다(프레임 경계) -->
+	<ActionAxis name="Move" x="1" holdTime="0.05"/>
+	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 칸으로 옮긴다(프레임 경계) -->
+	<ActionAxis name="Move" x="1" holdTime="0.05"/>
+	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 칸으로 옮긴다(프레임 경계) -->
+	<Action name="CoopScavenger.Use"/>
+	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 누름이 새로 읽힌다(프레임 경계) -->
+	<ExpectLog id="Scavenger.Route" contains="'rust' set" count="1"/>
+	<Expect watch="Scavenger.Credits" equals="60"/>
+	<ActionAxis name="Move" x="1" holdTime="0.05"/>
+	<AdvanceSimulation frames="8"/> <!-- 누름이 놓여야 다음 칸으로 옮긴다(프레임 경계) -->
+	<Action name="CoopScavenger.Use"/>
+	<WaitUntil watch="Scavenger.Credits" equals="40" timeoutFrames="10"/>
+	<ExpectLog id="Scavenger.Route" contains="'ember' set" count="1"/>
+	<Action name="CoopScavenger.Lever"/>
+	<WaitUntil watch="Scavenger.Phase" is="Landed" timeoutFrames="10"/>
+	<ExpectLog id="Scavenger.Landed" contains="'ember'" count="1"/>
+	<Expect watch="Scavenger.GroundScrap" equals="6"/>
+	<Expect watch="Scavenger.Weather" is="eclipse"/>
+	<Expect watch="Scavenger.ScrapPercent" equals="150"/>
+	<Pass/>
+</Scenario>

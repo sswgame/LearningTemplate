@@ -157,6 +157,16 @@ namespace sw
         return false;
     }
 
+    bool AutomationScenarioChain::onWindowClosed( const AutomationRunResult& runResult, string_view scenarioName )
+    {
+        if ( onStageEnded( runResult, scenarioName ) == false )
+            return false;
+        _bFinished         = SW_TRUE;
+        _skippedStageCount = _listPath.size() - _stageIndex; // 번호는 이미 돌리지 못한 첫 단계를 가리킨다
+        _finalResult       = _firstNonPassResult != AutomationResult::Passed ? _firstNonPassResult : AutomationResult::Failed;
+        return true;
+    }
+
     bool AutomationScenarioChain::recordRepeat( const AutomationRunResult& runResult )
     {
         if ( runResult.getRepeatKey().empty() )

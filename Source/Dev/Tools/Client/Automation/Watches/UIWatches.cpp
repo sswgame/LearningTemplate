@@ -1,7 +1,7 @@
 /**
  * @file UIWatches.cpp
  * @brief 자동화 시나리오의 UI 감시 값과 `UILayoutDump`(위젯 사각형을 파일에 쓴다) 단계를 정의합니다.
- *        감시 값: 활성 화면 · 포커스 위젯 · 메뉴 스택 깊이 · 입력 칸의 글과 조합 · 액션 글리프 · 입력 장치 글리프 종류 · 글 넘침 수 · 게임 시간 정지,
+ *        감시 값: 활성 화면 · 포커스 위젯 · 메뉴 스택 깊이 · 입력 칸의 글과 조합 · 액션 글리프 · 입력 장치 글리프 종류 · 글 넘침 수 · 글 위젯 수 ·게임 시간 정지,
  *        화면 마커 · 미룬 글리프 · 뷰포트(안전 영역 · 크기 · 터치 칸) · 자막 · HUD 숨김.
  * @details UI 단언은 `<Expect watch="UI.ActiveScreen" isAsset="guid:…"/>` · `<Expect watch="UI.FocusedWidget" is="이름"/>` 처럼 감시 값 단계 하나로 한다
  *          (언리얼 Automation Spec 의 `TestEqual( What, Actual, Expected )` 처럼 읽을 값과 연산을 인자로 받는다).
@@ -21,12 +21,17 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/UI/Accessibility/UIAccessibilityActions.h"
+#include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
+#include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
+#include "Engine/UI/Input/UIClipboardSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"
@@ -228,11 +233,24 @@ namespace sw
                 return count;
             }
 
+            /** @brief @p widget 아래(자기 포함)의 글 위젯을 셉니다. 스크롤 밖 · 숨긴 것도 셉니다. */
+            static uint32 countTextWidgets( const Widget& widget )
+            {
+                uint32 count = castTo<TextWidget>( &widget ) != nullptr ? 1u : 0u;
+                for ( const unique_ptr<Widget>& child : widget.getChildren() )
+                {
+                    count += countTextWidgets( *child );
+                }
+                return count;
+            }
+
             /**
-             * @brief 감시 값 `UI.TextOverflowCount` 입니다. 게임 화면(개발 겹치기 · 닫는 중 · 레이어로 숨긴 화면 제외)에서 글이 제 칸을 넘은 글 위젯 수입니다.
-             * @details 안전 영역 · 글자 배율 · 의사 현지화(`qps-ploc` — 글이 30~40 % 길어진다)를 걸고 0 을 단언한다. 언리얼 위젯 리플렉터의 잘림 표시 · 유니티 UI Toolkit 의 넘침 검사 자리다.
+             * @brief 게임 화면(개발 겹치기 · 닫는 중 · 레이어로 숨긴 화면 제외)마다 뿌리 위젯을 @p kCount 로 세어 더하는 감시 값입니다.
+             * @details `UI.TextOverflowCount` 는 안전 영역 · 글자 배율 · 의사 현지화(`qps-ploc` — 글이 30~40 % 길어진다)를 걸고 0 을 단언한다. 언리얼 위젯 리플렉터의 잘림 표시 · 유니티 UI Toolkit 의 넘침 검사 자리다.
+             *          `UI.TextWidgetCount` 는 위젯 부하가 요청한 수만큼 섰는지 본다.
              */
-            [[nodiscard]] static bool tryGetTextOverflowCount( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            template <uint32 ( *kCount )( const Widget& )>
+            [[nodiscard]] static bool tryGetGameScreenCount( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
                 const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
@@ -242,7 +260,7 @@ namespace sw
                 {
                     const bool bSkipped = screen->isClosing() || screen->isHiddenByLayer() || screen->getTree().getRoot() == nullptr;
                     if ( bSkipped == false )
-                        count += countTextOverflow( *screen->getTree().getRoot() );
+                        count += kCount( *screen->getTree().getRoot() );
                 }
                 outValue.setNumber( count );
                 return true;
@@ -410,6 +428,101 @@ namespace sw
                 outValue = hasUILayer( pUI->getPaintState().getHiddenLayers(), UILayer::HUD ) ? 1.0 : 0.0;
                 return true;
             }
+
+            /** @brief 스크린 리더가 읽을 노드를 새로 뽑습니다(브리지가 없어도 같은 트리다). */
+            static UIAccessibilitySnapshot makeAccessibleSnapshot( const UISubsystem& ui )
+            {
+                UIAccessibilitySnapshot snapshot;
+                UIAccessibilitySubsystem::populateSnapshot( ui, snapshot );
+                return snapshot;
+            }
+
+            /** @brief 이름이 @p widgetName 인 위젯의 접근성 노드입니다(읽는 순서의 첫째). 없으면 nullptr 입니다. */
+            static const AccessibleNode* findAccessibleNode( const UISubsystem& ui, const UIAccessibilitySnapshot& snapshot, string_view widgetName )
+            {
+                for ( const AccessibleNode& node : snapshot._listNode )
+                {
+                    const UIScreen* pScreen = ui.findScreen( UIScreenHandle{ node._screen } );
+                    const Widget*   pWidget = pScreen != nullptr ? pScreen->getTree().findWidgetByID( node._widget ) : nullptr;
+                    if ( pWidget != nullptr && string_view( pWidget->getName().c_str() ) == widgetName )
+                        return &node;
+                }
+                return nullptr;
+            }
+
+            /** @brief 감시 값 `UI.AccessibleNodeCount` 입니다. */
+            [[nodiscard]] static bool tryGetAccessibleNodeCount( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const UISubsystem* pUISystem = findReadyUI( outValue );
+                if ( pUISystem == nullptr )
+                    return false;
+                outValue.setNumber( static_cast<uint32>( makeAccessibleSnapshot( *pUISystem )._listNode.size() ) );
+                return true;
+            }
+
+            /** @brief 감시 값 `UI.AccessibleUnnamedCount` 입니다. 포커스를 받는데 읽을 이름이 없는 노드 수 — 스크린 리더가 "단추" 라고만 읽는 자리다. */
+            [[nodiscard]] static bool tryGetAccessibleUnnamedCount( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const UISubsystem* pUISystem = findReadyUI( outValue );
+                if ( pUISystem == nullptr )
+                    return false;
+                uint32 count = 0;
+                for ( const AccessibleNode& node : makeAccessibleSnapshot( *pUISystem )._listNode )
+                {
+                    const bool bFocusable = ( node._info._states & AccessibleState::kFocusable ) != 0;
+                    count += bFocusable && node._info._name.empty() ? 1u : 0u;
+                }
+                outValue.setNumber( count );
+                return true;
+            }
+
+            /** @brief 감시 값 `UI.AccessibleName`(key = 위젯 이름)입니다. 스크린 리더가 그 위젯을 읽는 이름입니다. */
+            [[nodiscard]] static bool tryGetAccessibleName( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const UISubsystem* pUISystem = findReadyUI( outValue );
+                if ( pUISystem == nullptr )
+                    return false;
+                const UIAccessibilitySnapshot snapshot = makeAccessibleSnapshot( *pUISystem );
+                const AccessibleNode* const   pNode    = findAccessibleNode( *pUISystem, snapshot, query._key );
+                if ( pNode == nullptr )
+                {
+                    outValue.setText( "no accessible node with that widget name" );
+                    return false;
+                }
+                outValue.setText( pNode->_info._name );
+                return true;
+            }
+
+            /** @brief 감시 값 `UI.ClipboardText` 입니다. 비었으면 빈 글입니다. */
+            [[nodiscard]] static bool tryGetClipboardText( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            {
+                const UIClipboardSubsystem* const pClipboard = engine::findSubsystem<UIClipboardSubsystem>();
+                if ( pClipboard == nullptr )
+                {
+                    outValue.setText( "no clipboard" );
+                    return false;
+                }
+                string text;
+                if ( pClipboard->tryGetText( text ) == false )
+                    text.clear();
+                outValue.setText( text );
+                return true;
+            }
+
+            /** @brief `accessibility.press <위젯>` — 스크린 리더의 "누르기" 와 같은 길로 그 위젯을 누릅니다. */
+            static DevCommandResult runAccessiblePress( const vector<string>& listArgument )
+            {
+                UISubsystem* const pUISystem = engine::findSubsystem<UISubsystem>();
+                if ( pUISystem == nullptr || pUISystem->isInitialized() == false )
+                    return DevCommandFailure::make( "no UI system" );
+                const UIAccessibilitySnapshot snapshot = makeAccessibleSnapshot( *pUISystem );
+                const AccessibleNode* const   pNode    = findAccessibleNode( *pUISystem, snapshot, listArgument[0] );
+                if ( pNode == nullptr )
+                    return DevCommandFailure::makeFormat( "no accessible node for widget %#", listArgument[0] );
+                if ( UIAccessibilityActions::invoke( *pUISystem, pNode->_screen, pNode->_widget ) == false )
+                    return DevCommandFailure::makeFormat( "nothing handled the press on %#", listArgument[0] );
+                return DevCommandReply::okFormat( "pressed %#", listArgument[0] );
+            }
         };
     } // namespace
 
@@ -428,7 +541,9 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( inputGlyphStyle, "Input.GlyphStyle", "InputGlyphStyle name of the button glyphs (follows the last used device)",
                                &UIWatchesInternal::tryGetGlyphStyle, false, false, HostFrame );
     SW_AUTOMATION_QUERY_WATCH( uiTextOverflowCount, "UI.TextOverflowCount", "Text widgets on game screens whose desired size is larger than their arranged size",
-                               &UIWatchesInternal::tryGetTextOverflowCount, false, false, Render );
+                               &UIWatchesInternal::tryGetGameScreenCount<&UIWatchesInternal::countTextOverflow>, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( uiTextWidgetCount, "UI.TextWidgetCount", "Text widgets on game screens, including scrolled-out and hidden ones",
+                               &UIWatchesInternal::tryGetGameScreenCount<&UIWatchesInternal::countTextWidgets>, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIWatchesInternal::tryGetTimePaused, false, false, Simulation );
     SW_AUTOMATION_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIWatchesInternal::getLoadingScreenReadiness, Start );
     SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, AutomationStepSchema::of<AutomationFileStepParams>(), AutomationStepDesc{}, Render );
@@ -460,4 +575,13 @@ namespace sw
                                false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( uiSubtitleOverflow, "UI.SubtitleOverflow", "1 when a visible subtitle body is truncated or wider than its box or the screen (long languages such as qps-ploc)",
                                &UIWatchesInternal::tryGetSubtitleOverflow, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( uiAccessibleNodeCount, "UI.AccessibleNodeCount", "Nodes a screen reader would read on the open screens", &UIWatchesInternal::tryGetAccessibleNodeCount, false, false,
+                               Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiAccessibleUnnamedCount, "UI.AccessibleUnnamedCount", "Focusable screen reader nodes without a name to read", &UIWatchesInternal::tryGetAccessibleUnnamedCount, false,
+                               false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiAccessibleName, "UI.AccessibleName", "Name a screen reader reads for the widget named by key", &UIWatchesInternal::tryGetAccessibleName, false, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiClipboardText, "UI.ClipboardText", "Text on the clipboard (unattended runs keep it inside the engine)", &UIWatchesInternal::tryGetClipboardText, false, false, Simulation );
+
+    SW_DEV_COMMAND( AccessibilityPress, "accessibility.press", "accessibility.press <widget>", "Press a widget the way a screen reader does (UIAccessibilityActions)",
+                    &UIWatchesInternal::runAccessiblePress );
 } // namespace sw

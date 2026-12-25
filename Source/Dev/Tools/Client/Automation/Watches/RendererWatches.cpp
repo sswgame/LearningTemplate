@@ -13,6 +13,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketBuilder.h"
@@ -45,6 +46,24 @@ namespace sw
                 if ( pSubsystem == nullptr )
                     return false;
                 outValue = toWatchNumber( ( pSubsystem->getPacketBuilder().getViewSetup().*kGetter )() );
+                return true;
+            }
+
+            /** @brief 감시 값 `GPU.NanCheckActive` 입니다. */
+            [[nodiscard]] static bool tryGetNanCheckActive( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+                outValue                                            = pRegistry != nullptr && pRegistry->isNanCheckActive() ? 1.0 : 0.0;
+                return true;
+            }
+
+            /** @brief 감시 값 `GPU.NanPixelCount` 입니다. 감시가 꺼져 있으면 값이 없다(0 을 주면 깨끗하다고 읽힌다). */
+            [[nodiscard]] static bool tryGetNanPixelCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+                if ( pRegistry == nullptr || pRegistry->isNanCheckActive() == false )
+                    return false;
+                outValue = static_cast<float64>( pRegistry->getNanTexelCount() );
                 return true;
             }
 
@@ -244,6 +263,11 @@ namespace sw
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastOverflowViewCount>, Render );
     SW_AUTOMATION_WATCH( renderViewHiddenCount, "RenderView.HiddenCount", "Extra views the visibility test rested last frame (monitor off screen, behind a wall or too small)",
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastHiddenViewCount>, Render );
+    SW_AUTOMATION_WATCH( gpuNanCheckActive, "GPU.NanCheckActive", "1 when the GPU NaN check runs (-gv_nanCheck=1 on a backend with compute)", &RendererWatchesInternal::tryGetNanCheckActive, Render );
+    SW_AUTOMATION_WATCH( gpuNanPixelCount, "GPU.NanPixelCount", "NaN and Inf texels found in pass outputs so far (read back a few frames late, no value while the check is off)",
+                         &RendererWatchesInternal::tryGetNanPixelCount, Render );
+    SW_AUTOMATION_WATCH( renderViewDrawnCount, "RenderView.DrawnCount", "Extra views drawn last frame after update rates and the budget (gv_renderViewBudget, gv_renderViewMegapixelBudget)",
+                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastDrawnViewCount>, Render );
     SW_AUTOMATION_WATCH( renderFogVolumeState, "Render.FogVolumeState", "FogVolumeState name of the main view volumetric fog last frame (Active when it ran)", &RendererWatchesInternal::tryGetFogVolumeState,
                          Render );
     SW_AUTOMATION_WATCH( gpuFrameMs, "GPU.FrameMs", "GPU time of the last measured frame in milliseconds (0 while the profiler is off - gpu.timings on)", &RendererWatchesInternal::tryGetGPUFrameMilliseconds,

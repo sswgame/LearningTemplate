@@ -173,6 +173,12 @@ SW_TEST_CASE( LiveLinkFaceTest, SourceSumsScaledChannels )
     source.applyFrame( shortFrame );
     SW_EXPECT_NEAR( 0.75f, source.getInputValue( *smileInput ), 0.0001f );
 
+    // 끊기면 프레임을 버린다 — 다음 프레임이 오면 다시 낸다
+    source.clearFrame();
+    SW_EXPECT_FALSE( source.hasFrame() );
+    source.applyFrame( Util::makeFrame() );
+    SW_EXPECT_TRUE( source.hasFrame() );
+
     // 다시 초기화하면 세대가 올라 입력 번호를 캐시한 쪽이 다시 짓는다
     const uint32 generation = source.getGeneration();
     source.initialize( layout, mapping );

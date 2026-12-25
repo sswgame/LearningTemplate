@@ -4,6 +4,7 @@
   버튼 이름 1, 2, 3, 4 가 비트 0 .. 3 이고 입력 액션(FightingViewComponent 의 _listButtonAction)과 같은 순서다: 1 손, 2 발, 3 하단, 4 잡기.
   Boxer · Kickboxer 는 장비 둘(fists · staff)을 바꿔 든다: 뒤+1 이 다른 장비의 진입 기술이고, 지르기가 맞은 캔슬 창에서도 나간다.
   하단(3)은 서서 막지 못하고 잡기(4)는 앉아 피하거나 버튼 4 로 푼다.
+  모두가 쓰는 셋: 아래+2 는 다운된 상대 밟기, 앞+4 는 레이지 아츠(체력 25% 아래에서 한 번), 앞+3 은 히트 발동(라운드마다 한 번, 5 초).
 -->
 <FighterCatalog moves="guid:bd7c9ebd094f49a69f17b16a1664225f" buttons="1,2,3,4">
 	<Fighter id="boxer" name="Boxer" health="120" walkSpeed="0.035" sidestep="u" sidestepDown="d,n" jump="u/f">
@@ -14,6 +15,9 @@
 		<Move id="uppercut" command="2"/>
 		<Move id="draw_staff" command="b+1"/>
 		<Move id="draw_fists" command="b+1"/>
+		<Move id="stomp" command="d+2" from="Standing,Crouching" groundHit="true"/>
+		<Move id="rage_art" command="f+4" rageArt="true"/>
+		<Move id="heat_burst" command="f+3" heatBurst="true"/>
 		<Weapon combo="fists"/>
 		<Weapon combo="staff"/>
 	</Fighter>
@@ -22,6 +26,9 @@
 		<Move id="uppercut" command="2"/>
 		<Move id="low" command="3"/>
 		<Move id="clinch" command="4" breakButtons="4"/>
+		<Move id="stomp" command="d+2" from="Standing,Crouching" groundHit="true"/>
+		<Move id="rage_art" command="f+4" rageArt="true"/>
+		<Move id="heat_burst" command="f+3" heatBurst="true"/>
 	</Fighter>
 	<Fighter id="kickboxer" name="Kickboxer" health="110" walkSpeed="0.042" sidestep="u" sidestepDown="d,n" jump="u/f">
 		<Move id="straight" command="1"/>
@@ -31,6 +38,9 @@
 		<Move id="uppercut" command="2"/>
 		<Move id="draw_staff" command="b+1"/>
 		<Move id="draw_fists" command="b+1"/>
+		<Move id="stomp" command="d+2" from="Standing,Crouching" groundHit="true"/>
+		<Move id="rage_art" command="f+4" rageArt="true"/>
+		<Move id="heat_burst" command="f+3" heatBurst="true"/>
 		<Weapon combo="fists"/>
 		<Weapon combo="staff"/>
 	</Fighter>
@@ -39,6 +49,9 @@
 		<Move id="uppercut" command="2"/>
 		<Move id="low" command="3"/>
 		<Move id="clinch" command="4" breakButtons="4"/>
+		<Move id="stomp" command="d+2" from="Standing,Crouching" groundHit="true"/>
+		<Move id="rage_art" command="f+4" rageArt="true"/>
+		<Move id="heat_burst" command="f+3" heatBurst="true"/>
 	</Fighter>
 	<!-- 무대: 투표로 하나를 고른다(FightingMatchSetup). 네 개가 금지 2 · 투표 2 의 하한이다 -->
 	<Stage id="ring" name="Ring" halfSize="4" startDistance="2.4"/>

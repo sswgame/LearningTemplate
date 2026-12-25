@@ -33,7 +33,11 @@ namespace sw::editor
             bool isRejected() const { return _rejectReason.empty() == false; }
         };
 
-        /** @brief 선택 오브젝트 상태를 프리팹 XML로 저장합니다. */
+        /**
+         * @brief 씬의 인스턴스 상태를 프리팹 XML로 저장합니다.
+         * @details 인스턴스가 나온 판(`EditorWorkspaceSubsystem::findPrefabSourceHash`)을 기준으로 견준다. 그 뒤 밖에서 바뀐 프리팹이면 첫 적용은 알리고 거절하며, 같은 디스크 내용에 다시 적용하면 덮어쓴다.
+         *          판을 모르는 오브젝트는 이미 있는 프리팹을 덮지 못한다(프리팹으로 되돌리면 판이 생긴다).
+         */
         [[nodiscard]] static bool applyToPrefab( GameObject* pObject, const AssetID& assetID );
         /** @brief 문서 패널의 저장(@p writer — 연 뒤 밖에서 바뀐 프리팹을 덮기 전에 알린다)이 부릅니다. */
         [[nodiscard]] static bool applyToPrefab( AssetWriter& writer, GameObject* pObject, const AssetID& assetID );

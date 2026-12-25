@@ -276,6 +276,12 @@ namespace sw::editor
         if ( assetPath.empty() )
             return EditorAssetType{};
 
+        // 자리로 정해진 종류(높이장 원본 `raw/<x>/heightfields/*.png`)에 창이 없으면 확장자만 같은 종류의 창을 열지 않는다. 그 창은 이 파일을 문서로 받지 않아 빈 채로 뜬다.
+        const RuleMatch owner               = EditorAssetTypeRegistryInternal::findBestMatch( assetPath );
+        const bool      bPlacedWithoutPanel = owner._pRule != nullptr && owner._pRule->_priority == EditorAssetMatchPriority::Path && owner._pType->_pPanelTitle == nullptr;
+        if ( bPlacedWithoutPanel )
+            return EditorAssetType{};
+
         // 가장 긴 접미사가 이긴다. `.animgraph.xml` 이 `.json` 보다 구체적이다. 전용 패널이 있는 종류의 접미사만 본다.
         size_t                             bestLength{ 0 };
         const EditorAssetTypeRegistration* pBest{ nullptr };

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  배틀로얄의 낙하 — 자유 낙하(30 m/s) 중에 쓰기를 누르면 저절로 펴지는 높이(20 m)보다 위에서 낙하산이 펴지고 10 m/s 로 내린다.
+  실행: App -scenario=dev/game/automation/battle_royale/battle_royale_parachute.scenario.xml -unattended
+-->
+<Scenario name="game.battle_royale.battle_royale_parachute" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="battleroyale"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
+	<WaitUntil watch="BattleRoyale.Remaining" equals="6" timeoutFrames="120"/>
+	<Expect watch="BattleRoyale.PlayerAltitude" near="60" tolerance="0.1"/>
+	<AdvanceSimulation frames="96"/> <!-- 뛰어내릴 수 있는 구간(비행 1.6 초 — 시간이 내용) -->
+	<Action name="BattleRoyale.Use"/>
+	<WaitUntil watch="BattleRoyale.PlayerDropStage" is="Falling" timeoutFrames="10"/>
+	<AdvanceSimulation frames="20"/> <!-- 자유 낙하 10 m(시간이 내용) -->
+	<Expect watch="BattleRoyale.Parachute" equals="0"/>
+	<Expect watch="BattleRoyale.PlayerAltitude" atMost="52"/>
+	<AdvanceSimulation frames="1"/>
+	<Action name="BattleRoyale.Use"/>
+	<WaitUntil watch="BattleRoyale.Parachute" equals="1" timeoutFrames="10"/>
+	<Expect watch="BattleRoyale.PlayerAltitude" atLeast="38"/>
+	<WaitUntil watch="BattleRoyale.PlayerAltitude" atMost="35" timeoutFrames="120"/>
+	<AdvanceSimulation frames="60"/> <!-- 1 초에 10 m(자유 낙하였다면 저절로 펴져 20 m 아래다) -->
+	<Expect watch="BattleRoyale.PlayerAltitude" near="25" tolerance="0.5"/>
+	<Expect watch="BattleRoyale.PlayerDropStage" is="Falling"/>
+	<WaitUntil watch="BattleRoyale.PlayerDropStage" is="Landed" timeoutFrames="200"/>
+	<Expect watch="BattleRoyale.Parachute" equals="0"/>
+	<Pass/>
+</Scenario>

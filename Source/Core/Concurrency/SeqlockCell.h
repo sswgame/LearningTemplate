@@ -43,17 +43,17 @@ namespace sw
         /** @brief 첫 쓰기 스레드를 기억하고, 다른 스레드가 쓰면 단언합니다. */
         void assertWriterThread()
         {
-            const std::thread::id current = std::this_thread::get_id();
-            std::thread::id       writer  = _writerThread.load( std::memory_order_relaxed );
+            const thread::id current = ThreadUtil::getCurrentThreadID();
+            thread::id       writer  = _writerThread.load( std::memory_order_relaxed );
             if ( writer == current )
                 return;
-            if ( writer == std::thread::id{} && _writerThread.compare_exchange_strong( writer, current, std::memory_order_relaxed, std::memory_order_relaxed ) )
+            if ( writer == thread::id{} && _writerThread.compare_exchange_strong( writer, current, std::memory_order_relaxed, std::memory_order_relaxed ) )
                 return;
             SW_LOW_LEVEL_ASSERT( writer == current, "SeqlockCell: a single-writer cell was written from a second thread - use SeqlockWriters::Multiple" );
         }
 
     private:
-        atomic<std::thread::id> _writerThread{};
+        atomic<thread::id> _writerThread{};
     };
 #endif
 

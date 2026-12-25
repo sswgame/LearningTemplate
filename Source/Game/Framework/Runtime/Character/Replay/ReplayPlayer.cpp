@@ -185,7 +185,7 @@ namespace sw
         // 키 · 복원 틱은 파일 값이다. 첫 dt 틱 앞의 키로 되돌리면 dt 목록 앞을, 끝 틱 뒤면 뒤를 읽는다 — 기록한 틱 [첫 틱, 끝 틱] 밖은 거절한다.
         const uint64 endTick       = uint64{ firstTick } + listDelta.size();
         const auto   isOutsideKeys = [firstTick, endTick]( const vector<KeyEntry>& list )
-        { return std::any_of( list.begin(), list.end(), [firstTick, endTick]( const KeyEntry& key )
+        { return ContainerUtil::containsIf( list, [firstTick, endTick]( const KeyEntry& key )
           { return key._tick < firstTick || key._tick > endTick; } ); };
         const bool bKeysOutside = isOutsideKeys( listKey ) || isOutsideKeys( listRestore );
         if ( endTick > std::numeric_limits<uint32>::max() || bKeysOutside )
@@ -408,12 +408,12 @@ namespace sw
         const vector<GameObjectHash>* const pListReplayed = _pWorld->findTickObjectHashes();
         // 같은 틱의 요약이 여럿이면(기록 중 되감기) 해시와 같이 처음 것을 본다.
         const vector<ReplayChunk>& listChunk = _pFile->getChunks();
-        const auto                 recorded  = std::find_if( listChunk.begin(), listChunk.end(), [tick]( const ReplayChunk& chunk )
+        const ReplayChunk* const   pRecorded = VectorUtil::findIf( listChunk, [tick]( const ReplayChunk& chunk )
         { return chunk._track == ReplayTrack::ObjectHashes && chunk._tick == tick; } );
         vector<string>             listName;
-        if ( pListReplayed == nullptr || recorded == listChunk.end() )
+        if ( pListReplayed == nullptr || pRecorded == nullptr )
             _divergedObjects = "unknown (the record has no object hashes - a shipping record - or the world has no objects)";
-        else if ( GameObjectHash::findDifferingFromDigest( recorded->_bytes, *pListReplayed, listName ) == false )
+        else if ( GameObjectHash::findDifferingFromDigest( pRecorded->_bytes, *pListReplayed, listName ) == false )
             _divergedObjects = "unknown (the object hash chunk is malformed)";
         else if ( listName.empty() )
             _divergedObjects = "none (the objects match in their low 32 hash bits)";

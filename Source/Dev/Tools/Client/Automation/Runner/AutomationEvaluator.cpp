@@ -84,9 +84,10 @@ namespace sw
                     }
                 };
                 appendOnlyIn( listStored, listValue, "stored only" );
+                const uint32 storedOnly = differing; // 기억한 줄 수와 견줄 것은 기억한 쪽에서 사라진 줄뿐이다 — 새 줄까지 더하면 "2 of 1 stored line(s)" 이 나온다
                 appendOnlyIn( listValue, listStored, "now only" );
                 StringBuilder<constant::buffer::kMax1024> text;
-                text.appendFormat( "%# of %# stored line(s) differ", differing, static_cast<uint64>( listStored.size() ) );
+                text.appendFormat( "%# of %# stored line(s) differ, %# line(s) are new", storedOnly, static_cast<uint64>( listStored.size() ), differing - storedOnly );
                 if ( differing > 0 )
                     text.appendFormat( ": %#", lines.view() );
                 return text.toString();
@@ -664,11 +665,11 @@ namespace sw
         }
         // 골든은 처음 가리킨 단언의 것이다 — 같은 골든을 허용치를 바꿔 다시 대조하는 단언(업스케일한 장을 배율 1 골든에 견주기)은 대조만 하고 쓰지 않는다.
         // 기록 실행에서 뒤 단언이 잘린 그림으로 원본 골든을 덮었다(temporalupscale_native). 영역이 다르면 골든과 같은 화면이 아니라 견줄 수 없다.
-        const auto owner       = std::find_if( _listReferencedGolden.begin(), _listReferencedGolden.end(), [&]( const ReferencedGolden& referenced )
+        const ReferencedGolden* const pOwner      = VectorUtil::findIf( _listReferencedGolden, [&]( const ReferencedGolden& referenced )
         { return referenced._goldenID == goldenID; } );
-        const bool bOwnsGolden = owner == _listReferencedGolden.end();
-        const bool bRegionDiffers =
-            bOwnsGolden == false && ( owner->_region._x0 != args._region._x0 || owner->_region._y0 != args._region._y0 || owner->_region._x1 != args._region._x1 || owner->_region._y1 != args._region._y1 );
+        const bool                    bOwnsGolden = pOwner == nullptr;
+        const bool                    bRegionDiffers =
+            bOwnsGolden == false && ( pOwner->_region._x0 != args._region._x0 || pOwner->_region._y0 != args._region._y0 || pOwner->_region._x1 != args._region._x1 || pOwner->_region._y1 != args._region._y1 );
         if ( bOwnsGolden )
         {
             _listReferencedGolden.push_back( ReferencedGolden{ goldenID, args._region } );

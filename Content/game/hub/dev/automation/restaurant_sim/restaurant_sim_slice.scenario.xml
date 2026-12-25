@@ -61,6 +61,7 @@
 	<Expect watch="Restaurant.MenuPrice" equals="44"/>
 	<WaitUntil watch="Restaurant.Phase" is="Closed" timeoutFrames="1500"/>
 	<Expect watch="Restaurant.Served" atLeast="5"/>
+	<Expect watch="Restaurant.ArrivalCount" atLeast="10"/> <!-- 맑은 날 — 비 오는 날은 restaurant_sim_weather -->
 	<Expect watch="Restaurant.TotalProfit" atLeast="75"/>
 	<Expect watch="Restaurant.Reputation" atLeast="51"/>
 	<Expect watch="Restaurant.BestCookLevel" atLeast="2"/>

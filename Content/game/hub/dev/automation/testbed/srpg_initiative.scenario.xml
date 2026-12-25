@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  택틱스 SRPG 개별 차례 — 반응 + 운동성이 큰 유닛부터 돈다. 적과 이웃한 칸에서 멈추는 ZOC, 네 칸을 걸어와 치는 적 AI, 저장과 불러오기.
+  유닛 번호: 기사 0(0,0) · 척후 1(0,2) · 경비병 2(2,1) · 약탈병 3(4,3). 속도는 30(척후) · 20 · 15 · 10(기사)이다(data/srpg_initiative.srpg.xml).
+  감시 값: SRPG.ActiveUnit · .MoveCells · .UnitHP(번호) · .Turn · Scene.StateHash. 명령: srpg.confirm.
+  실행: App -scenario=dev/game/automation/testbed/srpg_initiative.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.srpg_initiative" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="srpg_initiative"/>
+	<WaitUntil watch="SRPG.Turn" equals="1" timeoutFrames="120"/>
+	<Expect watch="SRPG.ActiveUnit" equals="1"/>
+	<DevCommand line="srpg.confirm 0 0" expect="Failed"/> <!-- 기사의 차례가 아니다 -->
+	<DevCommand line="srpg.confirm 0 2"/>
+	<Expect watch="SRPG.MoveCells" equals="14"/> <!-- 이동 4. ZOC 를 끄면 17 칸이다: 경비병 · 약탈병의 이웃 칸에 들어서면 거기서 멈춘다 -->
+	<Expect watch="SRPG.UnitHP" key="1" equals="5000"/>
+	<!-- 제자리에서 다시 확정하면 대기다. 약탈병이 네 칸을 걸어 척후 옆에서 치고, 이동 0 인 경비병은 칠 적이 없다 -->
+	<DevCommand line="srpg.confirm 0 2"/>
+	<WaitUntil watch="SRPG.ActiveUnit" equals="0" timeoutFrames="60"/>
+	<Expect watch="SRPG.UnitHP" key="1" equals="4000"/>
+	<Expect watch="SRPG.UnitHP" key="3" equals="4000"/>
+	<DevCommand line="srpg.confirm 0 0"/>
+	<DevCommand line="srpg.confirm 0 0"/>
+	<WaitUntil watch="SRPG.Turn" equals="2" timeoutFrames="60"/>
+	<Expect watch="SRPG.ActiveUnit" equals="1"/>
+	<ExpectVisited watch="SRPG.ActiveUnit" sequence="1, 3, 2, 0, 1"/>
+	<!-- 저장 → 한 차례 더 맞는다 → 불러오면 맞기 전이다. 두 번 불러온 상태의 해시가 같다 -->
+	<Store watch="Save.Written" as="writtenBefore"/>
+	<DevCommand line="game.save testbed/srpg_initiative"/>
+	<WaitUntil watch="Save.Written" differsFrom="writtenBefore" timeoutWall="10"/>
+	<DevCommand line="srpg.confirm 0 2"/>
+	<DevCommand line="srpg.confirm 0 2"/>
+	<WaitUntil watch="SRPG.UnitHP" key="1" equals="3000" timeoutFrames="60"/>
+	<Store watch="Save.Loaded" as="loadedBefore"/>
+	<DevCommand line="game.load testbed/srpg_initiative"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
+	<Store watch="Scene.StateHash" as="restored"/>
+	<Expect watch="SRPG.UnitHP" key="1" equals="4000"/>
+	<Expect watch="SRPG.ActiveUnit" equals="1"/>
+	<DevCommand line="srpg.confirm 0 2"/>
+	<DevCommand line="srpg.confirm 0 2"/>
+	<WaitUntil watch="SRPG.UnitHP" key="1" equals="3000" timeoutFrames="60"/>
+	<Expect watch="Scene.StateHash" differsFrom="restored"/>
+	<Store watch="Save.Loaded" as="loadedOnce"/>
+	<DevCommand line="game.load testbed/srpg_initiative"/>
+	<WaitUntil watch="Save.Loaded" differsFrom="loadedOnce" timeoutWall="60"/>
+	<Expect watch="Scene.StateHash" sameAs="restored"/>
+	<Pass/>
+</Scenario>

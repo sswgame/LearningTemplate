@@ -12,7 +12,6 @@
 
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 
-#include <cstring>
 #include <openssl/bio.h>
 #include <openssl/bn.h>
 #include <openssl/core_names.h>
@@ -136,7 +135,7 @@ namespace sw
                 const bool          bInvalidPassphrase = pPassphrase == nullptr || pPassphrase->empty() || static_cast<int32>( pPassphrase->size() ) > size;
                 if ( bInvalidPassphrase )
                     return 0;
-                std::memcpy( pBuffer, pPassphrase->data(), pPassphrase->size() );
+                Memory::copy( pBuffer, pPassphrase->data(), pPassphrase->size() );
                 return static_cast<int32>( pPassphrase->size() );
             }
 

@@ -15,6 +15,7 @@
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -321,6 +322,39 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, LiveSelectionIgnoresDestroyedObjects
     selection.getSelectedObjects( listSelected );
     SW_EXPECT_TRUE( listSelected.empty() );
     SW_EXPECT_FALSE( selection.hasLiveSelectedObject() );
+}
+
+/** @brief [EditorPlaySessionRestoreTest] 놓인 프리팹 인스턴스와 중첩 부품이 나온 판은 Stop 뒤에도 남는다 — 잃으면 밖에서 바뀐 프리팹을 옛 인스턴스가 덮는지 가려낼 수 없다 */
+SW_TEST_CASE( EditorPlaySessionRestoreTest, PrefabVersionSurvivesRestore )
+{
+    SubsystemCollection scope;
+    SceneSubsystem      sceneManager;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    const ScopedEditorScope scopedEditor( scope );
+    GameObject* const       pCrate = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );
+    SW_REQUIRE_NOT_NULL( pCrate );
+    const uint64                     crateID  = pCrate->getObjectID();
+    Scene* const                     pScene   = sceneManager.getActiveScene();
+    GameObjectManager* const         pObjects = sceneManager.findActiveObjectManager();
+    PrefabInstanceRegistrySubsystem& prefabs  = pObjects->getSubsystem<PrefabInstanceRegistrySubsystem>();
+    GameObject* const                pLid     = pObjects->createGameObject( hashed_string( "Lid" ) );
+    SW_REQUIRE_NOT_NULL( pLid );
+    const uint64 lidID = pLid->getObjectID();
+    pScene->setGameObjectPrefabPath( crateID, "scratch/crate.prefab.xml", 77 );
+    prefabs.registerNestedPart( lidID, crateID, "scratch/lid.prefab.xml", "Lid", 88 );
+
+    PlaySessionData data;
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
+    pScene->setGameObjectPrefabPath( crateID, "", 0 );
+    prefabs.registerNestedPart( lidID, crateID, "scratch/lid.prefab.xml", "Lid", 0 );
+    EditorPlaySessionSubsystem::restoreSnapshot( data );
+
+    const Scene::PlacedPrefab* const pPlaced = pScene->findGameObjectPrefab( crateID );
+    const PrefabNestedPart* const    pPart   = prefabs.findNestedPart( lidID );
+    SW_REQUIRE_NOT_NULL( pPlaced );
+    SW_REQUIRE_NOT_NULL( pPart );
+    SW_EXPECT_EQUAL( uint64{ 77 }, pPlaced->_sourceHash );
+    SW_EXPECT_EQUAL( uint64{ 88 }, pPart->_sourceHash );
 }
 
 SW_TEST_FILE_END()

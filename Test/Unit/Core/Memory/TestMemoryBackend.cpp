@@ -4,8 +4,7 @@
 #include "Core/Memory/MemoryBackend.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-#include <thread>
+#include "Framework/ThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMemoryBackend )
 
@@ -162,12 +161,12 @@ SW_TEST_CASE( MemoryBackendTest, BlocksCanBeFreedOnAnotherThread )
     vector<vector<void*>> listProducedBlock;
     listProducedBlock.resize( kThreadCount );
     {
-        vector<std::thread> listThread;
+        vector<thread> listThread;
         for ( size_t threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
             // 칸 참조는 스레드를 만들기 전에 얻는다 — 바깥 vector 의 non-const operator[] 를 여러 스레드가 동시에 부르면 경쟁 감지기(RaceDetectContext)가 쓰기 둘로 본다.
             vector<void*>& listBlock = listProducedBlock[threadIndex];
-            listThread.emplace_back( [&listBlock]()
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&listBlock]()
             {
                 for ( size_t blockIndex = 0; blockIndex < kBlockPerThread; ++blockIndex )
                 {
@@ -180,14 +179,14 @@ SW_TEST_CASE( MemoryBackendTest, BlocksCanBeFreedOnAnotherThread )
             } );
         }
         // 잡은 스레드가 모두 끝난 뒤에 푼다 — 주인 스레드가 사라진 블록이다.
-        for ( std::thread& thread : listThread )
+        for ( thread& worker : listThread )
         {
-            thread.join();
+            worker.join();
         }
     }
 
     // 절반은 새 스레드가, 나머지 절반은 이 스레드가 푼다.
-    std::thread releaseThread{ [&listProducedBlock]()
+    thread releaseThread{ ThreadTestAccess::getKey(), "TestWorker", [&listProducedBlock]()
     {
         for ( size_t threadIndex = 0; threadIndex < kThreadCount / 2; ++threadIndex )
         {

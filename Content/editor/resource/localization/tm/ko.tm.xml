@@ -597,6 +597,7 @@
 		<entry source="Debug HUD sections" text="디버그 HUD 구역" />
 		<entry source="Debug Stats" text="디버그 통계" />
 		<entry source="Debug view" text="진단 보기" />
+		<entry source="Decoding the texture..." text="텍스처를 푸는 중..." />
 		<entry source="Dedicated Server" text="전용 서버" />
 		<entry source="Default" text="기본값" />
 		<entry source="Default look" text="기본 모습" />
@@ -1042,6 +1043,7 @@
 		<entry source="Item Name" text="아이템 이름" />
 		<entry source="Jitter (ms)" text="흔들림(ms)" />
 		<entry source="Joints" text="관절" />
+		<entry source="Kart Track Editor" text="카트 트랙 편집기" />
 		<entry source="Keep" text="남기기" />
 		<entry source="Keep Simulation Changes" text="시뮬레이션 변경 유지" />
 		<entry source="Keep asking the processes for net.stats while another tab is shown (off by default - every child process logs a line at 2 Hz)"
@@ -1233,6 +1235,7 @@
 		<entry source="Move '{file}' to the Recycle Bin?" text="'{file}' 을 휴지통으로 옮길까요?" />
 		<entry source="Move Down" text="아래로 옮기기" />
 		<entry source="Move Down in Hierarchy" text="계층에서 아래로" />
+		<entry source="Move Frame Data" text="기술 프레임 데이터" />
 		<entry source="Move Up" text="위로 옮기기" />
 		<entry source="Move Up in Hierarchy" text="계층에서 위로" />
 		<entry source="Move cost" text="이동 비용" />
@@ -1273,6 +1276,7 @@
 		       text="미리보기가 0..1 로 자르기 전에 색에 2^EV 를 곱합니다. 1 넘는 HDR 값을 보려면 내리고, 어두운 값을 보려면 올립니다. 알파 · 깊이에는 쓰지 않습니다." />
 		<entry source="Mute" text="음소거" />
 		<entry source="NPC Schedule" text="NPC 일정" />
+		<entry source="NPC Schedule Editor" text="NPC 일정 편집기" />
 		<entry source="Name" text="이름" />
 		<entry source="Name game code uses to play this animation."
 		       text="게임 코드가 이 애니메이션을 재생할 때 쓰는 이름입니다." />
@@ -1540,6 +1544,8 @@
 		<entry source="Open a material graph (.matgraph.xml) to edit it"
 		       text="편집할 머티리얼 그래프(.matgraph.xml)를 여세요" />
 		<entry source="Open a prefab with Open... above" text="위의 Open... 으로 프리팹을 엽니다" />
+		<entry source="Open a texture to look at its channels and mips"
+		       text="텍스처를 열면 채널과 밉을 볼 수 있습니다" />
 		<entry source="Open an audio graph (.audiograph.json) to edit it"
 		       text="편집할 오디오 그래프(.audiograph.json)를 여세요" />
 		<entry source="Open editor preferences" text="에디터 환경설정을 엽니다" />
@@ -1847,6 +1853,7 @@
 		       text="효과 파일을 다시 읽습니다(카탈로그 편집기에서 저장한 뒤)" />
 		<entry source="Read the history of another server through its debug channel (it must run with -gv_stateHashHistory)"
 		       text="다른 서버의 기록을 디버그 채널로 읽습니다(그 서버는 -gv_stateHashHistory 로 돌아야 합니다)" />
+		<entry source="Read the imported texture file again" text="임포트한 텍스처 파일을 다시 읽습니다" />
 		<entry source="Read the input map from the path on the left, discarding unsaved edits."
 		       text="저장하지 않은 편집을 버리고 왼쪽 경로의 입력 맵을 읽습니다." />
 		<entry source="Read the map at Path, discarding unsaved edits. Nothing changes if no file is there."
@@ -2103,6 +2110,7 @@
 		<entry source="Reverted to the file" text="파일 내용으로 되돌렸습니다" />
 		<entry source="Reverted to the saved text - Undo brings the edits back"
 		       text="저장된 내용으로 되돌렸습니다 — 실행 취소로 편집을 되찾습니다" />
+		<entry source="Rhythm Chart Editor" text="리듬 채보 편집기" />
 		<entry source="Rig Debug" text="리그 디버그" />
 		<entry source="Rig Target" text="리그 대상" />
 		<entry source="Rig slot" text="리그 칸" />
@@ -2424,6 +2432,8 @@
 		<entry source="Show the Debug HUD box in this view (view size and HUD sections). Right-click to choose sections."
 		       text="이 뷰에 디버그 HUD 상자(뷰 크기 · HUD 섹션)를 보입니다. 오른쪽 클릭으로 섹션을 고릅니다." />
 		<entry source="Show the asset in the Content Browser" text="콘텐츠 브라우저에서 에셋을 보입니다" />
+		<entry source="Show the color, or one channel as gray"
+		       text="색 그대로 보거나 채널 하나를 회색으로 봅니다" />
 		<entry source="Show the edited material on the selected object in the viewport without saving, to judge it with the real shader and lighting."
 		       text="저장하지 않고 편집한 머티리얼을 뷰포트의 선택한 오브젝트에 입혀, 실제 셰이더와 라이팅으로 판단할 수 있게 합니다." />
 		<entry source="Show the in-game Debug HUD in the game view, with the sections chosen below (Ctrl+F3)"
@@ -2622,6 +2632,7 @@
 		<entry source="Test Runner" text="테스트 실행기" />
 		<entry source="Text" text="글" />
 		<entry source="Text scale" text="글자 크기" />
+		<entry source="Texture Preview" text="텍스처 미리보기" />
 		<entry source="Texture streaming" text="텍스처 스트리밍" />
 		<entry source="Textures" text="텍스처" />
 		<entry source="The Inspector reads a dedicated server through its debug channel. Start a Dedicated Server session, or attach by address"
@@ -2668,6 +2679,8 @@
 		<entry source="The file is not valid XML: {error}" text="올바른 XML 파일이 아닙니다: {error}" />
 		<entry source="The file is not well-formed XML" text="파일이 올바른 XML 이 아닙니다" />
 		<entry source="The first rule that matches its neighbors wins." text="이웃이 맞는 첫 규칙이 이깁니다." />
+		<entry source="The game cannot load this file as it is. Fix it in the Catalog Editor - the Output Log has the reason."
+		       text="게임이 이 파일을 지금 그대로는 읽지 못합니다. 카탈로그 편집기에서 고치세요 — 이유는 출력 로그에 있습니다." />
 		<entry source="The game data table could not be read" text="게임 데이터 표를 읽지 못했습니다" />
 		<entry source="The game is paused." text="게임 일시 정지됨" />
 		<entry source="The game is running. The game view draws the game camera, and the scene view lets you look around with the editor camera."
@@ -2732,6 +2745,8 @@
 		       text="선택한 오브젝트는 Stop 뒤에도 상태를 유지합니다" />
 		<entry source="The state's clip name - the player plays the clip with this name"
 		       text="상태의 클립 이름입니다. 플레이어는 이 이름의 클립을 재생합니다." />
+		<entry source="The texture could not be read - see the log"
+		       text="텍스처를 읽지 못했습니다 - 로그를 보세요" />
 		<entry source="The threshold the parameter is compared against."
 		       text="파라미터와 비교할 임곗값입니다." />
 		<entry source="The track's binding is not in this sequence. The file will not load; delete the track."
@@ -2771,6 +2786,8 @@
 		<entry source="This scene was built from a cooked file and is already split into cells. Open the scene file to preview the split."
 		       text="이 씬은 쿠킹본에서 지어져 이미 셀로 나뉘어 있습니다. 나눔을 미리 보려면 씬 파일을 엽니다." />
 		<entry source="This sequence has no bindings." text="이 시퀀스에는 바인딩이 없습니다." />
+		<entry source="This source image is not imported yet"
+		       text="이 원본 이미지는 아직 임포트되지 않았습니다" />
 		<entry source="This value does not match its type (wrong count of numbers or a non-number) - fix the text"
 		       text="이 값이 형식과 맞지 않습니다(숫자 개수가 틀리거나 숫자가 아님) — 글을 고치세요" />
 		<entry source="Tile Map Tool" text="타일 맵 도구" />
@@ -3149,6 +3166,8 @@
 		<entry source="{externalTitle} — running..." text="{externalTitle} — 실행 중..." />
 		<entry source="{file}({line}) - double-click to open in IDE"
 		       text="{file}({line}) - 더블클릭하면 IDE 에서 엽니다" />
+		<entry source="{format}  ·  {width}x{height}  ·  {mipCount} mips  ·  {bytes}"
+		       text="{format}  ·  {width}x{height}  ·  밉 {mipCount}개  ·  {bytes}" />
 		<entry source="{game} autoplay: {description} ({variable}, console: autoplay on|off)"
 		       text="{game} 자동 플레이: {description} ({variable}, 콘솔: autoplay on|off)" />
 		<entry source="{label}  connections {connectionCount}  samples {seriesCount}"
@@ -3160,6 +3179,8 @@
 		       text="{label} - 틱 {sampleCount}개, {tick} .. {tick2}" />
 		<entry source="{label} - {sampleCount} tick(s), {tick} .. {tick2}"
 		       text="{label} - 틱 {sampleCount}개, {tick} .. {tick2}" />
+		<entry source="{layerCount} layers, depth {depth} - the first one is shown"
+		       text="층 {layerCount}개, 깊이 {depth} - 첫 장을 보입니다" />
 		<entry source="{low} to {high}" text="{low} ~ {high}" />
 		<entry source="{method} failed on {failureCount} of {targetCount}: {reason}"
 		       text="{method} 호출이 {targetCount} 개 중 {failureCount} 개에서 실패했습니다: {reason}" />

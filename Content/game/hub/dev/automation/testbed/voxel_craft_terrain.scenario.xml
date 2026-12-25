@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  복셀 지형 생성과 청크 상주 — 정해진 씨앗의 섬에 광석 · 폐허의 조약돌 · 물가의 모래 · 나무가 있고, 구석으로 옮기면 멀어진 청크가 내려갔다가 돌아오면 같은 블록으로 다시 선다.
+  구석 청크(0, 0)의 둘레는 6 × 6 = 36 청크다.
+  지형에 기대지 않게 하늘(y 55 이상, 땅은 높아야 54)에 자리를 짓는다. 청크 여덟 × 여덟이 모두 올라온 뒤 시작한다(가운데 청크에서 반경 5).
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/testbed/voxel_craft_terrain.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.voxel_craft_terrain" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="voxelcraft"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Voxel.OnGround" equals="1" timeoutFrames="120"/>
+	<WaitUntil watch="Voxel.ResidentChunks" equals="64" timeoutFrames="120"/>
+	<WaitUntil watch="Voxel.PendingMeshes" equals="0" timeoutFrames="1800"/>
+	<Expect watch="Voxel.BlockCount" key="coal_ore" atLeast="1"/>
+	<Expect watch="Voxel.BlockCount" key="iron_ore" atLeast="1"/>
+	<Expect watch="Voxel.BlockCount" key="cobblestone" atLeast="1"/>
+	<Expect watch="Voxel.BlockCount" key="sand" atLeast="1"/>
+	<Expect watch="Voxel.BlockCount" key="water" atLeast="1"/>
+	<Expect watch="Voxel.BlockCount" key="log" atLeast="1"/>
+	<Expect watch="Voxel.BlockCount" key="grass" atLeast="1"/>
+	<Store watch="Voxel.BlockCount" key="coal_ore" as="coal_ore"/>
+	<Store watch="Voxel.BlockCount" key="iron_ore" as="iron_ore"/>
+	<Store watch="Voxel.BlockCount" key="cobblestone" as="cobblestone"/>
+	<DevCommand line="voxel.move 8 60 8"/>
+	<WaitUntil watch="Voxel.ResidentChunks" equals="36" timeoutFrames="120"/>
+	<Expect watch="Voxel.BlockCount" key="coal_ore" differsFrom="coal_ore"/>
+	<DevCommand line="voxel.move 64 60 64"/>
+	<WaitUntil watch="Voxel.ResidentChunks" equals="64" timeoutFrames="120"/>
+	<Expect watch="Voxel.BlockCount" key="coal_ore" sameAs="coal_ore"/>
+	<Expect watch="Voxel.BlockCount" key="iron_ore" sameAs="iron_ore"/>
+	<Expect watch="Voxel.BlockCount" key="cobblestone" sameAs="cobblestone"/>
+	<WaitUntil watch="Voxel.PendingMeshes" equals="0" timeoutFrames="1800"/>
+	<Pass/>
+</Scenario>

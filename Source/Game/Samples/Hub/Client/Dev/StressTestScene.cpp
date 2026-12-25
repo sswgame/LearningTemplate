@@ -431,11 +431,11 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( int32, gv_stressTestTickMovers, 0, "큐브마다 틱 무버 컴포넌트 N 개 — 첫 번째가 틱 안에서 위치를 쓴다 (0=배치 쓰기)" );
 
     /**
-     * @brief `-gv_stressTestSpawnChurn=N`: 프레임마다 큐브 N 개를 지우고 같은 위치에 새로 만듭니다(총알처럼 스폰이 잦은 게임의 패턴입니다).
+     * @brief `-gv_stressTestSpawnChurn=N`: 프레임마다 큐브 N 개를 지우고 같은 위치에 새로 만듭니다(총알처럼 스폰이 잦은 게임의 패턴입니다). 캐릭터 · 프리팹 벤치도 저마다 N 개를 갈아 끼웁니다.
      * @details 스폰과 파괴 경로(이름 유일화, 풀, 레지스트리)와 "틱 멤버십이 매 프레임 바뀌는" 틱 레지스트리를 측정합니다. 새 큐브는 같은 메시
      *          종류와 기본 머티리얼을 쓰고, 무버(`-gv_stressTestTickMovers`)도 함께 붙습니다. `-gv_stressTestInstanced=1` 이면 인스턴스 격자 옆에 메시 컴포넌트 큐브 N 개를 따로 두고 그것을 돌립니다.
      */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestSpawnChurn, 0, "프레임마다 큐브 N 개를 지우고 같은 자리에 새로 만든다 (스폰·파괴·틱 레지스트리 측정)", 0, MathUtil::kMaxInt32 );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestSpawnChurn, 0, "프레임마다 큐브 · 캐릭터 · 프리팹을 저마다 N 개씩 지우고 같은 자리에 새로 만든다 (스폰·파괴·틱 레지스트리 측정)", 0, MathUtil::kMaxInt32 );
 
     /**
      * @brief `-gv_stressTestAppearanceChurn=N`: N 프레임마다 프리팹 캐릭터(`-gv_stressTestCharacterPrefab`)마다 외형 씨앗을 바꿔 다시 입힙니다(게임 중 꾸미기 · 차림 교체가 잦은 게임의 패턴).
@@ -473,6 +473,9 @@ namespace sw
         , _listTransformWrite{}
         , _keyLight{}
         , _listBenchExtra{}
+        , _listCharacter{}
+        , _characterChurnCursor{ 0 }
+        , _prefabField{}
         , _glassMaterial{ nullptr }
         , _listChurnInstance{}
         , _churnRandom{}
@@ -501,7 +504,7 @@ namespace sw
         // 이 모듈이 선언한다(이 파일 위쪽). 그래서 이름으로 조회하지 않고 그대로 읽는다.
         // 주의: 문자열 조회는 이름을 잘못 쓰면 조용히 0 으로 읽힌다.
         const bool bNoBenchmarkRequested = gv_stressTestMeshes <= 0 && gv_stressTestCharacters <= 0 && gv_stressTestFaces <= 0 && gv_stressTestRig <= 0 && gv_stressTestCombat <= 0 && gv_stressTestRagdolls <= 0;
-        if ( bNoBenchmarkRequested )
+        if ( bNoBenchmarkRequested && StressTestPrefabField::isRequested() == false )
             return false;
         // 배치 값과 튜닝 값의 원본은 데이터입니다. 읽지 못해도 코드에 있는 값으로 대신 만들지 않습니다. 대신 만들면 기준 이미지와 다른 이미지가 나옵니다.
         if ( StressTestSceneSettings::loadForGame( _settings ) == false )
@@ -519,6 +522,8 @@ namespace sw
             spawnCombat();
         if ( gv_stressTestRagdolls > 0 )
             spawnRagdolls( static_cast<uint32>( gv_stressTestRagdolls ) );
+        if ( StressTestPrefabField::isRequested() )
+            spawnPrefabs();
         return isActive();
     }
 
@@ -553,17 +558,25 @@ namespace sw
                     ++removedCount;
                 }
             }
+            for ( BenchCharacter& character : _listCharacter )
+            {
+                removedCount += destroyCharacter( *pObjects, character );
+            }
         }
+        removedCount += _prefabField.despawn( pObjects );
 
         // 만든 수와 정리한 수가 같아야 합니다. 리로드와 백엔드 교체는 despawn 과 spawn 을 한 쌍으로
         // 실행하는데, 정리되지 않은 오브젝트는 그때마다 한 벌씩 쌓여서 다음 측정을 오염시킵니다.
-        SW_LOG_INFO_ID( "StressTestScene.CleanedUpObjectsCubes", "[Bench] Cleaned up %# objects (cubes %#, others %#).",
-                        removedCount, static_cast<uint32>( _listBenchMesh.size() ),
+        SW_LOG_INFO_ID( "StressTestScene.CleanedUpObjectsCubes", "[Bench] Cleaned up %# objects (cubes %#, characters %#, others %#).",
+                        removedCount, static_cast<uint32>( _listBenchMesh.size() ), static_cast<uint32>( _listCharacter.size() ),
                         static_cast<uint32>( _listBenchExtra.size() ) );
         _listBenchMesh.clear();
         _listInstanceBatch.clear(); // 소멸자가 레지스트리에서 빠진다
         _instanceCubeCount = 0;
         _listBenchExtra.clear();
+        _listCharacter.clear();
+        _churnCursor          = 0; // 다시 세운 목록이 짧으면 남은 번호가 목록 밖을 가리킨다
+        _characterChurnCursor = 0;
         _listRigBody.clear();
         _listRagdoll.clear(); // 리로드 길은 같은 객체에 다시 spawn 한다 — 남기면 죽은 핸들이 쌓여 총수 · 위상이 밀린다
         _ragdollFrame  = 0;
@@ -847,72 +860,113 @@ namespace sw
         if ( pObjects == nullptr )
             return;
 
-        const uint32  columns    = ( gv_stressTestCharacterColumns > 0 ) ? static_cast<uint32>( gv_stressTestCharacterColumns ) : characterCount;
-        const float32 origin     = -0.5f * static_cast<float32>( MathUtil::min( columns, characterCount ) - 1 ) * _settings._characterSpacing;
-        const string  prefabPath = gv_stressTestCharacterPrefab.getPath();
+        const string prefabPath = gv_stressTestCharacterPrefab.getPath();
         if ( prefabPath.empty() == false && pObjects->getSceneEngineSubsystems()._pAssetManager == nullptr )
         {
             SW_LOG_ERROR_ID( "StressTestScene.CharacterPrefabNoAssets", "[Bench] Character prefab '%#' cannot be spawned - there is no asset manager", prefabPath );
             return;
         }
+        _listCharacter.reserve( characterCount );
         for ( uint32 index = 0; index < characterCount; ++index )
         {
-            StringBuilder<constant::buffer::kMax64> nameBuilder;
-            nameBuilder.append( "StressTestCharacter_" ).append( index );
-            // 기사는 +Z 방향을 봅니다. 카메라(-Z 쪽)를 보도록 돌립니다. 격자로 배치하면 열과 행으로 펼치고, 행은 +Z 쪽으로 멀어집니다.
-            const uint32 column   = index % columns;
-            const uint32 row      = index / columns;
-            const float3 position = float3{ origin + static_cast<float32>( column ) * _settings._characterSpacing, 0.0f, static_cast<float32>( row ) * _settings._characterSpacing };
-            if ( prefabPath.empty() == false )
-            {
-                GameObject*            pSpawned = PrefabCache::spawnInScene( *pObjects, prefabPath, SpawnLifetime::Persistent, nameBuilder.c_str() );
-                SkeletalMeshComponent* pBody    = pSpawned != nullptr ? pSpawned->getComponent<SkeletalMeshComponent>() : nullptr;
-                if ( pBody == nullptr )
-                {
-                    SW_LOG_ERROR_ID( "StressTestScene.CharacterPrefabNoBody", "[Bench] Character prefab '%#' did not spawn an object with a skeletal mesh", prefabPath );
-                    if ( pSpawned != nullptr )
-                        pObjects->destroyGameObject( pSpawned );
-                    return;
-                }
-                pBody->setLocalPosition( position );
-                pBody->setLocalRotation( float3{ 0.0f, MathUtil::kPi, 0.0f } );
-                _listBenchExtra.push_back( pBody->getHandle() );
-                if ( gv_stressTestCharacterBlend != 0 && randomizeBlendParameters( *pSpawned, index ) == false )
-                    return;
-                continue;
-            }
-            GameObject* pObject = pObjects->createGameObject( hashed_string( nameBuilder.c_str(), nameBuilder.size() ) );
-            if ( pObject == nullptr )
-                continue;
-            SkeletalMeshComponent*     pMesh     = pObject->addComponent<SkeletalMeshComponent>();
-            SkeletalAnimatorComponent* pAnimator = pObject->addComponent<SkeletalAnimatorComponent>();
-            if ( pMesh == nullptr || pAnimator == nullptr )
-                continue;
-            pMesh->setShareCrowdPose( gv_stressTestCrowdShare != 0 );
-            pMesh->setMeshID( _settings._knightMesh );
-            pMesh->setMaterialPath( _settings._knightMaterial );
-            pMesh->setSkeletonPath( _settings._knightSkeleton );
-            pMesh->resolveRenderAssets();
-            pMesh->setLocalPosition( position );
-            pMesh->setLocalRotation( float3{ 0.0f, MathUtil::kPi, 0.0f } );
-            pAnimator->setAnimationSetPath( _settings._knightClips.c_str() );
-            pAnimator->setInitialState( ( index % 2u ) == 0 ? _settings._characterEvenClip.c_str() : _settings._characterOddClip.c_str() );
-            if ( gv_stressTestCharacterStagger != 0 )
-            {
-                // 결정적 해시를 씁니다. 실행마다 같은 이미지여야 비교할 수 있습니다.
-                const uint32 hash = ( index + 1u ) * StressTestSceneInternal::kIndexHashMultiplier;
-                pAnimator->setInitialTime( unorm16::fromRaw( static_cast<uint16>( hash >> 16 ) ).toFloat() * _settings._characterStagger.toSecondsFloat32() );
-            }
-            _listBenchExtra.push_back( pMesh->getHandle() );
-            spawnCharacterParts( *pObjects, index, pMesh );
+            _listCharacter.emplace_back();
+            if ( spawnCharacter( *pObjects, index, _listCharacter.back() ) == false )
+                return;
         }
 
-        const float32 halfExtent = computeCharacterHalfExtent( characterCount );
+        const float32 halfExtent = makeCharacterLayout().computeHalfExtent( _settings._characterMinHalfExtent );
         spawnLight( pScene, halfExtent );
         spawnGround( pScene, halfExtent );
         applyFraming( pScene, FramingMode::Character );
         SW_LOG_INFO_ID( "StressTestScene.ScenePlacedSkinnedCharacters", "[Bench] In scene '%#', placed %# skinned characters (%#).", pScene->getName(), characterCount,
                         prefabPath.empty() ? string_view( _settings._knightMesh ) : prefabPath );
+    }
+
+    bool StressTestScene::spawnCharacter( GameObjectManager& objects, uint32 index, BenchCharacter& outCharacter ) const
+    {
+        StringBuilder<constant::buffer::kMax64> nameBuilder;
+        nameBuilder.append( "StressTestCharacter_" ).append( index );
+        const string prefabPath = gv_stressTestCharacterPrefab.getPath();
+        const float3 position   = makeCharacterLayout().computePosition( index );
+        const float3 rotation{ 0.0f, MathUtil::kPi, 0.0f }; // 기사는 +Z 방향을 봅니다. 카메라(-Z 쪽)를 보도록 돌립니다.
+        if ( prefabPath.empty() == false )
+        {
+            GameObject*            pSpawned = PrefabCache::spawnInScene( objects, prefabPath, SpawnLifetime::Persistent, nameBuilder.c_str() );
+            SkeletalMeshComponent* pBody    = pSpawned != nullptr ? pSpawned->getComponent<SkeletalMeshComponent>() : nullptr;
+            if ( pBody == nullptr )
+            {
+                SW_LOG_ERROR_ID( "StressTestScene.CharacterPrefabNoBody", "[Bench] Character prefab '%#' did not spawn an object with a skeletal mesh", prefabPath );
+                objects.destroyGameObject( pSpawned );
+                return false;
+            }
+            pBody->setLocalPosition( position );
+            pBody->setLocalRotation( rotation );
+            outCharacter._body = pBody->getHandle();
+            return gv_stressTestCharacterBlend == 0 || randomizeBlendParameters( *pSpawned, index );
+        }
+        GameObject*                pObject   = objects.createGameObject( hashed_string( nameBuilder.c_str(), nameBuilder.size() ) );
+        SkeletalMeshComponent*     pMesh     = pObject != nullptr ? pObject->addComponent<SkeletalMeshComponent>() : nullptr;
+        SkeletalAnimatorComponent* pAnimator = pObject != nullptr ? pObject->addComponent<SkeletalAnimatorComponent>() : nullptr;
+        if ( pMesh == nullptr || pAnimator == nullptr )
+        {
+            SW_LOG_ERROR_ID( "StressTestScene.CharacterNotCreated", "[Bench] 캐릭터 %# 의 오브젝트나 컴포넌트를 만들지 못했다", index );
+            objects.destroyGameObject( pObject );
+            return false;
+        }
+        pMesh->setShareCrowdPose( gv_stressTestCrowdShare != 0 );
+        pMesh->setMeshID( _settings._knightMesh );
+        pMesh->setMaterialPath( _settings._knightMaterial );
+        pMesh->setSkeletonPath( _settings._knightSkeleton );
+        pMesh->resolveRenderAssets();
+        pMesh->setLocalPosition( position );
+        pMesh->setLocalRotation( rotation );
+        pAnimator->setAnimationSetPath( _settings._knightClips.c_str() );
+        pAnimator->setInitialState( ( index % 2u ) == 0 ? _settings._characterEvenClip.c_str() : _settings._characterOddClip.c_str() );
+        if ( gv_stressTestCharacterStagger != 0 )
+        {
+            // 결정적 해시를 씁니다. 실행마다 같은 이미지여야 비교할 수 있습니다.
+            const uint32 hash = ( index + 1u ) * StressTestSceneInternal::kIndexHashMultiplier;
+            pAnimator->setInitialTime( unorm16::fromRaw( static_cast<uint16>( hash >> 16 ) ).toFloat() * _settings._characterStagger.toSecondsFloat32() );
+        }
+        outCharacter._body = pMesh->getHandle();
+        spawnCharacterParts( objects, index, pMesh, outCharacter._listPart );
+        return true;
+    }
+
+    uint32 StressTestScene::destroyCharacter( GameObjectManager& objects, BenchCharacter& inoutCharacter )
+    {
+        uint32 removedCount = 0;
+        inoutCharacter._listPart.push_back( inoutCharacter._body ); // 부품을 먼저 지운다 — 리더 포즈 · 리그 대상인 몸이 마지막이다
+        for ( const ComponentHandle& handle : inoutCharacter._listPart )
+        {
+            Component* pComponent = objects.resolveComponent( handle );
+            if ( pComponent == nullptr )
+                continue;
+            objects.destroyGameObject( &pComponent->getOwner() );
+            ++removedCount;
+        }
+        inoutCharacter = BenchCharacter{};
+        return removedCount;
+    }
+
+    void StressTestScene::spawnPrefabs()
+    {
+        Scene* const pScene = ensureBenchScene();
+        if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
+            return;
+        if ( _prefabField.spawn( *pScene->getObjectManager(), _settings._characterSpacing ) == false )
+            return;
+        const float32 halfExtent = _prefabField.getLayout().computeHalfExtent( _settings._characterMinHalfExtent );
+        spawnLight( pScene, halfExtent );
+        spawnGround( pScene, halfExtent );
+        applyFraming( pScene, FramingMode::Prefab );
+    }
+
+    StressTestGridLayout StressTestScene::makeCharacterLayout() const
+    {
+        const uint32 count   = static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestCharacters ), 1 ) );
+        const uint32 columns = static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestCharacterColumns ), 0 ) );
+        return StressTestGridLayout::make( count, columns, _settings._characterSpacing );
     }
 
     bool StressTestScene::randomizeBlendParameters( GameObject& character, uint32 characterIndex ) const
@@ -936,7 +990,7 @@ namespace sw
         return true;
     }
 
-    void StressTestScene::spawnCharacterParts( GameObjectManager& objects, uint32 characterIndex, SkeletalMeshComponent* pBody )
+    void StressTestScene::spawnCharacterParts( GameObjectManager& objects, uint32 characterIndex, SkeletalMeshComponent* pBody, vector<ComponentHandle>& outListPart ) const
     {
         const uint32 followerCount    = static_cast<uint32>( static_cast<int32>( gv_stressTestCharacterFollowers ) );
         const bool   bWeapon          = gv_stressTestCharacterWeapon != 0;
@@ -954,7 +1008,7 @@ namespace sw
                 continue;
             pFollower->setSkeletonPath( _settings._knightSkeleton );
             pFollower->setLeaderPose( pBody );
-            _listBenchExtra.push_back( pFollower->getHandle() );
+            outListPart.push_back( pFollower->getHandle() );
             pDeepest = pFollower;
         }
         if ( bWeapon == false )
@@ -969,7 +1023,7 @@ namespace sw
         pWeaponUnit->setSkeleton( createSingleBoneSkeleton() ); // 리그는 데이터 스켈레톤을 받은 유닛에만 묶인다
         pWeaponRig->setRigPath( _settings._rigWeaponRig );
         pWeaponRig->linkUnit( "Body", pDeepest );
-        _listBenchExtra.push_back( pWeaponUnit->getHandle() );
+        outListPart.push_back( pWeaponUnit->getHandle() );
     }
 
     void StressTestScene::spawnCombat()
@@ -1143,21 +1197,12 @@ namespace sw
         }
     }
 
-    float32 StressTestScene::computeCharacterHalfExtent( uint32 characterCount ) const
-    {
-        const uint32 columns = ( gv_stressTestCharacterColumns > 0 ) ? MathUtil::min( static_cast<uint32>( gv_stressTestCharacterColumns ), characterCount ) : characterCount;
-        return MathUtil::max( _settings._characterMinHalfExtent, 0.5f * static_cast<float32>( columns ) * _settings._characterSpacing );
-    }
-
-    void StressTestScene::frameCharacterCameras( Scene* pScene, float32 halfExtent ) const
+    void StressTestScene::frameCharacterCameras( Scene* pScene, float32 halfExtent, float32 depth ) const
     {
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
         // 캐릭터 키(~2 m)가 화면을 채우도록 허리 높이를 본다. 큐브 격자 맞춤(frameOneCamera)은 바닥 높이 원점을 본다.
         // 격자(`-gv_stressTestCharacterColumns`)로 배치했다면 앞 위쪽에서 격자 가운데를 내려다봅니다. 앞줄은 크고 뒷줄은 작게 보입니다.
-        const uint32  characterCount = static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestCharacters ), 1 ) );
-        const uint32  columns        = ( gv_stressTestCharacterColumns > 0 ) ? static_cast<uint32>( gv_stressTestCharacterColumns ) : characterCount;
-        const float32 depth          = static_cast<float32>( ( characterCount + columns - 1 ) / columns - 1 ) * _settings._characterSpacing;
         for ( CameraComponent* pCamera : StressTestSceneInternal::collectFramedCameras( *pScene->getObjectManager() ) )
         {
             const float32 distance = StressTestSceneInternal::computeFitDistance( pCamera->getFieldOfViewY(), halfExtent * _settings._characterFrameMargin, halfExtent * 3.0f );
@@ -1243,12 +1288,24 @@ namespace sw
 
     void StressTestScene::updateSpawnChurn( GameObjectManager* pObjects, Scene* pScene )
     {
-        const uint32 churnCount      = ( gv_stressTestSpawnChurn > 0 ) ? static_cast<uint32>( gv_stressTestSpawnChurn ) : 0u;
-        const uint32 cubeCount       = static_cast<uint32>( _listBenchMesh.size() );
-        const bool   bNothingToChurn = churnCount == 0 || cubeCount == 0 || pObjects == nullptr || pScene == nullptr;
+        const uint32 churnCount      = static_cast<uint32>( static_cast<int32>( gv_stressTestSpawnChurn ) );
+        const bool   bNothingToChurn = churnCount == 0 || pObjects == nullptr || pScene == nullptr;
         if ( bNothingToChurn )
             return;
 
+        _prefabField.churn( *pObjects, churnCount );
+        const uint32 characterCount = static_cast<uint32>( _listCharacter.size() );
+        for ( uint32 step = 0; step < MathUtil::min( churnCount, characterCount ); ++step )
+        {
+            BenchCharacter& character = _listCharacter[_characterChurnCursor];
+            (void)destroyCharacter( *pObjects, character );
+            (void)spawnCharacter( *pObjects, _characterChurnCursor, character ); // 지면 까닭을 남겼다 — 그 로그가 시나리오를 떨어뜨린다
+            _characterChurnCursor = ( _characterChurnCursor + 1 ) % characterCount;
+        }
+
+        const uint32 cubeCount = static_cast<uint32>( _listBenchMesh.size() );
+        if ( cubeCount == 0 )
+            return;
         const uint32  side   = MathUtil::max( _benchGridSide, 1u );
         const float32 origin = -0.5f * static_cast<float32>( side - 1 ) * _settings._cubeSpacing;
         for ( uint32 step = 0; step < churnCount; ++step )
@@ -1275,12 +1332,12 @@ namespace sw
         if ( ( _appearanceChurnFrame % every ) != 0 )
             return;
         const uint64 round = _appearanceChurnFrame / every;
-        for ( size_t index = 0; index < _listBenchExtra.size(); ++index )
+        for ( size_t index = 0; index < _listCharacter.size(); ++index )
         {
-            Component*                    pComponent  = pObjects->resolveComponent( _listBenchExtra[index] );
+            Component*                    pComponent  = pObjects->resolveComponent( _listCharacter[index]._body );
             CharacterAppearanceComponent* pAppearance = pComponent != nullptr ? pComponent->getOwner().getComponent<CharacterAppearanceComponent>() : nullptr;
             if ( pAppearance == nullptr )
-                continue; // 라이트 · 바닥 · 외형 없는 프리팹
+                continue; // 외형 없는 프리팹
             const uint32 seed = static_cast<uint32>( ( index + round ) % kAppearanceChurnSeeds );
             pAppearance->setPreset( hashed_string( pAppearance->getPresetID() ), seed );
         }
@@ -1544,6 +1601,10 @@ namespace sw
                 input.gridSide = _benchGridSide;
                 break;
             }
+            case FramingMode::Prefab:
+            {
+                break; // 배치는 세울 때 정해지고 바뀌지 않는다(`StressTestPrefabField::getLayout`)
+            }
             case FramingMode::Character:
             case FramingMode::Combat:
             case FramingMode::Ragdoll:
@@ -1579,19 +1640,26 @@ namespace sw
                 frameCameras( pScene, _benchGridSide, _settings._cubeSpacing );
                 break;
             }
+            case FramingMode::Prefab:
+            {
+                const StressTestGridLayout& layout = _prefabField.getLayout();
+                frameCharacterCameras( pScene, layout.computeHalfExtent( _settings._characterMinHalfExtent ), layout.computeDepth() );
+                break;
+            }
             case FramingMode::Character:
             {
-                frameCharacterCameras( pScene, computeCharacterHalfExtent( static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_stressTestCharacters ), 1 ) ) ) );
+                const StressTestGridLayout layout = makeCharacterLayout();
+                frameCharacterCameras( pScene, layout.computeHalfExtent( _settings._characterMinHalfExtent ), layout.computeDepth() );
                 break;
             }
             case FramingMode::Combat:
             {
-                frameCharacterCameras( pScene, _settings._combatHalfExtent );
+                frameCharacterCameras( pScene, _settings._combatHalfExtent, makeCharacterLayout().computeDepth() );
                 break;
             }
             case FramingMode::Ragdoll:
             {
-                frameCharacterCameras( pScene, _ragdollHalfExtent );
+                frameCharacterCameras( pScene, _ragdollHalfExtent, makeCharacterLayout().computeDepth() );
                 break;
             }
             case FramingMode::Face:

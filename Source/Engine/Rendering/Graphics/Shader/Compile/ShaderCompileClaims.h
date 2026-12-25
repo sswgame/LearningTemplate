@@ -5,10 +5,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
-
-#include <condition_variable>
 
 namespace sw
 {
@@ -46,7 +45,7 @@ namespace sw
 
     private:
         mutex                                _mutex;
-        std::condition_variable_any          _cvReleased;
+        condition_variable                   _cvReleased;
         unordered_set<uint64> _uniqueTextKey SW_GUARDED_BY( _mutex ); ///< 지금 컴파일하는 글
     };
 } // namespace sw

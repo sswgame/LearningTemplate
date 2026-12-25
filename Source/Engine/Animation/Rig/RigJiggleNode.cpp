@@ -9,7 +9,6 @@
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 namespace sw
 {
@@ -30,19 +29,15 @@ namespace sw
         return node;
     }
 
-    bool RigJiggleNode::parse( RigXMLReader& reader )
+    bool RigJiggleNode::parse( const XMLNode& element, ValidationContext& issues )
     {
-        auto [params, bParamsRead] = reader.readProperties<RigJiggleNodeParams>();
-        _group                     = params._group;
-        _bUseSharedColliders       = params._bUseSharedColliders ? SW_TRUE : SW_FALSE;
-        const bool bOk             = reader.readNameList( params, params._listBone, Requirement::Required ) && bParamsRead;
-        _listBoneName              = params._listBone;
-        if ( bOk && _listBoneName.size() < 2 )
-        {
-            reader.fail( "'bones' needs at least two bones (root and tip)" );
+        RigJiggleNodeParams params;
+        if ( readParams( element, issues, params ) == false )
             return false;
-        }
-        return bOk && reader.isOk();
+        _group               = params._group;
+        _bUseSharedColliders = params._bUseSharedColliders ? SW_TRUE : SW_FALSE;
+        _listBoneName        = params._listBone;
+        return _listBoneName.size() >= 2 || failParse( issues, "'bones' needs at least two bones (root and tip)" );
     }
 
     bool RigJiggleNode::bind( const RigBindContext& context )

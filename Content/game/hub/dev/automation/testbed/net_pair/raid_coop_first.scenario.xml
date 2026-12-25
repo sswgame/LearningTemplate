@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  레이드 협동(첫 사람) — `py -3 -m Scripts online-service-session raid_coop` 이 전용 레이드 서버(감독의 적 없음, 보스만)와 두 클라이언트로 돈다. 짝은 raid_coop_second.
+  ① 두 쪽이 같은 보스를 같은 체력으로 본다: 가득 찬 1200 → 서버가 1000 을 깎아 200.
+  ② 서버가 졸개를 세우면 이 사람만 쏜다(자동 플레이). 둘 다 쓰러뜨리면 두 쪽에서 적이 사라지고, 처치 수 2 는 이 사람의 것이다.
+-->
+<Scenario name="game.testbed.netpair.raid_coop_first" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<DevCommand line="online.connect"/>
+	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
+	<DevCommand line="hub.online.login"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<DevCommand line="minigame.enter shooter3d_raid"/>
+	<WaitUntil watch="Minigame.Active" is="shooter3d_raid" timeoutWall="180"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="Shooter.RemotePawnCount" equals="1" timeoutWall="120"/>
+	<!-- ① 가득 찬 보스 — 두 쪽의 기록을 본 실행기가 서버에서 1000 을 깎는다 -->
+	<WaitUntil watch="Object.Exists" target="Trilobite" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Shooter.EnemyHealth" target="Trilobite" near="1200" tolerance="0.2" timeoutWall="30"/>
+	<Record watch="Shooter.EnemyHealth" target="Trilobite"/>
+	<WaitUntil watch="Shooter.EnemyHealth" target="Trilobite" near="200" tolerance="0.2" timeoutWall="60"/>
+	<Record watch="Shooter.EnemyHealth" target="Trilobite"/>
+	<!-- ② 졸개가 서면 쏘기 시작한다 -->
+	<WaitUntil watch="Shooter.EnemyCount" equals="2" timeoutWall="60"/>
+	<Variable name="gv_hubAutoPlay" value="1"/>
+	<WaitUntil watch="Shooter.EnemyCount" equals="0" timeoutWall="180"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Shooter.ServerKillCount" equals="2" timeoutWall="10"/>
+	<DevCommand line="minigame.quit"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
+	<DevCommand line="online.disconnect"/>
+	<Pass/>
+</Scenario>

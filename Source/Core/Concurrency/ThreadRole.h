@@ -1,6 +1,6 @@
 /**
  * @file ThreadRole.h
- * @brief 잠금 계약을 컴파일 때 검사하게 하는 주석 매크로입니다(clang `-Wthread-safety`). clang 이 아니면 빈 값입니다.
+ * @brief 스레드가 지킬 계약입니다. 잠금 계약을 컴파일 때 검사하게 하는 주석 매크로(clang `-Wthread-safety`, clang 이 아니면 빈 값) · 스레드 역할 · 디스크 IO 금지 구간을 둡니다.
  * @details 주석에 적던 "이 멤버는 `_mutex` 아래" · "`_mutex` 를 쥔 채 부른다" 를 선언에 붙이면, 잠그지 않고 읽거나 쓰는 줄이 경고가 된다.
  *          잠금 타입(`sw::mutex` · `sw::shared_mutex` · `SpinLock`)은 `SW_CAPABILITY` 이고, 그 아래 멤버는 `SW_GUARDED_BY`,
  *          쥔 채 부를 함수는 `SW_REQUIRES_LOCK`, 쥐지 않은 채 부를 함수(안에서 잠근다)는 `SW_EXCLUDES_LOCK` 다. 분석은 주석이 달린 잠금 가드
@@ -10,8 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Concurrency/atomic.h"
-
-#include <thread>
+#include "Core/Concurrency/thread.h"
 
 #if defined( SW_COMPILER_CLANG )
     #define SW_THREAD_ANNOTATION_INTERNAL( attribute ) __attribute__( ( attribute ) )
@@ -69,10 +68,10 @@ namespace sw
     {
     public:
         /** @brief 이 스레드를 역할의 소유자로 정합니다(역할이 시작되는 지점 — 스레드 시작 · 다시 세움). */
-        void attachToCurrentThread() { attachToThread( std::this_thread::get_id() ); }
+        void attachToCurrentThread() { attachToThread( ThreadUtil::getCurrentThreadID() ); }
 
         /** @brief @p owner 스레드를 역할의 소유자로 정합니다(다른 스레드가 소유 스레드를 띄우며 정할 때). */
-        void attachToThread( [[maybe_unused]] std::thread::id owner )
+        void attachToThread( [[maybe_unused]] thread::id owner )
         {
 #if defined( SW_DO_CHECKS )
             _owner.store( owner, std::memory_order_release );
@@ -83,7 +82,7 @@ namespace sw
         void detach()
         {
 #if defined( SW_DO_CHECKS )
-            _owner.store( std::thread::id{}, std::memory_order_release );
+            _owner.store( thread::id{}, std::memory_order_release );
 #endif
         }
 
@@ -95,10 +94,10 @@ namespace sw
         void assertHeld() const SW_ASSERT_CAPABILITY_LOCK( this )
         {
 #if defined( SW_DO_CHECKS )
-            const std::thread::id owner = _owner.load( std::memory_order_acquire );
-            if ( owner == std::thread::id{} )
+            const thread::id owner = _owner.load( std::memory_order_acquire );
+            if ( owner == thread::id{} )
                 return;
-            SW_LOW_LEVEL_ASSERT( owner == std::this_thread::get_id(), "ThreadRole: entered from a thread that does not own the role - bind the owner where the role starts" );
+            SW_LOW_LEVEL_ASSERT( owner == ThreadUtil::getCurrentThreadID(), "ThreadRole: entered from a thread that does not own the role - bind the owner where the role starts" );
 #endif
         }
 
@@ -108,7 +107,7 @@ namespace sw
     private:
         friend class ScopedThreadRoleBorrow;
 #if defined( SW_DO_CHECKS )
-        mutable atomic<std::thread::id> _owner{};
+        mutable atomic<thread::id> _owner{};
 #endif
     };
 
@@ -124,7 +123,7 @@ namespace sw
             : _role{ role }
         {
 #if defined( SW_DO_CHECKS )
-            _previous = _role._owner.exchange( std::this_thread::get_id(), std::memory_order_acq_rel );
+            _previous = _role._owner.exchange( ThreadUtil::getCurrentThreadID(), std::memory_order_acq_rel );
 #endif
         }
 
@@ -141,7 +140,45 @@ namespace sw
     private:
         [[maybe_unused]] ThreadRole& _role; // Debug 만 읽는다
 #if defined( SW_DO_CHECKS )
-        std::thread::id _previous{};
+        thread::id _previous{};
 #endif
+    };
+
+    /**
+     * @class ScopedDisallowDiskIO
+     * @brief 이 스레드에서 디스크 IO 를 금지합니다(겹쳐 걸 수 있다). 파일 입구(`FileUtil` · `AsyncFileHandle`)가 구간 안의 읽기 · 쓰기를 단언으로 막습니다.
+     * @details 렌더 스레드의 패킷 실행에 건다. 디스크 한 번이 프레임을 통째로 멈추는데(느린 저장 장치 · 백신 검사) 평균에 드러나지 않아 측정으로는 찾기 어렵다.
+     *          구간 안에서 파일이 필요한 일은 다른 스레드에 맡긴다(비동기 로드 · 워커 태스크 · `ShaderCacheSubsystem` 의 로드 스레드). 구간 안에서 기다리며 다른 태스크를 도와 돌리는 것은
+     *          그 태스크의 IO 다 — `TaskSubsystem` 가 태스크를 돌리는 동안 구간을 푼다(`ScopedAllowDiskIO`).
+     *          유니티의 `Application.backgroundLoadingPriority` 처럼 예산을 두지 않는다 — 렌더 스레드의 디스크 IO 는 하나도 없어야 한다(언리얼도 렌더 스레드에서 파일을 열지 않는다).
+     */
+    class SW_API ScopedDisallowDiskIO
+    {
+    public:
+        ScopedDisallowDiskIO();
+        ~ScopedDisallowDiskIO();
+
+        ScopedDisallowDiskIO( const ScopedDisallowDiskIO& )            = delete;
+        ScopedDisallowDiskIO& operator=( const ScopedDisallowDiskIO& ) = delete;
+
+        /** @brief 이 스레드가 지금 디스크 IO 를 하지 않아야 하면 true 입니다. 파일이 필요한 일을 다른 스레드에 맡길지 이것으로 정합니다. */
+        [[nodiscard]] static bool isActive();
+
+    private:
+        bool _bOuter; ///< NOLINT(sw-bool-flag): 값 하나뿐인 범위 객체다
+    };
+
+    /** @class ScopedAllowDiskIO @brief 이 스레드의 금지를 잠시 풉니다 — 기다리는 스레드가 남의 태스크를 도와 돌리는 동안(`TaskSubsystem`)입니다. */
+    class SW_API ScopedAllowDiskIO
+    {
+    public:
+        ScopedAllowDiskIO();
+        ~ScopedAllowDiskIO();
+
+        ScopedAllowDiskIO( const ScopedAllowDiskIO& )            = delete;
+        ScopedAllowDiskIO& operator=( const ScopedAllowDiskIO& ) = delete;
+
+    private:
+        bool _bOuter; ///< NOLINT(sw-bool-flag): 값 하나뿐인 범위 객체다
     };
 } // namespace sw

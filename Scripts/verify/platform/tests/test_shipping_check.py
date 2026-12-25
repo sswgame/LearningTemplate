@@ -11,13 +11,15 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Callable
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from common.project_constants import DEV_FOLDERS_FILE  # noqa: E402
-from verify.platform import shipping_check  # noqa: E402
-from verify.platform.shipping_check import AbsentNames, SmokeResult, collect_absent_names, find_names_left, find_root_paths, evaluate_result, find_unlisted_libraries  # noqa: E402
+from verify.platform import shipping_check, shipping_image_scan  # noqa: E402
+from verify.platform.shipping_image_scan import AbsentNames, collect_absent_names, find_names_left, find_root_paths, find_unlisted_libraries  # noqa: E402
+from verify.platform.shipping_result import SmokeResult, evaluate_result  # noqa: E402
 
 SOURCE = """
 SW_DEV_COMMAND( spawnCrate, "dev.spawnCrate", "<count>", "Spawns crates", &spawn );
@@ -127,11 +129,65 @@ class EvaluateResultTest(unittest.TestCase):
             self.assertFalse(evaluate_result(SmokeResult("App", Path(folder) / "missing.log", False, "exit code 3")).passed)
 
 
+class WindowsServiceTest(unittest.TestCase):
+    def test_state_and_exit_code_come_from_the_query(self) -> None:
+        running = "SERVICE_NAME: x\n        STATE              : 4  RUNNING \n        WIN32_EXIT_CODE    : 0  (0x0)\n        SERVICE_EXIT_CODE  : 0  (0x0)\n"
+        failed = "        STATE              : 1  STOPPED \n        WIN32_EXIT_CODE    : 1066  (0x42a)\n        SERVICE_EXIT_CODE  : 11  (0xb)\n"
+        self.assertEqual(shipping_check.parse_service_state(running), ("RUNNING", 0))
+        self.assertEqual(shipping_check.parse_service_state(failed), ("STOPPED", 1066))
+        translated = "        상태               : 2  START_PENDING \n        WIN32_EXIT_CODE    : 0  (0x0)\n"   # 한국어 Windows
+        self.assertEqual(shipping_check.parse_service_state(translated), ("START_PENDING", 0))
+        self.assertEqual(shipping_check.parse_service_state("[SC] EnumQueryServicesStatus:OpenService FAILED 1060:"), ("", 0))
+
+    def test_nothing_is_registered_without_permission(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(shipping_check, "is_windows_host", return_value=True), \
+                mock.patch.object(shipping_check, "is_elevated", return_value=False), mock.patch.object(shipping_check, "run_process") as run:
+            result = shipping_check.run_windows_service(Path(folder))
+        run.assert_not_called()
+        self.assertEqual(result.label, "SKIP")
+
+    def run_with_commands(self, answer: Callable[[list[str], list[list[str]]], mock.Mock]) -> tuple[SmokeResult, list[list[str]]]:
+        """`sc.exe` 를 @p answer 로 대신해 등록 → 시작 → 정지 → 삭제의 차례를 본다(실제 서비스를 만들지 않는다)."""
+        commands: list[list[str]] = []
+
+        def run(command: list[object], **_: object) -> mock.Mock:
+            commands.append([str(part) for part in command])
+            return answer(commands[-1], commands)
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(shipping_check, "is_windows_host", return_value=True), \
+                mock.patch.object(shipping_check, "is_elevated", return_value=True), mock.patch.object(shipping_check, "run_process", side_effect=run), \
+                mock.patch.object(shipping_check, "set_service_environment"), mock.patch.object(shipping_check, "executable_name", return_value="Server"), \
+                mock.patch.object(shipping_check, "write_server_config_with_ops_port", return_value=(Path("server.json"), 1)):
+            executable = shipping_check.get_bin_dir(shipping_check.WINDOWS_SHIPPING_SERVER_PRESET, Path(folder)) / "Server"
+            executable.parent.mkdir(parents=True)
+            executable.touch()
+            return shipping_check.run_windows_service(Path(folder)), commands
+
+    def test_the_registration_is_removed_even_when_the_start_fails(self) -> None:
+        def answer(command: list[str], _: list[list[str]]) -> mock.Mock:
+            state = "STATE : 1  STOPPED" if command[1] == "queryex" else ""
+            return mock.Mock(return_code=5 if command[1] == "start" else 0, stdout=state)
+
+        result, commands = self.run_with_commands(answer)
+        self.assertFalse(result.passed)
+        self.assertEqual(commands[-1][1:], ["delete", commands[0][2]])
+        self.assertIn(shipping_check.SERVICE_ACCOUNT, commands[0])
+
+    def test_a_clean_start_and_stop_passes(self) -> None:
+        def answer(command: list[str], commands: list[list[str]]) -> mock.Mock:
+            stopped = any(earlier[1] == "stop" for earlier in commands)
+            return mock.Mock(return_code=0, stdout="STATE : 1  STOPPED\nWIN32_EXIT_CODE : 0" if stopped else "STATE : 4  RUNNING")
+
+        result, commands = self.run_with_commands(answer)
+        self.assertTrue(result.passed, result.reason)
+        self.assertEqual([command[1] for command in commands if command[1] != "queryex"], ["create", "start", "stop", "delete"])
+
+
 class BuildFolderCheckTest(unittest.TestCase):
     def test_skip_build_still_checks_every_shipping_build_folder(self) -> None:
         passed = SmokeResult("run", Path("log"), True, "ok")
         with mock.patch.object(shipping_check, "validate_build_folders", return_value=False) as validate, \
-                mock.patch.object(shipping_check, "validate_absent_names", return_value=[]), \
+                mock.patch.object(shipping_check, "validate_shipping_images", return_value=[]), \
                 mock.patch.object(shipping_check, "validate_redirect_tables", return_value=passed), \
                 mock.patch.object(shipping_check, "evaluate_result", return_value=passed), \
                 mock.patch.object(shipping_check, "report_log_lines"), \
@@ -141,6 +197,28 @@ class BuildFolderCheckTest(unittest.TestCase):
             result = shipping_check.run_shipping_check(Path("."), skip_build=True)
         self.assertNotEqual(result, 0)
         self.assertEqual({call.args[1] for call in validate.call_args_list}, set(shipping_check.SHIPPING_PRESETS))
+
+    def test_shipping_images_read_each_binary_once(self) -> None:
+        """이미지 검사 셋(테스트용 변수 이름 · 개발 등록 이름 · 저장소 경로)은 이미지마다 한 번 읽은 바이트를 함께 본다. 이미지가 없으면 셋 다 진다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            list_binary = [root / "App.exe", root / "Server.exe"]
+            list_binary[0].write_bytes(b"\x00gv_testOnly\x00plain\x00")
+            list_binary[1].write_bytes(b"\x00dev.command\x00" + str(root).encode("utf-8") + b"\\Source\\a.cpp\x00")
+            names = AbsentNames(["gv_testOnly"], ["dev.command"])
+            original_read = Path.read_bytes
+            with mock.patch.object(shipping_image_scan, "collect_absent_names", return_value=names), \
+                    mock.patch.object(shipping_image_scan, "list_shipping_binaries", return_value=list_binary), \
+                    mock.patch.object(Path, "read_bytes", autospec=True, side_effect=original_read) as read:
+                list_result = shipping_image_scan.validate_shipping_images(root)
+                self.assertEqual(read.call_count, len(list_binary))
+                list_binary[1].unlink()
+                list_missing = shipping_image_scan.validate_shipping_images(root)
+        self.assertEqual([(result.name, result.passed) for result in list_result], [("NoTestVariables", False), ("NoDevRegistrations", False), ("NoBuildMachinePaths", False)])
+        self.assertIn("App.exe:gv_testOnly", list_result[0].reason)
+        self.assertIn("Server.exe:dev.command", list_result[1].reason)
+        self.assertIn("Server.exe:", list_result[2].reason)
+        self.assertEqual([(result.passed, result.reason.endswith("is missing")) for result in list_missing], [(False, True)] * 3)
 
 
 if __name__ == "__main__":

@@ -21,7 +21,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#include <cstring>
 #include <limits>
 
 namespace sw
@@ -644,15 +643,15 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
     const float32     kOne      = 1.0f;
     const float32     kInfinity = std::numeric_limits<float32>::infinity();
     uint8             arrOne[sizeof( float32 )]; // 상태 바이트끼리 견준다
-    std::memcpy( arrOne, &kOne, sizeof( arrOne ) );
+    sw::Memory::copy( arrOne, &kOne, sizeof( arrOne ) );
     size_t foundAt = listByte.size();
     for ( size_t offset = 0; offset + sizeof( float32 ) <= listByte.size(); ++offset )
     {
-        if ( foundAt == listByte.size() && std::memcmp( listByte.data() + offset, arrOne, sizeof( arrOne ) ) == 0 )
+        if ( foundAt == listByte.size() && sw::Memory::compare( listByte.data() + offset, arrOne, sizeof( arrOne ) ) == 0 )
             foundAt = offset;
     }
     SW_REQUIRE_TRUE( foundAt < listByte.size() );
-    std::memcpy( listByte.data() + foundAt, &kInfinity, sizeof( float32 ) );
+    sw::Memory::copy( listByte.data() + foundAt, &kInfinity, sizeof( float32 ) );
     sw::ShopManager restored{ shops, catalog };
     sw::Archive     patchedReading( listByte.data(), listByte.size() );
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );
@@ -674,7 +673,7 @@ SW_TEST_CASE( WalletTest, RestoreRefusesTheSameCurrencyTwice )
     size_t foundAt = listByte.size();
     for ( size_t offset = 0; offset + 4 <= listByte.size(); ++offset )
     {
-        if ( std::memcmp( listByte.data() + offset, "Gems", 4 ) == 0 )
+        if ( sw::Memory::compare( listByte.data() + offset, "Gems", 4 ) == 0 )
             foundAt = offset;
     }
     SW_REQUIRE_TRUE( foundAt < listByte.size() );
@@ -683,7 +682,7 @@ SW_TEST_CASE( WalletTest, RestoreRefusesTheSameCurrencyTwice )
     sw::Archive intactReading( listByte.data(), listByte.size() );
     SW_EXPECT_TRUE( intact.readState( intactReading ) );
 
-    std::memcpy( listByte.data() + foundAt, "Gold", 4 );
+    sw::Memory::copy( listByte.data() + foundAt, "Gold", 4 );
     sw::Wallet  restored;
     sw::Archive patchedReading( listByte.data(), listByte.size() );
     SW_EXPECT_FALSE( restored.readState( patchedReading ) );

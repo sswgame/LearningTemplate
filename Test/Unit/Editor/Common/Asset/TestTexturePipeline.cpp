@@ -144,7 +144,7 @@ namespace
         if ( FileUtil::readFile( path, bytes ).has_value() == false || bytes.size() < pixelByteCount )
             return {};
         vector<uint8> pixels( pixelByteCount );
-        std::memcpy( pixels.data(), bytes.data() + bytes.size() - pixelByteCount, pixelByteCount );
+        Memory::copy( pixels.data(), bytes.data() + bytes.size() - pixelByteCount, pixelByteCount );
         return pixels;
     }
 

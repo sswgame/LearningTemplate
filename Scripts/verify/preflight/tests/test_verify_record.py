@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))   # Scripts
 
 from verify.preflight.verify_record import (  # noqa: E402
     FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_SEEN, FAILURES_TABLE, OK_FILE, STAGES_FILE, VerifyFailure, append_failures, decide_scope_base, decide_skip, find_unverified_pushes, format_duration,
-    clear_stage, format_remaining, is_non_input, find_resume_point, list_resume_records, read_failed_tests, read_stages, reset_failures, run_failures, write_failed_tests, write_ok, write_stage,
+    clear_stage, format_remaining, is_non_input, find_resume_point, list_resume_records, LoadGroupRecord, read_failed_tests, read_load_groups, read_stages, update_load_groups, reset_failures, run_failures, write_failed_tests, write_ok, write_stage,
 )
 from environment_setup.git_hooks import install_pre_commit_hook  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
@@ -177,6 +177,14 @@ class VerifyRecordTest(unittest.TestCase):
                 with self.assertRaises(CommandError):
                     write_stage(root, "cpu", head)
                 self.assertEqual((root / STAGES_FILE).read_text(encoding="utf-8"), '{"build": "', "깨진 기록을 빈 것으로 덮지 않는다")
+
+    def test_load_groups_round_trip(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch("verify.preflight.verify_record.get_main_working_tree", return_value=Path(folder)):
+            self.assertEqual(read_load_groups(Path(folder)), {})
+            record = LoadGroupRecord(2, True, {"S.load.a.x1": 12.5})
+            update_load_groups(Path(folder), lambda map_record: map_record.update({"S.load.a": record, "S.load.b": LoadGroupRecord()}))
+            update_load_groups(Path(folder), lambda map_record: map_record.pop("S.load.b"))
+            self.assertEqual(read_load_groups(Path(folder)), {"S.load.a": record})
 
     def test_pre_push_hook_checks_then_hands_refs_to_lfs(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

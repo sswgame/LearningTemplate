@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  편집기 부하 시나리오 — 도구 · 설정 · 씬 패널 20 개(panels8000 이 밟지 않는 것). 씬의 것을 보이는 패널은 그 씬을 연 뒤에 띄운다.
+  편집기 부하 시나리오 — 도구 · 설정 · 씬 패널 20 개(panels 가 밟지 않는 것). 씬의 것을 보이는 패널은 그 씬을 연 뒤에 띄운다.
   패널마다 열어 30 프레임을 그리고 닫는다(앞 패널의 비용이 뒤 패널에 섞이지 않는다). 읽을 구간은 `GT.Editor.panel.<id>` 다.
-  실행: ctest -L load (항목 Scenario.engine.editor.load.panelstools) · App -EnableEditor -scenario=dev/game/automation/engine/editor/load/panels_tools.scenario.xml -unattended
+  실행: ctest -L ^load$ -R editor.load.panels_tools · App -EnableEditor -scenario=dev/game/automation/engine/editor/load/panels_tools.scenario.xml -memory-tracking -unattended
 -->
 <Scenario name="editor.load.panels_tools" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_Admin">
-	<Load duration="60"/>
+	<!-- 패널마다 문서 · 씬을 열고 닫는 순회라 창 안의 메모리가 오르내린다 -->
+	<Load frames="6000" scales="1" scope="GT.Editor.step.panels" steadyMemory="false"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>

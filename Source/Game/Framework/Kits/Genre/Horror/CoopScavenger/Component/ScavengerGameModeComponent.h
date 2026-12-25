@@ -55,6 +55,8 @@ namespace sw
         PROPERTY()
         hashed_string _toggleDoorID{}; ///< 우주선에서 원격으로 여닫을 보안 문의 방(비면 조작하지 않는다)
         PROPERTY()
+        hashed_string _routeMoonID{}; ///< 궤도의 터미널에서 갈 위성(비면 그대로다)
+        PROPERTY()
         float2 _face{}; ///< 볼 방향(0 이면 걸은 쪽을 본다)
         PROPERTY()
         uint8 _bUseTriggered : 1; ///< 줍기 · 싣기 · 팔기 · 잠긴 문 열기
@@ -80,7 +82,7 @@ namespace sw
 
         bool isIdle() const
         {
-            const bool bNoTarget = _moveTo.empty() && _buyItemID.empty() && _toggleDoorID.empty() && _face._x == 0.0f && _face._y == 0.0f;
+            const bool bNoTarget = _moveTo.empty() && _buyItemID.empty() && _toggleDoorID.empty() && _routeMoonID.empty() && _face._x == 0.0f && _face._y == 0.0f;
             const bool bNoPress  = _bUseTriggered == SW_FALSE && _bLeverTriggered == SW_FALSE && _bLightTriggered == SW_FALSE;
             return bNoTarget && bNoPress && _bHitTriggered == SW_FALSE && _bTalkTriggered == SW_FALSE;
         }
@@ -199,10 +201,39 @@ namespace sw
         const ItemDef* findItem( const hashed_string& itemID ) const { return requireBound( _pItemCatalog ).find( itemID ); }
         /** @brief 터미널에서 사는 값입니다. 팔지 않으면 0 입니다. */
         int32 computeTerminalPrice( const hashed_string& itemID ) const;
+        /** @brief 카탈로그의 위성 모두입니다(터미널이 회사를 뺀 위성을 행선지로 보인다). */
+        const vector<ScavengerMoonDef>& getMoons() const { return requireBound( _pCatalog ).getMoons(); }
+        /** @brief 지금 궤도에서 @p moon 으로 가는 비용입니다. 이미 그 위성이면 0 입니다. */
+        int32 computeRouteCost( const ScavengerMoonDef& moon ) const { return requireExpedition().getMoon() == &moon ? 0 : moon._routeCost; }
         /** @brief 월드 상태 시계의 시(0..23)입니다. 열기 전이면 0 입니다. */
         int32 getHour() const;
         /** @brief 지금 날씨의 값 @p valueName(`ScavengerExpedition::getScrapValueWeatherName` · `getThreatWeatherName`)의 배율(%)입니다. 날씨가 정하지 않으면 100 입니다. */
         int32 computeWeatherPercent( const hashed_string& valueName ) const;
+        FUNCTION( Watch = "Scavenger.Weather", Tooltip = "Weather id of the current moon; empty before the first landing" )
+        hashed_string getWeather() const;
+        FUNCTION( Watch = "Scavenger.ScrapPercent", Tooltip = "Scrap value scale of the weather in percent" )
+        int32   getScrapPercent() const { return computeWeatherPercent( ScavengerExpedition::getScrapValueWeatherName() ); }
+        float32 getPlayerHealth() const;
+        FUNCTION( Watch = "Scavenger.PlayerHealth", Tooltip = "Health of crew member 0" )
+        optional<float32> findPlayerHealth() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getPlayerHealth ); }
+        int32             getAliveCrew() const { return requireExpedition().countAlive(); }
+        FUNCTION( Watch = "Scavenger.AliveCrew", Tooltip = "Living crew members" )
+        optional<int32> findAliveCrew() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getAliveCrew ); }
+        float32         getPlayerSpeedScale() const;
+        FUNCTION( Watch = "Scavenger.PlayerSpeedScale", Tooltip = "Walk speed scale of crew member 0 under the carried weight" )
+        optional<float32> findPlayerSpeedScale() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getPlayerSpeedScale ); }
+        FUNCTION( Watch = "Scavenger.Fine", Tooltip = "Credits paid for the dead at the last departure that had a fine" )
+        int32 getFine() const { return _fine; }
+        FUNCTION( Watch = "Scavenger.ThreatKills", Tooltip = "Threats the crew killed this match" )
+        int32 getThreatKillCount() const { return _threatKillCount; }
+        FUNCTION( Watch = "Scavenger.ThreatFrozen", Tooltip = "1 while the first threat of the kind (key) stands still because someone watches it; no value without such a threat" )
+        optional<bool> findThreatFrozen( const hashed_string& kindID ) const;
+
+        // ---- 개발 명령 ----
+        [[nodiscard]] FUNCTION( DevCommand = "scavenger.goto", Tooltip = "Put a crew member in an area of the moon (ship, outside, entrance, room1 ...), past locked doors" ) bool placeCrew( int32 player, const hashed_string& areaID );
+        [[nodiscard]] FUNCTION( DevCommand = "scavenger.spawnthreat", Tooltip = "Put a threat of the catalog in an area of the moon" ) bool spawnThreat( const hashed_string& kindID, const hashed_string& areaID );
+        [[nodiscard]] FUNCTION( DevCommand = "scavenger.hurt", Tooltip = "Take health from a crew member" ) bool hurtCrew( int32 player, float32 damage );
+        [[nodiscard]] FUNCTION( DevCommand = "scavenger.skiptohour", Tooltip = "Move the day on the moon forward to an hour before the automatic departure" ) bool skipToHour( float32 hour );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -240,6 +271,8 @@ namespace sw
         /** @brief 사람이 없는 승무원의 명령입니다. */
         ScavengerCommand makeBotCommand( int32 player ) const;
         void             updateThreats( float32 deltaTime );
+        /** @brief 위협 하나를 @p areaID 에 세웁니다. @p kindID 는 카탈로그에 있어야 합니다. @p spawnID 는 감독이 낸 번호(감독 밖에서 세웠으면 0)입니다. */
+        void addThreat( const hashed_string& kindID, const hashed_string& areaID, uint32 spawnID, bool bIndoor );
         /** @brief 이벤트를 위협 · 로그 · 결과로 옮깁니다. */
         void settle();
 
@@ -327,6 +360,10 @@ namespace sw
         uint32 _humanMask{ 0 }; ///< 사람이 잡은 승무원의 비트(승무원 0 은 늘 사람이라 넣지 않는다)
         PROPERTY( RuntimeState )
         vector<Countdown> _listStep{}; ///< 승무원마다 다음 걸음까지. 수는 승무원 수와 같다(손 본문이 본다)
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _fine{ 0 }; ///< 벌금을 낸 마지막 이륙의 벌금
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _threatKillCount{ 0 };
         PROPERTY( Transient )
         uint32 _remoteMask{ 0 }; ///< 지금 접속한 사람이 잡은 승무원의 비트(서버)
     };

@@ -169,9 +169,9 @@ namespace sw::internal
         void swap( StringStorage& other ) noexcept
         {
             CharT arrTemp[kSmallCount];
-            std::memcpy( arrTemp, _arrSmall, sizeof( Heap ) );
-            std::memcpy( _arrSmall, other._arrSmall, sizeof( Heap ) );
-            std::memcpy( other._arrSmall, arrTemp, sizeof( Heap ) );
+            Memory::copy( arrTemp, _arrSmall, sizeof( Heap ) );
+            Memory::copy( _arrSmall, other._arrSmall, sizeof( Heap ) );
+            Memory::copy( other._arrSmall, arrTemp, sizeof( Heap ) );
         }
 
     private:
@@ -244,7 +244,7 @@ namespace sw::internal
         /** @brief @p other 의 칸을 통째로 가져오고 빈 글로 둡니다. 이 객체의 버퍼는 미리 놓았거나 없다. */
         void take( StringStorage& other ) noexcept
         {
-            std::memcpy( _arrSmall, other._arrSmall, sizeof( Heap ) );
+            Memory::copy( _arrSmall, other._arrSmall, sizeof( Heap ) );
             other.setEmpty();
         }
 
@@ -1152,8 +1152,8 @@ namespace sw
             while ( byteCount >= 8 )
             {
                 uint64 word = 0;
-                // 정렬되지 않은 8바이트 읽기. 크기가 상수라 load 한 번으로 접힌다(`Memory::copy` 는 함수 호출이다).
-                std::memcpy( &word, pByte, 8 );
+                // 정렬되지 않은 8바이트 읽기. 크기가 상수라 load 한 번으로 접힌다.
+                Memory::copy( &word, pByte, 8 );
                 hash = absorbWord( hash, word );
                 pByte += 8;
                 byteCount -= 8;
@@ -1194,11 +1194,11 @@ namespace sw
     {
         using is_transparent = void;
         /** @brief 내용 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( std::string_view s ) const noexcept { return static_cast<size_t>( RuntimeStringHash::compute( s.data(), s.size() ) ); }
+        [[nodiscard]] size_t operator()( string_view s ) const noexcept { return static_cast<size_t>( RuntimeStringHash::compute( s.data(), s.size() ) ); }
         /** @brief 내용 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( const string& s ) const noexcept { return operator()( std::string_view{ s.data(), s.size() } ); }
+        [[nodiscard]] size_t operator()( const string& s ) const noexcept { return operator()( string_view{ s.data(), s.size() } ); }
         /** @brief 널 종료 문자열의 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( const utf8* s ) const noexcept { return operator()( std::string_view{ s } ); }
+        [[nodiscard]] size_t operator()( const utf8* s ) const noexcept { return operator()( string_view{ s } ); }
     };
 
     /**
@@ -1209,14 +1209,14 @@ namespace sw
     {
         using is_transparent = void;
         /** @brief 내용 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( std::wstring_view s ) const noexcept
+        [[nodiscard]] size_t operator()( wstring_view s ) const noexcept
         {
             return static_cast<size_t>( RuntimeStringHash::compute( s.data(), s.size() * sizeof( utf16 ) ) );
         }
         /** @brief 내용 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( const wstring& s ) const noexcept { return operator()( std::wstring_view{ s.data(), s.size() } ); }
+        [[nodiscard]] size_t operator()( const wstring& s ) const noexcept { return operator()( wstring_view{ s.data(), s.size() } ); }
         /** @brief 널 종료 문자열의 바이트를 해시합니다. */
-        [[nodiscard]] size_t operator()( const utf16* s ) const noexcept { return operator()( std::wstring_view{ s } ); }
+        [[nodiscard]] size_t operator()( const utf16* s ) const noexcept { return operator()( wstring_view{ s } ); }
     };
 } // namespace sw
 

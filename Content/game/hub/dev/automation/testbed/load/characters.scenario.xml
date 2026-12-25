@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  부하 시나리오 — 스킨드 캐릭터 200 명(벤치 기사, 20 열 격자): 캐릭터당 GPU 비용(GPU 스키닝 컴퓨트 · 그리기)을 잰다. 캐릭터 비용을 다시 잴 때의 기준이다
-  (손으로 잰 농장 0.6 ms/명은 다시 잴 수 없었다). 측정 창(<Load>)이 끝내므로 <Pass/> 가 없다. 하위 폴더라 게임 체인이 줍지 않는다.
-  실행: ctest -L load (항목 Scenario.testbed.load.characters) · App -scenario=dev/game/automation/testbed/load/characters.scenario.xml -unattended -gv_stressTestCharacters=200 -gv_stressTestCharacterColumns=20
+  부하 시나리오 — 스킨드 캐릭터 {scale} 명(벤치 기사, 20 열 격자): 캐릭터당 GPU 비용(GPU 스키닝 컴퓨트 · 그리기)과 생성 · 삭제 비용을 잰다. 캐릭터 비용을 다시 잴 때의 기준이다.
+  실행: ctest -L ^load$ -R testbed.load.characters · App -scenario=dev/game/automation/testbed/load/characters.scenario.xml -scenario-scale=200 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.characters" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
-	<Launch variable="gv_stressTestCharacters" value="200"/>
+	<Launch variable="gv_stressTestCharacters" value="{scale}"/>
 	<Launch variable="gv_stressTestCharacterColumns" value="20"/>
-	<Load duration="15"/>
-	<!-- 측정 경로를 탔는지 스스로 본다 — 기사 200 명이 다 서고(스켈레탈 메시 200) 포즈를 만든다. -->
+	<Load frames="900" scales="50,200" scope="GT.Animation.evaluate,RT.Deform.preparePool,GPU.MeshSkin"/>
+	<!-- 측정 경로를 탔는지 스스로 본다 — 기사가 다 서고 포즈를 만든다 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="200" timeoutFrames="300"/>
-	<Expect watch="Animation.SkeletalMeshes" atLeast="200"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale}" timeoutFrames="300"/>
 	<Expect watch="Animation.PoseEvaluatedSkeletalMeshes" atLeast="1"/>
+	<!-- 측정하는 동안 프레임마다 하나를 지우고 새로 만든다. 끄고 나면 개체 수가 돌아와야 한다 -->
+	<Store watch="Scene.ObjectCount" as="objectsWarm"/>
+	<Variable name="gv_stressTestSpawnChurn" value="1"/>
+	<BeginLoadWindow/>
+	<AdvanceSimulation frames="960" render="true"/>
+	<Variable name="gv_stressTestSpawnChurn" value="0"/>
+	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsWarm" timeoutFrames="60"/>
+	<WaitUntil watch="Animation.SkeletalMeshes" atLeast="{scale}" timeoutFrames="60"/>
 </Scenario>

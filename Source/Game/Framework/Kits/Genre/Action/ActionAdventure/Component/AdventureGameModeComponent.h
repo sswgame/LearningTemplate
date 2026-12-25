@@ -219,6 +219,8 @@ namespace sw
         int32 getNightValue() const { return _relicState.isNight( _relicRules ) ? 1 : 0; }
         FUNCTION( Watch = "Adventure.Day", Tooltip = "Day of the current time loop, from 0" )
         int32 getDay() const { return _relicState.getDay(); }
+        FUNCTION( Watch = "Adventure.Loops", Tooltip = "Times the days ran out and the world returned to the first day" )
+        int32 getLoopCount() const { return _relicState.getLoopCount(); }
         FUNCTION( Watch = "Adventure.Storm", Tooltip = "1 while the storm song holds" )
         int32 getStormValue() const { return _relicState.isStorming() ? 1 : 0; }
         FUNCTION( Watch = "Adventure.Sparks", Tooltip = "1 while sparks warn that lightning will strike the carried metal" )

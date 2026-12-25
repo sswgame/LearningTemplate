@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 입력 녹화(automation.toggleScenarioRecord): 켜고 게임패드 A 를 세 번 누른 뒤 끄면 누름 · 뗌 여섯이 시나리오 파일로 남고,
+  그 파일을 시나리오 파서로 다시 읽은 단계 수(Editor.RecordedStepCount)가 여섯 이상이다.
+  실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/scenario_record.scenario.xml -unattended
+-->
+<Scenario name="editor.scenario_record" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="editor automation.toggleScenarioRecord"/>
+	<EditorWaitStable/>
+	<ExpectLog id="EditorScenarioRecord.Reply" contains="recording input to" count="1"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<AdvanceSimulation frames="4"/> <!-- 누름 사이 간격(시간이 녹화 내용) -->
+	<Tap slot="Gamepad.A" hold="1"/>
+	<AdvanceSimulation frames="4"/> <!-- 누름 사이 간격(시간이 녹화 내용) -->
+	<Tap slot="Gamepad.A" hold="1"/>
+	<AdvanceSimulation frames="4"/> <!-- 누름 사이 간격(시간이 녹화 내용) -->
+	<DevCommand line="editor automation.toggleScenarioRecord"/>
+	<WaitUntil watch="Editor.RecordedStepCount" atLeast="6" timeoutFrames="60"/>
+	<ExpectLog id="EditorScenarioRecord.Reply" contains="wrote " count="1"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>

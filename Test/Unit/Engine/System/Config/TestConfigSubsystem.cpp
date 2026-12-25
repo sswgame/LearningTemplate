@@ -9,11 +9,12 @@
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/System/Config/BakedEngineConfig.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/PlatformConfigOverride.h"
+#include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
@@ -208,6 +209,17 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
     SW_EXPECT_TRUE( manager.reloadConfigFile( path.str() ) == ReloadResult::Failed );
     SW_EXPECT_EQUAL( 7u, pBefore->_render._shadowLocalCullSlotLimit );
     SW_EXPECT_EQUAL( 2u, notifyCount );
+}
+
+/**
+ * @brief [ConfigManagerTest] 구운 엔진 설정 사본에서 섹션 하나만 읽는다 — 설정 표가 서기 전 기동(에셋 검색 순서)이 이 입구로 읽고, 없는 섹션은 기본값이 아니라 오류다
+ */
+SW_TEST_CASE( ConfigManagerTest, BakedSectionReadsAloneAndMissingSectionFails )
+{
+    const expected<AssetSearchSettings> search = BakedEngineConfig::readSection<AssetSearchSettings>( "_assetSearch" );
+    SW_REQUIRE_TRUE( search.has_value() );
+    SW_EXPECT_FALSE( search->_listAssetSearchPriority.empty() );
+    SW_EXPECT_FALSE( BakedEngineConfig::readSection<AssetSearchSettings>( "_assetSerach" ).has_value() );
 }
 
 namespace

@@ -50,22 +50,28 @@ namespace sw
 
     LocalStoreResult SQLLocalStoreBackend::readSlot( const string& slot, vector<uint8>& outEnvelopeBytes )
     {
+        return readEnvelopeColumn( "SELECT bytes IS NULL, CASE WHEN length( bytes ) <= ? THEN bytes END FROM sw_local_slot WHERE slot = ?", slot, outEnvelopeBytes );
+    }
+
+    LocalStoreResult SQLLocalStoreBackend::readPreviousSlot( const string& slot, vector<uint8>& outEnvelopeBytes )
+    {
+        return readEnvelopeColumn( "SELECT previous_bytes IS NULL, CASE WHEN length( previous_bytes ) <= ? THEN previous_bytes END FROM sw_local_slot WHERE slot = ?", slot,
+                                   outEnvelopeBytes );
+    }
+
+    LocalStoreResult SQLLocalStoreBackend::readEnvelopeColumn( string_view query, const string& slot, vector<uint8>& outEnvelopeBytes )
+    {
         // 어떤 봉투보다 큰 값은 DB 에서 꺼내지 않는다(파일 바닥과 같은 상한 — 밖에서 고친 DB 파일 하나가 크기만큼 메모리를 잡지 않게). 큰 값은 NULL 로 온다.
         const SQLValue arrParam[2] = { SQLValue::makeInt64( static_cast<int64>( LocalSealContext::kMaxEnvelopeSize ) ), SQLValue::makeText( slot ) };
         SQLRowSet      rowSet;
-        if ( _connection->execute( "SELECT CASE WHEN length( bytes ) <= ? THEN bytes END FROM sw_local_slot WHERE slot = ?", arrParam, 2, &rowSet ) != SQLResult::Ok )
+        if ( _connection->execute( query, arrParam, 2, &rowSet ) != SQLResult::Ok )
             return LocalStoreResult::IOError;
-        if ( rowSet._listRow.empty() )
+        if ( rowSet._listRow.empty() || rowSet._listRow[0][0]._integer != 0 )
             return LocalStoreResult::NotFound;
-        if ( rowSet._listRow[0][0]._type == SQLValueType::Null )
+        if ( rowSet._listRow[0][1]._type == SQLValueType::Null )
             return LocalStoreResult::Corrupt;
-        outEnvelopeBytes = rowSet._listRow[0][0]._bytes.release(); // 봉투는 이미 봉인된 바이트라 사본 없이 블록째 넘긴다
+        outEnvelopeBytes = rowSet._listRow[0][1]._bytes.release(); // 봉투는 이미 봉인된 바이트라 사본 없이 블록째 넘긴다
         return LocalStoreResult::Ok;
-    }
-
-    LocalStoreResult SQLLocalStoreBackend::readPreviousSlot( const string& /*slot*/, vector<uint8>& /*outEnvelopeBytes*/ )
-    {
-        return LocalStoreResult::NotFound;
     }
 
     LocalStoreResult SQLLocalStoreBackend::writeSlot( const string& slot, const vector<uint8>& envelopeBytes )
@@ -73,7 +79,7 @@ namespace sw
         const SQLValue  arrParam[3] = { SQLValue::makeText( slot ), SQLValue::makeBlob( envelopeBytes.data(), envelopeBytes.size() ),
                                         SQLValue::makeInt64( SQLLocalStoreBackendInternal::makeNow().count() ) };
         const SQLResult result      = _connection->execute( "INSERT INTO sw_local_slot ( slot, bytes, written_at_ms ) VALUES ( ?, ?, ? ) "
-                                                            "ON CONFLICT ( slot ) DO UPDATE SET bytes = excluded.bytes, written_at_ms = excluded.written_at_ms",
+                                                            "ON CONFLICT ( slot ) DO UPDATE SET previous_bytes = sw_local_slot.bytes, bytes = excluded.bytes, written_at_ms = excluded.written_at_ms",
                                                             arrParam, 3, nullptr );
         return result == SQLResult::Ok ? LocalStoreResult::Ok : LocalStoreResult::IOError;
     }

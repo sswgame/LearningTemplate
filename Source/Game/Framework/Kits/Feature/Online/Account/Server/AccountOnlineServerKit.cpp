@@ -72,7 +72,7 @@ namespace sw
                         loginSettings._passwordHashParams = ( *devExtension )->_lightPasswordHashParams;
                     for ( const AccountSeedEntry& seed : kitConfig._listSeedTestAccount )
                     {
-                        _listSeedAccount.push_back( LoginCredential{ seed._loginName, seed._password } );
+                        _listSeedAccount.push_back( seed );
                     }
                 }
                 // 쓸 매개변수로 Argon2id 를 한 번 돌려 본다. 못 쓰는 OpenSSL(3.2 미만)이면 서버가 뜬 뒤 가입 · 로그인이 모두 kUnavailable 이 되니 여기서 멈춘다. 대체 해시는 두지 않는다.
@@ -118,9 +118,9 @@ namespace sw
                 // 시드 계정은 첫 틱에 가입시킨다 — 서비스 시각이 필요하고, 완료(이미 있음 포함)는 요청 태그가 없어 바인딩이 조용히 버린다. 결과는 로그인으로 드러난다.
                 if ( _listSeedAccount.empty() )
                     return;
-                for ( const LoginCredential& credential : _listSeedAccount )
+                for ( const AccountSeedEntry& seed : _listSeedAccount )
                 {
-                    _loginLogic.seedAccount( credential, now, kSeedRequestTag );
+                    _loginLogic.seedAccount( LoginCredential{ seed._loginName, seed._password }, now, kSeedRequestTag, static_cast<uint64>( seed._accountID ) );
                 }
                 SW_LOG_INFO_ID( "AccountOnlineServerKit.SeededTestAccountDevelopment", "Seeded %# test account(s) (development setting _listSeedTestAccount)", static_cast<uint32>( _listSeedAccount.size() ) );
                 _listSeedAccount.clear();
@@ -201,7 +201,7 @@ namespace sw
             optional<AccountService>                         _accountService; ///< 지표 레지스트리는 `initialize` 의 문맥에서야 받는다 — 그때 만든다(`exposeAccount`)
             AccountNameIndex                                 _nameIndex;
             AccountExternalLinks                             _externalLinks;
-            vector<LoginCredential>                          _listSeedAccount; ///< 첫 틱에 가입시킬 개발용 계정(`_listSeedTestAccount`)
+            vector<AccountSeedEntry>                         _listSeedAccount; ///< 첫 틱에 가입시킬 개발용 계정(`_listSeedTestAccount`)
         };
     } // namespace
 

@@ -14,6 +14,8 @@
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -34,6 +36,8 @@ namespace sw
         , _listArenaEvent{}
         , _listItemEvent{}
         , _listSeriesEvent{}
+        , _bBotsFrozen{ SW_FALSE }
+        , _reserved{ 0 }
     {
     }
 
@@ -72,6 +76,8 @@ namespace sw
         _arena = std::move( arena );
         _arena.start();
         _phaseTimer.clear();
+        _playerHitCount      = 0;
+        _arrPlayerEventCount = EnumArray<TrampolineEventKind, int32>{};
         return true;
     }
 
@@ -110,6 +116,45 @@ namespace sw
         return true;
     }
 
+    bool PartyGameModeComponent::givePlayerItem( int32 player, const hashed_string& itemID )
+    {
+        return isAcceptingInput() && _arena.giveItem( player, itemID );
+    }
+
+    bool PartyGameModeComponent::placePlayerAt( int32 player, float32 x, float32 y, float32 z )
+    {
+        return isAcceptingInput() && _arena.placePlayer( player, float3{ x, y, z } );
+    }
+
+    bool PartyGameModeComponent::freezeBots( int32 frozen )
+    {
+        _bBotsFrozen = frozen != 0 ? SW_TRUE : SW_FALSE;
+        return isStarted();
+    }
+
+    int32 PartyGameModeComponent::getPlayerCombo() const
+    {
+        const TrampolinePlayer* const pPlayer = _arena.findPlayer( kLocalPlayer );
+        return pPlayer != nullptr ? pPlayer->_combo : 0;
+    }
+
+    float32 PartyGameModeComponent::getPlayerHeight() const
+    {
+        return getPlayerPosition( kLocalPlayer )._value._y;
+    }
+
+    int32 PartyGameModeComponent::getPlayerInvulnerable() const
+    {
+        const TrampolinePlayer* const pPlayer = _arena.findPlayer( kLocalPlayer );
+        return pPlayer != nullptr && pPlayer->_invulnerableTimer.isActive() ? 1 : 0;
+    }
+
+    optional<int32> PartyGameModeComponent::findPlayerEventCount( const hashed_string& kindName ) const
+    {
+        const optional<TrampolineEventKind> kind = tryParseEnum<TrampolineEventKind>( kindName.c_str() );
+        return kind.has_value() && *kind != TrampolineEventKind::Count ? optional<int32>{ _arrPlayerEventCount[*kind] } : nullopt;
+    }
+
     AbsolutePosition PartyGameModeComponent::getPlayerPosition( int32 player ) const
     {
         const TrampolinePlayer* const pPlayer = _arena.findPlayer( player );
@@ -131,6 +176,10 @@ namespace sw
         {
             if ( pManager != nullptr )
                 getSoundQueue().queueEvent( _arrEventSound[event._kind], pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
+            if ( event._player == kLocalPlayer )
+                ++_arrPlayerEventCount[event._kind];
+            if ( event._kind == TrampolineEvent::Kind::Hit && event._other == kLocalPlayer )
+                ++_playerHitCount;
             if ( event._kind != TrampolineEvent::Kind::RingOut )
                 continue;
             _playerRingOutCount += event._player == kLocalPlayer ? 1 : 0;
@@ -225,7 +274,7 @@ namespace sw
             {
                 for ( int32 player = isAutoPlayOn() ? kLocalPlayer : kLocalPlayer + 1; player < _arena.getPlayerCount(); ++player )
                 {
-                    _arena.setInput( player, _arena.makeBotInput( player ) );
+                    _arena.setInput( player, _bBotsFrozen == SW_TRUE ? TrampolineInput{} : _arena.makeBotInput( player ) );
                 }
                 (void)_arena.update( frameTime ); // 걸음 수는 쓰지 않는다
                 reportEvents();

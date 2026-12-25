@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
@@ -21,8 +22,6 @@ namespace sw
     class AssetPaths;
 
     struct AssetImportOverride;
-
-    class JSONValue;
 } // namespace sw
 
 namespace sw::editor
@@ -88,11 +87,11 @@ namespace sw::editor
         PROPERTY()
         AssetImportPathFilter _filter{};
         PROPERTY()
-        FractureSettings _fracture{}; ///< 적으면 `.mesh` 옆에 `.fracture` 를 쓴다(스킨 없는 메시만). 읽기가 `_bFracture` 를 켠다
+        optional<FractureSettings> _fracture{}; ///< 적으면 `.mesh` 옆에 `.fracture` 를 쓴다(스킨 없는 메시만)
         PROPERTY()
-        ModelImportImpostorRule _impostor{}; ///< 적으면 팔면체 임포스터를 굽는다(스킨 없는 메시만 — 식생의 먼 거리 단계). 읽기가 `_bImpostor` 를 켠다
-        /** @brief 메시 LOD 1 이상(`lods`, 순서대로 단계 — 단계 사이 순서 검사가 있어 `ModelImportConfig::parseLODKeys` 가 읽는다). 비면 LOD 0 하나입니다. 스킨 · 모프 · 머티리얼 구간이 없는 메시만 받는다(`Mesh::setLODs`). */
-        PROPERTY( HandRead, Name = "lods" )
+        optional<ModelImportImpostorRule> _impostor{}; ///< 적으면 팔면체 임포스터를 굽는다(스킨 없는 메시만 — 식생의 먼 거리 단계)
+        /** @brief 메시 LOD 1 이상(`lods`, 순서대로 단계 — 비율은 단계마다 줄어야 한다). 비면 LOD 0 하나입니다. 스킨 · 모프 · 머티리얼 구간이 없는 메시만 받는다(`Mesh::setLODs`). */
+        PROPERTY( Name = "lods" )
         vector<ModelImportLODRule> _listLOD{};
         /** @brief 모든 노드의 월드 위치에 더하는 이동입니다. glTF 원본 공간이며 축 변환 전입니다. 원본이 배치 오프셋을 포함하고 있을 때 씁니다. */
         PROPERTY( Name = "translation" )
@@ -127,17 +126,13 @@ namespace sw::editor
         uint8 _bImportMaterials : 1; ///< glTF 머티리얼을 모델 옆 머티리얼로 옮긴다(VRM 툰 머티리얼은 늘 옮긴다). 끄면 머티리얼 색을 정점에 굽고 머티리얼 파일을 쓰지 않는다
         PROPERTY()
         uint8                  _bPartialSkeleton : 1; ///< 다른 스켈레톤의 일부인 복장 · 소품 모델이다 — 스켈레톤을 부품으로 선언한다(`Skeleton::isPartial`)
-        uint8                  _bFracture        : 1; ///< 규칙에 `fracture` 가 있으면 참이다. `.mesh` 옆에 `.fracture` 를 쓴다
-        uint8                  _bImpostor        : 1; ///< 규칙에 `impostor` 가 있으면 참이다. 임포스터를 굽는다
-        [[maybe_unused]] uint8 _reserved         : 2;
+        [[maybe_unused]] uint8 _reserved         : 4;
 
         ModelImportRule()
             : _bImportAnimations{ SW_TRUE }
             , _bImportAttachments{ SW_TRUE }
             , _bImportMaterials{ SW_TRUE }
             , _bPartialSkeleton{ SW_FALSE }
-            , _bFracture{ SW_FALSE }
-            , _bImpostor{ SW_FALSE }
             , _reserved{ 0 }
         {
         }
@@ -198,13 +193,11 @@ namespace sw::editor
         static AbsolutePath makeDefaultConfigPath();
 
     private:
-        /** @brief 규칙 객체 @p ruleValue 의 키를 @p inoutRule 에 읽습니다(적지 않은 칸은 그대로). 규칙 파일과 서술의 예외가 함께 쓴다. 오류가 있으면 false 입니다. */
-        [[nodiscard]] static bool readRuleKeys( const JSONValue& ruleValue, ModelImportRule& inoutRule, string_view source );
+        /** @brief 칸을 읽은 규칙의 LOD 순서 · 경로 조건 · 코덱 이름을 보고, 경로 조건을 비교할 꼴로 다듬습니다. 규칙 파일과 서술의 예외가 함께 쓴다. 틀리면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool normalizeRule( ModelImportRule& inoutRule, string_view source );
 
-        /**
-         * @brief 규칙의 `lods` 배열을 읽습니다. 모르는 키, (0, 1) 밖의 비율, 음수 오차, 앞 단계보다 크거나 같은 비율이 있으면 false 입니다.
-         */
-        [[nodiscard]] static bool parseLODKeys( const JSONValue& lodsValue, ModelImportRule& inoutRule );
+        /** @brief 읽은 `lods` 의 비율이 단계마다 줄어드는지 봅니다(칸 · 범위는 `ModelImportLODRule` 의 PROPERTY 가 본다). 앞 단계보다 크거나 같으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool validateLODOrder( const ModelImportRule& rule );
 
         vector<ModelImportRule> _listRule;
     };

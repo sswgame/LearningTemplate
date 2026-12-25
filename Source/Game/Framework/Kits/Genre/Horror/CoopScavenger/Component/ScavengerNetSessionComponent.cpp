@@ -27,6 +27,7 @@ namespace sw
                 Light,
                 Hit,
                 Talk,
+                Route, ///< 인자: 카탈로그의 위성 번호
             };
 
             static constexpr int32 kNoIndex = -1;
@@ -59,6 +60,23 @@ namespace sw
                         return static_cast<int32>( index );
                 }
                 return kNoIndex;
+            }
+
+            static int32 findMoonIndex( const ScavengerGameModeComponent& director, const hashed_string& moonID )
+            {
+                const vector<ScavengerMoonDef>& listMoon = director.getMoons();
+                for ( size_t index = 0; index < listMoon.size(); ++index )
+                {
+                    if ( listMoon[index]._id == moonID )
+                        return static_cast<int32>( index );
+                }
+                return kNoIndex;
+            }
+
+            static hashed_string findMoonID( const ScavengerGameModeComponent& director, int32 index )
+            {
+                const ScavengerMoonDef* const pMoon = VectorUtil::findAt( director.getMoons(), index );
+                return pMoon != nullptr ? pMoon->_id : hashed_string{};
             }
 
             static hashed_string findStockItemID( const ScavengerGameModeComponent& director, int32 index )
@@ -124,6 +142,8 @@ namespace sw
                 command._bHitTriggered = SW_TRUE;
             else if ( action._action == static_cast<uint32>( Internal::Action::Talk ) )
                 command._bTalkTriggered = SW_TRUE;
+            else if ( action._action == static_cast<uint32>( Internal::Action::Route ) )
+                command._routeMoonID = Internal::findMoonID( *pDirector, action._argument );
             else
                 continue; // 모르는 명령은 버린다
             // 그 때에 할 수 없는 명령은 규칙이 거절한다 — 클라이언트의 판이 늦은 것이라 알리지 않는다
@@ -182,6 +202,8 @@ namespace sw
             client.sendAction( static_cast<uint32>( Internal::Action::Door ), Internal::findAreaIndex( *pDirector, command._toggleDoorID ) );
         if ( command._buyItemID.empty() == false )
             client.sendAction( static_cast<uint32>( Internal::Action::Buy ), Internal::findStockIndex( *pDirector, command._buyItemID ) );
+        if ( command._routeMoonID.empty() == false )
+            client.sendAction( static_cast<uint32>( Internal::Action::Route ), Internal::findMoonIndex( *pDirector, command._routeMoonID ) );
         vector<uint8> bytes;
         if ( client.takeState( bytes ) == false || bytes.empty() )
             return;

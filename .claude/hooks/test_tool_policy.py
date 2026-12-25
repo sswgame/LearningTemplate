@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
@@ -17,6 +18,7 @@ from typing import Sequence
 HOOK_FOLDER = Path(__file__).resolve().parent
 sys.path[:0] = [str(HOOK_FOLDER), str(HOOK_FOLDER.parents[1] / "Scripts")]
 import hook_policy  # noqa: E402
+import session_state  # noqa: E402
 from agent_prompt import find_agent_prompt_refusal  # noqa: E402
 from final_reply import find_reply_problems  # noqa: E402
 from common.config_file import require_table  # noqa: E402  표 머리 확인은 Scripts 의 한 곳
@@ -36,9 +38,23 @@ class PolicyTestCase(unittest.TestCase):
         folder = Path(tempfile.mkdtemp())
         hook_policy.STATE_DIR = str(folder / "state")   # 훅은 경로를 문자열로 다룬다
         hook_policy.LOCAL_RULES_PATH = str(folder / "HookRules.local.json")
+        hook_policy.make_state_dir()   # 훅 프로세스에서는 진입점 `main` 이 만든다
 
     def tearDown(self) -> None:
         hook_policy.STATE_DIR, hook_policy.LOCAL_RULES_PATH = self.saved
+
+    @staticmethod
+    def run_main(payload: dict) -> tuple[int, dict | None]:
+        """진입점을 이 프로세스에서 돌린다(바꾼 경로가 자식 프로세스로는 넘어가지 않는다)."""
+        saved = (sys.stdin, sys.stdout, sys.stderr)
+        sys.stdin = io.TextIOWrapper(io.BytesIO(json.dumps({"session_id": "local", **payload}).encode()))
+        sys.stdout, sys.stderr = io.TextIOWrapper(io.BytesIO()), io.StringIO()
+        try:
+            code = hook_policy.main()
+            written = sys.stdout.buffer.getvalue()
+        finally:
+            sys.stdin, sys.stdout, sys.stderr = saved
+        return code, (json.loads(written) if written else None)
 
     @staticmethod
     def run_call(tool: str, tool_input: dict, **extra: object) -> dict:
@@ -81,8 +97,19 @@ class RefusalTest(PolicyTestCase):
         self.assert_shell("no-polling-wait",
                           ['until grep -q "x" f; do sleep 5; done; cat f', "until ! tasklist | grep -q git; do :; done", "while true; do sleep 1; done", "while true\ndo\n  date\n  sleep 9\ndone",
                            "until [ -f x ]; do echo waiting; sleep 5; done", "while pgrep x; do tail -1 a.log; sleep 5; done",
-                           ("PowerShell", "while (Get-Process cmake) { Start-Sleep -Seconds 5 }")],
-                          ["sleep 5; tail -3 a.log", "for name in a b; do echo $name; sleep 1; done", "git ls-files | while read f; do echo $f; done", "while read f; do :; done < list.txt", "while [ $n -lt 3 ]; do n=$((n+1)); done; sleep 1"])
+                           ("PowerShell", "while (Get-Process cmake) { Start-Sleep -Seconds 5 }"), ("PowerShell", "while (Get-Process cmake) { start-sleep 5 }"),
+                           ("PowerShell", "While ($true) { [Threading.Thread]::Sleep(5000) }"), ("PowerShell", "Do { Start-Sleep 5 } Until (Test-Path x)")],
+                          ["for name in a b; do echo $name; sleep 1; done", "git ls-files | while read f; do echo $f; done", "while read f; do :; done < list.txt", "while [ $n -lt 3 ]; do n=$((n+1)); done; sleep 1"])
+
+    def test_sleep_then_read(self) -> None:
+        self.assert_shell("no-polling-wait",
+                          ["sleep 5; tail -3 a.log", "sleep 30 && cat f | grep x", "sleep 5; echo ---; tail f", "sleep 9; git log --oneline -1", "cd x; sleep 60; if [ -f y ]; then echo ok; fi",
+                           "for i in 1 2 3; do tail a.log; sleep 5; done", "for i in $(seq 60); do sleep 10; done; cat a.log", "for i in 1 2; do sleep 9; test -f x && break; done",
+                           ("PowerShell", "Start-Sleep -Seconds 5; Get-Content a.log"), ("PowerShell", "start-sleep 5; gc a"), ("PowerShell", "sleep 5; if (Test-Path x) { 1 }"),
+                           ("PowerShell", "[Threading.Thread]::Sleep(5000); gc a"), ("PowerShell", "do { Start-Sleep 5 } until (Test-Path x)"), ("PowerShell", "do { Start-Sleep 5 } while ($busy)"),
+                           ("PowerShell", "foreach ($i in 1..9) { Get-Content a -Tail 1; Start-Sleep 30 }"), ("PowerShell", "1..9 | % { gc a; sleep 30 }")],
+                          ["sleep 1", "sleep 5 & cat a", "App & sleep 5; kill $!; cat log", "cat a; sleep 1", "sleep 2; py -3 retry.py", "cat > m.txt <<'EOF'\nsleep 5; cat f\nEOF", "echo 'sleep 5; cat f'",
+                           ("PowerShell", "Start-Sleep 2; git push origin abc:main")])
 
     def test_endless_commands(self) -> None:
         self.assert_shell("no-endless-follow", ["tail -f a.log", ("Monitor", "tail -n +1 -F a.log | grep --line-buffered x"), "x | tail --follow=name a", ("PowerShell", "Get-Content a.log -Wait")],
@@ -235,26 +262,234 @@ class AdviceTest(PolicyTestCase):
         """10,000 자를 넘으면 앞머리만 전해진다. 모든 문서 · 스킬이 붙은 경우로 잰다."""
         everything = sorted({name for entry in TABLE["_advise"] for name in entry["names"]})
         for agent_type in TABLE["_subagentStart"]["editors"]["agentTypes"] + ["scout"]:
-            hook_policy.AgentStartContext.leave("t", agent_type, everything)
+            hook_policy.AgentStartContext.leave("t", agent_type, everything, [])
             context = hook_policy.on_agent_start({"session_id": "t", "agent_id": agent_type, "agent_type": agent_type})["hookSpecificOutput"]["additionalContext"]
             self.assertLessEqual(len(context), 10000, agent_type)
             self.assertEqual("C++17" in context, agent_type != "scout", agent_type)
 
 
+class SessionStateTest(PolicyTestCase):
+    """턴 끝에 알리는 사실과 사용자 지시 장부. git 은 임시 저장소에서 돈다."""
+
+    CLEAN_REPLY = "테스트 44 개를 돌렸고 모두 통과했습니다."
+
+    @staticmethod
+    def run_git(folder: Path, *arguments: str) -> str:
+        command = ["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *arguments]
+        return subprocess.run(command, check=True, capture_output=True, encoding="utf-8").stdout.strip()
+
+    def make_repository(self) -> Path:
+        """main 에 w-doc 을 빨리감기로, w-merged · w-old 를 병합 커밋으로 합쳤다. 갓 만든 w-fresh 는 그 뒤 main 을 빨리감기로 받았고, w-old 의 워크트리는 새 갈래 w-reused 로 다시 쓴다.
+        커밋만 있는 w-open 과 통합 담당의 w-integ 워크트리도 있다."""
+        root = Path(tempfile.mkdtemp()) / "main"
+        root.mkdir()
+        self.run_git(root, "init", "-b", "main")
+        self.run_git(root, "commit", "--allow-empty", "-m", "first")
+        for branch, has_commit in (("w-doc", True), ("w-merged", True), ("w-old", True), ("w-open", True), ("w-fresh", False), ("w-integ", True)):
+            self.run_git(root, "worktree", "add", "-b", branch, str(root.parent / branch), "main")
+            if has_commit:
+                self.run_git(root.parent / branch, "commit", "--allow-empty", "-m", branch)
+        self.run_git(root, "merge", "--ff-only", "w-doc")
+        for branch in ("w-merged", "w-old", "w-integ"):
+            self.run_git(root, "merge", "--no-ff", "-m", f"merge {branch}", branch)
+        self.run_git(root.parent / "w-fresh", "merge", "--ff-only", "main")
+        self.run_git(root.parent / "w-old", "switch", "-c", "w-reused")
+        self.run_git(root.parent / "w-old", "merge", "--ff-only", "main")
+        return root
+
+    def stop(self, **extra: object) -> dict | None:
+        return hook_policy.on_stop({"session_id": "t", "last_assistant_message": self.CLEAN_REPLY, **extra})
+
+    @staticmethod
+    def run_worker(event: str, agent_id: str, session_id: str = "t", agent_type: str = "implementer") -> None:
+        hook_policy.HANDLERS[event]({"session_id": session_id, "agent_id": agent_id, "agent_type": agent_type})
+
+    def use_worktree(self, agent_id: str, folder: Path, session_id: str = "t") -> None:
+        """작업자가 @p folder 에서 명령을 돌린다."""
+        self.run_call("Bash", {"command": f"cd {folder.as_posix()} && git status"}, session_id=session_id, agent_id=agent_id, agent_type="implementer")
+
+    def test_merged_worktree_is_named_once_per_context(self) -> None:
+        root, rules, state_dir = self.make_repository(), TABLE["_turnEnd"], hook_policy.STATE_DIR
+        for branch in ("w-doc", "w-merged", "w-open"):
+            self.use_worktree("w1", root.parent / branch)
+        self.run_worker("SubagentStop", "w1")
+        merged = session_state.list_merged_worktree_roots(str(root), rules)
+        # 제 커밋이 없는 것(갓 만들어 main 을 받은 것 · 다시 쓰는 것) · 안 합친 것 · 통합 담당의 것은 빼고, 빨리감기로 합쳐진 것은 넣는다
+        self.assertEqual(sorted(entry[0] for entry in merged), ["w-doc", "w-merged"])
+        self.assertEqual(json.loads(json.dumps(merged)), merged)   # 문맥 상태(JSON)에 그대로 둔다
+        known: set = set()
+        stat = session_state.read_branch_stat(str(root), rules)
+        self.assertEqual(session_state.read_branch_stat(str(root.parent / "w-open"), rules), stat)   # 워크트리에서 물어도 공통 .git 을 본다
+        told = session_state.describe_leftover_worktree_roots(session_state.pick_leftover_worktree_roots(merged, state_dir, known), rules, known)
+        for word in ("워크트리 2 개", "w-merged(", "main 에 합쳐짐", "끝났다고 보고한 갈래만", "git worktree remove", "git branch -d"):
+            self.assertIn(word, told)
+        self.assertEqual(session_state.pick_leftover_worktree_roots(merged, state_dir, known), [])
+        self.assertIsNone(session_state.describe_leftover_worktree_roots([], rules, known))
+        self.run_git(root.parent / "w-integ", "merge", "--no-ff", "-m", "merge w-open", "w-open")
+        self.assertNotEqual(session_state.read_branch_stat(str(root), rules), stat)   # 통합 갈래가 움직이면 다시 묻는다
+        merged = session_state.list_merged_worktree_roots(str(root), rules)
+        fresh = session_state.describe_leftover_worktree_roots(session_state.pick_leftover_worktree_roots(merged, state_dir, known), rules, known)
+        # 새로 합쳐진 것만 더 알리고, `git branch -d` 를 받는 통합 갈래를 적는다
+        self.assertEqual(("w-open(" in fresh, "w-integ 에 합쳐짐" in fresh, "w-merged(" in fresh), (True, True, False))
+        self.run_git(root, "checkout", "--detach")
+        self.assertEqual(len(session_state.list_merged_worktree_roots(str(root), rules)), 3)   # 메인 폴더의 HEAD 가 떨어져 있어도 첫 워크트리를 빼지 않는다
+
+    def test_worktree_of_a_running_worker_waits_until_it_stops(self) -> None:
+        """작업자는 단계마다 커밋해 단계 사이에 트리가 깨끗하다. 지시문에 그 폴더가 적힌 작업자가 도는 동안에는(다른 세션의 작업자도) 지우라고 알리지 않는다."""
+        root = self.make_repository()
+        saved, hook_policy.PROJECT_ROOT = hook_policy.PROJECT_ROOT, str(root)
+        try:
+            for session_id, branch in (("t", "w-merged"), ("other", "w-doc")):
+                prompt = f"작업 종류: implement\n작업 폴더: {(root.parent / branch).as_posix()} (갈래 {branch}). 범위: docs/a.md. 완료 조건: 린트 통과."
+                self.assertEqual(self.run_call("Agent", {"subagent_type": "implementer", "model": "opus", "effort": "medium", "prompt": prompt}, session_id=session_id), {})
+                self.run_worker("SubagentStart", branch, session_id)
+                self.use_worktree(branch, root.parent / branch, session_id)
+            self.assertIsNone(self.stop())
+            self.run_worker("SubagentStop", "w-doc", "other")
+            reason = self.stop()["reason"]
+            self.assertEqual(("w-doc(" in reason, "w-merged(" in reason), (True, False))
+            self.run_worker("SubagentStart", "w-merged")   # 재개해도 같은 폴더를 쓴다
+            self.assertIsNone(self.stop())
+            self.run_worker("SubagentStop", "w-merged")
+            reason = self.stop()["reason"]
+            self.assertEqual(("w-merged(" in reason, "1 → 0" in reason), (True, True))
+        finally:
+            hook_policy.PROJECT_ROOT = saved
+
+    def test_worktree_is_told_only_when_its_worker_is_known_to_have_stopped(self) -> None:
+        """지시문의 경로로 알 수 없는 작업자의 워크트리도 도는 동안에는 알리지 않는다. 아무도 끝났다고 하지 않은 워크트리는 끝까지 알리지 않는다."""
+        root = self.make_repository()
+        doc, merged = root.parent / "w-doc", root.parent / "w-merged"
+        saved, hook_policy.PROJECT_ROOT = hook_policy.PROJECT_ROOT, str(root)
+
+        def list_told(session_id: str) -> list:   # 새 세션마다 처음 묻는 것이라 이미 알린 것이 없다
+            reason = (self.stop(session_id=session_id) or {}).get("reason", "")
+            return [name for name in ("w-doc", "w-merged") if name + "(" in reason]
+
+        try:
+            self.assertEqual(list_told("s0"), [])   # 이 훅이 생기기 전에 띄운 작업자는 표지가 없다
+            for agent_type, folder in (("implementer", doc), ("implementer", merged)):   # 쪽지는 온 차례로 받아 둘이 바뀐다
+                hook_policy.AgentStartContext.leave("t", agent_type, [], [folder.as_posix() + "/"])
+            self.run_worker("SubagentStart", "on-merged")
+            self.run_worker("SubagentStart", "on-doc")
+            self.use_worktree("on-merged", merged)
+            self.run_call("Write", {"file_path": str(doc / "a.md"), "content": "x"}, agent_id="on-doc", agent_type="implementer")
+            self.run_worker("SubagentStop", "on-merged")
+            self.assertEqual(list_told("s1"), [])   # 바뀐 쪽지 때문에 w-merged 도 도는 것으로 보인다. 도는 w-doc 은 알리지 않는다
+            self.run_worker("SubagentStop", "on-doc")
+            self.assertEqual(list_told("s2"), ["w-doc", "w-merged"])
+            self.use_worktree("late", merged)   # 시작 사건 없이(옛 세션) 끝난 워크트리를 다시 쓴다
+            self.assertEqual(list_told("s3"), ["w-doc"])
+            self.run_worker("SubagentStop", "late")
+            self.assertEqual(list_told("s4"), ["w-doc", "w-merged"])
+            self.use_worktree("late", merged)   # 멈춘 작업자를 깨웠는데 시작 사건이 없다
+            self.assertEqual(list_told("s5"), ["w-doc"])
+            prompt = f"작업 종류: implement\n{doc.as_posix()}에서 고친다. 범위: docs/a.md. 완료 조건: 린트 통과."   # 조사가 붙은 경로
+            self.assertEqual(self.run_call("Agent", {"subagent_type": "implementer", "model": "opus", "effort": "medium", "prompt": prompt}), {})
+            self.run_worker("SubagentStart", "next")
+            self.assertEqual(list_told("s6"), [])
+        finally:
+            hook_policy.PROJECT_ROOT = saved
+
+    def test_fewer_workers_are_told_without_the_limit(self) -> None:
+        """표의 상한과 견주지 않는다. 사용자가 그 세션에만 올린 상한(30)은 표에 없어, 표 값 아래일 때만 알리면 그 세션에서는 알림이 나오지 않는다."""
+        for running, last, expected in ((2, 3, True), (3, 3, False), (4, 3, False), (2, None, False), (29, 30, True), (4, 5, True), (0, 1, True)):
+            told = session_state.describe_fewer_workers([{"type": "implementer"}] * running, last, 4)
+            self.assertEqual(told is not None, expected, (running, last))
+        told = session_state.describe_fewer_workers([{"type": "implementer"}, {"type": "integrator"}, {}], 4, 4)
+        for word in ("4 → 3", "implementer 1 · integrator 1", "표 상한 4", "00. 진행 중인 물결", "띄운 적이 없을 때만"):
+            self.assertIn(word, told)
+
+    def test_editing_workers_are_counted_from_start_to_stop(self) -> None:
+        tracker = session_state.WorkerTracker(hook_policy.STATE_DIR, "t")
+        for agent_id, agent_type in (("w1", "implementer"), ("w2", "integrator"), ("s1", "scout")):
+            self.run_worker("SubagentStart", agent_id, agent_type=agent_type)
+        self.run_worker("SubagentStart", "w9", "other")
+        self.assertEqual(sorted(worker["type"] for worker in tracker.list_running()), ["implementer", "integrator"])
+        self.run_worker("SubagentStop", "w1")
+        self.run_worker("SubagentStop", "s1", agent_type="scout")
+        self.assertEqual(len(tracker.list_running()), 1)
+
+    def test_refilled_slot_is_told_again_when_the_count_drops(self) -> None:
+        """알림을 받아 다시 하는 턴 끝(stop_hook_active)에도 그 사이 채운 수는 적는다. 그 사이 더 준 것은 내려 적지 않아 다음 턴 끝이 알린다."""
+        root = Path(tempfile.mkdtemp())
+        self.run_git(root, "init", "-b", "main")
+        saved, hook_policy.PROJECT_ROOT = hook_policy.PROJECT_ROOT, str(root)
+        try:
+            for agent_id in "abcd":
+                self.run_worker("SubagentStart", agent_id)
+            self.assertIsNone(self.stop())
+            self.run_worker("SubagentStop", "a")
+            self.assertIn("4 → 3", self.stop()["reason"])
+            self.run_worker("SubagentStart", "e")
+            self.assertIsNone(self.stop(stop_hook_active=True))
+            self.run_worker("SubagentStop", "b")
+            self.assertIn("4 → 3", self.stop()["reason"])
+            self.run_worker("SubagentStop", "c")
+            self.assertIsNone(self.stop(stop_hook_active=True))
+            self.assertIn("3 → 2", self.stop()["reason"])
+        finally:
+            hook_policy.PROJECT_ROOT = saved
+
+    def test_stop_reports_reply_and_turn_end_problems_together(self) -> None:
+        root = self.make_repository()
+        saved, hook_policy.PROJECT_ROOT = hook_policy.PROJECT_ROOT, str(root)
+        try:
+            self.use_worktree("w0", root.parent / "w-merged", "other")
+            self.run_worker("SubagentStop", "w0", "other")
+            self.run_worker("SubagentStart", "w1")
+            first = self.stop(last_assistant_message="나머지 파일은 확인하지 못했습니다.")
+            self.assertEqual((set(first), first["decision"]), ({"decision", "reason"}, "block"))
+            for word in ("마지막 답을 다시 쓴다", "확인하지 못했", "턴을 끝내기 전에 한다", "w-merged"):
+                self.assertIn(word, first["reason"])
+            self.assertIsNone(self.stop())   # 알린 워크트리는 다시 알리지 않는다
+            self.run_worker("SubagentStop", "w1")
+            self.assertIn("1 → 0", self.stop()["reason"])
+            self.assertIsNone(self.stop())
+            hook_policy.on_pre_compact({"hook_event_name": "PreCompact", "session_id": "t"})
+            self.assertIn("w-merged", self.stop()["reason"])   # 요약된 문맥에는 알린 사실이 없다
+            self.assertIsNone(self.stop(stop_hook_active=True, last_assistant_message="확인하지 못했습니다."))
+            self.assertIsNone(self.stop(session_id="w", agent_id="a1"))   # 하위 에이전트에게는 저장소 상태를 묻지 않는다
+        finally:
+            hook_policy.PROJECT_ROOT = saved
+
+    def test_reply_problem_survives_a_failed_turn_end_check(self) -> None:
+        saved, hook_policy.PROJECT_ROOT = hook_policy.PROJECT_ROOT, tempfile.mkdtemp()   # git 저장소가 아니라 턴 끝 점검이 진다
+        try:
+            with contextlib.redirect_stderr(io.StringIO()) as errors:
+                output = self.stop(last_assistant_message="나머지 파일은 확인하지 못했습니다.")
+            self.assertIn("확인하지 못했", output["reason"])
+            self.assertIn("턴 끝 점검", errors.getvalue())
+            self.assertRaises(RuntimeError, self.stop)   # 답에 문제가 없으면 점검 오류가 드러난다(진입점이 종료 코드 1 로 낸다)
+        finally:
+            hook_policy.PROJECT_ROOT = saved
+
+    def test_user_requests_are_restored_after_compact(self) -> None:
+        submit = hook_policy.HANDLERS["UserPromptSubmit"]
+        opened = "<ide_opened_file>The user opened the file d:/P/a.md in the IDE.</ide_opened_file>\n"
+        for prompt in ("워크트리 지워", "<task-notification>끝</task-notification>", "<command-name>/clear</command-name>\n<command-message>clear</command-message>\n<command-args></command-args>", "",
+                       "다음 물결은 에디터부터 해. " + "가" * 3000, opened + "<WaitUntil> gave up 이 또 나와", "줄\u2028나눔\u2029글자\u0085셋", "문서는 바로 push 해"):
+            self.assertIsNone(submit({"session_id": "t", "prompt": prompt}))
+        self.assertIsNone(hook_policy.on_session_start({"session_id": "t", "source": "startup"}))
+        self.assertIsNone(hook_policy.on_session_start({"session_id": "t", "source": "compact", "agent_id": "a1"}))
+        self.assertIsNone(hook_policy.on_session_start({"session_id": "none", "source": "compact"}))
+        with next(Path(hook_policy.STATE_DIR).glob("prompts-t*")).open("a", encoding="utf-8") as stream:
+            stream.write('["12-25 10:00", "쓰다가 끊긴 줄')
+        output = hook_policy.on_session_start({"session_id": "t", "source": "compact"})["hookSpecificOutput"]
+        self.assertEqual(set(output), {"hookEventName", "additionalContext"})
+        context = output["additionalContext"]
+        self.assertLessEqual(len(context), 10000)
+        for word in ("한 말 5 개", " <WaitUntil> gave up 이 또 나와", "줄\u2028나눔\u2029글자\u0085셋"):   # `<` 로 시작해도 사람 말이고, 줄 나눔 글자가 든 글도 한 줄이다
+            self.assertIn(word, context)
+        self.assertLess(context.index("워크트리 지워"), context.index("문서는 바로 push 해"))
+        for word in ("task-notification", "command-name", "ide_opened_file", "끊긴 줄", "가" * (TABLE["_turnEnd"]["promptLetters"] + 1)):
+            self.assertNotIn(word, context)
+        count, text = session_state.PromptHistory(hook_policy.STATE_DIR, "t").format_recent(30)
+        self.assertEqual((count, text.endswith("문서는 바로 push 해"), "워크트리" in text), (5, True, False))   # 넘치면 최근 것만 남긴다
+
+
 class LocalOverrideTest(PolicyTestCase):
     """git 밖 덮어쓰기 파일은 알림 하나만 끈다. 꼴이 틀리면 모든 도구 호출을 거절로 닫는다."""
-
-    def run_main(self, payload: dict) -> tuple[int, dict | None]:
-        """진입점을 이 프로세스에서 돌린다(바꾼 경로가 자식 프로세스로는 넘어가지 않는다)."""
-        saved = (sys.stdin, sys.stdout, sys.stderr)
-        sys.stdin = io.TextIOWrapper(io.BytesIO(json.dumps({"session_id": "local", **payload}).encode()))
-        sys.stdout, sys.stderr = io.TextIOWrapper(io.BytesIO()), io.StringIO()
-        try:
-            code = hook_policy.main()
-            written = sys.stdout.buffer.getvalue()
-        finally:
-            sys.stdin, sys.stdout, sys.stderr = saved
-        return code, (json.loads(written) if written else None)
 
     def test_named_advice_is_the_only_one_skipped(self) -> None:
         Path(hook_policy.LOCAL_RULES_PATH).write_bytes('\ufeff{"disableRule": "cpp"}'.encode())   # PowerShell 이 붙이는 BOM 도 읽는다
@@ -275,6 +510,27 @@ class LocalOverrideTest(PolicyTestCase):
                 self.assertIn(expected, output["hookSpecificOutput"]["permissionDecisionReason"], data)
         os.remove(hook_policy.LOCAL_RULES_PATH)
         self.assertEqual(self.run_main(call), (0, None))   # 지우면 바로 풀린다
+
+    def test_state_folder_of_another_user_refuses_every_tool_call(self) -> None:
+        """POSIX 의 임시 폴더는 여러 사용자가 함께 쓴다. 다른 사용자가 먼저 만들어 둔 상태 폴더에서는 사용자 지시 장부 · 규칙 캐시를 읽지도 쓰지도 않는다.
+        Windows 에는 `os.getuid` 가 없어 넣어 본다."""
+        call = {"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {"file_path": "D:/P/README.md"}}
+        owner, saved = os.stat(hook_policy.STATE_DIR).st_uid, getattr(os, "getuid", None)
+        try:
+            os.getuid = lambda: owner + 1
+            self.assertTrue(hook_policy.find_state_dir().endswith(f"claude-hook-policy-{owner + 1}"))   # 사용자마다 한 폴더
+            code, output = self.run_main(call)
+            self.assertEqual((code, output["hookSpecificOutput"]["permissionDecision"]), (0, "deny"))
+            self.assertIn(hook_policy.STATE_DIR, output["hookSpecificOutput"]["permissionDecisionReason"])
+            code, _ = self.run_main({"hook_event_name": "UserPromptSubmit", "prompt": "남은 일은?"})
+            self.assertEqual((code, list(Path(hook_policy.STATE_DIR).glob("prompts-*"))), (1, []))
+            os.getuid = lambda: owner
+            self.assertEqual(self.run_main(call), (0, None))
+        finally:
+            if saved is None:
+                del os.getuid
+            else:
+                os.getuid = saved
 
 
 class AgentPromptTest(unittest.TestCase):
@@ -378,30 +634,37 @@ class HookEntryTest(unittest.TestCase):
         output = self.read_output({"hook_event_name": "Stop", "stop_hook_active": False, "last_assistant_message": english})
         self.assertEqual((set(output), output["decision"]), ({"decision", "reason"}, "block"))
         self.assertIsNone(self.read_output({"hook_event_name": "Stop", "stop_hook_active": True, "last_assistant_message": english}))
-        self.assertIsNone(self.read_output({"hook_event_name": "Stop", "last_assistant_message": "테스트 44 개를 돌렸고 모두 통과했습니다."}))
+        clean = self.read_output({"hook_event_name": "Stop", "last_assistant_message": "테스트 44 개를 돌렸고 모두 통과했습니다."})
+        self.assertNotIn("마지막 답", (clean or {}).get("reason", ""))   # 이 저장소에 합쳐진 워크트리가 남아 있으면 그 사실은 알린다
+        self.assertIsNone(self.read_output({"hook_event_name": "UserPromptSubmit", "prompt": "남은 일은?"}))
+        self.assertIsNone(self.read_output({"hook_event_name": "SubagentStop", "agent_id": "a1", "agent_type": "integrator"}))
+        output = self.read_output({"hook_event_name": "SessionStart", "source": "compact"})["hookSpecificOutput"]
+        self.assertEqual((set(output), output["hookEventName"], "남은 일은?" in output["additionalContext"]), ({"hookEventName", "additionalContext"}, "SessionStart", True))
 
     def test_stop_reads_the_session_log_when_the_reply_is_not_in_the_input(self) -> None:
         transcript = Path(self.environment["TMPDIR"]) / "transcript.jsonl"
-        lines = [{"type": "assistant", "message": {"content": [{"type": "text", "text": "나머지 파일은 확인하지 못했습니다."}]}}, {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Read"}]}}]
+        reply = "나머지 파일은 확인하지 못했습니다.\u2028둘째 줄\u0085셋째 줄"   # 기록에 그대로 적히는 줄 나눔 글자에서 줄을 자르면 이 답을 읽지 못한다
+        lines = [{"type": "assistant", "message": {"content": [{"type": "text", "text": reply}]}}, {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Read"}]}}]
         transcript.write_text("\n".join(json.dumps(line, ensure_ascii=False) for line in lines) + "\n깨진 줄\n", encoding="utf-8")
         self.assertIn("확인하지 못했", self.read_output({"hook_event_name": "Stop", "transcript_path": str(transcript)})["reason"])
 
     def test_unknown_event_or_broken_input_is_a_visible_error(self) -> None:
-        for payload in ({"hook_event_name": "SessionStart"}, {}, b"", b"[1, 2]", b"{ broken"):
+        for payload in ({"hook_event_name": "SessionEnd"}, {}, b"", b"[1, 2]", b"{ broken"):
             result = self.run_entry(payload)
             self.assertEqual((result.returncode, result.stdout), (1, b""), payload)
             self.assertTrue(result.stderr, payload)
 
     def test_hook_call_latency_is_reported(self) -> None:
-        """통과하는 Bash 호출의 p95 를 찍는다. 기계 · 부하마다 달라 판정은 바꾸지 않는다. 예산을 넘으면 `-X importtime` 으로 re · json 이 도구 사건에 들어왔는지 본다."""
+        """통과하는 Bash 호출의 시간을 찍는다. 기계 · 부하마다 달라 판정은 바꾸지 않는다. 작업자가 많이 돌면 p95 는 부하를 재므로 최솟값을 함께 본다.
+        최솟값이 예산을 넘으면 `-X importtime` 으로 re · json 이 도구 사건에 들어왔는지 본다."""
         payload = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "git status"}}
         budget, durations = read_verify_number("_hookBudgetMilliseconds"), []
         for _ in range(20):
             started = time.perf_counter()
             self.read_output(payload)
             durations.append((time.perf_counter() - started) * 1000.0)
-        p95 = sorted(durations)[18]
-        print(f"\n[tool-policy] 훅 호출 p95 {p95:.0f} ms (예산 {budget} ms){' - 경고: 예산을 넘었다' if p95 > budget else ''}")
+        durations.sort()
+        print(f"\n[tool-policy] 훅 호출 최솟값 {durations[0]:.0f} · 중앙값 {durations[10]:.0f} · p95 {durations[18]:.0f} ms (예산 {budget} ms){' - 경고: 최솟값이 예산을 넘었다' if durations[0] > budget else ''}")
 
 
 class RuleTableTest(PolicyTestCase):
@@ -420,6 +683,28 @@ class RuleTableTest(PolicyTestCase):
         for section in ("_refuse", "_advise"):
             names = [rule["name"] for rule in TABLE[section]]
             self.assertEqual(len(names), len(set(names)), section)
+        self.assertEqual(set(TABLE["_turnEnd"]), {"_comment", "integrationBranches", "keepBranch", "shownWorktrees", "promptLetters", "promptContextLetters", "harnessTags"})
+
+    def test_skills_loaded_at_start_match_the_agent_definitions(self) -> None:
+        """표가 "이미 실려 있다" 고 본 스킬은 에이전트 정의의 `skills` 칸이 실제로 싣는 것이어야 한다. 실린 스킬은 처음 닿은 경로에서 다시 알리지 않는다.
+        칸은 공식 문서(code.claude.com/docs/en/sub-agents)가 보이는 YAML 목록 꼴로만 적는다. 한 줄 꼴(`skills: a, b`)은 문서에 `tools` 에만 있다."""
+        editors = TABLE["_subagentStart"]["editors"]
+        self.assertLessEqual(set(editors["preloadedSkills"]), set(editors["agentTypes"]))
+        for agent in [name for name in editors["agentTypes"] if ":" not in name]:
+            head = (HOOK_FOLDER.parent / "agents" / f"{agent}.md").read_text(encoding="utf-8").split("\n---\n")[0]
+            self.assertNotRegex(head, r"(?m)^skills: *\S", agent)
+            found = re.search(r"(?m)^skills:\n((?:  - .+\n?)+)", head)
+            self.assertEqual(re.findall(r"(?m)^  - (.+)$", found.group(1)) if found else [], editors["preloadedSkills"].get(agent, []), agent)
+        with tempfile.TemporaryDirectory() as folder:
+            saved, hook_policy.STATE_DIR = hook_policy.STATE_DIR, folder
+            try:
+                for agent_type, is_told in (("implementer", False), ("code-simplifier:code-simplifier", True)):
+                    hook_policy.on_agent_start({"session_id": "p", "agent_id": agent_type, "agent_type": agent_type})
+                    call = {"hook_event_name": "PreToolUse", "session_id": "p", "agent_id": agent_type, "agent_type": agent_type, "tool_name": "Read", "tool_input": {"file_path": "D:/P/Source/Core/A.h"}}
+                    advice = hook_policy.on_pre_tool_use(call)["hookSpecificOutput"]["additionalContext"]
+                    self.assertEqual(("CppStyle.md" in advice, "ponytail" in advice), (True, is_told), agent_type)
+            finally:
+                hook_policy.STATE_DIR = saved
 
     def test_advice_points_at_existing_documents_and_skills(self) -> None:
         root = get_project_root()
@@ -473,10 +758,22 @@ class HookRegistrationTest(unittest.TestCase):
         return re.search(matcher, tool) is not None
 
     def test_every_registered_event_runs_the_one_entry(self) -> None:
+        """셸 없는 exec 꼴 하나다(까닭과 수치는 hook_entry.py). 훅이 뜨지 못하면 도구 호출만 막는다: 다른 사건을 막으면 글을 보내거나 요약할 수 없다."""
+        entry_hook = {"type": "command", "command": "python", "args": ["-I", "-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/hook_entry.py"]}
         self.assertEqual(set(self.hooks), set(hook_policy.HANDLERS))
         for event, entries in self.hooks.items():
             for entry in entries:
-                self.assertEqual([hook["command"] for hook in entry["hooks"]], ['py -3 -I -S "$CLAUDE_PROJECT_DIR/.claude/hooks/hook_entry.py"'], event)
+                self.assertEqual(entry["hooks"], [{**entry_hook, "onFailure": "block"} if event == "PreToolUse" else entry_hook], event)
+        self.assertEqual(self.hooks["SessionStart"][0]["matcher"], "compact")
+
+    def test_registered_command_runs_as_written(self) -> None:
+        """등록한 낱말 그대로 셸 없이 띄운다. PATH 의 python 이 파이썬 3 이 아닌 기계는 여기서 진다."""
+        hook = self.hooks["PreToolUse"][0]["hooks"][0]
+        arguments = [argument.replace("${CLAUDE_PROJECT_DIR}", str(HOOK_FOLDER.parents[1])) for argument in hook["args"]]
+        payload = {"hook_event_name": "PreToolUse", "session_id": "registered", "tool_name": "Bash", "tool_input": {"command": "git stash"}}
+        result = subprocess.run([hook["command"], *arguments], input=json.dumps(payload).encode(), capture_output=True, env=HookEntryTest.environment)
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+        self.assertIn("no-git-stash", json.loads(result.stdout.decode("utf-8"))["hookSpecificOutput"]["permissionDecisionReason"])
 
     def test_registered_tools_cover_every_tool_the_policy_reads(self) -> None:
         matcher = self.hooks["PreToolUse"][0]["matcher"]

@@ -5,7 +5,9 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/System/Config/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
@@ -97,6 +99,7 @@ namespace sw
     LoadBotLocalServer::LoadBotLocalServer()
         : _metricRegistry{ make_unique<MetricRegistry>() }
         , _runtime{ make_unique<OnlineServerRuntime>() }
+        , _gamePort{ 0 }
     {
     }
 
@@ -108,12 +111,18 @@ namespace sw
     expected<void> LoadBotLocalServer::initialize( const LoadBotLocalServerDesc& settings )
     {
         using Internal = LoadBotLocalServerInternal;
+        if ( settings._bGamePort )
+        {
+            const expected<void> opened = openGamePort( settings._maxConnections );
+            if ( opened.has_value() == false )
+                return opened;
+        }
         OnlineServerRuntimeDesc runtimeSettings;
         runtimeSettings._config = settings._config;
         Internal::applyLoad( settings, runtimeSettings._config );
         runtimeSettings._listenAddress   = NetAddress::makeLoopback( settings._port );
-        runtimeSettings._gamePort        = Internal::kGameServerPort;
-        runtimeSettings._bTLS            = SW_FALSE; // 봇과 테스트는 평문 루프백이다
+        runtimeSettings._gamePort        = _gamePort != 0 ? _gamePort : Internal::kGameServerPort; // 디렉터리에 알리는 포트 — 열지 않았으면 배정 답만 채우는 이름뿐인 값이다
+        runtimeSettings._bTLS            = SW_FALSE;                                               // 봇과 테스트는 평문 루프백이다
         runtimeSettings._pClock          = settings._pClock;
         runtimeSettings._pMetricRegistry = _metricRegistry.get();
         if ( settings._pStoreConfig != nullptr )
@@ -136,14 +145,36 @@ namespace sw
         return Internal::seedCampaign( *_runtime->getContext()._pStore, startMs );
     }
 
+    expected<void> LoadBotLocalServer::openGamePort( const int32 maxConnections )
+    {
+        NetSessionSubsystem& session = engine::getSubsystem<NetSessionSubsystem>();
+        if ( session.isActive() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "엔진 네트워크 세션이 이미 열려 있어 부하 서버의 게임 포트를 열 수 없다" } );
+        session.setRunWireContent( NetSessionWireContent{} ); // 게임 인스턴스가 없어 섞을 복제 스키마 · 콘텐츠 구성이 없다 — 봇(`LoadBotGameSession`)의 기본 버전과 같다
+        NetSessionParams params;                              // 포트 0 · 루프백만이 기본값이다
+        params._role                         = NetSessionRole::Server;
+        params._hostSettings._maxConnections = maxConnections;
+        if ( session.initialize( params ) == false )
+            return unexpected( Error{ ErrorKind::ExternalFailure, "부하 서버의 게임 UDP 포트를 열지 못했다(이유는 세션 로그)" } );
+        _gamePort = session.getListenPort();
+        return {};
+    }
+
     void LoadBotLocalServer::shutdown()
     {
         _runtime->shutdown();
+        if ( _gamePort != 0 )
+        {
+            engine::getSubsystem<NetSessionSubsystem>().shutdown();
+            _gamePort = 0;
+        }
     }
 
     void LoadBotLocalServer::update( UnixMilliseconds now )
     {
         _runtime->update( now );
+        if ( _gamePort != 0 )
+            engine::getSubsystem<NetSessionSubsystem>().update();
     }
 
     uint16 LoadBotLocalServer::getListenPort() const

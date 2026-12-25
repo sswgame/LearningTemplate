@@ -1,7 +1,7 @@
 /**
  * @file AnimationGraphParams.h
- * @brief 애니메이션 그래프 파일(`*.animgraph.xml`)에서 런타임 형식과 모양이 달라 옮겨 담는 원소의 스키마입니다(`parameter` · `node` · `blend_space` · `sample` · `condition` · `trigger` · `bone_mask` · 본 마스크의 `entry`).
- *        모양이 같은 원소(`layer` · `pose_node` · 몽타주 `section` · `link` · `comment`)는 런타임 형식(`AnimationGraphAsset.h` · `GraphCommentBox`)이 PROPERTY 를 들고 바로 읽힌다.
+ * @brief 애니메이션 그래프 파일(`*.animgraph.xml`)의 원소 스키마입니다. 루트(`AnimationGraphRootParams`)가 목록을 모두 담아 문서 하나를 한 번에 읽고 쓴다.
+ *        런타임 형식과 모양이 같은 원소(`layer` · `pose_node` · 몽타주 `section` · `comment`)는 런타임 형식(`AnimationGraphAsset.h` · `GraphCommentBox`)이 PROPERTY 를 들고, 다른 원소는 여기 있다.
  * @details 속성 이름 · 필수 · 범위 · 기본값은 여기 `PROPERTY` 가 정본이고, 읽기 · 쓰기는 카탈로그 · 행동 트리와 같은 `XMLFields::readProperties` · `writeProperties` 다
  *          (속성 이름은 칸 이름에서 앞의 `_` 와 불리언 `b` 를 뗀 것, 다르면 `Name =`). 열거 값은 열거자 이름 그대로다(`op="GreaterEqual"`).
  *          칸 사이의 의미(블렌드 스페이스와 포즈 노드를 함께 적음, 레이어가 없는 마스크를 가리킴, inertialization 의 반감기)는 `AnimationGraphAsset` 이 본다.
@@ -10,6 +10,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
@@ -19,30 +20,6 @@
 
 namespace sw
 {
-    /**
-     * @brief 그래프 파일 루트(`<AnimationGraphAsset>`)입니다. 진입 노드는 칸으로 읽고, 받는 자식 원소는 칸으로 선언한다 — 목록마다 `AnimationGraphAsset` 이 손으로 읽는다.
-     */
-    REFLECT()
-    struct SW_API AnimationGraphRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _entry{};
-        PROPERTY( HandRead )
-        vector<string> _parameters{};
-        PROPERTY( HandRead )
-        vector<string> _nodes{};
-        PROPERTY( HandRead )
-        vector<string> _links{};
-        PROPERTY( HandRead, Name = "bone_masks" )
-        vector<string> _boneMasks{};
-        PROPERTY( HandRead )
-        vector<string> _layers{};
-        PROPERTY( HandRead )
-        vector<string> _comments{};
-    };
-
     /** @brief `<parameters><parameter>` 입니다(`AnimationParameterEntry`). `value` 는 기본값이고 불 · 트리거는 0 · 1 이다. */
     REFLECT()
     struct SW_API AnimationGraphParameterParams
@@ -95,11 +72,11 @@ namespace sw
         float32 _maxY{ 0.0f };
         PROPERTY()
         AnimationBlendSpaceNotifyMode _notify{ AnimationBlendSpaceNotifyMode::All };
-        PROPERTY( HandRead, Name = "samples" )
+        PROPERTY( ChildElement, Required, NonEmpty, ItemElement = "sample", Name = "samples" )
         vector<AnimationGraphSampleParams> _listSample{};
     };
 
-    /** @brief `<node>` 입니다. */
+    /** @brief `<node>` 입니다. 빈 `<blend_space/>` · `<pose_node/>` 는 적지 않은 것이다(차이 파일이 물려받은 것을 비운다). */
     REFLECT()
     struct SW_API AnimationGraphNodeParams
     {
@@ -121,10 +98,10 @@ namespace sw
         /** @brief 적었을 때만 클립의 반복 설정을 덮는다(`AnimationGraphNode::_loopMode`). PingPong 은 로드가 거절한다. */
         PROPERTY()
         optional<LoopMode> _loopMode{};
-        PROPERTY( HandRead, Name = "blend_space" )
-        AnimationGraphBlendSpaceParams _blendSpace{};
-        PROPERTY( HandRead, Name = "pose_node" )
-        AnimationGraphPoseNodeDef _poseNode{};
+        PROPERTY( ChildElement, Name = "blend_space" )
+        optional<AnimationGraphBlendSpaceParams> _blendSpace{};
+        PROPERTY( ChildElement, Name = "pose_node" )
+        optional<AnimationGraphPoseNodeDef> _poseNode{};
     };
 
     /** @brief `<link><condition>` 입니다. */
@@ -151,19 +128,19 @@ namespace sw
         hashed_string _param{};
     };
 
-    /** @brief `<link>` 의 자식 원소 이름입니다. 둘 중 하나만 적는다 — `AnimationGraphAsset` 이 읽어 `AnimationStateTransition` 의 조건 칸으로 옮긴다. */
+    /** @brief `<link>` 입니다. 조건 원소는 둘 중 하나만 적고, `AnimationGraphAsset` 이 `AnimationStateTransition` 의 조건으로 옮긴다. */
     REFLECT()
-    struct SW_API AnimationGraphLinkShape
+    struct SW_API AnimationGraphLinkParams : public AnimationStateTransition
     {
         REFLECT_BODY();
 
-        PROPERTY( HandRead )
-        AnimationGraphConditionParams _condition{};
-        PROPERTY( HandRead )
-        AnimationGraphTriggerParams _trigger{};
+        PROPERTY( ChildElement, Name = "condition" )
+        optional<AnimationGraphConditionParams> _compareCondition{};
+        PROPERTY( ChildElement, Name = "trigger" )
+        optional<AnimationGraphTriggerParams> _triggerCondition{};
     };
 
-    /** @brief `<bone_masks><bone_mask>` 입니다. 본문은 프리셋 파일(`file`)이나 바로 적은 자식(기반의 `<roots>` · `<bones>` — `AnimationBoneMaskDef::parseObject`) 중 하나다. */
+    /** @brief `<bone_masks><bone_mask>` 입니다. 본문은 프리셋 파일(`file`)이나 바로 적은 자식(기반의 `<roots>` · `<bones>`) 중 하나다. */
     REFLECT()
     struct SW_API AnimationGraphBoneMaskParams : public AnimationBoneMaskRootParams
     {
@@ -175,41 +152,25 @@ namespace sw
         AssetRef<AnimationBoneMaskDef> _file;
     };
 
-    /** @brief 본 마스크의 `<roots>` · `<bones>` 아래 `<entry>` 입니다(그래프 안에 적은 마스크와 프리셋 파일 `*.bonemask.xml` 이 같다). */
+    /** @brief 그래프 파일 루트(`<AnimationGraphAsset>`)입니다. 칸 순서가 쓰는 원소 순서다. */
     REFLECT()
-    struct SW_API AnimationBoneMaskEntryParams
+    struct SW_API AnimationGraphRootParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _bone{};
-        PROPERTY( Required, Min = 0.0, Max = 1.0 )
-        float32 _weight{ 0.0f };
-    };
-
-    /** @brief 목록 원소 안에 되풀이하는 줄 원소의 이름입니다(`<nodes>` 의 `<node>` …). 목록마다 그 이름의 줄만 받는다 — 값은 줄 형식(위 구조체)으로 읽고 이 칸은 비어 있다. */
-    REFLECT()
-    struct SW_API AnimationGraphRowShape
-    {
-        REFLECT_BODY();
-
-        PROPERTY( HandRead )
-        vector<AnimationGraphParameterParams> _parameter{};
-        PROPERTY( HandRead )
-        vector<AnimationGraphNodeParams> _node{};
-        PROPERTY( HandRead )
-        vector<AnimationGraphSampleParams> _sample{};
-        PROPERTY( HandRead )
-        vector<AnimationMontageSection> _section{};
-        PROPERTY( HandRead )
-        vector<AnimationStateTransition> _link{};
-        PROPERTY( HandRead )
-        vector<GraphCommentBox> _comment{};
-        PROPERTY( HandRead, Name = "bone_mask" )
-        vector<AnimationGraphBoneMaskParams> _boneMask{};
-        PROPERTY( HandRead )
-        vector<AnimationGraphLayerDef> _layer{};
-        PROPERTY( HandRead )
-        vector<AnimationBoneMaskEntryParams> _entry{}; ///< `<roots>` · `<bones>` 의 줄
+        PROPERTY()
+        string _entry{};
+        PROPERTY( ChildElement, ItemElement = "parameter", Name = "parameters" )
+        vector<AnimationGraphParameterParams> _listParameter{};
+        PROPERTY( ChildElement, ItemElement = "node", Name = "nodes" )
+        vector<AnimationGraphNodeParams> _listNode{};
+        PROPERTY( ChildElement, ItemElement = "link", Name = "links" )
+        vector<AnimationGraphLinkParams> _listLink{};
+        PROPERTY( ChildElement, ItemElement = "bone_mask", Name = "bone_masks" )
+        vector<AnimationGraphBoneMaskParams> _listBoneMask{};
+        PROPERTY( ChildElement, ItemElement = "layer", Name = "layers" )
+        vector<AnimationGraphLayerDef> _listLayer{};
+        PROPERTY( ChildElement, ItemElement = "comment", Name = "comments" )
+        vector<GraphCommentBox> _listComment{};
     };
 } // namespace sw
