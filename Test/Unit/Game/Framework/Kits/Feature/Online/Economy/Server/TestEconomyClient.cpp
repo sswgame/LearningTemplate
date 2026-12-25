@@ -458,6 +458,32 @@ SW_TEST_CASE( EconomyClientStateTest, EquipmentInstanceMirrorsOnce )
     SW_EXPECT_FALSE( bag.findFirstSlot( core ).has_value() );
 }
 
+/** @brief [EconomyClientStateTest] 장비 칸이 없는 게임의 가방에도 비친다. 그 게임의 카탈로그에 없는 장비는 넣지 않고 못 넣은 수로 센다(정의 없는 칸이 자리를 막지 않는다) */
+SW_TEST_CASE( EconomyClientStateTest, BagWithoutEquipmentSkipsUnknownDefinitions )
+{
+    ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" durability="40"/></ItemCatalog>)", "EconomyClientStateTest" ) );
+    Inventory                   bag{ catalog, 4 };
+    const LedgerAssetID         known   = LedgerAssetID::parseOrEmpty( "item.core-0000000000000001" );
+    const LedgerAssetID         unknown = LedgerAssetID::parseOrEmpty( "item.helm-0000000000000002" );
+    const vector<LedgerBalance> listOwned{
+        LedgerBalance{ unknown, 1 },
+        LedgerBalance{ known, 1 }
+    };
+    const vector<LedgerItem> listItem{
+        LedgerItem{ unknown, {} },
+        LedgerItem{ known, {} }
+    };
+    SW_EXPECT_EQUAL( 1, EconomyBalanceSyncUtil::applyItemsToInventory( listOwned, listItem, true, bag, nullptr ) );
+    SW_EXPECT_EQUAL( 3, bag.countEmptySlots() );
+    const optional<int32> held = bag.findFirstSlot( hashed_string( "core" ) );
+    SW_REQUIRE_TRUE( held.has_value() );
+    SW_EXPECT_NEAR( 0.0f, bag.getSlot( *held )._durability, 1.0e-6f ); // 서버가 다 닳았다고 적은 장비를 새것으로 채우지 않는다
+
+    SW_EXPECT_EQUAL( 0, EconomyBalanceSyncUtil::applyItemsToInventory( {}, listItem, true, bag, nullptr ) );
+    SW_EXPECT_EQUAL( 4, bag.countEmptySlots() );
+}
+
 /** @brief [StorePurchaseFlowTest] 월 결제 한도: 딱 한도까지는 열고 1 원이라도 넘으면 막는다. 이번 달 금액을 모르면 막고, 한도가 없으면 언제나 연다 */
 SW_TEST_CASE( StorePurchaseFlowTest, MonthlyLimitBoundary )
 {

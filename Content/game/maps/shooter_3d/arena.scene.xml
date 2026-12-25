@@ -583,6 +583,7 @@
 						</_listAnalog>
 					</PawnComponent>
 					<InventoryComponent _localID="7420000000000000001" _openSlotCount="4" />
+					<HubServerBagComponent _localID="6208417593021874424" _componentName="HubServerBagComponent" _bActive="true" />
 					<AchievementRewardComponent _localID="7420000000000000002" />
 					<AchievementScreenComponent _localID="7420000000000000003" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _openButton="Menu.Achievements" />
 					<!-- 조준 중 소프트 록온 · 대상 전환 · 패드 조준 보정. 이 컴포넌트가 없는 게임은 조준 보조가 없다. -->

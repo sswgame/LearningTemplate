@@ -44,10 +44,10 @@ namespace sw
         /** @brief 캐시(원장 사본)로 @p inoutWallet 을 덮어씁니다. 캐시에 없는 통화는 0이 되고 빚은 음수 그대로 둡니다. 화면 이벤트는 차이만큼 발생합니다. */
         void applyLedgerBalances( Wallet& inoutWallet ) const;
         /**
-         * @brief 캐시(원장 사본)의 장비 개체를 가방 @p inoutBag 과 장비 @p inoutEquipment 에 비춥니다. 원장에 없는 개체는 빼고 수량 아이템은 건드리지 않습니다.
-         * @return 가방에 자리가 없거나 상태를 아직 못 받아 넣지 못한 수입니다.
+         * @brief 캐시(원장 사본)의 장비 개체를 가방 @p inoutBag 과 장비 @p pEquipment(장비 칸이 없는 게임은 nullptr)에 비춥니다. 원장에 없는 개체는 빼고 수량 아이템은 건드리지 않습니다.
+         * @return 가방에 자리가 없거나, 가방의 카탈로그가 모르는 정의이거나, 상태를 아직 못 받아 넣지 못한 수입니다.
          */
-        int32 applyLedgerEquipment( Inventory& inoutBag, Equipment& inoutEquipment ) const;
+        int32 applyLedgerEquipment( Inventory& inoutBag, Equipment* pEquipment ) const;
 
         int64  getBalance( string_view assetID ) const;
         uint32 getRevision() const { return _revision; }
@@ -63,7 +63,7 @@ namespace sw
         const vector<EconomyListingView>& getListings() const { return _listListing; }
         /** @brief 캐시의 잔액 전체(원장 사본)입니다. 판매 화면이 가진 아이템(`item.`)을 고른다. */
         const vector<LedgerBalance>& getBalances() const { return _listBalance; }
-        /** @brief 마지막 지갑 응답의 장비 개체 상태입니다. 지금 가졌는지는 잔액이 정본이다(알림은 상태를 싣지 않는다). */
+        /** @brief 마지막 지갑 · 작업장 응답의 장비 개체 상태입니다. 지금 가졌는지는 잔액이 정본이다(알림은 상태를 싣지 않는다). */
         const vector<LedgerItem>& getItems() const { return _listItem; }
         /** @brief 마지막 구매 내역 첫 쪽입니다(`call<EconomyMethod::GetHistory>` 뒤). */
         const vector<EconomyHistoryEntry>& getHistory() const { return _listHistory; }
@@ -85,6 +85,8 @@ namespace sw
         void onCallSucceeded( EconomyMethod::CancelListing, const EconomyListingRequest&, const EconomyPurchaseReply& reply ) { applyTradeReply( reply ); }
         void onCallSucceeded( EconomyMethod::GetHistory, const EconomyHistoryRequest& request, const EconomyHistoryReply& reply );
         void onCallSucceeded( EconomyMethod::BrowseMarket, const EconomyMarketRequest& request, const EconomyMarketReply& reply );
+        /** @brief 작업장 응답의 개체 상태를 캐시에 넣고 바뀐 잔액을 맞춥니다. */
+        void onCallSucceeded( EconomyMethod::UseWorkshop, const EconomyWorkshopRequest& request, const EconomyWorkshopReply& reply );
         /** @brief 잔액 변경 알림을 받으면 바뀐 잔액을 캐시에 넣습니다. */
         void onPush( EconomyMethod::BalanceChanged, const EconomyBalanceChanged& body );
         // OnlineClientService

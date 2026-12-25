@@ -120,6 +120,7 @@
 					<QuestLogComponent _localID="6142667033349566711" _componentName="QuestLogComponent" _bActive="true" />
 					<ReputationComponent _localID="7241694008514979400" _componentName="ReputationComponent" _bActive="true" />
 					<InventoryComponent _localID="5318702264519837112" _componentName="InventoryComponent" _bActive="true" />
+					<HubServerBagComponent _localID="6208417593021874423" _componentName="HubServerBagComponent" _bActive="true" />
 					<!-- 새싹이 합류 — 첫 부탁(meadow_request)을 들어준 뒤에 따라나선다. 함께 지낸 날은 together 호감이 쌓인다 -->
 					<PartyComponent _localID="7402215839506623481" _componentName="PartyComponent" _bActive="true">
 						<_listDefinition>

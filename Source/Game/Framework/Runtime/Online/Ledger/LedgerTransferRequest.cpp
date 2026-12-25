@@ -4,7 +4,9 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Encoding/HexUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/BitUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -386,6 +388,49 @@ namespace sw
         _listPosting.push_back( LedgerPosting{ from, to, assetID, amount } );
     }
 
+    bool LedgerTransferRequest::issueInstances( const ILedgerPolicy& policy, const uint64 seed )
+    {
+        vector<LedgerPosting> listPosting;
+        vector<LedgerItem>    listMintItem = _listMintItem;
+        uint64                issuedCount  = 0;
+        for ( const LedgerPosting& posting : _listPosting )
+        {
+            if ( posting._from._kind != LedgerHolderKind::Mint || policy.needsInstance( posting._assetID.getText() ) == false )
+            {
+                listPosting.push_back( posting );
+                continue;
+            }
+            const bool bAmount = 1 <= posting._amount && posting._amount <= LedgerConstant::kMaxPostingCount;
+            if ( seed == 0 || bAmount == false )
+                return false;
+            for ( int64 index = 0; index < posting._amount; ++index )
+            {
+                optional<LedgerItem> item = policy.issueItem( posting._assetID.getText(), RandomMix::mix64( seed + ++issuedCount * RandomMix::kGoldenRatio64 ) );
+                if ( item.has_value() == false )
+                    return false;
+                listPosting.push_back( LedgerPosting{ posting._from, posting._to, item->_assetID, 1 } );
+                listMintItem.push_back( std::move( *item ) );
+            }
+        }
+        if ( listPosting.size() > static_cast<size_t>( LedgerConstant::kMaxPostingCount ) )
+            return false;
+        _listPosting  = std::move( listPosting );
+        _listMintItem = std::move( listMintItem );
+        return true;
+    }
+
+    int32 LedgerTransferRequest::computeIssuePostingCount( const ILedgerPolicy& policy, const vector<LedgerAssetAmount>& listAsset )
+    {
+        constexpr int64 kOverLimit   = LedgerConstant::kMaxPostingCount + 1;
+        int64           postingCount = 0;
+        for ( const LedgerAssetAmount& asset : listAsset )
+        {
+            postingCount += policy.needsInstance( asset._assetID.getText() ) ? MathUtil::clamp( asset._amount, static_cast<int64>( 1 ), kOverLimit ) : 1; // 0 이하 수량은 보내기 검사가 거절한다
+            postingCount = MathUtil::min( postingCount, kOverLimit );
+        }
+        return static_cast<int32>( postingCount );
+    }
+
     bool LedgerTransferRequest::isValidReason( string_view reason )
     {
         return StringUtil::isTokenText( reason, LedgerConstant::kMaxReasonSize, "_." );
@@ -490,5 +535,14 @@ namespace sw
         outWriter.writeVarInt( state._declinedLevel );
         outWriter.writeBits( BitUtil::floatToBits( state._durability ), kDurabilityBitCount );
         outWriter.writeVarInt( state._transferLeft );
+    }
+
+    bool LedgerItemState::isSame( const LedgerItemState& left, const LedgerItemState& right )
+    {
+        BitWriter leftWriter;
+        BitWriter rightWriter;
+        write( leftWriter, left );
+        write( rightWriter, right );
+        return leftWriter.getBytes() == rightWriter.getBytes();
     }
 } // namespace sw
