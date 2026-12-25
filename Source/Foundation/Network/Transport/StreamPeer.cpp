@@ -82,6 +82,8 @@ namespace sw
         _tlsSession->takeCiphertext( _cipherBytes );
         if ( _cipherBytes.empty() )
             return true;
-        return isQueued( transport.send( _handle, _cipherBytes.data(), static_cast<int32>( _cipherBytes.size() ) ) );
+        const bool bQueued = isQueued( transport.send( _handle, _cipherBytes.data(), static_cast<int32>( _cipherBytes.size() ) ) );
+        StreamLimit::releaseScratch( _cipherBytes ); // 전송이 바이트를 옮겼다 — 큰 몸 한 번의 블록을 연결이 쥐고 있지 않게
+        return bQueued;
     }
 } // namespace sw
