@@ -192,7 +192,7 @@
 | 게임 모드 뷰가 HUD 뷰모델을 만들고 HUD 에 걸기 | `GameModeViewComponent::ensureHUDViewModel( unique_ptr<T>& )`(비었으면 만들고 걸어 참조를 돌려준다) | Game/Framework/Client/View/GameModeViewComponent.h | 뷰마다 `make_unique` 뒤 HUD 에 손으로 걸기, 만들기와 걸기를 다른 함수 둘로 두기 |
 | 축을 놓았다가 다시 기울일 때만 한 칸 옮기는 입력(메뉴 커서 · 카드 고르기 · 칸 커서) | `AxisStepEdge` | Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h | 뷰마다 든 `_lastStep` 칸과 문턱 비교 손 코드 |
 | UI 사각형 안의 점(반열림) | `UIRect::contains` | Engine/UI/WidgetTree/WidgetGeometry.h | 쓰는 곳마다 적은 네 변 비교(닫힘 · 반열림이 갈린다) |
-| 패드 방아쇠의 적응형 효과를 걸고 풀기(무기 · 탈것) | `InputSubsystem::claimTriggerEffects`(구독이 풀리면 꺼진다, 사용자의 패드는 서브시스템이 고른다). 데이터 줄은 `TriggerEffectDef`(`<TriggerEffect trigger mode start end strength frequency>`), 무기는 `WeaponDef::getTriggerEffect` | Engine/Platform/Input/InputSubsystem.h · Engine/Platform/Input/Core/GamepadButton.h | 게임 코드가 `getGamepad( 0 )->setTriggerEffect` 를 직접 부르고 끌 때 `Off` 를 다시 넣기, 효과 값을 다른 구조체에 다시 적기 |
+| 패드 방아쇠의 적응형 효과를 걸고 풀기(무기 · 탈것) | `InputSubsystem::claimTriggerEffects`(구독이 풀리면 꺼진다. 사용자의 패드를 고르고 메뉴 · 포커스 밖에서 끄는 것은 서브시스템이 한다). 데이터 줄은 `TriggerEffectDef`(`<TriggerEffect trigger mode start end strength frequency>`), 무기는 `WeaponDef::getTriggerEffect` | Engine/Platform/Input/InputSubsystem.h · Engine/Platform/Input/Core/GamepadButton.h | 게임 코드가 `getGamepad( 0 )->setTriggerEffect` 를 직접 부르고 끌 때 `Off` 를 다시 넣기, 효과 값을 다른 구조체에 다시 적기 |
 
 ## 온라인
 

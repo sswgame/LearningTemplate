@@ -225,6 +225,25 @@ SW_TEST_CASE( WeaponTest, StateRoundTripKeepsTheNextShot )
     SW_EXPECT_EQUAL( writtenMagazine, unbound.getMagazineAmmo() );
 }
 
+/** @brief [WeaponTest] 정의를 다시 묶어도(무기 표 다시 읽기) 탄창 · 예비탄은 그대로고, 탄창이 작아졌을 때만 넘는 탄이 예비탄으로 간다 */
+SW_TEST_CASE( WeaponTest, ReplacedDefinitionKeepsAmmoWithinTheNewMagazine )
+{
+    WeaponDef   weapon = WeaponTestUtil::makeRifle();
+    WeaponState state;
+    SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 7, WorldSeed::makeFixed( 1u ) ) );
+    const int32 total = state.getMagazineAmmo() + state.getReserveAmmo();
+
+    weapon._magazineSize = 8;
+    SW_REQUIRE_TRUE( state.replaceDefinition( weapon, WeaponTestUtil::makeRound() ) );
+    SW_EXPECT_EQUAL( 5, state.getMagazineAmmo() );
+    SW_EXPECT_EQUAL( 7, state.getReserveAmmo() );
+
+    weapon._magazineSize = 3;
+    SW_REQUIRE_TRUE( state.replaceDefinition( weapon, WeaponTestUtil::makeRound() ) );
+    SW_EXPECT_EQUAL( 3, state.getMagazineAmmo() );
+    SW_EXPECT_EQUAL( total, state.getMagazineAmmo() + state.getReserveAmmo() );
+}
+
 /** @brief [WeaponTest] 발사 · 재장전 시작 · 빈 방아쇠의 소리는 무기 표의 것이 한 번씩 나고, 빈 방아쇠는 새로 당길 때만 나며, 적지 않은 소리는 나지 않는다 */
 SW_TEST_CASE( WeaponTest, SoundsComeFromTheWeaponTable )
 {

@@ -3,7 +3,7 @@
   사격장 무기 교체 — 입력 층(가상 키보드)으로 E/Q 를 짧게 · 길게 · 같은 프레임에 눌러 무기 번호가 정확히 한 칸씩 바뀌는지 본다.
   input-trigger 결함(axis1d 가 trigger 를 버려 누르는 동안 매 프레임 바뀜)과 합성 바인딩 같은 프레임 탭 결함의 회귀 그물. 무기: 0 소총 · 1 산탄총 · 2 권총(3 칸 순환).
   "한 칸보다 더 바뀌지 않았다" 는 WaitUntil 이 아니라 진행(AdvanceSimulation) 뒤의 Expect 로 본다 — WaitUntil 은 매 프레임 도는 결함에서 지나가는 값에 서 버린다.
-  무기를 바꿀 때마다 그 총의 적응형 방아쇠 효과(무기 표의 <TriggerEffect>)가 패드에 걸리고, 총을 내리면(손전등) 풀리는지도 본다(감시 값 Input.TriggerEffect).
+  무기를 바꿀 때마다 그 총의 적응형 방아쇠 효과(무기 표의 <TriggerEffect>)가 패드에 걸리고, 총을 내리거나(손전등) 일시정지 메뉴를 열면 풀리는지도 본다(감시 값 Input.TriggerEffect).
   실행: App -scenario=dev/game/automation/testbed/shooter_3d_weapon_switch.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
 <Scenario name="game.testbed.shooter_3d_weapon_switch" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -59,6 +59,14 @@
 	<Action name="Flashlight"/>
 	<WaitUntil watch="Shooter.Flashlight" equals="0" timeoutFrames="5"/>
 	<WaitUntil watch="Input.TriggerEffect" key="Right" is="Weapon" timeoutFrames="5"/>
+	<!-- 일시정지 메뉴가 입력을 쥔 동안에는 꺼지고(플레이어 틱은 멈췄다), 닫으면 되걸린다 -->
+	<Tap slot="Key.Escape" hold="6"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:042f0aebab522b80e56176bc8b5be9de" timeoutFrames="30"/>
+	<WaitUntil watch="Input.TriggerEffect" key="Right" is="Off" timeoutFrames="5"/>
+	<Expect watch="Input.TriggerEffect" key="Left" is="Off"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="Time.Paused" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Input.TriggerEffect" key="Right" is="Weapon" timeoutFrames="30"/>
 	<!-- 전제: 그동안 쓰러지지 않았다(쓰러지면 판이 다시 시작해 무기가 0 으로 돌아가 단언이 거짓 실패한다). 교체마다 [Shooter] 줄이 하나씩. -->
 	<AdvanceSimulation frames="10"/> <!-- 마지막 탭 뒤에도 쓰러지지 않았는지 본다 -->
 	<Expect watch="Shooter.PlayerAlive" equals="1"/>

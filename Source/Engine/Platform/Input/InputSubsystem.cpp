@@ -16,6 +16,7 @@
 #include "Engine/Platform/Input/Devices/GamepadDevice.h"
 #include "Engine/Platform/Input/Devices/KeyboardDevice.h"
 #include "Engine/Platform/Input/Devices/MouseDevice.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
@@ -563,7 +564,7 @@ namespace sw
         // 5) 통합 InputMap 을 이번 프레임 입력으로 갱신한다(게임플레이가 읽는 맵). 갱신은 맵의 주인이 한다.
         //    엔진 루프, 리플레이 재동기화, 테스트가 같은 경로를 탄다.
         pairLocalUsers();
-        // 건 방아쇠 효과를 지금의 짝 · 포커스에 맞춘다(패드가 든 값과 같으면 아무것도 하지 않는다). 건 것이 없으면 패드를 건드리지 않는다.
+        // 건 방아쇠 효과를 지금의 짝 · 포커스 · UI 에 맞춘다(패드가 든 값과 같으면 아무것도 하지 않는다). 건 것이 없으면 패드를 건드리지 않는다.
         if ( _listTriggerEffectClaim.empty() == false )
             syncTriggerEffects();
         if ( _pInputMap != nullptr )
@@ -1498,16 +1499,20 @@ namespace sw
     {
         // 배타 가상 입력(시나리오 · 재생)은 창 포커스와 무관하게 게임을 조작한다 — 무인 실행은 창이 숨어 포커스가 없다. 그동안 실물 패드는 `GamepadDevice::pauseOutput` 이 꺼 둔다
         const bool bPadOwned = _bWindowFocused == SW_TRUE || isOSInputSuppressed();
+        // 일시정지 메뉴는 모달이 아니라 커서를 바라는 화면이다 — 모달 · 로딩만 묻는 `isGameInputCaptured` 로는 걸리지 않아 둘 다 본다
+        const IInputCaptureQuery* const pCapture   = engine::findSubsystem<IInputCaptureQuery>();
+        const bool                      bUIOwned   = pCapture != nullptr && ( pCapture->isGameInputCaptured() || pCapture->shouldShowCursor() );
+        const bool                      bGameOwned = bPadOwned && bUIOwned == false;
         for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
         {
             GamepadDevice* const pPad = getGamepad( padIndex );
             if ( pPad == nullptr )
                 continue;
-            // 이 패드를 쓰는 사용자가 마지막으로 건 것이 이긴다. 포커스가 없으면 건 것이 없는 것과 같다
+            // 이 패드를 쓰는 사용자가 마지막으로 건 것이 이긴다. 게임이 패드를 쥐지 않았으면 건 것이 없는 것과 같다
             const TriggerEffectClaim* pClaim = nullptr;
             for ( const TriggerEffectClaim& claim : _listTriggerEffectClaim )
             {
-                if ( bPadOwned && isUserGamepad( claim._userIndex, padIndex ) )
+                if ( bGameOwned && isUserGamepad( claim._userIndex, padIndex ) )
                     pClaim = &claim;
             }
             for ( uint32 triggerIndex = 0; triggerIndex < TriggerEffectClaim::kTriggerCount; ++triggerIndex )

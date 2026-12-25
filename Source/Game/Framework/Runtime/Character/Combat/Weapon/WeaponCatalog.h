@@ -336,7 +336,7 @@ namespace sw
          */
         [[nodiscard]] bool equip( const WeaponDef& weapon, const ProjectileDef& projectile, int32 reserveAmmo, WorldSeed spreadSeed );
         /**
-         * @brief 상태 칸을 읽어 되살린 총에 무기 정의 · 탄 · 부착물을 다시 묶습니다. 탄창 · 예비탄 · 쿨다운 · 재장전 · 난수 · 퍼짐은 읽은 값 그대로입니다. 부착물은 `getAttachmentIDs` 의 정의를 넘긴다.
+         * @brief 되살린 총 · 무기 표가 다시 읽힌 총에 무기 정의 · 탄 · 부착물을 다시 묶습니다. 탄창 · 예비탄 · 쿨다운 · 재장전 · 난수 · 퍼짐은 그대로이고, 탄창이 작아졌으면 넘는 탄만 예비탄으로 돌아갑니다. 부착물은 `getAttachmentIDs` 의 정의를 넘긴다.
          * @details 오브젝트 스냅숏(리플레이 키 · 세이브)은 상태 칸만 싣고 정의는 데이터라 싣지 않는다. 그래서 되살린 주인이 `equip` 대신 이것을 부른다.
          * @return 무기가 그 탄을 받지 않으면 `equip` 과 같이 오류를 남기고 false 이며 상태는 그대로입니다.
          */

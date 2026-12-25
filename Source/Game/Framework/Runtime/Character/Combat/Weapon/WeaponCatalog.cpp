@@ -300,13 +300,6 @@ namespace sw
             _listAttachmentID.push_back( attachment._id );
         }
         rebuild( ProjectileDef{ _baseProjectile } );
-        // 작은 탄창으로 바꾸면 넘는 탄은 예비탄으로 돌려준다
-        const int32 excess = _magazineAmmo - getCapacity();
-        if ( excess > 0 )
-        {
-            _magazineAmmo -= excess;
-            addReserveAmmo( excess );
-        }
         return true;
     }
 
@@ -343,6 +336,13 @@ namespace sw
         }
         _shot              = ResolvedShot::resolve( _baseProjectile, _def._listModifier, listModifier );
         _boundProjectileID = _shot._id;
+        // 탄창이 작아졌으면(부착물 · 다시 읽은 무기 표) 넘는 탄은 예비탄으로 돌려준다
+        const int32 excess = _magazineAmmo - getCapacity();
+        if ( excess > 0 )
+        {
+            _magazineAmmo -= excess;
+            addReserveAmmo( excess );
+        }
     }
 
     void WeaponState::update( GameSeconds frameTime )

@@ -393,8 +393,10 @@ namespace sw
         void spawnThrown( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const float3& position );
         /** @brief 손전등 광원을 켜고 끕니다. */
         void applyFlashlight();
-        /** @brief 상태를 읽은 뒤 부착물 id 로 정의를 다시 묶습니다. */
+        /** @brief 든 총들의 무기 정의 · 탄 · 부착물을 지금 카탈로그에서 id 로 다시 찾아 묶습니다(상태를 읽은 뒤, 카탈로그가 다시 읽힌 뒤). */
         void rebindAttachments();
+        /** @brief 무기 · 탄 카탈로그가 다시 읽혔으면 든 총들을 새 판에 묶습니다(틱이 끝난 뒤 게임 스레드에서). 총은 정의의 사본을 들어 스스로 따라가지 않습니다. */
+        void rebindReloadedCatalogs();
         /** @brief 맞음 표시의 세기를 올립니다. */
         void raiseMarker( int32 kind );
         /**
@@ -427,7 +429,7 @@ namespace sw
         void updateHUD();
         /**
          * @brief 든 총의 방아쇠 효과(무기 표의 `<TriggerEffect>`)를 이 몸을 쥔 사람의 패드에 걸고, 걸 까닭이 없으면 풉니다(틱이 끝난 뒤 게임 스레드에서).
-         * @details 사람이 쥔 이 화면의 산 몸이 총을 들고 있을 때만 건다 — 자동 플레이 AI · 서버가 세운 몸 · 쓰러진 몸 · 손전등이나 시체를 든 손에는 걸지 않는다. 총을 바꾸면 새 총의 효과로 바꾼다.
+         * @details 사람이 쥔 이 화면의 산 몸이 총을 들고 있을 때만 건다 — 자동 플레이 AI · 서버가 세운 몸 · 쓰러진 몸 · 손전등이나 시체를 든 손에는 걸지 않는다. 총을 바꾸거나 무기 표가 다시 읽혀 효과가 달라지면 새 효과로 바꾼다.
          */
         void syncTriggerEffects();
         void resetRound();
@@ -622,7 +624,14 @@ namespace sw
         PROPERTY( Transient )
         optional<uint32> _triggerEffectUser; ///< 방아쇠 효과를 건 로컬 사용자. 비었으면 건 것이 없다
         PROPERTY( Transient )
-        int32 _triggerEffectWeapon{ 0 }; ///< 그 효과의 무기 슬롯(`_triggerEffectUser` 가 있을 때만 뜻이 있다)
+        GamepadTriggerEffect _leftTriggerEffect; ///< 건 왼쪽 효과(`_triggerEffectUser` 가 있을 때만 뜻이 있다, 아래도)
+        PROPERTY( Transient )
+        GamepadTriggerEffect _rightTriggerEffect; ///< 건 오른쪽 효과
+        // 게임 범위의 카탈로그 칸은 다시 읽히면 새 객체로 바뀌고 밀려난 판도 범위가 계속 쥔다(`GameFeatureScope::registerCatalog`) — 주소가 다르면 새 판이다.
+        PROPERTY( Transient )
+        const WeaponCatalog* _pBoundWeapons{ nullptr }; ///< 든 총들의 정의를 가져온 무기 표
+        PROPERTY( Transient )
+        const ProjectileCatalog* _pBoundProjectiles{ nullptr }; ///< 든 총들의 탄을 가져온 탄 표
         PROPERTY( RuntimeState, Min = 0 )
         float32 _meleeElapsed{ 0.0f }; ///< 근접 창이 시작하고 지난 시간
         PROPERTY( RuntimeState, Min = 0, Watch = "Shooter.WeaponIndex", Tooltip = "Weapon slot of the first shooter player (0 rifle, 1 shotgun, 2 pistol)" )

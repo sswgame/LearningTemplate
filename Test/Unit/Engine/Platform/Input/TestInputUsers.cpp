@@ -9,6 +9,7 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 
@@ -23,6 +24,35 @@
 SW_TEST_FILE_BEGIN( TestInputUsers )
 
 using namespace sw;
+
+namespace
+{
+    /** @brief 답을 정해 둔 입력 포획 질의입니다. 사는 동안 엔진의 질의 칸을 차지하고, 사라질 때 앞의 것을 돌려놓습니다. */
+    class ScopedInputCapture final : public IInputCaptureQuery
+    {
+    public:
+        uint8 _bGameInputCaptured : 1; ///< 모달 · 로딩 화면이 떴다
+        uint8 _bCursorShown : 1;       ///< 커서를 바라는 메뉴가 열렸다
+
+        ScopedInputCapture()
+            : _bGameInputCaptured{ SW_FALSE }
+            , _bCursorShown{ SW_FALSE }
+            , _previous{ SubsystemSlotOf<IInputCaptureQuery>::getSlot() }
+        {
+            SubsystemSlotOf<IInputCaptureQuery>::getSlot() = SubsystemSlot{ static_cast<IInputCaptureQuery*>( this ), nullptr };
+        }
+        ~ScopedInputCapture() override { SubsystemSlotOf<IInputCaptureQuery>::getSlot() = _previous; }
+        ScopedInputCapture( const ScopedInputCapture& )            = delete;
+        ScopedInputCapture& operator=( const ScopedInputCapture& ) = delete;
+
+        bool isGameInputCaptured() const override { return _bGameInputCaptured == SW_TRUE; }
+        bool isActionCaptured( const InputMap& /*inputMap*/, const hashed_string& /*action*/ ) const override { return false; }
+        bool shouldShowCursor() const override { return _bCursorShown == SW_TRUE; }
+
+    private:
+        SubsystemSlot _previous;
+    };
+} // namespace
 
 /** @brief [InputUsersTest] 패드는 사용자 1 부터 받고 남으면 사용자 0 이 받는다. 지은 짝은 패드가 끊기거나 다른 패드가 먼저 나타나도 바뀌지 않는다 */
 SW_TEST_CASE( InputUsersTest, PadsPairWithUsersOnce )
@@ -209,6 +239,48 @@ SW_TEST_CASE( InputUsersTest, TriggerEffectsGoToTheUsersPad )
     SW_EXPECT_TRUE( input.getGamepad( 1 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
     attachment.reset();
     input.closeLocalUsers();
+    input.shutdown();
+}
+
+/**
+ * @brief [InputUsersTest] UI 가 입력을 쥔 동안에는 방아쇠 효과가 꺼지고 놓으면 되걸린다. 쥔 동안 새로 건 효과도 놓은 뒤에 걸린다
+ * @details 회귀: 일시정지 메뉴가 뜨면 플레이어 틱이 멈춰 효과를 풀 자리가 없어 메뉴 위에서도 방아쇠가 걸렸다. 그 메뉴는 모달이 아니라 커서만 바란다.
+ */
+SW_TEST_CASE( InputUsersTest, TriggerEffectsRestWhileUIOwnsInput )
+{
+    ScopedInputCapture capture;
+    InputSubsystem     input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    GamepadTriggerEffect weapon;
+    weapon._mode       = GamepadTriggerEffectMode::Weapon;
+    weapon._strength   = 1.0f;
+    Subscription claim = input.claimTriggerEffects( 0, GamepadTriggerEffect{}, weapon );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+
+    for ( const bool bModal : { true, false } ) // 모달 · 로딩, 커서를 바라는 메뉴
+    {
+        capture._bGameInputCaptured = bModal ? SW_TRUE : SW_FALSE;
+        capture._bCursorShown       = bModal ? SW_FALSE : SW_TRUE;
+        input.beginFrame( RealSeconds{ 0.016f } );
+        SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
+        input.endFrame();
+
+        capture._bGameInputCaptured = SW_FALSE;
+        capture._bCursorShown       = SW_FALSE;
+        input.beginFrame( RealSeconds{ 0.016f } );
+        SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+        input.endFrame();
+    }
+
+    capture._bCursorShown = SW_TRUE;
+    weapon._strength      = 0.5f;
+    claim                 = input.claimTriggerEffects( 0, GamepadTriggerEffect{}, weapon );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == GamepadTriggerEffect{} );
+    capture._bCursorShown = SW_FALSE;
+    input.beginFrame( RealSeconds{ 0.016f } );
+    SW_EXPECT_TRUE( input.getGamepad( 0 )->getTriggerEffect( GamepadTrigger::Right ) == weapon );
+    input.endFrame();
+    claim.reset();
     input.shutdown();
 }
 

@@ -359,6 +359,7 @@ namespace sw
          * @brief 로컬 사용자 @p userIndex 의 패드 두 방아쇠에 적응형 효과(DualSense)를 겁니다. 돌려준 구독이 풀리면 끕니다 — 한 사용자에 여럿이 걸면 나중에 건 쪽의 효과다.
          * @details 효과는 다시 둘 때까지 패드에 남는 값이라, 거는 쪽이 끄기를 잊거나 떠나는 쪽의 끄기가 새로 건 효과를 지우지 않게 구독으로 든다(`claimMouseLock` 과 같은 까닭).
          *          로컬 멀티가 닫혔으면 사용자 0 이 모든 패드를 쓰므로 모든 패드에, 열렸으면 그 사용자와 짝지은 패드에 둔다. 짝 · 연결이 나중에 생겨도 `beginFrame` 이 맞춘다.
+         *          UI 가 입력을 쥔 동안(모달 · 로딩, 커서를 바라는 메뉴 — `IInputCaptureQuery`)에는 끄고 놓으면 다시 건다. 게임이 멈춰 틱이 돌지 않아도 `beginFrame` 이 맞추므로 거는 쪽은 메뉴를 보지 않는다.
          *          창이 포커스를 잃은 동안은 끈다(진동도 그때 멈춘다). 배타 가상 입력 중에는 포커스를 보지 않고 걸되 실물 패드로는 내지 않는다. 적응형 방아쇠가 없는 패드는 값만 들고 장치에는 아무 일도 없다.
          */
         [[nodiscard]] Subscription claimTriggerEffects( uint32 userIndex, const GamepadTriggerEffect& left, const GamepadTriggerEffect& right );

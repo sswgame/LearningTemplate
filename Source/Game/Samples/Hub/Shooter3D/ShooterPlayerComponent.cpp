@@ -869,7 +869,9 @@ namespace sw
                              static_cast<uint32>( _listWeaponID.size() ) );
             return false;
         }
-        bool bArmed = true;
+        _pBoundWeapons     = pCatalog;
+        _pBoundProjectiles = pProjectiles;
+        bool bArmed        = true;
         for ( int32 weaponIndex = 0; weaponIndex < kWeaponCount; ++weaponIndex )
         {
             const CatalogKey<WeaponDef>& weaponID = _listWeaponID[static_cast<size_t>( weaponIndex )];
@@ -933,6 +935,8 @@ namespace sw
         const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
         if ( pCatalog == nullptr || pProjectiles == nullptr )
             return;
+        _pBoundWeapons     = pCatalog;
+        _pBoundProjectiles = pProjectiles;
         for ( WeaponState& weapon : _arrWeapon )
         {
             const WeaponDef*     pDef        = pCatalog->find( weapon.getDef()._id );
@@ -946,11 +950,21 @@ namespace sw
                 if ( pAttachment != nullptr )
                     listAttachment.push_back( *pAttachment );
                 else
-                    SW_LOG_ERROR_ID( "ShooterPlayer.RestoredAttachmentUnknown", "[Shooter] 되살린 총의 부착물 '%#' 이 무기 표에 없다 - 떼고 잇는다", id.c_str() );
+                    SW_LOG_ERROR_ID( "ShooterPlayer.RestoredAttachmentUnknown", "[Shooter] 든 총의 부착물 '%#' 이 무기 표에 없다 - 떼고 잇는다", id.c_str() );
             }
             if ( weapon.replaceDefinition( *pDef, *pProjectile, listAttachment ) == false )
-                SW_LOG_ERROR_ID( "ShooterPlayer.RestoredWeaponRefused", "[Shooter] 되살린 총 '%#' 을 다시 묶지 못했다", pDef->_name.c_str() );
+                SW_LOG_ERROR_ID( "ShooterPlayer.RestoredWeaponRefused", "[Shooter] 든 총 '%#' 을 다시 묶지 못했다", pDef->_name.c_str() );
         }
+    }
+
+    void ShooterPlayerComponent::rebindReloadedCatalogs()
+    {
+        const bool bSameWeapons     = game::findSubsystem<const WeaponCatalog>() == _pBoundWeapons;
+        const bool bSameProjectiles = game::findSubsystem<const ProjectileCatalog>() == _pBoundProjectiles;
+        if ( bSameWeapons && bSameProjectiles )
+            return;
+        rebindAttachments();
+        _bWeaponModelDirty = SW_TRUE; // 새 정의의 아이템(외형)이 다를 수 있다
     }
 
     int32 ShooterPlayerComponent::chooseWeaponSlot( const PawnComponent& pawn, const ControlIntent& intent, int32 currentSlot )
@@ -1953,18 +1967,22 @@ namespace sw
             _triggerEffectUser.reset();
             return;
         }
-        const uint32 userIndex = pPlayer->getPlayerIndex();
-        const bool   bSameUser = _triggerEffectUser.has_value() && *_triggerEffectUser == userIndex;
-        if ( bSameUser && _triggerEffectWeapon == _weaponIndex )
+        const uint32               userIndex   = pPlayer->getPlayerIndex();
+        const WeaponDef&           weapon      = getCurrentWeapon().getDef();
+        const GamepadTriggerEffect left        = weapon.getTriggerEffect( GamepadTrigger::Left );
+        const GamepadTriggerEffect right       = weapon.getTriggerEffect( GamepadTrigger::Right );
+        const bool                 bSameUser   = _triggerEffectUser.has_value() && *_triggerEffectUser == userIndex;
+        const bool                 bSameEffect = _leftTriggerEffect == left && _rightTriggerEffect == right;
+        if ( bSameUser && bSameEffect )
             return;
         InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
             return;
         // 새 효과를 먼저 걸고 앞 구독을 놓는다 — 총을 바꾸는 사이에 방아쇠가 꺼졌다 켜지지 않는다
-        const WeaponDef& weapon = getCurrentWeapon().getDef();
-        _triggerEffects         = pInput->claimTriggerEffects( userIndex, weapon.getTriggerEffect( GamepadTrigger::Left ), weapon.getTriggerEffect( GamepadTrigger::Right ) );
-        _triggerEffectUser      = userIndex;
-        _triggerEffectWeapon    = _weaponIndex;
+        _triggerEffects     = pInput->claimTriggerEffects( userIndex, left, right );
+        _triggerEffectUser  = userIndex;
+        _leftTriggerEffect  = left;
+        _rightTriggerEffect = right;
     }
 
     void ShooterPlayerComponent::onWorldOriginShifted( const float3& delta )
@@ -2101,6 +2119,7 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
+        rebindReloadedCatalogs();
         if ( _bBodyRequested == SW_TRUE )
             spawnBody();
         // 쏜 광선을 적의 히트박스에 묻고 맞음을 보낸다. 적은 움찔하거나 쓰러지고, 디렉터가 다음 틱에 센다. 탄도선 · 탄착 · 소리도 여기서 쌓인다.
