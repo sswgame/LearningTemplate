@@ -66,6 +66,7 @@ include(cmake/Modules/Build/ThirdPartyLibs.cmake)
 include(cmake/Modules/Build/RuntimeDependencies.cmake)
 include(cmake/Modules/Build/ReflectionCodeGen.cmake)
 include(cmake/Modules/Build/RHIBackends.cmake)
+include(cmake/Modules/Build/ClangdDatabase.cmake)
 
 # 모든 엔진 타겟이 공유하는 include 루트 (Source/, Content/, Intermediate/Generated/)
 add_library(sw_third_party_includes INTERFACE)
@@ -146,3 +147,6 @@ sw_require_source_include_roots()
 
 # 뿌리(`Source/` · 개발 구성의 `Test/` · 시나리오 폴더) 아래를 sw_glob_source_tree 밖에서 빌드마다 훑는 글롭이 있으면 빌드가 멈춘다(생성된 VerifyGlobs.cmake 를 본다).
 sw_add_configure_glob_check()
+
+# 편집기(clangd)의 컴파일 DB 를 이 구성과 맞춘다 — 전체 빌드에서만 돈다.
+sw_add_clangd_database()
