@@ -247,6 +247,7 @@ namespace sw::test
         uint8                          _bReadbackReadable : 1;                           /**< `readReadbackBuffer` 가 돌려줄 값(내용은 건드리지 않는다) */
         uint8                          _bFailTextureUAV   : 1;                           /**< 텍스처 UAV 등록이 실패한다 */
         uint8                          _bFailBufferUAV    : 1;                           /**< 버퍼 UAV 등록이 실패한다 */
+        uint8                          _bFailPipelineState : 1;                          /**< PSO 생성이 실패한다(셰이더는 컴파일됐는데 드라이버가 거절한 것처럼 — 0 핸들을 낸다) */
         RHIBufferSRVIndex              _bufferSRV{ kInvalidDescriptorIndex };            /**< `registerBindlessBufferSRV` 가 낼 번호(무효면 새 번호) */
         vector<RHIPipelineStateHandle> _listDestroyedPipelineState;                      /**< `destroyPipelineStateNative` 로 받은 PSO(받은 순서) */
         /** @brief 가짜 PSO 하나가 기억하는 서술입니다. 렌더러가 고른 PSO 의 대상 포맷을 테스트가 본다. */
@@ -288,6 +289,7 @@ namespace sw::test
             , _bReadbackReadable{ SW_TRUE }
             , _bFailTextureUAV{ SW_FALSE }
             , _bFailBufferUAV{ SW_FALSE }
+            , _bFailPipelineState{ SW_FALSE }
         {
         }
 
@@ -546,6 +548,8 @@ namespace sw::test
 
         RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& ) override
         {
+            if ( _bFailPipelineState != SW_FALSE )
+                return RHIPipelineStateHandle{};
             FakePipelineState& state = _listLivePipelineState.emplace_back();
             state._handle            = RHIPipelineStateHandle{ _nextPipelineState++ };
             state._numRenderTargets  = desc._numRenderTargets;
@@ -555,6 +559,8 @@ namespace sw::test
         }
         RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override
         {
+            if ( _bFailPipelineState != SW_FALSE )
+                return RHIPipelineStateHandle{};
             FakePipelineState& state = _listLivePipelineState.emplace_back();
             state._handle            = RHIPipelineStateHandle{ _nextPipelineState++ };
             state._bCompute          = SW_TRUE;

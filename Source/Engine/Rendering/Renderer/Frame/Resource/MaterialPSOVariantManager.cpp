@@ -452,7 +452,7 @@ namespace sw
             _pCache->requestMaterialPSO( _pDevice, key, std::move( deferredDesc ), priority, getMaterialPSOBuildPlacement() );
             return;
         }
-        _pCache->setMaterialPSO( key, std::move( entry ) );
+        (void)_pCache->setMaterialPSO( _pDevice, key, std::move( entry ) ); // 만들 근거가 없는 실패는 위에서 알렸다 — 리로드가 맡아 둔 옛 변형이 있으면 저장소가 되돌린다
     }
 
     bool MaterialPSOVariantManager::usesAsyncMaterialPSOBuilder() const
