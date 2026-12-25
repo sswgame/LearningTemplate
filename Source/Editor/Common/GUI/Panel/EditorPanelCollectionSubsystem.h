@@ -58,6 +58,7 @@ namespace sw::editor
         Material,
         MaterialGraph,
         VFXPreview,
+        LensFlare,
         MeshPreview,
         TexturePreview,
         AnimationClipPreview,
@@ -70,6 +71,7 @@ namespace sw::editor
         TileMap,
         TileSet,
         SpriteClip,
+        SpriteLibrary,
         AnimationRewind,
         RigDebug,
         DataTable,
@@ -93,6 +95,7 @@ namespace sw::editor
         AudioMixer,
         AudioEventBrowser,
         AudioGraph,
+        HapticEffect,
         Extension, ///< 확장 모듈 패널(같은 값끼리 id 사전순)
     };
 

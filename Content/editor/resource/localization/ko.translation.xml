@@ -862,6 +862,17 @@
 		<entry key="EdFormat.Wheel" text="휠: {mouseWheel}" sourceHash="90a895c29b3dcdfc" />
 		<entry key="EdFormat.WorkerThreads" text="작업 스레드: {workerCount}" sourceHash="cd9dfcb1bce965d9" />
 		<entry key="EdFormat.World" text="월드: {worldX}, {worldY}, {worldZ}" sourceHash="afd2bd56913e1a2a" />
+		<entry key="EdHaptic.AddKey" text="키 더하기" sourceHash="676b2cc62503e0ab" />
+		<entry key="EdHaptic.HighMotor" text="고주파 모터" sourceHash="a457156f5589f183" />
+		<entry key="EdHaptic.Key" text="고른 키" sourceHash="d532973ed09674ab" />
+		<entry key="EdHaptic.LowMotor" text="저주파 모터" sourceHash="8d3a75a25efe98b7" />
+		<entry key="EdHaptic.NoFileHint"
+		       text="Open... 으로 진동 효과(*.haptic.xml)를 열면 고치고 느껴 볼 수 있습니다."
+		       sourceHash="eb978a818bdf51f7" />
+		<entry key="EdHaptic.PickKeyHint" text="목록에서 키를 고르세요." sourceHash="fc2415ae67f5e2d1" />
+		<entry key="EdHaptic.Play" text="패드로 재생" sourceHash="20204cfad26cd527" />
+		<entry key="EdHaptic.RemoveKey" text="키 빼기" sourceHash="27b21893b2645b3e" />
+		<entry key="EdHaptic.Stop" text="멈추기" sourceHash="d9ad53251f2330a5" />
 		<entry key="EdLabel.Active" text="활성" sourceHash="a45a194b58837e4f" />
 		<entry key="EdLabel.AddKey" text="키 추가" sourceHash="7a0e4cc6bfd9c40b" />
 		<entry key="EdLabel.All" text="전부" sourceHash="f993bb199fefbe04" />
@@ -4177,6 +4188,7 @@
 		<entry key="Game" text="게임" sourceHash="b568a67e05a19907" />
 		<entry key="Gimmick Graph" text="기믹 그래프" sourceHash="8ade24f69ad468e4" />
 		<entry key="Global Variables" text="전역 변수" sourceHash="b27a2fd4b0389bc7" />
+		<entry key="Haptic Effect" text="진동 효과" sourceHash="8f3164e8857257a3" />
 		<entry key="Hides everything but the selection; run again to restore"
 		       text="선택한 것만 남기고 모두 숨깁니다. 다시 실행하면 되돌립니다"
 		       sourceHash="5d23b4a1e0540c0e" />

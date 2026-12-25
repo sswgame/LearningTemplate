@@ -2530,6 +2530,51 @@
 				<item>Source/Editor/Panels/Inspector/SceneComponentInspector.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdHaptic.AddKey" source="Add key">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.HighMotor" source="High-frequency motor">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.Key" source="Selected key">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.LowMotor" source="Low-frequency motor">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.NoFileHint" source="Open a haptic effect (*.haptic.xml) with Open... to shape and feel it.">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.PickKeyHint" source="Pick a key from the list.">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.Play" source="Play on gamepad">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.RemoveKey" source="Remove key">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdHaptic.Stop" source="Stop">
+			<origins>
+				<item>Source/Editor/Panels/Haptic/HapticEffectPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdLabel.Active" source="Active">
 			<origins>
 				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
@@ -11175,6 +11220,11 @@
 			</origins>
 		</entry>
 		<entry key="Global Variables" source="Global Variables" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
+		<entry key="Haptic Effect" source="Haptic Effect" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>

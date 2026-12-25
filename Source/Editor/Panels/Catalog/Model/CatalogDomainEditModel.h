@@ -148,11 +148,15 @@ namespace sw::editor
         [[nodiscard]] bool setText( int32 element, string_view name, string_view value );
         /** @brief @p parent 의 마지막 자식으로 `<name …/>` 를 더합니다. */
         [[nodiscard]] bool addElement( int32 parent, string_view name, const vector<CatalogXMLNewAttribute>& listAttribute );
+        /** @brief 원소 @p element 를 자식째 복사해 바로 뒤에 놓고 복사본의 속성 @p listAttribute 를 고칩니다. 모두가 되돌리기 한 단계입니다. 차례가 뜻인 목록(진동 키)의 가운데에 넣을 때 쓴다. */
+        [[nodiscard]] bool duplicateElement( int32 element, const vector<CatalogXMLNewAttribute>& listAttribute );
         /** @brief 원소 @p element 를 자식째 뺍니다. */
         [[nodiscard]] bool removeElement( int32 element );
 
         /** @brief @p parent 의 자식 가운데 이름이 @p name 인 원소 번호를 문서 순서로 모읍니다(먼저 비운다). 런타임 값(읽은 순서)과 번호로 짝짓는다. */
         void collectChildren( int32 parent, string_view name, vector<int32>& outListElement ) const;
+        /** @brief 반사 XML 의 배열 칸 @p containerName(`<_listKey>`)에 든 항목 원소를 문서 순서로 모읍니다(먼저 비운다). 칸을 적지 않은 문서면 비어 있습니다. */
+        void collectItems( int32 parent, string_view containerName, vector<int32>& outListElement ) const;
         /** @brief 원소 속성 @p name 을 수로 읽습니다. 속성이 없거나 수가 아니면 비어 있습니다(없을 때의 값은 부르는 쪽이 정의(`…Def`)의 기본값으로 정한다). */
         [[nodiscard]] static optional<float32> findNumber( const CatalogXMLElement& element, string_view name );
         /** @brief 속성 @p name 에 실수 @p value 를 가장 짧은 글로 적습니다. */
@@ -163,6 +167,8 @@ namespace sw::editor
         [[nodiscard]] string makeUniqueText( const vector<int32>& listElement, string_view name, string_view base ) const;
 
     private:
+        /** @brief 원문 @p text 에서 원소들의 속성을 차례로 고친 원문입니다. 없는 원소 · 고칠 수 없는 속성이면 그 이유입니다. */
+        [[nodiscard]] static expected<string> applyAttributes( string text, const vector<CatalogElementAttribute>& listAttribute );
         /**
          * @brief 원소 @p element 의 반사 칸 @p name 을 @p text 로 적습니다(`commitField` 가 부른다). 기본은 `setText` 입니다.
          * @details 한 칸이 다른 칸 · 자식 원소를 틀리게 만드는 종류(초기화 주기와 시즌 목록)가 재정의해 함께 고친다 — 모두 되돌리기 한 단계다.

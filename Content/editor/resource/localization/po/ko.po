@@ -2525,6 +2525,51 @@ msgctxt "EdFormat.World"
 msgid "World: {worldX}, {worldY}, {worldZ}"
 msgstr "월드: {worldX}, {worldY}, {worldZ}"
 
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.AddKey"
+msgid "Add key"
+msgstr "키 더하기"
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.HighMotor"
+msgid "High-frequency motor"
+msgstr "고주파 모터"
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.Key"
+msgid "Selected key"
+msgstr "고른 키"
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.LowMotor"
+msgid "Low-frequency motor"
+msgstr "저주파 모터"
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.NoFileHint"
+msgid "Open a haptic effect (*.haptic.xml) with Open... to shape and feel it."
+msgstr "Open... 으로 진동 효과(*.haptic.xml)를 열면 고치고 느껴 볼 수 있습니다."
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.PickKeyHint"
+msgid "Pick a key from the list."
+msgstr "목록에서 키를 고르세요."
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.Play"
+msgid "Play on gamepad"
+msgstr "패드로 재생"
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.RemoveKey"
+msgid "Remove key"
+msgstr "키 빼기"
+
+#: Source/Editor/Panels/Haptic/HapticEffectPanel.cpp
+msgctxt "EdHaptic.Stop"
+msgid "Stop"
+msgstr "멈추기"
+
 #: Source/Editor/Panels/Inspector/InspectorPanel.cpp
 msgctxt "EdLabel.Active"
 msgid "Active"
@@ -10787,6 +10832,12 @@ msgstr "기믹 그래프"
 msgctxt "Global Variables"
 msgid "Global Variables"
 msgstr "전역 변수"
+
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Haptic Effect"
+msgid "Haptic Effect"
+msgstr "진동 효과"
 
 #. Context: EditorCommandInfo._tooltip
 #: editor/commands/editor.commands.xml

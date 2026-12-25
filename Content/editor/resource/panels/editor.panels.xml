@@ -31,6 +31,7 @@
 		<EditorPanelTitles _title="Game" _label="Game" _icon="Controller" />
 		<EditorPanelTitles _title="Gimmick Graph" _label="Gimmick Graph" _icon="Trigger" />
 		<EditorPanelTitles _title="Global Variables" _label="Global Variables" _icon="Sliders" />
+		<EditorPanelTitles _title="Haptic Effect" _label="Haptic Effect" _icon="Controller" />
 		<EditorPanelTitles _title="Hierarchy" _label="Hierarchy" _icon="Hierarchy" />
 		<EditorPanelTitles _title="Hierarchy / Skeleton View" _label="Hierarchy / Skeleton View" _icon="Skeleton" />
 		<EditorPanelTitles _title="History" _label="History" _icon="History" />
