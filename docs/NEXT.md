@@ -4,9 +4,10 @@
 
 ## 00. 진행 중인 물결
 
-- 이어받기(2026-12-25 중단): 먼저 `D:/Projects/Personal/LT-wt/notes/session-20261225/handoff.md` 를 읽고, `D:/Projects/Personal/LT-wt/` 의 멈춘 워크트리(커밋 · 미커밋 부분 작업이 있다)에서 작업자를 이어 띄운다. 워크트리를 지우거나 되돌리지 않는다. 모두 이어받으면 이 줄을 지운다.
 - 게임 요소 줄을 모두 구현한다(사용자 지시 2026-12-24). 기능마다 단위 테스트 · 콘텐츠 연결 · `Expect` 시나리오를 만들고, 마지막에 preflight 를 돌린다. 갈래는 게임이 아니라 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더 …)으로 나눈다. 착수할 때 사용자가 말한 게임들에 그 시스템과 이어지는 특이 요소가 더 있는지 웹에서 검색해 빌릴 것을 함께 넣는다(사용자 지시 2026-12-24).
 - 남은 일의 차례(사용자 지시 2026-12-25): 갈래 병합 → namespace 합치기 · 서식 → 개명 일괄(`SceneObject` → `GameObject` 포함) → `Source` 폴더 이동 · 콘텐츠 뿌리 → 컴파일 통과 → 데이터 손 읽기 0 · 저장 형식 판 0 · 기능 갈래 → 기능 ↔ 시나리오 대조의 빈 곳 채우기 · 부하 테스트 개편 → 측정 → 성능 · 결함 수정 → 폴더별 code-simplifier → `new-api-names` 이름 검토 → preflight 한 번 → push. 병합 · 단순화가 남은 동안 preflight 를 띄우지 않는다. 컨벤션 위반 · 헤더 하나와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 줄도 이번 차례 안에서 끝낸다(사용자 지적 2026-12-25): 파이썬 · CMake · 데이터 몫은 개명과 나란히, C++ 몫은 컴파일 통과 뒤 code-simplifier 앞. 이 폴더별 code-simplifier 는 갈래가 닿은 폴더만이 아니라 `Source` 전체 폴더를 돌며 전체 리팩토링(과설계 · 과분할 · 중복 · 공통화)을 함께 한다(사용자 지시 2026-12-25). 문서의 나머지 줄도 "사용자에게 받을 것" · 보류 · 이 기계에 장비가 없는 확인을 빼고 모두 이번에 한다(사용자 지시 2026-12-25).
+- `Scripts` · CMake 를 개편하고 실행 · configure · 빌드 시간을 줄인다(사용자 지시 2026-12-25). 기준: 명령 · 린트 · 생성기 · 모듈 · 타깃 · 플랫폼을 더하고 빼고 바꿀 때 고칠 곳이 한 곳이다.
+- 무료 상용 이용 가능 리소스를 웹에서 더 찾아 넣는다(사용자 지시 2026-12-25 "지금 너무 적어"). 라이선스는 FolderLayout "5 콘텐츠". 받은 것은 `D:/Projects/Personal/LT-wt/asset-staging/` 에 두고 콘텐츠 뿌리 이동 뒤에 들인다.
 - 저장소의 데이터 읽기에서 손 읽기를 0 으로 한다(사용자 지시 2026-12-25). XML · JSON 유틸은 데이터를 가공하는 쪽이 쓰도록 남기고, 저장소의 로더는 모두 리플렉션으로만 읽는다. 린트에 예외 표를 두지 않는다. 리플렉션에 빠진 것(동적 키 맵 · 글 매개변수의 형식 · 적었는지 여부 · 곡선)은 리플렉션에 더한다.
 - 함수 · 형식 이름을 한 번에 바꾼다(사용자 지시 2026-12-25). 정한 이름 전부와 `SceneObject` → `GameObject`(파일 레코드는 `Node` 접미사, 씬 태그 `<entity>` 포함)를 code-simplifier 앞에 끝내, 같은 파일을 이름 때문에 다시 고치지 않는다.
 - `Source` · `Test` 폴더 이동(2026-12-25 조사, 개명 뒤 `move-source`): 파일만 모인 큰 폴더를 기능별로 나눈다(`Engine/Audio` · `RHI` · `System/Config` · `Editor/Panels` 를 `Asset`/`Diagnostics`/`Level`/`Session`/`Settings` 로, `Dev` 를 영역별로), `Editor/Common` 을 `Editor/Base` · `Shell` 로 풀고 규칙(FolderLayout · EditorLayers · editor_layers.py)을 함께 고친다, `Engine/Net/Network` 를 `Net/HTTP` · `Net/Session` 으로(include 방향을 먼저 잰다), `Foundation/File` 을 `Foundation/AsyncFile` 로. 키트의 `Component/` 하위 폴더는 그대로 둔다.
