@@ -226,15 +226,24 @@ namespace sw::editor
         ImDrawList*   pDrawList  = ImGui::GetWindowDrawList();
         const float32 cellWidth  = side / static_cast<float32>( _sliceColumns );
         const float32 cellHeight = side / static_cast<float32>( _sliceRows );
-        for ( int32 row = 0; row < _sliceRows; ++row )
+        for ( int32 column = 0; column <= _sliceColumns; ++column )
         {
-            for ( int32 column = 0; column < _sliceColumns; ++column )
-            {
-                const float2 cellMin{ imageMin.x + cellWidth * static_cast<float32>( column ), imageMin.y + cellHeight * static_cast<float32>( row ) };
-                const float2 cellMax{ cellMin._x + cellWidth, cellMin._y + cellHeight };
-                pDrawList->AddRect( ImVec2( cellMin._x, cellMin._y ), ImVec2( cellMax._x, cellMax._y ), gridColor );
-                EditorAutomationTags::recordRectFormat( cellMin, cellMax, "spriteLibrary.cell.%#_%#", column, row ); // 시나리오가 칸을 누른다
-            }
+            const float32 x = imageMin.x + cellWidth * static_cast<float32>( column );
+            pDrawList->AddLine( ImVec2( x, imageMin.y ), ImVec2( x, imageMin.y + side ), gridColor );
+        }
+        for ( int32 row = 0; row <= _sliceRows; ++row )
+        {
+            const float32 y = imageMin.y + cellHeight * static_cast<float32>( row );
+            pDrawList->AddLine( ImVec2( imageMin.x, y ), ImVec2( imageMin.x + side, y ), gridColor );
+        }
+        const int32 markedCellCount = EditorAutomationTags::isEnabled() ? _sliceColumns * _sliceRows : 0; // 자동화가 꺼졌으면 칸마다 돌지 않는다
+        for ( int32 cell = 0; cell < markedCellCount; ++cell )
+        {
+            const int32  column = cell % _sliceColumns;
+            const int32  row    = cell / _sliceColumns;
+            const float2 cellMin{ imageMin.x + cellWidth * static_cast<float32>( column ), imageMin.y + cellHeight * static_cast<float32>( row ) };
+            const float2 cellMax{ cellMin._x + cellWidth, cellMin._y + cellHeight };
+            EditorAutomationTags::recordRectFormat( cellMin, cellMax, "spriteLibrary.cell.%#_%#", column, row ); // 시나리오가 칸을 누른다
         }
         if ( _selectedRow >= getLabelCount() )
             return;

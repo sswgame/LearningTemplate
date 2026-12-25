@@ -48,6 +48,11 @@ namespace sw::editor
             return;
         }
         collectItems( getDocument().getParsed().getRootIndex(), LensFlareEditModelInternal::kElementContainer, _listFlareElement );
+        if ( matchRuntimeCount( _listFlareElement.size(), _flare._listElement.size() ) == false )
+        {
+            _listFlareElement.clear();
+            return;
+        }
         _listSoloFlare.reserve( _flare._listElement.size() );
         for ( const LensFlareElement& element : _flare._listElement )
         {

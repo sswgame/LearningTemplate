@@ -68,6 +68,8 @@ namespace sw::editor
         void onPanelClosed() override { _preview.stop(); }
 
     private:
+        /** @brief 목록의 키 한 줄(시각, 두 모터의 세기)입니다. */
+        void makeKeyLabel( uint32 key, string& outLabel ) const;
         void drawPlayback();
         /** @brief 모터 하나의 곡선과 재생 자리입니다. */
         void drawCurve( const utf8* pLabel, const vector<float32>& listStrength );
@@ -116,39 +118,23 @@ namespace sw::editor
 
     void HapticEffectPanel::drawCatalogList()
     {
-        if ( const ScopedEditorChild listScope = EditorWidgets::beginChild( "##hapticKeys", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
-        {
-            StringBuilder<constant::buffer::kMax64> label;
-            for ( uint32 key = 0; key < getKeyCount(); ++key )
-            {
-                const ScopedEditorID keyID( static_cast<int32>( key ) );
-                const HapticKeyDef&  def = _model.getEffect()._listKey[key];
-                label.clear();
-                label.appendFormat( "%# s   %# / %#", Fmt( def._time, Format().precision( 3 ) ), Fmt( def._low, Format().precision( 2 ) ), Fmt( def._high, Format().precision( 2 ) ) );
-                if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedKey == key } ) )
-                    _selectedKey = key;
-                EditorAutomationTags::recordFormat( "haptic.item.%#", key ); // 시나리오가 키를 고른다(editor/haptic_effect_edit)
-            }
-        }
-        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _selectedKey >= getKeyCount() );
-        const bool               bAdd          = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdHaptic", "AddKey" ) } );
-        EditorAutomationTags::record( "haptic.addKey" );
-        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdHaptic", "RemoveKey" ) } );
-        EditorAutomationTags::record( "haptic.removeKey" );
-        if ( bAdd )
-        {
-            const bool bAdded = _model.addKey( _selectedKey );
-            reportEdit( bAdded );
-            if ( bAdded )
-                ++_selectedKey;
-        }
-        else if ( bRemove )
-        {
-            const bool bRemoved = _model.removeKey( _selectedKey );
-            reportEdit( bRemoved );
-            if ( bRemoved && _selectedKey > 0 )
-                --_selectedKey;
-        }
+        CatalogItemListDesc desc{};
+        desc._makeLabel    = SW_DELEGATE_METHOD( Delegate<void( uint32, string& )>, &HapticEffectPanel::makeKeyLabel, this );
+        desc._add          = SW_DELEGATE_METHOD( Delegate<bool( uint32 )>, &HapticEffectEditModel::addKey, &_model );
+        desc._remove       = SW_DELEGATE_METHOD( Delegate<bool( uint32 )>, &HapticEffectEditModel::removeKey, &_model );
+        desc._pItemName    = "Key";
+        desc._pAddLabel    = SW_LOCKEY( "EdHaptic", "AddKey" );
+        desc._pRemoveLabel = SW_LOCKEY( "EdHaptic", "RemoveKey" );
+        desc._count        = getKeyCount();
+        drawItemList( desc, _selectedKey );
+    }
+
+    void HapticEffectPanel::makeKeyLabel( uint32 key, string& outLabel ) const
+    {
+        const HapticKeyDef&                     def = _model.getEffect()._listKey[key];
+        StringBuilder<constant::buffer::kMax64> label;
+        label.appendFormat( "%# s   %# / %#", Fmt( def._time, Format().precision( 3 ) ), Fmt( def._low, Format().precision( 2 ) ), Fmt( def._high, Format().precision( 2 ) ) );
+        outLabel = label.toString();
     }
 
     void HapticEffectPanel::drawCatalogEditor()

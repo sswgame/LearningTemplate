@@ -11,11 +11,13 @@
 
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
@@ -49,6 +51,7 @@ namespace sw::editor
         , _loaderWarningCount{ 0 }
         , _fieldNaming{ naming }
         , _bRuntimeLoaded{ SW_FALSE }
+        , _bRowMismatch{ SW_FALSE }
     {
         // Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 런타임 사본과 행이 원문을 따라간다
         _session.editDocument().setUndoAppliedDelegate( SW_DELEGATE_METHOD( Delegate<void()>, &CatalogDomainEditModel::rebuild, this ) );
@@ -81,7 +84,21 @@ namespace sw::editor
         const bool             bLoaded = document.isParsed() && readWithLoader( document.getText(), listWarning );
         _bRuntimeLoaded                = bLoaded ? SW_TRUE : SW_FALSE;
         _loaderWarningCount            = static_cast<uint32>( listWarning.size() );
+        refreshRows();
+    }
+
+    void CatalogDomainEditModel::refreshRows()
+    {
+        _bRowMismatch = SW_FALSE;
         rebuildRows();
+    }
+
+    bool CatalogDomainEditModel::matchRuntimeCount( size_t elementCount, size_t runtimeCount )
+    {
+        if ( elementCount == runtimeCount )
+            return true;
+        _bRowMismatch = SW_TRUE;
+        return false;
     }
 
     void CatalogDomainEditModel::reportEdit( bool bEdited )
@@ -128,6 +145,11 @@ namespace sw::editor
             document.setError( edited.error() );
             return false;
         }
+        if ( hasRowMismatch() )
+        {
+            document.setError( SW_LOCKEY( "EdStatus", "CatalogConditionMismatch" ) );
+            return false;
+        }
         // 런타임 로더가 읽지 못하는 글과 새 경고를 낳는 글은 넣지 않는다 — 경고는 로더가 그 항목을 뺐다는 뜻이라 게임에서 조용히 사라진다.
         // 연 파일이 이미 내던 경고 수까지는 받는다(그 파일의 다른 곳은 고칠 수 있어야 한다). 이유는 로더가 남긴 마지막 줄이다(없으면 고정 문장).
         const string&  candidate = *edited;
@@ -151,7 +173,7 @@ namespace sw::editor
         }
         _bRuntimeLoaded     = SW_TRUE;
         _loaderWarningCount = static_cast<uint32>( listWarning.size() );
-        rebuildRows();
+        refreshRows();
         return true;
     }
 
@@ -353,9 +375,15 @@ namespace sw::editor
         const CatalogXMLElement* pParent = findElement( parent );
         if ( pParent == nullptr )
             return;
-        const CatalogXMLElement* pContainer = _session.getDocument().getParsed().findChild( *pParent, containerName );
-        if ( pContainer != nullptr )
-            outListElement = pContainer->_listChild;
+        const CatalogXMLText&    parsed     = _session.getDocument().getParsed();
+        const CatalogXMLElement* pContainer = parsed.findChild( *pParent, containerName );
+        if ( pContainer == nullptr )
+            return;
+        for ( const int32 child : pContainer->_listChild )
+        {
+            if ( parsed.getElement( child )._name != DataInheritance::kWhenElement )
+                outListElement.push_back( child );
+        }
     }
 
     optional<float32> CatalogDomainEditModel::findNumber( const CatalogXMLElement& element, string_view name )

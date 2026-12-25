@@ -1,7 +1,7 @@
 /**
  * @file LeaderboardCatalog.h
  * @brief 순위표 보드와 업적의 정의 데이터입니다. 서버 조립이 기동 때 읽어 순위표 서비스에 등록하고, 에디터의 순위표 창이 같은 읽기로 고친 글을 검증합니다.
- * @details 형식은 다음과 같습니다. 속성을 빼면 정의의 기본값입니다. 규칙(`LeaderboardDef::describeRuleErrors` · `OnlineAchievementDef::describeRuleErrors`)을 어기거나 id 가 겹치면 파일째 받지 않습니다.
+ * @details 형식은 다음과 같습니다. 속성을 빼면 정의의 기본값입니다. 서버만 쓰지만 서버 층은 에디터에 링크되지 않아 Runtime 에 둡니다. 규칙(`LeaderboardDef::describeRuleErrors` · `OnlineAchievementDef::describeRuleErrors`)을 어기거나 id 가 겹치면 파일째 받지 않습니다.
  * @code
  *     <LeaderboardCatalog>
  *         <Board id="kills" order="descending" update="best" reset="weekly" resetMinute="0" resetDay="0" sourceStat="kills" clientSubmit="false">

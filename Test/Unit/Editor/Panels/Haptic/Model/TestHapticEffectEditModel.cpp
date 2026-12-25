@@ -129,4 +129,25 @@ SW_TEST_CASE( HapticEffectEditModelTest, PreviewFollowsTheLoopMode )
     SW_EXPECT_FALSE( preview.isPlaying() );
 }
 
+// 조건(`_when`)이 원소를 뺀 문서는 원문의 원소 수와 런타임 값의 수가 달라 번호로 짝지을 수 없다. 행을 모두 비우고 편집을 거절하며 까닭을 남긴다.
+SW_TEST_CASE( HapticEffectEditModelTest, ConditionRemovedKeyEmptiesTheRows )
+{
+    constexpr const utf8* kConditionalXML = "<HapticEffectDef><_listKey>"
+                                            "<HapticKeyDef _time=\"0\" _low=\"1\" _high=\"0.5\"/>"
+                                            "<HapticKeyDef _time=\"0.25\" _low=\"1\" _high=\"0.5\"><_when _if=\"!platform.android\" _op=\"Remove\"/></HapticKeyDef>"
+                                            "<HapticKeyDef _time=\"0.5\" _low=\"0\" _high=\"0\"/>"
+                                            "</_listKey></HapticEffectDef>";
+    CommandStack          modelStack{ kTestLimit };
+    HapticEffectEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( kConditionalXML ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), model.getEffect()._listKey.size() );
+    SW_EXPECT_TRUE( model.hasRowMismatch() );
+    SW_EXPECT_TRUE( model.getKeyElements().empty() );
+    SW_EXPECT_FALSE( model.addKey( 0 ) );
+
+    SW_REQUIRE_TRUE( model.load( kRampXML ) );
+    SW_EXPECT_FALSE( model.hasRowMismatch() );
+    SW_EXPECT_EQUAL( size_t( 2 ), model.getKeyElements().size() );
+}
+
 SW_TEST_FILE_END()

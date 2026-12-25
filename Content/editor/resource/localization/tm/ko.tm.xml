@@ -501,6 +501,8 @@
 		<entry source="Compiling..." text="컴파일 중..." />
 		<entry source="Components" text="컴포넌트" />
 		<entry source="Condition" text="조건" />
+		<entry source="Conditions (_when) remove entries of this file, so its rows do not match what the game reads. This window cannot edit it - edit the file as text."
+		       text="조건(_when)으로 빠진 항목이 있어 원소 수가 게임이 읽은 값과 다릅니다. 이 창에서는 고칠 수 없으니 파일을 글로 고치세요." />
 		<entry source="Config files without a settings type: lint, test, environment and tool tables. Edited as plain JSON values"
 		       text="설정 형식이 없는 Config 파일입니다: 린트 · 테스트 · 환경 · 도구 표. 그냥 JSON 값으로 고칩니다" />
 		<entry source="Configure, build, cook and stage the selected game into the output folder"

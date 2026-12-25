@@ -107,6 +107,8 @@ namespace sw::editor
         const CatalogDocument&    getDocument() const { return _session.getDocument(); }
         /** @brief 지금 원문을 런타임 로더가 읽었으면 true 입니다. 아니면 행은 비어 있고 창은 까닭만 보인다(이유는 로더가 로그에 남긴다). */
         bool isRuntimeLoaded() const { return _bRuntimeLoaded != SW_FALSE; }
+        /** @brief 문서의 원소 수가 런타임 값의 수와 달라 행을 비웠으면 true 입니다(`matchRuntimeCount`). 창은 까닭만 보이고 편집 명령은 거절된다. 글로만 고칠 수 있는 문서다. */
+        bool hasRowMismatch() const { return _bRowMismatch != SW_FALSE; }
 
         /**
          * @brief 끄는 값 @p current 를 @p delta 만큼 옮겨 [@p low, @p high] 에서 멈춥니다. 값은 끄는 쪽으로만 가거나 제자리입니다.
@@ -155,8 +157,13 @@ namespace sw::editor
 
         /** @brief @p parent 의 자식 가운데 이름이 @p name 인 원소 번호를 문서 순서로 모읍니다(먼저 비운다). 런타임 값(읽은 순서)과 번호로 짝짓는다. */
         void collectChildren( int32 parent, string_view name, vector<int32>& outListElement ) const;
-        /** @brief 반사 XML 의 배열 칸 @p containerName(`<_listKey>`)에 든 항목 원소를 문서 순서로 모읍니다(먼저 비운다). 칸을 적지 않은 문서면 비어 있습니다. */
+        /** @brief 반사 XML 의 배열 칸 @p containerName(`<_listKey>`)에 든 항목 원소를 문서 순서로 모읍니다(먼저 비운다). 조건(`<_when>`)은 항목이 아니라 뺀다. 칸을 적지 않은 문서면 비어 있습니다. */
         void collectItems( int32 parent, string_view containerName, vector<int32>& outListElement ) const;
+        /**
+         * @brief 번호로 짝짓는 두 목록(문서의 원소 · 런타임 값)의 수가 같으면 true 입니다. 다르면 `hasRowMismatch` 를 켜고 false 이니, 부른 `rebuildRows` 는 행을 모두 비운다.
+         * @details 원문에는 조건(`<_when _op="Remove">`)이 뺀 원소가 그대로 있지만 런타임 값에는 없다 — 그대로 짝지으면 뒤의 행이 다른 항목의 값을 보이고 끝 행은 목록 밖을 읽는다.
+         */
+        [[nodiscard]] bool matchRuntimeCount( size_t elementCount, size_t runtimeCount );
         /** @brief 원소 속성 @p name 을 수로 읽습니다. 속성이 없거나 수가 아니면 비어 있습니다(없을 때의 값은 부르는 쪽이 정의(`…Def`)의 기본값으로 정한다). */
         [[nodiscard]] static optional<float32> findNumber( const CatalogXMLElement& element, string_view name );
         /** @brief 속성 @p name 에 실수 @p value 를 가장 짧은 글로 적습니다. */
@@ -180,6 +187,8 @@ namespace sw::editor
         [[nodiscard]] virtual bool loadRuntime( string_view text ) = 0;
         /** @brief 지금 원문 · 런타임 사본에서 화면 행을 다시 짓습니다. `isRuntimeLoaded` 가 false 면 비운다. */
         virtual void rebuildRows() = 0;
+        /** @brief 수가 어긋난 표시를 내리고 `rebuildRows` 를 부릅니다. */
+        void refreshRows();
         /** @brief 훑은 문서의 원소 @p element 입니다. 훑지 못했거나 그런 번호가 없으면 nullptr 입니다. */
         const CatalogXMLElement* findElement( int32 element ) const;
         /** @brief 글 @p text 를 `loadRuntime` 으로 읽고, 그동안 로더가 남긴 경고 · 오류 줄을 @p outListWarning 에 담습니다(비우고 채운다). */
@@ -191,5 +200,6 @@ namespace sw::editor
         uint32               _loaderWarningCount; ///< 지금 원문을 읽으며 로더가 남긴 경고 수. 편집이 이보다 많은 경고를 낳으면 넣지 않는다
         CatalogFieldNaming   _fieldNaming;        ///< 반사 칸의 속성 이름 규칙
         uint8                _bRuntimeLoaded : 1; ///< 지금 원문을 런타임 로더가 읽었다
+        uint8                _bRowMismatch   : 1; ///< 문서의 원소 수가 런타임 값의 수와 다르다(`hasRowMismatch`)
     };
 } // namespace sw::editor

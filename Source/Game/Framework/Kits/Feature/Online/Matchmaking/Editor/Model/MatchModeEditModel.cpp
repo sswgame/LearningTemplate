@@ -33,10 +33,14 @@ namespace sw::editor
     void MatchModeEditModel::rebuildRows()
     {
         _listModeElement.clear();
-        if ( isRuntimeLoaded() )
-            collectChildren( getDocument().getParsed().getRootIndex(), MatchModeEditModelInternal::kModeElement, _listModeElement );
-        else
+        if ( isRuntimeLoaded() == false )
+        {
             _catalog = MatchModeCatalog{};
+            return;
+        }
+        collectChildren( getDocument().getParsed().getRootIndex(), MatchModeEditModelInternal::kModeElement, _listModeElement );
+        if ( matchRuntimeCount( _listModeElement.size(), _catalog.getModes().size() ) == false )
+            _listModeElement.clear();
     }
 
     bool MatchModeEditModel::addMode()

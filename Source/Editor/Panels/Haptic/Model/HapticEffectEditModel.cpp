@@ -35,10 +35,14 @@ namespace sw::editor
     void HapticEffectEditModel::rebuildRows()
     {
         _listKeyElement.clear();
-        if ( isRuntimeLoaded() )
-            collectItems( getDocument().getParsed().getRootIndex(), HapticEffectEditModelInternal::kKeyContainer, _listKeyElement );
-        else
+        if ( isRuntimeLoaded() == false )
+        {
             _effect = HapticEffectDef{};
+            return;
+        }
+        collectItems( getDocument().getParsed().getRootIndex(), HapticEffectEditModelInternal::kKeyContainer, _listKeyElement );
+        if ( matchRuntimeCount( _listKeyElement.size(), _effect._listKey.size() ) == false )
+            _listKeyElement.clear();
     }
 
     bool HapticEffectEditModel::addKey( uint32 key )

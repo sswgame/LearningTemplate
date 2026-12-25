@@ -162,4 +162,47 @@ SW_TEST_CASE( LeaderboardEditModelTest, ServerRulesRefuseTheEdit )
     SW_EXPECT_EQUAL( size_t( 2 ), model.getCatalog().getBoards().size() );
 }
 
+// 조건(`_when`)이 원소를 뺀 문서는 원문의 원소 수와 런타임 값의 수가 달라 번호로 짝지을 수 없다. 행을 모두 비우고 편집을 거절하며 까닭을 남긴다.
+// 보드 · 시즌 · 보상 · 업적의 어느 층에서 빠져도 같다.
+SW_TEST_CASE( LeaderboardEditModelTest, ConditionRemovedEntryEmptiesTheRows )
+{
+    constexpr string_view kArrElement[] = { "<Board id=\"season\"", "<Season ", "<Reward ", "<Achievement " };
+    constexpr string_view kCondition    = "<_when _if=\"!platform.android\" _op=\"Remove\"/>";
+    constexpr string_view kFullXML      = "<LeaderboardCatalog>"
+                                          "<Board id=\"season\" reset=\"Season\"><Season id=\"3\" startMs=\"1000\" endMs=\"5000\">"
+                                          "<Reward from=\"1\" to=\"3\" asset=\"cur.gem\" amount=\"50\" mailTitle=\"mail.top\"></Reward>"
+                                          "</Season></Board>"
+                                          "<Board id=\"kept\"></Board>"
+                                          "<Achievement id=\"first_kill\" stat=\"kills\"></Achievement>"
+                                          "</LeaderboardCatalog>";
+    for ( const string_view element : kArrElement )
+    {
+        string text( kFullXML );
+        text.insert( text.find( '>', text.find( element ) ) + 1, kCondition );
+        CommandStack         modelStack{ kTestLimit };
+        LeaderboardEditModel model{ modelStack };
+        SW_REQUIRE_TRUE( model.load( text ) );
+        SW_EXPECT_TRUE( model.hasRowMismatch() );
+        SW_EXPECT_TRUE( model.getBoardRows().empty() );
+        SW_EXPECT_TRUE( model.getAchievementElements().empty() );
+        SW_EXPECT_FALSE( model.addAchievement() );
+        SW_EXPECT_EQUAL( text, model.getDocument().getText() );
+    }
+}
+
+// 마지막 구간이 나머지 전부(int32 최댓값)면 다음 순위가 없다. 넘친 음수를 적지 않고 로더의 범위 검사가 거절한다.
+SW_TEST_CASE( LeaderboardEditModelTest, RewardAfterTheLastRankIsRefused )
+{
+    constexpr const utf8* kOpenEndXML = "<LeaderboardCatalog><Board id=\"season\" reset=\"Season\"><Season id=\"3\" startMs=\"1000\" endMs=\"5000\">"
+                                        "<Reward from=\"1\" to=\"2147483647\" asset=\"cur.gem\" amount=\"50\" mailTitle=\"mail.top\"/>"
+                                        "</Season></Board></LeaderboardCatalog>";
+    CommandStack         modelStack{ kTestLimit };
+    LeaderboardEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( kOpenEndXML ) );
+    SW_EXPECT_LOG( "Serialization.IntegerOutOfRange" ); // 틀린 후보를 로더가 읽어 보며 내는 오류가 이 테스트가 보려는 판정이다
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_FALSE( model.addReward( 0, 0 ) );
+    SW_EXPECT_EQUAL( string( kOpenEndXML ), model.getDocument().getText() );
+}
+
 SW_TEST_FILE_END()

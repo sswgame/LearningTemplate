@@ -132,4 +132,22 @@ SW_TEST_CASE( LensFlareEditModelTest, SpritesFollowTheLight )
     SW_EXPECT_TRUE( listSprite[1]._shape == LensFlareShape::Disc );
 }
 
+// 조건(`_when`)이 원소를 뺀 문서는 원문의 원소 수와 런타임 값의 수가 달라 번호로 짝지을 수 없다. 행을 모두 비우고 편집을 거절하며 까닭을 남긴다.
+SW_TEST_CASE( LensFlareEditModelTest, ConditionRemovedElementEmptiesTheRows )
+{
+    constexpr const utf8* kConditionalXML = "<LensFlareAsset _edgeFade=\"0.5\" _occlusionRadius=\"0.01\"><_listElement>"
+                                            "<LensFlareElement _shape=\"Glow\" _axisPosition=\"0\" _size=\"0.2\" _color=\"1,0.5,0\"><_when _if=\"!platform.android\" _op=\"Remove\"/></LensFlareElement>"
+                                            "<LensFlareElement _shape=\"Disc\" _axisPosition=\"2\" _size=\"0.1\" _color=\"0,0,1\"/>"
+                                            "</_listElement></LensFlareAsset>";
+    CommandStack       modelStack{ kTestLimit };
+    LensFlareEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( kConditionalXML ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.getFlare()._listElement.size() );
+    SW_EXPECT_TRUE( model.hasRowMismatch() );
+    SW_EXPECT_TRUE( model.getFlareElements().empty() );
+    vector<LensFlarePreviewSprite> listSprite;
+    model.collectSprites( float2{ 0.0f, 0.0f }, 1.0f, listSprite );
+    SW_EXPECT_TRUE( listSprite.empty() );
+}
+
 SW_TEST_FILE_END()

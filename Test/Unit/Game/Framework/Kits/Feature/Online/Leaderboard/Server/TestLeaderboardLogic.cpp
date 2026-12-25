@@ -350,6 +350,9 @@ SW_TEST_CASE( LeaderboardLogicTest, RegistrationRefusesBrokenDefinitions )
     board._update = LeaderboardScoreUpdateMode::Best;
     SW_EXPECT_TRUE( service.registerBoard( board ) );
 
+    board._resetMinuteOfDay = 1440;
+    SW_EXPECT_FALSE( service.registerBoard( board ) ); // 칸의 범위(0~1439) 밖이다
+
     LeaderboardDef seasons;
     seasons._boardID = "seasons";
     LeaderboardSeason season;

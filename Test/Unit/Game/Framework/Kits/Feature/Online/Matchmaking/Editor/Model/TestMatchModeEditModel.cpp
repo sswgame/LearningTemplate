@@ -92,4 +92,22 @@ SW_TEST_CASE( MatchModeEditModelTest, MatchRulesRefuseTheEdit )
     SW_EXPECT_EQUAL( 2, model.getCatalog().getModes()[0]._minStartMemberCount );
 }
 
+// 조건(`_when`)이 원소를 뺀 문서는 원문의 원소 수와 런타임 값의 수가 달라 번호로 짝지을 수 없다. 행을 모두 비우고 편집을 거절하며 까닭을 남긴다.
+SW_TEST_CASE( MatchModeEditModelTest, ConditionRemovedModeEmptiesTheRows )
+{
+    constexpr const utf8* kConditionalXML = "<MatchModeCatalog>"
+                                            "<Mode id=\"gone\" matchTimeLimit=\"600000\"><_when _if=\"!platform.android\" _op=\"Remove\"/></Mode>"
+                                            "<Mode id=\"kept\" matchTimeLimit=\"600000\"/>"
+                                            "</MatchModeCatalog>";
+    CommandStack       modelStack{ kTestLimit };
+    MatchModeEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( kConditionalXML ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.getCatalog().getModes().size() );
+    SW_EXPECT_TRUE( model.hasRowMismatch() );
+    SW_EXPECT_TRUE( model.getModeElements().empty() );
+    SW_EXPECT_FALSE( model.addMode() );
+    SW_EXPECT_FALSE( model.getDocument().getError().empty() );
+    SW_EXPECT_EQUAL( string( kConditionalXML ), model.getDocument().getText() );
+}
+
 SW_TEST_FILE_END()

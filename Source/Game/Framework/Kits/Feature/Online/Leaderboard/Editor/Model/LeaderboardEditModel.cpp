@@ -62,25 +62,34 @@ namespace sw::editor
             _catalog = LeaderboardCatalog{};
             return;
         }
-        const int32   root = getDocument().getParsed().getRootIndex();
-        vector<int32> listBoardElement;
-        vector<int32> listSeasonElement;
+        const vector<LeaderboardDef>& listBoard = _catalog.getBoards();
+        const int32                   root      = getDocument().getParsed().getRootIndex();
+        vector<int32>                 listBoardElement;
+        vector<int32>                 listSeasonElement;
         collectChildren( root, Internal::kBoardElement, listBoardElement );
+        collectChildren( root, Internal::kAchievementElement, _listAchievementElement );
+        bool bMatched = matchRuntimeCount( listBoardElement.size(), listBoard.size() ) && matchRuntimeCount( _listAchievementElement.size(), _catalog.getAchievements().size() );
         _listBoard.reserve( listBoardElement.size() );
-        for ( const int32 boardElement : listBoardElement )
+        for ( size_t boardIndex = 0; bMatched && boardIndex < listBoardElement.size(); ++boardIndex )
         {
-            LeaderboardBoardRow& board = _listBoard.emplace_back();
-            board._element             = boardElement;
-            collectChildren( boardElement, Internal::kSeasonElement, listSeasonElement );
+            const vector<LeaderboardSeason>& listSeason = listBoard[boardIndex]._listSeason;
+            LeaderboardBoardRow&             board      = _listBoard.emplace_back();
+            board._element                              = listBoardElement[boardIndex];
+            collectChildren( board._element, Internal::kSeasonElement, listSeasonElement );
+            bMatched = matchRuntimeCount( listSeasonElement.size(), listSeason.size() );
             board._listSeason.reserve( listSeasonElement.size() );
-            for ( const int32 seasonElement : listSeasonElement )
+            for ( size_t seasonIndex = 0; bMatched && seasonIndex < listSeasonElement.size(); ++seasonIndex )
             {
                 LeaderboardSeasonRow& season = board._listSeason.emplace_back();
-                season._element              = seasonElement;
-                collectChildren( seasonElement, Internal::kRewardElement, season._listRewardElement );
+                season._element              = listSeasonElement[seasonIndex];
+                collectChildren( season._element, Internal::kRewardElement, season._listRewardElement );
+                bMatched = matchRuntimeCount( season._listRewardElement.size(), listSeason[seasonIndex]._listRewardTier.size() );
             }
         }
-        collectChildren( root, Internal::kAchievementElement, _listAchievementElement );
+        if ( bMatched )
+            return;
+        _listBoard.clear();
+        _listAchievementElement.clear();
     }
 
     bool LeaderboardEditModel::setField( int32 element, string_view name, string_view text )
@@ -171,14 +180,14 @@ namespace sw::editor
         if ( pSeason == nullptr )
             return false;
         const vector<LeaderboardRewardTier>& listTier  = _catalog.getBoards()[board]._listSeason[season]._listRewardTier;
-        int32                                rank      = 1;
+        int64                                rank      = 1;
         int64                                amount    = 1;
         string                               asset     = Internal::kNewAsset;
         string                               mailTitle = Internal::kNewMailTitle;
         if ( listTier.empty() == false )
         {
             const LeaderboardRewardTier& last = listTier.back();
-            rank                              = last._rankTo + 1;
+            rank                              = static_cast<int64>( last._rankTo ) + 1; // 나머지 전부를 뜻하는 최댓값 뒤면 로더가 범위 밖으로 거절한다
             amount                            = last._amount;
             asset                             = last._assetID.getText();
             mailTitle                         = last._mailTitleKey;

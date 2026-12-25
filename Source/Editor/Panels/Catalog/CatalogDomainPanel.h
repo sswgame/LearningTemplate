@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 
 #include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 #include "Editor/Panels/Catalog/CatalogPanelBase.h"
@@ -23,6 +24,17 @@ namespace sw
 
 namespace sw::editor
 {
+    /** @brief 차례가 뜻인 항목 목록(진동 키 · 플레어 원소) 하나를 그리는 데 드는 것입니다(`CatalogDomainPanel::drawItemList`). */
+    struct CatalogItemListDesc
+    {
+        Delegate<void( uint32, string& )> _makeLabel{};          ///< 항목 번호의 줄 글을 짓는다
+        Delegate<bool( uint32 )>          _add{};                ///< 항목 번호 바로 뒤에 더하는 모델 명령
+        Delegate<bool( uint32 )>          _remove{};             ///< 항목 번호를 빼는 모델 명령
+        const utf8*                       _pItemName{ nullptr }; ///< 단추 표식의 항목 이름(`<앞말>.add<이름>` · `<앞말>.remove<이름>`)
+        const utf8*                       _pAddLabel{ nullptr };
+        const utf8*                       _pRemoveLabel{ nullptr };
+        uint32                            _count{ 0 };
+    };
 
     /**
      * @class CatalogDomainPanel
@@ -57,6 +69,11 @@ namespace sw::editor
          *          그리는 중에 문서를 바꾸면 창이 읽던 런타임 값의 주소가 낡고, 그리기를 끊으면 방금 누른 다른 칸이 포커스를 잃는다.
          */
         void drawFieldRows( const utf8* pGroup, int32 element, const TypeInfo& type, const void* pValue );
+        /**
+         * @brief 항목 목록과 그 아래의 더하기 · 빼기 단추를 그리고, 누른 명령을 부른 뒤 @p inoutSelected 를 옮깁니다. 줄마다 표식 `<앞말>.item.<번호>` 가 남는다.
+         * @details 더하면 새 항목(고른 것의 바로 뒤)을, 빼면 앞 항목을 고른다. 고른 항목이 없으면 두 단추가 꺼진다.
+         */
+        void drawItemList( const CatalogItemListDesc& desc, uint32& inoutSelected );
 
         bool                   canAcceptDocumentPath( string_view assetPath ) const final;
         const CatalogDocument& getCatalogDocument() const final;
@@ -77,6 +94,7 @@ namespace sw::editor
         struct FieldEdit
         {
             int32           _element{ 0 };
+            uint32          _generation{ 0 }; ///< 확정할 때의 문서 판. 그 뒤 원문이 바뀌었으면(되돌리기 · 저장한 글로 되돌리기) 원소 번호가 낡아 버린다
             CatalogFieldRow _row{};
             string          _entered{};
         };

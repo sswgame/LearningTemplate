@@ -1,7 +1,7 @@
 /**
  * @file MatchModeCatalog.h
  * @brief 매칭 모드 정의 데이터입니다. 서버 조립이 기동 때 읽어 매칭 대기열에 넘기고, 에디터의 매칭 규칙 창이 같은 읽기로 고친 글을 검증합니다.
- * @details 형식은 다음과 같습니다. 속성을 빼면 `MatchModeDef` 의 기본값입니다. 속성은 `MatchModeDef` 스키마로 읽습니다. 모르는 속성, 규칙(`MatchModeDef::describeRuleErrors`)을 어긴 모드, 겹친 id 가 있으면 파일째 받지 않습니다.
+ * @details 형식은 다음과 같습니다. 속성을 빼면 `MatchModeDef` 의 기본값입니다. 속성은 `MatchModeDef` 스키마로 읽습니다. 서버만 쓰지만 서버 층은 에디터에 링크되지 않아 Runtime 에 둡니다. 모르는 속성, 규칙(`MatchModeDef::describeRuleErrors`)을 어긴 모드, 겹친 id 가 있으면 파일째 받지 않습니다.
  * @code
  *     <MatchModeCatalog>
  *         <Mode id="duo" teamCount="2" teamSize="2" serverKind="game" regionRelax="30000" maxWait="120000" matchTimeLimit="1800000"

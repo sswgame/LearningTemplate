@@ -74,6 +74,8 @@ namespace sw::editor
         const utf8*                   getNoFileHint() const override { return SW_LOCKEY( "EdLensFlare", "NoFileHint" ); }
 
     private:
+        /** @brief 목록의 원소 한 줄(모양, 축 위 자리)입니다. */
+        void makeElementLabel( uint32 index, string& outLabel ) const;
         /** @brief 빛 손잡이와 원소의 스프라이트입니다. 빛 자리는 보기라 문서에 적지 않는다. */
         void drawPreview();
         /** @brief 스프라이트 하나를 모양대로 그립니다. @p brightness 는 가장 밝은 원소가 1 이 되는 배율입니다. */
@@ -119,38 +121,22 @@ namespace sw::editor
 
     void LensFlarePanel::drawCatalogList()
     {
-        if ( const ScopedEditorChild listScope = EditorWidgets::beginChild( "##lensFlareElements", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
-        {
-            StringBuilder<constant::buffer::kMax64> label;
-            for ( uint32 index = 0; index < getElementCount(); ++index )
-            {
-                const ScopedEditorID elementID( static_cast<int32>( index ) );
-                label.clear();
-                label.appendFormat( "%#   %#", _model.getShapeText( index ), Fmt( _model.getFlare()._listElement[index]._axisPosition, Format().precision( 2 ) ) );
-                if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedElement == index } ) )
-                    _selectedElement = index;
-                EditorAutomationTags::recordFormat( "lensFlare.item.%#", index ); // 시나리오가 원소를 고른다(editor/lens_flare_edit)
-            }
-        }
-        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _selectedElement >= getElementCount() );
-        const bool               bAdd          = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdLensFlare", "AddElement" ) } );
-        EditorAutomationTags::record( "lensFlare.addElement" );
-        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdLensFlare", "RemoveElement" ) } );
-        EditorAutomationTags::record( "lensFlare.removeElement" );
-        if ( bAdd )
-        {
-            const bool bAdded = _model.addFlareElement( _selectedElement );
-            reportEdit( bAdded );
-            if ( bAdded )
-                ++_selectedElement;
-        }
-        else if ( bRemove )
-        {
-            const bool bRemoved = _model.removeFlareElement( _selectedElement );
-            reportEdit( bRemoved );
-            if ( bRemoved && _selectedElement > 0 )
-                --_selectedElement;
-        }
+        CatalogItemListDesc desc{};
+        desc._makeLabel    = SW_DELEGATE_METHOD( Delegate<void( uint32, string& )>, &LensFlarePanel::makeElementLabel, this );
+        desc._add          = SW_DELEGATE_METHOD( Delegate<bool( uint32 )>, &LensFlareEditModel::addFlareElement, &_model );
+        desc._remove       = SW_DELEGATE_METHOD( Delegate<bool( uint32 )>, &LensFlareEditModel::removeFlareElement, &_model );
+        desc._pItemName    = "Element";
+        desc._pAddLabel    = SW_LOCKEY( "EdLensFlare", "AddElement" );
+        desc._pRemoveLabel = SW_LOCKEY( "EdLensFlare", "RemoveElement" );
+        desc._count        = getElementCount();
+        drawItemList( desc, _selectedElement );
+    }
+
+    void LensFlarePanel::makeElementLabel( uint32 index, string& outLabel ) const
+    {
+        StringBuilder<constant::buffer::kMax64> label;
+        label.appendFormat( "%#   %#", _model.getShapeText( index ), Fmt( _model.getFlare()._listElement[index]._axisPosition, Format().precision( 2 ) ) );
+        outLabel = label.toString();
     }
 
     void LensFlarePanel::drawCatalogEditor()

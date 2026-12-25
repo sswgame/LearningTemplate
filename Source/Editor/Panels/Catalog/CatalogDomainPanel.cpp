@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Catalog/CatalogDomainPanel.h"
 
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
@@ -55,6 +56,11 @@ namespace sw::editor
             ImGui::TextColored( color, "%s", SW_LOCKEY( "EdStatus", "CatalogGameCannotLoad" ) );
             return true;
         }
+        if ( model.hasRowMismatch() )
+        {
+            ImGui::TextColored( color, "%s", SW_LOCKEY( "EdStatus", "CatalogConditionMismatch" ) );
+            return true;
+        }
         return false;
     }
 
@@ -72,7 +78,42 @@ namespace sw::editor
             const bool bEntered = drawFieldValue( row, entered );
             EditorAutomationTags::recordFormat( "%#.%#.%#", _pMarkPrefix, pGroup, row._name );
             if ( bEntered )
-                _fieldEdit = FieldEdit{ element, row, std::move( entered ) };
+                _fieldEdit = FieldEdit{ element, getCatalogDocument().getGeneration(), row, std::move( entered ) };
+        }
+    }
+
+    void CatalogDomainPanel::drawItemList( const CatalogItemListDesc& desc, uint32& inoutSelected )
+    {
+        if ( const ScopedEditorChild listScope = EditorWidgets::beginChild( "##catalogItems", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
+        {
+            string label;
+            for ( uint32 index = 0; index < desc._count; ++index )
+            {
+                const ScopedEditorID itemID( static_cast<int32>( index ) );
+                desc._makeLabel( index, label );
+                if ( EditorWidgets::drawSelectable( { label.c_str(), inoutSelected == index } ) )
+                    inoutSelected = index;
+                EditorAutomationTags::recordFormat( "%#.item.%#", _pMarkPrefix, index ); // 시나리오가 항목을 고른다
+            }
+        }
+        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( inoutSelected >= desc._count );
+        const bool               bAdd          = EditorWidgets::drawButton( { EditorButtonKind::Text, desc._pAddLabel } );
+        EditorAutomationTags::recordFormat( "%#.add%#", _pMarkPrefix, desc._pItemName );
+        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, desc._pRemoveLabel } );
+        EditorAutomationTags::recordFormat( "%#.remove%#", _pMarkPrefix, desc._pItemName );
+        if ( bAdd )
+        {
+            const bool bAdded = desc._add( inoutSelected );
+            reportEdit( bAdded );
+            if ( bAdded )
+                ++inoutSelected;
+        }
+        else if ( bRemove )
+        {
+            const bool bRemoved = desc._remove( inoutSelected );
+            reportEdit( bRemoved );
+            if ( bRemoved && inoutSelected > 0 )
+                --inoutSelected;
         }
     }
 
@@ -168,6 +209,8 @@ namespace sw::editor
             return;
         const FieldEdit edit = std::move( *_fieldEdit );
         _fieldEdit.reset();
+        if ( edit._generation != getCatalogDocument().getGeneration() )
+            return;
         reportEdit( editDomainModel().commitField( edit._element, edit._row, edit._entered ) );
     }
 
@@ -181,10 +224,7 @@ namespace sw::editor
         // 읽지 못하면 저장을 막는다(`Malformed`). 열린 문서 · 행 · 고름은 앞 문서 그대로다.
         const ToolAssetLoadResult result = editDomainModel().loadDocument( path );
         if ( result != ToolAssetLoadResult::Malformed )
-        {
-            _fieldEdit.reset(); // 앞 문서의 원소 번호다
             onDomainDocumentLoaded();
-        }
         return result;
     }
 } // namespace sw::editor

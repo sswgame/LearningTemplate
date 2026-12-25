@@ -6,6 +6,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+
 namespace sw
 {
     namespace
@@ -22,8 +24,9 @@ namespace sw
                     message.appendFormat( "시즌 %#: %#", season._seasonID, pRule );
                     outListError.push_back( message.toString() );
                 };
-                if ( season._seasonID == 0 )
-                    add( "번호(id)는 1 이상이어야 합니다" );
+                const string rangeError = ConfigRangeUtil::describeRangeErrors( season );
+                if ( rangeError.empty() == false )
+                    add( rangeError.c_str() );
                 if ( board.findSeason( season._seasonID ) != &season )
                     add( "같은 번호의 시즌이 이미 있습니다" );
                 if ( season._start.count() < 0 || season._end <= season._start )
@@ -32,10 +35,11 @@ namespace sw
                     add( "클라이언트가 점수를 내는 보드(clientSubmit)는 시즌 보상을 줄 수 없습니다" );
                 for ( const LeaderboardRewardTier& tier : season._listRewardTier )
                 {
-                    const bool bRankOk   = 1 <= tier._rankFrom && tier._rankFrom <= tier._rankTo;
-                    const bool bRewardOk = tier._amount > 0 && tier._assetID.isEmpty() == false && tier._mailTitleKey.empty() == false;
-                    if ( bRankOk == false || bRewardOk == false )
-                        add( "보상 구간은 1 <= from <= to 이고 자산, 수량, 우편 제목이 있어야 합니다" );
+                    const string tierRangeError = ConfigRangeUtil::describeRangeErrors( tier );
+                    if ( tierRangeError.empty() == false )
+                        add( tierRangeError.c_str() );
+                    if ( tier._assetID.isEmpty() || tier._mailTitleKey.empty() )
+                        add( "보상 구간은 자산(asset)과 우편 제목(mailTitle)이 있어야 합니다" );
                 }
             }
         };
@@ -53,6 +57,9 @@ namespace sw
             listError.push_back( "보드 id 는 0-9 a-z _ 로 된 1~32자여야 합니다" );
         if ( _sourceStat.empty() == false && LeaderboardNameRule::isValidID( _sourceStat ) == false )
             listError.push_back( "통계 이름(sourceStat)은 0-9 a-z _ 로 된 1~32자여야 합니다" );
+        const string rangeError = ConfigRangeUtil::describeRangeErrors( *this ); // 시즌 목록은 칸이 아니라 아래에서 시즌마다 본다
+        if ( rangeError.empty() == false )
+            listError.push_back( rangeError );
         const bool bKnownEnums = _order < LeaderboardSortOrder::Count && _update < LeaderboardScoreUpdateMode::Count && _reset < LeaderboardResetPeriod::Count;
         if ( bKnownEnums == false )
             listError.push_back( "순서 · 갱신 · 초기화 값이 열거 밖입니다" );
@@ -75,6 +82,9 @@ namespace sw
             listError.push_back( "업적 id 는 0-9 a-z _ 로 된 1~32자여야 합니다" );
         if ( LeaderboardNameRule::isValidID( _statName ) == false )
             listError.push_back( "통계 이름(stat)은 0-9 a-z _ 로 된 1~32자여야 합니다" );
+        const string rangeError = ConfigRangeUtil::describeRangeErrors( *this );
+        if ( rangeError.empty() == false )
+            listError.push_back( rangeError );
         const bool bRewardReady = _rewardAmount > 0 && _mailTitleKey.empty() == false;
         if ( _rewardAssetID.isEmpty() == false && bRewardReady == false )
             listError.push_back( "보상(rewardAsset)이 있으면 수량(rewardAmount)과 우편 제목(mailTitle)이 있어야 합니다" );

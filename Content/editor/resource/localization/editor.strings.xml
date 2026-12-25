@@ -3421,6 +3421,12 @@
 				<item>Source/Editor/Panels/TileMap/Model/TileSetEditModel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdStatus.CatalogConditionMismatch"
+		       source="Conditions (_when) remove entries of this file, so its rows do not match what the game reads. This window cannot edit it - edit the file as text.">
+			<origins>
+				<item>Source/Editor/Panels/Catalog/CatalogDomainPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdStatus.CatalogDiskReadFailed" source="Could not read the file on disk - not overwritten">
 			<origins>
 				<item>Source/Editor/Panels/Catalog/Model/CatalogFileSession.cpp</item>
