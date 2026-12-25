@@ -40,8 +40,11 @@
 	<ActionAxis name="Move" x="-1" holdTime="1.2"/>
 	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="120"/>
 	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
+	<Expect watch="MonsterCollector.LeadPP" equals="30"/>
+	<AdvanceSimulation frames="1"/>
 	<Action name="MonsterCollector.Attack"/>
 	<WaitUntil watch="MonsterCollector.Phase" is="Explore" timeoutFrames="30"/>
+	<Expect watch="MonsterCollector.LeadPP" equals="29"/> <!-- 이긴 뒤 파티가 전투 사본의 PP 를 돌려받는다 -->
 	<Expect watch="MonsterCollector.LeaderXP" equals="1024"/>
 	<Expect watch="MonsterCollector.BattleCount" equals="2"/>
 	<Action name="MonsterCollector.Rest"/>
