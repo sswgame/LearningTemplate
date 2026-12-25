@@ -421,11 +421,11 @@ namespace sw
         uint8 _bParentReflected : 1;
         /** @brief `Component` 파생입니다(추상 포함). 틱 모드 등록(`needsTickRegistration`)과 `TickMode` 검사가 본다. */
         uint8 _bComponent : 1;
-        /** @brief 바깥 형식 사슬에 public 이 아닌 고리가 있습니다(private · protected 중첩). 생성 코드는 이름공간 범위에서 이 이름을 쓰지 않는다(`CodeGenerator::makeRegistrarKey`). */
+        /** @brief 바깥 형식 사슬에 public 이 아닌 고리가 있습니다(private · protected 중첩). 생성 코드는 이름공간 범위에서 이 이름을 쓰지 않는다(`CodeGenerator::makeDescProviderKey`). */
         uint8 _bHidden : 1;
         /** @brief `REFLECT( Interface )` — 상태 없는 계약. 데이터 멤버 · 기반이 있으면 생성 오류, 생성 코드는 `static_assert` 로 크기(vptr 하나)를 지킨다. */
         uint8 _bInterface : 1;
-        /** @brief `REFLECT( DevOnly )` — 등록기 · 형식 정보를 개발 구성에서만 낸다(`CodeGenerator::emitTypeRegistrar` 가 `#if !defined( SW_SHIPPING )` 로 감싼다). 배포 구성은 이 형식을 모른다. */
+        /** @brief `REFLECT( DevOnly )` — 등록기 · 형식 정보를 개발 구성에서만 낸다(`CodeGenerator::emitTypeAutoRegister` 가 `#if !defined( SW_SHIPPING )` 로 감싼다). 배포 구성은 이 형식을 모른다. */
         uint8                  _bDevOnly       : 1;
         [[maybe_unused]] uint8 _reservedTraits : 2;
 

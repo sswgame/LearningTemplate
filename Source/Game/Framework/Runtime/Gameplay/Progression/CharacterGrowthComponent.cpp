@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
@@ -28,7 +28,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<CharacterGrowthComponent> s_characterGrowthStateRegistration{ "CharacterGrowthComponent" };
+        const StatefulComponentAutoRegister<CharacterGrowthComponent> s_characterGrowthStateRegistration{ "CharacterGrowthComponent" };
 
         struct CharacterGrowthComponentInternal
         {

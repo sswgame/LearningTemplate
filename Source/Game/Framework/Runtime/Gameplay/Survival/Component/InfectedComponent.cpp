@@ -21,7 +21,7 @@
 #include "Engine/World/Object/GameObject/Tick/ComponentFrameSystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
@@ -47,7 +47,7 @@ namespace sw
 
     namespace
     {
-        const StatefulComponentRegistrar<InfectedComponent> s_threatStateRegistration{ "InfectedComponent" };
+        const StatefulComponentAutoRegister<InfectedComponent> s_threatStateRegistration{ "InfectedComponent" };
 
         const SpatialGridLayerDesc kInfectedLayer{ "Infected", WorldPlane::XZ, 0 };
 

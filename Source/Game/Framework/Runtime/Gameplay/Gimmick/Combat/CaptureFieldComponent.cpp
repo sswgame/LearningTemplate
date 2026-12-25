@@ -22,7 +22,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
@@ -69,7 +69,7 @@ namespace sw
             }
         };
 
-        const StatefulComponentRegistrar<CaptureFieldComponent> s_captureFieldStateRegistration{ "CaptureFieldComponent" };
+        const StatefulComponentAutoRegister<CaptureFieldComponent> s_captureFieldStateRegistration{ "CaptureFieldComponent" };
     } // namespace
 
     CaptureFieldComponent::CaptureFieldComponent( GameObject& owner )

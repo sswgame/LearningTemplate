@@ -366,8 +366,8 @@ namespace
     struct OnlineServerRuntimeTest
     {
 
-        const OnlineServerKitRegistrar<ConsumerTestKit> _consumer{ ConsumerTestKit::kName };
-        const OnlineServerKitRegistrar<ProviderTestKit> _provider{ ProviderTestKit::kName };
+        const OnlineServerKitAutoRegister<ConsumerTestKit> _consumer{ ConsumerTestKit::kName };
+        const OnlineServerKitAutoRegister<ProviderTestKit> _provider{ ProviderTestKit::kName };
         SystemMonotonicClock                            _clock{};
         MetricRegistry                                  _metricRegistry{};
         LoopbackStreamNetwork                           _network{};
@@ -508,9 +508,9 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ProviderKitNamesComeFromTheInterfaceTyp
 /** @brief [OnlineServerRuntimeTest] 여러 키트가 내는 인터페이스는 설정에 있는 제공 키트가 건 것을 모두 받고(설정 순서와 상관없이 먼저 선다), 없는 키트 몫은 빠진다 */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationListCollectsEveryListedProvider )
 {
-    const OnlineServerKitRegistrar<ImplementationTestKit<TestImplementationKitA>> implA{ TestImplementationKitA::kName };
-    const OnlineServerKitRegistrar<ImplementationTestKit<TestImplementationKitB>> implB{ TestImplementationKitB::kName };
-    const OnlineServerKitRegistrar<ImplementationListTestKit>                     receiver{ ImplementationListTestKit::kName };
+    const OnlineServerKitAutoRegister<ImplementationTestKit<TestImplementationKitA>> implA{ TestImplementationKitA::kName };
+    const OnlineServerKitAutoRegister<ImplementationTestKit<TestImplementationKitB>> implB{ TestImplementationKitB::kName };
+    const OnlineServerKitAutoRegister<ImplementationListTestKit>                     receiver{ ImplementationListTestKit::kName };
     {
         OnlineServerRuntime runtime;
         const expected<void> result = runtime.initialize( makeSettings( { ImplementationListTestKit::kName, TestImplementationKitB::kName, TestImplementationKitA::kName } ), UnixMilliseconds{ 1000 } );
@@ -535,7 +535,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationListCollectsEveryListedPr
 /** @brief [OnlineServerRuntimeTest] 제공 키트 목록에 없는 키트가 구현을 걸면 기동 오류다 — 받는 쪽보다 늦게 서서 몰래 빠지는 구현을 남기지 않는다 */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationFromAnUnlistedKitStopsStartup )
 {
-    const OnlineServerKitRegistrar<ImplementationTestKit<TestImplementationKitOther>> other{ TestImplementationKitOther::kName };
+    const OnlineServerKitAutoRegister<ImplementationTestKit<TestImplementationKitOther>> other{ TestImplementationKitOther::kName };
     {
         OnlineServerRuntime runtime;
         const expected<void> failed = runtime.initialize( makeSettings( { TestImplementationKitOther::kName } ), UnixMilliseconds{ 1000 } );
@@ -551,8 +551,8 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationFromAnUnlistedKitStopsSta
 /** @brief [OnlineServerRuntimeTest] 제공 키트가 설정에 있어도 필수 인터페이스를 걸지 않았으면 받는 키트의 initialize 를 부르지 않고 기동 오류다(null 로 돌지 않는다) */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, RequiredInterfaceTheProviderDidNotExposeStopsStartup )
 {
-    const OnlineServerKitRegistrar<SilentTestKit>      silent{ SilentTestKit::kName };
-    const OnlineServerKitRegistrar<NeedsSilentTestKit> needsSilent{ NeedsSilentTestKit::kName };
+    const OnlineServerKitAutoRegister<SilentTestKit>      silent{ SilentTestKit::kName };
+    const OnlineServerKitAutoRegister<NeedsSilentTestKit> needsSilent{ NeedsSilentTestKit::kName };
     {
         OnlineServerRuntime runtime;
         const expected<void> failed1 = runtime.initialize( makeSettings( { NeedsSilentTestKit::kName, SilentTestKit::kName } ), UnixMilliseconds{ 1000 } );
@@ -573,7 +573,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, RequiredInterfaceTheProviderDidNotExpos
 /** @brief [OnlineServerRuntimeTest] 순서 없는 목록은 의존이 아니어서 이름 역순으로 제공 키트보다 먼저 서도 start 에서는 그 인터페이스를 받는다 */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, UnorderedInterfaceIsFoundAtStartWithoutOrdering )
 {
-    const OnlineServerKitRegistrar<UnorderedTestKit> unordered{ UnorderedTestKit::kName };
+    const OnlineServerKitAutoRegister<UnorderedTestKit> unordered{ UnorderedTestKit::kName };
     OnlineServerRuntimeDesc                          settings = makeSettings( { ProviderTestKit::kName, UnorderedTestKit::kName } );
     settings._bReverseIndependentKitOrder                     = SW_TRUE; // test.unordered 가 test.provider 보다 먼저 선다
     {
@@ -700,7 +700,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, EmptyKitListStopsStartup )
 /** @brief [OnlineServerRuntimeTest] 서버끼리 나누는 인터페이스를 선택으로 받는 키트는 서버 한 대에서는 없이 서고, 여러 대 구성에서는 제공 키트가 설정에 없으면 기동 오류다 */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, MultiServerNeedsTheKitOfASharedInterface )
 {
-    const OnlineServerKitRegistrar<OptionalSharedTestKit> optionalShared{ OptionalSharedTestKit::kName };
+    const OnlineServerKitAutoRegister<OptionalSharedTestKit> optionalShared{ OptionalSharedTestKit::kName };
     OptionalSharedTestKit                                 kit; // 이름 목록만 본다 — 표식 없는 선택 인터페이스는 들지 않는다
     SW_REQUIRE_EQUAL( kit.getMultiServerKits().size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( string_view( kit.getMultiServerKits()[0] ), string_view( ITestSilent::kProviderKit ) );

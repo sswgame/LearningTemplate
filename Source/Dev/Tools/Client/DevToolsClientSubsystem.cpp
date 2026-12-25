@@ -516,7 +516,7 @@ namespace sw
             [[maybe_unused]] uint8 _reserved             : 7;
         };
 
-        DevToolsClientSubsystem                   s_devToolsClient;
-        const IDevToolsClientSubsystem::Registrar s_devToolsClientRegistrar{ &s_devToolsClient };
+        DevToolsClientSubsystem                      s_devToolsClient;
+        const IDevToolsClientSubsystem::AutoRegister s_devToolsClientAutoRegister{ &s_devToolsClient };
     } // namespace
 } // namespace sw

@@ -39,8 +39,8 @@ namespace sw
     };
 
     /** @brief `SW_LAYOUT_SCHEMA_MIGRATION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( LayoutSchemaMigrationRegistrar, LayoutSchemaMigration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( LayoutSchemaMigrationAutoRegister, LayoutSchemaMigration );
 } // namespace sw
 
 /** @brief 타입 @p typeFqn(글)의 옛 스키마 해시 @p fromSchemaHash 바이트를 읽는 마이그레이션 @p pFunction(`LayoutSchemaMigrationFunction`)을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). */
-#define SW_LAYOUT_SCHEMA_MIGRATION( id, typeFqn, fromSchemaHash, pFunction ) SW_STATIC_REGISTRATION( layoutSchemaMigration, ::sw::LayoutSchemaMigration, ::sw::LayoutSchemaMigrationRegistrar, id, typeFqn, fromSchemaHash, pFunction )
+#define SW_LAYOUT_SCHEMA_MIGRATION( id, typeFqn, fromSchemaHash, pFunction ) SW_STATIC_REGISTRATION( layoutSchemaMigration, ::sw::LayoutSchemaMigration, ::sw::LayoutSchemaMigrationAutoRegister, id, typeFqn, fromSchemaHash, pFunction )

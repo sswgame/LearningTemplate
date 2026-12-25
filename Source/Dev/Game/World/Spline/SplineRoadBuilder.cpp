@@ -211,13 +211,13 @@ namespace sw
             }
         };
 
-        SplineRoadPreview                   s_splineRoadPreview;
-        const ISplineRoadPreview::Registrar s_splineRoadPreviewRegistrar{ &s_splineRoadPreview };
-        const SceneCookProcessorRegistrar   s_splineRoadCookRegistrar{ SplineRoadBuilder::kCookTransform, SplineRoadBuilder::kBakedMeshSuffix, "SplineRoadComponent", &SplineRoadBuilder::bakeObject,
-                                                                       &SplineRoadBuilder::writeBakedMesh };
+        SplineRoadPreview                      s_splineRoadPreview;
+        const ISplineRoadPreview::AutoRegister s_splineRoadPreviewAutoRegister{ &s_splineRoadPreview };
+        const SceneCookProcessorAutoRegister   s_splineRoadCookAutoRegister{ SplineRoadBuilder::kCookTransform, SplineRoadBuilder::kBakedMeshSuffix, "SplineRoadComponent", &SplineRoadBuilder::bakeObject,
+                                                                             &SplineRoadBuilder::writeBakedMesh };
         // 대상 타입이 길인 까닭: 프리팹 부품은 이 이름이 상태 글에 있을 때만 짓는다. 깎는 길이 없는 지형 부품은 바꿀 것이 없다.
-        const SceneCookProcessorRegistrar s_terrainLayerCookRegistrar{ SplineRoadBuilder::kTerrainCookTransform, SplineRoadBuilder::kCookedHeightfieldSuffix, "SplineRoadComponent",
-                                                                       &SplineRoadBuilder::bakeTerrainObject, &SplineRoadBuilder::writeCookedHeightfield };
+        const SceneCookProcessorAutoRegister s_terrainLayerCookAutoRegister{ SplineRoadBuilder::kTerrainCookTransform, SplineRoadBuilder::kCookedHeightfieldSuffix, "SplineRoadComponent",
+                                                                             &SplineRoadBuilder::bakeTerrainObject, &SplineRoadBuilder::writeCookedHeightfield };
     } // namespace
 
     bool SplineRoadBuilder::isInSection( const SplineRoadSection& section, float32 fraction )

@@ -20,7 +20,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Content/IDirectoryWatcher.h"

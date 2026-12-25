@@ -10,7 +10,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 #include <cstring>
 #include <openssl/bio.h>

@@ -17,7 +17,7 @@
 #include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
@@ -27,7 +27,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<ContentRulesComponent> s_contentRulesStateRegistration{ "ContentRulesComponent" };
+        const StatefulComponentAutoRegister<ContentRulesComponent> s_contentRulesStateRegistration{ "ContentRulesComponent" };
     } // namespace
 
     ContentRulesComponent::ContentRulesComponent( GameObject& owner )

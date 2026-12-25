@@ -18,7 +18,7 @@ constexpr sw::CommandLineOption kLayerPath{ "layer-test-dir" };
 constexpr sw::CommandLineOption kLayerOffset{ "layer-test-offset", -1, 100 };
 constexpr sw::CommandLineOption kLayerRun{ "layer-test-run", sw::CommandLineRunKind::Unattended };
 
-const sw::CommandLineOptionRegistrar s_arrLayerRegistrar[] = {
+const sw::CommandLineOptionAutoRegister s_arrLayerAutoRegister[] = {
     { kLayerFlag, false }, { kLayerCheck, false }, { kLayerPath, sw::CommandLineDiskPath{} }, { kLayerOffset, 0 }, { kLayerRun, "" },
 };
 

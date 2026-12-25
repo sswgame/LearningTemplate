@@ -19,7 +19,7 @@ namespace sw
             static shared_ptr<const AssetIdentityRules> loadAtStartup()
             {
                 shared_ptr<AssetIdentityRules> pLoaded = make_shared<AssetIdentityRules>();
-                if ( AssetIdentityProjectRules::load( EngineDefaultSettingsRegistrar::getProjectRoot(), *pLoaded ) == false )
+                if ( AssetIdentityProjectRules::load( EngineDefaultSettingsAutoRegister::getProjectRoot(), *pLoaded ) == false )
                     return nullptr;
                 return pLoaded;
             }
@@ -41,6 +41,6 @@ namespace sw
 
     const AssetIdentityRules& AssetIdentityProjectRules::get()
     {
-        return EngineStartupSettings<AssetIdentityRules, &AssetIdentityProjectRulesInternal::loadAtStartup, &EngineDefaultSettingsRegistrar::isSourceTree>::get();
+        return EngineStartupSettings<AssetIdentityRules, &AssetIdentityProjectRulesInternal::loadAtStartup, &EngineDefaultSettingsAutoRegister::isSourceTree>::get();
     }
 } // namespace sw

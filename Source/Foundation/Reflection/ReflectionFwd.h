@@ -44,9 +44,9 @@ namespace sw
     class PropertyName; // 정의는 ReflectionMacros.h
 
     template <typename TDesc>
-    struct DescRegistrar;
-    using TypeRegistrar = DescRegistrar<TypeDesc>;     ///< 생성 코드의 타입 등록자(`DescRegistrar.h`)
-    using EnumRegistrar = DescRegistrar<EnumInfoDesc>; ///< 생성 코드의 열거형 등록자
+    struct DescAutoRegister;
+    using TypeAutoRegister = DescAutoRegister<TypeDesc>;     ///< 생성 코드의 타입 등록자(`DescAutoRegister.h`)
+    using EnumAutoRegister = DescAutoRegister<EnumInfoDesc>; ///< 생성 코드의 열거형 등록자
 
     /** @brief 상태 바이트 스트림(Engine `StateIO`)의 빈 바탕입니다. 반사 몸통은 Engine 아래 층이라 값 형식 코덱이 이 이름으로 받고 `StateIO` 가 물려받습니다. */
     class StateIOBase

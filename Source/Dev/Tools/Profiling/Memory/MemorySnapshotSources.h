@@ -101,8 +101,8 @@ namespace sw
     };
 
     /** @brief `SW_MEMORY_SNAPSHOT_SOURCE` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( MemorySnapshotSourceRegistrar, MemorySnapshotSourceRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( MemorySnapshotSourceAutoRegister, MemorySnapshotSourceRegistration );
 } // namespace sw
 
 /** @brief 메모리 스냅숏 원천을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_MEMORY_SNAPSHOT_SOURCE( id, pName, pFunction ) SW_STATIC_REGISTRATION( memorySnapshotSource, ::sw::MemorySnapshotSourceRegistration, ::sw::MemorySnapshotSourceRegistrar, id, pName, pFunction )
+#define SW_MEMORY_SNAPSHOT_SOURCE( id, pName, pFunction ) SW_STATIC_REGISTRATION( memorySnapshotSource, ::sw::MemorySnapshotSourceRegistration, ::sw::MemorySnapshotSourceAutoRegister, id, pName, pFunction )

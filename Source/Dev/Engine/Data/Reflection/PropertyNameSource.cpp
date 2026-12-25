@@ -120,7 +120,7 @@ namespace sw
             }
         };
 
-        const PropertyNameCheck                 s_propertyNameCheck{};
-        const IPropertyNameValidator::Registrar s_propertyNameCheckRegistrar{ &s_propertyNameCheck };
+        const PropertyNameCheck                    s_propertyNameCheck{};
+        const IPropertyNameValidator::AutoRegister s_propertyNameCheckAutoRegister{ &s_propertyNameCheck };
     } // namespace
 } // namespace sw

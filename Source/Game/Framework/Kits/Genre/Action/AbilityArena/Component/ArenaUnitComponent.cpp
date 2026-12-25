@@ -14,7 +14,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
@@ -42,7 +42,7 @@ namespace sw
             static float3 makeFacingRotation( const float3& facing ) { return float3{ 0.0f, OrientationUtil::computeYaw( facing ), 0.0f }; }
         };
 
-        const StatefulComponentRegistrar<ArenaUnitComponent> s_arenaUnitComponentStateRegistration{ "ArenaUnitComponent" };
+        const StatefulComponentAutoRegister<ArenaUnitComponent> s_arenaUnitComponentStateRegistration{ "ArenaUnitComponent" };
     } // namespace
 
     ArenaUnitComponent::ArenaUnitComponent( GameObject& owner )

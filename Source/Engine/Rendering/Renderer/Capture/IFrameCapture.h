@@ -1,7 +1,7 @@
 /**
  * @file IFrameCapture.h
  * @brief 렌더러가 그린 이미지를 CPU 로 읽어 내는 창구입니다. Present 결과 캡처 텍스처, 트랜지언트 첨부, 임의 2D 텍스처를 읽습니다.
- * @details 구현(`FrameCapture`)은 개발 도구(`Dev/Tools/Client/Capture`)가 정적 등록자(`Registrar`)로 만들기 함수를 건다. 읽는 쪽(사진 개발 명령 · 자동화 `<Screenshot>` ·
+ * @details 구현(`FrameCapture`)은 개발 도구(`Dev/Tools/Client/Capture`)가 정적 등록자(`AutoRegister`)로 만들기 함수를 건다. 읽는 쪽(사진 개발 명령 · 자동화 `<Screenshot>` ·
  *          에디터 사진 · 썸네일 · 반사 프로브 굽기)이 모두 개발 · 에디터 기능이라 배포 구성 · 전용 서버는 그 소스를 짓지 않고 `create` 가 nullptr 이다.
  *          그때 렌더러는 캡처 없이 그리고 사진 요청은 "쓰지 못함" 으로 끝난다(`Screenshot.NoPresentCapture`). 언리얼이 스크린샷 · 프레임 그랩(`FScreenshotRequest` ·
  *          `FFrameGrabber`)을 장면 렌더러 밖에 두는 것과 같은 구조이고, 등록 틀은 렌더 디버그 검사(`IRenderDebugHook`)와 같다.
@@ -109,7 +109,7 @@ namespace sw
         /** @brief 만들기 함수를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 것이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. 이미지에 하나다. */
         [[nodiscard]] static Subscription subscribe( Factory factory );
 
-        /** @struct Registrar @brief 개발 도구가 정적 객체로 만들기 함수를 겁니다. 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
-        SW_DEFINE_STATIC_REGISTRAR( Registrar, Factory, &IFrameCapture::subscribe );
+        /** @struct AutoRegister @brief 개발 도구가 정적 객체로 만들기 함수를 겁니다. 공통 틀 `StaticAutoRegister` 라 건 이미지가 내려가면 뗀다. */
+        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, Factory, &IFrameCapture::subscribe );
     };
 } // namespace sw

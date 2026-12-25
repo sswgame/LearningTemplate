@@ -15,7 +15,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"

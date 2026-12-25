@@ -21,7 +21,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/Interface/IDamageNumberSink.h"
 #include "Game/Framework/Runtime/Character/Movement/MovementConstraint.h"
@@ -2090,7 +2090,7 @@ namespace sw
     namespace
     {
         /** @brief 어트리뷰트를 바꾸는 이펙트 · 어빌리티 세트를 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 빠뜨린 게임만 불러오기로 회복된다). */
-        const StatefulComponentRegistrar<AbilitySystemComponent> s_abilitySystemComponentStateRegistration{ "AbilitySystemComponent" };
+        const StatefulComponentAutoRegister<AbilitySystemComponent> s_abilitySystemComponentStateRegistration{ "AbilitySystemComponent" };
 
         struct AbilitySystemComponentInternal
         {

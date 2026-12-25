@@ -179,7 +179,7 @@ namespace sw
         PropertyRangeReadFunction _pReadMaxRange;
         /**
          * @brief `EditCondition` 식을 판정하는 함수입니다. 조건이 없으면 nullptr 입니다. 글(`PropertyEditorMetadata::_editCondition`)은 문서 · 덤프용입니다.
-         * @details 생성기가 멤버 읽기와 칸 타입으로 한정한 열거자로 내므로 없는 이름 · 열거자는 컴파일 오류다. 비공개 칸을 읽으려면 `Registrar<T>` 안에서 나가야 해서
+         * @details 생성기가 멤버 읽기와 칸 타입으로 한정한 열거자로 내므로 없는 이름 · 열거자는 컴파일 오류다. 비공개 칸을 읽으려면 `DescProvider<T>` 안에서 나가야 해서
          *          에디터 메타데이터 단위가 아니라 등록 단위에 있다(포인터 하나).
          */
         PropertyEditConditionFunction _pEditCondition;

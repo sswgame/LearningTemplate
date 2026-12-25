@@ -95,16 +95,16 @@ namespace sw
         [[nodiscard]] SW_API static Subscription subscribeOverride( RenderFrameSettingsOverride settingsOverride );
     };
 
-    /** @brief `SW_RENDER_FRAME_SETTINGS_OVERRIDE` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar`). */
-    SW_DEFINE_STATIC_REGISTRAR( RenderFrameSettingsOverrideRegistrar, RenderFrameSettingsOverride, &RenderFrameSettings::subscribeOverride );
+    /** @brief `SW_RENDER_FRAME_SETTINGS_OVERRIDE` 가 두는 정적 등록자입니다(공통 틀 `StaticAutoRegister`). */
+    SW_DEFINE_STATIC_AUTO_REGISTER( RenderFrameSettingsOverrideAutoRegister, RenderFrameSettingsOverride, &RenderFrameSettings::subscribeOverride );
 } // namespace sw
 
 /**
  * @brief 렌더 설정 사본을 덮는 함수를 붙입니다(개발 전용 .cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다.
  * @details 진단 · 비교 스위치(컬링 끄기 · 배치 묶기 끄기 …)를 런타임 파일의 일반 변수로 두면 배포 바이너리가 그 스위치를 받는다 — 변수는 개발 도구에만 있고 런타임은 이 창구만 둔다.
  */
-#define SW_RENDER_FRAME_SETTINGS_OVERRIDE( id, settingsOverride )                       \
-    static const ::sw::RenderFrameSettingsOverrideRegistrar sw_renderFrameSettings_##id \
-    {                                                                                   \
-        settingsOverride                                                                \
+#define SW_RENDER_FRAME_SETTINGS_OVERRIDE( id, settingsOverride )                          \
+    static const ::sw::RenderFrameSettingsOverrideAutoRegister sw_renderFrameSettings_##id \
+    {                                                                                      \
+        settingsOverride                                                                   \
     }

@@ -148,7 +148,7 @@ namespace sw
         };
 
         /** @brief 게임 모듈이 로드된 동안 이 게임을 한 프로세스 재생의 게임 목록에 올립니다(만드는 함수가 이 모듈의 코드라 모듈이 내려가기 전에 빠진다). */
-        const NetSimulationGameRegistrar s_meadowNetSimulationRegistrar{ MeadowNetSimulationGame::kName, &MeadowNetSimulationGame::create, kMeadowFraming };
+        const NetSimulationGameAutoRegister s_meadowNetSimulationAutoRegister{ MeadowNetSimulationGame::kName, &MeadowNetSimulationGame::create, kMeadowFraming };
     } // namespace
 
     unique_ptr<INetSimulationSession> MeadowNetSimulationGame::createSession( NetSimulationWorld& world )

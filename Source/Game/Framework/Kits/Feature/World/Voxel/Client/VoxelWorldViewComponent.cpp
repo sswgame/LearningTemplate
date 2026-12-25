@@ -21,7 +21,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 #include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

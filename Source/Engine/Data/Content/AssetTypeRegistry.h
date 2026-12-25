@@ -1,6 +1,6 @@
 /**
  * @file AssetTypeRegistry.h
- * @brief 에셋 종류 하나의 정의(`AssetTypeDesc`)와 그 등록표입니다. 종류를 더하는 일은 등록 줄(`SW_ASSET_TYPE`, `AssetTypeRegistrar.h`) 하나입니다.
+ * @brief 에셋 종류 하나의 정의(`AssetTypeDesc`)와 그 등록표입니다. 종류를 더하는 일은 등록 줄(`SW_ASSET_TYPE`, `AssetTypeAutoRegister.h`) 하나입니다.
  * @details 한 종류의 사실(접미사 · 쿠킹 역할 · 판 · 경로 규칙 · 로더 · 메모리 태그)을 여러 표에 따로 적으면 한쪽만 늘어난다. 그래서 파생하는 쪽(쿠킹 경로 `AssetCookPath`,
  *          판 검사, 팩 쿠커의 잔재 판정, 카탈로그 편집기, 공유 캐시)이 모두 이 표를 읽는다. 언리얼 `UAssetManager` 의 Primary Asset Type 설정 · 유니티 `ScriptableObject` 타입 목록에 해당한다(기억에 의존).
  *          - 경로 규칙은 접미사 표와 다르다: 접미사는 쿠킹 역할을 정하고, 경로 규칙(`AssetPathRule`)은 접미사로 가를 수 없는 엔진 설정 파일(`ui_scale.xml`)을 가른다.
@@ -10,7 +10,7 @@
  *          - 접미사 우선순위는 이 표가 정렬로 가진다: 가장 긴 접미사가 먼저, 길이가 같으면 등록 순이다(`.scene.xml` 이 `.scene` 보다 먼저). 표의 적은 순서에 기대지 않는다.
  *          - 종류의 열쇠는 이름(`_name`)이다. 정의는 헤더의 `static constexpr` 라 DLL 마다 사본이 있을 수 있어 주소로 비교하지 않는다.
  *          - 등록 줄은 정의를 가진 기능의 .cpp 에 둔다. 공유 캐시가 있는 종류는 캐시 등록 줄(`SW_SHARED_ASSET_CACHE` · `SW_MODULE_SHARED_ASSET_CACHE`)이 같은 정의로 이 등록을 대신한다 —
- *            캐시의 종류 이름 · 로더가 이 정의 한 벌에서 나온다. 모듈 이미지의 종류는 모듈 등록이 붙이고 뗀다(`AssetTypeRegistrar`).
+ *            캐시의 종류 이름 · 로더가 이 정의 한 벌에서 나온다. 모듈 이미지의 종류는 모듈 등록이 붙이고 뗀다(`AssetTypeAutoRegister`).
  *          - 이름 · 접미사가 겹치는 등록은 표가 받지 않고 문제로 남긴다(`collectProblems` — `AssetTypeRegistryTest` 가 본다).
  *          - 에셋 파일 형식은 XML 이나 바이너리다. JSON 접미사는 쿠킹 입력(`CookSource` — 쿠킹이 바이너리로 바꾼다)만 받고,
  *            그대로 읽는 접미사(`Plain` · `Cooked`)로는 올리지 못한다(`isSuffixFormatAllowed`). JSON 은 도구 · 설정 데이터의 형식이다.
@@ -304,7 +304,7 @@ namespace sw
     /**
      * @class AssetTypeRegistry
      * @brief 등록된 에셋 종류의 표입니다. 파일 머리말 참고. 정적 초기화와 모듈 적재 · 해제에서 고치고, 그 밖에서는 읽기만 합니다.
-     * @details 올리기는 등록자(`AssetTypeRegistrar`)가 든 구독 하나다. 이름이나 접미사가 이미 올라온 종류와 겹치면 올리지 않고 문제로 남기고, 구독이 풀리면 내린다.
+     * @details 올리기는 등록자(`AssetTypeAutoRegister`)가 든 구독 하나다. 이름이나 접미사가 이미 올라온 종류와 겹치면 올리지 않고 문제로 남기고, 구독이 풀리면 내린다.
      */
     class SW_API AssetTypeRegistry
     {

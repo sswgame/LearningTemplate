@@ -22,8 +22,8 @@
 #include "Engine/Rendering/Renderer/Interface/DeviceChangeSequence.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 #include "Engine/System/Module/ModuleInstanceUtil.h"
-#include "Engine/System/Module/ModuleRegistrarHeads.h"
 #include "Engine/UI/Interface/IEngineUI.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 

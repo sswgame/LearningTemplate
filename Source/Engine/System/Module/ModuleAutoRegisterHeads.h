@@ -1,5 +1,5 @@
 /**
- * @file ModuleRegistrarHeads.h
+ * @file ModuleAutoRegisterHeads.h
  * @brief 동적으로 로드한 모듈의 리플렉션 타입(컴포넌트 생성 함수 포함)과 전역 변수를 등록 · 정리합니다.
  */
 #pragma once
@@ -10,48 +10,48 @@
 
 namespace sw
 {
-    struct EngineDefaultSettingsRegistrar;
-    struct GlobalVariableRegistrar;
-    class ModuleObjectRegistrar;
-    class ModuleSubsystemRegistrar;
+    struct EngineDefaultSettingsAutoRegister;
+    struct GlobalVariableAutoRegister;
+    class ModuleObjectAutoRegister;
+    class ModuleSubsystemAutoRegister;
 
     namespace engine
     {
         /**
-         * @struct ModuleRegistrarHeads
+         * @struct ModuleAutoRegisterHeads
          * @brief 라이브러리 하나의 정적 등록자 목록 머리 모음입니다. 핫 리로드는 이 묶음째 떼어 두었다 커밋 때 올리고, 중단하면 되돌립니다.
-         * @details 등록자 종류를 늘리면 여기 칸 하나와 함께 `peekGlobalRegistrarHeads` · `setGlobalRegistrarHeads` 에 한 줄씩, 올리고 내리는 단계
+         * @details 등록자 종류를 늘리면 여기 칸 하나와 함께 `peekGlobalAutoRegisterHeads` · `setGlobalAutoRegisterHeads` 에 한 줄씩, 올리고 내리는 단계
          *          (`registerModuleTypes` · `unregisterModuleTypes`)를 더한다. 핫 리로드 쪽은 고칠 것이 없다.
          */
-        struct ModuleRegistrarHeads
+        struct ModuleAutoRegisterHeads
         {
-            TypeRegistrar*            _pType{ nullptr };
-            EnumRegistrar*            _pEnum{ nullptr };
-            GlobalVariableRegistrar*  _pVariable{ nullptr };  ///< 타입과 달리 캐시해 두었다 다시 쓰지 않는다 — 같은 이름을 두 번 올리면 매니저가 경고하고 무시하므로, 새로 뗀 것만 올린다.
-            ModuleObjectRegistrar*    _pObject{ nullptr };    ///< 변수와 같다 — 새로 뗀 것만 붙이고(`attach`), 모듈을 내리기 전에 뗀다(`detach`).
-            ModuleSubsystemRegistrar* _pSubsystem{ nullptr }; ///< 변수와 같다 — 새로 뗀 것만 모듈 이름의 자식 범위에 세우고(`ModuleRegistrationHostSubsystem::mountModule`), 모듈을 내리기 전에 걷는다.
+            TypeAutoRegister*            _pType{ nullptr };
+            EnumAutoRegister*            _pEnum{ nullptr };
+            GlobalVariableAutoRegister*  _pVariable{ nullptr };  ///< 타입과 달리 캐시해 두었다 다시 쓰지 않는다 — 같은 이름을 두 번 올리면 매니저가 경고하고 무시하므로, 새로 뗀 것만 올린다.
+            ModuleObjectAutoRegister*    _pObject{ nullptr };    ///< 변수와 같다 — 새로 뗀 것만 붙이고(`attach`), 모듈을 내리기 전에 뗀다(`detach`).
+            ModuleSubsystemAutoRegister* _pSubsystem{ nullptr }; ///< 변수와 같다 — 새로 뗀 것만 모듈 이름의 자식 범위에 세우고(`ModuleRegistrationHostSubsystem::mountModule`), 모듈을 내리기 전에 걷는다.
             /// 변수와 같다. 새로 뗀 것만 모듈 이름으로 읽어 칸에 걸고(`EngineDefaultAssetsSubsystem::loadDefaultSettings`), 모듈을 내리기 전에 뗀다. 호스트 몫은 기동이 엔진 기본 에셋을 읽은 뒤 걷는다.
-            const EngineDefaultSettingsRegistrar* _pDefaultSettings{ nullptr };
+            const EngineDefaultSettingsAutoRegister* _pDefaultSettings{ nullptr };
         };
 
         /** @brief 전역 머리들을 그대로 읽습니다(비우지 않습니다). */
-        [[nodiscard]] SW_API ModuleRegistrarHeads peekGlobalRegistrarHeads();
+        [[nodiscard]] SW_API ModuleAutoRegisterHeads peekGlobalAutoRegisterHeads();
         /** @brief 전역 머리들을 @p heads 로 놓습니다. 기본값을 넘기면 모두 비웁니다(올린 쪽이 걷어 간 뒤, 또는 중단한 로드를 되돌릴 때). */
-        SW_API void setGlobalRegistrarHeads( const ModuleRegistrarHeads& heads );
+        SW_API void setGlobalAutoRegisterHeads( const ModuleAutoRegisterHeads& heads );
 
         /**
          * @brief 동적 모듈 하나의 이름 찍힌 등록자(전역 변수)가 모두 @p moduleName 의 것인지 봅니다.
-         * @details 등록자는 정의한 대상의 이름(`SW_GAME_REGISTRAR_MODULE`)으로 오르고 그 이름으로 내린다. 올리는 쪽 이름과 다르면 다른 이미지(먼저 올려야 할 공용 모듈)의
+         * @details 등록자는 정의한 대상의 이름(`SW_GAME_AUTO_REGISTER_MODULE`)으로 오르고 그 이름으로 내린다. 올리는 쪽 이름과 다르면 다른 이미지(먼저 올려야 할 공용 모듈)의
          *          등록자가 섞인 것이다 — 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] SW_API bool verifyModuleRegistrars( string_view moduleName, const ModuleRegistrarHeads& heads );
+        [[nodiscard]] SW_API bool verifyModuleAutoRegisterNames( string_view moduleName, const ModuleAutoRegisterHeads& heads );
 
         /**
-         * @brief @p heads 로부터 모듈의 타입 · 전역 변수 · 모듈 서브시스템 · 등록 줄을 올립니다(`ModuleRegistrarHeads` 참고). 컴포넌트 생성 함수는 타입(`TypeInfo::_addComponent`)과 함께 오릅니다.
-         * @details @p heads 는 `verifyModuleRegistrars` 를 지난 것이다. 동적 모듈은 이미지를 쥔 `ModuleLibrary::registerTypes` 하나로 부른다 — 머리와 등록 깃발이 한 수명에 묶인다.
+         * @brief @p heads 로부터 모듈의 타입 · 전역 변수 · 모듈 서브시스템 · 등록 줄을 올립니다(`ModuleAutoRegisterHeads` 참고). 컴포넌트 생성 함수는 타입(`TypeInfo::_addComponent`)과 함께 오릅니다.
+         * @details @p heads 는 `verifyModuleAutoRegisterNames` 를 지난 것이다. 동적 모듈은 이미지를 쥔 `ModuleLibrary::registerTypes` 하나로 부른다 — 머리와 등록 깃발이 한 수명에 묶인다.
          * @return 기본 설정을 못 읽었거나 모듈 서브시스템이 서지 못하면 그때까지 올린 것을 걷고(`unregisterModuleTypes`) false 입니다. 까닭은 그 단계가 로그로 남겼다.
          */
-        [[nodiscard]] SW_API bool registerModuleTypes( string_view moduleName, const ModuleRegistrarHeads& heads );
+        [[nodiscard]] SW_API bool registerModuleTypes( string_view moduleName, const ModuleAutoRegisterHeads& heads );
 
         /**
          * @brief 기동 때 호스트에 링크된 라이브러리(Engine · App · Server · DevTools, 배포는 정적 링크한 모든 모듈)의 등록자를 걷어 올립니다(`ReflectionSubsystem`).
@@ -69,7 +69,7 @@ namespace sw
         SW_API void unregisterGlobalVariableEnumNames();
 
         /**
-         * @brief DLL 언로드 직전: 구독자에게 알리고(`ModulePhase::Unloading`), 모듈의 등록자를 떼고(`ModuleObjectRegistrar::detach`),
+         * @brief DLL 언로드 직전: 구독자에게 알리고(`ModulePhase::Unloading`), 모듈의 등록자를 떼고(`ModuleObjectAutoRegister::detach`),
          *        해당 모듈 타입의 살아 있는 컴포넌트를 지우고, 모듈 서브시스템의 자식 범위를 걷고(`ModuleRegistrationHostSubsystem::unmountModule`),
          *        리플렉션 타입(생성 함수 포함) · 전역 변수를 정리합니다.
          * @details 레지스트리 연산이라 구성과 무관하게 있다(배포도 게임 인스턴스를 내릴 때 같은 길로 부른다 — 정적 링크라 그 이름으로 오른 것이 없으면 할 일이 없다).

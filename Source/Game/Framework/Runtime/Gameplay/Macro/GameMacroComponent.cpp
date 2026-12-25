@@ -9,7 +9,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/QuickSlot/QuickSlotComponent.h"
 
@@ -19,7 +19,7 @@ namespace sw
 {
     namespace
     {
-        const StatefulComponentRegistrar<GameMacroComponent> s_skillMacroStateRegistration{ "GameMacroComponent" };
+        const StatefulComponentAutoRegister<GameMacroComponent> s_skillMacroStateRegistration{ "GameMacroComponent" };
 
         /** @brief 매크로 조건 · 행동을 같은 오브젝트의 어빌리티 시스템과 퀵슬롯에 잇습니다. */
         class GameMacroSink : public IGameMacroContext

@@ -23,11 +23,11 @@
 
 namespace sw
 {
-    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedPartWeight, "ValidatedPart._weight", &findStaticType<ValidatedPart>, "_weight",
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorAutoRegister, ValidatedPartWeight, "ValidatedPart._weight", &findStaticType<ValidatedPart>, "_weight",
                             &ValidatedPart::validateWeight );
-    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedSubjectName, "ValidatedSubject._name", &findStaticType<ValidatedSubject>, "_name",
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorAutoRegister, ValidatedSubjectName, "ValidatedSubject._name", &findStaticType<ValidatedSubject>, "_name",
                             &ValidatedSubject::validateName );
-    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedSubjectRange, "ValidatedSubject._max", &findStaticType<ValidatedSubject>, "_max",
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorAutoRegister, ValidatedSubjectRange, "ValidatedSubject._max", &findStaticType<ValidatedSubject>, "_max",
                             &ValidatedSubject::validateRange );
 } // namespace sw
 

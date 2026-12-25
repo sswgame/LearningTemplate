@@ -582,7 +582,7 @@ namespace sw
                 continue;
             }
 
-            // 리플렉션 매크로가 지워진 뒤에도 이전 registrar 가 남아 계속 컴파일되지 않도록 빈 산출물을 쓴다.
+            // 리플렉션 매크로가 지워진 뒤에도 이전 등록자가 남아 계속 컴파일되지 않도록 빈 산출물을 쓴다.
             if ( ReflectionPipelineInternal::hasReflectionKeywords( content ) == false )
             {
                 SW_LOG_TRACE_ID( "ReflectionPipeline.NoReflectionAnnotationsFound", "No reflection annotations found, emitting empty output: %#", inputFile.str() );
@@ -786,7 +786,7 @@ namespace sw
         const bool          bNeedsInline   = paths.isInline() && bHasReflection;
         if ( bNeedsInline && ReflectionPipelineInternal::includesFile( context.getTranslationUnit(), paths._cppPath ) == false )
         {
-            SW_LOG_ERROR_ID( "ReflectionPipeline.InlineNotIncluded", "%# has reflected types but does not include \"%#\" - add that include at the end of the file, at global scope (the registrars are generated there)",
+            SW_LOG_ERROR_ID( "ReflectionPipeline.InlineNotIncluded", "%# has reflected types but does not include \"%#\" - add that include at the end of the file, at global scope (the registrations are generated there)",
                              inputFile.str(), PathText::getFileNamePart( paths._cppPath.str() ) );
             return false;
         }

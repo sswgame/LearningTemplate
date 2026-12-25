@@ -65,7 +65,7 @@ Scripts/lint/rules/code_patterns/hand_written_patterns.py
    (`formatString` 이 `문장: 대상` 으로 쓴다), 글로 들고 가면 `toString( const Error& )`, 감싸기는 `Error( kind, "문장", 안쪽 )`, 맥락은 `prependDetail` 이다.
    손으로 펼치면 자리마다 사이 글(` (…)` · ` - ` · `: `)과 순서가 갈렸다(2026-12 `error-text` 가 338 곳을 모았다). `Error` 생성자 · `toString` 정본만 두 칸을 따로 읽는다.
    형식으로 못 막는 까닭: `message()` · `detail()` 은 분기 · 테스트가 쓰는 공개 함수이고, 걸리는 것은 두 값을 이웃 인자로 함께 넘기는지다.
-16. 상태를 선언하고 코덱에 올리지 않은 컴포넌트: `SW_DECLARE_STATE_IO*` 를 둔 컴포넌트는 `StatefulComponentRegistrar` · `registerStatefulComponent` 로 올라야 세이브 · 핫 리로드 · 스트리밍에 실린다.
+16. 상태를 선언하고 코덱에 올리지 않은 컴포넌트: `SW_DECLARE_STATE_IO*` 를 둔 컴포넌트는 `StatefulComponentAutoRegister` · `registerStatefulComponent` 로 올라야 세이브 · 핫 리로드 · 스트리밍에 실린다.
    빠지면 컴파일 · 로그 없이 상태만 사라진다. 저장소 전체 검사(`lint --all`)에서만 본다.
    형식으로 못 막는 까닭: 등록은 선언과 다른 번역 단위의 정적 객체라 컴파일러가 빠진 것을 모른다.
 17. 기계의 경로 글: 드라이브 문자 · `/home/` · `/Users/` 로 시작하는 문자열 리터럴. 그 기계에만 있는 경로이고 배포 바이너리에 남는다.
@@ -135,7 +135,7 @@ LOCAL_PATH_PATTERN = re.compile(r'"(?:[A-Za-z]:(?:/|\\\\)|/home/|/Users/)')   # 
 STATE_FACTS = ("stateDeclared", "stateRegistered")
 STATE_CLASS = re.compile(r"^\s*class\s+(?:SW_\w+\s+)?(\w+Component)\b(?!\s*;)", re.M)
 STATE_DECLARE = re.compile(r"^\s*SW_DECLARE_(?:STATE_IO\w*|DEFERRED_STATE_RESTORE)\s*\(", re.M)
-STATE_REGISTRATION = re.compile(r"\b(?:StatefulComponentRegistrar|registerStatefulComponent|ComponentStateCodec::make)\s*<\s*(?:\w+::)*(\w+)\s*>|\bSW_COMPONENT_STATE_CODEC\w*\(\s*(?:\w+::)*(\w+)")
+STATE_REGISTRATION = re.compile(r"\b(?:StatefulComponentAutoRegister|registerStatefulComponent|ComponentStateCodec::make)\s*<\s*(?:\w+::)*(\w+)\s*>|\bSW_COMPONENT_STATE_CODEC\w*\(\s*(?:\w+::)*(\w+)")
 
 
 def _get_scan_key(match: re.Match[str]) -> str:
@@ -237,7 +237,7 @@ def _find_state_facts(path: str, code: str) -> list[tuple[str, str, str]]:
 def _find_unregistered_state(found: Mapping[str, list[tuple[str, str, str]]]) -> list[str]:
     facts = [item for items in found.values() for item in items]
     registered = {name for kind, name, _ in facts if kind == "stateRegistered"}
-    return [f"{path}: {name} 는 상태 직렬화를 선언했는데 코덱에 올리지 않아 상태가 조용히 빠진다 — 컴포넌트 .cpp 에 `StatefulComponentRegistrar<{name}>` 를 둔다"
+    return [f"{path}: {name} 는 상태 직렬화를 선언했는데 코덱에 올리지 않아 상태가 조용히 빠진다 — 컴포넌트 .cpp 에 `StatefulComponentAutoRegister<{name}>` 를 둔다"
             for kind, name, path in facts if kind == "stateDeclared" and name not in registered]
 
 
@@ -429,6 +429,6 @@ class HandWrittenPart(RulePart):
         declaring = "class SW_GAME_API ABComponent : public Component\n{\n    SW_DECLARE_STATE_IO_IN_PLACE();\n};\n"
         declared = _find_state_facts("Source/A/a.h", declaring)
         assert len(_find_unregistered_state({"Source/A/a.h": declared})) == 1
-        for registration in ('const StatefulComponentRegistrar<ABComponent> s_r{ "ABComponent" };', "getStateSnapshot().registerStatefulComponent<sw::ABComponent>();"):
+        for registration in ('const StatefulComponentAutoRegister<ABComponent> s_r{ "ABComponent" };', "getStateSnapshot().registerStatefulComponent<sw::ABComponent>();"):
             assert _find_unregistered_state({"Source/A/a.h": declared, "Source/A/a.cpp": _find_state_facts("Source/A/a.cpp", registration)}) == [], registration
         assert _find_state_facts("Source/A/a.h", "class ABComponent;\nstruct V\n{\n    SW_DECLARE_STATE_IO();\n};\n") == [], "앞 선언 · 값 형식은 컴포넌트가 아니다"

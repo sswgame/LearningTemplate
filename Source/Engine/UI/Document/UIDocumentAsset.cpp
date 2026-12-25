@@ -11,7 +11,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIndex.h"
-#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"

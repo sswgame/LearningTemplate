@@ -18,7 +18,7 @@
 namespace sw
 {
     /** @brief 한 빌드에 하나만 올라야 하는 등록자(@p pKinds 는 복수형 이름, 예: "audio device backends")가 둘 올랐다고 두 이름과 함께 적고 멈춥니다(`RegistrationChain::findSingle`). */
-    [[noreturn]] SW_API void reportDuplicateRegistrar( const utf8* pKinds, const utf8* pFirstName, const utf8* pSecondName );
+    [[noreturn]] SW_API void reportDuplicateAutoRegister( const utf8* pKinds, const utf8* pFirstName, const utf8* pSecondName );
 
     /**
      * @class RegistrationChain
@@ -55,7 +55,7 @@ namespace sw
         T* findSingle( const utf8* pKinds ) const
         {
             if ( _pHead != nullptr && _pHead->_pNext != nullptr )
-                reportDuplicateRegistrar( pKinds, _pHead->_pName, _pHead->_pNext->_pName );
+                reportDuplicateAutoRegister( pKinds, _pHead->_pName, _pHead->_pNext->_pName );
             return _pHead;
         }
 
@@ -78,7 +78,7 @@ namespace sw
 /**
  * @brief 등록 사슬(`RegistrationChain<T>`)을 함수 지역 정적으로 돌려주는 함수 @p getName 을 정의합니다(.cpp 에서 — 이미지마다 하나라 헤더에 두지 않는다).
  * @details 사슬은 상수 초기화라 다른 TU · DLL 의 등록자가 먼저 와도 빈 채로 서 있고, 소멸자가 없어 종료 순서도 타지 않는다.
- *          클래스 정적 멤버의 바깥 정의로도 쓴다(`SW_DEFINE_REGISTRATION_CHAIN( TypeRegistrar::getChain, TypeRegistrar )`).
+ *          클래스 정적 멤버의 바깥 정의로도 쓴다(`SW_DEFINE_REGISTRATION_CHAIN( TypeAutoRegister::getChain, TypeAutoRegister )`).
  */
 #define SW_DEFINE_REGISTRATION_CHAIN( getName, T )   \
     ::sw::RegistrationChain<T>& getName()            \

@@ -26,5 +26,5 @@ namespace sw
     } // namespace
 } // namespace sw
 
-SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, NavArea, "NavArea", "navigation areas (navmeshsettings.xml)",
+SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceAutoRegister, NavArea, "NavArea", "navigation areas (navmeshsettings.xml)",
                         "it bakes as plain ground", ::sw::PropertyNameEmpty::Allowed, &::sw::NavAreaNameSourcesInternal::collectNames ); // 빈 영역은 오브젝트의 영역을 그대로 둔다

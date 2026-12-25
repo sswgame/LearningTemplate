@@ -118,7 +118,7 @@ namespace sw
         /** @brief 빈 글입니다. */
         GlobalString() = default;
         /** @brief 정의 매크로의 기본값(`type name = ( "…" )`)을 받습니다. 매크로가 복사 초기화로 쓰므로 explicit 이 아니다. */
-        GlobalString( const utf8* pValue ) noexcept // NOLINT(misc-explicit-constructor) — 정적 초기화에서 던질 길은 메모리 부족뿐이다(`StaticRegistrarSite`)
+        GlobalString( const utf8* pValue ) noexcept // NOLINT(misc-explicit-constructor) — 정적 초기화에서 던질 길은 메모리 부족뿐이다(`StaticAutoRegisterSite`)
             : _value( pValue )
             , _generation{ 0 }
         {
@@ -464,7 +464,7 @@ namespace sw
     };
 
     /**
-     * @brief 전역 변수 하나의 등록 칸입니다. 정의 매크로의 등록자(`GlobalVariableRegistrar`)와 `GlobalVariableManager::registerVariable` 이 채워 관리자에 넘긴다.
+     * @brief 전역 변수 하나의 등록 칸입니다. 정의 매크로의 등록자(`GlobalVariableAutoRegister`)와 `GlobalVariableManager::registerVariable` 이 채워 관리자에 넘긴다.
      * @details 글 칸은 가리키기만 한다. 관리자가 등록할 때 `GlobalVariableInfo` 로 복사한다.
      */
     struct GlobalVariableDesc
@@ -474,7 +474,7 @@ namespace sw
         std::variant<bool, int32, float32, string> _defaultValue;
         string_view                                _description;
         string_view                                _enumType;      ///< enum 변수의 리플렉션 enum 이름. 다른 타입은 빈 글
-        string_view                                _moduleName;    ///< 정의한 대상의 런타임 모듈 이름(`SW_GAME_REGISTRAR_MODULE`)
+        string_view                                _moduleName;    ///< 정의한 대상의 런타임 모듈 이름(`SW_GAME_AUTO_REGISTER_MODULE`)
         GlobalVariableRange                        _range;         ///< 칸이 선언한 범위(`getGlobalVariableRange`, 범위 없는 칸은 끝이 없다)
         uint32                                     _typeSize{ 0 }; ///< enum 변수의 바이트 수. 다른 타입은 읽지 않는다
         GlobalVariableType                         _type{ GlobalVariableType::Boolean };
@@ -670,9 +670,9 @@ namespace sw
 
         /**
          * @brief pHead 로 시작하는 연결 리스트의 변수를 등록합니다. 변수마다 등록자에 찍힌 모듈 이름(`GlobalVariableDesc::_moduleName`)으로 오른다.
-         * @details 올리는 쪽의 이름과 맞는지는 모듈을 올리는 길(`engine::verifyModuleRegistrars`)이 먼저 본다 — 호스트 이미지(Engine · App · 배포의 정적 링크)는 여러 대상의 등록자를 함께 올린다.
+         * @details 올리는 쪽의 이름과 맞는지는 모듈을 올리는 길(`engine::verifyModuleAutoRegisterNames`)이 먼저 본다 — 호스트 이미지(Engine · App · 배포의 정적 링크)는 여러 대상의 등록자를 함께 올린다.
          */
-        void registerPendingVariables( const struct GlobalVariableRegistrar* pHead );
+        void registerPendingVariables( const struct GlobalVariableAutoRegister* pHead );
 
         /**
          * @brief 특정 모듈 이름으로 등록된 변수들을 해제합니다.
@@ -763,11 +763,11 @@ namespace sw
     };
 
     // ------------------------------------------------------------------------------
-    // 3) GlobalVariableRegistrar. 정적 초기화 때 하나뿐인 전역 리스트에 연결된다(타입 등록자와 같다).
+    // 3) GlobalVariableAutoRegister. 정적 초기화 때 하나뿐인 전역 리스트에 연결된다(타입 등록자와 같다).
     // ------------------------------------------------------------------------------
     /**
      * @brief 정적 객체가 전역 사슬(`getChain()`)에 자신을 붙입니다. 어느 이미지(Engine, 모듈, App, 테스트)에서 정의해도 같습니다.
-     * @details 등록자는 자기 모듈 이름을 안다 — 정의 매크로가 CMake 가 대상마다 준 `SW_GAME_REGISTRAR_MODULE`(리플렉션 `--module` 과 같은 값)을 찍는다.
+     * @details 등록자는 자기 모듈 이름을 안다 — 정의 매크로가 CMake 가 대상마다 준 `SW_GAME_AUTO_REGISTER_MODULE`(리플렉션 `--module` 과 같은 값)을 찍는다.
      *          정의가 없는 대상에서 매크로를 쓰면 컴파일 오류다(폴백 없음). 언리얼은 UBT 가 대상마다 `UE_MODULE_NAME` 을 정의한다.
      *          - 호스트 이미지(Engine · App · Server · DevTools, 배포본의 모든 것): 기동할 때 `CommandLineSubsystem` 이 걷어 등록자의 이름으로 올린다.
      *          - 동적 모듈(EditorModule, SWGame, 키트 …): 로드 직후 올리는 쪽이 타입 등록자와 함께 걷어 등록하고(`engine::registerModuleTypes`),
@@ -776,25 +776,25 @@ namespace sw
      *          주의: 헤더 매크로로 모듈 로컬 헤드를 바꿔 끼우는 방식은 그 헤더를 include 하지 않은 .cpp 의 변수를 조용히 Engine 리스트에
      *          붙여, 모듈이 언로드된 뒤 매니저가 언맵된 주소를 가리키게 한다.
      */
-    struct SW_API GlobalVariableRegistrar
+    struct SW_API GlobalVariableAutoRegister
     {
         // 글 칸은 복사하지 않고 가리킨다 — 정의 매크로의 문자열 리터럴이라 등록자와 같은 이미지에 정적 수명으로 있다. 복사하면 등록자마다
         // 정적 초기화 때(메모리 프로파일러가 서기 전) sw 블록이 잡혀, 태그에 실리지 않는 기동 상주량(Debug 수백 개 · 수십 KB)이 된다.
-        GlobalVariableDesc       _desc;
-        GlobalVariableRegistrar* _pNext;
+        GlobalVariableDesc          _desc;
+        GlobalVariableAutoRegister* _pNext;
 
         /** @brief `getChain()` 사슬의 앞에 연결합니다. @p desc 의 글 칸은 등록자보다 오래 사는 정적 글을 가리켜야 합니다. */
-        explicit GlobalVariableRegistrar( const GlobalVariableDesc& desc ) noexcept; // 정적 초기화 계약: 사슬에 다는 일뿐이고 던질 길은 기본값 글의 메모리 부족뿐이다(`StaticRegistrarSite`)
+        explicit GlobalVariableAutoRegister( const GlobalVariableDesc& desc ) noexcept; // 정적 초기화 계약: 사슬에 다는 일뿐이고 던질 길은 기본값 글의 메모리 부족뿐이다(`StaticAutoRegisterSite`)
 
         /**
          * @brief 정의 매크로가 부르는 오버로드입니다. 저장 타입과 크기는 칸이, 기본값은 지금 @p variable 의 값이 정합니다(`GlobalVariableDesc::make`).
          * @details 매크로가 변수를 기본값으로 초기화한 바로 다음 줄에서 만들어지므로(같은 TU 의 정적 초기화는 선언 순서다) 읽는 값이 곧 기본값이다.
          *          @p pTypeName 은 매크로 첫 인자의 문자열(`#type`)이고 enum 일 때만 남긴다. 에디터와 명령줄이 그 이름으로 리플렉션 enum 테이블을 찾는다.
-         *          @p pModuleName 은 매크로가 넘기는 `SW_GAME_REGISTRAR_MODULE` 이다.
+         *          @p pModuleName 은 매크로가 넘기는 `SW_GAME_AUTO_REGISTER_MODULE` 이다.
          */
         template <typename TStorage>
-        GlobalVariableRegistrar( const utf8* pName, TStorage& variable, const utf8* pTypeName, const utf8* pDescription, const utf8* pModuleName, bool bTestOnly ) noexcept
-            : GlobalVariableRegistrar( GlobalVariableDesc::make( pName, variable, readDefault( variable ), pDescription, pTypeName, pModuleName, bTestOnly ) )
+        GlobalVariableAutoRegister( const utf8* pName, TStorage& variable, const utf8* pTypeName, const utf8* pDescription, const utf8* pModuleName, bool bTestOnly ) noexcept
+            : GlobalVariableAutoRegister( GlobalVariableDesc::make( pName, variable, readDefault( variable ), pDescription, pTypeName, pModuleName, bTestOnly ) )
         {
         }
 
@@ -810,7 +810,7 @@ namespace sw
         }
 
         /** @brief 아직 아무도 가져가지 않은 등록자들의 리스트 헤드입니다(Engine.dll 이 가집니다). 가져가서 등록한 쪽이 nullptr 로 비웁니다. */
-        static RegistrationChain<GlobalVariableRegistrar>& getChain();
+        static RegistrationChain<GlobalVariableAutoRegister>& getChain();
     };
 
 } // namespace sw
@@ -841,7 +841,7 @@ namespace sw
 // 다른 TU 에서 읽는 테스트용 변수는 `SW_EXTERN_TEST_GLOBAL_VARIABLE` 로 참조한다 — 정의와 `const` 여부가 같아야 링크된다(일반 참조로 적으면 Shipping 링크가 멈춘다).
 // 상수가 된 변수에 값을 쓰는 코드는 Shipping 에서 컴파일 오류다 — 개발 분기에서만 쓰게 한다.
 //
-// 정의 매크로는 대상의 `SW_GAME_REGISTRAR_MODULE`(CMake 가 준다)을 등록자에 찍는다 — 정의가 없는 대상에서 쓰면 컴파일 오류다.
+// 정의 매크로는 대상의 `SW_GAME_AUTO_REGISTER_MODULE`(CMake 가 준다)을 등록자에 찍는다 — 정의가 없는 대상에서 쓰면 컴파일 오류다.
 // `name` 은 선언자 이름이면서 `#name`(문자열화)과 `sw_reg_##name`(토큰 붙이기)으로도 쓰이고, `type` 은 선언 타입이면서 `#type` 이다.
 // 괄호를 씌우면 깨진다. 값 인자(`defaultValue`)는 괄호로 감싸 두었다.
 // NOLINTBEGIN(bugprone-macro-parentheses)
@@ -850,7 +850,7 @@ namespace sw
 #define SW_GLOBAL_VARIABLE_INTERNAL( type, name, defaultValue, desc, bTestOnly ) \
     extern ::sw::GlobalVariableStorage<type> name;                               \
     ::sw::GlobalVariableStorage<type>        name = ( defaultValue );            \
-    static ::sw::GlobalVariableRegistrar     sw_reg_##name( #name, name, #type, desc, SW_GAME_REGISTRAR_MODULE, bTestOnly )
+    static ::sw::GlobalVariableAutoRegister  sw_reg_##name( #name, name, #type, desc, SW_GAME_AUTO_REGISTER_MODULE, bTestOnly )
 
 // 일반 정의는 `Dev/` 소스(`isDevFolderSourcePath`)에 두지 않는다. 배포가 짓지 않는 개발 도구의 스위치는 테스트용이다(에디터 전역 변수 창 · 프리셋에서 빠진다).
 #define SW_GLOBAL_VARIABLE_PATH_CHECK( pMacroName ) \
@@ -866,11 +866,11 @@ namespace sw
     static_assert( std::is_same_v<type, ::int32> || std::is_same_v<type, ::float32>, #name ": a range is declared only for int32 and float32 variables" ); \
     static_assert( ( minValue ) <= ( defaultValue ) && ( defaultValue ) <= ( maxValue ), #name ": the default value is outside the declared range" )
 
-#define SW_GLOBAL_VARIABLE_RANGE_INTERNAL( type, name, defaultValue, desc, minValue, maxValue, bTestOnly )                                                              \
-    SW_GLOBAL_VARIABLE_RANGE_CHECK( type, name, defaultValue, minValue, maxValue );                                                                                     \
-    extern ::sw::GlobalRangedValue<type> name;                                                                                                                          \
-    ::sw::GlobalRangedValue<type>        name( ( defaultValue ), ::sw::GlobalVariableRange{ static_cast<::float64>( minValue ), static_cast<::float64>( maxValue ) } ); \
-    static ::sw::GlobalVariableRegistrar sw_reg_##name( #name, name, #type, desc, SW_GAME_REGISTRAR_MODULE, bTestOnly )
+#define SW_GLOBAL_VARIABLE_RANGE_INTERNAL( type, name, defaultValue, desc, minValue, maxValue, bTestOnly )                                                                 \
+    SW_GLOBAL_VARIABLE_RANGE_CHECK( type, name, defaultValue, minValue, maxValue );                                                                                        \
+    extern ::sw::GlobalRangedValue<type>    name;                                                                                                                          \
+    ::sw::GlobalRangedValue<type>           name( ( defaultValue ), ::sw::GlobalVariableRange{ static_cast<::float64>( minValue ), static_cast<::float64>( maxValue ) } ); \
+    static ::sw::GlobalVariableAutoRegister sw_reg_##name( #name, name, #type, desc, SW_GAME_AUTO_REGISTER_MODULE, bTestOnly )
 
 /**
  * @brief 받는 값의 범위(양 끝 포함)가 있는 int32 · float32 전역 변수를 정의합니다: `( type, name, defaultValue, desc, minValue, maxValue )`.

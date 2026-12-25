@@ -102,7 +102,7 @@ function(sw_configure_kit_module_compile_internal TARGET_NAME LIB_TYPE LOG_TAG M
 	if(DEFINITIONS)
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${DEFINITIONS})
 	endif()
-	set(list_target_defs_option LOG_TAG "${LOG_TAG}" REGISTRAR_MODULE "${MODULE_NAME}")
+	set(list_target_defs_option LOG_TAG "${LOG_TAG}" AUTO_REGISTER_MODULE "${MODULE_NAME}")
 	# 키트 매크로 넷은 모든 키트 TU · 링크한 쪽이 명령줄에서 같은 값(가져오기, 정적 구성은 기본값)으로 받는다. 키트 PCH 하나를 나눠 쓰려면 명령줄 정의가 같아야 한다.
 	sw_get_dll_api_macros(list_kit_macro KIT)
 	if(LIB_TYPE STREQUAL "SHARED")
@@ -199,7 +199,7 @@ function(sw_add_module_library TARGET_NAME)
 		target_link_libraries(${TARGET_NAME} PUBLIC ${ARG_LINK_PUBLIC})
 	endif()
 	target_link_libraries(${TARGET_NAME} PRIVATE ${ARG_LINK_PRIVATE} sw_global_options)
-	set(list_identity_definition "SW_LOG_TAG=\"${ARG_LOG_TAG}\"" "SW_GAME_REGISTRAR_MODULE=\"${ARG_MODULE_NAME}\"")
+	set(list_identity_definition "SW_LOG_TAG=\"${ARG_LOG_TAG}\"" "SW_GAME_AUTO_REGISTER_MODULE=\"${ARG_MODULE_NAME}\"")
 	if(ARG_KIND STREQUAL "kit")
 		sw_configure_kit_module_compile_internal(${TARGET_NAME} ${lib_type} "${ARG_LOG_TAG}" ${ARG_MODULE_NAME} "${ARG_DEFINITIONS}")
 	elseif(share_game_pch)
@@ -207,7 +207,7 @@ function(sw_add_module_library TARGET_NAME)
 		set_target_properties(${TARGET_NAME} PROPERTIES DEFINE_SYMBOL "")
 		# 키트를 링크하는 게임 모듈은 키트 타깃의 PUBLIC 키트 매크로(가져오기)를 물려받는다. 게임 PCH 와 게임 TU 의 명령줄 정의가 같아야
 		# 하므로 모든 게임이 이 정의를 직접 가지고 PCH 소유자도 같게 가진다(키트가 없는 게임에도 해롭지 않다. 키트 헤더만 읽는다).
-		# 게임 모듈 이름은 모두 SWGame 이라 등록자 이름(`SW_GAME_REGISTRAR_MODULE`)도 PCH 소유자와 같다.
+		# 게임 모듈 이름은 모두 SWGame 이라 등록자 이름(`SW_GAME_AUTO_REGISTER_MODULE`)도 PCH 소유자와 같다.
 		sw_get_dll_api_macros(list_kit_macro KIT)
 		sw_get_dll_api_definitions(list_kit_import_definition IMPORT ${list_kit_macro})
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${list_identity_definition} ${list_kit_import_definition} ${ARG_DEFINITIONS})

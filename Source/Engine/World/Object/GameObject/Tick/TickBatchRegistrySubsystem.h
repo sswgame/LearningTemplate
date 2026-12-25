@@ -26,7 +26,7 @@
  * - 쓰기 가능한 매니저: `GameObject::getManager` 는 const 이고 쓰기는 `getMutableManager` 로 가른다(`TickContext.h`). 틱 본문은 읽기를
  *   `context.getManager()` 로, 남의 오브젝트 쓰기를 `context.deferPostTick` · `deferPostTickOnComponent` 로 한다.
  *
- * @note 등록 · 해제는 모듈을 올리고 내리는 길에서 일어납니다 — 정적 등록 객체는 만들 때 링크 때 목록(`ModuleObjectRegistrar`, E1 사전 등록 사슬)에만 달리고,
+ * @note 등록 · 해제는 모듈을 올리고 내리는 길에서 일어납니다 — 정적 등록 객체는 만들 때 링크 때 목록(`ModuleObjectAutoRegister`, E1 사전 등록 사슬)에만 달리고,
  *       `engine::registerModuleTypes` 가 걷어 서비스 범위의 레지스트리에 붙이며(`attach`), `unregisterModuleTypes` 가 그 모듈의 컴포넌트를 지우기 전에 뗍니다(`detach`).
  *       세대(`getGeneration`)가 오르면 `TickRegistry` 가 다음 틱 전에 모든 오브젝트의 항목을 다시 지어, 내려간 모듈의 함수를 들고 있지 않습니다.
  *       표는 서비스 범위의 서브시스템이 갖는다 — 예전에는 함수 안 정적 목록이라 엔진을 다시 세워도 남았다. 언리얼이 모듈의 클래스를 올릴 때 Mass 프로세서를
@@ -41,7 +41,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/Module/ModuleEntryRegistrar.h"
+#include "Engine/Base/Module/ModuleEntryAutoRegister.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -73,7 +73,7 @@ namespace sw
 
         /**
          * @struct Entry
-         * @brief 등록 줄 하나입니다. 등록자(`TickBatchRegistrar`)가 멤버로 들고, 레지스트리는 그 주소를 공용 등록 목록(`RegistrationList`)에 올립니다.
+         * @brief 등록 줄 하나입니다. 등록자(`TickBatchAutoRegister`)가 멤버로 들고, 레지스트리는 그 주소를 공용 등록 목록(`RegistrationList`)에 올립니다.
          * @details 줄이 레지스트리에 있는 동안 살아 있고 옮겨지지 않아야 합니다 — 등록 객체가 정적 객체(모듈의 수명)이거나 테스트의 지역 `Entry` 입니다.
          */
         struct Entry
@@ -121,7 +121,7 @@ namespace sw
      * @brief 일괄 틱 줄 하나의 정적 등록자입니다. 줄은 이 등록자가 들고, 붙은 동안 레지스트리의 등록 목록에 오릅니다.
      * @details 링크 때 목록에 달리는 객체라 정적 객체로만 둔다. 테스트처럼 범위 안에서만 올리려면 지역 `TickBatchRegistrySubsystem::Entry` 를 레지스트리에 직접 올린다.
      */
-    using TickBatchRegistrar = ModuleEntryRegistrar<TickBatchRegistrySubsystem, TickBatchRegistrySubsystem::Entry>;
+    using TickBatchAutoRegister = ModuleEntryAutoRegister<TickBatchRegistrySubsystem, TickBatchRegistrySubsystem::Entry>;
 
     /**
      * @brief 원소 하나를 틱할지 봅니다 — 기본 경로(`runTickItemIfLive`)와 같은 검사(삭제 대기 · 자기 활성 · 주 틱 참여 또는 서브틱 실행 여부)입니다.
@@ -255,12 +255,12 @@ namespace sw
 /**
  * @brief 컴포넌트 타입의 틱 모드과 일괄 함수를 올립니다 — 리플렉션 생성기가 부르는 등록 함수입니다(`REFLECT( TickMode = Batch|Task|Main )`, 없으면 Batch).
  * @details 그 타입의 생성 `.cpp`(또는 손으로 쓸 때 그 타입의 `.cpp`)의 `namespace sw` 안에 `SW_REGISTER_TICK_TYPE( 타입, Batch );` 로 한 번 씁니다.
- *          정적 등록 객체가 모듈을 올릴 때 등록되고 내리기 전에 지워집니다(`TickBatchRegistrar`). 등록한 함수는 타입 이름의 계측 구간
+ *          정적 등록 객체가 모듈을 올릴 때 등록되고 내리기 전에 지워집니다(`TickBatchAutoRegister`). 등록한 함수는 타입 이름의 계측 구간
  *          (`GT.Scene.tickBatch.<타입>`)을 엽니다(`TickBatchOf`). Task · Main 모드 줄도 같은 함수를 든다(모드가 바뀌어도 줄 모양이 같게).
  */
 #define SW_REGISTER_TICK_TYPE( Type, Mode )                                                                         \
-    static constexpr utf8           kTickBatchScopeName##Type[] = "GT.Scene.tickBatch." #Type;                      \
-    static ::sw::TickBatchRegistrar s_tickBatchRegistration##Type                                                   \
+    static constexpr utf8              kTickBatchScopeName##Type[] = "GT.Scene.tickBatch." #Type;                   \
+    static ::sw::TickBatchAutoRegister s_tickBatchRegistration##Type                                                \
     {                                                                                                               \
         ::sw::TickBatchRegistrySubsystem::Entry                                                                     \
         {                                                                                                           \

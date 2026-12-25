@@ -70,7 +70,7 @@ namespace sw
     };
 
     /** @brief 키트 모듈이 두는 현지화 프로젝트 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( LocalizationModuleProjectRegistrar, LocalizationModuleProject );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( LocalizationModuleProjectAutoRegister, LocalizationModuleProject );
 
     /**
      * @class LocalizationSubsystem
@@ -351,4 +351,4 @@ namespace sw
  *     SW_LOCALIZATION_PROJECT( Chat, "engine/localization/kits/chat/chat.locproject.xml" );
  * @endcode
  */
-#define SW_LOCALIZATION_PROJECT( id, ProjectPathLiteral ) SW_STATIC_REGISTRATION( localizationProject, ::sw::LocalizationModuleProject, ::sw::LocalizationModuleProjectRegistrar, id, ProjectPathLiteral )
+#define SW_LOCALIZATION_PROJECT( id, ProjectPathLiteral ) SW_STATIC_REGISTRATION( localizationProject, ::sw::LocalizationModuleProject, ::sw::LocalizationModuleProjectAutoRegister, id, ProjectPathLiteral )

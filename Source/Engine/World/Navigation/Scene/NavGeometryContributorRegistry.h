@@ -54,7 +54,7 @@ namespace sw
     };
 
     /** @brief `SW_NAV_GEOMETRY_CONTRIBUTOR` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( NavGeometryContributorRegistrar, NavGeometryContribution );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( NavGeometryContributorAutoRegister, NavGeometryContribution );
 } // namespace sw
 
 /**
@@ -62,4 +62,4 @@ namespace sw
  *        @p Type 은 리플렉션 타입이어야 합니다(`findStaticType<Type>()`).
  */
 #define SW_NAV_GEOMETRY_CONTRIBUTOR( Type, function ) \
-    SW_STATIC_REGISTRATION( navGeometryContribution, ::sw::NavGeometryContribution, ::sw::NavGeometryContributorRegistrar, Type, #Type, []() { return ::sw::findStaticType<Type>(); }, function );
+    SW_STATIC_REGISTRATION( navGeometryContribution, ::sw::NavGeometryContribution, ::sw::NavGeometryContributorAutoRegister, Type, #Type, []() { return ::sw::findStaticType<Type>(); }, function );

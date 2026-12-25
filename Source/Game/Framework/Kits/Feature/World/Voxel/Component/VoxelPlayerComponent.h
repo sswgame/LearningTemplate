@@ -54,7 +54,7 @@ namespace sw
      *          의도는 이동, 버튼(`Voxel.Jump`, `Sprint`, `Voxel.Break`, `Voxel.Place`, `Voxel.Slot1..9`, `Voxel.Recipe` · `Voxel.Craft` · `Voxel.Bag` · `Voxel.Mode`), 아날로그(`Voxel.HotbarScroll`)입니다.
      *          이 의도를 내는 쪽은 플레이어 조종자(입력 맵)이거나, 디렉터가 빙의시킨 자동 플레이 AI(`VoxelAutoPlayControllerComponent`)입니다.
      *          월드는 디렉터가 가진 것을 읽기만 합니다. 블록 바꾸기와 효과음은 모아 두었다가 틱이 끝난 뒤 게임 스레드에서 디렉터에게 넘기고,
-     *          디렉터가 월드를 바꿉니다. 몸의 위치와 가방은 이 타입을 정의한 .cpp 가 모든 게임의 상태 스냅샷에 올립니다(`StatefulComponentRegistrar`). 블록 카탈로그는 게임 서비스(`VoxelBlockCatalog`)로 읽습니다.
+     *          디렉터가 월드를 바꿉니다. 몸의 위치와 가방은 이 타입을 정의한 .cpp 가 모든 게임의 상태 스냅샷에 올립니다(`StatefulComponentAutoRegister`). 블록 카탈로그는 게임 서비스(`VoxelBlockCatalog`)로 읽습니다.
      */
     REFLECT( Category = "Voxel", DisplayName = "Voxel Player", Tooltip = "First-person voxel body, block breaking and placing, bag and crafting" )
     class SW_KIT_API VoxelPlayerComponent : public GameComponent

@@ -13,7 +13,7 @@
 #include "Engine/Base/Module/IGameModuleLoader.h"
 #include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/System/Module/IHostModule.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -301,12 +301,12 @@ SW_TEST_CASE( GameHostLoopTest, RestartDropsTheOldStateAndAnnouncesBothBoundarie
 
     // 등록자는 만들 때 전역 사슬에 달린다 — 이 케이스의 것만 매달고 사슬은 처음대로 둔다.
     constexpr string_view                        kProbeModuleName = "GameHostLoopTestModule";
-    RegistrationChain<ModuleSubsystemRegistrar>& chain            = ModuleSubsystemRegistrar::getChain();
-    ModuleSubsystemRegistrar* const              pSavedHead       = chain.getHead();
+    RegistrationChain<ModuleSubsystemAutoRegister>& chain            = ModuleSubsystemAutoRegister::getChain();
+    ModuleSubsystemAutoRegister* const              pSavedHead       = chain.getHead();
     chain.resetHead( nullptr );
-    ModuleSubsystemRegistration<BoundaryProbeSubsystem, BoundaryProbeSubsystem> registrar{ ModuleSubsystemScope::Engine };
+    ModuleSubsystemRegistration<BoundaryProbeSubsystem, BoundaryProbeSubsystem> autoRegister{ ModuleSubsystemScope::Engine };
     chain.resetHead( pSavedHead );
-    SW_REQUIRE_TRUE( pRegistrationHost->mountModule( kProbeModuleName, &registrar ) );
+    SW_REQUIRE_TRUE( pRegistrationHost->mountModule( kProbeModuleName, &autoRegister ) );
 
     FakeDevToolsModule devTools;
     GameHostLoop       loop{ devTools };

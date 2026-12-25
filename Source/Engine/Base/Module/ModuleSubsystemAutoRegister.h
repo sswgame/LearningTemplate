@@ -1,9 +1,9 @@
 /**
- * @file ModuleSubsystemRegistrar.h
+ * @file ModuleSubsystemAutoRegister.h
  * @brief 모듈 이미지가 범위가 서기 전에(정적 초기화) 미리 적어 두는 서브시스템 등록입니다 — 모듈을 올릴 때 그 모듈의 자식 범위에 서고, 내리기 전에 함께 걷힙니다.
  * @details 언리얼은 모듈이 올라오면 그 모듈의 `UEngineSubsystem` · `UGameInstanceSubsystem` 클래스를 훑어 컬렉션에 더하고, 내릴 때 뺀다. 여기서는 클래스 순회 대신
  *          링크 때 목록(`getChain`)에 달린 등록자를 모듈을 올린 쪽(`engine::registerModuleTypes`)이 걷어 `ModuleRegistrationHostSubsystem` 에 넘긴다 — 타입 ·
- *          모듈 객체 등록자와 같은 사슬(`ModuleRegistrarHeads`)이다. 서브시스템은 고른 범위(`ModuleSubsystemScope`) 아래 모듈 이름의 자식 범위에 서고,
+ *          모듈 객체 등록자와 같은 사슬(`ModuleAutoRegisterHeads`)이다. 서브시스템은 고른 범위(`ModuleSubsystemScope`) 아래 모듈 이름의 자식 범위에 서고,
  *          등록이 공개한 타입(`SubsystemCollection::publish`)만 그 범위의 조회에 보인다. 그래서 낮은 층(엔진)이 높은 층(GameFramework)의 구현을 함수 칸 · 정적 객체 없이
  *          인터페이스로 찾는다. Godot 의 엔진 싱글턴 등록(`Engine::add_singleton`)과 달리 이름이 아니라 타입으로 찾고, 모듈이 내려가면 자식 범위째 사라져 남는 칸이 없다.
  *          스레드: 모듈을 올리고 내리는 스레드만 부른다.
@@ -31,33 +31,33 @@ namespace sw
     };
 
     /**
-     * @class ModuleSubsystemRegistrar
+     * @class ModuleSubsystemAutoRegister
      * @brief 이미지의 정적 객체로 두면 링크 때 목록(`getChain`)에 달리고, 모듈을 올린 쪽이 걷어 자식 범위에 서브시스템을 더합니다(`addTo`).
      * @details 직접 쓰지 말고 `SW_MODULE_SUBSYSTEM` 을 쓴다. 등록자는 이미지와 수명이 같고, 서브시스템은 자식 범위가 소유한다.
      */
-    class SW_API ModuleSubsystemRegistrar
+    class SW_API ModuleSubsystemAutoRegister
     {
     public:
         /** @brief 아직 아무도 걷어 가지 않은 등록자들의 사슬입니다(Engine 이미지가 가집니다). 걷어 간 쪽이 비웁니다(`takeAll`). 나중에 만든 것이 앞입니다. */
-        static RegistrationChain<ModuleSubsystemRegistrar>& getChain();
+        static RegistrationChain<ModuleSubsystemAutoRegister>& getChain();
 
-        ModuleSubsystemRegistrar( const ModuleSubsystemRegistrar& )            = delete;
-        ModuleSubsystemRegistrar& operator=( const ModuleSubsystemRegistrar& ) = delete;
+        ModuleSubsystemAutoRegister( const ModuleSubsystemAutoRegister& )            = delete;
+        ModuleSubsystemAutoRegister& operator=( const ModuleSubsystemAutoRegister& ) = delete;
 
         /** @brief 목록의 다음(먼저 만든 쪽)입니다. */
-        ModuleSubsystemRegistrar* getNext() const { return _pNext; }
+        ModuleSubsystemAutoRegister* getNext() const { return _pNext; }
         /** @brief 서브시스템이 설 범위입니다. */
         ModuleSubsystemScope getTargetScope() const { return _targetScope; }
         /** @brief 서브시스템을 만들어 모듈의 자식 범위 @p moduleScope 에 더하고, 등록이 고른 타입으로 공개합니다. 초기화는 부른 쪽이 범위째 한다. */
         virtual void addTo( SubsystemCollection& moduleScope ) const = 0;
 
     protected:
-        explicit ModuleSubsystemRegistrar( ModuleSubsystemScope targetScope ) noexcept;
-        ~ModuleSubsystemRegistrar() = default;
+        explicit ModuleSubsystemAutoRegister( ModuleSubsystemScope targetScope ) noexcept;
+        ~ModuleSubsystemAutoRegister() = default;
 
     private:
-        ModuleSubsystemRegistrar* _pNext;
-        ModuleSubsystemScope      _targetScope;
+        ModuleSubsystemAutoRegister* _pNext;
+        ModuleSubsystemScope         _targetScope;
     };
 
     /**
@@ -66,11 +66,11 @@ namespace sw
      * @details 상속하지 않은 타입은 서브시스템이 멤버로 든 부분(`getPublishedProvider()`)으로 공개한다 — 수명 짝만 맡는 서브시스템이 구현 객체를 멤버로 든다(`OpenSSLNetSecuritySubsystem`).
      */
     template <class TSubsystem, class... TPublished>
-    class ModuleSubsystemRegistration final : public ModuleSubsystemRegistrar
+    class ModuleSubsystemRegistration final : public ModuleSubsystemAutoRegister
     {
     public:
-        explicit ModuleSubsystemRegistration( ModuleSubsystemScope targetScope ) noexcept // 정적 등록자 계약(`StaticRegistrarSite`)
-            : ModuleSubsystemRegistrar{ targetScope }
+        explicit ModuleSubsystemRegistration( ModuleSubsystemScope targetScope ) noexcept // 정적 등록자 계약(`StaticAutoRegisterSite`)
+            : ModuleSubsystemAutoRegister{ targetScope }
         {
         }
 

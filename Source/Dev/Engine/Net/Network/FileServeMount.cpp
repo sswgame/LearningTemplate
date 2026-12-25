@@ -28,7 +28,7 @@ namespace sw
 
 #undef SW_REGISTER_ARGUMENT
 
-        /** @brief 표의 줄 수입니다 — 등록자가 하나뿐이라(아래 `_registrar`) 줄을 더하면 이 단언이 진다. */
+        /** @brief 표의 줄 수입니다 — 등록자가 하나뿐이라(아래 `_autoRegister`) 줄을 더하면 이 단언이 진다. */
         constexpr size_t kFileServeArgumentCount = 0
 /** @brief FileServeArgumentList.xxx 한 줄을 1 로 셉니다. */
 #define SW_REGISTER_ARGUMENT( name, valueSample, ... ) +1
@@ -47,7 +47,7 @@ namespace sw
                 if constexpr ( build::kAndroid )
                 {
 /** @brief FileServeArgumentList.xxx 한 줄을 등록자 하나로 펼칩니다. */
-#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) _registrar.emplace( k##name, valueSample );
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) _autoRegister.emplace( k##name, valueSample );
 #include "Dev/Engine/Net/Network/FileServeArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
@@ -55,7 +55,7 @@ namespace sw
             }
 
         private:
-            optional<CommandLineOptionRegistrar> _registrar;
+            optional<CommandLineOptionAutoRegister> _autoRegister;
         };
 
         const FileServeOptionRegistration s_fileServeOptionRegistration{};
@@ -141,7 +141,7 @@ namespace sw
             }
         };
 
-        const FileServeMount             s_fileServeMount{};
-        const IFileServeMount::Registrar s_fileServeMountRegistrar{ &s_fileServeMount };
+        const FileServeMount                s_fileServeMount{};
+        const IFileServeMount::AutoRegister s_fileServeMountAutoRegister{ &s_fileServeMount };
     } // namespace
 } // namespace sw

@@ -50,7 +50,7 @@ namespace sw
     /**
      * @struct CommandLineOption
      * @brief 층이 스스로 선언하는 명령줄 인자의 철자 · 범위입니다(언리얼 `FParse::Param` 을 쓰는 곳이 철자를 갖는 자리, 유니티 `Application.arguments` 를 읽는 쪽이 이름을 아는 자리).
-     * @details 읽는 층이 이 값을 상수로 선언하고(`*Arguments::kName`), 등록은 호스트에 링크된 이미지가 `CommandLineOptionRegistrar` 로 한다. 아래 층(Core)은 위 층의 인자를 모른다.
+     * @details 읽는 층이 이 값을 상수로 선언하고(`*Arguments::kName`), 등록은 호스트에 링크된 이미지가 `CommandLineOptionAutoRegister` 로 한다. 아래 층(Core)은 위 층의 인자를 모른다.
      *          철자는 정적 수명 글이고, 읽기는 철자로 찾는다 — 등록하지 않은 구성(배포의 개발 인자)에서는 "주지 않음" 이다.
      */
     struct CommandLineOption
@@ -86,36 +86,36 @@ namespace sw
     };
 
     /**
-     * @struct CommandLineOptionRegistrar
-     * @brief 층이 자기 인자를 명령줄 표에 올리는 정적 등록자입니다(`GlobalVariableRegistrar` 와 같은 침입형 사슬).
+     * @struct CommandLineOptionAutoRegister
+     * @brief 층이 자기 인자를 명령줄 표에 올리는 정적 등록자입니다(`GlobalVariableAutoRegister` 와 같은 침입형 사슬).
      * @details 호스트에 링크된 이미지(EngineDev · DevTools · Host/Server)의 정적 변수로만 둔다 — 그 이미지는 프로세스가 끝날 때까지 내려가지 않는다.
      *          사슬은 등록자를 빼지 않으므로 동적 모듈(Editor · 게임 모듈)이 선언하면 내려간 뒤에 끊긴 포인터가 남는다. 모듈이 읽는 인자는 아래 층이 선언한다.
      *          `CommandLine::initialize` 는 사슬을 걷지 않고 읽는다(`getHead`) — 몇 번을 불러도 같은 표가 되고, 단위 테스트의 지역 `CommandLine` 도 같은 인자를 받는다.
      *          Shipping 은 등록자를 가진 이미지(EngineDev · DevTools)를 링크하지 않아 그 인자는 "알 수 없는 인자" 로 거절된다.
      */
-    struct SW_API CommandLineOptionRegistrar
+    struct SW_API CommandLineOptionAutoRegister
     {
-        CommandLineOption                 _option;
-        CommandLineValue                  _valueSample; ///< 저장 타입을 정하는 견본(값은 읽지 않는다)
-        const CommandLineOptionRegistrar* _pNext;
+        CommandLineOption                    _option;
+        CommandLineValue                     _valueSample; ///< 저장 타입을 정하는 견본(값은 읽지 않는다)
+        const CommandLineOptionAutoRegister* _pNext;
 
         /** @brief `getChain()` 사슬 앞에 붙습니다. 정적 초기화 계약: 사슬에 다는 일뿐이다. */
-        CommandLineOptionRegistrar( const CommandLineOption& option, CommandLineValue valueSample ) noexcept;
+        CommandLineOptionAutoRegister( const CommandLineOption& option, CommandLineValue valueSample ) noexcept;
 
         /** @brief 복사를 금지합니다 — 사슬이 등록자의 주소를 든다. */
-        CommandLineOptionRegistrar( const CommandLineOptionRegistrar& ) = delete;
+        CommandLineOptionAutoRegister( const CommandLineOptionAutoRegister& ) = delete;
         /** @brief 복사 대입을 금지합니다. */
-        CommandLineOptionRegistrar& operator=( const CommandLineOptionRegistrar& ) = delete;
+        CommandLineOptionAutoRegister& operator=( const CommandLineOptionAutoRegister& ) = delete;
 
         /** @brief 표 줄이 부르는 판입니다. 글 견본(`""`)은 `string` 으로 정한다(`const char*` 는 variant 가 bool 로 받을 수 있다). */
         template <typename T>
-        CommandLineOptionRegistrar( const CommandLineOption& option, T valueSample ) noexcept
-            : CommandLineOptionRegistrar( option, makeSample( std::move( valueSample ) ) )
+        CommandLineOptionAutoRegister( const CommandLineOption& option, T valueSample ) noexcept
+            : CommandLineOptionAutoRegister( option, makeSample( std::move( valueSample ) ) )
         {
         }
 
         /** @brief 등록된 사슬입니다. 읽는 쪽(`CommandLine::initialize`)은 비우지 않는다. */
-        static RegistrationChain<CommandLineOptionRegistrar>& getChain();
+        static RegistrationChain<CommandLineOptionAutoRegister>& getChain();
 
     private:
         template <typename T>
@@ -134,7 +134,7 @@ namespace sw
     /**
      * @enum CommandLineArgument
      * @brief 모든 구성(배포 포함)이 받는 표준 커맨드라인 인자의 열거형 식별자입니다.
-     * @details 개발 도구 · 테스트 · 서버의 인자는 여기 없다 — 읽는 층이 `CommandLineOption` 으로 선언하고 `CommandLineOptionRegistrar` 로 올린다
+     * @details 개발 도구 · 테스트 · 서버의 인자는 여기 없다 — 읽는 층이 `CommandLineOption` 으로 선언하고 `CommandLineOptionAutoRegister` 로 올린다
      *          (언리얼은 배포 구성에서 개발 명령줄을 `#if !UE_BUILD_SHIPPING` 으로 빼고, 여기는 그 인자를 가진 이미지를 링크하지 않아 "알 수 없는 인자" 로 거절한다).
      */
     enum class CommandLineArgument : uint8
@@ -271,7 +271,7 @@ namespace sw
         }
 
         /**
-         * @brief ArgumentList.xxx 를 읽어 모든 구성의 인자를 등록하고, 이어서 층이 올린 인자(`CommandLineOptionRegistrar` 사슬)를 붙입니다.
+         * @brief ArgumentList.xxx 를 읽어 모든 구성의 인자를 등록하고, 이어서 층이 올린 인자(`CommandLineOptionAutoRegister` 사슬)를 붙입니다.
          * @details 핵심 표의 등록 순서는 그 파일의 줄 순서이고, `CommandLineArgument` 열거 멤버도 같은 파일에서 같은 순서로 만들어집니다.
          *          그래서 열거값이 곧 `_listArgument` 인덱스입니다. 그 일치를 줄마다 assert 하므로, 열거형으로 조회할 때는 이름을
          *          만들지도 해시하지도 않습니다. 층이 올린 인자는 그 뒤에 붙고 철자로 찾는다. 표와 앞 `parse` 의 결과(원본 인자 · 거절 이유 · 보류한 `gv_` 값 · 단계 변수)를 먼저 비우므로 몇 번을 불러도 같은 표가 됩니다. 다만 그 전에
@@ -495,7 +495,7 @@ namespace sw
         bool parseArgumentLine( string_view argumentLine, const string* pNextArgument, const AbsolutePath& baseFolder );
 
         /** @brief 층이 선언한 인자 하나를 표에 올립니다(`initialize` 가 사슬마다 부른다). 철자가 이미 쓰이고 있으면 단언하고 올리지 않는다. */
-        void addOption( const CommandLineOptionRegistrar& registrar );
+        void addOption( const CommandLineOptionAutoRegister& autoRegister );
 
         /** @brief 등록된 명령줄 철자로 인자를 찾습니다. 없으면 nullptr 입니다. */
         const ArgumentRecord* findArgument( string_view key ) const;

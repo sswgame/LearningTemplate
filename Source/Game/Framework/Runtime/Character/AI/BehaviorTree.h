@@ -159,16 +159,16 @@ namespace sw
         SW_GAME_API static LockedRegistrationList<const BlackboardActionKeys>& getEntries();
     };
 
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( BlackboardActionKeysRegistrar, BlackboardActionKeys );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( BlackboardActionKeysAutoRegister, BlackboardActionKeys );
 
     /**
      * @brief 동작 @p pAction 의 블랙보드 키 칸을 그 동작의 .cpp 에서 올립니다(`namespace sw` 안, `SW_GAME_ACTION` 옆). 나머지 인자는 `BlackboardKeyParam::make` 줄입니다.
      * @code SW_GAME_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyRequirement::Vector ) ); @endcode
      */
-#define SW_GAME_BLACKBOARD_ACTION_KEYS( varName, pAction, TParams, ... )                                                             \
-    static constexpr ::sw::BlackboardKeyParam sw_blackboardKeyParams_##varName[] = { __VA_ARGS__ };                                  \
-    SW_STATIC_REGISTRATION( blackboardActionKeys, ::sw::BlackboardActionKeys, ::sw::BlackboardActionKeysRegistrar, varName, pAction, \
-                            &::sw::InstancedStructOps::of<TParams>(), sw_blackboardKeyParams_##varName,                              \
+#define SW_GAME_BLACKBOARD_ACTION_KEYS( varName, pAction, TParams, ... )                                                                \
+    static constexpr ::sw::BlackboardKeyParam sw_blackboardKeyParams_##varName[] = { __VA_ARGS__ };                                     \
+    SW_STATIC_REGISTRATION( blackboardActionKeys, ::sw::BlackboardActionKeys, ::sw::BlackboardActionKeysAutoRegister, varName, pAction, \
+                            &::sw::InstancedStructOps::of<TParams>(), sw_blackboardKeyParams_##varName,                                 \
                             static_cast<uint32>( SW_COUNT_OF( sw_blackboardKeyParams_##varName ) ) )
 
     /**

@@ -170,7 +170,7 @@ namespace sw
 
     /**
      * @class OnlineProtocolEntry
-     * @brief 키트 프로토콜 하나의 등록 항목입니다. 제 정적 등록자(`StaticRegistrar`)로 오르고 내립니다. 키트는 Shared `.cpp` 의 이름 공간 범위에 둡니다.
+     * @brief 키트 프로토콜 하나의 등록 항목입니다. 제 정적 등록자(`StaticAutoRegister`)로 오르고 내립니다. 키트는 Shared `.cpp` 의 이름 공간 범위에 둡니다.
      * @details 모듈을 올릴 때 등록되고 내릴 때 제거돼야 빌드의 키트 목록과 같아집니다. 함수 안의 정적 객체로 두면 처음 부를 때에야 등록돼 클라이언트와 서버가 어긋납니다.
      *          키트 이미지의 항목은 모듈 등록이 붙이고 떼므로 핫 리로드는 옛 항목을 뗀 뒤 새 항목을 붙인다(겹친 이름에 멈추는 표라 새 이미지가 먼저 오르면 안 된다).
      *          메시지 스키마 해시는 타입 등록이 끝난 뒤(`OnlineProtocolRegistry::computeSchemaHash`)에 계산합니다. 정적 초기화 순서는 타입 등록보다 앞설 수 있기 때문입니다.
@@ -232,11 +232,11 @@ namespace sw
         [[nodiscard]] static Subscription subscribeOrStop( const OnlineProtocolEntry* pEntry );
 
     private:
-        const utf8*                                 _pName;
-        SchemaHashFunction                          _pComputeMethodHash;
-        SchemaHashFunction                          _pComputeMessageHash;
-        uint16                                      _methodRange;
-        StaticRegistrar<const OnlineProtocolEntry*> _registrar; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
+        const utf8*                                    _pName;
+        SchemaHashFunction                             _pComputeMethodHash;
+        SchemaHashFunction                             _pComputeMessageHash;
+        uint16                                         _methodRange;
+        StaticAutoRegister<const OnlineProtocolEntry*> _autoRegister; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
     };
 
     /**

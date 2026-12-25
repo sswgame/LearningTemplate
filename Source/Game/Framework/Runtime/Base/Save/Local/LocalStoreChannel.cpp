@@ -7,7 +7,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 #include "Game/Framework/Runtime/Base/Save/Local/LocalDeviceKeyProvider.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalStoreBackendDesc.h"

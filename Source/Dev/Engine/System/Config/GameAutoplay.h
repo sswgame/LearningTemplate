@@ -58,7 +58,7 @@ namespace sw
     };
 
     /** @brief `SW_GAME_AUTOPLAY` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( GameAutoplayRegistrar, GameAutoplayRegistration );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( GameAutoplayAutoRegister, GameAutoplayRegistration );
 } // namespace sw
 
 /**
@@ -67,4 +67,4 @@ namespace sw
  * @param pGameName    게임 이름(리터럴)
  * @param pDescription 무엇을 자동으로 하는가(리터럴)
  */
-#define SW_GAME_AUTOPLAY( gvName, pGameName, pDescription ) SW_STATIC_REGISTRATION( gameAutoplay, ::sw::GameAutoplayRegistration, ::sw::GameAutoplayRegistrar, gvName, pGameName, pDescription, #gvName, &gvName )
+#define SW_GAME_AUTOPLAY( gvName, pGameName, pDescription ) SW_STATIC_REGISTRATION( gameAutoplay, ::sw::GameAutoplayRegistration, ::sw::GameAutoplayAutoRegister, gvName, pGameName, pDescription, #gvName, &gvName )

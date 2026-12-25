@@ -95,7 +95,7 @@ namespace sw
              */
             static shared_ptr<const expected<DerivedDataCache>> openDerivedDataCache()
             {
-                if ( EngineDefaultSettingsRegistrar::isSourceTree() == false )
+                if ( EngineDefaultSettingsAutoRegister::isSourceTree() == false )
                     return make_shared<expected<DerivedDataCache>>( unexpected( Error{ ErrorKind::Unsupported, "a package does not compile shaders", "DerivedDataCache" } ) );
                 return make_shared<expected<DerivedDataCache>>( DerivedDataCache::open( DerivedDataBucket::Shader ) );
             }
@@ -106,7 +106,7 @@ namespace sw
              */
             static shared_ptr<const expected<ShaderWarningPolicy>> readWarningPolicy()
             {
-                if ( EngineDefaultSettingsRegistrar::isSourceTree() == false )
+                if ( EngineDefaultSettingsAutoRegister::isSourceTree() == false )
                     return make_shared<expected<ShaderWarningPolicy>>( unexpected( Error{ ErrorKind::Unsupported, "a package does not compile shaders", "ShaderWarningPolicy" } ) );
                 return make_shared<expected<ShaderWarningPolicy>>( ConfigSubsystem::readConfig( ShaderWarningPolicy::kConfigFile ) );
             }

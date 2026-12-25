@@ -35,7 +35,9 @@
     "Actor": "뜻 이름으로(전투원 Combatant · 턴 참가자 Participant · 행위자 Instigator · 대상 Subject, NamingCpp.md 객체 줄 — 엔진 객체는 GameObject)",
     "Entity": "GameObject · NetObject",
     "Entities": "GameObject · NetObject",
-    "Cfg": "Config(설정 파일 뿌리 · 배포 구성만 — 만들기 인자는 Desc, 설정 섹션은 Settings, 규칙 값은 Rules). Conf 는 OpenSSL API(X509V3_EXT_conf_nid)와 겹쳐 막지 않는다"
+    "Cfg": "Config(설정 파일 뿌리 · 배포 구성만 — 만들기 인자는 Desc, 설정 섹션은 Settings, 규칙 값은 Rules). Conf 는 OpenSSL API(X509V3_EXT_conf_nid)와 겹쳐 막지 않는다",
+    "Registrar": "AutoRegister(정적 초기화로 스스로 등록되는 객체 — 언리얼 FDelayedAutoRegisterHelper · FAutoConsoleCommand)",
+    "Registrars": "AutoRegister(복수도 같은 형식 이름)"
   },
   "_keepTerms": [
     "WorkGroup",
@@ -5339,8 +5341,6 @@
       "regions",
       "register",
       "registered",
-      "registrar",
-      "registrars",
       "registration",
       "registrations",
       "registries",

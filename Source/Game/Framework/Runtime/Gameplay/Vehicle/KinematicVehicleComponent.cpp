@@ -19,7 +19,7 @@
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
@@ -39,7 +39,7 @@ namespace sw
             static constexpr StateFormatDesc kStateFormat{ "KVEH" };
         };
 
-        const StatefulComponentRegistrar<KinematicVehicleComponent> s_kinematicVehicleComponentStateRegistration{ "KinematicVehicleComponent" };
+        const StatefulComponentAutoRegister<KinematicVehicleComponent> s_kinematicVehicleComponentStateRegistration{ "KinematicVehicleComponent" };
     } // namespace
 
     KinematicVehicleComponent::PhysicsGround::PhysicsGround()

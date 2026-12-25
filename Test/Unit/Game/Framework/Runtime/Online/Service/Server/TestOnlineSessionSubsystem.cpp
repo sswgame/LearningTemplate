@@ -53,7 +53,7 @@ namespace
 
     struct OnlineSessionSubsystemTest
     {
-        const OnlineClientRegistrar<SessionTestClient> _registrar{ "SessionTestClient" };
+        const OnlineClientAutoRegister<SessionTestClient> _autoRegister{ "SessionTestClient" };
         GameSettings                                   _settings{};
         OnlineSessionSubsystem                         _session{ _settings };
 

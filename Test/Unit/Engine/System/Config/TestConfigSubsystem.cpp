@@ -889,7 +889,7 @@ SW_TEST_CASE( ConfigManagerTest, BakedSourceKindDoesNotDependOnThePointer, ._tag
 SW_TEST_CHILD_ROLE( ConfigManagerTest, EmptyEngineSettingsSlotChild )
 {
     RegistrationSlot<const void> slot{ "TestEmptyEngineSettingsSlot" };
-    const void* const            pLoaded = EngineDefaultSettingsRegistrar::requireLoaded( slot, "empty slot probe" );
+    const void* const            pLoaded = EngineDefaultSettingsAutoRegister::requireLoaded( slot, "empty slot probe" );
     SW_EXPECT_TRUE( pLoaded == nullptr ); // 여기까지 오면 멈추지 않은 것이다
 }
 

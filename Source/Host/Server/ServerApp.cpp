@@ -216,8 +216,8 @@ namespace sw
         const ServerImageMarker s_serverImageMarker{};
 
         /** @brief 서버 인자(`ServerArgumentList.xxx`)를 명령줄 표에 올립니다. 읽는 코드와 같은 이미지에 있어 링커가 버리지 않는다. */
-        const CommandLineOptionRegistrar s_arrArgumentRegistrar[] = {
-#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) CommandLineOptionRegistrar{ ServerArguments::k##name, valueSample },
+        const CommandLineOptionAutoRegister s_arrArgumentAutoRegister[] = {
+#define SW_REGISTER_ARGUMENT( name, valueSample, ... ) CommandLineOptionAutoRegister{ ServerArguments::k##name, valueSample },
 #include "Host/Server/ServerArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT

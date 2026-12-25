@@ -92,7 +92,7 @@ namespace sw
     };
 
     /** @brief `SW_GPU_MESSAGE_FORMAT` 이 두는 정적 등록자입니다(거절된 등록은 떼지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( GPUMessageFormatRegistrar, GPUMessageFormat );
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( GPUMessageFormatAutoRegister, GPUMessageFormat );
 
     /**
      * @struct GPUMessageRingRead
@@ -190,4 +190,4 @@ namespace sw
  *          GPUMessageArgument::Float, GPUMessageArgument::Float, GPUMessageArgument::Float );`
  */
 #define SW_GPU_MESSAGE_FORMAT( tag, id, severity, pFormat, pSource, ... ) \
-    SW_STATIC_REGISTRATION( gpuMessageFormat, ::sw::GPUMessageFormat, ::sw::GPUMessageFormatRegistrar, tag, id, severity, pFormat, { __VA_ARGS__ }, pSource )
+    SW_STATIC_REGISTRATION( gpuMessageFormat, ::sw::GPUMessageFormat, ::sw::GPUMessageFormatAutoRegister, tag, id, severity, pFormat, { __VA_ARGS__ }, pSource )

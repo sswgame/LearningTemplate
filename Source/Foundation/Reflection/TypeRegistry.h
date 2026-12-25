@@ -1,7 +1,7 @@
 /**
  * @file TypeRegistry.h
  * @brief 리플렉션 형식 정보를 등록하고 찾는 TypeRegistry 입니다.
- * @details 형식 정보는 포인터로만 다룬다 — `TypeInfo` · `EnumInfo` 의 멤버를 읽는 파일이 그 헤더를 직접 include 한다. 생성 코드의 등록자는 `DescRegistrar.h` 다.
+ * @details 형식 정보는 포인터로만 다룬다 — `TypeInfo` · `EnumInfo` 의 멤버를 읽는 파일이 그 헤더를 직접 include 한다. 생성 코드의 등록자는 `DescAutoRegister.h` 다.
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
@@ -43,10 +43,10 @@ namespace sw
         TypeRegistry& operator=( const TypeRegistry& ) = delete;
 
         // ------------------------------------------------------------------------------
-        // 2) 모듈 일괄 등록: registrar 체인을 맵에 넣고, 핫 리로드 때 모듈 단위로 해제한다
+        // 2) 모듈 일괄 등록: 등록자 사슬을 맵에 넣고, 핫 리로드 때 모듈 단위로 해제한다
         // ------------------------------------------------------------------------------
         /** @brief 모듈의 대기 중인 Type/Enum 등록기 체인을 등록합니다. */
-        void registerPendingTypes( TypeRegistrar* pClassHead, EnumRegistrar* pEnumHead );
+        void registerPendingTypes( TypeAutoRegister* pClassHead, EnumAutoRegister* pEnumHead );
         /**
          * @brief 해당 모듈이 등록한 타입을 모두 해제합니다.
          * @details 엔진에서는 핫 리로드(개발 빌드)만 부르지만 모든 구성에서 컴파일한다. 구성마다 있고 없는 API 는 부르는 쪽(테스트)마다

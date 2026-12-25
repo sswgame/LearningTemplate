@@ -157,7 +157,7 @@ namespace sw::editor
 
     using UndoStepInvoker = bool ( * )( Archive& arguments, UndoStepContext& context );
 
-    /** @struct UndoStepHandler @brief 처리기 한 줄 — 함수 이름 해시와 부르는 함수입니다. 등록자(`UndoStepRegistrar`)가 들고 그 주소가 목록에 오른다. */
+    /** @struct UndoStepHandler @brief 처리기 한 줄 — 함수 이름 해시와 부르는 함수입니다. 등록자(`UndoStepAutoRegister`)가 들고 그 주소가 목록에 오른다. */
     struct UndoStepHandler
     {
         uint64          _functionHash; ///< 처리기 이름 해시
@@ -179,19 +179,19 @@ namespace sw::editor
         static UndoStepInvoker find( uint64 functionHash );
     };
 
-    /** @brief `UndoStepFunction` 이 두는 정적 등록자입니다. 처리기 줄을 들고, 만들 때 올리고 사라질 때(그 DLL 이 내려갈 때) 내립니다(공통 틀 `StaticRegistrar`). */
-    struct UndoStepRegistrar
+    /** @brief `UndoStepFunction` 이 두는 정적 등록자입니다. 처리기 줄을 들고, 만들 때 올리고 사라질 때(그 DLL 이 내려갈 때) 내립니다(공통 틀 `StaticAutoRegister`). */
+    struct UndoStepAutoRegister
     {
         /** @param site 처리기를 둔 자리입니다. 등록자가 `UndoStepFunction` 템플릿의 정적 멤버라 기본값은 이 헤더의 그 줄이고, 겹친 처리기는 로그의 함수 해시로 가른다 */
-        UndoStepRegistrar( uint64 functionHash, UndoStepInvoker invoker, SourceLocation site = SourceLocation::current() ) noexcept // 정적 등록자 계약(`StaticRegistrarSite`)
+        UndoStepAutoRegister( uint64 functionHash, UndoStepInvoker invoker, SourceLocation site = SourceLocation::current() ) noexcept // 정적 등록자 계약(`StaticAutoRegisterSite`)
             : _handler{ functionHash, invoker }
-            , _registrar{ &_handler, &UndoStepRegistry::subscribe, site }
+            , _autoRegister{ &_handler, &UndoStepRegistry::subscribe, site }
         {
         }
 
     private:
-        UndoStepHandler                         _handler;   ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
-        StaticRegistrar<const UndoStepHandler*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
+        UndoStepHandler                            _handler;      ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
+        StaticAutoRegister<const UndoStepHandler*> _autoRegister; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 
     /**
@@ -306,7 +306,7 @@ namespace sw::editor
         static UndoStep make( const TValues&... values )
         {
             static_assert( sizeof...( TValues ) == sizeof...( TArgs ), "UndoStepFunction::make: argument count differs from the function" );
-            (void)s_registrar; // 처음 쓰일 때 표에 오른다(정적 멤버 정의가 이 줄로 인스턴스화된다)
+            (void)s_autoRegister; // 처음 쓰일 때 표에 오른다(정적 멤버 정의가 이 줄로 인스턴스화된다)
             Archive archive;
             ( writeUndoArgument( archive, static_cast<const std::remove_cv_t<std::remove_reference_t<TArgs>>&>( values ) ), ... );
             UndoStep result;
@@ -316,7 +316,7 @@ namespace sw::editor
         }
 
     private:
-        static inline const UndoStepRegistrar s_registrar{ getHash(), &invoke };
+        static inline const UndoStepAutoRegister s_autoRegister{ getHash(), &invoke };
     };
 
     /** @brief 함수 꼴에서 문맥 인자를 가려 `UndoStepFunctionBody` 를 고릅니다(첫 인자가 `UndoStepContext&` 인 꼴이 더 좁아 그쪽이 뽑힌다). */

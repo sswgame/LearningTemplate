@@ -394,6 +394,6 @@ namespace sw
             vector<RHITextureSRVIndex>          _listChurnTestIndex{}; ///< 앞 프레임에 폭주가 등록한 번호
         };
 
-        const IRenderDebugHook::Registrar s_renderDebugChecksRegistrar{ &RenderDebugChecks::create };
+        const IRenderDebugHook::AutoRegister s_renderDebugChecksAutoRegister{ &RenderDebugChecks::create };
     } // namespace
 } // namespace sw
