@@ -6,7 +6,7 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/DevSourcePath.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/EnumArray.h"

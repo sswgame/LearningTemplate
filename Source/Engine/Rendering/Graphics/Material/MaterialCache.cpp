@@ -3,7 +3,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"

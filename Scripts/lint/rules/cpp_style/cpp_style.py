@@ -61,7 +61,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 22. case 중괄호(`docs/agents/CppStyle.md` Layout and branches): 문장 둘 이상인 case(끝 `break;` 는 세지 않는다)는 중괄호를 받고, 그러면 같은 switch 의 본문 있는 case 가 모두 받는다.
 23. 엔진 시설이 있는 표준 · C 함수(`docs/agents/CppStyle.md` Existing facilities · Locks): `std::function` · `std::chrono` 시계와 OS 시계(`QueryPerformanceCounter` ·
    `clock_gettime` 류) · 환경 변수 읽기 · 쓰기 · 지우기(`getenv` · `setenv` · `unsetenv` · `putenv` · `Get/SetEnvironmentVariable` 류) · `atoi` · `strtol` 류 · libm 삼각함수
-   (`std::sin` · `::atan2` · `sinf` 류) · `std::abort` · `std::` 잠금.
+   (`std::sin` · `::atan2` · `sinf` 류) · `std::abort` · `std::` 잠금 · `std::atomic` 값(형질 조회 `std::atomic<T>::…` 와 펜스는 둔다).
    std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현 파일(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
    `Scripts/lint/rules/cpp_style/CppStyle.json` 의 `_facilityOwner`(경로 → 까닭)에 둔다.
 24. Existing facilities 표의 "쓰지 않는 것" 열(`docs/agents/CppStyle.md`): `printf` · `assert` · `rand` · `system` 과 프로세스 띄우기(`popen` · `CreateProcess` · `fork` · `exec*`) ·

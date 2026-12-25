@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 

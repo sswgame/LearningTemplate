@@ -4,7 +4,7 @@
  * @details 형식 정보는 포인터로만 다룬다 — `TypeInfo` · `EnumInfo` 의 멤버를 읽는 파일이 그 헤더를 직접 include 한다. 생성 코드의 등록자는 `DescRegistrar.h` 다.
  */
 #pragma once
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/CoreMinimal.h"
 #include "Core/String/Name/NameHashIndex.h"

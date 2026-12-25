@@ -5,7 +5,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/map.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"

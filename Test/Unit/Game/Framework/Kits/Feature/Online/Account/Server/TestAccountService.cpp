@@ -3,7 +3,7 @@
 // 루프백으로 잇는다 — 저장 규칙은 LoginStoreLogicTest, 서비스 규칙은 LoginLogicTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/IClock.h"

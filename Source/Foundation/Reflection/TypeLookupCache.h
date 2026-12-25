@@ -7,8 +7,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/SeqlockCell.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw

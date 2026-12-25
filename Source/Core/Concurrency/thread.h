@@ -18,9 +18,9 @@
 #include "Core/Base/PassKey.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/ThreadName.h"
-#include "Core/Concurrency/atomic.h"
 
 #include <functional>
 #include <thread>

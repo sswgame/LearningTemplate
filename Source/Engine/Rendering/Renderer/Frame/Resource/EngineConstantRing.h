@@ -20,9 +20,9 @@
  *          남기면 그 뷰 · 프레임의 뒤 패스는 표에서 찾아 같은 슬롯을 건다(언리얼 View 유니폼 버퍼 · 유니티 UnityPerCamera 를 뷰마다 한 번 만드는 자리).
  */
 #pragma once
+#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/ScopedDeferredLog.h"

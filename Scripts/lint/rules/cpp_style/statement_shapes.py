@@ -236,6 +236,7 @@ def find_case_brace_problems(code: str) -> list[tuple[int, str]]:
 # `backtrace_symbols` · emscripten)가 malloc 으로 준 메모리를 돌려주는 자리다.
 BANNED_CALL = re.compile(r"(?=[:acdefgtuCFGLmnpQrsSvw_])(?:std::(?<!\wstd::)(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
                          r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b)"
+                         r"|(?P<atomic>atomic(?:\s*<(?!(?:[^<>;]|<[^<>;]*>)*>\s*::)|_(?!(?:thread|signal)_fence\b)\w+))"
                          r"|(?P<async>async\b)|(?P<optional>optional\b)|(?P<trig>(?:a?(?:sin|cos|tan)|atan2)f?\s*\()"
                          r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b))"
                          r"|(?<![\w.>])(?:(?P<getenv>(?:(?:secure_|_w?)?getenv(?:_s)?|_w?dupenv_s|GetEnvironmentVariable\w*)\s*\()"
@@ -253,6 +254,7 @@ BANNED_FACILITY = {
     "osclock": ("OS 시계(QueryPerformanceCounter · clock_gettime 류)", "MonotonicClock · WallClock"),
     "abort": ("std::abort", "reportFatalError · SW_LOW_LEVEL_FATAL"),
     "lock": ("std:: 잠금", "sw::mutex · sw::shared_mutex · SpinLock 과 ScopedLock.h 가드"),
+    "atomic": ("std::atomic", "sw::atomic(형질 조회 `std::atomic<T>::is_always_lock_free` 와 펜스는 둔다)"),
     "getenv": ("getenv 류", "Process::tryReadEnvironment"),
     "setenv": ("setenv · unsetenv · putenv 류", "Process::trySetEnvironment · Process::tryUnsetEnvironment"),
     "atoi": ("atoi · strtol 류", "StringUtil 의 수 읽기(parseInt · parseUint64 · parseDecimalPrefix)"),

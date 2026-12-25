@@ -2,7 +2,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"

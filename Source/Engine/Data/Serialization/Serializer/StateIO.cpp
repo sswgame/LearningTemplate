@@ -3,7 +3,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Core/Base/Duration.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"

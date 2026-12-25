@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Backend/ImGuiRenderer.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"

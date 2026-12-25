@@ -3,8 +3,8 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"

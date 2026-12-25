@@ -7,7 +7,7 @@
 #include "Core/Concurrency/Queue/WorkStealingDeque.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Container/array.h"
@@ -755,11 +755,11 @@ SW_TEST_CASE( DataStructureTest, WorkStealingDequeMultiThreadStress )
     constexpr int32              kStealCount = 3;
     sw::WorkStealingDeque<int32> deque( 2048 );
 
-    std::atomic<bool>  bProducerDone{ false };
-    std::atomic<int64> totalSumPopped{ 0 };
-    std::atomic<int32> totalCountPopped{ 0 };
-    std::atomic<int64> totalSumStolen{ 0 };
-    std::atomic<int32> totalCountStolen{ 0 };
+    sw::atomic<bool>  bProducerDone{ false };
+    sw::atomic<int64> totalSumPopped{ 0 };
+    sw::atomic<int32> totalCountPopped{ 0 };
+    sw::atomic<int64> totalSumStolen{ 0 };
+    sw::atomic<int32> totalCountStolen{ 0 };
 
     // 1) 3개 Stealer 스레드
     sw::vector<sw::thread> listStealer;

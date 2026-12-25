@@ -1,7 +1,7 @@
 // FrameJobTest — 주인이 프레임 안에서 워커에 넘기고 뒤에서 기다리는 일. 작업 풀이 있든 없든 계약이 같다.
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Delegate/Delegate.h"
 
 #include "Engine/Base/FrameJob.h"

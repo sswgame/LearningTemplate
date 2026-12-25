@@ -2,7 +2,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/Name/hashed_string.h"

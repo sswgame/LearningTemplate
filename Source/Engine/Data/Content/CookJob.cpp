@@ -3,7 +3,7 @@
 #include "Engine/Data/Content/CookJob.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Math/VectorMath.h"
@@ -1476,7 +1476,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeCacheSlotNeverPairsAGenerationWith
 
     sw::EnumInfo                    arrInfo[kGenerationCount];
     sw::TypeCacheSlot<sw::EnumInfo> slot;
-    std::atomic<uint32>             mismatchCount{ 0 };
+    sw::atomic<uint32>             mismatchCount{ 0 };
 
     // 처음 상태는 비어 있다(첫 조회가 찾는다).
     const sw::EnumInfo* pInitial = &arrInfo[1];

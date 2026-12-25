@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"

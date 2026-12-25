@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
@@ -19,8 +19,6 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
-
-#include <atomic>
 
 namespace sw::editor
 {

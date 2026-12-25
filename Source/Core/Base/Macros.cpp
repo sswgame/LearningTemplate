@@ -5,9 +5,9 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/ObserverSlot.h"
+#include "Core/Base/atomic.h"
 
 #include <array>
-#include <atomic>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
@@ -22,8 +22,8 @@ namespace sw::internal
          * @brief 단언 대화상자의 사용자 설정입니다(에디터 환경설정 Editor/Diagnostics). 대화상자는 검사 구성(SW_DO_CHECKS)에만 있지만 설정은 모든 구성에 둔다 —
          *        에디터가 구성마다 다른 길 없이 입히고 읽게 한다. 설정을 읽기 전의 초기화 구간은 이 기본값(띄움 · 기억함)으로 돈다.
          */
-        std::atomic<bool> s_bShowAssertDialog{ true };
-        std::atomic<bool> s_bRememberIgnoredAssertSites{ true };
+        atomic<bool> s_bShowAssertDialog{ true };
+        atomic<bool> s_bRememberIgnoredAssertSites{ true };
 
         struct MacrosInternal
         {
@@ -130,9 +130,9 @@ namespace sw::internal
     namespace
     {
         /** @brief 걸린 가로채기 수 — 0 이면 단언이 멈춘다. */
-        std::atomic<int32> s_assertCaptureDepth{ 0 };
+        atomic<int32> s_assertCaptureDepth{ 0 };
         /** @brief 지금까지 가로챈 단언 수. */
-        std::atomic<uint32> s_capturedAssertCount{ 0 };
+        atomic<uint32> s_capturedAssertCount{ 0 };
 
         /**
          * @brief "이 자리 늘 무시" 로 고른 자리(파일 · 줄)입니다. 넘치면 가장 오래된 자리를 덮는다.

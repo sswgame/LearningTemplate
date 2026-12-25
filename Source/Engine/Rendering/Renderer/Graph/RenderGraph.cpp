@@ -23,7 +23,6 @@
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
 
 #include <algorithm>
-#include <atomic>
 
 namespace sw
 {

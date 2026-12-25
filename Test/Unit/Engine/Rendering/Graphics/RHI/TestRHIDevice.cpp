@@ -6,7 +6,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Delegate/Delegate.h"
 

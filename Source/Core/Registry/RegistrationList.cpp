@@ -2,15 +2,14 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationChain.h"
 #include "Core/String/StringBuilder.h"
 
 #include <algorithm>
-#include <atomic>
 #include <cstring>
 
 namespace sw

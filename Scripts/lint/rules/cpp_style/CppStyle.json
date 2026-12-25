@@ -17,6 +17,7 @@
                             "heldSeconds$", "shownSeconds$", "^_?(?:age|hover|press|listen|stickRepeat|preview|history|input|now|emitter)Seconds$",
                             "^_?(?:start|end)Seconds$", "(?-i:[a-z](?:Start|End)Seconds$)", "beatToSeconds$"],
     "_facilityOwner": {
+        "Source/Core/Base/atomic.h": "sw::atomic 자신이다(std::atomic 을 감싸 복사를 막는다)",
         "Source/Core/Concurrency/mutex.h": "sw::mutex · sw::shared_mutex 자신이다(std 잠금을 감싸 잠금 관찰 · 쥔 수 세기를 붙인다)",
         "Source/Core/Concurrency/Futex.cpp": "주소 대기(futex) 대체 구현의 버킷 잠금이다. 엔진 잠금 아래 원시 층이라 std 잠금을 쓴다",
         "Source/Core/Base/Macros.cpp": "치명 보고 자신이다(reportFatal 이 std::abort 로 멈춘다). Base 층이라 Concurrency 의 sw::mutex 를 쓸 수 없다",

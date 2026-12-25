@@ -13,8 +13,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 
-#include <atomic>
 #include <type_traits>
 
 namespace sw
@@ -165,7 +165,7 @@ namespace sw
         }
 
     private:
-        std::atomic<T*> _pObserver{ nullptr }; ///< 바닥 층(Base — 단언 대화상자 · 아래 층 보고자도 쓴다)라 `sw::atomic`(Concurrency) 대신 표준 원자다
+        atomic<T*> _pObserver{ nullptr };
     };
 } // namespace sw
 

@@ -2,7 +2,7 @@
 
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Module/DynamicLibrary.h"

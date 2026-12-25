@@ -3,7 +3,7 @@
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringBuilder.h"

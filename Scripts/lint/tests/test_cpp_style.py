@@ -322,6 +322,11 @@ class FacilityBanTest(unittest.TestCase):
                           "    std::queue<size_t> d;\n    const std::string& e = j.key();\n    std::basic_string<utf8> g;\n}\n")
         self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8])
 
+    def test_std_atomic_values_are_flagged(self) -> None:
+        code = ("void f()\n{\n    std::atomic<bool> b{ false };\n    std::atomic<std::pair<int, int>> pair;\n    std::atomic_flag flag;\n}\n"
+                "static_assert( std::atomic<uint32>::is_always_lock_free );\nvoid g() { std::atomic_thread_fence( std::memory_order_seq_cst ); sw::atomic<int32> n{ 0 }; }\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5])
+
     def test_engine_containers_and_std_views_pass(self) -> None:
         code = strip_code("void f()\n{\n    // std::vector 와 같다\n    vector<int32> a;\n    sw::array<int32, 2> b;\n    std::string_view c;\n"
                           "    std::pair<int32, int32> d;\n    std::vector_like e;\n    const char* t = \"std::map\";\n}\n")
@@ -343,6 +348,7 @@ class FacilityBanTest(unittest.TestCase):
         # 첫 글자로 거른 BANNED_CALL 이 거르기 전 꼴과 같은 자리 · 갈래를 내는가. 겹칠 만한 이름(std:: 뒤 C 함수, 멤버 호출, 붙은 낱말)을 섞는다.
         plain = re.compile(r"\bstd::(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
                            r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b)"
+                           r"|(?P<atomic>atomic(?:\s*<(?!(?:[^<>;]|<[^<>;]*>)*>\s*::)|_(?!(?:thread|signal)_fence\b)\w+))"
                            r"|(?P<async>async\b)|(?P<optional>optional\b)|(?P<trig>(?:a?(?:sin|cos|tan)|atan2)f?\s*\()"
                            r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b))"
                            r"|(?<![\w.>])(?P<getenv>(?:(?:secure_|_w?)?getenv(?:_s)?|_w?dupenv_s|GetEnvironmentVariable\w*)\s*\()"
@@ -357,7 +363,7 @@ class FacilityBanTest(unittest.TestCase):
         code = ("std::function<void()> f; xstd::vector<int> v; ::std::map<a,b> m; std::chrono::steady_clock::now(); std::abort(); std::system( \"x\" );"
                 " std::getenv( \"A\" ); std::atoi( s ); obj.rand(); p->malloc( 4 ); srand( 1 ); _wsystem( L\"x\" ); swscanf( a ); vfprintf( f );"
                 " LoadLibraryW( n ); dlsym( h ); calloc( 1, 2 ); new Foo; new ( p ) Foo; renew Foo; assert( x ); secure_getenv( \"B\" ); atoll( s );"
-                " std::u16string s; std::unordered_multiset<int> u; std::optional<int> o; std::async( f ); std::scoped_lock l; mystd::list<int> q;"
+                " std::u16string s; std::unordered_multiset<int> u; std::optional<int> o; std::atomic<int> n; std::atomic_flag g; std::atomic<int>::is_always_lock_free; std::atomic_thread_fence( m ); std::async( f ); std::scoped_lock l; mystd::list<int> q;"
                 " ::setenv( a, b, 1 ); unsetenv( a ); _wputenv_s( a, b ); SetEnvironmentVariableW( a, b ); GetEnvironmentVariableW( a, b, 0 ); _wgetenv( a );"
                 " dlclose( h ); FreeLibrary( h ); GetProcAddress( h, n ); _aligned_free( p ); CreateProcessW( a ); fork(); execv( p, a ); _popen( c );"
                 " QueryPerformanceCounter( &c ); clock_gettime( 0, &t ); timeGetTime(); std::sin( x ); ::atan2( y, x ); cosf( x ); MathUtil::sin( x );"

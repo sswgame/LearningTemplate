@@ -3,8 +3,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Base/atomic.h"
 #include "Core/CommandLine/CommandLine.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
