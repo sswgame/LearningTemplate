@@ -43,7 +43,7 @@
 
 	<!-- 우울: 기분이 바닥이면 느려지고, 전기가 있는 동안 음악 상자가 올린다 -->
 	<Expect watch="Movement.SpeedScale" target="Player" near="1" tolerance="0.001"/>
-	<DevCommand line="needs.set Player mood 10"/>
+	<DevCommand line="needs.set Player mood 0.1"/>
 	<WaitUntil watch="Movement.SpeedScale" target="Player" near="0.85" tolerance="0.001" timeoutFrames="30"/>
 	<Expect watch="Utility.On" target="Shelter" key="power" equals="1"/>
 	<Expect watch="Utility.On" target="Shelter" key="water" equals="1"/>

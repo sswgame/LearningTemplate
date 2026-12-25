@@ -141,6 +141,8 @@ namespace sw::constant::path
     inline constexpr const utf8* kMemorySnapshotsFolder = "MemorySnapshots";
     inline constexpr const utf8* kDebugStatsFolder      = "DebugStats"; ///< 디버그 HUD 통계 CSV
     inline constexpr const utf8* kTestFolder            = "Test";       ///< 테스트 실행의 쓰기 폴더
+    /** @brief 위 산출물 폴더 전부입니다(`Automation` 은 빼고). 폴더를 더하면 여기에도 적는다 — 산출물 청소는 이 폴더들만 비운다(`Config/Dev/DevConfig.json:_outputCleanup`). */
+    inline constexpr const utf8* kListOutputFolder[] = { kLogsFolder, kCrashesFolder, kScreenshotsFolder, kBugReportsFolder, kTracesFolder, kMemorySnapshotsFolder, kDebugStatsFolder, kTestFolder };
     /** @brief 사용자 데이터 폴더(`UserDataPath::getDataFolder`) 아래 세이브 폴더입니다. */
     inline constexpr const utf8* kSaveGamesFolder = "SaveGames";
     /** @brief 콘텐츠 루트 폴더 이름입니다(프로젝트 루트 아래). `ProcessRoots` 가 프로젝트 루트를 이 폴더로 알아본다. */

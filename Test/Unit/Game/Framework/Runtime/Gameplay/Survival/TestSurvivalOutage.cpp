@@ -82,7 +82,7 @@ SW_TEST_CASE( SurvivalOutageTest, DepressedMoodSlowsMovement )
     pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &needs ) );
     SW_EXPECT_NEAR( 1.0f, MovementConstraint::read( *pObject )._speedScale, 1.0e-3f );
 
-    pNeeds->setNeedValue( hashed_string( "mood" ), 10.0f );
+    SW_REQUIRE_TRUE( pNeeds->setNeedRatio( hashed_string( "mood" ), 0.1f ) );
     SW_EXPECT_NEAR( 0.85f, MovementConstraint::read( *pObject )._speedScale, 1.0e-3f );
 }
 

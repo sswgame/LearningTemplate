@@ -1,4 +1,7 @@
 <AssetMeta _guid="098b9b19384181b31c5c14108f8e5258" _source="guest_person.glb">
+	<_listImportOverride>
+		<AssetImportOverride _key="impostor" _value="{&quot;framesPerAxis&quot;: 8, &quot;frameResolution&quot;: 64}" />
+	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".mesh" _guid="3428df7477b8ca4a0f8ebf5867d52682" />
 	</_listOutput>

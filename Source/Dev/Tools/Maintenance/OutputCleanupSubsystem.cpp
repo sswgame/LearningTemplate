@@ -32,32 +32,23 @@ namespace sw
             };
 
             /**
-             * @brief 지워도 되는 산출물 폴더(`kListOutputFolder`)이거나 그 아래인 @p relative 면 그 경로이고, 아니면 빈 값입니다.
+             * @brief 지워도 되는 산출물 폴더(`constant::path::kListOutputFolder` · `Automation`)이거나 그 아래인 @p relative 면 그 경로이고, 아니면 빈 값입니다.
              * @details 산출물 뿌리(`<Bin>`)에는 `Packs` · `Modules` 와 실행 파일도 있어, 뿌리 아래인지만 보면 규칙 한 줄이 빌드 산출물을 지운다. 종류별 폴더만 받는다(빈 글 · 절대 경로 · `..` 로 나가는 글은 걸린다).
              */
             static optional<AbsolutePath> resolveOutputFolder( const AbsolutePath& output, string_view relative )
             {
-                static constexpr const utf8* kListOutputFolder[] = {
-                    config::kDirAutomation,
-                    constant::path::kLogsFolder,
-                    constant::path::kCrashesFolder,
-                    constant::path::kScreenshotsFolder,
-                    constant::path::kBugReportsFolder,
-                    constant::path::kTracesFolder,
-                    constant::path::kMemorySnapshotsFolder,
-                    constant::path::kTestFolder,
-                };
                 if ( relative.empty() || PathText::isAbsolutePath( relative ) )
                     return nullopt;
                 const AbsolutePath joined = output.join( relative );
                 if ( FileUtil::isPathUnderFolder( output, joined ) == false ) // 종류 폴더 자신이 밖을 가리키는 링크일 때도 막는다
                     return nullopt;
-                for ( const utf8* pName : kListOutputFolder )
+                const auto isAtOrUnder = [&output, &joined]( const utf8* pName )
                 {
                     const AbsolutePath folder = output.join( pName );
-                    if ( joined == folder || FileUtil::isPathUnderFolder( folder, joined ) )
-                        return joined;
-                }
+                    return joined == folder || FileUtil::isPathUnderFolder( folder, joined );
+                };
+                if ( isAtOrUnder( config::kDirAutomation ) || ContainerUtil::containsIf( constant::path::kListOutputFolder, isAtOrUnder ) )
+                    return joined;
                 return nullopt;
             }
 

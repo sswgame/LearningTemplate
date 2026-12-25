@@ -19,11 +19,6 @@
       "impostor": { "framesPerAxis": 8, "frameResolution": 64 }
     },
     {
-      "name": "ThemePark_Guest",
-      "filter": { "includePatterns": ["raw/game/models/theme_park/guest_person.glb"] },
-      "impostor": { "framesPerAxis": 8, "frameResolution": 64 }
-    },
-    {
       "name": "Shooter_KayKitDungeon",
       "filter": { "includePatterns": ["raw/game/models/shooter_3d/kaykit_dungeon/**"] },
       "importMaterials": false

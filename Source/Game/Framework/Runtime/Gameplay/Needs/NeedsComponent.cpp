@@ -197,13 +197,6 @@ namespace sw
         return pCatalog != nullptr ? _needs.computeModifier( *pCatalog, name ) : 1.0f;
     }
 
-    void NeedsComponent::setNeedValue( const hashed_string& needID, float32 value )
-    {
-        const NeedCatalog* pCatalog = findUsableCatalog();
-        if ( pCatalog != nullptr )
-            _needs.setValue( *pCatalog, needID, value );
-    }
-
     MovementConstraint NeedsComponent::readMovementConstraint() const
     {
         static const hashed_string s_moveSpeed( "moveSpeed" );

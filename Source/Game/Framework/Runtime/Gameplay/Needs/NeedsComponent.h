@@ -54,10 +54,6 @@ namespace sw
         /** @brief 수치 하나를 비율 @p ratio 로 바로 둡니다(시나리오 · 확인용). 표가 없거나 없는 수치면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "needs.set", Tooltip = "Set a need (hunger, weight...) of an object to a ratio of its maximum" ) bool setNeedRatio( const hashed_string& needID, float32 ratio );
 
-        /** @brief 수치 하나를 값으로 바로 둡니다(개발 · 시나리오). 표에 없는 수치면 아무것도 바꾸지 않습니다. */
-        FUNCTION( DevCommand = "needs.set", Tooltip = "Set one need value of the first NeedsComponent" )
-        void setNeedValue( const hashed_string& needID, float32 value );
-
         const NeedSet& getNeeds() const { return _needs; }
         /** @brief 수치 하나의 비율(0..1)입니다. 표가 없거나 표에 없는 수치면 1(멀쩡함)입니다. */
         FUNCTION( Watch = "Needs.Ratio", Tooltip = "Value of the need (key) as a ratio of its maximum on target (0..1); 1 when the table lacks it" )
