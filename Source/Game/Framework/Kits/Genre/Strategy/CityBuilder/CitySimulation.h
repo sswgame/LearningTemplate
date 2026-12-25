@@ -204,6 +204,8 @@ namespace sw
         /** @brief 재난 @p disasterIndex 를 지금 일으킵니다(심시티의 재난 메뉴). 건물이 없거나 없는 번호면 false 입니다. */
         bool  strikeDisaster( int32 disasterIndex );
         int32 getDisasterCount() const { return _disasterCount; }
+        /** @brief 마지막 달 결산의 순수입(세금 − 임금 + 거래)입니다. */
+        int32 getMonthIncome() const { return _monthIncome; }
         int32 getCasualtyCount() const { return _casualtyCount; }
 
         /** @brief 그 셀의 건물이나 도로(둘 다 없으면 구역 칠)를 허뭅니다. 허물었으면 true 를 반환합니다. */

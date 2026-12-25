@@ -38,6 +38,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( CityBuilderGameModeComponent ); ///< 개발 명령 `city.*` 가 씬의 디렉터를 찾는다(`findUnique`)
 
         explicit CityBuilderGameModeComponent( GameObject& owner );
         ~CityBuilderGameModeComponent() override;
@@ -55,6 +56,8 @@ namespace sw
         CityPlaceResult submitPlaceZone( const hashed_string& zoneID, const int2& tile );
         /** @brief 카탈로그의 재난을 차례로 하나 일으킵니다(심시티의 재난 메뉴). 판이 열리기 전이거나 재난 · 건물이 없으면 false 입니다. */
         [[nodiscard]] bool submitDisaster();
+        /** @brief 카탈로그 id 가 @p disasterID 인 재난을 일으킵니다. 판이 열리기 전이거나 그 재난 · 건물이 없으면 false 입니다. */
+        [[nodiscard]] bool submitDisaster( const hashed_string& disasterID );
         /** @brief 일시정지 · 빠르게 · 느리게 입력입니다. 판이 열리기 전이면 false 입니다. 시계를 다른 길로 미는 디렉터는 덮어 거절한다. */
         [[nodiscard]] virtual bool submitTimeInput( GameSpeedCommand command );
 
@@ -127,6 +130,8 @@ namespace sw
         /** @brief 열린 도시입니다. 열기 전이면 계약 위반으로 멈춥니다. */
         const CitySimulation& requireCity() const { return _city.value( SW_FUNCTION_SIGNATURE ); }
         CitySimulation&       requireCity() { return _city.value( SW_FUNCTION_SIGNATURE ); }
+        /** @brief 카탈로그 행 @p index 의 재난을 일으키고 배치가 바뀌었음을 알립니다. */
+        [[nodiscard]] bool strikeDisaster( int32 index );
 
     private:
         PROPERTY( Category = "Data", DisplayName = "City Data", Tooltip = "City catalog XML" )

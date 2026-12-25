@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  나일 도시 구역 성장 — 고른 도구(우물)로 화면 가운데 칸에 짓고, 도로 옆에 칠한 주거 구역에는 달마다 집이 하나씩 서고 사람이 들어온다.
+  도구는 도로 · 집 · 우물 차례다. 구역은 화면 가운데(26, 14)에서 떨어진 28 줄 도로 위쪽이다.
+  실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/testbed/nile_city_zone_growth.scenario.xml -unattended
+-->
+<Scenario name="game.testbed.nile_city_zone_growth" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="nilecity"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Input.VirtualCursorEnabled" equals="1" timeoutFrames="60"/>
+	<Action name="Nile.NextTool"/>
+	<WaitUntil watch="City.Tool" equals="1" timeoutFrames="10"/>
+	<Action name="Nile.NextTool"/>
+	<WaitUntil watch="City.Tool" equals="2" timeoutFrames="10"/>
+	<MousePosition x="0.5" y="0.5"/>
+	<WaitUntil watch="City.CursorCellX" atLeast="0" timeoutFrames="10"/>
+	<Expect watch="City.BuildingCount" key="well" equals="0"/>
+	<Tap slot="Mouse.Left" hold="1"/>
+	<WaitUntil watch="City.BuildingCount" key="well" equals="1" timeoutFrames="10"/>
+
+	<!-- 구역을 칠하고 두 달을 보낸다. -->
+	<DevCommand line="city.road 18 28 27 28"/>
+	<DevCommand line="city.zone zone_housing 18 29 21 32"/>
+	<Expect watch="City.ZonedTiles" equals="16"/>
+	<Expect watch="City.ZoneBuildingCount" equals="0"/>
+	<Expect watch="City.Population" equals="0"/>
+	<Action name="Faster"/>
+	<AdvanceSimulation frames="2"/>
+	<Action name="Faster"/>
+	<Action name="Faster"/> <!-- 8 배속: 한 달(20 초)이 150 프레임이다 -->
+	<WaitUntil watch="Nile.Month" atLeast="2" timeoutFrames="600"/>
+	<Expect watch="City.ZoneBuildingCount" atLeast="2"/>
+	<WaitUntil watch="City.Population" atLeast="1" timeoutFrames="300"/>
+	<Pass/>
+</Scenario>
