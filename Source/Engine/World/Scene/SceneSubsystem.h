@@ -85,6 +85,15 @@ namespace sw
         Active,  ///< 그 씬이 활성이다
     };
 
+    /** @brief 미리 읽기 청(`SceneSubsystem::preloadScene`)의 답입니다. */
+    ENUM()
+    enum class ScenePreloadResult : uint8
+    {
+        Reading, ///< 미리 읽는 중
+        NoList,  ///< 목록이 없거나(쿠킹 전 Dev 실행) 비었거나 프리로드를 껐다 — 열 때 읽는다
+        NoSlot,  ///< 상한만큼의 씬을 다른 쪽이 계속 청하고 있다 — 다시 청하면 자리가 날 때 읽는다
+    };
+
     /** @brief 매니저가 받아들인 씬의 자리입니다(`SceneSubsystem::applyScene`). */
     ENUM()
     enum class SceneRole : uint8
@@ -169,10 +178,10 @@ namespace sw
         /**
          * @brief 열기 전에 씬 @p path 의 프리로드 목록(`ScenePreloadList`)을 열어 그 씬이 쓸 파일을 미리 읽고 붙듭니다(문 앞 · 로비 — 언리얼 레벨 프리스트리밍, 유니티 `DownloadDependenciesAsync` 자리).
          * @details 여러 씬을 함께 든다(링크 여럿) — `gv_scenePreloadAheadCount` 를 넘으면 가장 오래 다시 청하지 않은 것부터 놓는다. 그 가운데 한 씬을 열면 로드가 그 세트를 이어받고 나머지는 놓는다.
+         *          직전 프레임 안에 청한 것은 놓지 않고 새 청을 거절한다 — 프레임마다 청하는 씬이 상한보다 많으면 서로 내쫓아 하나도 다 읽지 못한다.
          *          다시 청하지 않은 채 `gv_scenePreloadAheadFrames` 가 지나면 놓는다 — 계속 원하면 프레임마다 다시 부른다.
-         * @return 미리 읽는 중이면 true, 목록이 없거나(쿠킹 전 Dev 실행) 비었거나 프리로드를 껐으면 false 입니다(그 씬은 열 때 읽는다).
          */
-        [[nodiscard]] bool preloadScene( string_view path );
+        [[nodiscard]] ScenePreloadResult preloadScene( string_view path );
         /** @brief 씬 @p path 를 미리 읽는 세트가 없거나 다 읽었으면 true 입니다 — 기다릴 것이 없다(목록 없는 Dev 실행은 늘 true). */
         bool isScenePreloadDone( string_view path ) const;
         /** @brief 활성 씬을 그 씬이 온 에셋(소스 id)에 저장합니다. 소스가 없으면(새 씬) 쓰지 않고 false 입니다 — `saveActiveSceneAs` 로 자리를 정한다. */

@@ -7,7 +7,7 @@
      AI 가 쓰는 유닛과 판을 열 때 놓이는 유닛 · 자원은 맵의 디렉터(maps/skirmish.scene.xml 의 SkirmishGameMode — 유닛 칸 · _map)가 이 id 로 적는다. -->
 <RTSCatalog supplyMax="200">
 	<!-- 규칙(RTSRules) — 모든 칸이 필수다. 걸음 20 Hz, 시간은 게임 초 -->
-	<Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas,Crystal" tradeSellAmount="100" tradeBuyAmount="70" veteranKills="2" veteranMaxRank="3" veteranDamageBonus="0.2" lowPowerProductionScale="0.5"/>
+	<Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" autoTargetInterval="0.15" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" resources="Minerals,Gas,Crystal" tradeSellAmount="100" tradeBuyAmount="70" veteranKills="2" veteranMaxRank="3" veteranDamageBonus="0.2" lowPowerProductionScale="0.5"/>
   <!-- 자원 -->
   <Unit id="minerals" name="Mineral Field" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
   <Unit id="rich_minerals" _base="minerals" name="Rich Mineral Field" amount="900"/>

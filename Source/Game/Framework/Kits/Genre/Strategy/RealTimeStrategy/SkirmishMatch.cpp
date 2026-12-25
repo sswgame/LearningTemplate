@@ -296,6 +296,13 @@ namespace sw
         _bReplaying   = SW_TRUE;
     }
 
+    void SkirmishMatch::restoreReplayLog( vector<SkirmishReplayEntry>&& listEntry )
+    {
+        _listReplay   = std::move( listEntry );
+        _replayCursor = 0;
+        _bReplaying   = SW_FALSE;
+    }
+
     void SkirmishMatch::applyReplayEntries()
     {
         for ( ; _replayCursor < _listReplay.size() && _listReplay[_replayCursor]._step <= _stepIndex; ++_replayCursor )

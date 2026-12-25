@@ -57,6 +57,8 @@ namespace sw
         bool _bExitAllowed{ false }; ///< 경계를 넘어 스스로 나갈 수 있다
         PROPERTY( Min = 0.0 )
         float32 _timeScale{ 1.0f }; ///< 새 세계의 배속(세계 시계 기준, `NewWorld` 만)
+        PROPERTY()
+        bool _bPreload{ false }; ///< 디렉터가 선 동안 새 세계 씬의 파일을 미리 읽어 붙든다(`NewWorld` 만). 선포한 뒤 읽는 시간을 줄일 영역에만 켠다 — 씬마다 붙드는 메모리가 든다
     };
 
     /**

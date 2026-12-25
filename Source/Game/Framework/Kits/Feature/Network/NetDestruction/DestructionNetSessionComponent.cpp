@@ -162,6 +162,19 @@ namespace sw
         }
     }
 
+    void DestructionNetSession::removeDestroyedObjects()
+    {
+        const size_t removedCount = VectorUtil::removeIf( _listEntry, [this]( const Entry& entry )
+        { return _pManager->resolveComponent( entry._fracture ) == nullptr; } );
+        if ( removedCount == 0 )
+            return;
+        _mapEntryIndex.clear();
+        for ( size_t index = 0; index < _listEntry.size(); ++index )
+        {
+            _mapEntryIndex.emplace( _listEntry[index]._netID, static_cast<uint32>( index ) );
+        }
+    }
+
     void DestructionNetSession::collectObjectIDs( vector<NetObjectID>& outListNetID ) const
     {
         outListNetID.clear();
@@ -188,6 +201,7 @@ namespace sw
     {
         if ( _routerSubscription.isActive() == false )
             return;
+        removeDestroyedObjects(); // 등록보다 먼저 — 지워진 오브젝트의 번호로 다시 선 오브젝트를 받는다
         // 플레이 중에 번호를 받은 파괴 오브젝트(서버의 registerSpawned · 클라이언트의 registerSpawnedWithID)를 등록한다.
         const uint32 spawnedRevision = _pManager->getSubsystem<NetObjectTableSubsystem>().getSpawnedRevision();
         if ( spawnedRevision != _seenSpawnedRevision )

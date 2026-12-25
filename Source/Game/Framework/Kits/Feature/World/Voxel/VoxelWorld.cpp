@@ -231,18 +231,34 @@ namespace sw
         VoxelBlockIndex& slot = pChunk->_listBlock[VoxelChunk::computeLocalIndex( localX, y, localZ )];
         if ( slot == block )
             return true;
-        slot               = block;
-        pChunk->_bModified = SW_TRUE;
-        // 광량은 15칸(청크 하나 안쪽)까지 번지므로 둘레 여덟 청크의 메시도 낡는다.
-        // shortcut: 빛이 바뀌지 않는 편집도 아홉 청크를 다시 메싱한다. 프레임이 넘치면 광량 변화를 먼저 비교한다.
-        for ( int32 offsetZ = -1; offsetZ <= 1; ++offsetZ )
+        // 광량은 15칸(청크 하나 안쪽)까지 번지므로 가림 · 발광이 바뀐 편집은 둘레 여덟 청크의 메시도 낡는다.
+        // 빛이 그대로인 편집(흐르는 물 · 켜지는 전선 · 같은 종류끼리 바꾸기)은 제 청크와, 가장자리 칸이면 맞닿은 이웃(모서리는 대각선까지)만 낡는다.
+        const bool bLightChanged = hasLightChange( slot, block );
+        slot                     = block;
+        pChunk->_bModified       = SW_TRUE;
+        const int32 firstOffsetX = bLightChanged || localX == 0 ? -1 : 0;
+        const int32 lastOffsetX  = bLightChanged || localX == kVoxelChunkSize - 1 ? 1 : 0;
+        const int32 firstOffsetZ = bLightChanged || localZ == 0 ? -1 : 0;
+        const int32 lastOffsetZ  = bLightChanged || localZ == kVoxelChunkSize - 1 ? 1 : 0;
+        for ( int32 offsetZ = firstOffsetZ; offsetZ <= lastOffsetZ; ++offsetZ )
         {
-            for ( int32 offsetX = -1; offsetX <= 1; ++offsetX )
+            for ( int32 offsetX = firstOffsetX; offsetX <= lastOffsetX; ++offsetX )
             {
                 advanceChunkRevision( chunkX + offsetX, chunkZ + offsetZ );
             }
         }
         return true;
+    }
+
+    bool VoxelWorld::hasLightChange( VoxelBlockIndex previous, VoxelBlockIndex next ) const
+    {
+        if ( _pCatalog == nullptr )
+            return true;
+        const VoxelBlockDef* const pPrevious     = _pCatalog->findBlock( previous );
+        const VoxelBlockDef* const pNext         = _pCatalog->findBlock( next );
+        const int32                previousLight = pPrevious != nullptr ? pPrevious->_light : 0; // 공기는 정의가 없고 빛을 내지 않는다
+        const int32                nextLight     = pNext != nullptr ? pNext->_light : 0;
+        return previousLight != nextLight || _pCatalog->isOpaque( previous ) != _pCatalog->isOpaque( next );
     }
 
     uint32 VoxelWorld::dropFallingBlocks( int32 x, int32 y, int32 z )

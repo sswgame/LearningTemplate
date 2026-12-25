@@ -114,6 +114,8 @@ namespace sw
         uint32 findWorld( GameObjectHandle object ) const;
         /** @brief 영역 @p serial 의 참가자가 사는 세계입니다. 제자리 영역은 부모의 세계입니다. */
         uint32 findWorldOfDomain( uint32 serial ) const;
+        /** @brief 영역 @p serial 의 자손 가운데 다른 세계(더 깊은 새 세계)에 사는 영역의 참가자를 정렬해 모읍니다. 그들은 @p serial 의 경계를 보지 않습니다. */
+        void collectNestedWorldMembers( uint32 serial, vector<GameObjectHandle>& outListObject ) const;
         /** @brief @p caster 가 연 가장 깊은 영역입니다(없으면 0). */
         uint32 findByCaster( GameObjectHandle caster ) const;
         /** @brief 영역 @p serial 의 시전자가 그 영역의 참가자면 true 입니다. 열린 영역이 이것을 잃으면 닫습니다. */

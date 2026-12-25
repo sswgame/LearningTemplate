@@ -262,9 +262,15 @@ namespace sw
         if ( part._snapKind.empty() == false )
         {
             float32 bestDistanceSq = root._socketSnapRadius * root._socketSnapRadius;
+            // 미리보기는 프레임마다 여기를 지난다. 소켓이 닿을 수 없이 먼 배치는 부품 · 소켓을 보지 않고 거리 하나로 넘긴다.
+            const float32 reach   = _pCatalog->computeSocketReach( root._socketSnapRadius );
+            const float32 reachSq = reach * reach;
             for ( const HousingPlacement& target : _listPlacement )
             {
-                const HousingPartDef* pTargetPart = target._placementID != ignoreID && target._transform._level == candidate._transform._level ? _pCatalog->findPart( target._partID ) : nullptr;
+                const bool bSameLevel = target._placementID != ignoreID && target._transform._level == candidate._transform._level;
+                if ( bSameLevel == false || ( target._transform._position - candidate._transform._position ).getLengthSquared() > reachSq )
+                    continue;
+                const HousingPartDef* pTargetPart = _pCatalog->findPart( target._partID );
                 if ( pTargetPart == nullptr )
                     continue;
                 for ( const HousingSocketDef& targetSocket : pTargetPart->_listSocket )
@@ -411,21 +417,38 @@ namespace sw
         using Internal                  = HousingLayoutInternal;
         const HousingPartDef* pPart     = _pCatalog->findPart( placement._partID );
         const optional<int32> heldLevel = Internal::computeSupportedLevel( *pPart, placement._transform._level );
-        if ( heldLevel.has_value() == false )
+        if ( heldLevel.has_value() == false || *heldLevel >= _settings._levelCount )
             return false;
-        for ( const HousingPlacement& other : _listPlacement )
+        // 이 부품에 기댈 수 있는 것은 제 발자국 칸에 걸친 것뿐이다. 배치 전체가 아니라 칸 주인만 본다(부지를 통째로 비우는 일이 배치² 가 되지 않는다).
+        int2 ownMin;
+        int2 ownMax;
+        computeCells( *pPart, placement._transform, ownMin, ownMax );
+        uint32 checkedOwner = 0; // 방금 본 주인. 큰 부품은 이어진 칸에 같은 번호로 나온다
+        for ( const HousingPartLayer layer : EnumRange<HousingPartLayer>{} )
         {
-            if ( other._placementID == placement._placementID || other._transform._level != *heldLevel )
-                continue;
-            const HousingPartDef* pOther = _pCatalog->findPart( other._partID );
             // 같은 층의 바닥끼리 · 위층의 벽 · 가구는 이 부품에 기대지 않는다(겹침 규칙의 반대).
-            if ( Internal::isConflicting( pPart->_layer, pOther->_layer ) )
+            if ( Internal::isConflicting( pPart->_layer, layer ) )
                 continue;
-            int2 cellMin;
-            int2 cellMax;
-            computeCells( *pOther, other._transform, cellMin, cellMax );
-            if ( isSupported( *pOther, other._transform._level, cellMin, cellMax, placement._placementID ) == false )
-                return true;
+            for ( int32 z = ownMin._y; z <= ownMax._y; ++z )
+            {
+                for ( int32 x = ownMin._x; x <= ownMax._x; ++x )
+                {
+                    const uint32 owner    = findOwner( layer, *heldLevel, x, z );
+                    const bool   bChecked = owner == placement._placementID || owner == checkedOwner;
+                    if ( owner == 0 || bChecked )
+                        continue;
+                    checkedOwner                             = owner;
+                    const HousingPlacement* const pOther     = findPlacement( owner );
+                    const HousingPartDef* const   pOtherPart = pOther != nullptr ? _pCatalog->findPart( pOther->_partID ) : nullptr;
+                    if ( pOtherPart == nullptr )
+                        continue;
+                    int2 cellMin;
+                    int2 cellMax;
+                    computeCells( *pOtherPart, pOther->_transform, cellMin, cellMax );
+                    if ( isSupported( *pOtherPart, pOther->_transform._level, cellMin, cellMax, placement._placementID ) == false )
+                        return true;
+                }
+            }
         }
         return false;
     }
@@ -473,8 +496,9 @@ namespace sw
                     ++room._cellCount;
                     for ( const HousingPartLayer layer : { HousingPartLayer::Floor, HousingPartLayer::Furniture } )
                     {
+                        // 겹친 번호는 방을 다 채운 뒤 한 번에 걷는다(칸마다 목록을 훑으면 칸 × 방의 배치 수다)
                         const uint32 owner = findOwner( layer, level, current._x, current._y );
-                        if ( owner != 0 && VectorUtil::contains( room._listPlacementID, owner ) == false )
+                        if ( owner != 0 )
                             room._listPlacementID.push_back( owner );
                     }
                     for ( int32 direction = 0; direction < Internal::kNeighbourCount; ++direction )
@@ -498,6 +522,7 @@ namespace sw
                 }
                 if ( bEnclosed == false )
                     continue;
+                VectorUtil::sortUnique( room._listPlacementID );
                 for ( const uint32 placementID : room._listPlacementID )
                 {
                     const HousingPartDef* pPart = _pCatalog->findPart( findPlacement( placementID )->_partID );

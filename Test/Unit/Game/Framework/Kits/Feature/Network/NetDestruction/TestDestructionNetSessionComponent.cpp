@@ -10,6 +10,7 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
@@ -160,6 +161,56 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedFractureObjectLeavesT
     manager.update( deltaTime ); // 지연 파괴가 오브젝트를 놓는다
     manager.update( deltaTime ); // 놓인 뒤의 복제 · 해시 기록
     SW_EXPECT_EQUAL( Hasher{}.finish(), DestructionNetSessionTestAccess::getSession( *pComponent ).computeStateHash() );
+    manager.endPlay();
+}
+
+/**
+ * @brief [DestructionNetSessionComponentTest] 결함: 지워진 파괴 오브젝트의 등록이 세션에 남아 목록이 플레이 내내 자랐다. 항목이 빠지고, 남은 오브젝트와 나중에 생긴 오브젝트는 제 번호로 찾는다
+ */
+SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedObjectsAreUnregistered )
+{
+    SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" ); // 시험 주제는 등록 해제라 프로필 경로 없이 플레이를 시작한다
+    test::FakeNetPeers peers{ NetPeerRole::Server };
+    NetMessageRouter   router;
+    GameObjectManager  manager;
+    SceneNetContext    link;
+    link._pPeers  = &peers;
+    link._pRouter = &router;
+    link._role    = NetPeerRole::Server;
+    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetContextSubsystem>().link( link, 0 ) );
+    vector<GameObject*> listWall;
+    for ( const utf8* pName : { "WallA", "WallB", "WallC" } )
+    {
+        listWall.push_back( manager.createGameObject( hashed_string( pName ) ) );
+        SW_REQUIRE_NOT_NULL( listWall.back()->addComponent<FractureComponent>() );
+    }
+    DestructionNetSessionComponent* pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
+    manager.beginPlay();
+    const DestructionNetSession& session  = DestructionNetSessionTestAccess::getSession( *pComponent );
+    NetObjectTableSubsystem&     table    = manager.getSubsystem<NetObjectTableSubsystem>();
+    const NetObjectID            removed  = table.findID( *listWall[0] );
+    const NetObjectID            survivor = table.findID( *listWall[2] );
+    vector<NetObjectID>          listNetID;
+    session.collectObjectIDs( listNetID );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listNetID.size() );
+
+    const GameSeconds deltaTime{ constant::time::kDefaultFixedStepSeconds };
+    manager.destroyGameObject( listWall[0] );
+    manager.destroyGameObject( listWall[1] );
+    manager.update( deltaTime );
+    manager.update( deltaTime );
+    session.collectObjectIDs( listNetID );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listNetID.size() );
+    SW_EXPECT_EQUAL( survivor, listNetID[0] );
+    SW_EXPECT_TRUE( session.findObjectName( survivor ) == string_view( "WallC" ) );
+    SW_EXPECT_TRUE( session.findObjectName( removed ).empty() );
+
+    GameObject* const pSpawned = manager.createGameObject( hashed_string( "WallD" ) );
+    SW_REQUIRE_NOT_NULL( pSpawned->addComponent<FractureComponent>() );
+    const NetObjectID spawnedID = table.registerSpawned( *pSpawned );
+    manager.update( deltaTime );
+    manager.update( deltaTime );
+    SW_EXPECT_TRUE( session.findObjectName( spawnedID ) == string_view( "WallD" ) );
     manager.endPlay();
 }
 

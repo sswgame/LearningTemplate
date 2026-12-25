@@ -16,6 +16,7 @@ from __future__ import annotations
 import math
 import os
 import shutil
+import socket
 import subprocess
 import time
 from pathlib import Path
@@ -28,6 +29,7 @@ from common.automation_report_keys import ReportKey
 from common.condition_wait import wait_until
 from common.exit_code import ExitCode
 from common.host_platform import executable_name
+from common.http_server import free_port
 from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS, count_id, problem_lines, read_log
 from common.project_paths import get_bin_dir
 from common.run_process import kill_process_tree, spawn_process
@@ -40,6 +42,7 @@ PAIR_SCENARIO_FOLDER = "dev/game/automation/testbed/net_pair"  # 서버 · 클�
 HUB_SERVER_CONFIG = "Config/Server/Online/Hub.json"  # 온라인 서버 세션이 사본을 뜨는 서버 설정(옆 `.online.json` 과 한 벌)
 MATCH_MINIGAME = "shooter3d_match"  # 매치 서버의 첫 씬이자 클라이언트가 줄을 서는 매치형 미니게임
 SESSION_EVENT_SECONDS = read_script_time_limit("_sessionEventWaitSeconds")  # 서버 기동 · 로그 사건을 기다리는 최대 초
+_PAIR_SECONDS = read_script_time_limit("_serverClientPairSeconds")  # 서버 · 클라이언트 짝에서 서버가 서기를 · 끝나기를 기다리는 최대 초
 SESSION_SCENARIO_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초
 _FRAME_STALL_SECONDS = read_script_time_limit("_sessionFrameStallSeconds")     # 프레임 장벽에서 한 참가자가 남을 세워 둘 수 있는 최대 초(첫 참가는 씬 로드를 안는다)
 _POLL_SECONDS = 0.25  # 로그 줄을 다시 읽는 간격
@@ -266,9 +269,34 @@ class MultiProcessSession:
         self._list_process.append(child)
         return child
 
+    def run_server_client_pair(self, server_exe: Path, client_exe: Path, scene: str, server_ticks: int) -> tuple[ChildProcess, ChildProcess] | None:
+        """
+        씬 @p scene 을 전용 서버(@p server_ticks 틱 뒤 스스로 끝난다)와 거기에 붙은 클라이언트로 띄워 끝까지 돈다. 두 로그를 맞대는 확인이 쓴다. 서지 않거나 끝나지 않으면 까닭을 찍고 None.
+        """
+        port = free_port(socket.SOCK_DGRAM)
+        first_scene = app_arguments.variable("gv_firstScene", scene)
+        server = self.start("server", [server_exe, first_scene, app_arguments.variable("gv_netListenPort", port), app_arguments.variable("gv_serverExitAfterTicks", server_ticks)], stdin=False)
+        if not server.wait_for_log(NET_LISTENING_ID, _PAIR_SECONDS):
+            self.fail(f"the server never opened its port (log: {server.log})")
+            return None
+        # 정상 종료(`quit`)로 닫는다 - 프로세스를 끊으면 아직 파일에 내리지 않은 로그 끝(마지막 사건들)이 사라진다.
+        client = self.start("client", [client_exe, app_arguments.flag("unattended"), first_scene, app_arguments.variable("gv_standardInputCommands", 1),
+                                       app_arguments.variable("gv_netConnectAddress", f"127.0.0.1:{port}")])
+        if not server.wait(_PAIR_SECONDS):  # 서버는 틱 상한에 스스로 끝난다
+            self.fail(f"the server did not finish within {_PAIR_SECONDS} s")
+            return None
+        client.stop()  # 클라이언트는 자동 종료 인자가 없어 서버가 끝난 뒤 닫는다
+        return server, client
+
     def fail(self, message: str) -> int:
         print(f"[{self.tag}] FAIL: {message}")
         return int(ExitCode.FAILURE)
+
+
+def pair_problems(server: ChildProcess, client: ChildProcess) -> list[str]:
+    """`run_server_client_pair` 로 돈 짝의 끝 — 로그를 맞댄 결과가 맞아도 어느 쪽이 0 으로 끝나지 않았거나(크래시 · 죽임) 서버가 경고를 남겼으면 진 실행이다."""
+    problems = [f"the {process.name} exited with code {process.return_code} (log: {process.log})" for process in (server, client) if process.return_code != 0]
+    return problems + problem_lines(server.name, server.text(), SERVER_ON_SHARED_HOST_LOG_IDS)
 
 
 def finish_session(tag: str, list_server: Sequence[ChildProcess], list_client: Sequence[ChildProcess], problems: list[str], ok_message: str, *,

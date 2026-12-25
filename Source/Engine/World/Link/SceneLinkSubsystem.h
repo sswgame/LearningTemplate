@@ -49,6 +49,11 @@ namespace sw
         /** @brief @p object 가 든 세계(하위 레벨 이름)입니다. 적힌 소속(`SubLevelMemberComponent`)이 없으면 지은 하위 레벨이고, 비면 바탕 씬입니다. */
         string findWorld( const GameObject& object ) const;
         /**
+         * @brief 두 오브젝트가 같은 세계에 있으면 true 입니다. 세계는 공간에 평평하게 놓여 있어 거리 · 광선만으로는 갈리지 않으니, 대상을 고르거나 탄이 맞는 쪽이 함께 묻습니다.
+         * @details 글을 새로 만들지 않아 프레임마다 후보 수만큼 불러도 된다. 소속 쓰기(`SubLevelMemberComponent::assign`)는 틱 밖이라 병렬 틱에서 읽어도 된다.
+         */
+        [[nodiscard]] bool areInSameWorld( const GameObject& first, const GameObject& second ) const;
+        /**
          * @brief 링크 없이 연 세계(영역 선포의 새 세계)의 배속을 적습니다(세계 시계 기준). 하위 레벨 @p world 가 서 있는 동안 링크 세계처럼 시계를 둡니다.
          * @details 세이브에 싣지 않으니 여는 쪽이 프레임마다 다시 적어도 됩니다(같은 값이면 바뀌는 것이 없다).
          */

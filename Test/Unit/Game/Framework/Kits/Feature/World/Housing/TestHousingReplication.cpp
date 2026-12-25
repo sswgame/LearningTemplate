@@ -722,4 +722,45 @@ SW_TEST_CASE( HousingReplicationTest, HandBodiesRejectTrailingTailsAndUnknownOwn
     SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
 }
 
+/**
+ * @brief [HousingReplicationTest] 클라이언트에 아직 없는 부지의 델타는 상한까지만 들고, 넘으면 버렸다가 부지가 생길 때 상태를 통째로 다시 받는다
+ * @details 옛 구현은 없는 부지의 일을 끝없이 쌓았다.
+ */
+SW_TEST_CASE( HousingReplicationTest, DeltasOfAnAbsentPlotAreDroppedAndResyncedLater )
+{
+    HousingNetRig          rig( 100000, 16, 0.0f, HousingCallerLocator{}, 12 );
+    HousingNetRig::Client& client = rig.connect();
+    // 서버 틱 하나. 클라이언트는 @p bPlotLoaded 일 때만 부지를 갱신에 넘긴다(부지 씬을 아직 읽지 않은 클라이언트).
+    const auto runTick = [&rig, &client]( bool bPlotLoaded )
+    {
+        for ( const FakeNetPeers::Sent& sent : client._peers.takeSent() )
+        {
+            (void)rig._server.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelKind::ReliableOrdered );
+        }
+        rig._server.update( vector<HousingNetPlotRef>{ rig._pServerPlot->makeNetPlot() } );
+        for ( const FakeNetPeers::Sent& sent : rig._serverPeers.takeSent() )
+        {
+            SW_EXPECT_TRUE( client._replication.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+        }
+        client._listReply.clear();
+        client._replication.update( bPlotLoaded ? vector<HousingNetPlotRef>{ client._pPlot->makeNetPlot() } : vector<HousingNetPlotRef>{}, client._listReply );
+    };
+    for ( int32 index = 0; index < 100; ++index )
+    {
+        HousingNetRig::placeFloor( rig._pServerPlot->_layout, 0.5f + static_cast<float32>( index % 12 ), 0.5f + static_cast<float32>( index / 12 ) );
+        runTick( false );
+    }
+    SW_EXPECT_TRUE( getStats( client._replication )._snapshotRequestCount == 0 ); // 부지가 없는 동안은 청하지 않는다
+    SW_EXPECT_TRUE( client._pPlot->_layout.getPlacements().empty() );
+
+    for ( int32 tick = 0; tick < 16; ++tick )
+    {
+        runTick( true );
+    }
+    SW_EXPECT_TRUE( getStats( client._replication )._snapshotRequestCount >= 1 );
+    SW_REQUIRE_EQUAL( rig._pServerPlot->_layout.getPlacements().size(), client._pPlot->_layout.getPlacements().size() );
+    SW_EXPECT_EQUAL( rig._pServerPlot->_layout.getNextPlacementID(), client._pPlot->_layout.getNextPlacementID() );
+    SW_EXPECT_EQUAL( rig._pServerPlot->getFunds(), client._pPlot->getFunds() );
+}
+
 SW_TEST_FILE_END()

@@ -182,6 +182,8 @@ namespace sw
         void advanceChunkRevision( int32 chunkX, int32 chunkZ );
         /** @brief 청크를 올리거나 내릴 때 여덟 이웃의 판 번호를 올립니다. 이웃의 경계 면과 꼭짓점 그늘이 바뀐다. */
         void advanceNeighborRevision( int32 chunkX, int32 chunkZ );
+        /** @brief 블록 @p previous 를 @p next 로 바꾸면 광량(`VoxelLight` 가 읽는 가림 · 발광)이 달라질 수 있으면 true 입니다. 카탈로그가 없으면 모른다고 보고 true 입니다. */
+        bool hasLightChange( VoxelBlockIndex previous, VoxelBlockIndex next ) const;
         /** @brief `updateResidency` 의 인자 묶음입니다 — 같은 묶음으로 다 올렸는지를 `_lastFullTarget` 이 든다. */
         struct ResidencyTarget
         {
