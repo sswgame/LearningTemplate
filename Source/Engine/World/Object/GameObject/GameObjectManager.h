@@ -67,8 +67,9 @@ namespace sw
     struct SubsystemSimulationRestoreContext;
     struct SceneTransformWrite;
     struct TypeInfo;
+    enum class DestroyUndoResult : uint8; ///< 정의는 `Component/IDestroyHandler.h`
     /** @brief `IDestroyHandler.h` 의 `DestroyUndo` 와 같은 선언입니다(헤더 include 를 늘리지 않는 앞 선언 — 어긋나면 컴파일이 안 됩니다). */
-    using DestroyUndo = Delegate<bool( GameObjectManager&, const ObjectRemovalKey& key )>;
+    using DestroyUndo = Delegate<DestroyUndoResult( GameObjectManager&, const ObjectRemovalKey& key )>;
     enum class FixedStepGroup : uint8;  ///< 정의는 `Tick/FixedStepContext.h`
     enum class SceneLightPhase : uint8; ///< 정의는 `Service/ISceneSubsystem.h`(바탕 형식이 같아야 한다)
 

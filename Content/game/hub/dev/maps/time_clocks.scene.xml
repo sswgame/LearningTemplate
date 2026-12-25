@@ -126,5 +126,45 @@
 				</_listComponent>
 			</GameObject>
 		</node>
+		<!-- 줍기 되돌리기: GemA · GemB 는 주우면 꺼 둔 채 남는 월드 아이템이다. Satchel 은 되감기지 않는 가방(브레이드의 면역 물체처럼 손으로 도로 뺀다),
+		     Pouch 는 기록을 가졌지만 되감기 예산이 0.01 초라 주운 순간 앞으로 돌아가지 못하는 가방이다. -->
+		<node id="11" name="Satchel">
+			<GameObject _schemaVersion="0" _name="Satchel" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-6,1,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<InventoryComponent _localID="4611686018427387912" _openSlotCount="4" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="12" name="Pouch">
+			<GameObject _schemaVersion="0" _name="Pouch" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-6,1,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<InventoryComponent _localID="4611686018427387913" _openSlotCount="4" />
+					<TimeClockComponent _localID="4611686018427387914" />
+					<RewindComponent _localID="4611686018427387915" _rewindBudget="0.01" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="13" name="GemA">
+			<GameObject _schemaVersion="0" _name="GemA" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-5,0.15,2" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<PickupComponent _localID="1054056226997779200" _itemID="potion_health" _count="1" />
+					<TimeClockComponent _localID="4611686018427387916" />
+					<RewindComponent _localID="4611686018427387917" _bUndoDestroy="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="14" name="GemB">
+			<GameObject _schemaVersion="0" _name="GemB" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-5,0.15,-2" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachComponent="None" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
+					<PickupComponent _localID="1054056226997779200" _itemID="potion_health" _count="1" />
+					<TimeClockComponent _localID="4611686018427387918" />
+					<RewindComponent _localID="4611686018427387919" _bUndoDestroy="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
 	</gameObjects>
 </Scene>

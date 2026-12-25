@@ -61,5 +61,23 @@
 	<WaitUntil watch="Rewind.Retired" target="Crate" equals="1" timeoutFrames="60"/>
 	<DevCommand line="time.scale Crate -1"/>
 	<WaitUntil watch="Rewind.Retired" target="Crate" equals="0" timeoutFrames="240"/>
+
+	<!-- 줍기 되돌리기 ①: 되감기지 않는 가방(Satchel)이 주운 GemA 는 거꾸로 돌리면 가방에서 빠져 월드로 돌아온다(조각은 한 곳에만 있다) -->
+	<DevCommand line="pickup.give GemA Satchel"/>
+	<WaitUntil watch="Rewind.Retired" target="GemA" equals="1" timeoutFrames="60"/>
+	<Expect watch="Inventory.ItemCount" target="Satchel" key="potion_health" equals="1"/>
+	<DevCommand line="time.scale GemA -1"/>
+	<WaitUntil watch="Rewind.Retired" target="GemA" equals="0" timeoutFrames="240"/>
+	<Expect watch="Inventory.ItemCount" target="Satchel" key="potion_health" equals="0"/>
+
+	<!-- 줍기 되돌리기 ②: 기록을 가진 가방(Pouch)은 되감기 예산(0.01 초)이 다해 주운 순간 앞으로 돌아가지 못한다. 1.5 초를 거꾸로 돌려도 조각은 가방에 남고 GemB 는 되살아나지 않는다 -->
+	<DevCommand line="pickup.give GemB Pouch"/>
+	<WaitUntil watch="Rewind.Retired" target="GemB" equals="1" timeoutFrames="60"/>
+	<WaitUntil watch="Rewind.RecordedSeconds" target="Pouch" atLeast="0.5" timeoutFrames="120"/>
+	<DevCommand line="time.scale GemB -1"/>
+	<DevCommand line="time.scale Pouch -1"/>
+	<AdvanceSimulation frames="90"/>
+	<Expect watch="Rewind.Retired" target="GemB" equals="1"/>
+	<Expect watch="Inventory.ItemCount" target="Pouch" key="potion_health" equals="1"/>
 	<Pass/>
 </Scenario>

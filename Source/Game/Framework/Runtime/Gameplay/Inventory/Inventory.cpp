@@ -311,6 +311,46 @@ namespace sw
         return true;
     }
 
+    bool Inventory::removeStack( const InventorySlot& stack )
+    {
+        if ( stack.isEmpty() )
+            return true;
+        if ( stack.isServerItem() )
+            return false;
+        const ItemDef* pDef          = _pCatalog->find( stack._itemID );
+        const bool     bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
+        if ( bNoDurability && stack.hasInstanceState() == false )
+            return consumeItem( stack._itemID, stack._count );
+        // `addStack` 이 칸에 둔 꼴과 견준다: 내구도 0 으로 온 새 조각은 최대치로 들어갔고, 수는 칸마다 나뉘었다
+        InventorySlot wanted = stack;
+        if ( bNoDurability == false && stack._durability <= 0.0f )
+            wanted._durability = pDef->_maxDurability;
+        int32 found = 0;
+        for ( const InventorySlot& slot : _listSlot )
+        {
+            wanted._count = slot._count;
+            if ( slot.isEmpty() == false && slot.isSameContent( wanted ) )
+                found += slot._count;
+        }
+        if ( found < stack._count )
+            return false;
+        int32 left = stack._count;
+        for ( size_t index = _listSlot.size(); index > 0 && left > 0; --index )
+        {
+            InventorySlot& slot = _listSlot[index - 1];
+            wanted._count       = slot._count;
+            if ( slot.isEmpty() || slot.isSameContent( wanted ) == false )
+                continue;
+            const int32 moved = MathUtil::min( left, slot._count );
+            slot._count -= moved;
+            left -= moved;
+            if ( slot.isEmpty() )
+                slot = InventorySlot{};
+        }
+        ++_revision;
+        return true;
+    }
+
     InventorySlot Inventory::takeFromSlot( int32 slot, int32 count )
     {
         if ( findFilledSlot( slot ) == nullptr || count <= 0 )

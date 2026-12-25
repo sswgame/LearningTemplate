@@ -44,15 +44,6 @@ namespace sw
         return pController != nullptr ? pController->getComponent<InventoryComponent>() : nullptr;
     }
 
-    DestroyUndo InventoryComponent::makeTakeBack( const InventorySlot& stack )
-    {
-        return IItemCollector::makeBagTakeBack( getOwner().getHandle(), stack, []( GameObject& bagObject, const hashed_string& itemID, int32 count )
-        {
-            InventoryComponent* const pBag = bagObject.getComponent<InventoryComponent>();
-            return pBag != nullptr && pBag->isOpen() && pBag->requireInventory().consumeItem( itemID, count );
-        } );
-    }
-
     bool InventoryComponent::payFromUser( const GameObject& user, const hashed_string& itemID, int32 count )
     {
         if ( count <= 0 )

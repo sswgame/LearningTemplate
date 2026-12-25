@@ -168,6 +168,12 @@ namespace sw
          */
         [[nodiscard]] bool takeItem( const hashed_string& itemID, int32 count, vector<InventorySlot>& outListTaken );
         /**
+         * @brief `addStack` 으로 넣은 조각 @p stack 을 도로 뺍니다(넣기를 되돌릴 때). 내용이 같은 것이 그 수만큼 없으면 아무것도 빼지 않고 false 입니다.
+         * @details 겹치는 아이템(닳지 않고 개체 상태가 없다)은 같은 id 를 수만큼 뺀다. 닳는 아이템과 개체 상태가 있는 것은 상태까지 같은 칸에서만 뺀다 —
+         *          같은 id 의 다른 개체(닳은 정도 · 강화가 다른 것)를 빼지 않고, 넣은 뒤 닳았거나 바뀐 것은 이미 쓴 것으로 본다. 서버 개체는 빼지 않는다.
+         */
+        [[nodiscard]] bool removeStack( const InventorySlot& stack );
+        /**
          * @brief @p itemID 하나를 먼저 쓰고 @p action 을 부릅니다. @p action 이 false 면 돌려놓습니다. 아이템이 없으면 부르지 않습니다.
          * @details 아이템을 써야 하는 저장(킹덤 컴의 구원의 슈납스, 잉크 리본): 저장 내용에 이미 빠진 상태가 실려야 하므로 먼저 쓴다.
          */
