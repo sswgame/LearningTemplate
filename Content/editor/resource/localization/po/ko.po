@@ -10860,6 +10860,12 @@ msgctxt "Launches the saved active scene without the editor in a new window (a s
 msgid "Launches the saved active scene without the editor in a new window (a separate process)"
 msgstr "저장된 활성 씬을 에디터 없이 새 창(별도 프로세스)으로 띄웁니다"
 
+#. Context: EditorPanelTitles._label
+#: editor/panels/editor.panels.xml
+msgctxt "Leaderboard Editor"
+msgid "Leaderboard Editor"
+msgstr "순위표 편집기"
+
 #. Context: Editor command palette detail
 #: editor/commands/editor.commands.xml
 msgctxt "Leave the player for the scene view while playing, or take it back"

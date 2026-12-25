@@ -1099,6 +1099,7 @@
 		<entry source="Layout" text="배치" />
 		<entry source="Layout rects" text="배치 사각형" />
 		<entry source="Layouts" text="레이아웃" />
+		<entry source="Leaderboard Editor" text="순위표 편집기" />
 		<entry source="Leak Window (Blocks Born In The Window)" text="누수 창(창 안에서 생긴 블록)" />
 		<entry source="Leave isolation mode without saving the prefab"
 		       text="프리팹을 저장하지 않고 격리 모드를 나갑니다" />

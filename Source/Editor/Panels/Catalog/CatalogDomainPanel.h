@@ -12,11 +12,17 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 #include "Editor/Panels/Catalog/CatalogPanelBase.h"
+#include "Editor/Panels/Catalog/Model/CatalogDomainEditModel.h"
+
+namespace sw
+{
+    struct TypeInfo;
+} // namespace sw
 
 namespace sw::editor
 {
-    class CatalogDomainEditModel;
 
     /**
      * @class CatalogDomainPanel
@@ -45,6 +51,12 @@ namespace sw::editor
          * @brief 행을 그릴 수 없는 문서(읽지 못한 파일 · 깨진 원문 · 런타임 로더가 읽지 못하는 글)면 까닭을 그리고 true 입니다. 파생의 편집 화면이 맨 앞에서 부른다.
          */
         [[nodiscard]] bool drawLoadFailure();
+        /**
+         * @brief 원소 @p element 를 읽은 런타임 값 @p pValue(형식 @p type)의 칸을 이름표 열 하나로 그립니다. 칸마다 표식 `<앞말>.<pGroup>.<속성 이름>` 이 남는다.
+         * @details 글 칸은 칸을 떠날 때(Enter 포함) 확정하고, 체크 상자 · 열거형은 고른 즉시다. 확정한 값은 다음 그리기 앞(`updateCatalog`)에 모델로 넘긴다 —
+         *          그리는 중에 문서를 바꾸면 창이 읽던 런타임 값의 주소가 낡고, 그리기를 끊으면 방금 누른 다른 칸이 포커스를 잃는다.
+         */
+        void drawFieldRows( const utf8* pGroup, int32 element, const TypeInfo& type, const void* pValue );
 
         bool                   canAcceptDocumentPath( string_view assetPath ) const final;
         const CatalogDocument& getCatalogDocument() const final;
@@ -55,15 +67,28 @@ namespace sw::editor
         void                   validateSavedFile() final;
         void                   onCatalogSaved( string replacedText ) final;
         void                   onCatalogTextReplaced() final;
-        /** @brief 지난 프레임에 끄던 칸을 놓았으면 그 구간의 편집을 되돌리기 한 단계로 올립니다. */
+        /** @brief 지난 프레임에 끄던 칸을 놓았으면 그 구간의 편집을 되돌리기 한 단계로 올리고, 반사 칸(`drawFieldRows`)에 확정한 값을 넣습니다. */
         void updateCatalog() final;
         /** @brief 이 종류의 파일을 고르는 "Open..." 단추와 최근 문서 콤보입니다(`drawDocumentOpenBar`). */
         void drawToolbarLead() final;
 
     private:
+        /** @brief 반사 칸에 확정했고 아직 모델에 넘기지 않은 값입니다. */
+        struct FieldEdit
+        {
+            int32           _element{ 0 };
+            CatalogFieldRow _row{};
+            string          _entered{};
+        };
+
         ToolAssetLoadResult loadDocument( string_view path ) final;
+        /** @brief 칸 @p row 의 위젯을 그립니다. 값을 확정한 프레임이면 @p outEntered 에 문서에 적을 글을 넣고 true 입니다. */
+        [[nodiscard]] bool drawFieldValue( const CatalogFieldRow& row, string& outEntered );
 
     private:
-        const utf8* _pMarkPrefix;
+        const utf8*             _pMarkPrefix;
+        vector<CatalogFieldRow> _listFieldRow; ///< 그리는 반사 칸(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
+        optional<FieldEdit>     _fieldEdit;    ///< 확정한 값. 다음 그리기 앞에 넣는다
+        EditorTextFieldDraft    _fieldDraft;   ///< 반사 글 칸들이 나누는 초안
     };
 } // namespace sw::editor

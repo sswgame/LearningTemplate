@@ -4,11 +4,25 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Panels/Catalog/Model/CatalogValidation.h"
 
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+
+#include "Foundation/Reflection/EnumInfo.h"
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectValueBinding.h"
+#include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
 {
@@ -19,12 +33,21 @@ namespace sw::editor
         {
             return Error{ ErrorKind::InvalidArgument, "the document has no such element" };
         }
+
+        /** @brief 저장 꼴이 GUID 참조인 칸 형식이면 true 입니다. */
+        bool isAssetReferenceType( const hashed_string& typeName )
+        {
+            static const hashed_string s_assetRefName{ AssetRefBase::kTypeName };
+            static const hashed_string s_dataPathName{ DataPath::kTypeName };
+            return typeName == s_assetRefName || typeName == s_dataPathName;
+        }
     } // namespace
 
-    CatalogDomainEditModel::CatalogDomainEditModel( CommandStack& stack, const AssetTypeDesc& kind, CatalogDocument::InteractionDelegate readInteraction )
+    CatalogDomainEditModel::CatalogDomainEditModel( CommandStack& stack, const AssetTypeDesc& kind, CatalogDocument::InteractionDelegate readInteraction, CatalogFieldNaming naming )
         : _session{ stack, nullptr, std::move( readInteraction ) }
         , _kind{ kind }
         , _loaderWarningCount{ 0 }
+        , _fieldNaming{ naming }
         , _bRuntimeLoaded{ SW_FALSE }
     {
         // Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 런타임 사본과 행이 원문을 따라간다
@@ -219,6 +242,58 @@ namespace sw::editor
         return commitEdit( CatalogXMLText::removeElement( _session.getDocument().getText(), *pElement ) );
     }
 
+    void CatalogDomainEditModel::collectFieldRows( int32 element, const TypeInfo& type, const void* pValue, vector<CatalogFieldRow>& outListRow ) const
+    {
+        outListRow.clear();
+        const CatalogXMLElement* pElement = findElement( element );
+        if ( pElement == nullptr )
+            return;
+        const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+        for ( const PropertyInfo& prop : type.getProperties() )
+        {
+            if ( prop._bIsContainer == SW_TRUE )
+                continue;
+            const ReflectValueTypeInfo valueType = prop.resolveValueTypes( context.getTypeRegistry() );
+            CatalogFieldRow            row{};
+            row._name    = _fieldNaming == CatalogFieldNaming::Attribute ? XMLFields::getAttributeName( prop ) : string( prop._name.view() );
+            row._tooltip = prop._metadata->getEditor()._tooltip;
+
+            // 적힌 글을 그대로 보인다(쓴 자릿수 · 단위가 남는다). 구조체 값의 기본값은 한 줄 글이 아니라 비워 둔다.
+            const string* pWritten = pElement->findAttributeValue( row._name );
+            if ( pWritten != nullptr )
+                row._text = *pWritten;
+            else if ( valueType.findStructType() == nullptr )
+                row._text = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pValue }, context );
+
+            if ( isAssetReferenceType( prop._typeName ) )
+            {
+                row._kind                                      = CatalogFieldKind::Asset;
+                const expected<AssetReferenceTarget> reference = AssetIndex::readReferenceText( row._text );
+                if ( reference.has_value() )
+                    row._text = reference->_path;
+            }
+            else if ( valueType._pEnum != nullptr )
+            {
+                row._kind  = CatalogFieldKind::Enum;
+                row._pEnum = valueType._pEnum;
+                row._value = valueType._pEnum->readValueFromMemory( prop.getRawPointer( pValue ) );
+            }
+            else if ( valueType._builtinIndex == ReflectBuiltinIndex::kbool )
+            {
+                row._kind  = CatalogFieldKind::Flag;
+                row._value = prop.getValue<bool>( pValue ) ? 1 : 0;
+            }
+            outListRow.push_back( std::move( row ) );
+        }
+    }
+
+    bool CatalogDomainEditModel::commitField( int32 element, const CatalogFieldRow& row, string_view entered )
+    {
+        if ( row._kind == CatalogFieldKind::Asset && entered.empty() == false )
+            return setField( element, row._name, AssetIndex::makeIndexedReferenceText( entered ) );
+        return setField( element, row._name, entered );
+    }
+
     void CatalogDomainEditModel::collectChildren( int32 parent, string_view name, vector<int32>& outListElement ) const
     {
         outListElement.clear();
@@ -250,11 +325,31 @@ namespace sw::editor
         return CatalogXMLNewAttribute{ string( name ), string( string_view{ arrDigit, length } ) };
     }
 
-    CatalogXMLNewAttribute CatalogDomainEditModel::makeInteger( string_view name, int32 value )
+    CatalogXMLNewAttribute CatalogDomainEditModel::makeInteger( string_view name, int64 value )
     {
         utf8         arrDigit[constant::buffer::kMax32]{};
         const uint32 length = StringUtil::formatNumber( arrDigit, constant::buffer::kMax32, value );
         return CatalogXMLNewAttribute{ string( name ), string( string_view{ arrDigit, length } ) };
+    }
+
+    string CatalogDomainEditModel::makeUniqueText( const vector<int32>& listElement, string_view name, string_view base ) const
+    {
+        vector<string_view> listUsed;
+        listUsed.reserve( listElement.size() );
+        for ( const int32 element : listElement )
+        {
+            const CatalogXMLElement* pElement = findElement( element );
+            if ( pElement != nullptr )
+                listUsed.push_back( pElement->getAttributeValue( name ) );
+        }
+        string candidate( base );
+        for ( uint32 number = 2; VectorUtil::contains( listUsed, string_view( candidate ) ); ++number )
+        {
+            StringBuilder<constant::buffer::kMax128> numbered; // 파일에 저장되는 id 라 자르지 않는다
+            numbered.appendFormat( "%#_%#", base, number );
+            candidate = numbered.toString();
+        }
+        return candidate;
     }
 
     const CatalogXMLElement* CatalogDomainEditModel::findElement( int32 element ) const

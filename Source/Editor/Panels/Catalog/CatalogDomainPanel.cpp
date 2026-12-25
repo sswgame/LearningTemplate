@@ -3,10 +3,14 @@
 #include "Editor/Panels/Catalog/CatalogDomainPanel.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Panels/Catalog/Model/CatalogDomainEditModel.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Text/Localization/LocalizedText.h"
+
+#include "Foundation/Reflection/EnumInfo.h"
 
 #include <imgui.h>
 
@@ -15,6 +19,9 @@ namespace sw::editor
     CatalogDomainPanel::CatalogDomainPanel( const CatalogPanelDesc& desc )
         : CatalogPanelBase( desc )
         , _pMarkPrefix{ desc._pMarkPrefix }
+        , _listFieldRow{}
+        , _fieldEdit{}
+        , _fieldDraft{}
     {
     }
 
@@ -47,6 +54,64 @@ namespace sw::editor
         {
             ImGui::TextColored( color, "%s", SW_LOCKEY( "EdStatus", "CatalogGameCannotLoad" ) );
             return true;
+        }
+        return false;
+    }
+
+    void CatalogDomainPanel::drawFieldRows( const utf8* pGroup, int32 element, const TypeInfo& type, const void* pValue )
+    {
+        getDomainModel().collectFieldRows( element, type, pValue, _listFieldRow );
+        // 원소 번호가 칸 id 에 든다 — 다른 항목을 고르면 치던 글이 새 항목의 칸으로 확정되지 않는다
+        const ScopedEditorID groupID( pGroup );
+        const ScopedEditorID elementID( element );
+        for ( const CatalogFieldRow& row : _listFieldRow )
+        {
+            const ScopedEditorID rowID( row._name.c_str() );
+            EditorWidgets::drawPropertyRowLabel( row._name.c_str(), row._tooltip.empty() ? nullptr : row._tooltip.c_str() );
+            string     entered;
+            const bool bEntered = drawFieldValue( row, entered );
+            EditorAutomationTags::recordFormat( "%#.%#.%#", _pMarkPrefix, pGroup, row._name );
+            if ( bEntered )
+                _fieldEdit = FieldEdit{ element, row, std::move( entered ) };
+        }
+    }
+
+    bool CatalogDomainPanel::drawFieldValue( const CatalogFieldRow& row, string& outEntered )
+    {
+        switch ( row._kind )
+        {
+            case CatalogFieldKind::Flag:
+            {
+                bool bOn = row._value != 0;
+                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##value", &bOn } ) == false )
+                    return false;
+                outEntered = bOn ? "true" : "false";
+                return true;
+            }
+            case CatalogFieldKind::Enum:
+            {
+                int64 value = row._value;
+                if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##value" ), row._pEnum, value ) == false || value == row._value )
+                    return false;
+                outEntered = row._pEnum->toString( value );
+                return true;
+            }
+            case CatalogFieldKind::Asset:
+            {
+                EditorWidgets::drawAssetKindIcon( row._text );
+                bool             bEntered = EditorWidgets::drawCommittedText( "##value", _fieldDraft, row._text, outEntered, EditorWidth::inherit() );
+                EditorDropResult drop{};
+                if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset } }, drop ) )
+                {
+                    outEntered = drop._name;
+                    bEntered   = true;
+                }
+                return bEntered;
+            }
+            case CatalogFieldKind::Text:
+            {
+                return EditorWidgets::drawCommittedText( "##value", _fieldDraft, row._text, outEntered );
+            }
         }
         return false;
     }
@@ -99,6 +164,11 @@ namespace sw::editor
     void CatalogDomainPanel::updateCatalog()
     {
         editCatalogDocument().flushEdit();
+        if ( _fieldEdit.has_value() == false )
+            return;
+        const FieldEdit edit = std::move( *_fieldEdit );
+        _fieldEdit.reset();
+        reportEdit( editDomainModel().commitField( edit._element, edit._row, edit._entered ) );
     }
 
     void CatalogDomainPanel::drawToolbarLead()
@@ -111,7 +181,10 @@ namespace sw::editor
         // 읽지 못하면 저장을 막는다(`Malformed`). 열린 문서 · 행 · 고름은 앞 문서 그대로다.
         const ToolAssetLoadResult result = editDomainModel().loadDocument( path );
         if ( result != ToolAssetLoadResult::Malformed )
+        {
+            _fieldEdit.reset(); // 앞 문서의 원소 번호다
             onDomainDocumentLoaded();
+        }
         return result;
     }
 } // namespace sw::editor

@@ -19,6 +19,8 @@
 namespace sw
 {
     struct AssetTypeDesc;
+    struct EnumInfo;
+    struct TypeInfo;
 } // namespace sw
 
 namespace sw::editor
@@ -29,6 +31,33 @@ namespace sw::editor
         int32            _element{ 0 };
         string           _name{};
         optional<string> _value{}; ///< 비어 있으면 속성을 뺀다(로더가 기본값으로 읽는다)
+    };
+
+    /** @brief 문서가 반사 칸을 적는 속성 이름의 규칙입니다. */
+    enum class CatalogFieldNaming : uint8
+    {
+        Attribute, ///< 카탈로그의 속성 이름(`XMLFields::getAttributeName` — `_teamSize` 는 `teamSize`)
+        Member,    ///< 반사 XML 에셋(`ReflectedXMLAsset`)의 속성 이름 — 칸 이름 그대로(`_time`)
+    };
+
+    /** @brief 반사 칸 하나를 고치는 위젯의 갈래입니다. */
+    enum class CatalogFieldKind : uint8
+    {
+        Text,
+        Flag,  ///< 불리언
+        Enum,  ///< 등록한 열거형
+        Asset, ///< 에셋 참조(`AssetRef<T>` · `DataPath`). 칸은 경로를 보이고 파일에는 GUID 참조를 적는다
+    };
+
+    /** @brief 원소 하나의 반사 칸 한 줄입니다(`CatalogDomainEditModel::collectFieldRows`). 그린 뒤 편집 명령이 런타임 사본을 바꿔도 이 줄은 남는다. */
+    struct CatalogFieldRow
+    {
+        string           _name{};                         ///< 문서의 속성 이름이자 화면 이름표(데이터 철자라 번역하지 않는다)
+        string           _text{};                         ///< 문서에 적힌 글. 적지 않은 칸은 런타임 값(기본값)의 글이다
+        string           _tooltip{};                      ///< 칸 설명(`PROPERTY( Tooltip )`). 없으면 비어 있다
+        const EnumInfo*  _pEnum{ nullptr };               ///< `Enum` 갈래의 열거형
+        int64            _value{ 0 };                     ///< `Enum` 의 값, `Flag` 의 0 · 1
+        CatalogFieldKind _kind{ CatalogFieldKind::Text }; ///< 그릴 위젯
     };
 
     /**
@@ -60,6 +89,17 @@ namespace sw::editor
          */
         [[nodiscard]] static bool isNewEntry( float32 entered, float32 current, int32 decimalCount );
 
+        /**
+         * @brief 원소 @p element 를 읽은 런타임 값 @p pValue(형식 @p type)의 칸을 선언 순서로 @p outListRow 에 모읍니다(먼저 비운다). 컨테이너 칸은 뺀다(자식 원소는 창이 목록으로 그린다).
+         * @details 칸의 이름 · 종류 · 기본값은 반사 정의가 정본이라 창마다 속성 이름을 다시 적지 않는다. 정의에 칸을 더하면 창에 줄이 생긴다.
+         */
+        void collectFieldRows( int32 element, const TypeInfo& type, const void* pValue, vector<CatalogFieldRow>& outListRow ) const;
+        /**
+         * @brief 칸 @p row 에 친 글 @p entered 를 원소 @p element 에 적습니다. 에셋 칸의 경로는 GUID 참조로 바꿔 적는다. 넣었으면 true 입니다.
+         * @details 빈 글이면 속성을 뺀다(로더가 기본값으로 읽는다). 범위 · 규칙은 로더가 보고, 거절한 이유는 `getDocument().getError()` 다.
+         */
+        [[nodiscard]] bool commitField( int32 element, const CatalogFieldRow& row, string_view entered );
+
         /** @brief 이 모델이 고치는 에셋 종류입니다. 창이 받을 경로(`AssetRefBase::isPathOfTarget`)와 저장 뒤 검증의 로더가 이 하나에서 온다. */
         const AssetTypeDesc&      getKind() const { return _kind; }
         const CatalogFileSession& getSession() const { return _session; }
@@ -84,8 +124,9 @@ namespace sw::editor
          * @param kind 고치는 에셋 종류입니다(파생의 런타임 형식 `X::kAssetType` — 프로그램이 끝날 때까지 사는 상수). 연 파일의 종류는 경로로 가리지 않고 이것으로 정한다:
          *             접미사로만 가르는 종류(채보)와 팩 매니페스트가 선언하는 종류(카트 코스)의 사본은 경로로 종류를 알 수 없어 저장 뒤 검증이 서지 않는다.
          * @param readInteraction 끄는 칸의 편집을 한 단계로 묶을 때 읽는 위젯 상호작용입니다. 창은 `EditorWidgets::getEditInteraction` 을 건다. 묶지 않으면 편집마다 한 단계다.
+         * @param naming 반사 칸(`collectFieldRows`)의 속성 이름 규칙입니다.
          */
-        CatalogDomainEditModel( CommandStack& stack, const AssetTypeDesc& kind, CatalogDocument::InteractionDelegate readInteraction );
+        CatalogDomainEditModel( CommandStack& stack, const AssetTypeDesc& kind, CatalogDocument::InteractionDelegate readInteraction, CatalogFieldNaming naming = CatalogFieldNaming::Attribute );
         ~CatalogDomainEditModel();
 
         /**
@@ -117,9 +158,16 @@ namespace sw::editor
         /** @brief 속성 @p name 에 실수 @p value 를 가장 짧은 글로 적습니다. */
         [[nodiscard]] static CatalogXMLNewAttribute makeNumber( string_view name, float32 value );
         /** @brief 속성 @p name 에 정수 @p value 를 적습니다. */
-        [[nodiscard]] static CatalogXMLNewAttribute makeInteger( string_view name, int32 value );
+        [[nodiscard]] static CatalogXMLNewAttribute makeInteger( string_view name, int64 value );
+        /** @brief 원소 @p listElement 의 속성 @p name 이 아직 쓰지 않은 글입니다 — @p base, 겹치면 `<base>_2` 부터 번호를 붙입니다(새 항목의 id). */
+        [[nodiscard]] string makeUniqueText( const vector<int32>& listElement, string_view name, string_view base ) const;
 
     private:
+        /**
+         * @brief 원소 @p element 의 반사 칸 @p name 을 @p text 로 적습니다(`commitField` 가 부른다). 기본은 `setText` 입니다.
+         * @details 한 칸이 다른 칸 · 자식 원소를 틀리게 만드는 종류(초기화 주기와 시즌 목록)가 재정의해 함께 고친다 — 모두 되돌리기 한 단계다.
+         */
+        [[nodiscard]] virtual bool setField( int32 element, string_view name, string_view text ) { return setText( element, name, text ); }
         /** @brief 글 @p text 를 이 종류의 런타임 로더로 읽어 파생이 든 사본에 놓습니다. 읽지 못하면 false 이고 사본은 그대로입니다. */
         [[nodiscard]] virtual bool loadRuntime( string_view text ) = 0;
         /** @brief 지금 원문 · 런타임 사본에서 화면 행을 다시 짓습니다. `isRuntimeLoaded` 가 false 면 비운다. */
@@ -133,6 +181,7 @@ namespace sw::editor
         CatalogFileSession   _session;
         const AssetTypeDesc& _kind;               ///< 고치는 에셋 종류(`getKind`)
         uint32               _loaderWarningCount; ///< 지금 원문을 읽으며 로더가 남긴 경고 수. 편집이 이보다 많은 경고를 낳으면 넣지 않는다
+        CatalogFieldNaming   _fieldNaming;        ///< 반사 칸의 속성 이름 규칙
         uint8                _bRuntimeLoaded : 1; ///< 지금 원문을 런타임 로더가 읽었다
     };
 } // namespace sw::editor

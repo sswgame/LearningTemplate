@@ -11247,6 +11247,11 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
+		<entry key="Leaderboard Editor" source="Leaderboard Editor" context="EditorPanelTitles._label">
+			<origins>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Leave the player for the scene view while playing, or take it back"
 		       source="Leave the player for the scene view while playing, or take it back"
 		       context="Editor command palette detail">

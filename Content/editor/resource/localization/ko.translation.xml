@@ -4197,6 +4197,7 @@
 		<entry key="Launches the saved active scene without the editor in a new window (a separate process)"
 		       text="저장된 활성 씬을 에디터 없이 새 창(별도 프로세스)으로 띄웁니다"
 		       sourceHash="0ccb77c002ede9e6" />
+		<entry key="Leaderboard Editor" text="순위표 편집기" sourceHash="8d6062a7f3864cfd" />
 		<entry key="Leave the player for the scene view while playing, or take it back"
 		       text="플레이 중 플레이어를 두고 씬 뷰로 나가거나 다시 조종합니다"
 		       sourceHash="149e4a20913a6086" />
