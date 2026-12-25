@@ -35,8 +35,6 @@ namespace sw
 
         /** @brief 색인이 나누는 팀 수입니다. 팀 번호는 0 .. kTeamCount - 1 입니다. */
         static constexpr uint8 kTeamCount = 4;
-        /** @brief 층마다 처음 거는 셀 크기(m)입니다. 소리 반경이 크면 색인이 셀을 키운다. */
-        static constexpr float32 kCellSize = 8.0f;
 
         explicit AIStimulusSourceComponent( GameObject& owner );
         ~AIStimulusSourceComponent() override = default;

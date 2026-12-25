@@ -117,6 +117,15 @@ namespace sw
                     outListKey.push_back( pKey );
             }
         }
+        /** @brief 월드 자리 @p center 를 @p layer 의 평면에 내린 점 둘레 반 크기 @p halfSize 상자로 `query` 합니다(0 이면 점 질의). 계약은 `query` 와 같습니다. */
+        template <typename KeyList>
+        void queryAround( const SpatialGridLayerDesc& layer, const float3& center, float32 halfSize, KeyList& outListKey ) const
+        {
+            float32 planeX{ 0.0f };
+            float32 planeY{ 0.0f };
+            projectToPlane( layer, center, planeX, planeY );
+            query( layer, planeX - halfSize, planeY - halfSize, planeX + halfSize, planeY + halfSize, outListKey );
+        }
         /**
          * @brief @p layer 에서 평면 점 (@p planeX, @p planeY) 를 덮을 수 있는 T 가운데 @p isMatch 가 참인 첫 것입니다(올린 순서). 없으면 nullptr 입니다.
          * @details 격자가 꺼져 있으면(항목이 `_minUserCount` 보다 적다) @p viewAll(레지스트리의 `getAll<T>()`)을 등록 순서로 돈다. 두 길 모두 꺼진 컴포넌트와 지울 컴포넌트를 건너뛴다.

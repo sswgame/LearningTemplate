@@ -1,6 +1,6 @@
 /**
  * @file SpatialLayerUtil.h
- * @brief 같은 종류끼리 가까운 것을 찾는 컴포넌트(감염체 · 병사 · 통행 차)가 씬 공간 색인(`SceneSpatialGridSubsystem`)의 층 하나를 쓰는 도우미입니다.
+ * @brief 같은 종류끼리 가까운 것을 찾는 컴포넌트(감염체 · 병사 · 통행 차 · AI 자극 원천)가 씬 공간 색인(`SceneSpatialGridSubsystem`)의 층에 오르내리는 도우미입니다.
  * @details 컴포넌트마다 항목 핸들 하나를 들고, 등록 · 로드 뒤에 `syncEntry`, 해제에 `removeEntry` 를 부른다. 읽는 쪽은 `collectNear` 로 후보를 고르고 지금 자리로 판정한다.
  *          후보의 차례는 올린 순서라 등록 순서로 전체를 도는 것과 같다. 순서에 기대는 계산(누적 밀기 · 같은 거리 가르기)의 결과가 그대로다.
  */
@@ -46,11 +46,7 @@ namespace sw
             const SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
             if ( grid.isActive( layer ) == false )
                 return; // 오른 항목이 하나도 없던 층이다
-            float32 planeX{ 0.0f };
-            float32 planeY{ 0.0f };
-            SceneSpatialGridSubsystem::projectToPlane( layer, center, planeX, planeY );
-            const float32 half = radius + kMoveMargin;
-            grid.query( layer, planeX - half, planeY - half, planeX + half, planeY + half, outListKey );
+            grid.queryAround( layer, center, radius + kMoveMargin, outListKey );
         }
     };
 } // namespace sw
