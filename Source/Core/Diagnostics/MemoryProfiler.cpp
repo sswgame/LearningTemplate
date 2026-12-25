@@ -101,14 +101,14 @@ namespace sw
             static inline thread_local uint32 t_threadShard = constant::invalid_index::kUint32;
 
             /**
-             * @brief 지금 스레드의 슬롯 번호(0 ~ `kThreadShardCount` - 1)입니다.
+             * @brief 지금 스레드의 슬롯 번호(0 ~ `kMemoryProfilerShardCount` - 1)입니다.
              * @details 스레드가 처음 물을 때 프로세스 전체 차례로 하나 받고, 그 스레드가 사는 동안 바꾸지 않습니다. 먼저 물은 스레드부터 슬롯을 따로
              *          가지므로 워커 풀처럼 한꺼번에 만든 스레드는 서로 겹치지 않습니다.
              */
             static uint32 getThreadShardIndex()
             {
                 if ( t_threadShard == constant::invalid_index::kUint32 )
-                    t_threadShard = s_nextThreadShard.fetch_add( 1, std::memory_order_relaxed ) & kThreadShardMask;
+                    t_threadShard = s_nextThreadShard.fetch_add( 1, std::memory_order_relaxed ) & kMemoryProfilerShardMask;
                 return t_threadShard;
             }
 
@@ -491,7 +491,7 @@ namespace sw
     {
         int64 liveBytesSum = 0;
         int64 liveCountSum = 0;
-        for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
+        for ( uint32 shardIndex = 0; shardIndex < kMemoryProfilerShardCount; ++shardIndex )
         {
             const MemoryTagShardCounter& counter = _shard.getShard( shardIndex )._arrTag[tagIndex];
             liveBytesSum += counter._liveBytes.load( std::memory_order_relaxed );
@@ -510,7 +510,7 @@ namespace sw
         const uint32 tagSlot = MemoryProfilerInternal::toTagSlot( tag );
 
         MemoryProfileStats stats{};
-        for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
+        for ( uint32 shardIndex = 0; shardIndex < kMemoryProfilerShardCount; ++shardIndex )
         {
             const MemoryTagShardCounter& counter = _shard.getShard( shardIndex )._arrTag[tagSlot];
             stats._totalAllocatedBytes += counter._totalAllocatedBytes.load( std::memory_order_relaxed );
@@ -544,7 +544,7 @@ namespace sw
     uint64 MemoryProfiler::sumTotalCounter( atomic<uint64> MemoryTagShardCounter::* pCounter ) const
     {
         uint64 total = 0;
-        for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
+        for ( uint32 shardIndex = 0; shardIndex < kMemoryProfilerShardCount; ++shardIndex )
         {
             for ( const MemoryTagShardCounter& counter : _shard.getShard( shardIndex )._arrTag )
             {
@@ -796,7 +796,7 @@ namespace sw
 
     void MemoryLeakSpan::clearData()
     {
-        for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
+        for ( uint32 shardIndex = 0; shardIndex < kMemoryProfilerShardCount; ++shardIndex )
         {
             LeakSpanShard& shard = _blockShard.getShard( shardIndex );
             {
@@ -819,7 +819,7 @@ namespace sw
             // 읽으면서 0 으로 되돌린다 — 다음 창은 빈 합계에서 시작한다.
             int64 sumBytes = 0;
             int64 sumCount = 0;
-            for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
+            for ( uint32 shardIndex = 0; shardIndex < kMemoryProfilerShardCount; ++shardIndex )
             {
                 MemoryTagShardCounter& counter = _tagShard.getShard( shardIndex )._arrTag[tagIndex];
                 sumBytes += counter._windowLiveBytes.exchange( 0, std::memory_order_relaxed );
@@ -849,7 +849,7 @@ namespace sw
         unordered_map<uint64, CallStack> mapStack;
         {
             const ScopedRollback insideProfiler{ MemoryProfilerInternal::t_bIsInsideProfiler, true };
-            for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
+            for ( uint32 shardIndex = 0; shardIndex < kMemoryProfilerShardCount; ++shardIndex )
             {
                 LeakSpanShard&    shard = _blockShard.getShard( shardIndex );
                 ScopedLock<mutex> lock{ shard._mutex };

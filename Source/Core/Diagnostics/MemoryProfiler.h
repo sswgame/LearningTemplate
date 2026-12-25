@@ -75,10 +75,10 @@ namespace sw
      * @details 16 하드웨어 스레드 PC 에서 워커 14 + 게임 · 렌더 스레드가 대부분 제 슬롯을 갖는 수입니다. 늘리면 합을 읽는 비용(슬롯마다 캐시
      *          라인)과 메모리가 같이 늡니다. 스레드가 더 많으면 슬롯을 나눠 쓴다 — 원자 값이라 값은 맞고 그 슬롯에서만 경합이 생긴다.
      */
-    inline constexpr uint32 kThreadShardCount = 16;
+    inline constexpr uint32 kMemoryProfilerShardCount = 16;
     /** @brief 슬롯 번호를 슬롯 수 안으로 접는 마스크입니다. */
-    inline constexpr uint32 kThreadShardMask = kThreadShardCount - 1;
-    static_assert( ( kThreadShardCount & kThreadShardMask ) == 0, "kThreadShardCount must be a power of two" );
+    inline constexpr uint32 kMemoryProfilerShardMask = kMemoryProfilerShardCount - 1;
+    static_assert( ( kMemoryProfilerShardCount & kMemoryProfilerShardMask ) == 0, "kMemoryProfilerShardCount must be a power of two" );
     /** @brief 캐시 라인 크기(바이트)입니다. 다른 스레드가 쓰는 값끼리 한 줄을 나눠 쓰지 않게(false sharing) 이 경계에서 시작한다. */
     inline constexpr size_t kMemoryProfilerCacheLineSize = 64;
 
@@ -93,9 +93,9 @@ namespace sw
     {
     public:
         /** @brief 슬롯 @p shardIndex 의 블록입니다. 번호는 슬롯 수로 접습니다. */
-        TBlock& getShard( uint32 shardIndex ) { return _arrSlot[shardIndex & kThreadShardMask]._block; }
+        TBlock& getShard( uint32 shardIndex ) { return _arrSlot[shardIndex & kMemoryProfilerShardMask]._block; }
         /** @brief 슬롯 @p shardIndex 의 블록입니다(읽기). */
-        const TBlock& getShard( uint32 shardIndex ) const { return _arrSlot[shardIndex & kThreadShardMask]._block; }
+        const TBlock& getShard( uint32 shardIndex ) const { return _arrSlot[shardIndex & kMemoryProfilerShardMask]._block; }
 
     private:
         /** @brief 슬롯 하나입니다. */
@@ -104,7 +104,7 @@ namespace sw
             TBlock _block{};
         };
 
-        Slot _arrSlot[kThreadShardCount]{};
+        Slot _arrSlot[kMemoryProfilerShardCount]{};
     };
 
     /** @brief 스레드 슬롯 하나 — 모든 태그의 값입니다(`ShardArray` 가 슬롯마다 캐시 라인 경계에 둔다). */

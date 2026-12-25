@@ -51,7 +51,7 @@ namespace sw
 
         /**
          * @brief @p token 에 꺼내기 권한을 줍니다. 이미 @p token 가 쥐고 있으면 true 이고, 다른 표가 쥐고 있으면 false 입니다(어서션도 남깁니다).
-         * @details @p token 가 다른 게이트의 권한을 쥐고 있으면 그것은 먼저 놓습니다.
+         * @details @p token 가 다른 잠금의 권한을 쥐고 있으면 그것은 먼저 놓습니다.
          */
         [[nodiscard]] bool claim( ConsumerToken& token )
         {
@@ -67,7 +67,7 @@ namespace sw
             token._pConsumerLock = this;
             return true;
         }
-        /** @brief @p token 가 이 게이트의 권한을 쥐고 있는지입니다. */
+        /** @brief @p token 가 이 잠금의 권한을 쥐고 있는지입니다. */
         bool isHeldBy( const ConsumerToken& token ) const { return _pHolder == &token; }
         /** @brief 누군가 권한을 쥐고 있는지입니다. */
         bool hasHolder() const { return _pHolder != nullptr; }
