@@ -185,6 +185,15 @@ namespace sw
         registerFixedStep<&CharacterControllerComponent::onPhysicsFrameEnd>( manager, FixedStepGroup::FrameEnd );
     }
 
+    void CharacterControllerComponent::onUnregister( GameObjectManager& manager )
+    {
+        // 핸들(창구가 캐릭터를 가리는 열쇠)이 아직 유효한 지금 알린다.
+        ICharacterMoveListener* const pStepListener = engine::findSubsystem<ICharacterMoveListener>();
+        if ( pStepListener != nullptr )
+            pStepListener->onCharacterUnregistered( *this );
+        PhysicsComponent::onUnregister( manager );
+    }
+
     void CharacterControllerComponent::onWorldOriginShifted( const float3& delta )
     {
         ScenePhysicsSubsystem* const pPhysics     = findScenePhysics();

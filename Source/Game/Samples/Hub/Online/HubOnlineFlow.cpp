@@ -157,6 +157,7 @@ namespace sw
         , _hubAddress{}
         , _reconnectDeadline{}
         , _shownFriendRevision{ 0 }
+        , _queueTicketID{ 0 }
         , _accountRevision{ 0 }
         , _submittedScoreCount{ 0 }
         , _refusedScoreCount{ 0 }
@@ -307,6 +308,8 @@ namespace sw
         if ( result.isOk() )
         {
             SW_LOG_INFO_ID( "Hub.OnlineQueued", "[Hub] online queue joined (ticket %#)", result._reply._ticketID );
+            if ( _matchState == HubMatchState::Queued )
+                _queueTicketID = result._reply._ticketID;
             return;
         }
         SW_LOG_WARNING_ID( "Hub.OnlineQueueFailed", "[Hub] online queue join failed (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
@@ -557,9 +560,9 @@ namespace sw
         pMatchmaking->makeMatchPoller().takeAll( _matchToken, _listAssignmentScratch );
         for ( const MatchAssignment& assignment : _listAssignmentScratch )
         {
-            // 로비 경기의 배정은 티켓이 없다. 기다리는 배정은 줄 서기면 티켓이 있고 방 설정 판이면 로비 경기다 — 서로의 것으로 읽지 않는다
+            // 로비 경기의 배정은 티켓이 없다. 기다리는 배정은 줄 서기면 지금 줄의 티켓이고 방 설정 판이면 로비 경기다 — 서로의 것이나 지난 줄의 늦은 결과로 읽지 않는다
             const bool bLobbyMatch = assignment._ticketID == 0;
-            const bool bAwaited    = _matchState == ( bLobbyMatch ? HubMatchState::RoomQueued : HubMatchState::Queued );
+            const bool bAwaited    = bLobbyMatch ? _matchState == HubMatchState::RoomQueued : _matchState == HubMatchState::Queued && assignment.isForTicket( _queueTicketID );
             if ( bAwaited && bLobbyMatch )
                 requestLeaveLobby( session ); // 방 설정 판의 방은 배정 결과가 오면 일이 끝난다
             if ( assignment._result != MatchQueueResult::Found )
@@ -836,6 +839,7 @@ namespace sw
     {
         _matchState    = HubMatchState::None;
         _pendingTicket = nullopt;
+        _queueTicketID = 0;
         _matchMinigame = hashed_string{};
         _hubAddress    = NetAddress{};
         _bHubTicket    = SW_FALSE;

@@ -151,10 +151,7 @@ namespace sw
 
     void TradeClient::observe( const TradeSnapshot& snapshot )
     {
-        if ( snapshot._tradeID == 0 )
-            return;
-        const bool bNewer = snapshot._tradeID != _snapshot._tradeID || snapshot._updated >= _snapshot._updated;
-        if ( bNewer )
+        if ( snapshot._tradeID != 0 && snapshot.canReplace( _snapshot ) )
             _snapshot = snapshot;
     }
 

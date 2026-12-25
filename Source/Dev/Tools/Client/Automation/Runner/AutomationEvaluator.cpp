@@ -83,9 +83,10 @@ namespace sw
                     }
                 };
                 appendOnlyIn( listStored, listValue, "stored only" );
+                const uint32 storedOnly = differing; // 기억한 줄 수와 견줄 것은 기억한 쪽에서 사라진 줄뿐이다 — 새 줄까지 더하면 "2 of 1 stored line(s)" 이 나온다
                 appendOnlyIn( listValue, listStored, "now only" );
                 StringBuilder<constant::buffer::kMax1024> text;
-                text.appendFormat( "%# of %# stored line(s) differ", differing, static_cast<uint64>( listStored.size() ) );
+                text.appendFormat( "%# of %# stored line(s) differ, %# line(s) are new", storedOnly, static_cast<uint64>( listStored.size() ), differing - storedOnly );
                 if ( differing > 0 )
                     text.appendFormat( ": %#", lines.view() );
                 return text.toString();
