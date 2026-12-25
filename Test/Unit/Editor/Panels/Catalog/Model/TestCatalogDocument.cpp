@@ -463,6 +463,40 @@ SW_TEST_CASE( CatalogDocumentTest, VisibleRowsFollowTheDocumentAndTheFilter )
     SW_EXPECT_TRUE( visibleRows.get( 0 ).empty() );
 }
 
+// 자동 저장 사본 · 옮긴 문서의 편집은 되돌리기 단계 없이 얹는다. 저장한 글과 다르면 미저장이고, 되돌리기로 온 글이 저장한 글이 아니면 깨끗하다고 하지 않는다.
+SW_TEST_CASE( CatalogDocumentTest, AppliedTextIsUnsavedUnlessItIsTheSavedText )
+{
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
+    uint32          appliedCount = 0;
+    document.setUndoAppliedDelegate( SW_DELEGATE_LAMBDA( Delegate<void()>, [&appliedCount]()
+    { ++appliedCount; } ) );
+    SW_REQUIRE_TRUE( document.load( "<a/>" ) );
+
+    document.applyText( "<a/>" ); // 되돌리기 왕복 점검 — 같은 글은 저장 지점을 건드리지 않는다
+    SW_EXPECT_FALSE( document.isUnsaved() );
+    document.applyText( "<a x=\"1\"/>" );
+    SW_EXPECT_TRUE( document.isUnsaved() );
+    SW_EXPECT_TRUE( document.getParsed().getElement( 0 )._listAttribute.size() == 1 );
+    SW_EXPECT_EQUAL( 2u, appliedCount ); // 표 · 도메인 모델이 새 글로 다시 짓는다
+    SW_EXPECT_FALSE( documentStack.canUndo() );
+    document.applyText( "<a/>" );
+    SW_EXPECT_FALSE( document.isUnsaved() );
+
+    SW_REQUIRE_TRUE( document.replaceTextChecked( "<a x=\"2\"/>" ) );
+    document.applyText( "<a x=\"2\"/>" ); // 미저장 문서의 왕복 점검도 저장 지점을 잃지 않는다
+    documentStack.undo();
+    SW_EXPECT_TRUE( document.getText() == "<a/>" );
+    SW_EXPECT_FALSE( document.isUnsaved() );
+
+    documentStack.redo();
+    document.applyText( "<a/>" ); // 저장한 글이라 깨끗하다
+    SW_EXPECT_FALSE( document.isUnsaved() );
+    documentStack.undo();
+    documentStack.redo(); // 저장한 글이 아닌 단계로 다시 왔다
+    SW_EXPECT_TRUE( document.isUnsaved() );
+}
+
 // 글 상자 입력은 칸을 떠날 때까지(위젯이 활성인 끄는 구간) 되돌리기 한 단계다 — 칸을 떠난 뒤 `flushEdit` 가 올린다.
 SW_TEST_CASE( CatalogDocumentTest, TextBoxEditsAreOneUndoStepPerVisit )
 {

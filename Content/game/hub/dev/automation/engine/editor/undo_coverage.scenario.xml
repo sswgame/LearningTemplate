@@ -11,10 +11,11 @@
   그 뒤 인스펙터 프로퍼티 전수(editor.undoCoverageProperties — 프로퍼티 단위 기록이 결합된 상태까지 되돌리는지)를 본다.
   둘째 단계는 문서 패널 전수(감사 E-16)다: 글 되돌리기를 가진 문서 패널마다 사본 문서를 열고 panel.expectUndoRoundTrip 이 문서 글을 되돌리기와 같은 길로
   다시 적용 → 다시 직렬화해 같은 글인지 본다(다르면 Ctrl+Z 가 문서를 다른 상태로 돌린다). 문서는 저장 왕복 시나리오(saveroundtrip*)와 같은 원본의 실행마다 새 사본이다.
-  문서 글이 아니라 창 안 기록(카탈로그 · 어빌리티 카탈로그)이나 모델 명령(UI 미리보기)으로 되돌리는 패널은 글 왕복이 없어 이 단계가 아니다.
+  카탈로그 창(순위표 · 매칭 · 진동 …)은 편집 단계를 문서가 자기 기록으로 올리고, 이 왕복은 자동 저장 사본 · 옮긴 문서의 편집을 얹는 길이다. 카탈로그 편집기 자신도 같은 문서 형식으로 본다.
+  모델 명령(UI 미리보기)으로 되돌리는 패널은 글 왕복이 없어 이 단계가 아니다.
   실행: App -EnableEditor -scenario=dev/game/automation/engine/editor/undo_coverage.scenario.xml -unattended
 -->
-<Scenario name="editor.undo_coverage" fixedDelta="0.0166667" timeoutFrames="5400" startAfter="Immediately" input="exclusive">
+<Scenario name="editor.undo_coverage" fixedDelta="0.0166667" timeoutFrames="10800" startAfter="Immediately" input="exclusive">
 	<Scratch from="dev/editor/automation/engine/editor/material_preview" as="scratch/undocoveragematerial"/>
 	<Scratch from="dev/editor/automation/engine/editor/sequencer_keys" as="scratch/undocoveragesequencer"/>
 	<Scratch from="dev/editor/automation/engine/editor/sprite_clip_region" as="scratch/undocoveragespriteclip"/>
@@ -29,6 +30,18 @@
 	<Scratch from="dev/engine/materials/matgraph" as="scratch/materials/undocoveragematgraph"/>
 	<Scratch from="common/rigs" as="scratch/undocoverageretarget"/>
 	<Scratch from="dev/editor/automation/engine/editor/vfx_auto_reload" as="scratch/undocoveragevfx"/>
+	<Scratch from="dev/editor/automation/engine/editor/leaderboard_edit" as="scratch/undocoverageleaderboardeditor"/>
+	<Scratch from="dev/editor/automation/engine/editor/match_rule_edit" as="scratch/undocoveragematchruleeditor"/>
+	<Scratch from="dev/editor/automation/engine/editor/haptic_effect_edit" as="scratch/undocoveragehapticeffect"/>
+	<Scratch from="dev/editor/automation/engine/editor/lens_flare_edit" as="scratch/undocoveragelensflare"/>
+	<Scratch from="dev/editor/automation/engine/editor/sprite_library_edit" as="scratch/undocoveragespritelibrary"/>
+	<Scratch from="dev/editor/automation/engine/editor/area_graph_edit" as="scratch/undocoverageareagraph"/>
+	<Scratch from="dev/editor/automation/engine/editor/move_frame_edit" as="scratch/undocoveragemovecatalog"/>
+	<Scratch from="dev/editor/automation/engine/editor/schedule_edit" as="scratch/undocoverageschedulecatalog"/>
+	<Scratch from="dev/editor/automation/engine/editor/skill_tree_edit" as="scratch/undocoverageskilltree"/>
+	<Scratch from="dev/editor/automation/engine/editor/quest_flow_edit" as="scratch/undocoveragequestflow"/>
+	<Scratch from="dev/game/automation/rhythm/editor/rhythm_chart_edit" as="scratch/undocoveragerhythmchart"/>
+	<Scratch from="dev/game/automation/kart_racing/editor/kart_track_edit" as="scratch/undocoveragekarttrack"/>
 	<DevCommand line="scene.open guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
@@ -154,6 +167,84 @@
 	<WaitUntil watch="Editor.RagdollPreviewDocumentBodies" equals="3" timeoutFrames="600"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.expectUndoRoundTrip ragdoll_preview"/>
+	<DevCommand line="panel.focus leaderboard_editor"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoverageleaderboardeditor/season.leaderboards.xml"/>
+	<WaitUntil watch="Editor.LeaderboardBoardCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip leaderboard_editor"/>
+	<DevCommand line="panel.focus match_rule_editor"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoveragematchruleeditor/duel.matchmodes.xml"/>
+	<WaitUntil watch="Editor.MatchRuleModeCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip match_rule_editor"/>
+	<DevCommand line="panel.focus haptic_effect"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoveragehapticeffect/ramp.haptic.xml"/>
+	<WaitUntil watch="Editor.HapticKeyCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip haptic_effect"/>
+	<DevCommand line="panel.focus lens_flare"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoveragelensflare/pair.lensflare.xml"/>
+	<WaitUntil watch="Editor.LensFlareElementCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip lens_flare"/>
+	<DevCommand line="panel.focus sprite_library"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoveragespritelibrary/variant.spritelib.xml"/>
+	<WaitUntil watch="Editor.SpriteLibraryLabelCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip sprite_library"/>
+	<DevCommand line="panel.focus area_graph"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoverageareagraph/rooms.areas.xml"/>
+	<WaitUntil watch="Editor.AreaGraphAreaCount" equals="3" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip area_graph"/>
+	<DevCommand line="panel.focus move_catalog"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoveragemovecatalog/duel.moves.xml"/>
+	<WaitUntil watch="Editor.MoveCatalogMoveCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip move_catalog"/>
+	<DevCommand line="panel.focus schedule_catalog"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoverageschedulecatalog/town.schedules.xml"/>
+	<WaitUntil watch="Editor.ScheduleCatalogBlockCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip schedule_catalog"/>
+	<DevCommand line="panel.focus skill_tree"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoverageskilltree/skills.skilltrees.xml"/>
+	<WaitUntil watch="Editor.SkillTreeSkillCount" equals="3" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip skill_tree"/>
+	<DevCommand line="panel.focus quest_flow"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoveragequestflow/herbs.quests.xml"/>
+	<WaitUntil watch="Editor.QuestFlowStageCount" equals="3" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip quest_flow"/>
+	<DevCommand line="panel.focus rhythm_chart"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoveragerhythmchart/beat.chart.xml"/>
+	<WaitUntil watch="Editor.RhythmNoteCount" equals="3" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip rhythm_chart"/>
+	<DevCommand line="panel.focus kart_track"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoveragekarttrack/ring.karttracks.xml"/>
+	<WaitUntil watch="Editor.KartTrackCount" equals="1" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip kart_track"/>
+	<DevCommand line="panel.focus catalog_editor"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/undocoverageleaderboardeditor/season.leaderboards.xml"/>
+	<WaitUntil watch="Editor.CatalogRowCount" atLeast="1" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.expectUndoRoundTrip catalog_editor"/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
 	<Pass/>
 </Scenario>

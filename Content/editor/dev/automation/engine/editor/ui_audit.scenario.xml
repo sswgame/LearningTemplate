@@ -5,7 +5,17 @@
   결과 그림은 docs/agents/EditorUI.md 의 체크리스트로 패널마다 직접 본다(골든 비교 없음 — 글꼴 래스터 · DPI 가 기계마다 다르다).
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/ui_audit.scenario.xml -unattended
 -->
-<Scenario name="editor.ui_audit" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="Immediately" input="exclusive">
+<Scenario name="editor.ui_audit" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="Immediately" input="exclusive">
+	<Scratch from="dev/editor/automation/engine/editor/leaderboard_edit" as="scratch/uiauditleaderboardeditor"/>
+	<Scratch from="dev/editor/automation/engine/editor/match_rule_edit" as="scratch/uiauditmatchruleeditor"/>
+	<Scratch from="dev/editor/automation/engine/editor/haptic_effect_edit" as="scratch/uiaudithapticeffect"/>
+	<Scratch from="dev/editor/automation/engine/editor/lens_flare_edit" as="scratch/uiauditlensflare"/>
+	<Scratch from="dev/editor/automation/engine/editor/sprite_library_edit" as="scratch/uiauditspritelibrary"/>
+	<Scratch from="dev/editor/automation/engine/editor/area_graph_edit" as="scratch/uiauditareagraph"/>
+	<Scratch from="dev/editor/automation/engine/editor/move_frame_edit" as="scratch/uiauditmovecatalog"/>
+	<Scratch from="dev/editor/automation/engine/editor/schedule_edit" as="scratch/uiauditschedulecatalog"/>
+	<Scratch from="dev/editor/automation/engine/editor/skill_tree_edit" as="scratch/uiauditskilltree"/>
+	<Scratch from="dev/editor/automation/engine/editor/quest_flow_edit" as="scratch/uiauditquestflow"/>
 	<ResizeWindow width="1600" height="900"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="audit/00_default.png"/>
@@ -230,6 +240,97 @@
 	<CaptureEditorUI file="audit/42_sequence_debugger.png"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close sequence_debugger"/>
+	<EditorWaitStable/>
+	<!-- 카탈로그 전용 창 — 문서가 없으면 그림 칸이 비어 볼 것이 없으므로 사본을 연다 -->
+	<DevCommand line="panel.focus leaderboard_editor"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/uiauditleaderboardeditor/season.leaderboards.xml"/>
+	<WaitUntil watch="Editor.LeaderboardBoardCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="audit/43_leaderboard_editor.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close leaderboard_editor"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus match_rule_editor"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/uiauditmatchruleeditor/duel.matchmodes.xml"/>
+	<WaitUntil watch="Editor.MatchRuleModeCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="audit/44_match_rule_editor.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close match_rule_editor"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus haptic_effect"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/uiaudithapticeffect/ramp.haptic.xml"/>
+	<WaitUntil watch="Editor.HapticKeyCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="audit/45_haptic_effect.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close haptic_effect"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus lens_flare"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/uiauditlensflare/pair.lensflare.xml"/>
+	<WaitUntil watch="Editor.LensFlareElementCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="audit/46_lens_flare.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close lens_flare"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus sprite_library"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/uiauditspritelibrary/variant.spritelib.xml"/>
+	<WaitUntil watch="Editor.SpriteLibraryLabelCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="audit/47_sprite_library.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close sprite_library"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus area_graph"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/uiauditareagraph/rooms.areas.xml"/>
+	<WaitUntil watch="Editor.AreaGraphAreaCount" equals="3" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="audit/48_area_graph.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close area_graph"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus move_catalog"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/uiauditmovecatalog/duel.moves.xml"/>
+	<WaitUntil watch="Editor.MoveCatalogMoveCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="audit/49_move_catalog.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close move_catalog"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus schedule_catalog"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/uiauditschedulecatalog/town.schedules.xml"/>
+	<WaitUntil watch="Editor.ScheduleCatalogBlockCount" equals="2" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="audit/50_schedule_catalog.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close schedule_catalog"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus skill_tree"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/uiauditskilltree/skills.skilltrees.xml"/>
+	<WaitUntil watch="Editor.SkillTreeSkillCount" equals="3" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="audit/51_skill_tree.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close skill_tree"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus quest_flow"/>
+	<EditorWaitStable/>
+	<DevCommand line="asset.openScratch scratch/uiauditquestflow/herbs.quests.xml"/>
+	<WaitUntil watch="Editor.QuestFlowStageCount" equals="3" timeoutFrames="120"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="audit/52_quest_flow.png"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.close quest_flow"/>
 	<EditorWaitStable/>
 	<Pass/>
 </Scenario>
