@@ -50,6 +50,9 @@ namespace sw
         Duration _operatorMaxMatchBan{}; ///< Operator 가 걸 수 있는 매칭 제한의 최대 길이
         int64    _operatorMaxGrant{ 0 }; ///< Operator 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양
         int64    _superMaxGrant{ 0 };    ///< Super 가 명령 하나로 자산 하나에 만들어 낼 수 있는 최대 양
+        /** @brief 명령 하나가 받는 계정 하나에 발행하는 장비 개체 수의 최대치입니다. 장비 한 개는 값이 커 화폐와 같은 양 상한으로는 묶이지 않는다. */
+        int64 _operatorMaxEquipmentGrant{ 0 };
+        int64 _superMaxEquipmentGrant{ 0 };
         /** @brief 제재 종류별 최소 등급입니다. */
         AdminSanctionRoleTable _sanctionRole{};
         /** @brief 범위 제재 종류별 최소 등급입니다. */
@@ -76,7 +79,8 @@ namespace sw
                     return false;
             }
             const bool bRollbackSet = getRollbackRole() < AdminRole::Count && _rollbackMaxSpan > Duration::zero();
-            return bLengthSet && bRollbackSet && _operatorMaxGrant > 0 && _superMaxGrant > 0;
+            const bool bGrantSet    = _operatorMaxGrant > 0 && _superMaxGrant > 0 && _operatorMaxEquipmentGrant > 0 && _superMaxEquipmentGrant > 0;
+            return bLengthSet && bRollbackSet && bGrantSet;
         }
         /** @brief Super 아래의 @p role 이 걸 수 있는 @p kind 제재의 최대 길이입니다. 걸 수 없는 조합은 0 이다. */
         [[nodiscard]] Duration getMaxSanction( AdminRole role, ServiceSanctionKind kind ) const
@@ -104,6 +108,13 @@ namespace sw
                 return _superMaxGrant;
             return role == AdminRole::Operator ? _operatorMaxGrant : 0;
         }
+        /** @brief @p role 이 명령 하나로 계정 하나에 발행할 수 있는 장비 개체 수입니다. 지급 명령을 쓸 수 없는 등급은 0 이다. */
+        [[nodiscard]] int64 getMaxEquipmentGrant( AdminRole role ) const
+        {
+            if ( role >= AdminRole::Super )
+                return _superMaxEquipmentGrant;
+            return role == AdminRole::Operator ? _operatorMaxEquipmentGrant : 0;
+        }
     };
 
     /**
@@ -119,6 +130,7 @@ namespace sw
         AccountID                _adminID{ kInvalidAccountID };
         uint64                   _keyHigh{ 0 }; ///< 멱등 키이다. 상태를 바꾸는 명령에는 필수이다
         uint64                   _keyLow{ 0 };
+        uint64                   _issueSeed{ 0 }; ///< 지급이 발행하는 장비 개체의 서버 보안 난수. 명령 지문에는 들지 않는다(재전송은 멱등 기록이 답한다)
         UnixMilliseconds         _now{ 0 };
         uint16                   _method{ 0 };
     };

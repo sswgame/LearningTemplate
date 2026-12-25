@@ -206,9 +206,8 @@ namespace sw
 
     /**
      * @brief 장비 개체 하나의 상태입니다(`InventorySlot` 의 같은 이름 칸과 뜻이 같다). 원장 레코드(`ledger_item`)와 거래 창이 함께 쓴다.
-     * @details 서버가 발행(Mint) 이동에 실어 만든다. 그 뒤로 바뀌는 칸은 주인이 바뀔 때 줄어드는 `_transferLeft` 뿐이고, 클라이언트가 상태를 보내는 길은 없어
-     *          거래 창에서 본 것이 그대로 넘어온다.
-     *          shortcut: 강화 · 진화 · 내구도 마모를 서버에서 바꾸는 요청이 없다. 온라인에서 장비를 키우게 되면 서버 명령을 더한다.
+     * @details 서버가 발행(Mint) 이동에 실어 만든다. 그 뒤로는 주인이 바뀔 때 `_transferLeft` 가 줄고, 주인의 작업장 명령(강화 · 마모 · 수리)을 서버가 판정해 고친다(`LedgerStore::stageItemState`).
+     *          클라이언트가 상태를 보내는 길은 없다. 거래 창은 제시한 뒤 상태가 바뀐 장비를 정산하지 않는다.
      */
     REFLECT()
     struct SW_GAME_API LedgerItemState
@@ -247,6 +246,8 @@ namespace sw
         [[nodiscard]] bool isTransferable() const { return _bBound != SW_TRUE && _transferLeft != 0; }
         /** @brief 분개 내용 해시의 재료를 씁니다(`LedgerHolder::write`). */
         static void write( BitWriter& outWriter, const LedgerItemState& state );
+        /** @brief 분개 내용 해시의 재료가 같으면 true 입니다. 거래가 제시한 상태와 지금 상태를 견준다. */
+        [[nodiscard]] static bool isSame( const LedgerItemState& left, const LedgerItemState& right );
     };
 
     /** @brief 인스턴스 아이템 하나와 그 상태입니다. 발행 요청과 거래 창의 항목이 이 형식이다. 거래 키트 DLL 이 `StaticType()` 을 부르므로 내보낸다. */
@@ -325,6 +326,11 @@ namespace sw
         virtual bool isTransferable( string_view assetID ) const = 0;
         /** @brief 발행처(Mint)에서 수량으로 내보낼 수 없고 개체로만 발행하는 자산이면 true 입니다(장비). 원장이 그 수량 다리를 `Invalid` 로 거절한다. 아이템 정의를 모르는 정책은 false. */
         virtual bool needsInstance( string_view /*assetID*/ ) const { return false; }
+        /**
+         * @brief `needsInstance` 인 정의 @p assetID 의 새 개체를 만듭니다. id 와 부옵션은 @p seed(서버 보안 난수)에서만 나온다. 만들 수 없으면 비어 있습니다.
+         * @details 모든 발행 통로(구매 · 우편 수령 · 캠페인 · GM 지급)가 `LedgerTransferRequest::issueInstances` 로 이것을 부른다. 저장소 스레드에서 불리므로 읽기만 해야 합니다.
+         */
+        [[nodiscard]] virtual optional<LedgerItem> issueItem( string_view /*assetID*/, uint64 /*seed*/ ) const { return nullopt; }
     };
 
     /** @brief 원장의 상한 값들입니다. */
@@ -380,6 +386,14 @@ namespace sw
          * @details 글을 받는 판은 두지 않는다. 틀린 글이 빈 id 로 바뀌어 원장 거절로만 드러났다. 글을 든 쪽은 읽는 경계에서 `LedgerAssetID::tryParse` 로 바꾸고 틀리면 오류로 멈춘다.
          */
         void addPosting( const LedgerHolder& from, const LedgerHolder& to, const LedgerAssetID& assetID, int64 amount );
+        /**
+         * @brief 발행 다리 중 @p policy 가 개체로만 발행하는 자산(장비)을 한 개마다 새 개체 다리로 바꾸고 그 상태를 `_listMintItem` 에 싣습니다.
+         * @details @p seed 는 서버 보안 난수이고 커밋 재시도 바깥에서 한 번 뽑는다(충돌 재시도가 같은 개체를 짠다). 0 은 뽑지 않은 것이라 발행할 장비가 있으면 거절한다 — 같은 id 를 다시 내지 않게. 같은 키의 다음 요청은 다른 개체를 뽑으므로 부르는 쪽이 저장된 답으로 재생한다.
+         * @return @p seed 가 0 이거나 정책이 개체를 만들지 못하거나 다리가 `LedgerConstant::kMaxPostingCount` 를 넘으면 false 입니다. 그때 요청은 바뀌지 않습니다.
+         */
+        [[nodiscard]] bool issueInstances( const ILedgerPolicy& policy, uint64 seed );
+        /** @brief 자산 목록을 발행할 때의 다리 수입니다. 장비는 한 개가 한 다리다. `LedgerConstant::kMaxPostingCount` 를 넘으면 그 상한 + 1 입니다 — 보내기 전에 받을 수 있는 양인지 본다. */
+        [[nodiscard]] static int32 computeIssuePostingCount( const ILedgerPolicy& policy, const vector<LedgerAssetAmount>& listAsset );
 
         /** @brief 계정 상한 정책입니다. `makeWithoutPolicy` 로 만든 요청만 null 입니다. */
         [[nodiscard]] const ILedgerPolicy* findPolicy() const { return _pPolicy; }

@@ -77,6 +77,7 @@ namespace sw
         uint64           _accountID{ 0 };
         UnixMilliseconds _now{};
         Duration         _claimedRetention{}; ///< 필수. 받은 우편을 남기는 기간이며 0 이하면 수령을 거절한다(`kInvalidRequest`)
+        uint64           _issueSeed{ 0 };     ///< 발행 우편 · 캠페인의 장비 개체를 만드는 서버 보안 난수. 0 이면 장비가 든 우편을 받지 못한다
         MailboxMailKind  _kind{ MailboxMailKind::Account };
     };
 
@@ -110,9 +111,10 @@ namespace sw
          * @brief 첨부가 있고 받지 않은 우편을 @p maxClaimCount 개까지 우편마다 따로 커밋합니다. 하나가 상한에 걸려도 나머지는 받습니다.
          * @details 최근 것부터 쪽으로 넘기며 @p maxScanCount 개까지 훑는다(둘 다 키트 설정 `_maxClaimAllCount` · `_maxClaimAllScanCount`) — 첫 쪽(최근 50 통)이 받은 우편 · 첨부 없는 우편이면 그 뒤의 첨부를 못 받던 구멍(감사 O-18).
          *          상한에서 멈추면 `_bMoreRemaining` 을 켠다.
+         * @param issueSeed 장비 개체를 만드는 서버 보안 난수입니다. 우편마다 다른 값으로 섞어 쓴다.
          */
-        static MailboxServiceResult claimAll( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, int32 maxClaimCount, int32 maxScanCount,
-                                              const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply );
+        static MailboxServiceResult claimAll( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, uint64 issueSeed, int32 maxClaimCount,
+                                              int32 maxScanCount, const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply );
         static MailboxServiceResult deleteMail( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey );
         /** @brief 계정의 하루 소포 보내기 수 표입니다. */
         static const ServiceRecordTable<MailboxParcelQuotaRecord>& getParcelQuotaTable();

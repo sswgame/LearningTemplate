@@ -770,8 +770,11 @@ SW_TEST_CASE( AdminServiceTest, MailAttachmentsAreCappedPerAsset )
     SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::BulkMail::kID, bulk )._serviceResult == AdminResult::Ok );
 }
 
-/** @brief [AdminServiceTest] 장비를 수량으로 붙인 우편 · 일괄 우편 · 캠페인은 만들 때 거절한다 — 받을 때마다 원장이 거절해 영영 못 받는 우편이 남지 않는다 */
-SW_TEST_CASE( AdminServiceTest, EquipmentStackCannotBeMailed )
+/**
+ * @brief [AdminServiceTest] 장비 우편은 보낼 수 있고, 첨부의 장비를 모두 더해 등급의 장비 상한을 넘으면 Forbidden 이다
+ * @details 상한 안이어도 받을 때의 원장 다리 수를 넘는 우편 · 일괄 우편 · 캠페인은 만들 때 InvalidRequest 다 — 받을 때마다 거절돼 영영 못 받는 우편이 남지 않는다.
+ */
+SW_TEST_CASE( AdminServiceTest, EquipmentMailIsCappedAndClaimable )
 {
     AdminFixture rig;
     AdminRequest mail = makeRequest();
@@ -780,17 +783,21 @@ SW_TEST_CASE( AdminServiceTest, EquipmentStackCannotBeMailed )
     mail._listAccountID.push_back( kPlayer );
     mail._start = kNow;
     mail._end   = kNow + kDay;
-    mail._listAttachment.push_back( makeAttachment( "cur.gold", 10 ) );
+    mail._listAttachment.push_back( makeAttachment( test::OpenLedgerPolicy::kInstanceOnlyAsset, RoleLimit::kSuperMaxEquipment ) );
     for ( const uint16 method : { AdminMethod::SendMail::kID, AdminMethod::BulkMail::kID, AdminMethod::CreateCampaign::kID } )
     {
         SW_EXPECT_TRUE( rig.call( kSuper, method, mail )._serviceResult == AdminResult::Ok );
     }
     mail._batchID = 10;
-    mail._listAttachment.push_back( makeAttachment( test::OpenLedgerPolicy::kInstanceOnlyAsset, 1 ) );
+    mail._listAttachment.push_back( makeAttachment( "cur.gold", 10 ) ); // 장비 다리만으로 원장 상한이 찬다
     for ( const uint16 method : { AdminMethod::SendMail::kID, AdminMethod::BulkMail::kID, AdminMethod::CreateCampaign::kID } )
     {
         SW_EXPECT_TRUE( rig.call( kSuper, method, mail )._serviceResult.hasError( OnlineError::kInvalidRequest ) );
     }
+    mail._listAttachment[1] = makeAttachment( test::OpenLedgerPolicy::kInstanceOnlyAsset, 1 );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) );
+    mail._listAttachment[0]._amount = RoleLimit::kOperatorMaxEquipment;
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SendMail::kID, mail )._serviceResult.hasError( OnlineError::kForbidden ) ); // 둘로 나눠도 합으로 본다
 }
 
 /**
