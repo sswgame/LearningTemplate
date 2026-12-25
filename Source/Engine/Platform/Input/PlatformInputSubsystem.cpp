@@ -43,7 +43,8 @@ namespace sw
         /**
          * @class WebGamepadBackend
          * @brief 웹 패드 칸 하나의 백엔드입니다. 프레임마다 Gamepad API 를 읽어 패드에 넣는다(standard 배치만 — `PlatformGamepadLayout`).
-         * @details Gamepad 인터페이스에는 모션 · 자이로 속성이 없어(https://www.w3.org/TR/gamepad/) 웹 자이로는 기기 본체의 `devicemotion` 하나다(`WebWindow::onDeviceMotion`).
+         * @details Gamepad 인터페이스에는 모션 · 자이로 속성이 없어(https://www.w3.org/TR/gamepad/) 패드 자체 자이로는 칸마다 WebHID 로 읽고(`WebPadMotion` — Sony · Switch),
+         *          기기 본체의 자이로는 `devicemotion` 으로 온다(`WebWindow::onDeviceMotion`).
          *          Android 패드는 백엔드가 없다. 창이 연결 · 끊김(`GamepadDevice::setHardwareConnected`)과 원시 이벤트를 밀어 준다(`processNativeEvent`).
          */
         class WebGamepadBackend final : public IGamepadBackend
@@ -57,7 +58,7 @@ namespace sw
             {
             }
 
-            void poll( GamepadDevice& pad, [[maybe_unused]] float32 deltaTime ) override
+            void poll( GamepadDevice& pad, float32 deltaTime ) override
             {
                 // Gamepad API 는 끌어 읽는다 — 읽기 전에 표본을 떠야 한다(https://emscripten.org/docs/api_reference/html5.h.html#c.emscripten_sample_gamepad_data).
                 // 브라우저는 사용자가 패드를 한 번 누르기 전에는 패드를 보이지 않는다(Gamepad 명세의 지문 막기) — 그때까지는 끊긴 칸이다.
@@ -79,7 +80,7 @@ namespace sw
                     return;
                 }
                 const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
-                _motion.poll( pad, pWindow != nullptr && pWindow->isMotionSensorWanted() );
+                _motion.poll( pad, deltaTime, pWindow != nullptr && pWindow->isMotionSensorWanted() );
                 pad.setButtonMask( PlatformGamepadLayout::makeStandardButtonMask( state.digitalButton, static_cast<uint32>( MathUtil::min( state.numButtons, static_cast<int>( PlatformGamepadLayout::kStandardButtonCount ) ) ) ) );
                 if ( state.numAxes >= static_cast<int>( PlatformGamepadLayout::kStandardAxisCount ) )
                 {
@@ -98,6 +99,8 @@ namespace sw
             // 웹 Gamepad API 의 진동(`vibrationActuator`)은 emscripten html5 API 에 없다 — 세기만 패드에 남는다.
             bool setVibration( [[maybe_unused]] float32 leftMotor, [[maybe_unused]] float32 rightMotor ) override { return true; }
             void stopVibration() override {}
+            // Gamepad API 에는 적응형 방아쇠가 없다(https://w3c.github.io/gamepad/). WebHID 는 자이로를 원할 때만 여는 장치라 출력에 쓰지 않는다.
+            bool setTriggerEffect( [[maybe_unused]] GamepadTrigger trigger, [[maybe_unused]] const GamepadTriggerEffect& effect ) override { return false; }
 
         private:
             WebPadMotion           _motion; ///< 패드 자체 자이로(WebHID)

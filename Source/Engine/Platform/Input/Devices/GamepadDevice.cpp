@@ -51,6 +51,7 @@ namespace sw
         , _hiddenRightTrigger{ 0.0f }
         , _leftMotorSpeed{ 0.0f }
         , _rightMotorSpeed{ 0.0f }
+        , _arrTriggerEffect{}
         , _triggerDeadzone{ 0.0f }
         , _triggerPressThreshold{ 0.0f }
         , _feedbackOutput{ *this }
@@ -89,6 +90,12 @@ namespace sw
             _pBackend->stopVibration();
     }
 
+    bool GamepadDevice::setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect )
+    {
+        _arrTriggerEffect[static_cast<uint32>( trigger )] = effect;
+        return _bHardwareConnected == SW_FALSE || _pBackend == nullptr || _pBackend->setTriggerEffect( trigger, effect );
+    }
+
     void GamepadDevice::setHardwareConnected( bool bConnected )
     {
         const bool bWasConnected = _bHardwareConnected == SW_TRUE;
@@ -101,6 +108,14 @@ namespace sw
             _leftTrigger  = 0.0f;
             _rightTrigger = 0.0f;
             _gyro         = float3{};
+        }
+        const bool bNewlyConnected = bConnected && bWasConnected == false;
+        const bool bResend         = bNewlyConnected && _pBackend != nullptr;
+        for ( uint32 index = 0; bResend && index < SW_COUNT_OF( _arrTriggerEffect ); ++index )
+        {
+            // 패드는 꺼졌다 켜지면 방아쇠 효과를 잊는다. 적응형 방아쇠가 없는 패드로 바뀌었으면 낼 것이 없어 결과를 버린다
+            if ( _arrTriggerEffect[index]._mode != GamepadTriggerEffectMode::Off )
+                (void)_pBackend->setTriggerEffect( static_cast<GamepadTrigger>( index ), _arrTriggerEffect[index] );
         }
         if ( bWasConnected != bConnected && _onConnectionChanged.isBound() )
             _onConnectionChanged( _deviceIndex, bConnected );

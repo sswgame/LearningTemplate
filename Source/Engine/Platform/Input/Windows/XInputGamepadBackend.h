@@ -19,26 +19,32 @@ namespace sw
     /**
      * @class XInputGamepadBackend
      * @brief Windows XInput API 로 하드웨어 게임패드를 폴링하고 진동을 보내는 `GamepadDevice` 의 백엔드입니다.
-     * @details 0 번 칸은 XInput 패드가 없으면 DualSense · DualShock 4 · Switch Pro 를 HID 로 읽는다(자이로 포함, `HidGamepad`).
-     * shortcut: HID 패드가 0 번 칸을 쥔 동안 새로 꽂은 XInput 0 번은 그 패드를 뽑아야 잡힌다. 두 패드를 함께 쓰는 요청이 오면 칸 배정을 붙인다.
+     * @details XInput 패드가 없는 칸은 DualSense · DualShock 4 · Switch Pro · Joy-Con 을 HID 로 읽는다(자이로 · 진동 · 적응형 방아쇠 포함, `HidGamepad`).
+     *          HID 패드는 낮은 빈 칸부터 차고, 칸들이 함께 든 `HidPadClaimTracker` 가 한 장치를 두 칸이 열지 않게 한다.
+     *          HID 패드가 쥔 칸에 같은 번호의 XInput 패드가 꽂히면 XInput 이 그 칸을 갖고 HID 패드는 다음 빈 칸으로 옮긴다 —
+     *          XInput 번호는 OS 가 정해 옮길 수 없고 HID 패드는 어느 칸에서든 열리기 때문이다(언리얼도 XInput 컨트롤러 번호를 그대로 쓴다).
      */
     class SW_API XInputGamepadBackend final : public IGamepadBackend
     {
     public:
-        explicit XInputGamepadBackend( uint32 userIndex );
+        /** @param pClaimTracker 네 칸이 함께 드는 HID 장치 표입니다(`InputSubsystem::registerPlatformGamepads` 가 하나를 만들어 넘긴다). */
+        XInputGamepadBackend( uint32 userIndex, shared_ptr<HidPadClaimTracker> pClaimTracker );
 
         void               poll( GamepadDevice& pad, float32 deltaTime ) override;
         GamepadBatteryInfo getBatteryInfo() const override;
         bool               setVibration( float32 leftMotor, float32 rightMotor ) override;
         void               stopVibration() override;
+        /** @brief HID 로 연 DualSense 만 받습니다. XInput 에는 적응형 방아쇠가 없습니다. */
+        bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect ) override;
 
     private:
         void pollHidPad( GamepadDevice& pad, float32 deltaTime );
 
     private:
-        uint32        _userIndex;      ///< XInput 사용자 번호(패드 칸 번호와 같다)
-        RealCountdown _reconnectTimer; ///< 끊긴 동안 다음에 물어볼 때까지 남은 시간(쉬면 첫 프레임에 바로 묻는다)
-        HidGamepad    _hidPad;
+        uint32                         _userIndex;      ///< XInput 사용자 번호(패드 칸 번호와 같다)
+        RealCountdown                  _reconnectTimer; ///< XInput 을 다음에 물어볼 때까지 남은 시간(쉬면 첫 프레임에 바로 묻는다)
+        shared_ptr<HidPadClaimTracker> _pClaimTracker;
+        HidGamepad                     _hidPad;
     };
 
     /**

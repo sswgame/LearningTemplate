@@ -1,4 +1,5 @@
-// 패드 · 기기 자이로 — 센서 부호 변환, Sony · Switch 보고 해석(CRC · 동글 · 사용자 보정 · Joy-Con · 진동), evdev 코드 표, 입력 맵의 `<gyro>` 축(nogpu).
+// 패드 · 기기 자이로 — 센서 부호 변환, Sony · Switch 보고 해석(CRC · 동글 · 사용자 보정 · Joy-Con · 충전 그립 · 진동),
+// Sony 출력 보고(진동 · 적응형 방아쇠)의 바이트, evdev 코드 표, 입력 맵의 `<gyro>` 축(nogpu).
 #include "pch.h"
 
 #include "Engine/Platform/Input/Devices/EvdevGamepadLayout.h"
@@ -58,8 +59,11 @@ namespace
             pData[2] = static_cast<uint8>( second >> 4 );
         }
 
-        /** @brief 흉내 낸 Switch Pro 패드의 답입니다. 자이로는 바이어스 0 · 기본 감도, 스틱 보정은 지워진 플래시(기본값을 쓴다)입니다. @p bUsb 가 false 면 USB 명령에 답하지 않습니다. */
-        static void replyToSwitch( SwitchPadProtocol& protocol, const uint8* pCommand, bool bUsb, UserFlash userFlash )
+        /**
+         * @brief 흉내 낸 Switch 패드의 답입니다. 자이로는 바이어스 0 · 기본 감도, 스틱 보정은 지워진 플래시(기본값을 쓴다)입니다. @p bUsb 가 false 면 USB 명령에 답하지 않습니다.
+         * @param deviceType 장치 정보(부명령 0x02)에 답하는 종류입니다(1 왼 Joy-Con · 2 오른 Joy-Con).
+         */
+        static void replyToSwitch( SwitchPadProtocol& protocol, const uint8* pCommand, bool bUsb, UserFlash userFlash, uint8 deviceType )
         {
             uint8       arrReply[kSwitchReportSize]{};
             HidPadState ignored;
@@ -75,6 +79,8 @@ namespace
                 arrReply[0]  = 0x21;
                 arrReply[13] = 0x80;         // ack
                 arrReply[14] = pCommand[10]; // 부명령
+                if ( pCommand[10] == 0x02 )
+                    arrReply[17] = deviceType;
                 if ( pCommand[10] == 0x10 )
                 {
                     for ( uint32 byteIndex = 0; byteIndex < 5; ++byteIndex )
@@ -118,7 +124,7 @@ namespace
         }
 
         /** @brief 초기화가 끝날(또는 실패할) 때까지 명령을 받아 답합니다. */
-        static void runSwitchHandshake( SwitchPadProtocol& protocol, bool bUsb, UserFlash userFlash = UserFlash::Erased )
+        static void runSwitchHandshake( SwitchPadProtocol& protocol, bool bUsb, UserFlash userFlash = UserFlash::Erased, uint8 deviceType = 0 )
         {
             for ( uint32 frame = 0; frame < 64; ++frame )
             {
@@ -128,8 +134,30 @@ namespace
                 uint8        arrCommand[SwitchPadProtocol::kMaxCommandSize]{};
                 const uint32 size = protocol.takeCommand( SwitchPadProtocol::kReplyTimeout.toSecondsFloat32() * 2.0f, span<uint8>( arrCommand, SwitchPadProtocol::kMaxCommandSize ) );
                 if ( size != 0 )
-                    replyToSwitch( protocol, arrCommand, bUsb, userFlash );
+                    replyToSwitch( protocol, arrCommand, bUsb, userFlash, deviceType );
             }
+        }
+    };
+
+    /** @brief 받은 방아쇠 효과를 기록하는 패드 백엔드입니다. */
+    class RecordingPadBackend final : public IGamepadBackend
+    {
+    public:
+        GamepadTriggerEffect _lastEffect{};
+        GamepadTrigger       _lastTrigger{ GamepadTrigger::Left };
+        uint32               _effectCount{ 0 };
+        bool                 _bSupported{ true };
+
+    public:
+        void poll( GamepadDevice&, float32 ) override {}
+        bool setVibration( float32, float32 ) override { return true; }
+        void stopVibration() override {}
+        bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect ) override
+        {
+            _lastTrigger = trigger;
+            _lastEffect  = effect;
+            ++_effectCount;
+            return _bSupported;
         }
     };
 } // namespace
@@ -414,6 +442,226 @@ SW_TEST_CASE( GamepadGyroTest, SwitchVibrationEncodesAndRefreshes )
     SW_EXPECT_EQUAL( 10u, protocol.takeCommand( 0.04f, command ) );
     SW_EXPECT_EQUAL( 0x01, arrCommand[3] );
     SW_EXPECT_EQUAL( 0u, protocol.takeCommand( 1.0f, command ) );
+}
+
+/** @brief [GamepadGyroTest] 충전 그립의 칸은 USB 핸드셰이크 뒤 장치 정보로 좌우를 정하고 세로로 읽는다. 답 없는 칸(빠진 Joy-Con)은 실패다 */
+SW_TEST_CASE( GamepadGyroTest, ChargingGripResolvesSideFromDeviceInfo )
+{
+    SW_EXPECT_TRUE( SwitchPadProtocol::findKind( SwitchPadProtocol::kChargingGripID ) == SwitchPadKind::ChargingGrip );
+    SW_EXPECT_TRUE( SwitchPadProtocol::canPair( SwitchPadKind::ChargingGrip, SwitchPadKind::ChargingGrip ) );
+    SW_EXPECT_TRUE( SwitchPadProtocol::canPair( SwitchPadKind::JoyConLeft, SwitchPadKind::JoyConRight ) );
+    SW_EXPECT_FALSE( SwitchPadProtocol::canPair( SwitchPadKind::JoyConLeft, SwitchPadKind::JoyConLeft ) );
+    SW_EXPECT_FALSE( SwitchPadProtocol::canPair( SwitchPadKind::ChargingGrip, SwitchPadKind::JoyConRight ) ); // 그립의 칸과 블루투스 한 짝은 섞지 않는다
+    SW_EXPECT_FALSE( SwitchPadProtocol::canPair( SwitchPadKind::Pro, SwitchPadKind::JoyConRight ) );
+
+    SwitchPadProtocol protocol;
+    protocol.reset( SwitchPadKind::ChargingGrip );
+    TestGamepadGyroInternal::runSwitchHandshake( protocol, true, TestGamepadGyroInternal::UserFlash::Erased, 2 );
+    SW_REQUIRE_TRUE( protocol.isReady() );
+    SW_EXPECT_TRUE( protocol.getKind() == SwitchPadKind::JoyConRight );
+
+    uint8 arrInput[TestGamepadGyroInternal::kSwitchReportSize]{};
+    arrInput[0] = 0x30;
+    TestGamepadGyroInternal::writePair( arrInput + 9, 2000, 3500 );
+    HidPadState state;
+    SW_REQUIRE_TRUE( protocol.parseInput( span<const uint8>( arrInput, TestGamepadGyroInternal::kSwitchReportSize ), state ) );
+    SW_EXPECT_NEAR( 1.0f, state._rightStick._y, 1e-3f ); // 그립에 꽂힌 Joy-Con 은 가로로 돌려 읽지 않는다
+
+    SwitchPadProtocol unknownDevice;
+    unknownDevice.reset( SwitchPadKind::ChargingGrip );
+    TestGamepadGyroInternal::runSwitchHandshake( unknownDevice, true, TestGamepadGyroInternal::UserFlash::Erased, 3 ); // Pro 는 그립에 꽂히지 않는다
+    SW_EXPECT_TRUE( unknownDevice.hasFailed() );
+
+    SwitchPadProtocol emptySlot;
+    emptySlot.reset( SwitchPadKind::ChargingGrip );
+    TestGamepadGyroInternal::runSwitchHandshake( emptySlot, false );
+    SW_EXPECT_TRUE( emptySlot.hasFailed() );
+}
+
+/** @brief [GamepadGyroTest] 적응형 방아쇠 효과는 구역 비트와 구역마다 3 비트 세기로 쓰고, 세기 0 · 주파수 0 은 끄는 값이다 */
+SW_TEST_CASE( GamepadGyroTest, TriggerEffectEncodesZonesAndStrength )
+{
+    uint8 arrBytes[SonyPadProtocol::kTriggerEffectSize]{};
+
+    GamepadTriggerEffect feedback;
+    feedback._mode     = GamepadTriggerEffectMode::Feedback;
+    feedback._strength = 1.0f;
+    SonyPadProtocol::encodeTriggerEffect( feedback, arrBytes );
+    const uint8 arrFeedback[SonyPadProtocol::kTriggerEffectSize]{ 0x21, 0xFF, 0x03, 0xFF, 0xFF, 0xFF, 0x3F };
+    for ( uint32 index = 0; index < SonyPadProtocol::kTriggerEffectSize; ++index )
+    {
+        SW_EXPECT_EQUAL( arrFeedback[index], arrBytes[index] );
+    }
+
+    GamepadTriggerEffect weapon;
+    weapon._mode     = GamepadTriggerEffectMode::Weapon;
+    weapon._start    = 0.0f; // 걸림은 구역 2 부터라 2 로 올린다
+    weapon._end      = 0.0f; // 시작 다음 구역으로 올린다
+    weapon._strength = 1.0f;
+    SonyPadProtocol::encodeTriggerEffect( weapon, arrBytes );
+    SW_EXPECT_EQUAL( 0x25, arrBytes[0] );
+    SW_EXPECT_EQUAL( 0x0C, arrBytes[1] );
+    SW_EXPECT_EQUAL( 0x00, arrBytes[2] );
+    SW_EXPECT_EQUAL( 0x07, arrBytes[3] );
+
+    GamepadTriggerEffect vibration;
+    vibration._mode      = GamepadTriggerEffectMode::Vibration;
+    vibration._start     = 1.0f;
+    vibration._strength  = 0.25f;
+    vibration._frequency = 40.0f;
+    SonyPadProtocol::encodeTriggerEffect( vibration, arrBytes );
+    const uint8 arrVibration[SonyPadProtocol::kTriggerEffectSize]{ 0x26, 0x00, 0x02, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x28, 0x00 };
+    for ( uint32 index = 0; index < SonyPadProtocol::kTriggerEffectSize; ++index )
+    {
+        SW_EXPECT_EQUAL( arrVibration[index], arrBytes[index] );
+    }
+
+    vibration._frequency = 0.0f;
+    SonyPadProtocol::encodeTriggerEffect( vibration, arrBytes );
+    SW_EXPECT_EQUAL( 0x05, arrBytes[0] );
+    SW_EXPECT_EQUAL( 0x00, arrBytes[2] );
+    feedback._strength = 0.0f;
+    SonyPadProtocol::encodeTriggerEffect( feedback, arrBytes );
+    SW_EXPECT_EQUAL( 0x05, arrBytes[0] );
+    SW_EXPECT_EQUAL( 0x00, arrBytes[1] );
+}
+
+/** @brief [GamepadGyroTest] DualSense 출력 보고는 바뀐 진동 · 방아쇠만 한 번 싣고, 블루투스는 순번 · 꼬리표 · CRC 를 붙인다 */
+SW_TEST_CASE( GamepadGyroTest, DualSenseOutputReportCarriesVibrationAndTriggers )
+{
+    uint8             arrReport[SonyPadProtocol::kMaxOutputReportSize]{};
+    const span<uint8> report( arrReport, SonyPadProtocol::kMaxOutputReportSize );
+
+    SonyPadProtocol usb;
+    SW_EXPECT_EQUAL( 0u, usb.takeOutputReport( report ) ); // 바뀐 것이 없다
+    SW_EXPECT_EQUAL( 0u, usb.takeResetReport( report ) );  // 낸 적이 없으면 끌 것도 없다
+    usb.setVibration( 1.0f, 0.2f );
+    SW_REQUIRE_EQUAL( 48u, usb.takeOutputReport( report ) );
+    SW_EXPECT_EQUAL( 0x02, arrReport[0] );
+    SW_EXPECT_EQUAL( 0x0F, arrReport[1] ); // 옛 진동 · 모터 고르기 · 두 방아쇠
+    SW_EXPECT_EQUAL( 51, arrReport[3] );   // 오른쪽(고주파) 모터
+    SW_EXPECT_EQUAL( 255, arrReport[4] );  // 왼쪽(저주파) 모터
+    SW_EXPECT_EQUAL( 0x05, arrReport[11] );
+    SW_EXPECT_EQUAL( 0x05, arrReport[22] );
+    SW_EXPECT_EQUAL( 0x00, arrReport[39] );
+    usb.setVibration( 1.0f, 0.2f );
+    SW_EXPECT_EQUAL( 0u, usb.takeOutputReport( report ) ); // 같은 값은 다시 보내지 않는다
+
+    GamepadTriggerEffect weapon;
+    weapon._mode     = GamepadTriggerEffectMode::Weapon;
+    weapon._start    = 0.25f;
+    weapon._end      = 0.9f;
+    weapon._strength = 0.5f;
+    SW_EXPECT_TRUE( usb.setTriggerEffect( GamepadTrigger::Right, weapon ) );
+    usb._bVibrationV2 = true;
+    SW_EXPECT_EQUAL( 0u, usb.takeOutputReport( span<uint8>( arrReport, 8 ) ) ); // 버퍼가 작으면 쓰지 않고 값을 쥐고 있는다
+    SW_REQUIRE_EQUAL( 48u, usb.takeOutputReport( report ) );
+    SW_EXPECT_EQUAL( 0x0E, arrReport[1] );
+    SW_EXPECT_EQUAL( 0x04, arrReport[39] ); // 새 진동 방식
+    SW_EXPECT_EQUAL( 0x25, arrReport[11] );
+    SW_EXPECT_EQUAL( 0x04, arrReport[12] ); // 구역 2
+    SW_EXPECT_EQUAL( 0x01, arrReport[13] ); // 구역 8
+    SW_EXPECT_EQUAL( 0x03, arrReport[14] );
+    SW_EXPECT_EQUAL( 0x05, arrReport[22] ); // 왼쪽은 그대로 꺼짐
+
+    SW_REQUIRE_EQUAL( 48u, usb.takeResetReport( report ) );
+    SW_EXPECT_EQUAL( 0, arrReport[3] );
+    SW_EXPECT_EQUAL( 0, arrReport[4] );
+    SW_EXPECT_EQUAL( 0x05, arrReport[11] );
+    SW_EXPECT_EQUAL( 0u, usb.takeResetReport( report ) );
+
+    SonyPadProtocol bluetooth;
+    bluetooth._bBluetooth = true;
+    bluetooth.setVibration( 1.0f, 0.2f );
+    SW_REQUIRE_EQUAL( 78u, bluetooth.takeOutputReport( report ) );
+    SW_EXPECT_EQUAL( 0x31, arrReport[0] );
+    SW_EXPECT_EQUAL( 0x00, arrReport[1] );
+    SW_EXPECT_EQUAL( 0x10, arrReport[2] );
+    SW_EXPECT_EQUAL( 0x0F, arrReport[3] );
+    SW_EXPECT_EQUAL( 51, arrReport[5] );
+    SW_EXPECT_EQUAL( 255, arrReport[6] );
+    SW_EXPECT_EQUAL( 0x05, arrReport[13] );
+    SW_EXPECT_EQUAL( 0x05, arrReport[24] );
+    // zlib.crc32(a2 31 00 10 0f 00 33 ff …) — 리틀 엔디언으로 끝 4 바이트
+    SW_EXPECT_EQUAL( 0x6D, arrReport[74] );
+    SW_EXPECT_EQUAL( 0x50, arrReport[75] );
+    SW_EXPECT_EQUAL( 0x7C, arrReport[76] );
+    SW_EXPECT_EQUAL( 0x8A, arrReport[77] );
+    bluetooth.setVibration( 0.0f, 0.0f );
+    SW_REQUIRE_EQUAL( 78u, bluetooth.takeOutputReport( report ) );
+    SW_EXPECT_EQUAL( 0x10, arrReport[1] ); // 순번은 위 4 비트에서 는다
+
+    // 진동 방식: Edge 는 늘 새 방식, DualSense 는 펌웨어 기능 판 2.21 부터
+    uint8 arrVersion[SonyPadProtocol::kVersionReportSize]{ SonyPadProtocol::kVersionReportID };
+    arrVersion[44] = 0x15;
+    arrVersion[45] = 0x02;
+    const span<const uint8> versionReport( arrVersion, SonyPadProtocol::kVersionReportSize );
+    SW_EXPECT_TRUE( SonyPadProtocol::usesVibrationV2( SonyPadProtocol::kDualSenseProductID, versionReport ) );
+    SW_EXPECT_TRUE( SonyPadProtocol::usesVibrationV2( SonyPadProtocol::kDualSenseEdgeProductID, span<const uint8>{} ) );
+    SW_EXPECT_FALSE( SonyPadProtocol::usesVibrationV2( SonyPadProtocol::kDualSenseProductID, span<const uint8>{} ) );
+    arrVersion[44] = 0x14;
+    SW_EXPECT_FALSE( SonyPadProtocol::usesVibrationV2( SonyPadProtocol::kDualSenseProductID, versionReport ) );
+}
+
+/** @brief [GamepadGyroTest] DualShock 4 출력 보고는 모터만 싣고 적응형 방아쇠를 거절한다 */
+SW_TEST_CASE( GamepadGyroTest, DualShock4OutputReportCarriesMotorsOnly )
+{
+    uint8             arrReport[SonyPadProtocol::kMaxOutputReportSize]{};
+    const span<uint8> report( arrReport, SonyPadProtocol::kMaxOutputReportSize );
+
+    SonyPadProtocol usb;
+    usb._model = SonyPadModel::DualShock4;
+    GamepadTriggerEffect feedback;
+    feedback._mode     = GamepadTriggerEffectMode::Feedback;
+    feedback._strength = 1.0f;
+    SW_EXPECT_FALSE( usb.setTriggerEffect( GamepadTrigger::Left, feedback ) );
+    SW_EXPECT_EQUAL( 0u, usb.takeOutputReport( report ) );
+    usb.setVibration( 1.0f, 0.2f );
+    SW_REQUIRE_EQUAL( 32u, usb.takeOutputReport( report ) );
+    SW_EXPECT_EQUAL( 0x05, arrReport[0] );
+    SW_EXPECT_EQUAL( 0x01, arrReport[1] ); // 모터 깃발만 — 라이트바는 건드리지 않는다
+    SW_EXPECT_EQUAL( 51, arrReport[4] );
+    SW_EXPECT_EQUAL( 255, arrReport[5] );
+
+    SonyPadProtocol bluetooth;
+    bluetooth._model      = SonyPadModel::DualShock4;
+    bluetooth._bBluetooth = true;
+    bluetooth.setVibration( 1.0f, 0.2f );
+    SW_REQUIRE_EQUAL( 78u, bluetooth.takeOutputReport( report ) );
+    SW_EXPECT_EQUAL( 0x11, arrReport[0] );
+    SW_EXPECT_EQUAL( 0xC4, arrReport[1] ); // HID · CRC · 간격 4 ms
+    SW_EXPECT_EQUAL( 0x01, arrReport[3] );
+    SW_EXPECT_EQUAL( 51, arrReport[6] );
+    SW_EXPECT_EQUAL( 255, arrReport[7] );
+    SW_EXPECT_EQUAL( 0x273445BDu, SonyPadProtocol::computeOutputChecksum( arrReport ) ); // zlib.crc32(a2 11 c4 00 01 00 00 33 ff …)
+    SW_EXPECT_EQUAL( 0xBD, arrReport[74] );
+    SW_EXPECT_EQUAL( 0x27, arrReport[77] );
+}
+
+/** @brief [GamepadGyroTest] 패드는 방아쇠 효과를 끊긴 동안 적어 두었다가 하드웨어가 붙을 때 다시 보내고, 지원하지 않는 패드면 거절을 돌려준다 */
+SW_TEST_CASE( GamepadGyroTest, TriggerEffectIsResentOnConnect )
+{
+    unique_ptr<RecordingPadBackend> pBackend = make_unique<RecordingPadBackend>();
+    RecordingPadBackend* const      pRecord  = pBackend.get();
+    GamepadDevice                   pad( 0, std::move( pBackend ) );
+
+    GamepadTriggerEffect weapon;
+    weapon._mode     = GamepadTriggerEffectMode::Weapon;
+    weapon._strength = 1.0f;
+    SW_EXPECT_TRUE( pad.setTriggerEffect( GamepadTrigger::Right, weapon ) ); // 끊긴 동안에는 값만 적는다
+    SW_EXPECT_EQUAL( 0u, pRecord->_effectCount );
+
+    pad.setHardwareConnected( true );
+    SW_EXPECT_EQUAL( 1u, pRecord->_effectCount ); // 꺼진 왼쪽은 보내지 않는다
+    SW_EXPECT_TRUE( pRecord->_lastTrigger == GamepadTrigger::Right );
+    SW_EXPECT_TRUE( pRecord->_lastEffect == weapon );
+    pad.setHardwareConnected( true );
+    SW_EXPECT_EQUAL( 1u, pRecord->_effectCount ); // 이미 붙어 있으면 다시 보내지 않는다
+
+    SW_EXPECT_TRUE( pad.setTriggerEffect( GamepadTrigger::Right, GamepadTriggerEffect{} ) );
+    SW_EXPECT_TRUE( pRecord->_lastEffect._mode == GamepadTriggerEffectMode::Off );
+    pRecord->_bSupported = false;
+    SW_EXPECT_FALSE( pad.setTriggerEffect( GamepadTrigger::Left, weapon ) );
 }
 
 /** @brief [GamepadGyroTest] evdev 버튼 · 축은 코드로 옮기고, Sony · 닌텐도는 위 · 왼 얼굴 버튼 코드가 xpad 와 반대다 */

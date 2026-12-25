@@ -2,6 +2,8 @@
 
 #include "Engine/Platform/Input/Windows/HidGamepad.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -17,6 +19,7 @@ namespace sw
         struct HidGamepadInternal
         {
             static constexpr uint32 kMaxReportsPerRead = 64;
+            static constexpr DWORD  kResetWriteTimeout = 50; ///< 닫기 전 끄는 보고가 나가기를 기다리는 시간(ms). 느린 블루투스는 넘기면 취소한다
 
             /** @brief hid.dll · setupapi.dll 의 함수입니다. 링크 의존을 늘리지 않게 XInput 처럼 처음 쓸 때 불러옵니다. */
             struct API
@@ -81,14 +84,57 @@ namespace sw
         };
     } // namespace
 
-    HidGamepad::HidGamepad()
-        : _arrChannel{}
+    bool HidPadClaimTracker::startScan( uint32 slotIndex )
+    {
+        if ( _seekingSlot.has_value() && *_seekingSlot < slotIndex )
+            return false;
+        _seekingSlot = slotIndex;
+        VectorUtil::removeIf( _listRejected, []( Rejected& rejected )
+        {
+            --rejected._remainingScanCount;
+            return rejected._remainingScanCount == 0;
+        } );
+        return true;
+    }
+
+    void HidPadClaimTracker::stopSeeking( uint32 slotIndex )
+    {
+        if ( _seekingSlot.has_value() && *_seekingSlot == slotIndex )
+            _seekingSlot.reset();
+    }
+
+    bool HidPadClaimTracker::isAvailable( const wstring& path ) const
+    {
+        const bool bRejected = VectorUtil::findBy<&Rejected::_path>( _listRejected, path ) != nullptr;
+        return bRejected == false && VectorUtil::contains( _listClaimedPath, path ) == false;
+    }
+
+    void HidPadClaimTracker::addClaim( const wstring& path )
+    {
+        VectorUtil::addUnique( _listClaimedPath, path );
+    }
+
+    void HidPadClaimTracker::removeClaim( const wstring& path )
+    {
+        VectorUtil::removeValue( _listClaimedPath, path );
+    }
+
+    void HidPadClaimTracker::addRejected( const wstring& path )
+    {
+        VectorUtil::upsertBy<&Rejected::_path>( _listRejected, Rejected{ path, kRejectedScanCount } );
+    }
+
+    HidGamepad::HidGamepad( shared_ptr<HidPadClaimTracker> pClaimTracker )
+        : _pClaimTracker{ std::move( pClaimTracker ) }
+        , _arrChannel{}
         , _sony{}
         , _channelCount{ 0 }
         , _kind{ Kind::Sony }
         , _bSonyState{ SW_FALSE }
         , _bOpenFailureLogged{ SW_FALSE }
+        , _bLost{ SW_FALSE }
     {
+        SW_ASSERT( _pClaimTracker != nullptr );
     }
 
     HidGamepad::~HidGamepad()
@@ -167,7 +213,10 @@ namespace sw
     void HidGamepad::openPath( const wchar_t* pPath )
     {
         const HidGamepadInternal::API& api = HidGamepadInternal::getAPI();
-        ScopedWindowsHandle            device{ CreateFileW( pPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr ) };
+        const wstring                  path{ pPath };
+        if ( _pClaimTracker->isAvailable( path ) == false )
+            return; // 다른 칸이 쥔 패드이거나 답하지 않아 건너뛰는 장치다
+        ScopedWindowsHandle device{ CreateFileW( pPath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr ) };
         if ( device.isValid() == false )
             return; // 키보드처럼 다른 프로세스가 배타로 쥔 HID 는 열리지 않는다
 
@@ -185,10 +234,7 @@ namespace sw
         }
         bool bWanted = sonyModel.has_value() || switchKind.has_value();
         if ( _channelCount > 0 )
-        {
-            const SwitchPadKind first = _arrChannel[0]._switch.getKind();
-            bWanted                   = switchKind.has_value() && *switchKind != SwitchPadKind::Pro && *switchKind != first;
-        }
+            bWanted = switchKind.has_value() && SwitchPadProtocol::canPair( _arrChannel[0]._switch.getKind(), *switchKind );
 
         PHIDP_PREPARSED_DATA pReportData = nullptr;
         if ( bWanted == false || api._pfnGetPreparsedData( device.get(), &pReportData ) == FALSE )
@@ -229,6 +275,10 @@ namespace sw
                 logOpenFailureOnce( "보정 보고를 읽지 못했습니다" );
                 return;
             }
+            // DualSense 의 진동 방식은 펌웨어 판이 정한다. 못 읽으면 빈 보고를 넘겨 모든 판이 받는 옛 방식을 쓴다
+            const bool bVersionSized = *sonyModel == SonyPadModel::DualSense && feature.size() >= SonyPadProtocol::kVersionReportSize;
+            const bool bVersionRead  = bVersionSized && readFeature( SonyPadProtocol::kVersionReportID );
+            _sony._bVibrationV2      = SonyPadProtocol::usesVibrationV2( attributes.ProductID, bVersionRead ? span<const uint8>{ feature.data(), feature.size() } : span<const uint8>{} );
         }
 
         Channel& channel    = _arrChannel[_channelCount];
@@ -246,6 +296,8 @@ namespace sw
             closeChannel( channel );
             return;
         }
+        channel._path = path;
+        _pClaimTracker->addClaim( path );
         _kind = sonyModel.has_value() ? Kind::Sony : Kind::Switch;
         ++_channelCount;
     }
@@ -261,19 +313,41 @@ namespace sw
             channel._bReadPending  = false;
             channel._bWritePending = false;
         }
+        if ( channel._path.empty() == false )
+            _pClaimTracker->removeClaim( channel._path );
+        channel._path.clear();
         channel._device.reset();
         channel._readEvent.reset();
         channel._writeEvent.reset();
     }
 
+    void HidGamepad::writeResetReport( Channel& channel )
+    {
+        uint8        arrReport[SonyPadProtocol::kMaxOutputReportSize];
+        const uint32 size = _sony.takeResetReport( span<uint8>{ arrReport, SonyPadProtocol::kMaxOutputReportSize } );
+        if ( size == 0 )
+            return;
+        if ( channel._bWritePending )
+            HidGamepadInternal::cancelPending( channel._device.get(), channel._writeOverlapped );
+        channel._bWritePending = false;
+        // 끄는 보고가 나가야 닫는다. 시한을 넘긴 쓰기는 `closeChannel` 이 취소한다
+        if ( startWrite( channel, span<const uint8>{ arrReport, size } ) )
+            WaitForSingleObject( channel._writeEvent.get(), HidGamepadInternal::kResetWriteTimeout );
+    }
+
     void HidGamepad::close()
     {
+        // 뽑힌 장치에는 쓸 수 없다 — 살아 있는 Sony 패드만 진동 · 방아쇠 효과를 끄고 닫는다
+        const bool bSendReset = _kind == Kind::Sony && _channelCount > 0 && _bLost == SW_FALSE;
+        if ( bSendReset )
+            writeResetReport( _arrChannel[0] );
         for ( Channel& channel : _arrChannel )
         {
             closeChannel( channel );
         }
         _channelCount = 0;
         _bSonyState   = SW_FALSE;
+        _bLost        = SW_FALSE;
     }
 
     bool HidGamepad::requestRead( Channel& channel )
@@ -288,6 +362,25 @@ namespace sw
         return true;
     }
 
+    bool HidGamepad::startWrite( Channel& channel, span<const uint8> bytes )
+    {
+        if ( channel._writeBuffer.size() < bytes.size() )
+            return false;
+        // HID 쓰기는 장치의 출력 보고 길이 그대로여야 한다
+        for ( size_t index = 0; index < channel._writeBuffer.size(); ++index )
+        {
+            channel._writeBuffer[index] = index < bytes.size() ? bytes[index] : uint8{ 0 };
+        }
+        ResetEvent( channel._writeEvent.get() );
+        channel._writeOverlapped        = OVERLAPPED{};
+        channel._writeOverlapped.hEvent = channel._writeEvent.get();
+        if ( WriteFile( channel._device.get(), channel._writeBuffer.data(), static_cast<DWORD>( channel._writeBuffer.size() ), nullptr, &channel._writeOverlapped ) == FALSE &&
+             GetLastError() != ERROR_IO_PENDING )
+            return false;
+        channel._bWritePending = true;
+        return true;
+    }
+
     bool HidGamepad::writeCommand( Channel& channel, float32 deltaTime )
     {
         if ( channel._bWritePending )
@@ -298,29 +391,21 @@ namespace sw
             channel._bWritePending = false;
         }
 
-        uint8        arrCommand[SwitchPadProtocol::kMaxCommandSize];
-        const uint32 size = channel._switch.takeCommand( deltaTime, span<uint8>{ arrCommand, SwitchPadProtocol::kMaxCommandSize } );
-        if ( size == 0 )
+        static_assert( SonyPadProtocol::kMaxOutputReportSize >= SwitchPadProtocol::kMaxCommandSize, "명령 버퍼 하나가 두 프로토콜의 출력 보고를 받는다" );
+        uint8             arrCommand[SonyPadProtocol::kMaxOutputReportSize];
+        const span<uint8> command{ arrCommand, SonyPadProtocol::kMaxOutputReportSize };
+        const uint32      size = _kind == Kind::Sony ? _sony.takeOutputReport( command ) : channel._switch.takeCommand( deltaTime, command );
+        if ( size == 0 || startWrite( channel, span<const uint8>{ arrCommand, size } ) )
             return true;
-        if ( channel._writeBuffer.size() < size )
-            return false;
-        // HID 쓰기는 장치의 출력 보고 길이 그대로여야 한다
-        for ( uint32 index = 0; index < channel._writeBuffer.size(); ++index )
+        if ( _kind == Kind::Sony )
         {
-            channel._writeBuffer[index] = index < size ? arrCommand[index] : 0;
+            // 진동 · 방아쇠를 못 내도 입력은 이어 읽는다. 뽑힌 패드라면 다음 읽기가 알린다
+            SW_LOG_WARNING_ONCE_ID( "HidGamepad.OutputFailed", "HID 패드에 진동 · 방아쇠 보고를 쓰지 못했습니다(오류 %#)", static_cast<uint32>( GetLastError() ) );
+            return true;
         }
-        ResetEvent( channel._writeEvent.get() );
-        channel._writeOverlapped        = OVERLAPPED{};
-        channel._writeOverlapped.hEvent = channel._writeEvent.get();
-        if ( WriteFile( channel._device.get(), channel._writeBuffer.data(), static_cast<DWORD>( channel._writeBuffer.size() ), nullptr, &channel._writeOverlapped ) == FALSE &&
-             GetLastError() != ERROR_IO_PENDING )
-        {
-            // 블루투스 패드에는 USB 명령(0x80)의 출력 보고가 없다 — 답이 없는 것으로 두고 초기화가 넘어가게 한다
-            constexpr uint8 kUsbCommandReportID = 0x80;
-            return arrCommand[0] == kUsbCommandReportID;
-        }
-        channel._bWritePending = true;
-        return true;
+        // 블루투스 Switch 패드에는 USB 명령(0x80)의 출력 보고가 없다 — 답이 없는 것으로 두고 초기화가 넘어가게 한다
+        constexpr uint8 kUsbCommandReportID = 0x80;
+        return arrCommand[0] == kUsbCommandReportID;
     }
 
     bool HidGamepad::readChannel( Channel& channel, float32 deltaTime, HidPadState& outState )
@@ -354,15 +439,16 @@ namespace sw
                 return false;
         }
 
-        if ( _kind == Kind::Switch )
+        if ( writeCommand( channel, deltaTime ) == false )
+            return false;
+        if ( _kind == Kind::Switch && channel._switch.hasFailed() )
         {
-            if ( writeCommand( channel, deltaTime ) == false )
-                return false;
-            if ( channel._switch.hasFailed() )
-            {
+            // 다음 훑기가 이 장치를 건너뛰어야 뒤에 있는 패드와 그립의 다른 칸이 열린다
+            _pClaimTracker->addRejected( channel._path );
+            // 충전 그립의 답 없는 칸은 Joy-Con 이 빠진 자리라 오류가 아니다
+            if ( channel._switch.getKind() != SwitchPadKind::ChargingGrip )
                 logOpenFailureOnce( "Switch 패드가 초기화에 답하지 않습니다" );
-                return false;
-            }
+            return false;
         }
 
         outState = channel._state;
@@ -383,7 +469,10 @@ namespace sw
         for ( uint32 index = 0; index < _channelCount; ++index )
         {
             if ( readChannel( _arrChannel[index], deltaTime, arrState[index] ) == false )
+            {
+                _bLost = SW_TRUE;
                 return false;
+            }
         }
         if ( _channelCount < kMaxChannelCount )
         {
@@ -397,8 +486,11 @@ namespace sw
 
     bool HidGamepad::setVibration( float32 lowFrequency, float32 highFrequency )
     {
-        if ( _kind != Kind::Switch )
-            return false;
+        if ( _kind == Kind::Sony )
+        {
+            _sony.setVibration( lowFrequency, highFrequency );
+            return true;
+        }
         for ( uint32 index = 0; index < _channelCount; ++index )
         {
             SwitchPadProtocol& protocol = _arrChannel[index]._switch;
@@ -408,5 +500,11 @@ namespace sw
             protocol.setVibration( bPair && bLeft == false ? 0.0f : lowFrequency, bPair && bLeft ? 0.0f : highFrequency );
         }
         return true;
+    }
+
+    bool HidGamepad::setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect )
+    {
+        const bool bSony = isOpen() && _kind == Kind::Sony;
+        return bSony && _sony.setTriggerEffect( trigger, effect );
     }
 } // namespace sw

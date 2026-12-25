@@ -92,35 +92,50 @@ namespace sw
         };
     } // namespace
 
-    XInputGamepadBackend::XInputGamepadBackend( uint32 userIndex )
+    XInputGamepadBackend::XInputGamepadBackend( uint32 userIndex, shared_ptr<HidPadClaimTracker> pClaimTracker )
         : _userIndex{ userIndex }
         , _reconnectTimer{}
-        , _hidPad{}
+        , _pClaimTracker{ std::move( pClaimTracker ) }
+        , _hidPad{ _pClaimTracker }
     {
     }
 
     void XInputGamepadBackend::poll( GamepadDevice& pad, float32 deltaTime )
     {
         // 직전 버튼 값은 GamepadDevice::onFrameBegin() 이 poll() 을 부르기 직전에 이미 갱신한다.
-        if ( _hidPad.isOpen() )
-        {
-            pollHidPad( pad, deltaTime );
-            return;
-        }
-        if ( pad.isHardwareConnected() == false && _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, Duration::fromSeconds( kReconnectIntervalSeconds ), true ) == false )
-            return;
+        // 연결된 XInput 패드는 매 프레임 읽고, 끊긴 칸과 HID 패드가 쥔 칸은 간격마다 XInput 을 묻는다(없는 패드를 매 프레임 물으면 느리다).
+        const bool bXInputConnected = pad.isHardwareConnected() && _hidPad.isOpen() == false;
+        const bool bAskXInput       = bXInputConnected || _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, Duration::fromSeconds( kReconnectIntervalSeconds ), true );
 
-        // 함수를 찾지 못했거나 호출이 실패하면 끊긴 패드다(패드가 버튼 · 스틱 · 트리거를 비우고, 이번에 끊겼으면 알린다).
+        // 함수를 찾지 못했거나 호출이 실패하면 XInput 패드가 없는 칸이다.
         XInputGamepadBackendInternal::PFN_XInputGetState pfnGetState = XInputGamepadBackendInternal::resolveXInputGetState();
         XINPUT_STATE                                     state{};
-        if ( pfnGetState == nullptr || pfnGetState( _userIndex, &state ) != ERROR_SUCCESS )
+        const bool                                       bCallable = bAskXInput && pfnGetState != nullptr;
+        if ( bCallable == false || pfnGetState( _userIndex, &state ) != ERROR_SUCCESS )
         {
-            // XInput 이 없는 0 번 칸만 HID 패드를 찾는다. 연결은 읽을 수 있게 된 폴링(`pollHidPad`)이 알린다
-            if ( _userIndex != 0 || _hidPad.open() == false )
-                pad.setHardwareConnected( false );
+            if ( _hidPad.isOpen() )
+            {
+                pollHidPad( pad, deltaTime );
+                return;
+            }
+            if ( bAskXInput == false )
+                return;
+            // XInput 이 없는 칸은 HID 패드를 찾는다. 가장 낮은 빈 칸 하나만 훑는다. 연결은 읽을 수 있게 된 폴링(`pollHidPad`)이 알린다
+            const bool bOpened = _pClaimTracker->startScan( _userIndex ) && _hidPad.open();
+            if ( bOpened )
+                _pClaimTracker->stopSeeking( _userIndex );
+            else
+                pad.setHardwareConnected( false ); // 패드가 버튼 · 스틱 · 트리거를 비우고, 이번에 끊겼으면 알린다
             return;
         }
 
+        if ( _hidPad.isOpen() )
+        {
+            // 이 칸의 XInput 패드가 꽂혔다. HID 패드를 내놓으면 다음 훑기가 빈 칸에 다시 연다. 끊김으로 알려 자이로 같은 남은 값을 비운다
+            _hidPad.close();
+            pad.setHardwareConnected( false );
+        }
+        _pClaimTracker->stopSeeking( _userIndex );
         pad.setHardwareConnected( true );
         _reconnectTimer.start( Duration::fromSeconds( kReconnectIntervalSeconds ) ); // 끊기면 한 간격 뒤에 다시 묻는다
 
@@ -188,6 +203,11 @@ namespace sw
     void XInputGamepadBackend::stopVibration()
     {
         setVibration( 0.0f, 0.0f );
+    }
+
+    bool XInputGamepadBackend::setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect )
+    {
+        return _hidPad.isOpen() && _hidPad.setTriggerEffect( trigger, effect );
     }
 
     GamepadBatteryInfo XInputGamepadBackend::getBatteryInfo() const

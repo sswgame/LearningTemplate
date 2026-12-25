@@ -62,6 +62,8 @@ namespace sw
 
         /** @brief 하드웨어를 읽어 @p pad 에 넣습니다. `GamepadDevice::poll` 이 부릅니다. */
         virtual void poll( GamepadDevice& pad, float32 deltaTime ) = 0;
+        /** @brief 방아쇠 한쪽의 적응형 효과를 장치에 둡니다. 적응형 방아쇠를 내지 못하는 장치 · 백엔드면 false 입니다. */
+        virtual bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect ) = 0;
         /** @brief 연결된 패드의 배터리입니다. 패드는 하드웨어가 연결돼 있을 때만 묻습니다. 모르면 기본값입니다. */
         virtual GamepadBatteryInfo getBatteryInfo() const { return GamepadBatteryInfo{}; }
     };
@@ -179,6 +181,11 @@ namespace sw
         bool playHaptic( shared_ptr<const HapticEffectDef> pEffect, float32 scale = 1.0f );
         /** @brief 이 장치의 진동 출력입니다(`IInputFeedbackDevice` — 재생 · 다른 진동 장치와 같은 창구). */
         IInputFeedbackDevice& getFeedbackOutput() { return _feedbackOutput; }
+        /**
+         * @brief 방아쇠 한쪽의 적응형 효과를 둡니다(DualSense). 다시 둘 때까지 남고, 하드웨어가 다시 붙으면 다시 보냅니다.
+         * @return 연결된 패드가 적응형 방아쇠를 내지 못하면 false 입니다. 끊긴 동안에는 값만 적고 true 입니다.
+         */
+        bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect );
 
         /** @brief 트리거 데드존과 눌림 문턱을 넣습니다. 값은 엔진 입력 설정 `_triggerDeadzone` · `_triggerPressThreshold` 이고 `InputSubsystem` 가 패드를 등록할 때 넣는다. */
         void    setTriggerSettings( float32 deadzone, float32 pressThreshold );
@@ -238,6 +245,7 @@ namespace sw
         float32                     _hiddenRightTrigger;     /**< 직전 오른쪽 트리거 값(같은 용도) */
         float32                     _leftMotorSpeed;         /**< 마지막으로 설정한 왼쪽(저주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
         float32                     _rightMotorSpeed;        /**< 마지막으로 설정한 오른쪽(고주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
+        GamepadTriggerEffect        _arrTriggerEffect[2];    /**< 방아쇠마다 걸어 둔 적응형 효과입니다(`GamepadTrigger` 순서). 하드웨어가 붙을 때 다시 보냅니다. */
         float32                     _triggerDeadzone;        /**< 트리거 축 노이즈를 거르는 데드존입니다. 이 값 미만이면 0 으로 취급한다. `setAxis` 가 적용합니다. */
         float32                     _triggerPressThreshold;  /**< 트리거를 버튼으로 읽을 때 눌림으로 보는 값입니다(`isControlDown` · `wasControlPressed`). 받기 전에는 0 이고 판정이 단언으로 멈춘다. */
         GamepadFeedbackOutput       _feedbackOutput;         /**< 진동 출력 창구(`getFeedbackOutput`) — 이 장치의 `setVibration` 으로 넘긴다. */

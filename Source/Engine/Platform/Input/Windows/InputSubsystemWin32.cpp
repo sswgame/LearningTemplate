@@ -446,8 +446,9 @@ namespace sw
 
     void InputSubsystem::registerPlatformGamepads()
     {
-        // 슬롯 수, 0번 캐시, 연결 콜백은 엔진 정책이라 기반 클래스가 맡는다. 여기서 정하는 것은 XInput 이라는 것뿐이다.
-        registerGamepadSlots<XInputGamepadBackend>();
+        // 슬롯 수, 0번 캐시, 연결 콜백은 엔진 정책이라 기반 클래스가 맡는다. 여기서 정하는 것은 XInput 이라는 것과,
+        // XInput 이 없는 칸들이 HID 패드를 나눠 여는 데 함께 드는 장치 표 하나다.
+        registerGamepadSlots<XInputGamepadBackend>( make_shared<HidPadClaimTracker>() );
     }
 
     void InputSubsystem::setCursorVisiblePlatform( bool bVisible )
