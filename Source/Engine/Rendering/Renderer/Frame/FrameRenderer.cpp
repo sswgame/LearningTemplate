@@ -1658,8 +1658,13 @@ namespace sw
         view._bSeenThisFrame = SW_TRUE;
         view._settings       = request._settings;
         view._outputKind     = request._outputKind;
-        view.acceptDrawRequest( request._bRender );
-        view._bRenderThisFrame = request._bRender;
+        view._captureSerial  = request._captureSerial;
+        // 찍는 뷰는 앞 그림의 되읽기가 끝난 프레임에만 그린다. 되읽기는 풀을 다시 만들 수 있는 아래 준비보다 먼저 나아간다.
+        const bool  bCaptureView = view._captureSerial != 0;
+        const bool  bCaptureHeld = bCaptureView && _viewResources.getViewCapture().update( view, view._captureSerial ) == false;
+        const uint8 bRender      = bCaptureHeld ? SW_FALSE : request._bRender;
+        view.acceptDrawRequest( bRender );
+        view._bRenderThisFrame = bRender;
         view._outputWidth      = request._outputWidth;
         view._outputHeight     = request._outputHeight;
         view._viewportTarget   = request._outputKind == RenderViewOutputKind::ViewportTarget ? request._viewportTarget : RHITextureHandle{ 0 };
@@ -1721,13 +1726,20 @@ namespace sw
         view.updateViewRect( zoom > 0 ? 1.0f : view._settings._rectScale );
         // 기록을 버릴지는 컬링(가림 판정)이 기록 전에 보므로 그리기(renderExtraView)가 아니라 여기서 정한다.
         view.beginViewHistory();
+        if ( bCaptureView )
+            view._bPeriodicDraw = SW_TRUE; // 그릴 때마다 다른 면이라 누적이 쌓이지 않는다 — 사진 앞 정착이 기다리지 않는다
         // 이 뷰가 기록할 풀스크린 패스를 고르고 도는 패스의 타깃을 만든다 — 텍스처는 기록 중에 만들 수 없어 셋업에서 한다. 지난 뷰-투영은 그리기(applyViewProjection)가 바꾼다.
         // 볼륨 안개는 주 시점만 계산한다(froxel 패스 둘 · 기록이 뷰마다 늘지 않게) — 추가 뷰의 안개 패스는 평범한 안개다.
         FrameViewResources::ViewPassSceneState extraState = narrowSceneStateToView( sceneState, view._cullInput._frustum, view._settings._renderLayerMask );
         extraState._bVolumetricFog                        = SW_FALSE;
-        (void)_viewResources.applyViewPassSelection( view, request._viewProj, extraState, _state._transientAliasPlan, _extensionHost.getPasses() ); // 추가 뷰의 첨부는 렌더 타깃 목록에 싣지 않는다
+        // 찍는 뷰는 메모리를 겹치지 않는다 — 톤맵 원본이 톤맵 뒤 첨부에 덮이면 되읽을 그림이 없다.
+        const RenderGraphAliasPlan  ownedPlan{};
+        const RenderGraphAliasPlan& aliasPlan = bCaptureView ? ownedPlan : _state._transientAliasPlan;
+        (void)_viewResources.applyViewPassSelection( view, request._viewProj, extraState, aliasPlan, _extensionHost.getPasses() ); // 추가 뷰의 첨부는 렌더 타깃 목록에 싣지 않는다
         _upscale.prepareUpscale( view, view._outputWidth, view._outputHeight );
         _postProcessMaterials.prepareView( phase, view );
+        if ( bCaptureView )
+            _viewResources.getViewCapture().markDrawn( view._captureSerial );
     }
 
     RenderConvergenceSample FrameRenderer::getConvergenceSample() const

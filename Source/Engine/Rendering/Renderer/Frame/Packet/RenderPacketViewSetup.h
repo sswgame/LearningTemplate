@@ -20,7 +20,9 @@ namespace sw
 
     class CameraComponent;
     class FrameRenderer;
+    class GameObjectManager;
     class DynamicResolutionController;
+    class RealtimeReflectionCapture;
     class RenderViewScheduler;
     class Scene;
 
@@ -98,6 +100,8 @@ namespace sw
         void setForcedThermalStatus( ThermalStatus status ) { _forcedThermalStatus = status; }
         /** @brief 마지막 `collectExtraViews` 에서 자리(`RenderSettings::_maxExtraViewCount`)를 얻지 못한 추가 뷰 수입니다(감시 값 `RenderView.OverflowCount` — 게임 스레드). */
         uint32 getLastOverflowViewCount() const { return _lastOverflowViewCount; }
+        /** @brief 실시간 반사 프로브의 데이터를 갈아 끼운 누계입니다(감시 값 `Render.RealtimeReflectionUpdates` — 게임 스레드). */
+        uint32 getRealtimeReflectionUpdateCount() const;
 
         /**
          * @brief 지난 프레임과 화면이 이어지지 않는 주 시점인지(컷) 답합니다 — 카메라가 바뀌었거나 월드 원점이 옮겨졌습니다.
@@ -117,6 +121,8 @@ namespace sw
         float32 computeDynamicResolutionScale( const FrameRenderer* pFrameRenderer );
         /** @brief 조정기에 넣을 열 상태입니다. 고정 값이 있으면 그것, 아니면 `kThermalQueryFrameInterval` 프레임마다 플랫폼에 묻고 그 사이는 지난 답입니다. */
         ThermalStatus pollThermalStatus();
+        /** @brief 켠 실시간 반사 프로브가 있으면 이번 프레임에 찍을 면을 추가 뷰로 싣습니다. 자리가 없으면 넘친 뷰로 셉니다. */
+        void appendReflectionCaptureView( RenderFramePacket& packet, GameObjectManager& manager, const FrameRenderer& frameRenderer, uint32 maxExtraViewCount );
 
     private:
         /** @brief 열 상태를 묻는 프레임 간격입니다. 질의가 바인더 IPC(Android)이고 피부 온도 센서는 초 단위로 바뀌어 60 Hz 에서 1 초쯤이면 된다. */
@@ -125,6 +131,8 @@ namespace sw
     private:
         /** @brief 추가 뷰(CCTV, 백미러, PiP) 중 이번 프레임에 그릴 것을 고르는 스케줄러(갱신 주기, 예산)입니다. */
         unique_ptr<RenderViewScheduler> _renderViewScheduler;
+        /** @brief 실시간 반사 프로브를 찍는 뷰입니다. 갱신 주기 · 예산은 보지 않습니다(늘 한 면이다). */
+        unique_ptr<RealtimeReflectionCapture> _reflectionCapture;
         /** @brief 스케줄러의 시각(초)입니다. 실제 경과(`collectExtraViews` 의 renderDeltaTime)의 누적입니다. */
         float64 _renderViewClock;
         /** @brief 마지막 수집에서 보임 판정으로 쉰 추가 뷰 수입니다(`getLastHiddenViewCount`). */

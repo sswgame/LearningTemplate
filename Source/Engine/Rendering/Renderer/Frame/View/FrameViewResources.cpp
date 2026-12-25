@@ -331,6 +331,7 @@ namespace sw
         , _frameSettings{ frameSettings }
         , _autoExposure{ autoExposure }
         , _upscale{ upscale }
+        , _viewCapture{ pDevice, pipeline }
         , _sharedTransientPool{}
         , _listScratchNeededAttachment{}
         , _listScratchNeededIfVisible{}
@@ -353,7 +354,8 @@ namespace sw
             return false;
 
         releaseViewTransients( view );
-        pool.setSharedPool( bMainView ? nullptr : &_sharedTransientPool );
+        const bool bOwnTextures = bMainView || view._captureSerial != 0; // 찍는 뷰의 그림은 다음 프레임에 되읽는다 — 다른 뷰가 덮지 않게 자기 텍스처를 쓴다
+        pool.setSharedPool( bOwnTextures ? nullptr : &_sharedTransientPool );
         pool.setSize( renderWidth, renderHeight, width, height );
         view._shadowMapResolution       = shadowResolution;
         view._transientAliasGeneration  = aliasGeneration;
@@ -530,6 +532,8 @@ namespace sw
 
     void FrameViewResources::releaseViewTransients( FrameViewTarget& view )
     {
+        if ( view._captureSerial != 0 )
+            _viewCapture.release();
         _autoExposure.releaseAutoExposureHistory( view );
         _upscale.releaseUpscaleIntermediate( view );
         view._postProcessChainBeforeTonemap.release( _pDevice );
@@ -596,8 +600,9 @@ namespace sw
                 const bool bCompute   = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
                 const bool bShareable = name != getAttachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
                 // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameRecorder::rebuildTransientAliasPlan`).
+                const bool bCaptured   = view._captureSerial != 0; // 되읽을 그림이라 메모리에 남아야 한다
                 const bool bMemoryless = attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE ) && bShadowAtlas == false && bSkyClouds == false &&
-                                         attachment.isFixedSize() == false && bCompute == false;
+                                         attachment.isFixedSize() == false && bCompute == false && bCaptured == false;
                 bool       bMade       = false;
                 if ( bMemoryless )
                     bMade = pool.allocateMemoryless( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, divisor );

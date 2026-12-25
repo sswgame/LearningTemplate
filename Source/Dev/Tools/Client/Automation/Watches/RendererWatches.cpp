@@ -244,6 +244,8 @@ namespace sw
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastOverflowViewCount>, Render );
     SW_AUTOMATION_WATCH( renderViewHiddenCount, "RenderView.HiddenCount", "Extra views the visibility test rested last frame (monitor off screen, behind a wall or too small)",
                          &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastHiddenViewCount>, Render );
+    SW_AUTOMATION_WALL_WATCH( renderRealtimeReflectionUpdates, "Render.RealtimeReflectionUpdates", "Times a realtime reflection probe got newly captured data since the renderer started",
+                              &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getRealtimeReflectionUpdateCount>, nullptr, Render );
     SW_AUTOMATION_WATCH( renderFogVolumeState, "Render.FogVolumeState", "FogVolumeState name of the main view volumetric fog last frame (Active when it ran)", &RendererWatchesInternal::tryGetFogVolumeState,
                          Render );
     SW_AUTOMATION_WATCH( gpuFrameMs, "GPU.FrameMs", "GPU time of the last measured frame in milliseconds (0 while the profiler is off - gpu.timings on)", &RendererWatchesInternal::tryGetGPUFrameMilliseconds,

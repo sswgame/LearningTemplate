@@ -12,6 +12,7 @@
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Rendering/Renderer/Frame/View/DynamicResolutionController.h"
+#include "Engine/Rendering/Renderer/Frame/View/RealtimeReflectionCapture.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewCollector.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewScheduler.h"
@@ -28,6 +29,7 @@ namespace sw
 
     RenderPacketViewSetup::RenderPacketViewSetup()
         : _renderViewScheduler{ nullptr }
+        , _reflectionCapture{ nullptr }
         , _renderViewClock{ 0.0 }
         , _lastHiddenViewCount{ 0 }
         , _lastOverflowViewCount{ 0 }
@@ -52,11 +54,14 @@ namespace sw
     {
         if ( _renderViewScheduler == nullptr )
             _renderViewScheduler = make_unique<RenderViewScheduler>();
+        if ( _reflectionCapture == nullptr )
+            _reflectionCapture = make_unique<RealtimeReflectionCapture>();
     }
 
     void RenderPacketViewSetup::destroy()
     {
         _renderViewScheduler.reset();
+        _reflectionCapture.reset();
         _postProcessMaterials.releaseAll();
     }
 
@@ -207,6 +212,23 @@ namespace sw
             _renderViewScheduler->clear();
     }
 
+    uint32 RenderPacketViewSetup::getRealtimeReflectionUpdateCount() const
+    {
+        return _reflectionCapture != nullptr ? _reflectionCapture->getUpdateCount() : 0u;
+    }
+
+    void RenderPacketViewSetup::appendReflectionCaptureView( RenderFramePacket& packet, GameObjectManager& manager, const FrameRenderer& frameRenderer, uint32 maxExtraViewCount )
+    {
+        RenderViewRequest request;
+        const uint32      mipCount = engine::getSubsystem<EngineConfig>()._render._reflectionProbeFilterMipCount;
+        if ( _reflectionCapture->update( manager, *frameRenderer.getViewCaptureMailbox(), mipCount, request ) == false )
+            return;
+        if ( packet._listView.size() < maxExtraViewCount )
+            packet._listView.push_back( std::move( request ) );
+        else
+            ++_lastOverflowViewCount;
+    }
+
     bool RenderPacketViewSetup::collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView,
                                                    RealSeconds renderDeltaTime, const FrameRenderer* pFrameRenderer )
     {
@@ -243,6 +265,10 @@ namespace sw
             }
             _bOriginShifted = SW_FALSE;
         }
+        // 찍는 뷰는 늘 컷이라(면마다 다른 곳을 본다) 위의 카메라 컷 판정 뒤에 싣는다.
+        const bool bCanCapture = _reflectionCapture != nullptr && pFrameRenderer != nullptr;
+        if ( bCanCapture && activeScene.getObjectManager() != nullptr )
+            appendReflectionCaptureView( packet, *activeScene.getObjectManager(), *pFrameRenderer, maxExtraViewCount );
         // 뷰가 다 정해졌다 — 블렌더블을 머티리얼로 푼다(뷰마다 볼륨을 섞은 값이 다르다).
         resolvePostProcessMaterials( packet );
         return bExtraCameraCut;

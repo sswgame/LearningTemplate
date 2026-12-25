@@ -51,6 +51,12 @@
 - `gv_shadowFilter`: 0 PCF · 1 PCSS(사용자 설정) · 2 지수 · 3 분산(개발 값). 2 · 3 은 방향광만이고 `ShadowMoment` 패스 둘(가로 · 세로)이 있는 파이프라인에서만 켜진다. 점광 · 스폿 · 볼륨 안개 · 모바일은 PCF 로 읽는다. 가리개가 겹치면 빛이 번진다.
 - 방향광 그림자를 읽는 패스는 `_listInput` 에 `ShadowMap` 다음 `ShadowMoment` 를 적는다. 역할이 같아 나중 것이 걸리고, 셰이더는 `SW_PASS_FLAG_SHADOW_MOMENT` 로 가린다. "VSM" 은 가상 그림자 맵이라 분산 그림자를 줄여 쓰지 않는다.
 
+### 실시간 반사
+
+- `ReflectionProbeComponent::_bRealtime`(기본 끔)을 켠 프로브는 도는 동안 둘레를 다시 찍는다(`RealtimeReflectionCapture`). 찍는 뷰는 하나이고 한 번에 한 면이라, 켠 프로브가 늘면 비용이 아니라 한 바퀴가 길어진다. 구운 데이터는 첫 바퀴 전과 끈 뒤에 쓴다.
+- 접기 · 거르기는 에디터 베이크와 같은 함수(`ReflectionProbeFaceSet::makeProbeData`)를 워커가 돈다. 두 길의 식을 따로 두지 않는다.
+- 뷰의 HDR 그림을 게임 스레드로 되읽을 일은 `RenderViewRequest::_captureSerial` 과 `FrameViewCapture` 로 한다(번호마다 한 번 그리고 기다리지 않는다). 원본은 톤맵하는 패스의 `SourceColor` 이고 RGBA16F 여야 한다(2D 파이프라인은 오류를 남기고 갱신하지 않는다).
+
 ### 컴퓨트 패스
 
 - `_type="Compute"`: 컬러 출력 하나, 입력 최대 둘(깊이는 `SceneDepthCopy`), 입출력이 겹치지 않는다. 값은 `compute_pass.hlsli` 루트 상수다. GL 은 include 전에 `SW_RW_SLOT0_GL_FORMAT` 을 적는다.

@@ -53,6 +53,7 @@ namespace sw
         hashed_string        _renderTexture{};     ///< `RenderTexture` 의 경로(`rendertarget/<이름>`)
         RHITextureHandle     _viewportTarget{ 0 }; ///< `ViewportTarget` 의 렌더 타깃 핸들
         uint64               _viewID{ 0 };         ///< 카메라 컴포넌트 id. 렌더러가 이것으로 뷰마다의 상태를 찾는다.
+        uint64               _captureSerial{ 0 };  ///< 찍는 뷰면 그림 번호(1 부터 커진다)다. 렌더러가 번호마다 한 번 그려 HDR 장면 색을 되읽는다(`FrameViewCapture`). 0 이면 보통 뷰다.
         uint32               _outputWidth{ 0 };    ///< 출력 크기(렌더 텍스처 크기이며, 화면 사각형이면 그 픽셀 크기)
         uint32               _outputHeight{ 0 };
         RenderViewOutputKind _outputKind{ RenderViewOutputKind::RenderTexture };

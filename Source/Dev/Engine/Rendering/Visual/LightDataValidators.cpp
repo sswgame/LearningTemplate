@@ -52,7 +52,7 @@ namespace sw
                 const bool                      bNoExtent = half._x <= 0.0f || half._y <= 0.0f || half._z <= 0.0f;
                 if ( bNoExtent )
                     context.addError( "Extent is 0 on some axis - no surface is inside the probe box" );
-                if ( probe.getProbeDataPath().empty() )
+                if ( probe.getProbeDataPath().empty() && probe.isRealtime() == false )
                     context.addWarning( "Reflection probe is not baked - it gives no reflection" );
             }
         };

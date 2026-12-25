@@ -14,6 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Renderer/Frame/Resource/SharedTransientTexturePool.h"
+#include "Engine/Rendering/Renderer/Frame/View/FrameViewCapture.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 
 namespace sw
@@ -78,6 +79,7 @@ namespace sw
         /**
          * @brief 뷰 하나의 트랜지언트를 이 크기(출력 공간 — 렌더 공간은 시간 업스케일 배율로 줄인다)로 맞춥니다. 크기 · 그림자 품질이 같으면 그대로 두고, 다시 만들었으면 true 입니다.
          * @param bMainView 주 시점이면 true 입니다 — 첨부를 다른 뷰와 나누지 않는다(스크린샷 · 렌더 타깃 목록이 그 텍스처를 본다). 추가 뷰는 서로 나눈다(`SharedTransientTexturePool`).
+         *        찍는 뷰(`FrameViewState::_captureSerial`)는 추가 뷰여도 나누지 않는다 — 다음 프레임에 되읽는다.
          * @details 크기만 정한다 — 첨부와 그 크기를 따르는 자원(TAA · 깊이 히스토리, 가림 타일)은 도는 패스가 처음 쓰는 프레임에 `applyViewPassSelection` 이 만든다.
          *          새것이라 시간 누적 기록은 첫 프레임에 버린다(`_bHasHistory` 를 내린다).
          */
@@ -92,6 +94,9 @@ namespace sw
          * @details 바뀌면 다음 `updateViewTransients` 가 뷰 풀을 다시 만든다(그림자 맵 크기가 바뀐 때와 같다). 낮은 해상도는 구름 기록 · 스카이 패스의 쌍선형이 되살린다.
          */
         void setSkyCloudResolutionDivisor( uint32 divisor ) { _skyCloudResolutionDivisor = divisor; }
+        /** @brief 찍는 뷰의 되읽기입니다(`RenderViewRequest::_captureSerial`). */
+        FrameViewCapture&       getViewCapture() { return _viewCapture; }
+        const FrameViewCapture& getViewCapture() const { return _viewCapture; }
         /** @brief 뷰 하나의 트랜지언트 · 히스토리 · 가림 타일 · 후처리 기록을 놓습니다. 디바이스가 없으면 핸들만 잊습니다. */
         void releaseViewTransients( FrameViewTarget& view );
         /**
@@ -142,6 +147,7 @@ namespace sw
         const RenderFrameSettings& _frameSettings; ///< 렌더러의 프레임 설정 사본(`FrameRenderState::_settings`) — 후처리 품질 · 모션 블러 · 그림자 맵 크기
         FrameAutoExposure&         _autoExposure;
         FrameUpscale&              _upscale;
+        FrameViewCapture           _viewCapture;                    ///< 찍는 뷰의 첨부를 되읽는다 — 그 뷰의 첨부를 놓을 때 함께 버린다
         SharedTransientTexturePool _sharedTransientPool;            ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
         vector<uint8>              _listScratchNeededAttachment;    ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
         vector<uint8>              _listScratchNeededIfVisible;     ///< 같은 표를 숨은 배치 종류가 없다고 치고 센 것(빠진 패스의 까닭을 가른다)
