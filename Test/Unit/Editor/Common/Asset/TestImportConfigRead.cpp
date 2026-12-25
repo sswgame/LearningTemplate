@@ -387,7 +387,7 @@ SW_TEST_CASE( ImportConfigReadTest, EveryRuleFieldIsInTheImportDigest )
         { "lods", "ModelImportRule::makeLODHashText" }, { "translation", kSource }, { "_recenter", kSource }, { "clips", kAnimation }, { "_animationCodec", kAnimation },
         { "_rootMotionBone", kAnimation }, { "_animationSampleRate", kAnimation }, { "_animationPrecision", kAnimation }, { "_animationShellDistance", kAnimation },
         { "_bodySurface", kAnimation }, { "_bodySurfaceDistance", kAnimation }, { "_bImportAnimations", kAnimation }, { "_bImportAttachments", kAnimation },
-        { "_bImportMaterials", kAnimation }, { "_bPartialSkeleton", kAnimation },
+        { "_bImportMaterials", kAnimation }, { "_bPartialSkeleton", kAnimation }, { "_animationKeyFrameStripThreshold", kAnimation },
     };
     constexpr const char*   kFracture      = "ModelImportRule::makeFractureHashText";
     constexpr DigestFieldRow kArrFracture[] = {

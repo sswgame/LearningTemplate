@@ -484,8 +484,9 @@ namespace sw::editor
                 vector<uint8>          listRequestedFound( rule._listClipName.size(), SW_FALSE );
                 unordered_set<string>  uniqueUsedStem;
                 AnimationCodecSettings animationCodecSettings{};
-                animationCodecSettings._precision     = rule._animationPrecision;
-                animationCodecSettings._shellDistance = rule._animationShellDistance;
+                animationCodecSettings._precision              = rule._animationPrecision;
+                animationCodecSettings._shellDistance          = rule._animationShellDistance;
+                animationCodecSettings._keyFrameStripThreshold = rule._animationKeyFrameStripThreshold;
                 vector<ClipTask> listTask;
                 for ( cgltf_size animationIndex = 0; animationIndex < data.animations_count; ++animationIndex )
                 {

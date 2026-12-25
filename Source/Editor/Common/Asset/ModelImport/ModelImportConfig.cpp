@@ -84,7 +84,14 @@ namespace sw::editor
             text += ";";
             StringUtil::appendNumber( text, BitUtil::floatToBits( value ) ); // 실수는 비트 그대로 쓴다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다
         }
+        appendClipOptionText( text );
         return text;
+    }
+
+    void ModelImportRule::appendClipOptionText( string& inoutText ) const
+    {
+        if ( _animationKeyFrameStripThreshold > 0.0f )
+            StringBuilder<>::appendFormatTo( inoutText, ";strip=%#", BitUtil::floatToBits( _animationKeyFrameStripThreshold ) );
     }
 
     string ModelImportRule::makeClipParamsText() const
@@ -95,6 +102,7 @@ namespace sw::editor
         appendHashField( text, _rootMotionBone );
         StringBuilder<>::appendFormatTo( text, ";rate=%#;precision=%#;shell=%#", BitUtil::floatToBits( _animationSampleRate ), BitUtil::floatToBits( _animationPrecision ),
                                          BitUtil::floatToBits( _animationShellDistance ) );
+        appendClipOptionText( text );
         return text;
     }
 
