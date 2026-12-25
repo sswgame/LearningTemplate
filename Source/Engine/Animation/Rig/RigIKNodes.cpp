@@ -596,6 +596,40 @@ namespace sw
         };
 
         /**
+         * @brief 출력 `reach_error`(지난 평가에서 풀이 뒤 끝 본과 목표 사이 거리, 미터 · 닿지 않으면 0 보다 크다)를 내는 IK 노드의 밑입니다.
+         * @details 손이 총 손잡이 · 받침에 닿는지를 사진 대신 값으로 본다(시나리오 감시). 언리얼 Two Bone IK 의 닿음 디버그 자리다.
+         */
+        class RigReachIKNode : public RigNode
+        {
+        public:
+            void prepare( const RigPrepareContext& /*context*/ ) override
+            {
+                _outputReachError = _reachError; // 게임 스레드 사본 — 지난 평가의 값(`getOutputValue`)
+            }
+
+        protected:
+            span<const RigOutputPin> getOutputPins() const override
+            {
+                static constexpr RigOutputPin kArrPin[] = {
+                    { "reach_error" },
+                };
+                return kArrPin;
+            }
+            bool readOutput( const RigOutputPinRef& /*ref*/, float32& outValue ) const override
+            {
+                // 핀이 하나다
+                outValue = _outputReachError;
+                return true;
+            }
+
+        protected:
+            float32 _reachError{ 0.0f }; ///< 지난 평가의 끝 본 ↔ 목표 거리(워커가 쓴다)
+
+        private:
+            float32 _outputReachError{ 0.0f }; ///< 게임 스레드 사본(`prepare` 가 옮긴다)
+        };
+
+        /**
          * @brief 변환 복사, 위치 제약, 회전 제약입니다. 키는 `bone`, `target`, `maintain_offset`(처음 평가 때의 상대 위치를 유지),
          *        `CopyTransform` 에서만 `position` 과 `rotation`(기본은 둘 다 true)입니다.
          */
@@ -1035,7 +1069,7 @@ namespace sw
          *          손을 벽 · 난간에 짚게 하려면 `target` 을 접촉 대상(`trace_from` — `RigTargetKind::Trace`)으로 둔다. 대상 가중치(닿고 놓을 때 `blend_speed` 로 오르내린다)만큼
          *          목표가 애니메이션 손 자리에서 접촉점으로 옮겨 가므로 손이 튀지 않는다.
          */
-        class RigTwoBoneIKNode final : public RigNode
+        class RigTwoBoneIKNode final : public RigReachIKNode
         {
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigTwoBoneIKNode>( *this ); }
@@ -1087,48 +1121,22 @@ namespace sw
 
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override { _limb.appendBones( inoutListBone ); }
 
-            void prepare( const RigPrepareContext& /*context*/ ) override
-            {
-                _outputReachError = _reachError; // 게임 스레드 사본 — 지난 평가의 값(`getOutputValue`)
-            }
-
-        protected:
-            /**
-             * @brief 출력: `reach_error`(지난 평가에서 풀이 뒤 끝 본과 목표 사이 거리, 미터 · 팔이 닿지 않으면 0 보다 크다).
-             * @details 손이 총 손잡이 · 받침에 닿는지를 사진 대신 값으로 본다(시나리오 감시). 언리얼 Two Bone IK 의 닿음 디버그 자리다.
-             */
-            span<const RigOutputPin> getOutputPins() const override
-            {
-                static constexpr RigOutputPin kArrPin[] = {
-                    { "reach_error" },
-                };
-                return kArrPin;
-            }
-            bool readOutput( const RigOutputPinRef& /*ref*/, float32& outValue ) const override
-            {
-                // 핀이 하나다
-                outValue = _outputReachError;
-                return true;
-            }
-
         private:
             RigTwoBoneIKParams            _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
             RigIKNodesInternal::LimbBones _limb{};
             uint32                        _target{ 0 };
             uint32                        _pole{ MathUtil::kMaxUInt32 };
-            float32                       _reachError{ 0.0f };       ///< 지난 평가의 끝 본 ↔ 목표 거리(워커가 쓴다)
-            float32                       _outputReachError{ 0.0f }; ///< 게임 스레드 사본(`prepare` 가 옮긴다)
         };
 
         /**
          * @brief 사슬 IK(FABRIK 또는 CCD)입니다. 키는 `bones`(루트에서 끝으로), `target`, `iterations`, `tolerance`, `max_step_degrees`(CCD), `limits`, `match_rotation` 입니다.
          */
-        class RigChainIKNode final : public RigNode
+        class RigChainIKNode final : public RigReachIKNode
         {
         public:
             /** @brief FABRIK 인지 CCD 인지는 만들 때 정한다(종류 표 `RigNodeType::create<RigChainIKNode, true>` 가 FABRIK). */
             explicit RigChainIKNode( bool bFABRIK )
-                : RigNode{}
+                : RigReachIKNode{}
                 , _bFABRIK{ bFABRIK ? SW_TRUE : SW_FALSE }
             {
             }
@@ -1187,6 +1195,7 @@ namespace sw
                     (void)RigIKSolver::solveFABRIK( pose, _listBone, target._position, _listLimit, _settings, *context._pSpace );
                 else
                     (void)RigIKSolver::solveCCD( pose, _listBone, target._position, _listLimit, _settings, *context._pSpace );
+                _reachError = ( pose.getModelPosition( _listBone.back() ) - target._position ).getLength();
                 if ( _params._bMatchRotation )
                     pose.setModelRotation( _listBone.back(), target._rotation );
             }
@@ -1744,9 +1753,9 @@ namespace sw
          *          `pelvis_iterations`(기본 4), `max_pelvis_offset`(애니메이션 골반에서 옮길 수 있는 거리, 미터, 필수), `iterations` · `tolerance`(사슬 FABRIK)입니다.
          *          골반 풀이: 반복마다 사슬 루트에서 목표까지가 사슬 길이를 넘는 만큼(닿지 않는 거리)을 목표 쪽 벡터로 모아 가중 평균만큼 골반을 옮긴다.
          *          발 가중치를 크게 두면 발이 골반을 붙잡고, 손이 멀리 닿으려 하면 그만큼 몸이 기운다(언리얼 Full Body IK 의 골반 효과기 · 사슬 강성 자리).
-         *          회전 제한 · 척추 굽힘은 하지 않는다(필요하면 사슬에 척추 본을 넣는다).
+         *          회전 제한 · 척추 굽힘은 하지 않는다(필요하면 사슬에 척추 본을 넣는다). 출력 `reach_error` 는 사슬 가운데 가장 먼 것이다.
          */
-        class RigFullBodyIKNode final : public RigNode
+        class RigFullBodyIKNode final : public RigReachIKNode
         {
         public:
             unique_ptr<RigNode> clone() const override { return make_unique<RigFullBodyIKNode>( *this ); }
@@ -1848,11 +1857,13 @@ namespace sw
                         offset = offset * ( _params._maxPelvisOffset / offsetLength );
                     pose.setModelPosition( _pelvis, animatedPelvis + offset );
                 }
+                _reachError = 0.0f;
                 for ( Chain& chain : _listChain )
                 {
                     if ( context._pInstance->tryResolveTarget( chain._target, pose, chain._targetPose ) == false )
                         continue;
                     (void)RigIKSolver::solveFABRIK( pose, chain._listBone, chain._targetPose._position, span<const RigJointLimit>{}, _settings, *context._pSpace );
+                    _reachError = MathUtil::max( _reachError, ( pose.getModelPosition( chain._listBone.back() ) - chain._targetPose._position ).getLength() );
                     if ( chain._bMatchRotation == SW_TRUE )
                         pose.setModelRotation( chain._listBone.back(), chain._targetPose._rotation );
                 }

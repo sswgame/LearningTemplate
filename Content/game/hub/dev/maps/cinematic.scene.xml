@@ -1,7 +1,7 @@
 <Scene formatVersion="0" name="Cinematic">
 	<!-- 시네마틱 시나리오(automation/cinematic)의 무대 — 플레이어 카메라(GameCamera)는 카메라 매니저로 GameplayView 를 보고, Director 의 시퀀스가 CutA · CutB 로 화면을 덮었다가 돌려준다. 언리얼 PlayerCameraManager + Level Sequence Camera Cut 의 조립과 같다.
 	     컷 카메라와 뷰 타깃은 Custom 역할이라 직접 뽑히지 않는다. 색이 다른 상자 둘을 컷마다 다른 쪽에서 본다.
-	     가운데 해골(Actor)은 CutB 첫 프레임에 외형 항목으로 미니언에서 전사로 갈아입는다(Director 의 SequenceAppearanceComponent). -->
+	     가운데 해골(Actor)은 CutB 첫 프레임에 외형 항목으로 미니언에서 전사로 갈아입는다(Director 의 SequenceAppearanceComponent). 리그(PoseModifierComponent)는 시퀀스의 리그 슬롯 트랙을 받는다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -85,6 +85,7 @@
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,1" _localRotation="0,3.1415927,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:8d5a84b9050b8cadf1d06d0d49363c85" _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f" _initialState="Idle_Combat" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="SkeletonMinion" _seed="0" _bMergeParts="true" />
+					<PoseModifierComponent _localID="8397761042515027675" _rigPath="guid:58f0c2e7914d4ab3b6e19d3fa7c04512" _bRigEnabled="true" />
 				</_listComponent>
 			</GameObject>
 		</node>
