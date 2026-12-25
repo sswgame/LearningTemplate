@@ -71,6 +71,7 @@
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
+- 범위형식 줄이기(사용자 지적 2026-12-26, 갈래 `w-scopes`): 한 곳에서만 쓰는 단순 `Scoped…` 형식을 범용 `ScopeExit` · 값 가드로 바꾸고, 작은 `Scoped*` 파일을 주인 헤더로 합친다.
 - 혼용정리(사용자 지시 2026-12-26, 갈래 `w-stdmix`): 자체 형식 · 창구가 있는 `std::` 직접 사용(`std::thread::id` · `this_thread` 등)을 `Source` · `Test` 전수로 바꾸고 린트로 막는다.
 - 이름개편(사용자 결정 2026-12-26, 갈래 `w-typenames`): 상용 · 현업에서 안 쓰는 형식 이름을 바꾼다 — `KeyIssuer`, `…Registrar` 전부, 같은 모양의 지어낸 꼬리. 통합 때 `rename-symbol --reapply`.
 - 규약위반 정리(사용자 지적 2026-12-26, 갈래 `w-cppconv`): 헤더의 주인 없는 자유 함수(`DevSourcePath.h`) → `XxxUtil`, `std::atomic` 혼용 → `sw::atomic` 을 Base 로 옮겨 통일, 파일 통째 `printf` 예외 좁히기, 다시 연 `namespace` 합치기. 각각 `Source` 전수와 린트까지.
