@@ -10,7 +10,7 @@
 - 디컴파일 저장소 넷(`zeldaret/tp` · `VideogameSources/gta3-decomp-alt` · `creativewild/rdr2-scripts-decompiled` · `Dannode36/StardewValleyDecompiled`)에서 가져올 게임 시스템 · 기술을 확인한다(사용자 지시 2026-12-26). 설계 생각만 참고하고 코드 · 데이터 · 에셋은 옮기지 않는다(닌텐도 · Take-Two · Rockstar · ConcernedApe 저작물).
 - 던그리드 · 스컬의 게임 요소 조사(사용자 지시 2026-12-26): 공개 소개 · 위키에서 뽑아 우리 키트 · 미니게임과 대조한다. 규칙만 참고하고 그림 · 이름 · 수치 표는 옮기지 않는다.
 - 게임 추가(사용자 지시 2026-12-26): 이 세션에서 말한 게임을 모두 허브 월드 미니게임으로 넣는다 — 젤다 황혼의 공주 · GTA3 · RDR2 · 스타듀밸리 · 던그리드 · 스컬 · 멜티블러드 · 악튜러스 · Escape From Duckov · Hollow Knight 시리즈 · SD건담 G 제네레이션 이터널 스타일. 조사 → 키트 대조 → 게임별 설계 → 구현(w-contentin · w-minigames 병합 뒤 그 구조 위에). 이름 · 캐릭터 · 기체 · 그림 · 맵 · 음악은 새로 만든다.
-- 미니게임 설계(`LT-wt/notes/session-20261225b/reports/minigame_plan.md` · `minigame_plan2.md`): 공통 선행(데이터 게임 동작 · 카메라 상황 볼륨 · 전체 지도 화면 · 적 패턴 상태 기계, 갈래 `w-minicommon`) → 지하 등불 → 철갑 전선 → 가라앉은 사원 → 별길 순례 → 고철 원정 → 달빛 결투 → 항구 심부름꾼. 나머지 네 스타일의 설계와 합친 차례는 `minigame_plan2.md` 에서 정한다.
+- 미니게임 설계(`LT-wt/notes/session-20261225b/reports/minigame_plan.md` · `minigame_plan2.md`): 공통 선행(데이터 게임 동작 · 카메라 상황 볼륨 · 전체 지도 · 적 패턴 상태 기계, 갈래 `w-minicommon` / 판 목표 디렉터 · 액션 로그라이크 바탕) → 지하 등불 → 종루(던그리드) → 철갑 전선 → 골짜기(스타듀밸리) → 가라앉은 사원 → 가면 릴레이(스컬) → 별길 순례 → 마지막 야영지(RDR2) → 고철 원정 → 달빛 결투 → 항구 심부름꾼. 허브 자리는 앞 일곱이 48 · 49 · 51 · 52 · 54 · 57 · 59, 뒤 넷이 64~67(바닥이 덮는지 확인).
 - 젤다 · GTA3 대조에서 들일 것(`LT-wt/notes/session-20261225b/reports/decomp_compare.md`): 데이터에서 시스템을 부르는 게임 동작 · 볼륨 카메라 상황 전환 · 플레이어 주변 인구(보행자 · 차량) · 출동 대응 · 시간대 x 날씨 색조 표. 농장 · 항해 키트의 낚시 구현 둘은 하나로 합친다.
 - RDR2 · 스타듀밸리 · 던그리드 · 스컬 대조에서 들일 것(`LT-wt/notes/session-20261225b/reports/decomp_compare2.md`): 로그라이크 방의 대시 · 2단 점프 · 방향 조준, 장신구 · 각인 누적과 런 포만 음식, 구출 NPC 가 여는 마을 시설, 가공 · 선물의 태그 · 품질 조건. 대시 입력 결함 후보(`w-dashinput`)와 낚시 합치기(`w-fishing`)는 작업 중이다.
 - 작업자가 `sleep N; cat …` 으로 폴링하는 것이 거절 규칙을 빠져나간다(2026-12-26 측정: 린트 시간 작업자 92 분 중 58 분). `.claude/hooks/HookRules.json` 의 폴링 규칙을 고치고 테스트를 더한다.
@@ -74,13 +74,17 @@
 - 범위 형식 정리(`w-scopes`, 머리 b8e9a4e780c): `ShardedCounter` 삭제, `ConsumerLock.h` 합침, `SeqlockCell` 유지, 한 곳짜리 `Scoped…` 를 `ScopeExit` 로. 검토를 통과해 병합 중.
 - 자체 형식과 `std::` 혼용 정리(`w-stdmix`, 머리 98f3dfdae61): 약 880 곳과 `cpp-style` 린트. 검토 지적을 고쳐 병합 중. `w-cppconv` 와 합치면 `_facilityOwner` 를 `경로|종류` 꼴로 더해야 한다.
 - 형식 · 파일 이름 개편(`w-typenames`, 734 파일): `PassKeyAccess` · `…AutoRegister` · `MessageBroker` · `PathUtil` · `AsyncLoadResult` · `ConsumerOwnership` 등. 검토 필수 2 건을 고치는 중. 코드 갈래 가운데 맨 뒤에 합치고 `rename-symbol --reapply` 를 돌린다.
-- 린트 시간 개편(`w-linttime`): 색인을 sqlite 하나로. 검토 중.
+- 린트 시간 개편(`w-linttime`, 머리 79fdc301e8a): 색인을 sqlite 하나로. 검토 지적을 고쳐 병합 중.
 - 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 검토 지적을 고쳐 병합 중(합치는 차례 s1 → s7 → s36 → s2 → s45). `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
 - 데이터 접근 · 이름 하드코딩(`w-hardcode`, 머리 63bd88c337c): 경로 · 이름 · 아이디를 고치고 검토 중. 컴파일 전이고, 데이터의 이름이 틀리면 시작 · 로드가 실패하는 모드가 늘었다. `StatBlock` 을 변수에 담아 읽는 이름(JRPGParty · TrampolineArena)은 남았다.
 - 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
 - w-accessors baaf1131088: 검토 중. 병합 때 `FormatRoundTripTestUtil.h` 두 줄을 `engine::getSubsystem<TypeRegistry>()` 로 바꾼다. 예외 표는 16줄 남음.
 - w-plugins 82156ad2a1a: 검토 중. 남은 몫은 순위표 · 매칭 규칙 검증, 스프라이트 라이브러리 창, 렌즈 플레어 · 진동 미리보기, 전리품 · 스폰 · 거점 그림 보기, 머티리얼 그래프 노드 · 문화권 표 로더.
 - w-arm64 32a0ac3f4ac: 검토 중. main 과 `Scripts/packaging/` 세 파일이 충돌한다(import 는 합집합, 상수는 둘 다). ARM64 실기 확인이 남아 ARM 서버 줄은 지우지 않는다.
+- 폴링 거절 보강(`w-hookpoll`, 머리 0f615e37732): 병합 대기. `sleep N` 만 따로 부르고 다음 호출에서 읽는 꼴, `bash -c` 안의 명령은 못 잡는다.
+- `imported` · 해시 이름 제거(`w-flatimport`, 머리 e4e3fdc7aa6): 검토 중. `w-contentin` 뒤에 합치고 재임포트로 스탬프 말고 바뀌는 파일 · 골든 · 팩 쿠킹을 본다. `.partfit.xml` 은 21 → 7 개(옷 종류마다 하나)로 모았다.
+- 낚시 판정 합치기(`w-fishing`, 머리 894ec8240cf): 검토 중. 통합에서 `harvest_valley_gather` · `sea_voyage/deck` 시나리오를 돌린다. 병합 뒤 젤다 · GTA3 줄의 낚시 문장과 다음 줄의 `w-fishing` 언급을 지운다.
+- 남의 cpp 에 든 멤버 옮기기(`w-onecpp`, 머리 6770184e6ec): 병합 대기. NEXT 의 나머지 대상은 12-25 커밋으로 이미 cpp 하나였고, 병합 뒤 그 줄을 지운다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
