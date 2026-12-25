@@ -90,8 +90,9 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( CoopGroupComponent );
 
-        static constexpr int32  kNoConnection = -1;
-        static constexpr uint32 kMaxSeat      = 8;
+        static constexpr int32  kNoConnection   = -1;
+        static constexpr int32  kHostConnection = -2; ///< 이 기계의 플레이어(리슨 호스트)가 앉은 자리 — 연결이 없다
+        static constexpr uint32 kMaxSeat        = 8;
 
         explicit CoopGroupComponent( GameObject& owner );
         ~CoopGroupComponent() override = default;
@@ -120,9 +121,9 @@ namespace sw
         [[nodiscard]] bool placePing( int32 connectionID, PingKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
         /** @brief 클라이언트 월드의 표식 요청입니다. `PartyReplicationClient` 가 서버에 보냅니다. */
         void submitMark( PingKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} ) { _listOutgoingMark.push_back( CoopPing{ position, kind, target } ); }
-        /** @brief 권위 월드의 이 기계 플레이어(리슨 서버 호스트 — 연결이 없어 자리가 없다)의 표식입니다. `MarkComponent` 가 자기 보드를 그대로 싣고, 앉은 연결에 팀 표식으로 갑니다. */
+        /** @brief 권위 월드의 이 기계 플레이어(리슨 서버 호스트 — 연결이 없어 자리의 보드를 쓰지 않는다)의 표식입니다. `MarkComponent` 가 자기 보드를 그대로 싣고, 앉은 연결에 팀 표식으로 갑니다. */
         void setHostMarks( vector<CoopPing> listMark ) { _listHostMark = std::move( listMark ); }
-        /** @brief 호스트가 새로 세운 표식으로 자리 0 의 동료에게 명령합니다. 연결이 자리 0 에 앉아 있으면 그 편성은 그 연결의 것이라 아무것도 하지 않습니다. */
+        /** @brief 호스트가 새로 세운 표식으로 자리 0 의 동료에게 명령합니다. 원격 연결이 자리 0 에 앉아 있으면 그 편성은 그 연결의 것이라 아무것도 하지 않습니다. */
         void commandHostParty( PingKind kind, const float3& position, const GameObjectHandle& target );
         void takeOutgoingMarks( vector<CoopPing>& outListMark );
         /** @brief 팀 표식 규칙입니다. 클라이언트가 서버의 거절을 미리 가릴 때 읽습니다. */
@@ -148,6 +149,12 @@ namespace sw
          * @return 자리 번호입니다. 빈 자리가 없거나 연결 번호가 음수면 비어 있습니다.
          */
         [[nodiscard]] optional<uint32> join( int32 connectionID, uint64 principal );
+        /**
+         * @brief 이 기계의 플레이어(리슨 호스트)를 자리 0 에 앉힙니다. 연결보다 먼저 불러 첫 원격 연결이 씬의 플레이어 오브젝트를 함께 쓰지 않게 합니다. 이미 앉았으면 그대로입니다.
+         * @details 자리 0 의 플레이어는 이 기계의 플레이어 조종자가 든 씬 오브젝트다(언리얼 리슨 서버가 접속 앞에 제 `PlayerController` 를 로그인시키는 것과 같다).
+         * @return 자리 0 이 호스트의 것이면 true 입니다. 씬에 자리 0 의 플레이어 오브젝트가 없거나 연결이 먼저 앉았으면 false 입니다.
+         */
+        bool joinHost();
         /** @brief 연결이 떠났습니다. 자리는 주체를 기억한 채 비고, 폰은 AI 조종자가 맡습니다. */
         void leave( int32 connectionID );
 
@@ -179,7 +186,7 @@ namespace sw
 
         uint32 getSeatCount() const { return static_cast<uint32>( _listSeatDef.size() < kMaxSeat ? _listSeatDef.size() : kMaxSeat ); }
 
-        FUNCTION( Watch = "Coop.HumanCount", Tooltip = "Seats held by a connected player" )
+        FUNCTION( Watch = "Coop.HumanCount", Tooltip = "Seats held by a person: connected players and the listen host" )
         int32 getHumanCount() const;
         /** @brief 개발 명령 `coop.join <object> <connection>` — 연결 번호로 자리에 앉힙니다. */
         FUNCTION( DevCommand = "coop.join", Tooltip = "Seat a connection in the co-op group" )
@@ -201,6 +208,8 @@ namespace sw
         /** @brief 자리마다의 표식 가운데 대상이 살아 있는 것을 @p outListMark 뒤에 더합니다. */
         void appendSeatMarks( vector<CoopPing>& outListMark ) const;
         void ensureSeats();
+        /** @brief 빈 자리 @p seat 를 @p connectionID 의 것으로 적고, 권위 월드면 플레이어 · 폰 · 함께 하는 퀘스트를 갖춥니다. */
+        void occupySeat( uint32 seat, int32 connectionID, uint64 principal );
         /** @brief 첫 굴림 앞에 씨앗을 한 번 넣습니다. 플레이 시작에 넣으면 되살린 난수 상태를 덮는다. */
         void ensureSeeded();
         /** @brief 자리 @p seat 를 지금 쥔 조종자(사람이면 플레이어, 아니면 AI)의 오브젝트입니다. */
