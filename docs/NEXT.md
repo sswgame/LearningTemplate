@@ -68,6 +68,7 @@
 - 오버월드 선택지 화면(`w-overworld`, `w-contentin` 위): 검토 필수 7 건을 고치는 중.
 - DLC 팩 쿠킹(`w-dlc`, `w-contentin` 위): 검토 필수 2 건(AppID 0 인 DLC 팩이 누구에게나 붙음, 빈 `-cook-dlc=` 가 전체 굽기)을 고치는 중.
 - 미니게임 정의를 팩마다 XML 하나로(`w-minigames`, `w-contentin` 위): 정의 69 개를 `hub.minigames.xml` · `dev.minigames.xml` 로 옮김. 검토 중. `w-scenfill-s36` · `s45` 를 합친 뒤 옮김 스크립트를 다시 돌린다.
+- 에디터 3D 렌더 썸네일 · 미리보기 하늘과 도형 고르기(`w-thumb3d`): 검토 중. 통합 때 캡처를 눈으로 보고 `content_thumbnails` 시간을 잰다.
 - 빠진 시나리오(`w-scenfill-s1` · `s2` · `s36` · `s45` · `s7`): 묶음 검토 중. `s2` 6 개 · `s36` 11 개는 실행 값을 알아야 해 남았다.
 - 데이터 접근 · 이름 하드코딩(`w-hardcode`): 경로 8 건은 커밋, 이름 · 아이디 36 묶음은 고치는 중.
 - 리눅스 빌드 고침(`w-linuxbuild`): WSL 빌드 · 단위 테스트 중.
