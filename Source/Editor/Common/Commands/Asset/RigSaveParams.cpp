@@ -13,6 +13,7 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -58,6 +59,7 @@ namespace sw::editor
                 string_view _xml;
             };
 
+            static constexpr const utf8* kRootElement          = "RigAsset";
             static constexpr string_view kTargetPlaceholder    = "{target}";
             static constexpr string_view kArrBonePlaceholder[] = { "{bone}", "{bone1}", "{bone2}", "{bone3}" };
 
@@ -199,19 +201,48 @@ namespace sw::editor
                 return XMLFields::getFieldAttributeName( params, params.*pField );
             }
 
-            /** @brief @p list 에 이름 칸 @p nameKey 가 @p name 인 줄이 있으면 true 입니다. */
+            /**
+             * @brief 리그 글을 고쳐 쓸 문서로 읽고 루트를 돌려줍니다. 읽지 못하면 무효 노드입니다.
+             * @details 주석을 남기고, 부모(`_base`) · 조건(`_when`)을 펼치지 않은 파일 그대로다 — `XMLReadUtil::parseRoot` 로 읽어 되쓰면 둘 다 파일에서 사라진다.
+             */
+            static XMLNode parseForEdit( XMLDocument& outDocument, string_view xmlText, string_view sourceLabel )
+            {
+                return outDocument.parseKeepingComments( xmlText, sourceLabel ) ? outDocument.getRoot( kRootElement ) : XMLNode{};
+            }
+
+            /** @brief 변형 루트 @p root 가 부모에서 물려받는 것만 든 리그를 @p outInherited 에 읽습니다. 못 읽으면 false 이고 읽기가 까닭을 남긴다. */
+            [[nodiscard]] static bool loadInherited( const XMLNode& root, string_view sourceLabel, RigAsset& outInherited )
+            {
+                XMLDocument document;
+                document.appendRoot( kRootElement ).setAttribute( DataInheritance::kBaseAttribute, root.getAttributeText( DataInheritance::kBaseAttribute ) );
+                return outInherited.loadFromDetachedText( document.saveToString(), sourceLabel );
+            }
+
+            /** @brief 목록의 자식 @p item 이 이름 칸 @p nameKey 가 @p name 인 줄이면 true 입니다(주석은 줄이 아니다). */
+            static bool isNamedItem( const XMLNode& item, const string& nameKey, const hashed_string& name )
+            {
+                return item.isElement() && hashed_string( string_view{ item.getAttributeText( nameKey.c_str() ) } ) == name;
+            }
+
+            /** @brief `isNamedItem` 이면서 값을 적은 줄이면 true 입니다. 물려받은 것을 빼는 `_op="Remove"` 줄은 같은 이름을 다시 더한 줄과 나란히 있을 수 있고 칸이 없다. */
+            static bool isNamedValueItem( const XMLNode& item, const string& nameKey, const hashed_string& name )
+            {
+                return isNamedItem( item, nameKey, name ) && string_view{ item.getAttributeText( DataInheritance::kOpAttribute ) } != DataInheritance::kOpRemove;
+            }
+
+            /** @brief @p list 에 이름이 @p name 인 값 줄이 있으면 true 입니다. */
             static bool hasNamedItem( const XMLNode& list, const string& nameKey, const hashed_string& name )
             {
                 for ( const XMLNode item : list.children() )
                 {
-                    if ( hashed_string( string_view{ item.getAttributeText( nameKey.c_str() ) } ) == name )
+                    if ( isNamedValueItem( item, nameKey, name ) )
                         return true;
                 }
                 return false;
             }
 
             /**
-             * @brief @p list 에서 이름이 @p name 인 줄마다 @p write( 줄, bOverride ) 를 부릅니다. 변형(@p bVariant)인데 줄이 없으면 덮어쓰기 줄을 먼저 더한다.
+             * @brief @p list 에서 이름이 @p name 인 값 줄마다 @p write( 줄, bOverride ) 를 부릅니다. 변형(@p bVariant)인데 줄이 없으면 덮어쓰기 줄을 먼저 더한다.
              * @return 그 이름의 줄이 하나도 없으면 false 입니다.
              */
             template <typename TWrite>
@@ -223,7 +254,7 @@ namespace sw::editor
                 bool bFound = false;
                 for ( XMLNode item : list.children() )
                 {
-                    if ( hashed_string( string_view{ item.getAttributeText( nameKey.c_str() ) } ) != name )
+                    if ( isNamedValueItem( item, nameKey, name ) == false )
                         continue;
                     bFound = true;
                     write( item, bOverride );
@@ -231,24 +262,29 @@ namespace sw::editor
                 return bFound;
             }
 
-            /** @brief @p list 에서 이름이 @p name 인 줄을 서브트리째 뺍니다. 그 이름의 줄이 파일에 없으면 false 입니다. */
-            static bool removeNamedItem( const XMLNode& list, const string& nameKey, const hashed_string& name )
+            /** @brief @p list 에서 이름이 @p name 인 줄을 모두(`_op="Remove"` 줄도) 서브트리째 뺍니다. 그 이름의 줄이 파일에 없으면 false 입니다. */
+            static bool removeNamedItems( const XMLNode& list, const string& nameKey, const hashed_string& name )
             {
+                vector<XMLNode> listItem; // 지운 노드에서는 다음 형제로 갈 수 없다 — 먼저 모은다
                 for ( const XMLNode item : list.children() )
                 {
-                    if ( item.isElement() && hashed_string( string_view{ item.getAttributeText( nameKey.c_str() ) } ) == name )
-                        return list.removeChild( item );
+                    if ( isNamedItem( item, nameKey, name ) )
+                        listItem.push_back( item );
                 }
-                return false;
+                for ( const XMLNode& item : listItem )
+                {
+                    (void)list.removeChild( item );
+                }
+                return listItem.empty() == false;
             }
         };
     } // namespace
 
     bool RigSaveParams::rewriteRigXML( string_view xmlText, string_view sourceLabel, const RigSaveParams& saveParams, string& outXMLText )
     {
-        XMLDocument document;
-        XMLNode     root;
-        if ( XMLReadUtil::parseRoot( document, xmlText, sourceLabel, "RigAsset", root ) != XMLRootStatus::Found )
+        XMLDocument   document;
+        const XMLNode root = RigSaveParamsInternal::parseForEdit( document, xmlText, sourceLabel );
+        if ( root.isValid() == false )
         {
             SW_LOG_ERROR_ID( "RigFileRewrite.RigMalformedXMLRig", "Rig '%#': malformed XML, rig settings not saved", sourceLabel );
             return false;
@@ -266,10 +302,21 @@ namespace sw::editor
         }
         // 노드 저작 — 빼기 → 칸 고치기 → 더하기 차례다(뺀 이름으로 새 노드를 더할 수 있다).
         const string nodeNameKey = RigSaveParamsInternal::getKey( &RigNodeCommonParams::_name );
+        RigAsset     inherited; // 변형에서 뺄 때만 채운다
+        const bool   bNeedsInherited = bVariant && saveParams._listRemovedNode.empty() == false;
+        if ( bNeedsInherited && RigSaveParamsInternal::loadInherited( root, sourceLabel, inherited ) == false )
+            return false;
         for ( const hashed_string& name : saveParams._listRemovedNode )
         {
-            // 변형이 물려받기만 한 노드는 파일에 줄이 없다 — 아래에서 다시 읽어 남아 있으면 `_op="Remove"` 줄을 적는다.
-            if ( RigSaveParamsInternal::removeNamedItem( nodes, nodeNameKey, name ) == false && bVariant == false )
+            const bool bRemoved = RigSaveParamsInternal::removeNamedItems( nodes, nodeNameKey, name );
+            if ( VectorUtil::findBy<&RigNode::getName>( inherited.getNodes(), name ) != nullptr )
+            {
+                // 물려받은 노드는 줄을 빼도 남는다 — `_op="Remove"` 줄을 적는다. 상속은 줄을 차례로 얹으므로 같은 이름을 다시 더하는 줄보다 앞이어야 한다.
+                const XMLNode removal = nodes.appendChild( kXMLItemTag );
+                removal.setAttribute( nodeNameKey.c_str(), name.view() );
+                removal.setAttribute( DataInheritance::kOpAttribute, DataInheritance::kOpRemove );
+            }
+            else if ( bRemoved == false )
             {
                 SW_LOG_ERROR_ID( "RigFileRewrite.RemovedNodeNotInFile", "리그 '%#': 노드 '%#' 가 파일에 없어 빼지 못했다", sourceLabel, name.c_str() );
                 return false;
@@ -340,27 +387,10 @@ namespace sw::editor
                 return false;
             }
         }
-        string   text = document.saveToString();
-        RigAsset check;
+        const string text = document.saveToString();
+        RigAsset     check;
         if ( check.loadFromDetachedText( text, sourceLabel ) == false )
             return false; // 다시 읽기가 이유를 남겼다
-        // 변형에서 뺀 노드가 부모에서 물려받은 것이면 줄을 빼도 남는다 — 그 이름에 `_op="Remove"` 줄을 적고 다시 읽어 본다.
-        bool bInheritedNodeRemoved = false;
-        for ( const hashed_string& name : saveParams._listRemovedNode )
-        {
-            if ( VectorUtil::findBy<&RigNode::getName>( check.getNodes(), name ) == nullptr )
-                continue;
-            const XMLNode removal = nodes.appendChild( kXMLItemTag );
-            removal.setAttribute( nodeNameKey.c_str(), name.view() );
-            removal.setAttribute( DataInheritance::kOpAttribute, DataInheritance::kOpRemove );
-            bInheritedNodeRemoved = true;
-        }
-        if ( bInheritedNodeRemoved )
-        {
-            text = document.saveToString();
-            if ( check.loadFromDetachedText( text, sourceLabel ) == false )
-                return false;
-        }
         outXMLText = text;
         return true;
     }
@@ -404,9 +434,9 @@ namespace sw::editor
     {
         using Internal = RigSaveParamsInternal;
         outListAttribute.clear();
-        XMLDocument document;
-        XMLNode     root;
-        if ( XMLReadUtil::parseRoot( document, xmlText, sourceLabel, "RigAsset", root ) != XMLRootStatus::Found )
+        XMLDocument   document;
+        const XMLNode root = Internal::parseForEdit( document, xmlText, sourceLabel );
+        if ( root.isValid() == false )
             return;
         const RigAssetRootParams rootShape{};
         const XMLNode            nodes = XMLFields::findFieldChild( root, rootShape, rootShape._listNode );
@@ -418,7 +448,7 @@ namespace sw::editor
         const string enabledKey = Internal::getKey( &RigNodeCommonParams::_bEnabled );
         for ( const XMLNode item : nodes.children() )
         {
-            if ( item.isElement() == false || hashed_string( string_view{ item.getAttributeText( nameKey.c_str() ) } ) != nodeName )
+            if ( Internal::isNamedValueItem( item, nameKey, nodeName ) == false )
                 continue;
             // 본 · 대상 칸인지는 그 종류의 틀이 정한다.
             const Internal::NodeTemplate* const pTemplate = Internal::findNodeTemplate( hashed_string( string_view{ item.getAttributeText( typeKey.c_str() ) } ) );
@@ -481,6 +511,10 @@ namespace sw::editor
 
     string RigSaveParams::writeToRigFile( const PoseModifierComponent& modifier, const RigSaveParams& params, const utf8* pUndoLabel )
     {
+        // 노드 저작은 되돌리기로만 물릴 수 있다. 플레이 중의 기록은 Stop 이 버리고, 다시 읽은 리그가 실행 중인 인스턴스를 새로 묶어 저장하지 않은 가중치 · 켜짐도 사라진다.
+        const bool bEditsNodes = params._listAddedNode.empty() == false || params._listRemovedNode.empty() == false || params._listNodeAttribute.empty() == false;
+        if ( bEditsNodes && EditorPlaySessionSubsystem::validateSceneEdit( "Edit rig nodes" ) == false )
+            return string( "The rig was not changed - stop play (or wait for the bake) to add, remove or edit nodes" );
         EditorTransaction        transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         const string_view        rigPath  = modifier.getRigPath();
         const optional<DiskPath> readPath = EditorPaths::getAssetPaths().findLooseFile( rigPath );

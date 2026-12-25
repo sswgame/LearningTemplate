@@ -6,13 +6,21 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Common/Commands/Asset/RigSaveParams.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
@@ -40,6 +48,17 @@ namespace
         params._target   = hashed_string( "Grip" );
         params._listBone = { hashed_string( "bone4" ), hashed_string( "bone3" ), hashed_string( "bone2" ), hashed_string( "bone1" ), hashed_string( "bone0" ) };
         return params;
+    }
+
+    /** @brief @p text 에 @p part 가 나오는 횟수입니다. */
+    uint32 countText( string_view text, string_view part )
+    {
+        uint32 count = 0;
+        for ( size_t at = text.find( part ); at != string_view::npos; at = text.find( part, at + part.size() ) )
+        {
+            ++count;
+        }
+        return count;
     }
 } // namespace
 
@@ -237,6 +256,143 @@ SW_TEST_CASE( RigFileRewriteTest, VariantRemovesInheritedNodeAndAppends )
     SW_EXPECT_TRUE( asset.getNodes()[0]->getName() == hashed_string( "Shrink" ) );
     SW_EXPECT_NEAR( 0.25f, asset.getNodes()[0]->getWeight(), 1e-6f );
     SW_EXPECT_TRUE( asset.getNodes()[1]->getName() == hashed_string( "Turn" ) );
+}
+
+/**
+ * @brief [RigFileRewriteTest] 변형 저작 — 물려받은 노드를 뺀 뒤 같은 이름을 다시 더해도 그 노드의 칸을 읽고 고치고 뺄 수 있다
+ * @details 결함: `_op="Remove"` 줄과 다시 더한 줄이 이름이 같은데 첫 줄만 봐서, 칸이 비어 보이고 빼기는 Remove 줄만 지워 열쇠가 겹쳤다.
+ */
+SW_TEST_CASE( RigFileRewriteTest, VariantReaddedNodeCanBeEditedAndRemoved )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "readd_base.rig.xml" ), kAuthoringRigText ).has_value() );
+    const string                             baseID = test::ScopedScratchDomain::makeID( "readd_base.rig.xml" ).str();
+    StringBuilder<constant::buffer::kMax256> childTextBuilder;
+    childTextBuilder.appendFormat( "<RigAsset _base=\"%#\"><nodes /></RigAsset>", baseID );
+    const string        childText( childTextBuilder.view() );
+    const hashed_string shrink( "Shrink" );
+
+    RigSaveParams removeParams;
+    removeParams._listRemovedNode.push_back( shrink );
+    string removed;
+    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( childText, "readd_child.rig.xml", removeParams, removed ) );
+    SW_EXPECT_EQUAL( 1u, countText( removed, "_op=\"Remove\"" ) );
+
+    const expected<string> added = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( "Rotation" ), "Shrink" ) );
+    SW_REQUIRE_TRUE( added.has_value() );
+    RigSaveParams addParams;
+    addParams._listAddedNode.push_back( *added );
+    string restored;
+    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( removed, "readd_child.rig.xml", addParams, restored ) );
+
+    // 빼기와 같은 이름 더하기를 한 번에 해도 같은 글이다 — Remove 줄이 더한 줄보다 앞에 온다.
+    RigSaveParams replaceParams;
+    replaceParams._listRemovedNode.push_back( shrink );
+    replaceParams._listAddedNode.push_back( *added );
+    string replaced;
+    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( childText, "readd_child.rig.xml", replaceParams, replaced ) );
+    SW_EXPECT_EQUAL( restored, replaced );
+
+    vector<RigNodeAttribute> listAttribute;
+    RigSaveParams::collectNodeAttributes( restored, "readd_child.rig.xml", shrink, listAttribute );
+    const RigNodeAttribute* const pBone = VectorUtil::findBy<&RigNodeAttribute::_key>( listAttribute, string( "bone" ) );
+    SW_REQUIRE_NOT_NULL( pBone );
+    SW_EXPECT_EQUAL( string( "bone4" ), pBone->_value );
+    SW_EXPECT_TRUE( pBone->_kind == RigNodeAttributeKind::Bone );
+
+    RigSaveParams editParams;
+    editParams._listNodeAttribute.push_back( RigNodeAttributeSaveParams{ shrink, "bone", "bone2" } );
+    string edited;
+    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( restored, "readd_child.rig.xml", editParams, edited ) );
+    SW_EXPECT_EQUAL( 1u, countText( edited, "bone=\"bone2\"" ) ); // Remove 줄에는 칸을 적지 않는다
+
+    string removedAgain;
+    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( edited, "readd_child.rig.xml", removeParams, removedAgain ) );
+    SW_EXPECT_EQUAL( 1u, countText( removedAgain, "_op=\"Remove\"" ) );
+    RigAsset asset;
+    SW_REQUIRE_TRUE( asset.loadFromDetachedText( removedAgain, "readd_child.rig.xml" ) );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( asset.getNodes().size() ) );
+    SW_EXPECT_TRUE( asset.getNodes()[0]->getName() == hashed_string( "Follow" ) );
+}
+
+/** @brief [RigFileRewriteTest] 노드를 고치고 더하고 빼도 파일의 주석이 남는다 — 루트 앞 · 대상 목록 · 노드 앞 · 노드 안 */
+SW_TEST_CASE( RigFileRewriteTest, NodeEditsKeepComments )
+{
+    constexpr const utf8* kRigTextWithComments = R"(<!-- before root --><RigAsset><targets><!-- in targets --><item name="Grip" bone="bone0" /></targets><nodes>
+        <!-- before node -->
+        <item type="SpringChain" name="Tail"><!-- in node --><bones><item>bone3</item><item>bone4</item></bones></item>
+        <item type="ScaleBone" name="Shrink" bone="bone4" scale="0.5,0.5,0.5" />
+    </nodes></RigAsset>)";
+    const expected<string> added = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( "Rotation" ), "Turn" ) );
+    SW_REQUIRE_TRUE( added.has_value() );
+    RigSaveParams params;
+    params._listRemovedNode.push_back( hashed_string( "Shrink" ) );
+    params._listNodeAttribute.push_back( RigNodeAttributeSaveParams{ hashed_string( "Tail" ), "damping", "0.3" } );
+    params._listAddedNode.push_back( *added );
+    params._listNode.push_back( RigNodeSaveParams{ hashed_string( "Tail" ), 0.5f, true } );
+    RigTargetSaveParams grip;
+    grip._name        = hashed_string( "Grip" );
+    grip._translation = float3{ 0.0f, 1.0f, 0.0f };
+    grip._rotation    = quaternion::Identity;
+    params._listTarget.push_back( grip );
+    string written;
+    SW_REQUIRE_TRUE( RigSaveParams::rewriteRigXML( kRigTextWithComments, "commented.rig.xml", params, written ) );
+    for ( const utf8* pComment : { "<!-- before root -->", "<!-- in targets -->", "<!-- before node -->", "<!-- in node -->" } )
+    {
+        SW_EXPECT_EQUAL( 1u, countText( written, pComment ) );
+    }
+
+    RigAsset asset;
+    SW_REQUIRE_TRUE( asset.loadFromDetachedText( written, "commented.rig.xml" ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( asset.getNodes().size() ) );
+    SW_EXPECT_NEAR( 0.5f, asset.getNodes()[0]->getWeight(), 1e-6f );
+    SW_EXPECT_TRUE( asset.getNodes()[1]->getName() == hashed_string( "Turn" ) );
+}
+
+/** @brief [RigFileRewriteTest] 플레이 중에는 노드를 더하고 빼고 고치는 되쓰기를 거절하고 파일을 건드리지 않는다 — 그 되돌리기 단계는 Stop 이 버려 물릴 수 없다 */
+SW_TEST_CASE( RigFileRewriteTest, NodeAuthoringIsRefusedDuringPlay )
+{
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              rigFile = domain.makeDiskPath( "playing.rig.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( rigFile, kAuthoringRigText ).has_value() );
+
+    SubsystemCollection        scope;
+    SceneSubsystem             sceneManager;
+    EditorPlaySessionSubsystem session;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &session ) );
+    const ScopedEditorScope  scopedEditor( scope );
+    GameObjectManager* const pObjects = Scene::findObjectManager( sceneManager.createEmptyActiveScene( "Play" ) );
+    SW_REQUIRE_NOT_NULL( pObjects );
+    GameObject* const pUnit = pObjects->createGameObject( hashed_string( "Unit" ) );
+    SW_REQUIRE_NOT_NULL( pUnit );
+    PoseModifierComponent* const pModifier = pUnit->addComponent<PoseModifierComponent>();
+    SW_REQUIRE_NOT_NULL( pModifier );
+    pModifier->setRigPath( test::ScopedScratchDomain::makeID( "playing.rig.xml" ).str() );
+
+    // 모듈 리로드 너머로 플레이를 이어받는 길로 세션을 "플레이 중" 으로 만든다(쓰기 열쇠 없이 되는 공개 길).
+    PlaySessionData playing;
+    playing._state = PlaySessionState::Playing;
+    sceneManager.stashPlaySnapshot( EditorPlaySessionSubsystem::saveSessionState( playing ) );
+    SW_REQUIRE_TRUE( session.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_FALSE( EditorPlaySessionSubsystem::allowsSceneEdits() );
+
+    SW_EXPECT_LOG( "Editor.SceneEditRefused" );
+    const expected<string> added = RigSaveParams::makeNodeXML( makeTemplateParams( hashed_string( "Rotation" ), "Turn" ) );
+    SW_REQUIRE_TRUE( added.has_value() );
+    RigSaveParams addParams;
+    addParams._listAddedNode.push_back( *added );
+    RigSaveParams removeParams;
+    removeParams._listRemovedNode.push_back( hashed_string( "Follow" ) );
+    RigSaveParams editParams;
+    editParams._listNodeAttribute.push_back( RigNodeAttributeSaveParams{ hashed_string( "Shrink" ), "bone", "bone2" } );
+    for ( const RigSaveParams* pParams : { &addParams, &removeParams, &editParams } )
+    {
+        SW_EXPECT_TRUE( RigSaveParams::writeToRigFile( *pModifier, *pParams, "Test Rig Edit" ) != RigSaveParams::kSavedStatus );
+        string text;
+        SW_REQUIRE_TRUE( FileUtil::readTextFile( rigFile, text ).has_value() );
+        SW_EXPECT_EQUAL( string( kAuthoringRigText ), text );
+    }
 }
 
 /** @brief [RigFileRewriteTest] 노드 칸 모으기 — 이름 · 종류 · 가중치 · 켜짐은 빼고, 본 · 대상 칸은 고르기 칸으로, 그 밖은 글로 답한다 */

@@ -4,7 +4,7 @@
  * @details 언리얼 Control Rig 의 디버그 보기와 Animation Blueprint 디버그, 유니티 Animation Rigging 의 Rig 가중치 · 제약 켜짐에 해당합니다.
  *          고친 값은 실행 중인 인스턴스의 노드 복제본에 들어가고, "Save to rig" 를 누르면 리그 에셋(`*.rig.xml`)의 노드 `weight` · `enabled` 에
  *          되써 넣는다(`RigSaveParams::writeToRigFile` — 다른 키는 그대로, 결과를 다시 읽어 규칙을 본다). 되돌리기는 문서 명령(`EditorTransaction::push`)으로 기록한다.
- *          노드 저작(더하기 · 빼기 · 칸 고치기)은 리그 파일을 바로 고치고 플레이 밖에서도 된다 — 창이 리그 파일을 유닛 스켈레톤에 묶어 줄을 보인다. 가중치 · 켜짐 · 기즈모는
+ *          노드 저작(더하기 · 빼기 · 칸 고치기)은 리그 파일을 바로 고치고 플레이 밖에서만 된다(플레이 중의 되돌리기 기록은 Stop 이 버린다) — 창이 리그 파일을 유닛 스켈레톤에 묶어 줄을 보인다. 가중치 · 켜짐 · 기즈모는
  *          실행 중인 인스턴스의 값이라 플레이 중에만 고친다.
  *          고른 노드가 쓰는 본은 디버그 드로우 큐에 구와 이름으로 표시한다.
  *          대상 표에서 자기 유닛 대상(본 · 소켓)의 "Gizmo" 를 켜면 뷰포트 시각화 "Rig Target"(`RigTargetGizmoVisualizer`)이 그 대상에 기즈모를 놓고, 끌기를 놓으면 대상의
@@ -195,7 +195,10 @@ namespace sw::editor
 
     void RigDebugPanel::drawNodeAuthoring( int32 tableFlags )
     {
-        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._bCanSave == SW_FALSE );
+        const bool bEditsAllowed = allowsSceneEdits();
+        if ( bEditsAllowed == false )
+            ImGui::TextDisabled( "%s", SW_LOCTEXT( "EditorRigDebug", "StopToEditNodes", "Stop play to add, remove or edit nodes - undo steps made during play are lost" ) );
+        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._bCanSave == SW_FALSE || bEditsAllowed == false );
         // 더하기 줄 — 종류와 본을 고르면 그 종류의 필수 칸을 고른 본(과 조상) · 대상으로 채운 노드를 리그 파일 끝에 더한다.
         // 콤보의 빈 칸 글이 이름표다(종류 · 본 · 대상). 틀이 없는 종류(키트 노드 · Jiggle)는 목록에 없다 — 리그 파일에 손으로 적는다.
         EditorChrome::setNextItemWidthColumns( kPickColumns );
@@ -242,6 +245,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCTEXT( "EditorRigDebug", "NodeHasNoFields", "This node has no fields in this rig file (a variant inherits it from its base rig)" ) );
             return;
         }
+        ImGui::TextDisabled( "%s", SW_LOCTEXT( "EditorRigDebug", "OnlyWrittenFields", "Only fields written in the rig file are listed - add optional fields in the file" ) );
         const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##rig_node_fields", { { "Field" }, { "Value" } }, tableFlags );
         if ( table.isOpen() == false )
             return;

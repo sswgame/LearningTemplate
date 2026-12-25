@@ -423,8 +423,9 @@ namespace sw::editor
             return;
         RigSaveParams params;
         params._listRemovedNode.push_back( pInstance->getNode( nodeIndex ).getName() );
-        _status       = RigSaveParams::writeToRigFile( *pModifier, params, "Remove Rig Node" );
-        _selectedNode = nullopt; // 뒤 노드의 번호가 당겨진다
+        _status = RigSaveParams::writeToRigFile( *pModifier, params, "Remove Rig Node" );
+        if ( _status == RigSaveParams::kSavedStatus )
+            _selectedNode = nullopt; // 뒤 노드의 번호가 당겨진다
     }
 
     void RigDebugViewModel::setNodeAttribute( uint32 nodeIndex, string_view key, string_view value )

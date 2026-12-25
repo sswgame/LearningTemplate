@@ -116,7 +116,7 @@ namespace sw::editor
         /**
          * @brief 종류 @p typeName 의 노드를 리그 파일 끝에 더합니다. 필수 칸은 본 @p boneName(과 그 조상) · 대상 @p targetName 으로 채운다(`RigSaveParams::makeNodeXML`).
          * @details 이름은 종류 이름에서 겹치지 않게 짓는다. 틀이 없는 종류 · 조상이 모자란 본 · 대상이 필요한데 빈 경우 · 스켈레톤에 묶이지 않는 노드는 쓰지 않고 까닭을 상태 줄에 둔다.
-         *          파일 글 전후가 되돌리기 한 단계다.
+         *          파일 글 전후가 되돌리기 한 단계다. 노드 저작 셋(더하기 · 빼기 · 칸 고치기)은 플레이 중에 거절된다(`RigSaveParams::writeToRigFile`).
          */
         void addNode( string_view typeName, string_view boneName, string_view targetName );
         /** @brief 노드 @p nodeIndex 를 리그 파일에서 뺍니다(되돌리기 한 단계). 마지막 하나는 빼지 않는다 — 노드 없는 리그는 읽히지 않는다. */

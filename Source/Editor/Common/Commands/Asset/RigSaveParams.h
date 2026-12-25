@@ -84,9 +84,9 @@ namespace sw::editor
         /**
          * @brief 리그 파일 글(@p xmlText)에서 노드를 빼고 · 노드 속성을 고치고 · 노드를 더하고, 노드 `weight` · `enabled` 와 대상 `translation` · `rotation` 을
          *        @p params 의 값으로 바꾼 글을 @p outXMLText 에 씁니다(리그 디버그 창의 "Save to rig" · 노드 저작과 대상 오프셋 기즈모).
-         * @details 다른 속성 · 요소는 그대로 둔다 — 쓰는 쪽이 노드 · 대상 종류를 몰라도 된다. `enabled` 는 끈 노드이거나 파일에 이미 있을 때만, `translation` · `rotation` 은
+         * @details 다른 속성 · 요소 · 주석은 그대로 둔다 — 쓰는 쪽이 노드 · 대상 종류를 몰라도 된다. `enabled` 는 끈 노드이거나 파일에 이미 있을 때만, `translation` · `rotation` 은
          *          0 · 단위가 아니거나 파일에 이미 있을 때만 쓴다(적지 않음 = 기본). `rotation` 은 도 단위 [피치, 요, 롤]이다(읽기와 같은 배치).
-         *          변형(`_base`) 파일에서 물려받은 노드를 빼면 `_op="Remove"` 줄을 적는다. 노드 종류는 바꾸지 않는다 — 종류마다 칸이 달라 빼고 새로 더한다
+         *          변형(`_base`) 파일에서 물려받은 노드를 빼면 `_op="Remove"` 줄을 적는다(같은 이름을 다시 더하면 그 줄 뒤에 온다). 노드 종류는 바꾸지 않는다 — 종류마다 칸이 달라 빼고 새로 더한다
          *          (유니티 Animation Rigging 의 제약 컴포넌트 · 언리얼 Control Rig 노드도 종류를 바꾸지 못한다).
          *          이름의 노드 · 대상이 없거나 결과가 리그 규칙에 맞지 않으면(다시 읽어 본다) 오류를 남기고 false 이며 @p outXMLText 는 그대로다.
          */
@@ -121,7 +121,8 @@ namespace sw::editor
          * @brief @p modifier 의 리그 파일에 @p params 를 되써 넣고 상태 줄 글을 돌려줍니다(성공하면 `kSavedStatus`). 다른 키는 그대로 둡니다(`rewriteRigXML`).
          * @details 파일 감시가 쓴 파일을 다시 읽으면 같은 리그를 쓰는 모든 인스턴스가 새 값으로 다시 바인딩된다. @p pUndoLabel 이 있으면 파일 글 전후를
          *          되돌리기로 기록한다(대상 오프셋 · 노드 저작 — 인스턴스 값이 아니라 파일이 바뀐다). 노드를 더하거나 노드 칸을 고친 되쓰기는
-         *          @p modifier 의 유닛 스켈레톤에 묶이는지 먼저 보고(`canBindNodes`), 못 묶으면 쓰지 않는다.
+         *          @p modifier 의 유닛 스켈레톤에 묶이는지 먼저 보고(`canBindNodes`), 못 묶으면 쓰지 않는다. 노드 저작(더하기 · 빼기 · 칸 고치기)은
+         *          씬 편집이 잠긴 동안(플레이 · 베이크) 거절한다 — 플레이 중의 되돌리기 기록은 Stop 이 버려 물릴 수 없다.
          */
         static string writeToRigFile( const PoseModifierComponent& modifier, const RigSaveParams& params, const utf8* pUndoLabel );
 
