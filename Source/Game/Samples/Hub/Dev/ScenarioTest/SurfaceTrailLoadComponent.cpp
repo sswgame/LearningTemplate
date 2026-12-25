@@ -68,11 +68,11 @@ namespace sw
     {
         Component::onTick( context );
         _walkedDistance += _walkSpeed * context.getDeltaTime().count();
-        const GameObjectManager* pManager = getOwner().getManager();
-        const bool               bMoved   = _walkerCount > 0 && _walkedDistance > _markedDistance;
-        if ( pManager == nullptr || bMoved == false )
+        const bool bMoved = _walkerCount > 0 && _walkedDistance > _markedDistance;
+        if ( bMoved == false )
             return;
-        pManager->executeOrDeferPostTickOnComponent( *this, []( SurfaceTrailLoadComponent& self, GameObjectManager& manager )
+        // 변형 층은 씬 서브시스템이다 — 틱 뒤에 찍는다.
+        context.deferPostTickOnComponent( *this, []( SurfaceTrailLoadComponent& self, GameObjectManager& manager )
         { self.markWalkerTrail( manager ); } );
     }
 
