@@ -458,7 +458,8 @@ namespace sw
     optional<bool> JSONValue::readSecretField( const hashed_string& fieldTypeName, void* pField ) const
     {
         // `isSecretType` 은 세 형식(`SecretBytes` · `Secret32` 까지)에 참이라 여기 쓰지 않는다 — 그 둘을 `SecretText` 로 읽으면 칸의 메모리를 덮어쓴다
-        if ( fieldTypeName != SecretText::StaticType()->_name )
+        static const hashed_string s_secretTextName{ SecretText::kTypeName };
+        if ( fieldTypeName != s_secretTextName )
             return nullopt;
         return readSecret( *static_cast<SecretText*>( pField ) );
     }
