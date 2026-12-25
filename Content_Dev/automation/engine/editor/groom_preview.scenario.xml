@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  에디터 시나리오 — 그룸 미리보기(메시 미리보기 창): 창을 열고 Quick Open 으로 개발 그룸(dev/grooms/side_part_bob.groom — Alembic 에서 임포트한 가닥 2400)을 고르면
+  창이 그 그룸을 문서로 받아 미리보기 대상에 가닥 컴포넌트(StrandHairComponent)를 붙여 걸고, LOD 표 대신 가닥 수 · 가닥당 점 수 · 굵기를 보인다. 렌더러가 그 씬을 창의 렌더 타깃에 그린다.
+  이어 표본 메시(crate_medium.mesh)를 열면 같은 창이 메시로 돌아간다(가닥을 떼고 메시를 다시 보인다 — 메시의 정점 수가 읽힌다).
+  감시 값: Editor.MeshPreviewGroomStrands(연 그룸의 가닥 수) → Editor.MeshPreviewSceneFrames(그렸다) → Editor.MeshPreviewVertexCount(메시로 돌아왔다).
+  실행: App -EnableEditor -scenario=dev/automation/engine/editor/groom_preview.scenario.xml -unattended
+-->
+<Scenario name="editor.groom_preview" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
+	<ResizeWindow width="1920" height="1080"/>
+	<Variable name="gv_editorUiScale" value="1"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus mesh_preview"/>
+	<EditorWaitStable/>
+	<EditorKey key="Ctrl+P"/>
+	<EditorWaitStable/>
+	<EditorText value="side_part_bob.groom"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.MeshPreviewGroomStrands" equals="2400" timeoutFrames="600"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.MeshPreviewSceneFrames" atLeast="60" timeoutFrames="600"/>
+	<EditorWaitStable/>
+	<!-- 메시로 돌아간다 -->
+	<EditorKey key="Ctrl+P"/>
+	<EditorWaitStable/>
+	<EditorText value="crate_medium.mesh"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Editor.MeshPreviewVertexCount" atLeast="3" timeoutFrames="600"/>
+	<Expect watch="Editor.MeshPreviewDrawnLOD" equals="0"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>
