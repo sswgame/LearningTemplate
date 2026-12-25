@@ -145,7 +145,7 @@ namespace sw
          * @details 창 수명은 App 이 쥐고 있으므로 여기서는 의사만 알립니다.
          */
         bool isQuitRequested() const { return _pQuitRequest != nullptr && _pQuitRequest->isRequested(); }
-        /** @brief App 이 돌려줄 종료 코드입니다(요청이 없었으면 `Passed`). `shutdown` 전에 읽는다 — 요청 서브시스템이 함께 사라진다. */
+        /** @brief 호스트가 돌려줄 종료 코드입니다(요청이 없었으면 `Passed`). `shutdown` 직전에 읽는다(`HostLaunch::shutdownEngine`) — 요청 서브시스템이 함께 사라진다. */
         ProcessExitCode getExitCode() const { return _pQuitRequest != nullptr ? _pQuitRequest->getExitCode() : ProcessExitCode::Passed; }
         /**
          * @brief 창이 닫혀 루프가 끝났다고 알립니다(App 이 루프 뒤에 부른다). 프레임 관찰자가 종료 코드를 내면 그 코드로 정합니다

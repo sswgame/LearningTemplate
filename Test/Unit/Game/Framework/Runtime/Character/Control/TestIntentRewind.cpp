@@ -9,6 +9,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
@@ -463,6 +464,25 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
     player.update();
     SW_EXPECT_FALSE( player.hasDiverged() );
     SW_EXPECT_TRUE( player.isFinished() );
+}
+
+/**
+ * @brief [IntentRewindTest] 개발 구성은 다른 빌드가 기록한 파일을 경고하고 읽는다.
+ * @details 결함: 빌드 id 가 링크마다 달라 x64 가 기록한 리플레이를 ARM64 서버가 거절했고, 두 빌드의 결정성을 견줄 길이 없었다. 배포가 넘기는 빌드 id 의 거절은 `TestReplayFile` 이 본다.
+ */
+SW_TEST_CASE( IntentRewindTest, ReplayFromAnotherBuildIsReadWithAWarning )
+{
+    const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
+    SW_REQUIRE_TRUE( buildID.has_value() );
+    const AbsolutePath path = test::makeScratchPath( "anotherbuild.swreplay" );
+    SW_REQUIRE_TRUE( ReplayFile{ *buildID }.writeFile( path ).has_value() );
+    SW_EXPECT_TRUE( ReplaySubsystem::readFile( path ).has_value() );
+
+    SW_REQUIRE_TRUE( ReplayFile{ *buildID + 1 }.writeFile( path ).has_value() );
+    SW_EXPECT_LOG( "ReplaySubsystem.OtherBuild" );
+    const expected<ReplayFile> other = ReplaySubsystem::readFile( path );
+    SW_REQUIRE_TRUE( other.has_value() );
+    SW_EXPECT_EQUAL( *buildID + 1, other->getBuildID() );
 }
 
 /**

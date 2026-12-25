@@ -147,8 +147,8 @@ namespace sw
 
         /** @brief 창을 만들고 모듈과 엔진을 초기화합니다. */
         [[nodiscard]] bool initialize( int32 argc, utf8* pArgv[], const IContentFileSource* pFileSource );
-        /** @brief 모든 자원을 해제합니다. */
-        void shutdown();
+        /** @brief 모든 자원을 해제합니다. @return 엔진 · 게임이 청한 종료 코드입니다(`HostLaunch::shutdownEngine`. 요청이 없었으면 `Passed`). */
+        [[nodiscard]] ProcessExitCode shutdown();
         /**
          * @brief 메인 루프에 들어갈 준비를 합니다. 루프는 플랫폼 진입점이 돌린다(데스크톱은 `main` 의 `while`, 웹 · 모바일은 프레임 콜백).
          * @return 돌 루프가 있으면 true 입니다. 헤드리스 부팅 · 한 번 하고 끝나는 작업은 false 이고 그때는 `updateMainLoop` · `endMainLoop` 를 부르지 않습니다.
@@ -158,12 +158,10 @@ namespace sw
         [[nodiscard]] bool updateMainLoop();
         /** @brief 루프가 끝났습니다. */
         void endMainLoop();
-        /** @brief 루프를 끝낸 앱을 내리고 종료 코드를 돌려줍니다(`endMainLoop` → 종료 코드 → `shutdown`). 종료 코드는 내리기 전에 읽는다(시나리오 결과 — `QuitRequestSubsystem`). */
+        /** @brief 루프를 끝낸 앱을 내리고 `shutdown` 의 종료 코드를 돌려줍니다(시나리오 결과 — `QuitRequestSubsystem`). 시나리오 실행의 종료 감시가 그 코드를 바꿀 수 있다. */
         [[nodiscard]] int32 finishMainLoop();
         /** @brief `initialize` 가 false 를 돌려준 뒤의 프로세스 종료 코드입니다. 헤드리스 작업 · 기동 단계가 고른 코드가 있으면 그것, 이 기계 · 빌드가 그 RHI 백엔드를 못 돌리면 `kRHIUnusableHereExitCode`, 그 밖은 `ProcessExitCode::InitializationFailed` 입니다. */
         int32 getInitFailureExitCode() const;
-        /** @brief 루프가 끝난 뒤 돌려줄 종료 코드입니다(`Engine::getExitCode`. 요청이 없었으면 0). */
-        int32 getExitCode() const;
 
     private:
         /** @brief 부팅 열이 소유한 게임 호스트 루프입니다(형식은 구성이 정한다 — `HostLaunch::loadModuleLibraries`). 호스트 로더가 돌기 전과 `shutdown` 뒤에는 nullptr 입니다. */
@@ -487,16 +485,17 @@ namespace sw
         }
     }
 
-    void App::shutdown()
+    ProcessExitCode App::shutdown()
     {
         // 호스트 서브시스템을 선 순서의 역순으로 내린다(순서는 각 서비스 형식의 의존 선언 — 게임에 기대는 콘솔이 게임보다 먼저, 게임이 엔진보다 먼저).
         _launch.stopHostSubsystems();
 
         // 창은 엔진(RHI) 뒤에 파괴한다 — 소유자(MainWindow 서브시스템)가 RHI 에 기대는 순서로 내린다(제목은 창 안의 고정 버퍼라 누수 보고에 남지 않는다).
-        _launch.shutdownEngine();
+        const ProcessExitCode exitCode = _launch.shutdownEngine();
 
         // 주 창은 엔진 범위의 MainWindow 서브시스템이 소유한다 — 엔진 종료(RHI 가 내려간 뒤)가 파괴했다. 관찰 포인터만 비운다.
         _pWindow = nullptr;
+        return exitCode;
     }
 
     void App::onStartupFrameEnded()
@@ -537,7 +536,7 @@ namespace sw
     {
         framePacer.markFrameStart();
 
-        // 프로파일 실행(-gv_profileFrames=N, 개발 도구의 프레임 관찰자)과 자동화 시나리오(-scenario)는 스스로 끝난다(종료 코드는 `getExitCode`). 부모 프로세스는 표준 입력의 quit 으로 끝낸다(개발 도구 관찰자).
+        // 프로파일 실행(-gv_profileFrames=N, 개발 도구의 프레임 관찰자)과 자동화 시나리오(-scenario)는 스스로 끝난다(종료 코드는 `finishMainLoop`). 부모 프로세스는 표준 입력의 quit 으로 끝낸다(개발 도구 관찰자).
         if ( _launch.getEngine().isQuitRequested() )
         {
             _pWindow->forceClose();
@@ -699,11 +698,10 @@ namespace sw
     int32 App::finishMainLoop()
     {
         endMainLoop();
-        const int32 exitCode = getExitCode();
         // 시나리오 실행이면 종료도 감시한다 — 감시는 이 함수 끝(엔진이 다 내려간 뒤)에 놓인다.
         IDevToolsModule* const                     pDevToolsModule = _launch.findDevToolsModule();
         const unique_ptr<IAutomationShutdownWatch> shutdownWatch   = pDevToolsModule != nullptr ? pDevToolsModule->watchAutomationShutdown() : nullptr;
-        shutdown();
+        const int32                                exitCode        = static_cast<int32>( shutdown() ); // 프로세스 경계 — 엔진 안에서는 표의 열거형이다
         return shutdownWatch != nullptr ? shutdownWatch->resolveExitCode( exitCode ) : exitCode;
     }
 
@@ -727,11 +725,6 @@ namespace sw
         // 환경 탓(백엔드가 이 빌드에 없거나 드라이버가 기능을 주지 않음)은 테스트와 스크립트가 건너뜀으로 읽는 코드로 끝낸다. 그 밖은 초기화 실패다 —
         // 표에 없는 -1 로 끝내면 자동화가 크래시로 셌다(언리얼도 초기화 실패 코드를 따로 낸다). 까닭은 초기화가 오류 로그로 남겼다.
         return isRHIUnusableHere( _launch.getEngine().getRHIInitResult() ) ? kRHIUnusableHereExitCode : static_cast<int32>( ProcessExitCode::InitializationFailed );
-    }
-
-    int32 App::getExitCode() const
-    {
-        return static_cast<int32>( _launch.getEngine().getExitCode() ); // 프로세스 경계 — 엔진 안에서는 표의 열거형이다
     }
 
     void App::onConfigReloaded( const hashed_string& configTypeName )
@@ -780,7 +773,7 @@ namespace sw
         {
             // 종료 코드는 내리기 전에 고른다. 일부만 초기화된 서브시스템도 정해진 순서로 내려야 렌더 스레드 비우기 · 누수 리포트를 건너뛰지 않는다.
             const int32 exitCode = app->getInitFailureExitCode();
-            app->shutdown();
+            (void)app->shutdown(); // 기동 실패의 코드는 위에서 골랐다
             return exitCode;
         }
         // 루프는 여기서 돈다. Android 는 `android_main`(Host/App/Android)이 이 함수를 부르고, 메시지(ALooper)는 창의 `processMessages` 가 매 틱 비운다.

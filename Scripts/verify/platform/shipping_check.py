@@ -70,6 +70,7 @@ from common.project_paths import get_bin_dir, get_build_dir
 from common.run_process import run_process, spawn_process
 from common.cmake_build import run_cmake
 from assets.asset_guid import make_source_disk_path
+from network_sessions.replay_session import REPLAY_RECORD_TICKS, cut_replay_end
 from packaging.pack_files import PACK_FOLDER_NAME, list_pack_name_of_game, list_sibling_packs
 from packaging.pack_index import PackIndexError, read_pack_paths
 from verify.platform.shipping_image_scan import validate_shipping_images, validate_no_libraries
@@ -88,12 +89,8 @@ MAIN_WINDOW_CLASS = "SWEngineWindowClass_OWNDC"
 UNKNOWN_ARGUMENT_ERROR = "No argument matches"
 #: 리플레이 실행이 스스로 끝나기를 기다리는 상한(초) — 기동과 녹화 길이를 덮는다. 끝나면 바로 돌아온다.
 REPLAY_PLAY_TIMEOUT_SECONDS = START_TIMEOUT_SECONDS * 2 + EXIT_TIMEOUT_SECONDS
-#: 리플레이 녹화 줄이 기록할 틱 수(`-replayRecordTicks`) — 키 간격(60 틱)을 세 번 넘겨 탐색 키 · 프레임 dt · 상태 해시가 모두 담긴다.
-REPLAY_RECORD_TICKS = 180
 #: `.swreplay` 머리의 판 칸 위치(`ReplayFile` — `[표 SWRP][판 u32][빌드 id u64][CRC]`).
 REPLAY_VERSION_OFFSET = 4
-#: 잘림 줄이 녹화 파일 끝에서 떼는 바이트 수.
-REPLAY_CUT_BYTES = 5
 #: `-replay` 파일을 읽기 경계가 거절했을 때 리플레이 세션이 남기는 오류(`ReplaySubsystem::startLaunchRequest`).
 REPLAY_REFUSED_ERROR = "-replay could not read"
 
@@ -281,11 +278,6 @@ def _run_replay_copy(project_root: Path, name: str, suffix: str, alter: Callable
     return _run_replay_app(project_root, name, copy_path, AppExitCode.LoadError, list_expected_error)
 
 
-def _cut_replay_end(data: bytearray) -> bytes:
-    """끝 표시(표 · 덩이 수 · CRC 12 바이트)의 가운데를 자른다."""
-    return bytes(data[:-REPLAY_CUT_BYTES])
-
-
 def _raise_replay_version(data: bytearray) -> bytes:
     """머리의 판 칸(`[표 SWRP][판 u32]`, 리틀 엔디언)을 하나 올린다 — 새 빌드가 쓴 파일이다."""
     version = int.from_bytes(data[REPLAY_VERSION_OFFSET:REPLAY_VERSION_OFFSET + 4], "little")
@@ -294,7 +286,7 @@ def _raise_replay_version(data: bytearray) -> bytes:
 
 
 def run_replay_truncated(project_root: Path) -> SmokeResult:
-    return _run_replay_copy(project_root, "ReplayTruncated", ".truncated", _cut_replay_end, ["is not read: the end mark is cut", REPLAY_REFUSED_ERROR])
+    return _run_replay_copy(project_root, "ReplayTruncated", ".truncated", cut_replay_end, ["is not read: the end mark is cut", REPLAY_REFUSED_ERROR])
 
 
 def run_replay_newer_version(project_root: Path) -> SmokeResult:

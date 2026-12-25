@@ -111,6 +111,11 @@ class LinuxVerifyTest(unittest.TestCase):
             with self.subTest(action=action, fakes=fakes):
                 self.assertEqual(self.run_action(action, arguments, **fakes), want)
 
+    def test_server_runs_the_replay_session_last(self) -> None:
+        with mock.patch.object(linux_verify, "run_process", return_value=ProcessResult(return_code=0)) as run:
+            self.lines("server", [], run_cmake=ProcessResult(return_code=0))
+        self.assertEqual(run.call_args.args[0][2:], ["replay-session", "run", "--preset", linux_verify.LINUX_RELEASE_SERVER_PRESET])
+
     def test_all_records_failed_names_and_only_option(self) -> None:
         """all 은 빌드 뒤 지면 통과하지 못한 이름(unit · server · 체인)을 LINUX_FAILED_TESTS= 줄에 찍고, --only= 는 그 이름만 돈다(앞 실행의 진 기록을 잇는 preflight 의 linux 칸)."""
         every = ["unit", "server", *CHAINS]

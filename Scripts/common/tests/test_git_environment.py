@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 import common  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
-from common.git import (list_changed_files, list_tracked_files, make_hook_environment, move_tracked_file, read_head_commit,  # noqa: E402
+from common.git import (list_changed_files, list_tracked_files, list_tree_changes, make_hook_environment, move_tracked_file, read_head_commit,  # noqa: E402
                         run_git_or_raise, search_tracked_files)
 
 
@@ -56,6 +56,11 @@ class GitQueryTest(unittest.TestCase):
             run_fixture_git(root, "commit", "-q", "-m", "b")
             self.assertEqual(sorted(list_changed_files(root, first, "HEAD")), ["가.txt", "새/나.txt"])
             self.assertEqual(list_changed_files(root, first, "HEAD", diff_filter="A"), ["새/나.txt"])
+            self.assertEqual(list_tree_changes(root), [])
+            write_fixture_file(root / "새/나.txt", "b\n")
+            write_fixture_file(root / "notes/new.txt", "c\n")
+            self.assertEqual(len(list_tree_changes(root)), 2)   # 고친 파일과 새 파일
+            self.assertEqual(list_tree_changes(root, "notes", "없는 폴더"), ["?? notes/"])
             with self.assertRaises(RuntimeError):
                 search_tracked_files(root, "--없는-옵션")
 

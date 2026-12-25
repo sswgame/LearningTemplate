@@ -43,7 +43,7 @@ namespace sw
                 return pReplay;
             }
 
-            /** @brief 디스크 경로 인자 하나를 이 빌드의 리플레이로 읽습니다(`ReplaySubsystem::readFile`). 못 읽으면 까닭을 담은 실패입니다. */
+            /** @brief 디스크 경로 인자 하나를 리플레이로 읽습니다(`ReplaySubsystem::readFile`). 못 읽으면 까닭을 담은 실패입니다. */
             static expected<ReplayFile, DevCommandFailure> readReplay( const string& argument )
             {
                 const expected<AbsolutePath, DevCommandFailure> path = DevCommandRegistrySubsystem::readDiskPathArgument( argument );

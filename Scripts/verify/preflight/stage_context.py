@@ -19,7 +19,7 @@ from typing import Callable, Iterable, Iterator, Mapping, Sequence
 from common.automation_report_keys import ReportKey
 from common.script_command import find_command
 from common.exit_code import ExitCode
-from common.git import get_main_working_tree, run_git_or_raise
+from common.git import get_main_working_tree
 from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
 from common.project_constants import DIR_AUTOMATION, PUSHED_BASE
 from common.run_process import CancellationToken, run_process, spawn_process
@@ -54,11 +54,6 @@ class StageFailedError(Exception):
 
 def make_windows_failure(reason: str, sha: str) -> str:
     return f"WINDOWS_FAILED ({reason}) - Linux 를 돌리지 않는다 sha={sha}"
-
-
-def list_tree_changes(root: Path) -> list[str]:
-    """추적 파일의 고친 것 · 무시되지 않은 새 파일 — 있으면 sha 가 아닌 트리를 검증하는 것이다."""
-    return run_git_or_raise(["status", "--porcelain", "--untracked-files=normal"], cwd=root).splitlines()
 
 
 def read_lines(path: Path) -> list[str]:

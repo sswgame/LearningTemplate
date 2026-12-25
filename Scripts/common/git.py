@@ -152,6 +152,11 @@ def list_changed_files(cwd: Path, *revisions: str, pathspec: Sequence[str] = (),
             if path]
 
 
+def list_tree_changes(cwd: Path, *pathspec: str) -> list[str]:
+    """추적 파일의 고친 것 · 무시되지 않은 새 파일(`git status` 의 줄, `git diff` 는 새 파일을 못 본다) — 있으면 그 트리는 HEAD 커밋이 아니다. @p pathspec 이 없으면 모두."""
+    return run_git_or_raise(["status", "--porcelain", "--untracked-files=normal", "--", *pathspec], cwd=cwd).splitlines()
+
+
 def search_tracked_files(cwd: Path, *arguments: str) -> str:
     """`git grep <arguments>` 의 출력. 맞는 줄이 없으면(종료 코드 1) 빈 글이고, 그 밖의 실패는 멈춘다."""
     result = run_git(["grep", *arguments], cwd=cwd)

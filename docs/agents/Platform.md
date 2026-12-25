@@ -26,7 +26,14 @@ Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 �
 - 서버가 쓰지 않는 그래픽 · 셰이더 · 텍스처 포트는 `vcpkg.json` 의 `platform` 식(`linux & x64`)으로 arm64-linux 에서 뺀다. 새 포트가 x64 만 지어지면 같은 식을 쓴다.
 - 받는 도구(LLVM · Ninja)는 `SearchPaths.defaults.json` 의 `linux-arm64` 줄이다. 판을 올리면 `linux` 와 함께 바꾼다.
 - Linux 장비(x64 · ARM64)의 서버 프리셋은 `Linux-Release-Server`(개발) · `Linux-Shipping-Server`(배포)다. Windows 의 `Ninja-*-Server` 는 clang-cl · 유니티 빌드를 물려받아 프리셋의 호스트 조건이 Linux 를 막는다(Linux 는 유니티 없이 짓는 구성만 검증했다). 이 호스트의 서버 프리셋은 `project_constants.py` 의 `HOST_*_SERVER_PRESET`(CMake 는 `SW_HOST_*`)을 읽는다.
-- 빌드 · 검증은 장비에서 `python3 Scripts linux-verify server`. 배포 패키지는 장비에서 `python3 Scripts build-package --target Server`(호스트 빌드 `Linux-Release-Server` 가 먼저 있어야 한다)다.
+- `char` 는 어디서나 부호 있음이다(arm64 는 `-fsigned-char`, `Architecture.cmake`). 부호 없음으로 짓는 컴파일러는 `TargetMacroCheck.h` 가 멈춘다.
+- 팩은 x64 Linux 에서 구워 결과만 가져간다. 팩 형식에는 아키텍처가 없지만 플랫폼 조건(`_when`)이 풀려 있어 Windows 에서 구운 팩은 쓰지 않는다. `build-package --packs` 는 `Packs/cook.record` 의 커밋 · 플랫폼이나 파일 목록 · 크기 · SHA-256 이 다르거나, 장비의 체크아웃에 고친 파일이 있으면 멈춘다.
+- 장비 확인 차례(두 기계가 같은 커밋 · 깨끗한 트리):
+  1. x64 Linux: `python3 Scripts linux-verify server` → `python3 Scripts build-package --target Server`. 나온 `build/Cache/Packages/Hub-Server/Packs` 를 장비의 다른 폴더(예: `~/x64/Packs`)로 복사한다. 장비의 `build/Cache/Packages/Hub-Server` 는 5번이 비우는 산출 폴더다.
+  2. x64 Linux 의 `build/Linux-Release-Server` 에서 `./Bin/Server -replayRecord=$PWD/x64.swreplay -replayRecordTicks=600`. 기록 파일을 장비로 복사한다.
+  3. 장비: `python3 Scripts linux-verify server`(끝 줄 `SERVER_OK=<sha>`. 메모리가 모자라면 `CMAKE_BUILD_PARALLEL_LEVEL` 을 낮춘다).
+  4. 장비의 `build/Linux-Release-Server` 에서 `./Bin/Server -replay=<x64.swreplay 절대 경로> -replayExit`. 종료 코드 0 은 끝까지 같음, 10 은 갈라짐(로그 `Replay.Diverged`), 11 은 읽기 실패다. 빌드가 다르다는 경고 `ReplaySubsystem.OtherBuild` 는 정상이다.
+  5. 장비: `python3 Scripts build-package --target Server --packs <복사한 Packs>`(호스트 빌드가 필요 없다) → `build/Cache/Packages/Hub-Server/Server` 를 띄운다.
 
 ## 요구 판
 
