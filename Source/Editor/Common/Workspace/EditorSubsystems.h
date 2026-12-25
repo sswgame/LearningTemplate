@@ -66,9 +66,6 @@ namespace sw::editor
     void linkEditorSubsystems( const ISubsystemLocator& hostServices );
     void unlinkEditorSubsystems();
 
-    /** @brief 지금 에디터 범위를 등록합니다(nullptr 이면 해제합니다). 셸이 서브시스템을 넣은 뒤(`ImGuiEditor::initializeEditorScope`) 부릅니다. */
-    SW_EDITOR_API void setEditorScope( SubsystemCollection* pScope );
-
     /**
      * @brief 에디터 서비스를 찾습니다. 없으면 nullptr 이므로 받는 쪽이 확인해야 합니다.
      * @details 지금 에디터 범위와 그 상위 범위에서 먼저 찾고, 없으면 호스트 서브시스템 범위를 본다. 게임 쪽 `game::findSubsystem<T>()` 와 계약이 같다.

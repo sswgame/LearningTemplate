@@ -97,6 +97,22 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ActionsFollowTheKind )
     SW_EXPECT_FALSE( pTexture->isImagePreviewRound() );
 }
 
+/** @brief [BuiltinAssetTypesTest] 렌더 썸네일은 머티리얼 · 임포트한 메시 · 프리팹만 받는다. 메시의 원본(`.glb`)과 텍스처 · 씬은 렌더하지 않는다 */
+SW_TEST_CASE( BuiltinAssetTypesTest, RenderedThumbnailSubjectFollowsTheKind )
+{
+    const auto findSubject = []( string_view path )
+    {
+        const IEditorAssetTypeActions* pActions = EditorAssetTypeRegistry::findActionsForPath( path );
+        return pActions != nullptr ? pActions->findThumbnailSubject( path ) : EditorThumbnailSubject::None;
+    };
+    SW_EXPECT_TRUE( findSubject( "game/a/rock.material" ) == EditorThumbnailSubject::Material );
+    SW_EXPECT_TRUE( findSubject( "common/models/rock.mesh" ) == EditorThumbnailSubject::Mesh );
+    SW_EXPECT_TRUE( findSubject( "common/prefabs/bow.prefab.xml" ) == EditorThumbnailSubject::Prefab );
+    SW_EXPECT_TRUE( findSubject( "raw/common/models/rock.glb" ) == EditorThumbnailSubject::None );
+    SW_EXPECT_TRUE( findSubject( "common/textures/rock.dds" ) == EditorThumbnailSubject::None );
+    SW_EXPECT_TRUE( findSubject( "game/maps/hub/hub.scene.xml" ) == EditorThumbnailSubject::None );
+}
+
 /**
  * @brief [BuiltinAssetTypesTest] 머티리얼 썸네일은 기본색 칸(`_albedoMap` · 툰 `_baseColorMap`)에 적은 텍스처다 — 파일 이름에 채널 낱말(metal · normal)이 있어도 고르고, 속성 차례를 가리지 않으며,
  *        제 파일에 그 칸이 없으면 `_base` 의 부모에서 찾는다. 다른 칸(ORM · 램프 · 디테일 알베도)뿐이거나 칸이 주석 안이거나 색인이 아직 없으면 고르지 않는다(종류 그림으로 넘어간다).

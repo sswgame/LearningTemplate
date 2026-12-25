@@ -456,6 +456,7 @@
 		<entry key="EdCommon.PreviewFrameTip"
 		       text="카메라를 미리보기 대상으로 되돌립니다(F)"
 		       sourceHash="93396a11c48c8d2d" />
+		<entry key="EdCommon.PreviewModelTip" text="머티리얼을 입혀 보일 도형" sourceHash="786c8515e73362d8" />
 		<entry key="EdCommon.PreviewPause" text="멈춤" sourceHash="061cc20e3432dead" />
 		<entry key="EdCommon.PreviewPauseTip"
 		       text="미리보기 씬을 재생하거나 멈춥니다(애니메이션 · 효과 · 물리가 함께)"
@@ -464,6 +465,8 @@
 		<entry key="EdCommon.PreviewScrubTip"
 		       text="끌어서 시간축을 오갑니다. 끄는 동안 재생을 멈춥니다"
 		       sourceHash="6cae91d799bb9284" />
+		<entry key="EdCommon.PreviewSkyDefault" text="기본 하늘" sourceHash="3d4c4c06c5c96f9b" />
+		<entry key="EdCommon.PreviewSkyTip" text="미리보기를 비추는 하늘" sourceHash="a7fd4893f25f4a03" />
 		<entry key="EdCommon.PreviewSpeedTip" text="미리보기 씬의 재생 속도" sourceHash="1f8e6ee52eacd63f" />
 		<entry key="EdCommon.PreviewStep" text="한 프레임" sourceHash="d9994f251f1280cf" />
 		<entry key="EdCommon.PreviewStepTip"

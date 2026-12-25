@@ -5,6 +5,7 @@
   미리보기는 렌더 타깃이 아니라 패널이 머티리얼 값으로 CPU 에서 셰이딩해 ImGui 그리기 목록에 그린다(MaterialPreviewInputs) — 그래서 "값이 안 따라온다" 의 가능한 까닭은 둘이다.
   (1) 문서가 바뀌지 않았다(Quick Open 의 Enter 가 목록 도착 전에 눌렸거나, 미저장 확인이 새 문서를 막았다) (2) 문서는 바뀌었는데 미리보기 계산이 따라오지 않았다.
   두 까닭을 시나리오가 나눠 보도록 문서 교체를 먼저 기다린다(Editor.MaterialDocumentIsWatchAsset) — 졌을 때 어느 쪽인지 보고서의 실패 줄이 말한다.
+  끝으로 미리보기 씬의 도형을 구에서 상자로 바꾼다(Editor.PreviewModelIsSphere) — 문서는 그대로라 미저장 확인이 뜨지 않는다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/material_preview.scenario.xml -unattended (백엔드 gl 도 같다)
 -->
 <Scenario name="editor.material_preview" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
@@ -37,6 +38,19 @@
 	<Expect watch="Editor.MaterialSwitchPending" equals="0"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.MaterialPreviewRedMinusBlue" atMost="-40"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.PreviewModelIsSphere" equals="1"/>
+	<EditorClick mark="Material.preview.model"/>
+	<EditorWaitStable/>
+	<EditorClick mark="Material.preview.model.Cube"/>
+	<WaitUntil watch="Editor.PreviewModelIsSphere" equals="0" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="model_cube.png" everyBackend="true"/>
+	<EditorWaitStable/>
+	<EditorClick mark="Material.preview.model"/>
+	<EditorWaitStable/>
+	<EditorClick mark="Material.preview.model.Sphere"/>
+	<WaitUntil watch="Editor.PreviewModelIsSphere" equals="1" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>

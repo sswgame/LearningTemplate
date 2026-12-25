@@ -19,7 +19,7 @@ from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E4
 from common.project_constants import CONTENT_FOLDERS_FILE  # noqa: E402
 from lint.index_cache import digest_file, get_dirty_files, get_working_tree_key  # noqa: E402
 from lint.lint_scope import clear_read_cache, make_staged_scope  # noqa: E402
-from lint.rules.comment_refs.comment_refs import CommentRefsRule, extract_facts, find_missing, fold_tokens  # noqa: E402
+from lint.rules.comment_refs.comment_refs import CommentRefsRule, extract_facts, find_claim_lines, find_missing, fold_tokens  # noqa: E402
 
 CODE = "class Widget { void draw(); int _count; }; enum class Mode { Fast };\nconstexpr int kLimit = 1;\n"
 LIST_REPO = ["Source/Engine/Data/Widget.h", "Content/game/hub/dev/automation/testbed/a.scenario.xml", "Scripts/tool.py"]
@@ -27,7 +27,7 @@ LIST_REPO = ["Source/Engine/Data/Widget.h", "Content/game/hub/dev/automation/tes
 
 def _missing_names(comment: str, path: str = "Source/Engine/Data/Widget.h") -> list[str]:
     facts = extract_facts(path, CODE + comment + "\n")
-    return sorted(f"{owner}::{name}" if owner else name for _, _, _, owner, name in find_missing(fold_tokens(path, facts), LIST_REPO))
+    return sorted(f"{owner}::{name}" if owner else name for _, _, owner, name in find_missing(set(fold_tokens(path, facts)), LIST_REPO))
 
 
 class CommentRefsTest(unittest.TestCase):
@@ -51,7 +51,14 @@ class CommentRefsTest(unittest.TestCase):
 
     def test_python_doc_is_a_comment(self) -> None:
         facts = extract_facts("Scripts/tool.py", 'def f():\n    """`_oldName` 을 읽는다."""\n')
-        self.assertEqual([row[4] for row in find_missing(fold_tokens("Scripts/tool.py", facts), LIST_REPO)], ["_oldName"])
+        self.assertEqual([row[3] for row in find_missing(set(fold_tokens("Scripts/tool.py", facts)), LIST_REPO)], ["_oldName"])
+
+    def test_every_line_of_a_missing_name_is_reported(self) -> None:
+        """줄은 요약이 아니라 사실에서 찾는다. 같은 이름을 여러 줄이 가리키면 줄마다 낸다."""
+        path = "Source/Engine/Data/Widget.h"
+        facts = extract_facts(path, "// `_oldName` `_oldName`\n\n// `kGone`\n// `_oldName`\n")
+        list_missing = find_missing(set(fold_tokens(path, facts)), LIST_REPO)
+        self.assertEqual([(line, name) for _, line, _, _, name in find_claim_lines(list_missing, {path: facts})], [(1, "_oldName"), (3, "kGone"), (4, "_oldName")])
 
     def test_paths_match_only_at_segment_borders(self) -> None:
         """마디 중간에서 끊은 경로 · 줄기 뒤에 더 붙인 경로 · 확장자만 다른 파일은 없는 것이다. 폴더 · 줄기 · 꼬리는 있는 것이다."""
@@ -84,6 +91,21 @@ class CommitHookTest(unittest.TestCase):
                 self.assertEqual(self.count_problems(root, {".gitignore": first, "Source/a.h": header}), int("Local" not in first))
                 run_fixture_git(root, "commit", "-qm", "base")
                 self.assertEqual(self.count_problems(root, {".gitignore": second, "Source/a.h": header + "\n"}), int("Local" not in second))
+
+    def test_moved_line_is_reported_at_its_new_place(self) -> None:
+        """줄만 밀린 커밋은 판정을 다시 내지 않지만(요약 지문이 그대로) 줄 번호는 지금 것이다."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):
+            root = Path(folder)
+            run_fixture_git(root, "init", "-q", "-b", "main")
+            for text, line in (("// `kGone`\n", 1), ("\n\n// `kGone`\n", 3)):
+                for name, content in {".gitignore": "build/\n", "Source/a.h": text}.items():
+                    write_fixture_file(root / name, content)
+                run_fixture_git(root, "add", ".")
+                for cached in (get_working_tree_key, get_dirty_files):
+                    cached.cache_clear()
+                clear_read_cache()
+                list_problem = CommentRefsRule(root).evaluate(make_staged_scope(root), {})
+                self.assertEqual([problem.split(": ")[0] for problem in list_problem], [f"Source/a.h:{line}"])
 
     def test_content_layout_is_part_of_the_result_version(self) -> None:
         """에셋 id 를 내는 배치 표가 바뀌면 기억한 판정을 버린다."""

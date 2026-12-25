@@ -1,6 +1,6 @@
 """
 에셋 정체성 커밋 훅(`asset_guid.find_staged_asset_guid_problems`)의 읽기 한도 — 에셋을 옮긴 스테이지에서 그 에셋을 `guid:` 로 가리키는 파일(씬 · 프리팹)을 열지 않는다.
-GUID 겹침은 정체성 색인(`_open_index_identities`) 요약으로 판정하고, 겹침이 있을 때만 조각을 읽어 겹친 파일 이름을 낸다.
+GUID 겹침은 정체성 색인(`_open_index_identities`) 요약으로 판정하고, 겹침이 있을 때만 사실을 읽어 겹친 파일 이름을 낸다.
 
 실행: python -X utf8 Scripts/lint/tests/test_asset_identity_reads.py. 임시 폴더에 git 저장소를 짓는다.
 """

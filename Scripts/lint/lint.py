@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import builtins
+import collections
 import io
 import subprocess
 import time
@@ -32,7 +33,7 @@ from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.verify_config import read_verify_number
 from lint.format_files import run_clang_format_batch, run_vcpkg_manifest_format, select_format_files, select_vcpkg_manifests
-from lint.index_cache import CACHE_FOLDER, get_cache_root
+from lint.index_cache import FactsStore
 from lint.lint_rule import LintRule, find_orphan_tables, find_rules, format_rules, inspect_file, inspect_files
 from lint.lint_scope import LintScope, clear_read_cache, list_staged_with_unstaged_changes, make_file_scope, make_staged_scope, make_whole_scope
 from lint.module_imports import list_imported_module_files
@@ -88,7 +89,7 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
     연 파일이 그 파일 한 번뿐이어야 한다. 사실 캐시(`index_cache`)를 먼저 데우므로 캐시 미스는 0 이다 — 넘으면 어떤 규칙이 스테이지 밖 파일을 읽거나
     (색인 없이 저장소 · 폴더 · 짝을 읽는다) 같은 파일을 따로 읽은 것이다(`lint_scope.read_bytes` 를 거치지 않았다).
 
-    사실 캐시 파일(메인 작업 폴더의 `build/Cache/Lint/<저장소>/<판>/`)도 센다: 저장소마다 manifest 하나와 조각 하나까지 — 판정에 전체가 필요한 규칙은 요약(manifest)만 읽어야 한다.
+    사실 저장(`index_cache.FactsStore`)에서 읽은 줄도 센다: 저장마다 한 줄(스테이지 파일이나 그 짝)까지 — 판정에 전체가 필요한 규칙은 요약(manifest)만 읽어야 한다.
     git 으로 읽는 블롭(`cat-file --batch` · `show`, `list_blob_reads`)도 센다 — 인덱스 블롭은 그 파일을 연 것과 같고, 다른 판(HEAD)의 블롭은 스테이지 파일 자신의 옛 판만 된다.
     세지 않는 것: 규칙의 표(`Config/Build/` · `Config/Lint/` · 규칙 폴더, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `build/Cache/` · `build/State/`, `.git/`.
     """
@@ -96,27 +97,26 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
     set_code = {path for rule in map_rule.values() for path in list_imported_module_files(type(rule).__module__)}
     set_code |= {table for rule in map_rule.values() for table in rule.list_tables() if table.startswith(RULE_FOLDER)}   # 규칙 폴더의 표도 코드처럼 세지 않는다
     resolved_root = project_root.resolve()
-    cache_root = get_cache_root(project_root).resolve()   # 워크트리에서는 저장소 밖(메인 작업 폴더)이다
     list_probe = list_probe_files(project_root)
     for rule in map_rule.values():
         rule.list_problems(LintScope(tuple(list_probe), (), False, remembers=False))   # 사실 캐시 데우기
     list_problem: list[str] = []
     original_open = io.open
     original_run = subprocess.run
+    original_read = FactsStore.read
     for probe in list_probe:
         clear_read_cache()
         list_opened: list[tuple[str, str]] = []
+        row_count: collections.Counter[tuple[str, str]] = collections.Counter()   # (규칙, 사실 저장) → 읽은 줄
         current = [""]
 
         def counting_open(file: Any, *args: Any, **kwargs: Any) -> IO[Any]:   # io.open 과 같은 인자
             relative = ""
             if isinstance(file, (str, Path)):
                 path = Path(file).resolve()
-                if cache_root in path.parents:
-                    relative = f"{CACHE_FOLDER}/{path.relative_to(cache_root).as_posix()}"
-                elif resolved_root in path.parents:
+                if resolved_root in path.parents:
                     relative = path.relative_to(resolved_root).as_posix()
-            if relative and relative not in set_code and (relative.startswith(CACHE_FOLDER + "/") or not relative.startswith(NOT_COUNTED_PREFIXES)):
+            if relative and relative not in set_code and not relative.startswith(NOT_COUNTED_PREFIXES):
                 list_opened.append((current[0], relative))
             return original_open(file, *args, **kwargs)
 
@@ -127,25 +127,26 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
                         list_opened.append((current[0], f"{revision}:{relative}" if revision else relative))
             return original_run(list_argument, *args, **kwargs)
 
+        def counting_read(store: FactsStore, list_row: Sequence[tuple[str, str]]) -> dict[str, Any]:
+            row_count[current[0], store.path.parent.parent.name] += len(list_row)   # `<이름>/<판>/facts.sqlite`
+            return original_read(store, list_row)
+
         io.open = builtins.open = counting_open   # Path.read_text · read_bytes 는 io.open, 맨 open 은 builtins.open 을 부른다
         subprocess.run = counting_run              # git 은 `run_process` · `run_git_bytes` 둘 다 subprocess.run 을 부른다
+        FactsStore.read = counting_read
         try:
             scope = LintScope((probe,), (), False, remembers=False)   # 기억이 맞으면 판정이 돌지 않아 그 안의 읽기를 세지 못한다
             current[0] = "inspect"
             map_found, _ = inspect_file(project_root, probe, [rule for rule in map_rule.values() if rule.selects(probe)])
             for rule in map_rule.values():
                 current[0] = rule.id
-                rule.evaluate(scope, {probe: map_found[rule.id]} if rule.id in map_found else {})
+                if rule.evaluate(scope, {probe: map_found[rule.id]} if rule.id in map_found else {}):
+                    row_count = collections.Counter({key: count for key, count in row_count.items() if key[0] != rule.id})   # 걸린 규칙은 줄 번호를 내려고 사실을 읽는다
         finally:
             io.open = builtins.open = original_open
             subprocess.run = original_run
-        map_store_files: dict[tuple[str, str], list[str]] = {}
+            FactsStore.read = original_read
         for index, (rule_id, relative) in enumerate(list_opened):
-            if relative.startswith(CACHE_FOLDER + "/"):
-                store, _, file_name = relative[len(CACHE_FOLDER) + 1:].partition("/")
-                if file_name.rpartition("/")[2].startswith("shard-"):   # `<이름>/<판>/shard-…`
-                    map_store_files.setdefault((rule_id, store), []).append(file_name)
-                continue
             if any(relative == table or relative.startswith(table.rstrip("/") + "/") for table in (map_rule[rule_id].list_tables() if rule_id in map_rule else ())):
                 continue
             revision, _, history_path = relative.partition(":")
@@ -157,10 +158,8 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
                 list_problem.append(f"{rule_id}: 스테이지 '{probe}' 하나에 스테이지 밖 '{relative}' 를 읽는다 — 여러 파일을 보는 판정은 `index_cache` 색인으로")
             elif any(other == relative for _, other in list_opened[:index]):
                 list_problem.append(f"{rule_id}: 스테이지 '{probe}' 를 다른 규칙과 따로 다시 읽는다 — `lint_scope.read_text` · `readTexts` 로")
-        for (rule_id, store), list_shard in sorted(map_store_files.items()):
-            if len(list_shard) > 1:
-                list_problem.append(f"{rule_id}: 스테이지 '{probe}' 하나에 사실 캐시 '{store}' 의 조각 {len(list_shard)} 개를 읽는다 — 판정은 요약(`contribute`)이나 "
-                                   "함께 묻는 파일을 한 조각에(`shardOf`)")
+        list_problem += [f"{rule_id}: 스테이지 '{probe}' 하나에 사실 저장 '{store}' 의 {count} 줄을 읽는다 — 판정은 요약(`contribute`)으로"
+                         for (rule_id, store), count in sorted(row_count.items()) if count > 1]
     return list_problem
 
 

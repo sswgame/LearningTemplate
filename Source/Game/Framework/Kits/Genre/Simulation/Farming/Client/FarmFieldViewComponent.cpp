@@ -305,9 +305,9 @@ namespace sw
             if ( held.empty() == false )
                 choice.append( "HELD " ).append( held.c_str() ).append( " x" ).append( pLife->findItemCount( held ) );
             // 입질은 1.5 초라 화면에 뜨지 않으면 챌 수 없다
-            if ( pLife->getFishPhase() == FarmFishPhase::Bite )
+            if ( pLife->getFishPhase() == TimedReactionPhase::Open )
                 dialogue.append( "BITE!  (G)" );
-            else if ( pLife->getFishPhase() == FarmFishPhase::Waiting )
+            else if ( pLife->getFishPhase() == TimedReactionPhase::Waiting )
                 dialogue.append( "FISHING..." );
             else if ( pLife->getMineFloor() > 0 )
                 dialogue.append( "MINE B" ).append( pLife->getMineFloor() ).append( "F" );

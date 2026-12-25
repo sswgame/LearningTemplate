@@ -2,7 +2,7 @@
 <!--
   에디터 시나리오 — 미리보기 창 공통 재생 막대(EditorPreviewPanel): 클립 미리보기에 몸을 놓고(clip_preview 와 같은 길)
   멈춤 → 시간 배율 0(Editor.PreviewTimeScale) → 문지르기(끌면 멈춘 채) → 다시 재생(1) → 바닥 끄기(Editor.PreviewFloorShown)
-  → 축 표시 끄기(Editor.PreviewAxesShown) → 맞춤. 마지막 화면은 CaptureEditorUI 로 찍어 본다.
+  → 축 표시 끄기(Editor.PreviewAxesShown) → 맞춤 → 하늘을 HDRI 프리팹으로 바꿨다가 기본 하늘로(Editor.PreviewSkyIsPrefab). 마지막 화면은 CaptureEditorUI 로 찍어 본다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/preview_bar.scenario.xml -unattended
 -->
 <Scenario name="editor.preview_bar" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="Immediately" input="exclusive">
@@ -49,6 +49,19 @@
 	<EditorClick mark="AnimationClip.preview.frame"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="previewbar.png" everyBackend="true"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.PreviewSkyIsPrefab" equals="0"/>
+	<EditorClick mark="AnimationClip.preview.sky"/>
+	<EditorWaitStable/>
+	<EditorClick mark="AnimationClip.preview.sky.1"/>
+	<WaitUntil watch="Editor.PreviewSkyIsPrefab" equals="1" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<CaptureEditorUI file="previewbar_sky.png" everyBackend="true"/>
+	<EditorWaitStable/>
+	<EditorClick mark="AnimationClip.preview.sky"/>
+	<EditorWaitStable/>
+	<EditorClick mark="AnimationClip.preview.sky.0"/>
+	<WaitUntil watch="Editor.PreviewSkyIsPrefab" equals="0" timeoutFrames="60"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>

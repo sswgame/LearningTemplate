@@ -85,38 +85,26 @@ namespace sw
         const optional<hashed_string> fish   = FarmLifeStateInternal::pickItem( listCandidate, random );
         if ( fish.has_value() == false )
             return false;
-        _fish      = *fish;
-        _fishPhase = FarmFishPhase::Waiting;
-        _fishTime  = random.nextRange( FarmLifeStateInternal::kMinBiteDelay.toSecondsFloat32(), FarmLifeStateInternal::kMaxBiteDelay.toSecondsFloat32() );
+        _fish = *fish;
+        _fishLine.start( Duration::fromSeconds( random.nextRange( FarmLifeStateInternal::kMinBiteDelay.toSecondsFloat32(), FarmLifeStateInternal::kMaxBiteDelay.toSecondsFloat32() ) ) );
         return true;
     }
 
     void FarmLifeState::updateFishing( float32 deltaTime )
     {
-        if ( _fishPhase == FarmFishPhase::Idle )
-            return;
-        _fishTime -= deltaTime;
-        if ( _fishTime > 0.0f )
-            return;
-        if ( _fishPhase == FarmFishPhase::Waiting )
-        {
-            _fishPhase = FarmFishPhase::Bite;
-            _fishTime  = kBiteWindow.toSecondsFloat32();
-        }
-        else
-        {
-            cancelFishing();
-        }
+        _fishLine.update( GameSeconds{ deltaTime }, kBiteWindow );
+        if ( _fishLine.isActive() == false )
+            _fish = hashed_string{};
     }
 
     optional<hashed_string> FarmLifeState::reelIn( Inventory& bag, int32 count )
     {
-        const bool          bBite = _fishPhase == FarmFishPhase::Bite;
-        const hashed_string fish  = _fish;
-        if ( bBite && bag.hasRoomFor( fish, count ) == false )
+        const hashed_string fish = _fish;
+        if ( _fishLine.isOpen() && bag.hasRoomFor( fish, count ) == false )
             return nullopt;
-        cancelFishing();
-        if ( bBite == false )
+        const bool bCaught = _fishLine.press();
+        _fish              = hashed_string{};
+        if ( bCaught == false )
             return nullopt;
         (void)bag.addItem( fish, count ); // 위에서 자리를 봤다
         ++_fishCaught;
@@ -125,9 +113,8 @@ namespace sw
 
     void FarmLifeState::cancelFishing()
     {
-        _fishPhase = FarmFishPhase::Idle;
-        _fishTime  = 0.0f;
-        _fish      = hashed_string{};
+        _fishLine.cancel();
+        _fish = hashed_string{};
     }
 
     void FarmLifeState::enterMine( const FarmMineDef& mine )

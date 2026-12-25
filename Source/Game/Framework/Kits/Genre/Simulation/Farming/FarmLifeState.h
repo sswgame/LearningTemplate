@@ -10,6 +10,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Game/Framework/Runtime/Gameplay/Interaction/TimedReaction.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -22,15 +24,6 @@ namespace sw
     struct FarmFamilyDef;
     struct FarmMineDef;
     struct FarmProjectDef;
-
-    /** @brief 낚싯대의 상태입니다. */
-    ENUM()
-    enum class FarmFishPhase : uint8
-    {
-        Idle,
-        Waiting,
-        Bite
-    };
 
     /** @brief 가축 돌보기 한 번에 한 일입니다. */
     ENUM()
@@ -137,9 +130,7 @@ namespace sw
         PROPERTY()
         hashed_string _fish{}; ///< 걸릴 물고기
         PROPERTY()
-        float32 _fishTime{ 0.0f }; ///< 입질까지, 입질 중이면 놓치기까지 남은 초
-        PROPERTY()
-        FarmFishPhase _fishPhase{ FarmFishPhase::Idle };
+        TimedReaction _fishLine{}; ///< 낚싯줄. 열린 동안이 입질이다
         PROPERTY()
         hashed_string _heldItem{};
         PROPERTY()

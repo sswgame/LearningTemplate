@@ -525,7 +525,7 @@
     "Source/Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.cpp": {"float": 1},
     "Source/Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h": {"minus-one": 1, "float": 4},
     "Source/Game/Framework/Runtime/Character/Movement/LocomotionMath.h": {"float": 3},
-    "Source/Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.cpp": {"minus-one": 2, "float": 9},
+    "Source/Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.cpp": {"minus-one": 2, "float": 8},
     "Source/Game/Framework/Runtime/Character/Navigation/FlowField.cpp": {"integer": 1},
     "Source/Game/Framework/Runtime/Character/Navigation/GridPathfinder.cpp": {"minus-one": 3},
     "Source/Game/Framework/Runtime/Character/Navigation/GridReachability.h": {"minus-one": 1},
