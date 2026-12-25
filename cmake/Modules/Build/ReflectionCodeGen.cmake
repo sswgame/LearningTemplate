@@ -7,6 +7,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/BuildFolders.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/ReflectionMacroScan.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/UnityBuild.cmake") # 생성 TU 를 유니티 묶음에서 뺀다(sw_exclude_sources_from_unity)
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 
 # ------------------------------------------------------------------------------
@@ -476,13 +477,13 @@ function(sw_add_reflection_step TARGET_NAME)
 	# 입력이 .cpp 뿐이면 묶음이 없다.
 	if(generated_cpp_files)
 		target_sources(${TARGET_NAME} PRIVATE ${generated_cpp_files})
-		set_source_files_properties(${generated_cpp_files} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+		sw_exclude_sources_from_unity(${TARGET_NAME} ${generated_cpp_files})
 	endif()
 	# 에디터 메타데이터(표시 · 편집 필드)는 개발 전용 단위다 — 배포 구성은 짓지 않아 런타임 메타데이터의 배치가 구성마다 같다(언리얼 WITH_METADATA 자리를 빌드 단위로).
 	# 파서는 구성과 무관하게 같은 산출물을 쓰고, 고르는 것은 여기 한 곳이다(.cpp 입력의 inl 은 `SW_SHIPPING` 으로 가른다 — 따로 지을 단위가 없다).
 	if(NOT SW_SHIPPING_BUILD AND generated_meta_files)
 		target_sources(${TARGET_NAME} PRIVATE ${generated_meta_files})
-		set_source_files_properties(${generated_meta_files} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+		sw_exclude_sources_from_unity(${TARGET_NAME} ${generated_meta_files})
 	endif()
 	target_include_directories(${TARGET_NAME} PUBLIC "${out_dir}")
 
@@ -548,7 +549,7 @@ function(sw_add_reflect_builtins_step TARGET_NAME)
 	endif()
 	add_dependencies(${TARGET_NAME} ${TARGET_NAME}_ReflectBuiltinsGen)
 	set_target_properties(${TARGET_NAME}_ReflectBuiltinsGen PROPERTIES FOLDER "Reflection")
-	set_source_files_properties("${gen_file}" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+	sw_exclude_sources_from_unity(${TARGET_NAME} "${gen_file}")
 	target_include_directories(${TARGET_NAME} PRIVATE "${out_dir}")
 	add_dependencies(${TARGET_NAME} ReflectionParser)
 	sw_log(Reflection VERBOSE "Builtins TypeRegistrar gen -> ${gen_file}")

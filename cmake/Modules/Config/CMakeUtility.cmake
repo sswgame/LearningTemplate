@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Config/CMakeUtility.cmake
-# @brief CMake 언어에 없는 작은 도구 — 정규식 이스케이프, 모든 타깃 모으기. 함수만 둔다
+# @brief CMake 언어에 없는 작은 도구 — 정규식 이스케이프, 모든 타깃 모으기, 타깃의 컴파일 소스. 함수만 둔다
 # ==============================================================================
 include_guard(GLOBAL)
 
@@ -23,4 +23,28 @@ function(sw_get_all_targets OUT_VAR)
 		list(APPEND list_all_target ${list_target})
 	endwhile()
 	set(${OUT_VAR} ${list_all_target} PARENT_SCOPE)
+endfunction()
+
+# 타깃 TARGET_NAME 의 SOURCES 가운데 컴파일하는 소스(.c · .cc · .cpp · .cxx)를 절대 경로(정규화)로 OUT_VAR 에 담는다. 생성기 식(`$<…>`)은 뺀다.
+# 소스는 거의 모두 sw_glob_source_tree 가 낸 정규화된 절대 경로라 그대로 받고, 상대 경로와 `.` · `..` 마디가 든 것만 하나씩 푼다
+# (소스마다 cmake_path 를 부르면 소스 5 천 개에서 호출 수만 번이 구성 시간에 얹힌다 — 구성 끝 검사와 유니티 묶음이 타깃마다 부른다).
+function(sw_get_target_compiled_sources OUT_VAR TARGET_NAME)
+	set(list_source_path "")
+	get_target_property(list_source ${TARGET_NAME} SOURCES)
+	if(list_source)
+		list(FILTER list_source INCLUDE REGEX "\\.(c|cc|cpp|cxx)$")
+		list(FILTER list_source EXCLUDE REGEX "^\\$<")
+		set(list_source_path "${list_source}")
+		list(FILTER list_source_path INCLUDE REGEX "^(/|[A-Za-z]:/)")
+		list(FILTER list_source_path EXCLUDE REGEX "/\\.\\.?/")
+		if(list_source_path)
+			list(REMOVE_ITEM list_source ${list_source_path})
+		endif()
+		get_target_property(target_source_dir ${TARGET_NAME} SOURCE_DIR)
+		foreach(source IN LISTS list_source)
+			cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${target_source_dir}" NORMALIZE OUTPUT_VARIABLE source_path)
+			list(APPEND list_source_path "${source_path}")
+		endforeach()
+	endif()
+	set(${OUT_VAR} "${list_source_path}" PARENT_SCOPE)
 endfunction()

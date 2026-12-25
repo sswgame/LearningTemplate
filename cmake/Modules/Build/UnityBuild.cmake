@@ -5,6 +5,7 @@
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/CMakeUtility.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/SourceLineScan.cmake")
 
@@ -13,7 +14,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/SourceLineScan.cmake")
 #
 # 묶음은 최상위 폴더(`Source/Engine` · `Test/Unit` …)를 넘지 않는다(사용자 2026-12-15). CMake 의 BATCH 모드는 소스 차례대로 자르므로
 # 엔진 소스와 테스트가 한 묶음에 섞인다. 그래서 GROUP 모드로 묶음 이름을 직접 매긴다(`sw_assign_unity_groups_internal`).
-# 매기는 때는 루트 CMakeLists 가 끝날 때다. 이 호출 뒤에 더한 소스와 빼기 표시(어댑터의 SKIP_UNITY_BUILD_INCLUSION)까지 본다.
+# 매기는 때는 루트 CMakeLists 가 끝날 때다. 이 호출 뒤에 더한 소스와 묶음에서 뺀 소스(`sw_exclude_sources_from_unity`)까지 본다.
 # GROUP 모드에서 이름이 없는 소스는 따로 컴파일되므로, 늦게 붙은 소스가 조용히 묶음에서 빠지지 않게 한다.
 # ------------------------------------------------------------------------------
 function(sw_set_unity_build TARGET_NAME)
@@ -40,62 +41,99 @@ function(sw_set_unity_build TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 1-0) sw_assign_unity_groups_internal — 묶을 소스를 최상위 폴더마다 경로 순으로 SW_UNITY_BATCH_SIZE 개씩 한 묶음(UNITY_GROUP)으로 매긴다
+# sw_exclude_sources_from_unity — 타깃 TARGET_NAME 의 소스(ARGN, 절대 경로)를 유니티 묶음에서 빼 따로 컴파일한다.
+#   따로 컴파일할 소스는 모두 이 함수로 뺀다: 속성(SKIP_UNITY_BUILD_INCLUSION)과 함께 타깃에 적어 두어, 묶음 나누기가 소스마다 속성을 묻지 않고 이 목록만 뺀다.
+#   CMake 는 소스별 COMPILE_OPTIONS · COMPILE_DEFINITIONS 가 있는 소스도 묶지 않는다 — 그런 속성을 거는 자리도 이 함수를 함께 부른다(빠뜨리면 그 소스 몫의 칸이 빈 묶음이 생긴다).
+# ------------------------------------------------------------------------------
+function(sw_exclude_sources_from_unity TARGET_NAME)
+	if(NOT ARGN)
+		return()
+	endif()
+	set_source_files_properties(${ARGN} TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+	set_property(TARGET ${TARGET_NAME} APPEND PROPERTY SW_UNITY_EXCLUDED_SOURCES ${ARGN})
+endfunction()
+
+# ------------------------------------------------------------------------------
+# 1-0) sw_assign_unity_groups_internal — 타깃의 묶을 소스에 묶음 이름(UNITY_GROUP)을 매긴다. 묶음은 `sw_compute_unity_groups_internal` 이 나눈다.
 #
-# 열쇠는 저장소 기준 경로의 앞 두 폴더(`Source/Engine` · `Test/Unit` · `Test/Framework`)이고, 빌드 폴더의 생성 파일은 `Generated` 하나다.
 # 테스트 .cpp 는 본문을 파일 이름공간(`SW_TEST_FILE_BEGIN`, Test/Framework/TestCaseRegistration.h)으로 감싸 익명 이름이 묶음 안에서 부딪치지 않는다.
-# 경로 순으로 자르므로 묶음 구성은 소스 목록 차례와 무관하다(구성 흉내 검사가 같은 묶음을 다시 만든다).
 # ------------------------------------------------------------------------------
 function(sw_assign_unity_groups_internal TARGET_NAME)
 	sw_skip_unity_for_x11_sources_internal(${TARGET_NAME})
 
-	get_target_property(list_source ${TARGET_NAME} SOURCES)
-	get_target_property(source_dir ${TARGET_NAME} SOURCE_DIR)
-	set(list_path "")
-	foreach(source IN LISTS list_source)
-		if(NOT source MATCHES "\\.(c|cc|cpp|cxx)$" OR source MATCHES "^\\$<")
-			continue()
-		endif()
-		cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${source_dir}" NORMALIZE OUTPUT_VARIABLE source_path)
-		# CMake 도 소스별 컴파일 속성이 있는 파일은 묶지 않는다 — 같이 빼야 묶음 칸 수가 맞는다. 저장소가 소스에 거는 속성만 묻는다(파일 수 × 속성 수만큼 돈다).
-		set(b_separate OFF)
-		foreach(property IN ITEMS SKIP_UNITY_BUILD_INCLUSION COMPILE_OPTIONS COMPILE_DEFINITIONS)
-			get_source_file_property(property_value "${source_path}" TARGET_DIRECTORY ${TARGET_NAME} ${property})
-			if(property_value)
-				set(b_separate ON)
-			endif()
-		endforeach()
-		if(NOT b_separate)
-			list(APPEND list_path "${source_path}")
-		endif()
+	sw_get_target_compiled_sources(list_path ${TARGET_NAME})
+	# 묶음에서 뺀 소스는 칸을 차지하지 않는다 — 같이 빼야 묶음마다 SW_UNITY_BATCH_SIZE 개가 찬다.
+	get_target_property(list_excluded ${TARGET_NAME} SW_UNITY_EXCLUDED_SOURCES)
+	if(list_path AND list_excluded)
+		list(REMOVE_ITEM list_path ${list_excluded})
+	endif()
+
+	sw_compute_unity_groups_internal(unity "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}" ${SW_UNITY_BATCH_SIZE} ${list_path})
+	# 속성은 묶음마다 한 번에 건다.
+	foreach(group_name IN LISTS unity_GROUPS)
+		set_source_files_properties(${unity_MEMBERS_${group_name}} TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES UNITY_GROUP "${group_name}")
 	endforeach()
+endfunction()
+
+# ------------------------------------------------------------------------------
+# sw_compute_unity_groups_internal — 소스(ARGN, 절대 경로)를 열쇠마다 경로 순으로 BATCH_SIZE 개씩 나눈다.
+#   결과는 부른 쪽의 `<OUT_PREFIX>_GROUPS`(묶음 이름 목록)와 `<OUT_PREFIX>_MEMBERS_<묶음 이름>`(그 묶음의 소스)다. 묶음 이름 `<열쇠>_<번호>` 가 유니티 파일 이름(`unity_<이름>_cxx.cxx`)이 된다.
+#   열쇠는 SOURCE_DIR 기준 경로의 앞 두 폴더(`Source/Engine` · `Test/Unit` · `Test/Framework`)이고, BINARY_DIR 아래의 생성 파일은 `Generated`, 그 밖(앞 두 폴더가 없는 경로 포함)은 `External` 이다.
+#   경로 순으로 자르므로 묶음 구성은 소스 목록 차례와 무관하다. 소스마다 돌지 않고 열쇠마다 목록을 걸러 자른다 — 소스마다 명령 스무 개씩 돌던 때는
+#   소스 5 천 개에서 구성 시간의 1/5(약 1 초)이 이 함수였다. `cmake -P` 로도 부른다(Scripts/environment_setup/tests/test_cmake_build_rules.py).
+# ------------------------------------------------------------------------------
+function(sw_compute_unity_groups_internal OUT_PREFIX SOURCE_DIR BINARY_DIR BATCH_SIZE)
+	set(${OUT_PREFIX}_GROUPS "" PARENT_SCOPE)
+	if(NOT ARGN)
+		return()
+	endif()
+	set(list_path "${ARGN}")
 	list(REMOVE_DUPLICATES list_path)
 	list(SORT list_path)
+	sw_escape_regex(source_regex "${SOURCE_DIR}")
+	sw_escape_regex(binary_regex "${BINARY_DIR}")
 
-	foreach(source_path IN LISTS list_path)
-		cmake_path(IS_PREFIX CMAKE_BINARY_DIR "${source_path}" NORMALIZE b_generated)
-		if(b_generated)
-			set(group_key "Generated")
+	# 빌드 폴더는 저장소 안(`build/<프리셋>`)에 있다 — 생성 파일을 먼저 가른다.
+	set(members_Generated "${list_path}")
+	list(FILTER members_Generated INCLUDE REGEX "^${binary_regex}/")
+	list(FILTER list_path EXCLUDE REGEX "^${binary_regex}/")
+	set(tree_path_regex "^${source_regex}/([^/]+/[^/]+)/.*$")
+	set(members_External "${list_path}")
+	list(FILTER members_External EXCLUDE REGEX "${tree_path_regex}")
+	list(FILTER list_path INCLUDE REGEX "${tree_path_regex}")
+
+	list(TRANSFORM list_path REPLACE "${tree_path_regex}" "\\1" OUTPUT_VARIABLE list_folder_pair)
+	list(REMOVE_DUPLICATES list_folder_pair)
+	set(list_key "")
+	foreach(folder_pair IN LISTS list_folder_pair)
+		string(MAKE_C_IDENTIFIER "${folder_pair}" key)
+		sw_escape_regex(folder_pair_regex "${folder_pair}")
+		set(list_member "${list_path}")
+		list(FILTER list_member INCLUDE REGEX "^${source_regex}/${folder_pair_regex}/")
+		if(key IN_LIST list_key) # 다른 폴더 쌍이 같은 식별자가 됐다(`a-b` · `a_b`) — 한 열쇠로 합친다
+			list(APPEND members_${key} ${list_member})
+			list(SORT members_${key})
 		else()
-			file(RELATIVE_PATH relative_path "${CMAKE_SOURCE_DIR}" "${source_path}")
-			string(REGEX MATCH "^[^/]+/[^/]+" group_key "${relative_path}")
+			list(APPEND list_key ${key})
+			set(members_${key} "${list_member}")
 		endif()
-		string(MAKE_C_IDENTIFIER "${group_key}" group_key) # 묶음 이름이 유니티 파일 이름(`unity_<이름>_cxx.cxx`)이 된다
-		if(NOT DEFINED count_${group_key})
-			set(count_${group_key} 0)
-		endif()
-		math(EXPR batch_index "${count_${group_key}} / ${SW_UNITY_BATCH_SIZE}")
-		set(group_name "${group_key}_${batch_index}")
-		if(NOT DEFINED member_${group_name})
+	endforeach()
+
+	set(list_group "")
+	foreach(key IN LISTS list_key ITEMS Generated External)
+		list(LENGTH members_${key} member_count)
+		set(batch_index 0)
+		set(batch_begin 0)
+		while(batch_begin LESS member_count)
+			list(SUBLIST members_${key} ${batch_begin} ${BATCH_SIZE} list_member)
+			set(group_name "${key}_${batch_index}")
 			list(APPEND list_group "${group_name}")
-		endif()
-		list(APPEND member_${group_name} "${source_path}")
-		math(EXPR count_${group_key} "${count_${group_key}} + 1")
+			set(${OUT_PREFIX}_MEMBERS_${group_name} "${list_member}" PARENT_SCOPE)
+			math(EXPR batch_index "${batch_index} + 1")
+			math(EXPR batch_begin "${batch_begin} + ${BATCH_SIZE}")
+		endwhile()
 	endforeach()
-	# 속성은 묶음마다 한 번에 건다.
-	foreach(group_name IN LISTS list_group)
-		set_source_files_properties(${member_${group_name}} TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES UNITY_GROUP "${group_name}")
-	endforeach()
+	set(${OUT_PREFIX}_GROUPS "${list_group}" PARENT_SCOPE)
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -110,29 +148,10 @@ function(sw_skip_unity_for_x11_sources_internal TARGET_NAME)
 		return()
 	endif()
 
-	get_target_property(list_source ${TARGET_NAME} SOURCES)
-	get_target_property(source_dir ${TARGET_NAME} SOURCE_DIR)
-
-	set(list_existing_source "")
-	foreach(source IN LISTS list_source)
-		if(NOT source MATCHES "\\.(c|cc|cpp|cxx)$" OR source MATCHES "^\\$<")
-			continue()
-		endif()
-
-		if(IS_ABSOLUTE "${source}")
-			set(source_path "${source}")
-		else()
-			set(source_path "${source_dir}/${source}")
-		endif()
-
-		# 생성 파일은 configure 때 아직 없다 — X11 을 include 하지도 않는다.
-		if(EXISTS "${source_path}")
-			list(APPEND list_existing_source "${source_path}")
-		endif()
-	endforeach()
-
-	sw_filter_files_with_line(list_x11_source X11_INCLUDE_LINE_PATTERN ${list_existing_source})
-	if(list_x11_source)
-		set_source_files_properties(${list_x11_source} TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
-	endif()
+	# 저장소 소스(`Source/` · `Test/`)만 본다 — 줄 판정 표(SourceLineMatches.cmake)가 있는 파일이라 읽지 않고 거른다. 생성 파일은 configure 때 아직 없고 X11 을 include 하지도 않는다.
+	sw_get_target_compiled_sources(list_source ${TARGET_NAME})
+	sw_escape_regex(source_regex "${CMAKE_SOURCE_DIR}")
+	list(FILTER list_source INCLUDE REGEX "^${source_regex}/(Source|Test)/")
+	sw_filter_files_with_line(list_x11_source X11_INCLUDE_LINE_PATTERN ${list_source})
+	sw_exclude_sources_from_unity(${TARGET_NAME} ${list_x11_source})
 endfunction()

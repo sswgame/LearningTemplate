@@ -78,6 +78,8 @@ if(SW_ENABLE_TRACY AND NOT SW_STATIC_MODULES AND TARGET Tracy::TracyClient)
 		COMPILE_OPTIONS "${tracy_include_option}"
 		SKIP_PRECOMPILE_HEADERS ON
 	)
+	sw_exclude_sources_from_unity(DevTools ${tracy_backend_sources}) # 소스별 정의 · 옵션이 있는 소스는 CMake 가 묶지 않는다 — 묶음 나누기도 알게 한다
+
 	sw_log(Module STATUS "DevTools: Tracy profiler client enabled (loaded on demand on Windows)")
 endif()
 

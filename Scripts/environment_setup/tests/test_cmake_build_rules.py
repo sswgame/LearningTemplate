@@ -316,6 +316,57 @@ class ShippingLinkCheckTest(unittest.TestCase):
         self.assertEqual(_dev_kind_links(graph, ["App"]), ["App -> A (Source/Game/Samples/Hub/Dev/)", "App -> B (Source/Dev/Features/Housing/)"])
 
 
+def _unity_groups(source_dir: str, binary_dir: str, batch_size: int, paths: list[str]) -> dict[str, list[str]]:
+    """`sw_compute_unity_groups_internal` 이 나눈 묶음(이름 → 소스, 나온 차례)."""
+    lines = ["cmake_minimum_required(VERSION 3.24)",
+             f'include("{(PROJECT_ROOT / "cmake/Modules/Build/UnityBuild.cmake").as_posix()}")',
+             f'sw_compute_unity_groups_internal(unity "{source_dir}" "{binary_dir}" {batch_size} {" ".join(f"[[{path}]]" for path in paths)})',
+             "foreach(group IN LISTS unity_GROUPS)",
+             '\tstring(REPLACE ";" "|" members "${unity_MEMBERS_${group}}")',
+             '\tmessage(NOTICE "${group}=[${members}]")',
+             "endforeach()"]
+    return {name: members.split("|") for name, members in _run_cmake_script("\n".join(lines) + "\n").items()}
+
+
+def _make_per_source_unity_groups(source_dir: str, binary_dir: str, batch_size: int, paths: list[str]) -> dict[str, list[str]]:
+    """소스마다 열쇠와 칸을 세는 기준 구현 — 목록 연산으로 바꾸기 전의 `sw_assign_unity_groups_internal` 과 같은 규칙이다."""
+    counts: dict[str, int] = {}
+    groups: dict[str, list[str]] = {}
+    for path in sorted(set(paths)):
+        if path.startswith(f"{binary_dir}/"):
+            key = "Generated"
+        else:
+            key = "".join(letter if letter.isalnum() else "_" for letter in "/".join(path[len(source_dir) + 1:].split("/")[:2]))
+        groups.setdefault(f"{key}_{counts.get(key, 0) // batch_size}", []).append(path)
+        counts[key] = counts.get(key, 0) + 1
+    return groups
+
+
+class UnityGroupTest(unittest.TestCase):
+    SOURCE = "D:/repo.with+dots"
+    BINARY = f"{SOURCE}/build/Ninja-Debug"
+
+    def test_groups_match_the_per_source_rule(self) -> None:
+        paths = [f"{self.SOURCE}/Source/Engine/World/File{index}.cpp" for index in (9, 3, 7, 1, 5, 2, 8)]
+        paths += [f"{self.SOURCE}/Source/Engine/Audio/Mixer.cpp", f"{self.SOURCE}/Source/Engine/World/File3.cpp"]   # 같은 소스가 두 번 와도 한 칸이다
+        paths += [f"{self.SOURCE}/Test/Unit/Engine/World/Test{index}.cpp" for index in range(4)]
+        paths += [f"{self.SOURCE}/Test/Framework/TestRunner.cpp", f"{self.SOURCE}/Source/Game/Framework/Runtime/Base/Rule.cpp"]
+        paths += [f"{self.BINARY}/Intermediate/Generated/Reflection/Engine/Engine/Bundle{index}.cpp" for index in range(4)]
+        groups = _unity_groups(self.SOURCE, self.BINARY, 3, paths)
+        self.assertEqual(groups, _make_per_source_unity_groups(self.SOURCE, self.BINARY, 3, paths))
+        self.assertEqual(sorted(groups), ["Generated_0", "Generated_1", "Source_Engine_0", "Source_Engine_1", "Source_Engine_2", "Source_Game_0", "Test_Framework_0",
+                                          "Test_Unit_0", "Test_Unit_1"])
+        # 묶음은 최상위 폴더를 넘지 않고, 꽉 찬 묶음은 BATCH_SIZE 개다
+        self.assertEqual(groups["Source_Engine_0"], [f"{self.SOURCE}/Source/Engine/Audio/Mixer.cpp", f"{self.SOURCE}/Source/Engine/World/File1.cpp",
+                                                     f"{self.SOURCE}/Source/Engine/World/File2.cpp"])
+        self.assertEqual([len(groups[name]) for name in ("Source_Engine_1", "Source_Engine_2", "Test_Unit_0", "Test_Unit_1", "Generated_1")], [3, 2, 3, 1, 1])
+
+    def test_paths_outside_the_tree_share_one_key_and_no_source_means_no_group(self) -> None:
+        outside = ["C:/vcpkg/buildtrees/a.cpp", f"{self.SOURCE}/Stray.cpp"]
+        self.assertEqual(_unity_groups(self.SOURCE, self.BINARY, 12, outside), {"External_0": sorted(outside)})
+        self.assertEqual(_unity_groups(self.SOURCE, self.BINARY, 12, []), {})
+
+
 class CMakeConstantsRoundTripTest(unittest.TestCase):
     def test_generated_constants_read_back_with_the_same_values(self) -> None:
         tricky = 'a "quoted" path\\with'

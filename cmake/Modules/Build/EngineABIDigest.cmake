@@ -95,8 +95,8 @@ extern \"C\" SW_MODULE_ENGINE_ABI_DIGEST_EXPORT const char sw_moduleEngineABIDig
 	target_sources(${TARGET_NAME} PRIVATE "${digest_source}")
 	set_source_files_properties("${digest_source}" PROPERTIES
 		SKIP_PRECOMPILE_HEADERS ON
-		SKIP_UNITY_BUILD_INCLUSION ON
 		OBJECT_DEPENDS "${SW_ENGINE_ABI_DIGEST_HEADER}"
 	)
+	sw_exclude_sources_from_unity(${TARGET_NAME} "${digest_source}")
 	add_dependencies(${TARGET_NAME} SwEngineABIDigest)
 endfunction()
