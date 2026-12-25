@@ -220,7 +220,7 @@
 | 원장 자산 한 줄(자산 id + 양: 거래 다리 · 우편 첨부 · 발행 줄) | `LedgerAssetAmount`(계정 잔액은 판을 든 `LedgerBalance`) | Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h | 기능마다 든 `{ _assetID, _amount }` 형식 |
 | 재원을 발행하는 서비스 우편(운영 · 보상)의 틀 | `ServiceMailStore::makeMintMessage( 받는 계정, 멱등 키, now )`(보관 기간 · 만료 처리를 채운다, 첨부 · 글은 부르는 쪽) | Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h | 키트마다 `ServiceMailMessage` 칸을 손으로 채우기(만료 처리 · 보관 기간을 빠뜨린다) |
 | 2 인 넷 대전의 연결(처리기 구독 · 맡은 번호 · 상대 감시 · 놓기) | `NetLockstepDuelLink` | Game/Framework/Kits/Feature/Network/NetLockstep/NetLockstepMessage.h | 세션마다 적은 구독 · 감시 두 벌 |
-| 플레이어가 만든 콘텐츠(섬 · 사용자 맵)의 온라인 공유(올리기 · 목록 · 받기 · 신고 · 내리기) | 사용자 제작 콘텐츠 키트 `UserContentClient` · `UserContentMethod`. 콘텐츠는 종류 글(`voxel_island`)로 가르고 서버 설정 `userContent._listKind` 에 올린다. 서버는 바이트를 읽지 않으므로 받은 쪽이 그 종류의 읽기로 검사한다(`VoxelGameModeComponent::applyIslandBytes`). 크기 · 계정 상한 · 올리기 · 신고 창은 `UserContentKitConfig` | Game/Framework/Kits/Feature/Online/UserContent | 콘텐츠 종류마다 새 온라인 키트 · 메서드, 검사 없이 받은 바이트를 월드에 적용하기, 자유 글 제목(금칙어 필터를 지나지 않는다) |
+| 플레이어가 만든 콘텐츠(섬 · 사용자 맵)의 온라인 공유(올리기 · 목록 · 받기 · 신고 · 내리기) | 사용자 제작 콘텐츠 키트 `UserContentClient` · `UserContentMethod`. 콘텐츠는 종류 글(`voxel_island`)로 가르고 서버 설정 `userContent._listKind` 에 올린다. 서버는 바이트를 읽지 않으므로 받은 쪽이 그 종류의 읽기로 검사한다(`VoxelGameModeComponent::applyIslandBytes`). 크기 · 계정 상한 · 올리기 · 신고 창은 `UserContentKitConfig`. 같은 계정의 같은 콘텐츠 신고는 한 번만 큐에 든다. 제재(`_listHiddenAuthorSanction`)가 걸린 계정의 콘텐츠는 지우지 않고 숨긴다. GM 은 `AdminMethod::TakeDownContent`(등급 `_contentTakeDownRole`)로 내리고, 지우기는 `IUserContentModeration` 이 GM 명령의 트랜잭션에 붙인다 | Game/Framework/Kits/Feature/Online/UserContent | 콘텐츠 종류마다 새 온라인 키트 · 메서드, 검사 없이 받은 바이트를 월드에 적용하기, 자유 글 제목(금칙어 필터를 지나지 않는다) |
 
 ## 렌더 · RHI
 

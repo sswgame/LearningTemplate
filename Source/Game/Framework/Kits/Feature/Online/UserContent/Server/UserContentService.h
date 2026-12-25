@@ -4,6 +4,7 @@
  * @details - 프로토콜 표로 선다(`OnlineProtocolService`). 로그인 · 본문 상한 · 멱등 키는 기반이 먼저 거른다 — 모든 메서드가 로그인한 계정의 것이다.
  *          - 올리기는 종류(설정의 허용 목록)와 크기(설정 상한)를 저장소에 닿기 전에 가른다. 받지 않을 올리기는 올리기 창을 쓰지 않는다.
  *          - 올리기와 신고는 계정마다 서버 전체 창(`SharedWindowCounter`)으로 센 뒤에 저장소로 간다. 캐시가 세지 못하면 거절한다(fail-closed).
+ *            창이 찬 올리기는 이미 받은 것의 재전송인지만 저장소에서 본다. 답을 잃은 클라이언트가 같은 멱등 키로 다시 물으면 앞의 키를 받는다.
  *          - 저장 규칙(계정 상한 · 소유 확인 · 신고 큐)은 `UserContentStoreLogic` 에 있다.
  */
 #pragma once
@@ -39,7 +40,7 @@ namespace sw
         UserContentService& operator=( const UserContentService& ) = delete;
 
         /**
-         * @brief 저장소를 잇고 지표를 등록합니다. 설정이 범위 밖이거나 종류 목록이 비었거나 키 글자가 아닌 종류가 있으면 오류를 남기고 false 입니다.
+         * @brief 저장소를 잇고 지표를 등록합니다. 설정이 범위 밖이거나 종류 목록이 비었거나 키 글자가 아닌 종류 · 없는 제재가 있으면 오류를 남기고 false 입니다.
          * @param pDirectory 올린 계정의 표시 이름을 찾는 계정 키트의 창구입니다(빌려 쓴다). 없으면 목록의 이름이 빈 글입니다.
          */
         [[nodiscard]] bool initialize( ServiceStore& store, const UserContentKitConfig& config, const IAccountDirectory* pDirectory, MetricRegistry& metricRegistry );
@@ -64,6 +65,10 @@ namespace sw
         /** @brief 저장소 작업을 맡기고 완료에서 @p call 을 끝냅니다. 올리기 · 신고는 계정 창을 센 뒤에 온다. */
         template <typename TMethod>
         void submitCall( OnlineServerCall<TMethod> call, const UserContentCallInput& input, typename TMethod::Request request );
+        /** @brief 창이 찬 올리기를 끝냅니다. 같은 멱등 키로 이미 올린 콘텐츠가 있으면 그 키이고, 없으면 @p retryAfter 와 함께 `kRateLimited` 입니다. */
+        void submitUploadReplay( OnlineServerCall<UserContentMethod::Upload> call, const UserContentCallInput& input, Duration retryAfter );
+        /** @brief 기다릴 시간을 실어 `kRateLimited` 로 끝냅니다. */
+        void failRateLimited( uint64 callID, Duration retryAfter );
 
     private:
         UserContentKitConfig     _config;

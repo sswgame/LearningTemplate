@@ -8,6 +8,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IServerDirectoryControl.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IUserContentModeration.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountSessionControl.h"
@@ -180,6 +181,17 @@ namespace
         void finishLast( uint16 errorCode ) { _listCompletion.push_back( ServiceControlCompletion{ _listTag.back(), errorCode } ); }
     };
 
+    /** @brief 어떤 콘텐츠든 kPlayer 의 것으로 내리는 콘텐츠 키트입니다. */
+    class FakeContentModeration final : public IUserContentModeration
+    {
+    public:
+        ServiceStoreResult stageTakeDown( IServiceStoreConnection& /*connection*/, string_view /*contentKey*/, ServiceTransaction& /*inoutTransaction*/, AccountID& outAuthorID ) const override
+        {
+            outAuthorID = kPlayer;
+            return ServiceStoreResult::Ok;
+        }
+    };
+
     struct AdminReplySink
     {
         vector<OnlineResult<AdminReply>> _listReply{};
@@ -203,6 +215,7 @@ namespace
         FakeNameIndex           _nameIndex;
         FakeDirectoryControl    _directoryControl;
         FakeLiveEventControl    _liveControl;
+        FakeContentModeration   _contentModeration;
         AdminReplySink          _sink;
         MetricRegistry          _metricRegistry;
         AdminService            _service;
@@ -217,6 +230,7 @@ namespace
             , _nameIndex{}
             , _directoryControl{}
             , _liveControl{}
+            , _contentModeration{}
             , _sink{}
             , _metricRegistry{}
             , _service{}
@@ -237,6 +251,7 @@ namespace
                 settings._pDirectoryControl    = &_directoryControl;
                 settings._pBalanceNotification = &_balances;
                 settings._pLiveEventControl    = &_liveControl;
+                settings._pContentModeration   = &_contentModeration;
             }
             SW_EXPECT_TRUE( _service.initialize( _store, getOpenLedgerPolicy(), settings, _metricRegistry ) );
         }
@@ -516,6 +531,16 @@ SW_TEST_CASE( AdminServiceTest, LiveEventCommandsForward )
     SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kNotFound ) );
 }
 
+/** @brief [AdminServiceTest] 콘텐츠 내리기는 서비스에 건 콘텐츠 키트로 간다 */
+SW_TEST_CASE( AdminServiceTest, TakeDownContentReachesTheContentKit )
+{
+    AdminFixture rig;
+    AdminRequest takeDown = makeRequest();
+    takeDown._contentKey  = "voxel_island/1/2";
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::TakeDownContent::kID, takeDown )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kSupport, AdminMethod::TakeDownContent::kID, takeDown )._serviceResult.hasError( OnlineError::kForbidden ) );
+}
+
 /** @brief [AdminServiceTest] 넘길 키트가 없으면 등급이 맞아도 Unavailable 이고 기다리는 호출이 남지 않는다 */
 SW_TEST_CASE( AdminServiceTest, ForwardWithoutKitIsUnavailable )
 {
@@ -529,6 +554,10 @@ SW_TEST_CASE( AdminServiceTest, ForwardWithoutKitIsUnavailable )
     AdminRequest removal = makeRequest();
     removal._eventID     = "b";
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::RemoveLiveEvent::kID, removal )._serviceResult.hasError( OnlineError::kUnavailable ) );
+
+    AdminRequest takeDown = makeRequest();
+    takeDown._contentKey  = "voxel_island/1/2";
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::TakeDownContent::kID, takeDown )._serviceResult.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCallCount() );
 }
 

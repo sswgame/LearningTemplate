@@ -41,13 +41,13 @@ namespace sw
             static UserContentServiceResult run( UserContentMethod::List, IServiceStoreConnection& connection, const UserContentListRequest& request, const UserContentCallInput& input,
                                                  UserContentListReply& outReply )
             {
-                return UserContentStoreLogic::list( connection, input._accountID, request, outReply );
+                return UserContentStoreLogic::list( connection, request, input, outReply );
             }
 
             static UserContentServiceResult run( UserContentMethod::Download, IServiceStoreConnection& connection, const UserContentKeyRequest& request, const UserContentCallInput& input,
                                                  UserContentDownloadReply& outReply )
             {
-                return UserContentStoreLogic::download( connection, input._accountID, request._contentKey, outReply );
+                return UserContentStoreLogic::download( connection, request._contentKey, input, outReply );
             }
 
             static UserContentServiceResult run( UserContentMethod::Report, IServiceStoreConnection& connection, const UserContentReportRequest& request, const UserContentCallInput& input,
@@ -96,6 +96,11 @@ namespace sw
                 SW_LOG_ERROR_ID( "UserContentService.KindInvalid", "UserContentService: 종류 '%#' 는 [0-9a-z_-] 1..%# 글자여야 한다(저장소 키의 첫 칸이다)", kind, UserContentProtocol::kMaxKindSize );
                 return false;
             }
+        }
+        if ( VectorUtil::contains( config._listHiddenAuthorSanction, ServiceSanctionKind::Count ) )
+        {
+            SW_LOG_ERROR_ID( "UserContentService.SanctionInvalid", "UserContentService: _listHiddenAuthorSanction 의 Count 는 제재 종류가 아니다" );
+            return false;
         }
         _store.linkStore( &store );
         _config     = config;
@@ -158,6 +163,30 @@ namespace sw
         { (void)finish( call, done._serviceResult, done._reply ); } ); // 모르는 표지는 호출 표가 경고한다
     }
 
+    void UserContentService::submitUploadReplay( OnlineServerCall<UserContentMethod::Upload> call, const UserContentCallInput& input, Duration retryAfter )
+    {
+        using Done = ServiceStoreCallResult<UserContentServiceResult, UserContentUploadReply>;
+        _store.submit( [input]( IServiceStoreConnection& connection )
+        {
+            Done done;
+            done._serviceResult = UserContentStoreLogic::findUploaded( connection, input, done._reply );
+            return done;
+        }, [this, call, retryAfter]( const Done& done )
+        {
+            if ( done._serviceResult.hasError( OnlineError::kNotFound ) )
+                failRateLimited( call._callID, retryAfter );
+            else
+                (void)finish( call, done._serviceResult, done._reply );
+        } );
+    }
+
+    void UserContentService::failRateLimited( uint64 callID, Duration retryAfter )
+    {
+        BitWriter detail;
+        OnlineError::writeRetryAfter( detail, retryAfter );
+        (void)_calls.fail( callID, OnlineError::kRateLimited, &detail );
+    }
+
     template <typename TMethod>
     void UserContentService::handleCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request )
     {
@@ -176,6 +205,7 @@ namespace sw
         input._keyHigh              = context._idempotencyKey.getHigh();
         input._keyLow               = context._idempotencyKey.getLow();
         input._maxContentPerAccount = _config._maxContentPerAccount;
+        input._listHiddenAuthor     = _config._listHiddenAuthorSanction;
         if constexpr ( kIsUpload )
         {
             // 종류 · 크기는 저장소와 올리기 창을 쓰기 전에 가른다
@@ -206,9 +236,15 @@ namespace sw
                     submitCall<TMethod>( call, input, std::move( request ) );
                     return;
                 }
-                BitWriter detail;
-                OnlineError::writeRetryAfter( detail, decision._retryAfter );
-                (void)_calls.fail( call._callID, decision.getError(), decision._result == SharedWindowResult::OverLimit ? &detail : nullptr );
+                if ( decision._result != SharedWindowResult::OverLimit )
+                {
+                    (void)failCall( call._callID, decision.getError() ); // 캐시가 세지 못했다
+                    return;
+                }
+                if constexpr ( kIsUpload )
+                    submitUploadReplay( call, input, decision._retryAfter );
+                else
+                    failRateLimited( call._callID, decision._retryAfter );
             } );
         }
         else

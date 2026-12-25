@@ -211,6 +211,14 @@ namespace sw::editor
         send( { AdminMethod::ResolveReport::kID, std::move( request ) } );
     }
 
+    void AdminToolSubsystem::requestTakeDownContent( string_view contentKey, string_view memo )
+    {
+        AdminRequest request;
+        request._contentKey = string( contentKey );
+        request._memo       = string( memo );
+        send( { AdminMethod::TakeDownContent::kID, std::move( request ) } );
+    }
+
     void AdminToolSubsystem::requestSetMaintenance( string_view scope, string_view messageKey, int64 durationSeconds, string_view memo )
     {
         AdminRequest request;

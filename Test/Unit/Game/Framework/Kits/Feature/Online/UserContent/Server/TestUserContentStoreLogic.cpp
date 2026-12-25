@@ -1,12 +1,15 @@
 // UserContentStoreLogicTest — 사용자 제작 콘텐츠 저장 규칙(메모리 저장소): 올리기는 줄 셋을 쓰고 같은 멱등 키의 재전송은 다시 쓰지 않으며, 계정 상한을 넘으면 QuotaReached,
 // 목록은 최근 것부터 쪽으로 넘기고, 깨진 키 · 다른 종류의 커서는 저장소에 닿기 전에 거절하고, 지우기는 올린 계정만, 신고는 신고 큐에 쌓이고, 탈퇴 정리는 그 계정의 줄만 지운다.
+// 같은 계정의 재신고는 쌓이지 않고, 영구 정지된 계정의 콘텐츠는 지우지 않고 숨기며, GM 내리기는 올린 계정과 상관없이 줄 셋을 지운다.
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/UserContent/Server/UserContentStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -33,6 +36,7 @@ namespace
         input._keyLow               = uploadNumber;
         input._uniqueID             = accountID * 1000 + uploadNumber;
         input._maxContentPerAccount = maxOwned;
+        input._listHiddenAuthor.push_back( ServiceSanctionKind::Ban );
         return input;
     }
 
@@ -45,30 +49,46 @@ namespace
     }
 
     /** @brief 올리고 키를 돌려줍니다. 올리기가 Ok 가 아니면 케이스가 실패합니다. */
-    string uploadContent(MemoryServiceDatabase& database, AccountID accountID, uint64 uploadNumber, UnixMilliseconds now = kNow, int32 maxOwned = kMaxOwned )
+    string uploadContent( MemoryServiceDatabase& database, AccountID accountID, uint64 uploadNumber, UnixMilliseconds now = kNow, int32 maxOwned = kMaxOwned )
     {
         UserContentUploadReply reply;
         SW_EXPECT_TRUE( UserContentStoreLogic::upload( database, makeUpload(), makeInput( accountID, uploadNumber, now, maxOwned ), reply ) == UserContentResult::Ok );
         return reply._contentKey;
     }
 
-    UserContentListReply listPage(MemoryServiceDatabase& database, AccountID accountID, string_view cursor = {}, int32 maxCount = 20 )
+    UserContentListReply listPage( MemoryServiceDatabase& database, AccountID accountID, string_view cursor = {}, int32 maxCount = 20 )
     {
         UserContentListRequest request;
         request._kind     = kKind;
         request._cursor   = string( cursor );
         request._maxCount = maxCount;
         UserContentListReply reply;
-        SW_EXPECT_TRUE( UserContentStoreLogic::list( database, accountID, request, reply ) == UserContentResult::Ok );
+        SW_EXPECT_TRUE( UserContentStoreLogic::list( database, request, makeInput( accountID, 0 ), reply ) == UserContentResult::Ok );
         return reply;
     }
 
-    UserContentServiceResult reportContent(MemoryServiceDatabase& database, AccountID reporterID, string_view contentKey, string_view reason = "inappropriate" )
+    UserContentServiceResult reportContent( MemoryServiceDatabase& database, AccountID reporterID, string_view contentKey, string_view reason = "inappropriate" )
     {
         UserContentReportRequest request;
         request._contentKey = string( contentKey );
         request._reason     = string( reason );
         return UserContentStoreLogic::report( database, request, makeInput( reporterID, 900 ) );
+    }
+
+    int32 countReports( const MemoryServiceDatabase& database )
+    {
+        return database.countRecords( ServiceReportStore::getTable() );
+    }
+
+    /** @brief 계정의 영구 정지를 @p until 까지로 씁니다(기준점이면 풀기). */
+    void banAccount( MemoryServiceDatabase& database, AccountID accountID, UnixMilliseconds until )
+    {
+        ServiceSanctionState state;
+        SW_EXPECT_TRUE( ServiceSanctionStore::readState( database, accountID, state ) == ServiceStoreResult::Ok );
+        state._arrUntil[ServiceSanctionKind::Ban] = until;
+        ServiceTransaction transaction;
+        ServiceSanctionStore::stageWrite( transaction, accountID, state );
+        SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
     }
 
     int32 countRows( const MemoryServiceDatabase& database )
@@ -82,10 +102,10 @@ namespace
 SW_TEST_CASE( UserContentStoreLogicTest, UploadedContentIsListedAndDownloaded )
 {
     MemoryServiceDatabase database;
-    const string          contentKey = uploadContent(database, kAuthor, 1 );
+    const string          contentKey = uploadContent( database, kAuthor, 1 );
     SW_REQUIRE_TRUE( contentKey.empty() == false );
 
-    const UserContentListReply seenByStranger = listPage(database, kStranger );
+    const UserContentListReply seenByStranger = listPage( database, kStranger );
     SW_REQUIRE_TRUE( seenByStranger._listContent.size() == 1 );
     SW_EXPECT_EQUAL( contentKey, seenByStranger._listContent[0]._contentKey );
     SW_EXPECT_EQUAL( string( "author" ), seenByStranger._listContent[0]._authorName );
@@ -93,10 +113,10 @@ SW_TEST_CASE( UserContentStoreLogicTest, UploadedContentIsListedAndDownloaded )
     SW_EXPECT_TRUE( seenByStranger._listContent[0]._created == kNow );
     SW_EXPECT_TRUE( seenByStranger._listContent[0]._bMine == SW_FALSE );
     SW_EXPECT_TRUE( seenByStranger._nextCursor.empty() );
-    SW_EXPECT_TRUE( listPage(database, kAuthor )._listContent[0]._bMine == SW_TRUE );
+    SW_EXPECT_TRUE( listPage( database, kAuthor )._listContent[0]._bMine == SW_TRUE );
 
     UserContentDownloadReply fetched;
-    SW_EXPECT_TRUE( UserContentStoreLogic::download( database, kStranger, contentKey, fetched ) == UserContentResult::Ok );
+    SW_EXPECT_TRUE( UserContentStoreLogic::download( database, contentKey, makeInput( kStranger, 0 ), fetched ) == UserContentResult::Ok );
     SW_EXPECT_TRUE( fetched._bytes == makeUpload()._bytes );
     SW_EXPECT_EQUAL( contentKey, fetched._view._contentKey );
 }
@@ -105,9 +125,9 @@ SW_TEST_CASE( UserContentStoreLogicTest, UploadedContentIsListedAndDownloaded )
 SW_TEST_CASE( UserContentStoreLogicTest, ReplayedUploadWritesNothing )
 {
     MemoryServiceDatabase database;
-    const string          first      = uploadContent(database, kAuthor, 1 );
+    const string          first      = uploadContent( database, kAuthor, 1 );
     const uint64          hashBefore = database.computeContentHash();
-    const string          replayed   = uploadContent(database, kAuthor, 1, kNow + Duration::fromMilliseconds( 5000 ) );
+    const string          replayed   = uploadContent( database, kAuthor, 1, kNow + Duration::fromMilliseconds( 5000 ) );
     SW_EXPECT_EQUAL( first, replayed );
     SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
     SW_EXPECT_EQUAL( 3, countRows( database ) );
@@ -120,34 +140,34 @@ SW_TEST_CASE( UserContentStoreLogicTest, QuotaCountsTheAccountsOwnContent )
     string                lastKey;
     for ( uint64 uploadNumber = 1; uploadNumber <= static_cast<uint64>( kMaxOwned ); ++uploadNumber )
     {
-        lastKey = uploadContent(database, kAuthor, uploadNumber, kNow + Duration::fromMilliseconds( static_cast<int64>( uploadNumber ) ) );
+        lastKey = uploadContent( database, kAuthor, uploadNumber, kNow + Duration::fromMilliseconds( static_cast<int64>( uploadNumber ) ) );
     }
     const uint64           hashBefore = database.computeContentHash();
     UserContentUploadReply refused;
     SW_EXPECT_TRUE( UserContentStoreLogic::upload( database, makeUpload(), makeInput( kAuthor, 9 ), refused ) == UserContentResult::QuotaReached );
     SW_EXPECT_TRUE( refused._contentKey.empty() );
     SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
-    SW_EXPECT_TRUE( uploadContent(database, kStranger, 1 ).empty() == false ); // 다른 계정은 자기 수만 센다
+    SW_EXPECT_TRUE( uploadContent( database, kStranger, 1 ).empty() == false ); // 다른 계정은 자기 수만 센다
 
     SW_EXPECT_TRUE( UserContentStoreLogic::deleteContent( database, kAuthor, lastKey ) == UserContentResult::Ok );
-    SW_EXPECT_TRUE( uploadContent(database, kAuthor, 9 ).empty() == false );
+    SW_EXPECT_TRUE( uploadContent( database, kAuthor, 9 ).empty() == false );
 }
 
 /** @brief [UserContentStoreLogicTest] 목록은 최근 것부터이고 쪽이 가득 차면 다음 커서를 준다. 커서로 이어 읽으면 겹치지 않고 끝에서 커서가 빈다 */
 SW_TEST_CASE( UserContentStoreLogicTest, ListPagesNewestFirst )
 {
     MemoryServiceDatabase database;
-    const string          oldest = uploadContent(database, kAuthor, 1, kNow );
-    const string          middle = uploadContent(database, kAuthor, 2, kNow + Duration::fromMilliseconds( 1000 ) );
-    const string          newest = uploadContent(database, kAuthor, 3, kNow + Duration::fromMilliseconds( 2000 ) );
+    const string          oldest = uploadContent( database, kAuthor, 1, kNow );
+    const string          middle = uploadContent( database, kAuthor, 2, kNow + Duration::fromMilliseconds( 1000 ) );
+    const string          newest = uploadContent( database, kAuthor, 3, kNow + Duration::fromMilliseconds( 2000 ) );
 
-    const UserContentListReply firstPage = listPage(database, kStranger, {}, 2 );
+    const UserContentListReply firstPage = listPage( database, kStranger, {}, 2 );
     SW_REQUIRE_TRUE( firstPage._listContent.size() == 2 );
     SW_EXPECT_EQUAL( newest, firstPage._listContent[0]._contentKey );
     SW_EXPECT_EQUAL( middle, firstPage._listContent[1]._contentKey );
     SW_EXPECT_EQUAL( middle, firstPage._nextCursor );
 
-    const UserContentListReply secondPage = listPage(database, kStranger, firstPage._nextCursor, 2 );
+    const UserContentListReply secondPage = listPage( database, kStranger, firstPage._nextCursor, 2 );
     SW_REQUIRE_TRUE( secondPage._listContent.size() == 1 );
     SW_EXPECT_EQUAL( oldest, secondPage._listContent[0]._contentKey );
     SW_EXPECT_TRUE( secondPage._nextCursor.empty() );
@@ -157,7 +177,7 @@ SW_TEST_CASE( UserContentStoreLogicTest, ListPagesNewestFirst )
 SW_TEST_CASE( UserContentStoreLogicTest, MalformedKeysNeverReachTheStore )
 {
     MemoryServiceDatabase database;
-    const string          contentKey = uploadContent(database, kAuthor, 1 );
+    const string          contentKey = uploadContent( database, kAuthor, 1 );
     const uint64          hashBefore = database.computeContentHash();
     const uint64          commits    = database.getCommitCount();
 
@@ -168,20 +188,20 @@ SW_TEST_CASE( UserContentStoreLogicTest, MalformedKeysNeverReachTheStore )
     for ( const string& broken : arrBroken )
     {
         UserContentDownloadReply fetched;
-        SW_EXPECT_TRUE( UserContentStoreLogic::download( database, kStranger, broken, fetched ).hasError( OnlineError::kInvalidRequest ) );
+        SW_EXPECT_TRUE( UserContentStoreLogic::download( database, broken, makeInput( kStranger, 0 ), fetched ).hasError( OnlineError::kInvalidRequest ) );
         SW_EXPECT_TRUE( fetched._bytes.empty() );
         SW_EXPECT_TRUE( UserContentStoreLogic::deleteContent( database, kAuthor, broken ).hasError( OnlineError::kInvalidRequest ) );
-        SW_EXPECT_TRUE( reportContent(database, kStranger, broken ).hasError( OnlineError::kInvalidRequest ) );
+        SW_EXPECT_TRUE( reportContent( database, kStranger, broken ).hasError( OnlineError::kInvalidRequest ) );
     }
 
     UserContentListRequest foreignCursor;
     foreignCursor._kind   = "other_kind";
     foreignCursor._cursor = contentKey;
     UserContentListReply listed;
-    SW_EXPECT_TRUE( UserContentStoreLogic::list( database, kStranger, foreignCursor, listed ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( UserContentStoreLogic::list( database, foreignCursor, makeInput( kStranger, 0 ), listed ).hasError( OnlineError::kInvalidRequest ) );
     UserContentListRequest badKind;
     badKind._kind = "Voxel/Island";
-    SW_EXPECT_TRUE( UserContentStoreLogic::list( database, kStranger, badKind, listed ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( UserContentStoreLogic::list( database, badKind, makeInput( kStranger, 0 ), listed ).hasError( OnlineError::kInvalidRequest ) );
 
     SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
     SW_EXPECT_EQUAL( commits, database.getCommitCount() );
@@ -206,7 +226,7 @@ SW_TEST_CASE( UserContentStoreLogicTest, MalformedUploadsWriteNothing )
 SW_TEST_CASE( UserContentStoreLogicTest, OnlyTheAuthorDeletes )
 {
     MemoryServiceDatabase database;
-    const string          contentKey = uploadContent(database, kAuthor, 1 );
+    const string          contentKey = uploadContent( database, kAuthor, 1 );
     const uint64          hashBefore = database.computeContentHash();
     SW_EXPECT_TRUE( UserContentStoreLogic::deleteContent( database, kStranger, contentKey ).hasError( OnlineError::kNotFound ) );
     SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
@@ -215,26 +235,26 @@ SW_TEST_CASE( UserContentStoreLogicTest, OnlyTheAuthorDeletes )
     SW_EXPECT_EQUAL( 0, countRows( database ) );
     SW_EXPECT_TRUE( UserContentStoreLogic::deleteContent( database, kAuthor, contentKey ).hasError( OnlineError::kNotFound ) );
     UserContentDownloadReply fetched;
-    SW_EXPECT_TRUE( UserContentStoreLogic::download( database, kStranger, contentKey, fetched ).hasError( OnlineError::kNotFound ) );
-    SW_EXPECT_TRUE( listPage(database, kStranger )._listContent.empty() );
+    SW_EXPECT_TRUE( UserContentStoreLogic::download( database, contentKey, makeInput( kStranger, 0 ), fetched ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( listPage( database, kStranger )._listContent.empty() );
 }
 
 /** @brief [UserContentStoreLogicTest] 신고는 신고 큐에 열린 신고 하나로 쌓인다(종류 usercontent · 대상은 올린 계정 · 문맥 줄에 콘텐츠 키). 자기 것 · 없는 것 · 코드가 아닌 사유는 쌓이지 않는다 */
 SW_TEST_CASE( UserContentStoreLogicTest, ReportOpensOneQueueEntry )
 {
     MemoryServiceDatabase database;
-    const string          contentKey = uploadContent(database, kAuthor, 1 );
-    SW_EXPECT_TRUE( reportContent(database, kAuthor, contentKey ) == UserContentResult::OwnContent );
-    SW_EXPECT_TRUE( reportContent(database, kStranger, contentKey, "Free text reason!" ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( reportContent(database, kStranger, "voxel_island/0000000000000001/0000000000000001" ).hasError( OnlineError::kNotFound ) );
+    const string          contentKey = uploadContent( database, kAuthor, 1 );
+    SW_EXPECT_TRUE( reportContent( database, kAuthor, contentKey ) == UserContentResult::OwnContent );
+    SW_EXPECT_TRUE( reportContent( database, kStranger, contentKey, "Free text reason!" ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( reportContent( database, kStranger, "voxel_island/0000000000000001/0000000000000001" ).hasError( OnlineError::kNotFound ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceReportStore::getTable() ) );
 
-    SW_EXPECT_TRUE( reportContent(database, kStranger, contentKey ) == UserContentResult::Ok );
+    SW_EXPECT_TRUE( reportContent( database, kStranger, contentKey ) == UserContentResult::Ok );
     vector<ServiceReport> listReport;
     string                nextCursor;
     SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, true, "", 10, listReport, nextCursor ) == ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( listReport.size() == 1 );
-    SW_EXPECT_EQUAL( string( UserContentStoreLogic::kReportCategory ), listReport[0]._category );
+    SW_EXPECT_EQUAL( string( ServiceReportConstant::kUserContentCategory ), listReport[0]._category );
     SW_EXPECT_EQUAL( string( kKind ), listReport[0]._context );
     SW_EXPECT_EQUAL( string( "inappropriate" ), listReport[0]._reason );
     SW_EXPECT_EQUAL( kStranger, listReport[0]._reporterID );
@@ -244,6 +264,121 @@ SW_TEST_CASE( UserContentStoreLogicTest, ReportOpensOneQueueEntry )
     SW_EXPECT_EQUAL( kAuthor, listReport[0]._listLine[0]._senderID );
 }
 
+/** @brief [UserContentStoreLogicTest] 같은 계정이 같은 콘텐츠를 다시 신고하면(콘텐츠가 내려간 뒤에도) Ok 이고 신고가 늘지 않는다. 다른 계정의 신고는 따로 쌓인다 */
+SW_TEST_CASE( UserContentStoreLogicTest, RepeatedReportsOpenOneEntry )
+{
+    constexpr AccountID   kOther = 44;
+    MemoryServiceDatabase database;
+    const string          contentKey = uploadContent( database, kAuthor, 1 );
+    SW_REQUIRE_TRUE( reportContent( database, kStranger, contentKey ) == UserContentResult::Ok );
+    const uint64 hashBefore = database.computeContentHash();
+    SW_EXPECT_TRUE( reportContent( database, kStranger, contentKey ) == UserContentResult::Ok );
+    SW_EXPECT_TRUE( reportContent( database, kStranger, contentKey, "spam" ) == UserContentResult::Ok );
+    SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
+    SW_EXPECT_EQUAL( 1, countReports( database ) );
+
+    SW_EXPECT_TRUE( reportContent( database, kOther, contentKey ) == UserContentResult::Ok );
+    SW_EXPECT_EQUAL( 2, countReports( database ) );
+
+    SW_REQUIRE_TRUE( UserContentStoreLogic::deleteContent( database, kAuthor, contentKey ) == UserContentResult::Ok );
+    SW_EXPECT_TRUE( reportContent( database, kStranger, contentKey ) == UserContentResult::Ok );
+    SW_EXPECT_EQUAL( 2, countReports( database ) );
+}
+
+/** @brief [UserContentStoreLogicTest] 신고한 표식은 TTL 이 지나면 색인 줄과 함께 사라진다 */
+SW_TEST_CASE( UserContentStoreLogicTest, ReportedMarkersExpire )
+{
+    constexpr Duration    kDay = Duration::fromHours( 24 );
+    MemoryServiceDatabase database;
+    const string          contentKey = uploadContent( database, kAuthor, 1 );
+    SW_REQUIRE_TRUE( reportContent( database, kStranger, contentKey ) == UserContentResult::Ok );
+    SW_EXPECT_EQUAL( 1, database.countRecords( UserContentStoreLogic::getReportedExpiryTable() ) );
+
+    ServiceTTLRule        rule = UserContentStoreLogic::makeReportedTTLRule( 90 * kDay );
+    ServiceTTLSweepReport swept;
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 89 * kDay, 100, 100, swept ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, database.countRecords( UserContentStoreLogic::getReportedTable() ) );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 91 * kDay, 100, 100, swept ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, database.countRecords( UserContentStoreLogic::getReportedTable() ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( UserContentStoreLogic::getReportedExpiryTable() ) );
+}
+
+/** @brief [UserContentStoreLogicTest] 영구 정지된 계정의 콘텐츠는 다른 계정에게 없는 것과 같다(목록 · 받기 · 신고). 줄은 남아 자기 목록에는 보이고, 제재가 풀리면 다시 보인다 */
+SW_TEST_CASE( UserContentStoreLogicTest, BannedAuthorsContentIsHiddenNotDeleted )
+{
+    MemoryServiceDatabase database;
+    const string          hiddenKey = uploadContent( database, kAuthor, 1, kNow + Duration::fromMilliseconds( 1000 ) );
+    banAccount( database, kAuthor, ServiceSanctionState::kPermanent );
+
+    SW_EXPECT_TRUE( listPage( database, kStranger )._listContent.empty() );
+    SW_EXPECT_TRUE( listPage( database, kAuthor )._listContent.size() == 1 );
+    UserContentDownloadReply fetched;
+    SW_EXPECT_TRUE( UserContentStoreLogic::download( database, hiddenKey, makeInput( kStranger, 0 ), fetched ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( fetched._bytes.empty() );
+    SW_EXPECT_TRUE( reportContent( database, kStranger, hiddenKey ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_EQUAL( 0, countReports( database ) );
+    SW_EXPECT_EQUAL( 3, countRows( database ) );
+
+    // 가장 최근 쪽이 통째로 숨긴 것이면 다음 쪽에서 보이는 것을 찾는다
+    const string visibleKey = uploadContent( database, kStranger, 1, kNow );
+    const UserContentListReply skipped = listPage( database, 44, {}, 1 );
+    SW_REQUIRE_TRUE( skipped._listContent.size() == 1 );
+    SW_EXPECT_EQUAL( visibleKey, skipped._listContent[0]._contentKey );
+
+    banAccount( database, kAuthor, UnixMilliseconds{} );
+    SW_EXPECT_TRUE( listPage( database, kStranger )._listContent.size() == 2 );
+    SW_EXPECT_TRUE( UserContentStoreLogic::download( database, hiddenKey, makeInput( kStranger, 0 ), fetched ) == UserContentResult::Ok );
+}
+
+/** @brief [UserContentStoreLogicTest] GM 내리기는 올린 계정과 상관없이 줄 셋을 지우고 올린 계정을 알리며, 그 계정의 상한 자리가 돌아온다. 정지로 숨긴 콘텐츠도 내린다 */
+SW_TEST_CASE( UserContentStoreLogicTest, TakeDownErasesAnyAuthorsContent )
+{
+    MemoryServiceDatabase database;
+    const string          contentKey = uploadContent( database, kAuthor, 1, kNow, 1 );
+    banAccount( database, kAuthor, ServiceSanctionState::kPermanent );
+
+    AccountID          authorID = kInvalidAccountID;
+    ServiceTransaction transaction;
+    SW_EXPECT_TRUE( UserContentStoreLogic::stageTakeDown( database, "../usercontent_item/x", transaction, authorID ) == ServiceStoreResult::Invalid );
+    SW_EXPECT_TRUE( UserContentStoreLogic::stageTakeDown( database, "voxel_island/0000000000000001/0000000000000001", transaction, authorID ) == ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( transaction.getWrites().empty() );
+    SW_REQUIRE_TRUE( UserContentStoreLogic::stageTakeDown( database, contentKey, transaction, authorID ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( kAuthor, authorID );
+    SW_EXPECT_EQUAL( 3, countRows( database ) ); // 커밋은 부르는 쪽이 한다
+    SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, countRows( database ) );
+    SW_EXPECT_TRUE( uploadContent( database, kAuthor, 2, kNow, 1 ).empty() == false );
+}
+
+/** @brief [UserContentStoreLogicTest] 이미 올린 콘텐츠 찾기는 같은 멱등 키의 콘텐츠만 돌려주고 쓰지 않는다 */
+SW_TEST_CASE( UserContentStoreLogicTest, FindUploadedMatchesTheIdempotencyKey )
+{
+    MemoryServiceDatabase  database;
+    const string           contentKey = uploadContent( database, kAuthor, 1 );
+    const uint64           hashBefore = database.computeContentHash();
+    UserContentUploadReply reply;
+    SW_EXPECT_TRUE( UserContentStoreLogic::findUploaded( database, makeInput( kAuthor, 1 ), reply ) == UserContentResult::Ok );
+    SW_EXPECT_EQUAL( contentKey, reply._contentKey );
+    SW_EXPECT_TRUE( UserContentStoreLogic::findUploaded( database, makeInput( kAuthor, 2 ), reply ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( reply._contentKey.empty() );
+    SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
+}
+
+/** @brief [UserContentStoreLogicTest] 올린 것이 없는 계정이 탈퇴해도 그 계정의 신고한 표식과 색인 줄은 지운다. 다른 계정의 표식은 둔다 */
+SW_TEST_CASE( UserContentStoreLogicTest, DeleteAccountRemovesItsReportedMarkers )
+{
+    constexpr AccountID   kOther = 44;
+    MemoryServiceDatabase database;
+    const string          contentKey = uploadContent( database, kAuthor, 1 );
+    SW_REQUIRE_TRUE( reportContent( database, kStranger, contentKey ) == UserContentResult::Ok );
+    SW_REQUIRE_TRUE( reportContent( database, kOther, contentKey ) == UserContentResult::Ok );
+
+    SW_EXPECT_TRUE( UserContentStoreLogic::deleteAccount( database, kStranger, kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, database.countRecords( UserContentStoreLogic::getReportedTable() ) );
+    SW_EXPECT_EQUAL( 1, database.countRecords( UserContentStoreLogic::getReportedExpiryTable() ) );
+    SW_EXPECT_EQUAL( 3, countRows( database ) );
+}
+
 /** @brief [UserContentStoreLogicTest] 탈퇴 정리는 그 계정이 올린 콘텐츠의 줄 셋을 쪽을 넘겨 모두 지우고 다른 계정의 것은 둔다. 다시 불러도 Ok 다(멱등) */
 SW_TEST_CASE( UserContentStoreLogicTest, DeleteAccountRemovesOnlyItsRows )
 {
@@ -251,14 +386,14 @@ SW_TEST_CASE( UserContentStoreLogicTest, DeleteAccountRemovesOnlyItsRows )
     MemoryServiceDatabase database;
     for ( int32 uploadNumber = 1; uploadNumber <= kOwned; ++uploadNumber )
     {
-        (void)uploadContent(database, kAuthor, static_cast<uint64>( uploadNumber ), kNow + Duration::fromMilliseconds( uploadNumber ), kOwned );
+        (void)uploadContent( database, kAuthor, static_cast<uint64>( uploadNumber ), kNow + Duration::fromMilliseconds( uploadNumber ), kOwned );
     }
-    const string kept = uploadContent(database, kStranger, 1 );
+    const string kept = uploadContent( database, kStranger, 1 );
     SW_EXPECT_EQUAL( ( kOwned + 1 ) * 3, countRows( database ) );
 
     SW_EXPECT_TRUE( UserContentStoreLogic::deleteAccount( database, kAuthor, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 3, countRows( database ) );
-    const UserContentListReply remaining = listPage(database, kAuthor );
+    const UserContentListReply remaining = listPage( database, kAuthor );
     SW_REQUIRE_TRUE( remaining._listContent.size() == 1 );
     SW_EXPECT_EQUAL( kept, remaining._listContent[0]._contentKey );
     SW_EXPECT_TRUE( UserContentStoreLogic::deleteAccount( database, kAuthor, kNow ) == ServiceStoreResult::Ok );

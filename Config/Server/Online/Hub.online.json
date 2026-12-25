@@ -64,6 +64,7 @@
             "_operatorMaxEquipmentGrant": 2,
             "_superMaxEquipmentGrant": 16,
             "_rollbackRole": "Super",
+            "_contentTakeDownRole": "Operator",
             "_rollbackMaxDays": 30
         },
         "chat": {
@@ -188,7 +189,9 @@
             "_uploadLimit": 10,
             "_uploadSpan": 3600000,
             "_reportLimit": 5,
-            "_reportSpan": 600000
+            "_reportSpan": 600000,
+            "_reportedTTL": { "_expireAfterDays": 90, "_maxScanPerSweep": 2000, "_maxDeletePerSweep": 500 },
+            "_listHiddenAuthorSanction": [ "Ban" ]
         }
     }
 }

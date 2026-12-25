@@ -10,6 +10,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/UserContent/Runtime/UserContentProtocol.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
+#include "Game/Framework/Runtime/Online/Sanction/ServiceSanctionState.h"
+#include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -39,6 +41,12 @@ namespace sw
         int32 _reportLimit{ 0 };
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _reportSpan{};
+        /** @brief 신고한 표식의 TTL 입니다. 이 기간 안의 재신고(같은 계정 · 같은 콘텐츠)는 새 신고가 되지 않습니다. 닫힌 신고의 보존(`_closedReportTTL`)과 맞춥니다. */
+        PROPERTY( Required )
+        ServiceTTLConfig _reportedTTL{};
+        /** @brief 올린 계정에 이 제재가 걸려 있는 동안 그 콘텐츠를 다른 계정에게 숨깁니다. 빈 목록이면 숨기지 않습니다. */
+        PROPERTY( Required )
+        vector<ServiceSanctionKind> _listHiddenAuthorSanction{};
 
         /** @brief 올리기의 서버 전체 창입니다. */
         SharedWindowLimit getUploadLimit() const { return SharedWindowLimit::fromWindow( _uploadLimit, _uploadSpan ); }

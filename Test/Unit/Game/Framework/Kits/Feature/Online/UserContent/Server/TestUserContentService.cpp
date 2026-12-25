@@ -1,5 +1,5 @@
 // UserContentServiceTest — 사용자 제작 콘텐츠 공유 끝단(클라이언트 둘 · 호스트 · 서비스 · 메모리 저장소 · 메모리 캐시): 입구(로그인 · 빈 바이트 · 받지 않는 종류 · 크기 상한),
-// 올리기 · 신고의 계정 창, 다른 계정의 목록 · 받기 · 신고 · 지우기 거절, 같은 멱등 키의 재전송, 설정 거절. 저장 규칙은 UserContentStoreLogicTest 가 본다(nogpu).
+// 올리기 · 신고의 계정 창, 다른 계정의 목록 · 받기 · 신고 · 지우기 거절, 같은 멱등 키의 재전송(창이 찬 뒤 포함), 정지된 계정의 콘텐츠 숨기기, 설정 거절. 저장 규칙은 UserContentStoreLogicTest 가 본다(nogpu).
 #include "pch.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
@@ -11,6 +11,7 @@
 #include "Game/Framework/Kits/Feature/Online/UserContent/Server/UserContentStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
+#include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -56,6 +57,10 @@ namespace
         config._uploadSpan           = kWindow;
         config._reportLimit          = 8;
         config._reportSpan           = kWindow;
+        config._reportedTTL._expireAfterDays   = 90;
+        config._reportedTTL._maxScanPerSweep   = 100;
+        config._reportedTTL._maxDeletePerSweep = 100;
+        config._listHiddenAuthorSanction.push_back( ServiceSanctionKind::Ban );
         return config;
     }
 
@@ -189,6 +194,8 @@ SW_TEST_CASE( UserContentServiceTest, ContentIsSharedAcrossAccounts )
     SW_EXPECT_EQUAL( 0, rig.countReports() );
     SW_EXPECT_TRUE( rig.report( rig._strangerClient, contentKey ).isOk() );
     SW_EXPECT_EQUAL( 1, rig.countReports() );
+    SW_EXPECT_TRUE( rig.report( rig._strangerClient, contentKey ).isOk() ); // 새 멱등 키의 재신고도 신고를 늘리지 않는다
+    SW_EXPECT_EQUAL( 1, rig.countReports() );
 
     SW_EXPECT_EQUAL( OnlineError::kNotFound, rig.call<UserContentMethod::Delete>( rig._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
     SW_EXPECT_EQUAL( 1, rig.countContentRows() );
@@ -215,6 +222,55 @@ SW_TEST_CASE( UserContentServiceTest, UploadWindowLimitsEachAccount )
     SW_EXPECT_EQUAL( 2, rig.countContentRows() );
     SW_EXPECT_TRUE( rig.upload( rig._strangerClient ).isOk() );
     SW_EXPECT_EQUAL( 3, rig.countContentRows() );
+}
+
+/** @brief [UserContentServiceTest] 창이 찬 뒤에도 이미 받은 올리기의 재전송은 앞의 키를 받고, 새 올리기만 kRateLimited 다 */
+SW_TEST_CASE( UserContentServiceTest, ReplayAfterTheUploadWindowGetsItsKey )
+{
+    UserContentKitConfig config = makeConfig();
+    config._uploadLimit         = 1;
+    UserContentFixture rig( config );
+
+    // 서버가 받아 놓고 답을 잃은 올리기다. 호스트의 멱등 응답이 아니라 저장소에만 남아 있다
+    const NetIdempotencyKey  key = NetIdempotencyKey::create();
+    UserContentUploadRequest request;
+    request._kind = kKind;
+    request._bytes.assign( 64, uint8( 0x5A ) );
+    UserContentCallInput input;
+    input._accountID            = kAuthor;
+    input._now                  = kNow;
+    input._keyHigh              = key.getHigh();
+    input._keyLow               = key.getLow();
+    input._uniqueID             = 1;
+    input._maxContentPerAccount = config._maxContentPerAccount;
+    UserContentUploadReply lost;
+    SW_REQUIRE_TRUE( UserContentStoreLogic::upload( rig._rig._database, request, input, lost ) == UserContentResult::Ok );
+
+    SW_EXPECT_TRUE( rig.upload( rig._authorClient ).isOk() ); // 창을 채운다
+    const OnlineResult<UserContentUploadReply> replayed = rig.upload( rig._authorClient, 64, kKind, key );
+    SW_EXPECT_TRUE( replayed.isOk() );
+    SW_EXPECT_EQUAL( lost._contentKey, replayed._reply._contentKey );
+    SW_EXPECT_EQUAL( OnlineError::kRateLimited, rig.upload( rig._authorClient )._errorCode );
+    SW_EXPECT_EQUAL( 2, rig.countContentRows() );
+}
+
+/** @brief [UserContentServiceTest] 설정이 정한 제재(영구 정지)가 걸린 계정의 콘텐츠는 다른 계정의 목록 · 받기에서 빠진다. 줄은 남는다 */
+SW_TEST_CASE( UserContentServiceTest, BannedAuthorsContentIsHidden )
+{
+    UserContentFixture rig( makeConfig() );
+    const string       contentKey = rig.upload( rig._authorClient )._reply._contentKey;
+    SW_REQUIRE_TRUE( rig.list( rig._strangerClient )._reply._listContent.size() == 1 );
+
+    ServiceSanctionState banned;
+    banned._arrUntil[ServiceSanctionKind::Ban] = ServiceSanctionState::kPermanent;
+    ServiceTransaction transaction;
+    ServiceSanctionStore::stageWrite( transaction, kAuthor, banned );
+    SW_REQUIRE_TRUE( rig._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
+
+    const OnlineResult<UserContentListReply> listed = rig.list( rig._strangerClient );
+    SW_EXPECT_TRUE( listed.isOk() && listed._reply._listContent.empty() );
+    SW_EXPECT_EQUAL( OnlineError::kNotFound, rig.call<UserContentMethod::Download>( rig._strangerClient, UserContentFixture::makeKeyRequest( contentKey ) )._errorCode );
+    SW_EXPECT_EQUAL( 1, rig.countContentRows() );
 }
 
 /** @brief [UserContentServiceTest] 신고 창을 넘은 신고는 kRateLimited 이고 신고 큐에 쌓이지 않는다 */
@@ -258,6 +314,11 @@ SW_TEST_CASE( UserContentServiceTest, BrokenSettingsAreRefused )
     badKind._listKind.push_back( "Voxel Island" );
     SW_EXPECT_LOG( "UserContentService.KindInvalid" );
     SW_EXPECT_FALSE( service.initialize( store, badKind, nullptr, metricRegistry ) );
+
+    UserContentKitConfig badSanction = makeConfig();
+    badSanction._listHiddenAuthorSanction.push_back( ServiceSanctionKind::Count );
+    SW_EXPECT_LOG( "UserContentService.SanctionInvalid" );
+    SW_EXPECT_FALSE( service.initialize( store, badSanction, nullptr, metricRegistry ) );
 
     UserContentKitConfig tooLarge = makeConfig();
     tooLarge._maxContentBytes     = UserContentProtocol::kMaxContentBytes + 1;
