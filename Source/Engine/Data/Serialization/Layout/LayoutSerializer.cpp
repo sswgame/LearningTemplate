@@ -156,10 +156,12 @@ namespace sw
         // 칸 수가 32 비트를 넘으면 정수 변환이 넘칩니다. 실수 양자화는 이 코덱 하나다.
         // 유한한 범위 밖 값은 경계로 자릅니다(`Step` 실수는 경계로 자른다). 범위는 선언의 `Min` · `Max` 라
         // 스키마 해시에 들어가고, 자른 값도 같은 해시의 받는 쪽이 같은 뜻으로 읽습니다.
-        const float64 indexCount = ( static_cast<float64>( maxValue ) - static_cast<float64>( minValue ) ) / static_cast<float64>( step );
-        if ( indexCount >= static_cast<float64>( std::numeric_limits<uint32>::max() ) )
+        // 정수로 바꿀 바로 그 float32 값을 봅니다. float64 로 따로 셈하면 2^32 바로 아래 값이 검사를 지난 뒤 float32 에서 2^32 가 되고, 그 변환은 x64 와 ARM64 가 다릅니다.
+        // 견주는 상수도 float32 로는 2^32 이고, NaN 도 거절하려고 `<` 의 반대로 적습니다.
+        const float32 indexCount = ( maxValue - minValue ) / step;
+        if ( ( indexCount < static_cast<float32>( std::numeric_limits<uint32>::max() ) ) == false )
             return false;
-        outIndexCount = MathUtil::roundToInt<uint32>( ( maxValue - minValue ) / step );
+        outIndexCount = MathUtil::roundToInt<uint32>( indexCount );
         return true;
     }
 
