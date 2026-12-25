@@ -90,8 +90,6 @@ namespace sw
                              getTypeName().c_str(), findResultName( _matchResult ) );
             return;
         }
-        vector<MinigameResultValue> listValue;
-        collectMinigameResult( listValue );
-        pFlow->requestLeave( hashed_string( findResultName( _matchResult ) ), std::move( listValue ) );
+        pFlow->requestLeaveWithResults( hashed_string( findResultName( _matchResult ) ) );
     }
 } // namespace sw

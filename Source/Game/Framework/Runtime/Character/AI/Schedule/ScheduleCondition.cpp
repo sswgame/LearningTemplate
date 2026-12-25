@@ -351,6 +351,15 @@ namespace sw
         return bValid;
     }
 
+    void ScheduleConditionContext::fillFromClock( const WorldClock& clock )
+    {
+        _day          = clock.getDay();
+        _dayOfSeason  = clock.getDayOfSeason();
+        _season       = clock.getSeasonName();
+        _pSeasonOrder = &clock.getSettings()._listSeason;
+        _phase        = clock.getDayPhase();
+    }
+
     void ScheduleConditionContext::fillGameplayContext( GameplayContext& outContext ) const
     {
         outContext.set<GameFlagsContextKey>( _pFlags );

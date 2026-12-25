@@ -757,9 +757,14 @@ namespace sw
             SW_LOG_ERROR_ID( "MinigameSubsystem.NothingToLeave", "There is no minigame to leave" );
             return;
         }
+        requestLeaveWithResults( hashed_string( kQuitResult ) );
+    }
+
+    void MinigameSubsystem::requestLeaveWithResults( const hashed_string& resultName )
+    {
         vector<MinigameResultValue> listValue;
         collectDirectorResults( listValue );
-        requestLeave( hashed_string( kQuitResult ), std::move( listValue ) );
+        requestLeave( resultName, std::move( listValue ) );
     }
 
     void MinigameSubsystem::collectDirectorResults( vector<MinigameResultValue>& outListValue ) const

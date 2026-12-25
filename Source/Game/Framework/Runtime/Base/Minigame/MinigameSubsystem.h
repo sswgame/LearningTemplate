@@ -136,6 +136,8 @@ namespace sw
          * @details 하위 레벨 나가기는 그 자리에서 하위 레벨을 빼므로 그 안 디렉터의 규칙 중에 부르면 자기를 지운다 — 진입(`requestEnter`)과 같은 줄로 미룬다.
          */
         void requestLeave( const hashed_string& resultName, vector<MinigameResultValue> listValue );
+        /** @brief 맨 위 미니게임의 열린 디렉터들이 모은 값을 실어 나가기를 맡깁니다. 스스로 끝난 판과 그만두기가 같은 값을 낸다 — 판을 끝낸 디렉터 곁의 다른 디렉터(농장)가 번 것도 싣는다. */
+        void requestLeaveWithResults( const hashed_string& resultName );
         /**
          * @brief 플레이어가 맨 위 미니게임을 그만두게 합니다 — 그 미니게임의 열린 디렉터들이 모은 값(`IMinigameResultSource::collectMinigameResult`)을 결과 `kQuitResult` 로 맡긴다(`requestLeave`).
          * @details 스스로 끝나지 않는 미니게임(농장 · 도시 · 공원)의 나가기다 — 일시정지 메뉴의 "미니게임 나가기"(UI 전역 명령 `LeaveMinigame`)와 개발 명령 `minigame.quit` 가 부른다.
