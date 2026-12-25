@@ -343,7 +343,7 @@ namespace sw
     {
         if ( isField( attribute ) )
             return true;
-        return std::any_of( _listTagAttribute.begin(), _listTagAttribute.end(), [tag, attribute]( const string& entry )
+        return ContainerUtil::containsIf( _listTagAttribute, [tag, attribute]( const string& entry )
         {
             const string_view text{ entry };
             const size_t      dot = text.find( '.' );
@@ -354,7 +354,7 @@ namespace sw
     bool AssetReferenceFields::isTextAsset( string_view assetID ) const
     {
         const string lowered = PathText::normalizePath( assetID ).str();
-        return std::any_of( _listTextExtension.begin(), _listTextExtension.end(), [&lowered]( const string& extension )
+        return ContainerUtil::containsIf( _listTextExtension, [&lowered]( const string& extension )
         { return StringUtil::endsWith( lowered, extension ); } );
     }
 
@@ -373,9 +373,9 @@ namespace sw
         // 임포터가 쓴 글(머티리얼 · 프리팹)은 그 원본 종류가 `_bGeneratedReferrers` 면 훑지 않는다 — 참조를 맞추는 것은 임포터의 몫이다.
         const string      lowered  = PathText::normalizePath( assetID ).str();
         const string_view fileName = PathText::getFileNamePart( lowered );
-        return std::any_of( _identityRules._listImportedFolder.begin(), _identityRules._listImportedFolder.end(), [fileName]( const AssetImportedFolder& folder )
+        return ContainerUtil::containsIf( _identityRules._listImportedFolder, [fileName]( const AssetImportedFolder& folder )
         {
-            return folder._bGeneratedReferrers && std::any_of( folder._listOutputSuffix.begin(), folder._listOutputSuffix.end(), [fileName]( const string& suffix )
+            return folder._bGeneratedReferrers && ContainerUtil::containsIf( folder._listOutputSuffix, [fileName]( const string& suffix )
             { return StringUtil::endsWith( fileName, suffix ); } );
         } );
     }
@@ -392,7 +392,7 @@ namespace sw
 
     bool AssetReferenceFields::hasConfigPatterns( string_view projectRelativePath ) const
     {
-        return std::any_of( _listConfigPattern.begin(), _listConfigPattern.end(), [projectRelativePath]( const AssetReferenceConfigPattern& entry )
+        return ContainerUtil::containsIf( _listConfigPattern, [projectRelativePath]( const AssetReferenceConfigPattern& entry )
         { return StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ); } );
     }
 
@@ -448,7 +448,7 @@ namespace sw
                 const vector<string> listWithin = pEntry->_withinKey.empty() ? vector<string>{} : AssetReferenceFieldsInternal::readTexts( object.get( pEntry->_withinKey ) );
                 for ( const string& pattern : AssetReferenceFieldsInternal::readTexts( object.get( key ) ) )
                 {
-                    const bool bMatched = std::any_of( listCandidate.begin(), listCandidate.end(), [&pattern, &listWithin]( const string& candidate )
+                    const bool bMatched = ContainerUtil::containsIf( listCandidate, [&pattern, &listWithin]( const string& candidate )
                     { return StringUtil::matchesPathPattern( pattern, candidate ) && ( listWithin.empty() || StringUtil::matchesAnyPathPattern( listWithin, candidate ) ); } );
                     if ( bMatched == false )
                         listMiss.push_back( AssetPatternMiss{ pEntry->_keyPath, StringUtil::toLower( pattern ) } );
@@ -495,7 +495,7 @@ namespace sw
         {
             const string_view value = text.substr( start, end - start );
             // 경로 · 패턴에는 빈칸이 오지 않는다(에셋 이름 규칙) — 설명 글(`$schema_note`)의 `*` 는 패턴이 아니다.
-            if ( std::any_of( value.begin(), value.end(), []( utf8 character )
+            if ( ContainerUtil::containsIf( value, []( utf8 character )
             { return CharUtil::isJSONSpace( character ); } ) )
                 return;
             // 임포트 원본의 id(`raw/…`)도 경로다. 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
@@ -534,22 +534,22 @@ namespace sw
         vector<Edit> listEdit;
         AssetReferenceFieldsInternal::forEachJSONString( inoutText, [&]( string_view keyPath, size_t start, size_t end )
         {
-            const auto itEntry = std::find_if( listEntry.begin(), listEntry.end(), [keyPath]( const AssetReferenceConfigPattern* pEntry )
+            const bool bDeclared = ContainerUtil::containsIf( listEntry, [keyPath]( const AssetReferenceConfigPattern* pEntry )
             { return pEntry->_keyPath == keyPath; } );
-            if ( itEntry == listEntry.end() )
+            if ( bDeclared == false )
                 return;
             const string_view written = string_view{ inoutText }.substr( start, end - start );
             const string      lowered = StringUtil::toLower( written );
             // 와일드카드 앞의 글자 그대로인 앞머리만 맞춘다 — 옛 자리는 와일드카드를 담지 않으므로 같은 글이면 그 부분이 글자 그대로다(`rewrite` 와 같은 `/` · `.` 경계).
-            const auto itRule = std::find_if( listRule.begin(), listRule.end(), [&lowered]( const AssetReferenceRewriteRule& rule )
+            const auto* const pRule = VectorUtil::findIf( listRule, [&lowered]( const AssetReferenceRewriteRule& rule )
             {
                 const bool bBoundary = lowered.size() > rule._oldPath.size() && ( lowered[rule._oldPath.size()] == '/' || lowered[rule._oldPath.size()] == '.' );
                 return lowered == rule._oldPath || ( rule._bPrefix && bBoundary && StringUtil::startsWith( lowered, rule._oldPath ) );
             } );
-            if ( itRule == listRule.end() )
+            if ( pRule == nullptr )
                 return;
-            string rewritten = itRule->_newPath;
-            rewritten += written.substr( itRule->_oldPath.size() );
+            string rewritten = pRule->_newPath;
+            rewritten += written.substr( pRule->_oldPath.size() );
             listEdit.push_back( Edit{ start, end, std::move( rewritten ) } );
         } );
         for ( auto itEdit = listEdit.rbegin(); itEdit != listEdit.rend(); ++itEdit )
@@ -584,7 +584,7 @@ namespace sw
             }
             const string_view token = text.substr( tokenStart, cursor - tokenStart );
             const bool        bTemplate =
-                std::any_of( token.begin(), token.end(), []( utf8 character )
+                ContainerUtil::containsIf( token, []( utf8 character )
             { return CharUtil::isAnyOf( character, AssetReferenceFieldsInternal::kTemplateCharacters ); } );
             if ( token.empty() || bTemplate )
                 continue;
@@ -845,9 +845,9 @@ namespace sw
             {
                 const auto findSourceExtension = [&imported]( string_view path )
                 {
-                    const auto found = std::find_if( imported._listSourceExtension.begin(), imported._listSourceExtension.end(), [path]( const string& extension )
+                    const string* const pExtension = VectorUtil::findIf( imported._listSourceExtension, [path]( const string& extension )
                     { return StringUtil::endsWith( path, extension ); } );
-                    return found == imported._listSourceExtension.end() ? size_t{ 0 } : found->size();
+                    return pExtension == nullptr ? size_t{ 0 } : pExtension->size();
                 };
                 const size_t oldExtension = findSourceExtension( oldBody );
                 const size_t newExtension = findSourceExtension( newBody );

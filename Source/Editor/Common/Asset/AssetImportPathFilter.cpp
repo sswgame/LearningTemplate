@@ -144,7 +144,7 @@ namespace sw::editor
         for ( size_t index = 0; index < listOverride.size(); ++index )
         {
             const AssetImportOverride& item       = listOverride[index];
-            const bool                 bNameValid = item._key.empty() == false && std::all_of( item._key.begin(), item._key.end(), CharUtil::isIdentifierChar<utf8> );
+            const bool                 bNameValid = item._key.empty() == false && VectorUtil::allOf( item._key, CharUtil::isIdentifierChar<utf8> );
             const bool                 bForbidden = isSelectorKey( item._key );
             const auto                 itEnd      = listOverride.begin() + static_cast<ptrdiff_t>( index );
             const bool                 bRepeated  = std::any_of( listOverride.begin(), itEnd, [&item]( const AssetImportOverride& other )

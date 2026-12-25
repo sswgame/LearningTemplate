@@ -12,8 +12,6 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
-#include <algorithm>
-
 namespace sw
 {
     namespace
@@ -117,7 +115,7 @@ namespace sw
                 listNeeded.push_back( dependency );
             }
         }
-        std::reverse( listKept.begin(), listKept.end() );
+        VectorUtil::reverse( listKept );
         _listLoadOrder = std::move( listKept );
     }
 

@@ -473,7 +473,7 @@ namespace sw::editor
             if ( bListed && filter.matches( entry._name ) )
                 outListVisible.push_back( &entry );
         }
-        cache._subAssetCount = static_cast<uint32>( std::count_if( outListVisible.begin(), outListVisible.end(), []( const AssetEntry* pEntry )
+        cache._subAssetCount = static_cast<uint32>( ContainerUtil::countIf( outListVisible, []( const AssetEntry* pEntry )
         { return pEntry->_ownerSourceID.empty() == false; } ) );
         return outListVisible;
     }

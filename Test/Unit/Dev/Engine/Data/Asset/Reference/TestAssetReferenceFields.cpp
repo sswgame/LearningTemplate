@@ -253,9 +253,9 @@ SW_TEST_CASE( AssetReferenceFieldsTest, RewritesPathsLongerThanAFixedBuffer )
     newSource += join( "/models/stone.glb" );
     const vector<AssetReferenceRewriteRule> listRule = params.makeRewriteRules( oldSource, newSource, false );
     const string                            mesh     = join( "/models/stone" ); // 산출물은 원본과 같은 콘텐츠 경로다
-    SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listRule, [&mesh]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == mesh; } ) );
     const string material = join( "/materials/stone" ); // 머티리얼은 형식 폴더의 같은 상대 경로다
-    SW_EXPECT_TRUE( std::any_of( listRule.begin(), listRule.end(), [&material]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == material; } ) );
+    SW_EXPECT_TRUE( ContainerUtil::containsIf( listRule, [&material]( const AssetReferenceRewriteRule& rule ) { return rule._newPath == material; } ) );
 }
 
 /**

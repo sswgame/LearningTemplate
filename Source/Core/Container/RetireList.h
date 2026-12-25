@@ -36,7 +36,7 @@ namespace sw
         /** @brief 기준값 @p threshold 에서 꺼낼 수 있는 항목 수입니다. */
         size_t countReady( uint64 threshold ) const
         {
-            return static_cast<size_t>( std::count_if( _listEntry.begin(), _listEntry.end(), [threshold]( const Entry& entry )
+            return static_cast<size_t>( ContainerUtil::countIf( _listEntry, [threshold]( const Entry& entry )
             { return entry._readyKey <= threshold; } ) );
         }
 

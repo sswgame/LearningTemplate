@@ -5,8 +5,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include <chrono>
-
 namespace sw
 {
     ScopedProgressReport::ScopedProgressReport( string what )

@@ -25,8 +25,6 @@
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
-#include <chrono>
-
 namespace sw
 {
     bool INetPeers::isInWorld( int32 connectionID ) const

@@ -5,8 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/UnionFind.h"
 
-#include <algorithm>
-
 namespace sw
 {
     void RenderGraphAliasPlan::joinLifetimes( vector<RenderGraphAliasCandidate>& listCandidate, const vector<RenderGraphAliasJoin>& listJoin )

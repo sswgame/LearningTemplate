@@ -17,8 +17,6 @@
 #include "Foundation/Reflection/TypeLookupCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
-#include <limits>
-
 namespace sw
 {
     RemoteCallClient::RemoteCallClient()

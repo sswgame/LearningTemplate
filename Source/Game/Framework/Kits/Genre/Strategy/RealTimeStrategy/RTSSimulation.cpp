@@ -20,8 +20,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
-#include <algorithm>
-
 namespace sw
 {
     namespace
@@ -1436,7 +1434,7 @@ namespace sw
             }
             if ( listMember.empty() )
                 return 0;
-            std::stable_sort( listMember.begin(), listMember.end(), [this]( RTSUnitID left, RTSUnitID right )
+            VectorUtil::sort<SortStability::Stable>( listMember, [this]( RTSUnitID left, RTSUnitID right )
             { return computeRange( *findUnit( left ) ) < computeRange( *findUnit( right ) ); } );
             centroid *= 1.0f / static_cast<float32>( listMember.size() );
             const float3  forward = float3{ target._x - centroid._x, 0.0f, target._z - centroid._z }.normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kCoarseEpsilon );

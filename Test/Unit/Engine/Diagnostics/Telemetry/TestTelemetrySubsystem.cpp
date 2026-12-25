@@ -14,7 +14,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-#include <chrono>
 #include <type_traits>
 
 SW_TEST_FILE_BEGIN( TestTelemetrySubsystem )

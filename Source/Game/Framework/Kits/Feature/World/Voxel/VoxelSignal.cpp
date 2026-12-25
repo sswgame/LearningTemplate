@@ -160,7 +160,7 @@ namespace sw
             if ( isSignalBlock( block ) )
                 _listCell.push_back( coord );
         } );
-        std::sort( _listCell.begin(), _listCell.end(), &VoxelSignalInternal::isBefore ); // 저장본 사전의 차례가 상태 바이트에 들지 않게
+        VectorUtil::sort( _listCell, &VoxelSignalInternal::isBefore ); // 저장본 사전의 차례가 상태 바이트에 들지 않게
     }
 
     void VoxelSignal::clear()
@@ -223,7 +223,7 @@ namespace sw
         {
             _listStepOrder[index] = index;
         }
-        std::sort( _listStepOrder.begin(), _listStepOrder.end(), [this]( size_t left, size_t right )
+        VectorUtil::sort( _listStepOrder, [this]( size_t left, size_t right )
         { return VoxelSignalInternal::isBefore( _listCell[left], _listCell[right] ); } );
 
         const auto isWire = [this]( VoxelBlockIndex block )

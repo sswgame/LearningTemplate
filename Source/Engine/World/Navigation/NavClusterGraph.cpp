@@ -152,7 +152,7 @@ namespace sw
         {
             outListRoute.push_back( cluster );
         }
-        std::reverse( outListRoute.begin(), outListRoute.end() );
+        VectorUtil::reverse( outListRoute );
         return true;
     }
 

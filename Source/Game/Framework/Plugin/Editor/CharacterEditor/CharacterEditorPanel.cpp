@@ -44,7 +44,6 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
-#include <algorithm>
 
 namespace sw::editor
 {
@@ -583,7 +582,7 @@ namespace sw::editor
         _published._bodyDataDirty           = _document.isBodyDataUnsaved() ? 1u : 0u;
         _published._bodyDataSerializeMicros = _document.getBodyDataSerializeMicros();
         _published._bodyLayerCount          = static_cast<uint32>( state._listLayer.size() );
-        _published._bodyHiddenSlotCount     = static_cast<uint32>( std::count_if( state._listSlot.begin(), state._listSlot.end(), []( const BodyCustomizationViewState::SlotRow& row )
+        _published._bodyHiddenSlotCount     = static_cast<uint32>( ContainerUtil::countIf( state._listSlot, []( const BodyCustomizationViewState::SlotRow& row )
         { return row._bHidden == SW_TRUE; } ) );
         if ( _document.isDatabaseLoaded() == false )
         {

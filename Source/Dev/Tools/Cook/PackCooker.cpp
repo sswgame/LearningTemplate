@@ -1468,7 +1468,7 @@ namespace sw
                     {
                         // 같은 이름을 다른 하위 폴더에 이번에 썼으면(청크가 기동 팩이 됐거나 반대) 장부에 남긴다.
                         const string& staleName  = listStaleName[index];
-                        const bool    bRewritten = std::any_of( listWrittenPath.begin(), listWrittenPath.end(), [&staleName]( const string& path )
+                        const bool    bRewritten = ContainerUtil::containsIf( listWrittenPath, [&staleName]( const string& path )
                         { return PathText::getFileNamePart( path ) == staleName; } );
                         if ( bRewritten == false )
                             inoutUniqueLedger.erase( staleName );

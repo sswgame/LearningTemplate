@@ -20,8 +20,6 @@
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
-#include <algorithm>
-
 namespace sw
 {
     template <>

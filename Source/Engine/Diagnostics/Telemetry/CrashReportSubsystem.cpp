@@ -22,7 +22,6 @@
 
 #include "sw/config/ScriptReadKeys.gen.h"
 
-#include <algorithm>
 #include <cstdio>
 
 namespace sw

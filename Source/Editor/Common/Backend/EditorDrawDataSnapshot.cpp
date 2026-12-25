@@ -8,7 +8,6 @@
 #include "Editor/Common/Backend/EditorUICaptureSubsystem.h"
 
 #include <imgui.h>
-#include <algorithm>
 #include <imgui_internal.h>
 
 namespace sw::editor

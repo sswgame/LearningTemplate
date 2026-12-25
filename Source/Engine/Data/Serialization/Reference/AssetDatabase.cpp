@@ -143,7 +143,7 @@ namespace sw
         const string_view fileName    = PathText::getFileNamePart( path );
         const auto        endsWithAny = [fileName]( const vector<string>& listSuffix )
         {
-            return std::any_of( listSuffix.begin(), listSuffix.end(), [fileName]( const string& suffix )
+            return ContainerUtil::containsIf( listSuffix, [fileName]( const string& suffix )
             { return StringUtil::endsWith( fileName, suffix, TextCase::IgnoreCase ); } );
         };
         return endsWithAny( _listSourceExtension ) == false && endsWithAny( _listOutputSuffix ) == false;
@@ -224,10 +224,10 @@ namespace sw
         const bool bRootMatches = _bPackedSource == ( sourceRoot != ContentRootKind::Source );
         if ( bRootMatches == false || body.empty() )
             return nullptr;
-        const auto itExtension = std::find_if( _listSourceExtension.begin(), _listSourceExtension.end(), [body]( const string& extension )
+        const string* const pExtension = VectorUtil::findIf( _listSourceExtension, [body]( const string& extension )
         { return StringUtil::endsWith( body, extension ); } );
-        const bool bHasStem    = itExtension != _listSourceExtension.end() && body.size() > itExtension->size();
-        return bHasStem ? &*itExtension : nullptr;
+        const bool          bHasStem   = pExtension != nullptr && body.size() > pExtension->size();
+        return bHasStem ? pExtension : nullptr;
     }
 
     void AssetIdentityRules::assertSourceFolder( [[maybe_unused]] bool bFound, [[maybe_unused]] string_view sourceFolder )
@@ -327,7 +327,7 @@ namespace sw
             return;
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
-            const bool bOutput = std::any_of( imported._listOutputSuffix.begin(), imported._listOutputSuffix.end(), [fileName]( const string& suffix )
+            const bool bOutput = ContainerUtil::containsIf( imported._listOutputSuffix, [fileName]( const string& suffix )
             { return StringUtil::endsWith( fileName, suffix ); } );
             if ( bFile && bOutput == false )
                 continue;
@@ -521,7 +521,7 @@ namespace sw
         vector<AssetImportedSource> listCandidate;
         collectImportedSources( assetID, listCandidate );
         // 원본 파일이나 그 `.meta` 하나면 된다 — 처음 임포트하는 원본은 `.meta` 가 아직 없고, 저장소 밖(`store:`) 원본은 `.meta` 만 있다.
-        return std::any_of( listCandidate.begin(), listCandidate.end(), [&contentRoot]( const AssetImportedSource& candidate )
+        return ContainerUtil::containsIf( listCandidate, [&contentRoot]( const AssetImportedSource& candidate )
         {
             const AbsolutePath sourcePath = makeSourceDiskPath( contentRoot, candidate._sourceID );
             return FileUtil::isRegularFile( sourcePath ) || FileUtil::isRegularFile( AssetMeta::makePath( sourcePath ) );
@@ -937,20 +937,20 @@ namespace sw
         {
             listSource.clear();
             rules.collectImportedSources( candidate._assetID, listSource );
-            const auto itSource = std::find_if( listSource.begin(), listSource.end(), [&mapSourceMeta]( const AssetImportedSource& source )
+            const AssetImportedSource* const pSource = VectorUtil::findIf( listSource, [&mapSourceMeta]( const AssetImportedSource& source )
             { return ContainerUtil::contains( mapSourceMeta, AssetIDKey( source._sourceID ) ); } );
-            if ( itSource == listSource.end() )
+            if ( pSource == nullptr )
             {
                 outListIssue.push_back( std::move( candidate ) ); // 내는 원본이 없다 — `.meta` 가 빠진 사람이 적는 에셋이거나 원본을 잃은 산출물이다
                 continue;
             }
             // 표의 줄은 위에서 이미 올렸다. 줄이 없는 산출물(표를 아직 커밋하지 않은 임포트 · 새 산출물 종류)은 임포트가 그 줄에 적을 값으로 오른다.
-            const AssetMeta&          meta        = mapSourceMeta.find( AssetIDKey( itSource->_sourceID ) )->second;
-            const optional<AssetGUID> derivedGUID = meta.findOutputGUID( itSource->_outputName );
-            if ( meta.findOutputRow( itSource->_outputName ) == nullptr && derivedGUID.has_value() )
+            const AssetMeta&          meta        = mapSourceMeta.find( AssetIDKey( pSource->_sourceID ) )->second;
+            const optional<AssetGUID> derivedGUID = meta.findOutputGUID( pSource->_outputName );
+            if ( meta.findOutputRow( pSource->_outputName ) == nullptr && derivedGUID.has_value() )
             {
                 Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *derivedGUID, candidate._assetID,
-                                        AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, AssetMeta::makePath( itSource->_sourceID ), {} }, outListIssue );
+                                        AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, AssetMeta::makePath( pSource->_sourceID ), {} }, outListIssue );
             }
         }
         return database;

@@ -144,7 +144,7 @@ namespace sw
         {
             if ( target.canReach( tracked._folder, RootInclusion::IncludeRoot ) == false )
                 continue;
-            const bool bAllowed = std::any_of( _listAllowedFolder.begin(), _listAllowedFolder.end(), [&target]( const ResolvedFolder& allowed )
+            const bool bAllowed = ContainerUtil::containsIf( _listAllowedFolder, [&target]( const ResolvedFolder& allowed )
             { return target.isUnder( allowed, RootInclusion::IncludeRoot ); } );
             if ( bAllowed )
                 return {};

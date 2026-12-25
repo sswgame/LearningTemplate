@@ -14,8 +14,6 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternInteractionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
-#include <algorithm>
-
 namespace sw
 {
     WesternWildlifeComponent::WesternWildlifeComponent( GameObject& owner )
@@ -183,7 +181,7 @@ namespace sw
                 listHerd.push_back( pDeed );
         }
         // 등록 차례는 판마다 다를 수 있다 — 오브젝트 id 차례로 세워 같은 동물이 같은 자리에 선다
-        std::sort( listHerd.begin(), listHerd.end(), []( const WesternInteractionComponent* pLeft, const WesternInteractionComponent* pRight )
+        VectorUtil::sort( listHerd, []( const WesternInteractionComponent* pLeft, const WesternInteractionComponent* pRight )
         { return pLeft->getOwner().getObjectID() < pRight->getOwner().getObjectID(); } );
         const float3 center = _listHabitat[static_cast<size_t>( _habitat )]._position;
         for ( size_t index = 0; index < listHerd.size(); ++index )

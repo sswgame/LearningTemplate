@@ -2071,7 +2071,7 @@ namespace sw
             if ( StringUtil::isTokenText( id, GuildLimit::kMaxIDSize, "_" ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a guild activity id is empty, too long or has characters outside [a-z0-9_]", id } );
         }
-        std::sort( listID.begin(), listID.end() );
+        VectorUtil::sort( listID );
         if ( std::adjacent_find( listID.begin(), listID.end() ) != listID.end() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the guild activity ids are not unique" } );
         return {};

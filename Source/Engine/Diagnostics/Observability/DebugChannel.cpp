@@ -8,8 +8,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include <chrono>
-
 namespace sw
 {
     DebugChannel::DebugChannel()

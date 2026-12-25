@@ -11,8 +11,6 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Transport/INetTransport.h"
 
-#include <algorithm>
-
 namespace
 {
     struct FuzzSessionPacketInternal

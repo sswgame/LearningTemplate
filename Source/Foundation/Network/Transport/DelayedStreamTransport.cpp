@@ -9,8 +9,6 @@
 
 #include "Foundation/Base/FoundationThreadAccess.h"
 
-#include <chrono>
-
 namespace sw
 {
     DelayedStreamTransport::DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay, const IClock& clock )

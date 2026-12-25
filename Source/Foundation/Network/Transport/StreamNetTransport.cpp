@@ -7,8 +7,6 @@
 
 #include "Foundation/Network/NetProtocol.h"
 
-#include <chrono>
-
 namespace sw
 {
     namespace

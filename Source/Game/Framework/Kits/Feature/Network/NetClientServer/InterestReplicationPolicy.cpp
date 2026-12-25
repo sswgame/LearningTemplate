@@ -92,7 +92,7 @@ namespace sw
             if ( observer._bActive == SW_FALSE )
                 continue;
             // 1) 사라졌거나 나가는 반경 밖으로 간 복제 객체를 뺀다(차례는 그대로).
-            const auto leaveIt = std::remove_if( observer._listVisible.begin(), observer._listVisible.end(), [this, &observer]( uint32 netObjectID )
+            (void)VectorUtil::removeIf( observer._listVisible, [this, &observer]( uint32 netObjectID )
             {
                 const auto positionIt = _mapPosition.find( netObjectID );
                 const bool bLeaving   = positionIt == _mapPosition.end() || _interest.isOutsideLeaveRadius( observer._center, positionIt->second );
@@ -100,7 +100,6 @@ namespace sw
                     _listRelevancyChanged.push_back( netObjectID ); // 휴면이어도 깨어나 받는 쪽에서 지워진다
                 return bLeaving;
             } );
-            observer._listVisible.erase( leaveIt, observer._listVisible.end() );
             // 2) 들어오는 반경 안의 복제 객체를 더한다(이미 보이면 그대로) — 정렬해 합쳐 id 오름차순 · 겹침 없음을 지킨다.
             _interest.queryEntering( observer._center, _listKeyScratch );
             _listEnterScratch.clear();

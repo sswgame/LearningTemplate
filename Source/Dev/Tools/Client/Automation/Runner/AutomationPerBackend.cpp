@@ -178,7 +178,7 @@ namespace sw
             {
                 const expected<AutomationEveryBackendParams> every         = step.readPart<AutomationEveryBackendParams>();
                 const bool                                   bEveryBackend = every.has_value() == false || every->_bEveryBackend.has_value(); // 틀린 값도 적은 것이다
-                if ( std::any_of( std::begin( kArrBackendEvaluationStep ), std::end( kArrBackendEvaluationStep ), [&step, bEveryBackend]( const BackendEvaluationStep& evaluation )
+                if ( ContainerUtil::containsIf( kArrBackendEvaluationStep, [&step, bEveryBackend]( const BackendEvaluationStep& evaluation )
                 { return step._kind == evaluation._kind && ( evaluation._bNeedsEveryBackend == false || bEveryBackend ); } ) )
                     return true;
                 const expected<AutomationRecordParams> watched = step.readPart<AutomationRecordParams>();
@@ -538,7 +538,7 @@ namespace sw
         for ( const string& argument : listOriginalArgument )
         {
             const string_view key    = CommandLine::getArgumentName( argument );
-            const bool        bOwned = std::any_of( std::begin( kArrOwnedSpelling ), std::end( kArrOwnedSpelling ), [key]( const utf8* pOwned )
+            const bool        bOwned = ContainerUtil::containsIf( kArrOwnedSpelling, [key]( const utf8* pOwned )
             { return key == pOwned; } ) ||
                                        RHIBackendInfoTable::findByCommandLineName( key ) != nullptr;
             if ( bOwned == false )
@@ -570,7 +570,7 @@ namespace sw
             return listArgument; // 읽지 못한 시나리오는 자식이 읽기 오류로 끝낸다
         for ( const AutomationAttribute& variable : pScenario->getTestParams()._listLaunchVariable )
         {
-            if ( std::any_of( listGivenArgument.begin(), listGivenArgument.end(), [&variable]( const string& given )
+            if ( ContainerUtil::containsIf( listGivenArgument, [&variable]( const string& given )
             { return CommandLine::getArgumentName( given ) == string_view{ variable._name }; } ) )
                 continue;
             StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", variable._name, variable._value );
@@ -603,7 +603,7 @@ namespace sw
             const AutomationScenario* const pScenario   = Internal::findScenario( table, path );
             const bool                      bLoaded     = pScenario != nullptr;
             const bool                      bPerBackend = params._split == AutomationBackendSplit::Independent && bLoaded &&
-                                                          std::any_of( pScenario->getSteps().begin(), pScenario->getSteps().end(), &Internal::isEvaluatedPerBackend );
+                                                          ContainerUtil::containsIf( pScenario->getSteps(), &Internal::isEvaluatedPerBackend );
             const bool                      bSplit      = params._split != AutomationBackendSplit::None && bLoaded && bPerBackend == false;
             for ( size_t i = 0; i < listScenarioList.size(); ++i )
             {
@@ -630,16 +630,16 @@ namespace sw
         vector<FoldedFailure> listFolded;
         for ( const AutomationStageFailure& runResult : listStageFailure )
         {
-            auto it = std::find_if( listFolded.begin(), listFolded.end(), [&runResult]( const FoldedFailure& folded )
+            FoldedFailure* const pFolded = VectorUtil::findIf( listFolded, [&runResult]( const FoldedFailure& folded )
             { return folded._pFirst->_stage == runResult._stage && folded._pFirst->_kind == runResult._kind && folded._pFirst->_reason == runResult._reason; } );
-            if ( it == listFolded.end() )
+            if ( pFolded == nullptr )
             {
                 listFolded.push_back( FoldedFailure{ &runResult, runResult._backend } );
             }
             else
             {
-                it->_backends += ',';
-                it->_backends += runResult._backend;
+                pFolded->_backends += ',';
+                pFolded->_backends += runResult._backend;
             }
         }
         vector<string> listLine;
@@ -693,7 +693,7 @@ namespace sw
                 return recordIndex < records._listRecord.size() ? &records._listRecord[recordIndex] : nullptr;
             };
             const AutomationRecord* const pFirst = recordAt( listRecord.front() );
-            if ( std::all_of( listRecord.begin(), listRecord.end(), [&]( const AutomationBackendRecords& records )
+            if ( VectorUtil::allOf( listRecord, [&]( const AutomationBackendRecords& records )
             {
                 const AutomationRecord* const pRecord = recordAt( records );
                 return pRecord == pFirst || ( pRecord != nullptr && pFirst != nullptr && *pRecord == *pFirst );
@@ -701,7 +701,7 @@ namespace sw
                 continue;
             // 측정값은 이름만 견준다. 값은 백엔드마다 달라도 보고 · 이력에는 그대로 남는다
             const bool bSameMeasuredName = pFirst != nullptr && pFirst->_bMeasured &&
-                                           std::all_of( listRecord.begin(), listRecord.end(), [&]( const AutomationBackendRecords& records )
+                                           VectorUtil::allOf( listRecord, [&]( const AutomationBackendRecords& records )
             {
                 const AutomationRecord* const pRecord = recordAt( records );
                 return pRecord != nullptr && pRecord->_bMeasured && Internal::isSameRecordName( *pRecord, *pFirst );
@@ -745,11 +745,12 @@ namespace sw
         const AbsolutePath defaultFolder = FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioStem ).join( folderName.view() ), {}, FileEntryKind::Folder );
 
         // 넘겨받은 인자가 창 위치를 정했으면(손으로 돌린 실행) 그것을 따른다. 칸 간격(클라이언트 크기 + 틀 두께)은 자식 창이 스스로 정한다(`GenericWindow::createMainWindow`).
-        const bool bTileWindows = std::none_of( params._listPassThroughArgument.begin(), params._listPassThroughArgument.end(), []( const string& argument )
+        const bool bPlacesWindow = ContainerUtil::containsIf( params._listPassThroughArgument, []( const string& argument )
         {
             const string_view key = CommandLine::getArgumentName( argument );
             return key == CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_X ) || key == EngineDevArguments::kWindowTile._pSpelling;
         } );
+        const bool bTileWindows  = bPlacesWindow == false;
         // 나눌 때 배정의 시작점 — 주지 않았으면 UTC 날짜(일)로 정해 날마다 한 칸씩 돌린다. 백엔드와 무관하다고 본 시나리오도 나흘이면 모든 백엔드를 거친다.
         AutomationPerBackendParams assignParams = params;
         if ( params._split != AutomationBackendSplit::None && assignParams._splitOffset < 0 )
@@ -908,7 +909,7 @@ namespace sw
                     runningCount += pChild->_bLaunched ? 1 : 0;
                 }
             }
-            const bool bAnyPending = std::any_of( listChild.begin(), listChild.end(), []( const unique_ptr<Internal::Child>& pChild )
+            const bool bAnyPending = ContainerUtil::containsIf( listChild, []( const unique_ptr<Internal::Child>& pChild )
             { return pChild->_bPending; } );
             if ( runningCount == 0 && bAnyPending == false )
                 break;

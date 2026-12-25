@@ -17,7 +17,6 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include <algorithm>
 #include <limits>
 
 SW_TEST_FILE_BEGIN( TestConquestRules )

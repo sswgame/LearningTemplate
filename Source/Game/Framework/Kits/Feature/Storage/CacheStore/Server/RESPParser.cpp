@@ -5,7 +5,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include <algorithm>
 #include <charconv>
 #include <cmath>
 

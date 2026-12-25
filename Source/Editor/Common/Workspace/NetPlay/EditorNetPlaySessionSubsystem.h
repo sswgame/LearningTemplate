@@ -54,8 +54,6 @@
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include <chrono>
-
 namespace sw::editor
 {
     /** @brief 패널이 그리는 프로세스 하나의 상태입니다. 세션의 자식 프로세스가 들고, 패널 · 탭은 `getProcessStatus` 로 빌려 읽는다. */

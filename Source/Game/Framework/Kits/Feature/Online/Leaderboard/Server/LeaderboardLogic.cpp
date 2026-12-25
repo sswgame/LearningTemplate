@@ -31,8 +31,6 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include <algorithm>
-
 namespace sw
 {
     /** @brief 값 하나와 그 시각(점수 `lb_score` · 통계 `lb_stat` · 업적 `lb_achievement` — 업적의 값은 달성 시각)입니다. */

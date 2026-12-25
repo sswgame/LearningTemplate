@@ -40,8 +40,6 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
-#include <algorithm>
-
 namespace sw
 {
     // 안쪽 도우미(캐시 쓰기 · 컴파일 단계)도 로그를 남기므로 맨 앞에 둔다.
@@ -554,7 +552,7 @@ namespace sw
                 {
                     listOrder[index] = index;
                 }
-                std::stable_sort( listOrder.begin(), listOrder.end(), [&listDesc]( uint32 left, uint32 right )
+                VectorUtil::sort<SortStability::Stable>( listOrder, [&listDesc]( uint32 left, uint32 right )
                 {
                     if ( listDesc[left]._targetFormat != listDesc[right]._targetFormat )
                         return listDesc[left]._targetFormat < listDesc[right]._targetFormat;
@@ -1072,7 +1070,7 @@ namespace sw
             const bool bWarning = line.find( ": warning" ) != string_view::npos || line.find( " warning:" ) != string_view::npos || StringUtil::startsWith( line, "warning:" );
             if ( bWarning == false )
                 continue;
-            const bool bAllowed = std::any_of( _listAllowed.begin(), _listAllowed.end(), [line]( const ShaderAllowedWarning& allowed )
+            const bool bAllowed = ContainerUtil::containsIf( _listAllowed, [line]( const ShaderAllowedWarning& allowed )
             {
                 return line.find( allowed._pattern ) != string_view::npos;
             } );

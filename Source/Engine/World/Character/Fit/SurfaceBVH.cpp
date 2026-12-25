@@ -6,8 +6,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 
-#include <algorithm>
-
 namespace sw
 {
     namespace
