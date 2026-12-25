@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
@@ -20,6 +21,8 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -55,9 +58,12 @@ namespace sw
      * @class TradeLogic
      * @brief 거래 서비스입니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API TradeLogic
     {
     public:
+        REFLECT_BODY( DevOnly );
+
         TradeLogic();
 
         /**
@@ -100,18 +106,23 @@ namespace sw
         void retryExpiry( uint64 tradeID, UnixMilliseconds now );
         void submitCommand( TradeOperation operation, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, uint64 requestTag );
         void trackTrade( const TradeSnapshot& snapshot );
+        /** @brief 열린 거래의 시한을 적습니다. 가장 이른 시한(`_nextDeadline`)도 함께 앞당긴다. */
+        void setDeadline( uint64 tradeID, UnixMilliseconds deadline );
 
     private:
         EventBuffer<TradeCompletion>            _completionBuffer;
         EventBuffer<TradeSnapshot>              _updateBuffer;
-        unordered_map<uint64, UnixMilliseconds> _mapTradeToDeadline; ///< 이 서비스가 본 열린 거래에서 시한으로 가는 맵이다
-        TradeLogicDesc                          _settings;
-        const ITradePolicy*                     _pPolicy;       ///< `initialize` 의 것이다. 그 전에만 null 이다
-        const ILedgerPolicy*                    _pLedgerPolicy; ///< `initialize` 의 것이다. 그 전에만 null 이다
-        const IAccountBlockList*                _pBlockList;    ///< 신청의 차단 확인(`setBlockList`)이다. 친구 키트가 없으면 null 이다
-        uint64                                  _serverID;
-        uint64                                  _nextSeed;
-        UnixMilliseconds                        _recoverAt; ///< 다 하지 못한 기동 복구를 다시 할 시각이다(0 이면 없다)
-        ServiceStoreTracker                     _store;     ///< 저장소에 맡긴 일의 앞이다
+        unordered_map<uint64, UnixMilliseconds> _mapTradeToDeadline; ///< 이 서비스가 본 열린 거래에서 시한으로 가는 맵이다. `setDeadline` 으로만 적는다
+        PROPERTY( Transient )
+        DevCounter               _deadlineScanCount; ///< 열린 거래를 훑은 횟수다(테스트가 반사 칸으로 읽는다)
+        UnixMilliseconds         _nextDeadline;      ///< 열린 거래의 시한 가운데 가장 이른 것이거나 그보다 앞이다. 그 전의 틱은 거래를 훑지 않는다
+        TradeLogicDesc           _settings;
+        const ITradePolicy*      _pPolicy;       ///< `initialize` 의 것이다. 그 전에만 null 이다
+        const ILedgerPolicy*     _pLedgerPolicy; ///< `initialize` 의 것이다. 그 전에만 null 이다
+        const IAccountBlockList* _pBlockList;    ///< 신청의 차단 확인(`setBlockList`)이다. 친구 키트가 없으면 null 이다
+        uint64                   _serverID;
+        uint64                   _nextSeed;
+        UnixMilliseconds         _recoverAt; ///< 다 하지 못한 기동 복구를 다시 할 시각이다(0 이면 없다)
+        ServiceStoreTracker      _store;     ///< 저장소에 맡긴 일의 앞이다
     };
 } // namespace sw

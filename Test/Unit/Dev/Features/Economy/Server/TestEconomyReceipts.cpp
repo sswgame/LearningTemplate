@@ -13,6 +13,7 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDeliveryRecord.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyMarketLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyService.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
@@ -30,6 +31,7 @@
 #include "Unit/Dev/Features/Economy/Server/EconomyServiceTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceAuditTestCount.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
+#include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
@@ -389,7 +391,8 @@ namespace
         EconomyReplySink         _sink;
         EconomyServiceResult     _lastServiceResult; ///< 마지막 `call` 의 결과이다
 
-        explicit EconomyServiceFixture( bool bAcceptSandbox = false, int32 redeemLimit = makeEconomyPolicy()._receiptRedeemLimit, const EconomyStashSettings& stash = EconomyStashSettings{} )
+        explicit EconomyServiceFixture( bool bAcceptSandbox = false, int32 redeemLimit = makeEconomyPolicy()._receiptRedeemLimit, const EconomyStashSettings& stash = EconomyStashSettings{},
+                                        const EconomyMarketSettings& market = EconomyMarketSettings{} )
             : _data{}
             , _store{ &_data._database }
             , _scheduler{}
@@ -413,6 +416,7 @@ namespace
             settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
             settings._receiptRedeemLimit            = redeemLimit;
             settings._stash                         = stash;
+            settings._market                        = market;
             SW_EXPECT_TRUE( _service.initialize( _store, settings ) );
             _service.attachCache( _cache._router );
         }
@@ -1681,6 +1685,36 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemWindowIsPerAccount )
     (void)rig.redeem( kOther, "fake|com.x.gem100|tx4|ok" );
     SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( 0, countRedeemDeniedOf( rig._data._database, kOther ) ); // 세지 못한 거절은 한도 거절이 아니다
+}
+
+/** @brief [EconomyReceiptsTest] 거래소를 연 서비스는 틱에서 기간이 끝난 등록을 판 사람에게 돌려준다(판 사람이 거두지 않아도 된다) */
+SW_TEST_CASE( EconomyReceiptsTest, ServiceTickReturnsExpiredListings )
+{
+    EconomyMarketSettings market;
+    market._worldName           = "alpha";
+    market._priceCurrency       = "cur.gold";
+    market._minPrice            = 1;
+    market._maxPrice            = 100;
+    market._maxListingCount     = 1;
+    market._listingDuration     = Duration::fromHours( 1 );
+    market._expirySweepInterval = Duration::fromSeconds( 60 );
+    market._expirySweepMaxCount = 64;
+    EconomyServiceFixture rig{ false, makeEconomyPolicy()._receiptRedeemLimit, EconomyStashSettings{}, market };
+    test::LedgerTestUtil::grant( rig._data._database, test::OpenLedgerPolicy::get(), kBuyer, "item.hat", 1, "test/grant/hat" );
+    EconomyMarketInput input;
+    input._assetID    = LedgerAssetID::parseOrEmpty( "item.hat" );
+    input._listingID  = "l1";
+    input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 1, 1 );
+    input._amount     = 1;
+    input._price      = 10;
+    input._accountID  = kBuyer;
+    input._now        = kNow - Duration::fromHours( 2 );
+    EconomyPurchaseReply reply;
+    SW_REQUIRE_TRUE( EconomyMarketLogic::sell( rig._data._database, rig._data._currencies, market, input, reply ) == EconomyResult::Ok );
+    SW_EXPECT_EQUAL( int64( 0 ), rig._data.getBalanceOf( kBuyer, "item.hat" ) );
+    rig.poll();
+    SW_EXPECT_EQUAL( int64( 1 ), rig._data.getBalanceOf( kBuyer, "item.hat" ) );
+    SW_EXPECT_EQUAL( 0, rig._data._database.countRecords( EconomyMarketLogic::getListingTable() ) );
 }
 
 SW_TEST_FILE_END()

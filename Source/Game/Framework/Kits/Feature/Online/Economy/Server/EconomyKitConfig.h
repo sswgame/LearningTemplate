@@ -113,10 +113,14 @@ namespace sw
         PROPERTY( Min = 0, Max = 100 )
         int32 _maxListingCount{ 0 }; ///< 계정 하나가 동시에 올릴 수 있는 수
         PROPERTY( Min = 0, Units = ms )
-        Duration _listingDuration{}; ///< 판매 기간. 끝난 등록은 살 수 없고 판 사람이 거둡니다
+        Duration _listingDuration{}; ///< 판매 기간. 끝난 등록은 살 수 없고, 다음 정리가 맡긴 자산을 판 사람에게 돌려줍니다
+        PROPERTY( Min = 0, Units = ms )
+        Duration _expirySweepInterval{}; ///< 끝난 등록을 돌려주는 정리의 간격
+        PROPERTY( Min = 0, Max = OnlineLimit::kMaxListPage )
+        int32 _expirySweepMaxCount{ 0 }; ///< 정리 한 번에 돌려주는 등록 수. 더 남았으면 다음 틱에 잇습니다
 
         bool isEnabled() const { return _priceCurrency.empty() == false; }
-        /** @brief 이 서버의 판매처 키입니다(`g` · `s-<월드>` · `c-<월드>-<채널>`). 설정이 틀리면(이름 · 값 · 기간) 비어 있습니다. */
+        /** @brief 이 서버의 판매처 키입니다(`g` · `s-<월드>` · `c-<월드>-<채널>`). 설정이 틀리면(이름 · 값 · 기간 · 정리) 비어 있습니다. */
         [[nodiscard]] optional<ServiceKeySegment> makeScopeKey() const;
         /** @brief 수수료입니다(내림). */
         int64 computeFee( int64 price ) const { return price * _feePercent / kPercentScale; }

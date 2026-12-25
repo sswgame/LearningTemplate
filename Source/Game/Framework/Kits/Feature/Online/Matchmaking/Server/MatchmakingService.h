@@ -87,6 +87,8 @@ namespace sw
         void attachHost( OnlineServiceHost& host );
         /** @brief 유예가 끝난 계정을 접속 상태로 묻거나(서버 여러 대) 바로 뺍니다. */
         void expireGrace( UnixMilliseconds now );
+        /** @brief 떠난 계정의 유예 끝을 적습니다. 가장 이른 끝(`_nextGraceEnd`)도 함께 앞당긴다. */
+        void setGraceEnd( AccountID accountID, UnixMilliseconds graceEnd );
         /** @brief 유예가 끝난 계정 @p accountID 를 찾은 답입니다. 어느 서버에도 돌아오지 않았으면 파티 · 로비에서 뺀다. 서비스가 내려가 취소되면 유예를 지금 끝낸다. */
         void handleGracePresenceResult( AccountID accountID, const AccountPresenceResult& result, PendingRequestEndReason end );
         void onPartyFound( uint64 lookupTag, MatchmakingServiceResult result, const PartySnapshot& party );
@@ -122,7 +124,8 @@ namespace sw
         MatchQueueLogic*                           _pQueue;
         MatchServerRoster*                         _pAgent;
         unordered_map<uint64, LobbyEntry>          _mapCallToLobbyEntry;  ///< 호출 번호 → 제한 확인을 기다리는 로비 요청
-        unordered_map<AccountID, UnixMilliseconds> _mapAccountToGraceEnd; ///< 떠났지만 파티와 로비에 남겨 둔 계정과 유예 끝 시각이다
+        unordered_map<AccountID, UnixMilliseconds> _mapAccountToGraceEnd; ///< 떠났지만 파티와 로비에 남겨 둔 계정과 유예 끝 시각이다. `setGraceEnd` 로만 적는다
+        UnixMilliseconds                           _nextGraceEnd;         ///< 유예 끝 가운데 가장 이른 것이거나 그보다 앞이다. 그 전의 틱은 남겨 둔 계정을 훑지 않는다
         AccountPresenceTracker                     _presenceFinds;        ///< 유예가 끝나 접속 상태를 묻는 계정 · 다른 서버로의 중계(서버 여러 대일 때만 묶인다)
         IGroupChannelMembership*                   _pGroupChannels;
         UnixMilliseconds                           _now;

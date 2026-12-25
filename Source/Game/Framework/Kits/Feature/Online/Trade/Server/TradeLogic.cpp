@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
 
 #include "Core/Hash/Hash.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
@@ -88,6 +89,8 @@ namespace sw
         : _completionBuffer{}
         , _updateBuffer{}
         , _mapTradeToDeadline{}
+        , _deadlineScanCount{}
+        , _nextDeadline{ UnixMilliseconds::max() }
         , _settings{}
         , _pPolicy{ nullptr }
         , _pLedgerPolicy{ nullptr }
@@ -113,6 +116,7 @@ namespace sw
     void TradeLogic::shutdown()
     {
         _mapTradeToDeadline.clear();
+        _nextDeadline = UnixMilliseconds::max();
         _store.linkStore( nullptr );
     }
 
@@ -188,10 +192,15 @@ namespace sw
     {
         if ( _recoverAt.count() != 0 && now >= _recoverAt )
             recoverOwnedTrades( now );
+        if ( now < _nextDeadline )
+            return;
+        _deadlineScanCount.add();
+        _nextDeadline = UnixMilliseconds::max(); // 훑으며 남은 것 가운데 가장 이른 것으로 다시 정한다
         for ( auto tradeIt = _mapTradeToDeadline.begin(); tradeIt != _mapTradeToDeadline.end(); )
         {
             if ( now < tradeIt->second )
             {
+                _nextDeadline = MathUtil::min( _nextDeadline, tradeIt->second );
                 ++tradeIt;
                 continue;
             }
@@ -248,7 +257,7 @@ namespace sw
 
     void TradeLogic::retryExpiry( uint64 tradeID, UnixMilliseconds now )
     {
-        _mapTradeToDeadline[tradeID] = now + TradeConstant::kExpiryRetry; // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
+        setDeadline( tradeID, now + TradeConstant::kExpiryRetry ); // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
     }
 
     void TradeLogic::submitCommand( TradeOperation operation, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, uint64 requestTag )
@@ -268,6 +277,12 @@ namespace sw
             _mapTradeToDeadline.erase( snapshot._tradeID );
             return;
         }
-        _mapTradeToDeadline[snapshot._tradeID] = _settings.computeIdleDeadline( snapshot );
+        setDeadline( snapshot._tradeID, _settings.computeIdleDeadline( snapshot ) );
+    }
+
+    void TradeLogic::setDeadline( uint64 tradeID, UnixMilliseconds deadline )
+    {
+        _mapTradeToDeadline[tradeID] = deadline;
+        _nextDeadline                = MathUtil::min( _nextDeadline, deadline );
     }
 } // namespace sw

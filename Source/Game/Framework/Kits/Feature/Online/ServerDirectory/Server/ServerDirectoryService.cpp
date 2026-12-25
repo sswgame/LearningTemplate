@@ -21,6 +21,9 @@ namespace sw
     {
         struct ServerDirectoryServiceInternal
         {
+            static constexpr size_t kRecheckBatchSize = 64; ///< 저장 일 하나가 다시 읽는 계정 수이다. 틱마다 하나씩이라 20Hz 서버에서 초당 1,280 명이다
+            static constexpr size_t kMaxMoveLogCount  = 8;  ///< 한 번에 이보다 많이 옮기면(채널 비우기) 사람마다 적지 않고 한 줄로 묶는다
+
             /** @brief 저장소 스레드의 입장 금지 읽기 결과입니다. 하나라도 못 읽으면 모두 거절합니다. */
             struct EntryBans
             {
@@ -35,23 +38,22 @@ namespace sw
                 uint8         _bFailed{ SW_FALSE };
             };
 
-            static EntryBans readBans( IServiceStoreConnection& connection, const vector<AccountID>& listAccount, const vector<uint32>& listNumber, uint64 serverID,
-                                       UnixMilliseconds now )
+            static EntryBans readBans( IServiceStoreConnection& connection, const vector<ChannelSeat>& listSeat, uint64 serverID, UnixMilliseconds now )
             {
                 const ServiceKey<ServiceServerScopeShape> serverScope{ serverID };
                 EntryBans                                 bans;
-                for ( size_t index = 0; index < listAccount.size(); ++index )
+                for ( const ChannelSeat& seat : listSeat )
                 {
                     ServiceSanctionState state;
-                    if ( ServiceSanctionStore::readState( connection, listAccount[index], state ) != ServiceStoreResult::Ok )
+                    if ( ServiceSanctionStore::readState( connection, seat._accountID, state ) != ServiceStoreResult::Ok )
                     {
                         bans._bFailed = SW_TRUE;
                         return bans;
                     }
-                    const ServiceKey<ServiceChannelScopeShape> scope{ static_cast<uint64>( listNumber[index] ) };
+                    const ServiceKey<ServiceChannelScopeShape> scope{ static_cast<uint64>( seat._number ) };
                     const UnixMilliseconds                     until = ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionKind::EntryBan, scope.view(), serverScope.view(), now );
                     if ( until > now )
-                        bans._listBanned.push_back( listAccount[index] );
+                        bans._listBanned.push_back( seat._accountID );
                 }
                 return bans;
             }
@@ -70,7 +72,8 @@ namespace sw
         , _listMoveScratch{}
         , _nextTag{ 1 }
         , _now{}
-        , _nextRecheck{}
+        , _listMaintenanceScope{}
+        , _bRecheckPending{ SW_FALSE }
         , _pService{ nullptr }
     {
     }
@@ -87,6 +90,13 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "game channels need a store for sanctions, operators and audit" } );
         _channelDependencies = dependencies;
         _store.linkStore( dependencies._pStore );
+        _listMaintenanceScope.clear();
+        for ( const ChannelDef& def : policy._listChannel )
+        {
+            StringBuilder<constant::buffer::kMax32> scope;
+            scope.appendFormat( "channel-%#", def._number );
+            _listMaintenanceScope.push_back( scope.toString() );
+        }
         return _channels.initialize( policy );
     }
 
@@ -192,11 +202,15 @@ namespace sw
 
     void ServerDirectoryService::submitEnter( const PendingEnter& pending, vector<AccountID> listMember )
     {
-        const vector<uint32>   listNumber( listMember.size(), pending._number );
+        vector<ChannelSeat> listSeat;
+        for ( const AccountID memberID : listMember )
+        {
+            listSeat.push_back( ChannelSeat{ memberID, pending._number } );
+        }
         const uint64           serverID = _channelDependencies._serverID;
         const UnixMilliseconds now      = _now;
-        _store.submit( [listMember, listNumber, serverID, now]( IServiceStoreConnection& connection )
-        { return ServerDirectoryServiceInternal::readBans( connection, listMember, listNumber, serverID, now ); },
+        _store.submit( [listSeat, serverID, now]( IServiceStoreConnection& connection )
+        { return ServerDirectoryServiceInternal::readBans( connection, listSeat, serverID, now ); },
                        [this, pending, listMember]( ServerDirectoryServiceInternal::EntryBans bans )
         {
             const ChannelDef* const pDef = _channels.findDef( pending._number );
@@ -308,35 +322,35 @@ namespace sw
         if ( policy._listChannel.empty() )
             return;
         // 점검 창의 범위 `channel-<번호>`(또는 `all`)로 채널을 비운다
-        for ( const ChannelDef& def : policy._listChannel )
+        for ( size_t index = 0; index < policy._listChannel.size(); ++index )
         {
-            StringBuilder<constant::buffer::kMax32> scope;
-            scope.appendFormat( "channel-%#", def._number );
-            _channels.setClosed( def._number, _pService->isBlockedByMaintenance( scope.view(), kInvalidAccountID, now ), now );
+            _channels.setClosed( policy._listChannel[index]._number, _pService->isBlockedByMaintenance( _listMaintenanceScope[index], kInvalidAccountID, now ), now );
         }
         _channels.update( now );
         applyMoves();
-        if ( now < _nextRecheck )
+        submitRecheck( now );
+    }
+
+    void ServerDirectoryService::submitRecheck( UnixMilliseconds now )
+    {
+        if ( _bRecheckPending == SW_TRUE )
             return;
-        _nextRecheck = now + policy._sanctionRecheck;
-        vector<AccountID> listAccount;
-        _channels.getSeatedAccounts( listAccount );
-        if ( listAccount.empty() )
+        vector<ChannelSeat> listSeat;
+        _channels.takeRecheckSeats( now, ServerDirectoryServiceInternal::kRecheckBatchSize, listSeat );
+        if ( listSeat.empty() )
             return;
-        vector<uint32> listNumber;
-        for ( const AccountID accountID : listAccount )
-        {
-            listNumber.push_back( _channels.getChannelOf( accountID ) );
-        }
+        _bRecheckPending      = SW_TRUE;
         const uint64 serverID = _channelDependencies._serverID;
-        _store.submit( [listAccount, listNumber, serverID, now]( IServiceStoreConnection& connection )
-        { return ServerDirectoryServiceInternal::readBans( connection, listAccount, listNumber, serverID, now ); },
-                       [this]( ServerDirectoryServiceInternal::EntryBans bans )
+        _store.submit( [listSeat, serverID, now]( IServiceStoreConnection& connection )
+        { return ServerDirectoryServiceInternal::readBans( connection, listSeat, serverID, now ); },
+                       [this, listSeat]( ServerDirectoryServiceInternal::EntryBans bans )
         {
+            _bRecheckPending = SW_FALSE;
             // 못 읽으면 앉은 사람은 두고 다음 주기에 다시 읽는다(새 입장은 입장 때 거절된다)
-            for ( const AccountID accountID : bans._listBanned )
+            for ( const ChannelSeat& seat : listSeat )
             {
-                _channels.leave( accountID );
+                if ( VectorUtil::contains( bans._listBanned, seat._accountID ) )
+                    _channels.leaveSeat( seat );
             }
             applyMoves();
         } );
@@ -350,11 +364,15 @@ namespace sw
     void ServerDirectoryService::applyMoves()
     {
         _channels.takeMoves( _listMoveScratch );
-        OnlineServiceHost* const       pHost = getAttachedHost();
-        IGroupChannelMembership* const pChat = _channelDependencies._pChat;
+        OnlineServiceHost* const       pHost    = getAttachedHost();
+        IGroupChannelMembership* const pChat    = _channelDependencies._pChat;
+        const bool                     bLogEach = _listMoveScratch.size() <= ServerDirectoryServiceInternal::kMaxMoveLogCount;
+        if ( bLogEach == false )
+            SW_LOG_INFO_ID( "ServerDirectory.ChannelsMoved", "계정 %# 개가 한 번에 채널을 옮겼습니다", _listMoveScratch.size() );
         for ( const ChannelMove& move : _listMoveScratch )
         {
-            SW_LOG_INFO_ID( "ServerDirectory.ChannelMoved", "account %# moved from channel %# to %#", move._accountID, move._from, move._to );
+            if ( bLogEach )
+                SW_LOG_INFO_ID( "ServerDirectory.ChannelMoved", "account %# moved from channel %# to %#", move._accountID, move._from, move._to );
             if ( pChat != nullptr && move._from != 0 )
                 pChat->removeGroupMember( GroupChannelKind::Channel, move._from, move._accountID );
             if ( pChat != nullptr && move._to != 0 )

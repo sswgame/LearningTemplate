@@ -74,7 +74,7 @@ namespace sw
                     const CurrencyDef* pPrice = _pCurrencyCatalog->findCurrency( market._priceCurrency );
                     const bool         bPrice = pPrice != nullptr && pPrice->_bPaid == false; // 유료 재화는 계정 사이로 옮길 수 없다
                     if ( bPrice == false || market.makeScopeKey().has_value() == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "_market needs an unpaid _priceCurrency of the currency catalog, 1 <= _minPrice <= _maxPrice, a listing count and duration, and the names its _scope uses", market._priceCurrency } );
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "_market needs an unpaid _priceCurrency of the currency catalog, 1 <= _minPrice <= _maxPrice, a listing count and duration, an expiry sweep interval and count, and the names its _scope uses", market._priceCurrency } );
                 }
                 // 여기부터 실패하면 세운 것을 스스로 내린다 — 초기화에 실패한 키트는 stop · shutdown 을 받지 않는다.
                 expected<void> providers = createReceiptProviders( entry, context, kitConfig ).and_then( [&]

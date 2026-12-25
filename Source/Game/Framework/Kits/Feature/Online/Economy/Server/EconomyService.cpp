@@ -122,6 +122,7 @@ namespace sw
         , _auditJob{}
         , _refundCursorJob{}
         , _deliveryJob{}
+        , _listingExpiryJob{}
         , _receiptWindow{}
         , _uniqueSetWindowCall{}
         , _bLastAuditBalanced{ SW_FALSE }
@@ -181,6 +182,7 @@ namespace sw
         }
         _refundCursorJob.setPeriod( settings._refundCursorRetry ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
         _deliveryJob.setPeriod( settings._deliveryScanInterval );  // 기동 직후 한 번 읽는다
+        _listingExpiryJob.setPeriod( settings._market._expirySweepInterval );
         _presenceFinds.link( settings._pPresence );
         ScheduleDef schedule;
         schedule._jobID       = kAuditJobID;
@@ -349,7 +351,31 @@ namespace sw
         pollRefunds();
         updateRefundCursors( now );
         updateDeliveries( now );
+        updateListingExpiry( now );
         _calls.publishPendingCount();
+    }
+
+    void EconomyService::updateListingExpiry( UnixMilliseconds now )
+    {
+        if ( _settings._market.isEnabled() == false || _listingExpiryJob.tryStart( now ) == false )
+            return;
+        _store.submit( [pCurrencies = _settings._pCurrencyCatalog, now, maxCount = _settings._market._expirySweepMaxCount]( IServiceStoreConnection& connection )
+        {
+            EconomyMarketSweepStats stats;
+            EconomyMarketLogic::sweepExpired( connection, *pCurrencies, now, maxCount, stats );
+            return stats;
+        }, [this]( const EconomyMarketSweepStats& stats, ServiceStoreCompletion completion )
+        { completeListingExpiry( stats, completion ); } );
+    }
+
+    void EconomyService::completeListingExpiry( const EconomyMarketSweepStats& stats, ServiceStoreCompletion completion )
+    {
+        _listingExpiryJob.finish();
+        _balanceNotification.notifyChanges( stats._listChange );
+        if ( stats._failedCount > 0 && completion.isCancelled() == false )
+            SW_LOG_WARNING_ID( "EconomyService.ListingExpiryLeft", "만료된 거래소 등록 %# 건을 돌려주지 못했습니다 - 다음 정리가 다시 합니다", stats._failedCount );
+        if ( stats._bMore == SW_TRUE )
+            _listingExpiryJob.request();
     }
 
     void EconomyService::confirmDelivery( const ReceiptValidationResult& receipt )

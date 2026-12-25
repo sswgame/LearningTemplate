@@ -1764,4 +1764,74 @@ SW_TEST_CASE( MatchQueueLogicTest, KitConfigRequiresThePolicies )
     SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
 }
 
+/** @brief [MatchQueueLogicTest] 서버를 기다리던 경기는 새로 읽은 서버 목록에 서버가 보이면 배정된다 — 목록이 그대로인 틱에는 다시 고르지 않는다 */
+SW_TEST_CASE( MatchQueueLogicTest, WaitingMatchIsPlacedWhenAServerAppears )
+{
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
+    SW_EXPECT_TRUE( world._server.join( kBob )._result == MatchmakingResult::Ok );
+    world._server.update( kNow );
+    world._server.update( kNow + Duration::fromMilliseconds( 16 ) );
+    SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
+
+    world._game.start( world._server._router, kNow + Duration::fromMilliseconds( 20 ) );
+    world._server.poll( kNow + Duration::fromMilliseconds( 20 ) );
+    world._server.update( kNow + Duration::fromMilliseconds( 2001 ) ); // 목록을 다시 읽는다
+    world._server.update( kNow + Duration::fromMilliseconds( 2017 ) );
+    const vector<MatchQueueNotification> listFound = world._server.takeNotifications();
+    SW_REQUIRE_EQUAL( size_t( 2 ), listFound.size() );
+    SW_EXPECT_TRUE( listFound[0]._assignment._result == MatchQueueResult::Found );
+}
+
+/** @brief [MatchQueueLogicTest] 제한 확인을 기다리는 줄 서기가 여럿이어도 떠난 계정의 것만 끝나고, 늦게 온 답은 티켓을 만들지 않는다. 나머지는 그대로 기다린다 */
+SW_TEST_CASE( MatchQueueLogicTest, PendingJoinsAreDroppedPerAccount )
+{
+    SoloWorld world;
+    world._server.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    MatchQueueLogic& queue              = world._server._queue;
+    world._server._matchSanction._bHold = SW_TRUE;
+    queue.joinQueue( kAlice, "duel", "kr", kNow, 1 );
+    queue.joinQueue( kBob, "duel", "kr", kNow, 2 );
+    queue.joinQueue( kCarol, "duel", "kr", kNow, 3 );
+
+    queue.removeAccount( kBob );
+    const MatchQueueCompletion dropped = world._server.takeCompletion();
+    SW_EXPECT_EQUAL( uint64( 2 ), dropped._requestTag );
+    SW_EXPECT_TRUE( dropped._result == MatchmakingResult::NotQueued );
+    queue.joinQueue( kAlice, "duel", "kr", kNow, 4 );
+    SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::AlreadyQueued );
+    world._server._matchSanction._bHold = SW_FALSE;
+    queue.joinQueue( kBob, "duel", "kr", kNow, 5 ); // 끝난 계정은 바로 다시 선다
+    SW_EXPECT_TRUE( world._server.takeCompletion()._result == MatchmakingResult::Ok );
+    SW_EXPECT_EQUAL( 1, queue.getLocalTicketCount() );
+}
+
+/** @brief [MatchQueueLogicTest] 벽시계가 되돌아가도 권한 없는 빠지기가 그만큼 서지 않는다 — 시한을 모아 보는 틱을 건너뛰지 않는다 */
+SW_TEST_CASE( MatchQueueLogicTest, ClockSteppingBackEndsAWaitingLeave )
+{
+    PairWorld world;
+    world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    SW_EXPECT_TRUE( world._serverB.join( kBob )._result == MatchmakingResult::Ok );
+    world._serverB._queue.leaveQueue( kBob, 8 );
+    world._serverB.update( kNow - Duration::fromSeconds( 60 ) );
+    SW_EXPECT_EQUAL( 0, world._serverB._queue.getLocalTicketCount() );
+    SW_EXPECT_TRUE( world._serverB.takeCompletion()._result == MatchmakingResult::Ok );
+}
+
+/** @brief [MatchQueueLogicTest] 벽시계가 되돌아가도 권한 서버는 임대를 이어 간다 — 서면 되돌린 시간만큼 갱신이 없어 다른 서버가 권한을 가져가고 줄 선 티켓이 사라진다 */
+SW_TEST_CASE( MatchQueueLogicTest, ClockSteppingBackKeepsTheLease )
+{
+    PairWorld world;
+    world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
+    const Duration         leaseTTL = test::MatchmakingTestPolicy::makeQueue()._leaseTTL;
+    const UnixMilliseconds stepped  = kNow - Duration::fromSeconds( 60 );
+    world._cache._clock.advance( leaseTTL - Duration::fromMilliseconds( 1 ) );
+    world._serverA.update( stepped );
+    world._cache._clock.advance( Duration::fromMilliseconds( 2 ) ); // 처음 잡은 임대라면 끝났다
+    world._serverB.update( kNow + leaseTTL );
+    SW_EXPECT_TRUE( world._serverA._queue.isAuthority( "duel" ) );
+    SW_EXPECT_FALSE( world._serverB._queue.isAuthority( "duel" ) );
+}
+
 SW_TEST_FILE_END()
