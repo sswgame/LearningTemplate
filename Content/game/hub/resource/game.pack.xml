@@ -70,7 +70,7 @@
   <Data kind="minigame" owner="lanebattle" asset="6f40f6fcb376443d99850446f3b333e7"/>
   <Data kind="ActionPlatformerCatalog" asset="21fb73da8f7ef2799860863c50eee37b"/>
   <Data kind="KartTrackCatalog" asset="a2b0fe3e1f234b3280bad759e5aa93d1"/>
-  <Data kind="SRPGCatalog" asset="4f1f6edd7e6e281918eb8d1426f35d1c"/>
+  <Data kind="SRPGCatalog" owner="kitdemo_tactics" asset="4f1f6edd7e6e281918eb8d1426f35d1c"/>
   <Data kind="MonsterCatalog" owner="kitdemo_actioncombat" asset="2d8239c0234a97a081b630eb393519e0"/>
   <Data kind="housingparts" owner="meadowvillage" asset="3a76103b058845fba223c0152243544f"/>
   <Data kind="creatures" owner="meadowvillage" asset="d2b7d1327fdd49fcf0b2b71c9ee267e2"/>
