@@ -21,6 +21,7 @@
 #include "Dev/Tools/Console/DevConsoleHost.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 #include "Dev/Tools/DevToolsArguments.h"
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Diagnostics/FileReadDiagnostics.h"
 #include "Dev/Tools/Feature/DevFeatureRegistrySubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
@@ -58,6 +59,12 @@ namespace sw
      *          배포본에는 없다 — 배포본의 자리를 가를 때는 환경 변수 `SW_USER_DATA_ROOT`(`Core/File/UserDataPath.h`)다.
      */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_userSettingsFile, "", "사용자 설정 파일 경로 (비면 사용자 폴더의 usersettings.json)" );
+    /**
+     * @brief `-gv_editorStateDir=<경로>`: 에디터 상태 폴더입니다(`EditorPaths::getEditorStateFolder` 가 읽는다).
+     * @details 에디터 모듈이 아니라 여기 두는 까닭은 자동화 실행의 상태 자리 검사(`AutomationUserDataSubsystem`)가 에디터 모듈이 서기 전에 값을 읽기 때문이다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( sw::GlobalDiskPath, gv_editorStateDir, "",
+                             "에디터 상태 폴더(build/State/Editor 대신, 절대 경로 또는 기동한 셸의 작업 폴더 기준 상대 경로) — 자동화가 빈 폴더로 시작할 때 쓴다 (비우면 build/State/Editor)" );
 
     /**
      * @brief `-gv_dumpReflection=CameraComponent,CameraRole`: 첫 프레임에 그 타입 · enum 의 등록 내용을 로그로 남깁니다(`TypeRegistry::describeType`).

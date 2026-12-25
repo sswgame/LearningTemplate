@@ -75,13 +75,13 @@ namespace sw
 
         PROPERTY( Name = "seasons" )
         vector<hashed_string> _listKnownSeason{}; ///< 작물이 적을 수 있는 계절. 비면 검사하지 않는다
-        PROPERTY()
-        hashed_string _currency{};
+        PROPERTY( Required )
+        hashed_string _currency{}; ///< 가격이 매겨진 통화
     };
 
     /**
      * @class CropCatalog
-     * @brief `<CropCatalog seasons="Spring,Summer,Fall,Winter"><Crop id="turnip" name="Turnip" seed="turnip_seed" produce="turnip" days="4" regrow="0" seasons="Spring,Fall"
+     * @brief `<CropCatalog currency="Gold" seasons="Spring,Summer,Fall,Winter"><Crop id="turnip" name="Turnip" seed="turnip_seed" produce="turnip" days="4" regrow="0" seasons="Spring,Fall"
      *        seedPrice="20" sellPrice="60" harvest="1" color="0.92,0.88,0.95,1"/></CropCatalog>` 를 읽습니다. 씨앗이나 수확물 아이템으로도 찾을 수 있습니다.
      * @details 루트의 `seasons` 는 작물이 적을 수 있는 계절 이름이다(적지 않으면 검사하지 않는다). 예전에는 읽기 전에 게임 코드가 알려 줬지만, 공유 캐시가 읽는 카탈로그는
      *          읽기 전에 손댈 쪽이 없으므로 그 목록도 데이터가 가진다.
@@ -109,7 +109,7 @@ namespace sw
          */
         int32                  findSellPrice( const hashed_string& itemID ) const;
         const vector<CropDef>& getCrops() const { return _catalog.getAll(); }
-        /** @brief 가격이 매겨진 통화입니다(루트 `currency`, 적지 않으면 지갑의 기본 통화). 출하 정산 · 씨앗 값 · 시작 돈이 같은 통화를 쓴다. */
+        /** @brief 가격이 매겨진 통화입니다(루트 `currency`). 출하 정산 · 씨앗 값 · 시작 돈이 같은 통화를 쓴다. */
         const hashed_string& getCurrency() const { return _currency; }
 
         /** @brief 작물마다 씨앗과 수확물 아이템을 @p inoutItems 에 더합니다(이미 있으면 그대로 둡니다). 플레이어 가방(`Inventory`)이 겹침 수를 물을 때 씁니다. */

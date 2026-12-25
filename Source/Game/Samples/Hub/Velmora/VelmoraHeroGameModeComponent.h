@@ -198,6 +198,8 @@ namespace sw
         hashed_string _fieldRecipe{};
         PROPERTY( Category = "Rules", DisplayName = "Modification Recipe" )
         hashed_string _modRecipe{};
+        PROPERTY( Required, Category = "Rules", DisplayName = "Workbench Station", Tooltip = "Station (Recipe station) the workbench stands for when the weapon is modified" )
+        hashed_string _workbenchStation{};
         PROPERTY( Category = "Rules", DisplayName = "Upgrade Time", Min = 0.0, Units = s )
         Duration _upgradeTime{ Duration::fromSeconds( 1.5f ) };
         PROPERTY( Category = "Rules", DisplayName = "Modified Damage Scale", Min = 1.0 )

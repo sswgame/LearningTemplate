@@ -154,7 +154,7 @@ namespace sw
             return EstateResult::Already;
         if ( pWorker->_person.empty() == false && getAffinity( pWorker->_person ) < pWorker->_affinity )
             return EstateResult::NoAffinity;
-        if ( pWorker->_hire > 0 && wallet.trySpend( Wallet::getDefaultCurrency(), pWorker->_hire ) == false )
+        if ( pWorker->_hire > 0 && wallet.trySpend( catalog.getRoot()._currency, pWorker->_hire ) == false )
             return EstateResult::NoMoney;
         _listHire.push_back( EstateHiredWorker{ worker, node, 0.0f, pWorker->_stamina } );
         return EstateResult::Ok;
@@ -285,7 +285,7 @@ namespace sw
             total += computePrice( catalog, town, item, pLifeSkill );
             pDemand->_factor = MathUtil::max( 0.0f, pDemand->_factor - pGood->_drop );
         }
-        if ( total > 0 && wallet.add( Wallet::getDefaultCurrency(), total ) == false )
+        if ( total > 0 && wallet.add( catalog.getRoot()._currency, total ) == false )
         {
             pDemand->_factor = factorBefore; // 팔리지 않았다 — 값을 매기며 깎은 시세를 되돌린다
             return EstateResult::NoRoom;

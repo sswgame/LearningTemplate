@@ -8,6 +8,7 @@
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/DevConsole.h"
+#include "Dev/Tools/DevToolsVariables.h"
 
 #include "Engine/Base/Module/IServerDebugControl.h"
 #include "Engine/Diagnostics/Observability/DebugChannel.h"

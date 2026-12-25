@@ -43,8 +43,8 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override
         {
-            const bool bEnvironmentBound = subscribe( "gv_environmentAnimate", SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onEnvironmentAnimateChanged ), _environmentSubscription );
-            const bool bFixedDeltaBound  = subscribe( "gv_fixedFrameDelta", SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onFixedFrameDeltaChanged ), _fixedDeltaSubscription );
+            const bool bEnvironmentBound = subscribe( gv_environmentAnimate, SW_GLOBAL_VARIABLE_NAME( gv_environmentAnimate ), SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onEnvironmentAnimateChanged ), _environmentSubscription );
+            const bool bFixedDeltaBound  = subscribe( gv_fixedFrameDelta, SW_GLOBAL_VARIABLE_NAME( gv_fixedFrameDelta ), SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onFixedFrameDeltaChanged ), _fixedDeltaSubscription );
             if ( bEnvironmentBound == false || bFixedDeltaBound == false )
                 return SubsystemInitResult::Failed;
             applyEnvironmentFreeze();
@@ -120,10 +120,11 @@ namespace sw
         static void onEnvironmentAnimateChanged( GlobalVariableInfo* /*pVariable*/ ) { applyEnvironmentFreeze(); }
         static void onFixedFrameDeltaChanged( GlobalVariableInfo* /*pVariable*/ ) { applyFixedFrameDelta(); }
 
-        /** @brief 변수 @p pName 의 변경에 @p delegate 를 겁니다. 등록이 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool subscribe( const utf8* pName, GlobalVariableChangedDelegate delegate, Subscription& outSubscription )
+        /** @brief @p variable 의 변경에 @p delegate 를 겁니다. 등록이 없으면 @p pName 으로 오류를 남기고 false 입니다. */
+        template <typename TStorage>
+        [[nodiscard]] static bool subscribe( const TStorage& variable, const utf8* pName, GlobalVariableChangedDelegate delegate, Subscription& outSubscription )
         {
-            GlobalVariableInfo* const pVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( pName );
+            GlobalVariableInfo* const pVariable = engine::getSubsystem<GlobalVariableManager>().findVariableOf( variable );
             if ( pVariable == nullptr )
             {
                 SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.VariableMissing", "결정적 실행 스위치 '%#' 의 등록이 없다", pName );

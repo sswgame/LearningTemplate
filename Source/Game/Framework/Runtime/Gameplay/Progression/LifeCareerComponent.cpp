@@ -71,7 +71,7 @@ namespace sw
                 (void)pNeeds->applyAction( life._shiftNeedAction );
             WalletComponent* const pWallet = owner.getComponent<WalletComponent>();
             if ( pay.value_or( 0 ) > 0 && pWallet != nullptr )
-                (void)pWallet->getWallet().add( Wallet::getDefaultCurrency(), *pay );
+                (void)pWallet->getWallet().add( pWallet->getCurrency(), *pay );
         } );
     }
 

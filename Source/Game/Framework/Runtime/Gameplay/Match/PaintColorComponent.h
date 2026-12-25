@@ -10,6 +10,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -85,7 +86,7 @@ namespace sw
         PROPERTY( Category = "Paint", DisplayName = "Color", Tooltip = "sRGB color" )
         float3 _color{ 1.0f, 1.0f, 1.0f };
         PROPERTY( DefaultName, Category = "Paint", DisplayName = "Color Parameter", Tooltip = "Vector parameter of the mesh material that takes the color" )
-        hashed_string _colorParameter{ "_baseColor" };
+        hashed_string _colorParameter{ MaterialStandardPropertyInfo::makeName( MaterialStandardProperty::BaseColor ) };
         PROPERTY( RuntimeState )
         vector<PaintStroke> _listStroke{};
         PROPERTY( RuntimeState )

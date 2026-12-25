@@ -20,10 +20,6 @@ namespace sw
             static constexpr int32 kBoonCount = 3;
 
             static constexpr const utf8* kStartChoiceID = "start";
-            static constexpr const utf8* kStatHealth    = "health";
-            static constexpr const utf8* kStatMana      = "mana";
-            static constexpr const utf8* kStatTaken     = "taken";
-            static constexpr const utf8* kStatGold      = "gold";
         };
     } // namespace
 
@@ -145,7 +141,7 @@ namespace sw
     {
         if ( _phase != ActionRoguePhase::Room )
             return;
-        _gold += def._gold + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatGold ) );
+        _gold += def._gold + getBonus( upgrades, hashed_string( ActionRogueStat::kGold ) );
         _build.clearRoom();
         if ( _map.isFinished() )
         {
@@ -168,7 +164,7 @@ namespace sw
 
     void ActionRogueRun::hurt( const RunUpgradeCatalog& upgrades, int32 damage )
     {
-        (void)DepletionUtil::take( _health, MathUtil::max( 0, damage + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatTaken ) ) ) );
+        (void)DepletionUtil::take( _health, MathUtil::max( 0, damage + getBonus( upgrades, hashed_string( ActionRogueStat::kTaken ) ) ) );
     }
 
     bool ActionRogueRun::spendMana( int32 cost )
@@ -194,12 +190,12 @@ namespace sw
 
     int32 ActionRogueRun::getMaxHealth( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const
     {
-        return MathUtil::max( 1, def._health + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatHealth ) ) );
+        return MathUtil::max( 1, def._health + getBonus( upgrades, hashed_string( ActionRogueStat::kHealth ) ) );
     }
 
     int32 ActionRogueRun::getMaxMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const
     {
-        return MathUtil::max( 0, def._mana + getBonus( upgrades, hashed_string( ActionRogueRunInternal::kStatMana ) ) );
+        return MathUtil::max( 0, def._mana + getBonus( upgrades, hashed_string( ActionRogueStat::kMana ) ) );
     }
 
     void ActionRogueRun::describeChoices( const RunUpgradeCatalog& upgrades, vector<string>& outListText ) const

@@ -1401,7 +1401,7 @@ namespace sw
             if ( bAttachmentWrite )
             {
                 // 스왑체인은 전용 핸들(`kRHIBackBufferTexture`)이다. 이름으로는 트랜지언트에서 찾을 수 없다.
-                if ( barrier._resource == getAttachmentNames()._swapchain )
+                if ( barrier._resource == getSwapchainOutputName() )
                 {
                     listTransition.push_back( RHITextureTransition{ kRHIBackBufferTexture, RHITextureState::RenderTarget } );
                     continue;

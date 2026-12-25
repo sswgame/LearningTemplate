@@ -24,6 +24,7 @@
 
 #include "Editor/Common/Asset/ModelImport/ModelImportJSON.h"
 
+#include "Engine/Animation/Facial/FacialRig.h"
 #include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Rig/RigSpringChain.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -731,15 +732,15 @@ namespace sw::editor
 
             static void writePose( const XMLNode& entry, string_view name, const VrmExpression* pExpression )
             {
-                entry.setAttribute( "_name", name );
-                const XMLNode list = entry.appendChild( "_listTarget" );
+                entry.setAttribute( SW_PROPERTY_NAME_TEXT( FacialPose, _name ), name );
+                const XMLNode list = entry.appendChild( SW_PROPERTY_NAME_TEXT( FacialPose, _listTarget ) );
                 if ( pExpression == nullptr )
                     return;
                 for ( const VrmExpressionBind& bind : pExpression->_listBind )
                 {
                     const XMLNode target = list.appendChild( "FacialTargetWeight" );
-                    target.setAttribute( "_target", string_view{ bind._morphTarget } );
-                    target.setAttribute( "_weight", bind._weight );
+                    target.setAttribute( SW_PROPERTY_NAME_TEXT( FacialTargetWeight, _target ), string_view{ bind._morphTarget } );
+                    target.setAttribute( SW_PROPERTY_NAME_TEXT( FacialTargetWeight, _weight ), bind._weight );
                 }
             }
 
@@ -962,7 +963,7 @@ namespace sw::editor
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "FacialRig" );
 
-        const XMLNode listExpression = root.appendChild( "_listExpression" );
+        const XMLNode listExpression = root.appendChild( FacialRig::kExpressionListKey );
         for ( const VrmExpression& expression : _listExpression )
         {
             Internal::writePose( listExpression.appendChild( "FacialPose" ), expression._name, &expression );
@@ -983,7 +984,7 @@ namespace sw::editor
         }
 
         // 비즘 — 무음 하나와 VRM 입 모양 셋. 립싱크 표의 이름이다.
-        const XMLNode listViseme = root.appendChild( "_listViseme" );
+        const XMLNode listViseme = root.appendChild( FacialRig::kVisemeListKey );
         Internal::writePose( listViseme.appendChild( "FacialPose" ), kSilenceViseme, nullptr );
         for ( const VisemeMapping& mapping : kArrVisemeMapping )
         {
@@ -1018,8 +1019,8 @@ namespace sw::editor
         }
         if ( listBlinkTarget.empty() == false )
         {
-            const XMLNode blink = root.appendChild( "_blink" );
-            const XMLNode list  = blink.appendChild( "_listTarget" );
+            const XMLNode blink = root.appendChild( FacialRig::kBlinkKey );
+            const XMLNode list  = blink.appendChild( SW_PROPERTY_NAME_TEXT( FacialBlinkDef, _listTarget ) );
             for ( const string& target : listBlinkTarget )
             {
                 (void)list.appendChild( kXMLItemTag, string_view{ target } );

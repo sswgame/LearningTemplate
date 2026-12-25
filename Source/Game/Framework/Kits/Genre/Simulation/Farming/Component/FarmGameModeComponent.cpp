@@ -127,8 +127,8 @@ namespace sw
     {
         const GameObject* const      pPlayerState = findPlayerState();
         const WalletComponent* const pWallet      = pPlayerState != nullptr ? pPlayerState->getComponent<WalletComponent>() : nullptr;
-        if ( pWallet != nullptr )
-            MinigameResultValue::addMoney( outListValue, pWallet->getWallet().getBalance( _shipment.getCurrency() ) - _startingGold );
+        if ( pWallet != nullptr && _pCropCatalog.get() != nullptr ) // 밭이 열리지 못한 판은 카탈로그가 없다
+            MinigameResultValue::addMoney( outListValue, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ) - _startingGold );
     }
 
     void FarmGameModeComponent::updateGame( GameSeconds frameTime )
@@ -186,6 +186,11 @@ namespace sw
             return;
         }
         _selectedSeedIndex = _listSeed.empty() ? 0 : MathUtil::clamp( _selectedSeedIndex, 0, static_cast<int32>( _listSeed.size() ) - 1 );
+    }
+
+    hashed_string FarmGameModeComponent::getCurrency() const
+    {
+        return _pCropCatalog.get() != nullptr ? _pCropCatalog->getCurrency() : hashed_string{};
     }
 
     int32 FarmGameModeComponent::getStamina() const
@@ -282,10 +287,9 @@ namespace sw
         }
         ++_fieldRevision; // 새 밭이다
         _shipment = FarmShippingBin{};
-        _shipment.setCurrency( _pCropCatalog->getCurrency() ); // 정산 · 씨앗 값 · 시작 돈이 작물 카탈로그의 통화 하나를 쓴다
         // 시작 돈과 씨앗은 새 판에만 준다. 복원한 판에 덧쌓이지 않게 하기 위해서다.
         if ( pWallet->isFreshGame() )
-            pWallet->getWallet().add( _shipment.getCurrency(), _startingGold );
+            pWallet->getWallet().add( _pCropCatalog->getCurrency(), _startingGold );
         if ( pBag->isFreshGame() )
             (void)pBag->requireInventory().addItem( _pCropCatalog->getCrops().front()._seedItem, _startingSeedCount );
         _dayStarted     = pState->getClock().getDay();
@@ -605,13 +609,13 @@ namespace sw
             SW_LOG_INFO_ID( "FarmGameMode.BagFullNoRoom", "[Farm] the bag is full - no room for %#", pCrop->_seedItem.c_str() );
             return false;
         }
-        if ( wallet.trySpend( _shipment.getCurrency(), pCrop->_seedPrice ) == false )
+        if ( wallet.trySpend( _pCropCatalog->getCurrency(), pCrop->_seedPrice ) == false )
         {
             SW_LOG_INFO_ID( "FarmGameMode.NotEnoughGoldG", "[Farm] not enough gold for %# (%#G)", pCrop->_seedItem.c_str(), pCrop->_seedPrice );
             return false;
         }
         (void)bag.addItem( pCrop->_seedItem, 1 );
-        SW_LOG_INFO_ID( "FarmGameMode.BoughtGGLeft", "[Farm] bought %# (%#G) - %#G left", pCrop->_seedItem.c_str(), pCrop->_seedPrice, wallet.getBalance( _shipment.getCurrency() ) );
+        SW_LOG_INFO_ID( "FarmGameMode.BoughtGGLeft", "[Farm] bought %# (%#G) - %#G left", pCrop->_seedItem.c_str(), pCrop->_seedPrice, wallet.getBalance( _pCropCatalog->getCurrency() ) );
         return true;
     }
 
@@ -643,7 +647,7 @@ namespace sw
         _playerPosition = _playerStart;
         _facing         = float3{ 0.0f, 0.0f, 1.0f };
         SW_LOG_INFO_ID( "FarmGameMode.GoodMorningYearShipped", "[Farm] good morning - %# %#, year %# · shipped for %#G · gold %#G · %#%#", clock.getSeasonName().c_str(), clock.getDayOfSeason() + 1,
-                        clock.getYear(), earned, pWallet->getWallet().getBalance( _shipment.getCurrency() ), bRaining ? "rain" : "sunny",
+                        clock.getYear(), earned, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ), bRaining ? "rain" : "sunny",
                         bSeasonChange ? " · a new season - out-of-season crops withered" : "" );
         _lastLoggedHour = -1;
     }
@@ -681,7 +685,7 @@ namespace sw
         _lastLoggedHour      = hour;
         const CropDef* pCrop = _pCropCatalog->findCropBySeed( getSelectedSeed() );
         SW_LOG_INFO_ID( "FarmGameMode.YGoldGStamina", "[Farm] %# %# Y%# %#:%# · gold %#G · stamina %#/%# · tool %# · seed %# x%# · crops %# (ready %#)", clock.getSeasonName().c_str(),
-                        clock.getDayOfSeason() + 1, clock.getYear(), hour, clock.getMinute(), pWallet->getWallet().getBalance( _shipment.getCurrency() ), getStamina(), _maxStamina,
+                        clock.getDayOfSeason() + 1, clock.getYear(), hour, clock.getMinute(), pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ), getStamina(), _maxStamina,
                         getEnumName( _tool ), pCrop != nullptr ? pCrop->_name.c_str() : "-", pBag->requireInventory().getItemCount( getSelectedSeed() ),
                         requireField().getCropCount(), requireField().getReadyCount() );
     }

@@ -39,6 +39,14 @@ namespace
   <Customer id="student" patience="30"/>
 </RestaurantCatalog>)";
 
+    /** @brief 디렉터가 가게의 통화를 넣는 자리를 대신해 통화를 채운 기본 규칙입니다. */
+    sw::RestaurantRules makeRules()
+    {
+        sw::RestaurantRules rules;
+        rules._currency = "Gold";
+        return rules;
+    }
+
     /** @brief 요리사 하나, 앉아 요리를 기다리는 손님 하나, 조리 중인 주문 하나인 식당을 꾸밉니다. */
     struct RestaurantFixture
     {
@@ -107,7 +115,7 @@ namespace
             sw::ReputationState       reputation{ sw::ReputationCatalog::getEmpty() };
             sw::WorldClock            clock;
             sw::Inventory             pantry{ items, 0 };
-            sw::RestaurantSimulation  reflected{ catalog, recipes, items, shops, wallet, reputation, clock, pantry, sw::RestaurantRules{} };
+            sw::RestaurantSimulation  reflected{ catalog, recipes, items, shops, wallet, reputation, clock, pantry, makeRules() };
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::StaffMember>>( reflected, "_listStaff" )                         = _listStaff;
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::RestaurantCustomer>>( reflected, "_listCustomer" )               = _listCustomer;
             sw::test::ReflectedFieldRead::edit<sw::deque<sw::KitchenOrder>>( reflected, "_listOrder" )                         = sw::deque<sw::KitchenOrder>( _listOrder.begin(), _listOrder.end() );
@@ -180,7 +188,7 @@ namespace
 
     struct RestaurantReadStateTest : RestaurantReadStateBase
     {
-        sw::RestaurantSimulation _simulation{ _catalog, _recipes, _items, _shops, _wallet, _reputation, _clock, _pantry, sw::RestaurantRules{} };
+        sw::RestaurantSimulation _simulation{ _catalog, _recipes, _items, _shops, _wallet, _reputation, _clock, _pantry, makeRules() };
 
         bool read( const RestaurantFixture& fixture )
         {
@@ -224,8 +232,8 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RestaurantDeterminism )
     SW_REQUIRE_TRUE( recipes.loadFromDetachedText( kDeterminismRecipeXML, "RestaurantReadStateTest" ) );
     const auto setup = [this, &recipes]( RestaurantRun& run )
     {
-        run._wallet.add( sw::Wallet::getDefaultCurrency(), 1000 );
-        run._simulation.emplace( _catalog, recipes, run._items, _shops, run._wallet, run._reputation, _clock, run._pantry, sw::RestaurantRules{} );
+        run._wallet.add( makeRules()._currency, 1000 );
+        run._simulation.emplace( _catalog, recipes, run._items, _shops, run._wallet, run._reputation, _clock, run._pantry, makeRules() );
         return true;
     };
     const auto step = []( RestaurantRun& run, int32 stepIndex )
@@ -265,7 +273,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, GoneCustomersLeaveTheList )
     sw::RecipeCatalog recipes;
     SW_REQUIRE_TRUE( recipes.loadFromDetachedText( kDeterminismRecipeXML, "RestaurantReadStateTest" ) );
     RestaurantRun run;
-    run._simulation.emplace( _catalog, recipes, run._items, _shops, run._wallet, run._reputation, _clock, run._pantry, sw::RestaurantRules{} );
+    run._simulation.emplace( _catalog, recipes, run._items, _shops, run._wallet, run._reputation, _clock, run._pantry, makeRules() );
     sw::RestaurantSimulation& simulation = *run._simulation;
     (void)simulation.addIngredient( "broth", 1, 1 ); // 국 하나 몫 — 둘째 손님은 시킬 것이 없어 나간다
     (void)simulation.hireStaff( "cook", sw::StaffRole::Cook, 10 );

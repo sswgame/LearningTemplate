@@ -43,10 +43,6 @@ namespace sw
 
     void SurvivalHUDComponent::update( const GameObjectManager& manager )
     {
-        static const hashed_string kHealth{ "health" };
-        static const hashed_string kWound{ "wound" };
-        static const hashed_string kInfection{ "infection" };
-
         const GameObject& owner = getOwner();
         SurvivalHUDValues values;
         if ( const HordeSpawnerComponent* pHorde = manager.getComponentRegistry().findUniqueActive<HordeSpawnerComponent>() )
@@ -57,9 +53,9 @@ namespace sw
             values._materialCount = pBag->countItem( _material );
         if ( const NeedsComponent* pNeeds = owner.getComponent<NeedsComponent>() )
         {
-            values._healthRatio    = pNeeds->getRatio( kHealth );
-            values._woundRatio     = pNeeds->getRatio( kWound );
-            values._infectionRatio = pNeeds->getRatio( kInfection );
+            values._healthRatio    = pNeeds->getRatio( _healthNeed );
+            values._woundRatio     = pNeeds->getRatio( _woundNeed );
+            values._infectionRatio = pNeeds->getRatio( _infectionNeed );
         }
         for ( const TrapComponent* pTrap : manager.getComponentRegistry().getAll<TrapComponent>() )
         {

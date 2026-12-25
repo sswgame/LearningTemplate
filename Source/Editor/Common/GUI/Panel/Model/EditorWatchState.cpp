@@ -16,6 +16,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Tools/DevToolsVariables.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -149,9 +150,8 @@ namespace sw::editor
             listEntry.emplace_back( std::move( key ), Hash::compute( *state, TextCase::Exact ) );
         } );
         VectorUtil::sort( listEntry );
-        const GlobalVariableInfo* pDump = editor::getSubsystem<GlobalVariableManager>().findVariable( "gv_automationHashDump" );
-        const bool                bDump = pDump != nullptr && pDump->getValue<int32>() != 0;
-        uint64                    hash  = Hash::kSeed64;
+        const bool bDump = gv_automationHashDump != 0;
+        uint64     hash  = Hash::kSeed64;
         for ( const pair<string, uint64>& entry : listEntry )
         {
             hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute( entry.first, TextCase::Exact ) );

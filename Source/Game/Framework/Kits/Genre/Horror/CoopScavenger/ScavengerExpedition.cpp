@@ -87,6 +87,17 @@ namespace sw
             SW_LOG_ERROR_ID( "ScavengerExpedition.ScavengerExpeditionRefusedCrewCountNeeds", "ScavengerExpedition: refused - crewCount %# (needs 1 or more)", crewCount );
             return nullopt;
         }
+        // 없는 배율은 1 로 읽혀, 이름을 잘못 적은 날씨가 말없이 보통 날씨가 된다
+        for ( const WeatherDef& weatherDef : data._weatherCatalog.getAll() )
+        {
+            for ( const hashed_string& valueName : { getScrapValueWeatherName(), getThreatWeatherName() } )
+            {
+                if ( weatherDef._values.getValue( valueName ) > 0.0f )
+                    continue;
+                SW_LOG_ERROR_ID( "ScavengerExpedition.WeatherValueMissing", "[Scavenger] 날씨 '%#' 의 값 '%#' 이 없거나 0 이하입니다 - 배율을 0 보다 크게 적으세요", weatherDef._id.c_str(), valueName.c_str() );
+                return nullopt;
+            }
+        }
         const ScavengerCatalog& catalog = data._catalog;
         ScavengerExpedition     expedition( data, wallet, clock, weather, flags, shipStorage, seed, crewCount );
         HealthRules             crewHealthMachine;

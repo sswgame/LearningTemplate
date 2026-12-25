@@ -109,6 +109,10 @@ namespace sw
         GameObjectHandle _npcObject{};
         PROPERTY( Category = "Social", DisplayName = "Speech", Min = 0.0 )
         float32 _speech{ 5.0f };
+        PROPERTY( DefaultName, Category = "Social", DisplayName = "Dirt Channel", Tooltip = "Surface channel of the appearance data the mud raises and washing clears" )
+        hashed_string _dirtChannel{ "Dirt" };
+        PROPERTY( DefaultName, Category = "Social", DisplayName = "Strike Channel", Tooltip = "Surface channel of the appearance data a received strike raises and washing clears" )
+        hashed_string _strikeChannel{ "Blood" };
 
         PROPERTY( Category = "Craft", DisplayName = "Book" )
         hashed_string _bookItem{};

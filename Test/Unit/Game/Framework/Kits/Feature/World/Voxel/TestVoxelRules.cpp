@@ -949,6 +949,21 @@ namespace
     };
 } // namespace
 
+/** @brief [VoxelSurvivalTest] 아이템 표의 능력치 이름은 아이템과 강화 단계 모두 본다 */
+SW_TEST_CASE( VoxelSurvivalTest, ItemStatNamesAreChecked )
+{
+    VoxelSurvivalFixture rig;
+    SW_EXPECT_TRUE( rig._items.validateStatNames( VoxelItemStat::kArrName ) );
+
+    SW_EXPECT_LOG( "StatBlock.UnknownName" );
+    ItemCatalog itemTypo;
+    SW_REQUIRE_TRUE( itemTypo.loadFromDetachedText( R"(<ItemCatalog><Item id="pick"><Stats teir="2"/></Item></ItemCatalog>)", "VoxelSurvivalTest" ) );
+    SW_EXPECT_FALSE( itemTypo.validateStatNames( VoxelItemStat::kArrName ) );
+    ItemCatalog levelTypo;
+    SW_REQUIRE_TRUE( levelTypo.loadFromDetachedText( R"(<ItemCatalog><Item id="ingot"/><EnhanceTable id="tool"><Level success="1"><Stats sped="4"/><Material item="ingot" count="1"/></Level></EnhanceTable></ItemCatalog>)", "VoxelSurvivalTest" ) );
+    SW_EXPECT_FALSE( levelTypo.validateStatNames( VoxelItemStat::kArrName ) );
+}
+
 SW_TEST_CASE( VoxelSurvivalTest, StarvingDrainsHealthAndEatingStopsIt )
 {
     VoxelSurvivalFixture rig;

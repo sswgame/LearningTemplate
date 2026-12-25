@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Dialogue/BarkState.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/Logger.h"
 
 namespace sw
 {
@@ -13,6 +14,28 @@ namespace sw
         , _speakingPriority{ 0 }
         , _count{ 0 }
     {
+    }
+
+    bool BarkState::validateEvents( const vector<BarkLineDef>& listLine, vector_reference<const utf8* const> listEvent, const utf8* pOwnerName )
+    {
+        bool                  bValid = true;
+        vector<hashed_string> listKnown;
+        for ( const utf8* pEvent : listEvent )
+        {
+            listKnown.push_back( hashed_string( pEvent ) );
+            if ( VectorUtil::findBy<&BarkLineDef::_event>( listLine, listKnown.back() ) != nullptr )
+                continue;
+            SW_LOG_ERROR_ID( "Bark.LineMissing", "'%#' 의 대사 표에 사건 '%#' 의 줄이 없습니다", pOwnerName, pEvent );
+            bValid = false;
+        }
+        for ( const BarkLineDef& line : listLine )
+        {
+            if ( VectorUtil::contains( listKnown, line._event ) )
+                continue;
+            SW_LOG_ERROR_ID( "Bark.EventUnknown", "'%#' 의 대사 '%#' 가 아무도 내지 않는 사건 '%#' 를 기다립니다", pOwnerName, line._lineID.c_str(), line._event.c_str() );
+            bValid = false;
+        }
+        return bValid;
     }
 
     const BarkLineDef* BarkState::request( const vector<BarkLineDef>& listLine, const hashed_string& eventName )

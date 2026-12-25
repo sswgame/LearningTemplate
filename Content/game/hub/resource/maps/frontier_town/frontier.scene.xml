@@ -57,7 +57,7 @@
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
 				<_listComponent>
 					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
-					<WalletComponent _localID="4858843171092172793" _componentName="WalletComponent" _bActive="true" />
+					<WalletComponent _localID="4858843171092172793" _componentName="WalletComponent" _bActive="true" _currency="Deben" />
 				</_listComponent>
 			</GameObject>
 		</node>

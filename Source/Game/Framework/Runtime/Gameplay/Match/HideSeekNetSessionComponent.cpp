@@ -34,7 +34,7 @@ namespace sw
             static constexpr uint32 kPropKey             = kCloneKeyBase + kCloneKeyBase * kClonePerPlayerCount; ///< 놓은 소품 목록(`HideSeekUserMap`)
             static_assert( kPropKey < SeatSessionMessage::kMaxRecordKeys );
             static constexpr float32     kCloneTolerance      = 0.05f; ///< 놓인 복제(m)
-            static constexpr const utf8* kArrHostOnlyButton[] = { "HS.SaveMap", "HS.LoadMap" };
+            static constexpr const utf8* kArrHostOnlyButton[] = { HideSeekComponent::kSaveMapButton, HideSeekComponent::kLoadMapButton };
 
             static bool isHostOnlyButton( const hashed_string& name )
             {
@@ -389,7 +389,7 @@ namespace sw
                 if ( clone._owner == index )
                     listClone.push_back( clone );
             }
-            Internal::syncObjects( manager, game._clonePrefab, "HideSeekClone", listClone, pAvatar->_listClone );
+            Internal::syncObjects( manager, game._clonePrefab, HideSeekComponent::kCloneObjectName, listClone, pAvatar->_listClone );
         }
         game._seekerCount = static_cast<int32>( game._listSeeker.size() );
     }

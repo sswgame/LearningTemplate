@@ -205,17 +205,11 @@ namespace sw
 
     void ShooterWardComponent::castPower( const float3& eye )
     {
-        static const hashed_string s_electric( "Electric" );
-        static const hashed_string s_fire( "Fire" );
-        static const hashed_string s_ice( "Ice" );
-        static const hashed_string s_charged( "Charged" );
-        static const hashed_string s_burning( "Burning" );
-
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || _charges <= 0 )
             return;
         --_charges;
-        const hashed_string&  stimulus     = _power == ShooterWardPower::Electric ? s_electric : ( _power == ShooterWardPower::Fire ? s_fire : s_ice );
+        const hashed_string&  stimulus     = _power == ShooterWardPower::Electric ? _electricStimulus : ( _power == ShooterWardPower::Fire ? _fireStimulus : _iceStimulus );
         const SceneComponent* pGuardian    = Internal::findScene( *pManager, _guardian );
         bool                  bHasReaction = false;
         for ( const GameObjectHandle handle : _listElementObject )
@@ -230,8 +224,8 @@ namespace sw
             const bool bNearGuardian = pGuardian != nullptr && float3::getHorizontalDistance( pScene->getWorldPosition(), pGuardian->getWorldPosition() ) <= _reactionRadius;
             if ( bNearGuardian == false )
                 continue;
-            const bool bElectric = _power == ShooterWardPower::Electric && pStatus->hasStatus( s_charged );
-            const bool bBurn     = _power == ShooterWardPower::Fire && pStatus->hasStatus( s_burning );
+            const bool bElectric = _power == ShooterWardPower::Electric && pStatus->hasStatus( _chargedStatus );
+            const bool bBurn     = _power == ShooterWardPower::Fire && pStatus->hasStatus( _burningStatus );
             bHasReaction         = bHasReaction || bElectric || bBurn || _power == ShooterWardPower::Ice;
         }
         if ( bHasReaction == false )

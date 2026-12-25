@@ -29,6 +29,7 @@
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneLaunchVariables.h"
 
 namespace sw::editor
 {
@@ -186,7 +187,7 @@ namespace sw::editor
     ProcessCommand EditorPlayCommands::makeStandaloneCommand( const CommandLine& parent, const AbsolutePath& executablePath, string_view scenePath, string_view extraArguments )
     {
         StringBuilder<constant::buffer::kMax256> sceneArgument;
-        sceneArgument.appendFormat( "-gv_firstScene=%#", scenePath );
+        sceneArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_firstScene ), scenePath );
         vector<string>       listArgument{ sceneArgument.toString() };
         const vector<string> listExtraArgument = StringUtil::splitQuotedTokens( extraArguments );
         listArgument.insert( listArgument.end(), listExtraArgument.begin(), listExtraArgument.end() );

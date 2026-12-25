@@ -106,7 +106,7 @@
 			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>
 					<PlayerControllerComponent _localID="4811566279812111972" _componentName="PlayerControllerComponent" _bActive="true" _playerIndex="0" _bManageViewTarget="false" />
-					<WalletComponent _localID="5291973908594363156" _componentName="WalletComponent" _bActive="true" />
+					<WalletComponent _localID="5291973908594363156" _componentName="WalletComponent" _bActive="true" _currency="Dollar" />
 					<ReputationComponent _localID="8045878249316176025" _componentName="ReputationComponent" _bActive="true" />
 					<InventoryComponent _localID="6105517398214400001" _componentName="InventoryComponent" _bActive="true" _openSlotCount="16" />
 					<HubServerBagComponent _localID="6208417593021874427" _componentName="HubServerBagComponent" _bActive="true" />

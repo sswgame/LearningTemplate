@@ -10,6 +10,7 @@
 #include "Engine/Rendering/Graphics/2D/SlicedSpriteDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
@@ -194,6 +195,11 @@ namespace sw
     {
         if ( getMaterialPath().empty() )
             context.addError( "sprite material (_materialPath) is empty - sprites have no default material, write one in the scene or prefab" );
+    }
+
+    string_view SpriteComponent::getDefaultMeshID() const
+    {
+        return MeshAssetFormat::kBuiltinSprite;
     }
 
     string_view SpriteComponent::getEffectiveTexture() const

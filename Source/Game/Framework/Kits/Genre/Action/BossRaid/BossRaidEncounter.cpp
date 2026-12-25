@@ -86,8 +86,8 @@ namespace sw
                     engraving.merge( catalog.getEngravings()[static_cast<size_t>( slot )]._statsPerLevel, static_cast<float32>( build.getEngravingLevel( slot ) ) );
                 }
             }
-            member._backScale = engraving.getValue( hashed_string( "back" ) );
-            member._maxHealth = classDef._maxHealth * ( 1.0f + engraving.getValue( hashed_string( "health" ) ) );
+            member._backScale = engraving.getValue( hashed_string( BossRaidStat::kBack ) );
+            member._maxHealth = classDef._maxHealth * ( 1.0f + engraving.getValue( hashed_string( BossRaidStat::kHealth ) ) );
 
             HealthRules rules;
             rules._maxHealth = member._maxHealth;
@@ -112,15 +112,15 @@ namespace sw
                 }
                 const float32 gemDamage   = gem == BossRaidGemKind::Damage ? 1.0f + catalog.getRules()._gemDamage : 1.0f;
                 const float32 gemCooldown = gem == BossRaidGemKind::Cooldown ? 1.0f - catalog.getRules()._gemCooldownCut : 1.0f;
-                const float32 cooldown    = MathUtil::max( Internal::kMinCooldownScale, 1.0f + stats.getValue( hashed_string( "cooldown" ) ) );
+                const float32 cooldown    = MathUtil::max( Internal::kMinCooldownScale, 1.0f + stats.getValue( hashed_string( BossRaidStat::kCooldown ) ) );
 
                 BossRaidSkillStats value;
-                value._damage      = skill._damage * ( 1.0f + stats.getValue( hashed_string( "damage" ) ) ) * gemDamage;
-                value._stagger     = skill._stagger * ( 1.0f + stats.getValue( hashed_string( "stagger" ) ) );
-                value._range       = skill._range + stats.getValue( hashed_string( "range" ) );
+                value._damage      = skill._damage * ( 1.0f + stats.getValue( hashed_string( BossRaidStat::kDamage ) ) ) * gemDamage;
+                value._stagger     = skill._stagger * ( 1.0f + stats.getValue( hashed_string( BossRaidStat::kStagger ) ) );
+                value._range       = skill._range + stats.getValue( hashed_string( BossRaidStat::kRange ) );
                 value._cooldown    = skill._cooldown.scaledBy( cooldown * gemCooldown );
-                value._destruction = skill._destruction + stats.getValue( hashed_string( "destruction" ) );
-                value._bCounter    = skill._bCounter || stats.getValue( hashed_string( "counter" ) ) > 0.0f;
+                value._destruction = skill._destruction + stats.getValue( hashed_string( BossRaidStat::kDestruction ) );
+                value._bCounter    = skill._bCounter || stats.getValue( hashed_string( BossRaidStat::kCounter ) ) > 0.0f;
                 member._listSkill.push_back( value );
             }
             member._listCooldown.resize( member._listSkill.size() );

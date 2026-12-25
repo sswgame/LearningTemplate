@@ -737,7 +737,7 @@ namespace sw
             return;
         }
         // 날은 가게가 지낸 날 수다(시계의 날 넘김과 `advanceDay` 명령이 함께 올린다)
-        setResult( pReputation->requireReputation().perform( _shopFaction, hashed_string{ "talk" }, _shop->findRuntime( _shopID )->_dayCount, hashed_string{} ) );
+        setResult( pReputation->requireReputation().performRequired( _shopFaction, BondRules::kTalkActivity, _shop->findRuntime( _shopID )->_dayCount ) );
     }
 
     bool CommerceDemoComponent::talk()

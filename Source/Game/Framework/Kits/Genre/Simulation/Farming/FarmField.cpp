@@ -259,12 +259,6 @@ namespace sw
         return _pCatalog->findCrop( tile._cropID );
     }
 
-    FarmShippingBin::FarmShippingBin()
-        : _bin{}
-        , _currency{ Wallet::getDefaultCurrency() }
-    {
-    }
-
     void FarmShippingBin::serializeState( StateIO& io )
     {
         io.value( _bin );
@@ -296,7 +290,7 @@ namespace sw
         }
         _bin.clear();
         if ( 0 < earned )
-            inoutWallet.add( _currency, earned );
+            inoutWallet.add( catalog.getCurrency(), earned );
         return earned;
     }
 } // namespace sw

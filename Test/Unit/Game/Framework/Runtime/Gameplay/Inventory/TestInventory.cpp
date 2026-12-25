@@ -476,7 +476,7 @@ SW_TEST_CASE( ShopTest, BuyBackReturnsWornItemWithSameDurability )
 </ItemCatalog>)",
                                                    "ShopTest" ) );
     sw::ShopCatalog shops;
-    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" sellMultiplier="0.5" buybackLimit="2"/></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" currency="Gold" sellMultiplier="0.5" buybackLimit="2"/></ShopCatalog>)", "ShopTest" ) );
     const sw::hashed_string kSmith{ "smith" };
 
     sw::Inventory inventory{ catalog, 2 };
@@ -519,7 +519,7 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
 </ItemCatalog>)",
                                                    "ShopTest" ) );
     sw::ShopCatalog shops;
-    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="1"/></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" currency="Gold" buybackLimit="1"/></ShopCatalog>)", "ShopTest" ) );
     const sw::hashed_string kSmith{ "smith" };
 
     sw::Inventory inventory{ catalog, 3 };
@@ -540,7 +540,7 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     sw::ShopCatalog missingLimit;
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "Shop.ShopInvalidFieldsSkipped" );
-    SW_EXPECT_FALSE( missingLimit.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="0"/><Shop id="bare"/></ShopCatalog>)", "ShopTest" ) );
+    SW_EXPECT_FALSE( missingLimit.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" currency="Gold" buybackLimit="0"/><Shop id="bare" currency="Gold"/></ShopCatalog>)", "ShopTest" ) );
     SW_EXPECT_TRUE( missingLimit.isEmpty() );
 
     SW_REQUIRE_TRUE( shop.buyBack( kSmith, 0, wallet, inventory ) == sw::ShopResult::Ok );
@@ -549,6 +549,18 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._kind == sw::ShopEvent::Kind::Sold );
     SW_EXPECT_TRUE( listEvent[1]._kind == sw::ShopEvent::Kind::BoughtBack );
+}
+
+/**
+ * @brief [ShopTest] 통화를 적지 않은 가게는 파일째 거절한다 — 정해 둔 통화로 열면 다른 통화를 쓰는 게임의 가게가 조용히 그 통화를 받는다
+ */
+SW_TEST_CASE( ShopTest, ShopWithoutCurrencyIsRejected )
+{
+    sw::ShopCatalog shops;
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "Shop.ShopInvalidFieldsSkipped" );
+    SW_EXPECT_FALSE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
+    SW_EXPECT_TRUE( shops.isEmpty() );
 }
 
 /**
@@ -582,7 +594,7 @@ SW_TEST_CASE( ShopTest, SellThatOverflowsTheWalletKeepsTheItem )
     sw::ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="sword" maxStack="1" value="40"/></ItemCatalog>)", "ShopTest" ) );
     sw::ShopCatalog shops;
-    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="1"/></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" currency="Gold" buybackLimit="1"/></ShopCatalog>)", "ShopTest" ) );
     const sw::hashed_string kSmith{ "smith" };
 
     sw::Inventory inventory{ catalog, 2 };
@@ -606,7 +618,7 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
     sw::ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="sword" maxStack="1" value="40"/></ItemCatalog>)", "ShopTest" ) );
     sw::ShopCatalog shops;
-    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" currency="Gold" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
     const sw::hashed_string kSmith{ "smith" };
     sw::ShopManager         shop{ shops, catalog };
 
@@ -620,7 +632,7 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
 
     // 단가 × 배율이 int32 를 넘으면 반올림 변환 전에 int32 최댓값으로 묶는다
     sw::ShopCatalog huge;
-    SW_REQUIRE_TRUE( huge.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" buyMultiplier="1e30" sellMultiplier="1e30" buybackLimit="0"><Stock item="sword"/></Shop></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( huge.loadFromDetachedText( R"(<ShopCatalog><Shop id="smith" currency="Gold" buyMultiplier="1e30" sellMultiplier="1e30" buybackLimit="0"><Stock item="sword"/></Shop></ShopCatalog>)", "ShopTest" ) );
     sw::ShopManager hugeShop{ huge, catalog };
     SW_EXPECT_EQUAL( std::numeric_limits<int32>::max(), hugeShop.computeBuyPrice( kSmith, kSword ).value_or( 0 ) );
 
@@ -683,11 +695,11 @@ SW_TEST_CASE( ShopTest, SellAboveBuyIsRejected )
     SW_EXPECT_LOG( "Shop.SellAboveBuy" );
     SW_EXPECT_LOG( "Shop.ShopInvalidFieldsSkipped" );
     sw::ShopCatalog shops;
-    SW_EXPECT_FALSE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/><Shop id="leak" buyMultiplier="1" sellMultiplier="1.5" buybackLimit="0"/></ShopCatalog>)",
+    SW_EXPECT_FALSE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" currency="Gold" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/><Shop id="leak" currency="Gold" buyMultiplier="1" sellMultiplier="1.5" buybackLimit="0"/></ShopCatalog>)",
                                                  "ShopTest" ) );
     SW_EXPECT_TRUE( shops.isEmpty() );
 
-    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" currency="Gold" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
     SW_EXPECT_TRUE( shops.find( sw::hashed_string{ "fair" } ) != nullptr );
 }
 
@@ -701,8 +713,8 @@ SW_TEST_CASE( ShopTest, StockPriceBelowSellPriceIsRefused )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="sword" maxStack="1" value="40"/></ItemCatalog>)", "ShopTest" ) );
     sw::ShopCatalog shops;
     SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog>
-  <Shop id="leak" buybackLimit="0"><Stock item="sword" price="10"/></Shop>
-  <Shop id="fair" buybackLimit="0"><Stock item="sword" price="30"/></Shop>
+  <Shop id="leak" currency="Gold" buybackLimit="0"><Stock item="sword" price="10"/></Shop>
+  <Shop id="fair" currency="Gold" buybackLimit="0"><Stock item="sword" price="30"/></Shop>
 </ShopCatalog>)",
                                                  "ShopTest" ) );
     const sw::hashed_string kLeak{ "leak" };

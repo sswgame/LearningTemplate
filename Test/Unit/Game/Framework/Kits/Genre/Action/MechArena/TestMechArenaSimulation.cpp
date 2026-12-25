@@ -1077,6 +1077,16 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
     SW_EXPECT_TRUE( catalog.getMechs().empty() );
 }
 
+/** @brief [MechArenaTest] 분류 · 스킬이 저마다 읽는 보정 밖의 이름은 파일째 거절한다. 배율 1 로 읽혀 말없이 듣지 않던 보정이다 */
+SW_TEST_CASE( MechArenaTest, CatalogRefusesUnknownModifiers )
+{
+    SW_EXPECT_LOG( "StatBlock.UnknownName" );
+    MechCatalog classCatalog;
+    SW_EXPECT_FALSE( classCatalog.loadFromDetachedText( R"(<MechCatalog><Mech id="a" name="A" lockOnBreak="1.2"/><Class id="Near" modifier="attack:1.2"/></MechCatalog>)", "MechArenaTest" ) ); // 공격은 스킬의 보정이다
+    MechCatalog skillCatalog;
+    SW_EXPECT_FALSE( skillCatalog.loadFromDetachedText( R"(<MechCatalog><Mech id="a" name="A" lockOnBreak="1.2"/><Skill id="s"><Stats melee="1.2"/></Skill></MechCatalog>)", "MechArenaTest" ) );
+}
+
 /**
  * @brief [MechArenaTest] 겹친 기체 · 스킬 id 는 오류이고 파일째 거절한다(카탈로그는 전부 아니면 없음). 결함: 말없이 앞 정의를 덮어썼다(주석은 "뒤의 것을 버린다")
  */

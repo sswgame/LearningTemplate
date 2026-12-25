@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/String/StringUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -37,6 +38,7 @@ SW_TEST_CASE( BuildConfigTest, NamesAgreeWithTheBuildMacros )
 #else
     #error "Unsupported platform"
 #endif
+    SW_EXPECT_EQUAL( StringUtil::toLower( build::kPlatformName ), string( build::kPlatformID ) );
 }
 
 /** @brief [BuildConfigTest] 빌드 타깃 이름과 코드 상수(`kWithClientCode` · `kWithServerCode`)가 맞물린다 — Game 은 둘 다, Client 는 클라이언트만, Server 는 서버만 */

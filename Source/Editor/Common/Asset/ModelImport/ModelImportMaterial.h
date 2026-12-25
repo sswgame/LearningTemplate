@@ -112,9 +112,6 @@ namespace sw::editor
         /** @brief glTF 이미지 하나의 원본 바이트를 읽습니다(내장은 그대로, 바깥 파일은 원본 옆에서). 바깥 파일을 못 읽으면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool readImageBytes( const cgltf_image& image, const AbsolutePath& sourcePath, ModelImportTexture& outTexture );
 
-        /** @brief 공유 머티리얼의 저장소 종류 폴더입니다(`ImportedAssetStore`). */
-        static constexpr string_view kSharedMaterialKind = "materials";
-
         /** @brief 공유 머티리얼 한 벌입니다. */
         struct SharedMaterialText
         {

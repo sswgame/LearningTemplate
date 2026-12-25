@@ -184,7 +184,7 @@ namespace sw
         PROPERTY()
         hashed_string _to{};
         PROPERTY( Min = 0 )
-        int32 _after{ 1 }; ///< 적지 않으면 코드로 만든 규칙(`ElementStepRule::_after`)과 같은 값
+        int32 _after{ 1 }; ///< `ElementStepRule::_after` 의 기본값과 같다
         PROPERTY()
         bool _bCrosswind{ false };
         PROPERTY()
@@ -237,7 +237,7 @@ namespace sw
 
     /**
      * @class ElementRuleCatalog
-     * @brief 재질, 플래그, 상태, 자극, 스텝 규칙의 테이블입니다. XML 로 읽거나 코드로 만들 수 있고 결과는 같습니다. 테이블은 바꾸지 않으므로 여러 격자가 참조해서 씁니다.
+     * @brief 재질, 플래그, 상태, 자극, 스텝 규칙의 테이블입니다. XML 로만 읽습니다. 테이블은 바꾸지 않으므로 여러 격자가 참조해서 씁니다.
      */
     class SW_GAME_API ElementRuleCatalog
     {
@@ -247,22 +247,12 @@ namespace sw
         static constexpr int32         kMaxFlagCount     = 32;
         static constexpr int32         kMaxStatusCount   = 4;
         static constexpr int32         kMaxMaterialCount = 255;
+        static constexpr utf8          kBurningStatus[]  = "Burning"; ///< 불타는 상태의 이름(코드가 읽는 두 상태. 나머지 이름은 데이터만 안다)
+        static constexpr utf8          kChargedStatus[]  = "Charged"; ///< 전기가 흐르는 상태의 이름
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
         void               clear();
-
-        /** @brief 플래그를 추가합니다. 이미 있으면 그 번호를 반환하고, 개수가 넘치면 비어 있습니다. */
-        optional<int32> addFlag( const hashed_string& id );
-        /** @brief 재질을 추가하고 재질 번호를 반환합니다. 겹치는 이름 · 넘치는 개수 · 추가하지 않은 플래그 이름이면 비어 있습니다. */
-        optional<int32> addMaterial( const hashed_string& id, const vector<hashed_string>& listFlag );
-        /** @brief 재질 수치를 정합니다. 다 타는 스텝 수 등이 해당합니다. */
-        void setMaterialParam( int32 material, const hashed_string& name, int32 value );
-        /** @brief 상태를 추가하고 번호를 반환합니다. 겹치는 이름이거나 개수가 넘치면 비어 있습니다. */
-        optional<int32> addStatus( const hashed_string& id, ElementStatusKind kind, int32 steps = 1 );
-        int32           addStimulus( const hashed_string& id );
-        void            addStimulusRule( int32 stimulus, const ElementStimulusRule& rule );
-        void            addStepRule( const ElementStepRule& rule );
 
         /** @brief 이름의 번호입니다. 없으면 비어 있습니다. */
         optional<int32> findFlag( const hashed_string& id ) const;
@@ -276,9 +266,19 @@ namespace sw
         const vector<ElementStimulusDef>& getStimuli() const { return _listStimulus; }
         const vector<ElementStepRule>&    getStepRules() const { return _listStepRule; }
         float32                           getStepTime() const { return _stepTime; }
-        void                              setStepTime( float32 stepTime ) { _stepTime = stepTime; }
 
     private:
+        // 더하기는 읽기만 쓴다. 코드가 표를 손으로 짜면 같은 규칙이 데이터와 두 벌이 된다.
+        /** @brief 플래그를 추가합니다. 이미 있으면 그 번호를 반환하고, 개수가 넘치면 비어 있습니다. */
+        optional<int32> addFlag( const hashed_string& id );
+        /** @brief 재질을 추가하고 재질 번호를 반환합니다. 겹치는 이름 · 넘치는 개수 · 추가하지 않은 플래그 이름이면 비어 있습니다. */
+        optional<int32> addMaterial( const hashed_string& id, const vector<hashed_string>& listFlag );
+        /** @brief 상태를 추가하고 번호를 반환합니다. 겹치는 이름이거나 개수가 넘치면 비어 있습니다. */
+        optional<int32> addStatus( const hashed_string& id, ElementStatusKind kind, int32 steps );
+        int32           addStimulus( const hashed_string& id );
+        void            addStimulusRule( int32 stimulus, const ElementStimulusRule& rule );
+        void            addStepRule( const ElementStepRule& rule );
+
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool loadFlag( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool loadStatus( const XMLNode& node, ValidationContext& context );

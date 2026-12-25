@@ -36,7 +36,6 @@
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
@@ -1285,10 +1284,9 @@ namespace sw
             ShooterViewComponent* pAvatar = pObject != nullptr ? pObject->getComponent<ShooterViewComponent>() : nullptr;
             if ( pAvatar != nullptr )
                 pAvatar->setReplicatedPose( pose );
-            CharacterAppearanceComponent* pAppearance    = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
-            const bool                    bWeaponChanged = pAppearance != nullptr && ( pRemote->_bArmed == SW_FALSE || pRemote->_weaponIndex != weaponIndex );
+            const bool bWeaponChanged = pAvatar != nullptr && ( pRemote->_bArmed == SW_FALSE || pRemote->_weaponIndex != weaponIndex );
             if ( bWeaponChanged )
-                pAppearance->setSlotItem( hashed_string( "MainHand" ), pSelf->getWeaponItem( weaponIndex ) );
+                pAvatar->setWeaponItem( pSelf->getWeaponItem( weaponIndex ) );
             pRemote->_weaponIndex = weaponIndex;
             pRemote->_bArmed      = SW_TRUE;
         }

@@ -3,6 +3,7 @@
 #include "Engine/Gameplay/UserSettings/UserSettingsSchema.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -34,10 +35,6 @@ namespace sw
     {
         struct UserSettingsSchemaInternal
         {
-
-            /** @brief 키 바인딩 설정이 대상을 적지 않았을 때 쓰는 핸들러입니다(입력 맵 리바인딩). */
-            static constexpr utf8 kKeyBindingHandler[] = "input.keyBinding";
-
             static constexpr uint32 kBooleanVariable = EnumUtil::bit<uint32>( GlobalVariableType::Boolean );
             static constexpr uint32 kInt32Variable   = EnumUtil::bit<uint32>( GlobalVariableType::Int32 );
             static constexpr uint32 kFloatVariable   = EnumUtil::bit<uint32>( GlobalVariableType::Float );
@@ -53,6 +50,7 @@ namespace sw
                 {                                                                0, UserSettingKind::KeyBinding,   UserSettingStorageKind::Text, false},
                 {                                                  kStringVariable,     UserSettingKind::String,   UserSettingStorageKind::Text, false},
             };
+
             /** @brief 숫자를 범위와 눈금에 맞춥니다. 바뀌었으면 true 입니다. */
             static bool fitNumber( const UserSettingDef& def, float64& inoutValue )
             {
@@ -116,7 +114,7 @@ namespace sw
                 if ( outDef._type == UserSettingKind::KeyBinding && outDef._targetKind == UserSettingTargetKind::None )
                 {
                     outDef._targetKind = UserSettingTargetKind::Handler;
-                    outDef._targetName = hashed_string( kKeyBindingHandler );
+                    outDef._targetName = hashed_string( UserSettingsSchema::kKeyBindingHandler );
                 }
                 // 숫자 설정의 범위는 필수다. 빠지면 칸 기본값 [0, 0] 이 되어 어떤 값이든 0 으로 접히고, `min <= max` 검사는 그것을 걸러 내지 못한다.
                 const bool bRangeWritten = written.isWritten( outDef, outDef._minValue ) && written.isWritten( outDef, outDef._maxValue );
@@ -382,21 +380,17 @@ namespace sw
         static_assert( isEnumKeyedTableOrdered( UserSettingsSchemaInternal::kArrTypeTraits, &UserSettingKindTraits::_type ), "kArrTypeTraits rows must follow UserSettingKind order" );
         static_assert( SW_COUNT_OF( UserSettingsSchemaInternal::kArrTypeTraits ) == kEnumCount<UserSettingKind>,
                        "kArrTypeTraits needs one row per UserSettingKind" );
+        // `getCurrentPlatform` 이 빌드 플랫폼의 값을 그대로 옮긴다
+        static_assert( static_cast<build::Platform>( UserSettingPlatform::Windows ) == build::Platform::Windows, "UserSettingPlatform must follow build::Platform order" );
+        static_assert( static_cast<build::Platform>( UserSettingPlatform::Linux ) == build::Platform::Linux, "UserSettingPlatform must follow build::Platform order" );
+        static_assert( static_cast<build::Platform>( UserSettingPlatform::Android ) == build::Platform::Android, "UserSettingPlatform must follow build::Platform order" );
+        static_assert( static_cast<build::Platform>( UserSettingPlatform::Web ) == build::Platform::Web, "UserSettingPlatform must follow build::Platform order" );
+        static_assert( kEnumCount<UserSettingPlatform> == static_cast<size_t>( build::Platform::Count ), "UserSettingPlatform needs every build::Platform" );
     } // namespace
 
     UserSettingPlatform UserSettingsSchema::getCurrentPlatform()
     {
-#if defined( SW_PLATFORM_WINDOWS )
-        return UserSettingPlatform::Windows;
-#elif defined( SW_PLATFORM_LINUX )
-        return UserSettingPlatform::Linux;
-#elif defined( SW_PLATFORM_ANDROID )
-        return UserSettingPlatform::Android;
-#elif defined( SW_PLATFORM_WEB )
-        return UserSettingPlatform::Web;
-#else
-    #error "Unsupported platform"
-#endif
+        return static_cast<UserSettingPlatform>( build::kPlatform );
     }
 
     bool UserSettingDef::isOnPlatform( UserSettingPlatform platform ) const

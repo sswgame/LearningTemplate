@@ -12,6 +12,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Renderer/Capture/SceneCapture.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewCollector.h"
+#include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Visual/Component/ReflectionProbeComponent.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
@@ -35,8 +36,6 @@ namespace sw
             static constexpr float32 kCaptureFarPlane  = 500.0f;
             /// @brief 거칠기 단계 수 — 0(거울) · 0.2 · 0.4 · 0.6 · 0.8 · 1(언리얼 반사 캡처의 밉 수와 비슷하다). 셰이더는 데이터의 단계 수를 읽는다.
             static constexpr uint32 kLevelCount = 6;
-            /// @brief 읽는 첨부 — 디퍼드 파이프라인의 조명 결과(하늘 · 반투명 뒤, 블룸 · 톤맵 앞, RGBA16F).
-            static constexpr string_view kCaptureAttachment = "LitColor";
 
             /** @brief 면 여섯의 보는 방향 — +X −X +Y −Y +Z −Z 순. 그린 카메라의 실제 방향은 면마다 `_forward` · `_viewProj` 로 함께 남겨 접기가 그것을 읽는다. */
             static constexpr float3 kArrFaceForward[ReflectionProbeAsset::kFaceCount] = {
@@ -68,7 +67,7 @@ namespace sw
                 request._view._cameraPosition = camera.getCameraPosition();
                 request._view._width          = size;
                 request._view._height         = size;
-                request._attachmentName       = string( kCaptureAttachment );
+                request._attachmentName       = GBufferLayout::kLitColorName; // 하늘 · 반투명 뒤, 블룸 · 톤맵 앞, RGBA16F
                 SceneCaptureResult result;
                 if ( sceneCapture.capture( scene, request, result ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the capture renderer could not draw or read LitColor" } );

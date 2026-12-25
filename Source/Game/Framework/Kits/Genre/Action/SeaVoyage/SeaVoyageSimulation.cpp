@@ -304,7 +304,7 @@ namespace sw
             ++_fishCount;
     }
 
-    void SeaVoyageSimulation::initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland,
+    void SeaVoyageSimulation::initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const hashed_string& currency, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland,
                                           const vector<SeaUpgradeDef>& listUpgrade )
     {
         *this                       = SeaVoyageSimulation{};
@@ -314,6 +314,7 @@ namespace sw
         {
             SeaVoyageSimulationInternal::placeCrew( ship );
         }
+        _currency    = currency;
         _listSite    = listSite;
         _listIsland  = listIsland;
         _listUpgrade = listUpgrade;
@@ -607,7 +608,7 @@ namespace sw
                 if ( bUntouched && _diveDepth >= floor )
                 {
                     _listLooted[wreck] = SW_TRUE;
-                    (void)_wallet.add( Wallet::getDefaultCurrency(), site._treasure ); // 보물은 카탈로그가 0 보다 크다고 본 값이다
+                    (void)_wallet.add( _currency, site._treasure ); // 보물은 카탈로그가 0 보다 크다고 본 값이다
                 }
             }
             // 숨이 다하면 떠오르고 다친다.
@@ -666,7 +667,7 @@ namespace sw
     void SeaVoyageSimulation::buyNextUpgrade()
     {
         const SeaUpgradeDef* const pUpgrade = findNextUpgrade();
-        if ( pUpgrade == nullptr || _wallet.trySpend( Wallet::getDefaultCurrency(), pUpgrade->_cost ) == false )
+        if ( pUpgrade == nullptr || _wallet.trySpend( _currency, pUpgrade->_cost ) == false )
             return;
         ++_upgradeCount;
         applyUpgrades();
@@ -808,7 +809,7 @@ namespace sw
         _diveDepth    = snapshot._diveDepth;
         _upgradeCount = snapshot._upgradeCount;
         applyUpgrades(); // 강화 값(화력 · 누수 · 선원)은 목록 순서로 산 수에서 나오므로 와이어에 따로 싣지 않는다
-        _wallet.setBalance( Wallet::getDefaultCurrency(), snapshot._gold );
+        _wallet.setBalance( _currency, snapshot._gold );
         _bBoarding = snapshot._bBoarding;
         _bRaided   = snapshot._bRaided;
         _bCaptured = snapshot._bCaptured;

@@ -103,6 +103,17 @@ namespace sw::editor
             inoutGraph._entryNode = inoutGraph._listNode.front()._name;
     }
 
+    void AnimationGraphEditModel::ensureDefaultState( AnimationGraphAsset& inoutGraph )
+    {
+        if ( inoutGraph._listNode.empty() == false )
+            return;
+        AnimationGraphNode node{};
+        node._id   = 1;
+        node._name = kNewStateName;
+        inoutGraph._listNode.push_back( std::move( node ) );
+        fitEntryNode( inoutGraph );
+    }
+
     void AnimationGraphEditModel::setStateLoopMode( optional<LoopMode>& inoutLoopMode, const DocumentEditRecorder& recorder, const optional<LoopMode>& loopMode )
     {
         inoutLoopMode = loopMode;

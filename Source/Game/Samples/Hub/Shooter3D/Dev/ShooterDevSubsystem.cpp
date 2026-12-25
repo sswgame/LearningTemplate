@@ -31,10 +31,10 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterViewComponent.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 
@@ -153,9 +153,9 @@ namespace sw
                     const SkeletalAnimatorComponent* pAnimator = pBody->getComponent<SkeletalAnimatorComponent>();
                     if ( pAnimator != nullptr )
                         state = pAnimator->getCurrentStateName();
-                    const CharacterAppearanceComponent* pAppearance = pBody->getComponent<CharacterAppearanceComponent>();
-                    const GameObject*                   pGun        = pAppearance != nullptr ? manager.resolveGameObject( pAppearance->findSlotPartObject( hashed_string( "MainHand" ) ) ) : nullptr;
-                    const SceneComponent*               pGunScene   = pGun != nullptr ? pGun->getPrimarySceneComponent() : nullptr;
+                    const ShooterViewComponent* pAvatar   = pBody->getComponent<ShooterViewComponent>();
+                    const GameObject*           pGun      = pAvatar != nullptr ? pAvatar->findWeaponObject() : nullptr;
+                    const SceneComponent*       pGunScene = pGun != nullptr ? pGun->getPrimarySceneComponent() : nullptr;
                     if ( pGunScene != nullptr )
                         bodyGun = pGunScene->getWorldPosition();
                 }

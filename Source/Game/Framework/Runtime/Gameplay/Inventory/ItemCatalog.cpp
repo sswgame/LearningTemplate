@@ -21,6 +21,8 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
     namespace
@@ -324,6 +326,23 @@ namespace sw
             return nullptr;
         const bool bKnownLevel = 1 <= level && level <= static_cast<int32>( pTable->_listLevel.size() );
         return bKnownLevel ? &pTable->_listLevel[static_cast<size_t>( level - 1 )] : nullptr;
+    }
+
+    bool ItemCatalog::validateStatNames( vector_reference<const utf8* const> listName ) const
+    {
+        ValidationContext context( kXMLRootName );
+        for ( const ItemDef& def : getAll() )
+        {
+            (void)def._stats.validateNames( listName, def._id.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
+        }
+        for ( const EnhanceTableDef& table : _enhanceCatalog.getAll() )
+        {
+            for ( const EnhanceLevelDef& level : table._listLevel )
+            {
+                (void)level._stats.validateNames( listName, table._id.c_str(), context );
+            }
+        }
+        return context.report();
     }
 
     int32 ItemCatalog::getMaxStack( const hashed_string& id ) const

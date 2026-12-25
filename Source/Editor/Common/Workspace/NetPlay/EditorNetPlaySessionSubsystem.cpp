@@ -23,6 +23,7 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/WallClock.h"
 
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Editor/Common/EditorThreadKeyIssuer.h"
@@ -34,7 +35,9 @@
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Platform/Window/FramePacer.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
+#include "Engine/World/Scene/SceneLaunchVariables.h"
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/UDPNetTransport.h"
@@ -347,15 +350,12 @@ namespace sw::editor
 
     vector<string> EditorNetPlaySessionSubsystem::makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument )
     {
-        StringBuilder<constant::buffer::kMax64> listenArgument;
-        listenArgument.appendFormat( "-gv_netListenPort=%#", listenPort );
-        StringBuilder<constant::buffer::kMax64> channelArgument;
-        channelArgument.appendFormat( "-gv_debugChannelPort=%#", debugChannelPort );
-        StringBuilder<constant::buffer::kMax64> historyArgument;
-        historyArgument.appendFormat( "-gv_stateHashHistory=%#", kServerStateHashHistoryTicks );
-        vector<string> listArgument{ listenArgument.toString(), channelArgument.toString(), historyArgument.toString() };
+        vector<string> listArgument;
+        StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_netListenPort ), listenPort );
+        StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_debugChannelPort ), debugChannelPort );
+        StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_stateHashHistory ), kServerStateHashHistoryTicks );
         if ( bStartPaused )
-            listArgument.push_back( "-gv_serverStartPaused=1" );
+            StringBuilder<>::emplaceFormatTo( listArgument, "-%#=1", SW_GLOBAL_VARIABLE_NAME( gv_serverStartPaused ) );
         if ( firstSceneArgument.empty() == false )
             listArgument.push_back( string( firstSceneArgument ) );
         return listArgument;
@@ -364,10 +364,13 @@ namespace sw::editor
     SecretText EditorNetPlaySessionSubsystem::makeDebugChannelTokenCommand( string_view token )
     {
         // 토큰 생성(`makeDebugChannelToken`)과 같이 크기를 먼저 잡은 힙 글에 짓고 지운다 — 고정 버퍼에 지으면 지우지 않은 사본이 스택에 남는다.
-        constexpr string_view kPrefix = "set gv_debugChannelToken ";
+        constexpr string_view kSetCommand = "set ";
+        constexpr string_view kVariable   = SW_GLOBAL_VARIABLE_NAME( gv_debugChannelToken );
         string                command;
-        command.reserve( kPrefix.size() + token.size() );
-        command += kPrefix;
+        command.reserve( kSetCommand.size() + kVariable.size() + 1 + token.size() );
+        command += kSetCommand;
+        command += kVariable;
+        command += ' ';
         command += token;
         SecretText secret{ command };
         StringUtil::wipeSecret( command );
@@ -386,11 +389,7 @@ namespace sw::editor
         pChild->_status._label          = label;
         pChild->_status._tracePath      = tracePath;
         if ( tracePath.empty() == false )
-        {
-            StringBuilder<constant::buffer::kMax256> traceArgument;
-            traceArgument.appendFormat( "-gv_traceSaveOnExit=%#", tracePath.str() );
-            listArgument.push_back( traceArgument.toString() );
-        }
+            StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_traceSaveOnExit ), tracePath.str() );
         // 자동화 실행의 자식도 자동화 실행이다(ProcessCommand::forEngineChild) — 빠지면 약한 GPU 의 클라이언트가 품질 low 를 골라 서버와 합성이 갈려 접속이 끊겼다(editor.net_asset_digest, Linux).
         const ProcessCommand command     = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), executablePath, std::move( listArgument ) );
         const string         commandText = command.toCommandLine(); // 로그용 — 비밀 값(디버그 채널 토큰)은 명령줄에 없다(표준 입력으로 넘긴다)
@@ -498,25 +497,22 @@ namespace sw::editor
                 return false;
             }
         }
-        const AbsolutePath                      serverPath = playParams._serverExecutablePath.empty() ? makeDefaultExecutablePath( "Server" ) : FileUtil::toDiskPath( playParams._serverExecutablePath );
-        const AbsolutePath                      clientPath = playParams._clientExecutablePath.empty() ? makeDefaultExecutablePath( "App" ) : FileUtil::toDiskPath( playParams._clientExecutablePath );
-        StringBuilder<constant::buffer::kMax64> listenArgument;
-        listenArgument.appendFormat( "-gv_netListenPort=%#", _port );
-        StringBuilder<constant::buffer::kMax64> connectArgument;
-        connectArgument.appendFormat( "-gv_netConnectAddress=127.0.0.1:%#", _port );
+        const AbsolutePath serverPath = playParams._serverExecutablePath.empty() ? makeDefaultExecutablePath( "Server" ) : FileUtil::toDiskPath( playParams._serverExecutablePath );
+        const AbsolutePath clientPath = playParams._clientExecutablePath.empty() ? makeDefaultExecutablePath( "App" ) : FileUtil::toDiskPath( playParams._clientExecutablePath );
         // 사용자가 적은 추가 인자(백엔드 스위치)는 공백으로 나눈다 — 셸이 아니므로 그 글이 명령을 늘리지 못한다.
         const vector<string> listUserClientArgument = StringUtil::splitQuotedTokens( playParams._clientArguments );
         // 클라이언트도 서버 틱 번호로 해시를 남긴다(S7). 포커스는 한 창만 가지므로 나머지 클라이언트가 배경 상한에 걸리지 않게 전속을 명시로 고른다
         // (`FramePacingState::FullSpeed`). 리슨 호스트는 넷 역할로 이미 전속(`Server`)이다.
-        StringBuilder<constant::buffer::kMax256> textBuilder;
-        textBuilder.appendFormat( "-gv_stateHashHistory=%#", kServerStateHashHistoryTicks );
-        vector<string> listClientArgument{ connectArgument.toString(), "-gv_standardInputCommands=1",
-                                           textBuilder.toString(), "-gv_framePacing=FullSpeed" };
+        vector<string> listClientArgument;
+        StringBuilder<>::emplaceFormatTo( listClientArgument, "-%#=127.0.0.1:%#", SW_GLOBAL_VARIABLE_NAME( gv_netConnectAddress ), _port );
+        StringBuilder<>::emplaceFormatTo( listClientArgument, "-%#=1", SW_GLOBAL_VARIABLE_NAME( gv_standardInputCommands ) );
+        StringBuilder<>::emplaceFormatTo( listClientArgument, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_stateHashHistory ), kServerStateHashHistoryTicks );
+        StringBuilder<>::emplaceFormatTo( listClientArgument, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_framePacing ), getEnumName( FramePacingRequest::FullSpeed ) );
         listClientArgument.insert( listClientArgument.end(), listUserClientArgument.begin(), listUserClientArgument.end() );
         // 모든 프로세스가 같은 씬으로 시작한다 — 서버와 클라이언트가 다른 씬을 열면 복제할 것이 맞지 않는다.
         StringBuilder<constant::buffer::kMax256> sceneArgument;
         if ( firstScenePath.empty() == false )
-            sceneArgument.appendFormat( "-gv_firstScene=%#", firstScenePath );
+            sceneArgument.appendFormat( "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_firstScene ), firstScenePath );
         const string firstSceneArgument = sceneArgument.toString();
         if ( firstSceneArgument.empty() == false )
             listClientArgument.push_back( firstSceneArgument );
@@ -548,7 +544,9 @@ namespace sw::editor
         }
         else
         {
-            vector<string> listHostArgument{ listenArgument.toString(), "-gv_standardInputCommands=1" };
+            vector<string> listHostArgument;
+            StringBuilder<>::emplaceFormatTo( listHostArgument, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_netListenPort ), _port );
+            StringBuilder<>::emplaceFormatTo( listHostArgument, "-%#=1", SW_GLOBAL_VARIABLE_NAME( gv_standardInputCommands ) );
             listHostArgument.insert( listHostArgument.end(), listUserClientArgument.begin(), listUserClientArgument.end() );
             if ( firstSceneArgument.empty() == false )
                 listHostArgument.push_back( firstSceneArgument );

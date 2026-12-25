@@ -129,6 +129,9 @@ namespace sw
     class SW_API Scene
     {
     public:
+        /** @brief 쓸 수 있는 게임 카메라가 없을 때 씬이 만드는 카메라 오브젝트의 이름입니다. 시나리오 데이터가 이 이름으로 카메라를 찾는다. */
+        static constexpr utf8 kDefaultGameCameraName[] = "GameCamera";
+
         /**
          * @brief 이름과 엔진 서비스 묶음으로 씬을 만듭니다. 씬 매니저가 자기 묶음을 넘깁니다.
          * @details 묶음은 씬이 들고(기본 머티리얼 · 프리팹 캐시) 자기 오브젝트 매니저에 그대로 넘깁니다(물리 · 오디오 · 에셋). 빈 칸의 일은 건너뜁니다.
@@ -296,7 +299,7 @@ namespace sw
          * @details 게임 스레드가 프레임마다 부릅니다(카메라 레지스트리의 몇 개를 도는 값입니다). 직접 고른 카메라(`setActiveGameCamera`)가
          *          살아 있고 켜져 있으면 그것이, 아니면 레지스트리의 규칙(`CameraRegistry::selectCamera`, 역할 Game · 우선순위)이 고릅니다.
          *          매 프레임 다시 고르므로 나중에 생긴 더 높은 우선순위의 카메라 · 꺼진 카메라 · 역할이 바뀐 카메라를 따라갑니다. 이미 있는
-         *          "GameCamera" 의 위치 · 렌즈는 건드리지 않습니다(만들 때만 기본값을 씁니다).
+         *          `kDefaultGameCameraName` 의 위치 · 렌즈는 건드리지 않습니다(만들 때만 기본값을 씁니다).
          * @return 고른 카메라가 있으면 true 입니다(오브젝트 관리자가 없으면 false). 실패가 아니라 "골랐나" 이므로 버려도 됩니다 — 렌더 경로가 `getActiveGameCamera` 로 다시 봅니다.
          */
         bool resolveActiveGameCamera();

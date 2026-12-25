@@ -12,6 +12,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -78,7 +79,7 @@ namespace sw::editor
         MeshComponent* pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
         {
-            pMesh->setMeshID( "Capsule" );
+            pMesh->setMeshID( MeshAssetFormat::kBuiltinCapsule );
             pMesh->setLocalPosition( float3{ 0.0f, CameraPresetViewModelInternal::kFloorHeight + CameraPresetViewModelInternal::kSubjectHeight * 0.5f, 0.0f } ); // 바닥에 선다
             pMesh->setLocalScale( float3{ 0.5f, CameraPresetViewModelInternal::kSubjectHeight * 0.5f, 0.5f } );
         }

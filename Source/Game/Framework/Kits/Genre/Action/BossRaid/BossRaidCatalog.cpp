@@ -94,6 +94,7 @@ namespace sw
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode )
             bValid = def._statsPerLevel.readAttributes( statNode, context ) && bValid;
+        bValid = def._statsPerLevel.validateNames( BossRaidStat::kArrEngravingName, def._id.c_str(), context ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _catalogEngraving );
     }
 

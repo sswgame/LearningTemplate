@@ -19,6 +19,7 @@
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -259,7 +260,7 @@ namespace sw::editor
         if ( pMesh == nullptr )
             return GameObjectHandle{};
         const bool bMaterial = subject == EditorThumbnailSubject::Material;
-        pMesh->setMeshID( bMaterial ? string_view( "Sphere" ) : string_view( assetID ) );
+        pMesh->setMeshID( bMaterial ? MeshAssetFormat::kBuiltinSphere : string_view( assetID ) );
         if ( bMaterial )
             pMesh->setMaterialPath( assetID );
         return pSubject->getHandle();

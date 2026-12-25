@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -87,7 +88,7 @@ namespace sw
             const bool               bLevelHeight = def._kind == CityBuildingKind::House && bInhabited;
             const CityHouseLevelDef* pLevel       = bLevelHeight ? pGameMode->findCatalog()->findHouseLevel( pBuilding->_level ) : nullptr; // 열린 판은 카탈로그를 쥐고 있다
             const float32            height       = pLevel != nullptr ? pLevel->_blockHeight : def._blockHeight;
-            pMesh->setMeshID( def._kind == CityBuildingKind::Decoration ? "Cylinder" : "Cube" );
+            pMesh->setMeshID( def._kind == CityBuildingKind::Decoration ? MeshAssetFormat::kBuiltinCylinder : MeshAssetFormat::kBuiltinCube );
             pMesh->setLocalScale( float3{ size - _blockInset, height, size - _blockInset } );
             pMesh->setLocalPosition( origin.toLocal( center + float3{ 0.0f, height * 0.5f, 0.0f } ) );
         }

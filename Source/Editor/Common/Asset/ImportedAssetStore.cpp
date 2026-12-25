@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Asset/ImportedAssetStore.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
@@ -39,6 +40,9 @@ namespace sw::editor
         /** @brief 공유 저장소의 TU 로컬 상태 · 도우미입니다. */
         struct ImportedAssetStoreInternal
         {
+            /** @brief 저장소가 있는 형식 폴더입니다(`<도메인>/<형식 폴더>/imported`). `makeStorePath` 의 kind 는 이 가운데 하나다. */
+            static constexpr string_view kArrStoreKind[] = { ModelImportUtil::kClipFolder, ModelImportUtil::kMaterialFolder, ModelImportUtil::kSkeletonFolder };
+
             /** @brief 공유 머티리얼 글 @p text 의 텍스처(`"….dds"`) 가운데 모델이 꺼낸 이미지(원본 후보가 `raw/<x>/textures/extracted/…`)의 원본이 하나라도 없으면 false 입니다. */
             static bool hasExtractedImages( const AbsolutePath& contentRoot, string_view text )
             {
@@ -209,7 +213,7 @@ namespace sw::editor
         for ( const string& domain : listDomain )
         {
             const AbsolutePath folder = AssetPaths::joinContentPath( contentRoot, domain );
-            const bool         bStore = ContainerUtil::containsIf( kArrStoreKind, [&folder]( const string_view kind )
+            const bool         bStore = ContainerUtil::containsIf( ImportedAssetStoreInternal::kArrStoreKind, [&folder]( const string_view kind )
             { return FileUtil::isFolder( folder.join( kind ).join( kStoreFolderName ) ); } );
             if ( bStore )
                 listDomainFolder.push_back( folder );
@@ -226,7 +230,7 @@ namespace sw::editor
             vector<AbsolutePath> listResult;
             vector<AbsolutePath> listStored;
             vector<AbsolutePath> listStore;
-            for ( const string_view kind : kArrStoreKind )
+            for ( const string_view kind : ImportedAssetStoreInternal::kArrStoreKind )
             {
                 AbsolutePath store = domainFolder.join( kind ).join( kStoreFolderName );
                 if ( FileUtil::isFolder( store ) )

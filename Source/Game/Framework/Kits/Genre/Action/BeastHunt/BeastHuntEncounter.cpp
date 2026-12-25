@@ -212,18 +212,39 @@ namespace sw
         {
             const int32   level = MathUtil::min( skill._maxLevel, static_cast<int32>( points.getValue( skill._id ) ) / skill._perLevel );
             const float32 value = static_cast<float32>( level ) * skill._value;
-            if ( skill._id == hashed_string( "attack" ) )
-                _effects._attack = value;
-            else if ( skill._id == hashed_string( "guard" ) )
-                _effects._guard = value;
-            else if ( skill._id == hashed_string( "sharpness" ) )
-                _effects._sharpness = value;
-            else if ( skill._id == hashed_string( "trapper" ) )
-                _effects._trapper = value;
-            else if ( skill._id == hashed_string( "health" ) )
-                _effects._health = value;
-            else if ( skill._id == hashed_string( "carve" ) )
-                _effects._carve = static_cast<int32>( value );
+            switch ( skill._effect )
+            {
+                case BeastHuntSkillEffect::Attack:
+                {
+                    _effects._attack += value;
+                    break;
+                }
+                case BeastHuntSkillEffect::Guard:
+                {
+                    _effects._guard += value;
+                    break;
+                }
+                case BeastHuntSkillEffect::Sharpness:
+                {
+                    _effects._sharpness += value;
+                    break;
+                }
+                case BeastHuntSkillEffect::Trapper:
+                {
+                    _effects._trapper += value;
+                    break;
+                }
+                case BeastHuntSkillEffect::Health:
+                {
+                    _effects._health += value;
+                    break;
+                }
+                case BeastHuntSkillEffect::Carve:
+                {
+                    _effects._carve += static_cast<int32>( value );
+                    break;
+                }
+            }
         }
     }
 

@@ -21,8 +21,8 @@ namespace sw
 
     class IRenderSurface;
 
-    /** @brief `-gv_rhiBackend`: 쓸 RHI 백엔드입니다. 개발 도구의 백엔드 교체기(`RHIBackendSwitchSubsystem`)는 심볼이 아니라 매니저로 읽고 씁니다. */
-    SW_EXTERN_GLOBAL_VARIABLE( RHIBackend, gv_rhiBackend );
+    /** @brief `-gv_rhiBackend`: 쓸 RHI 백엔드입니다. 개발 도구(백엔드 교체기 · 시나리오 실행기)도 이 심볼로 읽습니다. */
+    SW_API SW_EXTERN_GLOBAL_VARIABLE( RHIBackend, gv_rhiBackend );
 
     /**
      * @class RHI

@@ -311,12 +311,26 @@ SW_TEST_CASE( SurvivorsRunTest, KeepsakeGrowsWithEachRunCarried )
     SW_EXPECT_EQUAL( 2, run.getKeepsakeRank() );
 }
 
+/** @brief [SurvivorsRunTest] 판이 읽지 않는 능력치를 적은 카탈로그로는 판을 열지 않는다. 고르고도 아무 일이 없던 선택지다 */
+SW_TEST_CASE( SurvivorsRunTest, UpgradeStatNothingReadsRefusesTheRun )
+{
+    SW_EXPECT_LOG( "StatBlock.UnknownName" );
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog>
+        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
+        <Upgrade id="horde" kind="Condition" heat="2"><Stats spawn="1"/></Upgrade>
+    </RunUpgradeCatalog>)",
+                                                   "SurvivorsRunTest" ) );
+    SurvivorsRun run;
+    SW_EXPECT_FALSE( run.initialize( catalog, makeRules(), 2 ) );
+}
+
 SW_TEST_CASE( SurvivorsRunTest, AccountProgressRoundTripAndRefusal )
 {
     constexpr const utf8* kProgressXML = R"(<RunUpgradeCatalog>
         <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
         <Upgrade id="lamp" kind="Permanent" maxRank="3" price="1"><Stats maxHP="30"/></Upgrade>
-        <Upgrade id="horde" kind="Condition" heat="2"><Stats spawn="1"/></Upgrade>
+        <Upgrade id="horde" kind="Condition" heat="2"><Stats spawnRate="1"/></Upgrade>
         <Upgrade id="bell" kind="Keepsake" maxRank="2"><Stats maxHP="10"/></Upgrade>
     </RunUpgradeCatalog>)";
     RunUpgradeCatalog catalog;

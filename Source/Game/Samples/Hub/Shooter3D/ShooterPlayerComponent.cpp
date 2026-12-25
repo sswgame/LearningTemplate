@@ -20,6 +20,7 @@
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Character/Hit/MeleeHit.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
+#include "Engine/World/Character/Socket/ResolvedSocketTable.h"
 #include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -117,9 +118,6 @@ namespace sw
             static constexpr const utf8* kReloadButton       = "Reload";
             static constexpr const utf8* kSwitchWeaponButton = "SwitchWeapon";
             static constexpr const utf8* kViewWeaponName     = "ViewWeapon";
-            static constexpr const utf8* kMuzzleSocket       = "Muzzle";
-            static constexpr const utf8* kBodyMuzzleSocket   = "MainHand.Muzzle";
-            static constexpr const utf8* kEyesSocket         = "Eyes";
             static constexpr const utf8* kAimButton          = "Aim";
             static constexpr const utf8* kAimSwitchButton    = "AimSwitch"; // 축: 음수는 왼쪽 대상, 양수는 오른쪽 대상
             static constexpr const utf8* kHoldBreathButton   = "HoldBreath";
@@ -1840,24 +1838,24 @@ namespace sw
             // 몸이 든 무기는 외형의 소켓 이름 공간(슬롯 이름과 무기 소켓)으로 찾는다 — 몸은 남의 오브젝트라 틱 뒤에 받은 사본이다(`refreshBodySnapshot`).
             if ( _bBodyMuzzleFound == SW_FALSE )
             {
-                SW_LOG_ERROR_ID( "ShooterPlayer.BodyMuzzleMissing", "[Shooter] the body has no '%#' socket for weapon '%#' - no tracer or muzzle flash", Internal::kBodyMuzzleSocket,
+                SW_LOG_ERROR_ID( "ShooterPlayer.BodyMuzzleMissing", "[Shooter] the weapon part of the body has no '%#' socket for weapon '%#' - no tracer or muzzle flash", _muzzleSocket.c_str(),
                                  getWeaponItem( _weaponIndex ).c_str() );
                 return false;
             }
             outMuzzle = _bodyMuzzle;
             return true;
         }
-        // 1인칭에서는 손에 든 총(카메라 자식)과 그 무기의 총구 소켓을 쓴다. 무기 외형(*.itemvisuals.xml)의 소켓 에셋이 Muzzle 을 가져야 한다.
+        // 1인칭에서는 손에 든 총(카메라 자식)과 그 무기의 총구 소켓을 쓴다. 무기 외형(*.itemvisuals.xml)의 소켓 에셋이 `_muzzleSocket` 을 가져야 한다.
         const GameObject&         owner       = getOwner();
         const MeshComponent*      pViewWeapon = owner.findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) );
         const AppearanceDatabase* pDatabase   = game::findSubsystem<AppearanceDatabase>();
         const hashed_string       socketPath  = pDatabase != nullptr ? Internal::findItemSocketSet( *pDatabase, getWeaponItem( _weaponIndex ) ) : hashed_string{};
         const SocketSet*          pSockets    = socketPath.empty() ? nullptr : _weaponSockets.findSocketSet( socketPath );
-        const SocketDef*          pMuzzle     = pSockets != nullptr ? pSockets->findSocket( hashed_string( Internal::kMuzzleSocket ) ) : nullptr;
+        const SocketDef*          pMuzzle     = pSockets != nullptr ? pSockets->findSocket( _muzzleSocket ) : nullptr;
         if ( pViewWeapon == nullptr || pMuzzle == nullptr )
         {
             SW_LOG_ERROR_ID( "ShooterPlayer.ViewMuzzleMissing", "[Shooter] first-person weapon '%#' has no '%#' socket (view weapon %#, socket set '%#') - no tracer or muzzle flash",
-                             getWeaponItem( _weaponIndex ).c_str(), Internal::kMuzzleSocket, pViewWeapon != nullptr ? "found" : "missing", socketPath.c_str() );
+                             getWeaponItem( _weaponIndex ).c_str(), _muzzleSocket.c_str(), pViewWeapon != nullptr ? "found" : "missing", socketPath.c_str() );
             return false;
         }
         outMuzzle = ( pMuzzle->makeLocalTransform() * pViewWeapon->getWorldMatrix() ).getTranslation();
@@ -1868,19 +1866,22 @@ namespace sw
     {
         using Internal          = ShooterPlayerComponentInternal;
         const GameObject* pBody = findBodyObject();
-        // 눈높이는 몸의 Eyes 소켓(바인드 포즈)이 정하고, 체형의 다리 길이가 몸을 올린 만큼 따라 오른다. 몸이 조립되기 전에는 속성 값을 쓴다.
+        // 눈높이는 몸의 `_eyeSocket`(바인드 포즈)이 정하고, 체형의 다리 길이가 몸을 올린 만큼 따라 오른다. 몸이 조립되기 전에는 속성 값을 쓴다.
         const CharacterAppearanceComponent* pAppearance = pBody != nullptr ? pBody->getComponent<CharacterAppearanceComponent>() : nullptr;
         if ( _bodyEyeHeight <= 0.0f )
         {
             float4x4 eyes;
-            if ( pAppearance != nullptr && pAppearance->tryGetBindSocketTransform( hashed_string( Internal::kEyesSocket ), eyes ) )
+            if ( pAppearance != nullptr && pAppearance->tryGetBindSocketTransform( _eyeSocket, eyes ) )
                 _bodyEyeHeight = MathUtil::max( 0.5f, eyes.getTranslation()._y );
         }
         const optional<float32> legLift = Internal::readBodyLegLift( pBody );
         if ( legLift.has_value() )
             _bodyLegLift = *legLift;
-        float4x4 muzzle;
-        _bBodyMuzzleFound = pAppearance != nullptr && pAppearance->tryGetSocketWorldTransform( hashed_string( Internal::kBodyMuzzleSocket ), muzzle ) ? SW_TRUE : SW_FALSE;
+        float4x4                          muzzle;
+        const ShooterViewComponent* const pAvatar      = pBody != nullptr ? pBody->getComponent<ShooterViewComponent>() : nullptr;
+        const bool                        bMuzzleFound = pAppearance != nullptr && pAvatar != nullptr &&
+                                                         pAppearance->tryGetSocketWorldTransform( ResolvedSocketTable::makeFullName( pAvatar->getWeaponSlot(), _muzzleSocket ), muzzle );
+        _bBodyMuzzleFound                              = bMuzzleFound ? SW_TRUE : SW_FALSE;
         if ( _bBodyMuzzleFound == SW_TRUE )
             _bodyMuzzle = muzzle.getTranslation();
     }
@@ -2148,11 +2149,11 @@ namespace sw
         {
             _bWeaponModelDirty = SW_FALSE;
             _bViewWeaponSynced = SW_FALSE; // 몸이 새 무기를 조립한 뒤(다음 틱 뒤) 1인칭 총이 그 부품을 따른다
-            // 몸의 무기는 외형의 MainHand 슬롯이다(같은 소켓 이름 MainHand.Muzzle 이 새 무기의 총구를 가리킨다).
-            GameObject*                   pBody       = findMutableBodyObject();
-            CharacterAppearanceComponent* pAppearance = pBody != nullptr ? pBody->getComponent<CharacterAppearanceComponent>() : nullptr;
-            if ( pAppearance != nullptr )
-                pAppearance->setSlotItem( hashed_string( "MainHand" ), getWeaponItem( _weaponIndex ) );
+            // 몸의 무기는 외형의 무기 슬롯이다(같은 소켓 이름이 새 무기의 총구를 가리킨다).
+            GameObject* const           pBody   = findMutableBodyObject();
+            ShooterViewComponent* const pAvatar = pBody != nullptr ? pBody->getComponent<ShooterViewComponent>() : nullptr;
+            if ( pAvatar != nullptr )
+                pAvatar->setWeaponItem( getWeaponItem( _weaponIndex ) );
         }
         if ( _bViewWeaponSynced == SW_FALSE )
             syncViewWeapon();
@@ -2185,9 +2186,7 @@ namespace sw
         // 시작이 건 플러시는 틱 밖이면 그 자리에서 돌아, 상태 복원이 시작을 부르는 동안 몸이 서고 리플레이 키가 (플레이어, 0)으로 짝짓는다. 몸은 한 번에 하나라 열쇠가 하나다.
         recordSpawnedChild( *pBody, SpawnedChildKey::make( 0, 0 ) );
         pAvatar->setPlayer( &owner );
-        CharacterAppearanceComponent* pAppearance = pBody->getComponent<CharacterAppearanceComponent>();
-        if ( pAppearance != nullptr )
-            pAppearance->setSlotItem( hashed_string( "MainHand" ), getWeaponItem( _weaponIndex ) );
+        pAvatar->setWeaponItem( getWeaponItem( _weaponIndex ) );
         pAvatar->setFirstPerson( _bFirstPerson == SW_TRUE );
         _body = body;
     }
@@ -2219,16 +2218,14 @@ namespace sw
 
     void ShooterPlayerComponent::syncViewWeapon()
     {
-        // 1인칭 총(카메라 자식)은 몸의 MainHand 부품과 같은 메시 · 머티리얼이다 — 무기 외형(*.itemvisuals.xml)이 하나의 원본이다(씬에 총 메시 목록을 따로 두지 않는다).
-        using Internal                               = ShooterPlayerComponentInternal;
-        GameObject&                         owner    = getOwner();
-        GameObject* const                   pBody    = findMutableBodyObject();
-        const CharacterAppearanceComponent* pLook    = pBody != nullptr ? pBody->getComponent<CharacterAppearanceComponent>() : nullptr;
-        const GameObjectManager* const      pManager = findManager();
-        const bool                          bHasLook = pLook != nullptr && pManager != nullptr;
-        if ( bHasLook == false )
+        // 1인칭 총(카메라 자식)은 몸의 무기 부품과 같은 메시 · 머티리얼이다 — 무기 외형(*.itemvisuals.xml)이 하나의 원본이다(씬에 총 메시 목록을 따로 두지 않는다).
+        using Internal                            = ShooterPlayerComponentInternal;
+        GameObject&                       owner   = getOwner();
+        GameObject* const                 pBody   = findMutableBodyObject();
+        const ShooterViewComponent* const pAvatar = pBody != nullptr ? pBody->getComponent<ShooterViewComponent>() : nullptr;
+        if ( pAvatar == nullptr )
             return;
-        const GameObject* const pPart     = pManager->resolveGameObject( pLook->findSlotPartObject( hashed_string( "MainHand" ) ) );
+        const GameObject* const pPart     = pAvatar->findWeaponObject();
         const MeshComponent*    pPartMesh = pPart != nullptr ? pPart->getComponent<MeshComponent>() : nullptr;
         MeshComponent* const    pView     = owner.findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) );
         const bool              bBothMesh = pPartMesh != nullptr && pView != nullptr;

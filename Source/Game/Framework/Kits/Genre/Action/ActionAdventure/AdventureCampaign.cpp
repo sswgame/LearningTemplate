@@ -102,12 +102,12 @@ namespace sw
         }
     }
 
-    void AdventureCampaign::applyReward( const hashed_string& rewardID, int32 amount, Wallet& wallet, const utf8* pSourceID )
+    void AdventureCampaign::applyReward( const hashed_string& rewardID, int32 amount, Wallet& wallet, const hashed_string& currency, const utf8* pSourceID )
     {
         using Internal = AdventureCampaignInternal;
         if ( rewardID == Internal::Names::get()._gold )
         {
-            wallet.add( Wallet::getDefaultCurrency(), amount );
+            wallet.add( currency, amount );
         }
         else if ( rewardID == Internal::Names::get()._heart )
         {
@@ -136,7 +136,7 @@ namespace sw
         }
     }
 
-    int32 AdventureCampaign::applyQuestEvents( const vector<QuestEvent>& listEvent, Wallet& wallet )
+    int32 AdventureCampaign::applyQuestEvents( const vector<QuestEvent>& listEvent, Wallet& wallet, const hashed_string& currency )
     {
         int32 completedCount = 0;
         for ( const QuestEvent& event : listEvent )
@@ -147,7 +147,7 @@ namespace sw
                 continue;
             for ( const StatValue& reward : event._pReward->_values.getValues() )
             {
-                applyReward( reward._name, static_cast<int32>( reward._value ), wallet, event._questID.c_str() );
+                applyReward( reward._name, static_cast<int32>( reward._value ), wallet, currency, event._questID.c_str() );
             }
         }
         return completedCount;

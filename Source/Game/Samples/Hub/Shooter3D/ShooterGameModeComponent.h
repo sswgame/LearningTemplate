@@ -433,6 +433,10 @@ namespace sw
         int32 _matchDownLimit{ 1 };
         PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Down Sound", Tooltip = "Sound event played where an enemy falls" )
         hashed_string _enemyDownSound{};
+        PROPERTY( DefaultName, Category = "Stats", DisplayName = "Enemies Killed Stat", Tooltip = "Player stat (*.stats.xml) raised by one for every enemy that falls" )
+        hashed_string _enemiesKilledStat{ "enemies_killed" };
+        PROPERTY( DefaultName, Category = "Stats", DisplayName = "Best Wave Stat", Tooltip = "Player stat (*.stats.xml, kind Max) given the wave number at each new wave" )
+        hashed_string _bestWaveStat{ "best_wave" };
 
         PROPERTY( Transient )
         vector<ShooterArenaBox> _listBox;

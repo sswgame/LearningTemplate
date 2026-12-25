@@ -3,6 +3,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationEvaluator.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -798,7 +799,7 @@ namespace sw
         meta._scenarioID              = _goldenScenarioID;
         meta._backendTag              = string( backendTag );
         const string_view platformTag = AutomationGoldenUtil::getPlatformTag();
-        meta._platform                = platformTag.empty() ? string( "windows" ) : string( platformTag.substr( 1 ) ); // 앞의 점을 뺀다
+        meta._platform                = platformTag.empty() ? string( build::kArrPlatformID[static_cast<size_t>( build::Platform::Windows )] ) : string( platformTag.substr( 1 ) ); // 앞의 점을 뺀다
         meta._commit                  = _recordingCommit;
         meta._recordedUnixMs          = WallClock::nowUnixMilliseconds().count();
         meta._reason                  = pReason;

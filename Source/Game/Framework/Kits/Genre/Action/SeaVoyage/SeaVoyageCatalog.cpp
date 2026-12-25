@@ -2,8 +2,10 @@
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageCatalog.h"
 
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
 namespace sw
@@ -13,11 +15,16 @@ namespace sw
         , _sites{}
         , _islands{}
         , _upgrades{}
+        , _currency{}
     {
     }
 
     XMLElementReadResult SeaVoyageCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
+        auto [rootDef, bRootRead] = root.readProperties<SeaVoyageCatalogRootDef>( context );
+        if ( bRootRead == false )
+            return XMLElementReadResult::makeFailed();
+        _currency                              = rootDef._currency;
         using Element                          = XMLCatalogElement<SeaVoyageCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&SeaVoyageCatalog::_ships>( "Ship" ),

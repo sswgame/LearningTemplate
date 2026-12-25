@@ -117,8 +117,10 @@ namespace sw
         AssetRef<RunUpgradeCatalog> _boonPath{};
         PROPERTY( Category = "Squad", DisplayName = "Tower Boss HP Scales", Tooltip = "Boss HP scale of each floor; the last one repeats" )
         vector<float32> _listTowerScale{};
-        PROPERTY( Category = "Squad", DisplayName = "Guild Rules", Tooltip = "Its GuildBoss allowance limits the entries" )
+        PROPERTY( Category = "Squad", DisplayName = "Guild Rules", Tooltip = "Its Guild Allowance entry limits the entries" )
         PeriodicProgressRules _guildRules{};
+        PROPERTY( DefaultName, Category = "Squad", DisplayName = "Guild Allowance", Tooltip = "Allowance of the guild rules one guild boss entry spends" )
+        hashed_string _guildAllowance{ "GuildBoss" };
         PROPERTY( Category = "Squad", DisplayName = "Guild Time Limit", Units = s, Min = 0.01 )
         Duration _guildTimeLimit{ Duration::fromSeconds( 30 ) };
         PROPERTY( Category = "Squad", DisplayName = "Guild Boss HP Scale", Min = 0.01 )

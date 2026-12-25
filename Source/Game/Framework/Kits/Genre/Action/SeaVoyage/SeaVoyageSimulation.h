@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageCatalog.h"
@@ -193,8 +194,8 @@ namespace sw
 
         static constexpr int32 kNone = -1; ///< 겨누는 현 · 지점이 없다
 
-        /** @brief 두 배와 해도를 놓습니다. 선원은 갑판에 고르게 선다. */
-        void initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland = {},
+        /** @brief 두 배와 해도를 놓습니다. 선원은 갑판에 고르게 선다. 보물과 강화 값은 @p currency 로 주고받는다. */
+        void initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const hashed_string& currency, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland = {},
                          const vector<SeaUpgradeDef>& listUpgrade = {} );
         /** @brief 지금 판의 상태를 와이어 형식으로 냅니다(호스트). */
         void makeSnapshot( SeaVoyageSnapshot& outSnapshot ) const;
@@ -239,7 +240,7 @@ namespace sw
         bool                        isDiving() const { return _bDiving == SW_TRUE; }
         float32                     getBreath() const { return _breath; }
         float32                     getDiveDepth() const { return _diveDepth; }
-        int32                       getGold() const { return static_cast<int32>( _wallet.getBalance( Wallet::getDefaultCurrency() ) ); }
+        int32                       getGold() const { return static_cast<int32>( _wallet.getBalance( _currency ) ); }
         int32                       getUpgradeCount() const { return _upgradeCount; } ///< 산 강화 수(목록 순서대로 산다)
         /** @brief 다음에 살 강화입니다. 다 샀으면 nullptr 입니다. */
         const SeaUpgradeDef* findNextUpgrade() const;
@@ -315,6 +316,8 @@ namespace sw
         float32 _diveDepth{ 0.0f };
         PROPERTY( RuntimeState )
         Wallet _wallet{};
+        PROPERTY( Transient )
+        hashed_string _currency{}; ///< 카탈로그의 통화(`initialize`)
         PROPERTY( Transient )
         vector<SeaUpgradeDef> _listUpgrade{};
         PROPERTY( RuntimeState, Min = 0 )

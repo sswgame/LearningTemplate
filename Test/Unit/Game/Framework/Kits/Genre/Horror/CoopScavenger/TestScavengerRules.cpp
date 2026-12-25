@@ -703,6 +703,21 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, InitializeRefusesBadInput )
 }
 
 /**
+ * @brief [ScavengerExpeditionTest] 날씨 줄에 두 배율(scrapValue · threat)이 없으면 원정을 열지 않는다 — 이름을 잘못 적은 날씨가 배율 1 로 읽히지 않는다
+ */
+SW_TEST_CASE_F( ScavengerExpeditionTest, MissingWeatherScaleRefusesToOpen )
+{
+    SW_EXPECT_LOG( "ScavengerExpedition.WeatherValueMissing" );
+    ScavengerBareData misnamed;
+    SW_REQUIRE_TRUE( misnamed._weather.loadFromDetachedText( R"(<WeatherCatalog><Weather id="fog"><Values scrapValue="1.2" thraet="1"/></Weather></WeatherCatalog>)", "ScavengerTest" ) );
+    SW_EXPECT_FALSE( sw::ScavengerExpedition::make( misnamed.make( _catalog ), _wallet, _clock, _weather, _flags, _storage, 1, 2 ).has_value() );
+
+    ScavengerBareData complete;
+    SW_REQUIRE_TRUE( complete._weather.loadFromDetachedText( R"(<WeatherCatalog><Weather id="fog"><Values scrapValue="1.2" threat="1"/></Weather></WeatherCatalog>)", "ScavengerTest" ) );
+    SW_EXPECT_TRUE( sw::ScavengerExpedition::make( complete.make( _catalog ), _wallet, _clock, _weather, _flags, _storage, 1, 2 ).has_value() );
+}
+
+/**
  * @brief [ScavengerExpeditionTest] 다시 연 원정은 새 원정과 같은 상태다 — 앞 원정의 지도 · 고유 번호 · 위협이 남지 않고, 다른 카탈로그로 열어도 저장이 읽힌다
  */
 SW_TEST_CASE_F( ScavengerExpeditionTest, ReinitializedExpeditionMatchesAFreshOne )

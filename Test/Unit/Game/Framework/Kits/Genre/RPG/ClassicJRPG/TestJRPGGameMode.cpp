@@ -33,7 +33,7 @@ namespace
     int32 readTimedCount( const JRPGGameModeComponent& gameMode ) { return test::ReflectedFieldRead::read<int32>( gameMode, kTimedCountField ); }
 
     // 영웅이 늘 먼저 움직이고(민첩) 풀숲의 적은 한 번, 보스(HP 100)는 두 라운드에 쓰러진다 — 물리 피해는 (공격 / 2) × 0.875..1.125 라 80 은 35..45, 60 은 26..33 이다.
-    constexpr const utf8* kJRPGGameModeXML = R"(<JRPGCatalog>
+    constexpr const utf8* kJRPGGameModeXML = R"(<JRPGCatalog currency="Gold">
   <ExperienceCurve base="1000" exponent="0" maxLevel="10"/>
   <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20" fieldCommand="Challenge"/>
   <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20" manual="lore" fieldCommand="Ask"/>
@@ -251,7 +251,7 @@ SW_TEST_CASE( JRPGGameModeTest, EnemyWithElementOutsideTheChartDoesNotOpen )
     const test::ScopedScratchDomain domain;
     JRPGGameModeFixture             fixture;
     SW_REQUIRE_TRUE( fixture.initialize( domain ) );
-    SW_REQUIRE_TRUE( fixture._catalog.loadFromDetachedText( R"(<JRPGCatalog>
+    SW_REQUIRE_TRUE( fixture._catalog.loadFromDetachedText( R"(<JRPGCatalog currency="Gold">
   <ExperienceCurve base="1000" exponent="0" maxLevel="10"/>
   <Class id="guard" name="Guard" hp="100" mp="0" str="80" agi="50" vit="20"/>
   <Class id="lamp" name="Lamp" hp="80" mp="10" str="60" agi="40" vit="20"/>

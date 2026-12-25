@@ -40,14 +40,14 @@
   <Attachment id="suppressor" slot="Muzzle" fits="tag(Ammo.Rifle) || tag(Ammo.Pistol)" fireSound="WeaponPistolFire" recoilScale="0.85" noiseScale="0.25">
     <Modifier field="Damage" value="0.9"/>
   </Attachment>
-  <Attachment id="long_scope" slot="Optic" fits="tag(Ammo.Rifle)" adsTimeScale="1.6" swayScale="1.5" spreadScale="0.7"/>
+  <Attachment id="long_scope" slot="Optic" fits="tag(Ammo.Rifle)" autoZero="true" adsTimeScale="1.6" swayScale="1.5" spreadScale="0.7"/>
   <Attachment id="angled_grip" slot="Grip" recoilScale="0.8"/>
   <!-- 양각대 — 엄폐물에 올려 둔 조준(거치)에서만 듣는다. -->
   <Attachment id="bipod" slot="Grip" fits="tag(Ammo.Rifle)" restedSwayScale="0.5" restedRecoilScale="0.5"/>
   <Attachment id="extended_magazine" slot="Magazine" magazineBonus="10" reloadScale="1.15"/>
   <!-- 배틀로얄의 부착물 — id 는 줍는 아이템 id 와 같다. -->
   <Attachment id="br_suppressor" slot="Muzzle" fits="tag(Ammo.RoyaleRifle) || tag(Ammo.RoyaleLight)" recoilScale="0.85" noiseScale="0.25"/>
-  <Attachment id="br_scope" slot="Optic" fits="tag(Ammo.RoyaleRifle)" spreadScale="0.7"/>
+  <Attachment id="br_scope" slot="Optic" fits="tag(Ammo.RoyaleRifle)" autoZero="true" spreadScale="0.7"/>
   <Attachment id="br_extmag" slot="Magazine" magazineBonus="10" reloadScale="1.15"/>
   <!-- 배틀로얄 미니게임(minigames/battle_royale)의 총 — 디렉터의 _listWeaponID 가 나쁜 것부터 든다. ammo 는 바닥에서 줍는 탄 아이템이다. 사격장은 이 탄을 받지 않는다. -->
   <Weapon id="br_pistol" fireSound="WeaponPistolFire" reloadSound="WeaponPistolReload" emptySound="WeaponEmpty" item="scifi_pistol" ammo="ammo_light" projectile="br_light_round" accepts="tag(Ammo.RoyaleLight)" fireInterval="0.4" reloadTime="1.4" minSpread="0.5" maxSpread="2" spreadPerShot="0.4" spreadRecovery="6" magazineSize="12" maxReserveAmmo="60" pelletCount="1" automatic="false"/>

@@ -1600,9 +1600,9 @@ namespace sw
             bool applyControl( const hashed_string& control, float32 value ) override
             {
                 // 게임이 프레임마다 넣으므로 이름은 한 번만 intern 한다.
-                static const hashed_string kStrideScale( "stride_scale" );
-                static const hashed_string kDirectionX( "direction_x" );
-                static const hashed_string kDirectionZ( "direction_z" );
+                static const hashed_string kStrideScale( RigStrideWarpingParams::kStrideScaleControl );
+                static const hashed_string kDirectionX( RigStrideWarpingParams::kDirectionXControl );
+                static const hashed_string kDirectionZ( RigStrideWarpingParams::kDirectionZControl );
                 if ( control == kStrideScale )
                     _strideScale = value;
                 else if ( control == kDirectionX )
@@ -1766,13 +1766,13 @@ namespace sw
     bool RigIKNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
-            { "TwoBoneIK", &RigNodeType::create<RigTwoBoneIKNode> },
-            { "FABRIKChain", &RigNodeType::create<RigChainIKNode, true> },
-            { "CCDChain", &RigNodeType::create<RigChainIKNode, false> },
-            { "Aim", &RigNodeType::create<RigAimNode> },
-            { "FootPlacement", &RigNodeType::create<RigFootPlacementNode> },
-            { "StrideWarping", &RigNodeType::create<RigStrideWarpingNode> },
-            { "FullBodyIK", &RigNodeType::create<RigFullBodyIKNode> },
+            { "TwoBoneIK", &RigNodeType::create<RigTwoBoneIKNode>, R"(<item root="{bone2}" mid="{bone1}" end="{bone}" target="{target}" />)" },
+            { "FABRIKChain", &RigNodeType::create<RigChainIKNode, true>, R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)" },
+            { "CCDChain", &RigNodeType::create<RigChainIKNode, false>, R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)" },
+            { "Aim", &RigNodeType::create<RigAimNode>, R"(<item bone="{bone}" target="{target}" />)" },
+            { "FootPlacement", &RigNodeType::create<RigFootPlacementNode>, R"(<item pelvis="{bone3}"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)" },
+            { "StrideWarping", &RigNodeType::create<RigStrideWarpingNode>, R"(<item pelvis="{bone3}" min_scale="0.5" max_scale="1.5" max_pelvis_drop="0.2"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)" },
+            { "FullBodyIK", &RigNodeType::create<RigFullBodyIKNode>, R"(<item pelvis="{bone3}" max_pelvis_offset="0.2"><chains><item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item></chains></item>)" },
         };
         return registry.registerNodes( kArrType );
     }
@@ -1780,14 +1780,14 @@ namespace sw
     bool RigConstraintNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
-            { "CopyTransform", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::CopyTransform> },
-            { "Position", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Position> },
-            { "Rotation", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Rotation> },
-            { "ParentSwitch", &RigNodeType::create<RigParentSwitchNode> },
-            { "Distance", &RigNodeType::create<RigDistanceNode> },
-            { "LimitRotation", &RigNodeType::create<RigLimitRotationNode> },
-            { "TwistDistribution", &RigNodeType::create<RigTwistDistributionNode> },
-            { "ScaleBone", &RigNodeType::create<RigScaleBoneNode> },
+            { "CopyTransform", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::CopyTransform>, R"(<item bone="{bone}" target="{target}" />)" },
+            { "Position", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Position>, R"(<item bone="{bone}" target="{target}" />)" },
+            { "Rotation", &RigNodeType::create<RigCopyTransformNode, RigCopyTransformNode::Mode::Rotation>, R"(<item bone="{bone}" target="{target}" />)" },
+            { "ParentSwitch", &RigNodeType::create<RigParentSwitchNode>, R"(<item bone="{bone}"><parents><item>{target}</item></parents></item>)" },
+            { "Distance", &RigNodeType::create<RigDistanceNode>, R"(<item bone="{bone}" target="{target}" max="1" />)" },
+            { "LimitRotation", &RigNodeType::create<RigLimitRotationNode>, R"(<item bone="{bone}" min_degrees="-45,-45,-45" max_degrees="45,45,45" />)" },
+            { "TwistDistribution", &RigNodeType::create<RigTwistDistributionNode>, R"(<item source="{bone}"><bones><item bone="{bone1}" weight="0.5" /></bones></item>)" },
+            { "ScaleBone", &RigNodeType::create<RigScaleBoneNode>, R"(<item bone="{bone}" scale="1,1,1" />)" },
         };
         return registry.registerNodes( kArrType );
     }
@@ -1795,8 +1795,8 @@ namespace sw
     bool RigSecondaryNodes::registerNodes( RigNodeRegistrySubsystem& registry )
     {
         static constexpr RigNodeType kArrType[] = {
-            {"SpringChain", &RigNodeType::create<RigSpringChainNode>},
-            { "PoseDriver",  &RigNodeType::create<RigPoseDriverNode>},
+            {"SpringChain", &RigNodeType::create<RigSpringChainNode>,               R"(<item><bones><item>{bone1}</item><item>{bone}</item></bones></item>)"},
+            { "PoseDriver",  &RigNodeType::create<RigPoseDriverNode>, R"(<item driver="{bone}"><poses><item name="Pose" rotation="0,0,0" /></poses></item>)"},
         };
         return registry.registerNodes( kArrType );
     }

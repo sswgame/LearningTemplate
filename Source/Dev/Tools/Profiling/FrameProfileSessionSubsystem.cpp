@@ -21,12 +21,14 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Diagnostics/Profiling/MemoryBudgetMonitor.h"
+#include "Engine/Platform/Window/FramePacer.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
@@ -98,7 +100,7 @@ namespace sw
     } // namespace
 
     /**
-     * @brief `-gv_profileFrames=N`: 워밍업 뒤 N 프레임을 재고 보고한 다음 종료합니다. 부하 시나리오(`<Load frames>`)는 실행기가 이름으로 넣는다(`AutomationRunner::startLoadWindow`).
+     * @brief `-gv_profileFrames=N`: 워밍업 뒤 N 프레임을 재고 보고한 다음 종료합니다. 부하 시나리오(`<Load frames>`)는 실행기가 넣는다(`AutomationRunner::startLoadWindow`).
      * @details 선언이 여기 있는 이유: 이 스위치를 해석하고 판정하는 코드가 모두 이 파일에 있습니다.
      */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_profileFrames, 0, "프레임 프로파일 측정 프레임 수 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
@@ -167,10 +169,11 @@ namespace sw
         _profilerRequest.set( profiler, true );
         profiler.reset(); // 워밍업을 지금부터 센다
         // 배경 창의 상한(`gv_backgroundFrameRate`)이 측정을 흐리지 않게 한다. 실행 인자가 고른 페이싱은 그대로 둔다.
-        GlobalVariableManager&    variables = engine::getSubsystem<GlobalVariableManager>();
-        const GlobalVariableInfo* pPacing   = variables.findVariable( "gv_framePacing" );
-        if ( pPacing != nullptr && pPacing->getValueAsString() == "Auto" )
-            _bPacingOverridden = variables.setValueFromString( "gv_framePacing", "FullSpeed" ) ? SW_TRUE : SW_FALSE;
+        if ( gv_framePacing == FramePacingRequest::Auto )
+        {
+            gv_framePacing     = FramePacingRequest::FullSpeed;
+            _bPacingOverridden = SW_TRUE;
+        }
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.ProfilingEnabledWarmupMeasure", "[Profile] Profiling enabled - warmup %# + measure %# frames / %# seconds (0 = no such criterion)", kWarmupFrames, _frameTarget, _secondsTarget );
     }
 
@@ -278,12 +281,10 @@ namespace sw
         }
         if ( _bPacingOverridden == SW_FALSE )
             return;
-        _bPacingOverridden                  = SW_FALSE;
-        GlobalVariableManager&    variables = engine::getSubsystem<GlobalVariableManager>();
-        const GlobalVariableInfo* pPacing   = variables.findVariable( "gv_framePacing" );
+        _bPacingOverridden = SW_FALSE;
         // 측정 중에 다른 쪽(콘솔 · 시나리오)이 고른 값이면 그 선택을 둔다 — 이 세션이 넣은 값일 때만 되돌린다.
-        if ( pPacing != nullptr && pPacing->getValueAsString() == "FullSpeed" )
-            (void)variables.setValueFromString( "gv_framePacing", "Auto" );
+        if ( gv_framePacing == FramePacingRequest::FullSpeed )
+            gv_framePacing = FramePacingRequest::Auto;
     }
 
     void FrameProfileSessionSubsystem::reportEngineTables( string_view activeSceneID )

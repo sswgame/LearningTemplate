@@ -7,11 +7,12 @@
  */
 #include "pch.h"
 
+#include "Dev/Tools/Client/Render/RenderDiagnosticsVariables.h"
+
 #include "Core/Base/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/RHI/RHISurfaceTransform.h"
 
 #include <limits>
@@ -51,7 +52,7 @@ namespace sw
                              "셰이더에 넘기는 bindless 인덱스 검사 (Off / DeadIndex=죽은 번호, Debug 기본 / TraceAbsent='없음' 번호가 가는 자리까지)" );
     /** @brief `-gv_lightCulling=<생산자>`: 라이트 그리드 생산자 — None 은 그리드 없이 목록 전체(비교 기준), CPU 는 CPU 클러스터 그리드, GPU(기본 · 배포)는 컴퓨트 그리드. 학습용으로 셋을 나란히 본다. */
     SW_TEST_GLOBAL_VARIABLE( LightGridProducer, gv_lightCulling, LightGridProducer::GPU, "라이트 컬링 (None=그리드 없이 목록 전체, CPU=CPU 클러스터 그리드, GPU=GPU 클러스터 그리드)" );
-    /** @brief `-gv_fogDebugView=<보기>`: 안개 패스의 진단 보기. 에디터의 볼륨 안개 창이 이 이름으로 고른다. */
+    /** @brief `-gv_fogDebugView=<보기>`: 안개 패스의 진단 보기. 에디터의 볼륨 안개 창도 이 변수로 고른다. */
     SW_TEST_GLOBAL_VARIABLE( FogDebugView, gv_fogDebugView, FogDebugView::None, "안개 진단 보기 (None / Compare=왼쪽 볼륨 · 오른쪽 평범 / Scattering / Transmittance=froxel 단면)" );
     /** @brief `-gv_fogDebugSlice=N`: 진단 단면의 거리 조각(큰 번호가 먼 조각, 그 조각까지 누적한 값). 범위 밖은 렌더러가 froxel 조각 수로 자른다. */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_fogDebugSlice, RenderDiagnosticsPolicy{}._fogDebugSlice, "안개 진단 단면의 거리 조각 (0 .. 31, 큰 번호가 먼 조각)", kUint8FieldMin, kUint8FieldMax );

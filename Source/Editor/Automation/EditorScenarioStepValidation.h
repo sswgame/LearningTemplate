@@ -128,6 +128,8 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
+        PROPERTY( Required, Name = "everyBackend" )
+        bool _bEveryBackend{ false }; ///< 판정이 백엔드에 달렸는지(`AutomationEveryBackendParams` 와 같은 칸). 적지 않으면 한 백엔드에서만 조용히 돌아 GPU 수명 결함을 놓치므로 필수다
         PROPERTY( Required )
         string _filter{}; ///< `TestRunner` 거르개. 에디터 프레임이 있어야 하는 케이스 모두는 `[editorApp]`(`EditorSelfTestCase::kDefaultFilter`)
     };

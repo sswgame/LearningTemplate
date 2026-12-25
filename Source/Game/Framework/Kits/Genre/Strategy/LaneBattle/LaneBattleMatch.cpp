@@ -177,7 +177,7 @@ namespace sw
                 continue;
             const bool          bTurret = def._kind == LanePlacementKind::Turret;
             const LaneUnitKind  kind    = bTurret ? LaneUnitKind::Turret : LaneUnitKind::Nexus;
-            const hashed_string name( bTurret ? "turret" : "nexus" );
+            const hashed_string name( bTurret ? LaneBattleCatalog::kTurretUnit : LaneBattleCatalog::kNexusUnit );
             const int32         unit                      = spawnUnit( kind, name, def._team, float2{ def._x, def._y } );
             _listUnit[static_cast<size_t>( unit )]._place = place;
         }
@@ -205,7 +205,7 @@ namespace sw
     {
         const LaneUnitDef* pDef = _pCatalog->getUnits().find( def );
         if ( pDef == nullptr )
-            pDef = _pCatalog->getUnits().find( hashed_string( "minion" ) ); // 카탈로그 읽기가 필수 유닛을 확인했다
+            pDef = _pCatalog->getUnits().find( hashed_string( LaneBattleCatalog::kMinionUnit ) ); // 카탈로그 읽기가 필수 유닛을 확인했다
         LaneUnit unit;
         unit._kind      = kind;
         unit._team      = team;
@@ -511,7 +511,7 @@ namespace sw
             }
             else if ( pAbility->_effect == LaneAbilityEffect::Ward )
             {
-                const int32 ward                                 = spawnUnit( LaneUnitKind::Ward, hashed_string( "ward" ), champion._team, landing );
+                const int32 ward                                 = spawnUnit( LaneUnitKind::Ward, hashed_string( LaneBattleCatalog::kWardUnit ), champion._team, landing );
                 _listUnit[static_cast<size_t>( ward )]._lifetime = _pCatalog->getRules()._wardTime;
             }
             else
@@ -1065,7 +1065,7 @@ namespace sw
                 for ( int32 member = 0; member < rules._waveSize; ++member )
                 {
                     const float2 position{ start._x + static_cast<float32>( member ), start._y };
-                    const int32  spawned                            = spawnUnit( LaneUnitKind::Minion, hashed_string( "minion" ), team, position );
+                    const int32  spawned                            = spawnUnit( LaneUnitKind::Minion, hashed_string( LaneBattleCatalog::kMinionUnit ), team, position );
                     _listUnit[static_cast<size_t>( spawned )]._lane = lane;
                 }
             }

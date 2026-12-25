@@ -5,6 +5,8 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Dialogue/Model/DialogueGraphEditModel.h"
 
+#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestDialogueGraphEditModel )
@@ -28,6 +30,14 @@ SW_TEST_CASE( DialogueGraphEditModelTest, DefaultGraphLinksChoicesToTheirTargets
     SW_EXPECT_EQUAL( 5u, static_cast<uint32>( graph._listNode.size() ) );
     SW_EXPECT_EQUAL( 5u, static_cast<uint32>( graph._listLink.size() ) );
     SW_EXPECT_EQUAL( DialogueGraphAsset::encodeChoicePin( 3, 1 ), graph._listLink[3]._fromPin );
+    // 본문은 노드 더하기와 같은 종류 표의 값이다. 새 그래프만의 사건 이름을 지어내지 않는다.
+    for ( const DialogueAssetNode& node : graph._listNode )
+    {
+        const DialogueAssetNode made = DialogueCursor::makeNode( node._type, node._id );
+        SW_EXPECT_TRUE( node._text == made._text );
+        SW_EXPECT_TRUE( node._actionCommand == made._actionCommand );
+        SW_EXPECT_TRUE( node._listChoice == made._listChoice );
+    }
 }
 
 // 화자는 id 로 더하고 지운다 — 지운 화자를 쓰던 줄은 화자 없음이 되어 그래프가 다시 읽힌다(없는 id 를 가리킨 채 남지 않는다).

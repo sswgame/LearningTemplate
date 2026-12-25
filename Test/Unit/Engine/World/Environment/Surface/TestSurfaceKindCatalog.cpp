@@ -3,10 +3,11 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
-#include "Engine/World/Physics/PhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
@@ -23,7 +24,7 @@ SW_TEST_CASE( SurfaceKindTest, ShippedTableCoversPhysicsMaterials )
     const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     PhysicsSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromAsset( AssetID{ PhysicsSubsystem::kSettingsPath } ) );
+    SW_REQUIRE_TRUE( settings.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._physicsSettings.get() } ) );
     for ( const PhysicsMaterialDef& material : settings._listMaterial )
     {
         SW_EXPECT_TRUE_MSG( pTable->findKind( material._name ) != nullptr, material._name.c_str() );

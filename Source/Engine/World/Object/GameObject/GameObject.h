@@ -696,6 +696,13 @@ namespace sw
         uint8 _bAlwaysLoaded : 1;
         /** @brief 핸들 세대입니다(`invalidateHandles`, 감긴다). 이 값을 담은 핸들만 이 오브젝트로 풀린다. 꼬리 패딩 자리다. */
         uint16 _handleGeneration;
+
+    public:
+        /// @brief 저작 글(씬 · 프리팹 XML)을 직접 쓰고 읽는 곳(씬 쿠킹 · 프리팹 덮어쓰기 · 모델 임포트)이 쓰는 칸 이름입니다. 멤버에서 나오므로 멤버 이름을 바꾸면 함께 따라온다.
+        static constexpr const utf8* kNameKey          = SW_PROPERTY_NAME_TEXT( GameObject, _name );
+        static constexpr const utf8* kActiveKey        = SW_PROPERTY_NAME_TEXT( GameObject, _bActive );
+        static constexpr const utf8* kAlwaysLoadedKey  = SW_PROPERTY_NAME_TEXT( GameObject, _bAlwaysLoaded );
+        static constexpr const utf8* kComponentListKey = SW_PROPERTY_NAME_TEXT( GameObject, _listComponent );
     };
 
     template <typename T, typename... Args>

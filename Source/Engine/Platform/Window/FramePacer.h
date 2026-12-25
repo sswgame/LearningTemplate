@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -43,6 +44,9 @@ namespace sw
         FullSpeed,   ///< 늘 전속(`FramePacingState::FullSpeed`) — 에디터 멀티플레이의 자식 프로세스가 받는다
         WindowState, ///< 자동화 실행이어도 창 · 에디터 상태대로 — 시나리오가 배경 · 유휴 페이싱 자체를 볼 때
     };
+
+    /** @brief `-gv_framePacing=<이름>` 이 고른 요청입니다. 개발 도구의 측정 세션이 재는 동안 전속으로 바꾼다(`FrameProfileSessionSubsystem`). */
+    SW_API SW_EXTERN_GLOBAL_VARIABLE( FramePacingRequest, gv_framePacing );
 
     /** @brief 상태를 정하는 프레임 입력입니다. 앱 루프가 프레임마다 채운다. */
     struct FramePacingInputs

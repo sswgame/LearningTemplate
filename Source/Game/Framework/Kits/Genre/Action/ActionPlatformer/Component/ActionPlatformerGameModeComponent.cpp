@@ -30,8 +30,6 @@ namespace sw
             static constexpr StateFormatDesc kStateFormat{ "KDAP" };
 
             static constexpr const utf8* kStartPointID = "start";
-            static constexpr const utf8* kStatMelee    = "melee";
-            static constexpr const utf8* kStatSpell    = "spell";
 
             /** @brief 칸 한 변(m)과 원점입니다. 씬의 자리(체크포인트 X · 비밀 · 골)가 이 격자의 월드 좌표다. */
             static constexpr float32 kTileSize = 1.0f;
@@ -155,7 +153,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRogueCombo", "Action platformer game mode: rogue '%#' names combo '%#' that the move catalog lacks - the stage does not open", _rogueID.c_str(), comboID.c_str() );
                 return false;
             }
-            if ( acquireRequired( _upgradeDataPath, _pUpgrades ) == false )
+            if ( acquireRequired( _upgradeDataPath, _pUpgrades ) == false || _pUpgrades->validateStatNames( ActionRogueStat::kArrName ) == false )
                 return false;
             openRogue( *pRogue );
         }
@@ -353,7 +351,7 @@ namespace sw
         if ( listTarget.empty() || _rogue.spendMana( pSpell->_mana ) == false )
             return;
         SW_LOG_INFO_ID( "ActionPlatformer.SpellCast", "[ActionPlatformer] cast '%#' at %# enemies", pSpell->_id.c_str(), listTarget.size() );
-        const int32 damage = pSpell->_damage + _rogue.getBonus( *_pUpgrades, hashed_string( ActionPlatformerGameModeComponentInternal::kStatSpell ) );
+        const int32 damage = pSpell->_damage + _rogue.getBonus( *_pUpgrades, hashed_string( ActionRogueStat::kSpell ) );
         for ( const int32 target : listTarget )
         {
             hurtEnemy( _listEnemy[listEnemyIndex[static_cast<size_t>( target )]], damage );
@@ -524,7 +522,7 @@ namespace sw
         }
         (void)_respawn.notifyDied( float3::fromPlanar( position ), 0.0f );
         SW_LOG_INFO_ID( "ActionPlatformer.Died", "[ActionPlatformer] died at (%#, %#) - %# lives left, last checkpoint '%#'", position._x, position._y, run.getLives(),
-                        checkpoint.empty() ? "start" : checkpoint.c_str() );
+                        checkpoint.empty() ? ActionPlatformerGameModeComponentInternal::kStartPointID : checkpoint.c_str() );
         return true;
     }
 
@@ -666,7 +664,7 @@ namespace sw
             if ( bTarget == false )
                 continue;
             combat.onMeleeContact( false );
-            const int32 bonus = isRogue() ? _rogue.getBonus( *_pUpgrades, hashed_string( ActionPlatformerGameModeComponentInternal::kStatMelee ) ) : 0;
+            const int32 bonus = isRogue() ? _rogue.getBonus( *_pUpgrades, hashed_string( ActionRogueStat::kMelee ) ) : 0;
             hurtEnemy( enemy, 1 + bonus );
             return;
         }

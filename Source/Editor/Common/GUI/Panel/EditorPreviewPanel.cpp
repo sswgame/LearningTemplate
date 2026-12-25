@@ -455,7 +455,7 @@ namespace sw::editor
         record._bFloorShown  = _bFloorShown && _viewport.hasFloor();
         record._bAxesShown   = _bAxesShown;
         record._bSkyPrefab   = _viewport.hasSky() && _viewport.getSkyPrefab().empty() == false;
-        record._bModelSphere = getPreviewModel() == "Sphere";
+        record._bModelSphere = getPreviewModel() == MeshAssetFormat::kBuiltinSphere;
         getInEditorScope<EditorPanelCollectionSubsystem>().setPreviewBarRecord( record );
     }
 

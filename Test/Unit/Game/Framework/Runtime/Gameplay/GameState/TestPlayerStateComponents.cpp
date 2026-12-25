@@ -28,6 +28,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPlayerStateComponents )
 
@@ -56,13 +57,13 @@ SW_TEST_CASE( PlayerStateComponentsTest, WalletRoundTripsAndRestoresAtOnce )
     SW_REQUIRE_NOT_NULL( pWallet );
     SW_EXPECT_TRUE( pWallet->isOpen() );
     SW_EXPECT_TRUE( pWallet->isFreshGame() );
-    pWallet->getWallet().add( Wallet::getDefaultCurrency(), 120 );
+    pWallet->getWallet().add( hashed_string( "Gold" ), 120 );
 
     WalletComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<WalletComponent>();
     SW_REQUIRE_NOT_NULL( pRestored );
     ComponentStateCodec::restoreComponent( *pRestored, captureState( *pWallet ) );
     SW_EXPECT_FALSE( pRestored->isFreshGame() );
-    SW_EXPECT_EQUAL( int64{ 120 }, pRestored->getWallet().getBalance( Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( int64{ 120 }, pRestored->getWallet().getBalance( hashed_string( "Gold" ) ) );
 }
 
 /** @brief [PlayerStateComponentsTest] 가방은 열기 전에 받은 복원 바이트를 들고 있다가 `initialize` 가 적용해 복원한 판(`Restored`)으로 연다. 열기 전 캡처는 들고 있던 바이트 그대로다 */
@@ -267,7 +268,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     doc._bValid                                      = true;
     SceneDocument::StreamingCell cell{};
     cell._cell = StreamingCellCoord{ 0, 0 };
-    cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Chest", "2,0,2", "_localID=\"1\" ", "<WalletComponent _localID=\"2\" />" ) );
+    cell._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Chest", "2,0,2", "_localID=\"1\" ", "<WalletComponent _localID=\"2\" _currency=\"Gold\" />" ) );
     doc._listStreamingCell.push_back( std::move( cell ) );
 
     Scene scene{ "Cells" };
@@ -291,15 +292,15 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     const float3 farPosition{ 500.0f, 0.0f, 500.0f };
     moveTo( nearPosition );
     SW_REQUIRE_NOT_NULL( findWallet() );
-    findWallet()->getWallet().add( Wallet::getDefaultCurrency(), 70 );
+    findWallet()->getWallet().add( hashed_string( "Gold" ), 70 );
 
     moveTo( farPosition );
     SW_REQUIRE_TRUE( findWallet() == nullptr );
     moveTo( nearPosition );
     SW_REQUIRE_NOT_NULL( findWallet() );
-    SW_EXPECT_EQUAL( int64{ 70 }, findWallet()->getWallet().getBalance( Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( int64{ 70 }, findWallet()->getWallet().getBalance( hashed_string( "Gold" ) ) );
 
-    findWallet()->getWallet().add( Wallet::getDefaultCurrency(), 5 );
+    findWallet()->getWallet().add( hashed_string( "Gold" ), 5 );
     vector<uint8>                      bytes;
     SceneStreamingSubsystem::SaveState written; // 올라 있는 셀을 지금 떠서 싣는다
     SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
@@ -309,14 +310,14 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCell.size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCell[0]._listNode.size() );
     SW_EXPECT_FALSE( state._listCell[0]._listNode[0]._componentStateBytes.empty() );
-    findWallet()->getWallet().add( Wallet::getDefaultCurrency(), 1000 ); // 저장 뒤의 것 — 복원이 덮는다
+    findWallet()->getWallet().add( hashed_string( "Gold" ), 1000 ); // 저장 뒤의 것 — 복원이 덮는다
 
     objects.clear();
     scene.rebindRestoredFileIDs( {} );
     streaming.applySaveState( std::move( state ) );
     moveTo( nearPosition );
     SW_REQUIRE_NOT_NULL( findWallet() );
-    SW_EXPECT_EQUAL( int64{ 75 }, findWallet()->getWallet().getBalance( Wallet::getDefaultCurrency() ) );
+    SW_EXPECT_EQUAL( int64{ 75 }, findWallet()->getWallet().getBalance( hashed_string( "Gold" ) ) );
 }
 
 /**
@@ -372,7 +373,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
         SW_EXPECT_TRUE( pWheel->getParent() == pCart );
         SW_EXPECT_TRUE( pFlag->getParent() == pWheel );
         SW_EXPECT_NULL( find( "Lantern" ) );
-        SW_EXPECT_EQUAL( balance, pWheel->getComponent<WalletComponent>()->getWallet().getBalance( Wallet::getDefaultCurrency() ) );
+        SW_EXPECT_EQUAL( balance, pWheel->getComponent<WalletComponent>()->getWallet().getBalance( hashed_string( "Gold" ) ) );
         SW_EXPECT_EQUAL( string( "#00000000000000aa" ), parts.findNestedPart( pWheel->getObjectID() )->_partKey );
         SW_EXPECT_FALSE( parts.isAttachedNestedPart( pFlag ) );
     };
@@ -384,8 +385,10 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     GameObject* pLantern = addChild( *find( "Cart" ), "Lantern" );
     parts.registerNestedPart( pWheel->getObjectID(), find( "Cart" )->getObjectID(), "prefabs/wheel.prefab.xml", "#00000000000000aa", 0 );
     parts.registerNestedPart( pLantern->getObjectID(), find( "Cart" )->getObjectID(), "prefabs/lantern.prefab.xml", "#00000000000000bb", 0 );
-    SW_REQUIRE_NOT_NULL( pWheel->addComponent<WalletComponent>() );
-    pWheel->getComponent<WalletComponent>()->getWallet().add( Wallet::getDefaultCurrency(), 70 );
+    WalletComponent* const pWheelWallet = pWheel->addComponent<WalletComponent>();
+    SW_REQUIRE_NOT_NULL( pWheelWallet );
+    test::ReflectedFieldRead::edit<hashed_string>( *pWheelWallet, "_currency" ) = hashed_string( "Gold" ); // 필수 칸이다 — 비운 채 저장하면 다시 읽지 못한다
+    pWheelWallet->getWallet().add( hashed_string( "Gold" ), 70 );
     (void)addChild( *pWheel, "Flag" );
     objects.destroyGameObject( pLantern );
     objects.processDeferredDestruction();
@@ -398,7 +401,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     moveTo( nearPosition );
     expectCart( 70 );
 
-    find( "Wheel" )->getComponent<WalletComponent>()->getWallet().add( Wallet::getDefaultCurrency(), 5 );
+    find( "Wheel" )->getComponent<WalletComponent>()->getWallet().add( hashed_string( "Gold" ), 5 );
     vector<uint8>                      bytes;
     SceneStreamingSubsystem::SaveState written;
     SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );

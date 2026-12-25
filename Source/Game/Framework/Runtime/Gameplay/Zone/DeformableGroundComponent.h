@@ -97,8 +97,10 @@ namespace sw
         float32 _fullSlowDepth{ 0.5f };
         PROPERTY( Category = "Deep Ground", DisplayName = "Refill Speed", Min = 0.0, Tooltip = "How fast trenches fill back (snowfall, sliding sand)", Units = "m/s" )
         float32 _refillSpeed{ 0.005f };
-        PROPERTY( Category = "Deep Ground", DisplayName = "Snowfall Refill Speed", Min = 0.0, Tooltip = "Extra refill speed at weather value snowfall = 1 (0 for sand)", Units = "m/s" )
+        PROPERTY( Category = "Deep Ground", DisplayName = "Snowfall Refill Speed", Min = 0.0, Tooltip = "Extra refill speed when the snow value is 1 (0 for sand)", Units = "m/s" )
         float32 _snowfallRefillSpeed{ 0.0f };
+        PROPERTY( DefaultName, Category = "Deep Ground", DisplayName = "Snow Value", Tooltip = "Weather value read as snowfall strength (WeatherCatalog <Values>)" )
+        hashed_string _snowValue{ "snowfall" };
         PROPERTY( Category = "Deep Ground", DisplayName = "Footprint", Tooltip = "Visual trench drawn on the surface under each body (empty: none)" )
         SurfaceStampDef _footprint{};
         PROPERTY( Category = "Deep Ground", DisplayName = "Target Tags", Required, Tooltip = "Objects with all of these tags and a character controller or a rigged body tread the ground" )

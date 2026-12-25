@@ -116,16 +116,21 @@ namespace sw
             context.addError( "CardRun.FloorOutside", "run '%#' fixes floor %# outside its %# floors", def._id.c_str(), forced._index, def._floorCount );
             bValid = false;
         }
-        // 상대가 없는 노드 종류(오타 포함)는 판이 그 자리에서 멈추므로 읽을 때 거절한다.
+        // 상대가 없는 노드 종류(오타 포함)는 판이 고를 상대가 없으므로 읽을 때 거절한다. 고정 층의 종류도 지도에 그대로 놓인다.
+        const auto requireEncounter = [&]( const hashed_string& kind )
+        {
+            if ( def.isBattleKind( kind ) == false || VectorUtil::findBy<&CardRunEncounterDef::_kind>( def._listEncounter, kind ) != nullptr )
+                return;
+            context.addError( "CardRun.NodeWithoutEncounter", "run '%#' has a node kind '%#' without an <Encounter>", def._id.c_str(), kind.c_str() );
+            bValid = false;
+        };
         for ( const RunNodeRule& rule : def._listNodeRule )
         {
-            const bool bNoEnemyKind = rule._kind == hashed_string( "Rest" ) || rule._kind == hashed_string( "Altar" );
-            const bool bEncounter   = VectorUtil::findBy<&CardRunEncounterDef::_kind>( def._listEncounter, rule._kind ) != nullptr;
-            if ( bNoEnemyKind == false && bEncounter == false )
-            {
-                context.addError( "CardRun.NodeWithoutEncounter", "run '%#' has a node kind '%#' without an <Encounter>", def._id.c_str(), rule._kind.c_str() );
-                bValid = false;
-            }
+            requireEncounter( rule._kind );
+        }
+        for ( const RunForcedFloorDef& forced : def._listForcedFloor )
+        {
+            requireEncounter( forced._kind );
         }
         return bValid && GameDataXML::addUnique( def, context, _runCatalog );
     }

@@ -8,6 +8,7 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Skeletal/LocomotionSpeedUtil.h"
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -29,10 +30,9 @@ namespace sw
             /** @brief 프레임마다 쓰는 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 만들기는 전역 표 조회이고 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
             struct Names
             {
-                hashed_string _strideScale{ "stride_scale" };
-                hashed_string _directionX{ "direction_x" };
-                hashed_string _directionZ{ "direction_z" };
-                hashed_string _mainHandSlot{ "MainHand" };
+                hashed_string _strideScale{ RigStrideWarpingParams::kStrideScaleControl };
+                hashed_string _directionX{ RigStrideWarpingParams::kDirectionXControl };
+                hashed_string _directionZ{ RigStrideWarpingParams::kDirectionZControl };
 
                 static const Names& get()
                 {
@@ -155,6 +155,22 @@ namespace sw
         }
     }
 
+    void ShooterViewComponent::setWeaponItem( const hashed_string& itemID )
+    {
+        CharacterAppearanceComponent* const pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
+        if ( pAppearance != nullptr )
+            pAppearance->setSlotItem( _weaponSlot, itemID );
+    }
+
+    const GameObject* ShooterViewComponent::findWeaponObject() const
+    {
+        const GameObjectManager* const            pManager    = findManager();
+        const CharacterAppearanceComponent* const pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
+        if ( pManager == nullptr || pAppearance == nullptr )
+            return nullptr;
+        return pManager->resolveGameObject( pAppearance->findSlotPartObject( _weaponSlot ) );
+    }
+
     float32 ShooterViewComponent::computeLocomotionFootSpeed( const SkeletalAnimatorComponent& animator, LocomotionDirection direction )
     {
         const bool bLocomotion = direction != LocomotionDirection::Idle && direction != LocomotionDirection::Airborne;
@@ -200,12 +216,10 @@ namespace sw
 
     void ShooterViewComponent::sampleGunJerk( bool bMoving )
     {
-        const GameObjectManager*            pManager    = findManager();
-        const SceneComponent*               pScene      = findOwnerScene();
-        const CharacterAppearanceComponent* pAppearance = getOwner().getComponent<CharacterAppearanceComponent>();
-        const GameObject*                   pGun        = ( pAppearance != nullptr && pManager != nullptr ) ? pManager->resolveGameObject( pAppearance->findSlotPartObject( ShooterViewComponentInternal::Names::get()._mainHandSlot ) ) : nullptr;
-        const SceneComponent*               pGunScene   = pGun != nullptr ? pGun->getPrimarySceneComponent() : nullptr;
-        const bool                          bGunPlaced  = pScene != nullptr && pGunScene != nullptr;
+        const SceneComponent* pScene     = findOwnerScene();
+        const GameObject*     pGun       = findWeaponObject();
+        const SceneComponent* pGunScene  = pGun != nullptr ? pGun->getPrimarySceneComponent() : nullptr;
+        const bool            bGunPlaced = pScene != nullptr && pGunScene != nullptr;
         if ( bMoving == false || bGunPlaced == false )
         {
             _gunSampleCount = 0;

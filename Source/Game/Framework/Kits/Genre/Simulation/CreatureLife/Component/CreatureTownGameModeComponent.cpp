@@ -218,7 +218,7 @@ namespace sw
         }
         startOfferedRequests( pQuestLog->requireQuestLog() );
         // 앞 디렉터가 이번 틱에 번 돈도 여기서 보인다 — 같은 오브젝트에서 먼저 돈다.
-        buyUpgrade( pWallet->getWallet(), clock.getDay() );
+        buyUpgrade( *pWallet, clock.getDay() );
         reportTownEvents( clock.getDay() );
     }
 
@@ -313,10 +313,10 @@ namespace sw
         }
     }
 
-    void CreatureTownGameModeComponent::buyUpgrade( Wallet& wallet, int32 day )
+    void CreatureTownGameModeComponent::buyUpgrade( WalletComponent& wallet, int32 day )
     {
         CreatureTown& town          = requireTown();
-        const bool    bWantsUpgrade = _upgradeHabitat.empty() == false && town.countHabitats( _upgradeHabitat.key() ) == 0 && wallet.canAfford( Wallet::getDefaultCurrency(), _upgradePrice );
+        const bool    bWantsUpgrade = _upgradeHabitat.empty() == false && town.countHabitats( _upgradeHabitat.key() ) == 0 && wallet.getWallet().canAfford( wallet.getCurrency(), _upgradePrice );
         if ( bWantsUpgrade == false )
             return;
         // 셀이 모두 받고 하나라도 바뀔 때만 산다. 남의 땅이거나 이미 같은 물건이 놓였는데 서식지가 서지 않으면(먼저 맞는 다른 서식지), 사도 서식지가 없어 틱마다 다시 치른다.
@@ -328,7 +328,7 @@ namespace sw
             const hashed_string* const pTileObject = town.findObject( placement._x, placement._y );
             bChangesTown                           = bChangesTown || ( pTileObject != nullptr && *pTileObject != placement._object.key() );
         }
-        if ( bChangesTown == false || wallet.trySpend( Wallet::getDefaultCurrency(), _upgradePrice ) == false )
+        if ( bChangesTown == false || wallet.getWallet().trySpend( wallet.getCurrency(), _upgradePrice ) == false )
             return;
         (void)placeObjects( _listUpgradeObject ); // 놓기 전에 모든 셀이 받는 것을 보았다
         ++_townRevision;

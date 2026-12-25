@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 항해 키트의 배 · 해도. 지점의 treasure 가 있으면 잠수하는 난파선, 없으면 항구다. -->
-<SeaVoyageCatalog>
+<SeaVoyageCatalog currency="Gold">
 	<Ship id="brig" name="Brig" cannonsPerSide="3" crewCount="5" leakRate="0.05" repairRate="0.08" bailRate="0.05" cannonDamage="0.35" reloadTime="4"/>
 	<Ship id="raider" name="Raider" cannonsPerSide="1" crewCount="3" leakRate="0.09" repairRate="0.02" bailRate="0.01" cannonDamage="0.2" reloadTime="6" closeInDelay="60"/>
 	<!-- 항구에서 적은 순서대로 하나씩 산다(골드는 난파선에서 건진다). -->

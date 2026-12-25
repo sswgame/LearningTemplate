@@ -35,6 +35,7 @@ namespace sw
         , _pWorldMap{}
         , _pDungeonCatalog{}
         , _pVillagerCatalog{}
+        , _pElementTable{}
         , _villagers{}
         , _graph{}
         , _worldMap{}
@@ -71,7 +72,7 @@ namespace sw
         const bool bAreasBound = acquireRequired( _areaDataPath, _pAreas ) && acquireRequired( _worldMapPath, _pWorldMap );
         if ( bAreasBound == false || acquireRequired( _dungeonPath, _pDungeonCatalog ) == false )
             return false; // 까닭은 받기가 남겼다
-        if ( acquireRequired( _villagerSchedulePath, _pVillagerCatalog ) == false )
+        if ( acquireRequired( _villagerSchedulePath, _pVillagerCatalog ) == false || acquireRequired( _elementTablePath, _pElementTable ) == false )
             return false;
         _crafter.emplace( *_pRecipes );
         _elements = makeElementGrid();
@@ -325,7 +326,7 @@ namespace sw
         _campaign.clearEncounter( *pRegion, pQuestLog->requireQuestLog(), pState->getFlags() );
         completeShrine( *pRegion );
         _encounterRegion = hashed_string{};
-        applyQuestEvents( pQuestLog->requireQuestLog(), pWallet->getWallet() ); // 끝난 퀘스트와 그 보상이 같은 걸음에 보인다
+        applyQuestEvents( pQuestLog->requireQuestLog(), *pWallet ); // 끝난 퀘스트와 그 보상이 같은 걸음에 보인다
     }
 
     void AdventureGameModeComponent::grantReward( const hashed_string& rewardID, int32 amount, const hashed_string& sourceID )
@@ -342,7 +343,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "Adventure.BagFull", "'%#' gives %# of '%#', but only %# fit in the bag", sourceID.c_str(), amount, rewardID.c_str(), added );
             return;
         }
-        _campaign.applyReward( rewardID, amount, pWallet->getWallet(), sourceID.c_str() );
+        _campaign.applyReward( rewardID, amount, pWallet->getWallet(), pWallet->getCurrency(), sourceID.c_str() );
     }
 
     void AdventureGameModeComponent::cookAtCamp( const AdventureRegionDef& region )
@@ -483,7 +484,7 @@ namespace sw
     {
         const int32                    width  = MathUtil::roundToInt<int32>( ( _grassMax._x - _grassMin._x ) / _elementCellSize );
         const int32                    height = MathUtil::roundToInt<int32>( ( _grassMax._y - _grassMin._y ) / _elementCellSize );
-        optional<AdventureElementGrid> grid   = AdventureElementGrid::make( width, height, _elementRules );
+        optional<AdventureElementGrid> grid   = AdventureElementGrid::make( width, height, _pElementTable.snapshot() );
         if ( grid.has_value() == false )
             return grid;
         grid->setWind( int2{ _windX, _windZ } );
@@ -885,7 +886,7 @@ namespace sw
         }
 
         // 알림 그릇은 프레임마다 비운다 — 퀘스트 보상은 여기서 주고, 지갑 · 체력 알림은 소리로 알린다.
-        applyQuestEvents( pQuestLog->requireQuestLog(), pWallet->getWallet() );
+        applyQuestEvents( pQuestLog->requireQuestLog(), *pWallet );
         _listWalletEvent.clear();
         pWallet->getWallet().pollEvents( _listWalletEvent );
         for ( const WalletEvent& event : _listWalletEvent )
@@ -901,15 +902,15 @@ namespace sw
         }
     }
 
-    void AdventureGameModeComponent::applyQuestEvents( QuestLog& questLog, Wallet& wallet )
+    void AdventureGameModeComponent::applyQuestEvents( QuestLog& questLog, WalletComponent& wallet )
     {
         _listQuestEvent.clear();
         questLog.pollEvents( _listQuestEvent );
-        const int32 completedCount = _campaign.applyQuestEvents( _listQuestEvent, wallet );
+        const int32 completedCount = _campaign.applyQuestEvents( _listQuestEvent, wallet.getWallet(), wallet.getCurrency() );
         if ( completedCount <= 0 )
             return;
         getSoundQueue().queueEvent( _questSound );
-        SW_LOG_INFO_ID( "Adventure.QuestCompleted", "[Adventure] %# quest(s) completed - gold %#, hearts %#", completedCount, wallet.getBalance( Wallet::getDefaultCurrency() ),
+        SW_LOG_INFO_ID( "Adventure.QuestCompleted", "[Adventure] %# quest(s) completed - gold %#, hearts %#", completedCount, wallet.getWallet().getBalance( wallet.getCurrency() ),
                         _campaign.getVitals().getHeartCount() );
     }
 

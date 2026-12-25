@@ -109,6 +109,8 @@ namespace sw
         vector<CatalogKey<CharacterAppearanceDef>> _listVillagerPreset{};
         PROPERTY( Category = "Significance", DisplayName = "Villager Significance", Tooltip = "Update rate tiers of the villagers by effective distance; the last tier simplifies their schedule" )
         SignificanceTierCatalog _villagerSignificance{};
+        PROPERTY( DefaultName, Category = "Significance", DisplayName = "Villager Tag", Tooltip = "Significance tag of the villager prefab this table applies to" )
+        hashed_string _villagerTag{ "villager" };
         PROPERTY( Category = "Navigation", DisplayName = "Nav Origin", Tooltip = "World corner of cell (0, 0) of the village nav grid", Units = m )
         float3 _navOrigin{};
         PROPERTY( Category = "Navigation", DisplayName = "Nav Width", Tooltip = "Cells along X (required)", Min = 0 )
@@ -133,6 +135,8 @@ namespace sw
         float32 _bodySlowDistance{ 1.0f };
         PROPERTY( Category = "Friendship", DisplayName = "Talk Radius", Tooltip = "The farmer can talk to a villager scheduled within this distance", Min = 0.0, Units = m )
         float32 _talkRadius{ 3.0f };
+        PROPERTY( DefaultName, Category = "Friendship", DisplayName = "Talk Interrupt", Tooltip = "Interruption of the schedule data that stops a villager while talking" )
+        hashed_string _talkInterrupt{ "Talk" };
         PROPERTY( Transient, ReadOnly, Watch = "Village.TalkCount", Tooltip = "Times the farmer talked to a villager since the scene started" )
         int32 _talkCount{ 0 };
 

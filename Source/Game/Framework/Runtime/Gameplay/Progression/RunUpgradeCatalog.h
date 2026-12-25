@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -113,6 +114,8 @@ namespace sw
         /** @brief @p deathCount 번째 죽음(1 부터)의 대사입니다. 대사가 없거나 죽은 적이 없으면 nullptr 입니다. */
         const RunDialogueLine* findDeathDialogue( int32 deathCount ) const;
         size_t                 getDeathDialogueCount() const { return _listDeathLine.size(); }
+        /** @brief 선택지의 능력치 이름이 모두 판이 읽는 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
+        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "RunUpgradeCatalog"; ///< 루트 원소(`XMLCatalog`)

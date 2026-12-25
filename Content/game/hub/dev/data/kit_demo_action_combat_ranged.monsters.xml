@@ -4,6 +4,8 @@
   탄 arena_fireball 은 공용 탄 표(common/resource/data/common.projectiles.xml)의 것이다 — 피해 18, 속도 14. 플레이어 체력 100 이라 여섯 발에 쓰러진다.
 -->
 <MonsterCatalog>
+	<!-- 게임 기능 ActionCombat 가 받는 이름 Combatant 의 오브젝트에 주는 어빌리티 세트(AbilityCatalog) -->
+	<Combatant abilitySet="ActionCombat.Combatant"/>
 	<Monster id="ranged_shooter" name="Ranged Shooter" archetype="RangedShooter">
 		<Stats hp="500" maxHP="500" atk="6" def="4" speed="0" radius="0.5" invincibility="0"/>
 		<AI coolTime="2" firstDelay="1"/>

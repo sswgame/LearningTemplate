@@ -150,6 +150,9 @@ namespace sw
         PROPERTY()
         DataPath _statCatalog; ///< 플레이어 통계 · 업적 정의(`*.stats.xml`, `StatCatalog`). 적으면 `PlayerStatsSubsystem` 이 통계 → 업적 → 플랫폼 서비스를 잇는다. 적었는데 못 읽으면 게임 초기화가 실패한다. 적지 않으면 통계 없음
 
+        PROPERTY()
+        DataPath _contentRating; ///< 연령 등급의 공용 선언(`*.contentrules.xml`, `ContentRuleCatalog`). 적으면 `ContentRatingSubsystem` 이 규칙 · 지역 등급 · 정책을 여기서 읽는다. 적었는데 못 읽으면 게임 초기화가 실패한다. 적지 않으면 등급 없는 게임이다(막는 것이 없다)
+
         PROPERTY( Name = "gameFeatures" )
         vector<hashed_string> _listGameFeature{}; ///< 게임 범위에 켤 게임 기능 이름(`SW_GAME_FEATURE`, 적은 순서). 게임 인스턴스가 `onInitialize` 뒤 첫 씬 전에 켜 인스턴스 내내 둔다(언리얼 Game Features 의 늘 켜진 기능). 켜지 못하면 게임 초기화가 실패한다. 그 기능이 읽는 카탈로그는 이 파일의 데이터 항목에 경로가 있으면 선언된 것이다
 

@@ -123,7 +123,7 @@ namespace sw
         void handleHit( const HitInfo& hit );
         /** @brief 쌓인 맞음을 지금 포즈의 표면에 찍습니다 — 살에 상처 · 피, 옷에 피와 (켰으면) 찢김. */
         void paintHits( CharacterAppearanceComponent& appearance );
-        /** @brief 홍조(`Flush` 채널)를 감정 커브 · 게임 태그 · 운동(빠른 이동) · 추위(쌓인 눈) 가운데 가장 큰 것으로 서서히 옮깁니다. */
+        /** @brief 홍조(`_flushChannel`)를 감정 커브 · 게임 태그 · 운동(빠른 이동) · 추위(`_snowChannel` 에 쌓인 눈) 가운데 가장 큰 것으로 서서히 옮깁니다. */
         void updateFlush( CharacterAppearanceComponent& appearance, float32 seconds );
         /** @brief 알림 이벤트 `_wipeEvent`(손으로 닦기, `GameObjectEvents::_animationNotify`)가 화장 층을 아래로 끕니다. */
         void handleAnimationNotify( const AnimationNotifyInfo& notify );
@@ -158,8 +158,18 @@ namespace sw
         float32 _fluidSmearStrength{ 0.6f };
         PROPERTY( Category = "Damage", DisplayName = "Hit Paint Radius", Min = 0.0, Tooltip = "UV radius of the wound, blood and tear stamp of one hit" )
         float32 _hitPaintRadius{ 0.035f };
+        PROPERTY( DefaultName, Category = "Damage", DisplayName = "Wound Channel", Tooltip = "Surface channel a hit paints on the skin" )
+        hashed_string _woundChannel{ "Wound" };
+        PROPERTY( DefaultName, Category = "Damage", DisplayName = "Hit Stain Channel", Tooltip = "Surface channel a hit paints on skin and clothing (only when the content rules show blood)" )
+        hashed_string _hitStainChannel{ "Blood" };
+        PROPERTY( DefaultName, Category = "Damage", DisplayName = "Tear Channel", Tooltip = "Surface channel that cuts the clothing (Clothing Damage)" )
+        hashed_string _tearChannel{ "Tear" };
         PROPERTY( DefaultName, Category = "Flush", DisplayName = "Flush Trigger", Tooltip = "Animator curve or manual trigger that raises the emotional flush" )
         hashed_string _flushTrigger{ "Flush" };
+        PROPERTY( DefaultName, Category = "Flush", DisplayName = "Flush Channel", Tooltip = "Surface channel the flush raises" )
+        hashed_string _flushChannel{ "Flush" };
+        PROPERTY( DefaultName, Category = "Flush", DisplayName = "Snow Channel", Tooltip = "Surface channel whose snow gives the cold flush" )
+        hashed_string _snowChannel{ "Snow" };
         PROPERTY( Category = "Flush", DisplayName = "Flush Tag", Tooltip = "Game tag that raises the flush while the object has it (empty: none)" )
         TagID _flushTag{};
         PROPERTY( Category = "Flush", DisplayName = "Run Flush Speed", Min = 0.0, Tooltip = "Moving faster than this (m/s) builds up an exercise flush" )

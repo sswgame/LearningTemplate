@@ -57,6 +57,31 @@ namespace sw
     };
 
     /**
+     * @struct SceneMeshKeys
+     * @brief 씬 쿠킹이 메시 형식(`SceneMeshTypeNames`)에서 이름으로 찾고 XML 에 쓰는 칸 이름입니다.
+     * @details 형식 이름과 같은 까닭(씬은 메시를 모른다)으로 글이다. 찾기와 쓰기가 같은 상수를 써 한쪽만 바뀌지 않고, 멤버 이름과 어긋나면 테스트(`StreamingHLODCookTest`)가 진다.
+     */
+    struct SceneMeshKeys
+    {
+        static constexpr const utf8* kMeshID        = "_meshID";
+        static constexpr const utf8* kMaterialPath  = "_materialPath";
+        static constexpr const utf8* kSectionName   = "_sectionName";
+        static constexpr const utf8* kRenderFlags   = "_renderFlags";
+        static constexpr const utf8* kStatic        = "_bStatic";     ///< `MeshComponent` 에만 있다
+        static constexpr const utf8* kVisible       = "_bVisible";    ///< `MeshComponent` 에만 있다
+        static constexpr const utf8* kCustomData0   = "_customData0"; ///< `MeshComponent` 에만 있다
+        static constexpr const utf8* kCustomData1   = "_customData1"; ///< `MeshComponent` 에만 있다
+        static constexpr const utf8* kLocalPosition = "_localPosition";
+        static constexpr const utf8* kLocalRotation = "_localRotation";
+        static constexpr const utf8* kLocalScale    = "_localScale";
+        static constexpr const utf8* kInstanceList  = "_listInstance"; ///< `InstancedMeshComponent` 의 자리 목록
+        static constexpr const utf8* kPartList      = "_listPart";     ///< `InstancedMeshComponent` 의 합칠 부품 목록
+        static constexpr const utf8* kPosition      = "_position";     ///< `InstancedMeshTransform` · `HLODMeshPart`
+        static constexpr const utf8* kRotation      = "_rotation";     ///< `InstancedMeshTransform` · `HLODMeshPart`
+        static constexpr const utf8* kScale         = "_scale";        ///< `InstancedMeshTransform` · `HLODMeshPart`
+    };
+
+    /**
      * @struct SceneCellSplitter
      * @brief 파일 머리말 참고.
      */

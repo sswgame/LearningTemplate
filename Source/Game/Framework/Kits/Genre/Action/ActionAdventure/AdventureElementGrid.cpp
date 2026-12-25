@@ -3,168 +3,115 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureElementGrid.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Math/MathUtil.h"
-
-#include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
+#include "Core/Log/Logger.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
-    namespace
+    optional<AdventureMaterial> AdventureElementGrid::RuleIndices::findMaterial( int32 material ) const
     {
-        struct AdventureElementGridInternal
-        {
-            /** @brief 표의 알림 이름입니다. 열거자 이름과 같다(읽을 때는 `tryParseEnum`). */
-            static hashed_string makeEventName( AdventureElementEventKind kind ) { return hashed_string( getEnumName( kind ) ); }
+        AdventureMaterial found{ AdventureMaterial::Empty };
+        const auto        isSame = [this, material]( AdventureMaterial key )
+        { return _arrMaterial[key] == material; };
+        return tryGetEnumIf( isSame, found ) ? optional<AdventureMaterial>{ found } : nullopt;
+    }
 
-            static ElementStimulusRule makeRule( AdventureElementEventKind kind )
-            {
-                ElementStimulusRule rule;
-                rule._event = makeEventName( kind );
-                return rule;
-            }
-        };
-    } // namespace
-
-    AdventureElementGrid::AdventureElementGrid( RuleSet&& rules, ElementGrid&& grid )
-        : _rules{ std::move( rules ) }
+    AdventureElementGrid::AdventureElementGrid( shared_ptr<const ElementRuleCatalog> pTable, const RuleIndices& indices, ElementGrid&& grid )
+        : _pTable{ std::move( pTable ) }
+        , _indices{ indices }
         , _grid{ std::move( grid ) }
         , _listGridEvent{}
         , _eventBuffer{}
         , _revision{ IdentityToken::make() }
     {
-        _grid.setTable( _rules._table ); // 격자는 옮기기 전의 표를 가리켰다
     }
 
-    AdventureElementGrid::AdventureElementGrid( const AdventureElementGrid& other )
-        : _rules{ other._rules }
-        , _grid{ other._grid }
-        , _listGridEvent{}
-        , _eventBuffer{ other._eventBuffer }
-        , _revision{ other._revision }
+    optional<AdventureElementGrid::RuleIndices> AdventureElementGrid::findRuleIndices( const ElementRuleCatalog& table )
     {
-        _grid.setTable( _rules._table );
+        bool       bAllFound = true;
+        const auto require   = [&bAllFound]( const optional<int32>& found, const utf8* pElement, const utf8* pName )
+        {
+            if ( found.has_value() )
+                return *found;
+            SW_LOG_ERROR_ID( "AdventureElementGrid.TableMissesName", "원소 규칙 테이블에 <%# id=\"%#\"> 가 없다 - 화학 격자를 만들지 않는다", pElement, pName );
+            bAllFound = false;
+            return constant::invalid_index::kInt32;
+        };
+        RuleIndices indices;
+        for ( const AdventureMaterial material : EnumRange<AdventureMaterial>{} )
+        {
+            const utf8* const pName        = getEnumName( material );
+            indices._arrMaterial[material] = require( table.findMaterial( hashed_string( pName ) ), "Material", pName );
+        }
+        indices._burningStatus    = require( table.findStatus( ElementRuleCatalog::kBurningStatus ), "Status", ElementRuleCatalog::kBurningStatus );
+        indices._chargedStatus    = require( table.findStatus( ElementRuleCatalog::kChargedStatus ), "Status", ElementRuleCatalog::kChargedStatus );
+        indices._updraftFlag      = require( table.findFlag( "Updraft" ), "Flag", "Updraft" );
+        indices._fireStimulus     = require( table.findStimulus( "Fire" ), "Stimulus", "Fire" );
+        indices._iceStimulus      = require( table.findStimulus( "Ice" ), "Stimulus", "Ice" );
+        indices._electricStimulus = require( table.findStimulus( "Electric" ), "Stimulus", "Electric" );
+        return bAllFound ? optional<RuleIndices>{ indices } : nullopt;
     }
 
-    AdventureElementGrid& AdventureElementGrid::operator=( const AdventureElementGrid& other )
+    bool AdventureElementGrid::hasOnlyKnownMaterials( const ElementRuleCatalog& table, const RuleIndices& indices )
     {
-        if ( this == &other )
-            return *this;
-        _rules       = other._rules;
-        _grid        = other._grid;
-        _eventBuffer = other._eventBuffer;
-        _revision    = other._revision;
-        _grid.setTable( _rules._table );
-        return *this;
+        if ( indices._arrMaterial[AdventureMaterial::Empty] != 0 )
+        {
+            SW_LOG_ERROR_ID( "AdventureElementGrid.EmptyIsNotFirst", "원소 규칙 테이블의 첫 <Material> 이 Empty 가 아니다 - 기반 격자는 빈 칸을 첫 재질로 둔다" );
+            return false;
+        }
+        const auto isKnown = [&table, &indices]( const optional<int32>& material )
+        {
+            if ( material.has_value() == false || indices.findMaterial( *material ).has_value() )
+                return true;
+            SW_LOG_ERROR_ID( "AdventureElementGrid.UnknownMaterial", "원소 규칙이 칸을 '%#' 로 바꾸는데 AdventureMaterial 에 없는 재질이다", table.getMaterials()[static_cast<size_t>( *material )]._id.c_str() );
+            return false;
+        };
+        bool bAllKnown = true;
+        for ( const ElementStimulusDef& stimulus : table.getStimuli() )
+        {
+            for ( const ElementStimulusRule& rule : stimulus._listRule )
+            {
+                bAllKnown = isKnown( rule._setMaterial ) && bAllKnown;
+            }
+        }
+        for ( const ElementStepRule& rule : table.getStepRules() )
+        {
+            bAllKnown = isKnown( rule._setMaterial ) && bAllKnown;
+        }
+        return bAllKnown;
     }
 
-    void AdventureElementGrid::RuleSet::populate()
+    optional<AdventureElementGrid> AdventureElementGrid::make( int32 width, int32 height, shared_ptr<const ElementRuleCatalog> pTable )
     {
-        using Internal = AdventureElementGridInternal;
-        _table.clear();
-        _table.setStepTime( _settings._stepTime.toSecondsFloat32() );
-        // 이 표는 코드가 정한 것이라 더하기는 실패하지 않는다(실패하면 결함 — value 가 단언한다).
-        const int32 flammable  = _table.addFlag( "Flammable" ).value();
-        const int32 conductive = _table.addFlag( "Conductive" ).value();
-        _updraftFlag           = _table.addFlag( "Updraft" ).value();
-        _burningStatus         = _table.addStatus( "Burning", ElementStatusKind::Age ).value();
-        _chargedStatus         = _table.addStatus( "Charged", ElementStatusKind::Countdown, _settings._chargeSteps ).value();
-        // 재질 번호는 `AdventureMaterial` 의 순서와 같다
-        const int32 empty = _table.addMaterial( "Empty", {} ).value();
-        const int32 grass = _table.addMaterial( "Grass", { hashed_string( "Flammable" ), hashed_string( "Updraft" ) } ).value();
-        const int32 wood  = _table.addMaterial( "Wood", { hashed_string( "Flammable" ) } ).value();
-        (void)_table.addMaterial( "Metal", { hashed_string( "Conductive" ) } ).value();
-        const int32 water = _table.addMaterial( "Water", { hashed_string( "Conductive" ) } ).value();
-        const int32 ice   = _table.addMaterial( "Ice", {} ).value();
-        _table.setMaterialParam( grass, "burnSteps", _settings._grassBurnSteps );
-        _table.setMaterialParam( wood, "burnSteps", _settings._woodBurnSteps );
-
-        _fireStimulus             = _table.addStimulus( "Fire" );
-        ElementStimulusRule melt  = Internal::makeRule( AdventureElementEventKind::Melted );
-        melt._material            = ice;
-        melt._setMaterial         = water;
-        ElementStimulusRule light = Internal::makeRule( AdventureElementEventKind::Ignited );
-        light._flag               = flammable;
-        light._without            = _burningStatus;
-        light._addStatus          = _burningStatus;
-        _table.addStimulusRule( _fireStimulus, melt );
-        _table.addStimulusRule( _fireStimulus, light );
-
-        _iceStimulus                   = _table.addStimulus( "Ice" );
-        ElementStimulusRule extinguish = Internal::makeRule( AdventureElementEventKind::Extinguished );
-        extinguish._status             = _burningStatus;
-        extinguish._removeStatus       = _burningStatus;
-        ElementStimulusRule freeze     = Internal::makeRule( AdventureElementEventKind::Frozen );
-        freeze._material               = water;
-        freeze._setMaterial            = ice;
-        freeze._removeStatus           = _chargedStatus;
-        _table.addStimulusRule( _iceStimulus, extinguish );
-        _table.addStimulusRule( _iceStimulus, freeze );
-
-        // 부도체에 떨어진 번개는 그 칸에만 작용한다. 그 위의 생물은 게임이 처리한다.
-        _electricStimulus           = _table.addStimulus( "Electric" );
-        ElementStimulusRule conduct = Internal::makeRule( AdventureElementEventKind::Electrified );
-        conduct._flag               = conductive;
-        conduct._floodStatus        = _chargedStatus;
-        conduct._floodThrough       = conductive;
-        ElementStimulusRule strike  = Internal::makeRule( AdventureElementEventKind::Electrified );
-        strike._addStatus           = _chargedStatus;
-        _table.addStimulusRule( _electricStimulus, conduct );
-        _table.addStimulusRule( _electricStimulus, strike );
-
-        ElementStepRule burnOut;
-        burnOut._kind        = ElementStepRuleKind::Expire;
-        burnOut._status      = _burningStatus;
-        burnOut._stepsParam  = hashed_string( "burnSteps" );
-        burnOut._setMaterial = empty;
-        burnOut._event       = Internal::makeEventName( AdventureElementEventKind::BurnedOut );
-        ElementStepRule thaw;
-        thaw._kind        = ElementStepRuleKind::Convert;
-        thaw._status      = _burningStatus;
-        thaw._material    = ice;
-        thaw._setMaterial = water;
-        thaw._event       = Internal::makeEventName( AdventureElementEventKind::Melted );
-        ElementStepRule spread;
-        spread._kind       = ElementStepRuleKind::Spread;
-        spread._status     = _burningStatus;
-        spread._toFlag     = flammable;
-        spread._after      = _settings._spreadDelaySteps;
-        spread._pattern    = ElementSpreadPattern::Wind;
-        spread._bCrosswind = _settings._bCrosswindSpread;
-        spread._event      = Internal::makeEventName( AdventureElementEventKind::Ignited );
-        _table.addStepRule( burnOut );
-        _table.addStepRule( thaw );
-        _table.addStepRule( spread );
-    }
-
-    optional<AdventureElementGrid> AdventureElementGrid::make( int32 width, int32 height, const AdventureElementRules& settings )
-    {
-        if ( ConfigRangeUtil::validateRanges( settings, "AdventureElementGrid" ) == false )
-            return nullopt;
         if ( width < 1 || height < 1 )
         {
             SW_LOG_ERROR_ID( "AdventureElementGrid.AdventureElementGridRefusedSizeX", "AdventureElementGrid: refused size %#x%# (both need 1 or more)", width, height );
             return nullopt;
         }
-        RuleSet rules;
-        rules._settings = settings;
-        rules.populate();
-        optional<ElementGrid> grid = ElementGrid::make( width, height, rules._table );
+        if ( pTable == nullptr )
+        {
+            SW_LOG_ERROR_ID( "AdventureElementGrid.NoTable", "원소 규칙 테이블이 없다 - 화학 격자를 만들지 않는다" );
+            return nullopt;
+        }
+        const optional<RuleIndices> indices = findRuleIndices( *pTable );
+        if ( indices.has_value() == false || hasOnlyKnownMaterials( *pTable, *indices ) == false )
+            return nullopt; // 까닭은 두 검사가 남겼다
+        optional<ElementGrid> grid = ElementGrid::make( width, height, *pTable );
         if ( grid.has_value() == false )
             return nullopt;
-        return AdventureElementGrid{ std::move( rules ), std::move( *grid ) };
+        return AdventureElementGrid{ std::move( pTable ), *indices, std::move( *grid ) };
     }
 
     void AdventureElementGrid::setMaterial( const int2& cell, AdventureMaterial material )
     {
-        _grid.setMaterial( cell, static_cast<int32>( material ) );
+        _grid.setMaterial( cell, _indices._arrMaterial[material] );
         _revision = IdentityToken::make();
     }
 
     AdventureMaterial AdventureElementGrid::getMaterial( const int2& cell ) const
     {
-        return static_cast<AdventureMaterial>( _grid.getMaterial( cell ) );
+        return _indices.findMaterial( _grid.getMaterial( cell ) ).value(); // `make` 와 읽기가 다른 재질을 들이지 않는다
     }
 
     void AdventureElementGrid::setWind( const int2& wind )
@@ -182,17 +129,17 @@ namespace sw
 
     bool AdventureElementGrid::applyFire( const int2& cell )
     {
-        return applyStimulus( cell, _rules._fireStimulus ) > 0;
+        return applyStimulus( cell, _indices._fireStimulus ) > 0;
     }
 
     bool AdventureElementGrid::applyIce( const int2& cell )
     {
-        return applyStimulus( cell, _rules._iceStimulus ) > 0;
+        return applyStimulus( cell, _indices._iceStimulus ) > 0;
     }
 
     int32 AdventureElementGrid::applyElectric( const int2& cell )
     {
-        return applyStimulus( cell, _rules._electricStimulus );
+        return applyStimulus( cell, _indices._electricStimulus );
     }
 
     void AdventureElementGrid::step()
@@ -228,17 +175,17 @@ namespace sw
 
     bool AdventureElementGrid::isBurning( const int2& cell ) const
     {
-        return _grid.hasStatus( cell, _rules._burningStatus );
+        return _grid.hasStatus( cell, _indices._burningStatus );
     }
 
     bool AdventureElementGrid::isCharged( const int2& cell ) const
     {
-        return _grid.hasStatus( cell, _rules._chargedStatus );
+        return _grid.hasStatus( cell, _indices._chargedStatus );
     }
 
     bool AdventureElementGrid::hasUpdraft( const int2& cell ) const
     {
-        return isBurning( cell ) && _grid.hasFlag( cell, _rules._updraftFlag );
+        return isBurning( cell ) && _grid.hasFlag( cell, _indices._updraftFlag );
     }
 
     void AdventureElementGrid::collectUpdraft( vector<int2>& outListCell ) const
@@ -256,7 +203,7 @@ namespace sw
 
     int32 AdventureElementGrid::countBurning() const
     {
-        return _grid.countStatus( _rules._burningStatus );
+        return _grid.countStatus( _indices._burningStatus );
     }
 
     uint64 AdventureElementGrid::computeStateHash() const
@@ -269,6 +216,14 @@ namespace sw
         io.value( _grid ); // 격자가 크기 불일치와 깨진 데이터를 스스로 거절한다
         if ( io.isReading() )
         {
+            for ( int32 y = 0; y < _grid.getHeight(); ++y )
+            {
+                for ( int32 x = 0; x < _grid.getWidth(); ++x )
+                {
+                    if ( _indices.findMaterial( _grid.getMaterial( int2{ x, y } ) ).has_value() == false )
+                        io.fail(); // 표에는 있지만 이 키트가 놓지 않는 재질 — 깨진 바이트다
+                }
+            }
             _revision = IdentityToken::make();
             _listGridEvent.clear();
             _eventBuffer.clear();

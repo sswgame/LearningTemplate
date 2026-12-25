@@ -53,6 +53,15 @@ namespace sw
     {
         if ( acquireRequired( _lifeDataPath, _pLife ) == false || acquireRequired( _recipeDataPath, _pRecipes ) == false )
             return false;
+        const ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
+        if ( pReputation != nullptr && pReputation->isOpen() )
+        {
+            for ( const FarmAnimalDef& animal : _pLife->getAnimals() )
+            {
+                if ( pReputation->requireReputation().hasRequiredActivities( animal._id, { BondRules::kPetActivity, BondRules::kFeedActivity } ) == false )
+                    return false;
+            }
+        }
         _state = FarmLifeState{};
         return true;
     }
