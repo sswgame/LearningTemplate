@@ -80,6 +80,23 @@ namespace
     </Gate>)";
 } // namespace
 
+/** @brief [BossRaidEncounterTest] 전투가 읽지 않는 능력치의 각인은 카탈로그가 거절하고, 등 뒤 피해는 각인만 준다 */
+SW_TEST_CASE( BossRaidEncounterTest, UnknownStatNamesAreRefused )
+{
+    SW_EXPECT_LOG( "StatBlock.UnknownName" );
+    BossRaidCatalog catalog;
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<BossRaidCatalog skillPoints="2" engravingPoints="2" gemCount="1"><Engraving id="ambush"><Stats back="0.1"/></Engraving></BossRaidCatalog>)", "BossRaidTest" ) );
+    BossRaidCatalog typo;
+    SW_EXPECT_FALSE( typo.loadFromDetachedText( R"(<BossRaidCatalog skillPoints="2" engravingPoints="2" gemCount="1"><Engraving id="grudge"><Stats damge="0.1"/></Engraving></BossRaidCatalog>)", "BossRaidTest" ) );
+
+    SkillTreeCatalog trees;
+    SW_REQUIRE_TRUE( trees.loadFromDetachedText( kTreeXML, "BossRaidTest" ) );
+    SW_EXPECT_TRUE( trees.validateStatNames( BossRaidStat::kArrSkillName ) );
+    SkillTreeCatalog backTree;
+    SW_REQUIRE_TRUE( backTree.loadFromDetachedText( R"(<SkillTreeCatalog><Tree id="t"><Skill id="ambush"><Stats back="0.5"/></Skill></Tree></SkillTreeCatalog>)", "BossRaidTest" ) );
+    SW_EXPECT_FALSE( backTree.validateStatNames( BossRaidStat::kArrSkillName ) );
+}
+
 SW_TEST_CASE( BossRaidEncounterTest, BuildKeepsPointAndGemBudgets )
 {
     Raid raid;

@@ -185,10 +185,13 @@ namespace sw
             SW_LOG_ERROR_ID( "MonsterHunt.UnknownMutagen", "Monster hunt game mode: the catalog has no mutagen '%#' - the contract does not open", mutagen.c_str() );
             return false;
         }
+        const utf8* const arrStatName[] = { _attackStat.c_str(), _pCatalog->getCombat()._intensityStat.c_str() }; // 판이 읽는 능력치 둘
+        if ( _pCatalog->validateStatNames( arrStatName ) == false )
+            return false;
         _skills.initialize( nullptr );
         if ( _skillTreeCatalog.empty() )
             return true;
-        if ( acquireRequired( _skillTreeCatalog.path(), _pSkillTreeCatalog ) == false )
+        if ( acquireRequired( _skillTreeCatalog.path(), _pSkillTreeCatalog ) == false || _pSkillTreeCatalog->validateStatNames( arrStatName ) == false )
             return false;
         const SkillTreeDef* const pTree = _pSkillTreeCatalog->find( _skillTree.key() );
         if ( pTree == nullptr )

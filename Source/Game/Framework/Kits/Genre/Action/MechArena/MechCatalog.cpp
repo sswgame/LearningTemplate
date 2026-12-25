@@ -113,7 +113,7 @@ namespace sw
     bool MechCatalog::loadClass( const XMLNode& node, ValidationContext& context )
     {
         const auto [def, bDefRead] = XMLFields::readProperties<MechClassDef>( node, context );
-        if ( bDefRead == false )
+        if ( bDefRead == false || def._modifier.validateNames( MechModifierName::kArrClassName, "Class", context ) == false )
             return false;
         _arrClassModifier[def._rangeClass] = def._modifier;
         return true;
@@ -169,6 +169,8 @@ namespace sw
             return false;
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode && skill._modifier.readAttributes( statNode, context ) == false )
+            return false;
+        if ( skill._modifier.validateNames( MechModifierName::kArrSkillName, skill._id.c_str(), context ) == false )
             return false;
         return GameDataXML::addUnique( skill, context, _catalogSkill );
     }

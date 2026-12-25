@@ -12,6 +12,8 @@
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
     const SkillDef* SkillTreeDef::findSkill( const hashed_string& skillID ) const
@@ -72,9 +74,29 @@ namespace sw
         return listUnlearnable;
     }
 
+    bool SkillTreeDef::validateStatNames( vector_reference<const utf8* const> listName, ValidationContext& context ) const
+    {
+        bool bValid = true;
+        for ( const SkillDef& skill : _listSkill )
+        {
+            bValid = skill._statsPerRank.validateNames( listName, skill._id.c_str(), context ) && bValid;
+        }
+        return bValid;
+    }
+
     // ------------------------------------------------------------------------------
     // SkillTreeCatalog
     // ------------------------------------------------------------------------------
+
+    bool SkillTreeCatalog::validateStatNames( vector_reference<const utf8* const> listName ) const
+    {
+        ValidationContext context( kXMLRootName );
+        for ( const SkillTreeDef& tree : getAll() )
+        {
+            (void)tree.validateStatNames( listName, context ); // 틀린 이름을 모두 적고 끝에서 판정한다
+        }
+        return context.report();
+    }
 
     XMLElementReadResult SkillTreeCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {

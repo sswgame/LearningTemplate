@@ -38,6 +38,27 @@ namespace sw
         Victory      ///< 마지막 구간을 버텼다
     };
 
+    /** @brief 판이 읽는 선택지 능력치(`RunUpgradeCatalog` 의 `<Stats>`)의 이름입니다. 그 밖의 이름을 적은 카탈로그로는 판을 열지 않는다. */
+    struct SurvivorsStat
+    {
+        static constexpr utf8 kDamage[]      = "damage"; ///< 여기부터 넷은 무기 하나의 값
+        static constexpr utf8 kCooldown[]    = "cooldown";
+        static constexpr utf8 kRange[]       = "range";
+        static constexpr utf8 kCount[]       = "count";
+        static constexpr utf8 kMight[]       = "might"; ///< 모든 무기의 피해 배율에 더한다
+        static constexpr utf8 kHaste[]       = "haste";
+        static constexpr utf8 kMaxHP[]       = "maxHP";
+        static constexpr utf8 kSpeed[]       = "speed";
+        static constexpr utf8 kMagnet[]      = "magnet";
+        static constexpr utf8 kGoldBonus[]   = "greed";
+        static constexpr utf8 kEnemyHealth[] = "enemyHealth";
+        static constexpr utf8 kEnemySpeed[]  = "enemySpeed";
+        static constexpr utf8 kEnemyDamage[] = "enemyDamage";
+        static constexpr utf8 kSpawnRate[]   = "spawnRate";
+
+        static constexpr const utf8* kArrName[] = { kDamage, kCooldown, kRange, kCount, kMight, kHaste, kMaxHP, kSpeed, kMagnet, kGoldBonus, kEnemyHealth, kEnemySpeed, kEnemyDamage, kSpawnRate };
+    };
+
     /** @brief 판의 조절 값입니다. 값은 데이터(디렉터의 `_rules`)가 정하고 코드 기본값은 없다. */
     REFLECT()
     struct SW_KIT_API SurvivorsRules

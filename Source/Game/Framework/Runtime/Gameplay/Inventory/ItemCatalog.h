@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -315,6 +316,11 @@ namespace sw
         const EnhanceLevelDef* findEnhanceLevel( const ItemDef& def, int32 level ) const;
         /** @brief 능력치 → 어트리뷰트 대응 목록입니다. */
         const vector<ItemStatAttributeDef>& getStatAttributes() const { return _statAttributeCatalog.getAll(); }
+        /**
+         * @brief 아이템 · 강화 단계의 능력치 이름이 모두 @p listName 안인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다.
+         * @details 한 게임만 쓰는 표에 부른다. 여러 게임이 함께 쓰는 표(`common.items.xml`)는 저마다 다른 이름을 읽으므로 부르지 않는다.
+         */
+        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "ItemCatalog"; ///< 루트 원소(`XMLCatalog`)

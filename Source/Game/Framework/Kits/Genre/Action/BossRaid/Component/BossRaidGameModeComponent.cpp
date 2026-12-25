@@ -77,6 +77,8 @@ namespace sw
                 return false;
             }
         }
+        if ( _pTrees->validateStatNames( BossRaidStat::kArrSkillName ) == false )
+            return false;
         _encounter = BossRaidEncounter{};
         _build.reset( *_pCatalog );
         openProgress();

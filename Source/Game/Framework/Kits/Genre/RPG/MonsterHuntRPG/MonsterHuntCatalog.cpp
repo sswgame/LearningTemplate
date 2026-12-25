@@ -11,6 +11,8 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
     bool MonsterHuntAlchemyFragment::load( const XMLNode& node, ValidationContext& context )
@@ -93,6 +95,27 @@ namespace sw
             }
         }
         return bReferenced ? result : XMLElementReadResult::makeFailed();
+    }
+
+    bool MonsterHuntCatalog::validateStatNames( vector_reference<const utf8* const> listName ) const
+    {
+        ValidationContext context( kXMLRootName );
+        const auto        validateStat = [&]( const hashed_string& ownerID, const hashed_string& statID )
+        {
+            StatBlock stat;
+            if ( statID.empty() == false )
+                stat.setValue( statID, 0.0f );
+            (void)stat.validateNames( listName, ownerID.c_str(), context ); // 틀린 이름을 모두 적고 끝에서 판정한다
+        };
+        for ( const MonsterHuntMutagenDef& mutagen : _mutagenCatalog.getAll() )
+        {
+            validateStat( mutagen._id, mutagen._statID );
+        }
+        for ( const MonsterHuntJobDef& job : _jobCatalog.getAll() )
+        {
+            validateStat( job._id, job._statID );
+        }
+        return context.report();
     }
 
     bool MonsterHuntCatalog::validateItems( const ItemCatalog& items ) const

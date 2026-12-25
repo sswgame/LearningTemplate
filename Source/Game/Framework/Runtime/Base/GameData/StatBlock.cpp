@@ -91,6 +91,24 @@ namespace sw
         return bRead;
     }
 
+    bool StatBlock::validateNames( vector_reference<const utf8* const> listName, const utf8* pOwnerName, ValidationContext& context ) const
+    {
+        bool bValid = true;
+        for ( const StatValue& value : _listValue )
+        {
+            bool bKnown = false;
+            for ( const utf8* pName : listName )
+            {
+                bKnown = bKnown || value._name == hashed_string( pName );
+            }
+            if ( bKnown )
+                continue;
+            context.addError( "StatBlock.UnknownName", "'%#' has a stat '%#' that nothing reads", pOwnerName, value._name.c_str() );
+            bValid = false;
+        }
+        return bValid;
+    }
+
     void StatBlock::serializeState( StateIO& io )
     {
         io.reflected( *this );
