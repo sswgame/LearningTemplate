@@ -16,12 +16,22 @@ namespace sw
         };
     } // namespace
 
+    NetPoseTrack::NetPoseTrack()
+        : _listSlot{}
+        , _renderClock{}
+        , _previousTick{ 0 }
+        , _secondsSinceSample{ 0.0f }
+        , _bTickPending{ SW_FALSE }
+    {
+    }
+
     void NetPoseTrack::clear()
     {
         _listSlot.clear();
         _renderClock.reset();
         _previousTick       = 0;
         _secondsSinceSample = 0.0f;
+        _bTickPending       = SW_FALSE;
     }
 
     bool NetPoseTrack::beginSample( uint32 serverTick, Duration sampleInterval )
@@ -38,6 +48,7 @@ namespace sw
         }
         _renderClock.setSampleInterval( sampleInterval );
         _renderClock.observeSample( serverTick );
+        _bTickPending = SW_TRUE;
         return true;
     }
 
@@ -70,7 +81,9 @@ namespace sw
     {
         if ( _renderClock.hasSample() == false )
             return;
-        clock.observe( _renderClock.getNewestTick() );
+        if ( _bTickPending == SW_TRUE )
+            clock.observe( _renderClock.getNewestTick() );
+        _bTickPending = SW_FALSE;
         _renderClock.follow( clock );
         _secondsSinceSample = MathUtil::max( 0.0f, static_cast<float32>( clock.getServerTick() - static_cast<float64>( _renderClock.getNewestTick() ) ) * NetClock::kTickStep );
         for ( Slot& slot : _listSlot )

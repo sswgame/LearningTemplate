@@ -93,7 +93,7 @@ namespace sw
         const HiddenRoleRound& getRound() const { return _round; }
         const HiddenRoleRules& getRules() const { return _rules; }
         /** @brief 사람 @p index 를 그릴 자리입니다. 서버를 따르는 판은 받은 표본 사이를 이은 자리이고, 스스로 돌리는 판과 안 보이는 사람은 판의 자리입니다. */
-        float2 findShownPosition( int32 index ) const;
+        float2 computeShownPosition( int32 index ) const;
         /** @brief 마지막 사건을 화면 문장으로 만듭니다. 없으면 빈 글입니다. */
         string describeEvent() const;
 

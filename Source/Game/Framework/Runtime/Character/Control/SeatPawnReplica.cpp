@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Control/SeatPawnReplica.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -24,8 +25,8 @@ namespace sw
         {
             static constexpr float32 kPredictionTolerance = 0.25f; ///< 확인된 입력 때의 예측이 이보다 어긋나면 내 몸을 고친다(m, 60 Hz 걷기 4 걸음)
             static constexpr float32 kLocalTolerance      = 0.5f;  ///< 예측 기록이 없는 내 몸은 이보다 어긋날 때만 서버 자리로 옮긴다(m)
-            static constexpr float32 kJumpDistance        = 2.0f;  ///< 표본 사이가 이보다 멀면 순간 이동이다(m, 잇지 않는다)
-            static constexpr int32   kSampleCapacity      = 16;    ///< 남의 몸 표본(약 1 초)
+            static constexpr float32 kJumpDistance        = 2.0f;  ///< 그려진 몸이 그릴 자리와 이보다 멀면 순간 이동으로 놓는다(m)
+            static constexpr float32 kRemoteMoveSpeed     = 15.0f; ///< 남의 몸이 달리고 떨어지며 내는 속력의 위끝(m/s). 이 두 배를 넘게 옮기면 순간 이동이다(`NetPoseTrack::observe`)
 
             static int32 getButtonCount( const PawnComponent& pawn )
             {
@@ -116,18 +117,9 @@ namespace sw
         }
     }
 
-    void SeatPawnReplica::observeState( GameObjectManager& manager, uint32 serverTick )
+    void SeatPawnReplica::observeState( uint32 serverTick )
     {
-        if ( _renderClock.hasSample() && serverTick < _renderClock.getNewestTick() )
-        {
-            _listRemoteBody.clear();
-            _renderClock.reset();
-        }
-        _renderClock.setSampleInterval( Duration::fromSeconds( static_cast<float64>( SeatNetSessionComponent::kStateStride ) * NetClock::kTickStep ) );
-        _renderClock.observeSample( serverTick );
-        SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
-        if ( link.isBound() )
-            link.getServerClock().observe( serverTick );
+        _bNewSample = _remoteTrack.beginSample( serverTick, Duration::fromSeconds( static_cast<float64>( SeatNetSessionComponent::kStateStride ) * NetClock::kTickStep ) );
     }
 
     void SeatPawnReplica::recordPrediction( const GameObject& body, uint32 sequence )
@@ -171,44 +163,25 @@ namespace sw
         }
     }
 
-    void SeatPawnReplica::observeRemote( size_t slot, uint32 serverTick, const float3& position, float32 yaw )
+    void SeatPawnReplica::observeRemote( size_t slot, const float3& position, float32 yaw )
     {
-        using Internal = SeatPawnReplicaInternal;
-        if ( _listRemoteBody.size() <= slot )
-            _listRemoteBody.resize( slot + 1 );
-        RemoteBody& remote = _listRemoteBody[slot];
-        if ( remote._bSampled == false )
-            remote._buffer.initialize( Internal::kSampleCapacity );
-        else if ( ( position - remote._newest._position ).getLength() > Internal::kJumpDistance )
-            ++remote._newest._jumpCount;
-        remote._newest._position = position;
-        remote._newest._yaw      = yaw;
-        remote._bSampled         = true;
-        remote._buffer.insert( serverTick, remote._newest, true );
+        if ( _bNewSample )
+            _remoteTrack.observe( slot, position, yaw, SeatPawnReplicaInternal::kRemoteMoveSpeed );
     }
 
     void SeatPawnReplica::advanceClock( GameObjectManager& manager )
     {
-        const SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
+        SceneNetContextSubsystem& link = manager.getSubsystem<SceneNetContextSubsystem>();
         if ( link.isBound() )
-            _renderClock.follow( link.getServerClock() );
-        _renderTick = _renderClock.getRenderTick();
+            _remoteTrack.follow( link.getServerClock() );
     }
 
     void SeatPawnReplica::placeRemote( size_t slot, GameObject& body )
     {
-        if ( slot >= _listRemoteBody.size() || _listRemoteBody[slot]._bSampled == false )
+        const optional<NetTrackPose> pose = _remoteTrack.findPose( slot );
+        if ( pose.has_value() == false )
             return;
-        RemoteBody&                                    remote = _listRemoteBody[slot];
-        const InterpolationBuffer<BodySample>::Sample* pFrom  = nullptr;
-        const InterpolationBuffer<BodySample>::Sample* pTo    = nullptr;
-        NetSampleRatio                                 ratio  = NetSampleRatio::makeHeld();
-        if ( remote._buffer.findBracket( _renderTick, pFrom, pTo, ratio ) == InterpolationBracketKind::Empty )
-            return;
-        ratio.breakAt( pFrom->_value._jumpCount, pTo->_value._jumpCount );
-        const float3  position = ratio.interpolate( pFrom->_value._position, pTo->_value._position );
-        const float32 yaw      = ratio.interpolateAngle( pFrom->_value._yaw, pTo->_value._yaw );
-        remote._buffer.removeConsumed( _renderTick );
+        const float3& position = pose->_position;
 
         CharacterMovementComponent* pMovement = body.getComponent<CharacterMovementComponent>();
         if ( pMovement != nullptr )
@@ -223,11 +196,11 @@ namespace sw
             pScene->setWorldPosition( position );
         if ( pMovement != nullptr )
         {
-            pMovement->setFacingYaw( yaw );
+            pMovement->setFacingYaw( pose->_yaw );
             return;
         }
         float3 rotation = pScene->getLocalRotation();
-        rotation._y     = yaw;
+        rotation._y     = pose->_yaw;
         pScene->setLocalRotation( rotation );
     }
 } // namespace sw

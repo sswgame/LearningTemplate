@@ -527,26 +527,26 @@ namespace sw
         return true;
     }
 
-    void BossRaidGameModeComponent::followHostClock()
+    void BossRaidGameModeComponent::followServerClock()
     {
         SceneNetContextSubsystem& link = getOwner().getMutableManager()->getSubsystem<SceneNetContextSubsystem>();
         if ( link.isBound() )
             _hostTrack.follow( link.getServerClock() );
     }
 
-    float2 BossRaidGameModeComponent::findShownMemberPosition( int32 index ) const
+    float2 BossRaidGameModeComponent::computeShownMemberPosition( int32 index ) const
     {
         const optional<NetTrackPose> pose = _hostTrack.findPose( static_cast<size_t>( index ) );
         return pose.has_value() ? float2{ pose->_position._x, pose->_position._z } : _encounter.getMembers()[static_cast<size_t>( index )]._position;
     }
 
-    float2 BossRaidGameModeComponent::findShownBossPosition() const
+    float2 BossRaidGameModeComponent::computeShownBossPosition() const
     {
         const optional<NetTrackPose> pose = _hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
         return pose.has_value() ? float2{ pose->_position._x, pose->_position._z } : _encounter.getBossPosition();
     }
 
-    float2 BossRaidGameModeComponent::findShownBossFacing() const
+    float2 BossRaidGameModeComponent::computeShownBossFacing() const
     {
         const optional<NetTrackPose> pose = _hostTrack.findPose( BossRaidGameModeComponentInternal::kBossSlot );
         return pose.has_value() ? float2{ MathUtil::sin( pose->_yaw ), MathUtil::cos( pose->_yaw ) } : _encounter.getBossFacing();

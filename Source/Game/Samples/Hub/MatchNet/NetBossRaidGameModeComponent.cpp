@@ -157,7 +157,7 @@ namespace sw
             _seenTick = snapshot._tick;
             (void)applyHostSnapshot( snapshot, _netSendInterval );
         }
-        followHostClock();
+        followServerClock();
         _sinceInput += frameTime.count();
         _sinceSentInput += frameTime.count();
         if ( _sinceInput < kInputInterval.toSecondsFloat32() )

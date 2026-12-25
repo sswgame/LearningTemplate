@@ -86,7 +86,7 @@ namespace sw
         SeaFighter makeShownPlayer() const;
         SeaFighter makeShownCrew( int32 ship, size_t index ) const;
         SeaFighter makeShownBoarder( size_t index ) const;
-        float32    findShownDiveDepth() const;
+        float32    computeShownDiveDepth() const;
         /** @brief 포탄 @p ball 이 난 시간(초)입니다. 궤적이 정해져 있어 받은 시각에서 서버 시계만큼 이어 갑니다. 나는 시간을 넘을 수 있습니다. */
         float32 computeShownBallTime( const SeaBall& ball ) const { return ball._time + _hostTrack.getSecondsSinceSample(); }
 

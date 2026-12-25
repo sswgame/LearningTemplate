@@ -238,7 +238,7 @@ namespace sw
             const bool              bPicked = bSlot && bSelf == false;
             if ( bSeen && bShown )
             {
-                const float2 position = director.findShownPosition( index );
+                const float2 position = director.computeShownPosition( index );
                 SRGBColor    color    = bSelf ? _localColor : _otherColor;
                 if ( bPicked )
                     color = _pickedColor;

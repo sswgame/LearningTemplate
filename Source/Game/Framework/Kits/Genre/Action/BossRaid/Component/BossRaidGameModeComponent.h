@@ -86,11 +86,11 @@ namespace sw
          * @brief 클라이언트: 호스트의 판 @p snapshot 을 이 판에 덮고, 넘어간 단계의 소리 · 결과 · 이번 주 보상을 이쪽에서 치릅니다.
          * @details 데이터와 맞지 않는 판은 버리고 false 입니다. 받아들인 뒤로 이 판은 호스트를 따른다 — 준비 화면 조작(`moveRow` · `changeRow` · `confirm`)을 받지 않는다.
          *          들어왔을 때 이미 끝나 있던 판은 결과만 보이고 보상을 치르지 않는다(끝나는 걸음을 함께 본 사람만 받는다). 자리를 못 받아 구경하는 사람도 받지 않는다.
-         *          규칙 상태는 받은 그대로이고, 공격대 · 보스의 자리는 표본으로 모아 이어 그린다(`followHostClock`). @p sendInterval 은 호스트가 보내는 간격이다.
+         *          규칙 상태는 받은 그대로이고, 공격대 · 보스의 자리는 표본으로 모아 이어 그린다(`followServerClock`). @p sendInterval 은 호스트가 보내는 간격이다.
          */
         [[nodiscard]] bool applyHostSnapshot( const BossRaidSnapshot& snapshot, Duration sendInterval );
         /** @brief 클라이언트: 그리는 시각을 월드 서버 시계에 맞춥니다. 새 판이 오지 않은 프레임에도 부릅니다. */
-        void followHostClock();
+        void followServerClock();
         /** @brief 호스트: 원격 사람의 조작 @p input 을 공격대원 @p memberIndex 에 겁니다. 자동 플레이면 동료 판단에 돌려줍니다. 0 번과 범위 밖은 받지 않습니다. */
         void applyMemberInput( int32 memberIndex, const BossRaidMemberInput& input );
         /** @brief 호스트: 원격 사람이 떠난 공격대원을 동료 판단에 돌려줍니다. */
@@ -113,9 +113,9 @@ namespace sw
         /** @brief 이 기계의 사람이 맡은 공격대원입니다. 혼자 하는 판과 호스트는 0 이고, 호스트를 따르는 판은 호스트가 준 자리입니다(자리를 못 받았으면 0 번을 본다). */
         int32 getLocalMember() const { return _localMember; }
         /** @brief 공격대원 @p index 를 그릴 자리입니다. 호스트를 따르는 판은 받은 표본 사이를 이은 자리이고, 스스로 돌리는 판은 규칙의 자리입니다. 아래 둘도 같습니다. */
-        float2 findShownMemberPosition( int32 index ) const;
-        float2 findShownBossPosition() const;
-        float2 findShownBossFacing() const;
+        float2 computeShownMemberPosition( int32 index ) const;
+        float2 computeShownBossPosition() const;
+        float2 computeShownBossFacing() const;
         /** @brief 준비 화면의 칸들입니다. */
         vector<BossRaidRow> collectRows() const;
         /** @brief 칸 @p row 의 보일 글입니다. 자리 밖이면 빈 글입니다. */

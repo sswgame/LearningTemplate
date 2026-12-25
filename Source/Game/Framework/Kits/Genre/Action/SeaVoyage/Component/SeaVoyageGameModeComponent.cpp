@@ -317,7 +317,7 @@ namespace sw
         return makeShownFighter( Internal::computeFighterSlot( Internal::kBoarderList, index ), _sim.getBoarders()[index] );
     }
 
-    float32 SeaVoyageGameModeComponent::findShownDiveDepth() const
+    float32 SeaVoyageGameModeComponent::computeShownDiveDepth() const
     {
         const optional<NetTrackPose> pose = _hostTrack.findPose( SeaVoyageGameModeComponentInternal::computePlayerSlot( _sim.getPlayerDeck() ) );
         return pose.has_value() ? pose->_position._y : _sim.getDiveDepth();

@@ -361,7 +361,7 @@ namespace sw
         game._winner         = state._winner;
         game._wrongPickCount = state._wrongPickCount;
         game._listSeeker.clear();
-        _replica.observeState( manager, state._serverTick );
+        _replica.observeState( state._serverTick );
         const size_t playerCount = MathUtil::min( state._listPlayer.size(), _listRoster.size() );
         for ( size_t index = 0; index < playerCount; ++index )
         {
@@ -373,7 +373,7 @@ namespace sw
             if ( static_cast<int32>( index ) == localSeat )
                 _replica.reconcileLocal( player, body._position, state._inputAck );
             else
-                _replica.observeRemote( index, state._serverTick, body._position, body._yaw );
+                _replica.observeRemote( index, body._position, body._yaw );
             if ( body._bSeeker == SW_TRUE )
                 game._listSeeker.push_back( player.getObjectID() );
             HideSeekViewComponent* pAvatar = player.getComponent<HideSeekViewComponent>();

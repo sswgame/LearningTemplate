@@ -151,7 +151,7 @@ namespace sw
 
     void CoopPawnNetSessionComponent::applyState( GameObjectManager& manager, const CoopGroupComponent& group, const CoopPawnNetState& state )
     {
-        _replica.observeState( manager, state._serverTick );
+        _replica.observeState( state._serverTick );
         _ownSeat               = state._ownSeat;
         const string_view path = group.getPawnPrefab().path();
         _listBodyID.resize( MathUtil::min( static_cast<size_t>( group.getSeatCount() ), state._listBody.size() ), 0u );
@@ -182,7 +182,7 @@ namespace sw
             if ( seat == _ownSeat )
                 _replica.reconcileLocal( *pBody, served._position, state._inputAck );
             else
-                _replica.observeRemote( seat, state._serverTick, served._position, served._yaw );
+                _replica.observeRemote( seat, served._position, served._yaw );
         }
     }
 

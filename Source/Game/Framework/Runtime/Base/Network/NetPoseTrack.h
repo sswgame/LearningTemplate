@@ -40,7 +40,7 @@ namespace sw
     class SW_GAME_API NetPoseTrack
     {
     public:
-        NetPoseTrack() = default;
+        NetPoseTrack();
 
         /** @brief 표본과 그리는 시각을 비웁니다(새 판, 규칙을 이쪽이 돌리게 됨). */
         void clear();
@@ -51,7 +51,7 @@ namespace sw
         [[nodiscard]] bool beginSample( uint32 serverTick, Duration sampleInterval );
         /** @brief 지금 연 표본에 칸 @p slot 의 자세를 넣습니다. @p moveSpeed(초당)로 갈 수 있는 거리의 두 배를 넘게 옮겼으면 순간이동으로 봅니다. */
         void observe( size_t slot, const float3& position, float32 yaw, float32 moveSpeed );
-        /** @brief 받은 틱을 월드의 서버 시계 @p clock 에 알리고 그리는 시각을 맞춥니다. 프레임에 한 번입니다. */
+        /** @brief 새 표본의 틱을 월드의 서버 시계 @p clock 에 한 번 알리고 그리는 시각을 맞춥니다. 프레임에 한 번입니다. */
         void follow( NetClock& clock );
 
         /** @brief 칸 @p slot 의 지금 그릴 자세입니다. 표본이 없으면 없음입니다(판을 스스로 돌리는 쪽은 늘 없음). */
@@ -67,9 +67,10 @@ namespace sw
             uint32                            _newestTick{ 0 };
         };
 
-        vector<Slot>   _listSlot{};
-        NetRenderClock _renderClock{};
-        uint32         _previousTick{ 0 }; ///< 지금 연 표본 바로 앞 표본의 틱
-        float32        _secondsSinceSample{ 0.0f };
+        vector<Slot>   _listSlot;
+        NetRenderClock _renderClock;
+        uint32         _previousTick; ///< 지금 연 표본 바로 앞 표본의 틱
+        float32        _secondsSinceSample;
+        uint8          _bTickPending : 1; ///< 연 표본의 틱을 아직 시계에 알리지 않았다. 알린 틱을 다시 넣으면 새 월드에서 되감은 시계를 옛 틱으로 끌어올린다
     };
 } // namespace sw

@@ -169,7 +169,7 @@ namespace sw
         playChanges( before );
     }
 
-    float2 HiddenRoleGameModeComponent::findShownPosition( int32 index ) const
+    float2 HiddenRoleGameModeComponent::computeShownPosition( int32 index ) const
     {
         const float2&                position = _round.getPlayers()[static_cast<size_t>( index )]._position;
         const optional<NetTrackPose> pose     = _hostTrack.findPose( static_cast<size_t>( index ) );

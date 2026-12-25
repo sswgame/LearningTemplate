@@ -76,8 +76,11 @@ SW_TEST_CASE( NetPoseTrackTest, JumpsAndNewWorldsAreNotBlended )
     SW_EXPECT_NEAR( 300.0f, track.findPose( 0 )->_position._z, Internal::kTolerance );
 
     clock.reset( NetClockSide::Replica );
+    track.follow( clock ); // 새 월드의 첫 판이 오기 전 프레임이다 — 이미 알린 옛 틱을 되감은 시계에 다시 넣지 않는다
+    SW_EXPECT_FALSE( clock.hasServerTick() );
     Internal::observe( track, 6, 20.0f );
     track.follow( clock );
+    SW_EXPECT_NEAR( 6.0, clock.getServerTick(), 1.0e-6 );
     SW_EXPECT_NEAR( 20.0f, track.findPose( 0 )->_position._z, Internal::kTolerance );
 }
 

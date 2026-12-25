@@ -285,7 +285,7 @@ namespace sw
         if ( director.getSimulation().isDiving() )
         {
             // 물 아래로 내려가면 바다의 물속 안개(`WaterBodyComponent`)가 시야를 만든다.
-            position = frame->_origin + float3{ 0.0f, -kDiveHeadroom - director.findShownDiveDepth(), 0.0f };
+            position = frame->_origin + float3{ 0.0f, -kDiveHeadroom - director.computeShownDiveDepth(), 0.0f };
             pitch    = 0.0f;
         }
         else
