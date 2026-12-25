@@ -1,6 +1,6 @@
 // 엔진 등록 목록 — 등록 → 칸 → 찾기, 필수 칸 누락 보고, 프로세스당 한 바인딩, 게임 노출 거르기, 공장의 받기(`get`)가 받은 공장을 먼저 돌리고 수명 의존을 적는 것,
 // 순환 · 더 늦은 단계 · 등록 없는 타입의 받기 오류.
-// 테스트는 자기 목록(`EngineRegistrationList`)에 자기 등록을 단다 — 엔진의 전역 목록과 칸을 건드리지 않는다.
+// 테스트는 자기 사슬에 자기 등록을 달고 자기 목록(`EngineRegistrationList`)으로 읽는다 — 엔진의 사슬 · 목록과 칸을 건드리지 않는다.
 #include "pch.h"
 
 #include "Core/CommandLine/CommandLine.h"
@@ -134,12 +134,19 @@ using namespace sw::engine_registration_test;
 
 namespace
 {
+    /** @brief 테스트마다 자기 등록을 다는 사슬 둘입니다(엔진 이미지의 사슬 자리). */
+    struct TestRegistrationChains
+    {
+        RegistrationChain<const engine::EngineSubsystemSlotRegistration> _slot{};
+        RegistrationChain<const engine::EngineSubsystemRegistration>     _subsystem{};
+    };
+
     /** @brief 테스트 목록에 단 서브시스템 칸 등록입니다(엔진의 `SW_ENGINE_SUBSYSTEM_SLOT` 와 같은 값). */
     template <class T>
     struct TestSubsystemSlotRegistration : engine::EngineSubsystemSlotRegistration
     {
-        explicit TestSubsystemSlotRegistration( engine::EngineRegistrationList& list )
-            : engine::EngineSubsystemSlotRegistration{ list,
+        explicit TestSubsystemSlotRegistration( TestRegistrationChains& chains )
+            : engine::EngineSubsystemSlotRegistration{ chains._slot,
                                                        SubsystemSlotOf<T>::kTypeName,
                                                        Hash::computeTypeKey<T>(),
                                                        SubsystemSlotOf<T>::getSlot(),
@@ -192,8 +199,8 @@ namespace
     template <class T, class... TGet>
     struct TestSubsystemRegistration : engine::EngineSubsystemRegistration
     {
-        TestSubsystemRegistration( engine::EngineRegistrationList& list, engine::EngineSubsystemPhase stage )
-            : engine::EngineSubsystemRegistration{ list, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineSubsystemHostOf<T>::kValue }
+        TestSubsystemRegistration( TestRegistrationChains& chains, engine::EngineSubsystemPhase stage )
+            : engine::EngineSubsystemRegistration{ chains._subsystem, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineSubsystemHostOf<T>::kValue }
         {
         }
 
@@ -209,8 +216,8 @@ namespace
     template <class T, class TProbe>
     struct ResolveProbeRegistration : engine::EngineSubsystemRegistration
     {
-        ResolveProbeRegistration( engine::EngineRegistrationList& list, engine::EngineSubsystemPhase stage )
-            : engine::EngineSubsystemRegistration{ list, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineSubsystemHostOf<T>::kValue }
+        ResolveProbeRegistration( TestRegistrationChains& chains, engine::EngineSubsystemPhase stage )
+            : engine::EngineSubsystemRegistration{ chains._subsystem, T::kSubsystemName, Hash::computeTypeKey<T>(), stage, &runFactory, engine::EngineSubsystemMemoryTag<T>::kValue, engine::EngineSubsystemHostOf<T>::kValue }
         {
         }
 
@@ -227,9 +234,10 @@ namespace
 /** @brief [EngineRegistrationTest] 등록한 타입의 칸이 범위에서 찾은 객체를 들고, 창구는 그 칸을 읽는다. 끊으면 비고 다시 묶을 수 있다 */
 SW_TEST_CASE( EngineRegistrationTest, BindFillsSlotAndAccessReadsIt )
 {
-    engine::EngineRegistrationList                     list;
-    const TestSubsystemSlotRegistration<RequiredValue> requiredRecord{ list };
-    const TestSubsystemSlotRegistration<OptionalValue> optionalRecord{ list };
+    TestRegistrationChains chains;
+    engine::EngineRegistrationList list{ chains._slot, chains._subsystem };
+    const TestSubsystemSlotRegistration<RequiredValue> requiredRecord{ chains };
+    const TestSubsystemSlotRegistration<OptionalValue> optionalRecord{ chains };
     RequiredValue                                      required{ 7 };
     OptionalValue                                      optional{ 9 };
     SubsystemCollection                                parentScope;
@@ -254,8 +262,9 @@ SW_TEST_CASE( EngineRegistrationTest, BindFillsSlotAndAccessReadsIt )
  */
 SW_TEST_CASE( EngineRegistrationTest, UndeclaredSlotLookupDuringInitializeFailsStartup )
 {
-    engine::EngineRegistrationList                          list;
-    const TestSubsystemSlotRegistration<SlotProbeSubsystem> probeRecord{ list };
+    TestRegistrationChains chains;
+    engine::EngineRegistrationList list{ chains._slot, chains._subsystem };
+    const TestSubsystemSlotRegistration<SlotProbeSubsystem> probeRecord{ chains };
     SubsystemCollection                                     scope;
     (void)scope.emplaceSubsystem<SlotProbeSubsystem>();
     (void)scope.emplaceSubsystem<SlotLookupSubsystem<0>>( "ZLookup", vector<const utf8*>{} );
@@ -272,8 +281,9 @@ SW_TEST_CASE( EngineRegistrationTest, UndeclaredSlotLookupDuringInitializeFailsS
 /** @brief [EngineRegistrationTest] 칸 길 조회도 선언한 의존이면 초기화 중에 찾아도 된다 */
 SW_TEST_CASE( EngineRegistrationTest, DeclaredSlotLookupDuringInitializeIsAllowed )
 {
-    engine::EngineRegistrationList                          list;
-    const TestSubsystemSlotRegistration<SlotProbeSubsystem> probeRecord{ list };
+    TestRegistrationChains chains;
+    engine::EngineRegistrationList list{ chains._slot, chains._subsystem };
+    const TestSubsystemSlotRegistration<SlotProbeSubsystem> probeRecord{ chains };
     SubsystemCollection                                     scope;
     (void)scope.emplaceSubsystem<SlotProbeSubsystem>();
     (void)scope.emplaceSubsystem<SlotLookupSubsystem<0>>( "ZLookup", vector<const utf8*>{ "SlotProbe" } );
@@ -286,9 +296,10 @@ SW_TEST_CASE( EngineRegistrationTest, DeclaredSlotLookupDuringInitializeIsAllowe
 /** @brief [EngineRegistrationTest] 필수 칸이 비면 그 타입 이름으로 알린다. 선택 칸은 비어도 알리지 않는다 */
 SW_TEST_CASE( EngineRegistrationTest, MissingRequiredSlotIsReportedByName )
 {
-    engine::EngineRegistrationList                     list;
-    const TestSubsystemSlotRegistration<RequiredValue> requiredRecord{ list };
-    const TestSubsystemSlotRegistration<OptionalValue> optionalRecord{ list };
+    TestRegistrationChains chains;
+    engine::EngineRegistrationList list{ chains._slot, chains._subsystem };
+    const TestSubsystemSlotRegistration<RequiredValue> requiredRecord{ chains };
+    const TestSubsystemSlotRegistration<OptionalValue> optionalRecord{ chains };
     SubsystemCollection                                emptyScope;
     const engine::EngineSubsystemLinkResult            missing = list.linkSubsystemSlots( emptyScope );
     SW_REQUIRE_TRUE( missing._kind == engine::EngineSubsystemLinkKind::MissingRequired );
@@ -309,9 +320,10 @@ SW_TEST_CASE( EngineRegistrationTest, MissingRequiredSlotIsReportedByName )
 /** @brief [EngineRegistrationTest] 게임 모듈 범위에는 게임 노출 칸만 걸리고, 호스트 · 에디터 범위에는 모두 걸린다. 빈 칸은 걸지 않는다 */
 SW_TEST_CASE( EngineRegistrationTest, ModuleScopeFiltersByVisibility )
 {
-    engine::EngineRegistrationList                     list;
-    const TestSubsystemSlotRegistration<RequiredValue> requiredRecord{ list };
-    const TestSubsystemSlotRegistration<OptionalValue> optionalRecord{ list };
+    TestRegistrationChains chains;
+    engine::EngineRegistrationList list{ chains._slot, chains._subsystem };
+    const TestSubsystemSlotRegistration<RequiredValue> requiredRecord{ chains };
+    const TestSubsystemSlotRegistration<OptionalValue> optionalRecord{ chains };
     RequiredValue                                      required{ 1 };
     OptionalValue                                      optional{ 2 };
     SubsystemCollection                                scope;
@@ -350,13 +362,14 @@ SW_TEST_CASE( EngineRegistrationTest, ModuleScopeFiltersByVisibility )
  */
 SW_TEST_CASE( EngineRegistrationTest, FactoryGetBuildsTheGottenFirstAndRecordsTheDependency )
 {
-    engine::EngineRegistrationList                     list;
-    const TestSubsystemRegistration<Charlie, Echo>     charlieRecord{ list, Util::kStartup };
-    const TestSubsystemRegistration<Echo, Delta>       echoRecord{ list, Util::kStartup };
-    const TestSubsystemRegistration<Delta, Alpha>      deltaRecord{ list, Util::kStartup };
-    const TestSubsystemRegistration<Alpha>             alphaRecord{ list, Util::kStartup };
-    const TestSubsystemRegistration<Foxtrot, Bravo>    foxtrotRecord{ list, Util::kStartup };
-    const TestSubsystemRegistration<Bravo>             bravoRecord{ list, Util::kShared };
+    TestRegistrationChains chains;
+    engine::EngineRegistrationList list{ chains._slot, chains._subsystem };
+    const TestSubsystemRegistration<Charlie, Echo>     charlieRecord{ chains, Util::kStartup };
+    const TestSubsystemRegistration<Echo, Delta>       echoRecord{ chains, Util::kStartup };
+    const TestSubsystemRegistration<Delta, Alpha>      deltaRecord{ chains, Util::kStartup };
+    const TestSubsystemRegistration<Alpha>             alphaRecord{ chains, Util::kStartup };
+    const TestSubsystemRegistration<Foxtrot, Bravo>    foxtrotRecord{ chains, Util::kStartup };
+    const TestSubsystemRegistration<Bravo>             bravoRecord{ chains, Util::kShared };
     vector<const engine::EngineSubsystemRegistration*> listRecord;
     SW_REQUIRE_TRUE( list.collectStageSubsystems( Util::kStartup, listRecord ).has_value() );
     SW_EXPECT_EQUAL( string( "Alpha Charlie Delta Echo Foxtrot" ), Util::joinNames( listRecord ) ); // 단 순서 · 링크 순서는 보지 않는다
@@ -382,9 +395,10 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
 {
     engine::EngineSubsystemFactoryContext build{ SubsystemHostMask::All };
     {
-        engine::EngineRegistrationList                list;
-        const TestSubsystemRegistration<Alpha, Bravo> alphaRecord{ list, Util::kStartup };
-        const ResolveProbeRegistration<Bravo, Alpha>  bravoRecord{ list, Util::kStartup }; // Alpha 가 받아 돌린 Bravo 가 다시 Alpha 를 받는다
+        TestRegistrationChains chains;
+        engine::EngineRegistrationList list{ chains._slot, chains._subsystem };
+        const TestSubsystemRegistration<Alpha, Bravo> alphaRecord{ chains, Util::kStartup };
+        const ResolveProbeRegistration<Bravo, Alpha>  bravoRecord{ chains, Util::kStartup }; // Alpha 가 받아 돌린 Bravo 가 다시 Alpha 를 받는다
         ResolveLog                                    log;
         SubsystemCollection                           parentScope;
         SubsystemCollection                           scope{ &parentScope };
@@ -394,9 +408,10 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
         SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[0], "서로를 받는다" ) && StringUtil::contains( log._listError[0], "Alpha" ), log._listError[0] );
     }
     {
-        engine::EngineRegistrationList               list;
-        const ResolveProbeRegistration<Alpha, Bravo> alphaRecord{ list, Util::kShared };
-        const TestSubsystemRegistration<Bravo>       bravoRecord{ list, Util::kStartup }; // Shared 공장은 Startup 의 것을 받지 못한다
+        TestRegistrationChains chains;
+        engine::EngineRegistrationList list{ chains._slot, chains._subsystem };
+        const ResolveProbeRegistration<Alpha, Bravo> alphaRecord{ chains, Util::kShared };
+        const TestSubsystemRegistration<Bravo>       bravoRecord{ chains, Util::kStartup }; // Shared 공장은 Startup 의 것을 받지 못한다
         ResolveLog                                   log;
         SubsystemCollection                          parentScope;
         SubsystemCollection                          scope{ &parentScope };
@@ -406,11 +421,12 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
         SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[0], "더 늦은 단계" ), log._listError[0] );
     }
     {
-        engine::EngineRegistrationList                          list;
-        const ResolveProbeRegistration<Alpha, RequiredValue>    alphaRecord{ list, Util::kStartup };   // 같은 범위에 등록 없이 걸렸다
-        const ResolveProbeRegistration<Bravo, OptionalValue>    bravoRecord{ list, Util::kStartup };   // 어디에도 없다
-        const ResolveProbeRegistration<Charlie, ResolveLog>     charlieRecord{ list, Util::kStartup }; // 앞 범위에 있다 — 통과
-        const ResolveProbeRegistration<Delta, const ResolveLog> deltaRecord{ list, Util::kStartup };   // const 로 받아도 const 없이 건 칸을 찾는다 — 통과
+        TestRegistrationChains chains;
+        engine::EngineRegistrationList list{ chains._slot, chains._subsystem };
+        const ResolveProbeRegistration<Alpha, RequiredValue>    alphaRecord{ chains, Util::kStartup };   // 같은 범위에 등록 없이 걸렸다
+        const ResolveProbeRegistration<Bravo, OptionalValue>    bravoRecord{ chains, Util::kStartup };   // 어디에도 없다
+        const ResolveProbeRegistration<Charlie, ResolveLog>     charlieRecord{ chains, Util::kStartup }; // 앞 범위에 있다 — 통과
+        const ResolveProbeRegistration<Delta, const ResolveLog> deltaRecord{ chains, Util::kStartup };   // const 로 받아도 const 없이 건 칸을 찾는다 — 통과
         ResolveLog                                              log;
         RequiredValue                                           required{ 1 };
         SubsystemCollection                                     parentScope;
@@ -429,8 +445,9 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
 /** @brief [EngineRegistrationTest] 칸은 프로세스에 하나라 묶는 범위도 하나다 — 두 번째 바인딩은 칸을 덮지 않고 거절되고, 그 범위의 끊기는 앞 바인딩을 건드리지 않는다 */
 SW_TEST_CASE( EngineRegistrationTest, SecondBindIsRejectedAndKeepsTheFirst )
 {
-    engine::EngineRegistrationList                     list;
-    const TestSubsystemSlotRegistration<RequiredValue> requiredRecord{ list };
+    TestRegistrationChains chains;
+    engine::EngineRegistrationList list{ chains._slot, chains._subsystem };
+    const TestSubsystemSlotRegistration<RequiredValue> requiredRecord{ chains };
     RequiredValue                                      first{ 1 };
     RequiredValue                                      second{ 2 };
     SubsystemCollection                                firstScope;
@@ -461,9 +478,11 @@ SW_TEST_CASE( EngineRegistrationTest, RunningEngineRejectsASecondEngineBinding )
     SW_REQUIRE_TRUE( engine::isEveryEngineSubsystemBound() );
     QuitRequestSubsystem* const             pBefore = &engine::getSubsystem<QuitRequestSubsystem>();
     SubsystemCollection                     otherScope;
-    const engine::EngineSubsystemLinkResult result = engine::linkEngineSubsystems( otherScope );
+    TestRegistrationChains                  otherChains;
+    engine::EngineRegistrationList          otherList{ otherChains._slot, otherChains._subsystem };
+    const engine::EngineSubsystemLinkResult result = engine::linkEngineSubsystems( otherList, otherScope );
     SW_EXPECT_TRUE( result._kind == engine::EngineSubsystemLinkKind::AlreadyLinked );
-    engine::unlinkEngineSubsystems( otherScope ); // 두 번째 엔진의 종료 길 — 지금 엔진의 칸을 비우지 않는다
+    engine::unlinkEngineSubsystems( otherList, otherScope ); // 두 번째 엔진의 종료 길 — 지금 엔진의 칸을 비우지 않는다
     SW_EXPECT_TRUE( engine::isEveryEngineSubsystemBound() );
     SW_EXPECT_TRUE( &engine::getSubsystem<QuitRequestSubsystem>() == pBefore );
     SW_EXPECT_TRUE( engine::getEngineSubsystems() != &otherScope );
@@ -485,9 +504,10 @@ SW_TEST_CASE( EngineRegistrationTest, ListOnlyHelperOfAFactoryDependsOnItsGets )
             (void)scope.getScope().add( make_unique<Charlie>() );
         }
     };
-    engine::EngineRegistrationList            list;
-    const engine::EngineSubsystemRegistration echoRecord{ list, Echo::kSubsystemName, Hash::computeTypeKey<Echo>(), Util::kStartup, &HelperFactory::runFactory, MemoryTag::EngineMisc, SubsystemHostMask::All };
-    const TestSubsystemRegistration<Foxtrot>  foxtrotRecord{ list, Util::kStartup };
+    TestRegistrationChains chains;
+    engine::EngineRegistrationList list{ chains._slot, chains._subsystem };
+    const engine::EngineSubsystemRegistration echoRecord{ chains._subsystem, Echo::kSubsystemName, Hash::computeTypeKey<Echo>(), Util::kStartup, &HelperFactory::runFactory, MemoryTag::EngineMisc, SubsystemHostMask::All };
+    const TestSubsystemRegistration<Foxtrot>  foxtrotRecord{ chains, Util::kStartup };
     SubsystemCollection                       scope;
     engine::EngineSubsystemFactoryContext              build{ SubsystemHostMask::All };
     list.createSubsystems( Util::kStartup, scope, build );
@@ -501,9 +521,10 @@ SW_TEST_CASE( EngineRegistrationTest, ListOnlyHelperOfAFactoryDependsOnItsGets )
  */
 SW_TEST_CASE( EngineRegistrationTest, FactoryOfAnotherHostIsSkippedAndGettingItIsRejected )
 {
-    engine::EngineRegistrationList                      list;
-    const TestSubsystemRegistration<ClientOnlySubsystem> clientRecord{ list, Util::kStartup };
-    const TestSubsystemRegistration<Alpha>               alphaRecord{ list, Util::kStartup };
+    TestRegistrationChains chains;
+    engine::EngineRegistrationList list{ chains._slot, chains._subsystem };
+    const TestSubsystemRegistration<ClientOnlySubsystem> clientRecord{ chains, Util::kStartup };
+    const TestSubsystemRegistration<Alpha>               alphaRecord{ chains, Util::kStartup };
     SubsystemCollection                                  serverScope;
     engine::EngineSubsystemFactoryContext                         serverBuild{ EngineSubsystemHost::kServer };
     list.createSubsystems( Util::kStartup, serverScope, serverBuild );
@@ -514,9 +535,10 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryOfAnotherHostIsSkippedAndGettingItI
     list.createSubsystems( Util::kStartup, clientScope, clientBuild );
     SW_EXPECT_EQUAL( string( "Alpha ClientOnly" ), Util::joinAddedNames( clientScope ) );
 
-    engine::EngineRegistrationList                              probeList;
-    const TestSubsystemRegistration<ClientOnlySubsystem>        probeClient{ probeList, Util::kStartup };
-    const ResolveProbeRegistration<Bravo, ClientOnlySubsystem>  bravoRecord{ probeList, Util::kStartup }; // 서버에서 ClientOnly 를 받는다
+    TestRegistrationChains probeChains;
+    engine::EngineRegistrationList probeList{ probeChains._slot, probeChains._subsystem };
+    const TestSubsystemRegistration<ClientOnlySubsystem>        probeClient{ probeChains, Util::kStartup };
+    const ResolveProbeRegistration<Bravo, ClientOnlySubsystem>  bravoRecord{ probeChains, Util::kStartup }; // 서버에서 ClientOnly 를 받는다
     ResolveLog                                                  log;
     SubsystemCollection                                         parentScope;
     SubsystemCollection                                         probeScope{ &parentScope };

@@ -55,6 +55,10 @@ namespace sw
     class TaskSubsystem;
     class TypeRegistry;
     class IEngineUI;
+    namespace engine
+    {
+        class EngineRegistrationList;
+    } // namespace engine
     enum class GameStepFlow : uint8; // Core/Time/FrameClock.h
 
     /** @brief 이번 프레임에 활성 씬의 GameObject 를 틱하는지입니다(`Engine::update`). 맨 bool 인자는 부르는 자리에서 뜻이 안 보인다. */
@@ -244,6 +248,8 @@ namespace sw
 
         /** @brief 코어 범위의 메모리 태그 예산 감시입니다(`_coreScope` 소유 — 프레임 끝마다 부른다. 배포본에서는 아무 일도 하지 않는다). */
         MemoryBudgetSubsystem* _pMemoryBudget;
+        /** @brief 엔진 이미지의 서브시스템 등록 목록입니다 — 단계의 공장을 돌리고, 묶은 칸의 범위를 든다(`engine::linkEngineSubsystems`). `_startup` 보다 먼저 선언해 늦게 사라진다. */
+        unique_ptr<engine::EngineRegistrationList> _registrationList;
         /** @brief 엔진 범위(기동 단계)입니다 — 선언된 의존으로 위상 정렬해 초기화하고 역순으로 종료 · 소멸합니다. 부모는 `_sharedScope`. 서브시스템 객체를 소유합니다. */
         SubsystemCollection _startup;
         /** @brief 렌더러 창구입니다(`_startup` 소유 — 빌려 쓴다). 렌더러를 짓지 않는 구성과 렌더러를 두지 않은 기동은 nullptr 이고, 루프는 그것을 보고 건너뜁니다. */
