@@ -167,7 +167,7 @@ struct Square : Shape
         const choices = await overridable(host, uri('shape.h'), position);
         assert.equal(choices.length, 2, JSON.stringify(choices));
         write(await generateOverrides(host, uri('shape.h'), position, choices, '    '));
-        assert.ok(read('shape.h').includes('int area(int scale) const override;'), read('shape.h'));
+        assert.ok(read('shape.h').includes('int area( int scale ) const override;'), read('shape.h'));
         await check(['shape.cpp']);
     });
     await withProject({ 'shape.h': header, 'shape.cpp': source }, async ({ host, uri, read, check }) => {

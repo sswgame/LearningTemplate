@@ -71,7 +71,7 @@ export async function generateDefinitions(host: Host, uri: string, position: Pos
 }
 
 /** container(`a::b::Foo::`) 중 대상 파일에 열려 있는 가장 깊은 namespace 와, 정의를 넣을 자리(그 닫는 중괄호 앞 · 없으면 파일 끝). */
-function enclosingNamespaces(target: Document, container: string): { names: string[]; insertAt: number } {
+export function enclosingNamespaces(target: Document, container: string): { names: string[]; insertAt: number } {
     const names: string[] = [];
     let insertAt = target.text.length;
     let symbols = target.symbols;

@@ -1,5 +1,5 @@
 // 재정의 멤버 · 파생 클래스 · Google Mock · 문서 주석 · 사용에서 선언 생성.
-import { eolOf, maskCode, Position } from '../core/text';
+import { eolOf, maskCode, padParens, Position } from '../core/text';
 import { findReturnType, parseDeclarator } from '../core/signature';
 import { ancestor, bareTypeName, isExpression, isFunctionNode, nodeAt, Tree, treeOf, typeOf, walk, written } from './ast';
 import { classAt, ClassModel } from './classModel';
@@ -24,11 +24,12 @@ export async function generateOverrides(host: Host, uri: string, position: Posit
     const model = await classAt(session, uri, position);
     if (!model || chosen.length === 0) return emptyResult('재정의할 가상 함수가 없습니다');
     const edits = new Edits();
-    insertPublic(edits, model, chosen.map(c => `${c};`), indentUnit);
+    insertPublic(edits, model, chosen.map(c => `${padParens(c)};`), indentUnit);
     return edits.finish();
 }
 
-function insertPublic(edits: Edits, model: ClassModel, lines: string[], indentUnit: string): void {
+/** 클래스의 public 구역 끝에 줄들을 넣는다(public 이 없으면 `public:` 과 함께). */
+export function insertPublic(edits: Edits, model: ClassModel, lines: string[], indentUnit: string): void {
     const { document, symbol } = model;
     const eol = eolOf(document.text);
     const insert = publicInsertPoint(model);

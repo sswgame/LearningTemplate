@@ -4,6 +4,7 @@ import type { Style } from './core/initializerList';
 import type { Position, Range } from './core/text';
 import { changeSignature, readSignature } from './features/changeSignature';
 import { addMissingInitializers, sortInitializers } from './features/constructors';
+import { addForwardDeclaration, addInclude, generateDeclaration } from './features/declare';
 import { AccessorStyle, generateAccessors, generateDefinitions } from './features/generate';
 import { contains, DocumentSymbol, emptyResult, FeatureResult, Host, isClassKind, isFunctionKind, SymbolKind } from './features/host';
 import { inlineAt } from './features/inline';
@@ -173,6 +174,24 @@ export const COMMANDS: Command[] = [
         does: '정의가 없는 선언의 몸통을 짝 소스 파일에 만듭니다(없으면 헤더에 `inline`)',
         light: { kind: 'refactor.rewrite', when: c => (c.isFunction || c.isClass) && c.onName },
         run: i => generateDefinitions(i.host, i.uri, i.position),
+    },
+    {
+        id: 'generateDeclaration', title: '선언 생성', group: '만들기', place: '클래스 밖 정의 · 소스 파일의 함수 정의',
+        does: '클래스 밖 멤버 정의는 그 클래스의 public 구역에, 자유 함수는 짝 헤더의 같은 namespace 에 선언을 만듭니다. '
+            + '`static` · `virtual` · 기본값은 정의에 없어 넣지 않습니다',
+        light: { kind: 'quickfix', when: c => onFunctionName(c) && !/;\s*$/.test(c.line) },
+        run: i => generateDeclaration(i.host, i.uri, i.position, i.style.indentUnit),
+    },
+    {
+        id: 'addForwardDeclaration', title: '전방 선언 추가', group: '만들기', place: '형식 이름 · 그 형식의 변수',
+        does: '`class X;` 를 이 파일에 열린 그 namespace 의 전방 선언 묶음에 이름 순으로(없으면 include 뒤에 namespace 와 함께) 넣고, '
+            + '그 헤더를 직접 include 한 줄을 알려 줍니다. 템플릿 · 클래스 안 형식 · 바탕 형식 없는 enum 은 만들지 않습니다',
+        run: i => addForwardDeclaration(i.host, i.uri, i.position, i.style.indentUnit),
+    },
+    {
+        id: 'addInclude', title: '#include 추가', group: '만들기', place: '선언한 헤더를 직접 포함하지 않은 이름',
+        does: '그 이름을 선언한 헤더를 include 합니다. 경로와 넣을 자리는 clangd 가 코드 완성에 붙여 주는 편집을 그대로 씁니다. 후보가 여럿이면 고릅니다',
+        run: i => addInclude(i.host, i.uri, i.position, async includes => (await i.ui.pick('넣을 include', includes.map(label => ({ label }))))?.label),
     },
     {
         id: 'generateAccessors', title: 'getter · setter 생성', group: '만들기', place: '멤버 · 클래스 이름',

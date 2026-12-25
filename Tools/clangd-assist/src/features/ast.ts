@@ -216,12 +216,10 @@ export function conditionallyEvaluated(tree: Tree, root: Tree): boolean {
 }
 
 /**
- * `#include <name>` 이 없으면 파일 앞의 include 묶음 뒤(없으면 `#pragma once` 뒤 · 파일 앞)에 넣는 편집.
+ * 파일 앞의 include 묶음 뒤(없으면 `#pragma once` 뒤 · 파일 앞)의 오프셋.
  * `#if` 안의 include 와 코드 뒤의 include(`.inl`)는 자리로 삼지 않는다.
  */
-export function includeEdits(text: string, names: string[]): { start: number; end: number; newText: string }[] {
-    const missing = [...new Set(names)].filter(n => !new RegExp(`^\\s*#\\s*include\\s*<${n}>`, 'm').test(text));
-    if (missing.length === 0) return [];
+export function afterIncludes(text: string): number {
     const masked = maskCode(text).split(/(?<=\n)/);
     let offset = 0;
     let depth = 0;
@@ -234,5 +232,13 @@ export function includeEdits(text: string, names: string[]): { start: number; en
         else if (directive === 'endif') depth--;
         else if ((directive === 'include' || directive === 'pragma' && /\bonce\b/.test(line)) && depth <= best.depth) best = { at: offset, depth };
     }
-    return [{ start: best.at, end: best.at, newText: missing.map(n => `#include <${n}>${eolOf(text)}`).join('') }];
+    return best.at;
+}
+
+/** `#include <name>` 이 없으면 include 묶음 뒤에 넣는 편집. */
+export function includeEdits(text: string, names: string[]): { start: number; end: number; newText: string }[] {
+    const missing = [...new Set(names)].filter(n => !new RegExp(`^\\s*#\\s*include\\s*<${n}>`, 'm').test(text));
+    if (missing.length === 0) return [];
+    const at = afterIncludes(text);
+    return [{ start: at, end: at, newText: missing.map(n => `#include <${n}>${eolOf(text)}`).join('') }];
 }

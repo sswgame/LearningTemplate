@@ -50,7 +50,7 @@ const functionAt = (symbols: DocumentSymbol[], position: Position): DocumentSymb
     symbolPath(symbols, s => isFunctionKind(s.kind) && contains(s.range, position))?.pop();
 
 /** position 의 이름에서 선언 ↔ 정의로 건너간 자리들. clangd 는 선언 위에서는 정의를, 정의 위에서는 선언을 준다. */
-async function counterparts(session: Session, uri: string, position: Position): Promise<Location[]> {
+export async function counterparts(session: Session, uri: string, position: Position): Promise<Location[]> {
     const own = session.host.canonical(uri);
     const found: Location[] = [];
     for (const method of ['textDocument/definition', 'textDocument/declaration']) {

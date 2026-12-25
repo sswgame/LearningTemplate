@@ -117,6 +117,9 @@ export function qualifierStart(masked: string, nameStart: number): number {
     }
 }
 
+/** 인자 목록 `)` 뒤의 cv · ref · noexcept */
+export const TRAILING_QUALIFIERS = /^(\s*(const\b|volatile\b|&&|&|noexcept\b(\s*\((?:[^()]|\([^()]*\))*\))?))*/;
+
 const SPECIFIER = /^(?:virtual|static|inline|constexpr|consteval|explicit|friend|extern(?:\s*"[^"]*")?|__forceinline|FORCEINLINE)\b\s*/;
 
 /** 반환 형식 원문의 [시작, 끝). 생성자처럼 없으면 undefined. 후행 반환 형식(`auto f() -> T`)은 `->` 뒤다. */

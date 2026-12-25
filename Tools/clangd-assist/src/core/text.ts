@@ -180,6 +180,26 @@ export function hasLooseComment(text: string, open: number, close: number, spans
     return false;
 }
 
+/**
+ * 괄호 안쪽에 공백을 둔다(`f(int a)` → `f( int a )`). 빈 괄호는 그대로. clangd 가 준 선언 글을 이 저장소 서식(SpacesInParentheses)으로 맞출 때 쓴다.
+ */
+export function padParens(text: string): string {
+    const masked = maskCode(text);
+    let out = '';
+    for (let i = 0; i < text.length; i++) {
+        if (masked[i] === '(') {
+            const inner = skipSpace(masked, i + 1);
+            out += masked[inner] === ')' ? '(' : '( ';
+            i = inner - 1;
+        } else if (masked[i] === ')' && !out.endsWith('(')) {
+            out = `${out.trimEnd()} )`;
+        } else {
+            out += text[i];
+        }
+    }
+    return out;
+}
+
 export function identifierAt(masked: string, offset: number): string {
     return /^~?[A-Za-z_]\w*/.exec(masked.slice(offset, offset + 256))?.[0] ?? '';
 }

@@ -54,7 +54,7 @@ export async function generateOperators(host: Host, uri: string, position: Posit
         if (model.bases.length) report('기반 클래스는 순서 비교에 넣지 않았습니다');
         if (!members.length) return emptyResult('비교할 멤버가 없습니다');
         // std::tie 는 비트 필드를 묶지 못해 멤버를 차례로 본다
-        const body = members.flatMap(m => [`if( a.${m.name} < b.${m.name} )`, `${one}return true;`, `if( b.${m.name} < a.${m.name} )`, `${one}return false;`]);
+        const body = members.flatMap(m => [`if ( a.${m.name} < b.${m.name} )`, `${one}return true;`, `if ( b.${m.name} < a.${m.name} )`, `${one}return false;`]);
         inClass = functionText(`friend bool operator<( const ${name}& a, const ${name}& b )`, [...body, 'return false;']);
         for (const [op, expression] of [['>', 'b < a'], ['<=', '!( b < a )'], ['>=', '!( a < b )']]) {
             inClass.push('', ...functionText(`friend bool operator${op}( const ${name}& a, const ${name}& b )`, [`return ${expression};`]));

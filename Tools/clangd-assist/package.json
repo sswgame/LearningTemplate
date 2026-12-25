@@ -73,6 +73,21 @@
                 "category": "clangd Assist"
             },
             {
+                "command": "clangdAssist.generateDeclaration",
+                "title": "선언 생성",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.addForwardDeclaration",
+                "title": "전방 선언 추가",
+                "category": "clangd Assist"
+            },
+            {
+                "command": "clangdAssist.addInclude",
+                "title": "#include 추가",
+                "category": "clangd Assist"
+            },
+            {
                 "command": "clangdAssist.generateAccessors",
                 "title": "getter · setter 생성",
                 "category": "clangd Assist"
